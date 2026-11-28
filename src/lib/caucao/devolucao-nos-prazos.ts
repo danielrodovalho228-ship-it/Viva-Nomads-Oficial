@@ -61,18 +61,19 @@ export async function gravarDevolucaoNosPrazos(admin: Admin, i: { contratoId: st
     const { data: mudou, error } = await marcar();
     if (error) throw new Error(error.message);
     if (mudou?.length) return "gravada";
-    const { data: existe, error: erroLer } = await admin.from("caucao_prazos").select("contrato_id").eq("contrato_id", i.contratoId).maybeSingle();
-    if (erroLer) throw new Error(erroLer.message);
-    if (existe) return "ja_devolvida";
+    // Sem linha à espera: ou já está devolvida (o gravar-ou-ignorar abaixo não a toca), ou falta e nasce já devolvida.
     const saida = await saidaQueEntra(admin, i.contratoId, corte);
     if (saida === undefined) throw new Error("a leitura do contrato falhou");
     if (saida === null) return "fora";
-    const { error: erroCriar } = await admin.from("caucao_prazos").upsert({ contrato_id: i.contratoId, saida_em: saida, devolvida_em: i.devolvidaEm }, { onConflict: "contrato_id", ignoreDuplicates: true });
+    const { data: criadas, error: erroCriar } = await admin
+      .from("caucao_prazos")
+      .upsert({ contrato_id: i.contratoId, saida_em: saida, devolvida_em: i.devolvidaEm }, { onConflict: "contrato_id", ignoreDuplicates: true })
+      .select("contrato_id");
     if (erroCriar) throw new Error(erroCriar.message);
     // A rotina pode ter criado a linha no mesmo instante, ainda sem devolução: a marca vale para ela também.
-    const { error: erroDeNovo } = await marcar();
+    const { data: mudou2, error: erroDeNovo } = await marcar();
     if (erroDeNovo) throw new Error(erroDeNovo.message);
-    return "criada";
+    return criadas?.length ? "criada" : mudou2?.length ? "gravada" : "ja_devolvida";
   } catch (e) {
     console.error("[caucao-prazos] a devolução não chegou aos prazos (a rotina diária repara):", e instanceof Error ? e.message : e);
     return "falhou";

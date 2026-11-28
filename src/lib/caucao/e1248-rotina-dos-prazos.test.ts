@@ -180,6 +180,7 @@ test("P11. acerto confirmado e a linha sem devolução, passado o dia 30: a roti
   for (const status of ["devolvida_integral", "desconto_confirmado"]) {
     db.banco.caucao_acertos = [];
     linha()!.devolvida_em = null;
+    g.__e1248Envios = [];
     acerto({ status, confirmado_em: "2026-11-22T18:00:00.000Z", confirmacao_via: "morador" });
     const r = await rodar("2026-12-10");
     assert.equal(linha()?.devolvida_em, "2026-11-22T18:00:00.000Z", status);
@@ -187,6 +188,8 @@ test("P11. acerto confirmado e a linha sem devolução, passado o dia 30: a roti
     assert.equal(r.pendencias, 0, status);
     assert.equal(r.reparadas, 1, status);
     assert.equal(atrasos().length, 0, status);
+    assert.equal(g.__e1248Envios.length, 0, `${status}: nenhum aviso — nem o da liberação ("a devolução é devida agora") a quem já devolveu`);
+    assert.equal(linha()?.liberacao_integral_em ?? null, null, `${status}: a linha reparada não ganha liberação`);
   }
   assert.equal((await rodar("2026-12-11")).contratos, 0, "a linha reparada sai da leitura da rotina");
 });

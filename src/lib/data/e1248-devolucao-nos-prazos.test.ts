@@ -195,14 +195,14 @@ test("P2. a confirmação com a pendência já gravada: a pendência fica como h
 
 test("a escrita não reescreve uma devolução já gravada (a primeira hora fica)", async () => {
   semearLinha({ devolvida_em: "2026-11-30T10:00:00.000Z" });
-  await gravar({ contratoId: C, devolvidaEm: "2026-12-01T10:00:00.000Z" });
+  assert.equal(await gravar({ contratoId: C, devolvidaEm: "2026-12-01T10:00:00.000Z" }), "ja_devolvida");
   assert.equal(linha()?.devolvida_em, "2026-11-30T10:00:00.000Z");
   assert.equal(linhas().length, 1);
 });
 
 test("P7. o contrato encerrado antes do fim do último bloco: a linha nasce com o dia do encerramento (Brasília)", async () => {
   db.banco.contratos[0] = contrato({ encerrado_em: "2026-11-06T01:30:00.000Z" });
-  await gravar({ contratoId: C, devolvidaEm: "2026-11-20T10:00:00.000Z" });
+  assert.equal(await gravar({ contratoId: C, devolvidaEm: "2026-11-20T10:00:00.000Z" }), "criada");
   assert.equal(linha()?.saida_em, "2026-11-05", "01:30Z do dia 6 ainda é dia 5 em Brasília");
 });
 
