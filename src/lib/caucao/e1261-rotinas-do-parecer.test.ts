@@ -311,14 +311,66 @@ test("R20. a hora do parecer conta pelo dia de Brasília (as 22:00 de Brasília 
   assert.doesNotMatch(s, /l\.parecer_em\.slice\(0, 10\)/);
 });
 
-test("R10. a corrida: outra rotina marcou o lembrete entre a leitura e a escrita — este passo não o envia de novo", async () => {
-  db.antesDe("caucao_prazos", "update", (banco) => {
+test("R10. a corrida: outra rotina enviou e marcou o lembrete entre a leitura e o envio — este passo relê a linha e não o envia de novo", async () => {
+  // Lote 29, ponto 3: a hora grava-se depois do envio, com prova; a corrida apanha-se na releitura antes de enviar.
+  db.antesDe("conferencias", "select", (banco) => {
     const l = (banco.caucao_prazos as Record<string, unknown>[]).find((x) => x.contrato_id === C)!;
     l.lembrete_parecer_em = "2026-11-08T14:59:00.000Z";
   });
   await rodarDevolucaoCaucao(db.admin, new Date("2026-11-08T15:00:00.000Z"));
   assert.equal(envios(LEMBRETE).length, 0);
   assert.equal(linha().lembrete_parecer_em, "2026-11-08T14:59:00.000Z");
+});
+
+test("lote 29, ponto 3. o aviso 1 com o envio falhado: a hora fica vazia; a rotina de hora a hora envia na hora seguinte e grava; depois, não repete", async () => {
+  g.__e1248FalhaNotify = true;
+  await diario("2026-11-02");
+  assert.equal(envios(PEDIDO, DONO).length, 1, "tentou");
+  assert.equal(linha().aviso_saida_em ?? null, null, "sem prova, a hora fica vazia");
+  g.__e1248FalhaNotify = false;
+  await rodarDevolucaoCaucao(db.admin, new Date("2026-11-02T16:00:00.000Z"));
+  assert.equal(envios(PEDIDO, DONO).length, 2, "a hora seguinte envia");
+  assert.equal(linha().aviso_saida_em, "2026-11-02T16:00:00.000Z", "e grava a hora do que saiu");
+  await rodarDevolucaoCaucao(db.admin, new Date("2026-11-02T17:00:00.000Z"));
+  await diario("2026-11-03");
+  assert.equal(envios(PEDIDO).length, 2, "e não repete");
+});
+
+test("lote 29, ponto 3. a rotina de hora a hora não manda o aviso 1 com o parecer dado, no regime antigo, nem depois do dia 7", async () => {
+  semear({ linha: { parecer_em: "2026-11-02T10:00:00.000Z" } });
+  await rodarDevolucaoCaucao(db.admin, new Date("2026-11-02T16:00:00.000Z"));
+  assert.equal(envios(PEDIDO).length, 0, "com o parecer dado");
+  semear({ marca: null });
+  await rodarDevolucaoCaucao(db.admin, new Date("2026-11-02T16:00:00.000Z"));
+  assert.equal(envios(PEDIDO).length, 0, "regime antigo");
+  semear();
+  await rodarDevolucaoCaucao(db.admin, new Date("2026-11-09T16:00:00.000Z"));
+  assert.equal(envios(PEDIDO).length, 0, "depois do dia 7 (Brasília)");
+  semear();
+  await rodarDevolucaoCaucao(db.admin, new Date("2026-11-09T02:30:00.000Z"));
+  assert.equal(envios(PEDIDO, DONO).length, 1, "ainda no dia 7 de Brasília (23:30), sai");
+});
+
+test("lote 29, ponto 3. o lembrete com o envio falhado: a hora fica vazia; a hora seguinte, ainda nas 24 horas, envia e grava; depois, não repete", async () => {
+  g.__e1248FalhaNotify = true;
+  await rodarDevolucaoCaucao(db.admin, new Date("2026-11-08T15:00:00.000Z"));
+  assert.equal(envios(LEMBRETE, DONO).length, 1, "tentou");
+  assert.equal(linha().lembrete_parecer_em ?? null, null, "sem prova, a hora fica vazia");
+  g.__e1248FalhaNotify = false;
+  await rodarDevolucaoCaucao(db.admin, new Date("2026-11-08T16:00:00.000Z"));
+  assert.equal(envios(LEMBRETE, DONO).length, 2, "a hora seguinte envia");
+  assert.equal(linha().lembrete_parecer_em, "2026-11-08T16:00:00.000Z");
+  await rodarDevolucaoCaucao(db.admin, new Date("2026-11-08T17:00:00.000Z"));
+  assert.equal(envios(LEMBRETE).length, 2, "e não repete");
+});
+
+test("lote 29, ponto 3. o lembrete que falhou na última hora não sai depois do fim do prazo (só dentro das 24 horas)", async () => {
+  g.__e1248FalhaNotify = true;
+  await rodarDevolucaoCaucao(db.admin, new Date("2026-11-09T02:30:00.000Z"));
+  g.__e1248FalhaNotify = false;
+  await rodarDevolucaoCaucao(db.admin, new Date("2026-11-09T03:30:00.000Z"));
+  assert.equal(envios(LEMBRETE).length, 1, "só a tentativa falhada");
+  assert.equal(linha().lembrete_parecer_em ?? null, null);
 });
 
 test("R19b (ORDEM-1396). as duas conferências com marcas diferentes: o regime lê-se da de ENTRADA", async () => {
