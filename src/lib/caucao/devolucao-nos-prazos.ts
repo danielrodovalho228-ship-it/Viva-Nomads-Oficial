@@ -1,0 +1,80 @@
+import "server-only";
+import { CAUCAO_PRAZOS_ATIVA } from "@/lib/flags";
+import { contratoTemCaucao, saidaDoContrato } from "./prazos";
+
+/*
+  E1248 PR 2 — a devolução chega aos prazos (ESPEC-E1248 v13, secções 3.1 a 3.4; ORDENS-DUET 1357, 1365 e 1375).
+  UMA função faz a escrita; quatro caminhos chamam-na, cada um com a hora que gravou no acerto (o clique do morador, o fim
+  do prazo da falta de resposta — pela rotina de hora a hora ou pela resposta tardia —, a decisão da Central). A função
+  não lê o relógio. A chave vive aqui dentro: a de sempre (CAUCAO_PRAZOS_ATIVA) e o dia do corte, uma variável só do
+  servidor; sem as duas, nada é gravado e a máquina da devolução corre na mesma (P9). A escrita espera-se; se falhar, a
+  rotina dos prazos repara a linha com a hora da confirmação do acerto (P11).
+*/
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- o cliente de serviço e o banco falso das travas
+type Admin = { from: (t: string) => any };
+
+/** O dia em que a chave ligou (AAAA-MM-DD), posto pelo Daniel no deploy ao ligar a chave. Só do servidor, fora de flags.ts. */
+export const VARIAVEL_DO_CORTE = "CAUCAO_PRAZOS_CORTE";
+
+/** O dia do corte, se estiver escrito e for uma data de verdade; senão, nenhum (e a rotina não trata contrato nenhum: P10). */
+export function diaDoCorte(): string | null {
+  const v = (process.env[VARIAVEL_DO_CORTE] ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const d = new Date(v + "T00:00:00Z");
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v ? v : null;
+}
+
+/** A caução recebida: a mesma conta da ação da devolução (confirmada pelo morador, não anulada, acima de zero). Leitura falhou → null. */
+export async function caucaoRecebida(admin: Admin, contratoId: string): Promise<boolean | null> {
+  const { data, error } = await admin.from("pagamentos_bloco").select("valor").eq("contrato_id", contratoId).eq("tipo", "caucao").eq("confirmado_pelo_inquilino", true).is("anulado_em", null);
+  if (error) return null;
+  return Math.round(((data ?? []) as { valor: number }[]).reduce((s, p) => s + Number(p.valor), 0) * 100) / 100 > 0;
+}
+
+/** O dia da saída de um contrato que entra nos prazos (caução, recebida, saída depois do corte), ou null; leitura falhou → undefined. */
+async function saidaQueEntra(admin: Admin, contratoId: string, corte: string): Promise<string | null | undefined> {
+  const { data: c, error } = await admin.from("contratos").select("garantia, encerrado_em, contrato_blocos(fim)").eq("id", contratoId).maybeSingle();
+  if (error) return undefined;
+  const ctr = c as { garantia?: string | null; encerrado_em?: string | null; contrato_blocos?: { fim: string }[] | null } | null;
+  if (!ctr || !contratoTemCaucao(ctr.garantia)) return null;
+  const saida = saidaDoContrato((ctr.contrato_blocos ?? []).map((b) => b.fim), ctr.encerrado_em);
+  // "Depois do dia", à letra: o que saiu no próprio dia do corte fica fora (T5).
+  if (!saida || saida <= corte) return null;
+  const recebida = await caucaoRecebida(admin, contratoId);
+  if (recebida == null) return undefined;
+  return recebida ? saida : null;
+}
+
+export type EscritaNosPrazos = "desligada" | "gravada" | "ja_devolvida" | "criada" | "fora" | "falhou";
+
+/**
+ * Grava a devolução nos prazos com a hora da confirmação. A linha que espera fica devolvida (a pendência já gravada fica
+ * como histórico, P2); a que falta nasce já devolvida, com o dia da saída da mesma conta da rotina (P1); a devolução já
+ * gravada não se reescreve. Nunca lança: a confirmação do acerto já está gravada e não volta atrás.
+ */
+export async function gravarDevolucaoNosPrazos(admin: Admin, i: { contratoId: string; devolvidaEm: string }): Promise<EscritaNosPrazos> {
+  if (!CAUCAO_PRAZOS_ATIVA) return "desligada";
+  const corte = diaDoCorte();
+  if (!corte) return "desligada";
+  try {
+    const marcar = () => admin.from("caucao_prazos").update({ devolvida_em: i.devolvidaEm }).eq("contrato_id", i.contratoId).is("devolvida_em", null).select("contrato_id");
+    const { data: mudou, error } = await marcar();
+    if (error) throw new Error(error.message);
+    if (mudou?.length) return "gravada";
+    const { data: existe, error: erroLer } = await admin.from("caucao_prazos").select("contrato_id").eq("contrato_id", i.contratoId).maybeSingle();
+    if (erroLer) throw new Error(erroLer.message);
+    if (existe) return "ja_devolvida";
+    const saida = await saidaQueEntra(admin, i.contratoId, corte);
+    if (saida === undefined) throw new Error("a leitura do contrato falhou");
+    if (saida === null) return "fora";
+    const { error: erroCriar } = await admin.from("caucao_prazos").upsert({ contrato_id: i.contratoId, saida_em: saida, devolvida_em: i.devolvidaEm }, { onConflict: "contrato_id", ignoreDuplicates: true });
+    if (erroCriar) throw new Error(erroCriar.message);
+    // A rotina pode ter criado a linha no mesmo instante, ainda sem devolução: a marca vale para ela também.
+    const { error: erroDeNovo } = await marcar();
+    if (erroDeNovo) throw new Error(erroDeNovo.message);
+    return "criada";
+  } catch (e) {
+    console.error("[caucao-prazos] a devolução não chegou aos prazos (a rotina diária repara):", e instanceof Error ? e.message : e);
+    return "falhou";
+  }
+}

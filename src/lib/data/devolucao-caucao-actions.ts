@@ -22,6 +22,7 @@ import { validarFotoConferencia } from "@/lib/conferencia";
 import { PDFDocument } from "pdf-lib";
 import { calcularPrazos, type Prioridade } from "@/config/atendimento";
 import { emitirTermoDevolucaoComRegistro } from "@/lib/fiscal/emitir";
+import { gravarDevolucaoNosPrazos } from "@/lib/caucao/devolucao-nos-prazos";
 import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor";
 import { brl, motivoSemProva, motivoValido, prazoDoAnexoTerminou, textoDecisaoConfirmada, textoDecisaoNaoConfirmada } from "@/lib/caucao/devolucao-maquina";
 import { AVISOS_DO_DONO_NA_DISPUTA, URL_DO_MORADOR, disputaAberta, enviarSemFalhar, lerAcerto, partesDoContrato, statusConfirmado, urlDoDono, valorDoAcerto } from "@/lib/caucao/devolucao-servidor";
@@ -204,6 +205,8 @@ export async function decidirDevolucaoPelaCentral(input: { chamadoId: string; de
   if (error) return { ok: false, error: "Não foi possível registrar a decisão agora. Tente de novo." };
   // Duas decisões ao mesmo tempo: só a que mudou a linha segue (M10).
   if (!mudou?.length) return { ok: false, error: MSG_JA_DECIDIDA };
+  // E1248 PR 2: "vale" → a devolução chega aos prazos com a hora da decisão (T4); "não vale" → nada.
+  if (input.decisao === "confirmada") await gravarDevolucaoNosPrazos(admin, { contratoId: a.contrato_id, devolvidaEm: agora.toISOString() });
   if (input.decisao === "confirmada") after(() => emitirTermoDevolucaoComRegistro(a.id));
   const valor = valorDoAcerto(a);
   const aoMorador = input.decisao === "confirmada" ? textoDecisaoConfirmada({ valor }) : textoDecisaoNaoConfirmada({ valor, motivo: motivo!, paraODono: false });

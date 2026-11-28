@@ -139,6 +139,17 @@ export function estadoDosPrazos(f: FatosPrazo): EstadoPrazos {
 const diaDeBrasilia = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
 
 /**
+ * E1248 (decisão 7) — o dia da saída, uma conta só para a rotina e para a escrita: o fim do último bloco, ou o dia do
+ * encerramento (Brasília), quando o contrato encerrou antes.
+ */
+export function saidaDoContrato(fins: readonly string[], encerradoEm: string | null | undefined): string | null {
+  const ultimo = [...fins].sort().at(-1) ?? null;
+  if (!ultimo) return null;
+  const encerrado = encerradoEm ? diaDeBrasilia(encerradoEm) : null;
+  return encerrado && encerrado < ultimo ? encerrado : ultimo;
+}
+
+/**
  * E1248 — a suspensão do prazo do dono: dias de calendário de Brasília entre a contestação e a decisão da Central, somados
  * pelas disputas do contrato. A disputa ainda aberta não entra (com ela a pendência não nasce); a contestada antes da 0371
  * (sem a hora) também não.
