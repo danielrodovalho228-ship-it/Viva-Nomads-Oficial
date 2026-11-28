@@ -146,8 +146,9 @@ export function estadoDosPrazos(f: FatosPrazo): EstadoPrazos {
 const diaDeBrasilia = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
 
 /**
- * ORDEM-DUET 1379 — o regime antigo: o contrato cuja conferência de saída não guardou a marca do aviso da foto ao dono. A
- * marca nasce no E1261; até lá, nenhum contrato a tem, e todos são do regime antigo.
+ * ORDEM-DUET 1379 e 1380 — o regime antigo: o contrato cuja conferência de ENTRADA não abriu com o texto da foto visível
+ * (a marca `conferencias.aviso_foto_em`, decisão do lote 15). A coluna nasce no E1261; até lá, nenhum contrato a tem, e
+ * todos são do regime antigo.
  */
 export const contratoDoRegimeAntigo = (marcaDoAvisoDaFoto: string | null | undefined): boolean => !marcaDoAvisoDaFoto;
 

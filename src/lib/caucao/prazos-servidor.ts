@@ -86,7 +86,8 @@ export async function rodarCaucaoPrazos(admin: SupabaseClient, agora: Date = new
       id: i.id, valor: Number(i.valor), categoria: i.categoria, comodo: i.comodo, fotoEntrada: i.foto_entrada_path, fotoSaida: i.foto_saida_path, comprovante: i.comprovante_path, status: i.status,
     }));
     const estado = estadoDosPrazos({ saida: l.saida_em, parecerEm: l.parecer_em ? l.parecer_em.slice(0, 10) : null, descontos, devolvidaEm: null, hoje, suspensaoDias,
-      // ORDEM-1379: a marca do aviso da foto ainda não existe (nasce no E1261): todo contrato de hoje é do regime antigo.
+      // ORDEM-1379/1380: a marca da conferência de ENTRADA (conferencias.aviso_foto_em) ainda não existe (nasce no E1261):
+      // todo contrato de hoje é do regime antigo. O E1261 passa aqui a marca lida da conferência de entrada do contrato.
       regimeAntigo: contratoDoRegimeAntigo(undefined),
     });
     const { data: ctr } = await admin.from("contratos").select("tenant_id, properties(owner_id, title)").eq("id", l.contrato_id).maybeSingle();
