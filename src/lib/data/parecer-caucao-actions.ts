@@ -18,7 +18,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { recusaObservador } from "@/lib/qa/observador";
 import { semMetadados } from "@/lib/foto-reconversao";
 import { CAUCAO_PRAZOS_ATIVA } from "@/lib/flags";
-import { janelaEncerrada } from "@/lib/conferencia";
+import { janelaEncerrada, prazoDaJanela } from "@/lib/conferencia";
 import { janelaVigente } from "@/lib/data/janela-conferencia";
 import { fecharConferencia } from "@/lib/fiscal/conferencia-fechamento";
 import { criarLinhaDosPrazos, diaDoCorte, valorDaCaucaoRecebida } from "@/lib/caucao/devolucao-nos-prazos";
@@ -27,7 +27,7 @@ import { prazosDaSaida } from "@/lib/caucao/prazos";
 import { AVISOS_DO_PARECER_AO_DONO, avisarLiberacaoIntegral } from "@/lib/caucao/prazos-servidor";
 import { enviarAvisoDosDescontos } from "@/lib/caucao/parecer-servidor";
 import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor";
-import { MSG_CONFERENCIA_ABERTA, MSG_PARECER_JA_DADO, podeDarParecer, validarParecer, type ItemPedido } from "@/lib/caucao/parecer";
+import { MSG_PARECER_JA_DADO, msgConferenciaAberta, podeDarParecer, validarParecer, type ItemPedido } from "@/lib/caucao/parecer";
 
 type Res = { ok: true } | { ok: false; error: string };
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
@@ -38,15 +38,15 @@ const BUCKET = "conferencia";
 const CAMINHO_DO_COMPROVANTE = /^[0-9a-zA-Z-]+\/[0-9a-zA-Z_-]+\.(pdf|jpg|png|webp)$/;
 const dia = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(d);
 
-// PROPOSTA DE TEXTO: a ação indisponível (a chave desligada, ou a leitura falhou).
+// Lote 27, recusa 8 (aprovada): a ação indisponível (a chave desligada, ou a leitura falhou).
 const MSG_INDISPONIVEL = "O parecer da caução não está disponível agora.";
-// PROPOSTA DE TEXTO: só o dono dá o parecer.
+// Lote 27, recusa 9 (aprovada): só o dono dá o parecer.
 const MSG_SO_O_DONO = "Só o proprietário do imóvel dá o parecer da caução.";
-// PROPOSTA DE TEXTO: o contrato fora do regime dos itens (R7).
-const MSG_SEM_PARECER = "Este contrato não tem parecer da caução: a devolução segue pelo registro de sempre.";
-// PROPOSTA DE TEXTO: o comprovante do item que não é um envio do próprio dono.
+// Lote 27, recusa 10 (reescrita): o contrato fora do regime dos itens (R7).
+const MSG_SEM_PARECER = "Este contrato não tem parecer da caução: registre a devolução em Contratos, como de costume.";
+// Lote 27, recusa 11 (aprovada): o comprovante do item que não é um envio do próprio dono.
 const MSG_COMPROVANTE_DO_ITEM = "Envie o comprovante de cada desconto (orçamento ou nota) antes de enviar o parecer.";
-// PROPOSTA DE TEXTO: a gravação falhou.
+// Lote 27, recusa 12 (aprovada): a gravação falhou.
 const MSG_NAO_GRAVOU = "Não foi possível registrar o parecer agora. Tente de novo.";
 /** Texto aprovado (ORDEM-DUET 1359), o do comprovante da devolução. */
 const MSG_ARQUIVO = "Envie o comprovante em PDF (até 15 MB) ou numa imagem JPG, PNG ou WebP (até 8 MB).";
@@ -74,16 +74,17 @@ async function contexto(contratoId: string): Promise<Contexto | null> {
  * A conferência de saída fechou? A linha fechada; ou a janela encerrada — e então a ação fecha-a primeiro, pela mesma
  * função da rotina (R16). Sem linha da conferência e com a janela encerrada, não há nada a fechar.
  */
-async function conferenciaDeSaidaFechada(admin: Admin, contratoId: string, blocos: Contexto["blocos"], agora: Date): Promise<boolean> {
+async function conferenciaDeSaidaFechada(admin: Admin, contratoId: string, blocos: Contexto["blocos"], agora: Date): Promise<{ fechada: boolean; abreEm: Date | null }> {
   const { data: conf } = await admin.from("conferencias").select("id, fechada_em").eq("contrato_id", contratoId).eq("tipo", "saida").maybeSingle();
   const c = conf as { id: string; fechada_em: string | null } | null;
-  if (c?.fechada_em) return true;
+  if (c?.fechada_em) return { fechada: true, abreEm: null };
   const janela = await janelaVigente(admin, contratoId, blocos, agora);
-  if (!janelaEncerrada("saida", janela.datas, agora, janela.gravado.saida)) return false;
-  if (!c) return true;
-  if ((await fecharConferencia(admin, c.id, "janela_encerrada")).fechou) return true;
+  // O fim da janela, o mesmo da linha do cartão (parecer-dados): a recusa 3 do lote 27 mostra-o.
+  if (!janelaEncerrada("saida", janela.datas, agora, janela.gravado.saida)) return { fechada: false, abreEm: prazoDaJanela("saida", janela.datas, janela.gravado.saida) };
+  if (!c) return { fechada: true, abreEm: null };
+  if ((await fecharConferencia(admin, c.id, "janela_encerrada")).fechou) return { fechada: true, abreEm: null };
   const { data: de_novo } = await admin.from("conferencias").select("fechada_em").eq("id", c.id).maybeSingle();
-  return !!(de_novo as { fechada_em: string | null } | null)?.fechada_em;
+  return { fechada: !!(de_novo as { fechada_em: string | null } | null)?.fechada_em, abreEm: null };
 }
 
 /** O DONO dá o parecer da saída: sem desconto, ou com cada desconto e a sua prova. */
@@ -137,7 +138,8 @@ export async function darParecerDaCaucao(input: { contratoId: string; semDescont
   const fatos = { hoje: dia(agora), saida: l.saida_em, parecerJaDado: !!l.parecer_em, caucao, semDesconto: input.semDesconto, itens: input.itens, saidaDoDono, entradaDoContrato };
   const tempo = validarParecer({ ...fatos, conferenciaSaidaFechada: true, semDesconto: true, itens: [] });
   if (!tempo.ok) return { ok: false, error: tempo.motivo };
-  if (!(await conferenciaDeSaidaFechada(admin, input.contratoId, ctx.blocos, agora))) return { ok: false, error: MSG_CONFERENCIA_ABERTA };
+  const conferencia = await conferenciaDeSaidaFechada(admin, input.contratoId, ctx.blocos, agora);
+  if (!conferencia.fechada) return { ok: false, error: msgConferenciaAberta({ abreEm: conferencia.abreEm }) };
   const v = validarParecer({ ...fatos, conferenciaSaidaFechada: true });
   if (!v.ok) return { ok: false, error: v.motivo };
 

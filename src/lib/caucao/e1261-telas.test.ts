@@ -42,7 +42,7 @@ test("lote 27: os rótulos do formulário — \"Incluir outro desconto\"; \"Conf
   const c = ler("src/components/caucao/parecer-dono.tsx");
   assert.ok(c.includes(">\n                  Incluir outro desconto\n") || /Incluir outro desconto/.test(c), "o rótulo novo");
   assert.doesNotMatch(c, /Mais um desconto/, "o rótulo antigo sai");
-  const janela = c.slice(c.indexOf('data-testid="parecer-confirmar-sem-desconto"'), c.indexOf('resposta === "com"'));
+  const janela = c.slice(c.indexOf('data-testid="parecer-confirmar-sem-desconto"'), c.indexOf('{resposta === "com" && ('));
   assert.match(janela, />\s*Confirmar\s*</, "Confirmar na janela do Sim, sem desconto");
   assert.equal(c.match(/>\s*Confirmar\s*</g)?.length, 1, "e só lá");
   assert.match(c, /textoBotaoEnviarParecer\(\{ n: linhas\.length, pleiteado \}\)/, "o botão final");

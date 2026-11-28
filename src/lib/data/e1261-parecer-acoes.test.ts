@@ -139,7 +139,7 @@ test("R4. no dia 9 da saída (Brasília): recusado; a liberação por silêncio 
   semear({ dias: 9 });
   const r = await dar({ semDesconto: true });
   assert.equal(r.ok, false);
-  assert.match(String(r.error), /^O prazo do parecer terminou em /);
+  assert.match(String(r.error), /^O prazo do parecer terminou no dia \d\d\/\d\d\/\d{4}: a caução ficou liberada por inteiro\.$/, "a recusa 2 do lote 27");
   nadaGravado("R4");
 });
 

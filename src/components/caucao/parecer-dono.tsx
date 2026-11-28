@@ -6,9 +6,10 @@
   lugar do botão (R13); fechada, "Dar o parecer" abre a tela de ação: "Sim, sem desconto" (com a confirmação) ou "Há
   desconto", item a item, cada um a partir de um item que o dono registou na conferência de saída, com a foto de entrada
   escolhida, o tipo, o valor e o comprovante.
-  PROPOSTA DE TEXTO (o lote 20 não os escreve): os rótulos dos campos ("Item da conferência de saída", "Foto de entrada",
-  "Tipo", "Valor", "Escolha"), os botões "Confirmar", "Mais um desconto", "Enviar o comprovante (orçamento ou nota)" e
-  "Trocar o comprovante", e os rótulos dos três tipos.
+  Os rótulos, aprovados no lote 27 do coordenador (28/11): os dos campos ("Item da conferência de saída", "Foto de
+  entrada", "Tipo", "Valor", "Escolha"), "Confirmar" (só na janela do "Sim, sem desconto"), "Incluir outro desconto",
+  "Enviar o comprovante (orçamento ou nota)", "Trocar o comprovante", os três tipos e o botão final "Enviar o parecer
+  ({n} desconto(s), {pleiteado})".
 */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -61,7 +62,7 @@ export function ParecerDaCaucaoDono({ parecer }: { parecer: ParecerView }) {
       if (!r.ok) setErro(r.error);
     } catch {
       mudar(i, { enviando: false, comprovante: null });
-      // PROPOSTA DE TEXTO: o envio que caiu (a rede ou o servidor).
+      // Lote 27, recusa 13 (aprovada): o envio que caiu (a rede ou o servidor).
       setErro("Não foi possível enviar o arquivo. Confira o tamanho e tente de novo.");
     }
   }
@@ -163,7 +164,7 @@ export function ParecerDaCaucaoDono({ parecer }: { parecer: ParecerView }) {
               ))}
               <div className="flex flex-wrap gap-2">
                 <Button variant="outline" size="sm" onClick={() => setLinhas((ls) => [...ls, linhaVazia()])}>
-                  Mais um desconto
+                  Incluir outro desconto
                 </Button>
                 <Button size="sm" disabled={ocupado || linhas.some((l) => l.enviando)} onClick={() => enviar(false)} data-testid="parecer-enviar">
                   {textoBotaoEnviarParecer({ n: linhas.length, pleiteado })}

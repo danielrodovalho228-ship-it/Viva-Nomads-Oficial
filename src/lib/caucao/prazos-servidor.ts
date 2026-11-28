@@ -10,6 +10,7 @@ import { contratoDoRegimeAntigo, contratoTemCaucao, diasDeSuspensao, estadoDosPr
 import { caucaoRecebida, diaDoCorte, gravarDevolucaoNosPrazos, valorDaCaucaoRecebida } from "./devolucao-nos-prazos";
 import { ASSUNTOS_DO_PARECER, diaDoParecer, textoAvisoSaida, textoLiberacaoSemDesconto, textoLiberacaoSilencio } from "./parecer";
 import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor";
+import { algumCanalEntregou, retratoDoSino, sinoMudou, type ResultadoDoEnvio } from "./prova-de-envio";
 
 /** E1261 PR 1: os avisos do parecer que o dono recebe antes de o dar (o 1 e o lembrete); saem com o parecer ou o fim do prazo. */
 export const AVISOS_DO_PARECER_AO_DONO = ["caucao_parecer_pedido", "caucao_parecer_lembrete"] as const;
@@ -23,9 +24,10 @@ export async function marcaDaConferenciaDeEntrada(admin: SupabaseClient, contrat
 /**
  * E1261 PR 1 (lote 20, avisos 3 e 4): o aviso da liberação integral aos dois — o evento da devolução devida, com o contrato
  * por referência, os endereços do E1248 e o texto do coordenador pelo motivo: o parecer sem desconto, ou o silêncio. Uma
- * função só: a rotina (o silêncio) e a ação do parecer (sem desconto) chamam-na. Grava avisou_liberacao_em.
+ * função só: a rotina (o silêncio) e a ação do parecer (sem desconto) chamam-na. Grava avisou_liberacao_em só com prova
+ * de envio aos dois (lote 27); devolve se a gravou.
  */
-export async function avisarLiberacaoIntegral(admin: SupabaseClient, p: { contratoId: string; motivo: "silencio" | "parecer_sem_desconto"; parecerAte: string; devolverAte: string; agora: Date }): Promise<void> {
+export async function avisarLiberacaoIntegral(admin: SupabaseClient, p: { contratoId: string; motivo: "silencio" | "parecer_sem_desconto"; parecerAte: string; devolverAte: string; agora: Date }): Promise<boolean> {
   const { data: ctr } = await admin.from("contratos").select("tenant_id, properties(owner_id)").eq("id", p.contratoId).maybeSingle();
   const dono = (ctr?.properties as unknown as { owner_id?: string } | null)?.owner_id ?? null;
   const morador = (ctr?.tenant_id as string | null) ?? null;
@@ -43,9 +45,21 @@ export async function avisarLiberacaoIntegral(admin: SupabaseClient, p: { contra
   // PR 3: o evento próprio, o contrato como referência e os endereços do E1248 (ORDEM-DUET 1372, decisão 1).
   const avDono = avisoDaRotina("caucaoLiberacaoIntegral", "proprietario");
   const avMorador = avisoDaRotina("caucaoLiberacaoIntegral", "inquilino");
-  if (donoP?.email) await notify({ event: EVENTO_DA_ROTINA.caucaoLiberacaoIntegral, email: donoP.email, name: donoP.full_name ?? undefined, userId: dono!, refId: p.contratoId, papelAviso: "dono", pushUrl: urlDoDono(p.contratoId), subject: ASSUNTOS.caucaoLiberacaoIntegral, body: corpo, ctaLabel: avDono.botao, tituloAviso: avDono.titulo, prioridadeAviso: avDono.prioridade, textoAviso: texto });
-  if (moradorP?.email) await notify({ event: EVENTO_DA_ROTINA.caucaoLiberacaoIntegral, email: moradorP.email, name: moradorP.full_name ?? undefined, userId: morador!, refId: p.contratoId, papelAviso: "morador", pushUrl: URL_DO_MORADOR, subject: ASSUNTOS.caucaoLiberacaoIntegral, body: corpo, ctaLabel: avMorador.botao, tituloAviso: avMorador.titulo, prioridadeAviso: avMorador.prioridade, textoAviso: texto });
-  await admin.from("caucao_prazos").update({ avisou_liberacao_em: p.agora.toISOString() }).eq("contrato_id", p.contratoId).is("avisou_liberacao_em", null);
+  // Lote 27 (pergunta 3; a regra do E1248): a hora grava-se SÓ com prova de envio a cada um dos avisados — um canal que
+  // entregou, ou o aviso gravado no sino. Sem ela, fica vazia e a rotina do dia seguinte envia (e grava) de novo.
+  const evento = EVENTO_DA_ROTINA.caucaoLiberacaoIntegral;
+  const enviarCom = async (uid: string, envio: () => Promise<ResultadoDoEnvio | void>) => {
+    const chave = { usuarioId: uid, evento, refId: p.contratoId };
+    const antes = await retratoDoSino(admin, chave);
+    const r = await envio();
+    return algumCanalEntregou(r) || sinoMudou(antes, await retratoDoSino(admin, chave));
+  };
+  const provas: boolean[] = [];
+  if (donoP?.email) provas.push(await enviarCom(dono!, () => notify({ event: EVENTO_DA_ROTINA.caucaoLiberacaoIntegral, email: donoP.email!, name: donoP.full_name ?? undefined, userId: dono!, refId: p.contratoId, papelAviso: "dono", pushUrl: urlDoDono(p.contratoId), subject: ASSUNTOS.caucaoLiberacaoIntegral, body: corpo, ctaLabel: avDono.botao, tituloAviso: avDono.titulo, prioridadeAviso: avDono.prioridade, textoAviso: texto })));
+  if (moradorP?.email) provas.push(await enviarCom(morador!, () => notify({ event: EVENTO_DA_ROTINA.caucaoLiberacaoIntegral, email: moradorP.email!, name: moradorP.full_name ?? undefined, userId: morador!, refId: p.contratoId, papelAviso: "morador", pushUrl: URL_DO_MORADOR, subject: ASSUNTOS.caucaoLiberacaoIntegral, body: corpo, ctaLabel: avMorador.botao, tituloAviso: avMorador.titulo, prioridadeAviso: avMorador.prioridade, textoAviso: texto })));
+  if (!provas.length || provas.some((ok) => !ok)) return false;
+  const { data: marcou } = await admin.from("caucao_prazos").update({ avisou_liberacao_em: p.agora.toISOString() }).eq("contrato_id", p.contratoId).is("avisou_liberacao_em", null).select("contrato_id");
+  return !!marcou?.length;
 }
 
 /** E1261 PR 1 (lote 20, aviso 1; R12): "Dê o parecer da saída", ao dono, uma vez só (aviso_saida_em), no regime dos itens. */

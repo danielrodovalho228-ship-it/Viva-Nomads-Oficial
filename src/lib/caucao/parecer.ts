@@ -22,25 +22,28 @@ export function podeDarParecer(p: { garantia: string | null | undefined; caucaoR
   return contratoTemCaucao(p.garantia) && p.caucaoRecebida && !!p.saida && !!p.corte && p.saida > p.corte && !!p.marcaEntrada;
 }
 
-// ——— as recusas (PROPOSTA DE TEXTO: o 10-C, n.º 3, ainda não tem texto do coordenador) ———
+// ——— as recusas (lote 27 do coordenador, 28/11: 1, 5 e 7 aprovadas; 2, 3, 4 e 6 ajustadas) ———
 
-// PROPOSTA DE TEXTO (ESPEC-E1261 v11, 10-C n.º 3): o segundo parecer.
+// Lote 27, recusa 1 (aprovada): o segundo parecer.
 export const MSG_PARECER_JA_DADO = "O parecer desta saída já foi dado e não pode ser mudado.";
-// PROPOSTA DE TEXTO (ESPEC-E1261 v11, 10-C n.º 3): o parecer fora do prazo.
+// Lote 27, recusa 2 (ajustada): o parecer fora do prazo.
 export function msgParecerForaDoPrazo(p: { parecerAte: string }): string {
-  return `O prazo do parecer terminou em ${diaBR(p.parecerAte)}: a caução fica liberada por inteiro.`;
+  return `O prazo do parecer terminou no dia ${diaBR(p.parecerAte)}: a caução ficou liberada por inteiro.`;
 }
-// PROPOSTA DE TEXTO (ESPEC-E1261 v11, 10-C n.º 3): a conferência de saída ainda aberta.
-export const MSG_CONFERENCIA_ABERTA = "O parecer abre quando a conferência da saída fechar.";
-// PROPOSTA DE TEXTO (ESPEC-E1261 v11, 10-C n.º 3): o item que não vem da conferência de saída.
-export const MSG_ITEM_FORA_DA_SAIDA = "Cada desconto parte de um item que você registrou na conferência de saída.";
-// PROPOSTA DE TEXTO (ESPEC-E1261 v11, 10-C n.º 3): o item sem foto de entrada.
+// Lote 27, recusa 3 (ajustada): a conferência de saída ainda aberta, com o fim da janela dela. Sem o fim lido (o contrato
+// sem datas), só a primeira oração do texto do coordenador — ver as Dúvidas do PR.
+export function msgConferenciaAberta(p: { abreEm: Date | null }): string {
+  return p.abreEm ? `O parecer abre quando a conferência da saída fechar, no máximo em ${horaAnunciada(p.abreEm)}.` : "O parecer abre quando a conferência da saída fechar.";
+}
+// Lote 27, recusa 4 (ajustada): o item que não vem da conferência de saída.
+export const MSG_ITEM_FORA_DA_SAIDA = "Cada desconto precisa partir de um item que você registrou na conferência de saída.";
+// Lote 27, recusa 5 (aprovada): o item sem foto de entrada.
 export const MSG_SEM_FOTO_DE_ENTRADA = "Escolha uma foto da conferência de entrada deste contrato para comparar com a de saída.";
-// PROPOSTA DE TEXTO (ESPEC-E1261 v11, 10-C n.º 3): a soma acima da caução.
-export function msgSomaAcimaDaCaucao(p: { caucao: number }): string {
-  return `A soma dos descontos passa da caução de ${brl(p.caucao)}.`;
+// Lote 27, recusa 6 (ajustada): a soma acima da caução.
+export function msgSomaAcimaDaCaucao(p: { soma: number; caucao: number }): string {
+  return `A soma dos descontos (${brl(p.soma)}) passa da caução de ${brl(p.caucao)}.`;
 }
-// PROPOSTA DE TEXTO: o parecer incoerente (sem desconto com itens, ou com desconto sem nenhum).
+// Lote 27, recusa 7 (aprovada): o parecer incoerente (sem desconto com itens, ou com desconto sem nenhum).
 export const MSG_PARECER_INCOERENTE = "Escolha \"Sim, sem desconto\" ou inclua pelo menos um desconto.";
 
 // ——— a validação e a composição ———
@@ -60,6 +63,8 @@ export interface FatosDoParecer {
   parecerJaDado: boolean;
   /** A conferência de saída fechada (ou a janela dela encerrada e fechada pela ação, R16). */
   conferenciaSaidaFechada: boolean;
+  /** O fim da janela da conferência de saída (a recusa 3); null quando não se lê. */
+  abreEm?: Date | null;
   caucao: number;
   semDesconto: boolean;
   itens: readonly ItemPedido[];
@@ -84,7 +89,7 @@ export function validarParecer(f: FatosDoParecer): { ok: true; itens: ItemCompos
   if (f.parecerJaDado) return { ok: false, motivo: MSG_PARECER_JA_DADO };
   const { parecerAte } = prazosDaSaida(f.saida);
   if (f.hoje > parecerAte) return { ok: false, motivo: msgParecerForaDoPrazo({ parecerAte }) };
-  if (!f.conferenciaSaidaFechada) return { ok: false, motivo: MSG_CONFERENCIA_ABERTA };
+  if (!f.conferenciaSaidaFechada) return { ok: false, motivo: msgConferenciaAberta({ abreEm: f.abreEm ?? null }) };
   if (f.semDesconto) return f.itens.length ? { ok: false, motivo: MSG_PARECER_INCOERENTE } : { ok: true, itens: [] };
   if (!f.itens.length) return { ok: false, motivo: MSG_PARECER_INCOERENTE };
   const itens: ItemComposto[] = [];
@@ -99,7 +104,7 @@ export function validarParecer(f: FatosDoParecer): { ok: true; itens: ItemCompos
     itens.push({ itemSaidaId: i.itemSaidaId, itemEntradaId: i.itemEntradaId!, categoria: i.categoria, comodo: s.comodo, descricao: s.descricao, valor: Number(i.valor), fotoEntrada: e.foto, fotoSaida: s.foto, comprovante: i.comprovante! });
   }
   const soma = Math.round(itens.reduce((t, i) => t + i.valor, 0) * 100) / 100;
-  if (soma > f.caucao) return { ok: false, motivo: msgSomaAcimaDaCaucao({ caucao: f.caucao }) };
+  if (soma > f.caucao) return { ok: false, motivo: msgSomaAcimaDaCaucao({ soma, caucao: f.caucao }) };
   return { ok: true, itens };
 }
 
@@ -128,7 +133,7 @@ export const ASSUNTOS_DO_PARECER = {
   avisoSaida: "Dê o parecer da saída",
   lembreteParecer: "Falta menos de 24 horas para o parecer",
   liberacao: "Caução liberada por inteiro",
-  // A regra do vocabulário da casa (Caução com maiúscula no assunto novo): o lote 20 escreve "caução".
+  // Lote 27 (pergunta 1): "Caução" com maiúscula em todos os assuntos novos do E1261, e só neles (a trava do vocabulário).
   descontosPedidos: "Descontos pedidos na Caução",
 } as const;
 
