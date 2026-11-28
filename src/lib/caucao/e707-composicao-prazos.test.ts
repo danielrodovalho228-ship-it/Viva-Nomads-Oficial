@@ -65,12 +65,16 @@ test("E707 (c): ao fim da janela de contestação a parte indiscutível é liber
   assert.equal(semCaucao.liberarParteIndiscutivel, null, "sem o valor da caução, nada a calcular");
 });
 
-test("E707: tudo segue atrás de CAUCAO_PRAZOS_ATIVA (desligada) e o cron avisa 'devida agora', com o teto externo", () => {
+test("E707: tudo segue atrás de CAUCAO_PRAZOS_ATIVA (desligada) e o cron avisa a liberação com os textos do coordenador (E1261)", () => {
   assert.match(ler("src/lib/flags.ts"), /CAUCAO_PRAZOS_ATIVA = process\.env\.NEXT_PUBLIC_CAUCAO_PRAZOS_ATIVA === "on"/);
   const srv = ler("src/lib/caucao/prazos-servidor.ts");
   assert.match(srv, /if \(!CAUCAO_PRAZOS_ATIVA\) return/);
-  assert.match(srv, /devolução é devida agora/);
-  assert.match(srv, /teto externo/);
+  // E1261 PR 1 (asserção alterada, declarada — ORDENS-DUET 1367 e 1380): o texto de hoje do aviso do silêncio deixa de ter
+  // quem o receba (o regime antigo não entra no silêncio, ORDEM-1379); o regime dos itens recebe os textos 3 e 4 do
+  // coordenador, com o prazo da devolução. A regra não muda: a devolução continua devida desde o dia da liberação.
+  assert.match(srv, /textoLiberacaoSilencio\(/);
+  assert.match(srv, /textoLiberacaoSemDesconto\(/);
+  assert.doesNotMatch(srv, /devolução é devida agora/);
 });
 
 test("E707 (c) — antes do fim da janela, se o morador já respondeu a TODOS os itens (aceitou ou contestou), a parte indiscutível é liberada na hora", () => {

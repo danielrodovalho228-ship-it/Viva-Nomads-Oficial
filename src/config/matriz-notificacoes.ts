@@ -232,6 +232,10 @@ export const MATRIZ_NOTIFICACOES = {
   // que viajavam (a categoria decide-se no E1161).
   caucao_devolucao_devida: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   caucao_devolucao_atrasada: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
+  // E1261 PR 1: os avisos do parecer, no molde dos da devolução (a categoria decide-se no E1161).
+  caucao_parecer_pedido: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
+  caucao_parecer_lembrete: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
+  caucao_descontos_pedidos: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
   caucao_devolucao_decidida: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   caucao_comprovante_pedido: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
   caucao_comprovante_lembrete: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },

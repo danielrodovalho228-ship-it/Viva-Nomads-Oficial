@@ -2,7 +2,8 @@
   Um banco falso FIEL para as travas que correm ações e rotinas reais (E1248): guarda as linhas em memória, aplica os
   filtros do supabase-js (eq, neq, in, is, not, gte, lte, lt), devolve só as colunas que o select pede (as relações vêm
   como objetos já guardados na linha; "!inner" ignora-se), aplica as escritas (insert, update, delete, upsert) e tem um
-  armazenamento de arquivos (upload, download). Uma falha pode ser forçada por tabela e operação. Só para testes.
+  armazenamento de arquivos (upload, download). Uma falha pode ser forçada por tabela e operação. O maybeSingle com mais
+  de uma linha dá erro, como o cliente real (ORDEM-DUET 1403). Só para testes.
 */
 type Linha = Record<string, unknown>;
 
@@ -106,9 +107,12 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       upsert: (v: Linha | Linha[], o?: { onConflict?: string; ignoreDuplicates?: boolean }) => (
         (op = { t: "upsert", v: Array.isArray(v) ? v : [v], conflito: (o?.onConflict ?? "id").split(",").map((c) => c.trim()), ignorar: o?.ignoreDuplicates === true }), q
       ),
+      // Fiel ao supabase-js (ORDEM-DUET 1403): mais de uma linha é erro (PGRST116), não a primeira delas.
       maybeSingle: async () => {
         const r = executar();
-        return r.error ? r : { data: Array.isArray(r.data) ? ((r.data as Linha[])[0] ?? null) : r.data, error: null };
+        if (r.error) return r;
+        if (Array.isArray(r.data) && r.data.length > 1) return { data: null, error: { code: "PGRST116", message: `JSON object requested, multiple (${r.data.length}) rows returned` } };
+        return { data: Array.isArray(r.data) ? ((r.data as Linha[])[0] ?? null) : r.data, error: null };
       },
       single: async () => {
         const r = executar();
@@ -136,6 +140,30 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
     }),
   };
   const auth = { admin: { getUserById: async (id: string) => ({ data: { user: { id, email: `${id.slice(0, 8)}@teste.invalid` } }, error: null }) } };
-  const rpc = async () => ({ data: null, error: null });
+  /*
+    As funções do banco com gémeo fiel aqui (o resto responde vazio, como antes). gravar_parecer_caucao (0372, lote 29,
+    ponto 1): numa transação só, a hora condicional do parecer e os itens — tudo ou nada; "já dado" quando a hora existe.
+    As falhas forçadas: "rpc:<nome>" (a chamada cai) e "caucao_desconto_itens:insert" (a inserção falha e a hora desfaz-se).
+    O gancho de "caucao_prazos"/"update" corre antes, como a corrida de outra pessoa.
+  */
+  const funcoes: Record<string, (a: Record<string, unknown>) => { data: unknown; error: { code: string; message: string } | null }> = {
+    gravar_parecer_caucao: (a) => {
+      const g = ganchos.findIndex((x) => x.tabela === "caucao_prazos" && x.op === "update");
+      if (g >= 0) ganchos.splice(g, 1)[0].fn(banco);
+      const itens = (a.p_itens ?? []) as Linha[];
+      if (a.p_sem_desconto === itens.length > 0 || (!a.p_sem_desconto && !itens.length)) return { data: null, error: { code: "22023", message: "gravar_parecer_caucao: parecer incoerente" } };
+      const l = (banco.caucao_prazos ?? []).find((x) => x.contrato_id === a.p_contrato && x.parecer_em == null && x.devolvida_em == null);
+      if (!l) return { data: { ok: false, motivo: "ja_dado" }, error: null };
+      if (falhas.has("caucao_desconto_itens:insert")) return { data: null, error: { code: "23514", message: "falha forçada em caucao_desconto_itens:insert" } };
+      const agora = String(a.p_agora);
+      Object.assign(l, { parecer_em: agora, atualizado_em: agora }, a.p_sem_desconto ? { liberacao_integral_em: agora, liberacao_motivo: "parecer_sem_desconto" } : {});
+      (banco.caucao_desconto_itens ??= []).push(...itens.map((i) => ({ id: globalThis.crypto.randomUUID(), criado_em: new Date(Date.now() + ++seq).toISOString(), contrato_id: a.p_contrato, status: "proposto", ...i })));
+      return { data: { ok: true, itens: itens.length }, error: null };
+    },
+  };
+  const rpc = async (nome?: string, args?: Record<string, unknown>) => {
+    if (nome && falhas.has(`rpc:${nome}`)) return { data: null, error: { code: "XX000", message: `falha forçada em rpc:${nome}` } };
+    return nome && funcoes[nome] ? funcoes[nome](args ?? {}) : { data: null, error: null };
+  };
   return { banco, arquivos, falhas, antesDe, relogio, admin: { from: tabela, storage, auth, rpc } };
 }

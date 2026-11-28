@@ -16,6 +16,7 @@ import type { NotificationEvent } from "@/lib/notifications/eventos-email";
 import type { PapelAviso } from "@/lib/notifications/avisos";
 import { emitirTermoDevolucaoComRegistro } from "@/lib/fiscal/emitir";
 import { gravarDevolucaoNosPrazos } from "./devolucao-nos-prazos";
+import { algumCanalEntregou, retratoDoSino, sinoMudou, type ResultadoDoEnvio } from "./prova-de-envio";
 import { avisarEquipe, avisarUsuario, type ChamadoResumo } from "@/lib/atendimento/servidor";
 import { classificar } from "@/lib/atendimento/classificar";
 import { prioridadeAcima } from "@/lib/atendimento/autonomo";
@@ -81,19 +82,8 @@ export type Acerto = {
 /** A contestação recente é da própria ação: a rotina só abre o chamado que ficou sem ele há mais disto. */
 export const ESPERA_DA_ACAO_MIN = 10;
 
-/**
- * O retrato dos avisos pendentes desta pessoa, deste evento e deste contrato (id → criado_em). Comparar o de antes com o
- * de depois do envio prova o aviso gravado ou renovado sem depender do relógio do banco (Lab da 7bddfdef0). Leitura
- * que falha: null (nenhuma prova).
- */
-async function retratoDoSino(admin: Admin, p: { usuarioId: string; evento: NotificationEvent; refId: string }): Promise<Map<string, string> | null> {
-  const { data, error } = await admin.from("avisos").select("id, criado_em").eq("usuario_id", p.usuarioId).eq("evento", p.evento).eq("ref_id", p.refId).is("resolvido_em", null);
-  if (error) return null;
-  return new Map(((data ?? []) as { id: string; criado_em: string }[]).map((a) => [a.id, String(a.criado_em)]));
-}
-
-/** O sino ganhou um aviso, ou renovou um (o criado_em mudou), entre os dois retratos. */
-const sinoMudou = (antes: Map<string, string> | null, depois: Map<string, string> | null) => !!antes && !!depois && [...depois].some(([id, criado]) => antes.get(id) !== criado);
+// A prova de envio vive em prova-de-envio.ts (lote 27: a rotina dos prazos também a usa); exportada daqui como antes.
+export { retratoDoSino, sinoMudou } from "./prova-de-envio";
 
 /**
  * O aviso do registro ao morador (2.2). A hora grava-se só com o morador lido e com PROVA de envio — um canal que
@@ -301,11 +291,7 @@ export async function partesDoContrato(admin: Admin, contratoId: string): Promis
   return { dono: (c.properties as { owner_id: string | null } | null)?.owner_id ?? null, morador: (c.tenant_id as string | null) ?? null, status: (c.status as string | null) ?? null };
 }
 
-/** O resultado de um envio: o de cada canal (true, false, ou "demo" no laboratório). Sem destinatário, null. */
-export type ResultadoDoEnvio = { email?: boolean | "demo"; whatsapp?: boolean | "demo"; push?: boolean | "demo" } | null;
-
-/** Algum canal entregou (ou o laboratório simulou a entrega)? */
-export const algumCanalEntregou = (r: ResultadoDoEnvio) => !!r && [r.email, r.whatsapp, r.push].some((v) => v === true || v === "demo");
+export { algumCanalEntregou, type ResultadoDoEnvio } from "./prova-de-envio";
 
 /**
  * Um envio da máquina: o aviso leva o texto do coordenador e o contrato como referência; o e-mail leva o mesmo texto.
@@ -393,6 +379,12 @@ export async function rodarDevolucaoCaucao(admin: Admin, agora: Date = new Date(
     } catch (e) {
       console.error("[devolucao-caucao] o aviso do registro falhou outra vez:", a.id, e instanceof Error ? e.message : e);
     }
+  }
+  // E1261 PR 1: o passo do parecer — o lembrete ao dono e o aviso dos descontos que falhou (a chave vive dentro dele).
+  try {
+    await (await import("./parecer-servidor")).passoDoParecer(admin, agora);
+  } catch (e) {
+    console.error("[caucao-parecer] o passo do parecer falhou:", e instanceof Error ? e.message : e);
   }
   // 1. A falta de resposta: o aviso saiu há 5 vezes 24 horas ou mais.
   const limite = new Date(agora.getTime() - PRAZO_HORAS * H).toISOString();
