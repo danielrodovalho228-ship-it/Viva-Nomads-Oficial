@@ -43,7 +43,7 @@ declare
   v_marcou uuid;
   v_n int := coalesce(jsonb_array_length(p_itens), 0);
 begin
-  if p_contrato is null or p_agora is null or p_sem_desconto is null or (p_sem_desconto and v_n > 0) or (not p_sem_desconto and v_n = 0) then
+  if p_contrato is null or p_agora is null or p_sem_desconto is null then
     raise exception 'gravar_parecer_caucao: parecer incoerente' using errcode = '22023';
   end if;
   update public.caucao_prazos set parecer_em = p_agora, atualizado_em = p_agora,
