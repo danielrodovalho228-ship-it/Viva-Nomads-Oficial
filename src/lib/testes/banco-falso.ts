@@ -189,8 +189,13 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       for (const r of lista) {
         if (descartados.includes(r.id)) continue;
         const i = ativos.find((x) => x.id === r.id)!;
-        if (r.resposta === "aceito") (i.status = "aceito"), aceitos++;
-        else Object.assign(i, { status: "contestado", contestacao_texto: String(r.motivo).trim(), contestado_em: String(a.p_agora) }), contestados++;
+        if (r.resposta === "aceito") {
+          i.status = "aceito";
+          aceitos++;
+        } else {
+          Object.assign(i, { status: "contestado", contestacao_texto: String(r.motivo).trim(), contestado_em: String(a.p_agora) });
+          contestados++;
+        }
       }
       Object.assign(l, { respostas_em: String(a.p_agora), atualizado_em: String(a.p_agora) });
       return { data: { ok: true, aceitos, contestados, descartados }, error: null };
