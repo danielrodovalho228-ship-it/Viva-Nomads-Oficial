@@ -36,7 +36,7 @@ const rotinas = (await import("../notifications/avisos-rotinas-contrato.ts")) as
 const maquina = (await import("./devolucao-maquina.ts")) as unknown as { urlDoDono?: (id: string) => string; URL_DO_MORADOR?: string };
 
 type Linha = Record<string, unknown>;
-type Envio = { event: string; userId?: string; refId?: string | null; pushUrl?: string; papelAviso?: string | null; prioridadeAviso?: string | null; tituloAviso?: string | null };
+type Envio = { event: string; ctaLabel?: string; userId?: string; refId?: string | null; pushUrl?: string; papelAviso?: string | null; prioridadeAviso?: string | null; tituloAviso?: string | null };
 const g = globalThis as unknown as Record<string, unknown> & { __e1248Envios: Envio[] };
 const DONO = "d0d0d0d0-0000-4000-8000-000000000001";
 const MORADOR = "a0a0a0a0-0000-4000-8000-000000000002";
@@ -147,6 +147,7 @@ test("K4. passam 30 dias sem devolução: nasce \"caucao_devolucao_atrasada\", C
   assert.equal(e.pushUrl, maquina.urlDoDono?.(C));
   assert.equal(e.papelAviso, "dono");
   assert.equal(e.refId, C);
+  assert.equal(e.ctaLabel, "Registrar a devolução", "o botão do e-mail é o da faixa (ORDEM-DUET 1385, ponto 2)");
 });
 
 test("K7. dois contratos do mesmo dono em atraso: duas linhas (antes, uma só)", async () => {
