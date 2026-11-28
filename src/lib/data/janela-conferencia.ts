@@ -13,6 +13,7 @@
   contratos_checkin é só do service_role: as leituras usam o cliente admin que o chamador passa.
 */
 import { ancoraConferencia, prazoACongelar, type EntradaDoContrato, type TipoConferencia } from "../conferencia.ts";
+import { CAUCAO_PRAZOS_ATIVA } from "../flags.ts";
 
 // O cliente admin do Supabase (só o que se usa aqui).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -117,7 +118,10 @@ export async function janelaDoContrato(admin: Admin, contratoId: string): Promis
  * para quem precisa do id encadear `.select("id").maybeSingle()`.
  */
 export function abrirConferencia(admin: Admin, p: { contratoId: string; tipo: TipoConferencia; abertaPor: string }) {
-  return admin.from("conferencias").upsert({ contrato_id: p.contratoId, tipo: p.tipo, aberta_por: p.abertaPor }, { onConflict: "contrato_id,tipo", ignoreDuplicates: true });
+  // E1261 PR 1 (ORDENS-DUET 1332, 1378 e 1380): com a chave ligada, a conferência de ENTRADA nasce com a marca do aviso da
+  // foto — a tela mostra-lhe o texto, e o regime dos itens lê-a. A que já existia não a ganha (ignoreDuplicates), nem muda.
+  const marca = p.tipo === "entrada" && CAUCAO_PRAZOS_ATIVA ? { aviso_foto_em: new Date().toISOString() } : {};
+  return admin.from("conferencias").upsert({ contrato_id: p.contratoId, tipo: p.tipo, aberta_por: p.abertaPor, ...marca }, { onConflict: "contrato_id,tipo", ignoreDuplicates: true });
 }
 
 /**

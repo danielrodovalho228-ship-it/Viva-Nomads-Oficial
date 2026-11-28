@@ -172,3 +172,15 @@ export function textoAguardandoParecerMorador(p: { parecerAte: string; caucao: n
     corpo: `O proprietário tem até ${diaBR(p.parecerAte)} para dizer se há desconto na caução de ${brl(p.caucao)}. Sem parecer até lá, ela fica liberada por inteiro.`,
   };
 }
+
+// ——— o aviso da foto nas conferências (I15 a I18) ———
+
+/**
+ * O que a tela da conferência mostra, com a chave ligada: o texto da ENTRADA às duas partes, quando ainda não há linha da
+ * conferência de entrada (ela nascerá com a marca) ou quando a linha tem a marca — a aberta antes do aviso não o mostra (a
+ * trava do coordenador); as duas linhas da SAÍDA só ao proprietário, e só no regime dos itens (a entrada com a marca).
+ */
+export function avisoFotoNaConferencia(p: { chaveLigada: boolean; entrada: { existe: boolean; marca: string | null }; parte: "proprietario" | "inquilino" | null }): { entrada: boolean; saida: boolean } {
+  if (!p.chaveLigada) return { entrada: false, saida: false };
+  return { entrada: !p.entrada.existe || !!p.entrada.marca, saida: !!p.entrada.marca && p.parte === "proprietario" };
+}

@@ -6,6 +6,8 @@ import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { abrirConferencia, janelaVigente } from "@/lib/data/janela-conferencia";
+import { CAUCAO_PRAZOS_ATIVA } from "@/lib/flags";
+import { avisoFotoNaConferencia } from "@/lib/caucao/parecer";
 import { consumirLimite, HORA } from "@/lib/limites";
 import { fecharConferencia } from "@/lib/fiscal/conferencia-fechamento";
 import { prontaParaFechar } from "@/lib/fiscal/fechamento";
@@ -277,6 +279,8 @@ export interface ConferenciasContrato {
   /** Imóvel do contrato (Prompt 57: o morador mede a internet na conferência de entrada). */
   propertyId: string | null;
   conferencias: ConferenciaView[];
+  /** E1261 PR 1: o texto da foto na entrada (às duas partes) e as duas linhas da saída (ao dono, no regime dos itens). */
+  avisoFoto?: { entrada: boolean; saida: boolean };
 }
 
 const BUCKET = "conferencia";
@@ -410,8 +414,11 @@ export async function conferenciasDoContrato(contratoId: string): Promise<Confer
   const janelaSaidaEncerrada = ctx ? janelaEncerrada("saida", ctx.entrada, new Date(), ctx.gravado.saida) : false;
   const adminNivel = createAdminClient();
   const confortoAdicionais = adminNivel ? await adicionaisDaConferencia(adminNivel, ctx?.propertyId ?? null) : [];
-  const { data: confs } = await supabase.from("conferencias").select("id, tipo").eq("contrato_id", contratoId);
-  if (!confs?.length) return { minhaParte: ctx?.parte ?? null, prazoEntradaEm, janelaEntradaEncerrada, prazoSaidaEm, janelaSaidaEncerrada, propertyId: ctx?.propertyId ?? null, conferencias: [], confortoAdicionais };
+  const { data: confs } = await supabase.from("conferencias").select("id, tipo, aviso_foto_em").eq("contrato_id", contratoId);
+  // E1261 PR 1: a marca da conferência de entrada decide o texto da foto e o regime (a regra pura avisoFotoNaConferencia).
+  const entrada = (confs ?? []).find((c) => c.tipo === "entrada") as { aviso_foto_em?: string | null } | undefined;
+  const avisoFoto = avisoFotoNaConferencia({ chaveLigada: CAUCAO_PRAZOS_ATIVA, entrada: { existe: !!entrada, marca: entrada?.aviso_foto_em ?? null }, parte: ctx?.parte ?? null });
+  if (!confs?.length) return { minhaParte: ctx?.parte ?? null, prazoEntradaEm, janelaEntradaEncerrada, prazoSaidaEm, janelaSaidaEncerrada, propertyId: ctx?.propertyId ?? null, conferencias: [], confortoAdicionais, avisoFoto };
   const ids = confs.map((c) => c.id as string);
   const [{ data: itens }, { data: respostas }, { data: laudos }, { data: conforto }] = await Promise.all([
     supabase.from("conferencia_itens").select("id, conferencia_id, parte, comodo, descricao, foto_path, criado_em, precisa_reparo").in("conferencia_id", ids).order("criado_em"),
@@ -446,5 +453,5 @@ export async function conferenciasDoContrato(contratoId: string): Promise<Confer
       } satisfies ConferenciaView;
     }),
   );
-  return { minhaParte: ctx?.parte ?? null, prazoEntradaEm, janelaEntradaEncerrada, prazoSaidaEm, janelaSaidaEncerrada, propertyId: ctx?.propertyId ?? null, conferencias, confortoAdicionais };
+  return { minhaParte: ctx?.parte ?? null, prazoEntradaEm, janelaEntradaEncerrada, prazoSaidaEm, janelaSaidaEncerrada, propertyId: ctx?.propertyId ?? null, conferencias, confortoAdicionais, avisoFoto };
 }

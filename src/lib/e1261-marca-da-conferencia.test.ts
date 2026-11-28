@@ -63,5 +63,5 @@ test("a tela da conferência: o texto da entrada, as duas linhas da saída (acim
   assert.match(tela, /tipo === "saida" && dados\.avisoFoto\?\.saida && i\.parte === "proprietario" && !i\.fotoUrl && \(\s*<p[^>]*data-testid="item-sem-foto"[^>]*>\s*\{TEXTO_ITEM_SEM_FOTO\}/);
   const leitura = ler("./data/conferencia-actions.ts");
   assert.match(leitura, /\.from\("conferencias"\)\.select\("id, tipo, aviso_foto_em"\)\.eq\("contrato_id", contratoId\)/);
-  assert.match(leitura, /avisoFoto: avisoFotoNaConferencia\(\{ chaveLigada: CAUCAO_PRAZOS_ATIVA,/);
+  assert.match(leitura, /const avisoFoto = avisoFotoNaConferencia\(\{ chaveLigada: CAUCAO_PRAZOS_ATIVA,/);
 });
