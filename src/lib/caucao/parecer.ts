@@ -128,7 +128,8 @@ export const ASSUNTOS_DO_PARECER = {
   avisoSaida: "Dê o parecer da saída",
   lembreteParecer: "Falta menos de 24 horas para o parecer",
   liberacao: "Caução liberada por inteiro",
-  descontosPedidos: "Descontos pedidos na caução",
+  // A regra do vocabulário da casa (Caução com maiúscula no assunto novo): o lote 20 escreve "caução".
+  descontosPedidos: "Descontos pedidos na Caução",
 } as const;
 
 /** Aviso 1: a saída confirmada, ao proprietário. */
@@ -183,4 +184,9 @@ export function textoAguardandoParecerMorador(p: { parecerAte: string; caucao: n
 export function avisoFotoNaConferencia(p: { chaveLigada: boolean; entrada: { existe: boolean; marca: string | null }; parte: "proprietario" | "inquilino" | null }): { entrada: boolean; saida: boolean } {
   if (!p.chaveLigada) return { entrada: false, saida: false };
   return { entrada: !p.entrada.existe || !!p.entrada.marca, saida: !!p.entrada.marca && p.parte === "proprietario" };
+}
+
+/** E1261 (R20): o dia de uma hora, em Brasília — o parecer das 22:00 de Brasília conta no próprio dia, e não no seguinte. */
+export function diaDoParecer(iso: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
 }

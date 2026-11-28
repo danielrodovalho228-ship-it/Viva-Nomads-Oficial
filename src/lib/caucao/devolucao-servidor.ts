@@ -86,14 +86,14 @@ export const ESPERA_DA_ACAO_MIN = 10;
  * de depois do envio prova o aviso gravado ou renovado sem depender do relógio do banco (Lab da 7bddfdef0). Leitura
  * que falha: null (nenhuma prova).
  */
-async function retratoDoSino(admin: Admin, p: { usuarioId: string; evento: NotificationEvent; refId: string }): Promise<Map<string, string> | null> {
+export async function retratoDoSino(admin: Admin, p: { usuarioId: string; evento: NotificationEvent; refId: string }): Promise<Map<string, string> | null> {
   const { data, error } = await admin.from("avisos").select("id, criado_em").eq("usuario_id", p.usuarioId).eq("evento", p.evento).eq("ref_id", p.refId).is("resolvido_em", null);
   if (error) return null;
   return new Map(((data ?? []) as { id: string; criado_em: string }[]).map((a) => [a.id, String(a.criado_em)]));
 }
 
 /** O sino ganhou um aviso, ou renovou um (o criado_em mudou), entre os dois retratos. */
-const sinoMudou = (antes: Map<string, string> | null, depois: Map<string, string> | null) => !!antes && !!depois && [...depois].some(([id, criado]) => antes.get(id) !== criado);
+export const sinoMudou = (antes: Map<string, string> | null, depois: Map<string, string> | null) => !!antes && !!depois && [...depois].some(([id, criado]) => antes.get(id) !== criado);
 
 /**
  * O aviso do registro ao morador (2.2). A hora grava-se só com o morador lido e com PROVA de envio — um canal que
@@ -393,6 +393,12 @@ export async function rodarDevolucaoCaucao(admin: Admin, agora: Date = new Date(
     } catch (e) {
       console.error("[devolucao-caucao] o aviso do registro falhou outra vez:", a.id, e instanceof Error ? e.message : e);
     }
+  }
+  // E1261 PR 1: o passo do parecer — o lembrete ao dono e o aviso dos descontos que falhou (a chave vive dentro dele).
+  try {
+    await (await import("./parecer-servidor")).passoDoParecer(admin, agora);
+  } catch (e) {
+    console.error("[caucao-parecer] o passo do parecer falhou:", e instanceof Error ? e.message : e);
   }
   // 1. A falta de resposta: o aviso saiu há 5 vezes 24 horas ou mais.
   const limite = new Date(agora.getTime() - PRAZO_HORAS * H).toISOString();

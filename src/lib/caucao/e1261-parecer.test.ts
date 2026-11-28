@@ -143,7 +143,7 @@ test("os textos do coordenador, letra a letra (lotes 20, 21 e 23)", () => {
   // {contestarAte} mostra o dia e a hora (o relógio do E1248: 5 × 24 h do aviso).
   assert.equal(fn<{ n: number; pleiteado: number; contestarAte: Date }>("textoDescontosPedidos")({ n: 2, pleiteado: 450, contestarAte: new Date("2026-11-09T18:30:00.000Z") }), "O proprietário pediu 2 desconto(s) na caução, somando R$ 450,00. Responda a cada um até 09/11 15:30: o item sem resposta vale como aceito.");
   assert.equal(fn<{ abreEm: Date; parecerAte: string }>("linhaParecerAbreEm")({ abreEm: new Date("2026-11-03T14:59:00.000Z"), parecerAte: ate }), "O parecer abre quando a conferência da saída fechar, no máximo em 03/11 11:59. O prazo para dá-lo vai até 08/11/2026.");
-  assert.deepEqual(T.ASSUNTOS_DO_PARECER, { avisoSaida: "Dê o parecer da saída", lembreteParecer: "Falta menos de 24 horas para o parecer", liberacao: "Caução liberada por inteiro", descontosPedidos: "Descontos pedidos na caução" });
+  assert.deepEqual(T.ASSUNTOS_DO_PARECER, { avisoSaida: "Dê o parecer da saída", lembreteParecer: "Falta menos de 24 horas para o parecer", liberacao: "Caução liberada por inteiro", descontosPedidos: "Descontos pedidos na Caução" });
   const estado = fn<{ parecerAte: string; caucao: number }>("textoAguardandoParecerDono")({ parecerAte: ate, caucao: 3200 }) as unknown as { titulo: string; corpo: string; botao: string };
   assert.deepEqual(estado, { titulo: "Dê o parecer da saída até 08/11/2026", corpo: "Compare o imóvel com as fotos de entrada. Sem desconto, a caução de R$ 3.200,00 fica liberada por inteiro. Se o parecer não for dado até 08/11/2026, ela é liberada por inteiro do mesmo jeito.", botao: "Dar o parecer" });
 });

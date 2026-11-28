@@ -257,6 +257,8 @@ const ROTULO_ACAO = { assinou: "Assinar o contrato", respondeu: "Responder a pro
 const BOTAO_DA_DEVOLUCAO: Partial<Record<string, string>> = {
   caucao_devolucao_lembrete: "Confirmar ou contestar",
   caucao_comprovante_lembrete: "Anexar o comprovante",
+  // E1261 PR 1 (ORDEM-DUET 1378): o lembrete do parecer leva a dá-lo.
+  caucao_parecer_lembrete: "Dar o parecer",
 };
 
 export function acaoDaFaixa(evento: string, titulo?: string | null): string {

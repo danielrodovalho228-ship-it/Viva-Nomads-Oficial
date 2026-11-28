@@ -135,6 +135,9 @@ export type NotificationEvent =
   | "caucao_devolucao_sem_resposta" // E1248: confirmada por falta de resposta → os dois; ref = o contrato
   | "caucao_devolucao_devida" // E1247 passo 2, PR 3: a liberação integral (regime dos itens) → os dois; ref = o contrato
   | "caucao_devolucao_atrasada" // E1247 passo 2, PR 3: a devolução passou do dia 30 → dono (crítico); ref = o contrato
+  | "caucao_parecer_pedido" // E1261 PR 1, aviso 1: a saída confirmada, no regime dos itens → dono; ref = o contrato
+  | "caucao_parecer_lembrete" // E1261 PR 1, aviso 2: as últimas 24 horas do parecer → dono (crítico); ref = o contrato
+  | "caucao_descontos_pedidos" // E1261 PR 1, aviso 5: o parecer com desconto → morador (os 5 dias contam dele); ref = o contrato
   | "caucao_devolucao_decidida" // E1248: a Central decidiu a contestação → os dois; ref = o contrato
   | "caucao_comprovante_pedido" // E1248: a equipe pede o comprovante da devolução → dono; ref = o contrato
   | "caucao_comprovante_lembrete" // E1248: as últimas 24 horas para anexar o comprovante → dono (crítico); ref = o contrato
@@ -296,7 +299,12 @@ export const TEMPLATES: Record<NotificationEvent, { subject: string; body: (n?: 
   caucao_devolucao_sem_resposta: { subject: "Devolução da Caução confirmada", body: (n) => `Olá${n ? " " + n : ""}, a devolução da Caução foi considerada confirmada porque não houve resposta em 5 dias.`, cta: "Ver a caução", path: "/dashboard/contratos" },
   // E1247 passo 2, PR 3 (ESPEC-E1247-PASSO-2, 6): os eventos próprios da rotina dos prazos. As chamadas passam o assunto
   // (ASSUNTOS), o corpo e o botão de HOJE; isto é só o recurso do catálogo, com os mesmos assuntos.
-  caucao_devolucao_devida: { subject: "Caução: liberação integral registrada", body: (n) => `Olá${n ? " " + n : ""}, o prazo de 7 dias para o parecer sobre a caução terminou sem desconto. A liberação integral foi registrada: a devolução é devida agora.`, cta: "Ver o contrato", path: "/dashboard/contratos" },
+  // E1261 PR 1 (lote 20, avisos 3 e 4): o assunto novo; o texto vai em cada chamada, com o motivo (sem desconto ou silêncio).
+  caucao_devolucao_devida: { subject: "Caução liberada por inteiro", body: (n) => `Olá${n ? " " + n : ""}, a caução está liberada por inteiro e deve ser devolvida no prazo. Veja o contrato.`, cta: "Ver o contrato", path: "/dashboard/contratos" },
+  // E1261 PR 1 (lote 20, avisos 1, 2 e 5): o recurso do catálogo; as chamadas passam o texto do coordenador.
+  caucao_parecer_pedido: { subject: "Dê o parecer da saída", body: (n) => `Olá${n ? " " + n : ""}, a estadia terminou. Dê o parecer da saída: sem desconto, ou com cada desconto e a sua prova.`, cta: "Dar o parecer", path: "/dashboard/contratos" },
+  caucao_parecer_lembrete: { subject: "Falta menos de 24 horas para o parecer", body: (n) => `Olá${n ? " " + n : ""}, falta menos de 24 horas para você dar o parecer da saída. Depois disso, a caução fica liberada por inteiro.`, cta: "Dar o parecer", path: "/dashboard/contratos" },
+  caucao_descontos_pedidos: { subject: "Descontos pedidos na Caução", body: (n) => `Olá${n ? " " + n : ""}, o proprietário pediu descontos na caução. Responda a cada um no prazo: o item sem resposta vale como aceito.`, cta: "Ver os descontos", path: "/dashboard/locacoes" },
   caucao_devolucao_atrasada: { subject: "Caução: devolução em atraso", body: (n) => `Olá${n ? " " + n : ""}, a devolução da caução passou de 30 dias. Enquanto não for regularizada, você não consegue publicar anúncios novos.`, cta: "Registrar a devolução", path: "/dashboard/contratos" },
   caucao_devolucao_decidida: { subject: "A equipe decidiu a contestação da Caução", body: (n) => `Olá${n ? " " + n : ""}, a equipe da Viva analisou a contestação da devolução da Caução. Veja a decisão na plataforma.`, cta: "Ver a caução", path: "/dashboard/contratos" },
   caucao_comprovante_pedido: { subject: "Anexe o comprovante da devolução da Caução", body: (n) => `Olá${n ? " " + n : ""}, a equipe precisa do comprovante da devolução da Caução para decidir a contestação. Anexe-o na página do contrato.`, cta: "Anexar o comprovante", path: "/dashboard/contratos" },

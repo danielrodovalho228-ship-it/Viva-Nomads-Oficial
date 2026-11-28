@@ -90,6 +90,9 @@ const POR_PAPEL: Partial<Record<NotificationEvent, Partial<Record<PapelAviso, Pr
   // E1247 passo 2, PR 3 (a tabela das rotinas diz o mesmo — uma trava compara as duas): o atraso da devolução da caução é
   // crítico para o dono, que regista; a devolução devida é normal.
   caucao_devolucao_atrasada: { dono: "critico" },
+  // E1261 PR 1 (lote 20): o lembrete do parecer, nas últimas 24 horas, é crítico para o dono; os outros avisos do parecer
+  // são normais.
+  caucao_parecer_lembrete: { dono: "critico" },
 };
 
 export function prioridadeDoAviso(evento: NotificationEvent, papel?: PapelAviso | null): PrioridadeAviso {

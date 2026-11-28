@@ -23,6 +23,10 @@ import { janelaVigente } from "@/lib/data/janela-conferencia";
 import { fecharConferencia } from "@/lib/fiscal/conferencia-fechamento";
 import { criarLinhaDosPrazos, diaDoCorte, valorDaCaucaoRecebida } from "@/lib/caucao/devolucao-nos-prazos";
 import { pdfAbre, validarComprovante } from "@/lib/caucao/comprovante-arquivo";
+import { prazosDaSaida } from "@/lib/caucao/prazos";
+import { AVISOS_DO_PARECER_AO_DONO, avisarLiberacaoIntegral } from "@/lib/caucao/prazos-servidor";
+import { enviarAvisoDosDescontos } from "@/lib/caucao/parecer-servidor";
+import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor";
 import { MSG_CONFERENCIA_ABERTA, MSG_PARECER_JA_DADO, podeDarParecer, validarParecer, type ItemPedido } from "@/lib/caucao/parecer";
 
 type Res = { ok: true } | { ok: false; error: string };
@@ -154,6 +158,15 @@ export async function darParecerDaCaucao(input: { contratoId: string; semDescont
       await admin.from("caucao_prazos").update({ parecer_em: null }).eq("contrato_id", input.contratoId).eq("parecer_em", agoraISO);
       return { ok: false, error: MSG_NAO_GRAVOU };
     }
+  }
+  // O parecer entrou: o aviso 1 e o lembrete do dono saem de tudo (R11). Os avisos esperam-se; nunca desfazem o parecer.
+  await resolverAvisosDaReferencia(admin, { eventos: [...AVISOS_DO_PARECER_AO_DONO], refId: input.contratoId, usuarioId: ctx.uid });
+  try {
+    // Sem desconto: o aviso 3 aos dois (R1). Com desconto: o aviso 5 ao morador, com prova; sem ela, a rotina repete (R18).
+    if (input.semDesconto) await avisarLiberacaoIntegral(admin, { contratoId: input.contratoId, motivo: "parecer_sem_desconto", parecerAte: prazosDaSaida(l.saida_em).parecerAte, devolverAte: prazosDaSaida(l.saida_em).devolucaoAte, agora });
+    else await enviarAvisoDosDescontos(admin, input.contratoId, agora);
+  } catch (e) {
+    console.error("[caucao-parecer] o aviso do parecer não saiu:", e instanceof Error ? e.message : e);
   }
   return { ok: true };
 }
