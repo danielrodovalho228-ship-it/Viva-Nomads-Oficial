@@ -130,8 +130,7 @@ test("P7. o contrato encerrado antes do fim do último bloco: a linha nasce com 
   db.banco.contratos = [contrato({ encerrado_em: "2026-10-21T02:00:00.000Z", contrato_blocos: [{ fim: "2026-10-31" }, { fim: "2026-11-30" }] })];
   await rodar("2026-10-25");
   assert.equal(linha()?.saida_em, "2026-10-20", "02:00Z do dia 21 é dia 20 em Brasília");
-  const r = await rodar("2026-10-28");
-  assert.equal(r.liberacoes, 1, "o dia 8 contado do encerramento");
+  assert.equal((await rodar("2026-11-19")).pendencias, 0, "o dia 30 contado do encerramento");
   assert.equal((await rodar("2026-11-20")).pendencias, 1, "o dia 31 contado do encerramento");
 });
 
@@ -211,4 +210,22 @@ test("a leitura dos acertos falhou: a pendência não nasce nesse dia (nada cont
   assert.equal((await rodar("2026-12-10")).pendencias, 0);
   db.falhas.delete("caucao_acertos:select");
   assert.equal((await rodar("2026-12-11")).pendencias, 1);
+});
+
+test("1379. o contrato do regime antigo passa pelo dia 7 sem liberação e sem aviso; no dia 31 entra na pendência, com o aviso de atraso", async () => {
+  await rodar("2026-11-05");
+  for (const dia of ["2026-11-09", "2026-11-20", "2026-12-01"]) {
+    const r = await rodar(dia);
+    assert.equal(r.liberacoes, 0, dia);
+    assert.equal(r.pendencias, 0, dia);
+  }
+  assert.equal(linha()?.liberacao_integral_em ?? null, null, "a rotina não regista a liberação por silêncio");
+  assert.equal(linha()?.avisou_liberacao_em ?? null, null);
+  assert.equal(g.__e1248Envios.length, 0, "aviso nenhum até ao dia 30");
+  const r = await rodar("2026-12-02");
+  assert.equal(r.pendencias, 1, "o teto dos 30 dias continua a valer");
+  assert.ok(linha()?.pendencia_em);
+  assert.equal(atrasos().length, 1, "o aviso de atraso que já existe");
+  assert.equal(g.__e1248Envios.length, 1, "e só esse");
+  assert.equal(linha()?.liberacao_integral_em ?? null, null, "a pendência nasceu sem passar pela liberação integral");
 });

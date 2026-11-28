@@ -81,3 +81,33 @@ test("M36. a Central decidiu \"não vale\": a pendência segue a regra de sempre
 test("P11. o acerto confirmado (das três maneiras): a rotina repara a linha, sem pendência", () => {
   for (const status of ["devolvida_integral", "desconto_confirmado"]) assert.equal(pela({ status, confirmado_em: "2026-11-21T15:00:00.000Z" }), "reparar", status);
 });
+
+// ——— ORDEM-DUET 1379 (coordenador, lote 23): o regime antigo NÃO entra no silêncio do dia 7 ———
+const regimeAntigo = (marca: string | null | undefined) => f<(m: string | null | undefined) => boolean>("contratoDoRegimeAntigo")(marca);
+
+test("1379. o contrato sem a marca do aviso da foto é do regime antigo; com a marca, não", () => {
+  assert.equal(regimeAntigo(undefined), true, "a marca ainda não existe (E1261): todo contrato de hoje é do regime antigo");
+  assert.equal(regimeAntigo(null), true);
+  assert.equal(regimeAntigo("2026-12-01T10:00:00.000Z"), false);
+});
+
+test("1379. o regime antigo passa pelo dia 7 sem liberação e sem aviso, e no dia 31 entra na pendência (sem passar pela liberação integral)", () => {
+  const fatos = (hoje: string) => ({ saida: SAIDA, parecerEm: null, descontos: [], devolvidaEm: null, hoje, regimeAntigo: true }) as never;
+  const dia8 = estadoDosPrazos(fatos("2026-11-09"));
+  assert.notEqual(dia8.chave, "liberacao_integral");
+  assert.equal(dia8.motivo, null);
+  assert.equal(dia8.avisarOsDois, false, "nenhum aviso");
+  assert.equal(dia8.devolucaoDevida, false, "o silêncio não vale contra quem não teve a quem responder");
+  assert.equal(dia8.pendenciaDevolucao, false);
+  assert.equal(estadoDosPrazos(fatos("2026-12-01")).pendenciaDevolucao, false, "o dia 30 ainda não");
+  const dia31 = estadoDosPrazos(fatos("2026-12-02"));
+  assert.equal(dia31.pendenciaDevolucao, true, "o teto dos 30 dias continua a valer");
+  assert.notEqual(dia31.chave, "liberacao_integral");
+  assert.equal(dia31.avisarOsDois, false);
+});
+
+test("1379. o regime novo (com a marca) segue o silêncio do dia 7 de sempre", () => {
+  const e = estadoDosPrazos({ saida: SAIDA, parecerEm: null, descontos: [], devolvidaEm: null, hoje: "2026-11-09", regimeAntigo: false } as never);
+  assert.equal(e.chave, "liberacao_integral");
+  assert.equal(e.avisarOsDois, true);
+});
