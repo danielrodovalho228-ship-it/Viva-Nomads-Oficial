@@ -263,3 +263,12 @@ test("a escrita espera-se, nos três sítios (nada de after()), e recebe a hora 
   }
   assert.doesNotMatch(ler("../caucao/devolucao-nos-prazos.ts"), /new Date\(\)|Date\.now\(\)/, "a função não lê o relógio");
 });
+
+test("a corrida: a rotina cria a linha (sem devolução) no mesmo instante em que a escrita a ia criar — a marca vale para ela", async () => {
+  db.antesDe("caucao_prazos", "upsert", (banco) => {
+    (banco.caucao_prazos as Linha[]).push({ contrato_id: C, saida_em: "2026-11-15", devolvida_em: null, pendencia_em: null });
+  });
+  assert.equal(await gravar({ contratoId: C, devolvidaEm: "2026-11-20T10:00:00.000Z" }), "gravada");
+  assert.equal(linhas().length, 1);
+  assert.equal(linha()?.devolvida_em, "2026-11-20T10:00:00.000Z");
+});

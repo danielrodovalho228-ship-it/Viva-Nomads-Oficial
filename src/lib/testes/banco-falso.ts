@@ -29,7 +29,7 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
   const falhas = new Set<string>();
   /** As corridas (ORDEM-DUET 1361): uma mudança feita por "outra pessoa" logo antes de a operação correr, uma vez. */
   const ganchos: { tabela: string; op: string; fn: (b: Record<string, Linha[]>) => void }[] = [];
-  const antesDe = (tabela: string, op: "update" | "insert" | "select" | "delete", fn: (b: Record<string, Linha[]>) => void) => void ganchos.push({ tabela, op, fn });
+  const antesDe = (tabela: string, op: "update" | "insert" | "upsert" | "select" | "delete", fn: (b: Record<string, Linha[]>) => void) => void ganchos.push({ tabela, op, fn });
   let seq = 0;
   /** O relógio do banco (o default now() das colunas de hora), atrasado em relação ao da aplicação, em ms. */
   const relogio = { atrasoMs: 0 };
