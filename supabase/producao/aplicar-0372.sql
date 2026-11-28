@@ -25,7 +25,7 @@ begin
       check (
         foto_entrada_path ~ '^[0-9a-zA-Z-]+/[0-9a-zA-Z._-]+$'
         and foto_saida_path ~ '^[0-9a-zA-Z-]+/[0-9a-zA-Z._-]+$'
-        and comprovante_path ~ '^[0-9a-zA-Z-]+/[0-9a-zA-Z_-]+\.(pdf|jpg|png|webp)$'
+        and comprovante_path ~ '\.(pdf|jpg|png|webp)$'
       );
   end if;
 end $$;
