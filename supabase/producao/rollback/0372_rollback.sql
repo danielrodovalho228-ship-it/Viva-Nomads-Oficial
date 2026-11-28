@@ -1,4 +1,4 @@
--- Viva Nomads — rollback da 0372 (E1261 PR 1): tira a regra dos caminhos, as seis colunas e o registo. Nunca roda sozinho.
+-- Viva Nomads — rollback da 0372 (E1261 PR 1): tira a função do parecer, a regra dos caminhos, as seis colunas e o registo. Nunca roda sozinho.
 -- Com ALGUM dado gravado nas colunas novas, FALHA sem mudar nada (a regra aprovada no E1240): apagá-lo calado perderia a
 -- marca do aviso da foto (o regime do contrato), a ligação do desconto à conferência ou a hora de que o relógio conta.
 -- A política e a RLS não são tocadas (a 0372 também não lhes tocou).
@@ -21,6 +21,7 @@ begin
     raise exception '0372 rollback: há % linha(s) com dados nas colunas do parecer; nada foi mudado.', com_dados;
   end if;
 end $$;
+drop function if exists public.gravar_parecer_caucao(uuid, timestamptz, boolean, jsonb);
 alter table public.caucao_desconto_itens
   drop constraint if exists caucao_desconto_itens_caminhos_chk;
 alter table public.caucao_desconto_itens

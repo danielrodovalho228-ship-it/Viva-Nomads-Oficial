@@ -114,7 +114,7 @@ export type ProvaDa0372 = {
     jaDado: { resposta: unknown; itens: number };
     comDescontos: { resposta: unknown; parecer: boolean; itens: number; liberacao: boolean };
     falhaNosItens: { erro: string | null; parecer: boolean; itens: number };
-    simultaneos: { oks: number; jaDados: number; erros: string[]; itens: number; parecer: boolean };
+    simultaneos: { esperou: boolean; oks: number; jaDados: number; erros: string[]; itens: number; parecer: boolean };
   };
   aplicaDeNovo: { erro: string | null; colunas: number };
 };
@@ -200,7 +200,7 @@ async function casosDaFuncao(db: postgres.Sql, url: string): Promise<ProvaDa0372
   const linha = async () => (await db`select parecer_em, liberacao_integral_em, liberacao_motivo from public.caucao_prazos where contrato_id = ${ids.contrato}`)[0];
   const itens = async () => Number((await db`select count(*)::int as n from public.caucao_desconto_itens where contrato_id = ${ids.contrato}`)[0].n);
   const chamar = (sql: postgres.Sql, semDesconto: boolean, lista: unknown[]) =>
-    sql`select public.gravar_parecer_caucao(${ids.contrato}::uuid, now(), ${semDesconto}, ${JSON.stringify(lista)}::jsonb) as r`.then((r) => r[0].r as { ok: boolean; motivo?: string });
+    sql`select public.gravar_parecer_caucao(${ids.contrato}::uuid, now(), ${semDesconto}, ${sql.json(lista as postgres.JSONValue)}) as r`.then((r) => r[0].r as { ok: boolean; motivo?: string });
   const [def] = await db`select prosecdef as d, coalesce(array_to_string(proconfig, ','), '') as c from pg_proc where oid = to_regprocedure(${ASSINATURA})`;
   const pode = async (papel: string) => (def ? Boolean((await db`select has_function_privilege(${papel}, ${ASSINATURA}, 'execute') as p`)[0].p) : false);
   const acesso = { securityDefiner: !!def?.d, searchPath: String(def?.c ?? "").includes("search_path=public"), anon: await pode("anon"), authenticated: await pode("authenticated"), servico: await pode("service_role") };
@@ -234,19 +234,21 @@ async function casosDaFuncao(db: postgres.Sql, url: string): Promise<ProvaDa0372
   const b = postgres(url, { max: 1, onnotice: () => undefined });
   const respostas: { ok: boolean; motivo?: string }[] = [];
   const erros: string[] = [];
+  let esperouMs = 0;
   try {
     const primeiro = a.begin(async (sql) => {
       respostas.push(await chamar(sql as unknown as postgres.Sql, false, [itemDoParecer()]));
       await sql`select pg_sleep(0.4)`;
     });
     await new Promise((r) => setTimeout(r, 100));
-    const segundo = chamar(b, false, [itemDoParecer(), itemDoParecer({ valor: 50 })]).then((r) => void respostas.push(r));
+    const t0 = Date.now();
+    const segundo = chamar(b, false, [itemDoParecer(), itemDoParecer({ valor: 50 })]).then((r) => void (respostas.push(r), (esperouMs = Date.now() - t0)));
     for (const x of await Promise.allSettled([primeiro, segundo])) if (x.status === "rejected") erros.push(String(x.reason));
   } finally {
     await a.end();
     await b.end();
   }
-  const simultaneos = { oks: respostas.filter((r) => r.ok).length, jaDados: respostas.filter((r) => !r.ok && r.motivo === "ja_dado").length, erros, itens: await itens(), parecer: !!(await linha()).parecer_em };
+  const simultaneos = { esperou: esperouMs >= 200, oks: respostas.filter((r) => r.ok).length, jaDados: respostas.filter((r) => !r.ok && r.motivo === "ja_dado").length, erros, itens: await itens(), parecer: !!(await linha()).parecer_em };
   await limpar();
   return { acesso, semDesconto, jaDado, comDescontos, falhaNosItens, simultaneos };
 }

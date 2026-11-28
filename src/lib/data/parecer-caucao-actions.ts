@@ -143,24 +143,19 @@ export async function darParecerDaCaucao(input: { contratoId: string; semDescont
   const v = validarParecer({ ...fatos, conferenciaSaidaFechada: true });
   if (!v.ok) return { ok: false, error: v.motivo };
 
-  // Entra inteiro ou não entra (R9): a hora primeiro, com a condição de estar vazia (um parecer só); os itens depois.
-  const marcaDoParecer = input.semDesconto ? { parecer_em: agoraISO, liberacao_integral_em: agoraISO, liberacao_motivo: "parecer_sem_desconto", atualizado_em: agoraISO } : { parecer_em: agoraISO, atualizado_em: agoraISO };
-  const { data: mudou, error } = await admin.from("caucao_prazos").update(marcaDoParecer).eq("contrato_id", input.contratoId).is("parecer_em", null).is("devolvida_em", null).select("contrato_id");
-  if (error) return { ok: false, error: MSG_NAO_GRAVOU };
-  // Dois pareceres ao mesmo tempo: só o que gravou a hora segue.
-  if (!mudou?.length) return { ok: false, error: MSG_PARECER_JA_DADO };
-  if (v.itens.length) {
-    const { error: erroItens } = await admin.from("caucao_desconto_itens").insert(
-      v.itens.map((i) => ({
-        contrato_id: input.contratoId, categoria: i.categoria, comodo: i.comodo, descricao: i.descricao, valor: i.valor, status: "proposto",
-        foto_entrada_path: i.fotoEntrada, foto_saida_path: i.fotoSaida, comprovante_path: i.comprovante, item_saida_id: i.itemSaidaId, item_entrada_id: i.itemEntradaId,
-      })),
-    );
-    if (erroItens) {
-      await admin.from("caucao_prazos").update({ parecer_em: null }).eq("contrato_id", input.contratoId).eq("parecer_em", agoraISO);
-      return { ok: false, error: MSG_NAO_GRAVOU };
-    }
-  }
+  // Entra inteiro ou não entra (R9; lote 29, ponto 1): a hora condicional e os itens numa transação só, pela função da 0372.
+  // Um parecer só: com a hora já gravada (ou a caução devolvida), a função responde "já dado" e não grava nada.
+  const { data: gravou, error } = await admin.rpc("gravar_parecer_caucao", {
+    p_contrato: input.contratoId,
+    p_agora: agoraISO,
+    p_sem_desconto: input.semDesconto,
+    p_itens: v.itens.map((i) => ({
+      categoria: i.categoria, comodo: i.comodo, descricao: i.descricao, valor: i.valor, foto_entrada_path: i.fotoEntrada, foto_saida_path: i.fotoSaida,
+      comprovante_path: i.comprovante, item_saida_id: i.itemSaidaId, item_entrada_id: i.itemEntradaId,
+    })),
+  });
+  if (error || !gravou) return { ok: false, error: MSG_NAO_GRAVOU };
+  if (!(gravou as { ok?: boolean }).ok) return { ok: false, error: MSG_PARECER_JA_DADO };
   // O parecer entrou: o aviso 1 e o lembrete do dono saem de tudo (R11). Os avisos esperam-se; nunca desfazem o parecer.
   await resolverAvisosDaReferencia(admin, { eventos: [...AVISOS_DO_PARECER_AO_DONO], refId: input.contratoId, usuarioId: ctx.uid });
   try {

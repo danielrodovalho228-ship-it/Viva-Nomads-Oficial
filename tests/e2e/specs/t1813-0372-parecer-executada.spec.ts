@@ -79,6 +79,6 @@ test.describe("T1813 — 0372 executada: o parecer do dono e os itens do descont
     expect.soft(f.comDescontos, "com descontos: a hora e os dois itens, sem liberação").toEqual({ resposta: { ok: true, itens: 2 }, parecer: true, itens: 2, liberacao: false });
     expect.soft(f.falhaNosItens.erro, "a inserção dos itens falha").not.toBeNull();
     expect.soft({ parecer: f.falhaNosItens.parecer, itens: f.falhaNosItens.itens }, "e a linha fica sem parecer e sem item").toEqual({ parecer: false, itens: 0 });
-    expect.soft(f.simultaneos, "dois pareceres ao mesmo tempo: um só (o primeiro, com o seu item)").toEqual({ oks: 1, jaDados: 1, erros: [], itens: 1, parecer: true });
+    expect.soft(f.simultaneos, "dois pareceres ao mesmo tempo: o segundo espera pela linha e responde \"já dado\" — um só (o primeiro, com o seu item)").toEqual({ esperou: true, oks: 1, jaDados: 1, erros: [], itens: 1, parecer: true });
   });
 });
