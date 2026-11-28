@@ -12,6 +12,9 @@ import { randomBytes, randomUUID } from "node:crypto";
      dos caminhos e as ligações à conferência mordem; as políticas e a RLS ficam como estavam;
    - REAPLICA: sem efeito (o mesmo retrato; o registo uma vez);
    - ROLLBACK: com dados nas colunas novas, FALHA sem mudar nada; limpo, repõe tudo e tira o registo; depois, aplica de novo.
+  E a função gravar_parecer_caucao (lote 29, ponto 1), corrida de verdade: o parecer sem desconto e com descontos de uma
+  vez; o segundo parecer responde "já dado"; a falha na inserção dos itens deixa a linha sem parecer e sem item; dois
+  pareceres ao mesmo tempo, por duas ligações, produzem um só; só o serviço a executa; o rollback tira-a.
 */
 const FORMA_DE_ANTES = `
   create schema if not exists supabase_migrations;
@@ -20,6 +23,7 @@ const FORMA_DE_ANTES = `
   do $r$ begin
     if not exists (select 1 from pg_roles where rolname = 'anon') then create role anon nologin; end if;
     if not exists (select 1 from pg_roles where rolname = 'authenticated') then create role authenticated nologin; end if;
+    if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role nologin; end if;
   end $r$;
   create schema if not exists auth;
   drop table if exists public.caucao_desconto_itens, public.caucao_prazos, public.conferencia_itens, public.conferencias, public.contratos, auth.users cascade;
@@ -101,7 +105,17 @@ export type ProvaDa0372 = {
   rollbackComDados: { erro: string | null; colunas: number; registo: number; dadoFica: boolean };
   /** G5 (ORDEM-DUET 1396): só UMA hora dos prazos gravada (o lembrete do parecer), e nada mais nas colunas novas. */
   rollbackSoUmaHora: { erro: string | null; colunas: number; registo: number; dadoFica: boolean };
-  rollback: { erro: string | null; colunasIguais: boolean; regrasIguais: boolean; politicasIguais: boolean; registo: number };
+  rollback: { erro: string | null; colunasIguais: boolean; regrasIguais: boolean; politicasIguais: boolean; registo: number; funcaoSai: boolean };
+  /** Lote 29, ponto 1: a função transacional do parecer (erro: a prova não chegou ao fim, e porquê). */
+  funcao: {
+    erro?: string;
+    acesso: { securityDefiner: boolean; searchPath: boolean; anon: boolean; authenticated: boolean; servico: boolean };
+    semDesconto: { resposta: unknown; parecer: boolean; motivo: string | null };
+    jaDado: { resposta: unknown; itens: number };
+    comDescontos: { resposta: unknown; parecer: boolean; itens: number; liberacao: boolean };
+    falhaNosItens: { erro: string | null; parecer: boolean; itens: number };
+    simultaneos: { oks: number; jaDados: number; erros: string[]; itens: number; parecer: boolean };
+  };
   aplicaDeNovo: { erro: string | null; colunas: number };
 };
 
@@ -119,7 +133,7 @@ export async function provarA0372(urlDoServidor: string, migracao: string, aplic
     await adm.unsafe(`create database ${banco}`);
     const db = postgres(noBanco(urlDoServidor, banco), { max: 1, onnotice: () => undefined });
     try {
-      return await osCasos(db, migracao, aplicar, rollback);
+      return await osCasos(db, migracao, aplicar, rollback, noBanco(urlDoServidor, banco));
     } finally {
       await db.end();
     }
@@ -171,7 +185,73 @@ const quantasNovas = async (db: postgres.Sql) => {
 };
 const registos = async (db: postgres.Sql) => db<{ name: string }[]>`select name from supabase_migrations.schema_migrations where version = ${VERSAO}`;
 
-async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): Promise<ProvaDa0372> {
+const ASSINATURA = "public.gravar_parecer_caucao(uuid, timestamptz, boolean, jsonb)";
+const itemDoParecer = (extra: Record<string, unknown> = {}) => ({
+  categoria: "dano", comodo: "Sala", descricao: "Sofá rasgado", valor: 300, foto_entrada_path: FOTO, foto_saida_path: FOTO, comprovante_path: COMPROVANTE,
+  item_saida_id: ids.itemSaida, item_entrada_id: ids.itemEntrada, ...extra,
+});
+
+/** Os casos da função do parecer (lote 29, ponto 1). Deixa a linha dos prazos e os itens como os encontrou. */
+async function casosDaFuncao(db: postgres.Sql, url: string): Promise<ProvaDa0372["funcao"]> {
+  const limpar = async () => {
+    await db.unsafe("delete from public.caucao_desconto_itens");
+    await db.unsafe(`update public.caucao_prazos set parecer_em = null, liberacao_integral_em = null, liberacao_motivo = null where contrato_id = '${ids.contrato}'`);
+  };
+  const linha = async () => (await db`select parecer_em, liberacao_integral_em, liberacao_motivo from public.caucao_prazos where contrato_id = ${ids.contrato}`)[0];
+  const itens = async () => Number((await db`select count(*)::int as n from public.caucao_desconto_itens where contrato_id = ${ids.contrato}`)[0].n);
+  const chamar = (sql: postgres.Sql, semDesconto: boolean, lista: unknown[]) =>
+    sql`select public.gravar_parecer_caucao(${ids.contrato}::uuid, now(), ${semDesconto}, ${JSON.stringify(lista)}::jsonb) as r`.then((r) => r[0].r as { ok: boolean; motivo?: string });
+  const [def] = await db`select prosecdef as d, coalesce(array_to_string(proconfig, ','), '') as c from pg_proc where oid = to_regprocedure(${ASSINATURA})`;
+  const pode = async (papel: string) => (def ? Boolean((await db`select has_function_privilege(${papel}, ${ASSINATURA}, 'execute') as p`)[0].p) : false);
+  const acesso = { securityDefiner: !!def?.d, searchPath: String(def?.c ?? "").includes("search_path=public"), anon: await pode("anon"), authenticated: await pode("authenticated"), servico: await pode("service_role") };
+
+  await limpar();
+  const r1 = await chamar(db, true, []);
+  const l1 = await linha();
+  const semDesconto = { resposta: r1, parecer: !!l1.parecer_em, motivo: (l1.liberacao_motivo as string | null) ?? null };
+  const r2 = await chamar(db, false, [itemDoParecer()]);
+  const jaDado = { resposta: r2, itens: await itens() };
+
+  await limpar();
+  const r3 = await chamar(db, false, [itemDoParecer(), itemDoParecer({ categoria: "sujeira_excessiva", valor: 150 })]);
+  const l3 = await linha();
+  const comDescontos = { resposta: r3, parecer: !!l3.parecer_em, itens: await itens(), liberacao: !!l3.liberacao_integral_em };
+
+  // O segundo item fura a regra da categoria: a inserção falha, e a hora gravada antes dela desfaz-se com ela.
+  await limpar();
+  let erroItens: string | null = null;
+  try {
+    await chamar(db, false, [itemDoParecer(), itemDoParecer({ categoria: "pintura" })]);
+  } catch (e) {
+    erroItens = e instanceof Error ? e.message : String(e);
+  }
+  const falhaNosItens = { erro: erroItens, parecer: !!(await linha()).parecer_em, itens: await itens() };
+
+  // Dois pareceres ao mesmo tempo, por duas ligações: o primeiro segura a linha numa transação aberta; o segundo espera e
+  // responde "já dado" quando o primeiro confirma.
+  await limpar();
+  const a = postgres(url, { max: 1, onnotice: () => undefined });
+  const b = postgres(url, { max: 1, onnotice: () => undefined });
+  const respostas: { ok: boolean; motivo?: string }[] = [];
+  const erros: string[] = [];
+  try {
+    const primeiro = a.begin(async (sql) => {
+      respostas.push(await chamar(sql as unknown as postgres.Sql, false, [itemDoParecer()]));
+      await sql`select pg_sleep(0.4)`;
+    });
+    await new Promise((r) => setTimeout(r, 100));
+    const segundo = chamar(b, false, [itemDoParecer(), itemDoParecer({ valor: 50 })]).then((r) => void respostas.push(r));
+    for (const x of await Promise.allSettled([primeiro, segundo])) if (x.status === "rejected") erros.push(String(x.reason));
+  } finally {
+    await a.end();
+    await b.end();
+  }
+  const simultaneos = { oks: respostas.filter((r) => r.ok).length, jaDados: respostas.filter((r) => !r.ok && r.motivo === "ja_dado").length, erros, itens: await itens(), parecer: !!(await linha()).parecer_em };
+  await limpar();
+  return { acesso, semDesconto, jaDado, comDescontos, falhaNosItens, simultaneos };
+}
+
+async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string, url: string): Promise<ProvaDa0372> {
   const tentar = async (texto: string): Promise<string | null> => {
     try {
       await db.unsafe(texto);
@@ -211,6 +291,11 @@ async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): 
   const erro2 = await tentar(apl);
   const reg = await registos(db);
   const reaplica = { erroMigracao: erroMig2, erro: erro2, mesmoRetrato: JSON.stringify([await colunas(db), await regras(db), await politicas(db)]) === retratoDepois, registos: reg.length, nome: reg[0]?.name ?? null };
+
+  // A função do parecer (lote 29, ponto 1), entre o aplicar e as regras. Sem ela, a prova cai aqui.
+  const funcao = await casosDaFuncao(db, url).catch((e: unknown) => ({ erro: e instanceof Error ? e.message : String(e) }) as ProvaDa0372["funcao"]);
+  await tentar("delete from public.caucao_desconto_itens");
+  await tentar(`update public.caucao_prazos set parecer_em = null, liberacao_integral_em = null, liberacao_motivo = null where contrato_id = '${ids.contrato}'`);
 
   // As regras (cada uma num item novo; o erro de cada uma, ou null).
   const item = async (extra: Record<string, string> = {}): Promise<string | null> => {
@@ -277,10 +362,11 @@ async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): 
     regrasIguais: (await regras(db)) === regrasAntes,
     politicasIguais: (await politicas(db)) === politicasAntes,
     registo: (await registos(db)).length,
+    funcaoSai: Number((await db`select count(*)::int as n from pg_proc where proname = 'gravar_parecer_caucao'`)[0].n) === 0,
   };
 
   const erroDeNovo = await tentar(apl);
   const aplicaDeNovo = { erro: erroDeNovo, colunas: await quantasNovas(db) };
 
-  return { aplica, reaplica, regras: regrasR, rollbackComDados, rollbackSoUmaHora, rollback, aplicaDeNovo };
+  return { aplica, reaplica, regras: regrasR, rollbackComDados, rollbackSoUmaHora, rollback, aplicaDeNovo, funcao };
 }

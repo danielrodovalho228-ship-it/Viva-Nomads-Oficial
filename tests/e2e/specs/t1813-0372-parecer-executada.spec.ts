@@ -9,6 +9,7 @@ import { NO_LABORATORIO } from "../fixtures/laboratorio";
   ESTÃO, corridos num banco descartável (tests/e2e/fixtures/prova-0372.ts), sobre as quatro tabelas na forma de ANTES, nos
   três tempos: aplica (as seis colunas vazias, a regra dos caminhos e as ligações à conferência a morder, as políticas
   intactas), reaplica sem efeito, e o rollback — com dados nas colunas novas, falha sem mudar nada; limpo, repõe tudo.
+  E a função transacional do parecer (lote 29, ponto 1), corrida de verdade, com duas ligações para a corrida.
   A trava que lê o texto (tests/migracoes/caucao-parecer-0372.test.ts) fica como complemento. Laboratório.
 */
 const DB = process.env.LAB_DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
@@ -66,5 +67,18 @@ test.describe("T1813 — 0372 executada: o parecer do dono e os itens do descont
     expect.soft(p.rollback.registo, "tira o registo").toBe(0);
     expect.soft(p.aplicaDeNovo.erro, "aplica de novo depois do rollback").toBeNull();
     expect.soft(p.aplicaDeNovo.colunas).toBe(COLUNAS_NOVAS.length);
+    expect.soft(p.rollback.funcaoSai, "o rollback tira a função do parecer").toBe(true);
+  });
+
+  test("lote 29, ponto 1: o parecer grava-se de uma vez, pela função transacional da 0372", async () => {
+    const { funcao: f } = await provarA0372(DB, MIGRACAO, APLICAR, ROLLBACK);
+    expect(f.erro, "a prova da função corre até ao fim").toBeUndefined();
+    expect.soft(f.acesso, "security definer, search_path fixo, só o serviço a executa").toEqual({ securityDefiner: true, searchPath: true, anon: false, authenticated: false, servico: true });
+    expect.soft(f.semDesconto, "sem desconto: a hora e a liberação integral").toEqual({ resposta: { ok: true, itens: 0 }, parecer: true, motivo: "parecer_sem_desconto" });
+    expect.soft(f.jaDado, "o segundo parecer: \"já dado\", e nenhum item").toEqual({ resposta: { ok: false, motivo: "ja_dado" }, itens: 0 });
+    expect.soft(f.comDescontos, "com descontos: a hora e os dois itens, sem liberação").toEqual({ resposta: { ok: true, itens: 2 }, parecer: true, itens: 2, liberacao: false });
+    expect.soft(f.falhaNosItens.erro, "a inserção dos itens falha").not.toBeNull();
+    expect.soft({ parecer: f.falhaNosItens.parecer, itens: f.falhaNosItens.itens }, "e a linha fica sem parecer e sem item").toEqual({ parecer: false, itens: 0 });
+    expect.soft(f.simultaneos, "dois pareceres ao mesmo tempo: um só (o primeiro, com o seu item)").toEqual({ oks: 1, jaDados: 1, erros: [], itens: 1, parecer: true });
   });
 });

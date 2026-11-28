@@ -199,6 +199,42 @@ test("R9. a gravação dos itens falha no banco: a hora do parecer desfaz-se", a
   nadaGravado("R9 (o banco)");
 });
 
+test("lote 29, ponto 1. o parecer grava-se por UMA chamada à função transacional da 0372, com a hora e os itens compostos — a ação não escreve a hora nem os itens à parte", async () => {
+  const chamadas: { nome: string; args: Record<string, unknown> }[] = [];
+  const rpc = db.admin.rpc;
+  db.admin.rpc = (async (nome: string, args: Record<string, unknown>) => (chamadas.push({ nome, args }), rpc(nome, args))) as typeof rpc;
+  const r = await dar({ itens: [ITEM] });
+  assert.equal(r.ok, true, r.error);
+  assert.deepEqual(chamadas.map((c) => c.nome), ["gravar_parecer_caucao"]);
+  const a = chamadas[0].args;
+  assert.equal(a.p_contrato, C);
+  assert.equal(a.p_sem_desconto, false);
+  assert.equal(typeof a.p_agora, "string");
+  assert.deepEqual(a.p_itens, [{ categoria: "dano", comodo: "Sala", descricao: "Sofá rasgado", valor: 300, foto_entrada_path: FOTO_E, foto_saida_path: FOTO_S, comprovante_path: COMP, item_saida_id: "is1", item_entrada_id: "ie1" }]);
+  assert.equal(linha()?.parecer_em, a.p_agora);
+  const { readFileSync } = await import("node:fs");
+  const fonte = readFileSync(new URL("./parecer-caucao-actions.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(fonte, /from\("caucao_desconto_itens"\)\.insert/, "os itens não se inserem à parte");
+  assert.doesNotMatch(fonte, /update\(\{[^}]*parecer_em: agoraISO/, "a hora não se grava à parte");
+});
+
+test("lote 29, ponto 1. a chamada à função cai (o processo morre, a rede falha): nada gravado, e a recusa 12", async () => {
+  db.falhas.add("rpc:gravar_parecer_caucao");
+  const r = await dar({ itens: [ITEM] });
+  assert.deepEqual(r, { ok: false, error: "Não foi possível registrar o parecer agora. Tente de novo." });
+  nadaGravado("a chamada caiu");
+});
+
+test("lote 29, ponto 1. outro parecer entrou entre a leitura e a gravação: a função responde \"já dado\" — a recusa 1, sem item nem aviso", async () => {
+  db.antesDe("caucao_prazos", "update", (banco) => {
+    banco.caucao_prazos[0].parecer_em = "2026-11-27T10:00:00.000Z";
+  });
+  const r = await dar({ semDesconto: true });
+  assert.deepEqual(r, { ok: false, error: P.MSG_PARECER_JA_DADO });
+  assert.equal(itens().length, 0);
+  assert.equal(linha()?.liberacao_integral_em ?? null, null, "sem liberação pelo segundo");
+});
+
 test("R17. o dono dá o parecer antes de a rotina criar a linha dos prazos: a linha nasce na ação, pela mesma conta da rotina", async () => {
   semear({ linhaDosPrazos: false });
   const r = await dar({ semDesconto: true });
