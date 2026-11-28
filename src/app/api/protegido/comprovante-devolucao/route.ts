@@ -9,7 +9,8 @@ import { marcarImagem, marcarPdf } from "@/lib/protecao/marca";
 import { podeLerComprovante } from "@/lib/caucao/devolucao-maquina";
 
 /**
- * E1248 PR 1 — o comprovante da devolução da caução (ESPEC-E1248 v11, 2.7 e 9-A; ORDEM-1352). Fica no bucket privado da
+ * E1248 PR 1 — o comprovante da devolução da caução (ESPEC-E1248 v11, 2.7 e 9-A; ORDEM-1352). E1261 PR 1: e o
+ * comprovante de cada item do desconto, com a mesma regra. Fica no bucket privado da
  * conferência, mas a autorização é PRÓPRIA: a rota da conferência só entrega caminhos das tabelas dela, e a regra de
  * leitura de caucao_acertos deixa ler o responsável local do imóvel. Leem só o dono que enviou, o morador daquele
  * contrato e a equipe:
@@ -48,8 +49,20 @@ export async function GET(request: Request) {
     .select("id, contrato_id")
     .eq("comprovante_path", v.caminho)
     .maybeSingle();
-  if (eAcerto || !acerto) return negar(404, "Arquivo não encontrado.");
-  const { data: c, error: eContrato } = await admin.from("contratos").select("tenant_id, properties!inner(owner_id)").eq("id", acerto.contrato_id).maybeSingle();
+  if (eAcerto) return negar(404, "Arquivo não encontrado.");
+  // E1261 PR 1: o comprovante de um item do desconto, pela mesma regra (o dono, o morador do contrato e a equipe).
+  let contratoId = (acerto?.contrato_id as string | undefined) ?? null;
+  if (!contratoId) {
+    const { data: item, error: eItem } = await admin
+      .from("caucao_desconto_itens")
+      .select("contrato_id")
+      .eq("comprovante_path", v.caminho)
+      .limit(1)
+      .maybeSingle();
+    if (eItem || !item) return negar(404, "Arquivo não encontrado.");
+    contratoId = item.contrato_id as string;
+  }
+  const { data: c, error: eContrato } = await admin.from("contratos").select("tenant_id, properties!inner(owner_id)").eq("id", contratoId).maybeSingle();
   if (eContrato || !c) return negar(404, "Arquivo não encontrado.");
   const dono = (c.properties as unknown as { owner_id: string | null } | null)?.owner_id ?? null;
   const morador = (c.tenant_id as string | null) ?? null;

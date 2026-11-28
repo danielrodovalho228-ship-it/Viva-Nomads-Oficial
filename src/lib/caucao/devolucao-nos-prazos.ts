@@ -24,11 +24,32 @@ export function diaDoCorte(): string | null {
   return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v ? v : null;
 }
 
-/** A caução recebida: a mesma conta da ação da devolução (confirmada pelo morador, não anulada, acima de zero). Leitura falhou → null. */
-export async function caucaoRecebida(admin: Admin, contratoId: string): Promise<boolean | null> {
+/** O valor da caução recebida: a mesma conta da ação da devolução (confirmada pelo morador, não anulada). Leitura falhou → null. */
+export async function valorDaCaucaoRecebida(admin: Admin, contratoId: string): Promise<number | null> {
   const { data, error } = await admin.from("pagamentos_bloco").select("valor").eq("contrato_id", contratoId).eq("tipo", "caucao").eq("confirmado_pelo_inquilino", true).is("anulado_em", null);
   if (error) return null;
-  return Math.round(((data ?? []) as { valor: number }[]).reduce((s, p) => s + Number(p.valor), 0) * 100) / 100 > 0;
+  return Math.round(((data ?? []) as { valor: number }[]).reduce((s, p) => s + Number(p.valor), 0) * 100) / 100;
+}
+
+/** A caução recebida: acima de zero. Leitura falhou → null. */
+export async function caucaoRecebida(admin: Admin, contratoId: string): Promise<boolean | null> {
+  const v = await valorDaCaucaoRecebida(admin, contratoId);
+  return v == null ? null : v > 0;
+}
+
+/**
+ * E1261 PR 1 (ESPEC-E1261 v11, 3.0; R17): a linha dos prazos de um contrato que entra (caução, recebida, a saída depois do
+ * corte), com a MESMA conta da rotina, ainda sem devolução. Devolve o dia da saída; null se o contrato não entra ou a
+ * chave está desligada; undefined se a leitura falhou. A linha que já existe não muda (gravar ou ignorar).
+ */
+export async function criarLinhaDosPrazos(admin: Admin, contratoId: string): Promise<string | null | undefined> {
+  if (!CAUCAO_PRAZOS_ATIVA) return null;
+  const corte = diaDoCorte();
+  if (!corte) return null;
+  const saida = await saidaQueEntra(admin, contratoId, corte);
+  if (!saida) return saida;
+  const { error } = await admin.from("caucao_prazos").upsert({ contrato_id: contratoId, saida_em: saida }, { onConflict: "contrato_id", ignoreDuplicates: true });
+  return error ? undefined : saida;
 }
 
 /** O dia da saída de um contrato que entra nos prazos (caução, recebida, saída depois do corte), ou null; leitura falhou → undefined. */

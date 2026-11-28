@@ -18,8 +18,7 @@ import { ehAdmin } from "@/lib/data/admin-guard";
 import { recusaObservador } from "@/lib/qa/observador";
 import { responderComoAdmin } from "@/lib/data/atendimento-actions";
 import { semMetadados } from "@/lib/foto-reconversao";
-import { validarFotoConferencia } from "@/lib/conferencia";
-import { PDFDocument } from "pdf-lib";
+import { pdfAbre, validarComprovante } from "@/lib/caucao/comprovante-arquivo";
 import { calcularPrazos, type Prioridade } from "@/config/atendimento";
 import { emitirTermoDevolucaoComRegistro } from "@/lib/fiscal/emitir";
 import { gravarDevolucaoNosPrazos } from "@/lib/caucao/devolucao-nos-prazos";
@@ -34,8 +33,6 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 /** A nota do sistema que liga o chamado ao acerto contestado. */
 const NOTA_DO_ACERTO = /^\[devolucao\] acerto=([0-9a-f-]{36})$/i;
 const BUCKET = "conferencia";
-/** O teto do PDF do comprovante: o do bucket da conferência (0117). */
-const COMPROVANTE_PDF_MAX_BYTES = 15 * 1024 * 1024;
 
 /** Texto aprovado (ORDEM-DUET 1359) */
 const MSG_SEM_LEITURA = "Não foi possível ler a devolução. Tente de novo em instantes.";
@@ -60,22 +57,6 @@ const MSG_MOTIVO_DA_DECISAO = "Escreva o motivo da decisão (pelo menos 5 letras
 /** Texto aprovado (ORDEM-DUET 1359); E1244: a recusa a partir de um chamado de simulação. */
 const MSG_SIMULACAO = "Este chamado é de simulação: só decide devoluções de um contrato em que as duas contas são de teste.";
 
-/** O arquivo do comprovante: PDF de verdade, ou uma imagem (o tipo pelos primeiros bytes; a extensão não vale). */
-function validarComprovante(bytes: Uint8Array, tamanho: number): { ok: true; tipo: string; ext: string; imagem: boolean } | { ok: false } {
-  const pdf = bytes.length >= 4 && bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
-  if (pdf) return tamanho > 0 && tamanho <= COMPROVANTE_PDF_MAX_BYTES ? { ok: true, tipo: "application/pdf", ext: "pdf", imagem: false } : { ok: false };
-  const foto = validarFotoConferencia({ bytes, tamanho });
-  return foto.ok ? { ok: true, tipo: foto.tipo, ext: foto.ext, imagem: true } : { ok: false };
-}
-
-async function pdfAbre(bytes: Uint8Array): Promise<boolean> {
-  try {
-    await PDFDocument.load(bytes, { ignoreEncryption: false, updateMetadata: false });
-    return true;
-  } catch {
-    return false;
-  }
-}
 
 /** O prazo da decisão vive no chamado: recalcula-se a contar de `desde`, com a prioridade dele. */
 async function recalcularPrazoDaDecisao(admin: Admin, chamadoId: string | null, desde: Date): Promise<void> {

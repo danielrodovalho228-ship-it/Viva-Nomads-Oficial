@@ -5247,6 +5247,18 @@
         "t1810-e1248-devolucao-da-caucao-pela-tela"
       ]
     },
+    "src/lib/data/parecer-caucao-actions.ts#darParecerDaCaucao": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "src/lib/data/parecer-caucao-actions.ts#enviarComprovanteDoDesconto": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": []
+    },
     "src/lib/data/devolucao-caucao-actions.ts#anexarComprovanteDaDevolucao": {
       "personas": [
         "proprietario"
