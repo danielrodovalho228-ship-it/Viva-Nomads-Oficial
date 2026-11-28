@@ -212,7 +212,7 @@ test("lote 27 (3). o e-mail falha mas o aviso do sino fica gravado: é prova de 
   assert.equal(envios(DEVIDA).length, 2, "a rotina não reenvia");
 });
 
-test("lote 27 (3). o envio sai ao dono mas falha ao morador: sem prova aos dois, a hora fica vazia; a rotina do dia seguinte grava-a", async () => {
+test("lote 29, ponto 2. o envio sai ao dono e falha ao morador: a hora fica vazia, e o reenvio da rotina vai SÓ ao morador (o dono já tem o aviso pendente no sino)", async () => {
   semear({ fim: diaBRT(-3) });
   g.__e1248FalhaNotifyPara = [MORADOR];
   assert.equal((await acoes.darParecerDaCaucao({ contratoId: C, semDesconto: true, itens: [] })).ok, true);
@@ -220,8 +220,11 @@ test("lote 27 (3). o envio sai ao dono mas falha ao morador: sem prova aos dois,
   assert.equal(linha().avisou_liberacao_em ?? null, null, "falta a prova ao morador");
   g.__e1248FalhaNotifyPara = [];
   await diario(diaBRT(1));
-  assert.ok(envios(DEVIDA, MORADOR).length >= 2, "o morador recebe na rotina");
-  assert.ok(linha().avisou_liberacao_em);
+  assert.equal(envios(DEVIDA, MORADOR).length, 2, "o morador recebe na rotina");
+  assert.equal(envios(DEVIDA, DONO).length, 1, "e o dono não recebe de novo (nem o e-mail)");
+  assert.ok(linha().avisou_liberacao_em, "com a prova dos dois, a hora grava-se");
+  await diario(diaBRT(2));
+  assert.equal(envios(DEVIDA).length, 3, "e a rotina não repete");
 });
 
 test("lote 27 (3). o e-mail entregou mas o sino não gravou: o canal é prova — a hora gravada", async () => {
@@ -232,12 +235,28 @@ test("lote 27 (3). o e-mail entregou mas o sino não gravou: o canal é prova �
   assert.ok(linha().avisou_liberacao_em, "o e-mail entregou");
 });
 
-test("lote 27 (3). ninguém com e-mail: nada sai, e a hora não se grava", async () => {
+test("lote 29, ponto 2. a parte sem e-mail recebe no sino e conta como avisada: o notify sai com o userId, sem e-mail; a hora grava-se", async () => {
+  semear({ fim: diaBRT(-3) });
+  db.banco.profiles.find((p) => p.id === MORADOR)!.email = null;
+  assert.equal((await acoes.darParecerDaCaucao({ contratoId: C, semDesconto: true, itens: [] })).ok, true);
+  const [m] = envios(DEVIDA, MORADOR);
+  assert.ok(m, "o morador sem e-mail também é avisado");
+  assert.equal(m.email ?? null, null, "sem e-mail");
+  assert.equal(avisos(DEVIDA, MORADOR).length, 1, "o aviso no sino");
+  assert.ok(linha().avisou_liberacao_em, "o sino é a prova dele");
+});
+
+test("lote 29, ponto 2. ninguém com e-mail: os dois recebem no sino, e a hora grava-se; só sem o sino ela fica vazia", async () => {
   semear({ fim: diaBRT(-3) });
   for (const p of db.banco.profiles) p.email = null;
   assert.equal((await acoes.darParecerDaCaucao({ contratoId: C, semDesconto: true, itens: [] })).ok, true);
-  assert.equal(envios(DEVIDA).length, 0);
-  assert.equal(linha().avisou_liberacao_em ?? null, null);
+  assert.equal(avisos(DEVIDA).length, 2);
+  assert.ok(linha().avisou_liberacao_em);
+  semear({ fim: diaBRT(-3) });
+  for (const p of db.banco.profiles) p.email = null;
+  db.falhas.add("avisos:insert");
+  assert.equal((await acoes.darParecerDaCaucao({ contratoId: C, semDesconto: true, itens: [] })).ok, true);
+  assert.equal(linha().avisou_liberacao_em ?? null, null, "nem o sino gravou: a hora fica vazia, e a tentativa diária segue");
 });
 
 test("lote 27 (3). a rotina com o envio a falhar também não grava a hora: tenta de novo no dia seguinte", async () => {
