@@ -61,6 +61,8 @@ export type ProvaDa0373 = {
     outraDiferenca: { faltaUm: Resposta; deOutroContrato: Resposta; mudou: boolean };
     fora: { semRetirada: Resposta; comRetirada: Resposta; mudou: boolean };
     semAviso: { resposta: Resposta };
+    /** Cada item que resta tem de estar por responder (3.3): um já respondido, sem a hora do envio, recusa tudo. */
+    jaRespondidoSemHora: { resposta: Resposta; mudou: boolean };
     incoerentes: { respostaEstranha: string | null; motivoCurto: string | null; motivoLongo: string | null; mudou: boolean };
     simultaneos: { esperou: boolean; oks: number; jaRespondidos: number; erros: string[] };
   };
@@ -195,6 +197,13 @@ async function casosDaFuncao(db: postgres.Sql, url: string): Promise<ProvaDa0373
   await db.unsafe(`update public.caucao_prazos set aviso_parecer_em = null where contrato_id = '${ids.contrato}'`);
   const semAviso = { resposta: await enviar(db, "2027-01-01T00:00:00.000Z", tres("aceito")) };
 
+  // Um item já respondido sem a hora do envio (dado incoerente): a função recusa a lista inteira, e nada muda.
+  await repor();
+  await db.unsafe(`update public.caucao_desconto_itens set status = 'aceito' where id = '${ids.d1}'`);
+  const antesJr = await retratoLinhas(db);
+  const rJr = await enviar(db, DENTRO, tres());
+  const jaRespondidoSemHora = { resposta: rJr, mudou: (await retratoLinhas(db)) !== antesJr };
+
   // I9 e I21: a resposta que não é uma das duas; o motivo com 4 e com 501 letras.
   await repor();
   const antesInc = await retratoLinhas(db);
@@ -228,7 +237,7 @@ async function casosDaFuncao(db: postgres.Sql, url: string): Promise<ProvaDa0373
   }
   const simultaneos = { esperou: esperouMs >= 200, oks: respostas.filter((r) => r.ok).length, jaRespondidos: respostas.filter((r) => !r.ok && r.motivo === "ja_respondido").length, erros };
   await repor();
-  return { acesso, igual, segundo, perdeuUm, todosRetirados, outraDiferenca, fora, semAviso, incoerentes, simultaneos };
+  return { acesso, igual, segundo, perdeuUm, todosRetirados, outraDiferenca, fora, semAviso, jaRespondidoSemHora, incoerentes, simultaneos };
 }
 
 async function osCasos(db: postgres.Sql, url: string, mig0372: string, mig: string, apl: string, rb: string): Promise<ProvaDa0373> {

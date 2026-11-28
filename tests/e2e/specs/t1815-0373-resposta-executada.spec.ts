@@ -66,6 +66,7 @@ test.describe("T1815 — 0373 executada: a resposta do morador e o item retirado
     expect.soft(f.outraDiferenca, "I38: outra diferença recusa o envio inteiro").toEqual({ faltaUm: { ok: false, motivo: "lista_mudada" }, deOutroContrato: { ok: false, motivo: "lista_mudada" }, mudou: false });
     expect.soft(f.fora, "I8 e I39: fora da janela, recusado, com ou sem retirada").toEqual({ semRetirada: { ok: false, motivo: "fora_do_prazo" }, comRetirada: { ok: false, motivo: "fora_do_prazo" }, mudou: false });
     expect.soft(f.semAviso.resposta, "I27: sem a hora do aviso, o prazo não corre").toEqual({ ok: true, aceitos: 3, contestados: 0, descartados: [] });
+    expect.soft(f.jaRespondidoSemHora, "um item já respondido, sem a hora do envio: a lista inteira é recusada, e nada muda").toEqual({ resposta: { ok: false, motivo: "lista_mudada" }, mudou: false });
     expect.soft(f.incoerentes, "I9 e I21: a resposta incoerente é 22023 na função, e nada se grava").toEqual({ respostaEstranha: "22023", motivoCurto: "22023", motivoLongo: "22023", mudou: false });
     expect.soft(f.simultaneos, "dois envios ao mesmo tempo: o segundo espera e responde \"já respondido\"").toEqual({ esperou: true, oks: 1, jaRespondidos: 1, erros: [] });
   });
