@@ -124,3 +124,53 @@ export type Resposta = { id: string; resposta: "aceito" | "contestado"; motivo?:
 
 /** Os itens que contam (não retirados): para as somas do aviso 7 e do aviso 8 e para a parte indiscutível. */
 export const itensQueContam = <T extends { status: string }>(itens: readonly T[]): T[] => itens.filter((i) => i.status !== "retirado");
+
+// ——— o que as telas mostram (puro; a leitura vive em src/lib/data/descontos-dados.ts) ———
+
+export interface ItemDaTela {
+  id: string;
+  valor: number;
+  /** O rótulo do tipo (TIPOS_DO_DESCONTO). */
+  tipo: string;
+  comodo: string;
+  descricao?: string | null;
+  status: string;
+  /** A resposta que o item tinha antes de ser retirado (leitura 19). */
+  statusAntes?: string | null;
+  retiradoEm: string | null;
+  contestacao?: string | null;
+  fotoEntradaUrl?: string | null;
+  fotoSaidaUrl?: string | null;
+  comprovanteUrl?: string | null;
+}
+export interface DescontosView {
+  contratoId?: string;
+  papel: "dono" | "morador";
+  caucao: number;
+  /** A janela da resposta ainda corre (sem a hora do aviso, corre sempre: I27). */
+  janelaAberta: boolean;
+  /** {contestarAte}, a hora; null sem a hora do aviso. */
+  contestarAte?: string | null;
+  respondido: boolean;
+  devolvida: boolean;
+  itens: ItemDaTela[];
+}
+
+/** O que a tela do morador mostra: o formulário, as respostas dadas, o prazo encerrado, ou a liberação pela retirada. */
+export function oQueOMoradorVe(v: Pick<DescontosView, "janelaAberta" | "respondido" | "devolvida" | "itens">): "nada" | "responder" | "respondido" | "prazo_encerrado" | "liberado_por_retirada" {
+  if (!v.itens.length) return "nada";
+  if (!itensQueContam(v.itens).length) return "liberado_por_retirada";
+  if (v.respondido || v.devolvida) return "respondido";
+  return v.janelaAberta ? "responder" : "prazo_encerrado";
+}
+
+/** I33: só o dono, só o que ainda não foi retirado, até a caução ficar devolvida nos prazos. */
+export function podeRetirar(v: Pick<DescontosView, "papel" | "devolvida">, i: Pick<ItemDaTela, "status">): boolean {
+  return v.papel === "dono" && !v.devolvida && i.status !== "retirado";
+}
+
+/** I32: a confirmação do último item que conta é a do ponto 3 do lote 25; as outras, a do ponto 2. */
+export function confirmacaoDaRetirada(v: Pick<DescontosView, "caucao" | "itens">, i: Pick<ItemDaTela, "id" | "valor" | "tipo" | "comodo">): string {
+  const restam = itensQueContam(v.itens).filter((x) => x.id !== i.id);
+  return restam.length ? textoConfirmarRetirada({ valor: i.valor, tipo: i.tipo, comodo: i.comodo }) : textoConfirmarUltimaRetirada({ caucao: v.caucao });
+}

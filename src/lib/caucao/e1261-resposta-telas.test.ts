@@ -46,8 +46,9 @@ test("a resposta do morador: os textos do coordenador, a linha da fronteira acim
   assert.ok(c, "o componente existe");
   for (const n of ["LINHA_DA_FRONTEIRA", "BOTOES_DA_RESPOSTA", "ROTULO_DO_MOTIVO", "MSG_MOTIVO_DA_CONTESTACAO", "textoBotaoEnviarRespostas", "linhaRetiradoEm", "MOTIVO_DESCONTOS_RETIRADOS", "oQueOMoradorVe"]) assert.ok(c.includes(n), n);
   assert.match(c, /responderDescontosDaCaucao/);
-  assert.ok(c.indexOf("LINHA_DA_FRONTEIRA") < c.indexOf("BOTOES_DA_RESPOSTA[0]"), "a linha fica acima dos bot천es");
+  assert.ok(c.indexOf("{LINHA_DA_FRONTEIRA}") > 0 && c.indexOf("{LINHA_DA_FRONTEIRA}") < c.indexOf("{BOTOES_DA_RESPOSTA[0]}\n"), "a linha fica acima dos bot천es");
   assert.match(c, /disabled=\{[^}]*!todosMarcados/, "I22: o bot찾o s처 abre com todos marcados");
+  assert.match(c, /PROPOSTA DE TEXTO[^\n]*\n[^\n]*ROTULO_VER_COMPROVANTE/, "o r처tulo sem texto do coordenador fica marcado");
   for (const id of ["descontos-morador", "desconto-aceito", "desconto-contesto", "descontos-enviar", "descontos-fronteira"]) assert.ok(c.includes(`"${id}"`), id);
 });
 
@@ -69,7 +70,7 @@ test("a leitura no servidor, com a chave dentro, para as duas partes; as duas p�
   assert.match(d, /linkDoComprovante/);
   assert.match(d, /linkProtegidoDe/);
   const loc = ler("src/app/(dashboard)/dashboard/locacoes/page.tsx");
-  assert.match(loc, /descontosDosContratos\([^)]*"morador"\)/);
+  assert.match(loc, /descontosDosContratos\([^;]*"morador"\)/);
   assert.match(ler("src/app/(dashboard)/dashboard/locacoes/locacoes-client.tsx"), /<RespostaDosDescontos /);
   const con = ler("src/app/(dashboard)/dashboard/contratos/page.tsx");
   assert.match(con, /descontosDosContratos\([^)]*"dono"\)/);
