@@ -30,6 +30,7 @@ export interface AvisoDaRotina {
 }
 
 const VER_CAUCAO = "Ver a caução";
+const REGISTRAR_DEVOLUCAO = "Registrar a devolução";
 const VER_PAGAMENTOS = "Ver os pagamentos";
 const VER_PROPOSTA = "Ver a proposta";
 const RESPONDER_PROPOSTA = "Responder à proposta";
@@ -42,9 +43,10 @@ export function avisoDaRotina(chave: RotinaDoContrato, papel: "proprietario" | "
     // O prazo da caução aproxima-se (a devolução é devida, com o teto dos 30 dias): normal.
     case "caucaoLiberacaoIntegral":
       return { titulo, prioridade: "normal", botao: VER_CAUCAO };
-    // O prazo da caução venceu: crítico.
+    // O prazo da caução venceu: crítico para o dono, com o botão da ação (E1247 passo 2, PR 3 — ORDEM-DUET 1316, ponto C).
+    // Só o dono o recebe; para o morador seria só informação.
     case "caucaoDevolucaoAtraso":
-      return { titulo, prioridade: "critico", botao: VER_CAUCAO };
+      return papel === "proprietario" ? { titulo, prioridade: "critico", botao: REGISTRAR_DEVOLUCAO } : { titulo, prioridade: "normal", botao: VER_CAUCAO };
     // O lembrete da próxima parcela, e o pagamento registrado pelo morador (confirmar, sem prazo de 24 h): normal.
     case "lembreteParcelaAluguel":
     case "pagamentoRegistradoMorador":
@@ -65,8 +67,11 @@ export function avisoDaRotina(chave: RotinaDoContrato, papel: "proprietario" | "
 
 const ROTINAS: RotinaDoContrato[] = ["caucaoLiberacaoIntegral", "caucaoDevolucaoAtraso", "lembreteParcelaAluguel", "pagamentoRegistradoMorador", "preAceitacaoLembrete", "preAceitacaoExpirou", "preAceitacaoPerdeuVez", "preAceitacaoEncerrada"];
 
-/** E1247 passo 2: o evento próprio de cada rotina que já o tem (a parcela, no PR 1; o pré-aceite, no PR 2). */
+/** E1247 passo 2: o evento próprio de cada rotina (a parcela, no PR 1; o pré-aceite, no PR 2; a caução, no PR 3). */
 export const EVENTO_DA_ROTINA = {
+  // E1247 passo 2, PR 3: a caução (os dois avisos da rotina dos prazos).
+  caucaoLiberacaoIntegral: "caucao_devolucao_devida",
+  caucaoDevolucaoAtraso: "caucao_devolucao_atrasada",
   lembreteParcelaAluguel: "parcela_lembrete",
   pagamentoRegistradoMorador: "parcela_registrada",
   preAceitacaoLembrete: "pre_aceite_prazo",

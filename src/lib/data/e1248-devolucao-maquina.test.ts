@@ -1417,3 +1417,12 @@ test("P9 (PR 2). com a chave desligada, a confirmação não grava nos prazos; a
     delete process.env.CAUCAO_PRAZOS_CORTE;
   }
 });
+
+test("K13 (E1247 PR 3). com a chave desligada, nenhum dos dois eventos da caução nasce e as ações da devolução não falham", async () => {
+  const r = await registrar();
+  assert.equal(r.ok, true, r.error);
+  como(MORADOR);
+  assert.equal((await docs.responderDevolucaoCaucao(r.id!, "confirmar")).ok, true);
+  assert.equal(db.banco.avisos.filter((a) => a.evento === "caucao_devolucao_devida" || a.evento === "caucao_devolucao_atrasada").length, 0);
+  assert.equal(g.__e1248Envios.filter((e) => e.event === "caucao_devolucao_devida" || e.event === "caucao_devolucao_atrasada").length, 0);
+});

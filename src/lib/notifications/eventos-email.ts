@@ -133,6 +133,8 @@ export type NotificationEvent =
   | "caucao_devolucao_lembrete" // E1248: as últimas 24 horas para responder → morador (crítico); ref = o contrato
   | "caucao_devolucao_contestada" // E1248: o morador contestou, com o motivo → dono; ref = o contrato
   | "caucao_devolucao_sem_resposta" // E1248: confirmada por falta de resposta → os dois; ref = o contrato
+  | "caucao_devolucao_devida" // E1247 passo 2, PR 3: a liberação integral (regime dos itens) → os dois; ref = o contrato
+  | "caucao_devolucao_atrasada" // E1247 passo 2, PR 3: a devolução passou do dia 30 → dono (crítico); ref = o contrato
   | "caucao_devolucao_decidida" // E1248: a Central decidiu a contestação → os dois; ref = o contrato
   | "caucao_comprovante_pedido" // E1248: a equipe pede o comprovante da devolução → dono; ref = o contrato
   | "caucao_comprovante_lembrete" // E1248: as últimas 24 horas para anexar o comprovante → dono (crítico); ref = o contrato
@@ -292,6 +294,10 @@ export const TEMPLATES: Record<NotificationEvent, { subject: string; body: (n?: 
   caucao_devolucao_lembrete: { subject: "Últimas 24 horas para responder sobre a Caução", body: (n) => `Olá${n ? " " + n : ""}, faltam menos de 24 horas para você confirmar ou contestar a devolução da Caução. Sem resposta, ela vale como confirmada.`, cta: "Confirmar ou contestar", path: "/dashboard/locacoes" },
   caucao_devolucao_contestada: { subject: "O morador contestou a devolução da Caução", body: (n) => `Olá${n ? " " + n : ""}, o morador contestou a devolução da Caução. A equipe da Viva vai analisar, e o seu prazo fica suspenso até a decisão.`, cta: "Ver a caução", path: "/dashboard/contratos" },
   caucao_devolucao_sem_resposta: { subject: "Devolução da Caução confirmada", body: (n) => `Olá${n ? " " + n : ""}, a devolução da Caução foi considerada confirmada porque não houve resposta em 5 dias.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  // E1247 passo 2, PR 3 (ESPEC-E1247-PASSO-2, 6): os eventos próprios da rotina dos prazos. As chamadas passam o assunto
+  // (ASSUNTOS), o corpo e o botão de HOJE; isto é só o recurso do catálogo, com os mesmos assuntos.
+  caucao_devolucao_devida: { subject: "Caução: liberação integral registrada", body: (n) => `Olá${n ? " " + n : ""}, o prazo de 7 dias para o parecer sobre a caução terminou sem desconto. A liberação integral foi registrada: a devolução é devida agora.`, cta: "Ver o contrato", path: "/dashboard/contratos" },
+  caucao_devolucao_atrasada: { subject: "Caução: devolução em atraso", body: (n) => `Olá${n ? " " + n : ""}, a devolução da caução passou de 30 dias. Enquanto não for regularizada, você não consegue publicar anúncios novos.`, cta: "Registrar a devolução", path: "/dashboard/contratos" },
   caucao_devolucao_decidida: { subject: "A equipe decidiu a contestação da Caução", body: (n) => `Olá${n ? " " + n : ""}, a equipe da Viva analisou a contestação da devolução da Caução. Veja a decisão na plataforma.`, cta: "Ver a caução", path: "/dashboard/contratos" },
   caucao_comprovante_pedido: { subject: "Anexe o comprovante da devolução da Caução", body: (n) => `Olá${n ? " " + n : ""}, a equipe precisa do comprovante da devolução da Caução para decidir a contestação. Anexe-o na página do contrato.`, cta: "Anexar o comprovante", path: "/dashboard/contratos" },
   caucao_comprovante_lembrete: { subject: "Últimas 24 horas para anexar o comprovante", body: (n) => `Olá${n ? " " + n : ""}, faltam menos de 24 horas para você anexar o comprovante da devolução da Caução. Depois disso, a equipe decide com o que houver.`, cta: "Anexar o comprovante", path: "/dashboard/contratos" },

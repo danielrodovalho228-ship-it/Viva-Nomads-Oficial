@@ -24,7 +24,7 @@ const { rodarCaucaoPrazos } = await import("../caucao/prazos-servidor.ts");
 const { ASSUNTOS } = await import("./assuntos.ts");
 const { botaoDaRotina } = await import("./avisos-rotinas-contrato.ts");
 
-type Aviso = { userId?: string; tituloAviso?: string; prioridadeAviso?: string; subject?: string; pushUrl?: string };
+type Aviso = { event?: string; refId?: string | null; userId?: string; tituloAviso?: string; prioridadeAviso?: string; subject?: string; pushUrl?: string };
 const g = globalThis as unknown as { __e1247Avisos?: Aviso[] };
 beforeEach(() => {
   g.__e1247Avisos = [];
@@ -93,4 +93,7 @@ test("C3. a caução vencida: o DONO recebe crítico, com o título da devoluç�
   assert.ok(atraso, "o dono recebe o aviso da devolução em atraso");
   assert.equal(atraso!.tituloAviso, ASSUNTOS.caucaoDevolucaoAtraso, "C3: o título é o da devolução em atraso, não o da liberação");
   assert.equal(atraso!.prioridadeAviso, "critico", "C3: o prazo venceu — CRÍTICO");
+  // E1247 passo 2, PR 3: o evento próprio e o contrato como referência.
+  assert.equal(atraso!.event, "caucao_devolucao_atrasada");
+  assert.equal(atraso!.refId, CONTRATO);
 });
