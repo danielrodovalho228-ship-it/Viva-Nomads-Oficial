@@ -5252,13 +5252,17 @@
       "personas": [
         "proprietario"
       ],
-      "specs": []
+      "specs": [
+        "t1814-e1261-parecer-pela-tela"
+      ]
     },
     "src/lib/data/parecer-caucao-actions.ts#enviarComprovanteDoDesconto": {
       "personas": [
         "proprietario"
       ],
-      "specs": []
+      "specs": [
+        "t1814-e1261-parecer-pela-tela"
+      ]
     },
     "src/lib/data/devolucao-caucao-actions.ts#anexarComprovanteDaDevolucao": {
       "personas": [
