@@ -49,7 +49,7 @@ begin
   update public.caucao_prazos set parecer_em = p_agora, atualizado_em = p_agora,
          liberacao_integral_em = case when p_sem_desconto then p_agora else liberacao_integral_em end,
          liberacao_motivo = case when p_sem_desconto then 'parecer_sem_desconto' else liberacao_motivo end
-   where contrato_id = p_contrato and parecer_em is null and devolvida_em is null returning contrato_id into v_marcou;
+   where contrato_id = p_contrato and devolvida_em is null returning contrato_id into v_marcou;
   if v_marcou is null then return jsonb_build_object('ok', false, 'motivo', 'ja_dado'); end if;
   insert into public.caucao_desconto_itens (contrato_id, categoria, comodo, descricao, valor, status, foto_entrada_path, foto_saida_path, comprovante_path, item_saida_id, item_entrada_id)
   select p_contrato, i->>'categoria', i->>'comodo', i->>'descricao', (i->>'valor')::numeric, 'proposto', i->>'foto_entrada_path', i->>'foto_saida_path', i->>'comprovante_path', (i->>'item_saida_id')::uuid, (i->>'item_entrada_id')::uuid
