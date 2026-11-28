@@ -209,3 +209,29 @@ test("K10. a chave vive na função: sem o dia do corte, o \"não vale\" não fa
   assert.equal((await acoes.decidirDevolucaoPelaCentral({ chamadoId, decisao: "nao_confirmada", motivo: "O comprovante mostra outro valor." })).ok, true, "a decisão grava na mesma");
   assert.equal(atrasosAbertos().length, 0);
 });
+
+test("A16 (ORDEM-1387). o \"não vale\" com a pendência gravada mas a devolução já feita nos prazos: o aviso 2 não renasce", async () => {
+  aviso("atr-d").resolvido_em = "2026-11-27T13:00:00.000Z";
+  db.banco.caucao_prazos[0].devolvida_em = "2026-11-26T10:00:00.000Z";
+  const { chamadoId } = await disputa();
+  assert.equal((await acoes.decidirDevolucaoPelaCentral({ chamadoId, decisao: "nao_confirmada", motivo: "O comprovante mostra outro valor." })).ok, true);
+  assert.equal(atrasosAbertos().length, 0);
+});
+
+test("A11c (ORDEM-1387). a confirmação resolve os avisos também quando a escrita CRIA a linha (não havia linha de prazos)", async () => {
+  db.banco.caucao_prazos = [];
+  const id = semearAcerto();
+  como(MORADOR);
+  assert.equal((await docs.responderDevolucaoCaucao(id, "confirmar")).ok, true);
+  assert.ok(db.banco.caucao_prazos[0]?.devolvida_em, "a linha nasceu já devolvida");
+  todosFora("a escrita criada");
+});
+
+test("A11c (ORDEM-1387). a confirmação resolve os avisos também quando a linha JÁ estava devolvida", async () => {
+  db.banco.caucao_prazos[0].devolvida_em = "2026-11-26T10:00:00.000Z";
+  const id = semearAcerto();
+  como(MORADOR);
+  assert.equal((await docs.responderDevolucaoCaucao(id, "confirmar")).ok, true);
+  assert.equal(db.banco.caucao_prazos[0].devolvida_em, "2026-11-26T10:00:00.000Z", "a primeira hora fica");
+  todosFora("a linha já devolvida");
+});

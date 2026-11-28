@@ -174,3 +174,28 @@ test("K12. a devolução registada, à espera do morador, passa o dia 30: o avis
   await rodar("2026-12-02");
   assert.equal(avisos(ATRASADA).length, 0);
 });
+
+test("KR2 (ORDEM-1387). dois contratos na mesma corrida: a marca vale só para o contrato dela — o com a marca dá liberação e aviso aos dois no dia 7; o sem a marca passa o dia 7 sem nada", async () => {
+  db.banco.contratos.push(contrato(C2, "Casa Praia"));
+  const pedidos: string[] = [];
+  const soDoC = { marcaDoAvisoDaFoto: (id: string) => (pedidos.push(id), id === C ? "2026-09-20T12:00:00.000Z" : null) };
+  await rodar("2026-11-05", soDoC);
+  const r = await rodar("2026-11-09", soDoC);
+  assert.equal(r.liberacoes, 1, "só o contrato com a marca");
+  const linhaDe = (id: string) => db.banco.caucao_prazos.find((l) => l.contrato_id === id)!;
+  assert.equal(linhaDe(C).liberacao_motivo, "silencio");
+  assert.equal(linhaDe(C2).liberacao_integral_em ?? null, null, "o sem a marca não ganha liberação");
+  assert.equal(linhaDe(C2).avisou_liberacao_em ?? null, null);
+  assert.deepEqual(avisos(DEVIDA).map((a) => `${a.ref_id}|${a.usuario_id}`).sort(), [`${C}|${DONO}`, `${C}|${MORADOR}`].sort(), "o aviso aos dois, só do contrato com a marca");
+  assert.ok(pedidos.includes(C) && pedidos.includes(C2), "a marca é pedida pelo id de cada contrato");
+});
+
+test("A19 (ORDEM-1387). os canais e a categoria dos dois eventos novos ficam presos aos do evento do contrato com que viajavam", () => {
+  const M = MATRIZ_NOTIFICACOES as unknown as Record<string, { categoria: string; papeis: string[]; canais: string[] }>;
+  for (const ev of [DEVIDA, ATRASADA]) {
+    assert.equal(M[ev].categoria, M.contract_status.categoria, `${ev}: a categoria`);
+    assert.deepEqual([...M[ev].canais].sort(), [...M.contract_status.canais].sort(), `${ev}: os canais`);
+  }
+  assert.deepEqual([...M[DEVIDA].papeis].sort(), [...M.contract_status.papeis].sort(), "a devolução devida: as duas partes");
+  assert.deepEqual(M[ATRASADA].papeis, ["proprietario"], "o atraso: só o dono");
+});
