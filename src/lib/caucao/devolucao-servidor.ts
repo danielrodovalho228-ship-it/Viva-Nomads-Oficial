@@ -283,13 +283,9 @@ export async function contestacoesSemChamado(admin: Admin): Promise<(Acerto & { 
 export const statusConfirmado = (tipo: string) => (tipo === "devolucao_integral" ? "devolvida_integral" : "desconto_confirmado");
 
 export { disputaAberta } from "./devolucao-maquina";
-
-/**
- * Os botões de cada lado (8.4-5): o morador responde em Minhas locações; o dono vê a caução em Contratos, onde está o
- * estado da devolução, a linha da disputa e o anexo — na lista ancorada no contrato (ORDEM-DUET 1359, ajuste 1).
- */
-export const URL_DO_MORADOR = "/dashboard/locacoes";
-export const urlDoDono = (contratoId: string) => `/dashboard/contratos#contrato-${contratoId}`;
+// E1247 PR 3: os endereços vivem na fonte pura (a rotina dos prazos lê os mesmos, ORDEM-DUET 1372, decisão 1).
+export { URL_DO_MORADOR, urlDoDono } from "./devolucao-maquina";
+import { URL_DO_MORADOR, urlDoDono } from "./devolucao-maquina";
 
 export const valorDoAcerto = (a: Pick<Acerto, "valor_devolvido">) => Number(a.valor_devolvido ?? 0);
 

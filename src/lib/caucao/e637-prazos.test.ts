@@ -133,7 +133,11 @@ test("o cron é diário, exige o CRON_SECRET e não faz nada com a chave desliga
   const s = ler("src/lib/caucao/prazos-servidor.ts");
   assert.match(s, /if \(!CAUCAO_PRAZOS_ATIVA\) return/);
   assert.match(s, /estadoDosPrazos\(/);
-  assert.match(s, /event: "contract_status"/);
+  // E1247 passo 2, PR 3 (asserção alterada, declarada — ORDENS-DUET 1316, 1372 e 1380): os avisos da rotina viajam com os
+  // eventos próprios da tabela das rotinas, e não com o do contrato.
+  assert.match(s, /event: EVENTO_DA_ROTINA\.caucaoLiberacaoIntegral/);
+  assert.match(s, /event: EVENTO_DA_ROTINA\.caucaoDevolucaoAtraso/);
+  assert.doesNotMatch(s, /event: "contract_status"/);
   assert.match(s, /avisou_liberacao_em/);
   assert.match(s, /pendencia_em/);
 });

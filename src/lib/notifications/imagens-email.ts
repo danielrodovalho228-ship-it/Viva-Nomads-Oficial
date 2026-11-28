@@ -156,6 +156,8 @@ export const TEMA_POR_EVENTO: Record<NotificationEvent | EventoAvulso, string> =
   pre_aceite_perdeu_vez: "contrato",
   pre_aceite_encerrado: "contrato",
   caucao_devolucao_registrada: "contrato",
+  caucao_devolucao_devida: "contrato",
+  caucao_devolucao_atrasada: "contrato",
   caucao_devolucao_lembrete: "contrato",
   caucao_devolucao_contestada: "contrato",
   caucao_devolucao_sem_resposta: "contrato",

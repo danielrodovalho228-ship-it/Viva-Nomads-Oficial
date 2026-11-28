@@ -87,6 +87,9 @@ const POR_PAPEL: Partial<Record<NotificationEvent, Partial<Record<PapelAviso, Pr
   // responde; os outros avisos da devolução da caução são normais (decisão 7).
   caucao_devolucao_lembrete: { morador: "critico" },
   caucao_comprovante_lembrete: { dono: "critico" },
+  // E1247 passo 2, PR 3 (a tabela das rotinas diz o mesmo — uma trava compara as duas): o atraso da devolução da caução é
+  // crítico para o dono, que regista; a devolução devida é normal.
+  caucao_devolucao_atrasada: { dono: "critico" },
 };
 
 export function prioridadeDoAviso(evento: NotificationEvent, papel?: PapelAviso | null): PrioridadeAviso {

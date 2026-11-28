@@ -1,5 +1,7 @@
 import "server-only";
 import { CAUCAO_PRAZOS_ATIVA } from "@/lib/flags";
+import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor";
+import type { NotificationEvent } from "@/lib/notifications/eventos-email";
 import { contratoTemCaucao, saidaDoContrato } from "./prazos";
 
 /*
@@ -66,6 +68,9 @@ async function saidaQueEntra(admin: Admin, contratoId: string, corte: string): P
   return recebida ? saida : null;
 }
 
+/** E1247 passo 2, PR 3: os dois avisos da rotina dos prazos (a devolução devida e a em atraso), com o contrato por referência. */
+export const AVISOS_DOS_PRAZOS: NotificationEvent[] = ["caucao_devolucao_devida", "caucao_devolucao_atrasada"];
+
 export type EscritaNosPrazos = "desligada" | "gravada" | "ja_devolvida" | "criada" | "fora" | "falhou";
 
 /**
@@ -77,6 +82,14 @@ export async function gravarDevolucaoNosPrazos(admin: Admin, i: { contratoId: st
   if (!CAUCAO_PRAZOS_ATIVA) return "desligada";
   const corte = diaDoCorte();
   if (!corte) return "desligada";
+  const r = await escrever(admin, i, corte);
+  // E1247 passo 2, PR 3 (PRONTIDAO-E1247-PR3-v3, 3.3): a confirmação — pelos quatro caminhos e pelo reparo do P11 — passa
+  // toda por aqui: os dois avisos dos prazos saem, das duas partes. Nunca lança.
+  await resolverAvisosDaReferencia(admin, { eventos: AVISOS_DOS_PRAZOS, refId: i.contratoId });
+  return r;
+}
+
+async function escrever(admin: Admin, i: { contratoId: string; devolvidaEm: string }, corte: string): Promise<EscritaNosPrazos> {
   try {
     const marcar = () => admin.from("caucao_prazos").update({ devolvida_em: i.devolvidaEm }).eq("contrato_id", i.contratoId).is("devolvida_em", null).select("contrato_id");
     const { data: mudou, error } = await marcar();

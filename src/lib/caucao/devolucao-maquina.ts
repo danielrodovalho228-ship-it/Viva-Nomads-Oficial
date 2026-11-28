@@ -15,6 +15,14 @@ import { numeroPublicoContrato } from "../contrato-ref.ts";
 
 const H = 3_600_000;
 /** O prazo de resposta do morador e o do anexo: 5 vezes 24 horas. */
+/**
+ * Os botões de cada lado (8.4-5): o morador responde em Minhas locações; o dono vê a caução em Contratos, onde está o
+ * estado da devolução, a linha da disputa, o anexo e o formulário do registo — na lista ancorada no contrato (ORDEM-DUET
+ * 1359, ajuste 1). E1247 PR 3: os avisos da rotina dos prazos usam os mesmos (ORDEM-DUET 1372, decisão 1).
+ */
+export const URL_DO_MORADOR = "/dashboard/locacoes";
+export const urlDoDono = (contratoId: string) => `/dashboard/contratos#contrato-${contratoId}`;
+
 export const PRAZO_HORAS = 5 * 24;
 /** O lembrete sai nas últimas 24 horas. */
 export const LEMBRETE_HORAS = 24;

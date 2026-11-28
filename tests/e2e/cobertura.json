@@ -3425,7 +3425,8 @@
         "sistema"
       ],
       "specs": [
-        "t1809-e1248-prazos-e-bloqueio-do-dono"
+        "t1809-e1248-prazos-e-bloqueio-do-dono",
+        "t1812-e1247-avisos-da-caucao"
       ]
     },
     "/api/cron/checkin-lembretes": {
