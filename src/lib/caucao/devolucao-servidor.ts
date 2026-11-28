@@ -250,12 +250,16 @@ export async function chamadoAbertoDoMorador(admin: Admin, p: { usuarioId: strin
     admin.from("caucao_acertos").select("chamado_id").in("chamado_id", ids),
     admin.from("chamado_mensagens").select("chamado_id, corpo").in("chamado_id", ids).eq("autor", "sistema").eq("interno", true),
   ]);
+  // ORDEM-DUET 1374 (S13): sem as notas ou os ligados, não se sabe se o chamado já é de outro acerto — abre-se um novo.
   if (e1 || e2) return null;
   const usados = new Set(((ligados ?? []) as { chamado_id: string }[]).map((l) => l.chamado_id));
   const nota = `[devolucao] acerto=${p.acertoId}`;
-  const comANota = new Set(((notas ?? []) as { chamado_id: string; corpo: string }[]).filter((n) => String(n.corpo ?? "").trim() === nota).map((n) => n.chamado_id));
+  const lidas = ((notas ?? []) as { chamado_id: string; corpo: string }[]).map((n) => ({ chamado: n.chamado_id, corpo: String(n.corpo ?? "").trim() }));
+  const comANota = new Set(lidas.filter((n) => n.corpo === nota).map((n) => n.chamado));
+  // ORDEM-DUET 1374 (S11): um chamado com a nota de OUTRO acerto é desse — nunca candidato deste, seja qual for a data.
+  const deOutroAcerto = new Set(lidas.filter((n) => n.corpo.startsWith("[devolucao] acerto=") && n.corpo !== nota).map((n) => n.chamado));
   const desde = Date.parse(p.contestadoEm) - FOLGA_DO_RELOGIO_MS;
-  const candidatos = abertos.filter((c) => !usados.has(c.id) && (comANota.has(c.id) || (c.criado_em != null && Date.parse(c.criado_em) >= desde)));
+  const candidatos = abertos.filter((c) => !usados.has(c.id) && !deOutroAcerto.has(c.id) && (comANota.has(c.id) || (c.criado_em != null && Date.parse(c.criado_em) >= desde)));
   return candidatos.length === 1 ? { id: candidatos[0].id, prioridade: candidatos[0].prioridade } : null;
 }
 
