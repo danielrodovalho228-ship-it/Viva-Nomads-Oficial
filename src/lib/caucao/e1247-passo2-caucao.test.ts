@@ -87,8 +87,8 @@ test("a tabela das rotinas ganha os dois eventos da caução; o botão do atraso
 });
 
 test("o catálogo, a matriz, a imagem e a prioridade conhecem os dois eventos; as duas fontes da prioridade concordam", () => {
-  assert.equal(TEMPLATES[DEVIDA as never]?.subject, ASSUNTOS.caucaoLiberacaoIntegral);
-  assert.equal(TEMPLATES[ATRASADA as never]?.subject, ASSUNTOS.caucaoDevolucaoAtraso);
+  assert.equal((TEMPLATES as unknown as Record<string, { subject: string } | undefined>)[DEVIDA]?.subject, ASSUNTOS.caucaoLiberacaoIntegral);
+  assert.equal((TEMPLATES as unknown as Record<string, { subject: string } | undefined>)[ATRASADA]?.subject, ASSUNTOS.caucaoDevolucaoAtraso);
   assert.ok(MATRIZ_NOTIFICACOES[DEVIDA as never], "a matriz: a devolução devida");
   assert.ok(MATRIZ_NOTIFICACOES[ATRASADA as never], "a matriz: a devolução em atraso");
   assert.equal(TEMA_POR_EVENTO[DEVIDA as never], "contrato");

@@ -23,6 +23,7 @@ import { PDFDocument } from "pdf-lib";
 import { calcularPrazos, type Prioridade } from "@/config/atendimento";
 import { emitirTermoDevolucaoComRegistro } from "@/lib/fiscal/emitir";
 import { gravarDevolucaoNosPrazos } from "@/lib/caucao/devolucao-nos-prazos";
+import { reavisarAtrasoSePendente } from "@/lib/caucao/prazos-servidor";
 import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor";
 import { brl, motivoSemProva, motivoValido, prazoDoAnexoTerminou, textoDecisaoConfirmada, textoDecisaoNaoConfirmada } from "@/lib/caucao/devolucao-maquina";
 import { AVISOS_DO_DONO_NA_DISPUTA, URL_DO_MORADOR, disputaAberta, enviarSemFalhar, lerAcerto, partesDoContrato, statusConfirmado, urlDoDono, valorDoAcerto } from "@/lib/caucao/devolucao-servidor";
@@ -208,6 +209,8 @@ export async function decidirDevolucaoPelaCentral(input: { chamadoId: string; de
   // E1248 PR 2: "vale" → a devolução chega aos prazos com a hora da decisão (T4); "não vale" → nada.
   if (input.decisao === "confirmada") await gravarDevolucaoNosPrazos(admin, { contratoId: a.contrato_id, devolvidaEm: agora.toISOString() });
   if (input.decisao === "confirmada") after(() => emitirTermoDevolucaoComRegistro(a.id));
+  // E1247 passo 2, PR 3 (ORDEM-DUET 1372, decisão 3): "não vale" com a pendência em vigor — o aviso do atraso renasce.
+  if (input.decisao === "nao_confirmada") await reavisarAtrasoSePendente(admin, a.contrato_id);
   const valor = valorDoAcerto(a);
   const aoMorador = input.decisao === "confirmada" ? textoDecisaoConfirmada({ valor }) : textoDecisaoNaoConfirmada({ valor, motivo: motivo!, paraODono: false });
   const aoDono = input.decisao === "confirmada" ? textoDecisaoConfirmada({ valor }) : textoDecisaoNaoConfirmada({ valor, motivo: motivo!, paraODono: true });

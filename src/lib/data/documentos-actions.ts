@@ -21,7 +21,7 @@ import {
   textoPedidoDoComprovante,
   textoRespostaTardia,
 } from "@/lib/caucao/devolucao-maquina";
-import { gravarDevolucaoNosPrazos } from "@/lib/caucao/devolucao-nos-prazos";
+import { AVISOS_DOS_PRAZOS, gravarDevolucaoNosPrazos } from "@/lib/caucao/devolucao-nos-prazos";
 import { AVISOS_DO_MORADOR, enviarAvisoDoRegistro, enviarSemFalhar, confirmarPorFaltaDeResposta, ligarChamadoAoAcerto, mensagemDaContestacao, statusConfirmado, urlDoDono, valorDoAcerto, type Acerto } from "@/lib/caucao/devolucao-servidor";
 
 /**
@@ -291,6 +291,9 @@ export async function registrarDevolucaoCaucao(input: { contratoId: string; valo
   } catch (e) {
     console.error("[devolucao-caucao] o aviso do registro não saiu; a rotina tenta de novo:", e instanceof Error ? e.message : e);
   }
+  // E1247 passo 2, PR 3 (ORDEM-DUET 1372, decisão 2): o dono fez a ação que os avisos dele pedem — saem a devolução
+  // devida e o atraso DELE. A pendência e o bloqueio dos anúncios ficam até à confirmação.
+  await resolverAvisosDaReferencia(admin, { eventos: AVISOS_DOS_PRAZOS, refId: input.contratoId, usuarioId: ctx.userId });
   return { ok: true, id: data.id as string };
 }
 
@@ -347,7 +350,8 @@ export async function responderDevolucaoCaucao(acertoId: string, resposta: "conf
   // Duas respostas ao mesmo tempo: só a que mudou o status emite o termo (nunca dois termos da mesma devolução).
   if (!mudou?.length) return { ok: false, error: "Esta devolução já foi respondida." };
   // O morador respondeu: o aviso e o lembrete dele saem de tudo (M18).
-  await resolverAvisosDaReferencia(admin, { eventos: AVISOS_DO_MORADOR, refId: a.contrato_id as string, usuarioId: ctx.userId }).catch(() => undefined);
+  // E1247 passo 2, PR 3: e o aviso da devolução devida dele (K3, K6).
+  await resolverAvisosDaReferencia(admin, { eventos: [...AVISOS_DO_MORADOR, "caucao_devolucao_devida"], refId: a.contrato_id as string, usuarioId: ctx.userId }).catch(() => undefined);
   if (resposta === "confirmar") {
     // E1248 PR 2: a devolução chega aos prazos com a hora do clique (a que ficou no acerto); espera-se.
     await gravarDevolucaoNosPrazos(admin, { contratoId: a.contrato_id as string, devolvidaEm: agora.toISOString() });
