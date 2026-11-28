@@ -30,7 +30,4 @@ begin
   end if;
 end $$;
 
-insert into supabase_migrations.schema_migrations (version, name)
-select '20261128000372', '0372_caucao_parecer_e1261'
-where not exists (select 1 from supabase_migrations.schema_migrations where version = '20261128000372');
 commit;
