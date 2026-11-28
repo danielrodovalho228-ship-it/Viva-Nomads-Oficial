@@ -233,3 +233,36 @@ test("R10. a corrida: outra rotina marcou o lembrete entre a leitura e a escrita
   assert.equal(envios(LEMBRETE).length, 0);
   assert.equal(linha().lembrete_parecer_em, "2026-11-08T14:59:00.000Z");
 });
+
+test("R19b (ORDEM-1396). as duas conferências com marcas diferentes: o regime lê-se da de ENTRADA", async () => {
+  // A entrada sem a marca e a saída com uma: regime antigo — o dia 8 passa sem liberação e sem aviso.
+  semear({ marca: null });
+  db.banco.conferencias.find((c) => c.tipo === "saida")!.aviso_foto_em = MARCA;
+  assert.equal((await diario("2026-11-09")).liberacoes, 0, "a marca da saída não conta");
+  assert.equal(envios(DEVIDA).length, 0);
+  // A entrada com a marca e a saída sem: regime dos itens — o silêncio do dia 7 vale.
+  semear();
+  assert.equal((await diario("2026-11-09")).liberacoes, 1, "a marca da entrada conta");
+});
+
+test("R19c (ORDEM-1396). a leitura da marca falha no dia 8: a rotina não libera nem avisa (sem marca lida, o regime antigo)", async () => {
+  db.falhas.add("conferencias:select");
+  const r = await diario("2026-11-09");
+  assert.equal(r.liberacoes, 0);
+  assert.equal(linha().liberacao_integral_em ?? null, null);
+  assert.equal(envios(DEVIDA).length + envios(PEDIDO).length, 0, "aviso nenhum");
+});
+
+test("S2 (ORDEM-1396). o aviso 1 não sai com o parecer já dado", async () => {
+  semear({ linha: { parecer_em: "2026-11-02T15:00:00.000Z" } });
+  await diario("2026-11-03");
+  assert.equal(envios(PEDIDO).length, 0);
+});
+
+test("S3 e S3b (ORDEM-1396). o aviso 1 sai no último dia do prazo (o dia 7); no dia seguinte, já não", async () => {
+  await diario("2026-11-08");
+  assert.equal(envios(PEDIDO, DONO).length, 1, "no dia 7 ainda sai");
+  semear();
+  await diario("2026-11-09");
+  assert.equal(envios(PEDIDO).length, 0, "no dia 8 já não sai");
+});

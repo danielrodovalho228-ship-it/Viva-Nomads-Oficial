@@ -54,6 +54,11 @@ test.describe("T1813 — 0372 executada: o parecer do dono e os itens do descont
     expect.soft(p.rollbackComDados.colunas, "e as seis colunas ficam").toBe(COLUNAS_NOVAS.length);
     expect.soft(p.rollbackComDados.registo, "e o registo fica").toBe(1);
     expect.soft(p.rollbackComDados.dadoFica, "e nada muda (o dado, as colunas, as regras, as políticas)").toBe(true);
+    // G5 (ORDEM-DUET 1396): só uma hora dos prazos gravada basta para o rollback falhar sem mudar nada.
+    expect.soft(p.rollbackSoUmaHora.erro, "com uma hora só, o rollback falha").toContain("0372");
+    expect.soft(p.rollbackSoUmaHora.colunas, "e as seis colunas ficam").toBe(COLUNAS_NOVAS.length);
+    expect.soft(p.rollbackSoUmaHora.registo, "e o registo fica").toBe(1);
+    expect.soft(p.rollbackSoUmaHora.dadoFica, "e nada muda").toBe(true);
     expect.soft(p.rollback.erro, "o rollback limpo corre").toBeNull();
     expect.soft(p.rollback.colunasIguais, "repõe as colunas").toBe(true);
     expect.soft(p.rollback.regrasIguais, "repõe as regras").toBe(true);

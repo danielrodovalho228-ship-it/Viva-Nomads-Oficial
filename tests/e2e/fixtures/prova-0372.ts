@@ -99,6 +99,8 @@ export type ProvaDa0372 = {
   reaplica: { erroMigracao: string | null; erro: string | null; mesmoRetrato: boolean; registos: number; nome: string | null };
   regras: { aceites: Record<string, string | null>; recusadas: Record<string, string | null> };
   rollbackComDados: { erro: string | null; colunas: number; registo: number; dadoFica: boolean };
+  /** G5 (ORDEM-DUET 1396): só UMA hora dos prazos gravada (o lembrete do parecer), e nada mais nas colunas novas. */
+  rollbackSoUmaHora: { erro: string | null; colunas: number; registo: number; dadoFica: boolean };
   rollback: { erro: string | null; colunasIguais: boolean; regrasIguais: boolean; politicasIguais: boolean; registo: number };
   aplicaDeNovo: { erro: string | null; colunas: number };
 };
@@ -250,6 +252,20 @@ async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): 
     dadoFica: !!dado?.aviso_foto_em && JSON.stringify([await colunas(db), await regras(db), await politicas(db)]) === antesRb,
   };
 
+  // G5: só uma hora dos prazos gravada (o resto das colunas novas vazio): o rollback falha na mesma, e nada muda.
+  await tentar("delete from public.caucao_desconto_itens");
+  await tentar("update public.conferencias set aviso_foto_em = null");
+  await tentar(`update public.caucao_prazos set aviso_saida_em = null, aviso_parecer_em = null, lembrete_parecer_em = now() where contrato_id = '${ids.contrato}'`);
+  const antesUma = JSON.stringify([await colunas(db), await regras(db), await politicas(db)]);
+  const erroUma = await tentar(rb);
+  const umaHora = await db`select lembrete_parecer_em from public.caucao_prazos where contrato_id = ${ids.contrato}`.then((r) => r[0], () => null);
+  const rollbackSoUmaHora = {
+    erro: erroUma,
+    colunas: await quantasNovas(db),
+    registo: (await registos(db)).length,
+    dadoFica: !!umaHora?.lembrete_parecer_em && JSON.stringify([await colunas(db), await regras(db), await politicas(db)]) === antesUma,
+  };
+
   // Rollback limpo: tira os dados das colunas novas e repõe a forma de antes.
   await tentar("delete from public.caucao_desconto_itens");
   await tentar("update public.conferencias set aviso_foto_em = null");
@@ -266,5 +282,5 @@ async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): 
   const erroDeNovo = await tentar(apl);
   const aplicaDeNovo = { erro: erroDeNovo, colunas: await quantasNovas(db) };
 
-  return { aplica, reaplica, regras: regrasR, rollbackComDados, rollback, aplicaDeNovo };
+  return { aplica, reaplica, regras: regrasR, rollbackComDados, rollbackSoUmaHora, rollback, aplicaDeNovo };
 }
