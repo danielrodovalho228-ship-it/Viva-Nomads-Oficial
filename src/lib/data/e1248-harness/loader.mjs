@@ -54,7 +54,8 @@ const STUBS = {
       if (globalThis.__e1248FalhaNotifyPara?.includes(p.userId)) return { email: false, whatsapp: false };
       if (p.userId) await gravarAviso({ usuarioId: p.userId, evento: p.event, papel: p.papelAviso, url: p.pushUrl, refId: p.refId, prioridade: p.prioridadeAviso, titulo: p.tituloAviso, texto: p.textoAviso });
       if (globalThis.__e1248SoSino || !p.userId) return { email: false, whatsapp: false };
-      return { email: true, whatsapp: false };
+      // Sem endereço, o e-mail não sai (como o real).
+      return { email: !!p.email, whatsapp: false };
     }`,
 };
 

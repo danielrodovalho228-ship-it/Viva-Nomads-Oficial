@@ -31,7 +31,7 @@ const { TEMPLATES } = await import("../notifications/eventos-email.ts");
 const { TEMA_POR_EVENTO } = await import("../notifications/imagens-email.ts");
 const { urlDoDono, URL_DO_MORADOR } = await import("./devolucao-maquina.ts");
 
-type Envio = { event: string; userId?: string; textoAviso?: string | null; pushUrl?: string; subject?: string; ctaLabel?: string; refId?: string | null; prioridadeAviso?: string | null };
+type Envio = { event: string; userId?: string; textoAviso?: string | null; pushUrl?: string; subject?: string; ctaLabel?: string; refId?: string | null; prioridadeAviso?: string | null; email?: string | null };
 const g = globalThis as unknown as Record<string, unknown> & { __e1248Envios: Envio[] };
 const DONO = "d0d0d0d0-0000-4000-8000-000000000001";
 const MORADOR = "a0a0a0a0-0000-4000-8000-000000000002";
