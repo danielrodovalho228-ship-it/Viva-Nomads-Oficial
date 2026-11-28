@@ -1,0 +1,65 @@
+import { test, expect } from "@playwright/test";
+import { readFileSync } from "node:fs";
+import { COLUNAS_NOVAS, provarA0372, type ProvaDa0372 } from "../fixtures/prova-0372";
+import { NO_LABORATORIO } from "../fixtures/laboratorio";
+
+/*
+  T1813 — 0372 @E1261 (ESPEC-E1261 v11, secções 4.1 e 8; PRONTIDAO-E1261-PR1-v4, secção 3; regra da casa: a trava que
+  afirma comportamento é EXECUTADA num banco descartável). A própria 0372, o aplicar e o rollback de produção, TAL COMO
+  ESTÃO, corridos num banco descartável (tests/e2e/fixtures/prova-0372.ts), sobre as quatro tabelas na forma de ANTES, nos
+  três tempos: aplica (as seis colunas vazias, a regra dos caminhos e as ligações à conferência a morder, as políticas
+  intactas), reaplica sem efeito, e o rollback — com dados nas colunas novas, falha sem mudar nada; limpo, repõe tudo.
+  A trava que lê o texto (tests/migracoes/caucao-parecer-0372.test.ts) fica como complemento. Laboratório.
+*/
+const DB = process.env.LAB_DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
+const MIGRACAO = readFileSync("supabase/migrations/0372_caucao_parecer_e1261.sql", "utf8");
+const APLICAR = readFileSync("supabase/producao/aplicar-0372.sql", "utf8");
+const ROLLBACK = readFileSync("supabase/producao/rollback/0372_rollback.sql", "utf8");
+
+const HORA = "timestamp with time zone";
+const TIPOS = {
+  "conferencias.aviso_foto_em": HORA,
+  "caucao_desconto_itens.item_saida_id": "uuid",
+  "caucao_desconto_itens.item_entrada_id": "uuid",
+  "caucao_prazos.aviso_saida_em": HORA,
+  "caucao_prazos.lembrete_parecer_em": HORA,
+  "caucao_prazos.aviso_parecer_em": HORA,
+};
+
+test.describe("T1813 — 0372 executada: o parecer do dono e os itens do desconto @E1261", () => {
+  test.skip(!NO_LABORATORIO, "Só no laboratório.");
+  test.describe.configure({ timeout: 120_000 });
+
+  test("a 0372, o aplicar e o rollback corridos de verdade, nos três tempos", async () => {
+    const p: ProvaDa0372 = await provarA0372(DB, MIGRACAO, APLICAR, ROLLBACK);
+    // 1. aplica
+    expect.soft(p.aplica.erroMigracao, "a 0372 aplica-se sem erro").toBeNull();
+    expect.soft(p.aplica.erro, "o aplicar corre sem erro").toBeNull();
+    expect.soft(p.aplica.iguais, "as linhas que existiam ficam iguais").toBe(true);
+    expect.soft(p.aplica.vazias, "as colunas novas nascem vazias").toBe(true);
+    expect.soft(p.aplica.tipos, "as seis colunas, com o tipo certo").toEqual(TIPOS);
+    expect.soft(p.aplica.politicasIguais, "as políticas ficam como estavam").toBe(true);
+    expect.soft(p.aplica.rls, "a RLS continua ligada").toBe(true);
+    // 2. reaplica
+    expect.soft(p.reaplica.erroMigracao, "a 0372 reaplica-se sem erro").toBeNull();
+    expect.soft(p.reaplica.erro, "o aplicar reaplica-se sem erro").toBeNull();
+    expect.soft(p.reaplica.mesmoRetrato, "reaplicar não muda colunas, regras nem políticas").toBe(true);
+    expect.soft(p.reaplica.registos, "o registo fica uma vez").toBe(1);
+    expect.soft(p.reaplica.nome).toBe("0372_caucao_parecer_e1261");
+    // as regras
+    for (const [caso, erro] of Object.entries(p.regras.aceites)) expect.soft(erro, `aceite: ${caso}`).toBeNull();
+    for (const [caso, erro] of Object.entries(p.regras.recusadas)) expect.soft(erro, `recusada: ${caso}`).not.toBeNull();
+    // 3. rollback
+    expect.soft(p.rollbackComDados.erro, "com dados nas colunas novas, o rollback falha").toContain("0372");
+    expect.soft(p.rollbackComDados.colunas, "e as seis colunas ficam").toBe(COLUNAS_NOVAS.length);
+    expect.soft(p.rollbackComDados.registo, "e o registo fica").toBe(1);
+    expect.soft(p.rollbackComDados.dadoFica, "e nada muda (o dado, as colunas, as regras, as políticas)").toBe(true);
+    expect.soft(p.rollback.erro, "o rollback limpo corre").toBeNull();
+    expect.soft(p.rollback.colunasIguais, "repõe as colunas").toBe(true);
+    expect.soft(p.rollback.regrasIguais, "repõe as regras").toBe(true);
+    expect.soft(p.rollback.politicasIguais, "repõe as políticas").toBe(true);
+    expect.soft(p.rollback.registo, "tira o registo").toBe(0);
+    expect.soft(p.aplicaDeNovo.erro, "aplica de novo depois do rollback").toBeNull();
+    expect.soft(p.aplicaDeNovo.colunas).toBe(COLUNAS_NOVAS.length);
+  });
+});
