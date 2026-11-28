@@ -74,6 +74,11 @@ export interface FatosPrazo {
   caucao?: number;
   /** E1248: dias suspensos pelas disputas decididas (diasDeSuspensao); empurram o dia 30. */
   suspensaoDias?: number;
+  /**
+   * ORDEM-DUET 1379: o contrato do regime antigo (sem a marca do aviso da foto) NÃO entra no silêncio do dia 7 — nem
+   * liberação, nem aviso. O teto dos 30 dias continua a valer: a pendência nasce do dia 31, sem passar pela liberação.
+   */
+  regimeAntigo?: boolean;
 }
 
 export type ChavePrazo = "aguardando_parecer" | "liberacao_integral" | "em_contestacao" | "desconto_valendo" | "em_disputa" | "devolvida";
@@ -123,6 +128,8 @@ export function estadoDosPrazos(f: FatosPrazo): EstadoPrazos {
   // Pendência só em quem deve devolver: liberação integral ou desconto valendo (com disputa a Viva não cobra devolução).
   if (!f.parecerEm) {
     if (f.hoje <= parecerAte) return de("aguardando_parecer");
+    // ORDEM-1379: "o silêncio só vale contra quem teve a quem responder" — no regime antigo, o dia 7 passa sem liberação.
+    if (f.regimeAntigo) return de("aguardando_parecer", { pendenciaDevolucao: atrasada });
     return de("liberacao_integral", { motivo: "silencio", avisarOsDois: true, pendenciaDevolucao: atrasada, devolucaoDevida: true, devidaDesde: addDias(parecerAte, 1) });
   }
   if (!comDesconto) return de("liberacao_integral", { motivo: "parecer_sem_desconto", avisarOsDois: true, pendenciaDevolucao: atrasada, devolucaoDevida: true, devidaDesde: f.parecerEm });
@@ -137,6 +144,12 @@ export function estadoDosPrazos(f: FatosPrazo): EstadoPrazos {
 }
 
 const diaDeBrasilia = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
+
+/**
+ * ORDEM-DUET 1379 — o regime antigo: o contrato cuja conferência de saída não guardou a marca do aviso da foto ao dono. A
+ * marca nasce no E1261; até lá, nenhum contrato a tem, e todos são do regime antigo.
+ */
+export const contratoDoRegimeAntigo = (marcaDoAvisoDaFoto: string | null | undefined): boolean => !marcaDoAvisoDaFoto;
 
 /**
  * E1248 (decisão 7) — o dia da saída, uma conta só para a rotina e para a escrita: o fim do último bloco, ou o dia do

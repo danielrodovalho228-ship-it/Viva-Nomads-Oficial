@@ -6,7 +6,7 @@ import { ASSUNTOS } from "@/lib/notifications/assuntos";
 import { avisoDaRotina } from "@/lib/notifications/avisos-rotinas-contrato";
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
 import { HREF_ESTADIA } from "@/lib/estadia/estadia";
-import { contratoTemCaucao, diasDeSuspensao, estadoDosPrazos, pendenciaPeloAcerto, saidaDoContrato, type ItemDesconto } from "./prazos";
+import { contratoDoRegimeAntigo, contratoTemCaucao, diasDeSuspensao, estadoDosPrazos, pendenciaPeloAcerto, saidaDoContrato, type ItemDesconto } from "./prazos";
 import { caucaoRecebida, diaDoCorte, gravarDevolucaoNosPrazos } from "./devolucao-nos-prazos";
 
 /*
@@ -85,7 +85,10 @@ export async function rodarCaucaoPrazos(admin: SupabaseClient, agora: Date = new
     const descontos: ItemDesconto[] = ((itens ?? []) as { id: string; valor: number; categoria: string; comodo: string; foto_entrada_path: string | null; foto_saida_path: string | null; comprovante_path: string | null; status: ItemDesconto["status"] }[]).map((i) => ({
       id: i.id, valor: Number(i.valor), categoria: i.categoria, comodo: i.comodo, fotoEntrada: i.foto_entrada_path, fotoSaida: i.foto_saida_path, comprovante: i.comprovante_path, status: i.status,
     }));
-    const estado = estadoDosPrazos({ saida: l.saida_em, parecerEm: l.parecer_em ? l.parecer_em.slice(0, 10) : null, descontos, devolvidaEm: null, hoje, suspensaoDias });
+    const estado = estadoDosPrazos({ saida: l.saida_em, parecerEm: l.parecer_em ? l.parecer_em.slice(0, 10) : null, descontos, devolvidaEm: null, hoje, suspensaoDias,
+      // ORDEM-1379: a marca do aviso da foto ainda não existe (nasce no E1261): todo contrato de hoje é do regime antigo.
+      regimeAntigo: contratoDoRegimeAntigo(undefined),
+    });
     const { data: ctr } = await admin.from("contratos").select("tenant_id, properties(owner_id, title)").eq("id", l.contrato_id).maybeSingle();
     const dono = (ctr?.properties as unknown as { owner_id?: string; title?: string } | null) ?? {};
     const imovel = dono.title ?? "o imóvel";
