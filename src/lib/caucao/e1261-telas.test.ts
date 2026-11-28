@@ -38,6 +38,18 @@ test("o componente do parecer: os textos do coordenador, a linha no lugar do bot
   assert.doesNotMatch(c, /type="file"/);
 });
 
+test("lote 27: os rótulos do formulário — \"Incluir outro desconto\"; \"Confirmar\" só na janela do \"Sim, sem desconto\"; sem PROPOSTA DE TEXTO", () => {
+  const c = ler("src/components/caucao/parecer-dono.tsx");
+  assert.ok(c.includes(">\n                  Incluir outro desconto\n") || /Incluir outro desconto/.test(c), "o rótulo novo");
+  assert.doesNotMatch(c, /Mais um desconto/, "o rótulo antigo sai");
+  const janela = c.slice(c.indexOf('data-testid="parecer-confirmar-sem-desconto"'), c.indexOf('resposta === "com"'));
+  assert.match(janela, />\s*Confirmar\s*</, "Confirmar na janela do Sim, sem desconto");
+  assert.equal(c.match(/>\s*Confirmar\s*</g)?.length, 1, "e só lá");
+  assert.match(c, /textoBotaoEnviarParecer\(\{ n: linhas\.length, pleiteado \}\)/, "o botão final");
+  assert.doesNotMatch(c, /PROPOSTA DE TEXTO/, "os rótulos aprovados no lote 27");
+  for (const r of ["Item da conferência de saída", "Foto de entrada", "Tipo", "Valor", "Escolha", "Enviar o comprovante (orçamento ou nota)", "Trocar o comprovante", "Não foi possível enviar o arquivo. Confira o tamanho e tente de novo."]) assert.ok(c.includes(r), r);
+});
+
 test("a leitura do parecer: no servidor, com a chave dentro; a página passa-a ao cartão do contrato", () => {
   const l = ler("src/lib/data/parecer-dados.ts");
   assert.ok(l, "a leitura existe");

@@ -120,7 +120,8 @@ test("R2 e I1. parecer com dois itens válidos no dia 5: a hora e os dois itens 
 test("R3. a conferência de saída ainda aberta (a janela não acabou): recusado, nada gravado", async () => {
   semear({ dias: 0, saidaFechada: false });
   const r = await dar({ semDesconto: true });
-  assert.deepEqual(r, { ok: false, error: P.MSG_CONFERENCIA_ABERTA });
+  assert.equal(r.ok, false);
+  assert.match(r.error ?? "", /^O parecer abre quando a conferência da saída fechar, no máximo em \d\d\/\d\d \d\d:\d\d\.$/, "a recusa 3 do lote 27, com a hora do fim da janela");
   nadaGravado("R3");
   assert.deepEqual(g.__e1248Fechadas, [], "não fecha a conferência antes da hora");
 });
@@ -172,6 +173,7 @@ test("R7. sem parecer para o seguro-fiança, sem caução recebida, antes do cor
     preparar();
     const r = await dar({ semDesconto: true });
     assert.equal(r.ok, false, nome);
+    assert.equal(r.error, "Este contrato não tem parecer da caução: registre a devolução em Contratos, como de costume.", `${nome}: a recusa 10 do lote 27`);
     nadaGravado(nome);
     process.env.CAUCAO_PRAZOS_CORTE = "2026-01-01";
   }

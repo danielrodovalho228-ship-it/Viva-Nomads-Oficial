@@ -185,6 +185,45 @@ test("R1 e R11. o parecer sem desconto: os dois avisados com o texto 3 (uma vez:
   assert.equal(envios(DEVIDA).length, 2, "a rotina não repete o aviso");
 });
 
+test("lote 27 (3). o envio da liberação FALHA na ação: a hora fica vazia; a rotina do dia seguinte envia aos dois e grava a hora, uma vez só", async () => {
+  semear({ fim: diaBRT(-3) });
+  g.__e1248FalhaNotify = true;
+  const r = await acoes.darParecerDaCaucao({ contratoId: C, semDesconto: true, itens: [] });
+  assert.equal(r.ok, true, r.error);
+  assert.ok(linha().liberacao_integral_em, "a liberação fica registada");
+  assert.equal(linha().avisou_liberacao_em ?? null, null, "sem prova de envio, a hora fica vazia");
+  g.__e1248FalhaNotify = false;
+  g.__e1248Envios = [];
+  await diario(diaBRT(1));
+  for (const uid of [DONO, MORADOR]) assert.equal(envios(DEVIDA, uid).length, 1, `a rotina envia a ${uid}`);
+  assert.equal(linha().avisou_liberacao_em, new Date(`${diaBRT(1)}T15:00:00.000Z`).toISOString(), "a rotina grava a hora do que saiu");
+  await diario(diaBRT(2));
+  assert.equal(envios(DEVIDA).length, 2, "e não repete");
+});
+
+test("lote 27 (3). o e-mail falha mas o aviso do sino fica gravado: é prova de envio — a hora gravada, a rotina não reenvia", async () => {
+  semear({ fim: diaBRT(-3) });
+  g.__e1248SoSino = true;
+  assert.equal((await acoes.darParecerDaCaucao({ contratoId: C, semDesconto: true, itens: [] })).ok, true);
+  assert.ok(linha().avisou_liberacao_em, "o sino é prova");
+  g.__e1248SoSino = false;
+  await diario(diaBRT(0));
+  assert.equal(envios(DEVIDA).length, 2, "a rotina não reenvia");
+});
+
+test("lote 27 (3). a rotina com o envio a falhar também não grava a hora: tenta de novo no dia seguinte", async () => {
+  semear({ fim: diaBRT(-9) });
+  g.__e1248FalhaNotify = true;
+  await diario(diaBRT(0));
+  assert.ok(linha().liberacao_integral_em, "o silêncio libera");
+  assert.equal(linha().avisou_liberacao_em ?? null, null, "sem prova, sem hora");
+  g.__e1248FalhaNotify = false;
+  g.__e1248Envios = [];
+  await diario(diaBRT(1));
+  assert.equal(envios(DEVIDA).length, 2, "no dia seguinte, aos dois");
+  assert.ok(linha().avisou_liberacao_em);
+});
+
 test("R2 e R18. o parecer com desconto: o aviso 5 ao morador, com prova de envio; sem prova, a hora fica vazia e a rotina de hora a hora repete", async () => {
   semear({ fim: diaBRT(-3) });
   g.__e1248FalhaNotify = true;

@@ -1,7 +1,7 @@
 /*
   E1261 PR 1 — o parecer do dono, em regra PURA (ESPEC-E1261 v11, secções 3, 4.1 e 10; PRONTIDAO-E1261-PR1-v4).
    - quem pode dar o parecer (R7): a caução, recebida, a saída depois do corte e a conferência de entrada com a marca;
-   - as recusas (R3, R4, R5, I2, I3, I4, I5, I13), com os textos de recusa marcados como PROPOSTA DE TEXTO (o 10-C, n.º 3);
+   - as recusas (R3, R4, R5, I2, I3, I4, I5, I13), com os textos do coordenador (lote 27);
    - os textos do coordenador, letra a letra (lote 20, lote 21 e lote 23).
   Roda: node --test src/lib/caucao/e1261-parecer.test.ts
 */
@@ -20,6 +20,7 @@ type Fatos = {
   saida: string;
   parecerJaDado: boolean;
   conferenciaSaidaFechada: boolean;
+  abreEm?: Date | null;
   caucao: number;
   semDesconto: boolean;
   itens: ItemPedido[];
@@ -78,9 +79,11 @@ test("R4. no dia 8 (Brasília): recusado; no dia 7, ainda entra", () => {
   if (!r.ok) assert.equal(r.motivo, f<(p: { parecerAte: string }) => string>("msgParecerForaDoPrazo")({ parecerAte: "2026-11-08" }));
 });
 
-test("R3. com a conferência de saída ainda aberta: recusado", () => {
-  const r = validar({ conferenciaSaidaFechada: false });
-  assert.deepEqual(r, { ok: false, motivo: f<string>("MSG_CONFERENCIA_ABERTA") });
+test("R3. com a conferência de saída ainda aberta: recusado, com o máximo da hora em que abre (lote 27, recusa 3)", () => {
+  const abreEm = new Date("2026-11-03T14:59:00.000Z");
+  const r = validar({ conferenciaSaidaFechada: false, abreEm });
+  assert.deepEqual(r, { ok: false, motivo: "O parecer abre quando a conferência da saída fechar, no máximo em 03/11 11:59." });
+  assert.deepEqual(r, { ok: false, motivo: f<(p: { abreEm: Date | null }) => string>("msgConferenciaAberta")({ abreEm }) });
 });
 
 test("parecer sem desconto não leva itens; com desconto leva pelo menos um", () => {
@@ -121,7 +124,7 @@ test("I13. a soma dos itens passa da caução: recusada; igual à caução, entr
   assert.equal(validar({ itens: dois(1600, 1600) }).ok, true);
   const r = validar({ itens: dois(1600, 1600.01) });
   assert.equal(r.ok, false);
-  if (!r.ok) assert.equal(r.motivo, f<(p: { caucao: number }) => string>("msgSomaAcimaDaCaucao")({ caucao: 3200 }));
+  if (!r.ok) assert.equal(r.motivo, "A soma dos descontos (R$ 3.200,01) passa da caução de R$ 3.200,00.");
 });
 
 test("os textos do coordenador, letra a letra (lotes 20, 21 e 23)", () => {
@@ -148,12 +151,19 @@ test("os textos do coordenador, letra a letra (lotes 20, 21 e 23)", () => {
   assert.deepEqual(estado, { titulo: "Dê o parecer da saída até 08/11/2026", corpo: "Compare o imóvel com as fotos de entrada. Sem desconto, a caução de R$ 3.200,00 fica liberada por inteiro. Se o parecer não for dado até 08/11/2026, ela é liberada por inteiro do mesmo jeito.", botao: "Dar o parecer" });
 });
 
-test("as recusas do parecer são PROPOSTA DE TEXTO (o 10-C, n.º 3, ainda sem texto do coordenador)", async () => {
+test("as recusas do parecer, letra a letra (lote 27: 1, 5 e 7 aprovadas; 2, 3, 4 e 6 ajustadas)", async () => {
+  const fn = <A>(n: string) => f<(a: A) => string>(n);
+  assert.equal(f<string>("MSG_PARECER_JA_DADO"), "O parecer desta saída já foi dado e não pode ser mudado.");
+  assert.equal(fn<{ parecerAte: string }>("msgParecerForaDoPrazo")({ parecerAte: "2026-11-08" }), "O prazo do parecer terminou no dia 08/11/2026: a caução ficou liberada por inteiro.");
+  assert.equal(fn<{ abreEm: Date | null }>("msgConferenciaAberta")({ abreEm: new Date("2026-11-03T14:59:00.000Z") }), "O parecer abre quando a conferência da saída fechar, no máximo em 03/11 11:59.");
+  assert.equal(f<string>("MSG_ITEM_FORA_DA_SAIDA"), "Cada desconto precisa partir de um item que você registrou na conferência de saída.");
+  assert.equal(f<string>("MSG_SEM_FOTO_DE_ENTRADA"), "Escolha uma foto da conferência de entrada deste contrato para comparar com a de saída.");
+  assert.equal(fn<{ soma: number; caucao: number }>("msgSomaAcimaDaCaucao")({ soma: 3500, caucao: 3200 }), "A soma dos descontos (R$ 3.500,00) passa da caução de R$ 3.200,00.");
+  assert.equal(f<string>("MSG_PARECER_INCOERENTE"), 'Escolha "Sim, sem desconto" ou inclua pelo menos um desconto.');
+  assert.ok(!("MSG_CONFERENCIA_ABERTA" in m), "a recusa 3 passou a levar a hora: a constante sai");
   const { readFileSync } = await import("node:fs");
   const s = readFileSync(new URL("./parecer.ts", import.meta.url), "utf8");
-  for (const n of ["MSG_PARECER_JA_DADO", "msgParecerForaDoPrazo", "MSG_CONFERENCIA_ABERTA", "MSG_ITEM_FORA_DA_SAIDA", "MSG_SEM_FOTO_DE_ENTRADA", "msgSomaAcimaDaCaucao"]) {
-    const i = s.indexOf(`export const ${n}`) >= 0 ? s.indexOf(`export const ${n}`) : s.indexOf(`export function ${n}`);
-    assert.ok(i > 0, n);
-    assert.match(s.slice(Math.max(0, i - 200), i), /PROPOSTA DE TEXTO/, `${n}: marcada`);
-  }
+  const bloco = s.slice(s.indexOf("// ——— as recusas"), s.indexOf("// ——— a validação"));
+  assert.doesNotMatch(bloco, /PROPOSTA DE TEXTO/, "as recusas já têm o texto do coordenador");
+  assert.match(bloco, /lote 27/);
 });
