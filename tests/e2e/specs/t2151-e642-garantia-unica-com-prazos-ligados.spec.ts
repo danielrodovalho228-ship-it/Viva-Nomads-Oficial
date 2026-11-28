@@ -53,8 +53,13 @@ async function contratoEncerrado(chave: string, garantia: "caucao" | "seguro_fia
     .single();
   if (error) throw error;
   // Seguro-fiança não tem caução no bloco (trava da 0076).
-  const { error: e1 } = await adm().from("contrato_blocos").insert({ contrato_id: c.id, numero_bloco: 1, inicio: somar(fim, -59), fim, meses: 2, valor: 6400, caucao: garantia === "caucao" ? 3200 : 0, status: "encerrado", aceite_proprietario_em: agora, aceite_inquilino_em: agora });
+  const { data: bl, error: e1 } = await adm().from("contrato_blocos").insert({ contrato_id: c.id, numero_bloco: 1, inicio: somar(fim, -59), fim, meses: 2, valor: 6400, caucao: garantia === "caucao" ? 3200 : 0, status: "encerrado", aceite_proprietario_em: agora, aceite_inquilino_em: agora }).select("id").single();
   if (e1) throw e1;
+  // E1248 PR 2 (massa declarada): só o contrato com caução RECEBIDA entra nos prazos (P6) — a caução confirmada pelo morador.
+  if (garantia === "caucao") {
+    const { error: e2 } = await adm().from("pagamentos_bloco").insert({ bloco_id: bl!.id, contrato_id: c.id, tipo: "caucao", valor: 3200, data_pagamento: somar(fim, -59), marcado_por: dono, confirmado_pelo_inquilino: true, confirmado_em: agora });
+    if (e2) throw e2;
+  }
   ids[`contrato_${chave}`] = c.id as string;
   ids[`dono_${chave}`] = dono;
   ids[`inq_${chave}`] = inq;
@@ -90,7 +95,8 @@ test.describe("T2151 — E642/E707: com os prazos da caução ligados, seguro-fi
 
     const log = createWriteStream(`${SAIDA_LOG}/t2151-servidor-cron.log`);
     servidor = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORTA)], {
-      env: { ...process.env, CRON_SECRET: SEGREDO, PORT: String(PORTA) },
+      // E1248 PR 2 (declarado): o dia do corte ao arrancar o servidor — sem ele, a rotina não trata contrato nenhum (P10).
+      env: { ...process.env, CRON_SECRET: SEGREDO, PORT: String(PORTA), CAUCAO_PRAZOS_CORTE: somar(hojeBRT(), -60) },
       stdio: ["ignore", "pipe", "pipe"],
     });
     servidor.stdout?.pipe(log);
@@ -107,6 +113,7 @@ test.describe("T2151 — E642/E707: com os prazos da caução ligados, seguro-fi
     for (const k of Object.keys(ids).filter((k) => k.startsWith("contrato_"))) {
       await adm().from("caucao_prazos").delete().eq("contrato_id", ids[k]);
       await adm().from("contrato_eventos").delete().eq("contrato_id", ids[k]);
+      await adm().from("pagamentos_bloco").delete().eq("contrato_id", ids[k]);
       await adm().from("contrato_blocos").delete().eq("contrato_id", ids[k]);
       await adm().from("contratos").delete().eq("id", ids[k]);
     }
