@@ -1,5 +1,6 @@
 import { getContratosDoInquilino, getMeusContratos } from "@/lib/data/contratos-actions";
 import { documentosDosContratos } from "@/lib/data/documentos-actions";
+import { pareceresDosContratos } from "@/lib/data/parecer-dados";
 import { listMyProperties } from "@/lib/data/properties";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { ContratosClient } from "./contratos-client";
@@ -26,7 +27,8 @@ export default async function ContratosPage() {
   const hojeISO = hojeBR();
   // Recibos, comprovantes e a devolução da caução de cada contrato (o RLS filtra).
   const ids = contratos.map((c) => c.id);
-  const [extras, conferencias] = temImovel ? await Promise.all([documentosDosContratos(ids), estadosConferenciaEntradaDaPessoa(ids)]) : [{}, new Map()];
+  // E1261 PR 1: o parecer da saída, no regime dos itens (com a chave desligada, nada).
+  const [extras, conferencias, pareceres] = temImovel ? await Promise.all([documentosDosContratos(ids), estadosConferenciaEntradaDaPessoa(ids), pareceresDosContratos(ids)]) : [{}, new Map(), {}];
   const conferenciaPendente = contratoComConferenciaPendente(contratos, conferencias);
   const inquilino = (
     <section className="mb-8" data-testid="secao-contratos-inquilino">
@@ -38,7 +40,7 @@ export default async function ContratosPage() {
     <>
       {/* Prompt 39-B1: "Recibos e notas" no celular é um bloco da aba Ganhos (no computador, item do menu). */}
       <BlocoRecibosDono />
-      <ContratosClient contratos={contratos} hojeISO={hojeISO} extras={extras} conferenciaPendente={conferenciaPendente} />
+      <ContratosClient contratos={contratos} hojeISO={hojeISO} extras={extras} pareceres={pareceres} conferenciaPendente={conferenciaPendente} />
     </>
   ) : null;
   return <ContratosPorModo inquilino={inquilino} dono={dono} temInquilino={doInquilino.length > 0} modoInicial={modoInicial} />;

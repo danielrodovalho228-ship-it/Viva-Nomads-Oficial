@@ -190,3 +190,33 @@ export function avisoFotoNaConferencia(p: { chaveLigada: boolean; entrada: { exi
 export function diaDoParecer(iso: string): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
 }
+
+// ——— o cartão do dono (R7, R13, R14) ———
+
+/** O que a leitura do servidor dá ao cartão do contrato do dono. */
+export interface ParecerView {
+  contratoId: string;
+  /** O regime dos itens, o parecer por dar, o prazo a correr e quem olha é o dono. */
+  podeDar: boolean;
+  /** A conferência de saída ainda aberta (nem fechada, nem com a janela acabada). */
+  conferenciaAberta: boolean;
+  /** O fim da janela de 48 horas da conferência de saída ({abreEm}), ISO. */
+  abreEm: string | null;
+  parecerAte: string;
+  caucao: number;
+  itensSaida: { id: string; comodo: string; descricao: string; fotoUrl: string | null }[];
+  itensEntrada: { id: string; comodo: string; descricao: string; fotoUrl: string | null }[];
+}
+
+/** Fora do regime dos itens, nada; com a conferência de saída aberta, a linha do lote 21; fechada, o botão "Dar o parecer". */
+export function oQueOCartaoDoParecerMostra(p: { podeDar: boolean; conferenciaAberta: boolean }): "nada" | "linha" | "botao" {
+  if (!p.podeDar) return "nada";
+  return p.conferenciaAberta ? "linha" : "botao";
+}
+
+/** Os tipos do item, com os rótulos da tela (desgaste natural nunca está entre eles). */
+export const TIPOS_DO_DESCONTO = [
+  { valor: "dano", rotulo: "Dano" },
+  { valor: "sujeira_excessiva", rotulo: "Sujeira excessiva" },
+  { valor: "item_faltando", rotulo: "Item faltando" },
+] as const;
