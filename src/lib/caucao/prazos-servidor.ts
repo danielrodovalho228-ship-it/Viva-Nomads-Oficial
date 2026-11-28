@@ -47,7 +47,7 @@ export async function avisarAtrasoDaDevolucao(admin: SupabaseClient, contratoId:
   const av = avisoDaRotina("caucaoDevolucaoAtraso", "proprietario");
   await notify({
     event: EVENTO_DA_ROTINA.caucaoDevolucaoAtraso, email: donoP.email, name: donoP.full_name ?? undefined, userId: im.owner_id, refId: contratoId, papelAviso: "dono", pushUrl: urlDoDono(contratoId),
-    subject: ASSUNTOS.caucaoDevolucaoAtraso, ctaLabel: "Ver os contratos", tituloAviso: av.titulo, prioridadeAviso: av.prioridade, textoAviso: `Contrato ${numeroPublicoContrato(contratoId)}`,
+    subject: ASSUNTOS.caucaoDevolucaoAtraso, ctaLabel: av.botao, tituloAviso: av.titulo, prioridadeAviso: av.prioridade, textoAviso: `Contrato ${numeroPublicoContrato(contratoId)}`,
     body: (n) => `Olá${n ? " " + n : ""}, a devolução da caução de ${imovel} passou de 30 dias. Enquanto não for regularizada, você não consegue publicar anúncios novos.`,
   });
 }
@@ -157,7 +157,8 @@ export async function rodarCaucaoPrazos(admin: SupabaseClient, agora: Date = new
     if (estado.pendenciaDevolucao && !l.pendencia_em && pelo === "pode_nascer") {
       await admin.from("caucao_prazos").update({ pendencia_em: agora.toISOString(), atualizado_em: agora.toISOString() }).eq("contrato_id", l.contrato_id);
       resumo.pendencias++;
-      // E1247: o prazo venceu — crítico, e o botão leva ao formulário do registo (E1247 passo 2, PR 3).
+      // E1247: o prazo venceu — crítico, e o botão leva ao formulário do registo (E1247 passo 2, PR 3); no e-mail, o mesmo
+      // rótulo da faixa (ORDEM-DUET 1385, ponto 2).
       await avisarAtrasoDaDevolucao(admin, l.contrato_id);
     }
   }
