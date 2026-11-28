@@ -390,12 +390,18 @@ test("lote 29, ponto 3. o lembrete que falhou na última hora não sai depois do
 
 test("R19b (ORDEM-1396). as duas conferências com marcas diferentes: o regime lê-se da de ENTRADA", async () => {
   // A entrada sem a marca e a saída com uma: regime antigo — o dia 8 passa sem liberação e sem aviso.
+  // A variante .limit(1) (ORDEM-DUET 1406): a saída semeada ANTES da entrada, para uma leitura sem o filtro do tipo não
+  // acertar na entrada por sorte da ordem.
+  const saidaPrimeiro = () => db.banco.conferencias.sort((a, b) => (a.tipo === "saida" ? -1 : 0) - (b.tipo === "saida" ? -1 : 0));
   semear({ marca: null });
+  saidaPrimeiro();
   db.banco.conferencias.find((c) => c.tipo === "saida")!.aviso_foto_em = MARCA;
   assert.equal((await diario("2026-11-09")).liberacoes, 0, "a marca da saída não conta");
   assert.equal(envios(DEVIDA).length, 0);
   // A entrada com a marca e a saída sem: regime dos itens — o silêncio do dia 7 vale.
   semear();
+  saidaPrimeiro();
+  assert.equal(db.banco.conferencias[0].tipo, "saida", "a saída vem primeiro");
   assert.equal((await diario("2026-11-09")).liberacoes, 1, "a marca da entrada conta");
 });
 

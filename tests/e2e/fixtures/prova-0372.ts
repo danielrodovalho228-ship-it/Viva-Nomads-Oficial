@@ -14,7 +14,8 @@ import { randomBytes, randomUUID } from "node:crypto";
    - ROLLBACK: com dados nas colunas novas, FALHA sem mudar nada; limpo, repõe tudo e tira o registo; depois, aplica de novo.
   E a função gravar_parecer_caucao (lote 29, ponto 1), corrida de verdade: o parecer sem desconto e com descontos de uma
   vez; o segundo parecer responde "já dado"; a falha na inserção dos itens deixa a linha sem parecer e sem item; dois
-  pareceres ao mesmo tempo, por duas ligações, produzem um só; só o serviço a executa; o rollback tira-a.
+  pareceres ao mesmo tempo, por duas ligações, produzem um só; as duas chamadas incoerentes recusam-se na função (22023, F4);
+  só o serviço a executa; o rollback tira-a.
 */
 const FORMA_DE_ANTES = `
   create schema if not exists supabase_migrations;
@@ -114,6 +115,8 @@ export type ProvaDa0372 = {
     jaDado: { resposta: unknown; itens: number };
     comDescontos: { resposta: unknown; parecer: boolean; itens: number; liberacao: boolean };
     falhaNosItens: { erro: string | null; parecer: boolean; itens: number };
+    /** F4 (ORDEM-DUET 1406): a guarda da coerência é da FUNÇÃO — o código do erro, e nada gravado. */
+    incoerentes: { comDescontoSemItens: { codigo: string | null; parecer: boolean; itens: number }; semDescontoComItem: { codigo: string | null; parecer: boolean; itens: number } };
     simultaneos: { esperou: boolean; oks: number; jaDados: number; erros: string[]; itens: number; parecer: boolean };
   };
   aplicaDeNovo: { erro: string | null; colunas: number };
@@ -227,6 +230,19 @@ async function casosDaFuncao(db: postgres.Sql, url: string): Promise<ProvaDa0372
   }
   const falhaNosItens = { erro: erroItens, parecer: !!(await linha()).parecer_em, itens: await itens() };
 
+  // F4: as duas chamadas incoerentes recusam-se na própria função (22023), sem gravar nada.
+  const incoerente = async (semDesconto: boolean, lista: unknown[]) => {
+    await limpar();
+    let codigo: string | null = null;
+    try {
+      await chamar(db, semDesconto, lista);
+    } catch (e) {
+      codigo = (e as { code?: string }).code ?? "sem código";
+    }
+    return { codigo, parecer: !!(await linha()).parecer_em, itens: await itens() };
+  };
+  const incoerentes = { comDescontoSemItens: await incoerente(false, []), semDescontoComItem: await incoerente(true, [itemDoParecer()]) };
+
   // Dois pareceres ao mesmo tempo, por duas ligações: o primeiro segura a linha numa transação aberta; o segundo espera e
   // responde "já dado" quando o primeiro confirma.
   await limpar();
@@ -250,7 +266,7 @@ async function casosDaFuncao(db: postgres.Sql, url: string): Promise<ProvaDa0372
   }
   const simultaneos = { esperou: esperouMs >= 200, oks: respostas.filter((r) => r.ok).length, jaDados: respostas.filter((r) => !r.ok && r.motivo === "ja_dado").length, erros, itens: await itens(), parecer: !!(await linha()).parecer_em };
   await limpar();
-  return { acesso, semDesconto, jaDado, comDescontos, falhaNosItens, simultaneos };
+  return { acesso, semDesconto, jaDado, comDescontos, falhaNosItens, incoerentes, simultaneos };
 }
 
 async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string, url: string): Promise<ProvaDa0372> {

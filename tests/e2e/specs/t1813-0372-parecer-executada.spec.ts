@@ -79,6 +79,11 @@ test.describe("T1813 — 0372 executada: o parecer do dono e os itens do descont
     expect.soft(f.comDescontos, "com descontos: a hora e os dois itens, sem liberação").toEqual({ resposta: { ok: true, itens: 2 }, parecer: true, itens: 2, liberacao: false });
     expect.soft(f.falhaNosItens.erro, "a inserção dos itens falha").not.toBeNull();
     expect.soft({ parecer: f.falhaNosItens.parecer, itens: f.falhaNosItens.itens }, "e a linha fica sem parecer e sem item").toEqual({ parecer: false, itens: 0 });
+    // F4 (ORDEM-DUET 1406): a guarda da coerência é da função, não só da ação.
+    expect.soft(f.incoerentes, "com desconto sem itens, e sem desconto com um item: 22023 na função, e nada gravado").toEqual({
+      comDescontoSemItens: { codigo: "22023", parecer: false, itens: 0 },
+      semDescontoComItem: { codigo: "22023", parecer: false, itens: 0 },
+    });
     expect.soft(f.simultaneos, "dois pareceres ao mesmo tempo: o segundo espera pela linha e responde \"já dado\" — um só (o primeiro, com o seu item)").toEqual({ esperou: true, oks: 1, jaDados: 1, erros: [], itens: 1, parecer: true });
   });
 });
