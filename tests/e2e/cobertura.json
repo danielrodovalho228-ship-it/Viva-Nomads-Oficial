@@ -7976,13 +7976,17 @@
       "personas": [
         "inquilino"
       ],
-      "specs": []
+      "specs": [
+        "t1816-e1261-resposta-pela-tela"
+      ]
     },
     "src/lib/data/resposta-caucao-actions.ts#retirarDescontoDaCaucao": {
       "personas": [
         "proprietario"
       ],
-      "specs": []
+      "specs": [
+        "t1816-e1261-resposta-pela-tela"
+      ]
     }
   }
 }
