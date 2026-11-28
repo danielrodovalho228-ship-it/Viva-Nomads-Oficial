@@ -351,6 +351,21 @@ test("lote 29, ponto 3. a rotina de hora a hora não manda o aviso 1 com o parec
   assert.equal(envios(PEDIDO, DONO).length, 1, "ainda no dia 7 de Brasília (23:30), sai");
 });
 
+test("lote 29, ponto 3. a corrida do aviso 1: o parecer entra entre a leitura e o envio — a rotina de hora a hora relê a linha e não envia", async () => {
+  db.antesDe("conferencias", "select", (banco) => {
+    (banco.caucao_prazos as Record<string, unknown>[]).find((x) => x.contrato_id === C)!.parecer_em = "2026-11-02T15:59:00.000Z";
+  });
+  await rodarDevolucaoCaucao(db.admin, new Date("2026-11-02T16:00:00.000Z"));
+  assert.equal(envios(PEDIDO).length, 0);
+  assert.equal(linha().aviso_saida_em ?? null, null);
+});
+
+test("lote 29, ponto 3. a rotina de hora a hora não manda o aviso 1 à saída do próprio dia do corte, ou antes", async () => {
+  process.env.CAUCAO_PRAZOS_CORTE = "2026-11-01";
+  await rodarDevolucaoCaucao(db.admin, new Date("2026-11-02T16:00:00.000Z"));
+  assert.equal(envios(PEDIDO).length, 0);
+});
+
 test("lote 29, ponto 3. o lembrete com o envio falhado: a hora fica vazia; a hora seguinte, ainda nas 24 horas, envia e grava; depois, não repete", async () => {
   g.__e1248FalhaNotify = true;
   await rodarDevolucaoCaucao(db.admin, new Date("2026-11-08T15:00:00.000Z"));
