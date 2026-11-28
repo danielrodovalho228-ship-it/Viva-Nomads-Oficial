@@ -75,6 +75,7 @@ function semear(o: { fim?: string; marca?: string | null; linha?: Record<string,
   g.__e1248Envios = [];
   g.__e1248FalhaNotify = false;
   g.__e1248SoSino = false;
+  g.__e1248FalhaNotifyPara = [];
   g.__e1248Observador = null;
   g.__e1248Sessao = { auth: { getUser: async () => ({ data: { user: { id: DONO } } }) } };
   g.__e1248EhEquipe = false;
@@ -209,6 +210,34 @@ test("lote 27 (3). o e-mail falha mas o aviso do sino fica gravado: é prova de 
   g.__e1248SoSino = false;
   await diario(diaBRT(0));
   assert.equal(envios(DEVIDA).length, 2, "a rotina não reenvia");
+});
+
+test("lote 27 (3). o envio sai ao dono mas falha ao morador: sem prova aos dois, a hora fica vazia; a rotina do dia seguinte grava-a", async () => {
+  semear({ fim: diaBRT(-3) });
+  g.__e1248FalhaNotifyPara = [MORADOR];
+  assert.equal((await acoes.darParecerDaCaucao({ contratoId: C, semDesconto: true, itens: [] })).ok, true);
+  assert.equal(envios(DEVIDA, DONO).length, 1);
+  assert.equal(linha().avisou_liberacao_em ?? null, null, "falta a prova ao morador");
+  g.__e1248FalhaNotifyPara = [];
+  await diario(diaBRT(1));
+  assert.ok(envios(DEVIDA, MORADOR).length >= 2, "o morador recebe na rotina");
+  assert.ok(linha().avisou_liberacao_em);
+});
+
+test("lote 27 (3). o e-mail entregou mas o sino não gravou: o canal é prova — a hora gravada", async () => {
+  semear({ fim: diaBRT(-3) });
+  db.falhas.add("avisos:insert");
+  assert.equal((await acoes.darParecerDaCaucao({ contratoId: C, semDesconto: true, itens: [] })).ok, true);
+  assert.equal(avisos(DEVIDA).length, 0, "o sino não gravou");
+  assert.ok(linha().avisou_liberacao_em, "o e-mail entregou");
+});
+
+test("lote 27 (3). ninguém com e-mail: nada sai, e a hora não se grava", async () => {
+  semear({ fim: diaBRT(-3) });
+  for (const p of db.banco.profiles) p.email = null;
+  assert.equal((await acoes.darParecerDaCaucao({ contratoId: C, semDesconto: true, itens: [] })).ok, true);
+  assert.equal(envios(DEVIDA).length, 0);
+  assert.equal(linha().avisou_liberacao_em ?? null, null);
 });
 
 test("lote 27 (3). a rotina com o envio a falhar também não grava a hora: tenta de novo no dia seguinte", async () => {

@@ -46,11 +46,12 @@ const STUBS = {
   export async function responderComoAdmin(id, texto, interno) { (globalThis.__e1248Respostas ??= []).push({ id, texto, interno }); return { ok: true }; }`,
   // ORDEM-DUET 1361: como o notify REAL — nunca lança; devolve o resultado dos canais (email: false quando falha) e só
   // grava o aviso do sino quando há userId. __e1248FalhaNotify: nenhum canal e nenhum aviso; __e1248SoSino: o e-mail
-  // falha, mas o aviso do sino fica gravado.
+  // falha, mas o aviso do sino fica gravado; __e1248FalhaNotifyPara: a lista de userIds para quem nada sai.
   "@/lib/notifications": `import { gravarAviso } from "@/lib/notifications/avisos-servidor";
     export async function notify(p) {
       (globalThis.__e1248Envios ??= []).push(p);
       if (globalThis.__e1248FalhaNotify) return { email: false, whatsapp: false };
+      if (globalThis.__e1248FalhaNotifyPara?.includes(p.userId)) return { email: false, whatsapp: false };
       if (p.userId) await gravarAviso({ usuarioId: p.userId, evento: p.event, papel: p.papelAviso, url: p.pushUrl, refId: p.refId, prioridade: p.prioridadeAviso, titulo: p.tituloAviso, texto: p.textoAviso });
       if (globalThis.__e1248SoSino || !p.userId) return { email: false, whatsapp: false };
       return { email: true, whatsapp: false };
