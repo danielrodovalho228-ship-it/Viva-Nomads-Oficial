@@ -13,7 +13,6 @@ alter table public.caucao_desconto_itens
 
 alter table public.caucao_prazos
   add column if not exists aviso_saida_em timestamptz,
-  add column if not exists lembrete_parecer_em timestamptz,
   add column if not exists aviso_parecer_em timestamptz;
 
 -- Os três caminhos do item: as duas fotos no formato da conferência (são as fotos dela) e o comprovante no formato do
