@@ -201,3 +201,11 @@ test("K11, o reparo do P11. o acerto confirmado com a linha sem devolução: a r
   assert.equal(db.banco.caucao_prazos[0].devolvida_em, "2026-11-22T18:00:00.000Z");
   todosFora("o P11");
 });
+
+test("K10. a chave vive na função: sem o dia do corte, o \"não vale\" não faz renascer o aviso do atraso", async () => {
+  aviso("atr-d").resolvido_em = "2026-11-27T13:00:00.000Z";
+  const { chamadoId } = await disputa();
+  delete process.env.CAUCAO_PRAZOS_CORTE;
+  assert.equal((await acoes.decidirDevolucaoPelaCentral({ chamadoId, decisao: "nao_confirmada", motivo: "O comprovante mostra outro valor." })).ok, true, "a decisão grava na mesma");
+  assert.equal(atrasosAbertos().length, 0);
+});
