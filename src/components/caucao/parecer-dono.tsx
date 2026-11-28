@@ -55,9 +55,15 @@ export function ParecerDaCaucaoDono({ parecer }: { parecer: ParecerView }) {
     const fd = new FormData();
     fd.set("contratoId", parecer.contratoId);
     fd.set("arquivo", arquivo);
-    const r = await enviarComprovanteDoDesconto(fd);
-    mudar(i, { enviando: false, comprovante: r.ok ? r.path : null });
-    if (!r.ok) setErro(r.error);
+    try {
+      const r = await enviarComprovanteDoDesconto(fd);
+      mudar(i, { enviando: false, comprovante: r.ok ? r.path : null });
+      if (!r.ok) setErro(r.error);
+    } catch {
+      mudar(i, { enviando: false, comprovante: null });
+      // PROPOSTA DE TEXTO: o envio que caiu (a rede ou o servidor).
+      setErro("Não foi possível enviar o arquivo. Confira o tamanho e tente de novo.");
+    }
   }
   async function enviar(semDesconto: boolean) {
     setErro(null);
