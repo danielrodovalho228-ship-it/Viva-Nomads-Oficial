@@ -59,6 +59,15 @@ async function abrir(browser: Browser, quem: "dono" | "morador", url: string): P
   return p;
 }
 const cartao = (p: Page, contratoId: string) => p.locator(`[data-contrato="${contratoId}"]`);
+/** A regra da 0201 (conferencias_fechamento_completo): a hora do fecho anda com o hash e o motivo. */
+const FECHO = () => ({ fechada_em: new Date().toISOString(), fechamento_hash: "a".repeat(64), fechamento_motivo: "janela_encerrada" });
+const ok = <T>(r: { data: T; error: { message: string } | null }, o: string): NonNullable<T> => {
+  if (r.error || r.data === null || r.data === undefined) throw new Error(`${o}: ${r.error?.message ?? "sem linha"}`);
+  return r.data as NonNullable<T>;
+};
+const feito = (r: { error: { message: string } | null }, o: string) => {
+  if (r.error) throw new Error(`${o}: ${r.error.message}`);
+};
 
 test.describe("T1814 — E1261: o parecer do dono e os textos das conferências pela tela @E1261 @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (chave de serviço e banco local).");
@@ -72,14 +81,16 @@ test.describe("T1814 — E1261: o parecer do dono e os textos das conferências 
     // 1. Ativo, sem conferência de entrada (o texto aparece); 2. ativo, com a conferência de entrada aberta antes do aviso.
     await contrato("semlinha", { ativo: true });
     const antigo = await contrato("antigo", { ativo: true });
-    await adm().from("conferencias").insert({ contrato_id: antigo, tipo: "entrada", aberta_por: ids.dono });
-    // 3. Encerrado hoje, no regime dos itens: a entrada com a marca e um item com foto; a saída aberta, com um item sem foto.
+    feito(await adm().from("conferencias").insert({ contrato_id: antigo, tipo: "entrada", aberta_por: ids.dono }), "a entrada antiga");
+    // 3. Encerrado hoje, no regime dos itens: a entrada com a marca e um item com foto (gravado antes do fecho: a trava da
+    // conferência fechada não deixa gravar itens depois); a saída aberta, com um item sem foto.
     const enc = await contrato("encerrado", { ativo: false });
-    const { data: ce } = await adm().from("conferencias").insert({ contrato_id: enc, tipo: "entrada", aberta_por: ids.dono, aviso_foto_em: MARCA, fechada_em: MARCA }).select("id").single();
-    await adm().from("conferencia_itens").insert({ conferencia_id: ce!.id, parte: "proprietario", comodo: "Sala", descricao: "Sofá inteiro", foto_path: `${ids.dono}/1764000000000-sala.jpg` });
-    const { data: cs } = await adm().from("conferencias").insert({ contrato_id: enc, tipo: "saida", aberta_por: ids.dono }).select("id").single();
-    ids.saida = cs!.id as string;
-    await adm().from("conferencia_itens").insert({ conferencia_id: cs!.id, parte: "proprietario", comodo: "Quarto", descricao: "Parede riscada", foto_path: null });
+    const ce = ok(await adm().from("conferencias").insert({ contrato_id: enc, tipo: "entrada", aberta_por: ids.dono, aviso_foto_em: MARCA }).select("id").single(), "a entrada marcada");
+    feito(await adm().from("conferencia_itens").insert({ conferencia_id: ce.id, parte: "proprietario", comodo: "Sala", descricao: "Sofá inteiro", foto_path: `${ids.dono}/1764000000000-sala.jpg` }), "o item de entrada");
+    feito(await adm().from("conferencias").update(FECHO()).eq("id", ce.id), "o fecho da entrada");
+    const cs = ok(await adm().from("conferencias").insert({ contrato_id: enc, tipo: "saida", aberta_por: ids.dono }).select("id").single(), "a saída");
+    ids.saida = cs.id as string;
+    feito(await adm().from("conferencia_itens").insert({ conferencia_id: cs.id, parte: "proprietario", comodo: "Quarto", descricao: "Parede riscada", foto_path: null }), "o item de saída");
 
     const log = createWriteStream(`${SAIDA_LOG}/t1814-servidor.log`);
     servidor = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORTA)], {
@@ -138,7 +149,7 @@ test.describe("T1814 — E1261: o parecer do dono e os textos das conferências 
 
   test("4. R14 e R1: a conferência de saída fecha — \"Dar o parecer\" aparece; o parecer sem desconto, confirmado, fica gravado", async ({ browser }) => {
     test.info().annotations.push({ type: "simulação", description: "o fecho da conferência gravado pelo laboratório (a rotina das automações prova-se nas suas specs)" });
-    await adm().from("conferencias").update({ fechada_em: new Date().toISOString() }).eq("id", ids.saida);
+    feito(await adm().from("conferencias").update(FECHO()).eq("id", ids.saida), "o fecho da saída");
     const p = await abrir(browser, "dono", `http://localhost:${PORTA}/dashboard/contratos`);
     const c = cartao(p, ids.contrato_encerrado);
     await expect(c.getByTestId("parecer-linha-abre-em")).toHaveCount(0, { timeout: 30_000 });
