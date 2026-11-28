@@ -29,14 +29,14 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
   const falhas = new Set<string>();
   /** As corridas (ORDEM-DUET 1361): uma mudança feita por "outra pessoa" logo antes de a operação correr, uma vez. */
   const ganchos: { tabela: string; op: string; fn: (b: Record<string, Linha[]>) => void }[] = [];
-  const antesDe = (tabela: string, op: "update" | "insert" | "select" | "delete", fn: (b: Record<string, Linha[]>) => void) => void ganchos.push({ tabela, op, fn });
+  const antesDe = (tabela: string, op: "update" | "insert" | "upsert" | "select" | "delete", fn: (b: Record<string, Linha[]>) => void) => void ganchos.push({ tabela, op, fn });
   let seq = 0;
   /** O relógio do banco (o default now() das colunas de hora), atrasado em relação ao da aplicação, em ms. */
   const relogio = { atrasoMs: 0 };
   const tabela = (nome: string) => {
     const filtros: ((l: Linha) => boolean)[] = [];
     let cols: string[] | null = null;
-    let op: { t: "select" } | { t: "update"; v: Linha } | { t: "delete" } | { t: "insert"; v: Linha[] } | { t: "upsert"; v: Linha[] } = { t: "select" };
+    let op: { t: "select" } | { t: "update"; v: Linha } | { t: "delete" } | { t: "insert"; v: Linha[] } | { t: "upsert"; v: Linha[]; conflito: string[]; ignorar: boolean } = { t: "select" };
     let limite: number | null = null;
     const linhas = () => (banco[nome] ??= []);
     const projetar = (l: Linha) => {
@@ -51,9 +51,27 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       if (g >= 0) ganchos.splice(g, 1)[0].fn(banco);
       if (op.t === "insert" || op.t === "upsert") {
         const agoraDoBanco = () => Date.now() - relogio.atrasoMs;
-        const novas = op.v.map((l) => ({ id: globalThis.crypto.randomUUID(), created_at: new Date(agoraDoBanco() + ++seq).toISOString(), criado_em: new Date(agoraDoBanco() + seq).toISOString(), lido_em: null, resolvido_em: null, ...l }));
-        linhas().push(...novas);
-        return { data: novas.map(projetar), error: null };
+        const nova = (l: Linha) => ({ id: globalThis.crypto.randomUUID(), created_at: new Date(agoraDoBanco() + ++seq).toISOString(), criado_em: new Date(agoraDoBanco() + seq).toISOString(), lido_em: null, resolvido_em: null, ...l });
+        if (op.t === "insert") {
+          const novas = op.v.map(nova);
+          linhas().push(...novas);
+          return { data: novas.map(projetar), error: null };
+        }
+        // "Gravar ou atualizar", como o PostgREST: a linha que já existe (pelas colunas do conflito) atualiza-se — ou fica
+        // como está, com ignoreDuplicates (e não volta na resposta); só a que falta é gravada.
+        const { conflito, ignorar } = op;
+        const tocadas: Linha[] = [];
+        for (const l of op.v) {
+          const existente = linhas().find((x) => conflito.every((c) => x[c] === l[c]));
+          if (existente) {
+            if (!ignorar) tocadas.push(Object.assign(existente, l));
+          } else {
+            const n = nova(l);
+            linhas().push(n);
+            tocadas.push(n);
+          }
+        }
+        return { data: tocadas.map(projetar), error: null };
       }
       const alvo = linhas().filter((l) => filtros.every((f) => f(l)));
       if (op.t === "update") {
@@ -85,7 +103,9 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       update: (v: Linha) => ((op = { t: "update", v }), q),
       delete: () => ((op = { t: "delete" }), q),
       insert: (v: Linha | Linha[]) => ((op = { t: "insert", v: Array.isArray(v) ? v : [v] }), q),
-      upsert: (v: Linha | Linha[]) => ((op = { t: "upsert", v: Array.isArray(v) ? v : [v] }), q),
+      upsert: (v: Linha | Linha[], o?: { onConflict?: string; ignoreDuplicates?: boolean }) => (
+        (op = { t: "upsert", v: Array.isArray(v) ? v : [v], conflito: (o?.onConflict ?? "id").split(",").map((c) => c.trim()), ignorar: o?.ignoreDuplicates === true }), q
+      ),
       maybeSingle: async () => {
         const r = executar();
         return r.error ? r : { data: Array.isArray(r.data) ? ((r.data as Linha[])[0] ?? null) : r.data, error: null };

@@ -3424,7 +3424,9 @@
       "personas": [
         "sistema"
       ],
-      "specs": []
+      "specs": [
+        "t1809-e1248-prazos-e-bloqueio-do-dono"
+      ]
     },
     "/api/cron/checkin-lembretes": {
       "personas": [

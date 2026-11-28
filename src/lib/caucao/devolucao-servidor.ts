@@ -15,6 +15,7 @@ import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor"
 import type { NotificationEvent } from "@/lib/notifications/eventos-email";
 import type { PapelAviso } from "@/lib/notifications/avisos";
 import { emitirTermoDevolucaoComRegistro } from "@/lib/fiscal/emitir";
+import { gravarDevolucaoNosPrazos } from "./devolucao-nos-prazos";
 import { avisarEquipe, avisarUsuario, type ChamadoResumo } from "@/lib/atendimento/servidor";
 import { classificar } from "@/lib/atendimento/classificar";
 import { prioridadeAcima } from "@/lib/atendimento/autonomo";
@@ -364,6 +365,8 @@ export async function confirmarPorFaltaDeResposta(admin: Admin, acertoId: string
     .eq("status", "aguardando_confirmacao")
     .select("id");
   if (error || !mudou?.length) return false;
+  // E1248 PR 2: a devolução chega aos prazos com a hora do fim do prazo — pela rotina e pela resposta tardia (T2).
+  await gravarDevolucaoNosPrazos(admin, { contratoId: a.contrato_id, devolvidaEm: fim });
   try {
     await emitirTermoDevolucaoComRegistro(a.id);
   } catch (e) {

@@ -21,6 +21,7 @@ import {
   textoPedidoDoComprovante,
   textoRespostaTardia,
 } from "@/lib/caucao/devolucao-maquina";
+import { gravarDevolucaoNosPrazos } from "@/lib/caucao/devolucao-nos-prazos";
 import { AVISOS_DO_MORADOR, enviarAvisoDoRegistro, enviarSemFalhar, confirmarPorFaltaDeResposta, ligarChamadoAoAcerto, mensagemDaContestacao, statusConfirmado, urlDoDono, valorDoAcerto, type Acerto } from "@/lib/caucao/devolucao-servidor";
 
 /**
@@ -348,6 +349,8 @@ export async function responderDevolucaoCaucao(acertoId: string, resposta: "conf
   // O morador respondeu: o aviso e o lembrete dele saem de tudo (M18).
   await resolverAvisosDaReferencia(admin, { eventos: AVISOS_DO_MORADOR, refId: a.contrato_id as string, usuarioId: ctx.userId }).catch(() => undefined);
   if (resposta === "confirmar") {
+    // E1248 PR 2: a devolução chega aos prazos com a hora do clique (a que ficou no acerto); espera-se.
+    await gravarDevolucaoNosPrazos(admin, { contratoId: a.contrato_id as string, devolvidaEm: agora.toISOString() });
     after(() => emitirTermoDevolucaoComRegistro(acertoId));
     return { ok: true };
   }

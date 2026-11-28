@@ -11,6 +11,7 @@
 */
 
 import { PRAZO_REEMBOLSO_DIAS, addDiasCorridos, tetoExternoDevolucao } from "../caucao.ts";
+import { disputaAberta } from "./devolucao-maquina.ts";
 
 export const PRAZO_PARECER_DIAS = 7;
 export const PRAZO_CONTESTACAO_DIAS = 5;
@@ -71,6 +72,13 @@ export interface FatosPrazo {
   hoje: string;
   /** E707: valor da caução, para calcular a parte indiscutível (sem ele, nada é calculado). */
   caucao?: number;
+  /** E1248: dias suspensos pelas disputas decididas (diasDeSuspensao); empurram o dia 30. */
+  suspensaoDias?: number;
+  /**
+   * ORDEM-DUET 1379: o contrato do regime antigo (sem a marca do aviso da foto) NÃO entra no silêncio do dia 7 — nem
+   * liberação, nem aviso. O teto dos 30 dias continua a valer: a pendência nasce do dia 31, sem passar pela liberação.
+   */
+  regimeAntigo?: boolean;
 }
 
 export type ChavePrazo = "aguardando_parecer" | "liberacao_integral" | "em_contestacao" | "desconto_valendo" | "em_disputa" | "devolvida";
@@ -106,7 +114,8 @@ export function parteIndiscutivel<T extends { valor: number }>(caucao: number, d
 }
 
 export function estadoDosPrazos(f: FatosPrazo): EstadoPrazos {
-  const { parecerAte, devolucaoAte } = prazosDaSaida(f.saida);
+  const { parecerAte, devolucaoAte: semSuspensao } = prazosDaSaida(f.saida);
+  const devolucaoAte = f.suspensaoDias ? addDias(semSuspensao, f.suspensaoDias) : semSuspensao;
   const comDesconto = f.descontos.length > 0;
   const contestarAte = f.parecerEm && comDesconto ? addDias(f.parecerEm, PRAZO_CONTESTACAO_DIAS) : null;
   const atrasada = f.hoje > devolucaoAte && !f.devolvidaEm;
@@ -119,6 +128,8 @@ export function estadoDosPrazos(f: FatosPrazo): EstadoPrazos {
   // Pendência só em quem deve devolver: liberação integral ou desconto valendo (com disputa a Viva não cobra devolução).
   if (!f.parecerEm) {
     if (f.hoje <= parecerAte) return de("aguardando_parecer");
+    // ORDEM-1379: "o silêncio só vale contra quem teve a quem responder" — no regime antigo, o dia 7 passa sem liberação.
+    if (f.regimeAntigo) return de("aguardando_parecer", { pendenciaDevolucao: atrasada });
     return de("liberacao_integral", { motivo: "silencio", avisarOsDois: true, pendenciaDevolucao: atrasada, devolucaoDevida: true, devidaDesde: addDias(parecerAte, 1) });
   }
   if (!comDesconto) return de("liberacao_integral", { motivo: "parecer_sem_desconto", avisarOsDois: true, pendenciaDevolucao: atrasada, devolucaoDevida: true, devidaDesde: f.parecerEm });
@@ -130,6 +141,55 @@ export function estadoDosPrazos(f: FatosPrazo): EstadoPrazos {
   if (f.descontos.some((d) => d.status === "contestado")) return de("em_disputa", { liberarParteIndiscutivel: libera });
   if (contestarAte && f.hoje <= contestarAte) return de("em_contestacao", { liberarParteIndiscutivel: libera });
   return de("desconto_valendo", { pendenciaDevolucao: atrasada, liberarParteIndiscutivel: libera });
+}
+
+const diaDeBrasilia = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
+
+/**
+ * ORDEM-DUET 1379 e 1380 — o regime antigo: o contrato cuja conferência de ENTRADA não abriu com o texto da foto visível
+ * (a marca `conferencias.aviso_foto_em`, decisão do lote 15). A coluna nasce no E1261; até lá, nenhum contrato a tem, e
+ * todos são do regime antigo.
+ */
+export const contratoDoRegimeAntigo = (marcaDoAvisoDaFoto: string | null | undefined): boolean => !marcaDoAvisoDaFoto;
+
+/**
+ * E1248 (decisão 7) — o dia da saída, uma conta só para a rotina e para a escrita: o fim do último bloco, ou o dia do
+ * encerramento (Brasília), quando o contrato encerrou antes.
+ */
+export function saidaDoContrato(fins: readonly string[], encerradoEm: string | null | undefined): string | null {
+  const ultimo = [...fins].sort().at(-1) ?? null;
+  if (!ultimo) return null;
+  const encerrado = encerradoEm ? diaDeBrasilia(encerradoEm) : null;
+  return encerrado && encerrado < ultimo ? encerrado : ultimo;
+}
+
+/**
+ * E1248 — a suspensão do prazo do dono: dias de calendário de Brasília entre a contestação e a decisão da Central, somados
+ * pelas disputas do contrato. A disputa ainda aberta não entra (com ela a pendência não nasce); a contestada antes da 0371
+ * (sem a hora) também não.
+ */
+export function diasDeSuspensao(disputas: readonly { contestadoEm: string | null; decididoEm: string | null }[]): number {
+  let total = 0;
+  for (const d of disputas) {
+    if (!d.contestadoEm || !d.decididoEm) continue;
+    const de = Date.parse(diaDeBrasilia(d.contestadoEm) + "T00:00:00Z");
+    const ate = Date.parse(diaDeBrasilia(d.decididoEm) + "T00:00:00Z");
+    total += Math.max(0, Math.round((ate - de) / 86_400_000));
+  }
+  return total;
+}
+
+/**
+ * E1248 — a pendência pelo acerto MAIS RECENTE do contrato: nenhum, ou a Central disse "não vale" → pode nascer; à espera do
+ * morador ou com a disputa aberta → não nasce; confirmado (pelo morador, pela falta de resposta ou pela Central) → a rotina
+ * repara a linha dos prazos (P11), sem pendência.
+ */
+export function pendenciaPeloAcerto(a: { status: string; contestado_em?: string | null; central_decisao?: string | null } | null): "pode_nascer" | "nao_nasce" | "reparar" {
+  if (!a) return "pode_nascer";
+  if (a.status === "devolvida_integral" || a.status === "desconto_confirmado") return "reparar";
+  if (a.status === "aguardando_confirmacao") return "nao_nasce";
+  if (disputaAberta(a)) return "nao_nasce";
+  return "pode_nascer";
 }
 
 /** Qualquer contrato do dono em pendência de devolução trava a publicação de anúncio novo, até regularizar. */
