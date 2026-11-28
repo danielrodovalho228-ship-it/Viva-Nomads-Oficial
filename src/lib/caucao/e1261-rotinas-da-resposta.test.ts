@@ -174,4 +174,13 @@ test("I35. a rotina diária depois da retirada do último item: com a liberaçã
   const texto = fn<{ caucao: number; devolverAte: string }>("textoLiberacaoRetirados")({ caucao: 3200, devolverAte: "2026-12-08" });
   for (const uid of [DONO, MORADOR]) assert.equal(envios(DEVIDA, uid)[0]?.textoAviso, texto, uid);
   assert.ok(linha().avisou_liberacao_em);
+  assert.ok(db.banco.avisos.find((a) => a.id === "a5")?.resolvido_em, "I34: na reparação, o aviso 5 sai de tudo");
+});
+
+test("a corrida: o morador envia entre o lembrete e a marca — a hora do lembrete não se grava por cima do envio", async () => {
+  db.antesDe("caucao_prazos", "update", (banco) => {
+    (banco.caucao_prazos as Linha[]).find((l) => l.contrato_id === C)!.respostas_em = em(99.9).toISOString();
+  });
+  await hora(100);
+  assert.equal(linha().lembrete_resposta_em ?? null, null);
 });
