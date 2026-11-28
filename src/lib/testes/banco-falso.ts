@@ -2,7 +2,8 @@
   Um banco falso FIEL para as travas que correm ações e rotinas reais (E1248): guarda as linhas em memória, aplica os
   filtros do supabase-js (eq, neq, in, is, not, gte, lte, lt), devolve só as colunas que o select pede (as relações vêm
   como objetos já guardados na linha; "!inner" ignora-se), aplica as escritas (insert, update, delete, upsert) e tem um
-  armazenamento de arquivos (upload, download). Uma falha pode ser forçada por tabela e operação. Só para testes.
+  armazenamento de arquivos (upload, download). Uma falha pode ser forçada por tabela e operação. O maybeSingle com mais
+  de uma linha dá erro, como o cliente real (ORDEM-DUET 1403). Só para testes.
 */
 type Linha = Record<string, unknown>;
 
@@ -106,9 +107,12 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       upsert: (v: Linha | Linha[], o?: { onConflict?: string; ignoreDuplicates?: boolean }) => (
         (op = { t: "upsert", v: Array.isArray(v) ? v : [v], conflito: (o?.onConflict ?? "id").split(",").map((c) => c.trim()), ignorar: o?.ignoreDuplicates === true }), q
       ),
+      // Fiel ao supabase-js (ORDEM-DUET 1403): mais de uma linha é erro (PGRST116), não a primeira delas.
       maybeSingle: async () => {
         const r = executar();
-        return r.error ? r : { data: Array.isArray(r.data) ? ((r.data as Linha[])[0] ?? null) : r.data, error: null };
+        if (r.error) return r;
+        if (Array.isArray(r.data) && r.data.length > 1) return { data: null, error: { code: "PGRST116", message: `JSON object requested, multiple (${r.data.length}) rows returned` } };
+        return { data: Array.isArray(r.data) ? ((r.data as Linha[])[0] ?? null) : r.data, error: null };
       },
       single: async () => {
         const r = executar();
