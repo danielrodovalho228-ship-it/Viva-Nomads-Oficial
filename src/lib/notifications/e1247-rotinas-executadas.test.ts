@@ -16,6 +16,8 @@ import assert from "node:assert/strict";
 
 process.env.NEXT_PUBLIC_PRE_ACEITACAO_72H_ATIVA = "on";
 process.env.NEXT_PUBLIC_CAUCAO_PRAZOS_ATIVA = "on";
+// E1248 PR 2 (declarado): o preparo ganha o dia do corte — sem ele, a rotina dos prazos não trata contrato nenhum (P10).
+process.env.CAUCAO_PRAZOS_CORTE = "2026-10-01";
 register("./e1247-rotinas-harness/loader.mjs", import.meta.url);
 const { rodarPreAceitacao } = await import("../propostas/pre-aceitacao-servidor.ts");
 const { rodarCaucaoPrazos } = await import("../caucao/prazos-servidor.ts");

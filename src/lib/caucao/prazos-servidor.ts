@@ -6,7 +6,8 @@ import { ASSUNTOS } from "@/lib/notifications/assuntos";
 import { avisoDaRotina } from "@/lib/notifications/avisos-rotinas-contrato";
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
 import { HREF_ESTADIA } from "@/lib/estadia/estadia";
-import { contratoTemCaucao, estadoDosPrazos, type ItemDesconto } from "./prazos";
+import { contratoTemCaucao, diasDeSuspensao, estadoDosPrazos, pendenciaPeloAcerto, saidaDoContrato, type ItemDesconto } from "./prazos";
+import { caucaoRecebida, diaDoCorte, gravarDevolucaoNosPrazos } from "./devolucao-nos-prazos";
 
 /*
   E637 — roda os prazos da caução (1×/dia). ATRÁS DA CHAVE CAUCAO_PRAZOS_ATIVA (desligada): sem ela, não faz nada.
@@ -14,32 +15,46 @@ import { contratoTemCaucao, estadoDosPrazos, type ItemDesconto } from "./prazos"
     • passou do dia 7 sem parecer → "liberação integral" (silêncio) e AVISA os dois (uma vez);
     • passou do dia 30 sem devolução → pendência (painel do dono + bloqueio de anúncio novo) e AVISA o dono (uma vez).
   A Viva nunca decide a disputa: aqui só se contam prazos.
+  E1248 PR 2 (ESPEC-E1248 v13, 3.3 a 3.5): sem o dia do corte escrito, nenhum contrato (P10); só entram os que saíram
+  DEPOIS dele (T5), com caução recebida (P6); a saída é o encerramento, quando foi antes do fim do último bloco (P7). A
+  pendência segue o acerto mais recente (à espera do morador ou com a disputa aberta, não nasce) e o dia 30 é empurrado
+  pelas disputas decididas; o acerto confirmado com a linha sem devolução é reparado aqui, sem pendência (P11).
 */
 export interface ResumoCaucao {
   ativa: boolean;
   contratos: number;
   liberacoes: number;
   pendencias: number;
+  /** E1248 (P11): linhas que a rotina reparou com a hora da confirmação do acerto. */
+  reparadas: number;
 }
 
 const dia = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(d);
 
 export async function rodarCaucaoPrazos(admin: SupabaseClient, agora: Date = new Date()): Promise<ResumoCaucao> {
-  if (!CAUCAO_PRAZOS_ATIVA) return { ativa: false, contratos: 0, liberacoes: 0, pendencias: 0 };
+  if (!CAUCAO_PRAZOS_ATIVA) return { ativa: false, contratos: 0, liberacoes: 0, pendencias: 0, reparadas: 0 };
   const hoje = dia(agora);
-  const resumo: ResumoCaucao = { ativa: true, contratos: 0, liberacoes: 0, pendencias: 0 };
+  const resumo: ResumoCaucao = { ativa: true, contratos: 0, liberacoes: 0, pendencias: 0, reparadas: 0 };
+  // E1248 (P10): com a chave ligada e sem o dia do corte, a rotina não trata contrato nenhum.
+  const corte = diaDoCorte();
+  if (!corte) return resumo;
 
   // Contratos cujos blocos já acabaram (todos terminaram antes de hoje) e ainda não têm linha de prazos.
   const { data: contratos } = await admin
     .from("contratos")
-    .select("id, tenant_id, property_id, garantia, properties(owner_id, title), contrato_blocos(fim)")
+    .select("id, tenant_id, property_id, garantia, properties(owner_id, title), contrato_blocos(fim), encerrado_em")
     .in("status", ["concluido", "encerrado_sem_renovacao", "encerrado_em_acerto"]);
-  for (const c of (contratos ?? []) as unknown as { id: string; tenant_id: string; garantia?: string | null; properties: { owner_id?: string; title?: string } | null; contrato_blocos: { fim: string }[] | null }[]) {
+  for (const c of (contratos ?? []) as unknown as { id: string; tenant_id: string; garantia?: string | null; encerrado_em?: string | null; properties: { owner_id?: string; title?: string } | null; contrato_blocos: { fim: string }[] | null }[]) {
     // E642: contrato com seguro-fiança não tem caução — nada de prazo de devolução, aviso nem bloqueio.
     if (!contratoTemCaucao(c.garantia)) continue;
-    const fins = (c.contrato_blocos ?? []).map((b) => b.fim).sort();
-    if (!fins.length || fins[fins.length - 1] >= hoje) continue;
-    await admin.from("caucao_prazos").upsert({ contrato_id: c.id, saida_em: fins[fins.length - 1] }, { onConflict: "contrato_id", ignoreDuplicates: true });
+    // E1248 (P7): a saída é o encerramento, quando foi antes do fim do último bloco.
+    const saida = saidaDoContrato((c.contrato_blocos ?? []).map((b) => b.fim), c.encerrado_em);
+    if (!saida || saida >= hoje) continue;
+    // E1248 (T5): "depois do dia", à letra — o que saiu no próprio dia do corte, ou antes, fica fora.
+    if (saida <= corte) continue;
+    // E1248 (P6): sem caução recebida, o dono não teria como sair da pendência; leitura falhou → fica para amanhã.
+    if ((await caucaoRecebida(admin, c.id)) !== true) continue;
+    await admin.from("caucao_prazos").upsert({ contrato_id: c.id, saida_em: saida }, { onConflict: "contrato_id", ignoreDuplicates: true });
   }
 
   const { data: linhas } = await admin
@@ -47,12 +62,30 @@ export async function rodarCaucaoPrazos(admin: SupabaseClient, agora: Date = new
     .select("contrato_id, saida_em, parecer_em, liberacao_integral_em, avisou_liberacao_em, devolvida_em, pendencia_em")
     .is("devolvida_em", null);
   for (const l of (linhas ?? []) as { contrato_id: string; saida_em: string; parecer_em: string | null; liberacao_integral_em: string | null; avisou_liberacao_em: string | null; devolvida_em: string | null; pendencia_em: string | null }[]) {
+    // E1248 (T5): a linha de um contrato que saiu antes do corte não ganha aviso nem pendência.
+    if (l.saida_em <= corte) continue;
     resumo.contratos++;
+    // E1248 (3.5): o acerto mais recente decide a pendência; as disputas decididas suspendem o prazo do dono.
+    const { data: acertos, error: erroAcertos } = await admin
+      .from("caucao_acertos")
+      .select("status, created_at, confirmado_em, contestado_em, central_decisao, central_decidido_em")
+      .eq("contrato_id", l.contrato_id);
+    const lista = ((acertos ?? []) as { status: string; created_at: string; confirmado_em: string | null; contestado_em: string | null; central_decisao: string | null; central_decidido_em: string | null }[])
+      .slice()
+      .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+    const pelo = erroAcertos ? "nao_nasce" : pendenciaPeloAcerto(lista[0] ?? null);
+    if (pelo === "reparar") {
+      // P11: o dono devolveu e o acerto está confirmado, mas a linha ficou sem devolução (a escrita falhou, ou a chave
+      // ligou depois): a mesma função da escrita, com a hora da confirmação; sem liberação, aviso nem pendência.
+      if ((await gravarDevolucaoNosPrazos(admin, { contratoId: l.contrato_id, devolvidaEm: lista[0].confirmado_em ?? lista[0].created_at })) === "gravada") resumo.reparadas++;
+      continue;
+    }
+    const suspensaoDias = diasDeSuspensao(lista.map((a) => ({ contestadoEm: a.contestado_em, decididoEm: a.central_decidido_em })));
     const { data: itens } = await admin.from("caucao_desconto_itens").select("id, valor, categoria, comodo, foto_entrada_path, foto_saida_path, comprovante_path, status").eq("contrato_id", l.contrato_id);
     const descontos: ItemDesconto[] = ((itens ?? []) as { id: string; valor: number; categoria: string; comodo: string; foto_entrada_path: string | null; foto_saida_path: string | null; comprovante_path: string | null; status: ItemDesconto["status"] }[]).map((i) => ({
       id: i.id, valor: Number(i.valor), categoria: i.categoria, comodo: i.comodo, fotoEntrada: i.foto_entrada_path, fotoSaida: i.foto_saida_path, comprovante: i.comprovante_path, status: i.status,
     }));
-    const estado = estadoDosPrazos({ saida: l.saida_em, parecerEm: l.parecer_em ? l.parecer_em.slice(0, 10) : null, descontos, devolvidaEm: null, hoje });
+    const estado = estadoDosPrazos({ saida: l.saida_em, parecerEm: l.parecer_em ? l.parecer_em.slice(0, 10) : null, descontos, devolvidaEm: null, hoje, suspensaoDias });
     const { data: ctr } = await admin.from("contratos").select("tenant_id, properties(owner_id, title)").eq("id", l.contrato_id).maybeSingle();
     const dono = (ctr?.properties as unknown as { owner_id?: string; title?: string } | null) ?? {};
     const imovel = dono.title ?? "o imóvel";
@@ -76,7 +109,7 @@ export async function rodarCaucaoPrazos(admin: SupabaseClient, agora: Date = new
       if (moradorP?.email) await notify({ event: "contract_status", email: moradorP.email, name: moradorP.full_name ?? undefined, userId: ctr?.tenant_id as string, pushUrl: HREF_ESTADIA(l.contrato_id), subject: ASSUNTOS.caucaoLiberacaoIntegral, body: texto, ctaLabel: "Ver o contrato", tituloAviso: avMorador.titulo, prioridadeAviso: avMorador.prioridade, textoAviso: `Contrato ${numeroPublicoContrato(l.contrato_id)}` });
       await admin.from("caucao_prazos").update({ avisou_liberacao_em: agora.toISOString() }).eq("contrato_id", l.contrato_id);
     }
-    if (estado.pendenciaDevolucao && !l.pendencia_em) {
+    if (estado.pendenciaDevolucao && !l.pendencia_em && pelo === "pode_nascer") {
       await admin.from("caucao_prazos").update({ pendencia_em: agora.toISOString(), atualizado_em: agora.toISOString() }).eq("contrato_id", l.contrato_id);
       resumo.pendencias++;
       if (donoP?.email) {

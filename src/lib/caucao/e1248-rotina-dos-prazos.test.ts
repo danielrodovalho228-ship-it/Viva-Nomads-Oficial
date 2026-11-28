@@ -98,7 +98,7 @@ test("T5. o contrato que saiu no dia do corte, ou antes, não ganha linha, nem a
   linhas().push({ contrato_id: C, saida_em: "2026-09-15", devolvida_em: null, pendencia_em: null, parecer_em: null, liberacao_integral_em: null, avisou_liberacao_em: null });
   const r = await rodar("2026-12-10");
   assert.equal(r.contratos, 0);
-  assert.equal(linha()?.pendencia_em, null);
+  assert.equal(linha()?.pendencia_em ?? null, null);
   assert.equal(g.__e1248Envios.length, 0);
   db.banco.caucao_prazos = [];
   db.banco.contratos = [contrato({ contrato_blocos: [{ fim: "2026-10-02" }] })];
@@ -144,7 +144,7 @@ test("P3. o acerto registado, à espera do morador: a pendência não nasce", as
   await rodar("2026-11-05");
   acerto();
   assert.equal((await rodar("2026-12-10")).pendencias, 0);
-  assert.equal(linha()?.pendencia_em, null);
+  assert.equal(linha()?.pendencia_em ?? null, null);
   assert.equal(atrasos().length, 0);
 });
 
@@ -152,7 +152,7 @@ test("P4, T3 e M37. com a disputa aberta, a pendência não nasce, por mais dias
   await rodar("2026-11-05");
   acerto({ status: "desconto_contestado", contestado_em: "2026-11-21T15:00:00.000Z" });
   for (const dia of ["2026-12-02", "2026-12-30", "2027-02-01"]) assert.equal((await rodar(dia)).pendencias, 0, dia);
-  assert.equal(linha()?.pendencia_em, null);
+  assert.equal(linha()?.pendencia_em ?? null, null);
 });
 
 test("P5 e M36. contestada no dia 20, \"não vale\" no dia 40: o dia 30 passa a ser o dia 50", async () => {
@@ -183,7 +183,7 @@ test("P11. acerto confirmado e a linha sem devolução, passado o dia 30: a roti
     acerto({ status, confirmado_em: "2026-11-22T18:00:00.000Z", confirmacao_via: "morador" });
     const r = await rodar("2026-12-10");
     assert.equal(linha()?.devolvida_em, "2026-11-22T18:00:00.000Z", status);
-    assert.equal(linha()?.pendencia_em, null, status);
+    assert.equal(linha()?.pendencia_em ?? null, null, status);
     assert.equal(r.pendencias, 0, status);
     assert.equal(r.reparadas, 1, status);
     assert.equal(atrasos().length, 0, status);
