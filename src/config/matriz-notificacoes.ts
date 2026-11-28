@@ -236,6 +236,11 @@ export const MATRIZ_NOTIFICACOES = {
   caucao_parecer_pedido: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
   caucao_parecer_lembrete: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
   caucao_descontos_pedidos: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
+  // E1261 PR 2: os avisos da resposta e da retirada.
+  caucao_resposta_lembrete: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
+  caucao_respostas_do_morador: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
+  caucao_descontos_valendo: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  caucao_desconto_retirado: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
   caucao_devolucao_decidida: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   caucao_comprovante_pedido: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
   caucao_comprovante_lembrete: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
