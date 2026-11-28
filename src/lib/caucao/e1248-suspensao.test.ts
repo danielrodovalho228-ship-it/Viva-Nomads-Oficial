@@ -111,3 +111,11 @@ test("1379. o regime novo (com a marca) segue o silêncio do dia 7 de sempre", (
   assert.equal(e.chave, "liberacao_integral");
   assert.equal(e.avisarOsDois, true);
 });
+
+test("R6 (ORDEM-1382). o regime antigo com o parecer DADO, sem desconto: liberação integral e o aviso aos dois (a 1379 só suspende o silêncio)", () => {
+  const e = estadoDosPrazos({ saida: SAIDA, parecerEm: "2026-11-05", descontos: [], devolvidaEm: null, hoje: "2026-11-09", regimeAntigo: true } as never);
+  assert.equal(e.chave, "liberacao_integral");
+  assert.equal(e.motivo, "parecer_sem_desconto");
+  assert.equal(e.avisarOsDois, true);
+  assert.equal(e.devolucaoDevida, true);
+});

@@ -229,3 +229,29 @@ test("1379. o contrato do regime antigo passa pelo dia 7 sem liberação e sem a
   assert.equal(g.__e1248Envios.length, 1, "e só esse");
   assert.equal(linha()?.liberacao_integral_em ?? null, null, "a pendência nasceu sem passar pela liberação integral");
 });
+
+test("R6 (ORDEM-1382). o regime antigo com o parecer sem desconto: a rotina regista a liberação integral e avisa os dois", async () => {
+  await rodar("2026-11-05");
+  linha()!.parecer_em = "2026-11-05T15:00:00.000Z";
+  const r = await rodar("2026-11-06");
+  assert.equal(r.liberacoes, 1);
+  assert.equal(linha()?.liberacao_motivo, "parecer_sem_desconto");
+  assert.ok(linha()?.avisou_liberacao_em);
+  const lib = g.__e1248Envios.filter((e) => e.subject === ASSUNTOS.caucaoLiberacaoIntegral);
+  assert.deepEqual(lib.map((e) => e.userId).sort(), [DONO, MORADOR].sort(), "o aviso aos dois");
+});
+
+test("P11b (ORDEM-1382). P11 com o parecer sem desconto: a linha é reparada e a rotina NÃO segue para a liberação nem para o aviso", async () => {
+  await rodar("2026-11-05");
+  linha()!.parecer_em = "2026-11-05T15:00:00.000Z";
+  acerto({ status: "devolvida_integral", confirmado_em: "2026-11-05T18:00:00.000Z", confirmacao_via: "morador" });
+  g.__e1248Envios = [];
+  const r = await rodar("2026-11-06");
+  assert.equal(linha()?.devolvida_em, "2026-11-05T18:00:00.000Z", "reparada com a hora da confirmação");
+  assert.equal(r.reparadas, 1);
+  assert.equal(r.liberacoes, 0, "sem liberação");
+  assert.equal(linha()?.liberacao_integral_em ?? null, null);
+  assert.equal(linha()?.avisou_liberacao_em ?? null, null);
+  assert.equal(g.__e1248Envios.length, 0, "sem aviso");
+  assert.equal(linha()?.pendencia_em ?? null, null, "sem pendência");
+});
