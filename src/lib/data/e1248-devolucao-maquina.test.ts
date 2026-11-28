@@ -1403,3 +1403,17 @@ for (const tabela of ["chamado_mensagens", "caucao_acertos"] as const) {
     assert.equal(db.banco.chamado_mensagens.filter((n) => n.chamado_id === candidato.id).length, 0, "e não lhe tocou");
   });
 }
+
+test("P9 (PR 2). com a chave desligada, a confirmação não grava nos prazos; a máquina corre na mesma", async () => {
+  process.env.CAUCAO_PRAZOS_CORTE = "2026-10-01";
+  try {
+    db.banco.caucao_prazos = [{ contrato_id: C, saida_em: "2026-11-15", devolvida_em: null, pendencia_em: null }];
+    const id = semearAcerto({ aviso_em: haHoras(2) });
+    como(MORADOR);
+    assert.equal((await docs.responderDevolucaoCaucao(id, "confirmar")).ok, true);
+    assert.equal(acerto(id).confirmacao_via, "morador");
+    assert.equal(db.banco.caucao_prazos[0].devolvida_em, null);
+  } finally {
+    delete process.env.CAUCAO_PRAZOS_CORTE;
+  }
+});
