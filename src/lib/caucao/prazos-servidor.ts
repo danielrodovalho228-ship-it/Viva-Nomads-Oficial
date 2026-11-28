@@ -67,20 +67,31 @@ export async function avisarLiberacaoIntegral(admin: SupabaseClient, p: { contra
   return !!marcou?.length;
 }
 
-/** E1261 PR 1 (lote 20, aviso 1; R12): "Dê o parecer da saída", ao dono, uma vez só (aviso_saida_em), no regime dos itens. */
-async function avisarSaidaAoDono(admin: SupabaseClient, p: { contratoId: string; parecerAte: string; agora: Date }): Promise<void> {
-  const { data: marcou } = await admin.from("caucao_prazos").update({ aviso_saida_em: p.agora.toISOString() }).eq("contrato_id", p.contratoId).is("aviso_saida_em", null).select("contrato_id");
-  if (!marcou?.length) return;
+/**
+ * E1261 PR 1 (lote 20, aviso 1; R12): "Dê o parecer da saída", ao dono, uma vez só (aviso_saida_em), no regime dos itens.
+ * Lote 29, ponto 3: a hora grava-se SÓ com prova de envio (um canal que entregou, ou o aviso gravado no sino) e só onde
+ * está vazia. Sem prova, fica vazia, e a rotina de hora a hora tenta de novo (parecer-servidor). A linha relê-se antes do
+ * envio: com o parecer dado, a caução devolvida ou o aviso já marcado por outra rotina, não envia. Devolve se gravou.
+ */
+export async function avisarSaidaAoDono(admin: SupabaseClient, p: { contratoId: string; parecerAte: string; agora: Date }): Promise<boolean> {
+  const { data: l } = await admin.from("caucao_prazos").select("parecer_em, aviso_saida_em, devolvida_em").eq("contrato_id", p.contratoId).maybeSingle();
+  const linha = l as { parecer_em: string | null; aviso_saida_em: string | null; devolvida_em: string | null } | null;
+  if (!linha || linha.parecer_em || linha.aviso_saida_em || linha.devolvida_em) return false;
   const { data: ctr } = await admin.from("contratos").select("properties(owner_id)").eq("id", p.contratoId).maybeSingle();
   const dono = (ctr?.properties as unknown as { owner_id?: string } | null)?.owner_id ?? null;
-  if (!dono) return;
+  if (!dono) return false;
   const [{ data: pd }, caucao] = await Promise.all([admin.from("profiles").select("email, full_name").eq("id", dono).maybeSingle(), valorDaCaucaoRecebida(admin, p.contratoId)]);
   const donoP = pd as { email?: string | null; full_name?: string | null } | null;
   const texto = textoAvisoSaida({ parecerAte: p.parecerAte, caucao: caucao ?? 0 });
-  await notify({
+  const chave = { usuarioId: dono, evento: "caucao_parecer_pedido" as const, refId: p.contratoId };
+  const antes = await retratoDoSino(admin, chave);
+  const r = await notify({
     event: "caucao_parecer_pedido", email: donoP?.email ?? undefined, name: donoP?.full_name ?? undefined, userId: dono, refId: p.contratoId, papelAviso: "dono", pushUrl: urlDoDono(p.contratoId),
     subject: ASSUNTOS_DO_PARECER.avisoSaida, ctaLabel: "Dar o parecer", textoAviso: texto, body: (n?: string) => `Olá${n ? " " + n : ""}. ${texto}`,
   });
+  if (!(algumCanalEntregou(r) || sinoMudou(antes, await retratoDoSino(admin, chave)))) return false;
+  const { data: marcou } = await admin.from("caucao_prazos").update({ aviso_saida_em: p.agora.toISOString() }).eq("contrato_id", p.contratoId).is("aviso_saida_em", null).select("contrato_id");
+  return !!marcou?.length;
 }
 
 /*
