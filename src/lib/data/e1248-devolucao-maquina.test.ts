@@ -1344,3 +1344,62 @@ test("1369 (B4). a escrita do chamado_id que falha não é 'chegou tarde': o cha
   await rodar(new Date(Date.now() + H));
   assert.equal(acerto(id).chamado_id, doMorador.id, "a hora seguinte liga o mesmo");
 });
+
+// ——————————————————————— ORDEM-DUET 1374: as fugas S11 e S13 da busca estrita ———————————————————————
+
+test("1374 (S11). um chamado do morador com a nota de OUTRO acerto não é candidato deste, mesmo criado depois da contestação", async () => {
+  const { id, contestadoEm } = contestacaoParaRotina();
+  const outro = globalThis.crypto.randomUUID();
+  const comNotaDeOutro = chamadoDoMorador({ criado_em: contestadoEm });
+  db.banco.chamados.push(comNotaDeOutro);
+  db.banco.chamado_mensagens.push({ id: "nota-de-outro", chamado_id: comNotaDeOutro.id, autor: "sistema", interno: true, corpo: `[devolucao] acerto=${outro}`, criado_em: contestadoEm });
+  await rodar(new Date());
+  const chId = acerto(id).chamado_id as string;
+  assert.ok(chId, "abre um novo");
+  assert.notEqual(chId, comNotaDeOutro.id, "o chamado com a nota de outro acerto não é ligado");
+  assert.equal(db.banco.chamado_mensagens.filter((n) => n.chamado_id === comNotaDeOutro.id).length, 1, "e não se toca nele");
+});
+
+test("1374 (S11). o chamado antigo com a nota de outro acerto também não conta pela nota", async () => {
+  const { id } = contestacaoParaRotina();
+  const antigo = chamadoDoMorador({ criado_em: haHoras(500) });
+  db.banco.chamados.push(antigo);
+  db.banco.chamado_mensagens.push({ id: "nota-antiga-outro", chamado_id: antigo.id, autor: "sistema", interno: true, corpo: `[devolucao] acerto=${globalThis.crypto.randomUUID()}`, criado_em: haHoras(500) });
+  await rodar(new Date());
+  assert.notEqual(acerto(id).chamado_id, antigo.id);
+});
+
+/** Faz falhar uma leitura da busca: a das notas (chamado_mensagens) ou a dos ligados (caucao_acertos.chamado_id). */
+function falharLeitura(tabela: "chamado_mensagens" | "caucao_acertos") {
+  const original = db.admin.from;
+  db.admin.from = ((t: string) => {
+    const q = original(t) as Record<string, unknown>;
+    if (t !== tabela) return q;
+    const selecionar = q.select as (c?: string) => unknown;
+    q.select = (c?: string) => {
+      const daBusca = tabela === "chamado_mensagens" ? c === "chamado_id, corpo" : c === "chamado_id";
+      if (!daBusca) return selecionar(c);
+      const erro = { data: null, error: { code: "XX000", message: "falha forçada" } };
+      const fim: Record<string, unknown> = { then: (ok: (x: unknown) => unknown) => Promise.resolve(erro).then(ok) };
+      for (const k of ["eq", "is", "in", "not", "order", "limit"]) fim[k] = () => fim;
+      return fim;
+    };
+    return q;
+  }) as typeof db.admin.from;
+  return () => (db.admin.from = original);
+}
+
+for (const tabela of ["chamado_mensagens", "caucao_acertos"] as const) {
+  test(`1374 (S13). com a leitura ${tabela === "chamado_mensagens" ? "das notas" : "dos ligados"} a falhar, a rotina abre um novo — nunca liga o candidato às cegas`, async () => {
+    const { id, contestadoEm } = contestacaoParaRotina();
+    const candidato = chamadoDoMorador({ criado_em: contestadoEm });
+    db.banco.chamados.push(candidato);
+    const repor = falharLeitura(tabela);
+    await rodar(new Date());
+    repor();
+    const chId = acerto(id).chamado_id as string;
+    assert.ok(chId, "abriu um novo");
+    assert.notEqual(chId, candidato.id, "não ligou o candidato");
+    assert.equal(db.banco.chamado_mensagens.filter((n) => n.chamado_id === candidato.id).length, 0, "e não lhe tocou");
+  });
+}
