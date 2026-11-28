@@ -223,3 +223,13 @@ test("R20. a hora do parecer conta pelo dia de Brasília (as 22:00 de Brasília 
   assert.match(s, /parecerEm: l\.parecer_em \? diaDoParecer\(l\.parecer_em\) : null/);
   assert.doesNotMatch(s, /l\.parecer_em\.slice\(0, 10\)/);
 });
+
+test("R10. a corrida: outra rotina marcou o lembrete entre a leitura e a escrita — este passo não o envia de novo", async () => {
+  db.antesDe("caucao_prazos", "update", (banco) => {
+    const l = (banco.caucao_prazos as Record<string, unknown>[]).find((x) => x.contrato_id === C)!;
+    l.lembrete_parecer_em = "2026-11-08T14:59:00.000Z";
+  });
+  await rodarDevolucaoCaucao(db.admin, new Date("2026-11-08T15:00:00.000Z"));
+  assert.equal(envios(LEMBRETE).length, 0);
+  assert.equal(linha().lembrete_parecer_em, "2026-11-08T14:59:00.000Z");
+});
