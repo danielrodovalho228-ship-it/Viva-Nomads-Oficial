@@ -21,7 +21,6 @@ begin
     raise exception '0372 rollback: há % linha(s) com dados nas colunas do parecer; nada foi mudado.', com_dados;
   end if;
 end $$;
-drop function if exists public.gravar_parecer_caucao(uuid, timestamptz, boolean, jsonb);
 alter table public.caucao_desconto_itens
   drop constraint if exists caucao_desconto_itens_caminhos_chk;
 alter table public.caucao_desconto_itens
