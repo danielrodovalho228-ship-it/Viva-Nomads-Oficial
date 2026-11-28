@@ -73,7 +73,7 @@ beforeEach(() => {
   g.__e1248FalhaNotify = false;
   g.__e1248SoSino = false;
 });
-const rodar = (dia: string, opcoes?: typeof REGIME_DOS_ITENS) => rodarCaucaoPrazos(db.admin, new Date(`${dia}T15:00:00.000Z`), opcoes);
+const rodar = (dia: string, opcoes?: { marcaDoAvisoDaFoto?: (contratoId: string) => string | null }) => rodarCaucaoPrazos(db.admin, new Date(`${dia}T15:00:00.000Z`), opcoes);
 const avisos = (evento: string, uid?: string) => db.banco.avisos.filter((a) => a.evento === evento && (uid ? a.usuario_id === uid : true));
 const envios = (evento: string) => g.__e1248Envios.filter((e) => e.event === evento);
 
