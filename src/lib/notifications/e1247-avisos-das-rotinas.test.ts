@@ -28,7 +28,8 @@ test("1. a tabela do coordenador: título = ASSUNTOS, prioridade pela regra, bot
   const a = mod.avisoDaRotina!;
   assert.deepEqual(a("caucaoLiberacaoIntegral", "proprietario"), { titulo: ASSUNTOS.caucaoLiberacaoIntegral, prioridade: "normal", botao: "Ver a caução" });
   assert.deepEqual(a("caucaoLiberacaoIntegral", "inquilino"), { titulo: ASSUNTOS.caucaoLiberacaoIntegral, prioridade: "normal", botao: "Ver a caução" });
-  assert.deepEqual(a("caucaoDevolucaoAtraso", "proprietario"), { titulo: ASSUNTOS.caucaoDevolucaoAtraso, prioridade: "critico", botao: "Ver a caução" });
+  // E1247 passo 2, PR 3 (asserção alterada, declarada — ORDEM-DUET 1316, ponto C): o botão do atraso leva à ação.
+  assert.deepEqual(a("caucaoDevolucaoAtraso", "proprietario"), { titulo: ASSUNTOS.caucaoDevolucaoAtraso, prioridade: "critico", botao: "Registrar a devolução" });
   assert.deepEqual(a("lembreteParcelaAluguel", "inquilino"), { titulo: ASSUNTOS.lembreteParcelaAluguel, prioridade: "normal", botao: "Ver os pagamentos" });
   assert.deepEqual(a("pagamentoRegistradoMorador", "proprietario"), { titulo: ASSUNTOS.pagamentoRegistradoMorador, prioridade: "normal", botao: "Ver os pagamentos" });
   assert.deepEqual(a("preAceitacaoLembrete", "inquilino"), { titulo: ASSUNTOS.preAceitacaoLembrete, prioridade: "critico", botao: "Responder à proposta" });
@@ -44,8 +45,10 @@ test("1. a tabela do coordenador: título = ASSUNTOS, prioridade pela regra, bot
 
 test("2. o botão da faixa: o da rotina, nunca 'Assinar o contrato'; o aviso de assinar continua igual", () => {
   const acao = sino.acaoDaFaixa as unknown as (evento: string, titulo?: string | null) => string;
-  assert.equal(acao("contract_status", ASSUNTOS.caucaoDevolucaoAtraso), "Ver a caução");
-  assert.equal(acao("contract_status", `${ASSUNTOS.caucaoDevolucaoAtraso} · Casa no Centro`), "Ver a caução", "com o imóvel no título");
+  // E1247 passo 2, PR 3 (asserções alteradas, declaradas — ORDEM-DUET 1316, ponto C): o aviso antigo, lido pelo título,
+  // também leva ao botão da ação.
+  assert.equal(acao("contract_status", ASSUNTOS.caucaoDevolucaoAtraso), "Registrar a devolução");
+  assert.equal(acao("contract_status", `${ASSUNTOS.caucaoDevolucaoAtraso} · Casa no Centro`), "Registrar a devolução", "com o imóvel no título");
   assert.equal(acao("contract_status", ASSUNTOS.preAceitacaoLembrete), "Responder à proposta");
   assert.equal(acao("contract_status", "Assinar o contrato — Studio, estadia de 01/12 a 31/01"), "Assinar o contrato");
   assert.equal(acao("contract_status"), "Assinar o contrato");
