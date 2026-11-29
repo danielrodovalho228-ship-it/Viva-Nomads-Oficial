@@ -70,7 +70,10 @@ test("texto 5: as recusas, e o texto 13 do lote 27 para o arquivo que não subiu
 test("lote 35: a proposta sem efeito (o aviso e a recusa no aceite) e os dois textos da dúvida 9, letra a letra", () => {
   assert.equal((D.ASSUNTOS_DA_DISPUTA as unknown as Record<string, string>).caucao_proposta_sem_efeito, "Proposta de acordo sem efeito");
   assert.equal(fn<{ valor: number; piso: number }>("textoAvisoPropostaSemEfeito")({ valor: 700, piso: 850 }), `A proposta de acordo de ${brl(700)} ficou sem efeito: um desconto foi retirado, e a parte que ninguém discute passou a ${brl(850)}. Se quiser, faça uma nova proposta.`);
-  assert.equal(D.MSG_PROPOSTA_SEM_EFEITO, "Esta proposta ficou sem efeito: um desconto foi retirado depois dela.");
+  // E1261 PR 4 (lote 36, 3; asserção declarada): a recusa no aceite fora dos limites passa ao texto genérico do lote 36.
+  assert.equal(D.MSG_PROPOSTA_SEM_EFEITO, "Esta proposta ficou sem efeito: a conta da caução mudou depois dela.");
+  assert.equal(fn<{ valor: number; piso: number; caucao: number }>("textoAvisoPropostaSemEfeitoNoAceite")({ valor: 450, piso: 500, caucao: 1000 }), `A proposta de acordo de ${brl(450)} ficou sem efeito: a conta da caução mudou depois dela, e o valor saiu dos limites (${brl(500)} a ${brl(1000)}). Se quiser, faça uma nova proposta.`);
+  assert.equal(D.MSG_SEM_EFEITO_NAO_SE_ACEITA, "Esta proposta ficou sem efeito e já não pode ser aceita.");
   assert.equal(D.MSG_DOCUMENTO_DO_RESULTADO_INVALIDO, "Envie o documento do resultado em PDF (até 15 MB) ou numa imagem JPG, PNG ou WebP (até 8 MB).");
   assert.equal(D.MSG_DISPUTA_INDISPONIVEL, "A disputa da caução não está disponível agora.");
 });

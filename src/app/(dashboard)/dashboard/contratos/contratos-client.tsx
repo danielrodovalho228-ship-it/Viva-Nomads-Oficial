@@ -48,6 +48,7 @@ import type { ParecerView } from "@/lib/caucao/parecer";
 import { ParecerDaCaucaoDono } from "@/components/caucao/parecer-dono";
 import { DescontosDoDono } from "@/components/caucao/descontos-dono";
 import { DisputaDaCaucao } from "@/components/caucao/disputa-caucao";
+import type { DevolucaoNosItensView } from "@/lib/caucao/devolucao-itens";
 import type { DisputaView } from "@/lib/caucao/disputa";
 import type { DescontosView } from "@/lib/caucao/resposta";
 import { STATUS_CONTRATO_ENCERRADO } from "@/lib/fiscal/devolucao";
@@ -172,6 +173,7 @@ export function ContratosClient({
   pareceres = {},
   descontos = {},
   disputas = {},
+  devolucoes = {},
   conferenciaPendente = null,
 }: {
   contratos: ContratoView[];
@@ -183,6 +185,7 @@ export function ContratosClient({
   descontos?: Record<string, DescontosView>;
   /** E1261 PR 3: a disputa de cada contrato. */
   disputas?: Record<string, DisputaView>;
+  devolucoes?: Record<string, DevolucaoNosItensView>;
   /** PROP-5: o contrato com a conferência de entrada pendente (o atalho #conferencia abre ele). */
   conferenciaPendente?: string | null;
 }) {
@@ -233,7 +236,7 @@ export function ContratosClient({
       ) : (
         <div className="space-y-4">
           {contratos.map((c) => (
-            <ContratoCard key={c.id} contrato={c} hojeISO={hojeISO} demo={demoOn} extra={demoOn ? undefined : extras[c.id]} parecer={demoOn ? undefined : pareceres[c.id]} descontos={demoOn ? undefined : descontos[c.id]} disputa={demoOn ? undefined : disputas[c.id]} />
+            <ContratoCard key={c.id} contrato={c} hojeISO={hojeISO} demo={demoOn} extra={demoOn ? undefined : extras[c.id]} parecer={demoOn ? undefined : pareceres[c.id]} descontos={demoOn ? undefined : descontos[c.id]} disputa={demoOn ? undefined : disputas[c.id]} devolucao={demoOn ? undefined : devolucoes[c.id]} />
           ))}
         </div>
       )}
@@ -249,6 +252,7 @@ function ContratoCard({
   parecer,
   descontos,
   disputa,
+  devolucao,
 }: {
   contrato: ContratoView;
   hojeISO: string;
@@ -257,6 +261,7 @@ function ContratoCard({
   parecer?: ParecerView;
   descontos?: DescontosView;
   disputa?: DisputaView;
+  devolucao?: DevolucaoNosItensView;
 }) {
   // E1072: o registrado de cada bloco soma o aluguel, as contas e a limpeza de cada registro.
   const pagosPorBloco = useMemo(() => {
@@ -481,6 +486,7 @@ function ContratoCard({
             caucaoConfirmada={extra.caucaoConfirmada}
             acerto={extra.acerto}
             hojeISO={hojeISO}
+            itens={devolucao ?? null}
           />
           <ListaDocumentos documentos={extra.documentos} recibos={extra.recibos} anular />
         </>

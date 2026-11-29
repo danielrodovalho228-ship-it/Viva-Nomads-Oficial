@@ -131,7 +131,7 @@ export const DOCUMENTOS_DE_ANTES = `
   );
 `;
 
-const ids = {
+export const ids = {
   contrato: "11111111-1111-4111-8111-111111111111",
   semDisputa: "11111111-1111-4111-8111-111111111112",
   corrida: "11111111-1111-4111-8111-111111111113",
@@ -152,12 +152,12 @@ const COMPROVANTE = `${ids.dono}/7c9e6679-7425-40de-944b-e07fc1f90ae7.pdf`;
 const AVISO = "2026-11-10T12:00:00.000Z";
 /** O envio com contestação: 14/11 às 9h de Brasília. */
 const ENVIO = "2026-11-14T12:00:00.000Z";
-const DEPOIS = "2026-11-20T12:00:00.000Z";
+export const DEPOIS = "2026-11-20T12:00:00.000Z";
 /** 89 e 90 dias de calendário de Brasília depois do envio (14/11 → 11/02 e 12/02). O 89 já é 12/02 em Greenwich (22h de
  *  Brasília): prova que a conta é pelo dia de Brasília. */
 const DIA_89 = "2027-02-12T01:00:00.000Z";
 const DIA_90 = "2027-02-12T03:30:00.000Z";
-const DOC = `${ids.morador}/0b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.pdf`;
+export const DOC = `${ids.morador}/0b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.pdf`;
 
 type R = { ok: boolean; motivo?: string; [k: string]: unknown };
 export type ProvaDa0374 = {
@@ -198,7 +198,7 @@ export type ProvaDa0374 = {
   aplicaDeNovo: { erro: string | null; tabelas: number };
 };
 
-const noBanco = (url: string, banco: string): string => {
+export const noBanco = (url: string, banco: string): string => {
   const u = new URL(url);
   u.pathname = `/${banco}`;
   return u.toString();
@@ -223,7 +223,7 @@ export async function provarA0374(urlDoServidor: string, mig0372: string, mig037
   }
 }
 
-async function semear(db: postgres.Sql, mig0372: string, mig0373: string) {
+export async function semear(db: postgres.Sql, mig0372: string, mig0373: string) {
   await db.unsafe(FORMA_DA_0372);
   await db.unsafe(mig0372);
   await db.unsafe(mig0373);

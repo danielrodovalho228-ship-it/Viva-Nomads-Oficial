@@ -89,6 +89,12 @@ export interface FatosPrazo {
    * liberação, nem aviso. O teto dos 30 dias continua a valer: a pendência nasce do dia 31, sem passar pela liberação.
    */
   regimeAntigo?: boolean;
+  /**
+   * E1261 PR 4 (PRONTIDAO-E1261-PR4-v4, 3.4): no regime dos itens, o devido agora (devidoAgora). Com ele, a pendência segue-o:
+   * nasce depois do dia 30 empurrado se há valor a devolver agora — também com a disputa aberta ou arquivada (a parte
+   * indiscutível) e depois do acordo (o que falta) — e não nasce com zero. Ausente: a regra de antes.
+   */
+  devidoAgora?: number | null;
 }
 
 export type ChavePrazo = "aguardando_parecer" | "liberacao_integral" | "em_contestacao" | "desconto_valendo" | "em_disputa" | "devolvida";
@@ -127,6 +133,14 @@ export function parteIndiscutivel<T extends { valor: number }>(caucao: number, d
 }
 
 export function estadoDosPrazos(f: FatosPrazo): EstadoPrazos {
+  const e = estadoDosPrazosSemODevido(f);
+  if (f.devidoAgora == null || f.regimeAntigo) return e;
+  if (e.chave !== "liberacao_integral" && e.chave !== "desconto_valendo" && e.chave !== "em_disputa") return e;
+  const atrasada = f.hoje > e.devolverAte && !f.devolvidaEm;
+  return { ...e, pendenciaDevolucao: atrasada && Math.round(f.devidoAgora * 100) > 0 };
+}
+
+function estadoDosPrazosSemODevido(f: FatosPrazo): EstadoPrazos {
   const { parecerAte, devolucaoAte: semSuspensao } = prazosDaSaida(f.saida);
   const devolucaoAte = f.suspensaoDias ? addDias(semSuspensao, f.suspensaoDias) : semSuspensao;
   const agora = f.agora ?? new Date(`${f.hoje}T12:00:00-03:00`);
@@ -164,7 +178,9 @@ export function estadoDosPrazos(f: FatosPrazo): EstadoPrazos {
   const libera = f.caucao != null && janelaEncerrada ? { valor: parteIndiscutivel(f.caucao, ativos), desde: janelaTerminou ? fimDaJanela!.toISOString() : agora.toISOString() } : null;
   if (ativos.some((d) => d.status === "contestado")) return de("em_disputa", { liberarParteIndiscutivel: libera });
   if (!janelaTerminou) return de("em_contestacao", { liberarParteIndiscutivel: libera });
-  return de("desconto_valendo", { pendenciaDevolucao: atrasada, liberarParteIndiscutivel: libera });
+  // E1261 PR 4 (lote 36, 2): com os descontos valendo a cobrir a caução, o devido é zero — a caução fecha, sem pendência.
+  const devidoZero = f.caucao != null && Math.round(f.caucao * 100) - ativos.reduce((s, d) => s + Math.round(Number(d.valor) * 100), 0) <= 0;
+  return de("desconto_valendo", { pendenciaDevolucao: atrasada && !devidoZero, liberarParteIndiscutivel: libera });
 }
 
 const diaDeBrasilia = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));

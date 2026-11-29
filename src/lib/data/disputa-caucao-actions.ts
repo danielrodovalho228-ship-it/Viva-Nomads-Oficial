@@ -36,6 +36,8 @@ import {
   MSG_NAO_REGISTROU,
   MSG_PROPRIA,
   MSG_PROPOSTA_SEM_EFEITO,
+  MSG_SEM_EFEITO_NAO_SE_ACEITA,
+  textoAvisoPropostaSemEfeitoNoAceite,
   MSG_RESULTADO_SEM_DOCUMENTO,
   MSG_SO_AS_PARTES,
   TEXTO_ACORDO_ACEITO,
@@ -68,6 +70,7 @@ const MSG_DO_MOTIVO: Record<string, string> = {
   propria: MSG_PROPRIA,
   sem_proposta: MSG_JA_RESPONDIDA,
   sem_documento: MSG_RESULTADO_SEM_DOCUMENTO,
+  sem_efeito: MSG_SEM_EFEITO_NAO_SE_ACEITA,
 };
 
 /** A sessão e o papel de quem age. Null: a chave desligada (F39), sem sessão ou sem contrato; "fora": quem não é parte. */
@@ -110,7 +113,7 @@ async function msgDosLimitesDeAgora(admin: Admin, contratoId: string, valor: num
   return (lim && recusaDoValor({ valor, ...lim })) || MSG_NAO_REGISTROU;
 }
 
-async function avisar(admin: Admin, ctx: Ctx, para: Papel, contratoId: string, evento: "caucao_proposta_acordo" | "caucao_acordo_registrado" | "caucao_proposta_recusada" | "caucao_resultado_registrado", texto: string) {
+async function avisar(admin: Admin, ctx: Ctx, para: Papel, contratoId: string, evento: "caucao_proposta_acordo" | "caucao_acordo_registrado" | "caucao_proposta_recusada" | "caucao_resultado_registrado" | "caucao_proposta_sem_efeito", texto: string) {
   try {
     await enviar(admin, { evento, userId: para === "dono" ? ctx.dono : ctx.morador, papel: para, contratoId, url: urlDe(para, contratoId), texto, cta: "Ver a caução" });
   } catch (e) {
@@ -151,9 +154,17 @@ export async function aceitarAcordoDaCaucao(input: { contratoId: string; propost
   const agora = new Date();
   const { data, error } = await admin.rpc("aceitar_acordo_caucao", { p_contrato: input.contratoId, p_proposta: input.propostaId, p_papel: ctx.papel, p_por: ctx.uid, p_agora: agora.toISOString() });
   if (error || !data) return { ok: false, error: MSG_NAO_REGISTROU };
-  const r = data as { ok: boolean; motivo?: string; valor?: number };
-  // Lote 35, ponto B: a proposta ficou fora dos limites depois de nascer (um desconto saiu); o banco recusa.
-  if (!r.ok && r.motivo === "fora_dos_limites") return { ok: false, error: MSG_PROPOSTA_SEM_EFEITO };
+  const r = data as { ok: boolean; motivo?: string; valor?: number; piso?: number; caucao?: number };
+  // Lote 35, ponto B, e lote 36, 3 (a 0375): a proposta ficou fora dos limites depois de nascer — o banco recusa e deixa-a
+  // sem efeito; os dois são avisados, com o texto genérico (a causa pode não ser uma retirada).
+  if (!r.ok && r.motivo === "fora_dos_limites") {
+    if (r.valor != null && r.piso != null && r.caucao != null) {
+      const texto = textoAvisoPropostaSemEfeitoNoAceite({ valor: Number(r.valor), piso: Number(r.piso), caucao: Number(r.caucao) });
+      await avisar(admin, ctx, "dono", input.contratoId, "caucao_proposta_sem_efeito", texto);
+      await avisar(admin, ctx, "morador", input.contratoId, "caucao_proposta_sem_efeito", texto);
+    }
+    return { ok: false, error: MSG_PROPOSTA_SEM_EFEITO };
+  }
   if (!r.ok) return { ok: false, error: MSG_DO_MOTIVO[r.motivo ?? ""] ?? MSG_NAO_REGISTROU };
   // D22: o acordo pelo que já foi devolvido fecha a caução agora, com o termo do encerramento.
   if (await fecharSeJaDevolvido(admin, input.contratoId, agora)) await emitirTermoDoEncerramentoComRegistro(input.contratoId).catch(() => null);

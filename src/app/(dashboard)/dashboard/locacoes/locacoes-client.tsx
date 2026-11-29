@@ -21,6 +21,7 @@ import { AvisoDocumentosFalhou, ConfirmarPagamentos, DevolucaoCaucaoInquilino, L
 import { formatBRL } from "@/lib/utils";
 import { RespostaDosDescontos } from "@/components/caucao/descontos-morador";
 import { DisputaDaCaucao } from "@/components/caucao/disputa-caucao";
+import type { DevolucaoNosItensView } from "@/lib/caucao/devolucao-itens";
 import type { DisputaView } from "@/lib/caucao/disputa";
 import type { DescontosView } from "@/lib/caucao/resposta";
 import { estadoDoContratoUnico, tomDoSelo } from "@/lib/contrato-estado";
@@ -58,6 +59,7 @@ export function LocacoesClient({
   selos = {},
   descontos = {},
   disputas = {},
+  devolucoes = {},
 }: {
   locacoes: LocacaoView[];
   extras?: Awaited<ReturnType<typeof documentosDosContratos>>;
@@ -67,6 +69,7 @@ export function LocacoesClient({
   descontos?: Record<string, DescontosView>;
   /** E1261 PR 3: a disputa de cada contrato. */
   disputas?: Record<string, DisputaView>;
+  devolucoes?: Record<string, DevolucaoNosItensView>;
 }) {
   const { on: demoOn } = useDemoMode();
   // E980: os exemplos chegam sob demanda (só com a demonstração ligada).
@@ -151,7 +154,7 @@ export function LocacoesClient({
                       {!demoOn && descontos[l.id] && <RespostaDosDescontos view={descontos[l.id]} />}
                       {/* E1261 PR 3: a disputa — as propostas, o resultado, o fim e o dossiê. */}
                       {!demoOn && disputas[l.id] && <DisputaDaCaucao view={disputas[l.id]} />}
-                      <DevolucaoCaucaoInquilino acerto={extras[l.id]?.acerto ?? null} />
+                      <DevolucaoCaucaoInquilino acerto={extras[l.id]?.acerto ?? null} itens={demoOn ? null : (devolucoes[l.id] ?? null)} />
                       <ListaDocumentos documentos={extras[l.id]?.documentos ?? []} recibos={extras[l.id]?.recibos ?? []} />
                     </>
                   )}

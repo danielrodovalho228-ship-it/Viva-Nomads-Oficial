@@ -287,6 +287,31 @@ function termoDosItens(d: DadosDocumento, t: TermoDosItens, base: [string, strin
   const comum = { cabecalho, titulo: ROTULO_TIPO.termo_devolucao_caucao, subtitulo: `Contrato ${d.contratoRef}`, rodape };
   const origem = (desc: number) => (desc > 0 && t.origem ? [linhaDaOrigemDosDescontos(t.origem)] : []);
 
+  if (t.encerramento && t.encerramento.nDevolucoes === 0) {
+    // E1261 PR 4 (lote 36, 2; lote 38, A e B): o termo SEM devolução — o valor devido fixado em zero. Os descontos são a
+    // caução inteira; o corpo diz quem fixou o zero: os descontos que valem, ou o acordo ou o resultado.
+    const pelo = { acordo: "pelo acordo entre as partes", vistoriador: "pelo resultado do vistoriador parceiro", juizado: "pelo resultado do Juizado Especial" } as const;
+    const fixou = t.origem && t.origem !== "aceitos" ? pelo[t.origem] : null;
+    return {
+      ...comum,
+      quadro: [
+        ...base,
+        ["Caução depositada", brl(caucao)],
+        ["Total devolvido", brl(0)],
+        ["Descontos", brl(caucao)],
+        ["Encerrada em", dataBR(t.encerramento.data)],
+      ],
+      corpo: [
+        ...origem(caucao),
+        fixou
+          ? `${d.locador.nome} declara que a caução do contrato ${d.contratoRef}, de ${brl(caucao)}, foi encerrada sem devolução, ${fixou}.`
+          : `${d.locador.nome} declara que a caução do contrato ${d.contratoRef}, de ${brl(caucao)}, foi encerrada sem devolução: os descontos de ${brl(caucao)} cobrem a caução inteira.`,
+        `Encerramento: ${t.encerramento.linha}`,
+        fecho,
+      ],
+    };
+  }
+
   if (t.encerramento) {
     // Lote 31 (D22): sem devolução nova — o total é o já devolvido.
     const total = t.devolvidoAntes;

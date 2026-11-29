@@ -169,6 +169,27 @@ test("F22 e o aviso 10: o morador aceita; a disputa fecha por acordo; os dois le
   for (const uid of [DONO, MORADOR]) assert.equal(envios("caucao_acordo_registrado", uid)[0]?.textoAviso, D.textoAvisoAcordo({ valor: 850, devolverAte } as never), uid);
 });
 
+test("Z19 (mordida do PR 4): a disputa arquivada, retomada e fechada por acordo — o 'até' do aviso 10 e da tela sem os dias do arquivamento", async () => {
+  // O envio há 10 dias; arquivada há 7 (a rotina dos 90 dias); retomada há 4; o acordo hoje. A suspensão conta só os dias
+  // da disputa viva: do envio ao arquivamento, e da retomada ao aceite — nunca os 3 dias em que esteve arquivada.
+  const arquivada = new Date(Date.now() - 7 * DIA).toISOString();
+  const retomada = new Date(Date.now() - 4 * DIA).toISOString();
+  db.banco.caucao_disputa_arquivamentos.push({ id: "arq1", contrato_id: C, arquivada_em: arquivada, avisado_em: arquivada, retomada_em: retomada, retomada_papel: "dono" });
+  await propor(850);
+  como(MORADOR);
+  assert.deepEqual(await aceitar(String(propostas()[0].id)), { ok: true, texto: D.TEXTO_ACORDO_ACEITO });
+  const dia = (d: string | Date) => Date.parse(diaDeBrasilia(new Date(d)) + "T00:00:00Z");
+  const vivos = Math.round((dia(arquivada) - dia(ENVIO)) / DIA) + Math.round((dia(new Date()) - dia(retomada)) / DIA);
+  const todos = Math.round((dia(new Date()) - dia(ENVIO)) / DIA);
+  assert.ok(vivos < todos, "o caso só prova alguma coisa se os dias do arquivamento existirem");
+  const devolverAte = addDias(prazosDaSaida(SAIDA).devolucaoAte, vivos);
+  for (const uid of [DONO, MORADOR]) assert.equal(envios("caucao_acordo_registrado", uid)[0]?.textoAviso, D.textoAvisoAcordo({ valor: 850, devolverAte } as never), `o aviso 10 (${uid})`);
+  // A tela da devolução lê o mesmo dia, pelo mesmo relógio.
+  const { devolverAteDaDisputa } = (await import("../caucao/devolucao-nos-prazos.ts")) as unknown as { devolverAteDaDisputa: (a: unknown, c: string, agora: Date) => Promise<string | null> };
+  assert.equal(await devolverAteDaDisputa(db.admin, C, new Date()), devolverAte, "a tela: o mesmo 'até'");
+  assert.notEqual(devolverAte, addDias(prazosDaSaida(SAIDA).devolucaoAte, todos), "sem os dias do arquivamento");
+});
+
 test("F24 e F25: depois do aceite, tudo recusado com o texto do fim; a proposta já respondida tem o seu", async () => {
   await propor(850);
   const id = String(propostas()[0].id);
@@ -272,7 +293,8 @@ test("B1: a retirada que sobe o piso acima da proposta aberta deixa-a sem efeito
   assert.equal(semEfeito().length, 2);
   assert.equal(linha().disputa_fim_em, null, "a disputa continua: d1 segue contestado");
   como(MORADOR);
-  assert.deepEqual(await aceitar(id), { ok: false, error: D.MSG_JA_RESPONDIDA }, "a sem efeito não se aceita");
+  // E1261 PR 4 (lote 38, 5; asserção declarada): a sem efeito tem a sua recusa, sem a causa (o aviso da hora já a disse).
+  assert.deepEqual(await aceitar(id), { ok: false, error: D.MSG_SEM_EFEITO_NAO_SE_ACEITA }, "a sem efeito não se aceita");
   assert.equal(linha().disputa_fim_em, null);
 });
 
@@ -285,16 +307,22 @@ test("B2: a retirada que mantém a proposta acima do piso novo não mexe nela, e
   assert.equal((await aceitar(String(propostas()[0].id))).ok, true, "a de R$ 750 continua a valer (piso R$ 700)");
 });
 
-test("B3: o aceite de uma proposta abaixo do piso é recusado no banco (sem passar pelo servidor), com o texto do coordenador; nada fecha", async () => {
+test("B3: o aceite de uma proposta abaixo do piso é recusado no banco (sem passar pelo servidor); a proposta fica sem efeito e os dois são avisados (lote 36, 3); nada fecha", async () => {
   semear({ propostas: [{ id: "p1", contrato_id: C, papel: "dono", autor_id: DONO, valor: 450, status: "aberta", criada_em: ENVIO, respondida_em: null, respondida_por: null }] });
   como(MORADOR);
+  // E1261 PR 4 (asserção declarada): o texto do lote 35 dá lugar ao do lote 36, e a proposta deixa de ficar aberta.
   assert.deepEqual(await aceitar("p1"), { ok: false, error: D.MSG_PROPOSTA_SEM_EFEITO });
   assert.equal(linha().disputa_fim_em, null);
-  assert.equal(propostas()[0].status, "aberta");
+  assert.equal(propostas()[0].status, "sem_efeito", "a proposta fora dos limites fica sem efeito");
   assert.equal(envios("caucao_acordo_registrado").length, 0);
+  const aviso = D.textoAvisoPropostaSemEfeitoNoAceite({ valor: 450, piso: 500, caucao: 1000 } as never);
+  assert.equal(semEfeito(DONO)[0]?.textoAviso, aviso, "o proprietário");
+  assert.equal(semEfeito(MORADOR)[0]?.textoAviso, aviso, "o morador");
+  assert.deepEqual(await aceitar("p1"), { ok: false, error: D.MSG_SEM_EFEITO_NAO_SE_ACEITA }, "depois, a sem efeito tem a sua recusa");
   semear({ propostas: [{ id: "p2", contrato_id: C, papel: "dono", autor_id: DONO, valor: 1000.01, status: "aberta", criada_em: ENVIO, respondida_em: null, respondida_por: null }] });
   como(MORADOR);
   assert.deepEqual(await aceitar("p2"), { ok: false, error: D.MSG_PROPOSTA_SEM_EFEITO }, "acima da caução, também");
+  assert.equal(propostas()[0].status, "sem_efeito");
   assert.equal(linha().disputa_fim_em, null);
 });
 
@@ -370,4 +398,14 @@ test("A3/A14 (ORDEM-DUET 1441): a fração de centavo (R$ 500,005) é recusada p
   assert.equal(chamadas, 0, "nenhuma das funções foi chamada");
   assert.equal(db.arquivos.size, 0, "o documento não subiu");
   assert.equal(linha().disputa_fim_em, null);
+});
+
+test("lote 38, 5: a recusa no aceite pelo estado da proposta — aceita ou recusada, 'já foi respondida'; sem efeito, a sua", async () => {
+  semear({ propostas: [
+    { id: "r1", contrato_id: C, papel: "dono", autor_id: DONO, valor: 700, status: "recusada", criada_em: ENVIO, respondida_em: ENVIO, respondida_por: MORADOR },
+    { id: "s1", contrato_id: C, papel: "dono", autor_id: DONO, valor: 700, status: "sem_efeito", criada_em: ENVIO, respondida_em: ENVIO, respondida_por: null },
+  ] });
+  como(MORADOR);
+  assert.deepEqual(await aceitar("r1"), { ok: false, error: D.MSG_JA_RESPONDIDA });
+  assert.deepEqual(await aceitar("s1"), { ok: false, error: D.MSG_SEM_EFEITO_NAO_SE_ACEITA });
 });

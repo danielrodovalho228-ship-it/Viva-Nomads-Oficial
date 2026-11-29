@@ -22,6 +22,7 @@ import {
   textoRespostaTardia,
 } from "@/lib/caucao/devolucao-maquina";
 import { AVISOS_DOS_PRAZOS, contaDaCaucaoNosItens, gravarDevolucaoNosPrazos } from "@/lib/caucao/devolucao-nos-prazos";
+import { devidoAgora } from "@/lib/caucao/devolucao-nos-itens";
 import { AVISOS_DO_MORADOR, enviarAvisoDoRegistro, enviarSemFalhar, confirmarPorFaltaDeResposta, ligarChamadoAoAcerto, mensagemDaContestacao, statusConfirmado, urlDoDono, valorDoAcerto, type Acerto } from "@/lib/caucao/devolucao-servidor";
 
 /**
@@ -280,7 +281,11 @@ export async function registrarDevolucaoCaucao(input: { contratoId: string; valo
     dataDevolucao: input.dataDevolucao,
     meio: input.meio,
     jaTemAcerto: (abertos ?? []).length > 0,
-    regimeDosItens: conta ? { total: conta.total, aguardando: conta.aguardando, devolvida: conta.devolvida } : null,
+    regimeDosItens: conta ? (() => {
+      // E1261 PR 4 (lote 36, 1): o valor é o devido agora, inteiro — o servidor calcula-o; com zero, o motivo (lote 37).
+      const d = devidoAgora({ caucao: conta.caucao, itens: conta.itens, fim: conta.fim, total: conta.total });
+      return { aguardando: conta.aguardando, devolvida: conta.devolvida, devido: d.valor, motivo: d.motivo };
+    })() : null,
   });
   if (!regra.ok) return { ok: false, error: regra.error };
   const { data, error } = await admin

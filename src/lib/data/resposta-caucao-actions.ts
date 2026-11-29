@@ -16,7 +16,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recusaObservador } from "@/lib/qa/observador";
 import { CAUCAO_PRAZOS_ATIVA } from "@/lib/flags";
-import { diaDoCorte, valorDaCaucaoRecebida } from "@/lib/caucao/devolucao-nos-prazos";
+import { diaDoCorte, fecharSeJaDevolvido, valorDaCaucaoRecebida } from "@/lib/caucao/devolucao-nos-prazos";
+import { emitirTermoDoEncerramentoComRegistro } from "@/lib/fiscal/emitir";
 import { fimDoPrazoDeResposta, motivoValido, urlDoDono, URL_DO_MORADOR } from "@/lib/caucao/devolucao-maquina";
 import { enviar } from "@/lib/caucao/devolucao-servidor";
 import { AVISOS_DA_RESPOSTA_AO_MORADOR, avisarLiberacaoIntegral } from "@/lib/caucao/prazos-servidor";
@@ -117,6 +118,9 @@ export async function responderDescontosDaCaucao(input: { contratoId: string; re
 
   // O envio entrou: o aviso 5 e o lembrete do morador saem de tudo; o aviso 7 ao dono conta só os itens que restam (I24).
   await resolverAvisosDaReferencia(admin, { eventos: [...AVISOS_DA_RESPOSTA_AO_MORADOR], refId: input.contratoId, usuarioId: ctx.uid });
+  // E1261 PR 4 (lote 36, 2; lote 38, C, caminho i): tudo aceito e os descontos a cobrir a caução — o devido é zero: a caução
+  // fecha agora, sem pendência, com o termo sem devolução. Se falhar, a rotina diária repara.
+  if (await fecharSeJaDevolvido(admin, input.contratoId, new Date(agora))) await emitirTermoDoEncerramentoComRegistro(input.contratoId).catch(() => null);
   const descartados = new Set(r.descartados ?? []);
   try {
     const depois = (await itensDoContrato(admin, input.contratoId)) ?? [];

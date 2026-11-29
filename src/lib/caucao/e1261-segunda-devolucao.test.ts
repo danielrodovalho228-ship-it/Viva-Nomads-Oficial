@@ -50,17 +50,22 @@ test("D10, D11 e D12: os prazos fecham só quando a soma atinge o valor devido f
   assert.equal(fecham({ valorDevido: 700, total: 900 }), true, "a soma acima do devido também fecha");
 });
 
-test("a segunda devolução, no regime dos itens: outra enquanto falta; uma de cada vez; nunca acima do que falta da caução", () => {
+test("a segunda devolução, no regime dos itens (PR 4, peça 2; lote 36, 1): o valor é o devido agora, inteiro, e o servidor calcula-o; uma de cada vez", () => {
   const base = { statusContrato: "concluido", caucaoTotal: 1000, dataDevolucao: "2026-12-10", meio: "pix", jaTemAcerto: true } as const;
-  // D10: com uma devolução confirmada e a caução por fechar, o dono regista outra.
-  assert.equal(regraDevolucao({ ...base, valorDevolvido: 200, regimeDosItens: { total: 700, aguardando: false, devolvida: false } } as never).ok, true);
+  const itens = (devido: number, extra: Record<string, unknown> = {}) => ({ aguardando: false, devolvida: false, devido, motivo: devido > 0 ? null : "completo", ...extra });
+  // O número da tela deixa de contar: o valor é o devido agora (o dono não devolve menos, nem mais).
+  assert.deepEqual(regraDevolucao({ ...base, valorDevolvido: 50, regimeDosItens: itens(200) } as never), { ok: true, tipo: "desconto", valor: 200 });
+  assert.deepEqual(regraDevolucao({ ...base, valorDevolvido: 9999, regimeDosItens: itens(200) } as never), { ok: true, tipo: "desconto", valor: 200 }, "nada acima do devido agora");
+  assert.deepEqual(regraDevolucao({ ...base, jaTemAcerto: false, valorDevolvido: 0, regimeDosItens: itens(1000) } as never), { ok: true, tipo: "devolucao_integral", valor: 1000 });
   // D7 (o texto do lote 30, 3): uma à espera do morador.
-  assert.deepEqual(regraDevolucao({ ...base, valorDevolvido: 200, regimeDosItens: { total: 700, aguardando: true, devolvida: false } } as never), { ok: false, error: "Já há uma devolução à espera da confirmação do morador. Registre a próxima depois da resposta dele." });
+  assert.deepEqual(regraDevolucao({ ...base, valorDevolvido: 200, regimeDosItens: itens(200, { aguardando: true }) } as never), { ok: false, error: "Já há uma devolução à espera da confirmação do morador. Registre a próxima depois da resposta dele." });
   // A caução já devolvida nos prazos.
-  assert.deepEqual(regraDevolucao({ ...base, valorDevolvido: 200, regimeDosItens: { total: 1000, aguardando: false, devolvida: true } } as never), { ok: false, error: "A devolução deste contrato já foi registrada." });
-  // Nunca acima do que falta da caução: 700 confirmados, no máximo 300.
-  assert.equal(regraDevolucao({ ...base, valorDevolvido: 300, regimeDosItens: { total: 700, aguardando: false, devolvida: false } } as never).ok, true);
-  assert.equal(regraDevolucao({ ...base, valorDevolvido: 300.01, regimeDosItens: { total: 700, aguardando: false, devolvida: false } } as never).ok, false);
+  assert.deepEqual(regraDevolucao({ ...base, valorDevolvido: 200, regimeDosItens: itens(0, { devolvida: true }) } as never), { ok: false, error: "A devolução deste contrato já foi registrada." });
+  // O devido a zero: a recusa com o motivo (lote 37, dúvida 4).
+  for (const [motivo, texto] of [["disputa", "o que já foi devolvido cobre a parte que ninguém discute, e o resto depende da disputa"], ["completo", "a caução deste contrato já foi devolvida por inteiro"], ["zero", "os descontos cobrem a caução inteira"]] as const)
+    assert.deepEqual(regraDevolucao({ ...base, valorDevolvido: 100, regimeDosItens: itens(0, { motivo }) } as never), { ok: false, error: `Não há valor a devolver agora: ${texto}.` }, motivo);
+  // A data e o meio continuam a ser do dono.
+  assert.equal(regraDevolucao({ ...base, valorDevolvido: 0, dataDevolucao: "10/12", regimeDosItens: itens(200) } as never).ok, false);
 });
 
 test("D13: o regime antigo fica exatamente como está — com um acerto, a segunda é recusada", () => {
@@ -95,7 +100,10 @@ test("D22: o valor devido fixa-se no que já foi devolvido — a caução encerr
   assert.equal(e({ valorDevido: 700, total: 700, n: 1 }), true, "o acordo de 700 com 700 confirmados");
   assert.equal(e({ valorDevido: 900, total: 700, n: 1 }), false, "falta valor: a devolução que completa leva o termo final");
   assert.equal(e({ valorDevido: null, total: 700, n: 1 }), false);
-  assert.equal(e({ valorDevido: 0, total: 0, n: 0 }), false, "sem devolução nenhuma não há termo sem devolução nova");
+  // E1261 PR 4 (lote 36, 2; ORDEM-DUET 1447, asserção declarada): a regra "n > 0" dá lugar à regra do zero — com o valor
+  // devido fixado em zero, a caução encerra sem devolução nenhuma (o termo sem devolução).
+  assert.equal(e({ valorDevido: 0, total: 0, n: 0 }), true, "o devido zero encerra sem devolução nenhuma");
+  assert.equal(e({ valorDevido: 200, total: 0, n: 0 }), false, "com valor a devolver e nenhuma devolução, não");
 });
 
 test("a fila das falhas conhece o termo do encerramento: a chave é o contrato, e duas falhas de contratos diferentes não se fundem", async () => {

@@ -23,7 +23,7 @@ const FIM = "2026-12-10T15:00:00.000Z";
 
 let db: ReturnType<typeof criarBanco>;
 /** A caução de R$ 1.000, R$ 700 devolvidos e confirmados; o fim da disputa de R$ 700. */
-function semear(prazo: Linha) {
+function semear(prazo: Linha, o: { itens?: Linha[]; acertos?: Linha[] } = {}) {
   db = criarBanco({
     contratos: [{ id: C, tenant_id: MORADOR, property_id: "im1", properties: { owner_id: DONO, title: "Apto Centro", address: "Centro", exact_address: "Rua A, 1", city: "Recife", state: "PE" } }],
     profiles: [
@@ -32,11 +32,11 @@ function semear(prazo: Linha) {
     ],
     pagamentos_bloco: [{ contrato_id: C, tipo: "caucao", valor: 1000, confirmado_pelo_inquilino: true, anulado_em: null }],
     conferencias: [{ id: "ce", contrato_id: C, tipo: "entrada", aviso_foto_em: "2026-09-01T12:00:00.000Z" }],
-    caucao_desconto_itens: [
+    caucao_desconto_itens: o.itens ?? [
       { id: "d1", contrato_id: C, valor: 300, status: "contestado", categoria: "dano", comodo: "Sala" },
       { id: "d2", contrato_id: C, valor: 200, status: "aceito", categoria: "dano", comodo: "Sala" },
     ],
-    caucao_acertos: [{ id: "a1", contrato_id: C, tipo: "desconto", caucao_total: 1000, valor_devolvido: 700, status: "desconto_confirmado" }],
+    caucao_acertos: o.acertos ?? [{ id: "a1", contrato_id: C, tipo: "desconto", caucao_total: 1000, valor_devolvido: 700, status: "desconto_confirmado" }],
     caucao_prazos: [{ contrato_id: C, devolvida_em: FIM, disputa_fim_em: FIM, disputa_saida: "acordo", disputa_valor: 700, disputa_registrado_papel: "morador", ...prazo }],
     documentos_fiscais: [],
     documentos_falhas: [],
@@ -67,4 +67,44 @@ test("E2: o termo de um resultado leva a linha do resultado, com quem registou",
   await emitirTermoDoEncerramento(C);
   assert.match(texto(), /resultado do Juizado Especial registrado pelo proprietário em 10\/12\/2026/);
   assert.doesNotMatch(texto(), /prazo de resposta do locatário encerrado/);
+});
+
+/*
+  Peça 3 do PR 4 (lote 36, 2; lote 38, A e B): o termo SEM devolução — o devido fixado em zero, nenhuma devolução registada.
+  O quadro: Caução depositada · Total devolvido: R$ 0,00 · Descontos: {caucao} · Encerrada em, e a origem do lote 30; o corpo
+  em duas formas; a linha "Encerramento" do lote 31; o fecho.
+*/
+const { brl, linhaDaOrigemDosDescontos } = (await import("./documento.ts")) as unknown as { brl: (n: number) => string; linhaDaOrigemDosDescontos: (o: string) => string };
+const { numeroPublicoContrato } = (await import("../contrato-ref.ts")) as unknown as { numeroPublicoContrato: (id: string) => string };
+const quadroDe = () => (g.__e1261Conteudos!.at(-1) as { quadro: [string, string][] }).quadro;
+const corpoDe = () => (g.__e1261Conteudos!.at(-1) as { corpo: string[] }).corpo;
+
+test("o termo sem devolução, pelos descontos que valem e cobrem tudo: o quadro, a origem, o corpo, a linha e o fecho (lote 36, 2; lote 38, A)", async () => {
+  semear({ disputa_fim_em: null, disputa_saida: null, disputa_valor: null, disputa_registrado_papel: null }, {
+    itens: [{ id: "d1", contrato_id: C, valor: 600, status: "aceito", categoria: "dano", comodo: "Sala" }, { id: "d2", contrato_id: C, valor: 400, status: "aceito", categoria: "dano", comodo: "Sala" }],
+    acertos: [],
+  });
+  const r = await emitirTermoDoEncerramento(C);
+  assert.notEqual(r.motivo, "caução não encerrada sem devolução nova", "sai, mesmo sem nenhuma devolução");
+  const q = quadroDe();
+  for (const linha of [["Caução depositada", brl(1000)], ["Total devolvido", brl(0)], ["Descontos", brl(1000)]]) assert.ok(q.some(([a, b]) => a === linha[0] && b === linha[1]), linha.join(": "));
+  assert.ok(q.some(([a]) => a === "Encerrada em"));
+  const c = corpoDe();
+  assert.ok(c.includes(linhaDaOrigemDosDescontos("aceitos")), "a origem do lote 30");
+  assert.ok(c.includes(`Dono Teste declara que a caução do contrato ${numeroPublicoContrato(C)}, de ${brl(1000)}, foi encerrada sem devolução: os descontos de ${brl(1000)} cobrem a caução inteira.`), "o corpo, a forma dos descontos");
+  assert.ok(c.some((l) => l.startsWith("Encerramento: ")), "a linha do lote 31");
+  assert.equal(c.at(-1), "Este termo encerra a caução deste contrato.");
+  assert.doesNotMatch(texto(), /em 0 devoluç/, "nunca \"em 0 devoluções\"");
+});
+
+test("o termo sem devolução, pelo acordo ou pelo resultado de R$ 0: a segunda forma do corpo, com quem fixou o zero (lote 38, B)", async () => {
+  for (const [saida, fim] of [["acordo", "pelo acordo entre as partes"], ["vistoriador", "pelo resultado do vistoriador parceiro"], ["juizado", "pelo resultado do Juizado Especial"]] as const) {
+    semear({ disputa_saida: saida, disputa_valor: 0, disputa_registrado_papel: "morador" }, { itens: [{ id: "d1", contrato_id: C, valor: 1000, status: "contestado", categoria: "dano", comodo: "Sala" }], acertos: [] });
+    await emitirTermoDoEncerramento(C);
+    assert.ok(corpoDe().includes(`Dono Teste declara que a caução do contrato ${numeroPublicoContrato(C)}, de ${brl(1000)}, foi encerrada sem devolução, ${fim}.`), saida);
+    const q = quadroDe();
+    assert.ok(q.some(([a, b]) => a === "Total devolvido" && b === brl(0)), `${saida}: Total devolvido R$ 0,00`);
+    assert.ok(q.some(([a, b]) => a === "Descontos" && b === brl(1000)), `${saida}: Descontos = a caução`);
+    assert.equal(corpoDe().at(-1), "Este termo encerra a caução deste contrato.");
+  }
 });
