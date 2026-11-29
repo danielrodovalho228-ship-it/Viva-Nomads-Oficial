@@ -23,6 +23,7 @@ import { AVISOS_DA_RESPOSTA_AO_MORADOR, avisarLiberacaoIntegral } from "@/lib/ca
 import { parteIndiscutivel, prazosDaSaida } from "@/lib/caucao/prazos";
 import { TIPOS_DO_DESCONTO } from "@/lib/caucao/parecer";
 import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor";
+import { MSG_DESCONTOS_NAO_MUDAM } from "@/lib/caucao/disputa";
 import {
   MSG_JA_RESPONDIDO,
   MSG_JA_RETIRADO,
@@ -146,9 +147,11 @@ export async function retirarDescontoDaCaucao(input: { contratoId: string; itemI
   if (!ctx.dono || ctx.dono !== ctx.uid) return { ok: false, error: MSG_SO_O_DONO_RETIRA };
   const recusaQa = await recusaObservador(ctx.uid, { perfis: [ctx.dono, ctx.morador], semPerfil: ctx.morador ? 0 : 1 });
   if (recusaQa) return { ok: false, error: recusaQa };
-  const { data: prazo } = await admin.from("caucao_prazos").select("saida_em, parecer_em, devolvida_em").eq("contrato_id", input.contratoId).maybeSingle();
-  const p = prazo as { saida_em: string; parecer_em: string | null; devolvida_em: string | null } | null;
+  const { data: prazo } = await admin.from("caucao_prazos").select("saida_em, parecer_em, devolvida_em, disputa_fim_em").eq("contrato_id", input.contratoId).maybeSingle();
+  const p = prazo as { saida_em: string; parecer_em: string | null; devolvida_em: string | null; disputa_fim_em?: string | null } | null;
   if (!p || !p.parecer_em || p.devolvida_em) return { ok: false, error: MSG_RETIRADA_INDISPONIVEL };
+  // E1261 PR 3 (F27; lote 28, ponto 6): depois do acordo ou do resultado, os descontos não mudam mais.
+  if (p.disputa_fim_em) return { ok: false, error: MSG_DESCONTOS_NAO_MUDAM };
 
   // O item passa a "retirado", com a hora e a resposta que tinha. A condição pelo estado lido: se o morador respondeu entre
   // a leitura e a escrita, lê-se outra vez, e a resposta guardada é a que estava lá na hora.
@@ -168,7 +171,8 @@ export async function retirarDescontoDaCaucao(input: { contratoId: string; itemI
       .eq("contrato_id", input.contratoId)
       .eq("status", i.status)
       .select("id");
-    if (e2) return { ok: false, error: MSG_RETIRADA_NAO_GRAVOU };
+    // A guarda do banco (0374): o acordo ou o resultado entrou entre a leitura e a escrita.
+    if (e2) return { ok: false, error: (e2 as { hint?: string }).hint === "disputa_encerrada" ? MSG_DESCONTOS_NAO_MUDAM : MSG_RETIRADA_NAO_GRAVOU };
     if (mudou?.length) retirado = { ...i, valor: Number(i.valor) };
   }
   if (!retirado) return { ok: false, error: MSG_RETIRADA_NAO_GRAVOU };

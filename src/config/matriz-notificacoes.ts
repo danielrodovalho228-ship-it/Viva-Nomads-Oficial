@@ -241,6 +241,11 @@ export const MATRIZ_NOTIFICACOES = {
   caucao_respostas_do_morador: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
   caucao_descontos_valendo: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   caucao_desconto_retirado: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
+  // E1261 PR 3: os avisos da disputa (9 a 12), às duas partes conforme quem age.
+  caucao_proposta_acordo: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  caucao_acordo_registrado: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  caucao_proposta_recusada: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  caucao_resultado_registrado: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   caucao_devolucao_decidida: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   caucao_comprovante_pedido: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
   caucao_comprovante_lembrete: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },

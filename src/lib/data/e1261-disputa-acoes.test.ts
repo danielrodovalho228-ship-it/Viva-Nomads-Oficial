@@ -232,3 +232,9 @@ test("F27: depois do acordo, o dono não retira um desconto — o banco recusa, 
   assert.deepEqual(await retirarDescontoDaCaucao({ contratoId: C, itemId: "d2" }), { ok: false, error: D.MSG_DESCONTOS_NAO_MUDAM });
   assert.equal(db.banco.caucao_desconto_itens.find((i) => i.id === "d2")?.status, "aceito");
 });
+
+test("F27, a corrida: o acordo entra entre a leitura e a escrita da retirada — a guarda do banco recusa, com o mesmo texto", async () => {
+  db.antesDe("caucao_desconto_itens", "update", (b) => void Object.assign(b.caucao_prazos[0], { disputa_fim_em: new Date().toISOString(), disputa_saida: "acordo", disputa_valor: 850, disputa_registrado_papel: "morador" }));
+  assert.deepEqual(await retirarDescontoDaCaucao({ contratoId: C, itemId: "d2" }), { ok: false, error: D.MSG_DESCONTOS_NAO_MUDAM });
+  assert.equal(db.banco.caucao_desconto_itens.find((i) => i.id === "d2")?.status, "aceito");
+});
