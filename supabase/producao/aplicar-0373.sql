@@ -41,7 +41,6 @@ begin
     alter table public.caucao_desconto_itens add constraint caucao_desconto_itens_retirado_chk
       check (
         (status = 'retirado') = (retirado_em is not null)
-        and (status_antes_retirada is null or (status = 'retirado' and status_antes_retirada in ('proposto', 'aceito', 'contestado')))
       );
   end if;
 end $$;
