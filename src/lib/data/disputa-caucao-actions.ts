@@ -29,10 +29,13 @@ import { semMetadados } from "@/lib/foto-reconversao";
 import {
   MSG_ARQUIVO_NAO_SUBIU,
   MSG_DISPUTA_ENCERRADA,
+  MSG_DISPUTA_INDISPONIVEL,
+  MSG_DOCUMENTO_DO_RESULTADO_INVALIDO,
   MSG_JA_HA_PROPOSTA,
   MSG_JA_RESPONDIDA,
   MSG_NAO_REGISTROU,
   MSG_PROPRIA,
+  MSG_PROPOSTA_SEM_EFEITO,
   MSG_RESULTADO_SEM_DOCUMENTO,
   MSG_SO_AS_PARTES,
   TEXTO_ACORDO_ACEITO,
@@ -98,6 +101,15 @@ async function limites(admin: Admin, contratoId: string): Promise<{ piso: number
   return { piso: parteIndiscutivel(caucao, contam), caucao };
 }
 
+/**
+ * Lote 35, ponto B: a função recusou o valor (fora_dos_limites) porque o piso ou a caução mudaram entre a conferência do
+ * servidor e a trava. A mensagem é a do limite de agora; sem leitura, a de não registrou.
+ */
+async function msgDosLimitesDeAgora(admin: Admin, contratoId: string, valor: number): Promise<string> {
+  const lim = await limites(admin, contratoId);
+  return (lim && recusaDoValor({ valor, ...lim })) || MSG_NAO_REGISTROU;
+}
+
 async function avisar(admin: Admin, ctx: Ctx, para: Papel, contratoId: string, evento: "caucao_proposta_acordo" | "caucao_acordo_registrado" | "caucao_proposta_recusada" | "caucao_resultado_registrado", texto: string) {
   try {
     await enviar(admin, { evento, userId: para === "dono" ? ctx.dono : ctx.morador, papel: para, contratoId, url: urlDe(para, contratoId), texto, cta: "Ver a caução" });
@@ -110,7 +122,7 @@ async function avisar(admin: Admin, ctx: Ctx, para: Papel, contratoId: string, e
 export async function proporAcordoDaCaucao(input: { contratoId: string; valor: number; recusar?: string | null }): Promise<Res> {
   const ctx = await contexto(input.contratoId);
   if (ctx === "fora") return { ok: false, error: MSG_SO_AS_PARTES };
-  if (!ctx) return { ok: false, error: MSG_NAO_REGISTROU };
+  if (!ctx) return { ok: false, error: MSG_DISPUTA_INDISPONIVEL };
   const { admin } = ctx;
   const lim = await limites(admin, input.contratoId);
   if (!lim) return { ok: false, error: MSG_NAO_REGISTROU };
@@ -122,6 +134,7 @@ export async function proporAcordoDaCaucao(input: { contratoId: string; valor: n
   const { data, error } = await admin.rpc("propor_acordo_caucao", { p_contrato: input.contratoId, p_papel: ctx.papel, p_autor: ctx.uid, p_valor: Number(input.valor), p_agora: new Date().toISOString(), p_recusar: recusar });
   if (error || !data) return { ok: false, error: MSG_NAO_REGISTROU };
   const r = data as { ok: boolean; motivo?: string };
+  if (!r.ok && r.motivo === "fora_dos_limites") return { ok: false, error: await msgDosLimitesDeAgora(admin, input.contratoId, Number(input.valor)) };
   if (!r.ok) return { ok: false, error: MSG_DO_MOTIVO[r.motivo ?? ""] ?? MSG_NAO_REGISTROU };
   const quem = outro(ctx.papel);
   if (recusar && antiga) await avisar(admin, ctx, quem, input.contratoId, "caucao_proposta_recusada", textoAvisoRecusada({ valor: Number(antiga.valor) }));
@@ -133,12 +146,14 @@ export async function proporAcordoDaCaucao(input: { contratoId: string; valor: n
 export async function aceitarAcordoDaCaucao(input: { contratoId: string; propostaId: string }): Promise<Res> {
   const ctx = await contexto(input.contratoId);
   if (ctx === "fora") return { ok: false, error: MSG_SO_AS_PARTES };
-  if (!ctx) return { ok: false, error: MSG_NAO_REGISTROU };
+  if (!ctx) return { ok: false, error: MSG_DISPUTA_INDISPONIVEL };
   const { admin } = ctx;
   const agora = new Date();
   const { data, error } = await admin.rpc("aceitar_acordo_caucao", { p_contrato: input.contratoId, p_proposta: input.propostaId, p_papel: ctx.papel, p_por: ctx.uid, p_agora: agora.toISOString() });
   if (error || !data) return { ok: false, error: MSG_NAO_REGISTROU };
   const r = data as { ok: boolean; motivo?: string; valor?: number };
+  // Lote 35, ponto B: a proposta ficou fora dos limites depois de nascer (um desconto saiu); o banco recusa.
+  if (!r.ok && r.motivo === "fora_dos_limites") return { ok: false, error: MSG_PROPOSTA_SEM_EFEITO };
   if (!r.ok) return { ok: false, error: MSG_DO_MOTIVO[r.motivo ?? ""] ?? MSG_NAO_REGISTROU };
   // D22: o acordo pelo que já foi devolvido fecha a caução agora, com o termo do encerramento.
   if (await fecharSeJaDevolvido(admin, input.contratoId, agora)) await emitirTermoDoEncerramentoComRegistro(input.contratoId).catch(() => null);
@@ -156,7 +171,7 @@ export async function registrarResultadoDaCaucao(formData: FormData): Promise<Re
   const contratoId = String(formData.get("contratoId") ?? "");
   const ctx = await contexto(contratoId);
   if (ctx === "fora") return { ok: false, error: MSG_SO_AS_PARTES };
-  if (!ctx) return { ok: false, error: MSG_NAO_REGISTROU };
+  if (!ctx) return { ok: false, error: MSG_DISPUTA_INDISPONIVEL };
   const { admin } = ctx;
   const saida = String(formData.get("saida") ?? "");
   if (saida !== "vistoriador" && saida !== "juizado") return { ok: false, error: MSG_NAO_REGISTROU };
@@ -170,9 +185,9 @@ export async function registrarResultadoDaCaucao(formData: FormData): Promise<Re
   // A regra do arquivo do comprovante do E1248: PDF que abre, ou imagem da conferência, sem metadados.
   const bytes = new Uint8Array(await file.arrayBuffer());
   const v = validarComprovante(bytes, file.size);
-  if (!v.ok || (!v.imagem && !(await pdfAbre(bytes)))) return { ok: false, error: MSG_ARQUIVO_NAO_SUBIU };
+  if (!v.ok || (!v.imagem && !(await pdfAbre(bytes)))) return { ok: false, error: MSG_DOCUMENTO_DO_RESULTADO_INVALIDO };
   const limpo = v.imagem ? await semMetadados(bytes, v.tipo) : bytes;
-  if (!limpo) return { ok: false, error: MSG_ARQUIVO_NAO_SUBIU };
+  if (!limpo) return { ok: false, error: MSG_DOCUMENTO_DO_RESULTADO_INVALIDO };
   const path = `${ctx.uid}/${crypto.randomUUID()}.${v.ext}`;
   const { error: erroEnvio } = await admin.storage.from(BUCKET).upload(path, limpo, { contentType: v.tipo, upsert: false });
   if (erroEnvio) return { ok: false, error: MSG_ARQUIVO_NAO_SUBIU };
@@ -181,6 +196,7 @@ export async function registrarResultadoDaCaucao(formData: FormData): Promise<Re
   if (error || !r?.ok) {
     // O documento não ficou ligado à disputa: sai do cofre (nunca um documento solto).
     await admin.storage.from(BUCKET).remove([path]).catch(() => undefined);
+    if (!error && r?.motivo === "fora_dos_limites") return { ok: false, error: await msgDosLimitesDeAgora(admin, contratoId, valor) };
     return { ok: false, error: error || !r ? MSG_NAO_REGISTROU : (MSG_DO_MOTIVO[r.motivo ?? ""] ?? MSG_NAO_REGISTROU) };
   }
   // D22: o resultado pelo que já foi devolvido fecha a caução agora, com o termo do encerramento.

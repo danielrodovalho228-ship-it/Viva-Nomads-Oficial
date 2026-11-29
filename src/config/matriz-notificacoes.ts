@@ -246,6 +246,7 @@ export const MATRIZ_NOTIFICACOES = {
   caucao_acordo_registrado: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   caucao_proposta_recusada: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   caucao_resultado_registrado: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  caucao_proposta_sem_efeito: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   caucao_arquivamento_aviso: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   caucao_disputa_arquivada: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   caucao_devolucao_decidida: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },

@@ -169,6 +169,7 @@ export const TEMA_POR_EVENTO: Record<NotificationEvent | EventoAvulso, string> =
   caucao_acordo_registrado: "contrato",
   caucao_proposta_recusada: "contrato",
   caucao_resultado_registrado: "contrato",
+  caucao_proposta_sem_efeito: "contrato",
   caucao_arquivamento_aviso: "contrato",
   caucao_disputa_arquivada: "contrato",
   caucao_devolucao_lembrete: "contrato",

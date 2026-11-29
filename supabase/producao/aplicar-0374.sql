@@ -211,12 +211,23 @@ create unique index if not exists documentos_falhas_encerramento_aberta on publi
 -- Todo movimento limpa a marca do aviso dos 83 dias e fecha o arquivamento aberto (a retomada, com quem retomou).
 -- Os motivos: sem_disputa, encerrada, ja_ha_proposta, ja_respondida, propria, sem_proposta, sem_documento, ja_arquivada, cedo.
 
+-- Os limites do valor do fim da disputa (lote 35, ponto B): a caução é a soma das cauções confirmadas e não anuladas (a
+-- mesma conta de valorDaCaucaoRecebida); o piso, a caução menos os descontos que não foram retirados. p_sem: o item que
+-- está a sair (a guarda da retirada corre antes de a linha mudar). Só as funções da disputa a chamam.
+create or replace function public.limites_da_disputa_caucao(p_contrato uuid, p_sem uuid default null, out caucao numeric, out piso numeric)
+language sql stable security definer set search_path = public as $f$
+  select c.v, greatest(0, c.v - coalesce((select sum(i.valor) from public.caucao_desconto_itens i where i.contrato_id = p_contrato and i.status <> 'retirado' and i.id is distinct from p_sem), 0))
+  from (select coalesce(sum(valor), 0) as v from public.pagamentos_bloco where contrato_id = p_contrato and tipo = 'caucao' and confirmado_pelo_inquilino and anulado_em is null) c;
+$f$;
+revoke all on function public.limites_da_disputa_caucao(uuid, uuid) from public, anon, authenticated;
+
 -- Propor um acordo; com p_recusar, recusa essa proposta (a que a pessoa recebeu) e abre a nova, num só passo (F12).
 create or replace function public.propor_acordo_caucao(p_contrato uuid, p_papel text, p_autor uuid, p_valor numeric, p_agora timestamptz, p_recusar uuid default null)
 returns jsonb language plpgsql security definer set search_path = public as $f$
 declare
   v_prazo record;
   v_aberta record;
+  v_lim record;
   v_nova uuid;
   v_retomada boolean := false;
 begin
@@ -233,6 +244,9 @@ begin
     end if;
     return jsonb_build_object('ok', false, 'motivo', 'sem_disputa');
   end if;
+  -- Lote 35, ponto B: o valor, de novo, debaixo da trava (a conferência do servidor é só para a mensagem).
+  select caucao, piso into v_lim from public.limites_da_disputa_caucao(p_contrato);
+  if p_valor < v_lim.piso or p_valor > v_lim.caucao then return jsonb_build_object('ok', false, 'motivo', 'fora_dos_limites'); end if;
   select id, papel into v_aberta from public.caucao_propostas_acordo where contrato_id = p_contrato and status = 'aberta' for update;
   if p_recusar is null then
     if v_aberta.id is not null then return jsonb_build_object('ok', false, 'motivo', 'ja_ha_proposta'); end if;
@@ -257,6 +271,7 @@ returns jsonb language plpgsql security definer set search_path = public as $f$
 declare
   v_prazo record;
   v_proposta record;
+  v_lim record;
   v_retomada boolean := false;
 begin
   if p_contrato is null or p_proposta is null or p_agora is null or coalesce(p_papel, '') not in ('dono', 'morador') then
@@ -269,6 +284,9 @@ begin
   if not found then return jsonb_build_object('ok', false, 'motivo', 'sem_proposta'); end if;
   if v_proposta.status <> 'aberta' then return jsonb_build_object('ok', false, 'motivo', 'ja_respondida'); end if;
   if v_proposta.papel = p_papel then return jsonb_build_object('ok', false, 'motivo', 'propria'); end if;
+  -- Lote 35, ponto B: o valor da proposta conferido de novo, agora (o piso sobe quando um desconto sai).
+  select caucao, piso into v_lim from public.limites_da_disputa_caucao(p_contrato);
+  if v_proposta.valor < v_lim.piso or v_proposta.valor > v_lim.caucao then return jsonb_build_object('ok', false, 'motivo', 'fora_dos_limites'); end if;
   update public.caucao_propostas_acordo set status = 'aceita', respondida_em = p_agora, respondida_por = p_por where id = v_proposta.id;
   update public.caucao_disputa_arquivamentos set retomada_em = p_agora, retomada_papel = p_papel where contrato_id = p_contrato and retomada_em is null;
   v_retomada := found;
@@ -290,6 +308,7 @@ returns jsonb language plpgsql security definer set search_path = public as $f$
 declare
   v_prazo record;
   v_sem_efeito uuid;
+  v_lim record;
   v_retomada boolean := false;
 begin
   if p_contrato is null or p_agora is null or p_valor is null or p_valor < 0 or coalesce(p_saida, '') not in ('vistoriador', 'juizado') or coalesce(p_papel, '') not in ('dono', 'morador') then
@@ -305,6 +324,9 @@ begin
     end if;
     return jsonb_build_object('ok', false, 'motivo', 'sem_disputa');
   end if;
+  -- Lote 35, ponto B: o valor do resultado, de novo, debaixo da trava.
+  select caucao, piso into v_lim from public.limites_da_disputa_caucao(p_contrato);
+  if p_valor < v_lim.piso or p_valor > v_lim.caucao then return jsonb_build_object('ok', false, 'motivo', 'fora_dos_limites'); end if;
   update public.caucao_propostas_acordo set status = 'sem_efeito', respondida_em = p_agora where contrato_id = p_contrato and status = 'aberta' returning id into v_sem_efeito;
   update public.caucao_disputa_arquivamentos set retomada_em = p_agora, retomada_papel = p_papel where contrato_id = p_contrato and retomada_em is null;
   v_retomada := found;
@@ -361,6 +383,7 @@ declare
   v_prazo record;
   v_tem_prazo boolean;
   v_disputa boolean;
+  v_piso numeric;
 begin
   select respostas_em, disputa_fim_em into v_prazo from public.caucao_prazos where contrato_id = new.contrato_id for update;
   v_tem_prazo := found;
@@ -373,6 +396,10 @@ begin
     -- Sem contestado a ficar, a disputa acabou (I11): a proposta aberta fica sem efeito (F38).
     if not exists (select 1 from public.caucao_desconto_itens where contrato_id = new.contrato_id and id <> new.id and status = 'contestado') then
       update public.caucao_propostas_acordo set status = 'sem_efeito', respondida_em = now() where contrato_id = new.contrato_id and status = 'aberta';
+    else
+      -- Lote 35, ponto B: a retirada sobe o piso; a proposta aberta que fica abaixo dele fica sem efeito (o servidor avisa os dois).
+      select piso into v_piso from public.limites_da_disputa_caucao(new.contrato_id, new.id);
+      update public.caucao_propostas_acordo set status = 'sem_efeito', respondida_em = now() where contrato_id = new.contrato_id and status = 'aberta' and valor < v_piso;
     end if;
   end if;
   return new;

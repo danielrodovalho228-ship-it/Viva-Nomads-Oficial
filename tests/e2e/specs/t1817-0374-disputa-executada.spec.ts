@@ -89,7 +89,7 @@ test.describe("T1817 — 0374 executada: a disputa, o dossiê e o termo do encer
     expect(l.erro, "a prova dos limites corre até ao fim").toBeUndefined();
     expect.soft(l.acesso, "a conta dos limites: security definer, search_path fixo, e ninguém de fora a chama").toEqual({ securityDefiner: true, searchPath: true, anon: false, authenticated: false, servico: false });
     expect.soft(l.conta, "a caução: só as confirmadas e não anuladas; o piso: a caução menos os não retirados (sem o que sai, na retirada)").toEqual({ caucao: "1000.00", piso: "500.00", pisoSemD2: "700.00" });
-    expect.soft(l.sobePiso, "a retirada que sobe o piso acima da proposta aberta deixa-a sem efeito; a disputa continua").toEqual({ proposta: "sem_efeito", disputaContinua: true });
+    expect.soft(l.sobePiso, "a retirada que sobe o piso acima da proposta aberta deixa-a sem efeito; o piso novo conta (o retirado já não desconta); a disputa continua").toEqual({ proposta: "sem_efeito", abaixoDoNovo: { ok: false, motivo: "fora_dos_limites" }, disputaContinua: true });
     expect.soft(l.mantem, "a retirada que mantém a proposta acima do piso não mexe nela").toEqual({ proposta: "aberta" });
     expect.soft(l.aceiteAbaixo, "o aceite abaixo do piso, sem passar pelo servidor: recusado no banco, e nada fecha").toEqual({ r: { ok: false, motivo: "fora_dos_limites" }, proposta: "aberta", fim: null });
     expect.soft(l.aceiteAcima, "acima da caução, também").toEqual({ ok: false, motivo: "fora_dos_limites" });

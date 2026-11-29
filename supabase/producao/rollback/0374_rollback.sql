@@ -43,6 +43,7 @@ drop function if exists public.propor_acordo_caucao(uuid, text, uuid, numeric, t
 drop function if exists public.aceitar_acordo_caucao(uuid, uuid, text, uuid, timestamptz);
 drop function if exists public.registrar_resultado_caucao(uuid, text, numeric, text, text, uuid, timestamptz);
 drop function if exists public.arquivar_disputa_caucao(uuid, timestamptz);
+drop function if exists public.limites_da_disputa_caucao(uuid, uuid);
 
 alter table public.caucao_prazos
   drop constraint if exists caucao_prazos_disputa_fim_chk,

@@ -113,6 +113,12 @@ export const MSG_DESCONTOS_NAO_MUDAM = "Depois do acordo ou do resultado, os des
 export const MSG_NAO_REGISTROU = "Não foi possível registrar agora. Tente de novo.";
 /** Lote 27, texto 13 (aprovado; o de src/components/caucao/parecer-dono.tsx): o arquivo que não subiu. */
 export const MSG_ARQUIVO_NAO_SUBIU = "Não foi possível enviar o arquivo. Confira o tamanho e tente de novo.";
+/** Lote 35 (dúvida 9): o documento do resultado num arquivo que não serve (o texto 13 do lote 27 fica para o envio que caiu). */
+export const MSG_DOCUMENTO_DO_RESULTADO_INVALIDO = "Envie o documento do resultado em PDF (até 15 MB) ou numa imagem JPG, PNG ou WebP (até 8 MB).";
+/** Lote 35 (dúvida 9): com a chave desligada, sem prometer o que não acontece. */
+export const MSG_DISPUTA_INDISPONIVEL = "A disputa da caução não está disponível agora.";
+/** Lote 35, ponto B: o aceite de uma proposta que ficou fora dos limites (fora_dos_limites). */
+export const MSG_PROPOSTA_SEM_EFEITO = "Esta proposta ficou sem efeito: um desconto foi retirado depois dela.";
 
 /**
  * Lote 28, ponto 4 (F19): o valor do acordo e o do resultado são o total a devolver, da parte indiscutível à caução inteira,
@@ -134,6 +140,7 @@ export const ASSUNTOS_DA_DISPUTA = {
   caucao_acordo_registrado: "Acordo registrado",
   caucao_proposta_recusada: "Proposta de acordo recusada",
   caucao_resultado_registrado: "Resultado da disputa registrado",
+  caucao_proposta_sem_efeito: "Proposta de acordo sem efeito",
 } as const;
 const PapelNoAviso = (p: Papel) => (p === "dono" ? "Proprietário" : "Morador");
 /** Aviso 9, à outra parte. */
@@ -151,6 +158,11 @@ export function textoAvisoRecusada(p: { valor: number }): string {
 /** Aviso 12, à outra parte. */
 export function textoAvisoResultado(p: { de: Papel; saida: "vistoriador" | "juizado"; valor: number }): string {
   return `${PapelNoAviso(p.de)} registrou o resultado ${doResultado(p.saida)}: devolução total de ${brl(p.valor)}. O documento está no contrato. A disputa está encerrada.`;
+}
+
+/** Lote 35, ponto B: aos dois, quando a retirada de um desconto sobe o piso acima da proposta aberta. */
+export function textoAvisoPropostaSemEfeito(p: { valor: number; piso: number }): string {
+  return `A proposta de acordo de ${brl(p.valor)} ficou sem efeito: um desconto foi retirado, e a parte que ninguém discute passou a ${brl(p.piso)}. Se quiser, faça uma nova proposta.`;
 }
 
 // ——— Os avisos 13 e 14 e o estado arquivado (secção 10.4) ———

@@ -181,7 +181,7 @@ export type ProvaDa0374 = {
     erro?: string;
     acesso: { securityDefiner: boolean; searchPath: boolean; anon: boolean; authenticated: boolean; servico: boolean };
     conta: { caucao: string; piso: string; pisoSemD2: string };
-    sobePiso: { proposta: string | null; disputaContinua: boolean };
+    sobePiso: { proposta: string | null; abaixoDoNovo: R; disputaContinua: boolean };
     mantem: { proposta: string | null };
     aceiteAbaixo: { r: R; proposta: string | null; fim: string | null };
     aceiteAcima: R;
@@ -466,7 +466,7 @@ async function casosDosLimites(db: postgres.Sql): Promise<ProvaDa0374["limites"]
   await repor();
   const a = await propor("dono", 600);
   await retirar(ids.d2);
-  const sobePiso = { proposta: await estado(a.proposta as string), disputaContinua: (await fim()) === null && (await propor("dono", 700)).ok === true };
+  const sobePiso = { proposta: await estado(a.proposta as string), abaixoDoNovo: await propor("dono", 650), disputaContinua: (await fim()) === null && (await propor("dono", 700)).ok === true };
 
   // A retirada que mantém a proposta acima do piso novo não mexe nela.
   await repor();
