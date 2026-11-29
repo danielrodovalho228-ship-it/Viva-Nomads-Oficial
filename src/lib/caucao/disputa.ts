@@ -23,7 +23,7 @@ export function fimDaDisputaPelaRetirada(itens: readonly ItemDaDisputa[]): strin
   return retirados.reduce((a, b) => (Date.parse(b) > Date.parse(a) ? b : a));
 }
 
-/** O intervalo da disputa para diasDeSuspensao; null sem contestação. */
+/** O intervalo da disputa para diasDeSuspensao; null sem contestação, ou sem item contestado. */
 export function intervaloDaDisputaDoDesconto(p: {
   contestadoEm: string | null;
   encerradaEm?: string | null;
@@ -32,6 +32,8 @@ export function intervaloDaDisputaDoDesconto(p: {
   hoje?: string | null;
 }): { contestadoEm: string | null; decididoEm: string | null } | null {
   if (!p.contestadoEm) return null;
+  // Sem item contestado (agora, ou antes de ser retirado), não houve disputa: o envio com tudo aceito não suspende nada.
+  if (!p.itens.some((i) => i.status === "contestado" || (i.status === "retirado" && i.statusAntes === "contestado"))) return null;
   const fins = [p.encerradaEm ?? null, fimDaDisputaPelaRetirada(p.itens)].filter((x): x is string => !!x);
   const fim = fins.length ? fins.reduce((a, b) => (Date.parse(b) < Date.parse(a) ? b : a)) : null;
   // O meio-dia de Brasília: o dia de "hoje" não escorrega para o anterior na conta por dia de Brasília.

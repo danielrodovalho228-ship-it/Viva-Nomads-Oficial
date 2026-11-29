@@ -45,6 +45,8 @@ test("a retirada de um contestado com outro contestado a ficar não acaba a disp
 test("sem item contestado (nem retirado depois de contestado), não há disputa: nada entra na suspensão", () => {
   assert.equal(fimPelaRetirada([{ status: "aceito" }, { status: "retirado", statusAntes: "aceito", retiradoEm: "2026-12-05T14:00:00.000Z" }]), null);
   assert.equal(intervalo({ contestadoEm: null, itens: [{ status: "aceito" }] }), null, "sem contestação, sem intervalo");
+  assert.equal(intervalo({ contestadoEm: "2026-11-21T13:00:00.000Z", itens: [{ status: "aceito" }], hoje: "2026-12-11" }), null, "o envio com tudo aceito não abre disputa");
+  assert.equal(intervalo({ contestadoEm: "2026-11-21T13:00:00.000Z", itens: [{ status: "retirado", statusAntes: "aceito", retiradoEm: "2026-11-25T10:00:00.000Z" }], hoje: "2026-12-11" }), null);
 });
 
 test("o fim é o aceite ou o resultado, quando chega primeiro; a retirada depois do acordo não muda o fim", () => {

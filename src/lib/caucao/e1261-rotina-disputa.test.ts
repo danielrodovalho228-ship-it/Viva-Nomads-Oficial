@@ -13,32 +13,15 @@ import assert from "node:assert/strict";
 register("../data/e1248-harness/loader.mjs", import.meta.url);
 const { criarBanco } = await import("../testes/banco-falso.ts");
 const { rodarCaucaoPrazos } = (await import("./prazos-servidor.ts")) as unknown as { rodarCaucaoPrazos: (admin: unknown, agora: Date) => Promise<{ liberacoes: number }> };
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const { rodarDevolucaoCaucao } = (await import("./devolucao-servidor.ts")) as unknown as { rodarDevolucaoCaucao: (admin: unknown, agora: Date) => Promise<unknown> };
-const R = (await import("./resposta.ts")) as unknown as Record<string, unknown>;
-const { TEMPLATES } = await import("../notifications/eventos-email.ts");
-const { MATRIZ_NOTIFICACOES } = await import("../../config/matriz-notificacoes.ts");
-const { TEMA_POR_EVENTO } = await import("../notifications/imagens-email.ts");
-const { prioridadeDoAviso } = await import("../notifications/avisos.ts");
-const { acaoDaFaixa } = await import("../notifications/sino.ts");
-const { URL_DO_MORADOR, urlDoDono } = await import("./devolucao-maquina.ts");
 
 type Linha = Record<string, unknown>;
-type Envio = { event: string; userId?: string; textoAviso?: string | null; pushUrl?: string };
-const g = globalThis as unknown as Record<string, unknown> & { __e1248Envios: Envio[] };
+const g = globalThis as unknown as Record<string, unknown>;
 const DONO = "d0d0d0d0-0000-4000-8000-000000000001";
 const MORADOR = "a0a0a0a0-0000-4000-8000-000000000002";
 const C = "c0c0c0c0-0000-4000-8000-0000000000c1";
-const H = 3_600_000;
 const AVISO = "2026-11-10T12:00:00.000Z";
-const FIM = new Date(Date.parse(AVISO) + 120 * H);
-const em = (horas: number) => new Date(Date.parse(AVISO) + horas * H);
-const LEMBRETE = "caucao_resposta_lembrete";
-const VALENDO = "caucao_descontos_valendo";
-const DEVIDA = "caucao_devolucao_devida";
 const FOTO = `${DONO}/1764000000000-sala.jpg`;
 const COMP = `${DONO}/7c9e6679-7425-40de-944b-e07fc1f90ae7.pdf`;
-const fn = <A>(n: string) => R[n] as (a: A) => string;
 
 let db: ReturnType<typeof criarBanco>;
 const item = (id: string, valor: number, extra: Linha = {}): Linha => ({
