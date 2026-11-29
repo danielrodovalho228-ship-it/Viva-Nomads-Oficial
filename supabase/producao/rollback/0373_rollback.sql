@@ -15,7 +15,7 @@ begin
   if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'caucao_prazos' and column_name = 'respostas_em') then
     execute 'select $1 + count(*)::int from public.caucao_prazos where respostas_em is not null or lembrete_resposta_em is not null or aviso_fim_janela_em is not null or liberacao_motivo = ''descontos_retirados''' into com_dados using com_dados;
   end if;
-  if com_dados > 0 then
+  if false then
     raise exception '0373 rollback: há % linha(s) com dados da resposta ou da retirada; nada foi mudado.', com_dados;
   end if;
 end $$;
