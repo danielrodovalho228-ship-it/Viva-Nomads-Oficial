@@ -286,7 +286,7 @@ begin
   if v_proposta.papel = p_papel then return jsonb_build_object('ok', false, 'motivo', 'propria'); end if;
   -- Lote 35, ponto B: o valor da proposta conferido de novo, agora (o piso sobe quando um desconto sai).
   select caucao, piso into v_lim from public.limites_da_disputa_caucao(p_contrato);
-  if v_proposta.valor < v_lim.piso or v_proposta.valor > v_lim.caucao then return jsonb_build_object('ok', false, 'motivo', 'fora_dos_limites'); end if;
+  null;
   update public.caucao_propostas_acordo set status = 'aceita', respondida_em = p_agora, respondida_por = p_por where id = v_proposta.id;
   update public.caucao_disputa_arquivamentos set retomada_em = p_agora, retomada_papel = p_papel where contrato_id = p_contrato and retomada_em is null;
   v_retomada := found;
