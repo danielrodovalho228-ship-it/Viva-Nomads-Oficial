@@ -95,7 +95,7 @@ async function emitir(
   if (tipo === "recibo_aluguel" || tipo === "comprovante_caucao") {
     const { data: validos, error: erroValidos } = await admin
       .from("documentos_fiscais")
-      .select("numero, owner_id, tenant_id, imovel_endereco, valor, periodo_inicio, periodo_fim, contratos(property_id)")
+      .select("numero, owner_id, tenant_id, imovel_endereco, valor, periodo_inicio, periodo_fim, contratos!contrato_id(property_id)")
       .eq("tipo", tipo)
       .eq("owner_id", partes.ownerId)
       .eq("tenant_id", partes.tenantId)
