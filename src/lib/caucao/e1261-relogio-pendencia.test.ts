@@ -1,5 +1,5 @@
 /*
-  E1261 PR 4 — peças 6 e 7, a parte pura (PRONTIDAO-E1261-PR4-v4, 3.4 e 3.5; casos F10, F11, F40, D18 e D19).
+  E1261 PR 4 — peças 6 e 7, a parte pura (PRONTIDAO-E1261-PR4-v4, 3.4 e 3.5; casos F10, F11, F40, D17 e D18).
    - O relógio da disputa: aberta, conta até hoje; arquivada, até ao arquivamento; a retomada abre um intervalo novo, até ao
      encerramento seguinte (ou até hoje).
    - A pendência no regime dos itens segue o devido agora: com o dia 30 empurrado já passado, nasce se há valor a devolver
@@ -28,7 +28,7 @@ test("o relógio: aberta conta até hoje; arquivada para no arquivamento; a reto
   assert.deepEqual(intervalos({ ...base, itens: [{ status: "aceito", statusAntes: null, retiradoEm: null }], arquivamentos: [] }), [], "sem contestação, nada");
 });
 
-test("a pendência no regime dos itens segue o devido agora (F10, F11, D18, D19); sem o devido, como antes", () => {
+test("a pendência no regime dos itens segue o devido agora (F10, F11, D17, D18); sem o devido, como antes", () => {
   const f = (o: Record<string, unknown>) => estadoDosPrazos({
     saida: "2026-10-01", parecerEm: "2026-10-02", hoje: "2026-12-05", agora: new Date("2026-12-05T15:00:00.000Z"), avisoParecerEm: "2026-10-02T12:00:00.000Z", devolvidaEm: null, regimeAntigo: false, caucao: 1000,
     descontos: [{ id: "d1", valor: 300, categoria: "dano", comodo: "Sala", fotoEntrada: "f", fotoSaida: "f", comprovante: "c", status: "contestado", retiradoEm: null }, { id: "d2", valor: 200, categoria: "dano", comodo: "Sala", fotoEntrada: "f", fotoSaida: "f", comprovante: "c", status: "aceito", retiradoEm: null }],

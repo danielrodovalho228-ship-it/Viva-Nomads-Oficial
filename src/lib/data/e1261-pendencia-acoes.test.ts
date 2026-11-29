@@ -4,9 +4,9 @@
    - F10: com a disputa arquivada, o relógio para; o dia 30 empurrado passa e a pendência nasce pela parte indiscutível,
      com o aviso do atraso.
    - F40: com a disputa retomada, o relógio volta a correr: a pendência não nasce.
-   - F11 e D19: a parte indiscutível devolvida e confirmada — a marca limpa-se.
-   - D18: depois do acordo, a pendência renasce pelo que falta, e a rotina não salta a avaliação por a devolução mais
-     recente estar confirmada.
+   - F11 e D17: a parte indiscutível devolvida e confirmada — a marca limpa-se.
+   - D18 e D19: depois do acordo, a pendência renasce pelo que falta, e a rotina não salta a avaliação por a devolução
+     mais recente estar confirmada.
   Roda: node --test src/lib/data/e1261-pendencia-acoes.test.ts
 */
 process.env.NEXT_PUBLIC_CAUCAO_PRAZOS_ATIVA = "on";
@@ -91,7 +91,7 @@ test("F40: arquivada no dia 5 e retomada no dia 20, o relógio volta a correr at
   assert.equal(linha().pendencia_em, null);
 });
 
-test("F11 e D19: a parte indiscutível (R$ 500) devolvida e confirmada — a marca limpa-se, e nenhum aviso novo sai", async () => {
+test("F11 e D17: a parte indiscutível (R$ 500) devolvida e confirmada — a marca limpa-se, e nenhum aviso novo sai", async () => {
   semear({ arquivamentos: [arquivada(5)], linha: { pendencia_em: dia(40) }, acertos: [acerto("a1", 500, 45)] });
   await rodarCaucaoPrazos(db.admin, new Date());
   assert.equal(linha().pendencia_em, null, "a marca limpa-se com o devido a zero");
@@ -99,7 +99,7 @@ test("F11 e D19: a parte indiscutível (R$ 500) devolvida e confirmada — a mar
   assert.equal(atrasos().length, 0);
 });
 
-test("D18: depois do acordo de R$ 900, com R$ 500 devolvidos e confirmados, a pendência renasce pelo que falta (R$ 400) — a rotina não salta a avaliação", async () => {
+test("D18 e D19: depois do acordo de R$ 900, com R$ 500 devolvidos e confirmados, a pendência renasce pelo que falta (R$ 400) — a rotina não salta a avaliação", async () => {
   semear({ arquivamentos: [arquivada(5, 10)], linha: { disputa_fim_em: dia(10), disputa_saida: "acordo", disputa_valor: 900, disputa_registrado_papel: "morador" }, acertos: [acerto("a1", 500, 45)] });
   await rodarCaucaoPrazos(db.admin, new Date());
   assert.ok(linha().pendencia_em, "a pendência renasce pelo que falta");
