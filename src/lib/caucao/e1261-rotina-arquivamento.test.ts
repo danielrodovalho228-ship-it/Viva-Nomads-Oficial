@@ -116,7 +116,23 @@ test("o aviso 13 com o envio falhado a um: a hora fica vazia; no dia seguinte, s
   await rodarCaucaoPrazos(db.admin, dia(84));
   assert.equal(envios(AVISO_13, DONO).length, antes, "o dono, que já tem no sino, não recebe de novo");
   assert.ok(envios(AVISO_13, MORADOR).length >= 1);
+  assert.equal(envios(AVISO_13, MORADOR).at(-1)?.textoAviso, (D.textoAvisoArquivamento as (p: { arquivaEm: string }) => string)({ arquivaEm: "2027-02-12" }), "o reenvio do dia 84 diz o mesmo dia do arquivamento (a base + 90), não o de hoje + 7 (Y10)");
   assert.ok(linha().aviso_arquivamento_em);
+});
+
+test("com o aviso 13 dado no ciclo, ele não volta, mesmo que a pessoa o tire do sino (Y7)", async () => {
+  emDisputa();
+  await rodarCaucaoPrazos(db.admin, dia(83));
+  for (const a of db.banco.avisos ?? []) a.resolvido_em = dia(83).toISOString();
+  await rodarCaucaoPrazos(db.admin, dia(84));
+  assert.equal(envios(AVISO_13).length, 2);
+});
+
+test("sem item contestado, nem o aviso 13 no dia 83 (Y5)", async () => {
+  semear({ itens: [item("d1", 300, { status: "aceito" })], linha: { respostas_em: ENVIO, disputa_fim_em: null, disputa_movimento_em: null, aviso_arquivamento_em: null } });
+  db.banco.caucao_disputa_arquivamentos = [];
+  await rodarCaucaoPrazos(db.admin, dia(83));
+  assert.equal(envios(AVISO_13).length, 0);
 });
 
 test("F5: no dia 89, não arquiva; no dia 90, arquiva, e o aviso 14 aos dois, com a hora do aviso no ciclo", async () => {
