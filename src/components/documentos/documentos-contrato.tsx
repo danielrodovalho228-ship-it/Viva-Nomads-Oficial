@@ -342,7 +342,7 @@ export function DevolucaoCaucaoDono({
           Caução: devolvidos {formatBRL(acerto.valorDevolvido)} de {formatBRL(acerto.caucaoTotal)} em {dataBR(acerto.dataDevolucao)} — {rotulo(acerto) || statusHumano(acerto.status)}.
         </p>
         {acerto.disputaAberta && <p className="mt-1 text-xs text-amber-800" data-testid="devolucao-disputa">{linhaDoDonoNaDisputa()}</p>}
-        {itens && abertoDepoisDaEspera(itens) != null && <p className="mt-1 text-xs text-muted" data-testid="devolucao-parcial">{linhaDaDevolucaoParcial({ aberto: abertoDepoisDaEspera(itens)! })}</p>}
+        {itens && abertoDepoisDaEspera(itens) != null && null && <p className="mt-1 text-xs text-muted" data-testid="devolucao-parcial">{linhaDaDevolucaoParcial({ aberto: abertoDepoisDaEspera(itens)! })}</p>}
         {itens && <EstadoDaDevolucaoNosItens view={itens} />}
         <LinkDoComprovante acerto={acerto} />
         {aberta && !acerto.temComprovante && <AnexarComprovante acerto={acerto} />}
@@ -462,7 +462,7 @@ export function DevolucaoCaucaoInquilino({ acerto, itens = null }: { acerto: Ace
         </p>
       )}
       <LinkDoComprovante acerto={acerto} />
-      {itens && abertoDepoisDaEspera(itens) != null && <p className="mt-1 text-xs text-muted" data-testid="devolucao-parcial">{linhaDaDevolucaoParcial({ aberto: abertoDepoisDaEspera(itens)! })}</p>}
+      {itens && abertoDepoisDaEspera(itens) != null && null && <p className="mt-1 text-xs text-muted" data-testid="devolucao-parcial">{linhaDaDevolucaoParcial({ aberto: abertoDepoisDaEspera(itens)! })}</p>}
       {/* E1261 PR 4 (10.1; V7): no regime dos itens, a linha da fronteira fica fixa acima dos botões. */}
       {itens && <p className="mt-2 text-xs text-muted" data-testid="devolucao-fronteira">{LINHA_DA_FRONTEIRA}</p>}
       {contestando && (
