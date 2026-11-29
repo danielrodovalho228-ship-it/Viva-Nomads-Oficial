@@ -58,6 +58,32 @@ test("0374: as quatro funções — security definer, search_path fixo, só o se
   }
 });
 
+test("lote 35, ponto B: os limites conferidos de novo debaixo da trava; a retirada que sobe o piso deixa a proposta sem efeito", () => {
+  const LIMITES = "public.limites_da_disputa_caucao(uuid, uuid)";
+  for (const [nome, s] of Object.entries({ "migração": MIG, "aplicar-0374": APLICAR })) {
+    const ini = s.indexOf("create or replace function public.limites_da_disputa_caucao(");
+    assert.ok(ini > 0, `${nome}: a conta dos limites`);
+    const conta = s.slice(ini, s.indexOf("$f$;", ini) + 4);
+    assert.match(conta, /security definer set search_path = public/, `${nome}: security definer, search_path fixo`);
+    assert.match(conta, /from public\.pagamentos_bloco where contrato_id = p_contrato and tipo = 'caucao' and confirmado_pelo_inquilino and anulado_em is null/, `${nome}: a caução é a de valorDaCaucaoRecebida`);
+    assert.match(conta, /status <> 'retirado'/, `${nome}: o piso conta os descontos não retirados`);
+    assert.ok(s.includes(`revoke all on function ${LIMITES} from public, anon, authenticated;`), `${nome}: a conta fora do público`);
+    for (const f of ["propor_acordo_caucao", "aceitar_acordo_caucao", "registrar_resultado_caucao"]) {
+      const i = s.indexOf(`create or replace function public.${f}(`);
+      const corpo = s.slice(i, s.indexOf("$f$;", i) + 4);
+      const trava = corpo.indexOf("for update");
+      const conferencia = corpo.indexOf("public.limites_da_disputa_caucao(p_contrato)");
+      assert.ok(conferencia > trava && trava > 0, `${nome}: ${f} confere os limites depois de prender a linha dos prazos`);
+      assert.ok(corpo.includes("'motivo', 'fora_dos_limites'"), `${nome}: ${f} responde fora_dos_limites`);
+    }
+    const g = s.indexOf("create or replace function public.caucao_desconto_itens_retirada_na_disputa(");
+    const guarda = s.slice(g, s.indexOf("$f$;", g) + 4);
+    assert.match(guarda, /public\.limites_da_disputa_caucao\(new\.contrato_id, new\.id\)/, `${nome}: a guarda lê o piso novo, sem o item que sai`);
+    assert.match(guarda, /set status = 'sem_efeito', respondida_em = now\(\) where contrato_id = new\.contrato_id and status = 'aberta' and valor < v_piso/, `${nome}: a proposta abaixo do piso novo fica sem efeito`);
+  }
+  assert.ok(ROLLBACK.indexOf(`drop function if exists ${LIMITES};`) > ROLLBACK.indexOf("raise exception"), "o rollback tira a conta dos limites");
+});
+
 test("aplicar-0374: transação curta e registo com o nome", () => {
   assert.match(APLICAR, /^begin; set local lock_timeout = '5s';[\s\S]*commit;$/);
   assert.match(APLICAR, /insert into supabase_migrations\.schema_migrations \(version, name\) select '20261129000374', '0374_caucao_disputa_e1261' where not exists/);

@@ -49,10 +49,11 @@ const FUNCOES = {
 export const DOCUMENTOS_DE_ANTES = `
   drop table if exists public.caucao_propostas_acordo, public.caucao_disputa_arquivamentos, public.caucao_dossies cascade;
   drop function if exists public.propor_acordo_caucao(uuid, text, uuid, numeric, timestamptz, uuid), public.aceitar_acordo_caucao(uuid, uuid, text, uuid, timestamptz),
-    public.registrar_resultado_caucao(uuid, text, numeric, text, text, uuid, timestamptz), public.arquivar_disputa_caucao(uuid, timestamptz), public.caucao_desconto_itens_retirada_na_disputa() cascade;
+    public.registrar_resultado_caucao(uuid, text, numeric, text, text, uuid, timestamptz), public.arquivar_disputa_caucao(uuid, timestamptz), public.caucao_desconto_itens_retirada_na_disputa(), public.limites_da_disputa_caucao(uuid, uuid) cascade;
   drop table if exists public.documentos_falhas, public.documentos_fiscais, public.documentos_registro, public.documentos_fiscais_contador, public.caucao_acertos, public.pagamentos_bloco, public.profiles cascade;
   create table public.profiles (id uuid primary key);
-  create table public.pagamentos_bloco (id uuid primary key default gen_random_uuid());
+  create table public.pagamentos_bloco (id uuid primary key default gen_random_uuid(), contrato_id uuid, tipo text, valor numeric(12, 2) not null default 0,
+    confirmado_pelo_inquilino boolean not null default false, anulado_em timestamptz);
   create table public.caucao_acertos (id uuid primary key default gen_random_uuid());
   create table public.documentos_fiscais_contador (ano int not null, tipo text not null, ultimo int not null default 0, primary key (ano, tipo));
   create or replace function public.proximo_numero_documento(p_tipo text) returns text language plpgsql security definer set search_path = public as $$
@@ -176,6 +177,21 @@ export type ProvaDa0374 = {
     simultaneos: { oks: number; encerradas: number; erros: string[] };
   };
   retirada: { erro?: string; depoisDoAcordo: string | null; itemFicou: string | null; ultimoContestado: { proposta: string | null; movimento: boolean }; proporDepois: R };
+  limites: {
+    erro?: string;
+    acesso: { securityDefiner: boolean; searchPath: boolean; anon: boolean; authenticated: boolean; servico: boolean };
+    conta: { caucao: string; piso: string; pisoSemD2: string };
+    sobePiso: { proposta: string | null; disputaContinua: boolean };
+    mantem: { proposta: string | null };
+    aceiteAbaixo: { r: R; proposta: string | null; fim: string | null };
+    aceiteAcima: R;
+    aceiteNoPiso: R;
+    resultadoAbaixo: R;
+    resultadoAcima: R;
+    resultadoNaCaucao: R;
+    proporAbaixo: R;
+    proporAcima: R;
+  };
   rollbackComDados: Record<string, { erro: string | null; tabelas: number; registo: number; nadaMudou: boolean }>;
   rollback: { erro: string | null; colunasIguais: boolean; regrasIguais: boolean; funcoesIguais: boolean; registo: number; tabelas: number; funcoesSaem: boolean };
   aplicaDeNovo: { erro: string | null; tabelas: number };
@@ -215,6 +231,10 @@ async function semear(db: postgres.Sql, mig0372: string, mig0373: string) {
     insert into public.profiles (id) values ('${ids.dono}'), ('${ids.morador}');
     insert into public.contratos (id) values ('${ids.contrato}'), ('${ids.semDisputa}'), ('${ids.corrida}');
     insert into public.caucao_acertos (id) values ('${ids.acerto}');
+    insert into public.pagamentos_bloco (contrato_id, tipo, valor, confirmado_pelo_inquilino, anulado_em) values
+      ('${ids.contrato}', 'caucao', 600, true, null), ('${ids.contrato}', 'caucao', 400, true, null),
+      ('${ids.contrato}', 'caucao', 500, true, now()), ('${ids.contrato}', 'caucao', 300, false, null), ('${ids.contrato}', 'aluguel', 2000, true, null),
+      ('${ids.corrida}', 'caucao', 850, true, null), ('${ids.semDisputa}', 'caucao', 1000, true, null);
     insert into public.conferencias (id, contrato_id, tipo) values ('${ids.entrada}', '${ids.contrato}', 'entrada'), ('${ids.saida}', '${ids.contrato}', 'saida');
     insert into public.conferencia_itens (id, conferencia_id, parte, comodo, descricao, foto_path) values
       ('${ids.itemEntrada}', '${ids.entrada}', 'proprietario', 'Sala', 'Sofá inteiro', '${FOTO}'),
@@ -409,6 +429,74 @@ async function casosDaRetirada(db: postgres.Sql): Promise<ProvaDa0374["retirada"
   return { depoisDoAcordo, itemFicou, ultimoContestado, proporDepois };
 }
 
+/*
+  Lote 35, ponto B (ORDEM-DUET 1434): o piso conferido de novo, no banco. A caução do contrato é R$ 1.000 (as duas confirmadas e
+  não anuladas; a anulada, a por confirmar e o aluguel não contam); d1 (R$ 300) contestado e d2 (R$ 200) aceito: o piso é
+  R$ 500; retirar d2 sobe-o a R$ 700, e a disputa continua (d1 fica contestado).
+*/
+async function casosDosLimites(db: postgres.Sql): Promise<ProvaDa0374["limites"]> {
+  const repor = async () => {
+    await db.unsafe(`delete from public.caucao_propostas_acordo where contrato_id = '${ids.contrato}'; delete from public.caucao_disputa_arquivamentos where contrato_id = '${ids.contrato}';
+      update public.caucao_prazos set disputa_fim_em = null, disputa_saida = null, disputa_valor = null, disputa_documento_path = null, disputa_registrado_por = null, disputa_registrado_papel = null, disputa_proposta_id = null, disputa_movimento_em = null, aviso_arquivamento_em = null where contrato_id = '${ids.contrato}';
+      update public.caucao_desconto_itens set status = case when id = '${ids.d1}' then 'contestado' else 'aceito' end, retirado_em = null, status_antes_retirada = null where contrato_id = '${ids.contrato}';`);
+  };
+  const retirar = (id: string) => db.unsafe(`update public.caucao_desconto_itens set status_antes_retirada = status, status = 'retirado', retirado_em = now() where id = '${id}'`);
+  const propor = (papel: string, valor: number) =>
+    db`select public.propor_acordo_caucao(${ids.contrato}::uuid, ${papel}, ${papel === "dono" ? ids.dono : ids.morador}::uuid, ${valor}::numeric, ${DEPOIS}::timestamptz, null) as r`.then((x) => x[0].r as R);
+  const aceitar = (proposta: string) =>
+    db`select public.aceitar_acordo_caucao(${ids.contrato}::uuid, ${proposta}::uuid, 'morador', ${ids.morador}::uuid, ${DEPOIS}::timestamptz) as r`.then((x) => x[0].r as R);
+  const resultado = (valor: number) =>
+    db`select public.registrar_resultado_caucao(${ids.contrato}::uuid, 'juizado', ${valor}::numeric, ${DOC}, 'morador', ${ids.morador}::uuid, ${DEPOIS}::timestamptz) as r`.then((x) => x[0].r as R);
+  /** A proposta escrita direto na tabela: o aceite sem passar pelo servidor nem pela função de propor. */
+  const direta = async (valor: number) => String((await db`insert into public.caucao_propostas_acordo (contrato_id, papel, autor_id, valor, criada_em) values (${ids.contrato}::uuid, 'dono', ${ids.dono}::uuid, ${valor}::numeric, ${DEPOIS}::timestamptz) returning id`)[0].id);
+  const estado = async (id: string) => ((await db`select status from public.caucao_propostas_acordo where id = ${id}`)[0]?.status as string | undefined) ?? null;
+  const fim = async () => ((await db`select disputa_fim_em from public.caucao_prazos where contrato_id = ${ids.contrato}`)[0]?.disputa_fim_em as string | null) ?? null;
+
+  const assinatura = "public.limites_da_disputa_caucao(uuid, uuid)";
+  const [def] = await db`select prosecdef as d, coalesce(array_to_string(proconfig, ','), '') as c from pg_proc where oid = to_regprocedure(${assinatura})`;
+  const pode = async (papel: string) => (def ? Boolean((await db`select has_function_privilege(${papel}, ${assinatura}, 'execute') as p`)[0].p) : false);
+  const acesso = { securityDefiner: !!def?.d, searchPath: String(def?.c ?? "").includes("search_path=public"), anon: await pode("anon"), authenticated: await pode("authenticated"), servico: await pode("service_role") };
+
+  await repor();
+  const [c1] = await db`select caucao::text as c, piso::text as p from public.limites_da_disputa_caucao(${ids.contrato}::uuid)`;
+  const [c2] = await db`select piso::text as p from public.limites_da_disputa_caucao(${ids.contrato}::uuid, ${ids.d2}::uuid)`;
+  const conta = { caucao: String(c1.c), piso: String(c1.p), pisoSemD2: String(c2.p) };
+
+  // A retirada que sobe o piso acima da proposta aberta: a proposta fica sem efeito; a disputa continua.
+  await repor();
+  const a = await propor("dono", 600);
+  await retirar(ids.d2);
+  const sobePiso = { proposta: await estado(a.proposta as string), disputaContinua: (await fim()) === null && (await propor("dono", 700)).ok === true };
+
+  // A retirada que mantém a proposta acima do piso novo não mexe nela.
+  await repor();
+  const b = await propor("dono", 750);
+  await retirar(ids.d2);
+  const mantem = { proposta: await estado(b.proposta as string) };
+
+  // O aceite abaixo do piso, e acima da caução, recusado no banco; no piso, entra.
+  await repor();
+  const abaixo = await direta(499.99);
+  const aceiteAbaixo = { r: await aceitar(abaixo), proposta: await estado(abaixo), fim: await fim() };
+  await repor();
+  const aceiteAcima = await aceitar(await direta(1000.01));
+  await repor();
+  const aceiteNoPiso = await aceitar(await direta(500));
+
+  // O resultado externo fora dos limites, recusado no banco; a caução inteira entra.
+  await repor();
+  const resultadoAbaixo = await resultado(499.99);
+  const resultadoAcima = await resultado(1000.01);
+  const resultadoNaCaucao = await resultado(1000);
+
+  // A proposta fora dos limites, também.
+  await repor();
+  const proporAbaixo = await propor("dono", 499.99);
+  const proporAcima = await propor("dono", 1000.01);
+  await repor();
+  return { acesso, conta, sobePiso, mantem, aceiteAbaixo, aceiteAcima, aceiteNoPiso, resultadoAbaixo, resultadoAcima, resultadoNaCaucao, proporAbaixo, proporAcima };
+}
+
 async function osCasos(db: postgres.Sql, url: string, mig0372: string, mig0373: string, mig: string, apl: string, rb: string): Promise<ProvaDa0374> {
   const tentar = async (texto: string): Promise<string | null> => {
     try {
@@ -496,6 +584,7 @@ async function osCasos(db: postgres.Sql, url: string, mig0372: string, mig0373: 
 
   const funcoes = await casosDasFuncoes(db, url).catch((e: unknown) => ({ erro: e instanceof Error ? e.message : String(e) }) as ProvaDa0374["funcoes"]);
   const retirada = await casosDaRetirada(db).catch((e: unknown) => ({ erro: e instanceof Error ? e.message : String(e) }) as ProvaDa0374["retirada"]);
+  const limites = await casosDosLimites(db).catch((e: unknown) => ({ erro: e instanceof Error ? e.message : String(e) }) as ProvaDa0374["limites"]);
 
   // Rollback com dado novo, um de cada vez: falha, e nada muda.
   const rollbackComDados: ProvaDa0374["rollbackComDados"] = {};
@@ -522,9 +611,9 @@ async function osCasos(db: postgres.Sql, url: string, mig0372: string, mig0373: 
     funcoesIguais: (await funcoesDeAntes(db)) === funcoesAntes,
     registo: (await registos(db)).length,
     tabelas: await quantasTabelas(db),
-    funcoesSaem: Number((await db`select count(*)::int as n from pg_proc where proname in ('propor_acordo_caucao', 'aceitar_acordo_caucao', 'registrar_resultado_caucao', 'arquivar_disputa_caucao', 'caucao_desconto_itens_retirada_na_disputa')`)[0].n) === 0,
+    funcoesSaem: Number((await db`select count(*)::int as n from pg_proc where proname in ('propor_acordo_caucao', 'aceitar_acordo_caucao', 'registrar_resultado_caucao', 'arquivar_disputa_caucao', 'caucao_desconto_itens_retirada_na_disputa', 'limites_da_disputa_caucao')`)[0].n) === 0,
   };
   const erroDeNovo = await tentar(apl);
   const aplicaDeNovo = { erro: erroDeNovo, tabelas: await quantasTabelas(db) };
-  return { aplica, reaplica, regras: regrasR, funcoes, retirada, rollbackComDados, rollback, aplicaDeNovo };
+  return { aplica, reaplica, regras: regrasR, funcoes, retirada, limites, rollbackComDados, rollback, aplicaDeNovo };
 }

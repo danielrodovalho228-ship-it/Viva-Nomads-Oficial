@@ -99,7 +99,7 @@ const propostas = () => db.banco.caucao_propostas_acordo ?? [];
 const envios = (ev: string, uid?: string) => g.__e1248Envios.filter((e) => e.event === ev && (uid ? e.userId === uid : true));
 const diaDeBrasilia = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(d);
 
-test("os quatro eventos no catálogo, na matriz, na imagem e na prioridade (todos normais)", () => {
+test("os cinco eventos no catálogo, na matriz, na imagem e na prioridade (todos normais)", () => {
   const T = TEMPLATES as unknown as Record<string, { subject: string } | undefined>;
   const A = D.ASSUNTOS_DA_DISPUTA as unknown as Record<string, string>;
   for (const ev of Object.keys(A)) {
@@ -200,7 +200,7 @@ test("F14 e F19 no resultado: sem documento, ou com o valor fora, recusado — e
   como(MORADOR);
   assert.deepEqual(await resultado({ arquivo: null }), { ok: false, error: D.MSG_RESULTADO_SEM_DOCUMENTO });
   assert.deepEqual(await resultado({ valor: 400 }), { ok: false, error: D.msgAbaixoDoPiso({ piso: 500 } as never) });
-  assert.deepEqual(await resultado({ arquivo: new Uint8Array([1, 2, 3, 4]) }), { ok: false, error: D.MSG_ARQUIVO_NAO_SUBIU });
+  assert.deepEqual(await resultado({ arquivo: new Uint8Array([1, 2, 3, 4]) }), { ok: false, error: D.MSG_DOCUMENTO_DO_RESULTADO_INVALIDO }, "lote 35, dúvida 9: o arquivo errado tem o seu texto");
   assert.deepEqual(await resultado({ saida: "acordo" }), { ok: false, error: D.MSG_NAO_REGISTROU });
   assert.equal(db.arquivos.size, 0);
   assert.equal(linha().disputa_fim_em, null);
@@ -219,7 +219,10 @@ test("quem não é parte não age; com a chave desligada (F39), nenhuma ação r
   assert.deepEqual(await resultado(), { ok: false, error: D.MSG_SO_AS_PARTES });
   como(DONO);
   delete process.env.CAUCAO_PRAZOS_CORTE;
-  assert.equal((await propor(850)).ok, false);
+  // Lote 35, dúvida 9: com a chave desligada, o texto do coordenador (sem o "Tente de novo").
+  assert.deepEqual(await propor(850), { ok: false, error: D.MSG_DISPUTA_INDISPONIVEL });
+  assert.deepEqual(await aceitar("p1"), { ok: false, error: D.MSG_DISPUTA_INDISPONIVEL });
+  assert.deepEqual(await resultado(), { ok: false, error: D.MSG_DISPUTA_INDISPONIVEL });
   assert.equal(propostas().length, 0);
 });
 
@@ -247,7 +250,70 @@ test("o piso conta só os itens que contam: um retirado não baixa a parte indis
 
 test("o documento em PDF que não abre é recusado antes de subir, como o comprovante do E1248 (X18)", async () => {
   como(MORADOR);
-  assert.deepEqual(await resultado({ arquivo: new TextEncoder().encode("%PDF-") }), { ok: false, error: D.MSG_ARQUIVO_NAO_SUBIU });
+  assert.deepEqual(await resultado({ arquivo: new TextEncoder().encode("%PDF-") }), { ok: false, error: D.MSG_DOCUMENTO_DO_RESULTADO_INVALIDO });
   assert.equal(db.arquivos.size, 0);
   assert.equal(linha().disputa_fim_em, null);
+});
+
+/*
+  Lote 35, ponto B (ORDEM-DUET 1434): o piso só era conferido quando a proposta nascia. A caução de R$ 1.000; d1 (R$ 300)
+  contestado e d2 (R$ 200) aceito: o piso é R$ 500; retirar d2 sobe-o a R$ 700, e a disputa continua (d1 fica contestado).
+*/
+const semEfeito = (uid?: string) => envios("caucao_proposta_sem_efeito", uid);
+
+test("B1: a retirada que sobe o piso acima da proposta aberta deixa-a sem efeito e avisa os dois, com o texto do coordenador", async () => {
+  await propor(600);
+  const id = String(propostas()[0].id);
+  assert.deepEqual(await retirarDescontoDaCaucao({ contratoId: C, itemId: "d2" }), { ok: true, texto: (await import("../caucao/resposta.ts")).TEXTO_DESCONTO_RETIRADO });
+  assert.equal(propostas().find((p) => p.id === id)?.status, "sem_efeito");
+  const texto = D.textoAvisoPropostaSemEfeito({ valor: 600, piso: 700 } as never);
+  assert.equal(semEfeito(DONO)[0]?.textoAviso, texto, "o proprietário");
+  assert.equal(semEfeito(MORADOR)[0]?.textoAviso, texto, "o morador");
+  assert.equal(semEfeito().length, 2);
+  assert.equal(linha().disputa_fim_em, null, "a disputa continua: d1 segue contestado");
+  como(MORADOR);
+  assert.deepEqual(await aceitar(id), { ok: false, error: D.MSG_JA_RESPONDIDA }, "a sem efeito não se aceita");
+  assert.equal(linha().disputa_fim_em, null);
+});
+
+test("B2: a retirada que mantém a proposta acima do piso novo não mexe nela, e não há aviso de sem efeito", async () => {
+  await propor(750);
+  assert.equal((await retirarDescontoDaCaucao({ contratoId: C, itemId: "d2" })).ok, true);
+  assert.equal(propostas()[0].status, "aberta");
+  assert.equal(semEfeito().length, 0);
+  como(MORADOR);
+  assert.equal((await aceitar(String(propostas()[0].id))).ok, true, "a de R$ 750 continua a valer (piso R$ 700)");
+});
+
+test("B3: o aceite de uma proposta abaixo do piso é recusado no banco (sem passar pelo servidor), com o texto do coordenador; nada fecha", async () => {
+  semear({ propostas: [{ id: "p1", contrato_id: C, papel: "dono", autor_id: DONO, valor: 450, status: "aberta", criada_em: ENVIO, respondida_em: null, respondida_por: null }] });
+  como(MORADOR);
+  assert.deepEqual(await aceitar("p1"), { ok: false, error: D.MSG_PROPOSTA_SEM_EFEITO });
+  assert.equal(linha().disputa_fim_em, null);
+  assert.equal(propostas()[0].status, "aberta");
+  assert.equal(envios("caucao_acordo_registrado").length, 0);
+  semear({ propostas: [{ id: "p2", contrato_id: C, papel: "dono", autor_id: DONO, valor: 1000.01, status: "aberta", criada_em: ENVIO, respondida_em: null, respondida_por: null }] });
+  como(MORADOR);
+  assert.deepEqual(await aceitar("p2"), { ok: false, error: D.MSG_PROPOSTA_SEM_EFEITO }, "acima da caução, também");
+  assert.equal(linha().disputa_fim_em, null);
+});
+
+test("B4: o resultado e a proposta fora dos limites, na corrida (o piso sobe entre a conferência do servidor e a função): o banco recusa; a mensagem é a do limite de agora", async () => {
+  const retirarD2 = (b: Record<string, Linha[]>) => void Object.assign(b.caucao_desconto_itens.find((i) => i.id === "d2")!, { status: "retirado", retirado_em: new Date().toISOString(), status_antes_retirada: "aceito" });
+  db.antesDe("caucao_prazos", "rpc", retirarD2);
+  assert.deepEqual(await propor(600), { ok: false, error: D.msgAbaixoDoPiso({ piso: 700 } as never) });
+  assert.equal(propostas().length, 0);
+  semear();
+  como(MORADOR);
+  db.antesDe("caucao_prazos", "rpc", retirarD2);
+  assert.deepEqual(await resultado({ valor: 600 }), { ok: false, error: D.msgAbaixoDoPiso({ piso: 700 } as never) });
+  assert.equal(linha().disputa_fim_em, null);
+  assert.equal(db.arquivos.size, 0, "o documento sai do cofre");
+});
+
+test("B5: a retirada do último contestado (F38) acaba a disputa: a proposta fica sem efeito, mas não sai o aviso de nova proposta", async () => {
+  await propor(600);
+  assert.equal((await retirarDescontoDaCaucao({ contratoId: C, itemId: "d1" })).ok, true);
+  assert.equal(propostas()[0].status, "sem_efeito");
+  assert.equal(semEfeito().length, 0);
 });

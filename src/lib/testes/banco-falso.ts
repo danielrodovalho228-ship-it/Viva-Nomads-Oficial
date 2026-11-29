@@ -90,6 +90,11 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
             if (pz?.respostas_em != null && (l.status === "contestado" || outros.length)) {
               Object.assign(pz, { disputa_movimento_em: new Date().toISOString(), aviso_arquivamento_em: null });
               if (!outros.length) for (const pr of (banco.caucao_propostas_acordo ?? []).filter((x) => x.contrato_id === l.contrato_id && x.status === "aberta")) Object.assign(pr, { status: "sem_efeito", respondida_em: new Date().toISOString() });
+              else {
+                // Lote 35, ponto B: o piso novo, sem o item que sai; a proposta aberta abaixo dele fica sem efeito.
+                const { piso } = limitesDe(String(l.contrato_id), String(l.id));
+                for (const pr of (banco.caucao_propostas_acordo ?? []).filter((x) => x.contrato_id === l.contrato_id && x.status === "aberta" && Number(x.valor) < piso)) Object.assign(pr, { status: "sem_efeito", respondida_em: new Date().toISOString() });
+              }
             }
           }
         }
@@ -226,6 +231,7 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       if (!["dono", "morador"].includes(String(a.p_papel)) || typeof a.p_valor !== "number" || a.p_valor < 0) return { data: null, error: { code: "22023", message: "propor_acordo_caucao: proposta incoerente" } };
       const d = disputaDe(String(a.p_contrato));
       if (d.motivo) return { data: { ok: false, motivo: d.motivo }, error: null };
+      if (foraDosLimites(String(a.p_contrato), Number(a.p_valor))) return { data: { ok: false, motivo: "fora_dos_limites" }, error: null };
       const propostas = (banco.caucao_propostas_acordo ??= []);
       const aberta = propostas.find((x) => x.contrato_id === a.p_contrato && x.status === "aberta");
       const agora = String(a.p_agora);
@@ -253,6 +259,7 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       if (!p) return { data: { ok: false, motivo: "sem_proposta" }, error: null };
       if (p.status !== "aberta") return { data: { ok: false, motivo: "ja_respondida" }, error: null };
       if (p.papel === a.p_papel) return { data: { ok: false, motivo: "propria" }, error: null };
+      if (foraDosLimites(String(a.p_contrato), Number(p.valor))) return { data: { ok: false, motivo: "fora_dos_limites" }, error: null };
       const agora = String(a.p_agora);
       Object.assign(p, { status: "aceita", respondida_em: agora, respondida_por: a.p_por });
       const retomada = fecharArquivamento(String(a.p_contrato), agora, String(a.p_papel));
@@ -266,6 +273,7 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       if (!String(a.p_documento ?? "").trim()) return { data: { ok: false, motivo: "sem_documento" }, error: null };
       const d = disputaDe(String(a.p_contrato));
       if (d.motivo) return { data: { ok: false, motivo: d.motivo }, error: null };
+      if (foraDosLimites(String(a.p_contrato), Number(a.p_valor))) return { data: { ok: false, motivo: "fora_dos_limites" }, error: null };
       const agora = String(a.p_agora);
       const aberta = (banco.caucao_propostas_acordo ?? []).find((x) => x.contrato_id === a.p_contrato && x.status === "aberta");
       if (aberta) Object.assign(aberta, { status: "sem_efeito", respondida_em: agora });
@@ -305,6 +313,17 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
     },
   };
   /** A disputa do contrato, como as funções da 0374 a conferem: o motivo da recusa, ou a linha dos prazos. */
+  /** O gémeo de limites_da_disputa_caucao (0374, lote 35): a caução confirmada e não anulada; o piso sem os retirados (e sem `sem`). */
+  function limitesDe(contrato: string, sem?: string): { caucao: number; piso: number } {
+    const cent = (v: number) => Math.round(v * 100);
+    const caucao = (banco.pagamentos_bloco ?? []).filter((x) => x.contrato_id === contrato && x.tipo === "caucao" && x.confirmado_pelo_inquilino === true && x.anulado_em == null).reduce((s, x) => s + cent(Number(x.valor)), 0);
+    const descontos = (banco.caucao_desconto_itens ?? []).filter((x) => x.contrato_id === contrato && x.status !== "retirado" && x.id !== sem).reduce((s, x) => s + cent(Number(x.valor)), 0);
+    return { caucao: caucao / 100, piso: Math.max(0, caucao - descontos) / 100 };
+  }
+  function foraDosLimites(contrato: string, valor: number): boolean {
+    const { caucao, piso } = limitesDe(contrato);
+    return Math.round(valor * 100) < Math.round(piso * 100) || Math.round(valor * 100) > Math.round(caucao * 100);
+  }
   function disputaDe(contrato: string): { motivo: string | null; prazo: Linha | null } {
     const l = (banco.caucao_prazos ?? []).find((x) => x.contrato_id === contrato) ?? null;
     if (!l || l.respostas_em == null) return { motivo: "sem_disputa", prazo: l };

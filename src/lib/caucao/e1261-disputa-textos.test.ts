@@ -67,6 +67,14 @@ test("texto 5: as recusas, e o texto 13 do lote 27 para o arquivo que não subiu
   assert.equal(D.MSG_ARQUIVO_NAO_SUBIU, "Não foi possível enviar o arquivo. Confira o tamanho e tente de novo.");
 });
 
+test("lote 35: a proposta sem efeito (o aviso e a recusa no aceite) e os dois textos da dúvida 9, letra a letra", () => {
+  assert.equal((D.ASSUNTOS_DA_DISPUTA as unknown as Record<string, string>).caucao_proposta_sem_efeito, "Proposta de acordo sem efeito");
+  assert.equal(fn<{ valor: number; piso: number }>("textoAvisoPropostaSemEfeito")({ valor: 700, piso: 850 }), `A proposta de acordo de ${brl(700)} ficou sem efeito: um desconto foi retirado, e a parte que ninguém discute passou a ${brl(850)}. Se quiser, faça uma nova proposta.`);
+  assert.equal(D.MSG_PROPOSTA_SEM_EFEITO, "Esta proposta ficou sem efeito: um desconto foi retirado depois dela.");
+  assert.equal(D.MSG_DOCUMENTO_DO_RESULTADO_INVALIDO, "Envie o documento do resultado em PDF (até 15 MB) ou numa imagem JPG, PNG ou WebP (até 8 MB).");
+  assert.equal(D.MSG_DISPUTA_INDISPONIVEL, "A disputa da caução não está disponível agora.");
+});
+
 test("F19: o valor vai da parte indiscutível à caução inteira, nos dois limites incluídos; fora, a recusa de cada limite", () => {
   const lim = D.recusaDoValor as (p: { valor: number; piso: number; caucao: number }) => string | null;
   assert.equal(typeof lim, "function", "recusaDoValor existe");
@@ -87,6 +95,7 @@ test("os avisos 9 a 12 (secção 10.4, com o ajuste do lote 28) e os assuntos co
     caucao_acordo_registrado: "Acordo registrado",
     caucao_proposta_recusada: "Proposta de acordo recusada",
     caucao_resultado_registrado: "Resultado da disputa registrado",
+    caucao_proposta_sem_efeito: "Proposta de acordo sem efeito",
   });
   const proposta = fn<{ de: "dono" | "morador"; valor: number }>("textoAvisoProposta");
   assert.equal(proposta({ de: "dono", valor: 850 }), `Proprietário propôs um acordo: devolução total de ${brl(850)}. Aceite ou recuse no contrato.`);
