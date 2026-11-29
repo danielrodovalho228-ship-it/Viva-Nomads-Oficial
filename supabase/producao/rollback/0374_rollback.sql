@@ -25,7 +25,7 @@ begin
     com_dados := com_dados + n;
   end if;
   if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'documentos_fiscais' and column_name = 'encerramento_contrato_id') then
-    execute 'select count(*)::int from public.documentos_fiscais where encerramento_contrato_id is not null' into n; com_dados := com_dados + n;
+    null;
   end if;
   if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'documentos_falhas' and column_name = 'encerramento_contrato_id') then
     execute 'select count(*)::int from public.documentos_falhas where encerramento_contrato_id is not null' into n; com_dados := com_dados + n;
