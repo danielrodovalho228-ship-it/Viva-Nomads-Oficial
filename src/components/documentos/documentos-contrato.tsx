@@ -480,7 +480,7 @@ export function DevolucaoCaucaoInquilino({ acerto, itens = null }: { acerto: Ace
           </Button>
         )}
         <Button size="sm" variant="outline" disabled={ocupado} onClick={() => (contestando ? responder("contestar") : setContestando(true))}>
-          {contestando ? "Enviar a contestação" : itens ? BOTAO_NAO_RECEBI : "Não recebi / discordo"}
+          {contestando ? "Enviar a contestação" : "Não recebi / discordo"}
         </Button>
         {contestando && (
           <Button size="sm" variant="ghost" disabled={ocupado} onClick={() => setContestando(false)}>
