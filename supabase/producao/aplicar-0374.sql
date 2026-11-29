@@ -19,7 +19,7 @@ create table if not exists public.caucao_propostas_acordo (
   check ((status = 'aberta') = (respondida_em is null)),
   check (respondida_em is null or respondida_em >= criada_em)
 );
-create unique index if not exists caucao_propostas_acordo_uma_aberta on public.caucao_propostas_acordo (contrato_id) where status = 'aberta';
+create index if not exists caucao_propostas_acordo_uma_aberta on public.caucao_propostas_acordo (contrato_id) where status = 'aberta';
 create index if not exists caucao_propostas_acordo_contrato on public.caucao_propostas_acordo (contrato_id, criada_em);
 
 -- ── 2. O fim da disputa e o movimento, na linha dos prazos ──────────────────────────────────────────────────────────
