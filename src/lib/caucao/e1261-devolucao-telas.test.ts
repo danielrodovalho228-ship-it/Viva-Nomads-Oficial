@@ -95,3 +95,39 @@ test("a leitura no servidor, com a chave dentro, para as duas partes; as duas p�
   assert.match(ler("src/app/(dashboard)/dashboard/locacoes/page.tsx"), /devolucaoNosItensDosContratos\([^;]*"morador"\)/);
   assert.match(ler("src/app/(dashboard)/dashboard/locacoes/locacoes-client.tsx"), /<DevolucaoCaucaoInquilino acerto=[^>]*itens=/);
 });
+
+// ——— Peça 13 (lote 39; ORDEM-DUET 1449): o cartão encerrado sem devolução, para os dois papéis ———
+test("lote 39: o cartão encerrado sem devolução, letra a letra — o título e o corpo por origem", () => {
+  assert.equal(T.TITULO_ENCERRADA_SEM_DEVOLUCAO, "Caução encerrada sem devolução");
+  const corpo = fn<"descontos" | "acordo" | "vistoriador" | "juizado">("textoEncerradaSemDevolucao");
+  const fim = " O termo de encerramento está nos documentos do contrato.";
+  assert.equal(corpo("descontos"), `Os descontos cobrem toda a caução: não há valor a devolver.${fim}`);
+  assert.equal(corpo("acordo"), `Pelo acordo entre as partes, não há valor a devolver.${fim}`);
+  assert.equal(corpo("vistoriador"), `Pelo resultado do vistoriador parceiro, não há valor a devolver.${fim}`);
+  assert.equal(corpo("juizado"), `Pelo resultado do Juizado Especial, não há valor a devolver.${fim}`);
+  for (const o of ["descontos", "acordo", "vistoriador", "juizado"] as const) assert.doesNotMatch(corpo(o), /R\$ 0,00/);
+});
+
+test("lote 39: a origem do zero — só com a caução fechada e o valor devido zero; com o fim da disputa, a saída dele", () => {
+  const origem = T.origemDoZero as (p: { devolvida: boolean; valorDevido: number | null; fim: { saida: string; valor: number } | null }) => string | null;
+  assert.equal(typeof origem, "function");
+  assert.equal(origem({ devolvida: true, valorDevido: 0, fim: null }), "descontos");
+  for (const s of ["acordo", "vistoriador", "juizado"]) assert.equal(origem({ devolvida: true, valorDevido: 0, fim: { saida: s, valor: 0 } }), s);
+  assert.equal(origem({ devolvida: false, valorDevido: 0, fim: null }), null, "aberta: não é este cartão");
+  assert.equal(origem({ devolvida: true, valorDevido: 700, fim: null }), null, "fechada com devolução: o cartão de hoje");
+  assert.equal(origem({ devolvida: true, valorDevido: 0.001, fim: null }), "descontos", "pelos centavos");
+  assert.equal(origem({ devolvida: true, valorDevido: null, fim: null }), null);
+});
+
+test("lote 39: o componente — o cartão sem devolução nos dois papéis, no lugar da frase '{valor} devolvidos em {data}', antes dela", () => {
+  const c = ler("src/components/documentos/documentos-contrato.tsx");
+  assert.ok(c.includes("TITULO_ENCERRADA_SEM_DEVOLUCAO") && c.includes("textoEncerradaSemDevolucao"));
+  const dono = c.slice(c.indexOf("export function DevolucaoCaucaoDono"), c.indexOf("export function DevolucaoCaucaoInquilino"));
+  const morador = c.slice(c.indexOf("export function DevolucaoCaucaoInquilino"), c.indexOf("export function ConfirmarPagamentos"));
+  for (const [nome, s] of [["dono", dono], ["morador", morador]] as const) {
+    const k = s.indexOf("<EncerradaSemDevolucao");
+    assert.ok(k > 0, `${nome}: o cartão sem devolução`);
+    assert.ok(k < s.indexOf("Caução: "), `${nome}: antes da frase dos devolvidos`);
+  }
+  assert.ok(c.includes('data-testid="devolucao-encerrada-sem-devolucao"'));
+});

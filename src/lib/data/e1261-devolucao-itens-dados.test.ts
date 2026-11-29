@@ -92,3 +92,12 @@ test("a liberação integral (os descontos todos retirados): a conta é a da cau
   const v = await ler();
   assert.deepEqual({ conta: v.conta, falta: v.falta, descontos: v.descontos }, { conta: "liberacao", falta: 1000, descontos: 0 });
 });
+
+test("lote 39: fechada com devolução, o cartão de hoje (nada daqui); fechada no zero, o cartão sem devolução com a origem, aos dois", async () => {
+  semear({ itens: [item("d1", 300, "aceito")], acertos: [acerto("a1", 700, "desconto_confirmado", "2026-11-20")], prazo: { devolvida_em: "2026-11-21T12:00:00.000Z" } });
+  assert.equal((await devolucaoNosItensDosContratos([C], "dono"))[C], undefined);
+  semear({ itens: [item("d1", 1000, "contestado")], prazo: { devolvida_em: "2026-11-21T12:00:00.000Z", disputa_fim_em: "2026-11-21T12:00:00.000Z", disputa_saida: "vistoriador", disputa_valor: 0, disputa_registrado_papel: "dono" } });
+  assert.equal((await devolucaoNosItensDosContratos([C], "dono"))[C]?.semDevolucao, "vistoriador");
+  como(MORADOR);
+  assert.equal((await devolucaoNosItensDosContratos([C], "morador"))[C]?.semDevolucao, "vistoriador");
+});

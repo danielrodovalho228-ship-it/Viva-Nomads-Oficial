@@ -22,6 +22,7 @@ const disputa = (await import("./disputa-caucao-actions.ts")) as unknown as {
   registrarResultadoDaCaucao: (fd: FormData) => Promise<Resp>;
 };
 const resposta = (await import("./resposta-caucao-actions.ts")) as unknown as { responderDescontosDaCaucao: (i: { contratoId: string; respostas: { id: string; resposta: string; motivo?: string | null }[] }) => Promise<Resp> };
+const { devolucaoNosItensDosContratos } = (await import("./devolucao-itens-dados.ts")) as unknown as { devolucaoNosItensDosContratos: (ids: string[], papel: "dono" | "morador") => Promise<Record<string, { semDevolucao?: string | null }>> };
 const { rodarCaucaoPrazos } = (await import("../caucao/prazos-servidor.ts")) as unknown as { rodarCaucaoPrazos: (admin: unknown, agora: Date) => Promise<unknown> };
 
 type Linha = Record<string, unknown>;
@@ -77,10 +78,18 @@ beforeEach(() => {
   process.env.CAUCAO_PRAZOS_CORTE = "2026-01-01";
 });
 const linha = () => db.banco.caucao_prazos.find((l) => l.contrato_id === C)!;
-const fechou = () => {
+/** Lote 39: o cartão encerrado sem devolução, com a forma da origem, para os dois papéis. */
+const cartao = async (origem: string) => {
+  for (const [uid, papel] of [[DONO, "dono"], [MORADOR, "morador"]] as const) {
+    como(uid);
+    assert.equal((await devolucaoNosItensDosContratos([C], papel))[C]?.semDevolucao, origem, `lote 39: o cartão sem devolução (${papel})`);
+  }
+};
+const fechou = async (origem: string) => {
   assert.ok(linha().devolvida_em, "a caução fecha");
   assert.equal(linha().pendencia_em, null, "sem pendência");
   assert.deepEqual(g.__e1248Termos, [`encerramento:${C}`], "o termo sem devolução, um só");
+  await cartao(origem);
 };
 
 test("(iii) o acordo de R$ 0: o aceite fecha a caução e emite o termo sem devolução", async () => {
@@ -88,7 +97,7 @@ test("(iii) o acordo de R$ 0: o aceite fecha a caução e emite o termo sem devo
   assert.equal((await disputa.proporAcordoDaCaucao({ contratoId: C, valor: 0 })).ok, true);
   como(MORADOR);
   assert.equal((await disputa.aceitarAcordoDaCaucao({ contratoId: C, propostaId: String(db.banco.caucao_propostas_acordo[0].id) })).ok, true);
-  fechou();
+  await fechou("acordo");
 });
 
 test("(iii) o resultado de R$ 0: o registo fecha a caução e emite o termo sem devolução", async () => {
@@ -100,14 +109,14 @@ test("(iii) o resultado de R$ 0: o registo fecha a caução e emite o termo sem 
   fd.set("valor", "0");
   fd.set("arquivo", new File([PDF as BlobPart], "laudo.pdf", { type: "application/pdf" }));
   assert.equal((await disputa.registrarResultadoDaCaucao(fd)).ok, true);
-  fechou();
+  await fechou("juizado");
 });
 
 test("(i) o envio com tudo aceito, quando a soma é igual à caução: fecha e emite o termo; com valor a devolver, não fecha", async () => {
   semear({ itens: [item("d1", 600, "proposto"), item("d2", 400, "proposto")] });
   como(MORADOR);
   assert.equal((await resposta.responderDescontosDaCaucao({ contratoId: C, respostas: [{ id: "d1", resposta: "aceito" }, { id: "d2", resposta: "aceito" }] })).ok, true);
-  fechou();
+  await fechou("descontos");
   semear({ itens: [item("d1", 600, "proposto"), item("d2", 300, "proposto")] });
   como(MORADOR);
   assert.equal((await resposta.responderDescontosDaCaucao({ contratoId: C, respostas: [{ id: "d1", resposta: "aceito" }, { id: "d2", resposta: "aceito" }] })).ok, true);
@@ -118,7 +127,7 @@ test("(i) o envio com tudo aceito, quando a soma é igual à caução: fecha e e
 test("(ii) o fim da janela, com os itens sem resposta a valer e a cobrir a caução: a rotina fecha e emite o termo", async () => {
   semear({ itens: [item("d1", 600, "proposto"), item("d2", 400, "proposto")], horas: 6 * 24 });
   await rodarCaucaoPrazos(db.admin, new Date());
-  fechou();
+  await fechou("descontos");
 });
 
 test("com a janela aberta, nada fecha — o morador ainda pode contestar", async () => {
@@ -131,7 +140,7 @@ test("com a janela aberta, nada fecha — o morador ainda pode contestar", async
 test("o reparo: o acordo de R$ 0 ficou registado mas o fecho falhou — a rotina fecha no dia seguinte, com o termo, uma vez só", async () => {
   semear({ itens: [item("d1", 1000, "contestado")], linha: { respostas_em: new Date(Date.now() - 2 * 86_400_000).toISOString(), disputa_fim_em: new Date(Date.now() - 86_400_000).toISOString(), disputa_saida: "acordo", disputa_valor: 0, disputa_registrado_papel: "morador" } });
   await rodarCaucaoPrazos(db.admin, new Date());
-  fechou();
+  await fechou("acordo");
   await rodarCaucaoPrazos(db.admin, new Date(Date.now() + 86_400_000));
   assert.deepEqual(g.__e1248Termos, [`encerramento:${C}`], "não sai segundo termo");
 });
@@ -140,5 +149,5 @@ test("o dia 30 passa sem pendência num caso de valor devido zero (os descontos 
   const saida = new Date(Date.now() - 40 * 86_400_000).toISOString().slice(0, 10);
   semear({ itens: [item("d1", 600, "aceito"), item("d2", 400, "aceito")], saida, horas: 35 * 24, linha: { respostas_em: new Date(Date.now() - 34 * 86_400_000).toISOString() } });
   await rodarCaucaoPrazos(db.admin, new Date());
-  fechou();
+  await fechou("descontos");
 });
