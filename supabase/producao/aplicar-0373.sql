@@ -87,7 +87,6 @@ begin
       if not (v_item.id = any(v_ids)) or v_item.status <> 'proposto' then return jsonb_build_object('ok', false, 'motivo', 'lista_mudada'); end if;
     end if;
   end loop;
-  if v_ativos = 0 then return jsonb_build_object('ok', false, 'motivo', 'todos_retirados'); end if;
   if cardinality(v_ids) <> v_ativos + cardinality(v_descartados) then return jsonb_build_object('ok', false, 'motivo', 'lista_mudada'); end if;
   for v_r in select * from jsonb_array_elements(p_respostas) loop
     continue when (v_r->>'id')::uuid = any(v_descartados);
