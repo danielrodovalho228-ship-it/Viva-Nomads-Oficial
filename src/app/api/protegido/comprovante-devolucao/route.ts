@@ -6,7 +6,7 @@ import { consumirLimite, DIA } from "@/lib/limites";
 import { verificarLink } from "@/lib/protecao/visualizacao";
 import { segredoProtecao } from "@/lib/protecao/servidor";
 import { marcarImagem, marcarPdf } from "@/lib/protecao/marca";
-import { podeLerComprovante } from "@/lib/caucao/devolucao-maquina";
+import { podeLerComprovante, podeLerDocumentoDoResultado } from "@/lib/caucao/devolucao-maquina";
 
 /**
  * E1248 PR 1 — o comprovante da devolução da caução (ESPEC-E1248 v11, 2.7 e 9-A; ORDEM-1352). E1261 PR 1: e o
@@ -17,6 +17,7 @@ import { podeLerComprovante } from "@/lib/caucao/devolucao-maquina";
  *  • só pessoa logada, e só a que o link nomeia; o link expira em minutos (o mesmo link assinado da conferência);
  *  • o acerto lê-se pelo servidor, pelo caminho, e as partes pelo contrato dele;
  *  • sem link público e sem a URL do bucket: resposta inline, sem cache, com a marca de quem vê.
+ * E1261 PR 3 (F28): e o documento do resultado da disputa, que as duas partes leem.
  */
 const CABECALHOS_BASE = {
   "Cache-Control": "private, no-store, max-age=0",
@@ -52,6 +53,7 @@ export async function GET(request: Request) {
   if (eAcerto) return negar(404, "Arquivo não encontrado.");
   // E1261 PR 1: o comprovante de um item do desconto, pela mesma regra (o dono, o morador do contrato e a equipe).
   let contratoId = (acerto?.contrato_id as string | undefined) ?? null;
+  let documentoDoResultado = false;
   if (!contratoId) {
     const { data: item, error: eItem } = await admin
       .from("caucao_desconto_itens")
@@ -59,15 +61,26 @@ export async function GET(request: Request) {
       .eq("comprovante_path", v.caminho)
       .limit(1)
       .maybeSingle();
-    if (eItem || !item) return negar(404, "Arquivo não encontrado.");
-    contratoId = item.contrato_id as string;
+    if (eItem) return negar(404, "Arquivo não encontrado.");
+    contratoId = (item?.contrato_id as string | undefined) ?? null;
+  }
+  // E1261 PR 3 (F28): o documento do resultado da disputa, com a regra própria (as duas partes).
+  if (!contratoId) {
+    const { data: prazo, error: ePrazo } = await admin.from("caucao_prazos").select("contrato_id").eq("disputa_documento_path", v.caminho).maybeSingle();
+    if (ePrazo || !prazo) return negar(404, "Arquivo não encontrado.");
+    contratoId = prazo.contrato_id as string;
+    documentoDoResultado = true;
   }
   const { data: c, error: eContrato } = await admin.from("contratos").select("tenant_id, properties!inner(owner_id)").eq("id", contratoId).maybeSingle();
   if (eContrato || !c) return negar(404, "Arquivo não encontrado.");
   const dono = (c.properties as unknown as { owner_id: string | null } | null)?.owner_id ?? null;
   const morador = (c.tenant_id as string | null) ?? null;
-  const ehEquipe = user.id !== dono && user.id !== morador ? await ehAdmin(supabase, user.id) : false;
-  if (!podeLerComprovante({ uid: user.id, ehEquipe, dono, morador, caminho: v.caminho })) return negar(404, "Arquivo não encontrado.");
+  if (documentoDoResultado) {
+    if (!podeLerDocumentoDoResultado({ uid: user.id, dono, morador })) return negar(404, "Arquivo não encontrado.");
+  } else {
+    const ehEquipe = user.id !== dono && user.id !== morador ? await ehAdmin(supabase, user.id) : false;
+    if (!podeLerComprovante({ uid: user.id, ehEquipe, dono, morador, caminho: v.caminho })) return negar(404, "Arquivo não encontrado.");
+  }
 
   const { data: arquivo, error } = await admin.storage.from("conferencia").download(v.caminho);
   if (error || !arquivo) return negar(404, "Arquivo não encontrado.");
