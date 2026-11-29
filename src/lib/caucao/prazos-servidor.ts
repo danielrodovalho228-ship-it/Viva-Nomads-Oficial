@@ -7,7 +7,7 @@ import { EVENTO_DA_ROTINA, avisoDaRotina } from "@/lib/notifications/avisos-roti
 import { URL_DO_MORADOR, urlDoDono } from "./devolucao-maquina";
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
 import { contratoDoRegimeAntigo, contratoTemCaucao, diasDeSuspensao, estadoDosPrazos, pendenciaPeloAcerto, prazosDaSaida, saidaDoContrato, type ItemDesconto } from "./prazos";
-import { caucaoRecebida, diaDoCorte, gravarDevolucaoNosPrazos, valorDaCaucaoRecebida } from "./devolucao-nos-prazos";
+import { caucaoRecebida, diaDoCorte, fecharSeJaDevolvido, gravarDevolucaoNosPrazos, valorDaCaucaoRecebida } from "./devolucao-nos-prazos";
 import { ASSUNTOS_DO_PARECER, diaDoParecer, textoAvisoSaida, textoLiberacaoSemDesconto, textoLiberacaoSilencio } from "./parecer";
 import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor";
 import { textoLiberacaoRetirados } from "./resposta";
@@ -199,6 +199,15 @@ export async function rodarCaucaoPrazos(admin: SupabaseClient, agora: Date = new
     // E1248 (T5): a linha de um contrato que saiu antes do corte não ganha aviso nem pendência.
     if (l.saida_em <= corte) continue;
     resumo.contratos++;
+    // E1261 PR 4 (lote 36, 2; lote 38, C): o valor devido fixado e já coberto — o zero (os descontos a valer que cobrem a
+    // caução, ou o acordo ou o resultado de R$ 0) ou o D22 — fecha a caução hoje, com o termo, sem pendência. É o caminho do
+    // fim da janela (ii) e o reparo do fecho que falhou nos outros, como o P11. A emissão é idempotente (um termo por contrato).
+    if (await fecharSeJaDevolvido(admin, l.contrato_id, agora)) {
+      const { emitirTermoDoEncerramentoComRegistro } = await import("@/lib/fiscal/emitir");
+      await emitirTermoDoEncerramentoComRegistro(l.contrato_id).catch(() => null);
+      resumo.reparadas++;
+      continue;
+    }
     // E1248 (3.5): o acerto mais recente decide a pendência; as disputas decididas suspendem o prazo do dono.
     const { data: acertos, error: erroAcertos } = await admin
       .from("caucao_acertos")

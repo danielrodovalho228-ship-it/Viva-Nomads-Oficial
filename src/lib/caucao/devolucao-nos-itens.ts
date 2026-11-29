@@ -8,6 +8,7 @@
   O regime antigo não passa por aqui.
 */
 import { formaDoTermoDosItens, type OrigemDosDescontos, type TermoDosItens } from "../fiscal/documento.ts";
+import { prazoDeRespostaTerminou } from "./devolucao-maquina.ts";
 
 export type FimDaDisputa = { saida: "acordo" | "vistoriador" | "juizado"; valor: number } | null;
 type Item = { valor: number; status: string };
@@ -45,9 +46,25 @@ export function termoDosItensDaDevolucao(p: { acertoId: string; caucao: number; 
   return { devolvidoAntes, valorDevido, origem: origemDosDescontos({ fim: p.fim, temDescontos }) };
 }
 
-/** Lote 31 (D22): o valor devido fixa-se no que já foi devolvido — a caução encerra sem devolução nova (havendo alguma). */
+/**
+ * Lote 31 (D22): o valor devido fixa-se no que já foi devolvido — a caução encerra sem devolução nova (havendo alguma).
+ * E1261 PR 4 (lote 36, 2): com o valor devido fixado em zero, encerra também sem nenhuma devolução (o termo sem devolução).
+ */
 export function encerraSemDevolucaoNova(p: { valorDevido: number | null; total: number; n: number }): boolean {
-  return p.n > 0 && prazosFicamDevolvidos({ valorDevido: p.valorDevido, total: p.total });
+  const zero = p.valorDevido != null && centavos(p.valorDevido) === 0;
+  return (p.n > 0 || zero) && prazosFicamDevolvidos({ valorDevido: p.valorDevido, total: p.total });
+}
+
+/**
+ * E1261 PR 4 (lote 38, C): os descontos já valem — e o valor devido está fixado — quando a disputa acabou (acordo ou
+ * resultado), ou, sem item contestado, quando o morador enviou as respostas ou a janela de resposta terminou (o relógio do
+ * E1248: 5 × 24 horas da hora do aviso do parecer). Com a janela aberta, o morador ainda pode contestar: nada fecha.
+ */
+export function descontosValem(p: { fim: FimDaDisputa; itens: readonly Item[]; respostasEm: string | null; avisoParecerEm: string | null; agora: Date }): boolean {
+  if (p.fim) return true;
+  if (p.itens.some((i) => i.status === "contestado")) return false;
+  if (p.respostasEm) return true;
+  return !!p.avisoParecerEm && prazoDeRespostaTerminou(p.avisoParecerEm, p.agora);
 }
 
 /**

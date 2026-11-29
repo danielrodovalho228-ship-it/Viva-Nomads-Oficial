@@ -100,7 +100,10 @@ test("D22: o valor devido fixa-se no que já foi devolvido — a caução encerr
   assert.equal(e({ valorDevido: 700, total: 700, n: 1 }), true, "o acordo de 700 com 700 confirmados");
   assert.equal(e({ valorDevido: 900, total: 700, n: 1 }), false, "falta valor: a devolução que completa leva o termo final");
   assert.equal(e({ valorDevido: null, total: 700, n: 1 }), false);
-  assert.equal(e({ valorDevido: 0, total: 0, n: 0 }), false, "sem devolução nenhuma não há termo sem devolução nova");
+  // E1261 PR 4 (lote 36, 2; ORDEM-DUET 1447, asserção declarada): a regra "n > 0" dá lugar à regra do zero — com o valor
+  // devido fixado em zero, a caução encerra sem devolução nenhuma (o termo sem devolução).
+  assert.equal(e({ valorDevido: 0, total: 0, n: 0 }), true, "o devido zero encerra sem devolução nenhuma");
+  assert.equal(e({ valorDevido: 200, total: 0, n: 0 }), false, "com valor a devolver e nenhuma devolução, não");
 });
 
 test("a fila das falhas conhece o termo do encerramento: a chave é o contrato, e duas falhas de contratos diferentes não se fundem", async () => {

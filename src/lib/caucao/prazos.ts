@@ -164,7 +164,9 @@ export function estadoDosPrazos(f: FatosPrazo): EstadoPrazos {
   const libera = f.caucao != null && janelaEncerrada ? { valor: parteIndiscutivel(f.caucao, ativos), desde: janelaTerminou ? fimDaJanela!.toISOString() : agora.toISOString() } : null;
   if (ativos.some((d) => d.status === "contestado")) return de("em_disputa", { liberarParteIndiscutivel: libera });
   if (!janelaTerminou) return de("em_contestacao", { liberarParteIndiscutivel: libera });
-  return de("desconto_valendo", { pendenciaDevolucao: atrasada, liberarParteIndiscutivel: libera });
+  // E1261 PR 4 (lote 36, 2): com os descontos valendo a cobrir a caução, o devido é zero — a caução fecha, sem pendência.
+  const devidoZero = f.caucao != null && Math.round(f.caucao * 100) - ativos.reduce((s, d) => s + Math.round(Number(d.valor) * 100), 0) <= 0;
+  return de("desconto_valendo", { pendenciaDevolucao: atrasada && !devidoZero, liberarParteIndiscutivel: libera });
 }
 
 const diaDeBrasilia = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
