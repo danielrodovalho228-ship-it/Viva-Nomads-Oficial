@@ -140,3 +140,23 @@ test("os dezoito eventos do texto 8, em ordem de hora", () => {
   assert.ok(silencio.includes("Todos os descontos retirados: caução liberada por inteiro"));
   assert.ok(silencio.includes("Devolução confirmada pela equipe da Viva"));
 });
+
+test("o título do item retirado sai riscado no PDF: uma linha a mais no desenho da página (F34)", async () => {
+  const { PDFDocument, PDFRawStream, PDFArray, PDFRef, decodePDFRawStream } = await import("pdf-lib");
+  const linhas = async (bytes: Uint8Array) => {
+    const d = await PDFDocument.load(bytes);
+    let t = "";
+    for (const pg of d.getPages()) {
+      const c = pg.node.Contents();
+      for (const o of c instanceof PDFArray ? c.asArray() : [c]) {
+        const s = o instanceof PDFRef ? d.context.lookup(o) : o;
+        if (s instanceof PDFRawStream) t += Buffer.from(decodePDFRawStream(s).decode()).toString("latin1");
+      }
+    }
+    return (t.match(/\bl\b/g) ?? []).length;
+  };
+  const base = { titulo: "T", subtitulo: "s", quadro: [], corpo: [], rodape: [] };
+  const riscado = await gerarPdf({ ...base, secoes: [{ titulo: "Item 4: Dano, Sala, R$ 250,00", tituloRiscado: true }] } as never);
+  const normal = await gerarPdf({ ...base, secoes: [{ titulo: "Item 4: Dano, Sala, R$ 250,00" }] } as never);
+  assert.equal((await linhas(riscado)) - (await linhas(normal)), 1);
+});

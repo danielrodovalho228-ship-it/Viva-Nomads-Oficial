@@ -14,7 +14,7 @@ import { test, beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import sharp from "sharp";
-import { PDFDocument } from "pdf-lib";
+import { PDFDict, PDFDocument, PDFName } from "pdf-lib";
 
 register("../data/e1248-harness/loader.mjs", import.meta.url);
 const { criarBanco } = await import("../testes/banco-falso.ts");
@@ -138,7 +138,11 @@ test("F36 e F35: a foto WebP e o comprovante WebP entram no PDF; o arquivo corro
   assert.ok(texto.includes("Ana Locadora") && texto.includes("Bruno Morador"), "os nomes");
   assert.ok(!texto.includes("@") && !texto.includes("99999"), "nenhum contato");
   const doc = await PDFDocument.load(r.bytes);
-  assert.ok(doc.getPageCount() >= 1);
+  const desenhadas = doc.getPages().reduce((n, pg) => {
+    const x = pg.node.Resources()?.lookup(PDFName.of("XObject"));
+    return n + (x instanceof PDFDict ? x.keys().length : 0);
+  }, 0);
+  assert.equal(desenhadas, 4, "as duas fotos do item 1 (a WebP convertida), o comprovante WebP, e a saída do item 2");
   for (const [k, h] of Object.entries(guardados)) assert.equal(hash(db.arquivos.get(k)!), h, `${k} igual, byte a byte`);
 });
 
