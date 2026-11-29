@@ -30,7 +30,7 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
   const falhas = new Set<string>();
   /** As corridas (ORDEM-DUET 1361): uma mudança feita por "outra pessoa" logo antes de a operação correr, uma vez. */
   const ganchos: { tabela: string; op: string; fn: (b: Record<string, Linha[]>) => void }[] = [];
-  const antesDe = (tabela: string, op: "update" | "insert" | "upsert" | "select" | "delete", fn: (b: Record<string, Linha[]>) => void) => void ganchos.push({ tabela, op, fn });
+  const antesDe = (tabela: string, op: "update" | "insert" | "upsert" | "select" | "delete" | "rpc", fn: (b: Record<string, Linha[]>) => void) => void ganchos.push({ tabela, op, fn });
   let seq = 0;
   /** O relógio do banco (o default now() das colunas de hora), atrasado em relação ao da aplicação, em ms. */
   const relogio = { atrasoMs: 0 };
@@ -76,6 +76,23 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       }
       const alvo = linhas().filter((l) => filtros.every((f) => f(l)));
       if (op.t === "update") {
+        // O gémeo da guarda da retirada (0374, o gatilho caucao_desconto_itens_retirada_na_disputa): depois do acordo ou do
+        // resultado, a retirada é recusada inteira; numa disputa, conta como movimento, e sem contestado a ficar a proposta
+        // aberta fica sem efeito.
+        if (nome === "caucao_desconto_itens" && op.v.status === "retirado") {
+          for (const l of alvo.filter((x) => x.status !== "retirado")) {
+            const pz = (banco.caucao_prazos ?? []).find((x) => x.contrato_id === l.contrato_id);
+            if (pz?.disputa_fim_em != null) return { data: null, error: { code: "P0001", message: "caucao: depois do acordo ou do resultado, os descontos não mudam", hint: "disputa_encerrada" } as { code: string; message: string } };
+          }
+          for (const l of alvo.filter((x) => x.status !== "retirado")) {
+            const pz = (banco.caucao_prazos ?? []).find((x) => x.contrato_id === l.contrato_id);
+            const outros = linhas().filter((x) => x.contrato_id === l.contrato_id && x.id !== l.id && x.status === "contestado" && !alvo.includes(x));
+            if (pz?.respostas_em != null && (l.status === "contestado" || outros.length)) {
+              Object.assign(pz, { disputa_movimento_em: new Date().toISOString(), aviso_arquivamento_em: null });
+              if (!outros.length) for (const pr of (banco.caucao_propostas_acordo ?? []).filter((x) => x.contrato_id === l.contrato_id && x.status === "aberta")) Object.assign(pr, { status: "sem_efeito", respondida_em: new Date().toISOString() });
+            }
+          }
+        }
         for (const l of alvo) Object.assign(l, op.v);
         return { data: alvo.map(projetar), error: null };
       }
@@ -200,7 +217,77 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       Object.assign(l, { respostas_em: String(a.p_agora), atualizado_em: String(a.p_agora) });
       return { data: { ok: true, aceitos, contestados, descartados }, error: null };
     },
+    // As três funções da disputa (0374, E1261 PR 3): os gémeos das que a t1817 prova no Postgres. Cada uma confere que a
+    // disputa existe e não acabou, e grava tudo ou nada; todo movimento limpa o aviso dos 83 dias e fecha o arquivamento
+    // aberto. O gancho de "caucao_prazos"/"rpc" corre antes, como a corrida de outra pessoa.
+    propor_acordo_caucao: (a) => {
+      const g = ganchos.findIndex((x) => x.tabela === "caucao_prazos" && x.op === "rpc");
+      if (g >= 0) ganchos.splice(g, 1)[0].fn(banco);
+      if (!["dono", "morador"].includes(String(a.p_papel)) || typeof a.p_valor !== "number" || a.p_valor < 0) return { data: null, error: { code: "22023", message: "propor_acordo_caucao: proposta incoerente" } };
+      const d = disputaDe(String(a.p_contrato));
+      if (d.motivo) return { data: { ok: false, motivo: d.motivo }, error: null };
+      const propostas = (banco.caucao_propostas_acordo ??= []);
+      const aberta = propostas.find((x) => x.contrato_id === a.p_contrato && x.status === "aberta");
+      const agora = String(a.p_agora);
+      if (a.p_recusar == null) {
+        if (aberta) return { data: { ok: false, motivo: "ja_ha_proposta" }, error: null };
+      } else {
+        if (!aberta || aberta.id !== a.p_recusar) return { data: { ok: false, motivo: "ja_respondida" }, error: null };
+        if (aberta.papel === a.p_papel) return { data: { ok: false, motivo: "propria" }, error: null };
+        Object.assign(aberta, { status: "recusada", respondida_em: agora, respondida_por: a.p_autor });
+      }
+      const nova = { id: globalThis.crypto.randomUUID(), contrato_id: a.p_contrato, papel: a.p_papel, autor_id: a.p_autor, valor: a.p_valor, status: "aberta", criada_em: agora, respondida_em: null, respondida_por: null };
+      propostas.push(nova);
+      const retomada = fecharArquivamento(String(a.p_contrato), agora, String(a.p_papel));
+      Object.assign(d.prazo!, { disputa_movimento_em: agora, aviso_arquivamento_em: null, atualizado_em: agora });
+      return { data: { ok: true, proposta: nova.id, recusada: a.p_recusar == null ? null : aberta!.id, retomada }, error: null };
+    },
+    aceitar_acordo_caucao: (a) => {
+      const g = ganchos.findIndex((x) => x.tabela === "caucao_prazos" && x.op === "rpc");
+      if (g >= 0) ganchos.splice(g, 1)[0].fn(banco);
+      if (!["dono", "morador"].includes(String(a.p_papel)) || !a.p_proposta) return { data: null, error: { code: "22023", message: "aceitar_acordo_caucao: aceite incoerente" } };
+      const l = (banco.caucao_prazos ?? []).find((x) => x.contrato_id === a.p_contrato);
+      if (!l || l.respostas_em == null) return { data: { ok: false, motivo: "sem_disputa" }, error: null };
+      if (l.disputa_fim_em != null || l.devolvida_em != null) return { data: { ok: false, motivo: "encerrada" }, error: null };
+      const p = (banco.caucao_propostas_acordo ?? []).find((x) => x.id === a.p_proposta && x.contrato_id === a.p_contrato);
+      if (!p) return { data: { ok: false, motivo: "sem_proposta" }, error: null };
+      if (p.status !== "aberta") return { data: { ok: false, motivo: "ja_respondida" }, error: null };
+      if (p.papel === a.p_papel) return { data: { ok: false, motivo: "propria" }, error: null };
+      const agora = String(a.p_agora);
+      Object.assign(p, { status: "aceita", respondida_em: agora, respondida_por: a.p_por });
+      const retomada = fecharArquivamento(String(a.p_contrato), agora, String(a.p_papel));
+      Object.assign(l, { disputa_fim_em: agora, disputa_saida: "acordo", disputa_valor: p.valor, disputa_registrado_por: a.p_por, disputa_registrado_papel: a.p_papel, disputa_proposta_id: p.id, disputa_movimento_em: agora, aviso_arquivamento_em: null, atualizado_em: agora });
+      return { data: { ok: true, valor: p.valor, proposta: p.id, retomada }, error: null };
+    },
+    registrar_resultado_caucao: (a) => {
+      const g = ganchos.findIndex((x) => x.tabela === "caucao_prazos" && x.op === "rpc");
+      if (g >= 0) ganchos.splice(g, 1)[0].fn(banco);
+      if (!["vistoriador", "juizado"].includes(String(a.p_saida)) || !["dono", "morador"].includes(String(a.p_papel)) || typeof a.p_valor !== "number" || a.p_valor < 0) return { data: null, error: { code: "22023", message: "registrar_resultado_caucao: resultado incoerente" } };
+      if (!String(a.p_documento ?? "").trim()) return { data: { ok: false, motivo: "sem_documento" }, error: null };
+      const d = disputaDe(String(a.p_contrato));
+      if (d.motivo) return { data: { ok: false, motivo: d.motivo }, error: null };
+      const agora = String(a.p_agora);
+      const aberta = (banco.caucao_propostas_acordo ?? []).find((x) => x.contrato_id === a.p_contrato && x.status === "aberta");
+      if (aberta) Object.assign(aberta, { status: "sem_efeito", respondida_em: agora });
+      const retomada = fecharArquivamento(String(a.p_contrato), agora, String(a.p_papel));
+      Object.assign(d.prazo!, { disputa_fim_em: agora, disputa_saida: a.p_saida, disputa_valor: a.p_valor, disputa_documento_path: String(a.p_documento).trim(), disputa_registrado_por: a.p_por, disputa_registrado_papel: a.p_papel, disputa_movimento_em: agora, aviso_arquivamento_em: null, atualizado_em: agora });
+      return { data: { ok: true, sem_efeito: aberta?.id ?? null, retomada }, error: null };
+    },
   };
+  /** A disputa do contrato, como as funções da 0374 a conferem: o motivo da recusa, ou a linha dos prazos. */
+  function disputaDe(contrato: string): { motivo: string | null; prazo: Linha | null } {
+    const l = (banco.caucao_prazos ?? []).find((x) => x.contrato_id === contrato) ?? null;
+    if (!l || l.respostas_em == null) return { motivo: "sem_disputa", prazo: l };
+    if (l.disputa_fim_em != null || l.devolvida_em != null) return { motivo: "encerrada", prazo: l };
+    const itens = (banco.caucao_desconto_itens ?? []).filter((i) => i.contrato_id === contrato);
+    if (!itens.some((i) => i.status === "contestado")) return { motivo: itens.some((i) => i.status === "retirado" && i.status_antes_retirada === "contestado") ? "encerrada" : "sem_disputa", prazo: l };
+    return { motivo: null, prazo: l };
+  }
+  function fecharArquivamento(contrato: string, agora: string, papel: string): boolean {
+    const aberto = (banco.caucao_disputa_arquivamentos ?? []).find((x) => x.contrato_id === contrato && x.retomada_em == null);
+    if (aberto) Object.assign(aberto, { retomada_em: agora, retomada_papel: papel });
+    return !!aberto;
+  }
   const rpc = async (nome?: string, args?: Record<string, unknown>) => {
     if (nome && falhas.has(`rpc:${nome}`)) return { data: null, error: { code: "XX000", message: `falha forçada em rpc:${nome}` } };
     return nome && funcoes[nome] ? funcoes[nome](args ?? {}) : { data: null, error: null };
