@@ -287,7 +287,7 @@ begin
   update public.caucao_disputa_arquivamentos set retomada_em = p_agora, retomada_papel = p_papel where contrato_id = p_contrato and retomada_em is null;
   v_retomada := found;
   update public.caucao_prazos
-     set disputa_fim_em = p_agora, disputa_saida = 'acordo', disputa_valor = v_proposta.valor, disputa_registrado_por = p_por,
+     set disputa_fim_em = p_agora, disputa_saida = 'acordo', disputa_valor = 0, disputa_registrado_por = p_por,
          disputa_registrado_papel = p_papel, disputa_proposta_id = v_proposta.id, disputa_movimento_em = p_agora,
          aviso_arquivamento_em = null, atualizado_em = p_agora
    where contrato_id = p_contrato;
