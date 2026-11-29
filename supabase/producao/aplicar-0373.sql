@@ -90,7 +90,6 @@ begin
   if v_ativos = 0 then return jsonb_build_object('ok', false, 'motivo', 'todos_retirados'); end if;
   if cardinality(v_ids) <> v_ativos + cardinality(v_descartados) then return jsonb_build_object('ok', false, 'motivo', 'lista_mudada'); end if;
   for v_r in select * from jsonb_array_elements(p_respostas) loop
-    continue when (v_r->>'id')::uuid = any(v_descartados);
     if v_r->>'resposta' = 'aceito' then
       update public.caucao_desconto_itens set status = 'aceito' where id = (v_r->>'id')::uuid and contrato_id = p_contrato;
       v_aceitos := v_aceitos + 1;
