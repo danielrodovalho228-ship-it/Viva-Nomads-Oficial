@@ -74,7 +74,7 @@ begin
     if (v_r->>'id')::uuid = any(v_ids) then return jsonb_build_object('ok', false, 'motivo', 'lista_mudada'); end if;
     v_ids := v_ids || (v_r->>'id')::uuid;
   end loop;
-  select parecer_em, aviso_parecer_em, respostas_em, devolvida_em into v_prazo from public.caucao_prazos where contrato_id = p_contrato for update;
+  select parecer_em, aviso_parecer_em, respostas_em, devolvida_em into v_prazo from public.caucao_prazos where contrato_id = p_contrato;
   if not found or v_prazo.parecer_em is null or v_prazo.devolvida_em is not null then return jsonb_build_object('ok', false, 'motivo', 'sem_parecer'); end if;
   if v_prazo.respostas_em is not null then return jsonb_build_object('ok', false, 'motivo', 'ja_respondido'); end if;
   if v_prazo.aviso_parecer_em is not null and p_agora >= v_prazo.aviso_parecer_em + interval '120 hours' then return jsonb_build_object('ok', false, 'motivo', 'fora_do_prazo'); end if;
