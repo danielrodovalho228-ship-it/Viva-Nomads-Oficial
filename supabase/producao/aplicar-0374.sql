@@ -77,8 +77,7 @@ create table if not exists public.caucao_dossies (
   hash_sha256 text not null check (hash_sha256 ~ '^[0-9a-f]{64}$'),
   gerado_em timestamptz not null default now(),
   gerado_por uuid references auth.users (id) on delete set null,
-  unique (contrato_id, versao),
-  unique (contrato_id, marca_linha_do_tempo)
+  unique (contrato_id, versao)
 );
 
 -- O contador e o prefixo do dossiê (a função e a regra de hoje são as da 0216, mais o DOS).
