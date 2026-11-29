@@ -273,6 +273,18 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       Object.assign(d.prazo!, { disputa_fim_em: agora, disputa_saida: a.p_saida, disputa_valor: a.p_valor, disputa_documento_path: String(a.p_documento).trim(), disputa_registrado_por: a.p_por, disputa_registrado_papel: a.p_papel, disputa_movimento_em: agora, aviso_arquivamento_em: null, atualizado_em: agora });
       return { data: { ok: true, sem_efeito: aberta?.id ?? null, retomada }, error: null };
     },
+    arquivar_disputa_caucao: (a) => {
+      const d = disputaDe(String(a.p_contrato));
+      if (d.motivo) return { data: { ok: false, motivo: d.motivo }, error: null };
+      const arq = (banco.caucao_disputa_arquivamentos ??= []);
+      if (arq.some((x) => x.contrato_id === a.p_contrato && x.retomada_em == null)) return { data: { ok: false, motivo: "ja_arquivada" }, error: null };
+      const brasilia = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
+      const base = String(d.prazo!.disputa_movimento_em ?? d.prazo!.respostas_em);
+      const dias = Math.round((Date.parse(brasilia(String(a.p_agora)) + "T00:00:00Z") - Date.parse(brasilia(base) + "T00:00:00Z")) / 86_400_000);
+      if (dias < 90) return { data: { ok: false, motivo: "cedo" }, error: null };
+      arq.push({ id: globalThis.crypto.randomUUID(), contrato_id: a.p_contrato, arquivada_em: String(a.p_agora), avisado_em: null, retomada_em: null, retomada_papel: null });
+      return { data: { ok: true }, error: null };
+    },
   };
   /** A disputa do contrato, como as funções da 0374 a conferem: o motivo da recusa, ou a linha dos prazos. */
   function disputaDe(contrato: string): { motivo: string | null; prazo: Linha | null } {
