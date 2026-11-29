@@ -204,7 +204,6 @@ begin
      or (new.acerto_id is not null and new.acerto_id is distinct from old.acerto_id)
      or (new.owner_id is not null and new.owner_id is distinct from old.owner_id)
      or (new.tenant_id is not null and new.tenant_id is distinct from old.tenant_id)
-     or (new.encerramento_contrato_id is not null and new.encerramento_contrato_id is distinct from old.encerramento_contrato_id)
   then
     raise exception 'documento emitido não pode ser alterado' using errcode = '42501';
   end if;
