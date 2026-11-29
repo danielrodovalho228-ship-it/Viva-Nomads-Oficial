@@ -272,7 +272,8 @@ test("B1: a retirada que sobe o piso acima da proposta aberta deixa-a sem efeito
   assert.equal(semEfeito().length, 2);
   assert.equal(linha().disputa_fim_em, null, "a disputa continua: d1 segue contestado");
   como(MORADOR);
-  assert.deepEqual(await aceitar(id), { ok: false, error: D.MSG_JA_RESPONDIDA }, "a sem efeito não se aceita");
+  // E1261 PR 4 (lote 38, 5; asserção declarada): a sem efeito tem a sua recusa, sem a causa (o aviso da hora já a disse).
+  assert.deepEqual(await aceitar(id), { ok: false, error: D.MSG_SEM_EFEITO_NAO_SE_ACEITA }, "a sem efeito não se aceita");
   assert.equal(linha().disputa_fim_em, null);
 });
 
@@ -285,16 +286,22 @@ test("B2: a retirada que mantém a proposta acima do piso novo não mexe nela, e
   assert.equal((await aceitar(String(propostas()[0].id))).ok, true, "a de R$ 750 continua a valer (piso R$ 700)");
 });
 
-test("B3: o aceite de uma proposta abaixo do piso é recusado no banco (sem passar pelo servidor), com o texto do coordenador; nada fecha", async () => {
+test("B3: o aceite de uma proposta abaixo do piso é recusado no banco (sem passar pelo servidor); a proposta fica sem efeito e os dois são avisados (lote 36, 3); nada fecha", async () => {
   semear({ propostas: [{ id: "p1", contrato_id: C, papel: "dono", autor_id: DONO, valor: 450, status: "aberta", criada_em: ENVIO, respondida_em: null, respondida_por: null }] });
   como(MORADOR);
+  // E1261 PR 4 (asserção declarada): o texto do lote 35 dá lugar ao do lote 36, e a proposta deixa de ficar aberta.
   assert.deepEqual(await aceitar("p1"), { ok: false, error: D.MSG_PROPOSTA_SEM_EFEITO });
   assert.equal(linha().disputa_fim_em, null);
-  assert.equal(propostas()[0].status, "aberta");
+  assert.equal(propostas()[0].status, "sem_efeito", "a proposta fora dos limites fica sem efeito");
   assert.equal(envios("caucao_acordo_registrado").length, 0);
+  const aviso = D.textoAvisoPropostaSemEfeitoNoAceite({ valor: 450, piso: 500, caucao: 1000 } as never);
+  assert.equal(semEfeito(DONO)[0]?.textoAviso, aviso, "o proprietário");
+  assert.equal(semEfeito(MORADOR)[0]?.textoAviso, aviso, "o morador");
+  assert.deepEqual(await aceitar("p1"), { ok: false, error: D.MSG_SEM_EFEITO_NAO_SE_ACEITA }, "depois, a sem efeito tem a sua recusa");
   semear({ propostas: [{ id: "p2", contrato_id: C, papel: "dono", autor_id: DONO, valor: 1000.01, status: "aberta", criada_em: ENVIO, respondida_em: null, respondida_por: null }] });
   como(MORADOR);
   assert.deepEqual(await aceitar("p2"), { ok: false, error: D.MSG_PROPOSTA_SEM_EFEITO }, "acima da caução, também");
+  assert.equal(propostas()[0].status, "sem_efeito");
   assert.equal(linha().disputa_fim_em, null);
 });
 
@@ -370,4 +377,14 @@ test("A3/A14 (ORDEM-DUET 1441): a fração de centavo (R$ 500,005) é recusada p
   assert.equal(chamadas, 0, "nenhuma das funções foi chamada");
   assert.equal(db.arquivos.size, 0, "o documento não subiu");
   assert.equal(linha().disputa_fim_em, null);
+});
+
+test("lote 38, 5: a recusa no aceite pelo estado da proposta — aceita ou recusada, 'já foi respondida'; sem efeito, a sua", async () => {
+  semear({ propostas: [
+    { id: "r1", contrato_id: C, papel: "dono", autor_id: DONO, valor: 700, status: "recusada", criada_em: ENVIO, respondida_em: ENVIO, respondida_por: MORADOR },
+    { id: "s1", contrato_id: C, papel: "dono", autor_id: DONO, valor: 700, status: "sem_efeito", criada_em: ENVIO, respondida_em: ENVIO, respondida_por: null },
+  ] });
+  como(MORADOR);
+  assert.deepEqual(await aceitar("r1"), { ok: false, error: D.MSG_JA_RESPONDIDA });
+  assert.deepEqual(await aceitar("s1"), { ok: false, error: D.MSG_SEM_EFEITO_NAO_SE_ACEITA });
 });
