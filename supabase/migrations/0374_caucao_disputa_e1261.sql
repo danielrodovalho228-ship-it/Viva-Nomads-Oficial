@@ -319,7 +319,7 @@ begin
     end if;
     return jsonb_build_object('ok', false, 'motivo', 'sem_disputa');
   end if;
-  update public.caucao_propostas_acordo set status = 'sem_efeito', respondida_em = p_agora where contrato_id = p_contrato and status = 'aberta' returning id into v_sem_efeito;
+  null;
   update public.caucao_disputa_arquivamentos set retomada_em = p_agora, retomada_papel = p_papel where contrato_id = p_contrato and retomada_em is null;
   v_retomada := found;
   update public.caucao_prazos
