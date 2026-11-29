@@ -274,7 +274,7 @@ begin
   v_retomada := found;
   update public.caucao_prazos
      set disputa_fim_em = p_agora, disputa_saida = 'acordo', disputa_valor = v_proposta.valor, disputa_registrado_por = p_por,
-         disputa_registrado_papel = p_papel, disputa_proposta_id = v_proposta.id, disputa_movimento_em = p_agora,
+         disputa_registrado_papel = v_proposta.papel, disputa_proposta_id = v_proposta.id, disputa_movimento_em = p_agora,
          aviso_arquivamento_em = null, atualizado_em = p_agora
    where contrato_id = p_contrato;
   return jsonb_build_object('ok', true, 'valor', v_proposta.valor, 'proposta', v_proposta.id, 'retomada', v_retomada);
