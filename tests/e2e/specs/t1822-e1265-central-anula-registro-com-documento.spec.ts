@@ -144,8 +144,10 @@ test.describe("T1822 — E1265: a Central anula um registro confirmado com o seu
     expect(ev.length, "um evento na trilha").toBe(1);
     expect(ev[0].dados).toMatchObject({ caminho: "central", pagamento_id: ids.pagamento, documento: doc.numero, motivo: MOTIVO_CENTRAL });
     expect(String(ev[0].dados.chamado ?? "")).toMatch(/^VN-\d+$/);
-    const { data: avisos } = await adm().from("avisos").select("titulo").eq("usuario_id", ids.inq!);
-    expect((avisos ?? []).map((a) => a.titulo as string).some((t) => t.startsWith(`A equipe da Viva anulou, a pedido do proprietário, o registro ${doc.numero}`)), "o aviso ao morador").toBe(true);
+    // O aviso ao morador (como na t1800: pelo começo do título — o guarda de contato pode mascarar os dígitos do número).
+    await expect
+      .poll(async () => ((await adm().from("avisos").select("titulo").eq("usuario_id", ids.inq!).ilike("titulo", "A equipe da Viva anulou, a pedido do proprietário, o registro%")).data ?? []).length, { timeout: 20_000, message: "o aviso ao morador" })
+      .toBe(1);
 
     // Outra vez: já anulado, e nada muda.
     await p.reload({ waitUntil: "domcontentloaded" });
