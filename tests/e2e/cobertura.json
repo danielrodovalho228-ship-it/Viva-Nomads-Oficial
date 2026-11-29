@@ -3949,7 +3949,9 @@
         "proprietario",
         "inquilino"
       ],
-      "specs": []
+      "specs": [
+        "t1818-e1261-disputa-pela-tela"
+      ]
     }
   },
   "actions": {
@@ -8000,21 +8002,27 @@
         "proprietario",
         "inquilino"
       ],
-      "specs": []
+      "specs": [
+        "t1818-e1261-disputa-pela-tela"
+      ]
     },
     "src/lib/data/disputa-caucao-actions.ts#aceitarAcordoDaCaucao": {
       "personas": [
         "proprietario",
         "inquilino"
       ],
-      "specs": []
+      "specs": [
+        "t1818-e1261-disputa-pela-tela"
+      ]
     },
     "src/lib/data/disputa-caucao-actions.ts#registrarResultadoDaCaucao": {
       "personas": [
         "proprietario",
         "inquilino"
       ],
-      "specs": []
+      "specs": [
+        "t1818-e1261-disputa-pela-tela"
+      ]
     }
   }
 }
