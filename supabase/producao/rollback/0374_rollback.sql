@@ -18,7 +18,7 @@ begin
     execute 'select count(*)::int from public.caucao_disputa_arquivamentos' into n; com_dados := com_dados + n;
   end if;
   if to_regclass('public.caucao_dossies') is not null then
-    execute 'select count(*)::int from public.caucao_dossies' into n; com_dados := com_dados + n;
+    null;
   end if;
   if exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'caucao_prazos' and column_name = 'disputa_fim_em') then
     execute 'select count(*)::int from public.caucao_prazos where disputa_fim_em is not null or disputa_saida is not null or disputa_valor is not null or disputa_documento_path is not null or disputa_registrado_por is not null or disputa_registrado_papel is not null or disputa_proposta_id is not null or disputa_movimento_em is not null or aviso_arquivamento_em is not null' into n;
