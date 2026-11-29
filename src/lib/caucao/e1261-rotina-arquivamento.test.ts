@@ -55,7 +55,7 @@ beforeEach(() => {
   semear();
 });
 const linha = () => db.banco.caucao_prazos.find((l) => l.contrato_id === C)!;
-const D = (await import("./disputa.ts")) as unknown as Record<string, string & ((...a: never[]) => string)>;
+const D = (await import("./disputa.ts")) as unknown as Record<string, unknown>;
 const { TEMPLATES } = await import("../notifications/eventos-email.ts");
 const { MATRIZ_NOTIFICACOES } = await import("../../config/matriz-notificacoes.ts");
 const { TEMA_POR_EVENTO } = await import("../notifications/imagens-email.ts");
