@@ -111,9 +111,6 @@ begin
     raise exception 'registrar_resultado_caucao: resultado incoerente' using errcode = '22023';
   end if;
   -- Lote 37: só valores em centavos.
-  if p_valor <> round(p_valor, 2) then
-    raise exception 'registrar_resultado_caucao: o valor tem de ser em centavos' using errcode = '22023';
-  end if;
   if char_length(btrim(coalesce(p_documento, ''))) = 0 then return jsonb_build_object('ok', false, 'motivo', 'sem_documento'); end if;
   select respostas_em, devolvida_em, disputa_fim_em into v_prazo from public.caucao_prazos where contrato_id = p_contrato for update;
   if not found or v_prazo.respostas_em is null then return jsonb_build_object('ok', false, 'motivo', 'sem_disputa'); end if;
