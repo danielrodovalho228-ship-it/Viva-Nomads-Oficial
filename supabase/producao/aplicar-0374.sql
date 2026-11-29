@@ -228,9 +228,6 @@ begin
   if v_prazo.disputa_fim_em is not null or v_prazo.devolvida_em is not null then return jsonb_build_object('ok', false, 'motivo', 'encerrada'); end if;
   if not exists (select 1 from public.caucao_desconto_itens where contrato_id = p_contrato and status = 'contestado') then
     -- Com um contestado retirado, a disputa acabou na retirada (I11); sem nenhum, nunca houve.
-    if exists (select 1 from public.caucao_desconto_itens where contrato_id = p_contrato and status = 'retirado' and status_antes_retirada = 'contestado') then
-      return jsonb_build_object('ok', false, 'motivo', 'encerrada');
-    end if;
     return jsonb_build_object('ok', false, 'motivo', 'sem_disputa');
   end if;
   select id, papel into v_aberta from public.caucao_propostas_acordo where contrato_id = p_contrato and status = 'aberta' for update;
