@@ -175,3 +175,38 @@ test("a disputa encerrada, ou sem contestação, não arquiva nem avisa; com a c
   await rodarCaucaoPrazos(db.admin, dia(95));
   assert.equal(envios(AVISO_13).length + arquivamentos().length, 0);
 });
+
+test("S7 (ORDEM-DUET 1436): o aviso 14 com o envio falhado a um — a hora do aviso fica vazia (a prova é por pessoa)", async () => {
+  emDisputa();
+  g.__e1248FalhaNotifyPara = [MORADOR];
+  await rodarCaucaoPrazos(db.admin, dia(90));
+  assert.equal(arquivamentos().length, 1, "arquiva");
+  assert.equal(arquivamentos()[0].avisado_em, null, "sem a prova do morador, a hora não se grava");
+  assert.ok(envios(AVISO_14, DONO).length >= 1);
+});
+
+test("S10 (ORDEM-DUET 1436): a disputa arquivada volta a avisar o 14 no dia seguinte, só a quem falta, e grava", async () => {
+  emDisputa();
+  // O relógio do banco falso na hora do cenário: o sino grava a hora do aviso como o banco (now()), depois do arquivamento.
+  const noBanco = (d: Date) => void (db.relogio.atrasoMs = Date.now() - d.getTime());
+  g.__e1248FalhaNotifyPara = [MORADOR];
+  noBanco(dia(90));
+  await rodarCaucaoPrazos(db.admin, dia(90));
+  g.__e1248FalhaNotifyPara = [];
+  const antesDono = envios(AVISO_14, DONO).length;
+  noBanco(dia(91));
+  await rodarCaucaoPrazos(db.admin, dia(91));
+  assert.equal(envios(AVISO_14, DONO).length, antesDono, "o dono, que já o tem no sino, não recebe de novo");
+  assert.equal(envios(AVISO_14, MORADOR).at(-1)?.textoAviso, D.TEXTO_DISPUTA_ARQUIVADA, "o morador recebe agora");
+  assert.ok(arquivamentos()[0].avisado_em, "com a prova dos dois, a hora grava-se");
+  assert.equal(arquivamentos().length, 1);
+});
+
+test("S6 (ORDEM-DUET 1436): os dias contam-se pelo calendário de Brasília — o movimento às 23:30 de 19/11 (02:30 de 20/11 em Greenwich) faz o dia 83 em 10/02", async () => {
+  emDisputa({ disputa_movimento_em: "2026-11-20T02:30:00.000Z" });
+  await rodarCaucaoPrazos(db.admin, new Date("2027-02-09T15:00:00.000Z"));
+  assert.equal(envios(AVISO_13).length, 0, "no dia 82 de Brasília, nada");
+  await rodarCaucaoPrazos(db.admin, new Date("2027-02-10T15:00:00.000Z"));
+  assert.equal(envios(AVISO_13).length, 2, "no dia 83 de Brasília, o aviso aos dois");
+  assert.equal(envios(AVISO_13, MORADOR)[0]?.textoAviso, (D.textoAvisoArquivamento as (p: { arquivaEm: string }) => string)({ arquivaEm: "2027-02-17" }), "o arquivamento em 19/11 + 90 dias de Brasília");
+});

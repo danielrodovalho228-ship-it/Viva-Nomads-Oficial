@@ -168,10 +168,10 @@ export type ProvaDa0374 = {
     erro?: string;
     acesso: Record<string, { securityDefiner: boolean; searchPath: boolean; anon: boolean; authenticated: boolean; servico: boolean }>;
     propor: { primeira: R; segunda: R; movimento: boolean; avisoLimpo: boolean };
-    recusar: { propria: R; outraId: R; contraproposta: R; estados: string[] };
+    recusar: { propria: R; outraId: R; contraproposta: R; estados: string[]; aceitarARecusada: R; aindaAberta: boolean };
     aceitar: { propria: R; aceite: R; fim: { saida: string | null; valor: string | null; papel: string | null; proposta: boolean }; depois: R; proporDepois: R; responderDepois: R };
     resultado: { semDocumento: R; comAberta: R; propostaFicou: string | null; fim: { saida: string | null; valor: string | null; documento: string | null } };
-    arquivar: { dia89: R; dia90: R; outraVez: R; retomada: R; arquivamento: { retomadaPapel: string | null; abertos: number }; resultadoArquivada: R; fechouArquivamento: boolean };
+    arquivar: { movimentoRecente: R; dia89: R; dia90: R; outraVez: R; retomada: R; arquivamento: { retomadaPapel: string | null; abertos: number }; resultadoArquivada: R; fechouArquivamento: boolean };
     semDisputa: { propor: R; resultado: R; arquivar: R };
     incoerentes: { valorNegativo: string | null; papelEstranho: string | null; saidaEstranha: string | null };
     simultaneos: { oks: number; encerradas: number; erros: string[] };
@@ -310,8 +310,11 @@ async function casosDasFuncoes(db: postgres.Sql, url: string): Promise<ProvaDa03
   const propria = await propor(db, "dono", 650, DEPOIS, primeira.proposta as string);
   const outraId = await propor(db, "morador", 650, DEPOIS, ids.acerto);
   const contra = await propor(db, "morador", 900, DEPOIS, primeira.proposta as string);
+  // J7 (ORDEM-DUET 1436): a recusada não se aceita — a disputa não fecha com o valor velho.
+  const aceitarARecusada = await aceitar(db, primeira.proposta as string, "morador", DEPOIS);
+  const aindaAberta = (await prazo()).disputa_fim_em === null;
   const estados = (await db`select status from public.caucao_propostas_acordo where contrato_id = ${ids.contrato} order by criada_em, status`).map((x) => String(x.status)).sort();
-  const recusar = { propria, outraId, contraproposta: { ok: contra.ok, recusada: contra.recusada === primeira.proposta }, estados } as ProvaDa0374["funcoes"]["recusar"];
+  const recusar = { propria, outraId, contraproposta: { ok: contra.ok, recusada: contra.recusada === primeira.proposta }, estados, aceitarARecusada, aindaAberta } as ProvaDa0374["funcoes"]["recusar"];
 
   // Aceitar: quem propôs não aceita (F13); o aceite fecha por acordo (F22); depois, tudo recusado (F24, F25).
   const aPropria = await aceitar(db, contra.proposta as string, "morador", DEPOIS);
@@ -352,7 +355,11 @@ async function casosDasFuncoes(db: postgres.Sql, url: string): Promise<ProvaDa03
   await arquivar(DIA_90);
   const resultadoArquivada = await resultado(db, "juizado", 600, DOC, "dono", "2027-03-01T12:00:00.000Z");
   const fechouArquivamento = Number((await db`select count(*)::int as n from public.caucao_disputa_arquivamentos where contrato_id = ${ids.contrato} and retomada_em is null`)[0].n) === 0;
-  const arquivarR = { dia89, dia90, outraVez, retomada: { ok: retomada.ok, retomada: retomada.retomada } as R, arquivamento: { retomadaPapel: (arq?.retomada_papel as string | null) ?? null, abertos }, resultadoArquivada: { ok: resultadoArquivada.ok, retomada: resultadoArquivada.retomada } as R, fechouArquivamento };
+  // J12 (ORDEM-DUET 1436): o relógio conta do último movimento — o envio há 100 dias e um movimento há 10: cedo.
+  await repor();
+  await db.unsafe(`update public.caucao_prazos set disputa_movimento_em = '2027-02-12T12:00:00.000Z' where contrato_id = '${ids.contrato}'`);
+  const movimentoRecente = await arquivar("2027-02-22T12:00:00.000Z");
+  const arquivarR = { movimentoRecente, dia89, dia90, outraVez, retomada: { ok: retomada.ok, retomada: retomada.retomada } as R, arquivamento: { retomadaPapel: (arq?.retomada_papel as string | null) ?? null, abertos }, resultadoArquivada: { ok: resultadoArquivada.ok, retomada: resultadoArquivada.retomada } as R, fechouArquivamento };
 
   // Sem disputa (tudo aceito): nada responde.
   const semDisputa = {
@@ -570,6 +577,7 @@ async function osCasos(db: postgres.Sql, url: string, mig0372: string, mig0373: 
       "o termo com os dois": await desfaz(termo(", acerto_id, encerramento_contrato_id", `, '${ids.acerto}', '${ids.contrato}'`)),
       "dois termos do mesmo encerramento": await desfaz(`${termo(", encerramento_contrato_id", `, '${ids.contrato}'`)}; ${termo(", encerramento_contrato_id", `, '${ids.contrato}'`)}`),
       "a ligação do encerramento a outro contrato": await desfaz(`${termo(", encerramento_contrato_id", `, '${ids.contrato}'`)}; update public.documentos_fiscais set encerramento_contrato_id = '${ids.semDisputa}' where encerramento_contrato_id is not null`),
+      "a falha sem origem nenhuma": await desfaz(`insert into public.documentos_falhas (motivo) values ('falha')`),
       "a falha com duas origens": await desfaz(`insert into public.documentos_falhas (acerto_id, encerramento_contrato_id) values ('${ids.acerto}', '${ids.contrato}')`),
       "um prefixo fora da lista": await desfaz(`insert into public.documentos_registro (prefixo, numero) values ('XYZ', 'XYZ-2026-000001')`),
     },
@@ -592,6 +600,10 @@ async function osCasos(db: postgres.Sql, url: string, mig0372: string, mig0373: 
     "uma proposta": { escrever: prop(), limpar: "delete from public.caucao_propostas_acordo" },
     "o último movimento": { escrever: `update public.caucao_prazos set disputa_movimento_em = now() where contrato_id = '${ids.contrato}'`, limpar: "update public.caucao_prazos set disputa_movimento_em = null" },
     "o contador do DOS": { escrever: "select public.proximo_numero_documento('DOS')", limpar: "delete from public.documentos_fiscais_contador where tipo = 'DOS'" },
+    // R2 (ORDEM-DUET 1436): cada tabela e coluna nova conta.
+    "um dossiê": { escrever: dossie("DOS-2026-000001", 1, "a"), limpar: "delete from public.caucao_dossies" },
+    "um arquivamento": { escrever: `insert into public.caucao_disputa_arquivamentos (contrato_id, arquivada_em) values ('${ids.contrato}', '2027-01-01')`, limpar: "delete from public.caucao_disputa_arquivamentos" },
+    "uma falha do encerramento": { escrever: `insert into public.documentos_falhas (encerramento_contrato_id) values ('${ids.contrato}')`, limpar: "delete from public.documentos_falhas where encerramento_contrato_id is not null" },
     "o termo do encerramento": { escrever: termo(", encerramento_contrato_id", `, '${ids.contrato}'`), limpar: "alter table public.documentos_fiscais disable trigger documentos_fiscais_imutavel; delete from public.documentos_fiscais where encerramento_contrato_id is not null; alter table public.documentos_fiscais enable trigger documentos_fiscais_imutavel" },
   };
   for (const [nome, d] of Object.entries(comDado)) {

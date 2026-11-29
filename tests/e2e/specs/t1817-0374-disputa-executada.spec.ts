@@ -30,13 +30,13 @@ test.describe("T1817 — 0374 executada: a disputa, o dossiê e o termo do encer
     for (const [caso, erro] of Object.entries(p.regras.aceites)) expect.soft(erro, `aceite: ${caso}`).toBeNull();
     for (const [caso, erro] of Object.entries(p.regras.recusadas)) expect.soft(erro, `recusada: ${caso}`).not.toBeNull();
     expect.soft(Object.keys(p.regras.aceites).length).toBe(12);
-    expect.soft(Object.keys(p.regras.recusadas).length).toBe(17);
+    expect.soft(Object.keys(p.regras.recusadas).length).toBe(18);
     expect.soft(p.regras.numeroDoDossie, "o contador do dossiê").toMatch(/^DOS-\d{4}-000001$/);
     for (const [caso, r] of Object.entries(p.rollbackComDados)) {
       expect.soft(r.erro, `com ${caso}, o rollback falha`).toContain("0374 rollback");
       expect.soft({ tabelas: r.tabelas, registo: r.registo, nadaMudou: r.nadaMudou }, `e nada muda (${caso})`).toEqual({ tabelas: 3, registo: 1, nadaMudou: true });
     }
-    expect.soft(Object.keys(p.rollbackComDados).length).toBe(4);
+    expect.soft(Object.keys(p.rollbackComDados).length).toBe(7);
     expect.soft(p.rollback, "o rollback limpo repõe as colunas, as regras e as funções de antes, e tira o resto").toEqual({ erro: null, colunasIguais: true, regrasIguais: true, funcoesIguais: true, registo: 0, tabelas: 0, funcoesSaem: true });
     expect.soft(p.aplicaDeNovo).toEqual({ erro: null, tabelas: 3 });
   });
@@ -48,6 +48,7 @@ test.describe("T1817 — 0374 executada: a disputa, o dossiê e o termo do encer
     expect.soft(f.propor, "F21: uma aberta de cada vez; a proposta é movimento e limpa o aviso dos 83 dias").toEqual({ primeira: { ok: true }, segunda: { ok: false, motivo: "ja_ha_proposta" }, movimento: true, avisoLimpo: true });
     expect.soft(f.recusar, "F12 e F25: recusa e contraproposta num só passo; não se recusa a própria, nem uma já respondida").toEqual({
       propria: { ok: false, motivo: "propria" }, outraId: { ok: false, motivo: "ja_respondida" }, contraproposta: { ok: true, recusada: true }, estados: ["aberta", "recusada"],
+      aceitarARecusada: { ok: false, motivo: "ja_respondida" }, aindaAberta: true,
     });
     expect.soft(f.aceitar, "F13, F22 e F24: quem propôs não aceita; o aceite fecha por acordo, com o valor; depois, tudo recusado").toEqual({
       propria: { ok: false, motivo: "propria" },
@@ -63,7 +64,8 @@ test.describe("T1817 — 0374 executada: a disputa, o dossiê e o termo do encer
       propostaFicou: "sem_efeito",
       fim: { saida: "vistoriador", valor: "800.00", documento: "22222222-2222-4222-8222-222222222223/0b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d.pdf" },
     });
-    expect.soft(f.arquivar, "90 dias de Brasília, não 89; uma vez; F7: a proposta retoma; F15: o resultado fecha a arquivada").toEqual({
+    expect.soft(f.arquivar, "90 dias de Brasília, não 89, do último movimento (J12); uma vez; F7: a proposta retoma; F15: o resultado fecha a arquivada").toEqual({
+      movimentoRecente: { ok: false, motivo: "cedo" },
       dia89: { ok: false, motivo: "cedo" },
       dia90: { ok: true },
       outraVez: { ok: false, motivo: "ja_arquivada" },

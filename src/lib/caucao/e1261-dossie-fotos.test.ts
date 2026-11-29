@@ -133,3 +133,14 @@ test("a conversão do dossiê vive no servidor, sem dependência nova: o sharp q
   assert.match(readFileSync("src/lib/foto-reconversao.ts", "utf8"), /from "sharp"/, "o molde da casa");
   assert.doesNotMatch(src, /"use client"/);
 });
+
+test("V5 (ORDEM-DUET 1436): a foto com a orientação da câmera (EXIF 6, de pé) entra no dossiê rodada — a cópia fica de pé", async () => {
+  // Gravada deitada (400 × 200) com a marca "rodar 90°" da câmera: vista certa, é 200 × 400.
+  const deitada = new Uint8Array(await sharp({ create: { width: 400, height: 200, channels: 3, background: { r: 200, g: 40, b: 40 } } }).jpeg().withMetadata({ orientation: 6 }).toBuffer());
+  assert.equal((await sharp(deitada).metadata()).orientation, 6, "a marca está no original");
+  const r = await preparar({ bytes: deitada, mime: "image/jpeg" });
+  assert.equal(r.tipo, "imagem");
+  const m = await sharp((r as { jpeg: Uint8Array }).jpeg).metadata();
+  assert.deepEqual({ largura: m.width, altura: m.height }, { largura: 200, altura: 400 }, "a cópia já vem de pé");
+  assert.ok(!m.orientation || m.orientation === 1, "e sem a marca para o leitor rodar de novo");
+});

@@ -22,6 +22,7 @@ const docs = (await import("./documentos-actions.ts")) as unknown as {
 const disputa = (await import("./disputa-caucao-actions.ts")) as unknown as {
   proporAcordoDaCaucao: (i: { contratoId: string; valor: number }) => Promise<{ ok: boolean }>;
   aceitarAcordoDaCaucao: (i: { contratoId: string; propostaId: string }) => Promise<{ ok: boolean; error?: string }>;
+  registrarResultadoDaCaucao: (fd: FormData) => Promise<{ ok: boolean; error?: string }>;
 };
 
 type Linha = Record<string, unknown>;
@@ -39,7 +40,7 @@ const como = (uid: string) => {
 };
 const acerto = (id: string, valor: number, status = "desconto_confirmado"): Linha => ({ id, contrato_id: C, tipo: "desconto", caucao_total: 1000, valor_devolvido: valor, status, created_at: ENVIO, confirmado_em: status === "aguardando_confirmacao" ? null : ENVIO, contestado_em: null, central_decisao: null });
 /** A caução de R$ 1.000; d1 (R$ 300) contestado e d2 (R$ 200) aceito. O regime dos itens tem a marca da conferência de entrada. */
-function semear(o: { regimeDosItens?: boolean; acertos?: Linha[]; linha?: Linha; itens?: Linha[] } = {}) {
+function semear(o: { regimeDosItens?: boolean; acertos?: Linha[]; linha?: Linha; itens?: Linha[]; avisos?: Linha[] } = {}) {
   db = criarBanco({
     contratos: [{ id: C, status: "concluido", tenant_id: MORADOR, property_id: "im1", garantia: "caucao", encerrado_em: null, properties: { owner_id: DONO, title: "Apto Centro" }, contrato_blocos: [{ inicio: "2026-09-01", fim: "2026-11-15", status: "encerrado" }] }],
     pagamentos_bloco: [{ contrato_id: C, tipo: "caucao", valor: 1000, confirmado_pelo_inquilino: true, anulado_em: null }],
@@ -53,7 +54,7 @@ function semear(o: { regimeDosItens?: boolean; acertos?: Linha[]; linha?: Linha;
     caucao_disputa_arquivamentos: [],
     caucao_acertos: o.acertos ?? [],
     chamados: [],
-    avisos: [],
+    avisos: o.avisos ?? [],
     profiles: [
       { id: DONO, email: "dono@teste.invalid", full_name: "Dono", is_teste: false },
       { id: MORADOR, email: "morador@teste.invalid", full_name: "Morador", is_teste: false },
@@ -125,4 +126,33 @@ test("D22, o contrário: o acordo acima do já devolvido não fecha nada, e não
   await disputa.aceitarAcordoDaCaucao({ contratoId: C, propostaId: String(db.banco.caucao_propostas_acordo[0].id) });
   assert.equal(linha().devolvida_em, null);
   assert.deepEqual(g.__e1248Termos, []);
+});
+
+/** Os avisos dos prazos (caução devida e em atraso), das duas partes, ainda no sino. */
+const avisosDosPrazos = (): Linha[] => [
+  { id: "s1", usuario_id: DONO, evento: "caucao_devolucao_devida", ref_id: C, prioridade: "normal", titulo: "x", lido_em: null, resolvido_em: null, criado_em: ENVIO },
+  { id: "s2", usuario_id: DONO, evento: "caucao_devolucao_atrasada", ref_id: C, prioridade: "critico", titulo: "x", lido_em: null, resolvido_em: null, criado_em: ENVIO },
+  { id: "s3", usuario_id: MORADOR, evento: "caucao_devolucao_devida", ref_id: C, prioridade: "normal", titulo: "x", lido_em: null, resolvido_em: null, criado_em: ENVIO },
+];
+
+test("N10 (ORDEM-DUET 1436): o fecho D22 tira do sino os avisos dos prazos, das duas partes", async () => {
+  semear({ acertos: [acerto("a1", 700)], avisos: avisosDosPrazos() });
+  assert.equal((await disputa.proporAcordoDaCaucao({ contratoId: C, valor: 700 })).ok, true);
+  como(MORADOR);
+  assert.equal((await disputa.aceitarAcordoDaCaucao({ contratoId: C, propostaId: String(db.banco.caucao_propostas_acordo[0].id) })).ok, true);
+  assert.ok(linha().devolvida_em, "fechou");
+  for (const id of ["s1", "s2", "s3"]) assert.ok(db.banco.avisos.find((a) => a.id === id)?.resolvido_em, `${id} saiu do sino`);
+});
+
+test("A18 (ORDEM-DUET 1436): D22 pelo resultado — R$ 700 confirmados e o resultado de R$ 700: os prazos devolvida, e o termo do encerramento", async () => {
+  semear({ acertos: [acerto("a1", 700)] });
+  como(MORADOR);
+  const fd = new FormData();
+  fd.set("contratoId", C);
+  fd.set("saida", "juizado");
+  fd.set("valor", "700");
+  fd.set("arquivo", new File([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x34, 0x0a]) as BlobPart], "laudo.pdf", { type: "application/pdf" }));
+  assert.equal((await disputa.registrarResultadoDaCaucao(fd)).ok, true);
+  assert.ok(linha().devolvida_em, "os prazos ficam devolvida");
+  assert.deepEqual(g.__e1248Termos, [`encerramento:${C}`], "o termo final sem devolução nova");
 });

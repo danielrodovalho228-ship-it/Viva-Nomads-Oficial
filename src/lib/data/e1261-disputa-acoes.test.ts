@@ -330,3 +330,27 @@ test("dúvida 9: a imagem que o servidor não consegue limpar é um arquivo que 
   assert.equal(db.arquivos.size, 0);
   assert.equal(linha().disputa_fim_em, null);
 });
+
+test("A10 (ORDEM-DUET 1436): o ficheiro vazio (0 bytes) diz 'Anexe o documento do resultado', e nada sobe", async () => {
+  como(MORADOR);
+  assert.deepEqual(await resultado({ arquivo: new Uint8Array(0) }), { ok: false, error: D.MSG_RESULTADO_SEM_DOCUMENTO });
+  assert.equal(db.arquivos.size, 0);
+  assert.equal(linha().disputa_fim_em, null);
+});
+
+test("A12 (ORDEM-DUET 1436): a imagem do resultado é guardada já limpa — o que vai ao cofre é o que sai da limpeza, nunca o original com EXIF", async () => {
+  como(MORADOR);
+  // Um JPEG com um bloco EXIF (APP1, "Exif\0\0") e o GPS dentro: a limpeza devolve outros bytes, sem ele.
+  const comExif = new Uint8Array([0xff, 0xd8, 0xff, 0xe1, 0x00, 0x10, 0x45, 0x78, 0x69, 0x66, 0x00, 0x00, 0x47, 0x50, 0x53, 0xff, 0xd9]);
+  const limpo = new Uint8Array([0xff, 0xd8, 0xff, 0xdb, 0xff, 0xd9]);
+  g.__e1248Limpeza = () => limpo;
+  try {
+    assert.equal((await resultado({ arquivo: comExif })).ok, true);
+  } finally {
+    delete g.__e1248Limpeza;
+  }
+  const guardados = [...db.arquivos.values()];
+  assert.equal(guardados.length, 1);
+  assert.deepEqual([...guardados[0]], [...limpo], "o guardado é o limpo");
+  assert.ok(String(linha().disputa_documento_path).endsWith(".jpg"));
+});
