@@ -342,7 +342,7 @@ begin
     return jsonb_build_object('ok', false, 'motivo', 'ja_arquivada');
   end if;
   v_base := coalesce(v_prazo.disputa_movimento_em, v_prazo.respostas_em);
-  if (p_agora at time zone 'America/Sao_Paulo')::date - (v_base at time zone 'America/Sao_Paulo')::date < 90 then
+  if (p_agora at time zone 'America/Sao_Paulo')::date - (v_base at time zone 'America/Sao_Paulo')::date < 89 then
     return jsonb_build_object('ok', false, 'motivo', 'cedo');
   end if;
   insert into public.caucao_disputa_arquivamentos (contrato_id, arquivada_em) values (p_contrato, p_agora);
