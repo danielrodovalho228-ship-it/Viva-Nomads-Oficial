@@ -93,6 +93,8 @@ const POR_PAPEL: Partial<Record<NotificationEvent, Partial<Record<PapelAviso, Pr
   // E1261 PR 1 (lote 20): o lembrete do parecer, nas últimas 24 horas, é crítico para o dono; os outros avisos do parecer
   // são normais.
   caucao_parecer_lembrete: { dono: "critico" },
+  // E1261 PR 2 (lote 20): o lembrete da resposta, nas últimas 24 horas, é crítico para o morador.
+  caucao_resposta_lembrete: { morador: "critico" },
 };
 
 export function prioridadeDoAviso(evento: NotificationEvent, papel?: PapelAviso | null): PrioridadeAviso {

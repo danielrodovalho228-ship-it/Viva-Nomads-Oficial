@@ -17,7 +17,7 @@ import { randomBytes, randomUUID } from "node:crypto";
   pareceres ao mesmo tempo, por duas ligações, produzem um só; as duas chamadas incoerentes recusam-se na função (22023, F4);
   só o serviço a executa; o rollback tira-a.
 */
-const FORMA_DE_ANTES = `
+export const FORMA_DE_ANTES = `
   create schema if not exists supabase_migrations;
   create table if not exists supabase_migrations.schema_migrations (version text primary key, name text);
   delete from supabase_migrations.schema_migrations;

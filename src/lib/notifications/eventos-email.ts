@@ -138,6 +138,10 @@ export type NotificationEvent =
   | "caucao_parecer_pedido" // E1261 PR 1, aviso 1: a saída confirmada, no regime dos itens → dono; ref = o contrato
   | "caucao_parecer_lembrete" // E1261 PR 1, aviso 2: as últimas 24 horas do parecer → dono (crítico); ref = o contrato
   | "caucao_descontos_pedidos" // E1261 PR 1, aviso 5: o parecer com desconto → morador (os 5 dias contam dele); ref = o contrato
+  | "caucao_resposta_lembrete" // E1261 PR 2, aviso 6: as últimas 24 horas da resposta → morador (crítico); ref = o contrato
+  | "caucao_respostas_do_morador" // E1261 PR 2, aviso 7: o morador enviou as respostas → dono; ref = o contrato
+  | "caucao_descontos_valendo" // E1261 PR 2, aviso 8: o fim da janela sem envio → os dois; ref = o contrato
+  | "caucao_desconto_retirado" // E1261 PR 2, aviso 15: o dono retirou um desconto → morador; ref = o contrato
   | "caucao_devolucao_decidida" // E1248: a Central decidiu a contestação → os dois; ref = o contrato
   | "caucao_comprovante_pedido" // E1248: a equipe pede o comprovante da devolução → dono; ref = o contrato
   | "caucao_comprovante_lembrete" // E1248: as últimas 24 horas para anexar o comprovante → dono (crítico); ref = o contrato
@@ -304,6 +308,11 @@ export const TEMPLATES: Record<NotificationEvent, { subject: string; body: (n?: 
   // E1261 PR 1 (lote 20, avisos 1, 2 e 5): o recurso do catálogo; as chamadas passam o texto do coordenador.
   caucao_parecer_pedido: { subject: "Dê o parecer da saída", body: (n) => `Olá${n ? " " + n : ""}, a estadia terminou. Dê o parecer da saída: sem desconto, ou com cada desconto e a sua prova.`, cta: "Dar o parecer", path: "/dashboard/contratos" },
   caucao_parecer_lembrete: { subject: "Falta menos de 24 horas para o parecer", body: (n) => `Olá${n ? " " + n : ""}, falta menos de 24 horas para você dar o parecer da saída. Depois disso, a caução fica liberada por inteiro.`, cta: "Dar o parecer", path: "/dashboard/contratos" },
+  // E1261 PR 2 (lote 20, avisos 6, 7 e 8; lote 25, aviso 15): o recurso do catálogo; as chamadas passam o texto do coordenador.
+  caucao_resposta_lembrete: { subject: "Falta menos de 24 horas para responder aos descontos", body: (n) => `Olá${n ? " " + n : ""}, faltam menos de 24 horas para você responder aos descontos da caução. Os itens sem resposta valem como aceitos.`, cta: "Ver os descontos", path: "/dashboard/locacoes" },
+  caucao_respostas_do_morador: { subject: "O morador respondeu aos descontos", body: (n) => `Olá${n ? " " + n : ""}, o morador respondeu aos descontos da caução. Veja as respostas no contrato.`, cta: "Ver as respostas", path: "/dashboard/contratos" },
+  caucao_descontos_valendo: { subject: "Descontos valendo", body: (n) => `Olá${n ? " " + n : ""}, o prazo de resposta terminou: os descontos da caução valem. Veja o valor da devolução no contrato.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  caucao_desconto_retirado: { subject: "Um desconto foi retirado", body: (n) => `Olá${n ? " " + n : ""}, o proprietário retirou um desconto da caução. Veja os que restam.`, cta: "Ver os descontos", path: "/dashboard/locacoes" },
   caucao_descontos_pedidos: { subject: "Descontos pedidos na Caução", body: (n) => `Olá${n ? " " + n : ""}, o proprietário pediu descontos na caução. Responda a cada um no prazo: o item sem resposta vale como aceito.`, cta: "Ver os descontos", path: "/dashboard/locacoes" },
   caucao_devolucao_atrasada: { subject: "Caução: devolução em atraso", body: (n) => `Olá${n ? " " + n : ""}, a devolução da caução passou de 30 dias. Enquanto não for regularizada, você não consegue publicar anúncios novos.`, cta: "Registrar a devolução", path: "/dashboard/contratos" },
   caucao_devolucao_decidida: { subject: "A equipe decidiu a contestação da Caução", body: (n) => `Olá${n ? " " + n : ""}, a equipe da Viva analisou a contestação da devolução da Caução. Veja a decisão na plataforma.`, cta: "Ver a caução", path: "/dashboard/contratos" },

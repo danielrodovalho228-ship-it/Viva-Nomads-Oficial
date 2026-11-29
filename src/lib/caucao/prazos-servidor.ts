@@ -10,10 +10,13 @@ import { contratoDoRegimeAntigo, contratoTemCaucao, diasDeSuspensao, estadoDosPr
 import { caucaoRecebida, diaDoCorte, gravarDevolucaoNosPrazos, valorDaCaucaoRecebida } from "./devolucao-nos-prazos";
 import { ASSUNTOS_DO_PARECER, diaDoParecer, textoAvisoSaida, textoLiberacaoSemDesconto, textoLiberacaoSilencio } from "./parecer";
 import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor";
+import { textoLiberacaoRetirados } from "./resposta";
 import { algumCanalEntregou, retratoDoSino, sinoMudou, type ResultadoDoEnvio } from "./prova-de-envio";
 
 /** E1261 PR 1: os avisos do parecer que o dono recebe antes de o dar (o 1 e o lembrete); saem com o parecer ou o fim do prazo. */
 export const AVISOS_DO_PARECER_AO_DONO = ["caucao_parecer_pedido", "caucao_parecer_lembrete"] as const;
+/** E1261 PR 2: os avisos da resposta que o morador recebe antes de responder (o 5 e o lembrete); saem com o envio, o fim da janela ou todos os itens retirados. */
+export const AVISOS_DA_RESPOSTA_AO_MORADOR = ["caucao_descontos_pedidos", "caucao_resposta_lembrete"] as const;
 
 /** A marca da conferência de ENTRADA de um contrato (o regime dos itens lê-a). Leitura falhou ou sem conferência: nenhuma. */
 export async function marcaDaConferenciaDeEntrada(admin: SupabaseClient, contratoId: string): Promise<string | null> {
@@ -27,7 +30,7 @@ export async function marcaDaConferenciaDeEntrada(admin: SupabaseClient, contrat
  * função só: a rotina (o silêncio) e a ação do parecer (sem desconto) chamam-na. Grava avisou_liberacao_em só com a prova
  * de envio de cada uma das duas partes (lotes 27 e 29); devolve se a gravou.
  */
-export async function avisarLiberacaoIntegral(admin: SupabaseClient, p: { contratoId: string; motivo: "silencio" | "parecer_sem_desconto"; parecerAte: string; devolverAte: string; agora: Date }): Promise<boolean> {
+export async function avisarLiberacaoIntegral(admin: SupabaseClient, p: { contratoId: string; motivo: "silencio" | "parecer_sem_desconto" | "descontos_retirados"; parecerAte: string; devolverAte: string; agora: Date }): Promise<boolean> {
   const { data: ctr } = await admin.from("contratos").select("tenant_id, properties(owner_id)").eq("id", p.contratoId).maybeSingle();
   const dono = (ctr?.properties as unknown as { owner_id?: string } | null)?.owner_id ?? null;
   const morador = (ctr?.tenant_id as string | null) ?? null;
@@ -39,7 +42,11 @@ export async function avisarLiberacaoIntegral(admin: SupabaseClient, p: { contra
   const donoP = pd as { email?: string | null; full_name?: string | null } | null;
   const moradorP = pm as { email?: string | null; full_name?: string | null } | null;
   const valor = caucao ?? 0;
-  const texto = p.motivo === "silencio" ? textoLiberacaoSilencio({ parecerAte: p.parecerAte, caucao: valor, devolverAte: p.devolverAte }) : textoLiberacaoSemDesconto({ caucao: valor, devolverAte: p.devolverAte });
+  // E1261 PR 2: o aviso 16 (todos os descontos retirados, lote 25) é o terceiro texto da mesma função.
+  const texto =
+    p.motivo === "silencio" ? textoLiberacaoSilencio({ parecerAte: p.parecerAte, caucao: valor, devolverAte: p.devolverAte })
+    : p.motivo === "descontos_retirados" ? textoLiberacaoRetirados({ caucao: valor, devolverAte: p.devolverAte })
+    : textoLiberacaoSemDesconto({ caucao: valor, devolverAte: p.devolverAte });
   const corpo = (n?: string) => `Olá${n ? " " + n : ""}. ${texto}`;
   // E1247 (ORDEM-DUET 1233): o aviso do site com o título, a prioridade e o número da tabela das rotinas. E1247 passo 2,
   // PR 3: o evento próprio, o contrato como referência e os endereços do E1248 (ORDEM-DUET 1372, decisão 1).
@@ -184,9 +191,9 @@ export async function rodarCaucaoPrazos(admin: SupabaseClient, agora: Date = new
 
   const { data: linhas } = await admin
     .from("caucao_prazos")
-    .select("contrato_id, saida_em, parecer_em, liberacao_integral_em, avisou_liberacao_em, devolvida_em, pendencia_em, aviso_saida_em")
+    .select("contrato_id, saida_em, parecer_em, liberacao_integral_em, avisou_liberacao_em, devolvida_em, pendencia_em, aviso_saida_em, aviso_parecer_em")
     .is("devolvida_em", null);
-  for (const l of (linhas ?? []) as { contrato_id: string; saida_em: string; parecer_em: string | null; liberacao_integral_em: string | null; avisou_liberacao_em: string | null; devolvida_em: string | null; pendencia_em: string | null; aviso_saida_em?: string | null }[]) {
+  for (const l of (linhas ?? []) as { contrato_id: string; saida_em: string; parecer_em: string | null; liberacao_integral_em: string | null; avisou_liberacao_em: string | null; devolvida_em: string | null; pendencia_em: string | null; aviso_saida_em?: string | null; aviso_parecer_em?: string | null }[]) {
     // E1248 (T5): a linha de um contrato que saiu antes do corte não ganha aviso nem pendência.
     if (l.saida_em <= corte) continue;
     resumo.contratos++;
@@ -206,16 +213,20 @@ export async function rodarCaucaoPrazos(admin: SupabaseClient, agora: Date = new
       continue;
     }
     const suspensaoDias = diasDeSuspensao(lista.map((a) => ({ contestadoEm: a.contestado_em, decididoEm: a.central_decidido_em })));
-    const { data: itens } = await admin.from("caucao_desconto_itens").select("id, valor, categoria, comodo, foto_entrada_path, foto_saida_path, comprovante_path, status").eq("contrato_id", l.contrato_id);
-    const descontos: ItemDesconto[] = ((itens ?? []) as { id: string; valor: number; categoria: string; comodo: string; foto_entrada_path: string | null; foto_saida_path: string | null; comprovante_path: string | null; status: ItemDesconto["status"] }[]).map((i) => ({
-      id: i.id, valor: Number(i.valor), categoria: i.categoria, comodo: i.comodo, fotoEntrada: i.foto_entrada_path, fotoSaida: i.foto_saida_path, comprovante: i.comprovante_path, status: i.status,
+    const { data: itens } = await admin.from("caucao_desconto_itens").select("id, valor, categoria, comodo, foto_entrada_path, foto_saida_path, comprovante_path, status, retirado_em").eq("contrato_id", l.contrato_id);
+    // E1261 PR 2: o item retirado vem com a hora (a regra tira-o das contas e, com todos fora, dá o terceiro motivo).
+    const descontos: ItemDesconto[] = ((itens ?? []) as { id: string; valor: number; categoria: string; comodo: string; foto_entrada_path: string | null; foto_saida_path: string | null; comprovante_path: string | null; status: ItemDesconto["status"]; retirado_em?: string | null }[]).map((i) => ({
+      id: i.id, valor: Number(i.valor), categoria: i.categoria, comodo: i.comodo, fotoEntrada: i.foto_entrada_path, fotoSaida: i.foto_saida_path, comprovante: i.comprovante_path, status: i.status, retiradoEm: i.retirado_em ?? null,
     }));
     // ORDEM-1379/1380 e E1261 PR 1: o regime pela marca da conferência de ENTRADA do contrato (conferencias.aviso_foto_em),
     // lida do banco; as travas podem dá-la pela opção (KR2).
     const marca = opcoes.marcaDoAvisoDaFoto ? opcoes.marcaDoAvisoDaFoto(l.contrato_id) : await marcaDaConferenciaDeEntrada(admin, l.contrato_id);
     const regimeAntigo = contratoDoRegimeAntigo(marca);
     // E1261 (R20): a hora do parecer conta pelo dia de Brasília (antes, pelos dez primeiros caracteres: o dia de Greenwich).
-    const estado = estadoDosPrazos({ saida: l.saida_em, parecerEm: l.parecer_em ? diaDoParecer(l.parecer_em) : null, descontos, devolvidaEm: null, hoje, suspensaoDias, regimeAntigo });
+    // E1261 PR 2 (ORDEM-DUET 1328): a janela da resposta conta da hora do aviso do parecer, pelo relógio do E1248.
+    // E1261 PR 2 (PRONTIDAO-E1261-PR2-v7, 3.6): o valor da caução recebida vai à regra, para a parte indiscutível.
+    const caucaoDaLinha = descontos.length ? ((await valorDaCaucaoRecebida(admin, l.contrato_id)) ?? undefined) : undefined;
+    const estado = estadoDosPrazos({ saida: l.saida_em, parecerEm: l.parecer_em ? diaDoParecer(l.parecer_em) : null, descontos, devolvidaEm: null, hoje, agora, avisoParecerEm: l.aviso_parecer_em ?? null, suspensaoDias, regimeAntigo, caucao: caucaoDaLinha });
     // E1261 PR 1 (R12): o aviso 1 ao dono, no regime dos itens, enquanto o parecer está por dar e o prazo corre.
     if (!regimeAntigo && !l.parecer_em && !l.aviso_saida_em && hoje <= prazosDaSaida(l.saida_em).parecerAte) await avisarSaidaAoDono(admin, { contratoId: l.contrato_id, parecerAte: prazosDaSaida(l.saida_em).parecerAte, agora });
     if (estado.chave === "liberacao_integral" && !l.liberacao_integral_em) {
@@ -223,6 +234,8 @@ export async function rodarCaucaoPrazos(admin: SupabaseClient, agora: Date = new
       resumo.liberacoes++;
       // E1261 PR 1: o prazo do parecer acabou — o aviso 1 e o lembrete do dono saem de tudo.
       if (estado.motivo === "silencio") await resolverAvisosDaReferencia(admin, { eventos: [...AVISOS_DO_PARECER_AO_DONO], refId: l.contrato_id });
+      // E1261 PR 2 (I34, I35): a reparação da retirada do último item — o aviso 5 e o lembrete do morador saem de tudo.
+      if (estado.motivo === "descontos_retirados") await resolverAvisosDaReferencia(admin, { eventos: [...AVISOS_DA_RESPOSTA_AO_MORADOR], refId: l.contrato_id });
     }
     if (estado.avisarOsDois && !l.avisou_liberacao_em && estado.motivo) {
       await avisarLiberacaoIntegral(admin, { contratoId: l.contrato_id, motivo: estado.motivo, parecerAte: estado.parecerAte, devolverAte: estado.devolverAte, agora });

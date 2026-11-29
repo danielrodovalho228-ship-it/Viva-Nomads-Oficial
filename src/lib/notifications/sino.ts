@@ -259,6 +259,8 @@ const BOTAO_DA_DEVOLUCAO: Partial<Record<string, string>> = {
   caucao_comprovante_lembrete: "Anexar o comprovante",
   // E1261 PR 1 (ORDEM-DUET 1378): o lembrete do parecer leva a dá-lo.
   caucao_parecer_lembrete: "Dar o parecer",
+  // E1261 PR 2 (PRONTIDAO-E1261-PR2-v6, 3.8): o lembrete da resposta leva aos descontos.
+  caucao_resposta_lembrete: "Ver os descontos",
 };
 
 export function acaoDaFaixa(evento: string, titulo?: string | null): string {
