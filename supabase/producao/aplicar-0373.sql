@@ -68,7 +68,7 @@ begin
   end if;
   for v_r in select * from jsonb_array_elements(p_respostas) loop
     if coalesce(v_r->>'resposta', '') not in ('aceito', 'contestado')
-       or (v_r->>'resposta' = 'contestado' and char_length(btrim(coalesce(v_r->>'motivo', ''))) not between 5 and 500) then
+       or (v_r->>'resposta' = 'contestado' and char_length(btrim(coalesce(v_r->>'motivo', ''))) < 5) then
       raise exception 'responder_descontos_caucao: resposta incoerente' using errcode = '22023';
     end if;
     if (v_r->>'id')::uuid = any(v_ids) then return jsonb_build_object('ok', false, 'motivo', 'lista_mudada'); end if;
