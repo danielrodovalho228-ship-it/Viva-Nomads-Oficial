@@ -338,9 +338,7 @@ begin
     end if;
     return jsonb_build_object('ok', false, 'motivo', 'sem_disputa');
   end if;
-  if exists (select 1 from public.caucao_disputa_arquivamentos where contrato_id = p_contrato and retomada_em is null) then
-    return jsonb_build_object('ok', false, 'motivo', 'ja_arquivada');
-  end if;
+  
   v_base := coalesce(v_prazo.disputa_movimento_em, v_prazo.respostas_em);
   if (p_agora at time zone 'America/Sao_Paulo')::date - (v_base at time zone 'America/Sao_Paulo')::date < 90 then
     return jsonb_build_object('ok', false, 'motivo', 'cedo');
