@@ -57,11 +57,14 @@ test("parecer sem desconto também é liberação integral", () => {
 
 const item = { id: "i1", valor: 300, categoria: "dano", comodo: "Sala", fotoEntrada: "e/1.jpg", fotoSaida: "s/1.jpg", comprovante: "c/1.pdf", status: "proposto" as const };
 
-test("parecer com desconto: o morador tem 5 dias, item a item; passados, o que não foi contestado vale", () => {
-  const dentro = estadoDosPrazos({ ...base, parecerEm: "2026-11-09", descontos: [item], hoje: "2026-11-14" });
+// E1261 PR 2 (asserção alterada, declarada — ORDEM-DUET 1328, o relógio único): os 5 dias são 5 vezes 24 horas da hora do
+// aviso do parecer, e não o calendário até ao fim do quinto dia. O sentido do caso fica.
+test("parecer com desconto: o morador tem 5 × 24 horas do aviso, item a item; passadas, o que não foi contestado vale", () => {
+  const aviso = "2026-11-09T15:00:00.000Z";
+  const dentro = estadoDosPrazos({ ...base, parecerEm: "2026-11-09", avisoParecerEm: aviso, descontos: [item], hoje: "2026-11-14", agora: new Date("2026-11-14T14:59:59.999Z") });
   assert.equal(dentro.chave, "em_contestacao");
-  assert.equal(dentro.contestarAte, "2026-11-14");
-  const fora = estadoDosPrazos({ ...base, parecerEm: "2026-11-09", descontos: [item], hoje: "2026-11-15" });
+  assert.equal(dentro.contestarAte, "2026-11-14T15:00:00.000Z");
+  const fora = estadoDosPrazos({ ...base, parecerEm: "2026-11-09", avisoParecerEm: aviso, descontos: [item], hoje: "2026-11-14", agora: new Date("2026-11-14T15:00:00.000Z") });
   assert.equal(fora.chave, "desconto_valendo");
 });
 

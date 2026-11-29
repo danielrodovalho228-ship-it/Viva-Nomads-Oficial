@@ -7971,6 +7971,22 @@
       "specs": [
         "t305-laudo-avaliacao-62b2"
       ]
+    },
+    "src/lib/data/resposta-caucao-actions.ts#responderDescontosDaCaucao": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t1816-e1261-resposta-pela-tela"
+      ]
+    },
+    "src/lib/data/resposta-caucao-actions.ts#retirarDescontoDaCaucao": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t1816-e1261-resposta-pela-tela"
+      ]
     }
   }
 }

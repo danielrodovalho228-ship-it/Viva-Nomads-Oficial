@@ -46,6 +46,8 @@ import { AvisoDocumentosFalhou, DevolucaoCaucaoDono, ListaDocumentos } from "@/c
 import type { documentosDosContratos } from "@/lib/data/documentos-actions";
 import type { ParecerView } from "@/lib/caucao/parecer";
 import { ParecerDaCaucaoDono } from "@/components/caucao/parecer-dono";
+import { DescontosDoDono } from "@/components/caucao/descontos-dono";
+import type { DescontosView } from "@/lib/caucao/resposta";
 import { STATUS_CONTRATO_ENCERRADO } from "@/lib/fiscal/devolucao";
 
 type Extras = Awaited<ReturnType<typeof documentosDosContratos>>;
@@ -166,6 +168,7 @@ export function ContratosClient({
   hojeISO,
   extras = {},
   pareceres = {},
+  descontos = {},
   conferenciaPendente = null,
 }: {
   contratos: ContratoView[];
@@ -173,6 +176,8 @@ export function ContratosClient({
   extras?: Extras;
   /** E1261 PR 1: o parecer da saída de cada contrato (só os do regime dos itens, com o parecer por dar). */
   pareceres?: Record<string, ParecerView>;
+  /** E1261 PR 2: os descontos do parecer de cada contrato, com a retirada. */
+  descontos?: Record<string, DescontosView>;
   /** PROP-5: o contrato com a conferência de entrada pendente (o atalho #conferencia abre ele). */
   conferenciaPendente?: string | null;
 }) {
@@ -223,7 +228,7 @@ export function ContratosClient({
       ) : (
         <div className="space-y-4">
           {contratos.map((c) => (
-            <ContratoCard key={c.id} contrato={c} hojeISO={hojeISO} demo={demoOn} extra={demoOn ? undefined : extras[c.id]} parecer={demoOn ? undefined : pareceres[c.id]} />
+            <ContratoCard key={c.id} contrato={c} hojeISO={hojeISO} demo={demoOn} extra={demoOn ? undefined : extras[c.id]} parecer={demoOn ? undefined : pareceres[c.id]} descontos={demoOn ? undefined : descontos[c.id]} />
           ))}
         </div>
       )}
@@ -237,12 +242,14 @@ function ContratoCard({
   demo,
   extra,
   parecer,
+  descontos,
 }: {
   contrato: ContratoView;
   hojeISO: string;
   demo: boolean;
   extra?: Extras[string];
   parecer?: ParecerView;
+  descontos?: DescontosView;
 }) {
   // E1072: o registrado de cada bloco soma o aluguel, as contas e a limpeza de cada registro.
   const pagosPorBloco = useMemo(() => {
@@ -457,6 +464,8 @@ function ContratoCard({
         <>
           {/* E1261 PR 1: o parecer da saída vem antes da devolução (no regime dos itens, com o parecer por dar). */}
           {parecer && <ParecerDaCaucaoDono parecer={parecer} />}
+          {/* E1261 PR 2: os descontos pedidos, com a resposta do morador e a retirada. */}
+          {descontos && <DescontosDoDono view={descontos} />}
           <DevolucaoCaucaoDono
             contratoId={contrato.id}
             encerrado={(STATUS_CONTRATO_ENCERRADO as readonly string[]).includes(contrato.status)}

@@ -1,10 +1,14 @@
 import "server-only";
 import { CAUCAO_PRAZOS_ATIVA } from "@/lib/flags";
-import { fimDoPrazoDeResposta } from "./devolucao-maquina";
+import { fimDoPrazoDeResposta, naJanelaDoLembrete, prazoDeRespostaTerminou } from "./devolucao-maquina";
 import { algumCanalEntregou, enviar, partesDoContrato, retratoDoSino, sinoMudou } from "./devolucao-servidor";
-import { diaDoCorte } from "./devolucao-nos-prazos";
+import { diaDoCorte, valorDaCaucaoRecebida } from "./devolucao-nos-prazos";
 import { contratoDoRegimeAntigo, prazosDaSaida } from "./prazos";
-import { avisarSaidaAoDono, marcaDaConferenciaDeEntrada } from "./prazos-servidor";
+import { AVISOS_DA_RESPOSTA_AO_MORADOR, avisarSaidaAoDono, marcaDaConferenciaDeEntrada } from "./prazos-servidor";
+import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor";
+import type { NotificationEvent } from "@/lib/notifications/eventos-email";
+import type { PapelAviso } from "@/lib/notifications/avisos";
+import { itensQueContam, textoDescontosValendo, textoLembreteResposta } from "./resposta";
 import { textoDescontosPedidos, textoLembreteParecer } from "./parecer";
 import { URL_DO_MORADOR, urlDoDono } from "./devolucao-maquina";
 
@@ -36,8 +40,10 @@ export async function enviarAvisoDosDescontos(admin: Admin, contratoId: string, 
   if (!chaveLigada()) return false;
   const partes = await partesDoContrato(admin, contratoId);
   if (!partes?.morador) return false;
-  const { data: itens, error } = await admin.from("caucao_desconto_itens").select("valor").eq("contrato_id", contratoId);
-  const lista = (itens ?? []) as { valor: number }[];
+  // E1261 PR 2 (PRONTIDAO-E1261-PR2-v7, 2-A): o item retirado sai da conta do aviso 5 (n e {pleiteado}); com todos
+  // retirados, não há o que responder, e o aviso não sai.
+  const { data: itens, error } = await admin.from("caucao_desconto_itens").select("valor, status").eq("contrato_id", contratoId);
+  const lista = itensQueContam((itens ?? []) as { valor: number; status: string }[]);
   if (error || !lista.length) return false;
   const pleiteado = Math.round(lista.reduce((s, i) => s + Number(i.valor), 0) * 100) / 100;
   const chave = { usuarioId: partes.morador, evento: "caucao_descontos_pedidos" as const, refId: contratoId };
@@ -57,8 +63,8 @@ export async function enviarAvisoDosDescontos(admin: Admin, contratoId: string, 
 }
 
 /** O passo do parecer na rotina de hora a hora: o lembrete ao dono e o aviso 5 que falhou. */
-export async function passoDoParecer(admin: Admin, agora: Date): Promise<{ lembretesDoParecer: number; avisosDosDescontos: number; avisosDaSaida: number }> {
-  const r = { lembretesDoParecer: 0, avisosDosDescontos: 0, avisosDaSaida: 0 };
+export async function passoDoParecer(admin: Admin, agora: Date): Promise<{ lembretesDoParecer: number; avisosDosDescontos: number; avisosDaSaida: number; lembretesDaResposta: number; finsDaJanela: number }> {
+  const r = { lembretesDoParecer: 0, avisosDosDescontos: 0, avisosDaSaida: 0, lembretesDaResposta: 0, finsDaJanela: 0 };
   if (!chaveLigada()) return r;
   // 1. O lembrete (aviso 2): sem parecer, nas últimas 24 horas antes do fim do dia 7, no regime dos itens, uma vez só.
   const { data: semParecer } = await admin.from("caucao_prazos").select("contrato_id, saida_em").is("parecer_em", null).is("devolvida_em", null).is("lembrete_parecer_em", null);
@@ -116,5 +122,87 @@ export async function passoDoParecer(admin: Admin, agora: Date): Promise<{ lembr
       console.error("[caucao-parecer] o aviso dos descontos falhou outra vez:", l.contrato_id, e instanceof Error ? e.message : e);
     }
   }
+  // 3 e 4. E1261 PR 2: o lembrete ao morador (aviso 6) e o fim da janela sem envio (aviso 8).
+  try {
+    const passo = await passoDaResposta(admin, agora);
+    r.lembretesDaResposta = passo.lembretes;
+    r.finsDaJanela = passo.fins;
+  } catch (e) {
+    console.error("[caucao-resposta] o passo da resposta falhou:", e instanceof Error ? e.message : e);
+  }
   return r;
+}
+
+/**
+ * Um aviso com prova por pessoa (lotes 27 e 29): quem já tem o aviso deste evento e deste contrato pendente no sino já foi
+ * avisado (pula); os outros recebem, e contam com um canal que entregou ou com o aviso gravado no sino. Devolve se todos têm.
+ */
+async function avisarComProva(admin: Admin, p: { evento: NotificationEvent; contratoId: string; texto: string; cta: string; para: { uid: string | null; papel: PapelAviso; url: string }[] }): Promise<boolean> {
+  let todos = true;
+  for (const d of p.para) {
+    if (!d.uid) continue;
+    const chave = { usuarioId: d.uid, evento: p.evento, refId: p.contratoId };
+    const antes = await retratoDoSino(admin, chave);
+    if (antes?.size) continue;
+    const res = await enviar(admin, { evento: p.evento, userId: d.uid, papel: d.papel, contratoId: p.contratoId, url: d.url, texto: p.texto, cta: p.cta }).catch(() => null);
+    if (!(algumCanalEntregou(res) || sinoMudou(antes, await retratoDoSino(admin, chave)))) todos = false;
+  }
+  return todos;
+}
+
+/**
+ * E1261 PR 2 (PRONTIDAO-E1261-PR2-v6, 3.2 e 3.8; lote 20): os dois avisos da resposta que correm de hora a hora, no regime dos
+ * itens (só há itens nele), cada um uma vez só, com a hora gravada só com prova:
+ *  - o lembrete ao morador (aviso 6, crítico): nas últimas 24 horas da janela, sem o envio, com itens que contam;
+ *  - o fim da janela sem envio (aviso 8, aos dois): passadas as 5 × 24 horas, com itens que contam. Com o envio feito, sai só
+ *    o aviso 7 (na ação). O aviso 5 e o lembrete do morador saem de tudo.
+ */
+async function passoDaResposta(admin: Admin, agora: Date): Promise<{ lembretes: number; fins: number }> {
+  const out = { lembretes: 0, fins: 0 };
+  const { data: abertas } = await admin
+    .from("caucao_prazos")
+    .select("contrato_id, saida_em, aviso_parecer_em, lembrete_resposta_em, aviso_fim_janela_em")
+    .not("parecer_em", "is", null)
+    .not("aviso_parecer_em", "is", null)
+    .is("respostas_em", null)
+    .is("devolvida_em", null);
+  for (const l of (abertas ?? []) as { contrato_id: string; saida_em: string; aviso_parecer_em: string; lembrete_resposta_em: string | null; aviso_fim_janela_em: string | null }[]) {
+    const lembrar = !l.lembrete_resposta_em && naJanelaDoLembrete(l.aviso_parecer_em, agora);
+    const fechar = !l.aviso_fim_janela_em && prazoDeRespostaTerminou(l.aviso_parecer_em, agora);
+    if (!lembrar && !fechar) continue;
+    const { data: itens } = await admin.from("caucao_desconto_itens").select("valor, status").eq("contrato_id", l.contrato_id);
+    const contam = itensQueContam((itens ?? []) as { valor: number; status: string }[]);
+    if (!contam.length) continue;
+    const partes = await partesDoContrato(admin, l.contrato_id);
+    if (!partes) continue;
+    const fim = fimDoPrazoDeResposta(l.aviso_parecer_em);
+    if (lembrar) {
+      const ok = await avisarComProva(admin, { evento: "caucao_resposta_lembrete", contratoId: l.contrato_id, texto: textoLembreteResposta({ contestarAte: fim }), cta: "Ver os descontos", para: [{ uid: partes.morador, papel: "morador", url: URL_DO_MORADOR }] });
+      if (ok) {
+        const { data: marcou } = await admin.from("caucao_prazos").update({ lembrete_resposta_em: agora.toISOString() }).eq("contrato_id", l.contrato_id).is("respostas_em", null).is("lembrete_resposta_em", null).select("contrato_id");
+        if (marcou?.length) out.lembretes++;
+      }
+    }
+    if (fechar) {
+      const caucao = (await valorDaCaucaoRecebida(admin, l.contrato_id)) ?? 0;
+      const devolver = Math.max(0, Math.round((caucao - contam.reduce((s, i) => s + Number(i.valor), 0)) * 100) / 100);
+      const texto = textoDescontosValendo({ devolver, devolverAte: prazosDaSaida(l.saida_em).devolucaoAte });
+      await resolverAvisosDaReferencia(admin, { eventos: [...AVISOS_DA_RESPOSTA_AO_MORADOR], refId: l.contrato_id });
+      const ok = await avisarComProva(admin, {
+        evento: "caucao_descontos_valendo",
+        contratoId: l.contrato_id,
+        texto,
+        cta: "Ver a caução",
+        para: [
+          { uid: partes.dono, papel: "dono", url: urlDoDono(l.contrato_id) },
+          { uid: partes.morador, papel: "morador", url: URL_DO_MORADOR },
+        ],
+      });
+      if (ok) {
+        const { data: marcou } = await admin.from("caucao_prazos").update({ aviso_fim_janela_em: agora.toISOString() }).eq("contrato_id", l.contrato_id).is("respostas_em", null).is("aviso_fim_janela_em", null).select("contrato_id");
+        if (marcou?.length) out.fins++;
+      }
+    }
+  }
+  return out;
 }

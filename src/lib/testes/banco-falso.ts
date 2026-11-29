@@ -160,6 +160,46 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       (banco.caucao_desconto_itens ??= []).push(...itens.map((i) => ({ id: globalThis.crypto.randomUUID(), criado_em: new Date(Date.now() + ++seq).toISOString(), contrato_id: a.p_contrato, status: "proposto", ...i })));
       return { data: { ok: true, itens: itens.length }, error: null };
     },
+    // responder_descontos_caucao (0373, E1261 PR 2): o envio das respostas, de uma vez, ou nada — o gémeo da função que a
+    // t1815 prova no Postgres. Os retirados entretanto descartam-se; todos retirados, ou outra diferença, nada se grava.
+    responder_descontos_caucao: (a) => {
+      const lista = (a.p_respostas ?? []) as { id: string; resposta: string; motivo?: string | null }[];
+      for (const r of lista) {
+        const m = String(r.motivo ?? "").trim().length;
+        if (!["aceito", "contestado"].includes(r.resposta) || (r.resposta === "contestado" && (m < 5 || m > 500))) return { data: null, error: { code: "22023", message: "responder_descontos_caucao: resposta incoerente" } };
+      }
+      const ids = lista.map((r) => r.id);
+      if (new Set(ids).size !== ids.length) return { data: { ok: false, motivo: "lista_mudada" }, error: null };
+      const g = ganchos.findIndex((x) => x.tabela === "caucao_desconto_itens" && x.op === "update");
+      if (g >= 0) ganchos.splice(g, 1)[0].fn(banco);
+      const l = (banco.caucao_prazos ?? []).find((x) => x.contrato_id === a.p_contrato);
+      if (!l || l.parecer_em == null || l.devolvida_em != null) return { data: { ok: false, motivo: "sem_parecer" }, error: null };
+      if (l.respostas_em != null) return { data: { ok: false, motivo: "ja_respondido" }, error: null };
+      const agora = Date.parse(String(a.p_agora));
+      if (l.aviso_parecer_em != null && agora >= Date.parse(String(l.aviso_parecer_em)) + 120 * 3_600_000) return { data: { ok: false, motivo: "fora_do_prazo" }, error: null };
+      const itens = (banco.caucao_desconto_itens ?? []).filter((i) => i.contrato_id === a.p_contrato);
+      const descartados = itens.filter((i) => i.status === "retirado" && ids.includes(String(i.id))).map((i) => String(i.id));
+      const ativos = itens.filter((i) => i.status !== "retirado");
+      if (ativos.some((i) => !ids.includes(String(i.id)) || i.status !== "proposto")) return { data: { ok: false, motivo: "lista_mudada" }, error: null };
+      if (!ativos.length) return { data: { ok: false, motivo: "todos_retirados" }, error: null };
+      if (ids.length !== ativos.length + descartados.length) return { data: { ok: false, motivo: "lista_mudada" }, error: null };
+      if (falhas.has("caucao_desconto_itens:update")) return { data: null, error: { code: "XX000", message: "falha forçada em caucao_desconto_itens:update" } };
+      let aceitos = 0;
+      let contestados = 0;
+      for (const r of lista) {
+        if (descartados.includes(r.id)) continue;
+        const i = ativos.find((x) => x.id === r.id)!;
+        if (r.resposta === "aceito") {
+          i.status = "aceito";
+          aceitos++;
+        } else {
+          Object.assign(i, { status: "contestado", contestacao_texto: String(r.motivo).trim(), contestado_em: String(a.p_agora) });
+          contestados++;
+        }
+      }
+      Object.assign(l, { respostas_em: String(a.p_agora), atualizado_em: String(a.p_agora) });
+      return { data: { ok: true, aceitos, contestados, descartados }, error: null };
+    },
   };
   const rpc = async (nome?: string, args?: Record<string, unknown>) => {
     if (nome && falhas.has(`rpc:${nome}`)) return { data: null, error: { code: "XX000", message: `falha forçada em rpc:${nome}` } };
