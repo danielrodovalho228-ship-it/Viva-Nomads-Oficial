@@ -79,3 +79,10 @@ test("o parecer sem nenhum item continua \"parecer sem desconto\", devido desde 
   assert.equal(e.motivo, "parecer_sem_desconto");
   assert.equal(e.devidaDesde, "2026-11-09");
 });
+
+test("PRONTIDAO-E1261-PR2-v7, 3.6: a rotina diária dá à regra o valor da caução recebida (valorDaCaucaoRecebida), para a parte indiscutível", async () => {
+  const { readFileSync } = await import("node:fs");
+  const s = readFileSync(new URL("./prazos-servidor.ts", import.meta.url), "utf8");
+  const chamada = s.slice(s.indexOf("const estado = estadoDosPrazos("), s.indexOf("});", s.indexOf("const estado = estadoDosPrazos(")));
+  assert.match(chamada, /caucao: (await )?valorDaCaucaoRecebida\(admin, l\.contrato_id\)|caucao: caucaoDaLinha/, "o valor da caução vai à regra");
+});
