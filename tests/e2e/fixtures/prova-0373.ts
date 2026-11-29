@@ -45,6 +45,8 @@ const COMPROVANTE = `${ids.dono}/7c9e6679-7425-40de-944b-e07fc1f90ae7.pdf`;
 const AVISO = "2026-11-10T12:00:00.000Z";
 const DENTRO = "2026-11-12T12:00:00.000Z";
 const FORA = "2026-11-15T12:00:00.001Z";
+/** H2 (ORDEM-DUET 1419): o instante exato do fim — a hora do aviso mais 120 horas. No fim, já terminou (M22 do E1248). */
+const NO_FIM = "2026-11-15T12:00:00.000Z";
 
 type Resposta = { ok: boolean; motivo?: string; aceitos?: number; contestados?: number; descartados?: string[] };
 export type ProvaDa0373 = {
@@ -59,7 +61,7 @@ export type ProvaDa0373 = {
     perdeuUm: { resposta: Resposta; estados: Record<string, string>; contestadoEm: boolean };
     todosRetirados: { resposta: Resposta; respostasEm: boolean; mudou: boolean };
     outraDiferenca: { faltaUm: Resposta; deOutroContrato: Resposta; mudou: boolean };
-    fora: { semRetirada: Resposta; comRetirada: Resposta; mudou: boolean };
+    fora: { noFimExato: Resposta; semRetirada: Resposta; comRetirada: Resposta; mudou: boolean };
     semAviso: { resposta: Resposta };
     /** Cada item que resta tem de estar por responder (3.3): um já respondido, sem a hora do envio, recusa tudo. */
     jaRespondidoSemHora: { resposta: Resposta; mudou: boolean };
@@ -186,11 +188,12 @@ async function casosDaFuncao(db: postgres.Sql, url: string): Promise<ProvaDa0373
 
   // I8 e I39: um milissegundo depois do fim; e com um item retirado entretanto.
   await repor();
+  const noFimExato = await enviar(db, NO_FIM, tres());
   const semRetirada = await enviar(db, FORA, tres());
   await retirar(ids.d3);
   const antes39 = await retratoLinhas(db);
   const comRetirada = await enviar(db, FORA, tres());
-  const fora = { semRetirada, comRetirada, mudou: (await retratoLinhas(db)) !== antes39 };
+  const fora = { noFimExato, semRetirada, comRetirada, mudou: (await retratoLinhas(db)) !== antes39 };
 
   // I27: sem a hora do aviso, o prazo não corre.
   await repor();
