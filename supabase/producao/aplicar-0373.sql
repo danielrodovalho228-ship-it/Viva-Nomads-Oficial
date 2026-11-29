@@ -104,7 +104,7 @@ begin
 end;
 $f$;
 revoke all on function public.responder_descontos_caucao(uuid, timestamptz, jsonb) from public, anon, authenticated;
-grant execute on function public.responder_descontos_caucao(uuid, timestamptz, jsonb) to service_role;
+grant execute on function public.responder_descontos_caucao(uuid, timestamptz, jsonb) to service_role, authenticated;
 
 insert into supabase_migrations.schema_migrations (version, name)
 select '20261129000373', '0373_caucao_resposta_e1261'
