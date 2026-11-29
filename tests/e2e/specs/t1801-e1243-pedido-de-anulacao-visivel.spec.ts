@@ -93,6 +93,10 @@ test.describe("T1801 — E1243: o pedido de anulação visível para o dono que 
     await p.goto(`/ajuda?chamado=${ids.numero}`, { waitUntil: "domcontentloaded" });
     await expect(p).toHaveURL(new RegExp(`/ajuda/fale-com-a-viva\\?chamado=${ids.numero}`), { timeout: 30_000 });
     await expect(p.getByTestId("chamado-aberto-em")).toBeVisible({ timeout: 30_000 });
+    // E1243 (ORDEM-DUET 1466): a forma /ajuda/chamado-VN-… da passagem de 27/11 (404) abre o mesmo chamado.
+    await p.goto(`/ajuda/chamado-${ids.numero}`, { waitUntil: "domcontentloaded" });
+    await expect(p).toHaveURL(new RegExp(`/ajuda/fale-com-a-viva\\?chamado=${ids.numero}`), { timeout: 30_000 });
+    await expect(p.getByTestId("chamado-aberto-em")).toBeVisible({ timeout: 30_000 });
     await p.context().close();
   });
 
