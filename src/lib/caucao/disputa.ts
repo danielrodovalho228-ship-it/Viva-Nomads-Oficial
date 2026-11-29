@@ -117,8 +117,10 @@ export const MSG_ARQUIVO_NAO_SUBIU = "Não foi possível enviar o arquivo. Confi
 export const MSG_DOCUMENTO_DO_RESULTADO_INVALIDO = "Envie o documento do resultado em PDF (até 15 MB) ou numa imagem JPG, PNG ou WebP (até 8 MB).";
 /** Lote 35 (dúvida 9): com a chave desligada, sem prometer o que não acontece. */
 export const MSG_DISPUTA_INDISPONIVEL = "A disputa da caução não está disponível agora.";
-/** Lote 35, ponto B: o aceite de uma proposta que ficou fora dos limites (fora_dos_limites). */
-export const MSG_PROPOSTA_SEM_EFEITO = "Esta proposta ficou sem efeito: um desconto foi retirado depois dela.";
+/** Lote 36, 3 (o texto genérico, que substitui o do lote 35): o aceite de uma proposta que ficou fora dos limites. */
+export const MSG_PROPOSTA_SEM_EFEITO = "Esta proposta ficou sem efeito: a conta da caução mudou depois dela.";
+/** Lote 38, 5: aceitar uma proposta já sem efeito (sem a causa: o aviso da hora já a disse). */
+export const MSG_SEM_EFEITO_NAO_SE_ACEITA = "Esta proposta ficou sem efeito e já não pode ser aceita.";
 
 /**
  * Lote 28, ponto 4 (F19): o valor do acordo e o do resultado são o total a devolver, da parte indiscutível à caução inteira,
@@ -163,6 +165,11 @@ export function textoAvisoResultado(p: { de: Papel; saida: "vistoriador" | "juiz
 /** Lote 35, ponto B: aos dois, quando a retirada de um desconto sobe o piso acima da proposta aberta. */
 export function textoAvisoPropostaSemEfeito(p: { valor: number; piso: number }): string {
   return `A proposta de acordo de ${brl(p.valor)} ficou sem efeito: um desconto foi retirado, e a parte que ninguém discute passou a ${brl(p.piso)}. Se quiser, faça uma nova proposta.`;
+}
+
+/** Lote 36, 3: aos dois, quando o aceite encontra a proposta fora dos limites (a causa pode não ser uma retirada). */
+export function textoAvisoPropostaSemEfeitoNoAceite(p: { valor: number; piso: number; caucao: number }): string {
+  return `A proposta de acordo de ${brl(p.valor)} ficou sem efeito: a conta da caução mudou depois dela, e o valor saiu dos limites (${brl(p.piso)} a ${brl(p.caucao)}). Se quiser, faça uma nova proposta.`;
 }
 
 // ——— Os avisos 13 e 14 e o estado arquivado (secção 10.4) ———

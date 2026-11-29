@@ -231,6 +231,7 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       if (!["dono", "morador"].includes(String(a.p_papel)) || typeof a.p_valor !== "number" || a.p_valor < 0) return { data: null, error: { code: "22023", message: "propor_acordo_caucao: proposta incoerente" } };
       const d = disputaDe(String(a.p_contrato));
       if (d.motivo) return { data: { ok: false, motivo: d.motivo }, error: null };
+      if (Math.round(Number(a.p_valor) * 100) / 100 !== Number(a.p_valor)) return { data: null, error: { code: "22023", message: "propor_acordo_caucao: o valor tem de ser em centavos" } };
       if (foraDosLimites(String(a.p_contrato), Number(a.p_valor))) return { data: { ok: false, motivo: "fora_dos_limites" }, error: null };
       const propostas = (banco.caucao_propostas_acordo ??= []);
       const aberta = propostas.find((x) => x.contrato_id === a.p_contrato && x.status === "aberta");
@@ -257,9 +258,16 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       if (l.disputa_fim_em != null || l.devolvida_em != null) return { data: { ok: false, motivo: "encerrada" }, error: null };
       const p = (banco.caucao_propostas_acordo ?? []).find((x) => x.id === a.p_proposta && x.contrato_id === a.p_contrato);
       if (!p) return { data: { ok: false, motivo: "sem_proposta" }, error: null };
+      // A 0375 (lote 38, 5): a sem efeito responde sem_efeito; a aceita ou a recusada, ja_respondida.
+      if (p.status === "sem_efeito") return { data: { ok: false, motivo: "sem_efeito" }, error: null };
       if (p.status !== "aberta") return { data: { ok: false, motivo: "ja_respondida" }, error: null };
       if (p.papel === a.p_papel) return { data: { ok: false, motivo: "propria" }, error: null };
-      if (foraDosLimites(String(a.p_contrato), Number(p.valor))) return { data: { ok: false, motivo: "fora_dos_limites" }, error: null };
+      // A 0375 (lote 36, 3): fora dos limites, a proposta fica sem efeito, e a resposta leva o valor, o piso e a caução.
+      if (foraDosLimites(String(a.p_contrato), Number(p.valor))) {
+        const { caucao, piso } = limitesDe(String(a.p_contrato));
+        Object.assign(p, { status: "sem_efeito", respondida_em: String(a.p_agora) });
+        return { data: { ok: false, motivo: "fora_dos_limites", valor: Number(p.valor), piso, caucao }, error: null };
+      }
       const agora = String(a.p_agora);
       Object.assign(p, { status: "aceita", respondida_em: agora, respondida_por: a.p_por });
       const retomada = fecharArquivamento(String(a.p_contrato), agora, String(a.p_papel));
@@ -273,6 +281,7 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       if (!String(a.p_documento ?? "").trim()) return { data: { ok: false, motivo: "sem_documento" }, error: null };
       const d = disputaDe(String(a.p_contrato));
       if (d.motivo) return { data: { ok: false, motivo: d.motivo }, error: null };
+      if (Math.round(Number(a.p_valor) * 100) / 100 !== Number(a.p_valor)) return { data: null, error: { code: "22023", message: "registrar_resultado_caucao: o valor tem de ser em centavos" } };
       if (foraDosLimites(String(a.p_contrato), Number(a.p_valor))) return { data: { ok: false, motivo: "fora_dos_limites" }, error: null };
       const agora = String(a.p_agora);
       const aberta = (banco.caucao_propostas_acordo ?? []).find((x) => x.contrato_id === a.p_contrato && x.status === "aberta");

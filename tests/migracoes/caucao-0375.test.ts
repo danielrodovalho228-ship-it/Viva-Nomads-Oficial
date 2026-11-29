@@ -32,7 +32,7 @@ test("0375: as três funções, security definer, search_path fixo, só o servi�
 
 test("0375: os centavos (lote 37) — a proposta e o resultado recusam com 22023 o valor que não é em centavos", () => {
   for (const s of [MIG, APLICAR]) {
-    for (const f of ["propor_acordo_caucao", "registrar_resultado_caucao"]) assert.match(corpo(s, f), /p_valor <> round\(p_valor, 2\)[^;]*;[^$]*using errcode = '22023'/, f);
+    for (const f of ["propor_acordo_caucao", "registrar_resultado_caucao"]) assert.match(corpo(s, f), /if p_valor <> round\(p_valor, 2\) then raise exception '[^']*' using errcode = '22023'; end if;/, f);
   }
 });
 
