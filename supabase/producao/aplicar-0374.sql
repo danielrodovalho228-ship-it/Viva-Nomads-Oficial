@@ -238,7 +238,6 @@ begin
     if v_aberta.id is not null then return jsonb_build_object('ok', false, 'motivo', 'ja_ha_proposta'); end if;
   else
     if v_aberta.id is null or v_aberta.id <> p_recusar then return jsonb_build_object('ok', false, 'motivo', 'ja_respondida'); end if;
-    if v_aberta.papel = p_papel then return jsonb_build_object('ok', false, 'motivo', 'propria'); end if;
     update public.caucao_propostas_acordo set status = 'recusada', respondida_em = p_agora, respondida_por = p_autor where id = v_aberta.id;
   end if;
   insert into public.caucao_propostas_acordo (contrato_id, papel, autor_id, valor, criada_em) values (p_contrato, p_papel, p_autor, p_valor, p_agora) returning id into v_nova;
