@@ -40,8 +40,10 @@ export async function enviarAvisoDosDescontos(admin: Admin, contratoId: string, 
   if (!chaveLigada()) return false;
   const partes = await partesDoContrato(admin, contratoId);
   if (!partes?.morador) return false;
-  const { data: itens, error } = await admin.from("caucao_desconto_itens").select("valor").eq("contrato_id", contratoId);
-  const lista = (itens ?? []) as { valor: number }[];
+  // E1261 PR 2 (PRONTIDAO-E1261-PR2-v7, 2-A): o item retirado sai da conta do aviso 5 (n e {pleiteado}); com todos
+  // retirados, não há o que responder, e o aviso não sai.
+  const { data: itens, error } = await admin.from("caucao_desconto_itens").select("valor, status").eq("contrato_id", contratoId);
+  const lista = itensQueContam((itens ?? []) as { valor: number; status: string }[]);
   if (error || !lista.length) return false;
   const pleiteado = Math.round(lista.reduce((s, i) => s + Number(i.valor), 0) * 100) / 100;
   const chave = { usuarioId: partes.morador, evento: "caucao_descontos_pedidos" as const, refId: contratoId };
