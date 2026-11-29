@@ -210,3 +210,34 @@ test("S6 (ORDEM-DUET 1436): os dias contam-se pelo calendário de Brasília — 
   assert.equal(envios(AVISO_13).length, 2, "no dia 83 de Brasília, o aviso aos dois");
   assert.equal(envios(AVISO_13, MORADOR)[0]?.textoAviso, (D.textoAvisoArquivamento as (p: { arquivaEm: string }) => string)({ arquivaEm: "2027-02-17" }), "o arquivamento em 19/11 + 90 dias de Brasília");
 });
+
+/*
+  E1261 PR 4, peça 5 (lote 36, 4; lote 37, dúvida 5): a folga de um dia na limpeza do aviso 14 do ciclo anterior.
+*/
+test("F10, a folga: com o relógio do servidor adiantado (o sino grava 2 h antes do arquivamento), quem já tem o aviso 14 do ciclo não o recebe de novo", async () => {
+  emDisputa();
+  // O banco duas horas atrás do servidor: o aviso do dono nasce às 13h, e o arquivamento grava 15h.
+  const noBanco = (d: Date) => void (db.relogio.atrasoMs = Date.now() - (d.getTime() - 2 * 3_600_000));
+  g.__e1248FalhaNotifyPara = [MORADOR];
+  noBanco(dia(90));
+  await rodarCaucaoPrazos(db.admin, dia(90));
+  g.__e1248FalhaNotifyPara = [];
+  const antesDono = envios(AVISO_14, DONO).length;
+  noBanco(dia(91));
+  await rodarCaucaoPrazos(db.admin, dia(91));
+  assert.equal(envios(AVISO_14, DONO).length, antesDono, "o dono não recebe o 14 outra vez");
+  assert.ok(envios(AVISO_14, MORADOR).length >= 1, "o morador, que faltava, recebe");
+  assert.ok(arquivamentos()[0].avisado_em);
+});
+
+test("F10, sem ciclo: sem disputa, ou com uma disputa que nunca foi arquivada, nenhum aviso 14 sai — a folga não inventa um ciclo", async () => {
+  semear({ itens: [item("d1", 300, { status: "aceito" })], linha: { respostas_em: ENVIO, disputa_fim_em: null, disputa_movimento_em: null, aviso_arquivamento_em: null } });
+  db.banco.caucao_propostas_acordo = [];
+  db.banco.caucao_disputa_arquivamentos = [];
+  for (const n of [89, 90, 91, 92]) await rodarCaucaoPrazos(db.admin, dia(n));
+  assert.equal(envios(AVISO_14).length, 0, "sem disputa");
+  emDisputa({ disputa_movimento_em: dia(60).toISOString() });
+  for (const n of [89, 90, 91]) await rodarCaucaoPrazos(db.admin, dia(n));
+  assert.equal(arquivamentos().length, 0, "a disputa com movimento no dia 60 não arquiva ainda");
+  assert.equal(envios(AVISO_14).length, 0, "nunca arquivada: nenhum aviso 14");
+});
