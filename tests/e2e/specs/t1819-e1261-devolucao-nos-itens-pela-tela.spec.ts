@@ -1,6 +1,7 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createWriteStream, existsSync } from "node:fs";
+import sharp from "sharp";
 import { PDFDocument } from "pdf-lib";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { LINHA_DA_FRONTEIRA } from "../../../src/lib/caucao/resposta";
@@ -72,6 +73,14 @@ async function contratoEmDisputa(): Promise<void> {
   const parecer = new Date(Date.now() - 10 * 86_400_000).toISOString();
   const envio = new Date(Date.now() - 8 * 86_400_000).toISOString();
   feito(await adm().from("caucao_prazos").insert({ contrato_id: c.id, saida_em: fim, parecer_em: parecer, aviso_parecer_em: parecer, respostas_em: envio }), "o parecer e o envio");
+  // As fotos de entrada e de saída de cada item são obrigatórias (a regra caucao_desconto_itens_prova da 0310).
+  const fotos: string[] = [];
+  for (const [k, f] of (["jpeg", "png"] as const).entries()) {
+    const bytes = await sharp({ create: { width: 400, height: 300, channels: 3, background: { r: 40 + k * 60, g: 110, b: 90 } } })[f]().toBuffer();
+    const foto = `${ids.dono}/${Date.now() + k}-t1819-${k}.${f === "jpeg" ? "jpg" : "png"}`;
+    feito(await adm().storage.from("conferencia").upload(foto, bytes, { contentType: `image/${f}`, upsert: true }), "a foto");
+    fotos.push(foto);
+  }
   // O comprovante de cada item é obrigatório (a regra caucao_desconto_itens_prova da 0310), no formato da 0372.
   const comprovante = await PDFDocument.create();
   comprovante.addPage([300, 300]);
@@ -79,7 +88,7 @@ async function contratoEmDisputa(): Promise<void> {
   feito(await adm().storage.from("conferencia").upload(caminho, Buffer.from(await comprovante.save()), { contentType: "application/pdf", upsert: true }), "o comprovante");
   for (const [k, [valor, status]] of ([[300, "contestado"], [200, "aceito"]] as const).entries()) {
     feito(
-      await adm().from("caucao_desconto_itens").insert({ contrato_id: c.id, categoria: "dano", comodo: `Cômodo ${k + 1}`, descricao: "Risco na parede", valor, status, contestacao_texto: status === "contestado" ? "A parede já estava riscada na entrada." : null, contestado_em: status === "contestado" ? envio : null, comprovante_path: caminho }),
+      await adm().from("caucao_desconto_itens").insert({ contrato_id: c.id, categoria: "dano", comodo: `Cômodo ${k + 1}`, descricao: "Risco na parede", valor, status, contestacao_texto: status === "contestado" ? "A parede já estava riscada na entrada." : null, contestado_em: status === "contestado" ? envio : null, foto_entrada_path: fotos[0], foto_saida_path: fotos[1], comprovante_path: caminho }),
       "o item",
     );
   }
