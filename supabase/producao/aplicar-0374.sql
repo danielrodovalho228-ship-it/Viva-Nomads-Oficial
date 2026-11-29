@@ -220,7 +220,7 @@ declare
   v_nova uuid;
   v_retomada boolean := false;
 begin
-  if p_contrato is null or p_agora is null or p_valor is null or p_valor < 0 or coalesce(p_papel, '') not in ('dono', 'morador') then
+  if p_contrato is null or p_agora is null or p_valor is null or coalesce(p_papel, '') not in ('dono', 'morador') then
     raise exception 'propor_acordo_caucao: proposta incoerente' using errcode = '22023';
   end if;
   select respostas_em, devolvida_em, disputa_fim_em into v_prazo from public.caucao_prazos where contrato_id = p_contrato for update;
