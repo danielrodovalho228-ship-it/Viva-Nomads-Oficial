@@ -44,8 +44,12 @@ const FUNCOES = {
   arquivar: "public.arquivar_disputa_caucao(uuid, timestamptz)",
 };
 
-/** As tabelas dos documentos, com as regras de hoje (0074, 0175 e 0216), no que a 0374 toca. */
+/** As tabelas dos documentos, com as regras de hoje (0074, 0175 e 0216), no que a 0374 toca; e nada do que a 0374 cria
+ *  (o cascade dos contratos não tira as tabelas que os referem: sem isto, o aplicar correria sobre o que a migração criou). */
 export const DOCUMENTOS_DE_ANTES = `
+  drop table if exists public.caucao_propostas_acordo, public.caucao_disputa_arquivamentos, public.caucao_dossies cascade;
+  drop function if exists public.propor_acordo_caucao(uuid, text, uuid, numeric, timestamptz, uuid), public.aceitar_acordo_caucao(uuid, uuid, text, uuid, timestamptz),
+    public.registrar_resultado_caucao(uuid, text, numeric, text, text, uuid, timestamptz), public.arquivar_disputa_caucao(uuid, timestamptz), public.caucao_desconto_itens_retirada_na_disputa() cascade;
   drop table if exists public.documentos_falhas, public.documentos_fiscais, public.documentos_registro, public.documentos_fiscais_contador, public.caucao_acertos, public.pagamentos_bloco, public.profiles cascade;
   create table public.profiles (id uuid primary key);
   create table public.pagamentos_bloco (id uuid primary key default gen_random_uuid());
