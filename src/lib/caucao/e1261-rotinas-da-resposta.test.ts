@@ -184,3 +184,16 @@ test("a corrida: o morador envia entre o lembrete e a marca — a hora do lembre
   await hora(100);
   assert.equal(linha().lembrete_resposta_em ?? null, null);
 });
+
+test("PRONTIDAO-E1261-PR2-v7, 2-A (2): o aviso 5 reenviado depois de uma retirada conta só os itens que restam; com todos retirados, não sai", async () => {
+  const P = (await import("./parecer.ts")) as unknown as Record<string, unknown>;
+  const fora = { status: "retirado", retirado_em: em(1).toISOString(), status_antes_retirada: "proposto" };
+  semear({ itens: [item("d1", 300), item("d2", 200, fora)], linha: { aviso_parecer_em: null } });
+  const agora = em(2);
+  await rodarDevolucaoCaucao(db.admin, agora);
+  const [e] = envios("caucao_descontos_pedidos", MORADOR);
+  assert.equal(e?.textoAviso, (P.textoDescontosPedidos as (p: unknown) => string)({ n: 1, pleiteado: 300, contestarAte: new Date(agora.getTime() + 120 * H) }));
+  semear({ itens: [item("d1", 300, fora), item("d2", 200, fora)], linha: { aviso_parecer_em: null } });
+  await rodarDevolucaoCaucao(db.admin, agora);
+  assert.equal(envios("caucao_descontos_pedidos").length, 0, "nada a responder");
+});
