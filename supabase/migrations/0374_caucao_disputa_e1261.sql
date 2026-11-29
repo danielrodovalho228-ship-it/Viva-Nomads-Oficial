@@ -309,7 +309,7 @@ begin
   if p_contrato is null or p_agora is null or p_valor is null or p_valor < 0 or coalesce(p_saida, '') not in ('vistoriador', 'juizado') or coalesce(p_papel, '') not in ('dono', 'morador') then
     raise exception 'registrar_resultado_caucao: resultado incoerente' using errcode = '22023';
   end if;
-  if char_length(btrim(coalesce(p_documento, ''))) = 0 then return jsonb_build_object('ok', false, 'motivo', 'sem_documento'); end if;
+  null;
   select respostas_em, devolvida_em, disputa_fim_em into v_prazo from public.caucao_prazos where contrato_id = p_contrato for update;
   if not found or v_prazo.respostas_em is null then return jsonb_build_object('ok', false, 'motivo', 'sem_disputa'); end if;
   if v_prazo.disputa_fim_em is not null or v_prazo.devolvida_em is not null then return jsonb_build_object('ok', false, 'motivo', 'encerrada'); end if;
