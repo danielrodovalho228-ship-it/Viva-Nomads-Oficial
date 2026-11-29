@@ -5,7 +5,7 @@ import { CAUCAO_PRAZOS_ATIVA } from "@/lib/flags";
 import { contaDaCaucaoNosItens, devolverAteDaDisputa, diaDoCorte } from "@/lib/caucao/devolucao-nos-prazos";
 import { devidoAgora } from "@/lib/caucao/devolucao-nos-itens";
 import { rotuloDoAcerto } from "@/lib/caucao/devolucao-maquina";
-import { estadoDaLinha, type ContaDoDevido, type DevolucaoNosItensView } from "@/lib/caucao/devolucao-itens";
+import { estadoDaLinha, origemDoZero, type ContaDoDevido, type DevolucaoNosItensView } from "@/lib/caucao/devolucao-itens";
 
 /*
   E1261 PR 4 — o que as telas da devolução precisam no regime dos itens (PRONTIDAO-E1261-PR4-v4, 3.1 a 3.7; ESPEC-E1261 v21,
@@ -33,7 +33,10 @@ export async function devolucaoNosItensDosContratos(contratoIds: string[], papel
       const dono = (c.properties as unknown as { owner_id?: string } | null)?.owner_id ?? null;
       if ((papel === "dono" ? dono : (c.tenant_id as string | null)) !== user.id) continue;
       const conta = await contaDaCaucaoNosItens(admin, id);
-      if (!conta || conta.devolvida) continue;
+      if (!conta) continue;
+      // Lote 39: fechada no zero, o cartão encerrado sem devolução; fechada com devolução, o cartão de hoje.
+      const semDevolucao = origemDoZero({ devolvida: conta.devolvida, valorDevido: conta.valorDevido, fim: conta.fim });
+      if (conta.devolvida && !semDevolucao) continue;
       const { data: prazo } = await admin.from("caucao_prazos").select("parecer_em, liberacao_integral_em").eq("contrato_id", id).maybeSingle();
       const pz = prazo as { parecer_em?: string | null; liberacao_integral_em?: string | null } | null;
       // Antes do parecer (e sem a liberação pelo silêncio), a devolução não abre no regime dos itens: fala o cartão do parecer.
@@ -64,6 +67,7 @@ export async function devolucaoNosItensDosContratos(contratoIds: string[], papel
           .filter((a) => a.data_devolucao)
           .map((a, k) => ({ k: k + 1, valor: Number(a.valor_devolvido ?? 0), data: String(a.data_devolucao), meio: String(a.meio ?? "outro"), estado: estadoDaLinha(rotuloDoAcerto({ status: a.status, via: a.confirmacao_via })) })),
         aguardando: espera ? { valor: Number(espera.valor_devolvido ?? 0) } : null,
+        semDevolucao,
       };
     } catch (e) {
       console.error("[caucao-devolucao] a leitura da devolução nos itens falhou:", id, e instanceof Error ? e.message : e);

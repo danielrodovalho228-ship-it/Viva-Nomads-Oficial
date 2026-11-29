@@ -27,6 +27,8 @@ export type DevolucaoNosItensView = {
   lista: { k: number; valor: number; data: string; meio: string; estado: string }[];
   /** A devolução à espera da confirmação do morador. */
   aguardando: { valor: number } | null;
+  /** Lote 39: a caução fechou no zero — o cartão encerrado sem devolução, com a origem. */
+  semDevolucao?: OrigemDoZero | null;
 };
 
 const centavos = (n: number) => Math.round(Number(n) * 100);
@@ -87,3 +89,21 @@ export function abertoDepoisDaEspera(v: DevolucaoNosItensView): number | null {
 
 // ——— 10.1: "Não recebi este valor", com a linha da fronteira (LINHA_DA_FRONTEIRA, em resposta.ts) ———
 export const BOTAO_NAO_RECEBI = "Não recebi este valor";
+
+// ——— Lote 39 (ORDEM-DUET 1449): o cartão encerrado sem devolução, para os dois papéis ———
+export type OrigemDoZero = "descontos" | "acordo" | "vistoriador" | "juizado";
+export const TITULO_ENCERRADA_SEM_DEVOLUCAO = "Caução encerrada sem devolução";
+const PELO: Record<Exclude<OrigemDoZero, "descontos">, string> = {
+  acordo: "Pelo acordo entre as partes",
+  vistoriador: "Pelo resultado do vistoriador parceiro",
+  juizado: "Pelo resultado do Juizado Especial",
+};
+/** O corpo, por origem; fica no lugar da frase "{valor} devolvidos em {data}". */
+export const textoEncerradaSemDevolucao = (o: OrigemDoZero): string =>
+  `${o === "descontos" ? "Os descontos cobrem toda a caução: não há valor a devolver." : `${PELO[o]}, não há valor a devolver.`} O termo de encerramento está nos documentos do contrato.`;
+/** A origem do zero: só com a caução fechada e o valor devido zero (pelos centavos); com o fim da disputa, a saída dele. */
+export function origemDoZero(p: { devolvida: boolean; valorDevido: number | null; fim: { saida: string; valor: number } | null }): OrigemDoZero | null {
+  if (!p.devolvida || p.valorDevido == null || centavos(p.valorDevido) !== 0) return null;
+  const s = p.fim?.saida;
+  return s === "acordo" || s === "vistoriador" || s === "juizado" ? s : "descontos";
+}

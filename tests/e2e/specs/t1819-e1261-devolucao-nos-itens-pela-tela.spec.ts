@@ -9,6 +9,7 @@ import { rotuloDoAcerto } from "../../../src/lib/caucao/devolucao-maquina";
 import {
   BOTAO_NAO_RECEBI,
   TITULO_DO_REGISTO,
+  TITULO_ENCERRADA_SEM_DEVOLUCAO,
   botaoDoRegisto,
   estadoDaLinha,
   linhaDaDevolucaoParcial,
@@ -16,6 +17,7 @@ import {
   linhaDoTotalDevolvido,
   rotuloDoValorAgora,
   textoConfirmarRegisto,
+  textoEncerradaSemDevolucao,
 } from "../../../src/lib/caucao/devolucao-itens";
 
 /*
@@ -28,7 +30,9 @@ import {
    2. o morador lê a linha da devolução parcial (V8), a linha da fronteira acima dos botões e "Não recebi este valor"
       (V7); confirma;
    3. a lista das devoluções nas duas telas (D21): "Devolução 1 …" e o total devolvido; a disputa segue com o resto, e o
-      dono já não tem formulário (o devido agora é zero com a disputa aberta).
+      dono já não tem formulário (o devido agora é zero com a disputa aberta);
+   4. lote 39: a caução fechada no zero (o acordo de R$ 0) — o cartão "Caução encerrada sem devolução", com a forma do
+      acordo, nos dois papéis, e nunca "R$ 0,00 devolvidos".
   As telas leem o dia do corte, que só o 2.º servidor tem (porta 3147); a sessão é a mesma. Simulação declarada: o
   contrato, a caução, o parecer, os itens e o envio das respostas são gravados pelo laboratório. Laboratório.
 */
@@ -54,14 +58,17 @@ async function conta(quem: string, nome: string, role: "owner" | "tenant") {
   await adm().from("profiles").update({ is_teste: true }).eq("id", id);
   return id;
 }
-/** Um contrato encerrado, com a caução de R$ 1.000, o parecer e dois itens: d1 (R$ 300) contestado e d2 (R$ 200) aceito. */
-async function contratoEmDisputa(): Promise<void> {
-  const imovel = await criarImovelPronto(ids.dono, `Apto devolução ${sufixo}`, { ativo: true, preco: 1000 });
+/**
+ * Um contrato encerrado, com a caução de R$ 1.000, o parecer e dois itens: d1 (R$ 300) contestado e d2 (R$ 200) aceito. Com
+ * `zero`, um item só de R$ 1.000 e a disputa fechada pelo acordo de R$ 0, com a caução já fechada (o fecho da regra do zero).
+ */
+async function contratoEmDisputa(chave: string, morador: string, zero = false): Promise<void> {
+  const imovel = await criarImovelPronto(ids.dono, `Apto ${chave} ${sufixo}`, { ativo: true, preco: 1000 });
   const agora = new Date().toISOString();
   const [inicio, fim] = [somar(hojeBRT(), -63), somar(hojeBRT(), -12)];
   const { data: c, error } = await adm()
     .from("contratos")
-    .insert({ property_id: imovel, tenant_id: ids.morador, owner_plan: "essential", faixa: "media_estadia", prazo_total_dias: 51, aluguel_mensal: 1000, tamanho_bloco_meses: 2, comissao_percent: 0.08, comissao_valor: 160, qtd_ocupantes: 1, capacidade_snapshot: 2, status: "encerrado_sem_renovacao", garantia: "caucao", assinado_proprietario_em: agora, assinado_inquilino_em: agora })
+    .insert({ property_id: imovel, tenant_id: morador, owner_plan: "essential", faixa: "media_estadia", prazo_total_dias: 51, aluguel_mensal: 1000, tamanho_bloco_meses: 2, comissao_percent: 0.08, comissao_valor: 160, qtd_ocupantes: 1, capacidade_snapshot: 2, status: "encerrado_sem_renovacao", garantia: "caucao", assinado_proprietario_em: agora, assinado_inquilino_em: agora })
     .select("id")
     .single();
   if (error) throw error;
@@ -72,12 +79,13 @@ async function contratoEmDisputa(): Promise<void> {
   feito(await adm().from("conferencias").insert({ contrato_id: c.id, tipo: "entrada", aviso_foto_em: new Date(Date.parse(inicio)).toISOString() }), "a conferência de entrada");
   const parecer = new Date(Date.now() - 10 * 86_400_000).toISOString();
   const envio = new Date(Date.now() - 8 * 86_400_000).toISOString();
-  feito(await adm().from("caucao_prazos").insert({ contrato_id: c.id, saida_em: fim, parecer_em: parecer, aviso_parecer_em: parecer, respostas_em: envio }), "o parecer e o envio");
+  const fecho = zero ? { disputa_fim_em: agora, disputa_saida: "acordo", disputa_valor: 0, disputa_registrado_papel: "morador", devolvida_em: agora } : {};
+  feito(await adm().from("caucao_prazos").insert({ contrato_id: c.id, saida_em: fim, parecer_em: parecer, aviso_parecer_em: parecer, respostas_em: envio, ...fecho }), "o parecer e o envio");
   // As fotos de entrada e de saída de cada item são obrigatórias (a regra caucao_desconto_itens_prova da 0310).
   const fotos: string[] = [];
   for (const [k, f] of (["jpeg", "png"] as const).entries()) {
     const bytes = await sharp({ create: { width: 400, height: 300, channels: 3, background: { r: 40 + k * 60, g: 110, b: 90 } } })[f]().toBuffer();
-    const foto = `${ids.dono}/${Date.now() + k}-t1819-${k}.${f === "jpeg" ? "jpg" : "png"}`;
+    const foto = `${ids.dono}/${Date.now() + k}-t1819-${chave}-${k}.${f === "jpeg" ? "jpg" : "png"}`;
     feito(await adm().storage.from("conferencia").upload(foto, bytes, { contentType: `image/${f}`, upsert: true }), "a foto");
     fotos.push(foto);
   }
@@ -86,13 +94,14 @@ async function contratoEmDisputa(): Promise<void> {
   comprovante.addPage([300, 300]);
   const caminho = `${ids.dono}/${crypto.randomUUID()}.pdf`;
   feito(await adm().storage.from("conferencia").upload(caminho, Buffer.from(await comprovante.save()), { contentType: "application/pdf", upsert: true }), "o comprovante");
-  for (const [k, [valor, status]] of ([[300, "contestado"], [200, "aceito"]] as const).entries()) {
+  const itens: (readonly [number, "contestado" | "aceito"])[] = zero ? [[1000, "contestado"]] : [[300, "contestado"], [200, "aceito"]];
+  for (const [k, [valor, status]] of itens.entries()) {
     feito(
       await adm().from("caucao_desconto_itens").insert({ contrato_id: c.id, categoria: "dano", comodo: `Cômodo ${k + 1}`, descricao: "Risco na parede", valor, status, contestacao_texto: status === "contestado" ? "A parede já estava riscada na entrada." : null, contestado_em: status === "contestado" ? envio : null, foto_entrada_path: fotos[0], foto_saida_path: fotos[1], comprovante_path: caminho }),
       "o item",
     );
   }
-  ids.contrato = c.id as string;
+  ids[`contrato_${chave}`] = c.id as string;
 }
 async function abrir(browser: Browser, quem: string, caminho: string): Promise<Page> {
   const p = await entrar(browser, email(quem), senha);
@@ -101,7 +110,7 @@ async function abrir(browser: Browser, quem: string, caminho: string): Promise<P
   await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
   return p;
 }
-const devolucaoDoDono = (p: Page) => p.locator(`[data-contrato="${ids.contrato}"]`).getByTestId("devolucao-caucao");
+const devolucaoDoDono = (p: Page, chave = "parcial") => p.locator(`[data-contrato="${ids[`contrato_${chave}`]}"]`).getByTestId("devolucao-caucao");
 
 test.describe("T1819 — E1261: a devolução no regime dos itens pela tela @E1261 @chave-build", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (chave de serviço e banco local).");
@@ -112,7 +121,7 @@ test.describe("T1819 — E1261: a devolução no regime dos itens pela tela @E12
     test.skip(!existsSync(".next/BUILD_ID"), "Precisa do build do laboratório (next start).");
     ids.dono = await conta("dono", "Marta Dona Devolve", "owner");
     ids.morador = await conta("morador", "Igor Morador Recebe", "tenant");
-    await contratoEmDisputa();
+    await contratoEmDisputa("parcial", ids.morador);
     const log = createWriteStream(`${SAIDA_LOG}/t1819-servidor.log`);
     servidor = spawn(process.execPath, ["node_modules/next/dist/bin/next", "start", "-p", String(PORTA)], {
       env: { ...process.env, CRON_SECRET: SEGREDO, PORT: String(PORTA), CAUCAO_PRAZOS_CORTE: somar(hojeBRT(), -90) },
@@ -125,10 +134,10 @@ test.describe("T1819 — E1261: a devolução no regime dos itens pela tela @E12
 
   test.afterAll(async () => {
     servidor?.kill("SIGTERM");
-    if (ids.contrato) {
-      for (const t of ["caucao_dossies", "caucao_propostas_acordo", "caucao_disputa_arquivamentos", "caucao_desconto_itens", "caucao_prazos", "caucao_acertos", "conferencias", "pagamentos_bloco", "contrato_eventos", "contrato_blocos"]) await adm().from(t).delete().eq("contrato_id", ids.contrato);
-      await adm().from("avisos").delete().eq("ref_id", ids.contrato);
-      await adm().from("contratos").delete().eq("id", ids.contrato);
+    for (const k of Object.keys(ids).filter((k) => k.startsWith("contrato_"))) {
+      for (const t of ["caucao_dossies", "caucao_propostas_acordo", "caucao_disputa_arquivamentos", "caucao_desconto_itens", "caucao_prazos", "caucao_acertos", "conferencias", "pagamentos_bloco", "contrato_eventos", "contrato_blocos"]) await adm().from(t).delete().eq("contrato_id", ids[k]);
+      await adm().from("avisos").delete().eq("ref_id", ids[k]);
+      await adm().from("contratos").delete().eq("id", ids[k]);
     }
     const pessoas = Object.keys(ids).filter((k) => k.startsWith("pessoa_")).map((k) => ids[k]);
     await adm().from("emails_teste").delete().in("usuario_id", pessoas);
@@ -149,7 +158,7 @@ test.describe("T1819 — E1261: a devolução no regime dos itens pela tela @E12
     await form.getByTestId("devolucao-itens-confirmar").click();
     await expect(card.getByTestId("devolucao-parcial"), "V8 no dono").toHaveText(linhaDaDevolucaoParcial({ aberto: 500 }), { timeout: 20_000 });
     await expect(card.getByTestId("devolucao-itens-abrir"), "uma de cada vez").toHaveCount(0);
-    const { data } = await adm().from("caucao_acertos").select("status, valor_devolvido").eq("contrato_id", ids.contrato);
+    const { data } = await adm().from("caucao_acertos").select("status, valor_devolvido").eq("contrato_id", ids.contrato_parcial);
     expect((data ?? []).map((a) => ({ status: a.status, valor: Number(a.valor_devolvido) }))).toEqual([{ status: "aguardando_confirmacao", valor: 500 }]);
     await p.close();
   });
@@ -186,5 +195,21 @@ test.describe("T1819 — E1261: a devolução no regime dos itens pela tela @E12
     await expect(card.getByTestId("devolucao-itens-abrir"), "o devido agora é zero com a disputa aberta").toHaveCount(0);
     await expect(card.getByRole("button", { name: botaoDoRegisto({ falta: 500 }) })).toHaveCount(0);
     await p.close();
+  });
+
+  test("4. lote 39: fechada no zero pelo acordo de R$ 0, o cartão encerrado sem devolução, nos dois papéis", async ({ browser }) => {
+    ids.morador2 = await conta("morador2", "Rui Morador Zero", "tenant");
+    await contratoEmDisputa("zero", ids.morador2, true);
+    const p = await abrir(browser, "dono", "/dashboard/contratos");
+    const m = await abrir(browser, "morador2", "/dashboard/locacoes");
+    for (const card of [devolucaoDoDono(p, "zero"), m.getByTestId("devolucao-caucao")]) {
+      const zero = card.getByTestId("devolucao-encerrada-sem-devolucao");
+      await expect(zero).toContainText(TITULO_ENCERRADA_SEM_DEVOLUCAO, { timeout: 20_000 });
+      await expect(zero).toContainText(textoEncerradaSemDevolucao("acordo"));
+      expect(plano(await card.innerText()), "nunca R$ 0,00 devolvidos").not.toMatch(/R\$\s?0,00 devolvidos|devolvidos R\$\s?0,00/);
+      await expect(card.getByTestId("devolucao-itens-abrir")).toHaveCount(0);
+    }
+    await p.close();
+    await m.close();
   });
 });

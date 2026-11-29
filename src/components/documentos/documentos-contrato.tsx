@@ -24,6 +24,7 @@ import {
   CAMPO_DA_DATA,
   CAMPO_DO_MEIO,
   TITULO_DO_REGISTO,
+  TITULO_ENCERRADA_SEM_DEVOLUCAO,
   abertoDepoisDaEspera,
   botaoDoRegisto,
   linhaDaDevolucaoParcial,
@@ -34,6 +35,7 @@ import {
   rotuloDoValorAgora,
   textoConfirmarRegisto,
   textoDaConta,
+  textoEncerradaSemDevolucao,
   type DevolucaoNosItensView,
 } from "@/lib/caucao/devolucao-itens";
 import { LINHA_DA_FRONTEIRA } from "@/lib/caucao/resposta";
@@ -59,6 +61,22 @@ function EstadoDaDevolucaoNosItens({ view }: { view: DevolucaoNosItensView }) {
           <p className="font-medium text-ink">{linhaDoTotalDevolvido({ total: view.devolvido, caucao: view.caucao })}</p>
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * E1261 PR 4 (lote 39; ORDEM-DUET 1449): a caução fechou no zero — o cartão encerrado sem devolução, nos dois papéis, no
+ * lugar da frase "{valor} devolvidos em {data}" (nunca "R$ 0,00 devolvidos"). O resto do cartão não muda.
+ */
+function EncerradaSemDevolucao({ origem, acerto }: { origem: NonNullable<DevolucaoNosItensView["semDevolucao"]>; acerto: AcertoView | null }) {
+  return (
+    <div className="mt-3" data-testid="devolucao-caucao">
+      <div data-testid="devolucao-encerrada-sem-devolucao">
+        <p className="text-xs font-medium text-ink">{TITULO_ENCERRADA_SEM_DEVOLUCAO}</p>
+        <p className="mt-1 text-xs text-muted">{textoEncerradaSemDevolucao(origem)}</p>
+      </div>
+      {acerto && <LinkDoComprovante acerto={acerto} />}
     </div>
   );
 }
@@ -313,6 +331,7 @@ export function DevolucaoCaucaoDono({
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
+  if (itens?.semDevolucao) return <EncerradaSemDevolucao origem={itens.semDevolucao} acerto={acerto} />;
   // E1248 (decisão 6; 2-A): com a disputa aberta, o dono lê só "contestada pelo morador" e a linha nova; anexa o
   // comprovante; não registra outra devolução até a decisão da Central.
   if (acerto && (acerto.status !== "desconto_contestado" || acerto.disputaAberta)) {
@@ -410,6 +429,7 @@ export function DevolucaoCaucaoInquilino({ acerto, itens = null }: { acerto: Ace
   const [erro, setErro] = useState<string | null>(null);
   const [contestando, setContestando] = useState(false);
   const [motivo, setMotivo] = useState("");
+  if (itens?.semDevolucao) return <EncerradaSemDevolucao origem={itens.semDevolucao} acerto={acerto} />;
   if (!acerto) return itens ? <EstadoDaDevolucaoNosItens view={itens} /> : null;
   if (acerto.status !== "aguardando_confirmacao") {
     return (
