@@ -369,7 +369,7 @@ begin
   end if;
   v_disputa := old.status = 'contestado' or exists (select 1 from public.caucao_desconto_itens where contrato_id = new.contrato_id and id <> new.id and status = 'contestado');
   if v_tem_prazo and v_prazo.respostas_em is not null and v_disputa then
-    update public.caucao_prazos set disputa_movimento_em = now(), aviso_arquivamento_em = null where contrato_id = new.contrato_id;
+    update public.caucao_prazos set aviso_arquivamento_em = null where contrato_id = new.contrato_id;
     -- Sem contestado a ficar, a disputa acabou (I11): a proposta aberta fica sem efeito (F38).
     if not exists (select 1 from public.caucao_desconto_itens where contrato_id = new.contrato_id and id <> new.id and status = 'contestado') then
       update public.caucao_propostas_acordo set status = 'sem_efeito', respondida_em = now() where contrato_id = new.contrato_id and status = 'aberta';
