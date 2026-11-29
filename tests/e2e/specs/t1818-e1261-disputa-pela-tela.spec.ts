@@ -80,9 +80,14 @@ async function contratoEmDisputa(chave: string, morador: string): Promise<void> 
     fotos.push(caminho);
   }
   ids[`fotos_${chave}`] = fotos.join(",");
+  // O comprovante de cada item é obrigatório (a regra caucao_desconto_itens_prova da 0310), no formato da 0372.
+  const comprovante = await PDFDocument.create();
+  comprovante.addPage([300, 300]);
+  const caminhoDoComprovante = `${ids.dono}/${crypto.randomUUID()}.pdf`;
+  feito(await adm().storage.from("conferencia").upload(caminhoDoComprovante, Buffer.from(await comprovante.save()), { contentType: "application/pdf", upsert: true }), "o comprovante");
   for (const [k, [valor, status]] of ([[300, "contestado"], [200, "aceito"]] as const).entries()) {
     feito(
-      await adm().from("caucao_desconto_itens").insert({ contrato_id: c.id, categoria: "dano", comodo: `Cômodo ${k + 1}`, descricao: "Risco na parede", valor, status, contestacao_texto: status === "contestado" ? "A parede já estava riscada na entrada." : null, contestado_em: status === "contestado" ? envio : null, foto_entrada_path: fotos[0], foto_saida_path: fotos[1], comprovante_path: null }),
+      await adm().from("caucao_desconto_itens").insert({ contrato_id: c.id, categoria: "dano", comodo: `Cômodo ${k + 1}`, descricao: "Risco na parede", valor, status, contestacao_texto: status === "contestado" ? "A parede já estava riscada na entrada." : null, contestado_em: status === "contestado" ? envio : null, foto_entrada_path: fotos[0], foto_saida_path: fotos[1], comprovante_path: caminhoDoComprovante }),
       "o item",
     );
   }
