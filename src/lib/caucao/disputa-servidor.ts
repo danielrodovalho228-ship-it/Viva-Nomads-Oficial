@@ -1,6 +1,5 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { avisarComProva, partesDoContrato } from "./devolucao-servidor";
 import { URL_DO_MORADOR, urlDoDono } from "./devolucao-maquina";
 import { addDias } from "./prazos";
 import { DIAS_DO_ARQUIVAMENTO, DIAS_DO_AVISO_DE_ARQUIVAMENTO, TEXTO_DISPUTA_ARQUIVADA, textoAvisoArquivamento } from "./disputa";
@@ -29,6 +28,8 @@ async function limparCicloAnterior(admin: Admin, evento: string, contratoId: str
 }
 
 async function aosDois(admin: Admin, contratoId: string, evento: typeof AVISO_13 | typeof AVISO_14, texto: string): Promise<boolean> {
+  // Carregado só quando há disputa a tratar: a rotina dos prazos não puxa a máquina da devolução (e o atendimento) à toa.
+  const { avisarComProva, partesDoContrato } = await import("./devolucao-servidor");
   const partes = await partesDoContrato(admin, contratoId);
   if (!partes) return false;
   return avisarComProva(admin, {
