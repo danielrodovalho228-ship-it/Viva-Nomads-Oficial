@@ -47,6 +47,8 @@ import type { documentosDosContratos } from "@/lib/data/documentos-actions";
 import type { ParecerView } from "@/lib/caucao/parecer";
 import { ParecerDaCaucaoDono } from "@/components/caucao/parecer-dono";
 import { DescontosDoDono } from "@/components/caucao/descontos-dono";
+import { DisputaDaCaucao } from "@/components/caucao/disputa-caucao";
+import type { DisputaView } from "@/lib/caucao/disputa";
 import type { DescontosView } from "@/lib/caucao/resposta";
 import { STATUS_CONTRATO_ENCERRADO } from "@/lib/fiscal/devolucao";
 
@@ -169,6 +171,7 @@ export function ContratosClient({
   extras = {},
   pareceres = {},
   descontos = {},
+  disputas = {},
   conferenciaPendente = null,
 }: {
   contratos: ContratoView[];
@@ -178,6 +181,8 @@ export function ContratosClient({
   pareceres?: Record<string, ParecerView>;
   /** E1261 PR 2: os descontos do parecer de cada contrato, com a retirada. */
   descontos?: Record<string, DescontosView>;
+  /** E1261 PR 3: a disputa de cada contrato. */
+  disputas?: Record<string, DisputaView>;
   /** PROP-5: o contrato com a conferência de entrada pendente (o atalho #conferencia abre ele). */
   conferenciaPendente?: string | null;
 }) {
@@ -228,7 +233,7 @@ export function ContratosClient({
       ) : (
         <div className="space-y-4">
           {contratos.map((c) => (
-            <ContratoCard key={c.id} contrato={c} hojeISO={hojeISO} demo={demoOn} extra={demoOn ? undefined : extras[c.id]} parecer={demoOn ? undefined : pareceres[c.id]} descontos={demoOn ? undefined : descontos[c.id]} />
+            <ContratoCard key={c.id} contrato={c} hojeISO={hojeISO} demo={demoOn} extra={demoOn ? undefined : extras[c.id]} parecer={demoOn ? undefined : pareceres[c.id]} descontos={demoOn ? undefined : descontos[c.id]} disputa={demoOn ? undefined : disputas[c.id]} />
           ))}
         </div>
       )}
@@ -243,6 +248,7 @@ function ContratoCard({
   extra,
   parecer,
   descontos,
+  disputa,
 }: {
   contrato: ContratoView;
   hojeISO: string;
@@ -250,6 +256,7 @@ function ContratoCard({
   extra?: Extras[string];
   parecer?: ParecerView;
   descontos?: DescontosView;
+  disputa?: DisputaView;
 }) {
   // E1072: o registrado de cada bloco soma o aluguel, as contas e a limpeza de cada registro.
   const pagosPorBloco = useMemo(() => {
@@ -466,6 +473,8 @@ function ContratoCard({
           {parecer && <ParecerDaCaucaoDono parecer={parecer} />}
           {/* E1261 PR 2: os descontos pedidos, com a resposta do morador e a retirada. */}
           {descontos && <DescontosDoDono view={descontos} />}
+          {/* E1261 PR 3: a disputa — as propostas, o resultado, o fim e o dossiê. */}
+          {disputa && <DisputaDaCaucao view={disputa} />}
           <DevolucaoCaucaoDono
             contratoId={contrato.id}
             encerrado={(STATUS_CONTRATO_ENCERRADO as readonly string[]).includes(contrato.status)}

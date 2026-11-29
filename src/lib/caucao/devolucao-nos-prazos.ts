@@ -2,7 +2,8 @@ import "server-only";
 import { CAUCAO_PRAZOS_ATIVA } from "@/lib/flags";
 import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor";
 import type { NotificationEvent } from "@/lib/notifications/eventos-email";
-import { contratoDoRegimeAntigo, contratoTemCaucao, saidaDoContrato } from "./prazos";
+import { addDias, contratoDoRegimeAntigo, contratoTemCaucao, diasDeSuspensao, prazosDaSaida, saidaDoContrato } from "./prazos";
+import { intervaloDaDisputaDoDesconto } from "./disputa";
 import { encerraSemDevolucaoNova, prazosFicamDevolvidos, totalConfirmado, valorDevidoNosItens, type FimDaDisputa } from "./devolucao-nos-itens";
 
 /*
@@ -184,4 +185,26 @@ async function escrever(admin: Admin, i: { contratoId: string; devolvidaEm: stri
     console.error("[caucao-prazos] a devolução não chegou aos prazos (a rotina diária repara):", e instanceof Error ? e.message : e);
     return "falhou";
   }
+}
+
+/**
+ * O dia da devolução depois de a disputa acabar (F17): o dia 30 da saída, empurrado pelos dias da disputa (da primeira
+ * contestação até hoje) e pelos das devoluções contestadas do E1248 — a mesma soma da rotina diária.
+ */
+export async function devolverAteDaDisputa(admin: Admin, contratoId: string, agora: Date): Promise<string | null> {
+  const [{ data: prazo }, { data: acertos }, { data: itens }] = await Promise.all([
+    admin.from("caucao_prazos").select("saida_em, respostas_em, disputa_fim_em").eq("contrato_id", contratoId).maybeSingle(),
+    admin.from("caucao_acertos").select("contestado_em, central_decidido_em").eq("contrato_id", contratoId),
+    admin.from("caucao_desconto_itens").select("status, status_antes_retirada, retirado_em").eq("contrato_id", contratoId),
+  ]);
+  const p = prazo as { saida_em: string; respostas_em: string | null; disputa_fim_em: string | null } | null;
+  if (!p) return null;
+  const disputa = intervaloDaDisputaDoDesconto({
+    contestadoEm: p.respostas_em,
+    encerradaEm: p.disputa_fim_em,
+    itens: ((itens ?? []) as { status: string; status_antes_retirada: string | null; retirado_em: string | null }[]).map((i) => ({ status: i.status, statusAntes: i.status_antes_retirada, retiradoEm: i.retirado_em })),
+    hoje: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(agora),
+  });
+  const lista = ((acertos ?? []) as { contestado_em: string | null; central_decidido_em: string | null }[]).map((a) => ({ contestadoEm: a.contestado_em, decididoEm: a.central_decidido_em }));
+  return addDias(prazosDaSaida(p.saida_em).devolucaoAte, diasDeSuspensao([...lista, ...(disputa ? [disputa] : [])]));
 }

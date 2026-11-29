@@ -163,6 +163,8 @@ export interface DescontosView {
   contestarAte?: string | null;
   respondido: boolean;
   devolvida: boolean;
+  /** E1261 PR 3 (F27; lote 28, ponto 6): depois do acordo ou do resultado, os descontos não mudam mais. */
+  disputaEncerrada?: boolean;
   itens: ItemDaTela[];
 }
 
@@ -175,8 +177,8 @@ export function oQueOMoradorVe(v: Pick<DescontosView, "janelaAberta" | "respondi
 }
 
 /** I33: só o dono, só o que ainda não foi retirado, até a caução ficar devolvida nos prazos. */
-export function podeRetirar(v: Pick<DescontosView, "papel" | "devolvida">, i: Pick<ItemDaTela, "status">): boolean {
-  return v.papel === "dono" && !v.devolvida && i.status !== "retirado";
+export function podeRetirar(v: Pick<DescontosView, "papel" | "devolvida" | "disputaEncerrada">, i: Pick<ItemDaTela, "status">): boolean {
+  return v.papel === "dono" && !v.devolvida && !v.disputaEncerrada && i.status !== "retirado";
 }
 
 /** I32: a confirmação do último item que conta é a do ponto 3 do lote 25; as outras, a do ponto 2. */

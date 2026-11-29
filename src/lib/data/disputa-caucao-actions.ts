@@ -18,11 +18,11 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recusaObservador } from "@/lib/qa/observador";
 import { CAUCAO_PRAZOS_ATIVA } from "@/lib/flags";
-import { diaDoCorte, fecharSeJaDevolvido, valorDaCaucaoRecebida } from "@/lib/caucao/devolucao-nos-prazos";
+import { devolverAteDaDisputa, diaDoCorte, fecharSeJaDevolvido, valorDaCaucaoRecebida } from "@/lib/caucao/devolucao-nos-prazos";
 import { emitirTermoDoEncerramentoComRegistro } from "@/lib/fiscal/emitir";
 import { urlDoDono, URL_DO_MORADOR } from "@/lib/caucao/devolucao-maquina";
 import { enviar } from "@/lib/caucao/devolucao-servidor";
-import { addDias, diasDeSuspensao, parteIndiscutivel, prazosDaSaida } from "@/lib/caucao/prazos";
+import { parteIndiscutivel } from "@/lib/caucao/prazos";
 import { itensQueContam } from "@/lib/caucao/resposta";
 import { pdfAbre, validarComprovante } from "@/lib/caucao/comprovante-arquivo";
 import { semMetadados } from "@/lib/foto-reconversao";
@@ -38,7 +38,6 @@ import {
   TEXTO_ACORDO_ACEITO,
   TEXTO_PROPOSTA_RECUSADA,
   TEXTO_RESULTADO_REGISTRADO,
-  intervaloDaDisputaDoDesconto,
   recusaDoValor,
   textoAvisoAcordo,
   textoAvisoProposta,
@@ -57,7 +56,6 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const BUCKET = "conferencia";
 const outro = (p: Papel): Papel => (p === "dono" ? "morador" : "dono");
 const urlDe = (p: Papel, contratoId: string) => (p === "dono" ? urlDoDono(contratoId) : URL_DO_MORADOR);
-const dia = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(d);
 
 /** Os motivos das funções da 0374 → os textos do coordenador. */
 const MSG_DO_MOTIVO: Record<string, string> = {
@@ -144,7 +142,7 @@ export async function aceitarAcordoDaCaucao(input: { contratoId: string; propost
   if (!r.ok) return { ok: false, error: MSG_DO_MOTIVO[r.motivo ?? ""] ?? MSG_NAO_REGISTROU };
   // D22: o acordo pelo que já foi devolvido fecha a caução agora, com o termo do encerramento.
   if (await fecharSeJaDevolvido(admin, input.contratoId, agora)) await emitirTermoDoEncerramentoComRegistro(input.contratoId).catch(() => null);
-  const devolverAte = await devolverAteDepoisDoFim(admin, input.contratoId, agora);
+  const devolverAte = await devolverAteDaDisputa(admin, input.contratoId, agora);
   if (devolverAte) {
     const texto = textoAvisoAcordo({ valor: Number(r.valor), devolverAte });
     await avisar(admin, ctx, "dono", input.contratoId, "caucao_acordo_registrado", texto);
@@ -189,26 +187,4 @@ export async function registrarResultadoDaCaucao(formData: FormData): Promise<Re
   if (await fecharSeJaDevolvido(admin, contratoId, new Date())) await emitirTermoDoEncerramentoComRegistro(contratoId).catch(() => null);
   await avisar(admin, ctx, outro(ctx.papel), contratoId, "caucao_resultado_registrado", textoAvisoResultado({ de: ctx.papel, saida, valor }));
   return { ok: true, texto: TEXTO_RESULTADO_REGISTRADO };
-}
-
-/**
- * O dia da devolução depois de a disputa acabar (F17): o dia 30 da saída, empurrado pelos dias da disputa (da primeira
- * contestação até hoje) e pelos das devoluções contestadas do E1248 — a mesma soma da rotina diária.
- */
-async function devolverAteDepoisDoFim(admin: Admin, contratoId: string, agora: Date): Promise<string | null> {
-  const [{ data: prazo }, { data: acertos }, { data: itens }] = await Promise.all([
-    admin.from("caucao_prazos").select("saida_em, respostas_em, disputa_fim_em").eq("contrato_id", contratoId).maybeSingle(),
-    admin.from("caucao_acertos").select("contestado_em, central_decidido_em").eq("contrato_id", contratoId),
-    admin.from("caucao_desconto_itens").select("status, status_antes_retirada, retirado_em").eq("contrato_id", contratoId),
-  ]);
-  const p = prazo as { saida_em: string; respostas_em: string | null; disputa_fim_em: string | null } | null;
-  if (!p) return null;
-  const disputa = intervaloDaDisputaDoDesconto({
-    contestadoEm: p.respostas_em,
-    encerradaEm: p.disputa_fim_em,
-    itens: ((itens ?? []) as { status: string; status_antes_retirada: string | null; retirado_em: string | null }[]).map((i) => ({ status: i.status, statusAntes: i.status_antes_retirada, retiradoEm: i.retirado_em })),
-    hoje: dia(agora),
-  });
-  const lista = ((acertos ?? []) as { contestado_em: string | null; central_decidido_em: string | null }[]).map((a) => ({ contestadoEm: a.contestado_em, decididoEm: a.central_decidido_em }));
-  return addDias(prazosDaSaida(p.saida_em).devolucaoAte, diasDeSuspensao([...lista, ...(disputa ? [disputa] : [])]));
 }

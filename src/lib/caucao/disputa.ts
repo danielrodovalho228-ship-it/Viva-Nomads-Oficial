@@ -174,3 +174,49 @@ export function textoEstadoArquivado(p: { data: string }): string {
 /** Os dias do arquivamento (secção 6, saída (c)): o aviso aos 83, o arquivamento aos 90, em dias de calendário de Brasília. */
 export const DIAS_DO_AVISO_DE_ARQUIVAMENTO = 83;
 export const DIAS_DO_ARQUIVAMENTO = 90;
+
+// ——— As telas da disputa (10.2, o estado em disputa; lote 28, texto 6; o estado arquivado) ———
+
+/** 10.2: os três botões do estado em disputa, para as duas partes. */
+export const BOTOES_DA_DISPUTA = ["Baixar o dossiê", "Propor um acordo", "Registrar o resultado"] as const;
+/** Texto 6: só ao dono, enquanto falta valor. */
+export const ROTULO_REGISTRAR_DEVOLUCAO = "Registrar a devolução";
+export const TITULO_ENCERRADA_POR_ACORDO = "Disputa encerrada por acordo";
+export function tituloEncerradaPeloResultado(p: { saida: "vistoriador" | "juizado" }): string {
+  return `Disputa encerrada pelo resultado ${doResultado(p.saida)}`;
+}
+export function textoEncerradaPorAcordo(p: { data: string; valor: number; devolvido: number; falta: number; devolverAte: string }): string {
+  return `Acordo aceito em ${diaBR(diaDeBrasilia(p.data))}: devolução total de ${brl(p.valor)}. Já devolvido: ${brl(p.devolvido)}. Falta devolver: ${brl(p.falta)}, até ${diaBR(p.devolverAte)}.`;
+}
+export function textoEncerradaPeloResultado(p: { data: string; papel: Papel; valor: number; devolvido: number; falta: number; devolverAte: string }): string {
+  return `Resultado registrado em ${diaBR(diaDeBrasilia(p.data))} ${p.papel === "dono" ? "pelo proprietário" : "pelo morador"}: devolução total de ${brl(p.valor)}. Já devolvido: ${brl(p.devolvido)}. Falta devolver: ${brl(p.falta)}, até ${diaBR(p.devolverAte)}. O documento está no contrato.`;
+}
+
+/** O que a tela da disputa mostra a cada parte. */
+export interface DisputaView {
+  contratoId: string;
+  papel: Papel;
+  estado: "aberta" | "arquivada" | "acordo" | "resultado";
+  caucao: number;
+  piso: number;
+  devolvido: number;
+  /** O que falta devolver depois do fim (o valor devido menos o devolvido); null com a disputa aberta. */
+  falta: number | null;
+  devolverAte: string | null;
+  fim: { em: string; valor: number; papel: Papel; saida: "acordo" | "vistoriador" | "juizado" } | null;
+  arquivadaEm: string | null;
+  proposta: { id: string; papel: Papel; valor: number; criadaEm: string } | null;
+  documentoUrl: string | null;
+  dossie: { versao: number; geradoEm: string } | null;
+}
+
+export function acoesDaDisputa(v: Pick<DisputaView, "papel" | "estado" | "proposta" | "falta">): { dossie: boolean; propor: boolean; responder: boolean; resultado: boolean; registrarDevolucao: boolean } {
+  const aberta = v.estado === "aberta" || v.estado === "arquivada";
+  return {
+    dossie: true,
+    propor: aberta && !v.proposta,
+    responder: aberta && !!v.proposta && v.proposta.papel !== v.papel,
+    resultado: aberta,
+    registrarDevolucao: !aberta && v.papel === "dono" && (v.falta ?? 0) > 0,
+  };
+}
