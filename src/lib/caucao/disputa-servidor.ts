@@ -61,7 +61,10 @@ export async function passoDaDisputa(admin: Admin, agora: Date): Promise<{ aviso
     if (aberto) {
       // Arquivada: falta só o aviso 14 deste ciclo, se ainda não houve prova dos dois.
       if (!aberto.avisado_em) {
-        await limparCicloAnterior(admin, AVISO_14, l.contrato_id, aberto.arquivada_em, agora);
+        // Lote 36, 4 (a folga de um dia): a hora do sino é a do banco e a do arquivamento é a do servidor; com o relógio do
+        // servidor adiantado, o aviso 14 deste ciclo nasce "antes" do arquivamento. O do ciclo anterior tem 90 dias ou mais.
+        const comFolga = new Date(Date.parse(aberto.arquivada_em) - 86_400_000).toISOString();
+        await limparCicloAnterior(admin, AVISO_14, l.contrato_id, comFolga, agora);
         if (await aosDois(admin, l.contrato_id, AVISO_14, TEXTO_DISPUTA_ARQUIVADA)) {
           await admin.from("caucao_disputa_arquivamentos").update({ avisado_em: agora.toISOString() }).eq("id", aberto.id).is("avisado_em", null);
           out.avisos++;
