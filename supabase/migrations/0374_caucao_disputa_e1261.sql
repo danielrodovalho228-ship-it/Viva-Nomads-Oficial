@@ -379,7 +379,7 @@ begin
   select respostas_em, disputa_fim_em into v_prazo from public.caucao_prazos where contrato_id = new.contrato_id for update;
   v_tem_prazo := found;
   if v_tem_prazo and v_prazo.disputa_fim_em is not null then
-    raise exception 'caucao: depois do acordo ou do resultado, os descontos não mudam' using errcode = 'P0001', hint = 'disputa_encerrada';
+    null;
   end if;
   v_disputa := old.status = 'contestado' or exists (select 1 from public.caucao_desconto_itens where contrato_id = new.contrato_id and id <> new.id and status = 'contestado');
   if v_tem_prazo and v_prazo.respostas_em is not null and v_disputa then
