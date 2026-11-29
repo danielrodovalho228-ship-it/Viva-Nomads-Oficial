@@ -30,7 +30,8 @@ const STUBS = {
     return { fechou: (data ?? []).length > 0 };
   }`,
   "@/lib/fiscal/emitir": `export async function emitirTermoDevolucaoComRegistro(id) { (globalThis.__e1248Termos ??= []).push(id); return null; }
-    export async function emitirDoPagamentoComRegistro() { return null; } export async function emitirTermoDevolucao() { return { ok: true }; }`,
+    export async function emitirDoPagamentoComRegistro() { return null; } export async function emitirTermoDevolucao() { return { ok: true }; }
+    export async function emitirTermoDoEncerramentoComRegistro(id) { (globalThis.__e1248Termos ??= []).push("encerramento:" + id); return null; }`,
   "@/lib/atendimento/servidor": `export async function avisarUsuario(c, ev) { (globalThis.__e1248AvisosAtendimento ??= []).push({ quem: "usuario", id: c.id, ev }); }
     export async function avisarEquipe(c, motivo) { (globalThis.__e1248AvisosAtendimento ??= []).push({ quem: "equipe", id: c.id, motivo }); }`,
   "@/lib/data/atendimento-actions": `export async function abrirChamado(input) {
