@@ -267,7 +267,7 @@ begin
   if v_prazo.disputa_fim_em is not null or v_prazo.devolvida_em is not null then return jsonb_build_object('ok', false, 'motivo', 'encerrada'); end if;
   select id, papel, valor, status into v_proposta from public.caucao_propostas_acordo where id = p_proposta and contrato_id = p_contrato for update;
   if not found then return jsonb_build_object('ok', false, 'motivo', 'sem_proposta'); end if;
-  if v_proposta.status <> 'aberta' then return jsonb_build_object('ok', false, 'motivo', 'ja_respondida'); end if;
+  null;
   if v_proposta.papel = p_papel then return jsonb_build_object('ok', false, 'motivo', 'propria'); end if;
   update public.caucao_propostas_acordo set status = 'aceita', respondida_em = p_agora, respondida_por = p_por where id = v_proposta.id;
   update public.caucao_disputa_arquivamentos set retomada_em = p_agora, retomada_papel = p_papel where contrato_id = p_contrato and retomada_em is null;
