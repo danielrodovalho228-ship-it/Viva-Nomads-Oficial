@@ -15,6 +15,11 @@ import { parteDaColuna } from "@/lib/pagamento-componentes";
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
 import { motivoDeRegistroAnulado } from "@/lib/fiscal/fila-falhas";
 import { duplicidadeDeRecibo, MOTIVO_DUPLICIDADE } from "@/lib/fiscal/duplicidade";
+import { linhaDoEncerramento } from "@/lib/fiscal/documento";
+import { contaDaCaucaoNosItens } from "@/lib/caucao/devolucao-nos-prazos";
+import { encerraSemDevolucaoNova, termoDosItensDaDevolucao } from "@/lib/caucao/devolucao-nos-itens";
+
+const diaDeBrasilia = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
 
 /**
  * Emissão dos documentos da plataforma (SÓ servidor): recibo de aluguel,
@@ -28,6 +33,11 @@ type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
 type Resultado = { ok: true; id: string; numero: string; envio?: EnvioDestinatario[] } | { ok: false; motivo: string };
 
 export const BUCKET_DOCUMENTOS = "documentos";
+
+/** A origem de um documento: o pagamento, o acerto (a devolução) ou, no termo do encerramento (E1261 PR 3), o contrato. */
+type Origem = { pagamentoId?: string; acertoId?: string; encerramentoContratoId?: string };
+const colunaDaOrigem = (o: Origem): { coluna: "pagamento_id" | "acerto_id" | "encerramento_contrato_id"; id: string } =>
+  o.pagamentoId ? { coluna: "pagamento_id", id: o.pagamentoId } : o.acertoId ? { coluna: "acerto_id", id: o.acertoId } : { coluna: "encerramento_contrato_id", id: o.encerramentoContratoId as string };
 
 
 interface Partes {
@@ -64,17 +74,17 @@ async function partesDoContrato(admin: Admin, contratoId: string): Promise<Parte
 async function emitir(
   admin: Admin,
   tipo: TipoDocumento,
-  origem: { pagamentoId?: string; acertoId?: string },
+  origem: Origem,
   partes: Partes,
-  extra: Pick<DadosDocumento, "periodoInicio" | "periodoFim" | "valor" | "encargos" | "dataPagamento" | "forma" | "caucaoTotal" | "confirmadoEm" | "rotuloPagamento" | "confirmacao">
+  extra: Pick<DadosDocumento, "periodoInicio" | "periodoFim" | "valor" | "encargos" | "dataPagamento" | "forma" | "caucaoTotal" | "confirmadoEm" | "rotuloPagamento" | "confirmacao" | "termoDosItens">
 ): Promise<Resultado> {
   // Idempotente: já emitido para esta origem → devolve o existente.
-  const coluna = origem.pagamentoId ? "pagamento_id" : "acerto_id";
+  const { coluna, id: idDaOrigem } = colunaDaOrigem(origem);
   const { data: existente, error: erroExistente } = await admin
     .from("documentos_fiscais")
     .select("id, numero")
     .eq("tipo", tipo)
-    .eq(coluna, (origem.pagamentoId ?? origem.acertoId) as string)
+    .eq(coluna, idDaOrigem)
     .maybeSingle();
   // Achado 96: sem saber se já existe, não emite — senão sai um 2º recibo, com número novo, para o mesmo pagamento.
   if (erroExistente) return { ok: false, motivo: "não foi possível conferir se o documento já existe" };
@@ -168,6 +178,8 @@ async function emitir(
       contrato_id: partes.contratoId,
       pagamento_id: origem.pagamentoId ?? null,
       acerto_id: origem.acertoId ?? null,
+      // E1261 PR 3 (lote 31): o termo final sem devolução nova, um por contrato.
+      ...(origem.encerramentoContratoId ? { encerramento_contrato_id: origem.encerramentoContratoId } : {}),
       owner_id: partes.ownerId,
       tenant_id: partes.tenantId,
       locador_nome: partes.locador.nome,
@@ -350,9 +362,8 @@ export async function emitirDoPagamento(pagamentoId: string): Promise<Resultado>
  * com o motivo, para a fila "Documentos com falha" do admin (botão "Emitir de novo"); a que deu certo depois fecha
  * a linha. Antes a falha sumia num console.error e ninguém via que o recibo não tinha saído.
  */
-async function registrarResultado(admin: Admin, origem: { pagamentoId?: string; acertoId?: string }, r: Resultado): Promise<void> {
-  const coluna = origem.pagamentoId ? "pagamento_id" : "acerto_id";
-  const id = (origem.pagamentoId ?? origem.acertoId) as string;
+async function registrarResultado(admin: Admin, origem: Origem, r: Resultado): Promise<void> {
+  const { coluna, id } = colunaDaOrigem(origem);
   try {
     // Emitido, mas o e-mail não saiu para alguém: a linha é da etapa "envio" ("Reenviar e-mail", sem documento novo).
     const falhaEnvio = r.ok && r.envio ? motivoFalhaEnvio(r.envio) : null;
@@ -406,6 +417,47 @@ export async function emitirTermoDevolucaoComRegistro(acertoId: string): Promise
 }
 
 /**
+ * E1261 PR 3 (lote 31, D22): o termo final sem devolução nova — a caução fechou no fim da disputa, pelo que já tinha sido
+ * devolvido. Um por contrato (idempotente pela origem); só no regime dos itens, com os prazos já devolvida.
+ */
+export async function emitirTermoDoEncerramento(contratoId: string): Promise<Resultado> {
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, motivo: "sem servidor" };
+  try {
+    const conta = await contaDaCaucaoNosItens(admin, contratoId);
+    if (!conta || !conta.devolvida || !encerraSemDevolucaoNova({ valorDevido: conta.valorDevido, total: conta.total, n: conta.n })) return { ok: false, motivo: "caução não encerrada sem devolução nova" };
+    const partes = await partesDoContrato(admin, contratoId);
+    if (!partes) return { ok: false, motivo: "contrato não encontrado" };
+    const data = conta.fimEm ? diaDeBrasilia(conta.fimEm) : diaDeBrasilia(new Date().toISOString());
+    const como = conta.fim ? conta.fim.saida : "prazo";
+    const termo = termoDosItensDaDevolucao({ acertoId: "", caucao: conta.caucao, itens: conta.itens, fim: conta.fim, acertos: conta.acertos });
+    return await emitir(admin, "termo_devolucao_caucao", { encerramentoContratoId: contratoId }, partes, {
+      periodoInicio: null,
+      periodoFim: null,
+      valor: 0,
+      encargos: [],
+      dataPagamento: null,
+      forma: null,
+      caucaoTotal: conta.caucao,
+      confirmadoEm: null,
+      confirmacao: null,
+      termoDosItens: { ...termo, devolvidoAntes: conta.total, encerramento: { nDevolucoes: conta.n, data, linha: linhaDoEncerramento({ como, quem: conta.fimPapel ?? undefined, data }) } },
+    });
+  } catch (e) {
+    console.error("[documentos] termo do encerramento:", e instanceof Error ? e.message : e);
+    return { ok: false, motivo: "falha" };
+  }
+}
+
+/** Emite e registra o resultado na fila (o termo do encerramento; a fila conhece-o pelo contrato). */
+export async function emitirTermoDoEncerramentoComRegistro(contratoId: string): Promise<Resultado> {
+  const r = await emitirTermoDoEncerramento(contratoId);
+  const admin = createAdminClient();
+  if (admin && (r.ok || r.motivo !== "caução não encerrada sem devolução nova")) await registrarResultado(admin, { encerramentoContratoId: contratoId }, r);
+  return r;
+}
+
+/**
  * Retroativo (jornada de assinatura, 19/10): pagamentos já CONFIRMADOS pelo inquilino que ficaram sem documento.
  * O admin dispara pelo botão "Emitir os pendentes" da fila; cada um passa pela mesma emissão idempotente.
  */
@@ -449,7 +501,11 @@ export async function emitirTermoDevolucao(acertoId: string): Promise<Resultado>
     });
     const partes = await partesDoContrato(admin, a.contrato_id as string);
     if (!partes) return { ok: false, motivo: "contrato não encontrado" };
+    // E1261 PR 3 (lotes 30 e 31): no regime dos itens, o termo lê a mesma conta da gravação nos prazos — parcial ou final.
+    const conta = await contaDaCaucaoNosItens(admin, a.contrato_id as string);
+    const termoDosItens = conta ? termoDosItensDaDevolucao({ acertoId, caucao: conta.caucao, itens: conta.itens, fim: conta.fim, acertos: conta.acertos }) : null;
     return await emitir(admin, "termo_devolucao_caucao", { acertoId }, partes, {
+      termoDosItens,
       periodoInicio: null,
       periodoFim: null,
       valor: Number(a.valor_devolvido ?? 0),

@@ -97,3 +97,28 @@ test("D22: o valor devido fixa-se no que já foi devolvido — a caução encerr
   assert.equal(e({ valorDevido: null, total: 700, n: 1 }), false);
   assert.equal(e({ valorDevido: 0, total: 0, n: 0 }), false, "sem devolução nenhuma não há termo sem devolução nova");
 });
+
+test("a fila das falhas conhece o termo do encerramento: a chave é o contrato, e duas falhas de contratos diferentes não se fundem", async () => {
+  const F = (await import("../fiscal/fila-falhas.ts")) as unknown as { chaveDaFalha: (f: Record<string, unknown>) => string; tipoDaFalha: (p: Record<string, unknown>) => string };
+  const a = F.chaveDaFalha({ documentoId: null, pagamentoId: null, acertoId: null, encerramentoContratoId: "c1" });
+  const b = F.chaveDaFalha({ documentoId: null, pagamentoId: null, acertoId: null, encerramentoContratoId: "c2" });
+  assert.equal(a, "enc:c1");
+  assert.notEqual(a, b);
+  assert.equal(F.tipoDaFalha({ encerramento: true }), "Termo de devolução da Caução");
+  const s = (await import("node:fs")).readFileSync("src/lib/data/documentos-falhas-actions.ts", "utf8");
+  assert.match(s, /encerramento_contrato_id/, "a fila lê a origem nova");
+  assert.match(s, /emitirTermoDoEncerramentoComRegistro\(/, "e emite de novo o termo do encerramento");
+});
+
+test("a emissão lê a mesma conta: o termo de cada devolução leva termoDosItens no regime dos itens; o do encerramento é um por contrato", async () => {
+  const s = (await import("node:fs")).readFileSync("src/lib/fiscal/emitir.ts", "utf8");
+  const termo = s.slice(s.indexOf("export async function emitirTermoDevolucao("), s.indexOf("export async function emitirTermoDevolucao(") + 3000);
+  assert.match(termo, /contaDaCaucaoNosItens\(admin, a\.contrato_id/, "a conta do contrato");
+  assert.match(termo, /termoDosItensDaDevolucao\(\{ acertoId,/, "o termo da devolução");
+  assert.match(termo, /termoDosItens,/, "vai ao documento");
+  const enc = s.slice(s.indexOf("export async function emitirTermoDoEncerramento("));
+  assert.match(enc, /\{ encerramentoContratoId: contratoId \}/, "a origem é o contrato (um por contrato, idempotente)");
+  assert.match(enc, /encerraSemDevolucaoNova\(/, "só quando a caução fechou sem devolução nova");
+  assert.match(enc, /linhaDoEncerramento\(/);
+  assert.match(s, /encerramento_contrato_id: origem\.encerramentoContratoId/, "o documento grava a origem nova");
+});

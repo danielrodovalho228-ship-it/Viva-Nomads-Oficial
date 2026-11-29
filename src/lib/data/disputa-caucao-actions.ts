@@ -18,7 +18,8 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { recusaObservador } from "@/lib/qa/observador";
 import { CAUCAO_PRAZOS_ATIVA } from "@/lib/flags";
-import { diaDoCorte, valorDaCaucaoRecebida } from "@/lib/caucao/devolucao-nos-prazos";
+import { diaDoCorte, fecharSeJaDevolvido, valorDaCaucaoRecebida } from "@/lib/caucao/devolucao-nos-prazos";
+import { emitirTermoDoEncerramentoComRegistro } from "@/lib/fiscal/emitir";
 import { urlDoDono, URL_DO_MORADOR } from "@/lib/caucao/devolucao-maquina";
 import { enviar } from "@/lib/caucao/devolucao-servidor";
 import { addDias, diasDeSuspensao, parteIndiscutivel, prazosDaSaida } from "@/lib/caucao/prazos";
@@ -141,6 +142,8 @@ export async function aceitarAcordoDaCaucao(input: { contratoId: string; propost
   if (error || !data) return { ok: false, error: MSG_NAO_REGISTROU };
   const r = data as { ok: boolean; motivo?: string; valor?: number };
   if (!r.ok) return { ok: false, error: MSG_DO_MOTIVO[r.motivo ?? ""] ?? MSG_NAO_REGISTROU };
+  // D22: o acordo pelo que já foi devolvido fecha a caução agora, com o termo do encerramento.
+  if (await fecharSeJaDevolvido(admin, input.contratoId, agora)) await emitirTermoDoEncerramentoComRegistro(input.contratoId).catch(() => null);
   const devolverAte = await devolverAteDepoisDoFim(admin, input.contratoId, agora);
   if (devolverAte) {
     const texto = textoAvisoAcordo({ valor: Number(r.valor), devolverAte });
@@ -182,6 +185,8 @@ export async function registrarResultadoDaCaucao(formData: FormData): Promise<Re
     await admin.storage.from(BUCKET).remove([path]).catch(() => undefined);
     return { ok: false, error: error || !r ? MSG_NAO_REGISTROU : (MSG_DO_MOTIVO[r.motivo ?? ""] ?? MSG_NAO_REGISTROU) };
   }
+  // D22: o resultado pelo que já foi devolvido fecha a caução agora, com o termo do encerramento.
+  if (await fecharSeJaDevolvido(admin, contratoId, new Date())) await emitirTermoDoEncerramentoComRegistro(contratoId).catch(() => null);
   await avisar(admin, ctx, outro(ctx.papel), contratoId, "caucao_resultado_registrado", textoAvisoResultado({ de: ctx.papel, saida, valor }));
   return { ok: true, texto: TEXTO_RESULTADO_REGISTRADO };
 }

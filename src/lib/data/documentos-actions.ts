@@ -21,7 +21,7 @@ import {
   textoPedidoDoComprovante,
   textoRespostaTardia,
 } from "@/lib/caucao/devolucao-maquina";
-import { AVISOS_DOS_PRAZOS, gravarDevolucaoNosPrazos } from "@/lib/caucao/devolucao-nos-prazos";
+import { AVISOS_DOS_PRAZOS, contaDaCaucaoNosItens, gravarDevolucaoNosPrazos } from "@/lib/caucao/devolucao-nos-prazos";
 import { AVISOS_DO_MORADOR, enviarAvisoDoRegistro, enviarSemFalhar, confirmarPorFaltaDeResposta, ligarChamadoAoAcerto, mensagemDaContestacao, statusConfirmado, urlDoDono, valorDoAcerto, type Acerto } from "@/lib/caucao/devolucao-servidor";
 
 /**
@@ -266,7 +266,22 @@ export async function registrarDevolucaoCaucao(input: { contratoId: string; valo
   if (erroDisputa) return { ok: false, error: "Não foi possível registrar agora. Tente de novo." };
   if ((emDisputa ?? []).length > 0) return { ok: false, error: MSG_DISPUTA_ABERTA };
   const caucaoTotal = Math.round((caucoes ?? []).reduce((s, c) => s + Number(c.valor), 0) * 100) / 100;
-  const regra = regraDevolucao({ statusContrato: ctx.status, caucaoTotal, valorDevolvido: input.valorDevolvido, dataDevolucao: input.dataDevolucao, meio: input.meio, jaTemAcerto: (abertos ?? []).length > 0 });
+  // E1261 PR 3 (ORDEM-1399): no regime dos itens, outra devolução enquanto a soma confirmada não chega ao valor devido.
+  let conta: Awaited<ReturnType<typeof contaDaCaucaoNosItens>>;
+  try {
+    conta = await contaDaCaucaoNosItens(admin, input.contratoId);
+  } catch {
+    return { ok: false, error: "Não foi possível registrar agora. Tente de novo." };
+  }
+  const regra = regraDevolucao({
+    statusContrato: ctx.status,
+    caucaoTotal,
+    valorDevolvido: input.valorDevolvido,
+    dataDevolucao: input.dataDevolucao,
+    meio: input.meio,
+    jaTemAcerto: (abertos ?? []).length > 0,
+    regimeDosItens: conta ? { total: conta.total, aguardando: conta.aguardando, devolvida: conta.devolvida } : null,
+  });
   if (!regra.ok) return { ok: false, error: regra.error };
   const { data, error } = await admin
     .from("caucao_acertos")
