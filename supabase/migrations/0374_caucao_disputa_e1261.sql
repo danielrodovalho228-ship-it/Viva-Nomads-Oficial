@@ -386,7 +386,7 @@ begin
     update public.caucao_prazos set disputa_movimento_em = now(), aviso_arquivamento_em = null where contrato_id = new.contrato_id;
     -- Sem contestado a ficar, a disputa acabou (I11): a proposta aberta fica sem efeito (F38).
     if not exists (select 1 from public.caucao_desconto_itens where contrato_id = new.contrato_id and id <> new.id and status = 'contestado') then
-      update public.caucao_propostas_acordo set status = 'sem_efeito', respondida_em = now() where contrato_id = new.contrato_id and status = 'aberta';
+      null;
     end if;
   end if;
   return new;
