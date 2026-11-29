@@ -8,6 +8,7 @@ import { corpoChamado, corpoManutencaoNova } from "@/lib/notifications/corpo-e26
 import { anuncioParaPausarPorCamera, type ContratoParaCamera } from "@/lib/atendimento/camera-anuncio";
 import { textoEmail } from "@/lib/notifications/texto-seguro";
 import { SITE_URL, SUPORTE_EMAIL } from "@/lib/site";
+import { linkDoChamado } from "@/lib/ajuda/rotas";
 import { PRAZOS, PROMESSA_ATENDIMENTO, PRAZO_MANUTENCAO_H, prazoManutencao, type Prioridade, type UrgenciaManutencao } from "@/config/atendimento";
 import { guardContactInfo } from "@/lib/messages/contact-guard";
 import { urgenciaManutencao } from "@/lib/atendimento/classificar";
@@ -97,8 +98,9 @@ async function destinatario(c: ChamadoResumo) {
   return null;
 }
 
+// E1243 reaberto (ORDEM-DUET 1462): a rota que existe, direto (o link antigo segue a valer pelo hub).
 function linkChamado(c: ChamadoResumo): string {
-  return c.usuario_id ? `${SITE_URL}/ajuda?chamado=${c.numero_publico}` : `${SITE_URL}/ajuda`;
+  return linkDoChamado({ siteUrl: SITE_URL, numero: c.numero_publico, temConta: !!c.usuario_id });
 }
 
 /** E-mail ao usuário (abertura, resposta, resolução) e o aviso no app. */
