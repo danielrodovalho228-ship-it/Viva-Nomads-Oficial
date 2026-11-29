@@ -459,3 +459,20 @@ export async function rodarDevolucaoCaucao(admin: Admin, agora: Date = new Date(
   }
   return r;
 }
+
+/**
+ * Um aviso com prova por pessoa (lotes 27 e 29): quem já tem o aviso deste evento e deste contrato pendente no sino já foi
+ * avisado (pula); os outros recebem, e contam com um canal que entregou ou com o aviso gravado no sino. Devolve se todos têm.
+ */
+export async function avisarComProva(admin: Admin, p: { evento: NotificationEvent; contratoId: string; texto: string; cta: string; para: { uid: string | null; papel: PapelAviso; url: string }[] }): Promise<boolean> {
+  let todos = true;
+  for (const d of p.para) {
+    if (!d.uid) continue;
+    const chave = { usuarioId: d.uid, evento: p.evento, refId: p.contratoId };
+    const antes = await retratoDoSino(admin, chave);
+    if (antes?.size) continue;
+    const res = await enviar(admin, { evento: p.evento, userId: d.uid, papel: d.papel, contratoId: p.contratoId, url: d.url, texto: p.texto, cta: p.cta }).catch(() => null);
+    if (!(algumCanalEntregou(res) || sinoMudou(antes, await retratoDoSino(admin, chave)))) todos = false;
+  }
+  return todos;
+}

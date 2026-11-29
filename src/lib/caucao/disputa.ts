@@ -152,3 +152,25 @@ export function textoAvisoRecusada(p: { valor: number }): string {
 export function textoAvisoResultado(p: { de: Papel; saida: "vistoriador" | "juizado"; valor: number }): string {
   return `${PapelNoAviso(p.de)} registrou o resultado ${doResultado(p.saida)}: devolução total de ${brl(p.valor)}. O documento está no contrato. A disputa está encerrada.`;
 }
+
+// ——— Os avisos 13 e 14 e o estado arquivado (secção 10.4) ———
+
+export const ASSUNTOS_DO_ARQUIVAMENTO = {
+  caucao_arquivamento_aviso: "A disputa será arquivada em 7 dias",
+  caucao_disputa_arquivada: "Disputa arquivada",
+} as const;
+/** Aviso 13, aos dois: 83 dias sem movimento. */
+export function textoAvisoArquivamento(p: { arquivaEm: string }): string {
+  return `A disputa da caução está sem movimento há 83 dias. Se nada for registrado até ${diaBR(p.arquivaEm)}, ela será arquivada. Para mantê-la aberta, registre uma proposta de acordo ou o resultado externo.`;
+}
+/** Aviso 14, aos dois: o arquivamento. */
+export const TEXTO_DISPUTA_ARQUIVADA =
+  "A disputa da caução foi arquivada depois de 90 dias sem movimento. A Viva não decidiu nada: os itens contestados ficam como estavam, e o dossiê continua disponível no contrato. Para retomá-la, registre um acordo ou o resultado externo.";
+/** O estado arquivado nas telas, para os dois. */
+export const TITULO_ESTADO_ARQUIVADO = "Disputa arquivada";
+export function textoEstadoArquivado(p: { data: string }): string {
+  return `Arquivada em ${diaBR(diaDeBrasilia(p.data))}, depois de 90 dias sem movimento. A Viva não decidiu nada. Para retomá-la, registre um acordo ou o resultado externo.`;
+}
+/** Os dias do arquivamento (secção 6, saída (c)): o aviso aos 83, o arquivamento aos 90, em dias de calendário de Brasília. */
+export const DIAS_DO_AVISO_DE_ARQUIVAMENTO = 83;
+export const DIAS_DO_ARQUIVAMENTO = 90;

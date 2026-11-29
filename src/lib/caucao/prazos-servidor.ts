@@ -12,6 +12,7 @@ import { ASSUNTOS_DO_PARECER, diaDoParecer, textoAvisoSaida, textoLiberacaoSemDe
 import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor";
 import { textoLiberacaoRetirados } from "./resposta";
 import { intervaloDaDisputaDoDesconto } from "./disputa";
+import { passoDaDisputa } from "./disputa-servidor";
 import { algumCanalEntregou, retratoDoSino, sinoMudou, type ResultadoDoEnvio } from "./prova-de-envio";
 
 /** E1261 PR 1: os avisos do parecer que o dono recebe antes de o dar (o 1 e o lembrete); saem com o parecer ou o fim do prazo. */
@@ -258,5 +259,7 @@ export async function rodarCaucaoPrazos(admin: SupabaseClient, agora: Date = new
       await avisarAtrasoDaDevolucao(admin, l.contrato_id);
     }
   }
+  // E1261 PR 3: o arquivamento da disputa (os 83 e os 90 dias, com os avisos 13 e 14), dentro da chave e do dia do corte.
+  await passoDaDisputa(admin, agora);
   return resumo;
 }
