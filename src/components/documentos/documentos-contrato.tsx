@@ -331,7 +331,7 @@ export function DevolucaoCaucaoDono({
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
-  if (itens?.semDevolucao) return <EncerradaSemDevolucao origem={itens.semDevolucao} acerto={acerto} />;
+  
   // E1248 (decisão 6; 2-A): com a disputa aberta, o dono lê só "contestada pelo morador" e a linha nova; anexa o
   // comprovante; não registra outra devolução até a decisão da Central.
   if (acerto && (acerto.status !== "desconto_contestado" || acerto.disputaAberta)) {
@@ -429,7 +429,7 @@ export function DevolucaoCaucaoInquilino({ acerto, itens = null }: { acerto: Ace
   const [erro, setErro] = useState<string | null>(null);
   const [contestando, setContestando] = useState(false);
   const [motivo, setMotivo] = useState("");
-  if (itens?.semDevolucao) return <EncerradaSemDevolucao origem={itens.semDevolucao} acerto={acerto} />;
+  
   if (!acerto) return itens ? <EstadoDaDevolucaoNosItens view={itens} /> : null;
   if (acerto.status !== "aguardando_confirmacao") {
     return (
