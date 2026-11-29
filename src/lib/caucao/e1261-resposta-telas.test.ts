@@ -76,3 +76,12 @@ test("a leitura no servidor, com a chave dentro, para as duas partes; as duas p�
   assert.match(con, /descontosDosContratos\([^)]*"dono"\)/);
   assert.match(ler("src/app/(dashboard)/dashboard/contratos/contratos-client.tsx"), /<DescontosDoDono /);
 });
+
+test("lote 34 (dúvida 3): as duas telas mostram a resposta já dada pela frase de quem lê, e não pelo rótulo do botão", () => {
+  for (const [arq, papel] of [["src/components/caucao/descontos-morador.tsx", "morador"], ["src/components/caucao/descontos-dono.tsx", "dono"]] as const) {
+    const c = ler(arq);
+    assert.match(c, new RegExp(`textoRespostaDada\\(\\{ papel: "${papel}"`), `${arq}: a frase de quem lê`);
+    assert.doesNotMatch(c, /=== "aceito" \? BOTOES_DA_RESPOSTA\[0\] : BOTOES_DA_RESPOSTA\[1\]/, `${arq}: sem o rótulo do botão como resposta`);
+    assert.ok(c.includes('"desconto-resposta"'), `${arq}: o testid da resposta`);
+  }
+});

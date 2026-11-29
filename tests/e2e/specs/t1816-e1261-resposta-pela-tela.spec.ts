@@ -8,6 +8,7 @@ import {
   TEXTO_DESCONTO_RETIRADO,
   textoConfirmarRetirada,
   textoConfirmarUltimaRetirada,
+  textoRespostaDada,
   textoRespostasComRetirados,
   textoTodosRetiradosNaResposta,
 } from "../../../src/lib/caucao/resposta";
@@ -146,6 +147,11 @@ test.describe("T1816 — E1261: a resposta do morador e a retirada do dono pela 
     expect(por[ids.b].status, "I36: a contestação fica").toBe("contestado");
     expect(por[ids.b].contestacao_texto).toBe("A parede já estava riscada na entrada.");
     expect(por[ids.c].status).toBe("retirado");
+    // Lote 34 (dúvida 3): depois do envio, a resposta dada mostra-se com a frase de quem lê.
+    await p.reload({ waitUntil: "domcontentloaded" });
+    const depois = p.getByTestId("descontos-morador").getByTestId("desconto-item");
+    await expect(depois.nth(0).getByTestId("desconto-resposta")).toHaveText(textoRespostaDada({ papel: "morador", status: "aceito" }), { timeout: 20_000 });
+    await expect(depois.nth(1).getByTestId("desconto-resposta")).toHaveText(textoRespostaDada({ papel: "morador", status: "contestado", motivo: "A parede já estava riscada na entrada." }));
     await p.close();
   });
 
@@ -169,6 +175,9 @@ test.describe("T1816 — E1261: a resposta do morador e a retirada do dono pela 
     await expect(bloco).toBeVisible({ timeout: 20_000 });
     await expect(bloco.getByTestId("desconto-retirado"), "o item retirado no passo 1, com a data").toHaveCount(1);
     const itens = bloco.getByTestId("desconto-item");
+    // Lote 34 (dúvida 3): o dono lê a resposta do morador com a frase dele, e não com o rótulo do botão.
+    await expect(itens.nth(0).getByTestId("desconto-resposta")).toHaveText(textoRespostaDada({ papel: "dono", status: "aceito" }));
+    await expect(itens.nth(1).getByTestId("desconto-resposta")).toHaveText(textoRespostaDada({ papel: "dono", status: "contestado", motivo: "A parede já estava riscada na entrada." }));
     await itens.nth(0).getByTestId("desconto-retirar").click();
     await expect(itens.nth(0).getByTestId("desconto-confirmacao")).toContainText(textoConfirmarRetirada({ valor: 300, tipo: "Dano", comodo: "Cômodo 1" }));
     await itens.nth(0).getByTestId("desconto-manter").click();

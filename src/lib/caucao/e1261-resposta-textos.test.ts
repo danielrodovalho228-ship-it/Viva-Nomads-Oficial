@@ -72,3 +72,12 @@ test("as recusas sem texto do coordenador ficam marcadas como PROPOSTA DE TEXTO"
     assert.match(s.slice(Math.max(0, i - 160), i), /PROPOSTA DE TEXTO/, `${n}: marcada`);
   }
 });
+
+test("lote 34 (dúvida 3): a resposta já dada, com a frase de quem lê — o morador e o proprietário", () => {
+  const t = f<{ papel: "dono" | "morador"; status: string; motivo?: string | null }>("textoRespostaDada");
+  assert.equal(t({ papel: "morador", status: "aceito" }), "Você aceitou este desconto.");
+  assert.equal(t({ papel: "morador", status: "contestado", motivo: "A parede já estava riscada." }), "Você contestou este desconto: A parede já estava riscada.");
+  assert.equal(t({ papel: "dono", status: "aceito" }), "O morador aceitou este desconto.");
+  assert.equal(t({ papel: "dono", status: "contestado", motivo: "A parede já estava riscada." }), "O morador contestou este desconto: A parede já estava riscada.");
+  assert.equal(t({ papel: "dono", status: "proposto" }), "", "sem resposta, nada");
+});
