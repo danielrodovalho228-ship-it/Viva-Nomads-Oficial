@@ -120,5 +120,5 @@ $f$;
 revoke all on function public.registrar_resultado_caucao(uuid, text, numeric, text, text, uuid, timestamptz) from public, anon, authenticated;
 grant execute on function public.registrar_resultado_caucao(uuid, text, numeric, text, text, uuid, timestamptz) to service_role;
 
-delete from supabase_migrations.schema_migrations where version = '20261129000375';
+
 commit;
