@@ -27,6 +27,10 @@ export type ProvaDa0375 = {
     recusada: R;
     aceiteNormal: R;
     centavos: { propor: string | null; resultado: string | null; proporCentavoCerto: boolean; resultadoCentavoCerto: boolean };
+    /** L6 (mordida do PR 4): a caução desce abaixo do valor proposto (uma parte anulada depois da proposta). */
+    tetoDepoisDaAnulacao: { proposta: R; r: R; status: string | null; fim: string | null };
+    /** L7 (mordida do PR 4): a proposta exactamente igual ao piso é aceite. */
+    pisoExacto: { proposta: R; r: R; status: string | null; saida: string | null; valor: number | null };
   };
   rollback: { erro: string | null; funcoesDa0374: boolean; registos: number; aplicaDeNovo: string | null };
 };
@@ -85,6 +89,7 @@ async function osCasos(db: postgres.Sql, mig0372: string, mig0373: string, apl03
   const casos = await (async (): Promise<ProvaDa0375["casos"]> => {
     const repor = () => db.unsafe(`delete from public.caucao_propostas_acordo where contrato_id = '${ids.contrato}';
       update public.caucao_prazos set disputa_fim_em = null, disputa_saida = null, disputa_valor = null, disputa_documento_path = null, disputa_registrado_por = null, disputa_registrado_papel = null, disputa_proposta_id = null, disputa_movimento_em = null, aviso_arquivamento_em = null where contrato_id = '${ids.contrato}';
+      update public.pagamentos_bloco set anulado_em = null where contrato_id = '${ids.contrato}' and tipo = 'caucao' and valor = 400;
       update public.caucao_desconto_itens set status = case when id = '${ids.d1}' then 'contestado' else 'aceito' end, retirado_em = null, status_antes_retirada = null where contrato_id = '${ids.contrato}';`);
     const propor = (papel: string, valor: number | string, recusar: string | null = null) =>
       db`select public.propor_acordo_caucao(${ids.contrato}::uuid, ${papel}, ${papel === "dono" ? ids.dono : ids.morador}::uuid, ${valor}::numeric, ${DEPOIS}::timestamptz, ${recusar}::uuid) as r`.then((x) => x[0].r as R);
@@ -130,8 +135,21 @@ async function osCasos(db: postgres.Sql, mig0372: string, mig0373: string, apl03
     };
     await repor();
     centavos.resultadoCentavoCerto = (await resultado("500.00")).ok === true;
+    // L6: a proposta de R$ 900 (dentro dos limites: piso R$ 500, caução R$ 1.000); depois, a parte de R$ 400 da caução é
+    // anulada — a caução desce a R$ 600, abaixo da proposta. O aceite responde fora_dos_limites e a proposta fica sem efeito.
     await repor();
-    return { foraDosLimites, depoisSemEfeito, recusada, aceiteNormal, centavos };
+    const alta = await propor("dono", 900);
+    await db`update public.pagamentos_bloco set anulado_em = ${DEPOIS}::timestamptz where contrato_id = ${ids.contrato}::uuid and tipo = 'caucao' and valor = 400`;
+    const rTeto = await aceitar(alta.proposta as string);
+    const tetoDepoisDaAnulacao = { proposta: alta, r: rTeto, status: await estado(alta.proposta as string), fim: await fim() };
+    // L7: a proposta exactamente igual ao piso (R$ 500) é aceite e fecha por acordo, com esse valor.
+    await repor();
+    const noPiso = await propor("dono", 500);
+    const rPiso = await aceitar(noPiso.proposta as string);
+    const [pz] = await db`select disputa_saida, disputa_valor from public.caucao_prazos where contrato_id = ${ids.contrato}`;
+    const pisoExacto = { proposta: noPiso, r: rPiso, status: await estado(noPiso.proposta as string), saida: (pz?.disputa_saida as string | null) ?? null, valor: pz?.disputa_valor == null ? null : Number(pz.disputa_valor) };
+    await repor();
+    return { foraDosLimites, depoisSemEfeito, recusada, aceiteNormal, centavos, tetoDepoisDaAnulacao, pisoExacto };
   })().catch((e: unknown) => ({ erro: e instanceof Error ? e.message : String(e) }) as ProvaDa0375["casos"]);
 
   // O rollback: repõe as funções da 0374, letra a letra; tira o registo; e o aplicar corre de novo.

@@ -169,6 +169,27 @@ test("F22 e o aviso 10: o morador aceita; a disputa fecha por acordo; os dois le
   for (const uid of [DONO, MORADOR]) assert.equal(envios("caucao_acordo_registrado", uid)[0]?.textoAviso, D.textoAvisoAcordo({ valor: 850, devolverAte } as never), uid);
 });
 
+test("Z19 (mordida do PR 4): a disputa arquivada, retomada e fechada por acordo — o 'até' do aviso 10 e da tela sem os dias do arquivamento", async () => {
+  // O envio há 10 dias; arquivada há 7 (a rotina dos 90 dias); retomada há 4; o acordo hoje. A suspensão conta só os dias
+  // da disputa viva: do envio ao arquivamento, e da retomada ao aceite — nunca os 3 dias em que esteve arquivada.
+  const arquivada = new Date(Date.now() - 7 * DIA).toISOString();
+  const retomada = new Date(Date.now() - 4 * DIA).toISOString();
+  db.banco.caucao_disputa_arquivamentos.push({ id: "arq1", contrato_id: C, arquivada_em: arquivada, avisado_em: arquivada, retomada_em: retomada, retomada_papel: "dono" });
+  await propor(850);
+  como(MORADOR);
+  assert.deepEqual(await aceitar(String(propostas()[0].id)), { ok: true, texto: D.TEXTO_ACORDO_ACEITO });
+  const dia = (d: string | Date) => Date.parse(diaDeBrasilia(new Date(d)) + "T00:00:00Z");
+  const vivos = Math.round((dia(arquivada) - dia(ENVIO)) / DIA) + Math.round((dia(new Date()) - dia(retomada)) / DIA);
+  const todos = Math.round((dia(new Date()) - dia(ENVIO)) / DIA);
+  assert.ok(vivos < todos, "o caso só prova alguma coisa se os dias do arquivamento existirem");
+  const devolverAte = addDias(prazosDaSaida(SAIDA).devolucaoAte, vivos);
+  for (const uid of [DONO, MORADOR]) assert.equal(envios("caucao_acordo_registrado", uid)[0]?.textoAviso, D.textoAvisoAcordo({ valor: 850, devolverAte } as never), `o aviso 10 (${uid})`);
+  // A tela da devolução lê o mesmo dia, pelo mesmo relógio.
+  const { devolverAteDaDisputa } = (await import("../caucao/devolucao-nos-prazos.ts")) as unknown as { devolverAteDaDisputa: (a: unknown, c: string, agora: Date) => Promise<string | null> };
+  assert.equal(await devolverAteDaDisputa(db.admin, C, new Date()), devolverAte, "a tela: o mesmo 'até'");
+  assert.notEqual(devolverAte, addDias(prazosDaSaida(SAIDA).devolucaoAte, todos), "sem os dias do arquivamento");
+});
+
 test("F24 e F25: depois do aceite, tudo recusado com o texto do fim; a proposta já respondida tem o seu", async () => {
   await propor(850);
   const id = String(propostas()[0].id);

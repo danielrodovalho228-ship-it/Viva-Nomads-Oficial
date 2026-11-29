@@ -38,6 +38,16 @@ test.describe("T1820 — 0375 executada: o aceite fora dos limites, os centavos 
     expect.soft(p.casos.recusada, "a recusada: ja_respondida").toEqual({ ok: false, motivo: "ja_respondida" });
     expect.soft(p.casos.aceiteNormal.ok, "o aceite dentro dos limites fecha por acordo").toBe(true);
     expect.soft(p.casos.centavos, "R$ 500,005 é 22023 na proposta e no resultado; R$ 500,00 entra").toEqual({ propor: "22023", resultado: "22023", proporCentavoCerto: true, resultadoCentavoCerto: true });
+    expect.soft(p.casos.tetoDepoisDaAnulacao.proposta.ok, "L6: a proposta de R$ 900 entra (caução R$ 1.000)").toBe(true);
+    expect.soft(
+      { r: p.casos.tetoDepoisDaAnulacao.r, status: p.casos.tetoDepoisDaAnulacao.status, fim: p.casos.tetoDepoisDaAnulacao.fim },
+      "L6: anulada a parte de R$ 400, a caução desce a R$ 600, abaixo da proposta — fora_dos_limites, sem efeito, e nada fecha",
+    ).toEqual({ r: { ok: false, motivo: "fora_dos_limites", valor: 900, piso: 100, caucao: 600 }, status: "sem_efeito", fim: null });
+    expect.soft(p.casos.pisoExacto.proposta.ok, "L7: a proposta no piso exacto entra").toBe(true);
+    expect.soft(
+      { ok: p.casos.pisoExacto.r.ok, status: p.casos.pisoExacto.status, saida: p.casos.pisoExacto.saida, valor: p.casos.pisoExacto.valor },
+      "L7: a proposta exactamente igual ao piso (R$ 500) é aceite e fecha por acordo",
+    ).toEqual({ ok: true, status: "aceita", saida: "acordo", valor: 500 });
     expect.soft(p.rollback, "o rollback repõe as funções da 0374, letra a letra, tira o registo, e o aplicar corre de novo").toEqual({ erro: null, funcoesDa0374: true, registos: 0, aplicaDeNovo: null });
   });
 });
