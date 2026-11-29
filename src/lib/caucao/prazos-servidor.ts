@@ -224,7 +224,9 @@ export async function rodarCaucaoPrazos(admin: SupabaseClient, agora: Date = new
     const regimeAntigo = contratoDoRegimeAntigo(marca);
     // E1261 (R20): a hora do parecer conta pelo dia de Brasília (antes, pelos dez primeiros caracteres: o dia de Greenwich).
     // E1261 PR 2 (ORDEM-DUET 1328): a janela da resposta conta da hora do aviso do parecer, pelo relógio do E1248.
-    const estado = estadoDosPrazos({ saida: l.saida_em, parecerEm: l.parecer_em ? diaDoParecer(l.parecer_em) : null, descontos, devolvidaEm: null, hoje, agora, avisoParecerEm: l.aviso_parecer_em ?? null, suspensaoDias, regimeAntigo });
+    // E1261 PR 2 (PRONTIDAO-E1261-PR2-v7, 3.6): o valor da caução recebida vai à regra, para a parte indiscutível.
+    const caucaoDaLinha = descontos.length ? ((await valorDaCaucaoRecebida(admin, l.contrato_id)) ?? undefined) : undefined;
+    const estado = estadoDosPrazos({ saida: l.saida_em, parecerEm: l.parecer_em ? diaDoParecer(l.parecer_em) : null, descontos, devolvidaEm: null, hoje, agora, avisoParecerEm: l.aviso_parecer_em ?? null, suspensaoDias, regimeAntigo, caucao: caucaoDaLinha });
     // E1261 PR 1 (R12): o aviso 1 ao dono, no regime dos itens, enquanto o parecer está por dar e o prazo corre.
     if (!regimeAntigo && !l.parecer_em && !l.aviso_saida_em && hoje <= prazosDaSaida(l.saida_em).parecerAte) await avisarSaidaAoDono(admin, { contratoId: l.contrato_id, parecerAte: prazosDaSaida(l.saida_em).parecerAte, agora });
     if (estado.chave === "liberacao_integral" && !l.liberacao_integral_em) {
