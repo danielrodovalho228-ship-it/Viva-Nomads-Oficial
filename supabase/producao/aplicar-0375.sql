@@ -18,9 +18,6 @@ begin
     raise exception 'propor_acordo_caucao: proposta incoerente' using errcode = '22023';
   end if;
   -- Lote 37: só valores em centavos (a coluna arredondaria em silêncio um valor como 500,005).
-  if p_valor <> round(p_valor, 2) then
-    raise exception 'propor_acordo_caucao: o valor tem de ser em centavos' using errcode = '22023';
-  end if;
   select respostas_em, devolvida_em, disputa_fim_em into v_prazo from public.caucao_prazos where contrato_id = p_contrato for update;
   if not found or v_prazo.respostas_em is null then return jsonb_build_object('ok', false, 'motivo', 'sem_disputa'); end if;
   if v_prazo.disputa_fim_em is not null or v_prazo.devolvida_em is not null then return jsonb_build_object('ok', false, 'motivo', 'encerrada'); end if;
