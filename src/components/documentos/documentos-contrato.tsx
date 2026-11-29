@@ -101,7 +101,7 @@ function RegistoNosItens({ contratoId, view, hojeISO }: { contratoId: string; vi
   return (
     <div className="mt-3 rounded-xl border border-sage-200 bg-white p-3" data-testid="devolucao-itens-form">
       <p className="text-sm font-medium text-ink">{TITULO_DO_REGISTO}</p>
-      <p className="mt-1 text-sm text-ink" data-testid="devolucao-itens-valor">{rotuloDoValorAgora({ falta: view.falta })}</p>
+      <p className="mt-1 text-sm text-ink" data-testid="devolucao-itens-valor">{rotuloDoValorAgora({ falta: view.caucao })}</p>
       <p className="mt-1 text-xs text-muted" data-testid="devolucao-itens-conta">{textoDaConta(view)}</p>
       <div className="mt-2 grid gap-2 sm:grid-cols-2">
         <label className="text-xs text-muted">
