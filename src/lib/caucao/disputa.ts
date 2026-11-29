@@ -42,6 +42,33 @@ export function intervaloDaDisputaDoDesconto(p: {
   return { contestadoEm: p.contestadoEm, decididoEm };
 }
 
+/**
+ * E1261 PR 4 (PRONTIDAO-E1261-PR4-v4, 3.5; F10, F40): os intervalos da disputa para diasDeSuspensao — aberta, conta até hoje;
+ * arquivada, até ao arquivamento; a retomada abre um intervalo novo, até ao encerramento seguinte (ou até hoje). Sem
+ * arquivamentos, é o intervalo único de intervaloDaDisputaDoDesconto.
+ */
+export function intervalosDaDisputaDoDesconto(p: {
+  contestadoEm: string | null;
+  encerradaEm?: string | null;
+  itens: readonly ItemDaDisputa[];
+  hoje?: string | null;
+  arquivamentos?: readonly { arquivadaEm: string; retomadaEm: string | null }[];
+}): { contestadoEm: string | null; decididoEm: string | null }[] {
+  const um = intervaloDaDisputaDoDesconto(p);
+  if (!um) return [];
+  const fim = um.decididoEm;
+  const out: { contestadoEm: string | null; decididoEm: string | null }[] = [];
+  let ini: string | null = um.contestadoEm;
+  for (const a of [...(p.arquivamentos ?? [])].sort((x, y) => Date.parse(x.arquivadaEm) - Date.parse(y.arquivadaEm))) {
+    if (!ini || (fim && Date.parse(a.arquivadaEm) >= Date.parse(fim))) break;
+    if (Date.parse(a.arquivadaEm) < Date.parse(ini)) continue;
+    out.push({ contestadoEm: ini, decididoEm: a.arquivadaEm });
+    ini = a.retomadaEm;
+  }
+  if (ini) out.push({ contestadoEm: ini, decididoEm: fim });
+  return out;
+}
+
 // ——— Os textos da disputa: lote 28, textos 1 a 5, na íntegra do coordenador ———
 // (copiados de respostas-coordenador-28-11-lote-28.md; em diferença, vale o ficheiro)
 
