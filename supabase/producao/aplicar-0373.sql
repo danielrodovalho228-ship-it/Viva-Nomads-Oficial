@@ -14,7 +14,7 @@ begin
   end loop;
   if not exists (select 1 from pg_constraint where conname = 'caucao_prazos_liberacao_motivo_chk' and conrelid = 'public.caucao_prazos'::regclass) then
     alter table public.caucao_prazos add constraint caucao_prazos_liberacao_motivo_chk
-      check (liberacao_motivo is null or liberacao_motivo in ('silencio', 'parecer_sem_desconto', 'descontos_retirados'));
+      check (liberacao_motivo is null or liberacao_motivo in ('silencio', 'parecer_sem_desconto'));
   end if;
   for r in select conname from pg_constraint where conrelid = 'public.caucao_desconto_itens'::regclass and contype = 'c' and pg_get_constraintdef(oid) ilike '%status%' and pg_get_constraintdef(oid) ilike '%proposto%' and conname <> 'caucao_desconto_itens_status_chk' loop
     execute format('alter table public.caucao_desconto_itens drop constraint %I', r.conname);
