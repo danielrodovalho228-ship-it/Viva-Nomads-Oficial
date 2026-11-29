@@ -85,10 +85,14 @@ test.describe("T1801 — E1243: o pedido de anulação visível para o dono que 
     expect(ch!.simulacao, "conta de teste → simulação (o caso do VN-000110)").toBe(true);
     ids.chamado = ch!.id as string;
     ids.numero = ch!.numero_publico as string;
-    // O link do e-mail do dono (avisarUsuario → linkChamado).
-    await p.goto(`/ajuda?chamado=${ids.numero}`, { waitUntil: "domcontentloaded" });
+    // O link do e-mail do dono (avisarUsuario → linkDoChamado): a rota que existe, direto (E1243 reaberto, ORDEM-DUET 1462).
+    await p.goto(`/ajuda/fale-com-a-viva?chamado=${ids.numero}`, { waitUntil: "domcontentloaded" });
     await expect(p.getByTestId("chamado-aberto-em"), "o chamado abre para quem o abriu").toBeVisible({ timeout: 30_000 });
     await expect(p.getByText("Chamado não encontrado")).toHaveCount(0);
+    // O link antigo (/ajuda?chamado=…) dos e-mails já enviados continua a abrir o mesmo chamado.
+    await p.goto(`/ajuda?chamado=${ids.numero}`, { waitUntil: "domcontentloaded" });
+    await expect(p).toHaveURL(new RegExp(`/ajuda/fale-com-a-viva\\?chamado=${ids.numero}`), { timeout: 30_000 });
+    await expect(p.getByTestId("chamado-aberto-em")).toBeVisible({ timeout: 30_000 });
     await p.context().close();
   });
 
