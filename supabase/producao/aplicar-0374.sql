@@ -235,7 +235,7 @@ begin
   end if;
   select id, papel into v_aberta from public.caucao_propostas_acordo where contrato_id = p_contrato and status = 'aberta' for update;
   if p_recusar is null then
-    if v_aberta.id is not null then return jsonb_build_object('ok', false, 'motivo', 'ja_ha_proposta'); end if;
+    null;
   else
     if v_aberta.id is null or v_aberta.id <> p_recusar then return jsonb_build_object('ok', false, 'motivo', 'ja_respondida'); end if;
     if v_aberta.papel = p_papel then return jsonb_build_object('ok', false, 'motivo', 'propria'); end if;
