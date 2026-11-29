@@ -141,3 +141,13 @@ test("F36 e F35: a foto WebP e o comprovante WebP entram no PDF; o arquivo corro
   assert.ok(doc.getPageCount() >= 1);
   for (const [k, h] of Object.entries(guardados)) assert.equal(hash(db.arquivos.get(k)!), h, `${k} igual, byte a byte`);
 });
+
+test("a rota do dossiê: só a sessão, a função do servidor, 404 para quem não é parte, a recusa do texto 7, sem cache", async () => {
+  const { readFileSync } = await import("node:fs");
+  const r = readFileSync("src/app/api/contrato/[id]/dossie/route.ts", "utf8");
+  assert.match(r, /dossieDaCaucao\(admin, \{ contratoId: id, uid: user\.id \}\)/);
+  assert.match(r, /status: 404/);
+  assert.match(r, /MSG_DOSSIE_FALHOU/);
+  assert.match(r, /"cache-control": "private, no-store"/);
+  assert.match(r, /attachment; filename=/);
+});

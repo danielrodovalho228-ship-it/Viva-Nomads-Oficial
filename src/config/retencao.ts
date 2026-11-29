@@ -33,6 +33,7 @@ export const RETENCAO_DOCUMENTOS: Record<Prefixo, PrazoRetencao> = {
   REG: pendente,
   NFSE: pendente,
   VIS: pendente,
+  DOS: pendente,
 };
 
 /** Só um prazo definido permite apagar — e só depois de vencido. Prazo pendente: nunca. */
