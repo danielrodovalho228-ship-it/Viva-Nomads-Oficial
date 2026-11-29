@@ -84,7 +84,7 @@ begin
       if v_item.id = any(v_ids) then v_descartados := v_descartados || v_item.id; end if;
     else
       v_ativos := v_ativos + 1;
-      if not (v_item.id = any(v_ids)) or v_item.status <> 'proposto' then return jsonb_build_object('ok', false, 'motivo', 'lista_mudada'); end if;
+      if not (v_item.id = any(v_ids)) then return jsonb_build_object('ok', false, 'motivo', 'lista_mudada'); end if;
     end if;
   end loop;
   if v_ativos = 0 then return jsonb_build_object('ok', false, 'motivo', 'todos_retirados'); end if;
