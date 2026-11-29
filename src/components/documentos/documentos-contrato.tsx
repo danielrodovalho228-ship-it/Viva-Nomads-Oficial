@@ -19,6 +19,123 @@ import { confirmarPagamento, type PagamentoView } from "@/lib/data/contratos-act
 import { statusHumano } from "@/lib/status-humano";
 import { textoComponentes } from "@/lib/pagamento-componentes";
 import { textoDoSeloAnulado, type AnuladoAntesDaConfirmacao } from "@/lib/anulados-antes-da-confirmacao";
+import {
+  BOTAO_NAO_RECEBI,
+  CAMPO_DA_DATA,
+  CAMPO_DO_MEIO,
+  TITULO_DO_REGISTO,
+  abertoDepoisDaEspera,
+  botaoDoRegisto,
+  linhaDaDevolucaoParcial,
+  linhaDaLista,
+  linhaDoTotalDevolvido,
+  linhasDoEstado,
+  mostraFormulario,
+  rotuloDoValorAgora,
+  textoConfirmarRegisto,
+  textoDaConta,
+  type DevolucaoNosItensView,
+} from "@/lib/caucao/devolucao-itens";
+import { LINHA_DA_FRONTEIRA } from "@/lib/caucao/resposta";
+import { ROTULO_VOLTAR } from "@/components/caucao/disputa-caucao";
+
+/**
+ * E1261 PR 4 (10.11, lote 30): no regime dos itens, os estados com devolução e a lista das devoluções, nas duas telas (V5,
+ * V6, D21). O "falta devolver" só no dono (linhasDoEstado).
+ */
+function EstadoDaDevolucaoNosItens({ view }: { view: DevolucaoNosItensView }) {
+  const linhas = linhasDoEstado(view);
+  if (!linhas.length && !view.lista.length) return null;
+  return (
+    <div className="mt-3 text-xs text-muted" data-testid="devolucao-itens-estado">
+      {linhas.map((l) => (
+        <p key={l} data-testid="devolucao-itens-linha">{l}</p>
+      ))}
+      {view.lista.length > 0 && (
+        <div className="mt-2" data-testid="devolucao-itens-lista">
+          {view.lista.map((d) => (
+            <p key={d.k}>{linhaDaLista(d)}</p>
+          ))}
+          <p className="font-medium text-ink">{linhaDoTotalDevolvido({ total: view.devolvido, caucao: view.caucao })}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** E1261 PR 4 (10.11, lote 30, 1): o formulário do dono no regime dos itens — sem valor escrito; o valor é o devido agora. */
+function RegistoNosItens({ contratoId, view, hojeISO }: { contratoId: string; view: DevolucaoNosItensView; hojeISO: string }) {
+  const router = useRouter();
+  const [aberto, setAberto] = useState(false);
+  const [confirmar, setConfirmar] = useState(false);
+  const [data, setData] = useState(hojeISO);
+  const [meio, setMeio] = useState("pix");
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  if (!mostraFormulario(view)) return null;
+  if (!aberto) {
+    return (
+      <Button variant="outline" size="sm" className="mt-2" onClick={() => setAberto(true)} data-testid="devolucao-itens-abrir">
+        {TITULO_DO_REGISTO}
+      </Button>
+    );
+  }
+  return (
+    <div className="mt-3 rounded-xl border border-sage-200 bg-white p-3" data-testid="devolucao-itens-form">
+      <p className="text-sm font-medium text-ink">{TITULO_DO_REGISTO}</p>
+      <p className="mt-1 text-sm text-ink" data-testid="devolucao-itens-valor">{rotuloDoValorAgora({ falta: view.falta })}</p>
+      <p className="mt-1 text-xs text-muted" data-testid="devolucao-itens-conta">{textoDaConta(view)}</p>
+      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+        <label className="text-xs text-muted">
+          {CAMPO_DA_DATA}
+          <CampoData value={data} onChange={(e) => setData(e.target.value)} className={input} />
+        </label>
+        <label className="text-xs text-muted">
+          {CAMPO_DO_MEIO}
+          <select value={meio} onChange={(e) => setMeio(e.target.value)} className={input} data-testid="devolucao-itens-meio">
+            <option value="pix">Pix</option>
+            <option value="transferencia">Transferência</option>
+            <option value="dinheiro">Dinheiro</option>
+            <option value="outro">Outro</option>
+          </select>
+        </label>
+      </div>
+      {!confirmar ? (
+        <Button variant="gold" size="sm" className="mt-3" disabled={salvando} onClick={() => setConfirmar(true)} data-testid="devolucao-itens-registrar">
+          {botaoDoRegisto({ falta: view.falta })}
+        </Button>
+      ) : (
+        <div className="mt-3 rounded-lg bg-sage-100 p-3">
+          <p className="text-sm text-ink" data-testid="devolucao-itens-pergunta">{textoConfirmarRegisto({ falta: view.falta, data, meio })}</p>
+          <div className="mt-2 flex gap-2">
+            <Button
+              size="sm"
+              disabled={salvando}
+              data-testid="devolucao-itens-confirmar"
+              onClick={async () => {
+                setSalvando(true);
+                setErro(null);
+                // O valor é o devido agora: o servidor calcula-o e ignora o número que a tela mandar (D14).
+                const r = await registrarDevolucaoCaucao({ contratoId, valorDevolvido: view.falta, dataDevolucao: data, meio }).catch(() => ({ ok: false as const, error: "Falha de conexão." }));
+                setSalvando(false);
+                if (!r.ok) return setErro(r.error);
+                setAberto(false);
+                setConfirmar(false);
+                router.refresh();
+              }}
+            >
+              {botaoDoRegisto({ falta: view.falta })}
+            </Button>
+            <Button size="sm" variant="outline" disabled={salvando} onClick={() => setConfirmar(false)} data-testid="devolucao-itens-voltar">
+              {ROTULO_VOLTAR}
+            </Button>
+          </div>
+        </div>
+      )}
+      {erro && <p className="mt-2 text-xs text-red-600">{erro}</p>}
+    </div>
+  );
+}
 
 /**
  * Documentos do contrato e devolução da caução — mesmas peças em "Contratos &
@@ -178,12 +295,15 @@ export function DevolucaoCaucaoDono({
   caucaoConfirmada,
   acerto,
   hojeISO,
+  itens = null,
 }: {
   contratoId: string;
   encerrado: boolean;
   caucaoConfirmada: number;
   acerto: AcertoView | null;
   hojeISO: string;
+  /** E1261 PR 4: a devolução no regime dos itens (com a chave). Ausente: o regime antigo, com o formulário de hoje. */
+  itens?: DevolucaoNosItensView | null;
 }) {
   const router = useRouter();
   const [aberto, setAberto] = useState(false);
@@ -203,6 +323,8 @@ export function DevolucaoCaucaoDono({
           Caução: devolvidos {formatBRL(acerto.valorDevolvido)} de {formatBRL(acerto.caucaoTotal)} em {dataBR(acerto.dataDevolucao)} — {rotulo(acerto) || statusHumano(acerto.status)}.
         </p>
         {acerto.disputaAberta && <p className="mt-1 text-xs text-amber-800" data-testid="devolucao-disputa">{linhaDoDonoNaDisputa()}</p>}
+        {itens && abertoDepoisDaEspera(itens) != null && <p className="mt-1 text-xs text-muted" data-testid="devolucao-parcial">{linhaDaDevolucaoParcial({ aberto: abertoDepoisDaEspera(itens)! })}</p>}
+        {itens && <EstadoDaDevolucaoNosItens view={itens} />}
         <LinkDoComprovante acerto={acerto} />
         {aberta && !acerto.temComprovante && <AnexarComprovante acerto={acerto} />}
         {acerto.status === "aguardando_confirmacao" && acerto.temComprovante && <AnexarComprovante acerto={acerto} troca />}
@@ -210,6 +332,16 @@ export function DevolucaoCaucaoDono({
     );
   }
   if (!encerrado || caucaoConfirmada <= 0) return null;
+  // E1261 PR 4: no regime dos itens, o estado, a lista e o formulário sem valor escrito (o devido agora).
+  if (itens) {
+    return (
+      <div className="mt-3" data-testid="devolucao-caucao">
+        {acerto?.status === "desconto_contestado" && <p className="mb-2 text-xs text-amber-800">Devolução anterior: {rotulo(acerto)}.</p>}
+        <EstadoDaDevolucaoNosItens view={itens} />
+        <RegistoNosItens contratoId={contratoId} view={itens} hojeISO={hojeISO} />
+      </div>
+    );
+  }
   if (!aberto) {
     return (
       <div className="mt-3" data-testid="devolucao-caucao">
@@ -272,13 +404,13 @@ export function DevolucaoCaucaoDono({
 }
 
 /** Inquilino: confirma (ou contesta) a devolução registrada pelo proprietário. */
-export function DevolucaoCaucaoInquilino({ acerto }: { acerto: AcertoView | null }) {
+export function DevolucaoCaucaoInquilino({ acerto, itens = null }: { acerto: AcertoView | null; itens?: DevolucaoNosItensView | null }) {
   const router = useRouter();
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [contestando, setContestando] = useState(false);
   const [motivo, setMotivo] = useState("");
-  if (!acerto) return null;
+  if (!acerto) return itens ? <EstadoDaDevolucaoNosItens view={itens} /> : null;
   if (acerto.status !== "aguardando_confirmacao") {
     return (
       <div className="mt-3" data-testid="devolucao-caucao">
@@ -286,6 +418,7 @@ export function DevolucaoCaucaoInquilino({ acerto }: { acerto: AcertoView | null
           Caução: {formatBRL(acerto.valorDevolvido)} de {formatBRL(acerto.caucaoTotal)} — {rotulo(acerto) || statusHumano(acerto.status)}.
         </p>
         <LinkDoComprovante acerto={acerto} />
+        {itens && <EstadoDaDevolucaoNosItens view={itens} />}
       </div>
     );
   }
@@ -309,6 +442,9 @@ export function DevolucaoCaucaoInquilino({ acerto }: { acerto: AcertoView | null
         </p>
       )}
       <LinkDoComprovante acerto={acerto} />
+      {itens && abertoDepoisDaEspera(itens) != null && <p className="mt-1 text-xs text-muted" data-testid="devolucao-parcial">{linhaDaDevolucaoParcial({ aberto: abertoDepoisDaEspera(itens)! })}</p>}
+      {/* E1261 PR 4 (10.1; V7): no regime dos itens, a linha da fronteira fica fixa acima dos botões. */}
+      {itens && <p className="mt-2 text-xs text-muted" data-testid="devolucao-fronteira">{LINHA_DA_FRONTEIRA}</p>}
       {contestando && (
         <label className="mt-2 block text-xs text-muted">
           {/* E1248 (decisão 12; texto aprovado, ORDEM-DUET 1359): o campo do motivo; a regra dos 5 letras fica na recusa. */}
@@ -324,7 +460,7 @@ export function DevolucaoCaucaoInquilino({ acerto }: { acerto: AcertoView | null
           </Button>
         )}
         <Button size="sm" variant="outline" disabled={ocupado} onClick={() => (contestando ? responder("contestar") : setContestando(true))}>
-          {contestando ? "Enviar a contestação" : "Não recebi / discordo"}
+          {contestando ? "Enviar a contestação" : itens ? BOTAO_NAO_RECEBI : "Não recebi / discordo"}
         </Button>
         {contestando && (
           <Button size="sm" variant="ghost" disabled={ocupado} onClick={() => setContestando(false)}>

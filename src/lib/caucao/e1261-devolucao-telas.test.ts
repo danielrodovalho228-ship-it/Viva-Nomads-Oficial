@@ -70,3 +70,28 @@ test("a linha da devolução parcial, no cartão com uma devolução à espera (
 test("'Não recebi este valor' e a linha da fronteira (10.1; V7)", () => {
   assert.equal(T.BOTAO_NAO_RECEBI, "Não recebi este valor");
 });
+
+import { readFileSync, existsSync } from "node:fs";
+const ler = (p: string) => (existsSync(p) ? readFileSync(p, "utf8") : "");
+
+test("o componente: os textos do lote 30 pela fonte única; o regime antigo fica com o de hoje; a fronteira só no regime dos itens (V7)", () => {
+  const c = ler("src/components/documentos/documentos-contrato.tsx");
+  for (const n of ["TITULO_DO_REGISTO", "rotuloDoValorAgora", "textoDaConta", "CAMPO_DA_DATA", "CAMPO_DO_MEIO", "botaoDoRegisto", "textoConfirmarRegisto", "linhasDoEstado", "linhaDaLista", "linhaDoTotalDevolvido", "linhaDaDevolucaoParcial", "abertoDepoisDaEspera", "mostraFormulario", "BOTAO_NAO_RECEBI", "LINHA_DA_FRONTEIRA"]) assert.ok(c.includes(n), n);
+  assert.match(c, /itens \? BOTAO_NAO_RECEBI : "Não recebi \/ discordo"/, "V7: o botão novo só no regime dos itens; o de hoje fica");
+  assert.match(c, /\{itens && <p[^>]*data-testid="devolucao-fronteira">\{LINHA_DA_FRONTEIRA\}<\/p>\}/, "a linha da fronteira só no regime dos itens, acima dos botões");
+  assert.ok(c.indexOf('data-testid="devolucao-fronteira"') < c.indexOf("{contestando ? \"Enviar a contestação\""), "a fronteira vem antes dos botões");
+  for (const id of ["devolucao-itens-estado", "devolucao-itens-lista", "devolucao-itens-form", "devolucao-itens-valor", "devolucao-itens-conta", "devolucao-itens-registrar", "devolucao-itens-confirmar", "devolucao-itens-voltar", "devolucao-parcial"]) assert.ok(c.includes(`"${id}"`), id);
+  assert.match(c, /registrarDevolucaoCaucao\(\{ contratoId, valorDevolvido: view\.falta,/, "manda o devido; o servidor recalcula (D14)");
+  assert.ok(c.includes('Com desconto, explique os motivos ao morador (com fotos da conferência) pela conversa antes de registrar.'), "o formulário de hoje fica, para o regime antigo");
+});
+
+test("a leitura no servidor, com a chave dentro, para as duas partes; as duas páginas passam-na aos componentes", () => {
+  const d = ler("src/lib/data/devolucao-itens-dados.ts");
+  assert.match(d, /import "server-only"/);
+  assert.match(d, /CAUCAO_PRAZOS_ATIVA/);
+  assert.match(d, /contaDaCaucaoNosItens/, "o regime antigo fica de fora (a conta devolve null)");
+  assert.match(ler("src/app/(dashboard)/dashboard/contratos/page.tsx"), /devolucaoNosItensDosContratos\(ids, "dono"\)/);
+  assert.match(ler("src/app/(dashboard)/dashboard/contratos/contratos-client.tsx"), /itens=\{devolucao \?\? null\}/);
+  assert.match(ler("src/app/(dashboard)/dashboard/locacoes/page.tsx"), /devolucaoNosItensDosContratos\([^;]*"morador"\)/);
+  assert.match(ler("src/app/(dashboard)/dashboard/locacoes/locacoes-client.tsx"), /<DevolucaoCaucaoInquilino acerto=[^>]*itens=/);
+});
