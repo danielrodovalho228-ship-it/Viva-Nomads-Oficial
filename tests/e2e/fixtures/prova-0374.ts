@@ -183,6 +183,7 @@ export type ProvaDa0374 = {
     conta: { caucao: string; piso: string; pisoSemD2: string };
     sobePiso: { proposta: string | null; abaixoDoNovo: R; disputaContinua: boolean };
     mantem: { proposta: string | null };
+    noPiso: { proposta: string | null };
     aceiteAbaixo: { r: R; proposta: string | null; fim: string | null };
     aceiteAcima: R;
     aceiteNoPiso: R;
@@ -481,6 +482,12 @@ async function casosDosLimites(db: postgres.Sql): Promise<ProvaDa0374["limites"]
   await retirar(ids.d2);
   const mantem = { proposta: await estado(b.proposta as string) };
 
+  // K12 (ORDEM-DUET 1441): a proposta exatamente no piso novo (R$ 700) continua aberta — só a que fica abaixo sai.
+  await repor();
+  const c = await propor("dono", 700);
+  await retirar(ids.d2);
+  const noPiso = { proposta: await estado(c.proposta as string) };
+
   // O aceite abaixo do piso, e acima da caução, recusado no banco; no piso, entra.
   await repor();
   const abaixo = await direta(499.99);
@@ -501,7 +508,7 @@ async function casosDosLimites(db: postgres.Sql): Promise<ProvaDa0374["limites"]
   const proporAbaixo = await propor("dono", 499.99);
   const proporAcima = await propor("dono", 1000.01);
   await repor();
-  return { acesso, conta, sobePiso, mantem, aceiteAbaixo, aceiteAcima, aceiteNoPiso, resultadoAbaixo, resultadoAcima, resultadoNaCaucao, proporAbaixo, proporAcima };
+  return { acesso, conta, sobePiso, mantem, noPiso, aceiteAbaixo, aceiteAcima, aceiteNoPiso, resultadoAbaixo, resultadoAcima, resultadoNaCaucao, proporAbaixo, proporAcima };
 }
 
 async function osCasos(db: postgres.Sql, url: string, mig0372: string, mig0373: string, mig: string, apl: string, rb: string): Promise<ProvaDa0374> {

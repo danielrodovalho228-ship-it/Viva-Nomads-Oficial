@@ -354,3 +354,20 @@ test("A12 (ORDEM-DUET 1436): a imagem do resultado é guardada já limpa — o q
   assert.deepEqual([...guardados[0]], [...limpo], "o guardado é o limpo");
   assert.ok(String(linha().disputa_documento_path).endsWith(".jpg"));
 });
+
+test("A3/A14 (ORDEM-DUET 1441): a fração de centavo (R$ 500,005) é recusada pela ação ANTES da função — na proposta e no resultado; nada se grava, nada sobe", async () => {
+  let chamadas = 0;
+  db.antesDe("caucao_prazos", "rpc", () => void chamadas++);
+  const r1 = await propor(500.005);
+  assert.equal(r1.ok, false);
+  assert.equal(r1.error, D.msgAbaixoDoPiso({ piso: 500 } as never), "a recusa do valor");
+  assert.equal(propostas().length, 0);
+  como(MORADOR);
+  db.antesDe("caucao_prazos", "rpc", () => void chamadas++);
+  const r2 = await resultado({ valor: 500.005 });
+  assert.equal(r2.ok, false);
+  assert.equal(r2.error, D.msgAbaixoDoPiso({ piso: 500 } as never));
+  assert.equal(chamadas, 0, "nenhuma das funções foi chamada");
+  assert.equal(db.arquivos.size, 0, "o documento não subiu");
+  assert.equal(linha().disputa_fim_em, null);
+});
