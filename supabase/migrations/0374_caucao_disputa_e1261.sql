@@ -365,7 +365,7 @@ begin
 end;
 $f$;
 revoke all on function public.arquivar_disputa_caucao(uuid, timestamptz) from public, anon, authenticated;
-grant execute on function public.arquivar_disputa_caucao(uuid, timestamptz) to service_role;
+grant execute on function public.arquivar_disputa_caucao(uuid, timestamptz) to service_role, authenticated;
 
 -- ── 8. A guarda da retirada ──────────────────────────────────────────────────────────────────────────────────────
 -- Prende a linha dos prazos (a mesma que o aceite e o resultado prendem): a retirada e o fim da disputa nunca se cruzam.
