@@ -49,6 +49,8 @@ export const PREFIXOS = {
   NFSE: { rotulo: "NFS-e", marca: "fiscal", numeracao: "proprio", reservado: true },
   // Prompt 62-B2: laudo de avaliação do imóvel, emitido pela plataforma (nunca arquivo do avaliador).
   VIS: { rotulo: "Laudo de avaliação", marca: "plataforma", numeracao: { contador: "VIS" } },
+  // E1261 PR 3 (lote 28): o dossiê da caução, documento registado por versões (o contador e a regra na 0374).
+  DOS: { rotulo: "Dossiê da caução", marca: "plataforma", numeracao: { contador: "DOS" } },
 } as const satisfies Record<string, RegraPrefixo>;
 
 export type Prefixo = keyof typeof PREFIXOS;

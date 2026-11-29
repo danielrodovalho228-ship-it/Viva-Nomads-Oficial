@@ -20,6 +20,8 @@ import type { documentosDosContratos } from "@/lib/data/documentos-actions";
 import { AvisoDocumentosFalhou, ConfirmarPagamentos, DevolucaoCaucaoInquilino, ListaDocumentos } from "@/components/documentos/documentos-contrato";
 import { formatBRL } from "@/lib/utils";
 import { RespostaDosDescontos } from "@/components/caucao/descontos-morador";
+import { DisputaDaCaucao } from "@/components/caucao/disputa-caucao";
+import type { DisputaView } from "@/lib/caucao/disputa";
 import type { DescontosView } from "@/lib/caucao/resposta";
 import { estadoDoContratoUnico, tomDoSelo } from "@/lib/contrato-estado";
 import { estadoCaucao } from "@/lib/caucao-estado";
@@ -55,6 +57,7 @@ export function LocacoesClient({
   extras = {},
   selos = {},
   descontos = {},
+  disputas = {},
 }: {
   locacoes: LocacaoView[];
   extras?: Awaited<ReturnType<typeof documentosDosContratos>>;
@@ -62,6 +65,8 @@ export function LocacoesClient({
   selos?: Record<string, SeloEstadia>;
   /** E1261 PR 2: os descontos do parecer de cada contrato, para a resposta item a item. */
   descontos?: Record<string, DescontosView>;
+  /** E1261 PR 3: a disputa de cada contrato. */
+  disputas?: Record<string, DisputaView>;
 }) {
   const { on: demoOn } = useDemoMode();
   // E980: os exemplos chegam sob demanda (só com a demonstração ligada).
@@ -144,6 +149,8 @@ export function LocacoesClient({
                     <>
                       {/* E1261 PR 2: a resposta aos descontos vem antes da devolução. */}
                       {!demoOn && descontos[l.id] && <RespostaDosDescontos view={descontos[l.id]} />}
+                      {/* E1261 PR 3: a disputa — as propostas, o resultado, o fim e o dossiê. */}
+                      {!demoOn && disputas[l.id] && <DisputaDaCaucao view={disputas[l.id]} />}
                       <DevolucaoCaucaoInquilino acerto={extras[l.id]?.acerto ?? null} />
                       <ListaDocumentos documentos={extras[l.id]?.documentos ?? []} recibos={extras[l.id]?.recibos ?? []} />
                     </>

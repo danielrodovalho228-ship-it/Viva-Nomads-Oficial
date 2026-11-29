@@ -230,6 +230,16 @@ export function podeLerComprovante(p: { uid: string | null | undefined; ehEquipe
 }
 
 /**
+ * E1261 PR 3 (F28): o documento do resultado da disputa (laudo ou decisão) leem-no as DUAS partes do contrato, qualquer que
+ * seja a pasta de quem o registou — a outra parte é avisada e vê o documento. Quem não é parte não o lê; a equipe não está
+ * na regra (lote 28: "só as partes").
+ */
+export function podeLerDocumentoDoResultado(p: { uid: string | null | undefined; dono: string | null | undefined; morador: string | null | undefined }): boolean {
+  if (!p.uid) return false;
+  return (!!p.dono && p.uid === p.dono) || (!!p.morador && p.uid === p.morador);
+}
+
+/**
  * ORDEM-DUET 1359 (correção 2): a contestação que ficou sem chamado aparece na Central por uma linha CALCULADA na
  * leitura, até a rotina de hora a hora abrir o chamado. Nada se grava para ela.
  */

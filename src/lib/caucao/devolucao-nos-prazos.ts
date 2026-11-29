@@ -2,7 +2,9 @@ import "server-only";
 import { CAUCAO_PRAZOS_ATIVA } from "@/lib/flags";
 import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor";
 import type { NotificationEvent } from "@/lib/notifications/eventos-email";
-import { contratoTemCaucao, saidaDoContrato } from "./prazos";
+import { addDias, contratoDoRegimeAntigo, contratoTemCaucao, diasDeSuspensao, prazosDaSaida, saidaDoContrato } from "./prazos";
+import { intervaloDaDisputaDoDesconto } from "./disputa";
+import { encerraSemDevolucaoNova, prazosFicamDevolvidos, totalConfirmado, valorDevidoNosItens, type FimDaDisputa } from "./devolucao-nos-itens";
 
 /*
   E1248 PR 2 — a devolução chega aos prazos (ESPEC-E1248 v13, secções 3.1 a 3.4; ORDENS-DUET 1357, 1365 e 1375).
@@ -71,7 +73,74 @@ async function saidaQueEntra(admin: Admin, contratoId: string, corte: string): P
 /** E1247 passo 2, PR 3: os dois avisos da rotina dos prazos (a devolução devida e a em atraso), com o contrato por referência. */
 export const AVISOS_DOS_PRAZOS: NotificationEvent[] = ["caucao_devolucao_devida", "caucao_devolucao_atrasada"];
 
-export type EscritaNosPrazos = "desligada" | "gravada" | "ja_devolvida" | "criada" | "fora" | "falhou";
+export type EscritaNosPrazos = "desligada" | "gravada" | "ja_devolvida" | "criada" | "fora" | "falhou" | "parcial";
+
+/** E1261 PR 3: a conta da caução de um contrato no regime dos itens (a marca da conferência de entrada), lida do banco. */
+export interface ContaNosItens {
+  caucao: number;
+  itens: { valor: number; status: string }[];
+  fim: FimDaDisputa;
+  acertos: { id: string; status: string; valor_devolvido: number | string | null }[];
+  valorDevido: number | null;
+  total: number;
+  /** Quantas devoluções confirmadas. */
+  n: number;
+  aguardando: boolean;
+  devolvida: boolean;
+  fimEm: string | null;
+  fimPapel: "dono" | "morador" | null;
+}
+
+/** Null: o contrato é do regime antigo (sem a marca). Lança se a leitura falhar (quem chama decide: nada se grava). */
+export async function contaDaCaucaoNosItens(admin: Admin, contratoId: string): Promise<ContaNosItens | null> {
+  const { data: marca, error: e0 } = await admin.from("conferencias").select("aviso_foto_em").eq("contrato_id", contratoId).eq("tipo", "entrada").maybeSingle();
+  if (e0) throw new Error(e0.message);
+  if (contratoDoRegimeAntigo((marca as { aviso_foto_em?: string | null } | null)?.aviso_foto_em)) return null;
+  const [caucao, r1, r2, r3] = await Promise.all([
+    valorDaCaucaoRecebida(admin, contratoId),
+    admin.from("caucao_desconto_itens").select("valor, status").eq("contrato_id", contratoId),
+    admin.from("caucao_acertos").select("id, status, valor_devolvido").eq("contrato_id", contratoId),
+    admin.from("caucao_prazos").select("devolvida_em, disputa_fim_em, disputa_saida, disputa_valor, disputa_registrado_papel").eq("contrato_id", contratoId).maybeSingle(),
+  ]);
+  if (caucao == null || r1.error || r2.error || r3.error) throw new Error("a leitura da conta falhou");
+  const itens = ((r1.data ?? []) as { valor: number; status: string }[]).map((i) => ({ valor: Number(i.valor), status: i.status }));
+  const acertos = (r2.data ?? []) as ContaNosItens["acertos"];
+  const p = r3.data as { devolvida_em: string | null; disputa_fim_em: string | null; disputa_saida: string | null; disputa_valor: number | null; disputa_registrado_papel: string | null } | null;
+  const fim: FimDaDisputa = p?.disputa_fim_em && p.disputa_saida ? { saida: p.disputa_saida as "acordo" | "vistoriador" | "juizado", valor: Number(p.disputa_valor) } : null;
+  const valorDevido = valorDevidoNosItens({ caucao, itens, fim });
+  return {
+    caucao,
+    itens,
+    fim,
+    acertos,
+    valorDevido,
+    total: totalConfirmado(acertos),
+    n: acertos.filter((a) => a.status === "devolvida_integral" || a.status === "desconto_confirmado").length,
+    aguardando: acertos.some((a) => a.status === "aguardando_confirmacao"),
+    devolvida: !!p?.devolvida_em,
+    fimEm: p?.disputa_fim_em ?? null,
+    fimPapel: (p?.disputa_registrado_papel as "dono" | "morador" | null) ?? null,
+  };
+}
+
+/**
+ * E1261 PR 3 (lote 31, D22): o fim da disputa fixou o valor devido no que já foi devolvido — os prazos ficam "devolvida" no
+ * mesmo momento, e quem chama emite o termo do encerramento. Devolve se fechou (só a chamada que mudou a linha). Nunca lança.
+ */
+export async function fecharSeJaDevolvido(admin: Admin, contratoId: string, agora: Date): Promise<boolean> {
+  if (!CAUCAO_PRAZOS_ATIVA || !diaDoCorte()) return false;
+  try {
+    const conta = await contaDaCaucaoNosItens(admin, contratoId);
+    if (!conta || conta.devolvida || !encerraSemDevolucaoNova({ valorDevido: conta.valorDevido, total: conta.total, n: conta.n })) return false;
+    const { data: mudou, error } = await admin.from("caucao_prazos").update({ devolvida_em: agora.toISOString() }).eq("contrato_id", contratoId).is("devolvida_em", null).select("contrato_id");
+    if (error || !mudou?.length) return false;
+    await resolverAvisosDaReferencia(admin, { eventos: AVISOS_DOS_PRAZOS, refId: contratoId });
+    return true;
+  } catch (e) {
+    console.error("[caucao-prazos] o fecho sem devolução nova falhou (a devolução seguinte fecha):", e instanceof Error ? e.message : e);
+    return false;
+  }
+}
 
 /**
  * Grava a devolução nos prazos com a hora da confirmação. A linha que espera fica devolvida (a pendência já gravada fica
@@ -91,6 +160,10 @@ export async function gravarDevolucaoNosPrazos(admin: Admin, i: { contratoId: st
 
 async function escrever(admin: Admin, i: { contratoId: string; devolvidaEm: string }, corte: string): Promise<EscritaNosPrazos> {
   try {
+    // E1261 PR 3 (ORDEM-1399): no regime dos itens, os prazos só ficam devolvida quando a soma das devoluções confirmadas
+    // atinge o valor devido; antes disso, a devolução fica só no acerto. O regime antigo segue como antes.
+    const conta = await contaDaCaucaoNosItens(admin, i.contratoId);
+    if (conta && !prazosFicamDevolvidos({ valorDevido: conta.valorDevido, total: conta.total })) return "parcial";
     const marcar = () => admin.from("caucao_prazos").update({ devolvida_em: i.devolvidaEm }).eq("contrato_id", i.contratoId).is("devolvida_em", null).select("contrato_id");
     const { data: mudou, error } = await marcar();
     if (error) throw new Error(error.message);
@@ -112,4 +185,26 @@ async function escrever(admin: Admin, i: { contratoId: string; devolvidaEm: stri
     console.error("[caucao-prazos] a devolução não chegou aos prazos (a rotina diária repara):", e instanceof Error ? e.message : e);
     return "falhou";
   }
+}
+
+/**
+ * O dia da devolução depois de a disputa acabar (F17): o dia 30 da saída, empurrado pelos dias da disputa (da primeira
+ * contestação até hoje) e pelos das devoluções contestadas do E1248 — a mesma soma da rotina diária.
+ */
+export async function devolverAteDaDisputa(admin: Admin, contratoId: string, agora: Date): Promise<string | null> {
+  const [{ data: prazo }, { data: acertos }, { data: itens }] = await Promise.all([
+    admin.from("caucao_prazos").select("saida_em, respostas_em, disputa_fim_em").eq("contrato_id", contratoId).maybeSingle(),
+    admin.from("caucao_acertos").select("contestado_em, central_decidido_em").eq("contrato_id", contratoId),
+    admin.from("caucao_desconto_itens").select("status, status_antes_retirada, retirado_em").eq("contrato_id", contratoId),
+  ]);
+  const p = prazo as { saida_em: string; respostas_em: string | null; disputa_fim_em: string | null } | null;
+  if (!p) return null;
+  const disputa = intervaloDaDisputaDoDesconto({
+    contestadoEm: p.respostas_em,
+    encerradaEm: p.disputa_fim_em,
+    itens: ((itens ?? []) as { status: string; status_antes_retirada: string | null; retirado_em: string | null }[]).map((i) => ({ status: i.status, statusAntes: i.status_antes_retirada, retiradoEm: i.retirado_em })),
+    hoje: new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(agora),
+  });
+  const lista = ((acertos ?? []) as { contestado_em: string | null; central_decidido_em: string | null }[]).map((a) => ({ contestadoEm: a.contestado_em, decididoEm: a.central_decidido_em }));
+  return addDias(prazosDaSaida(p.saida_em).devolucaoAte, diasDeSuspensao([...lista, ...(disputa ? [disputa] : [])]));
 }

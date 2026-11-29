@@ -35,11 +35,11 @@ export async function descontosDosContratos(contratoIds: string[], papel: "dono"
       const dono = (c.properties as unknown as { owner_id?: string } | null)?.owner_id ?? null;
       if ((papel === "dono" ? dono : (c.tenant_id as string | null)) !== user.id) continue;
       const [{ data: linha }, { data: itens }, caucao] = await Promise.all([
-        admin.from("caucao_prazos").select("parecer_em, aviso_parecer_em, respostas_em, devolvida_em").eq("contrato_id", id).maybeSingle(),
+        admin.from("caucao_prazos").select("parecer_em, aviso_parecer_em, respostas_em, devolvida_em, disputa_fim_em").eq("contrato_id", id).maybeSingle(),
         admin.from("caucao_desconto_itens").select("id, valor, categoria, comodo, descricao, status, status_antes_retirada, retirado_em, contestacao_texto, foto_entrada_path, foto_saida_path, comprovante_path, criado_em").eq("contrato_id", id),
         valorDaCaucaoRecebida(admin, id),
       ]);
-      const l = linha as { parecer_em: string | null; aviso_parecer_em: string | null; respostas_em: string | null; devolvida_em: string | null } | null;
+      const l = linha as { parecer_em: string | null; aviso_parecer_em: string | null; respostas_em: string | null; devolvida_em: string | null; disputa_fim_em?: string | null } | null;
       const lista = (itens ?? []) as { id: string; valor: number; categoria: string; comodo: string; descricao: string | null; status: string; status_antes_retirada: string | null; retirado_em: string | null; contestacao_texto: string | null; foto_entrada_path: string | null; foto_saida_path: string | null; comprovante_path: string | null; criado_em: string }[];
       if (!l?.parecer_em || !lista.length || caucao == null) continue;
       out[id] = {
@@ -50,6 +50,8 @@ export async function descontosDosContratos(contratoIds: string[], papel: "dono"
         contestarAte: l.aviso_parecer_em ? fimDoPrazoDeResposta(l.aviso_parecer_em).toISOString() : null,
         respondido: !!l.respostas_em,
         devolvida: !!l.devolvida_em,
+        // E1261 PR 3 (F27): depois do acordo ou do resultado, o botão de retirar não aparece.
+        disputaEncerrada: !!l.disputa_fim_em,
         itens: lista
           .slice()
           .sort((a, b) => String(a.criado_em).localeCompare(String(b.criado_em)))

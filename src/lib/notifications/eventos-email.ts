@@ -142,6 +142,13 @@ export type NotificationEvent =
   | "caucao_respostas_do_morador" // E1261 PR 2, aviso 7: o morador enviou as respostas → dono; ref = o contrato
   | "caucao_descontos_valendo" // E1261 PR 2, aviso 8: o fim da janela sem envio → os dois; ref = o contrato
   | "caucao_desconto_retirado" // E1261 PR 2, aviso 15: o dono retirou um desconto → morador; ref = o contrato
+  | "caucao_proposta_acordo" // E1261 PR 3, aviso 9: uma proposta de acordo → a outra parte; ref = o contrato
+  | "caucao_acordo_registrado" // E1261 PR 3, aviso 10: o acordo aceito → os dois; ref = o contrato
+  | "caucao_proposta_recusada" // E1261 PR 3, aviso 11: a proposta recusada (com contraproposta) → quem propôs; ref = o contrato
+  | "caucao_resultado_registrado" // E1261 PR 3, aviso 12: o resultado externo registrado → a outra parte; ref = o contrato
+  | "caucao_proposta_sem_efeito" // E1261 PR 3, lote 35: a retirada subiu o piso acima da proposta aberta → os dois; ref = o contrato
+  | "caucao_arquivamento_aviso" // E1261 PR 3, aviso 13: 83 dias sem movimento na disputa → os dois; ref = o contrato
+  | "caucao_disputa_arquivada" // E1261 PR 3, aviso 14: a disputa arquivada aos 90 dias → os dois; ref = o contrato
   | "caucao_devolucao_decidida" // E1248: a Central decidiu a contestação → os dois; ref = o contrato
   | "caucao_comprovante_pedido" // E1248: a equipe pede o comprovante da devolução → dono; ref = o contrato
   | "caucao_comprovante_lembrete" // E1248: as últimas 24 horas para anexar o comprovante → dono (crítico); ref = o contrato
@@ -313,6 +320,17 @@ export const TEMPLATES: Record<NotificationEvent, { subject: string; body: (n?: 
   caucao_respostas_do_morador: { subject: "O morador respondeu aos descontos", body: (n) => `Olá${n ? " " + n : ""}, o morador respondeu aos descontos da caução. Veja as respostas no contrato.`, cta: "Ver as respostas", path: "/dashboard/contratos" },
   caucao_descontos_valendo: { subject: "Descontos valendo", body: (n) => `Olá${n ? " " + n : ""}, o prazo de resposta terminou: os descontos da caução valem. Veja o valor da devolução no contrato.`, cta: "Ver a caução", path: "/dashboard/contratos" },
   caucao_desconto_retirado: { subject: "Um desconto foi retirado", body: (n) => `Olá${n ? " " + n : ""}, o proprietário retirou um desconto da caução. Veja os que restam.`, cta: "Ver os descontos", path: "/dashboard/locacoes" },
+  // E1261 PR 3 (secção 10.4, avisos 9 a 12, com o ajuste do lote 28): os assuntos são os do coordenador (ASSUNTOS_DA_DISPUTA);
+  // as chamadas passam o texto dele. PROPOSTA DE TEXTO: o corpo de reserva do e-mail (o coordenador não o escreveu); o botão
+  // é o "Ver a caução" que a casa já usa.
+  caucao_proposta_acordo: { subject: "Proposta de acordo na Caução", body: (n) => `Olá${n ? " " + n : ""}, há uma proposta de acordo na disputa da caução. Aceite ou recuse no contrato.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  caucao_acordo_registrado: { subject: "Acordo registrado", body: (n) => `Olá${n ? " " + n : ""}, o acordo da caução foi registrado e a disputa está encerrada. Veja o valor da devolução no contrato.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  caucao_proposta_recusada: { subject: "Proposta de acordo recusada", body: (n) => `Olá${n ? " " + n : ""}, a sua proposta de acordo na caução foi recusada. A disputa continua aberta.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  caucao_resultado_registrado: { subject: "Resultado da disputa registrado", body: (n) => `Olá${n ? " " + n : ""}, o resultado da disputa da caução foi registrado, com o documento, e a disputa está encerrada. Veja no contrato.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  // Lote 35, ponto B: o assunto é o do coordenador; a chamada passa o texto dele. PROPOSTA DE TEXTO: o corpo de reserva.
+  caucao_proposta_sem_efeito: { subject: "Proposta de acordo sem efeito", body: (n) => `Olá${n ? " " + n : ""}, a proposta de acordo da caução ficou sem efeito: um desconto foi retirado. Se quiser, faça uma nova proposta.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  caucao_arquivamento_aviso: { subject: "A disputa será arquivada em 7 dias", body: (n) => `Olá${n ? " " + n : ""}, a disputa da caução está sem movimento. Para mantê-la aberta, registre uma proposta de acordo ou o resultado externo.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  caucao_disputa_arquivada: { subject: "Disputa arquivada", body: (n) => `Olá${n ? " " + n : ""}, a disputa da caução foi arquivada depois de 90 dias sem movimento. A Viva não decidiu nada.`, cta: "Ver a caução", path: "/dashboard/contratos" },
   caucao_descontos_pedidos: { subject: "Descontos pedidos na Caução", body: (n) => `Olá${n ? " " + n : ""}, o proprietário pediu descontos na caução. Responda a cada um no prazo: o item sem resposta vale como aceito.`, cta: "Ver os descontos", path: "/dashboard/locacoes" },
   caucao_devolucao_atrasada: { subject: "Caução: devolução em atraso", body: (n) => `Olá${n ? " " + n : ""}, a devolução da caução passou de 30 dias. Enquanto não for regularizada, você não consegue publicar anúncios novos.`, cta: "Registrar a devolução", path: "/dashboard/contratos" },
   caucao_devolucao_decidida: { subject: "A equipe decidiu a contestação da Caução", body: (n) => `Olá${n ? " " + n : ""}, a equipe da Viva analisou a contestação da devolução da Caução. Veja a decisão na plataforma.`, cta: "Ver a caução", path: "/dashboard/contratos" },

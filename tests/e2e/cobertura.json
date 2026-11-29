@@ -3943,6 +3943,15 @@
       "specs": [
         "t1680-e917-recuperar-por-codigo"
       ]
+    },
+    "/api/contrato/[id]/dossie": {
+      "personas": [
+        "proprietario",
+        "inquilino"
+      ],
+      "specs": [
+        "t1818-e1261-disputa-pela-tela"
+      ]
     }
   },
   "actions": {
@@ -7986,6 +7995,33 @@
       ],
       "specs": [
         "t1816-e1261-resposta-pela-tela"
+      ]
+    },
+    "src/lib/data/disputa-caucao-actions.ts#proporAcordoDaCaucao": {
+      "personas": [
+        "proprietario",
+        "inquilino"
+      ],
+      "specs": [
+        "t1818-e1261-disputa-pela-tela"
+      ]
+    },
+    "src/lib/data/disputa-caucao-actions.ts#aceitarAcordoDaCaucao": {
+      "personas": [
+        "proprietario",
+        "inquilino"
+      ],
+      "specs": [
+        "t1818-e1261-disputa-pela-tela"
+      ]
+    },
+    "src/lib/data/disputa-caucao-actions.ts#registrarResultadoDaCaucao": {
+      "personas": [
+        "proprietario",
+        "inquilino"
+      ],
+      "specs": [
+        "t1818-e1261-disputa-pela-tela"
       ]
     }
   }

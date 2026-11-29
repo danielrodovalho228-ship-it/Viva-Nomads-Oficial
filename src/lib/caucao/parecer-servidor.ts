@@ -1,7 +1,7 @@
 import "server-only";
 import { CAUCAO_PRAZOS_ATIVA } from "@/lib/flags";
 import { fimDoPrazoDeResposta, naJanelaDoLembrete, prazoDeRespostaTerminou } from "./devolucao-maquina";
-import { algumCanalEntregou, enviar, partesDoContrato, retratoDoSino, sinoMudou } from "./devolucao-servidor";
+import { algumCanalEntregou, avisarComProva, enviar, partesDoContrato, retratoDoSino, sinoMudou } from "./devolucao-servidor";
 import { diaDoCorte, valorDaCaucaoRecebida } from "./devolucao-nos-prazos";
 import { contratoDoRegimeAntigo, prazosDaSaida } from "./prazos";
 import { AVISOS_DA_RESPOSTA_AO_MORADOR, avisarSaidaAoDono, marcaDaConferenciaDeEntrada } from "./prazos-servidor";
@@ -133,22 +133,6 @@ export async function passoDoParecer(admin: Admin, agora: Date): Promise<{ lembr
   return r;
 }
 
-/**
- * Um aviso com prova por pessoa (lotes 27 e 29): quem já tem o aviso deste evento e deste contrato pendente no sino já foi
- * avisado (pula); os outros recebem, e contam com um canal que entregou ou com o aviso gravado no sino. Devolve se todos têm.
- */
-async function avisarComProva(admin: Admin, p: { evento: NotificationEvent; contratoId: string; texto: string; cta: string; para: { uid: string | null; papel: PapelAviso; url: string }[] }): Promise<boolean> {
-  let todos = true;
-  for (const d of p.para) {
-    if (!d.uid) continue;
-    const chave = { usuarioId: d.uid, evento: p.evento, refId: p.contratoId };
-    const antes = await retratoDoSino(admin, chave);
-    if (antes?.size) continue;
-    const res = await enviar(admin, { evento: p.evento, userId: d.uid, papel: d.papel, contratoId: p.contratoId, url: d.url, texto: p.texto, cta: p.cta }).catch(() => null);
-    if (!(algumCanalEntregou(res) || sinoMudou(antes, await retratoDoSino(admin, chave)))) todos = false;
-  }
-  return todos;
-}
 
 /**
  * E1261 PR 2 (PRONTIDAO-E1261-PR2-v6, 3.2 e 3.8; lote 20): os dois avisos da resposta que correm de hora a hora, no regime dos

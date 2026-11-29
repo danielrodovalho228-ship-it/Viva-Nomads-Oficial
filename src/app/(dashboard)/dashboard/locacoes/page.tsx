@@ -4,6 +4,7 @@ import { getSelosDasLocacoes } from "@/lib/data/locacoes-selo";
 import { LocacoesClient } from "./locacoes-client";
 import { BlocoRecibosMorador } from "@/components/recibos/blocos-recibos";
 import { descontosDosContratos } from "@/lib/data/descontos-dados";
+import { disputasDosContratos } from "@/lib/data/disputa-dados";
 
 export const metadata = { title: "Minhas estadias" };
 
@@ -17,9 +18,11 @@ export default async function LocacoesPage() {
   const selos = await getSelosDasLocacoes(locacoes.map((l) => l.id));
   // E1261 PR 2: os descontos do parecer, para a resposta item a item (com a chave desligada, nada).
   const descontos = await descontosDosContratos(locacoes.map((l) => l.id), "morador");
+  // E1261 PR 3: a disputa, com as propostas, o resultado e o dossiê.
+  const disputas = await disputasDosContratos(locacoes.map((l) => l.id), "morador");
   return (
     <>
-      <LocacoesClient locacoes={locacoes} extras={extras} selos={selos} descontos={descontos} />
+      <LocacoesClient locacoes={locacoes} extras={extras} selos={selos} descontos={descontos} disputas={disputas} />
       {/* Prompt 39-B1: recibos, Caução, resumo para reembolso e resumo anual de cada estadia. */}
       <BlocoRecibosMorador />
     </>

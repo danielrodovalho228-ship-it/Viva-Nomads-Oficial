@@ -22,7 +22,9 @@ const STUBS = {
   "@/lib/data/admin-guard": `export async function ehAdmin() { return globalThis.__e1248EhEquipe === true; }`,
   "@/lib/qa/observador": `export async function recusaObservador() { return globalThis.__e1248Observador ?? null; }`,
   "@/lib/limites": `export const HORA = 3600; export const DIA = 86400; export async function consumirLimite() { return true; }`,
-  "@/lib/foto-reconversao": `export async function semMetadados(bytes) { (globalThis.__e1248Limpos ??= []).push(bytes.length); return bytes; }`,
+  // E1261 PR 3 (lote 35): __e1248LimpezaFalha faz a limpeza falhar (a imagem que o servidor não consegue reconverter);
+  // __e1248Limpeza (ORDEM-DUET 1436) troca os bytes, para provar que o guardado é o que saiu da limpeza.
+  "@/lib/foto-reconversao": `export async function semMetadados(bytes) { (globalThis.__e1248Limpos ??= []).push(bytes.length); return globalThis.__e1248LimpezaFalha ? null : (globalThis.__e1248Limpeza ? globalThis.__e1248Limpeza(bytes) : bytes); }`,
   // E1261 PR 1: o fecho da conferência (R16) — grava fechada_em no banco falso e guarda o pedido (__e1248Fechadas).
   "@/lib/fiscal/conferencia-fechamento": `export async function fecharConferencia(admin, id, motivo) {
     (globalThis.__e1248Fechadas ??= []).push({ id, motivo });
@@ -30,7 +32,8 @@ const STUBS = {
     return { fechou: (data ?? []).length > 0 };
   }`,
   "@/lib/fiscal/emitir": `export async function emitirTermoDevolucaoComRegistro(id) { (globalThis.__e1248Termos ??= []).push(id); return null; }
-    export async function emitirDoPagamentoComRegistro() { return null; } export async function emitirTermoDevolucao() { return { ok: true }; }`,
+    export async function emitirDoPagamentoComRegistro() { return null; } export async function emitirTermoDevolucao() { return { ok: true }; }
+    export async function emitirTermoDoEncerramentoComRegistro(id) { (globalThis.__e1248Termos ??= []).push("encerramento:" + id); return null; }`,
   "@/lib/atendimento/servidor": `export async function avisarUsuario(c, ev) { (globalThis.__e1248AvisosAtendimento ??= []).push({ quem: "usuario", id: c.id, ev }); }
     export async function avisarEquipe(c, motivo) { (globalThis.__e1248AvisosAtendimento ??= []).push({ quem: "equipe", id: c.id, motivo }); }`,
   "@/lib/data/atendimento-actions": `export async function abrirChamado(input) {

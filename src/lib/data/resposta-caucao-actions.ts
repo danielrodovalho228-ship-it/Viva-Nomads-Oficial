@@ -23,6 +23,7 @@ import { AVISOS_DA_RESPOSTA_AO_MORADOR, avisarLiberacaoIntegral } from "@/lib/ca
 import { parteIndiscutivel, prazosDaSaida } from "@/lib/caucao/prazos";
 import { TIPOS_DO_DESCONTO } from "@/lib/caucao/parecer";
 import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor";
+import { MSG_DESCONTOS_NAO_MUDAM, textoAvisoPropostaSemEfeito } from "@/lib/caucao/disputa";
 import {
   MSG_JA_RESPONDIDO,
   MSG_JA_RETIRADO,
@@ -138,6 +139,22 @@ export async function responderDescontosDaCaucao(input: { contratoId: string; re
   return { ok: true, texto: textoRespostasComRetirados({ retirados }) };
 }
 
+/** Lote 35, ponto B: a proposta que a guarda deixou sem efeito, aos dois, com o piso novo. */
+async function avisarPropostaSemEfeito(admin: Admin, ctx: { dono: string | null; morador: string | null }, contratoId: string, proposta: { id: string; valor: number }, restam: readonly Item[]) {
+  const { data } = await admin.from("caucao_propostas_acordo").select("status").eq("id", proposta.id).maybeSingle();
+  if ((data as { status?: string } | null)?.status !== "sem_efeito") return;
+  const caucao = await valorDaCaucaoRecebida(admin, contratoId);
+  if (caucao == null) return;
+  const texto = textoAvisoPropostaSemEfeito({ valor: Number(proposta.valor), piso: parteIndiscutivel(caucao, restam) });
+  for (const [papel, userId, url] of [["dono", ctx.dono, urlDoDono(contratoId)], ["morador", ctx.morador, URL_DO_MORADOR]] as const) {
+    try {
+      await enviar(admin, { evento: "caucao_proposta_sem_efeito", userId, papel, contratoId, url, texto, cta: "Ver a caução" });
+    } catch (e) {
+      console.error("[caucao-retirada] o aviso da proposta sem efeito não saiu:", papel, e instanceof Error ? e.message : e);
+    }
+  }
+}
+
 /** O DONO retira um desconto, até a caução ficar devolvida nos prazos. Não se desfaz. */
 export async function retirarDescontoDaCaucao(input: { contratoId: string; itemId: string }): Promise<Res> {
   const ctx = await contexto(input.contratoId);
@@ -146,9 +163,16 @@ export async function retirarDescontoDaCaucao(input: { contratoId: string; itemI
   if (!ctx.dono || ctx.dono !== ctx.uid) return { ok: false, error: MSG_SO_O_DONO_RETIRA };
   const recusaQa = await recusaObservador(ctx.uid, { perfis: [ctx.dono, ctx.morador], semPerfil: ctx.morador ? 0 : 1 });
   if (recusaQa) return { ok: false, error: recusaQa };
-  const { data: prazo } = await admin.from("caucao_prazos").select("saida_em, parecer_em, devolvida_em").eq("contrato_id", input.contratoId).maybeSingle();
-  const p = prazo as { saida_em: string; parecer_em: string | null; devolvida_em: string | null } | null;
+  const { data: prazo } = await admin.from("caucao_prazos").select("saida_em, parecer_em, devolvida_em, disputa_fim_em").eq("contrato_id", input.contratoId).maybeSingle();
+  const p = prazo as { saida_em: string; parecer_em: string | null; devolvida_em: string | null; disputa_fim_em?: string | null } | null;
   if (!p || !p.parecer_em || p.devolvida_em) return { ok: false, error: MSG_RETIRADA_INDISPONIVEL };
+  // E1261 PR 3 (F27; lote 28, ponto 6): depois do acordo ou do resultado, os descontos não mudam mais.
+  if (p.disputa_fim_em) return { ok: false, error: MSG_DESCONTOS_NAO_MUDAM };
+
+  // Lote 35, ponto B: a proposta aberta antes da retirada. Se a guarda do banco a deixar sem efeito (o piso subiu acima
+  // dela), os dois são avisados.
+  const { data: abertaAntes } = await admin.from("caucao_propostas_acordo").select("id, valor").eq("contrato_id", input.contratoId).eq("status", "aberta").maybeSingle();
+  const proposta = abertaAntes as { id: string; valor: number } | null;
 
   // O item passa a "retirado", com a hora e a resposta que tinha. A condição pelo estado lido: se o morador respondeu entre
   // a leitura e a escrita, lê-se outra vez, e a resposta guardada é a que estava lá na hora.
@@ -168,7 +192,8 @@ export async function retirarDescontoDaCaucao(input: { contratoId: string; itemI
       .eq("contrato_id", input.contratoId)
       .eq("status", i.status)
       .select("id");
-    if (e2) return { ok: false, error: MSG_RETIRADA_NAO_GRAVOU };
+    // A guarda do banco (0374): o acordo ou o resultado entrou entre a leitura e a escrita.
+    if (e2) return { ok: false, error: (e2 as { hint?: string }).hint === "disputa_encerrada" ? MSG_DESCONTOS_NAO_MUDAM : MSG_RETIRADA_NAO_GRAVOU };
     if (mudou?.length) retirado = { ...i, valor: Number(i.valor) };
   }
   if (!retirado) return { ok: false, error: MSG_RETIRADA_NAO_GRAVOU };
@@ -193,6 +218,8 @@ export async function retirarDescontoDaCaucao(input: { contratoId: string; itemI
         texto: textoDescontoRetirado({ valor: retirado.valor, tipo: rotuloDoTipo(retirado.categoria), comodo: retirado.comodo, pleiteado: soma(restam) }),
         cta: "Ver os descontos",
       });
+      // Lote 35, ponto B: a disputa continua (há um contestado a ficar) e a proposta aberta ficou abaixo do piso novo.
+      if (proposta && restam.some((i) => i.status === "contestado")) await avisarPropostaSemEfeito(admin, ctx, input.contratoId, proposta, restam);
     }
   } catch (e) {
     console.error("[caucao-retirada] o aviso da retirada não saiu:", e instanceof Error ? e.message : e);

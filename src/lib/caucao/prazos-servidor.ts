@@ -11,6 +11,8 @@ import { caucaoRecebida, diaDoCorte, gravarDevolucaoNosPrazos, valorDaCaucaoRece
 import { ASSUNTOS_DO_PARECER, diaDoParecer, textoAvisoSaida, textoLiberacaoSemDesconto, textoLiberacaoSilencio } from "./parecer";
 import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor";
 import { textoLiberacaoRetirados } from "./resposta";
+import { intervaloDaDisputaDoDesconto } from "./disputa";
+import { passoDaDisputa } from "./disputa-servidor";
 import { algumCanalEntregou, retratoDoSino, sinoMudou, type ResultadoDoEnvio } from "./prova-de-envio";
 
 /** E1261 PR 1: os avisos do parecer que o dono recebe antes de o dar (o 1 e o lembrete); saem com o parecer ou o fim do prazo. */
@@ -191,9 +193,9 @@ export async function rodarCaucaoPrazos(admin: SupabaseClient, agora: Date = new
 
   const { data: linhas } = await admin
     .from("caucao_prazos")
-    .select("contrato_id, saida_em, parecer_em, liberacao_integral_em, avisou_liberacao_em, devolvida_em, pendencia_em, aviso_saida_em, aviso_parecer_em")
+    .select("contrato_id, saida_em, parecer_em, liberacao_integral_em, avisou_liberacao_em, devolvida_em, pendencia_em, aviso_saida_em, aviso_parecer_em, respostas_em")
     .is("devolvida_em", null);
-  for (const l of (linhas ?? []) as { contrato_id: string; saida_em: string; parecer_em: string | null; liberacao_integral_em: string | null; avisou_liberacao_em: string | null; devolvida_em: string | null; pendencia_em: string | null; aviso_saida_em?: string | null; aviso_parecer_em?: string | null }[]) {
+  for (const l of (linhas ?? []) as { contrato_id: string; saida_em: string; parecer_em: string | null; liberacao_integral_em: string | null; avisou_liberacao_em: string | null; devolvida_em: string | null; pendencia_em: string | null; aviso_saida_em?: string | null; aviso_parecer_em?: string | null; respostas_em?: string | null }[]) {
     // E1248 (T5): a linha de um contrato que saiu antes do corte não ganha aviso nem pendência.
     if (l.saida_em <= corte) continue;
     resumo.contratos++;
@@ -212,12 +214,21 @@ export async function rodarCaucaoPrazos(admin: SupabaseClient, agora: Date = new
       if ((await gravarDevolucaoNosPrazos(admin, { contratoId: l.contrato_id, devolvidaEm: lista[0].confirmado_em ?? lista[0].created_at })) === "gravada") resumo.reparadas++;
       continue;
     }
-    const suspensaoDias = diasDeSuspensao(lista.map((a) => ({ contestadoEm: a.contestado_em, decididoEm: a.central_decidido_em })));
-    const { data: itens } = await admin.from("caucao_desconto_itens").select("id, valor, categoria, comodo, foto_entrada_path, foto_saida_path, comprovante_path, status, retirado_em").eq("contrato_id", l.contrato_id);
+    const { data: itens } = await admin.from("caucao_desconto_itens").select("id, valor, categoria, comodo, foto_entrada_path, foto_saida_path, comprovante_path, status, retirado_em, status_antes_retirada").eq("contrato_id", l.contrato_id);
     // E1261 PR 2: o item retirado vem com a hora (a regra tira-o das contas e, com todos fora, dá o terceiro motivo).
-    const descontos: ItemDesconto[] = ((itens ?? []) as { id: string; valor: number; categoria: string; comodo: string; foto_entrada_path: string | null; foto_saida_path: string | null; comprovante_path: string | null; status: ItemDesconto["status"]; retirado_em?: string | null }[]).map((i) => ({
+    type LinhaDoItem = { id: string; valor: number; categoria: string; comodo: string; foto_entrada_path: string | null; foto_saida_path: string | null; comprovante_path: string | null; status: ItemDesconto["status"]; retirado_em?: string | null; status_antes_retirada?: string | null };
+    const linhasDosItens = (itens ?? []) as LinhaDoItem[];
+    const descontos: ItemDesconto[] = linhasDosItens.map((i) => ({
       id: i.id, valor: Number(i.valor), categoria: i.categoria, comodo: i.comodo, fotoEntrada: i.foto_entrada_path, fotoSaida: i.foto_saida_path, comprovante: i.comprovante_path, status: i.status, retiradoEm: i.retirado_em ?? null,
     }));
+    // E1261 PR 3 (3.6; I11): a disputa do desconto suspende o dia 30, da primeira contestação (o envio, respostas_em) ao
+    // fim — aqui, a retirada do último contestado; aberta, até hoje. Soma-se às devoluções contestadas do E1248.
+    const disputaDoDesconto = intervaloDaDisputaDoDesconto({
+      contestadoEm: l.respostas_em ?? null,
+      itens: linhasDosItens.map((i) => ({ status: i.status, statusAntes: i.status_antes_retirada ?? null, retiradoEm: i.retirado_em ?? null })),
+      hoje,
+    });
+    const suspensaoDias = diasDeSuspensao([...lista.map((a) => ({ contestadoEm: a.contestado_em, decididoEm: a.central_decidido_em })), ...(disputaDoDesconto ? [disputaDoDesconto] : [])]);
     // ORDEM-1379/1380 e E1261 PR 1: o regime pela marca da conferência de ENTRADA do contrato (conferencias.aviso_foto_em),
     // lida do banco; as travas podem dá-la pela opção (KR2).
     const marca = opcoes.marcaDoAvisoDaFoto ? opcoes.marcaDoAvisoDaFoto(l.contrato_id) : await marcaDaConferenciaDeEntrada(admin, l.contrato_id);
@@ -248,5 +259,7 @@ export async function rodarCaucaoPrazos(admin: SupabaseClient, agora: Date = new
       await avisarAtrasoDaDevolucao(admin, l.contrato_id);
     }
   }
+  // E1261 PR 3: o arquivamento da disputa (os 83 e os 90 dias, com os avisos 13 e 14), dentro da chave e do dia do corte.
+  await passoDaDisputa(admin, agora);
   return resumo;
 }
