@@ -244,7 +244,7 @@ begin
   insert into public.caucao_propostas_acordo (contrato_id, papel, autor_id, valor, criada_em) values (p_contrato, p_papel, p_autor, p_valor, p_agora) returning id into v_nova;
   update public.caucao_disputa_arquivamentos set retomada_em = p_agora, retomada_papel = p_papel where contrato_id = p_contrato and retomada_em is null;
   v_retomada := found;
-  update public.caucao_prazos set disputa_movimento_em = p_agora, aviso_arquivamento_em = null, atualizado_em = p_agora where contrato_id = p_contrato;
+  update public.caucao_prazos set disputa_movimento_em = p_agora, atualizado_em = p_agora where contrato_id = p_contrato;
   return jsonb_build_object('ok', true, 'proposta', v_nova, 'recusada', case when p_recusar is null then null else v_aberta.id end, 'retomada', v_retomada);
 end;
 $f$;
