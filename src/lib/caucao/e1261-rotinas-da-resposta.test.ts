@@ -197,3 +197,11 @@ test("PRONTIDAO-E1261-PR2-v7, 2-A (2): o aviso 5 reenviado depois de uma retirad
   await rodarDevolucaoCaucao(db.admin, agora);
   assert.equal(envios("caucao_descontos_pedidos").length, 0, "nada a responder");
 });
+
+test("U22 (ORDEM-DUET 1422): um item retirado e um que conta, o fim da janela sem envio — o aviso 8 diz a devolução de (caução − o que conta)", async () => {
+  const fora = { status: "retirado", retirado_em: em(10).toISOString(), status_antes_retirada: "proposto" };
+  semear({ itens: [item("d1", 300), item("d2", 200, fora)] });
+  await hora(120);
+  const texto = fn<{ devolver: number; devolverAte: string }>("textoDescontosValendo")({ devolver: 2900, devolverAte: "2026-12-08" });
+  for (const uid of [DONO, MORADOR]) assert.equal(envios(VALENDO, uid)[0]?.textoAviso, texto, uid);
+});
