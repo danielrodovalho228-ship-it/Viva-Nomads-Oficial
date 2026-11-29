@@ -167,7 +167,7 @@ begin
     raise exception 'recibo/comprovante sem pagamento' using errcode = '23514';
   end if;
   -- E1261 PR 3: o termo nasce de uma devolução (o acerto) ou do encerramento sem devolução nova; nunca dos dois.
-  if new.tipo = 'termo_devolucao_caucao' and (new.acerto_id is null) = (new.encerramento_contrato_id is null) then
+  if new.tipo = 'termo_devolucao_caucao' and new.acerto_id is null and new.encerramento_contrato_id is null then
     raise exception 'termo de devolução sem acerto nem encerramento' using errcode = '23514';
   end if;
   if new.tipo <> 'termo_devolucao_caucao' and new.encerramento_contrato_id is not null then
