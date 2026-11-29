@@ -91,7 +91,10 @@ test.describe("T1822 — E1265: a Central anula um registro confirmado com o seu
     await expect(confirmar).toBeVisible({ timeout: 20_000 });
     await confirmar.getByRole("button", { name: /Confirmar/ }).click();
     await expect.poll(async () => (await pagamento()).confirmado_pelo_inquilino, { timeout: 20_000 }).toBe(true);
-    await expect.poll(async () => (await documento())?.numero ?? null, { timeout: 45_000, message: "o REC emitido na confirmação" }).toMatch(/^REC-\d{4}-\d{6}$/);
+    // O REC nasce no after() da confirmação; se não nascer, a falha da emissão diz porquê (documentos_falhas).
+    await expect
+      .poll(async () => (await documento())?.numero ?? (await adm().from("documentos_falhas").select("etapa, motivo").eq("pagamento_id", ids.pagamento!).maybeSingle()).data ?? null, { timeout: 60_000, message: "o REC emitido na confirmação" })
+      .toEqual(expect.stringMatching(/^REC-\d{4}-\d{6}$/));
     await expect.poll(async () => (await documento())?.envio?.length ?? 0, { timeout: 45_000, message: "o envio do REC grava (a 0374 recusava com 42501)" }).toBeGreaterThan(0);
     await m.context().close();
   });
