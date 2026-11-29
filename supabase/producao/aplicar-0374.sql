@@ -202,7 +202,7 @@ $$;
 alter table public.documentos_falhas
   add column if not exists encerramento_contrato_id uuid references public.contratos (id) on delete cascade;
 alter table public.documentos_falhas drop constraint if exists documentos_falhas_uma_origem;
-alter table public.documentos_falhas add constraint documentos_falhas_uma_origem check (num_nonnulls(pagamento_id, acerto_id, encerramento_contrato_id) = 1);
+alter table public.documentos_falhas add constraint documentos_falhas_uma_origem check (num_nonnulls(pagamento_id, acerto_id, encerramento_contrato_id) <= 1);
 create unique index if not exists documentos_falhas_encerramento_aberta on public.documentos_falhas (encerramento_contrato_id) where resolvido_em is null and encerramento_contrato_id is not null;
 
 -- ── 7. As funções da disputa ─────────────────────────────────────────────────────────────────────────────────────
