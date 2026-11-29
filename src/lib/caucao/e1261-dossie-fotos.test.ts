@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import sharp from "sharp";
-import { PDFDocument } from "pdf-lib";
+import { PDFDict, PDFDocument, PDFName } from "pdf-lib";
 import { gerarPdf } from "../fiscal/pdf.ts";
 import { textoDasPaginas, textoDoPdf } from "../fiscal/pdf-texto.ts";
 
@@ -33,6 +33,12 @@ const pdfDeUmaPagina = async (texto: string) => {
   p.drawText(texto, { x: 20, y: 150, size: 12, font: f });
   return d.save({ useObjectStreams: false });
 };
+/** As imagens DESENHADAS em cada página (o pdf-lib dá uma chave nova no XObject da página a cada drawImage). */
+const desenhadas = async (pdf: Uint8Array) =>
+  (await PDFDocument.load(pdf)).getPages().map((pg) => {
+    const x = pg.node.Resources()?.lookup(PDFName.of("XObject"));
+    return x instanceof PDFDict ? x.keys().length : 0;
+  });
 const plano = (t: string) => t.replace(/\s+/g, " ");
 const larguras = (pdf: Uint8Array) => [...Buffer.from(pdf).toString("latin1").matchAll(/\/Subtype \/Image[\s\S]*?\/Width (\d+)|\/Width (\d+)[\s\S]*?\/Subtype \/Image/g)].map((m) => Number(m[1] ?? m[2]));
 
@@ -56,6 +62,8 @@ test("o comprovante em PDF passa como PDF; o arquivo que não abre (nem converti
   assert.equal((await preparar({ bytes: new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8]), mime: "image/webp" })).tipo, "formato", "corrompido");
   assert.equal((await preparar({ bytes: new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 9, 9]), mime: "application/pdf" })).tipo, "formato", "PDF que não abre");
   assert.equal((await preparar({ bytes: await imagem("webp", 200, 100), mime: null })).tipo, "imagem", "sem mime, pelo conteúdo");
+  assert.equal((await preparar({ bytes: pdf, mime: null })).tipo, "pdf", "o PDF sem mime, pelos primeiros bytes");
+  assert.equal((await preparar({ bytes: pdf, mime: "application/octet-stream" })).tipo, "pdf", "o PDF com mime genérico");
 });
 
 test("o arquivo guardado fica igual, byte a byte, depois da preparação (a cópia é outra)", async () => {
@@ -94,6 +102,8 @@ test("F36 e F33: a foto de entrada em WebP no PDF ao lado da de saída; o compro
   assert.ok(ws.length >= 3, `imagens no PDF: ${ws.length}`);
   assert.ok(ws.every((w) => w <= 1280), `todas reduzidas: ${ws.join(",")}`);
   assert.ok(texto.includes("Comprovante do item 2"), "a referência no item");
+  const porPagina = await desenhadas(bytes);
+  assert.equal(porPagina.slice(0, -1).reduce((a, b) => a + b, 0), 5, `desenhadas: as 4 fotos e o comprovante-imagem (${porPagina.join(",")})`);
   assert.ok(doc.getPageCount() >= 2, "as páginas do comprovante no fim");
   const ultimaTexto = plano((await textoDasPaginas(bytes)).at(-1)!);
   assert.ok(ultimaTexto.includes("Nota fiscal do conserto"), "a última página é a do comprovante em PDF");
@@ -114,6 +124,7 @@ test("F32 e F36: o arquivo corrompido gera o dossiê na mesma, com a linha do fo
   assert.equal((texto.match(/Foto num formato que o PDF não abre: veja-a no contrato/g) ?? []).length, 2, "a foto e o comprovante corrompidos");
   assert.ok(texto.includes("Saída"));
   assert.equal(larguras(bytes).length, 1, "só a foto boa entra como imagem");
+  assert.equal((await desenhadas(bytes)).reduce((a, b) => a + b, 0), 1, "e só ela é desenhada");
 });
 
 test("a conversão do dossiê vive no servidor, sem dependência nova: o sharp que a casa já importa (foto-reconversao.ts)", () => {
