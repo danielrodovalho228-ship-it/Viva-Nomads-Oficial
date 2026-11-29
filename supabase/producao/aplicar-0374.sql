@@ -217,7 +217,7 @@ create unique index if not exists documentos_falhas_encerramento_aberta on publi
 create or replace function public.limites_da_disputa_caucao(p_contrato uuid, p_sem uuid default null, out caucao numeric, out piso numeric)
 language sql stable security definer set search_path = public as $f$
   select c.v, greatest(0, c.v - coalesce((select sum(i.valor) from public.caucao_desconto_itens i where i.contrato_id = p_contrato and i.status <> 'retirado' and i.id is distinct from p_sem), 0))
-  from (select coalesce(sum(valor), 0) as v from public.pagamentos_bloco where contrato_id = p_contrato and tipo = 'caucao' and confirmado_pelo_inquilino and anulado_em is null) c;
+  from (select coalesce(sum(valor), 0) as v from public.pagamentos_bloco where contrato_id = p_contrato and tipo = 'caucao' and confirmado_pelo_inquilino) c;
 $f$;
 revoke all on function public.limites_da_disputa_caucao(uuid, uuid) from public, anon, authenticated;
 
