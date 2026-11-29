@@ -7987,6 +7987,27 @@
       "specs": [
         "t1816-e1261-resposta-pela-tela"
       ]
+    },
+    "src/lib/data/disputa-caucao-actions.ts#proporAcordoDaCaucao": {
+      "personas": [
+        "proprietario",
+        "inquilino"
+      ],
+      "specs": []
+    },
+    "src/lib/data/disputa-caucao-actions.ts#aceitarAcordoDaCaucao": {
+      "personas": [
+        "proprietario",
+        "inquilino"
+      ],
+      "specs": []
+    },
+    "src/lib/data/disputa-caucao-actions.ts#registrarResultadoDaCaucao": {
+      "personas": [
+        "proprietario",
+        "inquilino"
+      ],
+      "specs": []
     }
   }
 }
