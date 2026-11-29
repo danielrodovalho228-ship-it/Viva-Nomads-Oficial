@@ -4,10 +4,13 @@ import { readFileSync } from "node:fs";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { preencherPeriodoDaProposta } from "../fixtures/periodo-proposta";
-import { NO_LABORATORIO, aceitarTermoIaSePreciso, adm, apagarContas, criarConta, entrar, liberarLimiteCodigo, novaSenha, novoSufixo, pdf, pngDeTeste } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, aceitarTermoIaSePreciso, adm, apagarContas, criarConta, entrar, liberarLimiteChamados, liberarLimiteCodigo, novaSenha, novoSufixo, pdf, pdfQueAbre, pngDeTeste } from "../fixtures/laboratorio";
 import { abrirCadastroNovo, abrirSecoesPasso10, continuarAte, doTipoAoEndereco, noPasso, preencherFichaDentro } from "../fixtures/cadastro";
 import { ROTULO_ETAPA } from "../../../src/lib/contrato-etapas";
+import { addDiasISO } from "../../../src/lib/contrato-blocos";
+import { hojeBR } from "../../../src/lib/utils";
 import { preencherCriterios } from "../fixtures/avaliacao-criterios";
+import { abrirPortaoDaIdentidade } from "../fixtures/fechamento-identidade";
 
 /*
   T2157 — Jornada do piloto @criticos (ORDEM-DUET-138, item 4: "spec de jornada").
@@ -28,6 +31,10 @@ import { preencherCriterios } from "../fixtures/avaliacao-criterios";
   Etapa 0 (a porta de entrada, já na main): é o chão de que todas as etapas dependem — o visitante chega à busca com
   resultados e as duas contas do piloto (dono e inquilino) entram pela tela e chegam ao painel. Nenhuma etapa da
   sequência foi aprovada ainda (a fila por etapa do Gerente chega numa ordem seguinte).
+  Vizinha do teto da caução (ORDENS-DUET 1098 e 1107): corre também no portão desse avulso, porque o registro da
+  caução passou a não passar da soma das cauções dos blocos do contrato.
+  Vizinha do E1225 (ORDENS-DUET 1120 e 1127): corre também no portão desse PR, porque a caução passou a ser
+  registada por bloco (0367), com uma linha por bloco no cartão da caução.
 */
 test.use({ storageState: { cookies: [], origins: [] } });
 test.describe.configure({ mode: "serial" });
@@ -632,7 +639,7 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     await pd.goto(`/dashboard/fechamento?c=${jornada.lead}`, { waitUntil: "domcontentloaded" });
     await pd.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     await expect(pd.getByRole("heading", { name: "Candidatura e verificação" })).toBeVisible({ timeout: 20_000 });
-    await pd.getByRole("button", { name: /verificar identidade/i }).click();
+    await abrirPortaoDaIdentidade(pd);
     const continuar = pd.getByRole("button", { name: /continuar/i });
     await expect(continuar).toBeEnabled({ timeout: 20_000 });
     await continuar.click();
@@ -736,8 +743,10 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
 
     // 2. a estadia termina (tempo SIMULADO: o bloco 1 acabou ontem) e o app encerra o contrato quando o dono abre Contratos
     test.info().annotations.push({ type: "simulação", description: "fim da estadia simulado: as datas do bloco passam para o passado (como na t182)" });
-    const hoje = new Date();
-    const dia = (n: number) => new Date(hoje.getTime() + n * 86_400_000).toISOString().slice(0, 10);
+    // E1071: "ontem" pelo dia de Brasília — o relógio da rotina que encerra (avancar_ciclo_blocos) e o jeito da t182. Com a
+    // data em UTC, entre 00h e 03h UTC o "ontem" era o hoje de Brasília: o bloco não vencia e o contrato ficava "ativo".
+    const hoje = hojeBR();
+    const dia = (n: number) => addDiasISO(hoje, n);
     await adm().from("contrato_blocos").update({ inicio: dia(-36), fim: dia(-1) }).eq("contrato_id", contratoId);
     await pd.goto("/dashboard/contratos", { waitUntil: "domcontentloaded" });
     await expect
@@ -766,16 +775,59 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
       await expect.poll(ultimoAcerto, { timeout: 20_000, message: "a devolução com desconto grava" }).toEqual({ status: "aguardando_confirmacao", tipo: "desconto", valor_devolvido: caucaoTotal - 100 });
     });
 
-    await test.step("extensão B — disputa: o inquilino diz que não recebeu ou discorda, e o dono vê a contestação", async () => {
+    // E1248 (ORDENS-DUET 1317, 1318 e 1326; a ORDEM-1352 manda reescrever estes três sítios): a contestação leva o MOTIVO;
+    // com a disputa aberta o dono lê só "contestada pelo morador" e a linha nova, sem o botão de registrar; ele anexa o
+    // comprovante, a equipe decide no chamado que a devolução NÃO vale, e só então o dono regista de novo.
+    const MOTIVO_DO_MORADOR = "Recebi R$ 100 a menos e não houve conversa sobre o desconto.";
+    await test.step("extensão B — disputa: o inquilino contesta com o motivo, e o dono vê a contestação com a disputa aberta", async () => {
+      await liberarLimiteChamados();
       await pi.goto("/dashboard/locacoes", { waitUntil: "domcontentloaded" });
       await pi.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
-      await pi.getByTestId("devolucao-caucao").first().getByRole("button", { name: /Não recebi \/ discordo/ }).click();
+      const caixa = pi.getByTestId("devolucao-caucao").first();
+      await caixa.getByRole("button", { name: /Não recebi \/ discordo/ }).click();
+      await caixa.getByTestId("devolucao-motivo").fill(MOTIVO_DO_MORADOR);
+      await caixa.getByRole("button", { name: "Enviar a contestação" }).click();
       await expect.poll(async () => (await ultimoAcerto())?.status, { timeout: 20_000, message: "a contestação grava" }).toBe("desconto_contestado");
+      // O estado muda primeiro; o chamado abre a seguir, na mesma ação.
+      await expect
+        .poll(async () => (await adm().from("caucao_acertos").select("chamado_id").eq("contrato_id", contratoId).order("created_at", { ascending: false }).limit(1).single()).data?.chamado_id ?? null, { timeout: 20_000, message: "o chamado da Central nasce" })
+        .not.toBeNull();
+      const { data: contestado } = await adm().from("caucao_acertos").select("contestacao_motivo, chamado_id").eq("contrato_id", contratoId).order("created_at", { ascending: false }).limit(1).single();
+      expect(contestado?.contestacao_motivo, "o motivo do morador fica gravado").toBe(MOTIVO_DO_MORADOR);
+      expect(contestado?.chamado_id, "o chamado da Central nasce").toBeTruthy();
       await pd.goto("/dashboard/contratos", { waitUntil: "domcontentloaded" });
-      await expect(pd.getByTestId("devolucao-caucao").first(), "o dono vê que a devolução foi contestada").toContainText("A devolução anterior foi contestada pelo morador.", { timeout: 20_000 });
+      const doDono = pd.getByTestId("devolucao-caucao").first();
+      await expect(doDono, "o dono vê só \"contestada pelo morador\"").toContainText("contestada pelo morador.", { timeout: 20_000 });
+      await expect(doDono).not.toContainText("fale pela Central de Ajuda");
+      await expect(doDono.getByTestId("devolucao-disputa")).toHaveText("A equipe da Viva está analisando. O seu prazo fica suspenso até a decisão.");
+      await expect(doDono.getByRole("button", { name: "Registrar devolução da caução" }), "com a disputa aberta, não regista outra").toHaveCount(0);
     });
 
-    // 3. o dono registra pela tela a devolução integral da caução (depois da contestação, um novo acerto é permitido)
+    await test.step("extensão C — o dono anexa o comprovante e a equipe decide no chamado que a devolução não vale", async () => {
+      const anexo = pd.getByTestId("devolucao-anexar").first();
+      await anexo.getByTestId("devolucao-anexar-arquivo").setInputFiles({ name: "comprovante.pdf", mimeType: "application/pdf", buffer: await pdfQueAbre() });
+      await anexo.getByRole("button", { name: "Anexar o comprovante" }).click();
+      await expect
+        .poll(async () => (await adm().from("caucao_acertos").select("comprovante_path").eq("contrato_id", contratoId).order("created_at", { ascending: false }).limit(1).single()).data?.comprovante_path ?? null, { timeout: 20_000, message: "o comprovante fica guardado" })
+        .toMatch(/^[0-9a-f-]+\/[0-9a-f-]+\.pdf$/);
+      const { data: ac } = await adm().from("caucao_acertos").select("chamado_id").eq("contrato_id", contratoId).order("created_at", { ascending: false }).limit(1).single();
+      // O painel da equipe exige a sessão com o 2.º fator (AAL2): entra o admin do laboratório (a sessão do global-setup).
+      const ctxEquipe = await browser.newContext({ storageState: authFile("admin"), viewport: { width: 1280, height: 900 } });
+      const pe = await ctxEquipe.newPage();
+      await pe.goto(`/admin/atendimento/${ac!.chamado_id}`, { waitUntil: "domcontentloaded" });
+      const decisao = pe.getByTestId("central-devolucao");
+      await expect(decisao).toBeVisible({ timeout: 20_000 });
+      await expect(decisao.getByTestId("central-devolucao-comprovante"), "a equipe vê o comprovante").toBeVisible();
+      await decisao.getByTestId("central-devolucao-motivo").fill("O valor devolvido não é o que o morador recebeu.");
+      await decisao.getByTestId("central-devolucao-nao-confirmar").click();
+      await expect(decisao.getByTestId("central-devolucao-decidida")).toBeVisible({ timeout: 20_000 });
+      await ctxEquipe.close();
+      await expect
+        .poll(async () => (await adm().from("caucao_acertos").select("central_decisao").eq("contrato_id", contratoId).order("created_at", { ascending: false }).limit(1).single()).data?.central_decisao, { timeout: 20_000, message: "a decisão grava" })
+        .toBe("nao_confirmada");
+    });
+
+    // 3. o dono registra pela tela a devolução integral da caução (depois do "não vale" da equipe, um novo acerto é permitido)
     await abrirDevolucao();
     await pd.getByTestId("devolucao-caucao").first().locator("input").first().fill(String(caucaoTotal));
     await pd.getByTestId("devolucao-caucao").first().getByRole("button", { name: "Registrar devolução", exact: true }).click();

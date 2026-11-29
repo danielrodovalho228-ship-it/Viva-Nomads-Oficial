@@ -41,10 +41,13 @@ import { estadoDoContratoUnico, seloParaEquipe, type EstadoContrato } from "@/li
 import { ehAdmin } from "@/lib/data/admin-guard";
 import { escaparHtml } from "@/lib/escapar-html";
 import { blocoDados } from "@/lib/notifications/modelo-email";
-import { aberturaAssinatura, linhasContrato, proximoPassoAssinatura } from "@/lib/notifications/dados-negociacao";
+import { aberturaAssinatura, contaDoContrato, contasDoContrato, linhasContrato, proximoPassoAssinatura } from "@/lib/notifications/dados-negociacao";
+import { PROPOSTA_FORA_DO_FECHAMENTO, propostaDoFechamentoDoLead } from "@/lib/data/propostas-servidor";
 import { montarLinhaDoTempo, type EtapaEstadia } from "@/lib/estadia-linha-tempo";
-import { periodoDosBlocos } from "@/lib/contrato-blocos";
-import { prazoConferenciaEntrada, prazoConferenciaSaida } from "@/lib/conferencia";
+import { DIAS_POR_MES, periodoDosBlocos } from "@/lib/contrato-blocos";
+import { prazoDaJanela } from "@/lib/conferencia";
+import { horaParaQuemVe } from "@/lib/estadia/hora-da-entrada";
+import { janelaVigente, type JanelaDoContrato } from "@/lib/data/janela-conferencia";
 import {
   MSG_CODIGO_BLOQUEADO,
   VALIDADE_CODIGO_ASSINATURA_MS,
@@ -96,7 +99,7 @@ interface LinhaContrato {
   created_at: string;
   assinado_proprietario_em: string | null;
   assinado_inquilino_em: string | null;
-  properties: { title?: string; address?: string | null; city?: string | null; owner_id?: string; checkin_after?: string | null; checkout_before?: string | null; pets_regras?: unknown } | null;
+  properties: { title?: string; address?: string | null; city?: string | null; owner_id?: string; pets_regras?: unknown } | null;
   pets_regras_congeladas?: unknown;
   property_id?: string;
   /** Pacote de limpeza do anúncio agora (0144; só vale antes da 1ª assinatura). */
@@ -112,7 +115,7 @@ interface LinhaContrato {
 // E197: as colunas do estado (status, assinaturas e pagamentos com anulado_em) são as de COLUNAS_ESTADO_CONTRATO —
 // sem anulado_em, um pagamento anulado contava como 1º pagamento no detalhe e não na lista.
 const COLUNAS =
-  "id, tenant_id, status, periodo, aluguel_mensal, prazo_total_dias, qtd_ocupantes, created_at, assinado_proprietario_em, assinado_inquilino_em, pets_regras_congeladas, property_id, properties(title, address, city, owner_id, checkin_after, checkout_before, pets_regras), contrato_blocos(inicio, fim), pagamentos_bloco(tipo, confirmado_pelo_inquilino, anulado_em)";
+  "id, tenant_id, status, periodo, aluguel_mensal, prazo_total_dias, qtd_ocupantes, created_at, assinado_proprietario_em, assinado_inquilino_em, pets_regras_congeladas, property_id, properties(title, address, city, owner_id, pets_regras), contrato_blocos(inicio, fim), pagamentos_bloco(tipo, confirmado_pelo_inquilino, anulado_em)";
 
 function objetoOuVazio(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
@@ -181,12 +184,16 @@ async function lerLimpezaViva(propertyId: string | undefined, estrito = false): 
   }
 }
 
-function montar(c: LinhaContrato, userId: string, nomes?: { proprietario: string | null; inquilino: string | null }): ContratoParaAssinar | null {
+function montar(c: LinhaContrato, userId: string, nomes?: { proprietario: string | null; inquilino: string | null }, janela?: JanelaDoContrato): ContratoParaAssinar | null {
   const ownerId = String(c.properties?.owner_id ?? "");
   const papel = papelNoContrato(userId, c.tenant_id, ownerId);
   if (!papel) return null;
   const imovel = c.properties?.title ?? "Imóvel";
   const { inicio, fim } = periodoDosBlocos(c.contrato_blocos ?? []);
+  // E1240: a âncora da saída lê a hora de saída das instruções (a mesma da janela vigente, da estadia e da rotina).
+  const datasJanela = { inicio, checkinAfter: janela?.hora ?? null, fim, checkoutBefore: janela?.horaSaida ?? null };
+  const prazoEntrada = prazoDaJanela("entrada", datasJanela, janela?.gravado.entrada)?.toISOString() ?? null;
+  const prazoSaida = prazoDaJanela("saida", datasJanela, janela?.gravado.saida)?.toISOString() ?? null;
   const resumo = resumoContrato({
     contratoId: c.id,
     imovel,
@@ -234,13 +241,17 @@ function montar(c: LinhaContrato, userId: string, nomes?: { proprietario: string
     euAssinei: !!(papel === "inquilino" ? a.inquilino : a.proprietario),
     estado: estadoDoContratoUnico(c, papel),
     inicioEstadia: inicio,
-    prazoConferenciaEm: prazoConferenciaEntrada({ inicio, checkinAfter: c.properties?.checkin_after ?? null })?.toISOString() ?? null,
-    prazoConferenciaSaidaEm: prazoConferenciaSaida({ fim, checkoutBefore: c.properties?.checkout_before ?? null })?.toISOString() ?? null,
+    // E1238 (ORDENS-DUET 1207 e 1269): o prazo gravado (congelado no momento da entrada), ou o cálculo vivo pela hora
+    // actual das instruções de entrada.
+    prazoConferenciaEm: prazoEntrada,
+    prazoConferenciaSaidaEm: prazoSaida,
     linhaDoTempo: montarLinhaDoTempo({
       inicio,
       fim,
-      checkinAfter: c.properties?.checkin_after ?? null,
-      checkoutBefore: c.properties?.checkout_before ?? null,
+      // E1230 (ORDENS-DUET 1207 e 1300): a hora do leitor único (a mesma da âncora); o morador só depois das duas assinaturas.
+      checkinAfter: horaParaQuemVe({ hora: janela?.hora ?? null, papel, assinadoProprietarioEm: c.assinado_proprietario_em ?? null, assinadoInquilinoEm: c.assinado_inquilino_em ?? null }),
+      prazoEntradaEm: prazoEntrada,
+      prazoSaidaEm: prazoSaida,
     }),
   };
 }
@@ -261,7 +272,10 @@ export async function getContratoParaAssinar(contratoId: string): Promise<Contra
   // O RLS acima já provou que a pessoa é parte; o dono não lê a ficha do inquilino, então a contagem vem do servidor.
   const linha = data as unknown as LinhaContrato;
   await completarPets(linha);
-  return montar(linha, user.id, await nomesDasPartes(String(linha.properties?.owner_id ?? ""), linha.tenant_id));
+  const adminJanela = createAdminClient();
+  // E1238 (ORDEM-DUET 1269): a leitura congela o prazo das conferências abertas, se for a primeira depois da âncora.
+  const janela = adminJanela ? await janelaVigente(adminJanela, contratoId, linha.contrato_blocos ?? []) : undefined;
+  return montar(linha, user.id, await nomesDasPartes(String(linha.properties?.owner_id ?? ""), linha.tenant_id), janela);
 }
 
 export interface ContratoParaEquipe {
@@ -298,7 +312,7 @@ export async function getContratoParaEquipe(contratoId: string): Promise<Contrat
   const ownerId = String(linha.properties?.owner_id ?? "");
   const nomes = await nomesDasPartes(ownerId, linha.tenant_id);
   // O resumo não depende do papel: monta na visão do inquilino só para reaproveitar a mesma conta.
-  const visao = montar(linha, linha.tenant_id, nomes);
+  const visao = montar(linha, linha.tenant_id, nomes, await janelaVigente(admin, contratoId, linha.contrato_blocos ?? []));
   if (!visao) return null;
   return { visao, selo: seloParaEquipe(linha), ownerId, tenantId: linha.tenant_id, nomes, criadoEm: linha.created_at };
 }
@@ -630,8 +644,28 @@ export async function assinarContrato(input: {
       const props = (c.properties ?? {}) as { title?: string | null; address?: string | null; city?: string | null };
       const imovelEmail = { id: (c as { property_id?: string | null }).property_id ?? null, titulo: props.title ?? null, bairro: props.address ?? null, cidade: props.city ?? null };
       const { inicio, fim } = periodoDosBlocos(c.contrato_blocos ?? []);
-      const mesesContrato = Math.max(1, Math.round(Number(c.prazo_total_dias ?? 0) / 30));
-      const quadro = linhasContrato({ imovel: imovelEmail, inicio: inicio ?? "", fim: fim ?? "", meses: mesesContrato, valorMensal: Number(c.aluguel_mensal ?? 0), dias: Number(c.prazo_total_dias ?? 0) || null });
+      const mesesContrato = Math.max(1, Math.round(Number(c.prazo_total_dias ?? 0) / DIAS_POR_MES));
+      // E1066: o total pela fonte única (a proposta acordada de que o contrato nasceu) e a caução dos blocos do contrato.
+      // Leitura à parte e tolerante: falhou → o quadro de antes (só o aluguel, sem a linha da caução).
+      const { data: doContrato } = await admin.from("contratos").select("lead_id, proposta_id, contrato_blocos(caucao)").eq("id", c.id).maybeSingle();
+      const caucaoDoContrato = (((doContrato as { contrato_blocos?: { caucao?: number | null }[] | null } | null)?.contrato_blocos ?? []) as { caucao?: number | null }[]).reduce((s, b) => s + Number(b.caucao ?? 0), 0);
+      const leadDoContrato = (doContrato as { lead_id?: string | null } | null)?.lead_id;
+      // E1199: a proposta DESTE contrato (contratos.proposta_id), não a aceite mais recente da candidatura — o contrato de
+      // uma estadia anterior (E1141) mostra o total dela. Contrato sem proposta (direto/legado): nenhuma (o quadro de antes).
+      const propostaDoContrato = (doContrato as { proposta_id?: string | null } | null)?.proposta_id ?? null;
+      const lida = leadDoContrato && propostaDoContrato ? await propostaDoFechamentoDoLead(admin, leadDoContrato, propostaDoContrato).catch(() => null) : null;
+      const acordadaDoContrato = lida === PROPOSTA_FORA_DO_FECHAMENTO ? null : lida;
+      const quadro = linhasContrato({
+        imovel: imovelEmail,
+        inicio: inicio ?? "",
+        fim: fim ?? "",
+        meses: mesesContrato,
+        valorMensal: Number(c.aluguel_mensal ?? 0),
+        dias: Number(c.prazo_total_dias ?? 0) || null,
+        contaTotal: contaDoContrato(acordadaDoContrato),
+        contas: contasDoContrato(acordadaDoContrato),
+        caucao: caucaoDoContrato,
+      });
       const papelDe = (id: string): "owner" | "tenant" => (id === c.tenant_id ? "tenant" : "owner");
       const quemAssinou: "owner" | "tenant" = visao.papel === "inquilino" ? "tenant" : "owner";
       const corpo = (para: string) => ({

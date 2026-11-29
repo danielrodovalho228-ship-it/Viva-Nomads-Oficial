@@ -8,6 +8,7 @@
   "resolvido_em" é preenchido quando a ação do evento é feita (assinou, respondeu, confirmou): ver ACAO_RESOLVE.
 */
 import type { NotificationEvent } from "./eventos-email.ts";
+import { numeroPublicoContrato } from "../contrato-ref.ts";
 
 export type PrioridadeAviso = "critico" | "urgente" | "normal";
 export type PapelAviso = "dono" | "morador" | "parceiro" | "avaliador" | "admin";
@@ -77,6 +78,23 @@ const POR_PAPEL: Partial<Record<NotificationEvent, Partial<Record<PapelAviso, Pr
   contract_status: { dono: "critico", morador: "critico" },
   // O pedido de orçamento novo é a ação do parceiro.
   parceiro_pedido_novo: { parceiro: "critico" },
+  // E1247 passo 2, PR 2 (a tabela das rotinas, avisos-rotinas-contrato.ts, diz o mesmo — uma trava compara as duas): o
+  // lembrete da pré-aceitação é crítico para o morador, que conclui; a janela terminada é crítica para o dono, que decide
+  // (decisão 1 da ORDEM-1345). O resto da pré-aceitação é normal.
+  pre_aceite_prazo: { morador: "critico" },
+  pre_aceite_expirou: { dono: "critico" },
+  // E1248 PR 1 (ESPEC-E1248 v11, 2.7 e 8.2, texto 5): os dois lembretes das últimas 24 horas são críticos para quem
+  // responde; os outros avisos da devolução da caução são normais (decisão 7).
+  caucao_devolucao_lembrete: { morador: "critico" },
+  caucao_comprovante_lembrete: { dono: "critico" },
+  // E1247 passo 2, PR 3 (a tabela das rotinas diz o mesmo — uma trava compara as duas): o atraso da devolução da caução é
+  // crítico para o dono, que regista; a devolução devida é normal.
+  caucao_devolucao_atrasada: { dono: "critico" },
+  // E1261 PR 1 (lote 20): o lembrete do parecer, nas últimas 24 horas, é crítico para o dono; os outros avisos do parecer
+  // são normais.
+  caucao_parecer_lembrete: { dono: "critico" },
+  // E1261 PR 2 (lote 20): o lembrete da resposta, nas últimas 24 horas, é crítico para o morador.
+  caucao_resposta_lembrete: { morador: "critico" },
 };
 
 export function prioridadeDoAviso(evento: NotificationEvent, papel?: PapelAviso | null): PrioridadeAviso {
@@ -98,6 +116,24 @@ export const ACAO_RESOLVE: Partial<Record<NotificationEvent, "assinou" | "respon
 /** Título do aviso: o assunto do catálogo, limpo e curto (nunca o assunto montado com texto do usuário). */
 export function tituloDoAviso(assuntoDoCatalogo: string): string {
   return assuntoDoCatalogo.replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 160) || "Aviso da Viva Nomads";
+}
+
+const dataBR = (iso: string | null | undefined): string | null => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? ""));
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : null;
+};
+
+/**
+ * E1228 (ORDENS-DUET 1147, 1148 e 1151; texto do coordenador) — o aviso de assinatura pendente diz QUAL estadia: dois
+ * contratos do mesmo imóvel davam o mesmo "Atualização do seu contrato · {imóvel}", e o dono não sabia qual faltava
+ * assinar. "Assinar o contrato — {imóvel}, estadia de {entrada} a {saída}"; sem as datas, o código VN-CT no lugar.
+ */
+export function tituloAvisoAssinar(o: { imovel?: string | null; entrada?: string | null; saida?: string | null; contratoId: string }): string {
+  const imovel = String(o.imovel ?? "").replace(/[\u0000-\u001f<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 90);
+  const entrada = dataBR(o.entrada);
+  const saida = dataBR(o.saida);
+  const qual = entrada && saida ? `estadia de ${entrada} a ${saida}` : `contrato ${numeroPublicoContrato(o.contratoId)}`;
+  return tituloDoAviso(`Assinar o contrato — ${imovel ? `${imovel}, ` : ""}${qual}`);
 }
 
 /** Rótulo do morador para o dono ANTES do aceite (regra de máscara do prompt 6 / E427): nunca nome, foto ou contato. */

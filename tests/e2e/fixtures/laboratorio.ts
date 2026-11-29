@@ -92,6 +92,13 @@ export function cnpjAleatorio(): string {
 }
 
 /** PDF mínimo válido (assinatura %PDF) acima do tamanho mínimo aceito (10 KB). */
+/** E1248: um PDF de verdade (uma página), que o leitor abre — o comprovante da devolução da caução é recusado sem isso. */
+export async function pdfQueAbre(): Promise<Buffer> {
+  const { PDFDocument } = await import("pdf-lib");
+  const d = await PDFDocument.create();
+  d.addPage([200, 200]);
+  return Buffer.from(await d.save());
+}
 export const pdf = (): Buffer => Buffer.concat([Buffer.from("%PDF-1.4\n% laboratório\n"), Buffer.alloc(12 * 1024, 0x20), Buffer.from("\n%%EOF\n")]);
 
 // ── Fotos de teste geradas localmente (PNG de cor sólida com faixas) ─────────
@@ -384,6 +391,17 @@ export async function criarLead(ownerId: string, tenantId: string, propertyId: s
     .single();
   if (error) throw error;
   return data.id as string;
+}
+
+/**
+ * E1079 (ORDEM-DUET-431): o roteiro TRAVA "Concluir a visita" — a visita só conclui com a foto de cada ambiente do
+ * roteiro (fachada, sala, cozinha, quartos, banheiros). Preparo para as travas que concluem a visita: grava as cinco
+ * fotos de cômodo no banco do laboratório (linhas; sem arquivo, como as outras fotos de preparo).
+ */
+export async function fotosDoRoteiro(pedidoId: string): Promise<void> {
+  const linhas = ["fachada", "sala", "cozinha", "quarto", "banheiro"].map((comodo, n) => ({ pedido_id: pedidoId, comodo: `Roteiro: ${comodo}`, path: `${pedidoId}/roteiro-${n}.webp` }));
+  const { error } = await adm().from("vistoria_checklist_fotos").insert(linhas);
+  if (error) throw error;
 }
 
 /** Mensagem gravada direto no banco (o primeiro "oi" da conversa), com o id de conversa do servidor. */

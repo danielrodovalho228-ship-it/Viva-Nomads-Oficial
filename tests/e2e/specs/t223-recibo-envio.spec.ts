@@ -4,6 +4,8 @@ import { hasAccount } from "../fixtures/accounts";
 import { NO_LABORATORIO, adm, blocoSemValorMensal, apagarContas, criarConta, criarImovelPronto, entrar, lerSaida, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
+  Vizinha do E1250 (ESPEC-E1250): o selo "Anulado" decide pela data; corre sem alteração.
+
   T223 — Complemento do recibo (coordenador, reteste do #872, 19/10), 390 e 1280 px. O laboratório sobe o Resend
   FALSO (scripts/lab/resend-falso.mjs, LAB_RESEND_URL): ele confere o e-mail como o Resend (remetente, destinatário,
   anexo com nome e conteúdo em base64) e devolve um id, ou recusa quando o teste programa.
@@ -14,6 +16,8 @@ import { NO_LABORATORIO, adm, blocoSemValorMensal, apagarContas, criarConta, cri
       documento só para quem faltou → os dois "enviado" → fila vazia, nenhum documento novo;
    3. trava de contato antes da numeração: a tentativa bloqueada não queima número;
    4. "Registrado em: dd/mm/aaaa" na página do contrato.
+  Vizinha do E1072 (#4084, ORDEM-DUET-1095): corre também no portão do #4084, porque o registro do pagamento do bloco
+  passou a conferir o teto também no 1º registro (não passa do que o contrato diz que o bloco custa).
 */
 const SAIDA = "tests/laboratorio/saida";
 const RESEND = process.env.LAB_RESEND_URL ?? "http://127.0.0.1:3999";

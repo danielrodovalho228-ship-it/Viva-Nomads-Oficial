@@ -6,6 +6,7 @@ import { estadoConferencia, estadoConferenciaLista, type EstadoConferencia, type
 import { mesesDoContrato } from "@/lib/admin/indicadores";
 import { rotuloBaseTaxa } from "@/lib/taxa-servico-base";
 import { assinaturasDoAdmin, type AssinaturaAdmin } from "@/lib/admin/assinaturas-admin";
+import { horaDeEntrada } from "@/lib/data/janela-conferencia";
 import { periodoDaEstadia, textoEntrada, textoSaida } from "@/lib/estadia/estadia";
 
 /*
@@ -64,14 +65,16 @@ export async function carregarContratoAdmin(contratoId: string): Promise<Contrat
   if (!admin) return null;
 
   const rodada1 = await Promise.all([
-    admin.from("contratos").select("property_id, assinado_proprietario_em, assinado_inquilino_em, aluguel_mensal, prazo_total_dias, comissao_valor, comissao_percent, leads(accepted_at), properties(checkin_after, checkout_before), contrato_blocos(inicio, fim)").eq("id", contratoId).maybeSingle(),
+    admin.from("contratos").select("property_id, assinado_proprietario_em, assinado_inquilino_em, aluguel_mensal, prazo_total_dias, comissao_valor, comissao_percent, leads(accepted_at), contrato_blocos(inicio, fim)").eq("id", contratoId).maybeSingle(),
     admin.from("contrato_assinaturas").select(COLUNAS_PROVAS.assinaturas).eq("contrato_id", contratoId),
     admin.from("pagamentos_bloco").select(COLUNAS_PROVAS.pagamentos).eq("contrato_id", contratoId).order("data_pagamento"),
     admin.from("conferencias").select(COLUNAS_PROVAS.conferencias).eq("contrato_id", contratoId),
     admin.from("contrato_aditivos").select(COLUNAS_PROVAS.aditivos).eq("contrato_id", contratoId),
+    // E1074: os recibos e comprovantes do contrato, para o pacote nomear cada um.
+    admin.from("documentos_fiscais").select(COLUNAS_PROVAS.documentos).eq("contrato_id", contratoId),
   ]);
   semFalhaDeLeitura(rodada1);
-  const [{ data: extra }, { data: ass }, { data: pags }, { data: confs }, { data: aditivos }] = rodada1;
+  const [{ data: extra }, { data: ass }, { data: pags }, { data: confs }, { data: aditivos }, { data: docs }] = rodada1;
   const ids = (confs ?? []).map((c) => c.id as string);
   const rodada2 = ids.length
     ? await Promise.all([
@@ -96,6 +99,7 @@ export async function carregarContratoAdmin(contratoId: string): Promise<Contrat
     // E197: o pacote de provas lê as mesmas datas do contrato que a lista e a tela do admin.
     datasAssinatura: { proprietario: textoOuNulo(extra?.assinado_proprietario_em), inquilino: textoOuNulo(extra?.assinado_inquilino_em) },
     pagamentos: pags ?? [],
+    documentos: docs ?? [],
     conferencias: confs ?? [],
     itens: itens ?? [],
     respostas: respostas ?? [],
@@ -141,8 +145,9 @@ export async function carregarContratoAdmin(contratoId: string): Promise<Contrat
       }),
   );
 
-  const x = (extra ?? {}) as { property_id?: string; assinado_proprietario_em?: string | null; assinado_inquilino_em?: string | null; aluguel_mensal?: number | string | null; prazo_total_dias?: number | null; comissao_valor?: number | null; comissao_percent?: number | null; leads?: { accepted_at?: string | null } | null; properties?: { checkin_after?: string | null; checkout_before?: string | null } | null; contrato_blocos?: { inicio?: string | null; fim?: string | null }[] | null };
-  const periodo = periodoDaEstadia(x.contrato_blocos ?? [], x.properties ?? null);
+  const x = (extra ?? {}) as { property_id?: string; assinado_proprietario_em?: string | null; assinado_inquilino_em?: string | null; aluguel_mensal?: number | string | null; prazo_total_dias?: number | null; comissao_valor?: number | null; comissao_percent?: number | null; leads?: { accepted_at?: string | null } | null; contrato_blocos?: { inicio?: string | null; fim?: string | null }[] | null };
+  // E1230: a equipe vê a hora de entrada das instruções do contrato (o leitor único); nunca a do anúncio.
+  const periodo = periodoDaEstadia(x.contrato_blocos ?? [], await horaDeEntrada(admin, contratoId));
   const aluguelMensal = Number(x.aluguel_mensal ?? 0);
   const hashAtual = hashResumo(v.resumo);
   return {

@@ -4,6 +4,8 @@ import { hasAccount } from "../fixtures/accounts";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, lerSaida, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
+  Vizinha do E1250 (ESPEC-E1250): o selo "Anulado" decide pela data; corre sem alteração.
+
   T220 — Complemento da jornada de assinatura (reteste do Muse, 19/10, contrato VN-CT-11281A61), 390 e 1280 px:
    1. o dono registra o pagamento do bloco → o morador confirma → documentos_fiscais com 1 linha e enviado_em → o
       e-mail chega nas DUAS caixas de teste com o PDF e o link de verificação → "Baixar recibo (PDF)" dos dois lados;
@@ -11,6 +13,8 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
    2. o pagamento aparece como "Bloco 1 (2 meses: …) — R$ 6.400 (2 × R$ 3.200)", nunca "Valor mensal de";
    3. o contrato mostra quem assinou: nome completo (E427) + papel + data e hora;
    4. "Li e concordo" continua marcado depois de recarregar a página.
+  Vizinha do E1072 (#4084, ORDEM-DUET-1095): corre também no portão do #4084, porque o registro do pagamento do bloco
+  passou a conferir o teto também no 1º registro (não passa do que o contrato diz que o bloco custa).
 */
 const SAIDA = "tests/laboratorio/saida";
 const senha = novaSenha();
@@ -21,6 +25,10 @@ const ids: Record<string, string | undefined> = {};
 const dia = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 const ddmm = (iso: string) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const ROTULO = () => `Bloco 1 (2 meses: ${ddmm(dia(0))} a ${ddmm(dia(59))}) — R$ 6.400 (2 × R$ 3.200)`;
+// E1067 (fusão do #4078, ORDENS-DUET 1149 e 1194): na tela "Documentos do contrato", a linha do recibo é o número, o
+// TOTAL do registro e o período em datas — sem "mês", "meses" nem "dias" (o texto do documento fica no PDF guardado).
+// E1233 (ORDEM-DUET 1208, asserção alterada): a linha leva o bloco depois do número e o período dd/mm, sem ano.
+const LINHA_RECIBO = () => `Bloco 1 · R$ 6.400,00 · ${ddmm(dia(0))} a ${ddmm(dia(59))}`;
 
 let seq = 0;
 async function contrato(assinado: boolean): Promise<string> {
@@ -138,7 +146,8 @@ test.describe("T220 — recibo, rótulo do bloco, nomes de quem assinou e 'Li e 
     // "Baixar recibo (PDF)" dos dois lados, com o mesmo rótulo; o link entrega o PDF (redirecionamento assinado).
     await t.reload({ waitUntil: "domcontentloaded" });
     const reciboT = t.locator('[data-testid="recibo-pagamento"][data-emitido="sim"]');
-    await expect(reciboT).toContainText(ROTULO(), { timeout: 20_000 });
+    await expect(reciboT).toContainText(LINHA_RECIBO(), { timeout: 20_000 });
+    await expect(reciboT).not.toContainText(/\bm[eê]s(es)?\b|\bdias?\b/);
     await expect(reciboT.getByTestId("baixar-recibo")).toHaveText("Baixar recibo (PDF)");
     const resT = await t.request.get(`/api/documentos/${ids.doc}`, { maxRedirects: 0 });
     expect(resT.status()).toBe(302);
@@ -147,7 +156,8 @@ test.describe("T220 — recibo, rótulo do bloco, nomes de quem assinou e 'Li e 
 
     await d.goto("/dashboard/contratos", { waitUntil: "domcontentloaded" });
     const reciboD = d.locator('[data-testid="recibo-pagamento"][data-emitido="sim"]');
-    await expect(reciboD).toContainText(ROTULO(), { timeout: 20_000 });
+    await expect(reciboD).toContainText(LINHA_RECIBO(), { timeout: 20_000 });
+    await expect(reciboD).not.toContainText(/\bm[eê]s(es)?\b|\bdias?\b/);
     await expect(reciboD.getByTestId("baixar-recibo")).toBeVisible();
     expect((await d.request.get(`/api/documentos/${ids.doc}`, { maxRedirects: 0 })).status()).toBe(302);
     await semRolagemLateral(d);

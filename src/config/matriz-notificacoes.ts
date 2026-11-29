@@ -66,13 +66,22 @@ export const MATRIZ_NOTIFICACOES = {
   application_received: { categoria: "outros", papeis: ["morador"], canais: SEM_PUSH },
   candidatura_nova: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
   contract_status: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  // E1205: só o dono, por e-mail e sino (sem push).
+  contrato_sem_taxa: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
   estadia_aditivo_respondido: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   documento_recusado: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
   checklist_recusado: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
   termo_devolucao: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
   parceiro_pedido_novo: { categoria: "decisao", papeis: ["parceiro"], canais: SEM_PUSH },
   vistoria_designado_dono: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
+  vistoria_recusada_dono: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
+  vistoria_sem_resposta_dono: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
+  // E1144: a proposta de avaliação venceu sem o aceite → o dono escolhe de novo (é decisão dele, como a escolha).
+  vistoria_proposta_expirada_dono: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
+  vistoria_proposta_aceita: { categoria: "decisao", papeis: ["parceiro"], canais: SEM_PUSH },
   vistoria_agendada: { categoria: "decisao", papeis: ["proprietario", "parceiro"], canais: SEM_PUSH },
+  vistoria_concordancia_recusada: { categoria: "decisao", papeis: ["proprietario", "parceiro"], canais: SEM_PUSH },
+  vistoria_avaliador_disponivel: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
   vistoria_ausencia: { categoria: "decisao", papeis: ["proprietario", "parceiro"], canais: SEM_PUSH },
   vistoria_ressalva_vencida: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
   vistoria_strike: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
@@ -179,6 +188,8 @@ export const MATRIZ_NOTIFICACOES = {
   vinculo_parceiro_resposta: { categoria: "outros", papeis: ["proprietario"], canais: SEM_PUSH },
   pedido_auto_atualizado: { categoria: "outros", papeis: ["parceiro"], canais: SEM_PUSH },
   pedido_auto_cancelado: { categoria: "outros", papeis: ["parceiro"], canais: SEM_PUSH },
+  // E1142 (decisão do Daniel): a proposta de avaliação venceu sem o aceite do dono → o avaliador fica a saber. Nada a decidir.
+  vistoria_proposta_expirada: { categoria: "outros", papeis: ["parceiro"], canais: SEM_PUSH },
   saida_sem_parceiro: { categoria: "lembretes", papeis: ["proprietario"], canais: SEM_PUSH },
   sugestao_parceiros_morador: { categoria: "outros", papeis: ["morador"], canais: SEM_PUSH },
   internet_remedir: { categoria: "lembretes", papeis: ["proprietario"], canais: SEM_PUSH },
@@ -202,6 +213,45 @@ export const MATRIZ_NOTIFICACOES = {
   documento_recebido: { categoria: "outros", papeis: ["admin"], canais: TODOS_OS_CANAIS },
   parceria_equipe: { categoria: "outros", papeis: ["admin"], canais: SEM_PUSH },
   estadia_encerramento_equipe: { categoria: "outros", papeis: ["admin"], canais: SEM_PUSH },
+  // E1247 passo 2: os eventos próprios da parcela, com a categoria e os canais do evento do contrato com que viajavam (a
+  // categoria de cada um decide-se no E1161 — decisão 6 da ESPEC; aqui fica o que os e-mails já fazem hoje).
+  parcela_lembrete: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
+  parcela_registrada: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
+  // E1247 passo 2, PR 2: os eventos próprios da pré-aceitação, com a categoria e os canais do evento do contrato com que
+  // viajavam (a categoria decide-se no E1161 — decisão 4 da ORDEM-1345).
+  pre_aceite_prazo: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  pre_aceite_expirou: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  pre_aceite_perdeu_vez: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  pre_aceite_encerrado: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  // E1248 PR 1: os eventos próprios da devolução da caução, no molde dos da parcela (a categoria decide-se no E1161).
+  caucao_devolucao_registrada: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
+  caucao_devolucao_lembrete: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
+  caucao_devolucao_contestada: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
+  caucao_devolucao_sem_resposta: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  // E1247 passo 2, PR 3: os eventos próprios da rotina dos prazos, com a categoria e os canais do evento do contrato com
+  // que viajavam (a categoria decide-se no E1161).
+  caucao_devolucao_devida: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  caucao_devolucao_atrasada: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
+  // E1261 PR 1: os avisos do parecer, no molde dos da devolução (a categoria decide-se no E1161).
+  caucao_parecer_pedido: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
+  caucao_parecer_lembrete: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
+  caucao_descontos_pedidos: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
+  // E1261 PR 2: os avisos da resposta e da retirada.
+  caucao_resposta_lembrete: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
+  caucao_respostas_do_morador: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
+  caucao_descontos_valendo: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  caucao_desconto_retirado: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
+  // E1261 PR 3: os avisos da disputa (9 a 12), às duas partes conforme quem age.
+  caucao_proposta_acordo: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  caucao_acordo_registrado: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  caucao_proposta_recusada: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  caucao_resultado_registrado: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  caucao_proposta_sem_efeito: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  caucao_arquivamento_aviso: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  caucao_disputa_arquivada: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  caucao_devolucao_decidida: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  caucao_comprovante_pedido: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
+  caucao_comprovante_lembrete: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
 } as const satisfies Record<EventoNotificacao, LinhaMatriz>;
 
 /** Prompt 44 (item 3): alertas da equipe que vão por push (documento na fila, chamado P1/P2, cópia noturna, e-mail). */

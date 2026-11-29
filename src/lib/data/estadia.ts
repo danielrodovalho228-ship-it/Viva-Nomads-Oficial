@@ -6,13 +6,17 @@
 import { codigoDoImovel } from "@/lib/imovel-pagina";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { usuarioDaLeitura } from "@/lib/supabase/usuario-da-leitura";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
-import { primeiroPagamentoConfirmado } from "@/lib/contrato-estado";
-import { estadoConferencia, type RespostaConferencia } from "@/lib/conferencia";
+import { primeiroPagamentoConfirmado, primeiroPagamentoRegistrado } from "@/lib/contrato-estado";
+import { estadoConferencia, prazoDaJanela, type RespostaConferencia } from "@/lib/conferencia";
+import { horaParaQuemVe } from "@/lib/estadia/hora-da-entrada";
+import { janelaVigente } from "@/lib/data/janela-conferencia";
 import { nomeCompleto } from "@/lib/perfil/perfil-publico";
 import { getAvatarPath, signAvatarPath } from "@/lib/data/avatar-url";
-import { diaBRT } from "@/lib/datas-brasilia";
+import { hojeEmBrasilia } from "@/lib/datas-brasilia";
+import { estadiaEmDias } from "@/lib/pagamento-componentes";
 import { conversationId } from "@/lib/messages/conversation-id";
 import {
   acoesDaFolhaDaEstadia,
@@ -37,7 +41,7 @@ import { caucaoDoChecklist, estadoCaucao as estadoCaucaoUnico } from "@/lib/cauc
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const COLUNAS_ESTADIA =
-  "id, property_id, tenant_id, status, encerrado_em, created_at, qtd_ocupantes, capacidade_snapshot, aluguel_mensal, tamanho_bloco_meses, garantia, comissao_percent, comissao_valor, assinado_proprietario_em, assinado_inquilino_em, properties(id, title, address, city, owner_id, checkin_after, checkout_before, max_guests), contrato_blocos(id, numero_bloco, inicio, fim, meses, valor, caucao, caucao_status, status), pagamentos_bloco(id, tipo, valor, confirmado_pelo_inquilino, anulado_em)";
+  "id, property_id, tenant_id, status, encerrado_em, created_at, qtd_ocupantes, capacidade_snapshot, aluguel_mensal, prazo_total_dias, tamanho_bloco_meses, garantia, comissao_percent, comissao_valor, assinado_proprietario_em, assinado_inquilino_em, properties(id, title, address, city, owner_id, max_guests), contrato_blocos(id, numero_bloco, inicio, fim, meses, valor, caucao, caucao_status, status), pagamentos_bloco(id, tipo, valor, confirmado_pelo_inquilino, anulado_em)";
 
 export interface LinhaContratoEstadia {
   id: string;
@@ -49,13 +53,14 @@ export interface LinhaContratoEstadia {
   qtd_ocupantes: number;
   capacidade_snapshot: number | null;
   aluguel_mensal: number | string;
+  prazo_total_dias: number | string | null;
   tamanho_bloco_meses: number;
   garantia: string | null;
   comissao_percent: number | string | null;
   comissao_valor: number | string | null;
   assinado_proprietario_em: string | null;
   assinado_inquilino_em: string | null;
-  properties: { id: string; title: string | null; address?: string | null; city?: string | null; owner_id: string; checkin_after: string | null; checkout_before: string | null; max_guests: number | null } | null;
+  properties: { id: string; title: string | null; address?: string | null; city?: string | null; owner_id: string; max_guests: number | null } | null;
   contrato_blocos: (BlocoAtual & { id: string; caucao_status: string })[] | null;
   pagamentos_bloco: { id: string; tipo: string; valor?: number | string | null; confirmado_pelo_inquilino: boolean; anulado_em: string | null }[] | null;
 }
@@ -96,7 +101,26 @@ export function blocosOrdenados(c: Pick<LinhaContratoEstadia, "contrato_blocos">
 
 export function periodoDoContrato(c: LinhaContratoEstadia): PeriodoEstadia {
   // Renovação que caducou ("nao_aceito") não entra no período.
-  return periodoDaEstadia(blocosOrdenados(c).filter((b) => b.status !== "nao_aceito"), c.properties);
+  return periodoDaEstadia(blocosOrdenados(c).filter((b) => b.status !== "nao_aceito"));
+}
+
+/**
+ * E1238 (ORDENS-DUET 1207 e 1269): o período com o prazo de cada conferência — o gravado (congelado no momento da
+ * entrada; esta leitura congela-o, se for a primeira depois da âncora), ou o cálculo vivo pela hora actual das
+ * instruções de entrada do contrato (contratos_checkin.horario). Nunca a coluna do anúncio.
+ */
+export async function periodoComPrazos(admin: NonNullable<ReturnType<typeof createAdminClient>>, c: LinhaContratoEstadia, papel: PapelEstadia): Promise<PeriodoEstadia> {
+  const periodo = periodoDoContrato(c);
+  const janela = await janelaVigente(admin, c.id, blocosOrdenados(c));
+  const datas = janela.datas;
+  return {
+    ...periodo,
+    // E1230 (ORDENS-DUET 1207 e 1300): a hora de entrada é a do leitor único (a mesma da âncora); o morador só a vê
+    // depois das duas assinaturas.
+    checkinAfter: horaParaQuemVe({ hora: janela.hora, papel, assinadoProprietarioEm: c.assinado_proprietario_em, assinadoInquilinoEm: c.assinado_inquilino_em }),
+    prazoEntradaEm: prazoDaJanela("entrada", datas, janela.gravado.entrada)?.toISOString() ?? null,
+    prazoSaidaEm: prazoDaJanela("saida", datas, janela.gravado.saida)?.toISOString() ?? null,
+  };
 }
 
 export function assinadoPelasDuas(c: Pick<LinhaContratoEstadia, "assinado_proprietario_em" | "assinado_inquilino_em">): boolean {
@@ -222,7 +246,7 @@ export async function carregarEstadia(contratoId: string, agora: Date = new Date
   if ("erro" in ctx) return null;
   const { admin, c, papel, userId } = ctx;
   const blocos = blocosOrdenados(c).filter((b) => b.status !== "nao_aceito");
-  const periodo = periodoDoContrato(c);
+  const periodo = await periodoComPrazos(admin, c, papel);
   const pagamentos = c.pagamentos_bloco ?? [];
   const primeiro = primeiroPagamentoConfirmado(pagamentos);
   const ambos = assinadoPelasDuas(c);
@@ -263,19 +287,21 @@ export async function carregarEstadia(contratoId: string, agora: Date = new Date
   }));
   const previstos = Math.max(1, Number(c.qtd_ocupantes) || 1);
   // L2-B item 12: a mesma função dos Contratos e da Garantias decide o estado da caução.
-  const estadoCaucao = caucaoDoChecklist(
-    estadoCaucaoUnico({
-      garantia: c.garantia,
-      blocos: blocos.map((b) => ({ caucao: b.caucao, caucaoStatus: b.caucao_status })),
-      pagamentos: pagamentos.map((p) => ({ tipo: p.tipo, valor: p.valor ?? 0, confirmado: p.confirmado_pelo_inquilino, anulado: !!p.anulado_em })),
-    }),
-  );
+  const entradaCaucao = {
+    garantia: c.garantia,
+    blocos: blocos.map((b) => ({ caucao: b.caucao, caucaoStatus: b.caucao_status })),
+    pagamentos: pagamentos.map((p) => ({ tipo: p.tipo, valor: p.valor ?? 0, confirmado: p.confirmado_pelo_inquilino, anulado: !!p.anulado_em })),
+  };
+  const estadoCaucao = caucaoDoChecklist(estadoCaucaoUnico(entradaCaucao));
   const checklist = checklistAntesDaEntrada(
     {
       assinadoProprietario: !!c.assinado_proprietario_em,
       assinadoInquilino: !!c.assinado_inquilino_em,
       primeiroPagamento: primeiro,
+      // E1068: o estado do meio (registrado pelo proprietário, à espera do morador), das mesmas fontes do confirmado.
+      primeiroPagamentoRegistrado: primeiroPagamentoRegistrado(pagamentos),
       caucao: estadoCaucao,
+      caucaoRegistrada: estadoCaucaoUnico(entradaCaucao).chave === "aguardando_confirmacao",
       conferencia: { estado: conf ? estadoConferencia(respostas) : null, prazo: prazoDaConferencia(periodo) },
       ocupantes: { preenchidos: ocupantes.length, previstos },
       instrucoesPublicadas: instrucoesPreenchidas(instr.efetivas),
@@ -284,10 +310,13 @@ export async function carregarEstadia(contratoId: string, agora: Date = new Date
   );
   const meses = mesesDoPeriodo(periodo) || blocos.reduce((s, b) => s + Number(b.meses), 0);
   const valorMensal = Number(c.aluguel_mensal) || 0;
+  // E1067 (fusão, ORDEM-DUET-1140 decisão 3): a duração da estadia inteira pelo prazo do contrato, na fonte única.
+  const prazoTotalDias = Number(c.prazo_total_dias) || 0;
   const valores = valoresDaEstadia(
     {
       valorMensal,
       meses,
+      dias: estadiaEmDias(prazoTotalDias) ? prazoTotalDias : null,
       caucao: blocos.reduce((s, b) => s + Number(b.caucao), 0),
       taxa: c.comissao_percent != null ? { percentual: Number(c.comissao_percent), valor: Number(c.comissao_valor ?? 0) } : null,
     },
@@ -378,10 +407,8 @@ export function mesesFuturos(c: LinhaContratoEstadia, hojeISO: string): number {
   return mesesNaoIniciados(blocosOrdenados(c), hojeISO);
 }
 
-/** Hoje (AAAA-MM-DD) em Brasília. */
-export function hojeEmBrasilia(agora: Date = new Date()): string {
-  return diaBRT(agora) ?? agora.toISOString().slice(0, 10);
-}
+/** Hoje (AAAA-MM-DD) em Brasília — E1115 (ORDEM-DUET-503): a fonte única (datas-brasilia). */
+export { hojeEmBrasilia } from "@/lib/datas-brasilia";
 
 /** E360: "Saraiva, Uberlândia · código VN-3F9A2C" (o bairro é o campo público `address`, nunca o endereço exato). */
 export function localDaEstadia(c: { property_id?: string | null; properties?: { address?: string | null; city?: string | null } | null }): string {
@@ -412,9 +439,7 @@ export async function estadiasDaHome(agora: Date = new Date(), opcoes: { exigir?
   const supabase = await createClient();
   const admin = createAdminClient();
   if (!supabase || !admin) return [];
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await usuarioDaLeitura(supabase, opcoes);
   if (!user) return [];
   const { data: meus } = await admin.from("properties").select("id").eq("owner_id", user.id).limit(500);
   const imoveis = ((meus ?? []) as { id: string }[]).map((p) => p.id);

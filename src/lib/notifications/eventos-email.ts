@@ -3,6 +3,18 @@
   sem imports "@/…", para teste unitário. Ordem d250ea2f, item 2.
 */
 import { PRAZO_RESPOSTA_PARCERIA } from "../parceiros/regras.ts";
+import { AVISO_EXPIRACAO_DIAS } from "../vistoria/laudo.ts";
+import { corpoVistoria, type EventoVistoria } from "../vistoria/corpo-email.ts";
+import { ASSUNTO_SEM_AVALIADOR } from "../vistoria/rotulos-do-pedido.ts";
+import { corpoDoAvisoDaFila } from "../vistoria/rotulos-da-fila.ts";
+import { TEXTOS_SEM_TAXA } from "../fechamento/contratos-sem-taxa.ts";
+
+/**
+ * E1158 (21; ORDEM-DUET-659): o corpo de cada e-mail da avaliação está escrito UMA vez, em vistoria/corpo-email.ts. O
+ * modelo desta matriz (o e-mail que sai sem os fatos do pedido) é esse mesmo corpo com o imóvel em falta — antes era
+ * uma segunda redação, escrita à mão aqui, e as duas já divergiam.
+ */
+const semFatos = (ev: EventoVistoria) => corpoVistoria(ev, { imovel: null }).body;
 /** Eventos que disparam notificação no funil (sem isso o funil vaza). */
 export type NotificationEvent =
   | "new_lead" // proprietário recebe um interessado
@@ -12,6 +24,7 @@ export type NotificationEvent =
   | "saved_search_match" // alerta de busca salva do inquilino
   | "verification_ready" // laudo CAF pronto
   | "contract_status" // status do contrato
+  | "contrato_sem_taxa" // E1205: contrato com proposta e sem a taxa reservada há 30 min → proprietário
   | "subscription_status" // status da assinatura
   // Pedido de Moradia (Fase 4)
   | "pedido_novo_cidade" // (legado) novo pedido na cidade → proprietários
@@ -110,6 +123,35 @@ export type NotificationEvent =
   | "estadia_remarcada" // aditivo assinado pelas duas partes: blocos e datas mudaram → as duas partes
   | "estadia_encerramento_pedido" // pedido de encerramento → a outra parte (a Viva conduz)
   | "estadia_encerramento_equipe" // pedido de encerramento novo → admins
+  | "parcela_lembrete" // E1247 passo 2: lembrete da parcela mensal (5 e 3 dias antes) → morador; ref = a parcela
+  | "parcela_registrada" // E1247 passo 2: o morador registrou o pagamento da parcela → proprietário; ref = a parcela
+  | "pre_aceite_prazo" // E1247 passo 2, PR 2: o lembrete de 24 h e 6 h da pré-aceitação → os dois; ref = a proposta
+  | "pre_aceite_expirou" // E1247 passo 2, PR 2: a janela terminou e a candidatura volta ao dono → os dois; ref = a proposta
+  | "pre_aceite_perdeu_vez" // E1247 passo 2, PR 2: outra pessoa concluiu o contrato antes → os dois; ref = a proposta
+  | "pre_aceite_encerrado" // E1247 passo 2, PR 2: a 3.ª expiração encerrou a candidatura → os dois; ref = a proposta
+  | "caucao_devolucao_registrada" // E1248: o dono registrou a devolução da caução → morador (5 dias para responder); ref = o contrato
+  | "caucao_devolucao_lembrete" // E1248: as últimas 24 horas para responder → morador (crítico); ref = o contrato
+  | "caucao_devolucao_contestada" // E1248: o morador contestou, com o motivo → dono; ref = o contrato
+  | "caucao_devolucao_sem_resposta" // E1248: confirmada por falta de resposta → os dois; ref = o contrato
+  | "caucao_devolucao_devida" // E1247 passo 2, PR 3: a liberação integral (regime dos itens) → os dois; ref = o contrato
+  | "caucao_devolucao_atrasada" // E1247 passo 2, PR 3: a devolução passou do dia 30 → dono (crítico); ref = o contrato
+  | "caucao_parecer_pedido" // E1261 PR 1, aviso 1: a saída confirmada, no regime dos itens → dono; ref = o contrato
+  | "caucao_parecer_lembrete" // E1261 PR 1, aviso 2: as últimas 24 horas do parecer → dono (crítico); ref = o contrato
+  | "caucao_descontos_pedidos" // E1261 PR 1, aviso 5: o parecer com desconto → morador (os 5 dias contam dele); ref = o contrato
+  | "caucao_resposta_lembrete" // E1261 PR 2, aviso 6: as últimas 24 horas da resposta → morador (crítico); ref = o contrato
+  | "caucao_respostas_do_morador" // E1261 PR 2, aviso 7: o morador enviou as respostas → dono; ref = o contrato
+  | "caucao_descontos_valendo" // E1261 PR 2, aviso 8: o fim da janela sem envio → os dois; ref = o contrato
+  | "caucao_desconto_retirado" // E1261 PR 2, aviso 15: o dono retirou um desconto → morador; ref = o contrato
+  | "caucao_proposta_acordo" // E1261 PR 3, aviso 9: uma proposta de acordo → a outra parte; ref = o contrato
+  | "caucao_acordo_registrado" // E1261 PR 3, aviso 10: o acordo aceito → os dois; ref = o contrato
+  | "caucao_proposta_recusada" // E1261 PR 3, aviso 11: a proposta recusada (com contraproposta) → quem propôs; ref = o contrato
+  | "caucao_resultado_registrado" // E1261 PR 3, aviso 12: o resultado externo registrado → a outra parte; ref = o contrato
+  | "caucao_proposta_sem_efeito" // E1261 PR 3, lote 35: a retirada subiu o piso acima da proposta aberta → os dois; ref = o contrato
+  | "caucao_arquivamento_aviso" // E1261 PR 3, aviso 13: 83 dias sem movimento na disputa → os dois; ref = o contrato
+  | "caucao_disputa_arquivada" // E1261 PR 3, aviso 14: a disputa arquivada aos 90 dias → os dois; ref = o contrato
+  | "caucao_devolucao_decidida" // E1248: a Central decidiu a contestação → os dois; ref = o contrato
+  | "caucao_comprovante_pedido" // E1248: a equipe pede o comprovante da devolução → dono; ref = o contrato
+  | "caucao_comprovante_lembrete" // E1248: as últimas 24 horas para anexar o comprovante → dono (crítico); ref = o contrato
   // Viva rodando automático (Prompt 38)
   | "vinculo_parceiro_convite" // o dono convidou o parceiro como fixo do imóvel → parceiro
   | "vinculo_parceiro_resposta" // o parceiro aceitou ou recusou o convite → dono
@@ -124,10 +166,17 @@ export type NotificationEvent =
   | "internet_remedir" // 57: a medição da internet vence em ~2 semanas → dono
   | "internet_abaixo_medida" // 57: a medição do morador ficou abaixo de 50% da do dono → dono
   // Avaliação do imóvel por avaliador credenciado (Prompt 62-B1), atrás de VISTORIA_ATIVA
-  | "vistoria_designada" // o proprietário escolheu o avaliador → avaliador (responder com valor e prazo, ou recusar, em 24 h)
-  | "vistoria_designado_dono" // novidade na escolha do avaliador → dono (proposta de valor e prazo recebida, ou escolher outro)
+  | "vistoria_designada" // o proprietário escolheu o avaliador → avaliador (responder com valor e prazo, ou recusar, no prazo dele)
+  | "vistoria_designado_dono" // a proposta de valor e prazo do avaliador chegou → dono
+  | "vistoria_recusada_dono" // E1160: o avaliador escolhido recusou → dono (antes era o vistoria_designado_dono, genérico)
+  | "vistoria_sem_resposta_dono" // E1160: o avaliador escolhido não respondeu no prazo → dono (idem)
+  | "vistoria_proposta_expirada" // E1142: a proposta venceu sem o aceite do dono → avaliador
+  | "vistoria_proposta_expirada_dono" // E1144: a mesma expiração, dita ao dono (antes ele recebia o vistoria_designado_dono, genérico)
+  | "vistoria_proposta_aceita" // E1153: o dono aceitou a proposta → avaliador (ainda sem data de visita)
   | "vistoria_agendada" // visita agendada → dono e avaliador
   | "vistoria_concordancia" // imóvel ocupado: a visita espera a concordância → morador
+  | "vistoria_concordancia_recusada" // E1173: o morador não concordou com a data proposta → dono e avaliador
+  | "vistoria_avaliador_disponivel" // E1177: a lista de avaliadores abriu, ou chegou outro avaliador → dono
   | "vistoria_lembrete" // D-1 da visita → dono, avaliador e morador
   | "vistoria_ausencia" // ausência registrada → dono e avaliador
   | "vistoria_sem_avaliador" // nenhum avaliador elegível → admins
@@ -159,6 +208,7 @@ export const TEMPLATES: Record<NotificationEvent, { subject: string; body: (n?: 
   saved_search_match: { subject: "Novo imóvel para sua busca", body: () => "Um imóvel novo combina com sua busca salva no Viva Nomads.", cta: "Ver imóvel", path: "/dashboard/buscas" },
   verification_ready: { subject: "Sua verificação está pronta", body: () => "A conferência da sua identidade foi concluída. Veja o resultado no painel.", cta: "Ver resultado", path: "/dashboard/verificacao" },
   contract_status: { subject: "Atualização do seu contrato", body: () => "Há uma atualização no contrato da sua estadia.", cta: "Ver contrato", path: "/dashboard/contratos" },
+  contrato_sem_taxa: { subject: TEXTOS_SEM_TAXA.assuntoAviso, body: () => TEXTOS_SEM_TAXA.corpoAviso, cta: TEXTOS_SEM_TAXA.ctaAviso, path: "/dashboard/fechamento" },
   subscription_status: { subject: "Atualização da sua assinatura", body: () => "Há uma atualização na sua assinatura Viva Nomads.", cta: "Ver detalhes", path: "/dashboard" },
   pedido_novo_cidade: { subject: "Novo pedido de moradia na sua cidade", body: (n) => `Olá${n ? " " + n : ""}, um inquilino publicou um pedido de moradia na cidade de um dos seus imóveis. Veja se algum atende.`, cta: "Ver pedidos", path: "/dashboard/pedidos-cidade" },
   pedido_compativel: { subject: "Pedido de moradia compatível com o seu imóvel", body: (n) => `Olá${n ? " " + n : ""}, um pedido de moradia combina com um imóvel seu. Veja por que e responda pela plataforma.`, cta: "Ver pedido e responder", path: "/dashboard/pedidos-cidade" },
@@ -242,6 +292,50 @@ export const TEMPLATES: Record<NotificationEvent, { subject: string; body: (n?: 
   estadia_aditivo_respondido: { subject: "Sua proposta de alteração foi respondida", body: (n) => `Olá${n ? " " + n : ""}, a outra parte respondeu à sua proposta de alteração. Veja a resposta na página da estadia.`, cta: "Ver a resposta", path: "/dashboard/contratos" },
   estadia_remarcada: { subject: "O aditivo foi assinado", body: (n) => `Olá${n ? " " + n : ""}, o aditivo foi assinado pelas duas partes. As datas e os blocos do contrato já estão atualizados na página da estadia.`, cta: "Ver a estadia", path: "/dashboard/contratos" },
   estadia_encerramento_pedido: { subject: "Pedido de encerramento do contrato", body: (n) => `Olá${n ? " " + n : ""}, a outra parte pediu o encerramento do contrato. A Viva recebeu o pedido e vai conduzir o encerramento com vocês.`, cta: "Ver a estadia", path: "/dashboard/contratos" },
+  // E1247 passo 2 (ESPEC-E1247-PASSO-2, 4): os eventos próprios da parcela. As duas chamadas passam o assunto, o corpo e
+  // o botão de HOJE (ASSUNTOS, as mesmas palavras); isto é só o recurso do catálogo, nas regras da auditoria dos e-mails.
+  parcela_lembrete: { subject: "Lembrete: uma parcela vence em breve", body: (n) => `Olá${n ? " " + n : ""}, uma parcela da sua estadia vence em breve. O pagamento é feito direto ao proprietário; depois, registre-o na plataforma.`, cta: "Ver a estadia", path: "/dashboard/locacoes" },
+  parcela_registrada: { subject: "Pagamento registrado: confirme o recebimento", body: (n) => `Olá${n ? " " + n : ""}, o morador registrou o pagamento de uma parcela da estadia. Confirme quando o valor chegar até você.`, cta: "Ver o contrato", path: "/dashboard/contratos" },
+  // E1247 passo 2, PR 2 (ESPEC-E1247-PASSO-2, 5): os eventos próprios da pré-aceitação. As chamadas passam o assunto, o
+  // corpo e o botão de HOJE (ASSUNTOS); isto é só o recurso do catálogo, com os mesmos assuntos.
+  pre_aceite_prazo: { subject: "Prazo para concluir o contrato", body: (n) => `Olá${n ? " " + n : ""}, o prazo da pré-aceitação está a terminar. Veja a proposta para concluir a tempo.`, cta: "Ver a proposta", path: "/dashboard/propostas" },
+  pre_aceite_expirou: { subject: "A pré-aceitação terminou", body: (n) => `Olá${n ? " " + n : ""}, a pré-aceitação terminou sem o contrato concluído. Veja a proposta para os próximos passos.`, cta: "Ver a proposta", path: "/dashboard/propostas" },
+  pre_aceite_perdeu_vez: { subject: "Outra pessoa concluiu o contrato antes", body: (n) => `Olá${n ? " " + n : ""}, outra pessoa concluiu o contrato deste imóvel antes. Veja a proposta para os próximos passos.`, cta: "Ver a proposta", path: "/dashboard/propostas" },
+  pre_aceite_encerrado: { subject: "Sua candidatura foi encerrada", body: (n) => `Olá${n ? " " + n : ""}, a candidatura foi encerrada depois da terceira expiração do prazo. Veja a proposta.`, cta: "Ver a proposta", path: "/dashboard/propostas" },
+  // E1248 PR 1 (ESPEC-E1248 v11, 2 e 8.2): os eventos próprios da devolução da caução. As chamadas passam o texto do
+  // coordenador no aviso; os assuntos são texto aprovado (ORDEM-DUET 1359). Isto é o recurso do catálogo.
+  caucao_devolucao_registrada: { subject: "Devolução da Caução registrada: confirme ou conteste", body: (n) => `Olá${n ? " " + n : ""}, o proprietário registrou a devolução da Caução. Confirme ou conteste em até 5 dias; sem resposta, a devolução vale como confirmada.`, cta: "Confirmar ou contestar", path: "/dashboard/locacoes" },
+  caucao_devolucao_lembrete: { subject: "Últimas 24 horas para responder sobre a Caução", body: (n) => `Olá${n ? " " + n : ""}, faltam menos de 24 horas para você confirmar ou contestar a devolução da Caução. Sem resposta, ela vale como confirmada.`, cta: "Confirmar ou contestar", path: "/dashboard/locacoes" },
+  caucao_devolucao_contestada: { subject: "O morador contestou a devolução da Caução", body: (n) => `Olá${n ? " " + n : ""}, o morador contestou a devolução da Caução. A equipe da Viva vai analisar, e o seu prazo fica suspenso até a decisão.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  caucao_devolucao_sem_resposta: { subject: "Devolução da Caução confirmada", body: (n) => `Olá${n ? " " + n : ""}, a devolução da Caução foi considerada confirmada porque não houve resposta em 5 dias.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  // E1247 passo 2, PR 3 (ESPEC-E1247-PASSO-2, 6): os eventos próprios da rotina dos prazos. As chamadas passam o assunto
+  // (ASSUNTOS), o corpo e o botão de HOJE; isto é só o recurso do catálogo, com os mesmos assuntos.
+  // E1261 PR 1 (lote 20, avisos 3 e 4): o assunto novo; o texto vai em cada chamada, com o motivo (sem desconto ou silêncio).
+  caucao_devolucao_devida: { subject: "Caução liberada por inteiro", body: (n) => `Olá${n ? " " + n : ""}, a caução está liberada por inteiro e deve ser devolvida no prazo. Veja o contrato.`, cta: "Ver o contrato", path: "/dashboard/contratos" },
+  // E1261 PR 1 (lote 20, avisos 1, 2 e 5): o recurso do catálogo; as chamadas passam o texto do coordenador.
+  caucao_parecer_pedido: { subject: "Dê o parecer da saída", body: (n) => `Olá${n ? " " + n : ""}, a estadia terminou. Dê o parecer da saída: sem desconto, ou com cada desconto e a sua prova.`, cta: "Dar o parecer", path: "/dashboard/contratos" },
+  caucao_parecer_lembrete: { subject: "Falta menos de 24 horas para o parecer", body: (n) => `Olá${n ? " " + n : ""}, falta menos de 24 horas para você dar o parecer da saída. Depois disso, a caução fica liberada por inteiro.`, cta: "Dar o parecer", path: "/dashboard/contratos" },
+  // E1261 PR 2 (lote 20, avisos 6, 7 e 8; lote 25, aviso 15): o recurso do catálogo; as chamadas passam o texto do coordenador.
+  caucao_resposta_lembrete: { subject: "Falta menos de 24 horas para responder aos descontos", body: (n) => `Olá${n ? " " + n : ""}, faltam menos de 24 horas para você responder aos descontos da caução. Os itens sem resposta valem como aceitos.`, cta: "Ver os descontos", path: "/dashboard/locacoes" },
+  caucao_respostas_do_morador: { subject: "O morador respondeu aos descontos", body: (n) => `Olá${n ? " " + n : ""}, o morador respondeu aos descontos da caução. Veja as respostas no contrato.`, cta: "Ver as respostas", path: "/dashboard/contratos" },
+  caucao_descontos_valendo: { subject: "Descontos valendo", body: (n) => `Olá${n ? " " + n : ""}, o prazo de resposta terminou: os descontos da caução valem. Veja o valor da devolução no contrato.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  caucao_desconto_retirado: { subject: "Um desconto foi retirado", body: (n) => `Olá${n ? " " + n : ""}, o proprietário retirou um desconto da caução. Veja os que restam.`, cta: "Ver os descontos", path: "/dashboard/locacoes" },
+  // E1261 PR 3 (secção 10.4, avisos 9 a 12, com o ajuste do lote 28): os assuntos são os do coordenador (ASSUNTOS_DA_DISPUTA);
+  // as chamadas passam o texto dele. PROPOSTA DE TEXTO: o corpo de reserva do e-mail (o coordenador não o escreveu); o botão
+  // é o "Ver a caução" que a casa já usa.
+  caucao_proposta_acordo: { subject: "Proposta de acordo na Caução", body: (n) => `Olá${n ? " " + n : ""}, há uma proposta de acordo na disputa da caução. Aceite ou recuse no contrato.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  caucao_acordo_registrado: { subject: "Acordo registrado", body: (n) => `Olá${n ? " " + n : ""}, o acordo da caução foi registrado e a disputa está encerrada. Veja o valor da devolução no contrato.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  caucao_proposta_recusada: { subject: "Proposta de acordo recusada", body: (n) => `Olá${n ? " " + n : ""}, a sua proposta de acordo na caução foi recusada. A disputa continua aberta.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  caucao_resultado_registrado: { subject: "Resultado da disputa registrado", body: (n) => `Olá${n ? " " + n : ""}, o resultado da disputa da caução foi registrado, com o documento, e a disputa está encerrada. Veja no contrato.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  // Lote 35, ponto B: o assunto é o do coordenador; a chamada passa o texto dele. PROPOSTA DE TEXTO: o corpo de reserva.
+  caucao_proposta_sem_efeito: { subject: "Proposta de acordo sem efeito", body: (n) => `Olá${n ? " " + n : ""}, a proposta de acordo da caução ficou sem efeito: um desconto foi retirado. Se quiser, faça uma nova proposta.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  caucao_arquivamento_aviso: { subject: "A disputa será arquivada em 7 dias", body: (n) => `Olá${n ? " " + n : ""}, a disputa da caução está sem movimento. Para mantê-la aberta, registre uma proposta de acordo ou o resultado externo.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  caucao_disputa_arquivada: { subject: "Disputa arquivada", body: (n) => `Olá${n ? " " + n : ""}, a disputa da caução foi arquivada depois de 90 dias sem movimento. A Viva não decidiu nada.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  caucao_descontos_pedidos: { subject: "Descontos pedidos na Caução", body: (n) => `Olá${n ? " " + n : ""}, o proprietário pediu descontos na caução. Responda a cada um no prazo: o item sem resposta vale como aceito.`, cta: "Ver os descontos", path: "/dashboard/locacoes" },
+  caucao_devolucao_atrasada: { subject: "Caução: devolução em atraso", body: (n) => `Olá${n ? " " + n : ""}, a devolução da caução passou de 30 dias. Enquanto não for regularizada, você não consegue publicar anúncios novos.`, cta: "Registrar a devolução", path: "/dashboard/contratos" },
+  caucao_devolucao_decidida: { subject: "A equipe decidiu a contestação da Caução", body: (n) => `Olá${n ? " " + n : ""}, a equipe da Viva analisou a contestação da devolução da Caução. Veja a decisão na plataforma.`, cta: "Ver a caução", path: "/dashboard/contratos" },
+  caucao_comprovante_pedido: { subject: "Anexe o comprovante da devolução da Caução", body: (n) => `Olá${n ? " " + n : ""}, a equipe precisa do comprovante da devolução da Caução para decidir a contestação. Anexe-o na página do contrato.`, cta: "Anexar o comprovante", path: "/dashboard/contratos" },
+  caucao_comprovante_lembrete: { subject: "Últimas 24 horas para anexar o comprovante", body: (n) => `Olá${n ? " " + n : ""}, faltam menos de 24 horas para você anexar o comprovante da devolução da Caução. Depois disso, a equipe decide com o que houver.`, cta: "Anexar o comprovante", path: "/dashboard/contratos" },
   estadia_encerramento_equipe: { subject: "Novo pedido de encerramento", body: () => "Uma das partes pediu o encerramento de um contrato. O pedido está na fila de encerramentos.", cta: "Abrir a fila", path: "/admin/contratos/encerramentos" },
   vinculo_parceiro_convite: { subject: "Convite para parceiro fixo de um imóvel", body: (n) => `Olá${n ? " " + n : ""}, um proprietário quer você como parceiro fixo do imóvel dele. Os pedidos chegam a cada saída de morador, e você aceita ou recusa cada um.`, cta: "Ver o convite", path: "/dashboard/parceiro" },
   foto_perfil_removida: { subject: "A foto do seu perfil foi removida", body: (n) => `Olá${n ? " " + n : ""}, a equipe da Viva Nomads removeu a foto do seu perfil. A foto do perfil precisa ser o seu rosto. Você pode enviar outra foto quando quiser.`, cta: "Enviar outra foto", path: "/dashboard/conta/perfil" },
@@ -253,27 +347,34 @@ export const TEMPLATES: Record<NotificationEvent, { subject: string; body: (n?: 
   pedido_auto_cancelado: { subject: "Pedido cancelado", body: (n) => `Olá${n ? " " + n : ""}, o contrato do imóvel foi encerrado e o pedido foi cancelado. Nada a fazer.`, cta: "Ver os pedidos", path: "/dashboard/parceiro" },
   saida_sem_parceiro: { subject: "Saída em 5 dias: quer agendar a limpeza?", body: (n) => `Olá${n ? " " + n : ""}, o morador sai em 5 dias e o imóvel não tem limpeza fixa. Peça um orçamento a um parceiro da cidade.`, cta: "Buscar limpeza", path: "/parceiros/buscar?categoria=limpeza" },
   internet_remedir: { subject: "Meça de novo a internet do seu imóvel", body: (n) => `Olá${n ? " " + n : ""}, a medição da internet do seu imóvel vence em cerca de 2 semanas. Meça de novo, conectado ao Wi-Fi do imóvel, para o anúncio continuar mostrando o número.`, cta: "Medir a internet", path: "/dashboard/imoveis" },
-  vistoria_designada: { subject: "Um proprietário escolheu você para avaliar um imóvel", body: (n) => `Olá${n ? " " + n : ""}, um proprietário escolheu você para avaliar um imóvel. Responda no prazo que você declarou (padrão: 24 horas) com o seu valor e o seu prazo, ou recuse; sem resposta, o pedido volta ao proprietário para escolher outro avaliador.`, cta: "Responder", path: "/dashboard/parceiro/avaliacao" },
-  vistoria_designado_dono: { subject: "Novidade na escolha do avaliador do seu imóvel", body: (n) => `Olá${n ? " " + n : ""}, há novidade na avaliação do seu imóvel: o avaliador que você escolheu respondeu com o valor e o prazo dele, recusou ou não respondeu no prazo. Abra a avaliação para aceitar (você tem 72 horas depois da proposta) ou escolher outro avaliador.`, cta: "Ver a avaliação", path: "/dashboard/imoveis" },
-  vistoria_agendada: { subject: "Visita de avaliação agendada", body: (n) => `Olá${n ? " " + n : ""}, a visita de avaliação do imóvel está agendada. Reagendar sem custo: uma vez, com pelo menos 24 horas de aviso.`, cta: "Ver a visita", path: "/dashboard/imoveis" },
-  vistoria_concordancia: { subject: "Concorda com a visita de avaliação?", body: (n) => `Olá${n ? " " + n : ""}, o proprietário pediu a avaliação do imóvel onde você mora. A visita só acontece se você concordar com a data. O avaliador não fotografa os seus pertences.`, cta: "Responder", path: "/dashboard/locacoes" },
-  vistoria_lembrete: { subject: "A visita de avaliação é amanhã", body: (n) => `Olá${n ? " " + n : ""}, a visita de avaliação do imóvel é amanhã. Se precisar mudar, avise pelas mensagens da Viva.`, cta: "Ver a visita", path: "/dashboard" },
-  vistoria_ausencia: { subject: "Ausência na visita de avaliação", body: (n) => `Olá${n ? " " + n : ""}, a visita de avaliação não aconteceu por ausência. Veja o que acontece agora na página da avaliação.`, cta: "Ver a avaliação", path: "/dashboard" },
+  vistoria_designada: { subject: "Um proprietário escolheu você para avaliar um imóvel", body: semFatos("vistoria_designada"), cta: "Responder", path: "/dashboard/parceiro/avaliacao" },
+  vistoria_designado_dono: { subject: "Proposta de avaliação recebida", body: semFatos("vistoria_designado_dono"), cta: "Ver a avaliação", path: "/dashboard/imoveis" },
+  vistoria_recusada_dono: { subject: "O avaliador recusou o pedido de avaliação", body: semFatos("vistoria_recusada_dono"), cta: "Escolher avaliador", path: "/dashboard/imoveis" },
+  vistoria_sem_resposta_dono: { subject: "O avaliador não respondeu no prazo", body: semFatos("vistoria_sem_resposta_dono"), cta: "Escolher avaliador", path: "/dashboard/imoveis" },
+  vistoria_proposta_expirada_dono: { subject: "O prazo para aceitar a proposta de avaliação terminou", body: semFatos("vistoria_proposta_expirada_dono"), cta: "Escolher avaliador", path: "/dashboard/imoveis" },
+  vistoria_proposta_expirada: { subject: "A sua proposta de avaliação expirou", body: semFatos("vistoria_proposta_expirada"), cta: "Ver as avaliações", path: "/dashboard/parceiro/avaliacao" },
+  vistoria_proposta_aceita: { subject: "A sua proposta de avaliação foi aceita", body: semFatos("vistoria_proposta_aceita"), cta: "Agendar a visita", path: "/dashboard/parceiro/avaliacao" },
+  vistoria_agendada: { subject: "Visita de avaliação agendada", body: semFatos("vistoria_agendada"), cta: "Ver a visita", path: "/dashboard/imoveis" },
+  vistoria_concordancia: { subject: "Concorda com a visita de avaliação?", body: semFatos("vistoria_concordancia"), cta: "Responder", path: "/dashboard/locacoes" },
+  vistoria_concordancia_recusada: { subject: "O morador não pode na data da visita de avaliação", body: semFatos("vistoria_concordancia_recusada"), cta: "Ver a avaliação", path: "/dashboard/imoveis" },
+  vistoria_avaliador_disponivel: { subject: "Já há avaliador para a avaliação do seu imóvel", body: semFatos("vistoria_avaliador_disponivel"), cta: "Escolher avaliador", path: "/dashboard/imoveis" },
+  vistoria_lembrete: { subject: "A visita de avaliação é amanhã", body: semFatos("vistoria_lembrete"), cta: "Ver a visita", path: "/dashboard" },
+  vistoria_ausencia: { subject: "Ausência na visita de avaliação", body: semFatos("vistoria_ausencia"), cta: "Ver a avaliação", path: "/dashboard" },
   calendario_conflito: { subject: "Datas do outro site cruzam um compromisso na Viva", body: (n) => `Olá${n ? " " + n : ""}, o calendário importado marcou como ocupadas datas em que o seu imóvel tem um compromisso na Viva. Nada foi cancelado: confira as datas e decida qual vale.`, cta: "Ver o calendário", path: "/dashboard/imoveis" },
   calendario_falha: { subject: "Não conseguimos ler o calendário importado", body: (n) => `Olá${n ? " " + n : ""}, tentamos ler o link do calendário do outro site 3 vezes seguidas, sem sucesso. Enquanto isso, as datas de lá não chegam aqui.`, cta: "Ver o calendário", path: "/dashboard/imoveis" },
   linkedin_vencendo: { subject: "Reconecte seu LinkedIn para manter o selo", body: (n) => `Olá${n ? " " + n : ""}, o selo "LinkedIn conectado" da sua conta vence em 30 dias. Para manter o selo, reconecte o LinkedIn em Conta.`, cta: "Reconectar", path: "/dashboard/conta" },
   preco_justo_acima: { subject: "Seu anúncio está sem o selo Preço justo", body: (n) => `Olá${n ? " " + n : ""}, o total por mês do seu anúncio na Viva ficou igual ou acima do mesmo imóvel no Airbnb (30 noites, com descontos, limpeza e taxas). Por isso o anúncio está sem o selo "Preço justo". Os valores estão abaixo. Só você recebe este aviso.`, cta: "Ver o preço", path: "/dashboard/imoveis" },
   linkedin_ja_conectado: { subject: "LinkedIn já conectado a outra conta", body: () => "Uma conta tentou conectar um LinkedIn que já está ligado a outra conta da Viva. A tentativa foi recusada; vale conferir se é a mesma pessoa com duas contas.", cta: "Abrir o atendimento", path: "/admin/atendimento" },
-  vistoria_sem_avaliador: { subject: "Avaliação sem avaliador elegível", body: () => "Um pedido de avaliação de imóvel está aguardando avaliador: ninguém da fila da cidade está elegível agora.", cta: "Abrir a fila", path: "/admin/avaliadores" },
-  vistoria_laudo_emitido: { subject: "O laudo de avaliação do seu imóvel saiu", body: (n) => `Olá${n ? " " + n : ""}, o laudo de avaliação do seu imóvel foi emitido pela Viva. Veja o resultado, o que corrigir (se houver), o prazo e o próximo passo.`, cta: "Ver o laudo", path: "/dashboard/imoveis" },
-  vistoria_fora_da_busca: { subject: "Seu anúncio saiu da busca por um item de segurança", body: (n) => `Olá${n ? " " + n : ""}, a avaliação encontrou um item de segurança não conforme. O anúncio fica fora da busca até a correção ser comprovada; veja no laudo o que corrigir.`, cta: "Ver o que corrigir", path: "/dashboard/imoveis" },
-  vistoria_ressalva_vencida: { subject: "O prazo da ressalva terminou", body: (n) => `Olá${n ? " " + n : ""}, o prazo de 15 dias para corrigir as ressalvas do laudo terminou sem a correção. Veja o que acontece agora e peça uma nova avaliação.`, cta: "Pedir nova avaliação", path: "/dashboard/imoveis" },
-  vistoria_vistoriado_expira: { subject: "A confirmação do nível do seu anúncio vence em 30 dias", body: (n) => `Olá${n ? " " + n : ""}, o laudo do seu imóvel completa 12 meses em 30 dias e o nível deixa de aparecer como confirmado por avaliador no dia. Peça uma nova avaliação para manter.`, cta: "Pedir nova avaliação", path: "/dashboard/imoveis" },
-  vistoria_strike: { subject: "Registro da verificação do seu imóvel", body: (n) => `Olá${n ? " " + n : ""}, a verificação do seu imóvel gerou um registro. Veja o passo em que você está, o que muda no anúncio e como voltar com uma nova avaliação aprovada.`, cta: "Ver o próximo passo", path: "/dashboard/imoveis" },
-  vistoria_verificacao: { subject: "A Viva abriu uma verificação do seu imóvel", body: (n) => `Olá${n ? " " + n : ""}, a Viva abriu uma verificação do estado do seu imóvel, com o motivo descrito na página da avaliação. Um avaliador credenciado vai combinar a visita.`, cta: "Ver a verificação", path: "/dashboard/imoveis" },
-  vistoria_devolucao: { subject: "Devolução ao proprietário: contestação procedente", body: (n) => `Olá${n ? " " + n : ""}, a 2ª avaliação deu razão ao proprietário. Pela regra da contestação, devolva a ele o valor pago pela 2ª avaliação em até 15 dias; ele confirma o recebimento na plataforma.`, cta: "Ver a devolução", path: "/dashboard/parceiro/avaliacao" },
-  vistoria_correcao_enviada: { subject: "O proprietário enviou a correção da ressalva", body: (n) => `Olá${n ? " " + n : ""}, o proprietário enviou a foto da correção de uma ressalva do laudo. Confira para a plataforma emitir a nova versão.`, cta: "Conferir a correção", path: "/dashboard/parceiro/avaliacao" },
-  vistoria_fila_admin: { subject: "Novo item na fila da avaliação de imóveis", body: () => "Há um item novo na fila da avaliação de imóveis (laudo atrasado, ressalva vencida ou devolução vencida).", cta: "Abrir a fila", path: "/admin/avaliadores" },
+  vistoria_sem_avaliador: { subject: ASSUNTO_SEM_AVALIADOR, body: () => "Um pedido de avaliação de imóvel está aguardando avaliador: nenhum avaliador da cidade está disponível para o dono escolher.", cta: "Abrir a fila", path: "/admin/avaliadores" },
+  vistoria_laudo_emitido: { subject: "O laudo de avaliação do seu imóvel saiu", body: semFatos("vistoria_laudo_emitido"), cta: "Ver o laudo", path: "/dashboard/imoveis" },
+  vistoria_fora_da_busca: { subject: "Seu anúncio saiu da busca por um item de segurança", body: semFatos("vistoria_fora_da_busca"), cta: "Ver o que corrigir", path: "/dashboard/imoveis" },
+  vistoria_ressalva_vencida: { subject: "O prazo da ressalva terminou", body: semFatos("vistoria_ressalva_vencida"), cta: "Pedir nova avaliação", path: "/dashboard/imoveis" },
+  vistoria_vistoriado_expira: { subject: `A confirmação do nível do seu anúncio vence em ${AVISO_EXPIRACAO_DIAS} dias`, body: semFatos("vistoria_vistoriado_expira"), cta: "Pedir nova avaliação", path: "/dashboard/imoveis" },
+  vistoria_strike: { subject: "Registro da verificação do seu imóvel", body: semFatos("vistoria_strike"), cta: "Ver o próximo passo", path: "/dashboard/imoveis" },
+  vistoria_verificacao: { subject: "A Viva abriu uma verificação do seu imóvel", body: semFatos("vistoria_verificacao"), cta: "Ver a verificação", path: "/dashboard/imoveis" },
+  vistoria_devolucao: { subject: "Devolução ao proprietário: contestação procedente", body: semFatos("vistoria_devolucao"), cta: "Ver a devolução", path: "/dashboard/parceiro/avaliacao" },
+  vistoria_correcao_enviada: { subject: "O proprietário enviou a correção da ressalva", body: semFatos("vistoria_correcao_enviada"), cta: "Conferir a correção", path: "/dashboard/parceiro/avaliacao" },
+  vistoria_fila_admin: { subject: "Novo item na fila da avaliação de imóveis", body: () => corpoDoAvisoDaFila(), cta: "Abrir a fila", path: "/admin/avaliadores" },
   internet_abaixo_medida: { subject: "A internet medida pelo morador ficou abaixo", body: (n) => `Olá${n ? " " + n : ""}, o morador mediu a internet na entrada e o resultado ficou abaixo da metade da sua última medição. Vale conferir o roteador ou a operadora e medir de novo.`, cta: "Ver o imóvel", path: "/dashboard/imoveis" },
   sugestao_parceiros_morador: { subject: "Precisa de ajuda com a mudança?", body: (n) => `Olá${n ? " " + n : ""}, separamos parceiros da cidade para a sua mudança. Peça um orçamento se quiser: nada é contratado sem você.`, cta: "Ver os parceiros", path: "/dashboard/locacoes" },
   documento_recebido: { subject: "Novo documento de imóvel para conferir", body: () => "Um proprietário enviou a documentação do imóvel. Há um item aguardando conferência na fila de moderação.", cta: "Conferir documento", path: "/admin/documentos" },

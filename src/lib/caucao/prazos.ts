@@ -11,6 +11,7 @@
 */
 
 import { PRAZO_REEMBOLSO_DIAS, addDiasCorridos, tetoExternoDevolucao } from "../caucao.ts";
+import { disputaAberta, fimDoPrazoDeResposta } from "./devolucao-maquina.ts";
 
 export const PRAZO_PARECER_DIAS = 7;
 export const PRAZO_CONTESTACAO_DIAS = 5;
@@ -45,7 +46,10 @@ export interface ItemDesconto {
   fotoEntrada: string | null;
   fotoSaida: string | null;
   comprovante: string | null;
-  status: "proposto" | "aceito" | "contestado";
+  /** E1261 PR 2 (lote 31): "retirado" pelo dono — sai das quatro contas da regra, e a resposta anterior fica guardada à parte. */
+  status: "proposto" | "aceito" | "contestado" | "retirado";
+  /** Quando o dono o retirou (só no retirado). */
+  retiradoEm?: string | null;
 }
 
 /** Desconto só com prova: valor, foto de entrada e de saída (lado a lado) e comprovante. Desgaste natural nunca. */
@@ -69,16 +73,36 @@ export interface FatosPrazo {
   /** Quando a devolução foi feita e confirmada, se foi. */
   devolvidaEm: string | null;
   hoje: string;
+  /**
+   * E1261 PR 2 (ORDEM-DUET 1328, o relógio único): a hora do aviso do parecer (caucao_prazos.aviso_parecer_em). A janela da
+   * resposta é ela mais 5 vezes 24 horas (fimDoPrazoDeResposta, do E1248). Sem ela, o prazo não corre (I27).
+   */
+  avisoParecerEm?: string | null;
+  /** A hora de agora, para a janela; sem ela, o meio-dia de Brasília de `hoje`. */
+  agora?: Date;
   /** E707: valor da caução, para calcular a parte indiscutível (sem ele, nada é calculado). */
   caucao?: number;
+  /** E1248: dias suspensos pelas disputas decididas (diasDeSuspensao); empurram o dia 30. */
+  suspensaoDias?: number;
+  /**
+   * ORDEM-DUET 1379: o contrato do regime antigo (sem a marca do aviso da foto) NÃO entra no silêncio do dia 7 — nem
+   * liberação, nem aviso. O teto dos 30 dias continua a valer: a pendência nasce do dia 31, sem passar pela liberação.
+   */
+  regimeAntigo?: boolean;
+  /**
+   * E1261 PR 4 (PRONTIDAO-E1261-PR4-v4, 3.4): no regime dos itens, o devido agora (devidoAgora). Com ele, a pendência segue-o:
+   * nasce depois do dia 30 empurrado se há valor a devolver agora — também com a disputa aberta ou arquivada (a parte
+   * indiscutível) e depois do acordo (o que falta) — e não nasce com zero. Ausente: a regra de antes.
+   */
+  devidoAgora?: number | null;
 }
 
 export type ChavePrazo = "aguardando_parecer" | "liberacao_integral" | "em_contestacao" | "desconto_valendo" | "em_disputa" | "devolvida";
 
 export interface EstadoPrazos {
   chave: ChavePrazo;
-  /** Como a liberação integral nasceu (só em liberacao_integral). */
-  motivo: "silencio" | "parecer_sem_desconto" | null;
+  /** Como a liberação integral nasceu (só em liberacao_integral). E1261 PR 2: o terceiro, todos os itens retirados (lote 25). */
+  motivo: "silencio" | "parecer_sem_desconto" | "descontos_retirados" | null;
   /** Até quando o dono precisa dar o parecer / o morador precisa contestar / a devolução precisa sair. */
   parecerAte: string;
   contestarAte: string | null;
@@ -93,7 +117,10 @@ export interface EstadoPrazos {
   devolucaoDevida: boolean;
   /** Desde quando a devolução é devida (AAAA-MM-DD), se já é. */
   devidaDesde: string | null;
-  /** E707 (c): ao fim da janela de contestação, a parte que ninguém discute é liberada mesmo com disputa no resto. */
+  /**
+   * E707 (c): ao fim da janela de contestação, a parte que ninguém discute é liberada mesmo com disputa no resto. E1261 PR 2:
+   * `desde` é uma hora (o fim da janela, ou a hora em que todos responderam), como {contestarAte}.
+   */
   liberarParteIndiscutivel: { valor: number; desde: string } | null;
   /** Sempre falso: a Viva nunca decide a disputa. */
   vivaDecide: false;
@@ -106,9 +133,23 @@ export function parteIndiscutivel<T extends { valor: number }>(caucao: number, d
 }
 
 export function estadoDosPrazos(f: FatosPrazo): EstadoPrazos {
-  const { parecerAte, devolucaoAte } = prazosDaSaida(f.saida);
-  const comDesconto = f.descontos.length > 0;
-  const contestarAte = f.parecerEm && comDesconto ? addDias(f.parecerEm, PRAZO_CONTESTACAO_DIAS) : null;
+  const e = estadoDosPrazosSemODevido(f);
+  if (f.devidoAgora == null || f.regimeAntigo) return e;
+  if (e.chave !== "liberacao_integral" && e.chave !== "desconto_valendo" && e.chave !== "em_disputa") return e;
+  const atrasada = f.hoje > e.devolverAte && !f.devolvidaEm;
+  return { ...e, pendenciaDevolucao: atrasada && Math.round(f.devidoAgora * 100) > 0 };
+}
+
+function estadoDosPrazosSemODevido(f: FatosPrazo): EstadoPrazos {
+  const { parecerAte, devolucaoAte: semSuspensao } = prazosDaSaida(f.saida);
+  const devolucaoAte = f.suspensaoDias ? addDias(semSuspensao, f.suspensaoDias) : semSuspensao;
+  const agora = f.agora ?? new Date(`${f.hoje}T12:00:00-03:00`);
+  // E1261 PR 2 (I28): o item retirado sai das quatro contas — o desconto, o "todos responderam", a disputa e a parte indiscutível.
+  const ativos = f.descontos.filter((d) => d.status !== "retirado");
+  const comDesconto = ativos.length > 0;
+  // O relógio único (ORDEM-DUET 1328): 5 vezes 24 horas da hora do aviso do parecer; sem ela, o prazo não corre (I27).
+  const fimDaJanela = f.parecerEm && comDesconto && f.avisoParecerEm ? fimDoPrazoDeResposta(f.avisoParecerEm) : null;
+  const contestarAte = fimDaJanela ? fimDaJanela.toISOString() : null;
   const atrasada = f.hoje > devolucaoAte && !f.devolvidaEm;
   const base = { parecerAte, contestarAte, devolverAte: devolucaoAte, tetoExterno: devolucaoAte, vivaDecide: false as const };
   const de = (chave: ChavePrazo, extra: Partial<EstadoPrazos> = {}): EstadoPrazos => ({
@@ -119,17 +160,76 @@ export function estadoDosPrazos(f: FatosPrazo): EstadoPrazos {
   // Pendência só em quem deve devolver: liberação integral ou desconto valendo (com disputa a Viva não cobra devolução).
   if (!f.parecerEm) {
     if (f.hoje <= parecerAte) return de("aguardando_parecer");
+    // ORDEM-1379: "o silêncio só vale contra quem teve a quem responder" — no regime antigo, o dia 7 passa sem liberação.
+    if (f.regimeAntigo) return de("aguardando_parecer", { pendenciaDevolucao: atrasada });
     return de("liberacao_integral", { motivo: "silencio", avisarOsDois: true, pendenciaDevolucao: atrasada, devolucaoDevida: true, devidaDesde: addDias(parecerAte, 1) });
   }
+  // E1261 PR 2 (I25, lote 25): havia itens e foram todos retirados — o terceiro motivo, devida desde o dia (Brasília) da
+  // última retirada. O teto dos 30 dias não muda.
+  if (!comDesconto && f.descontos.length) {
+    const ultima = f.descontos.map((d) => d.retiradoEm ?? "").sort().at(-1) || null;
+    return de("liberacao_integral", { motivo: "descontos_retirados", avisarOsDois: true, pendenciaDevolucao: atrasada, devolucaoDevida: true, devidaDesde: ultima ? diaDeBrasilia(ultima) : f.parecerEm });
+  }
   if (!comDesconto) return de("liberacao_integral", { motivo: "parecer_sem_desconto", avisarOsDois: true, pendenciaDevolucao: atrasada, devolucaoDevida: true, devidaDesde: f.parecerEm });
-  // E707 (c): a janela de contestação termina no dia 5 OU antes, quando o morador já respondeu a TODOS os itens (aceitou ou contestou).
-  const fimDaJanela = contestarAte ? addDias(contestarAte, 1) : null;
-  const todosResponderam = f.descontos.every((d) => d.status !== "proposto");
-  const janelaEncerrada = (!!fimDaJanela && f.hoje >= fimDaJanela) || todosResponderam;
-  const libera = f.caucao != null && janelaEncerrada ? { valor: parteIndiscutivel(f.caucao, f.descontos), desde: !!fimDaJanela && f.hoje >= fimDaJanela ? fimDaJanela : f.hoje } : null;
-  if (f.descontos.some((d) => d.status === "contestado")) return de("em_disputa", { liberarParteIndiscutivel: libera });
-  if (contestarAte && f.hoje <= contestarAte) return de("em_contestacao", { liberarParteIndiscutivel: libera });
-  return de("desconto_valendo", { pendenciaDevolucao: atrasada, liberarParteIndiscutivel: libera });
+  // E707 (c): a janela termina ao fim das 5 × 24 horas OU antes, quando o morador já respondeu a TODOS os itens.
+  const janelaTerminou = !!fimDaJanela && agora.getTime() >= fimDaJanela.getTime();
+  const todosResponderam = ativos.every((d) => d.status !== "proposto");
+  const janelaEncerrada = janelaTerminou || todosResponderam;
+  const libera = f.caucao != null && janelaEncerrada ? { valor: parteIndiscutivel(f.caucao, ativos), desde: janelaTerminou ? fimDaJanela!.toISOString() : agora.toISOString() } : null;
+  if (ativos.some((d) => d.status === "contestado")) return de("em_disputa", { liberarParteIndiscutivel: libera });
+  if (!janelaTerminou) return de("em_contestacao", { liberarParteIndiscutivel: libera });
+  // E1261 PR 4 (lote 36, 2): com os descontos valendo a cobrir a caução, o devido é zero — a caução fecha, sem pendência.
+  const devidoZero = f.caucao != null && Math.round(f.caucao * 100) - ativos.reduce((s, d) => s + Math.round(Number(d.valor) * 100), 0) <= 0;
+  return de("desconto_valendo", { pendenciaDevolucao: atrasada && !devidoZero, liberarParteIndiscutivel: libera });
+}
+
+const diaDeBrasilia = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
+
+/**
+ * ORDEM-DUET 1379 e 1380 — o regime antigo: o contrato cuja conferência de ENTRADA não abriu com o texto da foto visível
+ * (a marca `conferencias.aviso_foto_em`, decisão do lote 15). A coluna nasce no E1261; até lá, nenhum contrato a tem, e
+ * todos são do regime antigo.
+ */
+export const contratoDoRegimeAntigo = (marcaDoAvisoDaFoto: string | null | undefined): boolean => !marcaDoAvisoDaFoto;
+
+/**
+ * E1248 (decisão 7) — o dia da saída, uma conta só para a rotina e para a escrita: o fim do último bloco, ou o dia do
+ * encerramento (Brasília), quando o contrato encerrou antes.
+ */
+export function saidaDoContrato(fins: readonly string[], encerradoEm: string | null | undefined): string | null {
+  const ultimo = [...fins].sort().at(-1) ?? null;
+  if (!ultimo) return null;
+  const encerrado = encerradoEm ? diaDeBrasilia(encerradoEm) : null;
+  return encerrado && encerrado < ultimo ? encerrado : ultimo;
+}
+
+/**
+ * E1248 — a suspensão do prazo do dono: dias de calendário de Brasília entre a contestação e a decisão da Central, somados
+ * pelas disputas do contrato. A disputa ainda aberta não entra (com ela a pendência não nasce); a contestada antes da 0371
+ * (sem a hora) também não.
+ */
+export function diasDeSuspensao(disputas: readonly { contestadoEm: string | null; decididoEm: string | null }[]): number {
+  let total = 0;
+  for (const d of disputas) {
+    if (!d.contestadoEm || !d.decididoEm) continue;
+    const de = Date.parse(diaDeBrasilia(d.contestadoEm) + "T00:00:00Z");
+    const ate = Date.parse(diaDeBrasilia(d.decididoEm) + "T00:00:00Z");
+    total += Math.max(0, Math.round((ate - de) / 86_400_000));
+  }
+  return total;
+}
+
+/**
+ * E1248 — a pendência pelo acerto MAIS RECENTE do contrato: nenhum, ou a Central disse "não vale" → pode nascer; à espera do
+ * morador ou com a disputa aberta → não nasce; confirmado (pelo morador, pela falta de resposta ou pela Central) → a rotina
+ * repara a linha dos prazos (P11), sem pendência.
+ */
+export function pendenciaPeloAcerto(a: { status: string; contestado_em?: string | null; central_decisao?: string | null } | null): "pode_nascer" | "nao_nasce" | "reparar" {
+  if (!a) return "pode_nascer";
+  if (a.status === "devolvida_integral" || a.status === "desconto_confirmado") return "reparar";
+  if (a.status === "aguardando_confirmacao") return "nao_nasce";
+  if (disputaAberta(a)) return "nao_nasce";
+  return "pode_nascer";
 }
 
 /** Qualquer contrato do dono em pendência de devolução trava a publicação de anúncio novo, até regularizar. */

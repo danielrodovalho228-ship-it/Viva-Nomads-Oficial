@@ -36,6 +36,7 @@ import { MedirInternet } from "@/components/anuncio/medir-internet";
 import { SecaoConfortoEntrada } from "@/components/conforto/secao-conforto-entrada";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { TEXTO_FOTOS_PROTEGIDAS } from "@/lib/protecao/visualizacao";
+import { TEXTO_FOTO_ENTRADA, TEXTO_FOTO_SAIDA, TEXTO_ITEM_SEM_FOTO } from "@/lib/caucao/parecer";
 
 const ROTULO_TIPO: Record<TipoConferencia, string> = { entrada: "Conferência de entrada", saida: "Conferência de saída" };
 const ROTULO_PARTE = { proprietario: "Proprietário", inquilino: "Inquilino" } as const;
@@ -191,6 +192,17 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
       <p className="mt-1 text-xs text-muted" data-testid="conferencia-fotos-protegidas">
         {TEXTO_FOTOS_PROTEGIDAS}
       </p>
+      {/* E1261 PR 1 (ORDEM-DUET 1332): o aviso da foto na entrada, às duas partes; e, na saída, a linha do dono (lote 23). */}
+      {tipo === "entrada" && dados.avisoFoto?.entrada && (
+        <p className="mt-2 rounded-lg bg-sage-100 p-3 text-sm text-ink" data-testid="conferencia-aviso-foto">
+          {TEXTO_FOTO_ENTRADA}
+        </p>
+      )}
+      {tipo === "saida" && dados.avisoFoto?.saida && (
+        <p className="mt-2 rounded-lg bg-sage-100 p-3 text-sm text-ink" data-testid="conferencia-aviso-foto-saida">
+          {TEXTO_FOTO_SAIDA}
+        </p>
+      )}
       {tipo === "entrada" && dados.prazoEntradaEm && (
         <p className="mt-1 text-xs text-muted" data-testid="conferencia-prazo" data-prazo={dados.prazoEntradaEm}>
           Registre fotos e itens por cômodo {textoPrazoConferencia(dados.prazoEntradaEm)} (48 h depois da entrada).
@@ -276,6 +288,11 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
                     </span>
                   )}
                 </p>
+                {tipo === "saida" && dados.avisoFoto?.saida && i.parte === "proprietario" && !i.fotoUrl && (
+                  <p className="text-xs text-muted" data-testid="item-sem-foto">
+                    {TEXTO_ITEM_SEM_FOTO}
+                  </p>
+                )}
               </div>
             </li>
           ))}

@@ -4,10 +4,15 @@
   Datas no calendário de Brasília: o "hoje" sai de diaBRT(agora), nunca do dia em UTC. Entrada e saída usam a
   mesma fonte dos blocos (periodoDosBlocos) e o mesmo horário do imóvel que o prazo da conferência de entrada.
 */
+import { HORARIO_SAIDA_A_COMBINAR } from "./hora-da-entrada.ts";
 import { diasInclusivos, periodoDosBlocos } from "../contrato-blocos.ts";
 import { prazoConferenciaEntrada, textoPrazoConferencia } from "../conferencia.ts";
 import { diaBRT } from "../datas-brasilia.ts";
+import { saidaPeloFim } from "../texto-do-periodo.ts";
 import { rotuloTaxaServico } from "../cobranca/regra.ts";
+import { estadiaEmDias } from "../pagamento-componentes.ts";
+// E1067 (fusão, ORDEM-DUET-1155): o dinheiro no formato dos documentos, pela função que os documentos usam.
+import { brl } from "../fiscal/documento.ts";
 
 export type PapelEstadia = "proprietario" | "inquilino";
 
@@ -37,29 +42,38 @@ export function diasAte(de: string, ate: string): number {
 export interface PeriodoEstadia {
   inicio: string | null;
   fim: string | null;
-  /** "14:00" do imóvel; vazio = sem horário. */
+  /**
+   * E1230 (ORDENS-DUET 1207 e 1300): a hora de ENTRADA que esta pessoa pode ver — a das instruções do contrato (o leitor
+   * único horaDeEntrada), e para o morador só depois das duas assinaturas (horaParaQuemVe). Vazio = "a combinar". A saída
+   * não tem hora (HORARIO_SAIDA_A_COMBINAR).
+   */
   checkinAfter?: string | null;
-  checkoutBefore?: string | null;
+  /**
+   * E1238 (ORDEM-DUET 1207): o prazo de cada conferência, PRONTO do servidor (o gravado quando ela nasceu, ou a mesma
+   * regra com a hora das instruções de entrada — periodoComPrazos, data/estadia.ts).
+   */
+  prazoEntradaEm?: string | null;
+  prazoSaidaEm?: string | null;
 }
 
-export function periodoDaEstadia(
-  blocos: { inicio?: string | null; fim?: string | null }[],
-  imovel: { checkin_after?: string | null; checkout_before?: string | null } | null,
-): PeriodoEstadia {
+/** E1230: o período dos blocos e a hora de entrada já resolvida (o leitor único e a porta); nunca a do anúncio. */
+export function periodoDaEstadia(blocos: { inicio?: string | null; fim?: string | null }[], horaEntrada: string | null = null): PeriodoEstadia {
   const p = periodoDosBlocos(blocos);
-  return { ...p, checkinAfter: imovel?.checkin_after ?? null, checkoutBefore: imovel?.checkout_before ?? null };
+  return { ...p, checkinAfter: horaEntrada };
 }
 
-/** "Entrada: 13/11/2026 a partir das 14:00" / "Saída: 15/02/2027 até as 11:00" (sem horário: só a data). */
+/** "Entrada: 13/11/2026 a partir das 14:00" (sem horário: só a data). E1230: a saída, "Saída em 15/02/2027, horário a combinar com o proprietário". */
 export function textoEntrada(p: PeriodoEstadia): string {
   if (!p.inicio) return "Entrada: a definir";
   const h = (p.checkinAfter ?? "").trim();
   return `Entrada: ${ddmmaaaa(p.inicio)}${HORA.test(h) ? ` a partir das ${h}` : ""}`;
 }
+/** E1089: `p.fim` é a ÚLTIMA NOITE gravada nos blocos; a SAÍDA que a pessoa lê é o dia seguinte (entrada + dias). */
 export function textoSaida(p: PeriodoEstadia): string {
-  if (!p.fim) return "Saída: a definir";
-  const h = (p.checkoutBefore ?? "").trim();
-  return `Saída: ${ddmmaaaa(p.fim)}${HORA.test(h) ? ` até as ${h}` : ""}`;
+  const saida = saidaPeloFim(p.fim);
+  if (!saida) return "Saída: a definir";
+  // E1230 (ORDEM-DUET 1207, decisão 2): a saída mostra-se sem hora — o campo de saída do contrato é o E1240.
+  return `Saída em ${ddmmaaaa(saida)}, ${HORARIO_SAIDA_A_COMBINAR}`;
 }
 
 /** Status do contrato que encerram a estadia (fora "ativo"). */
@@ -82,19 +96,21 @@ export function topoDaEstadia(
 ): TopoEstadia {
   const hoje = diaBRT(agora) ?? new Date().toISOString().slice(0, 10);
   const status = contrato.status ?? "ativo";
-  if (ENCERRADOS.has(status) || (p.fim && diasAte(hoje, p.fim) < 0)) {
-    const dia = (contrato.encerrado_em ? diaBRT(contrato.encerrado_em) : null) ?? p.fim;
+  // E1089: a estadia acaba no dia da SAÍDA (o dia seguinte à última noite gravada); as contas do topo partem dela.
+  const saida = saidaPeloFim(p.fim) || null;
+  if (ENCERRADOS.has(status) || (saida && diasAte(hoje, saida) < 0)) {
+    const dia = (contrato.encerrado_em ? diaBRT(contrato.encerrado_em) : null) ?? saida;
     return { fase: "encerrada", texto: dia ? `Encerrada em ${ddmmaaaa(dia)}` : "Encerrada", dias: null };
   }
   if (!p.inicio) return { fase: "antes", texto: "Entrada a definir", dias: null };
   const ate = diasAte(hoje, p.inicio);
   if (ate > 0) return { fase: "antes", texto: ate === 1 ? "Entrada amanhã" : `Entrada em ${ate} dias`, dias: ate };
   if (ate === 0) return { fase: "antes", texto: "Entrada hoje", dias: 0 };
-  const faltam = p.fim ? diasAte(hoje, p.fim) : null;
+  const faltam = saida ? diasAte(hoje, saida) : null;
   if (faltam == null) return { fase: "durante", texto: "Estadia em andamento", dias: null };
   return {
     fase: "durante",
-    texto: faltam === 0 ? "Estadia em andamento · último dia" : `Estadia em andamento · faltam ${faltam} ${faltam === 1 ? "dia" : "dias"}`,
+    texto: faltam === 0 ? "Estadia em andamento · saída hoje" : `Estadia em andamento · faltam ${faltam} ${faltam === 1 ? "dia" : "dias"}`,
     dias: faltam,
   };
 }
@@ -107,14 +123,26 @@ export interface ItemChecklist {
   rotulo: string;
   feito: boolean;
   detalhe: string;
+  /** ORDEM-DUET-1048: a ação no mesmo item (ex.: o morador confirma o que o dono registrou). */
+  acao?: { rotulo: string; href: string };
 }
+
+/**
+ * PROPOSTA DE TEXTO (ORDEM-DUET-1048, condição do coordenador): ao lado de "Falta a sua confirmação", a ação de
+ * confirmar — a confirmação vive em Locações (o bloco "confirmar-pagamentos").
+ */
+export const ACAO_CONFIRMAR_NO_ITEM = { rotulo: "Confirmar em Locações", href: "/dashboard/locacoes" } as const;
 
 export interface EstadoChecklist {
   assinadoProprietario: boolean;
   assinadoInquilino: boolean;
   primeiroPagamento: boolean;
+  /** E1068: o proprietário já registrou o 1º pagamento (com ou sem a confirmação do morador). */
+  primeiroPagamentoRegistrado?: boolean;
   /** "pendente" | "recebida" | "dispensada" — a Caução do 1º bloco (garantia caução); seguro-fiança = "dispensada". */
   caucao: "pendente" | "recebida" | "dispensada";
+  /** E1068: a caução já foi registrada pelo proprietário e espera a confirmação do morador. */
+  caucaoRegistrada?: boolean;
   conferencia: { estado: "em_andamento" | "aguardando_outra_parte" | "confirmada" | "contestada" | null; prazo: Date | null };
   ocupantes: { preenchidos: number; previstos: number };
   instrucoesPublicadas: boolean;
@@ -135,19 +163,35 @@ export function checklistAntesDaEntrada(e: EstadoChecklist, papel: PapelEstadia)
     confirmada: "Confirmada pelas duas partes",
     contestada: "Contestada",
   };
+  // E1068: o estado do meio — registrado pelo proprietário, à espera do morador — dito para quem lê. Antes a lista só
+  // conhecia "confirmado" e "não registrado", e o dono que acabava de registrar continuava a ler "Ainda não registrado".
+  const aguardando = (genero: "o" | "a") =>
+    papel === "proprietario" ? `Registrad${genero} por você. Aguardando a confirmação do morador.` : `Registrad${genero} pelo proprietário. Falta a sua confirmação.`;
+  // ORDEM-DUET-1048: só o morador, no estado do meio, tem o que fazer — a ação de confirmar fica no próprio item.
+  const acaoDeConfirmar = (registrado: boolean, confirmado: boolean) =>
+    papel !== "proprietario" && registrado && !confirmado ? { acao: { ...ACAO_CONFIRMAR_NO_ITEM } } : {};
   const itens: ItemChecklist[] = [
     { chave: "assinatura", rotulo: "Contrato assinado", feito: ambos, detalhe: falta },
     {
       chave: "primeiro_pagamento",
       rotulo: "1º pagamento",
       feito: e.primeiroPagamento,
-      detalhe: e.primeiroPagamento ? "Registrado e confirmado." : "Ainda não registrado e confirmado.",
+      detalhe: e.primeiroPagamento ? "Registrado e confirmado." : e.primeiroPagamentoRegistrado ? aguardando("o") : "Ainda não registrado e confirmado.",
+      ...acaoDeConfirmar(!!e.primeiroPagamentoRegistrado, e.primeiroPagamento),
     },
     {
       chave: "caucao",
       rotulo: "Caução",
       feito: e.caucao !== "pendente",
-      detalhe: e.caucao === "recebida" ? "Recebida pelo proprietário." : e.caucao === "dispensada" ? "Não se aplica a este contrato." : "Ainda não registrada.",
+      detalhe:
+        e.caucao === "recebida"
+          ? "Recebida pelo proprietário."
+          : e.caucao === "dispensada"
+            ? "Não se aplica a este contrato."
+            : e.caucaoRegistrada
+              ? aguardando("a")
+              : "Ainda não registrada.",
+      ...acaoDeConfirmar(!!e.caucaoRegistrada, e.caucao !== "pendente"),
     },
     {
       chave: "conferencia",
@@ -175,7 +219,8 @@ export function checklistAntesDaEntrada(e: EstadoChecklist, papel: PapelEstadia)
 
 /** O prazo da conferência de entrada da página: a mesma função do 35B. */
 export function prazoDaConferencia(p: PeriodoEstadia): Date | null {
-  return prazoConferenciaEntrada({ inicio: p.inicio, checkinAfter: p.checkinAfter });
+  // E1238: o prazo pronto do servidor; sem ele, a regra sem hora (00:00).
+  return p.prazoEntradaEm ? new Date(p.prazoEntradaEm) : prazoConferenciaEntrada({ inicio: p.inicio, checkinAfter: null });
 }
 
 // ── Valores ─────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -188,22 +233,26 @@ export interface LinhaValor {
   detalhe: string;
 }
 
-const brl = (v: number) => `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /**
  * Cada valor separado: valor mensal × meses, Caução e (só para o dono) a taxa de serviço com a base escrita.
  * Nunca um "total" que misture a taxa ao valor mensal.
  */
 export function valoresDaEstadia(
-  v: { valorMensal: number; meses: number; caucao: number; taxa: { percentual: number; valor: number } | null },
+  v: { valorMensal: number; meses: number; caucao: number; taxa: { percentual: number; valor: number } | null; /** E1067: dias reais do contrato, quando ele não fecha em meses inteiros. */ dias?: number | null },
   papel: PapelEstadia,
 ): LinhaValor[] {
+  // E1067: contrato em dias quebrados (31, 43…) → "R$ 2.500,00 × 31 dias ÷ 30", a mesma conta do contrato e do e-mail (E562).
+  // Fusão (mapa v4, mudança 7): a regra é a da fonte única (sem segunda cópia).
+  const emDias = estadiaEmDias(v.dias);
   const linhas: LinhaValor[] = [
     {
       chave: "mensal",
       rotulo: "Valor mensal",
       valor: v.valorMensal,
-      detalhe: `${brl(v.valorMensal)} × ${v.meses} ${v.meses === 1 ? "mês" : "meses"} · ${ROTULO_PAGO_DIRETO}`,
+      detalhe: emDias
+        ? `${brl(v.valorMensal)} × ${v.dias} dias ÷ 30 · ${ROTULO_PAGO_DIRETO}`
+        : `${brl(v.valorMensal)} × ${v.meses} ${v.meses === 1 ? "mês" : "meses"} · ${ROTULO_PAGO_DIRETO}`,
     },
     { chave: "caucao", rotulo: "Caução", valor: v.caucao, detalhe: v.caucao > 0 ? ROTULO_PAGO_DIRETO : "Não se aplica a este contrato" },
   ];
