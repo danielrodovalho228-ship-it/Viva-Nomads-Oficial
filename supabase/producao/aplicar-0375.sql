@@ -95,7 +95,7 @@ begin
 end;
 $f$;
 revoke all on function public.aceitar_acordo_caucao(uuid, uuid, text, uuid, timestamptz) from public, anon, authenticated;
-grant execute on function public.aceitar_acordo_caucao(uuid, uuid, text, uuid, timestamptz) to service_role;
+grant execute on function public.aceitar_acordo_caucao(uuid, uuid, text, uuid, timestamptz) to service_role, authenticated;
 
 create or replace function public.registrar_resultado_caucao(p_contrato uuid, p_saida text, p_valor numeric, p_documento text, p_papel text, p_por uuid, p_agora timestamptz)
 returns jsonb language plpgsql security definer set search_path = public as $f$
