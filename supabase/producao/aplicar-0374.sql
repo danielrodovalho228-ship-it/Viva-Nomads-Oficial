@@ -246,7 +246,7 @@ begin
   end if;
   -- Lote 35, ponto B: o valor, de novo, debaixo da trava (a conferência do servidor é só para a mensagem).
   select caucao, piso into v_lim from public.limites_da_disputa_caucao(p_contrato);
-  if p_valor < v_lim.piso or p_valor > v_lim.caucao then return jsonb_build_object('ok', false, 'motivo', 'fora_dos_limites'); end if;
+  if p_valor < v_lim.piso then return jsonb_build_object('ok', false, 'motivo', 'fora_dos_limites'); end if;
   select id, papel into v_aberta from public.caucao_propostas_acordo where contrato_id = p_contrato and status = 'aberta' for update;
   if p_recusar is null then
     if v_aberta.id is not null then return jsonb_build_object('ok', false, 'motivo', 'ja_ha_proposta'); end if;
