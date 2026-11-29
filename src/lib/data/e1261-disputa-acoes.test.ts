@@ -238,3 +238,16 @@ test("F27, a corrida: o acordo entra entre a leitura e a escrita da retirada —
   assert.deepEqual(await retirarDescontoDaCaucao({ contratoId: C, itemId: "d2" }), { ok: false, error: D.MSG_DESCONTOS_NAO_MUDAM });
   assert.equal(db.banco.caucao_desconto_itens.find((i) => i.id === "d2")?.status, "aceito");
 });
+
+test("o piso conta só os itens que contam: um retirado não baixa a parte indiscutível (X4)", async () => {
+  semear({ itens: [item("d1", 300, "contestado"), item("d2", 200, "aceito"), item("d3", 250, "retirado", { retirado_em: ENVIO, status_antes_retirada: "aceito" })] });
+  assert.deepEqual(await propor(499.99), { ok: false, error: D.msgAbaixoDoPiso({ piso: 500 } as never) }, "o piso é 1000 − 300 − 200, sem os 250 retirados");
+  assert.equal((await propor(500)).ok, true);
+});
+
+test("o documento em PDF que não abre é recusado antes de subir, como o comprovante do E1248 (X18)", async () => {
+  como(MORADOR);
+  assert.deepEqual(await resultado({ arquivo: new TextEncoder().encode("%PDF-") }), { ok: false, error: D.MSG_ARQUIVO_NAO_SUBIU });
+  assert.equal(db.arquivos.size, 0);
+  assert.equal(linha().disputa_fim_em, null);
+});
