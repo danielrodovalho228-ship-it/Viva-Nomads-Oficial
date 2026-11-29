@@ -41,11 +41,59 @@ export interface DadosDocumento {
   confirmadoEm?: string | null;
   /** E1248 (M20): o que vem depois de "Confirmação:" no termo (linhaDeConfirmacao); null nos acertos anteriores. */
   confirmacao?: string | null;
+  /** E1261 PR 3 (lotes 30 e 31): o termo no regime dos itens. Ausente → o regime antigo, com o termo de hoje (D13). */
+  termoDosItens?: TermoDosItens | null;
   conferirUrl: string;
   /** Código de verificação (Prompt 56): vai no rodapé comum de toda página. */
   codigo?: string;
   /** Endereço do site (o rodapé mostra só o host: "vivanomads.com.br/conferir"). */
   siteUrl?: string;
+}
+
+/** E1261 PR 3: de onde vêm os descontos do termo final (as quatro formas do lote 30). */
+export type OrigemDosDescontos = "aceitos" | "acordo" | "vistoriador" | "juizado";
+
+/** E1261 PR 3: o que o termo do regime dos itens precisa de saber, além da devolução. */
+export interface TermoDosItens {
+  /** O total já devolvido e confirmado ANTES desta devolução. */
+  devolvidoAntes: number;
+  /** O valor devido fixado (calculado, ou o do acordo ou do resultado); null com a disputa aberta. */
+  valorDevido: number | null;
+  /** A origem dos descontos, para a linha do termo final; null sem descontos. */
+  origem: OrigemDosDescontos | null;
+  /** Lote 31 (D22): o termo final sem devolução nova; a linha vem de linhaDoEncerramento. */
+  encerramento?: { nDevolucoes: number; data: string; linha: string } | null;
+}
+
+const centavos = (n: number) => Math.round(n * 100);
+
+/** E1261 PR 3: é final o termo cuja confirmação leva o total devolvido ao valor devido fixado; com a disputa aberta, parcial. */
+export function formaDoTermoDosItens(p: { valorDevido: number | null; totalDevolvido: number }): "parcial" | "final" {
+  return p.valorDevido != null && centavos(p.totalDevolvido) >= centavos(p.valorDevido) ? "final" : "parcial";
+}
+
+/** Leitura 38: "Em aberto" é a caução menos o total com a disputa aberta; com o valor fixado, o que falta devolver. */
+export function emAbertoDoTermo(p: { caucao: number; valorDevido: number | null; totalDevolvido: number }): { valor: number; ajuda: string } {
+  const topo = p.valorDevido ?? p.caucao;
+  return { valor: Math.max(0, centavos(topo) - centavos(p.totalDevolvido)) / 100, ajuda: p.valorDevido == null ? "a definir pela disputa" : "a devolver" };
+}
+
+/** Lote 30: a linha abaixo de "Descontos", no termo final. */
+export function linhaDaOrigemDosDescontos(o: OrigemDosDescontos): string {
+  return {
+    aceitos: "Descontos aceitos pelo locatário ou vencido o prazo de resposta.",
+    acordo: "Descontos definidos por acordo entre as partes.",
+    vistoriador: "Descontos definidos pelo resultado do vistoriador parceiro.",
+    juizado: "Descontos definidos pelo resultado do Juizado Especial.",
+  }[o];
+}
+
+/** Lote 31: o que vem depois de "Encerramento:" no termo final sem devolução nova. */
+export function linhaDoEncerramento(p: { como: "acordo" | "vistoriador" | "juizado" | "prazo"; quem?: "dono" | "morador"; data: string }): string {
+  const pelo = p.quem === "dono" ? "pelo proprietário" : "pelo locatário";
+  if (p.como === "acordo") return `acordo aceito ${pelo} em ${dataBR(p.data)}`;
+  if (p.como === "prazo") return `prazo de resposta do locatário encerrado em ${dataBR(p.data)}`;
+  return `resultado ${p.como === "vistoriador" ? "do vistoriador parceiro" : "do Juizado Especial"} registrado ${pelo} em ${dataBR(p.data)}`;
 }
 
 /** Cabeçalho e rodapé comuns dos documentos registrados (Prompt 56). */
@@ -181,6 +229,8 @@ export function conteudoDocumento(d: DadosDocumento): ConteudoDocumento {
     };
   }
 
+  if (d.termoDosItens) return termoDosItens(d, d.termoDosItens, base, cabecalho, rodape);
+
   const total = d.caucaoTotal ?? d.valor;
   const descontos = Math.max(0, Math.round((total - d.valor) * 100) / 100);
   // E1248 (M20): confirmada por falta de resposta ou pela Central — não foi o locatário quem confirmou.
@@ -204,6 +254,75 @@ export function conteudoDocumento(d: DadosDocumento): ConteudoDocumento {
       pelaPlataforma ? "Este termo encerra a caução deste contrato." : "O locatário confirmou o recebimento na plataforma. Este termo encerra a caução deste contrato.",
     ],
     rodape,
+  };
+}
+
+/** E1261 PR 3 (lotes 30 e 31): o termo do regime dos itens — parcial, final, ou final sem devolução nova. */
+function termoDosItens(d: DadosDocumento, t: TermoDosItens, base: [string, string][], cabecalho: CabecalhoDocumento | undefined, rodape: string[]): ConteudoDocumento {
+  const caucao = d.caucaoTotal ?? d.valor;
+  const fecho = "Este termo encerra a caução deste contrato.";
+  const quando = `${dataBR(d.dataPagamento)}${d.forma ? `, por ${FORMA[d.forma] ?? d.forma}` : ""}`;
+  const comum = { cabecalho, titulo: ROTULO_TIPO.termo_devolucao_caucao, subtitulo: `Contrato ${d.contratoRef}`, rodape };
+  const origem = (desc: number) => (desc > 0 && t.origem ? [linhaDaOrigemDosDescontos(t.origem)] : []);
+
+  if (t.encerramento) {
+    // Lote 31 (D22): sem devolução nova — o total é o já devolvido.
+    const total = t.devolvidoAntes;
+    const desc = Math.max(0, centavos(caucao) - centavos(total)) / 100;
+    const n = t.encerramento.nDevolucoes;
+    return {
+      ...comum,
+      quadro: [
+        ...base,
+        ["Caução depositada", brl(caucao)],
+        ["Total devolvido", `${brl(total)}, em ${n} ${n === 1 ? "devolução" : "devoluções"}`],
+        ["Descontos", brl(desc)],
+        ["Encerrada em", dataBR(t.encerramento.data)],
+      ],
+      corpo: [
+        ...origem(desc),
+        `${d.locador.nome} declara ter devolvido a ${d.locatario.nome} o total de ${brl(total)} referente à caução do contrato ${d.contratoRef}, ${desc > 0 ? `com descontos de ${brl(desc)}` : "sem descontos"}, em devoluções já confirmadas. O encerramento não teve devolução nova.`,
+        `Encerramento: ${t.encerramento.linha}`,
+        fecho,
+      ],
+    };
+  }
+
+  const total = (centavos(t.devolvidoAntes) + centavos(d.valor)) / 100;
+  const pelaPlataforma = !!d.confirmacao && !d.confirmacao.startsWith("pelo morador");
+  const confirmado: [string, string] = [pelaPlataforma ? "Confirmada em" : "Confirmado pelo locatário em", dataBR(d.confirmadoEm)];
+  const topo: [string, string][] = [
+    ["Caução depositada", brl(caucao)],
+    ["Já devolvido antes desta devolução", brl(t.devolvidoAntes)],
+    ["Devolvido agora", brl(d.valor)],
+    ["Total devolvido", brl(total)],
+  ];
+  const confirmacao = d.confirmacao ? [`Confirmação: ${d.confirmacao}`] : [];
+
+  if (formaDoTermoDosItens({ valorDevido: t.valorDevido, totalDevolvido: total }) === "parcial") {
+    const aberto = emAbertoDoTermo({ caucao, valorDevido: t.valorDevido, totalDevolvido: total });
+    return {
+      ...comum,
+      quadro: [...base, ...topo, ["Em aberto", `${brl(aberto.valor)} (${aberto.ajuda})`], ["Devolvido em", quando], confirmado],
+      corpo: [
+        `${d.locador.nome} declara ter devolvido a ${d.locatario.nome} o valor de ${brl(d.valor)}, referente a parte da caução do contrato ${d.contratoRef}.`,
+        ...confirmacao,
+        "Este termo registra uma devolução parcial: a caução deste contrato continua em aberto.",
+      ],
+    };
+  }
+
+  // O final: o único que escreve "Descontos" (caução − total devolvido), com a origem; o fecho é o de hoje.
+  const desc = Math.max(0, centavos(caucao) - centavos(total)) / 100;
+  return {
+    ...comum,
+    quadro: [...base, ...topo, ["Descontos", brl(desc)], ["Devolvido em", quando], confirmado],
+    corpo: [
+      ...origem(desc),
+      `${d.locador.nome} declara ter devolvido a ${d.locatario.nome} o total de ${brl(total)} referente à caução do contrato ${d.contratoRef}, ${desc > 0 ? `com descontos de ${brl(desc)}` : "sem descontos"}.`,
+      ...confirmacao,
+      pelaPlataforma ? fecho : `O locatário confirmou o recebimento na plataforma. ${fecho}`,
+    ],
   };
 }
 

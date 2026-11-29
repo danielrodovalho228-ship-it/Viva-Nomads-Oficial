@@ -72,7 +72,7 @@ test("D12, primeira confirmação: R$ 700 de R$ 1.000 com a disputa aberta dão 
   assert.match(t, /Este termo registra uma devolução parcial: a caução deste contrato continua em aberto\./);
   assert.doesNotMatch(t, /encerra a caução/);
   // O PDF leva o mesmo texto.
-  const pdf = await textoDoPdf(await gerarPdf(conteudoDocumento(d)));
+  const pdf = (await textoDoPdf(await gerarPdf(conteudoDocumento(d)))).replace(/\s+/g, " ");
   assert.ok(pdf.includes("continua em aberto"), "o fecho no PDF");
   assert.ok(!pdf.includes("Descontos"), "sem Descontos no PDF");
 });
@@ -91,7 +91,7 @@ test("D12, a que completa: com o acordo fixado, a devolução que leva o total a
   assert.match(t, /Confirmação: pelo morador/);
   assert.match(t, /Este termo encerra a caução deste contrato\./);
   assert.doesNotMatch(t, /continua em aberto/);
-  const pdf = await textoDoPdf(await gerarPdf(conteudoDocumento(d)));
+  const pdf = (await textoDoPdf(await gerarPdf(conteudoDocumento(d)))).replace(/\s+/g, " ");
   assert.ok(pdf.includes("Descontos definidos por acordo entre as partes."), "a origem no PDF");
 });
 
@@ -141,7 +141,7 @@ test("D22 (lote 31): R$ 700 confirmados e o acordo de R$ 700 geram o termo final
   assert.doesNotMatch(t, /Confirmação:/, "a linha Encerramento fica no lugar da confirmação");
   assert.doesNotMatch(t, /Devolvido agora|Devolvido em|Em aberto/);
   assert.match(t, /Este termo encerra a caução deste contrato\./);
-  const pdf = await textoDoPdf(await gerarPdf(conteudoDocumento(d)));
+  const pdf = (await textoDoPdf(await gerarPdf(conteudoDocumento(d)))).replace(/\s+/g, " ");
   assert.ok(pdf.includes("O encerramento não teve devolução nova."));
   const duas = texto(base({ valor: 0, confirmacao: null, termoDosItens: { devolvidoAntes: 900, valorDevido: 900, origem: "juizado", encerramento: { nDevolucoes: 2, data: "2026-12-10", linha: "x" } } }));
   assert.match(duas, /em 2 devoluções/);
