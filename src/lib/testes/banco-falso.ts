@@ -273,6 +273,24 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       Object.assign(d.prazo!, { disputa_fim_em: agora, disputa_saida: a.p_saida, disputa_valor: a.p_valor, disputa_documento_path: String(a.p_documento).trim(), disputa_registrado_por: a.p_por, disputa_registrado_papel: a.p_papel, disputa_movimento_em: agora, aviso_arquivamento_em: null, atualizado_em: agora });
       return { data: { ok: true, sem_efeito: aberta?.id ?? null, retomada }, error: null };
     },
+    // O registo único de documentos (0201/0216 + o DOS da 0374): o contador por tipo e ano, e a linha do registo; numa
+    // versão nova, o número da anterior com a versão seguinte (o molde de registrarDocumento).
+    proximo_numero_documento: (a) => {
+      const prefixo = ({ termo_devolucao_caucao: "DEV", recibo_aluguel: "REC", comprovante_caucao: "CAU" } as Record<string, string>)[String(a.p_tipo)] ?? String(a.p_tipo);
+      const ano = new Date().getUTCFullYear();
+      const cont = (banco.documentos_fiscais_contador ??= []);
+      let c = cont.find((x) => x.tipo === a.p_tipo && x.ano === ano);
+      if (!c) cont.push((c = { ano, tipo: a.p_tipo, ultimo: 0 }));
+      c.ultimo = Number(c.ultimo) + 1;
+      return { data: `${prefixo}-${ano}-${String(c.ultimo).padStart(6, "0")}`, error: null };
+    },
+    registrar_documento: (a) => {
+      const reg = (banco.documentos_registro ??= []);
+      if (reg.some((x) => x.numero === a.p_numero && x.versao === a.p_versao)) return { data: null, error: { code: "23505", message: "número e versão já registrados" } };
+      const linha = { id: globalThis.crypto.randomUUID(), prefixo: a.p_prefixo, tipo: a.p_tipo, numero: a.p_numero, versao: a.p_versao, ref_tabela: a.p_ref_tabela, ref_id: a.p_ref_id, hash_sha256: a.p_hash, codigo_verificacao: a.p_codigo, partes: a.p_partes, status: "valido", registro_seq: reg.length + 1 };
+      reg.push(linha);
+      return { data: [{ id: linha.id, numero: linha.numero, versao: linha.versao, registro_seq: linha.registro_seq }], error: null };
+    },
     arquivar_disputa_caucao: (a) => {
       const d = disputaDe(String(a.p_contrato));
       if (d.motivo) return { data: { ok: false, motivo: d.motivo }, error: null };
