@@ -12,13 +12,13 @@ import { Button } from "@/components/ui/button";
 import { retirarDescontoDaCaucao } from "@/lib/data/resposta-caucao-actions";
 import { brl } from "@/lib/caucao/devolucao-maquina";
 import {
-  BOTOES_DA_RESPOSTA,
   BOTOES_DA_RETIRADA,
   MOTIVO_DESCONTOS_RETIRADOS,
   ROTULO_RETIRAR,
   confirmacaoDaRetirada,
   linhaRetiradoEm,
   podeRetirar,
+  textoRespostaDada,
   type DescontosView,
 } from "@/lib/caucao/resposta";
 
@@ -57,8 +57,12 @@ export function DescontosDoDono({ view }: { view: DescontosView }) {
               <p className="text-sm text-ink">
                 <span className={retirado ? "line-through" : "font-semibold"}>{brl(i.valor)}</span> · {i.tipo}, {i.comodo}
               </p>
-              {(resposta === "aceito" || resposta === "contestado") && <p className="text-xs text-muted">{resposta === "aceito" ? BOTOES_DA_RESPOSTA[0] : BOTOES_DA_RESPOSTA[1]}</p>}
-              {resposta === "contestado" && i.contestacao && <p className="text-xs text-muted">“{i.contestacao}”</p>}
+              {/* Lote 34 (dúvida 3): a resposta do morador, com a frase do dono que a lê. */}
+              {(resposta === "aceito" || resposta === "contestado") && (
+                <p className="text-xs text-muted" data-testid="desconto-resposta">
+                  {textoRespostaDada({ papel: "dono", status: resposta, motivo: i.contestacao })}
+                </p>
+              )}
               {retirado && i.retiradoEm && (
                 <p className="text-xs text-muted" data-testid="desconto-retirado">
                   {linhaRetiradoEm({ data: i.retiradoEm })}

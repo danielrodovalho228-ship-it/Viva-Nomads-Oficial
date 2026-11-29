@@ -5,7 +5,8 @@
   locações. Cada item com as duas fotos (entrada e saída, lado a lado), o valor, o tipo, o cômodo e o comprovante; a linha da
   fronteira fica fixa acima dos botões; "Contesto este desconto" abre o campo do motivo. Um envio só: o botão só abre com
   todos os itens marcados (I22). O item retirado aparece com o valor riscado e a data, sem botões.
-  Os textos são todos do coordenador (lotes 20 a 26); a resposta escolhida, depois do envio, mostra-se com o rótulo do botão.
+  Os textos são todos do coordenador (lotes 20 a 26); a resposta dada, depois do envio, mostra-se com a frase de quem lê
+  (lote 34).
 */
 import { useState } from "react";
 import { useRouter } from "next/navigation";
@@ -22,6 +23,7 @@ import {
   msgRespostaForaDoPrazo,
   oQueOMoradorVe,
   textoBotaoEnviarRespostas,
+  textoRespostaDada,
   type DescontosView,
   type ItemDaTela,
 } from "@/lib/caucao/resposta";
@@ -115,7 +117,9 @@ export function RespostaDosDescontos({ view }: { view: DescontosView }) {
               <Cabeca i={i} />
               {i.status !== "retirado" && <Provas i={i} />}
               {!podeResponder && (i.status === "aceito" || i.status === "contestado") && (
-                <p className="mt-2 text-xs text-ink">{i.status === "aceito" ? BOTOES_DA_RESPOSTA[0] : BOTOES_DA_RESPOSTA[1]}</p>
+                <p className="mt-2 text-xs text-ink" data-testid="desconto-resposta">
+                  {textoRespostaDada({ papel: "morador", status: i.status, motivo: i.contestacao })}
+                </p>
               )}
               {podeResponder && (
                 <div className="mt-2">

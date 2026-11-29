@@ -24,6 +24,16 @@ export function textoBotaoEnviarRespostas(p: { aceitos: number; contestados: num
   return `Enviar as respostas (${p.aceitos} aceito(s), ${p.contestados} contestado(s))`;
 }
 export const TEXTO_RESPOSTAS_ENVIADAS = "Respostas enviadas. O proprietário foi avisado.";
+/**
+ * Lote 34 (dúvida 3): a resposta já dada, com a frase de quem lê — e não com o rótulo do botão, que na tela do dono
+ * pareceria dito por ele. Sem resposta (proposto), nada.
+ */
+export function textoRespostaDada(p: { papel: "dono" | "morador"; status: string | null | undefined; motivo?: string | null }): string {
+  const quem = p.papel === "morador" ? "Você" : "O morador";
+  if (p.status === "aceito") return `${quem} aceitou este desconto.`;
+  if (p.status === "contestado") return `${quem} contestou este desconto: ${p.motivo ?? ""}`;
+  return "";
+}
 
 // ——— lote 25 (10.8) ———
 
