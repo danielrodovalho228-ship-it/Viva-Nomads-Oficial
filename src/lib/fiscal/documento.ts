@@ -120,6 +120,8 @@ export const LINHA_FOTO_FORMATO = "Foto num formato que o PDF não abre: veja-a 
 /** E1261 PR 3: uma secção do dossiê — o título, as linhas, as fotos lado a lado, e o comprovante do item. */
 export interface SecaoDoPdf {
   titulo?: string;
+  /** O título riscado (o item retirado do dossiê, lote 25). */
+  tituloRiscado?: boolean;
   linhas?: string[];
   /** As fotos lado a lado, cada uma com a legenda por baixo ("Entrada", "Saída"). */
   fotos?: { legenda: string; foto: ArquivoDoDossie }[];

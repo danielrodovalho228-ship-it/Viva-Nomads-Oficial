@@ -154,7 +154,15 @@ export async function gerarPdf(c: ConteudoDocumento): Promise<Uint8Array> {
     }
   };
   for (const s of c.secoes ?? []) {
-    if (s.titulo) escrever(s.titulo, { font: negrito, size: 11.5, gap: 2 });
+    if (s.titulo) {
+      const yAntes = y;
+      escrever(s.titulo, { font: negrito, size: 11.5, gap: 2 });
+      // O item retirado (lote 25): o valor riscado — uma linha sobre o título, na primeira linha dele.
+      if (s.tituloRiscado && y < yAntes) {
+        const w = Math.min(negrito.widthOfTextAtSize(limpar(negrito, s.titulo), 11.5), largura);
+        page.drawLine({ start: { x: margem, y: yAntes + 3.5 }, end: { x: margem + w, y: yAntes + 3.5 }, thickness: 0.8, color: TINTA });
+      }
+    }
     for (const l of s.linhas ?? []) escrever(l, { size: 10.5 });
     if (s.fotos?.length) {
       const n = s.fotos.length;
