@@ -317,3 +317,16 @@ test("B5: a retirada do último contestado (F38) acaba a disputa: a proposta fic
   assert.equal(propostas()[0].status, "sem_efeito");
   assert.equal(semEfeito().length, 0);
 });
+
+test("dúvida 9: a imagem que o servidor não consegue limpar é um arquivo que não serve — o texto do documento inválido, e nada sobe", async () => {
+  como(MORADOR);
+  g.__e1248LimpezaFalha = true;
+  try {
+    const jpg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]);
+    assert.deepEqual(await resultado({ arquivo: jpg }), { ok: false, error: D.MSG_DOCUMENTO_DO_RESULTADO_INVALIDO });
+  } finally {
+    g.__e1248LimpezaFalha = false;
+  }
+  assert.equal(db.arquivos.size, 0);
+  assert.equal(linha().disputa_fim_em, null);
+});

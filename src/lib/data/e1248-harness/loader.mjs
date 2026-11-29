@@ -22,7 +22,8 @@ const STUBS = {
   "@/lib/data/admin-guard": `export async function ehAdmin() { return globalThis.__e1248EhEquipe === true; }`,
   "@/lib/qa/observador": `export async function recusaObservador() { return globalThis.__e1248Observador ?? null; }`,
   "@/lib/limites": `export const HORA = 3600; export const DIA = 86400; export async function consumirLimite() { return true; }`,
-  "@/lib/foto-reconversao": `export async function semMetadados(bytes) { (globalThis.__e1248Limpos ??= []).push(bytes.length); return bytes; }`,
+  // E1261 PR 3 (lote 35): __e1248LimpezaFalha faz a limpeza falhar (a imagem que o servidor não consegue reconverter).
+  "@/lib/foto-reconversao": `export async function semMetadados(bytes) { (globalThis.__e1248Limpos ??= []).push(bytes.length); return globalThis.__e1248LimpezaFalha ? null : bytes; }`,
   // E1261 PR 1: o fecho da conferência (R16) — grava fechada_em no banco falso e guarda o pedido (__e1248Fechadas).
   "@/lib/fiscal/conferencia-fechamento": `export async function fecharConferencia(admin, id, motivo) {
     (globalThis.__e1248Fechadas ??= []).push({ id, motivo });
