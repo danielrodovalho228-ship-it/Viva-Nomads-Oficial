@@ -7,6 +7,7 @@
   O resultado entra na mesma diasDeSuspensao do E1248 (prazos.ts), que soma os intervalos de todas as disputas.
   O relógio da disputa arquivada (pára no arquivamento, volta na retomada; lote 29) é do PR 4, com a prova dele.
 */
+import { brl } from "./devolucao-maquina.ts";
 
 export interface ItemDaDisputa {
   status: string;
@@ -39,4 +40,115 @@ export function intervaloDaDisputaDoDesconto(p: {
   // O meio-dia de Brasília: o dia de "hoje" não escorrega para o anterior na conta por dia de Brasília.
   const decididoEm = fim ?? (p.hoje ? `${p.hoje}T12:00:00-03:00` : null);
   return { contestadoEm: p.contestadoEm, decididoEm };
+}
+
+// ——— Os textos da disputa: lote 28, textos 1 a 5, na íntegra do coordenador ———
+// (copiados de respostas-coordenador-28-11-lote-28.md; em diferença, vale o ficheiro)
+
+
+type Papel = "dono" | "morador";
+const diaBR = (d: string) => d.slice(0, 10).split("-").reverse().join("/");
+const diaDeBrasilia = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date(iso));
+const oPapel = (p: Papel) => (p === "dono" ? "O proprietário" : "O morador");
+const doPapel = (p: Papel) => (p === "dono" ? "do proprietário" : "do morador");
+const doResultado = (s: "vistoriador" | "juizado") => (s === "vistoriador" ? "do vistoriador parceiro" : "do Juizado Especial");
+
+/** Texto 1: propor o acordo. */
+export const CAMPO_DA_PROPOSTA = "Valor total a devolver ao morador";
+export function textoAjudaDaProposta(p: { piso: number; caucao: number; devolvido: number }): string {
+  return `Entre ${brl(p.piso)}, a parte que ninguém discute, e ${brl(p.caucao)}, a caução inteira. Já devolvido: ${brl(p.devolvido)}.`;
+}
+export const BOTAO_ENVIAR_PROPOSTA = "Enviar a proposta";
+export function textoConfirmarProposta(p: { valor: number }): string {
+  return `Enviar a proposta de devolução total de ${brl(p.valor)}? Você não poderá retirá-la: ela vale até a outra parte aceitar ou recusar.`;
+}
+export function textoPropostaEnviada(p: { para: Papel }): string {
+  return `Proposta enviada. ${oPapel(p.para)} foi avisado.`;
+}
+
+/** Texto 2: a proposta aberta, por quem lê. */
+export function textoPropostaPropria(p: { valor: number; data: string; espera: Papel }): string {
+  return `A sua proposta: devolução total de ${brl(p.valor)}, enviada em ${diaBR(diaDeBrasilia(p.data))}. Aguardando a resposta ${doPapel(p.espera)}.`;
+}
+export function textoPropostaRecebida(p: { de: Papel; valor: number; data: string }): string {
+  return `${oPapel(p.de)} propôs um acordo: devolução total de ${brl(p.valor)}, enviada em ${diaBR(diaDeBrasilia(p.data))}.`;
+}
+export const BOTOES_DA_PROPOSTA = ["Aceitar o acordo", "Recusar e propor outro valor"] as const;
+
+/** Texto 3: aceitar e recusar. */
+export function textoConfirmarAceite(p: { valor: number }): string {
+  return `Aceitar o acordo de devolução total de ${brl(p.valor)}? A disputa se encerra, e isso não se desfaz.`;
+}
+export const TEXTO_ACORDO_ACEITO = "Acordo aceito. A disputa está encerrada.";
+export function textoConfirmarRecusa(p: { valor: number }): string {
+  return `Recusar a proposta de ${brl(p.valor)}? A disputa continua aberta, e a sua contraproposta vai a seguir.`;
+}
+export const TEXTO_PROPOSTA_RECUSADA = "Proposta recusada. A sua contraproposta foi enviada.";
+
+/** Texto 4: registrar o resultado. Os rótulos são os de SAIDAS_DA_DISPUTA (prazos.ts). */
+export const PERGUNTA_DO_RESULTADO = "De onde vem o resultado?";
+export const ROTULOS_DO_RESULTADO = { vistoriador: "Vistoriador parceiro", juizado: "Juizado Especial" } as const;
+export const CAMPO_DO_VALOR_DO_RESULTADO = "Valor total a devolver ao morador, pelo resultado";
+export const CAMPO_DO_DOCUMENTO_DO_RESULTADO = "Documento do resultado (laudo ou decisão, em PDF ou imagem)";
+export const BOTAO_REGISTRAR_RESULTADO = "Registrar o resultado";
+export function textoConfirmarResultado(p: { saida: "vistoriador" | "juizado"; valor: number }): string {
+  return `Registrar o resultado ${doResultado(p.saida)}: devolução total de ${brl(p.valor)}? A disputa se encerra, a outra parte é avisada e vê o documento, e isso não se desfaz.`;
+}
+export const TEXTO_RESULTADO_REGISTRADO = "Resultado registrado. A disputa está encerrada.";
+
+/** Texto 5: as recusas. */
+export function msgAbaixoDoPiso(p: { piso: number }): string {
+  return `O valor não pode ficar abaixo de ${brl(p.piso)}, a parte que ninguém discute.`;
+}
+export function msgAcimaDaCaucao(p: { caucao: number }): string {
+  return `O valor não pode passar da caução de ${brl(p.caucao)}.`;
+}
+export const MSG_JA_HA_PROPOSTA = "Já há uma proposta aberta. Aguarde a resposta, ou responda à que você recebeu.";
+export const MSG_PROPRIA = "Quem fez a proposta não pode aceitá-la.";
+export const MSG_JA_RESPONDIDA = "Esta proposta já foi respondida.";
+export const MSG_DISPUTA_ENCERRADA = "Esta disputa já foi encerrada.";
+export const MSG_RESULTADO_SEM_DOCUMENTO = "Anexe o documento do resultado (laudo ou decisão).";
+export const MSG_SO_AS_PARTES = "Só o proprietário e o morador deste contrato agem nesta disputa.";
+export const MSG_DESCONTOS_NAO_MUDAM = "Depois do acordo ou do resultado, os descontos não mudam mais: vale o valor registrado.";
+export const MSG_NAO_REGISTROU = "Não foi possível registrar agora. Tente de novo.";
+/** Lote 27, texto 13 (aprovado; o de src/components/caucao/parecer-dono.tsx): o arquivo que não subiu. */
+export const MSG_ARQUIVO_NAO_SUBIU = "Não foi possível enviar o arquivo. Confira o tamanho e tente de novo.";
+
+/**
+ * Lote 28, ponto 4 (F19): o valor do acordo e o do resultado são o total a devolver, da parte indiscutível à caução inteira,
+ * os dois incluídos; em centavos (mais de dois decimais não é dinheiro). Null: o valor serve.
+ */
+export function recusaDoValor(p: { valor: number; piso: number; caucao: number }): string | null {
+  if (!Number.isFinite(p.valor) || p.valor < 0 || Math.abs(Math.round(p.valor * 100) - p.valor * 100) > 1e-6) return msgAbaixoDoPiso({ piso: p.piso });
+  const c = Math.round(p.valor * 100);
+  if (c < Math.round(p.piso * 100)) return msgAbaixoDoPiso({ piso: p.piso });
+  if (c > Math.round(p.caucao * 100)) return msgAcimaDaCaucao({ caucao: p.caucao });
+  return null;
+}
+
+// ——— Os avisos 9 a 12 (secção 10.4, com o ajuste do lote 28: "devolução total de {valor}") ———
+
+/** Nos assuntos, "Caução" leva maiúscula (lote 27); nenhum leva número de documento. São todos normais. */
+export const ASSUNTOS_DA_DISPUTA = {
+  caucao_proposta_acordo: "Proposta de acordo na Caução",
+  caucao_acordo_registrado: "Acordo registrado",
+  caucao_proposta_recusada: "Proposta de acordo recusada",
+  caucao_resultado_registrado: "Resultado da disputa registrado",
+} as const;
+const PapelNoAviso = (p: Papel) => (p === "dono" ? "Proprietário" : "Morador");
+/** Aviso 9, à outra parte. */
+export function textoAvisoProposta(p: { de: Papel; valor: number }): string {
+  return `${PapelNoAviso(p.de)} propôs um acordo: devolução total de ${brl(p.valor)}. Aceite ou recuse no contrato.`;
+}
+/** Aviso 10, aos dois (a frase confirmada na íntegra no lote 29). */
+export function textoAvisoAcordo(p: { valor: number; devolverAte: string }): string {
+  return `O acordo foi registrado: a devolução total é de ${brl(p.valor)}, até ${diaBR(p.devolverAte)}. A disputa está encerrada.`;
+}
+/** Aviso 11, a quem propôs. */
+export function textoAvisoRecusada(p: { valor: number }): string {
+  return `A proposta de acordo de ${brl(p.valor)} foi recusada. A disputa continua aberta.`;
+}
+/** Aviso 12, à outra parte. */
+export function textoAvisoResultado(p: { de: Papel; saida: "vistoriador" | "juizado"; valor: number }): string {
+  return `${PapelNoAviso(p.de)} registrou o resultado ${doResultado(p.saida)}: devolução total de ${brl(p.valor)}. O documento está no contrato. A disputa está encerrada.`;
 }

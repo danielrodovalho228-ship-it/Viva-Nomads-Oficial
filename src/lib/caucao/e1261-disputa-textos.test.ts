@@ -73,6 +73,7 @@ test("F19: o valor vai da parte indiscutível à caução inteira, nos dois limi
   assert.equal(lim({ valor: 700, piso: 700, caucao: 1000 }), null, "no piso");
   assert.equal(lim({ valor: 1000, piso: 700, caucao: 1000 }), null, "na caução");
   assert.equal(lim({ valor: 850.5, piso: 700, caucao: 1000 }), null);
+  assert.equal(lim({ valor: 700.07, piso: 700, caucao: 1000 }), null, "os centavos que a vírgula flutuante não representa exatos (700.07 × 100)");
   assert.equal(lim({ valor: 699.99, piso: 700, caucao: 1000 }), (D.msgAbaixoDoPiso as (p: { piso: number }) => string)({ piso: 700 }));
   assert.equal(lim({ valor: 1000.01, piso: 700, caucao: 1000 }), (D.msgAcimaDaCaucao as (p: { caucao: number }) => string)({ caucao: 1000 }));
   assert.equal(lim({ valor: 0, piso: 0, caucao: 1000 }), null, "o desconto que cobre toda a caução: o piso é zero");
