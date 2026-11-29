@@ -49,3 +49,25 @@ export function termoDosItensDaDevolucao(p: { acertoId: string; caucao: number; 
 export function encerraSemDevolucaoNova(p: { valorDevido: number | null; total: number; n: number }): boolean {
   return p.n > 0 && prazosFicamDevolvidos({ valorDevido: p.valorDevido, total: p.total });
 }
+
+/**
+ * E1261 PR 4 (PRONTIDAO-E1261-PR4-v4, 3.1; lote 36, 1): o que é devido AGORA — o valor fixado pelo fim da disputa (acordo ou
+ * resultado); senão, a caução menos os descontos que contam (com a disputa aberta ou arquivada, é a parte indiscutível); menos
+ * o já devolvido e confirmado. Nunca negativo. Com zero, o motivo (lote 37, dúvida 4).
+ */
+export const MOTIVOS_DO_ZERO = {
+  disputa: "o que já foi devolvido cobre a parte que ninguém discute, e o resto depende da disputa",
+  completo: "a caução deste contrato já foi devolvida por inteiro",
+  zero: "os descontos cobrem a caução inteira",
+} as const;
+export type MotivoDoZero = keyof typeof MOTIVOS_DO_ZERO;
+export const msgSemValorADevolver = (motivo: string): string => `Não há valor a devolver agora: ${motivo}.`;
+
+export function devidoAgora(p: { caucao: number; itens: readonly Item[]; fim: FimDaDisputa; total: number }): { valor: number; motivo: MotivoDoZero | null } {
+  const emDisputa = !p.fim && p.itens.some((i) => i.status === "contestado");
+  const descontos = p.itens.filter((i) => i.status !== "retirado").reduce((s, i) => s + centavos(i.valor), 0);
+  const base = p.fim ? centavos(p.fim.valor) : Math.max(0, centavos(p.caucao) - descontos);
+  const falta = Math.max(0, base - centavos(p.total));
+  if (falta > 0) return { valor: falta / 100, motivo: null };
+  return { valor: 0, motivo: emDisputa ? "disputa" : base === 0 ? "zero" : "completo" };
+}
