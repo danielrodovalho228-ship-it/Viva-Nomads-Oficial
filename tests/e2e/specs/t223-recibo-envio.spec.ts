@@ -5,6 +5,8 @@ import { NO_LABORATORIO, adm, blocoSemValorMensal, apagarContas, criarConta, cri
 
 /*
   Vizinha do E1250 (ESPEC-E1250): o selo "Anulado" decide pela data; corre sem alteração.
+  Vizinha do E1265 (ORDEM-DUET 1462): desde a 0374, a gravação do envio (envio, enviado_em) dava 42501 na guarda do
+  documento; a 0376 repõe-na — este caso 1 prova-o pela tela; corre sem alteração.
 
   T223 — Complemento do recibo (coordenador, reteste do #872, 19/10), 390 e 1280 px. O laboratório sobe o Resend
   FALSO (scripts/lab/resend-falso.mjs, LAB_RESEND_URL): ele confere o e-mail como o Resend (remetente, destinatário,
