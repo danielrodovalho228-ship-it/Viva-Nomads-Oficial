@@ -83,7 +83,7 @@ begin
   -- Lote 36, 3: fora dos limites, a proposta fica sem efeito (a conta da caução mudou depois dela); o servidor avisa os dois.
   if v_proposta.valor < v_lim.piso or v_proposta.valor > v_lim.caucao then
     update public.caucao_propostas_acordo set status = 'sem_efeito', respondida_em = p_agora where id = v_proposta.id;
-    return jsonb_build_object('ok', false, 'motivo', 'fora_dos_limites', 'valor', v_proposta.valor, 'piso', v_lim.piso, 'caucao', v_lim.caucao);
+    return jsonb_build_object('ok', false, 'motivo', 'fora_dos_limites');
   end if;
   update public.caucao_propostas_acordo set status = 'aceita', respondida_em = p_agora, respondida_por = p_por where id = v_proposta.id;
   update public.caucao_disputa_arquivamentos set retomada_em = p_agora, retomada_papel = p_papel where contrato_id = p_contrato and retomada_em is null;
