@@ -399,7 +399,7 @@ begin
     else
       -- Lote 35, ponto B: a retirada sobe o piso; a proposta aberta que fica abaixo dele fica sem efeito (o servidor avisa os dois).
       select piso into v_piso from public.limites_da_disputa_caucao(new.contrato_id, new.id);
-      update public.caucao_propostas_acordo set status = 'sem_efeito', respondida_em = now() where contrato_id = new.contrato_id and status = 'aberta' and valor < v_piso;
+      update public.caucao_propostas_acordo set status = 'sem_efeito', respondida_em = now() where contrato_id = new.contrato_id and status = 'aberta' and valor <= v_piso;
     end if;
   end if;
   return new;
