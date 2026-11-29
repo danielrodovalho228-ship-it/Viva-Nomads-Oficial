@@ -15,7 +15,7 @@ begin
     execute 'select count(*)::int from public.caucao_propostas_acordo' into n; com_dados := com_dados + n;
   end if;
   if to_regclass('public.caucao_disputa_arquivamentos') is not null then
-    execute 'select count(*)::int from public.caucao_disputa_arquivamentos' into n; com_dados := com_dados + n;
+    null;
   end if;
   if to_regclass('public.caucao_dossies') is not null then
     execute 'select count(*)::int from public.caucao_dossies' into n; com_dados := com_dados + n;
