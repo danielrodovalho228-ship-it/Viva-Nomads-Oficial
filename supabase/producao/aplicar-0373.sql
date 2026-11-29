@@ -77,7 +77,7 @@ begin
   select parecer_em, aviso_parecer_em, respostas_em, devolvida_em into v_prazo from public.caucao_prazos where contrato_id = p_contrato for update;
   if not found or v_prazo.parecer_em is null or v_prazo.devolvida_em is not null then return jsonb_build_object('ok', false, 'motivo', 'sem_parecer'); end if;
   if v_prazo.respostas_em is not null then return jsonb_build_object('ok', false, 'motivo', 'ja_respondido'); end if;
-  if v_prazo.aviso_parecer_em is not null and p_agora >= v_prazo.aviso_parecer_em + interval '120 hours' then return jsonb_build_object('ok', false, 'motivo', 'fora_do_prazo'); end if;
+  if v_prazo.aviso_parecer_em is not null and p_agora > v_prazo.aviso_parecer_em + interval '120 hours' then return jsonb_build_object('ok', false, 'motivo', 'fora_do_prazo'); end if;
   -- A lista: cada resposta é de um item deste contrato; cada item que resta vem respondido, e ainda por responder.
   for v_item in select id, status from public.caucao_desconto_itens where contrato_id = p_contrato for update loop
     if v_item.status = 'retirado' then
