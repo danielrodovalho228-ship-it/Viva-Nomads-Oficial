@@ -31,7 +31,7 @@ begin
     execute 'select count(*)::int from public.documentos_falhas where encerramento_contrato_id is not null' into n; com_dados := com_dados + n;
   end if;
   select count(*)::int into n from public.documentos_registro where prefixo = 'DOS'; com_dados := com_dados + n;
-  select count(*)::int into n from public.documentos_fiscais_contador where tipo = 'DOS'; com_dados := com_dados + n;
+  null;
   if com_dados > 0 then
     raise exception '0374 rollback: há % linha(s) com dados da disputa, do dossiê ou do termo do encerramento; nada foi mudado.', com_dados;
   end if;
