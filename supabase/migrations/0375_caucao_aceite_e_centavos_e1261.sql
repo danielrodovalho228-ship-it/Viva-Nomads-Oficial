@@ -71,7 +71,6 @@ begin
   select id, papel, valor, status into v_proposta from public.caucao_propostas_acordo where id = p_proposta and contrato_id = p_contrato for update;
   if not found then return jsonb_build_object('ok', false, 'motivo', 'sem_proposta'); end if;
   -- Lote 38, 5: a sem efeito responde sem_efeito; a aceita ou a recusada, ja_respondida.
-  if v_proposta.status = 'sem_efeito' then return jsonb_build_object('ok', false, 'motivo', 'sem_efeito'); end if;
   if v_proposta.status <> 'aberta' then return jsonb_build_object('ok', false, 'motivo', 'ja_respondida'); end if;
   -- Lote 37: o valor guardado é sempre em centavos (numeric(12,2)); a conferência fica, igual nas três funções.
   if v_proposta.valor <> round(v_proposta.valor, 2) then
