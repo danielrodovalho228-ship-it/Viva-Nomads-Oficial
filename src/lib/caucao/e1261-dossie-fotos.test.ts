@@ -116,9 +116,9 @@ test("F32 e F36: o arquivo corrompido gera o dossiê na mesma, com a linha do fo
   assert.equal(larguras(bytes).length, 1, "só a foto boa entra como imagem");
 });
 
-test("a conversão do dossiê vive no servidor, sem dependência nova: o sharp que a casa já usa", () => {
+test("a conversão do dossiê vive no servidor, sem dependência nova: o sharp que a casa já importa (foto-reconversao.ts)", () => {
   const src = readFileSync("src/lib/caucao/dossie-fotos.ts", "utf8");
   assert.match(src, /from "sharp"/);
-  const pkg = JSON.parse(readFileSync("package.json", "utf8"));
-  assert.ok(pkg.dependencies?.sharp, "o sharp já é dependência");
+  assert.match(readFileSync("src/lib/foto-reconversao.ts", "utf8"), /from "sharp"/, "o molde da casa");
+  assert.doesNotMatch(src, /"use client"/);
 });

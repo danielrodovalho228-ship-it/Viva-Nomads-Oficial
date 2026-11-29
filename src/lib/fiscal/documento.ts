@@ -111,6 +111,24 @@ export interface CabecalhoDocumento {
   conferir: string;
 }
 
+/** E1261 PR 3: um arquivo das partes, já preparado no servidor para o PDF (src/lib/caucao/dossie-fotos.ts). */
+export type ArquivoDoDossie = { tipo: "imagem"; jpeg: Uint8Array } | { tipo: "pdf"; bytes: Uint8Array } | { tipo: "formato" };
+
+/** Lote 28: a imagem que o PDF não abre vira esta linha; o dossiê nunca falha por causa de uma foto. */
+export const LINHA_FOTO_FORMATO = "Foto num formato que o PDF não abre: veja-a no contrato";
+
+/** E1261 PR 3: uma secção do dossiê — o título, as linhas, as fotos lado a lado, e o comprovante do item. */
+export interface SecaoDoPdf {
+  titulo?: string;
+  linhas?: string[];
+  /** As fotos lado a lado, cada uma com a legenda por baixo ("Entrada", "Saída"). */
+  fotos?: { legenda: string; foto: ArquivoDoDossie }[];
+  /** A imagem entra no item; o PDF junta-se como páginas no fim, com a referência no item. */
+  comprovante?: { referencia: string; arquivo: ArquivoDoDossie } | null;
+  /** Linhas depois das fotos (a resposta do morador, o motivo). */
+  linhasDepois?: string[];
+}
+
 export interface ConteudoDocumento {
   /** Documentos registrados (Prompt 56): cabeçalho e rodapé comuns. */
   cabecalho?: CabecalhoDocumento;
@@ -120,6 +138,8 @@ export interface ConteudoDocumento {
   quadro: [string, string][];
   /** Parágrafos do corpo. */
   corpo: string[];
+  /** E1261 PR 3: secções com imagens (o dossiê), desenhadas depois do corpo. */
+  secoes?: SecaoDoPdf[];
   rodape: string[];
 }
 
