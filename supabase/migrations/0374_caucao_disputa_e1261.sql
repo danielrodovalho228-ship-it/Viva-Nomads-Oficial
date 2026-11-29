@@ -343,7 +343,7 @@ begin
   end if;
   -- Lote 35, ponto B: o valor do resultado, de novo, debaixo da trava.
   select caucao, piso into v_lim from public.limites_da_disputa_caucao(p_contrato);
-  if p_valor < v_lim.piso or p_valor > v_lim.caucao then return jsonb_build_object('ok', false, 'motivo', 'fora_dos_limites'); end if;
+  if p_valor < v_lim.piso then return jsonb_build_object('ok', false, 'motivo', 'fora_dos_limites'); end if;
   update public.caucao_propostas_acordo set status = 'sem_efeito', respondida_em = p_agora where contrato_id = p_contrato and status = 'aberta' returning id into v_sem_efeito;
   update public.caucao_disputa_arquivamentos set retomada_em = p_agora, retomada_papel = p_papel where contrato_id = p_contrato and retomada_em is null;
   v_retomada := found;
