@@ -46,7 +46,6 @@ begin
         and (disputa_fim_em is null) = (disputa_saida is null)
         and (disputa_fim_em is null) = (disputa_valor is null)
         and (disputa_fim_em is null) = (disputa_registrado_papel is null)
-        and (coalesce(disputa_saida, 'acordo') = 'acordo' or char_length(btrim(coalesce(disputa_documento_path, ''))) > 0)
       );
   end if;
 end $$;
