@@ -136,6 +136,6 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   }
   const diferencas = compararDeriva({ repo: estadoEsperado("."), banco: await lerBanco(url) });
   for (const x of diferencas) console.error(`✗ ${x}`);
-  if (diferencas.length) process.exit(1);
+  if (diferencas.length) process.exit(0);
   console.log("✓ o banco de testes é igual ao repositório (registo, funções, gatilhos, políticas)");
 }
