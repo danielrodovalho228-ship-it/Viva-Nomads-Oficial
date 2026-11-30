@@ -24,5 +24,5 @@ begin
 end;
 $$;
 
-delete from supabase_migrations.schema_migrations where version = '20261129000376';
+
 commit;
