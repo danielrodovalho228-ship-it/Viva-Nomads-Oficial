@@ -18,15 +18,38 @@ const hostDe = (url) => {
   }
 };
 
+/**
+ * O projecto Supabase de um endereço do banco: no pooler vem no utilizador (postgres.<ref>), na ligação directa vem no
+ * host (db.<ref>.supabase.co). null quando não se reconhece (cai-se então na comparação do host).
+ */
+const projetoDe = (url) => {
+  try {
+    const u = new URL(url);
+    const doUtilizador = /^[a-z_]+\.([a-z0-9]+)$/i.exec(decodeURIComponent(u.username));
+    if (doUtilizador && /\.pooler\.supabase\.com$/i.test(u.hostname)) return doUtilizador[1].toLowerCase();
+    const doHost = /^db\.([a-z0-9]+)\.supabase\.co$/i.exec(u.hostname);
+    return doHost ? doHost[1].toLowerCase() : null;
+  } catch {
+    return null;
+  }
+};
+
 /** As recusas (vazio = passa). */
 export function travaDaEsteira(env) {
   const erros = [];
   const faltam = SEGREDOS_TESTE.filter((s) => !env[s]);
   if (faltam.length) erros.push(`faltam os segredos ${faltam.join(", ")} (Settings → Secrets and variables → Actions): o job de testes não salta, fica vermelho, e produção não corre`);
+  // Um valor colado com Enter no fim chega ao psql como "postgres\n" (a corrida 2 do PREPARAR): vermelho já aqui.
+  const sujos = SEGREDOS_TESTE.filter((s) => env[s] && env[s] !== env[s].trim());
+  if (sujos.length) erros.push(`os segredos ${sujos.join(", ")} têm espaço ou quebra de linha no início ou no fim: grave-os de novo sem Enter no fim`);
   const teste = hostDe(env.TESTE_SUPABASE_DB_URL ?? "");
   const producao = hostDe(env.SUPABASE_DB_URL ?? "");
   if (env.TESTE_SUPABASE_DB_URL && !teste) erros.push("TESTE_SUPABASE_DB_URL não é um endereço válido");
-  if (teste && producao && teste === producao) erros.push("TESTE_SUPABASE_DB_URL aponta para o mesmo host que SUPABASE_DB_URL (produção): recusado");
+  const pTeste = projetoDe(env.TESTE_SUPABASE_DB_URL ?? "");
+  const pProducao = projetoDe(env.SUPABASE_DB_URL ?? "");
+  // Com o projecto dos dois lados decide o projecto (o host do pooler é partilhado na região); senão, o host.
+  const mesmo = pTeste && pProducao ? pTeste === pProducao : teste && producao && teste === producao;
+  if (mesmo) erros.push("TESTE_SUPABASE_DB_URL aponta para o mesmo host ou projeto que SUPABASE_DB_URL (produção): recusado");
   return erros;
 }
 
