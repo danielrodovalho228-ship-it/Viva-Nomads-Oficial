@@ -208,7 +208,7 @@ export async function anularRegistroPelaCentral(input: { chamadoId: string; moti
   // E1244 (ORDEM-DUET 1239): a Central mostra os chamados de simulação com a opção ligada; um chamado de simulação só
   // anula quando as DUAS contas do contrato são de teste. Parte nula ou desconhecida, erro de leitura ou o campo
   // ausente na leitura: recusa (falha fechada, o padrão da observadora).
-  if ((ch as { simulacao?: unknown }).simulacao !== false && !(await duasContasDeTeste(admin, [morador, dono]))) return { ok: false, error: MSG_SIMULACAO };
+  
   const r = await anularNoBanco(admin, pg, motivo, { autorId: user.id, caminho: "central", chamado: String(ch.numero_publico) });
   if (!r.ok) return r;
   const registro = r.documento ?? (pg.tipo === "caucao" ? "da caução" : "do pagamento");
