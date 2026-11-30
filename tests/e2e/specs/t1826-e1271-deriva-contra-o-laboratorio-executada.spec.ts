@@ -17,7 +17,7 @@ test.describe("T1826 — a guarda de deriva contra o laboratório @E1271", () =>
 
   test("A5: o banco do laboratório é igual ao repositório (registo, funções, gatilhos, políticas)", async () => {
     const r = spawnSync(process.execPath, ["scripts/teste/deriva.mjs"], { env: { ...process.env, TESTE_SUPABASE_DB_URL: DB }, encoding: "utf8" });
-    console.log("[t1826]", JSON.stringify({ status: r.status, saida: r.stdout.trim(), diferencas: r.stderr.trim().split("\n").slice(0, 40) }));
+    console.log("[t1826]", JSON.stringify({ status: r.status, saida: r.stdout.trim(), diferencas: r.stderr.trim().split("\n") }));
     expect(r.stderr.trim()).toBe("");
     expect(r.status).toBe(0);
     expect(r.stdout).toContain("o banco de testes é igual ao repositório");

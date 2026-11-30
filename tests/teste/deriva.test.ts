@@ -76,3 +76,26 @@ test("o estado esperado do repositório real: migrações + o alinhamento com pr
   assert.ok(e.politicas.has('politica:garantias."catalogo de garantias e publico"'), "a política do alinhar-producao");
   assert.ok(e.gatilhos.has("trigger messages_mask_contact on public.messages"));
 });
+
+// O primeiro Lab (head 636061f05, run 46472220070) deu três classes de falso alarme; cada uma fica travada aqui.
+test("Lab 1 — o nome de uma política entre aspas guarda as maiúsculas no banco; o repositório lê-o em minúsculas: não é deriva", () => {
+  const r = { ...repo, politicas: new Set([...repo.politicas, 'politica:profiles."users can view own profile"']) };
+  const b = banco();
+  b.politicas.push('politica:profiles."Users can view own profile"');
+  assert.deepEqual(compararDeriva({ repo: r, banco: b }), []);
+});
+
+test("Lab 1 — um drop table leva consigo os gatilhos e as políticas da tabela (0089: reviews, property_reviews, avaliacoes)", () => {
+  const e = estadoEsperado(".");
+  assert.ok(!e.politicas.has('politica:reviews."avaliações públicas"'), "reviews caiu na 0089");
+  assert.ok(!e.politicas.has('politica:property_reviews."avaliações de imóvel públicas"'), "property_reviews caiu na 0089");
+  assert.ok(!e.gatilhos.has("trigger trg_avaliacao_valida on public.avaliacoes"), "o gatilho da avaliacoes antiga caiu com ela");
+});
+
+test("Lab 1 — as políticas que a 0253 cria por format() (qa_observador: nao escreve) são declaradas, não deriva; outra a mais continua vermelha", () => {
+  const b = banco();
+  b.politicas.push('politica:agentes."qa_observador: nao escreve (insert)"', 'politica:fotografos."qa_observador: nao escreve (delete)"');
+  assert.deepEqual(compararDeriva({ repo, banco: b }), []);
+  b.politicas.push('politica:agentes."qa_observador: escreve tudo"');
+  assert.ok(compararDeriva({ repo, banco: b }).some((m) => m.includes("escreve tudo")));
+});
