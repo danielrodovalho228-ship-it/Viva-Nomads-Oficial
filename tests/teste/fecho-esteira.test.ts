@@ -130,7 +130,9 @@ test("fecho — nenhum passo engole um erro (|| true, exit 0, continue-on-error)
     const nome = s.name ?? s.uses;
     assert.equal(s["continue-on-error"], undefined, `${nome}: continue-on-error`);
     if (!s.run) continue;
-    assert.doesNotMatch(s.run, /\|\|\s*(true|:)\s*$/m, `${nome}: termina em || true`);
+    // Comparação com o fecho exacto da Pista 3 (ORDEM-DUET 1517): "|| true" em qualquer ponto da linha, e "; true" no fim.
+    assert.doesNotMatch(s.run, /\|\|\s*(true|:|exit 0)\b/, `${nome}: || true`);
+    assert.doesNotMatch(s.run, /;\s*(true|:|exit 0)\s*$/m, `${nome}: ; true no fim`);
     assert.doesNotMatch(s.run, /\bexit 0\b/, `${nome}: exit 0`);
     assert.doesNotMatch(s.run, /\bset \+e\b/, `${nome}: set +e`);
     assert.doesNotMatch(s.run, /(echo|printf|cat)\b[^\n|]*\$\{?TESTE_/, `${nome}: imprime um segredo TESTE_*`);
@@ -169,6 +171,16 @@ test("fecho A1b/A7 — o caminho vermelho das CLIs: a trava e a fumaça saem com
   assert.ok(!mesmoHost.stderr.includes("h.exemplo") && !mesmoHost.stdout.includes("h.exemplo"), "sem imprimir o host");
   const fumaca = spawnSync(process.execPath, ["scripts/teste/fumaca.mjs"], { env: { ...limpo, TESTE_SUPABASE_URL: "http://127.0.0.1:1", TESTE_SUPABASE_ANON_KEY: "k" }, encoding: "utf8" });
   assert.notEqual(fumaca.status, 0, "A7-m3: a fumaça sem resposta");
+  assert.match(fumaca.stderr, /::error::fumaça/);
+  // Do fecho da Pista 3: a API responde 500 com uma lista — a CLI sai ≠ 0 (fetch substituído antes de carregar a CLI).
+  const cli = `${process.cwd()}/scripts/teste/fumaca.mjs`;
+  const com500 = spawnSync(
+    process.execPath,
+    ["--input-type=module", "-e", `globalThis.fetch = async () => new Response("[]", { status: 500 }); process.argv[1] = ${JSON.stringify(cli)}; await import(${JSON.stringify(`file://${cli}`)});`],
+    { env: { ...limpo, TESTE_SUPABASE_URL: "https://t.invalid", TESTE_SUPABASE_ANON_KEY: "k" }, encoding: "utf8" },
+  );
+  assert.notEqual(com500.status, 0, "a fumaça com 500");
+  assert.match(com500.stderr, /::error::fumaça: a leitura pública respondeu 500/);
   const deriva = spawnSync(process.execPath, ["scripts/teste/deriva.mjs"], { env: limpo, encoding: "utf8" });
   assert.notEqual(deriva.status, 0, "a deriva sem banco");
 });
