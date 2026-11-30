@@ -528,6 +528,32 @@ test("a conta observadora e o chamado de simulação seguem as guardas do E1229"
   assert.equal(acerto(id).central_decisao ?? null, null);
 });
 
+// E1246 REABERTO (ORDEM-DUET 1471): a conta de QA nunca decide dinheiro na Central — a devolução contestada também. O
+// perfil tem as colunas REAIS da qa-muse-1 de produção (role admin, qa_admin, qa_leitor falso, is_teste) no banco falso,
+// e a guarda nova lê-as de verdade (não há dublê dela no arnês).
+test("E1246 reaberto: (a) qa_admin, (b) qa_leitor e (c) a porta de QA não decidem a devolução; (d) a equipe decide", async () => {
+  const MSG_QA = "Esta é uma conta de QA: ela não decide dinheiro na Central. A decisão fica para alguém da equipe.";
+  for (const [nome, perfil, porta] of [
+    ["(a) a qa-muse-1", { role: "admin", qa_admin: true, qa_leitor: false, is_teste: true }, false],
+    ["(b) o leitor de QA", { role: "admin", qa_admin: false, qa_leitor: true, is_teste: true }, false],
+    ["(c) a porta de QA", { role: "admin", qa_admin: false, qa_leitor: false, is_teste: true }, true],
+  ] as const) {
+    const { id, chamadoId } = await disputa();
+    db.banco.profiles = db.banco.profiles.filter((x) => x.id !== EQUIPE);
+    db.banco.profiles.push({ id: EQUIPE, full_name: "Equipe", ...perfil });
+    db.banco.qa_entradas = porta ? [{ id: 1, usuario_id: EQUIPE, tipo: "teste", ip_hash: "x" }] : [];
+    const r = await decidir({ chamadoId, decisao: "confirmada" });
+    assert.deepEqual(r, { ok: false, error: MSG_QA }, nome);
+    assert.equal(acerto(id).central_decisao ?? null, null, nome);
+  }
+  const { id, chamadoId } = await disputa();
+  db.banco.profiles = db.banco.profiles.filter((x) => x.id !== EQUIPE);
+  db.banco.profiles.push({ id: EQUIPE, full_name: "Equipe", role: "admin", qa_admin: false, qa_leitor: false, is_teste: false });
+  db.banco.qa_entradas = [];
+  assert.equal((await decidir({ chamadoId, decisao: "confirmada" })).ok, true, "(d) a equipe");
+  assert.equal(acerto(id).central_decisao, "confirmada");
+});
+
 test("com o prazo do anexo a correr e sem comprovante, a equipe ainda não decide", async () => {
   const { id, chamadoId } = await disputa({ comAnexo: false });
   const r = await decidir({ chamadoId, decisao: "nao_confirmada", motivo: "Sem prova." });
