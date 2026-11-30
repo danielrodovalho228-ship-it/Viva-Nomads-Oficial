@@ -17,6 +17,7 @@ export const TEXTOS = {
   cnpjPontuado: "o CNPJ da empresa é 12.345.678/0001-95, pode conferir",
   cpf: "meu CPF é 529.982.247-25",
   limpo: "Fiquei no apto 302, nota 10 para a estadia.",
+  telefone: "me chama no 11 98765-4321 depois",
 } as const;
 export type Rotulo = keyof typeof TEXTOS;
 export type Resultados = Record<"avaliacao" | "parceiro" | "resposta" | "chat", Record<Rotulo, string>> & {

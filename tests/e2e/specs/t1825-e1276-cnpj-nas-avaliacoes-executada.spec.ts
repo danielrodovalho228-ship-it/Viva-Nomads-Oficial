@@ -68,4 +68,11 @@ test.describe("T1825 — o CNPJ nas avaliações e no chat, executado @E1276", (
     expect(r.chatCorpo.cnpjDigitos, "o corpo gravado, como sai hoje").toBe(TEXTOS.cnpjDigitos);
     expect(r.chatCorpo.limpo, "o texto limpo também sai igual").toBe(TEXTOS.limpo);
   });
+
+  // A mask_contact na cadeia do gatilho do chat (ORDEM-DUET 1509): o telefone não é recusado, é gravado mascarado. Tirar a
+  // máscara do gatilho, ou mudá-la, é decisão, não efeito colateral.
+  test("(g) o chat grava o telefone mascarado pela mask_contact, como hoje", () => {
+    expect(r.chat.telefone, "não é recusado").toBe("gravada");
+    expect(r.chatCorpo.telefone, "o corpo gravado, como sai hoje").toBe("me chama no 🔒 [contato protegido] depois");
+  });
 });
