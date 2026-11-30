@@ -22,7 +22,7 @@ export async function recusaQaNoDinheiro(userId: string | null | undefined): Pro
     const { data: entradas, error: eEntradas } = await admin.from("qa_entradas").select("id").eq("usuario_id", userId).limit(1);
     if (eEntradas) return MSG_SEM_LEITURA;
     const p = (perfil ?? {}) as { qa_admin?: boolean | null; qa_leitor?: boolean | null };
-    return decidirQaNoDinheiro({ qaAdmin: p.qa_admin === true, qaLeitor: p.qa_leitor === true, entrouPelaPortaQa: ((entradas ?? []) as unknown[]).length > 0 });
+    return decidirQaNoDinheiro({ qaAdmin: p.qa_admin === true, qaLeitor: p.qa_leitor === true, entrouPelaPortaQa: false });
   } catch {
     return MSG_SEM_LEITURA;
   }
