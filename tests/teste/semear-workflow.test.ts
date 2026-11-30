@@ -100,3 +100,21 @@ test("a fumaça do elenco: a equipe e uma persona entram por senha e lêem o pr�
   const semPerfil = async (url: string) => (url.includes("/auth/v1/token") ? new Response(JSON.stringify({ access_token: "tok" }), { status: 200 }) : new Response("[]", { status: 200 }));
   assert.ok((await fumacaDoElenco({ url: "https://t.supabase.co", chave: "anon", senha: "s", fetch: semPerfil })).length >= 2);
 });
+
+test("S11 — o CLI do Auth com o endereço certo e sem token: sai ≠ 0, nomeia o token, sem chamar a API", () => {
+  const r = spawnSync(process.execPath, ["scripts/teste/auth-teste.mjs"], { env: { PATH: process.env.PATH ?? "", TESTE_SUPABASE_URL: "https://abc123.supabase.co" } as unknown as NodeJS.ProcessEnv, encoding: "utf8", timeout: 20000 });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /::error::Auth: falta TESTE_SUPABASE_ACCESS_TOKEN/);
+  assert.doesNotMatch(r.stderr, /API de gestão/, "não chega a chamar a API");
+});
+
+test("a fumaça (CLI) entra com o elenco: leitura pública verde e login recusado → sai ≠ 0 nomeando a equipe", () => {
+  const cli = `${process.cwd()}/scripts/teste/fumaca.mjs`;
+  const r = spawnSync(
+    process.execPath,
+    ["--input-type=module", "-e", `globalThis.fetch = async (u) => String(u).includes("/auth/v1/token") ? new Response("{}", { status: 400 }) : new Response("[]", { status: 200 }); process.argv[1] = ${JSON.stringify(cli)}; await import(${JSON.stringify(`file://${cli}`)});`],
+    { env: { PATH: process.env.PATH ?? "", TESTE_SUPABASE_URL: "https://t.invalid", TESTE_SUPABASE_ANON_KEY: "k", TESTE_SENHA: "s" } as unknown as NodeJS.ProcessEnv, encoding: "utf8" },
+  );
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /::error::fumaça: equipe\.decide@teste\.vivanomads\.test não entra por senha/);
+});
