@@ -51,6 +51,8 @@ type Estado = {
   /** A leitura das marcas de QA falha (o perfil da sessão, ou qa_entradas): a guarda do dinheiro falha FECHADA. */
   perfilDaSessaoFalha: boolean;
   qaEntradasFalha: boolean;
+  /** A leitura das marcas de QA LANÇA (throw), em vez de devolver o erro (ORDEM-DUET 1473, N5c). */
+  perfilDaSessaoLanca: boolean;
   teste: Set<string>;
   /** E1246 (O3/O3b): uma das partes do contrato não se lê (nula). */
   semMorador: boolean;
@@ -116,6 +118,7 @@ function consulta(tabela: string, comoSessao: boolean) {
       // ORDEM-DUET 1471: as colunas REAIS do perfil (role, qa_admin, qa_leitor, is_teste), projetadas pelo select — um falso
       // que só respondia qa_admin escondeu o qa_leitor e deixou passar a qa-muse-1.
       if (filtros.id && E.perfilDaSessaoFalha && sel?.includes("qa_leitor")) return { data: null, error: { message: "falha simulada" } };
+      if (filtros.id && E.perfilDaSessaoLanca && sel?.includes("qa_leitor")) throw new Error("a leitura lançou");
       if (filtros.id) return { data: projetar({ role: "admin", qa_admin: E.observador, qa_leitor: E.qaLeitor, is_teste: E.teste.has(String(filtros.id)) }, sel), error: null };
       const ids = (filtros["in:id"] as string[] | undefined) ?? [];
       if (E.perfisFalham) return { data: null, error: { message: "falha simulada" } };
@@ -188,6 +191,7 @@ function cenario(o: { tipo?: "aluguel" | "caucao"; confirmado?: boolean; anulado
     portaQa: false,
     perfilDaSessaoFalha: false,
     qaEntradasFalha: false,
+    perfilDaSessaoLanca: false,
     teste: new Set<string>(),
     semMorador: false,
     semDono: false,
@@ -522,6 +526,13 @@ test("25d. (E1246 reaberto) sem conseguir ler as marcas de QA (o perfil ou a por
     assert.deepEqual(await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO }), { ok: false, error: "Não foi possível conferir a permissão agora. Tente de novo." }, falha);
     naoAnulou();
   }
+});
+
+test("25e. (E1246 reaberto; ORDEM-DUET 1473, N5c) a leitura das marcas de QA LANÇA (throw): a decisão de dinheiro não segue (falha fechada)", async () => {
+  cenario({ confirmado: true, quem: EQUIPE, equipe: true });
+  E.perfilDaSessaoLanca = true;
+  assert.deepEqual(await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO }), { ok: false, error: "Não foi possível conferir a permissão agora. Tente de novo." });
+  naoAnulou();
 });
 
 test("25c. (E1246 reaberto) (d) a equipe, sem nenhuma marca de QA, num contrato de teste: anula, como a 6b provou", async () => {
