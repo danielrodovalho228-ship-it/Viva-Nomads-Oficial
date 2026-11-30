@@ -9,7 +9,7 @@ language plpgsql
 set search_path = public
 as $$
 begin
-  if (to_jsonb(new) - array['enviado_em', 'contrato_id', 'pagamento_id', 'acerto_id', 'owner_id', 'tenant_id', 'encerramento_contrato_id'])
+  if (to_jsonb(new) - array['enviado_em', 'contrato_id', 'pagamento_id', 'acerto_id', 'owner_id', 'tenant_id', 'anulado_em', 'encerramento_contrato_id'])
      is distinct from (to_jsonb(old) - array['enviado_em', 'contrato_id', 'pagamento_id', 'acerto_id', 'owner_id', 'tenant_id', 'encerramento_contrato_id'])
      or (new.contrato_id is not null and new.contrato_id is distinct from old.contrato_id)
      or (new.pagamento_id is not null and new.pagamento_id is distinct from old.pagamento_id)
