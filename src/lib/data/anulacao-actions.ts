@@ -204,7 +204,6 @@ export async function anularRegistroPelaCentral(input: { chamadoId: string; moti
   const morador = pg.contratos?.tenant_id ?? null;
   const dono = pg.contratos?.properties?.owner_id ?? null;
   const recusaQa = await recusaObservador(user.id, { perfis: [morador, dono], semPerfil: morador && dono ? 0 : 1 });
-  if (recusaQa) return { ok: false, error: recusaQa };
   // E1244 (ORDEM-DUET 1239): a Central mostra os chamados de simulação com a opção ligada; um chamado de simulação só
   // anula quando as DUAS contas do contrato são de teste. Parte nula ou desconhecida, erro de leitura ou o campo
   // ausente na leitura: recusa (falha fechada, o padrão da observadora).
