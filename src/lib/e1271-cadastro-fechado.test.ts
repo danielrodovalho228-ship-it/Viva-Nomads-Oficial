@@ -213,3 +213,32 @@ test("as rotas usam as peças: o código chama codigoSimulado; a porta de QA usa
   assert.match(qa, /if \(!qaPodeCriarConta\(email, process\.env\.QA_EMAIL_PADRAO\)\) return recusa\("padrao"\);/);
 });
 
+// ORDEM-DUET 1522: a deteção única também no resolvedor de DNS do laboratório; o domínio de testes existe para ele.
+test("S12 — resolvedorPadrao usa o mesmo emProducao() (deteção única) e continua a recusar o simulado em produção", async () => {
+  const { resolvedorPadrao, resolvedorLab } = await import("./email-dominio-dns.ts");
+  assert.match(readFileSync(join(RAIZ, "src/lib/email-dominio-dns.ts"), "utf8"), /env\.LAB_DNS_SIMULADO === "on" && !emProducao\(env\)/);
+  assert.equal(resolvedorPadrao({ LAB_DNS_SIMULADO: "on", VERCEL_ENV: "preview" }), resolvedorLab);
+  assert.notEqual(resolvedorPadrao({ LAB_DNS_SIMULADO: "on", VERCEL_ENV: "production" }), resolvedorLab);
+  assert.equal(emProducao({ VERCEL_ENV: "production" }), true);
+  assert.equal(emProducao({ VERCEL_ENV: "preview" }), false);
+});
+
+test("o resolvedor do laboratório conhece o domínio de testes (sem isso o elenco não recebia o código)", async () => {
+  const { dominioExiste, resolvedorLab } = await import("./email-dominio-dns.ts");
+  assert.equal(await dominioExiste(DOMINIO_TESTE, resolvedorLab), true);
+  assert.equal(await dominioExiste(`x${DOMINIO_TESTE}`, resolvedorLab), false);
+});
+
+test("S8b-c2 (ORDEM-DUET 1522) — com a conta VIZINHA ana@exemplo.test.br a existir, pedir Ana@exemplo.test não liga nada", async () => {
+  fechar();
+  for (const pedido of ["Ana@exemplo.test", " ana@exemplo.test ", "ANA@EXEMPLO.TEST", "ana@exemplo.test%", "ana@exemplo.test_br"]) {
+    const { admin, chamadas } = adminFalso(["ana@exemplo.test.br"]);
+    const r = await linkMagicoParaContaExistente(admin, pedido);
+    assert.equal(r.semConta, true, JSON.stringify(pedido));
+    assert.deepEqual(chamadas, [], JSON.stringify(pedido));
+  }
+  // E a vizinha, pedida com caixa e espaços diferentes, recebe (S8b-c1).
+  const { admin, chamadas } = adminFalso(["ana@exemplo.test.br"]);
+  assert.equal((await linkMagicoParaContaExistente(admin, " Ana@Exemplo.Test.BR ")).semConta, false);
+  assert.equal(chamadas.length, 1);
+});
