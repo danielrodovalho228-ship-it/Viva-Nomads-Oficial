@@ -116,3 +116,9 @@ test("a condição de ambiente é única: noindexGlobal e regrasDoRobots usam fo
   assert.match(robots, /if \(foraDeProducaoNaVercel\(env\)\) return/);
   for (const [nome, t] of [["next.config.ts", cfg], ["robots-regras.ts", robots]]) assert.doesNotMatch(t, /VERCEL_ENV !== "production"/, `${nome}: sem cópia da condição`);
 });
+
+// A mordida da Pista 3 (até 4c985cc12): U3 — o robots nunca lê o VERCEL_ENV por si (qualquer grafia); só pela fonte única.
+test("F-U3 — o ficheiro das regras do robots não lê VERCEL_ENV de forma nenhuma (sem comentários)", async () => {
+  const { fonteSemComentarios } = await import("../lib/fonte-sem-comentarios.ts");
+  assert.doesNotMatch(fonteSemComentarios(readFileSync("src/lib/seo/robots-regras.ts", "utf8")), /VERCEL_ENV/);
+});
