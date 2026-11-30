@@ -234,6 +234,16 @@ test("B35 — chamadores que são políticas, views e a aplicação: recusa nome
   ok(r("-- chamadores: public.contem_documento(text) ← politica:contratos.contratos_leem, view:v_docs, rpc:src/lib/doc.ts\n"));
 });
 
+test("B35b — a política com o nome entre aspas (espaços, dois pontos, vírgula) e noutro esquema conta como chamadora", () => {
+  const base = CD + `create policy "docs: partes, só leitura" on storage.objects for select using (public.contem_documento(name) is not null);\n`;
+  const r = (linha: string) => repo({ "supabase/migrations/0050_base.sql": base, ...nova("0101", baseCD + linha + CD2, CD) });
+  recusa(r(""), /politica:storage\.objects\."docs: partes, só leitura"/);
+  ok(r(`-- chamadores: public.contem_documento(text) ← politica:storage.objects."docs: partes, só leitura"\n`));
+  // a política apagada deixa de chamar
+  const apagada = base + `drop policy if exists "docs: partes, só leitura" on storage.objects;\n`;
+  ok(repo({ "supabase/migrations/0050_base.sql": apagada, ...nova("0101", baseCD + CD2, CD) }));
+});
+
 // ── Emenda 1: a sobrecarga ────────────────────────────────────────────────────────────────────────────────────────
 test("B8/B30/B31 — a sobrecarga nova declara o destino da antiga", () => {
   const F_INT = fn("f", "  return 1;", "n integer");
@@ -267,6 +277,14 @@ test("B34 — o gatilho recriado sem o 'or delete' ou sem o when: recusa nomeand
   recusa(r(`${decl}drop trigger if exists t_ret on public.r;\n${T2}`), /removida sem declaração: trigger t_ret on public\.r "create trigger t_ret before update of status or delete on public\.r"/);
 });
 
+test("B34b — o gatilho e a função refeitos DENTRO de um bloco do $$ … $$ contam igual (não há atalho)", () => {
+  const T1 = `create trigger t_ret before update on public.r for each row execute function public.f();\n`;
+  const dentro = `do $$\nbegin\n  if not exists (select 1 from pg_trigger where tgname = 't_ret') then\n    create trigger t_ret before delete on public.r for each row execute function public.f();\n  end if;\n  create or replace function public.f() returns integer language plpgsql as $f$ begin return 9; end; $f$;\nend\n$$;\n`;
+  const e = erros(repo({ "supabase/migrations/0050_base.sql": F1 + T1, ...nova("0101", dentro, F1) }));
+  assert.ok(e.some((m) => /recria o gatilho t_ret on public\.r sem declarar a base/.test(m)), e.join("\n"));
+  assert.ok(e.some((m) => /redefine public\.f\(\) sem declarar a base/.test(m)), e.join("\n"));
+});
+
 // ── A normalização ────────────────────────────────────────────────────────────────────────────────────────────────
 test("B36 — o -- dentro de aspas não é comentário: duas versões que só diferem nele têm hashes diferentes", () => {
   const a = fn("g", "  return length('a -- b');");
@@ -295,7 +313,7 @@ test("o repositório real passa, e a lista congelada é o retrato de hoje (até 
   assert.equal(congeladas.ate, "0376");
   assert.deepEqual(congeladas.rpc_nao_literais, [], "o levantamento: nenhum rpc( não literal em src/");
   assert.deepEqual(retrato({ raiz: ".", limite: "0376" }), { ate: "0376", funcoes: congeladas.funcoes, gatilhos: congeladas.gatilhos, rpc_nao_literais: [] });
-  assert.equal(congeladas.funcoes.length, 71, "71 redefinições até à 0376");
+  assert.equal(congeladas.funcoes.length, 77, "77 redefinições até à 0376 (as 71 do levantamento + 6 drop+create na mesma migração)");
   assert.equal(congeladas.gatilhos.length, 5, "5 gatilhos recriados até à 0376");
   assert.deepEqual(verificar({ raiz: ".", limite: "0376", congeladas }), []);
 });
