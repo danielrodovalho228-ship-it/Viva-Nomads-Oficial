@@ -17,7 +17,7 @@ export type PapelRecibos = "dono" | "morador";
 
 const COLUNAS =
   "id, tipo, numero, valor, encargos, periodo_inicio, periodo_fim, criado_em, contrato_id, owner_id, tenant_id, locador_nome, locador_doc, " +
-  "locatario_nome, locatario_doc, imovel_endereco, anulado_em, pagamentos_bloco(data_pagamento), contratos!contrato_id(property_id, properties(id, title))";
+  "locatario_nome, locatario_doc, imovel_endereco, anulado_em, pagamentos_bloco(data_pagamento), contratos(property_id, properties(id, title))";
 
 interface Linha {
   id: string;
