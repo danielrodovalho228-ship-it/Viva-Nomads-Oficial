@@ -27,6 +27,7 @@ function bancoFalso(inicial: string[] = []) {
   const contratos: { id: string; property_id: string; tenant_id: string }[] = [];
   const totp = new Set<string>();
   const qaEntradas: string[] = [];
+  const buckets = new Set<string>();
   const escritas: string[] = [];
   let n = 100;
   const porto = {
@@ -53,6 +54,10 @@ function bancoFalso(inicial: string[] = []) {
       escritas.push(`inscreverTotp ${id}`);
       totp.add(id);
     },
+    garantirCaixa: async () => {
+      if (!buckets.has("lab-caixa")) escritas.push("criarCaixa");
+      buckets.add("lab-caixa");
+    },
     acharImovel: async (titulo: string) => imoveis.find((i) => i.title === titulo)?.id ?? null,
     criarImovel: async (ownerId: string, titulo: string) => {
       escritas.push(`criarImovel ${titulo}`);
@@ -66,7 +71,7 @@ function bancoFalso(inicial: string[] = []) {
       contratos.push({ id: `c${n++}`, property_id: propertyId, tenant_id: tenantId });
     },
   };
-  return { porto, contas, perfis, imoveis, contratos, totp, qaEntradas, escritas };
+  return { porto, contas, perfis, imoveis, contratos, totp, qaEntradas, escritas, buckets };
 }
 
 const SENHA = "uma-senha-de-teste-com-16+";
@@ -214,4 +219,12 @@ test("F-S4 — uma marca ausente nunca conta como certa (nem a que devia ser fal
     const erros = conferirElenco({ perfis: perfis as never, qaEntradas: equipe, totp });
     assert.ok(erros.some((m) => m.includes(email) && m.includes(marca)), `${email} sem ${marca}: ${erros.join("; ")}`);
   }
+});
+
+test("P3.4 — a semente cria a caixa simulada (o bucket privado lab-caixa) uma vez só", async () => {
+  const b = bancoFalso();
+  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  assert.deepEqual([...b.buckets], ["lab-caixa"]);
+  assert.equal(b.escritas.filter((e) => e === "criarCaixa").length, 1);
 });
