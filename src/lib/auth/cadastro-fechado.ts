@@ -38,10 +38,13 @@ export async function contaExistePorEmail(admin: Admin, email: string): Promise<
  * e sem conta: nenhuma chamada ao Auth, semConta = true (quem chama responde neutro).
  */
 export async function linkMagicoParaContaExistente(admin: Admin, email: string): Promise<ResultadoLink & { semConta: boolean }> {
-  if (cadastroFechado() && !(await contaExistePorEmail(admin, email))) {
+  const fechado = cadastroFechado();
+  if (fechado && !(await contaExistePorEmail(admin, email))) {
     return { data: null, error: null, semConta: true } as unknown as ResultadoLink & { semConta: boolean };
   }
-  const r = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  // Com o cadastro fechado, o Auth recebe o mesmo e-mail normalizado que foi conferido (nunca " Ana@X "); sem a chave,
+  // exactamente o que veio (produção igual a hoje).
+  const r = await admin.auth.admin.generateLink({ type: "magiclink", email: fechado ? normalizarEmail(email) : email });
   return { ...r, semConta: false };
 }
 

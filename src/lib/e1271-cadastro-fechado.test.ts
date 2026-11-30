@@ -11,6 +11,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { cadastroFechado, emProducao } from "./integracoes.ts";
+import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
 import { codigoSimulado, linkMagicoParaContaExistente, qaPodeCriarConta, DOMINIO_TESTE } from "./auth/cadastro-fechado.ts";
 
 const RAIZ = new URL("../../", import.meta.url).pathname;
@@ -247,8 +248,6 @@ test("S8b-c2 (ORDEM-DUET 1522) — com a conta VIZINHA ana@exemplo.test.br a exi
   assert.equal(chamadas.length, 1);
 });
 
-/** O texto de um ficheiro sem comentários (bloco e linha), para contar as menções reais. */
-const semComentarios = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 
 test("F-S13 (mordida da Pista 3) — TODA a menção a createUser, generateLink e inviteUserByEmail em src (sem comentários) está na lista", () => {
   const contagem: Record<string, Record<string, number>> = {};
@@ -257,7 +256,7 @@ test("F-S13 (mordida da Pista 3) — TODA a menção a createUser, generateLink 
       const p = join(d, f);
       if (statSync(p).isDirectory()) anda(p);
       else if (/\.(ts|tsx|mjs|js)$/.test(f) && !/\.test\.tsx?$/.test(f)) {
-        for (const m of semComentarios(readFileSync(p, "utf8")).matchAll(/\b(createUser|generateLink|inviteUserByEmail)\b/g)) {
+        for (const m of fonteSemComentarios(readFileSync(p, "utf8")).matchAll(/\b(createUser|generateLink|inviteUserByEmail)\b/g)) {
           const a = p.slice(RAIZ.length);
           contagem[a] ??= {};
           contagem[a][m[1]] = (contagem[a][m[1]] ?? 0) + 1;

@@ -105,7 +105,7 @@ test("guardas do servidor: 404 em tudo, sessão por generateLink + verifyOtp, na
   const pagina = ler("../../app/qa/entrar/page.tsx");
   // E1271: a ligação mágica passa pelo ponto único (que chama generateLink magiclink).
   assert.match(srv, /linkMagicoParaContaExistente\(admin, email\)/);
-  assert.match(ler("../auth/cadastro-fechado.ts"), /generateLink\(\{ type: "magiclink", email \}\)/);
+  assert.match(ler("../auth/cadastro-fechado.ts"), /generateLink\(\{ type: "magiclink", email: fechado \? normalizarEmail\(email\) : email \}\)/);
   assert.match(srv, /verifyOtp\(\{ type: "magiclink", token_hash/);
   assert.match(srv, /email_confirm: true/);
   assert.match(srv, /insert\(\{ usuario_id: userId, tipo, ip_hash: ipHash, destino, conta_criada: criada \}\)/);

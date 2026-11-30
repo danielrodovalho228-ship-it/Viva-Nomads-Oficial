@@ -72,7 +72,8 @@ export function conferirElenco({ perfis, qaEntradas, totp }) {
       continue;
     }
     for (const [marca, valor] of Object.entries(c.marcas)) {
-      const real = p[marca] ?? (typeof valor === "boolean" ? false : null);
+      // Uma marca ausente nunca conta como certa (nem a que devia ser false): a coluna tem de vir lida.
+      const real = Object.hasOwn(p, marca) ? p[marca] : "(ausente)";
       if (real !== valor) erros.push(`${c.email}: ${marca} é ${JSON.stringify(real)}, devia ser ${JSON.stringify(valor)}`);
     }
     if (c.familia === "equipe") {
