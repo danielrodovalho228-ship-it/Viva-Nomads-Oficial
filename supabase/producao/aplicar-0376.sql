@@ -19,7 +19,7 @@ begin
      or (new.tenant_id is not null and new.tenant_id is distinct from old.tenant_id)
      or (new.encerramento_contrato_id is not null and new.encerramento_contrato_id is distinct from old.encerramento_contrato_id)
      -- anulação: só de "não anulado" para "anulado", uma vez, e não se desfaz (a regra da 0180)
-     or (old.anulado_em is not null and (new.anulado_em, new.anulado_motivo) is distinct from (old.anulado_em, old.anulado_motivo))
+     or (old.anulado_em is not null and new.anulado_em is distinct from old.anulado_em)
   then
     raise exception 'documento emitido não pode ser alterado' using errcode = '42501';
   end if;
