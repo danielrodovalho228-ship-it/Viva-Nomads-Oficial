@@ -246,7 +246,7 @@ function lerInstrucao(pedacos) {
   let m;
   if ((m = new RegExp(`^create (?:or replace )?function ${RE_ID}\\s*\\(`).exec(lin))) {
     const tipos = tiposDosParametros(argsEntreParenteses(lin, m.index + m[0].length));
-    return { tipo: "funcao", nome: m[1], id: ident(m[1], tipos), norm, cod, sd: /\bsecurity definer\b/.test(lin) };
+    return { tipo: "funcao", nome: m[1], id: ident(m[1], tipos), norm, cod, sd: /\bsecurity definer\b/.test(lin), cru: pedacos.map((t) => t.s).join("") };
   }
   if ((m = /^drop function (?:if exists )?([\s\S]*?)(?: cascade| restrict)?$/.exec(lin))) {
     const alvos = [];
@@ -656,6 +656,21 @@ function verificarMigracao(raiz, mig, antes, depois) {
     }
   }
   return erros;
+}
+
+/**
+ * O estado final do repositório (E1271, a guarda de deriva): as migrações em ordem e, a seguir, os ficheiros extra (o
+ * alinhamento com produção). Devolve os mapas vivos de funções (com o texto cru de cada uma), gatilhos e políticas.
+ * @param {{ raiz?: string, extras?: string[] }} [opcoes]
+ */
+export function estadoDoRepositorio({ raiz = ".", extras = [] } = {}) {
+  const e = estadoNovo();
+  for (const mig of migracoesDe(raiz)) aplicar(e, mig);
+  for (const f of extras) {
+    const lido = lerFicheiro(join(raiz, f));
+    if (lido) aplicar(e, { num: "9999", arquivo: f, ...lido });
+  }
+  return { ...e, migracoes: migracoesDe(raiz).map((m) => m.arquivo.replace(/\.sql$/, "")) };
 }
 
 // ── O comando ──────────────────────────────────────────────────────────────────────────────────────────────────────

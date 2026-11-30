@@ -45,6 +45,26 @@ test("A7 — o job de testes prova a migração (reaplica sem pendentes, deriva)
   const ordem = ["trava-esteira.mjs", "aplicar-migracoes.sh", "alinhar-producao.sql", "reaplica", "deriva.mjs", "fumaca.mjs"].map((x) => t.indexOf(x));
   assert.ok(ordem.every((i) => i >= 0), `todos os passos existem: ${ordem}`);
   assert.deepEqual([...ordem].sort((a, b) => a - b), ordem, "pela ordem: trava, aplicar, alinhar, reaplicar, deriva, fumaça");
+  const prova = t.slice(t.indexOf("reaplica"), t.indexOf("deriva.mjs"));
+  assert.match(prova, /aplicar-migracoes\.sh --simular/, "a prova reaplica em simulação");
+  assert.match(prova, /grep -q "seria aplicada"[\s\S]*exit 1/, "um pendente depois de aplicar deixa o job vermelho");
+  const trava = t.slice(t.indexOf("- name: A trava"), t.indexOf("trava-esteira.mjs"));
+  assert.doesNotMatch(trava, /\n        if:/, "a trava nunca é saltada");
+});
+
+test("a guarda diária e a preparação: minuto fora de pico, só o banco de testes, a preparação recusa um banco já preparado", () => {
+  const d = readFileSync(".github/workflows/deriva-teste.yml", "utf8");
+  const cron = /cron: "(\d+) (\d+) \* \* \*"/.exec(d);
+  assert.ok(cron && !["0", "30"].includes(cron[1]), `cron diário fora do minuto 0/30: ${cron?.[0]}`);
+  assert.match(d, /node scripts\/teste\/deriva\.mjs/);
+  assert.doesNotMatch(d, /secrets\.SUPABASE_DB_URL/, "a guarda diária nunca lê produção");
+  const pr = readFileSync(".github/workflows/preparar-banco-teste.yml", "utf8");
+  assert.match(pr, /workflow_dispatch:/);
+  assert.doesNotMatch(pr, /\n  (push|schedule):/, "a preparação só corre à mão");
+  assert.match(pr, /inputs\.confirmar == 'PREPARAR'/);
+  const sh = readFileSync("scripts/teste/preparar-banco.sh", "utf8");
+  assert.match(sh, /trava-esteira\.mjs --so-host/, "recusa o host de produção");
+  assert.match(sh, /já está preparado; nada foi feito\."\n\s*exit 1\n/, "recusa um banco que já tem registo");
 });
 
 test("a esteira: os dois jobs no mesmo grupo de concorrência, e o simular passa aos dois", () => {
@@ -55,6 +75,7 @@ test("a esteira: os dois jobs no mesmo grupo de concorrência, e o simular passa
 test("A1b — sem qualquer segredo TESTE_*: recusa, nomeando os que faltam, nunca salta", () => {
   const cheio = { SUPABASE_DB_URL: "postgresql://u:p@db.producao.supabase.co:5432/postgres", TESTE_SUPABASE_DB_URL: "postgresql://u:p@db.teste.supabase.co:5432/postgres", TESTE_SUPABASE_URL: "https://teste.supabase.co", TESTE_SUPABASE_ANON_KEY: "x" };
   assert.deepEqual(travaDaEsteira(cheio), []);
+  assert.deepEqual(SEGREDOS_TESTE, ["TESTE_SUPABASE_DB_URL", "TESTE_SUPABASE_URL", "TESTE_SUPABASE_ANON_KEY"], "a lista dos segredos não encolhe");
   for (const s of SEGREDOS_TESTE) {
     const sem = { ...cheio, [s]: "" };
     assert.ok(travaDaEsteira(sem).some((m) => m.includes(s)), `sem ${s}`);
@@ -72,6 +93,7 @@ test("a fumaça mínima: uma leitura pública com a chave anónima; erro ou resp
   const resp = (status: number, corpo: unknown) => async () => new Response(JSON.stringify(corpo), { status });
   assert.deepEqual(await fumacaMinima({ url: "https://t.supabase.co", chave: "k", fetch: resp(200, []) }), []);
   assert.ok((await fumacaMinima({ url: "https://t.supabase.co", chave: "k", fetch: resp(401, { message: "x" }) })).length > 0);
+  assert.ok((await fumacaMinima({ url: "https://t.supabase.co", chave: "k", fetch: resp(500, []) })).length > 0, "500 com uma lista: vermelho");
   assert.ok((await fumacaMinima({ url: "https://t.supabase.co", chave: "k", fetch: resp(200, { erro: 1 }) })).length > 0);
   const viu: string[] = [];
   await fumacaMinima({ url: "https://t.supabase.co", chave: "k", fetch: async (u: string, o: { headers: Record<string, string> }) => (viu.push(u, o.headers.apikey), new Response("[]", { status: 200 })) });
