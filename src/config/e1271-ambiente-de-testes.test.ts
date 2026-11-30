@@ -100,3 +100,19 @@ test("F-N2b/R2b — qualquer VERCEL_ENV que não seja production (preview, devel
     assert.deepEqual(regrasDoRobots({ VERCEL_ENV: v }), [{ userAgent: "*", disallow: "/" }], v);
   }
 });
+
+// ORDEM-DUET 1529: a condição "na Vercel e fora de produção" é UMA, da família do emProducao; as duas superfícies lêem-na.
+test("a condição de ambiente é única: noindexGlobal e regrasDoRobots usam foraDeProducaoNaVercel (integracoes.ts)", async () => {
+  const { foraDeProducaoNaVercel, emProducao } = await import("../lib/integracoes.ts");
+  for (const v of ["preview", "development", "teste"]) assert.equal(foraDeProducaoNaVercel({ VERCEL_ENV: v }), true, v);
+  assert.equal(foraDeProducaoNaVercel({ VERCEL_ENV: "production" }), false);
+  assert.equal(foraDeProducaoNaVercel({}), false);
+  assert.match(readFileSync("src/lib/integracoes.ts", "utf8"), /export function foraDeProducaoNaVercel\(env: Record<string, string \| undefined> = process\.env\): boolean \{\s*return !!env\.VERCEL_ENV && !emProducao\(env\);\s*\}/);
+  void emProducao;
+  const cfg = readFileSync("next.config.ts", "utf8");
+  const robots = readFileSync("src/lib/seo/robots-regras.ts", "utf8");
+  assert.match(cfg, /import \{ foraDeProducaoNaVercel \} from "\.\/src\/lib\/integracoes\.ts";/);
+  assert.match(cfg, /export function noindexGlobal\(env: Record<string, string \| undefined>\): boolean \{\s*return foraDeProducaoNaVercel\(env\);\s*\}/);
+  assert.match(robots, /if \(foraDeProducaoNaVercel\(env\)\) return/);
+  for (const [nome, t] of [["next.config.ts", cfg], ["robots-regras.ts", robots]]) assert.doesNotMatch(t, /VERCEL_ENV !== "production"/, `${nome}: sem cópia da condição`);
+});
