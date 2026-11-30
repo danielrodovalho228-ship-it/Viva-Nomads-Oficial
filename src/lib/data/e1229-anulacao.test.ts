@@ -45,6 +45,9 @@ type Estado = {
   notasExtra: { corpo: string; autor: string; interno: boolean }[];
   /** E1246: quem decide é a conta observadora da QA (profiles.qa_admin), e que perfis são contas de teste. */
   observador: boolean;
+  /** E1246 reaberto (ORDEM-DUET 1471): o leitor de QA (profiles.qa_leitor) e a entrada pela porta de QA (qa_entradas). */
+  qaLeitor: boolean;
+  portaQa: boolean;
   teste: Set<string>;
   /** E1246 (O3/O3b): uma das partes do contrato não se lê (nula). */
   semMorador: boolean;
@@ -107,11 +110,14 @@ function consulta(tabela: string, comoSessao: boolean) {
   const ler = () => {
     // E1246: o perfil (a conta observadora da QA e as contas de teste), como o observador.ts lê.
     if (tabela === "profiles") {
-      if (filtros.id) return { data: { qa_admin: E.observador }, error: null };
+      // ORDEM-DUET 1471: as colunas REAIS do perfil (role, qa_admin, qa_leitor, is_teste), projetadas pelo select — um falso
+      // que só respondia qa_admin escondeu o qa_leitor e deixou passar a qa-muse-1.
+      if (filtros.id) return { data: projetar({ role: "admin", qa_admin: E.observador, qa_leitor: E.qaLeitor, is_teste: E.teste.has(String(filtros.id)) }, sel), error: null };
       const ids = (filtros["in:id"] as string[] | undefined) ?? [];
       if (E.perfisFalham) return { data: null, error: { message: "falha simulada" } };
       return { data: ids.map((id) => ({ id, is_teste: E.teste.has(id) })), error: null };
     }
+    if (tabela === "qa_entradas") return { data: E.portaQa && filtros.usuario_id === EQUIPE ? [{ id: 1 }] : [], error: null };
     if (tabela === "pagamentos_bloco") return { data: filtros.id === E.pg.id ? projetar(linhaPg(), sel) : null, error: null };
     if (tabela === "documentos_fiscais") return { data: E.doc && !E.doc.anulado_em ? E.doc : null, error: null };
     if (tabela === "chamados") return { data: filtros.numero_publico || filtros.id ? { id: CHAMADO, numero_publico: "CH-2026-000777", contexto_tipo: E.contexto.tipo, contexto_id: E.contexto.id, ...(E.simulacao === "sem" ? {} : { simulacao: E.simulacao }) } : null, error: null };
@@ -173,6 +179,8 @@ function cenario(o: { tipo?: "aluguel" | "caucao"; confirmado?: boolean; anulado
     notaInterna: o.notaInterna ?? true,
     notasExtra: [],
     observador: false,
+    qaLeitor: false,
+    portaQa: false,
     teste: new Set<string>(),
     semMorador: false,
     semDono: false,
@@ -474,10 +482,34 @@ test("35. (E1241) guarda: o aluguel simples e a caução mostram o valor de hoje
 // ── E1246 (ORDEM-DUET-1220; dúvida 2 do MAPA-E1244): a conta observadora da QA só anula quando tudo é de teste ────────
 const MSG_OBSERVADOR_RE = /observador|só leitura|dados de teste/i;
 
-test("25. (E1246) a observadora da QA, num contrato com as DUAS partes de teste: anula, como hoje", async () => {
+// E1246 REABERTO (ORDEM-DUET 1471; asserção alterada, declarada): a conta de QA nunca decide dinheiro na Central — nem
+// num contrato todo de teste. As flags são as REAIS da qa-muse-1 de produção: role admin, qa_admin, qa_leitor falso, is_teste.
+const MSG_QA = "Esta é uma conta de QA: ela não decide dinheiro na Central. A decisão fica para alguém da equipe.";
+test("25. (E1246 reaberto) (a) a observadora da QA (as flags da qa-muse-1), num contrato com as DUAS partes de teste: recusa no servidor", async () => {
   cenario({ confirmado: true, quem: EQUIPE, equipe: true });
   E.observador = true;
+  E.qaLeitor = false;
+  E.teste = new Set([DONO, MORADOR, EQUIPE]);
+  E.simulacao = true;
+  assert.deepEqual(await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO }), { ok: false, error: MSG_QA });
+  naoAnulou();
+});
+
+test("25b. (E1246 reaberto) (b) o leitor de QA (qa_leitor) e (c) a conta que entrou pela porta de QA: recusa no servidor", async () => {
+  for (const marca of ["qaLeitor", "portaQa"] as const) {
+    cenario({ confirmado: true, quem: EQUIPE, equipe: true });
+    E[marca] = true;
+    E.teste = new Set([DONO, MORADOR]);
+    E.simulacao = true;
+    assert.deepEqual(await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO }), { ok: false, error: MSG_QA }, marca);
+    naoAnulou();
+  }
+});
+
+test("25c. (E1246 reaberto) (d) a equipe, sem nenhuma marca de QA, num contrato de teste: anula, como a 6b provou", async () => {
+  cenario({ confirmado: true, quem: EQUIPE, equipe: true });
   E.teste = new Set([DONO, MORADOR]);
+  E.simulacao = true;
   assert.equal((await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO })).ok, true);
   assert.equal(E.rpcs.filter((x) => x.nome === "anular_pagamento").length, 1);
 });
