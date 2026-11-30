@@ -478,7 +478,11 @@ function chamadoresDe(estado, raiz, alvo) {
 }
 
 // ── A verificação ──────────────────────────────────────────────────────────────────────────────────────────────────
-export function verificar({ raiz = ".", limite = LIMITE, congeladas } = {}) {
+/**
+ * @param {{ raiz?: string, limite?: string, congeladas?: { funcoes?: unknown[], gatilhos?: unknown[], rpc_nao_literais?: string[] } | null }} [opcoes]
+ * @returns {string[]} as recusas (vazio = passa)
+ */
+export function verificar({ raiz = ".", limite = LIMITE, congeladas = null } = {}) {
   const erros = [];
   const migs = migracoesDe(raiz);
 
