@@ -13,7 +13,6 @@ begin
   if (to_jsonb(new) - array['enviado_em', 'envio', 'contrato_id', 'pagamento_id', 'acerto_id', 'owner_id', 'tenant_id', 'anulado_em', 'anulado_motivo', 'encerramento_contrato_id'])
      is distinct from (to_jsonb(old) - array['enviado_em', 'envio', 'contrato_id', 'pagamento_id', 'acerto_id', 'owner_id', 'tenant_id', 'anulado_em', 'anulado_motivo', 'encerramento_contrato_id'])
      or (new.contrato_id is not null and new.contrato_id is distinct from old.contrato_id)
-     or (new.pagamento_id is not null and new.pagamento_id is distinct from old.pagamento_id)
      or (new.acerto_id is not null and new.acerto_id is distinct from old.acerto_id)
      or (new.owner_id is not null and new.owner_id is distinct from old.owner_id)
      or (new.tenant_id is not null and new.tenant_id is distinct from old.tenant_id)
