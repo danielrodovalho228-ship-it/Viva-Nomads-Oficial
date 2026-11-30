@@ -104,3 +104,14 @@ export function linhasSoLeitura(ehObservador: boolean, linhas: readonly LinhaDaT
     })
     .map((l) => l.id);
 }
+
+/**
+ * E1246 REABERTO (ORDEM-DUET 1471): a conta de QA NUNCA decide dinheiro na Central (anular um registro, decidir uma
+ * devolução contestada) — nem sobre dado de teste. Conta de QA: qa_admin, qa_leitor, ou a que entrou pela porta de QA
+ * (qa_entradas). A leitura dela não muda. PROPOSTA DE TEXTO.
+ */
+export const MSG_QA_SEM_DINHEIRO = "Esta é uma conta de QA: ela não decide dinheiro na Central. A decisão fica para alguém da equipe.";
+
+export function decidirQaNoDinheiro(p: { qaAdmin: boolean; qaLeitor: boolean; entrouPelaPortaQa: boolean }): string | null {
+  return p.qaAdmin || p.qaLeitor || p.entrouPelaPortaQa ? MSG_QA_SEM_DINHEIRO : null;
+}

@@ -16,6 +16,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ehAdmin } from "@/lib/data/admin-guard";
 import { recusaObservador } from "@/lib/qa/observador";
+import { recusaQaNoDinheiro } from "@/lib/qa/dinheiro-central";
 import { responderComoAdmin } from "@/lib/data/atendimento-actions";
 import { semMetadados } from "@/lib/foto-reconversao";
 import { pdfAbre, validarComprovante } from "@/lib/caucao/comprovante-arquivo";
@@ -147,6 +148,9 @@ export async function decidirDevolucaoPelaCentral(input: { chamadoId: string; de
     data: { user },
   } = await supabase.auth.getUser();
   if (!user || !(await ehAdmin(supabase, user.id))) return { ok: false, error: "Sem permissão." };
+  // E1246 REABERTO (ORDEM-DUET 1471): a conta de QA nunca decide dinheiro na Central — recusa no servidor, sempre.
+  const recusaDinheiro = await recusaQaNoDinheiro(user.id);
+  if (recusaDinheiro) return { ok: false, error: recusaDinheiro };
   if (input.decisao !== "confirmada" && input.decisao !== "nao_confirmada") return { ok: false, error: "Escolha a decisão." };
   if (!UUID_RE.test(input.chamadoId)) return { ok: false, error: "Chamado não encontrado." };
   const { data: ch } = await admin.from("chamados").select("id, numero_publico, contexto_tipo, contexto_id, simulacao").eq("id", input.chamadoId).maybeSingle();

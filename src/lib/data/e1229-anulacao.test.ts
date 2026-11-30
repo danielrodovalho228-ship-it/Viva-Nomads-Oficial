@@ -48,6 +48,9 @@ type Estado = {
   /** E1246 reaberto (ORDEM-DUET 1471): o leitor de QA (profiles.qa_leitor) e a entrada pela porta de QA (qa_entradas). */
   qaLeitor: boolean;
   portaQa: boolean;
+  /** A leitura das marcas de QA falha (o perfil da sessão, ou qa_entradas): a guarda do dinheiro falha FECHADA. */
+  perfilDaSessaoFalha: boolean;
+  qaEntradasFalha: boolean;
   teste: Set<string>;
   /** E1246 (O3/O3b): uma das partes do contrato não se lê (nula). */
   semMorador: boolean;
@@ -112,11 +115,13 @@ function consulta(tabela: string, comoSessao: boolean) {
     if (tabela === "profiles") {
       // ORDEM-DUET 1471: as colunas REAIS do perfil (role, qa_admin, qa_leitor, is_teste), projetadas pelo select — um falso
       // que só respondia qa_admin escondeu o qa_leitor e deixou passar a qa-muse-1.
+      if (filtros.id && E.perfilDaSessaoFalha && sel?.includes("qa_leitor")) return { data: null, error: { message: "falha simulada" } };
       if (filtros.id) return { data: projetar({ role: "admin", qa_admin: E.observador, qa_leitor: E.qaLeitor, is_teste: E.teste.has(String(filtros.id)) }, sel), error: null };
       const ids = (filtros["in:id"] as string[] | undefined) ?? [];
       if (E.perfisFalham) return { data: null, error: { message: "falha simulada" } };
       return { data: ids.map((id) => ({ id, is_teste: E.teste.has(id) })), error: null };
     }
+    if (tabela === "qa_entradas" && E.qaEntradasFalha) return { data: null, error: { message: "falha simulada" } };
     if (tabela === "qa_entradas") return { data: E.portaQa && filtros.usuario_id === EQUIPE ? [{ id: 1 }] : [], error: null };
     if (tabela === "pagamentos_bloco") return { data: filtros.id === E.pg.id ? projetar(linhaPg(), sel) : null, error: null };
     if (tabela === "documentos_fiscais") return { data: E.doc && !E.doc.anulado_em ? E.doc : null, error: null };
@@ -181,6 +186,8 @@ function cenario(o: { tipo?: "aluguel" | "caucao"; confirmado?: boolean; anulado
     observador: false,
     qaLeitor: false,
     portaQa: false,
+    perfilDaSessaoFalha: false,
+    qaEntradasFalha: false,
     teste: new Set<string>(),
     semMorador: false,
     semDono: false,
@@ -480,7 +487,9 @@ test("35. (E1241) guarda: o aluguel simples e a caução mostram o valor de hoje
 });
 
 // ── E1246 (ORDEM-DUET-1220; dúvida 2 do MAPA-E1244): a conta observadora da QA só anula quando tudo é de teste ────────
-const MSG_OBSERVADOR_RE = /observador|só leitura|dados de teste/i;
+// E1246 reaberto (ORDEM-DUET 1471; asserção alterada, declarada): a recusa da observadora vem agora da guarda do dinheiro
+// (recusaQaNoDinheiro), antes da de dado real — a mensagem é a da conta de QA.
+const MSG_OBSERVADOR_RE = /observador|só leitura|dados de teste|conta de QA/i;
 
 // E1246 REABERTO (ORDEM-DUET 1471; asserção alterada, declarada): a conta de QA nunca decide dinheiro na Central — nem
 // num contrato todo de teste. As flags são as REAIS da qa-muse-1 de produção: role admin, qa_admin, qa_leitor falso, is_teste.
@@ -502,6 +511,15 @@ test("25b. (E1246 reaberto) (b) o leitor de QA (qa_leitor) e (c) a conta que ent
     E.teste = new Set([DONO, MORADOR]);
     E.simulacao = true;
     assert.deepEqual(await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO }), { ok: false, error: MSG_QA }, marca);
+    naoAnulou();
+  }
+});
+
+test("25d. (E1246 reaberto) sem conseguir ler as marcas de QA (o perfil ou a porta), a decisão de dinheiro não segue (falha fechada)", async () => {
+  for (const falha of ["perfilDaSessaoFalha", "qaEntradasFalha"] as const) {
+    cenario({ confirmado: true, quem: EQUIPE, equipe: true });
+    E[falha] = true;
+    assert.deepEqual(await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO }), { ok: false, error: "Não foi possível conferir a permissão agora. Tente de novo." }, falha);
     naoAnulou();
   }
 });
