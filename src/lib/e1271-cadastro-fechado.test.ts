@@ -79,7 +79,8 @@ test("S12 — a deteção única: o next.config lê produção da mesma forma qu
   const cfg = readFileSync(join(RAIZ, "next.config.ts"), "utf8");
   const integ = readFileSync(join(RAIZ, "src/lib/integracoes.ts"), "utf8");
   assert.match(integ, /export function emProducao\(env: Record<string, string \| undefined> = process\.env\): boolean \{\s*return env\.VERCEL_ENV === "production";\s*\}/);
-  assert.match(cfg, /process\.env\.VERCEL_ENV === "production"/);
+  // E1271 PR 3: o next.config lê produção em recusasDoBuild(env), com a mesma comparação.
+  assert.match(cfg, /const producao = env\.VERCEL_ENV === "production";/);
   assert.match(integ, /export function cadastroFechado\(\): boolean \{\s*return process\.env\.CADASTRO_FECHADO === "on" && !emProducao\(\);\s*\}/);
 });
 

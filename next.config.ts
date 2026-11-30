@@ -5,9 +5,51 @@ import type { NextConfig } from "next";
 const LABORATORIO = process.env.INTEGRACOES_SIMULADAS === "on";
 const APICE = "https://vivanomads.com.br";
 const WWW = { type: "host" as const, value: "www.vivanomads.com.br" };
-if (LABORATORIO && process.env.VERCEL_ENV === "production") {
-  throw new Error("INTEGRACOES_SIMULADAS=on é só para o laboratório de testes — nunca em produção.");
+
+/** E1271 PR 3 — o site de testes e o projeto Supabase de testes (o ref não é segredo). */
+export const SITE_TESTE = "https://teste.vivanomads.com.br";
+export const SUPABASE_TESTE_HOST = "sslopjrgkqbpekvniakl.supabase.co";
+const DOMINIOS_PRODUCAO = ["vivanomads.com.br", "www.vivanomads.com.br"];
+
+const hostDe = (url: string | undefined): string | null => {
+  try {
+    return url ? new URL(url).hostname.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * E1271 (ESPEC-E1271 v2, P3.3) — as recusas do build: o ambiente de testes nunca se mistura com produção.
+ * Vazio = o build segue. Nunca imprime hosts nem chaves.
+ */
+export function recusasDoBuild(env: Record<string, string | undefined>): string[] {
+  const erros: string[] = [];
+  const simulada = env.INTEGRACOES_SIMULADAS === "on";
+  const producao = env.VERCEL_ENV === "production";
+  const supabase = hostDe(env.NEXT_PUBLIC_SUPABASE_URL);
+  const hostProducao = (env.PRODUCAO_SUPABASE_HOST ?? "").trim().toLowerCase();
+  // Na Vercel, o site sem NEXT_PUBLIC_SITE_URL é o de produção (src/lib/site.ts); fora dela (o laboratório local e as
+  // travas de unidade) só conta o que foi definido.
+  const site = hostDe(env.NEXT_PUBLIC_SITE_URL ?? (env.VERCEL_ENV ? APICE : undefined));
+  const siteDeTestes = site === hostDe(SITE_TESTE);
+  if (simulada && producao) erros.push("INTEGRACOES_SIMULADAS=on é só para o laboratório e o ambiente de testes — nunca em produção."); // V1
+  if (simulada && hostProducao && supabase === hostProducao) erros.push("a simulação ligada com o Supabase de produção."); // V2
+  if (producao && supabase === SUPABASE_TESTE_HOST) erros.push("a produção com o Supabase de testes."); // V3
+  if (siteDeTestes && !hostProducao) erros.push("um build de testes sem PRODUCAO_SUPABASE_HOST (sem ele não há com que comparar)."); // V4
+  if (simulada && site && DOMINIOS_PRODUCAO.includes(site)) erros.push("a simulação ligada com o NEXT_PUBLIC_SITE_URL no domínio de produção."); // V9
+  if (siteDeTestes && env.CADASTRO_FECHADO !== "on") erros.push("o site de testes sem CADASTRO_FECHADO=on."); // V10
+  if (siteDeTestes && !simulada) erros.push("o site de testes sem INTEGRACOES_SIMULADAS=on."); // V10
+  return erros;
 }
+
+/** E1271 (P3.2) — o noindex global num ambiente da Vercel que não é produção (o de testes, as prévias). */
+export function noindexGlobal(env: Record<string, string | undefined>): boolean {
+  return !!env.VERCEL_ENV && env.VERCEL_ENV !== "production";
+}
+
+const RECUSAS = recusasDoBuild(process.env);
+if (RECUSAS.length) throw new Error(`O build recusa (E1271): ${RECUSAS.join(" ")}`);
 
 /**
  * E1095 (ORDEM-DUET-451) — a política de conteúdo (CSP) do site, APLICADA pelo navegador. Antes ia como
@@ -181,6 +223,8 @@ const nextConfig: NextConfig = {
           { key: "Content-Security-Policy", value: politicaDeConteudo() },
         ],
       },
+      // E1271 (P3.2): fora de produção, na Vercel (o site de testes e as prévias), nada é indexado. Produção: igual.
+      ...(noindexGlobal(process.env) ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }] : []),
       // Ponte do login social no app: o código PKCE vai na URL, então esta rota nunca manda
       // referrer. Vem DEPOIS da regra global para vencer o "strict-origin-when-cross-origin"
       // (o lab t47 recebia o valor global em vez de "no-referrer").

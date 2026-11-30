@@ -57,10 +57,12 @@ test("V4 — um build de testes sem PRODUCAO_SUPABASE_HOST", () => {
   assert.ok(tem({ ...teste, PRODUCAO_SUPABASE_HOST: undefined }, /PRODUCAO_SUPABASE_HOST/));
 });
 
-test("V9 — a simulação com o NEXT_PUBLIC_SITE_URL no domínio de produção (também o www e o vazio, que cai no de produção)", () => {
-  for (const site of ["https://vivanomads.com.br", "https://www.vivanomads.com.br/", undefined]) {
-    assert.ok(tem({ ...laboratorio, NEXT_PUBLIC_SITE_URL: site }, /domínio de produção/), String(site));
+test("V9 — a simulação com o NEXT_PUBLIC_SITE_URL no domínio de produção (também o www; e, na Vercel, o vazio, que cai no de produção)", () => {
+  for (const site of ["https://vivanomads.com.br", "https://www.vivanomads.com.br/"]) {
+    assert.ok(tem({ ...laboratorio, NEXT_PUBLIC_SITE_URL: site }, /domínio de produção/), site);
   }
+  assert.ok(tem({ ...laboratorio, VERCEL_ENV: "preview", NEXT_PUBLIC_SITE_URL: undefined }, /domínio de produção/), "na Vercel, vazio = produção");
+  assert.deepEqual(recusasDoBuild({ INTEGRACOES_SIMULADAS: "on" }), [], "fora da Vercel (unidade, lab local), vazio não conta");
 });
 
 test("V10 — o site de testes sem CADASTRO_FECHADO=on ou sem INTEGRACOES_SIMULADAS=on", () => {

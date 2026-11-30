@@ -79,7 +79,9 @@ test("P1 dos agentes: /conferir, cidade indexável, sitemap honesto, /anunciar 3
 
 test("#9f68d9d3: robots libera bots de IA nas páginas públicas e mantém as áreas privadas bloqueadas", async () => {
   const { BOTS_DE_IA, AREAS_PRIVADAS } = await import("./robots-regras.ts");
-  const src = ler("src/app/robots.ts");
+  // E1271 PR 3: as regras mudaram para regrasDoRobots (robots-regras.ts), que o robots.ts chama.
+  const src = ler("src/lib/seo/robots-regras.ts");
+  assert.match(ler("src/app/robots.ts"), /rules: regrasDoRobots\(process\.env\)/);
   assert.match(src, /userAgent: BOTS_DE_IA, allow: "\/", disallow: AREAS_PRIVADAS/);
   assert.match(src, /userAgent: "\*", allow: "\/", disallow: AREAS_PRIVADAS/);
   const regras = [{ userAgent: BOTS_DE_IA, allow: "/", disallow: AREAS_PRIVADAS }, { userAgent: "*", allow: "/", disallow: AREAS_PRIVADAS }];

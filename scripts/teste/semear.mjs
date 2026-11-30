@@ -40,6 +40,9 @@ export async function semear({ porto, senha, excecoes, log = () => undefined }) 
     log(`✓ ${c.familia.padEnd(10)} ${c.email}`);
   }
 
+  // E1271 PR 3 (P3.4): a caixa simulada do site de testes, um bucket privado (só se faltar).
+  await porto.garantirCaixa();
+
   for (const im of IMOVEIS_DA_SEMENTE) {
     let pid = await porto.acharImovel(im.titulo);
     if (!pid) pid = await porto.criarImovel(ids[im.dono], im.titulo);
@@ -117,6 +120,13 @@ async function portoSupabase({ url, chaveServico, chaveAnon, senha, saidaTotp })
       // TESTE_EQUIPE_TOTP). Nunca para o log.
       if (saidaTotp) writeFileSync(saidaTotp, `${segredo}\n`, { mode: 0o600 });
       console.log("✓ TOTP da equipe inscrito (o segredo está no artefacto desta corrida, não no log)");
+    },
+    async garantirCaixa() {
+      const { data } = await admin.storage.getBucket("lab-caixa");
+      if (data) return;
+      const { error } = await admin.storage.createBucket("lab-caixa", { public: false });
+      falha("criar a caixa lab-caixa", error);
+      console.log("✓ caixa simulada criada (bucket privado lab-caixa)");
     },
     async acharImovel(titulo) {
       const { data, error } = await admin.from("properties").select("id").eq("title", titulo).maybeSingle();
