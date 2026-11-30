@@ -124,6 +124,32 @@ test("B13 — o rollback não repõe a base, ou repõe outra: recusa; a função
   recusa(repo(nova("0101", fn("g", "  return 1;"), "")), /0101_rollback\.sql: não apaga a função nova public\.g\(\)/);
 });
 
+test("B38 (lote 52) — o aplicar sozinho, sem a migração, é recusado nomeando o ficheiro; a migração sem aplicar também", () => {
+  // A prova do coordenador: um aplicar-0101 sozinho a refazer contem_documento com um corpo que devolve sempre false.
+  const sempreFalso = fn("contem_documento", "  return false;", "t text");
+  const r = repo({ "supabase/migrations/0050_base.sql": CD, "supabase/producao/aplicar-0101.sql": `begin;\n${sempreFalso}commit;\n` });
+  recusa(r, /supabase\/producao\/aplicar-0101\.sql: aplicar sem a migração supabase\/migrations\/0101_\*\.sql/);
+  // o inverso: a migração sem o aplicar
+  const semAplicar = nova("0101", fn("g", "  return 1;"), "drop function if exists public.g();\n");
+  delete semAplicar["supabase/producao/aplicar-0101.sql"];
+  recusa(repo(semAplicar), /0101_teste\.sql: falta o supabase\/producao\/aplicar-0101\.sql/);
+  // a migração sem funções e o aplicar a refazer uma: o aplicar continua conferido
+  const soAplica = nova("0101", "alter table public.t add column if not exists x int;\n", "");
+  soAplica["supabase/producao/aplicar-0101.sql"] = `begin;\n${sempreFalso}commit;\n`;
+  recusa(repo({ "supabase/migrations/0050_base.sql": CD, ...soAplica }), /aplicar-0101\.sql: public\.contem_documento\(text\) não está na migração 0101/);
+  // abaixo do limite, os aplicar antigos sem par não contam (o retrato é o de hoje)
+  ok(repo({ "supabase/producao/aplicar-0050.sql": `begin;\n${sempreFalso}commit;\n` }));
+});
+
+test("B39 (lote 52) — a migração que refaz ou cria uma função sem o rollback é recusada", () => {
+  const refaz = nova("0101", baseF1 + F2, F1);
+  delete refaz["supabase/producao/rollback/0101_rollback.sql"];
+  recusa(repo({ "supabase/migrations/0050_base.sql": F1, ...refaz }), /0101_teste\.sql: falta o supabase\/producao\/rollback\/0101_rollback\.sql/);
+  const cria = nova("0101", fn("g", "  return 1;"), "");
+  delete cria["supabase/producao/rollback/0101_rollback.sql"];
+  recusa(repo(cria), /0101_teste\.sql: falta o supabase\/producao\/rollback\/0101_rollback\.sql/);
+});
+
 // ── R5: a lista congelada ─────────────────────────────────────────────────────────────────────────────────────────
 test("B14/B15 — as migrações até ao limite ficam congeladas; a lista não ganha entradas", () => {
   const r = repo({ "supabase/migrations/0050_base.sql": F1, "supabase/migrations/0060_refaz.sql": F2 });
