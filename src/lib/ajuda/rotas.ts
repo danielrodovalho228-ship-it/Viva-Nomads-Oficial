@@ -26,5 +26,5 @@ export function destinoDoAtendimento(params: Record<string, string | string[] | 
  * conta (visitante) recebe a Central. O link antigo (/ajuda?chamado=…) continua a valer pelo hub, para os já enviados.
  */
 export function linkDoChamado(p: { siteUrl: string; numero: string; temConta: boolean }): string {
-  return p.temConta ? `${p.siteUrl}${HREF_FALE_COM_A_VIVA}?chamado=${encodeURIComponent(p.numero)}` : `${p.siteUrl}/ajuda`;
+  return p.temConta ? `${p.siteUrl}/ajuda?chamado=${p.numero}` : `${p.siteUrl}/ajuda`;
 }
