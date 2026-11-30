@@ -20,6 +20,14 @@ export function emProducao(env: Record<string, string | undefined> = process.env
   return env.VERCEL_ENV === "production";
 }
 
+/**
+ * E1271 — na Vercel e fora de produção (o site de testes, as prévias, um ambiente próprio). A fonte ÚNICA da condição
+ * que fecha a indexação (o X-Robots-Tag do next.config e o robots.txt). O laboratório local (sem VERCEL_ENV) fica fora.
+ */
+export function foraDeProducaoNaVercel(env: Record<string, string | undefined> = process.env): boolean {
+  return !!env.VERCEL_ENV && !emProducao(env);
+}
+
 /** Chame no ramo "sem chave": em produção lança; fora dela, libera a simulação. */
 export function exigirChaveEmProducao(servico: string): void {
   if (emProducao()) throw new IntegracaoNaoConfigurada(servico);

@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { foraDeProducaoNaVercel } from "./src/lib/integracoes.ts";
 
 // Laboratório de testes: o modo simulado (nada sai para a rede) NUNCA pode ir
 // para produção. Com a chave ligada num build de produção da Vercel, o build falha.
@@ -45,7 +46,7 @@ export function recusasDoBuild(env: Record<string, string | undefined>): string[
 
 /** E1271 (P3.2) — o noindex global num ambiente da Vercel que não é produção (o de testes, as prévias). */
 export function noindexGlobal(env: Record<string, string | undefined>): boolean {
-  return !!env.VERCEL_ENV && env.VERCEL_ENV !== "production";
+  return foraDeProducaoNaVercel(env);
 }
 
 const RECUSAS = recusasDoBuild(process.env);

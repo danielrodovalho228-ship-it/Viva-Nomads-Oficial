@@ -1,3 +1,5 @@
+import { foraDeProducaoNaVercel } from "../integracoes.ts";
+
 /*
   Regras do robots.txt, sem dependências do app (testáveis com node --test).
   Buscadores de IA liberados de forma explícita (ordem 9f68d9d3); as áreas
@@ -27,7 +29,7 @@ type RegraRobots = { userAgent: string | string[]; allow?: string; disallow: str
  * fecha tudo; em produção e no laboratório local, as de sempre.
  */
 export function regrasDoRobots(env: Record<string, string | undefined>): RegraRobots[] {
-  if (env.VERCEL_ENV && env.VERCEL_ENV !== "production") return [{ userAgent: "*", disallow: "/" }];
+  if (foraDeProducaoNaVercel(env)) return [{ userAgent: "*", disallow: "/" }];
   return [
     // Buscadores de IA liberados de forma explícita (ordem 9f68d9d3). Um grupo
     // próprio repete o bloqueio das áreas privadas: nos robots.txt, o bot que
