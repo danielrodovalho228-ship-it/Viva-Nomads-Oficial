@@ -20,16 +20,35 @@ function arquivos(dir: string): string[] {
 }
 const ambiguo = (s: string) => /(^|[\s,("'`+])contratos\s*\(/.test(s);
 
+/** O texto da constante do select: no próprio arquivo, ou no módulo de onde ela é importada; com membro (X.y), o do membro. */
+function textoDaConstante(arquivo: string, t: string, nome: string, membro: string | undefined): string | null {
+  let fonte = t;
+  const imp = new RegExp(`import\\s*\\{[^}]*\\b${nome}\\b[^}]*\\}\\s*from\\s*"([^"]+)"`).exec(t);
+  if (!new RegExp(`const\\s+${nome}\\b`).test(t) && imp) {
+    const alvo = imp[1].startsWith("@/") ? join("src", imp[1].slice(2)) : join(arquivo, "..", imp[1]);
+    const cand = [alvo, `${alvo}.ts`, `${alvo}.tsx`, join(alvo, "index.ts")].find((c) => { try { return statSync(c).isFile(); } catch { return false; } });
+    if (!cand) return null;
+    fonte = readFileSync(cand, "utf8");
+  }
+  const def = new RegExp(`const\\s+${nome}\\s*(?::[^=]+)?=\\s*([\\s\\S]*?);`).exec(fonte);
+  if (!def) return null;
+  if (!membro) return def[1];
+  return new RegExp(`\\b${membro}\\s*:\\s*([\\s\\S]*?)(?:,\\s*\\n|\\n\\s*\\})`).exec(def[1])?.[1] ?? null;
+}
+
 test("nenhuma leitura de documentos_fiscais ou documentos_falhas embute contratos sem a coluna — nem por uma constante", () => {
   const achados: string[] = [];
+  let lidas = 0;
   for (const f of arquivos("src")) {
     const t = readFileSync(f, "utf8");
-    for (const m of t.matchAll(/\.from\("documentos_(?:fiscais|falhas)"\)\s*\.select\(\s*([A-Za-z_$][\w$]*)/g)) {
-      const def = new RegExp(`const\\s+${m[1]}\\s*(?::[^=]+)?=\\s*([\\s\\S]*?);`).exec(t);
-      assert.ok(def, `${f}: a constante ${m[1]} do select existe no arquivo`);
-      if (ambiguo(def![1])) achados.push(`${f}: ${m[1]}`);
+    for (const m of t.matchAll(/\.from\("documentos_(?:fiscais|falhas)"\)\s*\.select\(\s*([A-Za-z_$][\w$]*)(?:\.(\w+))?/g)) {
+      const texto = textoDaConstante(f, t, m[1], m[2]);
+      assert.ok(texto !== null, `${f}: a constante ${m[0]} do select tem de se poder ler (senão a trava fica cega)`);
+      lidas += 1;
+      if (ambiguo(texto!)) achados.push(`${f}: ${m[1]}${m[2] ? "." + m[2] : ""}`);
     }
   }
+  assert.ok(lidas >= 2, "lê as constantes dos recibos e do pacote de provas");
   assert.deepEqual(achados, [], "use contratos!contrato_id(...)");
 });
 
