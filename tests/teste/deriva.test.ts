@@ -101,3 +101,17 @@ test("Lab 1 — as políticas que a 0253 cria por format() (qa_observador: nao e
   b.politicas.push('politica:agentes."qa_observador: nao escreve (select)"');
   assert.ok(compararDeriva({ repo, banco: b }).some((m) => m.includes("(select)")), "só os três comandos da 0253");
 });
+
+// O segundo Lab (head 9f1193c22, run 46474904816) deu sete diferenças, de duas causas; cada uma fica travada aqui.
+test("Lab 2 — um ';' dentro de um nome entre aspas não parte a instrução (0244: \"…: a pessoa lê as suas; admin lê todas\")", () => {
+  const e = estadoEsperado(".");
+  assert.ok(e.politicas.has('politica:fotos_perfil_revisao."fotos_perfil_revisao: a pessoa lê as suas; admin lê todas"'), [...e.politicas].filter((p) => p.includes("fotos_perfil")).join("\n"));
+});
+
+test("Lab 2 — as políticas que a 0190 cria por format() (<tabela>_le, <tabela>_le_publico) são declaradas; outra tabela continua vermelha", () => {
+  const b = banco();
+  for (const t of ["parceiro_servicos", "parceiro_galeria", "parceiro_agenda"]) b.politicas.push(`politica:${t}.${t}_le`, `politica:${t}.${t}_le_publico`);
+  assert.deepEqual(compararDeriva({ repo, banco: b }), []);
+  b.politicas.push("politica:outra.outra_le");
+  assert.ok(compararDeriva({ repo, banco: b }).some((m) => m.includes("outra_le")));
+});
