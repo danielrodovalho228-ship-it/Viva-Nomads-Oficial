@@ -284,6 +284,9 @@ test("B32/B33 — a função nova com security definer fecha a porta pública", 
   recusa(repo(soMig), /public\.g\(\) é security definer sem revoke no aplicar-0101\.sql/);
   ok(repo(nova("0101", SD + "revoke all on function public.g() from public, anon, authenticated;\ngrant execute on function public.g() to service_role;\n", rb)));
   ok(repo(nova("0101", `-- sem-revoke: public.g() — é chamada pelo anon de propósito\n` + SD, rb)));
+  // B32c (mordida da Pista 3, G23c): o revoke tem de tirar o public E o anon; só um dos dois deixa a porta aberta
+  recusa(repo(nova("0101", SD + "revoke all on function public.g() from anon;\n", rb)), /0101_teste\.sql: public\.g\(\) é security definer sem revoke depois do create/);
+  recusa(repo(nova("0101", SD + "revoke all on function public.g() from public;\n", rb)), /0101_teste\.sql: public\.g\(\) é security definer sem revoke depois do create/);
   // o revoke antes do create não conta
   recusa(repo(nova("0101", "revoke all on function public.g() from public, anon, authenticated;\n" + SD, rb)), /security definer sem revoke/);
 });
