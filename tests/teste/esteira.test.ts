@@ -73,9 +73,9 @@ test("a esteira: os dois jobs no mesmo grupo de concorrência, e o simular passa
 });
 
 test("A1b — sem qualquer segredo TESTE_*: recusa, nomeando os que faltam, nunca salta", () => {
-  const cheio = { SUPABASE_DB_URL: "postgresql://u:p@db.producao.supabase.co:5432/postgres", TESTE_SUPABASE_DB_URL: "postgresql://u:p@db.teste.supabase.co:5432/postgres", TESTE_SUPABASE_URL: "https://teste.supabase.co", TESTE_SUPABASE_ANON_KEY: "x" };
+  const cheio = { SUPABASE_DB_URL: "postgresql://u:p@db.producao.supabase.co:5432/postgres", TESTE_SUPABASE_DB_URL: "postgresql://u:p@db.teste.supabase.co:5432/postgres", TESTE_SUPABASE_URL: "https://teste.supabase.co", TESTE_SUPABASE_ANON_KEY: "x", TESTE_SENHA: "uma-senha-de-teste-16" };
   assert.deepEqual(travaDaEsteira(cheio), []);
-  assert.deepEqual(SEGREDOS_TESTE, ["TESTE_SUPABASE_DB_URL", "TESTE_SUPABASE_URL", "TESTE_SUPABASE_ANON_KEY"], "a lista dos segredos não encolhe");
+  assert.deepEqual(SEGREDOS_TESTE, ["TESTE_SUPABASE_DB_URL", "TESTE_SUPABASE_URL", "TESTE_SUPABASE_ANON_KEY", "TESTE_SENHA"], "a lista (E1271 PR 2: TESTE_SENHA para a fumaça do elenco) dos segredos não encolhe");
   for (const s of SEGREDOS_TESTE) {
     const sem = { ...cheio, [s]: "" };
     assert.ok(travaDaEsteira(sem).some((m) => m.includes(s)), `sem ${s}`);
@@ -83,7 +83,7 @@ test("A1b — sem qualquer segredo TESTE_*: recusa, nomeando os que faltam, nunc
 });
 
 test("A1 — o host de testes igual ao de produção: recusa, sem imprimir o host", () => {
-  const igual = { SUPABASE_DB_URL: "postgresql://u:p@db.mesmo.supabase.co:5432/postgres", TESTE_SUPABASE_DB_URL: "postgresql://outro:q@db.mesmo.supabase.co:6543/postgres", TESTE_SUPABASE_URL: "https://t.supabase.co", TESTE_SUPABASE_ANON_KEY: "x" };
+  const igual = { SUPABASE_DB_URL: "postgresql://u:p@db.mesmo.supabase.co:5432/postgres", TESTE_SUPABASE_DB_URL: "postgresql://outro:q@db.mesmo.supabase.co:6543/postgres", TESTE_SUPABASE_URL: "https://t.supabase.co", TESTE_SUPABASE_ANON_KEY: "x", TESTE_SENHA: "uma-senha-de-teste-16" };
   const e = travaDaEsteira(igual);
   assert.ok(e.some((m) => /o mesmo host/.test(m)), e.join("\n"));
   assert.ok(!e.join("\n").includes("db.mesmo"), "não imprime o host");

@@ -7,8 +7,8 @@
 # (reaplicar não muda nada; o banco de testes é igual ao repositório) e corre a fumaça; só com o job de testes verde o
 # job de produção corre (needs: teste). Sem um segredo TESTE_* o job de testes fica vermelho, nunca é saltado, e
 # produção não é tocada. Não há atalho: aplicar em produção com testes vermelho é mudar este workflow por PR.
-# Segredos: SUPABASE_DB_URL (produção) e TESTE_SUPABASE_DB_URL, TESTE_SUPABASE_URL, TESTE_SUPABASE_ANON_KEY (o projeto
-# de testes). Nunca impressos.
+# Segredos: SUPABASE_DB_URL (produção) e TESTE_SUPABASE_DB_URL, TESTE_SUPABASE_URL, TESTE_SUPABASE_ANON_KEY, TESTE_SENHA
+# (o projeto de testes; a senha do elenco, para a fumaça). Nunca impressos.
 name: Aplicar migrações em produção
 
 on:
@@ -48,6 +48,7 @@ jobs:
           TESTE_SUPABASE_DB_URL: ${{ secrets.TESTE_SUPABASE_DB_URL }}
           TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
           TESTE_SUPABASE_ANON_KEY: ${{ secrets.TESTE_SUPABASE_ANON_KEY }}
+          TESTE_SENHA: ${{ secrets.TESTE_SENHA }}
         run: node scripts/teste/trava-esteira.mjs
 
       - uses: actions/setup-node@v4
@@ -98,6 +99,7 @@ jobs:
         env:
           TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
           TESTE_SUPABASE_ANON_KEY: ${{ secrets.TESTE_SUPABASE_ANON_KEY }}
+          TESTE_SENHA: ${{ secrets.TESTE_SENHA }}
         run: node scripts/teste/fumaca.mjs
 
       - name: O resumo

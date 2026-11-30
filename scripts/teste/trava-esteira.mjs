@@ -8,7 +8,8 @@
 import { fileURLToPath } from "node:url";
 
 /** Os segredos de que o job de testes precisa no PR 1 (o banco, o projeto e a chave pública da fumaça). */
-export const SEGREDOS_TESTE = ["TESTE_SUPABASE_DB_URL", "TESTE_SUPABASE_URL", "TESTE_SUPABASE_ANON_KEY"];
+// E1271 PR 2: TESTE_SENHA, para a fumaça entrar com o elenco.
+export const SEGREDOS_TESTE = ["TESTE_SUPABASE_DB_URL", "TESTE_SUPABASE_URL", "TESTE_SUPABASE_ANON_KEY", "TESTE_SENHA"];
 
 const hostDe = (url) => {
   try {

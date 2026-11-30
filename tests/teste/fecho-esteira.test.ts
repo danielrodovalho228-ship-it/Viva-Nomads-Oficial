@@ -75,6 +75,7 @@ test("fecho A1/A1b/A3/A7 — o job de testes, passo a passo: env, if e run exact
     TESTE_SUPABASE_DB_URL: S("TESTE_SUPABASE_DB_URL"),
     TESTE_SUPABASE_URL: S("TESTE_SUPABASE_URL"),
     TESTE_SUPABASE_ANON_KEY: S("TESTE_SUPABASE_ANON_KEY"),
+    TESTE_SENHA: S("TESTE_SENHA"),
   });
 
   const aplicar = passo(t, "Aplicar no ambiente de testes");
@@ -111,7 +112,7 @@ test("fecho A1/A1b/A3/A7 — o job de testes, passo a passo: env, if e run exact
 
   const fumaca = passo(t, "A fumaça");
   assert.equal(fumaca.if, real, "A7-m2");
-  assert.deepEqual(fumaca.env, { TESTE_SUPABASE_URL: S("TESTE_SUPABASE_URL"), TESTE_SUPABASE_ANON_KEY: S("TESTE_SUPABASE_ANON_KEY") });
+  assert.deepEqual(fumaca.env, { TESTE_SUPABASE_URL: S("TESTE_SUPABASE_URL"), TESTE_SUPABASE_ANON_KEY: S("TESTE_SUPABASE_ANON_KEY"), TESTE_SENHA: S("TESTE_SENHA") });
   assert.equal(fumaca.run, "node scripts/teste/fumaca.mjs");
 
   assert.equal(passo(t, "O resumo").if, "failure()");

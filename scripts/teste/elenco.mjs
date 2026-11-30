@@ -1,0 +1,107 @@
+/*
+  E1271 PR 2 — o elenco do ambiente de testes (ESPEC-E1271 v2, P2.2 e P2.3), puro: quem existe, com que marcas, e as
+  travas da semente. Um domínio só, @teste.vivanomads.test (o laboratório no runner continua com @lab.vivanomads.test).
+  Quatro famílias:
+    personas    as 13 personas do laboratório, com a mesma parte local;
+    equipe      a conta da equipe que decide: admin, SEM nenhuma marca de QA, sem qa_entradas, alertas ligados, TOTP;
+    qa          a conta de QA com as marcas de produção: admin, qa_admin, is_teste;
+    observador  a conta que lê as caixas de teste: qa_leitor (que só vale com is_teste, 0246).
+*/
+import { PERSONAS } from "../lab/personas.mjs";
+
+export const DOMINIO_TESTE = "teste.vivanomads.test";
+export const FAMILIAS = ["personas", "equipe", "qa", "observador"];
+
+const normalizar = (email) => String(email ?? "").trim().toLowerCase();
+
+/** A persona do laboratório no domínio de testes: a mesma parte local. */
+export function paraDominioDeTestes(email) {
+  return `${normalizar(email).split("@")[0]}@${DOMINIO_TESTE}`;
+}
+
+export const ELENCO = [
+  ...PERSONAS.map((p) => ({
+    familia: "personas",
+    chave: p.chave,
+    email: paraDominioDeTestes(p.email),
+    nome: p.nome,
+    marcas: { role: p.role, ...(p.role === "admin" ? { recebe_alertas_operacionais: true } : {}) },
+  })),
+  {
+    familia: "equipe",
+    chave: "EQUIPE_DECIDE",
+    email: `equipe.decide@${DOMINIO_TESTE}`,
+    nome: "Equipe Decide",
+    marcas: { role: "admin", qa_admin: false, qa_leitor: false, is_teste: false, recebe_alertas_operacionais: true },
+    totp: true,
+  },
+  { familia: "qa", chave: "QA_ADMIN", email: `qa.admin@${DOMINIO_TESTE}`, nome: "QA Admin", marcas: { role: "admin", qa_admin: true, qa_leitor: false, is_teste: true } },
+  { familia: "observador", chave: "QA_LEITOR", email: `qa.leitor@${DOMINIO_TESTE}`, nome: "QA Leitor", marcas: { role: "tenant", qa_leitor: true, is_teste: true } },
+];
+
+/** Os imóveis e o contrato da semente: a chave natural é o título "[semente] …"; só se criam se faltarem. */
+export const IMOVEIS_DA_SEMENTE = [
+  { titulo: "[semente] Imóvel 1 — Paulo Essencial", dono: `paulo.essencial@${DOMINIO_TESTE}`, contratoCom: `ana.souza@${DOMINIO_TESTE}` },
+  { titulo: "[semente] Imóvel 2 — Paulo Gratuito", dono: `paulo.gratuito@${DOMINIO_TESTE}` },
+  { titulo: "[semente] Imóvel 3 — Paulo Profissional", dono: `paulo.profissional@${DOMINIO_TESTE}` },
+];
+
+/** D7 apertada (N = 0): as contas fora do domínio de testes que não estão nas exceções (e-mail exacto, com motivo). */
+export function contasForaDoDominio(emails, excecoes) {
+  const aceites = new Set((excecoes ?? []).map((x) => normalizar(x.email)));
+  return emails.filter((e) => {
+    const partes = normalizar(e).split("@");
+    const noDominio = partes.length === 2 && partes[1] === DOMINIO_TESTE;
+    return !noDominio && !aceites.has(normalizar(e));
+  });
+}
+
+/**
+ * A conferência do elenco depois de semear: cada família presente, cada conta com as suas marcas, e a equipe sem
+ * qa_entradas e com o TOTP. Devolve os erros (vazio = certo).
+ * @param {{ perfis: Record<string, unknown>[], qaEntradas: Record<string, number>, totp: Record<string, boolean> }} p
+ */
+export function conferirElenco({ perfis, qaEntradas, totp }) {
+  const erros = [];
+  const porEmail = new Map(perfis.map((p) => [normalizar(p.email), p]));
+  // Uma família em falta aparece como as suas contas em falta (S5), cada uma nomeada com a família.
+  for (const c of ELENCO) {
+    const p = porEmail.get(c.email);
+    if (!p) {
+      erros.push(`falta a conta ${c.email} (família ${c.familia})`);
+      continue;
+    }
+    for (const [marca, valor] of Object.entries(c.marcas)) {
+      // Uma marca ausente nunca conta como certa (nem a que devia ser false): a coluna tem de vir lida.
+      const real = Object.hasOwn(p, marca) ? p[marca] : "(ausente)";
+      if (real !== valor) erros.push(`${c.email}: ${marca} é ${JSON.stringify(real)}, devia ser ${JSON.stringify(valor)}`);
+    }
+    if (c.familia === "equipe") {
+      if ((qaEntradas?.[c.email] ?? 0) > 0) erros.push(`${c.email}: tem linhas em qa_entradas (a conta da equipe nunca entra pela porta de QA)`);
+      if (c.totp && totp?.[c.email] !== true) erros.push(`${c.email}: sem o fator TOTP verificado`);
+    }
+  }
+  return erros;
+}
+
+const hostDe = (url) => {
+  try {
+    return new URL(url).hostname.toLowerCase();
+  } catch {
+    return null;
+  }
+};
+
+/** As travas da semente (P2.1a): recusa sem escrever nada. Nunca imprime hosts. */
+export function travaDaSemente(env) {
+  const erros = [];
+  const alvo = hostDe(env.SUPABASE_URL_ALVO ?? env.TESTE_SUPABASE_URL ?? "");
+  const teste = hostDe(env.TESTE_SUPABASE_URL ?? "");
+  const producao = String(env.PRODUCAO_SUPABASE_HOST ?? "").trim().toLowerCase();
+  if (!teste) erros.push("falta TESTE_SUPABASE_URL (ou não é um endereço válido)");
+  if (!producao) erros.push("falta PRODUCAO_SUPABASE_HOST: sem o host de produção para comparar, a semente não corre");
+  if (alvo && teste && alvo !== teste) erros.push("o banco a semear não é o de TESTE_SUPABASE_URL: recusado");
+  if (alvo && producao && alvo === producao) erros.push("o banco a semear é o de produção: recusado");
+  if (String(env.TESTE_SENHA ?? "").length < 16) erros.push("falta TESTE_SENHA (mínimo 16 caracteres)");
+  return erros;
+}

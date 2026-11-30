@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { linkMagicoParaContaExistente } from "@/lib/auth/cadastro-fechado";
 import { sendEmail } from "@/lib/notifications/email";
 import { emailComCodigo } from "@/lib/notifications/templates-supabase";
 
@@ -11,7 +12,8 @@ type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
  * e entra pela mesma tela "Digite o código". O limite de envios fica com quem chama.
  */
 export async function enviarCodigoPorEmail(admin: Admin, email: string, novo: boolean, usuarioId?: string): Promise<boolean> {
-  const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  // E1271: o ponto único — com o cadastro fechado, nenhuma ligação para um e-mail sem conta.
+  const { data, error } = await linkMagicoParaContaExistente(admin, email);
   const codigo = data?.properties?.email_otp;
   if (error || !codigo) {
     if (error) console.error("[enviarCodigoPorEmail]", error.status ?? "", error.message);

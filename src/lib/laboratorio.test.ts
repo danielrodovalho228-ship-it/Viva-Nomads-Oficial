@@ -50,7 +50,9 @@ test("seed do laboratório: só 127.0.0.1/localhost, senha da noite, e-mails .te
   const seed = raiz("scripts/lab/seed-lab.mjs");
   assert.match(seed, /\["127\.0\.0\.1", "localhost"\]\.includes\(host\)/);
   assert.match(seed, /LAB_SENHA/);
-  const emails = [...seed.matchAll(/email: "([^"]+)"/g)].map((m) => m[1]);
+  // E1271: as personas mudaram para o módulo puro scripts/lab/personas.mjs (o seed-lab importa-as dali).
+  assert.match(seed, /import \{ PERSONAS, [^}]*\} from "\.\/personas\.mjs";/);
+  const emails = [...raiz("scripts/lab/personas.mjs").matchAll(/email: "([^"]+)"/g)].map((m) => m[1]);
   assert.ok(emails.length >= 9);
   assert.ok(emails.every((e) => e.endsWith("@lab.vivanomads.test")), emails.join(", "));
 });
