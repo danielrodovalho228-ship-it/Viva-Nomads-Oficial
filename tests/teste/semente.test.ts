@@ -90,7 +90,7 @@ test("P2.3 — o domínio único: as 13 personas do laboratório com a mesma par
 
 test("P2.2 — as quatro famílias e as marcas exactas", () => {
   assert.deepEqual([...FAMILIAS].sort(), ["equipe", "observador", "personas", "qa"].sort());
-  const por = (e: string) => ELENCO.find((c) => c.email === e)!;
+  const por = (e: string) => ELENCO.find((c) => c.email === e)! as { marcas: Record<string, unknown>; totp?: boolean };
   assert.deepEqual(por("equipe.decide@teste.vivanomads.test").marcas, { role: "admin", qa_admin: false, qa_leitor: false, is_teste: false, recebe_alertas_operacionais: true });
   assert.equal(por("equipe.decide@teste.vivanomads.test").totp, true);
   assert.deepEqual(por("qa.admin@teste.vivanomads.test").marcas, { role: "admin", qa_admin: true, qa_leitor: false, is_teste: true });
@@ -102,6 +102,7 @@ test("S3 — a semente corrida duas vezes: o mesmo estado; nada apagado nem dupl
   await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
   const depois1 = instantaneo(b);
   const contas1 = b.contas.length;
+  const antesDaSegunda = b.escritas.length;
   await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
   assert.equal(instantaneo(b), depois1);
   assert.equal(b.contas.length, contas1);
@@ -111,7 +112,7 @@ test("S3 — a semente corrida duas vezes: o mesmo estado; nada apagado nem dupl
   assert.ok(IMOVEIS_DA_SEMENTE.every((i) => i.titulo.startsWith("[semente] ")), "chave natural [semente]");
   assert.equal(b.totp.size, 1, "só a equipe inscreve o TOTP, uma vez");
   // A segunda corrida só actualiza (senha e marcas); não cria nada.
-  const segunda = b.escritas.slice(b.escritas.lastIndexOf(`criarContrato ${b.contratos[0].property_id}`) + 1);
+  const segunda = b.escritas.slice(antesDaSegunda);
   assert.ok(!segunda.some((e) => /^(criar|inscrever)/.test(e)), segunda.filter((e) => /^(criar|inscrever)/.test(e)).join(", "));
 });
 
