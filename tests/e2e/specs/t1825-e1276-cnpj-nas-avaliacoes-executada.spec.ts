@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { provarCnpjNasAvaliacoes, type Resultados } from "../fixtures/prova-cnpj-avaliacoes";
+import { provarCnpjNasAvaliacoes, TEXTOS, type Resultados } from "../fixtures/prova-cnpj-avaliacoes";
 import { NO_LABORATORIO } from "../fixtures/laboratorio";
 
 /*
@@ -61,7 +61,11 @@ test.describe("T1825 — o CNPJ nas avaliações e no chat, executado @E1276", (
   });
 
   // O CNPJ pontuado é apanhado pela regra do RG; os 14 dígitos seguidos passam (E1059). Mudar isto é decisão, não efeito colateral.
-  test("(f) o chat deixa passar os 14 dígitos seguidos no banco, de acordo com o E1059", () => {
+  test("(f) o chat deixa passar os 14 dígitos seguidos no banco, de acordo com o E1059 — e grava o corpo tal como hoje", () => {
     expect(r.chat.cnpjDigitos).toBe("gravada");
+    // O gatilho do chat passa o corpo pela mask_contact. Hoje ela não mexe nos 14 dígitos seguidos: o corpo gravado é o
+    // texto enviado, letra a letra. Mascarar (ou recusar) os 14 dígitos no chat é decisão, não efeito colateral.
+    expect(r.chatCorpo.cnpjDigitos, "o corpo gravado, como sai hoje").toBe(TEXTOS.cnpjDigitos);
+    expect(r.chatCorpo.limpo, "o texto limpo também sai igual").toBe(TEXTOS.limpo);
   });
 });

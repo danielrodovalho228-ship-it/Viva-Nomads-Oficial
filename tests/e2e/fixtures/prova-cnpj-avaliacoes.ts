@@ -19,7 +19,10 @@ export const TEXTOS = {
   limpo: "Fiquei no apto 302, nota 10 para a estadia.",
 } as const;
 export type Rotulo = keyof typeof TEXTOS;
-export type Resultados = Record<"avaliacao" | "parceiro" | "resposta" | "chat", Record<Rotulo, string>>;
+export type Resultados = Record<"avaliacao" | "parceiro" | "resposta" | "chat", Record<Rotulo, string>> & {
+  /** O corpo que o chat grava (o gatilho mascara o contato com a mask_contact), ou null se recusou. */
+  chatCorpo: Record<Rotulo, string | null>;
+};
 
 /** As funções que as superfícies usam, cada uma na sua ÚLTIMA definição nas migrações do repositório. */
 export const FUNCOES = ["cpf_valido", "contem_contato", "contem_ofensa", "mask_contact", "contem_documento", "trg_mask_body", "avaliacao_valida", "parceiro_avaliacao_valida", "avaliacao_resposta_valida"];
@@ -106,8 +109,9 @@ async function osCasos(db: postgres.Sql, funcoes: string[]): Promise<Resultados>
     alter table public.avaliacoes enable trigger avaliacao_valida;
   `);
 
+  const corpos: Record<string, string> = {};
   const erro = (e: unknown) => `erro ${(e as { code?: string }).code} · ${(e as Error).message}`;
-  const superficies: Record<keyof Resultados, (texto: string) => Promise<string>> = {
+  const superficies: Record<Exclude<keyof Resultados, "chatCorpo">, (texto: string) => Promise<string>> = {
     avaliacao: async (texto) => {
       try {
         const [r] = await db`insert into public.avaliacoes (contrato_id, autor_id, alvo_id, status, notas_categorias, recomendaria, comentario_publico)
@@ -141,7 +145,8 @@ async function osCasos(db: postgres.Sql, funcoes: string[]): Promise<Resultados>
     },
     chat: async (texto) => {
       try {
-        await db`insert into public.messages (body) values (${texto})`;
+        const [m] = await db`insert into public.messages (body) values (${texto}) returning body`;
+        corpos[texto] = m.body as string;
         await db`delete from public.messages`;
         return "gravada";
       } catch (e) {
@@ -150,9 +155,10 @@ async function osCasos(db: postgres.Sql, funcoes: string[]): Promise<Resultados>
     },
   };
   const out = {} as Resultados;
-  for (const [nome, fn] of Object.entries(superficies) as [keyof Resultados, (t: string) => Promise<string>][]) {
+  for (const [nome, fn] of Object.entries(superficies) as [Exclude<keyof Resultados, "chatCorpo">, (t: string) => Promise<string>][]) {
     out[nome] = {} as Record<Rotulo, string>;
     for (const [rotulo, texto] of Object.entries(TEXTOS) as [Rotulo, string][]) out[nome][rotulo] = await fn(texto);
   }
+  out.chatCorpo = Object.fromEntries((Object.entries(TEXTOS) as [Rotulo, string][]).map(([r, t]) => [r, corpos[t] ?? null])) as Record<Rotulo, string | null>;
   return out;
 }
