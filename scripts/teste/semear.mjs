@@ -62,6 +62,22 @@ export async function semear({ porto, senha, excecoes, log = () => undefined }) 
   log("✓ o elenco confere (quatro famílias, marcas exactas)");
 }
 
+/**
+ * A caixa simulada do site de testes (P3.4): o bucket lab-caixa, PRIVADO. Cria-o se faltar; se já existir público,
+ * recusa (os envios simulados nunca podem ficar à vista de quem tiver o endereço).
+ * @param {{ getBucket: (n: string) => Promise<{ data: { public?: boolean } | null }>, createBucket: (n: string, o: { public: boolean }) => Promise<{ error: { message?: string } | null }> }} storage
+ */
+export async function garantirCaixaCom(storage) {
+  const { data } = await storage.getBucket("lab-caixa");
+  if (data) {
+    if (data.public) throw new Error("o bucket lab-caixa existe e é público: torne-o privado no painel do Supabase (a semente não o muda sozinha)");
+    return;
+  }
+  const { error } = await storage.createBucket("lab-caixa", { public: false });
+  if (error) throw new Error(`criar a caixa lab-caixa: ${error.message ?? error}`);
+  console.log("✓ caixa simulada criada (bucket privado lab-caixa)");
+}
+
 /** O porto real: o cliente de serviço do projeto de testes. */
 async function portoSupabase({ url, chaveServico, chaveAnon, senha, saidaTotp }) {
   const { createClient } = await import("@supabase/supabase-js");
@@ -122,11 +138,7 @@ async function portoSupabase({ url, chaveServico, chaveAnon, senha, saidaTotp })
       console.log("✓ TOTP da equipe inscrito (o segredo está no artefacto desta corrida, não no log)");
     },
     async garantirCaixa() {
-      const { data } = await admin.storage.getBucket("lab-caixa");
-      if (data) return;
-      const { error } = await admin.storage.createBucket("lab-caixa", { public: false });
-      falha("criar a caixa lab-caixa", error);
-      console.log("✓ caixa simulada criada (bucket privado lab-caixa)");
+      await garantirCaixaCom(admin.storage);
     },
     async acharImovel(titulo) {
       const { data, error } = await admin.from("properties").select("id").eq("title", titulo).maybeSingle();

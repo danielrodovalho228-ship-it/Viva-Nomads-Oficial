@@ -243,4 +243,8 @@ test("F-X5 — garantirCaixaCom: cria o lab-caixa com public: false; não recria
   await garantirCaixaCom(storage({ public: false }));
   assert.ok(!chamadas.some((c) => (c as unknown[])[0] === "create"), "não recria");
   await assert.rejects(garantirCaixaCom(storage({ public: true })), /público/);
+  // O porto real usa esta função (e nada mais) para a caixa.
+  const src = readFileSync("scripts/teste/semear.mjs", "utf8");
+  assert.match(src, /async garantirCaixa\(\) \{\n\s*await garantirCaixaCom\(admin\.storage\);\n\s*\}/);
+  assert.equal((src.match(/createBucket\(/g) ?? []).length, 1, "um só createBucket, dentro de garantirCaixaCom");
 });
