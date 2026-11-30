@@ -24,6 +24,11 @@ test("P2 — o mesmo projecto pelo pooler, mesmo noutro host de pooler: recusa, 
   assert.ok(!sem(e).includes("mesmoref") && !sem(e).includes("pooler.supabase"), sem(e));
 });
 
+test("P2b — o ref no utilizador em maiúsculas é o mesmo projecto", () => {
+  const e = travaDaEsteira({ ...base, SUPABASE_DB_URL: directo("refz"), TESTE_SUPABASE_DB_URL: pooler("REFZ") });
+  assert.ok(e.some((m) => /mesmo host ou projeto/.test(m)), sem(e));
+});
+
 test("P3 — o mesmo projecto, directo × pooler (nos dois sentidos): recusa", () => {
   for (const [p, t] of [[directo("refx"), pooler("refx")], [pooler("refx"), directo("refx")]]) {
     const e = travaDaEsteira({ ...base, SUPABASE_DB_URL: p, TESTE_SUPABASE_DB_URL: t });
