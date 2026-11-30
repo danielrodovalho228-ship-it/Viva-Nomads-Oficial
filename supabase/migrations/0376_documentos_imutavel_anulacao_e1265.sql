@@ -16,7 +16,6 @@ begin
      or (new.contrato_id is not null and new.contrato_id is distinct from old.contrato_id)
      or (new.pagamento_id is not null and new.pagamento_id is distinct from old.pagamento_id)
      or (new.acerto_id is not null and new.acerto_id is distinct from old.acerto_id)
-     or (new.owner_id is not null and new.owner_id is distinct from old.owner_id)
      or (new.tenant_id is not null and new.tenant_id is distinct from old.tenant_id)
      or (new.encerramento_contrato_id is not null and new.encerramento_contrato_id is distinct from old.encerramento_contrato_id)
      -- anulação: só de "não anulado" para "anulado", uma vez, e não se desfaz (a regra da 0180)
