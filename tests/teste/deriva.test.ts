@@ -98,4 +98,6 @@ test("Lab 1 — as políticas que a 0253 cria por format() (qa_observador: nao e
   assert.deepEqual(compararDeriva({ repo, banco: b }), []);
   b.politicas.push('politica:agentes."qa_observador: escreve tudo"');
   assert.ok(compararDeriva({ repo, banco: b }).some((m) => m.includes("escreve tudo")));
+  b.politicas.push('politica:agentes."qa_observador: nao escreve (select)"');
+  assert.ok(compararDeriva({ repo, banco: b }).some((m) => m.includes("(select)")), "só os três comandos da 0253");
 });
