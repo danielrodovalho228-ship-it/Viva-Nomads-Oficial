@@ -195,3 +195,23 @@ test("S1 — o CLI da semente com o host de produção sai ≠ 0 e não chega a 
   assert.match(r.stderr, /::error::/);
   assert.doesNotMatch(`${r.stdout}${r.stderr}`, /fetch failed|ENOTFOUND|getaddrinfo/, "recusa antes de qualquer ligação");
 });
+
+// A mordida da Pista 3 (head 381ef02e0): S9-2 e S4-3.
+test("F-S9 — uma exceção listada aceita SÓ essa conta; outra fora do domínio continua recusada", async () => {
+  assert.deepEqual(contasForaDoDominio(["listada@gmail.com", "outra@gmail.com"], [{ email: "listada@gmail.com", motivo: "x" }]), ["outra@gmail.com"]);
+  const b = bancoFalso(["listada@gmail.com", "outra@gmail.com"]);
+  await assert.rejects(semear({ porto: b.porto, senha: SENHA, excecoes: [{ email: "listada@gmail.com", motivo: "x" }] }), (e: Error) => /outra@gmail\.com/.test(e.message) && !/listada/.test(e.message));
+  assert.deepEqual(b.escritas, []);
+});
+
+test("F-S4 — uma marca ausente nunca conta como certa (nem a que devia ser false)", () => {
+  const completos = ELENCO.map((c) => ({ email: c.email, ...c.marcas }));
+  const equipe = { "equipe.decide@teste.vivanomads.test": 0 };
+  const totp = { "equipe.decide@teste.vivanomads.test": true };
+  assert.deepEqual(conferirElenco({ perfis: completos, qaEntradas: equipe, totp }), []);
+  for (const [email, marca] of [["qa.admin@teste.vivanomads.test", "qa_admin"], ["equipe.decide@teste.vivanomads.test", "is_teste"], ["equipe.decide@teste.vivanomads.test", "qa_admin"], ["qa.leitor@teste.vivanomads.test", "qa_leitor"]]) {
+    const perfis = completos.map((p) => (p.email === email ? Object.fromEntries(Object.entries(p).filter(([k]) => k !== marca)) : p));
+    const erros = conferirElenco({ perfis: perfis as never, qaEntradas: equipe, totp });
+    assert.ok(erros.some((m) => m.includes(email) && m.includes(marca)), `${email} sem ${marca}: ${erros.join("; ")}`);
+  }
+});

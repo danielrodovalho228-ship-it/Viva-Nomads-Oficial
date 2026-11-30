@@ -131,7 +131,7 @@ test("S8b-c1 — uma conta que existe, pedida com maiúsculas ou espaços: a lig
     const { admin, chamadas, consultas } = adminFalso(["ana.lima@teste.vivanomads.test"]);
     const r = await linkMagicoParaContaExistente(admin, pedido);
     assert.equal(r.semConta, false, JSON.stringify(pedido));
-    assert.deepEqual(chamadas.map((c) => c.metodo), ["generateLink:magiclink"]);
+    assert.deepEqual(chamadas, [{ metodo: "generateLink:magiclink", email: "ana.lima@teste.vivanomads.test" }], "o Auth recebe o e-mail normalizado (mordida da Pista 3)");
     assert.deepEqual(consultas, [{ coluna: "email", valor: "ana.lima@teste.vivanomads.test" }], "igualdade com o valor normalizado, nunca ilike");
   }
 });
@@ -154,6 +154,10 @@ test("S12 — sem o cadastro fechado o ponto único chama o Auth directamente, s
   assert.equal(r.semConta, false);
   assert.deepEqual(chamadas, [{ metodo: "generateLink:magiclink", email: "qualquer@gmail.com" }]);
   assert.deepEqual(consultas, []);
+  // Sem a chave, o e-mail chega ao Auth exactamente como veio (produção igual a hoje).
+  const outro = adminFalso([]);
+  await linkMagicoParaContaExistente(outro.admin, " Qualquer@Gmail.com ");
+  assert.deepEqual(outro.chamadas, [{ metodo: "generateLink:magiclink", email: " Qualquer@Gmail.com " }]);
 });
 
 test("S10 — a porta de QA com o cadastro fechado só cria contas em @teste.vivanomads.test (recusa as outras com padrao)", () => {
@@ -241,4 +245,30 @@ test("S8b-c2 (ORDEM-DUET 1522) — com a conta VIZINHA ana@exemplo.test.br a exi
   const { admin, chamadas } = adminFalso(["ana@exemplo.test.br"]);
   assert.equal((await linkMagicoParaContaExistente(admin, " Ana@Exemplo.Test.BR ")).semConta, false);
   assert.equal(chamadas.length, 1);
+});
+
+/** O texto de um ficheiro sem comentários (bloco e linha), para contar as menções reais. */
+const semComentarios = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
+
+test("F-S13 (mordida da Pista 3) — TODA a menção a createUser, generateLink e inviteUserByEmail em src (sem comentários) está na lista", () => {
+  const contagem: Record<string, Record<string, number>> = {};
+  const anda = (d: string) => {
+    for (const f of readdirSync(d)) {
+      const p = join(d, f);
+      if (statSync(p).isDirectory()) anda(p);
+      else if (/\.(ts|tsx|mjs|js)$/.test(f) && !/\.test\.tsx?$/.test(f)) {
+        for (const m of semComentarios(readFileSync(p, "utf8")).matchAll(/\b(createUser|generateLink|inviteUserByEmail)\b/g)) {
+          const a = p.slice(RAIZ.length);
+          contagem[a] ??= {};
+          contagem[a][m[1]] = (contagem[a][m[1]] ?? 0) + 1;
+        }
+      }
+    }
+  };
+  anda(join(RAIZ, "src"));
+  assert.deepEqual(contagem, {
+    "src/lib/auth/cadastro-fechado.ts": { createUser: 1, generateLink: 2 },
+    "src/lib/auth/recuperar-senha.ts": { generateLink: 1 },
+    "src/lib/qa/entrar-servidor.ts": { createUser: 1 },
+  });
 });
