@@ -1,0 +1,29 @@
+# E1271 PR 1 — a guarda de deriva diária do ambiente de testes (ESPEC-E1271 v2, P1.3): o banco de testes contra o
+# repositório (o registo a partir da 0076, o corpo de cada função, os gatilhos e as políticas). Vermelho nomeia o que
+# diverge. Só lê; nunca lê produção. Um minuto fora dos picos (a lição do E1278).
+name: Deriva do ambiente de testes
+
+on:
+  schedule:
+    - cron: "41 9 * * *" # ~06h41 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deriva:
+    if: github.repository == 'danielrodovalho228-ship-it/Viva-Nomads-Oficial'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.1"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: O banco de testes contra o repositório
+        env:
+          TESTE_SUPABASE_DB_URL: ${{ secrets.TESTE_SUPABASE_DB_URL }}
+        run: node scripts/teste/deriva.mjs
