@@ -159,6 +159,25 @@ test("B19 — o caso de origem com a base certa: as linhas tiradas sem declaraç
   assert.ok(e.some((m) => /anulado_em/.test(m)), "a regra da anulação aparece nomeada");
 });
 
+test("B19b/B19c — (Pista 3) repor a base inteira, com a base declarada, passa; tirar UMA linha da base, qualquer uma, é recusado nomeando-a", () => {
+  const da0180 = /create or replace function public\.documentos_fiscais_imutavel\(\)[\s\S]*?\n\$\$;\n/.exec(readFileSync("supabase/migrations/0180_documentos_envio.sql", "utf8"))![0];
+  const decl = `-- base: public.documentos_fiscais_imutavel() ← 0050 sha256:${hashDa(da0180)}\n`;
+  const r = (novo: string) => repo({ "supabase/migrations/0050_base.sql": da0180, ...nova("0101", decl + novo, da0180) });
+  ok(r(da0180));
+  const linhas = da0180.split("\n");
+  let provadas = 0;
+  for (let i = 1; i < linhas.length; i++) {
+    const l = linhas[i].trim().replace(/\s+/g, " ").toLowerCase().replace(/ ?--.*$/, "");
+    if (!l || l === "$$;" || /^(begin|end;|as \$\$|\$\$)$/.test(l)) continue;
+    if (linhas.filter((x) => x.trim().replace(/\s+/g, " ").toLowerCase() === linhas[i].trim().replace(/\s+/g, " ").toLowerCase()).length > 1) continue;
+    const semEla = [...linhas.slice(0, i), ...linhas.slice(i + 1)].join("\n");
+    const e = erros(r(semEla));
+    assert.ok(e.some((m) => m.includes("removida sem declaração") && m.includes(`"${l}"`)), `tirar a linha ${i} (${l}) devia ser recusado; veio:\n${e.join("\n")}`);
+    provadas++;
+  }
+  assert.ok(provadas >= 5, `linhas provadas: ${provadas}`);
+});
+
 test("B20 — declarar a remoção de uma linha que continua, ou que não existe na base: recusa", () => {
   const novo = fn("g", "  if a then\n    return 1;\n  end if;\n  return 3;");
   const decl = baseG + `-- remove: public.g() "return 2;" — troca\n-- remove: public.g() "end if;" — falso\n-- remove: public.g() "perform 9;" — falso\n`;
@@ -258,7 +277,11 @@ test("B8/B30/B31 — a sobrecarga nova declara o destino da antiga", () => {
 test("B32/B33 — a função nova com security definer fecha a porta pública", () => {
   const SD = fn("g", "  return 1;", "", "security definer\n");
   const rb = "drop function if exists public.g();\n";
-  recusa(repo(nova("0101", SD, rb)), /public\.g\(\) é security definer sem revoke/);
+  recusa(repo(nova("0101", SD, rb)), /0101_teste\.sql: public\.g\(\) é security definer sem revoke depois do create/);
+  // a migração com o revoke e o aplicar sem ele: o aplicar também é conferido
+  const soMig = nova("0101", SD + "revoke all on function public.g() from public, anon;\n", rb);
+  soMig["supabase/producao/aplicar-0101.sql"] = `begin;\n${SD}commit;\n`;
+  recusa(repo(soMig), /public\.g\(\) é security definer sem revoke no aplicar-0101\.sql/);
   ok(repo(nova("0101", SD + "revoke all on function public.g() from public, anon, authenticated;\ngrant execute on function public.g() to service_role;\n", rb)));
   ok(repo(nova("0101", `-- sem-revoke: public.g() — é chamada pelo anon de propósito\n` + SD, rb)));
   // o revoke antes do create não conta
