@@ -56,6 +56,12 @@ export function estadoEsperado(raiz = ".") {
   return { migracoes: e.migracoes, funcoes, gatilhos: new Set(e.gatilhos.keys()), politicas: new Set(e.politicas.keys()) };
 }
 
+/**
+ * As políticas que uma migração cria por format() num laço (o nome não está escrito no SQL, a leitura estática não as
+ * vê). Declaradas aqui, com a migração de origem; uma política a mais que não case com nenhuma continua deriva.
+ */
+export const POLITICAS_DINAMICAS = [{ migracao: "0253", re: /^politica:[a-z0-9_]+\."qa_observador: nao escreve \((insert|update|delete)\)"$/ }];
+
 const esquemaDe = (id) => (id.startsWith("trigger ") ? id.split(" on ")[1].split(".")[0] : /^politica:([a-z0-9_]+)\.([a-z0-9_]+)\./.test(id) ? id.slice(9).split(".")[0] : "public");
 
 /**
@@ -78,12 +84,15 @@ export function compararDeriva({ repo, banco, minima = MINIMA }) {
     else if (noBanco.get(id) !== corpo) d.push(`função: ${id} com o corpo diferente da última definição do repositório`);
   }
 
+  // O repositório lê os nomes em minúsculas; o banco guarda as maiúsculas de um nome entre aspas. Compara sem elas.
+  const min = (xs) => new Set([...xs].map((x) => x.toLowerCase()));
   for (const [tipo, esperado, real] of [
-    ["gatilho", repo.gatilhos, new Set(banco.gatilhos)],
-    ["política", repo.politicas, new Set(banco.politicas)],
+    ["gatilho", min(repo.gatilhos), min(banco.gatilhos)],
+    ["política", min(repo.politicas), min(banco.politicas)],
   ]) {
     for (const x of esperado) if (!real.has(x)) d.push(`${tipo}: falta ${x}`);
-    for (const x of real) if (!esperado.has(x) && esquemaDe(x) === "public") d.push(`${tipo}: ${x} está no banco e não no repositório`);
+    for (const x of real)
+      if (!esperado.has(x) && esquemaDe(x) === "public" && !POLITICAS_DINAMICAS.some((p) => p.re.test(x))) d.push(`${tipo}: ${x} está no banco e não no repositório`);
   }
   return d;
 }

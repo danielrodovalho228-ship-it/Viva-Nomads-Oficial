@@ -269,6 +269,13 @@ function lerInstrucao(pedacos) {
   if ((m = new RegExp(`^drop policy (?:if exists )?${RE_POLITICA} on ${RE_TABELA}`).exec(lin))) {
     return { tipo: "drop-politica", id: idPolitica(m[3] && m[3] !== "public" ? `${m[3]}.${m[4]}` : m[4], m[1] ?? m[2]) };
   }
+  if ((m = /^drop table (?:if exists )?([\s\S]*?)(?: cascade| restrict)?$/.exec(lin))) {
+    const alvos = partirVirgulas(m[1])
+      .map((x) => new RegExp(`^${RE_TABELA}$`).exec(x.trim()))
+      .filter(Boolean)
+      .map((mm) => tabela(mm[1], mm[2]));
+    return { tipo: "drop-tabela", alvos };
+  }
   if ((m = new RegExp(`^create (?:or replace )?(?:materialized )?view ${RE_ID}`).exec(lin))) {
     return { tipo: "view", id: `view:${m[1]}`, cod };
   }
@@ -379,8 +386,17 @@ function estadoNovo() {
   return { funcoes: new Map(), gatilhos: new Map(), politicas: new Map(), views: new Map() };
 }
 const copiar = (e) => ({ funcoes: new Map(e.funcoes), gatilhos: new Map(e.gatilhos), politicas: new Map(e.politicas), views: new Map(e.views) });
-function aplicar(estado, mig) {
+function aplicar(estado, mig, { dropTabela = false } = {}) {
   for (const it of mig.itens) {
+    // E1271: um drop table leva os gatilhos e as políticas da tabela. Só a deriva pede isto; a guarda e o retrato do
+    // E1270 ficam como estavam.
+    if (dropTabela && it.tipo === "drop-tabela")
+      for (const t of it.alvos) {
+        const [esq, tab] = t.split(".");
+        for (const id of [...estado.gatilhos.keys()]) if (id.endsWith(` on ${t}`)) estado.gatilhos.delete(id);
+        const prefixo = esq === "public" ? `politica:${tab}.` : `politica:${t}.`;
+        for (const id of [...estado.politicas.keys()]) if (id.startsWith(prefixo)) estado.politicas.delete(id);
+      }
     if (it.tipo === "funcao") estado.funcoes.set(it.id, { mig: mig.num, ...it });
     else if (it.tipo === "drop-funcao")
       for (const a of it.alvos)
@@ -665,10 +681,10 @@ function verificarMigracao(raiz, mig, antes, depois) {
  */
 export function estadoDoRepositorio({ raiz = ".", extras = [] } = {}) {
   const e = estadoNovo();
-  for (const mig of migracoesDe(raiz)) aplicar(e, mig);
+  for (const mig of migracoesDe(raiz)) aplicar(e, mig, { dropTabela: true });
   for (const f of extras) {
     const lido = lerFicheiro(join(raiz, f));
-    if (lido) aplicar(e, { num: "9999", arquivo: f, ...lido });
+    if (lido) aplicar(e, { num: "9999", arquivo: f, ...lido }, { dropTabela: true });
   }
   return { ...e, migracoes: migracoesDe(raiz).map((m) => m.arquivo.replace(/\.sql$/, "")) };
 }
