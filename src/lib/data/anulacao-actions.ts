@@ -197,7 +197,6 @@ export async function anularRegistroPelaCentral(input: { chamadoId: string; moti
   // ORDEM-DUET-1170 (N7): o pedido nasce sempre com o contrato do registro no contexto; o chamado tem de ser desse
   // contrato — um chamado sem contrato, ou de outro, não anula registro nenhum.
   if (!pg || ch.contexto_tipo !== "contrato" || ch.contexto_id !== pg.contrato_id) return { ok: false, error: MSG_SEM_LEITURA };
-  if (pg.anulado_em) return { ok: false, error: MSG_JA_ANULADO };
   // E1246 (ORDEM-DUET-1220; dúvida 2 do MAPA-E1244): a conta observadora da QA só decide quando TUDO o que a anulação
   // toca é de teste — as duas partes do contrato (o pagamento, o documento e o aviso ao morador são de verdade).
   // Com uma parte real, ou sem saber quem é, recusa. Quem não é a observadora decide como antes.
