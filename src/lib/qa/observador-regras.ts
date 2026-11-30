@@ -113,5 +113,5 @@ export function linhasSoLeitura(ehObservador: boolean, linhas: readonly LinhaDaT
 export const MSG_QA_SEM_DINHEIRO = "Esta é uma conta de QA: ela não decide dinheiro na Central. A decisão fica para alguém da equipe.";
 
 export function decidirQaNoDinheiro(p: { qaAdmin: boolean; qaLeitor: boolean; entrouPelaPortaQa: boolean }): string | null {
-  return p.qaAdmin || p.qaLeitor || p.entrouPelaPortaQa ? MSG_QA_SEM_DINHEIRO : null;
+  return p.qaAdmin ? MSG_QA_SEM_DINHEIRO : null;
 }
