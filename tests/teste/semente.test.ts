@@ -248,3 +248,13 @@ test("F-X5 — garantirCaixaCom: cria o lab-caixa com public: false; não recria
   assert.match(src, /async garantirCaixa\(\) \{\n\s*await garantirCaixaCom\(admin\.storage\);\n\s*\}/);
   assert.equal((src.match(/createBucket\(/g) ?? []).length, 1, "um só createBucket, dentro de garantirCaixaCom");
 });
+
+// A mordida da Pista 3 (delta até 938b3a2b4): BX4 — o erro do createBucket nunca é engolido.
+test("F-BX4 — se o createBucket devolve erro, garantirCaixaCom rejeita a falar do lab-caixa (nunca diz que criou)", async () => {
+  const { garantirCaixaCom } = await import("../../scripts/teste/semear.mjs");
+  const storage = {
+    getBucket: async () => ({ data: null, error: { message: "not found" } }),
+    createBucket: async () => ({ data: null, error: { message: "permissão negada" } }),
+  };
+  await assert.rejects(garantirCaixaCom(storage), /lab-caixa[\s\S]*permissão negada/);
+});
