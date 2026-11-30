@@ -514,6 +514,18 @@ export function verificar({ raiz = ".", limite = LIMITE, congeladas = null } = {
     aplicar(estado, mig);
     erros.push(...verificarMigracao(raiz, mig, antes, estado));
   }
+
+  // B38 (lote 52): em produção corre o APLICAR, não a migração. Acima do limite, cada aplicar-NNNN.sql tem a sua
+  // migrations/NNNN_*.sql — um aplicar sozinho passaria sem base, sem remoções e sem R9. (O inverso fica na
+  // verificação de cada migração: falta o aplicar.)
+  const numeros = new Set(migs.map((m) => m.num));
+  const dirProd = join(raiz, "supabase/producao");
+  if (existsSync(dirProd))
+    for (const f of readdirSync(dirProd).sort()) {
+      const m = /^aplicar-(\d{4})\.sql$/.exec(f);
+      if (m && m[1] > limite && !numeros.has(m[1]))
+        erros.push(`supabase/producao/${f}: aplicar sem a migração supabase/migrations/${m[1]}_*.sql — o aplicar nunca se escreve sozinho; toda a mudança nasce na migração`);
+    }
   return erros;
 }
 
@@ -612,16 +624,15 @@ function verificarMigracao(raiz, mig, antes, depois) {
     else if (ap && !fechaPorta(ap.itens, id)) p(`${id} é security definer sem revoke no ${aplicarArq.split("/").at(-1)}`);
   }
 
-  // R3: o aplicar.
-  if (funcoes.size) {
-    if (!ap) p(`falta o ${aplicarArq}`);
-    else {
-      const nome = aplicarArq.split("/").at(-1);
-      const fa = criacoes(ap, "funcao");
-      for (const [id, it] of fa) {
-        if (!funcoes.has(id)) erros.push(`${nome}: ${id} não está na migração ${mig.num}`);
-        else if (funcoes.get(id).norm !== it.norm) erros.push(`${nome}: ${id} não é igual à da migração ${mig.num}`);
-      }
+  // R3: o aplicar. Toda a migração acima do limite tem o seu aplicar (B38, o inverso do aplicar sozinho), e o aplicar
+  // só refaz as funções da migração, com o mesmo corpo.
+  if (!ap) p(`falta o ${aplicarArq}`);
+  else {
+    const nome = aplicarArq.split("/").at(-1);
+    const fa = criacoes(ap, "funcao");
+    for (const [id, it] of fa) {
+      if (!funcoes.has(id)) erros.push(`${nome}: ${id} não está na migração ${mig.num}`);
+      else if (funcoes.get(id).norm !== it.norm) erros.push(`${nome}: ${id} não é igual à da migração ${mig.num}`);
     }
   }
 

@@ -109,8 +109,10 @@ O `create or replace` não tem memória. Quem refaz uma função tem de partir, 
 - **O security definer.** Uma função **criada** com `security definer` tem, depois do create, na migração e no aplicar,
   `revoke all on function … from public, anon, authenticated` (ou `from public, anon`, se é chamada com sessão) e os
   `grant` explícitos. A exceção declara-se: `-- sem-revoke: public.f() — <motivo>`.
-- **O aplicar e o rollback.** O aplicar refaz cada função com o mesmo corpo da migração (e só essas). O rollback repõe
-  cada função refeita com o corpo da base, e apaga cada função nova.
+- **O aplicar e o rollback.** O aplicar nunca se escreve sozinho: toda a mudança de função nasce na migração, e o
+  aplicar é a cópia dela para produção (um `aplicar-NNNN.sql` sem a `NNNN_*.sql`, ou o inverso, é recusado). O aplicar
+  refaz cada função com o mesmo corpo da migração (e só essas). A migração que cria ou refaz uma função tem o rollback,
+  que repõe cada função refeita com o corpo da base e apaga cada função nova.
 - **O rpc( em `src/`.** O nome da função vai entre aspas na própria chamada (`rpc("nome")`), nunca numa constante ou
   num template: a lista de chamadores tem de se poder recalcular.
 
