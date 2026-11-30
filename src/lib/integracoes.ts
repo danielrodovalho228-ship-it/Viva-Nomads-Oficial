@@ -39,6 +39,15 @@ export function integracoesSimuladas(): boolean {
   return process.env.INTEGRACOES_SIMULADAS === "on" && !emProducao();
 }
 
+/**
+ * E1271 — O CADASTRO FECHADO do ambiente de testes: com CADASTRO_FECHADO=on nenhuma conta nasce fora da semente (o
+ * código de entrada não cria, a porta de QA só cria em @teste.vivanomads.test, nenhuma ligação mágica para um e-mail
+ * sem conta). NUNCA vale em produção, no mesmo molde de integracoesSimuladas().
+ */
+export function cadastroFechado(): boolean {
+  return process.env.CADASTRO_FECHADO === "on" && !emProducao();
+}
+
 /** Registra no LAB_OUTBOX (JSONL) o que teria sido enviado. Sem LAB_OUTBOX, não faz nada. */
 export async function registrarSimulado(servico: string, dados: Record<string, unknown>): Promise<void> {
   const arquivo = process.env.LAB_OUTBOX;

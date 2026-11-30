@@ -164,6 +164,9 @@ test("S10 — a porta de QA com o cadastro fechado só cria contas em @teste.viv
   assert.equal(qaPodeCriarConta("qa1@teste.vivanomads.test.evil.com", padrao), false);
   assert.equal(qaPodeCriarConta("qa1@sub.teste.vivanomads.test", padrao), false);
   assert.equal(qaPodeCriarConta("outro@teste.vivanomads.test", padrao), false, "continua a exigir o padrão");
+  // Com um padrão largo: o domínio tem de ser EXACTAMENTE o de testes (nem subdomínio, nem sufixo colado).
+  for (const fora of ["qa1@sub.teste.vivanomads.test", "qa1@xteste.vivanomads.test", "qa1@teste.vivanomads.test@gmail.com", "qa1@gmail.com@teste.vivanomads.test"]) assert.equal(qaPodeCriarConta(fora, ".+"), false, fora);
+  assert.equal(qaPodeCriarConta("QA1@Teste.VivaNomads.test", ".+"), true, "o domínio compara-se sem maiúsculas");
   // S12: sem a chave (ou em produção), a regra de hoje — só o padrão.
   delete process.env.CADASTRO_FECHADO;
   assert.equal(qaPodeCriarConta("qa1@gmail.com", padrao), true);
@@ -181,8 +184,9 @@ function chamadasAuth(): { arquivo: string; metodo: string; linha: string }[] {
       if (statSync(p).isDirectory()) anda(p);
       else if (/\.(ts|tsx)$/.test(f) && !/\.test\.tsx?$/.test(f)) {
         for (const l of readFileSync(p, "utf8").split("\n"))
-          for (const m of l.matchAll(/\b(createUser|generateLink|inviteUserByEmail|linkMagicoParaContaExistente)\(/g))
-            out.push({ arquivo: p.slice(RAIZ.length), metodo: m[1], linha: l.trim() });
+          // A chamada ao Auth é um método (".generateLink("); o ponto único é uma função. Prosa nos comentários não conta.
+          for (const m of l.matchAll(/(?:\.(createUser|generateLink|inviteUserByEmail)|\b(linkMagicoParaContaExistente))\(/g))
+            out.push({ arquivo: p.slice(RAIZ.length), metodo: m[1] ?? m[2], linha: l.trim() });
       }
     }
   };
@@ -208,3 +212,4 @@ test("as rotas usam as peças: o código chama codigoSimulado; a porta de QA usa
   const qa = readFileSync(join(RAIZ, "src/lib/qa/entrar-servidor.ts"), "utf8");
   assert.match(qa, /if \(!qaPodeCriarConta\(email, process\.env\.QA_EMAIL_PADRAO\)\) return recusa\("padrao"\);/);
 });
+
