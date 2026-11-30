@@ -131,7 +131,6 @@ const nextConfig: NextConfig = {
       { source: "/ajuda/para-empresas", destination: "/empresas", permanent: true },
       // E1243 reaberto (ORDEM-DUET 1462 e 1466): a forma /ajuda/chamado-VN-… (o "link do e-mail" da passagem de 27/11)
       // dava 404 — /ajuda/[tema] só conhece os temas. Vai ao chamado na página do atendimento (308).
-      { source: "/ajuda/chamado-:numero(VN-\\d+)", destination: "/ajuda/fale-com-a-viva?chamado=:numero", permanent: true },
       // E901: /fale-com-a-viva dava 404; a página é /ajuda/fale-com-a-viva (308).
       { source: "/fale-com-a-viva", destination: "/ajuda/fale-com-a-viva", permanent: true },
       // E176 (parte 2): "Notificações" é uma página só — a do sino.
