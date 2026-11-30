@@ -11,7 +11,7 @@ import { travaDaEsteira } from "../../scripts/teste/trava-esteira.mjs";
 
 const pooler = (ref: string, n = 2) => `postgresql://postgres.${ref}:senha@aws-${n}-us-east-1.pooler.supabase.com:5432/postgres`;
 const directo = (ref: string) => `postgresql://postgres:senha@db.${ref}.supabase.co:5432/postgres`;
-const base = { TESTE_SUPABASE_URL: "https://t.supabase.co", TESTE_SUPABASE_ANON_KEY: "chave" };
+const base = { TESTE_SUPABASE_URL: "https://t.supabase.co", TESTE_SUPABASE_ANON_KEY: "chave", TESTE_SENHA: "uma-senha-de-teste-16" };
 const sem = (e: string[]) => e.join("\n");
 
 test("P1 — o mesmo host de pooler, projectos diferentes: passa", () => {
@@ -47,7 +47,7 @@ test("P4 — sem ref reconhecível de um dos lados: cai na comparação do host,
 
 test("P5 — um segredo TESTE_* com espaço ou quebra de linha no início ou no fim: recusa, nomeando-o, sem mostrar o valor", () => {
   const ok = { ...base, SUPABASE_DB_URL: pooler("producaoaaaa"), TESTE_SUPABASE_DB_URL: pooler("testebbbbbb") };
-  for (const nome of ["TESTE_SUPABASE_DB_URL", "TESTE_SUPABASE_URL", "TESTE_SUPABASE_ANON_KEY"] as const) {
+  for (const nome of ["TESTE_SUPABASE_DB_URL", "TESTE_SUPABASE_URL", "TESTE_SUPABASE_ANON_KEY", "TESTE_SENHA"] as const) {
     for (const sujo of [`${ok[nome]}\n`, `${ok[nome]}\r\n`, ` ${ok[nome]}`, `${ok[nome]} `, `\t${ok[nome]}`]) {
       const e = travaDaEsteira({ ...ok, [nome]: sujo });
       assert.ok(e.some((m) => m.includes(nome) && /espaço ou quebra de linha/.test(m)), `${nome} ${JSON.stringify(sujo.slice(-2))}: ${sem(e)}`);
