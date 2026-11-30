@@ -77,7 +77,7 @@ test("S12 — cadastroFechado só vale com a chave ligada E fora de produção; 
 test("S12 — a deteção única: o next.config lê produção da mesma forma que emProducao()", () => {
   const cfg = readFileSync(join(RAIZ, "next.config.ts"), "utf8");
   const integ = readFileSync(join(RAIZ, "src/lib/integracoes.ts"), "utf8");
-  assert.match(integ, /export function emProducao\(\): boolean \{\s*return process\.env\.VERCEL_ENV === "production";\s*\}/);
+  assert.match(integ, /export function emProducao\(env: Record<string, string \| undefined> = process\.env\): boolean \{\s*return env\.VERCEL_ENV === "production";\s*\}/);
   assert.match(cfg, /process\.env\.VERCEL_ENV === "production"/);
   assert.match(integ, /export function cadastroFechado\(\): boolean \{\s*return process\.env\.CADASTRO_FECHADO === "on" && !emProducao\(\);\s*\}/);
 });

@@ -16,8 +16,8 @@ export class IntegracaoNaoConfigurada extends Error {
   }
 }
 
-export function emProducao(): boolean {
-  return process.env.VERCEL_ENV === "production";
+export function emProducao(env: Record<string, string | undefined> = process.env): boolean {
+  return env.VERCEL_ENV === "production";
 }
 
 /** Chame no ramo "sem chave": em produção lança; fora dela, libera a simulação. */
