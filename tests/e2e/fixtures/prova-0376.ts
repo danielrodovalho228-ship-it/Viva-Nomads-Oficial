@@ -159,6 +159,11 @@ async function osCasos(db: postgres.Sql, apl0374: string, apl0368: string, mig: 
       "o encerramento posto": await codigo(`update public.documentos_fiscais set encerramento_contrato_id = '${ids.contrato}' where id = '${ids.outroDoc}'`),
       "o encerramento trocado": await codigo(`update public.documentos_fiscais set encerramento_contrato_id = '${ids.outro}' where id = '${ids.outroDoc}'`),
       "o contrato trocado": await codigo(`update public.documentos_fiscais set contrato_id = '${ids.outro}' where id = '${ids.outroDoc}'`),
+      // A mordida do #4284 (M7, ORDEM-DUET 1468): as guardas antigas (0074/0180) das outras quatro ligações.
+      "o pagamento trocado": await codigo(`update public.documentos_fiscais set pagamento_id = '${ids.semDoc}' where id = '${ids.documento}'`),
+      "o acerto trocado": await codigo(`update public.documentos_fiscais set acerto_id = '${ids.admin}' where id = '${ids.outroDoc}'`),
+      "o dono trocado": await codigo(`update public.documentos_fiscais set owner_id = '${ids.admin}' where id = '${ids.outroDoc}'`),
+      "o inquilino trocado": await codigo(`update public.documentos_fiscais set tenant_id = '${ids.admin}' where id = '${ids.outroDoc}'`),
     };
     const outraVez = await anularPelaCentral();
     return { ...r, guardas, outraVez };

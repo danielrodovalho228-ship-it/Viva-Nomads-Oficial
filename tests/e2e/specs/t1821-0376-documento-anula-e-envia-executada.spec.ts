@@ -48,6 +48,10 @@ test.describe("T1821 — 0376 executada: o documento anula e grava o envio outra
       "o encerramento posto": "42501",
       "o encerramento trocado": "42501",
       "o contrato trocado": "42501",
+      "o pagamento trocado": "42501",
+      "o acerto trocado": "42501",
+      "o dono trocado": "42501",
+      "o inquilino trocado": "42501",
     });
     expect.soft(p.depois.outraVez, "outra vez: já anulado, nada muda").toEqual({ ok: false });
     expect.soft(p.rollback, "o rollback repõe a função da 0374, letra a letra, tira o registo, e o aplicar corre de novo").toEqual({ erro: null, funcaoDa0374: true, registos: 0, aplicaDeNovo: null });
