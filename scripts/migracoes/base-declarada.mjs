@@ -109,6 +109,18 @@ export function tokenizar(sql) {
         continue;
       }
     }
+    // Um identificador entre aspas ("…: a pessoa lê as suas; admin lê todas") é código e não termina a instrução.
+    if (c === '"' && corpo === null) {
+      let j = i + 1;
+      while (j < sql.length) {
+        if (sql[j] === '"' && sql[j + 1] === '"') j += 2;
+        else if (sql[j] === '"') break;
+        else j++;
+      }
+      buf += sql.slice(i, j + 1);
+      i = j + 1;
+      continue;
+    }
     if (c === ";" && corpo === null) {
       empurra("fim", ";");
       i++;

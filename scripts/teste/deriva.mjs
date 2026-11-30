@@ -60,7 +60,10 @@ export function estadoEsperado(raiz = ".") {
  * As políticas que uma migração cria por format() num laço (o nome não está escrito no SQL, a leitura estática não as
  * vê). Declaradas aqui, com a migração de origem; uma política a mais que não case com nenhuma continua deriva.
  */
-export const POLITICAS_DINAMICAS = [{ migracao: "0253", re: /^politica:[a-z0-9_]+\."qa_observador: nao escreve \((insert|update|delete)\)"$/ }];
+export const POLITICAS_DINAMICAS = [
+  { migracao: "0253", re: /^politica:[a-z0-9_]+\."qa_observador: nao escreve \((insert|update|delete)\)"$/ },
+  { migracao: "0190", re: /^politica:(parceiro_servicos|parceiro_galeria|parceiro_agenda)\.\1_le(_publico)?$/ },
+];
 
 const esquemaDe = (id) => (id.startsWith("trigger ") ? id.split(" on ")[1].split(".")[0] : /^politica:([a-z0-9_]+)\.([a-z0-9_]+)\./.test(id) ? id.slice(9).split(".")[0] : "public");
 

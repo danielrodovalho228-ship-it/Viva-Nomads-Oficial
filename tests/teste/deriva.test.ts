@@ -114,4 +114,6 @@ test("Lab 2 — as políticas que a 0190 cria por format() (<tabela>_le, <tabela
   assert.deepEqual(compararDeriva({ repo, banco: b }), []);
   b.politicas.push("politica:outra.outra_le");
   assert.ok(compararDeriva({ repo, banco: b }).some((m) => m.includes("outra_le")));
+  b.politicas.push("politica:parceiro_agenda.alheia_le");
+  assert.ok(compararDeriva({ repo, banco: b }).some((m) => m.includes("alheia_le")), "o nome tem de ser o da própria tabela");
 });
