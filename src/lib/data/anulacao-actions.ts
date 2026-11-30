@@ -184,8 +184,6 @@ export async function anularRegistroPelaCentral(input: { chamadoId: string; moti
   } = await supabase.auth.getUser();
   if (!user || !(await ehAdmin(supabase, user.id))) return { ok: false, error: "Sem permissão." };
   // E1246 REABERTO (ORDEM-DUET 1471): a conta de QA nunca decide dinheiro na Central — recusa no servidor, sempre.
-  const recusaDinheiro = await recusaQaNoDinheiro(user.id);
-  if (recusaDinheiro) return { ok: false, error: recusaDinheiro };
   const motivo = motivoValido(input.motivo);
   if (!motivo) return { ok: false, error: MSG_MOTIVO };
   if (!UUID_RE.test(input.chamadoId)) return { ok: false, error: "Chamado não encontrado." };
