@@ -92,3 +92,11 @@ test("V5/V6 — o robots.txt fecha tudo fora de produção na Vercel; em produç
   assert.deepEqual(regrasDoRobots({ VERCEL_ENV: "preview" }), [{ userAgent: "*", disallow: "/" }]);
   assert.match(readFileSync("src/app/robots.ts", "utf8"), /rules: regrasDoRobots\(process\.env\)/);
 });
+
+// A mordida da Pista 3 (head e799eafc4): N2b e R2b — o noindex e o robots não podem depender só de "preview".
+test("F-N2b/R2b — qualquer VERCEL_ENV que não seja production (preview, development, um ambiente próprio) leva o noindex e o robots fechado", () => {
+  for (const v of ["preview", "development", "teste"]) {
+    assert.equal(noindexGlobal({ VERCEL_ENV: v }), true, v);
+    assert.deepEqual(regrasDoRobots({ VERCEL_ENV: v }), [{ userAgent: "*", disallow: "/" }], v);
+  }
+});

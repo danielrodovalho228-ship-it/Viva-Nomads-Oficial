@@ -228,3 +228,19 @@ test("P3.4 — a semente cria a caixa simulada (o bucket privado lab-caixa) uma 
   assert.deepEqual([...b.buckets], ["lab-caixa"]);
   assert.equal(b.escritas.filter((e) => e === "criarCaixa").length, 1);
 });
+
+// A mordida da Pista 3 (head e799eafc4): X5 — a caixa nasce PRIVADA, e uma caixa pública já existente é recusada.
+test("F-X5 — garantirCaixaCom: cria o lab-caixa com public: false; não recria; recusa um lab-caixa público", async () => {
+  const { garantirCaixaCom } = await import("../../scripts/teste/semear.mjs");
+  const chamadas: unknown[] = [];
+  const storage = (existente: { public: boolean } | null) => ({
+    getBucket: async (nome: string) => (chamadas.push(["get", nome]), { data: existente ? { name: nome, ...existente } : null, error: existente ? null : { message: "not found" } }),
+    createBucket: async (nome: string, op: unknown) => (chamadas.push(["create", nome, op]), { data: { name: nome }, error: null }),
+  });
+  await garantirCaixaCom(storage(null));
+  assert.deepEqual(chamadas.at(-1), ["create", "lab-caixa", { public: false }]);
+  chamadas.length = 0;
+  await garantirCaixaCom(storage({ public: false }));
+  assert.ok(!chamadas.some((c) => (c as unknown[])[0] === "create"), "não recria");
+  await assert.rejects(garantirCaixaCom(storage({ public: true })), /público/);
+});
