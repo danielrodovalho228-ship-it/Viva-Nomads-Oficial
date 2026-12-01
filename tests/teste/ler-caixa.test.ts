@@ -130,7 +130,7 @@ test("W1 — a rotina: só à mão, só leitura do repositório, entradas por en
 
 test("CLI — com o host de produção, sai ≠ 0 e não chega a ligar ao banco", () => {
   const r = spawnSync(process.execPath, ["scripts/teste/ler-caixa.mjs"], {
-    env: { PATH: process.env.PATH ?? "", TESTE_SUPABASE_URL: "https://prod456.supabase.co", PRODUCAO_SUPABASE_HOST: "prod456.supabase.co", TESTE_SUPABASE_SERVICE_ROLE_KEY: "k" },
+    env: { PATH: process.env.PATH ?? "", TESTE_SUPABASE_URL: "https://prod456.supabase.co", PRODUCAO_SUPABASE_HOST: "prod456.supabase.co", TESTE_SUPABASE_SERVICE_ROLE_KEY: "k" } as unknown as NodeJS.ProcessEnv,
     encoding: "utf8",
     timeout: 20000,
   });
