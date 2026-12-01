@@ -61,7 +61,7 @@ test("(3) a rota real do código: com as simuladas e o cadastro fechado, o e-mai
         }),
       }),
     };
-    const { POST } = (await import("../../src/app/api/auth/codigo/route.ts")) as { POST: (r: Request) => Promise<{ status: number; body: Record<string, unknown> }> };
+    const { POST } = (await import("../../src/app/api/auth/codigo/route.ts")) as unknown as { POST: (r: Request) => Promise<{ status: number; body: Record<string, unknown> }> };
     const pedir = (email: string) => POST(new Request("http://x/api/auth/codigo", { method: "POST", body: JSON.stringify({ email }) }));
 
     const r = await pedir(ELENCO);
