@@ -1,7 +1,7 @@
 // Harness de teste (E1280, t1828): carrega a rota REAL src/app/api/auth/codigo/route.ts no node --test com o caminho de
 // envio INTEIRO de verdade — o cadastro fechado, o envio do código (codigo-por-email), as templates, o sendEmail e o
 // registo na caixa simulada. Só as bordas são dublês: a resposta do Next (NextResponse.json), o cliente de serviço
-// (globalThis.__e1280Admin, com o gerador de ligações falso) e o limite de envios (sempre livre). A escrita no Storage
+// (globalThis.__e1280Admin, com o gerador de ligações falso) e o limite de envios (o limitador de limites.ts, sempre livre; a regra de seguranca/codigo-acesso.ts entra de verdade). A escrita no Storage
 // troca-se no teste (caixaSimulada.gravar).
 import { existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -17,9 +17,6 @@ const STUBS = {
   "@/lib/supabase/admin": `export function createAdminClient() { return globalThis.__e1280Admin ?? null; }`,
   "@/lib/limites": `export function ipHash() { return "ip"; }
   export async function situacaoLimite() { return { bloqueado: false }; }`,
-  "@/lib/seguranca/codigo-acesso": `export async function avaliarEnvioCodigo() { return true; }
-  export function mensagemEnvioCodigo() { return null; }
-  export const MSG_MUITOS_ENVIOS = "muitos envios";`,
 };
 
 export async function resolve(spec, ctx, next) {
