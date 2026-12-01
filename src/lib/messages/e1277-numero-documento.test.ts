@@ -37,6 +37,18 @@ test("um telefone disfarçado de número de documento continua mascarado", () =>
   }
 });
 
+// Apertado depois do produto (mutante "todos os prefixos" sobrevivia): só os prefixos de CONTADOR têm o formato exacto.
+test("um prefixo que não é de contador (ORC, VN-CT, VN-SV) no mesmo formato não ganha a excepção", () => {
+  const fora = Object.entries(PREFIXOS).filter(([, r]) => r.numeracao === "proprio").map(([p]) => p);
+  assert.ok(fora.includes("ORC"));
+  for (const p of fora) {
+    const t = `${p}-2026-000123`;
+    const r = guardContactInfo(t);
+    assert.notEqual(r.text, t, p);
+    assert.equal(r.masked, true, p);
+  }
+});
+
 test("os telefones continuam mascarados, também ao lado de um número de documento", () => {
   for (const t of ["(11) 98765-4321", "11987654321", "+55 11 98765-4321"]) assert.equal(guardContactInfo(t).masked, true, t);
   const r = guardContactInfo("Recibo REC-2026-000123; o meu número é 11987654321");
