@@ -104,3 +104,22 @@ test("o CLI: o agora numa rotina sem ?agora= sai ≠ 0 nomeando-a, sem chamar o 
   assert.match(r.stderr, /::error::.*atendimento.*agora/);
   assert.doesNotMatch(r.stderr, /fetch failed|ENOTFOUND/);
 });
+
+// A mordida da Pista 3 (head 8194648a1): X2 e X3 — o caminho de saída do CLI. O fetch do processo filho é trocado por
+// um que responde 500 (pré-carregado com --import), por isso nada sai para a rede.
+const FETCH_500 = `data:text/javascript,globalThis.fetch=async()=>new Response("{}",{status:500})`;
+const correrCli = (env: Record<string, string>) =>
+  spawnSync(process.execPath, [`--import=${FETCH_500}`, "scripts/teste/rotinas.mjs"], { env: { PATH: process.env.PATH ?? "", TESTE_CRON_SECRET: "s", ...env } as unknown as NodeJS.ProcessEnv, encoding: "utf8", timeout: 20000 });
+
+test("F-X2 — o CLI: uma rotina que responde 500 sai ≠ 0, nomeando a rotina e o 500", () => {
+  const r = correrCli({ ROTINA: "vistoria" });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /::error::rotinas: a rotina vistoria respondeu 500/);
+  assert.doesNotMatch(r.stdout, /✓ vistoria/);
+});
+
+test("F-X3 — o CLI: um evento agendado que não casa com nenhuma rotina sai ≠ 0 (nunca verde vazio)", () => {
+  const r = correrCli({ AGENDA: "1 2 3 4 5" });
+  assert.notEqual(r.status, 0);
+  assert.match(r.stderr, /::error::rotinas: nenhuma rotina para este disparo \(agenda "1 2 3 4 5"\)/);
+});
