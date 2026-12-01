@@ -125,7 +125,8 @@ test("denúncia: motivo próprio só pela página do parceiro; procedente tira o
   assert.match(corpo, /ch\.categoria !== "nota_parceiro" \|\| ch\.contexto_tipo !== "parceiro"/);
   assert.match(corpo, /\.update\(\{ emite_nota: false, nota_selo_removido_em: agora, nota_selo_motivo: MOTIVO_NOTA_NAO_EMITIDA/);
   assert.match(corpo, /\.is\("nota_selo_removido_em", null\)/, "só uma vez (corrida inclusive)");
-  assert.match(corpo, /if \(!feito\?\.length\) return \{ ok: true, valor: null \};/);
+  // E1273 (ORDEM-DUET 1579, asserção alterada): a corrida já não sai muda — responde ao denunciante e resolve, sem avisar.
+  assert.match(corpo, /if \(!feito\?\.length\) \{[\s\S]{0,160}?await responderEResolver\(\);[\s\S]{0,120}?return \{ ok: true, valor: null \};/);
   assert.equal(corpo.match(/await notify\(/g)?.length, 1, "um aviso");
   assert.match(corpo, /event: "parceiro_selo_nota_removido"/);
   assert.match(ler("app/(public)/parceiros/[slug]/page.tsx"), /documentoDoServico\(p\) === "nota" && \(/);
