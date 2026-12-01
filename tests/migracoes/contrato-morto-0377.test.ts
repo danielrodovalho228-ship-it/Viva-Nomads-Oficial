@@ -46,3 +46,13 @@ test("rollback da 0377: a lista de antes, a função fora, numa transação, sem
   assert.doesNotMatch(ROLLBACK, /delete from public\.contrato_eventos|update public\.contratos|exception when/i);
   assert.match(ROLLBACK, /delete from supabase_migrations\.schema_migrations where version = '20261201000377';/);
 });
+
+test("0377 (ORDEM-DUET 1595): remarcar_bloco_por_assinar — trava a linha do contrato e só remarca o bloco 1 por assinar", () => {
+  for (const [nome, s] of Object.entries({ "migração": MIG, "aplicar-0377": APLICAR })) {
+    assert.match(s, /create or replace function public\.remarcar_bloco_por_assinar\(p_contrato uuid, p_inicio date, p_fim date\) returns boolean language plpgsql security definer set search_path = public/, nome);
+    assert.match(s, /select 1 from public\.contratos c where c\.id = p_contrato and c\.status = 'ativo' and c\.assinado_proprietario_em is null and c\.assinado_inquilino_em is null for update/, `${nome}: a linha travada e a condição`);
+    assert.match(s, /update public\.contrato_blocos set inicio = p_inicio, fim = p_fim where contrato_id = p_contrato and numero_bloco = 1;/, `${nome}: só o bloco 1`);
+    assert.match(s, /revoke all on function public\.remarcar_bloco_por_assinar\(uuid, date, date\) from public, anon, authenticated;/, `${nome}: só o servidor`);
+  }
+  assert.match(ROLLBACK, /drop function if exists public\.remarcar_bloco_por_assinar\(uuid, date, date\);/);
+});

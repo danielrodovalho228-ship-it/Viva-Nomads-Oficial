@@ -36,7 +36,8 @@ const FORMA_DE_ANTES = `
     if not exists (select 1 from pg_roles where rolname = 'service_role') then create role service_role; end if;
   end $r$;
   drop function if exists public.cancelar_contrato_morto(uuid, timestamptz);
-  drop table if exists public.cobrancas_fechamento, public.caucao_acertos, public.pagamentos_bloco, public.contrato_eventos, public.contratos;
+  drop function if exists public.remarcar_bloco_por_assinar(uuid, date, date);
+  drop table if exists public.cobrancas_fechamento, public.caucao_acertos, public.pagamentos_bloco, public.contrato_eventos, public.contrato_blocos, public.contratos;
   create table public.contratos (
     id uuid primary key default gen_random_uuid(),
     property_id uuid not null,
@@ -50,6 +51,13 @@ const FORMA_DE_ANTES = `
   );
   alter table public.contratos add constraint contratos_periodo_sem_sobreposicao
     exclude using gist (property_id with =, periodo with &&) where (status = 'ativo');
+  create table public.contrato_blocos (
+    id uuid primary key default gen_random_uuid(),
+    contrato_id uuid not null references public.contratos(id) on delete cascade,
+    numero_bloco int not null,
+    inicio date,
+    fim date
+  );
   create table public.contrato_eventos (
     id uuid primary key default gen_random_uuid(),
     contrato_id uuid not null references public.contratos(id) on delete cascade,
@@ -89,6 +97,14 @@ export type ProvaDa0377 = {
   aplicar: { erro1: string | null; erro2: string | null; registos: number; nome: string | null };
   rollbackComEvento: { erro: string | null; funcaoFica: boolean; canceladoAindaEntra: string | null };
   rollbackLimpo: { erro: string | null; funcaoSai: boolean; canceladoRecusado: string | null; registo: number };
+  /** ORDEM-DUET 1595 (trava 4 da semente, opção i): remarcar_bloco_por_assinar. */
+  remarcar: {
+    porAssinar: { resposta: boolean | null; erro: string | null; bloco: string };
+    umaAssinatura: { resposta: boolean | null; bloco: string };
+    cancelado: { resposta: boolean | null; bloco: string };
+    corrida: { resposta: boolean | null; erro: string | null; bloco: string; esperou: boolean };
+    semPermissao: string | null;
+  };
 };
 
 const noBanco = (url: string, banco: string): string => {
@@ -103,7 +119,8 @@ export async function provarA0377(urlDoServidor: string, migracao: string, aplic
   const adm = postgres(urlDoServidor, { max: 1, onnotice: () => undefined });
   try {
     await adm.unsafe(`create database ${banco}`);
-    const db = postgres(noBanco(urlDoServidor, banco), { max: 1, onnotice: () => undefined });
+    URL_DO_BANCO = noBanco(urlDoServidor, banco);
+    const db = postgres(URL_DO_BANCO, { max: 1, onnotice: () => undefined });
     try {
       return await osCasos(db, migracao, aplicar, rollback);
     } finally {
@@ -114,6 +131,9 @@ export async function provarA0377(urlDoServidor: string, migracao: string, aplic
     await adm.end();
   }
 }
+
+let URL_DO_BANCO = "";
+const noBancoDe = (_db: postgres.Sql) => URL_DO_BANCO;
 
 async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): Promise<ProvaDa0377> {
   const tentar = async (texto: string, params: unknown[] = []): Promise<string | null> => {
@@ -207,6 +227,58 @@ async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): 
   await cancelar(morto);
   const exclude = { antes, depois: await tentar(novo) };
 
+  // ── ORDEM-DUET 1595: remarcar_bloco_por_assinar (a renovação da semente, com a condição na própria escrita) ──
+  const comBloco = async (o: Parameters<typeof contrato>[0] = {}) => {
+    const id = await contrato(o);
+    await db.unsafe(`insert into public.contrato_blocos (contrato_id, numero_bloco, inicio, fim) values ($1, 1, '2026-11-28', '2027-01-26')`, [id] as never[]);
+    return id;
+  };
+  const bloco = async (id: string) => {
+    const r = (await db.unsafe(`select inicio::text || '..' || fim::text as b from public.contrato_blocos where contrato_id = $1 and numero_bloco = 1`, [id] as never[]))[0];
+    return r.b as string;
+  };
+  const remarcar = async (id: string) => {
+    try {
+      const r = await db.unsafe(`select public.remarcar_bloco_por_assinar($1, '2026-12-11', '2027-02-08') as ok`, [id] as never[]);
+      return { resposta: r[0].ok as boolean, erro: null };
+    } catch (e) {
+      return { resposta: null, erro: e instanceof Error ? e.message : String(e) };
+    }
+  };
+  const livre = await comBloco();
+  const rLivre = await remarcar(livre);
+  const meio = await comBloco({ dono: true });
+  const rMeio = await remarcar(meio);
+  const cancel = await comBloco();
+  await db.unsafe(`update public.contratos set status = 'cancelado' where id = $1`, [cancel] as never[]);
+  const rCancel = await remarcar(cancel);
+  // A corrida: outra ligação assina e ainda não confirmou; a remarcação espera pela linha e, depois, já vê a assinatura.
+  const corridaId = await comBloco();
+  const segunda = postgres(noBancoDe(db), { max: 1, onnotice: () => undefined });
+  let esperou = false;
+  let rCorrida: { resposta: boolean | null; erro: string | null } = { resposta: null, erro: null };
+  try {
+    await segunda.unsafe("begin");
+    await segunda.unsafe(`update public.contratos set assinado_inquilino_em = now() where id = $1`, [corridaId] as never[]);
+    const pendente = remarcar(corridaId);
+    const ganhou = await Promise.race([pendente.then(() => "remarcou"), new Promise((r) => setTimeout(() => r("esperou"), 400))]);
+    esperou = ganhou === "esperou";
+    await segunda.unsafe("commit");
+    rCorrida = await pendente;
+  } finally {
+    await segunda.end();
+  }
+  const remarcarR = {
+    porAssinar: { ...rLivre, bloco: await bloco(livre) },
+    umaAssinatura: { resposta: rMeio.resposta, bloco: await bloco(meio) },
+    cancelado: { resposta: rCancel.resposta, bloco: await bloco(cancel) },
+    corrida: { ...rCorrida, bloco: await bloco(corridaId), esperou },
+    semPermissao: await tentar(`set local role authenticated; select public.remarcar_bloco_por_assinar('${livre}', '2026-12-11', '2027-02-08');`).then(async (e) => {
+      await db.unsafe("reset role").catch(() => undefined);
+      return e;
+    }),
+  };
+
   const semPermissao = await tentar(`set local role authenticated; select public.cancelar_contrato_morto('${semDinheiro}', now());`).then(async (e) => {
     await db.unsafe("reset role").catch(() => undefined);
     return e;
@@ -217,7 +289,7 @@ async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): 
   const reg = await db.unsafe(`select name from supabase_migrations.schema_migrations where version = '20261201000377'`);
   const aplicar = { erro1, erro2, registos: reg.length, nome: (reg[0]?.name as string | undefined) ?? null };
 
-  const temFuncao = async () => (await db.unsafe(`select count(*)::int as n from pg_proc where proname = 'cancelar_contrato_morto'`))[0].n === 1;
+  const temFuncao = async () => (await db.unsafe(`select count(*)::int as n from pg_proc where proname in ('cancelar_contrato_morto', 'remarcar_bloco_por_assinar')`))[0].n === 2;
   const erroRb1 = await tentar(rb);
   const rollbackComEvento = {
     erro: erroRb1,
@@ -228,9 +300,9 @@ async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): 
   const erroRb2 = await tentar(rb);
   const rollbackLimpo = {
     erro: erroRb2,
-    funcaoSai: !(await temFuncao()),
+    funcaoSai: (await db.unsafe(`select count(*)::int as n from pg_proc where proname in ('cancelar_contrato_morto', 'remarcar_bloco_por_assinar')`))[0].n === 0,
     canceladoRecusado: await tentar(`insert into public.contrato_eventos (contrato_id, tipo, dados) values ($1, 'contrato_cancelado', '{}')`, [base]),
     registo: (await db.unsafe(`select count(*)::int as n from supabase_migrations.schema_migrations where version = '20261201000377'`))[0].n as number,
   };
-  return { migracao, casos, outraVez, exclude, semPermissao, reaplicar, aplicar, rollbackComEvento, rollbackLimpo };
+  return { migracao, casos, outraVez, exclude, semPermissao, reaplicar, aplicar, rollbackComEvento, rollbackLimpo, remarcar: remarcarR };
 }

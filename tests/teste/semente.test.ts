@@ -346,36 +346,28 @@ test("R3 — um contrato de entrada futura já assinado não é renovado (a seme
   assert.ok(linhas.some((l) => l.includes(futuro.titulo) && /assinado/.test(l)), linhas.join("\n"));
 });
 
-test("R3 — renovarContrato (personas): por assinar e ativo, o bloco 1 passa a hoje+10..hoje+69; assinado ou não ativo, nada", async () => {
+// Asserção alterada (ORDEM-DUET 1595, trava 4 da semente, opção i): a renovação deixa de ler e depois escrever — chama a
+// função remarcar_bloco_por_assinar (0377), que trava a linha do contrato e só remarca com as duas assinaturas vazias.
+test("R3 — renovarContrato (personas): uma chamada à função remarcar_bloco_por_assinar, com o bloco hoje+10..hoje+69; o que ela devolve", async () => {
   const dia = (d: number) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
-  const corre = async (contrato: Record<string, unknown>) => {
-    const updates: { tabela: string; valores: Record<string, unknown>; filtros: [string, unknown][] }[] = [];
+  const corre = async (resposta: { data: unknown; error: { message: string } | null }) => {
+    const chamadas: [string, Record<string, unknown>][] = [];
+    const escritas: string[] = [];
     const admin = {
-      from: (t: string) => ({
-        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: t === "contratos" ? contrato : null, error: null }) }) }),
-        update: (valores: Record<string, unknown>) => {
-          const u = { tabela: t, valores, filtros: [] as [string, unknown][] };
-          updates.push(u);
-          const q = { eq: (c: string, v: unknown) => (u.filtros.push([c, v]), q), then: (r: (x: { error: null }) => unknown) => r({ error: null }) };
-          return q;
-        },
-      }),
+      rpc: async (nome: string, args: Record<string, unknown>) => (chamadas.push([nome, args]), resposta),
+      from: (t: string) => (escritas.push(t), { update: () => ({ eq: () => ({ eq: async () => ({ error: null }) }) }) }),
     };
-    const r = await renovarContratoDaPersona(admin, "c1", { inicioEmDias: 10 });
-    return { r, updates };
+    const r = await renovarContratoDaPersona(admin, "c1", { inicioEmDias: 10 }).then((v: boolean) => v, (e: Error) => e);
+    return { r, chamadas, escritas };
   };
-  const livre = await corre({ id: "c1", status: "ativo", assinado_proprietario_em: null, assinado_inquilino_em: null });
-  assert.equal(livre.r, true);
-  assert.deepEqual(livre.updates, [{ tabela: "contrato_blocos", valores: { inicio: dia(10), fim: dia(69) }, filtros: [["contrato_id", "c1"], ["numero_bloco", 1]] }]);
-  for (const c of [
-    { id: "c1", status: "ativo", assinado_proprietario_em: "2026-12-01T10:00:00Z", assinado_inquilino_em: null },
-    { id: "c1", status: "ativo", assinado_proprietario_em: null, assinado_inquilino_em: "2026-12-01T10:00:00Z" },
-    { id: "c1", status: "cancelado", assinado_proprietario_em: null, assinado_inquilino_em: null },
-  ]) {
-    const x = await corre(c);
-    assert.equal(x.r, false, JSON.stringify(c));
-    assert.deepEqual(x.updates, [], JSON.stringify(c));
-  }
+  const ok = await corre({ data: true, error: null });
+  assert.equal(ok.r, true);
+  assert.deepEqual(ok.chamadas, [["remarcar_bloco_por_assinar", { p_contrato: "c1", p_inicio: dia(10), p_fim: dia(69) }]]);
+  assert.deepEqual(ok.escritas, [], "nenhuma escrita direta nas tabelas");
+  const assinado = await corre({ data: false, error: null });
+  assert.equal(assinado.r, false, "a função recusou (assinado, ou não ativo): a semente diz que as datas ficam");
+  const falha = await corre({ data: null, error: { message: "permissão negada" } });
+  assert.ok(falha.r instanceof Error && /permissão negada/.test(falha.r.message), "a falha do banco rebenta");
 });
 
 // E1283 (ORDEM-DUET 1587, lote 63): a semente ignora o contrato cancelado e recria um vivo; o cancelado fica intocado.

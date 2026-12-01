@@ -58,5 +58,12 @@ test.describe("T1830 — 0377 executada: o contrato morto é cancelado @E1283", 
     expect.soft(p.rollbackLimpo.funcaoSai, "a função sai").toBe(true);
     expect.soft(p.rollbackLimpo.canceladoRecusado, "a lista antiga volta").toMatch(/contrato_eventos_tipo_check/);
     expect.soft(p.rollbackLimpo.registo, "sai o registo").toBe(0);
+    // ORDEM-DUET 1595 (trava 4 da semente, opção i): remarcar_bloco_por_assinar.
+    expect.soft(p.remarcar.porAssinar, "por assinar: remarca o bloco 1").toEqual({ resposta: true, erro: null, bloco: "2026-12-11..2027-02-08" });
+    expect.soft(p.remarcar.umaAssinatura, "com uma assinatura: as datas ficam").toEqual({ resposta: false, bloco: "2026-11-28..2027-01-26" });
+    expect.soft(p.remarcar.cancelado, "cancelado: as datas ficam").toEqual({ resposta: false, bloco: "2026-11-28..2027-01-26" });
+    expect.soft(p.remarcar.corrida.esperou, "a corrida: a remarcação espera pela linha do contrato").toBe(true);
+    expect.soft(p.remarcar.corrida, "uma assinatura entre a leitura e a escrita: as datas ficam").toEqual({ resposta: false, erro: null, bloco: "2026-11-28..2027-01-26", esperou: true });
+    expect.soft(p.remarcar.semPermissao, "authenticated não executa a remarcação").toMatch(/permission denied/);
   });
 });
