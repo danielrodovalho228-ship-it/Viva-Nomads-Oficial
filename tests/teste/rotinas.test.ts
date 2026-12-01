@@ -1,6 +1,6 @@
 /*
   E1271 PR 3 (peça 2) — a agenda das rotinas no ambiente de testes (ESPEC-E1271 v2, P3.5, D6). O rotinas-teste.yml chama
-  as 16 rotinas do vercel.json no site de testes, com TESTE_CRON_SECRET, em minutos fora dos picos. À mão aceita a
+  as 17 rotinas do vercel.json no site de testes, com TESTE_CRON_SECRET, em minutos fora dos picos. À mão aceita a
   rotina e um `agora`; as seis rotinas que não lêem `?agora=` só correm na hora real, e o `agora` para elas é recusado,
   nomeando-as.
     R1  uma rotina no vercel.json sem par na agenda de testes (ou o contrário): vermelho;
@@ -21,7 +21,8 @@ const yaml = createRequire(import.meta.url)("js-yaml") as { load: (s: string) =>
 
 test("R1 — paridade: cada rotina do vercel.json tem par na agenda de testes, e nenhuma a mais", () => {
   assert.deepEqual(Object.keys(AGENDA_TESTE).sort(), vercel.crons.map((c) => nomeDe(c.path)).sort());
-  assert.equal(Object.keys(AGENDA_TESTE).length, 16);
+  // E1283: a rotina assinatura-entrada entra (asserção alterada: 16 → 17).
+  assert.equal(Object.keys(AGENDA_TESTE).length, 17);
 });
 
 test("a agenda de testes: minutos fora dos picos (nunca :00 nem :30) e expressões de cinco campos", () => {

@@ -61,14 +61,15 @@ function montar(o: Opc = {}, extra: Record<string, Record<string, unknown>[]> = 
     ...extra,
   });
   // A mesma regra da 0377 (cancelar_contrato_morto), sobre o banco falso.
-  const rpc = async (nome: string, a: Record<string, unknown>) => {
+  const rpc = async (nome: string, a: Record<string, unknown> = {}) => {
     if (nome !== "cancelar_contrato_morto") return { data: null, error: { code: "42883", message: nome } };
     const c = db.banco.contratos.find((x) => x.id === a.p_contrato)!;
     const dinheiro =
       db.banco.pagamentos_bloco.some((p) => p.contrato_id === c.id && !p.anulado_em) ||
       db.banco.caucao_acertos.some((x) => x.contrato_id === c.id) ||
       db.banco.cobrancas_fechamento.some((f) => f.tipo === "comissao" && f.status === "pago" && f.lead_id === c.lead_id && f.proposta_id === c.proposta_id);
-    const ok = Date.now() >= Date.parse(String(a.p_ancora)) && c.status === "ativo" && (!c.assinado_proprietario_em || !c.assinado_inquilino_em) && !dinheiro;
+    // O now() do banco: o relógio simulado do caso (a função real usa now(); provado executado na t1830).
+    const ok = Number(g.__e1283Agora ?? Date.now()) >= Date.parse(String(a.p_ancora)) && c.status === "ativo" && (!c.assinado_proprietario_em || !c.assinado_inquilino_em) && !dinheiro;
     if (!ok) return { data: false, error: null };
     Object.assign(c, { status: "cancelado", cancelado_por: null });
     db.banco.contrato_eventos.push({ contrato_id: c.id, tipo: "contrato_cancelado", autor_id: null, dados: { motivo: "a entrada passou sem as duas assinaturas" } });
@@ -80,7 +81,11 @@ function montar(o: Opc = {}, extra: Record<string, Record<string, unknown>[]> = 
 }
 const avisos = () => g.__e1283Avisos as { event: string; userId: string; textoAviso?: string; subject?: string }[];
 const carregar = async () => (await import("./contrato-morto-servidor.ts")) as typeof import("./contrato-morto-servidor.ts");
-const em = (ms: number) => new Date(Date.parse(ENTRADA_ISO) + ms);
+const em = (ms: number) => {
+  const d = new Date(Date.parse(ENTRADA_ISO) + ms);
+  g.__e1283Agora = d.getTime();
+  return d;
+};
 const TEXTO = "O contrato de Casa do Lago ainda não foi assinado e a entrada é em 10/12 15:00. Assine antes disso: depois da entrada, este contrato não pode mais ser assinado.";
 
 test("S1/S2 — o aviso das 24 h: uma vez por parte em falta, com o texto literal; outra vez não repete", async () => {
@@ -194,4 +199,33 @@ test("S8 — a hora das instruções entra na âncora (15:00, não 23:59)", asyn
   const sem = montar({ hora: null });
   await cancelarContratosMortos(sem.admin, em(H)); // sem hora: a âncora é 23:59
   assert.equal(sem.db.banco.contratos[0].status, "ativo");
+});
+
+// ORDEM-DUET 1582: depois do cancelamento, uma proposta nova dentro do período antigo (05/12, 60 dias) passa no aceite e
+// na criação — a mesma regra (conflitoNoImovel, que os dois chamam). Executado: o contrato morto antes e depois.
+test("S9 — depois do cancelamento, o caso de 05/12 com 60 dias passa na regra do aceite e da criação", async () => {
+  const IMOVEL = "f0f0f0f0-0000-4000-8000-000000000009";
+  const { db, admin } = montar();
+  Object.assign(db.banco.contratos[0], { property_id: IMOVEL, periodo: "[2026-11-28,2027-01-26]", contrato_blocos: [{ inicio: "2026-11-28", fim: "2027-01-26", status: "ativo" }] });
+  const { conflitoNoImovel } = (await import("../data/periodo-servidor.ts")) as typeof import("../data/periodo-servidor.ts");
+  const pedido = { inicio: "2026-12-05", fim: "2027-02-02" };
+  assert.match(String(await conflitoNoImovel(admin as never, IMOVEL, pedido)), /já tem contrato/, "antes: o morto ocupa");
+  const { cancelarContratosMortos } = await carregar();
+  const depoisDaEntrada = new Date("2026-11-29T12:00:00.000Z");
+  g.__e1283Agora = depoisDaEntrada.getTime();
+  await cancelarContratosMortos(admin, depoisDaEntrada);
+  assert.equal(db.banco.contratos[0].status, "cancelado");
+  assert.equal(await conflitoNoImovel(admin as never, IMOVEL, pedido), null, "depois: o cancelado não ocupa");
+});
+
+// Apertado depois do produto (o mutante "linha 2 com a taxa paga" sobrevivia): lote 62 — se alguém pagar a taxa depois do
+// cancelamento, o caso sai da linha 2 e passa para a linha 1.
+test("S10 — a taxa paga depois do cancelamento: sai da linha 2 e entra na linha 1", async () => {
+  const { db, admin } = montar({}, { cobrancas_fechamento: [{ lead_id: LEAD, tipo: "comissao", proposta_id: PROPOSTA, status: "pendente" }] });
+  const { cancelarContratosMortos, lerTaxasEmAbertoDeCancelados, lerCanceladosComTaxaPaga } = await carregar();
+  await cancelarContratosMortos(admin, em(H));
+  assert.equal(db.banco.contratos[0].status, "cancelado");
+  db.banco.cobrancas_fechamento[0].status = "pago";
+  assert.deepEqual(await lerTaxasEmAbertoDeCancelados(admin), [], "a paga não está na linha 2");
+  assert.deepEqual((await lerCanceladosComTaxaPaga(admin)).map((c) => [c.id, c.motivo]), [[C, "taxa"]], "e está na linha 1");
 });
