@@ -13,7 +13,10 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, writeFileSync, chmodSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { decidirGuarda, JANELA_HORAS } from "../../scripts/lab/guarda-duplicado.mjs";
 
 const wf = readFileSync(new URL("../../.github/workflows/laboratorio.yml", import.meta.url), "utf8");
@@ -35,7 +38,9 @@ test("agendada sem corrida recente (a última passou das 6 h): corre", () => {
 });
 
 test("corrida cancelada não cobre (não rodou a suíte)", () => {
-  const r = decidirGuarda({ evento: "schedule", estaCorrida: 9, corridas: [corrida(8, "2026-11-19T15:00:00Z", "completed", "cancelled")], agora });
+  // E1278 (apertado depois do produto, declarado — o mutante "cancelada cobre" sobrevivia): a cancelada não cobre MESMO
+  // que o construir dela tenha corrido.
+  const r = decidirGuarda({ evento: "schedule", estaCorrida: 9, corridas: [corrida(8, "2026-11-19T15:00:00Z", "completed", "cancelled")], agora, jobs: { 8: correu() } });
   assert.deepEqual(r, { coberta: false, por: null });
 });
 
@@ -111,4 +116,21 @@ test("workflow: o job guarda corre primeiro, só lê as Actions, e o construir e
 test("os três crons ficam (rede de segurança), sem mudança", () => {
   const crons = [...wf.split("\npermissions:")[0].matchAll(/cron: "([^"]+)"/g)].map((m) => m[1]);
   assert.deepEqual(crons, ["17 7 * * *", "17 15 * * *", "17 23 * * *"]);
+});
+
+// E1278 (apertado depois do produto, declarado — o mutante "a falha de leitura cobre" sobrevivia à trava de texto): o guião
+// executado com um `gh` que falha escreve coberta=false (a agendada corre) e avisa.
+test("E1278 — executado: a leitura que falha deixa a agendada correr (coberta=false)", () => {
+  const dir = mkdtempSync(join(tmpdir(), "guarda-e1278-"));
+  const gh = join(dir, "gh");
+  writeFileSync(gh, "#!/bin/sh\necho 'falha simulada' >&2\nexit 1\n");
+  chmodSync(gh, 0o755);
+  const saida = join(dir, "saida.txt");
+  writeFileSync(saida, "");
+  const out = execFileSync(process.execPath, ["scripts/lab/guarda-duplicado.mjs"], {
+    encoding: "utf8",
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_EVENT_NAME: "schedule", GITHUB_RUN_ID: "9", GITHUB_REPOSITORY: "dono/repo", GITHUB_OUTPUT: saida },
+  });
+  assert.match(out, /::warning title=Guarda do agendado::/);
+  assert.match(readFileSync(saida, "utf8"), /^coberta=false$/m);
 });
