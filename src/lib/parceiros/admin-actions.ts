@@ -15,6 +15,8 @@ import { checklistCompleto, expiraToken, ITENS_CHECKLIST, lerParceiroGeral } fro
 import { gerarToken, hashToken } from "./token";
 import { MOTIVO_NOTA_NAO_EMITIDA } from "./fiscal";
 import { recusaObservador } from "@/lib/qa/observador";
+import { resolverChamadoPelaDecisao } from "@/lib/atendimento/resolver-chamado";
+import { responderComoAdmin } from "@/lib/data/atendimento-actions";
 
 // ── Prompt 31a: análise das solicitações de parceria (/admin/parceiros) ─────────────────────────────────────────
 // Toda ação confere admin + 2FA (sessaoAal2) e grava pelo service_role; cada decisão vai para o moderacao_log.
@@ -171,6 +173,9 @@ export async function suspenderParceiro(parceiroId: string, motivo: string): Pro
  * (emite_nota = false), registra o motivo e avisa o parceiro (e-mail + push pela matriz) — uma vez só: repetir não
  * avisa de novo. Só vale para chamado dessa categoria ligado a um parceiro PJ que declarou emitir nota.
  */
+/** E1273 (ORDEM-DUET 1579): a resposta ao denunciante quando a denúncia de nota é procedente (texto do coordenador). */
+const RESPOSTA_DENUNCIA_NOTA_PROCEDENTE = "Obrigado pela denúncia. Conferimos e o selo de nota fiscal foi retirado do perfil deste parceiro.";
+
 export async function denunciaNotaProcedente(chamadoId: string): Promise<Res> {
   if (!ehUuid(chamadoId)) return { ok: false, erro: "Registro inválido." };
   const a = await exigirAdminParceria();
@@ -181,7 +186,19 @@ export async function denunciaNotaProcedente(chamadoId: string): Promise<Res> {
   if (!ch || ch.categoria !== "nota_parceiro" || ch.contexto_tipo !== "parceiro" || !ch.contexto_id) return { ok: false, erro: "Este chamado não é uma denúncia de nota fiscal de parceiro." };
   const { data: p } = await a.admin.from("parceiros").select("id, user_id, tipo_pessoa, emite_nota, nota_selo_removido_em").eq("id", ch.contexto_id).maybeSingle();
   if (!p) return { ok: false, erro: "Parceiro não encontrado." };
-  if (p.nota_selo_removido_em) return { ok: true, valor: null };
+  // E1273 (ORDEM-DUET 1579): a decisão é uma RESPOSTA ao denunciante e só depois o chamado resolve, como a anulação e a
+  // devolução. A segunda denúncia (selo já retirado) recebe a mesma resposta — continua verdadeira — e também resolve.
+  const responderEResolver = async () => {
+    const resposta = await responderComoAdmin(chamadoId, RESPOSTA_DENUNCIA_NOTA_PROCEDENTE, false);
+    // ORDEM-DUET 1583: resolve SÓ se a resposta gravou; o selo já retirado não volta, o chamado fica à vista na fila.
+    if (resposta.ok) await resolverChamadoPelaDecisao(a.admin, { chamadoId, autorId: a.user.id, detalhe: "denúncia de nota procedente" });
+    else console.error(`[E1273] chamado ${chamadoId}: denúncia de nota procedente, mas a resposta não gravou (${resposta.error}); o chamado não foi resolvido`);
+  };
+  if (p.nota_selo_removido_em) {
+    await responderEResolver();
+    revalidatePath(`/admin/atendimento/${chamadoId}`);
+    return { ok: true, valor: null };
+  }
   if (p.tipo_pessoa !== "pj" || p.emite_nota !== true) return { ok: false, erro: "Este parceiro não declara emitir nota fiscal: não há selo para tirar." };
   const agora = new Date().toISOString();
   const { data: feito, error } = await a.admin
@@ -191,8 +208,14 @@ export async function denunciaNotaProcedente(chamadoId: string): Promise<Res> {
     .is("nota_selo_removido_em", null)
     .select("id");
   if (error) return { ok: false, erro: "Não foi possível tirar o selo agora." };
-  if (!feito?.length) return { ok: true, valor: null };
+  if (!feito?.length) {
+    // Corrida: outra denúncia tirou o selo entre a leitura e a escrita — é o caminho do selo já retirado.
+    await responderEResolver();
+    revalidatePath(`/admin/atendimento/${chamadoId}`);
+    return { ok: true, valor: null };
+  }
   await a.admin.from("chamado_eventos").insert({ chamado_id: chamadoId, ator_tipo: "admin", ator_id: a.user.id, acao: "denuncia_procedente", para: "selo_nota_removido", detalhe: MOTIVO_NOTA_NAO_EMITIDA });
+  await responderEResolver();
   await logModeracao(a.supabase, a.user.id, "parceiro_selo_nota_removido", "parceiro", p.id as string, MOTIVO_NOTA_NAO_EMITIDA);
   try {
     const { data: d } = await a.admin.from("profiles").select("email, full_name, notif_email").eq("id", p.user_id).maybeSingle();

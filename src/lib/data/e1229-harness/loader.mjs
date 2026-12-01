@@ -19,6 +19,7 @@ const STUBS = {
     return { ok: true, numero: "CH-2026-000777", aviso: "", emergencia: false };
   }
   export async function responderComoAdmin(id, texto, interno) {
+    if (globalThis.__e1229RespostaFalha) return { ok: false, error: "falha forçada da resposta" };
     (globalThis.__e1229Respostas ??= []).push({ id, texto, interno });
     return { ok: true };
   }`,
