@@ -61,3 +61,29 @@ test("o UUID continua protegido como antes, ao lado de um número de documento",
   const id = "3f2b6c1e-9a4d-4e7b-8c21-5d6e7f809a1b";
   assert.equal(guardContactInfo(`${id} REC-2026-000123`).text, `${id} REC-2026-000123`);
 });
+
+// Fecho da mordida da Pista 3 (cabeça 055bf2801, ORDEM-DUET 1573) — escrito a partir da descrição dela.
+test("F-A — um telefone fixo no formato do número (REC-1134-567890) é mascarado: o ano da excepção é sempre 20xx", () => {
+  for (const t of ["REC-1134-567890", "REC-1198-765432", "Liga para REC-1134-567890 hoje"]) {
+    const r = guardContactInfo(t);
+    assert.doesNotMatch(r.text, /1134-567890|1198-765432/, t);
+    assert.equal(r.masked, true, t);
+  }
+  assert.equal(guardContactInfo("REC-2026-000123").text, "REC-2026-000123");
+});
+
+test("F-B — só a cauda de exactamente 6 dígitos ganha a excepção (7 dígitos não passa inteiro)", () => {
+  for (const t of ["REC-2026-0001234", "REC-1198-7654321"]) {
+    const r = guardContactInfo(t);
+    assert.notEqual(r.text, t, t);
+    assert.equal(r.masked, true, t);
+  }
+});
+
+test("F-C — a guarda não escreve nenhum prefixo à mão: a lista deriva de PREFIXOS (fonte única)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { fonteSemComentarios } = await import("../fonte-sem-comentarios.ts");
+  const fonte = fonteSemComentarios(readFileSync("src/lib/messages/contact-guard.ts", "utf8"));
+  assert.match(fonte, /import \{ PREFIXOS \} from "\.\.\/fiscal\/prefixos\.ts";/);
+  for (const p of PREFIXOS_DE_CONTADOR) assert.doesNotMatch(fonte, new RegExp(`\\b${p}\\b`), p);
+});
