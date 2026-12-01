@@ -47,8 +47,15 @@ export async function semear({ porto, senha, excecoes, log = () => undefined }) 
     let pid = await porto.acharImovel(im.titulo);
     if (!pid) pid = await porto.criarImovel(ids[im.dono], im.titulo);
     if (im.contratoCom) {
-      const contrato = (await porto.acharContrato(pid)) ?? (await porto.criarContrato(pid, ids[im.contratoCom], { inicioEmDias: im.inicioEmDias }));
+      const existente = await porto.acharContrato(pid);
+      const contrato = existente ?? (await porto.criarContrato(pid, ids[im.contratoCom], { inicioEmDias: im.inicioEmDias }));
       if (contrato) log(`✓ contrato de ${im.titulo}: VN-CT-${String(contrato).slice(0, 8).toUpperCase()}`);
+      // Risco 3 (ORDEM-DUET 1581, opção i): o contrato de entrada futura que já existe renova a janela enquanto estiver
+      // por assinar. Só os imóveis com inicioEmDias: o contrato do Imóvel 1 nunca é escrito.
+      if (existente && im.inicioEmDias != null) {
+        const renovou = await porto.renovarContrato(existente, { inicioEmDias: im.inicioEmDias });
+        log(renovou ? `✓ datas renovadas: entrada daqui a ${im.inicioEmDias} dias (${im.titulo})` : `· contrato de ${im.titulo} já assinado (ou não ativo): as datas ficam`);
+      }
     }
   }
   log(`✓ imóveis da semente: ${IMOVEIS_DA_SEMENTE.length} (e os contratos)`);
@@ -81,8 +88,9 @@ export async function garantirCaixaCom(storage) {
   console.log("✓ caixa simulada criada (bucket privado lab-caixa)");
 }
 
-/** O porto real: o cliente de serviço do projeto de testes. */
-async function portoSupabase({ url, chaveServico, chaveAnon, senha, saidaTotp }) {
+/** O porto real: o cliente de serviço do projeto de testes. Exportado para a trava F-P (ORDEM-DUET 1581) o correr com
+ *  o cliente verdadeiro e uma rede falsa; a linha de comando não muda. */
+export async function portoSupabase({ url, chaveServico, chaveAnon, senha, saidaTotp }) {
   const { createClient } = await import("@supabase/supabase-js");
   const personas = await import("../lab/personas.mjs");
   const { ativarTotp } = await import("../lab/totp.mjs");
@@ -159,6 +167,9 @@ async function portoSupabase({ url, chaveServico, chaveAnon, senha, saidaTotp })
     },
     async criarContrato(propertyId, tenantId, opcoes) {
       return personas.criarContrato(admin, propertyId, tenantId, opcoes);
+    },
+    async renovarContrato(contratoId, opcoes) {
+      return personas.renovarContrato(admin, contratoId, opcoes);
     },
   };
 }

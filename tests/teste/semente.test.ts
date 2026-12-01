@@ -351,7 +351,7 @@ test("R3 — renovarContrato (personas): por assinar e ativo, o bloco 1 passa a 
     const updates: { tabela: string; valores: Record<string, unknown>; filtros: [string, unknown][] }[] = [];
     const admin = {
       from: (t: string) => ({
-        select: () => ({ eq: (_c: string, _v: unknown) => ({ maybeSingle: async () => ({ data: t === "contratos" ? contrato : null, error: null }) }) }),
+        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: t === "contratos" ? contrato : null, error: null }) }) }),
         update: (valores: Record<string, unknown>) => {
           const u = { tabela: t, valores, filtros: [] as [string, unknown][] };
           updates.push(u);
