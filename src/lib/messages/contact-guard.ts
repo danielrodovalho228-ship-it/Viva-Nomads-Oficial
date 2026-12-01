@@ -10,6 +10,7 @@
  * Função pura e client-safe: usada no servidor (fonte da verdade, antes do
  * insert) e no cliente (eco otimista igual ao que o servidor grava).
  */
+import { PREFIXOS } from "../fiscal/prefixos.ts";
 
 const MASK = "[contato protegido]";
 /** E445 (item 1): todo link externo vira este marcador; só o site da Viva passa. */
@@ -98,6 +99,18 @@ const HANDLE_RE = /(^|[^\w@])@([a-zA-Z0-9._]{2,30})/g;
 /** Ids (UUID) não são contato: trocados por marcador sem dígitos antes das regras e devolvidos no fim. */
 const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 
+/**
+ * E1277 — o número de um documento da plataforma (REC-2026-000123) não é contato: o formato EXACTO que
+ * proximo_numero_documento gera (um prefixo de contador de PREFIXOS, a fonte única; hífen; o ano 20xx; hífen;
+ * 6 dígitos; fronteira de palavra dos dois lados) é guardado como os UUID. O ano começa sempre por 20 (o contador
+ * só gera 20xx) e não há DDD 20: nenhum telefone brasileiro cabe na excepção (REC-1134-567890 continua mascarado). Com o prefixo e o ano mas outra cauda
+ * (REC-2026-11987654321), a cauda é lida sozinha como telefone — um telefone disfarçado continua mascarado.
+ */
+const PREFIXOS_DE_CONTADOR = Object.entries(PREFIXOS)
+  .filter(([, regra]) => typeof regra.numeracao === "object")
+  .map(([prefixo]) => prefixo);
+const NUMERO_DOCUMENTO_RE = new RegExp(`\\b(${PREFIXOS_DE_CONTADOR.join("|")})-(20\\d{2})-(\\d+)\\b`, "g");
+
 export interface GuardResult {
   /** Texto com os contatos mascarados. */
   text: string;
@@ -115,6 +128,15 @@ export function guardContactInfo(input: string): GuardResult {
   let text = input.replace(UUID_RE, (id) => {
     ids.push(id);
     return String.fromCharCode(0xe000 + ids.length - 1);
+  });
+  text = text.replace(NUMERO_DOCUMENTO_RE, (numero, prefixo: string, ano: string, cauda: string) => {
+    if (cauda.length === 6) {
+      ids.push(numero);
+      return String.fromCharCode(0xe000 + ids.length - 1);
+    }
+    if (cauda.length < 10 || cauda.length > 13) return numero;
+    masked = true;
+    return `${prefixo}-${ano}-${MASK}`;
   });
 
   text = text.replace(MESSENGER_RE, () => {
