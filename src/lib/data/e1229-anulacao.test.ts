@@ -676,3 +676,20 @@ test("42. (E1244) guarda: o chamado REAL com as partes reais anula como antes; a
   const acoes = readFileSync(new URL("./anulacao-actions.ts", import.meta.url), "utf8");
   assert.match(acoes, /from\("chamados"\)\.select\("id, numero_publico, contexto_tipo, contexto_id, simulacao"\)/);
 });
+
+// E1273 (ORDEM-DUET 1575): a anulação pela Central deixa o chamado RESOLVIDO (data + evento), sem aviso novo.
+test("E1273 — a anulação pela Central resolve o chamado (data e evento); o já anulado não resolve outra vez", async () => {
+  cenario({ confirmado: true, quem: EQUIPE, equipe: true });
+  assert.equal((await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO })).ok, true);
+  const resolve = E.updates.filter((u) => u.tabela === "chamados" && u.valores.status === "resolvido");
+  assert.equal(resolve.length, 1);
+  assert.equal(resolve[0].filtros.id, CHAMADO);
+  assert.ok(resolve[0].valores.resolvido_em);
+  const ev = E.inserts.filter((i) => i.tabela === "chamado_eventos" && i.linha.para === "resolvido");
+  assert.equal(ev.length, 1);
+  assert.equal(ev[0].linha.acao, "status");
+  assert.equal(ev[0].linha.ator_id, EQUIPE);
+  assert.equal(g.__e1229Respostas.length, 1, "só a resposta da decisão");
+  assert.equal((await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO })).ok, false);
+  assert.equal(E.updates.filter((u) => u.tabela === "chamados" && u.valores.status === "resolvido").length, 1, "a segunda tentativa não resolve de novo");
+});
