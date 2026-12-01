@@ -64,6 +64,7 @@ import { hrefContratoDono } from "@/lib/contratos/area-dono";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { saidaPeloFim } from "@/lib/texto-do-periodo";
 import { textoDoSeloAnulado } from "@/lib/anulados-antes-da-confirmacao";
+import { MSG_PAGAMENTO_SO_ASSINADO } from "@/lib/pagamento-assinado";
 
 /** Texto imutável da regra de ouro (declaratório — nunca movimenta valores). */
 const REGRA_PAGAMENTO =
@@ -162,6 +163,7 @@ function buildDemoContratos(hojeISO: string, exemplos: readonly DemoContract[]):
       podeAvaliar: false,
       fimParaAvaliacao: null,
       minhaAvaliacao: null,
+      assinadoPelasDuas: true,
     };
   });
 }
@@ -409,6 +411,7 @@ function ContratoCard({
                           valorSugerido={l.emAberto}
                           hojeISO={hojeISO}
                           demo={demo}
+                          assinadoPelasDuas={contrato.assinadoPelasDuas}
                         />
                       )}
                     </>
@@ -459,6 +462,7 @@ function ContratoCard({
             pago={pagosPorBloco.get(b.id) ?? somarComponentes([])}
             hojeISO={hojeISO}
             demo={demo}
+            assinadoPelasDuas={contrato.assinadoPelasDuas}
           />
         ))}
       </div>
@@ -523,6 +527,7 @@ function BlocoRow({
   pago,
   hojeISO,
   demo,
+  assinadoPelasDuas,
 }: {
   bloco: BlocoView;
   etapa: EtapaContrato;
@@ -534,6 +539,8 @@ function BlocoRow({
   pago: ComponentesBloco;
   hojeISO: string;
   demo: boolean;
+  /** E1284: sem as duas assinaturas, o registo do pagamento dá lugar à frase. */
+  assinadoPelasDuas: boolean;
 }) {
   const meta = rotuloDoBloco(bloco.status, etapa, contratoAtivo);
   const vigente = contratoAtivo && bloco.inicio <= hojeISO && bloco.fim >= hojeISO;
@@ -626,6 +633,7 @@ function BlocoRow({
               limpezaSugerida={aberto.limpeza}
               hojeISO={hojeISO}
               demo={demo}
+              assinadoPelasDuas={assinadoPelasDuas}
             />
           </>
         ) : (
@@ -638,6 +646,7 @@ function BlocoRow({
             limpezaSugerida={aberto.limpeza}
             hojeISO={hojeISO}
             demo={demo}
+            assinadoPelasDuas={assinadoPelasDuas}
           />
         )
       ) : (
@@ -665,6 +674,7 @@ function RegistrarRecebimento({
   complemento = false,
   hojeISO,
   demo,
+  assinadoPelasDuas,
 }: {
   /** E1072 (fatia 2): registro complementar de um bloco que já tem registro — só o que falta. */
   complemento?: boolean;
@@ -677,6 +687,8 @@ function RegistrarRecebimento({
   limpezaSugerida?: number;
   hojeISO: string;
   demo: boolean;
+  /** E1284: sem as duas assinaturas, a frase no lugar do botão de registar. */
+  assinadoPelasDuas: boolean;
 }) {
   const router = useRouter();
   const enviando = useRef(false);
@@ -737,6 +749,15 @@ function RegistrarRecebimento({
           : tipo === "caucao"
             ? "Caução registrada. Quando o morador confirmar, sai o comprovante da caução."
             : "Recebimento registrado. Quando o morador confirmar, o recibo em PDF fica disponível aqui e vai por e-mail para vocês dois."}
+      </p>
+    );
+  }
+
+  // E1284 (ORDENS-DUET 1604 e 1605): sem as duas assinaturas, não há registo — a frase no lugar do botão.
+  if (!assinadoPelasDuas) {
+    return (
+      <p className="mt-3 text-xs text-muted" role="status" data-testid="pagamento-so-assinado">
+        {MSG_PAGAMENTO_SO_ASSINADO}
       </p>
     );
   }
