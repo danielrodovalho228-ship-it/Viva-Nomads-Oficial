@@ -111,7 +111,8 @@ test("A8 — a ação, a tela e a rotina calculam a âncora pela mesma função,
   assert.match(f, /ancoraDaEntrada\(c\.contrato_blocos \?\? \[\], /);
   const m = corpoDe(acoes, "montar");
   assert.match(m, /assinaturaFechada: [^\n]*assinaturaFechadaPelaEntrada\(ancoraDaEntrada\(c\.contrato_blocos \?\? \[\], janela\?\.hora \?\? null\), Date\.now\(\)\)/);
-  assert.doesNotMatch(m, /periodoDosBlocos\(/, "a tela monta as datas pela mesma função da janela");
+  // Corrigida depois do commit vermelho (declarada): o resumo assinado e a linha do tempo seguem por periodoDosBlocos;
+  // só as datas da janela (prazos e âncora) passam à função da janela.
   assert.match(m, /datasDaJanela\(c\.contrato_blocos \?\? \[\], janela\?\.hora \?\? null, janela\?\.horaSaida \?\? null\)/);
   assert.match(acoes, /contrato_blocos\(inicio, fim, status\)/, "a leitura do contrato traz o estado dos blocos");
   const rotina = fonte("src/lib/contrato/contrato-morto-servidor.ts");

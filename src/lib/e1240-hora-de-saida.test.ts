@@ -398,7 +398,8 @@ test("A5 e A6. a rotina e a página do contrato montam as datas com a hora de sa
   const rotina = ler("../app/api/cron/automacoes/route.ts");
   assert.match(rotina, /datasDaJanela\([^;]*janelas\.get\(c\.contrato_id\)\?\.horaSaida \?\? null\)/, "a rotina passa a hora de saída");
   const assinar = ler("./data/contrato-assinar-actions.ts");
-  assert.match(assinar, /checkoutBefore: janela\?\.horaSaida \?\? null/, "a página do contrato usa a hora de saída da janela");
+  // E1283 (ORDEM-DUET 1600; asserção alterada): as datas pela função da janela, com a hora de saída da janela.
+  assert.match(assinar, /datasDaJanela\(c\.contrato_blocos \?\? \[\], janela\?\.hora \?\? null, janela\?\.horaSaida \?\? null\)/, "a página do contrato usa a hora de saída da janela");
   assert.match(ler("./data/estadia.ts"), /janelaVigente\(admin, c\.id, blocosOrdenados\(c\)\)[\s\S]*prazoDaJanela\("saida", datas, janela\.gravado\.saida\)/, "a estadia lê pela janela vigente");
 });
 

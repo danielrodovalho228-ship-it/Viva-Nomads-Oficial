@@ -11,8 +11,7 @@ import "server-only";
    3. as leituras das duas linhas da Central (calculadas, nada se grava para elas).
   A rotina nunca mexe na cobrança da taxa.
 */
-import { ancoraConferencia } from "@/lib/conferencia";
-import { datasDaJanela, horasDeEntrada } from "@/lib/data/janela-conferencia";
+import { ancoraDaEntrada, horasDeEntrada } from "@/lib/data/janela-conferencia";
 import { assinaturaFechadaPelaEntrada } from "@/lib/contrato-assinar";
 import { algumCanalEntregou, retratoDoSino, sinoMudou } from "@/lib/caucao/prova-de-envio";
 import { notify } from "@/lib/notifications";
@@ -70,7 +69,7 @@ export async function lerContratosPorAssinar(admin: Admin): Promise<ContratoPorA
     assinadoProprietarioEm: c.assinado_proprietario_em,
     assinadoInquilinoEm: c.assinado_inquilino_em,
     imovel: c.properties?.title || "o imóvel",
-    ancora: ancoraConferencia("entrada", datasDaJanela(c.contrato_blocos ?? [], horas.get(c.id) ?? null)),
+    ancora: ancoraDaEntrada(c.contrato_blocos ?? [], horas.get(c.id) ?? null),
   }));
 }
 

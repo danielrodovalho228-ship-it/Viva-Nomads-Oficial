@@ -119,7 +119,8 @@ test("10. a rotina fecha pelo prazo GRAVADO; sem ele, pela regra com a hora das 
 
 test("11. os quatro leitores passam a hora das INSTRUÇÕES e o prazo gravado", () => {
   assert.match(ler("./data/conferencia-actions.ts"), /entrada: janela\.datas,/, "A — as datas da janelaVigente (hora das instruções)");
-  assert.match(ler("./data/contrato-assinar-actions.ts"), /checkinAfter: janela\?\.hora \?\? null/, "B");
+  // E1283 (ORDEM-DUET 1600; asserção alterada): a página monta as datas pela função da janela, com a hora das instruções.
+  assert.match(ler("./data/contrato-assinar-actions.ts"), /datasDaJanela\(c\.contrato_blocos \?\? \[\], janela\?\.hora \?\? null, /, "B");
   assert.match(ler("./data/estadia.ts"), /janelaVigente\(admin, c\.id, blocosOrdenados\(c\)\)/, "C");
   const rota = ler("../app/api/cron/automacoes/route.ts");
   // E1240: a rotina passa também a hora de saída das instruções.
