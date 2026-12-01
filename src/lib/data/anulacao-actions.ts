@@ -23,6 +23,7 @@ import { ASSUNTOS } from "@/lib/notifications/assuntos";
 import { formatBRLExato } from "@/lib/precos";
 import { componentesDoPagamento } from "@/lib/pagamento-componentes";
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
+import { resolverChamadoPelaDecisao } from "@/lib/atendimento/resolver-chamado";
 
 export type ResultadoAnulacao = { ok: true; pedido?: string; mensagem?: string } | { ok: false; error: string };
 
@@ -217,7 +218,7 @@ export async function anularRegistroPelaCentral(input: { chamadoId: string; moti
   if (!r.ok) return r;
   const registro = r.documento ?? (pg.tipo === "caucao" ? "da caução" : "do pagamento");
   // ORDEM-DUET-1169: a decisão chega ao dono numa resposta VISÍVEL no chamado dele (a notificação normal do atendimento).
-  await responderComoAdmin(ch.id, `A equipe anulou o registro ${registro}. Motivo: ${motivo}.`, false);
+  const resposta = await responderComoAdmin(ch.id, `A equipe anulou o registro ${registro}. Motivo: ${motivo}.`, false);
   // A nota interna (quem decidiu e quando) fica para a equipe.
   await admin.from("chamado_mensagens").insert({
     chamado_id: ch.id,
@@ -226,5 +227,10 @@ export async function anularRegistroPelaCentral(input: { chamadoId: string; moti
     interno: true,
     corpo: `Registro ${registro} de ${formatBRLExato(totalDoRegistro(pg))} anulado pela Central em ${new Date().toISOString().slice(0, 10)}. Motivo: ${motivo}`,
   });
+  // E1273: a resposta acima É a decisão — o chamado fica resolvido (sem aviso novo; a pessoa lê só a decisão).
+  // ORDEM-DUET 1583: resolve SÓ se a resposta gravou. Se falhou, a decisão de dinheiro fica (não se desfaz), o chamado
+  // fica como está, à vista na fila, e o registo diz porquê.
+  if (resposta.ok) await resolverChamadoPelaDecisao(admin, { chamadoId: ch.id, autorId: user.id, detalhe: `registro ${registro} anulado pela Central` });
+  else console.error(`[E1273] chamado ${ch.id}: registro ${registro} anulado, mas a resposta não gravou (${resposta.error}); o chamado não foi resolvido`);
   return { ok: true };
 }

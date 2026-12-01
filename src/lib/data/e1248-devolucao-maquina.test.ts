@@ -1452,3 +1452,60 @@ test("K13 (E1247 PR 3). com a chave desligada, nenhum dos dois eventos da cauç�
   assert.equal(db.banco.avisos.filter((a) => a.evento === "caucao_devolucao_devida" || a.evento === "caucao_devolucao_atrasada").length, 0);
   assert.equal(g.__e1248Envios.filter((e) => e.event === "caucao_devolucao_devida" || e.event === "caucao_devolucao_atrasada").length, 0);
 });
+
+// E1273 (ORDEM-DUET 1575): a decisão da Central deixa o chamado RESOLVIDO (data + evento), sem aviso novo de "resolvido";
+// a pessoa lê só a resposta da decisão. Uma resposta dela ao chamado resolvido (reabre) não gera segunda decisão.
+const chamadoDe = (id: string) => db.banco.chamados.find((c) => c.id === id)!;
+const eventosDe = (id: string) => (db.banco.chamado_eventos ?? []).filter((e) => e.chamado_id === id);
+for (const [nome, decisao, motivo] of [
+  ["vale", "confirmada", undefined],
+  ["não vale", "nao_confirmada", "O comprovante mostra outro valor."],
+] as const) {
+  test(`E1273 — a decisão "${nome}" deixa o chamado resolvido, com a data e o evento; só a resposta da decisão chega à pessoa`, async () => {
+    const { chamadoId } = await disputa();
+    assert.notEqual(chamadoDe(chamadoId).status, "resolvido");
+    const r = await decidir({ chamadoId, decisao, motivo });
+    assert.equal(r.ok, true, r.error);
+    const ch = chamadoDe(chamadoId);
+    assert.equal(ch.status, "resolvido");
+    assert.ok(ch.resolvido_em, "a data da resolução");
+    const ev = eventosDe(chamadoId).filter((e) => e.acao === "status" && e.para === "resolvido");
+    assert.equal(ev.length, 1, "um evento de resolução");
+    assert.equal(ev[0].ator_tipo, "admin");
+    assert.equal(ev[0].ator_id, EQUIPE);
+    assert.equal(g.__e1248Respostas.filter((x) => x.id === chamadoId && !x.interno).length, 1, "uma resposta visível: a da decisão");
+    assert.deepEqual(g.__e1248AvisosAtendimento.filter((a) => a.id === chamadoId && a.quem === "usuario"), [], "nenhum aviso novo de resolvido");
+  });
+}
+
+test("E1273 — a pessoa responde ao chamado resolvido (reabre): uma segunda decisão é recusada e o chamado não volta a resolver", async () => {
+  const { id, chamadoId } = await disputa();
+  assert.equal((await decidir({ chamadoId, decisao: "confirmada" })).ok, true);
+  // O que responderMeuChamado faz a um chamado resolvido: volta a em_andamento, com o evento "reaberto".
+  Object.assign(chamadoDe(chamadoId), { status: "em_andamento" });
+  (db.banco.chamado_eventos ??= []).push({ chamado_id: chamadoId, ator_tipo: "usuario", ator_id: MORADOR, acao: "reaberto", de: "resolvido", para: "em_andamento" });
+  for (const decisao of ["confirmada", "nao_confirmada"] as const) {
+    const r2 = await decidir({ chamadoId, decisao, motivo: "Outra vez." });
+    assert.equal(r2.ok, false, decisao);
+  }
+  assert.equal(acerto(id).central_decisao, "confirmada", "a primeira decisão fica");
+  assert.equal(chamadoDe(chamadoId).status, "em_andamento", "a segunda tentativa não resolve de novo");
+  assert.equal(eventosDe(chamadoId).filter((e) => e.acao === "status" && e.para === "resolvido").length, 1);
+  assert.equal(g.__e1248Respostas.filter((x) => x.id === chamadoId && !x.interno).length, 1, "nenhuma segunda resposta");
+});
+
+// E1273 (ORDEM-DUET 1583, cuidado do coordenador): resolve SÓ se a resposta gravou. Com a resposta a falhar, a decisão
+// (dinheiro) fica gravada, o chamado NÃO resolve e não há evento de resolução.
+test("E1273 — com a resposta a falhar ao gravar, a decisão fica gravada mas o chamado não resolve", async () => {
+  const { id, chamadoId } = await disputa();
+  const antes = chamadoDe(chamadoId).status;
+  (globalThis as Record<string, unknown>).__e1248RespostaFalha = true;
+  try {
+    await decidir({ chamadoId, decisao: "confirmada" });
+  } finally {
+    delete (globalThis as Record<string, unknown>).__e1248RespostaFalha;
+  }
+  assert.equal(acerto(id).central_decisao, "confirmada", "a decisão de dinheiro não se desfaz");
+  assert.equal(chamadoDe(chamadoId).status, antes, "o chamado fica como estava, à vista na fila");
+  assert.equal(eventosDe(chamadoId).filter((e) => e.acao === "status" && e.para === "resolvido").length, 0);
+});
