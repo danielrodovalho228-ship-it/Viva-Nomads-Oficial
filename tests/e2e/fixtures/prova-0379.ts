@@ -90,7 +90,7 @@ export type ProvaDa0379 = {
   antes: { semAssinaturas: string | null };
   migracao: { erro: string | null; reaplicar: string | null };
   depois: Record<Assinatura, string | null> & { caucaoAsDuas: string | null; outroDonoAsDuas: string | null; serviceRoleSemAssinaturas: string | null };
-  aplicar: { erro1: string | null; erro2: string | null; registos: number; nome: string | null; depoisNenhuma: string | null; depoisAsDuas: string | null };
+  aplicar: { erro1: string | null; erro2: string | null; registos: number; nome: string | null; depoisNenhuma: string | null; depoisSoDono: string | null; depoisSoMorador: string | null; depoisAsDuas: string | null };
   rollback: { erro: string | null; politicaIgualA0367: boolean; semAssinaturas: string | null; registo: number };
 };
 
@@ -183,6 +183,9 @@ async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): 
     registos: reg.length,
     nome: (reg[0]?.name as string | undefined) ?? null,
     depoisNenhuma: await comoDono(await contrato("nenhuma")),
+    // Apertado depois do produto (mutante "aplicar sem a do morador"): cada assinatura sozinha também no aplicar.
+    depoisSoDono: await comoDono(await contrato("so_dono")),
+    depoisSoMorador: await comoDono(await contrato("so_morador")),
     depoisAsDuas: await comoDono(await contrato("as_duas")),
   };
 

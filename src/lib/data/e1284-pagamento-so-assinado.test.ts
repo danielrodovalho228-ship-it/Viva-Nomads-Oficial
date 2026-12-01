@@ -110,6 +110,8 @@ test("E5 — a leitura das assinaturas falha: não grava", async () => {
   g.__e1072Sessao = s;
   const r = await marcarPagamentoRecebido(aluguel);
   assert.equal(r.ok, false);
+  // Apertado depois do produto (mutante "ignora a falha de leitura"): a falha diz que falhou, não que falta assinar.
+  assert.notEqual(r.ok === false && r.error, MSG_PAGAMENTO_SO_ASSINADO);
   assert.equal(s.inseridos.length, 0);
 });
 
@@ -130,7 +132,11 @@ test("E7 — a tela: sem as duas assinaturas, a frase no lugar do botão; a vist
   // Corrigida depois do produto (declarada): o uso vai até ao "/>" (um ">" dentro de uma expressão cortava-o).
   const usos = tela.match(/<RegistrarRecebimento\b[\s\S]*?\/>/g) ?? [];
   assert.equal(usos.length, 3, "os três sítios do registo");
-  for (const u of usos) assert.match(u, /assinadoPelasDuas=\{/, "cada sítio passa a regra");
+  for (const u of usos) assert.match(u, /assinadoPelasDuas=\{(contrato\.assinadoPelasDuas|assinadoPelasDuas)\}/, "cada sítio passa a regra");
+  // Apertado depois do produto (mutante "BlocoRow recebe sempre true"): a linha do bloco recebe a regra do contrato.
+  const linha = tela.match(/<BlocoRow\b[\s\S]*?\/>/g) ?? [];
+  assert.equal(linha.length, 1);
+  assert.match(linha[0], /assinadoPelasDuas=\{contrato\.assinadoPelasDuas\}/);
   const acoes = fonteSemComentarios(readFileSync("src/lib/data/contratos-actions.ts", "utf8"));
   assert.match(acoes, /assinadoPelasDuas: assinadoPelasDuas\(c as \{ assinado_proprietario_em\?: string \| null; assinado_inquilino_em\?: string \| null \}\)/);
 });

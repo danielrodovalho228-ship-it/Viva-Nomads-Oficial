@@ -36,6 +36,8 @@ test.describe("T1832 — E1284: a 0379 executada (pagamento só com as duas assi
     expect.soft(p.aplicar.registos, "regista-se uma só vez").toBe(1);
     expect.soft(p.aplicar.nome).toBe("0379_pagamento_so_assinado_e1284");
     expect.soft(p.aplicar.depoisNenhuma ?? "", "depois do aplicar: sem assinaturas, recusado").toMatch(RLS);
+    expect.soft(p.aplicar.depoisSoDono ?? "", "depois do aplicar: só a do dono, recusado").toMatch(RLS);
+    expect.soft(p.aplicar.depoisSoMorador ?? "", "depois do aplicar: só a do morador, recusado").toMatch(RLS);
     expect.soft(p.aplicar.depoisAsDuas, "depois do aplicar: com as duas, entra").toBeNull();
     expect.soft(p.rollback.erro, "o rollback corre sem erro").toBeNull();
     expect.soft(p.rollback.politicaIgualA0367, "o rollback repõe a política da 0367, texto a texto").toBe(true);
