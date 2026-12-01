@@ -93,6 +93,9 @@ test("D4 — a parede: só o redirecionamento para o login da Vercel a prova de 
   // ORDEM-DUET 1622 (D3, lido pelo Gerente às 22:38Z): hoje é um 302 para vercel.com/sso-api; o 401 também prova a parede.
   assert.equal(paredeDePe({ status: 302, location: "https://vercel.com/sso-api?url=https%3A%2F%2Fteste.vivanomads.com.br%2F&nonce=x" }), true, "o de hoje");
   assert.equal(paredeDePe({ status: 401, location: null }), true, "o 401 da Vercel também é a parede");
+  // Apertado depois do produto (declarado — o mutante "qualquer 4xx passa" sobrevivia): só o 401.
+  assert.equal(paredeDePe({ status: 403, location: null }), false, "403 não é a parede da Vercel");
+  assert.equal(paredeDePe({ status: 404, location: null }), false, "404 é o site a responder");
   assert.equal(paredeDePe({ status: 200, location: null }), false, "o site respondeu sem a parede");
   assert.equal(paredeDePe({ status: 307, location: "https://teste.vivanomads.com.br/entrar" }), false, "redireciona, mas não para a Vercel");
   assert.equal(paredeDePe({ status: 307, location: "https://vercel.com.atacante.example/login" }), false, "o host tem de ser o da Vercel");
