@@ -3,8 +3,8 @@
   F-G4/G5: com a opção (a), o teste "manual e push nunca são barrados" deixou de ter dentes — a candidata dele não traz
           jobs, por isso não cobriria nada de qualquer maneira. Aqui a candidata CORREU a suíte: a agendada fica coberta,
           a manual e o push não.
-  F-G12: o nome do job de construir é o do PRÓPRIO workflow (lido como YAML): uma candidata cujo job tem esse nome, a
-         correr ou falhado, cobre. Se o job mudar de nome no workflow e a guarda não acompanhar, isto cai.
+  F-G12 (ORDEM-DUET 1617, pela consequência, não pela forma): um construir com outro nome, ou ausente, deixa a candidata
+         NÃO coberta e a agendada corre; o nome de hoje (lido do workflow), a correr ou falhado, cobre.
   F-G7/X2: a CLI executada com um gh falso: pede as corridas SÓ da main, lê os jobs da candidata, não conta a própria
            corrida (mesmo com o construir dela listado como a correr) e escreve coberta=true pela candidata certa.
   Roda: node --test tests/laboratorio/fecho-4303.test.ts
@@ -30,9 +30,11 @@ test("F-G4/G5: com uma candidata que CORREU a suíte, a agendada fica coberta; a
   for (const evento of ["workflow_dispatch", "push"]) assert.deepEqual(decidirGuarda({ evento, estaCorrida: 9, corridas, agora, jobs }), { coberta: false, por: null }, evento);
 });
 
-test("F-G12: o job de construir do próprio workflow (lido como YAML), a correr ou falhado, cobre; saltado não", () => {
-  assert.equal(Object.keys(wf.jobs).includes("construir"), true);
-  const corridas = [corrida(8, "2026-12-01T12:00:00Z", "in_progress", null)];
+test("F-G12 (ORDEM-DUET 1617, pela consequência): o construir com outro nome, ou ausente, NÃO cobre — a agendada corre", () => {
+  const corridas = [corrida(8, "2026-12-01T12:00:00Z")];
+  for (const jobs8 of [[{ name: "construcao (build único e listagem)", conclusion: "success" }], [{ name: "laboratorio (fatia 1/25)", conclusion: "success" }], []])
+    assert.deepEqual(decidirGuarda({ evento: "schedule", estaCorrida: 9, corridas, agora, jobs: { 8: jobs8 } }), { coberta: false, por: null }, JSON.stringify(jobs8));
+  // E o nome de hoje, a correr ou falhado, cobre; saltado não (o G11 declarado).
   for (const [conclusion, coberta] of [[null, true], ["failure", true], ["skipped", false]] as const)
     assert.equal(decidirGuarda({ evento: "schedule", estaCorrida: 9, corridas, agora, jobs: { 8: [{ name: NOME_CONSTRUIR, conclusion }] } }).coberta, coberta, String(conclusion));
 });
