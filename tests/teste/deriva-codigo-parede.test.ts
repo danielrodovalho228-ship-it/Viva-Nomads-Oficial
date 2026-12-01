@@ -48,6 +48,10 @@ test("D1/D2 — a leitura: um só GET à config de Auth do projeto certo, com o 
   assert.equal(pedidos[0].init?.method ?? "GET", "GET");
   assert.equal(pedidos[0].init?.headers?.Authorization, "Bearer tok");
   assert.equal(pedidos[0].init?.body, undefined);
+  // Apertado depois do produto (declarado — o mutante "ignora a leitura" sobrevivia): o comprimento é o que a API devolve.
+  const oito = await lerComprimento({ ref: "abcprod", token: "tok", fetch: async () => ({ ok: true, status: 200, json: async () => ({ mailer_otp_length: 8 }) }) });
+  assert.deepEqual(oito, { comprimento: 8, erro: null });
+  assert.notEqual(conferirComprimento(oito.comprimento, "produção"), null);
   const recusa = await lerComprimento({ ref: "abcprod", token: "tok", fetch: async () => ({ ok: false, status: 401, json: async () => ({}) }) });
   assert.equal(recusa.comprimento, null);
   assert.match(String(recusa.erro), /401/);
