@@ -87,3 +87,31 @@ test("(caminho inteiro) a rota real: o código do Auth de testes acaba gravado n
     Object.assign(process.env, antes);
   }
 });
+
+// ORDEM-DUET 1563 (aprovada): um código com o comprimento errado sai como 503 limpo, nunca como excepção não tratada.
+test("(503 limpo) um código com outro comprimento: a rota responde 503 'Não foi possível enviar', sem excepção e sem nada na caixa", async () => {
+  const antes = { ...process.env };
+  const gravarOriginal = caixaSimulada.gravar;
+  const caixa: string[] = [];
+  try {
+    process.env.INTEGRACOES_SIMULADAS = "on";
+    process.env.CADASTRO_FECHADO = "on";
+    for (const k of ["VERCEL_ENV", "LAB_DNS_SIMULADO", "LAB_OUTBOX", "EMAIL_TEST_OUTBOX", "RESEND_API_KEY", "LAB_RESEND_URL"]) delete process.env[k];
+    caixaSimulada.gravar = async (caminho: string) => void caixa.push(caminho);
+    const { POST } = (await import("../../src/app/api/auth/codigo/route.ts")) as unknown as { POST: (r: Request) => Promise<{ status: number; body: Record<string, unknown> }> };
+    for (const codigo of ["12345678", "1234567", "12345", ""]) {
+      (globalThis as Record<string, unknown>).__e1280Admin = {
+        from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { id: "u1" } }) }) }) }),
+        auth: { admin: { generateLink: async () => ({ data: { properties: { email_otp: codigo } }, error: null }) } },
+      };
+      const r = await POST(new Request("http://x/api/auth/codigo", { method: "POST", body: JSON.stringify({ email: ELENCO }) }));
+      assert.equal(r.status, 503, `${codigo}: ${JSON.stringify(r.body)}`);
+      assert.deepEqual(r.body, { ok: false, error: "Não foi possível enviar o código agora." }, codigo);
+    }
+    assert.deepEqual(caixa, [], "nada gravado na caixa");
+  } finally {
+    caixaSimulada.gravar = gravarOriginal;
+    for (const k of Object.keys(process.env)) if (!(k in antes)) delete process.env[k];
+    Object.assign(process.env, antes);
+  }
+});
