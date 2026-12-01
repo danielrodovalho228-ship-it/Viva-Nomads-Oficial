@@ -101,14 +101,15 @@ const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\
 
 /**
  * E1277 — o número de um documento da plataforma (REC-2026-000123) não é contato: o formato EXACTO que
- * proximo_numero_documento gera (um prefixo de contador de PREFIXOS, a fonte única; hífen; ano de 4 dígitos; hífen;
- * 6 dígitos; fronteira de palavra dos dois lados) é guardado como os UUID. Com o prefixo e o ano mas outra cauda
+ * proximo_numero_documento gera (um prefixo de contador de PREFIXOS, a fonte única; hífen; o ano 20xx; hífen;
+ * 6 dígitos; fronteira de palavra dos dois lados) é guardado como os UUID. O ano começa sempre por 20 (o contador
+ * só gera 20xx) e não há DDD 20: nenhum telefone brasileiro cabe na excepção (REC-1134-567890 continua mascarado). Com o prefixo e o ano mas outra cauda
  * (REC-2026-11987654321), a cauda é lida sozinha como telefone — um telefone disfarçado continua mascarado.
  */
 const PREFIXOS_DE_CONTADOR = Object.entries(PREFIXOS)
   .filter(([, regra]) => typeof regra.numeracao === "object")
   .map(([prefixo]) => prefixo);
-const NUMERO_DOCUMENTO_RE = new RegExp(`\\b(${PREFIXOS_DE_CONTADOR.join("|")})-(\\d{4})-(\\d+)\\b`, "g");
+const NUMERO_DOCUMENTO_RE = new RegExp(`\\b(${PREFIXOS_DE_CONTADOR.join("|")})-(20\\d{2})-(\\d+)\\b`, "g");
 
 export interface GuardResult {
   /** Texto com os contatos mascarados. */
