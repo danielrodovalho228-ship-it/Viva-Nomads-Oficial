@@ -243,8 +243,9 @@ jobs:
         run: exit 1
 
   # Peça 25 / ORDEM-DUET-207: o agendador do GitHub atrasa 7–10 h todos os crons deste repositório. Uma corrida AGENDADA
-  # que chega com outra corrida da main nas últimas 6 h (em geral a manual da mesma janela) termina coberta: verde, sem
-  # fatias, sem banco, com a nota "coberta pela corrida N". Manual e push nunca são barrados (scripts/lab/guarda-duplicado.mjs).
+  # que chega com outra corrida da main nas últimas 8,5 h (em geral a manual da mesma janela; E1278) que CORREU a suíte
+  # termina coberta: verde, sem fatias, sem banco, com a nota "coberta pela corrida N". Uma corrida coberta não cobre a
+  # seguinte (E1278, opção a). Manual e push nunca são barrados (scripts/lab/guarda-duplicado.mjs).
   guarda:
     name: guarda (agendada duplicada?)
     runs-on: ubuntu-latest
