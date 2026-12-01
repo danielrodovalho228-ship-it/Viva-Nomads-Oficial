@@ -6,8 +6,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { fonteSemComentarios } from "../../src/lib/fonte-sem-comentarios.ts";
 
-const codigo = (f: string) => readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((l) => l.replace(/(^|\s)\/\/.*$/, ""));
+const codigo = (f: string) => fonteSemComentarios(readFileSync(f, "utf8")).split("\n");
 // Qualquer grafia: literal ("x.vivanomads.test"), escapada numa regex (vivanomads\.test) ou partida numa concatenação.
 const DOMINIO = /vivanomads(\\*\.|["'`]\s*\+\s*["'`]\.?)test/i;
 
