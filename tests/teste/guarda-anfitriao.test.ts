@@ -24,7 +24,7 @@ const TESTE = "https://abcteste.supabase.co";
 const PROD = "prodref.supabase.co";
 
 test("H1 — normalizarAnfitriao: só o nome, em minúsculas; vazio ou inválido é null", () => {
-  for (const v of ["prodref.supabase.co", "PRODREF.supabase.co", "https://prodref.supabase.co", "https://prodref.supabase.co/", "prodref.supabase.co:443", "https://prodref.supabase.co:443/rest/v1", " prodref.supabase.co\n"]) {
+  for (const v of ["prodref.supabase.co", "PRODREF.supabase.co", "https://prodref.supabase.co", "https://prodref.supabase.co/", "prodref.supabase.co:443", "https://prodref.supabase.co:443/rest/v1", " prodref.supabase.co\n", "prodref.supabase.co:5432"]) {
     assert.equal(normalizarAnfitriao(v), PROD, JSON.stringify(v));
   }
   for (const v of ["", "   ", undefined, null, "http://", "::::"]) assert.equal(normalizarAnfitriao(v as string), null, JSON.stringify(v));
@@ -36,6 +36,9 @@ test("H2 — mesmoAnfitriao: o mesmo anfitrião em qualquer forma; diferentes n�
   assert.equal(mesmoAnfitriao(TESTE, PROD), false);
   assert.equal(mesmoAnfitriao("", PROD), false);
   assert.equal(mesmoAnfitriao(TESTE, ""), false);
+  // Apertado depois do produto (declarado — o mutante "vazios são o mesmo" sobrevivia): dois lados vazios não são o mesmo.
+  assert.equal(mesmoAnfitriao("", ""), false);
+  assert.equal(mesmoAnfitriao(undefined, "   "), false);
 });
 
 const base = { TESTE_SENHA: "x".repeat(16), TESTE_SUPABASE_SERVICE_ROLE_KEY: "k" };
