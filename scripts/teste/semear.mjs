@@ -162,7 +162,9 @@ export async function portoSupabase({ url, chaveServico, chaveAnon, senha, saida
       return personas.criarImovel(admin, ownerId, n++, fotos, { title: titulo });
     },
     async acharContrato(propertyId) {
-      const { data, error } = await admin.from("contratos").select("id").eq("property_id", propertyId).limit(1);
+      // E1283 (ORDEM-DUET 1587, lote 63): o contrato cancelado fica como histórico e não conta — sem um vivo, a semente
+      // cria outro (o cancelado não ocupa o imóvel: o novo nasce no mesmo imóvel sem conflito).
+      const { data, error } = await admin.from("contratos").select("id").eq("property_id", propertyId).neq("status", "cancelado").limit(1);
       falha("achar contrato", error);
       return data?.[0]?.id ?? null;
     },
