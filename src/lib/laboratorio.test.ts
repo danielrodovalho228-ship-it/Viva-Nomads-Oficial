@@ -27,7 +27,8 @@ test("INTEGRACOES_SIMULADAS só liga fora de produção", () => {
 });
 
 test("build de produção com o modo simulado ligado falha (next.config)", () => {
-  assert.match(raiz("next.config.ts"), /LABORATORIO && process\.env\.VERCEL_ENV === "production"[\s\S]*throw new Error/);
+  // E1271 PR 3: a recusa passou para recusasDoBuild (V1), com as outras do ambiente de testes; o build lança com elas.
+  assert.match(raiz("next.config.ts"), /if \(simulada && producao\) erros\.push\("INTEGRACOES_SIMULADAS=on[\s\S]*const RECUSAS = recusasDoBuild\(process\.env\);\nif \(RECUSAS\.length\) throw new Error/);
 });
 
 test("todas as integrações passam pelo modo simulado (nada sai para a rede)", () => {

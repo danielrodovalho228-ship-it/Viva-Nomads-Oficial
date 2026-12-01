@@ -27,6 +27,7 @@ function bancoFalso(inicial: string[] = []) {
   const contratos: { id: string; property_id: string; tenant_id: string }[] = [];
   const totp = new Set<string>();
   const qaEntradas: string[] = [];
+  const buckets = new Set<string>();
   const escritas: string[] = [];
   let n = 100;
   const porto = {
@@ -53,6 +54,10 @@ function bancoFalso(inicial: string[] = []) {
       escritas.push(`inscreverTotp ${id}`);
       totp.add(id);
     },
+    garantirCaixa: async () => {
+      if (!buckets.has("lab-caixa")) escritas.push("criarCaixa");
+      buckets.add("lab-caixa");
+    },
     acharImovel: async (titulo: string) => imoveis.find((i) => i.title === titulo)?.id ?? null,
     criarImovel: async (ownerId: string, titulo: string) => {
       escritas.push(`criarImovel ${titulo}`);
@@ -66,7 +71,7 @@ function bancoFalso(inicial: string[] = []) {
       contratos.push({ id: `c${n++}`, property_id: propertyId, tenant_id: tenantId });
     },
   };
-  return { porto, contas, perfis, imoveis, contratos, totp, qaEntradas, escritas };
+  return { porto, contas, perfis, imoveis, contratos, totp, qaEntradas, escritas, buckets };
 }
 
 const SENHA = "uma-senha-de-teste-com-16+";
@@ -214,4 +219,42 @@ test("F-S4 — uma marca ausente nunca conta como certa (nem a que devia ser fal
     const erros = conferirElenco({ perfis: perfis as never, qaEntradas: equipe, totp });
     assert.ok(erros.some((m) => m.includes(email) && m.includes(marca)), `${email} sem ${marca}: ${erros.join("; ")}`);
   }
+});
+
+test("P3.4 — a semente cria a caixa simulada (o bucket privado lab-caixa) uma vez só", async () => {
+  const b = bancoFalso();
+  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  assert.deepEqual([...b.buckets], ["lab-caixa"]);
+  assert.equal(b.escritas.filter((e) => e === "criarCaixa").length, 1);
+});
+
+// A mordida da Pista 3 (head e799eafc4): X5 — a caixa nasce PRIVADA, e uma caixa pública já existente é recusada.
+test("F-X5 — garantirCaixaCom: cria o lab-caixa com public: false; não recria; recusa um lab-caixa público", async () => {
+  const { garantirCaixaCom } = await import("../../scripts/teste/semear.mjs");
+  const chamadas: unknown[] = [];
+  const storage = (existente: { public: boolean } | null) => ({
+    getBucket: async (nome: string) => (chamadas.push(["get", nome]), { data: existente ? { name: nome, ...existente } : null, error: existente ? null : { message: "not found" } }),
+    createBucket: async (nome: string, op: unknown) => (chamadas.push(["create", nome, op]), { data: { name: nome }, error: null }),
+  });
+  await garantirCaixaCom(storage(null));
+  assert.deepEqual(chamadas.at(-1), ["create", "lab-caixa", { public: false }]);
+  chamadas.length = 0;
+  await garantirCaixaCom(storage({ public: false }));
+  assert.ok(!chamadas.some((c) => (c as unknown[])[0] === "create"), "não recria");
+  await assert.rejects(garantirCaixaCom(storage({ public: true })), /público/);
+  // O porto real usa esta função (e nada mais) para a caixa.
+  const src = readFileSync("scripts/teste/semear.mjs", "utf8");
+  assert.match(src, /async garantirCaixa\(\) \{\n\s*await garantirCaixaCom\(admin\.storage\);\n\s*\}/);
+  assert.equal((src.match(/createBucket\(/g) ?? []).length, 1, "um só createBucket, dentro de garantirCaixaCom");
+});
+
+// A mordida da Pista 3 (delta até 938b3a2b4): BX4 — o erro do createBucket nunca é engolido.
+test("F-BX4 — se o createBucket devolve erro, garantirCaixaCom rejeita a falar do lab-caixa (nunca diz que criou)", async () => {
+  const { garantirCaixaCom } = await import("../../scripts/teste/semear.mjs");
+  const storage = {
+    getBucket: async () => ({ data: null, error: { message: "not found" } }),
+    createBucket: async () => ({ data: null, error: { message: "permissão negada" } }),
+  };
+  await assert.rejects(garantirCaixaCom(storage), /lab-caixa[\s\S]*permissão negada/);
 });
