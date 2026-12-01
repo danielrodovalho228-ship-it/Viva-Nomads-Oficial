@@ -46,7 +46,7 @@ const STUBS = {
     await globalThis.__e1248Admin.from("chamados").insert({ id: globalThis.crypto.randomUUID(), numero_publico: numero, usuario_id: uid, categoria: input.categoria, assunto: input.assunto ?? null, status: "aberto", contexto_tipo: input.contextoTipo ?? null, contexto_id: input.contextoId ?? null, prioridade: "p2", simulacao: false, prazo_resolucao: "2026-12-20T00:00:00.000Z", criado_em: new Date().toISOString() });
     return { ok: true, numero, aviso: "", emergencia: false };
   }
-  export async function responderComoAdmin(id, texto, interno) { (globalThis.__e1248Respostas ??= []).push({ id, texto, interno }); return { ok: true }; }`,
+  export async function responderComoAdmin(id, texto, interno) { if (globalThis.__e1248RespostaFalha) return { ok: false, error: "falha forçada da resposta" }; (globalThis.__e1248Respostas ??= []).push({ id, texto, interno }); return { ok: true }; }`,
   // ORDEM-DUET 1361: como o notify REAL — nunca lança; devolve o resultado dos canais (email: false quando falha) e só
   // grava o aviso do sino quando há userId. __e1248FalhaNotify: nenhum canal e nenhum aviso; __e1248SoSino: o e-mail
   // falha, mas o aviso do sino fica gravado; __e1248FalhaNotifyPara: a lista de userIds para quem nada sai.

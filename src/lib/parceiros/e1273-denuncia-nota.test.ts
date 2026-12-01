@@ -93,3 +93,20 @@ test("chamado que não é denúncia de nota: recusa, sem resposta nem resoluçã
   assert.deepEqual(g.__e1273Respostas, []);
   assert.equal(db.banco.chamados[0].status, "aberto");
 });
+
+// ORDEM-DUET 1583 (cuidado do coordenador): resolve SÓ se a resposta gravou — na primeira e na segunda denúncia.
+test("com a resposta a falhar ao gravar: o selo sai (uma vez), mas nenhum dos chamados resolve", async () => {
+  const { db, g } = montar();
+  const { denunciaNotaProcedente } = await carregar();
+  g.__e1273RespostaFalha = true;
+  try {
+    await denunciaNotaProcedente(CH1);
+    await denunciaNotaProcedente(CH2);
+  } finally {
+    delete g.__e1273RespostaFalha;
+  }
+  assert.equal(db.banco.parceiros[0].emite_nota, false, "o selo sai na mesma");
+  assert.equal((g.__e1273Avisos as unknown[]).length, 1);
+  for (const id of [CH1, CH2]) assert.equal(db.banco.chamados.find((c) => c.id === id)!.status, "aberto", id);
+  assert.equal(db.banco.chamado_eventos.filter((e) => e.para === "resolvido").length, 0);
+});

@@ -25,6 +25,7 @@ const STUBS = {
   "@/lib/notifications/email": `export async function sendEmail() { return { ok: true }; }`,
   "@/lib/notifications": `export async function notify(p) { (globalThis.__e1273Avisos ??= []).push(p); }`,
   "@/lib/data/atendimento-actions": `export async function responderComoAdmin(id, texto, interno) {
+    if (globalThis.__e1273RespostaFalha) return { ok: false, error: "falha forçada da resposta" };
     (globalThis.__e1273Respostas ??= []).push({ id, texto, interno });
     const a = globalThis.__e1273Admin;
     await a.from("chamado_mensagens").insert({ chamado_id: id, autor: "admin", autor_id: globalThis.__e1273Equipe, corpo: texto, interno });

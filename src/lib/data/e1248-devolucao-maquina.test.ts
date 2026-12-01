@@ -1493,3 +1493,19 @@ test("E1273 — a pessoa responde ao chamado resolvido (reabre): uma segunda dec
   assert.equal(eventosDe(chamadoId).filter((e) => e.acao === "status" && e.para === "resolvido").length, 1);
   assert.equal(g.__e1248Respostas.filter((x) => x.id === chamadoId && !x.interno).length, 1, "nenhuma segunda resposta");
 });
+
+// E1273 (ORDEM-DUET 1583, cuidado do coordenador): resolve SÓ se a resposta gravou. Com a resposta a falhar, a decisão
+// (dinheiro) fica gravada, o chamado NÃO resolve e não há evento de resolução.
+test("E1273 — com a resposta a falhar ao gravar, a decisão fica gravada mas o chamado não resolve", async () => {
+  const { id, chamadoId } = await disputa();
+  const antes = chamadoDe(chamadoId).status;
+  (globalThis as Record<string, unknown>).__e1248RespostaFalha = true;
+  try {
+    await decidir({ chamadoId, decisao: "confirmada" });
+  } finally {
+    delete (globalThis as Record<string, unknown>).__e1248RespostaFalha;
+  }
+  assert.equal(acerto(id).central_decisao, "confirmada", "a decisão de dinheiro não se desfaz");
+  assert.equal(chamadoDe(chamadoId).status, antes, "o chamado fica como estava, à vista na fila");
+  assert.equal(eventosDe(chamadoId).filter((e) => e.acao === "status" && e.para === "resolvido").length, 0);
+});

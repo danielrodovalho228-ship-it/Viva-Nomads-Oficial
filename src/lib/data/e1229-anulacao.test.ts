@@ -693,3 +693,18 @@ test("E1273 — a anulação pela Central resolve o chamado (data e evento); o j
   assert.equal((await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO })).ok, false);
   assert.equal(E.updates.filter((u) => u.tabela === "chamados" && u.valores.status === "resolvido").length, 1, "a segunda tentativa não resolve de novo");
 });
+
+// E1273 (ORDEM-DUET 1583, cuidado do coordenador): resolve SÓ se a resposta gravou. Com a resposta a falhar, a anulação
+// (dinheiro) fica feita, o chamado NÃO resolve — fica à vista na fila — e nada de evento de resolução.
+test("E1273 — com a resposta a falhar ao gravar, a anulação fica feita mas o chamado não resolve", async () => {
+  cenario({ confirmado: true, quem: EQUIPE, equipe: true });
+  (globalThis as Record<string, unknown>).__e1229RespostaFalha = true;
+  try {
+    await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO });
+  } finally {
+    delete (globalThis as Record<string, unknown>).__e1229RespostaFalha;
+  }
+  assert.ok(chamadaDaFuncao(), "a anulação (dinheiro) foi feita");
+  assert.equal(E.updates.filter((u) => u.tabela === "chamados" && u.valores.status === "resolvido").length, 0, "o chamado não resolve");
+  assert.equal(E.inserts.filter((i) => i.tabela === "chamado_eventos" && i.linha.para === "resolvido").length, 0);
+});

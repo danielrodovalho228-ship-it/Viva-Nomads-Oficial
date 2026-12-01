@@ -64,3 +64,21 @@ test("as três decisões resolvem o chamado, depois da resposta da decisão (anu
     assert.ok(resp >= 0 && res > resp, `${nome}: resolve depois de responder`);
   }
 });
+
+// ORDEM-DUET 1583: "resolve só se a resposta gravou" precisa que responderComoAdmin DIGA quando a mensagem não gravou —
+// a falha do insert devolve ok: false antes de mexer no estado do chamado (antes, o erro do insert era ignorado).
+test("responderComoAdmin devolve ok: false quando a mensagem não grava, antes de mexer no chamado", () => {
+  const r = corpoDe(fonte("src/lib/data/atendimento-actions.ts"), "responderComoAdmin");
+  const ins = r.search(/const \{ error: erroDaMensagem \} = await ctx\.admin\.from\("chamado_mensagens"\)\.insert\(/);
+  const ret = r.search(/if \(erroDaMensagem\) return \{ ok: false, error: [^}]+\};/);
+  const upd = r.indexOf('status: "aguardando_usuario"');
+  assert.ok(ins >= 0 && ret > ins && upd > ret, "o erro do insert é conferido e devolvido antes de o chamado mudar");
+});
+
+test("as três decisões só resolvem quando a resposta deu ok", () => {
+  const anul = corpoDe(fonte("src/lib/data/anulacao-actions.ts"), "anularRegistroPelaCentral");
+  const dev = corpoDe(fonte("src/lib/data/devolucao-caucao-actions.ts"), "decidirDevolucaoPelaCentral");
+  const den = fonte("src/lib/parceiros/admin-actions.ts");
+  for (const [nome, c] of [["anulação", anul], ["devolução", dev], ["denúncia de nota", den]] as const)
+    assert.match(c, /if \(resposta\.ok\) await resolverChamadoPelaDecisao\(/, nome);
+});
