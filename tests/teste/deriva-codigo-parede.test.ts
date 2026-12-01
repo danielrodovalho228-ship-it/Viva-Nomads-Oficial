@@ -19,6 +19,9 @@ import yaml from "js-yaml";
 import { TAMANHO_CODIGO } from "../../src/lib/seguranca/codigo-acesso.ts";
 import { alertaCriticoPermitido, conferirComprimento, lerComprimento } from "../../scripts/teste/deriva-codigo.mjs";
 import { paredeDePe } from "../../scripts/teste/vigia-parede.mjs";
+import { fonteSemComentarios } from "../../src/lib/fonte-sem-comentarios.ts";
+// Corrigido depois do produto (declarado): as travas de texto leem o código sem os comentários (o comentário dizia "bypass").
+const codigo = (f: string) => fonteSemComentarios(readFileSync(f, "utf8"));
 
 type Resposta = { ok: boolean; status: number; json: () => Promise<unknown> };
 type Pedido = { url: string; init?: { method?: string; headers?: Record<string, string>; body?: string } };
@@ -69,12 +72,12 @@ test("D3 — o alerta crítico no máximo 1 por hora: uma corrida da última hor
 });
 
 test("D3 — executado: o desvio em produção dá a linha CRÍTICA e sai com 1; sem o token, falha a dizer o que falta (sem rede)", () => {
-  const env = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "" };
+  const env = { PATH: process.env.PATH ?? "", HOME: process.env.HOME ?? "" } as unknown as NodeJS.ProcessEnv;
   const sem = spawnSync(process.execPath, ["scripts/teste/deriva-codigo.mjs", "producao"], { env, encoding: "utf8" });
   assert.notEqual(sem.status, 0);
   assert.match(sem.stdout + sem.stderr, /SUPABASE_ACCESS_TOKEN/);
   assert.match(sem.stdout + sem.stderr, /PRODUCAO_SUPABASE_HOST/);
-  const g = readFileSync("scripts/teste/deriva-codigo.mjs", "utf8");
+  const g = codigo("scripts/teste/deriva-codigo.mjs");
   assert.match(g, /::error title=CRÍTICO/, "a linha crítica");
   assert.doesNotMatch(g, /method: "(PATCH|POST|PUT|DELETE)"/, "nunca escreve");
   assert.doesNotMatch(g, /SUPABASE_DB_URL/, "nunca o banco de produção");
@@ -88,7 +91,7 @@ test("D4 — a parede: só o redirecionamento para o login da Vercel a prova de 
   assert.equal(paredeDePe({ status: 307, location: "https://vercel.com.atacante.example/login" }), false, "o host tem de ser o da Vercel");
   assert.equal(paredeDePe({ status: 307, location: null }), false);
   assert.equal(paredeDePe({ status: 500, location: null }), false);
-  const g = readFileSync("scripts/teste/vigia-parede.mjs", "utf8");
+  const g = codigo("scripts/teste/vigia-parede.mjs");
   assert.match(g, /redirect: "manual"/, "lê o redirecionamento sem o seguir");
   assert.match(g, /::error title=CRÍTICO/, "a parede caída é achado crítico");
   assert.doesNotMatch(g, /BYPASS|Authorization|Cookie/i, "anónima: sem credencial nem bypass");
