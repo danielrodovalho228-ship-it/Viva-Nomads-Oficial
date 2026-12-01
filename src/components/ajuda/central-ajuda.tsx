@@ -2,7 +2,7 @@
 
 import { AVISO_CONTRATOS_INDISPONIVEIS } from "@/lib/atendimento/contratos-aviso";
 import { ROTULO_QUEM_RESPONDEU } from "@/lib/atendimento/quem-respondeu";
-import { ROTULO_ESTADO_CHAMADO, estadoDoChamado } from "@/lib/atendimento/estado-chamado";
+import { estadoDoChamado, rotuloDoChamado } from "@/lib/atendimento/estado-chamado";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, LifeBuoy, MessageSquare, Search, Send, UserRound } from "lucide-react";
@@ -39,14 +39,6 @@ import {
  * "Abrir chamado" (com contexto vindo do "Problema com isto?"), "Meus chamados" e o detalhe do chamado. As perguntas
  * frequentes ficam no hub (/ajuda), com os cartões de tema — `PerguntasDaCentral`, abaixo.
  */
-const STATUS: Record<string, string> = {
-  aberto: "Aberto",
-  aguardando_usuario: "Aguardando você",
-  aguardando_aprovacao: "Em análise pela equipe",
-  em_andamento: "Em andamento",
-  resolvido: "Resolvido",
-  encerrado: "Encerrado",
-};
 const AUTOR: Record<string, string> = { usuario: "Você", admin: ROTULO_QUEM_RESPONDEU.equipe, ia: "Viva (assistente virtual) · Resposta automática da Viva Nomads", sistema: "Viva Nomads" };
 const CONTEXTO_ROTULO: Record<string, string> = { pedido: "seu Pedido de Moradia", contrato: "seu contrato", anuncio: "este anúncio", parceiro: "este parceiro", perfil: "a foto desta pessoa" };
 
@@ -268,8 +260,7 @@ export function CentralAjuda({ canal }: { canal: "site" | "app" }) {
                         >
                           {/* Prompt 50: aberto · respondido · resolvido (e "aguardando você" quando a vez é da pessoa). */}
                           <span data-testid="chamado-estado" data-estado={estadoDoChamado({ status: c.status, primeiraRespostaEm: c.primeira_resposta_em ?? null })}>
-                            {ROTULO_ESTADO_CHAMADO[estadoDoChamado({ status: c.status, primeiraRespostaEm: c.primeira_resposta_em ?? null })]}
-                            {c.status === "aguardando_usuario" ? " · aguardando você" : ""}
+                            {rotuloDoChamado({ status: c.status, primeiraRespostaEm: c.primeira_resposta_em ?? null })}
                           </span>
                         </span>
                       </button>
@@ -716,7 +707,8 @@ function DetalheChamado({ numero, onVoltar }: { numero: string; onVoltar: () => 
         <>
           <h2 className="font-title text-lg font-semibold text-ink">{dados.chamado.assunto}</h2>
           <p className="mt-1 text-sm text-muted">
-            {dados.chamado.numero_publico} · {STATUS[dados.chamado.status] ?? dados.chamado.status}
+            {/* E1267: o mesmo rótulo da lista (uma só derivação). */}
+            {dados.chamado.numero_publico} · {rotuloDoChamado({ status: dados.chamado.status, primeiraRespostaEm: dados.chamado.primeira_resposta_em ?? null })}
             <span data-testid="chamado-aberto-em"> · {abertoEmBR(dados.chamado.criado_em)}</span>
             {comViva ? " · com a Viva (assistente virtual)" : ""}
           </p>
