@@ -19,12 +19,15 @@ type Passo = { name?: string; uses?: string; if?: string; run?: string; env?: Re
 type Fluxo = { on: Record<string, unknown>; jobs: Record<string, { if?: string; steps: Passo[] }> };
 const S = (n: string) => `\${{ secrets.${n} }}`;
 
+// E1280: a leitura de volta certa leva também o comprimento do código (mailer_otp_length = 6; ver a t1828).
+const OTP = { mailer_otp_length: 6 };
+
 test("S11 — o Auth conferido de volta: disable_signup e mailer_autoconfirm têm de estar ligados", () => {
-  assert.deepEqual(conferirAuth({ disable_signup: true, mailer_autoconfirm: true }), []);
-  assert.ok(conferirAuth({ disable_signup: false, mailer_autoconfirm: true }).some((m) => /disable_signup/.test(m)));
-  assert.ok(conferirAuth({ disable_signup: true, mailer_autoconfirm: false }).some((m) => /mailer_autoconfirm/.test(m)));
-  assert.ok(conferirAuth({}).length === 2, "ausente conta como desligado");
-  assert.ok(conferirAuth({ disable_signup: "true" as unknown as boolean, mailer_autoconfirm: true }).length === 1, "só true booleano");
+  assert.deepEqual(conferirAuth({ disable_signup: true, mailer_autoconfirm: true, ...OTP }), []);
+  assert.ok(conferirAuth({ disable_signup: false, mailer_autoconfirm: true, ...OTP }).some((m) => /disable_signup/.test(m)));
+  assert.ok(conferirAuth({ disable_signup: true, mailer_autoconfirm: false, ...OTP }).some((m) => /mailer_autoconfirm/.test(m)));
+  assert.ok(conferirAuth({}).length === 3, "ausente conta como desligado");
+  assert.ok(conferirAuth({ disable_signup: "true" as unknown as boolean, mailer_autoconfirm: true, ...OTP }).length === 1, "só true booleano");
 });
 
 test("S11 — configurarAuth põe as duas chaves e LÊ DE VOLTA; se a leitura vier desligada, falha", async () => {
@@ -33,11 +36,11 @@ test("S11 — configurarAuth põe as duas chaves e LÊ DE VOLTA; se a leitura vi
     pedidos.push({ metodo: init?.method ?? "GET", url, corpo: init?.body ? JSON.parse(init.body) : undefined });
     return new Response(JSON.stringify(init?.method === "PATCH" ? {} : leitura), { status: 200 });
   };
-  assert.deepEqual(await configurarAuth({ ref: "abc", token: "t", fetch: api({ disable_signup: true, mailer_autoconfirm: true }) }), []);
+  assert.deepEqual(await configurarAuth({ ref: "abc", token: "t", fetch: api({ disable_signup: true, mailer_autoconfirm: true, ...OTP }) }), []);
   assert.deepEqual(pedidos.map((p) => p.metodo), ["PATCH", "GET"]);
   assert.equal(pedidos[0].url, "https://api.supabase.com/v1/projects/abc/config/auth");
-  assert.deepEqual(pedidos[0].corpo, { disable_signup: true, mailer_autoconfirm: true });
-  const e = await configurarAuth({ ref: "abc", token: "t", fetch: api({ disable_signup: false, mailer_autoconfirm: true }) });
+  assert.deepEqual(pedidos[0].corpo, { disable_signup: true, mailer_autoconfirm: true, ...OTP });
+  const e = await configurarAuth({ ref: "abc", token: "t", fetch: api({ disable_signup: false, mailer_autoconfirm: true, ...OTP }) });
   assert.ok(e.some((m) => /disable_signup/.test(m)), e.join("; "));
   const erroApi = await configurarAuth({ ref: "abc", token: "t", fetch: async () => new Response("{}", { status: 401 }) });
   assert.ok(erroApi.length > 0);

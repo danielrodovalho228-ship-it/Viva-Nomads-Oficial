@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { linkMagicoParaContaExistente } from "@/lib/auth/cadastro-fechado";
 import { sendEmail } from "@/lib/notifications/email";
 import { emailComCodigo } from "@/lib/notifications/templates-supabase";
+import { codigoCompleto } from "@/lib/seguranca/codigo-acesso";
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
 
@@ -17,6 +18,12 @@ export async function enviarCodigoPorEmail(admin: Admin, email: string, novo: bo
   const codigo = data?.properties?.email_otp;
   if (error || !codigo) {
     if (error) console.error("[enviarCodigoPorEmail]", error.status ?? "", error.message);
+    return false;
+  }
+  // E1280: um código com outro comprimento (um Auth configurado com mais dígitos do que a tela e as templates usam) é uma
+  // falha prevista do envio — sai como "não enviado" (quem chama responde 503), nunca como excepção nas templates.
+  if (!codigoCompleto(codigo)) {
+    console.error("[enviarCodigoPorEmail] o código do Auth não tem o comprimento esperado:", codigo.length);
     return false;
   }
   const { assunto, html } = emailComCodigo(novo, codigo);

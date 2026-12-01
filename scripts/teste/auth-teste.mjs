@@ -2,14 +2,17 @@
 /*
   E1271 PR 2 — o Auth do projeto de testes (ESPEC-E1271 v2, P2.4), pela API de gestão do Supabase: põe e confere
     - mailer_autoconfirm ligado (as confirmações por e-mail desligadas: só há contas .test, que nunca recebem nada);
-    - disable_signup ligado (o cadastro público fechado).
-  Lê a configuração DE VOLTA e falha se alguma das duas não estiver como deve (S11). Nunca imprime o token.
+    - disable_signup ligado (o cadastro público fechado);
+    - mailer_otp_length = TAMANHO_CODIGO (E1280: o projecto novo gera 8 dígitos por defeito; produção, o laboratório, as
+      templates e a tela "Digite o código" usam 6 — com 8, o envio do código lançava e a caixa ficava vazia).
+  Lê a configuração DE VOLTA e falha se alguma não estiver como deve (S11). Nunca imprime o token.
 
   Uso: TESTE_SUPABASE_URL=https://<ref>.supabase.co TESTE_SUPABASE_ACCESS_TOKEN=… node scripts/teste/auth-teste.mjs
 */
 import { fileURLToPath } from "node:url";
+import { TAMANHO_CODIGO } from "../../src/lib/seguranca/codigo-acesso.ts";
 
-export const AUTH_ESPERADO = { disable_signup: true, mailer_autoconfirm: true };
+export const AUTH_ESPERADO = { disable_signup: true, mailer_autoconfirm: true, mailer_otp_length: TAMANHO_CODIGO };
 
 /** O ref do projeto a partir do endereço da API (<ref>.supabase.co). */
 export function refDoProjeto(url) {
@@ -21,15 +24,17 @@ export function refDoProjeto(url) {
   }
 }
 
-/** As diferenças entre a configuração lida e a esperada (vazio = certo). Só um true booleano conta como ligado. */
+/** As diferenças entre a configuração lida e a esperada (vazio = certo). Só um true booleano conta como ligado; o comprimento, só o número exacto. */
 export function conferirAuth(config) {
   return Object.entries(AUTH_ESPERADO)
     .filter(([chave, valor]) => (config ?? {})[chave] !== valor)
-    .map(([chave]) => `${chave} não está ligado no Auth do projeto de testes`);
+    .map(([chave, valor]) =>
+      typeof valor === "boolean" ? `${chave} não está ligado no Auth do projeto de testes` : `${chave} não está em ${valor} no Auth do projeto de testes`,
+    );
 }
 
 /**
- * Põe as duas chaves e lê de volta.
+ * Põe as chaves e lê de volta.
  * @param {{ ref: string, token: string, fetch?: (url: string, init?: { method?: string, headers?: Record<string, string>, body?: string }) => Promise<Response> }} p
  * @returns {Promise<string[]>} as falhas (vazio = certo)
  */
@@ -56,5 +61,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   if (!erros.length) erros.push(...(await configurarAuth({ ref, token })));
   for (const e of erros) console.error(`::error::Auth: ${e}`);
   if (erros.length) process.exit(1);
-  console.log("✓ Auth do projeto de testes: cadastro público fechado e sem confirmação por e-mail (lido de volta)");
+  console.log(`✓ Auth do projeto de testes: cadastro público fechado, sem confirmação por e-mail e código de ${TAMANHO_CODIGO} dígitos (lido de volta)`);
 }
