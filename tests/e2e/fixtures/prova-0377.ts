@@ -133,7 +133,7 @@ export async function provarA0377(urlDoServidor: string, migracao: string, aplic
 }
 
 let URL_DO_BANCO = "";
-const noBancoDe = (_db: postgres.Sql) => URL_DO_BANCO;
+const noBancoDe = () => URL_DO_BANCO;
 
 async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): Promise<ProvaDa0377> {
   const tentar = async (texto: string, params: unknown[] = []): Promise<string | null> => {
@@ -254,7 +254,7 @@ async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): 
   const rCancel = await remarcar(cancel);
   // A corrida: outra ligação assina e ainda não confirmou; a remarcação espera pela linha e, depois, já vê a assinatura.
   const corridaId = await comBloco();
-  const segunda = postgres(noBancoDe(db), { max: 1, onnotice: () => undefined });
+  const segunda = postgres(noBancoDe(), { max: 1, onnotice: () => undefined });
   let esperou = false;
   let rCorrida: { resposta: boolean | null; erro: string | null } = { resposta: null, erro: null };
   try {

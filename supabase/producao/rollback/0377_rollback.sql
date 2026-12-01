@@ -5,6 +5,7 @@
 begin;
 set local lock_timeout = '5s';
 drop function if exists public.cancelar_contrato_morto(uuid, timestamptz);
+drop function if exists public.remarcar_bloco_por_assinar(uuid, date, date);
 alter table public.contrato_eventos drop constraint if exists contrato_eventos_tipo_check;
 alter table public.contrato_eventos add constraint contrato_eventos_tipo_check check (tipo in (
   'aditivo_proposto', 'aditivo_aceito', 'aditivo_recusado', 'aditivo_expirado', 'estadia_remarcada',
