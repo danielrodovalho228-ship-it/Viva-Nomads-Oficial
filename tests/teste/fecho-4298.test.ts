@@ -69,14 +69,16 @@ test("F-L13: com a caixa vazia, o registo diz 'nenhum envio' e a falha do Storag
 
 test("F-Y: o workflow (lido como YAML) — só à mão; todos os segredos, em qualquer grafia, de TESTE; nenhum passo engole o erro", () => {
   const texto = readFileSync(".github/workflows/ler-caixa-teste.yml", "utf8");
-  const y = yaml.load(texto) as Record<string, any>;
-  const on = y.on ?? y[true as unknown as string];
+  type Passo = { name?: string; run?: string; "continue-on-error"?: unknown };
+  type Job = { steps?: Passo[]; "continue-on-error"?: unknown };
+  const y = yaml.load(texto) as { on?: unknown; jobs: Record<string, Job> } & Record<string, unknown>;
+  const on = (y.on ?? y[true as unknown as string]) as string | string[] | Record<string, unknown>;
   assert.deepEqual(typeof on === "string" ? [on] : Array.isArray(on) ? on : Object.keys(on), ["workflow_dispatch"]);
   const tudo = JSON.stringify(y);
   const segredos = [...tudo.matchAll(/secrets\s*(?:\.\s*([A-Za-z_][\w]*)|\[\s*\\?['"]([^'"\\]+)\\?['"]\s*\])/g)].map((m) => m[1] ?? m[2]);
   assert.ok(segredos.length >= 2);
   for (const s of segredos) assert.match(s, /^TESTE_/, s);
-  for (const [nome, job] of Object.entries<any>(y.jobs)) {
+  for (const [nome, job] of Object.entries(y.jobs)) {
     assert.notEqual(job["continue-on-error"], true, nome);
     for (const p of job.steps ?? []) {
       assert.notEqual(p["continue-on-error"], true, p.name ?? p.run);
