@@ -30,11 +30,21 @@ export function dominioReservado(dominio: string): boolean {
 /** Domínio das contas semeadas pelo laboratório (`@lab.vivanomads.test`): sufixo .test, mas com MX simulado. */
 export const DOMINIO_LAB = "lab.vivanomads.test";
 
+/** Domínio do elenco do ambiente de testes (E1271, `@teste.vivanomads.test`): sufixo .test, mas com MX simulado. */
+export const DOMINIO_TESTE = "teste.vivanomads.test";
+
 /**
- * Domínio que o envio de código recusa. Os reservados caem, exceto o do laboratório quando as integrações
+ * E1279 — a lista ÚNICA dos domínios simulados: os reservados (.test) que, com as integrações simuladas, recebem e-mail
+ * pela caixa simulada. A excepção do envio de código e o resolvedor do laboratório (email-dominio-dns) lêem daqui; só
+ * domínios simulados, nunca provedores públicos.
+ */
+export const DOMINIOS_SIMULADOS: readonly string[] = [DOMINIO_LAB, DOMINIO_TESTE];
+
+/**
+ * Domínio que o envio de código recusa. Os reservados caem, exceto os domínios simulados quando as integrações
  * estão simuladas (nada sai para a rede; em produção `simuladas` é sempre false).
  */
 export function dominioBarrado(dominio: string, simuladas: boolean): boolean {
-  if (simuladas && dominio.toLowerCase() === DOMINIO_LAB) return false;
+  if (simuladas && DOMINIOS_SIMULADOS.includes(dominio.toLowerCase())) return false;
   return dominioReservado(dominio);
 }

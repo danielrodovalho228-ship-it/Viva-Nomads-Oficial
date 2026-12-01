@@ -1,6 +1,7 @@
 import type { createAdminClient } from "../supabase/admin.ts";
 import { cadastroFechado } from "../integracoes.ts";
 import { emailNoPadrao } from "../qa/entrar.ts";
+import { DOMINIO_TESTE } from "../email-dominio.ts";
 
 /*
   E1271 PR 2 — o cadastro fechado (ESPEC-E1271 v2, P2.5, Anexo A e forma final). Com CADASTRO_FECHADO=on (que nunca
@@ -17,7 +18,7 @@ import { emailNoPadrao } from "../qa/entrar.ts";
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
 type ResultadoLink = Awaited<ReturnType<Admin["auth"]["admin"]["generateLink"]>>;
 
-export const DOMINIO_TESTE = "teste.vivanomads.test";
+export { DOMINIO_TESTE };
 
 /** O e-mail como o Auth o guarda: sem espaços nas pontas e em minúsculas. */
 export function normalizarEmail(email: string): string {
