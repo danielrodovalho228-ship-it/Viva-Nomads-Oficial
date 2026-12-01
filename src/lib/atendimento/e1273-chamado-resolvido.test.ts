@@ -57,10 +57,10 @@ test("as três decisões resolvem o chamado, depois da resposta da decisão (anu
   const anul = corpoDe(fonte("src/lib/data/anulacao-actions.ts"), "anularRegistroPelaCentral");
   const dev = corpoDe(fonte("src/lib/data/devolucao-caucao-actions.ts"), "decidirDevolucaoPelaCentral");
   const den = corpoDe(fonte("src/lib/parceiros/admin-actions.ts"), "denunciaNotaProcedente");
-  for (const [nome, c] of [["anulação", anul], ["devolução", dev]] as const) {
+  // ORDEM-DUET 1579: a denúncia segue o mesmo molde (apertado depois da leitura do coordenador).
+  for (const [nome, c] of [["anulação", anul], ["devolução", dev], ["denúncia de nota", den]] as const) {
     const resp = c.indexOf("responderComoAdmin(");
     const res = c.indexOf("resolverChamadoPelaDecisao(");
     assert.ok(resp >= 0 && res > resp, `${nome}: resolve depois de responder`);
   }
-  assert.match(den, /resolverChamadoPelaDecisao\(/, "denúncia de nota");
 });
