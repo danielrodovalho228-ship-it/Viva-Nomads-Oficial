@@ -20,7 +20,7 @@ import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
 
 const fonte = (f: string) => fonteSemComentarios(readFileSync(f, "utf8"));
 const corpoDe = (src: string, nome: string) => {
-  const i = src.search(new RegExp(`(export )?async function ${nome}\\(`));
+  const i = src.search(new RegExp(`(export )?(async )?function ${nome}\\(`));
   assert.ok(i >= 0, nome);
   const j = src.slice(i + 10).search(/\n(export )?(async )?function /);
   return j < 0 ? src.slice(i) : src.slice(i, i + 10 + j);
