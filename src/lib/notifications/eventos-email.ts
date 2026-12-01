@@ -25,6 +25,8 @@ export type NotificationEvent =
   | "verification_ready" // laudo CAF pronto
   | "contract_status" // status do contrato
   | "contrato_sem_taxa" // E1205: contrato com proposta e sem a taxa reservada há 30 min → proprietário
+  | "contrato_assinar_antes_entrada" // E1283: 24 h antes da entrada, o contrato ainda sem a assinatura desta parte → a parte em falta
+  | "contrato_cancelado" // E1283: a entrada passou sem as duas assinaturas e a rotina cancelou o contrato → as duas partes
   | "subscription_status" // status da assinatura
   // Pedido de Moradia (Fase 4)
   | "pedido_novo_cidade" // (legado) novo pedido na cidade → proprietários
@@ -208,6 +210,9 @@ export const TEMPLATES: Record<NotificationEvent, { subject: string; body: (n?: 
   saved_search_match: { subject: "Novo imóvel para sua busca", body: () => "Um imóvel novo combina com sua busca salva no Viva Nomads.", cta: "Ver imóvel", path: "/dashboard/buscas" },
   verification_ready: { subject: "Sua verificação está pronta", body: () => "A conferência da sua identidade foi concluída. Veja o resultado no painel.", cta: "Ver resultado", path: "/dashboard/verificacao" },
   contract_status: { subject: "Atualização do seu contrato", body: () => "Há uma atualização no contrato da sua estadia.", cta: "Ver contrato", path: "/dashboard/contratos" },
+  // E1283: o texto vem da rotina (textoAvisoAssinatura / textoContratoCancelado, literais do coordenador); estes são os de reserva.
+  contrato_assinar_antes_entrada: { subject: "Assine o contrato antes da entrada", body: () => "O seu contrato ainda não foi assinado e a entrada está perto. Assine antes da entrada: depois dela, o contrato não pode mais ser assinado.", cta: "Ver contrato", path: "/dashboard/contratos" },
+  contrato_cancelado: { subject: "Contrato cancelado", body: () => "O contrato foi cancelado porque a entrada passou sem as duas assinaturas. Para seguir, combinem uma nova data de entrada e façam um novo fechamento.", cta: "Ver contrato", path: "/dashboard/contratos" },
   contrato_sem_taxa: { subject: TEXTOS_SEM_TAXA.assuntoAviso, body: () => TEXTOS_SEM_TAXA.corpoAviso, cta: TEXTOS_SEM_TAXA.ctaAviso, path: "/dashboard/fechamento" },
   subscription_status: { subject: "Atualização da sua assinatura", body: () => "Há uma atualização na sua assinatura Viva Nomads.", cta: "Ver detalhes", path: "/dashboard" },
   pedido_novo_cidade: { subject: "Novo pedido de moradia na sua cidade", body: (n) => `Olá${n ? " " + n : ""}, um inquilino publicou um pedido de moradia na cidade de um dos seus imóveis. Veja se algum atende.`, cta: "Ver pedidos", path: "/dashboard/pedidos-cidade" },

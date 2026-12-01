@@ -16,6 +16,8 @@ export type PapelAviso = "dono" | "morador" | "parceiro" | "avaliador" | "admin"
 /** Pedem uma ação da pessoa, com consequência se ficar parada. */
 const CRITICOS: readonly NotificationEvent[] = [
   "contract_status",
+  // E1283: o aviso das 24 h antes da entrada (lote 58: aviso crítico).
+  "contrato_assinar_antes_entrada",
   "proposta_recebida",
   "proposta_vencendo",
   "visita_pedida",
