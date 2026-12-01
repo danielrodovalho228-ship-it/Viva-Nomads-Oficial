@@ -77,12 +77,16 @@ export async function urlsDasFotos(admin) {
 }
 
 /** Contrato real (sem demo) para as telas de contrato: 60 dias, 1 bloco ativo de 2 meses. */
-export async function criarContrato(admin, propertyId, tenantId) {
+/**
+ * @param {{ inicioEmDias?: number }} [opcoes] o início do bloco em dias a partir de hoje (por omissão −10: a estadia já
+ *   começou, como o laboratório sempre fez; a semente UAT usa +10 para um contrato que ainda se possa assinar).
+ */
+export async function criarContrato(admin, propertyId, tenantId, { inicioEmDias = -10 } = {}) {
   const aluguel = 3200;
   const pct = 0.08; // Essencial (config/planos)
   const hoje = new Date();
   const iso = (d) => d.toISOString().slice(0, 10);
-  const inicio = new Date(hoje.getTime() - 10 * 86400000);
+  const inicio = new Date(hoje.getTime() + inicioEmDias * 86400000);
   const fim = new Date(inicio.getTime() + 59 * 86400000);
   const { data, error } = await admin
     .from("contratos")
@@ -115,6 +119,27 @@ export async function criarContrato(admin, propertyId, tenantId) {
   });
   if (e2) throw new Error(`bloco do contrato: ${e2.message}`);
   return data.id;
+}
+
+/**
+ * Risco 3 da semente (ORDEM-DUET 1581, opção i): renova a janela do contrato de entrada futura — o bloco 1 passa a
+ * hoje+inicioEmDias..+59 — SÓ se o contrato estiver ativo e por assinar dos dois lados. Devolve true se renovou.
+ * O período do contrato segue o bloco pelo gatilho da 0176.
+ */
+export async function renovarContrato(admin, contratoId, { inicioEmDias }) {
+  const { data: c, error } = await admin
+    .from("contratos")
+    .select("id, status, assinado_proprietario_em, assinado_inquilino_em")
+    .eq("id", contratoId)
+    .maybeSingle();
+  if (error) throw new Error(`ler o contrato: ${error.message}`);
+  if (!c || c.status !== "ativo" || c.assinado_proprietario_em || c.assinado_inquilino_em) return false;
+  const iso = (d) => d.toISOString().slice(0, 10);
+  const inicio = new Date(Date.now() + inicioEmDias * 86400000);
+  const fim = new Date(inicio.getTime() + 59 * 86400000);
+  const { error: e2 } = await admin.from("contrato_blocos").update({ inicio: iso(inicio), fim: iso(fim) }).eq("contrato_id", contratoId).eq("numero_bloco", 1);
+  if (e2) throw new Error(`renovar o bloco do contrato: ${e2.message}`);
+  return true;
 }
 
 // CPF de teste VÁLIDO (dígitos certos) e único por persona: o aceite, a assinatura

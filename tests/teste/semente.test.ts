@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DOMINIO_TESTE, ELENCO, FAMILIAS, paraDominioDeTestes, conferirElenco, contasForaDoDominio, travaDaSemente, IMOVEIS_DA_SEMENTE } from "../../scripts/teste/elenco.mjs";
 import { semear } from "../../scripts/teste/semear.mjs";
-import { PERSONAS } from "../../scripts/lab/personas.mjs";
+import { PERSONAS, criarContrato as criarContratoDaPersona, renovarContrato as renovarContratoDaPersona } from "../../scripts/lab/personas.mjs";
 
 type Conta = { id: string; email: string; senha?: string; meta?: Record<string, unknown> };
 type Perfil = Record<string, unknown> & { id: string; email: string };
@@ -24,7 +24,7 @@ function bancoFalso(inicial: string[] = []) {
   const contas: Conta[] = inicial.map((email, i) => ({ id: `u${i}`, email }));
   const perfis = new Map<string, Perfil>(contas.map((c) => [c.id, { id: c.id, email: c.email }]));
   const imoveis: { id: string; owner_id: string; title: string }[] = [];
-  const contratos: { id: string; property_id: string; tenant_id: string }[] = [];
+  const contratos: { id: string; property_id: string; tenant_id: string; inicioEmDias?: number; assinado?: boolean }[] = [];
   const totp = new Set<string>();
   const qaEntradas: string[] = [];
   const buckets = new Set<string>();
@@ -66,9 +66,19 @@ function bancoFalso(inicial: string[] = []) {
       return id;
     },
     acharContrato: async (propertyId: string) => contratos.find((c) => c.property_id === propertyId)?.id ?? null,
-    criarContrato: async (propertyId: string, tenantId: string) => {
+    criarContrato: async (propertyId: string, tenantId: string, opcoes?: { inicioEmDias?: number }) => {
       escritas.push(`criarContrato ${propertyId}`);
-      contratos.push({ id: `c${n++}`, property_id: propertyId, tenant_id: tenantId });
+      const id = `c${n++}abcdef-0000-4000-8000-000000000000`;
+      contratos.push({ id, property_id: propertyId, tenant_id: tenantId, inicioEmDias: opcoes?.inicioEmDias });
+      return id;
+    },
+    // Risco 3 (ORDEM-DUET 1581, opção i): como o porto real, só renova um contrato por assinar.
+    renovarContrato: async (contratoId: string, opcoes: { inicioEmDias: number }) => {
+      const c = contratos.find((x) => x.id === contratoId)!;
+      if (c.assinado) return false;
+      escritas.push(`renovarContrato ${contratoId}`);
+      c.inicioEmDias = opcoes.inicioEmDias;
+      return true;
     },
   };
   return { porto, contas, perfis, imoveis, contratos, totp, qaEntradas, escritas, buckets };
@@ -113,7 +123,9 @@ test("S3 — a semente corrida duas vezes: o mesmo estado; nada apagado nem dupl
   assert.equal(b.contas.length, contas1);
   assert.equal(b.contas.length, ELENCO.length);
   assert.equal(b.imoveis.length, IMOVEIS_DA_SEMENTE.length);
-  assert.equal(b.contratos.length, 1);
+  // ORDEM-DUET 1576: dois contratos — o de 20/11 (entrada passada) e o de entrada futura (Paulo Essencial ↔ Ana Souza).
+  assert.equal(b.contratos.length, IMOVEIS_DA_SEMENTE.filter((i) => i.contratoCom).length);
+  assert.equal(b.contratos.length, 2);
   assert.ok(IMOVEIS_DA_SEMENTE.every((i) => i.titulo.startsWith("[semente] ")), "chave natural [semente]");
   assert.equal(b.totp.size, 1, "só a equipe inscreve o TOTP, uma vez");
   // A segunda corrida só actualiza (senha e marcas); não cria nada.
@@ -257,4 +269,110 @@ test("F-BX4 — se o createBucket devolve erro, garantirCaixaCom rejeita a falar
     createBucket: async () => ({ data: null, error: { message: "permissão negada" } }),
   };
   await assert.rejects(garantirCaixaCom(storage), /lab-caixa[\s\S]*permissão negada/);
+});
+
+// ORDEM-DUET 1576 — a prova do E1277 em UAT precisa de um contrato que ainda se possa assinar: a entrada no futuro.
+test("o segundo contrato da semente: Paulo Essencial (dono) e Ana Souza (moradora), com a entrada ~10 dias à frente; o de 20/11 fica igual", async () => {
+  const futuro = IMOVEIS_DA_SEMENTE.filter((i) => i.contratoCom && (i.inicioEmDias ?? -10) > 0);
+  assert.equal(futuro.length, 1);
+  assert.equal(futuro[0].dono, `paulo.essencial@${DOMINIO_TESTE}`);
+  assert.equal(futuro[0].contratoCom, `ana.souza@${DOMINIO_TESTE}`);
+  assert.equal(futuro[0].inicioEmDias, 10);
+  const original = IMOVEIS_DA_SEMENTE.find((i) => i.titulo === "[semente] Imóvel 1 — Paulo Essencial")!;
+  assert.equal(original.contratoCom, `ana.souza@${DOMINIO_TESTE}`);
+  assert.equal(original.inicioEmDias ?? -10, -10, "o contrato existente não muda");
+  const b = bancoFalso();
+  const linhas: string[] = [];
+  await semear({ porto: b.porto, senha: SENHA, excecoes: [], log: (s) => linhas.push(s) });
+  const pid = b.imoveis.find((i) => i.title === futuro[0].titulo)!.id;
+  assert.equal(b.contratos.find((c) => c.property_id === pid)!.inicioEmDias, 10, "a semente pede a entrada futura ao criar");
+  assert.ok(linhas.some((l) => l.includes(futuro[0].titulo) && /VN-CT-[0-9A-F]{8}/.test(l)), "a semente diz o número do contrato novo");
+});
+
+test("criarContrato (personas): por omissão a entrada fica 10 dias atrás; com inicioEmDias, o bloco começa aí e dura 60 dias", async () => {
+  const blocos: Record<string, unknown>[] = [];
+  const admin = {
+    from: (t: string) => ({
+      insert: (linha: Record<string, unknown>) => {
+        if (t === "contrato_blocos") {
+          blocos.push(linha);
+          return Promise.resolve({ error: null });
+        }
+        return { select: () => ({ single: async () => ({ data: { id: "c1" }, error: null }) }) };
+      },
+    }),
+  };
+  const dia = (d: number) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
+  await criarContratoDaPersona(admin, "p1", "t1");
+  await criarContratoDaPersona(admin, "p1", "t1", { inicioEmDias: 10 });
+  assert.deepEqual([blocos[0].inicio, blocos[0].fim], [dia(-10), dia(49)]);
+  assert.deepEqual([blocos[1].inicio, blocos[1].fim], [dia(10), dia(69)]);
+});
+
+// Risco 3 da Pista 3 (ORDEM-DUET 1581, opção i): correr a semente outra vez renova a janela do contrato de entrada futura
+// enquanto ele estiver por assinar; o contrato do Imóvel 1 nunca é escrito.
+test("R3 — a segunda corrida renova as datas do contrato de entrada futura (por assinar) e nunca escreve no do Imóvel 1", async () => {
+  const b = bancoFalso();
+  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  const futuro = IMOVEIS_DA_SEMENTE.find((i) => (i.inicioEmDias ?? -10) > 0)!;
+  const pidF = b.imoveis.find((i) => i.title === futuro.titulo)!.id;
+  const pid1 = b.imoveis.find((i) => i.title === "[semente] Imóvel 1 — Paulo Essencial")!.id;
+  const cF = b.contratos.find((c) => c.property_id === pidF)!;
+  const c1 = b.contratos.find((c) => c.property_id === pid1)!;
+  cF.inicioEmDias = -3; // a janela passou desde a primeira corrida
+  const antes = b.escritas.length;
+  const linhas: string[] = [];
+  await semear({ porto: b.porto, senha: SENHA, excecoes: [], log: (s) => linhas.push(s) });
+  const segunda = b.escritas.slice(antes);
+  assert.deepEqual(segunda.filter((e) => e.startsWith("renovarContrato")), [`renovarContrato ${cF.id}`]);
+  assert.equal(cF.inicioEmDias, 10, "a entrada volta a ficar 10 dias à frente");
+  assert.ok(!segunda.some((e) => e.includes(c1.id)), "nada escrito no contrato do Imóvel 1");
+  assert.ok(linhas.some((l) => l.includes(futuro.titulo) && /renovad/.test(l)), linhas.join("\n"));
+});
+
+test("R3 — um contrato de entrada futura já assinado não é renovado (a semente diz que as datas ficam)", async () => {
+  const b = bancoFalso();
+  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  const futuro = IMOVEIS_DA_SEMENTE.find((i) => (i.inicioEmDias ?? -10) > 0)!;
+  const cF = b.contratos.find((c) => c.property_id === b.imoveis.find((i) => i.title === futuro.titulo)!.id)!;
+  cF.assinado = true;
+  cF.inicioEmDias = -3;
+  const antes = b.escritas.length;
+  const linhas: string[] = [];
+  await semear({ porto: b.porto, senha: SENHA, excecoes: [], log: (s) => linhas.push(s) });
+  assert.ok(!b.escritas.slice(antes).some((e) => e.startsWith("renovarContrato")));
+  assert.equal(cF.inicioEmDias, -3);
+  assert.ok(linhas.some((l) => l.includes(futuro.titulo) && /assinado/.test(l)), linhas.join("\n"));
+});
+
+test("R3 — renovarContrato (personas): por assinar e ativo, o bloco 1 passa a hoje+10..hoje+69; assinado ou não ativo, nada", async () => {
+  const dia = (d: number) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
+  const corre = async (contrato: Record<string, unknown>) => {
+    const updates: { tabela: string; valores: Record<string, unknown>; filtros: [string, unknown][] }[] = [];
+    const admin = {
+      from: (t: string) => ({
+        select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: t === "contratos" ? contrato : null, error: null }) }) }),
+        update: (valores: Record<string, unknown>) => {
+          const u = { tabela: t, valores, filtros: [] as [string, unknown][] };
+          updates.push(u);
+          const q = { eq: (c: string, v: unknown) => (u.filtros.push([c, v]), q), then: (r: (x: { error: null }) => unknown) => r({ error: null }) };
+          return q;
+        },
+      }),
+    };
+    const r = await renovarContratoDaPersona(admin, "c1", { inicioEmDias: 10 });
+    return { r, updates };
+  };
+  const livre = await corre({ id: "c1", status: "ativo", assinado_proprietario_em: null, assinado_inquilino_em: null });
+  assert.equal(livre.r, true);
+  assert.deepEqual(livre.updates, [{ tabela: "contrato_blocos", valores: { inicio: dia(10), fim: dia(69) }, filtros: [["contrato_id", "c1"], ["numero_bloco", 1]] }]);
+  for (const c of [
+    { id: "c1", status: "ativo", assinado_proprietario_em: "2026-12-01T10:00:00Z", assinado_inquilino_em: null },
+    { id: "c1", status: "ativo", assinado_proprietario_em: null, assinado_inquilino_em: "2026-12-01T10:00:00Z" },
+    { id: "c1", status: "cancelado", assinado_proprietario_em: null, assinado_inquilino_em: null },
+  ]) {
+    const x = await corre(c);
+    assert.equal(x.r, false, JSON.stringify(c));
+    assert.deepEqual(x.updates, [], JSON.stringify(c));
+  }
 });
