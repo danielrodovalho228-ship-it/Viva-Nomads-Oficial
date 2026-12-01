@@ -348,7 +348,7 @@ export async function meuChamado(numero: string): Promise<{ chamado: ChamadoList
     supabase as unknown as ClienteChamados,
     user.id,
     { numero: numero.trim().toUpperCase() },
-    "id, numero_publico, assunto, status, prioridade, tipo, criado_em, atualizado_em, nota_satisfacao, responsavel_tipo"
+    "id, numero_publico, assunto, status, prioridade, tipo, criado_em, atualizado_em, primeira_resposta_em, nota_satisfacao, responsavel_tipo"
   );
   if (!c) return null;
   const { data: m } = await supabase
