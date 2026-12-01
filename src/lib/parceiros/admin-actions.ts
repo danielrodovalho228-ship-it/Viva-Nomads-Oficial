@@ -15,6 +15,7 @@ import { checklistCompleto, expiraToken, ITENS_CHECKLIST, lerParceiroGeral } fro
 import { gerarToken, hashToken } from "./token";
 import { MOTIVO_NOTA_NAO_EMITIDA } from "./fiscal";
 import { recusaObservador } from "@/lib/qa/observador";
+import { resolverChamadoPelaDecisao } from "@/lib/atendimento/resolver-chamado";
 
 // ── Prompt 31a: análise das solicitações de parceria (/admin/parceiros) ─────────────────────────────────────────
 // Toda ação confere admin + 2FA (sessaoAal2) e grava pelo service_role; cada decisão vai para o moderacao_log.
@@ -193,6 +194,8 @@ export async function denunciaNotaProcedente(chamadoId: string): Promise<Res> {
   if (error) return { ok: false, erro: "Não foi possível tirar o selo agora." };
   if (!feito?.length) return { ok: true, valor: null };
   await a.admin.from("chamado_eventos").insert({ chamado_id: chamadoId, ator_tipo: "admin", ator_id: a.user.id, acao: "denuncia_procedente", para: "selo_nota_removido", detalhe: MOTIVO_NOTA_NAO_EMITIDA });
+  // E1273: a denúncia julgada é a decisão do chamado — fica resolvido (sem aviso novo ao denunciante).
+  await resolverChamadoPelaDecisao(a.admin, { chamadoId, autorId: a.user.id, detalhe: "denúncia de nota procedente" });
   await logModeracao(a.supabase, a.user.id, "parceiro_selo_nota_removido", "parceiro", p.id as string, MOTIVO_NOTA_NAO_EMITIDA);
   try {
     const { data: d } = await a.admin.from("profiles").select("email, full_name, notif_email").eq("id", p.user_id).maybeSingle();

@@ -23,6 +23,7 @@ import { ASSUNTOS } from "@/lib/notifications/assuntos";
 import { formatBRLExato } from "@/lib/precos";
 import { componentesDoPagamento } from "@/lib/pagamento-componentes";
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
+import { resolverChamadoPelaDecisao } from "@/lib/atendimento/resolver-chamado";
 
 export type ResultadoAnulacao = { ok: true; pedido?: string; mensagem?: string } | { ok: false; error: string };
 
@@ -226,5 +227,7 @@ export async function anularRegistroPelaCentral(input: { chamadoId: string; moti
     interno: true,
     corpo: `Registro ${registro} de ${formatBRLExato(totalDoRegistro(pg))} anulado pela Central em ${new Date().toISOString().slice(0, 10)}. Motivo: ${motivo}`,
   });
+  // E1273: a resposta acima É a decisão — o chamado fica resolvido (sem aviso novo; a pessoa lê só a decisão).
+  await resolverChamadoPelaDecisao(admin, { chamadoId: ch.id, autorId: user.id, detalhe: `registro ${registro} anulado pela Central` });
   return { ok: true };
 }

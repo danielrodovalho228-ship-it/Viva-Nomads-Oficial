@@ -27,6 +27,7 @@ import { reavisarAtrasoSePendente } from "@/lib/caucao/prazos-servidor";
 import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor";
 import { brl, motivoSemProva, motivoValido, prazoDoAnexoTerminou, textoDecisaoConfirmada, textoDecisaoNaoConfirmada } from "@/lib/caucao/devolucao-maquina";
 import { AVISOS_DO_DONO_NA_DISPUTA, URL_DO_MORADOR, disputaAberta, enviarSemFalhar, lerAcerto, partesDoContrato, statusConfirmado, urlDoDono, valorDoAcerto } from "@/lib/caucao/devolucao-servidor";
+import { resolverChamadoPelaDecisao } from "@/lib/atendimento/resolver-chamado";
 
 type Res = { ok: true } | { ok: false; error: string };
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
@@ -208,6 +209,8 @@ export async function decidirDevolucaoPelaCentral(input: { chamadoId: string; de
     interno: true,
     corpo: `Devolução da caução de ${brl(valor)} ${input.decisao === "confirmada" ? "confirmada" : "não confirmada"} pela Central em ${agora.toISOString().slice(0, 10)}.${motivo ? ` Motivo: ${motivo}` : ""}`,
   });
+  // E1273: a resposta acima É a decisão ("vale" ou "não vale") — o chamado fica resolvido, sem aviso novo de resolvido.
+  await resolverChamadoPelaDecisao(admin, { chamadoId: ch.id, autorId: user.id, detalhe: `devolução da caução ${input.decisao === "confirmada" ? "confirmada" : "não confirmada"} pela Central` });
   await resolverAvisosDaReferencia(admin, { eventos: AVISOS_DO_DONO_NA_DISPUTA, refId: a.contrato_id, usuarioId: dono }).catch(() => undefined);
   await enviarSemFalhar(admin, { evento: "caucao_devolucao_decidida", userId: morador, papel: "morador", contratoId: a.contrato_id, url: URL_DO_MORADOR, texto: aoMorador, cta: "Ver a caução" });
   await enviarSemFalhar(admin, { evento: "caucao_devolucao_decidida", userId: dono, papel: "dono", contratoId: a.contrato_id, url: urlDoDono(a.contrato_id), texto: aoDono, cta: input.decisao === "confirmada" ? "Ver a caução" : "Registrar a devolução" });
