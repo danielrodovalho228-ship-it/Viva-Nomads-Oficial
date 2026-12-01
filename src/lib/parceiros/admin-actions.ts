@@ -189,8 +189,10 @@ export async function denunciaNotaProcedente(chamadoId: string): Promise<Res> {
   // E1273 (ORDEM-DUET 1579): a decisão é uma RESPOSTA ao denunciante e só depois o chamado resolve, como a anulação e a
   // devolução. A segunda denúncia (selo já retirado) recebe a mesma resposta — continua verdadeira — e também resolve.
   const responderEResolver = async () => {
-    await responderComoAdmin(chamadoId, RESPOSTA_DENUNCIA_NOTA_PROCEDENTE, false);
-    await resolverChamadoPelaDecisao(a.admin, { chamadoId, autorId: a.user.id, detalhe: "denúncia de nota procedente" });
+    const resposta = await responderComoAdmin(chamadoId, RESPOSTA_DENUNCIA_NOTA_PROCEDENTE, false);
+    // ORDEM-DUET 1583: resolve SÓ se a resposta gravou; o selo já retirado não volta, o chamado fica à vista na fila.
+    if (resposta.ok) await resolverChamadoPelaDecisao(a.admin, { chamadoId, autorId: a.user.id, detalhe: "denúncia de nota procedente" });
+    else console.error(`[E1273] chamado ${chamadoId}: denúncia de nota procedente, mas a resposta não gravou (${resposta.error}); o chamado não foi resolvido`);
   };
   if (p.nota_selo_removido_em) {
     await responderEResolver();

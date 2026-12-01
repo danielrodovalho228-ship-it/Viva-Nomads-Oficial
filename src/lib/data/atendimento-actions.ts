@@ -663,7 +663,9 @@ export async function responderComoAdmin(id: string, texto: string, interno: boo
     .eq("id", id)
     .maybeSingle();
   if (!c) return { ok: false, error: "Chamado não encontrado." };
-  await ctx.admin.from("chamado_mensagens").insert({ chamado_id: id, autor: "admin", autor_id: ctx.userId, corpo, interno });
+  const { error: erroDaMensagem } = await ctx.admin.from("chamado_mensagens").insert({ chamado_id: id, autor: "admin", autor_id: ctx.userId, corpo, interno });
+  // ORDEM-DUET 1583: a resposta que não gravou não conta como dada (as decisões da Central só resolvem com ela).
+  if (erroDaMensagem) return { ok: false, error: "Não foi possível gravar a resposta. Tente de novo." };
   if (!interno) {
     const agora = new Date().toISOString();
     // Resposta da equipe: o chamado passa a ser dela (a Viva não volta a responder nele).
