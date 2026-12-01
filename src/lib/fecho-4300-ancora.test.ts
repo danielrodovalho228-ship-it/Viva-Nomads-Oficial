@@ -40,6 +40,9 @@ async function em<T>(t: number, f: () => Promise<T>): Promise<T> {
 }
 for (const [nome, blocos] of Object.entries({
   "um bloco ativo": [{ inicio: "2026-12-10", fim: "2027-02-07", status: "ativo", numero_bloco: 1 }],
+  // ORDEM-DUET 1600: o caso que só a fonte única da âncora passa — um bloco não aceite que começa ANTES do ativo (na
+  // cabeça f85a9d0a2, a ação e a tela fechavam a 05/12 e a rotina a 10/12).
+  "não aceite ANTES do ativo": [{ inicio: "2026-12-05", fim: "2027-02-02", status: "nao_aceito", numero_bloco: 1 }, { inicio: "2026-12-10", fim: "2027-02-07", status: "ativo", numero_bloco: 2 }],
   "bloco 1 + renovação não aceite": [{ inicio: "2026-12-10", fim: "2027-02-07", status: "ativo", numero_bloco: 1 }, { inicio: "2027-02-08", fim: "2027-04-08", status: "nao_aceito", numero_bloco: 2 }],
 })) for (const hora of ["15:00", null]) test(`a mesma âncora na ação, na tela e na rotina — ${nome}, hora ${hora}`, async () => {
   montar(blocos, hora);
