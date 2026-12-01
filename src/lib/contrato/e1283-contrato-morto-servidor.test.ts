@@ -12,6 +12,7 @@
         impede, e o cancelado com a taxa pendente aparece na linha 2;
     S7  assinado pelas duas partes até à âncora: nunca cancelado;
     S8  a hora das instruções (o leitor único) entra na âncora: 15:00 de Brasília, não 23:59.
+    S11 (ORDEM-DUET 1600) a âncora da rotina é a de ancoraDaEntrada: um bloco "nao_aceito" mais cedo não a antecipa.
   Roda: node --test src/lib/contrato/e1283-contrato-morto-servidor.test.ts
 */
 import test from "node:test";
@@ -228,4 +229,23 @@ test("S10 — a taxa paga depois do cancelamento: sai da linha 2 e entra na linh
   db.banco.cobrancas_fechamento[0].status = "pago";
   assert.deepEqual(await lerTaxasEmAbertoDeCancelados(admin), [], "a paga não está na linha 2");
   assert.deepEqual((await lerCanceladosComTaxaPaga(admin)).map((c) => [c.id, c.motivo]), [[C, "taxa"]], "e está na linha 1");
+});
+
+// ORDEM-DUET 1600 (a âncora única): a rotina lê a âncora pela mesma função da ação e da tela. Um bloco que caducou, mais
+// cedo, não conta: às 16:00 de 05/12 nada se cancela; às 16:00 de 10/12 cancela. Verde à chegada (a rotina já filtrava).
+test("S11 — um bloco \"nao_aceito\" mais cedo não antecipa a âncora da rotina", async () => {
+  const { db, admin } = montar();
+  db.banco.contratos[0].contrato_blocos = [
+    { inicio: "2026-12-01", fim: "2026-12-05", status: "nao_aceito" },
+    { inicio: "2026-12-10", fim: "2027-02-07", status: "ativo" },
+  ];
+  const { cancelarContratosMortos, lerContratosPorAssinar } = await carregar();
+  const { ancoraDaEntrada } = (await import("../data/janela-conferencia.ts")) as typeof import("../data/janela-conferencia.ts");
+  const lidos = await lerContratosPorAssinar(admin);
+  assert.equal(lidos[0].ancora?.toISOString(), ENTRADA_ISO);
+  assert.equal(lidos[0].ancora?.getTime(), ancoraDaEntrada(db.banco.contratos[0].contrato_blocos as never, "15:00")?.getTime());
+  await cancelarContratosMortos(admin, em(-5 * 24 * H + H));
+  assert.equal(db.banco.contratos[0].status, "ativo", "05/12: o bloco caducado não conta");
+  await cancelarContratosMortos(admin, em(H));
+  assert.equal(db.banco.contratos[0].status, "cancelado");
 });

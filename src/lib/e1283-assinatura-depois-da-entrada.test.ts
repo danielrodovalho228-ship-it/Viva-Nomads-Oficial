@@ -9,6 +9,9 @@
     A4  a assinatura recusa com a frase ANTES de conferir o código (nada se grava nem se gasta);
     A5  a âncora lê a hora pelo leitor único (horaDeEntrada) e o início pelos blocos;
     A6  a tela: com a assinatura fechada, a frase aparece e o botão de assinar não.
+    A7  (ORDEM-DUET 1600) a âncora única ancoraDaEntrada: os blocos que valem (fora os "nao_aceito"), o 1.º início, a hora
+        das instruções — a mesma conta de ancoraConferencia("entrada", datasDaJanela(…));
+    A8  (ORDEM-DUET 1600) a ação, a tela e a rotina calculam a âncora por ela, e a leitura traz o estado dos blocos.
   Roda: node --test src/lib/e1283-assinatura-depois-da-entrada.test.ts
 */
 import test from "node:test";
@@ -16,6 +19,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { assinaturaFechadaPelaEntrada, MSG_ENTRADA_PASSOU_SEM_ASSINAR } from "./contrato-assinar.ts";
 import { ancoraConferencia } from "./conferencia.ts";
+import { ancoraDaEntrada, datasDaJanela } from "./data/janela-conferencia.ts";
 import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
 
 const fonte = (f: string) => fonteSemComentarios(readFileSync(f, "utf8"));
@@ -65,9 +69,9 @@ test("A4 — a assinatura recusa com a frase antes de conferir o código", () =>
 
 test("A5 — a âncora da recusa: a hora pelo leitor único, o início pelos blocos, a regra pura", () => {
   const f = corpoDe(acoes, "entradaJaPassou");
-  assert.match(f, /periodoDosBlocos\(c\.contrato_blocos \?\? \[\]\)/);
-  assert.match(f, /await horaDeEntrada\(admin, c\.id\)/);
-  assert.match(f, /ancoraConferencia\("entrada", \{ inicio, checkinAfter: /);
+  // ORDEM-DUET 1600 (asserção alterada): o início deixa de vir de periodoDosBlocos; a âncora vem da fonte única.
+  assert.match(f, /ancoraDaEntrada\(c\.contrato_blocos \?\? \[\], await horaDeEntrada\(admin, c\.id\)\)/);
+  assert.doesNotMatch(f, /periodoDosBlocos\(/);
   assert.match(f, /assinaturaFechadaPelaEntrada\(/);
 });
 
@@ -82,4 +86,38 @@ test("A6 — a tela: com a assinatura fechada, a frase no lugar do botão de ass
   const botao = det.indexOf("<AssinarContrato", i);
   const frase = det.indexOf("MSG_ENTRADA_PASSOU_SEM_ASSINAR", i);
   assert.ok(frase > i && botao > frase, "a frase no ramo fechado; o botão só no outro ramo");
+});
+
+test("A7 — a âncora única: fora os blocos \"nao_aceito\", o 1.º início, a hora das instruções", () => {
+  const ativo = { inicio: "2026-12-10", fim: "2027-02-07", status: "ativo" };
+  assert.equal(ancoraDaEntrada([ativo], "15:00")?.toISOString(), "2026-12-10T18:00:00.000Z");
+  assert.equal(ancoraDaEntrada([ativo], null)?.toISOString(), "2026-12-11T02:59:00.000Z", "23:59 sem hora");
+  // Um bloco que caducou, mais cedo, não conta (a conta de periodoDosBlocos contava-o).
+  const caducado = { inicio: "2026-12-01", fim: "2026-12-05", status: "nao_aceito" };
+  assert.equal(ancoraDaEntrada([caducado, ativo], "15:00")?.toISOString(), "2026-12-10T18:00:00.000Z");
+  // Um bloco sem fim conta pelo início (periodoDosBlocos deixava-o de fora).
+  const semFim = { inicio: "2026-12-08", fim: null, status: "ativo" };
+  assert.equal(ancoraDaEntrada([semFim, ativo], "15:00")?.toISOString(), "2026-12-08T18:00:00.000Z");
+  assert.equal(ancoraDaEntrada([], "15:00"), null, "sem datas, sem âncora");
+  for (const blocos of [[ativo], [caducado, ativo], [semFim, ativo], []]) {
+    for (const hora of ["15:00", null]) {
+      assert.equal(ancoraDaEntrada(blocos, hora)?.getTime() ?? null, ancoraConferencia("entrada", datasDaJanela(blocos, hora))?.getTime() ?? null);
+    }
+  }
+});
+
+test("A8 — a ação, a tela e a rotina calculam a âncora pela mesma função, com o estado dos blocos lido", () => {
+  const f = corpoDe(acoes, "entradaJaPassou");
+  assert.match(f, /ancoraDaEntrada\(c\.contrato_blocos \?\? \[\], /);
+  const m = corpoDe(acoes, "montar");
+  assert.match(m, /assinaturaFechada: [^\n]*assinaturaFechadaPelaEntrada\(ancoraDaEntrada\(c\.contrato_blocos \?\? \[\], janela\?\.hora \?\? null\), Date\.now\(\)\)/);
+  assert.doesNotMatch(m, /periodoDosBlocos\(/, "a tela monta as datas pela mesma função da janela");
+  assert.match(m, /datasDaJanela\(c\.contrato_blocos \?\? \[\], janela\?\.hora \?\? null, janela\?\.horaSaida \?\? null\)/);
+  assert.match(acoes, /contrato_blocos\(inicio, fim, status\)/, "a leitura do contrato traz o estado dos blocos");
+  const rotina = fonte("src/lib/contrato/contrato-morto-servidor.ts");
+  const ler = corpoDe(rotina, "lerContratosPorAssinar");
+  assert.match(ler, /ancora: ancoraDaEntrada\(c\.contrato_blocos \?\? \[\], horas\.get\(c\.id\) \?\? null\)/);
+  for (const [nome, corpo] of [["entradaJaPassou", f], ["montar", m], ["lerContratosPorAssinar", ler]] as const) {
+    assert.doesNotMatch(corpo, /ancoraConferencia\("entrada"/, `${nome}: nenhuma conta da âncora à parte`);
+  }
 });
