@@ -28,9 +28,9 @@ begin
   for doc in select regexp_matches(r, '\m(REC|CAU|DEV|PRV|CND|PRT|ENC|INF|RPG|RSV|REG|VIS|DOS)-(20\d{2})-(\d+)\M', 'g') loop
     if length(doc[3]) = 6 then
       guardados := guardados || (doc[1] || '-' || doc[2] || '-' || doc[3]);
-      r := replace(r, doc[1] || '-' || doc[2] || '-' || doc[3], chr(57343 + array_length(guardados, 1)));
+      r := regexp_replace(r, '\m' || doc[1] || '-' || doc[2] || '-' || doc[3] || '\M', chr(57343 + array_length(guardados, 1)), 'g');
     elsif length(doc[3]) between 10 and 13 then
-      r := replace(r, doc[1] || '-' || doc[2] || '-' || doc[3], doc[1] || '-' || doc[2] || '-' || k);
+      r := regexp_replace(r, '\m' || doc[1] || '-' || doc[2] || '-' || doc[3] || '\M', doc[1] || '-' || doc[2] || '-' || k, 'g');
     end if;
   end loop;
   r := regexp_replace(r, '(https?://)?(wa\.me|api\.whatsapp\.com|chat\.whatsapp\.com|t\.me|telegram\.me)/\S+', k, 'gi');
