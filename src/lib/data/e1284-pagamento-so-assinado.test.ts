@@ -127,7 +127,8 @@ test("E7 — a tela: sem as duas assinaturas, a frase no lugar do botão; a vist
   const botao = corpo.indexOf('data-testid={tipo === "caucao" ? "registrar-caucao" : "registrar-recebimento"}');
   assert.ok(frase > 0, "a frase sem as duas assinaturas");
   assert.ok(botao > frase, "antes do botão de registar");
-  const usos = tela.match(/<RegistrarRecebimento\b[^>]*?>/gs) ?? [];
+  // Corrigida depois do produto (declarada): o uso vai até ao "/>" (um ">" dentro de uma expressão cortava-o).
+  const usos = tela.match(/<RegistrarRecebimento\b[\s\S]*?\/>/g) ?? [];
   assert.equal(usos.length, 3, "os três sítios do registo");
   for (const u of usos) assert.match(u, /assinadoPelasDuas=\{/, "cada sítio passa a regra");
   const acoes = fonteSemComentarios(readFileSync("src/lib/data/contratos-actions.ts", "utf8"));

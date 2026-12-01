@@ -62,6 +62,16 @@ function sessao(o: { blocos: { id: string; numero_bloco: number; caucao: number 
       b.update = (x: unknown) => (atualizados.push(x), b);
       b.upsert = (x: unknown) => (atualizados.push(x), b);
       b.then = (ok: (v: unknown) => unknown, ko?: (e: unknown) => unknown) => Promise.resolve(resposta).then(ok, ko);
+      // E1284 (massa alterada, declarada): o pagamento só entra depois das duas assinaturas; a leitura das assinaturas
+      // vê este contrato assinado pelas duas partes (a "falha" de leitura do contrato continua a ser a dos blocos).
+      const selE1284 = b.select as (c?: string) => unknown;
+      const maybeE1284 = b.maybeSingle as () => Promise<unknown>;
+      let colunasE1284 = "";
+      b.select = (c?: string) => ((colunasE1284 = c ?? ""), selE1284(c), b);
+      b.maybeSingle = async () =>
+        tabela === "contratos" && colunasE1284.startsWith("assinado_")
+          ? { data: { assinado_proprietario_em: "2026-11-01T10:00:00Z", assinado_inquilino_em: "2026-11-01T10:00:00Z" }, error: null }
+          : maybeE1284();
       return b;
     },
   };

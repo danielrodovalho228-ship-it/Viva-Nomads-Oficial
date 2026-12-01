@@ -20,6 +20,7 @@ import { acertoMaisRecente, estadoCaucao, type EstadoCaucao } from "@/lib/caucao
 import { componentesDoPagamento, emAbertoNoBloco, encargosDosComponentes, parteDaColuna, proximaParte, somarComponentes, type ComponentesBloco } from "@/lib/pagamento-componentes";
 import { componentesDosContratos } from "@/lib/data/contrato-componentes";
 import { MSG_CAUCAO_ESCOLHA_O_BLOCO, MSG_CAUCAO_NADA_NO_BLOCO, MSG_CAUCAO_SEM_CAUCAO, MSG_CAUCAO_SEM_CONTA, linhasDaCaucaoPorBloco, msgCaucaoPassa, msgCaucaoRegistreAntes } from "@/lib/caucao-teto";
+import { MSG_PAGAMENTO_SO_ASSINADO, assinadoPelasDuas } from "@/lib/pagamento-assinado";
 
 /**
  * Contratos & blocos do PROPRIETÁRIO + registro DECLARATÓRIO de pagamento
@@ -123,6 +124,8 @@ export interface ContratoView {
   fimParaAvaliacao: string | null;
   /** E719: estado REAL da avaliação que EU fiz deste contrato (enviada, publicada, em_moderacao, removida); null = ainda não avaliei. */
   minhaAvaliacao: string | null;
+  /** E1284: assinado pelas duas partes — sem isso, o registo do pagamento dá lugar à frase. */
+  assinadoPelasDuas: boolean;
 }
 
 function toBloco(b: Record<string, unknown>): BlocoView {
@@ -468,6 +471,7 @@ export async function getMeusContratos(opcoes: { exigir?: boolean } = {}): Promi
       podeAvaliar: podeAvaliarLocacao(String(c.status ?? "ativo"), (c.encerrado_em as string | null) ?? null),
       fimParaAvaliacao: (c.encerrado_em as string | null) ?? blocos[blocos.length - 1]?.fim ?? null,
       minhaAvaliacao: minhasAvaliacoes.get(String(c.id)) ?? null,
+      assinadoPelasDuas: assinadoPelasDuas(c as { assinado_proprietario_em?: string | null; assinado_inquilino_em?: string | null }),
     };
   });
 }
@@ -504,6 +508,11 @@ export async function marcarPagamentoRecebido(input: PagamentoInput): Promise<Ac
     return { ok: true, demo: true };
   if (!(input.valor >= 0)) return { ok: false, error: "Informe um valor válido." };
   if (!input.dataPagamento) return { ok: false, error: "Informe a data do pagamento." };
+  // E1284 (ORDENS-DUET 1604 e 1605): só depois das duas assinaturas — recusa ANTES de qualquer outra leitura ou escrita.
+  // A política da 0379 é a parede; aqui a pessoa recebe a frase. Sem as assinaturas lidas, não grava (falha fechado).
+  const { data: assinaturas, error: erroAssinaturas } = await supabase.from("contratos").select("assinado_proprietario_em, assinado_inquilino_em").eq("id", input.contratoId).maybeSingle();
+  if (erroAssinaturas) return { ok: false, error: erroBancoPT(erroAssinaturas) };
+  if (!assinadoPelasDuas(assinaturas as { assinado_proprietario_em?: string | null; assinado_inquilino_em?: string | null } | null)) return { ok: false, error: MSG_PAGAMENTO_SO_ASSINADO };
 
   const tipo = input.tipo ?? "aluguel";
   const encargosDoRegistro = (tipo === "caucao" ? [] : input.componentes ? encargosDosComponentes(input.componentes) : (input.encargos ?? []))
@@ -589,6 +598,8 @@ export async function marcarPagamentoRecebido(input: PagamentoInput): Promise<Ac
       const existente = await pagamentoJaRegistrado(supabase, input.contratoId, tipo, input.blocoId);
       return { ok: true, id: existente ?? undefined, jaRegistrado: true, mensagem: MSG_JA_REGISTRADO };
     }
+    // E1284: a política da 0379 recusou (uma assinatura desfeita entre a leitura e a escrita): a mesma frase.
+    if (error.code === "42501") return { ok: false, error: MSG_PAGAMENTO_SO_ASSINADO };
     return { ok: false, error: erroBancoPT(error) };
   }
   return { ok: true, id: data?.id };
