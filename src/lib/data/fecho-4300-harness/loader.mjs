@@ -13,7 +13,8 @@ const STUBS = {
   "server-only": `export {};`,
   "next/cache": `export function revalidatePath() {}`,
   "@/lib/supabase/server": `export async function createClient() { return globalThis.__f4300Sessao ?? null; }`,
-  "@/lib/supabase/admin": `export * from "file:///tmp/caca2/src/lib/supabase/admin.ts"; export function createAdminClient() { return globalThis.__f4300Admin ?? null; }`,
+  // Code 2 (declarado): o caminho deixa de ser o da máquina da Pista 3 (/tmp/caca2) e passa a ser a raiz deste repositório.
+  "@/lib/supabase/admin": `export * from "${pathToFileURL(pr(RAIZ, "src/lib/supabase/admin.ts")).href}"; export function createAdminClient() { return globalThis.__f4300Admin ?? null; }`,
   "next/server": `export const after = (f) => {}; export class NextResponse {}`,
   "next/headers": `export async function headers() { return new Map(); } export async function cookies() { return { get() {}, set() {} }; }`,
   "next/navigation": `export function redirect() { throw new Error("redirect"); } export function notFound() { throw new Error("notFound"); }`,
