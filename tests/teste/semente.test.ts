@@ -24,7 +24,7 @@ function bancoFalso(inicial: string[] = []) {
   const contas: Conta[] = inicial.map((email, i) => ({ id: `u${i}`, email }));
   const perfis = new Map<string, Perfil>(contas.map((c) => [c.id, { id: c.id, email: c.email }]));
   const imoveis: { id: string; owner_id: string; title: string }[] = [];
-  const contratos: { id: string; property_id: string; tenant_id: string }[] = [];
+  const contratos: { id: string; property_id: string; tenant_id: string; inicioEmDias?: number }[] = [];
   const totp = new Set<string>();
   const qaEntradas: string[] = [];
   const buckets = new Set<string>();

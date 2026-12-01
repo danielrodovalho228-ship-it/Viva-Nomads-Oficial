@@ -46,9 +46,12 @@ export async function semear({ porto, senha, excecoes, log = () => undefined }) 
   for (const im of IMOVEIS_DA_SEMENTE) {
     let pid = await porto.acharImovel(im.titulo);
     if (!pid) pid = await porto.criarImovel(ids[im.dono], im.titulo);
-    if (im.contratoCom && !(await porto.acharContrato(pid))) await porto.criarContrato(pid, ids[im.contratoCom]);
+    if (im.contratoCom) {
+      const contrato = (await porto.acharContrato(pid)) ?? (await porto.criarContrato(pid, ids[im.contratoCom], { inicioEmDias: im.inicioEmDias }));
+      if (contrato) log(`✓ contrato de ${im.titulo}: VN-CT-${String(contrato).slice(0, 8).toUpperCase()}`);
+    }
   }
-  log(`✓ imóveis da semente: ${IMOVEIS_DA_SEMENTE.length} (e o contrato)`);
+  log(`✓ imóveis da semente: ${IMOVEIS_DA_SEMENTE.length} (e os contratos)`);
 
   const perfis = await porto.lerPerfis(ELENCO.map((c) => c.email));
   const qaEntradas = {};
@@ -154,8 +157,8 @@ async function portoSupabase({ url, chaveServico, chaveAnon, senha, saidaTotp })
       falha("achar contrato", error);
       return data?.[0]?.id ?? null;
     },
-    async criarContrato(propertyId, tenantId) {
-      await personas.criarContrato(admin, propertyId, tenantId);
+    async criarContrato(propertyId, tenantId, opcoes) {
+      return personas.criarContrato(admin, propertyId, tenantId, opcoes);
     },
   };
 }

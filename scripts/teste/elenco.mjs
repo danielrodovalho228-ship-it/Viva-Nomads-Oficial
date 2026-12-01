@@ -39,9 +39,15 @@ export const ELENCO = [
   { familia: "observador", chave: "QA_LEITOR", email: `qa.leitor@${DOMINIO_TESTE}`, nome: "QA Leitor", marcas: { role: "tenant", qa_leitor: true, is_teste: true } },
 ];
 
-/** Os imóveis e o contrato da semente: a chave natural é o título "[semente] …"; só se criam se faltarem. */
+/**
+ * Os imóveis e os contratos da semente: a chave natural é o título "[semente] …"; só se criam se faltarem. O contrato do
+ * Imóvel 1 começou a 20/11 (entrada passada); o do Imóvel 4 (ORDEM-DUET 1576) tem a entrada 10 dias à frente, para o
+ * dono ainda o poder assinar (as provas que precisam de blocos, pagamento e recibo).
+ * @type {{ titulo: string, dono: string, contratoCom?: string, inicioEmDias?: number }[]}
+ */
 export const IMOVEIS_DA_SEMENTE = [
   { titulo: "[semente] Imóvel 1 — Paulo Essencial", dono: `paulo.essencial@${DOMINIO_TESTE}`, contratoCom: `ana.souza@${DOMINIO_TESTE}` },
+  { titulo: "[semente] Imóvel 4 — Paulo Essencial (entrada futura)", dono: `paulo.essencial@${DOMINIO_TESTE}`, contratoCom: `ana.souza@${DOMINIO_TESTE}`, inicioEmDias: 10 },
   { titulo: "[semente] Imóvel 2 — Paulo Gratuito", dono: `paulo.gratuito@${DOMINIO_TESTE}` },
   { titulo: "[semente] Imóvel 3 — Paulo Profissional", dono: `paulo.profissional@${DOMINIO_TESTE}` },
 ];

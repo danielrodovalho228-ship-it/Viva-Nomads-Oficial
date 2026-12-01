@@ -77,12 +77,16 @@ export async function urlsDasFotos(admin) {
 }
 
 /** Contrato real (sem demo) para as telas de contrato: 60 dias, 1 bloco ativo de 2 meses. */
-export async function criarContrato(admin, propertyId, tenantId) {
+/**
+ * @param {{ inicioEmDias?: number }} [opcoes] o início do bloco em dias a partir de hoje (por omissão −10: a estadia já
+ *   começou, como o laboratório sempre fez; a semente UAT usa +10 para um contrato que ainda se possa assinar).
+ */
+export async function criarContrato(admin, propertyId, tenantId, { inicioEmDias = -10 } = {}) {
   const aluguel = 3200;
   const pct = 0.08; // Essencial (config/planos)
   const hoje = new Date();
   const iso = (d) => d.toISOString().slice(0, 10);
-  const inicio = new Date(hoje.getTime() - 10 * 86400000);
+  const inicio = new Date(hoje.getTime() + inicioEmDias * 86400000);
   const fim = new Date(inicio.getTime() + 59 * 86400000);
   const { data, error } = await admin
     .from("contratos")
