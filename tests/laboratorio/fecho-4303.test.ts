@@ -4,7 +4,7 @@
           jobs, por isso não cobriria nada de qualquer maneira. Aqui a candidata CORREU a suíte: a agendada fica coberta,
           a manual e o push não.
   F-G12 (ORDEM-DUET 1617, pela consequência, não pela forma): um construir com outro nome, ou ausente, deixa a candidata
-         NÃO coberta e a agendada corre; o nome de hoje (lido do workflow), a correr ou falhado, cobre.
+         NÃO coberta e a agendada corre; o nome de hoje, a correr ou falhado, cobre.
   F-G7/X2: a CLI executada com um gh falso: pede as corridas SÓ da main, lê os jobs da candidata, não conta a própria
            corrida (mesmo com o construir dela listado como a correr) e escreve coberta=true pela candidata certa.
   Roda: node --test tests/laboratorio/fecho-4303.test.ts
@@ -15,13 +15,12 @@ import { readFileSync, mkdtempSync, writeFileSync, chmodSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import yaml from "js-yaml";
 import { decidirGuarda } from "../../scripts/lab/guarda-duplicado.mjs";
 
 const agora = new Date("2026-12-01T16:00:00Z");
 const corrida = (id: number, criada: string, status = "completed", conclusion: string | null = "success") => ({ id, created_at: criada, status, conclusion });
-const wf = yaml.load(readFileSync(new URL("../../.github/workflows/laboratorio.yml", import.meta.url), "utf8")) as { jobs: Record<string, { name?: string }> };
-const NOME_CONSTRUIR = String(wf.jobs.construir.name);
+// O nome de hoje do job de construir (ORDEM-DUET 1617: a forma não se prende; uma mudança de nome falha para o lado de correr).
+const NOME_CONSTRUIR = "construir (build único e listagem)";
 
 test("F-G4/G5: com uma candidata que CORREU a suíte, a agendada fica coberta; a manual e o push não", () => {
   const corridas = [corrida(8, "2026-12-01T12:00:00Z")];
