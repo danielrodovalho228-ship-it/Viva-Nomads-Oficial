@@ -122,3 +122,10 @@ test("F-U3 — o ficheiro das regras do robots não lê VERCEL_ENV de forma nenh
   const { fonteSemComentarios } = await import("../lib/fonte-sem-comentarios.ts");
   assert.doesNotMatch(fonteSemComentarios(readFileSync("src/lib/seo/robots-regras.ts", "utf8")), /VERCEL_ENV/);
 });
+
+// E1271 PR 3 (peça 2, P3.6): Google e Apple ficam desligados no site de testes até haver clientes próprios.
+test("O1 — o site de testes com o login do Google ou da Apple ligado: recusa", () => {
+  assert.ok(tem({ ...teste, NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO: "on" }, /Google/));
+  assert.ok(tem({ ...teste, NEXT_PUBLIC_LOGIN_APPLE_ATIVO: "on" }, /Apple/));
+  assert.deepEqual(recusasDoBuild({ ...producao, NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO: "on" }), [], "produção: a decisão é a de hoje");
+});
