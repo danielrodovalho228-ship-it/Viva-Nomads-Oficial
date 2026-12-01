@@ -8,6 +8,7 @@
     observador  a conta que lê as caixas de teste: qa_leitor (que só vale com is_teste, 0246).
 */
 import { PERSONAS } from "../lab/personas.mjs";
+import { mesmoAnfitriao, normalizarAnfitriao } from "./guarda-anfitriao.mjs";
 
 export const DOMINIO_TESTE = "teste.vivanomads.test";
 export const FAMILIAS = ["personas", "equipe", "qa", "observador"];
@@ -90,24 +91,18 @@ export function conferirElenco({ perfis, qaEntradas, totp }) {
   return erros;
 }
 
-const hostDe = (url) => {
-  try {
-    return new URL(url).hostname.toLowerCase();
-  } catch {
-    return null;
-  }
-};
-
 /** As travas da semente (P2.1a): recusa sem escrever nada. Nunca imprime hosts. */
 export function travaDaSemente(env) {
   const erros = [];
-  const alvo = hostDe(env.SUPABASE_URL_ALVO ?? env.TESTE_SUPABASE_URL ?? "");
-  const teste = hostDe(env.TESTE_SUPABASE_URL ?? "");
-  const producao = String(env.PRODUCAO_SUPABASE_HOST ?? "").trim().toLowerCase();
+  // A guarda de anfitrião da casa (guarda-anfitriao.mjs): os dois lados reduzidos ao nome, em qualquer forma.
+  const alvoBruto = env.SUPABASE_URL_ALVO ?? env.TESTE_SUPABASE_URL ?? "";
+  const alvo = normalizarAnfitriao(alvoBruto);
+  const teste = normalizarAnfitriao(env.TESTE_SUPABASE_URL ?? "");
+  const producao = normalizarAnfitriao(env.PRODUCAO_SUPABASE_HOST);
   if (!teste) erros.push("falta TESTE_SUPABASE_URL (ou não é um endereço válido)");
   if (!producao) erros.push("falta PRODUCAO_SUPABASE_HOST: sem o host de produção para comparar, a semente não corre");
   if (alvo && teste && alvo !== teste) erros.push("o banco a semear não é o de TESTE_SUPABASE_URL: recusado");
-  if (alvo && producao && alvo === producao) erros.push("o banco a semear é o de produção: recusado");
+  if (mesmoAnfitriao(alvoBruto, env.PRODUCAO_SUPABASE_HOST)) erros.push("o banco a semear é o de produção: recusado");
   if (String(env.TESTE_SENHA ?? "").length < 16) erros.push("falta TESTE_SENHA (mínimo 16 caracteres)");
   return erros;
 }

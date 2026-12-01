@@ -12,27 +12,21 @@
     node scripts/teste/ler-caixa.mjs
 */
 import { fileURLToPath } from "node:url";
+import { mesmoAnfitriao, normalizarAnfitriao } from "./guarda-anfitriao.mjs";
 
 export const BUCKET_CAIXA = "lab-caixa";
 const PAGINA = 100;
 const MAX_LIDOS = 300;
 
-const hostDe = (u) => {
-  try {
-    return new URL(String(u)).host.toLowerCase();
-  } catch {
-    return "";
-  }
-};
-
 /** As recusas do leitor (vazio = pode correr). @param {Record<string, string | undefined>} env */
 export function travaDoLeitor(env) {
   const erros = [];
-  const teste = hostDe(env.TESTE_SUPABASE_URL ?? "");
-  const producao = String(env.PRODUCAO_SUPABASE_HOST ?? "").trim().toLowerCase();
+  // A guarda de anfitrião da casa (guarda-anfitriao.mjs): os dois lados reduzidos ao nome, em qualquer forma.
+  const teste = normalizarAnfitriao(env.TESTE_SUPABASE_URL ?? "");
+  const producao = normalizarAnfitriao(env.PRODUCAO_SUPABASE_HOST);
   if (!teste) erros.push("falta TESTE_SUPABASE_URL (ou não é um endereço válido)");
   if (!producao) erros.push("falta PRODUCAO_SUPABASE_HOST: sem o host de produção para comparar, o leitor não corre");
-  if (teste && producao && teste === producao) erros.push("TESTE_SUPABASE_URL aponta para o banco de produção: recusado");
+  if (mesmoAnfitriao(env.TESTE_SUPABASE_URL, env.PRODUCAO_SUPABASE_HOST)) erros.push("TESTE_SUPABASE_URL aponta para o banco de produção: recusado");
   if (!env.TESTE_SUPABASE_SERVICE_ROLE_KEY) erros.push("falta TESTE_SUPABASE_SERVICE_ROLE_KEY");
   return erros;
 }
