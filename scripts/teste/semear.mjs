@@ -89,7 +89,8 @@ export async function garantirCaixaCom(storage) {
 }
 
 /** O porto real: o cliente de serviço do projeto de testes. Exportado para a trava F-P (ORDEM-DUET 1581) o correr com
- *  o cliente verdadeiro e uma rede falsa; a linha de comando não muda. */
+ *  o cliente verdadeiro e uma rede falsa; a linha de comando não muda.
+ * @param {{ url: string, chaveServico: string, chaveAnon: string, senha: string, saidaTotp?: string }} p */
 export async function portoSupabase({ url, chaveServico, chaveAnon, senha, saidaTotp }) {
   const { createClient } = await import("@supabase/supabase-js");
   const personas = await import("../lab/personas.mjs");
