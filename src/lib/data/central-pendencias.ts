@@ -16,6 +16,8 @@ import { lerContratosSemTaxa } from "@/lib/data/contratos-sem-taxa-servidor";
 import { linhaCentralSemTaxa } from "@/lib/fechamento/contratos-sem-taxa";
 import { contestacoesSemChamado } from "@/lib/caucao/devolucao-servidor";
 import { linhaDaContestacaoSemChamado } from "@/lib/caucao/devolucao-maquina";
+import { lerCanceladosComTaxaPaga, lerNaoAssinadosComDinheiro, lerTaxasEmAbertoDeCancelados } from "@/lib/contrato/contrato-morto-servidor";
+import { linhaNaoAssinadoComPagamento, linhaTaxaEmAbertoDeCancelado } from "@/lib/contrato/contrato-morto";
 
 type Admin = SupabaseClient;
 const H = 3_600_000;
@@ -247,6 +249,11 @@ export async function linhasDaCentral(admin: Admin, agora = new Date()): Promise
   for (const c of await ler(() => lerContratosSemTaxa(admin, agora))) out.push(linhaCentralSemTaxa(c, { numeroProposta: c.numeroProposta, teste: ehTeste(c.donoId ?? undefined) }));
   // E1248 (ORDEM-DUET 1359, correção 2): a contestação da devolução sem chamado, calculada na leitura.
   for (const a of await ler(() => contestacoesSemChamado(admin))) out.push(linhaDaContestacaoSemChamado(a, { teste: ehTeste(a.dono ?? undefined) }));
+  // E1283 (lotes 60 e 62): as duas linhas calculadas na leitura — o contrato não assinado com dinheiro (e o cancelado cuja
+  // taxa foi paga depois), e a taxa pendente ou vencida de um contrato cancelado. Nada se grava para elas.
+  for (const c of [...(await ler(() => lerNaoAssinadosComDinheiro(admin, agora))), ...(await ler(() => lerCanceladosComTaxaPaga(admin)))])
+    out.push(linhaNaoAssinadoComPagamento({ id: c.id, imovel: c.imovel, ancora: c.ancora, motivo: c.motivo, teste: ehTeste(c.donoId ?? undefined) }));
+  for (const t of await ler(() => lerTaxasEmAbertoDeCancelados(admin))) out.push(linhaTaxaEmAbertoDeCancelado({ id: t.id, imovel: t.imovel, status: t.status, desde: t.desde, teste: ehTeste(t.donoId ?? undefined) }));
   return out;
 }
 

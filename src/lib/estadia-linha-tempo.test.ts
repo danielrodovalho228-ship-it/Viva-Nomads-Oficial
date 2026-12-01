@@ -50,7 +50,8 @@ import { readFileSync } from "node:fs";
 
 test("ligação: a leitura do contrato traz blocos e horários e o detalhe mostra a linha do tempo", () => {
   const acao = readFileSync(new URL("./data/contrato-assinar-actions.ts", import.meta.url), "utf8");
-  assert.match(acao, /contrato_blocos\(inicio, fim\)/);
+  // E1283 (ORDEM-DUET 1600; asserção alterada): a leitura traz também o estado dos blocos (a âncora única tira os "nao_aceito").
+  assert.match(acao, /contrato_blocos\(inicio, fim, status\)/);
   // E1230 (ORDENS-DUET 1207 e 1300; asserção alterada): a hora vem do leitor único (as instruções do contrato), com a
   // porta das duas assinaturas — a leitura do contrato já não traz as colunas do anúncio.
   assert.doesNotMatch(acao, /checkin_after|checkout_before/);

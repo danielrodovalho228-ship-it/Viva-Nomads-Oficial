@@ -60,6 +60,8 @@ export const TEMA_POR_EVENTO: Record<NotificationEvent | EventoAvulso, string> =
   verification_ready: "verificacao",
   contract_status: "contrato",
   contrato_sem_taxa: "contrato",
+  contrato_assinar_antes_entrada: "contrato",
+  contrato_cancelado: "contrato",
   subscription_status: "transacional",
   pedido_novo_cidade: "busca",
   pedido_compativel: "busca",

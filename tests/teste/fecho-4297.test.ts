@@ -32,47 +32,38 @@ test("F-P: o porto real cria o contrato com a entrada pedida (+10 dias, 60 dias)
   }
 });
 
-test("F-P2: o porto real renova o contrato de entrada futura por assinar (bloco 1 de hoje+10 a hoje+69) e não renova o assinado", async () => {
+// Asserções alteradas (ORDEM-DUET 1595, trava 4 da semente, opção i): o porto real renova pela função
+// remarcar_bloco_por_assinar (0377) — um POST /rpc, nenhuma escrita direta em contrato_blocos.
+test("F-P2: o porto real renova pela função remarcar_bloco_por_assinar (bloco 1 de hoje+10 a hoje+69) e devolve o que ela diz", async () => {
   const antes = globalThis.fetch;
-  const corre = async (contrato: Record<string, unknown>) => {
-    const pedidos: { metodo: string; tabela: string; busca: string; corpo: Record<string, unknown> | null }[] = [];
+  const corre = async (devolve: boolean) => {
+    const pedidos: { metodo: string; caminho: string; corpo: Record<string, unknown> | null }[] = [];
     globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
       const u = new URL(String(url instanceof Request ? url.url : url));
-      const tabela = u.pathname.split("/").pop()!;
-      const metodo = init?.method ?? "GET";
-      pedidos.push({ metodo, tabela, busca: u.search, corpo: init?.body ? JSON.parse(String(init.body)) : null });
-      if (metodo === "GET" && tabela === "contratos") return new Response(JSON.stringify([contrato]), { status: 200, headers: { "content-type": "application/json" } });
-      return new Response(null, { status: 204 });
+      pedidos.push({ metodo: init?.method ?? "GET", caminho: u.pathname, corpo: init?.body ? JSON.parse(String(init.body)) : null });
+      return new Response(JSON.stringify(devolve), { status: 200, headers: { "content-type": "application/json" } });
     }) as typeof fetch;
     const porto = await portoSupabase({ url: "http://semente.invalid", chaveServico: "servico", chaveAnon: "anon", senha: "x" });
     const r = await porto.renovarContrato("c-futuro", { inicioEmDias: 10 });
-    return { r, escritas: pedidos.filter((p) => p.metodo !== "GET") };
+    return { r, pedidos };
   };
   try {
     const dia = (d: number) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
-    const livre = await corre({ id: "c-futuro", status: "ativo", assinado_proprietario_em: null, assinado_inquilino_em: null });
+    const livre = await corre(true);
     assert.equal(livre.r, true);
-    assert.equal(livre.escritas.length, 1);
-    assert.equal(livre.escritas[0].tabela, "contrato_blocos");
-    assert.deepEqual([livre.escritas[0].corpo!.inicio, livre.escritas[0].corpo!.fim], [dia(10), dia(69)]);
-    assert.match(livre.escritas[0].busca, /contrato_id=eq\.c-futuro/);
-    assert.match(livre.escritas[0].busca, /numero_bloco=eq\.1/);
-    const assinado = await corre({ id: "c-futuro", status: "ativo", assinado_proprietario_em: "2026-12-01T10:00:00Z", assinado_inquilino_em: null });
+    assert.deepEqual(livre.pedidos.map((p) => [p.metodo, p.caminho.replace(/^.*\/rest\/v1/, "")]), [["POST", "/rpc/remarcar_bloco_por_assinar"]]);
+    assert.deepEqual(livre.pedidos[0].corpo, { p_contrato: "c-futuro", p_inicio: dia(10), p_fim: dia(69) });
+    const assinado = await corre(false);
     assert.equal(assinado.r, false);
-    assert.deepEqual(assinado.escritas, []);
+    assert.ok(!assinado.pedidos.some((p) => /contrato_blocos/.test(p.caminho)), "nenhuma escrita direta no bloco");
   } finally {
     globalThis.fetch = antes;
   }
 });
 
-test("F-P3: se a renovação do bloco falha no banco, o porto real rebenta (a semente não diz 'datas renovadas')", async () => {
+test("F-P3: se a remarcação falha no banco, o porto real rebenta (a semente não diz 'datas renovadas')", async () => {
   const antes = globalThis.fetch;
-  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
-    const tabela = new URL(String(url instanceof Request ? url.url : url)).pathname.split("/").pop()!;
-    if ((init?.method ?? "GET") === "GET" && tabela === "contratos")
-      return new Response(JSON.stringify([{ id: "c-futuro", status: "ativo", assinado_proprietario_em: null, assinado_inquilino_em: null }]), { status: 200, headers: { "content-type": "application/json" } });
-    return new Response(JSON.stringify({ code: "42501", message: "permissão negada" }), { status: 403, headers: { "content-type": "application/json" } });
-  }) as typeof fetch;
+  globalThis.fetch = (async () => new Response(JSON.stringify({ code: "42501", message: "permissão negada" }), { status: 403, headers: { "content-type": "application/json" } })) as typeof fetch;
   try {
     const porto = await portoSupabase({ url: "http://semente.invalid", chaveServico: "servico", chaveAnon: "anon", senha: "x" });
     await assert.rejects(porto.renovarContrato("c-futuro", { inicioEmDias: 10 }), /permissão negada/);

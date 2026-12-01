@@ -3389,6 +3389,12 @@
         "t260-documentos-registro"
       ]
     },
+    "/api/cron/assinatura-entrada": {
+      "personas": [
+        "sistema"
+      ],
+      "specs": []
+    },
     "/api/cron/atendimento": {
       "personas": [
         "sistema"

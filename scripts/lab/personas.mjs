@@ -123,23 +123,17 @@ export async function criarContrato(admin, propertyId, tenantId, { inicioEmDias 
 
 /**
  * Risco 3 da semente (ORDEM-DUET 1581, opção i): renova a janela do contrato de entrada futura — o bloco 1 passa a
- * hoje+inicioEmDias..+59 — SÓ se o contrato estiver ativo e por assinar dos dois lados. Devolve true se renovou.
- * O período do contrato segue o bloco pelo gatilho da 0176.
+ * hoje+inicioEmDias..+59 — SÓ se o contrato estiver ativo e por assinar dos dois lados. ORDEM-DUET 1595 (lote 63, trava 4):
+ * a condição está na própria escrita — a função remarcar_bloco_por_assinar (0377) trava a linha do contrato; uma assinatura
+ * entre a leitura e a escrita deixa as datas como estão. Devolve true se remarcou; uma falha do banco rebenta.
  */
 export async function renovarContrato(admin, contratoId, { inicioEmDias }) {
-  const { data: c, error } = await admin
-    .from("contratos")
-    .select("id, status, assinado_proprietario_em, assinado_inquilino_em")
-    .eq("id", contratoId)
-    .maybeSingle();
-  if (error) throw new Error(`ler o contrato: ${error.message}`);
-  if (!c || c.status !== "ativo" || c.assinado_proprietario_em || c.assinado_inquilino_em) return false;
   const iso = (d) => d.toISOString().slice(0, 10);
   const inicio = new Date(Date.now() + inicioEmDias * 86400000);
   const fim = new Date(inicio.getTime() + 59 * 86400000);
-  const { error: e2 } = await admin.from("contrato_blocos").update({ inicio: iso(inicio), fim: iso(fim) }).eq("contrato_id", contratoId).eq("numero_bloco", 1);
-  if (e2) throw new Error(`renovar o bloco do contrato: ${e2.message}`);
-  return true;
+  const { data, error } = await admin.rpc("remarcar_bloco_por_assinar", { p_contrato: contratoId, p_inicio: iso(inicio), p_fim: iso(fim) });
+  if (error) throw new Error(`renovar o bloco do contrato: ${error.message}`);
+  return data === true;
 }
 
 // CPF de teste VÁLIDO (dígitos certos) e único por persona: o aceite, a assinatura

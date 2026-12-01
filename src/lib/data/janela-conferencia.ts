@@ -43,6 +43,15 @@ export function datasDaJanela(blocos: { inicio: string | null; fim: string | nul
 }
 
 /**
+ * E1283 (ORDEM-DUET 1600) — a ÂNCORA ÚNICA da entrada para a assinatura: os blocos que valem (fora os "nao_aceito"), o
+ * 1.º início e a hora das instruções. A recusa de assinar (ação), a tela do contrato e a rotina do contrato morto leem
+ * por aqui; nenhuma monta a conta à parte.
+ */
+export function ancoraDaEntrada(blocos: { inicio: string | null; fim: string | null; status?: string | null }[], hora: string | null): Date | null {
+  return ancoraConferencia("entrada", datasDaJanela(blocos, hora));
+}
+
+/**
  * E1230 (ORDENS-DUET 1207 e 1300) — o LEITOR ÚNICO da hora de entrada do contrato: contratos_checkin.horario (as
  * "Instruções de entrada" que o dono gravou), ou null ("horário a combinar"). As colunas do anúncio (checkin_after /
  * checkout_before) não entram, nem como recurso. A âncora da conferência (E1238), as telas da estadia, a agenda e os

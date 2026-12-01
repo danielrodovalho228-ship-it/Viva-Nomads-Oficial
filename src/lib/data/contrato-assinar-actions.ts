@@ -27,6 +27,8 @@ import {
   limpezaDoContrato,
   outrosCustosDoContrato,
   motivoNaoPodeAssinar,
+  assinaturaFechadaPelaEntrada,
+  MSG_ENTRADA_PASSOU_SEM_ASSINAR,
   papelNoContrato,
   resumoContrato,
   linhasParaHash,
@@ -47,7 +49,7 @@ import { montarLinhaDoTempo, type EtapaEstadia } from "@/lib/estadia-linha-tempo
 import { DIAS_POR_MES, periodoDosBlocos } from "@/lib/contrato-blocos";
 import { prazoDaJanela } from "@/lib/conferencia";
 import { horaParaQuemVe } from "@/lib/estadia/hora-da-entrada";
-import { janelaVigente, type JanelaDoContrato } from "@/lib/data/janela-conferencia";
+import { ancoraDaEntrada, datasDaJanela, horaDeEntrada, janelaVigente, type JanelaDoContrato } from "@/lib/data/janela-conferencia";
 import {
   MSG_CODIGO_BLOQUEADO,
   VALIDADE_CODIGO_ASSINATURA_MS,
@@ -77,6 +79,8 @@ export interface ContratoParaAssinar {
   assinadoInquilinoEm: string | null;
   aviso: string;
   euAssinei: boolean;
+  /** E1283 (lote 58): a entrada passou sem as duas assinaturas — ninguém assina mais (a tela mostra a frase). */
+  assinaturaFechada: boolean;
   /** F37: data de início da estadia (1º bloco), AAAA-MM-DD; entra no resumo; se a outra parte assinou antes disso, o hash segue o texto dela (linhasParaHash). */
   inicioEstadia: string | null;
   /** Entrada, conferência e saída com dia e horário (vazio se o contrato ainda não tem blocos). */
@@ -108,14 +112,14 @@ interface LinhaContrato {
   outros_custos_vivos?: number;
   /** Pets do inquilino agora (só vale antes da 1ª assinatura; depois vale o congelado). */
   qtd_pets_vivos?: number;
-  contrato_blocos?: { inicio: string; fim: string }[] | null;
+  contrato_blocos?: { inicio: string; fim: string; status?: string | null }[] | null;
   pagamentos_bloco?: { tipo?: string | null; confirmado_pelo_inquilino?: boolean | null; anulado_em?: string | null }[] | null;
 }
 
 // E197: as colunas do estado (status, assinaturas e pagamentos com anulado_em) são as de COLUNAS_ESTADO_CONTRATO —
 // sem anulado_em, um pagamento anulado contava como 1º pagamento no detalhe e não na lista.
 const COLUNAS =
-  "id, tenant_id, status, periodo, aluguel_mensal, prazo_total_dias, qtd_ocupantes, created_at, assinado_proprietario_em, assinado_inquilino_em, pets_regras_congeladas, property_id, properties(title, address, city, owner_id, pets_regras), contrato_blocos(inicio, fim), pagamentos_bloco(tipo, confirmado_pelo_inquilino, anulado_em)";
+  "id, tenant_id, status, periodo, aluguel_mensal, prazo_total_dias, qtd_ocupantes, created_at, assinado_proprietario_em, assinado_inquilino_em, pets_regras_congeladas, property_id, properties(title, address, city, owner_id, pets_regras), contrato_blocos(inicio, fim, status), pagamentos_bloco(tipo, confirmado_pelo_inquilino, anulado_em)";
 
 function objetoOuVazio(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
@@ -184,14 +188,24 @@ async function lerLimpezaViva(propertyId: string | undefined, estrito = false): 
   }
 }
 
+/**
+ * E1283 (lote 58): a entrada já passou sem as duas assinaturas? A âncora única (ORDEM-DUET 1600, ancoraDaEntrada): os
+ * blocos que valem e a hora pelo leitor único das instruções (E1230). Vale para o pedido de código e para a assinatura.
+ */
+async function entradaJaPassou(admin: AdminAssinatura, c: LinhaContrato): Promise<boolean> {
+  return assinaturaFechadaPelaEntrada(ancoraDaEntrada(c.contrato_blocos ?? [], await horaDeEntrada(admin, c.id)), Date.now());
+}
+
 function montar(c: LinhaContrato, userId: string, nomes?: { proprietario: string | null; inquilino: string | null }, janela?: JanelaDoContrato): ContratoParaAssinar | null {
   const ownerId = String(c.properties?.owner_id ?? "");
   const papel = papelNoContrato(userId, c.tenant_id, ownerId);
   if (!papel) return null;
   const imovel = c.properties?.title ?? "Imóvel";
-  const { inicio, fim } = periodoDosBlocos(c.contrato_blocos ?? []);
   // E1240: a âncora da saída lê a hora de saída das instruções (a mesma da janela vigente, da estadia e da rotina).
-  const datasJanela = { inicio, checkinAfter: janela?.hora ?? null, fim, checkoutBefore: janela?.horaSaida ?? null };
+  // ORDEM-DUET 1600: as datas pela mesma função da janela (fora os blocos "nao_aceito"), como a janela vigente e a rotina.
+  const datasJanela = datasDaJanela(c.contrato_blocos ?? [], janela?.hora ?? null, janela?.horaSaida ?? null);
+  // O resumo assinado e a linha do tempo continuam pelo período dos blocos (fora do âmbito da âncora).
+  const { inicio, fim } = periodoDosBlocos(c.contrato_blocos ?? []);
   const prazoEntrada = prazoDaJanela("entrada", datasJanela, janela?.gravado.entrada)?.toISOString() ?? null;
   const prazoSaida = prazoDaJanela("saida", datasJanela, janela?.gravado.saida)?.toISOString() ?? null;
   const resumo = resumoContrato({
@@ -239,6 +253,8 @@ function montar(c: LinhaContrato, userId: string, nomes?: { proprietario: string
       inquilino: { nome: nomes?.inquilino ?? null, em: a.inquilino },
     }),
     euAssinei: !!(papel === "inquilino" ? a.inquilino : a.proprietario),
+    // E1283 (lote 58): a tela troca o botão de assinar pela frase quando a entrada passou sem as duas assinaturas.
+    assinaturaFechada: c.status === "ativo" && !(a.proprietario && a.inquilino) && assinaturaFechadaPelaEntrada(ancoraDaEntrada(c.contrato_blocos ?? [], janela?.hora ?? null), Date.now()),
     estado: estadoDoContratoUnico(c, papel),
     inicioEstadia: inicio,
     // E1238 (ORDENS-DUET 1207 e 1269): o prazo gravado (congelado no momento da entrada), ou o cálculo vivo pela hora
@@ -354,6 +370,7 @@ async function pedirCodigoAssinaturaInterno(contratoId: string): Promise<{ ok: b
   if (!c || !visao) return { ok: false, error: "Contrato não encontrado." };
   if (c.status !== "ativo") return { ok: false, error: "Este contrato não está mais aguardando assinatura." };
   if (visao.euAssinei) return { ok: false, error: "Você já assinou este contrato." };
+  if (await entradaJaPassou(admin, c)) return { ok: false, error: MSG_ENTRADA_PASSOU_SEM_ASSINAR };
   const faltam = motivoFaltamInstrucoes({ papel: visao.papel, preenchidas: await instrucoesPreenchidas(admin, c.id) });
   if (faltam) return { ok: false, error: faltam };
 
@@ -531,6 +548,7 @@ export async function assinarContrato(input: {
     aceite: input.aceite === true,
   });
   if (motivo) return { ok: false, error: motivo };
+  if (await entradaJaPassou(admin, c)) return { ok: false, error: MSG_ENTRADA_PASSOU_SEM_ASSINAR };
   // Check-in garantido: o proprietário só assina com as instruções de entrada preenchidas (conferido aqui, no servidor).
   const faltam = motivoFaltamInstrucoes({ papel: visao.papel, preenchidas: await instrucoesPreenchidas(admin, c.id) });
   if (faltam) return { ok: false, error: faltam };
