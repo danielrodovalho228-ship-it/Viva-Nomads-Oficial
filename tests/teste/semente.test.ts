@@ -24,7 +24,7 @@ function bancoFalso(inicial: string[] = []) {
   const contas: Conta[] = inicial.map((email, i) => ({ id: `u${i}`, email }));
   const perfis = new Map<string, Perfil>(contas.map((c) => [c.id, { id: c.id, email: c.email }]));
   const imoveis: { id: string; owner_id: string; title: string }[] = [];
-  const contratos: { id: string; property_id: string; tenant_id: string; inicioEmDias?: number; assinado?: boolean }[] = [];
+  const contratos: { id: string; property_id: string; tenant_id: string; inicioEmDias?: number; assinado?: boolean; status?: string }[] = [];
   const totp = new Set<string>();
   const qaEntradas: string[] = [];
   const buckets = new Set<string>();
@@ -65,7 +65,8 @@ function bancoFalso(inicial: string[] = []) {
       imoveis.push({ id, owner_id: ownerId, title: titulo });
       return id;
     },
-    acharContrato: async (propertyId: string) => contratos.find((c) => c.property_id === propertyId)?.id ?? null,
+    // E1283 (ORDEM-DUET 1587): como o porto real, a procura ignora o contrato cancelado.
+    acharContrato: async (propertyId: string) => contratos.find((c) => c.property_id === propertyId && c.status !== "cancelado")?.id ?? null,
     criarContrato: async (propertyId: string, tenantId: string, opcoes?: { inicioEmDias?: number }) => {
       escritas.push(`criarContrato ${propertyId}`);
       const id = `c${n++}abcdef-0000-4000-8000-000000000000`;
@@ -374,5 +375,54 @@ test("R3 — renovarContrato (personas): por assinar e ativo, o bloco 1 passa a 
     const x = await corre(c);
     assert.equal(x.r, false, JSON.stringify(c));
     assert.deepEqual(x.updates, [], JSON.stringify(c));
+  }
+});
+
+// E1283 (ORDEM-DUET 1587, lote 63): a semente ignora o contrato cancelado e recria um vivo; o cancelado fica intocado.
+test("D1 — com o contrato da semente cancelado, a semente cria um novo contrato vivo; o cancelado fica intocado", async () => {
+  const b = bancoFalso();
+  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  const futuro = IMOVEIS_DA_SEMENTE.find((i) => (i.inicioEmDias ?? -10) > 0)!;
+  const pid = b.imoveis.find((i) => i.title === futuro.titulo)!.id;
+  const morto = b.contratos.find((c) => c.property_id === pid)!;
+  morto.status = "cancelado";
+  morto.inicioEmDias = -3;
+  const antes = JSON.stringify(morto);
+  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  const doImovel = b.contratos.filter((c) => c.property_id === pid);
+  assert.equal(doImovel.length, 2);
+  assert.equal(JSON.stringify(morto), antes, "o cancelado fica intocado");
+  const vivo = doImovel.find((c) => c.status !== "cancelado")!;
+  assert.equal(vivo.inicioEmDias, 10, "o novo nasce com a entrada a +10 dias");
+});
+
+test("D2 — correr a semente duas vezes depois do cancelamento não cria dois contratos vivos", async () => {
+  const b = bancoFalso();
+  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  const futuro = IMOVEIS_DA_SEMENTE.find((i) => (i.inicioEmDias ?? -10) > 0)!;
+  const pid = b.imoveis.find((i) => i.title === futuro.titulo)!.id;
+  b.contratos.find((c) => c.property_id === pid)!.status = "cancelado";
+  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  assert.equal(b.contratos.filter((c) => c.property_id === pid && c.status !== "cancelado").length, 1);
+});
+
+test("D3 — o porto real procura só os contratos não cancelados (status=neq.cancelado)", async () => {
+  const { portoSupabase } = await import("../../scripts/teste/semear.mjs");
+  const antes = globalThis.fetch;
+  const buscas: string[] = [];
+  globalThis.fetch = (async (url: string | URL | Request) => {
+    const u = new URL(String(url instanceof Request ? url.url : url));
+    if (u.pathname.endsWith("/contratos")) buscas.push(u.search);
+    return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  try {
+    const porto = await portoSupabase({ url: "http://semente.invalid", chaveServico: "s", chaveAnon: "a", senha: "x" });
+    assert.equal(await porto.acharContrato("p1"), null);
+    assert.equal(buscas.length, 1);
+    assert.match(buscas[0], /property_id=eq\.p1/);
+    assert.match(buscas[0], /status=neq\.cancelado/);
+  } finally {
+    globalThis.fetch = antes;
   }
 });
