@@ -100,11 +100,13 @@ test("F-HORA — a hora do encerramento é a de agora, nas duas portas (os prazo
   {
     const { b, db } = montar(EQUIPE);
     const { encerrarContrato } = (await import("./encerramento-servidor.ts")) as unknown as {
-      encerrarContrato: (a: unknown, e: { contratoId: string; adminId: string; pedido?: Linha | null }) => Promise<boolean>;
+      encerrarContrato: (a: unknown, e: { contratoId: string; adminId: string; pedido?: Linha | null }) => Promise<string>;
     };
     const pedido = { id: PEDIDO, contrato_id: C_TESTE, papel: "inquilino", motivo: "acordo_entre_partes", texto: null, criado_em: "2026-11-20T10:00:00.000Z" };
     const antes = Date.now();
-    assert.equal(await encerrarContrato(db.admin, { contratoId: C_TESTE, adminId: EQUIPE, pedido }), true);
+    // E1260 (declarado pela Code 2): a função do banco (0380) só conclui um pedido gravado; o resultado é "encerrado".
+    b.contrato_encerramento_pedidos.push({ ...pedido, status: "aberto" });
+    assert.equal(await encerrarContrato(db.admin, { contratoId: C_TESTE, adminId: EQUIPE, pedido }), "encerrado");
     const depois = Date.now();
     const h = Date.parse(ct(b).encerrado_em as string);
     assert.ok(h >= antes && h <= depois, `pela Central: ${ct(b).encerrado_em} (nunca a hora do pedido)`);

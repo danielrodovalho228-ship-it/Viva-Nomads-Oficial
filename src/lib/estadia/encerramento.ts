@@ -22,6 +22,9 @@ export const ROTULO_STATUS_ENCERRAMENTO: Record<string, string> = {
   aberto: "Pedido recebido",
   em_conducao: "A Viva está conduzindo",
   concluido: "Concluído",
+  // E1260 (PROPOSTA DE TEXTO; só na Central — as partes não veem o pedido resolvido sem encerramento).
+  sem_efeito: "Sem efeito",
+  arquivado: "Arquivado",
 };
 
 export function rotuloMotivo(id: string): string {

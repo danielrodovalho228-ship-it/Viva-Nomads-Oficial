@@ -655,6 +655,9 @@ export async function pedirEncerramento(contratoId: string, motivo: string, text
 
 /** Admin: conduzir ou concluir o pedido. Concluir encerra o contrato pela função única (E1275: encerrarContrato). */
 const MSG_ENCERRAMENTO_SEM_LEITURA = "Não foi possível atualizar o pedido agora. Tente de novo em instantes.";
+const MSG_PEDIDO_RESOLVIDO = "Pedido não encontrado ou já concluído.";
+/** E1260 (PROPOSTA DE TEXTO): concluir um pedido cujo contrato já não estava ativo — o pedido fica sem efeito. */
+const MSG_PEDIDO_SEM_EFEITO = "Este contrato já não estava ativo: o pedido ficou sem efeito.";
 
 export async function atualizarPedidoEncerramento(pedidoId: string, status: "em_conducao" | "concluido"): Promise<Res> {
   if (!UUID_RE.test(String(pedidoId))) return { ok: false, erro: "Pedido inválido." };
@@ -677,15 +680,25 @@ export async function atualizarPedidoEncerramento(pedidoId: string, status: "em_
   const { data: p, error: erroPedido } = await admin.from("contrato_encerramento_pedidos").select("id, contrato_id, status, papel, motivo, texto, criado_em").eq("id", pedidoId).maybeSingle();
   if (erroPedido) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
   const pedido = p as { id: string; contrato_id: string; status: string; papel: string; motivo: string; texto: string | null; criado_em: string } | null;
-  if (!pedido || pedido.status === "concluido") return { ok: false, erro: "Pedido não encontrado ou já concluído." };
-  // A troca de status vale UMA vez: sem a linha trocada (falha ou outra conclusão no meio), nada mais acontece —
-  // nunca o contrato encerrado, o documento de encerramento e os cancelamentos em dobro.
-  const { data: trocou, error: erroTroca } = await admin.from("contrato_encerramento_pedidos").update({ status, atualizado_em: new Date().toISOString() }).eq("id", pedido.id).neq("status", "concluido").select("id");
-  if (erroTroca) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
-  if (!trocou?.length) return { ok: false, erro: "Pedido não encontrado ou já concluído." };
+  // E1260: só o pedido aberto ou em condução se conduz ou conclui (o concluído, o sem efeito e o arquivado, não).
+  if (!pedido || !["aberto", "em_conducao"].includes(pedido.status)) return { ok: false, erro: MSG_PEDIDO_RESOLVIDO };
   if (status === "concluido") {
-    // E1275: a função única — estado, hora, evento, ENC, conferência de saída, serviços e mensagens programadas.
-    await encerrarContrato(admin, { contratoId: pedido.contrato_id, adminId: user.id, pedido });
+    // E1260 (D1): concluir é a função do banco — encerra o contrato e conclui o pedido numa transação só, ou deixa o
+    // pedido sem efeito se o contrato já não estava ativo. A função única (E1275) corre as consequências só quando
+    // houve encerramento. Uma falha não muda nada: pode tentar-se outra vez.
+    const r = await encerrarContrato(admin, { contratoId: pedido.contrato_id, adminId: user.id, pedido });
+    if (r === "erro") return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+    if (r === "sem_efeito") {
+      revalidatePath("/admin/contratos/encerramentos");
+      revalidar(pedido.contrato_id);
+      return { ok: false, erro: MSG_PEDIDO_SEM_EFEITO };
+    }
+    if (r !== "encerrado") return { ok: false, erro: MSG_PEDIDO_RESOLVIDO };
+  } else {
+    // Conduzir vale uma vez sobre um pedido ainda aberto ou em condução: sem a linha trocada, nada mais acontece.
+    const { data: trocou, error: erroTroca } = await admin.from("contrato_encerramento_pedidos").update({ status: "em_conducao", atualizado_em: new Date().toISOString() }).eq("id", pedido.id).in("status", ["aberto", "em_conducao"]).select("id");
+    if (erroTroca) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+    if (!trocou?.length) return { ok: false, erro: MSG_PEDIDO_RESOLVIDO };
   }
   await logModeracao(supabase, user.id, status === "concluido" ? "concluir_encerramento" : "conduzir_encerramento", "contrato", pedido.contrato_id);
   revalidatePath("/admin/contratos/encerramentos");

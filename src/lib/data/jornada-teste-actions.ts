@@ -197,6 +197,6 @@ async function encerrarJornadasAnteriores(admin: NonNullable<ReturnType<typeof c
   if (erroPerfis) return null;
   const teste = new Set(((perfis ?? []) as { id: string; is_teste: boolean | null }[]).filter((p) => p.is_teste === true).map((p) => p.id));
   let encerrados = 0;
-  for (const c of lista.filter((x) => teste.has(x.tenant_id))) if (await encerrarContrato(admin, { contratoId: c.id, adminId })) encerrados++;
+  for (const c of lista.filter((x) => teste.has(x.tenant_id))) if ((await encerrarContrato(admin, { contratoId: c.id, adminId })) === "encerrado") encerrados++;
   return encerrados;
 }
