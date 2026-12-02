@@ -308,6 +308,44 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       reg.push(linha);
       return { data: [{ id: linha.id, numero: linha.numero, versao: linha.versao, registro_seq: linha.registro_seq }], error: null };
     },
+    // E1260 (0380): o gémeo de encerrar_contrato — numa transação só; o pedido conclui antes de o contrato mudar; o
+    // gatilho da 0380 (o contrato que sai de ativo leva o pedido aberto a sem efeito) corre aqui também.
+    encerrar_contrato: (a) => {
+      const pedidos = (banco.contrato_encerramento_pedidos ??= []);
+      const eventos = (banco.contrato_eventos ??= []);
+      const agora = new Date().toISOString();
+      const p = a.p_pedido ? pedidos.find((x) => x.id === a.p_pedido) : null;
+      if (a.p_pedido && (!p || p.contrato_id !== a.p_contrato)) return { data: "nao_encontrado", error: null };
+      if (p && p.status !== "aberto" && p.status !== "em_conducao") return { data: "ja_resolvido", error: null };
+      const c = (banco.contratos ?? []).find((x) => x.id === a.p_contrato);
+      if (!c) return { data: "nao_encontrado", error: null };
+      if (c.status !== "ativo") {
+        if (p) {
+          Object.assign(p, { status: "sem_efeito", resolvido_motivo: `o contrato já não estava ativo: ${c.status}`, resolvido_em: agora, atualizado_em: agora });
+          eventos.push({ id: globalThis.crypto.randomUUID(), contrato_id: c.id, tipo: "encerramento_sem_efeito", autor_id: null, dados: { pedido: p.id, estado: c.status }, criado_em: agora });
+        }
+        return { data: "sem_efeito", error: null };
+      }
+      if (p) Object.assign(p, { status: "concluido", resolvido_em: agora, atualizado_em: agora });
+      Object.assign(c, { status: "encerrado_em_acerto", encerrado_em: agora });
+      for (const o of pedidos.filter((x) => x.contrato_id === c.id && (x.status === "aberto" || x.status === "em_conducao"))) {
+        Object.assign(o, { status: "sem_efeito", resolvido_motivo: "o contrato foi encerrado por outro caminho", resolvido_em: agora, atualizado_em: agora });
+        eventos.push({ id: globalThis.crypto.randomUUID(), contrato_id: c.id, tipo: "encerramento_sem_efeito", autor_id: null, dados: { pedido: o.id, estado: c.status }, criado_em: agora });
+      }
+      return { data: "encerrado", error: null };
+    },
+    arquivar_pedidos_encerramento_parados: (a) => {
+      const limite = Date.parse(String(a.p_agora)) - 90 * 86_400_000;
+      let n = 0;
+      for (const p of banco.contrato_encerramento_pedidos ?? []) {
+        if ((p.status === "aberto" || p.status === "em_conducao") && Date.parse(String(p.atualizado_em)) <= limite) {
+          Object.assign(p, { status: "arquivado", resolvido_motivo: "90 dias sem andamento na Central", resolvido_em: String(a.p_agora) });
+          (banco.contrato_eventos ??= []).push({ id: globalThis.crypto.randomUUID(), contrato_id: p.contrato_id, tipo: "encerramento_arquivado", autor_id: null, dados: { pedido: p.id, texto: "Pedido de encerramento arquivado: 90 dias sem andamento na Central." }, criado_em: String(a.p_agora) });
+          n += 1;
+        }
+      }
+      return { data: n, error: null };
+    },
     arquivar_disputa_caucao: (a) => {
       const d = disputaDe(String(a.p_contrato));
       if (d.motivo) return { data: { ok: false, motivo: d.motivo }, error: null };
