@@ -27,7 +27,10 @@ const FORMA = `
   create table public.contratos (
     id uuid primary key default gen_random_uuid(),
     status text not null default 'ativo' check (status in ('ativo','encerrado_em_acerto','concluido','encerrado_sem_renovacao','cancelado')),
-    encerrado_em timestamptz
+    encerrado_em timestamptz,
+    -- E1289 (P10): as duas assinaturas (assinadas por omissão), para a 0381 poder re-provar as corridas da 0380.
+    assinado_proprietario_em timestamptz default now(),
+    assinado_inquilino_em timestamptz default now()
   );
   create table public.contrato_eventos (
     id uuid primary key default gen_random_uuid(),
@@ -55,7 +58,8 @@ const noBanco = (url: string, banco: string) => {
   return u.toString();
 };
 
-export async function provarCorridasDa0380(urlDoServidor: string, migracao: string): Promise<CorridasDa0380> {
+/** `depois` (E1289, P10): uma migração seguinte (a 0381) corrida a seguir à 0380 — as corridas K1 e K2 correm sobre ela. */
+export async function provarCorridasDa0380(urlDoServidor: string, migracao: string, depois?: string): Promise<CorridasDa0380> {
   const banco = `fecho_4310_${randomBytes(4).toString("hex")}`;
   const adm = postgres(urlDoServidor, { max: 1, onnotice: () => undefined });
   await adm.unsafe(`create database ${banco}`);
@@ -65,6 +69,7 @@ export async function provarCorridasDa0380(urlDoServidor: string, migracao: stri
     await a.unsafe(FORMA);
     let erroMigracao: string | null = null;
     await a.unsafe(migracao).catch((e: Error) => (erroMigracao = e.message));
+    if (depois && !erroMigracao) await a.unsafe(depois).catch((e: Error) => (erroMigracao = e.message));
     for (const s of [a, b]) await s.unsafe(`set deadlock_timeout = '200ms'`);
     const novo = async () => {
       const [{ id: c }] = await a.unsafe(`insert into public.contratos (status) values ('ativo') returning id`);

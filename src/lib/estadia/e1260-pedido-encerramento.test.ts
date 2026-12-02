@@ -42,7 +42,9 @@ function montar(o: { contrato?: string; pedido?: string } = {}) {
       { id: MORADOR, is_teste: false, role: null, qa_admin: false, qa_leitor: false },
     ],
     qa_entradas: [],
-    contratos: [{ id: C, tenant_id: MORADOR, status: o.contrato ?? "ativo", encerrado_em: null, properties: { owner_id: DONO }, contrato_blocos: [{ inicio: "2026-11-10", fim: "2027-02-09" }] }],
+    // E1289 (declarado): o contrato da massa nasce assinado pelas duas partes — sem as duas assinaturas, concluir cancela
+    // (e1289-cancelar-pela-equipe.test.ts); aqui prova-se o encerramento.
+    contratos: [{ id: C, tenant_id: MORADOR, status: o.contrato ?? "ativo", encerrado_em: null, assinado_proprietario_em: "2026-11-01T12:00:00.000Z", assinado_inquilino_em: "2026-11-01T12:00:00.000Z", properties: { owner_id: DONO }, contrato_blocos: [{ inicio: "2026-11-10", fim: "2027-02-09" }] }],
     contrato_encerramento_pedidos: [
       { id: P, contrato_id: C, pedido_por: MORADOR, papel: "inquilino", motivo: "acordo_entre_partes", texto: null, status: o.pedido ?? "aberto", criado_em: "2026-11-20T10:00:00.000Z", atualizado_em: "2026-11-20T10:00:00.000Z", resolvido_motivo: null, resolvido_em: null },
     ],

@@ -46,7 +46,10 @@ const FORMA_DE_ANTES = `
   create table public.contratos (
     id uuid primary key default gen_random_uuid(),
     status text not null default 'ativo' check (status in ('ativo','encerrado_em_acerto','concluido','encerrado_sem_renovacao','cancelado')),
-    encerrado_em timestamptz
+    encerrado_em timestamptz,
+    -- E1289 (P10): as duas assinaturas (assinadas por omissão), para a 0381 poder re-provar a 0380 sobre este banco.
+    assinado_proprietario_em timestamptz default now(),
+    assinado_inquilino_em timestamptz default now()
   );
   create table public.contrato_eventos (
     id uuid primary key default gen_random_uuid(),
@@ -97,14 +100,18 @@ const noBanco = (url: string, banco: string): string => {
 };
 
 /** Corre a 0380, o aplicar e o rollback (os arquivos de produção, sem mudar um carácter) num banco descartável. */
-export async function provarA0380(urlDoServidor: string, migracao: string, aplicar: string, rollback: string): Promise<ProvaDa0380> {
+/**
+ * `depois` (E1289, P10): uma migração seguinte (a 0381) corrida logo a seguir à 0380 — os casos D1–D4 e as permissões
+ * correm então sobre a função refeita (a 0381 re-prova a 0380). O reaplicar, o aplicar e o rollback continuam os da 0380.
+ */
+export async function provarA0380(urlDoServidor: string, migracao: string, aplicar: string, rollback: string, depois?: string): Promise<ProvaDa0380> {
   const banco = `prova_0380_${randomBytes(4).toString("hex")}`;
   const adm = postgres(urlDoServidor, { max: 1, onnotice: () => undefined });
   try {
     await adm.unsafe(`create database ${banco}`);
     const db = postgres(noBanco(urlDoServidor, banco), { max: 1, onnotice: () => undefined });
     try {
-      return await osCasos(db, migracao, aplicar, rollback);
+      return await osCasos(db, migracao, aplicar, rollback, depois);
     } finally {
       await db.end();
     }
@@ -114,7 +121,7 @@ export async function provarA0380(urlDoServidor: string, migracao: string, aplic
   }
 }
 
-async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): Promise<ProvaDa0380> {
+async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string, depois?: string): Promise<ProvaDa0380> {
   const tentar = async (texto: string, params: unknown[] = []): Promise<string | null> => {
     try {
       await db.unsafe(texto, params as never[]);
@@ -156,7 +163,7 @@ async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): 
   const ler = async (t: string) => JSON.stringify(await db.unsafe(`select to_jsonb(x) as l from public.${t} x order by id`));
   const pedidosAntes = await ler("contrato_encerramento_pedidos");
   const eventosAntes = await ler("contrato_eventos");
-  const erroMig = await tentar(mig);
+  const erroMig = (await tentar(mig)) ?? (depois ? await tentar(depois) : null);
   const pedidosDepois = JSON.parse(await ler("contrato_encerramento_pedidos")) as { l: Record<string, unknown> }[];
   const semColunasNovas = JSON.stringify(pedidosDepois.map((x) => ({ l: Object.fromEntries(Object.entries(x.l).filter(([k]) => k !== "resolvido_motivo" && k !== "resolvido_em")) })));
   const tmp = await contrato("cancelado");
