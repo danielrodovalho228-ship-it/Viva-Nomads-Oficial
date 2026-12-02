@@ -17,7 +17,7 @@
   Roda: node --test src/lib/data/e1229-anulacao.test.ts
 */
 import { register } from "node:module";
-import { test, beforeEach } from "node:test";
+import { test, beforeEach, mock } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -61,6 +61,8 @@ type Estado = {
   simulacao: boolean | "sem";
   /** E1244: a leitura dos perfis (is_teste) falha. */
   perfisFalham: boolean;
+  /** E1237: a leitura das notas do chamado falha. */
+  notasFalham: boolean;
   /** O contexto do chamado (o pedido nasce com o contrato do registro). */
   contexto: { tipo: string | null; id: string | null };
   updates: { tabela: string; valores: Record<string, unknown>; filtros: Record<string, unknown> }[];
@@ -129,6 +131,7 @@ function consulta(tabela: string, comoSessao: boolean) {
     if (tabela === "pagamentos_bloco") return { data: filtros.id === E.pg.id ? projetar(linhaPg(), sel) : null, error: null };
     if (tabela === "documentos_fiscais") return { data: E.doc && !E.doc.anulado_em ? E.doc : null, error: null };
     if (tabela === "chamados") return { data: filtros.numero_publico || filtros.id ? { id: CHAMADO, numero_publico: "CH-2026-000777", contexto_tipo: E.contexto.tipo, contexto_id: E.contexto.id, ...(E.simulacao === "sem" ? {} : { simulacao: E.simulacao }) } : null, error: null };
+    if (tabela === "chamado_mensagens" && E.notasFalham) return { data: null, error: { message: "falha simulada" } };
     if (tabela === "chamado_mensagens") {
       // Os filtros da leitura valem como no banco: autor e interno.
       const notas = [...(E.notaDoChamado ? [{ corpo: E.notaDoChamado, autor: E.notaAutor, interno: E.notaInterna }] : []), ...E.notasExtra];
@@ -197,6 +200,7 @@ function cenario(o: { tipo?: "aluguel" | "caucao"; confirmado?: boolean; anulado
     semDono: false,
     simulacao: false,
     perfisFalham: false,
+    notasFalham: false,
     contexto: o.contexto ?? { tipo: "contrato", id: CONTRATO },
     updates: [],
     inserts: [],
@@ -707,4 +711,41 @@ test("E1273 — com a resposta a falhar ao gravar, a anulação fica feita mas o
   assert.ok(chamadaDaFuncao(), "a anulação (dinheiro) foi feita");
   assert.equal(E.updates.filter((u) => u.tabela === "chamados" && u.valores.status === "resolvido").length, 0, "o chamado não resolve");
   assert.equal(E.inserts.filter((i) => i.tabela === "chamado_eventos" && i.linha.para === "resolvido").length, 0);
+});
+
+// E1236 (C, Central): a nota interna da anulação pela Central escrevia a data em UTC — perto da meia-noite de Brasília
+// marcava o dia seguinte. A data é a de Brasília da casa (hojeEmBrasilia), como no E1214.
+test("E1236 — a nota interna da anulação pela Central leva a data de Brasília (às 22:30 de 01/12 em Brasília, é 01/12)", async () => {
+  cenario({ confirmado: true, quem: EQUIPE, equipe: true });
+  mock.timers.enable({ apis: ["Date"], now: new Date("2026-12-02T01:30:00.000Z") });
+  try {
+    assert.equal((await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO })).ok, true);
+  } finally {
+    mock.timers.reset();
+  }
+  const nota = E.inserts.find((i) => i.tabela === "chamado_mensagens" && i.linha.interno === true && i.linha.autor === "admin")!.linha;
+  assert.match(String(nota.corpo), new RegExp(`^Registro REC-2026-000123 de R\\$.500 anulado pela Central em 2026-12-01\\. Motivo: ${MOTIVO}$`));
+});
+
+test("E1236 — a fonte: a nota usa hojeEmBrasilia, nunca o dia em UTC", () => {
+  const fonte = readFileSync(new URL("./anulacao-actions.ts", import.meta.url), "utf8");
+  assert.match(fonte, /anulado pela Central em \$\{hojeEmBrasilia\(\)\}\./);
+  assert.doesNotMatch(fonte, /toISOString\(\)\.slice\(0, 10\)/);
+});
+
+// E1237 (C, Estadia/Central): se a leitura das notas do chamado falhar, a ação respondia "Este chamado não é um pedido de
+// anulação de registro" — errado. A falha de leitura responde a mensagem de falha de leitura, e nada se anula.
+test("E1237 — a leitura das notas falha: a mensagem de falha de leitura, nunca 'não é um pedido'; nada muda", async () => {
+  cenario({ confirmado: true, quem: EQUIPE, equipe: true });
+  E.notasFalham = true;
+  const r = await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO });
+  assert.deepEqual(r, { ok: false, error: "Não foi possível ler o registro. Tente de novo em instantes." });
+  assert.equal(chamadaDaFuncao(), undefined, "nada se anula");
+  assert.equal(E.pg.anulado_em, null);
+  assert.equal(g.__e1229Respostas.length, 0);
+});
+
+test("E1237 — com a leitura a correr bem e sem nota de pedido, continua 'não é um pedido de anulação'", async () => {
+  cenario({ confirmado: true, quem: EQUIPE, equipe: true, nota: null });
+  assert.deepEqual(await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO }), { ok: false, error: "Este chamado não é um pedido de anulação de registro." });
 });
