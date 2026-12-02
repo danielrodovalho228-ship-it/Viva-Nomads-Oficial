@@ -63,6 +63,8 @@ type Estado = {
   perfisFalham: boolean;
   /** E1237: a leitura das notas do chamado falha. */
   notasFalham: boolean;
+  /** ORDEM-DUET 1639: a leitura do próprio chamado falha. */
+  chamadoFalha: boolean;
   /** O contexto do chamado (o pedido nasce com o contrato do registro). */
   contexto: { tipo: string | null; id: string | null };
   updates: { tabela: string; valores: Record<string, unknown>; filtros: Record<string, unknown> }[];
@@ -130,7 +132,9 @@ function consulta(tabela: string, comoSessao: boolean) {
     if (tabela === "qa_entradas") return { data: E.portaQa && filtros.usuario_id === EQUIPE ? [{ id: 1 }] : [], error: null };
     if (tabela === "pagamentos_bloco") return { data: filtros.id === E.pg.id ? projetar(linhaPg(), sel) : null, error: null };
     if (tabela === "documentos_fiscais") return { data: E.doc && !E.doc.anulado_em ? E.doc : null, error: null };
-    if (tabela === "chamados") return { data: filtros.numero_publico || filtros.id ? { id: CHAMADO, numero_publico: "CH-2026-000777", contexto_tipo: E.contexto.tipo, contexto_id: E.contexto.id, ...(E.simulacao === "sem" ? {} : { simulacao: E.simulacao }) } : null, error: null };
+    if (tabela === "chamados" && E.chamadoFalha) return { data: null, error: { message: "falha simulada" } };
+    // ORDEM-DUET 1639: só o chamado do cenário existe (um id desconhecido não encontra nada, como no banco).
+    if (tabela === "chamados") return { data: filtros.numero_publico || filtros.id === CHAMADO ? { id: CHAMADO, numero_publico: "CH-2026-000777", contexto_tipo: E.contexto.tipo, contexto_id: E.contexto.id, ...(E.simulacao === "sem" ? {} : { simulacao: E.simulacao }) } : null, error: null };
     if (tabela === "chamado_mensagens" && E.notasFalham) return { data: null, error: { message: "falha simulada" } };
     if (tabela === "chamado_mensagens") {
       // Os filtros da leitura valem como no banco: autor e interno.
@@ -201,6 +205,7 @@ function cenario(o: { tipo?: "aluguel" | "caucao"; confirmado?: boolean; anulado
     simulacao: false,
     perfisFalham: false,
     notasFalham: false,
+    chamadoFalha: false,
     contexto: o.contexto ?? { tipo: "contrato", id: CONTRATO },
     updates: [],
     inserts: [],
@@ -748,4 +753,18 @@ test("E1237 — a leitura das notas falha: a mensagem de falha de leitura, nunca
 test("E1237 — com a leitura a correr bem e sem nota de pedido, continua 'não é um pedido de anulação'", async () => {
   cenario({ confirmado: true, quem: EQUIPE, equipe: true, nota: null });
   assert.deepEqual(await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO }), { ok: false, error: "Este chamado não é um pedido de anulação de registro." });
+});
+
+// ORDEM-DUET 1639: a leitura do próprio chamado que falha responde a frase de falha de leitura (antes: "Chamado não
+// encontrado."); essa fica só para o chamado que não existe.
+test("1639-C — anulação: a leitura do chamado falha → a frase de falha de leitura; nada se anula", async () => {
+  cenario({ confirmado: true, quem: EQUIPE, equipe: true });
+  E.chamadoFalha = true;
+  assert.deepEqual(await anularRegistroPelaCentral({ chamadoId: CHAMADO, motivo: MOTIVO }), { ok: false, error: "Não foi possível ler o registro. Tente de novo em instantes." });
+  assert.equal(chamadaDaFuncao(), undefined);
+});
+
+test("1639-C — anulação: o chamado que não existe continua 'Chamado não encontrado.'", async () => {
+  cenario({ confirmado: true, quem: EQUIPE, equipe: true });
+  assert.deepEqual(await anularRegistroPelaCentral({ chamadoId: "99999999-9999-4999-8999-999999999999", motivo: MOTIVO }), { ok: false, error: "Chamado não encontrado." });
 });

@@ -9,8 +9,9 @@
   Roda: node --test src/lib/data/e1248-devolucao-maquina.test.ts
 */
 import { register } from "node:module";
-import { test, beforeEach } from "node:test";
+import { test, beforeEach, mock } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 
 register("./e1248-harness/loader.mjs", import.meta.url);
 const { criarBanco } = await import("../testes/banco-falso.ts");
@@ -1508,4 +1509,53 @@ test("E1273 — com a resposta a falhar ao gravar, a decisão fica gravada mas o
   assert.equal(acerto(id).central_decisao, "confirmada", "a decisão de dinheiro não se desfaz");
   assert.equal(chamadoDe(chamadoId).status, antes, "o chamado fica como estava, à vista na fila");
   assert.equal(eventosDe(chamadoId).filter((e) => e.acao === "status" && e.para === "resolvido").length, 0);
+});
+
+// ORDEM-DUET 1639 (as gémeas do E1236+E1237 na devolução da caução): a nota interna da decisão pela Central leva o dia
+// de Brasília; a leitura das notas ou do próprio chamado que falha responde a frase de falha de leitura e não decide
+// nada; "Chamado não encontrado." fica só para o chamado que não existe.
+const MSG_FALHA_LEITURA = "Não foi possível ler o registro. Tente de novo em instantes.";
+
+test("1639-D — a nota interna da decisão pela Central leva o dia de Brasília (às 22:30 em Brasília, ainda é o dia de Brasília)", async () => {
+  const { chamadoId } = await disputa();
+  // O próximo 01:30 UTC depois de agora: em Brasília ainda são 22:30 do dia anterior.
+  const agora = new Date();
+  const alvo = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), agora.getUTCDate(), 1, 30));
+  if (alvo.getTime() <= agora.getTime()) alvo.setUTCDate(alvo.getUTCDate() + 1);
+  const diaBrasilia = new Date(alvo.getTime() - 3 * 3600_000).toISOString().slice(0, 10);
+  assert.notEqual(diaBrasilia, alvo.toISOString().slice(0, 10), "o caso escolhido é o da virada");
+  mock.timers.enable({ apis: ["Date"], now: alvo });
+  try {
+    assert.equal((await decidir({ chamadoId, decisao: "confirmada" })).ok, true);
+  } finally {
+    mock.timers.reset();
+  }
+  const nota = db.banco.chamado_mensagens.find((n) => n.chamado_id === chamadoId && n.autor === "admin" && n.interno === true);
+  assert.match(String(nota?.corpo), new RegExp(`pela Central em ${diaBrasilia}\\.`), String(nota?.corpo));
+});
+
+test("1639-D — a fonte: a nota da decisão usa hojeEmBrasilia, nunca o dia em UTC", () => {
+  const fonte = readFileSync(new URL("./devolucao-caucao-actions.ts", import.meta.url), "utf8");
+  assert.match(fonte, /pela Central em \$\{hojeEmBrasilia\(agora\)\}\./);
+  assert.doesNotMatch(fonte, /toISOString\(\)\.slice\(0, 10\)/);
+});
+
+test("1639-N — a leitura das notas falha: a frase de falha de leitura, e nada se decide", async () => {
+  const { id, chamadoId } = await disputa();
+  db.falhas.add("chamado_mensagens:select");
+  assert.deepEqual(await decidir({ chamadoId, decisao: "confirmada" }), { ok: false, error: MSG_FALHA_LEITURA });
+  assert.equal(acerto(id).central_decisao ?? null, null, "nada decidido");
+  assert.equal(g.__e1248Respostas.length, 0);
+});
+
+test("1639-C — a leitura do próprio chamado falha: a frase de falha de leitura, e nada se decide", async () => {
+  const { id, chamadoId } = await disputa();
+  db.falhas.add("chamados:select");
+  assert.deepEqual(await decidir({ chamadoId, decisao: "confirmada" }), { ok: false, error: MSG_FALHA_LEITURA });
+  assert.equal(acerto(id).central_decisao ?? null, null, "nada decidido");
+});
+
+test("1639-C — o chamado que não existe continua 'Chamado não encontrado.'", async () => {
+  await disputa();
+  assert.deepEqual(await decidir({ chamadoId: "99999999-9999-4999-8999-999999999999", decisao: "confirmada" }), { ok: false, error: "Chamado não encontrado." });
 });
