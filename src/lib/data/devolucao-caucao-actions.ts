@@ -28,6 +28,7 @@ import { resolverAvisosDaReferencia } from "@/lib/notifications/avisos-servidor"
 import { brl, motivoSemProva, motivoValido, prazoDoAnexoTerminou, textoDecisaoConfirmada, textoDecisaoNaoConfirmada } from "@/lib/caucao/devolucao-maquina";
 import { AVISOS_DO_DONO_NA_DISPUTA, URL_DO_MORADOR, disputaAberta, enviarSemFalhar, lerAcerto, partesDoContrato, statusConfirmado, urlDoDono, valorDoAcerto } from "@/lib/caucao/devolucao-servidor";
 import { resolverChamadoPelaDecisao } from "@/lib/atendimento/resolver-chamado";
+import { hojeEmBrasilia } from "@/lib/datas-brasilia";
 
 type Res = { ok: true } | { ok: false; error: string };
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
@@ -154,9 +155,13 @@ export async function decidirDevolucaoPelaCentral(input: { chamadoId: string; de
   if (recusaDinheiro) return { ok: false, error: recusaDinheiro };
   if (input.decisao !== "confirmada" && input.decisao !== "nao_confirmada") return { ok: false, error: "Escolha a decisão." };
   if (!UUID_RE.test(input.chamadoId)) return { ok: false, error: "Chamado não encontrado." };
-  const { data: ch } = await admin.from("chamados").select("id, numero_publico, contexto_tipo, contexto_id, simulacao").eq("id", input.chamadoId).maybeSingle();
+  const { data: ch, error: erroChamado } = await admin.from("chamados").select("id, numero_publico, contexto_tipo, contexto_id, simulacao").eq("id", input.chamadoId).maybeSingle();
+  // ORDEM-DUET 1639/1640 (as gémeas do E1237): a leitura que falha — do chamado ou das notas — é falha de leitura, com a
+  // frase desta ação (a da devolução); nada se decide. "Chamado não encontrado." só para o chamado que não existe.
+  if (erroChamado) return { ok: false, error: MSG_SEM_LEITURA };
   if (!ch) return { ok: false, error: "Chamado não encontrado." };
-  const { data: notas } = await admin.from("chamado_mensagens").select("corpo, autor, interno").eq("chamado_id", ch.id).eq("autor", "sistema").eq("interno", true).order("criado_em", { ascending: true });
+  const { data: notas, error: erroNotas } = await admin.from("chamado_mensagens").select("corpo, autor, interno").eq("chamado_id", ch.id).eq("autor", "sistema").eq("interno", true).order("criado_em", { ascending: true });
+  if (erroNotas) return { ok: false, error: MSG_SEM_LEITURA };
   const ids = new Set(((notas ?? []) as { corpo: string }[]).map((n) => NOTA_DO_ACERTO.exec(String(n.corpo ?? "").trim())?.[1]?.toLowerCase()).filter((x): x is string => !!x));
   if (ids.size > 1) return { ok: false, error: "Este chamado tem mais de uma devolução; abra um chamado por devolução." };
   const [acertoId] = [...ids];
@@ -207,7 +212,7 @@ export async function decidirDevolucaoPelaCentral(input: { chamadoId: string; de
     autor: "admin",
     autor_id: user.id,
     interno: true,
-    corpo: `Devolução da caução de ${brl(valor)} ${input.decisao === "confirmada" ? "confirmada" : "não confirmada"} pela Central em ${agora.toISOString().slice(0, 10)}.${motivo ? ` Motivo: ${motivo}` : ""}`,
+    corpo: `Devolução da caução de ${brl(valor)} ${input.decisao === "confirmada" ? "confirmada" : "não confirmada"} pela Central em ${hojeEmBrasilia(agora)}.${motivo ? ` Motivo: ${motivo}` : ""}`,
   });
   // E1273: a resposta acima É a decisão ("vale" ou "não vale") — o chamado fica resolvido, sem aviso novo de resolvido.
   // ORDEM-DUET 1583: resolve SÓ se a resposta gravou. Se falhou, a decisão de dinheiro fica (não se desfaz), o chamado

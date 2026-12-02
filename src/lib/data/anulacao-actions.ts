@@ -24,6 +24,7 @@ import { formatBRLExato } from "@/lib/precos";
 import { componentesDoPagamento } from "@/lib/pagamento-componentes";
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
 import { resolverChamadoPelaDecisao } from "@/lib/atendimento/resolver-chamado";
+import { hojeEmBrasilia } from "@/lib/datas-brasilia";
 
 export type ResultadoAnulacao = { ok: true; pedido?: string; mensagem?: string } | { ok: false; error: string };
 
@@ -190,9 +191,13 @@ export async function anularRegistroPelaCentral(input: { chamadoId: string; moti
   const motivo = motivoValido(input.motivo);
   if (!motivo) return { ok: false, error: MSG_MOTIVO };
   if (!UUID_RE.test(input.chamadoId)) return { ok: false, error: "Chamado não encontrado." };
-  const { data: ch } = await admin.from("chamados").select("id, numero_publico, contexto_tipo, contexto_id, simulacao").eq("id", input.chamadoId).maybeSingle();
+  const { data: ch, error: erroChamado } = await admin.from("chamados").select("id, numero_publico, contexto_tipo, contexto_id, simulacao").eq("id", input.chamadoId).maybeSingle();
+  // ORDEM-DUET 1639: a leitura que falha é falha de leitura; "não encontrado" só para o chamado que não existe.
+  if (erroChamado) return { ok: false, error: MSG_SEM_LEITURA };
   if (!ch) return { ok: false, error: "Chamado não encontrado." };
-  const { data: notas } = await admin.from("chamado_mensagens").select("corpo, autor, interno").eq("chamado_id", ch.id).eq("autor", "sistema").eq("interno", true).order("criado_em", { ascending: true });
+  const { data: notas, error: erroNotas } = await admin.from("chamado_mensagens").select("corpo, autor, interno").eq("chamado_id", ch.id).eq("autor", "sistema").eq("interno", true).order("criado_em", { ascending: true });
+  // E1237: a leitura das notas que falha é falha de leitura — nunca "não é um pedido de anulação".
+  if (erroNotas) return { ok: false, error: MSG_SEM_LEITURA };
   // ORDEM-DUET-1177: todos os registros das notas do sistema; mais de um, recusa — um pedido por registro.
   const ids = new Set(((notas ?? []) as { corpo: string }[]).map((n) => NOTA_DO_PEDIDO.exec(String(n.corpo ?? "").trim())?.[1]?.toLowerCase()).filter((x): x is string => !!x));
   if (ids.size > 1) return { ok: false, error: "Este chamado tem mais de um registro; abra um pedido por registro." };
@@ -225,7 +230,7 @@ export async function anularRegistroPelaCentral(input: { chamadoId: string; moti
     autor: "admin",
     autor_id: user.id,
     interno: true,
-    corpo: `Registro ${registro} de ${formatBRLExato(totalDoRegistro(pg))} anulado pela Central em ${new Date().toISOString().slice(0, 10)}. Motivo: ${motivo}`,
+    corpo: `Registro ${registro} de ${formatBRLExato(totalDoRegistro(pg))} anulado pela Central em ${hojeEmBrasilia()}. Motivo: ${motivo}`, // E1236: o dia de Brasília, não o de UTC
   });
   // E1273: a resposta acima É a decisão — o chamado fica resolvido (sem aviso novo; a pessoa lê só a decisão).
   // ORDEM-DUET 1583: resolve SÓ se a resposta gravou. Se falhou, a decisão de dinheiro fica (não se desfaz), o chamado
