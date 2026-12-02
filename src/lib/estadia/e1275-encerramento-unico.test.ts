@@ -27,7 +27,8 @@ import { saidaDoContrato, prazosDaSaida } from "../caucao/prazos.ts";
 import { STATUS_CONTRATO_ENCERRADO } from "../fiscal/devolucao.ts";
 
 register(pathToFileURL("src/lib/estadia/e1275-harness/loader.mjs"));
-const RECUSA_QA = "A conta de QA só lê: esta ação é da conta da equipe.";
+// ORDEM-DUET 1634: a guarda de QA de três marcas corre de verdade (o dublê da guarda saiu do harness); a frase é a dela.
+const { MSG_QA_SEM_ENCERRAR: RECUSA_QA } = (await import("../qa/observador-regras.ts")) as unknown as { MSG_QA_SEM_ENCERRAR: string };
 
 const EQUIPE = "22222222-2222-4222-8222-222222222222";
 const QA = "99999999-9999-4999-8999-999999999999";
@@ -60,8 +61,8 @@ function montar(quem: string) {
       { id: DONO, is_teste: true, email: "dono@teste.invalid", full_name: "Dono QA", role: null },
       { id: MORADOR, is_teste: true, email: "morador@teste.invalid", full_name: "Morador QA", role: null },
       { id: REAL, is_teste: false, email: "real@x.com", full_name: "Pessoa Real", role: null },
-      { id: EQUIPE, is_teste: false, role: "admin" },
-      { id: QA, is_teste: false, role: "admin" },
+      { id: EQUIPE, is_teste: false, role: "admin", qa_admin: false, qa_leitor: false },
+      { id: QA, is_teste: false, role: "admin", qa_admin: true, qa_leitor: false },
     ],
     properties: [{ id: IMOVEL, title: "[TESTE QA] Apartamento", owner_id: DONO }],
     contratos: [contrato(C_TESTE, MORADOR), contrato(C_REAL, REAL)],
@@ -70,11 +71,11 @@ function montar(quem: string) {
     leads: [],
     documentos_inquilino: [],
     contrato_encerramento_pedidos: [],
+    qa_entradas: [],
   });
   const g = globalThis as Record<string, unknown>;
   g.__e1275Admin = db.admin;
   g.__e1275Sessao = quem;
-  g.__e1275Qa = QA;
   g.__e1275Docs = [];
   g.__e1275Efeitos = [];
   return { db, g, b: db.banco as Record<string, Linha[]> };
