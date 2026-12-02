@@ -4,7 +4,7 @@
   de cada projeto, lido pela API de gestão do Supabase, contra a constante da casa (TAMANHO_CODIGO). Nasceu do E1280:
   o projeto de testes gerava 8 dígitos e só se viu ao vivo.
     - testes: TESTE_SUPABASE_URL + TESTE_SUPABASE_ACCESS_TOKEN (os do semear-teste.yml);
-    - produção: PRODUCAO_SUPABASE_HOST (a variável do repositório, <ref>.supabase.co) + SUPABASE_ACCESS_TOKEN (o da
+    - produção: PRODUCAO_SUPABASE_HOST (a variável do repositório, <ref>.supabase.co ou db.<ref>.supabase.co — E1290) + SUPABASE_ACCESS_TOKEN (o da
       Action dos e-mails de conta). Nenhuma credencial nova; nunca o banco de produção.
   Só LÊ: um GET à config de Auth. Nunca imprime o token.
   Desvio em produção = alerta CRÍTICO, só uma linha de registo (::error title=CRÍTICO…), no máximo 1 por hora: se uma
@@ -17,6 +17,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { TAMANHO_CODIGO } from "../../src/lib/seguranca/codigo-acesso.ts";
 import { refDoProjeto } from "./auth-teste.mjs";
+import { refDoAnfitriao } from "./guarda-anfitriao.mjs";
 
 export const PASSO_PRODUCAO = "O código de acesso em produção";
 const UMA_HORA_MS = 3_600_000;
@@ -78,7 +79,8 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const erros = [];
   if (ambiente !== "teste" && ambiente !== "producao") erros.push("diga o ambiente: teste ou producao");
   const host = producao ? (process.env.PRODUCAO_SUPABASE_HOST ?? "").trim() : process.env.TESTE_SUPABASE_URL ?? "";
-  const ref = producao ? refDoProjeto(host ? `https://${host.replace(/^https?:\/\//, "")}` : "") : refDoProjeto(host);
+  // E1290: a referência do projeto de produção também da forma do anfitrião do banco ("db.<ref>.supabase.co").
+  const ref = producao ? refDoAnfitriao(host) : refDoProjeto(host);
   const token = (producao ? process.env.SUPABASE_ACCESS_TOKEN : process.env.TESTE_SUPABASE_ACCESS_TOKEN) ?? "";
   if (!erros.length) {
     if (!ref) erros.push(producao ? "falta PRODUCAO_SUPABASE_HOST (a variável do repositório, <ref>.supabase.co)" : "TESTE_SUPABASE_URL não é um endereço <ref>.supabase.co");
