@@ -191,7 +191,9 @@ export async function anularRegistroPelaCentral(input: { chamadoId: string; moti
   const motivo = motivoValido(input.motivo);
   if (!motivo) return { ok: false, error: MSG_MOTIVO };
   if (!UUID_RE.test(input.chamadoId)) return { ok: false, error: "Chamado não encontrado." };
-  const { data: ch } = await admin.from("chamados").select("id, numero_publico, contexto_tipo, contexto_id, simulacao").eq("id", input.chamadoId).maybeSingle();
+  const { data: ch, error: erroChamado } = await admin.from("chamados").select("id, numero_publico, contexto_tipo, contexto_id, simulacao").eq("id", input.chamadoId).maybeSingle();
+  // ORDEM-DUET 1639: a leitura que falha é falha de leitura; "não encontrado" só para o chamado que não existe.
+  if (erroChamado) return { ok: false, error: MSG_SEM_LEITURA };
   if (!ch) return { ok: false, error: "Chamado não encontrado." };
   const { data: notas, error: erroNotas } = await admin.from("chamado_mensagens").select("corpo, autor, interno").eq("chamado_id", ch.id).eq("autor", "sistema").eq("interno", true).order("criado_em", { ascending: true });
   // E1237: a leitura das notas que falha é falha de leitura — nunca "não é um pedido de anulação".
