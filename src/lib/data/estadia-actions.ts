@@ -28,8 +28,7 @@ import { hashResumo } from "@/lib/contrato-assinar";
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
 import { registrarDocumento } from "@/lib/fiscal/registro";
 import { linhaConferir, numeroAditivo } from "@/lib/fiscal/prefixos";
-import { fecharConferencia } from "@/lib/fiscal/conferencia-fechamento";
-import { cancelarProgramadas, reagendarProgramadas } from "@/lib/respostas/servidor";
+import { reagendarProgramadas } from "@/lib/respostas/servidor";
 import { aoEventoDaEstadia } from "@/lib/automacao/servidor";
 import { taxaDoDonoAgora, MSG_TAXA_SEM_LEITURA } from "@/lib/cobranca/taxa-servidor";
 import { ehAdmin } from "@/lib/data/admin-guard";
@@ -63,6 +62,7 @@ import {
   type PropostaAditivo,
 } from "@/lib/estadia/aditivo";
 import { consequenciasDoEncerramento, rotuloMotivo, validarPedidoEncerramento } from "@/lib/estadia/encerramento";
+import { encerrarContrato } from "@/lib/estadia/encerramento-servidor";
 import { saidaPeloFim } from "@/lib/texto-do-periodo";
 import {
   assinadoPelasDuas,
@@ -652,41 +652,7 @@ export async function pedirEncerramento(contratoId: string, motivo: string, text
   return { ok: true, valor: undefined };
 }
 
-/** Admin: conduzir ou concluir o pedido. Concluir encerra o contrato (acerto de saída) e emite "contrato_encerrado". */
-/**
- * Prompt 56: o encerramento concluído vira o ENC no registro único (hash do pedido e da conclusão), e a conferência de
- * saída aberta fecha junto, registrando quem não respondeu (sem janela automática nova na saída).
- */
-async function registrarEncerramento(
-  admin: SupabaseClient,
-  pedido: { id: string; contrato_id: string; papel: string; motivo: string; texto: string | null; criado_em: string },
-  adminId: string,
-): Promise<void> {
-  try {
-    const { data: c } = await admin.from("contratos").select("tenant_id, properties(owner_id)").eq("id", pedido.contrato_id).maybeSingle();
-    const ownerId = (c?.properties as unknown as { owner_id: string } | null)?.owner_id;
-    const concluidoEm = new Date().toISOString();
-    await registrarDocumento(admin, {
-      prefixo: "ENC",
-      tipo: "encerramento",
-      ref: { tabela: "contrato_encerramento_pedidos", id: pedido.id },
-      partes: [ownerId, c?.tenant_id as string | undefined],
-      emitidoPor: adminId,
-      conteudo: ({ numero }) =>
-        [
-          `Encerramento ${numero} · contrato ${numeroPublicoContrato(pedido.contrato_id)}`,
-          `Pedido por: ${pedido.papel === "proprietario" ? "proprietário" : "morador"} em ${pedido.criado_em}`,
-          `Motivo: ${rotuloMotivo(pedido.motivo)}${pedido.texto ? ` · ${pedido.texto}` : ""}`,
-          `Concluído pela equipe em ${concluidoEm}; contrato em acerto de saída.`,
-        ].join("\n"),
-    });
-    const { data: saida } = await admin.from("conferencias").select("id").eq("contrato_id", pedido.contrato_id).eq("tipo", "saida").is("fechada_em", null).maybeSingle();
-    if (saida) await fecharConferencia(admin, saida.id as string, "encerramento_concluido");
-  } catch (e) {
-    console.error("[encerramento] registro:", e instanceof Error ? e.message : e);
-  }
-}
-
+/** Admin: conduzir ou concluir o pedido. Concluir encerra o contrato pela função única (E1275: encerrarContrato). */
 const MSG_ENCERRAMENTO_SEM_LEITURA = "Não foi possível atualizar o pedido agora. Tente de novo em instantes.";
 
 export async function atualizarPedidoEncerramento(pedidoId: string, status: "em_conducao" | "concluido"): Promise<Res> {
@@ -712,13 +678,8 @@ export async function atualizarPedidoEncerramento(pedidoId: string, status: "em_
   if (erroTroca) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
   if (!trocou?.length) return { ok: false, erro: "Pedido não encontrado ou já concluído." };
   if (status === "concluido") {
-    await admin.from("contratos").update({ status: "encerrado_em_acerto", encerrado_em: new Date().toISOString() }).eq("id", pedido.contrato_id).eq("status", "ativo");
-    await evento(admin, pedido.contrato_id, user.id, "contrato_encerrado", { pedido: pedido.id });
-    await registrarEncerramento(admin, pedido, user.id);
-    // Prompt 38: a limpeza/lavanderia automática ainda não aceita é cancelada, com aviso ao parceiro.
-    await aoEventoDaEstadia(admin, pedido.contrato_id, { tipo: "contrato_encerrado" });
-    // Prompt 55-E2: contrato encerrado cancela as mensagens programadas que não saíram.
-    await cancelarProgramadas(admin, pedido.contrato_id, "contrato_encerrado");
+    // E1275: a função única — estado, hora, evento, ENC, conferência de saída, serviços e mensagens programadas.
+    await encerrarContrato(admin, { contratoId: pedido.contrato_id, adminId: user.id, pedido });
   }
   await logModeracao(supabase, user.id, status === "concluido" ? "concluir_encerramento" : "conduzir_encerramento", "contrato", pedido.contrato_id);
   revalidatePath("/admin/contratos/encerramentos");

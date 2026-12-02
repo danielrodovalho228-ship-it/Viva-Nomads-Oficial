@@ -187,8 +187,11 @@ test("32 convertido: aditivo ADn com o hash assinado, lista PRT com o código, e
   assert.match(e, /conteudo: \(\) => documentoDoAditivo\(a\)\.join\("\\n"\)/);
   assert.match(e, /prefixo: "PRT"/);
   assert.match(e, /Lista \$\{numero\} · \$\{linhaConferir\(SITE_URL, codigo\)\}/);
-  assert.match(e, /prefixo: "ENC"/);
-  assert.match(e, /fecharConferencia\(admin, saida\.id as string, "encerramento_concluido"\)/);
+  // E1275: o ENC e o fecho da conferência de saída vivem na função única de encerramento, que a ação chama.
+  const enc = ler("src/lib/estadia/encerramento-servidor.ts");
+  assert.match(e, /encerrarContrato\(admin, \{ contratoId: pedido\.contrato_id, adminId: user\.id, pedido \}\)/);
+  assert.match(enc, /prefixo: "ENC"/);
+  assert.match(enc, /fecharConferencia\(admin, saida\.id as string, "encerramento_concluido"\)/);
 });
 
 test("orçamento do parceiro: \"VN-SV-… · orçamento vN\" na tela do pedido, contando os envios", () => {
