@@ -5,7 +5,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { exigirAdminAal2 } from "@/lib/data/admin-guard";
-import { recusaObservador } from "@/lib/qa/observador";
+import { recusaQaNoEncerramento } from "@/lib/qa/conta-qa";
 import { encerrarContrato } from "@/lib/estadia/encerramento-servidor";
 import { ehAnuncioDeTeste } from "@/lib/data/anuncio-teste";
 import { planoDoProprietario } from "@/lib/data/plano-efetivo";
@@ -64,8 +64,9 @@ export async function novaJornadaDeTeste(input: { tenantId: string; propertyId: 
     data: { user },
   } = await sessao.auth.getUser();
   if (!user || !(await exigirAdminAal2(sessao, user.id))) return { ok: false, error: "Só admin." };
-  // E1275: a conta QA nunca encerra nada, em porta nenhuma — e esta ação encerra a jornada anterior. Recusa sempre.
-  const recusaQa = await recusaObservador(user.id);
+  // E1275: a conta QA nunca encerra nada, em porta nenhuma — e esta ação encerra a jornada anterior. Recusa sempre,
+  // pelas três marcas de QA (qa_admin, qa_leitor, porta de QA — ORDEM-DUET 1634).
+  const recusaQa = await recusaQaNoEncerramento(user.id);
   if (recusaQa) return { ok: false, error: recusaQa };
   const r = await jornada(admin, input, user.id);
   // Log na página (moderacao_log): criada / reaproveitada / erro, com a mensagem.
@@ -97,8 +98,9 @@ export async function encerrarJornadasDeTeste(): Promise<{ ok: true; encerrados:
     data: { user },
   } = await sessao.auth.getUser();
   if (!user || !(await exigirAdminAal2(sessao, user.id))) return { ok: false, error: "Só admin." };
-  // E1275: a conta QA nunca encerra nada, em porta nenhuma — e esta ação encerra a jornada anterior. Recusa sempre.
-  const recusaQa = await recusaObservador(user.id);
+  // E1275: a conta QA nunca encerra nada, em porta nenhuma — e esta ação encerra a jornada anterior. Recusa sempre,
+  // pelas três marcas de QA (qa_admin, qa_leitor, porta de QA — ORDEM-DUET 1634).
+  const recusaQa = await recusaQaNoEncerramento(user.id);
   if (recusaQa) return { ok: false, error: recusaQa };
   const { data: donos } = await admin.from("profiles").select("id").eq("is_teste", true);
   const idsDonos = ((donos ?? []) as { id: string }[]).map((d) => d.id);

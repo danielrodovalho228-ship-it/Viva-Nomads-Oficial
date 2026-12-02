@@ -8,6 +8,7 @@
 import { DIAS_POR_MES, datasDaEstadia } from "@/lib/contrato-blocos";
 import { after } from "next/server";
 import { recusaObservador } from "@/lib/qa/observador";
+import { recusaQaNoEncerramento } from "@/lib/qa/conta-qa";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -664,6 +665,11 @@ export async function atualizarPedidoEncerramento(pedidoId: string, status: "em_
     data: { user },
   } = await supabase.auth.getUser();
   if (!user || !(await ehAdmin(supabase, user.id))) return { ok: false, erro: "Só a equipe." };
+  // E1275 (ORDEM-DUET 1634): concluir encerra o contrato — a conta de QA nunca encerra, pelas três marcas.
+  if (status === "concluido") {
+    const recusaEncerrar = await recusaQaNoEncerramento(user.id);
+    if (recusaEncerrar) return { ok: false, erro: recusaEncerrar };
+  }
   // E477: conduzir/concluir encerra o contrato REAL; a conta observadora da QA só lê.
   const recusaQa = await recusaObservador(user.id);
   if (recusaQa) return { ok: false, erro: recusaQa };

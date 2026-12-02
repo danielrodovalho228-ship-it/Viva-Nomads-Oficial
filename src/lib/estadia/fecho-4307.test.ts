@@ -15,7 +15,8 @@ import assert from "node:assert/strict";
 import { register } from "node:module";
 import { pathToFileURL } from "node:url";
 import { criarBanco } from "../testes/banco-falso.ts";
-import { MSG_OBSERVADOR } from "../qa/observador-regras.ts";
+// ORDEM-DUET 1634 (declarado pela Code 2): a jornada passa à guarda de QA de três marcas, com a frase do encerramento.
+import { MSG_QA_SEM_ENCERRAR as MSG_OBSERVADOR } from "../qa/observador-regras.ts";
 
 register(pathToFileURL("src/lib/estadia/fecho-4307-harness/loader.mjs"));
 
