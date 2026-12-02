@@ -135,9 +135,10 @@ test("2. app: aceite da candidatura, aceite da proposta, 'Gerar contrato', renov
 
 test("2. Nova jornada de teste: encerra a jornada de teste anterior do anúncio (só is_teste) antes de criar", () => {
   const j = ler("./data/jornada-teste-actions.ts");
-  assert.ok(j.indexOf("encerrarJornadasAnteriores(admin, input.propertyId)") < j.indexOf('.from("leads")\n    .insert('));
+  assert.ok(j.indexOf("encerrarJornadasAnteriores(admin, input.propertyId, adminId)") < j.indexOf('.from("leads")\n    .insert('));
   assert.match(j, /filter\(\(p\) => p\.is_teste === true\)/);
-  assert.match(j, /status: "encerrado_sem_renovacao"/);
+  // E1275 (ORDEM-DUET 1629): encerra pela função única de encerramento (estado encerrado em acerto, como a porta normal).
+  assert.match(j, /encerrarContrato\(admin, \{ contratoId: c\.id, adminId \}\)/);
 });
 
 test("2. banco (0176): período por gatilho, EXCLUDE gist nos ativos, sobreposição de teste resolvida, conta real para", () => {

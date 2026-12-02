@@ -112,6 +112,23 @@ export function linhasSoLeitura(ehObservador: boolean, linhas: readonly LinhaDaT
  */
 export const MSG_QA_SEM_DINHEIRO = "Esta é uma conta de QA: ela não decide dinheiro na Central. A decisão fica para alguém da equipe.";
 
-export function decidirQaNoDinheiro(p: { qaAdmin: boolean; qaLeitor: boolean; entrouPelaPortaQa: boolean }): string | null {
-  return p.qaAdmin || p.qaLeitor || p.entrouPelaPortaQa ? MSG_QA_SEM_DINHEIRO : null;
+/**
+ * E1275 (ORDEM-DUET 1634): a conta de QA nunca encerra contratos, em porta nenhuma (a jornada de teste e a Central).
+ * A mesma regra de três marcas do dinheiro; o texto é genérico (aqui não é dinheiro).
+ */
+export const MSG_QA_SEM_ENCERRAR = "Esta é uma conta de QA: ela não encerra contratos. A decisão fica para alguém da equipe.";
+
+export interface MarcasQa {
+  qaAdmin: boolean;
+  qaLeitor: boolean;
+  entrouPelaPortaQa: boolean;
+}
+
+/** A regra única: qualquer das três marcas de QA recusa com a frase dada; sem nenhuma, segue. */
+export function decidirContaQa(p: MarcasQa, mensagem: string): string | null {
+  return p.qaAdmin || p.qaLeitor || p.entrouPelaPortaQa ? mensagem : null;
+}
+
+export function decidirQaNoDinheiro(p: MarcasQa): string | null {
+  return decidirContaQa(p, MSG_QA_SEM_DINHEIRO);
 }

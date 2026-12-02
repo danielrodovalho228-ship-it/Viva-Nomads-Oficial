@@ -23,7 +23,8 @@ test("a troca de status vale uma vez: sem a linha trocada, não encerra, não re
   assert.match(fn, /const \{ data: trocou, error: erroTroca \} = await admin\.from\("contrato_encerramento_pedidos"\)\.update\(\{ status, atualizado_em: new Date\(\)\.toISOString\(\) \}\)\.eq\("id", pedido\.id\)\.neq\("status", "concluido"\)\.select\("id"\);/);
   const guarda = fn.indexOf("if (erroTroca) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };");
   const corrida = fn.indexOf('if (!trocou?.length) return { ok: false, erro: "Pedido não encontrado ou já concluído." };');
-  const efeitos = fn.indexOf('.from("contratos").update(');
+  // E1275: os efeitos (contrato encerrado, evento, ENC, cancelamentos) correm todos dentro da função única encerrarContrato.
+  const efeitos = fn.indexOf("encerrarContrato(");
   assert.ok(guarda > 0 && corrida > 0 && guarda < efeitos && corrida < efeitos, "as guardas vêm antes de encerrar o contrato");
-  assert.ok(corrida < fn.indexOf("registrarEncerramento("));
+  assert.ok(efeitos > 0 && corrida < efeitos);
 });

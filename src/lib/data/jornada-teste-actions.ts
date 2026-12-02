@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { exigirAdminAal2 } from "@/lib/data/admin-guard";
+import { recusaQaNoEncerramento } from "@/lib/qa/conta-qa";
+import { encerrarContrato } from "@/lib/estadia/encerramento-servidor";
 import { ehAnuncioDeTeste } from "@/lib/data/anuncio-teste";
 import { planoDoProprietario } from "@/lib/data/plano-efetivo";
 import { COMISSAO_POR_PLANO } from "@/config/planos";
@@ -62,7 +64,11 @@ export async function novaJornadaDeTeste(input: { tenantId: string; propertyId: 
     data: { user },
   } = await sessao.auth.getUser();
   if (!user || !(await exigirAdminAal2(sessao, user.id))) return { ok: false, error: "Só admin." };
-  const r = await jornada(admin, input);
+  // E1275: a conta QA nunca encerra nada, em porta nenhuma — e esta ação encerra a jornada anterior. Recusa sempre,
+  // pelas três marcas de QA (qa_admin, qa_leitor, porta de QA — ORDEM-DUET 1634).
+  const recusaQa = await recusaQaNoEncerramento(user.id);
+  if (recusaQa) return { ok: false, error: recusaQa };
+  const r = await jornada(admin, input, user.id);
   // Log na página (moderacao_log): criada / reaproveitada / erro, com a mensagem.
   if (r.ok) {
     await logModeracao(
@@ -92,13 +98,17 @@ export async function encerrarJornadasDeTeste(): Promise<{ ok: true; encerrados:
     data: { user },
   } = await sessao.auth.getUser();
   if (!user || !(await exigirAdminAal2(sessao, user.id))) return { ok: false, error: "Só admin." };
+  // E1275: a conta QA nunca encerra nada, em porta nenhuma — e esta ação encerra a jornada anterior. Recusa sempre,
+  // pelas três marcas de QA (qa_admin, qa_leitor, porta de QA — ORDEM-DUET 1634).
+  const recusaQa = await recusaQaNoEncerramento(user.id);
+  if (recusaQa) return { ok: false, error: recusaQa };
   const { data: donos } = await admin.from("profiles").select("id").eq("is_teste", true);
   const idsDonos = ((donos ?? []) as { id: string }[]).map((d) => d.id);
   const { data: props } = idsDonos.length ? await admin.from("properties").select("id, title").in("owner_id", idsDonos) : { data: [] };
   const anuncios = ((props ?? []) as { id: string; title: string | null }[]).filter((p) => ehAnuncioDeTeste(p.title));
   let encerrados = 0;
   for (const a of anuncios) {
-    const n = await encerrarJornadasAnteriores(admin, a.id);
+    const n = await encerrarJornadasAnteriores(admin, a.id, user.id);
     if (n === null) return { ok: false, error: `Não foi possível encerrar as jornadas de "${a.title ?? "anúncio"}".` };
     encerrados += n;
   }
@@ -107,7 +117,7 @@ export async function encerrarJornadasDeTeste(): Promise<{ ok: true; encerrados:
   return { ok: true, encerrados, anuncios: anuncios.length };
 }
 
-async function jornada(admin: NonNullable<ReturnType<typeof createAdminClient>>, input: { tenantId: string; propertyId: string }): Promise<ResultadoJornada> {
+async function jornada(admin: NonNullable<ReturnType<typeof createAdminClient>>, input: { tenantId: string; propertyId: string }, adminId: string): Promise<ResultadoJornada> {
   const { data: imovel } = await admin.from("properties").select("id, title, owner_id").eq("id", input.propertyId).maybeSingle();
   if (!imovel || !ehAnuncioDeTeste(imovel.title as string)) return { ok: false, error: "Use um anúncio [TESTE QA]." };
   const { data: perfis } = await admin.from("profiles").select("id, is_teste, email, full_name").in("id", [input.tenantId, imovel.owner_id as string]);
@@ -139,7 +149,7 @@ async function jornada(admin: NonNullable<ReturnType<typeof createAdminClient>>,
   }
 
   // Encerra a jornada de teste anterior (contratos ativos do anúncio de teste com inquilino is_teste).
-  const encerrados = await encerrarJornadasAnteriores(admin, input.propertyId);
+  const encerrados = await encerrarJornadasAnteriores(admin, input.propertyId, adminId);
   if (encerrados === null) return { ok: false, error: "Não foi possível encerrar a jornada de teste anterior." };
 
   const plano = await planoDoProprietario(admin, imovel.owner_id as string);
@@ -174,19 +184,19 @@ async function jornada(admin: NonNullable<ReturnType<typeof createAdminClient>>,
   return { ok: true, reaproveitada: false, link: `/dashboard/fechamento?c=${lead.id}`, ...detalhe(lead.id as string, anuncio, inquilino, agora), contratosEncerrados: encerrados };
 }
 
-/** Contratos ativos do anúncio de teste cujo inquilino é conta de teste → encerrados. Devolve quantos (null = erro). */
-async function encerrarJornadasAnteriores(admin: NonNullable<ReturnType<typeof createAdminClient>>, propertyId: string): Promise<number | null> {
-  const { data: ativos } = await admin.from("contratos").select("id, tenant_id").eq("property_id", propertyId).eq("status", "ativo");
+/**
+ * Contratos ativos do anúncio de teste cujo inquilino é conta de teste → encerrados pela função ÚNICA de encerramento
+ * (E1275: o mesmo estado, hora, evento, ENC e cancelamentos da porta normal). Devolve quantos (null = erro de leitura).
+ */
+async function encerrarJornadasAnteriores(admin: NonNullable<ReturnType<typeof createAdminClient>>, propertyId: string, adminId: string): Promise<number | null> {
+  const { data: ativos, error } = await admin.from("contratos").select("id, tenant_id").eq("property_id", propertyId).eq("status", "ativo");
+  if (error) return null;
   const lista = (ativos ?? []) as { id: string; tenant_id: string }[];
   if (!lista.length) return 0;
-  const { data: perfis } = await admin.from("profiles").select("id, is_teste").in("id", [...new Set(lista.map((c) => c.tenant_id))]);
+  const { data: perfis, error: erroPerfis } = await admin.from("profiles").select("id, is_teste").in("id", [...new Set(lista.map((c) => c.tenant_id))]);
+  if (erroPerfis) return null;
   const teste = new Set(((perfis ?? []) as { id: string; is_teste: boolean | null }[]).filter((p) => p.is_teste === true).map((p) => p.id));
-  const ids = lista.filter((c) => teste.has(c.tenant_id)).map((c) => c.id);
-  if (!ids.length) return 0;
-  const { error } = await admin
-    .from("contratos")
-    .update({ status: "encerrado_sem_renovacao", encerrado_em: new Date().toISOString() })
-    .in("id", ids)
-    .eq("status", "ativo");
-  return error ? null : ids.length;
+  let encerrados = 0;
+  for (const c of lista.filter((x) => teste.has(x.tenant_id))) if (await encerrarContrato(admin, { contratoId: c.id, adminId })) encerrados++;
+  return encerrados;
 }

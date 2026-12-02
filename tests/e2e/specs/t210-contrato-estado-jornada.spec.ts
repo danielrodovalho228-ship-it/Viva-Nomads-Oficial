@@ -178,7 +178,8 @@ test.describe("T210 — estado real do contrato, Contratos do inquilino e jornad
       // Sem sobreposição (0176): a jornada de teste anterior do anúncio (contratos ativos, já assinados) fica encerrada.
       await expect(page.getByTestId("jornada-encerrados")).toContainText("encerrad");
       const { data: antigos } = await adm().from("contratos").select("status").in("id", [ids.contratoAntigo, ids.contratoNovo]);
-      expect(((antigos ?? []) as { status: string }[]).map((c) => c.status)).toEqual(["encerrado_sem_renovacao", "encerrado_sem_renovacao"]);
+      // E1275 (ORDEM-DUET 1629): a jornada encerra pela função única — o mesmo estado da porta normal, encerrado em acerto.
+      expect(((antigos ?? []) as { status: string }[]).map((c) => c.status)).toEqual(["encerrado_em_acerto", "encerrado_em_acerto"]);
       await page.screenshot({ path: `${SAIDA}/t210-admin-dados-de-teste-1280.png`, fullPage: true });
       // Idempotente: a jornada aberta (sem contrato) volta.
       await page.getByTestId("jornada-criar").click();
