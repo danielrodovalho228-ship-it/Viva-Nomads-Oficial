@@ -262,7 +262,7 @@ export async function carregarEstadia(contratoId: string, agora: Date = new Date
       .select("id, numero, status, resumo, mudancas, proposto_por, papel_proponente, expira_em, criado_em, assinado_em, contrato_aditivo_assinaturas(papel), contrato_aditivo_taxa(valor, base_texto)")
       .eq("contrato_id", c.id)
       .order("numero", { ascending: false }),
-    admin.from("contrato_encerramento_pedidos").select("id, motivo, status, criado_em, texto").eq("contrato_id", c.id).order("criado_em", { ascending: false }).limit(1).maybeSingle(),
+    admin.from("contrato_encerramento_pedidos").select("id, motivo, status, criado_em, texto").eq("contrato_id", c.id).in("status", ["aberto", "em_conducao", "concluido"]).order("criado_em", { ascending: false }).limit(1).maybeSingle(),
     admin.from("documentos_fiscais").select("id", { count: "exact", head: true }).eq("contrato_id", c.id).is("anulado_em", null),
     lerInstrucoes(admin, c),
     admin.from("profiles").select("full_name").eq("id", c.tenant_id).maybeSingle(),

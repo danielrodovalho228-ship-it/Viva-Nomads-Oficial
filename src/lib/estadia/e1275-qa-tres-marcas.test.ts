@@ -120,7 +120,9 @@ test("T4 — a conta da equipe encerra pelas três portas", async () => {
     const r = await porta(b);
     assert.equal(r.ok, true, `${nome}: ${JSON.stringify(r)}`);
     assert.equal(ct(b).status, "encerrado_em_acerto", nome);
-    assert.equal(b.contrato_eventos.length, 1, nome);
+    // E1260 (declarado): pelas portas da jornada, o pedido aberto do contrato fica sem efeito (o gatilho da 0380) — conta-se
+    // o encerramento, não todos os eventos.
+    assert.equal(b.contrato_eventos.filter((e) => e.tipo === "contrato_encerrado").length, 1, nome);
   }
 });
 

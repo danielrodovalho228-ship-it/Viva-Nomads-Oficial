@@ -5,7 +5,8 @@ import "server-only";
   conclusão do pedido de encerramento pela Central (atualizarPedidoEncerramento) e a jornada de teste do /admin (Nova
   jornada / Encerrar jornadas). Nenhuma porta copia as consequências.
   O que faz, só se o contrato ainda estiver ativo (a troca de estado vale UMA vez; sem ela, nada mais acontece):
-    - estado "encerrado_em_acerto" e a hora do encerramento (os prazos da caução contam daí — saidaDoContrato);
+    - estado "encerrado_em_acerto" e a hora do encerramento (os prazos da caução contam daí — saidaDoContrato), pela
+      função do banco encerrar_contrato (0380, E1260), que conclui o pedido na mesma transação;
     - o evento contrato_encerrado;
     - o ENC no registo único: ligado ao pedido, com o motivo; sem pedido (a jornada de teste), ligado ao contrato, com a
       linha "Encerrado pela equipe (jornada de teste)" — nada de requerente falso;
@@ -34,21 +35,25 @@ export interface PedidoEncerramento {
 export const LINHA_ENC_JORNADA_TESTE = "Encerrado pela equipe (jornada de teste)";
 
 /**
- * Encerra o contrato. Devolve true se o encerrou agora; false se já não estava ativo (ou a escrita falhou) — e então
- * nenhuma consequência corre.
+ * O resultado da função do banco encerrar_contrato (0380, E1260): 'encerrado' (o contrato encerrou agora e, com pedido,
+ * o pedido concluiu na mesma transação), 'sem_efeito' (o contrato já não estava ativo; com pedido, o pedido ficou sem
+ * efeito), 'ja_resolvido' (o pedido já não estava aberto nem em condução), 'nao_encontrado', ou 'erro' (a função falhou:
+ * nada mudou).
+ */
+export type ResultadoEncerramento = "encerrado" | "sem_efeito" | "ja_resolvido" | "nao_encontrado" | "erro";
+
+/**
+ * Encerra o contrato pela função do banco (a troca de estado vive lá, numa transação só, com o pedido — E1260). As
+ * consequências correm SÓ quando devolve 'encerrado'.
  */
 export async function encerrarContrato(
   admin: SupabaseClient,
   e: { contratoId: string; adminId: string; pedido?: PedidoEncerramento | null },
-): Promise<boolean> {
-  const agora = new Date().toISOString();
-  const { data: trocou, error } = await admin
-    .from("contratos")
-    .update({ status: "encerrado_em_acerto", encerrado_em: agora })
-    .eq("id", e.contratoId)
-    .eq("status", "ativo")
-    .select("id");
-  if (error || !trocou?.length) return false;
+): Promise<ResultadoEncerramento> {
+  const { data, error } = await admin.rpc("encerrar_contrato", { p_contrato: e.contratoId, p_pedido: e.pedido?.id ?? null });
+  if (error) return "erro";
+  const r = String(data) as ResultadoEncerramento;
+  if (r !== "encerrado") return ["sem_efeito", "ja_resolvido", "nao_encontrado"].includes(r) ? r : "erro";
   await admin
     .from("contrato_eventos")
     .insert({ contrato_id: e.contratoId, autor_id: e.adminId, tipo: "contrato_encerrado", dados: e.pedido ? { pedido: e.pedido.id } : { origem: "jornada_teste" } })
@@ -56,7 +61,7 @@ export async function encerrarContrato(
   await registrarEncerramento(admin, e.contratoId, e.pedido ?? null, e.adminId);
   await aoEventoDaEstadia(admin, e.contratoId, { tipo: "contrato_encerrado" });
   await cancelarProgramadas(admin, e.contratoId, "contrato_encerrado");
-  return true;
+  return "encerrado";
 }
 
 /**

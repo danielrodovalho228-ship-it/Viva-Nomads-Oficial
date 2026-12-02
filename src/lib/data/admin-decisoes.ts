@@ -84,12 +84,12 @@ async function correcoesSemDono(admin: Admin): Promise<ContagemDecisao> {
   return { n: linhas.length, detalhe: maisAntigo(linhas[0]?.criada_em) };
 }
 
-/** Encerramentos abertos ou em condução: os mesmos que /admin/contratos/encerramentos mostra para conduzir. */
+/** Encerramentos abertos ou em condução (E1260: o sem efeito e o arquivado saem): os que /admin/contratos/encerramentos mostra para conduzir. */
 async function encerramentosAbertos(admin: Admin): Promise<ContagemDecisao> {
   const { data, error } = await admin
     .from("contrato_encerramento_pedidos")
     .select("criado_em")
-    .neq("status", "concluido")
+    .in("status", ["aberto", "em_conducao"])
     .order("criado_em", { ascending: true })
     .limit(500);
   if (error) return { n: null };

@@ -89,7 +89,7 @@ type Unica = {
   encerrarContrato: (
     admin: unknown,
     e: { contratoId: string; adminId: string; pedido?: { id: string; contrato_id: string; papel: string; motivo: string; texto: string | null; criado_em: string } | null },
-  ) => Promise<boolean>;
+  ) => Promise<string>;
 };
 const jornada = async () => (await import("../data/jornada-teste-actions.ts")) as unknown as Jornada;
 const unica = async () => (await import("./encerramento-servidor.ts")) as unknown as Unica;
@@ -175,7 +175,9 @@ test("J5 — encerrar duas vezes não dá segundo evento nem segundo ENC", async
 test("F1 — pela Central, com pedido: o ENC continua ligado ao pedido e com o motivo", async () => {
   const { b, g, db } = montar(EQUIPE);
   const pedido = { id: PEDIDO, contrato_id: C_REAL, papel: "inquilino", motivo: "acordo_entre_partes", texto: null, criado_em: "2026-11-20T10:00:00.000Z" };
-  assert.equal(await (await unica()).encerrarContrato(db.admin, { contratoId: C_REAL, adminId: EQUIPE, pedido }), true);
+  // E1260 (declarado): o pedido existe no banco — a função do banco (0380) só conclui um pedido gravado, deste contrato.
+  b.contrato_encerramento_pedidos.push({ ...pedido, status: "aberto" });
+  assert.equal(await (await unica()).encerrarContrato(db.admin, { contratoId: C_REAL, adminId: EQUIPE, pedido }), "encerrado");
   assert.equal(ct(b, C_REAL).status, "encerrado_em_acerto");
   const docs = g.__e1275Docs as { ref: { tabela: string; id: string }; conteudo: string }[];
   assert.deepEqual(docs[0].ref, { tabela: "contrato_encerramento_pedidos", id: PEDIDO });
@@ -188,7 +190,8 @@ test("F1 — pela Central, com pedido: o ENC continua ligado ao pedido e com o m
 test("F2 — um contrato que já não está ativo não se encerra outra vez: nenhuma consequência", async () => {
   const { b, g, db } = montar(EQUIPE);
   Object.assign(ct(b, C_TESTE), { status: "encerrado_sem_renovacao", encerrado_em: "2026-11-30T03:00:00.000Z" });
-  assert.equal(await (await unica()).encerrarContrato(db.admin, { contratoId: C_TESTE, adminId: EQUIPE }), false);
+  // E1260 (declarado): o resultado nomeia o desfecho — sem efeito em vez de false.
+  assert.equal(await (await unica()).encerrarContrato(db.admin, { contratoId: C_TESTE, adminId: EQUIPE }), "sem_efeito");
   assert.equal(ct(b, C_TESTE).status, "encerrado_sem_renovacao");
   assert.equal(ct(b, C_TESTE).encerrado_em, "2026-11-30T03:00:00.000Z");
   assert.deepEqual(b.contrato_eventos, []);
@@ -202,6 +205,8 @@ test("P1 — os prazos da caução contam da hora do encerramento, igual nas dua
   const pelaJornada = ct(b1, C_TESTE);
   const { b: b2, db } = montar(EQUIPE);
   const pedido = { id: PEDIDO, contrato_id: C_TESTE, papel: "proprietario", motivo: "acordo_entre_partes", texto: null, criado_em: "2026-11-20T10:00:00.000Z" };
+  // E1260 (declarado): o pedido existe no banco — a função do banco (0380) só conclui um pedido gravado, deste contrato.
+  b2.contrato_encerramento_pedidos.push({ ...pedido, status: "aberto" });
   await (await unica()).encerrarContrato(db.admin, { contratoId: C_TESTE, adminId: EQUIPE, pedido });
   const pelaCentral = ct(b2, C_TESTE);
   for (const c of [pelaJornada, pelaCentral]) {
