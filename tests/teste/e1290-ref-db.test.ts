@@ -28,7 +28,9 @@ test("R1 — refDoAnfitriao: a referência do projeto, com ou sem o prefixo db."
   for (const v of ["prodref.supabase.co", "db.prodref.supabase.co", "https://db.prodref.supabase.co", "https://db.PRODREF.supabase.co:5432/", " db.prodref.supabase.co.\n", "postgres://db.prodref.supabase.co:5432/postgres", "https://prodref.supabase.co/rest/v1"]) {
     assert.equal(refDoAnfitriao!(v), "prodref", JSON.stringify(v));
   }
-  for (const v of ["", "   ", null, undefined, "supabase.co", "db.supabase.co", "prodref.supabase.com", "prodref.supabase.co.evil.com", "x.db.prodref.supabase.co", "::::"]) {
+  for (const v of ["", "   ", null, undefined, "supabase.co", "db.supabase.co", "prodref.supabase.com", "prodref.supabase.co.evil.com", "x.db.prodref.supabase.co", "::::",
+    // Apertado depois do produto (declarado — o mutante "qualquer prefixo" sobrevivia): só o prefixo db. conta.
+    "api.prodref.supabase.co", "dbx.prodref.supabase.co"]) {
     assert.equal(refDoAnfitriao!(v), null, JSON.stringify(v));
   }
 });
