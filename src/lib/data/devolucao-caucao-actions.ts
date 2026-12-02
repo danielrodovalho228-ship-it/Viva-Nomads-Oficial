@@ -40,8 +40,6 @@ const BUCKET = "conferencia";
 
 /** Texto aprovado (ORDEM-DUET 1359) */
 const MSG_SEM_LEITURA = "Não foi possível ler a devolução. Tente de novo em instantes.";
-/** ORDEM-DUET 1639: a frase da falha de leitura do chamado e das notas na decisão da Central (a mesma da anulação). */
-const MSG_FALHA_LEITURA_CENTRAL = "Não foi possível ler o registro. Tente de novo em instantes.";
 /** Texto aprovado (ORDEM-DUET 1359) */
 const MSG_SO_O_DONO = "Só o proprietário do imóvel anexa o comprovante.";
 /** Texto aprovado (ORDEM-DUET 1359) */
@@ -158,12 +156,12 @@ export async function decidirDevolucaoPelaCentral(input: { chamadoId: string; de
   if (input.decisao !== "confirmada" && input.decisao !== "nao_confirmada") return { ok: false, error: "Escolha a decisão." };
   if (!UUID_RE.test(input.chamadoId)) return { ok: false, error: "Chamado não encontrado." };
   const { data: ch, error: erroChamado } = await admin.from("chamados").select("id, numero_publico, contexto_tipo, contexto_id, simulacao").eq("id", input.chamadoId).maybeSingle();
-  // ORDEM-DUET 1639 (as gémeas do E1237): a leitura que falha — do chamado ou das notas — é falha de leitura, com a frase
-  // da anulação; nada se decide. "Chamado não encontrado." só para o chamado que não existe.
-  if (erroChamado) return { ok: false, error: MSG_FALHA_LEITURA_CENTRAL };
+  // ORDEM-DUET 1639/1640 (as gémeas do E1237): a leitura que falha — do chamado ou das notas — é falha de leitura, com a
+  // frase desta ação (a da devolução); nada se decide. "Chamado não encontrado." só para o chamado que não existe.
+  if (erroChamado) return { ok: false, error: MSG_SEM_LEITURA };
   if (!ch) return { ok: false, error: "Chamado não encontrado." };
   const { data: notas, error: erroNotas } = await admin.from("chamado_mensagens").select("corpo, autor, interno").eq("chamado_id", ch.id).eq("autor", "sistema").eq("interno", true).order("criado_em", { ascending: true });
-  if (erroNotas) return { ok: false, error: MSG_FALHA_LEITURA_CENTRAL };
+  if (erroNotas) return { ok: false, error: MSG_SEM_LEITURA };
   const ids = new Set(((notas ?? []) as { corpo: string }[]).map((n) => NOTA_DO_ACERTO.exec(String(n.corpo ?? "").trim())?.[1]?.toLowerCase()).filter((x): x is string => !!x));
   if (ids.size > 1) return { ok: false, error: "Este chamado tem mais de uma devolução; abra um chamado por devolução." };
   const [acertoId] = [...ids];

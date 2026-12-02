@@ -1514,7 +1514,8 @@ test("E1273 — com a resposta a falhar ao gravar, a decisão fica gravada mas o
 // ORDEM-DUET 1639 (as gémeas do E1236+E1237 na devolução da caução): a nota interna da decisão pela Central leva o dia
 // de Brasília; a leitura das notas ou do próprio chamado que falha responde a frase de falha de leitura e não decide
 // nada; "Chamado não encontrado." fica só para o chamado que não existe.
-const MSG_FALHA_LEITURA = "Não foi possível ler o registro. Tente de novo em instantes.";
+// ORDEM-DUET 1640 (ajustado depois do produto, declarado): a frase é a da falha de leitura desta ação, "ler a devolução".
+const MSG_FALHA_LEITURA = "Não foi possível ler a devolução. Tente de novo em instantes.";
 
 test("1639-D — a nota interna da decisão pela Central leva o dia de Brasília (às 22:30 em Brasília, ainda é o dia de Brasília)", async () => {
   const { chamadoId } = await disputa();
