@@ -44,6 +44,9 @@ declare
   v_pedido_contrato uuid;
   v_contrato_status text;
 begin
+  -- O contrato bloqueia PRIMEIRO, na mesma ordem do gatilho e do outro caminho (contrato → pedido): sem a inversão, a
+  -- conclusão pela Central e um update do contrato ao mesmo tempo não morrem por deadlock (fecho da Pista 3, PR 4310).
+  perform 1 from public.contratos where id = p_contrato for update;
   if p_pedido is not null then
     select status, contrato_id into v_pedido_status, v_pedido_contrato
       from public.contrato_encerramento_pedidos where id = p_pedido for update;
