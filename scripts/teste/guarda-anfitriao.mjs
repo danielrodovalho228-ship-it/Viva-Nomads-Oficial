@@ -11,7 +11,7 @@ export function normalizarAnfitriao(valor) {
   const s = String(valor ?? "").trim();
   if (!s) return null;
   try {
-    const h = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : `https://${s}`).hostname.toLowerCase();
+    const h = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(s) ? s : `https://${s}`).hostname.toLowerCase().replace(/\.+$/, "");
     return h || null;
   } catch {
     return null;
