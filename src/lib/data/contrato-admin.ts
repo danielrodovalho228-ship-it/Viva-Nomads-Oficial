@@ -8,6 +8,7 @@ import { rotuloBaseTaxa } from "@/lib/taxa-servico-base";
 import { assinaturasDoAdmin, type AssinaturaAdmin } from "@/lib/admin/assinaturas-admin";
 import { horaDeEntrada } from "@/lib/data/janela-conferencia";
 import { periodoDaEstadia, textoEntrada, textoSaida } from "@/lib/estadia/estadia";
+import { taxaACancelarDoContrato } from "@/lib/contrato/taxa-a-cancelar";
 
 /*
   Admin › contrato, só leitura (Prompt 35B, F5). A checagem de admin (ehAdmin, com AAL2) vem PRIMEIRO, dentro de
@@ -47,6 +48,8 @@ export interface ContratoAdminView {
   conferencias: ConferenciaAdmin[];
   /** A mesma montagem do pacote das partes (#901); a rota do admin acrescenta "Gerado pela equipe…". */
   provas: DadosProvas;
+  /** E1289 (acréscimo T): a taxa pendente/vencida de um contrato cancelado sem as duas assinaturas (o botão "Cancelar a cobrança da taxa"); null = nada a cancelar. */
+  taxaACancelar: "pendente" | "vencido" | null;
 }
 
 /**
@@ -177,6 +180,7 @@ export async function carregarContratoAdmin(contratoId: string): Promise<Contrat
     periodo: { entrada: textoEntrada(periodo), saida: textoSaida(periodo) },
     conferencias,
     provas,
+    taxaACancelar: await taxaACancelarDoContrato(admin, contratoId),
   };
 }
 

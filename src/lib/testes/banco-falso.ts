@@ -357,6 +357,28 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       (banco.contrato_eventos ??= []).push({ id: globalThis.crypto.randomUUID(), contrato_id: c.id, tipo: "contrato_cancelado", autor_id: a.p_autor ?? null, dados: { motivo, pedido: a.p_pedido ?? null }, criado_em: agora });
       return { data: "cancelado", error: null };
     },
+    // E1289 (0382, acréscimo T): o gémeo de cancelar_taxa_de_cancelado — uma escrita só, com o filtro do estado
+    // (pendente ou vencido) na própria escrita; a paga nunca é tocada; só o cancelado sem as duas assinaturas; o evento.
+    cancelar_taxa_de_cancelado: (a) => {
+      if (!["equipe", "rotina", "central"].includes(String(a.p_origem))) return { data: null, error: { code: "22023", message: "cancelar_taxa_de_cancelado: origem inválida" } };
+      const c = (banco.contratos ?? []).find((x) => x.id === a.p_contrato);
+      if (!c) return { data: "nao_encontrado", error: null };
+      if (c.status !== "cancelado") return { data: "nao_cancelado", error: null };
+      if (c.assinado_proprietario_em != null && c.assinado_inquilino_em != null) return { data: "assinado", error: null };
+      const daTaxa = (x: Linha) => x.tipo === "comissao" && x.lead_id != null && x.lead_id === c.lead_id && (x.proposta_id ?? null) === (c.proposta_id ?? null);
+      const taxas = (banco.cobrancas_fechamento ?? []).filter(daTaxa);
+      const aberta = taxas.find((x) => x.status === "pendente" || x.status === "vencido");
+      if (aberta) {
+        const agora = new Date().toISOString();
+        const de = aberta.status;
+        Object.assign(aberta, { status: "cancelado", cancelada_em: agora, cancelada_de: de });
+        (banco.contrato_eventos ??= []).push({ id: globalThis.crypto.randomUUID(), contrato_id: c.id, tipo: "taxa_cancelada", autor_id: a.p_autor ?? null, dados: { cobranca: aberta.id, de, origem: a.p_origem }, criado_em: agora });
+        return { data: "cancelada", error: null };
+      }
+      if (taxas.some((x) => x.status === "pago")) return { data: "paga", error: null };
+      if (taxas.some((x) => x.status === "cancelado")) return { data: "ja_cancelada", error: null };
+      return { data: "sem_taxa", error: null };
+    },
     arquivar_pedidos_encerramento_parados: (a) => {
       const limite = Date.parse(String(a.p_agora)) - 90 * 86_400_000;
       let n = 0;

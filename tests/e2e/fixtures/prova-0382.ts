@@ -265,7 +265,9 @@ async function osCasos(db: postgres.Sql, b: postgres.Sql, m: { m0377: string; m0
 
 const SEM_PERMISSAO = /permission denied/;
 const SEM_DEADLOCK = (s: string) => !/deadlock|erro/.test(s);
-const iguais = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+// O jsonb do Postgres reordena as chaves: compara-se o conteúdo, com as chaves por ordem (corrigido depois do produto, declarado).
+const ordenado = (v: unknown): unknown => (v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.entries(v as Record<string, unknown>).sort(([a], [b]) => a.localeCompare(b)).map(([k, x]) => [k, ordenado(x)])) : v);
+const iguais = (a: unknown, b: unknown) => JSON.stringify(ordenado(a)) === JSON.stringify(ordenado(b));
 
 /** Os casos e o que se espera de cada um (o mesmo quadro corre no laboratório, pela T1836, e no corredor local). */
 export function conferir(p: ProvaDa0382): [string, boolean][] {

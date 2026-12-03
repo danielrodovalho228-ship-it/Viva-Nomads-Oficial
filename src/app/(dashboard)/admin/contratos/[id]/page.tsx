@@ -13,6 +13,7 @@ import { refContratoVN } from "@/lib/fiscal/fila-falhas";
 import { fmtReais } from "@/lib/admin/visao-geral";
 import { dataHoraBRT } from "@/lib/datas-brasilia";
 import { TEXTO_SEM_HASH } from "@/lib/admin/assinaturas-admin";
+import { CancelarTaxa } from "./cancelar-taxa";
 
 export const metadata = { title: "Contrato — Admin", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -64,6 +65,13 @@ export default async function AdminContratoPage({ params }: { params: Promise<{ 
           <Download className="h-4 w-4" /> Baixar pacote de provas
         </a>
       </Panel>
+
+      {/* E1289 (acréscimo T): o contrato cancelado sem as duas assinaturas com a taxa ainda por cancelar (a linha da Central). */}
+      {c.taxaACancelar && (
+        <Panel className="mb-4" title="Taxa a cancelar">
+          <CancelarTaxa contratoId={id} status={c.taxaACancelar} />
+        </Panel>
+      )}
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel title="Resumo e assinaturas" data-testid="admin-contrato-resumo">

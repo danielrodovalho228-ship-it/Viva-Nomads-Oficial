@@ -20,9 +20,10 @@ export const FILTROS_CENTRAL = [
   // rotina de hora a hora o abre.
   { chave: "devolucao_sem_atendimento", rotulo: "Contestação de devolução sem atendimento", lado: "equipe" },
   // E1283 (lotes 60 e 62): o contrato não assinado com a entrada passada e dinheiro (não é cancelado: a equipe trata), e
-  // a taxa de serviço pendente ou vencida de um contrato cancelado (a equipe não a cancela nem a cobra).
+  // a taxa de serviço pendente ou vencida de um contrato cancelado sem as duas assinaturas: "taxas a cancelar" (E1289,
+  // acréscimo T — a cobrança cancela-se; a linha mostra só a que falhou ao cancelar).
   { chave: "contrato_nao_assinado_com_pagamento", rotulo: "Contrato não assinado com pagamento registrado", lado: "equipe" },
-  { chave: "taxa_em_aberto_contrato_cancelado", rotulo: "Taxa de serviço em aberto de um contrato cancelado", lado: "equipe" },
+  { chave: "taxa_em_aberto_contrato_cancelado", rotulo: "Taxa a cancelar de um contrato cancelado", lado: "equipe" },
   { chave: "conforto_abertas", rotulo: "\"Não confere\" abertos", lado: "proprietario" },
   { chave: "adequacoes", rotulo: "Adequações vencendo ou vencidas", lado: "proprietario" },
   { chave: "confirmacoes_48h", rotulo: "Confirmações de 48 h do morador", lado: "morador" },

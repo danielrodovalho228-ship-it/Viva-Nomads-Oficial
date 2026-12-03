@@ -23,6 +23,7 @@ import { numeroPublicoContrato } from "@/lib/contrato-ref";
 import { rotuloMotivo, textoCanceladoPelaEquipe } from "@/lib/estadia/encerramento";
 import { notify } from "@/lib/notifications";
 import { ASSUNTO_CONTRATO_CANCELADO } from "@/lib/contrato/contrato-morto";
+import { cancelarTaxaDeCancelado } from "@/lib/contrato/contrato-morto-servidor";
 
 export interface PedidoEncerramento {
   id: string;
@@ -83,6 +84,9 @@ export async function cancelarContratoPelaEquipe(
   if (error) return "erro";
   const r = String(data) as ResultadoCancelamento;
   if (r !== "cancelado") return ["com_dinheiro", "assinado", "nao_ativo", "ja_resolvido", "nao_encontrado"].includes(r) ? r : "erro";
+  // E1289 (acréscimo T, 0382): a taxa do contrato cancelado sem as duas assinaturas não se cobra — a cobrança em aberto
+  // cancela-se. Uma falha não desfaz o cancelamento: o contrato fica na linha "taxas a cancelar" da Central.
+  await cancelarTaxaDeCancelado(admin, { contratoId: e.contratoId, autorId: e.adminId, origem: "equipe" });
   // O motivo fica "contrato_encerrado": o check da 0230 (motivo_cancelamento) não aceita "contrato_cancelado" (Dúvida no PR).
   await cancelarProgramadas(admin, e.contratoId, "contrato_encerrado");
   if (e.avisar) await avisarCanceladoPelaEquipe(admin, e.contratoId);
