@@ -3,7 +3,6 @@
 import { useState } from "react";
 import {
   FILTROS_PAINEL_VAZIOS,
-  OPCOES_ESTADIA,
   OPCOES_PORTE_PET,
   OPCOES_QUARTOS,
   rotuloMostrar,
@@ -44,9 +43,9 @@ import { ROTULO_FILTRO_NOTA_LOCACAO } from "@/lib/fiscal/nota-locacao";
  *   - "Limpar tudo" = botão de contorno (secundário), ao lado do "Mostrar N imóveis" (E105: como texto, o Daniel não
  *     achou).
  *
- * E105 (regra E50, cada conteúdo num lugar só): Preço, Tipo, Nível e a data (com "datas flexíveis") têm pílula na linha
- * de cima e moram SÓ lá; a folha fica com o que não tem pílula — Quartos, Estadia, Do seu jeito, Internet, Contrato e
- * Comodidades. O rascunho continua carregando os filtros das pílulas (a contagem e o "Mostrar N" respeitam todos).
+ * E105 (regra E50, cada conteúdo num lugar só): Preço, Tipo, Nível e as datas (a entrada, "datas flexíveis" e — desde o
+ * I1 — a duração da estadia) têm pílula na linha de cima e moram SÓ lá; a folha fica com o que não tem pílula — Quartos,
+ * Do seu jeito, Internet, Contrato e Comodidades. O rascunho continua carregando os filtros das pílulas (a contagem e o "Mostrar N" respeitam todos).
  */
 export function FolhaFiltros({
   inicial,
@@ -135,13 +134,6 @@ export function FolhaFiltros({
         <Grupo titulo="Quartos">
           {OPCOES_QUARTOS.map((o) => (
             <ChipFaceta key={o.valor} f={facetaUnica(contar, rascunho, "minBedrooms", o.valor)} ativo={rascunho.minBedrooms === o.valor} onClick={() => alterna("minBedrooms", o.valor)} testId={`faceta-quartos-${o.valor}`}>
-              {o.rotulo}
-            </ChipFaceta>
-          ))}
-        </Grupo>
-        <Grupo titulo="Estadia" testId="painel-estadia">
-          {OPCOES_ESTADIA.map((o) => (
-            <ChipFaceta key={o.valor} f={facetaUnica(contar, rascunho, "periodo", o.valor)} ativo={rascunho.periodo === o.valor} onClick={() => alterna("periodo", o.valor)} testId={`faceta-estadia-${o.valor}`}>
               {o.rotulo}
             </ChipFaceta>
           ))}

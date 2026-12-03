@@ -215,7 +215,8 @@ test.describe("T244 — Fundação visual (Prompt 40)", () => {
         await expect(folha.getByTestId("limpar-tudo")).toHaveCSS("border-top-style", "solid");
         for (const proibido of ["Ambos", "Indiferente", "Tanto faz", "Qualquer"]) await expect(folha.getByRole("button", { name: proibido, exact: true })).toHaveCount(0);
         await page.screenshot({ path: `${SAIDA}/t244-buscar-folha-${largura}.png` });
-        await folha.getByTestId("painel-estadia").screenshot({ path: `${SAIDA}/t244-buscar-chips-${largura}.png` });
+        // I1: a Estadia saiu da folha (mora na pílula Datas); o print dos chips passa a ser o grupo "Quartos".
+        await folha.getByText("Quartos", { exact: true }).locator("xpath=..").screenshot({ path: `${SAIDA}/t244-buscar-chips-${largura}.png` });
         await semRolagemLateral(page);
       });
 

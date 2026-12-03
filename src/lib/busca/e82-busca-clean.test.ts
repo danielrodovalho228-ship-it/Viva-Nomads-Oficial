@@ -33,9 +33,9 @@ test("pílula ativa mostra o valor; inativa, o rótulo", () => {
   assert.equal(valorDaPilula("tipo", { ...f, tipo: "apartamento" }, {}), "Apartamento");
   assert.equal(valorDaPilula("nivel", { ...f, nivelMin: "conforto" }, {}), "Conforto+");
   assert.equal(valorDaPilula("nivel", { ...f, nivelMin: "premium" }, {}), "Premium");
-  // E105: o período da estadia mora só no "Mais filtros" — a pílula Datas mostra só a entrada.
-  assert.equal(valorDaPilula("datas", { ...f, entrada: "2026-11-05", periodo: 120 }, {}), "Entrada 05/11");
-  assert.equal(valorDaPilula("datas", { ...f, periodo: 120 }, {}), null);
+  // I1 (substitui o E105): a pílula Datas diz o período inteiro — a entrada e a duração escolhida.
+  assert.equal(valorDaPilula("datas", { ...f, entrada: "2026-11-05", periodo: 120 }, {}), "Entrada 05/11 · 3–4 meses");
+  assert.equal(valorDaPilula("datas", { ...f, periodo: 120 }, {}), "3–4 meses");
   assert.equal(valorDaPilula("local", f, { local: "  Uberlândia " }), "Uberlândia");
   // Local é ÚNICO: com "Perto de", a mesma pílula mostra o destino (sem segundo cartão de destino na página).
   // E921: o destino sozinho ordena (não filtra) — o rótulo diz isso; "até N min" filtra.
@@ -78,19 +78,26 @@ test("E82-A: a folha de filtros recomeça com os filtros da URL, mesmo aberta an
   assert.match(busca, /<FolhaFiltros\s+key=\{JSON\.stringify\(filtrosPainel\)\}\s+inicial=\{filtrosPainel\}/);
 });
 
-test("E82-A: 'Mais filtros' conta os filtros que só existem na folha (Estadia e Pronto para Morar inclusive)", () => {
+test("E82-A: 'Mais filtros' conta os filtros que só existem na folha (Pronto para Morar inclusive)", () => {
   const conta = busca.slice(busca.indexOf("const secundariosAtivos"), busca.indexOf("comodidades.length;", busca.indexOf("const secundariosAtivos")));
-  assert.match(conta, /\(maxPeriod \? 1 : 0\)/);
+  // ASSERÇÃO ALTERADA (I1, opção (a) do coordenador): a Estadia saiu da folha para a pílula Datas — deixa de contar aqui.
+  assert.doesNotMatch(conta, /maxPeriod/);
   assert.match(conta, /readyToLiveOnly/);
 });
 
-test("E105: cada filtro num lugar só — Preço, Tipo, Nível e a data nas pílulas; o resto no 'Mais filtros'", () => {
+test("E105: cada filtro num lugar só — Preço, Tipo, Nível e as datas (entrada e duração) nas pílulas; o resto no 'Mais filtros'", () => {
   const folha = ler("components/busca/painel-filtros-celular.tsx");
   const semComentario = fonteSemComentarios(folha);
-  for (const fora of [/Preço por mês/, /Tipo de imóvel/, /Nível a partir de/, /Entrada em/, /OPCOES_PRECO|OPCOES_TIPO|NIVEIS/]) assert.doesNotMatch(semComentario, fora, String(fora));
-  for (const fica of ["Quartos", "Estadia", "Do seu jeito", "Contrato", "Comodidades"]) assert.match(folha, new RegExp(`titulo="${fica}"`), fica);
-  // A pílula Datas não repete o período da estadia (mora na seção "Estadia" da folha).
-  assert.doesNotMatch(barra, /Período da estadia|OPCOES_ESTADIA/);
+  // ASSERÇÃO ALTERADA (I1, opção (a) do coordenador, 03/12): a duração da estadia passou da folha para a pílula Datas.
+  // A regra do E105 continua — um sítio só —, agora com o sítio novo: SÓ na pílula Datas, nunca na folha.
+  for (const fora of [/Preço por mês/, /Tipo de imóvel/, /Nível a partir de/, /Entrada em/, /OPCOES_PRECO|OPCOES_TIPO|NIVEIS/, /OPCOES_ESTADIA/, /titulo="Estadia"/, /"periodo", o\.valor/]) assert.doesNotMatch(semComentario, fora, String(fora));
+  for (const fica of ["Quartos", "Do seu jeito", "Contrato", "Comodidades"]) assert.match(folha, new RegExp(`titulo="${fica}"`), fica);
+  // A duração mora só na pílula Datas: uma lista de opções, dentro do painel "datas".
+  const barraSem = fonteSemComentarios(barra);
+  assert.equal((barraSem.match(/OPCOES_ESTADIA\.map/g) ?? []).length, 1);
+  const datas = barraSem.slice(barraSem.indexOf('aberto === "datas"'), barraSem.indexOf('aberto === "local"'));
+  assert.match(datas, /OPCOES_ESTADIA\.map/);
+  assert.doesNotMatch(fonteSemComentarios(busca), /OPCOES_ESTADIA/);
   for (const id of ["tipo", "preco", "nivel"]) assert.match(barra, new RegExp(`aberto === "${id}"`), id);
   // "Mais filtros (N)" conta só o que mora na folha.
   const conta = busca.slice(busca.indexOf("const secundariosAtivos"), busca.indexOf("comodidades.length;", busca.indexOf("const secundariosAtivos")));
