@@ -12,7 +12,7 @@ import { textoEmail } from "@/lib/notifications/texto-seguro";
 import { SITE_URL } from "@/lib/site";
 import { createHash } from "node:crypto";
 import { enviarCodigoPorEmail } from "@/lib/auth/codigo-por-email";
-import { TEXTO_VALIDADE_CODIGO, avaliarEnvioCodigo } from "@/lib/seguranca/codigo-acesso";
+import { TAMANHO_CODIGO, TEXTO_VALIDADE_CODIGO, avaliarEnvioCodigo } from "@/lib/seguranca/codigo-acesso";
 import { calcularPrazos, frasePrazo, prazoPrometido, type Prioridade, type UrgenciaManutencao } from "@/config/atendimento";
 import { prontidaoDosImoveis } from "@/lib/anuncio/prontidao-servidor";
 import { atenderViva, maisUrgente, type ChamarModelo, type Ferramentas, type ResultadoViva } from "@/lib/atendimento/viva-motor";
@@ -229,7 +229,7 @@ export function ferramentasReais(admin: Admin, c: ChamadoViva, agora: Date): Fer
       const ok = await enviarCodigoPorEmail(admin, email, false, userId);
       await registrarAcaoViva(admin, c, "viva_codigo_acesso", ok ? "código enviado ao e-mail cadastrado da conta" : "falhou");
       return ok
-        ? { conteudo: `Código de acesso enviado para o e-mail cadastrado na conta. É só digitar os 6 dígitos na tela Entrar; ele vale por ${TEXTO_VALIDADE_CODIGO}.` }
+        ? { conteudo: `Código de acesso enviado para o e-mail cadastrado na conta. É só digitar os ${TAMANHO_CODIGO} dígitos na tela Entrar; ele vale por ${TEXTO_VALIDADE_CODIGO}.` }
         : { conteudo: "Não consegui enviar o código agora.", erro: true };
     },
     enviar_link_redefinir_senha: async () => {

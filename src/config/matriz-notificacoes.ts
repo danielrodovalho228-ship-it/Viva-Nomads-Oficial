@@ -205,6 +205,8 @@ export const MATRIZ_NOTIFICACOES = {
   chamado_equipe: { categoria: "outros", papeis: ["admin"], canais: TODOS_OS_CANAIS },
   alerta_backup_falhou: { categoria: "outros", papeis: ["admin"], canais: TODOS_OS_CANAIS },
   alerta_email_falhou: { categoria: "outros", papeis: ["admin"], canais: ["push", "central"] },
+  // E1287: o código de acesso saiu com o comprimento errado (o envio pela Viva parou) — só push e central.
+  alerta_codigo_comprimento: { categoria: "outros", papeis: ["admin"], canais: ["push", "central"] },
   vistoria_sem_avaliador: { categoria: "outros", papeis: ["admin"], canais: SEM_PUSH },
   // 63-B: tentativa de conectar um LinkedIn que já está em outra conta (sinal ao atendimento, sem expor quem).
   linkedin_ja_conectado: { categoria: "outros", papeis: ["admin"], canais: SEM_PUSH },
@@ -257,7 +259,7 @@ export const MATRIZ_NOTIFICACOES = {
 } as const satisfies Record<EventoNotificacao, LinhaMatriz>;
 
 /** Prompt 44 (item 3): alertas da equipe que vão por push (documento na fila, chamado P1/P2, cópia noturna, e-mail). */
-export const ALERTAS_OPERACIONAIS_COM_PUSH = ["documento_recebido", "chamado_equipe", "alerta_backup_falhou", "alerta_email_falhou"] as const;
+export const ALERTAS_OPERACIONAIS_COM_PUSH = ["documento_recebido", "chamado_equipe", "alerta_backup_falhou", "alerta_email_falhou", "alerta_codigo_comprimento"] as const;
 
 /** Os canais deste evento para este papel ([] quando o papel não recebe o evento). */
 export function canaisDoEvento(evento: EventoNotificacao, papel: PapelNotificacao): CanalNotificacao[] {

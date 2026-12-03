@@ -12,6 +12,7 @@ import type { PapelEstadia } from "@/lib/estadia/estadia";
 import { convidarOcupante, removerConvidado } from "@/lib/data/estadia-convidados-actions";
 import type { ConvidadoView } from "@/lib/data/estadia-convidados";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
+import { TAMANHO_CODIGO_ASSINATURA } from "@/lib/contrato-codigo-tamanho";
 
 const campo = "w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink";
 
@@ -93,7 +94,7 @@ export function AditivoPendente({ aditivo: a, papel }: { aditivo: AditivoView; p
         {status === "aceito" && euAssinei &&<p className="text-sm text-muted">Você já assinou. Falta a assinatura da outra parte; os blocos e as datas mudam depois dela.</p>}
         {status === "aceito" && !euAssinei && (
           <div className="space-y-3">
-            <p className="text-sm text-ink">Assine o aditivo com o código de 6 dígitos enviado ao seu e-mail (o mesmo fluxo da assinatura do contrato).</p>
+            <p className="text-sm text-ink">Assine o aditivo com o código de {TAMANHO_CODIGO_ASSINATURA} dígitos enviado ao seu e-mail (o mesmo fluxo da assinatura do contrato).</p>
             <Button variant="secondary" size="sm" disabled={pendente} onClick={() => rodar(() => pedirCodigoAditivo(a.id), "Código enviado para o seu e-mail.", undefined, false)} data-testid="aditivo-pedir-codigo">
               Enviar código por e-mail
             </Button>

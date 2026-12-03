@@ -147,8 +147,8 @@ test("T4 — nem o push, nem a Central, nem a linha levam o código, o e-mail, o
   for (const v of [CODIGO_8, EMAIL, USUARIO]) assert.ok(!tudo.includes(v), v);
   assert.doesNotMatch(tudo, IP);
   // O título e o corpo do evento são fixos: não interpolam nada.
-  const { EMAIL_EVENTS } = (await import("../notifications/eventos-email.ts")) as unknown as { EMAIL_EVENTS: Record<string, { subject: string; body: (n?: string) => string; cta: string; path: string }> };
-  const e = EMAIL_EVENTS.alerta_codigo_comprimento;
+  const { TEMPLATES } = (await import("../notifications/eventos-email.ts")) as unknown as { TEMPLATES: Record<string, { subject: string; body: (n?: string) => string; cta: string; path: string }> };
+  const e = TEMPLATES.alerta_codigo_comprimento;
   assert.equal(e.subject, "O envio do código de acesso falhou");
   assert.equal(e.body(EMAIL), "O código de acesso saiu com um tamanho diferente do da tela. O envio do código pelo atendimento está parado. Confira o tamanho do código no Auth.");
   assert.equal(e.cta, "Abrir o admin");

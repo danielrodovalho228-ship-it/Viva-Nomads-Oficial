@@ -51,7 +51,7 @@ function comLimite<T>(p: Promise<T>, ms = 6000): Promise<T | null> {
 }
 
 /** Eventos que só vão para a equipe: remetente de sistema e assunto sem a marca. */
-const EVENTOS_INTERNOS = new Set<NotificationEvent>(["chamado_equipe", "documento_recebido", "parceria_equipe", "alerta_backup_falhou", "alerta_email_falhou"]);
+const EVENTOS_INTERNOS = new Set<NotificationEvent>(["chamado_equipe", "documento_recebido", "parceria_equipe", "alerta_backup_falhou", "alerta_email_falhou", "alerta_codigo_comprimento"]);
 
 /**
  * Prompt 44 (item 4): a pessoa desligou a categoria deste evento em /dashboard/notificacoes (mensagens, lembretes,

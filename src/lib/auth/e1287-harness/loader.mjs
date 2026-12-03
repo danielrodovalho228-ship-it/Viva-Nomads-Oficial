@@ -37,7 +37,7 @@ export async function resolve(spec, ctx, next) {
   if (spec in STUBS && spec !== "notify" && spec !== "push" && spec !== "tam8") return { url: "e1287:" + spec, shortCircuit: true };
   if (spec === "./index" && de(ctx, "alertas-operacionais.ts")) return { url: "e1287:notify", shortCircuit: true };
   if (spec === "./push" && de(ctx, "push-admins.ts")) return { url: "e1287:push", shortCircuit: true };
-  if (spec === "@/lib/seguranca/codigo-acesso" && ctx.parentURL?.includes("?tam=8")) return { url: "e1287:tam8", shortCircuit: true };
+  if (/(?:^@\/lib|\.\.)\/seguranca\/codigo-acesso(?:\.ts)?$/.test(spec) && ctx.parentURL?.includes("?tam=8")) return { url: "e1287:tam8", shortCircuit: true };
   const tentar = (base) => {
     for (const ext of ["", ".ts", ".tsx"]) if (existsSync(base + ext) && /\.\w+$/.test(base + ext)) return pathToFileURL(base + ext).href;
     return null;

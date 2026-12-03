@@ -2,6 +2,7 @@ import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { notify } from "./index";
 import { adminsPorAviso } from "./push-admins";
+import { TAMANHO_CODIGO } from "@/lib/seguranca/codigo-acesso";
 
 /*
   Prompt 44 (item 3) — alertas operacionais da equipe por push (e e-mail, quando o evento tem), SÓ para admins com
@@ -9,24 +10,46 @@ import { adminsPorAviso } from "./push-admins";
   rodar de novo sem repetir. Nunca leva dado pessoal.
     • alerta_backup_falhou: a última cópia noturna (backups_execucoes, tipo "copia") não terminou;
     • alerta_email_falhou: o envio de e-mail falhou (no máximo 1 alerta por hora, só push + central — e-mail que
-      avisa que o e-mail falhou não chegaria).
+      avisa que o e-mail falhou não chegaria);
+    • alerta_codigo_comprimento (E1287): o código de acesso saiu do Auth com um comprimento diferente do da tela; no
+      máximo 1 alerta por hora, só push + central, e uma linha crítica no registo.
 */
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
-type EventoAlerta = "alerta_backup_falhou" | "alerta_email_falhou";
+type EventoAlerta = "alerta_backup_falhou" | "alerta_email_falhou" | "alerta_codigo_comprimento";
+/** Alertas que nunca vão por e-mail: o e-mail que avisa da falha do e-mail (ou do código por e-mail) não chegaria. */
+const SEM_EMAIL: ReadonlySet<EventoAlerta> = new Set(["alerta_email_falhou", "alerta_codigo_comprimento"]);
 
-/** Grava a chave; devolve false se o alerta desta chave já saiu. */
-async function primeiraVez(admin: Admin, chave: string, tipo: string): Promise<boolean> {
-  const { error } = await admin.from("automacoes_envios").insert({ chave, tipo });
-  return !error;
+/**
+ * E1287 (D1): o desfecho da gravação da chave — "nova" (o alerta sai), "repetida" (23505: já saiu nesta chave) ou
+ * "falhou" (outro erro do banco: o alerta não sai, mas quem chama sabe que não foi por repetição).
+ */
+export type DesfechoChave = "nova" | "repetida" | "falhou";
+
+async function primeiraVez(admin: Admin, chave: string, tipo: string): Promise<DesfechoChave> {
+  try {
+    const { error } = await admin.from("automacoes_envios").insert({ chave, tipo });
+    if (!error) return "nova";
+    return (error as { code?: string }).code === "23505" ? "repetida" : "falhou";
+  } catch {
+    return "falhou";
+  }
 }
 
-export async function alertarEquipe(evento: EventoAlerta, chave: string, admin: Admin | null = createAdminClient()): Promise<number> {
-  if (!admin || !(await primeiraVez(admin, chave, evento))) return 0;
+export async function alertarEquipe(
+  evento: EventoAlerta,
+  chave: string,
+  admin: Admin | null = createAdminClient(),
+  aoDesfecho?: (d: DesfechoChave) => void,
+): Promise<number> {
+  if (!admin) return 0;
+  const desfecho = await primeiraVez(admin, chave, evento);
+  aoDesfecho?.(desfecho);
+  if (desfecho !== "nova") return 0;
   const admins = await adminsPorAviso<{ email: string | null; full_name: string | null; notif_email: boolean | null }>("operacional", "email, full_name, notif_email");
   let n = 0;
   for (const a of admins) {
-    const comEmail = evento !== "alerta_email_falhou" && !!a.email && a.notif_email !== false;
+    const comEmail = !SEM_EMAIL.has(evento) && !!a.email && a.notif_email !== false;
     await notify({
       event: evento,
       email: comEmail ? (a.email as string) : undefined,
@@ -54,6 +77,27 @@ export async function verificarCopiaNoturna(admin: Admin): Promise<number> {
 export async function alertarFalhaDeEmail(agora: Date = new Date()): Promise<void> {
   try {
     await alertarEquipe("alerta_email_falhou", `alerta_email:${agora.toISOString().slice(0, 13)}`);
+  } catch {
+    /* alerta é best-effort */
+  }
+}
+
+/**
+ * E1287 — o código de acesso saiu do Auth com `n` dígitos e a casa usa TAMANHO_CODIGO: no máximo 1 alerta por hora
+ * (UTC), só push + central, aos admins com "receber alertas operacionais". A linha crítica sai sempre que a chave é
+ * nova ou o banco falhou (não na repetição), antes do envio. Sem código, e-mail, id nem IP. Best-effort; nunca lança.
+ */
+export async function alertarCodigoComComprimentoErrado(n: number, agora: Date = new Date()): Promise<void> {
+  const linha = `[ALERTA CRÍTICO E1287] o código de acesso saiu com ${n} dígitos; a casa usa ${TAMANHO_CODIGO}.`;
+  try {
+    const admin = createAdminClient();
+    if (!admin) {
+      console.error(linha);
+      return;
+    }
+    await alertarEquipe("alerta_codigo_comprimento", `alerta_codigo:${agora.toISOString().slice(0, 13)}`, admin, (d) => {
+      if (d !== "repetida") console.error(linha);
+    });
   } catch {
     /* alerta é best-effort */
   }

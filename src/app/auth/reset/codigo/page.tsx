@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { PRIMARIO_PORTA } from "@/lib/auth/porta-visual";
 import { createClient } from "@/lib/supabase/client";
 import { isValidEmail } from "@/lib/auth-errors";
-import { TEXTO_VALIDADE_CODIGO } from "@/lib/seguranca/codigo-acesso";
+import { TAMANHO_CODIGO, TEXTO_VALIDADE_CODIGO } from "@/lib/seguranca/codigo-acesso";
 import { CHAVE_CODIGO_TELA, MSG_CODIGO_RECUPERACAO_INVALIDO, codigoParaTela, codigoRecuperacaoValido } from "@/lib/auth/recuperar-codigo";
 
 /**
@@ -43,7 +43,7 @@ export default function ResetPorCodigoPage() {
     setError(null);
     const token = codigo.replace(/\s/g, "");
     if (!isValidEmail(email.trim())) return setError("Digite o e-mail da conta.");
-    if (!codigoRecuperacaoValido(token)) return setError("Digite o código de 6 dígitos que chegou no seu e-mail.");
+    if (!codigoRecuperacaoValido(token)) return setError(`Digite o código de ${TAMANHO_CODIGO} dígitos que chegou no seu e-mail.`);
     const supabase = createClient();
     if (!supabase) return router.push("/auth/reset");
     setLoading(true);
@@ -65,7 +65,7 @@ export default function ResetPorCodigoPage() {
         <Logo href="/" />
         <h1 className="mt-12 font-title text-2xl font-semibold text-ink">Redefinir senha com o código</h1>
         <p className="mt-2 text-sm text-muted">
-          Digite o e-mail da conta e o código de 6 dígitos que enviamos. Ele vale por {TEXTO_VALIDADE_CODIGO} e só funciona uma vez.
+          Digite o e-mail da conta e o código de {TAMANHO_CODIGO} dígitos que enviamos. Ele vale por {TEXTO_VALIDADE_CODIGO} e só funciona uma vez.
         </p>
         {codigoNaTela && (
           <div className="mt-6 rounded-xl border border-sage-200 bg-sage-100 p-4" data-testid="reset-codigo-exibido" role="status">
@@ -81,7 +81,8 @@ export default function ResetPorCodigoPage() {
           </label>
           <label className="flex items-center gap-2 rounded-xl border border-sage-200 bg-white px-4 focus-within:border-sage">
             <KeyRound className="h-4 w-4 text-muted" aria-hidden />
-            <input inputMode="numeric" autoComplete="one-time-code" maxLength={7} required aria-label="Código de 6 dígitos" placeholder="Código de 6 dígitos" value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/[^\d\s]/g, ""))} className="min-h-11 w-full bg-transparent text-base outline-none sm:text-sm" data-testid="reset-codigo-codigo" />
+            {/* E1287 (N1-F): TAMANHO_CODIGO + 1 — cabe o espaço separador ("123 456"); o envio tira o espaço antes de validar. */}
+            <input inputMode="numeric" autoComplete="one-time-code" maxLength={TAMANHO_CODIGO + 1} required aria-label={`Código de ${TAMANHO_CODIGO} dígitos`} placeholder={`Código de ${TAMANHO_CODIGO} dígitos`} value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/[^\d\s]/g, ""))} className="min-h-11 w-full bg-transparent text-base outline-none sm:text-sm" data-testid="reset-codigo-codigo" />
           </label>
           {error && <p className="text-sm text-red-600" role="alert" data-testid="reset-codigo-erro">{error}</p>}
           <Button type="submit" className={`w-full ${PRIMARIO_PORTA}`} aria-busy={loading} disabled={loading} data-testid="reset-codigo-enviar">
