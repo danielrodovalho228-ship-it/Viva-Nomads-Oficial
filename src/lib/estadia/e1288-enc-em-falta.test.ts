@@ -36,6 +36,8 @@ const ROTULO = "Contrato encerrado sem ENC";
 const SEM_ENC = "ENC não emitido";
 const SAIDA_ABERTA = "conferência de saída aberta";
 const MSG_FALHA = "Não foi possível atualizar o pedido agora. Tente de novo em instantes.";
+// D1 (ORDEM-DUET 1691): as duas recusas permanentes do botão (real sem pedido concluído; mais de um) dizem o mesmo.
+const MSG_SEM_PEDIDO_UNICO = "O ENC deste contrato não pode ser emitido por aqui: falta um pedido de encerramento concluído, ou há mais de um. Trate este caso à mão.";
 const JORNADA = "Encerrado pela equipe (jornada de teste)";
 
 const EQUIPE = "22222222-2222-4222-8222-222222222222";
@@ -324,8 +326,37 @@ test("E3 (jornada) — sem pedido, no contrato de teste, o ENC liga-se ao contra
 test("Y3 — um contrato real sem pedido concluído não recebe o texto da jornada: o botão recusa sem emitir", async () => {
   const { db, g } = montar(EQUIPE, { contratos: [contrato(C, { status: "encerrado_em_acerto" })] });
   assert.ok(await linhaDe(db, C), "a linha aparece");
-  assert.deepEqual(await (await acoes()).emitirEncPendente(C), { ok: false, erro: MSG_FALHA });
+  assert.deepEqual(await (await acoes()).emitirEncPendente(C), { ok: false, erro: MSG_SEM_PEDIDO_UNICO });
   assert.equal(docsDe(g).length, 0);
+});
+
+// D1 (ORDEM-DUET 1691): cada recusa do botão mostra a frase certa, e nenhuma escreve.
+// Transitórias (a leitura falha; o estado mudou) → a frase de hoje. Permanentes (real sem pedido; mais de um) → a nova.
+const casosD1: [string, string, (db: ReturnType<typeof criarBanco>) => void, Linha[], Linha[]][] = [
+  ["a leitura do contrato falha", MSG_FALHA, (db) => db.falhas.add("contratos:select"), [contrato(C, { status: "encerrado_em_acerto" })], [pedido(P, C, "concluido")]],
+  ["a leitura do pedido falha", MSG_FALHA, (db) => db.falhas.add("contrato_encerramento_pedidos:select"), [contrato(C, { status: "encerrado_em_acerto" })], [pedido(P, C, "concluido")]],
+  ["o estado mudou (o contrato já não está encerrado em acerto)", MSG_FALHA, () => {}, [contrato(C, { status: "ativo" })], [pedido(P, C, "concluido")]],
+  ["o contrato real sem pedido concluído", MSG_SEM_PEDIDO_UNICO, () => {}, [contrato(C, { status: "encerrado_em_acerto" })], [pedido(P, C, "aberto")]],
+  ["mais de um pedido concluído", MSG_SEM_PEDIDO_UNICO, () => {}, [contrato(C, { status: "encerrado_em_acerto" })], [pedido(P, C, "concluido"), pedido(P_OUTRO, C, "concluido")]],
+];
+for (const [nome, msg, falhar, contratos, pedidos] of casosD1) {
+  test(`D1 — ${nome}: o botão recusa com a frase certa e não escreve`, async () => {
+    const { db, g, bd } = montar(EQUIPE, { contratos, pedidos, conferencias: [{ id: CONF, contrato_id: C, tipo: "saida", fechada_em: null }] });
+    falhar(db);
+    assert.deepEqual(await (await acoes()).emitirEncPendente(C), { ok: false, erro: msg });
+    assert.equal(docsDe(g).length, 0);
+    assert.equal(bd.documentos_registro.length, 0);
+    assert.ok(!saidaFechada(bd));
+    assert.deepEqual(g.__e1275Log, []);
+  });
+}
+
+test("D1 — a frase nova vive no módulo puro, à letra, e o botão usa-a nas duas recusas permanentes", async () => {
+  const m = (await puro()) as unknown as { MSG_ENC_SEM_PEDIDO_UNICO: string };
+  assert.equal(m.MSG_ENC_SEM_PEDIDO_UNICO, MSG_SEM_PEDIDO_UNICO);
+  const fonte = readFileSync("src/lib/data/estadia-actions.ts", "utf8");
+  const corpo = fonte.slice(fonte.indexOf("export async function emitirEncPendente"), fonte.indexOf("export async function atualizarPedidoEncerramento"));
+  assert.equal(corpo.match(/MSG_ENC_SEM_PEDIDO_UNICO/g)?.length, 2, corpo);
 });
 
 test("E4 — o ENC já existe e a conferência ficou aberta: o botão só fecha a conferência", async () => {
