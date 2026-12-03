@@ -1,4 +1,4 @@
-# ESPEC-E1291 v4 — a página pública de recrutamento de avaliadores (pronta para construir)
+# ESPEC-E1291 v5 — a página pública de recrutamento de avaliadores (pronta para construir)
 
 **Base:** main `15c83982b` (a v3 tinha base `9592a0f30`; nenhum commit entre as duas toca na página, nos auxiliares ou nas travas nomeadas).
 
@@ -7,13 +7,25 @@
 - o desenho fechado pelo Daniel ("Seguir recomendado", ORDEM-DUET-1653);
 - os dois mockups finais da raiz do Canal: `publico-avaliador-credenciamento-desktop.webp` e `publico-avaliador-credenciamento-mobile.webp`;
 - **v4:** o aviso da Pista 3 sobre a pertença ao mapa (ORDEM-DUET-1704);
+- **v5:** a reconciliação da Pista 3 sobre a v4, com as travas Y1 e Y2 e as duas exigências de mordida (ORDEM-DUET-1705).
 - **v4:** a resposta do coordenador de 03/12 (`resposta-coordenador-03-12-e1291-desvios.md`, ORDEM-DUET-1703), que aceita os desvios D-A e D-B, as cinco notas de construção e junta o ponto do nome da cidade.
 
 **Regra desta especificação:** o desenho manda na estrutura. O texto que o mockup mostra e que não existe no código não entra sem aprovação: o que já está no código fica, e o que é novo vai marcado como PROPOSTA DE TEXTO (secção 7).
 
 Não há migração nem escrita no banco de produção. Só há uma leitura nova da tabela de preços.
 
-## O que a v4 muda em relação à v3
+## O que a v5 muda em relação à v4
+
+Só as travas da reconciliação da Pista 3; o resto da v4 fica.
+
+| Ponto | v5 |
+|---|---|
+| **Y1** (Z4 com mistura de cidades) | A cidade fora do mapa semeia-se **no mesmo render** que "Uberlandia": Uberlândia aparece e a outra não. Semeada sozinha, o resultado é "sem secção", e o mutante "uma cidade fora do mapa esconde a secção inteira" sobreviveria. Secção 6, Z4. |
+| **Y2** (página dinâmica) | Uma trava estática sobre a linha `export const dynamic = "force-dynamic"` da página. Sem ela, quem a tirar deixa a página gerada no build, com os preços desse momento, e o mutante sobrevive à R1–R11 e à Z1–Z4. Secção 6. |
+| **t1838 corre e passa** | Saltar não conta como verde. A falta de linhas de Uberlândia em vigor no laboratório deixa de ser um salto e passa a ser uma falha (secção 6, R5). |
+| **Mutante da vigência** | Entra na função partilhada `precoVigente` (`src/lib/vistoria/regras.ts:94`, o filtro na linha 98) **e** na função nova, se ela filtrar por conta própria (secção 6, mutantes). |
+
+## O que a v4 mudou em relação à v3
 
 | Ponto | v3 | v4 |
 |---|---|---|
@@ -99,13 +111,14 @@ Três peças:
 - **R4** Os preços vêm só da tabela. Na fonte da página não há nenhum `R$` literal nem número de preço; a secção chama `tabelaPublicaDePrecos` e `quadroDePreco`.
 - **R5** Com tabela:
   - **renderização:** banco falso com os 3 portes de uma cidade do mapa, com valores diferentes de 150, 250 e 350 (para provar a origem): `recrutamento-precos` mostra os 3 valores, os 3 rótulos da main e a frase "Você define o seu valor e o seu prazo";
-  - **ecrã (t1838):** o spec lê pelo cliente admin os valores vigentes de Uberlândia no laboratório e exige-os no quadro `data-cidade="uberlandia"`, com o título "Valores de referência em Uberlândia". Não semeia linhas em Uberlândia: a cidade é partilhada (a massa 0271 lê o seu preço) e uma linha nova mudaria o valor vigente para os outros specs. Sem linhas vigentes de Uberlândia no laboratório, o spec salta com o motivo escrito, como a T1837.
+  - **ecrã (t1838):** o spec lê pelo cliente admin os valores vigentes de Uberlândia no laboratório e exige-os no quadro `data-cidade="uberlandia"`, com o título "Valores de referência em Uberlândia". Não semeia linhas em Uberlândia: a cidade é partilhada (a massa 0271 lê o seu preço) e uma linha nova mudaria o valor vigente para os outros specs. **O t1838 tem de correr no laboratório e passar; um salto não conta como verde** (exigência de mordida da Pista 3, ORDEM-DUET-1705). Por isso o spec **não tem `test.skip`**: a pré-condição (pelo menos um porte de Uberlândia em vigor no laboratório, lido pelo cliente admin) é uma asserção, e a falta dela deixa o spec vermelho com a mensagem escrita, em vez de o saltar.
 - **R6** Sem tabela, **só na renderização** (D-B): com a tabela vazia e com a leitura a falhar no banco falso, `recrutamento-precos` não existe e a página renderiza o resto (topo, cartões, requisitos, pagamento, faixa). O estado não existe no laboratório, porque a tabela de lá tem sempre linhas.
 - **R7** Os 5 requisitos, letra a letra, pela ordem do código.
 - **R8** A E686 inteira, verde e sem tocar.
 - **R9** A t314 e a t2055 verdes, com `recrutamento-pagamento` sem `R$`.
 - **R10** Um só botão cheio **dentro de `recrutamento-avaliador`** (nota 4). O botão da faixa é `inverse`. Sem rolagem lateral a 390 px.
 - **R11** A chave E563 não entra: a página não importa `PRECOS_VISIVEL`.
+- **Y2 (página dinâmica, v5)** Trava estática sobre a fonte sem comentários (`fonteSemComentarios`) de `src/app/(public)/parceiros/avaliadores/page.tsx`: exige exatamente uma linha `export const dynamic = "force-dynamic";` e nenhum `export const revalidate` nem `generateStaticParams`. Sem esta linha, a página seria gerada no build, com os preços desse momento, e nenhuma outra trava cairia.
 - **Emenda da ORDEM-DUET-1667** (reconciliação da Pista 3), com a forma da v4:
   - **Z1** A linha do escudo ("Identidade verificada pela Viva", `TEXTO_IDENTIDADE_VERIFICADA`, `vitrine-avaliadores.ts:179`, com o ícone `ShieldCheck`) não aparece **fora** de `recrutamento-requisitos`: zero ocorrências da frase e zero `ShieldCheck` fora; dentro, o requisito fica letra a letra (R7). Na fonte estática, a página não importa `TEXTO_IDENTIDADE_VERIFICADA` nem `ShieldCheck`.
   - **Z2 (forma do D-A), na renderização com banco falso e na função pura que monta os quadros:**
@@ -119,6 +132,7 @@ Três peças:
   - **Z4 (nome da cidade, ponto novo do coordenador), na renderização com banco falso:**
     - semeia "Uberlandia" (sem acento, como na produção) e exige "Valores de referência em Uberlândia" no ecrã, e nenhum "Uberlandia" no HTML;
     - semeia uma cidade fora do mapa com porte vigente: o quadro dela não aparece, o nome gravado não está no HTML, e o `console.warn` com o prefixo `[E1291]` é chamado uma vez com esse nome;
+    - **Y1 (caso misto, v5):** a cidade fora do mapa e "Uberlandia" semeiam-se **no mesmo render**: `recrutamento-precos` existe, com o quadro de Uberlândia ("Valores de referência em Uberlândia" e os seus valores) e sem o quadro da outra cidade (nem o nome gravado, nem os valores dela no HTML), e o `console.warn` `[E1291]` é chamado uma vez, só para a outra cidade. A cidade fora do mapa semeia-se **primeiro**, para que um mutante que pare no primeiro grupo também caia;
     - estático: a página usa `grafiaConhecida` de `src/lib/cidades.ts` e não declara um mapa de nomes próprio.
 - **V1** Comparação visual com os dois mockups a 1440 e a 390 px: a estrutura e a ordem das secções. A foto, os textos que não foram aprovados e os valores não contam como diferença. **Limite declarado (D-B):** se o laboratório tiver quadros a mais de cidades de teste, não contam como diferença; com o mapa de nomes, as cidades com sufixo dos specs já não aparecem, por isso o esperado é um só quadro (Uberlândia). É a mordida da Pista 3.
 
@@ -133,17 +147,19 @@ Três peças:
 - (Z1) a linha do escudo volta fora dos requisitos;
 - (Z1, a outra face) a frase sai também de dentro dos requisitos — a t314 e o R7 têm de o matar;
 - (Z2) as cidades pela ordem de inserção;
-- (Z2) o filtro da vigência é tirado — tem de cair na linha futura;
+- (Z2) o filtro da vigência é tirado — tem de cair na linha futura. **Entra em dois sítios (v5):** na função partilhada `precoVigente` (`src/lib/vistoria/regras.ts:98`, o `Date.parse(l.vigenteDesde) <= t`), onde a Pista 3 morde a fronteira do hoje, **e** na função nova que monta os quadros, se ela filtrar a vigência por conta própria (por exemplo, para decidir se a cidade tem quadro). Se a função nova delega tudo em `quadroDePreco`/`precoVigente`, o PR diz isso e o mutante corre só no ponto partilhado;
 - (Z2) aparece a linha antiga em vez da mais nova — tem de cair no porte com as duas linhas;
 - (Z2) agrupar pelo nome gravado em vez de `chaveCidade` — tem de cair nas linhas com e sem acento;
 - (Z3) o botão da faixa leva a outro destino, por exemplo `/parceiros/cadastro`;
 - (Z4) o título mostra o nome gravado — tem de cair em "Uberlandia" → "Uberlândia";
 - (Z4, o mutante dirigido da Pista 3, ORDEM-DUET-1704) a construção usa só a função da grafia (`grafiaDaCidade`, que devolve o nome gravado quando a cidade não está no mapa) em vez da pertença ao mapa — tem de cair na cidade fora do mapa (o quadro e o nome gravado aparecem, a linha de diagnóstico falta);
-- (Z4) sem a linha de diagnóstico.
+- (Z4) sem a linha de diagnóstico;
+- (Y1) uma cidade fora do mapa esconde a secção inteira — tem de cair no caso misto;
+- (Y2) a linha `export const dynamic = "force-dynamic"` é tirada (ou trocada por `revalidate`) — tem de cair na trava estática.
 
 **Asserções a declarar no PR:** a E52, reescrita, e o comentário da 62-B3.
 
-**Limites a declarar no PR:** o estado sem tabela prova-se só na renderização (D-B); o t1838 lê os valores de Uberlândia do laboratório em vez de os semear; a V1 não conta quadros a mais de cidades de teste.
+**Limites a declarar no PR:** o estado sem tabela prova-se só na renderização (D-B); o t1838 lê os valores de Uberlândia do laboratório em vez de os semear (e falha, sem saltar, se não houver nenhum em vigor); a V1 não conta quadros a mais de cidades de teste.
 
 ## 7. Pontos — DECIDIDOS
 - **P1: NÃO.** Fica a frase de hoje, com "vistoriado".
@@ -161,7 +177,7 @@ Travas dos textos decididos: o R5 confere o título P2 com "Uberlândia", o Z2 c
 
 ## 8. Ordem de construção
 1. Ramo a partir da main.
-2. Commit vermelho com R1–R11, Z1–Z4 (a E52 reescrita entra declarada).
+2. Commit vermelho com R1–R11, Z1–Z4, Y1 e Y2 (a E52 reescrita entra declarada).
 3. `grafiaConhecida` em `src/lib/cidades.ts`, sobre o mapa existente.
 4. A leitura `tabelaPublicaDePrecos` e a função pura que monta os quadros.
 5. A página: topo, cartões, preços, requisitos e pagamento, faixa.
