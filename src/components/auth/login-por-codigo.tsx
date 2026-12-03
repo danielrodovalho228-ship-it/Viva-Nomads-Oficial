@@ -188,6 +188,7 @@ export function LoginPorCodigo({
     }
     const reenvio = enviadoEm != null;
     ocupado.current = true;
+    queueMicrotask(() => { ocupado.current = false; });
     setCarregando(true);
     try {
       if ((await enviar()) && reenvio) setAviso(MSG_NOVO_CODIGO_ENVIADO);
