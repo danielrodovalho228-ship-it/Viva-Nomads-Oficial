@@ -27,6 +27,7 @@ test("E834 — a linha aparece NA VITRINE: o cartão da busca mostra o texto do 
   const cartao = readFileSync("src/components/property-card.tsx", "utf8");
   assert.match(cartao, /data-testid="cartao-disponivel"[\s\S]{0,80}\{m\.disponivel\}/);
   const modelo = readFileSync("src/lib/cartao-modelo.ts", "utf8");
-  assert.match(modelo, /disponivel: preco\.disponivel/, "o modelo do cartão leva o texto do rótulo");
+  // E1306: o modelo do cartão leva o texto do rótulo do PRIMEIRO DIA LIVRE ("Livre a partir de …"), com a palavra, não só a data.
+  assert.match(modelo, /disponivel: rotuloLivreNoCartao\(p\.availableFrom, hoje\)/, "o modelo do cartão leva o texto do rótulo");
   assert.equal(typeof modeloDoCartao, "function");
 });

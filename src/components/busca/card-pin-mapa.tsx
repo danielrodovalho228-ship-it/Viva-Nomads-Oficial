@@ -7,6 +7,7 @@ import { quartosTexto, banheirosTexto } from "@/lib/anuncio/plural";
 
 import { AMENITY_KEY_BY_LABEL, AMENITY_LABEL, rotulosQueValemParaTipo } from "@/lib/amenities";
 import { mesesDoCartao } from "@/lib/cartao-preco";
+import { rotuloLivreNoCartao } from "@/lib/cartao-modelo";
 import { BrandImage } from "@/components/brand-image";
 import { PhotoPlaceholder } from "@/components/ui/photo-placeholder";
 import { ReadyToLiveBadge } from "@/components/ui/badge";
@@ -35,6 +36,8 @@ export function CardPinMapa({ property: p, onFechar }: { property: Property; onF
   // Prompt 47: o mesmo rótulo de preço do cartão (função única).
   // E756: o "em N meses" pela regra única (com as limpezas únicas), o mesmo do cartão e da página.
   const preco = rotuloPrecoDoImovel(p, { meses: mesesDoCartao(undefined, p.minPeriodDays), disponivelEm: p.availableFrom });
+  // E1306: o primeiro dia livre com o rótulo do cartão da busca (não o "Disponível a partir de" da página).
+  const livre = rotuloLivreNoCartao(p.availableFrom);
   const icones = iconesComodidades(p);
   return (
     <div data-testid="card-pin-mapa" data-id={p.id} className="relative w-64 overflow-hidden rounded-xl bg-white font-sans shadow-flutuante">
@@ -68,7 +71,7 @@ export function CardPinMapa({ property: p, onFechar }: { property: Property; onF
           <p className="truncate text-xs text-muted">
             {linhaLocalizacao(p.neighborhood, p.city, p.state)}
           </p>
-          {preco.disponivel && <p className="text-xs text-muted">{preco.disponivel}</p>}
+          {livre && <p className="text-xs text-muted">{livre}</p>}
           <p className="tabular-nums">
             <span className="font-title text-lg font-semibold text-forest">{preco.valor}</span>
             <span className="text-xs text-muted">/mês</span>
