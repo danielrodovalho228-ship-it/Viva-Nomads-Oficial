@@ -26,6 +26,7 @@ import { PERSONAS } from "@/lib/constants";
 import { SELOS } from "@/config/selos";
 import { PHOTOS } from "@/lib/media";
 import { listProperties } from "@/lib/data/properties";
+import { haImovelReal } from "@/lib/busca/exemplos-e-pedido";
 import { ButtonLink } from "@/components/ui/button";
 import { SELO_DOCUMENTO_IMOVEL, SELO_VERIFICACOES_ANUNCIANTE, PROMESSA_ESTADIA } from "@/config/textos-regulados";
 import { SpecTag, Eyebrow } from "@/components/ui/badge";
@@ -69,6 +70,8 @@ export const revalidate = 60;
 
 export default async function HomePage() {
   const todos = await listProperties();
+  // E1294: há imóvel real publicado? Sem nenhum, os atalhos avisam que as contagens são dos exemplos.
+  const haReal = haImovelReal(todos, (p) => isExemplo(p.id));
   const featured = todos.slice(0, quantosDestaques(todos.length));
   // Enquanto só há exemplos, a seção diz isso (nada de "Disponíveis agora").
   const soExemplos = featured.length > 0 && featured.every((p) => isExemplo(p.id));
@@ -101,7 +104,7 @@ export default async function HomePage() {
       <VideoInstitucional />
 
       {/* ───────── ATALHOS POR CATEGORIA ───────── */}
-      <AtalhosCategoria imoveis={todos} />
+      <AtalhosCategoria imoveis={todos} haReal={haReal} />
 
       {/* ───────── CONFIANÇA (o que vem com toda estadia) ───────── */}
       <section className="border-y border-line bg-white">

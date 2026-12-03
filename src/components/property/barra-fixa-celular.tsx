@@ -23,6 +23,7 @@ export function BarraFixaCelular({
   bloqueio,
   bloqueioMotivoId,
   aguardando = false,
+  haReal,
   onSolicitar,
   onAgendarVisita,
 }: {
@@ -34,6 +35,8 @@ export function BarraFixaCelular({
   bloqueioMotivoId?: string;
   /** Anúncio de teste com a sessão/perfil ainda carregando: "Solicitar" desativado, sem a faixa de visitante. */
   aguardando?: boolean;
+  /** E1294: há imóvel real publicado? Sem nenhum, o exemplo fica só com o preço e a nota (sem "Ver imóveis reais"). */
+  haReal: boolean;
   onSolicitar: () => void;
   onAgendarVisita: () => void;
 }) {
@@ -106,7 +109,8 @@ export function BarraFixaCelular({
             já diz que o pagamento vai direto ao proprietário; a barra não repete. */}
         {barra.demonstracao ? (
           // E694 (resíduo): no exemplo os botões de ação não existem — só a saída para os imóveis reais.
-          <div className="mt-1 flex items-center gap-4">
+          // E1294 (D2): sem imóvel real publicado, nem essa saída (levaria aos mesmos exemplos); ficam o preço e a nota.
+          haReal && <div className="mt-1 flex items-center gap-4">
             <ButtonLink href="/buscar" variant="secondary" size="sm" className="h-11 flex-1 px-3" data-testid="barra-ver-reais">
               Ver imóveis reais
             </ButtonLink>

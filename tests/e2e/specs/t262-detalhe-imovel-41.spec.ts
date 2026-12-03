@@ -164,6 +164,7 @@ for (const largura of LARGURAS) {
 
     test("exemplo (E694): nenhum primário de ação — a explicação e a saída para os imóveis reais; sem visita nem candidatura", async ({ page }) => {
       await page.goto("/imoveis/ube-001", { waitUntil: "domcontentloaded" });
+      // E1294: a saída "Ver imóveis reais" só existe com imóvel real publicado — o estado do laboratório (provado na T1837).
       const saida = largura === 390 ? page.getByTestId("barra-ver-reais") : page.locator("#cartao-preco").getByTestId("exemplo-ver-reais");
       await expect(saida).toBeVisible();
       // Sem "Pedir para morar", "Agendar visita", "Visita por vídeo" nem "Enviar mensagem": o exemplo explica (o anúncio real tem os 4).

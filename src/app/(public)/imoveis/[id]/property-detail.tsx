@@ -113,6 +113,7 @@ export function PropertyDetail({
   exibicao59 = null,
   estrutura = null,
   donoTeste = false,
+  haReal,
 }: {
   property: Property;
   similar: Property[];
@@ -123,6 +124,8 @@ export function PropertyDetail({
   exibicao59?: Exibicao59 | null;
   /** E225-A: a estrutura informada pelo proprietário (só de anúncio ativo; exemplo: null). */
   estrutura?: ChecklistEstrutura | null;
+  /** E1294: há imóvel real publicado (lido no servidor)? Sem nenhum, o exemplo não oferece "Ver imóveis reais". */
+  haReal: boolean;
 }) {
   // Anúncio de EXEMPLO: sem nota, avaliações, selos do dono, taxa de resposta,
   // "Aceita Seguro-Fiança" (em estruturação) nem dados do Google — nada disso
@@ -464,9 +467,12 @@ export function PropertyDetail({
             Este anúncio é de exemplo, para você ver como a Viva funciona. Por isso aqui não dá para pedir para morar, enviar mensagem, agendar visita ou fazer visita por vídeo:
             nada seria enviado a ninguém. Nos anúncios reais, esses botões ficam neste lugar.
           </p>
-          <ButtonLink href="/buscar" variant="secondary" size="sm" className="mt-3" data-testid="exemplo-ver-reais">
-            Ver imóveis reais
-          </ButtonLink>
+          {/* E1294: sem imóvel real publicado, "Ver imóveis reais" levaria aos mesmos exemplos — a saída só existe com um real. */}
+          {haReal && (
+            <ButtonLink href="/buscar" variant="secondary" size="sm" className="mt-3" data-testid="exemplo-ver-reais">
+              Ver imóveis reais
+            </ButtonLink>
+          )}
         </div>
       ) : (
         <>
@@ -513,6 +519,7 @@ export function PropertyDetail({
       <VisitaPresencial
         propertyId={property.id}
         exemplo={exemplo}
+        haReal={haReal}
         estado={visitas.presencial}
         estados={visitas}
         carregando={carregandoVisitas}
@@ -526,6 +533,7 @@ export function PropertyDetail({
       <VisitaVideo
         propertyId={property.id}
         exemplo={exemplo}
+        haReal={haReal}
         estado={visitas.video}
         estados={visitas}
         carregando={carregandoVisitas}
@@ -864,6 +872,7 @@ export function PropertyDetail({
       {solicitacao}
       <BarraFixaCelular
         key={property.id}
+        haReal={haReal}
         barra={barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, totalPeriodo: estadiaSelecao ? estadiaSelecao.total : estadiaDoImovel(property, Math.max(1, meses))?.total ?? null, dias: estadiaSelecao?.dias ?? null, exemplo, candidatouSe, availableFrom: disponivelDesde ?? property.availableFrom })}
         pending={pending !== null}
         bloqueio={testeVisitante ? FAIXA_TESTE_VISITANTE : undefined}
@@ -1036,7 +1045,7 @@ export function PropertyDetail({
               </p>
             )}
             <CaminhoReserva />
-            <AvailabilityCalendar property={property} selecao={selecao} onSelecao={setSelecao} onDisponivelDesde={setDisponivelDesde} />
+            <AvailabilityCalendar property={property} haReal={haReal} selecao={selecao} onSelecao={setSelecao} onDisponivelDesde={setDisponivelDesde} />
           </div>
           {/* Mapa aproximado (endereço exato só após o aceite). */}
           <div id="localizacao" className="scroll-mt-36 space-y-12">

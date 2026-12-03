@@ -7,6 +7,7 @@ import { donoEhContaTeste } from "@/lib/data/dono-conta-teste";
 import { tituloAbaImovel, descricaoAbaImovel } from "@/lib/anuncio/metadados-imovel";
 import { PropertyJsonLd } from "@/components/seo/property-json-ld";
 import { PropertyDetail } from "./property-detail";
+import { haImovelReal } from "@/lib/busca/exemplos-e-pedido";
 import { RefDaVisita } from "@/components/cartoes/ref-da-visita";
 import { getPerfilProprietario } from "@/lib/data/perfil-proprietario";
 import { quantosDestaques } from "@/lib/home-imagens";
@@ -86,12 +87,14 @@ export default async function PropertyDetailPage({ params }: Params) {
   if (!linkAprovado) property.videoUrl = undefined;
   if (autores.size && property.reviews) property.reviews = property.reviews.map((r) => (r.id && autores.has(r.id) ? { ...r, ...autores.get(r.id) } : r));
   // Imóveis parecidos em grade par (Prompt 40): 4, ou 2 (a mesma conta dos destaques da home).
+  // E1294: há imóvel real publicado (o próprio anúncio conta)? Sem nenhum, o exemplo não oferece "Ver imóveis reais".
+  const haReal = haImovelReal(similares, (p) => isExemplo(p.id));
   const outros = similares.filter((p) => p.id !== property.id);
   const similar = outros.slice(0, quantosDestaques(outros.length));
   return (
     <>
       <PropertyJsonLd property={property} />
-      <PropertyDetail property={property} similar={similar} proprietario={proprietario} exibicao59={exibicao59} estrutura={estrutura} donoTeste={donoTeste} />
+      <PropertyDetail property={property} similar={similar} proprietario={proprietario} exibicao59={exibicao59} estrutura={estrutura} donoTeste={donoTeste} haReal={haReal} />
       {/* Cartões compartilháveis: visita por QR/link assinado (ref + UTM) é conferida no servidor. */}
       <RefDaVisita imovelId={property.id} />
     </>
