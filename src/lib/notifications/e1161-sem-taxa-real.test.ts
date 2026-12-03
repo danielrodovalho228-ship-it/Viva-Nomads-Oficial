@@ -72,3 +72,41 @@ test("R12 (fecho N20). o ramo do sem efeito tem só as instruções de hoje (lis
   const chamadas = [...rev![1].matchAll(/\b([A-Za-z_$][\w$]*)\(/g)].map((m) => m[1]).filter((n) => n !== "HREF_ESTADIA");
   assert.ok(chamadas.length > 0 && chamadas.every((n) => n === "revalidatePath"), `revalidar só chama revalidatePath: ${chamadas.join(", ")}`);
 });
+
+/*
+  Fecho N21 (R13). A varredura irmã (e1161-chamadores) procura formas fixas (notif_email === false, notificacaoLigada(...),
+  a coluna numa string de select); um chamador que lê d["notif_email"] de um select("*") e corta o e-mail de uma decisão
+  passava. Aqui a lista é fechada: o nome notif_email só aparece no código (sem comentários) destes ficheiros, e o
+  número de vezes de hoje. Um ficheiro novo, ou mais uma leitura, falha e obriga a nomear a exceção.
+*/
+import { readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+
+const RAIZ_F = new URL("../../../", import.meta.url).pathname;
+function produtoF(dir = join(RAIZ_F, "src")): string[] {
+  const out: string[] = [];
+  for (const n of readdirSync(dir)) {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) {
+      if (!/harness/.test(n)) out.push(...produtoF(p));
+    } else if (/\.tsx?$/.test(n) && !/\.test\.tsx?$/.test(n)) out.push(relative(RAIZ_F, p));
+  }
+  return out;
+}
+
+const ONDE_NOTIF_EMAIL: Record<string, number> = {
+  "src/lib/notifications/index.ts": 3, // o tipo do perfil, a leitura única e a regra
+  "src/lib/automacoes/regras.ts": 1, // só o tipo do parâmetro (a função não o lê)
+  "src/lib/data/pedidos-actions.ts": 3, // getter e setter da preferência na tela
+  "src/lib/data/buscas-salvas-actions.ts": 2, // a frase "o alerta vai por e-mail" na tela
+  "src/lib/data/canais-actions.ts": 4, // getter e setter da preferência na tela
+};
+
+test("R13 (fecho N21). notif_email só aparece no código dos ficheiros nomeados, nas vezes de hoje", () => {
+  const achados: Record<string, number> = {};
+  for (const f of produtoF()) {
+    const n = (fonteSemComentarios(readFileSync(join(RAIZ_F, f), "utf8")).match(/notif_email/g) ?? []).length;
+    if (n) achados[f] = n;
+  }
+  assert.deepEqual(achados, ONDE_NOTIF_EMAIL);
+});
