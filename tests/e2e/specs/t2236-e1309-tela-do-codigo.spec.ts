@@ -188,6 +188,29 @@ test.describe("T2236 — E1309: a tela do código nunca envia sozinha", () => {
     await expect(b.getByTestId("auth-erro")).toHaveText(TXT.vencidoOuTrocado, { timeout: 15_000 });
   });
 
+  // Fecho da Pista 3 (mordida do PR 4330, mutantes Q11 e Q12): o REENVIO também conta entre abas. B vê o aviso,
+  // reenvia: o aviso de B sai (o código de B é agora o mais novo) e A, que ficou para trás, passa a mostrá-lo.
+  test("L6: B reenvia depois do aviso — o aviso sai de B e passa para A", async ({ context }) => {
+    test.setTimeout(120_000);
+    const email = `l6r.${novoSufixo()}@lab.vivanomads.test`;
+    const b = await context.newPage();
+    await b.clock.install();
+    await observarRede(b, { simular: true });
+    await abrirCodigo(b, email);
+    const a = await context.newPage();
+    await observarRede(a, { simular: true });
+    await abrirCodigo(a, email);
+    await expect(b.getByText(TXT.maisNovo)).toBeVisible({ timeout: 15_000 });
+    await expect(a.getByText(TXT.maisNovo)).toHaveCount(0);
+    // B espera os 60 s do Reenviar (no relógio dela) e reenvia: o envio de B passa a ser o mais novo.
+    await b.clock.fastForward(61_000);
+    await expect(reenviar(b)).toBeEnabled({ timeout: 10_000 });
+    await reenviar(b).click();
+    await expect(b.getByText(TXT.novoEnviado)).toBeVisible({ timeout: 15_000 });
+    await expect(b.getByText(TXT.maisNovo), "o aviso de B sai: o código dela é o mais novo").toHaveCount(0);
+    await expect(a.getByText(TXT.maisNovo), "A fica para trás e é avisada").toBeVisible({ timeout: 15_000 });
+  });
+
   test("L6: sem armazenamento nem canal entre abas, a tela funciona (só sem o aviso)", async ({ page }) => {
     const erros: string[] = [];
     page.on("pageerror", (e) => erros.push(e.message));
