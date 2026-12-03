@@ -13,6 +13,7 @@ import { TEXTO_IDENTIDADE_VERIFICADA, TEXTO_NOVO_NA_VIVA, TITULO_NOVO_NA_VIVA, T
 import { VISTORIA_ATIVA } from "@/lib/flags";
 import { LINHA_PUBLICA_DESIGNACAO } from "@/lib/vistoria/telas-exibicao";
 import { SELO_AVALIADOR_SOCIO, TEXTO_AVALIADOR_DE_TESTE } from "@/lib/vistoria/regras";
+import { descricaoDoAvaliador } from "@/lib/vistoria/descricao-avaliador";
 
 export const dynamic = "force-dynamic";
 
@@ -46,9 +47,13 @@ export async function generateMetadata({ params }: { params: Promise<{ numero: s
   }
   const n = decodeURIComponent(numero).toUpperCase();
   // E1075: o perfil público (sem credenciamento) não se apresenta como credenciado, nem no título.
-  const titulo = !(await avaliador(n)) && (await perfilPublico(n)) ? `Avaliador nº ${n}` : `Avaliador credenciado nº ${numero}`;
+  const credenciado = await avaliador(n);
+  const piloto = credenciado ? null : await perfilPublico(n);
+  const titulo = !credenciado && piloto ? `Avaliador nº ${n}` : `Avaliador credenciado nº ${numero}`;
+  // E1297 (b): descrição própria do perfil (antes herdava a descrição genérica da home).
+  const description = credenciado || piloto ? descricaoDoAvaliador({ numero: n, cidade: (credenciado ?? piloto)!.cidade, credenciado: !!credenciado }) : undefined;
   // Enquanto a chave estiver desligada, a página existe para a rede (QA, admin) mas não vai para busca nenhuma.
-  return { title: titulo, robots: VISTORIA_ATIVA ? undefined : { index: false, follow: false } };
+  return { title: titulo, description, robots: VISTORIA_ATIVA ? undefined : { index: false, follow: false } };
 }
 
 /**
