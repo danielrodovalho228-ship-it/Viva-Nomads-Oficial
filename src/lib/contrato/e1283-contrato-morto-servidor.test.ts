@@ -63,7 +63,8 @@ function montar(o: Opc = {}, extra: Record<string, Record<string, unknown>[]> = 
   });
   // A mesma regra da 0377 (cancelar_contrato_morto), sobre o banco falso.
   const rpc = async (nome: string, a: Record<string, unknown> = {}) => {
-    if (nome !== "cancelar_contrato_morto") return { data: null, error: { code: "42883", message: nome } };
+    // E1289 (acréscimo T, declarado): as outras funções vão ao gémeo do banco falso (a 0382, cancelar_taxa_de_cancelado).
+    if (nome !== "cancelar_contrato_morto") return db.admin.rpc(nome, a);
     const c = db.banco.contratos.find((x) => x.id === a.p_contrato)!;
     const dinheiro =
       db.banco.pagamentos_bloco.some((p) => p.contrato_id === c.id && !p.anulado_em) ||
@@ -176,13 +177,33 @@ test("S6 — com dinheiro: não é tocado, e aparece na linha 1 da Central", asy
   }
 });
 
-test("S6 — a taxa pendente não impede; o cancelado com a taxa pendente aparece na linha 2", async () => {
-  const { db, admin } = montar({}, { cobrancas_fechamento: [{ lead_id: LEAD, tipo: "comissao", proposta_id: PROPOSTA, status: "pendente", criado_em: "2026-11-20T10:00:00Z" }] });
-  const { cancelarContratosMortos, lerNaoAssinadosComDinheiro, lerTaxasEmAbertoDeCancelados } = await carregar();
+// E1289 (acréscimo T, ESPEC-E1289-v4 secção 8; ORDEM-DUET-1674) — reescrito e declarado: antes, o cancelado com a taxa
+// pendente aparecia na linha 2 e a rotina nunca mexia na taxa; agora a rotina cancela a taxa em aberto (a decisão do
+// Daniel) e a linha "taxas a cancelar" só mostra o que falhou ao cancelar.
+test("S6 — a taxa pendente não impede; a rotina cancela o contrato E a taxa (origem 'rotina', autor vazio); a linha fica vazia", async () => {
+  const { db, admin } = montar({}, { cobrancas_fechamento: [{ id: "tx1", lead_id: LEAD, tipo: "comissao", proposta_id: PROPOSTA, status: "pendente", criado_em: "2026-11-20T10:00:00Z" }] });
+  const { cancelarContratosMortos, lerNaoAssinadosComDinheiro, lerTaxasACancelar } = (await carregar()) as unknown as Record<string, (...a: unknown[]) => Promise<{ id: string; status: string }[]>>;
   await cancelarContratosMortos(admin, em(H));
   assert.equal(db.banco.contratos[0].status, "cancelado");
   assert.deepEqual(await lerNaoAssinadosComDinheiro(admin, em(H)), []);
-  assert.deepEqual((await lerTaxasEmAbertoDeCancelados(admin)).map((l) => [l.id, l.status]), [[C, "pendente"]]);
+  assert.equal(db.banco.cobrancas_fechamento[0].status, "cancelado");
+  const ev = db.banco.contrato_eventos.filter((e) => e.tipo === "taxa_cancelada");
+  assert.deepEqual(ev.map((e) => [e.contrato_id, e.autor_id, e.dados]), [[C, null, { cobranca: "tx1", de: "pendente", origem: "rotina" }]]);
+  assert.deepEqual(await lerTaxasACancelar(admin), []);
+});
+
+test("A8 — a rotina cancela a taxa vencida; a falha ao cancelar a taxa deixa o contrato cancelado e a taxa na linha 'taxas a cancelar'", async () => {
+  const um = montar({}, { cobrancas_fechamento: [{ id: "tx1", lead_id: LEAD, tipo: "comissao", proposta_id: PROPOSTA, status: "vencido" }] });
+  const { cancelarContratosMortos, lerTaxasACancelar } = (await carregar()) as unknown as Record<string, (...a: unknown[]) => Promise<{ id: string; status: string }[]>>;
+  await cancelarContratosMortos(um.admin, em(H));
+  assert.equal(um.db.banco.cobrancas_fechamento[0].status, "cancelado");
+  assert.equal(um.db.banco.cobrancas_fechamento[0].cancelada_de, "vencido");
+  const dois = montar({}, { cobrancas_fechamento: [{ id: "tx1", lead_id: LEAD, tipo: "comissao", proposta_id: PROPOSTA, status: "pendente" }] });
+  dois.db.falhas.add("rpc:cancelar_taxa_de_cancelado");
+  await cancelarContratosMortos(dois.admin, em(H));
+  assert.equal(dois.db.banco.contratos[0].status, "cancelado");
+  assert.equal(avisos().length, 2, "o aviso do cancelamento sai na mesma");
+  assert.deepEqual((await lerTaxasACancelar(dois.admin)).map((l) => [l.id, l.status]), [[C, "pendente"]]);
 });
 
 test("S7 — assinado pelas duas partes até à âncora: nunca cancelado", async () => {
@@ -220,14 +241,15 @@ test("S9 — depois do cancelamento, o caso de 05/12 com 60 dias passa na regra 
 });
 
 // Apertado depois do produto (o mutante "linha 2 com a taxa paga" sobrevivia): lote 62 — se alguém pagar a taxa depois do
-// cancelamento, o caso sai da linha 2 e passa para a linha 1.
+// cancelamento, o caso sai da linha 2 e passa para a linha 1. E1289 (acréscimo T, declarado): a rotina já cancelou a taxa;
+// o pagamento que chega pelo Asaas depois disso entra por cima (dinheiro recebido) e o caso vai para a linha 1.
 test("S10 — a taxa paga depois do cancelamento: sai da linha 2 e entra na linha 1", async () => {
   const { db, admin } = montar({}, { cobrancas_fechamento: [{ lead_id: LEAD, tipo: "comissao", proposta_id: PROPOSTA, status: "pendente" }] });
-  const { cancelarContratosMortos, lerTaxasEmAbertoDeCancelados, lerCanceladosComTaxaPaga } = await carregar();
+  const { cancelarContratosMortos, lerTaxasACancelar, lerCanceladosComTaxaPaga } = (await carregar()) as unknown as Record<string, (...a: unknown[]) => Promise<{ id: string; motivo?: string }[]>>;
   await cancelarContratosMortos(admin, em(H));
   assert.equal(db.banco.contratos[0].status, "cancelado");
   db.banco.cobrancas_fechamento[0].status = "pago";
-  assert.deepEqual(await lerTaxasEmAbertoDeCancelados(admin), [], "a paga não está na linha 2");
+  assert.deepEqual(await lerTaxasACancelar(admin), [], "a paga não está na linha 2");
   assert.deepEqual((await lerCanceladosComTaxaPaga(admin)).map((c) => [c.id, c.motivo]), [[C, "taxa"]], "e está na linha 1");
 });
 

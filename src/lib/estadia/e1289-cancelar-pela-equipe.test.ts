@@ -304,14 +304,128 @@ test("X1 — (ação) a Central cancela e uma jornada nova no mesmo anúncio cri
   assert.equal(b.leads.length, 1, "a candidatura da jornada nova");
 });
 
-test("X3 — o cancelado pela equipe com taxa pendente aparece na linha 2 da Central; a leitura não escreve na cobrança", async () => {
+// ── Acréscimo T (ESPEC-E1289-v4, secção 8; ORDEM-DUET-1674): a taxa do contrato cancelado sem as duas assinaturas ──
+// PROPOSTA DE TEXTO (vai ao coordenador no PR): o título da linha e as frases do resultado da ação da Central.
+const TITULO_TAXA_A_CANCELAR = "Taxa a cancelar de um contrato cancelado";
+const TXT_TAXA = { cancelada: "Cobrança da taxa cancelada.", ja_cancelada: "A cobrança da taxa já estava cancelada.", paga: "A taxa já foi paga: a cobrança não foi tocada.", erro: "Não foi possível cancelar a cobrança da taxa. Tente de novo." };
+type Servidor = {
+  lerTaxasACancelar: (a: unknown) => Promise<{ id: string; imovel: string; status: string }[]>;
+};
+const servidor = async () => (await import("../contrato/contrato-morto-servidor.ts")) as unknown as Servidor;
+const acaoTaxa = async () => ((await import("../data/estadia-actions.ts")) as unknown as { cancelarTaxaPelaCentral: (id: string) => Promise<Res> }).cancelarTaxaPelaCentral;
+const taxa = (b: Record<string, Linha[]>) => b.cobrancas_fechamento.find((x) => x.id === "tx1")!;
+const eventosTaxa = (b: Record<string, Linha[]>) => b.contrato_eventos.filter((e) => e.tipo === "taxa_cancelada");
+
+for (const st of ["pendente", "vencido"] as const) {
+  test(`A7 — a Central cancela o contrato real não assinado com a taxa ${st}: a taxa cancela-se numa escrita, com o evento de origem 'equipe'`, async () => {
+    const { b } = montar({ dinheiro: "taxa_pendente" });
+    taxa(b).status = st;
+    assert.equal((await (await central())(P, "concluido")).ok, true);
+    assert.equal(ct(b).status, "cancelado");
+    assert.equal(taxa(b).status, "cancelado");
+    assert.equal(taxa(b).cancelada_de, st);
+    assert.ok(taxa(b).cancelada_em);
+    const ev = eventosTaxa(b);
+    assert.equal(ev.length, 1);
+    assert.equal(ev[0].contrato_id, C);
+    assert.equal(ev[0].autor_id, EQUIPE);
+    assert.deepEqual(ev[0].dados, { cobranca: "tx1", de: st, origem: "equipe" });
+  });
+}
+
+test("A7 — a jornada de teste cancela o não assinado e a taxa dele, sem aviso", async () => {
+  const { b, g } = montar({ contratos: [contrato(C, { teste: true })], dinheiro: "taxa_pendente", pedido: false });
+  const r = await (await jornada()).encerrarJornadasDeTeste();
+  assert.equal(r.cancelados, 1);
+  assert.equal(taxa(b).status, "cancelado");
+  assert.deepEqual(eventosTaxa(b).map((e) => (e.dados as { origem: string }).origem), ["equipe"]);
+  assert.deepEqual(g.__e1275Avisos, []);
+});
+
+test("A9 — a taxa paga nunca é tocada: o contrato nem é cancelado (a regra do dinheiro) e a cobrança fica igual", async () => {
+  const { b } = montar({ dinheiro: "taxa_paga" });
+  const antes = copia(b).cobrancas_fechamento;
+  await (await central())(P, "concluido");
+  assert.deepEqual(copia(b).cobrancas_fechamento, antes);
+  assert.deepEqual(eventosTaxa(b), []);
+});
+
+test("A7 — a falha ao cancelar a taxa não desfaz o cancelamento do contrato (a linha 'taxas a cancelar' apanha-o)", async () => {
   const { b, db } = montar({ dinheiro: "taxa_pendente" });
+  db.falhas.add("rpc:cancelar_taxa_de_cancelado");
   assert.equal((await (await central())(P, "concluido")).ok, true);
-  const { lerTaxasEmAbertoDeCancelados } = (await import("../contrato/contrato-morto-servidor.ts")) as unknown as { lerTaxasEmAbertoDeCancelados: (a: unknown) => Promise<{ id: string; imovel: string; status: string }[]> };
+  assert.equal(ct(b).status, "cancelado");
+  assert.equal(taxa(b).status, "pendente");
+});
+
+test("X3 — 'taxas a cancelar': a linha mostra o cancelado com a taxa por cancelar; a leitura não escreve; a ação da Central é a escrita deliberada; depois a linha fica vazia; outra vez não escreve", async () => {
+  const { b, db, g } = montar({ dinheiro: "taxa_pendente" });
+  db.falhas.add("rpc:cancelar_taxa_de_cancelado");
+  assert.equal((await (await central())(P, "concluido")).ok, true);
+  db.falhas.delete("rpc:cancelar_taxa_de_cancelado");
+  // 1–2: a linha e a leitura sem escrita.
   const antes = copia(b);
-  const linha = await lerTaxasEmAbertoDeCancelados(db.admin);
-  assert.deepEqual(linha.map((l) => [l.id, l.imovel, l.status]), [[C, "Apartamento no Centro", "pendente"]]);
-  assert.deepEqual(copia(b), antes, "as taxas, os pagamentos e os eventos ficam iguais");
+  const { lerTaxasACancelar } = await servidor();
+  assert.deepEqual((await lerTaxasACancelar(db.admin)).map((l) => [l.id, l.imovel, l.status]), [[C, "Apartamento no Centro", "pendente"]]);
+  assert.deepEqual(copia(b), antes, "a leitura não escreve nada");
+  const { linhaTaxaACancelar } = (await import("../contrato/contrato-morto.ts")) as unknown as { linhaTaxaACancelar: (c: { id: string; imovel: string; status: string; desde: string; teste: boolean }) => { titulo: string; acao: { href: string } } };
+  const linha = linhaTaxaACancelar({ id: C, imovel: "Apartamento no Centro", status: "pendente", desde: "2026-12-01T00:00:00Z", teste: false });
+  assert.equal(linha.titulo, TITULO_TAXA_A_CANCELAR);
+  assert.equal(linha.acao.href, `/admin/contratos/${C}`);
+  // 3: a ação a partir da linha.
+  assert.deepEqual(await (await acaoTaxa())(C), { ok: true, valor: TXT_TAXA.cancelada });
+  assert.equal(taxa(b).status, "cancelado");
+  assert.deepEqual(eventosTaxa(b).map((e) => [e.autor_id, (e.dados as { origem: string }).origem]), [[EQUIPE, "central"]]);
+  assert.deepEqual((g.__e1275Log as { acao: string; alvoId: string }[]).map((l) => l.acao).filter((a) => a.includes("taxa")), ["cancelar_taxa_contrato_cancelado"]);
+  // 4: a linha sai.
+  assert.deepEqual(await lerTaxasACancelar(db.admin), []);
+  // 5: outra vez não escreve.
+  const depois = copia(b);
+  assert.deepEqual(await (await acaoTaxa())(C), { ok: true, valor: TXT_TAXA.ja_cancelada });
+  assert.deepEqual(copia(b).cobrancas_fechamento, depois.cobrancas_fechamento);
+  assert.equal(eventosTaxa(b).length, 1);
+});
+
+test("X3 — a ação da Central sobre a taxa paga: não toca, e diz porquê; sobre um contrato ativo: não escreve", async () => {
+  const { b } = montar({ dinheiro: "taxa_paga" });
+  ct(b).status = "cancelado";
+  const antes = copia(b).cobrancas_fechamento;
+  assert.deepEqual(await (await acaoTaxa())(C), { ok: true, valor: TXT_TAXA.paga });
+  assert.deepEqual(copia(b).cobrancas_fechamento, antes);
+  const m = montar({ dinheiro: "taxa_pendente" });
+  assert.deepEqual(await (await acaoTaxa())(C), { ok: false, erro: TXT_TAXA.erro });
+  assert.equal(taxa(m.b).status, "pendente");
+  assert.deepEqual(eventosTaxa(m.b), []);
+});
+
+test("X3 — a ação da Central recusa o id inválido e a conta observadora da QA", async () => {
+  montar({ dinheiro: "taxa_pendente" });
+  assert.equal((await (await acaoTaxa())("nao-e-uuid")).ok, false);
+  const { b } = montar({ dinheiro: "taxa_pendente", quem: LEITOR });
+  ct(b).status = "cancelado";
+  assert.equal((await (await acaoTaxa())(C)).ok, false);
+  assert.equal(taxa(b).status, "pendente");
+});
+
+test("X3 — a linha não mostra o cancelado com as duas assinaturas (fora da decisão do Daniel)", async () => {
+  const { b, db } = montar({ contratos: [contrato(C, { assin: "duas" })], dinheiro: "taxa_pendente" });
+  ct(b).status = "cancelado";
+  b.contrato_eventos.push({ id: "e1", contrato_id: C, tipo: "contrato_cancelado", autor_id: null, dados: {}, criado_em: "2026-12-01T00:00:00Z" });
+  assert.deepEqual(await (await servidor()).lerTaxasACancelar(db.admin), []);
+});
+
+test("W1 — o aviso de vencimento do Asaas não ressuscita uma taxa cancelada; o de pagamento entra sempre", async () => {
+  const { atualizarCobrancaDoAviso } = (await import("../payments/cobranca-do-aviso.ts")) as unknown as { atualizarCobrancaDoAviso: (a: unknown, id: string, d: { status: "pago" | "vencido"; pago_em?: string | null }) => Promise<boolean> };
+  const db = criarBanco({ cobrancas_fechamento: [{ id: "tx1", tipo: "comissao", status: "cancelado", externo_id: "pay_1", lead_id: LEAD, proposta_id: PROPOSTA }, { id: "tx2", tipo: "comissao", status: "pendente", externo_id: "pay_2", lead_id: "outro", proposta_id: PROPOSTA }] });
+  const b = db.banco as Record<string, Linha[]>;
+  assert.equal(await atualizarCobrancaDoAviso(db.admin, "pay_1", { status: "vencido" }), false);
+  assert.equal(b.cobrancas_fechamento[0].status, "cancelado");
+  assert.equal(await atualizarCobrancaDoAviso(db.admin, "pay_2", { status: "vencido" }), true);
+  assert.equal(b.cobrancas_fechamento[1].status, "vencido");
+  assert.equal(await atualizarCobrancaDoAviso(db.admin, "pay_1", { status: "pago", pago_em: "2026-12-03T12:00:00Z" }), true);
+  assert.equal(b.cobrancas_fechamento[0].status, "pago");
+  const rota = readFileSync("src/app/api/webhooks/asaas/route.ts", "utf8");
+  assert.match(rota, /atualizarCobranca:\s*\(id, dados\) => atualizarCobrancaDoAviso\(admin, id, dados\)/);
 });
 
 function ficheiros(dir: string): string[] {
@@ -329,4 +443,16 @@ test("S1 — ninguém escreve o estado 'cancelado' nos contratos à mão; o canc
   assert.match(unica, /\.rpc\("cancelar_contrato_pela_equipe", \{ p_contrato: e\.contratoId, p_pedido: e\.pedido\?\.id \?\? null, p_autor: e\.adminId \}\)/);
   const leitura = readFileSync("src/lib/contrato/contrato-morto-servidor.ts", "utf8");
   assert.match(leitura, /cancelado pela rotina ou pela equipe/, "D-B: o comentário da linha 2 diz as duas origens");
+});
+
+test("S2 — ninguém escreve o estado 'cancelado' numa cobrança à mão; a taxa só se cancela pela rpc, a partir das três portas", () => {
+  const fora = ficheiros("src").filter((f) => /\.from\("cobrancas_fechamento"\)[\s\S]{0,80}\.update\(\{[^}]*status:\s*["']cancelado["']/.test(readFileSync(f, "utf8")));
+  assert.deepEqual(fora, []);
+  const srv = readFileSync("src/lib/contrato/contrato-morto-servidor.ts", "utf8");
+  assert.match(srv, /export async function cancelarTaxaDeCancelado\(/);
+  assert.match(srv, /\.rpc\("cancelar_taxa_de_cancelado", \{ p_contrato: e\.contratoId, p_autor: e\.autorId, p_origem: e\.origem \}\)/);
+  assert.doesNotMatch(srv, /A rotina nunca mexe na cobrança da taxa/);
+  assert.match(readFileSync("src/lib/estadia/encerramento-servidor.ts", "utf8"), /cancelarTaxaDeCancelado\(admin, \{ contratoId: e\.contratoId, autorId: e\.adminId, origem: "equipe" \}\)/);
+  assert.match(srv, /cancelarTaxaDeCancelado\(admin, \{ contratoId: c\.id, autorId: null, origem: "rotina" \}\)/);
+  assert.match(readFileSync("src/lib/data/estadia-actions.ts", "utf8"), /cancelarTaxaDeCancelado\(admin, \{ contratoId, autorId: user\.id, origem: "central" \}\)/);
 });
