@@ -68,7 +68,11 @@ export function LoginPorCodigo({
   const ocupado = useRef(false);
   /** Identifica esta aba nos anúncios de envio (o canal e o armazenamento são partilhados entre abas). */
   const aba = useRef<string>("");
-  if (!aba.current) aba.current = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  /** Criado na primeira vez que é preciso (num efeito ou num toque), nunca durante a renderização. */
+  function idDaAba(): string {
+    if (!aba.current) aba.current = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+    return aba.current;
+  }
   const [jaEntrou, setJaEntrou] = useState(false);
   /** Já seguiu para o destino (pelo código desta aba ou pela sessão vinda de outra): nunca segue duas vezes. */
   const seguiu = useRef(false);
@@ -135,7 +139,7 @@ export function LoginPorCodigo({
   useEffect(() => {
     if (enviadoEm == null) return;
     return escutarEnvios((visto) => {
-      if (envioMaisNovo(visto, { aba: aba.current, email, enviadoEm })) setMaisNovo(true);
+      if (envioMaisNovo(visto, { aba: idDaAba(), email, enviadoEm })) setMaisNovo(true);
     }, ambienteDoNavegador());
     // eslint-disable-next-line react-hooks/exhaustive-deps -- escuta por envio; o e-mail não muda com o código aberto
   }, [enviadoEm]);
@@ -165,7 +169,7 @@ export function LoginPorCodigo({
     setErradas(0);
     setMaisNovo(false);
     setEnviadoEm(agora);
-    anunciarEnvio({ em: agora, email: email.trim().toLowerCase(), aba: aba.current }, ambienteDoNavegador());
+    anunciarEnvio({ em: agora, email: email.trim().toLowerCase(), aba: idDaAba() }, ambienteDoNavegador());
     return true;
   }
 
