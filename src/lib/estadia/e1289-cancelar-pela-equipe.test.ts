@@ -159,7 +159,8 @@ for (const assin of ["nenhuma", "so_dono", "so_morador"] as const) {
     assert.equal(ev.autor_id, EQUIPE);
     assert.deepEqual(ev.dados, { motivo: MOTIVO, pedido: P });
     assert.deepEqual(g.__e1275Docs, [], "sem ENC");
-    assert.deepEqual(g.__e1275Efeitos, [["cancelarProgramadas", C, "contrato_cancelado"]]);
+    // Ajustada depois do produto (declarado): o motivo é "contrato_encerrado" — o check da 0230 não aceita "contrato_cancelado".
+    assert.deepEqual(g.__e1275Efeitos, [["cancelarProgramadas", C, "contrato_encerrado"]]);
     assert.deepEqual(
       avisos(g).sort((x, y) => x.userId.localeCompare(y.userId)),
       [DONO, MORADOR].sort().map((userId) => ({ event: "contrato_cancelado", userId, textoAviso: AVISO("Apartamento no Centro"), subject: ASSUNTO, refId: C })),

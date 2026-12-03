@@ -16,6 +16,8 @@ export const RECUSA_QA = "A conta de QA só lê: esta ação é da conta da equi
 const STUBS = {
   "server-only": `export {};`,
   "next/cache": `export function revalidatePath() {}`,
+  // E1289: a função única passa a importar o aviso (cancelarContratoPelaEquipe) — dublê sem efeito, como no e1275-harness.
+  "@/lib/notifications": `export async function notify() { return { ok: true }; }`,
   "@/lib/supabase/server": `export async function createClient() {
     return { auth: { getUser: async () => ({ data: { user: globalThis.__e1275Sessao ? { id: globalThis.__e1275Sessao } : null } }) } };
   }`,

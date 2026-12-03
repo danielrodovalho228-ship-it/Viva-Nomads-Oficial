@@ -20,7 +20,9 @@ import { fecharConferencia } from "@/lib/fiscal/conferencia-fechamento";
 import { aoEventoDaEstadia } from "@/lib/automacao/servidor";
 import { cancelarProgramadas } from "@/lib/respostas/servidor";
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
-import { rotuloMotivo } from "@/lib/estadia/encerramento";
+import { rotuloMotivo, textoCanceladoPelaEquipe } from "@/lib/estadia/encerramento";
+import { notify } from "@/lib/notifications";
+import { ASSUNTO_CONTRATO_CANCELADO } from "@/lib/contrato/contrato-morto";
 
 export interface PedidoEncerramento {
   id: string;
@@ -37,10 +39,10 @@ export const LINHA_ENC_JORNADA_TESTE = "Encerrado pela equipe (jornada de teste)
 /**
  * O resultado da função do banco encerrar_contrato (0380, E1260): 'encerrado' (o contrato encerrou agora e, com pedido,
  * o pedido concluiu na mesma transação), 'sem_efeito' (o contrato já não estava ativo; com pedido, o pedido ficou sem
- * efeito), 'ja_resolvido' (o pedido já não estava aberto nem em condução), 'nao_encontrado', ou 'erro' (a função falhou:
- * nada mudou).
+ * efeito), 'ja_resolvido' (o pedido já não estava aberto nem em condução), 'nao_encontrado', 'nao_assinado' (E1289, 0381:
+ * falta uma das duas assinaturas — nada mudou; o chamador cancela pela equipe), ou 'erro' (a função falhou: nada mudou).
  */
-export type ResultadoEncerramento = "encerrado" | "sem_efeito" | "ja_resolvido" | "nao_encontrado" | "erro";
+export type ResultadoEncerramento = "encerrado" | "sem_efeito" | "ja_resolvido" | "nao_encontrado" | "nao_assinado" | "erro";
 
 /**
  * Encerra o contrato pela função do banco (a troca de estado vive lá, numa transação só, com o pedido — E1260). As
@@ -53,7 +55,7 @@ export async function encerrarContrato(
   const { data, error } = await admin.rpc("encerrar_contrato", { p_contrato: e.contratoId, p_pedido: e.pedido?.id ?? null });
   if (error) return "erro";
   const r = String(data) as ResultadoEncerramento;
-  if (r !== "encerrado") return ["sem_efeito", "ja_resolvido", "nao_encontrado"].includes(r) ? r : "erro";
+  if (r !== "encerrado") return ["sem_efeito", "ja_resolvido", "nao_encontrado", "nao_assinado"].includes(r) ? r : "erro";
   await admin
     .from("contrato_eventos")
     .insert({ contrato_id: e.contratoId, autor_id: e.adminId, tipo: "contrato_encerrado", dados: e.pedido ? { pedido: e.pedido.id } : { origem: "jornada_teste" } })
@@ -62,6 +64,64 @@ export async function encerrarContrato(
   await aoEventoDaEstadia(admin, e.contratoId, { tipo: "contrato_encerrado" });
   await cancelarProgramadas(admin, e.contratoId, "contrato_encerrado");
   return "encerrado";
+}
+
+/** O resultado da função do banco cancelar_contrato_pela_equipe (0381, E1289), ou 'erro' (a função falhou: nada mudou). */
+export type ResultadoCancelamento = "cancelado" | "com_dinheiro" | "assinado" | "nao_ativo" | "ja_resolvido" | "nao_encontrado" | "erro";
+
+/**
+ * E1289: cancela pela equipe o contrato que ainda não foi assinado pelas duas partes (a Central, com o pedido; a jornada
+ * de teste, sem). A troca de estado, o pedido (D-A) e o evento vivem na função do banco, numa transação só. Só com
+ * 'cancelado': as mensagens programadas que não saíram são canceladas e, se `avisar` (o contrato real; nunca o de teste
+ * nem a jornada), cada parte recebe o AVISO-EQUIPE uma vez. Nunca há ENC nem contrato_encerrado.
+ */
+export async function cancelarContratoPelaEquipe(
+  admin: SupabaseClient,
+  e: { contratoId: string; adminId: string; pedido?: { id: string } | null; avisar: boolean },
+): Promise<ResultadoCancelamento> {
+  const { data, error } = await admin.rpc("cancelar_contrato_pela_equipe", { p_contrato: e.contratoId, p_pedido: e.pedido?.id ?? null, p_autor: e.adminId });
+  if (error) return "erro";
+  const r = String(data) as ResultadoCancelamento;
+  if (r !== "cancelado") return ["com_dinheiro", "assinado", "nao_ativo", "ja_resolvido", "nao_encontrado"].includes(r) ? r : "erro";
+  // O motivo fica "contrato_encerrado": o check da 0230 (motivo_cancelamento) não aceita "contrato_cancelado" (Dúvida no PR).
+  await cancelarProgramadas(admin, e.contratoId, "contrato_encerrado");
+  if (e.avisar) await avisarCanceladoPelaEquipe(admin, e.contratoId);
+  return "cancelado";
+}
+
+/** O AVISO-EQUIPE às duas partes, uma vez cada (como o aviso do contrato morto, E1283). Uma falha não desfaz nada. */
+async function avisarCanceladoPelaEquipe(admin: SupabaseClient, contratoId: string): Promise<void> {
+  try {
+    const { data: c } = await admin.from("contratos").select("tenant_id, properties(title, owner_id)").eq("id", contratoId).maybeSingle();
+    const prop = (c?.properties as unknown as { title: string | null; owner_id: string | null } | null) ?? null;
+    const texto = textoCanceladoPelaEquipe(prop?.title || "o imóvel");
+    for (const [userId, papelAviso] of [
+      [prop?.owner_id ?? null, "dono"],
+      [(c?.tenant_id as string | null | undefined) ?? null, "morador"],
+    ] as const) {
+      if (!userId) continue;
+      const { data: perfil } = await admin.from("profiles").select("email, full_name").eq("id", userId).maybeSingle();
+      const p = perfil as { email?: string | null; full_name?: string | null } | null;
+      try {
+        await notify({
+          event: "contrato_cancelado",
+          email: p?.email ?? undefined,
+          name: p?.full_name ?? undefined,
+          userId,
+          papelAviso,
+          refId: contratoId,
+          pushUrl: `/dashboard/contratos/${contratoId}`,
+          subject: ASSUNTO_CONTRATO_CANCELADO,
+          textoAviso: texto,
+          body: (n?: string) => `Olá${n ? " " + n : ""}. ${texto}`,
+        });
+      } catch (err) {
+        console.error("[E1289] o aviso do cancelamento falhou:", contratoId, papelAviso, err instanceof Error ? err.message : err);
+      }
+    }
+  } catch (err) {
+    console.error("[E1289] aviso do cancelamento:", err instanceof Error ? err.message : err);
+  }
 }
 
 /**

@@ -131,7 +131,8 @@ test("C5/S1 — uma fonte só: a função única chama encerrar_contrato (com ou
   const acao = corpoDe(fonte("src/lib/data/estadia-actions.ts"), "atualizarPedidoEncerramento");
   assert.doesNotMatch(acao, /\.update\(\{ status: "concluido"|\.update\(\{ status, atualizado_em/, "a Central não conclui o pedido à mão");
   assert.match(acao, /\.update\(\{ status: "em_conducao", atualizado_em: new Date\(\)\.toISOString\(\) \}\)\.eq\("id", pedido\.id\)\.in\("status", \["aberto", "em_conducao"\]\)/);
-  assert.match(fonte("src/lib/data/jornada-teste-actions.ts"), /=== "encerrado"\) encerrados\+\+/);
+  // E1289 (declarado): a jornada conta encerrados, cancelados e retidos num objeto.
+  assert.match(fonte("src/lib/data/jornada-teste-actions.ts"), /=== "encerrado"\) n\.encerrados\+\+/);
 });
 
 test("S2 — a fila, o contador, a tela das partes, a rotina e os rótulos", () => {

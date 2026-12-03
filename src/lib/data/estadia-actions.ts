@@ -62,8 +62,9 @@ import {
   type MudancasAditivo,
   type PropostaAditivo,
 } from "@/lib/estadia/aditivo";
-import { consequenciasDoEncerramento, rotuloMotivo, validarPedidoEncerramento } from "@/lib/estadia/encerramento";
-import { encerrarContrato } from "@/lib/estadia/encerramento-servidor";
+import { consequenciasDoEncerramento, MSG_CANCELAR_COM_DINHEIRO, rotuloMotivo, validarPedidoEncerramento } from "@/lib/estadia/encerramento";
+import { cancelarContratoPelaEquipe, encerrarContrato } from "@/lib/estadia/encerramento-servidor";
+import { ehAnuncioDeTeste } from "@/lib/data/anuncio-teste";
 import { saidaPeloFim } from "@/lib/texto-do-periodo";
 import {
   assinadoPelasDuas,
@@ -686,7 +687,25 @@ export async function atualizarPedidoEncerramento(pedidoId: string, status: "em_
     // E1260 (D1): concluir é a função do banco — encerra o contrato e conclui o pedido numa transação só, ou deixa o
     // pedido sem efeito se o contrato já não estava ativo. A função única (E1275) corre as consequências só quando
     // houve encerramento. Uma falha não muda nada: pode tentar-se outra vez.
-    const r = await encerrarContrato(admin, { contratoId: pedido.contrato_id, adminId: user.id, pedido });
+    let r = await encerrarContrato(admin, { contratoId: pedido.contrato_id, adminId: user.id, pedido });
+    if (r === "nao_assinado") {
+      // E1289: o contrato que ainda não foi assinado pelas duas partes é cancelado pela equipe, nunca encerrado. O pedido
+      // conclui com o motivo (D-A); só o contrato real avisa as partes. Com dinheiro, nada muda.
+      const teste = await contratoDeTeste(admin, pedido.contrato_id);
+      if (teste === null) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+      const c = await cancelarContratoPelaEquipe(admin, { contratoId: pedido.contrato_id, adminId: user.id, pedido, avisar: !teste });
+      if (c === "com_dinheiro") return { ok: false, erro: MSG_CANCELAR_COM_DINHEIRO };
+      if (c === "erro") return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+      if (c === "cancelado") {
+        await logModeracao(supabase, user.id, "cancelar_contrato_nao_assinado", "contrato", pedido.contrato_id);
+        revalidatePath("/admin/contratos/encerramentos");
+        revalidar(pedido.contrato_id);
+        return { ok: true, valor: undefined };
+      }
+      // Alguém assinou entre as duas chamadas: uma só nova tentativa de encerrar, e segue o resultado dela.
+      if (c === "assinado") r = await encerrarContrato(admin, { contratoId: pedido.contrato_id, adminId: user.id, pedido });
+      else return { ok: false, erro: MSG_PEDIDO_RESOLVIDO };
+    }
     if (r === "erro") return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
     if (r === "sem_efeito") {
       revalidatePath("/admin/contratos/encerramentos");
@@ -704,4 +723,18 @@ export async function atualizarPedidoEncerramento(pedidoId: string, status: "em_
   revalidatePath("/admin/contratos/encerramentos");
   revalidar(pedido.contrato_id);
   return { ok: true, valor: undefined };
+}
+
+/**
+ * E1289: o "contrato de teste" — o mesmo critério da jornada de teste: o inquilino é conta de teste (is_teste) e o
+ * anúncio é de teste. O contrato de teste nunca leva aviso. null = a leitura falhou.
+ */
+async function contratoDeTeste(admin: SupabaseClient, contratoId: string): Promise<boolean | null> {
+  const { data: c, error } = await admin.from("contratos").select("tenant_id, properties(title)").eq("id", contratoId).maybeSingle();
+  if (error || !c) return null;
+  const titulo = (c.properties as unknown as { title: string | null } | null)?.title ?? null;
+  if (!ehAnuncioDeTeste(titulo)) return false;
+  const { data: p, error: eP } = await admin.from("profiles").select("is_teste").eq("id", c.tenant_id as string).maybeSingle();
+  if (eP) return null;
+  return (p as { is_teste: boolean | null } | null)?.is_teste === true;
 }

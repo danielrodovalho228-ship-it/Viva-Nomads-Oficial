@@ -178,7 +178,7 @@ export async function lerNaoAssinadosComDinheiro(admin: Admin, agora: Date): Pro
   return out;
 }
 
-/** As taxas (comissao) dos contratos cancelados pela rotina, com o estado de cada uma. Leitura que falha LANÇA. */
+/** As taxas (comissao) dos contratos cancelados pela rotina ou pela equipe (E1289, D-B), com o estado de cada uma. Leitura que falha LANÇA. */
 async function taxasDosCancelados(admin: Admin): Promise<{ id: string; imovel: string; status: string; desde: string; donoId: string | null }[]> {
   const { data: evs, error } = await admin.from("contrato_eventos").select("contrato_id, criado_em").eq("tipo", "contrato_cancelado").limit(2000);
   if (error) throw new Error(`[E1283] cancelados: ${error.message}`);
@@ -200,7 +200,7 @@ async function taxasDosCancelados(admin: Admin): Promise<{ id: string; imovel: s
   return out;
 }
 
-/** 3b. Linha 2 da Central: a taxa pendente ou vencida de um contrato cancelado pela rotina (a equipe não a cancela nem cobra). */
+/** 3b. Linha 2 da Central: a taxa pendente ou vencida de um contrato cancelado pela rotina ou pela equipe (a equipe não a cancela nem cobra). */
 export async function lerTaxasEmAbertoDeCancelados(admin: Admin): Promise<{ id: string; imovel: string; status: string; desde: string; donoId: string | null }[]> {
   return (await taxasDosCancelados(admin)).filter((t) => t.status === "pendente" || t.status === "vencido");
 }
