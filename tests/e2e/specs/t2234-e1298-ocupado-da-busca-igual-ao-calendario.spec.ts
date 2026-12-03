@@ -25,7 +25,9 @@ const dia = (n: number) => new Date(Date.now() - 3 * 3_600_000 + n * 86_400_000)
 async function naBusca(page: Page, imovel: string, entrada: string): Promise<boolean> {
   await page.goto(`/buscar?entrada=${entrada}`, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("busca-lista")).toBeVisible({ timeout: 30_000 });
-  await page.waitForTimeout(500);
+  // A /buscar lê a entrada da URL depois de montar (useEffect): antes disso a lista vem sem o filtro de datas. A pílula
+  // "Datas" fica premida no mesmo desenho em que o filtro passa a valer — só então se conta.
+  await expect(page.getByTestId("pilula-datas")).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
   return (await page.locator(`[data-testid="card-resultado"][data-id="${imovel}"]`).count()) > 0;
 }
 
@@ -39,8 +41,11 @@ test.describe("T2234 — E1298: ocupado da busca = calendário, janela com o mí
     ids.inq = await criarConta(inq, senha);
     ids.contrato = await criarImovelPronto(ids.dono, `Studio com contrato ${sufixo}`, { ativo: true, preco: 2800 });
     ids.minimo = await criarImovelPronto(ids.dono, `Studio sessenta dias ${sufixo}`, { ativo: true, preco: 2800 });
-    await adm().from("properties").update({ available_from: dia(0), min_period_days: 30 }).eq("id", ids.contrato);
-    await adm().from("properties").update({ available_from: dia(0), min_period_days: 60 }).eq("id", ids.minimo);
+    for (const [id, minimo] of [[ids.contrato, 30], [ids.minimo, 60]] as const) {
+      const { data, error } = await adm().from("properties").update({ available_from: dia(0), min_period_days: minimo }).eq("id", id).select("min_period_days").single();
+      if (error) throw error;
+      expect(data?.min_period_days, "o mínimo do anúncio ficou gravado").toBe(minimo);
+    }
     ids.lead = await criarLead(ids.dono, ids.inq, ids.contrato, true);
     // T1: contrato gerado e à espera das assinaturas (status ativo, nenhuma assinatura), dias 10 a 69.
     const { error } = await adm()
