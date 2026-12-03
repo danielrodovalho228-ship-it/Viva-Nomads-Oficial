@@ -4,6 +4,7 @@ import { linkMagicoParaContaExistente } from "@/lib/auth/cadastro-fechado";
 import { sendEmail } from "@/lib/notifications/email";
 import { emailComCodigo } from "@/lib/notifications/templates-supabase";
 import { codigoCompleto } from "@/lib/seguranca/codigo-acesso";
+import { alertarCodigoComComprimentoErrado } from "@/lib/notifications/alertas-operacionais";
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
 
@@ -24,6 +25,8 @@ export async function enviarCodigoPorEmail(admin: Admin, email: string, novo: bo
   // falha prevista do envio — sai como "não enviado" (quem chama responde 503), nunca como excepção nas templates.
   if (!codigoCompleto(codigo)) {
     console.error("[enviarCodigoPorEmail] o código do Auth não tem o comprimento esperado:", codigo.length);
+    // E1287: o único ponto em que a casa vê o código — avisa a equipe já (best-effort; nunca lança).
+    await alertarCodigoComComprimentoErrado(codigo.length);
     return false;
   }
   const { assunto, html } = emailComCodigo(novo, codigo);
