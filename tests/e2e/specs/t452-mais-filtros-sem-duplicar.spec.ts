@@ -34,6 +34,10 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
     });
 
     test("1 e 3. a folha só com o que não tem pílula; 'Limpar tudo' é botão ao lado do 'Mostrar N'", async ({ page }) => {
+      // E1298 (ORDEM-DUET-1732): o "Limpar tudo" zera também a data, e desde o E1298 a data tira os imóveis ocupados na
+      // janela — o total depois de limpar é o da MESMA busca sem a data, lido aqui antes.
+      const semData = await abrirFolha(page, "/buscar?local=Uberl%C3%A2ndia");
+      const totalSemData = Number(await semData.getByTestId("aplicar-filtros").getAttribute("data-total"));
       // Com uma data na URL: antes, a folha repetia a entrada ("Entrada em …") e a flexibilidade.
       const folha = await abrirFolha(page, `/buscar?local=Uberl%C3%A2ndia&entrada=${ENTRADA_FUTURA}`);
       for (const t of NA_FOLHA) await expect(folha.getByText(t, { exact: true }).first(), t).toBeVisible();
@@ -57,12 +61,11 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       expect(m.x - (l.x + l.width), "lado a lado").toBeLessThanOrEqual(24);
       await page.screenshot({ path: `${SAIDA}/t452-mais-filtros-${largura}.png`, fullPage: false });
 
-      // Zera o rascunho: escolher Quartos e limpar volta o "Mostrar N" ao total.
-      const total = Number(await mostrar.getAttribute("data-total"));
+      // Zera o rascunho: escolher Quartos e limpar volta o "Mostrar N" ao total da busca sem filtros (nem a data).
       // Uma faceta com imóvel (as de contagem 0 ficam desabilitadas).
       await folha.locator('button[data-testid^="faceta-"]:not([disabled])').first().click();
       await limpar.click();
-      await expect(mostrar).toHaveAttribute("data-total", String(total));
+      await expect(mostrar).toHaveAttribute("data-total", String(totalSemData));
     });
 
     test("2. preço, tipo e nível seguem nas pílulas (com contagem); a pílula Datas sem o período da estadia", async ({ page }) => {
