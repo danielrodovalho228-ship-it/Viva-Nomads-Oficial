@@ -332,9 +332,24 @@ test("Y3 — um contrato real sem pedido concluído não recebe o texto da jorna
 
 // D1 (ORDEM-DUET 1691): cada recusa do botão mostra a frase certa, e nenhuma escreve.
 // Transitórias (a leitura falha; o estado mudou) → a frase de hoje. Permanentes (real sem pedido; mais de um) → a nova.
-const casosD1: [string, string, (db: ReturnType<typeof criarBanco>) => void, Linha[], Linha[]][] = [
+type Falhar = (db: ReturnType<typeof criarBanco>, g: Record<string, unknown>) => void;
+/** Só a leitura do dono pelo botão (select "is_teste" em profiles) falha; as guardas de QA leem como sempre. */
+const falharLeituraDoDono: Falhar = (db, g) => {
+  const admin = db.admin as unknown as { from: (t: string) => Record<string, unknown> };
+  g.__e1275Admin = {
+    ...admin,
+    from: (t: string) => {
+      const q = admin.from(t);
+      if (t !== "profiles") return q;
+      const select = q.select as (c: string) => unknown;
+      return { ...q, select: (c: string) => { if (c === "is_teste") db.falhas.add("profiles:select"); return select.call(q, c); } };
+    },
+  };
+};
+const casosD1: [string, string, Falhar, Linha[], Linha[]][] = [
   ["a leitura do contrato falha", MSG_FALHA, (db) => db.falhas.add("contratos:select"), [contrato(C, { status: "encerrado_em_acerto" })], [pedido(P, C, "concluido")]],
   ["a leitura do pedido falha", MSG_FALHA, (db) => db.falhas.add("contrato_encerramento_pedidos:select"), [contrato(C, { status: "encerrado_em_acerto" })], [pedido(P, C, "concluido")]],
+  ["a leitura do dono falha (sem pedido concluído)", MSG_FALHA, falharLeituraDoDono, [contrato(C, { status: "encerrado_em_acerto" })], []],
   ["o estado mudou (o contrato já não está encerrado em acerto)", MSG_FALHA, () => {}, [contrato(C, { status: "ativo" })], [pedido(P, C, "concluido")]],
   ["o contrato real sem pedido concluído", MSG_SEM_PEDIDO_UNICO, () => {}, [contrato(C, { status: "encerrado_em_acerto" })], [pedido(P, C, "aberto")]],
   ["mais de um pedido concluído", MSG_SEM_PEDIDO_UNICO, () => {}, [contrato(C, { status: "encerrado_em_acerto" })], [pedido(P, C, "concluido"), pedido(P_OUTRO, C, "concluido")]],
@@ -342,7 +357,7 @@ const casosD1: [string, string, (db: ReturnType<typeof criarBanco>) => void, Lin
 for (const [nome, msg, falhar, contratos, pedidos] of casosD1) {
   test(`D1 — ${nome}: o botão recusa com a frase certa e não escreve`, async () => {
     const { db, g, bd } = montar(EQUIPE, { contratos, pedidos, conferencias: [{ id: CONF, contrato_id: C, tipo: "saida", fechada_em: null }] });
-    falhar(db);
+    falhar(db, g);
     assert.deepEqual(await (await acoes()).emitirEncPendente(C), { ok: false, erro: msg });
     assert.equal(docsDe(g).length, 0);
     assert.equal(bd.documentos_registro.length, 0);

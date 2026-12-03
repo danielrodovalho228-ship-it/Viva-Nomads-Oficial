@@ -62,7 +62,7 @@ import {
   type MudancasAditivo,
   type PropostaAditivo,
 } from "@/lib/estadia/aditivo";
-import { consequenciasDoEncerramento, MSG_CANCELAR_COM_DINHEIRO, rotuloMotivo, validarPedidoEncerramento } from "@/lib/estadia/encerramento";
+import { consequenciasDoEncerramento, MSG_CANCELAR_COM_DINHEIRO, MSG_ENC_SEM_PEDIDO_UNICO, rotuloMotivo, validarPedidoEncerramento } from "@/lib/estadia/encerramento";
 import { cancelarContratoPelaEquipe, emitirEncDoEncerramento, encerrarContrato, fecharSaidaDoEncerramento, type PedidoEncerramento } from "@/lib/estadia/encerramento-servidor";
 import { cancelarTaxaDeCancelado } from "@/lib/contrato/contrato-morto-servidor";
 import { ehAnuncioDeTeste } from "@/lib/data/anuncio-teste";
@@ -727,13 +727,16 @@ export async function emitirEncPendente(contratoId: string): Promise<{ ok: true 
     .limit(2);
   if (erroPedido) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
   const pedidos = (ps ?? []) as PedidoEncerramento[];
-  if (pedidos.length > 1) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+  // D1/D4: mais de um pedido concluído é recusa permanente — o botão não escolhe um.
+  if (pedidos.length > 1) return { ok: false, erro: MSG_ENC_SEM_PEDIDO_UNICO };
   const pedido = pedidos[0] ?? null;
   // Y3: sem pedido, só o contrato de teste (a jornada) leva o texto da jornada; num contrato real, não se emite.
   if (!pedido) {
     const donoId = (c.properties as unknown as { owner_id: string | null } | null)?.owner_id ?? null;
     const { data: dono, error: erroDono } = donoId ? await admin.from("profiles").select("is_teste").eq("id", donoId).maybeSingle() : { data: null, error: null };
-    if (erroDono || (dono as { is_teste?: boolean | null } | null)?.is_teste !== true) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+    if (erroDono) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+    // D1/D3: o contrato real sem pedido concluído é recusa permanente — a linha fica para a equipe tratar à mão.
+    if ((dono as { is_teste?: boolean | null } | null)?.is_teste !== true) return { ok: false, erro: MSG_ENC_SEM_PEDIDO_UNICO };
   }
   let enc: "emitido" | "ja_existia" | "falhou" = "falhou";
   let saida: "fechada" | "sem_conferencia" | "falhou" = "falhou";
