@@ -5,8 +5,8 @@
   Ligada (depois do parecer jurídico), consequenciasDoEncerramento passa a calcular — hoje ela existe e não tem regras.
 */
 
-import type { LinhaCentral } from "@/lib/admin/central-pendencias";
-import { numeroPublicoContrato } from "@/lib/contrato-ref";
+import type { LinhaCentral } from "../admin/central-pendencias.ts";
+import { numeroPublicoContrato } from "../contrato-ref.ts";
 
 export const MOTIVOS_ENCERRAMENTO = [
   { id: "mudanca_planos_morador", rotulo: "Mudança de planos do morador" },

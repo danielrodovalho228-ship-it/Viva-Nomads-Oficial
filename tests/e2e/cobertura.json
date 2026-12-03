@@ -5439,6 +5439,12 @@
       ],
       "specs": []
     },
+    "src/lib/data/estadia-actions.ts#emitirEncPendente": {
+      "personas": [
+        "admin"
+      ],
+      "specs": []
+    },
     "src/lib/data/estadia-actions.ts#listaParaPortaria": {
       "personas": [
         "proprietario"
