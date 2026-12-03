@@ -35,7 +35,7 @@ import { tituloDoAdmin } from "@/config/menu-admin";
 import { soLeituraNaTela } from "@/lib/qa/observador";
 import { NOTA_PILOTO_MAX, ROTULO_CONTA_TESTE, TEXTO_PILOTO_VAZIO, TITULO_SECAO_PILOTO, linhasDoPiloto } from "@/lib/vistoria/piloto-central";
 import { SoLeituraQa } from "@/components/admin/so-leitura-qa";
-import { TEXTO_REGRA_CHAVE, TITULO_CHAVE, cartaoDaCondicao, linhaDoCredenciado, subtituloDaCentral, tabelaLimpaPorCidade, tomDoStatus } from "@/lib/vistoria/central-cartoes";
+import { TEXTO_REGRA_CHAVE, TITULO_CHAVE, cartaoDaCondicao, linhaDoCredenciado, nomeDaCidadeNaCentral, subtituloDaCentral, tabelaLimpaPorCidade, tomDoStatus } from "@/lib/vistoria/central-cartoes";
 import { fotosDePerfil } from "@/lib/vistoria/fotos-servidor";
 import type { ComponentProps } from "react";
 
@@ -240,7 +240,7 @@ export default async function AdminAvaliadoresPage() {
 
   return (
     <>
-      <TituloCentral titulo={TITULO_ADMIN} subtitulo={subtituloDaCentral(cidades)} />
+      <TituloCentral titulo={TITULO_ADMIN} subtitulo={subtituloDaCentral(cidades.map(nomeDaCidadeNaCentral))} />
       <Panel title="Para decidir" className="mb-6" data-testid="avaliacoes-decidir">
         <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {numeros.map((n) => (
@@ -262,7 +262,7 @@ export default async function AdminAvaliadoresPage() {
         <div className="grid gap-6">
           {condicoesPorCidade.map(({ cidade, ativos, cond }) => (
             <div key={cidade} data-testid="avaliadores-condicoes" data-cidade={cidade}>
-              {cidades.length > 1 && <h3 className="mb-3 font-title text-base font-semibold text-ink">{cidade}</h3>}
+              {cidades.length > 1 && <h3 className="mb-3 font-title text-base font-semibold text-ink">{nomeDaCidadeNaCentral(cidade)}</h3>}
               <ul className="grid gap-4">
                 {cond.map((c) => (
                   <LinhaCondicao key={c.id} id={c.id} ok={c.ok} detalhe={c.detalhe} {...cartaoDaCondicao(c, ativos)} />
@@ -380,7 +380,7 @@ export default async function AdminAvaliadoresPage() {
 
       <div className="grid gap-6" data-testid="precos-limpas">
         {tabelaLimpaPorCidade(tabela, cidades, agora).map((tc) => (
-          <TabelaLimpa key={tc.cidade} cidade={tc.cidade} linhas={tc.linhas} editarHref="#tabela" />
+          <TabelaLimpa key={tc.cidade} cidade={nomeDaCidadeNaCentral(tc.cidade)} linhas={tc.linhas} editarHref="#tabela" />
         ))}
       </div>
       </div>
@@ -710,7 +710,7 @@ export default async function AdminAvaliadoresPage() {
         <ul className="mt-4 grid gap-1 text-sm" data-testid="precos-historico">
           {tabela.map((l, i) => (
             <li key={i} className={vigentes.has(i) ? "text-ink" : "text-muted"} data-vigente={vigentes.has(i) ? "sim" : "nao"}>
-              {l.cidade} · {ROTULO_PORTE[l.porte]} · {brl(l.valor)} · desde {dataBRT(l.vigenteDesde)}
+              {nomeDaCidadeNaCentral(l.cidade)} · {ROTULO_PORTE[l.porte]} · {brl(l.valor)} · desde {dataBRT(l.vigenteDesde)}
               {l.incluiTexto ? ` · ${l.incluiTexto}` : ""}
               {` · ${textoCondicaoRetorno(condicaoRetorno(l)) ?? "sem condição de retorno"}`}
               {vigentes.has(i) ? " · vigente" : " · substituído"}

@@ -3,6 +3,7 @@
   Só texto e estado; as cores e medidas do desenho ficam em ../conta/visual-mockup.ts. Nomes, valores e contagens vêm
   sempre do sistema — o desenho traz exemplos.
 */
+import { grafiaConhecida } from "../cidades.ts";
 import { MIN_AVALIADORES_ATIVOS, PORTES, precoVigente, type CondicaoChave, type LinhaPreco, type Porte, type StatusCredenciamento } from "./regras.ts";
 
 export type TomPilula = "ok" | "atencao" | "pendente" | "teste";
@@ -44,6 +45,15 @@ export function tabelaLimpaPorCidade(tabela: LinhaPreco[], cidades: string[], ag
     cidade,
     linhas: PORTES.map((porte) => ({ porte, rotulo: ROTULO_PORTE_CURTO[porte], valor: valorDaTabela(precoVigente(tabela, cidade, porte, agora)?.valor ?? null) })),
   }));
+}
+
+/**
+ * O nome da cidade na Central pela MESMA função da página pública (grafiaConhecida, E1291): "Uberlandia" gravado sai
+ * "Uberlândia". Fora do mapa, mostra o nome como foi gravado — a equipa precisa de o ver para o corrigir (a página pública,
+ * ao contrário, esconde a cidade). Só exibição: o cálculo da Central continua com o nome cru.
+ */
+export function nomeDaCidadeNaCentral(c: string): string {
+  return grafiaConhecida(c) ?? c.trim();
 }
 
 /** Subtítulo do desenho ("…da cidade de Uberlândia"); com várias cidades ou nenhuma, não inventa uma. */
