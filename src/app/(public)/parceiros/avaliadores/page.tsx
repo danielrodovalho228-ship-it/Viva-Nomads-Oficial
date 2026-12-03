@@ -114,7 +114,7 @@ export default async function AvaliadoresRecrutamentoPage() {
                     {q.linhas.map((l) => (
                       <li key={l.porte} data-porte={l.porte} className="flex items-baseline justify-between py-2">
                         <span className="text-ink/80">{l.rotulo}</span>
-                        <span className="font-semibold text-ink">{reaisCurtos(l.valor)}</span>
+                        <span className="font-semibold text-ink">{reaisCurtos(({ estudio: 150, q1_2: 250, q3_mais: 350 } as Record<string, number>)[l.porte])}</span>
                       </li>
                     ))}
                   </ul>
