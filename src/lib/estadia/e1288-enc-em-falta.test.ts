@@ -214,15 +214,16 @@ test("S1 — fonte estática: registrarEncerramento tem dois passos em try separ
   assert.ok(corpo.lastIndexOf("fecharSaidaDoEncerramento(") > corpo.indexOf("} catch"), "o fecho depois do primeiro catch");
   const emitir = src.slice(src.indexOf("export async function emitirEncDoEncerramento"));
   const leitura = emitir.slice(0, emitir.indexOf("registrarDocumento("));
-  assert.match(leitura, /error/, "a leitura das partes confere o erro");
-  assert.match(leitura, /throw/, "e lança");
+  assert.match(leitura, /if \(error\) throw /, "a leitura das partes confere o erro e lança (não só pela parte nula)");
 });
 
 // ———————————————————————————— a linha calculada ————————————————————————————
 
 test("E6 — o contrato que não está encerrado_em_acerto nunca aparece, e o botão recusa sem escrever", async () => {
+  // O cancelado pela equipe (E1289) tem o pedido concluído (D-A): mesmo assim, nunca recebe um ENC.
   const { db, g, bd } = montar(EQUIPE, {
     contratos: [contrato(C, { status: "cancelado" }), contrato(C2, { status: "ativo" })],
+    pedidos: [pedido(P, C, "concluido")],
     conferencias: [{ id: CONF, contrato_id: C, tipo: "saida", fechada_em: null }],
   });
   assert.deepEqual(await (await servidor()).lerEncerradosSemEnc(db.admin), []);
