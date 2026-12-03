@@ -23,6 +23,15 @@ export function grafiaDaCidade(c: string | null | undefined): string {
   return GRAFIA_DAS_CIDADES[chaveCidade(t)] ?? t;
 }
 
+/**
+ * E1291: a PERTENÇA ao mapa de nomes (o mesmo GRAFIA_DAS_CIDADES): a grafia oficial quando a cidade está no mapa, null
+ * quando não está. Para mostrar uma cidade num título público sem nunca a escrever mal ("Uberlandia" gravado na tabela de
+ * preços sai "Uberlândia"; uma cidade fora do mapa não se mostra). `grafiaDaCidade` continua a devolver o texto como veio.
+ */
+export function grafiaConhecida(c: string | null | undefined): string | null {
+  return GRAFIA_DAS_CIDADES[chaveCidade(c)] ?? null;
+}
+
 /** Nome OFICIAL (com acento) da cidade na lista da UF, ou null se não existe. */
 export function acharCidade(lista: readonly string[] | undefined, nome: string): string | null {
   const k = chaveCidade(nome);

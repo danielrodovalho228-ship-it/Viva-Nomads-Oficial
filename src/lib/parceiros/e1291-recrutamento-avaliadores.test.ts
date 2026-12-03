@@ -52,7 +52,7 @@ test("R2: 'Como funciona' com os 4 cartões de hoje, letra a letra, em 2 colunas
   assert.ok(grelha, "a grelha dos cartões tem data-testid=recrutamento-como");
   assert.match(grelha, /\bgrid-cols-2\b/);
   assert.match(grelha, /\blg:grid-cols-4\b/);
-  assert.doesNotMatch(f, /grid-cols-3/, "nunca 3 colunas");
+  assert.doesNotMatch(grelha, /grid-cols-3/, "os cartões nunca em 3 colunas");
 });
 
 test("R3: cada foto dos cartões existe em public/, nenhuma se repete e cada uma tem alt", () => {

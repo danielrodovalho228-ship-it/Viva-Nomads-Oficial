@@ -322,6 +322,17 @@ export async function tabelaDaCidade(admin: Admin, cidade: string | null | undef
   return linhasDaCidade(((data ?? []) as Parameters<typeof linhaDaTabela>[0][]).map(linhaDaTabela), cidade);
 }
 
+/**
+ * E1291: a tabela de preço INTEIRA para a página pública de recrutamento (/parceiros/avaliadores): o mesmo select de
+ * tabelaDaCidade, sem filtro de cidade (os quadros agrupam-se pela chave em quadrosPublicosDePreco). Falha de leitura:
+ * tabela vazia, e a secção dos preços não aparece.
+ */
+export async function tabelaPublicaDePrecos(admin: Admin): Promise<LinhaPreco[]> {
+  const { data, error } = await admin.from("vistoria_precos").select(COLUNAS_PRECO).limit(1000);
+  if (error) return [];
+  return ((data ?? []) as Parameters<typeof linhaDaTabela>[0][]).map(linhaDaTabela);
+}
+
 /** E1077: as contas do piloto da avaliação (vistoria_piloto). Uma leitura que falha LANÇA (achado 39). */
 export async function idsDoPiloto(admin: Admin): Promise<Set<string>> {
   const { data, error } = await admin.from("vistoria_piloto").select("user_id");

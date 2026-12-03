@@ -149,6 +149,48 @@ export function quadroDePreco(tabela: readonly LinhaPreco[], cidade: string, ago
 }
 
 /** "R$ 150" (inteiro) ou "R$ 150,50" — o formato do quadro. */
+/** E1291: um quadro de "Valores de referência" da página pública de recrutamento — uma cidade, os portes em vigor. */
+export type QuadroPublicoDePreco = { chave: string; cidade: string; linhas: LinhaQuadroPreco[] };
+
+/** E1291 (P2, aprovado): o título de cada quadro da página de recrutamento. */
+export function tituloValoresDeReferencia(cidade: string): string {
+  return `Valores de referência em ${cidade}`;
+}
+
+/**
+ * E1291: os quadros da página pública de recrutamento, a partir da tabela inteira. Agrupa por chaveCidade (a mesma chave
+ * de precoVigente: "Uberlândia" e "Uberlandia" dão um quadro só); a vigência é a de quadroDePreco → precoVigente (a linha
+ * mais recente já em vigor; a futura não conta). A cidade decide-se pela PERTENÇA ao mapa de nomes (`grafia`, que na
+ * página é grafiaConhecida): fora do mapa, o quadro não aparece e `avisar` recebe o nome gravado (linha de diagnóstico)
+ * — nunca se mostra um nome mal escrito. Ordem alfabética da grafia.
+ */
+export function quadrosPublicosDePreco(
+  tabela: readonly LinhaPreco[],
+  agora: Date,
+  grafia: (cidade: string) => string | null,
+  avisar: (cidadeGravada: string) => void,
+): QuadroPublicoDePreco[] {
+  const grupos = new Map<string, LinhaPreco[]>();
+  for (const l of tabela) {
+    const k = chaveCidade(l.cidade);
+    if (!k) continue;
+    grupos.set(k, [...(grupos.get(k) ?? []), l]);
+  }
+  const quadros: QuadroPublicoDePreco[] = [];
+  for (const [chave, linhasDaCidade] of grupos) {
+    const gravada = linhasDaCidade[0].cidade;
+    const linhas = quadroDePreco(linhasDaCidade, gravada, agora);
+    if (!linhas.length) continue;
+    const cidade = grafia(gravada);
+    if (!cidade) {
+      avisar(gravada);
+      continue;
+    }
+    quadros.push({ chave, cidade, linhas });
+  }
+  return quadros.sort((a, b) => a.cidade.localeCompare(b.cidade, "pt-BR"));
+}
+
 export function reaisCurtos(v: number): string {
   const inteiro = Math.round(v * 100) % 100 === 0;
   return `R$ ${v.toLocaleString("pt-BR", { minimumFractionDigits: inteiro ? 0 : 2, maximumFractionDigits: 2 })}`;
