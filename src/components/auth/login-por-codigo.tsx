@@ -225,7 +225,7 @@ export function LoginPorCodigo({
       const { data, error } = await supabase.auth.verifyOtp({ email: email.trim(), token: codigo, type: "email" });
       if (error || !data.user) {
         setErradas((n) => n + 1);
-        setErro(mensagemDaRecusa(error?.message || "invalid", { enviadoEm, agora: Date.now(), maisNovoNoutraAba: maisNovo }));
+        setErro(mensagemDaRecusa(error?.message || "invalid", { enviadoEm, agora: Date.now(), maisNovoNoutraAba: false }));
         return;
       }
       seguirCom(data.user);
