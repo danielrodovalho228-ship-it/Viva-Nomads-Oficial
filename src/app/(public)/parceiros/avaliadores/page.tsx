@@ -69,13 +69,13 @@ export default async function AvaliadoresRecrutamentoPage() {
       <section data-testid="topo-avaliadores" className="container-page section-y">
         <div className="grid items-center gap-6 lg:grid-cols-2 lg:gap-12">
           <div className="lg:col-start-1 lg:row-start-1">
-            <h1 className="font-title text-3xl font-semibold text-ink sm:text-4xl">Seja avaliador credenciado</h1>
+            <h1 className="font-title text-[28px] font-semibold leading-tight text-ink">Seja avaliador credenciado</h1>
             <p className="mt-4 text-lg leading-relaxed text-ink/80">
               A Viva Nomads está montando a rede de avaliadores credenciados que fazem a avaliação do imóvel antes do anúncio ganhar o
               selo &ldquo;vistoriado&rdquo;. Se você avalia imóveis, peça o credenciamento.
             </p>
           </div>
-          <BrandImage src="/images/unicas/qualificar-hero.webp" alt="Sala e cozinha integradas de um imóvel mobiliado" priority sizes="(max-width: 1024px) 100vw, 50vw" className="aspect-[4/3] w-full rounded-2xl lg:col-start-2 lg:row-span-2 lg:row-start-1" />
+          <BrandImage src="/images/unicas/qualificar-hero.webp" alt="Sala e cozinha integradas de um imóvel mobiliado" priority sizes="(max-width: 1024px) 100vw, 50vw" className="aspect-[4/3] w-full rounded-xl lg:col-start-2 lg:row-span-2 lg:row-start-1" />
           <div className="lg:col-start-1 lg:row-start-2 lg:self-start">
             <ButtonLink href={PEDIR} variant="primary" size="lg" className="w-full sm:w-auto" data-testid="pedir-credenciamento">
               Pedir credenciamento <ArrowRight className="h-4 w-4" />
@@ -106,9 +106,9 @@ export default async function AvaliadoresRecrutamentoPage() {
       <section className="container-page section-y">
         <div className={`grid gap-6 ${comPrecos ? "lg:grid-cols-3" : "md:grid-cols-2"}`}>
           {comPrecos && (
-            <section data-testid="recrutamento-precos" className="rounded-xl border border-line bg-white p-5 lg:order-2">
+            <section data-testid="recrutamento-precos" className="rounded-xl border border-line bg-white p-6 lg:order-2">
               {quadros.map((q) => (
-                <div key={q.chave} data-cidade={q.chave} className="mb-5">
+                <div key={q.chave} data-cidade={q.chave} className="mb-6">
                   <h2 className="font-title text-lg font-semibold text-ink">{tituloValoresDeReferencia(q.cidade)}</h2>
                   <ul className="mt-3 divide-y divide-line">
                     {q.linhas.map((l) => (
@@ -124,7 +124,7 @@ export default async function AvaliadoresRecrutamentoPage() {
             </section>
           )}
 
-          <section data-testid="recrutamento-requisitos" className="rounded-xl border border-line bg-white p-5 lg:order-1">
+          <section data-testid="recrutamento-requisitos" className="rounded-xl border border-line bg-white p-6 lg:order-1">
             <h2 className="font-title text-lg font-semibold text-ink">O que a Viva pede</h2>
             <ul className="mt-3 space-y-2 text-ink/80">
               {REQUISITOS.map((r) => (
@@ -136,7 +136,7 @@ export default async function AvaliadoresRecrutamentoPage() {
             </ul>
           </section>
 
-          <section data-testid="recrutamento-pagamento" className="rounded-xl border border-line bg-white p-5 lg:order-3">
+          <section data-testid="recrutamento-pagamento" className="rounded-xl border border-line bg-white p-6 lg:order-3">
             <h2 className="font-title text-lg font-semibold text-ink">Como é pago</h2>
             <p className="mt-3 text-ink/80">
               Você define o seu valor e o seu prazo em cada pedido; a tabela da Viva para a cidade e o porte do imóvel é só uma referência. {FRASE_DONO_PAGA_AVALIACAO}
