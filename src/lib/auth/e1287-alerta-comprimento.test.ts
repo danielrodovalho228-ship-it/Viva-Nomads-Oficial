@@ -255,6 +255,25 @@ test("N1 — a recuperação de senha lê TAMANHO_CODIGO no erro, no parágrafo,
   assert.match(s, /placeholder=\{`Código de \$\{TAMANHO_CODIGO\} dígitos`\}/);
 });
 
+test("N1 (E1309, ORDEM-1753) — a tela do código lê TAMANHO_CODIGO: cabeçalho, linha de antes do envio, erro, aria-label", () => {
+  const s = fonteSemComentarios(ler("src/components/auth/login-por-codigo.tsx"));
+  assert.doesNotMatch(s, /6 dígitos/);
+  assert.match(s, /`Enviamos um código de \$\{TAMANHO_CODIGO\} dígitos para \$\{email\.trim\(\)\}\.`/);
+  assert.match(s, /`Sem senha: enviamos um código de \$\{TAMANHO_CODIGO\} dígitos para o seu e-mail\. Se ainda não tem conta, ela é criada aqui\.`/);
+  assert.match(s, /`Digite os \$\{TAMANHO_CODIGO\} dígitos do código\.`/);
+  assert.match(s, /aria-label=\{`Código de \$\{TAMANHO_CODIGO\} dígitos`\}/);
+});
+
+test("N1 (E1309, ORDEM-1753) — MSG_CODIGO_INCORRETO lê TAMANHO_CODIGO e diz o mesmo de hoje", async () => {
+  const s = fonteSemComentarios(ler("src/lib/seguranca/codigo-acesso.ts"));
+  const i = s.indexOf("export const MSG_CODIGO_INCORRETO");
+  const linha = s.slice(i, s.indexOf(";", i));
+  assert.doesNotMatch(linha, /6 dígitos/);
+  assert.match(linha, /Confira os \$\{TAMANHO_CODIGO\} dígitos/);
+  const { MSG_CODIGO_INCORRETO } = await import("../seguranca/codigo-acesso.ts");
+  assert.equal(MSG_CODIGO_INCORRETO, "Código incorreto ou vencido. Confira os 6 dígitos ou peça um novo código.");
+});
+
 test("N1 — o aditivo lê a constante do código de assinatura, não a do Auth", () => {
   const s = fonteSemComentarios(ler(ESTADIA));
   assert.doesNotMatch(s, /6 dígitos/);
