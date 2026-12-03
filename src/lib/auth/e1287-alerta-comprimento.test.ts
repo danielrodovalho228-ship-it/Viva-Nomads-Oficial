@@ -37,7 +37,7 @@ const H10b = new Date("2026-12-03T10:59:59.000Z");
 const H11 = new Date("2026-12-03T11:00:01.000Z");
 
 type Fake = { chaves: Set<string>; inserts: { chave: string; tipo: string }[] };
-function fakeAdmin(o: { falhaChave?: string; perfisLanca?: boolean } = {}): Fake {
+function fakeAdmin(o: { falhaChave?: string; perfisLanca?: boolean; insertLanca?: boolean } = {}): Fake {
   const chaves = new Set<string>();
   const inserts: { chave: string; tipo: string }[] = [];
   return {
@@ -48,6 +48,7 @@ function fakeAdmin(o: { falhaChave?: string; perfisLanca?: boolean } = {}): Fake
         return {
           insert: async (row: { chave: string; tipo: string }) => {
             inserts.push(row);
+            if (o.insertLanca) throw new Error("a ligação ao banco caiu");
             if (o.falhaChave) return { error: { code: o.falhaChave, message: "o banco não respondeu" } };
             if (chaves.has(row.chave)) return { error: { code: "23505", message: "duplicate key" } };
             chaves.add(row.chave);
@@ -129,6 +130,18 @@ test("T3 — a gravação da chave falha por outra razão (não 23505): a linha 
   g.__e1287Admin = fakeAdmin({ falhaChave: "08006" });
   const ok = await (await envio()).enviarCodigoPorEmail({}, EMAIL, false, USUARIO);
   assert.equal(ok, false);
+  assert.equal(notifs().length, 0);
+  assert.equal(linhas().length, 1);
+  assert.equal(diagnostico().length, 1);
+});
+
+// Fecho da Pista 3 (mordida do 4314, mutante M07c): o banco que cai a meio do insert (a promessa rejeita, sem `error`
+// devolvido) é "outra razão" da D1 — a linha crítica sai na mesma, uma vez, sem push nem Central; nunca "repetida".
+test("T3 (fecho da Pista 3) — o insert da chave lança (o banco caiu): a linha crítica sai na mesma, sem push nem Central", async () => {
+  g.__e1287Admin = fakeAdmin({ insertLanca: true });
+  const ok = await (await envio()).enviarCodigoPorEmail({}, EMAIL, false, USUARIO);
+  assert.equal(ok, false);
+  assert.equal(admin().inserts.length, 1, "a chave foi tentada");
   assert.equal(notifs().length, 0);
   assert.equal(linhas().length, 1);
   assert.equal(diagnostico().length, 1);
