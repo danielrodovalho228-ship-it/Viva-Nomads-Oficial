@@ -110,3 +110,23 @@ test("R13 (fecho N21). notif_email só aparece no código dos ficheiros nomeados
   }
   assert.deepEqual(achados, ONDE_NOTIF_EMAIL);
 });
+
+/*
+  Fecho N23 (R3). A trava irmã conta as leituras do perfil com uma pessoa COM nome; o caminho do nome que falta (perfil
+  sem full_name → nome público do parceiro) podia voltar a ler o perfil sem ninguém ver. Aqui, sem nome: uma leitura só.
+*/
+const { notify } = await import("./index.ts");
+
+test("R3 (fecho N23). perfil sem nome: o perfil lê-se uma vez só por chamada", async () => {
+  const U = "b1b1b1b1-0000-4000-8000-000000000021";
+  for (const ev of ["new_message", "visita_cancelada", "candidatura_nova", "parcela_lembrete"] as const) {
+    for (const notif_email of [false, true, null]) {
+      const banco = novoBanco({ profiles: [{ id: U, email: "sem.nome@teste.invalid", full_name: null, notif_email, notif_categorias_desligadas: null, is_teste: false }], parceiros: [], avisos: [] });
+      g.__e1161Admin = banco;
+      g.__e1161Emails = [];
+      g.__e1161Push = [];
+      await notify({ event: ev, email: "sem.nome@teste.invalid", userId: U, pushUrl: "/dashboard" });
+      assert.equal(banco.leiturasDePerfil, 1, `${ev}, notif_email=${notif_email}: ${banco.leiturasDePerfil} leituras do perfil`);
+    }
+  }
+});
