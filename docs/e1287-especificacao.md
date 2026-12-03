@@ -2,6 +2,11 @@
 
 **Base:** main `327bd4d7a` (03/12/2026). **Ordem:** ORDEM-DUET-1683.
 **Decisão do coordenador (02/12):** forma **(a)**, um evento de alerta à equipe. O **N1** entra no mesmo item.
+**Emenda (ORDEM-DUET-1686, 03/12):**
+- D1 decidido: a linha crítica escreve-se mesmo quando a gravação da chave falha por outra razão (secção 2.3, T3).
+- D3 decidido: o N1 alarga-se às frases que o morador vê na recuperação de senha e no código do aditivo (secção 2.5).
+- D2 aprovado: os textos ficam como estão.
+- A chave: "a mesma chave por hora" é o mesmo **mecanismo**, não o mesmo valor. A chave própria `alerta_codigo:…` fica, e assim um alerta não esconde o outro na mesma hora.
 **Estado:** só o documento. Sem código, sem ramo de construção, sem PR. Fica à espera da reconciliação da Pista 3 e entra na fila depois do E1288.
 
 ## 0. Do que se trata
@@ -43,30 +48,43 @@ A cobertura em tempo real é a do **apoio e do laboratório**. Nada neste item p
   - a função nova `alertarCodigoComComprimentoErrado(n: number, agora = new Date())`:
     - chama `alertarEquipe("alerta_codigo_comprimento", "alerta_codigo:" + agora.toISOString().slice(0, 13))`;
     - corre dentro de `try/catch`, porque o alerta é best-effort e **nunca lança**;
-    - quando o alerta sai de facto, escreve uma linha de registo com a marca procurável `[ALERTA CRÍTICO E1287] o código de acesso saiu com {n} dígitos; a casa usa {TAMANHO_CODIGO}.` (PROPOSTA DE TEXTO). A linha não leva o código, o e-mail, nenhum id nem o IP.
+    - escreve uma linha de registo com a marca procurável `[ALERTA CRÍTICO E1287] o código de acesso saiu com {n} dígitos; a casa usa {TAMANHO_CODIGO}.` (texto aprovado). Escreve-a quando o alerta sai e também quando a gravação da chave falha por outra razão (secção 2.3). A linha não leva o código, o e-mail, nenhum id nem o IP.
 - **O destino:** os admins com "receber alertas operacionais", por `adminsPorAviso("operacional", …)`. O alerta fura o silêncio das 22h às 7h (`prazoHoje: true`), como os outros alertas de infraestrutura.
 
 ### 2.3 O teto: um alerta por hora
 - A chave é `alerta_codigo:AAAA-MM-DDTHH` (hora UTC), gravada em `automacoes_envios` (0140: `chave` é a chave primária e `tipo` é livre). **Sem migração.**
-- **A gravação passa:** o alerta sai.
-- **A gravação falha:** o alerta não sai. É o comportamento atual de `primeiraVez`, que trata qualquer erro como "já saiu". Ver a Dúvida D1 sobre a falha que não é de chave repetida.
+- **A chave é própria do E1287.** É o mesmo mecanismo do `alerta_email_falhou` (a mesma tabela, uma chave por hora UTC, a repetição cala o alerta), mas com outro valor: com chaves diferentes, um alerta não esconde o outro na mesma hora.
+- **Três desfechos da gravação (D1, decidido):**
+  - **a gravação passa:** o alerta sai (push e Central) e a linha crítica escreve-se;
+  - **a gravação falha por chave repetida (23505):** já houve alerta nesta hora. Não sai nada: nem push, nem Central, nem linha;
+  - **a gravação falha por outra razão** (o banco em baixo, por exemplo): **a linha crítica escreve-se na mesma**, sem push nem Central, porque sem banco não há destinatários. A linha procurável é o mínimo que fica.
+- **Como se constrói:** `primeiraVez` passa a distinguir os três desfechos (`"nova" | "repetida" | "falhou"`, pelo `error.code === "23505"`). O `alertarEquipe` mantém o comportamento atual para os outros eventos: só `"nova"` envia. Assim o `alerta_backup_falhou` e o `alerta_email_falhou` não mudam. A função do E1287 lê o desfecho para decidir a linha.
+- O `console.error` de diagnóstico de `enviarCodigoPorEmail` continua a sair a cada falha, como hoje.
 
 ### 2.4 O conteúdo nunca tem dados de pessoa
 O push, a Central e a linha de registo levam **só** o comprimento visto e o tamanho da casa. Nunca levam o código, o e-mail, o `usuarioId`, nenhum outro id nem o IP. O título e o corpo do evento são fixos e não interpolam nada.
 
-### 2.5 N1: a frase da Viva lê a constante
-- Em `src/lib/atendimento/viva-servidor.ts`, `enviar_codigo_acesso`, a frase "É só digitar os 6 dígitos na tela Entrar; …" passa a usar `${TAMANHO_CODIGO}`, importado de `@/lib/seguranca/codigo-acesso`. O texto que o morador lê hoje fica igual, letra a letra, com `TAMANHO_CODIGO = 6`.
-- **O alcance do N1 é só esta frase** (a decisão fala da "frase de apoio"). Há outros "6 dígitos" escritos à mão na `main`. Ficam fora deste item:
-  - os do autenticador do admin, que são outro código (TOTP);
-  - os da recuperação de senha, a tela do aditivo e o comentário da rota.
-  Ficam listados na Dúvida D3 para o coordenador.
+### 2.5 N1: as frases que o morador vê leem a constante do seu código
+O texto que o morador lê fica igual, letra a letra, enquanto o tamanho for 6. Cada frase passa a ler a constante **do código de que fala**:
+
+| Frase | Ficheiro | Código de que fala | Constante |
+|---|---|---|---|
+| "É só digitar os 6 dígitos na tela Entrar; …" (apoio da Viva) | `src/lib/atendimento/viva-servidor.ts`, `enviar_codigo_acesso` | OTP do Auth (código de acesso) | `TAMANHO_CODIGO` (`@/lib/seguranca/codigo-acesso`) |
+| "Digite o código de 6 dígitos que chegou no seu e-mail." (erro), "Digite o e-mail da conta e o código de 6 dígitos que enviamos. …" (parágrafo), e o `aria-label` e o `placeholder` "Código de 6 dígitos" | `src/app/auth/reset/codigo/page.tsx` | OTP de recuperação do Auth: o mesmo `mailer_otp_length` do código de acesso (E917, `recuperar-codigo.ts`) | `TAMANHO_CODIGO` |
+| "Assine o aditivo com o código de 6 dígitos enviado ao seu e-mail (…)" | `src/app/(dashboard)/dashboard/estadia/[contratoId]/estadia-tela.tsx` | O código de assinatura **gerado pela app** (`gerarCodigoAssinatura`, `src/lib/contrato-codigo.ts`), **não** o OTP do Auth | uma constante nova `TAMANHO_CODIGO_ASSINATURA = 6` em `contrato-codigo.ts`, usada pelo próprio `gerarCodigoAssinatura` (o `padStart` e o `1_000_000` passam a derivar dela) **e** pela frase |
+
+- **Porquê a constante própria do aditivo:** ligar a frase do aditivo ao `TAMANHO_CODIGO` do Auth amarrava-a ao tamanho de outro código. Se o Auth mudar, a frase do aditivo ficaria errada; se o código do aditivo mudar, também. Com a constante do próprio gerador, a frase e o código mudam juntos. O resultado do `gerarCodigoAssinatura` fica igual (6 dígitos, com zeros à esquerda). As travas do código de assinatura que já existem não mudam.
+- **Fora do N1, como o coordenador decidiu:**
+  - o comentário de `src/app/api/auth/codigo/route.ts`;
+  - os textos do autenticador do admin (TOTP, outro código);
+  - os validadores com o 6 no padrão (`codigoRecuperacaoValido`: `/^\d{6}$/`). Não são frases que o morador vê e ficam como estão. Ver a Dúvida D4.
 
 ## 3. Travas (o commit vermelho primeiro)
 Um teste unitário novo, `src/lib/auth/e1287-alerta-comprimento.test.ts`, com o cliente admin falso, o `notify` e o `adminsPorAviso` em dublê e o `console` capturado:
 
 - **T1** Um código de 8 dígitos dá exatamente um alerta `alerta_codigo_comprimento` a cada admin operacional, com os canais push e central e sem e-mail. Sai uma linha `[ALERTA CRÍTICO E1287]` com "8 dígitos" e "6". O envio devolve `false` e nenhum e-mail sai para a pessoa.
 - **T2** Uma segunda falha na mesma hora UTC não dá um segundo alerta nem uma segunda linha. Na hora UTC seguinte, dá. As horas são fixadas com `agora`, nunca com o relógio real.
-- **T3** Quando a gravação da chave falha, o alerta não sai. A trava afirma o comportamento que a Dúvida D1 decidir; por omissão, o de hoje.
+- **T3** A gravação da chave falha por outra razão que não a repetição (um erro com `code` diferente de 23505): **a linha `[ALERTA CRÍTICO E1287]` escreve-se na mesma**, uma vez, sem push nem Central. O envio continua a devolver `false` e o `console.error` de diagnóstico sai como hoje. Com a falha por 23505, não sai nada (é a T2).
 - **T4** Nem o push, nem a Central, nem a linha de registo contêm o código, o e-mail, o `usuarioId` ou um IP. O teste usa valores marcados e procura-os em tudo o que saiu.
 - **T5** Com o comprimento certo, não há alerta nem chave gravada, e o e-mail sai como hoje.
 - **T6** A rota e a Viva respondem como hoje: 503 e "Não consegui enviar o código agora.".
@@ -74,9 +92,12 @@ Um teste unitário novo, `src/lib/auth/e1287-alerta-comprimento.test.ts`, com o 
 - **T(a)**
   - **Estático:** a matriz tem `alerta_codigo_comprimento` só com `["push", "central"]` e só com o papel admin, e o evento está em `ALERTAS_OPERACIONAIS_COM_PUSH` e em `EVENTOS_SO_EQUIPE`.
   - **Execução:** um admin sem "alertas operacionais" não recebe nada.
-- **N1**
-  - **Estático:** `viva-servidor.ts` não tem "os 6 dígitos" escrito à mão no `enviar_codigo_acesso` e interpola `TAMANHO_CODIGO`.
-  - **Execução:** a resposta da ferramenta com o envio bem-sucedido diz "os 6 dígitos" quando `TAMANHO_CODIGO` é 6.
+- **N1**, a mesma trava estática para as três superfícies:
+  - `viva-servidor.ts` (`enviar_codigo_acesso`) e `auth/reset/codigo/page.tsx` não têm "6 dígitos" escrito à mão e interpolam `TAMANHO_CODIGO`;
+  - `estadia-tela.tsx` não tem "6 dígitos" escrito à mão e interpola `TAMANHO_CODIGO_ASSINATURA`;
+  - `gerarCodigoAssinatura` deriva o tamanho de `TAMANHO_CODIGO_ASSINATURA`, sem o 6 nem o `1_000_000` escritos à mão.
+- **N1 (execução):** a resposta da ferramenta da Viva com o envio bem-sucedido diz "os 6 dígitos", e `gerarCodigoAssinatura` continua a dar 6 dígitos com zeros à esquerda (o sorteio 0 dá "000000").
+- **T(chave)** Uma chave `alerta_email:<hora>` já gravada não cala o alerta do E1287 na mesma hora, e vice-versa: as chaves são distintas.
 
 **Mutantes, um de cada vez sobre a cabeça commitada:**
 - sem o teto: a chave muda a cada chamada;
@@ -85,19 +106,19 @@ Um teste unitário novo, `src/lib/auth/e1287-alerta-comprimento.test.ts`, com o 
 - o código, ou o e-mail, entra no conteúdo do alerta ou na linha;
 - o alerta com o canal de e-mail ligado;
 - a exceção do alerta deixa de ser apanhada;
-- o N1 volta ao "6" escrito à mão, o que exige que a trava N1 o veja estaticamente.
+- a falha da chave que não é 23505 cala a linha (o comportamento antigo de `primeiraVez`);
+- a falha por 23505 escreve a linha (uma linha por cada falha);
+- uma das três superfícies do N1 volta ao "6" escrito à mão, uma de cada vez;
+- a frase do aditivo lê o `TAMANHO_CODIGO` do Auth em vez da constante da assinatura;
+- a chave do E1287 igual à do e-mail (`alerta_email:`).
 
 ## 4. O que não muda
 - O caminho A, a entrada normal, e a deriva diária do E1281: o agendamento, o teto e o texto ficam iguais.
 - Sem migração, sem e-mail e sem WhatsApp. Nada muda na tela "Digite o código" nem nas templates.
 - O `console.error` de diagnóstico fica, a cada falha.
 
-## 5. Dúvidas (ao coordenador)
-- **D1.** O que fazer quando a gravação da chave falha por uma razão que não é a chave repetida (o banco em baixo, por exemplo)? O levantamento propunha alertar na mesma, porque a falha seria para o lado de alertar, como na deriva. O `alertarEquipe` atual trata qualquer erro como "já saiu", e com o banco em baixo nem os admins se conseguem ler. A leitura conservadora desta espec é **manter o padrão atual**: não alertar e deixar só o `console.error`. Se o coordenador quiser o contrário, a construção distingue o 23505 e escreve só a linha CRÍTICA, porque sem banco não há push nem Central.
-- **D2.** Os textos marcados PROPOSTA DE TEXTO na secção 2.2 (o título, o corpo e o cta do evento) e a linha de registo da secção 2.2.
-- **D3.** Os outros "6 dígitos" escritos à mão, que ficam **fora** do N1:
-  - `src/app/auth/reset/codigo/page.tsx` (a recuperação de senha);
-  - `src/app/(dashboard)/dashboard/estadia/[contratoId]/estadia-tela.tsx` (o código do aditivo);
-  - o comentário de `src/app/api/auth/codigo/route.ts`.
-
-  Os do autenticador (TOTP) são outro código e não entram. Fica por decidir se algum destes vira item.
+## 5. Dúvidas
+- **D1 (decidida, 1686):** com a falha da chave que não é de repetição, a linha crítica escreve-se.
+- **D2 (decidida, 1686):** os textos estão aprovados como estão.
+- **D3 (decidida, 1686):** o N1 cobre a frase da Viva, a da recuperação de senha e a do aditivo. O comentário da rota e o autenticador ficam fora.
+- **D4 (nova, para o coordenador):** os validadores com o 6 no padrão (`codigoRecuperacaoValido` em `src/lib/auth/recuperar-codigo.ts`: `/^\d{6}$/`) e o `maxLength={7}` do campo da recuperação não são frases, e por isso ficam fora do N1 como decidido. Se o tamanho mudar, a frase passa a dizer o número novo, mas o campo e o validador continuam a aceitar só 6. Fica anotado, sem os incluir.
