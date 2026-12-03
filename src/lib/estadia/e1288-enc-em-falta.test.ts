@@ -311,11 +311,13 @@ test("E3 (jornada) — sem pedido, no contrato de teste, o ENC liga-se ao contra
     contratos: [contrato(CT, { status: "encerrado_em_acerto", dono: DONO_T, tenant: MORADOR_T, titulo: "[TESTE QA] Apartamento" })],
     conferencias: [{ id: CONF_T, contrato_id: CT, tipo: "saida", fechada_em: null }],
   });
+  assert.ok(await linhaDe(db, CT), "a linha aparece");
   assert.deepEqual(await (await acoes()).emitirEncPendente(CT), { ok: true });
   assert.equal(docsDe(g).length, 1);
   assert.deepEqual(docsDe(g)[0].ref, { tabela: "contratos", id: CT });
   assert.ok(docsDe(g)[0].conteudo.split("\n").includes(JORNADA));
   assert.ok(saidaFechada(bd, CONF_T));
+  assert.equal(await linhaDe(db, CT), null, "a linha some");
 });
 
 test("Y3 — um contrato real sem pedido concluído não recebe o texto da jornada: o botão recusa sem emitir", async () => {

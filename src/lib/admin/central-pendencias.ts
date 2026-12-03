@@ -24,6 +24,9 @@ export const FILTROS_CENTRAL = [
   // acréscimo T — a cobrança cancela-se; a linha mostra só a que falhou ao cancelar).
   { chave: "contrato_nao_assinado_com_pagamento", rotulo: "Contrato não assinado com pagamento registrado", lado: "equipe" },
   { chave: "taxa_em_aberto_contrato_cancelado", rotulo: "Taxa a cancelar de um contrato cancelado", lado: "equipe" },
+  // E1288 (ORDEM-DUET 1690): o contrato encerrado em acerto sem ENC válido, ou com a conferência de saída aberta — a linha
+  // calculada na leitura; o botão "Emitir o ENC" corre os dois passos (src/lib/estadia/encerramento-servidor.ts).
+  { chave: "contrato_encerrado_sem_enc", rotulo: "Contrato encerrado sem ENC", lado: "equipe" },
   { chave: "conforto_abertas", rotulo: "\"Não confere\" abertos", lado: "proprietario" },
   { chave: "adequacoes", rotulo: "Adequações vencendo ou vencidas", lado: "proprietario" },
   { chave: "confirmacoes_48h", rotulo: "Confirmações de 48 h do morador", lado: "morador" },

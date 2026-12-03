@@ -63,7 +63,7 @@ import {
   type PropostaAditivo,
 } from "@/lib/estadia/aditivo";
 import { consequenciasDoEncerramento, MSG_CANCELAR_COM_DINHEIRO, rotuloMotivo, validarPedidoEncerramento } from "@/lib/estadia/encerramento";
-import { cancelarContratoPelaEquipe, encerrarContrato } from "@/lib/estadia/encerramento-servidor";
+import { cancelarContratoPelaEquipe, emitirEncDoEncerramento, encerrarContrato, fecharSaidaDoEncerramento, type PedidoEncerramento } from "@/lib/estadia/encerramento-servidor";
 import { cancelarTaxaDeCancelado } from "@/lib/contrato/contrato-morto-servidor";
 import { ehAnuncioDeTeste } from "@/lib/data/anuncio-teste";
 import { saidaPeloFim } from "@/lib/texto-do-periodo";
@@ -694,6 +694,63 @@ export async function cancelarTaxaPelaCentral(contratoId: string): Promise<Res<s
   if (r === "ja_cancelada") return { ok: true, valor: TXT_TAXA_JA_CANCELADA };
   if (r === "paga") return { ok: true, valor: TXT_TAXA_PAGA };
   return { ok: false, erro: MSG_TAXA_NAO_CANCELADA };
+}
+
+/**
+ * E1288 (ORDEM-DUET 1690): o botão "Emitir o ENC" da linha "Contrato encerrado sem ENC" da Central. Só a equipe, com AAL2;
+ * a conta de QA é recusada pelas três marcas antes de qualquer escrita. Corre os dois passos da fonte única em separado e
+ * de forma idempotente (lê antes de emitir): o ENC que falta, depois o fecho da conferência de saída. Nunca repete o
+ * encerramento (nem evento, nem programadas, nem avisos). L2 conservador: sem índice único por referência — ler antes
+ * de emitir e o botão desativado enquanto corre; a rara emissão dupla trata-se pela anulação que já existe.
+ */
+export async function emitirEncPendente(contratoId: string): Promise<{ ok: true } | { ok: false; erro: string }> {
+  if (!UUID_RE.test(String(contratoId))) return { ok: false, erro: "Contrato inválido." };
+  const supabase = await createClient();
+  const admin = createAdminClient();
+  if (!supabase || !admin) return { ok: false, erro: "Serviço indisponível." };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || !(await ehAdmin(supabase, user.id))) return { ok: false, erro: "Só a equipe." };
+  const recusaEncerrar = await recusaQaNoEncerramento(user.id);
+  if (recusaEncerrar) return { ok: false, erro: recusaEncerrar };
+  const recusaQa = await recusaObservador(user.id);
+  if (recusaQa) return { ok: false, erro: recusaQa };
+  // O contrato tem de continuar encerrado em acerto; o pedido concluído dá a referência e o texto do ENC (Y3).
+  const { data: c, error: erroContrato } = await admin.from("contratos").select("status, properties(owner_id)").eq("id", contratoId).maybeSingle();
+  if (erroContrato || !c || c.status !== "encerrado_em_acerto") return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+  const { data: ps, error: erroPedido } = await admin
+    .from("contrato_encerramento_pedidos")
+    .select("id, contrato_id, papel, motivo, texto, criado_em")
+    .eq("contrato_id", contratoId)
+    .eq("status", "concluido")
+    .limit(2);
+  if (erroPedido) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+  const pedidos = (ps ?? []) as PedidoEncerramento[];
+  if (pedidos.length > 1) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+  const pedido = pedidos[0] ?? null;
+  // Y3: sem pedido, só o contrato de teste (a jornada) leva o texto da jornada; num contrato real, não se emite.
+  if (!pedido) {
+    const donoId = (c.properties as unknown as { owner_id: string | null } | null)?.owner_id ?? null;
+    const { data: dono, error: erroDono } = donoId ? await admin.from("profiles").select("is_teste").eq("id", donoId).maybeSingle() : { data: null, error: null };
+    if (erroDono || (dono as { is_teste?: boolean | null } | null)?.is_teste !== true) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+  }
+  let enc: "emitido" | "ja_existia" | "falhou" = "falhou";
+  let saida: "fechada" | "sem_conferencia" | "falhou" = "falhou";
+  try {
+    enc = await emitirEncDoEncerramento(admin, contratoId, pedido, user.id);
+  } catch (err) {
+    console.error("[E1288] ENC pendente:", contratoId, err instanceof Error ? err.message : err);
+  }
+  try {
+    saida = await fecharSaidaDoEncerramento(admin, contratoId);
+  } catch (err) {
+    console.error("[E1288] conferência de saída:", contratoId, err instanceof Error ? err.message : err);
+  }
+  await logModeracao(supabase, user.id, "emitir_enc_pendente", "contrato", contratoId, `ENC: ${enc} · conferência de saída: ${saida}`);
+  revalidatePath("/admin/pendencias");
+  revalidar(contratoId);
+  return enc === "falhou" || saida === "falhou" ? { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA } : { ok: true };
 }
 
 export async function atualizarPedidoEncerramento(pedidoId: string, status: "em_conducao" | "concluido"): Promise<Res> {

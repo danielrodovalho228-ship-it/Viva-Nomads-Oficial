@@ -5,6 +5,9 @@
   Ligada (depois do parecer jurídico), consequenciasDoEncerramento passa a calcular — hoje ela existe e não tem regras.
 */
 
+import type { LinhaCentral } from "@/lib/admin/central-pendencias";
+import { numeroPublicoContrato } from "@/lib/contrato-ref";
+
 export const MOTIVOS_ENCERRAMENTO = [
   { id: "mudanca_planos_morador", rotulo: "Mudança de planos do morador" },
   { id: "imovel_indisponivel", rotulo: "Imóvel indisponível (proprietário)" },
@@ -71,4 +74,28 @@ export function textoCanceladoPelaEquipe(imovel: string): string {
 /** PROPOSTA DE TEXTO (vai ao coordenador no PR): os contratos de teste que a jornada não cancela por terem dinheiro. */
 export function textoRetidos(n: number): string {
   return `${n} contrato(s) de teste ficaram ativos: têm dinheiro registrado.`;
+}
+
+/*
+  E1288 (ESPEC-E1288-v2, ORDEM-DUET 1690): a linha calculada "Contrato encerrado sem ENC" da Central — o contrato em
+  encerrado_em_acerto sem ENC válido com a referência certa, ou com a conferência de saída aberta. O detalhe diz qual das
+  duas. Os textos foram decididos pelo coordenador.
+*/
+export const ROTULO_ENCERRADO_SEM_ENC = "Contrato encerrado sem ENC";
+export const DETALHE_ENC_NAO_EMITIDO = "ENC não emitido";
+export const DETALHE_SAIDA_ABERTA = "conferência de saída aberta";
+
+export function linhaEncerradoSemEnc(c: { id: string; imovel: string; desde: string; semEnc: boolean; saidaAberta: boolean; teste: boolean }): LinhaCentral {
+  return {
+    filtro: "contrato_encerrado_sem_enc",
+    id: `encerrado-sem-enc:${c.id}`,
+    titulo: ROTULO_ENCERRADO_SEM_ENC,
+    detalhe: [numeroPublicoContrato(c.id), c.imovel, c.semEnc ? DETALHE_ENC_NAO_EMITIDO : null, c.saidaAberta ? DETALHE_SAIDA_ABERTA : null].filter(Boolean).join(" · "),
+    desde: c.desde,
+    prazoAte: null,
+    gravidade: "alta",
+    acao: { rotulo: "Ver o contrato", href: `/admin/contratos/${c.id}` },
+    teste: c.teste,
+    ref: { contrato: c.id },
+  };
 }
