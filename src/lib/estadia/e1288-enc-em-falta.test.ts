@@ -330,6 +330,28 @@ test("Y3 — um contrato real sem pedido concluído não recebe o texto da jorna
   assert.equal(docsDe(g).length, 0);
 });
 
+// ORDEM-DUET 1692: um só critério de contrato de teste — o contratoDeTeste do E1289, partilhado. O dono de teste não basta.
+test("T1 — o dono é de teste, o morador é real: o botão recusa com a frase das recusas permanentes e não emite", async () => {
+  const { db, g, bd } = montar(EQUIPE, {
+    contratos: [contrato(C, { status: "encerrado_em_acerto", dono: DONO_T, tenant: MORADOR, titulo: "[TESTE QA] Apartamento" })],
+    conferencias: [{ id: CONF, contrato_id: C, tipo: "saida", fechada_em: null }],
+  });
+  assert.ok(await linhaDe(db, C), "a linha aparece");
+  assert.deepEqual(await (await acoes()).emitirEncPendente(C), { ok: false, erro: MSG_SEM_PEDIDO_UNICO });
+  assert.equal(docsDe(g).length, 0);
+  assert.equal(bd.documentos_registro.length, 0);
+  assert.ok(!saidaFechada(bd));
+  assert.deepEqual(g.__e1275Log, []);
+});
+
+test("T1 (estático) — o botão usa a função partilhada contratoDeTeste e não lê o dono para decidir", () => {
+  const fonte = readFileSync("src/lib/data/estadia-actions.ts", "utf8");
+  const corpo = fonte.slice(fonte.indexOf("export async function emitirEncPendente"), fonte.indexOf("export async function atualizarPedidoEncerramento"));
+  assert.ok(/contratoDeTeste\(admin, contratoId\)/.test(corpo), corpo);
+  assert.ok(!/owner_id/.test(corpo) && !/is_teste/.test(corpo), corpo);
+  assert.equal(fonte.match(/function contratoDeTeste\(/g)?.length, 1, "uma só definição");
+});
+
 // D1 (ORDEM-DUET 1691): cada recusa do botão mostra a frase certa, e nenhuma escreve.
 // Transitórias (a leitura falha; o estado mudou) → a frase de hoje. Permanentes (real sem pedido; mais de um) → a nova.
 type Falhar = (db: ReturnType<typeof criarBanco>, g: Record<string, unknown>) => void;
@@ -349,7 +371,8 @@ const falharLeituraDoDono: Falhar = (db, g) => {
 const casosD1: [string, string, Falhar, Linha[], Linha[]][] = [
   ["a leitura do contrato falha", MSG_FALHA, (db) => db.falhas.add("contratos:select"), [contrato(C, { status: "encerrado_em_acerto" })], [pedido(P, C, "concluido")]],
   ["a leitura do pedido falha", MSG_FALHA, (db) => db.falhas.add("contrato_encerramento_pedidos:select"), [contrato(C, { status: "encerrado_em_acerto" })], [pedido(P, C, "concluido")]],
-  ["a leitura do dono falha (sem pedido concluído)", MSG_FALHA, falharLeituraDoDono, [contrato(C, { status: "encerrado_em_acerto" })], []],
+  // ORDEM-DUET 1692: o critério é o contratoDeTeste do E1289 (morador de teste + anúncio de teste); a leitura que falha é a do morador.
+  ["a leitura do morador falha (sem pedido concluído, anúncio de teste)", MSG_FALHA, falharLeituraDoDono, [contrato(C, { status: "encerrado_em_acerto", dono: DONO_T, tenant: MORADOR_T, titulo: "[TESTE QA] Apartamento" })], []],
   ["o estado mudou (o contrato já não está encerrado em acerto)", MSG_FALHA, () => {}, [contrato(C, { status: "ativo" })], [pedido(P, C, "concluido")]],
   ["o contrato real sem pedido concluído", MSG_SEM_PEDIDO_UNICO, () => {}, [contrato(C, { status: "encerrado_em_acerto" })], [pedido(P, C, "aberto")]],
   ["mais de um pedido concluído", MSG_SEM_PEDIDO_UNICO, () => {}, [contrato(C, { status: "encerrado_em_acerto" })], [pedido(P, C, "concluido"), pedido(P_OUTRO, C, "concluido")]],
