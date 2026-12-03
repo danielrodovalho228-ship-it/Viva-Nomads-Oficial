@@ -213,7 +213,7 @@ export function LoginPorCodigo({
       setErro("Muitas tentativas erradas. Peça um novo código.");
       return;
     }
-    // E1309: "Entrar" confere sempre no servidor. O relógio da aba nunca bloqueia nem pede código.
+    if (enviadoEm != null && Date.now() - enviadoEm >= 600_000) { setErro("Este código venceu ou foi trocado por um mais novo. Use o último código que chegou no seu e-mail ou peça outro."); return; }
     const supabase = createClient();
     if (!supabase) {
       setErro("Entrar por código não está disponível neste ambiente.");
