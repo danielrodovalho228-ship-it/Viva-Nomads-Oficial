@@ -10,7 +10,14 @@ import { isValidEmail } from "@/lib/auth-errors";
 import { ATRIBUTOS_EMAIL } from "@/lib/login-celular";
 import { useCaptcha } from "@/components/seguranca/captcha";
 import { MSG_CAPTCHA_PENDENTE, podeEnviar } from "@/lib/seguranca/captcha";
-import { codigoCompleto, contaNova, normalizarCodigo, segundosParaReenviar, tentativasRestantes } from "@/lib/seguranca/codigo-acesso";
+import {
+  TAMANHO_CODIGO,
+  codigoCompleto,
+  contaNova,
+  normalizarCodigo,
+  segundosParaReenviar,
+  tentativasRestantes,
+} from "@/lib/seguranca/codigo-acesso";
 import { CHAVE_ENTROU, INTERVALO_CONFERE_SESSAO_MS, mesmaConta } from "@/lib/auth/sessao-entre-abas";
 import {
   MSG_CODIGO_MAIS_NOVO_NOUTRA_ABA,
@@ -19,7 +26,7 @@ import {
   mensagemDaRecusa,
   textoEsperaReenvio,
 } from "@/lib/auth/tela-codigo";
-import { ambienteDoNavegador, anunciarEnvio, envioMaisNovo, escutarEnvios } from "@/lib/auth/codigo-entre-abas";
+import { ambienteDoNavegador, anunciarEnvio, envioMaisNovo, escutarEnvios, esquecerEnvio } from "@/lib/auth/codigo-entre-abas";
 
 /**
  * Entrada única do Viva Nomads (Prompt 49): um campo de e-mail e "Continuar". O código de 6 dígitos sai por
@@ -80,6 +87,8 @@ export function LoginPorCodigo({
   function seguirCom(u: User) {
     if (seguiu.current) return;
     seguiu.current = true;
+    // ORDEM-1753: entrou — o e-mail do último envio não fica no armazenamento.
+    esquecerEnvio(ambienteDoNavegador());
     try {
       localStorage.setItem(CHAVE_ENTROU, String(Date.now()));
     } catch {
@@ -206,7 +215,7 @@ export function LoginPorCodigo({
     setErro(null);
     setAviso(null);
     if (!codigoCompleto(codigo)) {
-      setErro("Digite os 6 dígitos do código.");
+      setErro(`Digite os ${TAMANHO_CODIGO} dígitos do código.`);
       return;
     }
     if (tentativasRestantes(erradas) === 0) {
@@ -261,8 +270,8 @@ export function LoginPorCodigo({
       )}
       <p className="mt-2 text-sm text-muted">
         {enviado
-          ? `Enviamos um código de 6 dígitos para ${email.trim()}.`
-          : "Sem senha: enviamos um código de 6 dígitos para o seu e-mail. Se ainda não tem conta, ela é criada aqui."}
+          ? `Enviamos um código de ${TAMANHO_CODIGO} dígitos para ${email.trim()}.`
+          : `Sem senha: enviamos um código de ${TAMANHO_CODIGO} dígitos para o seu e-mail. Se ainda não tem conta, ela é criada aqui.`}
       </p>
 
       {!enviado ? (
@@ -327,7 +336,7 @@ export function LoginPorCodigo({
             name="codigo"
             maxLength={9}
             placeholder="000000"
-            aria-label="Código de 6 dígitos"
+            aria-label={`Código de ${TAMANHO_CODIGO} dígitos`}
             value={codigo}
             onChange={(e) => setCodigo(normalizarCodigo(e.target.value))}
             className="w-full rounded-xl border border-sage-200 bg-white px-4 py-3 text-center font-mono text-2xl tracking-[0.5em] text-ink outline-none focus:border-sage"
@@ -363,6 +372,8 @@ export function LoginPorCodigo({
           <button
             type="button"
             onClick={() => {
+              // ORDEM-1753: trocou de e-mail — o envio anterior (e o e-mail) sai do armazenamento.
+              esquecerEnvio(ambienteDoNavegador());
               setEnviadoEm(null);
               setErro(null);
               setAviso(null);

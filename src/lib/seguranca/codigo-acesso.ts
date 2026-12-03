@@ -35,7 +35,7 @@ export const MSG_RECUPERACAO_ENVIADA = `Enviamos um link de recuperação para s
 export const MSG_RECUPERACAO_CODIGO_ENVIADO = `Enviamos um código de recuperação para seu e-mail. Ele vale por ${TEXTO_VALIDADE_CODIGO} e só funciona uma vez: digite-o em /auth/reset/codigo para definir uma nova senha.`;
 
 /** Código recusado pelo servidor (errado, vencido ou trocado: o Supabase responde igual). */
-export const MSG_CODIGO_INCORRETO = "Código incorreto ou vencido. Confira os 6 dígitos ou peça um novo código.";
+export const MSG_CODIGO_INCORRETO = `Código incorreto ou vencido. Confira os ${TAMANHO_CODIGO} dígitos ou peça um novo código.`;
 export const MSG_MUITOS_ENVIOS = "Muitos pedidos de código. Aguarde um pouco e tente de novo.";
 
 /** Só dígitos, no máximo 6 (aceita colar "123 456" ou "123-456"). */

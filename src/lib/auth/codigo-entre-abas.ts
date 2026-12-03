@@ -14,7 +14,11 @@ export const CANAL_ENVIOS_CODIGO = "vn-codigo-envios";
 export type EnvioDeCodigo = { em: number; email: string; aba: string };
 
 type CanalLike = { postMessage(dado: unknown): void; onmessage: ((e: { data?: unknown }) => void) | null; close(): void };
-type ArmazenamentoLike = { getItem(chave: string): string | null; setItem(chave: string, valor: string): void };
+type ArmazenamentoLike = {
+  getItem(chave: string): string | null;
+  setItem(chave: string, valor: string): void;
+  removeItem?(chave: string): void;
+};
 type EventoArmazenamento = { key?: string | null; newValue?: string | null };
 type JanelaLike = {
   addEventListener(tipo: "storage", f: (e: EventoArmazenamento) => void): void;
@@ -87,6 +91,20 @@ export function anunciarEnvio(envio: EnvioDeCodigo, amb: AmbienteEntreAbas): voi
     } catch {
       /* armazenamento cheio ou bloqueado: fica o canal */
     }
+  }
+}
+
+/**
+ * Apaga o último envio do armazenamento (e o e-mail com ele): ao entrar e ao trocar de e-mail (ORDEM-1753). As outras
+ * abas recebem um evento sem valor, que lerEnvio ignora: apagar nunca conta como envio. Nunca lança.
+ */
+export function esquecerEnvio(amb: AmbienteEntreAbas): void {
+  const arm = lerArmazenamento(amb);
+  if (!arm) return;
+  try {
+    arm.removeItem?.(CHAVE_ULTIMO_ENVIO_CODIGO);
+  } catch {
+    /* armazenamento bloqueado: nada guardado a apagar */
   }
 }
 
