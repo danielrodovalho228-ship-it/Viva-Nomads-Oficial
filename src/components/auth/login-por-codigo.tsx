@@ -306,7 +306,7 @@ export function LoginPorCodigo({
         </form>
       ) : (
         <form onSubmit={conferir} method="post" className="mt-6 space-y-4">
-          {maisNovo && (
+          {maisNovo && false && (
             <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-ink" data-testid="codigo-mais-novo">
               {MSG_CODIGO_MAIS_NOVO_NOUTRA_ABA}
             </p>
