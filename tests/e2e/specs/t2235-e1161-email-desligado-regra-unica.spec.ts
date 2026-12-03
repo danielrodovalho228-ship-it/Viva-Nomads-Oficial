@@ -178,7 +178,9 @@ test.describe("T2235 — E1161: com o e-mail desligado, a decisão chega, a mens
       .poll(async () => (await adm().from("visitas_video").select("status").eq("id", ids.visita).single()).data?.status, { timeout: 30_000, message: "a visita fica cancelada" })
       .toBe("cancelado");
     await p.context().close();
-    await expect.poll(async () => (await sinos(ids.dono, "visita_cancelada", ids.visita)).length, { timeout: 30_000, message: "um aviso no sino do dono" }).toBe(1);
+    // O aviso da visita cancelada grava-se sem ref_id (avisarVisitaCancelada não passa refId, como na main): conta-se por
+    // evento e pessoa — o dono só tem esta visita.
+    await expect.poll(async () => (await sinos(ids.dono, "visita_cancelada")).length, { timeout: 30_000, message: "um aviso no sino do dono" }).toBe(1);
     expect(await caixa(ids.dono, "visita_cancelada"), "outros: o interruptor corta o e-mail").toHaveLength(0);
     expect(await caixa(ids.terceiro), "a terceira conta não recebe e-mail nenhum").toHaveLength(0);
     expect((await adm().from("avisos").select("id").eq("usuario_id", ids.terceiro)).data ?? [], "nem aviso no sino").toHaveLength(0);
