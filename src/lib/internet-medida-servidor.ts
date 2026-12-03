@@ -116,9 +116,9 @@ export async function ultimaMedidaDoDono(admin: Admin, imovelId: string, agora: 
 
 async function avisarUsuario(admin: Admin, destino: string, ev: NotificationEvent, url: string, corpo?: CorpoResidual, imovelId?: string) {
   try {
-    const { data } = await admin.from("profiles").select("email, full_name, notif_email").eq("id", destino).maybeSingle();
-    const d = data as { email: string | null; full_name: string | null; notif_email: boolean | null } | null;
-    await notify({ event: ev, email: d?.notif_email === false ? undefined : (d?.email ?? undefined), name: d?.full_name ?? undefined, userId: destino, pushUrl: url, imovelId, ...(corpo ? paraNotify(corpo) : {}) });
+    const { data } = await admin.from("profiles").select("email, full_name").eq("id", destino).maybeSingle();
+    const d = data as { email: string | null; full_name: string | null } | null;
+    await notify({ event: ev, email: d?.email ?? undefined, name: d?.full_name ?? undefined, userId: destino, pushUrl: url, imovelId, ...(corpo ? paraNotify(corpo) : {}) });
   } catch {
     /* aviso é complemento */
   }

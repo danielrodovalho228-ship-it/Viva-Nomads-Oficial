@@ -7,11 +7,12 @@
  *  • aviso SÓ para o dono com imóvel compatível, dizendo qual e por quê;
  *  • 1 aviso por pedido por dono (único no banco). O sino (a lista de Notificações) é na hora; o e-mail entra na fila
  *    dos proativos (E264-B): cartão do pedido, no máximo 1 e-mail de sugestões por dia e 3 por semana por pessoa, e o
- *    que passar do teto sai agrupado no próximo envio (o resumo); respeita notif_email e a categoria desligada;
+ *    que passar do teto sai agrupado no próximo envio (o resumo); respeita a conta pausada e a categoria desligada
+ *    (o interruptor do e-mail decide-se no notify() da fila — E1161);
  *  • tudo registrado em pedido_avisos (números do admin).
  */
 import { createAdminClient } from "@/lib/supabase/admin";
-import { recebeAvisoComum } from "@/lib/notifications/preferencias";
+import { contaPausada } from "@/lib/notifications/preferencias";
 import { notify } from "@/lib/notifications";
 import { chegaAosDonos, faltaConfirmar, type ChaveSms, type SituacaoContato } from "@/lib/pedidos/confirmacao";
 import { lerChaveSms } from "@/lib/data/chave-sms";
@@ -108,12 +109,12 @@ async function pedidoChegaAosDonos(admin: Admin, pedido: PedidoResumo, sms: Chav
 
 /**
  * Aviso ao DONO de um imóvel compatível (1 por pedido por dono): o sino na hora e o e-mail no resumo diário (ou
- * nenhum, sem e-mail ou com as notificações desligadas). Registra em pedido_avisos.
+ * nenhum, sem e-mail ou com a conta pausada). Registra em pedido_avisos.
  */
 async function avisarDono(admin: Admin, pedido: PedidoResumo, par: ParCompat): Promise<"resumo" | "nenhum" | "ja_avisado"> {
   const { data: perfil, error: erroPerfil } = await admin
     .from("profiles")
-    .select("email, full_name, notif_email, pausada_em")
+    .select("email, full_name, pausada_em")
     .eq("id", par.dono_id)
     .maybeSingle();
   // Leitura falha não vira "sem e-mail": a linha de pedido_avisos é única por (pedido, dono) e gravaria para sempre
@@ -125,7 +126,7 @@ async function avisarDono(admin: Admin, pedido: PedidoResumo, par: ParCompat): P
   if (!perfil?.email) {
     canal = "nenhum";
     motivoNaoEnvio = "sem_email";
-  } else if (!recebeAvisoComum(perfil as { notif_email: boolean | null; pausada_em: string | null })) {
+  } else if (contaPausada(perfil as { pausada_em: string | null })) {
     canal = "nenhum";
     motivoNaoEnvio = "notificacoes_desligadas";
   } else {

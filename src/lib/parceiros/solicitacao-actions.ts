@@ -96,9 +96,9 @@ export async function minhaParceria(): Promise<MinhaParceria> {
 /** Avisa a equipe (e-mail + push de quem liga "receber alertas"). Best-effort. */
 async function avisarEquipe(assunto: string, detalhe: string): Promise<void> {
   try {
-    const admins = await adminsPorAviso<{ email: string | null; full_name: string | null; notif_email: boolean | null }>("operacional", "email, full_name, notif_email");
+    const admins = await adminsPorAviso<{ email: string | null; full_name: string | null }>("operacional", "email, full_name");
     for (const a of admins) {
-      if (a.email && a.notif_email !== false) {
+      if (a.email) {
         await notify({ event: "parceria_equipe", email: a.email, name: a.full_name ?? undefined, userId: a.id, pushUrl: "/admin/parceiros", subject: assunto, detailsHtml: `<p>${textoEmail(detalhe, 200)}</p>` });
       }
     }

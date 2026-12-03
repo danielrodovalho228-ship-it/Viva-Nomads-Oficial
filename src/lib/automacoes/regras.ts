@@ -1,7 +1,8 @@
 /*
   Automações de e-mail por data (ordem d250ea2f, item 5) — regras PURAS, sem servidor.
   O cron diário (/api/cron/automacoes) só liga estas regras ao banco. Cada aviso sai UMA vez por
-  pessoa (chave em automacoes_envios) e respeita "parar de receber" (profiles.notif_email = false).
+  pessoa (chave em automacoes_envios) e respeita a conta pausada; o interruptor do e-mail
+  (profiles.notif_email) decide-se no notify() (E1161).
   Roda: node --test src/lib/automacoes/regras.test.ts
 */
 import { diaBRT } from "../datas-brasilia.ts";
@@ -84,10 +85,13 @@ export function chaveEnvio(tipo: TipoAutomacao, referenciaId: string, usuarioId:
   return [tipo, referenciaId, usuarioId, variante].filter(Boolean).join(":");
 }
 
-/** Quem recebe: precisa de e-mail e de não ter desligado os avisos. */
-export function podeReceber(perfil: { email?: string | null; notif_email?: boolean | null; pausada_em?: string | null } | null | undefined): boolean {
-  // Prompt 51 F1: conta pausada não recebe as automações.
-  return !!perfil?.email && perfil.notif_email !== false && !perfil.pausada_em;
+/**
+ * Quem recebe: a conta existe e não está pausada (Prompt 51 F1). E1161: o interruptor do e-mail decide-se no notify() —
+ * com ele desligado, o aviso chega ao sino e o e-mail não sai (ou sai sempre, se for decisão).
+ */
+export function podeReceber(perfil: { pausada_em?: string | null; email?: string | null; notif_email?: boolean | null } | null | undefined): boolean {
+  // E1161: só a pausa. O e-mail e o interruptor (notif_email) decidem-se no notify() — sem e-mail, o sino chega.
+  return !!perfil && !perfil.pausada_em;
 }
 
 function dataBr(iso: string): string {

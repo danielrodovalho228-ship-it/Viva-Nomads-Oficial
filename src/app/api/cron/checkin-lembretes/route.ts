@@ -73,11 +73,11 @@ export async function GET(request: Request) {
       for (const uid of [donoId, c.tenant_id as string]) {
         if (!uid) continue;
         const corpo = corpoDaChegada(estadia, instrucoes, uid === c.tenant_id, texto);
-        const { data: p } = await admin.from("profiles").select("email, full_name, notif_email").eq("id", uid).maybeSingle();
+        const { data: p } = await admin.from("profiles").select("email, full_name").eq("id", uid).maybeSingle();
         await notify({
           event: "checkin_lembrete",
           body: corpoLembreteEntrada({ imovelTitulo: prop?.title, entrada: inicio, amanha: lembrete === "24h", horario: estadia.horarioEntrada, morador: uid === c.tenant_id }),
-          email: p?.email && p.notif_email !== false ? (p.email as string) : undefined,
+          email: (p?.email as string | null) ?? undefined,
           name: (p?.full_name as string) ?? undefined,
           userId: uid,
           pushUrl: `/dashboard/contratos/${c.id}`,

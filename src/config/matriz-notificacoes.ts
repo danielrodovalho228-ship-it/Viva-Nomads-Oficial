@@ -61,10 +61,17 @@ export const MATRIZ_NOTIFICACOES = {
   vistoria_correcao_enviada: { categoria: "decisao", papeis: ["parceiro"], canais: TODOS_OS_CANAIS, prazo: true },
 
   // ── Decisões sem prazo (central + e-mail) ─────────────────────────────────
-  new_lead: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
   // E202 (candidatura): a confirmação de envio vai ao MORADOR (antes o evento não era disparado).
   application_received: { categoria: "outros", papeis: ["morador"], canais: SEM_PUSH },
   candidatura_nova: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
+  // E1161 (E1, ORDEM-DUET-1738): aceitar a candidatura é resposta a quem se candidatou — decisão, chega sempre.
+  candidatura_aceita: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
+  // E1161 (D5): responder e aceitar uma proposta chegam sempre.
+  proposta_respondida: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  proposta_aceita: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  // E1161 (D3): a remarcação da estadia e o pedido de terminar a estadia chegam sempre.
+  estadia_remarcada: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  estadia_encerramento_pedido: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   contract_status: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   // E1205: só o dono, por e-mail e sino (sem push).
   contrato_sem_taxa: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
@@ -143,13 +150,12 @@ export const MATRIZ_NOTIFICACOES = {
   parceiro_avaliacao: { categoria: "lembretes", papeis: ["morador", "proprietario", "parceiro"], canais: SEM_PUSH },
 
   // ── Outros avisos (com interruptor) ───────────────────────────────────────
-  candidatura_aceita: { categoria: "outros", papeis: ["morador"], canais: SEM_PUSH },
-  proposta_respondida: { categoria: "outros", papeis: DUAS_PARTES, canais: SEM_PUSH },
+  // E1161 (D2): a pergunta ou o pedido de visita (o primeiro contacto) obedece ao interruptor; a candidatura, não.
+  new_lead: { categoria: "outros", papeis: ["proprietario"], canais: SEM_PUSH },
   visita_confirmada: { categoria: "outros", papeis: DUAS_PARTES, canais: SEM_PUSH },
   visita_cancelada: { categoria: "outros", papeis: DUAS_PARTES, canais: SEM_PUSH },
   // E205-B
   visita_expirada: { categoria: "outros", papeis: DUAS_PARTES, canais: SEM_PUSH },
-  proposta_aceita: { categoria: "outros", papeis: DUAS_PARTES, canais: SEM_PUSH },
   proposta_recusada: { categoria: "outros", papeis: DUAS_PARTES, canais: SEM_PUSH },
   boas_vindas: { categoria: "outros", papeis: DUAS_PARTES, canais: ["email"] },
   saved_search_match: { categoria: "sugestoes", papeis: ["morador"], canais: SEM_PUSH },
@@ -186,7 +192,6 @@ export const MATRIZ_NOTIFICACOES = {
   jornada_meio_estadia: { categoria: "lembretes", papeis: ["morador"], canais: SEM_PUSH },
   // 61-B: o convidado pode não ter conta ainda — só e-mail (a central e o push dependem da conta).
   estadia_convite_ocupante: { categoria: "outros", papeis: ["morador"], canais: SO_EMAIL },
-  estadia_remarcada: { categoria: "outros", papeis: DUAS_PARTES, canais: SEM_PUSH },
   vinculo_parceiro_resposta: { categoria: "outros", papeis: ["proprietario"], canais: SEM_PUSH },
   pedido_auto_atualizado: { categoria: "outros", papeis: ["parceiro"], canais: SEM_PUSH },
   pedido_auto_cancelado: { categoria: "outros", papeis: ["parceiro"], canais: SEM_PUSH },
@@ -196,7 +201,6 @@ export const MATRIZ_NOTIFICACOES = {
   sugestao_parceiros_morador: { categoria: "outros", papeis: ["morador"], canais: SEM_PUSH },
   internet_remedir: { categoria: "lembretes", papeis: ["proprietario"], canais: SEM_PUSH },
   internet_abaixo_medida: { categoria: "outros", papeis: ["proprietario"], canais: SEM_PUSH },
-  estadia_encerramento_pedido: { categoria: "outros", papeis: DUAS_PARTES, canais: SEM_PUSH },
   recibo_emitido: { categoria: "outros", papeis: DUAS_PARTES, canais: SEM_PUSH },
   comprovante_caucao: { categoria: "outros", papeis: DUAS_PARTES, canais: SEM_PUSH },
 
@@ -218,26 +222,26 @@ export const MATRIZ_NOTIFICACOES = {
   documento_recebido: { categoria: "outros", papeis: ["admin"], canais: TODOS_OS_CANAIS },
   parceria_equipe: { categoria: "outros", papeis: ["admin"], canais: SEM_PUSH },
   estadia_encerramento_equipe: { categoria: "outros", papeis: ["admin"], canais: SEM_PUSH },
-  // E1247 passo 2: os eventos próprios da parcela, com a categoria e os canais do evento do contrato com que viajavam (a
-  // categoria de cada um decide-se no E1161 — decisão 6 da ESPEC; aqui fica o que os e-mails já fazem hoje).
+  // E1247 passo 2: os eventos próprios da parcela, com os canais do evento do contrato com que viajavam. E1161 (D1): o
+  // lembrete da parcela é decisão, chega sempre.
   parcela_lembrete: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
   parcela_registrada: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
-  // E1247 passo 2, PR 2: os eventos próprios da pré-aceitação, com a categoria e os canais do evento do contrato com que
-  // viajavam (a categoria decide-se no E1161 — decisão 4 da ORDEM-1345).
+  // E1247 passo 2, PR 2: os eventos próprios da pré-aceitação, com os canais do evento do contrato com que viajavam.
+  // E1161 (D1): o lembrete do pré-aceite é decisão, chega sempre.
   pre_aceite_prazo: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   pre_aceite_expirou: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   pre_aceite_perdeu_vez: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   pre_aceite_encerrado: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
-  // E1248 PR 1: os eventos próprios da devolução da caução, no molde dos da parcela (a categoria decide-se no E1161).
+  // E1248 PR 1: os eventos próprios da devolução da caução, no molde dos da parcela. E1161: dinheiro, chega sempre.
   caucao_devolucao_registrada: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
   caucao_devolucao_lembrete: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
   caucao_devolucao_contestada: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
   caucao_devolucao_sem_resposta: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
-  // E1247 passo 2, PR 3: os eventos próprios da rotina dos prazos, com a categoria e os canais do evento do contrato com
-  // que viajavam (a categoria decide-se no E1161).
+  // E1247 passo 2, PR 3: os eventos próprios da rotina dos prazos, com os canais do evento do contrato com que viajavam.
+  // E1161: dinheiro, chega sempre.
   caucao_devolucao_devida: { categoria: "decisao", papeis: DUAS_PARTES, canais: SEM_PUSH },
   caucao_devolucao_atrasada: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
-  // E1261 PR 1: os avisos do parecer, no molde dos da devolução (a categoria decide-se no E1161).
+  // E1261 PR 1: os avisos do parecer, no molde dos da devolução. E1161: dinheiro, chega sempre.
   caucao_parecer_pedido: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
   caucao_parecer_lembrete: { categoria: "decisao", papeis: ["proprietario"], canais: SEM_PUSH },
   caucao_descontos_pedidos: { categoria: "decisao", papeis: ["morador"], canais: SEM_PUSH },
@@ -272,6 +276,18 @@ export function canaisDoEvento(evento: EventoNotificacao, papel: PapelNotificaca
 /** A pessoa pode desligar esta categoria? Decisão e segurança, não (sempre chegam). */
 export function categoriaTemInterruptor(categoria: CategoriaNotificacao): boolean {
   return categoria !== "decisao" && categoria !== "seguranca";
+}
+
+/**
+ * E1161 (regra única, ORDEM-DUET-1738): o interruptor "Avisos por e-mail" desliga o e-mail deste evento? Decisões, contrato,
+ * dinheiro e segurança chegam sempre (categorias sem interruptor); mensagens, lembretes, outros e sugestões obedecem; os
+ * avisos à equipe (só admin) obedecem ao interruptor do próprio admin. Evento fora da matriz: o e-mail segue.
+ */
+export function emailTemInterruptor(evento: string): boolean {
+  const l = (MATRIZ_NOTIFICACOES as Record<string, LinhaMatriz | undefined>)[evento];
+  if (!l) return false;
+  if (l.papeis.length > 0 && l.papeis.every((p) => p === "admin")) return true;
+  return categoriaTemInterruptor(l.categoria);
 }
 
 /** Prompt 44 (item 4): as categorias que a pessoa pode desligar em /dashboard/notificacoes. */

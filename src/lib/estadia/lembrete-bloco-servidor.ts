@@ -53,16 +53,17 @@ function pendentes(c: LinhaContrato, hoje: string): BlocoParaLembrete[] {
 }
 
 async function enviar(admin: Admin, c: LinhaContrato, b: BlocoParaLembrete): Promise<boolean> {
-  const { data: p } = await admin.from("profiles").select("email, full_name, notif_email, pausada_em").eq("id", c.tenant_id).maybeSingle();
-  const perfil = p as { email: string | null; full_name: string | null; notif_email: boolean | null; pausada_em: string | null } | null;
-  if (!perfil?.email || perfil.notif_email === false || perfil.pausada_em) return false;
+  const { data: p } = await admin.from("profiles").select("email, full_name, pausada_em").eq("id", c.tenant_id).maybeSingle();
+  const perfil = p as { email: string | null; full_name: string | null; pausada_em: string | null } | null;
+  // E1161: só a pausa fica aqui; o interruptor do e-mail decide-se no notify() (desligado: o sino chega).
+  if (!perfil || perfil.pausada_em) return false;
   // Marca ANTES de enviar: chave repetida = já saiu.
   const { error } = await admin.from("automacoes_envios").insert({ chave: chaveLembreteBloco(c.id, b.numero), tipo: "bloco_inicio_lembrete", usuario_id: c.tenant_id });
   if (error) return false;
   const e = emailLembreteBloco(b, { imovel: c.properties?.title, valorMensal: c.aluguel_mensal == null ? null : Number(c.aluguel_mensal), prazoTotalDias: Number(c.prazo_total_dias) || 0 });
   await notify({
     event: "bloco_inicio_lembrete",
-    email: perfil.email,
+    email: perfil.email ?? undefined,
     name: perfil.full_name ?? undefined,
     userId: c.tenant_id,
     pushUrl: HREF_ESTADIA(c.id),

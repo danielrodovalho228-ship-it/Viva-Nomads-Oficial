@@ -57,13 +57,13 @@ test("R2. saem os comentários 'decide-se no E1161' da matriz", () => {
 });
 
 /** A dica nomeia grupos de eventos; cada nome com eventos de exemplo da matriz. */
-const DESLIGAVEIS: Record<string, string[]> = {
+const DESLIGAVEIS: Record<string, readonly string[]> = {
   Mensagens: ["new_message", "chamado_respondido"],
   "perguntas de interessados": ["new_lead"],
   lembretes: ["checkin_lembrete", "visita_vespera"],
   "atualizações dos seus pedidos": ["pedido_confirmado", "pedido_encerrado", "pedido_moderado"],
 };
-const SEMPRE: Record<string, string[]> = {
+const SEMPRE: Record<string, readonly string[]> = {
   Decisões: ["candidatura_nova", "proposta_recebida", "manutencao_nova", "candidatura_aceita"],
   contrato: ["contrato_cancelado", "contract_status", "estadia_remarcada", "estadia_encerramento_pedido"],
   pagamentos: ["parcela_lembrete", "caucao_devolucao_devida"],
@@ -80,11 +80,11 @@ test("R7. a dica do interruptor 'E-mail' é a do coordenador (PROPOSTA DE TEXTO 
 test("R7. o ecrã e a matriz dizem o mesmo: os nomes desligáveis têm interruptor; os de 'chegam sempre', não", () => {
   assert.deepEqual(Object.keys(dica.NOMES_DA_DICA.desligaveis).sort(), Object.keys(DESLIGAVEIS).sort());
   assert.deepEqual(Object.keys(dica.NOMES_DA_DICA.sempre).sort(), Object.keys(SEMPRE).sort());
-  for (const [nome, eventos] of Object.entries({ ...DESLIGAVEIS, ...(dica.NOMES_DA_DICA.desligaveis as Record<string, string[]>) })) {
+  for (const [nome, eventos] of Object.entries({ ...DESLIGAVEIS, ...(dica.NOMES_DA_DICA.desligaveis as Record<string, readonly string[]>) })) {
     assert.ok(dica.DICA_EMAIL.includes(nome), `a dica cita "${nome}"`);
     for (const ev of eventos) assert.equal(emailTemInterruptor(ev), true, `"${nome}" é desligável: ${ev} tem interruptor`);
   }
-  for (const [nome, eventos] of Object.entries({ ...SEMPRE, ...(dica.NOMES_DA_DICA.sempre as Record<string, string[]>) })) {
+  for (const [nome, eventos] of Object.entries({ ...SEMPRE, ...(dica.NOMES_DA_DICA.sempre as Record<string, readonly string[]>) })) {
     assert.ok(dica.DICA_EMAIL.includes(nome), `a dica cita "${nome}"`);
     for (const ev of eventos) assert.equal(emailTemInterruptor(ev), false, `"${nome}" chega sempre: ${ev} sem interruptor`);
   }

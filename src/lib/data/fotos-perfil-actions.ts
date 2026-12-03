@@ -105,11 +105,11 @@ export async function removerFotoPerfil(id: string, motivo: string): Promise<Res
   await a.admin.from("profiles").update({ avatar_url: null, avatar_atualizado_em: new Date().toISOString() }).eq("id", linha.user_id).eq("avatar_url", linha.caminho);
   await logModeracao(a.supabase, a.user.id, "foto_perfil_removida", "perfil", linha.user_id, motivo);
   try {
-    const { data: p } = await a.admin.from("profiles").select("email, full_name, notif_email").eq("id", linha.user_id).maybeSingle();
-    const d = p as { email: string | null; full_name: string | null; notif_email: boolean | null } | null;
+    const { data: p } = await a.admin.from("profiles").select("email, full_name").eq("id", linha.user_id).maybeSingle();
+    const d = p as { email: string | null; full_name: string | null } | null;
     await notify({
       event: "foto_perfil_removida",
-      email: d?.notif_email === false ? undefined : (d?.email ?? undefined),
+      email: d?.email ?? undefined,
       name: d?.full_name ?? undefined,
       userId: linha.user_id,
       pushUrl: "/dashboard/conta/perfil",

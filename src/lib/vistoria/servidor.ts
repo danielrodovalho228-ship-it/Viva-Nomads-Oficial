@@ -184,12 +184,12 @@ export async function fatosDaVistoria(admin: Admin, ref: RefVistoria, opcoes: { 
 export async function avisar(admin: Admin, destino: string | null | undefined, ev: NotificationEvent, url: string, ref?: RefVistoria): Promise<void> {
   if (!destino) return;
   try {
-    const { data } = await admin.from("profiles").select("email, full_name, notif_email").eq("id", destino).maybeSingle();
-    const d = data as { email: string | null; full_name: string | null; notif_email: boolean | null } | null;
+    const { data } = await admin.from("profiles").select("email, full_name").eq("id", destino).maybeSingle();
+    const d = data as { email: string | null; full_name: string | null } | null;
     const corpo = ref && EVENTOS_VISTORIA_COM_FATOS.has(ev) ? corpoVistoria(ev as EventoVistoria, await fatosDaVistoria(admin, ref, { comLaudo: ev === "vistoria_laudo_emitido" })) : null;
     await notify({
       event: ev,
-      email: d?.notif_email === false ? undefined : (d?.email ?? undefined),
+      email: d?.email ?? undefined,
       name: d?.full_name ?? undefined,
       userId: destino,
       pushUrl: url,

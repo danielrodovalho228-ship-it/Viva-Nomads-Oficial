@@ -5,7 +5,7 @@ import { SITE_URL } from "@/lib/site";
 import { totalMesDaLinha } from "@/lib/precos";
 import { situacaoLimite } from "@/lib/limites";
 import { notify } from "@/lib/notifications";
-import { recebeAvisoComum } from "./preferencias";
+import { contaPausada } from "./preferencias";
 import { montarEmailProativo, type ItemProativo } from "./email-proativo";
 import { CATEGORIA_PROATIVOS, chaveProativo, escolherLote, eventoDoEnvio, podeEnviarProativo, urlsDescadastro, type EventoNaFila, type PodeEnviar } from "./proativos";
 
@@ -198,14 +198,14 @@ export async function despacharProativos(admin: Admin, usuarioId: string, agora 
 
     const { data: perfil, error: erroPerfil } = await admin
       .from("profiles")
-      .select("email, full_name, notif_email, pausada_em, notif_categorias_desligadas")
+      .select("email, full_name, pausada_em, notif_categorias_desligadas")
       .eq("id", usuarioId)
       .maybeSingle();
     // Sem o perfil, NÃO descarta a fila como "desligado" (seria perder os avisos de quem quer recebê-los).
     if (erroPerfil) throw new Error(MSG_PROATIVOS_SEM_LEITURA);
-    const p = perfil as { email?: string | null; full_name?: string | null; notif_email?: boolean | null; pausada_em?: string | null; notif_categorias_desligadas?: string[] | null } | null;
+    const p = perfil as { email?: string | null; full_name?: string | null; pausada_em?: string | null; notif_categorias_desligadas?: string[] | null } | null;
     // Sem e-mail, avisos desligados, conta pausada ou "Sugestões e novidades" desligada: nada acumula para depois.
-    if (!p?.email || !recebeAvisoComum(p) || (p.notif_categorias_desligadas ?? []).includes(CATEGORIA_PROATIVOS)) {
+    if (!p?.email || contaPausada(p) || (p.notif_categorias_desligadas ?? []).includes(CATEGORIA_PROATIVOS)) {
       await descartar(admin, pendentes.map((x) => x.id), "desligado");
       return "desligado";
     }
@@ -254,7 +254,8 @@ export async function despacharProativos(admin: Admin, usuarioId: string, agora 
         semPush: true,
         descadastroUmCliqueUrl: urls?.umClique,
       });
-      if (!r.email) {
+      // E1161: o interruptor do e-mail cortou o envio — o aviso foi ao sino; as linhas ficam como entregues (sem reenvio).
+      if (!r.email && !r.emailCortado) {
         // Não saiu: as linhas voltam para a fila (o próximo disparo tenta de novo).
         await admin.from("emails_proativos").update({ envio_id: null, enviado_em: null }).eq("envio_id", envioId);
         return "vazio";

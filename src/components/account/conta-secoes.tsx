@@ -31,6 +31,7 @@ import { PILULA_EMAIL } from "@/lib/perfil/espelho";
 import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
 import { removerTodosPushTokens } from "@/lib/data/push-actions";
 import { ESCOPO_EXCLUIR_CONTA, ESCOPO_SAIR_DE_TODOS, TEXTO_SAIR_DE_TODOS } from "@/lib/sessao/escopo-saida";
+import { DICA_EMAIL } from "@/config/dica-email-notificacoes";
 
 
 /*
@@ -710,7 +711,8 @@ export function NotificationsPanel({ titulo = "Notificações" }: { titulo?: str
     {
       key: "email",
       label: "Avisos por e-mail",
-      hint: "Manutenção, novos interessados, mensagens e respostas aos seus pedidos. Ligado por padrão. Os avisos no app sempre aparecem.",
+      // E1161: a dica diz a mesma regra que o notify() aplica (o texto e a trava em dica-email-notificacoes.ts).
+      hint: DICA_EMAIL,
     },
   ];
   return (

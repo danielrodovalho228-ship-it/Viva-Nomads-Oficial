@@ -67,7 +67,8 @@ test("servidor: publicar e editar confirmam ao morador; a edição lê a versão
   assert.match(editar, /await confirmarAoMorador\("editado", user\.id, pedidoId, compativeis, anterior \?/);
   const conf = acoes.slice(acoes.indexOf("async function confirmarAoMorador"), acoes.indexOf("type ActionResult"));
   assert.match(conf, /event: "pedido_confirmado"/);
-  assert.match(conf, /notificacaoLigada\(perfil\.notif_email/);
+  // E1161: o interruptor do e-mail decide-se no notify() (pedido_confirmado é "outros": desligado, só o sino).
+  assert.doesNotMatch(conf, /notif_email/);
   assert.match(conf, /catch \{/);
   // O evento existe no catálogo, na matriz (sem push) e no cabeçalho do e-mail.
   assert.match(ler("src/lib/notifications/eventos-email.ts"), /\| "pedido_confirmado"/);

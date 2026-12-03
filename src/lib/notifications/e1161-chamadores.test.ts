@@ -12,6 +12,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const RAIZ = new URL("../../../", import.meta.url).pathname;
 const ler = (f: string) => readFileSync(join(RAIZ, f), "utf8");
@@ -34,14 +35,12 @@ const EXCECOES: Record<string, string[]> = {
   "src/lib/data/buscas-salvas-actions.ts": ["notificacaoLigada(perfil?.notif_email as boolean | null | undefined)"],
 };
 
-/** O código sem os comentários (o texto de um comentário não decide nada). */
-const semComentarios = (s: string) => s.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 
 test("R13. nenhum chamador decide o e-mail pelo interruptor (notif_email) fora do notify()", () => {
   const achados: string[] = [];
   for (const f of produto()) {
     if (f === "src/lib/notifications/index.ts") continue;
-    const s = semComentarios(readFileSync(join(RAIZ, f), "utf8"));
+    const s = fonteSemComentarios(readFileSync(join(RAIZ, f), "utf8"));
     if (/notif_email\s*[!=]==\s*false/.test(s)) achados.push(`${f}: compara notif_email`);
     for (const m of s.matchAll(/notificacaoLigada\([^)]*notif_email[^)]*\)/g)) if (!(EXCECOES[f] ?? []).includes(m[0])) achados.push(`${f}: ${m[0]}`);
     if (/\brecebeAvisoComum\b/.test(s)) achados.push(`${f}: recebeAvisoComum`);

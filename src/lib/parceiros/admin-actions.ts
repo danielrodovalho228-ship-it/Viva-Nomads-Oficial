@@ -218,9 +218,9 @@ export async function denunciaNotaProcedente(chamadoId: string): Promise<Res> {
   await responderEResolver();
   await logModeracao(a.supabase, a.user.id, "parceiro_selo_nota_removido", "parceiro", p.id as string, MOTIVO_NOTA_NAO_EMITIDA);
   try {
-    const { data: d } = await a.admin.from("profiles").select("email, full_name, notif_email").eq("id", p.user_id).maybeSingle();
-    const dest = d as { email: string | null; full_name: string | null; notif_email: boolean | null } | null;
-    await notify({ event: "parceiro_selo_nota_removido", email: dest?.notif_email === false ? undefined : (dest?.email ?? undefined), name: dest?.full_name ?? undefined, userId: p.user_id as string, pushUrl: "/dashboard/parceiro", parceiroId: p.id as string });
+    const { data: d } = await a.admin.from("profiles").select("email, full_name").eq("id", p.user_id).maybeSingle();
+    const dest = d as { email: string | null; full_name: string | null } | null;
+    await notify({ event: "parceiro_selo_nota_removido", email: dest?.email ?? undefined, name: dest?.full_name ?? undefined, userId: p.user_id as string, pushUrl: "/dashboard/parceiro", parceiroId: p.id as string });
   } catch {
     /* o aviso é complemento: o selo já saiu */
   }

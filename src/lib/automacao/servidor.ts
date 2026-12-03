@@ -123,12 +123,12 @@ export async function vinculosDoImovelAdmin(admin: Admin, propertyId: string): P
  */
 async function aviso(admin: Admin, destino: string, ev: EventoEstadia, url: string, dados: DadosEstadiaEmail, imovelId?: string) {
   try {
-    const { data } = await admin.from("profiles").select("email, full_name, notif_email").eq("id", destino).maybeSingle();
-    const d = data as { email: string | null; full_name: string | null; notif_email: boolean | null } | null;
+    const { data } = await admin.from("profiles").select("email, full_name").eq("id", destino).maybeSingle();
+    const d = data as { email: string | null; full_name: string | null } | null;
     const linhas = linhasEstadia(ev, dados);
     await notify({
       event: ev,
-      email: d?.notif_email === false ? undefined : (d?.email ?? undefined),
+      email: d?.email ?? undefined,
       name: d?.full_name ?? undefined,
       userId: destino,
       pushUrl: url,
