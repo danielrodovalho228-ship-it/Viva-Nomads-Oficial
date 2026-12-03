@@ -25,6 +25,7 @@ import { createClient } from "@supabase/supabase-js";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { ativarTotp } from "./totp.mjs";
+import { semearPrecosDoLaboratorio } from "./precos-lab.mjs";
 import { PERSONAS, urlsDasFotos as urlsDasFotosCom, criarContrato as criarContratoCom, cpfLab, criarImovel as criarImovelCom, criarParceiro as criarParceiroCom } from "./personas.mjs";
 
 export { PERSONAS };
@@ -183,6 +184,10 @@ async function main() {
   });
   if (eDoc) throw new Error(`documento de teste: ${eDoc.message}`);
   console.log("✓ documento de teste para /conferir");
+
+  // E1291 (ORDEM-1708): a carga fixa de preços de Uberlândia ("Uberlandia", como na produção) — só no laboratório.
+  await semearPrecosDoLaboratorio(admin);
+  console.log("✓ carga fixa de preços (Uberlandia: 3 portes em vigor)");
 
   // Rondas de teste da Central de Agentes (só no banco local; marcadas [lab]).
   await admin.from("agentes_rondas").delete().like("resumo", "[lab]%");

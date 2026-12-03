@@ -1,6 +1,7 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
+import { siglaCidade } from "../../../src/lib/vistoria/regras";
 
 /**
  * T303 — Prompt 62-B1: avaliação do imóvel por avaliador credenciado (laboratório; a chave VISTORIA_ATIVA liga só no
@@ -18,6 +19,9 @@ test.describe("T303 — avaliadores credenciados (62-B1)", () => {
 
   const senha = novaSenha();
   const sufixo = novoSufixo();
+  // E1291 (ORDEM-1708): cidade só deste spec, como a t305. "Uberlandia" tem a carga fixa do laboratório (scripts/lab/
+  // precos-lab.mjs), que este spec nunca apaga; o caso 1 precisa da cidade SEM o porte do imóvel na tabela.
+  const CIDADE = `Uberlândia t303 ${sufixo}`;
   const conta = (p: string, nome: string, role: "owner" | "tenant" = "tenant") => ({ email: `${p}.t303.${sufixo}@lab.vivanomads.test`, nome, role });
   const dono = conta("dono", "Dora Dona", "owner");
   const morador = conta("morador", "Mauro Morador");
@@ -50,7 +54,7 @@ test.describe("T303 — avaliadores credenciados (62-B1)", () => {
       ids[l] = await criarConta(av[l], senha);
       const { data, error } = await adm()
         .from("parceiros")
-        .insert({ user_id: ids[l], tipo_pessoa: "pj", documento: cnpjAleatorio(), nome_publico: av[l].nome, slug: `aval-${l.toLowerCase()}-t303-${sufixo}`, categorias: ["fotografia"], cidades: ["Uberlândia"] })
+        .insert({ user_id: ids[l], tipo_pessoa: "pj", documento: cnpjAleatorio(), nome_publico: av[l].nome, slug: `aval-${l.toLowerCase()}-t303-${sufixo}`, categorias: ["fotografia"], cidades: [CIDADE] })
         .select("id")
         .single();
       if (error) throw error;
@@ -63,12 +67,14 @@ test.describe("T303 — avaliadores credenciados (62-B1)", () => {
     }
     // C e X já credenciados (ativos). X seria o 1º da lista, mas prestou serviço ao dono há 2 meses (impedido).
     for (const [l, ativado, ultima] of [["X", "2026-01-01T00:00:00Z", null], ["C", "2026-01-15T00:00:00Z", new Date(Date.now() - 86_400_000).toISOString()]] as const) {
-      const { data: n } = await adm().rpc("proximo_numero_avaliador", { p_sigla: "UDI" });
-      await adm().from("avaliadores_credenciamento").insert({ parceiro_id: ids[`parc${l}`], cidade: "Uberlândia", numero_credenciado: n, status: "ativo", experiencia_link: "https://portfolio.lab.vivanomads.test", conduta_versao: "2026-10-23", ativado_em: ativado, ultima_designacao_em: ultima });
+      const { data: n } = await adm().rpc("proximo_numero_avaliador", { p_sigla: siglaCidade(CIDADE) });
+      await adm().from("avaliadores_credenciamento").insert({ parceiro_id: ids[`parc${l}`], cidade: CIDADE, numero_credenciado: n, status: "ativo", experiencia_link: "https://portfolio.lab.vivanomads.test", conduta_versao: "2026-10-23", ativado_em: ativado, ultima_designacao_em: ultima });
     }
     await adm().from("parceiro_pedidos").insert({ codigo: `VN-SV-T303${sufixo.slice(0, 4).toUpperCase()}`, parceiro_id: ids.parcX, cliente_id: ids.dono, categoria: "fotografia", descricao: "Fotos do anúncio (laboratório)", status: "concluido", criado_em: new Date(Date.now() - 60 * 86_400_000).toISOString() });
     // Imóvel publicado (1 quarto → porte "1 ou 2 quartos"), ocupado agora pelo morador.
     ids.imovel = await criarImovelPronto(ids.dono, `Avaliação t303 ${sufixo}`, { ativo: true });
+    const { error: eCid } = await adm().from("properties").update({ city: CIDADE }).eq("id", ids.imovel);
+    if (eCid) throw eCid;
     const hoje = new Date();
     const dia = (n: number) => new Date(hoje.getTime() + n * 86_400_000).toISOString().slice(0, 10);
     const { data: c, error: eC } = await adm()
@@ -80,17 +86,17 @@ test.describe("T303 — avaliadores credenciados (62-B1)", () => {
     ids.contrato = c.id as string;
     await adm().from("contrato_blocos").insert({ contrato_id: c.id, numero_bloco: 1, inicio: dia(-10), fim: dia(50), meses: 2, valor: 6000, caucao: 3000, status: "ativo" });
     // Tabela da cidade: 2 portes já salvos; o do imóvel o admin salva pela tela no caso 1.
-    await adm().from("vistoria_precos").delete().eq("cidade", "Uberlândia");
+    await adm().from("vistoria_precos").delete().eq("cidade", CIDADE);
     await adm().from("vistoria_precos").insert([
-      { cidade: "Uberlândia", porte: "estudio", valor: 280 },
-      { cidade: "Uberlândia", porte: "q3_mais", valor: 420 },
+      { cidade: CIDADE, porte: "estudio", valor: 280 },
+      { cidade: CIDADE, porte: "q3_mais", valor: 420 },
     ]);
   });
 
   test.afterAll(async () => {
     if (ids.contrato) await adm().from("contratos").delete().eq("id", ids.contrato);
     await adm().from("vistoria_pedidos").delete().eq("property_id", ids.imovel ?? "");
-    await adm().from("vistoria_precos").delete().eq("cidade", "Uberlândia");
+    await adm().from("vistoria_precos").delete().eq("cidade", CIDADE);
     await adm().from("tenant_verifications").delete().in("tenant_id", [ids.A, ids.B].filter(Boolean));
     await apagarContas([ids.A, ids.B, ids.C, ids.X, ids.morador, ids.dono]);
   });
@@ -101,12 +107,12 @@ test.describe("T303 — avaliadores credenciados (62-B1)", () => {
       const p = await entrar(browser, av[l].email, senha);
       await p.goto("/dashboard/parceiro/avaliacao", { waitUntil: "domcontentloaded" });
       const form = p.getByTestId("credenciamento-form");
-      await form.getByLabel("Cidade onde vai avaliar").fill("Uberlândia");
+      await form.getByLabel("Cidade onde vai avaliar").fill(CIDADE);
       await form.getByLabel(/Portfólio ou referência/).fill("https://portfolio.lab.vivanomads.test/" + l.toLowerCase());
       await form.getByLabel(/Li e aceito o código de conduta/).check();
       await form.getByTestId("credenciamento-enviar").click();
       // A ação revalida a página (o formulário some): confere no banco e recarrega.
-      await expect.poll(async () => (await credenciamento(l))?.numero_credenciado ?? "", { timeout: 20_000 }).toMatch(/^UDI-\d{3}$/);
+      await expect.poll(async () => (await credenciamento(l))?.numero_credenciado ?? "", { timeout: 20_000 }).toMatch(new RegExp(`^${siglaCidade(CIDADE)}-\\d{3}$`));
       await p.reload();
       await expect(p.getByTestId("credenciamento-situacao")).toHaveAttribute("data-status", "solicitado");
       expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
@@ -128,7 +134,7 @@ test.describe("T303 — avaliadores credenciados (62-B1)", () => {
     // A avaliação de teste feita (laudo emitido num pedido de teste do A) libera a segunda aprovação.
     const { data: pTeste, error: eTeste } = await adm()
       .from("vistoria_pedidos")
-      .insert({ property_id: ids.imovel, owner_id: ids.dono, cidade: "Uberlândia", porte: "q1_2", valor_tabela: 0, status: "laudo_emitido", avaliador_id: a.id, teste: true })
+      .insert({ property_id: ids.imovel, owner_id: ids.dono, cidade: CIDADE, porte: "q1_2", valor_tabela: 0, status: "laudo_emitido", avaliador_id: a.id, teste: true })
       .select("id")
       .single();
     expect(eTeste).toBeNull();
@@ -142,15 +148,15 @@ test.describe("T303 — avaliadores credenciados (62-B1)", () => {
     await adm().from("avaliadores_credenciamento").update({ ativado_em: "2026-02-01T00:00:00Z" }).eq("id", a.id);
     // Tabela sem o porte do imóvel: a condição mostra "tabela sem valor"; o admin salva e a condição fica cumprida.
     await adm1.reload();
-    const cond = adm1.locator('[data-testid="avaliadores-condicoes"][data-cidade="Uberlândia"]');
+    const cond = adm1.locator(`[data-testid="avaliadores-condicoes"][data-cidade="${CIDADE}"]`);
     await expect(cond.getByTestId("condicao-tabela")).toHaveAttribute("data-ok", "nao");
     await expect(cond.getByTestId("condicao-tabela")).toContainText("tabela sem valor");
     const preco = adm1.getByTestId("preco-form");
-    await preco.getByLabel("Cidade").fill("Uberlândia");
+    await preco.getByLabel("Cidade").fill(CIDADE);
     await preco.getByLabel("Porte").selectOption("q1_2");
     await preco.getByLabel("Valor (R$)").fill("350");
     await preco.getByRole("button", { name: "Salvar valor" }).click();
-    await expect.poll(async () => ((await adm().from("vistoria_precos").select("id").eq("cidade", "Uberlândia").eq("porte", "q1_2")).data ?? []).length, { timeout: 15_000 }).toBe(1);
+    await expect.poll(async () => ((await adm().from("vistoria_precos").select("id").eq("cidade", CIDADE).eq("porte", "q1_2")).data ?? []).length, { timeout: 15_000 }).toBe(1);
     await adm1.reload();
     await expect(cond.getByTestId("condicao-tabela")).toHaveAttribute("data-ok", "sim");
     await expect(cond.getByTestId("condicao-avaliadores")).toHaveAttribute("data-ok", "sim");
