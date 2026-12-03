@@ -3,8 +3,8 @@
   generateMetadata dava só o título). Passa a ter descrição própria, no texto do coordenador:
     "Avaliador credenciado nº UDI-003 da Viva Nomads em Uberlândia. Avalia imóveis mobiliados pelo checklist da Viva; o
      perfil mostra as avaliações feitas e a nota de conduta."
-  Condições: a segunda frase só entra se a página mostrar de facto as avaliações e a nota — o que a página não mostra sai da
-  frase ("Novo na Viva": nem uma nem outra; nota nula: só as avaliações). O piloto nunca se diz "credenciado" (E1075) e o
+  Condições (leitura do Gerente, 03/12): o checklist é sempre verdade e fica; só "o perfil mostra…" segue a página —
+  "Novo na Viva": essa parte sai inteira; nota nula: sai só a nota. O piloto nunca se diz "credenciado" (E1075) e o
   nome da pessoa não entra.
   Roda: node --test src/lib/vistoria/e1297b-descricao-avaliador.test.ts
 */
@@ -30,8 +30,11 @@ test("sem nota de conduta (a página não mostra nota): a nota sai da frase", ()
   );
 });
 
-test("'Novo na Viva' (a página não mostra avaliações nem nota): a segunda frase não entra", () => {
-  assert.equal(descricaoDoAvaliador({ ...base, avaliacoesFeitas: 0, notaConduta: null }), "Avaliador credenciado nº UDI-003 da Viva Nomads em Uberlândia.");
+test("'Novo na Viva' (a página não mostra avaliações nem nota): fica o checklist, sai só 'o perfil mostra…'", () => {
+  assert.equal(
+    descricaoDoAvaliador({ ...base, avaliacoesFeitas: 0, notaConduta: null }),
+    "Avaliador credenciado nº UDI-003 da Viva Nomads em Uberlândia. Avalia imóveis mobiliados pelo checklist da Viva.",
+  );
 });
 
 test("perfil do piloto: 'Avaliador nº', nunca 'credenciado'", () => {
@@ -41,7 +44,7 @@ test("perfil do piloto: 'Avaliador nº', nunca 'credenciado'", () => {
 });
 
 test("sem cidade: a frase não deixa 'em' solto", () => {
-  assert.equal(descricaoDoAvaliador({ ...base, cidade: "", avaliacoesFeitas: 0, notaConduta: null }), "Avaliador credenciado nº UDI-003 da Viva Nomads.");
+  assert.equal(descricaoDoAvaliador({ ...base, cidade: "", avaliacoesFeitas: 0, notaConduta: null }), "Avaliador credenciado nº UDI-003 da Viva Nomads. Avalia imóveis mobiliados pelo checklist da Viva.");
 });
 
 test("a página passa os números que ela própria mostra, e o nome não entra na prévia", () => {
