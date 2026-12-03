@@ -373,7 +373,7 @@ export function LoginPorCodigo({
             type="button"
             onClick={() => {
               // ORDEM-1753: trocou de e-mail — o envio anterior (e o e-mail) sai do armazenamento.
-              esquecerEnvio(ambienteDoNavegador());
+              if (enviadoEm == null) esquecerEnvio(ambienteDoNavegador());
               setEnviadoEm(null);
               setErro(null);
               setAviso(null);
