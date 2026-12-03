@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PRE_LANCAMENTO } from "@/lib/flags";
+import { descricaoBuscar } from "@/lib/seo/descricoes-pre-lancamento";
 import { preconnect } from "react-dom";
 import { listProperties } from "@/lib/data/properties";
 import { SearchClient } from "./search-client";
@@ -16,8 +18,8 @@ export const revalidate = 60;
 export const metadata: Metadata = {
   alternates: { canonical: "/buscar" },
   title: "Buscar imóveis mobiliados mensais",
-  description:
-    "Encontre imóveis mobiliados para locação mensal de 30 a 180 dias. Filtre por cidade, preço, quartos e pelo selo Pronto para Morar.",
+  // E1297 (c): em pré-lançamento, a descrição diz a fase (a vitrine ainda tem anúncios de exemplo).
+  description: descricaoBuscar(PRE_LANCAMENTO),
 };
 
 export default async function SearchPage({
