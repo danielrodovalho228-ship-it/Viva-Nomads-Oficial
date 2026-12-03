@@ -169,7 +169,7 @@ export function LoginPorCodigo({
     setErradas(0);
     setMaisNovo(false);
     setEnviadoEm(agora);
-    anunciarEnvio({ em: agora, email: email.trim().toLowerCase(), aba: idDaAba() }, ambienteDoNavegador());
+    if (enviadoEm == null) anunciarEnvio({ em: agora, email: email.trim().toLowerCase(), aba: idDaAba() }, ambienteDoNavegador());
     return true;
   }
 
