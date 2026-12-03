@@ -23,8 +23,10 @@ const STUBS = {
   "@/lib/supabase/admin": `export function createAdminClient() {
     const b = globalThis.__E1291_BANCO;
     if (!b) return null;
+    // Fecho da Pista 3 (PR 4316, Q13): o limite de linhas é respeitado, como no banco real — uma leitura que corte a
+    // tabela deixa de passar despercebida no render.
     const resposta = b.erro ? { data: null, error: { message: b.erro } } : { data: b.linhas, error: null };
-    const consulta = { select: (cols) => { b.colunas = cols; return consulta; }, limit: () => Promise.resolve(resposta), then: (ok, ko) => Promise.resolve(resposta).then(ok, ko) };
+    const consulta = { select: (cols) => { b.colunas = cols; return consulta; }, limit: (n) => { b.limite = n; return Promise.resolve(b.erro ? resposta : { data: (b.linhas ?? []).slice(0, n), error: null }); }, then: (ok, ko) => Promise.resolve(resposta).then(ok, ko) };
     return { from: (tabela) => { b.tabela = tabela; return consulta; } };
   }`,
 };
