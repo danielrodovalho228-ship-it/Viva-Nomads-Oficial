@@ -126,15 +126,49 @@ test.describe("T2236 — E1309: a tela do código nunca envia sozinha", () => {
     await page.clock.install();
     await observarRede(page, { simular: true });
     await abrirCodigo(page, `l5.${novoSufixo()}@lab.vivanomads.test`);
+    // Relógio parado: só anda quando a spec manda.
+    await page.clock.pauseAt(await page.evaluate(() => Date.now() + 200));
     const espera = page.getByTestId("reenvio-espera");
     await expect(espera).toHaveText(/^Você pode pedir outro código em (59|60) s\.$/);
+    const n = Number((await espera.textContent())!.match(/em (\d+) s/)![1]);
     await expect(reenviar(page)).toBeDisabled();
-    await page.clock.fastForward(20_000);
-    await expect(espera).toHaveText(/^Você pode pedir outro código em (39|40) s\.$/);
-    await page.clock.fastForward(41_000);
+    // Os segundos são os que faltam de verdade: a n−1 segundos falta 1 s e o botão continua desligado…
+    await page.clock.fastForward((n - 1) * 1000);
+    await expect(espera).toHaveText("Você pode pedir outro código em 1 s.");
+    await expect(reenviar(page)).toBeDisabled();
+    // …e no segundo seguinte o botão liga e a frase sai.
+    await page.clock.fastForward(1000);
     await expect(reenviar(page)).toBeEnabled({ timeout: 10_000 });
     await expect(espera).toHaveCount(0);
   });
+
+  for (const [modo, bloquear] of [
+    ["só pelo canal (armazenamento bloqueado)", "armazenamento"],
+    ["só pelo armazenamento (sem canal)", "canal"],
+  ] as const) {
+    test(`L6: entre abas ${modo} — A envia, B mostra o aviso`, async ({ context }) => {
+      test.setTimeout(120_000);
+      await context.addInitScript((qual: string) => {
+        if (qual === "canal") Object.defineProperty(window, "BroadcastChannel", { value: undefined, configurable: true });
+        else
+          Object.defineProperty(window, "localStorage", {
+            get: () => {
+              throw new DOMException("bloqueado", "SecurityError");
+            },
+            configurable: true,
+          });
+      }, bloquear);
+      const email = `l6${bloquear}.${novoSufixo()}@lab.vivanomads.test`;
+      const b = await context.newPage();
+      await observarRede(b, { simular: true });
+      await abrirCodigo(b, email);
+      const a = await context.newPage();
+      await observarRede(a, { simular: true });
+      await abrirCodigo(a, email);
+      await expect(b.getByText(TXT.maisNovo)).toBeVisible({ timeout: 15_000 });
+      await expect(a.getByText(TXT.maisNovo)).toHaveCount(0);
+    });
+  }
 
   test("L6: entre abas — A envia, B mostra o aviso de código mais novo", async ({ context }) => {
     test.setTimeout(120_000);
@@ -166,6 +200,8 @@ test.describe("T2236 — E1309: a tela do código nunca envia sozinha", () => {
     });
     const rede = await observarRede(page, { simular: true });
     await abrirCodigo(page, `l6b.${novoSufixo()}@lab.vivanomads.test`);
+    // O envio correu sem erro (o anúncio entre abas falhou em silêncio).
+    await expect(page.getByTestId("auth-erro")).toHaveCount(0);
     await page.getByTestId("campo-codigo").fill("000000");
     await entrar(page).click();
     await expect(page.getByTestId("auth-erro")).toHaveText(TXT.errado, { timeout: 15_000 });
