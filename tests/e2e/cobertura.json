@@ -5433,6 +5433,12 @@
       ],
       "specs": []
     },
+    "src/lib/data/estadia-actions.ts#cancelarTaxaPelaCentral": {
+      "personas": [
+        "admin"
+      ],
+      "specs": []
+    },
     "src/lib/data/estadia-actions.ts#listaParaPortaria": {
       "personas": [
         "proprietario"

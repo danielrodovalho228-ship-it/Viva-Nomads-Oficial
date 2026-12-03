@@ -9,7 +9,10 @@ import "server-only";
       vazia, a âncora passada e sem dinheiro — as guardas estão na própria escrita. Cancelado, o aviso "Contrato
       cancelado" vai às DUAS partes (incluindo a que assinou), uma vez: a função só devolve true na primeira vez;
    3. as leituras das duas linhas da Central (calculadas, nada se grava para elas).
-  A rotina nunca mexe na cobrança da taxa.
+  E1289 (acréscimo T, ESPEC-E1289-v4 secção 8; ORDEM-DUET-1674 — a decisão do Daniel): a taxa do contrato cancelado sem
+  as duas assinaturas não se cobra. Depois de cancelar, a rotina cancela a cobrança em aberto (pendente ou vencida) pela
+  função cancelar_taxa_de_cancelado (0382): uma escrita só, que não se repete; a paga nunca é tocada. A linha 2 da
+  Central passa a "taxas a cancelar" (só o que falhou ao cancelar, até a equipe o cancelar).
 */
 import { ancoraDaEntrada, horasDeEntrada } from "@/lib/data/janela-conferencia";
 import { assinaturaFechadaPelaEntrada } from "@/lib/contrato-assinar";
@@ -130,6 +133,7 @@ export async function cancelarContratosMortos(admin: Admin, agora: Date): Promis
     }
     if (data !== true) continue;
     cancelados++;
+    await cancelarTaxaDeCancelado(admin, { contratoId: c.id, autorId: null, origem: "rotina" });
     const texto = textoContratoCancelado(c.imovel);
     for (const papel of ["proprietario", "inquilino"] as const) {
       const userId = quemE(c, papel);
@@ -178,15 +182,35 @@ export async function lerNaoAssinadosComDinheiro(admin: Admin, agora: Date): Pro
   return out;
 }
 
-/** As taxas (comissao) dos contratos cancelados pela rotina, com o estado de cada uma. Leitura que falha LANÇA. */
+/** O resultado de cancelar_taxa_de_cancelado (0382), ou "erro" quando a chamada cai. */
+export type ResultadoTaxaDeCancelado = "cancelada" | "ja_cancelada" | "paga" | "sem_taxa" | "assinado" | "nao_cancelado" | "nao_encontrado" | "erro";
+
+/**
+ * E1289 (acréscimo T): cancela a cobrança em aberto da taxa do contrato cancelado sem as duas assinaturas — a função
+ * cancelar_taxa_de_cancelado (0382), a escrita única que não se repete e nunca toca a paga. As três portas: a equipe
+ * (cancelarContratoPelaEquipe), a rotina (cancelarContratosMortos) e a Central (a ação da página do contrato). Uma falha
+ * não desfaz nada: o contrato fica na linha "taxas a cancelar" até a equipe a cancelar.
+ */
+export async function cancelarTaxaDeCancelado(admin: Admin, e: { contratoId: string; autorId: string | null; origem: "equipe" | "rotina" | "central" }): Promise<ResultadoTaxaDeCancelado> {
+  const { data, error } = await admin.rpc("cancelar_taxa_de_cancelado", { p_contrato: e.contratoId, p_autor: e.autorId, p_origem: e.origem });
+  if (error) {
+    console.error("[E1289] cancelar_taxa_de_cancelado falhou:", e.contratoId, e.origem, error.message);
+    return "erro";
+  }
+  const r = String(data) as ResultadoTaxaDeCancelado;
+  return ["cancelada", "ja_cancelada", "paga", "sem_taxa", "assinado", "nao_cancelado", "nao_encontrado"].includes(r) ? r : "erro";
+}
+
+/** As taxas (comissao) de cada contrato cancelado pela rotina ou pela equipe (E1289, D-B) sem as duas assinaturas, com o estado de cada uma. Leitura que falha LANÇA. */
 async function taxasDosCancelados(admin: Admin): Promise<{ id: string; imovel: string; status: string; desde: string; donoId: string | null }[]> {
   const { data: evs, error } = await admin.from("contrato_eventos").select("contrato_id, criado_em").eq("tipo", "contrato_cancelado").limit(2000);
   if (error) throw new Error(`[E1283] cancelados: ${error.message}`);
   const eventos = (evs ?? []) as { contrato_id: string; criado_em?: string | null }[];
   if (!eventos.length) return [];
-  const { data: cs, error: eC } = await admin.from("contratos").select("id, lead_id, proposta_id, status, properties(title, owner_id)").in("id", eventos.map((e) => e.contrato_id)).eq("status", "cancelado");
+  const { data: cs, error: eC } = await admin.from("contratos").select("id, lead_id, proposta_id, status, assinado_proprietario_em, assinado_inquilino_em, properties(title, owner_id)").in("id", eventos.map((e) => e.contrato_id)).eq("status", "cancelado");
   if (eC) throw new Error(`[E1283] contratos cancelados: ${eC.message}`);
-  const contratos = (cs ?? []) as { id: string; lead_id: string | null; proposta_id: string | null; properties: { title: string | null; owner_id: string | null } | null }[];
+  // E1289 (acréscimo T): a decisão do Daniel é só para o contrato cancelado SEM as duas assinaturas.
+  const contratos = ((cs ?? []) as { id: string; lead_id: string | null; proposta_id: string | null; assinado_proprietario_em?: string | null; assinado_inquilino_em?: string | null; properties: { title: string | null; owner_id: string | null } | null }[]).filter((c) => !c.assinado_proprietario_em || !c.assinado_inquilino_em);
   if (!contratos.length) return [];
   const { data: txs, error: eT } = await admin.from("cobrancas_fechamento").select("lead_id, proposta_id, status").eq("tipo", "comissao").in("lead_id", contratos.map((c) => c.lead_id).filter((x): x is string => !!x));
   if (eT) throw new Error(`[E1283] taxas: ${eT.message}`);
@@ -200,8 +224,8 @@ async function taxasDosCancelados(admin: Admin): Promise<{ id: string; imovel: s
   return out;
 }
 
-/** 3b. Linha 2 da Central: a taxa pendente ou vencida de um contrato cancelado pela rotina (a equipe não a cancela nem cobra). */
-export async function lerTaxasEmAbertoDeCancelados(admin: Admin): Promise<{ id: string; imovel: string; status: string; desde: string; donoId: string | null }[]> {
+/** 3b. Linha 2 da Central, "taxas a cancelar" (E1289, acréscimo T): a taxa pendente ou vencida de um contrato cancelado sem as duas assinaturas. Sai quando a cobrança é cancelada. */
+export async function lerTaxasACancelar(admin: Admin): Promise<{ id: string; imovel: string; status: string; desde: string; donoId: string | null }[]> {
   return (await taxasDosCancelados(admin)).filter((t) => t.status === "pendente" || t.status === "vencido");
 }
 
@@ -209,3 +233,4 @@ export async function lerTaxasEmAbertoDeCancelados(admin: Admin): Promise<{ id: 
 export async function lerCanceladosComTaxaPaga(admin: Admin): Promise<{ id: string; imovel: string; ancora: string; motivo: "taxa"; donoId: string | null }[]> {
   return (await taxasDosCancelados(admin)).filter((t) => t.status === "pago").map((t) => ({ id: t.id, imovel: t.imovel, ancora: t.desde, motivo: "taxa" as const, donoId: t.donoId }));
 }
+

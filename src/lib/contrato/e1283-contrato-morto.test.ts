@@ -15,7 +15,7 @@ import {
   JANELA_AVISO_ASSINATURA_MS,
   avisoDeAssinaturaDevido,
   linhaNaoAssinadoComPagamento,
-  linhaTaxaEmAbertoDeCancelado,
+  linhaTaxaACancelar,
   partesEmFalta,
   temDinheiro,
   textoAvisoAssinatura,
@@ -74,15 +74,15 @@ test("P6 — as duas linhas calculadas da Central", () => {
   assert.ok(chaves.includes("taxa_em_aberto_contrato_cancelado"));
   const rot = (k: string) => FILTROS_CENTRAL.find((f) => f.chave === k)!.rotulo;
   assert.equal(rot("contrato_nao_assinado_com_pagamento"), "Contrato não assinado com pagamento registrado");
-  assert.equal(rot("taxa_em_aberto_contrato_cancelado"), "Taxa de serviço em aberto de um contrato cancelado");
+  assert.equal(rot("taxa_em_aberto_contrato_cancelado"), "Taxa a cancelar de um contrato cancelado"); // E1289 acréscimo T (declarado)
   const id = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee";
   const l1 = linhaNaoAssinadoComPagamento({ id, imovel: "Casa", ancora: ANCORA.toISOString(), motivo: "pagamento", teste: false });
   assert.equal(l1.filtro, "contrato_nao_assinado_com_pagamento");
   assert.equal(l1.titulo, "Contrato não assinado com pagamento registrado");
   assert.equal(l1.acao.href, `/admin/contratos/${id}`);
   assert.equal(l1.gravidade, "alta");
-  const l2 = linhaTaxaEmAbertoDeCancelado({ id, imovel: "Casa", status: "pendente", desde: "2026-12-11T10:00:00Z", teste: true });
+  const l2 = linhaTaxaACancelar({ id, imovel: "Casa", status: "pendente", desde: "2026-12-11T10:00:00Z", teste: true });
   assert.equal(l2.filtro, "taxa_em_aberto_contrato_cancelado");
-  assert.equal(l2.titulo, "Taxa de serviço em aberto de um contrato cancelado");
+  assert.equal(l2.titulo, "Taxa a cancelar de um contrato cancelado"); // E1289 acréscimo T (declarado)
   assert.equal(l2.teste, true);
 });

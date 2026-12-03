@@ -62,8 +62,10 @@ import {
   type MudancasAditivo,
   type PropostaAditivo,
 } from "@/lib/estadia/aditivo";
-import { consequenciasDoEncerramento, rotuloMotivo, validarPedidoEncerramento } from "@/lib/estadia/encerramento";
-import { encerrarContrato } from "@/lib/estadia/encerramento-servidor";
+import { consequenciasDoEncerramento, MSG_CANCELAR_COM_DINHEIRO, rotuloMotivo, validarPedidoEncerramento } from "@/lib/estadia/encerramento";
+import { cancelarContratoPelaEquipe, encerrarContrato } from "@/lib/estadia/encerramento-servidor";
+import { cancelarTaxaDeCancelado } from "@/lib/contrato/contrato-morto-servidor";
+import { ehAnuncioDeTeste } from "@/lib/data/anuncio-teste";
 import { saidaPeloFim } from "@/lib/texto-do-periodo";
 import {
   assinadoPelasDuas,
@@ -659,6 +661,41 @@ const MSG_PEDIDO_RESOLVIDO = "Pedido não encontrado ou já concluído.";
 /** E1260 (PROPOSTA DE TEXTO): concluir um pedido cujo contrato já não estava ativo — o pedido fica sem efeito. */
 const MSG_PEDIDO_SEM_EFEITO = "Este contrato já não estava ativo: o pedido ficou sem efeito.";
 
+// E1289 (acréscimo T, ESPEC-E1289-v4 secção 8.3; PROPOSTA DE TEXTO nas frases): a ação da linha "taxas a cancelar".
+const TXT_TAXA_CANCELADA = "Cobrança da taxa cancelada.";
+const TXT_TAXA_JA_CANCELADA = "A cobrança da taxa já estava cancelada.";
+const TXT_TAXA_PAGA = "A taxa já foi paga: a cobrança não foi alterada. O caso aparece na Central.";
+const MSG_TAXA_NAO_CANCELADA = "Não foi possível cancelar a cobrança da taxa. Tente de novo.";
+
+/**
+ * A escrita deliberada da Central: cancela a cobrança em aberto da taxa de um contrato cancelado sem as duas assinaturas
+ * (cancelar_taxa_de_cancelado, 0382, origem "central"). Repetir não escreve outra vez; a taxa paga nunca é tocada.
+ */
+export async function cancelarTaxaPelaCentral(contratoId: string): Promise<Res<string>> {
+  if (!UUID_RE.test(String(contratoId))) return { ok: false, erro: "Contrato inválido." };
+  const supabase = await createClient();
+  const admin = createAdminClient();
+  if (!supabase || !admin) return { ok: false, erro: "Serviço indisponível." };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || !(await ehAdmin(supabase, user.id))) return { ok: false, erro: "Só a equipe." };
+  // A conta de QA nunca mexe na cobrança, pelas três marcas (como nas portas do cancelamento, E1275/E1289).
+  const recusaCobranca = await recusaQaNoEncerramento(user.id);
+  if (recusaCobranca) return { ok: false, erro: recusaCobranca };
+  const recusaQa = await recusaObservador(user.id);
+  if (recusaQa) return { ok: false, erro: recusaQa };
+  const r = await cancelarTaxaDeCancelado(admin, { contratoId, autorId: user.id, origem: "central" });
+  if (r === "cancelada") {
+    await logModeracao(supabase, user.id, "cancelar_taxa_contrato_cancelado", "contrato", contratoId);
+    revalidar(contratoId);
+    return { ok: true, valor: TXT_TAXA_CANCELADA };
+  }
+  if (r === "ja_cancelada") return { ok: true, valor: TXT_TAXA_JA_CANCELADA };
+  if (r === "paga") return { ok: true, valor: TXT_TAXA_PAGA };
+  return { ok: false, erro: MSG_TAXA_NAO_CANCELADA };
+}
+
 export async function atualizarPedidoEncerramento(pedidoId: string, status: "em_conducao" | "concluido"): Promise<Res> {
   if (!UUID_RE.test(String(pedidoId))) return { ok: false, erro: "Pedido inválido." };
   const supabase = await createClient();
@@ -686,7 +723,25 @@ export async function atualizarPedidoEncerramento(pedidoId: string, status: "em_
     // E1260 (D1): concluir é a função do banco — encerra o contrato e conclui o pedido numa transação só, ou deixa o
     // pedido sem efeito se o contrato já não estava ativo. A função única (E1275) corre as consequências só quando
     // houve encerramento. Uma falha não muda nada: pode tentar-se outra vez.
-    const r = await encerrarContrato(admin, { contratoId: pedido.contrato_id, adminId: user.id, pedido });
+    let r = await encerrarContrato(admin, { contratoId: pedido.contrato_id, adminId: user.id, pedido });
+    if (r === "nao_assinado") {
+      // E1289: o contrato que ainda não foi assinado pelas duas partes é cancelado pela equipe, nunca encerrado. O pedido
+      // conclui com o motivo (D-A); só o contrato real avisa as partes. Com dinheiro, nada muda.
+      const teste = await contratoDeTeste(admin, pedido.contrato_id);
+      if (teste === null) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+      const c = await cancelarContratoPelaEquipe(admin, { contratoId: pedido.contrato_id, adminId: user.id, pedido, avisar: !teste });
+      if (c === "com_dinheiro") return { ok: false, erro: MSG_CANCELAR_COM_DINHEIRO };
+      if (c === "erro") return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+      if (c === "cancelado") {
+        await logModeracao(supabase, user.id, "cancelar_contrato_nao_assinado", "contrato", pedido.contrato_id);
+        revalidatePath("/admin/contratos/encerramentos");
+        revalidar(pedido.contrato_id);
+        return { ok: true, valor: undefined };
+      }
+      // Alguém assinou entre as duas chamadas: uma só nova tentativa de encerrar, e segue o resultado dela.
+      if (c === "assinado") r = await encerrarContrato(admin, { contratoId: pedido.contrato_id, adminId: user.id, pedido });
+      else return { ok: false, erro: MSG_PEDIDO_RESOLVIDO };
+    }
     if (r === "erro") return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
     if (r === "sem_efeito") {
       revalidatePath("/admin/contratos/encerramentos");
@@ -704,4 +759,18 @@ export async function atualizarPedidoEncerramento(pedidoId: string, status: "em_
   revalidatePath("/admin/contratos/encerramentos");
   revalidar(pedido.contrato_id);
   return { ok: true, valor: undefined };
+}
+
+/**
+ * E1289: o "contrato de teste" — o mesmo critério da jornada de teste: o inquilino é conta de teste (is_teste) e o
+ * anúncio é de teste. O contrato de teste nunca leva aviso. null = a leitura falhou.
+ */
+async function contratoDeTeste(admin: SupabaseClient, contratoId: string): Promise<boolean | null> {
+  const { data: c, error } = await admin.from("contratos").select("tenant_id, properties(title)").eq("id", contratoId).maybeSingle();
+  if (error || !c) return null;
+  const titulo = (c.properties as unknown as { title: string | null } | null)?.title ?? null;
+  if (!ehAnuncioDeTeste(titulo)) return false;
+  const { data: p, error: eP } = await admin.from("profiles").select("is_teste").eq("id", c.tenant_id as string).maybeSingle();
+  if (eP) return null;
+  return (p as { is_teste: boolean | null } | null)?.is_teste === true;
 }

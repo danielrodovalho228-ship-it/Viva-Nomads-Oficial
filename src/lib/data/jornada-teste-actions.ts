@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { exigirAdminAal2 } from "@/lib/data/admin-guard";
 import { recusaQaNoEncerramento } from "@/lib/qa/conta-qa";
-import { encerrarContrato } from "@/lib/estadia/encerramento-servidor";
+import { cancelarContratoPelaEquipe, encerrarContrato } from "@/lib/estadia/encerramento-servidor";
 import { ehAnuncioDeTeste } from "@/lib/data/anuncio-teste";
 import { planoDoProprietario } from "@/lib/data/plano-efetivo";
 import { COMISSAO_POR_PLANO } from "@/config/planos";
@@ -33,6 +33,10 @@ export interface DetalheJornada {
   aceitaEm: string | null;
   /** Contratos de teste anteriores do anúncio encerrados para a nova jornada (sem sobreposição — 0176). */
   contratosEncerrados?: number;
+  /** E1289: os contratos de teste anteriores ainda não assinados pelas duas partes, cancelados (sem aviso). */
+  contratosCancelados?: number;
+  /** E1289: os não assinados com dinheiro registado, que ficam ativos (retidos). */
+  contratosRetidos?: number;
   links: { fechamento: string; candidaturas: string; leads: string };
 }
 
@@ -77,7 +81,7 @@ export async function novaJornadaDeTeste(input: { tenantId: string; propertyId: 
       r.reaproveitada ? ACOES_JORNADA.reaproveitada : ACOES_JORNADA.criada,
       ALVOS_JORNADA.candidatura,
       r.leadId,
-      `${r.anuncio} · ${r.inquilino}${r.reaproveitada ? ` · ${r.motivo}` : ""}${r.contratosEncerrados ? ` · ${r.contratosEncerrados} contrato(s) de teste anterior(es) encerrado(s)` : ""}`.slice(0, 500),
+      `${r.anuncio} · ${r.inquilino}${r.reaproveitada ? ` · ${r.motivo}` : ""}${linhaDosAnteriores(r)}`.slice(0, 500),
     );
   } else {
     await logModeracao(admin, user.id, ACOES_JORNADA.erro, ALVOS_JORNADA.anuncio, input.propertyId, r.error.slice(0, 500));
@@ -90,7 +94,7 @@ export async function novaJornadaDeTeste(input: { tenantId: string; propertyId: 
  * "Encerrar jornadas de teste" (Prompt 29, item 2): encerra os contratos ATIVOS de teste — anúncio [TESTE…] de dono
  * is_teste com inquilino is_teste — de todos os anúncios de teste. Nunca toca conta real. Grava no log de admin.
  */
-export async function encerrarJornadasDeTeste(): Promise<{ ok: true; encerrados: number; anuncios: number } | { ok: false; error: string }> {
+export async function encerrarJornadasDeTeste(): Promise<{ ok: true; encerrados: number; cancelados: number; retidos: number; anuncios: number } | { ok: false; error: string }> {
   const sessao = await createClient();
   const admin = createAdminClient();
   if (!sessao || !admin) return { ok: false, error: "Serviço indisponível." };
@@ -107,14 +111,25 @@ export async function encerrarJornadasDeTeste(): Promise<{ ok: true; encerrados:
   const { data: props } = idsDonos.length ? await admin.from("properties").select("id, title").in("owner_id", idsDonos) : { data: [] };
   const anuncios = ((props ?? []) as { id: string; title: string | null }[]).filter((p) => ehAnuncioDeTeste(p.title));
   let encerrados = 0;
+  let cancelados = 0;
+  let retidos = 0;
   for (const a of anuncios) {
     const n = await encerrarJornadasAnteriores(admin, a.id, user.id);
     if (n === null) return { ok: false, error: `Não foi possível encerrar as jornadas de "${a.title ?? "anúncio"}".` };
-    encerrados += n;
+    encerrados += n.encerrados;
+    cancelados += n.cancelados;
+    retidos += n.retidos;
   }
-  await logModeracao(admin, user.id, ACOES_DADOS_TESTE.jornadasEncerradas, "profile", user.id, `${encerrados} contrato(s) de teste encerrado(s) em ${anuncios.length} anúncio(s) [TESTE]`);
+  await logModeracao(
+    admin,
+    user.id,
+    ACOES_DADOS_TESTE.jornadasEncerradas,
+    "profile",
+    user.id,
+    `${encerrados} contrato(s) de teste encerrado(s), ${cancelados} cancelado(s) e ${retidos} retido(s) em ${anuncios.length} anúncio(s) [TESTE]`,
+  );
   revalidatePath("/admin/dados-de-teste");
-  return { ok: true, encerrados, anuncios: anuncios.length };
+  return { ok: true, encerrados, cancelados, retidos, anuncios: anuncios.length };
 }
 
 async function jornada(admin: NonNullable<ReturnType<typeof createAdminClient>>, input: { tenantId: string; propertyId: string }, adminId: string): Promise<ResultadoJornada> {
@@ -149,8 +164,8 @@ async function jornada(admin: NonNullable<ReturnType<typeof createAdminClient>>,
   }
 
   // Encerra a jornada de teste anterior (contratos ativos do anúncio de teste com inquilino is_teste).
-  const encerrados = await encerrarJornadasAnteriores(admin, input.propertyId, adminId);
-  if (encerrados === null) return { ok: false, error: "Não foi possível encerrar a jornada de teste anterior." };
+  const anteriores = await encerrarJornadasAnteriores(admin, input.propertyId, adminId);
+  if (anteriores === null) return { ok: false, error: "Não foi possível encerrar a jornada de teste anterior." };
 
   const plano = await planoDoProprietario(admin, imovel.owner_id as string);
   const agora = new Date().toISOString();
@@ -181,22 +196,45 @@ async function jornada(admin: NonNullable<ReturnType<typeof createAdminClient>>,
     });
     if (eDoc) return { ok: false, error: `Candidatura criada, mas os documentos fictícios falharam: ${eDoc.message}` };
   }
-  return { ok: true, reaproveitada: false, link: `/dashboard/fechamento?c=${lead.id}`, ...detalhe(lead.id as string, anuncio, inquilino, agora), contratosEncerrados: encerrados };
+  return { ok: true, reaproveitada: false, link: `/dashboard/fechamento?c=${lead.id}`, ...detalhe(lead.id as string, anuncio, inquilino, agora), contratosEncerrados: anteriores.encerrados, contratosCancelados: anteriores.cancelados, contratosRetidos: anteriores.retidos };
+}
+
+/** A linha do registo da nova jornada sobre os contratos de teste anteriores (E1289: encerrados, cancelados e retidos). */
+function linhaDosAnteriores(r: { contratosEncerrados?: number; contratosCancelados?: number; contratosRetidos?: number }): string {
+  const e = r.contratosEncerrados ?? 0;
+  const c = r.contratosCancelados ?? 0;
+  const t = r.contratosRetidos ?? 0;
+  if (!e && !c && !t) return "";
+  return ` · ${e} contrato(s) de teste anterior(es) encerrado(s), ${c} cancelado(s) e ${t} retido(s)`;
 }
 
 /**
  * Contratos ativos do anúncio de teste cujo inquilino é conta de teste → encerrados pela função ÚNICA de encerramento
- * (E1275: o mesmo estado, hora, evento, ENC e cancelamentos da porta normal). Devolve quantos (null = erro de leitura).
+ * (E1275: o mesmo estado, hora, evento, ENC e cancelamentos da porta normal). E1289: o que ainda não foi assinado pelas
+ * duas partes é cancelado pela equipe, sem aviso; com dinheiro registado fica ativo (retido). Devolve as três contagens
+ * (null = erro de leitura).
  */
-async function encerrarJornadasAnteriores(admin: NonNullable<ReturnType<typeof createAdminClient>>, propertyId: string, adminId: string): Promise<number | null> {
+async function encerrarJornadasAnteriores(
+  admin: NonNullable<ReturnType<typeof createAdminClient>>,
+  propertyId: string,
+  adminId: string,
+): Promise<{ encerrados: number; cancelados: number; retidos: number } | null> {
   const { data: ativos, error } = await admin.from("contratos").select("id, tenant_id").eq("property_id", propertyId).eq("status", "ativo");
   if (error) return null;
   const lista = (ativos ?? []) as { id: string; tenant_id: string }[];
-  if (!lista.length) return 0;
+  const n = { encerrados: 0, cancelados: 0, retidos: 0 };
+  if (!lista.length) return n;
   const { data: perfis, error: erroPerfis } = await admin.from("profiles").select("id, is_teste").in("id", [...new Set(lista.map((c) => c.tenant_id))]);
   if (erroPerfis) return null;
   const teste = new Set(((perfis ?? []) as { id: string; is_teste: boolean | null }[]).filter((p) => p.is_teste === true).map((p) => p.id));
-  let encerrados = 0;
-  for (const c of lista.filter((x) => teste.has(x.tenant_id))) if ((await encerrarContrato(admin, { contratoId: c.id, adminId })) === "encerrado") encerrados++;
-  return encerrados;
+  for (const c of lista.filter((x) => teste.has(x.tenant_id))) {
+    const r = await encerrarContrato(admin, { contratoId: c.id, adminId });
+    if (r === "encerrado") n.encerrados++;
+    else if (r === "nao_assinado") {
+      const k = await cancelarContratoPelaEquipe(admin, { contratoId: c.id, adminId, avisar: false });
+      if (k === "cancelado") n.cancelados++;
+      else if (k === "com_dinheiro") n.retidos++;
+    }
+  }
+  return n;
 }

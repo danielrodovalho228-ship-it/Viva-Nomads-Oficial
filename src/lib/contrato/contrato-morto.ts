@@ -66,12 +66,16 @@ export function linhaNaoAssinadoComPagamento(c: { id: string; imovel: string; an
   };
 }
 
-/** Linha 2 da Central: a taxa pendente ou vencida de um contrato cancelado — a equipe não a cancela nem a cobra. */
-export function linhaTaxaEmAbertoDeCancelado(c: { id: string; imovel: string; status: string; desde: string; teste: boolean }): LinhaCentral {
+/**
+ * Linha 2 da Central, "taxas a cancelar" (E1289, acréscimo T; PROPOSTA DE TEXTO no título): a taxa pendente ou vencida
+ * de um contrato cancelado sem as duas assinaturas — o cancelamento da cobrança falhou. A ação é a página do contrato,
+ * onde o botão "Cancelar a cobrança da taxa" faz a escrita deliberada (cancelarTaxaPelaCentral).
+ */
+export function linhaTaxaACancelar(c: { id: string; imovel: string; status: string; desde: string; teste: boolean }): LinhaCentral {
   return {
     filtro: "taxa_em_aberto_contrato_cancelado",
     id: `taxa-cancelado:${c.id}`,
-    titulo: "Taxa de serviço em aberto de um contrato cancelado",
+    titulo: "Taxa a cancelar de um contrato cancelado",
     detalhe: [numeroPublicoContrato(c.id), c.imovel, c.status === "vencido" ? "cobrança vencida" : "cobrança pendente"].join(" · "),
     desde: c.desde,
     prazoAte: null,

@@ -54,3 +54,21 @@ export function consequenciasDoEncerramento(chaveLigada: boolean): Consequencias
   // As regras entram aqui depois do parecer (multa, devolução da Caução, datas livres). Até lá, nada calculado.
   return null;
 }
+
+/*
+  E1289 (ORDEM-DUET 1646, frases do coordenador à letra): o contrato que ainda não foi assinado pelas duas partes é
+  cancelado pela equipe, nunca encerrado.
+*/
+/** A recusa na Central quando o não assinado tem dinheiro registado (R-DINHEIRO). */
+export const MSG_CANCELAR_COM_DINHEIRO =
+  "Este contrato ainda não foi assinado e tem dinheiro registrado: não pode ser cancelado aqui. Ele aparece na Central para a equipe tratar.";
+/** O motivo do evento contrato_cancelado e do pedido concluído (o mesmo texto da função cancelar_contrato_pela_equipe, 0381). */
+export const MOTIVO_CANCELADO_PELA_EQUIPE = "cancelado pela equipe antes das assinaturas";
+/** O aviso às duas partes, uma vez, só no contrato real (AVISO-EQUIPE). */
+export function textoCanceladoPelaEquipe(imovel: string): string {
+  return `O contrato de ${imovel} foi cancelado pela equipe da Viva antes de ser assinado pelas duas partes.`;
+}
+/** PROPOSTA DE TEXTO (vai ao coordenador no PR): os contratos de teste que a jornada não cancela por terem dinheiro. */
+export function textoRetidos(n: number): string {
+  return `${n} contrato(s) de teste ficaram ativos: têm dinheiro registrado.`;
+}

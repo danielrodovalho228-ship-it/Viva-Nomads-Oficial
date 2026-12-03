@@ -13,7 +13,8 @@ const STUBS = {
   "server-only": `export {};`,
   "next/cache": `export function revalidatePath() {}`,
   "next/server": `export function after() {}`,
-  "@/lib/notifications": `export async function notify() {}`,
+  // E1289: o aviso e o registo de moderação ficam gravados (o AVISO-EQUIPE às partes; a ação e o detalhe da linha).
+  "@/lib/notifications": `export async function notify(n) { (globalThis.__e1275Avisos ??= []).push(n); return { ok: true }; }`,
   "next/headers": `export async function headers() { return new Map(); } export async function cookies() { return { get() {}, getAll() { return []; } }; }`,
   "@/lib/supabase/server": `export async function createClient() {
     return { auth: { getUser: async () => ({ data: { user: globalThis.__e1275Sessao ? { id: globalThis.__e1275Sessao } : null } }) } };
@@ -21,7 +22,7 @@ const STUBS = {
   "@/lib/supabase/admin": `export function createAdminClient() { return globalThis.__e1275Admin ?? null; }
     export { AVATARS_BUCKET } from "@/lib/avatar-image"; export const AVATAR_SIGNED_TTL = 60 * 30;`,
   "@/lib/data/admin-guard": `export async function exigirAdminAal2() { return true; } export async function ehAdmin() { return true; }`,
-  "@/lib/data/moderacao-log": `export async function logModeracao() {}`,
+  "@/lib/data/moderacao-log": `export async function logModeracao(_c, autor, acao, alvo, alvoId, detalhe) { (globalThis.__e1275Log ??= []).push({ autor, acao, alvo, alvoId, detalhe }); }`,
   "@/lib/data/plano-efetivo": `export async function planoDoProprietario() { return "free"; }`,
   "@/lib/fiscal/registro": `export async function registrarDocumento(_admin, e) {
     const numero = "ENC-2026-" + String((globalThis.__e1275Docs ??= []).length + 1).padStart(6, "0");

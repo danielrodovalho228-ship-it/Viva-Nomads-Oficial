@@ -326,13 +326,58 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
         }
         return { data: "sem_efeito", error: null };
       }
+      // E1289 (0381): sem as duas assinaturas, nada muda.
+      if (c.assinado_proprietario_em == null || c.assinado_inquilino_em == null) return { data: "nao_assinado", error: null };
       if (p) Object.assign(p, { status: "concluido", resolvido_em: agora, atualizado_em: agora });
       Object.assign(c, { status: "encerrado_em_acerto", encerrado_em: agora });
-      for (const o of pedidos.filter((x) => x.contrato_id === c.id && (x.status === "aberto" || x.status === "em_conducao"))) {
-        Object.assign(o, { status: "sem_efeito", resolvido_motivo: "o contrato foi encerrado por outro caminho", resolvido_em: agora, atualizado_em: agora });
-        eventos.push({ id: globalThis.crypto.randomUUID(), contrato_id: c.id, tipo: "encerramento_sem_efeito", autor_id: null, dados: { pedido: o.id, estado: c.status }, criado_em: agora });
-      }
+      gatilhoSemEfeito(c);
       return { data: "encerrado", error: null };
+    },
+    // E1289 (0381): o gémeo de cancelar_contrato_pela_equipe — o contrato primeiro, depois o pedido; a regra do dinheiro
+    // da 0377; D-A (o pedido conclui com o motivo antes de o contrato mudar); o gatilho da 0380 fecha os outros abertos.
+    cancelar_contrato_pela_equipe: (a) => {
+      const pedidos = (banco.contrato_encerramento_pedidos ??= []);
+      const c = (banco.contratos ?? []).find((x) => x.id === a.p_contrato);
+      if (!c) return { data: "nao_encontrado", error: null };
+      const p = a.p_pedido ? pedidos.find((x) => x.id === a.p_pedido) : null;
+      if (a.p_pedido && (!p || p.contrato_id !== a.p_contrato)) return { data: "nao_encontrado", error: null };
+      if (p && p.status !== "aberto" && p.status !== "em_conducao") return { data: "ja_resolvido", error: null };
+      if (c.status !== "ativo") return { data: "nao_ativo", error: null };
+      if (c.assinado_proprietario_em != null && c.assinado_inquilino_em != null) return { data: "assinado", error: null };
+      const comDinheiro =
+        (banco.pagamentos_bloco ?? []).some((x) => x.contrato_id === c.id && x.anulado_em == null) ||
+        (banco.caucao_acertos ?? []).some((x) => x.contrato_id === c.id) ||
+        (banco.cobrancas_fechamento ?? []).some((x) => x.tipo === "comissao" && x.status === "pago" && x.lead_id != null && x.lead_id === c.lead_id && (x.proposta_id ?? null) === (c.proposta_id ?? null));
+      if (comDinheiro) return { data: "com_dinheiro", error: null };
+      const agora = new Date().toISOString();
+      const motivo = "cancelado pela equipe antes das assinaturas";
+      if (p) Object.assign(p, { status: "concluido", resolvido_motivo: motivo, resolvido_em: agora, atualizado_em: agora });
+      Object.assign(c, { status: "cancelado", cancelado_por: "admin" });
+      gatilhoSemEfeito(c);
+      (banco.contrato_eventos ??= []).push({ id: globalThis.crypto.randomUUID(), contrato_id: c.id, tipo: "contrato_cancelado", autor_id: a.p_autor ?? null, dados: { motivo, pedido: a.p_pedido ?? null }, criado_em: agora });
+      return { data: "cancelado", error: null };
+    },
+    // E1289 (0382, acréscimo T): o gémeo de cancelar_taxa_de_cancelado — uma escrita só, com o filtro do estado
+    // (pendente ou vencido) na própria escrita; a paga nunca é tocada; só o cancelado sem as duas assinaturas; o evento.
+    cancelar_taxa_de_cancelado: (a) => {
+      if (!["equipe", "rotina", "central"].includes(String(a.p_origem))) return { data: null, error: { code: "22023", message: "cancelar_taxa_de_cancelado: origem inválida" } };
+      const c = (banco.contratos ?? []).find((x) => x.id === a.p_contrato);
+      if (!c) return { data: "nao_encontrado", error: null };
+      if (c.status !== "cancelado") return { data: "nao_cancelado", error: null };
+      if (c.assinado_proprietario_em != null && c.assinado_inquilino_em != null) return { data: "assinado", error: null };
+      const daTaxa = (x: Linha) => x.tipo === "comissao" && x.lead_id != null && x.lead_id === c.lead_id && (x.proposta_id ?? null) === (c.proposta_id ?? null);
+      const taxas = (banco.cobrancas_fechamento ?? []).filter(daTaxa);
+      const aberta = taxas.find((x) => x.status === "pendente" || x.status === "vencido");
+      if (aberta) {
+        const agora = new Date().toISOString();
+        const de = aberta.status;
+        Object.assign(aberta, { status: "cancelado", cancelada_em: agora, cancelada_de: de });
+        (banco.contrato_eventos ??= []).push({ id: globalThis.crypto.randomUUID(), contrato_id: c.id, tipo: "taxa_cancelada", autor_id: a.p_autor ?? null, dados: { cobranca: aberta.id, de, origem: a.p_origem }, criado_em: agora });
+        return { data: "cancelada", error: null };
+      }
+      if (taxas.some((x) => x.status === "pago")) return { data: "paga", error: null };
+      if (taxas.some((x) => x.status === "cancelado")) return { data: "ja_cancelada", error: null };
+      return { data: "sem_taxa", error: null };
     },
     arquivar_pedidos_encerramento_parados: (a) => {
       const limite = Date.parse(String(a.p_agora)) - 90 * 86_400_000;
@@ -359,6 +404,14 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       return { data: { ok: true }, error: null };
     },
   };
+  /** O gatilho da 0380 (trg_pedido_encerramento_sem_efeito): o contrato que saiu de ativo leva os pedidos abertos a sem efeito. */
+  function gatilhoSemEfeito(c: Linha): void {
+    const agora = new Date().toISOString();
+    for (const o of (banco.contrato_encerramento_pedidos ?? []).filter((x) => x.contrato_id === c.id && (x.status === "aberto" || x.status === "em_conducao"))) {
+      Object.assign(o, { status: "sem_efeito", resolvido_motivo: "o contrato foi encerrado por outro caminho", resolvido_em: agora, atualizado_em: agora });
+      (banco.contrato_eventos ??= []).push({ id: globalThis.crypto.randomUUID(), contrato_id: c.id, tipo: "encerramento_sem_efeito", autor_id: null, dados: { pedido: o.id, estado: c.status }, criado_em: agora });
+    }
+  }
   /** A disputa do contrato, como as funções da 0374 a conferem: o motivo da recusa, ou a linha dos prazos. */
   /** O gémeo de limites_da_disputa_caucao (0374, lote 35): a caução confirmada e não anulada; o piso sem os retirados (e sem `sem`). */
   function limitesDe(contrato: string, sem?: string): { caucao: number; piso: number } {
