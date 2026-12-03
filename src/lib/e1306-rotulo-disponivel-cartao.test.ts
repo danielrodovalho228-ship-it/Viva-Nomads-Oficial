@@ -42,3 +42,8 @@ test("E1306: o cartão do pino no mapa usa o mesmo rótulo do cartão da busca",
   assert.match(pino, /rotuloLivreNoCartao\(p\.availableFrom\)/);
   assert.doesNotMatch(pino, /\{preco\.disponivel\}/);
 });
+
+test("E1306: o mini-cartão (favoritos, comparar) usa o mesmo rótulo do cartão da busca", () => {
+  const mini = readFileSync(new URL("../components/property-mini-card.tsx", import.meta.url), "utf8");
+  assert.match(mini, /disponivel: rotuloLivreNoCartao\(property\.availableFrom\)/);
+});
