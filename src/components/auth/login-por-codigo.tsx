@@ -167,7 +167,6 @@ export function LoginPorCodigo({
     const agora = Date.now();
     setCodigo("");
     setErradas(0);
-    setMaisNovo(false);
     setEnviadoEm(agora);
     anunciarEnvio({ em: agora, email: email.trim().toLowerCase(), aba: idDaAba() }, ambienteDoNavegador());
     return true;
