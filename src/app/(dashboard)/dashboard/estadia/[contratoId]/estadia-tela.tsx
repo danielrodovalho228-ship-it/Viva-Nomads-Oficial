@@ -13,6 +13,7 @@ import { convidarOcupante, removerConvidado } from "@/lib/data/estadia-convidado
 import type { ConvidadoView } from "@/lib/data/estadia-convidados";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { TAMANHO_CODIGO_ASSINATURA } from "@/lib/contrato-codigo-tamanho";
+import { codigoAssinaturaCompleto } from "@/lib/contrato-codigo-campo";
 
 const campo = "w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink";
 
@@ -100,7 +101,7 @@ export function AditivoPendente({ aditivo: a, papel }: { aditivo: AditivoView; p
             </Button>
             <label className="grid gap-1 text-sm font-semibold text-ink">
               Código
-              <input className={campo} inputMode="numeric" maxLength={6} value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))} data-testid="aditivo-codigo" />
+              <input className={campo} inputMode="numeric" maxLength={TAMANHO_CODIGO_ASSINATURA} value={codigo} onChange={(e) => setCodigo(e.target.value.replace(/\D/g, ""))} data-testid="aditivo-codigo" />
             </label>
             <label className="flex items-start gap-2 text-sm text-ink">
               <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} className="mt-1" data-testid="aditivo-aceite" />
@@ -109,7 +110,7 @@ export function AditivoPendente({ aditivo: a, papel }: { aditivo: AditivoView; p
             <Button
               variant="secondary"
               size="sm"
-              disabled={pendente || codigo.length !== 6 || !aceite}
+              disabled={pendente || !codigoAssinaturaCompleto(codigo) || !aceite}
               onClick={() => rodar(() => assinarAditivo(a.id, codigo, aceite), "Assinatura registrada.", (v) => setConfirmado((c) => ({ ...c, assinei: true, status: v.completo ? "assinado" : c.status })))}
               data-testid="aditivo-assinar"
             >
