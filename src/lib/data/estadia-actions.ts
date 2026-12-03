@@ -717,7 +717,7 @@ export async function emitirEncPendente(contratoId: string): Promise<{ ok: true 
   const recusaQa = await recusaObservador(user.id);
   if (recusaQa) return { ok: false, erro: recusaQa };
   // O contrato tem de continuar encerrado em acerto; o pedido concluído dá a referência e o texto do ENC (Y3).
-  const { data: c, error: erroContrato } = await admin.from("contratos").select("status, properties(owner_id)").eq("id", contratoId).maybeSingle();
+  const { data: c, error: erroContrato } = await admin.from("contratos").select("status").eq("id", contratoId).maybeSingle();
   if (erroContrato || !c || c.status !== "encerrado_em_acerto") return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
   const { data: ps, error: erroPedido } = await admin
     .from("contrato_encerramento_pedidos")
@@ -731,12 +731,13 @@ export async function emitirEncPendente(contratoId: string): Promise<{ ok: true 
   if (pedidos.length > 1) return { ok: false, erro: MSG_ENC_SEM_PEDIDO_UNICO };
   const pedido = pedidos[0] ?? null;
   // Y3: sem pedido, só o contrato de teste (a jornada) leva o texto da jornada; num contrato real, não se emite.
+  // ORDEM-DUET 1692: o critério é o mesmo do E1289, a função partilhada contratoDeTeste (morador de teste e anúncio de
+  // teste). O dono de teste não basta: um contrato real nunca leva a linha da jornada num documento oficial.
   if (!pedido) {
-    const donoId = (c.properties as unknown as { owner_id: string | null } | null)?.owner_id ?? null;
-    const { data: dono, error: erroDono } = donoId ? await admin.from("profiles").select("is_teste").eq("id", donoId).maybeSingle() : { data: null, error: null };
-    if (erroDono) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+    const teste = await contratoDeTeste(admin, contratoId);
+    if (teste === null) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
     // D1/D3: o contrato real sem pedido concluído é recusa permanente — a linha fica para a equipe tratar à mão.
-    if ((dono as { is_teste?: boolean | null } | null)?.is_teste !== true) return { ok: false, erro: MSG_ENC_SEM_PEDIDO_UNICO };
+    if (!teste) return { ok: false, erro: MSG_ENC_SEM_PEDIDO_UNICO };
   }
   let enc: "emitido" | "ja_existia" | "falhou" = "falhou";
   let saida: "fechada" | "sem_conferencia" | "falhou" = "falhou";
