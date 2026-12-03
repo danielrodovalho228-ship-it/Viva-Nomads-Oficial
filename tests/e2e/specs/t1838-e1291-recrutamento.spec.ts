@@ -8,9 +8,13 @@ import { chaveCidade } from "../../../src/lib/cidades";
   T1838 — E1291 (ESPEC-E1291 v5): a página pública de recrutamento de avaliadores, no estado COM TABELA (o do
   laboratório), a 1440 e a 390 px.
    • R5: o quadro de Uberlândia (data-cidade="uberlandia") com o título "Valores de referência em Uberlândia" e os
-     valores EM VIGOR que a tabela do laboratório tem — lidos aqui pelo cliente admin, sem semear: Uberlândia é
-     partilhada (a massa 0271 lê o seu preço) e uma linha nova mudaria o valor em vigor para os outros specs.
-     A falta de valores de Uberlândia em vigor no laboratório deixa este spec VERMELHO (asserção), nunca o salta.
+     valores EM VIGOR que a tabela do laboratório tem — lidos aqui pelo cliente admin, sem semear. A tabela tem a
+     carga fixa do laboratório (ORDEM-1708, scripts/lab/precos-lab.mjs): "Uberlandia" SEM acento, como na produção,
+     com valores que não são os do mockup; o ecrã tem de dizer "Uberlândia" (o mapa de nomes). Outros specs semeiam
+     "Uberlândia" (t315, t344) e, enquanto existem, as linhas deles são as mais novas: o esperado é relido depois da
+     página e, se a tabela mudou pelo meio, a leitura repete-se (até 3 vezes).
+     A falta de valores de Uberlândia em vigor, ou da linha gravada sem acento, deixa este spec VERMELHO (asserção),
+     nunca o salta.
    • R10: um só botão cheio dentro de recrutamento-avaliador (a barra de navegação tem o seu "Entrar"); sem rolagem lateral.
    • Z3: o botão da faixa leva ao mesmo destino do topo e o clique segue a 390 px.
    • Z1: a linha do escudo não aparece fora de recrutamento-requisitos.
@@ -24,15 +28,28 @@ test.describe("T1838 — E1291 recrutamento de avaliadores", () => {
 
   for (const largura of [1440, 390] as const) {
     test(`T1838 — E1291: preços de Uberlândia da tabela, um botão cheio, faixa para o pedido (${largura} px)`, async ({ page }) => {
-      const { data, error } = await adm().from("vistoria_precos").select(COLUNAS_PRECO).limit(1000);
-      expect(error, "a leitura da tabela de preços no laboratório").toBeNull();
-      const tabela = ((data ?? []) as Parameters<typeof linhaDaTabela>[0][]).map(linhaDaTabela).filter((l) => chaveCidade(l.cidade) === "uberlandia");
-      const esperado = quadroDePreco(tabela, "Uberlândia", new Date());
-      expect(esperado.length, "o laboratório tem de ter pelo menos um porte de Uberlândia em vigor (pré-condição da t1838)").toBeGreaterThan(0);
+      const lerEsperado = async () => {
+        const { data, error } = await adm().from("vistoria_precos").select(COLUNAS_PRECO).limit(1000);
+        expect(error, "a leitura da tabela de preços no laboratório").toBeNull();
+        const tabela = ((data ?? []) as Parameters<typeof linhaDaTabela>[0][]).map(linhaDaTabela).filter((l) => chaveCidade(l.cidade) === "uberlandia");
+        expect(tabela.some((l) => l.cidade === "Uberlandia"), "a carga fixa do laboratório: Uberlândia gravada SEM acento, como na produção (pré-condição da t1838)").toBe(true);
+        const quadro = quadroDePreco(tabela, "Uberlândia", new Date());
+        expect(quadro.length, "o laboratório tem de ter pelo menos um porte de Uberlândia em vigor (pré-condição da t1838)").toBeGreaterThan(0);
+        return quadro;
+      };
 
       await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
-      const r = await page.goto("/parceiros/avaliadores", { waitUntil: "domcontentloaded" });
-      expect(r?.status()).toBe(200);
+      let esperado = await lerEsperado();
+      for (let tentativa = 1; ; tentativa++) {
+        const r = await page.goto("/parceiros/avaliadores", { waitUntil: "domcontentloaded" });
+        expect(r?.status()).toBe(200);
+        const depois = await lerEsperado();
+        if (JSON.stringify(depois) === JSON.stringify(esperado) || tentativa === 3) {
+          expect(depois, "a tabela de Uberlândia não mudou enquanto a página era lida").toEqual(esperado);
+          break;
+        }
+        esperado = depois;
+      }
 
       const quadro = page.getByTestId("recrutamento-precos").locator('[data-cidade="uberlandia"]');
       await expect(quadro).toBeVisible();

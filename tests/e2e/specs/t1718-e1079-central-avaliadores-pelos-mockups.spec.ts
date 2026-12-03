@@ -15,9 +15,11 @@ import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, novaSenha
   Sem rolagem lateral. Capturas a 390 e a 1280 px para o lado a lado com o desenho. Laboratório; não é prova ao vivo.
 */
 const SAIDA = "tests/laboratorio/saida";
-const CIDADE = "Uberlândia";
 const senha = novaSenha();
 const sufixo = novoSufixo();
+// E1291 (ORDEM-1708): cidade só deste spec. Com a carga fixa "Uberlandia" do laboratório (scripts/lab/precos-lab.mjs),
+// a Central dá à chave "uberlandia" o nome da linha mais antiga da tabela, e data-cidade="Uberlândia" deixaria de existir.
+const CIDADE = `Uberlândia t1718 ${sufixo}`;
 const comFoto = { email: `av.foto.t1718.${sufixo}@lab.vivanomads.test`, nome: "Renato Teste Avaliador", role: "tenant" as const };
 const semFoto = { email: `av.iniciais.t1718.${sufixo}@lab.vivanomads.test`, nome: "Ana Teste Avaliadora", role: "tenant" as const };
 const ids: { comFoto?: string; semFoto?: string } = {};

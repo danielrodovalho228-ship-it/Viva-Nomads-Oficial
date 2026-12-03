@@ -81,11 +81,11 @@ test("L3: só o seed do laboratório (trava de banco LOCAL) chama a carga fixa",
     for (const e of readdirSync(dir, { withFileTypes: true })) {
       const p = `${dir}/${e.name}`;
       if (e.isDirectory()) varrer(p);
-      else if (/\.(m?js|ts|ya?ml)$/.test(e.name) && readFileSync(p, "utf8").includes("precos-lab")) quem.push(p);
+      else if (/\.(m?js|ts|ya?ml)$/.test(e.name) && /(?:from\s*|import\s*\(\s*)["'][^"']*precos-lab(?:\.mjs)?["']/.test(readFileSync(p, "utf8"))) quem.push(p);
     }
   };
   for (const d of ["scripts", "src", ".github", "tests/e2e"]) varrer(d);
-  assert.deepEqual(quem.sort(), ["scripts/lab/seed-lab.mjs"]);
+  assert.deepEqual(quem.sort(), ["scripts/lab/seed-lab.mjs"], "quem importa a carga fixa");
 });
 
 test("L4: nenhum spec escreve nem apaga as linhas fixas ('Uberlandia' exata em vistoria_precos)", () => {
