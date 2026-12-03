@@ -6,6 +6,7 @@
 - o levantamento da ORDEM-DUET-1651 e os três conflitos que ele encontrou;
 - o desenho fechado pelo Daniel ("Seguir recomendado", ORDEM-DUET-1653);
 - os dois mockups finais da raiz do Canal: `publico-avaliador-credenciamento-desktop.webp` e `publico-avaliador-credenciamento-mobile.webp`;
+- **v4:** o aviso da Pista 3 sobre a pertença ao mapa (ORDEM-DUET-1704);
 - **v4:** a resposta do coordenador de 03/12 (`resposta-coordenador-03-12-e1291-desvios.md`, ORDEM-DUET-1703), que aceita os desvios D-A e D-B, as cinco notas de construção e junta o ponto do nome da cidade.
 
 **Regra desta especificação:** o desenho manda na estrutura. O texto que o mockup mostra e que não existe no código não entra sem aprovação: o que já está no código fica, e o que é novo vai marcado como PROPOSTA DE TEXTO (secção 7).
@@ -60,6 +61,7 @@ Não há migração nem escrita no banco de produção. Só há uma leitura nova
 - **O nome da cidade (ponto novo do coordenador).** A produção tem só três linhas, todas gravadas como "Uberlandia", sem acento. O título nunca mostra o nome gravado.
   - **O mapa já existe** (conferido na main `15c83982b`): `GRAFIA_DAS_CIDADES = { uberlandia: "Uberlândia" }` em `src/lib/cidades.ts` (E782 adendo), chaveado por `chaveCidade`. Não se cria um segundo mapa.
   - O auxiliar que existe, `grafiaDaCidade(c)`, **devolve o texto como veio** quando a cidade não está no mapa. Por isso não serve sozinho para a regra "fora do mapa, sem quadro". A construção junta em `src/lib/cidades.ts` um auxiliar irmão, sobre o **mesmo** mapa, que devolve a grafia ou `null` (nome proposto: `grafiaConhecida(c): string | null`). `grafiaDaCidade` não muda.
+  - **A página decide pela pertença ao mapa, e não só pela função da grafia** (aviso da Pista 3, ORDEM-DUET-1704): a cidade está no mapa → mostra o quadro com o nome do mapa; não está → sem quadro e com a linha de diagnóstico. Usar só `grafiaDaCidade` falharia o ponto do coordenador, porque para a cidade fora do mapa ela devolve o nome gravado e o quadro apareceria com o nome mal escrito.
   - **Cidade com grafia no mapa:** o título é "Valores de referência em {grafia do mapa}" ("Uberlândia").
   - **Cidade sem grafia no mapa:** o quadro não aparece, e fica **uma linha de diagnóstico no registo do servidor** (`console.warn`, prefixo fixo `[E1291]`, com o nome gravado), nunca no ecrã. Nenhum nome mal escrito chega à página.
   - Se nenhum grupo tem grafia no mapa e porte vigente, a secção inteira não aparece.
@@ -136,7 +138,7 @@ Três peças:
 - (Z2) agrupar pelo nome gravado em vez de `chaveCidade` — tem de cair nas linhas com e sem acento;
 - (Z3) o botão da faixa leva a outro destino, por exemplo `/parceiros/cadastro`;
 - (Z4) o título mostra o nome gravado — tem de cair em "Uberlandia" → "Uberlândia";
-- (Z4) a página usa `grafiaDaCidade` (que devolve o texto como veio) — tem de cair na cidade fora do mapa;
+- (Z4, o mutante dirigido da Pista 3, ORDEM-DUET-1704) a construção usa só a função da grafia (`grafiaDaCidade`, que devolve o nome gravado quando a cidade não está no mapa) em vez da pertença ao mapa — tem de cair na cidade fora do mapa (o quadro e o nome gravado aparecem, a linha de diagnóstico falta);
 - (Z4) sem a linha de diagnóstico.
 
 **Asserções a declarar no PR:** a E52, reescrita, e o comentário da 62-B3.
