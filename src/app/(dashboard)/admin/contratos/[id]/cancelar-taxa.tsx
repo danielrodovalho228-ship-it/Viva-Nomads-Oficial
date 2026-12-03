@@ -16,7 +16,7 @@ export function CancelarTaxa({ contratoId, status }: { contratoId: string; statu
   return (
     <div data-testid="admin-contrato-taxa-a-cancelar">
       <p className="mb-3 text-sm text-ink">
-        Este contrato foi cancelado sem as duas assinaturas e a cobrança da taxa de serviço continua {status === "vencido" ? "vencida" : "pendente"}. A taxa deste contrato não se cobra.
+        Este contrato foi cancelado sem as duas assinaturas e a cobrança da taxa de serviço continua {status === "vencido" ? "vencida" : "pendente"}. Pela regra da Viva, essa taxa não é cobrada.
       </p>
       <ConfirmarNaPagina
         aviso="Cancelar a cobrança da taxa deste contrato? Se a taxa já tiver sido paga, nada muda."

@@ -664,7 +664,7 @@ const MSG_PEDIDO_SEM_EFEITO = "Este contrato já não estava ativo: o pedido fic
 // E1289 (acréscimo T, ESPEC-E1289-v4 secção 8.3; PROPOSTA DE TEXTO nas frases): a ação da linha "taxas a cancelar".
 const TXT_TAXA_CANCELADA = "Cobrança da taxa cancelada.";
 const TXT_TAXA_JA_CANCELADA = "A cobrança da taxa já estava cancelada.";
-const TXT_TAXA_PAGA = "A taxa já foi paga: a cobrança não foi tocada.";
+const TXT_TAXA_PAGA = "A taxa já foi paga: a cobrança não foi alterada. O caso aparece na Central.";
 const MSG_TAXA_NAO_CANCELADA = "Não foi possível cancelar a cobrança da taxa. Tente de novo.";
 
 /**

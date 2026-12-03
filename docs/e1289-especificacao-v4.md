@@ -205,7 +205,7 @@ Hoje o aviso `PAYMENT_OVERDUE` escreve `status = 'vencido'` pela `externo_id`, s
   - escreve sempre o resultado na tela, com quatro frases (**PROPOSTA DE TEXTO**):
     - `cancelada`: "Cobrança da taxa cancelada.";
     - `ja_cancelada`: "A cobrança da taxa já estava cancelada.";
-    - `paga`: "A taxa já foi paga: a cobrança não foi tocada.";
+    - `paga`: "A taxa já foi paga: a cobrança não foi alterada. O caso aparece na Central.";
     - os outros resultados: "Não foi possível cancelar a cobrança da taxa. Tente de novo."
 
 ### 8.4 As travas (vermelhas primeiro)
