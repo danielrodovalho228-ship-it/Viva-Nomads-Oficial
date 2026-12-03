@@ -51,7 +51,9 @@ export async function generateMetadata({ params }: { params: Promise<{ numero: s
   const piloto = credenciado ? null : await perfilPublico(n);
   const titulo = !credenciado && piloto ? `Avaliador nº ${n}` : `Avaliador credenciado nº ${numero}`;
   // E1297 (b): descrição própria do perfil (antes herdava a descrição genérica da home).
-  const description = credenciado || piloto ? descricaoDoAvaliador({ numero: n, cidade: (credenciado ?? piloto)!.cidade, credenciado: !!credenciado }) : undefined;
+  // A descrição diz só o que a página mostra (avaliações e nota de conduta) e nunca o nome da pessoa.
+  const quem = credenciado ?? piloto;
+  const description = quem ? descricaoDoAvaliador({ numero: n, cidade: quem.cidade, credenciado: !!credenciado, avaliacoesFeitas: quem.avaliacoes_feitas, notaConduta: quem.nota_conduta == null ? null : Number(quem.nota_conduta) }) : undefined;
   // Enquanto a chave estiver desligada, a página existe para a rede (QA, admin) mas não vai para busca nenhuma.
   return { title: titulo, description, robots: VISTORIA_ATIVA ? undefined : { index: false, follow: false } };
 }
