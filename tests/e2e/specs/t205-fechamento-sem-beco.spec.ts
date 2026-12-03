@@ -213,9 +213,12 @@ test.describe("T205 — fechamento: 'Gerar contrato' sem beco, dos dois lados at
   test("4. as duas assinaturas pela tela (código na caixa de teste) → assinado dos dois lados; e-mail para os dois", async ({ browser }) => {
     test.setTimeout(240_000);
     // O proprietário só assina com as instruções de entrada preenchidas (Check-in garantido, conferido no servidor).
+    // E1292: a hora de entrada 23:59, nunca 14:00 — com a entrada no dia de hoje, as 14:00 passam às 14h de Brasília e a
+    // regra do E1283 (não se assina depois da âncora de entrada) escondia o formulário das 14h às 21h. Às 23:59 a âncora
+    // fica sempre à frente durante o teste (a assinatura antes da âncora é o que este passo prova).
     const { error: eCheckin } = await adm()
       .from("contratos_checkin")
-      .insert({ contrato_id: ids.contrato, horario: "14:00", instrucoes: "Chave na portaria, apto 12.", plantao: "34999990000" });
+      .insert({ contrato_id: ids.contrato, horario: "23:59", instrucoes: "Chave na portaria, apto 12.", plantao: "34999990000" });
     expect(eCheckin).toBeNull();
 
     const pi = await assinarPelaTela(browser, { email: inq.email, id: ids.inq! }, `/dashboard/locacoes/${ids.contrato}`, 390);
