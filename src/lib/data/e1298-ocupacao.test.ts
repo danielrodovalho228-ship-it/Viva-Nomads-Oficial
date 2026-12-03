@@ -38,7 +38,7 @@ async function busca(): Promise<Busca> {
 // ── cliente falso: responde por tabela, guarda cada consulta (tabela, filtros, escrita) ─────────────────────────
 type Linha = Record<string, unknown>;
 type Consulta = { tabela: string; ops: unknown[][] };
-function clienteFalso(tabelas: Record<string, Linha[]>, falhas: Record<string, string> = {}) {
+function clienteFalso(tabelas: Record<string, Linha[]>, falhas: Partial<Record<string, string>> = {}) {
   const consultas: Consulta[] = [];
   const escritas: string[] = [];
   return {
@@ -159,7 +159,7 @@ test("O5: a falha da leitura — lista inteira, nenhum conferido, linha de diagn
   const { ocupacaoDaBusca } = await leitura();
   for (const falha of [{ contratos: "contratos fora do ar" }, { property_blocks: "bloqueios fora do ar" }]) {
     const cli = clienteFalso({ property_blocks: BLOQUEIOS, contratos: CONTRATOS }, falha);
-    const lista = [{ id: P1 }, { id: P2 }] as { id: string; ocupacaoConferida?: boolean; bloqueios?: unknown }[];
+    const lista = [{ id: P1 }, { id: P2 }] as { id: string; ocupacaoConferida?: boolean; bloqueios?: { inicio: string; fim: string }[] }[];
     const linhas: string[] = [];
     const errOriginal = console.error;
     console.error = (...a: unknown[]) => void linhas.push(a.map(String).join(" "));

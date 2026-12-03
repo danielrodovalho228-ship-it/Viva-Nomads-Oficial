@@ -50,6 +50,8 @@ export interface ImovelParaAlerta {
   /** Prompt 57 fase 2: internet informada pelo dono e a medição válida (o filtro "internet medida" usa só a medição). */
   internetMbps?: number;
   internetMedida?: { downloadMbps: number; validoAte: string };
+  /** E1298: false quando a leitura da ocupação falhou. */
+  ocupacaoConferida?: boolean;
 }
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
@@ -112,6 +114,8 @@ export function imovelBateComBusca(parametros: string, p: ImovelParaAlerta, minu
     entrada: /^\d{4}-\d{2}-\d{2}$/.test(sp.get("entrada") ?? "") ? sp.get("entrada")! : "",
     datasFlexiveis: datasFlexiveisDaUrl(sp),
   };
+  // E1298: com data de entrada, o imóvel cuja ocupação não foi conferida não vai por e-mail (não alertamos por palpite).
+  if (painel.entrada && p.ocupacaoConferida === false) return false;
   if (!passaNoPainel(p, painel, agora)) return false;
 
   const hospedes = (num("adultos") || 1) + num("criancas");
