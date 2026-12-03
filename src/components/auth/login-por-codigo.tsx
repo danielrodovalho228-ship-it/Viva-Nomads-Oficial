@@ -146,7 +146,7 @@ export function LoginPorCodigo({
 
   useEffect(() => {
     if (enviadoEm == null) return;
-    const atualiza = () => setEspera(segundosParaReenviar(enviadoEm, Date.now()));
+    const atualiza = () => setEspera(segundosParaReenviar(enviadoEm + 1000, Date.now()));
     atualiza();
     const t = setInterval(atualiza, 1000);
     return () => clearInterval(t);
