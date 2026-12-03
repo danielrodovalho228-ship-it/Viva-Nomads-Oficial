@@ -49,10 +49,10 @@ export async function alertarEquipe(
   const desfecho = await primeiraVez(admin, chave, evento);
   aoDesfecho?.(desfecho);
   if (desfecho !== "nova") return 0;
-  const admins = await adminsPorAviso<{ email: string | null; full_name: string | null; notif_email: boolean | null }>("operacional", "email, full_name, notif_email");
+  const admins = await adminsPorAviso<{ email: string | null; full_name: string | null }>("operacional", "email, full_name");
   let n = 0;
   for (const a of admins) {
-    const comEmail = !SEM_EMAIL.has(evento) && !!a.email && a.notif_email !== false;
+    const comEmail = !SEM_EMAIL.has(evento) && !!a.email;
     await notify({
       event: evento,
       email: comEmail ? (a.email as string) : undefined,

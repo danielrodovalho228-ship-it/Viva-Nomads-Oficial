@@ -110,12 +110,12 @@ export async function GET(request: Request) {
     if (erroJa || (ja && ja.length)) continue;
     atrasadas++;
     await admin.from("chamado_eventos").insert({ chamado_id: ch.id, ator_tipo: "sistema", acao: "manutencao_atrasada", para: so.priority });
-    const { data: dono } = await admin.from("profiles").select("email, full_name, notif_email").eq("id", so.owner_id).maybeSingle();
-    if (dono?.email && dono.notif_email !== false) {
+    const { data: dono } = await admin.from("profiles").select("email, full_name").eq("id", so.owner_id).maybeSingle();
+    if (dono) {
       // 44-SITE (item 2): o push diz qual imóvel (o prazo já venceu: sem "responda até").
       await notify({
         event: "manutencao_atrasada",
-        email: dono.email as string,
+        email: (dono.email as string | null) ?? undefined,
         name: (dono.full_name as string) ?? undefined,
         userId: so.owner_id,
         pushUrl: "/dashboard/solicitacoes",

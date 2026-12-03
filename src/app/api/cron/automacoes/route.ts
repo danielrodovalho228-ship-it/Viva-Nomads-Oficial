@@ -64,7 +64,7 @@ import { saidaPeloFim } from "@/lib/texto-do-periodo";
  * (Prompt 32): instruções de chegada liberadas no D-7 (morador), lembrete das instruções no D-10 (dono), ocupantes
  * apagados 90 dias depois do fim e aditivos vencidos.
  * Cron diário da Vercel (vercel.json) com `Authorization: Bearer <CRON_SECRET>`; sem o segredo, não roda.
- * Cada aviso sai UMA vez por pessoa (automacoes_envios). Quem desligou os avisos (notif_email) não recebe.
+ * Cada aviso sai UMA vez por pessoa (automacoes_envios). Conta pausada não recebe; o interruptor do e-mail decide-se no notify() (E1161).
  * `?simular=1` só conta o que sairia: não envia e não marca nada (passe obrigatório antes de ligar de verdade).
  * Trava: sem `AUTOMACOES_ATIVO=1` no ambiente o cron SEMPRE simula, mesmo agendado no vercel.json.
  * Candidatura iniciada e não enviada fica de fora: a candidatura não guarda rascunho no banco.
@@ -388,8 +388,8 @@ export async function GET(request: Request) {
 
   const contagem: Record<string, number> = {};
   for (const a of alvos) {
-    const { data: perfil } = await admin.from("profiles").select("email, full_name, notif_email, pausada_em").eq("id", a.usuarioId).maybeSingle();
-    if (!podeReceber(perfil as { email?: string; notif_email?: boolean; pausada_em?: string | null } | null)) continue;
+    const { data: perfil } = await admin.from("profiles").select("email, full_name, pausada_em").eq("id", a.usuarioId).maybeSingle();
+    if (!podeReceber(perfil as { pausada_em?: string | null } | null)) continue;
     if (simular) {
       contagem[a.tipo] = (contagem[a.tipo] ?? 0) + 1;
       continue;
@@ -399,7 +399,7 @@ export async function GET(request: Request) {
     if (error) continue; // chave repetida (já enviado) ou falha: não envia
     await notify({
       event: a.tipo as NotificationEvent,
-      email: perfil!.email as string,
+      email: (perfil!.email as string | null) ?? undefined,
       name: (perfil!.full_name as string) ?? undefined,
       userId: a.usuarioId,
       pushUrl: a.url,

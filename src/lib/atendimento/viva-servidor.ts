@@ -300,11 +300,11 @@ export function ferramentasReais(admin: Admin, c: ChamadoViva, agora: Date): Fer
         .limit(1)
         .maybeSingle();
       if (!lead) return { conteudo: "Não há candidatura aguardando resposta." };
-      const { data: dono } = await admin.from("profiles").select("email, full_name, notif_email").eq("id", lead.owner_id).maybeSingle();
-      if (dono?.email && dono.notif_email !== false) {
+      const { data: dono } = await admin.from("profiles").select("email, full_name").eq("id", lead.owner_id).maybeSingle();
+      if (dono) {
         await notify({
           event: "new_lead",
-          email: dono.email as string,
+          email: (dono.email as string | null) ?? undefined,
           name: (dono.full_name as string) ?? undefined,
           userId: lead.owner_id as string,
           pushUrl: "/dashboard/leads",

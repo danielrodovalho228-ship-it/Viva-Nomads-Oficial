@@ -12,12 +12,12 @@ export async function avisarAdminsDocumentoRecebido(detalhes?: string): Promise<
   let n = 0;
   try {
     // Pelo servidor: a RLS de profiles só mostra o próprio perfil ao dono.
-    const admins = await adminsPorAviso<{ email: string | null; full_name: string | null; notif_email: boolean | null }>(
+    const admins = await adminsPorAviso<{ email: string | null; full_name: string | null }>(
       "operacional",
-      "email, full_name, notif_email",
+      "email, full_name",
     );
     for (const a of admins) {
-      if (!a.email || a.notif_email === false) continue;
+      if (!a.email) continue;
       await notify({
         event: "documento_recebido",
         email: a.email,

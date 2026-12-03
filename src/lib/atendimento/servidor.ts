@@ -15,7 +15,6 @@ import { urgenciaManutencao } from "@/lib/atendimento/classificar";
 import { situacaoLimite } from "@/lib/limites";
 import { equipeAvisadaDaMensagem, JANELA_AVISO_EQUIPE_S } from "@/lib/atendimento/dono";
 import { adminsPorAviso } from "@/lib/notifications/push-admins";
-import { notificacaoLigada } from "@/lib/notifications/preferencias";
 import { COLUNAS_VIGENCIA, contratoPermiteManutencao, type ContratoParaManutencao } from "@/lib/manutencao-solicitacoes";
 import { estadoSolucao } from "@/lib/manutencao-solucao";
 
@@ -82,12 +81,12 @@ async function destinatario(c: ChamadoResumo) {
   if (c.usuario_id && admin) {
     const { data } = await admin
       .from("profiles")
-      .select("email, full_name, notif_email")
+      .select("email, full_name")
       .eq("id", c.usuario_id)
       .maybeSingle();
     if (!data) return null;
     return {
-      email: data.notif_email === false ? undefined : ((data.email as string) ?? undefined),
+      email: (data.email as string) ?? undefined,
       nome: (data.full_name as string) ?? undefined,
       // Prompt 30, item 8: sem aviso por WhatsApp (ficam e-mail e o aviso no app); o canal da Viva é "Falar com a Viva".
       phone: undefined,
@@ -143,12 +142,12 @@ export async function avisarEquipe(c: ChamadoResumo, motivo: string, detalhesHtm
   const { data: sim } = await admin.from("chamados").select("simulacao").eq("id", c.id).maybeSingle();
   if (sim?.simulacao) return;
   // Só admins que ligaram "receber alertas" na Conta (ordem 27cfd36a); admin novo nasce desligado.
-  const admins = await adminsPorAviso<{ email: string | null; full_name: string | null; notif_email: boolean | null }>("operacional", "email, full_name, notif_email");
+  const admins = await adminsPorAviso<{ email: string | null; full_name: string | null }>("operacional", "email, full_name");
   const rotulo = PRAZOS[c.prioridade]?.rotulo ?? c.prioridade;
   for (const a of admins) {
     await notify({
       event: "chamado_equipe",
-      email: a.notif_email === false ? undefined : ((a.email as string) ?? undefined),
+      email: (a.email as string) ?? undefined,
       name: (a.full_name as string) ?? undefined,
       userId: a.id as string,
       pushUrl: `/admin/atendimento/${c.id}`,
@@ -263,11 +262,11 @@ export async function criarOrdemManutencao(input: {
 export async function avisarProprietarioManutencao(ordem: OrdemCriada, agora: Date, lembrete = false): Promise<void> {
   const admin = createAdminClient();
   if (!admin) return;
-  const { data: dono } = await admin.from("profiles").select("email, full_name, notif_email").eq("id", ordem.ownerId).maybeSingle();
-  if (!dono?.email || !notificacaoLigada(dono.notif_email as boolean | null)) return;
+  const { data: dono } = await admin.from("profiles").select("email, full_name").eq("id", ordem.ownerId).maybeSingle();
+  if (!dono) return;
   await notify({
     event: "manutencao_nova",
-    email: dono.email as string,
+    email: (dono.email as string | null) ?? undefined,
     name: (dono.full_name as string) ?? undefined,
     userId: ordem.ownerId,
     pushUrl: "/dashboard/solicitacoes",

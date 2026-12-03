@@ -273,12 +273,12 @@ async function copiaDaRecusa(admin: Admin, p: Pick<LinhaProposta, "id" | "owner_
     const quem = papel === "owner" ? p.owner_id : p.tenant_id;
     const outro = papel === "owner" ? p.tenant_id : p.owner_id;
     const [{ data: eu }, { data: ele }, { data: im }] = await Promise.all([
-      admin.from("profiles").select("email, full_name, notif_email").eq("id", quem).maybeSingle(),
+      admin.from("profiles").select("email, full_name").eq("id", quem).maybeSingle(),
       admin.from("profiles").select("full_name").eq("id", outro).maybeSingle(),
       admin.from("properties").select("city").eq("id", p.property_id).maybeSingle(),
     ]);
-    const d = eu as { email: string | null; full_name: string | null; notif_email: boolean | null } | null;
-    if (!d?.email || d.notif_email === false) return;
+    const d = eu as { email: string | null; full_name: string | null } | null;
+    if (!d) return;
     const e = propostaRecusada({
       quemRecusou: papel,
       motivo,
@@ -288,7 +288,7 @@ async function copiaDaRecusa(admin: Admin, p: Pick<LinhaProposta, "id" | "owner_
       paraQuemRecusou: true,
       nomeDaOutraParte: (ele as { full_name?: string | null } | null)?.full_name ?? null,
     });
-    await notify({ event: "proposta_recusada", email: d.email, name: d.full_name ?? undefined, userId: quem, pushUrl: e.url, imovelId: p.property_id, subject: e.assunto, body: e.abertura, ctaLabel: e.cta, semPush: true });
+    await notify({ event: "proposta_recusada", email: d.email ?? undefined, name: d.full_name ?? undefined, userId: quem, pushUrl: e.url, imovelId: p.property_id, subject: e.assunto, body: e.abertura, ctaLabel: e.cta, semPush: true });
   } catch {
     /* notificação nunca quebra o fluxo */
   }
