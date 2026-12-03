@@ -344,6 +344,21 @@ test("T1 — o dono é de teste, o morador é real: o botão recusa com a frase 
   assert.deepEqual(g.__e1275Log, []);
 });
 
+// Fecho da Pista 3 (ORDEM-DUET 1692): o critério partilhado lê os DOIS lados. Com o morador de teste mas o anúncio real, o
+// contrato não é de teste — a função que ignorasse o anúncio daria a linha da jornada a um ENC de um anúncio real.
+test("T1 (fecho da Pista 3) — o morador é de teste, o anúncio é real: o botão recusa com a frase das recusas permanentes e não emite", async () => {
+  const { db, g, bd } = montar(EQUIPE, {
+    contratos: [contrato(C, { status: "encerrado_em_acerto", dono: DONO_T, tenant: MORADOR_T, titulo: "Apartamento no Centro" })],
+    conferencias: [{ id: CONF, contrato_id: C, tipo: "saida", fechada_em: null }],
+  });
+  assert.ok(await linhaDe(db, C), "a linha aparece");
+  assert.deepEqual(await (await acoes()).emitirEncPendente(C), { ok: false, erro: MSG_SEM_PEDIDO_UNICO });
+  assert.equal(docsDe(g).length, 0);
+  assert.equal(bd.documentos_registro.length, 0);
+  assert.ok(!saidaFechada(bd));
+  assert.deepEqual(g.__e1275Log, []);
+});
+
 test("T1 (estático) — o botão usa a função partilhada contratoDeTeste e não lê o dono para decidir", () => {
   const fonte = readFileSync("src/lib/data/estadia-actions.ts", "utf8");
   const corpo = fonte.slice(fonte.indexOf("export async function emitirEncPendente"), fonte.indexOf("export async function atualizarPedidoEncerramento"));
