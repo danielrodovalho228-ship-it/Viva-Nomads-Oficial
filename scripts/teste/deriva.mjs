@@ -129,13 +129,16 @@ export async function lerBanco(url) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
+  // t1826 A4: sai pelo process.exitCode, nunca por process.exit() — com o pipe cheio, as linhas do stderr ficam em fila
+  // e o process.exit() cortava-as (a saída chegava truncada ao laboratório). Assim a fila escoa antes de o processo sair.
   const url = process.env.TESTE_SUPABASE_DB_URL;
   if (!url) {
     console.error("✗ Falta TESTE_SUPABASE_DB_URL.");
-    process.exit(1);
+    process.exitCode = 1;
+  } else {
+    const diferencas = compararDeriva({ repo: estadoEsperado("."), banco: await lerBanco(url) });
+    for (const x of diferencas) console.error(`✗ ${x}`);
+    if (diferencas.length) process.exitCode = 1;
+    else console.log("✓ o banco de testes é igual ao repositório (registo, funções, gatilhos, políticas)");
   }
-  const diferencas = compararDeriva({ repo: estadoEsperado("."), banco: await lerBanco(url) });
-  for (const x of diferencas) console.error(`✗ ${x}`);
-  if (diferencas.length) process.exit(1);
-  console.log("✓ o banco de testes é igual ao repositório (registo, funções, gatilhos, políticas)");
 }
