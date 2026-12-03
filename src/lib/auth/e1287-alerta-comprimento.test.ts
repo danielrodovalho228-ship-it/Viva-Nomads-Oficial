@@ -322,3 +322,29 @@ test("N1-F (comportamento, constante trocada) — com TAMANHO_CODIGO = 8, o vali
   assert.equal(m.codigoRecuperacaoValido("8".repeat(6)), false);
   assert.equal(m.codigoRecuperacaoValido("8".repeat(9)), false);
 });
+
+// ———————————————————————————— N1-F do aditivo (ORDEM-1698): o campo lê TAMANHO_CODIGO_ASSINATURA ————————————————————————————
+
+test("N1-F aditivo (estático) — o campo e a verificação do comprimento leem TAMANHO_CODIGO_ASSINATURA (nenhum 6 à mão)", () => {
+  const s = fonteSemComentarios(ler(ESTADIA));
+  const j = s.indexOf('data-testid="aditivo-codigo"');
+  const campo = s.slice(s.lastIndexOf("<input", j), j);
+  assert.doesNotMatch(campo, /maxLength=\{6\}/);
+  assert.match(campo, /maxLength=\{TAMANHO_CODIGO_ASSINATURA\}/);
+  assert.doesNotMatch(s, /codigo\.length\s*[!=]==?\s*6\b/);
+  assert.match(s, /disabled=\{pendente \|\| !codigoAssinaturaCompleto\(codigo\) \|\| !aceite\}/);
+  const h = fonteSemComentarios(ler("src/lib/contrato-codigo-campo.ts"));
+  assert.doesNotMatch(h, /\b6\b/);
+  assert.match(h, /TAMANHO_CODIGO_ASSINATURA/);
+});
+
+test("N1-F aditivo (comportamento) — aceita o comprimento da constante e recusa um dígito a menos e um a mais", async () => {
+  const { codigoAssinaturaCompleto } = (await import("../contrato-codigo-campo.ts")) as { codigoAssinaturaCompleto: (c: string) => boolean };
+  const { TAMANHO_CODIGO_ASSINATURA: n } = (await import("../contrato-codigo-tamanho.ts")) as { TAMANHO_CODIGO_ASSINATURA: number };
+  assert.equal(codigoAssinaturaCompleto("4".repeat(n)), true);
+  assert.equal(codigoAssinaturaCompleto("4".repeat(n - 1)), false);
+  assert.equal(codigoAssinaturaCompleto("4".repeat(n + 1)), false);
+  const m = (await import(pathToFileURL("src/lib/contrato-codigo-campo.ts").href + "?tam=8")) as { codigoAssinaturaCompleto: (c: string) => boolean };
+  assert.equal(m.codigoAssinaturaCompleto("8".repeat(8)), true, "com a constante trocada para 8");
+  assert.equal(m.codigoAssinaturaCompleto("8".repeat(6)), false);
+});
