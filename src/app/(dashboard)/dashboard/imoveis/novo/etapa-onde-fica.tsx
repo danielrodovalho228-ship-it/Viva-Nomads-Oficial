@@ -2,7 +2,9 @@
 
 import type { NovoEnvio } from "@/lib/documento/vigente";
 import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { pediuAjudaNaUrl } from "@/lib/anuncio/pedir-ajuda";
 import { MapPin, AlertTriangle, CheckCircle2, ChevronDown } from "lucide-react";
 import { ImportarAnuncio } from "@/components/property/importar-anuncio";
 import { AjudaPublicar } from "@/components/property/ajuda-publicar";
@@ -533,7 +535,14 @@ function SinalSecao({ estado }: { estado: EstadoSecao }) {
  * numa linha discreta no fim do Passo 1, o começo do cadastro (no Passo 3 só fica o endereço).
  */
 export function AtalhosCadastro(p: { aplicarImportado: (a: AnuncioOrganizado) => void; /** E149-A */ onComecePelaMatricula?: () => void }) {
-  const [atalho, setAtalho] = useState<"importar" | "ajuda" | null>(null);
+  // P1: quem chega por "Pedir ajuda para publicar" (/para-proprietarios, ?etapa=tipo&ajuda=1) já encontra o formulário aberto.
+  const ajudaAberta = pediuAjudaNaUrl(useSearchParams().get("ajuda"));
+  const [atalho, setAtalho] = useState<"importar" | "ajuda" | null>(ajudaAberta ? "ajuda" : null);
+  const caixaAjuda = useRef<HTMLDivElement>(null);
+  // P1: com o formulário aberto pela chegada, a tela rola até ele (fica no rodapé do Passo 1).
+  useEffect(() => {
+    if (ajudaAberta) caixaAjuda.current?.scrollIntoView({ block: "center" });
+  }, [ajudaAberta]);
   return (
     <div className="space-y-4">
       {/* Prompt 20: atalhos de exceção numa linha discreta (o caminho principal é o cartão da IA lá em cima). */}
@@ -560,7 +569,11 @@ export function AtalhosCadastro(p: { aplicarImportado: (a: AnuncioOrganizado) =>
       </p>
       {/* Atalho (t115): importar o texto do próprio anúncio leva direto à etapa 3, com tudo preenchido. */}
       {atalho === "importar" && <ImportarAnuncio onAplicar={p.aplicarImportado} abertoInicial />}
-      {atalho === "ajuda" && <AjudaPublicar abertoInicial />}
+      {atalho === "ajuda" && (
+        <div ref={caixaAjuda}>
+          <AjudaPublicar abertoInicial />
+        </div>
+      )}
     </div>
   );
 }
