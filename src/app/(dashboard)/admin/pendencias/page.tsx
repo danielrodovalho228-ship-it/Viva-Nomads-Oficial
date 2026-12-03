@@ -7,8 +7,8 @@ import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives"
 import { ButtonLink } from "@/components/ui/button";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { centralDePendencias } from "@/lib/data/central-pendencias";
-import { FILTROS_CENTRAL, ehFiltroCentral, hrefCentral, idadeHoras, textoPrazo, type FiltroCentral, type LinhaCentral } from "@/lib/admin/central-pendencias";
-import { avisoSemLeitura, decisoesForaDaCentral, haQuantoTempo, tituloCentral, type DecisoesAdmin, type LinhaDecisaoAdmin } from "@/lib/admin/decisoes-admin";
+import { FILTROS_CENTRAL, ehFiltroCentral, hrefCentral, textoPrazo, type FiltroCentral, type LinhaCentral } from "@/lib/admin/central-pendencias";
+import { avisoSemLeitura, decisoesForaDaCentral, tempoNaFilaCentral, tituloCentral, type DecisoesAdmin, type LinhaDecisaoAdmin } from "@/lib/admin/decisoes-admin";
 import { DecidirContestacao } from "@/components/admin/decidir-contestacao";
 import { DecidirRevisaoAvaliacao } from "@/components/admin/decidir-revisao-avaliacao";
 import { AnalisarFotoNivel } from "@/components/admin/analisar-foto-nivel";
@@ -195,7 +195,7 @@ function Linha({ l, agora, soLeitura }: { l: LinhaCentral; agora: Date; soLeitur
       </div>
       {l.detalhe && <p className="break-words text-muted">{l.detalhe}</p>}
       <p className="text-xs text-muted">
-        Na fila {haQuantoTempo(idadeHoras(l.desde, agora)) ?? "agora"}
+        Na fila {tempoNaFilaCentral(l.desde, agora)}
         {prazo ? ` · ${prazo}` : ""}
         {" · "}
         <Link href={l.acao.href} className="text-forest underline">
