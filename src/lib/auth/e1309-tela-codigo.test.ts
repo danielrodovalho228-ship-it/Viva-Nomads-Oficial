@@ -20,6 +20,7 @@ import {
   anunciarEnvio,
   envioMaisNovo,
   escutarEnvios,
+  esquecerEnvio,
   lerEnvio,
   type AmbienteEntreAbas,
   type EnvioDeCodigo,
@@ -182,6 +183,10 @@ function navegadorFalso() {
           }
         : () => ({
             getItem: (k: string) => guardado.get(k) ?? null,
+            removeItem: (k: string) => {
+              guardado.delete(k);
+              for (const j of janelas) if (j.dono !== dono) for (const f of j.ouvintes) f({ key: k, newValue: null });
+            },
             setItem: (k: string, v: string) => {
               guardado.set(k, v);
               // O evento "storage" chega às OUTRAS abas, nunca à que escreveu.
@@ -309,4 +314,49 @@ test("L8: o envio em si continua igual (parâmetros e limite do servidor)", () =
   const rota = ler("src/app/api/auth/codigo/route.ts");
   assert.match(rota, /avaliarEnvioCodigo\(emailHash, ipHash\(request\), situacaoLimite\)/);
   assert.match(rota, /shouldCreateUser: true/);
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Correção 2 do coordenador (ORDEM-1753): o e-mail não fica no armazenamento depois de entrar nem ao trocar de e-mail.
+// ---------------------------------------------------------------------------------------------------------------
+test("C2: esquecerEnvio apaga a chave do último envio (e o e-mail com ela); as outras abas não veem envio nenhum", () => {
+  const nav = navegadorFalso();
+  const a = nav.aba();
+  const b = nav.aba();
+  const vistos: EnvioDeCodigo[] = [];
+  const parar = escutarEnvios((e) => vistos.push(e), b);
+  anunciarEnvio({ em: 1000, email: "zeus@exemplo.com", aba: "A" }, a);
+  assert.ok(nav.guardado.get(CHAVE_ULTIMO_ENVIO_CODIGO)?.includes("zeus@exemplo.com"));
+  esquecerEnvio(a);
+  assert.equal(nav.guardado.has(CHAVE_ULTIMO_ENVIO_CODIGO), false, "a chave sai do armazenamento");
+  assert.equal(vistos.length, 1, "apagar não conta como envio noutra aba");
+  parar();
+});
+
+test("C2: esquecerEnvio nunca lança (sem armazenamento, ou removeItem a rebentar)", () => {
+  const nav = navegadorFalso();
+  assert.doesNotThrow(() => esquecerEnvio(nav.aba({ semArmazenamento: true })));
+  assert.doesNotThrow(() => esquecerEnvio({}));
+  assert.doesNotThrow(() =>
+    esquecerEnvio({
+      armazenamento: () => ({
+        getItem: () => null,
+        setItem: () => {},
+        removeItem: () => {
+          throw new Error("SecurityError");
+        },
+      }),
+    }),
+  );
+});
+
+test("C2: a tela apaga a chave nos dois momentos — ao entrar (seguirCom) e ao tocar em 'Usar outro e-mail'", () => {
+  const s = ler(TELA);
+  const i = s.indexOf("function seguirCom(");
+  const seguir = s.slice(i, s.indexOf("\n  }\n", i));
+  assert.match(seguir, /esquecerEnvio\(ambienteDoNavegador\(\)\)/, "seguirCom apaga a chave");
+  const j = s.indexOf("Usar outro e-mail");
+  const k = s.lastIndexOf("onClick={() => {", j);
+  const trocar = s.slice(k, j);
+  assert.match(trocar, /esquecerEnvio\(ambienteDoNavegador\(\)\)/, "'Usar outro e-mail' apaga a chave");
 });

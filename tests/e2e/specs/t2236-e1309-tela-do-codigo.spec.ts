@@ -1,6 +1,9 @@
 import { test, expect, type Page, type Route } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, liberarLimiteCodigo, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
+/** A chave do último envio (src/lib/auth/codigo-entre-abas.ts). */
+const CHAVE_ENVIO = "vn-codigo-ultimo-envio";
+
 /**
  * T2236 — E1309 (especificação do coordenador, resposta-coordenador-03-12-e1309-tela-codigo.md): a tela do código de
  * acesso nunca envia um código por iniciativa própria. "Entrar" confere sempre no servidor; o relógio da aba não decide.
@@ -211,6 +214,16 @@ test.describe("T2236 — E1309: a tela do código nunca envia sozinha", () => {
     await expect(a.getByText(TXT.maisNovo), "A fica para trás e é avisada").toBeVisible({ timeout: 15_000 });
   });
 
+  test("C2: 'Usar outro e-mail' apaga do armazenamento o último envio (e o e-mail)", async ({ page }) => {
+    await observarRede(page, { simular: true });
+    const email = `c2.${novoSufixo()}@lab.vivanomads.test`;
+    await abrirCodigo(page, email);
+    const guardado = await page.evaluate((k) => localStorage.getItem(k), CHAVE_ENVIO);
+    expect(guardado, "o envio fica anunciado enquanto o código está aberto").toContain(email);
+    await page.getByRole("button", { name: "Usar outro e-mail" }).click();
+    expect(await page.evaluate((k) => localStorage.getItem(k), CHAVE_ENVIO)).toBeNull();
+  });
+
   test("L6: sem armazenamento nem canal entre abas, a tela funciona (só sem o aviso)", async ({ page }) => {
     const erros: string[] = [];
     page.on("pageerror", (e) => erros.push(e.message));
@@ -272,6 +285,8 @@ test.describe("T2236 — L7: o caso do Zeus no laboratório", () => {
     await page.waitForURL((u) => !u.pathname.startsWith("/auth") || u.pathname === "/auth/intencao", { timeout: 45_000 });
     expect(rede.envios - enviosAntes, "a aba antiga não pode pedir código sozinha").toBe(0);
     expect(rede.conferencias).toBe(1);
+    // Correção 2 (ORDEM-1753): depois de entrar, o e-mail não fica no armazenamento.
+    expect(await page.evaluate((k) => localStorage.getItem(k), CHAVE_ENVIO)).toBeNull();
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
     await expect(page).not.toHaveURL(/\/auth/);
   });
