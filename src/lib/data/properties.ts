@@ -11,6 +11,8 @@ import type { Property, AmenityGroup } from "@/lib/types";
 import { SAMPLE_PROPERTIES } from "@/lib/properties";
 import { primeiroPerfilPublico, type PerfilPublicoDono } from "@/lib/data/perfil-publico-dono";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { ocupacaoDaBusca } from "@/lib/data/ocupacao";
+import { alertarFalhaDaOcupacao } from "@/lib/notifications/alertas-operacionais";
 import { PRECO_JUSTO_COMPARADOR } from "@/lib/flags";
 import { comparacaoParaFicha, decidirSelo } from "@/lib/comparador-airbnb/comparacao";
 import type { Conferencia } from "@/lib/comparador-airbnb/antifraude";
@@ -820,21 +822,10 @@ async function attachRuido(supabase: SupabaseLike, list: Property[]): Promise<vo
 
 /** Prompt 53: datas bloqueadas de hoje em diante (manuais e importadas), para a busca tirar o imóvel nessas datas. */
 async function attachBloqueios(supabase: SupabaseLike, list: Property[]): Promise<void> {
-  if (list.length === 0) return;
-  try {
-    const hoje = new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
-    const { data } = await supabase.from("property_blocks").select("property_id, inicio, fim").in("property_id", list.map((p) => p.id)).gte("fim", hoje);
-    const porId = new Map<string, { inicio: string; fim: string }[]>();
-    for (const r of (data as { property_id: string; inicio: string; fim: string }[] | null) ?? []) {
-      porId.set(r.property_id, [...(porId.get(r.property_id) ?? []), { inicio: String(r.inicio), fim: String(r.fim) }]);
-    }
-    for (const p of list) {
-      const b = porId.get(p.id);
-      if (b) p.bloqueios = b;
-    }
-  } catch {
-    /* sem bloqueios lidos: a busca segue só pela data de disponibilidade */
-  }
+  // E1298: a MESMA leitura do calendário público (bloqueios + contratos ativos). Falhou → a lista fica inteira, a
+  // /buscar avisa e a equipe recebe o alerta (no máximo 1 por hora).
+  const hoje = new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
+  await ocupacaoDaBusca(list, { blocos: supabase, contratos: createAdminClient() }, { hoje, aoFalhar: () => alertarFalhaDaOcupacao() });
 }
 
 async function attachPetsRegras(supabase: SupabaseLike, list: Property[]): Promise<void> {

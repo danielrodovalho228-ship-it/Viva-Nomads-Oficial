@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { notify } from "./index";
 import { adminsPorAviso } from "./push-admins";
 import { TAMANHO_CODIGO } from "@/lib/seguranca/codigo-acesso";
+import { chaveAlertaOcupacao } from "@/lib/busca/ocupacao-busca";
 
 /*
   Prompt 44 (item 3) — alertas operacionais da equipe por push (e e-mail, quando o evento tem), SÓ para admins com
@@ -12,13 +13,15 @@ import { TAMANHO_CODIGO } from "@/lib/seguranca/codigo-acesso";
     • alerta_email_falhou: o envio de e-mail falhou (no máximo 1 alerta por hora, só push + central — e-mail que
       avisa que o e-mail falhou não chegaria);
     • alerta_codigo_comprimento (E1287): o código de acesso saiu do Auth com um comprimento diferente do da tela; no
-      máximo 1 alerta por hora, só push + central, e uma linha crítica no registo.
+      máximo 1 alerta por hora, só push + central, e uma linha crítica no registo;
+    • alerta_ocupacao_busca (E1298): a leitura da ocupação da busca (bloqueios + contratos) falhou e a /buscar mostra a
+      lista sem conferir as datas; no máximo 1 alerta por hora, só push + central.
 */
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
-type EventoAlerta = "alerta_backup_falhou" | "alerta_email_falhou" | "alerta_codigo_comprimento";
+type EventoAlerta = "alerta_backup_falhou" | "alerta_email_falhou" | "alerta_codigo_comprimento" | "alerta_ocupacao_busca";
 /** Alertas que nunca vão por e-mail: o e-mail que avisa da falha do e-mail (ou do código por e-mail) não chegaria. */
-const SEM_EMAIL: ReadonlySet<EventoAlerta> = new Set(["alerta_email_falhou", "alerta_codigo_comprimento"]);
+const SEM_EMAIL: ReadonlySet<EventoAlerta> = new Set(["alerta_email_falhou", "alerta_codigo_comprimento", "alerta_ocupacao_busca"]);
 
 /**
  * E1287 (D1): o desfecho da gravação da chave — "nova" (o alerta sai), "repetida" (23505: já saiu nesta chave) ou
@@ -98,6 +101,18 @@ export async function alertarCodigoComComprimentoErrado(n: number, agora: Date =
     await alertarEquipe("alerta_codigo_comprimento", `alerta_codigo:${agora.toISOString().slice(0, 13)}`, admin, (d) => {
       if (d !== "repetida") console.error(linha);
     });
+  } catch {
+    /* alerta é best-effort */
+  }
+}
+
+/**
+ * E1298 — a leitura da ocupação da busca falhou: no máximo 1 alerta por hora (UTC), só push + central, aos admins com
+ * "receber alertas operacionais". Sem dado pessoal. Best-effort; nunca lança.
+ */
+export async function alertarFalhaDaOcupacao(agora: Date = new Date()): Promise<void> {
+  try {
+    await alertarEquipe("alerta_ocupacao_busca", chaveAlertaOcupacao(agora));
   } catch {
     /* alerta é best-effort */
   }

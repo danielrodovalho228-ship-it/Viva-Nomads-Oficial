@@ -153,6 +153,8 @@ export interface Property {
   availableFrom?: string; // ISO — "disponível a partir de"
   /** Prompt 53: datas bloqueadas de hoje em diante (do dono ou importadas do Airbnb/Booking) — só datas, para a busca. */
   bloqueios?: { inicio: string; fim: string }[];
+  /** E1298: a ocupação (bloqueios + contratos ativos) foi lida? false = a leitura falhou e a busca avisa. */
+  ocupacaoConferida?: boolean;
   furnished?: boolean; // mobiliado
   petsAllowed?: boolean;
   /** Regras detalhadas de pets (espécies, porte, quantidade, reforço de Caução). */

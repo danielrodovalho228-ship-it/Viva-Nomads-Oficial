@@ -88,6 +88,7 @@ export const TEMA_POR_EVENTO: Record<NotificationEvent | EventoAvulso, string> =
   alerta_backup_falhou: "atendimento",
   alerta_email_falhou: "atendimento",
   alerta_codigo_comprimento: "atendimento",
+  alerta_ocupacao_busca: "atendimento",
   manutencao_nova: "manutencao",
   manutencao_atrasada: "manutencao",
   manutencao_atualizada: "manutencao",

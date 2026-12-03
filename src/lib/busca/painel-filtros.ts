@@ -13,6 +13,7 @@ import { ROTULO_COMODIDADE, comodidadesValidas, passaComodidades, type Comodidad
 import { aceitaPorte, type PortePet, type RegrasPets } from "../anuncio/pets-regras.ts";
 import { PROPERTY_TYPES } from "../amenities.ts";
 import { passaBloqueios, passaEntrada } from "./datas-flexiveis.ts";
+import { estadiaConferida } from "./ocupacao-busca.ts";
 import { filtroInternetLigado, informadaNaoMedida, passaInternet, rotuloFiltroInternet, velocidadeDesconhecida, type ImovelComInternet } from "./filtro-internet.ts";
 import { calcularTudoIncluido, type CamposTotalMes } from "../precos.ts";
 import type { LimpezaEstadia } from "../anuncio/limpeza-estadia.ts";
@@ -147,6 +148,8 @@ type ImovelFiltravel = ImovelComInternet & ImovelSilencio & {
   availableFrom?: string | null;
   /** Prompt 53: datas bloqueadas de hoje em diante (do dono ou importadas). */
   bloqueios?: { inicio: string; fim: string }[];
+  /** E1298: false quando a leitura da ocupação falhou (o filtro de datas não tira o imóvel). */
+  ocupacaoConferida?: boolean;
   monthlyPrice: number;
   /** Total do mês anunciado no cartão; sem ele, a mesma conta do cartão (aluguel + condomínio + contas + limpeza). */
   totalMes?: number;
@@ -243,7 +246,9 @@ export function passaNoPainel(p: ImovelFiltravel, f: FiltrosPainel, agora: Date 
   if (f.periodo && !cabeNaEstadia(p, f.periodo)) return false;
   if (!passaEntrada(p.availableFrom, f.entrada, f.datasFlexiveis)) return false;
   // A faixa "1–2 meses" (60) começa em 30 dias: o bloqueio tira o imóvel só se nem a estadia mais curta da faixa cabe.
-  if (!passaBloqueios(p.bloqueios, f.entrada, f.datasFlexiveis, f.periodo ? f.periodo - 30 : 30)) return false;
+  // E1298: a estadia mais curta é também a do anúncio (o mínimo dele); ocupação não conferida (leitura falhou) não tira
+  // ninguém por palpite — a /buscar avisa.
+  if (p.ocupacaoConferida !== false && !passaBloqueios(p.bloqueios, f.entrada, f.datasFlexiveis, estadiaConferida(p, f.periodo))) return false;
   if (f.tipo && tipoCanonico(p.propertyType ?? "") !== f.tipo) return false;
   if (f.garantia && !aceitaGarantia(p, f.garantia)) return false;
   if (f.notaOnly && p.emiteNotaDono !== true) return false;

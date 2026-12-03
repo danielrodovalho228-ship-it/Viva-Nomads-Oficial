@@ -41,6 +41,7 @@ import { cumpreGarantiaMinima } from "@/lib/busca/garantia-minima";
 import { comodidadesDaUrl, comodidadesValidas, type ComodidadeFiltro } from "@/lib/busca/filtro-comodidades";
 import { FILTROS_PAINEL_VAZIOS, desconhecidosDoPainel, naoMedidosDoPainel, passaNoPainel, precoDeBusca, seguroDaUrlLegada, type FiltrosPainel } from "@/lib/busca/painel-filtros";
 import { datasFlexiveisDaUrl } from "@/lib/busca/datas-flexiveis";
+import { AVISO_OCUPACAO_NAO_CONFERIDA, ocupacaoNaoConferida } from "@/lib/busca/ocupacao-busca";
 import { avisoNivelSemResultado, filtroNivelDaUrl, filtroNivelNaUrl, niveisDaUrl, niveisNaUrl } from "@/lib/busca/filtro-nivel";
 import type { Nivel } from "@/config/niveis";
 import { ROTULO_NAO_MEDIDA, filtroInternetDaUrl, filtroInternetNaUrl, textoMaisNaoMedidos, textoVelocidadeDesconhecida, velocidadeDoImovel } from "@/lib/busca/filtro-internet";
@@ -869,6 +870,12 @@ export function SearchClient({
         <div data-testid="busca-lista" className={cn("min-w-0 lg:py-4", verMapa ? "lg:w-[58%]" : "lg:w-full", mapaNoCelular && "hidden lg:block")}>
           {/* E529: a faixa "Comparar (N)" é da página (acima da lista), nunca flutua sobre os cartões. */}
           <BarraComparar ids={comparar} aviso={avisoComparar} onLimpar={() => { setComparar([]); setAvisoComparar(null); }} />
+          {/* E1298: a leitura da ocupação falhou — a lista vem inteira, sem tirar os ocupados, e diz isso no topo. */}
+          {ocupacaoNaoConferida(properties) && (
+            <p className="mb-4 rounded-lg bg-sage-100 px-4 py-3 text-sm font-medium text-forest" role="status" data-testid="aviso-ocupacao-nao-conferida">
+              {AVISO_OCUPACAO_NAO_CONFERIDA}
+            </p>
+          )}
           {/* E723: sem imóvel real publicado, a lista é só de exemplos — e diz isso no topo. */}
           {soHaExemplos(results, (p) => isExemplo(p.id)) && !exemplosForcados && (
             <p className="mb-4 rounded-lg bg-sage-100 px-4 py-3 text-sm font-medium text-forest" data-testid="busca-so-exemplos">

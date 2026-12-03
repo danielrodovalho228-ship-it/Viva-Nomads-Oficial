@@ -57,6 +57,7 @@ export type NotificationEvent =
   | "alerta_backup_falhou" // a cópia noturna (Resiliência 2) falhou → admins
   | "alerta_email_falhou" // o envio de e-mail falhou (Resend) → admins
   | "alerta_codigo_comprimento" // E1287: o código de acesso saiu com o comprimento errado → admins
+  | "alerta_ocupacao_busca" // E1298: a leitura da ocupação da busca falhou → admins (só push + central)
   | "manutencao_nova" // inquilino abriu manutenção → proprietário
   | "manutencao_atrasada" // prazo da manutenção vencido → proprietário
   | "manutencao_atualizada" // status da ordem mudou → a outra parte
@@ -238,6 +239,8 @@ export const TEMPLATES: Record<NotificationEvent, { subject: string; body: (n?: 
   alerta_backup_falhou: { subject: "A cópia noturna falhou", body: () => "A cópia noturna do banco e dos arquivos não terminou. Veja a causa no admin e rode de novo.", cta: "Abrir as cópias", path: "/admin" },
   alerta_email_falhou: { subject: "O envio de e-mail falhou", body: () => "Um e-mail da Viva não saiu (o provedor recusou ou não respondeu). Veja a causa no admin.", cta: "Abrir o diagnóstico", path: "/admin" },
   alerta_codigo_comprimento: { subject: "O envio do código de acesso falhou", body: () => "O código de acesso saiu com um tamanho diferente do da tela. O envio do código pelo atendimento está parado. Confira o tamanho do código no Auth.", cta: "Abrir o admin", path: "/admin" },
+  // PROPOSTA DE TEXTO (E1298)
+  alerta_ocupacao_busca: { subject: "A busca não conseguiu conferir as datas ocupadas", body: () => "A leitura dos bloqueios e contratos da busca falhou. A busca está mostrando os imóveis sem tirar os ocupados, com um aviso para quem busca. Confira a leitura no banco.", cta: "Abrir o admin", path: "/admin" },
   chamado_equipe: { subject: "Atendimento: chamado precisa da equipe", body: () => "Um chamado na Central de Ajuda precisa da equipe.", cta: "Abrir no atendimento", path: "/admin/atendimento" },
   manutencao_nova: { subject: "Pedido de manutenção no seu imóvel", body: (n) => `Olá${n ? " " + n : ""}, o inquilino abriu um pedido de manutenção no seu imóvel. Responda pela plataforma dentro do prazo.`, cta: "Responder pedido", path: "/dashboard/solicitacoes" },
   manutencao_atrasada: { subject: "Manutenção sem resposta: prazo vencido", body: (n) => `Olá${n ? " " + n : ""}, o pedido de manutenção do seu inquilino passou do prazo sem resposta. Responda pela plataforma.`, cta: "Responder agora", path: "/dashboard/solicitacoes" },
