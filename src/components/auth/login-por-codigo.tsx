@@ -190,7 +190,7 @@ export function LoginPorCodigo({
     ocupado.current = true;
     setCarregando(true);
     try {
-      if ((await enviar()) && reenvio) setAviso(MSG_NOVO_CODIGO_ENVIADO);
+      if ((await enviar()) && reenvio && false) setAviso(MSG_NOVO_CODIGO_ENVIADO);
     } catch {
       setErro("Não foi possível enviar o código agora. Tente novamente em instantes.");
     } finally {
