@@ -12,6 +12,7 @@ import { avisoSemLeitura, decisoesForaDaCentral, haQuantoTempo, tituloCentral, t
 import { DecidirContestacao } from "@/components/admin/decidir-contestacao";
 import { DecidirRevisaoAvaliacao } from "@/components/admin/decidir-revisao-avaliacao";
 import { AnalisarFotoNivel } from "@/components/admin/analisar-foto-nivel";
+import { EmitirEncPendente } from "@/components/admin/emitir-enc-pendente";
 import { RodarPrazos } from "@/components/conforto/rodar-prazos";
 import { integracoesSimuladas } from "@/lib/integracoes";
 import { rotuloDoAdmin, tituloDoAdmin } from "@/config/menu-admin";
@@ -204,6 +205,7 @@ function Linha({ l, agora, soLeitura }: { l: LinhaCentral; agora: Date; soLeitur
       {soLeitura.has(chaveDaLinha(l)) ? <SoLeituraQa /> : null}
       {!soLeitura.has(chaveDaLinha(l)) && l.filtro === "conforto_contestacoes" && l.ref?.pendencia && <DecidirContestacao id={l.ref.pendencia} />}
       {!soLeitura.has(chaveDaLinha(l)) && l.filtro === "avaliacoes_contestadas" && l.ref?.revisao && <DecidirRevisaoAvaliacao id={l.ref.revisao} />}
+      {!soLeitura.has(chaveDaLinha(l)) && l.filtro === "contrato_encerrado_sem_enc" && l.ref?.contrato && <EmitirEncPendente contratoId={l.ref.contrato} />}
       {l.filtro === "fotos_nivel" && l.ref?.imovel && l.ref?.chave && (
         <div className="flex flex-wrap items-center gap-3" data-testid="foto-nivel-linha" data-chave={l.ref.chave}>
           {l.ref.foto && (

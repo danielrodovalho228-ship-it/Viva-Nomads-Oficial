@@ -131,33 +131,117 @@ async function avisarCanceladoPelaEquipe(admin: SupabaseClient, contratoId: stri
 /**
  * Prompt 56: o encerramento concluído vira o ENC no registro único, e a conferência de saída aberta fecha junto,
  * registrando quem não respondeu (sem janela automática nova na saída).
+ * E1288: dois passos, cada um tentado em separado — a conferência fecha mesmo que o ENC falhe, e o ENC fica mesmo que o
+ * fecho falhe. A falha vai para o log; a rede é a linha "Contrato encerrado sem ENC" da Central.
  */
 async function registrarEncerramento(admin: SupabaseClient, contratoId: string, pedido: PedidoEncerramento | null, adminId: string): Promise<void> {
   try {
-    const { data: c } = await admin.from("contratos").select("tenant_id, properties(owner_id)").eq("id", contratoId).maybeSingle();
-    const ownerId = (c?.properties as unknown as { owner_id: string } | null)?.owner_id;
-    const concluidoEm = new Date().toISOString();
-    await registrarDocumento(admin, {
-      prefixo: "ENC",
-      tipo: "encerramento",
-      ref: pedido ? { tabela: "contrato_encerramento_pedidos", id: pedido.id } : { tabela: "contratos", id: contratoId },
-      partes: [ownerId, c?.tenant_id as string | undefined],
-      emitidoPor: adminId,
-      conteudo: ({ numero }) =>
-        [
-          `Encerramento ${numero} · contrato ${numeroPublicoContrato(contratoId)}`,
-          ...(pedido
-            ? [
-                `Pedido por: ${pedido.papel === "proprietario" ? "proprietário" : "morador"} em ${pedido.criado_em}`,
-                `Motivo: ${rotuloMotivo(pedido.motivo)}${pedido.texto ? ` · ${pedido.texto}` : ""}`,
-              ]
-            : [LINHA_ENC_JORNADA_TESTE]),
-          `Concluído pela equipe em ${concluidoEm}; contrato em acerto de saída.`,
-        ].join("\n"),
-    });
-    const { data: saida } = await admin.from("conferencias").select("id").eq("contrato_id", contratoId).eq("tipo", "saida").is("fechada_em", null).maybeSingle();
-    if (saida) await fecharConferencia(admin, saida.id as string, "encerramento_concluido");
+    await emitirEncDoEncerramento(admin, contratoId, pedido, adminId);
   } catch (err) {
-    console.error("[encerramento] registro:", err instanceof Error ? err.message : err);
+    console.error("[encerramento] ENC:", contratoId, err instanceof Error ? err.message : err);
   }
+  try {
+    await fecharSaidaDoEncerramento(admin, contratoId);
+  } catch (err) {
+    console.error("[encerramento] conferência de saída:", contratoId, err instanceof Error ? err.message : err);
+  }
+}
+
+/** A referência do ENC de um encerramento: o pedido concluído; sem pedido (a jornada de teste), o próprio contrato. */
+const refDoEnc = (contratoId: string, pedidoId: string | null) =>
+  pedidoId ? { tabela: "contrato_encerramento_pedidos", id: pedidoId } : { tabela: "contratos", id: contratoId };
+
+/** O ENC válido desta referência já existe? Uma leitura que falha lança (nunca vira "não existe" e emite outro). */
+async function haEncValido(admin: SupabaseClient, ref: { tabela: string; id: string }): Promise<boolean> {
+  const { data, error } = await admin.from("documentos_registro").select("id").eq("prefixo", "ENC").eq("status", "valido").eq("ref_tabela", ref.tabela).eq("ref_id", ref.id).limit(1);
+  if (error) throw new Error(`ENC não lido (${error.message})`);
+  return ((data ?? []) as unknown[]).length > 0;
+}
+
+/**
+ * E1288, passo 1: emite o ENC do encerramento, se ainda não houver um válido com a referência certa (lê antes de emitir).
+ * Lança se a leitura do contrato falhar ou se faltar uma das partes: o ENC nunca nasce com uma parte vazia.
+ */
+export async function emitirEncDoEncerramento(admin: SupabaseClient, contratoId: string, pedido: PedidoEncerramento | null, adminId: string): Promise<"emitido" | "ja_existia"> {
+  const { data: c, error } = await admin.from("contratos").select("tenant_id, properties(owner_id)").eq("id", contratoId).maybeSingle();
+  if (error) throw new Error(`partes do contrato não lidas (${error.message})`);
+  const ownerId = (c?.properties as unknown as { owner_id: string | null } | null)?.owner_id ?? null;
+  const tenantId = (c?.tenant_id as string | null | undefined) ?? null;
+  if (!ownerId || !tenantId) throw new Error("contrato sem uma das partes: o ENC não sai com uma parte vazia");
+  const ref = refDoEnc(contratoId, pedido?.id ?? null);
+  if (await haEncValido(admin, ref)) return "ja_existia";
+  const concluidoEm = new Date().toISOString();
+  await registrarDocumento(admin, {
+    prefixo: "ENC",
+    tipo: "encerramento",
+    ref,
+    partes: [ownerId, tenantId],
+    emitidoPor: adminId,
+    conteudo: ({ numero }) =>
+      [
+        `Encerramento ${numero} · contrato ${numeroPublicoContrato(contratoId)}`,
+        ...(pedido
+          ? [
+              `Pedido por: ${pedido.papel === "proprietario" ? "proprietário" : "morador"} em ${pedido.criado_em}`,
+              `Motivo: ${rotuloMotivo(pedido.motivo)}${pedido.texto ? ` · ${pedido.texto}` : ""}`,
+            ]
+          : [LINHA_ENC_JORNADA_TESTE]),
+        `Concluído pela equipe em ${concluidoEm}; contrato em acerto de saída.`,
+      ].join("\n"),
+  });
+  return "emitido";
+}
+
+/** E1288, passo 2: fecha a conferência de saída aberta (encerramento_concluido). Sem conferência aberta, nada. Lança se falhar. */
+export async function fecharSaidaDoEncerramento(admin: SupabaseClient, contratoId: string): Promise<"fechada" | "sem_conferencia"> {
+  const { data: saida, error } = await admin.from("conferencias").select("id").eq("contrato_id", contratoId).eq("tipo", "saida").is("fechada_em", null).maybeSingle();
+  if (error) throw new Error(`conferência de saída não lida (${error.message})`);
+  if (!saida) return "sem_conferencia";
+  const r = await fecharConferencia(admin, saida.id as string, "encerramento_concluido");
+  if (!r.fechou) throw new Error("a conferência de saída não fechou");
+  return "fechada";
+}
+
+/** O contrato encerrado em acerto a quem falta o ENC válido ou cuja conferência de saída continua aberta. */
+export interface EncerradoSemEnc {
+  id: string;
+  imovel: string;
+  desde: string;
+  donoId: string | null;
+  semEnc: boolean;
+  saidaAberta: boolean;
+}
+
+/**
+ * E1288: a leitura da linha "Contrato encerrado sem ENC" — os contratos em encerrado_em_acerto (o corte é pelo estado)
+ * sem ENC válido com a referência certa (o pedido concluído; sem ele, o contrato) ou com a conferência de saída aberta.
+ * Uma leitura que falha LANÇA: a Central tira só esta fila do ar.
+ */
+export async function lerEncerradosSemEnc(admin: SupabaseClient): Promise<EncerradoSemEnc[]> {
+  const { data: cs, error } = await admin.from("contratos").select("id, encerrado_em, properties(title, owner_id)").eq("status", "encerrado_em_acerto");
+  if (error) throw new Error(`contratos não lidos (${error.message})`);
+  const contratos = (cs ?? []) as unknown as { id: string; encerrado_em: string | null; properties: { title: string | null; owner_id: string | null } | null }[];
+  if (!contratos.length) return [];
+  const ids = contratos.map((c) => c.id);
+  const [pedidos, saidas] = await Promise.all([
+    admin.from("contrato_encerramento_pedidos").select("id, contrato_id").in("contrato_id", ids).eq("status", "concluido"),
+    admin.from("conferencias").select("contrato_id").in("contrato_id", ids).eq("tipo", "saida").is("fechada_em", null),
+  ]);
+  const falha = pedidos.error ?? saidas.error;
+  if (falha) throw new Error(`leitura dos encerrados sem ENC falhou (${falha.message})`);
+  const pedidoIds = ((pedidos.data ?? []) as { id: string }[]).map((p) => p.id);
+  const docs = await admin.from("documentos_registro").select("ref_tabela, ref_id").eq("prefixo", "ENC").eq("status", "valido").in("ref_id", [...ids, ...pedidoIds]);
+  if (docs.error) throw new Error(`ENC não lidos (${docs.error.message})`);
+  const pedidoDe = new Map(((pedidos.data ?? []) as { id: string; contrato_id: string }[]).map((p) => [p.contrato_id, p.id]));
+  const comEnc = new Set(((docs.data ?? []) as { ref_tabela: string; ref_id: string }[]).map((d) => `${d.ref_tabela}:${d.ref_id}`));
+  const abertas = new Set(((saidas.data ?? []) as { contrato_id: string }[]).map((x) => x.contrato_id));
+  const out: EncerradoSemEnc[] = [];
+  for (const c of contratos) {
+    const ref = refDoEnc(c.id, pedidoDe.get(c.id) ?? null);
+    const semEnc = !comEnc.has(`${ref.tabela}:${ref.id}`);
+    const saidaAberta = abertas.has(c.id);
+    if (!semEnc && !saidaAberta) continue;
+    out.push({ id: c.id, imovel: c.properties?.title || "o imóvel", desde: c.encerrado_em ?? new Date(0).toISOString(), donoId: c.properties?.owner_id ?? null, semEnc, saidaAberta });
+  }
+  return out;
 }

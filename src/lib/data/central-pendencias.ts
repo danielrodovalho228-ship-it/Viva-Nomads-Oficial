@@ -18,6 +18,8 @@ import { contestacoesSemChamado } from "@/lib/caucao/devolucao-servidor";
 import { linhaDaContestacaoSemChamado } from "@/lib/caucao/devolucao-maquina";
 import { lerCanceladosComTaxaPaga, lerNaoAssinadosComDinheiro, lerTaxasACancelar } from "@/lib/contrato/contrato-morto-servidor";
 import { linhaNaoAssinadoComPagamento, linhaTaxaACancelar } from "@/lib/contrato/contrato-morto";
+import { lerEncerradosSemEnc } from "@/lib/estadia/encerramento-servidor";
+import { linhaEncerradoSemEnc } from "@/lib/estadia/encerramento";
 
 type Admin = SupabaseClient;
 const H = 3_600_000;
@@ -254,6 +256,9 @@ export async function linhasDaCentral(admin: Admin, agora = new Date()): Promise
   for (const c of [...(await ler(() => lerNaoAssinadosComDinheiro(admin, agora))), ...(await ler(() => lerCanceladosComTaxaPaga(admin)))])
     out.push(linhaNaoAssinadoComPagamento({ id: c.id, imovel: c.imovel, ancora: c.ancora, motivo: c.motivo, teste: ehTeste(c.donoId ?? undefined) }));
   for (const t of await ler(() => lerTaxasACancelar(admin))) out.push(linhaTaxaACancelar({ id: t.id, imovel: t.imovel, status: t.status, desde: t.desde, teste: ehTeste(t.donoId ?? undefined) }));
+  // E1288 (ORDEM-DUET 1690): o encerrado em acerto sem ENC ou com a conferência de saída aberta. Uma leitura que falha tira
+  // só esta fila do ar (ler), nunca a Central.
+  for (const c of await ler(() => lerEncerradosSemEnc(admin))) out.push(linhaEncerradoSemEnc({ ...c, teste: ehTeste(c.donoId ?? undefined) }));
   return out;
 }
 
