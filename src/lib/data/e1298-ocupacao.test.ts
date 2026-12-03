@@ -109,11 +109,11 @@ test("O1b: sem cliente de serviço, não há contratos (como o calendário de ho
 test("O2: o calendário e a busca passam pela MESMA leitura (nenhuma outra leitura de bloqueio/contrato nos dois)", () => {
   const blocos = ler("src/lib/data/blocks-actions.ts");
   const fn = blocos.slice(blocos.indexOf("export async function getDatasIndisponiveis("), blocos.indexOf("export async function addBlock("));
-  assert.match(fn, /lerOcupacao\(\[propertyId\]/, "o calendário lê pela lerOcupacao");
+  assert.match(fn, /lerOcupacao\(\[propertyId\], \{ blocos: await createClient\(\), contratos: createAdminClient\(\) \}\)/, "o calendário lê pela lerOcupacao, com contratos");
   assert.doesNotMatch(fn, /periodosOcupados\(|getBlocks\(|from\("property_blocks"\)|from\("contratos"\)/, "sem segunda leitura no calendário");
   const props = ler("src/lib/data/properties.ts");
   const ab = props.slice(props.indexOf("async function attachBloqueios("), props.indexOf("async function attachPetsRegras("));
-  assert.match(ab, /ocupacaoDaBusca\(/, "a busca lê pela ocupacaoDaBusca");
+  assert.match(ab, /ocupacaoDaBusca\(list, \{ blocos: supabase, contratos: createAdminClient\(\) \}/, "a busca lê pela ocupacaoDaBusca, com contratos");
   assert.doesNotMatch(ab, /from\("property_blocks"\)|from\("contratos"\)/, "sem segunda leitura na busca");
   const oc = ler(MOD_LEITURA);
   assert.match(oc.slice(oc.indexOf("export async function ocupacaoDaBusca(")), /lerOcupacao\(/, "a busca usa a mesma lerOcupacao");
@@ -203,7 +203,7 @@ test("O5b: o aviso (texto do coordenador) e a chave horária do alerta", async (
 
 test("O5c: a /buscar mostra o aviso quando a ocupação não foi conferida; a falha vira alerta operacional (1 por hora, só push e central)", () => {
   const sc = ler("src/app/(public)/buscar/search-client.tsx");
-  assert.match(sc, /ocupacaoNaoConferida\(properties\)/);
+  assert.match(sc, /\{ocupacaoNaoConferida\(properties\) && \(\s*<p[^>]*data-testid="aviso-ocupacao-nao-conferida"/);
   assert.match(sc, /data-testid="aviso-ocupacao-nao-conferida"[\s\S]{0,200}\{AVISO_OCUPACAO_NAO_CONFERIDA\}/);
   const al = ler("src/lib/notifications/alertas-operacionais.ts");
   assert.match(al, /export async function alertarFalhaDaOcupacao\(/);
@@ -285,4 +285,10 @@ test("Janela: o mínimo da Viva é uma constante com nome, e a janela é o maior
   assert.equal(estadiaConferida({ minPeriodDays: 60 }, 60), 60);
   assert.equal(estadiaConferida({ minPeriodDays: 30 }, 120), 90);
   assert.match(ler("src/lib/busca/painel-filtros.ts"), /passaBloqueios\(p\.bloqueios, f\.entrada, f\.datasFlexiveis, estadiaConferida\(p, f\.periodo\)\)/);
+});
+
+test("O5e: imóvel com a ocupação não conferida não sai pela data (o filtro não tira por palpite); conferido, sai", () => {
+  const bloqueado = { minPeriodDays: 30, bloqueios: [{ inicio: diaN(1), fim: diaN(200) }] };
+  assert.equal(passaNoPainel(imovel({ ...bloqueado, ocupacaoConferida: false }), filtro({ entrada: ENTRADA })), true);
+  assert.equal(passaNoPainel(imovel({ ...bloqueado, ocupacaoConferida: true }), filtro({ entrada: ENTRADA })), false, "controlo");
 });
