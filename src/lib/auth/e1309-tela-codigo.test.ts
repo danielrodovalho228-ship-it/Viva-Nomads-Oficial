@@ -240,6 +240,17 @@ test("L6: A envia, B ouve — pelo canal e pelo armazenamento (reserva), na chav
   assert.equal(CANAL_ENVIOS_CODIGO, "vn-codigo-envios");
 });
 
+test("L6: só com o canal (armazenamento bloqueado), B ouve pelo canal certo", () => {
+  const nav = navegadorFalso();
+  const a = nav.aba({ semArmazenamento: true });
+  const b = nav.aba({ semArmazenamento: true });
+  const vistos: EnvioDeCodigo[] = [];
+  escutarEnvios((e) => vistos.push(e), b);
+  anunciarEnvio({ em: 11, email: "a@b.c", aba: "A" }, a);
+  assert.deepEqual(vistos, [{ em: 11, email: "a@b.c", aba: "A" }]);
+  assert.equal(nav.guardado.size, 0);
+});
+
 test("L6: com canal e armazenamento, B ouve uma vez só (sem aviso duplicado)", () => {
   const nav = navegadorFalso();
   const a = nav.aba();

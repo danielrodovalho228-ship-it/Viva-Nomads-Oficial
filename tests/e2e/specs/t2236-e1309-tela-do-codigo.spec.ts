@@ -115,7 +115,8 @@ test.describe("T2236 — E1309: a tela do código nunca envia sozinha", () => {
       b.click();
       b.click();
     });
-    await expect(reenviar(page)).toBeDisabled();
+    // Desligado ENQUANTO o envio corre (a resposta demora 2 s; a espera dos 60 s só começa depois dela).
+    await expect(reenviar(page)).toBeDisabled({ timeout: 500 });
     await expect(page.getByText(TXT.novoEnviado)).toBeVisible({ timeout: 15_000 });
     expect(rede.envios - enviosAntes, "dois toques, um envio").toBe(1);
   });
