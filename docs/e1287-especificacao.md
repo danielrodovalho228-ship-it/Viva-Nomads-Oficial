@@ -7,6 +7,7 @@
 - D3 decidido: o N1 alarga-se às frases que o morador vê na recuperação de senha e no código do aditivo (secção 2.5).
 - D2 aprovado: os textos ficam como estão.
 - A chave: "a mesma chave por hora" é o mesmo **mecanismo**, não o mesmo valor. A chave própria `alerta_codigo:…` fica, e assim um alerta não esconde o outro na mesma hora.
+**Emenda final (ORDEM-DUET-1688, 03/12):** D4 aprovada. O validador do código e o tamanho máximo do campo da recuperação de senha entram no N1 (secção 2.6), com as duas condições do coordenador: o 7 explica-se antes de se mexer, e a trava tem uma parte estática e uma de comportamento. **Com esta emenda, a especificação fica fechada.**
 **Estado:** só o documento. Sem código, sem ramo de construção, sem PR. Fica à espera da reconciliação da Pista 3 e entra na fila depois do E1288.
 
 ## 0. Do que se trata
@@ -77,7 +78,21 @@ O texto que o morador lê fica igual, letra a letra, enquanto o tamanho for 6. C
 - **Fora do N1, como o coordenador decidiu:**
   - o comentário de `src/app/api/auth/codigo/route.ts`;
   - os textos do autenticador do admin (TOTP, outro código);
-  - os validadores com o 6 no padrão (`codigoRecuperacaoValido`: `/^\d{6}$/`). Não são frases que o morador vê e ficam como estão. Ver a Dúvida D4.
+  - o validador e o tamanho máximo do campo da recuperação **já não ficam fora**: entraram pela D4 (secção 2.6).
+
+### 2.6 N1 no formulário da recuperação (D4, ORDEM-1688)
+É o mesmo defeito, agora no formulário em vez de na frase. Se o tamanho do código mudar, a frase passa a dizer o número novo, mas hoje o campo e o validador continuariam a aceitar só 6.
+
+**O validador.** `codigoRecuperacaoValido` (`src/lib/auth/recuperar-codigo.ts`) deixa o `/^\d{6}$/` e passa a montar o padrão a partir de `TAMANHO_CODIGO`, com `` new RegExp(`^\\d{${TAMANHO_CODIGO}}$`) ``. Com o 6 de hoje, aceita e recusa exatamente o que aceitava. O `codigoParaTela` usa o mesmo validador e acompanha sem mudança própria.
+
+**O 7, explicado antes de se mexer (condição 1).** Ninguém escreveu a razão: o commit `fed15587d` do E917, que pôs o `maxLength={7}`, não a menciona. O código, porém, mostra-a:
+- **O campo deixa entrar um espaço.** O `onChange` tira tudo o que não é dígito **nem espaço** (`replace(/[^\d\s]/g, "")`). Um traço, por exemplo, é apagado ao ser escrito e não ocupa lugar.
+- **O envio tira o espaço.** O `enviar` faz `codigo.replace(/\s/g, "")` antes de validar e antes do `verifyOtp`.
+- **O 7 é o 6 com um espaço no meio.** É o desenho "123 456", copiado do idioma dos campos do autenticador da casa (`duas-etapas.tsx`, `refazer-2fa.tsx`, `auth/reset/page.tsx`, `conta-secoes.tsx`). Todos têm o mesmo par: `maxLength={7}` e o filtro que deixa passar o espaço.
+- **Leitura da especificação:** a razão é o **separador (um espaço)**, não um engano. Sem o +1, quem cola ou escreve "123 456" perde o último dígito e o código falha sem razão visível.
+- **A decisão:** o campo passa a `maxLength={TAMANHO_CODIGO + 1}`, com um comentário ao lado a dizer porquê, por exemplo `{/* + 1: um espaço separador ("123 456"), que o envio tira antes de validar */}`. O 7 que o morador encontra hoje fica igual.
+- **No PR da construção:** a construção confirma esta razão no código da cabeça em que construir e escreve-a no PR. Se encontrar outra razão, ou nenhuma, para e pergunta. A regra do coordenador é que, sem razão, o máximo passa a ser igual à constante.
+- **Fora disto:** os campos do autenticador ficam como estão. Têm o mesmo 7, mas são outro código (TOTP) e ficaram fora do N1 por decisão.
 
 ## 3. Travas (o commit vermelho primeiro)
 Um teste unitário novo, `src/lib/auth/e1287-alerta-comprimento.test.ts`, com o cliente admin falso, o `notify` e o `adminsPorAviso` em dublê e o `console` capturado:
@@ -96,6 +111,9 @@ Um teste unitário novo, `src/lib/auth/e1287-alerta-comprimento.test.ts`, com o 
   - `viva-servidor.ts` (`enviar_codigo_acesso`) e `auth/reset/codigo/page.tsx` não têm "6 dígitos" escrito à mão e interpolam `TAMANHO_CODIGO`;
   - `estadia-tela.tsx` não tem "6 dígitos" escrito à mão e interpola `TAMANHO_CODIGO_ASSINATURA`;
   - `gerarCodigoAssinatura` deriva o tamanho de `TAMANHO_CODIGO_ASSINATURA`, sem o 6 nem o `1_000_000` escritos à mão.
+- **N1-F (D4), em duas partes (condição 2):**
+  - **Estática:** `recuperar-codigo.ts` não tem `\d{6}` nem outro 6 escrito à mão no padrão e lê `TAMANHO_CODIGO`. O campo `reset-codigo-codigo` de `auth/reset/codigo/page.tsx` não tem `maxLength={7}` nem `maxLength={6}` escritos à mão: tem `TAMANHO_CODIGO + 1`, com o comentário do separador na mesma vizinhança. A fonte lê-se **sem comentários** (`fonteSemComentarios`, a lição do M3 do 4312), para que um 6 ou um 7 guardado num comentário não passe.
+  - **Comportamento:** `codigoRecuperacaoValido` aceita um código com `TAMANHO_CODIGO` dígitos e recusa um com um dígito a menos e outro com um dígito a mais. Os três códigos montam-se a partir da constante, nunca com "123456" escrito à mão. Também recusa letras e o código com o espaço por tirar, como hoje. E o caminho do envio aceita "123 456": tirado o espaço, o código é válido.
 - **N1 (execução):** a resposta da ferramenta da Viva com o envio bem-sucedido diz "os 6 dígitos", e `gerarCodigoAssinatura` continua a dar 6 dígitos com zeros à esquerda (o sorteio 0 dá "000000").
 - **T(chave)** Uma chave `alerta_email:<hora>` já gravada não cala o alerta do E1287 na mesma hora, e vice-versa: as chaves são distintas.
 
@@ -110,7 +128,10 @@ Um teste unitário novo, `src/lib/auth/e1287-alerta-comprimento.test.ts`, com o 
 - a falha por 23505 escreve a linha (uma linha por cada falha);
 - uma das três superfícies do N1 volta ao "6" escrito à mão, uma de cada vez;
 - a frase do aditivo lê o `TAMANHO_CODIGO` do Auth em vez da constante da assinatura;
-- a chave do E1287 igual à do e-mail (`alerta_email:`).
+- a chave do E1287 igual à do e-mail (`alerta_email:`);
+- o validador volta ao `/^\d{6}$/` escrito à mão. **Tem de cair:** morre na parte estática da N1-F. Para matá-lo também pelo comportamento, a trava corre o validador com `TAMANHO_CODIGO` trocado no teste (por exemplo, um módulo dublê com 8): com o 6 à mão, o código de 8 dígitos é recusado e a trava fica vermelha;
+- o `maxLength` volta ao 7 escrito à mão, ou passa a `TAMANHO_CODIGO` sem o +1 (este último corta o "123 456");
+- o 6 ou o 7 guardado num comentário, com o valor do código trocado (o M3 do 4312).
 
 ## 4. O que não muda
 - O caminho A, a entrada normal, e a deriva diária do E1281: o agendamento, o teto e o texto ficam iguais.
@@ -121,4 +142,6 @@ Um teste unitário novo, `src/lib/auth/e1287-alerta-comprimento.test.ts`, com o 
 - **D1 (decidida, 1686):** com a falha da chave que não é de repetição, a linha crítica escreve-se.
 - **D2 (decidida, 1686):** os textos estão aprovados como estão.
 - **D3 (decidida, 1686):** o N1 cobre a frase da Viva, a da recuperação de senha e a do aditivo. O comentário da rota e o autenticador ficam fora.
-- **D4 (nova, para o coordenador):** os validadores com o 6 no padrão (`codigoRecuperacaoValido` em `src/lib/auth/recuperar-codigo.ts`: `/^\d{6}$/`) e o `maxLength={7}` do campo da recuperação não são frases, e por isso ficam fora do N1 como decidido. Se o tamanho mudar, a frase passa a dizer o número novo, mas o campo e o validador continuam a aceitar só 6. Fica anotado, sem os incluir.
+- **D4 (decidida, 1688):** o validador e o tamanho máximo do campo da recuperação entram no N1 (secção 2.6). O 7 é o separador (um espaço), e por isso o máximo passa a `TAMANHO_CODIGO + 1`, com um comentário. A trava tem uma parte estática e uma de comportamento (N1-F).
+
+**Não há dúvidas abertas. A especificação está fechada.**
