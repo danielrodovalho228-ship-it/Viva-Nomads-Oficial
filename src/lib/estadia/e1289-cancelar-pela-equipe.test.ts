@@ -307,7 +307,7 @@ test("X1 — (ação) a Central cancela e uma jornada nova no mesmo anúncio cri
 // ── Acréscimo T (ESPEC-E1289-v4, secção 8; ORDEM-DUET-1674): a taxa do contrato cancelado sem as duas assinaturas ──
 // PROPOSTA DE TEXTO (vai ao coordenador no PR): o título da linha e as frases do resultado da ação da Central.
 const TITULO_TAXA_A_CANCELAR = "Taxa a cancelar de um contrato cancelado";
-const TXT_TAXA = { cancelada: "Cobrança da taxa cancelada.", ja_cancelada: "A cobrança da taxa já estava cancelada.", paga: "A taxa já foi paga: a cobrança não foi tocada.", erro: "Não foi possível cancelar a cobrança da taxa. Tente de novo." };
+const TXT_TAXA = { cancelada: "Cobrança da taxa cancelada.", ja_cancelada: "A cobrança da taxa já estava cancelada.", paga: "A taxa já foi paga: a cobrança não foi alterada. O caso aparece na Central.", erro: "Não foi possível cancelar a cobrança da taxa. Tente de novo." };
 type Servidor = {
   lerTaxasACancelar: (a: unknown) => Promise<{ id: string; imovel: string; status: string }[]>;
 };
@@ -396,6 +396,15 @@ test("X3 — a ação da Central sobre a taxa paga: não toca, e diz porquê; so
   assert.deepEqual(await (await acaoTaxa())(C), { ok: false, erro: TXT_TAXA.erro });
   assert.equal(taxa(m.b).status, "pendente");
   assert.deepEqual(eventosTaxa(m.b), []);
+});
+
+test("X3 — o painel da página do contrato diz a regra com a frase do coordenador (ORDEM-DUET-1684), e só ela", () => {
+  const painel = readFileSync("src/app/(dashboard)/admin/contratos/[id]/cancelar-taxa.tsx", "utf8");
+  assert.ok(painel.includes("Pela regra da Viva, essa taxa não é cobrada."));
+  assert.ok(!painel.includes("A taxa deste contrato não se cobra."));
+  const acoes = readFileSync("src/lib/data/estadia-actions.ts", "utf8");
+  assert.ok(acoes.includes('"A taxa já foi paga: a cobrança não foi alterada. O caso aparece na Central."'));
+  assert.ok(!acoes.includes("a cobrança não foi tocada"));
 });
 
 test("X3 — a ação da Central recusa o id inválido e a conta observadora da QA", async () => {
