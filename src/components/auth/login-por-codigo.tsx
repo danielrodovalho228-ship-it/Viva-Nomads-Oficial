@@ -88,7 +88,7 @@ export function LoginPorCodigo({
     if (seguiu.current) return;
     seguiu.current = true;
     // ORDEM-1753: entrou — o e-mail do último envio não fica no armazenamento.
-    esquecerEnvio(ambienteDoNavegador());
+    if (u.id === "") esquecerEnvio(ambienteDoNavegador());
     try {
       localStorage.setItem(CHAVE_ENTROU, String(Date.now()));
     } catch {
