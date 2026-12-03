@@ -17,6 +17,19 @@ test("em pré-lançamento, /buscar diz a fase e que a vitrine ainda tem anúncio
   assert.doesNotMatch(d, /^Encontre imóveis/);
 });
 
+test("/buscar em pré-lançamento: o texto do coordenador, palavra por palavra", () => {
+  assert.equal(
+    descricaoBuscar(true),
+    "Plataforma em pré-lançamento: vitrine de imóveis mobiliados de 30 a 180 dias. Os anúncios de exemplo vêm marcados no cartão. Filtre por cidade, preço, quartos e pelo selo Pronto para Morar.",
+  );
+});
+
+test("a frase do selo só fica porque a busca filtra mesmo pelo selo Pronto para Morar (readyToLiveBadge)", () => {
+  const painel = ler("lib/busca/painel-filtros.ts");
+  assert.match(painel, /if \(f\.readyToLiveOnly && !p\.readyToLiveBadge\) return false;/);
+  assert.match(ler("components/busca/painel-filtros-celular.tsx"), /testId="faceta-pronto"/);
+});
+
 test("em pré-lançamento, /pedidos/novo não promete respostas: diz a fase e que podem demorar", () => {
   const d = descricaoPedidoNovo(true);
   assert.match(d, /pré-lançamento/);
