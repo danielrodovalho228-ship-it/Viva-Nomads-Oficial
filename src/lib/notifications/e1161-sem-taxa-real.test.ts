@@ -52,3 +52,23 @@ test("R9 (fecho N14). a rotina real do contrato sem taxa dá UM sino ao dono (â
     assert.equal((banco.tabelas.avisos ?? []).filter((a) => a.evento === "contrato_sem_taxa").length, 1);
   }
 });
+
+/*
+  Fecho N20 (R12, E1260). A trava irmã (e1161-chamadores) procura nomes proibidos no ramo do sem efeito
+  (notify|gravarAviso|avisar); um ajudante de nome neutro que chama o notify() passava. Aqui a lista é fechada: o ramo
+  só pode ter as três instruções de hoje, e o ajudante revalidar() só pode revalidar caminhos.
+*/
+import { readFileSync } from "node:fs";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
+
+test("R12 (fecho N20). o ramo do sem efeito tem só as instruções de hoje (lista fechada) e o revalidar só revalida", () => {
+  const src = fonteSemComentarios(readFileSync(new URL("../data/estadia-actions.ts", import.meta.url), "utf8"));
+  const ramo = /if \(r === "sem_efeito"\) \{([\s\S]*?)\n    \}/.exec(src);
+  assert.ok(ramo, "o ramo do sem efeito existe");
+  const instrucoes = ramo![1].split(";").map((s) => s.replace(/\s+/g, " ").trim()).filter(Boolean);
+  assert.deepEqual(instrucoes, ['revalidatePath("/admin/contratos/encerramentos")', "revalidar(pedido.contrato_id)", "return { ok: false, erro: MSG_PEDIDO_SEM_EFEITO }"]);
+  const rev = /function revalidar\(contratoId: string\) \{([\s\S]*?)\n\}/.exec(src);
+  assert.ok(rev, "o revalidar existe");
+  const chamadas = [...rev![1].matchAll(/\b([A-Za-z_$][\w$]*)\(/g)].map((m) => m[1]).filter((n) => n !== "HREF_ESTADIA");
+  assert.ok(chamadas.length > 0 && chamadas.every((n) => n === "revalidatePath"), `revalidar só chama revalidatePath: ${chamadas.join(", ")}`);
+});
