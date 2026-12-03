@@ -41,8 +41,8 @@ test("R1: home SEM imóvel real — a linha literal sob o título, apoio, aria-d
   assert.equal(linha[3], TEXTO_ATALHOS_SO_EXEMPLOS);
   assert.match(linha[2], /\btext-apoio\b/);
   assert.match(html, new RegExp(`<section [^>]*aria-describedby="${linha[1]}"`));
-  assert.ok(html.indexOf('id="atalhos-titulo"') < html.indexOf("atalhos-aviso-exemplo"), "depois do título");
-  assert.ok(html.indexOf("atalhos-aviso-exemplo") < html.indexOf('data-testid="atalho-total"'), "antes das contagens");
+  assert.ok(html.indexOf('id="atalhos-titulo"') < html.indexOf('data-testid="atalhos-aviso-exemplo"'), "depois do título");
+  assert.ok(html.indexOf('data-testid="atalhos-aviso-exemplo"') < html.indexOf('data-testid="atalho-total"'), "antes das contagens");
   assert.ok(conta(html, "atalho-total") > 0, "as contagens continuam");
 });
 

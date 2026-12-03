@@ -6,7 +6,8 @@ const src = readFileSync(new URL("../components/property/visita-video.tsx", impo
 
 test("E320: anúncio de exemplo — a folha explica a visita num anúncio real e leva aos imóveis reais", () => {
   assert.match(src, /function ExemploVisita/);
-  assert.match(src, /href="\/buscar"[^>]*data-testid=\{`\$\{prefixo\}-ver-reais`\}/);
+  // E1294: a saída só existe com imóvel real publicado.
+  assert.match(src, /\{haReal && \(\s*<ButtonLink href="\/buscar"[^>]*data-testid=\{`\$\{prefixo\}-ver-reais`\}/);
   assert.match(src, /o proprietário confirma um deles e envia o link da chamada/);
   // Antes do pedido (formulário) e depois (pedido não enviado): os dois estados usam o bloco.
   assert.equal((src.match(/<ExemploVisita /g) ?? []).length, 2);

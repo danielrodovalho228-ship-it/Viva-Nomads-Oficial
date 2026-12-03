@@ -34,6 +34,7 @@ for (const largura of [390, 1280]) {
       // E694: no anúncio de exemplo os CTAs saem; no lugar, a explicação e a saída para imóveis reais.
       // (O resumo "Total por mês" do passo de candidatura é coberto no anúncio real: t225 e unitários do resumo.)
       await expect(page.getByTestId("exemplo-sem-acoes").first()).toBeVisible();
+      // E1294: a saída "Ver imóveis reais" só existe com imóvel real publicado — o estado do laboratório (provado na T1837).
       await expect(page.getByTestId("exemplo-ver-reais").first()).toBeVisible();
       await expect(page.getByRole("button", { name: "Pedir para morar", exact: true })).toHaveCount(0);
       await expect(page.getByTestId("total-por-mes").first()).toContainText("3.130");

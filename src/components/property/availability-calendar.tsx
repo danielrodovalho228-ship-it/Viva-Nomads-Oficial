@@ -73,12 +73,15 @@ export function AvailabilityCalendar({
   selecao,
   onSelecao,
   onDisponivelDesde,
+  haReal,
 }: {
   property: Property;
   selecao: SelecaoEstadia;
   onSelecao: (s: SelecaoEstadia) => void;
   /** E673: avisa a página da primeira entrada possível (o cartão de preço diz a mesma data). */
   onDisponivelDesde?: (iso: string | null) => void;
+  /** E1294: há imóvel real publicado? Sem nenhum, o exemplo explica sem oferecer "Ver imóveis reais". */
+  haReal: boolean;
 }) {
   const user = useAuthStore((s) => s.user);
   const today = useHoje();
@@ -359,9 +362,12 @@ export function AvailabilityCalendar({
               <p className="flex items-start gap-2 text-forest">
                 <CircleAlert className="mt-1 h-4 w-4 shrink-0" /> Anúncio de exemplo: as datas servem só para simular o valor; aqui não dá para pedir.
               </p>
-              <Link href="/buscar" className={buttonClasses({ variant: "secondary", size: "sm", className: "mt-3" })} data-testid="calendario-exemplo-ver-reais">
-                Ver imóveis reais
-              </Link>
+              {/* E1294: a saída só existe com imóvel real publicado. */}
+              {haReal && (
+                <Link href="/buscar" className={buttonClasses({ variant: "secondary", size: "sm", className: "mt-3" })} data-testid="calendario-exemplo-ver-reais">
+                  Ver imóveis reais
+                </Link>
+              )}
             </div>
           ) : isOwner ? (
             <p className="mt-3 flex flex-wrap items-center gap-2 rounded-lg bg-sage-100 px-3 py-2 text-sm text-forest">

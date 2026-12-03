@@ -13,6 +13,7 @@ for (const [nome, largura, altura] of [["1280", 1280, 900], ["390", 390, 844]] a
       const card = page.locator("#cartao-preco");
       await expect(card.getByTestId("exemplo-sem-acoes")).toContainText(/anúncio é de exemplo/i);
       await expect(page.getByRole("button", { name: "Pedir para morar", exact: true })).toHaveCount(0);
+      // E1294: a saída "Ver imóveis reais" só existe com imóvel real publicado — o estado do laboratório (provado na T1837).
       const saida = largura >= 1024 ? card.getByTestId("exemplo-ver-reais") : page.getByTestId("barra-fixa-imovel").getByTestId("barra-ver-reais");
       await expect(saida).toHaveAttribute("href", "/buscar");
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
