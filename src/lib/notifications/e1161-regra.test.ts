@@ -32,6 +32,15 @@ test("R1. emailTemInterruptor: decisão e segurança não; mensagens, lembretes,
   assert.equal(emailTemInterruptor("evento_que_nao_existe"), false, "evento fora da matriz: o e-mail segue");
 });
 
+test("R1. aviso à equipe obedece ao interruptor do admin mesmo numa categoria sem interruptor (a linha da regra, não a sorte da categoria)", () => {
+  const linha = (matriz as unknown as { linhaTemInterruptorDoEmail: (l: { categoria: string; papeis: readonly string[] }) => boolean }).linhaTemInterruptorDoEmail;
+  assert.equal(typeof linha, "function");
+  assert.equal(linha({ categoria: "decisao", papeis: ["admin"] }), true, "equipe numa decisão: o interruptor do admin vale");
+  assert.equal(linha({ categoria: "seguranca", papeis: ["admin"] }), true, "equipe na segurança: o interruptor do admin vale");
+  assert.equal(linha({ categoria: "decisao", papeis: ["admin", "dono"] }), false, "não é só da equipe: decisão chega sempre");
+  assert.equal(linha({ categoria: "decisao", papeis: [] }), false, "sem papéis não é equipe");
+});
+
 test("R2. as seis mudanças da matriz (D2, D3, D5, E1), com os canais de hoje", () => {
   const esperado: Record<string, matriz.CategoriaNotificacao> = {
     new_lead: "outros",

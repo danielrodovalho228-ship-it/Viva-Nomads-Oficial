@@ -101,6 +101,14 @@ test("R10. a extração dos destinatários lê o que deve (o próprio teste)", (
   assert.deepEqual(destinatarios(`notify({ event: "x", userId: a.b, body: (n) => ({ userId: 9 }) }); notify({ userId, x: 1 }); notify({ event: "y" })`), ["a.b", "userId", null]);
 });
 
+test("a fila dos proativos e o resumo semanal: e-mail cortado pelo interruptor conta como entregue (o sino chegou; sem reenvio)", () => {
+  for (const f of ["src/lib/notifications/proativos-servidor.ts", "src/lib/notifications/resumo-semanal-servidor.ts"]) {
+    const s = fonteSemComentarios(ler(f));
+    assert.match(s, /if \(!r\.email && !r\.emailCortado\) \{/, `${f}: só volta à fila quando o e-mail não saiu E não foi cortado`);
+    assert.doesNotMatch(s, /if \(!r\.email\) \{/, `${f}: o "não saiu" antigo reenviaria para sempre quem desligou o e-mail`);
+  }
+});
+
 test("R12 (E1260). o pedido sem efeito e o arquivado não avisam ninguém", () => {
   const acoes = ler("src/lib/data/estadia-actions.ts");
   const semEfeito = /if \(r === "sem_efeito"\) \{([\s\S]*?)\n    \}/.exec(acoes);

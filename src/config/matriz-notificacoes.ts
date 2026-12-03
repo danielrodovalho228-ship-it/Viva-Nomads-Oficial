@@ -285,7 +285,11 @@ export function categoriaTemInterruptor(categoria: CategoriaNotificacao): boolea
  */
 export function emailTemInterruptor(evento: string): boolean {
   const l = (MATRIZ_NOTIFICACOES as Record<string, LinhaMatriz | undefined>)[evento];
-  if (!l) return false;
+  return !!l && linhaTemInterruptorDoEmail(l);
+}
+
+/** A mesma regra sobre uma linha: aviso à equipe (só admin) obedece sempre ao interruptor do admin, seja qual for a categoria. */
+export function linhaTemInterruptorDoEmail(l: Pick<LinhaMatriz, "categoria" | "papeis">): boolean {
   if (l.papeis.length > 0 && l.papeis.every((p) => p === "admin")) return true;
   return categoriaTemInterruptor(l.categoria);
 }
