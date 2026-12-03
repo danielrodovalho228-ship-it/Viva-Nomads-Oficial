@@ -104,7 +104,7 @@ export function FolhaFiltros({
           <button
             type="button"
             onClick={() => {
-              setRascunho(FILTROS_PAINEL_VAZIOS);
+              setRascunho({ ...FILTROS_PAINEL_VAZIOS, entrada: rascunho.entrada });
               onLimpar?.();
             }}
             data-testid="limpar-tudo"

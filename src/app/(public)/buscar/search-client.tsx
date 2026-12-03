@@ -840,7 +840,7 @@ export function SearchClient({
           contar={contarComPainel}
           contarNaoMedidos={contarNaoMedidos}
           onAplicar={aplicarPainel}
-          onLimpar={() => definirFiltrosDoPainel(FILTROS_PAINEL_VAZIOS)}
+          onLimpar={() => definirFiltrosDoPainel({ ...FILTROS_PAINEL_VAZIOS, entrada: filtrosPainel.entrada })}
           onFechar={() => setPainelAberto(false)}
           garantias={GARANTIAS_FILTRO}
           medicoes={medicoes}
