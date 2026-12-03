@@ -66,7 +66,7 @@ test("L1: o envio sai só de dois sítios — Continuar e Reenviar", () => {
   assert.equal((tela.match(/fetch\("\/api\/auth\/codigo"/g) ?? []).length, 1);
   assert.match(corpo(tela, "enviar"), /fetch\("\/api\/auth\/codigo"/);
   // enviar() é chamada num só sítio: pedirCodigo().
-  assert.equal((tela.match(/\benviar\(\)/g) ?? []).length, 1, "enviar() chamada fora de pedirCodigo");
+  assert.equal((tela.match(/(?<!function )\benviar\(\)/g) ?? []).length, 1, "enviar() chamada fora de pedirCodigo");
   assert.match(corpo(tela, "pedirCodigo"), /await enviar\(\)/);
   // pedirCodigo é ligada a exatamente dois disparos: o formulário do e-mail (Continuar) e o botão Reenviar.
   const usos = [...tela.matchAll(/\bpedirCodigo\b/g)].length;
@@ -76,7 +76,7 @@ test("L1: o envio sai só de dois sítios — Continuar e Reenviar", () => {
   // Nenhum efeito (useEffect) pede código.
   for (const efeito of tela.split("useEffect(").slice(1)) {
     const bloco = efeito.slice(0, efeito.indexOf("}, ["));
-    assert.doesNotMatch(bloco, /enviar\(|pedirCodigo\(/);
+    assert.doesNotMatch(bloco, /\benviar\(|\bpedirCodigo\(/);
   }
 });
 
