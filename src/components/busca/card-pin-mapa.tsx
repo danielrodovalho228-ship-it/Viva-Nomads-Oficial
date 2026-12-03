@@ -37,7 +37,7 @@ export function CardPinMapa({ property: p, onFechar }: { property: Property; onF
   // E756: o "em N meses" pela regra única (com as limpezas únicas), o mesmo do cartão e da página.
   const preco = rotuloPrecoDoImovel(p, { meses: mesesDoCartao(undefined, p.minPeriodDays), disponivelEm: p.availableFrom });
   // E1306: o primeiro dia livre com o rótulo do cartão da busca (não o "Disponível a partir de" da página).
-  const livre = rotuloLivreNoCartao(p.availableFrom);
+  const livre = rotuloLivreNoCartao(p);
   const icones = iconesComodidades(p);
   return (
     <div data-testid="card-pin-mapa" data-id={p.id} className="relative w-64 overflow-hidden rounded-xl bg-white font-sans shadow-flutuante">

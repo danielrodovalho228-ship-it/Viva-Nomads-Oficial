@@ -71,7 +71,7 @@ export function PropertyMiniCard({ property }: { property: Property }) {
               rotulo={{
                 ...rotuloPrecoDoImovel(property, { meses: mesesDoCartao(undefined, property.minPeriodDays), disponivelEm: property.availableFrom }),
                 // E1306: o primeiro dia livre com o rótulo do cartão da busca ("Livre a partir de …"), não o da página.
-                disponivel: rotuloLivreNoCartao(property.availableFrom),
+                disponivel: rotuloLivreNoCartao(property),
               }}
             />
           ) : (

@@ -6,8 +6,9 @@
     • aviso        — um texto por situação das contas (E923, situacaoDasContas): AVISO_TUDO_INCLUIDO só com as contas no total,
                      AVISO_CONTAS_A_PARTE com o consumo medido, AVISO_CONTAS_NAO_INFORMADAS com contas fixas sem estimativa;
     • sintese      — quartos · banheiros · m² · mobiliado (itensSintese; o nível é selo da foto desde o E416);
-    • disponivel   — E1306: "Livre a partir de …" ou "Livre agora" — o PRIMEIRO DIA LIVRE (available_from). A página do
-                     anúncio diz "Disponível a partir de" para a data calculada pela estadia mínima: rótulos distintos, coisas distintas.
+    • disponivel   — E1306: "Livre a partir de …" ou "Livre agora" — o primeiro dia (desde available_from) a partir do qual
+                     CABE uma estadia com o mínimo do anúncio, pela ocupação do E1298 (primeiroDiaQueCabe). A página do
+                     anúncio diz "Disponível a partir de": rótulos distintos.
   A apresentação mudou; a fonte não (lei do E777). A composição do mês e a conta da estadia ficam na página do imóvel.
 */
 import { avisoCurtoDoTotal, calcularTudoIncluido } from "./precos.ts";
@@ -15,16 +16,48 @@ import { mesesDoCartao, resumoEmMeses, rotuloPreco } from "./cartao-preco.ts";
 import { estadiaNoCartao } from "./cartao-estadia.ts";
 import { itensSintese } from "./cartao-sintese.ts";
 import { disponivelAPartirDe } from "./busca/disponibilidade.ts";
+import { passaBloqueios, somarDias } from "./busca/datas-flexiveis.ts";
+import { estadiaConferida } from "./busca/ocupacao-busca.ts";
 
-/** E1306: o rótulo do primeiro dia livre no cartão (busca e pino do mapa). Só o texto: a data é a de sempre. PROPOSTA DE TEXTO. */
-export function rotuloLivreNoCartao(availableFrom: string | null | undefined, hoje: Date = new Date()): string | null {
-  if (!availableFrom || !/^\d{4}-\d{2}-\d{2}/.test(availableFrom)) return null;
-  const quando = disponivelAPartirDe(availableFrom, hoje);
+/** O que o rótulo lê do imóvel: a data cadastrada, o mínimo e a ocupação do E1298 (attachBloqueios → ocupacaoDaBusca). */
+export interface LivreDoCartao {
+  availableFrom?: string | null;
+  minPeriodDays?: number | null;
+  bloqueios?: readonly { inicio: string; fim: string }[] | null;
+  ocupacaoConferida?: boolean;
+}
+
+const diaDeBrasilia = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+
+/**
+ * E1306 (condição do coordenador): o primeiro dia, desde available_from (ou hoje), a partir do qual cabe uma estadia com o
+ * mínimo do próprio anúncio. Sem conta nova: a regra da busca (passaBloqueios, sem flexibilidade) com a estadia que a busca
+ * confere (estadiaConferida), sobre os bloqueios que a leitura do E1298 já trouxe. Depois do último bloqueio, tudo cabe.
+ */
+export function primeiroDiaQueCabe(p: LivreDoCartao, hoje: Date = new Date()): string | null {
+  if (!p.availableFrom || !/^\d{4}-\d{2}-\d{2}/.test(p.availableFrom)) return null;
+  const hojeIso = diaDeBrasilia(hoje);
+  const desde = p.availableFrom.slice(0, 10) > hojeIso ? p.availableFrom.slice(0, 10) : hojeIso;
+  const blocos = p.bloqueios ?? [];
+  if (blocos.length === 0) return desde;
+  const ultimo = blocos.reduce((m, b) => (b.fim > m ? b.fim : m), desde);
+  for (let d = desde; d <= ultimo; d = somarDias(d, 1)) {
+    if (passaBloqueios(p.bloqueios, d, false, estadiaConferida(p, undefined))) return d;
+  }
+  return somarDias(ultimo, 1);
+}
+
+/** E1306: o rótulo do cartão (busca, pino do mapa, mini-cartão). Leitura da ocupação falhou → nenhuma data afirmada. */
+export function rotuloLivreNoCartao(p: LivreDoCartao, hoje: Date = new Date()): string | null {
+  if (p.ocupacaoConferida === false) return null;
+  const dia = primeiroDiaQueCabe(p, hoje);
+  if (!dia) return null;
+  const quando = disponivelAPartirDe(dia, hoje);
   return quando ? `Livre a partir de ${quando}` : "Livre agora";
 }
 
 type CamposDoCartao = Parameters<typeof estadiaNoCartao>[0] &
-  Parameters<typeof itensSintese>[0] & { availableFrom?: string | null; minPeriodDays?: number | null };
+  Parameters<typeof itensSintese>[0] & LivreDoCartao;
 
 export interface ModeloDoCartao {
   /** "R$ 3.960" — o cartão escreve "/mês" ao lado. */
@@ -48,6 +81,6 @@ export function modeloDoCartao(p: CamposDoCartao, meses?: number, hoje?: Date): 
       : { valor: preco.total, meses: preco.meses, texto: resumoEmMeses(preco.total, preco.meses) },
     aviso: avisoCurtoDoTotal(p),
     sintese: itensSintese(p).filter((i) => i.chave !== "nivel"),
-    disponivel: rotuloLivreNoCartao(p.availableFrom, hoje),
+    disponivel: rotuloLivreNoCartao(p, hoje),
   };
 }
