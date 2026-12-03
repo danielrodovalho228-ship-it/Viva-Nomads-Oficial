@@ -18,7 +18,13 @@ export const metadata: Metadata = {
   title: "Sobre a Viva Nomads",
   description: DESCRICAO,
   alternates: { canonical: "/sobre" },
-  openGraph: { url: "/sobre", title: "Sobre a Viva Nomads", description: DESCRICAO },
+  // E1297 (a), irmão: o openGraph do segmento substitui o da raiz por inteiro — sem `images`, a página partilhava sem imagem.
+  openGraph: {
+    url: "/sobre",
+    title: "Sobre a Viva Nomads",
+    description: DESCRICAO,
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Sobre a Viva Nomads" }],
+  },
 };
 
 const LINKS = [
