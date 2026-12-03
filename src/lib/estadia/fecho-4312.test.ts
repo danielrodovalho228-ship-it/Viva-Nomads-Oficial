@@ -85,3 +85,13 @@ test("F-QA — a conta da equipe cancela a cobrança pela mesma ação (controlo
   assert.equal(b.cobrancas_fechamento[0].status, "cancelado");
   assert.deepEqual(b.contrato_eventos.map((e) => e.tipo), ["taxa_cancelada"]);
 });
+
+// ORDEM-DUET-1684 (mordida do delta): a frase do painel lê-se SEM os comentários — guardá-la num comentário e trocar a
+// frase do ecrã passava na trava do PR (que lia o ficheiro cru).
+test("F-FRASE — o painel diz 'Pela regra da Viva, essa taxa não é cobrada.' no código, não num comentário", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { fonteSemComentarios } = (await import("../fonte-sem-comentarios.ts")) as unknown as { fonteSemComentarios: (s: string) => string };
+  const painel = fonteSemComentarios(readFileSync("src/app/(dashboard)/admin/contratos/[id]/cancelar-taxa.tsx", "utf8"));
+  assert.ok(painel.includes("Pela regra da Viva, essa taxa não é cobrada."), "a frase do coordenador, à letra, fora de comentários");
+  assert.ok(!painel.includes("não se cobra"), "a frase antiga saiu");
+});
