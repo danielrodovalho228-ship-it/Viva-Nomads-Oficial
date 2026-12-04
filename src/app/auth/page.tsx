@@ -430,13 +430,13 @@ export default function AuthPage() {
       </div>
 
       {/* Formulário: no telemóvel, fundo clean com o formulário num cartão; no computador, branco liso sem cartão (V1-M2). */}
-      <div className={`flex min-w-0 items-center justify-center px-4 py-8 sm:p-12 ${FUNDO_FORMULARIO_PORTA} ${FUNDO_FORMULARIO_PORTA_COMPUTADOR}`} data-testid="porta-formulario">
+      <div className={`flex min-w-0 items-center justify-center px-4 py-2 sm:p-12 ${FUNDO_FORMULARIO_PORTA} ${FUNDO_FORMULARIO_PORTA_COMPUTADOR}`} data-testid="porta-formulario">
         <div className="w-full max-w-md">
-          <div className="mb-6 flex justify-center lg:hidden">
+          <div className="mb-1 flex justify-center lg:hidden">
             <Logo href="/" />
           </div>
           {/* E176 (PUBLICO-A): a porta tem saída rotulada — volta ao site (além do logo clicável). */}
-          <Link href="/" className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-forest hover:underline" data-testid="auth-voltar-site">
+          <Link href="/" className="mb-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-forest hover:underline lg:mb-3" data-testid="auth-voltar-site">
             <span aria-hidden>‹</span> Voltar ao site
           </Link>
           <div className={CARTAO_FORMULARIO_PORTA} data-testid="porta-cartao">
@@ -459,6 +459,7 @@ export default function AuthPage() {
                   entrou(u, destinoDepoisDaEntrada(postAuthTarget(), u.novo));
                 }}
                 /* Login social só com o provedor ativado no Supabase (flags desligadas por padrão) e nunca no aplicativo. */
+                sociaisDesenhados={sociais}
                 sociais={
                   <BlocoSocial
                     sociais={sociais}
@@ -477,7 +478,7 @@ export default function AuthPage() {
                 </p>
               )}
               {/* Terciário: o fluxo antigo de senha (contas que já têm senha). */}
-              <div className="mt-6 text-center">
+              <div className="mt-1 text-center lg:mt-6">
                 <button type="button" data-testid="entrar-com-senha" onClick={() => switchMode("senha")} className="inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-4 hover:text-ink">
                   Entrar com senha
                 </button>

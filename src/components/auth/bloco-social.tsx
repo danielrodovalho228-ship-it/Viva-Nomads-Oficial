@@ -24,7 +24,7 @@ export function BlocoSocial({
   const bloco = blocoSocial(sociais);
   if (!bloco.divisor) return null;
   return (
-    <div data-testid="bloco-social" className="mt-6">
+    <div data-testid="bloco-social" className="mt-3 lg:mt-6">
       <div className="space-y-3">
         {bloco.botoes.map((p) =>
           p === "apple" ? (
@@ -37,11 +37,11 @@ export function BlocoSocial({
         )}
       </div>
       {bloco.avisoGoogle && (
-        <p data-testid="aviso-email-google" className="mt-3 text-center text-xs text-muted">
+        <p data-testid="aviso-email-google" className="mt-2 text-center text-xs text-muted lg:mt-3">
           {avisoGoogle}
         </p>
       )}
-      <div className="mt-6 flex items-center gap-3 text-xs text-muted" data-testid="divisor-ou">
+      <div className="mt-2 flex items-center gap-3 text-xs text-muted lg:mt-6" data-testid="divisor-ou">
         <span className="h-px flex-1 bg-sage-200" /> ou <span className="h-px flex-1 bg-sage-200" />
       </div>
     </div>
