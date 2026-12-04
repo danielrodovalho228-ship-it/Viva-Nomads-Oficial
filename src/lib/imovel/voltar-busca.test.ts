@@ -18,7 +18,9 @@ test("o detalhe não tem migalhas visíveis; o BreadcrumbList (com a cidade) seg
   const tela = readFileSync("src/app/(public)/imoveis/[id]/property-detail.tsx", "utf8");
   assert.doesNotMatch(tela, /aria-label="Trilha de navegação"/);
   assert.match(tela, /data-testid="voltar-resultados"/);
-  const jsonLd = readFileSync("src/components/seo/property-json-ld.tsx", "utf8");
+  // ASSERÇÃO ALTERADA (E1326, coordenador 04/12): o JSON-LD do anúncio é montado em marcacao-anuncio.ts (a trilha com a
+  // cidade continua lá; antes, dentro do componente property-json-ld.tsx).
+  const jsonLd = readFileSync("src/lib/seo/marcacao-anuncio.ts", "utf8");
   assert.match(jsonLd, /"@type": "BreadcrumbList"/);
-  assert.match(jsonLd, /name: property\.city,/);
+  assert.match(jsonLd, /name: p\.city,/);
 });
