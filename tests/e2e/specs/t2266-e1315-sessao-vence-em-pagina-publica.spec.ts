@@ -53,11 +53,14 @@ async function vencerNaProximaCarga(p: Page) {
   await p.evaluate(() => localStorage.setItem("t2266-vencer", "1"));
 }
 
-/** Navegações do quadro principal a partir de agora (a carga pedida conta como a 1.ª). */
+/**
+ * Carregamentos de DOCUMENTO do quadro principal a partir de agora (a carga pedida conta como a 1.ª). As navegações na
+ * mesma página (history/replaceState do router.refresh) não são navegação: não entram.
+ */
 function vigiarNavegacoes(p: Page): string[] {
   const nav: string[] = [];
-  p.on("framenavigated", (f) => {
-    if (f === p.mainFrame()) nav.push(new URL(f.url()).pathname + new URL(f.url()).search);
+  p.on("request", (r) => {
+    if (r.isNavigationRequest() && r.resourceType() === "document" && r.frame() === p.mainFrame()) nav.push(new URL(r.url()).pathname + new URL(r.url()).search);
   });
   return nav;
 }
