@@ -3,13 +3,24 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { safeInternalPath } from "@/lib/safe-redirect";
 import { cadastroFechado } from "@/lib/integracoes";
-import { decidirVoltaSocial } from "@/lib/auth/entrada-social";
+import {
+  CAMPOS_PERFIL_PREENCHIDO,
+  PROVEDOR_DO_APAGAMENTO,
+  contaNascidaNesteLogin,
+  decidirVoltaSocial,
+  destinoDaVoltaSocial,
+  linhaDoApagamento,
+  retirarFotoDosMetadados,
+} from "@/lib/auth/entrada-social";
 
 /**
  * Troca o código OAuth/magic-link por uma sessão e redireciona ao destino (que passa pelo proxy: papel e segundo
- * fator da equipe valem para qualquer provedor). E1308: com o cadastro fechado, a conta que acabou de nascer só pelo
- * provedor é recusada — sai a sessão e sai a conta. Erro do provedor (cadastro desligado no Auth, conta banida):
- * /auth com um aviso fixo, sem os detalhes do provedor.
+ * fator da equipe valem para qualquer provedor). E1308 (ORDEM-1758):
+ *  - a foto do provedor sai dos metadados do Auth (só nome e e-mail ficam);
+ *  - com o cadastro fechado, a conta nascida neste login pelo Google é recusada (sai a sessão); apaga-se só com o
+ *    perfil sem nada preenchido, e cada apagamento deixa uma linha de diagnóstico;
+ *  - conta nova segue pela mesma tela de intenção da entrada por código.
+ * Erro do provedor (cadastro desligado no Auth, conta banida): /auth com um aviso fixo, sem os detalhes do provedor.
  */
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -24,12 +35,28 @@ export async function GET(request: Request) {
       if (!error) {
         const { data } = await supabase.auth.getUser();
         const user = data?.user ?? null;
-        if (decidirVoltaSocial({ fechado: cadastroFechado(), user, agora: new Date() }) === "recusar-sem-conta" && user) {
-          await supabase.auth.signOut({ scope: "local" });
-          await createAdminClient()?.auth.admin.deleteUser(user.id).catch(() => null);
-          return NextResponse.redirect(`${origin}/auth?social=sem-conta`);
+        const agora = new Date();
+
+        // Só nome e e-mail: a foto do provedor não fica nos metadados do Auth.
+        const semFoto = retirarFotoDosMetadados(user?.user_metadata);
+        if (semFoto) await supabase.auth.updateUser({ data: semFoto }).catch(() => null);
+
+        const fechado = cadastroFechado();
+        let perfil: Record<string, unknown> | null | "erro" | undefined;
+        if (fechado && user && contaNascidaNesteLogin(user, agora)) {
+          const lido = await supabase.from("profiles").select(CAMPOS_PERFIL_PREENCHIDO.join(",")).eq("id", user.id).maybeSingle();
+          perfil = lido.error ? "erro" : ((lido.data as Record<string, unknown> | null) ?? null);
         }
-        return NextResponse.redirect(new URL(next, origin));
+        const volta = decidirVoltaSocial({ fechado, user, agora, perfil });
+        if (volta !== "seguir" && user) {
+          await supabase.auth.signOut({ scope: "local" });
+          if (volta === "recusar-e-apagar") {
+            const apagou = await createAdminClient()?.auth.admin.deleteUser(user.id).catch(() => null);
+            console.warn(linhaDoApagamento({ id: user.id, criadaEm: user.created_at, agora, ok: !!apagou && !apagou.error }));
+          }
+          return NextResponse.redirect(`${origin}/auth?social=sem-conta&provedor=${PROVEDOR_DO_APAGAMENTO}`);
+        }
+        return NextResponse.redirect(new URL(destinoDaVoltaSocial(next, user, agora), origin));
       }
     }
   }

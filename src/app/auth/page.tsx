@@ -16,7 +16,8 @@ import type { UserRole } from "@/lib/types";
 import { safeInternalPath } from "@/lib/safe-redirect";
 import { ATRIBUTOS_EMAIL, limparEmail } from "@/lib/login-celular";
 import { LOGIN_APPLE_ATIVO, LOGIN_GOOGLE_ATIVO } from "@/lib/flags";
-import { AVISO_EMAIL_DIFERENTE, avisoDaEntradaSocial } from "@/lib/auth/entrada-social";
+import { avisoDaEntradaSocial, avisoEmailDoProvedor, nomeDoProvedor } from "@/lib/auth/entrada-social";
+import { cadastroEstaAberto } from "./cadastro-aberto";
 import { useIsNative } from "@/lib/use-native";
 import { registrarEvento } from "@/lib/eventos/registrar";
 import { useCaptcha } from "@/components/seguranca/captcha";
@@ -60,6 +61,18 @@ export default function AuthPage() {
   const [falhas, setFalhas] = useState(0);
   // CAPTCHA (Turnstile): só aparece com NEXT_PUBLIC_TURNSTILE_SITE_KEY; o token vale uma vez.
   const captcha = useCaptcha();
+  // E1308: "Com outro e-mail, você cria uma conta nova." só com o cadastro aberto (até o servidor responder, não diz).
+  const [cadastroAberto, setCadastroAberto] = useState(false);
+  useEffect(() => {
+    if (!LOGIN_GOOGLE_ATIVO) return;
+    let vivo = true;
+    cadastroEstaAberto()
+      .then((aberto) => vivo && setCadastroAberto(aberto))
+      .catch(() => null);
+    return () => {
+      vivo = false;
+    };
+  }, []);
 
   // Sessão de 24h expirou (o AuthProvider redireciona com ?expired=1).
   // Link de indicação (?ref=CÓDIGO): segue para a conta nova criada pelo código.
@@ -73,7 +86,7 @@ export default function AuthPage() {
       setNotice("Sua sessão de 24h expirou. Entre novamente para continuar.");
     }
     // E1308: a volta do Google recusada (cadastro fechado) ou com erro do provedor.
-    const social = avisoDaEntradaSocial(params.get("social"));
+    const social = avisoDaEntradaSocial(params.get("social"), params.get("provedor"));
     if (social) setError(social);
     if (params.get("senha") === "1") setMode("senha");
     setMotivo(motivoDaEntrada(params.get("motivo")));
@@ -460,7 +473,7 @@ export default function AuthPage() {
                   </div>
                   {LOGIN_GOOGLE_ATIVO && (
                     <p data-testid="aviso-email-google" className="mt-3 text-center text-xs text-muted">
-                      {AVISO_EMAIL_DIFERENTE}
+                      {avisoEmailDoProvedor(nomeDoProvedor("google"), cadastroAberto)}
                     </p>
                   )}
                 </>
