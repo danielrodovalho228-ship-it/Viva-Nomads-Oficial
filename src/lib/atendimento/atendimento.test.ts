@@ -135,13 +135,16 @@ test("urgência da manutenção: falta de água é urgente", () => {
   assert.equal(urgenciaManutencao("ok", "urgente"), "urgente");
 });
 
+import { REGRA_CAUCAO } from "../caucao-regra.ts";
 import { FAQ, buscarFaq, respostaPara } from "./faq.ts";
 import { CATEGORIAS } from "./classificar.ts";
 
 test("FAQ: caução fala de até 3 vezes o valor mensal, direto ao proprietário (E752) — nunca 50% nem 'conta vinculada'", () => {
   const c = FAQ.find((p) => p.id === "caucao")!;
   assert.match(c.resposta, /direto ao proprietário/);
-  assert.match(c.resposta, /não recebe nem segura/);
+  // ORDEM-DUET-1826 (asserção alterada, declarada): a resposta passou ao texto do coordenador, pela constante pública;
+  // "não recebe nem segura" saiu da resposta da caução (Dúvida no PR). Exige-se agora a regra de REGRA_CAUCAO.
+  assert.ok(c.resposta.includes(REGRA_CAUCAO), "a regra vem de REGRA_CAUCAO");
   assert.match(c.resposta, /3 vezes o valor mensal/);
   for (const p of FAQ) {
     assert.doesNotMatch(p.resposta, /conta vinculada|garantia do aluguel|inquilino verificado|apartamentos/i, p.id);
