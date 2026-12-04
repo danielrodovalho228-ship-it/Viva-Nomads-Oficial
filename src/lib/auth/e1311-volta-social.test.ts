@@ -65,6 +65,7 @@ test("V2 — um destino de fora nunca é o destino da volta", async () => {
   for (const fora of ["//outro-site", "//outro-site/x", "https://outro-site", "/\\outro-site", "javascript:alert(1)"]) {
     const volta = enderecoDaVoltaSocial(SITE, fora);
     assert.ok(volta.startsWith(`${SITE}/auth/callback`), fora);
+    assert.equal(new URL(volta).searchParams.get("next"), "/dashboard", `o próprio endereço só leva caminho interno: ${fora}`);
     const destino = await voltarPor(volta);
     assert.equal(new URL(destino).origin, SITE, fora);
     assert.equal(destino, `${SITE}/dashboard`, fora);
