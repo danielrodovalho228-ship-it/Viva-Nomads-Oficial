@@ -177,7 +177,10 @@ test("D3 — a foto: a sala do acervo, sem pessoas; no telemóvel só no passo d
   assert.equal(FOTO.FOTO_DA_PORTA.src, "/media/banner-simulador.webp");
   assert.ok(!/pessoa|mulher|homem/i.test(FOTO.FOTO_DA_PORTA.alt), "o texto alternativo descreve a sala, sem pessoas");
   const t = fonteSemComentarios(ler("src/components/auth/login-por-codigo.tsx"));
-  assert.match(t, /\{foto && !enviado && \(\s*<div className="[^"]*lg:hidden[^"]*" data-testid="porta-foto-celular">/);
+  // ORDEM-DUET-1833 (asserção alterada, declarada): a classe da foto sai de classeFotoCelular (conta os botões sociais
+  // desenhados); o lg:hidden (só no telemóvel) confere-se na regra, para cada combinação.
+  assert.match(t, /\{foto && !enviado && \(\s*<div className=\{classeFotoCelular\(sociaisDesenhados\)\} data-testid="porta-foto-celular">/);
+  for (const s of [[], ["google"], ["apple"], ["google", "apple"]] as ("google" | "apple")[][]) assert.ok(FOTO.classeFotoCelular(s).split(" ").includes("lg:hidden"), `lg:hidden (${s})`);
   assert.match(pagina, /foto=\{\s*<BrandImage/);
 });
 

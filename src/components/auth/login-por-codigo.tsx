@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, CheckCircle2, Loader2, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CampoCodigo } from "@/components/auth/campo-codigo";
-import { PRIMARIO_PORTA } from "@/lib/auth/porta-visual";
+import { PRIMARIO_PORTA, classeFotoCelular } from "@/lib/auth/porta-visual";
+import type { ProvedorSocial } from "@/lib/auth/provedores-sociais";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { isValidEmail } from "@/lib/auth-errors";
@@ -52,6 +53,7 @@ export function LoginPorCodigo({
   motivo,
   sociais,
   foto,
+  sociaisDesenhados = [],
 }: {
   email: string;
   onEmail: (v: string) => void;
@@ -70,6 +72,8 @@ export function LoginPorCodigo({
   sociais?: ReactNode;
   /** E1311: a foto da sala do acervo; no telemóvel, um cartão arredondado só no passo do e-mail (no computador, a metade). */
   foto?: ReactNode;
+  /** E1314 (ORDEM-DUET-1833): os botões sociais de facto desenhados (a lista do BlocoSocial) — a foto conta com eles. */
+  sociaisDesenhados?: readonly ProvedorSocial[];
 }) {
   const captcha = useCaptcha();
   const [enviadoEm, setEnviadoEm] = useState<number | null>(null);
@@ -272,11 +276,11 @@ export function LoginPorCodigo({
         </button>
       )}
       {foto && !enviado && (
-        <div className="mb-6 aspect-[16/10] overflow-hidden rounded-xl lg:hidden" data-testid="porta-foto-celular">
+        <div className={classeFotoCelular(sociaisDesenhados)} data-testid="porta-foto-celular">
           {foto}
         </div>
       )}
-      <h1 className="mt-6 font-title text-2xl font-semibold text-ink">{enviado ? "Digite o código" : "Entre ou crie sua conta"}</h1>
+      <h1 className="mt-2 font-title text-2xl font-semibold text-ink first:mt-0 lg:mt-6 lg:first:mt-6">{enviado ? "Digite o código" : "Entre ou crie sua conta"}</h1>
       {motivo && !enviado && (
         <p className="mt-2 text-sm font-medium text-ink" data-testid="entrada-motivo">
           {motivo}
@@ -287,9 +291,9 @@ export function LoginPorCodigo({
       {!enviado ? (
         <>
         {sociais}
-        <form onSubmit={pedirCodigo} method="post" className="mt-6 space-y-4">
+        <form onSubmit={pedirCodigo} method="post" className="mt-2 space-y-2 lg:mt-6 lg:space-y-4">
           <div>
-            <label htmlFor="entrada-email" className="mb-2 block text-sm font-medium text-ink" data-testid="rotulo-email">
+            <label htmlFor="entrada-email" className="mb-1 block text-sm font-medium text-ink lg:mb-2" data-testid="rotulo-email">
               E-mail
             </label>
             <div className="flex items-center gap-3 rounded-xl border border-sage-200 bg-white px-4 py-3 focus-within:border-sage">
@@ -335,7 +339,7 @@ export function LoginPorCodigo({
         </form>
         </>
       ) : (
-        <form onSubmit={conferir} method="post" className="mt-6 space-y-4">
+        <form onSubmit={conferir} method="post" className="mt-2 space-y-2 lg:mt-6 lg:space-y-4">
           {maisNovo && (
             <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-ink" data-testid="codigo-mais-novo">
               {MSG_CODIGO_MAIS_NOVO_NOUTRA_ABA}
@@ -375,7 +379,7 @@ export function LoginPorCodigo({
             Reenviar código
           </button>
           {espera > 0 && (
-            <p className="-mt-3 text-center text-xs text-muted" data-testid="reenvio-espera">
+            <p className="-mt-2 text-center text-xs text-muted lg:-mt-3" data-testid="reenvio-espera">
               {textoEsperaReenvio(espera)}
             </p>
           )}
