@@ -198,6 +198,7 @@ test("E3 o servidor escreve garantias_aceitas e accepts_insurance pela regra, e 
   assert.equal((acoes.match(/garantias_aceitas: garantiasAceitasParaGravar\(input\.garantiasAceitas\)/g) ?? []).length, 2);
   assert.equal((acoes.match(/accepts_insurance: aceitaSeguroParaGravar\(input\.acceptsInsurance\)/g) ?? []).length, 2);
   assert.equal((acoes.match(/recusaDasRespostas\(\{/g) ?? []).length, 2, "createProperty e updateProperty");
+  assert.equal((acoes.match(/if \(semRespostas\) return \{ ok: false,/g) ?? []).length, 2, "a recusa devolve o erro nos dois");
 });
 
 test("E4 o selo do seguro, a busca e os alertas: o selo pede a flag; a parcelada sai do filtro e dos alertas", () => {
