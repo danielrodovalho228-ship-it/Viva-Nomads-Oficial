@@ -272,11 +272,11 @@ export function LoginPorCodigo({
         </button>
       )}
       {foto && !enviado && (
-        <div className="mb-6 aspect-[16/10] overflow-hidden rounded-xl lg:hidden" data-testid="porta-foto-celular">
+        <div className="mb-2 aspect-[16/10] max-h-[max(0px,calc(100svh-38rem))] w-full overflow-hidden rounded-xl lg:hidden" data-testid="porta-foto-celular">
           {foto}
         </div>
       )}
-      <h1 className="mt-6 font-title text-2xl font-semibold text-ink">{enviado ? "Digite o código" : "Entre ou crie sua conta"}</h1>
+      <h1 className="mt-2 font-title text-2xl font-semibold text-ink first:mt-0 lg:mt-6 lg:first:mt-6">{enviado ? "Digite o código" : "Entre ou crie sua conta"}</h1>
       {motivo && !enviado && (
         <p className="mt-2 text-sm font-medium text-ink" data-testid="entrada-motivo">
           {motivo}
@@ -287,9 +287,9 @@ export function LoginPorCodigo({
       {!enviado ? (
         <>
         {sociais}
-        <form onSubmit={pedirCodigo} method="post" className="mt-6 space-y-4">
+        <form onSubmit={pedirCodigo} method="post" className="mt-2 space-y-2 lg:mt-6 lg:space-y-4">
           <div>
-            <label htmlFor="entrada-email" className="mb-2 block text-sm font-medium text-ink" data-testid="rotulo-email">
+            <label htmlFor="entrada-email" className="mb-1 block text-sm font-medium text-ink lg:mb-2" data-testid="rotulo-email">
               E-mail
             </label>
             <div className="flex items-center gap-3 rounded-xl border border-sage-200 bg-white px-4 py-3 focus-within:border-sage">
@@ -335,7 +335,7 @@ export function LoginPorCodigo({
         </form>
         </>
       ) : (
-        <form onSubmit={conferir} method="post" className="mt-6 space-y-4">
+        <form onSubmit={conferir} method="post" className="mt-2 space-y-2 lg:mt-6 lg:space-y-4">
           {maisNovo && (
             <p role="status" className="rounded-lg bg-amber-50 px-3 py-2 text-sm text-ink" data-testid="codigo-mais-novo">
               {MSG_CODIGO_MAIS_NOVO_NOUTRA_ABA}
@@ -375,7 +375,7 @@ export function LoginPorCodigo({
             Reenviar código
           </button>
           {espera > 0 && (
-            <p className="-mt-3 text-center text-xs text-muted" data-testid="reenvio-espera">
+            <p className="-mt-2 text-center text-xs text-muted lg:-mt-3" data-testid="reenvio-espera">
               {textoEsperaReenvio(espera)}
             </p>
           )}
