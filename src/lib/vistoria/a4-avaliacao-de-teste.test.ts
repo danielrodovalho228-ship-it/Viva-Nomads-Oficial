@@ -22,14 +22,29 @@ const laudo = conteudoLaudo({
 const rotulosDoQuadro = laudo.quadro!.map(([r]) => r);
 const secoesDoCorpo = laudo.corpo.filter((l) => l === l.toUpperCase() && /[A-Z]/.test(l));
 
-test("A4: os passos da avaliação de teste, na ordem do processo", () => {
+test("A4: os três passos da avaliação de teste, à letra (aprovados pelo coordenador, 04/12)", () => {
   assert.equal(TITULO_AVALIACAO_TESTE, "Como é a avaliação de teste");
-  assert.equal(PASSOS_AVALIACAO_TESTE.length, 4);
-  assert.match(PASSOS_AVALIACAO_TESTE[0], /pedido de credenciamento/);
-  assert.match(PASSOS_AVALIACAO_TESTE[1], /imóvel de teste/);
-  assert.match(PASSOS_AVALIACAO_TESTE[2], /checklist da Viva/);
-  assert.match(PASSOS_AVALIACAO_TESTE[3], /revis/);
-  assert.match(PASSOS_AVALIACAO_TESTE[3], /ativo/);
+  assert.deepEqual(
+    [...PASSOS_AVALIACAO_TESTE],
+    [
+      "Depois da aprovação, a Viva marca a sua avaliação de teste num imóvel de teste.",
+      "Você faz a avaliação pelo checklist da Viva e emite o laudo pelo modelo da Viva, como numa avaliação real.",
+      "A Viva revisa a avaliação. Depois da revisão, com a identidade verificada, você fica ativo e aparece na lista de avaliadores da sua cidade.",
+    ],
+  );
+});
+
+test("A4: as linhas do laudo, à letra (aprovadas pelo coordenador, 04/12; 'hash' fica)", () => {
+  assert.deepEqual(
+    O_QUE_O_LAUDO_TRAZ.map((l) => l.texto),
+    [
+      "O imóvel e a cidade, a data da visita e você, pelo nome curto e o número de credenciado.",
+      "O resultado (aprovado, com ressalvas ou reprovado) e o nível que o imóvel sustenta.",
+      "O resumo por grupo do checklist e os itens não conformes, com a sua observação.",
+      "A exposição ao ruído e a internet medida na visita.",
+      "O próximo passo do proprietário e a sua assinatura. A Viva guarda o registro, com número e hash.",
+    ],
+  );
 });
 
 test("A4: cada linha de 'O que o laudo traz' existe no modelo do laudo (nada inventado)", () => {
@@ -58,6 +73,12 @@ test("A4: a página de credenciamento mostra o bloco, entre 'Como é pago' e a f
   const i = (s: string) => p.indexOf(s);
   assert.ok(i('data-testid="recrutamento-teste"') > i('data-testid="recrutamento-pagamento"'));
   assert.ok(i('data-testid="recrutamento-teste"') < i('data-testid="recrutamento-faixa"'));
-  assert.match(p, /PASSOS_AVALIACAO_TESTE\.map/);
-  assert.match(p, /O_QUE_O_LAUDO_TRAZ\.map/);
+  // Dois títulos (acerto 1 do coordenador): cada um por cima da sua lista.
+  const bloco = p.slice(i('data-testid="recrutamento-teste"'), i('data-testid="recrutamento-faixa"'));
+  const t1 = bloco.indexOf("{TITULO_AVALIACAO_TESTE}");
+  const l1 = bloco.indexOf("PASSOS_AVALIACAO_TESTE.map");
+  const t2 = bloco.indexOf("{TITULO_LAUDO}");
+  const l2 = bloco.indexOf("O_QUE_O_LAUDO_TRAZ.map");
+  assert.ok(t1 >= 0 && t1 < l1 && l1 < t2 && t2 < l2, "título dos passos > passos > título do laudo > linhas do laudo");
+  assert.equal((bloco.match(/<h2\b/g) ?? []).length, 2);
 });
