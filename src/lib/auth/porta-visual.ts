@@ -24,3 +24,12 @@ export const VEU_BASE_PORTA = "max-w-md rounded-xl bg-night/65 p-6";
 /** Lado do formulário: fundo clean (E166; antes, areia) com o formulário num cartão branco, em vez do branco vazio. */
 export const FUNDO_FORMULARIO_PORTA = "bg-surface-2";
 export const CARTAO_FORMULARIO_PORTA = "rounded-xl border border-line bg-white p-6 sm:p-8";
+
+/**
+ * E1311 (ORDEM-DUET-1775/1787) — a foto da porta: a sala do acervo, sem pessoas (public/media/README.md: "interior amplo
+ * sem pessoas"). No computador, a metade esquerda; no telemóvel, um cartão arredondado só no passo do e-mail.
+ */
+export const FOTO_DA_PORTA = {
+  src: "/media/banner-simulador.webp",
+  alt: "Sala ampla e mobiliada, com sofá e paredes de madeira, pronta para morar",
+} as const;

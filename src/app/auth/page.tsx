@@ -29,7 +29,7 @@ import { BlocoSocial } from "@/components/auth/bloco-social";
 import { provedoresSociais } from "@/lib/auth/provedores-sociais";
 import { chaveFalhas, exigeCaptchaPorFalhas, lerFalhas, segundosRestantes } from "@/lib/seguranca/tentativas-login";
 import { destinoDepoisDaEntrada, motivoDaEntradaComDestino } from "@/lib/auth/entrada";
-import { CARTAO_FORMULARIO_PORTA, FUNDO_FORMULARIO_PORTA, PRIMARIO_PORTA, VEU_BASE_PORTA, VEU_TOPO_PORTA } from "@/lib/auth/porta-visual";
+import { CARTAO_FORMULARIO_PORTA, FOTO_DA_PORTA, FUNDO_FORMULARIO_PORTA, PRIMARIO_PORTA, VEU_BASE_PORTA, VEU_TOPO_PORTA } from "@/lib/auth/porta-visual";
 
 /**
  * Prompt 49 — entrada única: "entrada" (e-mail + código; entra E cria conta) é a tela padrão. "senha" é o
@@ -399,10 +399,10 @@ export default function AuthPage() {
     <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
       {/* Lado da marca — foto distinta para login e cadastro (plano C1/C2) */}
       <div className="relative hidden overflow-hidden lg:block">
-        {/* Fase 2.3 — imagem lateral serena (vertical), só em >= 1024px. */}
+        {/* E1311 (ORDEM-DUET-1775): a sala do acervo, sem pessoas; a metade esquerda só em >= 1024px. */}
         <BrandImage
-          src="/media/auth-lateral.webp"
-          alt="Pessoa relaxando junto à janela em um imóvel mobiliado e tranquilo"
+          src={FOTO_DA_PORTA.src}
+          alt={FOTO_DA_PORTA.alt}
           rounded="rounded-none"
           sizes="50vw"
           priority
@@ -458,13 +458,18 @@ export default function AuthPage() {
                   if (u.novo) registrarEvento("concluir_cadastro", { caminho: CAMINHO_DA_ENTRADA_POR_CODIGO });
                   entrou(u, destinoDepoisDaEntrada(postAuthTarget(), u.novo));
                 }}
-              />
-              {/* Login social só com o provedor ativado no Supabase (flags desligadas por padrão) e nunca no aplicativo. */}
-              <BlocoSocial
-                sociais={sociais}
-                ocupado={loading}
-                aoEscolher={(p) => handleSocial(p)}
-                avisoGoogle={avisoEmailDoProvedor(nomeDoProvedor("google"), cadastroAberto)}
+                /* Login social só com o provedor ativado no Supabase (flags desligadas por padrão) e nunca no aplicativo. */
+                sociais={
+                  <BlocoSocial
+                    sociais={sociais}
+                    ocupado={loading}
+                    aoEscolher={(p) => handleSocial(p)}
+                    avisoGoogle={avisoEmailDoProvedor(nomeDoProvedor("google"), cadastroAberto)}
+                  />
+                }
+                foto={
+                  <BrandImage src={FOTO_DA_PORTA.src} alt={FOTO_DA_PORTA.alt} rounded="rounded-2xl" sizes="(min-width: 1024px) 1px, 100vw" treat={false} className="h-full w-full" />
+                }
               />
               {error && (
                 <p role="alert" data-testid="auth-erro" className="mt-4 text-sm text-red-600">

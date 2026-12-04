@@ -176,7 +176,7 @@ test("T2 — a página: aviso junto do botão com o provedor; a frase da conta n
   const pagina = ler("src/app/auth/page.tsx");
   // E1311: o botão e o aviso moram em src/components/auth/bloco-social.tsx; a página passa o texto do aviso.
   const bloco = ler("src/components/auth/bloco-social.tsx");
-  const botao = bloco.indexOf("Continuar com Google");
+  const botao = bloco.indexOf("{ROTULO_GOOGLE}");
   const aviso = bloco.indexOf("{avisoGoogle}");
   assert.ok(botao > 0 && aviso > botao, "o aviso fica junto do botão do Google");
   assert.match(bloco.slice(aviso - 200, aviso), /bloco\.avisoGoogle && \(/, "só aparece com o botão do Google (flag ligada e fora do aplicativo)");

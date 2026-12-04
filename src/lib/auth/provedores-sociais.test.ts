@@ -14,8 +14,8 @@ test("flag da Apple desligada: a lista é a de hoje (só o Google quando ele est
   assert.deepEqual(provedoresSociais({ google: false, apple: false }), []);
 });
 
-test("flag da Apple ligada: a Apple aparece e vem primeiro", () => {
-  assert.deepEqual(provedoresSociais({ google: true, apple: true }), ["apple", "google"]);
+test("flag da Apple ligada: a Apple aparece, logo abaixo do Google (E1311, matriz V1)", () => {
+  assert.deepEqual(provedoresSociais({ google: true, apple: true }), ["google", "apple"]);
   assert.deepEqual(provedoresSociais({ google: false, apple: true }), ["apple"]);
 });
 
@@ -35,7 +35,7 @@ test("a entrada usa a lista pura e o botão da Apple; o clique continua travado 
   assert.match(pagina, /if \(provedor === "google" \? !LOGIN_GOOGLE_ATIVO : !LOGIN_APPLE_ATIVO\) return;/);
   assert.ok(!/Continuar com Apple/.test(pagina), "o texto antigo (sem o artigo) saiu");
   // E1311: o botão do Google leva o "G" oficial em vez do globo; o texto não mudou.
-  assert.match(bloco, /<LogoGoogle \/> Continuar com Google/);
+  assert.match(bloco, /<LogoGoogle \/> \{ROTULO_GOOGLE\}/);
 });
 
 test("botão da Apple: preto (variante night), maçã sem biblioteca de ícones, texto localizado oficial", () => {

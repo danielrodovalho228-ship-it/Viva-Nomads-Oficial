@@ -20,7 +20,7 @@ test("B1 — a lista: no aplicativo, nenhum botão social, com as duas flags lig
   assert.deepEqual(provedoresSociais({ google: true, apple: true, noApp: true }), []);
   assert.deepEqual(provedoresSociais({ google: true, apple: false, noApp: true }), []);
   assert.deepEqual(provedoresSociais({ google: false, apple: true, noApp: true }), []);
-  assert.deepEqual(provedoresSociais({ google: true, apple: true, noApp: false }), ["apple", "google"]);
+  assert.deepEqual(provedoresSociais({ google: true, apple: true, noApp: false }), ["google", "apple"]);
   assert.deepEqual(provedoresSociais({ google: true, apple: false, noApp: false }), ["google"]);
 });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, CheckCircle2, Loader2, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CampoCodigo } from "@/components/auth/campo-codigo";
@@ -50,6 +50,8 @@ export function LoginPorCodigo({
   onEntrou,
   indicacao,
   motivo,
+  sociais,
+  foto,
 }: {
   email: string;
   onEmail: (v: string) => void;
@@ -61,6 +63,13 @@ export function LoginPorCodigo({
   indicacao?: string;
   /** Por que a conta é pedida agora (momento de valor), ex.: "Para enviar seu pedido, entre com seu e-mail". */
   motivo?: string | null;
+  /**
+   * E1311 (matriz V1): o bloco do login social (Google → Apple → "ou"), desenhado entre o título e o e-mail, só no
+   * passo do e-mail. A página monta-o (ela sabe as flags e o aplicativo).
+   */
+  sociais?: ReactNode;
+  /** E1311: a foto da sala do acervo; no telemóvel, um cartão arredondado só no passo do e-mail (no computador, a metade). */
+  foto?: ReactNode;
 }) {
   const captcha = useCaptcha();
   const [enviadoEm, setEnviadoEm] = useState<number | null>(null);
@@ -262,19 +271,22 @@ export function LoginPorCodigo({
           <ArrowLeft className="h-4 w-4" /> Voltar
         </button>
       )}
+      {foto && !enviado && (
+        <div className="mb-6 aspect-[16/10] overflow-hidden rounded-2xl lg:hidden" data-testid="porta-foto-celular">
+          {foto}
+        </div>
+      )}
       <h1 className="mt-6 font-title text-2xl font-semibold text-ink">{enviado ? "Digite o código" : "Entre ou crie sua conta"}</h1>
       {motivo && !enviado && (
         <p className="mt-2 text-sm font-medium text-ink" data-testid="entrada-motivo">
           {motivo}
         </p>
       )}
-      <p className="mt-2 text-sm text-muted">
-        {enviado
-          ? `Enviamos um código de ${TAMANHO_CODIGO} dígitos para ${email.trim()}.`
-          : `Sem senha: enviamos um código de ${TAMANHO_CODIGO} dígitos para o seu e-mail. Se ainda não tem conta, ela é criada aqui.`}
-      </p>
+      {enviado && <p className="mt-2 text-sm text-muted">{`Enviamos um código de ${TAMANHO_CODIGO} dígitos para ${email.trim()}.`}</p>}
 
       {!enviado ? (
+        <>
+        {sociais}
         <form onSubmit={pedirCodigo} method="post" className="mt-6 space-y-4">
           <div className="flex items-center gap-3 rounded-xl border border-sage-200 bg-white px-4 py-3 focus-within:border-sage">
             <Mail className="h-4 w-4 shrink-0 text-muted" aria-hidden />
@@ -301,6 +313,9 @@ export function LoginPorCodigo({
             {carregando && <Loader2 className="h-4 w-4 animate-spin" />}
             Continuar
           </Button>
+          <p className="text-sm text-muted" data-testid="nota-sem-senha">
+            {`Sem senha: enviamos um código de ${TAMANHO_CODIGO} dígitos para o seu e-mail. Se ainda não tem conta, ela é criada aqui.`}
+          </p>
           <p className="text-xs text-muted">
             Ao continuar, você aceita os{" "}
             <a href="/termos" target="_blank" className="font-medium text-forest underline">
@@ -313,6 +328,7 @@ export function LoginPorCodigo({
             .
           </p>
         </form>
+        </>
       ) : (
         <form onSubmit={conferir} method="post" className="mt-6 space-y-4">
           {maisNovo && (
