@@ -247,3 +247,10 @@ test("V1-pílula — os botões sociais são pílulas (rounded-full), como nos m
     assert.match(s, /<Button [^>]*className="w-full rounded-full"/, arq);
   }
 });
+
+/* ORDEM-DUET-1807 — delta final: o Continuar do passo do e-mail em pílula, com o mesmo raio dos botões sociais por cima. */
+test("V1-pílula (ORDEM-1807) — o Continuar do passo do e-mail é pílula, como os botões sociais", () => {
+  const s = fonteSemComentarios(readFileSync(new URL("../../components/auth/login-por-codigo.tsx", import.meta.url), "utf8"));
+  const botao = s.slice(s.lastIndexOf("<Button", s.indexOf('data-testid="entrada-continuar"')), s.indexOf(">", s.indexOf('data-testid="entrada-continuar"')));
+  assert.match(botao, /className=\{`w-full rounded-full \$\{PRIMARIO_PORTA\}`\}/);
+});
