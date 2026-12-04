@@ -77,8 +77,12 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       await expect(page.getByTestId("inicio-dono-foto")).toHaveCount(0);
       const passos = bloco.getByTestId("inicio-dono-passos").locator("li");
       await expect(passos).toHaveCount(4);
-      for (const [i, t] of ["Endereço e dados do imóvel", "Fotos do imóvel", "Valor mensal", "Publicar"].entries()) await expect(passos.nth(i)).toContainText(t);
-      await expect(passos.nth(1)).toContainText("Mínimo de 8, de dia e na horizontal.");
+      // RI2 (asserção alterada): a ordem do assistente — as fotos primeiro.
+      for (const [i, t] of ["Fotos do imóvel", "Endereço e dados do imóvel", "Valor mensal", "Publicar"].entries()) await expect(passos.nth(i)).toContainText(t);
+      await expect(passos.nth(0)).toContainText("Mínimo de 8, de dia e na horizontal.");
+      // RI1: sem rascunho, nada está "Em andamento"; o primeiro passo é "Não iniciado".
+      await expect(passos.nth(0)).toContainText("Não iniciado");
+      await expect(bloco.getByTestId("inicio-dono-passos")).not.toContainText("Em andamento");
       // Um guia só: nada de checklist do dono à parte.
       await expect(page.locator('[data-testid="checklist-ativacao"]')).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);

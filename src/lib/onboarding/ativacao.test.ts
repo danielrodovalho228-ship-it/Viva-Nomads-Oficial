@@ -32,9 +32,10 @@ test("morador: perfil, salvar e primeiro pedido; a frase fixa do pedido; some qu
   assert.ok(feito.itens.every((i) => i.acao === null), "item feito não tem ação");
 });
 
-test("proprietário: dados, fotos, valor, publicar; publicado marca tudo", () => {
+test("proprietário: fotos, dados, valor, publicar (RI2: a ordem do assistente); publicado marca tudo", () => {
   const c = checklistProprietario({ ...nova, imoveis: 1, rascunhoComDados: true });
-  assert.deepEqual(c.itens.map((i) => [i.id, i.feito]), [["dados", true], ["fotos", false], ["valor", false], ["publicar", false]]);
+  // ASSERÇÃO ALTERADA (RI2): fotos antes do endereço, como no assistente.
+  assert.deepEqual(c.itens.map((i) => [i.id, i.feito]), [["fotos", false], ["dados", true], ["valor", false], ["publicar", false]]);
   assert.match(c.itens[2].detalhe!, /taxa da faixa em reais/);
   assert.equal(checklistProprietario({ ...nova, imoveis: 1, imoveisAtivos: 1 }).ativado, true);
 });
