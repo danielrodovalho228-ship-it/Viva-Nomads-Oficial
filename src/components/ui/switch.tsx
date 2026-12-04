@@ -33,7 +33,7 @@ export function Switch({
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label={label}
+      aria-label={label?.replace(/^Avisos por /, "")}
       data-testid={testId}
       disabled={disabled}
       onClick={() => !disabled && onChange(!checked)}
