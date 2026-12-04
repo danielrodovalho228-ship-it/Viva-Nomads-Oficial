@@ -41,6 +41,7 @@ for (const largura of [390, 1280] as const) {
       await page.goto(p.caminho, { waitUntil: "networkidle" });
       await expect(page.locator("main")).toBeVisible();
       const n = await palavrasVisiveis(page);
+      console.log(`PALAVRAS ${p.caminho} ${largura} = ${n}`);
       test.info().annotations.push({ type: "palavras", description: String(n) });
       expect(n, `${p.caminho} a ${largura} px tem ${n} palavras visíveis`).toBeLessThanOrEqual(p.meta);
     });
