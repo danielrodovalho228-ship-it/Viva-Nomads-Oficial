@@ -192,3 +192,58 @@ test("A4/P1 — os textos na redação ajustada do coordenador (ORDEM-DUET-1791)
   assert.equal(MOTIVOS_PELO_DESTINO.credenciamento, "Para pedir o credenciamento de avaliador, entre na sua conta. Depois, você vai direto ao pedido de credenciamento.");
   assert.equal(MOTIVOS_PELO_DESTINO.ajudaParaPublicar, "Para pedir ajuda para publicar, entre na sua conta. Depois, você vai direto ao formulário “Publicamos para você”.");
 });
+
+/* ORDEM-DUET-1796 — o lote da V1 da Pista 3 (13h23 UTC): D2, D3, M2, M6 e as pílulas. */
+
+test("V1-D2 — as caixas têm três estados distintos (vazia / ativa / cheia), mesmo sem foco", async () => {
+  const m = (await import("./caixas-codigo.ts")) as unknown as Record<string, unknown>;
+  const estado = m.estadoDaCaixa as ((codigo: string, i: number) => string) | undefined;
+  const classe = m.CLASSE_DA_CAIXA as Record<string, string> | undefined;
+  assert.equal(typeof estado, "function", "falta estadoDaCaixa");
+  assert.deepEqual(Array.from({ length: TAMANHO_CODIGO }, (_, i) => estado!("12", i)), ["cheia", "cheia", "ativa", ...Array(TAMANHO_CODIGO - 3).fill("vazia")]);
+  assert.equal(estado!("1".repeat(TAMANHO_CODIGO), TAMANHO_CODIGO - 1), "cheia", "o código cheio: a última caixa é cheia");
+  assert.ok(classe, "falta CLASSE_DA_CAIXA");
+  const [v, a, c] = [classe!.vazia, classe!.ativa, classe!.cheia];
+  assert.equal(new Set([v, a, c]).size, 3);
+  // Sem foco, a cheia já se distingue da vazia: borda e fundo diferentes, não só a cor do foco.
+  const semFoco = (s: string) => s.split(/\s+/).filter((k) => !k.includes("focus")).sort().join(" ");
+  assert.notEqual(semFoco(c), semFoco(v));
+  assert.match(c, /\bbg-sage-100\b/);
+  assert.match(a, /group-focus-within:ring-2/);
+  const comp = fonteSemComentarios(readFileSync(new URL("../../components/auth/campo-codigo.tsx", import.meta.url), "utf8"));
+  assert.match(comp, /CLASSE_DA_CAIXA\[estadoDaCaixa\(codigo, i\)\]/);
+  assert.match(comp, /data-estado=\{estadoDaCaixa\(codigo, i\)\}/);
+});
+
+test("V1-D3 — sem o contorno quadrado à volta das seis caixas: o foco aparece na caixa ativa", () => {
+  const comp = fonteSemComentarios(readFileSync(new URL("../../components/auth/campo-codigo.tsx", import.meta.url), "utf8"));
+  const input = comp.slice(comp.indexOf("<input"), comp.indexOf("/>", comp.indexOf("<input")));
+  assert.match(input, /className="[^"]*\bfoco-na-barra\b/);
+  const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf8");
+  assert.match(css, /input\.foco-na-barra:focus-visible \{\s*outline: none;/);
+});
+
+test("V1-M2 — no computador, formulário sobre branco liso: sem cartão nem borda (o telemóvel fica como está)", () => {
+  const f = FOTO as unknown as Record<string, string>;
+  assert.match(f.CARTAO_FORMULARIO_PORTA, /\blg:border-0\b/);
+  assert.match(f.CARTAO_FORMULARIO_PORTA, /\blg:rounded-none\b/);
+  assert.match(f.CARTAO_FORMULARIO_PORTA, /\blg:p-0\b/);
+  assert.equal(f.FUNDO_FORMULARIO_PORTA_COMPUTADOR, "lg:bg-white");
+  const pag = fonteSemComentarios(readFileSync(new URL("../../app/auth/page.tsx", import.meta.url), "utf8"));
+  assert.match(pag, /\$\{FUNDO_FORMULARIO_PORTA\} \$\{FUNDO_FORMULARIO_PORTA_COMPUTADOR\}/);
+});
+
+test("V1-M6 — o rótulo visível \"E-mail\" sobre o campo, ligado a ele", () => {
+  const comp = fonteSemComentarios(readFileSync(new URL("../../components/auth/login-por-codigo.tsx", import.meta.url), "utf8"));
+  const form = comp.slice(comp.indexOf("<form onSubmit={pedirCodigo}"), comp.indexOf('data-testid="entrada-continuar"'));
+  assert.match(form, /<label htmlFor="entrada-email" className="[^"]*" data-testid="rotulo-email">\s*E-mail\s*<\/label>/);
+  assert.match(form, /id="entrada-email"/);
+  assert.ok(form.indexOf('htmlFor="entrada-email"') < form.indexOf('id="entrada-email"'), "o rótulo vem antes do campo");
+});
+
+test("V1-pílula — os botões sociais são pílulas (rounded-full), como nos mockups", () => {
+  for (const arq of ["bloco-social.tsx", "botao-apple.tsx"]) {
+    const s = fonteSemComentarios(readFileSync(new URL(`../../components/auth/${arq}`, import.meta.url), "utf8"));
+    assert.match(s, /<Button [^>]*className="w-full rounded-full"/, arq);
+  }
+});
