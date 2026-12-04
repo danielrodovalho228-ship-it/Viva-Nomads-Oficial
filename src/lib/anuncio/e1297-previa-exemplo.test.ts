@@ -44,7 +44,10 @@ test("P1 — os 15 exemplos: título com a marca e descrição de partilha 'Anú
     const d = descricaoPartilhaImovel(p, marcado);
     assert.ok(d.startsWith("Anúncio de exemplo. Imóvel mobiliado em "), `${p.id}: ${d}`);
     assert.ok(d.length <= LIMITE_META, `${p.id}: ${d.length} caracteres`);
-  }
+  }  // Bairro longo: a marca não pode empurrar a descrição para lá dos 155.
+  const longo = { ...SAMPLE_PROPERTIES[0], neighborhood: "Jardim das Palmeiras do Parque Residencial Universitário Norte" };
+  const d = descricaoPartilhaImovel(longo, true);
+  assert.ok(d.startsWith("Anúncio de exemplo. ") && d.length <= LIMITE_META, `${d.length}: ${d}`);
 });
 
 test("P2 — o anúncio real (id UUID, dono real): nenhuma marca", () => {
