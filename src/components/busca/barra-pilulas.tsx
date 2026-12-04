@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpDown, Award, CalendarDays, Home, Map as IconeMapa, MapPin, SlidersHorizontal, Wallet } from "lucide-react";
 import { Chip } from "@/components/ui/chip";
 import { CampoData } from "@/components/ui/campo-data";
-import { OPCOES_PRECO, OPCOES_TIPO, type FiltrosPainel } from "@/lib/busca/painel-filtros";
+import { OPCOES_ESTADIA, OPCOES_PRECO, OPCOES_TIPO, type FiltrosPainel } from "@/lib/busca/painel-filtros";
 import { ROTULO_PILULA, valorDaPilula, type IdPilula } from "@/lib/busca/pilulas";
 import { facetaUnica } from "@/lib/busca/facetas";
 import { NIVEIS, ROTULO_NIVEL, type Nivel } from "@/config/niveis";
@@ -63,7 +63,7 @@ export function BarraPilulas(p: {
   const f = p.filtros;
   const rotuloOrdem = p.opcoesOrdem.find(([v]) => v === p.ordem)?.[1] ?? null;
   const valor = (id: IdPilula) => valorDaPilula(id, f, { local: p.local, perto: p.perto, ateMin: p.ateMin, ordem: p.ordem === "relevance" ? null : rotuloOrdem });
-  const alterna = <K extends "maxPrice" | "tipo">(k: K, v: FiltrosPainel[K], vazio: FiltrosPainel[K]) => p.aplicar({ ...f, [k]: f[k] === v ? vazio : v });
+  const alterna = <K extends "maxPrice" | "tipo" | "periodo">(k: K, v: FiltrosPainel[K], vazio: FiltrosPainel[K]) => p.aplicar({ ...f, [k]: f[k] === v ? vazio : v });
   const porNivel = Object.fromEntries(NIVEIS.map((v) => [v, p.contar({ ...f, nivelMin: v })])) as Record<Nivel, number>;
   const nivel = grupoNivel(porNivel, f.nivelMin ?? "");
   // E452: painel do Nível aberto numa busca que ficou sem nível (filtros mudaram) fecha — nunca um painel sem opções.
@@ -154,7 +154,18 @@ export function BarraPilulas(p: {
                   {ROTULO_DATAS_FLEXIVEIS}
                 </label>
               )}
-              {/* E105: o período da estadia mora só na folha "Mais filtros" (seção Estadia) — um lugar só. */}
+              {/* I1 (opção (a) do coordenador): a busca pede o período inteiro — a entrada e por quanto tempo. A duração mora SÓ
+                  aqui (saiu da folha "Mais filtros", regra E105 de um sítio só). O mesmo estado (f.periodo), o mesmo ?periodo=
+                  no endereço e a mesma conta de ocupação do E1298 (estadiaConferida → passaBloqueios). */}
+              <div>
+                <p className="text-sm font-semibold text-ink">Por quanto tempo?</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {OPCOES_ESTADIA.map((o) => {
+                    const fc = facetaUnica(p.contar, f, "periodo", o.valor);
+                    return opcao(String(o.valor), f.periodo === o.valor, fc.n, fc.desabilitado, () => alterna("periodo", o.valor, 0), o.rotulo, `pilula-datas-estadia-${o.valor}`);
+                  })}
+                </div>
+              </div>
               {p.painelMoradores}
             </div>
           )}

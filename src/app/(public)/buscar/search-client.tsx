@@ -189,7 +189,7 @@ export function SearchClient({
     if (num("adultos") >= 1) setAdults(Math.min(16, num("adultos")));
     if (num("criancas") >= 1) setChildren(Math.min(10, num("criancas")));
     // Período: novos valores (60/120/180 = 1–2/3–4/5–6 meses) + legado do hero
-    // (30/90 → mapeados) — A3: a URL reflete no controle "Período da estadia".
+    // (30/90 → mapeados) — A3: a URL reflete na duração da pílula Datas (I1).
     const per = num("periodo");
     const perMap: Record<number, number> = { 30: 60, 60: 60, 90: 120, 120: 120, 180: 180 };
     if (perMap[per]) setMaxPeriod(perMap[per]);
@@ -561,12 +561,12 @@ export function SearchClient({
     comodidades.length;
 
   // Filtros que vivem só na folha (fora da faixa do computador), para o contador do botão "Mais filtros". E82-A: sem a
-  // fileira de chips ativos, Estadia e Pronto para Morar (só na folha) também acendem a pílula.
+  // fileira de chips ativos, Pronto para Morar (só na folha) também acende a pílula. I1: a Estadia saiu da folha (mora na
+  // pílula Datas, que acende com ela) e não conta aqui.
   const secundariosAtivos =
     // E105: Tipo, Preço e Nível têm pílula própria e não entram aqui (só o que mora na folha conta).
     (garantia ? 1 : 0) +
     (minBedrooms ? 1 : 0) +
-    (maxPeriod ? 1 : 0) +
     (internetMin || soInternetMedida ? 1 : 0) +
     (niveis.length ? 1 : 0) + // E573: o grupo "Nível" mora na folha
     [readyToLiveOnly, homeOfficeOnly, petsOnly, invoiceOnly, operatedOnly, negociaOnly, silenciosoOnly, contasOnly, precoJustoOnly].filter(Boolean).length +

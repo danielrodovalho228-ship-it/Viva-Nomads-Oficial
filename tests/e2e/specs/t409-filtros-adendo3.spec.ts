@@ -85,9 +85,6 @@ test.describe("T409 — Adendo 3 ao FILTROS-B: auditoria dos filtros (E39–E43)
     await expect.poll(() => total(page), { timeout: 30_000 }).toBe(4);
     expect(await n(page, "faceta-garantia-caucao")).toBe(3);
     expect(await n(page, "faceta-garantia-seguro_fianca")).toBe(1);
-    expect(await n(page, "faceta-estadia-60")).toBe(3); // C (mínimo 120) fora
-    expect(await n(page, "faceta-estadia-120")).toBe(3); // D (máximo 60) fora
-    expect(await n(page, "faceta-estadia-180")).toBe(3);
     // E105: os tipos moram só na pílula "Tipo" (conferidos no fim deste teste, com a folha fechada).
     // Escolher caução leva o "Mostrar N" ao número do chip, e a lista ao mesmo número.
     await page.getByTestId("faceta-garantia-caucao").click();
@@ -104,6 +101,12 @@ test.describe("T409 — Adendo 3 ao FILTROS-B: auditoria dos filtros (E39–E43)
       await expect(page.getByTestId(`pilula-tipo-${tipo}-n`), tipo).toHaveText("· 0");
     }
     expect(await n(page, "pilula-tipo-apartamento")).toBe(2);
+    await page.keyboard.press("Escape");
+    // I1: a Estadia mora só na pílula Datas — as mesmas contagens, sobre a lista com caução (A, C e D).
+    await page.getByTestId("pilula-datas").click();
+    expect(await n(page, "pilula-datas-estadia-60")).toBe(2); // C (mínimo 120) fora
+    expect(await n(page, "pilula-datas-estadia-120")).toBe(2); // D (máximo 60) fora
+    expect(await n(page, "pilula-datas-estadia-180")).toBe(2);
   });
 
   test("E43 (6): ?seguro=1 vira a garantia 'Seguro-fiança' — um chip só, mesmo critério", async ({ page }) => {

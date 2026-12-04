@@ -4,7 +4,7 @@ import { test, expect, type Page } from "@playwright/test";
  * T452 — E105 (regra E50, cada conteúdo num lugar só), no print do Daniel no celular:
  *  1. As pílulas de cima são os filtros rápidos (Datas, Local, Tipo, Preço, Nível); o "Mais filtros" fica SÓ com o que
  *     não tem pílula — sem "Preço por mês", "Tipo de imóvel", "Nível a partir de" nem a data de entrada; e a pílula
- *     "Datas" sem o período da estadia (que mora na seção "Estadia" do "Mais filtros").
+ *     "Datas" com a duração da estadia (I1, opção (a) do coordenador: a duração saiu da folha e mora só na pílula Datas).
  *  2. Nenhuma opção de filtro se perdeu: preço, tipo e nível seguem nas pílulas, com a contagem.
  *  3. "Limpar tudo" é um BOTÃO de contorno, ao lado do "Mostrar N imóveis", e zera o rascunho.
  *  Em 390 e 1280 px, com prints.
@@ -12,7 +12,7 @@ import { test, expect, type Page } from "@playwright/test";
  */
 const SAIDA = "tests/laboratorio/saida";
 const FORA_DA_FOLHA = ["Preço por mês", "Tipo de imóvel", "Nível a partir de", "Entrada em"];
-const NA_FOLHA = ["Quartos", "Estadia", "Do seu jeito", "Contrato", "Comodidades"];
+const NA_FOLHA = ["Quartos", "Do seu jeito", "Contrato", "Comodidades"];
 // E1193 (ORDEM-DUET-868): a entrada é sempre 30 dias à frente do agora — a data gravada (01/12/2026) deixava de ser
 // futura e o caso "com uma data na URL" deixava de exercer a entrada futura.
 const ENTRADA_FUTURA = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
@@ -42,7 +42,7 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       const folha = await abrirFolha(page, `/buscar?local=Uberl%C3%A2ndia&entrada=${ENTRADA_FUTURA}`);
       for (const t of NA_FOLHA) await expect(folha.getByText(t, { exact: true }).first(), t).toBeVisible();
       for (const t of FORA_DA_FOLHA) await expect(folha.getByText(t), t).toHaveCount(0);
-      for (const id of ["faceta-preco-2500", "faceta-tipo-apartamento", "filtro-nivel-conforto", "painel-tipo", "painel-nivel", "painel-datas"]) {
+      for (const id of ["faceta-preco-2500", "faceta-tipo-apartamento", "filtro-nivel-conforto", "painel-tipo", "painel-nivel", "painel-datas", "painel-estadia", "faceta-estadia-120"]) {
         await expect(folha.getByTestId(id), id).toHaveCount(0);
       }
 
@@ -68,7 +68,7 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       await expect(mostrar).toHaveAttribute("data-total", String(totalSemData));
     });
 
-    test("2. preço, tipo e nível seguem nas pílulas (com contagem); a pílula Datas sem o período da estadia", async ({ page }) => {
+    test("2. preço, tipo e nível seguem nas pílulas (com contagem); a pílula Datas com a duração da estadia", async ({ page }) => {
       await page.goto("/buscar?local=Uberl%C3%A2ndia", { waitUntil: "domcontentloaded" });
       const casos = [
         ["pilula-preco", "painel-pilula-preco", "pilula-preco-3500"],
@@ -94,7 +94,8 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       await page.getByTestId("pilula-datas").click();
       const datas = page.getByTestId("painel-pilula-datas");
       await expect(datas.getByTestId("pilula-datas-entrada")).toBeVisible();
-      await expect(datas).not.toContainText("Período da estadia");
+      // I1: a duração mora aqui (e só aqui), com a contagem de cada opção.
+      for (const v of [60, 120, 180]) await expect(datas.getByTestId(`pilula-datas-estadia-${v}`)).toHaveAttribute("data-n", /^\d+$/);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     });
   });
