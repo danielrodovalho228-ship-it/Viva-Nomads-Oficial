@@ -13,6 +13,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { TAMANHO_CODIGO, normalizarCodigo } from "../seguranca/codigo-acesso.ts";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { ATRIBUTOS_CAMPO_CODIGO, caixaAtiva, caixasDoCodigo } from "./caixas-codigo.ts";
 import { blocoSocial, provedoresSociais } from "./provedores-sociais.ts";
 
@@ -68,7 +69,7 @@ test("C3 — as notas e o nome leem a constante", () => {
   const tela = ler("src/components/auth/login-por-codigo.tsx");
   assert.ok(!/\b6 dígitos/.test(tela), "nenhum \"6 dígitos\" escrito à mão");
   assert.match(tela, /código de \$\{TAMANHO_CODIGO\} dígitos/);
-  const caixas = ler("src/lib/auth/caixas-codigo.ts").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+  const caixas = fonteSemComentarios(ler("src/lib/auth/caixas-codigo.ts"));
   assert.ok(!/\b6\b/.test(caixas), "nenhum 6 desenhado nas caixas: só TAMANHO_CODIGO");
 });
 
