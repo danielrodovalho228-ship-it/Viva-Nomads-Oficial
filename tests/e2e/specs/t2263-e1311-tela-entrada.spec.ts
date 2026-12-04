@@ -26,7 +26,7 @@ async function pedirCodigo(page: Page, email: string): Promise<void> {
     if (await page.getByTestId("campo-codigo").isVisible()) return;
     const campo = tela.getByPlaceholder("E-mail");
     if ((await campo.inputValue({ timeout: 4_000 })) !== email) await campo.fill(email, { timeout: 4_000 });
-    await tela.getByRole("button", { name: "Continuar" }).click({ timeout: 4_000 });
+    await tela.getByRole("button", { name: "Continuar", exact: true }).click({ timeout: 4_000 });
     await expect(page.getByTestId("campo-codigo")).toBeVisible({ timeout: 8_000 });
   }).toPass({ timeout: 45_000 });
 }
