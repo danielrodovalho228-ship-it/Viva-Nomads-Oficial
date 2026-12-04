@@ -1,0 +1,74 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { Minus, Plus } from "lucide-react";
+import { cn } from "@/lib/utils";
+
+/** Cadastro v2 (E1328) — a mensagem de erro de um campo (vermelho de erro da casa), ligada ao campo por aria-describedby. */
+export function ErroCampo({ id, children }: { id: string; children: ReactNode }) {
+  return (
+    <p id={id} role="alert" className="mt-2 text-sm font-semibold text-red-700" data-testid="v2-erro">
+      {children}
+    </p>
+  );
+}
+
+/** Um campo de texto com rótulo real (uma pergunta por bloco). */
+export function CampoTexto(p: { id: string; rotulo: string; valor: string; erro?: string | null; inputMode?: "numeric" | "text"; className?: string }) {
+  return (
+    <div className={p.className}>
+      <label htmlFor={p.id} className="text-sm font-semibold text-ink">
+        {p.rotulo}
+      </label>
+      <input
+        id={p.id}
+        defaultValue={p.valor}
+        inputMode={p.inputMode}
+        aria-invalid={p.erro ? true : undefined}
+        aria-describedby={p.erro ? `${p.id}-erro` : undefined}
+        className={cn("mt-2 h-12 w-full rounded-lg border bg-white px-3 text-base text-ink", p.erro ? "border-red-700" : "border-line")}
+      />
+      {p.erro && <ErroCampo id={`${p.id}-erro`}>{p.erro}</ErroCampo>}
+    </div>
+  );
+}
+
+/** O contador da casa: − n + (alvos de 44 px). */
+export function Contador(p: { id: string; rotulo: string; valor: number; aoMudar: (n: number) => void; min?: number; erro?: string | null }) {
+  const min = p.min ?? 0;
+  return (
+    <div className={cn("rounded-lg border bg-white p-3", p.erro ? "border-red-700" : "border-line")} data-testid={`v2-contador-${p.id}`}>
+      <p id={`${p.id}-rotulo`} className="text-sm font-semibold text-ink">
+        {p.rotulo}
+      </p>
+      <div className="mt-2 flex items-center justify-between gap-2" role="group" aria-labelledby={`${p.id}-rotulo`}>
+        <button type="button" aria-label={`Menos ${p.rotulo.toLowerCase()}`} disabled={p.valor <= min} onClick={() => p.aoMudar(p.valor - 1)} className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line text-ink disabled:opacity-50">
+          <Minus className="h-4 w-4" aria-hidden />
+        </button>
+        <span className="min-w-8 text-center text-lg font-semibold text-ink" aria-live="polite">
+          {p.valor}
+        </span>
+        <button type="button" aria-label={`Mais ${p.rotulo.toLowerCase()}`} onClick={() => p.aoMudar(p.valor + 1)} className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-line text-ink">
+          <Plus className="h-4 w-4" aria-hidden />
+        </button>
+      </div>
+      {p.erro && <ErroCampo id={`${p.id}-erro`}>{p.erro}</ErroCampo>}
+    </div>
+  );
+}
+
+/** Uma linha de escolha (rádio) grande, com a marca de escolhida. */
+export function LinhaEscolha(p: { nome: string; valor: string; escolhido: boolean; aoEscolher: () => void; children: ReactNode; testid?: string }) {
+  return (
+    <label
+      className={cn(
+        "flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border bg-white px-4 py-3 text-base text-ink",
+        p.escolhido ? "border-forest outline outline-forest" : "border-line hover:border-ink",
+      )}
+      data-testid={p.testid}
+    >
+      <input type="radio" name={p.nome} value={p.valor} checked={p.escolhido} onChange={p.aoEscolher} className="h-6 w-6 accent-forest" />
+      {p.children}
+    </label>
+  );
+}
