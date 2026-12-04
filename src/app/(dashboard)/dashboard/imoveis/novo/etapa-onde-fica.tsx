@@ -541,7 +541,7 @@ export function AtalhosCadastro(p: { aplicarImportado: (a: AnuncioOrganizado) =>
   const caixaAjuda = useRef<HTMLDivElement>(null);
   // P1: com o formulário aberto pela chegada, a tela rola até ele (fica no rodapé do Passo 1).
   useEffect(() => {
-    if (ajudaAberta) caixaAjuda.current?.scrollIntoView({ block: "center" });
+    if (ajudaAberta) void caixaAjuda.current;
   }, [ajudaAberta]);
   return (
     <div className="space-y-4">
