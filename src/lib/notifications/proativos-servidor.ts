@@ -6,6 +6,7 @@ import { totalMesDaLinha } from "@/lib/precos";
 import { situacaoLimite } from "@/lib/limites";
 import { notify } from "@/lib/notifications";
 import { contaPausada } from "./preferencias";
+import { MOTIVO_EMAIL_CORTADO } from "@/lib/data/avisos-pedido-estado";
 import { montarEmailProativo, type ItemProativo } from "./email-proativo";
 import { CATEGORIA_PROATIVOS, chaveProativo, escolherLote, eventoDoEnvio, podeEnviarProativo, urlsDescadastro, type EventoNaFila, type PodeEnviar } from "./proativos";
 
@@ -173,7 +174,7 @@ async function itensDoLote(admin: Admin, usuarioId: string, evento: EventoNaFila
 async function marcarOrigem(admin: Admin, usuarioId: string, evento: EventoNaFila, refs: string[], agora: Date, emailCortado = false): Promise<void> {
   const quando = agora.toISOString();
   if (evento === "pedido_compativel") {
-    const marca = emailCortado ? { canal: "nenhum", motivo_nao_envio: "notificacoes_desligadas" } : { enviado_em: quando };
+    const marca = emailCortado ? { canal: "nenhum", motivo_nao_envio: MOTIVO_EMAIL_CORTADO } : { enviado_em: quando };
     await admin.from("pedido_avisos").update(marca).eq("dono_id", usuarioId).in("pedido_id", refs).is("enviado_em", null);
   } else if (evento === "saved_search_match") {
     const { data: b } = await admin.from("buscas_salvas").select("id").eq("usuario_id", usuarioId);
