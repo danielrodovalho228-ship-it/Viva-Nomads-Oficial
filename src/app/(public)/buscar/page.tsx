@@ -5,7 +5,7 @@ import { preconnect } from "react-dom";
 import { listProperties } from "@/lib/data/properties";
 import { SearchClient } from "./search-client";
 import { JsonLd } from "@/components/seo/json-ld";
-import { listaImoveis } from "@/lib/seo/estruturados";
+import { listaDaBusca } from "@/lib/seo/estruturados";
 import { isExemplo } from "@/lib/demo-listing";
 import { SITE_URL } from "@/lib/site";
 import { destinosAtivos } from "@/lib/data/tempos";
@@ -20,6 +20,15 @@ export const metadata: Metadata = {
   title: "Buscar imóveis mobiliados mensais",
   // E1297 (c): em pré-lançamento, a descrição diz a fase (a vitrine ainda tem anúncios de exemplo).
   description: descricaoBuscar(PRE_LANCAMENTO),
+  // E1327 (b): o og:url herdava o da raiz (a página inicial). O openGraph do segmento substitui o da raiz por inteiro,
+  // por isso repete o resto e a imagem da casa (E1297 a).
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: "Viva Nomads",
+    url: "/buscar",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Buscar imóveis mobiliados mensais" }],
+  },
 };
 
 export default async function SearchPage({
@@ -35,6 +44,8 @@ export default async function SearchPage({
   const [properties, destinos] = await Promise.all([listProperties({ incluirTeste }), destinosAtivos()]);
   // Lê a URL para a página seguir dinâmica por busca (como antes).
   await searchParams;
+  // E1327 (a): dado estruturado é público — nunca leva anúncio de teste; só exemplos → sem ItemList.
+  const lista = listaDaBusca(SITE_URL, properties.filter((p) => !p.deTeste), (id) => isExemplo(id));
   // E82-A + E91: sem banner nem título grande — o h1 é a linha da contagem, dentro do SearchClient.
   return (
     <>
@@ -43,8 +54,7 @@ export default async function SearchPage({
         destinos={destinos.map((d) => ({ slug: d.slug, nome: d.nome, cidade: d.cidade, artigo: d.artigo, lat: d.lat == null ? null : Number(d.lat), lng: d.lng == null ? null : Number(d.lng) }))}
         modos={modosDisponiveis()}
       />
-      {/* Dado estruturado é público: nunca leva anúncio de teste. */}
-      <JsonLd dados={listaImoveis(SITE_URL, properties.filter((p) => !p.deTeste), (id) => isExemplo(id))} />
+      {lista && <JsonLd dados={lista} />}
     </>
   );
 }
