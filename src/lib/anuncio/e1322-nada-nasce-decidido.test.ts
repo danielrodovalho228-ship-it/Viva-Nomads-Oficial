@@ -174,6 +174,10 @@ test("E1 o assistente: preço e consumo nascem vazios; a sugestão só se grava 
   assert.doesNotMatch(pagina, /caucao_avista: true/, "nenhuma garantia nasce marcada");
   assert.match(pagina, /respostasAoAbrirRascunho\(/);
   assert.match(pagina, /operacaoRespondida: ownershipType !== null/);
+  // Regra 3: ao reabrir o rascunho, o preço e o consumo "sugeridos" voltam vazios (o valor antigo passa a sugestão).
+  assert.match(pagina, /if \(respostas\.limparPreco\) setMonthlyPrice\(""\);/);
+  assert.match(pagina, /if \(respostas\.limparConsumo\) setUtilitiesEstimate\(0\);/);
+  assert.match(pagina, /setOwnershipType\(respostas\.operacao\);/);
   const preco = ler(`${NOVO}/etapa-preco.tsx`);
   assert.match(preco, /ROTULO_USAR_SUGESTAO/);
   assert.match(preco, /textoSugestaoPreco\(/);
