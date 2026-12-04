@@ -50,12 +50,13 @@ test("C1 — o caminho do concluir_cadastro: código ou Google; fora disso, nada
 
 test("C1 — os dois caminhos gravam o MESMO evento: o código pelo navegador, o Google na volta do provedor", () => {
   const pagina = ler("src/app/auth/page.tsx");
-  assert.match(pagina, /if \(u\.novo\) registrarEvento\("concluir_cadastro", \{ caminho: "codigo" \}\);/);
+  assert.match(pagina, /if \(u\.novo\) registrarEvento\("concluir_cadastro", \{ caminho: CAMINHO_DA_ENTRADA_POR_CODIGO \}\);/);
+  assert.match(ler("src/lib/eventos/registrar.ts"), /export const CAMINHO_DA_ENTRADA_POR_CODIGO = "codigo" satisfies CaminhoCadastro;/);
   assert.match(ler("src/lib/eventos/registrar.ts"), /caminho: extra\.caminho \?\? undefined,/);
   const rota = ler("src/app/auth/callback/route.ts");
   assert.match(rota, /gravarEvento\(request, \{ tipo: "concluir_cadastro", imovel_id: null, cidade_chave: null, plataforma: "web", caminho: caminhoDaVoltaSocial\(user\) \}, user\.id\)/);
   const gravar = ler("src/lib/eventos/gravar.ts");
-  assert.match(gravar, /caminho: evento\.caminho,/);
+  assert.match(gravar, /if \(evento\.caminho\) linha\.caminho = evento\.caminho;/);
   assert.match(ler("src/app/api/evento/route.ts"), /await gravarEvento\(request, evento, usuarioId\);/);
 });
 

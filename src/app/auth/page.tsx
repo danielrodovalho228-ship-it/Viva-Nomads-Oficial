@@ -19,7 +19,7 @@ import { LOGIN_APPLE_ATIVO, LOGIN_GOOGLE_ATIVO } from "@/lib/flags";
 import { avisoDaEntradaSocial, avisoEmailDoProvedor, nomeDoProvedor } from "@/lib/auth/entrada-social";
 import { cadastroEstaAberto } from "./cadastro-aberto";
 import { useIsNative } from "@/lib/use-native";
-import { registrarEvento } from "@/lib/eventos/registrar";
+import { CAMINHO_DA_ENTRADA_POR_CODIGO, registrarEvento } from "@/lib/eventos/registrar";
 import { useCaptcha } from "@/components/seguranca/captcha";
 import { MSG_CAPTCHA_PENDENTE, comCaptcha, podeEnviar } from "@/lib/seguranca/captcha";
 import { LoginPorCodigo } from "@/components/auth/login-por-codigo";
@@ -47,6 +47,8 @@ export default function AuthPage() {
   // Dentro do app: o login social NÃO roda no WebView (o Google bloqueia); abre no navegador do
   // sistema via postMessage (handleSocial) e, no iPhone, vem junto com "Continuar com a Apple" (LOGIN-APPLE).
   const noApp = useIsNative();
+  // ORDEM-DUET-1762: no aplicativo, nenhum botão social (a lista já sabe do app); na web, os das flags ligadas.
+  const sociais = provedoresSociais({ google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO, noApp });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [indicacao, setIndicacao] = useState("");
@@ -448,12 +450,12 @@ export default function AuthPage() {
                 indicacao={indicacao}
                 motivo={motivo}
                 onEntrou={(u) => {
-                  if (u.novo) registrarEvento("concluir_cadastro");
+                  if (u.novo) registrarEvento("concluir_cadastro", { caminho: CAMINHO_DA_ENTRADA_POR_CODIGO });
                   entrou(u, destinoDepoisDaEntrada(postAuthTarget(), u.novo));
                 }}
               />
-              {/* Login social só com o provedor ativado no Supabase (flags desligadas por padrão). */}
-              {(LOGIN_GOOGLE_ATIVO || LOGIN_APPLE_ATIVO) && (
+              {/* Login social só com o provedor ativado no Supabase (flags desligadas por padrão) e nunca no aplicativo. */}
+              {sociais.length > 0 && (
                 <>
                   <div className="my-6 flex items-center gap-3 text-xs text-muted">
                     <span className="h-px flex-1 bg-sage-200" /> ou{" "}
@@ -461,7 +463,7 @@ export default function AuthPage() {
                   </div>
                   <div className="space-y-3">
                     {/* LOGIN-APPLE: a Apple vem primeiro e só com LOGIN_APPLE_ATIVO; com a flag desligada, só o Google, como antes. */}
-                    {provedoresSociais({ google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO }).map((p) =>
+                    {sociais.map((p) =>
                       p === "apple" ? (
                         <BotaoApple key={p} disabled={loading} onClick={() => handleSocial("apple")} />
                       ) : (
@@ -471,7 +473,7 @@ export default function AuthPage() {
                       )
                     )}
                   </div>
-                  {LOGIN_GOOGLE_ATIVO && (
+                  {sociais.includes("google") && (
                     <p data-testid="aviso-email-google" className="mt-3 text-center text-xs text-muted">
                       {avisoEmailDoProvedor(nomeDoProvedor("google"), cadastroAberto)}
                     </p>
@@ -534,7 +536,7 @@ export default function AuthPage() {
                     Esqueci minha senha
                   </button>
                 </div>
-                {noApp && !LOGIN_GOOGLE_ATIVO && (
+                {noApp && (
                   <p className="text-xs text-muted" data-testid="dica-google-app">
                     Entrou com Google no site? Use &quot;Entrar com código por e-mail&quot;: o código chega no mesmo e-mail.
                   </p>

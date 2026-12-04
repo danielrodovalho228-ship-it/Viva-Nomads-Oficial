@@ -177,7 +177,7 @@ test("T2 — a página: aviso junto do botão com o provedor; a frase da conta n
   const botao = pagina.indexOf("Continuar com Google");
   const aviso = pagina.indexOf('{avisoEmailDoProvedor(nomeDoProvedor("google"), cadastroAberto)}');
   assert.ok(botao > 0 && aviso > botao, "o aviso fica junto do botão do Google");
-  assert.match(pagina.slice(aviso - 200, aviso), /LOGIN_GOOGLE_ATIVO/, "só aparece com o Google ligado");
+  assert.match(pagina.slice(aviso - 200, aviso), /sociais\.includes\("google"\)/, "só aparece com o botão do Google (flag ligada e fora do aplicativo)");
   assert.match(pagina, /const \[cadastroAberto, setCadastroAberto\] = useState\(false\);/, "até o servidor responder, não promete conta nova");
   assert.match(pagina, /cadastroEstaAberto\(\)\s*\.then\(\(aberto\) => vivo && setCadastroAberto\(aberto\)\)/);
   assert.match(pagina, /avisoDaEntradaSocial\(params\.get\("social"\), params\.get\("provedor"\)\)/);

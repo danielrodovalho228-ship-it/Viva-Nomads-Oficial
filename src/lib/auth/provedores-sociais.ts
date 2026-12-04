@@ -6,11 +6,14 @@
  * - Flag ligada: "Continuar com a Apple" vem PRIMEIRO. A Apple pede destaque igual ou maior que o dos outros
  *   provedores (App Review 4.8 e Human Interface Guidelines), por isso o botão é preto, com a maçã e o texto
  *   localizado oficial.
+ * - No aplicativo (noApp, ORDEM-DUET-1762): nenhum botão social, com as flags ligadas ou não. A entrada no app é pelo
+ *   código por e-mail.
  */
 export type ProvedorSocial = "apple" | "google";
 
-export function provedoresSociais(flags: { google: boolean; apple: boolean }): ProvedorSocial[] {
+export function provedoresSociais(flags: { google: boolean; apple: boolean; noApp?: boolean }): ProvedorSocial[] {
   const lista: ProvedorSocial[] = [];
+  if (flags.noApp) return lista;
   if (flags.apple) lista.push("apple");
   if (flags.google) lista.push("google");
   return lista;

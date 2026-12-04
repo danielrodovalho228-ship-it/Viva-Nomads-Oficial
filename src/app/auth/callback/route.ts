@@ -3,9 +3,12 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { safeInternalPath } from "@/lib/safe-redirect";
 import { cadastroFechado } from "@/lib/integracoes";
+import { contaNova } from "@/lib/seguranca/codigo-acesso";
+import { gravarEvento } from "@/lib/eventos/gravar";
 import {
   CAMPOS_PERFIL_PREENCHIDO,
   PROVEDOR_DO_APAGAMENTO,
+  caminhoDaVoltaSocial,
   contaNascidaNesteLogin,
   decidirVoltaSocial,
   destinoDaVoltaSocial,
@@ -19,7 +22,8 @@ import {
  *  - a foto do provedor sai dos metadados do Auth (só nome e e-mail ficam);
  *  - com o cadastro fechado, a conta nascida neste login pelo Google é recusada (sai a sessão); apaga-se só com o
  *    perfil sem nada preenchido, e cada apagamento deixa uma linha de diagnóstico;
- *  - conta nova segue pela mesma tela de intenção da entrada por código.
+ *  - conta nova segue pela mesma tela de intenção da entrada por código e grava o MESMO concluir_cadastro, com o
+ *    caminho anotado (ORDEM-DUET-1762; a entrada por código grava-o no navegador com o caminho "codigo").
  * Erro do provedor (cadastro desligado no Auth, conta banida): /auth com um aviso fixo, sem os detalhes do provedor.
  */
 export async function GET(request: Request) {
@@ -55,6 +59,9 @@ export async function GET(request: Request) {
             console.warn(linhaDoApagamento({ id: user.id, criadaEm: user.created_at, agora, ok: !!apagou && !apagou.error }));
           }
           return NextResponse.redirect(`${origin}/auth?social=sem-conta&provedor=${PROVEDOR_DO_APAGAMENTO}`);
+        }
+        if (user && contaNova(user.created_at, agora.getTime())) {
+          await gravarEvento(request, { tipo: "concluir_cadastro", imovel_id: null, cidade_chave: null, plataforma: "web", caminho: caminhoDaVoltaSocial(user) }, user.id);
         }
         return NextResponse.redirect(new URL(destinoDaVoltaSocial(next, user, agora), origin));
       }

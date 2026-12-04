@@ -50,6 +50,7 @@ type ContaDaSessao =
       created_at?: string | null;
       last_sign_in_at?: string | null;
       identities?: { provider?: string | null }[] | null;
+      app_metadata?: Record<string, unknown> | null;
       user_metadata?: Record<string, unknown> | null;
     }
   | null
@@ -135,4 +136,9 @@ export function retirarFotoDosMetadados(meta: Record<string, unknown> | null | u
 /** Para onde vai quem voltou do provedor: o mesmo cálculo da entrada por código (conta nova → tela de intenção). */
 export function destinoDaVoltaSocial(next: string, user: ContaDaSessao, agora: Date): string {
   return destinoDepoisDaEntrada(next, contaNova(user?.created_at, agora.getTime()));
+}
+
+/** O caminho do concluir_cadastro da volta do provedor (0383): a Apple quando o Auth diz Apple; o resto, o Google. */
+export function caminhoDaVoltaSocial(user: ContaDaSessao): "google" | "apple" {
+  return user?.app_metadata?.provider === "apple" ? "apple" : "google";
 }
