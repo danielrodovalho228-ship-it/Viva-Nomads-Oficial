@@ -2373,6 +2373,7 @@ export default function NewPropertyPage() {
                 }}
                 sugestaoPreco={precoSugestaoAntiga ?? precoRegiao?.valor ?? null}
                 sugestaoConsumo={consumoSugestaoAntiga ?? consumoSugerido(Number(bedrooms) || 1)}
+                bedrooms={bedrooms}
                 condoFee={condoFee}
                 setCondoFee={setCondoFee}
                 utilitiesMode={utilitiesMode}

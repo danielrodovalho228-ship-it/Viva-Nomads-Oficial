@@ -53,6 +53,8 @@ export function EtapaPreco(p: {
   sugestaoPreco: number | null;
   /** E1322: a sugestão do consumo (pelo número de quartos, ou a de um rascunho antigo) — o mesmo tratamento do preço. */
   sugestaoConsumo: number | null;
+  /** Os quartos do anúncio: a base da sugestão do consumo. */
+  bedrooms: string;
   condoFee: string;
   setCondoFee: (v: string) => void;
   utilitiesMode: "fixed" | "real" | null;
@@ -170,7 +172,7 @@ export function EtapaPreco(p: {
                   />
                   {p.sugestaoConsumo != null && p.sugestaoConsumo > 0 && (
                     <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted" data-testid="consumo-sugestao">
-                      {textoSugestaoConsumo(formatBRL(p.sugestaoConsumo))}
+                      {textoSugestaoConsumo(Number(p.bedrooms) || 1, formatBRL(p.sugestaoConsumo))}
                       <button
                         type="button"
                         className="rounded-lg border border-sage-200 px-2 py-1 font-semibold text-forest hover:bg-sage-100"

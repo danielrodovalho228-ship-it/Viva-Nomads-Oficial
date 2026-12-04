@@ -17,7 +17,7 @@ import { DETALHE_CAUCAO_PENDENTE, ROTULO_CAUCAO_PENDENTE } from "../caucao/prazo
 import { declaracaoCamerasFeita } from "./privacidade.ts";
 import { exigeAutorizacao, ROTULO_FALTA_AUTORIZACAO } from "./operacao.ts";
 import { ETAPA } from "./etapas-ids.ts";
-import { ROTULO_FALTA_CONSUMO, ROTULO_FALTA_DISPONIBILIDADE, ROTULO_FALTA_OPERACAO } from "./nada-nasce-decidido.ts";
+import { DETALHE_FALTA_DISPONIBILIDADE, ROTULO_FALTA_CONSUMO, ROTULO_FALTA_DISPONIBILIDADE, ROTULO_FALTA_OPERACAO } from "./nada-nasce-decidido.ts";
 import { videoDoAnuncio } from "../video-anuncio.ts";
 import { ROTULO_FALTA_TIPO_ENTRADA } from "./chegada-e-pedido.ts";
 
@@ -242,7 +242,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
     obrigatorios.push({ key: "matricula_atualizada", label: ROTULO_MATRICULA_ATUALIZADA, ok: f.matriculaEnviada === true, etapa: ETAPA.revisao, detalhe: f.matriculaEnviada ? undefined : DETALHE_MATRICULA_OBRIGATORIA });
   }
   if (f.disponibilidadeOk === false) {
-    obrigatorios.push({ key: "disponibilidade", label: ROTULO_FALTA_DISPONIBILIDADE, ok: false, etapa: ETAPA.disponibilidade, detalhe: "uma data, ou “Já está livre”" });
+    obrigatorios.push({ key: "disponibilidade", label: ROTULO_FALTA_DISPONIBILIDADE, ok: false, etapa: ETAPA.disponibilidade, detalhe: DETALHE_FALTA_DISPONIBILIDADE });
   }
   if (f.consumoOk === false) {
     obrigatorios.push({ key: "consumo", label: ROTULO_FALTA_CONSUMO, ok: false, etapa: ETAPA.preco });

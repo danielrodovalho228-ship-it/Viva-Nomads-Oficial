@@ -26,18 +26,24 @@ export const ROTULO_USAR_SUGESTAO = "Usar a sugestão";
 /** "Sugestão para imóveis parecidos: R$ 3.200" — `valor` já formatado em reais. */
 export const textoSugestaoPreco = (valor: string) => `Sugestão para imóveis parecidos: ${valor}`;
 
-/** PROPOSTA DE TEXTO: a sugestão do consumo, ao lado do campo. */
-export const textoSugestaoConsumo = (valor: string) => `Sugestão pelo número de quartos: ${valor}`;
+/**
+ * A sugestão do consumo, ao lado do campo (texto do coordenador, ORDEM-DUET-1868): "Sugestão para imóveis com {n}
+ * quartos: R$ {valor} por mês." — `valor` já formatado em reais; com 1 quarto, "1 quarto".
+ */
+export const textoSugestaoConsumo = (quartos: number, valor: string) =>
+  `Sugestão para imóveis com ${quartos} ${quartos === 1 ? "quarto" : "quartos"}: ${valor} por mês.`;
 
 export const PERGUNTA_DISPONIBILIDADE = "A partir de quando o imóvel está livre?";
 export const OPCAO_JA_LIVRE = "Já está livre";
 
-/** PROPOSTA DE TEXTO: os itens de "Falta para publicar". */
+/** Os itens de "Falta para publicar" (aprovados pelo coordenador, ORDEM-DUET-1868). */
 export const ROTULO_FALTA_DISPONIBILIDADE = "Quando o imóvel fica livre";
 export const ROTULO_FALTA_OPERACAO = "Quem opera o imóvel";
 export const ROTULO_FALTA_CONSUMO = "Estimativa de consumo";
-/** PROPOSTA DE TEXTO: o aviso da seção "Quem opera" do Passo 10 quando ainda não foi respondida. */
-export const FALTA_RESPOSTA_OPERACAO = "Responda quem opera este imóvel para publicar.";
+/** O detalhe do item da disponibilidade em "Falta para publicar" (texto do coordenador, ORDEM-DUET-1868). */
+export const DETALHE_FALTA_DISPONIBILIDADE = "Escolha uma data ou “Já está livre”.";
+/** O aviso da seção "Quem opera" do Passo 10 quando ainda não foi respondida (texto do coordenador, ORDEM-DUET-1868). */
+export const FALTA_RESPOSTA_OPERACAO = "Para publicar, diga quem opera este imóvel.";
 
 // ── Caução e garantias ──
 
