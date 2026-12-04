@@ -75,7 +75,7 @@ export type EstadoPasso = "feito" | "agora" | "nao_iniciado" | "depois";
  */
 export function estadosDosPassos(b: Pick<BlocoPrincipalDono, "tipo" | "passos">): EstadoPasso[] {
   const atual = b.passos.findIndex((x) => !x.feito);
-  return b.passos.map((p, i) => (p.feito ? "feito" : i === atual ? (b.tipo === "rascunho" ? "agora" : "nao_iniciado") : "depois"));
+  return b.passos.map((p, i) => (p.feito ? "feito" : i === atual ? "agora" : "depois"));
 }
 
 function montarBloco(p: Parameters<typeof blocoPrincipalDono>[0]): BlocoPrincipalDono {
