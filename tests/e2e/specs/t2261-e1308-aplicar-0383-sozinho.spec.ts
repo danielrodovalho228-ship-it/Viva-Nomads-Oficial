@@ -53,7 +53,8 @@ test.describe("T2261 — o aplicar-0383 sozinho, como na produção @E1308", () 
         expect.soft(erro === null, `${nome} (${erro ?? "aceite"})`).toBe(aceita);
       }
       const reg = await db.unsafe(`select name from supabase_migrations.schema_migrations where version = '20261204000383'`);
-      expect.soft(reg.map((r: { name?: unknown }) => r.name)).toEqual(["0383_eventos_caminho_e1308"]);
+      expect.soft(reg.length, "regista-se uma vez").toBe(1);
+      expect.soft(reg[0]?.name as string | undefined).toBe("0383_eventos_caminho_e1308");
       const antes = (await db.unsafe(`select count(*)::int as n from public.eventos`))[0].n as number;
       expect(await tentar(ROLLBACK), "o rollback corre").toBeNull();
       expect.soft((await db.unsafe(`select count(*)::int as n from public.eventos`))[0].n).toBe(antes);
