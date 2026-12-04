@@ -34,7 +34,7 @@ const HOJE = "2026-12-04";
 /** Fatos de um rascunho com tudo o resto pronto (só os cinco campos em jogo). */
 const BASE: FatosAnuncio = {
   enderecoOk: true, detalhesOk: true, periodoOk: true, fotos: 8, titulo: "Studio no Centro", preco: 0, garantiaOk: false,
-  sublocacaoOk: true, privacidadeOk: true, operacao: "own", documento: "approved", descricao: "x".repeat(200),
+  sublocacaoOk: true, privacidadeOk: true, operacao: "own", documento: "approved", descricao: "x".repeat(200), selo: false, video: false,
 };
 
 // ── Os textos dados ──

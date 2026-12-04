@@ -241,14 +241,12 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
       .fill("Studio mobiliado da jornada do piloto, com home office, internet rápida e cozinha completa. Pronto para morar a partir de 30 dias.");
     await continuar.click();
 
-    // Passo 8: Preço — valor da jornada e a caução como garantia (a etapa 9 registra e devolve a caução).
+    // Passo 8: Preço — valor e consumo respondidos (E1322: nada nasce preenchido). A caução é a regra, dita como
+    // informação; o servidor grava caucao_avista (a etapa 9 registra e devolve a caução).
     await noPasso(p, "preco");
     await p.getByTestId("cadastro-preco").fill("2157");
-    // A garantia do cadastro é a "Caução (depósito devolvível)" (GARANTIAS_CADASTRO, caucao_avista).
-    const caucao = p.getByRole("button", { name: /Aceito Caução/ }).first();
-    await expect(caucao, "a caução está entre as garantias do cadastro").toBeVisible({ timeout: 15_000 });
-    if ((await caucao.getAttribute("aria-pressed")) !== "true") await caucao.click();
-    await expect(caucao).toHaveAttribute("aria-pressed", "true");
+    await p.getByTestId("cadastro-consumo").fill("200");
+    await expect(p.getByTestId("preco-caucao-regra"), "a caução aparece como informação, sem botão").toBeVisible({ timeout: 15_000 });
     await continuar.click();
 
     // Passo 9: Disponibilidade — entrada a partir de amanhã.
@@ -261,6 +259,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     await noPasso(p, "revisao");
     await abrirSecoesPasso10(p);
     const antes = p.getByTestId("antes-de-publicar");
+    // E1322: quem opera nasce sem resposta — o dono responde.
+    await antes.getByRole("radio", { name: "É meu (próprio)" }).first().click();
     const identidade = antes.getByTestId("etapa-identidade");
     if ((await identidade.getAttribute("data-estado")) !== "ok") {
       await identidade.getByTestId("identidade-confirmar").click();

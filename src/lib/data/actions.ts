@@ -23,6 +23,7 @@ import { destinoPendencia } from "@/lib/anuncio/destino-pendencia";
 import { ligarMatriculaAoImovel, ligarQualificacaoAoImovel } from "@/lib/data/ligar-qualificacao";
 import { colunaVideoArquivo } from "@/lib/video-anuncio";
 import { caminhoDoDono, colunasDeOperacao, tipoDocParaGravar } from "@/lib/anuncio/operacao";
+import { aceitaSeguroParaGravar, garantiasAceitasParaGravar, recusaDasRespostas } from "@/lib/anuncio/nada-nasce-decidido";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { cookies } from "next/headers";
@@ -501,7 +502,8 @@ export interface PropertyInput {
   tagHomeOffice?: boolean;
   tagWorkLocated?: boolean;
   tagCondoApproved?: boolean;
-  ownershipType?: "own" | "subleased" | "managed";
+  /** E1322: null = o dono ainda não respondeu quem opera (a resposta vive no rascunho; publicar exige a resposta). */
+  ownershipType?: "own" | "subleased" | "managed" | null;
   subleaseAuthorized?: boolean;
   subleaseDocUrl?: string;
   /** Administrado: "contrato_gestao" ou "procuracao" (0234). */
@@ -842,6 +844,15 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
     }
     const fechada = await cidadeFechada(supabase, user.id, input.city);
     if (fechada) return { ok: false, error: `${fechada} Você pode salvar como rascunho.` };
+    // E1322: o anúncio novo publica só com as respostas explícitas (quem opera, quando fica livre, consumo).
+    const semRespostas = recusaDasRespostas({
+      jaPublicado: false,
+      ownershipType: input.ownershipType,
+      availableFrom: input.availableFrom,
+      utilitiesMode: input.utilitiesMode,
+      utilitiesEstimate: input.utilitiesEstimate,
+    });
+    if (semRespostas) return { ok: false, error: `${semRespostas} Você pode salvar como rascunho.` };
   }
 
   // Portão anti-fraude NO SERVIDOR (item 1): publicar (status active) exige a
@@ -901,8 +912,9 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
       utilities_mode: input.utilitiesMode ?? "fixed",
       utilities_estimate: input.utilitiesEstimate ?? 0,
       issues_invoice: input.issuesInvoice ?? false,
-      accepts_insurance: input.acceptsInsurance ?? false,
-      garantias_aceitas: input.garantiasAceitas ?? [],
+      // E1322: a caução é a regra (caucao_avista sempre, pelo servidor); o seguro-fiança só com a flag do garantidor.
+      accepts_insurance: aceitaSeguroParaGravar(input.acceptsInsurance),
+      garantias_aceitas: garantiasAceitasParaGravar(input.garantiasAceitas),
       prep_fee: input.prepFee ?? 0,
       video_url: linkVideo,
       ...colunaVideoArquivo(input.videoArquivo, user.id),
@@ -1206,8 +1218,9 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
       utilities_mode: input.utilitiesMode ?? "fixed",
       utilities_estimate: input.utilitiesEstimate ?? 0,
       issues_invoice: input.issuesInvoice ?? false,
-      accepts_insurance: input.acceptsInsurance ?? false,
-      garantias_aceitas: input.garantiasAceitas ?? [],
+      // E1322: a caução é a regra (caucao_avista sempre, pelo servidor); o seguro-fiança só com a flag do garantidor.
+      accepts_insurance: aceitaSeguroParaGravar(input.acceptsInsurance),
+      garantias_aceitas: garantiasAceitasParaGravar(input.garantiasAceitas),
       prep_fee: input.prepFee ?? 0,
       video_url: linkVideo,
       ...colunaVideoArquivo(input.videoArquivo, user.id),
@@ -1355,6 +1368,16 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
       const fechada = await cidadeFechada(supabase, user.id, input.city);
       if (fechada) return { ok: false, id, error: `${fechada} Suas alterações foram salvas como rascunho.` };
     }
+    // E1322: o anúncio que nunca foi publicado só publica com as respostas explícitas; o publicado (ativo ou pausado)
+    // conta as colunas como resposta.
+    const semRespostas = recusaDasRespostas({
+      jaPublicado: !!antes && antes.status !== "draft",
+      ownershipType: input.ownershipType,
+      availableFrom: input.availableFrom,
+      utilitiesMode: input.utilitiesMode,
+      utilitiesEstimate: input.utilitiesEstimate,
+    });
+    if (semRespostas) return { ok: false, id, error: `${semRespostas} Suas alterações foram salvas.` };
     const falta = await faltaParaPublicar(supabase, user.id, id);
     if (falta) return { ok: false, id, error: `${falta} Suas alterações foram salvas.` };
     if (antes?.status !== "active") {

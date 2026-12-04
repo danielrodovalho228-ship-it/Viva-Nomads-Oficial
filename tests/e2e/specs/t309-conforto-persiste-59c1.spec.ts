@@ -67,6 +67,10 @@ test.describe("T309 — 59-C1: o padrão mínimo persiste no editor", () => {
           garantias: { caucao: true },
           privacidade: { semCamerasInterior: true, camerasExternas: false, tipoAcesso: "chave", senhaTrocadaEstadia: false },
           ownershipType: "own",
+          // E1322: um rascunho completo traz as respostas explícitas — quem opera, quando fica livre e o consumo.
+          operacaoRespondida: true,
+          availableFrom: new Date().toISOString().slice(0, 10),
+          utilitiesMode: "real",
           subleaseAuthorized: false,
           photos: fotos,
           iaAnalisadas: fotos.map((f) => f.url),

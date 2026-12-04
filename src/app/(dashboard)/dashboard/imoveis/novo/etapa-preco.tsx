@@ -5,8 +5,18 @@ import { useEffect, useState } from "react";
 import { BlockCalendar } from "@/components/property/block-calendar";
 import { erroJanelaDisponivel } from "@/lib/anuncio/periodo-disponivel";
 import { CampoReais } from "@/components/ui/campo-reais";
-import { AlertTriangle, ShieldCheck } from "lucide-react";
-import { FAIXAS, GARANTIAS_CADASTRO } from "@/lib/faixas";
+import { ShieldCheck } from "lucide-react";
+import { FAIXAS } from "@/lib/faixas";
+import {
+  OPCAO_JA_LIVRE,
+  PERGUNTA_DISPONIBILIDADE,
+  ROTULO_USAR_SUGESTAO,
+  TEXTO_CAUCAO_CADASTRO,
+  escolhasDeGarantiaNoCadastro,
+  modoDisponibilidade,
+  textoSugestaoConsumo,
+  textoSugestaoPreco,
+} from "@/lib/anuncio/nada-nasce-decidido";
 import { PRECO_JUSTO_COMPARADOR, SELO_NF_UI } from "@/lib/flags";
 import { CampoLinkAirbnb } from "@/components/precos/campo-link-airbnb";
 import { TAXA_COMISSAO_PADRAO } from "@/lib/cobranca/regra";
@@ -36,7 +46,13 @@ export function EtapaPreco(p: {
   tirarSugestao: (c: CampoSugerido) => void;
   monthlyPrice: string;
   setMonthlyPrice: (v: string) => void;
-  precoRegiao: { valor: number; base: "bairro" | "cidade"; n: number } | null;
+  /**
+   * E1322: a sugestão do preço (imóveis parecidos na região, ou o valor que um rascunho antigo tinha como sugestão). Fica
+   * AO LADO do campo: o preço nasce vazio e a sugestão só se grava pelo botão "Usar a sugestão".
+   */
+  sugestaoPreco: number | null;
+  /** E1322: a sugestão do consumo (pelo número de quartos, ou a de um rascunho antigo) — o mesmo tratamento do preço. */
+  sugestaoConsumo: number | null;
   condoFee: string;
   setCondoFee: (v: string) => void;
   utilitiesMode: "fixed" | "real";
@@ -82,7 +98,9 @@ export function EtapaPreco(p: {
       vivo = false;
     };
   }, []);
-  const garantiaOk = Object.values(p.garantias).some(Boolean);
+  // E1322: a disponibilidade nasce sem resposta — uma data, ou "Já está livre" (grava a data do dia).
+  const jaLivre = modoDisponibilidade(p.availableFrom, hojeBR()) === "livre";
+  const escolhasGarantia = escolhasDeGarantiaNoCadastro();
   const vePreco = p.parte !== "disponibilidade";
   const veDisponibilidade = p.parte !== "preco";
   return (
@@ -101,9 +119,17 @@ export function EtapaPreco(p: {
                 placeholder="3.200"
                 testid="cadastro-preco"
               />
-              {p.precoRegiao && (
-                <span className="mt-1 block text-xs text-muted" data-testid="preco-regiao">
-                  Sugestão para imóveis parecidos na região ({formatBRL(p.precoRegiao.valor)}). Você pode mudar.
+              {p.sugestaoPreco != null && p.sugestaoPreco > 0 && (
+                <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted" data-testid="preco-regiao">
+                  {textoSugestaoPreco(formatBRL(p.sugestaoPreco))}
+                  <button
+                    type="button"
+                    className="rounded-lg border border-sage-200 px-2 py-1 font-semibold text-forest hover:bg-sage-100"
+                    onClick={() => p.setMonthlyPrice(String(p.sugestaoPreco))}
+                    data-testid="usar-sugestao-preco"
+                  >
+                    {ROTULO_USAR_SUGESTAO}
+                  </button>
                 </span>
               )}
               <Erro msg={p.erros.preco} />
@@ -142,6 +168,19 @@ export function EtapaPreco(p: {
                     placeholder="200"
                     testid="cadastro-consumo"
                   />
+                  {p.sugestaoConsumo != null && p.sugestaoConsumo > 0 && (
+                    <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted" data-testid="consumo-sugestao">
+                      {textoSugestaoConsumo(formatBRL(p.sugestaoConsumo))}
+                      <button
+                        type="button"
+                        className="rounded-lg border border-sage-200 px-2 py-1 font-semibold text-forest hover:bg-sage-100"
+                        onClick={() => p.setUtilitiesEstimate(p.sugestaoConsumo as number)}
+                        data-testid="usar-sugestao-consumo"
+                      >
+                        {ROTULO_USAR_SUGESTAO}
+                      </button>
+                    </span>
+                  )}
                 </Labeled>
               </div>
             ) : (
@@ -182,9 +221,16 @@ export function EtapaPreco(p: {
               campos alinham pela base (o "(opcional)" do segundo não o empurra para baixo). */}
           <div className="rounded-xl border border-sage-200 p-4" data-testid="disponibilidade">
             <p className="text-sm font-medium text-ink">Disponibilidade e prazo</p>
+            {/* E1322: a pergunta nasce sem resposta — uma data, ou "Já está livre" (grava a data do dia). */}
+            <fieldset className="mt-3" data-testid="disponibilidade-pergunta">
+              <legend className="text-sm font-medium text-ink">{PERGUNTA_DISPONIBILIDADE}</legend>
+              <div className="mt-2">
+                <CartaoEscolha papel="pressed" on={jaLivre} onClick={() => p.setAvailableFrom(jaLivre ? "" : hojeBR())} rotulo={OPCAO_JA_LIVRE} testid="disponivel-ja-livre" />
+              </div>
+            </fieldset>
             <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end [&>*]:min-w-0">
               <Labeled label="Disponível a partir de">
-                <CampoDataUnico value={p.availableFrom} onChange={p.setAvailableFrom} ariaLabel="Disponível a partir de" min={hojeBR()} testid="disponivel-de" />
+                <CampoDataUnico value={jaLivre ? "" : p.availableFrom} onChange={p.setAvailableFrom} ariaLabel="Disponível a partir de" min={hojeBR()} testid="disponivel-de" />
               </Labeled>
               <Labeled label="Disponível até" ajuda="(opcional)">
                 <CampoDataUnico value={p.availableUntil} onChange={p.setAvailableUntil} ariaLabel="Disponível até" min={p.availableFrom || hojeBR()} testid="disponivel-ate" />
@@ -269,40 +315,29 @@ export function EtapaPreco(p: {
           )}
 
           <div>
-            <p className="mb-2 text-sm font-medium text-ink">Garantias que você aceita</p>
-            <p className="mb-2 text-xs text-muted">
-              Só preferência de aceite — <strong>não muda o caminho do dinheiro</strong> (a caução em dinheiro vai para uma
-              conta poupança, como manda a lei — a plataforma não tem acesso).
+            <p className="mb-2 text-sm font-medium text-ink">Garantia</p>
+            {/* E1322: a caução é a regra fixa (E1225), dita como informação — não é escolha nem botão. */}
+            <p className="text-sm text-ink" data-testid="preco-caucao-regra">
+              {TEXTO_CAUCAO_CADASTRO}
             </p>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {GARANTIAS_CADASTRO.map((g) =>
-                g.disabled ? (
-                  <div key={g.key} className="flex min-h-14 items-center gap-3 rounded-xl border-2 border-line bg-surface-2 p-4 opacity-70">
-                    <span className="text-sm font-medium text-muted">Aceito {g.label}</span>
-                    {g.badge && <span className="shrink-0 rounded-full bg-amber-100 px-3 py-1 text-[11px] font-semibold text-amber-800">{g.badge}</span>}
-                  </div>
-                ) : (
-                  <div key={g.key}>
-                    <CartaoEscolha papel="pressed" on={!!p.garantias[g.key]} onClick={() => p.setGarantias((s) => ({ ...s, [g.key]: !s[g.key] }))} rotulo={`Aceito ${g.label}`} />
-                    {g.microtext && <p className="ml-1 mt-1 text-xs text-muted">{g.microtext}</p>}
-                    {/* E1054: o valor calculado da caução, a mesma conta e o mesmo rótulo da revisão (E1050). */}
-                    {g.key === "caucao_avista" && caucao != null && (
-                      <p className="ml-1 mt-1 flex items-baseline justify-between gap-3 text-sm" data-testid="preco-caucao-valor">
-                        <span className="text-muted">{caucao.rotulo}</span>
-                        <span className="font-semibold text-ink">{formatBRL(caucao.valor)}</span>
-                      </p>
-                    )}
-                  </div>
-                )
-              )}
-            </div>
-            {!garantiaOk && (
-              <p className="mt-3 flex items-start gap-2 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                <AlertTriangle className="mt-1 h-4 w-4 shrink-0" />
-                Escolha ao menos uma garantia: contrato sem garantia deixa você sem cobertura de danos.
+            <p className="mt-1 text-xs text-muted">
+              A caução em dinheiro vai para uma conta poupança, como manda a lei — a plataforma não tem acesso.
+            </p>
+            {/* E1054: o valor calculado da caução, a mesma conta e o mesmo rótulo da revisão (E1050). */}
+            {caucao != null && (
+              <p className="mt-1 flex items-baseline justify-between gap-3 text-sm" data-testid="preco-caucao-valor">
+                <span className="text-muted">{caucao.rotulo}</span>
+                <span className="font-semibold text-ink">{formatBRL(caucao.valor)}</span>
               </p>
             )}
-            <Erro msg={p.erros.garantia} />
+            {/* O seguro-fiança é escolha real só com a flag do garantidor ligada (E1317); nasce sem marca. */}
+            {escolhasGarantia.length > 0 && (
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {escolhasGarantia.map((g) => (
+                  <CartaoEscolha papel="pressed" on={!!p.garantias[g.key]} key={g.key} onClick={() => p.setGarantias((s) => ({ ...s, [g.key]: !s[g.key] }))} rotulo={`Aceito ${g.label}`} />
+                ))}
+              </div>
+            )}
           </div>
         </>
       )}

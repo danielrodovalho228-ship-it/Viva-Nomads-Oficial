@@ -34,7 +34,7 @@ import { PROPERTY_TYPES } from "@/lib/amenities";
 import { registrarEvento } from "@/lib/eventos/registrar";
 import { ConviteCidade } from "@/components/cidades/convite-cidade";
 import { chaveCidade } from "@/lib/cidades";
-import { FAIXAS, GARANTIAS_FAIXA, GARANTIAS_PUBLICAS, CAUCAO_PARCELADA_UI } from "@/lib/faixas";
+import { FAIXAS, GARANTIAS_PUBLICAS } from "@/lib/faixas";
 import { FolhaFiltros } from "@/components/busca/painel-filtros-celular";
 import { medicoesDaBusca, secaoInternetVisivel, velocidadesDaBusca } from "@/lib/busca/facetas";
 import { cumpreGarantiaMinima } from "@/lib/busca/garantia-minima";
@@ -64,9 +64,9 @@ import { destinoDaUrl, destinoNaUrl, type EstadoDestino } from "@/lib/busca/dest
 import { foraDoTempoPelaReta, type ModoRota } from "@/lib/rotas/tempo";
 import { sincronizarUrlDaBusca } from "@/lib/navegacao/url-da-busca";
 
-// Filtro de garantia exibido na busca pública: caução unificada + seguro-fiança
-// (a modalidade parcelada fica fora da UI até o parecer — B1). Religa com a flag.
-const GARANTIAS_FILTRO = CAUCAO_PARCELADA_UI ? GARANTIAS_FAIXA : GARANTIAS_PUBLICAS;
+// Filtro de garantia exibido na busca pública: caução unificada + seguro-fiança. E1322: a caução parcelada saiu (o
+// fechamento regista a forma, mas nenhuma cobrança a cumpre) — já não há flag que a religue.
+const GARANTIAS_FILTRO = GARANTIAS_PUBLICAS;
 
 /** Raio (km) padrão ao redor de um endereço geocodificado. */
 const DEFAULT_RADIUS_KM = 10;

@@ -1,0 +1,136 @@
+/*
+  E1322 (W-3; especificação do coordenador de 04/12 e decisões da ORDEM-DUET-1865): no cadastro, nada nasce decidido em
+  dinheiro, disponibilidade e declarações. Os cinco campos — preço, caução, disponibilidade, quem opera e consumo
+  estimado — ou são respondidos pelo dono de forma explícita, ou ficam por responder e o anúncio não publica.
+  • Preço e consumo nascem vazios; a sugestão aparece ao lado e só se grava pelo botão "Usar a sugestão".
+  • A caução não é escolha: é a regra fixa (E1225), dita como informação. O servidor grava sempre `caucao_avista` em
+    `garantias_aceitas` (o nome interno fica, para os filtros); o seguro-fiança é escolha real só com a flag do garantidor
+    ligada (E1317), e a caução parcelada saiu (o fechamento regista a forma mas nenhuma cobrança a cumpre).
+  • Disponibilidade: uma data ou "Já está livre" (grava a data do dia, sem migração — ORDEM-DUET-1863).
+  • Quem opera: perguntado sem nada marcado; a resposta vive no rascunho (`operacaoRespondida`), sem migração.
+  • Rascunho antigo: valor por defeito ou sugestão sem confirmação conta como não respondido (o valor volta como
+    sugestão); anúncio já publicado: o valor da coluna conta como resposta.
+  PURO (node --test).
+*/
+import { REGRA_CAUCAO } from "../caucao-regra.ts";
+import { GARANTIDOR_DIGITAL_ATIVO } from "../guarantees.ts";
+import { operacaoValida, type Operacao } from "./operacao.ts";
+
+/** A caução no Passo 8: informação, não escolha. */
+export const TEXTO_CAUCAO_CADASTRO = `Caução: ${REGRA_CAUCAO}`;
+
+/** O botão que grava a sugestão (preço e consumo). */
+export const ROTULO_USAR_SUGESTAO = "Usar a sugestão";
+
+/** "Sugestão para imóveis parecidos: R$ 3.200" — `valor` já formatado em reais. */
+export const textoSugestaoPreco = (valor: string) => `Sugestão para imóveis parecidos: ${valor}`;
+
+/** PROPOSTA DE TEXTO: a sugestão do consumo, ao lado do campo. */
+export const textoSugestaoConsumo = (valor: string) => `Sugestão pelo número de quartos: ${valor}`;
+
+export const PERGUNTA_DISPONIBILIDADE = "A partir de quando o imóvel está livre?";
+export const OPCAO_JA_LIVRE = "Já está livre";
+
+/** PROPOSTA DE TEXTO: os itens de "Falta para publicar". */
+export const ROTULO_FALTA_DISPONIBILIDADE = "Quando o imóvel fica livre";
+export const ROTULO_FALTA_OPERACAO = "Quem opera o imóvel";
+export const ROTULO_FALTA_CONSUMO = "Estimativa de consumo";
+/** PROPOSTA DE TEXTO: o aviso da seção "Quem opera" do Passo 10 quando ainda não foi respondida. */
+export const FALTA_RESPOSTA_OPERACAO = "Responda quem opera este imóvel para publicar.";
+
+// ── Caução e garantias ──
+
+/** As garantias que o dono escolhe no Passo 8: só o seguro-fiança, e só com a flag ligada. A caução nunca. */
+export function escolhasDeGarantiaNoCadastro(fiancaAtiva: boolean = GARANTIDOR_DIGITAL_ATIVO): { key: "seguro_fianca"; label: string }[] {
+  return fiancaAtiva ? [{ key: "seguro_fianca", label: "Seguro-fiança" }] : [];
+}
+
+/** O que o servidor grava em `garantias_aceitas`: a caução sempre (a regra) e o seguro-fiança só escolhido com a flag. */
+export function garantiasAceitasParaGravar(pedidas: readonly string[] | null | undefined, fiancaAtiva: boolean = GARANTIDOR_DIGITAL_ATIVO): string[] {
+  return ["caucao_avista", ...(fiancaAtiva && (pedidas ?? []).includes("seguro_fianca") ? ["seguro_fianca"] : [])];
+}
+
+/** `accepts_insurance` a gravar: só com o seguro escolhido e a flag ligada. */
+export function aceitaSeguroParaGravar(pedido: boolean | null | undefined, fiancaAtiva: boolean = GARANTIDOR_DIGITAL_ATIVO): boolean {
+  return fiancaAtiva && pedido === true;
+}
+
+/** O selo público do seguro: só com o seguro marcado e a flag ligada. */
+export function seloSeguroVisivel(aceitaSeguro: boolean | null | undefined, fiancaAtiva: boolean = GARANTIDOR_DIGITAL_ATIVO): boolean {
+  return fiancaAtiva && aceitaSeguro === true;
+}
+
+// ── Disponibilidade ──
+
+export type ModoDisponibilidade = "" | "livre" | "data";
+
+/** Como o assistente lê a data gravada: vazia = por responder; hoje ou antes = "Já está livre"; depois = a data. */
+export function modoDisponibilidade(availableFrom: string | null | undefined, hoje: string): ModoDisponibilidade {
+  const de = (availableFrom ?? "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(de)) return "";
+  return de <= hoje ? "livre" : "data";
+}
+
+// ── Rascunho que abre (regra 3 da ORDEM-DUET-1865) ──
+
+export interface RespostasAoAbrir {
+  /** O preço volta vazio e o valor que lá estava aparece como sugestão. */
+  limparPreco: boolean;
+  sugestaoPreco: number | null;
+  limparConsumo: boolean;
+  sugestaoConsumo: number | null;
+  /** null = por responder (a posse "own" que nunca foi perguntada). */
+  operacao: Operacao | null;
+  /** As marcas de "sugerido" sem as do preço e do consumo (passaram a sugestão). */
+  sugeridos: string[];
+}
+
+/** O que um RASCUNHO (nunca publicado) traz como resposta. */
+export function respostasAoAbrirRascunho(d: Record<string, unknown>): RespostasAoAbrir {
+  const sugeridos = Array.isArray(d.sugeridos) ? (d.sugeridos as unknown[]).filter((x): x is string => typeof x === "string") : [];
+  const preco = Number(d.monthlyPrice) || 0;
+  const consumo = Number(d.utilitiesEstimate) || 0;
+  const limparPreco = sugeridos.includes("preco");
+  const limparConsumo = sugeridos.includes("consumo");
+  return {
+    limparPreco,
+    sugestaoPreco: limparPreco && preco > 0 ? preco : null,
+    limparConsumo,
+    sugestaoConsumo: limparConsumo && consumo > 0 ? consumo : null,
+    operacao: d.operacaoRespondida === true && operacaoValida(d.ownershipType) ? d.ownershipType : null,
+    sugeridos: sugeridos.filter((s) => s !== "preco" && s !== "consumo"),
+  };
+}
+
+/** Os três fatos de resposta de um rascunho, para a prontidão (mesma leitura no assistente e no servidor). */
+export function respostasDoRascunho(d: Record<string, unknown>): { precoRespondido: boolean; consumoOk: boolean; disponibilidadeOk: boolean; operacaoRespondida: boolean } {
+  const r = respostasAoAbrirRascunho(d);
+  const consumo = Number(d.utilitiesEstimate) || 0;
+  return {
+    precoRespondido: !r.limparPreco && (Number(d.monthlyPrice) || 0) > 0,
+    consumoOk: d.utilitiesMode === "real" || (!r.limparConsumo && consumo > 0),
+    disponibilidadeOk: modoDisponibilidade(typeof d.availableFrom === "string" ? d.availableFrom : "", "9999-12-31") !== "",
+    operacaoRespondida: r.operacao !== null,
+  };
+}
+
+// ── O portão do servidor ──
+
+/**
+ * Publicar um anúncio que ainda não foi publicado exige as respostas explícitas: quem opera, a disponibilidade e (no
+ * consumo fixo) a estimativa. O anúncio já publicado não as pede (a coluna conta como resposta). null = pode.
+ */
+export function recusaDasRespostas(i: {
+  jaPublicado: boolean;
+  ownershipType: unknown;
+  availableFrom?: string | null;
+  utilitiesMode?: string | null;
+  utilitiesEstimate?: number | null;
+}): string | null {
+  if (i.jaPublicado) return null;
+  const faltas: string[] = [];
+  if (!operacaoValida(i.ownershipType)) faltas.push(ROTULO_FALTA_OPERACAO);
+  if (modoDisponibilidade(i.availableFrom, "9999-12-31") === "") faltas.push(ROTULO_FALTA_DISPONIBILIDADE);
+  if (i.utilitiesMode !== "real" && !((Number(i.utilitiesEstimate) || 0) > 0)) faltas.push(ROTULO_FALTA_CONSUMO);
+  return faltas.length ? `Ainda falta para publicar: ${faltas.join("; ")}.` : null;
+}

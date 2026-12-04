@@ -67,7 +67,7 @@ export const ETAPAS_ASSISTENTE: readonly EtapaAssistente[] = [
     titulo: "Preço",
     mockup: "cadastro-imovel-08-preco",
     campos: ["monthlyPrice", "condoFee", "utilitiesMode", "utilitiesEstimate", "garantiasAceitas"],
-    prontidao: ["preco", "garantia"],
+    prontidao: ["preco", "garantia", "consumo"],
   },
   {
     n: 9,
@@ -75,10 +75,10 @@ export const ETAPAS_ASSISTENTE: readonly EtapaAssistente[] = [
     titulo: "Disponibilidade",
     mockup: "cadastro-imovel-09-disponibilidade",
     campos: ["availableFrom", "availableUntil", "minPeriodDays", "bloqueios"],
-    prontidao: ["periodo"],
+    prontidao: ["periodo", "disponibilidade"],
   },
   // E104: quem opera, o documento da operação e o documento do imóvel ficam no cartão "Antes de publicar" da Revisão.
-  { n: 10, id: "revisao", titulo: "Revise e publique", mockup: "cadastro-imovel-10-revisao", campos: ["ownershipType"], prontidao: ["documento", "sublocacao", "qualificacao", "matricula_atualizada", "foto_repetida", "caucao_pendente"] },
+  { n: 10, id: "revisao", titulo: "Revise e publique", mockup: "cadastro-imovel-10-revisao", campos: ["ownershipType"], prontidao: ["operacao", "documento", "sublocacao", "qualificacao", "matricula_atualizada", "foto_repetida", "caucao_pendente"] },
 ];
 
 /** Etapa onde um item da prontidão se resolve; item desconhecido cai na revisão (nunca some da lista). */

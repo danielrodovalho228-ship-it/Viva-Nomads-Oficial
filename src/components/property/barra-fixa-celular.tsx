@@ -101,9 +101,11 @@ export function BarraFixaCelular({
               {barra.linha}
             </span>
           </Link>
-          <span data-testid="barra-status" className="max-w-[45%] text-right text-xs font-semibold leading-snug text-forest">
-            {barra.status}
-          </span>
+          {barra.status && (
+            <span data-testid="barra-status" className="max-w-[45%] text-right text-xs font-semibold leading-snug text-forest">
+              {barra.status}
+            </span>
+          )}
         </div>
         {/* Decisão do Muse (31/10): sem a linha "A Viva não segura dinheiro…" — a frase oficial sob o botão (IMÓVEL-CTA)
             já diz que o pagamento vai direto ao proprietário; a barra não repete. */}
