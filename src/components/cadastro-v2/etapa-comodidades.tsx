@@ -45,6 +45,7 @@ function QuartosECamas({ erro }: { erro: string | null }) {
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 {lista.map((c, k) => (
                   <Contador
+                    semCaixa
                     key={k}
                     id={`q${q + 1}-cama-${k}`}
                     rotulo={rotuloCama(c.tipo)}
@@ -57,7 +58,7 @@ function QuartosECamas({ erro }: { erro: string | null }) {
             <button
               type="button"
               onClick={() => setCamas((a) => a.map((l, i) => (i === q ? [...l, { tipo: "solteiro" as const, qtd: 1 }] : l)))}
-              className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-forest"
+              className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-forest active:text-forest-700"
               data-testid={`v2-adicionar-cama-${q + 1}`}
             >
               <Plus className="h-4 w-4" aria-hidden /> {COMODIDADES.adicionarCama}

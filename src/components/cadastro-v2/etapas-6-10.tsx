@@ -90,12 +90,12 @@ export function EtapaTitulo({ erro }: Props) {
       </div>
       {sugestao && (
         <section className="rounded-lg border border-dashed border-ink bg-white p-4" aria-labelledby="sugestao-titulo" data-testid="v2-sugestao-ia">
-          <p id="sugestao-titulo" className="text-sm font-semibold text-ink">
-            <span className="rounded-full border border-line px-2 py-1 text-xs">{TITULO.sugestao}</span>
-          </p>
+          <h2 id="sugestao-titulo" className="text-sm font-semibold text-ink">
+            {TITULO.sugestao}
+          </h2>
           <p className="mt-3 text-base text-ink">{sugestao}</p>
           <p className="mt-1 text-sm text-muted">{TITULO.sugestaoAjuda}</p>
-          <button type="button" onClick={() => mudar({ titulo: sugestao.slice(0, TITULO.maxTitulo) })} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline underline-offset-4">
+          <button type="button" onClick={() => mudar({ titulo: sugestao.slice(0, TITULO.maxTitulo) })} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline underline-offset-4 active:text-forest-700">
             {TITULO.usar}
           </button>
         </section>
@@ -126,7 +126,7 @@ export function EtapaPreco({ erro }: Props) {
         {erro && <ErroCampo id="preco-erro">{erro}</ErroCampo>}
         <p id="preco-sugestao" className="mt-2 flex flex-wrap items-center gap-x-3 text-sm text-muted" data-testid="v2-preco-sugestao">
           {PRECO.sugestao(formatBRL(SUGESTAO_PRECO_ENSAIO))}
-          <button type="button" onClick={() => mudar({ preco: SUGESTAO_PRECO_ENSAIO })} className="inline-flex min-h-11 items-center font-semibold text-forest underline underline-offset-4" data-testid="v2-usar-sugestao">
+          <button type="button" onClick={() => mudar({ preco: SUGESTAO_PRECO_ENSAIO })} className="inline-flex min-h-11 items-center font-semibold text-forest underline underline-offset-4 active:text-forest-700" data-testid="v2-usar-sugestao">
             {PRECO.usar}
           </button>
         </p>

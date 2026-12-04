@@ -47,7 +47,7 @@ export function PreviaAnuncio() {
       {chips.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2">
           {chips.map((c) => (
-            <li key={c} className="rounded-full border border-line px-3 py-1 text-sm text-ink">
+            <li key={c} className="rounded-full border border-line px-2 py-1 text-sm text-ink">
               {c}
             </li>
           ))}

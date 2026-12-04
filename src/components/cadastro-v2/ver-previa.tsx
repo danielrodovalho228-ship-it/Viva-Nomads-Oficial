@@ -13,7 +13,7 @@ export function VerPrevia({ children }: { children: ReactNode }) {
       <button
         type="button"
         onClick={() => setAberta(true)}
-        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-ink bg-white px-4 text-sm font-semibold text-ink"
+        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-lg border border-ink bg-white px-4 text-sm font-semibold text-ink active:bg-surface-2"
         data-testid="v2-ver-previa"
       >
         <Eye className="h-4 w-4" aria-hidden /> {VER_PREVIA}

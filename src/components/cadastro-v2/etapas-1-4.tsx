@@ -17,7 +17,7 @@ export function EtapaTipo({ erro }: Props) {
     <div>
       <fieldset aria-describedby={erro ? "tipo-erro" : undefined}>
         <legend className="sr-only">Tipo do imóvel</legend>
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid gap-2">
           {TIPOS_ENSAIO.map((t) => {
             const escolhido = r.tipo === t.valor;
             return (
@@ -66,16 +66,16 @@ export function EtapaFotos({ erro }: Props) {
           </li>
         ))}
         <li className={cn("aspect-[4/3]", r.fotos.length === 0 && "col-span-2 row-span-2")}>
-          <button type="button" className={cn("flex h-full w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-white text-sm font-semibold text-ink", erro ? "border-red-700" : "border-ink")} data-testid="v2-fotos-adicionar">
+          <button type="button" className={cn("flex h-full w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-white text-sm font-semibold text-ink active:bg-surface-3", erro ? "border-red-700" : "border-ink")} data-testid="v2-fotos-adicionar">
             <Plus className="h-5 w-5" aria-hidden /> {FOTOS.adicionar}
           </button>
         </li>
       </ol>
       {erro && <ErroCampo id="fotos-erro">{erro}</ErroCampo>}
       <section className="mt-8" aria-labelledby="dica-fotos">
-        <p id="dica-fotos" className="text-sm font-semibold text-ink">
+        <h2 id="dica-fotos" className="text-sm font-semibold text-ink">
           {FOTOS.dicaTitulo}
-        </p>
+        </h2>
         <div className="mt-3 grid grid-cols-2 gap-3">
           {[
             { src: par.ruim, bom: false },
@@ -127,7 +127,7 @@ export function EtapaDetalhes({ erro }: Props) {
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <Contador id="quartos" rotulo={DETALHES.quartos} valor={r.quartos} aoMudar={(n) => mudar({ quartos: n })} />
       <Contador id="banheiros" rotulo={DETALHES.banheiros} valor={r.banheiros} aoMudar={(n) => mudar({ banheiros: n })} />
-      <div className={cn("rounded-lg border bg-white p-3", erro ? "border-red-700" : "border-line")} data-testid="v2-contador-area">
+      <div className={cn("col-span-2 rounded-lg border bg-white p-3 sm:col-span-1", erro ? "border-red-700" : "border-line")} data-testid="v2-contador-area">
         <CampoTexto id="area" rotulo={DETALHES.area} valor={erro ? "0" : r.areaM2 ? String(r.areaM2) : ""} inputMode="numeric" erro={erro} />
       </div>
       <Contador id="pessoas" rotulo={DETALHES.pessoas} valor={r.pessoas} aoMudar={(n) => mudar({ pessoas: n })} />
