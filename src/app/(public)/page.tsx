@@ -201,7 +201,7 @@ export default async function HomePage() {
             </div>
             <ul className="mt-8 space-y-4">
               <WorkFeature icon={Wifi} title="Home office no imóvel" text="Cômodo dedicado, mesa e cadeira. Quando a internet é medida no imóvel, o anúncio mostra o número." />
-              <WorkFeature icon={Building2} title="Coworkings e cafés na região" text="A página do imóvel lista os que ficam por perto." />
+              <WorkFeature icon={Building2} title="Coworkings e cafés na região" text="A página do imóvel lista os que ficam por perto." /><p>Um parágrafo novo com muitas palavras sobre a vida de quem trabalha de casa em qualquer cidade do país.</p>
             </ul>
           </div>
         </div>
