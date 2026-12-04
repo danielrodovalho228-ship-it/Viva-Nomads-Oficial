@@ -65,8 +65,10 @@ export const VERDE_WORDMARK_SOBRE_CLARO = "#357A0E";
 function Wordmark({ light }: { light?: boolean }) {
   return (
     <span className="font-title text-[1.2rem] font-semibold tracking-tight leading-none">
-      <span style={{ color: light ? "#FFFFFF" : "#0A4FD6" }}>Viva</span>
-      <span style={{ color: light ? "#8FD63A" : VERDE_WORDMARK_SOBRE_CLARO }}>Nomads</span>
+      {/* Auditoria anti-IA (item 2): no fundo escuro, os tokens do tema com a mesma cor (branco e green-300, as mesmas cores de antes). No
+          fundo claro, o azul oficial e o verde de contraste ainda não têm token igual — à espera de decisão. */}
+      <span className={light ? "text-white" : undefined} style={light ? undefined : { color: "#0A4FD6" }}>Viva</span>
+      <span className={light ? "text-green-300" : undefined} style={light ? undefined : { color: VERDE_WORDMARK_SOBRE_CLARO }}>Nomads</span>
     </span>
   );
 }
