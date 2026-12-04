@@ -7,8 +7,9 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { DEFAULT_COOKIE_OPTIONS } from "@supabase/ssr";
 import { apagarCookiesDaSessao, cookiesDaSessao, terminarSessaoPorTempo, tokenDosCookies } from "./sessao/terminar-sessao.ts";
 import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
 import { limparChavesLocais } from "./local-keys.ts";
@@ -220,4 +221,55 @@ test("S5 (ligação): o signOut do Supabase não depende da limpeza das chaves (
   const funcao = vigia.slice(vigia.indexOf("function sairPorTempo"));
   assert.ok(funcao.indexOf("await terminarSessaoPorTempo(") < funcao.indexOf("useAuthStore.getState().signOut()"));
   assert.doesNotMatch(ler("src/lib/sessao/terminar-sessao.ts"), /limparChavesLocais|useAuthStore/, "a saída de facto não passa pela store");
+});
+
+// ── ORDEM-DUET-1867 (A): a condição de apagarCookiesDaSessao, presa ──
+// A limpeza local apaga por document.cookie, com path=/ e sem Domain. Só funciona se os cookies da sessão forem do
+// próprio domínio (sem atributo Domain) e não forem HttpOnly. Confirmado no código: nenhum dos três sítios que criam o
+// cliente Supabase passa cookieOptions, e os setAll repassam as opções da biblioteca sem acrescentar nada — logo valem as
+// DEFAULT_COOKIE_OPTIONS do @supabase/ssr (path "/", httpOnly false, sem domain). Esta trava falha se alguém configurar
+// um domain ou o httpOnly nesses cookies (ou a biblioteca mudar o padrão) sem mexer na função de apagar.
+function fontesDe(dir: string): string[] {
+  return readdirSync(join(process.cwd(), dir), { withFileTypes: true }).flatMap((e) => {
+    const p = `${dir}/${e.name}`;
+    if (e.isDirectory()) return e.name === "node_modules" ? [] : fontesDe(p);
+    return /\.(ts|tsx)$/.test(e.name) && !/\.test\.tsx?$/.test(e.name) ? [p] : [];
+  });
+}
+
+test("CK1 as opções por defeito dos cookies da sessão: path=/, sem HttpOnly e sem domínio", () => {
+  const o = DEFAULT_COOKIE_OPTIONS as Record<string, unknown>;
+  assert.equal(o.path, "/");
+  assert.equal(o.httpOnly, false);
+  assert.equal(o.domain, undefined);
+});
+
+test("CK2 os criadores do cliente Supabase são estes três, e nenhum passa cookieOptions, domain ou httpOnly", () => {
+  const criadores = fontesDe("src").filter((f) => /\bcreate(Browser|Server)Client\(/.test(ler(f))).sort();
+  assert.deepEqual(criadores, ["src/lib/supabase/client.ts", "src/lib/supabase/server.ts", "src/proxy.ts"], "um criador novo pede revisão desta trava");
+  for (const f of criadores) {
+    const fonte = ler(f);
+    assert.doesNotMatch(fonte, /cookieOptions/, `${f}: cookieOptions mudaria domain/httpOnly dos cookies da sessão`);
+    assert.doesNotMatch(fonte, /\bdomain\b/i, `${f}: domain`);
+  }
+  // O único httpOnly do proxy é o do cookie do painel admin (não é cookie da sessão do Supabase).
+  assert.equal((ler("src/proxy.ts").match(/httpOnly/g) ?? []).length, 1);
+  assert.match(ler("src/proxy.ts"), /COOKIE_ADMIN_ATIVO, String\(agora\), \{\s*httpOnly: true/);
+  for (const f of ["src/lib/supabase/client.ts", "src/lib/supabase/server.ts"]) assert.doesNotMatch(ler(f), /httpOnly/, f);
+});
+
+test("CK3 os setAll repassam as opções da biblioteca como vêm (servidor e proxy)", () => {
+  const servidor = ler("src/lib/supabase/server.ts");
+  assert.match(servidor, /cookieStore\.set\(name, value, options\)/);
+  const renovados = ler("src/lib/supabase/cookies-renovados.ts");
+  assert.match(renovados, /lista\.forEach\(\(\{ name, value, options \}\) => set\(name, value, options\)\)/);
+  assert.doesNotMatch(renovados, /domain|httpOnly/i);
+  const proxy = ler("src/proxy.ts");
+  assert.match(proxy, /setAll: \(lista\) => ponto\.setAll\(lista\)/);
+});
+
+test("CK4 a função de apagar casa com essas opções: path=/ e sem Domain", () => {
+  const fonte = ler("src/lib/sessao/terminar-sessao.ts");
+  assert.match(fonte, /doc\.cookie = `\$\{nome\}=; Max-Age=0; path=\/; SameSite=Lax`/);
+  assert.doesNotMatch(fonte, /Domain=/i);
 });
