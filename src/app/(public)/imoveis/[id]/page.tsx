@@ -4,7 +4,7 @@ import { anuncioPausadoPublico, getProperty, listProperties } from "@/lib/data/p
 import { AnuncioPausado } from "@/components/anuncio/anuncio-pausado";
 import { isExemplo, ehAnuncioDeTeste } from "@/lib/demo-listing";
 import { donoEhContaTeste } from "@/lib/data/dono-conta-teste";
-import { tituloAbaImovel, descricaoAbaImovel } from "@/lib/anuncio/metadados-imovel";
+import { tituloAbaImovel, descricaoAbaImovel, tituloPartilhaImovel, descricaoPartilhaImovel } from "@/lib/anuncio/metadados-imovel";
 import { PropertyJsonLd } from "@/components/seo/property-json-ld";
 import { PropertyDetail } from "./property-detail";
 import { haImovelReal } from "@/lib/busca/exemplos-e-pedido";
@@ -34,6 +34,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
   const title = tituloAbaImovel(property);
   const description = descricaoAbaImovel(property);
+  // E1297 perna B: a prévia de partilha do anúncio de exemplo diz que é exemplo (o real fica igual).
+  const partilha = { title: tituloPartilhaImovel(property), description: descricaoPartilhaImovel(property) };
 
   return {
     title,
@@ -44,14 +46,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     // visível ao visitante com o selo "Anúncio de exemplo".
     ...(isExemplo(property.id) || ehAnuncioDeTeste(property.title) ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
-      title,
-      description,
+      ...partilha,
       type: "website",
       locale: "pt_BR",
       url: `/imoveis/${property.id}`,
       siteName: "Viva Nomads",
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: { card: "summary_large_image", ...partilha },
   };
 }
 

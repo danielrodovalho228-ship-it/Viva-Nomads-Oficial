@@ -7,6 +7,8 @@ import { mesesDoCartao } from "@/lib/cartao-preco";
 
 import { quartosTexto } from "@/lib/anuncio/plural";
 import { linhaLocalizacao } from "@/lib/localizacao";
+import { isExemplo } from "@/lib/demo-listing";
+import { MARCA_EXEMPLO_PREVIA } from "@/lib/anuncio/metadados-imovel";
 
 export const alt = "Imóvel no Viva Nomads";
 export const size = { width: 1200, height: 630 };
@@ -15,6 +17,8 @@ export const contentType = "image/png";
 export default async function OG({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const p = await getProperty(id);
+  // E1297 perna B: o exemplo leva a marca visível na imagem da prévia (decide pelo id).
+  const exemplo = isExemplo(id);
   // Prompt 47: o mesmo rótulo de preço do cartão (total do mês e do período).
   const preco = p ? rotuloPrecoDoImovel(p, { meses: mesesDoCartao(undefined, p.minPeriodDays) }) : null;
   const mark = await readFile(join(process.cwd(), "public/brand/novo/vn-mark-128.png"));
@@ -70,6 +74,23 @@ export default async function OG({ params }: { params: Promise<{ id: string }> }
             </div>
           )}
         </div>
+
+        {exemplo && (
+          <div
+            style={{
+              display: "flex",
+              alignSelf: "flex-start",
+              color: "#0A0A0A",
+              background: "#FACC15",
+              fontSize: 30,
+              fontWeight: 800,
+              padding: "12px 24px",
+              borderRadius: 12,
+            }}
+          >
+            {MARCA_EXEMPLO_PREVIA}
+          </div>
+        )}
 
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ color: "rgba(255,255,255,0.6)", fontSize: 26 }}>
