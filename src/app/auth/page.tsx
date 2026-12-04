@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Mail, Lock, Globe, Loader2, CheckCircle2, Eye, EyeOff, ArrowLeft } from "lucide-react";
+import { Mail, Lock, Loader2, CheckCircle2, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { Button } from "@/components/ui/button";
 import { BrandImage } from "@/components/brand-image";
@@ -25,7 +25,7 @@ import { MSG_CAPTCHA_PENDENTE, comCaptcha, podeEnviar } from "@/lib/seguranca/ca
 import { LoginPorCodigo } from "@/components/auth/login-por-codigo";
 import { MSG_RECUPERACAO_CODIGO_ENVIADO, MSG_RECUPERACAO_ENVIADA } from "@/lib/seguranca/codigo-acesso";
 import { CHAVE_CODIGO_TELA, guardarCodigoTela } from "@/lib/auth/recuperar-codigo";
-import { BotaoApple } from "@/components/auth/botao-apple";
+import { BlocoSocial } from "@/components/auth/bloco-social";
 import { provedoresSociais } from "@/lib/auth/provedores-sociais";
 import { chaveFalhas, exigeCaptchaPorFalhas, lerFalhas, segundosRestantes } from "@/lib/seguranca/tentativas-login";
 import { destinoDepoisDaEntrada, motivoDaEntrada } from "@/lib/auth/entrada";
@@ -460,31 +460,12 @@ export default function AuthPage() {
                 }}
               />
               {/* Login social só com o provedor ativado no Supabase (flags desligadas por padrão) e nunca no aplicativo. */}
-              {sociais.length > 0 && (
-                <>
-                  <div className="my-6 flex items-center gap-3 text-xs text-muted">
-                    <span className="h-px flex-1 bg-sage-200" /> ou{" "}
-                    <span className="h-px flex-1 bg-sage-200" />
-                  </div>
-                  <div className="space-y-3">
-                    {/* LOGIN-APPLE: a Apple vem primeiro e só com LOGIN_APPLE_ATIVO; com a flag desligada, só o Google, como antes. */}
-                    {sociais.map((p) =>
-                      p === "apple" ? (
-                        <BotaoApple key={p} disabled={loading} onClick={() => handleSocial("apple")} />
-                      ) : (
-                        <Button key={p} variant="outline" className="w-full" type="button" disabled={loading} onClick={() => handleSocial("google")}>
-                          <Globe className="h-4 w-4" /> Continuar com Google
-                        </Button>
-                      )
-                    )}
-                  </div>
-                  {sociais.includes("google") && (
-                    <p data-testid="aviso-email-google" className="mt-3 text-center text-xs text-muted">
-                      {avisoEmailDoProvedor(nomeDoProvedor("google"), cadastroAberto)}
-                    </p>
-                  )}
-                </>
-              )}
+              <BlocoSocial
+                sociais={sociais}
+                ocupado={loading}
+                aoEscolher={(p) => handleSocial(p)}
+                avisoGoogle={avisoEmailDoProvedor(nomeDoProvedor("google"), cadastroAberto)}
+              />
               {error && (
                 <p role="alert" data-testid="auth-erro" className="mt-4 text-sm text-red-600">
                   {error}

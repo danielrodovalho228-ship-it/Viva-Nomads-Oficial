@@ -27,9 +27,12 @@ test("B1 — a lista: no aplicativo, nenhum botão social, com as duas flags lig
 test("B1 — a página: o bloco social, os botões e o aviso do e-mail saem da lista que já sabe do aplicativo", () => {
   const pagina = ler("src/app/auth/page.tsx");
   assert.match(pagina, /const sociais = provedoresSociais\(\{ google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO, noApp: modoApp \}\);/);
-  assert.match(pagina, /\{sociais\.length > 0 && \(/, "o bloco \"ou\" só com algum botão");
-  assert.match(pagina, /\{sociais\.map\(\(p\) =>/);
-  assert.match(pagina, /\{sociais\.includes\("google"\) && \(\s*<p data-testid="aviso-email-google"/, "o aviso só com o botão do Google");
+  // E1311: o bloco "ou", os botões e o aviso mudaram-se para src/components/auth/bloco-social.tsx (a página passa a lista).
+  assert.match(pagina, /<BlocoSocial\s+sociais=\{sociais\}/);
+  const bloco = ler("src/components/auth/bloco-social.tsx");
+  assert.match(bloco, /if \(!bloco\.divisor\) return null;/, "o bloco \"ou\" só com algum botão");
+  assert.match(bloco, /\{bloco\.botoes\.map\(\(p\) =>/);
+  assert.match(bloco, /\{bloco\.avisoGoogle && \(\s*<p data-testid="aviso-email-google"/, "o aviso só com o botão do Google");
   assert.equal((pagina.match(/provedoresSociais\(/g) ?? []).length, 1, "uma lista só");
   assert.ok(!/\(LOGIN_GOOGLE_ATIVO \|\| LOGIN_APPLE_ATIVO\) && \(/.test(pagina), "o bloco já não decide pelas flags sozinhas");
 });

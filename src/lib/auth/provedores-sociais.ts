@@ -20,5 +20,13 @@ export function provedoresSociais(flags: { google: boolean; apple: boolean; noAp
   return lista;
 }
 
+/**
+ * E1311 (condição 2 do coordenador) — o que o bloco social desenha, para qualquer combinação de flags: o divisor "ou"
+ * só com algum botão (sem nenhum, a tela fica só com o e-mail, sem buraco) e o aviso do e-mail só com o Google.
+ */
+export function blocoSocial(sociais: ProvedorSocial[]): { divisor: boolean; botoes: ProvedorSocial[]; avisoGoogle: boolean } {
+  return { divisor: sociais.length > 0, botoes: [...sociais], avisoGoogle: sociais.includes("google") };
+}
+
 /** Texto do botão: o título localizado da Apple para pt-BR ("Continue with Apple"). */
 export const ROTULO_APPLE = "Continuar com a Apple";

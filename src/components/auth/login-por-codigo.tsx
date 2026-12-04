@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, CheckCircle2, Loader2, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CampoCodigo } from "@/components/auth/campo-codigo";
 import { PRIMARIO_PORTA } from "@/lib/auth/porta-visual";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
@@ -14,7 +15,6 @@ import {
   TAMANHO_CODIGO,
   codigoCompleto,
   contaNova,
-  normalizarCodigo,
   segundosParaReenviar,
   tentativasRestantes,
 } from "@/lib/seguranca/codigo-acesso";
@@ -29,7 +29,7 @@ import {
 import { ambienteDoNavegador, anunciarEnvio, envioMaisNovo, escutarEnvios, esquecerEnvio } from "@/lib/auth/codigo-entre-abas";
 
 /**
- * Entrada única do Viva Nomads (Prompt 49): um campo de e-mail e "Continuar". O código de 6 dígitos sai por
+ * Entrada única do Viva Nomads (Prompt 49): um campo de e-mail e "Continuar". O código (TAMANHO_CODIGO dígitos) sai por
  * /api/auth/codigo (limite de envios no servidor; entra E cria conta, sem senha) e é conferido aqui com verifyOtp.
  * Vale TEXTO_VALIDADE_CODIGO (a constante única da tela, dos e-mails e do Supabase). "Reenviar código" só por toque,
  * depois de 60 s; 5 códigos errados travam a tela até pedir um novo. A mesma tela aparece com ou sem conta: nunca
@@ -329,18 +329,7 @@ export function LoginPorCodigo({
               <CheckCircle2 className="mt-1 h-4 w-4 shrink-0" /> <span className="min-w-0 [overflow-wrap:anywhere]">Código enviado para {email.trim()}.</span>
             </p>
           )}
-          <input
-            data-testid="campo-codigo"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            name="codigo"
-            maxLength={9}
-            placeholder="000000"
-            aria-label={`Código de ${TAMANHO_CODIGO} dígitos`}
-            value={codigo}
-            onChange={(e) => setCodigo(normalizarCodigo(e.target.value))}
-            className="w-full rounded-xl border border-sage-200 bg-white px-4 py-3 text-center font-mono text-2xl tracking-[0.5em] text-ink outline-none focus:border-sage"
-          />
+          <CampoCodigo codigo={codigo} onCodigo={setCodigo} aria-label={`Código de ${TAMANHO_CODIGO} dígitos`} />
           <p className="text-xs text-muted" data-testid="codigo-so-vale-o-ultimo">
             {MSG_SO_VALE_O_ULTIMO}
           </p>

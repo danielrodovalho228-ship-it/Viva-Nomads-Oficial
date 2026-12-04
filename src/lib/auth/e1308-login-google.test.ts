@@ -174,10 +174,13 @@ test("T1 — os textos aprovados, com {provedor}", () => {
 
 test("T2 — a página: aviso junto do botão com o provedor; a frase da conta nova só com o cadastro aberto (servidor)", () => {
   const pagina = ler("src/app/auth/page.tsx");
-  const botao = pagina.indexOf("Continuar com Google");
-  const aviso = pagina.indexOf('{avisoEmailDoProvedor(nomeDoProvedor("google"), cadastroAberto)}');
+  // E1311: o botão e o aviso moram em src/components/auth/bloco-social.tsx; a página passa o texto do aviso.
+  const bloco = ler("src/components/auth/bloco-social.tsx");
+  const botao = bloco.indexOf("Continuar com Google");
+  const aviso = bloco.indexOf("{avisoGoogle}");
   assert.ok(botao > 0 && aviso > botao, "o aviso fica junto do botão do Google");
-  assert.match(pagina.slice(aviso - 200, aviso), /sociais\.includes\("google"\)/, "só aparece com o botão do Google (flag ligada e fora do aplicativo)");
+  assert.match(bloco.slice(aviso - 200, aviso), /bloco\.avisoGoogle && \(/, "só aparece com o botão do Google (flag ligada e fora do aplicativo)");
+  assert.match(pagina, /avisoGoogle=\{avisoEmailDoProvedor\(nomeDoProvedor\("google"\), cadastroAberto\)\}/);
   assert.match(pagina, /const \[cadastroAberto, setCadastroAberto\] = useState\(false\);/, "até o servidor responder, não promete conta nova");
   assert.match(pagina, /cadastroEstaAberto\(\)\s*\.then\(\(aberto\) => vivo && setCadastroAberto\(aberto\)\)/);
   assert.match(pagina, /avisoDaEntradaSocial\(params\.get\("social"\), params\.get\("provedor"\)\)/);

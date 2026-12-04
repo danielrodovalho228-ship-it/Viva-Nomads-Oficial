@@ -33,21 +33,20 @@ test("C1 — o campo real: um nome, preenchimento automático do código e tecla
   assert.equal(ATRIBUTOS_CAMPO_CODIGO.autoComplete, "one-time-code");
   assert.equal(ATRIBUTOS_CAMPO_CODIGO.inputMode, "numeric");
   assert.equal(ATRIBUTOS_CAMPO_CODIGO.name, "codigo");
-  assert.equal(ATRIBUTOS_CAMPO_CODIGO["aria-label"], `Código de ${TAMANHO_CODIGO} dígitos`);
   assert.equal(ATRIBUTOS_CAMPO_CODIGO["data-testid"], "campo-codigo", "as travas de ponta a ponta continuam a achar o campo");
 });
 
 test("C1 — o componente: UM <input> com os atributos; as caixas são desenho escondido do leitor de ecrã", () => {
   const c = ler("src/components/auth/campo-codigo.tsx");
   assert.equal((c.match(/<input\b/g) ?? []).length, 1, "um campo só");
-  assert.match(c, /<input\s+\{\.\.\.ATRIBUTOS_CAMPO_CODIGO\}/);
+  assert.match(c, /<input\s+\{\.\.\.ATRIBUTOS_CAMPO_CODIGO\}\s+aria-label=\{nome\}/, "um nome só, o que a tela passa");
   assert.match(c, /aria-hidden="true"[^>]*data-testid="caixas-codigo"/);
   assert.match(c, /caixasDoCodigo\(codigo\)\.map\(/);
   assert.match(c, /onChange=\{\(e\) => onCodigo\(normalizarCodigo\(e\.target\.value\)\)\}/);
   assert.ok(!/maxLength/.test(c), "sem comprimento desenhado: a normalização corta pela constante (colar \"123-456\" cabe)");
   assert.ok(!/\b6\b/.test(c), "nenhum 6 desenhado");
   const tela = ler("src/components/auth/login-por-codigo.tsx");
-  assert.match(tela, /<CampoCodigo codigo=\{codigo\} onCodigo=\{setCodigo\}/);
+  assert.match(tela, /<CampoCodigo codigo=\{codigo\} onCodigo=\{setCodigo\} aria-label=\{`Código de \$\{TAMANHO_CODIGO\} dígitos`\} \/>/);
   assert.equal((tela.match(/data-testid="campo-codigo"/g) ?? []).length, 0, "o campo antigo saiu");
 });
 
