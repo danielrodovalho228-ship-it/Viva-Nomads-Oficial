@@ -33,7 +33,9 @@ test.describe("T1770 — E718 e E726: a prova de tela", () => {
 
       const publicamos = page.getByTestId("proprietarios-publicamos");
       await expect(publicamos.getByRole("heading", { name: "Publicamos para você" })).toBeVisible();
-      await expect(publicamos.getByRole("link", { name: "Pedir ajuda para publicar" })).toHaveAttribute("href", "/dashboard/imoveis/novo");
+      // E1778 (asserção alterada): o P1 (PR 4319) fixou o destino em DESTINO_PEDIR_AJUDA — o Passo 1 com o formulário
+      // "Publicamos para você" aberto, sem as 5 telas. Antes esta linha esperava a rota nua.
+      await expect(publicamos.getByRole("link", { name: "Pedir ajuda para publicar" })).toHaveAttribute("href", "/dashboard/imoveis/novo?etapa=tipo&ajuda=1");
 
       const simulador = page.getByTestId("proprietarios-simulador");
       await expect(simulador.getByRole("heading", { name: "Simulador de rentabilidade" })).toBeVisible();
