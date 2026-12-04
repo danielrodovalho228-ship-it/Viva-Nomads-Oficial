@@ -708,7 +708,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
                 são as opções:
               </p>
               <p className="mt-2 rounded-lg bg-surface-2 px-3 py-2 text-xs text-muted">
-                {fraseDaGarantia(STAY_DAYS)}
+                {fraseDaGarantia(STAY_DAYS, true)}
               </p>
             </div>
 
