@@ -96,7 +96,7 @@ export default async function OG({ params }: { params: Promise<{ id: string }> }
           // Legível na prévia do WhatsApp (~300 px de largura, 1/4 da imagem): 56 px aqui ≈ 14 px lá, em duas linhas.
           <div
             style={{
-              display: "flex",
+              display: "none",
               flexDirection: "column",
               alignSelf: "stretch",
               color: "#0A0A0A",
