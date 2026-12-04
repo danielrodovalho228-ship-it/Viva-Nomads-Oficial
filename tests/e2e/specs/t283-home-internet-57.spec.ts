@@ -12,7 +12,8 @@ for (const largura of [390, 1280] as const) {
 
     test("home: internet sem promessa de capacidade", async ({ page }) => {
       await page.goto("/", { waitUntil: "domcontentloaded" });
-      const frase = page.getByText("Internet informada pelo proprietário; quando medida no imóvel, o anúncio mostra o número.", { exact: false });
+      // ASSERÇÃO ALTERADA (corte de textos, coordenador 04/12): o texto dele, à letra.
+      const frase = page.getByText("Quando a internet é medida no imóvel, o anúncio mostra o número.", { exact: false });
       await expect(frase).toBeVisible({ timeout: 25_000 });
       const texto = await page.locator("main").innerText();
       expect(texto).not.toMatch(/videochamada/i);

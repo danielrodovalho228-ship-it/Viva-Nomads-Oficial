@@ -15,8 +15,9 @@ const trabalho = readFileSync(new URL("../../components/property/workspace-secti
 test("E1004 — a home não promete coworkings 'no mapa do imóvel'; diz que a página do imóvel lista os que ficam por perto", () => {
   assert.doesNotMatch(home, /mapa do imóvel/);
   assert.ok(
-    home.includes("A vizinhança costuma ter espaços de trabalho — a página do imóvel lista os que ficam por perto."),
-    "o texto novo do bloco 'Coworkings e cafés na região'",
+    // ASSERÇÃO ALTERADA (corte de textos, coordenador 04/12): o texto dele, à letra.
+    home.includes('title="Coworkings e cafés na região" text="A página do imóvel lista os que ficam por perto."'),
+    "o texto do bloco 'Coworkings e cafés na região'",
   );
 });
 
