@@ -4,6 +4,7 @@
 */
 import { FAQ } from "../atendimento/faq.ts";
 import { TEXTO_REGRA_UNICA } from "../cobranca/regra.ts";
+import { comparaRelevancia } from "../busca/ordem-estavel.ts";
 
 export const ORG = { nome: "Viva Nomads", url: "https://vivanomads.com.br" } as const;
 
@@ -82,6 +83,21 @@ export function listaImoveis(siteUrl: string, imoveis: { id: string; title: stri
     numberOfItems: reais.length,
     itemListElement: reais.map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${siteUrl}/imoveis/${p.id}`, name: p.title })),
   };
+}
+
+/**
+ * E1327 (a): o ItemList da /buscar. Lista os anúncios REAIS que a vitrine mostra, na ordem de relevância da busca (a mesma
+ * função do cliente), com posição e endereço. Os exemplos ficam fora; só exemplos (ou nada) → null: sem ItemList, em vez
+ * de declarar "0 itens" numa página que mostra cartões.
+ */
+export function listaDaBusca(
+  siteUrl: string,
+  imoveis: { id: string; title: string; photos: readonly unknown[]; precoJusto?: boolean }[],
+  ehExemplo: (id: string) => boolean,
+) {
+  const reais = imoveis.filter((p) => !ehExemplo(p.id)).sort(comparaRelevancia);
+  if (reais.length === 0) return null;
+  return listaImoveis(siteUrl, reais, () => false);
 }
 
 /** Página da cidade (#34): Place (a cidade) + ItemList só com imóveis reais (lista vazia é honesta). */
