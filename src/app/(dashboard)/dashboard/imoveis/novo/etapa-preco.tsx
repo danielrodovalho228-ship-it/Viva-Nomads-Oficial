@@ -55,7 +55,7 @@ export function EtapaPreco(p: {
   sugestaoConsumo: number | null;
   condoFee: string;
   setCondoFee: (v: string) => void;
-  utilitiesMode: "fixed" | "real";
+  utilitiesMode: "fixed" | "real" | null;
   setUtilitiesMode: (v: "fixed" | "real") => void;
   utilitiesEstimate: number;
   setUtilitiesEstimate: (v: number) => void;
@@ -183,9 +183,9 @@ export function EtapaPreco(p: {
                   )}
                 </Labeled>
               </div>
-            ) : (
+            ) : p.utilitiesMode === "real" ? (
               <p className="mt-3 text-xs text-muted">O morador paga água, luz e gás pelo consumo real, pelo valor das faturas.</p>
-            )}
+            ) : null}
           </div>
 
           {aluguel > 0 && (

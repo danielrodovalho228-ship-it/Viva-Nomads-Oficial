@@ -14,6 +14,7 @@
 */
 import { REGRA_CAUCAO } from "../caucao-regra.ts";
 import { GARANTIDOR_DIGITAL_ATIVO } from "../guarantees.ts";
+import { GARANTIAS_PUBLICAS } from "../faixas.ts";
 import { operacaoValida, type Operacao } from "./operacao.ts";
 
 /** A caução no Passo 8: informação, não escolha. */
@@ -60,6 +61,14 @@ export function seloSeguroVisivel(aceitaSeguro: boolean | null | undefined, fian
   return fiancaAtiva && aceitaSeguro === true;
 }
 
+/**
+ * ORDEM-DUET-1866 (delta 1, a regra do E1317): o filtro de garantia da busca pública só oferece o seguro-fiança com a
+ * flag ligada — com ela desligada, um filtro que devolve sempre zero é uma promessa vazia.
+ */
+export function garantiasDoFiltroPublico(fiancaAtiva: boolean = GARANTIDOR_DIGITAL_ATIVO): { key: string; label: string }[] {
+  return GARANTIAS_PUBLICAS.filter((g) => g.key !== "seguro_fianca" || fiancaAtiva);
+}
+
 // ── Disponibilidade ──
 
 export type ModoDisponibilidade = "" | "livre" | "data";
@@ -81,6 +90,8 @@ export interface RespostasAoAbrir {
   sugestaoConsumo: number | null;
   /** null = por responder (a posse "own" que nunca foi perguntada). */
   operacao: Operacao | null;
+  /** O modo do consumo (ORDEM-DUET-1866, delta 2): null = por responder. */
+  modoConsumo: "fixed" | "real" | null;
   /** As marcas de "sugerido" sem as do preço e do consumo (passaram a sugestão). */
   sugeridos: string[];
 }
@@ -98,8 +109,21 @@ export function respostasAoAbrirRascunho(d: Record<string, unknown>): RespostasA
     limparConsumo,
     sugestaoConsumo: limparConsumo && consumo > 0 ? consumo : null,
     operacao: d.operacaoRespondida === true && operacaoValida(d.ownershipType) ? d.ownershipType : null,
+    modoConsumo: modoConsumoDoRascunho(d, limparConsumo, consumo),
     sugeridos: sugeridos.filter((s) => s !== "preco" && s !== "consumo"),
   };
+}
+
+/**
+ * O modo do consumo de um rascunho. Com a marca `modoConsumoRespondido` (rascunhos depois do delta 2), vale o modo
+ * gravado. Sem ela (rascunhos antigos, em que o "fixo" era o valor por defeito): "real" foi escolha; "fixo" só conta
+ * como resposta com a estimativa digitada pelo dono (não sugerida).
+ */
+function modoConsumoDoRascunho(d: Record<string, unknown>, limparConsumo: boolean, consumo: number): "fixed" | "real" | null {
+  const modo = d.utilitiesMode === "fixed" || d.utilitiesMode === "real" ? d.utilitiesMode : null;
+  if (d.modoConsumoRespondido === true) return modo;
+  if (modo === "real") return "real";
+  return modo === "fixed" && !limparConsumo && consumo > 0 ? "fixed" : null;
 }
 
 /** Os três fatos de resposta de um rascunho, para a prontidão (mesma leitura no assistente e no servidor). */
@@ -108,7 +132,7 @@ export function respostasDoRascunho(d: Record<string, unknown>): { precoRespondi
   const consumo = Number(d.utilitiesEstimate) || 0;
   return {
     precoRespondido: !r.limparPreco && (Number(d.monthlyPrice) || 0) > 0,
-    consumoOk: d.utilitiesMode === "real" || (!r.limparConsumo && consumo > 0),
+    consumoOk: r.modoConsumo === "real" || (r.modoConsumo === "fixed" && !r.limparConsumo && consumo > 0),
     disponibilidadeOk: modoDisponibilidade(typeof d.availableFrom === "string" ? d.availableFrom : "", "9999-12-31") !== "",
     operacaoRespondida: r.operacao !== null,
   };
@@ -117,8 +141,8 @@ export function respostasDoRascunho(d: Record<string, unknown>): { precoRespondi
 // ── O portão do servidor ──
 
 /**
- * Publicar um anúncio que ainda não foi publicado exige as respostas explícitas: quem opera, a disponibilidade e (no
- * consumo fixo) a estimativa. O anúncio já publicado não as pede (a coluna conta como resposta). null = pode.
+ * Publicar um anúncio que ainda não foi publicado exige as respostas explícitas: quem opera, a disponibilidade, o modo
+ * do consumo e (no consumo fixo) a estimativa. O anúncio já publicado não as pede (a coluna conta como resposta). null = pode.
  */
 export function recusaDasRespostas(i: {
   jaPublicado: boolean;
@@ -131,6 +155,7 @@ export function recusaDasRespostas(i: {
   const faltas: string[] = [];
   if (!operacaoValida(i.ownershipType)) faltas.push(ROTULO_FALTA_OPERACAO);
   if (modoDisponibilidade(i.availableFrom, "9999-12-31") === "") faltas.push(ROTULO_FALTA_DISPONIBILIDADE);
-  if (i.utilitiesMode !== "real" && !((Number(i.utilitiesEstimate) || 0) > 0)) faltas.push(ROTULO_FALTA_CONSUMO);
+  const consumoRespondido = i.utilitiesMode === "real" || (i.utilitiesMode === "fixed" && (Number(i.utilitiesEstimate) || 0) > 0);
+  if (!consumoRespondido) faltas.push(ROTULO_FALTA_CONSUMO);
   return faltas.length ? `Ainda falta para publicar: ${faltas.join("; ")}.` : null;
 }

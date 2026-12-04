@@ -245,6 +245,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     // informação; o servidor grava caucao_avista (a etapa 9 registra e devolve a caução).
     await noPasso(p, "preco");
     await p.getByTestId("cadastro-preco").fill("2157");
+    // ORDEM-DUET-1866: o modo do consumo nasce sem escolha — o dono escolhe o valor fixo antes da estimativa.
+    await p.getByTestId("consumo-fixed").click();
     await p.getByTestId("cadastro-consumo").fill("200");
     await expect(p.getByTestId("preco-caucao-regra"), "a caução aparece como informação, sem botão").toBeVisible({ timeout: 15_000 });
     await continuar.click();

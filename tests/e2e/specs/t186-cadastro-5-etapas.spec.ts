@@ -253,8 +253,16 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
 
       // ── Passo 8: Preço ──────────────────────────────────────────────────
       await noPasso(page, "preco");
-      await expect(page.getByTestId("cadastro-preco")).toHaveValue("3.200", { timeout: 15_000 });
-      await expect(page.getByTestId("preco-regiao")).toContainText("Sugestão para imóveis parecidos na região");
+      // E1322 (asserção alterada): o preço e o consumo nascem vazios; a sugestão fica ao lado e o dono a usa pelo botão.
+      await expect(page.getByTestId("preco-regiao")).toContainText(/Sugestão para imóveis parecidos: R\$\s?3\.200/, { timeout: 15_000 });
+      await expect(page.getByTestId("cadastro-preco")).toHaveValue("");
+      await page.getByTestId("usar-sugestao-preco").click();
+      await expect(page.getByTestId("cadastro-preco")).toHaveValue("3.200");
+      // ORDEM-DUET-1866: o modo do consumo também nasce sem escolha — o dono escolhe o valor fixo e usa a sugestão.
+      await expect(page.getByTestId("cadastro-consumo")).toHaveCount(0);
+      await page.getByTestId("consumo-fixed").click();
+      await expect(page.getByTestId("cadastro-consumo")).toHaveValue("");
+      await page.getByTestId("usar-sugestao-consumo").click();
       await expect(page.getByTestId("cadastro-consumo")).toHaveValue("220"); // 2 quartos
       // Negociação: aceita, só "meses"; 6% a partir de 6 meses; limite privado de R$ 2.950.
       await page.getByTestId("negociar-sim").click();
@@ -309,6 +317,8 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       const antes = page.getByTestId("antes-de-publicar");
       await expect(antes).toBeVisible();
       await abrirSecoesPasso10(page); // E251: as seções são um acordeão
+      // E1322: quem opera nasce sem resposta — o dono responde.
+      await antes.getByRole("radio", { name: "É meu (próprio)" }).first().click();
       const identidade = antes.getByTestId("etapa-identidade");
       await expect(identidade).toHaveAttribute("data-estado", "pendente", { timeout: 15_000 });
       await identidade.getByTestId("identidade-confirmar").click();

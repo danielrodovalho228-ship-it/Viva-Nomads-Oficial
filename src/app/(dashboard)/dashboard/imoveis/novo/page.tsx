@@ -365,7 +365,7 @@ export default function NewPropertyPage() {
   const [videoArquivo, setVideoArquivo] = useState("");
   // E133 (c): triagem do vídeo enviado (quadros início/meio/fim) e a confirmação do dono, se sinalizado.
   const [videoConteudo, setVideoConteudo] = useState<ConteudoFoto | null>(null);
-  const [utilitiesMode, setUtilitiesMode] = useState<"fixed" | "real">("fixed");
+  const [utilitiesMode, setUtilitiesMode] = useState<"fixed" | "real" | null>(null);
   const [utilitiesEstimate, setUtilitiesEstimate] = useState(0);
   const [issuesInvoice, setIssuesInvoice] = useState(false);
   const [faixas, setFaixas] = useState<Record<string, boolean>>({ temporada: true, media_estadia: true });
@@ -471,7 +471,7 @@ export default function NewPropertyPage() {
         title, street, neighborhood, city, bathrooms, areaM2, minPeriod, monthlyPrice, garantias, privacidade, description, qual,
         videoUrl, videoArquivo, internetMbps, photos, manualProximities,
         // E1322: as respostas explícitas (a mesma leitura que o servidor faz do draft_data).
-        sugeridos, ownershipType, operacaoRespondida: ownershipType !== null, availableFrom, utilitiesMode, utilitiesEstimate,
+        sugeridos, ownershipType, operacaoRespondida: ownershipType !== null, availableFrom, utilitiesMode, modoConsumoRespondido: utilitiesMode !== null, utilitiesEstimate,
         ...(confirmados ? { confirmados } : {}),
         ...(chegada.tipoEntrada ? { tipoEntrada: chegada.tipoEntrada } : {}),
       },
@@ -751,7 +751,8 @@ export default function NewPropertyPage() {
     monthlyPrice: Number(monthlyPrice) || 0,
     // Cadastro 10: o "R$ X/mês no total" da revisão é o mesmo total mensal do anúncio (calcularTotalMensal).
     condoFee: Number(condoFee) || 0,
-    utilitiesMode,
+    // E1322 (ORDEM-DUET-1866): sem modo escolhido, a prévia conta o consumo como fixo com a estimativa (vazia).
+    utilitiesMode: utilitiesMode ?? "fixed",
     utilitiesEstimate,
     // E254-A: os pagamentos únicos entram no total da estadia mínima da prévia como no cartão e na página pública.
     prepFee,
@@ -884,7 +885,8 @@ export default function NewPropertyPage() {
       subleaseDocTipo: subleaseDocTipo || undefined,
       condoFee: Number(condoFee) || 0,
       descricaoGeradaPorIa,
-      utilitiesMode,
+      // E1322 (ORDEM-DUET-1866): sem modo escolhido não vai modo — o servidor recusa publicar.
+      utilitiesMode: utilitiesMode ?? undefined,
       utilitiesEstimate,
       issuesInvoice,
       acceptsInsurance: !!garantias.seguro_fianca,
@@ -1024,7 +1026,6 @@ export default function NewPropertyPage() {
     if (Array.isArray(d.iaAnalisadas)) setIaAnalisadas((d.iaAnalisadas as unknown[]).filter((x): x is string => typeof x === "string"));
     setConfirmados(lerConfirmados(d.confirmados));
     if (Array.isArray(d.comodidadesSugeridas)) setComodidadesSugeridas(d.comodidadesSugeridas as string[]);
-    if (d.utilitiesMode === "fixed" || d.utilitiesMode === "real") setUtilitiesMode(d.utilitiesMode);
     if (typeof d.utilitiesEstimate === "number") setUtilitiesEstimate(d.utilitiesEstimate);
     if (d.faixas && typeof d.faixas === "object") setFaixas(d.faixas as Record<string, boolean>);
     if (d.garantias && typeof d.garantias === "object") setGarantias(d.garantias as Record<string, boolean>);
@@ -1032,9 +1033,10 @@ export default function NewPropertyPage() {
     if (d.negociacao && typeof d.negociacao === "object") setNegociacao(normalizarNegociacao(d.negociacao));
     // E1322 (regra 3 da ORDEM-DUET-1865): no rascunho, valor por defeito ou sugestão sem confirmação conta como não
     // respondido — o preço e o consumo "sugeridos" voltam vazios, com o valor antigo como sugestão; a posse "own" que
-    // nunca foi perguntada volta sem resposta.
+    // nunca foi perguntada volta sem resposta; o modo do consumo volta pela resposta (ORDEM-DUET-1866).
     const respostas = respostasAoAbrirRascunho(d);
     setOwnershipType(respostas.operacao);
+    setUtilitiesMode(respostas.modoConsumo);
     if (respostas.limparPreco) setMonthlyPrice("");
     setPrecoSugestaoAntiga(respostas.sugestaoPreco);
     if (respostas.limparConsumo) setUtilitiesEstimate(0);
@@ -1300,7 +1302,7 @@ export default function NewPropertyPage() {
     privacidade, furnished, petsOk, petsRegras, regrasCasa, smokingAllowed, fichaDentro, childrenAllowed, issuesInvoice, ...payloadDaChegada(chegada),
     amenityKeys, googlePlaces, manualProximities, proxOsm, proxChave: proxEstado.alvo && proxEstado.status === "pronto" ? chaveBuscaPerto(proxEstado.alvo.cep, proxEstado.alvo.rua, numero) : null, proxDesmarcados, chacara,
     condoFee, descricaoGeradaPorIa, utilitiesMode, utilitiesEstimate, faixas, garantias, prepFee, negociacao,
-    ownershipType, operacaoRespondida: ownershipType !== null, subleaseAuthorized, step, ordemEtapas: VERSAO_ORDEM_ETAPAS, etapaMax: Math.max(etapaMax, pos),
+    ownershipType, operacaoRespondida: ownershipType !== null, modoConsumoRespondido: utilitiesMode !== null, subleaseAuthorized, step, ordemEtapas: VERSAO_ORDEM_ETAPAS, etapaMax: Math.max(etapaMax, pos),
     iaAnalisadas, sugeridos, comodidadesSugeridas, ...(confirmados ? { confirmados } : {}),
     qual,
     qualificacaoConforto: qualConf,
@@ -1687,6 +1689,7 @@ export default function NewPropertyPage() {
     // E1322: o anúncio novo também nasce sem respostas nos cinco campos.
     setOwnershipType(null);
     setAvailableFrom("");
+    setUtilitiesMode(null);
     setUtilitiesEstimate(0);
     setGarantias({ seguro_fianca: false });
     setPrecoSugestaoAntiga(null);

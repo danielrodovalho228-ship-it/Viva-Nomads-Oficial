@@ -136,6 +136,10 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
     await noPasso(page, "preco");
     await page.getByTestId("cadastro-preco").fill("3200");
     await expect(page.getByTestId("cadastro-preco")).toHaveValue("3.200");
+    // E1322 (ORDEM-DUET-1866): o consumo nasce sem modo e sem valor — o dono escolhe o fixo e usa a sugestão.
+    await page.getByTestId("consumo-fixed").click();
+    await page.getByTestId("usar-sugestao-consumo").click();
+    await expect(page.getByTestId("cadastro-consumo")).not.toHaveValue("");
     await page.getByTestId("negociar-sim").click();
     await page.getByTestId("negociavel-meses").click();
     await page.getByTestId("adicionar-faixa").click();
@@ -152,6 +156,8 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
     await noPasso(page, "revisao");
     await abrirSecoesPasso10(page);
     const antes = page.getByTestId("antes-de-publicar");
+    // E1322: quem opera nasce sem resposta — o dono responde.
+    await antes.getByRole("radio", { name: "É meu (próprio)" }).first().click();
     const identidade = antes.getByTestId("etapa-identidade");
     if ((await identidade.getAttribute("data-estado")) !== "confirmada") {
       await identidade.getByTestId("identidade-confirmar").click();

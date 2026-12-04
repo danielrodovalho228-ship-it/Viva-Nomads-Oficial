@@ -6,6 +6,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, defin
 import { celularComCamera } from "../fixtures/camera";
 import { noPasso } from "../fixtures/cadastro";
 import { CHAVES_NIVEL_FOTO } from "../../../src/config/niveis";
+import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /*
   T410 — NIVEIS-MEDIR-B (E25b): medir a internet ANTES de publicar. Só no laboratório (motor simulado 328/42/12 ms,
@@ -65,6 +66,13 @@ async function prepararRascunho(id: string, titulo: string) {
         garantias: { caucao: true },
         privacidade: { semCamerasInterior: true, camerasExternas: false, tipoAcesso: "chave", senhaTrocadaEstadia: false },
         ownershipType: "own",
+        // E1322 (ORDEM-DUET-1866): as respostas que um dono real dá — quem opera, o consumo (modo e estimativa pelo
+        // número de quartos) e a data em que o imóvel fica livre.
+        operacaoRespondida: true,
+        utilitiesMode: "fixed",
+        utilitiesEstimate: 150,
+        modoConsumoRespondido: true,
+        availableFrom: emDiasBR(0),
         subleaseAuthorized: false,
         photos: fotos,
         iaAnalisadas: fotos.map((f) => f.url),

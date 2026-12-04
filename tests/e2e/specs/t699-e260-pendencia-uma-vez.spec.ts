@@ -79,6 +79,12 @@ async function rascunhoCompleto(donoId: string, t: string): Promise<string> {
         garantias: { caucao: true },
         privacidade: { semCamerasInterior: true, camerasExternas: false, tipoAcesso: "chave", senhaTrocadaEstadia: false },
         ownershipType: "own",
+        // E1322 (ORDEM-DUET-1866): as respostas que um dono real dá — quem opera, o consumo (modo e estimativa pelo
+        // número de quartos).
+        operacaoRespondida: true,
+        utilitiesMode: "fixed",
+        utilitiesEstimate: 150,
+        modoConsumoRespondido: true,
         subleaseAuthorized: false,
         photos: fotos,
         iaAnalisadas: fotos.map((f) => f.url),
