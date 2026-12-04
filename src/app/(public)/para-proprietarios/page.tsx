@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     locale: "pt_BR",
     siteName: "Viva Nomads",
     url: "/para-proprietarios",
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Para proprietários: estadias de 1 a 6 meses" }],
+    // images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Para proprietários: estadias de 1 a 6 meses" }],
   },
   description:
     "Anuncie seu imóvel mobiliado para estadias de 30 a 180 dias. Menos rotatividade, menos meses parado e custos repassáveis ao morador conforme o contrato.",
