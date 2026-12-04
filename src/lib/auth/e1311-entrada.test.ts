@@ -186,3 +186,9 @@ test("D4 — os textos do E1309 ficam (títulos e a frase literal dos Termos)", 
   assert.match(t, /\{enviado \? "Digite o código" : "Entre ou crie sua conta"\}/);
   assert.match(t, /Ao continuar, você aceita os\{" "\}\s*<a href="\/termos"[^>]*>\s*Termos de Uso\s*<\/a>\{" "\}\s*e a\{" "\}\s*<a href="\/privacidade"[^>]*>\s*Política de Privacidade\s*<\/a>\s*\./);
 });
+
+test("A4/P1 — os textos na redação ajustada do coordenador (ORDEM-DUET-1791), à letra", async () => {
+  const { MOTIVOS_PELO_DESTINO } = await import("./entrada.ts");
+  assert.equal(MOTIVOS_PELO_DESTINO.credenciamento, "Para pedir o credenciamento de avaliador, entre na sua conta. Depois, você vai direto ao pedido de credenciamento.");
+  assert.equal(MOTIVOS_PELO_DESTINO.ajudaParaPublicar, "Para pedir ajuda para publicar, entre na sua conta. Depois, você vai direto ao formulário “Publicamos para você”.");
+});
