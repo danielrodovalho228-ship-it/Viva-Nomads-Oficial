@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { DESTINO_PEDIR_AJUDA } from "@/lib/anuncio/pedir-ajuda";
+import { DESTINO_PEDIR_AJUDA as DESTINO_FIXO } from "@/lib/anuncio/pedir-ajuda";
+const DESTINO_PEDIR_AJUDA = DESTINO_FIXO.split("?")[0];
 import Link from "next/link";
 import { Check, ArrowRight, MapPin } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
