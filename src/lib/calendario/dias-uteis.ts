@@ -10,10 +10,10 @@
   FICAM FORA: os pontos facultativos (Carnaval, Corpus Christi) e os feriados estaduais e municipais.
 */
 
+import { hojeEmBrasilia, instanteBRT } from "../datas-brasilia.ts";
+
 const H = 3_600_000;
 const DIA = 24 * H;
-/** Brasília: UTC−3, sem horário de verão. */
-const BRT = -3 * H;
 
 /** A nota que explica "dias úteis" ao lado de um prazo — a mesma em toda tela e em todo e-mail. */
 export const NOTA_DIAS_UTEIS = "Dias úteis: segunda a sexta, sem feriados nacionais.";
@@ -68,9 +68,9 @@ export function feriadoNacional(diaISO: string): string | null {
 }
 
 /** O dia (AAAA-MM-DD) de um instante, em Brasília. */
-const diaEmBrasilia = (t: number) => new Date(t + BRT).toISOString().slice(0, 10);
+const diaEmBrasilia = (t: number) => hojeEmBrasilia(new Date(t));
 /** 00h (Brasília) do dia do instante. */
-const meiaNoiteEmBrasilia = (t: number) => Math.floor((t + BRT) / DIA) * DIA - BRT;
+const meiaNoiteEmBrasilia = (t: number) => (instanteBRT(diaEmBrasilia(t)) as Date).getTime();
 
 /**
  * É dia útil? Segunda a sexta e não feriado nacional. Aceita o dia (AAAA-MM-DD) ou um instante — o instante lê-se no

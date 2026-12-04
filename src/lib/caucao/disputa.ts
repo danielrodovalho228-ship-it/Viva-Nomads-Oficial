@@ -8,6 +8,7 @@
   O relógio da disputa arquivada (pára no arquivamento, volta na retomada; lote 29) é do PR 4, com a prova dele.
 */
 import { brl } from "./devolucao-maquina.ts";
+import { instanteBRT } from "../datas-brasilia.ts";
 
 export interface ItemDaDisputa {
   status: string;
@@ -38,7 +39,7 @@ export function intervaloDaDisputaDoDesconto(p: {
   const fins = [p.encerradaEm ?? null, fimDaDisputaPelaRetirada(p.itens)].filter((x): x is string => !!x);
   const fim = fins.length ? fins.reduce((a, b) => (Date.parse(b) < Date.parse(a) ? b : a)) : null;
   // O meio-dia de Brasília: o dia de "hoje" não escorrega para o anterior na conta por dia de Brasília.
-  const decididoEm = fim ?? (p.hoje ? `${p.hoje}T12:00:00-03:00` : null);
+  const decididoEm = fim ?? (p.hoje ? (instanteBRT(p.hoje, "12:00")?.toISOString() ?? null) : null);
   return { contestadoEm: p.contestadoEm, decididoEm };
 }
 

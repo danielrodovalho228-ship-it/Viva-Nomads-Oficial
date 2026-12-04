@@ -7,6 +7,7 @@ import { corpoCalendarioConflito, corpoCalendarioFalha, paraNotify, type CorpoRe
 import { integracoesSimuladas } from "@/lib/integracoes";
 import { periodosOcupados } from "@/lib/data/periodo-servidor";
 import { periodoDaEstadia, periodoEmDias } from "@/lib/contrato-periodo";
+import { hojeEmBrasilia } from "@/lib/datas-brasilia";
 import {
   LIMITE_BYTES_ICS,
   avisarFalha,
@@ -42,8 +43,6 @@ export interface Importacao {
 }
 
 export type Leitura = { ok: true; bloqueios: BloqueioExterno[] } | { ok: false; erro: string };
-
-const hojeBrasilia = (agora: Date) => new Date(agora.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
 
 /** No laboratório, o link de teste vira a rota local (o arquivo que o teste escreveu). Fora dele, null. */
 function urlDoLaboratorio(url: string): string | null {
@@ -187,7 +186,7 @@ export async function sincronizarImportacao(admin: Admin, imp: Importacao, agora
   const plano = planoDeSincronia(
     ((atuais ?? []) as { id: string; inicio: string; fim: string }[]).map((a) => ({ id: a.id, inicio: String(a.inicio), fim: String(a.fim) })),
     leitura.bloqueios,
-    hojeBrasilia(agora),
+    hojeEmBrasilia(agora),
   );
   if (plano.apagar.length) await admin.from("property_blocks").delete().in("id", plano.apagar).eq("importacao_id", imp.id);
   if (plano.inserir.length) {

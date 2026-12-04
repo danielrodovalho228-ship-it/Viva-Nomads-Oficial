@@ -9,6 +9,7 @@ import { escaparHtml } from "@/lib/escapar-html";
 import { rotuloCategoria } from "./regras";
 import { primeiroNome } from "@/lib/display-name";
 import { EVENTOS_DO_PEDIDO, aberturaDoPedido, assuntoDoPedido, linhasDoPedido, type EventoPedido, type FatoDoPedido, type PedidoParaEmail } from "./email-pedido";
+import { instanteBRT } from "@/lib/datas-brasilia";
 
 /*
   Peças do 31b usadas pelas ações (pedido-actions) e pelo servidor do 38 (cron e eventos da estadia, sem sessão).
@@ -148,6 +149,6 @@ export async function agendaDoParceiro(admin: Admin, parceiroId: string): Promis
     // Bloqueio de dias inteiros, no calendário de Brasília (UTC−3): do início do 1º dia ao fim do último.
     bloqueios: linhas
       .filter((l) => l.tipo === "bloqueio" && l.data_inicio && l.data_fim)
-      .map((l) => ({ inicio: `${l.data_inicio}T03:00:00Z`, fim: new Date(Date.parse(`${l.data_fim}T03:00:00Z`) + 86_400_000).toISOString() })),
+      .map((l) => ({ inicio: (instanteBRT(l.data_inicio!) ?? new Date(NaN)).toISOString(), fim: new Date((instanteBRT(l.data_fim!)?.getTime() ?? NaN) + 86_400_000).toISOString() })),
   };
 }

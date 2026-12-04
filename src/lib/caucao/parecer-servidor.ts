@@ -11,6 +11,7 @@ import type { PapelAviso } from "@/lib/notifications/avisos";
 import { itensQueContam, textoDescontosValendo, textoLembreteResposta } from "./resposta";
 import { textoDescontosPedidos, textoLembreteParecer } from "./parecer";
 import { URL_DO_MORADOR, urlDoDono } from "./devolucao-maquina";
+import { instanteBRT } from "@/lib/datas-brasilia";
 
 /*
   E1261 PR 1 — os avisos do parecer que correm fora da rotina diária (ESPEC-E1261 v11, secções 3.1, 4.2 e 10.4;
@@ -32,7 +33,7 @@ const chaveLigada = () => CAUCAO_PRAZOS_ATIVA && !!diaDoCorte();
 
 /** O fim do dia 7 (o primeiro instante do dia seguinte, em Brasília): o prazo do parecer conta pelo dia de calendário. */
 export function fimDoPrazoDoParecer(saida: string): Date {
-  return new Date(Date.parse(`${prazosDaSaida(saida).parecerAte}T00:00:00-03:00`) + 24 * H);
+  return new Date((instanteBRT(prazosDaSaida(saida).parecerAte)?.getTime() ?? NaN) + 24 * H);
 }
 
 /** Aviso 5, com prova de envio; grava aviso_parecer_em onde está vazia. Devolve se ficou gravada. */

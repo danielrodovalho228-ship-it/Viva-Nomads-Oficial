@@ -12,6 +12,7 @@
 
 import { PRAZO_REEMBOLSO_DIAS, addDiasCorridos, tetoExternoDevolucao } from "../caucao.ts";
 import { disputaAberta, fimDoPrazoDeResposta } from "./devolucao-maquina.ts";
+import { instanteBRT } from "../datas-brasilia.ts";
 
 export const PRAZO_PARECER_DIAS = 7;
 export const PRAZO_CONTESTACAO_DIAS = 5;
@@ -143,7 +144,7 @@ export function estadoDosPrazos(f: FatosPrazo): EstadoPrazos {
 function estadoDosPrazosSemODevido(f: FatosPrazo): EstadoPrazos {
   const { parecerAte, devolucaoAte: semSuspensao } = prazosDaSaida(f.saida);
   const devolucaoAte = f.suspensaoDias ? addDias(semSuspensao, f.suspensaoDias) : semSuspensao;
-  const agora = f.agora ?? new Date(`${f.hoje}T12:00:00-03:00`);
+  const agora = f.agora ?? instanteBRT(f.hoje, "12:00") ?? new Date(NaN);
   // E1261 PR 2 (I28): o item retirado sai das quatro contas — o desconto, o "todos responderam", a disputa e a parte indiscutível.
   const ativos = f.descontos.filter((d) => d.status !== "retirado");
   const comDesconto = ativos.length > 0;
