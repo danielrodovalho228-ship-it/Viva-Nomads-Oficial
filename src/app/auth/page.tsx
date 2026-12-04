@@ -430,7 +430,7 @@ export default function AuthPage() {
       </div>
 
       {/* Formulário: no telemóvel, fundo clean com o formulário num cartão; no computador, branco liso sem cartão (V1-M2). */}
-      <div className={`flex min-w-0 items-center justify-center px-4 py-2 sm:p-12 ${FUNDO_FORMULARIO_PORTA} ${FUNDO_FORMULARIO_PORTA_COMPUTADOR}`} data-testid="porta-formulario">
+      <div className={`flex min-w-0 items-center justify-center px-4 py-8 sm:p-12 ${FUNDO_FORMULARIO_PORTA} ${FUNDO_FORMULARIO_PORTA_COMPUTADOR}`} data-testid="porta-formulario">
         <div className="w-full max-w-md">
           <div className="mb-1 flex justify-center lg:hidden">
             <Logo href="/" />
