@@ -459,7 +459,6 @@ export default function AuthPage() {
                   entrou(u, destinoDepoisDaEntrada(postAuthTarget(), u.novo));
                 }}
                 /* Login social só com o provedor ativado no Supabase (flags desligadas por padrão) e nunca no aplicativo. */
-                sociaisDesenhados={sociais}
                 sociais={
                   <BlocoSocial
                     sociais={sociais}
