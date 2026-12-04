@@ -8,6 +8,7 @@
 */
 import { FAIXAS_COMISSAO_PADRAO, TAXA_COMISSAO_PADRAO, pctTexto } from "./cobranca/regra.ts";
 import { LINHAS_COMPARE, type LinhaCompare } from "../config/compare-precos.ts";
+import { REGRA_CAUCAO } from "./caucao-regra.ts";
 import { FRASE_NEGOCIACAO_NA_PLATAFORMA } from "../config/textos-regulados.ts";
 
 const TAXA_MINIMA = Math.min(...FAIXAS_COMISSAO_PADRAO.map((f) => f.taxa));
@@ -64,7 +65,8 @@ export const OPCIONAIS_PRECOS = (caucaoFrase: string): readonly Opcional[] => [
   },
 ];
 
-export const SUBTITULO_OPCIONAIS = "Opcionais, contratados no momento certo do fluxo. Caução: uma por contrato, combinada entre proprietário e morador.";
+/** ORDEM-1786 P2: a caução é FIXA — a regra vem de REGRA_CAUCAO, nunca "combinada". */
+export const SUBTITULO_OPCIONAIS = `Opcionais, contratados no momento certo do fluxo. Caução: uma por contrato, de ${REGRA_CAUCAO}.`;
 
 export interface CartaoCompare {
   id: "viva" | "airbnb" | "booking" | "proprio";

@@ -70,6 +70,13 @@ export type GarantiaKey = "caucao_avista" | "caucao_parcelada" | "titulo" | "seg
 export const CAUCAO_FRASE =
   "Caução de até 3 vezes o valor mensal, paga direto ao proprietário — a Viva não recebe nem segura esse dinheiro.";
 
+/**
+ * ORDEM-DUET-1786 (P2): a regra da caução dita nas páginas públicas — FIXA (E1061/E1225), lida de REGRA_CAUCAO (a mesma
+ * constante do anúncio). Quando vence: antes da entrada. A devolução: no fim, após a conferência de saída. Nenhum prazo em
+ * dias (atrás de CAUCAO_PRAZOS_ATIVA) e nenhuma retenção (à espera do parecer da Dra. Beatriz).
+ */
+export const CAUCAO_REGRA_PUBLICA = `A caução é de ${REGRA_CAUCAO}, antes da entrada. Devolvida ao morador no fim, após a conferência de saída.`;
+
 export interface GarantiaDef {
   key: GarantiaKey;
   label: string;
@@ -111,7 +118,7 @@ export const GARANTIAS_CADASTRO: GarantiaCadastro[] = [
     key: "caucao_avista",
     label: "Caução (depósito devolvível)",
     // E1110 (ORDEM-494): a regra da caução vem da frase-fonte (E1061/E1082) — toda antes da entrada, não "metade antes".
-    microtext: `${CAUCAO_FRASE} A caução é de ${REGRA_CAUCAO}, antes da entrada. Devolvida ao morador no fim, após a conferência de saída.`,
+    microtext: `${CAUCAO_FRASE} ${CAUCAO_REGRA_PUBLICA}`,
   },
   ...(CAUCAO_PARCELADA_UI
     ? [{ key: "caucao_parcelada" as GarantiaKey, label: "Caução parcelada" }]

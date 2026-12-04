@@ -17,7 +17,8 @@ import { BannerTopo } from "@/components/institucional/banner-topo";
 import { ButtonLink } from "@/components/ui/button";
 import { StepImage } from "@/components/step-image";
 import { PrecoJustoBadge } from "@/components/ui/badge";
-import { CAUCAO_FRASE } from "@/lib/faixas";
+import { CAUCAO_FRASE, CAUCAO_REGRA_PUBLICA } from "@/lib/faixas";
+import { REGRA_CAUCAO } from "@/lib/caucao-regra";
 import { CONTATO_NUNCA_TROCADO, FRASE_ESCADA_TAXAS } from "@/config/textos-regulados";
 import { JsonLd } from "@/components/seo/json-ld";
 import { paginaInstitucional } from "@/lib/seo/estruturados";
@@ -132,7 +133,7 @@ export default function HowItWorksPage() {
 
 /**
  * Garantias da locação com DUPLA perspectiva (inquilino e proprietário) — a
- * garantia protege as duas partes. Hoje só a Caução, combinada entre as partes (ordem do
+ * garantia protege as duas partes. Hoje só a Caução, pela regra fixa de REGRA_CAUCAO (ORDEM-1786 P2; ordem do
  * Sérgio, #74). Âncora #garantias.
  */
 function GarantiasInquilino() {
@@ -172,7 +173,7 @@ function GarantiasInquilino() {
       </div>
       <p className="mt-4 text-xs text-muted">
         A Viva Nomads conecta e documenta — não é fiadora, seguradora nem retém
-        valores. A garantia é combinada no fechamento, conforme o que o imóvel aceita.
+        valores. A caução segue a mesma regra em todo contrato: {REGRA_CAUCAO}.
       </p>
     </section>
   );
@@ -310,7 +311,7 @@ function ProtegidoPor() {
       img: "/images/como-funciona/08-feche.webp",
       alt: "Aperto de mãos fechando o contrato de locação",
       title: "Caução do contrato",
-      text: `${CAUCAO_FRASE} Combinada entre proprietário e morador. A Viva não é garantidora.`,
+      text: `${CAUCAO_FRASE} ${CAUCAO_REGRA_PUBLICA} A Viva não é garantidora.`,
     },
   ];
   return (

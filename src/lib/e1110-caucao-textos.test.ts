@@ -32,6 +32,8 @@ test("E1110 (D8): a garantia 'Caução' do cadastro diz a regra da fonte, toda a
   // é uma segunda fonte à espera de divergir, e põe esta trava em vermelho).
   const faixas = semComentarios(readFileSync("src/lib/faixas.ts", "utf8"));
   assert.match(faixas, /import \{ REGRA_CAUCAO \} from "\.\/caucao-regra\.ts";/);
-  assert.match(faixas, /microtext: `\$\{CAUCAO_FRASE\} A caução é de \$\{REGRA_CAUCAO\}, antes da entrada\./);
+  // ORDEM-1786 P2: a frase da regra passou a constante (CAUCAO_REGRA_PUBLICA), lida pelo cadastro e pelas páginas.
+  assert.match(faixas, /microtext: `\$\{CAUCAO_FRASE\} \$\{CAUCAO_REGRA_PUBLICA\}`/);
+  assert.match(faixas, /CAUCAO_REGRA_PUBLICA = `A caução é de \$\{REGRA_CAUCAO\}, antes da entrada\./);
   assert.ok(!faixas.includes(REGRA_CAUCAO), "o texto da regra não está escrito à mão em faixas.ts");
 });
