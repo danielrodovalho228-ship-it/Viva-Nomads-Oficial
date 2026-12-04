@@ -3981,6 +3981,12 @@
       ],
       "specs": []
     },
+    "src/app/auth/cadastro-aberto.ts#cadastroEstaAberto": {
+      "personas": [
+        "publico"
+      ],
+      "specs": []
+    },
     "src/lib/automacao/acoes.ts#atualizarVinculo": {
       "personas": [
         "proprietario"
