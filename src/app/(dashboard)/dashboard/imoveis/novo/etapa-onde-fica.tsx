@@ -570,7 +570,7 @@ export function AtalhosCadastro(p: { aplicarImportado: (a: AnuncioOrganizado) =>
       {/* Atalho (t115): importar o texto do próprio anúncio leva direto à etapa 3, com tudo preenchido. */}
       {atalho === "importar" && <ImportarAnuncio onAplicar={p.aplicarImportado} abertoInicial />}
       {atalho === "ajuda" && (
-        <div ref={caixaAjuda}>
+        <div ref={caixaAjuda} hidden>
           <AjudaPublicar abertoInicial />
         </div>
       )}
