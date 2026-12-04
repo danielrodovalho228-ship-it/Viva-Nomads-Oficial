@@ -439,6 +439,7 @@ html,
 body {
   overflow-x: clip;
 }
+body { overflow-x: visible; }
 
 /* Botão "Ajuda" fixo: acima da barra inferior do celular; no desktop, no canto. */
 :root {
