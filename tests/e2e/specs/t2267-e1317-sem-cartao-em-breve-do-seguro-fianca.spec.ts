@@ -1,10 +1,13 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
+import { REGRA_CAUCAO } from "../../../src/lib/caucao-regra";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
   T2267 — E1317 (decisão do coordenador de 04/12, ORDEM-DUET-1858): com a flag do seguro-fiança desligada (a do
   laboratório), a etapa da garantia do Fechamento não desenha o cartão do seguro-fiança — nem desativado, nem com o
   "Disponível em breve — via parceiro" — em estadias de 90–180 dias nem abaixo de 90 dias. A caução está e é escolhível.
+  A frase acima dos cartões é uma só, "A garantia é a caução: {REGRA_CAUCAO}.", e a etapa não nomeia o seguro-fiança
+  (ORDEM-DUET-1861).
   (Com a flag ligada, o cartão aparece escolhível: provado na unidade, src/lib/e1317-seguro-fianca-escondido.test.ts — o
   laboratório corre com a flag desligada.) Laboratório; 1280 px.
 */
@@ -76,6 +79,12 @@ test.describe("T2267 — E1317: sem o cartão 'Em breve' do seguro-fiança com a
       await expect(grupo.getByText(/Seguro-fiança/)).toHaveCount(0);
       await expect(page.getByText("Disponível em breve — via parceiro. Por ora, escolha caução.")).toHaveCount(0);
       await expect(grupo.locator('[aria-disabled="true"]')).toHaveCount(0);
+      await expect(page.getByText(`A garantia é a caução: ${REGRA_CAUCAO}.`, { exact: true })).toBeVisible();
+      // O bloco de abertura da etapa (título + explicação + frase) não nomeia o seguro-fiança. ("Sua proteção" fica
+      // para a revisão de promessas do E1303.)
+      const abertura = page.locator("div", { has: page.getByRole("heading", { name: "Escolha como garantir o aluguel" }) }).last();
+      await expect(abertura).toContainText(`A garantia é a caução: ${REGRA_CAUCAO}.`);
+      await expect(abertura).not.toContainText(/seguro-fiança/i);
       await page.context().close();
     });
   }

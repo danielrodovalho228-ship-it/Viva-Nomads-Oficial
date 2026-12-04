@@ -8,7 +8,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { garantiaSelecionavel, garantiasNaEtapa, validarGarantia } from "./guarantees.ts";
+import { fraseDaGarantia, garantiaSelecionavel, garantiasNaEtapa, validarGarantia } from "./guarantees.ts";
+import { REGRA_CAUCAO } from "./caucao-regra.ts";
 import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
 
 const ler = (p: string) => fonteSemComentarios(readFileSync(join(process.cwd(), p), "utf8"));
@@ -62,4 +63,26 @@ test("a etapa da garantia lê garantiasNaEtapa e já não tem o cartão desativa
 test("a flag lê-se como hoje: só \"true\" exato liga", () => {
   assert.match(ler("src/lib/guarantees.ts"), /process\.env\.NEXT_PUBLIC_GARANTIDOR_DIGITAL_ATIVO === "true"/);
   assert.match(ler("src/lib/guarantees.ts"), /export function garantiasNaEtapa\(duracaoDias: number, fiancaAtiva: boolean = GARANTIDOR_DIGITAL_ATIVO\)/);
+});
+
+/* ORDEM-DUET-1861 (coordenador, msg 141): a frase acima dos cartões segue a flag. */
+test("frase, flag desligada: uma só, dentro e fora da faixa — \"A garantia é a caução: {REGRA_CAUCAO}.\"", () => {
+  for (const d of [1, 30, 60, 89, 90, 120, 180, 181, 365]) {
+    const f = fraseDaGarantia(d, false);
+    assert.equal(f, `A garantia é a caução: ${REGRA_CAUCAO}.`, `${d} dias`);
+    assert.doesNotMatch(f, /seguro-fiança/i, `${d} dias: não nomeia o seguro-fiança`);
+  }
+});
+
+test("frase, flag ligada: ficam as duas frases de hoje", () => {
+  for (const d of [90, 120, 180]) assert.equal(fraseDaGarantia(d, true), "De 90 a 180 dias: caução ou seguro-fiança.", `${d} dias`);
+  for (const d of [30, 89, 181]) assert.equal(fraseDaGarantia(d, true), "Para este prazo, a garantia é a caução. O seguro-fiança vale de 90 a 180 dias.", `${d} dias`);
+});
+
+test("a etapa da garantia desenha a frase de fraseDaGarantia, sem frase própria", () => {
+  const tela = ler("src/app/(dashboard)/dashboard/fechamento/closing-flow.tsx");
+  assert.match(tela, /\{fraseDaGarantia\(STAY_DAYS\)\}/);
+  assert.doesNotMatch(tela, /O seguro-fiança vale de/);
+  assert.doesNotMatch(tela, /caução ou seguro-fiança/);
+  assert.match(ler("src/lib/guarantees.ts"), /export function fraseDaGarantia\(duracaoDias: number, fiancaAtiva: boolean = GARANTIDOR_DIGITAL_ATIVO/);
 });
