@@ -27,7 +27,7 @@ test("a flag nasce desligada: só liga com NEXT_PUBLIC_LOGIN_APPLE_ATIVO=\"on\""
 
 test("a entrada usa a lista pura e o botão da Apple; o clique continua travado pela flag", () => {
   const pagina = ler("app/auth/page.tsx");
-  assert.match(pagina, /provedoresSociais\(\{ google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO \}\)/);
+  assert.match(pagina, /provedoresSociais\(\{ google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO, noApp: modoApp \}\)/);
   assert.match(pagina, /<BotaoApple key=\{p\} disabled=\{loading\} onClick=\{\(\) => handleSocial\("apple"\)\} \/>/);
   assert.match(pagina, /if \(provedor === "google" \? !LOGIN_GOOGLE_ATIVO : !LOGIN_APPLE_ATIVO\) return;/);
   assert.ok(!/Continuar com Apple/.test(pagina), "o texto antigo (sem o artigo) saiu");

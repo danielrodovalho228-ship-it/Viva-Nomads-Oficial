@@ -1,6 +1,6 @@
 "use client";
 
-import type { TipoEvento } from "@/lib/eventos/eventos";
+import type { CaminhoCadastro, TipoEvento } from "@/lib/eventos/eventos";
 import { primeiraVezNaSessao } from "@/lib/eventos/uma-vez";
 
 /**
@@ -8,6 +8,9 @@ import { primeiraVezNaSessao } from "@/lib/eventos/uma-vez";
  * navigator.sendBeacon (o navegador entrega mesmo se a página trocar) e cai
  * para fetch keepalive. Nunca lança erro, nunca espera resposta.
  */
+/** O caminho do concluir_cadastro gravado pelo navegador: a entrada por código (0383; o Google grava-se no servidor). */
+export const CAMINHO_DA_ENTRADA_POR_CODIGO = "codigo" satisfies CaminhoCadastro;
+
 export function registrarEventoUmaVez(tipo: TipoEvento): void {
   let armazem: Storage | null = null;
   try {
@@ -20,7 +23,7 @@ export function registrarEventoUmaVez(tipo: TipoEvento): void {
 
 export function registrarEvento(
   tipo: TipoEvento,
-  extra: { imovelId?: string | null; cidade?: string | null } = {}
+  extra: { imovelId?: string | null; cidade?: string | null; caminho?: CaminhoCadastro } = {}
 ): void {
   try {
     if (typeof window === "undefined") return;
@@ -29,6 +32,7 @@ export function registrarEvento(
       tipo,
       imovel_id: extra.imovelId ?? undefined,
       cidade: extra.cidade ?? undefined,
+      caminho: extra.caminho ?? undefined,
       app,
     });
     const blob = new Blob([corpo], { type: "application/json" });

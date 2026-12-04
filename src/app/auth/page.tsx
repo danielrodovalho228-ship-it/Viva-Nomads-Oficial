@@ -16,8 +16,10 @@ import type { UserRole } from "@/lib/types";
 import { safeInternalPath } from "@/lib/safe-redirect";
 import { ATRIBUTOS_EMAIL, limparEmail } from "@/lib/login-celular";
 import { LOGIN_APPLE_ATIVO, LOGIN_GOOGLE_ATIVO } from "@/lib/flags";
-import { useIsNative } from "@/lib/use-native";
-import { registrarEvento } from "@/lib/eventos/registrar";
+import { avisoDaEntradaSocial, avisoEmailDoProvedor, nomeDoProvedor } from "@/lib/auth/entrada-social";
+import { cadastroEstaAberto } from "./cadastro-aberto";
+import { useModoApp } from "@/lib/use-native";
+import { CAMINHO_DA_ENTRADA_POR_CODIGO, registrarEvento } from "@/lib/eventos/registrar";
 import { useCaptcha } from "@/components/seguranca/captcha";
 import { MSG_CAPTCHA_PENDENTE, comCaptcha, podeEnviar } from "@/lib/seguranca/captcha";
 import { LoginPorCodigo } from "@/components/auth/login-por-codigo";
@@ -44,7 +46,11 @@ export default function AuthPage() {
   const [mode, setMode] = useState<Mode>("entrada");
   // Dentro do app: o login social NÃO roda no WebView (o Google bloqueia); abre no navegador do
   // sistema via postMessage (handleSocial) e, no iPhone, vem junto com "Continuar com a Apple" (LOGIN-APPLE).
-  const noApp = useIsNative();
+  // ORDEM-DUET-1766: null até se saber (o primeiro desenho); os botões sociais só depois disso.
+  const modoApp = useModoApp();
+  const noApp = modoApp === true;
+  // ORDEM-DUET-1762: no aplicativo, nenhum botão social (a lista já sabe do app); na web, os das flags ligadas.
+  const sociais = provedoresSociais({ google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO, noApp: modoApp });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [indicacao, setIndicacao] = useState("");
@@ -59,6 +65,18 @@ export default function AuthPage() {
   const [falhas, setFalhas] = useState(0);
   // CAPTCHA (Turnstile): só aparece com NEXT_PUBLIC_TURNSTILE_SITE_KEY; o token vale uma vez.
   const captcha = useCaptcha();
+  // E1308: "Com outro e-mail, você cria uma conta nova." só com o cadastro aberto (até o servidor responder, não diz).
+  const [cadastroAberto, setCadastroAberto] = useState(false);
+  useEffect(() => {
+    if (!LOGIN_GOOGLE_ATIVO) return;
+    let vivo = true;
+    cadastroEstaAberto()
+      .then((aberto) => vivo && setCadastroAberto(aberto))
+      .catch(() => null);
+    return () => {
+      vivo = false;
+    };
+  }, []);
 
   // Sessão de 24h expirou (o AuthProvider redireciona com ?expired=1).
   // Link de indicação (?ref=CÓDIGO): segue para a conta nova criada pelo código.
@@ -71,6 +89,9 @@ export default function AuthPage() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setNotice("Sua sessão de 24h expirou. Entre novamente para continuar.");
     }
+    // E1308: a volta do Google recusada (cadastro fechado) ou com erro do provedor.
+    const social = avisoDaEntradaSocial(params.get("social"), params.get("provedor"));
+    if (social) setError(social);
     if (params.get("senha") === "1") setMode("senha");
     setMotivo(motivoDaEntrada(params.get("motivo")));
     const ref = params.get("ref")?.trim().slice(0, 40);
@@ -179,6 +200,9 @@ export default function AuthPage() {
       await supabase.auth.signInWithOAuth({ provider: provedor, options: { redirectTo: `${SITE_URL}/auth/callback` } });
       return;
     }
+    // Ramo do aplicativo: DESLIGADO até à fase do app (ORDEM-DUET-1766, dúvida 1). No app não há botão social
+    // (provedoresSociais), por isso nada chega aqui hoje. Na fase do app, volta a ser usado pela rota do aplicativo
+    // (/auth/app-callback), com as mesmas guardas da web (cadastro fechado, foto fora, tela de intenção, evento).
     try {
       const resp = await fetch("/api/app/login-social", {
         method: "POST",
@@ -431,12 +455,12 @@ export default function AuthPage() {
                 indicacao={indicacao}
                 motivo={motivo}
                 onEntrou={(u) => {
-                  if (u.novo) registrarEvento("concluir_cadastro");
+                  if (u.novo) registrarEvento("concluir_cadastro", { caminho: CAMINHO_DA_ENTRADA_POR_CODIGO });
                   entrou(u, destinoDepoisDaEntrada(postAuthTarget(), u.novo));
                 }}
               />
-              {/* Login social só com o provedor ativado no Supabase (flags desligadas por padrão). */}
-              {(LOGIN_GOOGLE_ATIVO || LOGIN_APPLE_ATIVO) && (
+              {/* Login social só com o provedor ativado no Supabase (flags desligadas por padrão) e nunca no aplicativo. */}
+              {sociais.length > 0 && (
                 <>
                   <div className="my-6 flex items-center gap-3 text-xs text-muted">
                     <span className="h-px flex-1 bg-sage-200" /> ou{" "}
@@ -444,7 +468,7 @@ export default function AuthPage() {
                   </div>
                   <div className="space-y-3">
                     {/* LOGIN-APPLE: a Apple vem primeiro e só com LOGIN_APPLE_ATIVO; com a flag desligada, só o Google, como antes. */}
-                    {provedoresSociais({ google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO }).map((p) =>
+                    {sociais.map((p) =>
                       p === "apple" ? (
                         <BotaoApple key={p} disabled={loading} onClick={() => handleSocial("apple")} />
                       ) : (
@@ -454,6 +478,11 @@ export default function AuthPage() {
                       )
                     )}
                   </div>
+                  {sociais.includes("google") && (
+                    <p data-testid="aviso-email-google" className="mt-3 text-center text-xs text-muted">
+                      {avisoEmailDoProvedor(nomeDoProvedor("google"), cadastroAberto)}
+                    </p>
+                  )}
                 </>
               )}
               {error && (
@@ -512,7 +541,7 @@ export default function AuthPage() {
                     Esqueci minha senha
                   </button>
                 </div>
-                {noApp && !LOGIN_GOOGLE_ATIVO && (
+                {noApp && (
                   <p className="text-xs text-muted" data-testid="dica-google-app">
                     Entrou com Google no site? Use &quot;Entrar com código por e-mail&quot;: o código chega no mesmo e-mail.
                   </p>
