@@ -100,8 +100,10 @@ test("R7. o ecrã e a matriz dizem o mesmo: os nomes desligáveis têm interrupt
 });
 
 test("R7. a tela usa a dica exportada (e não promete desligar a manutenção)", () => {
-  const tela = readFileSync(new URL("../../components/account/conta-secoes.tsx", import.meta.url), "utf8");
-  assert.match(tela, /DICA_EMAIL/);
+  // ASSERÇÃO ALTERADA (E1312): lia conta-secoes.tsx, cujo painel nenhuma rota montava (o E1310) e saiu. A tela que a rota
+  // /dashboard/notificacoes monta tira a dica de CANAIS_AVISO (tela-notificacoes.ts); a e1312 prova o caminho até à rota.
+  const tela = readFileSync(new URL("../conta/tela-notificacoes.ts", import.meta.url), "utf8");
+  assert.match(tela, /texto: DICA_EMAIL/);
   assert.doesNotMatch(tela, /Manutenção, novos interessados/);
 });
 
