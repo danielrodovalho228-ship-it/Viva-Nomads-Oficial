@@ -73,7 +73,7 @@ function documentoDaPagina(): DocumentoComCookies {
 
 /** Tira os cookies da sessão deste aparelho (sem rede). */
 export function apagarCookiesDaSessao(doc: DocumentoComCookies = documentoDaPagina()): void {
-  for (const nome of cookiesDaSessao(doc.cookie)) doc.cookie = `${nome}=; Max-Age=0; path=/; SameSite=Lax`;
+  for (const nome of cookiesDaSessao(doc.cookie)) doc.cookie = `${nome}=; Max-Age=0; SameSite=Lax`;
 }
 
 export async function terminarSessaoPorTempo(auth: AuthParaSaida, doc: DocumentoComCookies = documentoDaPagina()): Promise<void> {
