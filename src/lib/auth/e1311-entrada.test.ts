@@ -111,3 +111,23 @@ test("L1 — os símbolos oficiais: o \"G\" de quatro cores no botão do Google,
   assert.match(c, /<BotaoApple /);
   assert.match(ler("src/components/auth/botao-apple.tsx"), /variant="night"/);
 });
+
+/*
+  A4/P1 (ORDEM-DUET-1786, a parte de login): quem chega à entrada pelos botões "Pedir credenciamento" ou "Pedir ajuda
+  para publicar" (a rota protegida manda para /auth?redirect=…) lê o que vem a seguir. Textos: PROPOSTA DE TEXTO ao
+  coordenador. O ?motivo= explícito continua a mandar.
+*/
+test("A4/P1 — a entrada diz o que vem a seguir pelo destino do botão", async () => {
+  const { motivoDaEntradaComDestino, MOTIVOS_PELO_DESTINO } = await import("./entrada.ts");
+  const { DESTINO_PEDIR_AJUDA } = await import("../anuncio/pedir-ajuda.ts");
+  assert.equal(motivoDaEntradaComDestino(null, "/dashboard/parceiro/avaliacao"), MOTIVOS_PELO_DESTINO.credenciamento);
+  assert.equal(motivoDaEntradaComDestino(null, DESTINO_PEDIR_AJUDA), MOTIVOS_PELO_DESTINO.ajudaParaPublicar);
+  assert.equal(motivoDaEntradaComDestino(null, "/dashboard/imoveis/novo?etapa=tipo"), null, "sem ajuda=1, o anúncio de sempre");
+  assert.equal(motivoDaEntradaComDestino(null, "/dashboard"), null);
+  assert.equal(motivoDaEntradaComDestino(null, null), null);
+  assert.equal(motivoDaEntradaComDestino(null, "https://mau.invalid/dashboard/parceiro/avaliacao"), null, "só caminho interno");
+  assert.equal(motivoDaEntradaComDestino("pedido", "/dashboard/parceiro/avaliacao"), "Para enviar seu pedido, entre com seu e-mail.", "o ?motivo= explícito manda");
+  for (const t of Object.values(MOTIVOS_PELO_DESTINO)) assert.match(t, /entre com seu e-mail\./);
+  const pagina = ler("src/app/auth/page.tsx");
+  assert.match(pagina, /setMotivo\(motivoDaEntradaComDestino\(params\.get\("motivo"\), params\.get\("redirect"\)\)\);/);
+});
