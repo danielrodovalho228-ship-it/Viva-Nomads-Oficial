@@ -16,6 +16,8 @@ import { TAMANHO_CODIGO, normalizarCodigo } from "../seguranca/codigo-acesso.ts"
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { ATRIBUTOS_CAMPO_CODIGO, caixaAtiva, caixasDoCodigo } from "./caixas-codigo.ts";
 import { blocoSocial, provedoresSociais } from "./provedores-sociais.ts";
+import * as PROVEDORES from "./provedores-sociais.ts";
+import * as FOTO from "./porta-visual.ts";
 
 const ler = (rel: string) => readFileSync(new URL(`../../../${rel}`, import.meta.url), "utf8");
 
@@ -78,7 +80,7 @@ test("F1 — as quatro combinações de flags: sem \"ou\" órfão", () => {
     { google: false, apple: false, divisor: false, botoes: [], aviso: false },
     { google: true, apple: false, divisor: true, botoes: ["google"], aviso: true },
     { google: false, apple: true, divisor: true, botoes: ["apple"], aviso: false },
-    { google: true, apple: true, divisor: true, botoes: ["apple", "google"], aviso: true },
+    { google: true, apple: true, divisor: true, botoes: ["google", "apple"], aviso: true },
   ];
   for (const c of casos) {
     const b = blocoSocial(provedoresSociais({ google: c.google, apple: c.apple, noApp: false }));
@@ -130,4 +132,57 @@ test("A4/P1 — a entrada diz o que vem a seguir pelo destino do botão", async 
   for (const t of Object.values(MOTIVOS_PELO_DESTINO)) assert.match(t, /entre com seu e-mail\./);
   const pagina = ler("src/app/auth/page.tsx");
   assert.match(pagina, /setMotivo\(motivoDaEntradaComDestino\(params\.get\("motivo"\), params\.get\("redirect"\)\)\);/);
+});
+
+/*
+  D — o desenho (ORDEM-DUET-1787, matriz V1 da Pista 3, ORDEM-DUET-1775/1776/1777):
+    D1 a ordem no passo do e-mail: título → Google → Apple → "ou" → e-mail → Continuar → nota "Sem senha" → Termos;
+    D2 os rótulos oficiais: "Continuar com o Google" (o G de quatro cores) e "Continuar com a Apple" (o botão preto);
+    D3 a foto: a sala do acervo, sem pessoas (nunca a da pessoa junto à janela); no telemóvel, o passo do e-mail mostra-a
+       num cartão arredondado, e o passo do código não;
+    D4 os textos do E1309 ficam: os títulos e a frase literal dos Termos.
+*/
+test("D1 — a ordem do passo do e-mail", () => {
+  const t = fonteSemComentarios(ler("src/components/auth/login-por-codigo.tsx"));
+  const passo = t.slice(t.indexOf("{!enviado ? ("), t.indexOf(") : (\n        <form onSubmit={conferir}"));
+  const pos = (s: string) => {
+    const i = passo.indexOf(s);
+    assert.ok(i >= 0, `falta ${s}`);
+    return i;
+  };
+  const ordem = ["{sociais}", 'type="email"', 'data-testid="entrada-continuar"', "`Sem senha: enviamos um código de ${TAMANHO_CODIGO} dígitos", "Ao continuar, você aceita os"];
+  for (let i = 1; i < ordem.length; i++) assert.ok(pos(ordem[i - 1]) < pos(ordem[i]), `${ordem[i - 1]} antes de ${ordem[i]}`);
+  // o título vem antes do passo
+  assert.ok(t.indexOf('"Entre ou crie sua conta"') < t.indexOf("{!enviado ? ("));
+  // e no bloco: Google → Apple → "ou" (o divisor depois dos botões)
+  assert.deepEqual(provedoresSociais({ google: true, apple: true, noApp: false }), ["google", "apple"]);
+  const b = ler("src/components/auth/bloco-social.tsx");
+  assert.ok(b.indexOf("bloco.botoes.map(") < b.indexOf('data-testid="divisor-ou"'), "o \"ou\" separa os botões do e-mail");
+  const pagina = ler("src/app/auth/page.tsx");
+  assert.match(pagina, /sociais=\{\s*<BlocoSocial/);
+});
+
+test("D2 — os rótulos oficiais das marcas", () => {
+  const b = ler("src/components/auth/bloco-social.tsx");
+  assert.match(b, /<LogoGoogle \/> \{ROTULO_GOOGLE\}/);
+  const { ROTULO_GOOGLE, ROTULO_APPLE } = PROVEDORES;
+  assert.equal(ROTULO_GOOGLE, "Continuar com o Google");
+  assert.equal(ROTULO_APPLE, "Continuar com a Apple");
+});
+
+test("D3 — a foto: a sala do acervo, sem pessoas; no telemóvel só no passo do e-mail", () => {
+  const pagina = ler("src/app/auth/page.tsx");
+  assert.ok(!/auth-lateral/.test(pagina), "a foto da pessoa junto à janela saiu");
+  assert.match(pagina, /FOTO_DA_PORTA\.src/);
+  assert.equal(FOTO.FOTO_DA_PORTA.src, "/media/banner-simulador.webp");
+  assert.ok(!/pessoa|mulher|homem/i.test(FOTO.FOTO_DA_PORTA.alt), "o texto alternativo descreve a sala, sem pessoas");
+  const t = fonteSemComentarios(ler("src/components/auth/login-por-codigo.tsx"));
+  assert.match(t, /\{foto && !enviado && \(\s*<div className="[^"]*lg:hidden[^"]*" data-testid="porta-foto-celular">/);
+  assert.match(pagina, /foto=\{\s*<BrandImage/);
+});
+
+test("D4 — os textos do E1309 ficam (títulos e a frase literal dos Termos)", () => {
+  const t = fonteSemComentarios(ler("src/components/auth/login-por-codigo.tsx"));
+  assert.match(t, /\{enviado \? "Digite o código" : "Entre ou crie sua conta"\}/);
+  assert.match(t, /Ao continuar, você aceita os\{" "\}\s*<a href="\/termos"[^>]*>\s*Termos de Uso\s*<\/a>\{" "\}\s*e a\{" "\}\s*<a href="\/privacidade"[^>]*>\s*Política de Privacidade\s*<\/a>\s*\./);
 });
