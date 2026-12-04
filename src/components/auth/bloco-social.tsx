@@ -22,7 +22,7 @@ export function BlocoSocial({
   avisoGoogle: string;
 }) {
   const bloco = blocoSocial(sociais);
-  if (!bloco.divisor) return null;
+
   return (
     <div data-testid="bloco-social" className="mt-6">
       <div className="space-y-3">
