@@ -56,7 +56,10 @@ async function emailsDoDono(assunto: RegExp) {
 async function naBusca(page: Page, entrada: string, flex = false): Promise<boolean> {
   await page.goto(`/buscar?entrada=${entrada}${flex ? "&flex=1" : ""}`, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("busca-lista")).toBeVisible({ timeout: 30_000 });
-  await page.waitForTimeout(500);
+  // E1304 (o defeito da t2234, E1298): a /buscar lê `entrada` e `flex` da URL depois de montar (useEffect); antes disso a
+  // lista vem sem o filtro de datas. A pílula "Datas" fica premida no mesmo desenho em que o filtro passa a valer — só
+  // então se conta (a espera fixa de 500 ms contava às vezes a lista ainda sem filtro).
+  await expect(page.getByTestId("pilula-datas")).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
   return (await page.locator(`[data-testid="card-resultado"][data-id="${ids.imovel}"]`).count()) > 0;
 }
 
