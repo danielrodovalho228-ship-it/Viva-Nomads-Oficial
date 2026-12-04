@@ -103,6 +103,15 @@ test("P3: o exemplo da Viva em reais pela função das faixas — R$ 1.555,20, c
   assert.equal(ex!.pct, regra.pctTexto(faixa.taxa));
   assert.equal(r.MOMENTO_DA_TAXA_PUBLICO, "cobrada uma vez, no fechamento do contrato");
   assert.equal(ex!.texto, `R$ 1.555,20 de taxa de serviço, ${r.MOMENTO_DA_TAXA_PUBLICO}. A porcentagem diminui para quem tem mais imóveis.`);
+  // Pista 3 (mordida do 4347): o exemplo SAI da função na fonte — um número escrito à mão igual ao de hoje passaria nas
+  // igualdades acima e ficaria para trás em silêncio quando as faixas ou o contrato de exemplo mudarem.
+  const fonte = fonteSemComentarios(readFileSync(join(process.cwd(), "src/config/compare-precos.ts"), "utf8"));
+  assert.match(fonte, /const FAIXA_DO_EXEMPLO = faixaPorImoveisAtivos\(1\);/);
+  assert.match(fonte, /const VALOR_DO_EXEMPLO = comissaoSobreContrato\(COMPARE_ALUGUEL, COMPARE_MESES, FAIXA_DO_EXEMPLO\.taxa\);/);
+  assert.match(fonte, /pct: pctTexto\(FAIXA_DO_EXEMPLO\.taxa\),\s*valor: VALOR_DO_EXEMPLO,\s*texto: `\$\{brlTaxa\(VALOR_DO_EXEMPLO\)\} de taxa de serviço, \$\{MOMENTO_DA_TAXA_PUBLICO\}\./);
+  const bloco = fonte.slice(fonte.indexOf("const VALOR_DO_EXEMPLO"), fonte.indexOf("} as const;", fonte.indexOf("export const EXEMPLO_TAXA_VIVA")));
+  assert.ok(bloco.includes("export const EXEMPLO_TAXA_VIVA"), "o bloco do exemplo foi encontrado");
+  assert.doesNotMatch(bloco, /\d/, "nenhum número escrito à mão no exemplo (a faixa de 1 imóvel já se confere na linha da FAIXA_DO_EXEMPLO)");
 });
 
 test("P3: o cartão da Viva no 'Quanto você paga' mostra o exemplo exato, sem '≈'; a página diz 'taxa de serviço', nunca 'comissão'", () => {
