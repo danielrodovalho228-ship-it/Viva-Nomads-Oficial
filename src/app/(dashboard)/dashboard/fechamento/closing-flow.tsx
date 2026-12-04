@@ -147,7 +147,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
     [FAIXA, PROPERTY_FULL.propertyType]
   );
   // E1317: só o que se pode escolher (sem o cartão "Em breve" do seguro-fiança com a flag desligada).
-  const ELEGIVEIS = useMemo(() => garantiasNaEtapa(STAY_DAYS), [STAY_DAYS]);
+  const ELEGIVEIS = useMemo(() => garantiasElegiveis(STAY_DAYS), [STAY_DAYS]);
   // Contrato fracionado: blocos de até 90 dias, caução 50% por bloco, comissão única.
   // E1202: recalcula com o aluguel e a taxa da estadia aberta, não só com o prazo — antes, duas estadias com os mesmos
   // dias ficavam com a base, a taxa e a caução da primeira (o memo nunca recalculava).
