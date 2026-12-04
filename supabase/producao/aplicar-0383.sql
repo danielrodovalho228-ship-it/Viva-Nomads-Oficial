@@ -2,6 +2,7 @@
 -- Idempotente. Aplicada pela Action quando o PR é mesclado. Só acrescenta uma coluna (vazia nas linhas de antes).
 -- Rollback: supabase/producao/rollback/0383_rollback.sql.
 begin;
+set local lock_timeout = '5s';
 
 alter table public.eventos add column if not exists caminho text;
 alter table public.eventos drop constraint if exists eventos_caminho_check;

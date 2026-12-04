@@ -23,6 +23,8 @@ export type TipoEvento = (typeof TIPOS_EVENTO)[number];
 /** E1308 (ORDEM-DUET-1762): por onde a conta nova entrou. Só o concluir_cadastro leva caminho (0383). */
 export const CAMINHOS_CADASTRO = ["codigo", "google", "apple"] as const;
 export type CaminhoCadastro = (typeof CAMINHOS_CADASTRO)[number];
+/** O único caminho que o navegador pode mandar (ORDEM-DUET-1766): "google" e "apple" só nascem no servidor. */
+export const CAMINHO_DO_NAVEGADOR: CaminhoCadastro = "codigo";
 
 export type Plataforma = "web" | "ios" | "android";
 
@@ -111,9 +113,7 @@ export function validarEvento(corpo: unknown, ua: string | null | undefined): Ev
     cidade_chave: cidade,
     plataforma: plataformaDe(ua, c.app === true),
     caminho:
-      c.tipo === "concluir_cadastro" && typeof c.caminho === "string" && (CAMINHOS_CADASTRO as readonly string[]).includes(c.caminho)
-        ? (c.caminho as CaminhoCadastro)
-        : null,
+      c.tipo === "concluir_cadastro" && c.caminho === CAMINHO_DO_NAVEGADOR ? CAMINHO_DO_NAVEGADOR : null,
   };
 }
 

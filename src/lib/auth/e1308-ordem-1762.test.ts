@@ -26,7 +26,7 @@ test("B1 — a lista: no aplicativo, nenhum botão social, com as duas flags lig
 
 test("B1 — a página: o bloco social, os botões e o aviso do e-mail saem da lista que já sabe do aplicativo", () => {
   const pagina = ler("src/app/auth/page.tsx");
-  assert.match(pagina, /const sociais = provedoresSociais\(\{ google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO, noApp \}\);/);
+  assert.match(pagina, /const sociais = provedoresSociais\(\{ google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO, noApp: modoApp \}\);/);
   assert.match(pagina, /\{sociais\.length > 0 && \(/, "o bloco \"ou\" só com algum botão");
   assert.match(pagina, /\{sociais\.map\(\(p\) =>/);
   assert.match(pagina, /\{sociais\.includes\("google"\) && \(\s*<p data-testid="aviso-email-google"/, "o aviso só com o botão do Google");
@@ -42,7 +42,7 @@ test("B2 — no aplicativo, a dica para quem entrou com Google no site aparece s
 test("C1 — o caminho do concluir_cadastro: código ou Google; fora disso, nada", () => {
   assert.deepEqual([...CAMINHOS_CADASTRO], ["codigo", "google", "apple"]);
   assert.equal(validarEvento({ tipo: "concluir_cadastro", caminho: "codigo" }, "")?.caminho, "codigo");
-  assert.equal(validarEvento({ tipo: "concluir_cadastro", caminho: "google" }, "")?.caminho, "google");
+  assert.equal(validarEvento({ tipo: "concluir_cadastro", caminho: "google" }, "")?.caminho, null, "ORDEM-1766: google só do servidor");
   assert.equal(validarEvento({ tipo: "concluir_cadastro" }, "")?.caminho, null);
   assert.equal(validarEvento({ tipo: "concluir_cadastro", caminho: "x; drop" }, "")?.caminho, null);
   assert.equal(validarEvento({ tipo: "busca", caminho: "codigo" }, "")?.caminho, null, "só o concluir_cadastro leva caminho");

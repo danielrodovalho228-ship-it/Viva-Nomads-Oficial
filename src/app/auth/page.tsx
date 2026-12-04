@@ -18,7 +18,7 @@ import { ATRIBUTOS_EMAIL, limparEmail } from "@/lib/login-celular";
 import { LOGIN_APPLE_ATIVO, LOGIN_GOOGLE_ATIVO } from "@/lib/flags";
 import { avisoDaEntradaSocial, avisoEmailDoProvedor, nomeDoProvedor } from "@/lib/auth/entrada-social";
 import { cadastroEstaAberto } from "./cadastro-aberto";
-import { useIsNative } from "@/lib/use-native";
+import { useModoApp } from "@/lib/use-native";
 import { CAMINHO_DA_ENTRADA_POR_CODIGO, registrarEvento } from "@/lib/eventos/registrar";
 import { useCaptcha } from "@/components/seguranca/captcha";
 import { MSG_CAPTCHA_PENDENTE, comCaptcha, podeEnviar } from "@/lib/seguranca/captcha";
@@ -46,9 +46,11 @@ export default function AuthPage() {
   const [mode, setMode] = useState<Mode>("entrada");
   // Dentro do app: o login social NÃO roda no WebView (o Google bloqueia); abre no navegador do
   // sistema via postMessage (handleSocial) e, no iPhone, vem junto com "Continuar com a Apple" (LOGIN-APPLE).
-  const noApp = useIsNative();
+  // ORDEM-DUET-1766: null até se saber (o primeiro desenho); os botões sociais só depois disso.
+  const modoApp = useModoApp();
+  const noApp = modoApp === true;
   // ORDEM-DUET-1762: no aplicativo, nenhum botão social (a lista já sabe do app); na web, os das flags ligadas.
-  const sociais = provedoresSociais({ google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO, noApp });
+  const sociais = provedoresSociais({ google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO, noApp: modoApp });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [indicacao, setIndicacao] = useState("");
@@ -198,6 +200,9 @@ export default function AuthPage() {
       await supabase.auth.signInWithOAuth({ provider: provedor, options: { redirectTo: `${SITE_URL}/auth/callback` } });
       return;
     }
+    // Ramo do aplicativo: DESLIGADO até à fase do app (ORDEM-DUET-1766, dúvida 1). No app não há botão social
+    // (provedoresSociais), por isso nada chega aqui hoje. Na fase do app, volta a ser usado pela rota do aplicativo
+    // (/auth/app-callback), com as mesmas guardas da web (cadastro fechado, foto fora, tela de intenção, evento).
     try {
       const resp = await fetch("/api/app/login-social", {
         method: "POST",
