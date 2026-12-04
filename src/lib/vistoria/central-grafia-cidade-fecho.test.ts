@@ -1,7 +1,7 @@
 /*
   Central → Avaliadores — fecho da Pista 3 (mordida do PR 4320). Lista FECHADA: nenhum texto da página mostra a cidade
   crua. A mordida achou um quinto ponto que o PR não cobre — o título de cada cidade em "Avaliadores sugeridos por
-  cidade" (rodízio) mostra {cidade} cru, e "Uberlandia" sai sem acento. A prova no ecrã é a t2240.
+  cidade" (rodízio) mostra {cidade} cru, e "Uberlandia" sai sem acento. A prova no ecrã é a t2253.
   Roda: node --test src/lib/vistoria/central-grafia-cidade-fecho.test.ts
 */
 import { test } from "node:test";
