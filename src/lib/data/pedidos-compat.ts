@@ -24,6 +24,8 @@ import {
   type ParCompat,
 } from "@/lib/pedidos/compatibilidade";
 import { despacharProativos, despacharTodosProativos, enfileirarProativo } from "@/lib/notifications/proativos-servidor";
+import { contarAvisos, MOTIVO_CONTA_PAUSADA, type LinhaDoAviso } from "@/lib/data/avisos-pedido-estado";
+import { todasAsPaginas } from "@/lib/admin/paginas";
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
 
@@ -127,8 +129,9 @@ async function avisarDono(admin: Admin, pedido: PedidoResumo, par: ParCompat): P
     canal = "nenhum";
     motivoNaoEnvio = "sem_email";
   } else if (contaPausada(perfil as { pausada_em: string | null })) {
+    // E1307 (ORDEM-DUET-1828): a pausa tem o seu motivo; "notificacoes_desligadas" é o corte do interruptor do e-mail.
     canal = "nenhum";
-    motivoNaoEnvio = "notificacoes_desligadas";
+    motivoNaoEnvio = MOTIVO_CONTA_PAUSADA;
   } else {
     // E264-B: o e-mail vai pela fila dos proativos (teto por pessoa; o excedente sai agrupado); o sino é na hora.
     canal = "resumo";
@@ -284,6 +287,10 @@ export interface MetricasPedidos {
   avisos_resumo: number;
   avisos_respondidos: number;
   horas_media_resposta: number | null;
+  /** E1307 (ORDEM-DUET-1828): os avisos por estado — o 'resumo' ainda na fila não conta como enviado. */
+  avisos_enviados: number;
+  avisos_na_fila: number;
+  avisos_cortados: number;
 }
 
 /** Números do admin (últimos `dias`). null sem backend. */
@@ -292,5 +299,20 @@ export async function metricasPedidos(dias = 30): Promise<MetricasPedidos | null
   if (!admin) return null;
   const { data, error } = await admin.rpc("admin_metricas_pedidos", { p_dias: dias });
   if (error || !data) return null;
-  return data as MetricasPedidos;
+  // E1307: os estados lêem-se das linhas (sem migração; a 0064 contava todo 'resumo' como enviado).
+  const desde = new Date(Date.now() - dias * 86_400_000).toISOString();
+  // E281 (Pista 3, mordida do E1307): o banco devolve no máximo 1.000 linhas por consulta (max_rows); um .limit() maior
+  // é cortado em silêncio e o número sai menor que o real. Lê página a página; um erro em qualquer página dá "—".
+  let linhas: LinhaDoAviso[];
+  try {
+    linhas = await todasAsPaginas<LinhaDoAviso>(
+      (de, ate) => admin.from("pedido_avisos").select("canal, enviado_em, motivo_nao_envio").gte("criado_em", desde).order("id").range(de, ate),
+      undefined,
+      { exigir: true },
+    );
+  } catch {
+    return null;
+  }
+  const c = contarAvisos(linhas);
+  return { ...(data as MetricasPedidos), avisos_enviados: c.enviadas, avisos_na_fila: c.na_fila, avisos_cortados: c.cortadas };
 }

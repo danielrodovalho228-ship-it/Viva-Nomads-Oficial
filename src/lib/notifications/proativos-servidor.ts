@@ -6,6 +6,7 @@ import { totalMesDaLinha } from "@/lib/precos";
 import { situacaoLimite } from "@/lib/limites";
 import { notify } from "@/lib/notifications";
 import { contaPausada } from "./preferencias";
+import { MOTIVO_EMAIL_CORTADO } from "@/lib/data/avisos-pedido-estado";
 import { montarEmailProativo, type ItemProativo } from "./email-proativo";
 import { CATEGORIA_PROATIVOS, chaveProativo, escolherLote, eventoDoEnvio, podeEnviarProativo, urlsDescadastro, type EventoNaFila, type PodeEnviar } from "./proativos";
 
@@ -164,11 +165,17 @@ async function itensDoLote(admin: Admin, usuarioId: string, evento: EventoNaFila
   return { itens, descartes, dias };
 }
 
-/** O que sair no e-mail marca a origem como enviada (os números do admin e as telas leem dali). */
-async function marcarOrigem(admin: Admin, usuarioId: string, evento: EventoNaFila, refs: string[], agora: Date): Promise<void> {
+/**
+ * O que sair no e-mail marca a origem como enviada (os números do admin e as telas leem dali).
+ * E1307: o e-mail CORTADO pelo interruptor (o `emailCortado` do notify) não é aviso enviado — a linha do pedido passa a
+ * canal 'nenhum' com o motivo de "notificações desligadas" e não ganha enviado_em: sai de "Avisos enviados" do admin e
+ * não volta ao disparo diário (que só pega canal 'resumo' sem enviado_em).
+ */
+async function marcarOrigem(admin: Admin, usuarioId: string, evento: EventoNaFila, refs: string[], agora: Date, emailCortado = false): Promise<void> {
   const quando = agora.toISOString();
   if (evento === "pedido_compativel") {
-    await admin.from("pedido_avisos").update({ enviado_em: quando }).eq("dono_id", usuarioId).in("pedido_id", refs).is("enviado_em", null);
+    const marca = emailCortado ? { canal: "nenhum", motivo_nao_envio: MOTIVO_EMAIL_CORTADO } : { enviado_em: quando };
+    await admin.from("pedido_avisos").update(marca).eq("dono_id", usuarioId).in("pedido_id", refs).is("enviado_em", null);
   } else if (evento === "saved_search_match") {
     const { data: b } = await admin.from("buscas_salvas").select("id").eq("usuario_id", usuarioId);
     const buscas = ((b ?? []) as { id: string }[]).map((x) => x.id);
@@ -260,7 +267,7 @@ export async function despacharProativos(admin: Admin, usuarioId: string, agora 
         await admin.from("emails_proativos").update({ envio_id: null, enviado_em: null }).eq("envio_id", envioId);
         return "vazio";
       }
-      await marcarOrigem(admin, usuarioId, lote.evento, doEnvio.map((i) => i.linha.ref_id), agora);
+      await marcarOrigem(admin, usuarioId, lote.evento, doEnvio.map((i) => i.linha.ref_id), agora, !!r.emailCortado);
       return "enviado";
     }
     return "vazio";
