@@ -51,7 +51,9 @@ test("E1307-D3c: metricasPedidos lê os estados de pedido_avisos (janela de 30 d
   assert.match(ui, /rotulo: "Avisos enviados \(30 dias\)", valor: m \? m\.avisos_enviados : "—"/);
   assert.doesNotMatch(ui, /m\.avisos_email \+ m\.avisos_resumo/, "a linha 'resumo' na fila deixa de contar como enviada");
   assert.match(ui, /rotulo: "Avisos na fila \(30 dias\)", valor: m \? m\.avisos_na_fila : "—"/);
-  assert.match(ui, /rotulo: "Avisos cortados pelo interruptor \(30 dias\)", valor: m \? m\.avisos_cortados : "—"/);
+  // ORDEM-DUET-1836 (asserção alterada, declarada): a redação final do coordenador para o corte do e-mail.
+  assert.match(ui, /rotulo: "Avisos só no app \(e-mail desligado pela pessoa\)", valor: m \? m\.avisos_cortados : "—"/);
+  assert.doesNotMatch(ui, /interruptor/, "quem lê o admin não sabe qual é 'o interruptor'");
 });
 
 test("E1307-D2: a conta pausada grava conta_pausada; o corte do interruptor fica com notificacoes_desligadas", () => {
