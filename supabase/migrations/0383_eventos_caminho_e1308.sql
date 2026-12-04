@@ -6,4 +6,4 @@
 alter table public.eventos add column if not exists caminho text;
 alter table public.eventos drop constraint if exists eventos_caminho_check;
 alter table public.eventos add constraint eventos_caminho_check
-  check (caminho is null or (tipo = 'concluir_cadastro' and caminho in ('codigo', 'google', 'apple')));
+  check (caminho is null or (caminho in ('codigo', 'google', 'apple')));
