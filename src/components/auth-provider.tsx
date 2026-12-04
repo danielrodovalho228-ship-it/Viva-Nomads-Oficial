@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { ESCOPO_EXPIRACAO_24H } from "@/lib/sessao/escopo-saida";
+import { terminarSessaoPorTempo } from "@/lib/sessao/terminar-sessao";
 import { estadoDoPapelGravado, papelGravadoEfetivo } from "@/lib/papel/papel-ativo";
 import { useAuthStore } from "@/lib/store";
 import type { UserRole } from "@/lib/types";
@@ -14,21 +14,29 @@ import { marcarSessaoVencida, saidaPorTempo, sessaoVencida } from "@/lib/auth/se
 import { usuarioDaSessaoBase, usuarioDoPerfil, type BaseSessao } from "@/lib/auth/usuario-do-perfil";
 
 /**
- * E1315 — a saída pelas 24 horas, igual em qualquer aba: a sessão termina SEMPRE (store + Supabase); depois a regra
- * única (saidaPorTempo + rotaProtegida) decide entre ir à entrada com o destino guardado ou atualizar a página.
+ * E1315 — a saída pelas 24 horas, igual em qualquer aba: a sessão termina SEMPRE; depois a regra única
+ * (saidaPorTempo + rotaProtegida) decide entre ir à entrada com o destino guardado ou atualizar a página.
+ * E1319 — termina DE FACTO: espera-se pela saída local (cookie fora, sem rede; a revogação no servidor vai sem
+ * bloquear) e só depois a store, a marca e a página. Se a limpeza local falhar, nada segue como se tivesse saído:
+ * a store fica e o relógio tenta outra vez no minuto seguinte. Uma saída de cada vez: a própria limpeza dispara o
+ * SIGNED_OUT nesta aba.
  */
+let saindo = false;
 async function sairPorTempo(routerRef: { current: { refresh(): void } }) {
-  if (typeof window === "undefined") return;
-  const { pathname, search } = window.location;
-  const saida = saidaPorTempo({ protegida: rotaProtegida(pathname), pathname, search });
-  useAuthStore.getState().signOut();
-  if (saida.marcar) marcarSessaoVencida();
-  // E391 (1): as 24h valem POR APARELHO — a expiração aqui não derruba a sessão dos outros aparelhos.
-  await createClient()
-    ?.auth.signOut({ scope: ESCOPO_EXPIRACAO_24H })
-    .catch(() => {});
-  if (saida.navegar) window.location.href = saida.navegar;
-  else if (saida.atualizar) routerRef.current.refresh();
+  if (saindo || typeof window === "undefined") return;
+  saindo = true;
+  try {
+    const { pathname, search } = window.location;
+    const saida = saidaPorTempo({ protegida: rotaProtegida(pathname), pathname, search });
+    const supabase = createClient();
+    if (supabase) await terminarSessaoPorTempo(supabase.auth);
+    useAuthStore.getState().signOut();
+    if (saida.marcar) marcarSessaoVencida();
+    if (saida.navegar) window.location.href = saida.navegar;
+    else if (saida.atualizar) routerRef.current.refresh();
+  } finally {
+    saindo = false;
+  }
 }
 
 /**
