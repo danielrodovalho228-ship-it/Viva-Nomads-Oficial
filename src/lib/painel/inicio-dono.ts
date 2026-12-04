@@ -66,6 +66,18 @@ export function blocoPrincipalDono(p: {
   return { ...b, passos: b.passos.map((x) => (x.href === b.botao.href ? { ...x, href: null } : x)) };
 }
 
+/** Estado de cada passo do bloco principal. */
+export type EstadoPasso = "feito" | "agora" | "nao_iniciado" | "depois";
+
+/**
+ * RI1: o estado de cada passo. O primeiro que falta é o atual — "Em andamento" quando há um rascunho a retomar; sem
+ * rascunho (o guia do dono novo), nada está em andamento: "Não iniciado". Os seguintes ficam "Pendente".
+ */
+export function estadosDosPassos(b: Pick<BlocoPrincipalDono, "tipo" | "passos">): EstadoPasso[] {
+  const atual = b.passos.findIndex((x) => !x.feito);
+  return b.passos.map((p, i) => (p.feito ? "feito" : i === atual ? (b.tipo === "rascunho" ? "agora" : "nao_iniciado") : "depois"));
+}
+
 function montarBloco(p: Parameters<typeof blocoPrincipalDono>[0]): BlocoPrincipalDono {
   const r = p.rascunho;
   if (r && !r.pronto) {

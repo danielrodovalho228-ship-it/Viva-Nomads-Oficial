@@ -23,10 +23,11 @@ test("morador: todos os itens; ativa no 1º pedido enviado, mesmo sem perfil com
   assert.equal(ativou.itens.find((i) => i.chave === "perfil")?.feito, false);
 });
 
-test("proprietário: dados, fotos, valor, publicar; ativa no 1º anúncio publicado e não desativa ao despublicar", () => {
+test("proprietário: fotos, dados, valor, publicar (RI2: a ordem do assistente); ativa no 1º anúncio publicado e não desativa ao despublicar", () => {
   const e = estadoAtivacao("proprietario", { fatos: { ...nova, imoveis: 1, rascunhoComDados: true }, ativadoEm: null }, AGORA);
-  assert.deepEqual(e.itens.map((i) => i.chave), ["dados", "fotos", "valor", "publicar"]);
-  assert.deepEqual(e.itens.map((i) => i.feito), [true, false, false, false]);
+  // ASSERÇÃO ALTERADA (RI2): o guia segue a ordem do assistente — fotos antes do endereço.
+  assert.deepEqual(e.itens.map((i) => i.chave), ["fotos", "dados", "valor", "publicar"]);
+  assert.deepEqual(e.itens.map((i) => i.feito), [false, true, false, false]);
   assert.equal(estadoAtivacao("proprietario", { fatos: { ...nova, imoveis: 1, imoveisAtivos: 1 }, ativadoEm: null }, AGORA).gravar, true);
   // Gravada em 10/10: o anúncio foi pausado depois, a ativação continua (1× por papel) e não grava de novo.
   const depois = estadoAtivacao("proprietario", { fatos: { ...nova, imoveis: 1, imoveisAtivos: 0 }, ativadoEm: "2026-10-10T12:00:00Z" }, AGORA);
