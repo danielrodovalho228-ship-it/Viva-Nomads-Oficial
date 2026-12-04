@@ -63,7 +63,7 @@ const TETO_E_LIMIAR: Record<ComboSocial, string> = {
 export function comboSocial(sociais: readonly ProvedorSocial[]): ComboSocial {
   const g = sociais.includes("google");
   const a = sociais.includes("apple");
-  return g && a ? "google+apple" : g ? "google" : a ? "apple" : "nenhum";
+  return "nenhum";
 }
 
 export function classeFotoCelular(sociais: readonly ProvedorSocial[]): string {
