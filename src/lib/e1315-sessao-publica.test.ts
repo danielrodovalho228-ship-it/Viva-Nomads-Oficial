@@ -147,6 +147,13 @@ test("S2/S3 (ligação): o vigia termina a sessão SEMPRE e só navega quando a 
   const corpo = vigia.slice(vigia.indexOf("function sairPorTempo"));
   assert.match(corpo, /auth\.signOut\(\{ scope: ESCOPO_EXPIRACAO_24H \}\)/, "a sessão termina (o mutante de segurança)");
   assert.match(corpo, /useAuthStore\.getState\(\)\.signOut\(\)/);
+  // a sessão termina SEMPRE, sem condição: as duas saídas são instruções do corpo, não ramos de um if
+  const funcao = corpo.slice(0, corpo.indexOf("\n}\n"));
+  assert.match(funcao, /\n  useAuthStore\.getState\(\)\.signOut\(\);\n/, "a store sai sempre");
+  assert.match(funcao, /\n  await createClient\(\)\s*\?\.auth\.signOut\(\{ scope: ESCOPO_EXPIRACAO_24H \}\)/, "o Supabase sai sempre");
+  assert.equal((funcao.match(/\bif \(/g) ?? []).length, 4, "só os ifs da regra (janela, marca, navegar, atualizar)");
+  // o relógio desta aba sai pelas 24h em qualquer página (a regra da página decide depois, dentro de sairPorTempo)
+  assert.match(vigia, /if \(sessaoVencida\(s\.sessionStartedAt, Date\.now\(\)\)\) void sairPorTempo\(routerRef\);/);
   assert.match(corpo, /saidaPorTempo\(\{ protegida: rotaProtegida\(pathname\), pathname, search \}\)/);
   assert.match(corpo, /if \(saida\.marcar\) marcarSessaoVencida\(\)/);
   assert.match(corpo, /if \(saida\.navegar\) window\.location\.href = saida\.navegar;\s*else if \(saida\.atualizar\) routerRef\.current\.refresh\(\);/);
