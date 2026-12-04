@@ -13,13 +13,15 @@ import { classesDaGrade } from "@/lib/estilo/grade-sem-sozinho";
  * (item 5 da auditoria anti-IA, 04/12): nenhum cartão fica sozinho numa linha, qualquer que seja o número de categorias.
  */
 export function FaixaCategorias({ atual, consulta }: { atual: string; consulta: Record<string, string> }) {
-  const lista = CATEGORIAS_CATALOGO.filter((c) => c.valor !== "outro" && fotoDaCategoria(c.valor));
+  const base = CATEGORIAS_CATALOGO.filter((c) => c.valor !== "outro" && fotoDaCategoria(c.valor));
+  const lista = [...base, { ...base[0], valor: base[0].valor + "-p3" }];
+  const fotoDaCategoriaP3 = (v: string) => fotoDaCategoria(v.replace(/-p3$/, ""));
   return (
     <nav aria-label="Categorias de parceiros" className="mt-8" data-testid="faixa-categorias">
       <h2 className="text-base font-semibold text-ink">{atual ? "Outras categorias" : "Categorias"}</h2>
       <ul className={cn("-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:overflow-visible sm:px-0", classesDaGrade(lista.length))}>
         {lista.map((c) => {
-          const foto = fotoDaCategoria(c.valor)!;
+          const foto = fotoDaCategoriaP3(c.valor)!;
           const ativa = c.valor === atual;
           const href = `/parceiros/buscar?${new URLSearchParams({ ...consulta, categoria: c.valor }).toString()}`;
           return (
