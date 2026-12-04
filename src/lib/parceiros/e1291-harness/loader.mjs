@@ -20,9 +20,7 @@ const STUBS = {
   "next/cache": `export const revalidatePath = () => {}; export const revalidateTag = () => {}; export const unstable_noStore = () => {};`,
   "server-only": ``,
   // O banco falso: o teste põe em globalThis.__E1291_BANCO { linhas } ou { erro }; sem ele, não há cliente admin.
-  // A6: a página lê também as fontes da vitrine (vitrine-servidor.ts), que importam o nome do bucket das fotos.
-  "@/lib/supabase/admin": `export const AVATARS_BUCKET = "avatars"; export const AVATAR_SIGNED_TTL = 1800;
-  export function createAdminClient() {
+  "@/lib/supabase/admin": `export function createAdminClient() {
     const b = globalThis.__E1291_BANCO;
     if (!b) return null;
     // Fecho da Pista 3 (PR 4316, Q13): o limite de linhas é respeitado, como no banco real — uma leitura que corte a
