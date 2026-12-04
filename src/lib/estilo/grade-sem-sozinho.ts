@@ -27,5 +27,5 @@ const LG: Record<number, string> = { 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6
 
 /** As classes de colunas da grelha (tablet e computador) para n cartões. */
 export function classesDaGrade(n: number): string {
-  return `${SM[colunasSemSozinho(n, COLUNAS_TABLET)]} ${LG[colunasSemSozinho(n, COLUNAS_COMPUTADOR)]}`;
+  return `sm:grid-cols-${colunasSemSozinho(n, COLUNAS_TABLET)} lg:grid-cols-${colunasSemSozinho(n, COLUNAS_COMPUTADOR)}`;
 }
