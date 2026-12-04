@@ -38,10 +38,10 @@ import {
   type CostParty,
 } from "@/lib/closing";
 import {
+  fraseDaGarantia,
   garantiasNaEtapa,
   garantiaSelecionavel,
   garantiaDoContrato,
-  FIANCA_PRAZO,
   servicosVisiveis,
   servicoSelecionavel,
   REGRA_DE_OURO,
@@ -708,9 +708,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
                 são as opções:
               </p>
               <p className="mt-2 rounded-lg bg-surface-2 px-3 py-2 text-xs text-muted">
-                {STAY_DAYS < FIANCA_PRAZO.minDias || STAY_DAYS > FIANCA_PRAZO.maxDias
-                  ? `Para este prazo, a garantia é a caução. O seguro-fiança vale de ${FIANCA_PRAZO.minDias} a ${FIANCA_PRAZO.maxDias} dias.`
-                  : `De ${FIANCA_PRAZO.minDias} a ${FIANCA_PRAZO.maxDias} dias: caução ou seguro-fiança.`}
+                {fraseDaGarantia(STAY_DAYS)}
               </p>
             </div>
 
