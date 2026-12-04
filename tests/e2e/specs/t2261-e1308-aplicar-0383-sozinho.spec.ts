@@ -10,6 +10,8 @@ import { NO_LABORATORIO } from "../fixtures/laboratorio";
   migração. A t1839 corre a migração, testa as linhas e só depois corre o aplicar — o mutante em que o aplicar acaba
   sem a regra (p.ex. "drop constraint" no fim) passava-a. Aqui: banco descartável na forma de antes, o aplicar SOZINHO,
   e as mesmas linhas da t1839 contra o banco que fica; o aplicar duas vezes; o registo; o rollback por cima.
+  ORDEM-DUET-1766 (acerto 2), executado: com outra sessão a segurar a tabela eventos, o aplicar DESISTE pelo
+  lock_timeout (erro de lock timeout em poucos segundos) em vez de ficar à espera — e nada fica aplicado.
 */
 const DB = process.env.LAB_DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const APLICAR = readFileSync("supabase/producao/aplicar-0383.sql", "utf8");
@@ -61,6 +63,46 @@ test.describe("T2261 — o aplicar-0383 sozinho, como na produção @E1308", () 
       expect.soft((await db.unsafe(`select count(*)::int as n from information_schema.columns where table_name='eventos' and column_name='caminho'`))[0].n).toBe(0);
     } finally {
       await db.end();
+      await adm.unsafe(`drop database if exists ${banco} with (force)`).catch(() => undefined);
+      await adm.end();
+    }
+  });
+  test("o aplicar desiste pelo lock_timeout quando a tabela está presa (ORDEM-1766)", async () => {
+    const banco = `prova_2261l_${randomBytes(4).toString("hex")}`;
+    const adm = postgres(DB, { max: 1, onnotice: () => undefined });
+    await adm.unsafe(`create database ${banco}`);
+    const u = new URL(DB);
+    u.pathname = `/${banco}`;
+    const a = postgres(u.toString(), { max: 1, onnotice: () => undefined });
+    const b = postgres(u.toString(), { max: 1, onnotice: () => undefined });
+    try {
+      await a.unsafe(FORMA_DE_ANTES);
+      let soltar = () => {};
+      const preso = new Promise<void>((r) => (soltar = r));
+      const segurar = b.begin(async (tx) => {
+        await tx.unsafe("lock table public.eventos in access share mode");
+        await preso;
+      });
+      await new Promise((r) => setTimeout(r, 500));
+      const t0 = Date.now();
+      let erro = "";
+      try {
+        await a.unsafe(APLICAR);
+      } catch (e) {
+        erro = e instanceof Error ? e.message : String(e);
+        await a.unsafe("rollback").catch(() => undefined);
+      }
+      const ms = Date.now() - t0;
+      soltar();
+      await segurar;
+      expect(erro, "o aplicar desiste pelo lock_timeout").toMatch(/lock timeout/i);
+      expect(ms, `desistiu em ${ms} ms`).toBeGreaterThanOrEqual(4_000);
+      expect(ms).toBeLessThan(15_000);
+      expect((await a.unsafe(`select count(*)::int as n from information_schema.columns where table_name='eventos' and column_name='caminho'`))[0].n, "nada aplicado").toBe(0);
+      expect((await a.unsafe(`select count(*)::int as n from supabase_migrations.schema_migrations where version = '20261204000383'`))[0].n).toBe(0);
+    } finally {
+      await a.end();
+      await b.end();
       await adm.unsafe(`drop database if exists ${banco} with (force)`).catch(() => undefined);
       await adm.end();
     }

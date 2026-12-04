@@ -56,3 +56,10 @@ test("E4 — a volta anota o provedor de verdade: apple → apple, google → go
   assert.equal(caminhoDaVoltaSocial({ app_metadata: { provider: "google" } } as never), "google");
   assert.equal(caminhoDaVoltaSocial({ app_metadata: {} } as never), "google");
 });
+
+test("1766 — o aplicar da 0383: um lock_timeout só, o de 5 s, e nada o desfaz", async () => {
+  const { readFileSync } = await import("node:fs");
+  const ap = readFileSync(new URL("../../../supabase/producao/aplicar-0383.sql", import.meta.url), "utf8");
+  assert.deepEqual(ap.match(/lock_timeout[^;]*;/g), ["lock_timeout = '5s';"]);
+  assert.ok(!/\breset\b|statement_timeout\s*=\s*0/i.test(ap));
+});
