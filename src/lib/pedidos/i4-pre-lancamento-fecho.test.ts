@@ -2,7 +2,7 @@
   I4 — fecho da Pista 3 (mordida do PR 4317). Fugas que estas travas fecham:
   A2 o texto muda de sentido e guarda as palavras-chave; A3/A9 o aviso (ou a caixa vazia) aparece com a chave desligada;
   A5/A6/A7 o aviso some do ecrã sem a classe "hidden" (sr-only, style display:none, invisible só no celular).
-  A prova no ecrã, nas duas larguras, é a t2238.
+  A prova no ecrã, nas duas larguras, é a t2251.
   Roda: node --test src/lib/pedidos/i4-pre-lancamento-fecho.test.ts
 */
 import { test } from "node:test";

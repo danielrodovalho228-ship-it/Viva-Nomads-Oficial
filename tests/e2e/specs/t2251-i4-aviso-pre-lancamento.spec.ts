@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 
 /*
-  T2238 — I4 (PR 4317): /pedidos/novo, em pré-lançamento, mostra o aviso de poucos proprietários na coluna do formulário,
+  T2251 — I4 (PR 4317): /pedidos/novo, em pré-lançamento, mostra o aviso de poucos proprietários na coluna do formulário,
   legível a 390 e a 1280 px (visível, com tamanho de texto real — não sr-only, não invisível, não display:none) e com o
   texto exato. Página pública. Fecho da Pista 3 (fugas A2, A4–A8 da mordida).
 */
