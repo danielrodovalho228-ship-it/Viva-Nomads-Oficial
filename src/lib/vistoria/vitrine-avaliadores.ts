@@ -152,6 +152,14 @@ export function quadroDePreco(tabela: readonly LinhaPreco[], cidade: string, ago
 /** E1291: um quadro de "Valores de referência" da página pública de recrutamento — uma cidade, os portes em vigor. */
 export type QuadroPublicoDePreco = { chave: string; cidade: string; linhas: LinhaQuadroPreco[] };
 
+/**
+ * ORDEM-DUET-1786 (A2): a nota do quadro de preço no PERFIL do avaliador — os valores são a referência da Viva na cidade, não o
+ * preço daquele avaliador (a mesma distinção do E1291 na página de recrutamento). PROPOSTA DE TEXTO (do coordenador).
+ */
+export function notaValoresDeReferencia(cidade: string): string {
+  return `Valores de referência da Viva em ${cidade}. O avaliador define o valor em cada pedido.`;
+}
+
 /** E1291 (P2, aprovado): o título de cada quadro da página de recrutamento. */
 export function tituloValoresDeReferencia(cidade: string): string {
   return `Valores de referência em ${cidade}`;

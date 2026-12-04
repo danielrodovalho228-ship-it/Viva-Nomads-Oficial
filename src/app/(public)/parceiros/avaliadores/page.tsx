@@ -5,8 +5,8 @@ import { SITE_URL } from "@/lib/site";
 import { ArrowRight, Check } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { BrandImage } from "@/components/brand-image";
-import { PAGAMENTO_PARCEIROS_ATIVO } from "@/lib/flags";
-import { textoTaxaServicoParceiros } from "@/config/taxa-servico-parceiros";
+import { PAGAMENTO_PARCEIROS_ATIVO, VISTORIA_ATIVA } from "@/lib/flags";
+import { textoComoEPagoNestaFase, textoTaxaServicoParceiros } from "@/config/taxa-servico-parceiros";
 import { ROTA_RECRUTAMENTO } from "@/lib/vistoria/entrada";
 import { FRASE_DONO_PAGA_AVALIACAO } from "@/lib/vistoria/regras";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -141,6 +141,10 @@ export default async function AvaliadoresRecrutamentoPage() {
             <p className="mt-3 text-ink/80">
               Você define o seu valor e o seu prazo em cada pedido; a tabela da Viva para a cidade e o porte do imóvel é só uma referência. {FRASE_DONO_PAGA_AVALIACAO}
             </p>
+            {/* ORDEM-1786 A3: o que vale nesta fase, pelas chaves; com as duas ligadas, a frase é vazia e não aparece. */}
+            {textoComoEPagoNestaFase(PAGAMENTO_PARCEIROS_ATIVO, VISTORIA_ATIVA) && (
+              <p className="mt-2 text-ink/80" data-testid="recrutamento-fase">{textoComoEPagoNestaFase(PAGAMENTO_PARCEIROS_ATIVO, VISTORIA_ATIVA)}</p>
+            )}
             <p className="mt-2 text-sm text-ink/70">{textoTaxaServicoParceiros(PAGAMENTO_PARCEIROS_ATIVO)}</p>
           </section>
         </div>

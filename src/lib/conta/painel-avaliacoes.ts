@@ -6,6 +6,7 @@
 */
 import { DIAS_PRAZO_AVALIACAO } from "../avaliacoes.ts";
 import { ABAS_AVALIACOES, type AbaAvaliacoes } from "./avaliacoes-recebidas.ts";
+import { hojeEmBrasilia } from "../datas-brasilia.ts";
 
 export const ABAS_PAINEL = [
   { valor: "para-avaliar", rotulo: "Para avaliar" },
@@ -67,8 +68,8 @@ export function dataLonga(iso: string | null | undefined): string {
   if (!iso) return "";
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return "";
-  const d = new Date(t - 3 * 3_600_000);
-  return `${d.getUTCDate()} de ${MESES[d.getUTCMonth()]}`;
+  const [, mes, dia] = hojeEmBrasilia(new Date(t)).split("-").map(Number);
+  return `${dia} de ${MESES[mes - 1]}`;
 }
 
 export const TEXTO_SIGILO = "As avaliações são secretas: publicam quando os dois lados avaliarem, ou ao fim dos 14 dias.";

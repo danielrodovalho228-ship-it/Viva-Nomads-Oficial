@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Check, Scale } from "lucide-react";
-import { COMPARE_ALUGUEL, COMPARE_CONTRATO, COMPARE_MESES, COMPARE_RODAPE, DIFERENCIAIS_VIVA, linhasPublicas, type LinhaCompare } from "@/config/compare-precos";
+import { COMPARE_ALUGUEL, COMPARE_CONTRATO, COMPARE_MESES, COMPARE_RODAPE, DIFERENCIAIS_VIVA, EXEMPLO_TAXA_VIVA, linhasPublicas, type LinhaCompare } from "@/config/compare-precos";
 import { reaisInteiros } from "@/config/planos";
 import { pctTexto } from "@/lib/cobranca/regra";
 import { cartoesCompare, type CartaoCompare } from "@/lib/precos-pagina";
@@ -35,7 +35,6 @@ function Fonte({ l }: { l: Pick<LinhaCompare, "fonte" | "conferidoEm"> | CartaoC
 
 export function ComparativoPrecos({ variante = "completo" }: { variante?: "completo" | "curto" }) {
   const linhas = linhasPublicas();
-  const viva = linhas.find((l) => l.id === "viva")!;
   const airbnb = linhas.find((l) => l.id === "airbnb");
   const quintoandar = linhas.find((l) => l.id === "quintoandar");
 
@@ -51,8 +50,9 @@ export function ComparativoPrecos({ variante = "completo" }: { variante?: "compl
         <div className="mt-3 grid grid-cols-1 gap-3 text-center sm:grid-cols-3" data-testid="comparativo-curto">
           <div className="rounded-xl bg-sage-100 p-3">
             <p className="text-xs text-muted">Viva Nomads (contrato de 3 meses)</p>
-            <p className="font-title text-2xl font-semibold text-forest">{aprox(viva.pct ?? 0)}</p>
-            <p className="text-xs text-muted">do total, menor com mais imóveis</p>
+            {/* ORDEM-1786 P3: o exemplo exato (faixa dos 12%), em reais e com o momento da cobrança — sem "≈". */}
+            <p className="font-title text-2xl font-semibold text-forest">{EXEMPLO_TAXA_VIVA.pct}</p>
+            <p className="text-xs text-muted" data-testid="exemplo-taxa-viva">{EXEMPLO_TAXA_VIVA.texto}</p>
           </div>
           {airbnb && (
             <div className="rounded-xl bg-surface-2 p-3">

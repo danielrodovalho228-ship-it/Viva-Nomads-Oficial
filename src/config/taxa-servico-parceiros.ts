@@ -47,6 +47,24 @@ export function textoTaxaServicoAoParceiro(pagamentoAtivo: boolean): string {
   return pagamentoAtivo ? base : `${base} ${TEXTO_PAGAMENTO_PARCEIROS_EM_BREVE}`;
 }
 
+/**
+ * ORDEM-DUET-1786 (A3): "Como é pago" no credenciamento diz o que vale NESTA FASE, pelas chaves que já existem.
+ *  - VISTORIA_ATIVA desligada: nada aparece para o dono (regras.ts, 62-B1); o credenciamento só monta a rede.
+ *  - PAGAMENTO_PARCEIROS_ATIVO desligada: o dono paga direto ao avaliador, depois da visita, e a plataforma só registra
+ *    (TEXTO_PAGAMENTO_DIRETO_AO_AVALIADOR); a taxa é registro, sem dinheiro (pedido.ts, taxaRegistrada).
+ * Com as duas ligadas, nada a acrescentar: vale a linha da taxa. PROPOSTA DE TEXTO.
+ */
+export function textoComoEPagoNestaFase(pagamentoAtivo: boolean, vistoriaAtiva: boolean): string {
+  const partes: string[] = [];
+  if (!vistoriaAtiva) partes.push("Os pedidos reais de avaliação ainda não estão abertos: o credenciamento prepara a rede antes do lançamento.");
+  if (!pagamentoAtivo) {
+    partes.push(
+      `Nesta fase, o proprietário paga a avaliação direto a você, e a Viva só registra. A taxa de serviço de ${PCT_TAXA_SERVICO_PARCEIROS} fica registrada e não é cobrada enquanto o pagamento pela plataforma não estiver ativo.`,
+    );
+  }
+  return partes.join(" ");
+}
+
 /** O texto da taxa com o aviso "em breve" enquanto a chave PAGAMENTO_PARCEIROS_ATIVO estiver desligada. */
 export function textoTaxaServicoParceiros(pagamentoAtivo: boolean): string {
   return pagamentoAtivo ? TEXTO_TAXA_SERVICO_PARCEIROS : `${TEXTO_TAXA_SERVICO_PARCEIROS} ${TEXTO_PAGAMENTO_PARCEIROS_EM_BREVE}`;

@@ -9,7 +9,7 @@ import { credenciadoVisivelEmPublico, fontesDaVitrine, fotoDoCredenciado, identi
 import { VitrineAvaliadores } from "@/components/vistoria/vitrine-avaliadores";
 import { tabelaDaCidade } from "@/lib/vistoria/servidor";
 import { VoltarCelular as BotaoVoltar } from "@/components/ui/voltar-celular";
-import { TEXTO_IDENTIDADE_VERIFICADA, TEXTO_NOVO_NA_VIVA, TITULO_NOVO_NA_VIVA, TITULO_PERFIL, TITULO_SOBRE, TITULO_QUADRO_PRECO, TITULO_VITRINE, cartoesDaCidade, cidadeDoSlug, ehNumeroDeAvaliador, novoNaViva, quadroDePreco, reaisCurtos, rostoDoAvaliador, seloDoCredenciado, slugDaCidade, ufDaCidade, vistaPublicaDoCredenciado, vitrineAberta } from "@/lib/vistoria/vitrine-avaliadores";
+import { TEXTO_IDENTIDADE_VERIFICADA, TEXTO_NOVO_NA_VIVA, TITULO_NOVO_NA_VIVA, TITULO_PERFIL, TITULO_SOBRE, TITULO_QUADRO_PRECO, TITULO_VITRINE, cartoesDaCidade, cidadeDoSlug, ehNumeroDeAvaliador, notaValoresDeReferencia, novoNaViva, quadroDePreco, reaisCurtos, rostoDoAvaliador, seloDoCredenciado, slugDaCidade, ufDaCidade, vistaPublicaDoCredenciado, vitrineAberta } from "@/lib/vistoria/vitrine-avaliadores";
 import { VISTORIA_ATIVA } from "@/lib/flags";
 import { LINHA_PUBLICA_DESIGNACAO } from "@/lib/vistoria/telas-exibicao";
 import { SELO_AVALIADOR_SOCIO, TEXTO_AVALIADOR_DE_TESTE } from "@/lib/vistoria/regras";
@@ -157,6 +157,7 @@ export default async function AvaliadorPage({ params, searchParams }: { params: 
         {quadro.length > 0 && (
           <section className="mt-6 rounded-xl border border-line bg-white p-4" data-testid="avaliador-preco">
             <h2 className="font-title text-xl font-semibold text-ink">{TITULO_QUADRO_PRECO}</h2>
+            <p className="mt-1 text-sm text-muted" data-testid="avaliador-preco-referencia">{notaValoresDeReferencia(vista.cidade)}</p>
             <ul className="mt-2 divide-y divide-line">
               {quadro.map((l) => (
                 <li key={l.porte} className="flex items-center justify-between py-3 text-base text-ink" data-testid="avaliador-preco-linha" data-porte={l.porte}>
@@ -242,6 +243,7 @@ async function PerfilPublico({ perfil }: { perfil: Perfil }) {
         {quadro.length > 0 && (
           <section className="mt-6 rounded-xl border border-line bg-white p-4" data-testid="avaliador-preco">
             <h2 className="font-title text-xl font-semibold text-ink">{TITULO_QUADRO_PRECO}</h2>
+            <p className="mt-1 text-sm text-muted" data-testid="avaliador-preco-referencia">{notaValoresDeReferencia(perfil.cidade)}</p>
             <ul className="mt-2 divide-y divide-line">
               {quadro.map((l) => (
                 <li key={l.porte} className="flex items-center justify-between py-3 text-base text-ink" data-testid="avaliador-preco-linha" data-porte={l.porte}>

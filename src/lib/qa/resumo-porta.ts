@@ -4,6 +4,8 @@
   Roda: node --test src/lib/qa/resumo-porta.test.ts
 */
 
+import { instanteBRT } from "../datas-brasilia.ts";
+
 const fuso = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" });
 const hora = new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit" });
 
@@ -12,9 +14,9 @@ export function diaDoResumo(agora: Date): string {
   return fuso.format(new Date(Date.parse(fuso.format(agora)) - 86_400_000 + 12 * 3_600_000));
 }
 
-/** Janela UTC do dia de Brasília (00:00–24:00 em -03:00). */
+/** Janela UTC do dia de Brasília (00:00–24:00, pela fonte única). */
 export function janelaDoDia(dia: string): { de: string; ate: string } {
-  const de = new Date(`${dia}T03:00:00.000Z`);
+  const de = instanteBRT(dia) ?? new Date(NaN);
   return { de: de.toISOString(), ate: new Date(de.getTime() + 86_400_000).toISOString() };
 }
 

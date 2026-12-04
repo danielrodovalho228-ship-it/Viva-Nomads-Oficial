@@ -7,6 +7,7 @@
 */
 import { horarioNaAgenda, HORARIOS_MAX, type BloqueioAgenda, type JanelaAgenda } from "../parceiros/pedido.ts";
 import { saidaPeloFim } from "../texto-do-periodo.ts";
+import { instanteBRT } from "../datas-brasilia.ts";
 
 export const CATEGORIAS_VINCULO = ["limpeza", "manutencao", "lavanderia", "fotografia"] as const;
 export type CategoriaVinculo = (typeof CATEGORIAS_VINCULO)[number];
@@ -97,7 +98,8 @@ export function chaveAutomacao(propertyId: string, categoria: CategoriaVinculo, 
   return `${propertyId}:${categoria}:${contratoId}:${evento}`;
 }
 
-const BRT = "-03:00";
+/** O instante de Brasília do dia e hora (E1165: fonte única). Data inválida → RangeError, como antes. */
+const emBrasilia = (dia: string, h: string) => (instanteBRT(dia, h) ?? new Date(NaN)).toISOString();
 const hora = (h: string | null | undefined, padrao: string) => (h && /^\d{2}:\d{2}$/.test(h) ? h : padrao);
 const mais = (iso: string, horas: number) => new Date(Date.parse(iso) + horas * 3_600_000).toISOString();
 
@@ -111,10 +113,10 @@ export function quandoBrasilia(iso: string): string {
 
 /** Janela da limpeza: saída + 2 h até a próxima entrada (se antes) ou + 48 h. */
 export function janelaDaLimpeza(c: ContratoDoEvento): Janela {
-  const saida = new Date(`${c.saida}T${hora(c.checkoutBefore, "11:00")}:00${BRT}`).toISOString();
+  const saida = emBrasilia(c.saida, hora(c.checkoutBefore, "11:00"));
   const inicio = mais(saida, HORAS_DEPOIS_SAIDA);
   const padrao = mais(saida, HORAS_JANELA);
-  const prox = c.proximaEntrada ? new Date(`${c.proximaEntrada.data}T${hora(c.proximaEntrada.checkinAfter, "14:00")}:00${BRT}`).toISOString() : null;
+  const prox = c.proximaEntrada ? emBrasilia(c.proximaEntrada.data, hora(c.proximaEntrada.checkinAfter, "14:00")) : null;
   if (prox && Date.parse(prox) < Date.parse(padrao)) return { inicio, fim: prox, novaEntrada: prox };
   return { inicio, fim: padrao, novaEntrada: null };
 }
