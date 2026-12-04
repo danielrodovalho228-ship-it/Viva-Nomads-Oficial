@@ -66,7 +66,7 @@ export const OPCIONAIS_PRECOS = (caucaoFrase: string): readonly Opcional[] => [
 ];
 
 /** ORDEM-1786 P2: a caução é FIXA — a regra vem de REGRA_CAUCAO, nunca "combinada". */
-export const SUBTITULO_OPCIONAIS = `Opcionais, contratados no momento certo do fluxo. Caução: uma por contrato, de ${REGRA_CAUCAO}.`;
+export const SUBTITULO_OPCIONAIS = `Opcionais, contratados no momento certo do fluxo. Caução: ${REGRA_CAUCAO}, paga em partes, no início de cada bloco do contrato.`;
 
 export interface CartaoCompare {
   id: "viva" | "airbnb" | "booking" | "proprio";

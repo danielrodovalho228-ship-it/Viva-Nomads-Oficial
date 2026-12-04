@@ -25,7 +25,8 @@ test("E1110 (D7): as Ferramentas dizem a caução pela frase-fonte — nada de '
 test("E1110 (D8): a garantia 'Caução' do cadastro diz a regra da fonte, toda antes da entrada", () => {
   const caucao = { microtext: GARANTIAS_CADASTRO.find((g) => g.key === "caucao_avista")?.microtext ?? "" };
   assert.ok(caucao.microtext.includes(REGRA_CAUCAO), "a regra vem da fonte");
-  assert.match(caucao.microtext, /antes da entrada/);
+  // ORDEM-DUET-1826 (asserção alterada, declarada): o momento do pagamento é bloco a bloco (E1225), não "antes da entrada".
+  assert.match(caucao.microtext, /paga em partes, no início de cada bloco do contrato, até chegar a esse teto\./);
   assert.doesNotMatch(caucao.microtext, /o restante conforme o contrato/);
   assert.doesNotMatch(semComentarios(readFileSync("src/lib/faixas.ts", "utf8")), /50% antes da entrada/);
   // ORDEM-DUET-496: a fonte única é estrutura, não só texto — o código LÊ a frase-fonte (uma cópia à mão idêntica
