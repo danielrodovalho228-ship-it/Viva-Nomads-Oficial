@@ -22,15 +22,15 @@ test("de 1 a 59 cartões, nenhuma linha fica com um cartão sozinho, no tablet n
   }
 });
 
-test("6 categorias: 3 no tablet (2 linhas cheias) e 6 no computador (1 linha); 7 categorias: 4 + 3 no tablet e 7 numa linha no computador", () => {
+test("6 categorias: 3 no tablet (2 linhas cheias) e 6 no computador (1 linha); 7 categorias: 4 + 3 no tablet e no computador (decisão do Gerente, 04/12: não 7 espremidas numa linha)", () => {
   assert.equal(colunasSemSozinho(6, COLUNAS_TABLET), 3);
   assert.equal(colunasSemSozinho(6, COLUNAS_COMPUTADOR), 6);
   assert.equal(colunasSemSozinho(7, COLUNAS_TABLET), 4);
-  assert.equal(colunasSemSozinho(7, COLUNAS_COMPUTADOR), 7);
+  assert.equal(colunasSemSozinho(7, COLUNAS_COMPUTADOR), 4);
 });
 
 test("as classes são estáticas (o Tailwind encontra-as) e a faixa usa-as em vez das colunas fixas", () => {
-  assert.equal(classesDaGrade(7), "sm:grid-cols-4 lg:grid-cols-7");
+  assert.equal(classesDaGrade(7), "sm:grid-cols-4 lg:grid-cols-4");
   assert.equal(classesDaGrade(6), "sm:grid-cols-3 lg:grid-cols-6");
   const faixa = readFileSync(new URL("../../components/parceiros/faixa-categorias.tsx", import.meta.url), "utf8");
   assert.match(faixa, /classesDaGrade\(lista\.length\)/);
