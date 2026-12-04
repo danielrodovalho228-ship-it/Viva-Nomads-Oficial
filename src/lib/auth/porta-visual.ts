@@ -23,7 +23,7 @@ export const VEU_BASE_PORTA = "max-w-md rounded-xl bg-night/65 p-6";
 
 /** Lado do formulário: fundo clean (E166; antes, areia) com o formulário num cartão branco, em vez do branco vazio. */
 export const FUNDO_FORMULARIO_PORTA = "bg-surface-2";
-export const CARTAO_FORMULARIO_PORTA = "rounded-xl border border-line bg-white p-3 sm:p-8 lg:rounded-none lg:border-0 lg:p-0";
+export const CARTAO_FORMULARIO_PORTA = "rounded-xl border border-line bg-white p-6 sm:p-8 lg:rounded-none lg:border-0 lg:p-0";
 /** ORDEM-DUET-1796 (V1-M2): no computador, duas metades — o formulário centrado sobre branco liso, sem cartão nem borda. */
 export const FUNDO_FORMULARIO_PORTA_COMPUTADOR = "lg:bg-white";
 
