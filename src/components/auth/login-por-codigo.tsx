@@ -272,7 +272,7 @@ export function LoginPorCodigo({
         </button>
       )}
       {foto && !enviado && (
-        <div className="mb-6 aspect-[16/10] overflow-hidden rounded-2xl lg:hidden" data-testid="porta-foto-celular">
+        <div className="mb-6 aspect-[16/10] overflow-hidden rounded-xl lg:hidden" data-testid="porta-foto-celular">
           {foto}
         </div>
       )}

@@ -31,5 +31,5 @@ export const CARTAO_FORMULARIO_PORTA = "rounded-xl border border-line bg-white p
  */
 export const FOTO_DA_PORTA = {
   src: "/media/banner-simulador.webp",
-  alt: "Sala ampla e mobiliada, com sofá e paredes de madeira, pronta para morar",
+  alt: "Sala ampla com sofás e paredes de madeira, em um imóvel mobiliado e tranquilo",
 } as const;

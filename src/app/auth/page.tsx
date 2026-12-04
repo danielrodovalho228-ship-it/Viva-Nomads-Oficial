@@ -468,7 +468,7 @@ export default function AuthPage() {
                   />
                 }
                 foto={
-                  <BrandImage src={FOTO_DA_PORTA.src} alt={FOTO_DA_PORTA.alt} rounded="rounded-2xl" sizes="(min-width: 1024px) 1px, 100vw" treat={false} className="h-full w-full" />
+                  <BrandImage src={FOTO_DA_PORTA.src} alt={FOTO_DA_PORTA.alt} rounded="rounded-xl" sizes="(min-width: 1024px) 1px, 100vw" treat={false} className="h-full w-full" />
                 }
               />
               {error && (
