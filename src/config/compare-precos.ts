@@ -23,7 +23,7 @@ const VALOR_DO_EXEMPLO = comissaoSobreContrato(COMPARE_ALUGUEL, COMPARE_MESES, F
 export const EXEMPLO_TAXA_VIVA = {
   pct: pctTexto(FAIXA_DO_EXEMPLO.taxa),
   valor: VALOR_DO_EXEMPLO,
-  texto: `${brlTaxa(VALOR_DO_EXEMPLO)} de taxa de serviço, ${MOMENTO_DA_TAXA_PUBLICO}. Menor com mais imóveis.`,
+  texto: `${brlTaxa(VALOR_DO_EXEMPLO)} de taxa de serviço, ${MOMENTO_DA_TAXA_PUBLICO}. A porcentagem diminui para quem tem mais imóveis.`,
 } as const;
 export const COMPARE_RODAPE = `Valores de referência de ${COMPARE_REFERENCIA}, sujeitos a mudança pelas empresas. Cálculo ilustrativo.`;
 

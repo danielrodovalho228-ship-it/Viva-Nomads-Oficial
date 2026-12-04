@@ -59,7 +59,7 @@ export function textoComoEPagoNestaFase(pagamentoAtivo: boolean, vistoriaAtiva: 
   if (!vistoriaAtiva) partes.push("Os pedidos reais de avaliação ainda não estão abertos: o credenciamento prepara a rede antes do lançamento.");
   if (!pagamentoAtivo) {
     partes.push(
-      `Nesta fase, o dono paga a avaliação direto a você, depois da visita, e a Viva só registra. A taxa de serviço de ${PCT_TAXA_SERVICO_PARCEIROS} fica registrada e não é cobrada enquanto o pagamento pela plataforma não estiver ativo.`,
+      `Nesta fase, o proprietário paga a avaliação direto a você, e a Viva só registra. A taxa de serviço de ${PCT_TAXA_SERVICO_PARCEIROS} fica registrada e não é cobrada enquanto o pagamento pela plataforma não estiver ativo.`,
     );
   }
   return partes.join(" ");
