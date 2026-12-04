@@ -28,7 +28,7 @@ import { CHAVE_CODIGO_TELA, guardarCodigoTela } from "@/lib/auth/recuperar-codig
 import { BlocoSocial } from "@/components/auth/bloco-social";
 import { provedoresSociais } from "@/lib/auth/provedores-sociais";
 import { chaveFalhas, exigeCaptchaPorFalhas, lerFalhas, segundosRestantes } from "@/lib/seguranca/tentativas-login";
-import { destinoDepoisDaEntrada, motivoDaEntrada } from "@/lib/auth/entrada";
+import { destinoDepoisDaEntrada, motivoDaEntradaComDestino } from "@/lib/auth/entrada";
 import { CARTAO_FORMULARIO_PORTA, FUNDO_FORMULARIO_PORTA, PRIMARIO_PORTA, VEU_BASE_PORTA, VEU_TOPO_PORTA } from "@/lib/auth/porta-visual";
 
 /**
@@ -93,7 +93,7 @@ export default function AuthPage() {
     const social = avisoDaEntradaSocial(params.get("social"), params.get("provedor"));
     if (social) setError(social);
     if (params.get("senha") === "1") setMode("senha");
-    setMotivo(motivoDaEntrada(params.get("motivo")));
+    setMotivo(motivoDaEntradaComDestino(params.get("motivo"), params.get("redirect")));
     const ref = params.get("ref")?.trim().slice(0, 40);
     if (ref) setIndicacao(ref);
   }, []);
