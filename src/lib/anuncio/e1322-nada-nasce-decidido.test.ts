@@ -16,6 +16,7 @@ import {
   aceitaSeguroParaGravar,
   escolhasDeGarantiaNoCadastro,
   garantiasAceitasParaGravar,
+  garantiasDoFiltroPublico,
   modoDisponibilidade,
   recusaDasRespostas,
   respostasAoAbrirRascunho,
@@ -215,4 +216,53 @@ test("E4 o selo do seguro, a busca e os alertas: o selo pede a flag; a parcelada
 test("E5 a página pública só mostra a data calculada sobre uma data declarada", () => {
   assert.match(ler("src/components/property/price-card.tsx"), /dataDisponivelPublica\(disponivelDesde, property\.availableFrom\)/);
   assert.match(ler("src/app/(public)/imoveis/[id]/property-detail.tsx"), /availableFrom: dataDisponivelPublica\(disponivelDesde, property\.availableFrom\)/);
+});
+
+// ── Deltas da ORDEM-DUET-1866 ──
+test("F1 com a flag desligada, o filtro público não oferece o seguro-fiança (nem pela URL nem pelo atalho antigo)", () => {
+  assert.deepEqual(garantiasDoFiltroPublico(false).map((g) => g.key), ["caucao"]);
+  assert.deepEqual(garantiasDoFiltroPublico(true).map((g) => g.key), ["caucao", "seguro_fianca"]);
+  const busca = ler("src/app/(public)/buscar/search-client.tsx");
+  assert.match(busca, /const GARANTIAS_FILTRO = garantiasDoFiltroPublico\(\);/);
+  assert.doesNotMatch(busca, /= GARANTIAS_PUBLICAS/);
+  assert.match(busca, /if \(!gar && GARANTIAS_FILTRO\.some\(\(g\) => g\.key === "seguro_fianca"\) && seguroDaUrlLegada\(/);
+});
+
+test("M1 o modo do consumo nasce sem escolha: sem modo, falta o consumo (mesmo com uma estimativa)", () => {
+  const falta = (d: Record<string, unknown>) =>
+    prontidaoAnuncio(fatosDoRascunho({ monthlyPrice: "2900", ownershipType: "own", operacaoRespondida: true, availableFrom: HOJE, ...d }, { ...BASE, preco: 2900 }))
+      .obrigatorios.filter((i) => !i.ok).map((i) => i.key);
+  assert.deepEqual(falta({ utilitiesMode: null, utilitiesEstimate: 0, modoConsumoRespondido: false }), ["consumo"]);
+  assert.deepEqual(falta({ utilitiesMode: null, utilitiesEstimate: 250, modoConsumoRespondido: false }), ["consumo"]);
+  assert.deepEqual(falta({ utilitiesMode: "fixed", utilitiesEstimate: 250, modoConsumoRespondido: true }), []);
+  assert.deepEqual(falta({ utilitiesMode: "real", utilitiesEstimate: 0, modoConsumoRespondido: true }), []);
+});
+
+test("M2 ao reabrir: o modo respondido volta; o 'fixo' antigo só conta com a estimativa digitada", () => {
+  assert.equal(respostasAoAbrirRascunho({ utilitiesMode: "fixed", utilitiesEstimate: 0, modoConsumoRespondido: true }).modoConsumo, "fixed");
+  assert.equal(respostasAoAbrirRascunho({ utilitiesMode: null, modoConsumoRespondido: false }).modoConsumo, null);
+  // Rascunhos de antes do delta (sem a marca): o "fixo" era o valor por defeito.
+  assert.equal(respostasAoAbrirRascunho({ utilitiesMode: "fixed", utilitiesEstimate: 250, sugeridos: ["consumo"] }).modoConsumo, null);
+  assert.equal(respostasAoAbrirRascunho({ utilitiesMode: "fixed", utilitiesEstimate: 0 }).modoConsumo, null);
+  assert.equal(respostasAoAbrirRascunho({ utilitiesMode: "fixed", utilitiesEstimate: 250 }).modoConsumo, "fixed");
+  assert.equal(respostasAoAbrirRascunho({ utilitiesMode: "real" }).modoConsumo, "real");
+});
+
+test("M3 o servidor recusa publicar sem o modo do consumo", () => {
+  for (const modo of [null, undefined, ""]) {
+    const msg = recusaDasRespostas({ jaPublicado: false, ownershipType: "own", availableFrom: HOJE, utilitiesMode: modo, utilitiesEstimate: 200 });
+    assert.ok(msg && /consumo/.test(msg), `modo ${String(modo)}: ${String(msg)}`);
+  }
+  assert.equal(recusaDasRespostas({ jaPublicado: true, ownershipType: "own", availableFrom: null, utilitiesMode: null, utilitiesEstimate: 0 }), null);
+});
+
+test("M4 o assistente: o modo nasce null, grava a marca da resposta e volta pela resposta", () => {
+  const pagina = ler(`${NOVO}/page.tsx`);
+  assert.match(pagina, /useState<"fixed" \| "real" \| null>\(null\)/);
+  assert.doesNotMatch(pagina, /useState<"fixed" \| "real">\("fixed"\)/);
+  assert.match(pagina, /modoConsumoRespondido: utilitiesMode !== null/);
+  assert.match(pagina, /setUtilitiesMode\(respostas\.modoConsumo\);/);
+  assert.ok((pagina.match(/setUtilitiesMode\(null\);/g) ?? []).length >= 1, "Começar outro limpa o modo");
+  const preco = ler(`${NOVO}/etapa-preco.tsx`);
+  assert.match(preco, /utilitiesMode: "fixed" \| "real" \| null;/);
 });
