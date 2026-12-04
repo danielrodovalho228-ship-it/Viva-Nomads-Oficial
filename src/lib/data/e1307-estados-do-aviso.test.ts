@@ -46,6 +46,11 @@ test("E1307-D3c: metricasPedidos lê os estados de pedido_avisos (janela de 30 d
   assert.ok(i >= 0);
   assert.match(m, /\.from\("pedido_avisos"\)\s*\.select\("canal, enviado_em, motivo_nao_envio"\)\s*\.gte\("criado_em", desde\)/);
   assert.match(m, /contarAvisos\(/);
+  // Pista 3 (E281): sem o corte silencioso de 1.000 linhas — lê todas as páginas, em ordem estável, e um erro dá "—".
+  assert.match(m, /const desde = new Date\(Date\.now\(\) - dias \* 86_400_000\)\.toISOString\(\);/, "a janela é a mesma da 0064 (dias)");
+  assert.match(m, /todasAsPaginas<LinhaDoAviso>\(\s*\(de, ate\) => admin\.from\("pedido_avisos"\)[^;]*\.order\("id"\)\.range\(de, ate\),\s*undefined,\s*\{ exigir: true \},?\s*\)/);
+  assert.doesNotMatch(m, /\.limit\(/, "um .limit() acima do max_rows é cortado em silêncio (E281)");
+  assert.match(m, /catch \{\s*return null;\s*\}/, "uma página com erro não vira um número menor que o real");
   assert.match(m, /avisos_enviados: c\.enviadas, avisos_na_fila: c\.na_fila, avisos_cortados: c\.cortadas/);
   const ui = fonteSemComentarios(readFileSync("src/app/(dashboard)/admin/pedidos/admin-pedidos-client.tsx", "utf8"));
   assert.match(ui, /rotulo: "Avisos enviados \(30 dias\)", valor: m \? m\.avisos_enviados : "—"/);

@@ -25,6 +25,7 @@ import {
 } from "@/lib/pedidos/compatibilidade";
 import { despacharProativos, despacharTodosProativos, enfileirarProativo } from "@/lib/notifications/proativos-servidor";
 import { contarAvisos, MOTIVO_CONTA_PAUSADA, type LinhaDoAviso } from "@/lib/data/avisos-pedido-estado";
+import { todasAsPaginas } from "@/lib/admin/paginas";
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
 
@@ -300,12 +301,18 @@ export async function metricasPedidos(dias = 30): Promise<MetricasPedidos | null
   if (error || !data) return null;
   // E1307: os estados lêem-se das linhas (sem migração; a 0064 contava todo 'resumo' como enviado).
   const desde = new Date(Date.now() - dias * 86_400_000).toISOString();
-  const { data: linhas, error: erroLinhas } = await admin
-    .from("pedido_avisos")
-    .select("canal, enviado_em, motivo_nao_envio")
-    .gte("criado_em", desde)
-    .limit(10000);
-  if (erroLinhas) return null;
-  const c = contarAvisos((linhas ?? []) as LinhaDoAviso[]);
+  // E281 (Pista 3, mordida do E1307): o banco devolve no máximo 1.000 linhas por consulta (max_rows); um .limit() maior
+  // é cortado em silêncio e o número sai menor que o real. Lê página a página; um erro em qualquer página dá "—".
+  let linhas: LinhaDoAviso[];
+  try {
+    linhas = await todasAsPaginas<LinhaDoAviso>(
+      (de, ate) => admin.from("pedido_avisos").select("canal, enviado_em, motivo_nao_envio").gte("criado_em", desde).order("id").range(de, ate),
+      undefined,
+      { exigir: true },
+    );
+  } catch {
+    return null;
+  }
+  const c = contarAvisos(linhas);
   return { ...(data as MetricasPedidos), avisos_enviados: c.enviadas, avisos_na_fila: c.na_fila, avisos_cortados: c.cortadas };
 }
