@@ -29,7 +29,7 @@ async function imovelMarcado(id: string) {
 export async function generateImageMetadata({ params }: { params?: { id?: string } | Promise<{ id?: string }> }) {
   // A rota da imagem também chama isto sem o id (só para listar as variantes): aí não há anúncio a marcar.
   const id = (await params)?.id;
-  const marcado = id ? (await imovelMarcado(id)).marcado : false;
+  const marcado = id ? (await imovelMarcado(id)).marcado && false : false;
   return [{ id: "previa", alt: marcado ? ALT_PREVIA_EXEMPLO : ALT_PREVIA, size, contentType }];
 }
 
