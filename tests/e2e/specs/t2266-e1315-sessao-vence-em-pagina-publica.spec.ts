@@ -113,6 +113,10 @@ test.describe("T2266 — E1315: a sessão que vence numa página pública", () =
     expect(u.searchParams.get("expired")).toBe("1");
     expect(u.searchParams.get("redirect")).toBe("/dashboard/conta/dados");
     await expect(p.getByText(AVISO)).toBeVisible({ timeout: 15_000 });
+    // A sessão TERMINA (lab, main 321388844: o signOut era cortado pela navegação e a sessão seguia viva em /auth).
+    await expect.poll(async () => (await p.context().cookies()).filter((c) => /^sb-.*-auth-token(\.\d+)?$/.test(c.name)).length, { timeout: 15_000, message: "S3: o cookie da sessão sai" }).toBe(0);
+    await p.waitForTimeout(3_000);
+    expect(await p.evaluate(() => JSON.parse(localStorage.getItem("vivanomads-auth") ?? "{}")?.state?.user ?? null), "S3: a entrada não volta a ter utilizador").toBeNull();
     await p.context().close();
   });
 
