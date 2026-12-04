@@ -1,5 +1,5 @@
 import { test, expect, type Page, type APIRequestContext } from "@playwright/test";
-import { PNG } from "pngjs";
+import { inflateSync } from "node:zlib";
 import { randomBytes } from "node:crypto";
 import { NO_LABORATORIO, adm, criarConta, criarImovelPronto } from "../fixtures/laboratorio";
 
@@ -17,9 +17,38 @@ import { NO_LABORATORIO, adm, criarConta, criarImovelPronto } from "../fixtures/
 const AMARELO = [0xfa, 0xcc, 0x15];
 const perto = (d: Uint8Array | Buffer, i: number, c: number[], tol: number) => Math.abs(d[i] - c[0]) <= tol && Math.abs(d[i + 1] - c[1]) <= tol && Math.abs(d[i + 2] - c[2]) <= tol;
 
+/** Lê um PNG de 8 bits (RGB ou RGBA, sem entrelaçamento — o que o ImageResponse serve) para RGBA. */
+function lerPng(b: Buffer): { width: number; height: number; data: Uint8Array } {
+  let o = 8, width = 0, height = 0, tipo = 0;
+  const idat: Buffer[] = [];
+  while (o < b.length) {
+    const len = b.readUInt32BE(o), nome = b.toString("ascii", o + 4, o + 8), d = b.subarray(o + 8, o + 8 + len);
+    if (nome === "IHDR") { width = d.readUInt32BE(0); height = d.readUInt32BE(4); tipo = d[9]; if (d[8] !== 8 || d[12] !== 0) throw new Error("PNG fora do formato"); }
+    if (nome === "IDAT") idat.push(d);
+    o += 12 + len;
+  }
+  const bpp = tipo === 6 ? 4 : tipo === 2 ? 3 : 0;
+  if (!bpp) throw new Error(`PNG tipo ${tipo}`);
+  const raw = inflateSync(Buffer.concat(idat)), linha = width * bpp, px = new Uint8Array(linha * height);
+  for (let y = 0; y < height; y++) {
+    const f = raw[y * (linha + 1)], src = y * (linha + 1) + 1, dst = y * linha;
+    for (let x = 0; x < linha; x++) {
+      const a = x >= bpp ? px[dst + x - bpp] : 0, c = y ? px[dst - linha + x] : 0, cc = y && x >= bpp ? px[dst - linha + x - bpp] : 0;
+      const pa = Math.abs(c - cc), pb = Math.abs(a - cc), pc = Math.abs(a + c - 2 * cc);
+      const pred = f === 1 ? a : f === 2 ? c : f === 3 ? (a + c) >> 1 : f === 4 ? (pa <= pb && pa <= pc ? a : pb <= pc ? c : cc) : 0;
+      px[dst + x] = (raw[src + x] + pred) & 255;
+    }
+  }
+  const data = new Uint8Array(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    data[i * 4] = px[i * bpp]; data[i * 4 + 1] = px[i * bpp + 1]; data[i * 4 + 2] = px[i * bpp + 2]; data[i * 4 + 3] = bpp === 4 ? px[i * bpp + 3] : 255;
+  }
+  return { width, height, data };
+}
+
 type Faixa = { amarelos: number; w300: number; h300: number; linhas300: number[] };
 function medirFaixa(png: Buffer): Faixa {
-  const img = PNG.sync.read(png);
+  const img = lerPng(png);
   let x0 = img.width, y0 = img.height, x1 = -1, y1 = -1, amarelos = 0;
   for (let y = 0; y < img.height; y++)
     for (let x = 0; x < img.width; x++) {
