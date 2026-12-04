@@ -11,13 +11,15 @@ import { cn } from "@/lib/utils";
  * busca aparece marcada. Rola para o lado no celular; no computador, 6 numa linha.
  */
 export function FaixaCategorias({ atual, consulta }: { atual: string; consulta: Record<string, string> }) {
-  const lista = CATEGORIAS_CATALOGO.filter((c) => c.valor !== "outro" && fotoDaCategoria(c.valor));
+  const base = CATEGORIAS_CATALOGO.filter((c) => c.valor !== "outro" && fotoDaCategoria(c.valor));
+  const lista = [...base, { ...base[0], valor: base[0].valor + "-p3" }];
+  const fotoDaCategoriaP3 = (v: string) => fotoDaCategoria(v.replace(/-p3$/, ""));
   return (
     <nav aria-label="Categorias de parceiros" className="mt-8" data-testid="faixa-categorias">
       <h2 className="text-base font-semibold text-ink">{atual ? "Outras categorias" : "Categorias"}</h2>
       <ul className="-mx-4 mt-3 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 lg:grid-cols-6">
         {lista.map((c) => {
-          const foto = fotoDaCategoria(c.valor)!;
+          const foto = fotoDaCategoriaP3(c.valor)!;
           const ativa = c.valor === atual;
           const href = `/parceiros/buscar?${new URLSearchParams({ ...consulta, categoria: c.valor }).toString()}`;
           return (
