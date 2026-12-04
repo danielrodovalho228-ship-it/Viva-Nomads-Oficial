@@ -534,11 +534,11 @@ function PedidoForm() {
         {editarId ? "As mudanças valem na hora para os proprietários da cidade." : "Os proprietários da cidade veem seu pedido e respondem pela plataforma."}
       </p>
       {/* I4: o aviso de pré-lançamento fica na coluna do formulário, visível em todas as larguras (o painel lateral esconde o texto no celular). */}
-      {avisoPreLancamento && (
+      {avisoPreLancamento && (<div className="max-md:hidden">
         <p className="mt-3 flex gap-2 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-ink" data-testid="pedido-aviso-pre-lancamento">
           <Info className="mt-1 h-4 w-4 shrink-0 text-forest" aria-hidden />
           <span>{avisoPreLancamento}</span>
-        </p>
+        </p></div>
       )}
       {carregando && <p className="mt-4 text-sm text-muted" aria-busy="true">Carregando o pedido…</p>}
 
