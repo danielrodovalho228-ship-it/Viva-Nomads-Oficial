@@ -47,6 +47,8 @@ test("A1 — a guarda: só a conta nascida NESTE login, só pelo Google, há pou
   assert.equal(contaNascidaNesteLogin(antigaComEmail, AGORA), false, "conta da semente ligada ao Google");
   assert.equal(contaNascidaNesteLogin({ ...nascidaAgora, identities: [{ provider: "email" }, { provider: "google" }] }, AGORA), false, "tem outra forma de entrada");
   assert.equal(contaNascidaNesteLogin({ ...nascidaAgora, identities: [{ provider: "apple" }] }, AGORA), false, "só o Google");
+  assert.equal(contaNascidaNesteLogin({ ...nascidaAgora, identities: [{ provider: "google" }, { provider: "email" }] }, AGORA), false, "o Google e mais uma forma de entrada");
+  assert.equal(contaNascidaNesteLogin({ ...nascidaAgora, last_sign_in_at: ha(DIA) }, AGORA), false, "a entrada desta sessão não é a da criação");
   assert.equal(contaNascidaNesteLogin({ ...nascidaAgora, created_at: ha(JANELA_NASCIDA_NO_LOGIN_MS) }, AGORA), false, "no limite da janela já não é");
   assert.equal(contaNascidaNesteLogin({ ...nascidaAgora, created_at: ha(JANELA_NASCIDA_NO_LOGIN_MS - 1) }, AGORA), true);
   assert.equal(contaNascidaNesteLogin({ ...nascidaAgora, created_at: ha(10 * 60 * 1000) }, AGORA), false, "dez minutos não são poucos segundos");
