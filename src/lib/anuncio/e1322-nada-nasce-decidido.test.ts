@@ -260,7 +260,7 @@ test("M4 o assistente: o modo nasce null, grava a marca da resposta e volta pela
   const pagina = ler(`${NOVO}/page.tsx`);
   assert.match(pagina, /useState<"fixed" \| "real" \| null>\(null\)/);
   assert.doesNotMatch(pagina, /useState<"fixed" \| "real">\("fixed"\)/);
-  assert.match(pagina, /modoConsumoRespondido: utilitiesMode !== null/);
+  assert.equal((pagina.match(/modoConsumoRespondido: utilitiesMode !== null/g) ?? []).length, 2, "na prontidão e no rascunho gravado");
   assert.match(pagina, /setUtilitiesMode\(respostas\.modoConsumo\);/);
   assert.ok((pagina.match(/setUtilitiesMode\(null\);/g) ?? []).length >= 1, "Começar outro limpa o modo");
   assert.match(pagina, /utilitiesMode: utilitiesMode \?\? undefined,/, "sem modo, nada vai ao servidor como 'fixo'");
