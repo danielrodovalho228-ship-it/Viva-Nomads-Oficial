@@ -543,6 +543,9 @@ export function AtalhosCadastro(p: { aplicarImportado: (a: AnuncioOrganizado) =>
   useEffect(() => {
     if (ajudaAberta) caixaAjuda.current?.scrollIntoView({ block: "center" });
   }, [ajudaAberta]);
+  useEffect(() => {
+    if (ajudaAberta) setAtalho(null);
+  }, [ajudaAberta]);
   return (
     <div className="space-y-4">
       {/* Prompt 20: atalhos de exceção numa linha discreta (o caminho principal é o cartão da IA lá em cima). */}
