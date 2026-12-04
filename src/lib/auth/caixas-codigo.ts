@@ -20,6 +20,6 @@ export function caixaAtiva(codigo: string): number {
 export const ATRIBUTOS_CAMPO_CODIGO = {
   name: "codigo",
   inputMode: "numeric",
-  autoComplete: "one-time-code",
+  autoComplete: "off",
   "data-testid": "campo-codigo",
 } as const;
