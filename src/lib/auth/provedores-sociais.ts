@@ -15,8 +15,8 @@ export type ProvedorSocial = "apple" | "google";
 export function provedoresSociais(flags: { google: boolean; apple: boolean; noApp?: boolean | null }): ProvedorSocial[] {
   const lista: ProvedorSocial[] = [];
   if (flags.noApp === true || flags.noApp === null) return lista;
-  if (flags.google) lista.push("google");
   if (flags.apple) lista.push("apple");
+  if (flags.google) lista.push("google");
   return lista;
 }
 
