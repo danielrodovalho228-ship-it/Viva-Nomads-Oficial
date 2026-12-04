@@ -114,7 +114,7 @@ export function TelaNotificacoes({ inicial = null }: { inicial?: PreferenciasIni
                   </Link>
                 </span>
               ) : undefined}>
-              {canais ? <Switch checked={canais[c.canal] && !(c.canal === "whatsapp" && !temCelular)} disabled={c.canal === "whatsapp" && !temCelular} onChange={(v) => setCanaisUi({ ...canais, [c.canal]: v })} label={c.titulo} testId={`notif-canal-${c.canal}`} /> : trilho}
+              {canais ? <Switch checked={canais[c.canal] && !(c.canal === "whatsapp" && !temCelular)} disabled={c.canal === "whatsapp" && !temCelular} onChange={(v) => setCanaisUi({ ...canais, [c.canal]: v })} label={c.canal === "email" ? "E-mail" : c.titulo} testId={`notif-canal-${c.canal}`} /> : trilho}
             </Linha>
           ))}
         </ul>
