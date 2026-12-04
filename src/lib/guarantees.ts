@@ -205,7 +205,6 @@ export function garantiasElegiveis(duracaoDias: number): Garantia[] {
  * fora da faixa, e não nomeia o seguro-fiança; com a flag ligada ficam as duas frases de antes.
  */
 export function fraseDaGarantia(duracaoDias: number, fiancaAtiva: boolean = GARANTIDOR_DIGITAL_ATIVO, faixa: { minDias: number; maxDias: number } = FIANCA_PRAZO): string {
-  if (!fiancaAtiva) return `A garantia é a caução: ${REGRA_CAUCAO}.`;
   return duracaoDias < faixa.minDias || duracaoDias > faixa.maxDias
     ? `Para este prazo, a garantia é a caução. O seguro-fiança vale de ${faixa.minDias} a ${faixa.maxDias} dias.`
     : `De ${faixa.minDias} a ${faixa.maxDias} dias: caução ou seguro-fiança.`;
