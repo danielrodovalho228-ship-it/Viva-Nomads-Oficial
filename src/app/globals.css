@@ -433,9 +433,10 @@ html[data-app] textarea {
 }
 /* overflow-x: clip (e não hidden): com hidden no html E no body, o WebView do Android
    transforma o body em contêiner de rolagem e a página "trava" (não sobe nem desce).
-   clip corta o excesso lateral sem criar contêiner de rolagem. */
-html[data-app],
-html[data-app] body {
+   clip corta o excesso lateral sem criar contêiner de rolagem (e não solta o sticky).
+   Auditoria anti-IA (04/12, item 1): vale no site todo, não só no app — nenhuma página rola de lado. */
+html,
+body {
   overflow-x: clip;
 }
 
