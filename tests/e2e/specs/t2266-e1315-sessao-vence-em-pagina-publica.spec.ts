@@ -29,16 +29,28 @@ async function logado(browser: import("@playwright/test").Browser, k: string): P
   return p;
 }
 
-/** Recua o carimbo da sessão para 24 h + 5 min atrás: a próxima carga já nasce com a sessão vencida. */
+/**
+ * Recua o carimbo da sessão para 24 h + 5 min atrás NA PRÓXIMA CARGA. Gravar direto no localStorage perdia a corrida: a
+ * página ainda aberta regravava o estado em memória por cima. Por isso o recuo faz-se num script de arranque, antes de a
+ * app ler o armazenamento, comandado por uma marca de uso único (t2266-vencer) que a página viva não toca.
+ */
 async function vencerNaProximaCarga(p: Page) {
-  await p.evaluate((dia) => {
-    const bruto = localStorage.getItem("vivanomads-auth");
-    if (!bruto) throw new Error("sem vivanomads-auth no localStorage");
-    const j = JSON.parse(bruto);
-    if (!j.state?.user) throw new Error("vivanomads-auth sem utilizador");
-    j.state.sessionStartedAt = Date.now() - dia - 5 * 60_000;
-    localStorage.setItem("vivanomads-auth", JSON.stringify(j));
-  }, DIA);
+  if (!(p as unknown as { __t2266?: boolean }).__t2266) {
+    await p.context().addInitScript((dia) => {
+      try {
+        if (localStorage.getItem("t2266-vencer") !== "1") return;
+        localStorage.removeItem("t2266-vencer");
+        const j = JSON.parse(localStorage.getItem("vivanomads-auth") ?? "null");
+        if (!j?.state?.user) return;
+        j.state.sessionStartedAt = Date.now() - dia - 5 * 60_000;
+        localStorage.setItem("vivanomads-auth", JSON.stringify(j));
+      } catch {
+        /* o S5 nega o sessionStorage, não o localStorage */
+      }
+    }, DIA);
+    (p as unknown as { __t2266?: boolean }).__t2266 = true;
+  }
+  await p.evaluate(() => localStorage.setItem("t2266-vencer", "1"));
 }
 
 /** Navegações do quadro principal a partir de agora (a carga pedida conta como a 1.ª). */
@@ -51,7 +63,10 @@ function vigiarNavegacoes(p: Page): string[] {
 }
 
 async function sessaoTerminou(p: Page, ctx: BrowserContext) {
-  await expect.poll(async () => (await ctx.cookies()).filter((c) => /^sb-.*-auth-token/.test(c.name)).length, { timeout: 15_000, message: "os cookies da sessão saem" }).toBe(0);
+  console.log(`T2266|cookies|${new URL(p.url()).pathname}|${(await ctx.cookies()).map((c) => c.name).join(",")}`);
+  // O cookie da sessão (sb-…-auth-token, partido em .0/.1); o do PKCE (…-code-verifier) não é sessão.
+  const daSessao = async () => (await ctx.cookies()).filter((c) => /^sb-.*-auth-token(\.\d+)?$/.test(c.name)).map((c) => c.name);
+  await expect.poll(daSessao, { timeout: 15_000, message: "os cookies da sessão saem" }).toEqual([]);
   await expect.poll(() => p.evaluate(() => JSON.parse(localStorage.getItem("vivanomads-auth") ?? "{}")?.state?.user ?? null), { timeout: 15_000 }).toBeNull();
   await expect(p.getByTestId("nav-entrar")).toBeVisible({ timeout: 15_000 });
   await expect(p.getByTestId("nav-meu-painel")).toHaveCount(0);
