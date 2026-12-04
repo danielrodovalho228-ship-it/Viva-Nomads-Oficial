@@ -35,6 +35,6 @@ export const CLASSE_DA_CAIXA: Record<EstadoDaCaixa, string> = {
 export const ATRIBUTOS_CAMPO_CODIGO = {
   name: "codigo",
   inputMode: "numeric",
-  autoComplete: "one-time-code",
+  autoComplete: "off",
   "data-testid": "campo-codigo",
 } as const;
