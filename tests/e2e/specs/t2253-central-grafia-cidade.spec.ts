@@ -3,11 +3,11 @@ import { authFile } from "../fixtures/auth";
 import { NO_LABORATORIO } from "../fixtures/laboratorio";
 
 /*
-  T2240 — PR 4320: a Central → Avaliadores mostra a cidade pela grafia do mapa. A carga fixa do laboratório grava
+  T2253 — PR 4320: a Central → Avaliadores mostra a cidade pela grafia do mapa. A carga fixa do laboratório grava
   "Uberlandia" (como a produção); no ecrã tem de sair "Uberlândia" em todos os pontos: tabela limpa, histórico de preços,
   títulos de cidade (condições e rodízio). Fecho da Pista 3 (sombra local da função; quinto ponto, o rodízio).
 */
-test.describe("T2240 — Central: 'Uberlandia' gravado sai 'Uberlândia' no ecrã", () => {
+test.describe("T2253 — Central: 'Uberlandia' gravado sai 'Uberlândia' no ecrã", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.use({ storageState: authFile("admin") });
   test.setTimeout(90_000);
