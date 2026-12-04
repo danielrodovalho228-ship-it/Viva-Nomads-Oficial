@@ -288,20 +288,25 @@ export function LoginPorCodigo({
         <>
         {sociais}
         <form onSubmit={pedirCodigo} method="post" className="mt-6 space-y-4">
-          <div className="flex items-center gap-3 rounded-xl border border-sage-200 bg-white px-4 py-3 focus-within:border-sage">
-            <Mail className="h-4 w-4 shrink-0 text-muted" aria-hidden />
-            <input
-              type="email"
-              name="email"
-              autoComplete="email"
-              required
-              placeholder="E-mail"
-              aria-label="E-mail"
-              {...ATRIBUTOS_EMAIL}
-              value={email}
-              onChange={(e) => onEmail(e.target.value)}
-              className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none"
-            />
+          <div>
+            <label htmlFor="entrada-email" className="mb-2 block text-sm font-medium text-ink" data-testid="rotulo-email">
+              E-mail
+            </label>
+            <div className="flex items-center gap-3 rounded-xl border border-sage-200 bg-white px-4 py-3 focus-within:border-sage">
+              <Mail className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+              <input
+                type="email"
+                name="email"
+                autoComplete="email"
+                required
+                id="entrada-email"
+                placeholder="E-mail"
+                {...ATRIBUTOS_EMAIL}
+                value={email}
+                onChange={(e) => onEmail(e.target.value)}
+                className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none"
+              />
+            </div>
           </div>
           {erro && (
             <p role="alert" data-testid="auth-erro" className="text-sm text-red-600">

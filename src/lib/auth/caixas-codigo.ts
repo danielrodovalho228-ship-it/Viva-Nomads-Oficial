@@ -14,6 +14,21 @@ export function caixaAtiva(codigo: string): number {
 }
 
 /**
+ * ORDEM-DUET-1796 (V1-D2): os três estados de cada caixa, distintos mesmo sem foco — vazia (borda clara, fundo branco),
+ * cheia (borda e fundo da marca, com o dígito) e ativa (onde cai o próximo dígito; com o foco no campo, o anel verde).
+ */
+export type EstadoDaCaixa = "vazia" | "ativa" | "cheia";
+export function estadoDaCaixa(codigo: string, i: number): EstadoDaCaixa {
+  if (codigo[i]) return "cheia";
+  return i === caixaAtiva(codigo) ? "ativa" : "vazia";
+}
+export const CLASSE_DA_CAIXA: Record<EstadoDaCaixa, string> = {
+  vazia: "border-sage-200 bg-white",
+  ativa: "border-sage-200 bg-white group-focus-within:border-2 group-focus-within:border-forest group-focus-within:ring-2 group-focus-within:ring-sage-200",
+  cheia: "border-forest bg-sage-100",
+};
+
+/**
  * Os atributos do campo real: o preenchimento automático do código e o teclado numérico. O nome que o leitor de ecrã
  * lê (aria-label) vem da tela, escrito como no E1309: `Código de ${TAMANHO_CODIGO} dígitos`.
  */

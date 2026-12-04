@@ -30,7 +30,7 @@ export function BlocoSocial({
           p === "apple" ? (
             <BotaoApple key={p} disabled={ocupado} onClick={() => aoEscolher("apple")} />
           ) : (
-            <Button key={p} variant="outline" className="w-full" type="button" disabled={ocupado} onClick={() => aoEscolher("google")}>
+            <Button key={p} variant="outline" className="w-full rounded-full" type="button" disabled={ocupado} onClick={() => aoEscolher("google")}>
               <LogoGoogle /> {ROTULO_GOOGLE}
             </Button>
           )
