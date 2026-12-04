@@ -8,6 +8,8 @@
     checklist; nunca mexe em role nem em permissão.
 */
 
+import { DESTINO_PEDIR_AJUDA, pediuAjudaNaUrl } from "../anuncio/pedir-ajuda.ts";
+
 export const MOTIVOS_ENTRADA = {
   pedido: "Para enviar seu pedido, entre com seu e-mail.",
   visita: "Para agendar a visita, entre com seu e-mail.",
@@ -24,6 +26,36 @@ export type MotivoEntrada = keyof typeof MOTIVOS_ENTRADA;
 
 export function motivoDaEntrada(chave: string | null | undefined): string | null {
   return chave && Object.hasOwn(MOTIVOS_ENTRADA, chave) ? MOTIVOS_ENTRADA[chave as MotivoEntrada] : null;
+}
+
+/*
+  E1311 (A4/P1, ORDEM-DUET-1786) — quem chega à entrada por um botão que leva a uma rota protegida ("Pedir
+  credenciamento", "Pedir ajuda para publicar") não traz ?motivo=: o proxy manda só ?redirect=. A tela lê o destino e
+  diz o que vem a seguir. Textos: PROPOSTA DE TEXTO (ao coordenador antes do merge). O ?motivo= explícito manda.
+*/
+export const MOTIVOS_PELO_DESTINO = {
+  credenciamento: "Para pedir o credenciamento de avaliador, entre na sua conta. Depois, você vai direto ao pedido de credenciamento.",
+  ajudaParaPublicar: "Para pedir ajuda para publicar, entre na sua conta. Depois, você vai direto ao formulário “Publicamos para você”.",
+} as const;
+
+function motivoPeloDestino(destino: string | null | undefined): string | null {
+  if (!destino || !destino.startsWith("/") || destino.startsWith("//")) return null;
+  let u: URL;
+  try {
+    u = new URL(destino, "https://viva.invalid");
+  } catch {
+    return null;
+  }
+  if (u.origin !== "https://viva.invalid") return null;
+  if (u.pathname === "/dashboard/parceiro/avaliacao" || u.pathname.startsWith("/dashboard/parceiro/avaliacao/")) return MOTIVOS_PELO_DESTINO.credenciamento;
+  const ajuda = new URL(DESTINO_PEDIR_AJUDA, "https://viva.invalid");
+  if (u.pathname === ajuda.pathname && pediuAjudaNaUrl(u.searchParams.get("ajuda"))) return MOTIVOS_PELO_DESTINO.ajudaParaPublicar;
+  return null;
+}
+
+/** O porquê da entrada: o ?motivo= explícito; sem ele, o que o destino do botão diz. */
+export function motivoDaEntradaComDestino(chave: string | null | undefined, destino: string | null | undefined): string | null {
+  return motivoDaEntrada(chave) ?? motivoPeloDestino(destino);
 }
 
 /** Link para a entrada a partir de um momento de valor: diz o porquê e volta para a ação depois do código. */

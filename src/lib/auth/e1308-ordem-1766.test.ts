@@ -75,7 +75,7 @@ test("K3 — o primeiro desenho (servidor e hidratação) não tem botão social
   }
   assert.match(renderToString(createElement(Sonda)), /sem-botoes/);
   assert.deepEqual(provedoresSociais({ google: true, apple: true, noApp: null }), [], "ainda não se sabe: nenhum");
-  assert.deepEqual(provedoresSociais({ google: true, apple: true, noApp: false }), ["apple", "google"], "web sabida: os dois");
+  assert.deepEqual(provedoresSociais({ google: true, apple: true, noApp: false }), ["google", "apple"], "web sabida: os dois");
   const pagina = ler("src/app/auth/page.tsx");
   assert.match(pagina, /const modoApp = useModoApp\(\);/);
   assert.match(pagina, /const sociais = provedoresSociais\(\{ google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO, noApp: modoApp \}\);/);

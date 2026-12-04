@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, CheckCircle2, Loader2, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CampoCodigo } from "@/components/auth/campo-codigo";
 import { PRIMARIO_PORTA } from "@/lib/auth/porta-visual";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
@@ -14,7 +15,6 @@ import {
   TAMANHO_CODIGO,
   codigoCompleto,
   contaNova,
-  normalizarCodigo,
   segundosParaReenviar,
   tentativasRestantes,
 } from "@/lib/seguranca/codigo-acesso";
@@ -29,7 +29,7 @@ import {
 import { ambienteDoNavegador, anunciarEnvio, envioMaisNovo, escutarEnvios, esquecerEnvio } from "@/lib/auth/codigo-entre-abas";
 
 /**
- * Entrada única do Viva Nomads (Prompt 49): um campo de e-mail e "Continuar". O código de 6 dígitos sai por
+ * Entrada única do Viva Nomads (Prompt 49): um campo de e-mail e "Continuar". O código (TAMANHO_CODIGO dígitos) sai por
  * /api/auth/codigo (limite de envios no servidor; entra E cria conta, sem senha) e é conferido aqui com verifyOtp.
  * Vale TEXTO_VALIDADE_CODIGO (a constante única da tela, dos e-mails e do Supabase). "Reenviar código" só por toque,
  * depois de 60 s; 5 códigos errados travam a tela até pedir um novo. A mesma tela aparece com ou sem conta: nunca
@@ -50,6 +50,8 @@ export function LoginPorCodigo({
   onEntrou,
   indicacao,
   motivo,
+  sociais,
+  foto,
 }: {
   email: string;
   onEmail: (v: string) => void;
@@ -61,6 +63,13 @@ export function LoginPorCodigo({
   indicacao?: string;
   /** Por que a conta é pedida agora (momento de valor), ex.: "Para enviar seu pedido, entre com seu e-mail". */
   motivo?: string | null;
+  /**
+   * E1311 (matriz V1): o bloco do login social (Google → Apple → "ou"), desenhado entre o título e o e-mail, só no
+   * passo do e-mail. A página monta-o (ela sabe as flags e o aplicativo).
+   */
+  sociais?: ReactNode;
+  /** E1311: a foto da sala do acervo; no telemóvel, um cartão arredondado só no passo do e-mail (no computador, a metade). */
+  foto?: ReactNode;
 }) {
   const captcha = useCaptcha();
   const [enviadoEm, setEnviadoEm] = useState<number | null>(null);
@@ -262,34 +271,42 @@ export function LoginPorCodigo({
           <ArrowLeft className="h-4 w-4" /> Voltar
         </button>
       )}
+      {foto && !enviado && (
+        <div className="mb-6 aspect-[16/10] overflow-hidden rounded-xl lg:hidden" data-testid="porta-foto-celular">
+          {foto}
+        </div>
+      )}
       <h1 className="mt-6 font-title text-2xl font-semibold text-ink">{enviado ? "Digite o código" : "Entre ou crie sua conta"}</h1>
       {motivo && !enviado && (
         <p className="mt-2 text-sm font-medium text-ink" data-testid="entrada-motivo">
           {motivo}
         </p>
       )}
-      <p className="mt-2 text-sm text-muted">
-        {enviado
-          ? `Enviamos um código de ${TAMANHO_CODIGO} dígitos para ${email.trim()}.`
-          : `Sem senha: enviamos um código de ${TAMANHO_CODIGO} dígitos para o seu e-mail. Se ainda não tem conta, ela é criada aqui.`}
-      </p>
+      {enviado && <p className="mt-2 text-sm text-muted">{`Enviamos um código de ${TAMANHO_CODIGO} dígitos para ${email.trim()}.`}</p>}
 
       {!enviado ? (
+        <>
+        {sociais}
         <form onSubmit={pedirCodigo} method="post" className="mt-6 space-y-4">
-          <div className="flex items-center gap-3 rounded-xl border border-sage-200 bg-white px-4 py-3 focus-within:border-sage">
-            <Mail className="h-4 w-4 shrink-0 text-muted" aria-hidden />
-            <input
-              type="email"
-              name="email"
-              autoComplete="email"
-              required
-              placeholder="E-mail"
-              aria-label="E-mail"
-              {...ATRIBUTOS_EMAIL}
-              value={email}
-              onChange={(e) => onEmail(e.target.value)}
-              className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none"
-            />
+          <div>
+            <label htmlFor="entrada-email" className="mb-2 block text-sm font-medium text-ink" data-testid="rotulo-email">
+              E-mail
+            </label>
+            <div className="flex items-center gap-3 rounded-xl border border-sage-200 bg-white px-4 py-3 focus-within:border-sage">
+              <Mail className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+              <input
+                type="email"
+                name="email"
+                autoComplete="email"
+                required
+                id="entrada-email"
+                placeholder="E-mail"
+                {...ATRIBUTOS_EMAIL}
+                value={email}
+                onChange={(e) => onEmail(e.target.value)}
+                className="min-w-0 flex-1 bg-transparent text-sm text-ink outline-none"
+              />
+            </div>
           </div>
           {erro && (
             <p role="alert" data-testid="auth-erro" className="text-sm text-red-600">
@@ -297,10 +314,13 @@ export function LoginPorCodigo({
             </p>
           )}
           {captcha.widget}
-          <Button type="submit" className={`w-full ${PRIMARIO_PORTA}`} data-testid="entrada-continuar" aria-busy={carregando} disabled={carregando || !podeEnviar(captcha.ligado, captcha.token)}>
+          <Button type="submit" className={`w-full rounded-full ${PRIMARIO_PORTA}`} data-testid="entrada-continuar" aria-busy={carregando} disabled={carregando || !podeEnviar(captcha.ligado, captcha.token)}>
             {carregando && <Loader2 className="h-4 w-4 animate-spin" />}
             Continuar
           </Button>
+          <p className="text-sm text-muted" data-testid="nota-sem-senha">
+            {`Sem senha: enviamos um código de ${TAMANHO_CODIGO} dígitos para o seu e-mail. Se ainda não tem conta, ela é criada aqui.`}
+          </p>
           <p className="text-xs text-muted">
             Ao continuar, você aceita os{" "}
             <a href="/termos" target="_blank" className="font-medium text-forest underline">
@@ -313,6 +333,7 @@ export function LoginPorCodigo({
             .
           </p>
         </form>
+        </>
       ) : (
         <form onSubmit={conferir} method="post" className="mt-6 space-y-4">
           {maisNovo && (
@@ -329,18 +350,7 @@ export function LoginPorCodigo({
               <CheckCircle2 className="mt-1 h-4 w-4 shrink-0" /> <span className="min-w-0 [overflow-wrap:anywhere]">Código enviado para {email.trim()}.</span>
             </p>
           )}
-          <input
-            data-testid="campo-codigo"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            name="codigo"
-            maxLength={9}
-            placeholder="000000"
-            aria-label={`Código de ${TAMANHO_CODIGO} dígitos`}
-            value={codigo}
-            onChange={(e) => setCodigo(normalizarCodigo(e.target.value))}
-            className="w-full rounded-xl border border-sage-200 bg-white px-4 py-3 text-center font-mono text-2xl tracking-[0.5em] text-ink outline-none focus:border-sage"
-          />
+          <CampoCodigo codigo={codigo} onCodigo={setCodigo} aria-label={`Código de ${TAMANHO_CODIGO} dígitos`} />
           <p className="text-xs text-muted" data-testid="codigo-so-vale-o-ultimo">
             {MSG_SO_VALE_O_ULTIMO}
           </p>
