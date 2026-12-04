@@ -272,7 +272,7 @@ export function LoginPorCodigo({
         </button>
       )}
       {foto && !enviado && (
-        <div className="mb-2 hidden aspect-[16/10] max-h-[max(0px,calc(100svh-38rem))] w-full overflow-hidden rounded-xl max-lg:[@media(min-height:760px)]:block lg:hidden" data-testid="porta-foto-celular">
+        <div className="mb-2 hidden aspect-[16/10] max-h-[max(0px,calc(100svh-38rem))] w-full overflow-hidden rounded-xl lg:hidden" data-testid="porta-foto-celular">
           {foto}
         </div>
       )}
