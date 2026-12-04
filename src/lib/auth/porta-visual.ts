@@ -3,6 +3,8 @@
  * campo ou texto muda aqui.
  */
 
+import type { ProvedorSocial } from "./provedores-sociais";
+
 /**
  * Estados do botão primário na porta: o padrão do <Button> apaga o desabilitado com opacity-50, e o verde da marca
  * vira um sálvia pálido e lavado. Aqui cada estado fica na família do verde da casa:
@@ -35,3 +37,35 @@ export const FOTO_DA_PORTA = {
   src: "/media/banner-simulador.webp",
   alt: "Sala ampla com sofás e paredes de madeira, em um imóvel mobiliado e tranquilo",
 } as const;
+
+/**
+ * E1314 (ORDEM-DUET-1814/1828/1833) — a foto do cartão do telemóvel, no passo do e-mail. A altura cede ao que sobra da
+ * janela e a foto só aparece se sobrar o bastante para mostrar o quarto (FOTO_MIN_ALTURA: sofás, chão e o vaso).
+ * O que sobra depende dos botões sociais DE FACTO desenhados (a mesma lista que o BlocoSocial desenha — sem botões no
+ * aplicativo nem antes de saber se é o aplicativo), não do que as flags prometem: cada botão, a dica do Google e o "ou"
+ * ocupam altura. RESERVA_FOTO_CELULAR é o resto do passo do e-mail, medido a 390 px, mais a margem da foto e uma folga.
+ * As classes são literais (o Tailwind só gera o que lê na fonte).
+ */
+export type ComboSocial = "nenhum" | "google" | "apple" | "google+apple";
+
+export const FOTO_MIN_ALTURA = 152;
+
+/** px reservados para o resto do passo do e-mail (medido a 390 px: 465, 593, 553 e 657; + 8 da margem + 7 de folga). */
+export const RESERVA_FOTO_CELULAR: Record<ComboSocial, number> = { nenhum: 480, google: 608, apple: 568, "google+apple": 672 };
+
+const TETO_E_LIMIAR: Record<ComboSocial, string> = {
+  nenhum: "max-h-[max(0px,calc(100svh-30rem))] max-lg:[@media(min-height:632px)]:block",
+  google: "max-h-[max(0px,calc(100svh-38rem))] max-lg:[@media(min-height:760px)]:block",
+  apple: "max-h-[max(0px,calc(100svh-35.5rem))] max-lg:[@media(min-height:720px)]:block",
+  "google+apple": "max-h-[max(0px,calc(100svh-42rem))] max-lg:[@media(min-height:824px)]:block",
+};
+
+export function comboSocial(sociais: readonly ProvedorSocial[]): ComboSocial {
+  const g = sociais.includes("google");
+  const a = sociais.includes("apple");
+  return g && a ? "google+apple" : g ? "google" : a ? "apple" : "nenhum";
+}
+
+export function classeFotoCelular(sociais: readonly ProvedorSocial[]): string {
+  return `mb-2 hidden aspect-[16/10] w-full overflow-hidden rounded-xl lg:hidden ${TETO_E_LIMIAR[comboSocial(sociais)]}`;
+}

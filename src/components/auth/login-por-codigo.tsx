@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, CheckCircle2, Loader2, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CampoCodigo } from "@/components/auth/campo-codigo";
-import { PRIMARIO_PORTA } from "@/lib/auth/porta-visual";
+import { PRIMARIO_PORTA, classeFotoCelular } from "@/lib/auth/porta-visual";
+import type { ProvedorSocial } from "@/lib/auth/provedores-sociais";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { isValidEmail } from "@/lib/auth-errors";
@@ -52,6 +53,7 @@ export function LoginPorCodigo({
   motivo,
   sociais,
   foto,
+  sociaisDesenhados = [],
 }: {
   email: string;
   onEmail: (v: string) => void;
@@ -70,6 +72,8 @@ export function LoginPorCodigo({
   sociais?: ReactNode;
   /** E1311: a foto da sala do acervo; no telemóvel, um cartão arredondado só no passo do e-mail (no computador, a metade). */
   foto?: ReactNode;
+  /** E1314 (ORDEM-DUET-1833): os botões sociais de facto desenhados (a lista do BlocoSocial) — a foto conta com eles. */
+  sociaisDesenhados?: readonly ProvedorSocial[];
 }) {
   const captcha = useCaptcha();
   const [enviadoEm, setEnviadoEm] = useState<number | null>(null);
@@ -272,7 +276,7 @@ export function LoginPorCodigo({
         </button>
       )}
       {foto && !enviado && (
-        <div className="mb-2 hidden aspect-[16/10] max-h-[max(0px,calc(100svh-38rem))] w-full overflow-hidden rounded-xl max-lg:[@media(min-height:760px)]:block lg:hidden" data-testid="porta-foto-celular">
+        <div className={classeFotoCelular(sociaisDesenhados)} data-testid="porta-foto-celular">
           {foto}
         </div>
       )}
