@@ -58,6 +58,7 @@ export function PerfilTela({ inicial }: { inicial?: PerfilInicial | null } = {})
   const [leituraFalhou, setLeituraFalhou] = useState(false);
   const [tentativa, setTentativa] = useState(0);
   const [nome, setNome] = useState(ini?.nome ?? "");
+  const [telefone, setTelefone] = useState(ini?.telefone ?? "");
   const [bio, setBio] = useState(ini?.bio ?? "");
   const [cidade, setCidade] = useState(ini?.cidade ?? "");
   const [idiomas, setIdiomas] = useState<string[]>(ini?.idiomas ?? []);
@@ -95,6 +96,7 @@ export function PerfilTela({ inicial }: { inicial?: PerfilInicial | null } = {})
             setProfLigado(e.profLigado);
           }
           setNome(e.nome);
+          setTelefone(e.telefone);
           setSalvo(e.salvo);
         })
         .catch(() => {
@@ -151,7 +153,7 @@ export function PerfilTela({ inicial }: { inicial?: PerfilInicial | null } = {})
     setSalvando(true);
     setMsg(null);
     const [rDados, rPerfil] = await Promise.all([
-      salvarMeusDados({ fullName: nome }).catch(() => ({ ok: false as const, error: "Sem conexão. Tente de novo.", dados: undefined })),
+      salvarMeusDados({ fullName: nome, phone: telefone }).catch(() => ({ ok: false as const, error: "Sem conexão. Tente de novo.", dados: undefined })),
       salvarMeuPerfilPublico({ bio, idiomas: idiomasLigado ? idiomas : [], cidade }).catch(() => ({ ok: false as const, error: "Sem conexão. Tente de novo." })),
     ]);
     setSalvando(false);
@@ -438,6 +440,7 @@ function estadoInicial({ perfil: d, dados }: PerfilInicial) {
   return {
     p: d,
     nome,
+    telefone: dados?.phone ?? "",
     bio: d?.bio ?? "",
     cidade: d?.cidade ?? "",
     idiomas: d?.idiomas ?? [],
