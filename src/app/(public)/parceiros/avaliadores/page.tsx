@@ -13,6 +13,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { tabelaPublicaDePrecos } from "@/lib/vistoria/servidor";
 import { quadrosPublicosDePreco, reaisCurtos, tituloValoresDeReferencia } from "@/lib/vistoria/vitrine-avaliadores";
 import { grafiaConhecida } from "@/lib/cidades";
+import { O_QUE_O_LAUDO_TRAZ, PASSOS_AVALIACAO_TESTE, TITULO_AVALIACAO_TESTE, TITULO_LAUDO } from "@/lib/vistoria/avaliacao-de-teste";
 
 /*
   Correção 62-B3, item 1: a página de recrutamento do avaliador credenciado. Pública, indexável e no sitemap; funciona
@@ -143,6 +144,37 @@ export default async function AvaliadoresRecrutamentoPage() {
             </p>
             <p className="mt-2 text-sm text-ink/70">{textoTaxaServicoParceiros(PAGAMENTO_PARCEIROS_ATIVO)}</p>
           </section>
+        </div>
+      </section>
+
+      {/* A4 (PROPOSTA DE TEXTO): como é a avaliação de teste e o que o laudo traz, antes do login. Os passos seguem o
+          processo do código e as linhas do laudo, o modelo real (src/lib/vistoria/avaliacao-de-teste.ts). Sem valores. */}
+      <section data-testid="recrutamento-teste" className="bg-surface-2 section-y" aria-labelledby="h-avaliacao-teste">
+        <div className="container-page grid gap-6 md:grid-cols-2">
+          <div className="rounded-xl border border-line bg-white p-6">
+            <h2 id="h-avaliacao-teste" className="font-title text-lg font-semibold text-ink">{TITULO_AVALIACAO_TESTE}</h2>
+            <ol className="mt-3 space-y-3 text-ink/80">
+              {PASSOS_AVALIACAO_TESTE.map((p, i) => (
+                <li key={p} className="flex gap-3">
+                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-forest text-sm font-semibold text-white" aria-hidden>
+                    {i + 1}
+                  </span>
+                  <span>{p}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="rounded-xl border border-line bg-white p-6" data-testid="recrutamento-laudo">
+            <h2 className="font-title text-lg font-semibold text-ink">{TITULO_LAUDO}</h2>
+            <ul className="mt-3 space-y-2 text-ink/80">
+              {O_QUE_O_LAUDO_TRAZ.map((l) => (
+                <li key={l.texto} className="flex gap-2">
+                  <Check className="mt-1 h-4 w-4 shrink-0 text-forest" aria-hidden />
+                  <span>{l.texto}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
 
