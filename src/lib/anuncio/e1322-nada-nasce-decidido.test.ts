@@ -235,6 +235,8 @@ test("M1 o modo do consumo nasce sem escolha: sem modo, falta o consumo (mesmo c
   assert.deepEqual(falta({ utilitiesMode: null, utilitiesEstimate: 0, modoConsumoRespondido: false }), ["consumo"]);
   assert.deepEqual(falta({ utilitiesMode: null, utilitiesEstimate: 250, modoConsumoRespondido: false }), ["consumo"]);
   assert.deepEqual(falta({ utilitiesMode: "fixed", utilitiesEstimate: 250, modoConsumoRespondido: true }), []);
+  // O modo escolhido não confirma a estimativa sugerida: sem o botão "Usar a sugestão" (nem digitar), continua a faltar.
+  assert.deepEqual(falta({ utilitiesMode: "fixed", utilitiesEstimate: 250, modoConsumoRespondido: true, sugeridos: ["consumo"] }), ["consumo"]);
   assert.deepEqual(falta({ utilitiesMode: "real", utilitiesEstimate: 0, modoConsumoRespondido: true }), []);
 });
 
