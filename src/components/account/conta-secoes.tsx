@@ -1,11 +1,10 @@
 "use client";
 
-import { AtivarNotificacoes } from "@/components/app/push-app";
 import { TEXTO_EXCLUSAO } from "@/lib/saida/regras";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, Lock, Bell, Trash2, Check, BadgeCheck, LogOut } from "lucide-react";
+import { Loader2, Lock, Trash2, Check, BadgeCheck, LogOut } from "lucide-react";
 import { useAuthStore } from "@/lib/store";
 import { useDisplayUser } from "@/lib/demo/demo-mode";
 import { Panel } from "@/components/dashboard/primitives";
@@ -16,12 +15,8 @@ import { createClient } from "@/lib/supabase/client";
 import { nomeCompletoLimpo } from "@/lib/display-name";
 import { friendlyAuthError, MIN_PASSWORD } from "@/lib/auth-errors";
 import { elevarParaAal2 } from "@/lib/seguranca/elevar-aal2";
-import { Switch } from "@/components/ui/switch";
 import { getMeusDados, salvarMeusDados, getMeuDocumento, salvarMeuDocumento, salvarMinhaNotaLocacao, type MeuDocumento } from "@/lib/data/perfil-actions";
 import { AJUDA_NOTA_LOCACAO, PENDENCIA_NOTA_LOCACAO, PERGUNTA_NOTA_LOCACAO } from "@/lib/fiscal/nota-locacao";
-import { getAlertasEquipe, getNotifPrefs, setAlertasEquipe, setNotifPrefs } from "@/lib/data/pedidos-actions";
-import { getCategoriasDesligadas, setCategoriasDesligadas } from "@/lib/data/notif-categorias-actions";
-import { CATEGORIAS_COM_INTERRUPTOR, ROTULO_CATEGORIA, type CategoriaComInterruptor } from "@/config/matriz-notificacoes";
 import { useCaptcha } from "@/components/seguranca/captcha";
 import { MSG_CAPTCHA_PENDENTE, comCaptcha, podeEnviar } from "@/lib/seguranca/captcha";
 import { PERFIL_ATUALIZADO } from "@/components/account/foto-perfil";
@@ -31,7 +26,6 @@ import { PILULA_EMAIL } from "@/lib/perfil/espelho";
 import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
 import { removerTodosPushTokens } from "@/lib/data/push-actions";
 import { ESCOPO_EXCLUIR_CONTA, ESCOPO_SAIR_DE_TODOS, TEXTO_SAIR_DE_TODOS } from "@/lib/sessao/escopo-saida";
-import { DICA_EMAIL } from "@/config/dica-email-notificacoes";
 
 
 /*
@@ -609,192 +603,6 @@ function PwdField({
         inputClassName="text-base sm:text-sm"
       />
     </label>
-  );
-}
-
-const DICA_CATEGORIA: Record<"decisao" | "seguranca" | CategoriaComInterruptor, string> = {
-  decisao: "Propostas, visitas, manutenção e prazos que dependem de você.",
-  seguranca: "Verificação, códigos e acesso à conta.",
-  mensagens: "Mensagens novas nas conversas.",
-  lembretes: "Entrada, saída, renovação e avaliações.",
-  outros: "Avisos de parceiros e da conta.",
-  sugestoes: "Imóveis novos para o seu pedido ou busca, pedidos que combinam com o seu imóvel.",
-};
-
-/** `titulo`: a Conta e a subtela já têm o título "Notificações" — lá o cartão não repete (CONTA-A, C3a). */
-const ERRO_LER_PREFERENCIAS = "Não foi possível carregar suas preferências de aviso agora. Recarregue a página para tentar de novo.";
-
-export function NotificationsPanel({ titulo = "Notificações" }: { titulo?: string | null } = {}) {
-  // Preferência GRAVADA no perfil (notif_email). Prompt 30, item 8: sem aviso por WhatsApp (ficam e-mail e o aviso
-  // no app; o canal da Viva é "Falar com a Viva").
-  const [prefs, setPrefs] = useState<{ email: boolean } | null>(null);
-  const [salvando, setSalvando] = useState<"email" | "equipe" | CategoriaComInterruptor | null>(null);
-  const [erro, setErro] = useState<string | null>(null);
-  const [ok, setOk] = useState(false);
-  // null = não é admin (o interruptor nem aparece). Alertas da equipe: ordem 27cfd36a.
-  const [alertasEquipe, setAlertasEquipeUi] = useState<boolean | null>(null);
-  // Prompt 44 (item 4): categorias desligadas (null = carregando). Decisões e segurança não desligam.
-  const [desligadas, setDesligadas] = useState<CategoriaComInterruptor[] | null>(null);
-
-  useEffect(() => {
-    let vivo = true;
-    // Achados 52/54: sem ler a preferência gravada, o interruptor fica desabilitado (null) e o painel avisa — nunca um
-    // valor padrão que um toque gravaria por cima (antes: e-mail "ligado" e categorias "[]", que religava as outras).
-    getNotifPrefs()
-      .then((p) => vivo && setPrefs(p))
-      .catch(() => vivo && setErro(ERRO_LER_PREFERENCIAS));
-    getAlertasEquipe()
-      .then((v) => vivo && setAlertasEquipeUi(v))
-      .catch(() => vivo && setAlertasEquipeUi(null));
-    getCategoriasDesligadas()
-      .then((v) => vivo && setDesligadas(v))
-      .catch(() => vivo && setErro(ERRO_LER_PREFERENCIAS));
-    return () => {
-      vivo = false;
-    };
-  }, []);
-
-  async function alternar(chave: "email") {
-    if (!prefs) return;
-    const anterior = prefs;
-    const novo = { ...prefs, [chave]: !prefs[chave] };
-    setPrefs(novo);
-    setErro(null);
-    setOk(false);
-    setSalvando(chave);
-    const r = await setNotifPrefs(novo).catch(() => ({ ok: false, error: "Sem conexão." }));
-    setSalvando(null);
-    if (!r.ok) {
-      setPrefs(anterior); // volta o interruptor: não gravou
-      setErro("Não foi possível salvar a preferência. Tente de novo.");
-      return;
-    }
-    setOk(true);
-  }
-
-  async function alternarEquipe() {
-    if (alertasEquipe === null) return;
-    const anterior = alertasEquipe;
-    setAlertasEquipeUi(!anterior);
-    setErro(null);
-    setOk(false);
-    setSalvando("equipe");
-    const r = await setAlertasEquipe(!anterior).catch(() => ({ ok: false as const, error: "Sem conexão." }));
-    setSalvando(null);
-    if (!r.ok) {
-      setAlertasEquipeUi(anterior);
-      setErro("Não foi possível salvar a preferência. Tente de novo.");
-      return;
-    }
-    setOk(true);
-  }
-
-  async function alternarCategoria(c: CategoriaComInterruptor) {
-    if (!desligadas) return;
-    const anterior = desligadas;
-    const novo = anterior.includes(c) ? anterior.filter((x) => x !== c) : [...anterior, c];
-    setDesligadas(novo);
-    setErro(null);
-    setOk(false);
-    setSalvando(c);
-    const r = await setCategoriasDesligadas(novo).catch(() => ({ ok: false as const, error: "Sem conexão." }));
-    setSalvando(null);
-    if (!r.ok) {
-      setDesligadas(anterior);
-      setErro("Não foi possível salvar a preferência. Tente de novo.");
-      return;
-    }
-    setOk(true);
-  }
-
-  const items: { key: "email"; label: string; hint: string }[] = [
-    {
-      key: "email",
-      label: "Avisos por e-mail",
-      // E1161: a dica diz a mesma regra que o notify() aplica (o texto e a trava em dica-email-notificacoes.ts).
-      hint: DICA_EMAIL,
-    },
-  ];
-  return (
-    <Panel title={titulo ?? undefined} className="mt-6" data-testid="notificacoes-painel">
-      <div className="space-y-2">
-        {items.map((it) => (
-          <div
-            key={it.key}
-            className="flex w-full items-center justify-between gap-3 rounded-xl border border-sage-200 px-4 py-3 text-left"
-          >
-            <span>
-              <span className="flex items-center gap-2 text-sm font-medium text-ink">
-                <Bell className="h-4 w-4 text-sage" /> {it.label}
-                {salvando === it.key && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted" />}
-              </span>
-              <span className="mt-1 block text-xs text-muted">{it.hint}</span>
-            </span>
-            <Switch
-              checked={prefs ? prefs[it.key] : false}
-              onChange={() => alternar(it.key)}
-              label={it.label}
-              disabled={!prefs || salvando !== null}
-            />
-          </div>
-        ))}
-        <div className="rounded-xl border border-sage-200 px-4 py-3" data-testid="notif-categorias">
-          <p className="text-sm font-medium text-ink">Por tipo de aviso</p>
-          <p className="mt-1 text-xs text-muted">Desligado, o tipo não chega por push nem por e-mail.</p>
-          <ul className="mt-2 divide-y divide-sage-100">
-            {(["decisao", "seguranca"] as const).map((c) => (
-              <li key={c} className="flex items-center justify-between gap-3 py-2" data-testid={`notif-categoria-${c}`}>
-                <span>
-                  <span className="block text-sm text-ink">{ROTULO_CATEGORIA[c]}</span>
-                  <span className="block text-xs text-muted">{DICA_CATEGORIA[c]}</span>
-                </span>
-                <span className="shrink-0 text-xs text-muted">Sempre chegam</span>
-              </li>
-            ))}
-            {CATEGORIAS_COM_INTERRUPTOR.map((c) => (
-              <li key={c} className="flex items-center justify-between gap-3 py-2" data-testid={`notif-categoria-${c}`}>
-                <span>
-                  <span className="flex items-center gap-2 text-sm text-ink">
-                    {ROTULO_CATEGORIA[c]}
-                    {salvando === c && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted" />}
-                  </span>
-                  <span className="block text-xs text-muted">{DICA_CATEGORIA[c]}</span>
-                </span>
-                <Switch
-                  checked={desligadas ? !desligadas.includes(c) : true}
-                  onChange={() => alternarCategoria(c)}
-                  label={ROTULO_CATEGORIA[c]}
-                  disabled={!desligadas || salvando !== null}
-                />
-              </li>
-            ))}
-          </ul>
-        </div>
-        {alertasEquipe !== null && (
-          <div className="flex w-full items-center justify-between gap-3 rounded-xl border border-sage-200 px-4 py-3 text-left">
-            <span>
-              <span className="flex items-center gap-2 text-sm font-medium text-ink">
-                <Bell className="h-4 w-4 text-sage" /> Receber alertas da equipe
-                {salvando === "equipe" && <Loader2 className="h-3.5 w-3.5 animate-spin text-muted" />}
-              </span>
-              <span className="mt-1 block text-xs text-muted">Documento na fila, chamados e parceiros em análise.</span>
-            </span>
-            <Switch checked={alertasEquipe} onChange={alternarEquipe} label="Receber alertas da equipe" disabled={salvando !== null} />
-          </div>
-        )}
-      </div>
-      <AtivarNotificacoes className="mt-3" />
-      {erro && (
-        <p role="alert" className="mt-3 text-sm text-red-600">
-          {erro}
-        </p>
-      )}
-      {ok && (
-        <p className="mt-3 flex items-center gap-2 text-sm text-forest">
-          <Check className="h-4 w-4" /> Preferência salva.
-        </p>
-      )}
-    </Panel>
   );
 }
 
