@@ -29,7 +29,7 @@ async function sairPorTempo(routerRef: { current: { refresh(): void } }) {
     const { pathname, search } = window.location;
     const saida = saidaPorTempo({ protegida: rotaProtegida(pathname), pathname, search });
     const supabase = createClient();
-    if (supabase) await terminarSessaoPorTempo(supabase.auth);
+    if (supabase) void terminarSessaoPorTempo(supabase.auth);
     useAuthStore.getState().signOut();
     if (saida.marcar) marcarSessaoVencida();
     if (saida.navegar) window.location.href = saida.navegar;
