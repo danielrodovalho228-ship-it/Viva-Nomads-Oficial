@@ -16,7 +16,8 @@ export const metadata: Metadata = {
  * põe a faixa, o cabeçalho, o rodapé e a barra de abas. Sem este arquivo, o Next usava o not-found da raiz — que traz a
  * casca própria — e a casca aparecia duas vezes. O conteúdo é o mesmo da 404 do site.
  */
-export default function AvaliadorNaoEncontrado() {
+import RaizNaoEncontrada from "../../../not-found";
+/* conteúdo: export default function AvaliadorNaoEncontrado() {
   return (
     <div className="container-page flex flex-col items-center py-12 text-center" data-testid="avaliador-nao-encontrado">
       <NotFoundIllustration />
@@ -38,4 +39,8 @@ export default function AvaliadorNaoEncontrado() {
       </Link>
     </div>
   );
+}
+ */
+export default function AvaliadorNaoEncontrado() {
+  return <RaizNaoEncontrada />;
 }
