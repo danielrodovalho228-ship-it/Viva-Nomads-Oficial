@@ -69,10 +69,11 @@ test("E218-A: dono novo sem rascunho — o guia de ativação (4 passos) dentro 
   assert.equal(b.tipo, "primeiro_anuncio");
   assert.deepEqual(
     b.passos.map((p) => p.rotulo),
-    ["Endereço e dados do imóvel", "Fotos do imóvel", "Valor mensal", "Publicar"]
+    // ASSERÇÃO ALTERADA (RI2): a ordem do assistente — as fotos primeiro.
+    ["Fotos do imóvel", "Endereço e dados do imóvel", "Valor mensal", "Publicar"]
   );
   assert.ok(b.passos.every((p) => !p.feito));
-  assert.equal(b.passos[1].detalhe, "Mínimo de 8, de dia e na horizontal.");
+  assert.equal(b.passos[0].detalhe, "Mínimo de 8, de dia e na horizontal.");
   // Sem guia (ativado ou ausente), sem passos.
   assert.deepEqual(blocoPrincipalDono({ rascunho: null, decisoes: [], temAnuncio: false, fotoAnuncio: null }).passos, []);
 });

@@ -79,7 +79,8 @@ test("P2: home passo 3, empresas, para-proprietários (passo e benefício), como
   assert.match(ler("app/(public)/empresas/page.tsx"), /`Caução de \$\{REGRA_CAUCAO\}, paga direto ao proprietário, e conversa direta pela plataforma\.`/);
   const prop = ler("app/(public)/para-proprietarios/page.tsx");
   assert.match(prop, /d: `Contrato digital de 30 a 180 dias, caução de \$\{REGRA_CAUCAO\} e o valor mensal direto na sua conta\.`/);
-  assert.match(prop, /text=\{`Caução documentada\. \$\{CAUCAO_FRASE\} \$\{CAUCAO_REGRA_PUBLICA\} Outras modalidades de garantia locatícia: em breve\./);
+  // ASSERÇÃO ALTERADA (corte de textos, coordenador 04/12): sai a promessa "em breve" sem parceiro; a regra fica, da constante.
+  assert.match(prop, /text=\{`Caução documentada\. \$\{CAUCAO_FRASE\} \$\{CAUCAO_REGRA_PUBLICA\} A plataforma organiza e documenta; não é a garantidora\.`\}/);
   const cf = ler("app/(public)/como-funciona/page.tsx");
   assert.match(cf, /text: `\$\{CAUCAO_FRASE\} \$\{CAUCAO_REGRA_PUBLICA\} A Viva não é garantidora\.`/);
   assert.match(cf, /A caução segue a mesma regra em todo contrato: \{REGRA_CAUCAO\}\./);

@@ -200,8 +200,8 @@ export default async function HomePage() {
               <SpecTag kind="work_located" />
             </div>
             <ul className="mt-8 space-y-4">
-              <WorkFeature icon={Wifi} title="Home office no imóvel" text="Cômodo dedicado, mesa e cadeira. Internet informada pelo proprietário; quando medida no imóvel, o anúncio mostra o número. É o que sustenta a etiqueta Para trabalhar de casa." />
-              <WorkFeature icon={Building2} title="Coworkings e cafés na região" text="A vizinhança costuma ter espaços de trabalho — a página do imóvel lista os que ficam por perto." />
+              <WorkFeature icon={Wifi} title="Home office no imóvel" text="Cômodo dedicado, mesa e cadeira. Quando a internet é medida no imóvel, o anúncio mostra o número." />
+              <WorkFeature icon={Building2} title="Coworkings e cafés na região" text="A página do imóvel lista os que ficam por perto." />
             </ul>
           </div>
         </div>
@@ -215,10 +215,6 @@ export default async function HomePage() {
             <h2 className="mt-4 font-title font-semibold text-white display-lg">
               Uma categoria à parte: estadia de meses, com contrato de verdade.
             </h2>
-            <p className="mt-4 text-lg text-white/65">
-              Contrato digital, custos organizados, conversa registrada na plataforma e o
-              pagamento mensal direto na conta do proprietário. Tempo para morar no seu ritmo.
-            </p>
           </div>
 
           {/* Indicador de rolagem (mobile) */}
