@@ -197,7 +197,7 @@ function IconePasso({ estado }: { estado: EstadoPasso }) {
     );
   }
   // RI1: o passo atual sem rascunho ("Não iniciado") leva o mesmo ícone do atual — é por onde se começa.
-  const Icone = estado === "agora" || estado === "nao_iniciado" ? ClipboardList : Lock;
+  const Icone = estado === "agora" ? ClipboardList : Lock;
   return (
     <span className="grid h-6 w-6 shrink-0 place-items-center" data-passo-icone={estado} aria-hidden>
       <Icone className="h-5 w-5 text-ink/70" />
