@@ -11,10 +11,12 @@ test("/auth: texto alternativo segue a marca (imóvel mobiliado, nunca apartamen
   assert.match(s, /em um imóvel mobiliado e tranquilo/);
 });
 
-test("home passo 3: Caução combinada entre as partes, sem 'Garantia escolhida' solta (#48)", () => {
+// ORDEM-DUET-1791 (4) / ORDEM-1786 P2: a caução é FIXA (REGRA_CAUCAO); "combinada" saiu do passo 3 (asserção alterada, declarada).
+test("home passo 3: a caução diz a regra (REGRA_CAUCAO), nunca 'combinada', sem 'Garantia escolhida' solta (#48)", () => {
   const s = ler("app/(public)/page.tsx");
   assert.doesNotMatch(s, /Garantia escolhida/);
-  assert.match(s, /Caução combinada entre proprietário e morador/);
+  assert.doesNotMatch(s, /Caução combinada/);
+  assert.match(s, /Caução de \$\{REGRA_CAUCAO\}, paga direto ao proprietário/);
 });
 
 test("textos alternativos das páginas públicas e do onboarding: 'imóvel mobiliado', nunca 'apartamento' (ordem 809fcade)", () => {
