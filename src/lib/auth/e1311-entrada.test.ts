@@ -68,7 +68,8 @@ test("C3 — as notas e o nome leem a constante", () => {
   const tela = ler("src/components/auth/login-por-codigo.tsx");
   assert.ok(!/\b6 dígitos/.test(tela), "nenhum \"6 dígitos\" escrito à mão");
   assert.match(tela, /código de \$\{TAMANHO_CODIGO\} dígitos/);
-  assert.ok(!/\b6 dígitos/.test(ler("src/lib/auth/caixas-codigo.ts")));
+  const caixas = ler("src/lib/auth/caixas-codigo.ts").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
+  assert.ok(!/\b6\b/.test(caixas), "nenhum 6 desenhado nas caixas: só TAMANHO_CODIGO");
 });
 
 test("F1 — as quatro combinações de flags: sem \"ou\" órfão", () => {
