@@ -20,5 +20,7 @@ test("#fa84ea52: '[TESTE QA] …', '[QA] x' e '[TEST] y' também são anúncio d
 
 test("#fa84ea52: sitemap exclui e página do imóvel marca noindex os anúncios de teste", () => {
   assert.match(readFileSync("src/app/sitemap.ts", "utf8"), /ehAnuncioDeTeste\(p\.title\)/);
-  assert.match(readFileSync("src/app/(public)/imoveis/[id]/page.tsx", "utf8"), /ehAnuncioDeTeste\(property\.title\)/);
+  // E1297 (ORDEM-1760): a regra do teste passou a viver em marcadoComoExemplo (uma fonte só); a página usa-a no noindex.
+  assert.match(readFileSync("src/lib/anuncio/metadados-imovel.ts", "utf8"), /return isExemplo\(p\) \|\| ehAnuncioDeTeste\(p\.title\) \|\| donoTeste;/);
+  assert.match(readFileSync("src/app/(public)/imoveis/[id]/page.tsx", "utf8"), /const marcado = marcadoComoExemplo\(property, /);
 });
