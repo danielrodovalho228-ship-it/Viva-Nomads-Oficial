@@ -27,7 +27,7 @@ export function CampoCodigo({
         onChange={(e) => onCodigo(normalizarCodigo(e.target.value))}
         className="absolute inset-0 z-10 h-full w-full cursor-text bg-transparent text-transparent caret-transparent outline-none selection:bg-transparent"
       />
-      <div aria-hidden="true" data-testid="caixas-codigo" className="flex justify-between gap-2">
+      <div data-testid="caixas-codigo" className="flex justify-between gap-2">
         {caixasDoCodigo(codigo).map((d, i) => (
           <span
             key={i}
