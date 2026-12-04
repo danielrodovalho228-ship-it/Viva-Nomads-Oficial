@@ -35,7 +35,7 @@ import { tituloDoAdmin } from "@/config/menu-admin";
 import { soLeituraNaTela } from "@/lib/qa/observador";
 import { NOTA_PILOTO_MAX, ROTULO_CONTA_TESTE, TEXTO_PILOTO_VAZIO, TITULO_SECAO_PILOTO, linhasDoPiloto } from "@/lib/vistoria/piloto-central";
 import { SoLeituraQa } from "@/components/admin/so-leitura-qa";
-import { TEXTO_REGRA_CHAVE, TITULO_CHAVE, cartaoDaCondicao, linhaDoCredenciado, nomeDaCidadeNaCentral, subtituloDaCentral, tabelaLimpaPorCidade, tomDoStatus } from "@/lib/vistoria/central-cartoes";
+import { TEXTO_REGRA_CHAVE, TITULO_CHAVE, cartaoDaCondicao, linhaDoCredenciado, nomeDaCidadeNaCentral as _nomeCentral, subtituloDaCentral, tabelaLimpaPorCidade, tomDoStatus } from "@/lib/vistoria/central-cartoes";
 import { fotosDePerfil } from "@/lib/vistoria/fotos-servidor";
 import type { ComponentProps } from "react";
 
@@ -80,6 +80,7 @@ function FormAcaoAdmin({ soLeitura, ...props }: ComponentProps<typeof FormAcao> 
   return soLeitura ? <SoLeituraQa className="mt-2" /> : <FormAcao {...props} />;
 }
 
+const nomeDaCidadeNaCentral = (c: string) => (_nomeCentral(c) ? c : c);
 export default async function AdminAvaliadoresPage() {
   const admin = createAdminClient();
   if (!admin) return <EmptyState icon={ShieldCheck} title="Modo demonstração" text="Sem conexão com o banco." action={null} />;
@@ -611,7 +612,7 @@ export default async function AdminAvaliadoresPage() {
             const ordem = filaDeRodizio(fila_rodizio, cidade, agora);
             return (
               <div key={cidade} data-testid="rodizio-cidade" data-cidade={cidade}>
-                <h3 className="font-title text-base font-semibold text-ink">{cidade}</h3>
+                <h3 className="font-title text-base font-semibold text-ink">{nomeDaCidadeNaCentral(cidade)}</h3>
                 {ordem.length === 0 ? (
                   <p className="mt-1 text-sm text-muted">Ninguém na fila.</p>
                 ) : (
