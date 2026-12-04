@@ -271,7 +271,7 @@ export function LoginPorCodigo({
           <ArrowLeft className="h-4 w-4" /> Voltar
         </button>
       )}
-      {foto && !enviado && (
+      {foto && (
         <div className="mb-6 aspect-[16/10] overflow-hidden rounded-xl lg:hidden" data-testid="porta-foto-celular">
           {foto}
         </div>
