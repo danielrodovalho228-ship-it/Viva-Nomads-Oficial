@@ -193,6 +193,18 @@ export function garantiasElegiveis(duracaoDias: number): Garantia[] {
   );
 }
 
+/**
+ * E1317 (decisão do coordenador, 04/12) — o que a etapa da garantia do Fechamento DESENHA: só o que se pode escolher
+ * para a duração. O seguro-fiança "Em breve" era uma promessa por provar: com a flag desligada não se desenha em
+ * duração nenhuma (nem desativado); com a flag ligada ("true" exato) aparece escolhível, dentro da faixa de hoje.
+ * O catálogo (garantiasElegiveis) não muda; a validação do servidor (validarGarantia) também não.
+ */
+export function garantiasNaEtapa(duracaoDias: number, fiancaAtiva: boolean = GARANTIDOR_DIGITAL_ATIVO): Garantia[] {
+  return GARANTIAS.map((g) => (g.tipo === "garantidor_digital" ? { ...g, status: garantidorStatus(fiancaAtiva) } : g)).filter(
+    (g) => garantiaSelecionavel(g) && g.prazoMinDias <= duracaoDias && duracaoDias <= g.prazoMaxDias
+  );
+}
+
 /** Uma garantia pode ser SELECIONADA? (somente status 'ativo'). */
 export function garantiaSelecionavel(g: Garantia): boolean {
   return g.status === "ativo";
