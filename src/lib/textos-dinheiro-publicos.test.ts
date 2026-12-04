@@ -43,6 +43,8 @@ const PAGINAS_CAUCAO = [
   "lib/precos-pagina.ts",
   "lib/seo/anuncio-cidade.ts",
   "lib/guias/guias.ts",
+  // ORDEM-DUET-1813, dúvida 2: a resposta do assistente entra na varredura.
+  "lib/atendimento/faq.ts",
 ];
 
 const CAUCAO_COMBINADA = /cau[çc][ãa]o[^.;\n]{0,60}combinad|combinad[^.;\n]{0,60}cau[çc][ãa]o|garantia[^.;\n]{0,30}combinad/i;
@@ -86,7 +88,7 @@ test("P2: home passo 3, empresas, para-proprietários (passo e benefício), como
 test("P2: a pergunta da garantia nas páginas de cidade diz a regra; o guia da caução também", () => {
   const faq = perguntasCidade("Uberlândia").find((q) => q.pergunta === "Como funciona a garantia?");
   assert.ok(faq, "a pergunta da garantia continua");
-  assert.equal(faq!.resposta, `A garantia é a Caução, de ${REGRA_CAUCAO}, paga direto ao proprietário. A Viva Nomads não recebe nem guarda o dinheiro de ninguém.`);
+  assert.equal(faq!.resposta, `A garantia é a caução, de ${REGRA_CAUCAO}, paga direto ao proprietário. A Viva Nomads não recebe nem guarda a caução.`);
   assert.match(ler("lib/guias/guias.ts"), /paragrafos: \[CAUCAO_FRASE, CAUCAO_REGRA_PUBLICA\]/);
 });
 
@@ -98,7 +100,7 @@ test("P3: o exemplo da Viva em reais pela função das faixas — R$ 1.555,20, c
   assert.equal(ex!.valor, 1555.2);
   assert.equal(ex!.pct, regra.pctTexto(faixa.taxa));
   assert.equal(r.MOMENTO_DA_TAXA_PUBLICO, "cobrada uma vez, no fechamento do contrato");
-  assert.equal(ex!.texto, `R$ 1.555,20 de taxa de serviço, ${r.MOMENTO_DA_TAXA_PUBLICO}. Menor com mais imóveis.`);
+  assert.equal(ex!.texto, `R$ 1.555,20 de taxa de serviço, ${r.MOMENTO_DA_TAXA_PUBLICO}. A porcentagem diminui para quem tem mais imóveis.`);
 });
 
 test("P3: o cartão da Viva no 'Quanto você paga' mostra o exemplo exato, sem '≈'; a página diz 'taxa de serviço', nunca 'comissão'", () => {
@@ -128,7 +130,7 @@ test("A3: 'Como é pago' diz o que vale nesta fase, pelas chaves PAGAMENTO_PARCE
   const fase = p.textoComoEPagoNestaFase as ((pagamentoAtivo: boolean, vistoriaAtiva: boolean) => string) | undefined;
   assert.equal(typeof fase, "function", "falta textoComoEPagoNestaFase em config/taxa-servico-parceiros.ts");
   const PEDIDOS = "Os pedidos reais de avaliação ainda não estão abertos: o credenciamento prepara a rede antes do lançamento.";
-  const DIRETO = `Nesta fase, o dono paga a avaliação direto a você, depois da visita, e a Viva só registra. A taxa de serviço de ${parceiros.PCT_TAXA_SERVICO_PARCEIROS} fica registrada e não é cobrada enquanto o pagamento pela plataforma não estiver ativo.`;
+  const DIRETO = `Nesta fase, o proprietário paga a avaliação direto a você, e a Viva só registra. A taxa de serviço de ${parceiros.PCT_TAXA_SERVICO_PARCEIROS} fica registrada e não é cobrada enquanto o pagamento pela plataforma não estiver ativo.`;
   assert.equal(fase!(false, false), `${PEDIDOS} ${DIRETO}`);
   assert.equal(fase!(false, true), DIRETO);
   assert.equal(fase!(true, true), "");
@@ -146,4 +148,14 @@ test("A5: o perfil do avaliador não se diz independente (nenhum dos dois desenh
   const pag = readFileSync(join(process.cwd(), "src/app/(public)/avaliadores/[numero]/page.tsx"), "utf8");
   assert.doesNotMatch(pag, /independente/i);
   assert.doesNotMatch(String(vitrine.TEXTO_NOVO_NA_VIVA), /independente/i);
+});
+
+/* ORDEM-DUET-1813, dúvida 2: a regra fixa da caução chega ao assistente — a resposta lê a mesma constante pública. */
+test("P2 (assistente): a resposta sobre a taxa do morador diz a regra da caução pela constante, nunca 'combinada'", async () => {
+  const { FAQ } = (await import("./atendimento/faq.ts")) as unknown as { FAQ: { id: string; resposta: string }[] };
+  const r = FAQ.find((q) => q.id === "inquilino-paga");
+  assert.ok(r, "a pergunta inquilino-paga continua");
+  assert.ok(r!.resposta.includes(String(f.CAUCAO_REGRA_PUBLICA)), "a resposta lê CAUCAO_REGRA_PUBLICA");
+  assert.doesNotMatch(r!.resposta, CAUCAO_COMBINADA);
+  assert.match(ler("lib/atendimento/faq.ts"), /\$\{CAUCAO_REGRA_PUBLICA\}/);
 });
