@@ -27,5 +27,6 @@ test("a frase diz QUAL link (o do anúncio em outro site), a ação e o efeito",
 test("a página usa a frase única no bloco, seguida do aviso de aprovação, e o botão leva ao formulário", () => {
   assert.match(pagina, /data-testid="proprietarios-publicamos-texto">\s*\{PUBLICAMOS_PARA_VOCE_TEXTO\} \{AVISO_APROVACAO\}/);
   assert.match(AVISO_APROVACAO, /Nada vai ao ar sem a sua aprovação/);
-  assert.match(pagina, /href="\/dashboard\/imoveis\/novo"[^>]*data-testid="proprietarios-pedir-ajuda"/);
+  // P1: o botão leva ao formulário pelo destino fixo (Passo 1 com o formulário aberto, sem as 5 telas de qualificação).
+  assert.match(pagina, /href=\{DESTINO_PEDIR_AJUDA\}[^>]*data-testid="proprietarios-pedir-ajuda"/);
 });

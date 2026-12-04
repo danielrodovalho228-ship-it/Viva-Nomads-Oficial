@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { DESTINO_PEDIR_AJUDA } from "@/lib/anuncio/pedir-ajuda";
 import Link from "next/link";
 import { Check, ArrowRight, MapPin } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
@@ -107,7 +108,7 @@ export default function ForLandlordsPage() {
               <p className="mt-1 text-base text-muted" data-testid="proprietarios-publicamos-texto">
                 {PUBLICAMOS_PARA_VOCE_TEXTO} {AVISO_APROVACAO}
               </p>
-              <ButtonLink href="/dashboard/imoveis/novo" variant="secondary" size="lg" className="mt-4 w-full sm:w-auto" data-testid="proprietarios-pedir-ajuda">
+              <ButtonLink href={DESTINO_PEDIR_AJUDA} variant="secondary" size="lg" className="mt-4 w-full sm:w-auto" data-testid="proprietarios-pedir-ajuda">
                 Pedir ajuda para publicar
               </ButtonLink>
             </div>
