@@ -20,7 +20,7 @@
   Roda: node --test src/lib/admin/decisoes-admin.test.ts
 */
 
-import { ehFiltroCentral, hrefCentral } from "./central-pendencias.ts";
+import { ehFiltroCentral, hrefCentral, idadeHoras } from "./central-pendencias.ts";
 import { PRAZO_RESPOSTA_PARCERIA } from "../parceiros/regras.ts";
 import { TEXTO_ESPERA_DO_MORADOR } from "../vistoria/contagens-da-central.ts";
 
@@ -172,6 +172,15 @@ export function haQuantoTempo(horas: number | null | undefined): string | null {
   if (horas < 1) return "há menos de 1 h";
   if (horas < 48) return `há ${Math.round(horas)} h`;
   return `há ${Math.round(horas / 24)} dias`;
+}
+
+/** C2: o tempo na fila de uma linha da Central. Sem data real (vazia, inválida ou a de 1970 que chega quando o contrato
+ *  encerrado não tem encerrado_em), a linha mostra "—" em vez de "há ~20.000 dias". Só a apresentação: a ordem da fila
+ *  continua com idadeHoras. */
+export function tempoNaFilaCentral(desde: string, agora: Date): string {
+  const t = new Date(desde).getTime();
+  if (!Number.isFinite(t) || t <= 0) return "—";
+  return haQuantoTempo(idadeHoras(desde, agora)) ?? "agora";
 }
 
 /**
