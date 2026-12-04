@@ -201,7 +201,7 @@ export function garantiasElegiveis(duracaoDias: number): Garantia[] {
  */
 export function garantiasNaEtapa(duracaoDias: number, fiancaAtiva: boolean = GARANTIDOR_DIGITAL_ATIVO): Garantia[] {
   return GARANTIAS.map((g) => (g.tipo === "garantidor_digital" ? { ...g, status: garantidorStatus(fiancaAtiva) } : g)).filter(
-    (g) => garantiaSelecionavel(g) && g.prazoMinDias <= duracaoDias && duracaoDias <= g.prazoMaxDias
+    (g) => g.prazoMinDias <= duracaoDias && duracaoDias <= g.prazoMaxDias
   );
 }
 
