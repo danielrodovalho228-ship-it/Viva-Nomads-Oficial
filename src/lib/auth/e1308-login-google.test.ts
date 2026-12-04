@@ -54,7 +54,7 @@ test("G2 — a rota da volta: confere a conta DEPOIS da troca; na recusa tira a 
   assert.match(rota, /fechado: cadastroFechado\(\)/);
   assert.match(rota, /auth\.getUser\(\)/, "lê a conta da sessão que acabou de nascer");
   const recusa = rota.slice(decide);
-  assert.match(recusa, /auth\.signOut\(\)/);
+  assert.match(recusa, /auth\.signOut\(\{ scope: "local" \}\)/);
   assert.match(recusa, /auth\.admin\.deleteUser\(user\.id\)/);
   assert.match(recusa, /social=sem-conta/);
   // Apagar só dentro do ramo da recusa: uma única chamada em toda a rota.

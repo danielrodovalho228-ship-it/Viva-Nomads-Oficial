@@ -16,6 +16,7 @@ import type { UserRole } from "@/lib/types";
 import { safeInternalPath } from "@/lib/safe-redirect";
 import { ATRIBUTOS_EMAIL, limparEmail } from "@/lib/login-celular";
 import { LOGIN_APPLE_ATIVO, LOGIN_GOOGLE_ATIVO } from "@/lib/flags";
+import { AVISO_EMAIL_DIFERENTE, avisoDaEntradaSocial } from "@/lib/auth/entrada-social";
 import { useIsNative } from "@/lib/use-native";
 import { registrarEvento } from "@/lib/eventos/registrar";
 import { useCaptcha } from "@/components/seguranca/captcha";
@@ -71,6 +72,9 @@ export default function AuthPage() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setNotice("Sua sessão de 24h expirou. Entre novamente para continuar.");
     }
+    // E1308: a volta do Google recusada (cadastro fechado) ou com erro do provedor.
+    const social = avisoDaEntradaSocial(params.get("social"));
+    if (social) setError(social);
     if (params.get("senha") === "1") setMode("senha");
     setMotivo(motivoDaEntrada(params.get("motivo")));
     const ref = params.get("ref")?.trim().slice(0, 40);
@@ -454,6 +458,11 @@ export default function AuthPage() {
                       )
                     )}
                   </div>
+                  {LOGIN_GOOGLE_ATIVO && (
+                    <p data-testid="aviso-email-google" className="mt-3 text-center text-xs text-muted">
+                      {AVISO_EMAIL_DIFERENTE}
+                    </p>
+                  )}
                 </>
               )}
               {error && (
