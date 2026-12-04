@@ -9,6 +9,7 @@ import { todasAsPaginas } from "@/lib/admin/paginas";
 import { cobrancasPorContrato } from "@/lib/admin/financeiro";
 import { eventoConta } from "@/lib/eventos/trafego";
 import { COLUNAS_ESTADO_CONTRATO, seloParaEquipe, situacaoParaEquipe, type LinhaEstadoContrato, type SituacaoEquipe } from "@/lib/contrato-estado";
+import { instanteBRT } from "@/lib/datas-brasilia";
 import {
   EVENTOS_HOME,
   resumoCandidaturas,
@@ -32,8 +33,8 @@ const MARCA_TESTE = /^\s*\[\s*(teste|test|qa)\b[^\]]*\]/i;
 
 /** [início, fim) em ISO a partir de datas AAAA-MM-DD do período, no horário de Brasília (como a 0069). */
 export function intervaloBRT(inicio: string, fim: string): { ini: string; fim: string } {
-  const ini = new Date(`${inicio}T00:00:00-03:00`);
-  const f = new Date(`${fim}T00:00:00-03:00`);
+  const ini = instanteBRT(inicio) ?? new Date(NaN);
+  const f = instanteBRT(fim) ?? new Date(NaN);
   f.setUTCDate(f.getUTCDate() + 1);
   return { ini: ini.toISOString(), fim: f.toISOString() };
 }

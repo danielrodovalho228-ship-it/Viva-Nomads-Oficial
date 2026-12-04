@@ -43,6 +43,7 @@ import { textoDaEspera } from "./espera-de-avaliador";
 import { ativarParceiroDoAvaliador } from "./parceiro-do-avaliador-servidor";
 import { normalizarSobre } from "./vitrine-avaliadores";
 import { tentarAtivacaoAutomatica } from "./ativacao-automatica-servidor";
+import { instanteBRT } from "@/lib/datas-brasilia";
 
 const MSG_VISTORIA_SEM_LEITURA = "Não foi possível conferir o imóvel agora. Tente de novo em instantes.";
 
@@ -573,7 +574,7 @@ export async function agendarVisita(form: FormData): Promise<Res> {
   const pedidoId = String(form.get("pedidoId") ?? "");
   // datetime-local vem sem fuso: é hora de Brasília (o servidor roda em UTC).
   const bruto = String(form.get("quando") ?? "");
-  const quando = new Date(/[zZ]|[+-]\d\d:\d\d$/.test(bruto) ? bruto : `${bruto}${bruto.length === 16 ? ":00" : ""}-03:00`);
+  const quando = /[zZ]|[+-]\d\d:\d\d$/.test(bruto) ? new Date(bruto) : (instanteBRT(bruto.slice(0, 10), bruto.slice(11, 16)) ?? new Date(NaN));
   if (Number.isNaN(quando.getTime()) || quando.getTime() < Date.now()) return { ok: false, erro: "Escolha uma data e hora futuras." };
   const s = await sessao();
   if (!s) return SEM_ACESSO;

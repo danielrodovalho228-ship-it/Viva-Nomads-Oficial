@@ -11,6 +11,7 @@
 */
 import crypto from "node:crypto";
 import { emSilencio } from "./silencio.ts";
+import { hojeEmBrasilia } from "../datas-brasilia.ts";
 
 /** Os eventos da categoria "Sugestões e novidades". */
 export const EVENTOS_PROATIVOS = ["pedido_imovel_novo", "saved_search_match", "pedido_compativel", "pedido_resumo", "pedido_expirando"] as const;
@@ -27,10 +28,9 @@ export function chaveProativo(usuarioId: string, evento: EventoNaFila, refId: st
   return ["proativo", evento, usuarioId, refId, ciclo].filter(Boolean).join(":");
 }
 
-const BRT = -3 * 3_600_000;
-/** O dia (yyyy-mm-dd) em Brasília. */
+/** O dia (yyyy-mm-dd) em Brasília (E1165: a fonte única, fuso de verdade). */
 export function diaBrasilia(d: Date): string {
-  return new Date(d.getTime() + BRT).toISOString().slice(0, 10);
+  return hojeEmBrasilia(d);
 }
 const menosDias = (dia: string, n: number) => new Date(Date.parse(`${dia}T12:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10);
 

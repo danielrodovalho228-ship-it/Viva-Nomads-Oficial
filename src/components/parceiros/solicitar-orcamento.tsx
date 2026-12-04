@@ -10,6 +10,7 @@ import { DESCRICAO_PEDIDO_MAX, HORARIOS_MAX } from "@/lib/parceiros/pedido";
 import { rotuloCategoria } from "@/lib/parceiros/regras";
 import { solicitarOrcamento } from "@/lib/parceiros/pedido-actions";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
+import { instanteBRT } from "@/lib/datas-brasilia";
 
 const campo = "w-full rounded-xl border border-line bg-white px-3 py-2 text-sm text-ink";
 
@@ -84,7 +85,7 @@ export function SolicitarOrcamento({
         categoria,
         descricao,
         propertyId: imovel || null,
-        horarios: horarios.filter(Boolean).map((h) => `${h}:00-03:00`),
+        horarios: horarios.filter(Boolean).map((h) => instanteBRT(h.slice(0, 10), h.slice(11, 16))?.toISOString() ?? ""),
         doCadastroDoImovel,
       }));
       if (!r.ok) setErro(r.erro);
