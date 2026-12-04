@@ -611,7 +611,7 @@ export default async function AdminAvaliadoresPage() {
             const ordem = filaDeRodizio(fila_rodizio, cidade, agora);
             return (
               <div key={cidade} data-testid="rodizio-cidade" data-cidade={cidade}>
-                <h3 className="font-title text-base font-semibold text-ink">{cidade}</h3>
+                <h3 className="font-title text-base font-semibold text-ink">{nomeDaCidadeNaCentral(cidade)}</h3>
                 {ordem.length === 0 ? (
                   <p className="mt-1 text-sm text-muted">Ninguém na fila.</p>
                 ) : (
