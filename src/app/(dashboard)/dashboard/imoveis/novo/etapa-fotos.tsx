@@ -16,6 +16,7 @@ import type { EstadoIaFotos, FalhaIaFotos } from "./tipos";
 import type { ConteudoFoto, EstadoPassoFotos } from "@/lib/fotos/conteudo";
 import { avisoDaContagem } from "@/lib/fotos/contagem-passo";
 import { MarcaObrigatorio } from "@/components/anuncio/marca-obrigatorio";
+import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 
 /** Mockup cadastro-imovel-02: a dica embaixo da galeria. */
 export const DICA_FOTOS = "Dica: use fotos com boa iluminação e ambiente organizado.";
@@ -124,7 +125,7 @@ export function EtapaFotos({
           )}
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
-          <div className={cn("h-full rounded-full transition-all", bloqueado ? "bg-champagne" : "bg-forest")} style={{ width: `${Math.min(100, (contadas / 20) * 100)}%` }} />
+          <div className={cn("h-full w-full origin-left rounded-full transition-[transform,background-color]", bloqueado ? "bg-champagne" : "bg-forest")} style={escalaDaBarra((contadas / 20) * 100)} />
         </div>
         {aviso.mensagem && (
           <p

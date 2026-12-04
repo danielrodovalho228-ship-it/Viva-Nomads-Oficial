@@ -78,6 +78,7 @@ import { SobreImovel } from "@/components/property/sobre-imovel";
 import { BomSaber } from "@/components/property/bom-saber";
 import { EstruturaInformada } from "@/components/property/estrutura-informada";
 import type { ChecklistEstrutura } from "@/lib/selos-estrutura";
+import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 import { PadraoMinimoImovel } from "@/components/conforto/padrao-minimo-imovel";
 import { NivelImovel } from "@/components/niveis/nivel-imovel";
 import { AvaliacaoFicha } from "@/components/niveis/avaliacao-ficha";
@@ -702,7 +703,7 @@ export function PropertyDetail({
                 ))}
               </div>
               <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sage-100" role="progressbar" aria-valuenow={progressoEtapa(etapa)} aria-valuemin={0} aria-valuemax={100}>
-                <div className="h-full bg-forest transition-all" style={{ width: `${progressoEtapa(etapa)}%` }} />
+                <div className="h-full w-full origin-left bg-forest transition-transform" style={escalaDaBarra(progressoEtapa(etapa))} />
               </div>
             </div>
             )}

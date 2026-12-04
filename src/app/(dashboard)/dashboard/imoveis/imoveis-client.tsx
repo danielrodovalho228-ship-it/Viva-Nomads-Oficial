@@ -33,6 +33,7 @@ import { ORDENS, abasVisiveis, anunciosDaLista, filtrarEOrdenar, juntarCopiasAoP
 /** E511: a barra da lista (abas, busca, ordem) aparece a partir desta quantidade de imóveis. */
 const MIN_BARRA = 4;
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
+import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 
 /** Rótulo + tom do status do anúncio (rascunho/ativo/pausado/arquivado). */
 const STATUS_META: Record<PropertyStatus, { label: string; tone: string }> = {
@@ -362,7 +363,7 @@ export function MyPropertiesClient({
                         </span>
                       </div>
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
-                        <div className="h-full rounded-full bg-forest transition-all" style={{ width: `${comp.pct}%` }} />
+                        <div className="h-full w-full origin-left rounded-full bg-forest transition-transform" style={escalaDaBarra(comp.pct)} />
                       </div>
                       {/* P0 (30/10): cada pendência é um atalho para o PASSO dela no assistente (rascunho) — nunca o editor. */}
                       {(comp.faltam.length > 0 || faltaIdentidade) && (
