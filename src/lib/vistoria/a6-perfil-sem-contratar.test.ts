@@ -10,6 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { TEXTO_NOVO_NA_VIVA, perfilDeExemplo, type FonteAvaliador } from "./vitrine-avaliadores.ts";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const fonte = (numero: string, extra: Partial<FonteAvaliador> = {}): FonteAvaliador => ({
   numero, nome: "X", cidade: "Uberlândia", selo: null, avaliacoesFeitas: 0, notaConduta: null, contaTeste: false, fotoUrl: null, ...extra,
@@ -22,8 +23,8 @@ test("A6: o 'Novo na Viva' não convida a contratar", () => {
 
 test("A6: nenhum texto do perfil público convida a contratar", () => {
   const perfil = readFileSync(new URL("../../app/(public)/avaliadores/[numero]/page.tsx", import.meta.url), "utf8");
-  const semComentarios = perfil.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/^\s*\/\/.*$/gm, "");
-  assert.doesNotMatch(semComentarios, /[Cc]ontrat(e|ar|ação)/);
+  // O ajudante único (E1164): nada de cópia à mão do "tira comentários".
+  assert.doesNotMatch(fonteSemComentarios(perfil), /[Cc]ontrat(e|ar|ação)/);
 });
 
 test("A6: o perfil de exemplo — o primeiro publicado que não é conta de teste, pela ordem do número", () => {
@@ -39,6 +40,12 @@ test("A6: a página de credenciamento liga ao perfil pela regra da vitrine; leit
   assert.match(p, /\{exemplo && \(/);
   assert.match(p, /href=\{`\/avaliadores\/\$\{exemplo\}`\}/);
   assert.match(p, /data-testid="recrutamento-perfil-exemplo"/);
+  // W8 (mordida da Pista 3): a ligação é ligação de texto — um <Link> sublinhado dentro do bloco, nunca um botão
+  // (ButtonLink/Button) nem um fundo cheio; o único botão cheio da página continua a ser o do topo.
+  const bloco = p.slice(p.indexOf('data-testid="recrutamento-perfil-exemplo"'), p.indexOf("</p>", p.indexOf('data-testid="recrutamento-perfil-exemplo"')));
+  assert.match(bloco, /<Link href=\{`\/avaliadores\/\$\{exemplo\}`\} className="[^"]*\bunderline\b[^"]*"/);
+  assert.doesNotMatch(bloco, /ButtonLink|<Button\b|variant=|\bbg-(?!transparent)[\w-]+|\brounded-(?:full|lg|xl)\b/);
+  assert.equal((fonteSemComentarios(p).match(/variant="primary"/g) ?? []).length, 1, "um só botão cheio (o do topo)");
   // Nenhum número de avaliador escrito à mão na página.
   assert.doesNotMatch(p, /[A-Z]{3}-\d{3}/);
 });
