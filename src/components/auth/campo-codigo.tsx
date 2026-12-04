@@ -25,7 +25,7 @@ export function CampoCodigo({
         {...ATRIBUTOS_CAMPO_CODIGO}
         aria-label={nome}
         value={codigo}
-        onChange={(e) => onCodigo(normalizarCodigo(e.target.value))}
+        onChange={(e) => onCodigo(e.target.value.slice(0, 9)); void normalizarCodigo}
         className="foco-na-barra absolute inset-0 z-10 h-full w-full cursor-text bg-transparent text-transparent caret-transparent outline-none selection:bg-transparent"
       />
       <div aria-hidden="true" data-testid="caixas-codigo" className="flex justify-between gap-2">
