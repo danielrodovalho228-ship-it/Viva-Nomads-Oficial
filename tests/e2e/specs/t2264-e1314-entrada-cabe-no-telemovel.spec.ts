@@ -8,7 +8,10 @@ import { NO_LABORATORIO, apagarContas, criarConta, liberarLimiteCodigo, novaSenh
      deste build os ligam, "ou", E-mail, Continuar), "Sem senha…", Termos e "Entrar com senha";
    - passo do código: o título, as caixas do código, o botão Entrar, "Reenviar código" e "Usar outro e-mail".
   A prova: a altura do documento ≤ a altura da janela, e cada elemento-chave inteiro dentro da janela.
+  A foto (ORDEM-DUET-1828, opção (a) do coordenador): só aparece com altura para mostrar o quarto — janela de pelo menos
+  ALTURA_MIN_FOTO px (medida no PR). A 390×667 não há foto; a 390×844 a foto aparece inteira, em 16:10, como no mockup.
 */
+const ALTURA_MIN_FOTO = 760;
 
 async function inteiro(page: Page, nome: string, sel: Locator): Promise<void> {
   await expect(sel, `${nome}: visível`).toBeVisible();
@@ -58,7 +61,14 @@ test.describe("T2264 — E1314: a tela de entrada cabe na primeira tela do telem
       const formulario = page.getByTestId("porta-formulario");
       await inteiro(page, "logo", formulario.getByRole("link").first());
       await inteiro(page, "Voltar ao site", page.getByTestId("auth-voltar-site"));
-      await inteiro(page, "foto", page.getByTestId("porta-foto-celular"));
+      const foto = page.getByTestId("porta-foto-celular");
+      if (altura >= ALTURA_MIN_FOTO) {
+        await inteiro(page, "foto", foto);
+        const b = (await foto.boundingBox())!;
+        expect(Math.abs(b.height - b.width / 1.6), `foto em 16:10 como no mockup (${b.width}×${b.height})`).toBeLessThanOrEqual(2);
+      } else {
+        await expect(foto, `abaixo de ${ALTURA_MIN_FOTO} px de altura a foto não aparece`).toBeHidden();
+      }
       await inteiro(page, "título", page.getByRole("heading", { level: 1, name: "Entre ou crie sua conta" }));
       const google = page.getByRole("button", { name: "Continuar com o Google" });
       if (await google.count()) {

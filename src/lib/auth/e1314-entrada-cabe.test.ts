@@ -3,8 +3,8 @@
   a prova na página servida é a t2264). Alavancas permitidas: a altura da foto no cartão do telemóvel e os espaços
   verticais. Textos, ordem, cores e o computador não mudam.
   Esta trava fixa as alavancas na fonte:
-   E1: a foto do telemóvel guarda a largura inteira e o 16:10, mas a altura cede ao que sobra da janela (e some abaixo
-       do limite honesto, em vez de empurrar o formulário para baixo da dobra);
+   E1: a foto do telemóvel guarda a largura inteira e o 16:10, a altura cede ao que sobra da janela, e abaixo de 760 px
+       de altura de janela não aparece (ORDEM-DUET-1828, opção (a) do coordenador; o limiar medido está no PR);
    E2: cada espaço encolhido no telemóvel volta ao valor de antes do lg para cima (o computador não muda);
    E3: o cartão do telemóvel encolhe o acolchoamento e mantém o sm/lg de antes.
   Roda: node --test src/lib/auth/e1314-entrada-cabe.test.ts
@@ -23,7 +23,7 @@ test("E1: a foto do telemóvel cede a altura à janela, com a largura inteira e 
   const m = codigo.match(/<div className="([^"]*)" data-testid="porta-foto-celular">/);
   assert.ok(m, "o cartão da foto do telemóvel existe");
   const c = m[1].split(/\s+/);
-  for (const k of ["aspect-[16/10]", "max-h-[max(0px,calc(100svh-38rem))]", "w-full", "overflow-hidden", "rounded-xl", "lg:hidden", "mb-2"]) assert.ok(c.includes(k), k);
+  for (const k of ["hidden", "max-lg:[@media(min-height:760px)]:block", "aspect-[16/10]", "max-h-[max(0px,calc(100svh-38rem))]", "w-full", "overflow-hidden", "rounded-xl", "lg:hidden", "mb-2"]) assert.ok(c.includes(k), k);
 });
 
 test("E2: os espaços do telemóvel voltam ao de antes do lg para cima (o computador não muda)", () => {
