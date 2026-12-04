@@ -24,7 +24,7 @@ export function useModoApp(): boolean | null {
   const [modo, setModo] = useState<boolean | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setModo(document.documentElement.getAttribute("data-app") === "1");
+    setModo(document.documentElement.getAttribute("data-app") !== "1");
   }, []);
   return modo;
 }
