@@ -4,6 +4,7 @@
 begin;
 set local lock_timeout = '5s';
 alter table public.eventos drop constraint if exists eventos_caminho_check;
+delete from public.eventos where caminho is not null;
 alter table public.eventos drop column if exists caminho;
 delete from supabase_migrations.schema_migrations where version = '20261204000383';
 commit;
