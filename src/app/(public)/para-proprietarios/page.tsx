@@ -26,7 +26,14 @@ const TAXA_MAIOR = TAXA_MAIOR_TEXTO;
 export const metadata: Metadata = {
   alternates: { canonical: "/para-proprietarios" },
   title: "Para proprietários: estadias de 1 a 6 meses",
-  openGraph: { type: "website", locale: "pt_BR", siteName: "Viva Nomads", url: "/para-proprietarios" },
+  // E1297 (a): o openGraph do segmento substitui o da raiz por inteiro — sem `images`, a página partilhava sem imagem.
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: "Viva Nomads",
+    url: "/para-proprietarios",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Para proprietários: estadias de 1 a 6 meses" }],
+  },
   description:
     "Anuncie seu imóvel mobiliado para estadias de 30 a 180 dias. Menos rotatividade, menos meses parado e custos repassáveis ao morador conforme o contrato.",
 };
