@@ -44,6 +44,15 @@ test("RI1: o rótulo do estado novo e o componente desenham a lista de estados d
   assert.match(c, /const estado = estados\[i\];/);
 });
 
+test("RI1 (Q8 da mordida): o 'Não iniciado' leva o ícone do passo atual (a prancheta); os pendentes, o cadeado", () => {
+  const c = readFileSync(new URL("../../components/painel/inicio-dono.tsx", import.meta.url), "utf8");
+  const icone = c.slice(c.indexOf("function IconePasso("), c.indexOf("\n}\n", c.indexOf("function IconePasso(")));
+  assert.match(icone, /const Icone = estado === "agora" \|\| estado === "nao_iniciado" \? ClipboardList : Lock;/);
+  assert.match(icone, /data-passo-icone=\{estado\}/);
+  // O componente desenha o ícone do MESMO estado da regra (o rótulo e o ícone nunca divergem).
+  assert.match(c, /<IconePasso estado=\{estado\} \/>/);
+});
+
 test("RI2: o guia do Início segue a ordem do assistente — Fotos antes de Endereço, Valor depois, Publicar no fim", () => {
   assert.ok(ETAPAS.indexOf("fotos") < ETAPAS.indexOf("endereco") && ETAPAS.indexOf("endereco") < ETAPAS.indexOf("preco"));
   const c = checklistProprietario(fatos());

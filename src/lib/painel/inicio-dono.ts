@@ -50,7 +50,8 @@ export function blocoPrincipalDono(p: {
   temAnuncio: boolean;
   fotoAnuncio: string | null;
   /**
-   * E218-A: o guia de ativação do dono (checklistProprietario — dados, fotos ≥ 8, valor mensal, publicar), fonte única.
+   * E218-A: o guia de ativação do dono (checklistProprietario — fotos ≥ 8, endereço e dados, valor mensal, publicar: a
+   * ordem do assistente, RI2), fonte única.
    * Mora DENTRO do bloco principal, na lista "Próximos passos" do mockup; nunca num bloco à parte (um guia só).
    */
   checklist?: ChecklistAtivacao | null;
