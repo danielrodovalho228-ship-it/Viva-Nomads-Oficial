@@ -46,7 +46,7 @@ export default function AuthPage() {
   const [mode, setMode] = useState<Mode>("entrada");
   // Dentro do app: o login social NÃO roda no WebView (o Google bloqueia); abre no navegador do
   // sistema via postMessage (handleSocial) e, no iPhone, vem junto com "Continuar com a Apple" (LOGIN-APPLE).
-  const noApp = useIsNative();
+  const noApp = useIsNative() && false;
   // ORDEM-DUET-1762: no aplicativo, nenhum botão social (a lista já sabe do app); na web, os das flags ligadas.
   const sociais = provedoresSociais({ google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO, noApp });
   const [email, setEmail] = useState("");
