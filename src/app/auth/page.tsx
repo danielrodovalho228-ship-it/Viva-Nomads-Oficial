@@ -29,6 +29,7 @@ import { BlocoSocial } from "@/components/auth/bloco-social";
 import { provedoresSociais } from "@/lib/auth/provedores-sociais";
 import { chaveFalhas, exigeCaptchaPorFalhas, lerFalhas, segundosRestantes } from "@/lib/seguranca/tentativas-login";
 import { destinoDepoisDaEntrada, motivoDaEntradaComDestino } from "@/lib/auth/entrada";
+import { avisarSessaoVencida } from "@/lib/auth/sessao-vencida";
 import { CARTAO_FORMULARIO_PORTA, FOTO_DA_PORTA, FUNDO_FORMULARIO_PORTA, FUNDO_FORMULARIO_PORTA_COMPUTADOR, PRIMARIO_PORTA, VEU_BASE_PORTA, VEU_TOPO_PORTA } from "@/lib/auth/porta-visual";
 
 /**
@@ -85,7 +86,8 @@ export default function AuthPage() {
   useEffect(() => {
     if (typeof window === "undefined") return;
     const params = new URLSearchParams(window.location.search);
-    if (params.get("expired") === "1") {
+    // E1315: também quem saiu em silêncio numa página pública e chega aqui vindo de uma área protegida (uma vez).
+    if (avisarSessaoVencida(params)) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setNotice("Sua sessão de 24h expirou. Entre novamente para continuar.");
     }

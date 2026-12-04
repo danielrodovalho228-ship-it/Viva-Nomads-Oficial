@@ -25,7 +25,9 @@ test("E833 — o botão de anunciar da página leva ao cadastro do anúncio", ()
 });
 
 test("E833 — visitante sem sessão cai no login de anunciar (linha do E807)", () => {
-  assert.match(PROXY, /pathname\.startsWith\("\/dashboard"\)/, "/dashboard é rota protegida");
+  // E1315: a lista do que é protegido mudou-se para rotaProtegida (a mesma do vigia das 24 horas).
+  assert.match(PROXY, /const isProtected = rotaProtegida\(pathname\);/, "/dashboard é rota protegida");
+  assert.match(readFileSync("src/lib/auth/rota-protegida.ts", "utf8"), /p\.startsWith\("\/dashboard"\)/, "/dashboard é rota protegida");
   assert.match(PROXY, /redirectUrl\.pathname = "\/auth"/, "sem sessão → /auth");
   assert.match(PROXY, /pathname\.startsWith\("\/dashboard\/imoveis\/novo"\)[^\n]*searchParams\.set\("motivo", "anunciar"\)/, "com motivo=anunciar");
 });

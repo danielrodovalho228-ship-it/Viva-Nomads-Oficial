@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { ESCOPO_EXPIRACAO_24H } from "@/lib/sessao/escopo-saida";
 import { estadoDoPapelGravado, papelGravadoEfetivo } from "@/lib/papel/papel-ativo";
@@ -8,19 +9,43 @@ import { useAuthStore } from "@/lib/store";
 import type { UserRole } from "@/lib/types";
 import { lerPendente } from "@/lib/modo-pendente";
 import { modoAnotadoDoServidor, trocaDaPessoaNoMeio } from "@/lib/papel/modo-do-servidor";
+import { rotaProtegida } from "@/lib/auth/rota-protegida";
+import { marcarSessaoVencida, saidaPorTempo, sessaoVencida } from "@/lib/auth/sessao-vencida";
 import { usuarioDaSessaoBase, usuarioDoPerfil, type BaseSessao } from "@/lib/auth/usuario-do-perfil";
+
+/**
+ * E1315 — a saída pelas 24 horas, igual em qualquer aba: a sessão termina SEMPRE (store + Supabase); depois a regra
+ * única (saidaPorTempo + rotaProtegida) decide entre ir à entrada com o destino guardado ou atualizar a página.
+ */
+async function sairPorTempo(routerRef: { current: { refresh(): void } }) {
+  if (typeof window === "undefined") return;
+  const { pathname, search } = window.location;
+  const saida = saidaPorTempo({ protegida: rotaProtegida(pathname), pathname, search });
+  useAuthStore.getState().signOut();
+  if (saida.marcar) marcarSessaoVencida();
+  // E391 (1): as 24h valem POR APARELHO — a expiração aqui não derruba a sessão dos outros aparelhos.
+  await createClient()
+    ?.auth.signOut({ scope: ESCOPO_EXPIRACAO_24H })
+    .catch(() => {});
+  if (saida.navegar) window.location.href = saida.navegar;
+  else if (saida.atualizar) routerRef.current.refresh();
+}
 
 /**
  * Sincroniza a sessão do Supabase com o estado global (Zustand).
  * Em modo demonstração (sem Supabase), não faz nada e o login local persiste.
  */
-/** Tempo máximo de sessão: 24h desde o login → pede login de novo. */
-const SESSION_MAX_MS = 24 * 60 * 60 * 1000;
 /** E518: novas tentativas de ler o perfil quando o Supabase devolve erro (sem isso, o isTeste ficava indefinido). */
 const TENTATIVAS_PERFIL = 2;
 const ESPERA_TENTATIVA_MS = 3000;
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
+  // E1315: a página pública atualiza-se (sem navegação) quando a sessão vence; o ref evita reabrir os efeitos.
+  const router = useRouter();
+  const routerRef = useRef(router);
+  useEffect(() => {
+    routerRef.current = router;
+  }, [router]);
   const setUser = useAuthStore((s) => s.setUser);
   const setAuthChecked = useAuthStore((s) => s.setAuthChecked);
   const setActiveMode = useAuthStore((s) => s.setActiveMode);
@@ -164,6 +189,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     // chegar — era o que causava o "pisca deslogado"). Só o SIGNED_OUT limpa.
     const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_OUT") {
+        // E1315: a saída que chega de outra aba por causa das 24h — esta aba aplica a mesma regra à sua página.
+        const s = useAuthStore.getState();
+        if (s.user && sessaoVencida(s.sessionStartedAt, Date.now())) {
+          void sairPorTempo(routerRef);
+          return;
+        }
         setUser(null);
         return;
       }
@@ -192,7 +223,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // ── Expiração da sessão em 24h ───────────────────────────────────────────────
   // Roda em toda página (AuthProvider está no layout raiz). Ao logar, marca-se
-  // `sessionStartedAt`; passadas 24h, desloga (Supabase + store) e leva ao login.
+  // `sessionStartedAt`; passadas 24h, desloga (Supabase + store) — E1315: na área protegida leva ao login com o
+  // destino guardado; na página pública a pessoa fica onde está, já como visitante.
   // Sessões antigas (sem carimbo) ganham o relógio a partir de agora.
   useEffect(() => {
     function verificar() {
@@ -202,16 +234,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         s.startSession(); // inicializa o relógio de sessões pré-existentes
         return;
       }
-      if (Date.now() - s.sessionStartedAt > SESSION_MAX_MS) {
-        // E391 (1): as 24h valem POR APARELHO — a expiração aqui não derruba a sessão dos outros aparelhos.
-        createClient()
-          ?.auth.signOut({ scope: ESCOPO_EXPIRACAO_24H })
-          .catch(() => {});
-        s.signOut();
-        if (typeof window !== "undefined" && !window.location.pathname.startsWith("/auth")) {
-          window.location.href = "/auth?expired=1";
-        }
-      }
+      if (sessaoVencida(s.sessionStartedAt, Date.now())) void sairPorTempo(routerRef);
     }
     verificar();
     const id = setInterval(verificar, 60_000); // checa a cada minuto
