@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 
 register("./e1307-harness/loader.mjs", import.meta.url);
 const { despacharProativos } = await import("./proativos-servidor.ts");
+const { estadoDoAviso } = await import("../data/avisos-pedido-estado.ts");
 
 const DONO = "d0d0d0d0-0000-4000-8000-000000000001";
 const PEDIDO = "e0e0e0e0-0000-4000-8000-000000000002";
@@ -110,4 +111,21 @@ test("E1307-3: e-mail que FALHOU (não saiu nem foi cortado) — nada na linha d
   assert.equal(r, "vazio");
   assert.equal(escritasDoAviso().length, 0);
   assert.ok(escritas.some((e) => e.tabela === "emails_proativos" && e.valores.enviado_em === null), "a fila volta");
+});
+
+// ORDEM-DUET-1828, decisão 3: a linha do aviso passa pelos três estados no despacho real.
+test("E1307-4: o aviso na fila sai do despacho como 'enviada' (e-mail saiu) ou 'cortada' (interruptor) — nunca 'enviada' por estar na fila", async () => {
+  const naFila = { canal: "resumo", enviado_em: null as string | null, motivo_nao_envio: "resumo_diario" };
+  assert.equal(estadoDoAviso(naFila), "na_fila");
+  for (const [resultado, esperado] of [
+    [{ email: true, whatsapp: false }, "enviada"],
+    [{ email: false, whatsapp: false, emailCortado: true }, "cortada"],
+  ] as const) {
+    escritas = [];
+    g.__e1307Resultado = resultado;
+    await despacharProativos(falsoAdmin() as never, DONO, AGORA);
+    const av = escritasDoAviso();
+    assert.equal(av.length, 1);
+    assert.equal(estadoDoAviso({ ...naFila, ...(av[0].valores as object) }), esperado);
+  }
 });
