@@ -86,10 +86,22 @@ test("tokenDosCookies lê o token inteiro ou em pedaços, sem rede; lixo dá nul
   assert.equal(tokenDosCookies(`${CHAVE}=base64-%%%`), null);
 });
 
-test("apagarCookiesDaSessao tira os cookies da sessão e deixa os outros", () => {
+test("apagarCookiesDaSessao tira os cookies da sessão e deixa os outros — com path=/ (vale em qualquer página, também nas aninhadas)", () => {
   const d = comSessaoEmPedacos();
-  apagarCookiesDaSessao(d);
+  const escritas: string[] = [];
+  const espiao = {
+    get cookie() {
+      return d.cookie;
+    },
+    set cookie(linha: string) {
+      escritas.push(linha);
+      d.cookie = linha;
+    },
+  };
+  apagarCookiesDaSessao(espiao);
   assert.deepEqual([...d.m.keys()], ["outro"]);
+  assert.equal(escritas.length, 3);
+  for (const l of escritas) assert.match(l, /;\s*path=\/(;|$)/i, `com path=/: ${l}`);
 });
 
 // ── A saída de facto ─────────────────────────────────────────────────────────

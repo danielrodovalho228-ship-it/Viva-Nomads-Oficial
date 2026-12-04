@@ -151,19 +151,23 @@ test.describe("T2266 — E1315/E1319: a sessão que vence termina de facto, e a 
     await ctx.close();
   });
 
-  test("SR: sem rede para o Auth (Failed to fetch no logout) a sessão termina na mesma", async ({ browser }) => {
-    const { ctx, page } = await comSessao(browser);
-    await abrir(page, "/");
-    await expect(page.getByTestId("nav-meu-painel")).toBeVisible({ timeout: 15_000 });
-    let cortados = 0;
-    await ctx.route("**/auth/v1/logout**", (r) => {
-      cortados += 1;
-      return r.abort("failed");
+  for (const [caso, caminho] of [["SR", "/"], ["SRA", "anuncio"]] as const) {
+    test(`${caso}: sem rede para o Auth (Failed to fetch no logout) a sessão termina na mesma — ${caminho === "/" ? "na página inicial" : "na página de um anúncio (aninhada)"}`, async ({ browser }) => {
+      const { ctx, page } = await comSessao(browser);
+      const onde = caminho === "/" ? "/" : `/imoveis/${ids.imovel}`;
+      await abrir(page, onde);
+      await expect(page.getByTestId("nav-meu-painel")).toBeVisible({ timeout: 15_000 });
+      let cortados = 0;
+      await ctx.route("**/auth/v1/logout**", (r) => {
+        cortados += 1;
+        return r.abort("failed");
+      });
+      await page.clock.fastForward(PASSAM_24H);
+      await expect(page.getByTestId("nav-entrar")).toBeVisible({ timeout: 15_000 });
+      expect(new URL(page.url()).pathname, `${caso}: sem navegação`).toBe(onde);
+      await semSessaoDeFacto(ctx, page, `${onde} sem rede`);
+      expect(cortados, "a revogação no servidor foi tentada (e cortada)").toBeGreaterThan(0);
+      await ctx.close();
     });
-    await page.clock.fastForward(PASSAM_24H);
-    await expect(page.getByTestId("nav-entrar")).toBeVisible({ timeout: 15_000 });
-    await semSessaoDeFacto(ctx, page, "/ sem rede");
-    expect(cortados, "a revogação no servidor foi tentada (e cortada)").toBeGreaterThan(0);
-    await ctx.close();
-  });
+  }
 });
