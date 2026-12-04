@@ -13,6 +13,7 @@
 */
 import { destinoDepoisDaEntrada } from "./entrada.ts";
 import { contaNova } from "../seguranca/codigo-acesso.ts";
+import { safeInternalPath } from "../safe-redirect.ts";
 
 /** A conta "nasceu neste login" se foi criada há menos disto (poucos segundos). */
 export const JANELA_NASCIDA_NO_LOGIN_MS = 30 * 1000;
@@ -141,4 +142,16 @@ export function destinoDaVoltaSocial(next: string, user: ContaDaSessao, agora: D
 /** O caminho do concluir_cadastro da volta do provedor (0383): a Apple quando o Auth diz Apple; o resto, o Google. */
 export function caminhoDaVoltaSocial(user: ContaDaSessao): "google" | "apple" {
   return user?.app_metadata?.provider === "apple" ? "apple" : "google";
+}
+
+/**
+ * E1311 (ORDEM-DUET-1791, correção do coordenador) — o regresso do login social leva o destino. O botão manda ao
+ * provedor /auth/callback com o destino SEGURO (safeInternalPath do ?redirect da entrada) em `next`, e a rota da volta
+ * já o usa: quem chega pelo "Pedir credenciamento" ou pelo "Pedir ajuda para publicar" e entra com o Google cai no
+ * pedido, como a tela promete. Um destino de fora vira o destino de sempre; sem ?redirect, o regresso é o de hoje.
+ */
+export function enderecoDaVoltaSocial(site: string, redirect: string | null | undefined): string {
+  const volta = `${site}/auth/callback`;
+  if (!redirect) return volta;
+  return `${volta}?next=${encodeURIComponent(safeInternalPath(redirect))}`;
 }

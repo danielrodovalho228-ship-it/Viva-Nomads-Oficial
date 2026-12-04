@@ -8,7 +8,11 @@ const ler = (rel: string) => readFileSync(join(process.cwd(), "src", rel), "utf8
 test("/auth: texto alternativo segue a marca (imóvel mobiliado, nunca apartamento)", () => {
   const s = ler("app/auth/page.tsx");
   assert.doesNotMatch(s, /apartamentos? mobiliados?/i);
-  assert.match(s, /em um imóvel mobiliado e tranquilo/);
+  // E1311: o texto alternativo da foto da porta mora em FOTO_DA_PORTA (lib/auth/porta-visual.ts), que a página lê.
+  const foto = ler("lib/auth/porta-visual.ts");
+  assert.doesNotMatch(foto, /apartamentos? mobiliados?/i);
+  assert.match(foto, /em um imóvel mobiliado e tranquilo/);
+  assert.match(s, /alt=\{FOTO_DA_PORTA\.alt\}/);
 });
 
 // ORDEM-DUET-1791 (4) / ORDEM-1786 P2: a caução é FIXA (REGRA_CAUCAO); "combinada" saiu do passo 3 (asserção alterada, declarada).

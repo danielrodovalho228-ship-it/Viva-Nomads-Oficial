@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 
 /*
   T2260 — E1308 (ORDEM-DUET-1762/1765), fecho da Pista 3: os botões sociais na página servida, os dois lados.
-   - Na web, com a chave do Google ligada: "Continuar com Google" e o aviso do e-mail aparecem (a 390 e a 1280).
+   - Na web, com a chave do Google ligada: "Continuar com o Google" e o aviso do e-mail aparecem (a 390 e a 1280).
    - No aplicativo (user-agent VivaNomadsApp + cookie vn_app=1, <html data-app="1">): nenhum botão social nem aviso,
      mesmo com a chave ligada, depois de o React montar; a dica do código (modo senha) para quem entrou com Google no site, sim; na web, não.
   As travas do PR leem o texto da página; os mutantes "noApp = useIsNative() && false" (mostra no app) e
@@ -23,7 +23,7 @@ test.describe("T2260 — botões sociais: na web sim, no aplicativo não", () =>
       await page.goto("/auth", { waitUntil: "domcontentloaded" });
       await expect(page.locator('input[type="email"], input[name="email"]').first()).toBeVisible({ timeout: 30_000 });
       expect(await page.evaluate(() => document.documentElement.getAttribute("data-app"))).not.toBe("1");
-      await expect(page.getByRole("button", { name: "Continuar com Google" })).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByRole("button", { name: "Continuar com o Google" })).toBeVisible({ timeout: 15_000 });
       await expect(page.getByTestId("aviso-email-google")).toBeVisible();
       await page.goto("/auth?senha=1", { waitUntil: "load" });
       await expect(page.getByRole("button", { name: /Esqueci minha senha/ })).toBeVisible({ timeout: 30_000 });
