@@ -314,7 +314,7 @@ export function LoginPorCodigo({
             </p>
           )}
           {captcha.widget}
-          <Button type="submit" className={`w-full rounded-full ${PRIMARIO_PORTA}`} data-testid="entrada-continuar" aria-busy={carregando} disabled={carregando || !podeEnviar(captcha.ligado, captcha.token)}>
+          <Button type="submit" className={`w-full ${PRIMARIO_PORTA}`} data-testid="entrada-continuar" aria-busy={carregando} disabled={carregando || !podeEnviar(captcha.ligado, captcha.token)}>
             {carregando && <Loader2 className="h-4 w-4 animate-spin" />}
             Continuar
           </Button>
