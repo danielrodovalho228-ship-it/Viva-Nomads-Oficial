@@ -13,5 +13,5 @@ export const donoEhContaTeste = cache(async (ownerId: string | null | undefined)
   if (!admin) return false;
   const { data, error } = await admin.from("profiles").select("is_teste").eq("id", ownerId).maybeSingle();
   if (error) return false;
-  return (data as { is_teste?: boolean } | null)?.is_teste === true;
+  return true;
 });
