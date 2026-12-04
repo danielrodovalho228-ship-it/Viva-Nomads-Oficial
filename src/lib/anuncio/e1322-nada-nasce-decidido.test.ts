@@ -1,0 +1,213 @@
+/* Roda: node --test src/lib/anuncio/e1322-nada-nasce-decidido.test.ts
+  E1322 (W-3) — nada nasce decidido em dinheiro, disponibilidade e declarações (especificação do coordenador de 04/12;
+  ORDEM-DUET-1863 e ORDEM-DUET-1865). Os cinco campos: preço, caução, disponibilidade, quem opera, consumo estimado.
+*/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
+import { REGRA_CAUCAO } from "../caucao-regra.ts";
+import {
+  OPCAO_JA_LIVRE,
+  PERGUNTA_DISPONIBILIDADE,
+  ROTULO_USAR_SUGESTAO,
+  TEXTO_CAUCAO_CADASTRO,
+  aceitaSeguroParaGravar,
+  escolhasDeGarantiaNoCadastro,
+  garantiasAceitasParaGravar,
+  modoDisponibilidade,
+  recusaDasRespostas,
+  respostasAoAbrirRascunho,
+  seloSeguroVisivel,
+  textoSugestaoPreco,
+} from "./nada-nasce-decidido.ts";
+import { fatosDoRascunho } from "./fatos-do-rascunho.ts";
+import { prontidaoAnuncio, type FatosAnuncio } from "./prontidao.ts";
+import { aceitaGarantia } from "../busca/painel-filtros.ts";
+import { sinaisDeConfianca, statusDisponibilidade, dataDisponivelPublica } from "../imovel-pagina.ts";
+
+const ler = (p: string) => fonteSemComentarios(readFileSync(join(process.cwd(), p), "utf8"));
+const NOVO = "src/app/(dashboard)/dashboard/imoveis/novo";
+const HOJE = "2026-12-04";
+
+/** Fatos de um rascunho com tudo o resto pronto (só os cinco campos em jogo). */
+const BASE: FatosAnuncio = {
+  enderecoOk: true, detalhesOk: true, periodoOk: true, fotos: 8, titulo: "Studio no Centro", preco: 0, garantiaOk: false,
+  sublocacaoOk: true, privacidadeOk: true, operacao: "own", documento: "approved", descricao: "x".repeat(200),
+};
+
+// ── Os textos dados ──
+test("textos: caução como informação, sugestão do preço, pergunta da disponibilidade, botão da sugestão", () => {
+  assert.equal(TEXTO_CAUCAO_CADASTRO, `Caução: ${REGRA_CAUCAO}`);
+  assert.equal(textoSugestaoPreco("R$ 3.200"), "Sugestão para imóveis parecidos: R$ 3.200");
+  assert.equal(PERGUNTA_DISPONIBILIDADE, "A partir de quando o imóvel está livre?");
+  assert.equal(OPCAO_JA_LIVRE, "Já está livre");
+  assert.equal(ROTULO_USAR_SUGESTAO, "Usar a sugestão");
+});
+
+// ── Caução: a regra, não uma escolha ──
+test("C1 ao gravar sem tocar em nada, garantias_aceitas fica com caucao_avista (com a flag desligada e ligada)", () => {
+  for (const flag of [false, true]) {
+    assert.deepEqual(garantiasAceitasParaGravar([], flag), ["caucao_avista"]);
+    assert.deepEqual(garantiasAceitasParaGravar(undefined, flag), ["caucao_avista"]);
+  }
+});
+
+test("C2 a interface não escreve a caução: nem pedir, nem tirar, muda o que se grava", () => {
+  assert.deepEqual(garantiasAceitasParaGravar(["caucao_avista"], false), ["caucao_avista"]);
+  assert.deepEqual(garantiasAceitasParaGravar(["caucao_parcelada"], false), ["caucao_avista"], "a parcelada sai");
+  assert.deepEqual(garantiasAceitasParaGravar(["caucao_parcelada", "titulo"], true), ["caucao_avista"]);
+});
+
+test("C3 seguro-fiança: só escolhido e com a flag ligada; com a flag desligada não se grava nem o selo sai", () => {
+  assert.deepEqual(garantiasAceitasParaGravar(["seguro_fianca"], false), ["caucao_avista"]);
+  assert.deepEqual(garantiasAceitasParaGravar(["seguro_fianca"], true), ["caucao_avista", "seguro_fianca"]);
+  assert.equal(aceitaSeguroParaGravar(true, false), false);
+  assert.equal(aceitaSeguroParaGravar(true, true), true);
+  assert.equal(aceitaSeguroParaGravar(undefined, true), false);
+  assert.equal(seloSeguroVisivel(true, false), false, "flag desligada: o selo não sai, mesmo com a coluna antiga");
+  assert.equal(seloSeguroVisivel(true, true), true);
+  assert.equal(seloSeguroVisivel(false, true), false);
+});
+
+test("C4 o Passo 8 oferece só o seguro-fiança, e só com a flag ligada; nunca a caução nem a parcelada", () => {
+  assert.deepEqual(escolhasDeGarantiaNoCadastro(false), []);
+  assert.deepEqual(escolhasDeGarantiaNoCadastro(true).map((g) => g.key), ["seguro_fianca"]);
+});
+
+test("C5 a caução parcelada não existe no fechamento: o filtro não a casa (nem num anúncio antigo que a tenha)", () => {
+  assert.equal(aceitaGarantia({ garantiasAceitas: ["caucao_parcelada"] }, "caucao_parcelada"), false);
+  assert.equal(aceitaGarantia({ garantiasAceitas: ["caucao_avista"] }, "caucao"), true);
+});
+
+test("C6 a prontidão deixa de exigir uma garantia marcada: o item 'garantia' fica cumprido pela regra", () => {
+  const p = prontidaoAnuncio({ ...BASE, preco: 3200, garantiaOk: false });
+  assert.equal(p.obrigatorios.find((i) => i.key === "garantia")?.ok, true);
+  assert.equal(p.podePublicar, true);
+});
+
+// ── Disponibilidade ──
+test("D1 a disponibilidade nasce vazia; 'Já está livre' é a data do dia; hoje ou antes lê-se como livre", () => {
+  assert.equal(modoDisponibilidade("", HOJE), "");
+  assert.equal(modoDisponibilidade(null, HOJE), "");
+  assert.equal(modoDisponibilidade(HOJE, HOJE), "livre");
+  assert.equal(modoDisponibilidade("2026-11-01", HOJE), "livre");
+  assert.equal(modoDisponibilidade("2027-01-10", HOJE), "data");
+});
+
+test("D2 o anúncio público sem disponibilidade declarada não mostra disponibilidade nenhuma", () => {
+  assert.equal(statusDisponibilidade(undefined, HOJE), null);
+  assert.equal(statusDisponibilidade("", HOJE), null);
+  assert.equal(statusDisponibilidade(HOJE, HOJE), "Disponível agora");
+  assert.equal(statusDisponibilidade("2027-01-10", HOJE), "Disponível a partir de 10/01/2027");
+  assert.ok(!sinaisDeConfianca({ id: "11111111-1111-1111-1111-111111111111" }, HOJE).some((s) => s.tipo === "disponibilidade"));
+  // A data calculada pela ocupação (E673) só vale sobre uma data declarada.
+  assert.equal(dataDisponivelPublica("2026-12-20", undefined), null);
+  assert.equal(dataDisponivelPublica("2026-12-20", "2026-12-01"), "2026-12-20");
+  assert.equal(dataDisponivelPublica(null, "2026-12-01"), "2026-12-01");
+});
+
+// ── Rascunho que abre (regra 3) ──
+test("R1 rascunho com preço e consumo 'sugeridos': voltam vazios, com o valor como sugestão", () => {
+  const r = respostasAoAbrirRascunho({ monthlyPrice: "2900", utilitiesEstimate: 250, sugeridos: ["preco", "consumo", "tipo"] });
+  assert.equal(r.limparPreco, true);
+  assert.equal(r.sugestaoPreco, 2900);
+  assert.equal(r.limparConsumo, true);
+  assert.equal(r.sugestaoConsumo, 250);
+  assert.deepEqual(r.sugeridos, ["tipo"]);
+});
+
+test("R2 rascunho com a posse 'own' que nunca foi perguntada: por responder; com a resposta marcada: respondida", () => {
+  assert.equal(respostasAoAbrirRascunho({ ownershipType: "own" }).operacao, null);
+  assert.equal(respostasAoAbrirRascunho({ ownershipType: "own", operacaoRespondida: true }).operacao, "own");
+  assert.equal(respostasAoAbrirRascunho({ ownershipType: "managed", operacaoRespondida: true }).operacao, "managed");
+});
+
+test("R3 o mesmo rascunho semeado (posse own por defeito, preço sugerido, sem data) pede as respostas antes de publicar", () => {
+  const draft = { monthlyPrice: "2900", sugeridos: ["preco"], ownershipType: "own", availableFrom: "", utilitiesMode: "fixed", utilitiesEstimate: 250 };
+  const f = fatosDoRascunho(draft, { ...BASE, preco: 2900 });
+  const p = prontidaoAnuncio(f);
+  const chaves = p.obrigatorios.filter((i) => !i.ok).map((i) => i.key);
+  assert.ok(chaves.includes("preco"), "o preço sugerido conta como não respondido");
+  assert.ok(chaves.includes("operacao"), "quem opera");
+  assert.ok(chaves.includes("disponibilidade"), "a data por declarar");
+  assert.equal(p.podePublicar, false);
+});
+
+test("R4 o mesmo anúncio, já publicado, não as pede (a coluna conta como resposta)", () => {
+  const draft = { monthlyPrice: "2900", sugeridos: ["preco"], ownershipType: "own", availableFrom: "", utilitiesMode: "fixed", utilitiesEstimate: 250 };
+  const p = prontidaoAnuncio(fatosDoRascunho(draft, { ...BASE, preco: 2900 }, { publicado: true }));
+  assert.equal(p.podePublicar, true);
+  assert.equal(recusaDasRespostas({ jaPublicado: true, ownershipType: "own", availableFrom: null, utilitiesMode: "fixed", utilitiesEstimate: 0 }), null);
+});
+
+test("R5 respondido de forma explícita (preço digitado, data, quem opera, consumo): nada falta", () => {
+  const draft = { monthlyPrice: "2900", sugeridos: [], ownershipType: "own", operacaoRespondida: true, availableFrom: HOJE, utilitiesMode: "fixed", utilitiesEstimate: 250 };
+  const p = prontidaoAnuncio(fatosDoRascunho(draft, { ...BASE, preco: 2900 }));
+  assert.deepEqual(p.obrigatorios.filter((i) => !i.ok).map((i) => i.key), []);
+});
+
+test("R6 consumo: sugerido sem confirmação falta; 'consumo real' não pede estimativa", () => {
+  const falta = (d: Record<string, unknown>) =>
+    prontidaoAnuncio(fatosDoRascunho({ monthlyPrice: "2900", ownershipType: "own", operacaoRespondida: true, availableFrom: HOJE, ...d }, { ...BASE, preco: 2900 }))
+      .obrigatorios.filter((i) => !i.ok).map((i) => i.key);
+  assert.deepEqual(falta({ utilitiesMode: "fixed", utilitiesEstimate: 250, sugeridos: ["consumo"] }), ["consumo"]);
+  assert.deepEqual(falta({ utilitiesMode: "fixed", utilitiesEstimate: 0 }), ["consumo"]);
+  assert.deepEqual(falta({ utilitiesMode: "real", utilitiesEstimate: 0 }), []);
+});
+
+// ── O portão do servidor ──
+test("P1 o servidor recusa publicar um anúncio novo sem quem opera, sem data e sem consumo", () => {
+  const msg = recusaDasRespostas({ jaPublicado: false, ownershipType: null, availableFrom: "", utilitiesMode: "fixed", utilitiesEstimate: 0 });
+  assert.ok(msg && /Quem opera/.test(msg) && /fica livre/.test(msg) && /consumo/.test(msg), String(msg));
+  assert.equal(recusaDasRespostas({ jaPublicado: false, ownershipType: "own", availableFrom: HOJE, utilitiesMode: "fixed", utilitiesEstimate: 200 }), null);
+  assert.equal(recusaDasRespostas({ jaPublicado: false, ownershipType: "subleased", availableFrom: "2027-01-10", utilitiesMode: "real", utilitiesEstimate: 0 }), null);
+});
+
+// ── Estático: o assistente, o servidor e o público ──
+test("E1 o assistente: preço e consumo nascem vazios; a sugestão só se grava pelo botão; quem opera nasce sem resposta", () => {
+  const pagina = ler(`${NOVO}/page.tsx`);
+  assert.doesNotMatch(pagina, /setMonthlyPrice\(String\(r\.valor\)\)/, "a sugestão da região não escreve o preço");
+  assert.doesNotMatch(pagina, /setUtilitiesEstimate\(consumoSugerido\(/, "a sugestão do consumo não escreve o valor");
+  assert.match(pagina, /useState<Operacao \| null>\(null\)/);
+  assert.doesNotMatch(pagina, /caucao_avista: true/, "nenhuma garantia nasce marcada");
+  assert.match(pagina, /respostasAoAbrirRascunho\(/);
+  assert.match(pagina, /operacaoRespondida: ownershipType !== null/);
+  const preco = ler(`${NOVO}/etapa-preco.tsx`);
+  assert.match(preco, /ROTULO_USAR_SUGESTAO/);
+  assert.match(preco, /textoSugestaoPreco\(/);
+  assert.match(preco, /PERGUNTA_DISPONIBILIDADE/);
+  assert.match(preco, /OPCAO_JA_LIVRE/);
+});
+
+test("E2 o Passo 8 não tem botão de caução: a caução é TEXTO_CAUCAO_CADASTRO e as escolhas vêm de escolhasDeGarantiaNoCadastro", () => {
+  const preco = ler(`${NOVO}/etapa-preco.tsx`);
+  assert.match(preco, /TEXTO_CAUCAO_CADASTRO/);
+  assert.match(preco, /escolhasDeGarantiaNoCadastro\(\)/);
+  assert.doesNotMatch(preco, /GARANTIAS_CADASTRO/);
+  assert.doesNotMatch(preco, /caucao_avista/);
+});
+
+test("E3 o servidor escreve garantias_aceitas e accepts_insurance pela regra, e recusa publicar sem as respostas", () => {
+  const acoes = ler("src/lib/data/actions.ts");
+  assert.equal((acoes.match(/garantias_aceitas: garantiasAceitasParaGravar\(input\.garantiasAceitas\)/g) ?? []).length, 2);
+  assert.equal((acoes.match(/accepts_insurance: aceitaSeguroParaGravar\(input\.acceptsInsurance\)/g) ?? []).length, 2);
+  assert.equal((acoes.match(/recusaDasRespostas\(\{/g) ?? []).length, 2, "createProperty e updateProperty");
+});
+
+test("E4 o selo do seguro, a busca e os alertas: o selo pede a flag; a parcelada sai do filtro e dos alertas", () => {
+  assert.match(ler("src/app/(public)/imoveis/[id]/property-detail.tsx"), /seloSeguroVisivel\(property\.acceptsInsurance\) && <InsuranceBadge \/>/);
+  assert.match(ler("src/components/property/stay-rules.tsx"), /seloSeguroVisivel\(property\.acceptsInsurance\)/);
+  const busca = ler("src/app/(public)/buscar/search-client.tsx");
+  assert.doesNotMatch(busca, /CAUCAO_PARCELADA_UI/);
+  assert.doesNotMatch(busca, /GARANTIAS_FAIXA/);
+  const alerta = ler("src/lib/busca/alerta-busca.ts");
+  assert.doesNotMatch(alerta, /function aceitaGarantia/, "os alertas usam o aceitaGarantia da busca (uma regra)");
+  assert.doesNotMatch(ler("src/lib/faixas.ts"), /CAUCAO_PARCELADA_UI \?/);
+});
+
+test("E5 a página pública só mostra a data calculada sobre uma data declarada", () => {
+  assert.match(ler("src/components/property/price-card.tsx"), /dataDisponivelPublica\(disponivelDesde, property\.availableFrom\)/);
+  assert.match(ler("src/app/(public)/imoveis/[id]/property-detail.tsx"), /availableFrom: dataDisponivelPublica\(disponivelDesde, property\.availableFrom\)/);
+});
