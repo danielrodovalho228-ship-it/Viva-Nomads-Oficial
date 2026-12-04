@@ -244,8 +244,11 @@ jobs:
 
   # Peça 25 / ORDEM-DUET-207: o agendador do GitHub atrasa 7–10 h todos os crons deste repositório. Uma corrida AGENDADA
   # que chega com outra corrida da main nas últimas 8,5 h (em geral a manual da mesma janela; E1278) que CORREU a suíte
-  # termina coberta: verde, sem fatias, sem banco, com a nota "coberta pela corrida N". Uma corrida coberta não cobre a
-  # seguinte (E1278, opção a). Manual e push nunca são barrados (scripts/lab/guarda-duplicado.mjs).
+  # termina coberta: sem fatias, sem banco. Uma corrida coberta não cobre a seguinte (E1278, opção a). Manual e push nunca
+  # são barrados (scripts/lab/guarda-duplicado.mjs).
+  # E1313 (ORDEM-DUET-1780, A1 + A2): só cobre a corrida do MESMO commit e verde (ou ainda a correr) — uma vermelha, ou de
+  # outro commit, não prova esta noite, e a agendada corre. E a coberta nunca sai verde: o job `pulada` publica a linha
+  # PULADA (quem cobriu, o commit, o resultado, os merges para trás) e termina VERMELHO.
   guarda:
     name: guarda (agendada duplicada?)
     runs-on: ubuntu-latest
@@ -255,6 +258,7 @@ jobs:
       contents: read
     outputs:
       coberta: ${{ steps.guarda.outputs.coberta }}
+      mensagem: ${{ steps.guarda.outputs.mensagem }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -264,6 +268,28 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/lab/guarda-duplicado.mjs
+
+  # E1313 (A1): a agendada coberta não correu nenhum teste e não pode sair verde. Este job só existe nela: escreve PULADA no
+  # resumo e num erro, e termina vermelho. Sem permissão nenhuma (não lê nem escreve nada além do próprio resumo).
+  pulada:
+    name: PULADA pela guarda (nenhum teste correu)
+    needs: guarda
+    if: ${{ needs.guarda.outputs.coberta == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: PULADA — esta agendada não correu a suíte
+        env:
+          MENSAGEM: ${{ needs.guarda.outputs.mensagem }}
+        run: |
+          echo "::error title=PULADA pela guarda::${MENSAGEM}"
+          {
+            echo "## PULADA pela guarda: nenhum teste correu"
+            echo
+            echo "${MENSAGEM}"
+          } >> "$GITHUB_STEP_SUMMARY"
+          exit 1
 
   # Frente 0: o .next é construído UMA vez e as 25 fatias o reaproveitam (antes cada fatia buildava o site de novo). O build
   # precisa do Supabase local só para ter as mesmas chaves (a anônima entra no bundle) e para a pré-renderização ter onde ler;

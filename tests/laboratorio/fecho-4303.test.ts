@@ -7,6 +7,8 @@
          NÃO coberta e a agendada corre; o nome de hoje, a correr ou falhado, cobre.
   F-G7/X2: a CLI executada com um gh falso: pede as corridas SÓ da main, lê os jobs da candidata, não conta a própria
            corrida (mesmo com o construir dela listado como a correr) e escreve coberta=true pela candidata certa.
+  E1313 (massa alterada, declarada; ORDEM-DUET-1780, A2): a guarda só aceita a candidata do MESMO commit — a massa passa
+  a trazer o head_sha (o mesmo desta agendada) e a CLI recebe o GITHUB_SHA. A decisão de cada caso não muda.
   Roda: node --test tests/laboratorio/fecho-4303.test.ts
 */
 import { test } from "node:test";
@@ -15,10 +17,12 @@ import { readFileSync, mkdtempSync, writeFileSync, chmodSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { decidirGuarda } from "../../scripts/lab/guarda-duplicado.mjs";
+import { decidirGuarda as decidirGuardaReal } from "../../scripts/lab/guarda-duplicado.mjs";
 
 const agora = new Date("2026-12-01T16:00:00Z");
-const corrida = (id: number, criada: string, status = "completed", conclusion: string | null = "success") => ({ id, created_at: criada, status, conclusion });
+const SHA = "aaaaaaaaa";
+const corrida = (id: number, criada: string, status = "completed", conclusion: string | null = "success") => ({ id, created_at: criada, status, conclusion, head_sha: SHA });
+const decidirGuarda = (o: Parameters<typeof decidirGuardaReal>[0]) => decidirGuardaReal({ estaSha: SHA, ...o });
 // O nome de hoje do job de construir (ORDEM-DUET 1617: a forma não se prende; uma mudança de nome falha para o lado de correr).
 const NOME_CONSTRUIR = "construir (build único e listagem)";
 
@@ -55,7 +59,7 @@ test("F-G7/X2: a CLI pede só as corridas da main, lê os jobs, não se conta a 
   writeFileSync(saida, "");
   execFileSync(process.execPath, ["scripts/lab/guarda-duplicado.mjs"], {
     encoding: "utf8",
-    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_EVENT_NAME: "schedule", GITHUB_RUN_ID: "9", GITHUB_REPOSITORY: "dono/repo", GITHUB_OUTPUT: saida },
+    env: { ...process.env, PATH: `${dir}:${process.env.PATH}`, GITHUB_EVENT_NAME: "schedule", GITHUB_RUN_ID: "9", GITHUB_SHA: SHA, GITHUB_REPOSITORY: "dono/repo", GITHUB_OUTPUT: saida },
   });
   const pedidos = readFileSync(registo, "utf8").trim().split("\n");
   assert.match(pedidos[0], /actions\/workflows\/laboratorio\.yml\/runs\?branch=main&/, "só a main");
