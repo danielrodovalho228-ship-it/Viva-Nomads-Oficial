@@ -34,6 +34,7 @@ test("E1110 (D8): a garantia 'Caução' do cadastro diz a regra da fonte, toda a
   assert.match(faixas, /import \{ REGRA_CAUCAO \} from "\.\/caucao-regra\.ts";/);
   // ORDEM-1786 P2: a frase da regra passou a constante (CAUCAO_REGRA_PUBLICA), lida pelo cadastro e pelas páginas.
   assert.match(faixas, /microtext: `\$\{CAUCAO_FRASE\} \$\{CAUCAO_REGRA_PUBLICA\}`/);
-  assert.match(faixas, /CAUCAO_REGRA_PUBLICA = `A caução é de \$\{REGRA_CAUCAO\}, antes da entrada\./);
+  // ORDEM-DUET-1826: paga bloco a bloco, até ao teto (asserção alterada, declarada).
+  assert.match(faixas, /CAUCAO_REGRA_PUBLICA = `A caução é de \$\{REGRA_CAUCAO\}, paga em partes, no início de cada bloco do contrato, até chegar a esse teto\./);
   assert.ok(!faixas.includes(REGRA_CAUCAO), "o texto da regra não está escrito à mão em faixas.ts");
 });

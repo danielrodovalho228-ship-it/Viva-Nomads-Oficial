@@ -1,5 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
+import { REGRA_CAUCAO } from "../caucao-regra.ts";
 import { FILAS, filaDaCategoria, triagem, triar } from "./filas.ts";
 import { CATEGORIAS, classificar } from "./classificar.ts";
 import {
@@ -111,12 +114,21 @@ test("chat → chamado: a conversa vai anexada e cabe no chamado", () => {
   assert.equal(triar("duvida", transcricaoChat([{ role: "user", content: "pediram pix por fora" }])).fila, "antifraude");
 });
 
-test("chat (ordem f581c899): o que o modelo recebe traz Caução até 3 vezes o valor mensal e 30 a 180 dias, sem 'por bloco'", async () => {
+test("chat (ordem f581c899; ORDEM-DUET-1826): o que o modelo recebe traz Caução até 3 vezes o valor mensal e 30 a 180 dias; a regra da caução só pela constante", async () => {
   const { d, enviados } = deps();
   await responderChatViva(d, conversa("Como funciona a Caução?"));
   const sys = enviados[0].system;
   assert.match(sys, /3 vezes o valor mensal/);
   assert.match(sys, /30 a 180 dias/);
   // só as fontes: as regras do prompt citam "conta vinculada" justamente para proibir
-  assert.doesNotMatch(sys.slice(sys.indexOf("# Fontes oficiais")), /50\s?%|conta vinculada|cada bloco/i);
+  const fontesDoModelo = sys.slice(sys.indexOf("# Fontes oficiais"));
+  assert.doesNotMatch(fontesDoModelo, /conta vinculada/i);
+  // ORDEM-DUET-1826 (coordenador, mensagem 137; asserção alterada, declarada — a Pista 3 julga): saem as proibições de
+  // "50%" e "cada bloco" nas fontes; a caução chega pela constante pública REGRA_CAUCAO, e nenhuma percentagem é escrita
+  // à mão nas fontes do assistente.
+  assert.ok(fontesDoModelo.includes(`A caução é de ${REGRA_CAUCAO}, paga direto ao proprietário, em partes, no início de cada bloco do contrato.`));
+  for (const arq of ["faq.ts", "viva-chat.ts", "viva-prompt.ts"]) {
+    const fonte = fonteSemComentarios(readFileSync(new URL(`./${arq}`, import.meta.url), "utf8"));
+    assert.doesNotMatch(fonte, /\d\s?%/, `${arq}: percentagem escrita à mão (use a constante)`);
+  }
 });

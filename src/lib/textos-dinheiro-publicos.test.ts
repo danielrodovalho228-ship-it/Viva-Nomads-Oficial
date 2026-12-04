@@ -56,7 +56,8 @@ test("P2: nenhuma página pública diz que a caução é combinada", () => {
 test("P2: a frase pública da regra (CAUCAO_REGRA_PUBLICA) vem de REGRA_CAUCAO, diz quando vence e não diz prazo nem retenção", () => {
   const frase = f.CAUCAO_REGRA_PUBLICA;
   assert.equal(typeof frase, "string", "falta CAUCAO_REGRA_PUBLICA em faixas.ts");
-  assert.equal(frase, `A caução é de ${REGRA_CAUCAO}, antes da entrada. Devolvida ao morador no fim, após a conferência de saída.`);
+  // ORDEM-DUET-1826 (coordenador, mensagem 137): paga bloco a bloco (E1225), até ao teto (asserção alterada, declarada).
+  assert.equal(frase, `A caução é de ${REGRA_CAUCAO}, paga em partes, no início de cada bloco do contrato, até chegar a esse teto. A devolução acontece no fim, depois da conferência de saída.`);
   // Só os números da regra: nenhum prazo de devolução em dias (atrás de CAUCAO_PRAZOS_ATIVA) nem percentual à mão.
   assert.deepEqual(String(frase).match(/\d+/g), [String(Math.round(REGRAS_CONTRATO.caucaoFracaoBloco * 100)), String(REGRAS_CONTRATO.caucaoMaxAlugueis)]);
   assert.doesNotMatch(String(frase), /ret[ée]m|reten[çc]|descont|dias/i);
@@ -82,7 +83,8 @@ test("P2: home passo 3, empresas, para-proprietários (passo e benefício), como
   const cf = ler("app/(public)/como-funciona/page.tsx");
   assert.match(cf, /text: `\$\{CAUCAO_FRASE\} \$\{CAUCAO_REGRA_PUBLICA\} A Viva não é garantidora\.`/);
   assert.match(cf, /A caução segue a mesma regra em todo contrato: \{REGRA_CAUCAO\}\./);
-  assert.equal(precosPagina.SUBTITULO_OPCIONAIS, `Opcionais, contratados no momento certo do fluxo. Caução: uma por contrato, de ${REGRA_CAUCAO}.`);
+  // ORDEM-DUET-1826: o momento do pagamento, bloco a bloco (asserção alterada, declarada).
+  assert.equal(precosPagina.SUBTITULO_OPCIONAIS, `Opcionais, contratados no momento certo do fluxo. Caução: ${REGRA_CAUCAO}, paga em partes, no início de cada bloco do contrato.`);
 });
 
 test("P2: a pergunta da garantia nas páginas de cidade diz a regra; o guia da caução também", () => {
@@ -157,5 +159,28 @@ test("P2 (assistente): a resposta sobre a taxa do morador não diz que a cauçã
   assert.ok(r, "a pergunta inquilino-paga continua");
   assert.doesNotMatch(r!.resposta, CAUCAO_COMBINADA);
   assert.match(r!.resposta, /O valor mensal e a caução não passam pela plataforma\.$/);
-  // A leitura de CAUCAO_REGRA_PUBLICA aqui choca com a trava do chat (ordem f581c899: sem "50%" nas fontes): Dúvida no PR.
+});
+
+/* ORDEM-DUET-1826, decisão 3: o assistente ganha a regra pública, mas só pela constante. */
+test("P2 (assistente): a resposta da caução diz a regra por REGRA_CAUCAO, paga em partes, no início de cada bloco", async () => {
+  const { FAQ } = (await import("./atendimento/faq.ts")) as unknown as { FAQ: { id: string; resposta: string }[] };
+  const c = FAQ.find((q) => q.id === "caucao");
+  assert.ok(c, "a pergunta da caução continua");
+  assert.equal(c!.resposta, `A caução é de ${REGRA_CAUCAO}, paga direto ao proprietário, em partes, no início de cada bloco do contrato.`);
+  assert.match(ler("lib/atendimento/faq.ts"), /resposta: `A caução é de \$\{REGRA_CAUCAO\}, paga direto ao proprietário, em partes, no início de cada bloco do contrato\.`/);
+});
+
+/* ORDEM-DUET-1826, decisão 2: o caso do teto — um contrato que chega ao teto antes do último bloco não cobra caução no bloco seguinte. */
+test("P2 (teto): chegado o teto antes do último bloco, o bloco seguinte não cobra caução — e o texto 1 diz 'até chegar a esse teto'", async () => {
+  const { caucaoDoBloco } = await import("./contrato-blocos.ts");
+  const aluguel = 2000;
+  const teto = aluguel * REGRAS_CONTRATO.caucaoMaxAlugueis; // 6.000
+  const bloco = aluguel * 4; // blocos de 4 meses: 50% = 4.000
+  const b1 = caucaoDoBloco(bloco, aluguel, 0);
+  const b2 = caucaoDoBloco(bloco, aluguel, b1);
+  const b3 = caucaoDoBloco(bloco, aluguel, b1 + b2);
+  assert.deepEqual([b1, b2, b3], [4000, 2000, 0]);
+  assert.equal(b1 + b2, teto, "o teto chega no 2.º de 3 blocos");
+  assert.equal(b3, 0, "o bloco seguinte ao teto não cobra caução");
+  assert.match(String(f.CAUCAO_REGRA_PUBLICA), /no início de cada bloco do contrato, até chegar a esse teto\./);
 });
