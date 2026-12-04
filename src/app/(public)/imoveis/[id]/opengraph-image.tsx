@@ -99,7 +99,7 @@ export default async function OG({ params }: { params: Promise<{ id: string }> }
               display: "flex",
               flexDirection: "column",
               alignSelf: "stretch",
-              color: "#0A0A0A",
+              color: "#FACC15",
               background: "#FACC15",
               fontSize: 56,
               fontWeight: 800,
