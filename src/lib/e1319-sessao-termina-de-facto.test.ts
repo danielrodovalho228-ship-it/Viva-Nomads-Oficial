@@ -11,6 +11,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { apagarCookiesDaSessao, cookiesDaSessao, terminarSessaoPorTempo, tokenDosCookies } from "./sessao/terminar-sessao.ts";
 import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
+import { limparChavesLocais } from "./local-keys.ts";
 
 const ler = (p: string) => fonteSemComentarios(readFileSync(join(process.cwd(), p), "utf8"));
 const CHAVE = "sb-abcdefgh-auth-token";
@@ -152,4 +153,59 @@ test("a saída de facto usa o escopo das 24h (local), nunca o global", () => {
   const f = ler("src/lib/sessao/terminar-sessao.ts");
   assert.match(f, /signOut\(\{ scope: ESCOPO_EXPIRACAO_24H \}\)/);
   assert.doesNotMatch(f, /"global"/);
+});
+
+// ── S5: sem armazenamento a saída não pára a meio (achado da Pista 3, ORDEM-DUET-1855) ──
+function armazenamento(inicial: Record<string, string>) {
+  const m = new Map(Object.entries(inicial));
+  return {
+    m,
+    get length() {
+      return m.size;
+    },
+    key: (i: number) => [...m.keys()][i] ?? null,
+    removeItem: (k: string) => void m.delete(k),
+  };
+}
+
+function comJanela(janela: object, f: () => void) {
+  const g = globalThis as { window?: unknown };
+  const antes = g.window;
+  g.window = janela;
+  try {
+    f();
+  } finally {
+    g.window = antes;
+  }
+}
+
+test("S5: com o sessionStorage negado, a limpeza das chaves locais não rebenta e limpa o localStorage", () => {
+  const local = armazenamento({ "vivanomads-novo-draft:u": "x", outro: "y" });
+  const janela = {
+    localStorage: local,
+    get sessionStorage(): never {
+      throw new DOMException("bloqueado", "SecurityError");
+    },
+  };
+  comJanela(janela, () => assert.doesNotThrow(() => limparChavesLocais()));
+  assert.deepEqual([...local.m.keys()], ["outro"], "o localStorage limpou-se na mesma");
+});
+
+test("S5: com os dois armazenamentos negados, a limpeza não rebenta", () => {
+  const janela = {
+    get localStorage(): never {
+      throw new DOMException("bloqueado", "SecurityError");
+    },
+    get sessionStorage(): never {
+      throw new DOMException("bloqueado", "SecurityError");
+    },
+  };
+  comJanela(janela, () => assert.doesNotThrow(() => limparChavesLocais()));
+});
+
+test("S5 (ligação): o signOut do Supabase não depende da limpeza das chaves (a saída de facto vem antes da store)", () => {
+  const vigia = ler("src/components/auth-provider.tsx");
+  const funcao = vigia.slice(vigia.indexOf("function sairPorTempo"));
+  assert.ok(funcao.indexOf("await terminarSessaoPorTempo(") < funcao.indexOf("useAuthStore.getState().signOut()"));
+  assert.doesNotMatch(ler("src/lib/sessao/terminar-sessao.ts"), /limparChavesLocais|useAuthStore/, "a saída de facto não passa pela store");
 });
