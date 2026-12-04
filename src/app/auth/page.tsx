@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Mail, Lock, Globe, Loader2, CheckCircle2, Eye, EyeOff, ArrowLeft } from "lucide-react";
+import { Mail, Lock, Loader2, CheckCircle2, Eye, EyeOff, ArrowLeft } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { Button } from "@/components/ui/button";
 import { BrandImage } from "@/components/brand-image";
@@ -16,7 +16,7 @@ import type { UserRole } from "@/lib/types";
 import { safeInternalPath } from "@/lib/safe-redirect";
 import { ATRIBUTOS_EMAIL, limparEmail } from "@/lib/login-celular";
 import { LOGIN_APPLE_ATIVO, LOGIN_GOOGLE_ATIVO } from "@/lib/flags";
-import { avisoDaEntradaSocial, avisoEmailDoProvedor, nomeDoProvedor } from "@/lib/auth/entrada-social";
+import { avisoDaEntradaSocial, avisoEmailDoProvedor, enderecoDaVoltaSocial, nomeDoProvedor } from "@/lib/auth/entrada-social";
 import { cadastroEstaAberto } from "./cadastro-aberto";
 import { useModoApp } from "@/lib/use-native";
 import { CAMINHO_DA_ENTRADA_POR_CODIGO, registrarEvento } from "@/lib/eventos/registrar";
@@ -25,11 +25,11 @@ import { MSG_CAPTCHA_PENDENTE, comCaptcha, podeEnviar } from "@/lib/seguranca/ca
 import { LoginPorCodigo } from "@/components/auth/login-por-codigo";
 import { MSG_RECUPERACAO_CODIGO_ENVIADO, MSG_RECUPERACAO_ENVIADA } from "@/lib/seguranca/codigo-acesso";
 import { CHAVE_CODIGO_TELA, guardarCodigoTela } from "@/lib/auth/recuperar-codigo";
-import { BotaoApple } from "@/components/auth/botao-apple";
+import { BlocoSocial } from "@/components/auth/bloco-social";
 import { provedoresSociais } from "@/lib/auth/provedores-sociais";
 import { chaveFalhas, exigeCaptchaPorFalhas, lerFalhas, segundosRestantes } from "@/lib/seguranca/tentativas-login";
-import { destinoDepoisDaEntrada, motivoDaEntrada } from "@/lib/auth/entrada";
-import { CARTAO_FORMULARIO_PORTA, FUNDO_FORMULARIO_PORTA, PRIMARIO_PORTA, VEU_BASE_PORTA, VEU_TOPO_PORTA } from "@/lib/auth/porta-visual";
+import { destinoDepoisDaEntrada, motivoDaEntradaComDestino } from "@/lib/auth/entrada";
+import { CARTAO_FORMULARIO_PORTA, FOTO_DA_PORTA, FUNDO_FORMULARIO_PORTA, FUNDO_FORMULARIO_PORTA_COMPUTADOR, PRIMARIO_PORTA, VEU_BASE_PORTA, VEU_TOPO_PORTA } from "@/lib/auth/porta-visual";
 
 /**
  * Prompt 49 — entrada única: "entrada" (e-mail + código; entra E cria conta) é a tela padrão. "senha" é o
@@ -93,7 +93,7 @@ export default function AuthPage() {
     const social = avisoDaEntradaSocial(params.get("social"), params.get("provedor"));
     if (social) setError(social);
     if (params.get("senha") === "1") setMode("senha");
-    setMotivo(motivoDaEntrada(params.get("motivo")));
+    setMotivo(motivoDaEntradaComDestino(params.get("motivo"), params.get("redirect")));
     const ref = params.get("ref")?.trim().slice(0, 40);
     if (ref) setIndicacao(ref);
   }, []);
@@ -197,7 +197,7 @@ export default function AuthPage() {
       return;
     }
     if (!noApp) {
-      await supabase.auth.signInWithOAuth({ provider: provedor, options: { redirectTo: `${SITE_URL}/auth/callback` } });
+      await supabase.auth.signInWithOAuth({ provider: provedor, options: { redirectTo: enderecoDaVoltaSocial(SITE_URL, new URLSearchParams(window.location.search).get("redirect")) } });
       return;
     }
     // Ramo do aplicativo: DESLIGADO até à fase do app (ORDEM-DUET-1766, dúvida 1). No app não há botão social
@@ -399,10 +399,10 @@ export default function AuthPage() {
     <div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
       {/* Lado da marca — foto distinta para login e cadastro (plano C1/C2) */}
       <div className="relative hidden overflow-hidden lg:block">
-        {/* Fase 2.3 — imagem lateral serena (vertical), só em >= 1024px. */}
+        {/* E1311 (ORDEM-DUET-1775): a sala do acervo, sem pessoas; a metade esquerda só em >= 1024px. */}
         <BrandImage
-          src="/media/auth-lateral.webp"
-          alt="Pessoa relaxando junto à janela em um imóvel mobiliado e tranquilo"
+          src={FOTO_DA_PORTA.src}
+          alt={FOTO_DA_PORTA.alt}
           rounded="rounded-none"
           sizes="50vw"
           priority
@@ -429,14 +429,14 @@ export default function AuthPage() {
         </div>
       </div>
 
-      {/* Formulário: fundo quente e o formulário num cartão (sem o branco vazio). */}
-      <div className={`flex min-w-0 items-center justify-center px-4 py-8 sm:p-12 ${FUNDO_FORMULARIO_PORTA}`} data-testid="porta-formulario">
+      {/* Formulário: no telemóvel, fundo clean com o formulário num cartão; no computador, branco liso sem cartão (V1-M2). */}
+      <div className={`flex min-w-0 items-center justify-center px-4 py-2 sm:p-12 ${FUNDO_FORMULARIO_PORTA} ${FUNDO_FORMULARIO_PORTA_COMPUTADOR}`} data-testid="porta-formulario">
         <div className="w-full max-w-md">
-          <div className="mb-6 flex justify-center lg:hidden">
+          <div className="mb-1 flex justify-center lg:hidden">
             <Logo href="/" />
           </div>
           {/* E176 (PUBLICO-A): a porta tem saída rotulada — volta ao site (além do logo clicável). */}
-          <Link href="/" className="mb-3 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-forest hover:underline" data-testid="auth-voltar-site">
+          <Link href="/" className="mb-1 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-forest hover:underline lg:mb-3" data-testid="auth-voltar-site">
             <span aria-hidden>‹</span> Voltar ao site
           </Link>
           <div className={CARTAO_FORMULARIO_PORTA} data-testid="porta-cartao">
@@ -458,40 +458,27 @@ export default function AuthPage() {
                   if (u.novo) registrarEvento("concluir_cadastro", { caminho: CAMINHO_DA_ENTRADA_POR_CODIGO });
                   entrou(u, destinoDepoisDaEntrada(postAuthTarget(), u.novo));
                 }}
+                /* Login social só com o provedor ativado no Supabase (flags desligadas por padrão) e nunca no aplicativo. */
+                sociaisDesenhados={sociais}
+                sociais={
+                  <BlocoSocial
+                    sociais={sociais}
+                    ocupado={loading}
+                    aoEscolher={(p) => handleSocial(p)}
+                    avisoGoogle={avisoEmailDoProvedor(nomeDoProvedor("google"), cadastroAberto)}
+                  />
+                }
+                foto={
+                  <BrandImage src={FOTO_DA_PORTA.src} alt={FOTO_DA_PORTA.alt} rounded="rounded-xl" sizes="(min-width: 1024px) 1px, 100vw" treat={false} className="h-full w-full" />
+                }
               />
-              {/* Login social só com o provedor ativado no Supabase (flags desligadas por padrão) e nunca no aplicativo. */}
-              {sociais.length > 0 && (
-                <>
-                  <div className="my-6 flex items-center gap-3 text-xs text-muted">
-                    <span className="h-px flex-1 bg-sage-200" /> ou{" "}
-                    <span className="h-px flex-1 bg-sage-200" />
-                  </div>
-                  <div className="space-y-3">
-                    {/* LOGIN-APPLE: a Apple vem primeiro e só com LOGIN_APPLE_ATIVO; com a flag desligada, só o Google, como antes. */}
-                    {sociais.map((p) =>
-                      p === "apple" ? (
-                        <BotaoApple key={p} disabled={loading} onClick={() => handleSocial("apple")} />
-                      ) : (
-                        <Button key={p} variant="outline" className="w-full" type="button" disabled={loading} onClick={() => handleSocial("google")}>
-                          <Globe className="h-4 w-4" /> Continuar com Google
-                        </Button>
-                      )
-                    )}
-                  </div>
-                  {sociais.includes("google") && (
-                    <p data-testid="aviso-email-google" className="mt-3 text-center text-xs text-muted">
-                      {avisoEmailDoProvedor(nomeDoProvedor("google"), cadastroAberto)}
-                    </p>
-                  )}
-                </>
-              )}
               {error && (
                 <p role="alert" data-testid="auth-erro" className="mt-4 text-sm text-red-600">
                   {error}
                 </p>
               )}
               {/* Terciário: o fluxo antigo de senha (contas que já têm senha). */}
-              <div className="mt-6 text-center">
+              <div className="mt-1 text-center lg:mt-6">
                 <button type="button" data-testid="entrar-com-senha" onClick={() => switchMode("senha")} className="inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-4 hover:text-ink">
                   Entrar com senha
                 </button>

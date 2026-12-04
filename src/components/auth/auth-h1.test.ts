@@ -15,7 +15,8 @@ test("o título do formulário é o h1 em todas as larguras", () => {
   const auth = ler("src/app/auth/page.tsx");
   assert.match(auth, /<h1 className="mt-6 font-title text-2xl font-semibold text-ink">Entrar com senha<\/h1>/);
   assert.match(auth, /<h1 className="mt-6 font-title text-2xl font-semibold text-ink">Recuperar senha<\/h1>/);
-  assert.match(ler("src/components/auth/login-por-codigo.tsx"), /<h1 className="mt-6 font-title text-2xl font-semibold text-ink">\{enviado \? "Digite o código" : "Entre ou crie sua conta"\}<\/h1>/);
+  // E1314 (ORDEM-DUET-1814): margens compactas só no telemóvel; do lg para cima o mt-6 de sempre (asserção alterada, declarada).
+  assert.match(ler("src/components/auth/login-por-codigo.tsx"), /<h1 className="mt-2 font-title text-2xl font-semibold text-ink first:mt-0 lg:mt-6 lg:first:mt-6">\{enviado \? "Digite o código" : "Entre ou crie sua conta"\}<\/h1>/);
 });
 
 test("o cartaz da foto (só no computador) não tem h1 — a frase é texto, com o mesmo desenho", () => {

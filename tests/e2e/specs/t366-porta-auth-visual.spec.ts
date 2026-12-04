@@ -6,7 +6,9 @@ import { test, expect, type Page } from "@playwright/test";
  *   1. a foto da esquerda sem o véu escuro por cima de tudo: só degradês no topo e na base, e o título branco legível;
  *   2. o primário na família do verde da casa em todos os estados: habilitado (verde da marca), esperando (o mesmo verde
  *      a 75%, nunca o sálvia lavado do opacity-50) e carregando (verde cheio) — também na tela do código;
- *   3. o formulário num cartão branco sobre o fundo areia, com o logo em cima no celular;
+ *   3. o formulário num cartão branco sobre o fundo areia, com o logo em cima no celular; no computador, desde o E1311
+ *      (ORDEM-DUET-1796 V1-M2 e ORDEM-DUET-1832, decisão do coordenador pelo mockup aprovado), o formulário fica sobre
+ *      branco liso, sem cartão. Esta exceção vale só para a tela de entrada;
  *   prints a 390 e 1280 (FASE=antes|depois). Nenhum texto, campo ou fluxo muda (os mesmos textos estão na tela).
  */
 const SAIDA = "tests/laboratorio/saida";
@@ -48,7 +50,9 @@ for (const w of [1280, 390]) {
       const cartao = page.getByTestId("porta-cartao");
       await expect(cartao).toBeVisible();
       expect(await cartao.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
-      expect(await page.getByTestId("porta-formulario").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(247, 247, 247)"); // E166: clean (antes, areia)
+      // E166: clean (antes, areia) no telemóvel; E1311 (ORDEM-DUET-1832): branco liso no computador, como no mockup.
+      const fundoFormulario = w >= 1024 ? "rgb(255, 255, 255)" : "rgb(247, 247, 247)";
+      expect(await page.getByTestId("porta-formulario").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(fundoFormulario);
       expect(await cartao.evaluate((el) => getComputedStyle(el).boxShadow)).toBe("none");
 
       // 2. Estados do primário.
