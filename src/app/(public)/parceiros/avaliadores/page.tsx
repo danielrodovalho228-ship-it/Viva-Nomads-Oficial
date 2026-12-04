@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/seo/json-ld";
 import { trilha } from "@/lib/seo/estruturados";
 import { SITE_URL } from "@/lib/site";
+import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { BrandImage } from "@/components/brand-image";
@@ -11,7 +12,8 @@ import { ROTA_RECRUTAMENTO } from "@/lib/vistoria/entrada";
 import { FRASE_DONO_PAGA_AVALIACAO } from "@/lib/vistoria/regras";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { tabelaPublicaDePrecos } from "@/lib/vistoria/servidor";
-import { quadrosPublicosDePreco, reaisCurtos, tituloValoresDeReferencia } from "@/lib/vistoria/vitrine-avaliadores";
+import { perfilDeExemplo, quadrosPublicosDePreco, reaisCurtos, tituloValoresDeReferencia } from "@/lib/vistoria/vitrine-avaliadores";
+import { fontesDaVitrine } from "@/lib/vistoria/vitrine-servidor";
 import { grafiaConhecida } from "@/lib/cidades";
 
 /*
@@ -61,6 +63,8 @@ export default async function AvaliadoresRecrutamentoPage() {
   const admin = createAdminClient();
   const quadros = admin ? quadrosPublicosDePreco(await tabelaPublicaDePrecos(admin), new Date(), grafiaConhecida, avisarCidadeSemGrafia) : [];
   const comPrecos = quadros.length > 0;
+  // A6: um perfil publicado, pela regra de visibilidade da vitrine. Leitura que falha: sem ligação (nunca um número à mão).
+  const exemplo = admin ? await fontesDaVitrine(admin).then(perfilDeExemplo).catch(() => null) : null;
   return (
     <div data-testid="recrutamento-avaliador">
       <JsonLd dados={trilha(SITE_URL, [{ nome: "Parceiros", caminho: "/parceiros" }, { nome: "Avaliadores credenciados", caminho: ROTA_RECRUTAMENTO }])} />
@@ -98,6 +102,14 @@ export default async function AvaliadoresRecrutamentoPage() {
               </li>
             ))}
           </ol>
+          {/* A6 (PROPOSTA DE TEXTO): como fica o perfil público de um avaliador da rede. Link de texto — o único botão cheio é o do topo. */}
+          {exemplo && (
+            <p className="mt-6 text-center" data-testid="recrutamento-perfil-exemplo">
+              <Link href={`/avaliadores/${exemplo}`} className="inline-flex min-h-11 items-center gap-2 font-semibold text-forest underline underline-offset-4">
+                Veja como é o perfil público de um avaliador <ArrowRight className="h-4 w-4" aria-hidden />
+              </Link>
+            </p>
+          )}
         </div>
       </section>
 

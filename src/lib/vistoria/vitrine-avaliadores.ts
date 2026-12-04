@@ -77,6 +77,14 @@ export function rostoDoAvaliador(nome: string, fotoUrl: string | null | undefine
   return { tipo: "iniciais", texto: t === "?" ? "AV" : t };
 }
 
+/**
+ * A6: o perfil que a página de credenciamento mostra como exemplo — o primeiro publicado (as fontes da vitrine, já pela
+ * regra de quem pode estar em público) que não é conta de teste, pela ordem do número. Sem nenhum: null (sem ligação).
+ */
+export function perfilDeExemplo(fontes: readonly FonteAvaliador[]): string | null {
+  return fontes.filter((f) => !f.contaTeste).map((f) => f.numero).sort()[0] ?? null;
+}
+
 export interface FonteAvaliador {
   numero: string;
   nome: string;
@@ -216,7 +224,8 @@ export function novoNaViva(avaliacoesFeitas: number, notaConduta: number | null)
 
 export const TITULO_PERFIL = "Perfil do Avaliador";
 export const TITULO_NOVO_NA_VIVA = "Novo na Viva";
-export const TEXTO_NOVO_NA_VIVA = "Este avaliador ainda não tem avaliações — seja o primeiro a contratar.";
+// A6 (coordenador 03/12): enquanto a contratação de avaliações não abre, o perfil não convida a contratar. PROPOSTA DE TEXTO.
+export const TEXTO_NOVO_NA_VIVA = "Este avaliador ainda não tem avaliações.";
 export const TITULO_QUADRO_PRECO = "Preço da avaliação";
 export const TEXTO_IDENTIDADE_VERIFICADA = "Identidade verificada pela Viva";
 /** E1099 (ORDEM-DUET-458 §2): o "Sobre" do perfil — texto do próprio avaliador, opcional (0355: até 600 caracteres). */
