@@ -79,7 +79,6 @@ export function apagarCookiesDaSessao(doc: DocumentoComCookies = documentoDaPagi
 export async function terminarSessaoPorTempo(auth: AuthParaSaida, doc: DocumentoComCookies = documentoDaPagina()): Promise<void> {
   const token = tokenDosCookies(doc.cookie);
   // 1. local, sem rede — e espera-se
-  apagarCookiesDaSessao(doc);
   const { error } = await auth.signOut({ scope: ESCOPO_EXPIRACAO_24H });
   if (error) throw error;
   // 2. o servidor do Auth, sem bloquear
