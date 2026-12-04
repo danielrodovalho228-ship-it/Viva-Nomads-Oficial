@@ -77,7 +77,7 @@ export async function semear({ porto, senha, excecoes, log = () => undefined }) 
  * recusa (os envios simulados nunca podem ficar à vista de quem tiver o endereço).
  * @param {{ getBucket: (n: string) => Promise<{ data: { public?: boolean } | null }>, createBucket: (n: string, o: { public: boolean }) => Promise<{ error: { message?: string } | null }> }} storage
  */
-export async function garantirCaixaCom(storage) {
+export async function garantirCaixaCom(storage, log = console.log) {
   const { data } = await storage.getBucket("lab-caixa");
   if (data) {
     if (data.public) throw new Error("o bucket lab-caixa existe e é público: torne-o privado no painel do Supabase (a semente não o muda sozinha)");
@@ -85,7 +85,9 @@ export async function garantirCaixaCom(storage) {
   }
   const { error } = await storage.createBucket("lab-caixa", { public: false });
   if (error) throw new Error(`criar a caixa lab-caixa: ${error.message ?? error}`);
-  console.log("✓ caixa simulada criada (bucket privado lab-caixa)");
+  // E1305: pelo registo recebido (a linha de comando fica com o console.log); um teste passa o seu e o stdout do filho do
+  // node --test fica só com o protocolo.
+  log("✓ caixa simulada criada (bucket privado lab-caixa)");
 }
 
 /** O porto real: o cliente de serviço do projeto de testes. Exportado para a trava F-P (ORDEM-DUET 1581) o correr com

@@ -250,10 +250,15 @@ test("F-X5 — garantirCaixaCom: cria o lab-caixa com public: false; não recria
     getBucket: async (nome: string) => (chamadas.push(["get", nome]), { data: existente ? { name: nome, ...existente } : null, error: existente ? null : { message: "not found" } }),
     createBucket: async (nome: string, op: unknown) => (chamadas.push(["create", nome, op]), { data: { name: nome }, error: null }),
   });
-  await garantirCaixaCom(storage(null));
+  // E1305: a linha "✓ caixa simulada criada" vai pelo registo que se passa (a linha de comando passa o console.log);
+  // escrita directa no stdout do filho do node --test baralhava o protocolo do executor no Node 22.
+  const linhas: string[] = [];
+  await garantirCaixaCom(storage(null), (s: string) => linhas.push(s));
   assert.deepEqual(chamadas.at(-1), ["create", "lab-caixa", { public: false }]);
+  assert.deepEqual(linhas, ["✓ caixa simulada criada (bucket privado lab-caixa)"]);
   chamadas.length = 0;
-  await garantirCaixaCom(storage({ public: false }));
+  await garantirCaixaCom(storage({ public: false }), (s: string) => linhas.push(s));
+  assert.equal(linhas.length, 1, "não recria, não anuncia");
   assert.ok(!chamadas.some((c) => (c as unknown[])[0] === "create"), "não recria");
   await assert.rejects(garantirCaixaCom(storage({ public: true })), /público/);
   // O porto real usa esta função (e nada mais) para a caixa.
