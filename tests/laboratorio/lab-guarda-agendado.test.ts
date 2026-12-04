@@ -28,7 +28,8 @@ const agora = new Date("2026-11-19T16:35:30Z");
 // concluídas que cobriam passam a ser verdes — o que o A2 exige para cobrir. A decisão das travas antigas não muda.
 const SHA = "aaaaaaaaa";
 const corrida = (id: number, criada: string, status = "completed", conclusao: string | null = "success", sha = SHA) => ({ id, created_at: criada, status, conclusion: conclusao, head_sha: sha });
-const decidirGuarda = (o: Parameters<typeof decidirGuardaReal>[0]) => decidirGuardaReal({ estaSha: SHA, ...o });
+const decidirGuarda = (o: { evento: string; estaCorrida: number; corridas: unknown[]; agora: Date; jobs?: Record<string, unknown> }) =>
+  decidirGuardaReal({ estaSha: SHA, ...o });
 // E1278 (massa alterada, declarada): os jobs de cada candidata, como a API os devolve. "correu" = o construir não saltou.
 const CONSTRUIR = "construir (build único e listagem)";
 const correu = (conclusao: string | null = "success") => [{ name: "guarda (agendada duplicada?)", conclusion: "success" }, { name: CONSTRUIR, conclusion: conclusao }];

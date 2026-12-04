@@ -22,7 +22,8 @@ import { decidirGuarda as decidirGuardaReal } from "../../scripts/lab/guarda-dup
 const agora = new Date("2026-12-01T16:00:00Z");
 const SHA = "aaaaaaaaa";
 const corrida = (id: number, criada: string, status = "completed", conclusion: string | null = "success") => ({ id, created_at: criada, status, conclusion, head_sha: SHA });
-const decidirGuarda = (o: Parameters<typeof decidirGuardaReal>[0]) => decidirGuardaReal({ estaSha: SHA, ...o });
+const decidirGuarda = (o: { evento: string; estaCorrida: number; corridas: unknown[]; agora: Date; jobs?: Record<string, unknown> }) =>
+  decidirGuardaReal({ estaSha: SHA, ...o });
 // O nome de hoje do job de construir (ORDEM-DUET 1617: a forma não se prende; uma mudança de nome falha para o lado de correr).
 const NOME_CONSTRUIR = "construir (build único e listagem)";
 
