@@ -3,12 +3,12 @@ import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo
 import { noPasso } from "../fixtures/cadastro";
 
 /*
-  T2239 — P1 (PR 4319): "Pedir ajuda para publicar" de /para-proprietarios leva ao Passo 1 do cadastro com o formulário
+  T2252 — P1 (PR 4319): "Pedir ajuda para publicar" de /para-proprietarios leva ao Passo 1 do cadastro com o formulário
   "Publicamos para você" aberto e à vista (a tela rola até ele), sem as telas de qualificação. Sem o sinal ajuda=1, o
   formulário segue fechado. Fecho da Pista 3 (fugas B3 fecha depois de montar, B4 sem rolagem, B5 caixa escondida,
   B6 botão de volta ao cadastro solto). 390 px, logado com um dono de teste.
 */
-test.describe("T2239 — P1: pedir ajuda abre o formulário no Passo 1", () => {
+test.describe("T2252 — P1: pedir ajuda abre o formulário no Passo 1", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (contas de teste).");
   test.describe.configure({ mode: "serial" });
   test.setTimeout(120_000);
