@@ -113,8 +113,8 @@ export function camposDosMeusDados(input: {
   const nome = validarNome(input.fullName);
   if (!nome.ok) return nome;
   const valor: { full_name: string; phone?: string | null; linkedin_url?: string | null; motivo_estadia?: string | null } = { full_name: nome.valor };
-  if (input.phone !== undefined) {
-    const tel = normalizarTelefone(input.phone);
+  {
+    const tel = normalizarTelefone(input.phone ?? "");
     if (!tel.ok) return tel;
     valor.phone = tel.valor;
   }
