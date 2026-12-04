@@ -6,6 +6,7 @@
 
 import { calcularTudoIncluido, type CamposTotalMes } from "../precos.ts";
 import { PRECOS_VISIVEL } from "../../config/precos-visivel.ts";
+import { REGRA_CAUCAO } from "../caucao-regra.ts";
 
 export interface AnuncioParaSchema extends Partial<Omit<CamposTotalMes, "monthlyPrice">> {
   id: string;
@@ -93,7 +94,7 @@ export function perguntasCidade(cidade: string, precosVisivel: boolean = PRECOS_
     {
       pergunta: "Como funciona a garantia?",
       resposta:
-        "A garantia é a Caução, combinada entre as partes no contrato. A Viva Nomads não recebe nem guarda o dinheiro de ninguém.",
+        `A garantia é a caução, de ${REGRA_CAUCAO}, paga direto ao proprietário. A Viva Nomads não recebe nem guarda a caução.`,
     },
     {
       pergunta: "Vejo o endereço completo antes de fechar?",

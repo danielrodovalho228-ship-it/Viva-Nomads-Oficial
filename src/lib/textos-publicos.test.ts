@@ -66,7 +66,9 @@ test("#74: /como-funciona sem seguradora parceira nem seguro-fiança; garantia �
   const t = ler("src/app/(public)/como-funciona/page.tsx");
   assert.doesNotMatch(t, /seguradora parceira/i);
   assert.doesNotMatch(t, /seguro-fian/i);
-  assert.match(t, /Combinada entre proprietário e morador\. A Viva não é garantidora\./);
+  // ORDEM-1786 P2: a caução é FIXA — sai "Combinada", entra a regra (CAUCAO_REGRA_PUBLICA).
+  assert.match(t, /\$\{CAUCAO_FRASE\} \$\{CAUCAO_REGRA_PUBLICA\} A Viva não é garantidora\./);
+  assert.doesNotMatch(t, /Combinada entre/);
 });
 
 test("#79: /seguranca com description ≤ 155 e BreadcrumbList nas 4 páginas, sem AggregateRating", () => {

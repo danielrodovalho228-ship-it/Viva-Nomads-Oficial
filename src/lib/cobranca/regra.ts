@@ -297,6 +297,13 @@ export const TEXTO_REGRA_UNICA =
 
 export const TEXTO_REGRA_CURTO = TEXTO_REGRA_UNICA;
 
+/**
+ * ORDEM-DUET-1786 (P3): QUANDO a taxa de serviço é cobrada, dito ao público — uma vez, no fechamento do contrato (a regra
+ * de comissaoContrato em contrato-blocos.ts; cada renovação é um novo fechamento). A forma de pagamento por parcela
+ * (E647, momentoDaTaxa) está atrás de FORMA_PAGAMENTO_DONO_ATIVA, desligada, e não entra aqui.
+ */
+export const MOMENTO_DA_TAXA_PUBLICO = "cobrada uma vez, no fechamento do contrato";
+
 /** Meta description de /precos (≤155 caracteres; ordem 218c62ad, #153). */
 export const DESCRICAO_PRECOS =
   `Anunciar é grátis. A Viva cobra ${TAXA_MAIOR_TEXTO} do contrato fechado, menor com mais imóveis (até ${TAXA_MENOR_TEXTO}). Sem mensalidade. Para imóveis mobiliados.`;

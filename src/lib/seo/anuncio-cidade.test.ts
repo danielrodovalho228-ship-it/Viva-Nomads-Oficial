@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { DESCRICAO_PRECO_MES, faqPageCidade, ofertaDoAnuncio, perguntasCidade } from "./anuncio-cidade.ts";
+import { semFraseDaCaucao } from "../varredura-texto.ts";
 
 const SITE = "https://vivanomads.com.br";
 const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
@@ -47,8 +48,10 @@ test("#9f68d9d3: FAQPage da cidade usa as perguntas da tela e respeita o vocabul
   assert.deepEqual(faq.mainEntity.map((q) => q.name), perguntasCidade("Uberlândia").map((p) => p.pergunta));
   const texto = JSON.stringify(faq);
   assert.match(texto, /30 a 180 dias/);
-  assert.match(texto, /Caução/);
-  assert.doesNotMatch(texto, /alugu|comiss|corretag|intermedia|vistoria|temporada|art\. ?48/i);
+  // ORDEM-DUET-1813 (texto 7): "caução" em minúscula na resposta da garantia.
+  assert.match(texto, /A garantia é a caução/);
+  // ORDEM-1786 P2: só a frase da regra fixa da caução (exceção nomeada E1119) sai antes da varredura.
+  assert.doesNotMatch(semFraseDaCaucao(texto), /alugu|comiss|corretag|intermedia|vistoria|temporada|art\. ?48/i);
 });
 
 test("a página da cidade e o JSON-LD do anúncio usam os construtores", () => {

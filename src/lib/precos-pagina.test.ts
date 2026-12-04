@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DESTAQUES_PRECOS, FRASES_REGRA, INCLUIDO_CONTRATO, OPCIONAIS_PRECOS, SUBTITULO_OPCIONAIS, cartoesCompare } from "./precos-pagina.ts";
 import { FAIXAS_COMISSAO_PADRAO, TAXA_COMISSAO_PADRAO, pctTexto } from "./cobranca/regra.ts";
-import { achadosNoTexto } from "./varredura-texto.ts";
+import { achadosNoTexto, semFraseDaCaucao } from "./varredura-texto.ts";
+import { REGRA_CAUCAO } from "./caucao-regra.ts";
 
 test("prompt 13: toda grade de caixas da página tem número PAR", () => {
   for (const [nome, n] of [
@@ -47,9 +48,11 @@ test("prompt 13: vocabulário (sem inquilino, locação, aluguel, comissão) e C
     ...cartoesCompare().filter((x) => x.id !== "viva" && x.id !== "airbnb").map((x) => x.regra),
   ];
   for (const t of textos) {
-    assert.doesNotMatch(t, /inquilin|loca[çc][ãa]o|aluguel|comiss[ãa]o/i, t);
+    // ORDEM-1786 P2: a regra fixa da caução (REGRA_CAUCAO) é a exceção nomeada E1119 para "aluguel".
+    assert.doesNotMatch(semFraseDaCaucao(t), /inquilin|loca[çc][ãa]o|aluguel|comiss[ãa]o/i, t);
     assert.deepEqual(achadosNoTexto(t, { vocabulario: true }), [], t);
   }
-  assert.match(SUBTITULO_OPCIONAIS, /entre proprietário e morador/);
+  assert.ok(SUBTITULO_OPCIONAIS.includes(REGRA_CAUCAO), "a caução do subtítulo é a regra fixa");
+  assert.doesNotMatch(SUBTITULO_OPCIONAIS, /combinad/i);
   assert.match(OPCIONAIS_PRECOS("FRASE-DA-CONSTANTE")[0].texto, /^FRASE-DA-CONSTANTE /);
 });
