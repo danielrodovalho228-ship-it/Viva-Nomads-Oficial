@@ -67,5 +67,5 @@ export function comboSocial(sociais: readonly ProvedorSocial[]): ComboSocial {
 }
 
 export function classeFotoCelular(sociais: readonly ProvedorSocial[]): string {
-  return `mb-2 hidden aspect-[16/10] w-full overflow-hidden rounded-xl lg:hidden ${TETO_E_LIMIAR[comboSocial(sociais)]}`;
+  return `mb-2 hidden aspect-[16/10] w-full overflow-hidden rounded-xl lg:hidden ${TETO_E_LIMIAR.google}`;
 }
