@@ -11,6 +11,11 @@ import { REGRA_CAUCAO } from "../caucao-regra.ts";
 import {
   OPCAO_JA_LIVRE,
   PERGUNTA_DISPONIBILIDADE,
+  DETALHE_FALTA_DISPONIBILIDADE,
+  FALTA_RESPOSTA_OPERACAO,
+  ROTULO_FALTA_CONSUMO,
+  ROTULO_FALTA_DISPONIBILIDADE,
+  ROTULO_FALTA_OPERACAO,
   ROTULO_USAR_SUGESTAO,
   TEXTO_CAUCAO_CADASTRO,
   aceitaSeguroParaGravar,
@@ -21,6 +26,7 @@ import {
   recusaDasRespostas,
   respostasAoAbrirRascunho,
   seloSeguroVisivel,
+  textoSugestaoConsumo,
   textoSugestaoPreco,
 } from "./nada-nasce-decidido.ts";
 import { fatosDoRascunho } from "./fatos-do-rascunho.ts";
@@ -45,6 +51,20 @@ test("textos: caução como informação, sugestão do preço, pergunta da dispo
   assert.equal(PERGUNTA_DISPONIBILIDADE, "A partir de quando o imóvel está livre?");
   assert.equal(OPCAO_JA_LIVRE, "Já está livre");
   assert.equal(ROTULO_USAR_SUGESTAO, "Usar a sugestão");
+});
+
+test("textos julgados pelo coordenador (ORDEM-DUET-1868): consumo, faltas, aviso do Passo 10, recusa do servidor", () => {
+  assert.equal(textoSugestaoConsumo(2, "R$ 220"), "Sugestão para imóveis com 2 quartos: R$ 220 por mês.");
+  assert.equal(textoSugestaoConsumo(1, "R$ 150"), "Sugestão para imóveis com 1 quarto: R$ 150 por mês.");
+  assert.equal(ROTULO_FALTA_DISPONIBILIDADE, "Quando o imóvel fica livre");
+  assert.equal(DETALHE_FALTA_DISPONIBILIDADE, "Escolha uma data ou “Já está livre”.");
+  assert.equal(ROTULO_FALTA_CONSUMO, "Estimativa de consumo");
+  assert.equal(ROTULO_FALTA_OPERACAO, "Quem opera o imóvel");
+  assert.equal(FALTA_RESPOSTA_OPERACAO, "Para publicar, diga quem opera este imóvel.");
+  const item = prontidaoAnuncio({ ...BASE, preco: 2900, disponibilidadeOk: false }).obrigatorios.find((i) => i.key === "disponibilidade");
+  assert.equal(item?.detalhe, DETALHE_FALTA_DISPONIBILIDADE);
+  assert.match(String(recusaDasRespostas({ jaPublicado: false, ownershipType: null, availableFrom: HOJE, utilitiesMode: "real" })), /^Ainda falta para publicar: Quem opera o imóvel\.$/);
+  assert.match(ler(`${NOVO}/etapa-preco.tsx`), /textoSugestaoConsumo\(Number\(p\.bedrooms\) \|\| 1, formatBRL\(p\.sugestaoConsumo\)\)/);
 });
 
 // ── Caução: a regra, não uma escolha ──
