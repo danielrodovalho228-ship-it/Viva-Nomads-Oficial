@@ -287,7 +287,7 @@ export function LoginPorCodigo({
       {!enviado ? (
         <>
         {sociais}
-        <form onSubmit={pedirCodigo} method="post" className="mt-2 space-y-2 lg:mt-6 lg:space-y-4">
+        <form onSubmit={pedirCodigo} method="post" className="mt-2 space-y-4 lg:mt-6 lg:space-y-4">
           <div>
             <label htmlFor="entrada-email" className="mb-1 block text-sm font-medium text-ink lg:mb-2" data-testid="rotulo-email">
               E-mail
