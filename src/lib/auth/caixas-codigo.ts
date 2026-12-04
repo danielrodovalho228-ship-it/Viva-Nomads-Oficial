@@ -14,8 +14,10 @@ export function caixaAtiva(codigo: string): number {
 }
 
 /**
- * ORDEM-DUET-1796 (V1-D2): os três estados de cada caixa, distintos mesmo sem foco — vazia (borda clara, fundo branco),
- * cheia (borda e fundo da marca, com o dígito) e ativa (onde cai o próximo dígito; com o foco no campo, o anel verde).
+ * ORDEM-DUET-1796 (V1-D2): os três estados de cada caixa — vazia (borda clara, fundo branco), cheia (borda e fundo da
+ * marca, com o dígito) e ativa (onde cai o próximo dígito). Sem foco, só a cheia se distingue: a ativa e a vazia são
+ * iguais. A ativa ganha a borda e o anel verdes com o foco no campo, que é o estado normal do passo do código
+ * (ORDEM-DUET-1807).
  */
 export type EstadoDaCaixa = "vazia" | "ativa" | "cheia";
 export function estadoDaCaixa(codigo: string, i: number): EstadoDaCaixa {

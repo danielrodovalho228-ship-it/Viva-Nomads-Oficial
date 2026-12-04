@@ -195,7 +195,7 @@ test("A4/P1 — os textos na redação ajustada do coordenador (ORDEM-DUET-1791)
 
 /* ORDEM-DUET-1796 — o lote da V1 da Pista 3 (13h23 UTC): D2, D3, M2, M6 e as pílulas. */
 
-test("V1-D2 — as caixas têm três estados distintos (vazia / ativa / cheia), mesmo sem foco", async () => {
+test("V1-D2 — as caixas têm três estados distintos (vazia / ativa / cheia); sem foco, só a cheia se distingue", async () => {
   const m = (await import("./caixas-codigo.ts")) as unknown as Record<string, unknown>;
   const estado = m.estadoDaCaixa as ((codigo: string, i: number) => string) | undefined;
   const classe = m.CLASSE_DA_CAIXA as Record<string, string> | undefined;
