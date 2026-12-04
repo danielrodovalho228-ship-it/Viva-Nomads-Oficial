@@ -38,7 +38,7 @@ export const TIPOS_AVISO: readonly { categoria: CategoriaComInterruptor; titulo:
 
 export const CANAIS_AVISO: readonly { canal: keyof CanaisAviso; titulo: string; texto: string }[] = [
   // E1310: o rótulo e a dica do E1161 (PR #4323), à letra — o interruptor grava notif_email, o mesmo que o notify() lê.
-  { canal: "email", titulo: "Avisos por e-mail", texto: DICA_EMAIL },
+  { canal: "email", titulo: "Avisos por e-mail", texto: "Mensagens, perguntas de interessados, lembretes e atualizações dos seus pedidos. Decisões, contrato, pagamentos e avisos de segurança chegam sempre por e-mail. Os avisos no app sempre aparecem." },
   { canal: "push", titulo: "Notificação no celular (push)", texto: "Receba notificações push no seu celular" },
   { canal: "whatsapp", titulo: "WhatsApp", texto: "Receba avisos e lembretes no WhatsApp" },
 ];
