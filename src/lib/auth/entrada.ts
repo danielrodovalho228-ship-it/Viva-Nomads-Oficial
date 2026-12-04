@@ -34,8 +34,8 @@ export function motivoDaEntrada(chave: string | null | undefined): string | null
   diz o que vem a seguir. Textos: PROPOSTA DE TEXTO (ao coordenador antes do merge). O ?motivo= explícito manda.
 */
 export const MOTIVOS_PELO_DESTINO = {
-  credenciamento: "Para pedir o credenciamento de avaliador, entre com seu e-mail. Depois do código, abre o pedido de credenciamento.",
-  ajudaParaPublicar: "Para pedir ajuda para publicar, entre com seu e-mail. Depois do código, abre o formulário “Publicamos para você”.",
+  credenciamento: "Para pedir o credenciamento de avaliador, entre na sua conta. Depois, você vai direto ao pedido de credenciamento.",
+  ajudaParaPublicar: "Para pedir ajuda para publicar, entre na sua conta. Depois, você vai direto ao formulário “Publicamos para você”.",
 } as const;
 
 function motivoPeloDestino(destino: string | null | undefined): string | null {

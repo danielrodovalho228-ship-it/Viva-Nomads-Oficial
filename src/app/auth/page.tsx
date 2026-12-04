@@ -16,7 +16,7 @@ import type { UserRole } from "@/lib/types";
 import { safeInternalPath } from "@/lib/safe-redirect";
 import { ATRIBUTOS_EMAIL, limparEmail } from "@/lib/login-celular";
 import { LOGIN_APPLE_ATIVO, LOGIN_GOOGLE_ATIVO } from "@/lib/flags";
-import { avisoDaEntradaSocial, avisoEmailDoProvedor, nomeDoProvedor } from "@/lib/auth/entrada-social";
+import { avisoDaEntradaSocial, avisoEmailDoProvedor, enderecoDaVoltaSocial, nomeDoProvedor } from "@/lib/auth/entrada-social";
 import { cadastroEstaAberto } from "./cadastro-aberto";
 import { useModoApp } from "@/lib/use-native";
 import { CAMINHO_DA_ENTRADA_POR_CODIGO, registrarEvento } from "@/lib/eventos/registrar";
@@ -197,7 +197,7 @@ export default function AuthPage() {
       return;
     }
     if (!noApp) {
-      await supabase.auth.signInWithOAuth({ provider: provedor, options: { redirectTo: `${SITE_URL}/auth/callback` } });
+      await supabase.auth.signInWithOAuth({ provider: provedor, options: { redirectTo: enderecoDaVoltaSocial(SITE_URL, new URLSearchParams(window.location.search).get("redirect")) } });
       return;
     }
     // Ramo do aplicativo: DESLIGADO até à fase do app (ORDEM-DUET-1766, dúvida 1). No app não há botão social

@@ -129,7 +129,7 @@ test("A4/P1 — a entrada diz o que vem a seguir pelo destino do botão", async 
   assert.equal(motivoDaEntradaComDestino(null, null), null);
   assert.equal(motivoDaEntradaComDestino(null, "https://mau.invalid/dashboard/parceiro/avaliacao"), null, "só caminho interno");
   assert.equal(motivoDaEntradaComDestino("pedido", "/dashboard/parceiro/avaliacao"), "Para enviar seu pedido, entre com seu e-mail.", "o ?motivo= explícito manda");
-  for (const t of Object.values(MOTIVOS_PELO_DESTINO)) assert.match(t, /entre com seu e-mail\./);
+  for (const t of Object.values(MOTIVOS_PELO_DESTINO)) assert.match(t, /entre na sua conta\. Depois, você vai direto ao /);
   const pagina = ler("src/app/auth/page.tsx");
   assert.match(pagina, /setMotivo\(motivoDaEntradaComDestino\(params\.get\("motivo"\), params\.get\("redirect"\)\)\);/);
 });
