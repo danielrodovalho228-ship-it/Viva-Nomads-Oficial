@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     description:
       "Imóveis mobiliados de 30 a 180 dias para o seu time, com contrato formal e recibo mensal da estadia para reembolso.",
     // E1297 (a), irmão: o openGraph do segmento substitui o da raiz por inteiro — sem `images`, a página partilhava sem imagem.
-    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Moradia mobiliada para equipes e empresas" }],
+    // images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Moradia mobiliada para equipes e empresas" }],
   },
 };
 
