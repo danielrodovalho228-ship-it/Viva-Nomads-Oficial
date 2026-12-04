@@ -25,7 +25,7 @@ export const VEU_BASE_PORTA = "max-w-md rounded-xl bg-night/65 p-6";
 export const FUNDO_FORMULARIO_PORTA = "bg-surface-2";
 export const CARTAO_FORMULARIO_PORTA = "rounded-xl border border-line bg-white p-6 sm:p-8 lg:rounded-none lg:border-0 lg:p-0";
 /** ORDEM-DUET-1796 (V1-M2): no computador, duas metades — o formulário centrado sobre branco liso, sem cartão nem borda. */
-export const FUNDO_FORMULARIO_PORTA_COMPUTADOR = "lg:bg-white";
+export const FUNDO_FORMULARIO_PORTA_COMPUTADOR = "";
 
 /**
  * E1311 (ORDEM-DUET-1775/1787) — a foto da porta: a sala do acervo, sem pessoas (public/media/README.md: "interior amplo
