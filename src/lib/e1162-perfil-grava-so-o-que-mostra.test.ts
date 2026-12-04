@@ -63,6 +63,10 @@ test("S2: a ação grava pela regra única, com o telefone opcional", () => {
   assert.match(corpo, /phone\?: string;/);
   assert.match(corpo, /camposDosMeusDados\(input\)/);
   assert.doesNotMatch(corpo, /phone: tel\.valor/, "o telefone não entra sempre no update");
+  // O que vai à base é exactamente o resultado da regra, sem campos postos à parte (mutante M3).
+  assert.match(corpo, /const update = campos\.valor;/);
+  assert.match(corpo, /\.from\("profiles"\)\.update\(update\)\.eq\("id", user\.id\)/);
+  assert.doesNotMatch(corpo, /update\.\w+\s*=/, "nada é acrescentado ao update depois da regra");
 });
 
 test("S3: a tela Dados continua a enviar o nome e o telefone (mostra os dois)", () => {
