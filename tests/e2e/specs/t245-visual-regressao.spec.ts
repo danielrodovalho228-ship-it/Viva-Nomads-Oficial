@@ -130,7 +130,8 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", () => {
         await print(page, `06-favoritos-${largura}`);
       });
 
-      test("07 /cidades/uberlandia", async ({ page }) => {
+      // ORDEM-DUET-1949: corre num processo próprio, ANTES do resto, no lab-crítico (a t190 refaz a página da cidade).
+      test("07 /cidades/uberlandia", { tag: ["@processo-proprio"] }, async ({ page }) => {
         await page.goto("/cidades/uberlandia", { waitUntil: "networkidle" });
         await print(page, `07-cidade-uberlandia-${largura}`);
       });
