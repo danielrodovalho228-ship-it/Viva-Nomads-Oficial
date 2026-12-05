@@ -53,15 +53,9 @@ function motivoPeloDestino(destino: string | null | undefined): string | null {
   return null;
 }
 
-/**
- * O porquê da entrada: o ?motivo= explícito; sem ele, o que o destino do botão diz.
- * E1295: o proxy põe ?motivo=anunciar em toda a rota do cadastro novo; quando o destino diz mais (a ajuda para
- * publicar), o destino ganha a esse "anunciar" genérico. Os outros motivos explícitos continuam a mandar.
- */
+/** O porquê da entrada: o ?motivo= explícito; sem ele, o que o destino do botão diz. */
 export function motivoDaEntradaComDestino(chave: string | null | undefined, destino: string | null | undefined): string | null {
-  const peloDestino = motivoPeloDestino(destino);
-  if (chave === "anunciar" && peloDestino) return peloDestino;
-  return motivoDaEntrada(chave) ?? peloDestino;
+  return motivoDaEntrada(chave) ?? motivoPeloDestino(destino);
 }
 
 /** Link para a entrada a partir de um momento de valor: diz o porquê e volta para a ação depois do código. */
