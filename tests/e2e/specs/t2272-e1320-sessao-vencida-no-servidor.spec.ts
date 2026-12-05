@@ -99,4 +99,17 @@ test.describe("T2272 — E1320 V9: o cookie de 25 horas, sem JavaScript, é recu
     expect(api, "a /api responde como sem sessão").toBe(401);
     await ctx.dispose();
   });
+
+  test("V9b (delta M19): numa página PÚBLICA, o cookie com 25 horas volta apagado na própria resposta (a página serve-se a um visitante)", async () => {
+    const velha = await envelhecer(await entrar());
+    const ctx = await pedidos.newContext({ baseURL: BASE, extraHTTPHeaders: { cookie: cabecalhoDoCookie(velha) } });
+    try {
+      const r = await ctx.get("/", { maxRedirects: 0 });
+      expect(r.status(), "a página pública abre").toBe(200);
+      const setCookie = r.headersArray().filter((h) => h.name.toLowerCase() === "set-cookie").map((h) => h.value).join("\n");
+      expect(setCookie, "os cookies da sessão saem na resposta da página pública").toMatch(new RegExp(`${NOME_COOKIE}[^=]*=;[^\\n]*(Max-Age=0|Expires=Thu, 01 Jan 1970)`, "i"));
+    } finally {
+      await ctx.dispose();
+    }
+  });
 });

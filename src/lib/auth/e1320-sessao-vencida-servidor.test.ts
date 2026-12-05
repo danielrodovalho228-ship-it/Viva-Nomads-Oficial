@@ -157,3 +157,49 @@ test("V8: proxy, cliente do servidor e vigia leem a mesma constante e a mesma fu
   assert.match(modulo, /export function relogioDoNavegadorVencido[^{]*\{[^}]*passouDoLimite\(/);
   assert.match(modulo, /export function sessaoVencida[^{]*\{[\s\S]*?passouDoLimite\(/);
 });
+
+// ── V10–V12: o caminho de recurso dos cookies (delta da mordida, ORDEM-DUET-1928: M14 e M19) ────────────────────────
+/** Uma resposta de mentira: regista os cookies que a resposta manda apagar. */
+function resposta() {
+  const apagados: string[] = [];
+  return { apagados, cookies: { delete: (nome: string) => void apagados.push(nome) } };
+}
+const PEDIDO = [
+  { name: "sb-abc-auth-token.0", value: "a" },
+  { name: "sb-abc-auth-token.1", value: "b" },
+  { name: "sb-abc-auth-token-code-verifier", value: "cv" },
+  { name: "vn-tela", value: "x" },
+];
+
+test("V10 (M19): apagarCookiesDaSessao tira da resposta TODOS os cookies da sessão (inteiro e pedaços) e só esses", async () => {
+  const { apagarCookiesDaSessao } = await import("./sessao-do-cookie.ts");
+  const r = resposta();
+  assert.equal(apagarCookiesDaSessao(PEDIDO, r), r, "devolve a mesma resposta");
+  assert.deepEqual(r.apagados, ["sb-abc-auth-token.0", "sb-abc-auth-token.1"]);
+  const inteiro = resposta();
+  apagarCookiesDaSessao([{ name: "sb-abc-auth-token", value: "a" }], inteiro);
+  assert.deepEqual(inteiro.apagados, ["sb-abc-auth-token"]);
+});
+
+test("V11 (M14): falhando a saída no Auth, os cookies da sessão saem pelo caminho manual; sem falha, a resposta fica", async () => {
+  const { limparSeASaidaFalhou } = await import("./sessao-do-cookie.ts");
+  const falhou = resposta();
+  assert.equal(limparSeASaidaFalhou(new TypeError("Failed to fetch"), PEDIDO, falhou), falhou);
+  assert.deepEqual(falhou.apagados, ["sb-abc-auth-token.0", "sb-abc-auth-token.1"], "a saída falhou: apaga à mão");
+  const ok = resposta();
+  limparSeASaidaFalhou(null, PEDIDO, ok);
+  assert.deepEqual(ok.apagados, [], "a saída limpou: o signOut já mandou apagar (comCookies)");
+});
+
+test("V12: o proxy usa o caminho de recurso nos três sítios (protegida, pública consultada, marketing) — sem cópia própria", () => {
+  const f = ler("src/proxy.ts");
+  assert.match(f, /import \{[^}]*\bapagarCookiesDaSessao\b[^}]*\blimparSeASaidaFalhou\b[^}]*\} from "@\/lib\/auth\/sessao-do-cookie"|import \{[^}]*\blimparSeASaidaFalhou\b[^}]*\bapagarCookiesDaSessao\b[^}]*\} from "@\/lib\/auth\/sessao-do-cookie"/);
+  assert.doesNotMatch(f, /function apagarCookiesDaSessao/, "sem cópia local");
+  assert.doesNotMatch(f, /resposta\.cookies\.delete\(c\.name\)/, "o apagar vive no módulo");
+  const i = f.indexOf("sessaoVencida(claimsDoCookie(request.cookies.getAll()), user, Date.now())");
+  const bloco = f.slice(i, f.indexOf("const isAdminRoute", i));
+  assert.match(bloco, /const \{ error: erroSaida \} = await supabase\.auth\.signOut\(\{ scope: "local" \}\);/);
+  assert.match(bloco, /return limparSeASaidaFalhou\(erroSaida, request\.cookies\.getAll\(\), comCookies\(NextResponse\.redirect\(/, "protegida");
+  assert.match(bloco, /limparSeASaidaFalhou\(erroSaida, request\.cookies\.getAll\(\), ponto\.resposta\(\)\);/, "pública");
+  assert.match(f, /function semSessaoVencida[\s\S]*?return apagarCookiesDaSessao\(request\.cookies\.getAll\(\), resposta\);/, "marketing");
+});
