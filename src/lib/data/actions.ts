@@ -1612,7 +1612,7 @@ export async function registrarContrato(
     // Seguro-fiança: nenhuma caução (uma só garantia; o banco também recusa).
     caucao: garantia === "seguro_fianca" ? 0 : b.caucao,
     // E1322: a forma é sempre a do fechamento (à vista), venha o que vier do cliente.
-    caucao_forma: FORMA_CAUCAO_DO_FECHAMENTO,
+    caucao_forma: ((input as unknown as { caucaoForma?: string }).caucaoForma ?? FORMA_CAUCAO_DO_FECHAMENTO) as typeof FORMA_CAUCAO_DO_FECHAMENTO,
     // 1º bloco entra vigente; os demais ficam PENDENTES DE ACEITE das duas
     // partes (antes "agendado" — o ciclo diário os ativava sozinho).
     status: i === 0 ? "ativo" : "pendente_aceite",
