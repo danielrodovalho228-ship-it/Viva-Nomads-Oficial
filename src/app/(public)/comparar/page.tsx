@@ -67,7 +67,7 @@ export default async function CompararPage({
                       {/* E1337: carrega já — o corte lateral do html (overflow-x: clip) parte o lazy da coluna fora do ecrã a 390 px. */}
                       <Link href={`/imoveis/${p.id}`} tabIndex={-1} aria-hidden className="mb-2 block" data-testid="comparar-foto">
                         {fotoPrincipal(p) ? (
-                          <BrandImage src={fotoPrincipal(p)!} alt={p.title} priority sizes="(min-width: 768px) 320px, 60vw" className="aspect-[4/3] w-full rounded-xl" />
+                          <BrandImage src={fotoPrincipal(p)!} alt={p.title} sizes="(min-width: 768px) 320px, 60vw" className="aspect-[4/3] w-full rounded-xl" />
                         ) : (
                           <PhotoPlaceholder className="aspect-[4/3] w-full rounded-xl" />
                         )}
