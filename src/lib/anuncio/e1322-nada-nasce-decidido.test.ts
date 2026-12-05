@@ -19,6 +19,10 @@ import {
   ROTULO_USAR_SUGESTAO,
   TEXTO_CAUCAO_CADASTRO,
   aceitaSeguroParaGravar,
+  colunasDasRespostasDoRascunho,
+  fatosDasRespostas,
+  pendenciasParaPublicar,
+  type RespostaJulgada,
   escolhasDeGarantiaNoCadastro,
   garantiasAceitasParaGravar,
   garantiasDoFiltroPublico,
@@ -410,4 +414,126 @@ test("G3 (ORDEM-1881) o updateProperty passa à barreira o draft_data da linha q
   const regra = ler("src/lib/anuncio/nada-nasce-decidido.ts");
   const corpo = regra.slice(regra.indexOf("export function recusaDasRespostas("));
   assert.match(corpo, /const r = i\.rascunho \? respostasDoRascunho\(i\.rascunho\) : null;/);
+});
+
+// ── ORDEM-DUET-1894: a fonte única da barreira — o editor julga pela mesma função e pelo mesmo leitor; a publicação
+// escreve nas colunas as respostas que aceitou do rascunho; a união (pedido OU rascunho) presa resposta a resposta ──
+
+/** Para cada resposta que a barreira julga: o pedido que a dá, e o rascunho que a dá (o resto vazio). */
+const SO_PEDIDO: Record<RespostaJulgada, Record<string, unknown>> = {
+  operacao: { ownershipType: "own" },
+  disponibilidade: { availableFrom: HOJE },
+  consumo: { utilitiesMode: "fixed", utilitiesEstimate: 150 },
+};
+const SO_RASCUNHO: Record<RespostaJulgada, Record<string, unknown>> = {
+  operacao: { ownershipType: "own", operacaoRespondida: true },
+  disponibilidade: { availableFrom: HOJE },
+  consumo: { utilitiesMode: "fixed", utilitiesEstimate: 150, modoConsumoRespondido: true },
+};
+const PEDIDO_VAZIO = { ownershipType: null, availableFrom: null, utilitiesMode: null, utilitiesEstimate: 0 };
+const JULGADAS: RespostaJulgada[] = ["operacao", "disponibilidade", "consumo"];
+const ROTULO: Record<RespostaJulgada, string> = { operacao: ROTULO_FALTA_OPERACAO, disponibilidade: ROTULO_FALTA_DISPONIBILIDADE, consumo: ROTULO_FALTA_CONSUMO };
+
+test("U1 (R2, R2c) a união resposta a resposta, dos dois lados: o pedido conta COM rascunho, o rascunho conta sem o pedido", () => {
+  for (const r of JULGADAS) {
+    const outras = JULGADAS.filter((x) => x !== r);
+    // Lado do pedido: há rascunho (com as outras respostas, sem esta) e o pedido dá esta → não falta.
+    const rascunhoSemEsta = Object.assign({}, ...outras.map((x) => SO_RASCUNHO[x]));
+    const pedidoComEsta = { ...PEDIDO_VAZIO, ...SO_PEDIDO[r] };
+    assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido: pedidoComEsta, rascunho: rascunhoSemEsta }), [], `${r}: o pedido conta com rascunho presente`);
+    assert.equal(recusaDasRespostas({ jaPublicado: false, ...pedidoComEsta, rascunho: rascunhoSemEsta }), null, `${r}: a barreira aceita pelo pedido`);
+    // O mesmo com um rascunho que tem a resposta POR RESPONDER (marca a false / sugerido): o pedido continua a contar.
+    const rascunhoPorResponder = { ...rascunhoSemEsta, ...(r === "operacao" ? { ownershipType: "own", operacaoRespondida: false } : r === "consumo" ? { utilitiesMode: null, modoConsumoRespondido: true } : { availableFrom: "" }) };
+    assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido: pedidoComEsta, rascunho: rascunhoPorResponder }), [], `${r}: o pedido vence o rascunho por responder`);
+    // Lado do rascunho: o pedido não a dá, o rascunho dá → não falta.
+    const rascunhoComTodas = Object.assign({}, ...JULGADAS.map((x) => SO_RASCUNHO[x]));
+    assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: rascunhoComTodas }), [], `${r}: o rascunho conta sem o pedido`);
+    // Nenhum dos dois: falta esta, e só esta.
+    assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: rascunhoSemEsta }), [r], `${r}: sem pedido nem rascunho, falta`);
+    assert.equal(recusaDasRespostas({ jaPublicado: false, ...PEDIDO_VAZIO, rascunho: rascunhoSemEsta }), `Ainda falta para publicar: ${ROTULO[r]}.`);
+    // Sem rascunho (anúncio novo): só o pedido decide.
+    assert.ok(!pendenciasParaPublicar({ jaPublicado: false, pedido: pedidoComEsta, rascunho: null }).includes(r), `${r}: sem rascunho, o pedido basta`);
+    assert.ok(pendenciasParaPublicar({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: null }).includes(r), `${r}: sem rascunho nem pedido, falta`);
+  }
+  // O anúncio já publicado: nada falta, com ou sem rascunho.
+  assert.deepEqual(pendenciasParaPublicar({ jaPublicado: true, pedido: PEDIDO_VAZIO, rascunho: {} }), []);
+});
+
+test("U2 a barreira é a fonte única: recusaDasRespostas lê pendenciasParaPublicar, e a ordem das faltas é operação, disponibilidade, consumo", () => {
+  assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: null }), ["operacao", "disponibilidade", "consumo"]);
+  const regra = ler("src/lib/anuncio/nada-nasce-decidido.ts");
+  const corpo = regra.slice(regra.indexOf("export function recusaDasRespostas("), regra.indexOf("\n}\n", regra.indexOf("export function recusaDasRespostas(")));
+  assert.match(corpo, /pendenciasParaPublicar\(/, "a barreira julga pela fonte única");
+  assert.doesNotMatch(corpo, /respostasDoRascunho\(|operacaoValida\(|modoDisponibilidade\(/, "sem uma segunda leitura das respostas na barreira");
+});
+
+test("U3 (defeito 2) o que a publicação escreve nas colunas: as respostas aceites do rascunho que o pedido não deu", () => {
+  // O caso 1 da t410: o editor manda as colunas vazias (data nula, fixo a 0); o rascunho tem a data e a estimativa de 150.
+  assert.deepEqual(colunasDasRespostasDoRascunho({ jaPublicado: false, pedido: { ownershipType: "own", availableFrom: null, utilitiesMode: "fixed", utilitiesEstimate: 0 }, rascunho: RASCUNHO_T410 }), {
+    available_from: HOJE,
+    utilities_mode: "fixed",
+    utilities_estimate: 150,
+  });
+  // Quem opera só do rascunho: as colunas da operação, pela mesma regra do resto do servidor.
+  assert.deepEqual(colunasDasRespostasDoRascunho({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: { ...SO_RASCUNHO.operacao, ownershipType: "managed" } }), {
+    ownership_type: "managed",
+    sublease_authorized: false,
+  });
+  // Consumo real no rascunho: grava o modo (a estimativa fica como o pedido a gravou).
+  assert.deepEqual(colunasDasRespostasDoRascunho({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: { utilitiesMode: "real", modoConsumoRespondido: true } }), { utilities_mode: "real" });
+  // O que o pedido deu, vence: nada a escrever por cima (o update principal já o gravou).
+  assert.deepEqual(colunasDasRespostasDoRascunho({ jaPublicado: false, pedido: { ownershipType: "own", availableFrom: "2027-01-10", utilitiesMode: "real", utilitiesEstimate: 0 }, rascunho: RASCUNHO_T410 }), {});
+  // Resposta por dar no rascunho (sugerida, por responder): nunca vai para a coluna.
+  assert.deepEqual(colunasDasRespostasDoRascunho({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: { ownershipType: "own", operacaoRespondida: false, utilitiesMode: "fixed", utilitiesEstimate: 150, sugeridos: ["consumo"] } }), {});
+  // Sem rascunho, ou anúncio já publicado: nada.
+  assert.deepEqual(colunasDasRespostasDoRascunho({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: null }), {});
+  assert.deepEqual(colunasDasRespostasDoRascunho({ jaPublicado: true, pedido: PEDIDO_VAZIO, rascunho: RASCUNHO_T410 }), {});
+});
+
+test("U4 (defeito 1) a prontidão recebe as faltas da fonte única: o caso 3 da t410 (sem data) lista a data e não chega a 100%", () => {
+  const { availableFrom: _sem, ...semData } = RASCUNHO_T410;
+  void _sem;
+  const pend = pendenciasParaPublicar({ jaPublicado: false, pedido: { ownershipType: "own", availableFrom: null, utilitiesMode: "fixed", utilitiesEstimate: 0 }, rascunho: semData });
+  assert.deepEqual(fatosDasRespostas(pend, false), { operacaoRespondida: true, disponibilidadeOk: false, consumoOk: true });
+  const comp = prontidaoAnuncio({ ...BASE, preco: 3200, ...fatosDasRespostas(pend, false) });
+  assert.deepEqual(comp.faltam, [ROTULO_FALTA_DISPONIBILIDADE]);
+  assert.ok(comp.percentual < 100);
+  // Publicado: não se aplica (a coluna conta como resposta) — nenhum dos três fatos.
+  assert.deepEqual(fatosDasRespostas([], true), {});
+});
+
+test("G4 (defeito 1) o editor julga pela fonte única, com o mesmo pedido que manda ao publicar e o rascunho do mesmo leitor", () => {
+  const cli = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");
+  const m = /const respostas = pendenciasParaPublicar\(\{([\s\S]*?)\}\);/.exec(cli);
+  assert.ok(m, "o editor chama pendenciasParaPublicar");
+  assert.match(m![1], /jaPublicado: jaFoiPublicado\(property\)/);
+  assert.match(m![1], /pedido: \{ ownershipType: property\.ownershipType, availableFrom: availableFrom \|\| undefined, utilitiesMode: property\.utilitiesMode, utilitiesEstimate: property\.utilitiesEstimate \}/);
+  assert.match(m![1], /rascunho: rascunhoDasRespostas/);
+  // O mesmo pedido que o salvar manda ao servidor.
+  for (const c of ["ownershipType: property.ownershipType,", "utilitiesMode: property.utilitiesMode,", "utilitiesEstimate: property.utilitiesEstimate,", "availableFrom: availableFrom || undefined,"]) assert.ok(cli.includes(c), c);
+  // A prontidão do editor recebe os três fatos da fonte única.
+  const pr = cli.slice(cli.indexOf("prontidaoAnuncio({"), cli.indexOf("}),", cli.indexOf("prontidaoAnuncio({")));
+  assert.match(pr, /\.\.\.fatosDasRespostas\(respostas, jaFoiPublicado\(property\)\)/);
+  // A página lê o rascunho pelo MESMO leitor da barreira.
+  const pag = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/page.tsx");
+  assert.match(pag, /lerRascunhoDoDono\(supabase, id\)/);
+  assert.match(pag, /rascunhoDasRespostas=\{/);
+});
+
+test("G5 (defeito 2) o updateProperty lê o rascunho UMA vez pelo leitor único, julga com ele e escreve as respostas na publicação", () => {
+  const acoes = ler("src/lib/data/actions.ts");
+  const up = acoes.slice(acoes.indexOf("export async function updateProperty("));
+  assert.match(up, /const rascunho = antes\?\.status === "draft" \? await lerRascunhoDoDono\(supabase, id\) : null;/);
+  const chamada = /recusaDasRespostas\(\{([\s\S]*?)\}\);/.exec(up)![1];
+  assert.match(chamada, /\n\s*rascunho,\n/);
+  // A escrita da publicação leva as colunas das respostas aceites do rascunho, com o mesmo pedido e o mesmo rascunho.
+  const pub = up.slice(up.indexOf('.update({ status: "active"'), up.indexOf(".eq(\"owner_id\", user.id);", up.indexOf('.update({ status: "active"')));
+  assert.match(pub, /\.\.\.colunasDasRespostasDoRascunho\(\{ jaPublicado: jaFoiPublicado\(antes\), pedido: input, rascunho \}\)/);
+  assert.doesNotMatch(acoes, /async function draftDataDoImovel\(/, "um só leitor do rascunho");
+  // O leitor único: o draft_data pela RPC do dono (só o dono o recebe — 0339), também para o CEP do rascunho.
+  const leitor = ler("src/lib/anuncio/rascunho-do-dono.ts");
+  assert.match(leitor, /cliente\.rpc\("property_private_details", \{ prop_id: id \}\)/);
+  assert.match(acoes, /const d = \(await lerRascunhoDoDono\(supabase, id\)\) \?\? \{\};\n  return cepValido\(typeof d\.cep === "string" \? d\.cep : null\);/);
+  // Meus imóveis e o Início leem pelo mesmo leitor.
+  assert.match(ler("src/lib/anuncio/prontidao-servidor.ts"), /lerRascunhoDoDono/);
 });
