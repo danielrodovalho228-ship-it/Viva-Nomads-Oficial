@@ -80,6 +80,8 @@ test("L1 — 2.300 encerrados: lê no máximo 2.000, sempre com range e ordenado
   const { admin, pedidos } = cliente({ contratos: contratos(2300) });
   const out = await lerEncerradosSemEnc(admin);
   assert.equal(out.length, 2000, "o teto");
+  const esperados = new Set(Array.from({ length: 2000 }, (_, i) => id(i)));
+  assert.deepEqual(new Set(out.map((c) => c.id)), esperados, "os 2.000 mais antigos, cada um uma vez (sem repetir o primeiro lote)");
   const cs = daTabela(pedidos, "contratos");
   assert.ok(cs.length >= 1);
   for (const p of cs) {
