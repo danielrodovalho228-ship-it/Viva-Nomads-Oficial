@@ -112,7 +112,8 @@ test("E133 (d) — o anúncio só mostra o link que o admin aprovou (a última d
 test("E133 + E602 — a tela usa as regras: foto sinalizada trava o Continuar; a contagem trava só o publicar; uploader confere, página pública filtra o link", () => {
   const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
   const pagina = ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx");
-  assert.match(pagina, /step === ETAPA\.fotos && fotosBloqueiamAvanco\(passoFotos\) \? \{ disabled: true/);
+  // E1328 (etapa C), mudança declarada: o Continuar é um <Button> no rodapé da moldura nova (a mesma regra).
+  assert.match(pagina, /disabled=\{step === ETAPA\.fotos && fotosBloqueiamAvanco\(passoFotos\)\}/);
   assert.match(pagina, /if \(s === ETAPA\.fotos && fotosBloqueiamAvanco\(passoFotos\)\)/);
   assert.match(pagina, /if \(!asDraft && !passoFotos\.podeContinuar\)/);
   const up = ler("components/photo-uploader.tsx");

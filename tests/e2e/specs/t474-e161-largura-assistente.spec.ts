@@ -10,6 +10,9 @@ import { TITULO_PASSO, noPasso, type PassoCadastro } from "../fixtures/cadastro"
    2. "Ver no tamanho real": a prévia abre na régua do anúncio, com a foto do tamanho da galeria (480 px de altura).
    3. Celular (390): os 10 passos sem rolagem lateral; o botão "Ver no tamanho real" está no passo e abre a prévia.
   Prints de cada passo e das páginas de referência, para o QA lado a lado.
+  E1328 (Cadastro v2, etapa C), mudanças declaradas: a moldura do assistente segue na régua de 1536 px, mas os passos
+  usam a régua das capturas aprovadas (max-w-6xl: o formulário e a prévia de 22rem), e o rodapé alinha com eles; a 390,
+  nos Passos 1–9 o "Ver no tamanho real" mora na prévia da folha do "Ver prévia" (no Passo 10, no fim do passo).
 */
 const SAIDA = "tests/laboratorio/saida";
 const senha = novaSenha();
@@ -55,16 +58,18 @@ test.describe("T474 — E161: assistente na largura do anúncio", () => {
         expect(Math.abs(assistente - imovel), `${passo}: assistente ${assistente} × imóvel ${imovel}`).toBeLessThanOrEqual(1);
         expect(assistente, `${passo}: assistente ${assistente} × conta ${conta}`).toBeGreaterThanOrEqual(conta);
         if (passo !== "revisao") {
+          // E1328 (etapa C): a prévia tem os 22rem das capturas aprovadas (o cartão do anúncio tem 22rem até 1280).
           const previa = await largura(p, "novo-resumo");
-          expect(Math.abs(previa - cartao), `${passo}: prévia ${previa} × cartão do anúncio ${cartao}`).toBeLessThanOrEqual(1);
+          expect(previa, `${passo}: prévia ${previa} × 22rem`).toBe(352);
+          if (w === 1280) expect(Math.abs(previa - cartao), `${passo}: prévia ${previa} × cartão do anúncio ${cartao}`).toBeLessThanOrEqual(1);
         }
-        // O rodapé do fluxo alinha com as bordas da régua: "Voltar"/"Passo N" à esquerda, o primário à direita.
-        const borda = await p.getByTestId("assistente-largura").evaluate((e) => {
+        // O rodapé do fluxo alinha com as bordas do passo (E1328: a régua das capturas): "Voltar" à esquerda, o primário à direita.
+        const borda = await p.getByTestId("novo-duas-colunas").evaluate((e) => {
           const r = e.getBoundingClientRect();
           const cs = getComputedStyle(e);
           return { esq: Math.round(r.left + parseFloat(cs.paddingLeft)), dir: Math.round(r.right - parseFloat(cs.paddingRight)) };
         });
-        const linha = await p.locator("[data-rodape-linha]").evaluate((e) => {
+        const linha = await p.locator('[data-testid="assistente-rodape"] > div').nth(1).evaluate((e) => {
           const r = e.getBoundingClientRect();
           const cs = getComputedStyle(e);
           return { esq: Math.round(r.left + parseFloat(cs.paddingLeft)), dir: Math.round(r.right - parseFloat(cs.paddingRight)) };
@@ -109,12 +114,15 @@ test.describe("T474 — E161: assistente na largura do anúncio", () => {
     for (const passo of PASSOS) {
       await p.goto(`/dashboard/imoveis/novo?etapa=${passo}`, { waitUntil: "domcontentloaded" });
       await noPasso(p, passo, 30_000);
-      await expect(p.getByTestId("previa-tamanho-real-passo").getByTestId("previa-tamanho-real-abrir")).toBeVisible();
+      if (passo === "revisao") await expect(p.getByTestId("previa-tamanho-real-passo").getByTestId("previa-tamanho-real-abrir")).toBeVisible();
+      else await expect(p.getByTestId("previa-ver-passo").getByTestId("v2-ver-previa")).toBeVisible();
       expect(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), passo).toBeLessThanOrEqual(1);
     }
     await p.goto("/dashboard/imoveis/novo?etapa=tipo", { waitUntil: "domcontentloaded" });
     await noPasso(p, "tipo", 30_000);
-    await p.getByTestId("previa-tamanho-real-passo").getByTestId("previa-tamanho-real-abrir").click();
+    // E1328 (etapa C): no Passo 1, o link mora na prévia da folha do "Ver prévia".
+    await p.getByTestId("v2-ver-previa").click();
+    await p.getByTestId("v2-folha-previa").getByTestId("previa-tamanho-real-abrir").click();
     await expect(p.getByTestId("previa-tamanho-real")).toBeVisible();
     expect(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
     await p.screenshot({ path: `${SAIDA}/t474-tamanho-real-390.png`, fullPage: true });

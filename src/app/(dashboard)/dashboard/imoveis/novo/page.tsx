@@ -11,9 +11,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { linkQualificacao } from "@/lib/qualificar-link";
 import {
   ClipboardCheck,
-  Check,
   ArrowRight,
-  XCircle,
 } from "lucide-react";
 import {
   createProperty,
@@ -35,7 +33,7 @@ import { precoDaRegiao } from "@/lib/data/cadastro-actions";
 import Link from "next/link";
 import { TEXTO_RASCUNHO_FECHADO, type MotivoRascunhoFechado } from "@/lib/anuncio/rascunho-nao-encontrado";
 import { autosaveSemNadaAGravar, cliqueEhEscolha, conteudoDoRascunho, copiaLocalCarimbada, decisaoAutosave, formularioVazioNaoEDoRascunho, rascunhoAbertoSemDados, salvoAsDoRascunho } from "@/lib/anuncio/salvo-fantasma";
-import { ANCORA_VIDEO_ASSISTENTE, MIN_DESCRICAO, prontidaoAnuncio, textoPronto } from "@/lib/anuncio/prontidao";
+import { ANCORA_VIDEO_ASSISTENTE, MIN_DESCRICAO, prontidaoAnuncio } from "@/lib/anuncio/prontidao";
 import { fatosDoRascunho } from "@/lib/anuncio/fatos-do-rascunho";
 import { ERRO_CAMPO_ENDERECO, TESTID_CAMPO_ENDERECO, type EnderecoDoc } from "@/lib/documento/endereco-documento";
 import { itensFaltantes } from "@/lib/conforto/regras";
@@ -125,13 +123,17 @@ import { EtapaEncontramos } from "./etapa-encontramos";
 import { EtapaPreco } from "./etapa-preco";
 import { EtapaRevisar } from "./etapa-revisar";
 import { EtapaTipo } from "./etapa-tipo";
-import { IndicePassos } from "./indice-passos";
+import { TopoPassos } from "@/components/cadastro-v2/topo-passos";
+import { RodapeCadastro } from "@/components/cadastro-v2/rodape-cadastro";
+import { ParaPublicarFalta } from "@/components/cadastro-v2/para-publicar-falta";
+import { VerPrevia } from "@/components/cadastro-v2/ver-previa";
+import { GuardadoHa } from "@/components/cadastro-v2/guardado-ha";
+import { NOMES_ETAPAS, ROTULOS_RODAPE } from "@/lib/cadastro-v2/moldura";
 import { LegendaObrigatorio } from "@/components/anuncio/marca-obrigatorio";
 import { indicePassos } from "@/lib/anuncio/indice-passos";
 import { comodidadesComMobiliado } from "@/lib/anuncio/mobiliado-fonte-unica";
 import { PreviaAnuncio } from "./previa-anuncio";
 import { BotaoTamanhoReal } from "./previa-tamanho-real";
-import { RodapeAssistente } from "./rodape-assistente";
 import { useTelaLarga } from "@/components/ui/use-tela-larga";
 import { EVENTO_ABRIR_SECAO, motivoPublicarTravado, secaoDoItem, type SecaoAntesDePublicar } from "@/lib/anuncio/passo10-colunas";
 import { TELAS_ASSISTENTE, resumoDisponibilidadePrevia } from "@/lib/anuncio/assistente-telas";
@@ -392,6 +394,8 @@ export default function NewPropertyPage() {
   // 59-C1: a causa da recusa do servidor no autosave (null = falha de rede).
   const [saveErro, setSaveErro] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string>("");
+  // E1328 (etapa C): o instante do último salvamento, para o "Guardado há 2 s" do rodapé.
+  const [salvoEmMs, setSalvoEmMs] = useState<number | null>(null);
   // E516: o conteúdo (sem a navegação) do último estado salvo ou aberto, e se o rascunho acabou de ser aberto.
   const baseConteudoRef = useRef<string | null>(null);
   const aguardandoBaseRef = useRef(false);
@@ -1072,6 +1076,7 @@ export default function NewPropertyPage() {
     const salvoAs = salvoAsDoRascunho(d);
     if (salvoAs) {
       setSavedAt(salvoAs);
+      setSalvoEmMs(Date.parse(d.salvoEm as string));
       setSaveStatus("saved");
     }
   }
@@ -1414,6 +1419,7 @@ export default function NewPropertyPage() {
         if (decisao === "edicao") {
           setSaveStatus("saved");
           setSavedAt(new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }));
+          setSalvoEmMs(Date.now());
         }
       } else {
         setSaveErro(res.error ?? "o servidor recusou a gravação.");
@@ -2106,6 +2112,35 @@ export default function NewPropertyPage() {
     erros,
   };
   const meta = STEP_META[step];
+  // E1328 (etapa C): a prévia ao vivo é uma só — na coluna fixa (computador) e na folha do "Ver prévia" (telemóvel).
+  const previa = (
+    <PreviaAnuncio
+      foto={fotosPrevia[0] ?? null}
+      titulo={title}
+      tipo={propertyType}
+      quartos={Number(bedrooms) || 0}
+      areaM2={Number(areaM2) || 0}
+      mobiliado={furnished}
+      pets={petsOk}
+      bairro={neighborhood}
+      cidade={city}
+      uf={uf}
+      publicado={!!editingId}
+      tamanhoReal={<BotaoTamanhoReal imovel={previewProperty} className="mt-2" />}
+      resumo={step === ETAPA.disponibilidade ? resumoDisponibilidadePrevia(availableFrom, minPeriod, hojeBR()) : null}
+    />
+  );
+  // W-2 (E1323): o que falta para publicar nesta etapa (a mesma conta da revisão).
+  const faltaAqui = pendencias.etapas[pos]?.faltam ?? [];
+  // O estado do salvamento, no rodapé: "Guardado há 2 s" (a contar), "Salvando…" ou a falha; nada no anúncio ainda vazio.
+  const textoDoSalvamento =
+    saveStatus === "saved" && salvoEmMs != null ? (
+      <GuardadoHa key={salvoEmMs} desde={salvoEmMs} hora={savedAt || null} />
+    ) : saveStatus === "saving" ? (
+      "Salvando…"
+    ) : saveStatus === "error" ? (
+      saveErro ? `Não foi possível salvar: ${saveErro}` : "Sem conexão — não salvo"
+    ) : null;
 
   return (
     <div
@@ -2124,54 +2159,34 @@ export default function NewPropertyPage() {
     >
       {avisoRascunho}
 
-      {/* Mockups cadastro-imovel-01..10: à esquerda, o título do passo (o H1 da tela) e o formulário; à direita
-          (computador), a prévia do anúncio montando ao vivo. CADASTRO-MOLDURA: "Passo X de 10", a barra de progresso,
-          Voltar e o primário moram no rodapé do fluxo (RodapeAssistente). */}
+      {/* E1328 (Cadastro v2, etapa C) — a MOLDURA das telas novas, a mesma do protótipo aprovado (src/components/cadastro-v2):
+          no topo, a barra "N de 10 · Nome" com os 10 passos (âmbar onde falta algo para publicar, W-2), na largura da tela;
+          no computador, o formulário à esquerda e a prévia ao vivo, fixa, à direita; no telemóvel, "Ver prévia" abre a
+          prévia numa folha; no fundo, o rodapé fixo com "Voltar", "Guardado há 2 s" e "Continuar". */}
+      <div data-testid="v2-topo-faixa" className="-mx-4 -mt-6 sm:-mx-8">
+        <TopoPassos
+          n={pos + 1}
+          passos={indicePassos(conferencia, step, etapaMax).map((p) => ({ n: p.n, nome: NOMES_ETAPAS[p.n - 1], estado: p.estado, faltam: p.faltam }))}
+          onIr={(n) => {
+            setErros({});
+            setPendenciaSaida(null);
+            irPara(n - 1);
+          }}
+        />
+      </div>
 
-      {/* E161: a grade da página do imóvel — conteúdo + coluna lateral do tamanho do cartão do anúncio (22rem/26rem). */}
+      {/* A régua das capturas aprovadas: max-w-6xl com 2 rem de margem de cada lado (68 rem de conteúdo), dentro da
+          moldura do assistente, que já dá as margens de 16/32 px. */}
       <div
-        // E602: a coluna única (celular e Passo 10) também é minmax(0,1fr) — sem ela, a faixa do índice de passos (que rola
-        // de lado) alargava a coluna implícita e a página inteira rolava de lado a 390 px.
-        className={cn("grid grid-cols-[minmax(0,1fr)] gap-8 lg:items-start", step !== ETAPA.revisao && "lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_26rem] xl:gap-12")}
+        // Passo 10: o cartão do anúncio e o "Publicar" moram na revisão (E251); a prévia lateral sai e a coluna é uma só.
+        className={cn("mx-auto max-w-[68rem] py-8", step !== ETAPA.revisao && "lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12")}
         data-testid="novo-duas-colunas"
       >
         {/* E104 (mockup cadastro-imovel-03): o Passo 3 é um cartão branco sobre o fundo clean da moldura (E166; antes, areia). */}
         <div className={cn("min-w-0", step === ETAPA.endereco && "rounded-xl border border-line bg-white p-4 sm:p-8")} data-testid="novo-coluna-form">
-          {/* Conformidade (29/10): o estado do rascunho fica NA LINHA do selo, à direita — antes era uma linha própria acima
-              da página, que nascia no 1º salvamento e empurrava o passo inteiro ~40 px para baixo no meio da digitação
-              (nos mockups não há linha acima do título). E208: "Anúncio novo" até o 1º salvamento; depois "Salvo às …". */}
-          <div className="flex min-h-8 flex-wrap items-center justify-between gap-2" data-testid="cadastro-linha-selo">
-            <span className="inline-flex items-center gap-2 rounded-full border border-forest px-3 py-1 text-sm font-medium text-forest" data-testid="cadastro-modo">
-              {editingId ? "Editar anúncio" : "Anunciar imóvel"} <span className="h-2 w-2 rounded-full bg-forest" aria-hidden />
-            </span>
-            {(saveStatus !== "idle" || (!editingId && !draftServerId && !avisoRascunho)) && (
-              <span
-                data-testid="estado-salvamento"
-                data-estado={saveStatus}
-                className={cn(
-                  "inline-flex items-center gap-2 rounded-full px-3 py-2 text-xs font-medium",
-                  saveStatus === "saved" ? "bg-sage-100 text-forest" : saveStatus === "error" ? "bg-red-50 text-red-700" : "bg-surface-2 text-muted"
-                )}
-              >
-                {saveStatus === "saved" ? (
-                  <>
-                    <Check className="h-3.5 w-3.5" /> Salvo{savedAt ? ` às ${savedAt}` : ""}
-                  </>
-                ) : saveStatus === "error" ? (
-                  <>
-                    <XCircle className="h-3.5 w-3.5" /> {saveErro ? `Não foi possível salvar: ${saveErro}` : "Sem conexão — não salvo"}
-                  </>
-                ) : saveStatus === "idle" ? (
-                  "Anúncio novo"
-                ) : (
-                  "Salvando…"
-                )}
-              </span>
-            )}
-          </div>
-          {/* E242: entre o selo e o título, só o título — o "Ver no tamanho real" mora no cartão da prévia (computador) e
-              no fim do passo (celular). */}
-          <h1 className={cn(TITULO_PASSO_CADASTRO, "mt-3")} data-testid="passo-titulo">
+          {/* E1328 (etapa C): sem o selo acima do título (as capturas aprovadas abrem no título); o estado do salvamento
+              mora no rodapé ("Guardado há 2 s"). */}
+          <h1 className={TITULO_PASSO_CADASTRO} data-testid="passo-titulo">
             {meta.title}
           </h1>
           <p className="mt-2 text-base text-muted" data-testid="passo-subtitulo">
@@ -2179,15 +2194,6 @@ export default function NewPropertyPage() {
           </p>
           {/* E608: os passos com campo obrigatório (2 a 5) dizem o que o asterisco quer dizer, onde se preenche. */}
           {step >= ETAPA.fotos && step <= ETAPA.comodidades && <LegendaObrigatorio />}
-          {/* E602: o índice de passos clicável, com o estado de cada um — sem ele, quem não tinha as 8 fotos ficava preso no Passo 2. */}
-          <IndicePassos
-            passos={indicePassos(conferencia, step, etapaMax)}
-            onIr={(i) => {
-              setErros({});
-              setPendenciaSaida(null);
-              irPara(i);
-            }}
-          />
           {/* E135: "Continuar" recusado SEMPRE diz no próprio passo o que falta (nunca um clique mudo). */}
           {/* E260 (a): a janela curta não entra aqui — o aviso dela, junto das datas, já diz tudo (uma vez só). */}
           {errosDoResumo(erros).length > 0 && (
@@ -2506,31 +2512,26 @@ export default function NewPropertyPage() {
               </p>
             )}
           </div>
-          {/* E242 (E161): no celular, sem a prévia lateral, o anúncio no tamanho real fica no fim do passo, acima do rodapé. */}
-          <div className="mt-6 lg:hidden" data-testid="previa-tamanho-real-passo">
-            <BotaoTamanhoReal imovel={previewProperty} />
-          </div>
+          {/* W-2 (E1323): o que falta PARA PUBLICAR nesta etapa, perto do Continuar; avançar segue livre. A revisão tem a sua lista. */}
+          {faltaAqui.length > 0 && step !== ETAPA.revisao && <ParaPublicarFalta itens={faltaAqui} />}
+          {/* No telemóvel, sem a prévia lateral, "Ver prévia" abre-a numa folha (com o "Ver no tamanho real", E242). Na
+              revisão o cartão do anúncio já está no passo; lá fica só o "Ver no tamanho real" (E242), no fim do passo. */}
+          {step !== ETAPA.revisao ? (
+            <div className="mt-6 lg:hidden" data-testid="previa-ver-passo">
+              <VerPrevia>{previa}</VerPrevia>
+            </div>
+          ) : (
+            <div className="mt-6 lg:hidden" data-testid="previa-tamanho-real-passo">
+              <BotaoTamanhoReal imovel={previewProperty} />
+            </div>
+          )}
         </div>
 
         {/* Passo 10 (mockup cadastro-imovel-10): o cartão do anúncio fica dentro da revisão; a prévia lateral sai. */}
         {step !== ETAPA.revisao && (
-        <aside className="hidden lg:sticky lg:top-4 lg:block" data-testid="novo-resumo" aria-label="Visualização do anúncio">
-          <PreviaAnuncio
-            foto={fotosPrevia[0] ?? null}
-            titulo={title}
-            tipo={propertyType}
-            quartos={Number(bedrooms) || 0}
-            areaM2={Number(areaM2) || 0}
-            mobiliado={furnished}
-            pets={petsOk}
-            bairro={neighborhood}
-            cidade={city}
-            uf={uf}
-            publicado={!!editingId}
-            tamanhoReal={<BotaoTamanhoReal imovel={previewProperty} className="mt-2" />}
-            resumo={step === ETAPA.disponibilidade ? resumoDisponibilidadePrevia(availableFrom, minPeriod, hojeBR()) : null}
-          />
-        </aside>
+          <aside className="hidden lg:block" aria-label="Visualização do anúncio" data-testid="novo-resumo">
+            <div className="sticky top-24">{previa}</div>
+          </aside>
         )}
       </div>
 
@@ -2538,39 +2539,39 @@ export default function NewPropertyPage() {
           própria página (antes a faixa vazava para os outros passos e, no Passo 2, repetia o contador). */}
       {/* CADASTRO-MOLDURA: o rodapé do fluxo, igual nos passos 1 a 10 — "Passo N de 10" com a barra, "Voltar" (passos
           2–10) e um só primário: "Continuar"; no Passo 10, "Publicar anúncio" (o mesmo publish da revisão). */}
-      <RodapeAssistente
-        pos={pos}
+      <RodapeCadastro
+        n={pos + 1}
         total={ORDEM_ETAPAS.length}
-        onVoltar={pos > 0 ? voltarEtapa : null}
-        // E498: a barra e a linha "N% pronto" são o pct da prontidão (o mesmo do cartão do Início e de Meus imóveis), em
-        // todos os passos — antes a barra era a posição do passo (30% no Passo 3, 70% no Passo 7).
-        pct={prontidao.pct}
-        detalhe={textoPronto(prontidao)}
-        faltaParaPublicar={pendencias.etapas[pos]?.faltam ?? []}
+        voltar={pos > 0 ? { onClick: voltarEtapa } : null}
+        guardado={textoDoSalvamento}
+        guardadoErro={saveStatus === "error"}
+        ids={{ rodape: "assistente-rodape", voltar: "cadastro-voltar", guardado: "estado-salvamento" }}
+        estadoGuardado={saveStatus}
         primario={
-          pos < ULTIMA_ETAPA
-            ? {
-                rotulo: "Continuar",
-                onClick: avancarEtapa,
-                testid: "cadastro-continuar",
-                seta: true,
-                // E135: o botão reflete o passo — esmaecido (e com o motivo no title) quando falta algo.
-                pendente: faltaNoPasso.length > 0,
-                title: faltaNoPasso.length ? `Falta: ${faltaNoPasso.join(" ")}` : undefined,
-                // E133: no Passo 2, desabilitado de verdade (visual e clique) até o mínimo de fotos e sem aviso pendente.
-                // E602: com menos de 8 fotos o Continuar segue livre (as fotos seguram só o Publicar).
-                ...(step === ETAPA.fotos && fotosBloqueiamAvanco(passoFotos) ? { disabled: true, title: motivoAvancoFotos(passoFotos) ?? undefined } : {}),
-              }
-            : telaLarga
-              ? // E251: no computador o "Publicar anúncio" é o da coluna da prévia (um botão cheio por tela).
-                null
-              : {
-                  rotulo: publishing ? "Salvando..." : editingId ? "Salvar alterações" : "Publicar anúncio",
-                  onClick: () => publish(false),
-                  disabled: publishing || !podePublicar,
-                  title: motivoTravado ?? undefined,
-                  testid: "publicar-anuncio",
-                }
+          pos < ULTIMA_ETAPA ? (
+            <Button
+              size="lg"
+              // E135: com o teclado aberto (celular), o 1º toque só tirava o foco do campo e o clique se perdia.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={avancarEtapa}
+              // E133/E602: no Passo 2, desabilitado de verdade só com foto sinalizada (a contagem segura só o Publicar).
+              disabled={step === ETAPA.fotos && fotosBloqueiamAvanco(passoFotos)}
+              // E135: o botão diz o que falta no title; o clique mostra no passo.
+              title={step === ETAPA.fotos && fotosBloqueiamAvanco(passoFotos) ? (motivoAvancoFotos(passoFotos) ?? undefined) : faltaNoPasso.length ? `Falta: ${faltaNoPasso.join(" ")}` : undefined}
+              data-pendente={faltaNoPasso.length > 0 ? "1" : undefined}
+              className="shrink-0 sm:min-w-40"
+              data-testid="cadastro-continuar"
+            >
+              {ROTULOS_RODAPE.continuar} <ArrowRight className="h-4 w-4" aria-hidden />
+            </Button>
+          ) : telaLarga ? (
+            // E251: no computador o "Publicar anúncio" é o da coluna da prévia (um botão cheio por tela).
+            null
+          ) : (
+            <Button size="lg" onMouseDown={(e) => e.preventDefault()} onClick={() => publish(false)} disabled={publishing || !podePublicar} title={motivoTravado ?? undefined} className="shrink-0" data-testid="publicar-anuncio">
+              {publishing ? "Salvando..." : editingId ? "Salvar alterações" : "Publicar anúncio"}
+            </Button>
+          )
         }
       />
       {/* E193: onde o campo é genuinamente texto, data ou número, ele segue campo, mas com a MOLDURA, o tamanho e o estado do cartão

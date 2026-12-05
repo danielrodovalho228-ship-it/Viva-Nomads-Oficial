@@ -4,7 +4,8 @@ import { noPasso } from "../fixtures/cadastro";
 import { prepararRascunho } from "../fixtures/rascunho-cadastro";
 
 /*
-  T2123 — E614 @E614: o "N% pronto" do assistente anda com o que o dono faz.
+  T2123 — E614 @E614: o "N% pronto" do rascunho anda com o que o dono faz (E1328, etapa C: lido no cartão do rascunho
+  em Meus imóveis, porque a moldura nova do assistente não o mostra).
   Regra decidida (E614; unitário e614-percentual.test.ts): o preço sugerido, a garantia e o período padrão NÃO contam no
   número só por estarem preenchidos. Contam quando o dono os confirma: o "Continuar" do Passo 8 confirma o preço e a
   garantia, e eles ficam gravados no rascunho (draft_data.confirmados).
@@ -24,10 +25,16 @@ const DADOS = {
   confirmados: [],
 };
 
+/**
+ * E1328 (Cadastro v2, etapa C), mudança declarada: a moldura nova do assistente não mostra o "N% pronto" (as capturas
+ * aprovadas têm a barra do passo); o número é o do cartão do rascunho em Meus imóveis — a mesma prontidão (E498).
+ */
 async function pronto(page: Page): Promise<number> {
-  const detalhe = page.getByTestId("passo-detalhe");
-  await expect(detalhe).toHaveText(/^\d+% pronto$/, { timeout: 20_000 });
-  return parseInt((await detalhe.textContent()) ?? "", 10);
+  await page.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
+  const pct = page.getByTestId("cartao-pct");
+  await expect(pct).toHaveCount(1, { timeout: 20_000 });
+  await expect(pct).toHaveText(/^\d+%$/, { timeout: 20_000 });
+  return parseInt((await pct.textContent()) ?? "", 10);
 }
 
 async function abrir(page: Page, id: string, passo: "preco" | "disponibilidade") {
@@ -59,17 +66,18 @@ test.describe("T2123 — E614: o N% pronto sobe quando o dono confirma, não ao 
       await abrir(page, id, "preco");
       expect(await pronto(page), "reabrir o Passo 8 sem fazer nada não mexe no número").toBe(p0);
 
-      // 2. Continuar confirma preço e garantia: o número sobe e o rascunho grava a confirmação
+      // 2. Continuar confirma preço e garantia: o rascunho grava a confirmação e o número sobe
+      await abrir(page, id, "preco");
       await page.getByTestId("cadastro-continuar").click();
       await noPasso(page, "disponibilidade", 30_000);
-      const p1 = await pronto(page);
-      expect(p1, `Continuar no Passo 8 faz o número subir (${p0}% → ${p1}%)`).toBeGreaterThan(p0);
       await expect
         .poll(async () => {
           const { data } = await adm().from("properties").select("draft_data").eq("id", id).single();
           return ((data?.draft_data as { confirmados?: string[] } | null)?.confirmados ?? []).slice().sort().join(",");
         }, { timeout: 15_000, message: "o rascunho grava preco e garantia como confirmados" })
         .toContain("garantia,preco");
+      const p1 = await pronto(page);
+      expect(p1, `Continuar no Passo 8 faz o número subir (${p0}% → ${p1}%)`).toBeGreaterThan(p0);
 
       // 3. reaberto o Passo 8, o número vem do rascunho
       await abrir(page, id, "preco");
