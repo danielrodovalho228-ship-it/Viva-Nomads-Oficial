@@ -61,9 +61,11 @@ import { Button } from "@/components/ui/button";
 import { type PhotoItem } from "@/components/photo-uploader";
 import { PRIVACIDADE_VAZIA, tipoAcessoDaEntrada, type Privacidade } from "@/lib/anuncio/privacidade";
 import { DOC_AUTORIZACAO, operacaoValida, type Operacao, exigeAutorizacao, tipoDocValido } from "@/lib/anuncio/operacao";
+import { FALTA_RESPOSTA_OPERACAO, respostasAoAbrirRascunho } from "@/lib/anuncio/nada-nasce-decidido";
 import { MIN_PHOTOS } from "@/lib/listing";
 import { erroJanelaDisponivel, errosComJanelaAtual, errosDoResumo } from "@/lib/anuncio/periodo-disponivel";
 import { conferenciaAssistente, faltamNaConferencia } from "@/lib/anuncio/assistente-dez-etapas";
+import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
 import { confirmadosAoContinuar, lerConfirmados, type CampoConfirmavel } from "@/lib/anuncio/confirmados";
 import { NOTA_PENDENCIA_AO_SAIR, pendenciaAoSair, tituloPendenciaAoSair, type PendenciaAoSair } from "@/lib/anuncio/pendencia-ao-sair";
 import { avisoDoBairro } from "@/lib/cep/bairro";
@@ -364,17 +366,23 @@ export default function NewPropertyPage() {
   const [videoArquivo, setVideoArquivo] = useState("");
   // E133 (c): triagem do vídeo enviado (quadros início/meio/fim) e a confirmação do dono, se sinalizado.
   const [videoConteudo, setVideoConteudo] = useState<ConteudoFoto | null>(null);
-  const [utilitiesMode, setUtilitiesMode] = useState<"fixed" | "real">("fixed");
+  const [utilitiesMode, setUtilitiesMode] = useState<"fixed" | "real" | null>(null);
   const [utilitiesEstimate, setUtilitiesEstimate] = useState(0);
   const [issuesInvoice, setIssuesInvoice] = useState(false);
   const [faixas, setFaixas] = useState<Record<string, boolean>>({ temporada: true, media_estadia: true });
-  const [garantias, setGarantias] = useState<Record<string, boolean>>({ caucao_avista: true, caucao_parcelada: false, seguro_fianca: false });
+  // E1322: nenhuma garantia nasce marcada — a caução é a regra (o servidor grava caucao_avista) e o seguro-fiança é
+  // escolha real só com a flag do garantidor.
+  const [garantias, setGarantias] = useState<Record<string, boolean>>({ seguro_fianca: false });
   const [prepFee, setPrepFee] = useState(450);
   // E254-A: a limpeza de saída é configurada no editor; ao editar um anúncio, a prévia soma a que ele já tem.
   const [limpezaSaida, setLimpezaSaida] = useState<{ ativa: boolean; valor: number }>({ ativa: false, valor: 0 });
   const [negociacao, setNegociacao] = useState<Negociacao>(NEGOCIACAO_PADRAO);
   const [limites, setLimites] = useState<LimitesPrivados>({ valorMinimo: null, limpezasMax: null });
-  const [ownershipType, setOwnershipType] = useState<Operacao>("own");
+  // E1322: quem opera nasce sem resposta (null); publicar exige a resposta.
+  const [ownershipType, setOwnershipType] = useState<Operacao | null>(null);
+  // E1322 (regra 3): o valor que um rascunho antigo tinha como sugestão (preço ou consumo) volta como sugestão, não como resposta.
+  const [precoSugestaoAntiga, setPrecoSugestaoAntiga] = useState<number | null>(null);
+  const [consumoSugestaoAntiga, setConsumoSugestaoAntiga] = useState<number | null>(null);
   const [subleaseAuthorized, setSubleaseAuthorized] = useState(false);
   const [subleaseDoc, setSubleaseDoc] = useState<PhotoItem[]>([]);
   const [docOperacaoAnexado, setDocOperacaoAnexado] = useState(false);
@@ -455,7 +463,6 @@ export default function NewPropertyPage() {
   const passoFotos = estadoPassoFotos(photos, videoArquivo ? videoConteudo : null);
   const enderecoCompleto = [street.trim(), numero.trim()].filter(Boolean).join(", ");
 
-  const garantiaOk = Object.values(garantias).some(Boolean);
   // E556: a prontidão do rascunho tem UMA fonte — fatosDoRascunho, a mesma função que lê o draft_data no card de Meus
   // imóveis e no Início. O editor passa as MESMAS chaves que grava no draft_data; o que não mora no rascunho
   // (documento, sublocação, qualificação, padrão mínimo, chácara) vai como base, igual ao servidor.
@@ -464,6 +471,8 @@ export default function NewPropertyPage() {
       {
         title, street, neighborhood, city, bathrooms, areaM2, minPeriod, monthlyPrice, garantias, privacidade, description, qual,
         videoUrl, videoArquivo, internetMbps, photos, manualProximities,
+        // E1322: as respostas explícitas (a mesma leitura que o servidor faz do draft_data).
+        sugeridos, ownershipType, operacaoRespondida: ownershipType !== null, availableFrom, utilitiesMode, modoConsumoRespondido: utilitiesMode !== null, utilitiesEstimate,
         ...(confirmados ? { confirmados } : {}),
         ...(chegada.tipoEntrada ? { tipoEntrada: chegada.tipoEntrada } : {}),
       },
@@ -542,6 +551,8 @@ export default function NewPropertyPage() {
   const podePublicar = prontidao.podePublicar && qualificado && aceiteValido;
   // E251: o motivo do "Publicar anúncio" travado, em uma linha (as mesmas regras de sempre: prontidão, isEligible, aceite).
   // E260 (b): sem repetir os itens — conta o que a lista de conferência mostra e só nomeia o que fica fora dela.
+  // E1323: o que falta para publicar, por etapa (a mesma lista do Passo 10, do índice e dos cartões).
+  const pendencias = pendenciasParaPublicar(prontidao);
   const conferencia = conferenciaAssistente(prontidao);
   const faltamNaLista = faltamNaConferencia(conferencia);
   const motivoTravado = podePublicar
@@ -574,7 +585,6 @@ export default function NewPropertyPage() {
       e.descricao = `Escreva a descrição do anúncio (mín. ${MIN_DESCRICAO} caracteres${description.trim() ? `; tem ${description.trim().length}` : ""}).`;
     if (s === ETAPA.preco) {
       if (!(Number(monthlyPrice) > 0)) e.preco = "Informe o valor mensal.";
-      if (!garantiaOk) e.garantia = "Escolha ao menos uma garantia.";
     }
     if (s === ETAPA.disponibilidade) {
       // E137: a janela de datas precisa caber a duração mínima do anúncio.
@@ -744,7 +754,8 @@ export default function NewPropertyPage() {
     monthlyPrice: Number(monthlyPrice) || 0,
     // Cadastro 10: o "R$ X/mês no total" da revisão é o mesmo total mensal do anúncio (calcularTotalMensal).
     condoFee: Number(condoFee) || 0,
-    utilitiesMode,
+    // E1322 (ORDEM-DUET-1866): sem modo escolhido, a prévia conta o consumo como fixo com a estimativa (vazia).
+    utilitiesMode: utilitiesMode ?? "fixed",
     utilitiesEstimate,
     // E254-A: os pagamentos únicos entram no total da estadia mínima da prévia como no cartão e na página pública.
     prepFee,
@@ -877,7 +888,8 @@ export default function NewPropertyPage() {
       subleaseDocTipo: subleaseDocTipo || undefined,
       condoFee: Number(condoFee) || 0,
       descricaoGeradaPorIa,
-      utilitiesMode,
+      // E1322 (ORDEM-DUET-1866): sem modo escolhido não vai modo — o servidor recusa publicar.
+      utilitiesMode: utilitiesMode ?? undefined,
       utilitiesEstimate,
       issuesInvoice,
       acceptsInsurance: !!garantias.seguro_fianca,
@@ -1015,16 +1027,24 @@ export default function NewPropertyPage() {
     }
     if (Array.isArray(d.proxDesmarcados)) setProxDesmarcados((d.proxDesmarcados as unknown[]).filter((x): x is string => typeof x === "string"));
     if (Array.isArray(d.iaAnalisadas)) setIaAnalisadas((d.iaAnalisadas as unknown[]).filter((x): x is string => typeof x === "string"));
-    if (Array.isArray(d.sugeridos)) setSugeridos(d.sugeridos as CampoSugerido[]);
     setConfirmados(lerConfirmados(d.confirmados));
     if (Array.isArray(d.comodidadesSugeridas)) setComodidadesSugeridas(d.comodidadesSugeridas as string[]);
-    if (d.utilitiesMode === "fixed" || d.utilitiesMode === "real") setUtilitiesMode(d.utilitiesMode);
     if (typeof d.utilitiesEstimate === "number") setUtilitiesEstimate(d.utilitiesEstimate);
     if (d.faixas && typeof d.faixas === "object") setFaixas(d.faixas as Record<string, boolean>);
     if (d.garantias && typeof d.garantias === "object") setGarantias(d.garantias as Record<string, boolean>);
     if (typeof d.prepFee === "number") setPrepFee(d.prepFee);
     if (d.negociacao && typeof d.negociacao === "object") setNegociacao(normalizarNegociacao(d.negociacao));
-    if (operacaoValida(d.ownershipType)) setOwnershipType(d.ownershipType);
+    // E1322 (regra 3 da ORDEM-DUET-1865): no rascunho, valor por defeito ou sugestão sem confirmação conta como não
+    // respondido — o preço e o consumo "sugeridos" voltam vazios, com o valor antigo como sugestão; a posse "own" que
+    // nunca foi perguntada volta sem resposta; o modo do consumo volta pela resposta (ORDEM-DUET-1866).
+    const respostas = respostasAoAbrirRascunho(d);
+    setOwnershipType(respostas.operacao);
+    setUtilitiesMode(respostas.modoConsumo);
+    if (respostas.limparPreco) setMonthlyPrice("");
+    setPrecoSugestaoAntiga(respostas.sugestaoPreco);
+    if (respostas.limparConsumo) setUtilitiesEstimate(0);
+    setConsumoSugestaoAntiga(respostas.sugestaoConsumo);
+    setSugeridos(respostas.sugeridos as CampoSugerido[]);
     if (typeof d.subleaseAuthorized === "boolean") setSubleaseAuthorized(d.subleaseAuthorized);
     if (Array.isArray(d.photos)) setPhotos(d.photos as PhotoItem[]);
     if (Array.isArray(d.subleaseDoc)) setSubleaseDoc(d.subleaseDoc as PhotoItem[]);
@@ -1244,6 +1264,8 @@ export default function NewPropertyPage() {
     confirmouRef.current = false;
     navegacaoBaseRef.current = null;
     aplicarImovel(p);
+    // E1322: o rascunho sem draft_data nunca respondeu quem opera — a coluna "own" é o padrão do banco, não resposta.
+    setOwnershipType(null);
   }
 
   useEffect(() => {
@@ -1283,7 +1305,7 @@ export default function NewPropertyPage() {
     privacidade, furnished, petsOk, petsRegras, regrasCasa, smokingAllowed, fichaDentro, childrenAllowed, issuesInvoice, ...payloadDaChegada(chegada),
     amenityKeys, googlePlaces, manualProximities, proxOsm, proxChave: proxEstado.alvo && proxEstado.status === "pronto" ? chaveBuscaPerto(proxEstado.alvo.cep, proxEstado.alvo.rua, numero) : null, proxDesmarcados, chacara,
     condoFee, descricaoGeradaPorIa, utilitiesMode, utilitiesEstimate, faixas, garantias, prepFee, negociacao,
-    ownershipType, subleaseAuthorized, step, ordemEtapas: VERSAO_ORDEM_ETAPAS, etapaMax: Math.max(etapaMax, pos),
+    ownershipType, operacaoRespondida: ownershipType !== null, modoConsumoRespondido: utilitiesMode !== null, subleaseAuthorized, step, ordemEtapas: VERSAO_ORDEM_ETAPAS, etapaMax: Math.max(etapaMax, pos),
     iaAnalisadas, sugeridos, comodidadesSugeridas, ...(confirmados ? { confirmados } : {}),
     qual,
     qualificacaoConforto: qualConf,
@@ -1612,11 +1634,8 @@ export default function NewPropertyPage() {
     precoDaRegiao({ cidade: city, bairro: neighborhood, quartos: Number(bedrooms) || 0 })
       .then((r) => {
         if (!alive) return;
+        // E1322: a sugestão fica ao lado do campo; o preço só se grava digitado ou pelo botão "Usar a sugestão".
         setPrecoRegiao(r);
-        if (r && !(Number(monthlyPrice) > 0)) {
-          setMonthlyPrice(String(r.valor));
-          setSugeridos((s) => (s.includes("preco") ? s : [...s, "preco"]));
-        }
       })
       .catch(() => {});
     return () => {
@@ -1625,13 +1644,6 @@ export default function NewPropertyPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, city, neighborhood, bedrooms]);
 
-  // Consumo pré-preenchido por quartos (estimativa simples e editável) ao chegar na etapa de preço.
-  useEffect(() => {
-    if (step !== 3 || utilitiesEstimate > 0 || editingId) return;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setUtilitiesEstimate(consumoSugerido(Number(bedrooms) || 1));
-    setSugeridos((s) => (s.includes("consumo") ? s : [...s, "consumo"]));
-  }, [step, utilitiesEstimate, bedrooms, editingId]);
 
   function comecarOutro() {
     setDraftBannerDismissed(true);
@@ -1677,6 +1689,14 @@ export default function NewPropertyPage() {
     setSugeridos([]);
     setConfirmados([]);
     setComodidadesSugeridas([]);
+    // E1322: o anúncio novo também nasce sem respostas nos cinco campos.
+    setOwnershipType(null);
+    setAvailableFrom("");
+    setUtilitiesMode(null);
+    setUtilitiesEstimate(0);
+    setGarantias({ seguro_fianca: false });
+    setPrecoSugestaoAntiga(null);
+    setConsumoSugestaoAntiga(null);
     // O botão "Começar outro" some com o aviso: o foco volta para o CEP, primeiro campo da etapa 1.
     setTimeout(() => document.querySelector<HTMLInputElement>('[data-testid="cadastro-cep"]')?.focus(), 0);
   }
@@ -2354,7 +2374,9 @@ export default function NewPropertyPage() {
                   setMonthlyPrice(v);
                   confirmar("preco");
                 }}
-                precoRegiao={precoRegiao}
+                sugestaoPreco={precoSugestaoAntiga ?? precoRegiao?.valor ?? null}
+                sugestaoConsumo={consumoSugestaoAntiga ?? consumoSugerido(Number(bedrooms) || 1)}
+                bedrooms={bedrooms}
                 condoFee={condoFee}
                 setCondoFee={setCondoFee}
                 utilitiesMode={utilitiesMode}
@@ -2445,7 +2467,7 @@ export default function NewPropertyPage() {
                     numero={numero}
                     neighborhood={neighborhood}
                     city={city}
-                    faltaOperacao={faltaOperacao}
+                    faltaOperacao={ownershipType === null ? FALTA_RESPOSTA_OPERACAO : faltaOperacao}
                   />
                 }
                 telaLarga={telaLarga}
@@ -2524,6 +2546,7 @@ export default function NewPropertyPage() {
         // todos os passos — antes a barra era a posição do passo (30% no Passo 3, 70% no Passo 7).
         pct={prontidao.pct}
         detalhe={textoPronto(prontidao)}
+        faltaParaPublicar={pendencias.etapas[pos]?.faltam ?? []}
         primario={
           pos < ULTIMA_ETAPA
             ? {

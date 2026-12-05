@@ -1,0 +1,9 @@
+{
+ "skipFundo": "rgb(28, 107, 58)",
+ "skipCor": "rgb(255, 255, 255)",
+ "skipContorno": "rgb(255, 255, 255) solid 2px",
+ "focado": true,
+ "veu": "linear-gradient(rgba(0, 0, 0, 0) 40%, rgba(11, 42, 102, 0.25))",
+ "realceFundo": "rgb(253, 230, 138)",
+ "realceContorno": "rgb(253, 230, 138)"
+}

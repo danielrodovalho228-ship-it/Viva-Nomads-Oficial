@@ -32,7 +32,8 @@ test("sem preço válido a barra não aparece (não inventa número)", () => {
 test("barra mostra o status de disponibilidade (ordem d943f893)", () => {
   const b = barraFixaImovel({ monthlyPrice: 3200, exemplo: false, candidatouSe: false, availableFrom: "2026-12-05", hoje: "2026-10-15" });
   assert.equal(b.status, "Disponível a partir de 05/12/2026");
-  assert.equal(barraFixaImovel({ monthlyPrice: 3200, exemplo: false, candidatouSe: false, hoje: "2026-10-15" }).status, "Disponível agora");
+  // E1322: sem data declarada pelo dono, a barra não afirma disponibilidade nenhuma.
+  assert.equal(barraFixaImovel({ monthlyPrice: 3200, exemplo: false, candidatouSe: false, hoje: "2026-10-15" }).status, null);
 });
 
 test("barra fixa mostra o TOTAL do mês quando informado (ordem 1a555bfa), não só o valor mensal", () => {

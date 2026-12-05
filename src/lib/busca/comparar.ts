@@ -4,7 +4,8 @@
  * nunca coordenada exata nem dado pessoal. Campo sem dado = "—" (nunca inventar).
  */
 import type { Property } from "../types.ts";
-import { garantiaLabel } from "../faixas.ts";
+import { GARANTIDOR_DIGITAL_ATIVO } from "../guarantees.ts";
+import { REGRA_CAUCAO } from "../caucao-regra.ts";
 import { textoValorPet } from "../anuncio/pets-regras.ts";
 import { calcularTotalMensal, ROTULO_TOTAL_MES } from "../precos.ts";
 
@@ -72,7 +73,17 @@ export interface LinhaComparar {
 }
 
 /** Monta as linhas da tabela, na ordem dos imóveis recebidos (um valor por imóvel). */
-export function montarTabela(imoveis: readonly Property[]): LinhaComparar[] {
+/**
+ * E1344 (L-067; a regra do E1317): as garantias da linha "Caução". A caução é a regra de todos, dita com REGRA_CAUCAO;
+ * o seguro-fiança só entra com a bandeira do garantidor ligada E aceito pelo dono. Chaves aposentadas não aparecem.
+ * PROPOSTA DE TEXTO: "Caução: …" e o separador " · Seguro-fiança".
+ */
+export function garantiasDoComparar(aceitas: readonly string[] | null | undefined, fiancaAtiva: boolean): string {
+  const caucao = `Caução: ${REGRA_CAUCAO}`;
+  return fiancaAtiva && (aceitas ?? []).includes("seguro_fianca") ? `${caucao} · Seguro-fiança` : caucao;
+}
+
+export function montarTabela(imoveis: readonly Property[], opts: { fiancaAtiva: boolean } = { fiancaAtiva: GARANTIDOR_DIGITAL_ATIVO }): LinhaComparar[] {
   const por = (chave: string, rotulo: string, f: (p: Property) => string): LinhaComparar => ({
     chave,
     rotulo,
@@ -91,8 +102,7 @@ export function montarTabela(imoveis: readonly Property[]): LinhaComparar[] {
     por("caucao", "Caução", (p) => {
       const r = p.petsRegras?.reforcoCaucao ?? 0;
       if (r > 0) return `Reforço de ${brl(r)} por causa do pet`;
-      const g = p.garantiasAceitas ?? [];
-      return g.length > 0 ? g.map(garantiaLabel).join(", ") : SEM_DADO;
+      return garantiasDoComparar(p.garantiasAceitas, opts.fiancaAtiva);
     }),
     por("pet", "Aceita pets", (p) => (p.petsAllowed === undefined ? SEM_DADO : p.petsAllowed ? "Sim" : "Não")),
     por("valorPet", "Valor pet", (p) => (p.petsAllowed ? textoValorPet(p.petsRegras) ?? SEM_DADO : SEM_DADO)),

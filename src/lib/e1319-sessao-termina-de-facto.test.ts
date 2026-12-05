@@ -164,7 +164,9 @@ test("o vigia espera pela saída de facto ANTES de mexer na store, na marca e na
 
 test("a saída de facto usa o escopo das 24h (local), nunca o global", () => {
   const f = ler("src/lib/sessao/terminar-sessao.ts");
-  assert.match(f, /signOut\(\{ scope: ESCOPO_EXPIRACAO_24H \}\)/);
+  // E1321: a sequência é partilhada com o "Sair" (terminarDeFacto, com o escopo de quem chama); a das 24h passa o seu.
+  assert.match(f, /return terminarDeFacto\(auth, ESCOPO_EXPIRACAO_24H, doc\);/);
+  assert.match(f, /signOut\(\{ scope: escopo \}\)/);
   assert.doesNotMatch(f, /"global"/);
 });
 
@@ -353,10 +355,11 @@ test("CK6 o servidor e o proxy passam só { cookies: { getAll, setAll } } — na
   }
   // Os imports destes dois ficheiros: nada que traga opções de cookies de outro lado.
   const importsDe = (f: string) => [...ler(f).matchAll(/^import [\s\S]*? from "([^"]+)";/gm)].map((m) => m[1]);
-  assert.deepEqual(importsDe("src/lib/supabase/server.ts"), ["@supabase/ssr", "next/headers"]);
+  // E1320: entram as duas regras puras da sessão vencida (sem opções de cookies: decidem e filtram nomes).
+  assert.deepEqual(importsDe("src/lib/supabase/server.ts"), ["@supabase/ssr", "next/headers", "@/lib/auth/sessao-vencida", "@/lib/auth/sessao-do-cookie"]);
   assert.deepEqual(
     importsDe("src/proxy.ts").filter((m) => /supabase|cookie/i.test(m)),
-    ["@supabase/ssr", "@/lib/supabase/cookies-renovados"],
+    ["@supabase/ssr", "@/lib/supabase/cookies-renovados", "@/lib/auth/sessao-do-cookie"],
   );
 });
 

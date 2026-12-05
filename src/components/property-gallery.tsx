@@ -1,6 +1,6 @@
 "use client";
 
-import { tipoDoQuadro, type TipoQuadro } from "@/lib/galeria-quadros";
+import { fotosParaCarregarJa, tipoDoQuadro, type TipoQuadro } from "@/lib/galeria-quadros";
 import { useEffect, useRef, useState } from "react";
 import { X, Images, ChevronLeft, ChevronRight, PlayCircle } from "lucide-react";
 import { BrandImage } from "@/components/brand-image";
@@ -88,7 +88,7 @@ export function PropertyGallery({
         capa={fotos[0]}
       />
 
-      {videoAberto && videoArquivoId && <VideoArquivoModal imovelId={videoArquivoId} title={title} onClose={() => setVideoAberto(false)} />}
+      {videoAberto && videoArquivoId && <VideoArquivoModal imovelId={videoArquivoId} title={title} capa={fotos[0] || undefined} onClose={() => setVideoAberto(false)} />}
       {videoAberto && !videoArquivoId && videoUrl && (
         <VideoModal url={videoUrl} title={title} onClose={() => setVideoAberto(false)} />
       )}
@@ -115,6 +115,7 @@ function Tile({
   testId,
   capa,
   prioridade = false,
+  carregarJa = false,
   sizes,
 }: {
   src: string;
@@ -128,6 +129,8 @@ function Tile({
   capa?: string;
   /** E259 (10): a foto que aparece na primeira pintura (pedida já, com preload) — sem o cinza de segundos. */
   prioridade?: boolean;
+  /** E1339: o carrossel do celular pede já esta foto (vem a seguir no deslize). */
+  carregarJa?: boolean;
 }) {
   if (src === ITEM_VIDEO) {
     return (
@@ -145,9 +148,10 @@ function Tile({
             alt={alt}
             treat={false}
             priority={prioridade}
+            carregarJa={carregarJa}
             rounded="rounded-none"
             sizes={SIZES_MINIATURA}
-            className="h-full w-full opacity-80 transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full opacity-80"
           />
         )}
         <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white">
@@ -170,9 +174,10 @@ function Tile({
           alt={alt}
           treat={false}
           priority={prioridade}
+          carregarJa={carregarJa}
           rounded="rounded-none"
           sizes={sizes ?? SIZES_MINIATURA}
-          className="h-full w-full transition-transform duration-500 group-hover:scale-105"
+          className="h-full w-full"
         />
       ) : (
         <PhotoPlaceholder label={src} className="h-full w-full" />
@@ -197,6 +202,18 @@ function MobileCarousel({
   acoes?: React.ReactNode;
 }) {
   const [active, setActive] = useState(0);
+  // E1339: só no celular (o carrossel é md:hidden; no computador as fotos escondidas não disputam a rede — E768). Lido
+  // depois de montar, para o servidor e a primeira pintura do navegador darem o mesmo HTML.
+  const [celular, setCelular] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 768px)");
+    const ver = () => setCelular(mq.matches);
+    ver();
+    mq.addEventListener("change", ver);
+    return () => mq.removeEventListener("change", ver);
+  }, []);
+  // A anterior, a visível e as duas seguintes pedem-se já; a janela anda com o deslize.
+  const adiante = celular ? fotosParaCarregarJa(active, photos.length) : [];
   return (
     // Tela cheia: sai do recuo da página (px-5 / sm:px-8) e encosta no topo; sem raio.
     <div className="relative -mx-4 -mt-8 sm:-mx-8 md:hidden" data-testid="galeria-celular">
@@ -209,7 +226,7 @@ function MobileCarousel({
       >
         {photos.map((p, i) => (
           <div key={i} className="aspect-[4/3] w-full shrink-0 snap-center">
-            <Tile src={p} alt={`${title} — foto ${i + 1}`} className="h-full w-full" onClick={() => onOpen(i)} capa={capa} testId={`galeria-tile-${i}`} prioridade={i === 0} />
+            <Tile src={p} alt={`${title} — foto ${i + 1}`} className="h-full w-full" onClick={() => onOpen(i)} capa={capa} testId={`galeria-tile-${i}`} prioridade={i === 0} carregarJa={adiante.includes(i)} />
           </div>
         ))}
       </div>

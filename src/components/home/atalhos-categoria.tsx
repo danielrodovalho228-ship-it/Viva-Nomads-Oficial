@@ -55,7 +55,7 @@ export function AtalhosCategoria({ imoveis, haReal }: { imoveis: Property[]; haR
                       sizes="(min-width: 1024px) 200px, 50vw"
                       placeholder="blur"
                       blurDataURL={BRAND_BLUR}
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="object-cover"
                     />
                     <span className="absolute left-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white text-ink">
                       <Icone aria-hidden className="h-4 w-4" />

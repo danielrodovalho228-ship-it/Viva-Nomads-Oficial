@@ -25,7 +25,8 @@ export function MatriculaNoInicio(p: {
   onResultado: (estado: EstadoDocumentoTela, motivos: string[], novo?: NovoEnvio | null) => void;
   /** Aplica o que a matrícula trouxe no cadastro e devolve o resumo ("Preenchemos: endereço, área, vagas."). */
   onMatricula: (m: InfoMatricula) => string;
-  operacao: Operacao;
+  /** E1322: null = quem opera ainda não foi respondido. */
+  operacao: Operacao | null;
   onOperacao: (o: Operacao) => void;
   onFechar: () => void;
 }) {
@@ -60,7 +61,7 @@ export function MatriculaNoInicio(p: {
           <DocumentoVinculo
             imovelId={p.imovelId}
             endereco={{ cep: "", rua: "", numero: "", bairro: "", cidade: "" }}
-            operacao={p.operacao}
+            operacao={p.operacao ?? "own"}
             estado={p.estado}
             motivos={p.motivos}
             novo={p.novo}

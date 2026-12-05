@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
  * ao rolar, a aba da seção visível fica marcada e o toque leva até a seção. No
  * celular as abas rolam na horizontal e a ativa se mantém à vista.
  * E795: fundo opaco — o texto que rola por baixo não aparece através da barra.
+ * E1342: presas à altura do cabeçalho preso do modo em que se está (--topo-fixo: 72 px no site, 48 px no app) — antes,
+ * 72 px fixos deixavam no app uma faixa de 24 px por onde o conteúdo passava cortado.
  */
 export function NavSecoes({ secoes }: { secoes: SecaoImovel[] }) {
   const [ativa, setAtiva] = useState(secoes[0]?.id);
@@ -79,7 +81,7 @@ export function NavSecoes({ secoes }: { secoes: SecaoImovel[] }) {
       ref={caixaNav}
       aria-label="Seções do anúncio"
       data-testid="nav-secoes"
-      className="sticky top-18 z-20 -mx-4 mt-6 border-b border-line bg-white sm:-mx-8 lg:mx-0 print:hidden"
+      className="sticky top-(--topo-fixo) z-20 -mx-4 mt-6 border-b border-line bg-white sm:-mx-8 lg:mx-0 print:hidden"
     >
       <div ref={lista} className="flex gap-1 overflow-x-auto px-4 [scrollbar-width:none] sm:px-8 lg:px-0 [&::-webkit-scrollbar]:hidden">
         {secoes.map((s) => (

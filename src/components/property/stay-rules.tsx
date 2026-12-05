@@ -1,3 +1,4 @@
+import { seloSeguroVisivel } from "@/lib/anuncio/nada-nasce-decidido";
 import {
   Baby,
   CalendarRange,
@@ -115,7 +116,7 @@ export function StayRules({ property }: { property: Property }) {
             <Landmark className="mt-1 h-5 w-5 shrink-0 text-sage" strokeWidth={1.75} aria-hidden />
             Caução conforme contrato — registrada e documentada pela plataforma.
           </li>
-          {property.acceptsInsurance && (
+          {seloSeguroVisivel(property.acceptsInsurance) && (
             <li className="flex items-start gap-3">
               <FileCheck className="mt-1 h-5 w-5 shrink-0 text-sage" strokeWidth={1.75} aria-hidden />
               Aceita Seguro-Fiança.

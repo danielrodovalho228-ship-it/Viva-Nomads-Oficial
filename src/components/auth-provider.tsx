@@ -10,7 +10,7 @@ import type { UserRole } from "@/lib/types";
 import { lerPendente } from "@/lib/modo-pendente";
 import { modoAnotadoDoServidor, trocaDaPessoaNoMeio } from "@/lib/papel/modo-do-servidor";
 import { rotaProtegida } from "@/lib/auth/rota-protegida";
-import { marcarSessaoVencida, saidaPorTempo, sessaoVencida } from "@/lib/auth/sessao-vencida";
+import { marcarSessaoVencida, relogioDoNavegadorVencido, saidaPorTempo } from "@/lib/auth/sessao-vencida";
 import { usuarioDaSessaoBase, usuarioDoPerfil, type BaseSessao } from "@/lib/auth/usuario-do-perfil";
 
 /**
@@ -199,7 +199,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       if (event === "SIGNED_OUT") {
         // E1315: a saída que chega de outra aba por causa das 24h — esta aba aplica a mesma regra à sua página.
         const s = useAuthStore.getState();
-        if (s.user && sessaoVencida(s.sessionStartedAt, Date.now())) {
+        if (s.user && relogioDoNavegadorVencido(s.sessionStartedAt, Date.now())) {
           void sairPorTempo(routerRef);
           return;
         }
@@ -242,7 +242,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         s.startSession(); // inicializa o relógio de sessões pré-existentes
         return;
       }
-      if (sessaoVencida(s.sessionStartedAt, Date.now())) void sairPorTempo(routerRef);
+      if (relogioDoNavegadorVencido(s.sessionStartedAt, Date.now())) void sairPorTempo(routerRef);
     }
     verificar();
     const id = setInterval(verificar, 60_000); // checa a cada minuto

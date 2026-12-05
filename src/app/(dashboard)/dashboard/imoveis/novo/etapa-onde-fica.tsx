@@ -13,6 +13,7 @@ import { DocumentoUploader } from "@/components/documento-uploader";
 import { DocumentoVinculo, type EstadoDocumentoTela } from "@/components/anuncio/documento-vinculo";
 import type { CampoEnderecoDoc, EnderecoDoc } from "@/lib/documento/endereco-documento";
 import { EtapaIdentidade } from "@/components/anuncio/etapa-identidade";
+import { IdentidadeOpcional } from "@/components/anuncio/identidade-opcional";
 import type { PhotoItem } from "@/components/photo-uploader";
 import { DOC_AUTORIZACAO, exigeAutorizacao, OPERACOES, TIPOS_DOC_GESTAO, type Operacao } from "@/lib/anuncio/operacao";
 import { LocationDatalist } from "@/lib/locations";
@@ -322,7 +323,8 @@ export function EtapaOndeFica(p: {
  * Revisão). A ordem da decisão do Daniel (18/10) segue: endereço (Passo 3) → identidade → matrícula.
  */
 export function AntesDePublicar(p: {
-  ownershipType: Operacao;
+  /** E1322: null = quem opera ainda não foi respondido (nada marcado; publicar exige a resposta). */
+  ownershipType: Operacao | null;
   setOwnershipType: (v: Operacao) => void;
   subleaseAuthorized: boolean;
   setSubleaseAuthorized: (fn: (v: boolean) => boolean) => void;
@@ -453,7 +455,13 @@ export function AntesDePublicar(p: {
       </div>
     ),
     // Ordem (decisão do Daniel, 18/10): endereço → identidade (CAF) → matrícula. Com laudo válido a etapa já vem feita.
-    identidade: <EtapaIdentidade onConfirmada={() => void recarregarIdentidade()} />,
+    // E1324 (PR 2): a mesma frase e a mesma situação do Passo 1 (IdentidadeOpcional), antes do caminho de verificar.
+    identidade: (
+      <div className="space-y-3">
+        <IdentidadeOpcional />
+        <EtapaIdentidade onConfirmada={() => void recarregarIdentidade()} />
+      </div>
+    ),
     documento: (
       <div className="space-y-3">
         {p.linhaDocumentoInicio && (
@@ -464,7 +472,7 @@ export function AntesDePublicar(p: {
         <DocumentoVinculo
           imovelId={p.imovelId}
           endereco={{ cep: p.cep, rua: p.street, numero: p.numero, bairro: p.neighborhood, cidade: p.city }}
-          operacao={p.ownershipType}
+          operacao={p.ownershipType ?? "own"}
           estado={p.docEstado}
           motivos={p.docMotivos}
           novo={p.docNovo}
