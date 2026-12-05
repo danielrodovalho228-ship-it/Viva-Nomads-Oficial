@@ -8,9 +8,6 @@ import { contaDoPeriodo, type CamposTotalMes } from "@/lib/precos";
 import { formatBRL, cn } from "@/lib/utils";
 import { SUPORTE_EMAIL } from "@/lib/site";
 
-/** E1330: o campo da casa (o mesmo de avaliadores/aceitar-pedido); a classe "input" não existe no CSS da casa. */
-const CAMPO = "mt-1 w-full rounded-lg border border-sage-200 px-3 py-2 text-base";
-
 /**
  * "O que vai para o seu bolso" (ordem 6696611c, tela 10). A conta sai de calcularBolso → comissaoSobreContrato.
  * Em /precos o dono digita tudo; no cadastro do anúncio `valorMensal` e `meses` vêm do passo de preço.
@@ -55,7 +52,7 @@ export function SimuladorBolso(p: {
             Valor mensal (R$)
             <CampoReais
               semPrefixo
-              className={CAMPO}
+              className="input mt-1 w-full"
               value={valorDigitado}
               onChange={(v) => setValorDigitado(v ?? 0)}
               testid="bolso-valor"
@@ -65,7 +62,7 @@ export function SimuladorBolso(p: {
         <label className="text-sm font-medium text-ink">
           Meses de contrato
           <input
-            className={CAMPO}
+            className="input mt-1 w-full"
             inputMode="numeric"
             value={meses}
             onChange={(e) => {
@@ -80,7 +77,7 @@ export function SimuladorBolso(p: {
         <label className="text-sm font-medium text-ink">
           Imóveis seus na Viva
           <input
-            className={CAMPO}
+            className="input mt-1 w-full"
             inputMode="numeric"
             value={imoveis}
             onChange={(e) => setImoveis(e.target.value.replace(/\D/g, ""))}
