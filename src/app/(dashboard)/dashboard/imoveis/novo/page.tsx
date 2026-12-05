@@ -2167,7 +2167,7 @@ export default function NewPropertyPage() {
       <div data-testid="v2-topo-faixa" className="-mx-4 -mt-6 sm:-mx-8">
         <TopoPassos
           n={pos + 1}
-          passos={indicePassos(conferencia, step, etapaMax).map((p) => ({ n: p.n, nome: NOMES_ETAPAS[p.n - 1], estado: p.estado, faltam: p.faltam }))}
+          passos={indicePassos(conferencia, step, etapaMax).map((p) => ({ n: p.n, nome: NOMES_ETAPAS[p.n - 1], estado: p.estado, faltam: [] }))}
           onIr={(n) => {
             setErros({});
             setPendenciaSaida(null);
