@@ -75,6 +75,7 @@ import { ANCORA_NIVEL_EDICAO } from "@/lib/niveis/destino-nivel";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { salvarInstrucaoSaidaDoImovel } from "@/lib/data/estadia-actions";
 import { INSTRUCAO_SAIDA_MAX } from "@/lib/estadia/instrucao-saida";
+import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 
 const MIN_DESC = 60;
 
@@ -482,8 +483,8 @@ export function EditarImovelClient({
         {!publicado && (
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2" data-testid="prontidao-barra">
             <div
-              className="h-full rounded-full bg-forest transition-all"
-              style={{ width: `${comp.pct}%` }}
+              className="h-full w-full origin-left rounded-full bg-forest transition-transform"
+              style={escalaDaBarra(comp.pct)}
             />
           </div>
         )}

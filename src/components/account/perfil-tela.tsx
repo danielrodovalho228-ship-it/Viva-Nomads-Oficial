@@ -27,6 +27,7 @@ import { useAuthStore } from "@/lib/store";
 import { useViewMode } from "@/lib/roles";
 import { nomeParaAvatar } from "@/lib/display-name";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
+import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 
 export const SUBTITULO_PERFIL = "Gerencie suas informações pessoais e como os proprietários veem seu perfil.";
 const CAMPO = "w-full rounded-lg border border-line bg-white px-4 py-3 text-base text-ink outline-none focus:border-forest";
@@ -390,7 +391,7 @@ function MedidorPerfil(p: { pct: number; falta: string[]; itens: ReturnType<type
         </span>
       </div>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden>
-        <div className="h-full rounded-full bg-forest transition-all" style={{ width: `${p.pct}%` }} />
+        <div className="h-full w-full origin-left rounded-full bg-forest transition-transform" style={escalaDaBarra(p.pct)} />
       </div>
       <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2" data-testid="perfil-falta" data-faltam={faltam.length}>
         {/* Extra do E62 (aprovado 24/10): cada falta é tocável e leva direto ao campo (ou à tela de Dados). */}
