@@ -19,13 +19,13 @@ test("a linha de desconto: 1 coluna no celular, 2 a partir do tablet, nunca 4 ap
   assert.doesNotMatch(linha, /grid-cols-\[/);
 });
 
-test("campos encolhem e têm a altura do botão; o Valor ocupa a célula inteira", () => {
-  const campos = linha.match(/className="[^"]*rounded-lg border border-sage-200[^"]*"/g) ?? [];
+test("campos encolhem e são o campo da casa; o Valor ocupa a célula inteira", () => {
+  // Asserção alterada (ORDEM-DUET-1977, E1333 telas): os três campos da linha passam da classe escrita à mão
+  // (`h-11 min-w-0 rounded-lg border border-sage-200 …`) para a classe da casa `input min-w-0`. Antes contava 3 campos com
+  // `rounded-lg border border-sage-200` e `h-11`, e o Valor com `className="w-full …`. Encolher (min-w-0) fica.
+  const campos = linha.match(/className="input min-w-0"/g) ?? [];
   assert.equal(campos.length, 3);
-  for (const c of campos) {
-    assert.match(c, /\bmin-w-0\b/, c);
-    assert.match(c, /\bh-11\b/, c);
-  }
-  assert.match(linha, /ariaLabel="Valor \(R\$\)"\s+className="w-full /);
+  assert.doesNotMatch(linha, /rounded-lg border border-sage-200/);
+  assert.match(linha, /ariaLabel="Valor \(R\$\)"\s+className="input min-w-0"/);
   assert.match(linha, /<Button variant="outline" className="h-11"/);
 });

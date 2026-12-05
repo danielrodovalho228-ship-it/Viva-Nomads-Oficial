@@ -68,8 +68,9 @@ function palavras(cl: string): string[] {
 
 /** Classe de campo escrita à mão: borda, canto, enchimento, altura, fundo, contorno, anel, sombra, letra do campo. */
 const A_MAO = /^(?:(?:hover|focus|focus-visible|focus-within):)?(?:rounded(?:-.+)?|border(?:-.+)?|p[xytrbl]?-.+|h-.+|min-h-.+|bg-.+|outline(?:-.+)?|ring(?:-.+)?|shadow(?:-.+)?|text-(?:xs|sm|base|lg))$/;
-/** O que pode acompanhar a classe da casa: margem, largura mínima, flex e a cor do texto (texto vazio em cinza). */
-const PERMITIDA = /^(?:input|m[trblxy]?-.+|min-w-0|w-full|flex-1|text-muted|text-ink)$/;
+/** O que pode acompanhar a classe da casa: margem, largura mínima, flex, a cor do texto (texto vazio em cinza) e o peso
+    normal (o campo dentro de um rótulo em negrito não herda o negrito). */
+const PERMITIDA = /^(?:input|m[trblxy]?-.+|min-w-0|w-full|flex-1|text-muted|text-ink|font-normal)$/;
 
 function campoDaCasa(f: string, t: Tag, semClasseOk: boolean): void {
   const cl = classe(t.txt);

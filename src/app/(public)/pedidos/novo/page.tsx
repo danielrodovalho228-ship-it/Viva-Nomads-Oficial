@@ -748,34 +748,26 @@ function PedidoForm() {
           <div className="grid gap-4 sm:grid-cols-2 [&>*]:min-w-0">
             <div>
               <Rotulo htmlFor="pedido-orcamento-min">Valor mensal mínimo (opcional)</Rotulo>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-muted" aria-hidden>
-                  R$
-                </span>
+              <div>
+                {/* E1333 (ORDEM-DUET-1977): o campo da casa (classe input por omissão), com o seu "R$". */}
                 <CampoReais
-                  semPrefixo
                   id="pedido-orcamento-min"
                   value={orcamentoMin === "" ? null : Number(orcamentoMin)}
                   onChange={(v) => setOrcamentoMin(v == null ? "" : String(Math.round(v)))}
                   placeholder="2.000"
-                  className={cn(CAMPO, "pl-12")}
                   testid="pedido-orcamento-min"
                 />
               </div>
             </div>
             <div>
               <Rotulo htmlFor="pedido-orcamento">Valor mensal máximo</Rotulo>
-              <div className="relative">
-                <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-medium text-muted" aria-hidden>
-                  R$
-                </span>
+              <div>
+                {/* E1333 (ORDEM-DUET-1977): o campo da casa (classe input por omissão), com o seu "R$". */}
                 <CampoReais
-                  semPrefixo
                   id="pedido-orcamento"
                   value={orcamento === "" ? null : Number(orcamento)}
                   onChange={(v) => setOrcamento(v == null ? "" : String(Math.round(v)))}
                   placeholder="3.500"
-                  className={cn(CAMPO, "pl-12")}
                   testid="pedido-orcamento"
                 />
               </div>

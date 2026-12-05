@@ -50,8 +50,10 @@ test("nenhum dos lugares trocados lê dinheiro com replace/Number solto", () => 
   assert.doesNotMatch(devolucao, /type="number"[^>]*caucaoConfirmada/);
   assert.match(devolucao, /<CampoReais semPrefixo centavos/);
   const pedido = ler("src/app/(public)/pedidos/novo/page.tsx");
-  assert.match(pedido, /<CampoReais\s+semPrefixo\s+id="pedido-orcamento-min"/);
-  assert.match(pedido, /<CampoReais\s+semPrefixo\s+id="pedido-orcamento"/);
+  // Asserção alterada (ORDEM-DUET-1977, E1333 telas): o orçamento do pedido passa ao campo da casa com o seu "R$"; sai o
+  // `semPrefixo` (antes: /<CampoReais\s+semPrefixo\s+id="pedido-orcamento(-min)?"/). Segue o CampoReais (lerReais).
+  assert.match(pedido, /<CampoReais\s+id="pedido-orcamento-min"/);
+  assert.match(pedido, /<CampoReais\s+id="pedido-orcamento"/);
   assert.doesNotMatch(pedido, /mascararMilhar\(orcamento/);
   // O preço base do parceiro volta ao campo no formato brasileiro (o servidor lê por lerReais).
   assert.match(ler("src/app/(dashboard)/dashboard/parceiro/painel-parceiro.tsx"), /precoBase: reaisParaCampo\(s\.precoBase, true\)/);

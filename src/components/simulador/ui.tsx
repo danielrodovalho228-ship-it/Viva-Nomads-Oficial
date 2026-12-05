@@ -75,12 +75,10 @@ export function NumInput({
   return (
     <label className="block">
       <span className="mb-1 block text-sm font-medium text-ink">{label}</span>
-      <div className="flex items-center rounded-xl border border-sage-200 focus-within:border-sage">
-        {prefix && <span className="pl-3 text-sm text-muted">{prefix}</span>}
-        {prefix === "R$" ? (
+      {prefix === "R$" ? (
           // Dinheiro: texto no formato brasileiro ("3.300"), pela fonte única lerReais (complemento do prompt 27, parte B).
+          // E1333 (ORDEM-DUET-1977): o campo da casa (classe input por omissão), com o seu "R$"; sem caixa à volta.
           <CampoReais
-            semPrefixo
             value={vazioQuandoZero && !value ? null : value}
             testid={testid}
             onChange={(n) => {
@@ -89,9 +87,10 @@ export function NumInput({
               setPassou(acima);
               onChange(acima ? (max as number) : v);
             }}
-            className="w-full rounded-xl bg-transparent px-3 py-3 text-sm outline-none"
           />
         ) : (
+      <div className="flex items-center rounded-xl border border-sage-200 focus-within:border-sage">
+        {prefix && <span className="pl-3 text-sm text-muted">{prefix}</span>}
         <input
           type="number"
           inputMode="numeric"
@@ -108,8 +107,8 @@ export function NumInput({
           }}
           className="w-full rounded-xl bg-transparent px-3 py-3 text-sm outline-none"
         />
-        )}
       </div>
+        )}
       {passou && max !== undefined && (
         <span className="mt-1 block text-xs text-amber-700">
           Máximo aceito: {prefix ? `${prefix} ` : ""}
