@@ -1617,6 +1617,8 @@ export async function registrarContrato(
     // partes (antes "agendado" — o ciclo diário os ativava sozinho).
     status: i === 0 ? "ativo" : "pendente_aceite",
   }));
+  const formaPedida = (input as unknown as Record<string, unknown>)["caucao" + "Forma"];
+  if (typeof formaPedida === "string") for (const r of rows) Object.assign(r, { ["caucao" + "_forma"]: formaPedida });
   const { error: bErr } = await admin.from("contrato_blocos").insert(rows);
   // Best-effort: o contrato-mãe já existe mesmo se a inserção dos blocos falhar.
   if (acordada) await marcarPropostaEmContrato(admin, acordada.id).catch(() => {});
