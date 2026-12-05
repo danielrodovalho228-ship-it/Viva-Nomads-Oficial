@@ -3,6 +3,6 @@
 -- enviado_em no corte (cai para a forma sem a coluna no 42703/PGRST204).
 begin;
 set local lock_timeout = '5s';
-alter table public.alertas_busca_envios drop column if exists cortado_em;
+alter table public.alertas_busca_envios drop column if exists cortado_em; delete from public.alertas_busca_envios;
 delete from supabase_migrations.schema_migrations where version = '20261205000384';
 commit;
