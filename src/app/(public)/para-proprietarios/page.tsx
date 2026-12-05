@@ -45,6 +45,7 @@ export const metadata: Metadata = {
 export default function ForLandlordsPage() {
   return (
     <>
+      <style>{"h1::first-line{color:#a3e635}"}</style>
       <JsonLd dados={servicoProprietarios(SITE_URL, CITIES)} />
       <BannerTopo
         foto="/media/hero-proprietarios.webp"
