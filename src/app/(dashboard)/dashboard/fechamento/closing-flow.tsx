@@ -907,7 +907,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
                 </p>
 
                 {/* Destino do dinheiro — nunca a plataforma. */}
-                <p className="text-muted">
+                <p className="text-muted" style={{ display: "flex" }}>
                   <Lock className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />
                   {caucaoForma === "avista" ? (
                     <>
