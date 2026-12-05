@@ -3,9 +3,10 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
 
 /**
  * T729 (era t707) — P0 do uso real do Daniel (30/10): atalho de pendência de RASCUNHO abre o passo dentro do assistente.
- *   A. Meus anúncios: o rascunho sem fotos mostra "Falta para publicar" com cada item como link; "Pelo menos 8 fotos"
- *      leva a /novo?draft=<id>&etapa=1 — o Passo 2 (Fotos) do assistente, com "Passo 2 de 10" e o envio de fotos.
- *      Nenhum atalho do cartão do rascunho aponta para o editor por seções.
+ *   A. Meus anúncios: o cartão do rascunho sem fotos diz QUANTO falta (E1331, PR 2 do E1323: a contagem, nunca os nomes
+ *      dos itens) e o "Continuar editando" — e a foto e o título, o mesmo destino — leva a /novo?draft=<id>&etapa=1, a
+ *      1.ª etapa com pendência: o Passo 2 (Fotos) do assistente, com "Passo 2 de 10" e o envio de fotos. Nenhum atalho do
+ *      cartão do rascunho aponta para o editor por seções.
  *   B. Anúncio publicado sem tipo de entrada: o aviso do painel abre o editor por seções JÁ na seção "Regras da casa"
  *      (aberta), onde fica o tipo de entrada.
  */
@@ -33,28 +34,29 @@ test.describe("T729 — P0: pendência do rascunho abre o passo no assistente", 
     await apagarContas([ids.dono!]);
   });
 
-  test("A: 'Falta para publicar' do rascunho leva ao Passo 2 (Fotos) do assistente", async ({ browser }) => {
+  test("A: o cartão do rascunho diz quanto falta e o 'Continuar editando' leva ao Passo 2 (Fotos) do assistente", async ({ browser }) => {
     const p = await entrar(browser, dono.email, senha);
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
-    const falta = p.getByTestId("falta-publicar").first();
-    await expect(falta).toBeVisible({ timeout: 30_000 });
-    // Nenhum atalho de pendência do rascunho vai ao editor por seções; os do CONTEÚDO do rascunho abrem o assistente.
-    // Instável de 23/11 (corrida 45131841745, fatia 18: recebido "/dashboard/verificacao"): a pendência "Confirmação de
-    // identidade" (E699 a) entra no mesmo "Falta para publicar" quando /api/caf/status responde — depois de o cartão
-    // aparecer —, e leva, como deve, à verificação. A leitura de uma vez só apanhava-a ou não conforme a resposta chegasse.
-    await expect(falta.getByTestId("pendencia-fotos")).toBeVisible();
-    for (const href of await falta.locator('a:not([data-testid="pendencia-identidade"])').evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""))) {
-      expect(href, "cada pendência do conteúdo do rascunho abre o assistente").toMatch(new RegExp(`^/dashboard/imoveis/novo\\?draft=${ids.rascunho}`));
+    // MUDANÇA DECLARADA (ORDEM-DUET-1974): antes, a lista "Falta para publicar" (data-testid="falta-publicar") com um link por
+    // item ("pendencia-fotos", "pendencia-identidade"). O PR 2 do E1323 (4a80275fc, E1331) trocou-a pela contagem
+    // ("cartao-faltam") e pelo "Continuar editando", que abre a 1.ª etapa com pendência (a função única). A regra do P0 fica:
+    // o atalho do rascunho abre o passo DENTRO do assistente, nunca o editor por seções.
+    const cartao = p.locator(`[data-testid="meu-anuncio"][data-imovel="${ids.rascunho}"]`);
+    await expect(cartao).toBeVisible({ timeout: 30_000 });
+    await expect(cartao.getByTestId("cartao-faltam")).toHaveText(/^(Falta 1 item|Faltam \d+ itens) para publicar$/, { timeout: 30_000 });
+    const continuar = cartao.getByRole("link", { name: "Continuar editando" });
+    await expect(continuar).toBeVisible();
+    const destinoPasso2 = new RegExp(`^/dashboard/imoveis/novo\\?draft=${ids.rascunho}&etapa=1$`);
+    expect(await continuar.getAttribute("href"), "o rascunho sem fotos retoma na 1.ª etapa com pendência: o Passo 2 (Fotos)").toMatch(destinoPasso2);
+    for (const testid of ["cartao-titulo-link", "cartao-foto-link"]) {
+      expect(await cartao.getByTestId(testid).getAttribute("href"), `${testid}: o mesmo destino do Continuar (E510)`).toMatch(destinoPasso2);
+    }
+    for (const href of await cartao.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""))) {
       expect(href, "nenhum atalho do rascunho vai ao editor por seções").not.toContain("/editar");
     }
-    const identidade = falta.getByTestId("pendencia-identidade");
-    if (await identidade.count()) {
-      const h = (await identidade.getAttribute("href")) ?? "";
-      expect(h, "a pendência de identidade leva à verificação (ou ao CPF na conta), não ao editor").toMatch(/^\/dashboard\/(verificacao|conta)/);
-    }
     await p.screenshot({ path: `${SAIDA}/t729-cartao-pendencias-390.png`, fullPage: true });
-    await falta.getByTestId("pendencia-fotos").click();
+    await continuar.click();
     // E615: a URL passa a dizer o passo pelo nome (etapa=1 → etapa=fotos) assim que o assistente abre.
     await expect(p).toHaveURL(new RegExp(`/dashboard/imoveis/novo\\?draft=${ids.rascunho}&etapa=(1|fotos)$`));
     await expect(p.getByTestId("etapa-fotos")).toBeVisible({ timeout: 30_000 });
