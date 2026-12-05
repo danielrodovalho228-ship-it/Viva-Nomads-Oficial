@@ -43,7 +43,11 @@ for (const largura of [390, 1280] as const) {
         const el = cartoes.nth(i).locator(sel).first();
         // Delta da t2279 (ORDEM-DUET-1981, mordida do 4405: H4h/H4j): só a PÁGINA rola até ao texto — nunca os contentores
         // (o scrollIntoView rolava o próprio contentor cortado até o texto ficar no meio do píxel visível e passava).
-        await el.evaluate((e) => window.scrollTo(0, Math.max(0, e.getBoundingClientRect().top + window.scrollY - 120)));
+        // O texto fica no MEIO do ecrã (longe do cabeçalho fixo e da barra de baixo do celular).
+        await el.evaluate((e) => {
+          const r = e.getBoundingClientRect();
+          window.scrollTo(0, Math.max(0, r.top + window.scrollY - (window.innerHeight - r.height) / 2));
+        });
         const medida = await el.evaluate(async (e) => {
           const r = e.getBoundingClientRect();
           const linha = parseFloat(getComputedStyle(e).lineHeight) || parseFloat(getComputedStyle(e).fontSize) * 1.2;
