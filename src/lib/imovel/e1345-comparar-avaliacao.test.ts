@@ -39,20 +39,25 @@ test("anúncio real: a média e a contagem das avaliações publicadas, no forma
 
 test("sem avaliações: a mesma frase da página do imóvel, nunca o traço", () => {
   assert.equal(TEXTO_SEM_AVALIACOES, "Novo na plataforma");
+  // Mordida (05/12): sem avaliações publicadas, uma média antiga do anúncio não vira "4,5 · 0 avaliações"; e uma contagem
+  // com média zero também não vira nota.
+  assert.equal(notaDoImovel(imovel({ rating: 4.5, reviewCount: 0 })), null);
+  assert.equal(notaDoImovel(imovel({ rating: 4, reviewCount: 9, reviews: [] as Property["reviews"] })), null);
+  assert.equal(notaDoImovel(imovel({ rating: 0, reviewCount: 3 })), null);
+  assert.equal(textoNotaDoImovel(imovel({ rating: 4.5, reviewCount: 0 })), TEXTO_SEM_AVALIACOES);
   assert.deepEqual(avaliacao([imovel({}), imovel({ id: "ube-999" })]), [TEXTO_SEM_AVALIACOES, TEXTO_SEM_AVALIACOES]);
 });
 
 test("a página do imóvel e o comparar usam a mesma função e a mesma frase", () => {
   const detalhe = fonteSemComentarios(readFileSync(new URL("../../app/(public)/imoveis/[id]/property-detail.tsx", import.meta.url), "utf8"));
   assert.match(detalhe, /const nota = notaDoImovel\(property\);/);
-  assert.match(detalhe, /\{TEXTO_SEM_AVALIACOES\}/);
-  assert.doesNotMatch(detalhe, />\s*Novo na plataforma\s*</);
+  assert.match(detalhe, /<NotaDoImovelTopo nota=\{nota\} exemplo=\{exemplo\} \/>/);
   const comparar = fonteSemComentarios(readFileSync(new URL("../busca/comparar.ts", import.meta.url), "utf8"));
   assert.match(comparar, /por\("avaliacao", "Avaliação", \(p\) => textoNotaDoImovel\(p\)\)/);
-  // O mesmo desenho da página: a estrela com o texto; sem avaliações, a pílula.
+  // O mesmo desenho na página e no comparar: o componente único (provado por renderização em
+  // src/components/property/e1345-nota.render.test.ts).
   const pagina = fonteSemComentarios(readFileSync(new URL("../../app/(public)/comparar/page.tsx", import.meta.url), "utf8"));
-  assert.match(pagina, /<Star className="h-4 w-4 fill-champagne text-champagne" aria-hidden \/>/);
-  assert.match(pagina, /rounded-full bg-sage px-3 py-1 text-xs font-semibold text-white/);
+  assert.match(pagina, /<NotaNaCelula texto=\{v\} \/>/);
 });
 
 /*

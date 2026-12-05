@@ -10,7 +10,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   MapPin,
-  Star,
   Check,
   CheckCircle2,
   FileSignature,
@@ -40,8 +39,8 @@ import { IdealPara } from "@/components/property/ideal-para";
 import { PropertyTags, InvoiceBadge, InsuranceBadge } from "@/components/ui/badge";
 import { SelosAnuncio } from "@/components/property/selos-anuncio";
 import { selosDaFoto } from "@/lib/cartao-selos-foto";
-import { textoDaNota } from "@/lib/imovel/rotulo-avaliacoes";
-import { notaDoImovel, TEXTO_SEM_AVALIACOES } from "@/lib/imovel/nota-do-imovel";
+import { notaDoImovel } from "@/lib/imovel/nota-do-imovel";
+import { NotaDoImovelTopo } from "@/components/property/nota-do-imovel";
 import { ComparacaoAirbnbFicha } from "@/components/precos/comparacao-airbnb-ficha";
 import { SELO_NF_UI } from "@/lib/flags";
 import { ImoveisParecidos } from "@/components/property/imoveis-parecidos";
@@ -959,22 +958,8 @@ export function PropertyDetail({
               )}
               {/* Fonte ÚNICA (A2): a contagem vem das avaliações REAIS (reviews),
                   igual à seção de avaliações. Sem review real → selo honesto. */}
-              {/* E1345: a nota do imóvel numa fonte só (notaDoImovel) — a mesma do comparar. */}
-              {nota && exemplo ? (
-                <a href="#avaliacoes" data-testid="estrelas-titulo" className="alvo-toque inline-flex items-center gap-1 text-sm font-semibold tabular-nums text-forest hover:underline">
-                  <Star className="h-4 w-4 fill-champagne text-champagne" aria-hidden />
-                  {textoDaNota(nota.media, nota.n, "imovel")}
-                </a>
-              ) : nota ? (
-                <span className="inline-flex items-center gap-1 text-sm font-semibold tabular-nums text-forest">
-                  <Star className="h-4 w-4 fill-champagne text-champagne" />
-                  {textoDaNota(nota.media, nota.n, "imovel")}
-                </span>
-              ) : (
-                <span className="inline-flex items-center rounded-full bg-sage px-3 py-1 text-xs font-semibold text-white">
-                  {TEXTO_SEM_AVALIACOES}
-                </span>
-              )}
+              {/* E1345: a nota do imóvel numa fonte só (notaDoImovel) e num desenho só (NotaDoImovelTopo) — os mesmos do comparar. */}
+              <NotaDoImovelTopo nota={nota} exemplo={exemplo} />
               {SELO_NF_UI && property.issuesInvoice && <InvoiceBadge />}
               {seloSeguroVisivel(property.acceptsInsurance) && <InsuranceBadge />}
             </div>

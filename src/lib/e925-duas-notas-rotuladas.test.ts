@@ -31,7 +31,11 @@ test("E925 (estático): a nota do topo da página é 'do imóvel' e a do bloco d
   // exemplo e o real continuam a escrever pela mesma função e com o rótulo "imovel". Antes: textoDaNota(resumoExemplo…) e
   // textoDaNota(mediaReal, reviewsReais, …).
   assert.match(pagina, /const nota = notaDoImovel\(property\);/);
-  assert.equal((pagina.match(/textoDaNota\(nota\.media, nota\.n, "imovel"\)/g) ?? []).length, 2);
+  // ASSERÇÃO ALTERADA de novo (E1345, mordida da Pista 3, 05/12): o desenho da nota do topo vive no componente
+  // NotaDoImovelTopo (o mesmo do comparar), que escreve pela mesma função e com o rótulo "imovel".
+  assert.match(pagina, /<NotaDoImovelTopo nota=\{nota\} exemplo=\{exemplo\} \/>/);
+  const componente = ler("src/components/property/nota-do-imovel.tsx");
+  assert.equal((componente.match(/textoDaNota\(nota\.media, nota\.n, "imovel"\)/g) ?? []).length, 1);
   assert.match(dono, /textoDaNota\(d\.reputacao\.media, d\.reputacao\.n, "proprietario"\)/);
   // Nenhuma das duas escreve mais "avaliações" solto ao lado do número.
   assert.doesNotMatch(pagina, /\? "avaliação" : "avaliações"\}/);
