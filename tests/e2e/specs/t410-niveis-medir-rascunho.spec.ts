@@ -158,7 +158,9 @@ test.describe("T410 — NIVEIS-MEDIR-B: medir a internet antes de publicar", () 
       if (eR) throw eR;
       const doc = `${ids.dono}/${id}-autorizacao.pdf`;
       const draft = { ...((r.draft_data ?? {}) as Record<string, unknown>), ownershipType: op, operacaoRespondida: true, subleaseAuthorized: true, subleaseDocTipo: "autorizacao", subleaseDoc: [{ id: "lab-doc", url: `https://lab.vivanomads.test/storage/v1/object/public/property-docs/${doc}`, name: "autorizacao.pdf", path: doc, demo: false }] };
-      const { error: eU } = await adm().from("properties").update({ draft_data: draft }).eq("id", id);
+      // O documento anexado (a coluna que o gatilho da 0091/0234 exige ao publicar sublocado); a operação e a
+      // autorização ficam nas colunas como o cadastro as criou (próprio, falso) — a resposta mora no rascunho.
+      const { error: eU } = await adm().from("properties").update({ draft_data: draft, sublease_doc_url: doc }).eq("id", id);
       if (eU) throw eU;
     }
   });
