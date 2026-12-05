@@ -79,6 +79,139 @@ test("I2 nenhum <style> em linha define .input (saem o do assistente e o dos doc
   }
 });
 
+// ── Delta ORDEM-DUET-1915: a regra única presa em TODAS as folhas e estilos; o estilo em linha no campo, proibido ──
+
+/** Ficheiros de src/, public/ e da raiz (configs) com a extensão dada. */
+function ficheiros(re: RegExp, dir = "src"): string[] {
+  const out: string[] = [];
+  for (const e of readdirSync(join(process.cwd(), dir), { withFileTypes: true })) {
+    if (e.name === "node_modules" || e.name.startsWith(".")) continue;
+    const p = `${dir}/${e.name}`;
+    if (e.isDirectory()) out.push(...ficheiros(re, p));
+    else if (re.test(e.name)) out.push(p);
+  }
+  return out;
+}
+const configsDaRaiz = () => readdirSync(process.cwd()).filter((n) => /\.config\.(ts|js|mjs|cjs)$/.test(n));
+
+/** Um seletor da classe input: ".input" (não ".input-x", nem "...input", nem "obj.input"), ou [class~="input"]-like. */
+const SELETOR_INPUT = /(?<![\w.$-])\.input(?![\w-])|\[class[~*|^$]?=\s*["']?[^\]]*\binput\b/;
+
+test("I4 nenhuma outra folha de estilo define .input: os módulos CSS, o public/ e as configs ficam sem ela", () => {
+  const folhas = [...ficheiros(/\.(css|scss|sass|less)$/), ...ficheiros(/\.(css|scss)$/, "public")];
+  assert.ok(folhas.includes(CSS), "o globals.css entra na varredura");
+  assert.ok(folhas.length >= 4, "os módulos CSS entram na varredura");
+  const comSeletor = folhas.filter((f) => f !== CSS && SELETOR_INPUT.test(fonteSemComentarios(raiz(f))));
+  assert.deepEqual(comSeletor, [], "a regra do campo vive só no globals.css");
+  // No próprio globals.css, fora da REGRA não sobra nenhum seletor da classe (nem um .input:disabled solto, nem uma
+  // segunda cópia dentro de @layer/@media).
+  const resto = fonteSemComentarios(raiz(CSS)).split(REGRA).join("");
+  assert.doesNotMatch(resto, new RegExp(SELETOR_INPUT.source, "g"), "fora da regra única, o globals.css não toca em .input");
+  const comConfig = configsDaRaiz().filter((f) => SELETOR_INPUT.test(fonteSemComentarios(raiz(f))));
+  assert.deepEqual(comConfig, [], "nenhuma config (tailwind/postcss/next) cria a classe input");
+});
+
+test("I5 nenhuma fonte .ts/.tsx traz CSS da classe input (<style>, css`…`, dangerouslySetInnerHTML, string solta)", () => {
+  // Um seletor .input seguido do seu bloco { antes de ; ou } — CSS escrito dentro do código, em qualquer forma.
+  const CSS_NO_CODIGO = /(?<![\w.$-])\.input(?![\w-])[^;{}\n"'`]*\{/;
+  const ATRIBUTO = /\[class[~*|^$]?=\s*\\?["']?[^\]]*\binput\b[^\]]*\][^;{}\n]*\{/;
+  const comCss = fontes().filter((f) => {
+    const c = fonteSemComentarios(raiz(f));
+    return CSS_NO_CODIGO.test(c) || ATRIBUTO.test(c);
+  });
+  assert.deepEqual(comCss, []);
+});
+
+/** As tags de abertura JSX de uma fonte, com o texto inteiro (atributos com {} aninhadas e strings). */
+function tagsJsx(src: string): { txt: string; linha: number }[] {
+  const out: { txt: string; linha: number }[] = [];
+  const re = /<([A-Za-z][\w.]*)\b/g;
+  let m: RegExpExecArray | null;
+  while ((m = re.exec(src))) {
+    let i = m.index + m[0].length;
+    let d = 0;
+    let q: string | null = null;
+    for (; i < src.length; i++) {
+      const c = src[i];
+      if (q) {
+        if (c === q && src[i - 1] !== "\\") q = null;
+        continue;
+      }
+      if (c === '"' || c === "'" || c === "`") q = c;
+      else if (c === "{") d++;
+      else if (c === "}") d--;
+      else if (c === ">" && d === 0) break;
+    }
+    out.push({ txt: src.slice(m.index, i + 1), linha: src.slice(0, m.index).split("\n").length });
+  }
+  return out;
+}
+
+/** Os atributos de nível de topo da tag que são {…} espalhados ({...props}) — não um ...x dentro de um handler. */
+function espalhaAtributos(tag: string): boolean {
+  let d = 0;
+  let q: string | null = null;
+  for (let i = 0; i < tag.length; i++) {
+    const c = tag[i];
+    if (q) {
+      if (c === q && tag[i - 1] !== "\\") q = null;
+      continue;
+    }
+    if (c === '"' || c === "'" || c === "`") q = c;
+    else if (c === "{") {
+      if (d === 0 && /^\{\s*\.\.\./.test(tag.slice(i))) return true;
+      d++;
+    } else if (c === "}") d--;
+  }
+  return false;
+}
+
+/** O valor do className da tag ("…", '…' ou {…}). */
+function classeDaTag(tag: string): string | null {
+  const i = tag.search(/\bclassName=/);
+  if (i === -1) return null;
+  const resto = tag.slice(i + "className=".length);
+  if (resto[0] === '"' || resto[0] === "'") return resto.slice(0, resto.indexOf(resto[0], 1) + 1);
+  if (resto[0] !== "{") return null;
+  let d = 0;
+  for (let j = 0; j < resto.length; j++) {
+    if (resto[j] === "{") d++;
+    else if (resto[j] === "}" && --d === 0) return resto.slice(0, j + 1);
+  }
+  return resto;
+}
+/** A classe input como PALAVRA dentro de uma string do className ("input mt-1", `input ${x}`, cn("input", …)) — não uma
+ *  variável chamada input (className={input + …}), nem um ${input} interpolado. */
+function temClasseInput(cl: string): boolean {
+  const pedacos: string[] = [];
+  for (const m of cl.matchAll(/"([^"]*)"|'([^']*)'|`([^`]*)`/g)) pedacos.push((m[1] ?? m[2] ?? m[3] ?? "").replace(/\$\{[^}]*\}/g, " "));
+  return pedacos.some((p) => /(^|\s)input(\s|$)/.test(p));
+}
+
+test("I6 o elemento com a classe input não traz style em linha (nem props espalhadas que o possam trazer)", () => {
+  const jsx = fontes().filter((f) => f.endsWith(".tsx"));
+  let vistos = 0;
+  const violacoes: string[] = [];
+  for (const f of jsx) {
+    for (const t of tagsJsx(fonteSemComentarios(raiz(f)))) {
+      const cl = classeDaTag(t.txt);
+      if (!cl || !temClasseInput(cl)) continue;
+      vistos++;
+      if (/\sstyle=/.test(t.txt)) violacoes.push(`${f}:${t.linha} style`);
+      if (espalhaAtributos(t.txt)) violacoes.push(`${f}:${t.linha} {...}`);
+    }
+  }
+  // Âncora: a varredura vê de facto os campos da casa (48 na main de hoje); se a leitura das tags se partir, falha aqui.
+  assert.ok(vistos >= 40, `campos com a classe input vistos: ${vistos}`);
+  assert.deepEqual(violacoes, [], "o estilo em linha no campo é uma definição paralela do campo");
+});
+
+test("I7 o campo de reais (classe input por omissão) não aceita nem passa style", () => {
+  const c = fonteSemComentarios(raiz("src/components/ui/campo-reais.tsx"));
+  assert.doesNotMatch(c, /\bstyle\b/);
+  assert.doesNotMatch(c, /\{\s*\.\.\.(props|rest|resto|outros)\s*\}/);
+});
+
 test("I3 o campo de reais (fora do assistente) usa a classe da casa por omissão — a regra global apanha-o", () => {
   const c = fonteSemComentarios(raiz("src/components/ui/campo-reais.tsx"));
   assert.match(c, /className=\{className \?\? "input"\}/);
