@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getImageProps } from "next/image";
+import { cartazDoVideo } from "@/lib/fotos/cartaz-video";
 import { Play, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BrandImage } from "@/components/brand-image";
@@ -28,20 +29,6 @@ function useUrlDoVideo(imovelId: string, ativo: boolean) {
   return { url, erro };
 }
 
-/**
- * H25 (auditoria Hallmark, 05/12): o cartaz do vídeo é a capa do anúncio (a 1ª foto), no endereço otimizado da foto —
- * nunca a caixa preta antes do 1º quadro. Largura 540 (16:9): o candidato 2x do otimizador sai a 1080 px, o bastante
- * para a caixa (no máximo 768 px) sem baixar a foto inteira. Se a foto não puder passar pelo otimizador, fica o endereço dela.
- */
-function cartaz(capa?: string): string | undefined {
-  if (!capa) return undefined;
-  try {
-    return getImageProps({ src: capa, alt: "", width: 540, height: 304 }).props.src;
-  } catch {
-    return capa;
-  }
-}
-
 function Tocador({ imovelId, title, capa }: { imovelId: string; title: string; capa?: string }) {
   const { url, erro: erroUrl } = useUrlDoVideo(imovelId, true);
   // 65-B: o arquivo que não carrega (rede, link vencido, formato que o aparelho não toca) também mostra a mensagem.
@@ -56,7 +43,7 @@ function Tocador({ imovelId, title, capa }: { imovelId: string; title: string; c
       </div>
     ) : <Skeleton className="h-full w-full rounded-none" />;
   // Sem som por padrão, com controles; só baixa depois do clique em play (ordem 8681ae95).
-  return <video src={url} poster={cartaz(capa)} controls muted autoPlay playsInline preload="metadata" aria-label={`Vídeo do imóvel ${title}`} className="h-full w-full" data-testid="video-arquivo-player" onError={() => setErroCarga(true)} />;
+  return <video src={url} poster={cartazDoVideo(capa, getImageProps)} controls muted autoPlay playsInline preload="metadata" aria-label={`Vídeo do imóvel ${title}`} className="h-full w-full" data-testid="video-arquivo-player" onError={() => setErroCarga(true)} />;
 }
 
 /** Na página: miniatura com play; o vídeo só é pedido e baixado depois do clique. */

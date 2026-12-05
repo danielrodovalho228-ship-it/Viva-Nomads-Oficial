@@ -37,9 +37,11 @@ function corpo(src: string, nome: string): string {
 test("o <video> do vídeo enviado tem poster: a capa do anúncio, no endereço otimizado", () => {
   const tocador = corpo(video, "Tocador");
   assert.match(tocador, /function Tocador\(\{ imovelId, title, capa \}: \{ imovelId: string; title: string; capa\?: string \}\)/);
-  assert.match(tocador, /<video\b[^>]*\bposter=\{cartaz\(capa\)\}/);
+  // O valor do cartaz é provado em src/lib/fotos/cartaz-video.test.ts (com o otimizador verdadeiro); aqui, que o <video>
+  // o usa com o getImageProps do next/image.
+  assert.match(tocador, /<video\b[^>]*\bposter=\{cartazDoVideo\(capa, getImageProps\)\}/);
   assert.match(video, /import \{ getImageProps \} from "next\/image";/);
-  assert.match(corpo(video, "cartaz"), /getImageProps\(\{ src: capa, alt: "", width: \d+, height: \d+/);
+  assert.match(video, /import \{ cartazDoVideo \} from "@\/lib\/fotos\/cartaz-video";/);
 });
 
 test("enquanto se pede o endereço do vídeo, aparece a capa (não o esqueleto vazio); sem capa, o esqueleto fica", () => {
