@@ -36,7 +36,9 @@ test("C1 'Fora do total mensal' é uma secção aberta do cartão: traço em cim
   const c = classesDoTestid(CARTAO, "taxas-itemizadas");
   assert.doesNotMatch(c.replace(/\bborder-t\b|\bborder-line\b/g, ""), CAIXA, `sem caixa: "${c}"`);
   assert.match(c, /\bborder-t\b/, "a secção abre com um traço, como o total por mês");
-  assert.match(CARTAO, /data-testid="taxas-itemizadas"[^>]*>\s*<li className="text-xs font-semibold uppercase text-muted">Fora do total mensal<\/li>/);
+  // Asserção alterada (ORDEM-DUET-1976, a metade do H4): a etiqueta perde o `uppercase`; antes a regex pinava
+  // `text-xs font-semibold uppercase text-muted`. As palavras são as mesmas.
+  assert.match(CARTAO, /data-testid="taxas-itemizadas"[^>]*>\s*<li className="text-xs font-semibold text-muted">Fora do total mensal<\/li>/);
 });
 
 test("C2 a explicação do anúncio de exemplo é texto e botão, sem caixa; o texto e o 'Ver imóveis reais' ficam", () => {
@@ -67,4 +69,12 @@ test("C4 o que fica em caixa: o cartão do preço, o aviso do exemplo no topo e 
   assert.match(MENSAGENS, /<AvisoAntigolpe className="mb-3" \/>/, "nas Mensagens segue a variante com caixa (a predefinida)");
   const caixa = AVISO.slice(AVISO.lastIndexOf("return ("));
   assert.match(caixa, /rounded-xl border border-amber-200 bg-amber-50/);
+});
+
+test("C5 (H4, ORDEM-DUET-1976) a etiqueta 'Fora do total mensal' em caixa normal: nada de caixa alta na secção", () => {
+  const i = CARTAO.indexOf('data-testid="taxas-itemizadas"');
+  const secao = CARTAO.slice(i, CARTAO.indexOf("</ul>", i));
+  assert.doesNotMatch(secao, /\b(?:uppercase|tracking-(?:wide|wider|widest))\b/, "sem caixa alta nem espaçamento de etiqueta gritada");
+  assert.doesNotMatch(secao, /FORA DO TOTAL/, "o texto não vem escrito em maiúsculas");
+  assert.match(secao, />Fora do total mensal</, "as mesmas palavras");
 });
