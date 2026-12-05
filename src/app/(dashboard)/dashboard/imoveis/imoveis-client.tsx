@@ -413,8 +413,7 @@ export function MyPropertiesClient({
                         <ButtonLink
                           href={
                             p.status === "draft"
-                              ? // E507 / E1331 — o mesmo destino de retomada do Início: a 1.ª etapa com pendência (função única).
-                                continuar
+                              ? `/dashboard/imoveis/${p.id}/editar`
                               : `/dashboard/imoveis/${p.id}/editar`
                           }
                           variant={p.status === "draft" ? "secondary" : "ghost"}
