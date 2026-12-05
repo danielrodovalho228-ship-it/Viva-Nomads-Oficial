@@ -325,3 +325,54 @@ test("D1 Início: percentagem e contagem do rascunho da mesma função", () => {
   assert.doesNotMatch(f, /d\.prontidao\?\.pct|d\.prontidao\?\.faltam/);
 });
 
+
+// ── Delta da ORDEM-DUET-1952 (mordida da Pista 3): os seis fugitivos I2, I3, ES1, RT1, UE1, RA1 ──
+
+test("B6 (I2) a conferência da equipa vem ANTES da recusa: laudo reprovado numa conta conferida fica verificada", () => {
+  const vermelho = { ...laudoOk, traffic_light: "red" };
+  assert.equal(situacaoIdentidade({ laudo: vermelho, conferidaEquipe: true, simulavel: false }, AGORA), "verificada");
+  assert.equal(situacaoIdentidade({ laudo: { ...laudoOk, caf_result: { identity: false, document: true, liveness: true } }, conferidaEquipe: true, simulavel: false }, AGORA), "verificada");
+  // E sem a conferência, o mesmo laudo é recusado (a ordem é a única diferença).
+  assert.equal(situacaoIdentidade({ laudo: vermelho, conferidaEquipe: false, simulavel: false }, AGORA), "recusada");
+});
+
+test("B7 (I3) laudo simulado só conta numa conta que pode simular", () => {
+  const simulado = { ...laudoOk, caf_result: { ...laudoOk.caf_result, simulado: true } };
+  assert.equal(situacaoIdentidade({ laudo: simulado, conferidaEquipe: false, simulavel: false }, AGORA), "nao_enviada", "conta real: o simulado não conta");
+  assert.equal(situacaoIdentidade({ laudo: { ...simulado, traffic_light: "red" }, conferidaEquipe: false, simulavel: false }, AGORA), "nao_enviada", "nem para recusar");
+  assert.equal(situacaoIdentidade({ laudo: simulado, conferidaEquipe: false, simulavel: true }, AGORA), "verificada", "conta de teste: conta");
+});
+
+test("B8 (ES1) o leitor do servidor passa a conferência da equipa (is_verified) à situação — o E1106 vale nos quatro estados", () => {
+  const srv = ler("src/lib/identidade/estado-servidor.ts");
+  assert.match(srv, /conferidaEquipe: perfil\?\.is_verified === true/, "o insumo lê is_verified");
+  const corpo = srv.slice(srv.indexOf("export async function situacaoIdentidadeDoServidor("));
+  assert.match(corpo.slice(0, corpo.indexOf("\n}\n")), /return situacaoIdentidade\(\{ laudo: i\.laudo, conferidaEquipe: i\.conferidaEquipe, simulavel: i\.simulavel \}, agora\);/);
+});
+
+test("B9 (RT1) a rota /api/caf/status devolve a situação decidida no servidor", () => {
+  const rota = ler("src/app/api/caf/status/route.ts");
+  assert.match(rota, /\[identidade, situacao\] = await Promise\.all\(\[estadoIdentidade\(admin, user\.id, agora\), situacaoIdentidadeDoServidor\(admin, user\.id, agora\)\]\)/);
+  const resposta = rota.slice(rota.lastIndexOf("return NextResponse.json({"));
+  assert.match(resposta.slice(0, resposta.indexOf("});")), /\n\s*situacao,\n/, "o campo situacao vai na resposta");
+});
+
+test("B10 (UE1) a tela guarda a situação que veio do servidor (senão o Passo 1 fica em 'conferindo' para sempre)", () => {
+  const hook = ler("src/lib/identidade/use-estado-identidade.ts");
+  const guardas = hook.match(/setSituacao\(\{[^}]*\}\)/g) ?? [];
+  assert.equal(guardas.length, 2, "as duas cargas (inicial e recarregar)");
+  for (const g of guardas) assert.match(g, /situacao: d\.situacao \?\? null/, g);
+  const tela = ler("src/components/anuncio/identidade-opcional.tsx");
+  assert.match(tela, /const chave = situacao\?\.situacao \?\? null;/);
+  assert.match(tela, /chave \? ROTULO_SITUACAO_IDENTIDADE\[chave\] :/, "com a situação, mostra o rótulo, não o 'conferindo'");
+});
+
+test("B11 (RA1) o 'Para publicar, falta:' aparece sempre que a etapa tem itens", () => {
+  const rodape = ler(`${NOVO}/rodape-assistente.tsx`);
+  const i = rodape.indexOf('data-testid="rodape-falta-publicar"');
+  assert.ok(i > 0);
+  const antes = rodape.slice(rodape.lastIndexOf("{", rodape.lastIndexOf("<p", i)), i);
+  assert.match(antes, /^\{p\.faltaParaPublicar && p\.faltaParaPublicar\.length > 0 && \(\s*<p /, "a única condição é haver itens");
+  const linha = rodape.slice(i, rodape.indexOf("</p>", i));
+  assert.match(linha, /Para publicar, falta:<\/span> \{p\.faltaParaPublicar\.join\(" · "\)\}\s*$/);
+});
