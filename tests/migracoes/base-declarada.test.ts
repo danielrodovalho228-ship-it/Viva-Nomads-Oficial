@@ -7,9 +7,9 @@
   Os casos B1–B37 correm sobre repositórios falsos num diretório temporário; o último caso corre sobre o repositório real.
   Roda: node --test tests/migracoes/base-declarada.test.ts
 */
-import { test } from "node:test";
+import { after, test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { execFileSync } from "node:child_process";
@@ -17,9 +17,16 @@ import { hashDe, linhasDeBase, normalizar, retrato, verificar } from "../../scri
 
 type Arquivos = Record<string, string>;
 
+// E1347: cada repositório falso é uma pasta temporária; no fim do ficheiro apagam-se todas.
+const PASTAS: string[] = [];
+after(() => {
+  for (const p of PASTAS) rmSync(p, { recursive: true, force: true });
+});
+
 /** Um repositório falso: migrações, aplicar, rollback e src. As migrações até à 0100 são as "congeladas" do fixture. */
 function repo(arquivos: Arquivos): string {
   const raiz = mkdtempSync(join(tmpdir(), "e1270-"));
+  PASTAS.push(raiz);
   for (const d of ["supabase/migrations", "supabase/producao/rollback", "src"]) mkdirSync(join(raiz, d), { recursive: true });
   for (const [caminho, texto] of Object.entries(arquivos)) {
     mkdirSync(dirname(join(raiz, caminho)), { recursive: true });
