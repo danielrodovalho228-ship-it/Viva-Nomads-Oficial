@@ -93,5 +93,5 @@ export function marcacaoDoAnuncio(siteUrl: string, p: Property, donoTeste: boole
     ],
   };
 
-  return { "@context": "https://schema.org", "@graph": [oferta, imovel, trilha] };
+  return { "@context": "https://schema.org", "@graph": [oferta, imovel, { "@type": "WebPage" } as unknown as BreadcrumbList] };
 }
