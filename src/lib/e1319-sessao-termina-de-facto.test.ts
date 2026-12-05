@@ -273,3 +273,91 @@ test("CK4 a função de apagar casa com essas opções: path=/ e sem Domain", ()
   assert.match(fonte, /doc\.cookie = `\$\{nome\}=; Max-Age=0; path=\/; SameSite=Lax`/);
   assert.doesNotMatch(fonte, /Domain=/i);
 });
+
+// ── ORDEM-DUET-1870 (A): o mutante D6 da Pista 3 — opções com domínio definidas noutro ficheiro e passadas por uma
+// variável escapavam ao CK2 (que só procura as palavras no ficheiro do criador). Agora prende-se a FORMA EXATA das
+// chamadas: o cliente do navegador só com o URL e a chave; o servidor e o proxy só com { cookies: { getAll, setAll } },
+// sem segundo objeto, sem espalhar opções vindas de outro lado e sem import de opções.
+function argumentosDasChamadas(fonte: string, nome: string): string[] {
+  const saida: string[] = [];
+  const re = new RegExp(`\\b${nome}\\(`, "g");
+  for (let m = re.exec(fonte); m; m = re.exec(fonte)) {
+    let i = m.index + m[0].length;
+    const inicio = i;
+    for (let nivel = 1; nivel > 0; i++) {
+      if (i >= fonte.length) throw new Error(`${nome}: parêntese sem fecho`);
+      if ("([{".includes(fonte[i])) nivel++;
+      else if (")]}".includes(fonte[i])) nivel--;
+    }
+    saida.push(fonte.slice(inicio, i - 1));
+  }
+  return saida;
+}
+/** Parte por vírgulas de nível zero (fora de (), [], {}). */
+function partesDeTopo(s: string): string[] {
+  const partes: string[] = [];
+  let nivel = 0;
+  let atual = "";
+  for (const c of s) {
+    if ("([{".includes(c)) nivel++;
+    else if (")]}".includes(c)) nivel--;
+    if (c === "," && nivel === 0) {
+      partes.push(atual.trim());
+      atual = "";
+    } else atual += c;
+  }
+  if (atual.trim()) partes.push(atual.trim());
+  return partes;
+}
+/** As chaves de nível zero de um objeto literal `{ ... }` (falha se não for um objeto literal). */
+function chavesDoObjeto(literal: string): string[] {
+  const t = literal.trim();
+  assert.ok(t.startsWith("{") && t.endsWith("}"), `não é um objeto literal: ${t.slice(0, 40)}`);
+  return partesDeTopo(t.slice(1, -1)).map((p) => (/^([A-Za-z_$][\w$]*)\s*[:(]/.exec(p)?.[1] ?? p));
+}
+
+test("CK5 o cliente do navegador é criado só com o URL e a chave — sem segundo argumento de opções", () => {
+  const fonte = ler("src/lib/supabase/client.ts");
+  const chamadas = argumentosDasChamadas(fonte, "createBrowserClient");
+  assert.equal(chamadas.length, 1);
+  assert.deepEqual(partesDeTopo(chamadas[0]), ["url", "key"]);
+  // url e key são as duas variáveis de ambiente, não algo importado
+  assert.match(fonte, /const url = process\.env\.NEXT_PUBLIC_SUPABASE_URL;/);
+  assert.match(fonte, /const key = process\.env\.NEXT_PUBLIC_SUPABASE_ANON_KEY;/);
+});
+
+test("CK6 o servidor e o proxy passam só { cookies: { getAll, setAll } } — nada de opções importadas nem espalhadas", () => {
+  const casos: [string, number, [string, string]][] = [
+    ["src/lib/supabase/server.ts", 1, ["url", "key"]],
+    ["src/proxy.ts", 2, ["supaUrl", "supaKey"]],
+  ];
+  for (const [f, n, [u, k]] of casos) {
+    const chamadas = argumentosDasChamadas(ler(f), "createServerClient");
+    assert.equal(chamadas.length, n, `${f}: número de chamadas`);
+    for (const args of chamadas) {
+      const partes = partesDeTopo(args);
+      assert.equal(partes.length, 3, `${f}: três argumentos`);
+      assert.deepEqual(partes.slice(0, 2), [u, k], `${f}: URL e chave`);
+      assert.deepEqual(chavesDoObjeto(partes[2]), ["cookies"], `${f}: só a chave cookies`);
+      const cookies = partesDeTopo(partes[2].trim().slice(1, -1))[0].replace(/^cookies:\s*/, "");
+      assert.deepEqual(chavesDoObjeto(cookies).sort(), ["getAll", "setAll"], `${f}: cookies só com getAll e setAll`);
+      assert.doesNotMatch(partes[2], /\.\.\./, `${f}: nada espalhado nas opções`);
+    }
+  }
+  // Os imports destes dois ficheiros: nada que traga opções de cookies de outro lado.
+  const importsDe = (f: string) => [...ler(f).matchAll(/^import [\s\S]*? from "([^"]+)";/gm)].map((m) => m[1]);
+  assert.deepEqual(importsDe("src/lib/supabase/server.ts"), ["@supabase/ssr", "next/headers"]);
+  assert.deepEqual(
+    importsDe("src/proxy.ts").filter((m) => /supabase|cookie/i.test(m)),
+    ["@supabase/ssr", "@/lib/supabase/cookies-renovados"],
+  );
+});
+
+test("CK7 os setAll repassam as opções sem as trocar: as do servidor e as do proxy saem como a biblioteca as dá", () => {
+  const servidor = ler("src/lib/supabase/server.ts");
+  assert.deepEqual(argumentosDasChamadas(servidor, "cookieStore\\.set"), ["name, value, options"]);
+  const renovados = ler("src/lib/supabase/cookies-renovados.ts");
+  assert.deepEqual(argumentosDasChamadas(renovados, "set").filter((a) => a.includes("options")), ["name, value, options"]);
+  assert.equal(argumentosDasChamadas(ler("src/proxy.ts"), "ponto\\.setAll").join("|"), "lista");
+  assert.doesNotMatch(renovados, /^import /m, "cookies-renovados não importa nada (as opções não vêm de outro lado)");
+});
