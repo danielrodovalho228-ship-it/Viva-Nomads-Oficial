@@ -149,3 +149,14 @@ test("K4 o analisador: apanha a classe à mão e a falta da classe da casa; deix
   assert.match('"flex items-center rounded-xl border border-sage-200"', CAIXA);
   assert.doesNotMatch('"border-t border-sage-200 px-4 py-4"', CAIXA);
 });
+
+test("K5 o campo vazio não parece preenchido: o estado 'preenchido' da casa lê :placeholder-shown, por isso todo campo da casa tem placeholder", () => {
+  // Na sonda do laboratório (390 e 1280), os campos de reais vazios do simulador e a instrução de saída vazia apareciam
+  // verdes, como preenchidos: sem placeholder, :not(:placeholder-shown) vale sempre.
+  const reais = readFileSync(join(process.cwd(), "src/components/ui/campo-reais.tsx"), "utf8");
+  assert.match(reais, /placeholder=\{placeholder \?\? " "\}/, "o campo de reais tem sempre placeholder (um espaço quando ninguém dá um)");
+  const fonte = ler(EDITAR);
+  for (const t of tags(fonte, ["input", "textarea"]).filter((t) => !NAO_CAMPO.test(t.txt))) {
+    assert.match(t.txt, /\splaceholder=/, `${EDITAR}:${t.linha} <${t.nome}> da casa sem placeholder`);
+  }
+});
