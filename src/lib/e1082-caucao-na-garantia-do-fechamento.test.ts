@@ -22,7 +22,7 @@ test("os textos da Garantia saem da fonte única da regra", () => {
   assert.equal(TITULO_CAUCAO_GARANTIA, `Caução (${REGRA_CAUCAO_BASE})`);
   assert.equal(
     TEXTO_BLOCOS_GARANTIA(2),
-    "A caução é de 50% do aluguel da estadia, no máximo 3 vezes o valor mensal. O período é contratado em blocos de 2 meses e cada bloco leva a sua parte da caução (a tabela mostra quanto): cabe no cartão e vai para a poupança da caução. A plataforma nunca recebe.",
+    "A caução é de 50% do aluguel da estadia, no máximo 3 vezes o valor mensal. O período é contratado em blocos de 2 meses e cada bloco leva a sua parte da caução (a tabela mostra quanto): vai para a poupança da caução. A plataforma nunca recebe.",
   );
   assert.ok(TEXTO_BLOCOS_GARANTIA(3).includes(REGRA_CAUCAO));
 });

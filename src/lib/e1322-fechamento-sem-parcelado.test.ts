@@ -80,3 +80,26 @@ test("P6 código morto sai: a biblioteca da caução não guarda parcelas nem o 
     }
   }
 });
+
+// ORDEM-DUET-1884, dúvida 5: a frase do destino (a do cadeado) partia-se em colunas estreitas a 390 e a 1280 px — cada
+// pedaço de texto e cada <strong> era um item do flex. Corrige-se a apresentação, sem mudar uma palavra.
+const DESTINO_TEXTO =
+  "O depósito vai para uma <strong>conta poupança</strong>, como manda o art. 38, §2º da Lei 8.245/91 — a plataforma não tem acesso — e é devolvido ao fim, com os rendimentos a favor do morador.{\" \"} A plataforma registra e documenta — <strong>nunca recebe nem retém o valor</strong>. O morador anexa o comprovante e o status fica “caução comprovada”.";
+
+test("P7 a frase do destino é UM bloco de texto ao lado do cadeado, com as mesmas palavras (ORDEM-DUET-1884, 5)", () => {
+  const f = ler(FECHO);
+  const m = f.match(/<p className="flex items-start gap-2 text-muted">\s*<Lock className="mt-1 h-3\.5 w-3\.5 shrink-0" \/>\s*<span>([\s\S]*?)<\/span>\s*<\/p>/g) ?? [];
+  assert.equal(m.length, 1, "um só parágrafo do destino, com o texto dentro de um <span>");
+  const dentro = m[0].replace(/^[\s\S]*?<span>/, "").replace(/<\/span>\s*<\/p>$/, "");
+  assert.equal(dentro.replace(/\s+/g, " ").trim(), DESTINO_TEXTO, "nenhuma palavra muda");
+  assert.doesNotMatch(f, /shrink-0" \/>\s*O depósito/, "o texto já não é filho direto do flex");
+});
+
+test("P8 o texto da regra dos blocos já não diz que a caução 'cabe no cartão' (ORDEM-DUET-1884, 6)", async () => {
+  const { TEXTO_BLOCOS_GARANTIA } = await import("./fechamento-caucao-texto.ts");
+  for (const n of [2, 3]) {
+    const t = TEXTO_BLOCOS_GARANTIA(n);
+    assert.ok(!/cart[aã]o/i.test(t), t);
+    assert.ok(t.includes("(a tabela mostra quanto): vai para a poupança da caução. A plataforma nunca recebe."), t);
+  }
+});
