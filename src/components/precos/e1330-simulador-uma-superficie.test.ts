@@ -1,7 +1,8 @@
 /* Roda: node --test src/components/precos/e1330-simulador-uma-superficie.test.ts
   E1330 (ORDEM-DUET-1876) — o SimuladorBolso é correção VISUAL: um só degrau de superfície (o cartão do simulador; os
-  fatos lá dentro não são cartões) e campos com a borda da casa (a classe "input" não existe no CSS — o campo ficava sem
-  borda). Nenhuma conta, valor ou regra muda: a trava confere também que a conta continua a sair das mesmas funções.
+  fatos lá dentro não são cartões). ORDEM-DUET-1891: os campos ficam com a classe "input" da casa — a prova no Passo 8
+  mostrou que ela existe (regra em linha no assistente; o E1333 leva-a para o CSS global). Nenhuma conta, valor ou regra
+  muda: a trava confere também que a conta continua a sair das mesmas funções.
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -11,20 +12,17 @@ import { fonteSemComentarios } from "../../lib/fonte-sem-comentarios.ts";
 
 const ler = (p: string) => fonteSemComentarios(readFileSync(join(process.cwd(), p), "utf8"));
 const SIM = "src/components/precos/simulador-bolso.tsx";
-/** A classe de campo da casa (a mesma de aceitar-pedido.tsx e das telas de cadastro: borda sage-200, raio lg). */
-const CAMPO_DA_CASA = "mt-1 w-full rounded-lg border border-sage-200 px-3 py-2 text-base";
+/** Onde a regra da classe "input" vive: hoje em linha no assistente; o E1333 leva-a uma vez para o CSS global. */
+const CASAS_DA_REGRA = ["src/app/globals.css", "src/app/(dashboard)/dashboard/imoveis/novo/page.tsx"];
 
-test("S1 a classe 'input' não existe no CSS da casa, e o simulador não a usa", () => {
-  const css = readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8");
-  assert.doesNotMatch(css, /(^|[\s,}])\.input\b/m, "se um dia existir, esta trava pede revisão");
-  assert.doesNotMatch(ler(SIM), /["\s]input[\s"]/, "nenhum className com a classe 'input'");
-});
-
-test("S2 os três campos (valor, meses, imóveis) usam a classe de campo da casa", () => {
+test("S2 os três campos (valor, meses, imóveis) usam a classe input da casa, e a regra dela existe", () => {
   const f = ler(SIM);
-  assert.match(f, new RegExp(`const CAMPO = "${CAMPO_DA_CASA}";`));
-  assert.equal((f.match(/className=\{CAMPO\}/g) ?? []).length, 3, "CampoReais do valor, meses e imóveis");
+  assert.equal((f.match(/className="input mt-1 w-full"/g) ?? []).length, 3, "CampoReais do valor, meses e imóveis");
+  assert.doesNotMatch(f, /\bconst CAMPO\b|className=\{CAMPO\}/, "nenhuma classe de campo paralela");
+  assert.doesNotMatch(f, /border-sage-200/, "nenhuma borda de campo própria do simulador");
   for (const id of ["bolso-valor", "bolso-meses", "bolso-imoveis"]) assert.ok(f.includes(`"${id}"`), id);
+  const regra = CASAS_DA_REGRA.some((c) => /(^|[\s,}{`])\.input\s*\{[^}]*border:\s*2px solid var\(--color-line\)/m.test(readFileSync(join(process.cwd(), c), "utf8")));
+  assert.ok(regra, "a regra .input (borda 2px da casa) existe no CSS global ou no assistente");
 });
 
 test("S3 um só degrau de superfície: só a secção é cartão; os fatos e a taxa negociável não têm borda nem fundo", () => {
