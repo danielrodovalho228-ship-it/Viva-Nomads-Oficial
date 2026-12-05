@@ -7,7 +7,16 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lerEncerradosSemEnc, TETO_ENCERRADOS_SEM_ENC, BLOCO_IDS_ENCERRADOS } from "./encerramento-servidor.ts";
+import { register } from "node:module";
+import { pathToFileURL } from "node:url";
+
+register(pathToFileURL("src/lib/estadia/e1288-harness/loader.mjs"));
+type Servidor = {
+  lerEncerradosSemEnc: (admin: never) => Promise<{ id: string; semEnc: boolean; saidaAberta: boolean }[]>;
+  TETO_ENCERRADOS_SEM_ENC: number;
+  BLOCO_IDS_ENCERRADOS: number;
+};
+const { lerEncerradosSemEnc, TETO_ENCERRADOS_SEM_ENC, BLOCO_IDS_ENCERRADOS } = (await import("./encerramento-servidor.ts")) as unknown as Servidor;
 
 type Linha = Record<string, unknown>;
 type Pedido = { tabela: string; ins: number[]; range: [number, number] | null; ordem: string[] };
