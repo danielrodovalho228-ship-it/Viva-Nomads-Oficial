@@ -27,14 +27,15 @@ const TAXA_MAIOR = TAXA_MAIOR_TEXTO;
 /*
   H17 (decisão do Gerente, 05/12, seguindo o mockup publico-proprietarios de 24/10): a fileira de 4 cartões de valor, com os
   textos do mockup. O cartão da identidade do mockup não entra (o coordenador manteve o corte de 04/12: nada de promessa
-  de verificação); o quarto é "Endereço protegido", com o texto do coordenador (o mesmo da ajuda do cadastro v2). O dos
+  de verificação); o quarto é "Endereço protegido", com a frase aprovada pelo coordenador, que segue o comportamento real
+  (o endereço exato é liberado após o aceite da candidatura, como no cartão do preço e no mapa). O dos
   pedidos mantém a porta do E718 (/dashboard/pedidos-cidade).
 */
 const CARTOES_VALOR: { id: string; icone: LucideIcon; titulo: string; texto?: string }[] = [
   { id: "pedidos", icone: MapPin, titulo: "Pedidos de moradia da sua cidade chegam até você", texto: "Receba solicitações compatíveis perto do seu imóvel" },
   { id: "contrato", icone: FileText, titulo: "Contrato digital e recibos automáticos", texto: "Assine e envie tudo digitalmente, sem burocracia" },
   { id: "recebe", icone: Landmark, titulo: "Você recebe direto, sem a Viva segurar o pagamento", texto: "Transferência direto para sua conta, de forma segura" },
-  { id: "endereco", icone: MapPinned, titulo: "Endereço protegido", texto: "O endereço exato só aparece para quem fechar contrato." },
+  { id: "endereco", icone: MapPinned, titulo: "Endereço protegido", texto: "O endereço exato só aparece depois que a candidatura é aceita." },
 ];
 
 export const metadata: Metadata = {

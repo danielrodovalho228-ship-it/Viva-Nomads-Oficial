@@ -4,7 +4,7 @@
   seguidas com o mesmo degrau (pedidos, "Publicamos para você", simulador, "Quanto você paga"). A correção segue o
   mockup, que alterna três tratamentos diferentes:
   1. uma fileira de 4 cartões de valor: pedidos, contrato e recebe direto, com os textos do mockup, e "Endereço
-     protegido", com o texto do coordenador. O cartão da identidade do mockup NÃO entra: o coordenador manteve o corte
+     protegido", com a frase aprovada pelo coordenador ("O endereço exato só aparece depois que a candidatura é aceita."). O cartão da identidade do mockup NÃO entra: o coordenador manteve o corte
      de 04/12 (nenhuma promessa de verificação de identidade nesta página);
   2. "Publicamos para você" numa faixa cinzenta SEM borda, com uma foto de imóvel mobiliado da biblioteca à direita
      (nada de fotógrafo: o E718 tirou a promessa de fotos profissionais);
@@ -36,7 +36,8 @@ test("a fileira de 4 cartões de valor, na ordem: os 3 do mockup e o Endereço p
     ["Pedidos de moradia da sua cidade chegam até você", "Receba solicitações compatíveis perto do seu imóvel"],
     ["Contrato digital e recibos automáticos", "Assine e envie tudo digitalmente, sem burocracia"],
     ["Você recebe direto, sem a Viva segurar o pagamento", "Transferência direto para sua conta, de forma segura"],
-    ["Endereço protegido", "O endereço exato só aparece para quem fechar contrato."],
+    // A frase aprovada pelo coordenador (05/12): segue o comportamento real (liberado após o aceite da candidatura).
+    ["Endereço protegido", "O endereço exato só aparece depois que a candidatura é aceita."],
   ]);
   assert.equal((cartoes.match(/titulo: "/g) ?? []).length, 4, "quatro cartões, todos com texto");
   // O corte do coordenador (04/12) mantém-se: nada de identidade nem de "em breve" na fileira.
