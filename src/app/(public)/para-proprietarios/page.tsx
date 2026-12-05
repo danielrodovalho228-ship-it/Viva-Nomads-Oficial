@@ -60,6 +60,7 @@ export default function ForLandlordsPage() {
             </p>
           </>
         }
+        className="[&_h1]:first-line:text-yellow-300"
       >
         <ButtonLink href="/dashboard/imoveis/novo" variant="inverse" size="lg">
           Anunciar meu imóvel <ArrowRight className="h-4 w-4" />
