@@ -186,7 +186,7 @@ function CardFerramenta({ f }: { f: Ferramenta }) {
       {f.href ? (
         <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-forest">
           {f.acao ?? "Abrir"}
-          <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+          <ArrowRight className="h-4 w-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
         </span>
       ) : (
         <span className="mt-3 text-sm font-medium text-muted">Via parceiro — em breve</span>
@@ -283,7 +283,7 @@ export default function FerramentasPage() {
                 <p className="mt-1 flex-1 text-sm text-muted">{f.texto}</p>
                 <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-forest">
                   {f.acao}
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                  <ArrowRight className="h-4 w-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
                 </span>
               </Link>
             ))}

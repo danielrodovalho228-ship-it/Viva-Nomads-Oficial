@@ -42,7 +42,7 @@ export function BaixarPdf({ href, rotulo, nomePadrao, testId, className }: { hre
   return (
     <span className="inline-flex flex-col">
       <button type="button" onClick={baixar} disabled={estado.tipo === "gerando"} aria-busy={estado.tipo === "gerando"} className={className} data-testid={testId}>
-        {estado.tipo === "gerando" ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />} {rotulo}
+        {estado.tipo === "gerando" ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : <Download className="h-4 w-4" aria-hidden />} {rotulo}
       </button>
       <span role="status" aria-live="polite" data-testid={`${testId}-aviso`} className={`text-xs ${estado.tipo === "erro" ? "font-medium text-red-700" : "text-muted"}`}>
         {estado.tipo === "gerando" ? MSG_PDF_GERANDO : estado.tipo === "pronto" ? msgPdfBaixado(estado.arquivo) : estado.tipo === "erro" ? estado.msg : ""}

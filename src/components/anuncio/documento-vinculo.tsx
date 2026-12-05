@@ -274,7 +274,7 @@ export function DocumentoVinculo({
         className="mt-3 flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-dashed border-sage-200 px-4 py-3 text-sm font-medium text-forest hover:border-sage disabled:opacity-60"
         data-testid="documento-enviar"
       >
-        {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : estado === "nenhum" ? <Upload className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
+        {enviando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : estado === "nenhum" ? <Upload className="h-4 w-4" /> : <FileText className="h-4 w-4" />}
         {enviando === "enviando"
           ? "Enviando…"
           : enviando === "conferindo"

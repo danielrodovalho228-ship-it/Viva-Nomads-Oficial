@@ -86,7 +86,7 @@ export default function ResetPorCodigoPage() {
           </label>
           {error && <p className="text-sm text-red-600" role="alert" data-testid="reset-codigo-erro">{error}</p>}
           <Button type="submit" className={`w-full ${PRIMARIO_PORTA}`} aria-busy={loading} disabled={loading} data-testid="reset-codigo-enviar">
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {loading && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
             Continuar
           </Button>
         </form>

@@ -76,7 +76,7 @@ const sizes: Record<Size, string> = {
 };
 
 const base =
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-semibold leading-none tracking-tight transition-[background-color,border-color,color,transform] duration-150 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2 active:translate-y-px [&_svg]:shrink-0";
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-semibold leading-none tracking-tight transition-colors motion-safe:transition-[background-color,border-color,color,transform] duration-150 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2 motion-safe:active:translate-y-px [&_svg]:shrink-0";
 
 interface CommonProps {
   variant?: Variant;

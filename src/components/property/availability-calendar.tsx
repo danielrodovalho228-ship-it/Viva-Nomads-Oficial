@@ -394,7 +394,7 @@ export function AvailabilityCalendar({
                   // Prompt 41: o primário da página é o "Solicitar"; enviar as datas é ação de apoio (secundário).
                   className={buttonClasses({ variant: "secondary", size: "sm" })}
                 >
-                  {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                  {enviando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : null}
                   Enviar as datas ao proprietário
                 </button>
               )}

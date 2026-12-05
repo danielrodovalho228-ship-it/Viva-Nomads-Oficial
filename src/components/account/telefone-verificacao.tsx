@@ -144,7 +144,7 @@ export function TelefoneVerificacao() {
               <div className="flex flex-wrap items-center gap-3">
                 {!codigoPedido ? (
                   <Button type="button" variant="secondary" onClick={enviar} disabled={ocupado}>
-                    {ocupado ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null} Enviar código
+                    {ocupado ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : null} Enviar código
                   </Button>
                 ) : (
                   <Button type="button" variant="secondary" onClick={enviar} disabled={ocupado || faltam > 0} data-testid="telefone-reenviar">

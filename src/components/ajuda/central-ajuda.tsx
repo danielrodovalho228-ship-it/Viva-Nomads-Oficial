@@ -332,7 +332,7 @@ function Perguntas({ perfil, ids, titulo }: { perfil: PerfilAjuda; ids?: readonl
                 className="flex w-full items-center justify-between gap-3 py-3 text-left font-medium text-ink"
               >
                 {p.pergunta}
-                <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted transition-transform", aberta === p.id && "rotate-180")} />
+                <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted motion-safe:transition-transform", aberta === p.id && "rotate-180")} />
               </button>
               {aberta === p.id && (
                 <div className="pb-3">

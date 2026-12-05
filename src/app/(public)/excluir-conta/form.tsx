@@ -75,7 +75,7 @@ export function ExcluirContaForm() {
         disabled={loading}
         className={buttonClasses({ size: "md" })}
       >
-        {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+        {loading && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
         Enviar link de exclusão
       </button>
     </form>

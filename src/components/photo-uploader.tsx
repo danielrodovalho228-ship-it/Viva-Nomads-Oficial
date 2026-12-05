@@ -361,7 +361,7 @@ export function PhotoUploader({
               <img src={imagemVazia} alt="" aria-hidden className="mb-1 h-24 w-auto" />
             )}
             {uploading ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
+              <Loader2 className="h-5 w-5 motion-safe:animate-spin" />
             ) : cad ? (
               <Camera className="h-8 w-8 text-muted" aria-hidden />
             ) : (
