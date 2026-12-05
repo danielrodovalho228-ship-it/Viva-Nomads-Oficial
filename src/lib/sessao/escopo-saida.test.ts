@@ -18,7 +18,9 @@ test("E391 (1): Sair e expiração de 24h são locais; sair de todos e excluir a
 test("E391 (1): cada saída da conta passa o escopo (nenhum signOut() sem argumento no cliente)", () => {
   assert.match(ler("src/components/account/use-sair.ts"), /auth\.signOut\(\{ scope: ESCOPO_SAIR \}\)/);
   assert.match(ler("src/components/layout/dashboard-shell.tsx"), /auth\.signOut\(\{ scope: ESCOPO_SAIR \}\)/);
-  assert.match(ler("src/components/auth-provider.tsx"), /auth\.signOut\(\{ scope: ESCOPO_EXPIRACAO_24H \}\)/);
+  // E1319: a saída das 24h passou para a saída de facto (terminar-sessao.ts), que o vigia (auth-provider) chama.
+  assert.match(ler("src/lib/sessao/terminar-sessao.ts"), /auth\.signOut\(\{ scope: ESCOPO_EXPIRACAO_24H \}\)/);
+  assert.match(ler("src/components/auth-provider.tsx"), /await terminarSessaoPorTempo\(supabase\.auth\)/);
   const secoes = ler("src/components/account/conta-secoes.tsx");
   assert.match(secoes, /auth\.signOut\(\{ scope: ESCOPO_SAIR_DE_TODOS \}\)/);
   assert.match(secoes, /auth\.signOut\(\{ scope: ESCOPO_EXCLUIR_CONTA \}\)/);
