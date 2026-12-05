@@ -44,6 +44,10 @@ async function prepararRascunho(id: string, titulo: string) {
       lat_exata: IMOVEL.lat,
       lng_exata: IMOVEL.lng,
       tag_home_office: true,
+      available_from: new Date().toISOString().slice(0, 10),
+      utilities_mode: "fixed",
+      utilities_estimate: 150,
+      ownership_type: "own",
       draft_data: {
         title: titulo,
         description: "Studio mobiliado no Centro, com home office, internet rápida e cozinha completa. Pronto para morar.",
@@ -174,6 +178,11 @@ test.describe("T410 — NIVEIS-MEDIR-B: medir a internet antes de publicar", () 
     const page = await entrar(browser, dono.email, senha);
     await page.setViewportSize({ width: 1280, height: 900 });
     await publicarPeloEditor(page, ids.p!);
+    await page.waitForTimeout(8000);
+    const alertas = await page.locator('[role="alert"], [role="status"], [data-testid*="erro"], [data-testid*="falta"]').allInnerTexts();
+    console.log("P3-T410-MSG " + JSON.stringify({ status: await statusDo(ids.p!), alertas }).slice(0, 1500));
+    const { data: linha } = await adm().from("properties").select("ownership_type, available_from, utilities_mode, utilities_estimate").eq("id", ids.p!).single();
+    console.log("P3-T410-COL " + JSON.stringify(linha));
     await expect.poll(() => statusDo(ids.p!), { timeout: 60_000 }).toBe("active");
     expect(await nivelGravado(ids.p!)).toBe("premium");
     await page.goto(`/dashboard/imoveis/${ids.p}/nivel`, { waitUntil: "domcontentloaded" });
