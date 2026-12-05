@@ -171,10 +171,15 @@ export function chavesDeRespostaDoRascunho(d: Record<string, unknown> | null): R
   return carga;
 }
 
-/** ORDEM-DUET-1907 (PROPOSTA DE TEXTO): a recusa quando o rascunho não se deixou ler — não se publica às cegas. */
+/** ORDEM-DUET-1907 (texto aprovado pelo Gerente, ORDEM-DUET-1915): a recusa quando o rascunho não se deixou ler — não se publica às cegas. */
 export const RECUSA_RASCUNHO_ILEGIVEL = "Não conseguimos ler as respostas do rascunho agora. Tente publicar de novo em instantes.";
-/** ORDEM-DUET-1907 (PROPOSTA DE TEXTO): o aviso do editor quando a leitura do rascunho falhou. */
+/** ORDEM-DUET-1907 (texto aprovado pelo Gerente, ORDEM-DUET-1915): o aviso do editor quando a leitura do rascunho falhou. */
 export const AVISO_RASCUNHO_ILEGIVEL = "Não conseguimos ler as respostas do rascunho agora. Recarregue a página para ver o que falta para publicar.";
+
+/** O aviso do editor: só no rascunho cuja leitura falhou (publicado, a coluna conta e não há aviso). */
+export function avisoDoRascunho(i: { rascunhoIlegivel: boolean; publicado: boolean }): string | null {
+  return i.rascunhoIlegivel && !i.publicado ? AVISO_RASCUNHO_ILEGIVEL : null;
+}
 
 /** As respostas que a barreira julga, na ordem em que a recusa as lista. */
 export type RespostaJulgada = "operacao" | "disponibilidade" | "consumo";

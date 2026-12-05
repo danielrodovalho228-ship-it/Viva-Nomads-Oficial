@@ -24,6 +24,16 @@ export async function lerRascunhoDoDonoComErro(cliente: ClienteRpc, id: string):
   }
 }
 
+/**
+ * ORDEM-DUET-1907/1915: a leitura do editor — se a primeira falhar, repete UMA vez. Falhando as duas, o erro devolvido
+ * (o da segunda) é a marca de ilegível: a prontidão não dá nada por respondido e o editor avisa.
+ */
+export async function lerRascunhoDoDonoComRepeticao(cliente: ClienteRpc, id: string): Promise<{ rascunho: Record<string, unknown> | null; erro: unknown }> {
+  const primeira = await lerRascunhoDoDonoComErro(cliente, id);
+  if (!primeira.erro) return primeira;
+  return lerRascunhoDoDonoComErro(cliente, id);
+}
+
 /** O draft_data do anúncio `id`, lido como o dono; null sem rascunho ou com a leitura a falhar. */
 export async function lerRascunhoDoDono(cliente: ClienteRpc, id: string): Promise<Record<string, unknown> | null> {
   return (await lerRascunhoDoDonoComErro(cliente, id)).rascunho;

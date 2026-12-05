@@ -54,7 +54,7 @@ import { BlockCalendar } from "@/components/property/block-calendar";
 import { amenityKeysFromLabels, comodidadeValeParaTipo, comodidadesDoTipo } from "@/lib/amenities";
 import { PrivacidadeCampos } from "@/components/anuncio/privacidade-campos";
 import { PRIVACIDADE_VAZIA, tipoAcessoDaEntrada, type Privacidade } from "@/lib/anuncio/privacidade";
-import { AVISO_RASCUNHO_ILEGIVEL, fatosDasRespostas, jaFoiPublicado, pendenciasParaPublicar } from "@/lib/anuncio/nada-nasce-decidido";
+import { avisoDoRascunho, fatosDasRespostas, jaFoiPublicado, pendenciasParaPublicar } from "@/lib/anuncio/nada-nasce-decidido";
 import { ANCORA_VIDEO_EDITOR, MIN_FOTOS, hrefParaMelhorar, prontidaoAnuncio, type FatosAnuncio } from "@/lib/anuncio/prontidao";
 import { TERMO_IA_TEXTO, aceiteDoEditor, precisaAceitarTermo, textoTermoJaAceito } from "@/lib/anuncio/termo-ia";
 import { meuAceiteTermoIa } from "@/lib/data/termo-ia-actions";
@@ -257,6 +257,8 @@ export function EditarImovelClient({
   }, []);
   const [publicadoAgora, setPublicadoAgora] = useState(false);
   const publicado = publicadoAgora || property.status === "active";
+  // ORDEM-DUET-1907/1915: o aviso da leitura falhada, pela função da regra (só no rascunho).
+  const avisoRascunho = avisoDoRascunho({ rascunhoIlegivel, publicado });
 
   /** Monta o PropertyInput COMPLETO a partir do estado atual + pass-through. */
   function buildInput(asDraft?: boolean): PropertyInput {
@@ -444,9 +446,9 @@ export function EditarImovelClient({
             {!comp.podePublicar && !publicado && (
               <p className="mt-1 text-sm text-muted">Falta para publicar: {comp.faltam.join(" · ")}</p>
             )}
-            {rascunhoIlegivel && !publicado && (
+            {avisoRascunho && (
               <p className="mt-1 text-sm text-ink" role="status" data-testid="editor-rascunho-ilegivel">
-                {AVISO_RASCUNHO_ILEGIVEL}
+                {avisoRascunho}
               </p>
             )}
             {publicado && comp.faltam.length > 0 && (

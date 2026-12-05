@@ -514,7 +514,7 @@ test("G4 (defeito 1) o editor julga pela fonte única, com o mesmo pedido que ma
   // A página lê o rascunho pelo MESMO leitor da barreira.
   const pag = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/page.tsx");
   // ORDEM-DUET-1907: o mesmo leitor, na forma que devolve o erro (a leitura que falha não vira "respondido").
-  assert.match(pag, /lerRascunhoDoDonoComErro\(supabase, id\)/);
+  assert.match(pag, /lerRascunhoDoDonoComRepeticao\(supabase, id\)/, "ORDEM-DUET-1915: o leitor do editor é o que repete a leitura falhada");
   assert.match(pag, /rascunhoDasRespostas=\{/);
 });
 
@@ -659,7 +659,7 @@ test("U8 (fugitivo 5) a leitura do rascunho que falha: a prontidão sabe que fal
   assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido: cheio, rascunho: null }), []);
   // O editor lê COM o erro, tenta de novo uma vez, e passa a marca à prontidão; o cliente julga com ela e avisa.
   const pag = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/page.tsx");
-  assert.match(pag, /lerRascunhoDoDonoComErro\(supabase, id\)/);
+  assert.match(pag, /lerRascunhoDoDonoComRepeticao\(supabase, id\)/, "ORDEM-DUET-1915: o leitor do editor é o que repete a leitura falhada");
   assert.doesNotMatch(pag, /lerRascunhoDoDono\(supabase, id\)/, "o editor não usa o leitor que engole o erro");
   assert.match(pag, /rascunhoIlegivel=\{rascunhoIlegivel\}/);
   const cli = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");

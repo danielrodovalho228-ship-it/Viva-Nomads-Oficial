@@ -6,7 +6,7 @@ import { instrucaoSaidaParaEditar } from "@/lib/data/estadia";
 import { createClient } from "@/lib/supabase/server";
 import { fatosDosImoveis } from "@/lib/anuncio/prontidao-servidor";
 import type { FatosAnuncio } from "@/lib/anuncio/prontidao";
-import { lerRascunhoDoDonoComErro } from "@/lib/anuncio/rascunho-do-dono";
+import { lerRascunhoDoDonoComRepeticao } from "@/lib/anuncio/rascunho-do-dono";
 import { chavesDeRespostaDoRascunho } from "@/lib/anuncio/nada-nasce-decidido";
 import { EditarImovelClient } from "./editar-client";
 
@@ -73,8 +73,7 @@ export default async function EditarImovelPage({
       // Achado 130: sem o endereço exato, o editor não abre com a rua vazia (a falha cai no error.tsx: "Tente de novo").
       instrucaoSaida = await instrucaoSaidaParaEditar(supabase, id);
       if (property.status === "draft") {
-        let leitura = await lerRascunhoDoDonoComErro(supabase, id);
-        if (leitura.erro) leitura = await lerRascunhoDoDonoComErro(supabase, id);
+        const leitura = await lerRascunhoDoDonoComRepeticao(supabase, id);
         rascunhoIlegivel = !!leitura.erro;
         rascunhoDasRespostas = chavesDeRespostaDoRascunho(leitura.rascunho);
       }
