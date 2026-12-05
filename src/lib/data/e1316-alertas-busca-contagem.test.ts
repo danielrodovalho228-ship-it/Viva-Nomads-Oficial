@@ -41,6 +41,8 @@ test("D3 metricasPedidos lê os alertas da mesma janela, página a página, e so
   const m = f.slice(i, f.indexOf("\n}\n", i));
   assert.match(m, /\.from\("alertas_busca_envios"\)\.select\("enviado_em, cortado_em"\)\.gte\("criado_em", desde\)/);
   assert.match(m, /const a = contarAlertasBusca\(alertas\)/);
+  // Uma página dos alertas com erro dá "—", nunca um número menor que o real (mutante D-M6).
+  assert.match(m, /alertas = await todasAsPaginas<LinhaDoAlertaBusca>\([\s\S]*?\{ exigir: true \},?\s*\);\s*\} catch \{\s*return null;\s*\}\s*const a = contarAlertasBusca/);
   assert.match(m, /avisos_cortados: c\.cortadas \+ a\.cortados/);
   assert.match(m, /alertas_busca_enviados: a\.enviados, alertas_busca_cortados: a\.cortados/);
   // O rótulo aprovado no E1307 continua o mesmo, a ler o mesmo campo.
