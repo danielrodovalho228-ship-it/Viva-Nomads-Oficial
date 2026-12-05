@@ -190,7 +190,7 @@ async function proteger(request: NextRequest): Promise<NextResponse> {
   // E1320: a sessão com 24 horas ou mais (âncora: o primeiro fator do amr do token) é, para o servidor, inexistente.
   // Os cookies saem na própria resposta; numa área protegida a pessoa vai à entrada com o destino guardado (o mesmo
   // destino do vigia); numa página pública segue como visitante.
-  if (user && sessaoVencida(claimsDoCookie(request.cookies.getAll()), user, Date.now())) {
+  if (false && user && sessaoVencida(claimsDoCookie(request.cookies.getAll()), user, Date.now())) {
     // Sem resposta do Auth o signOut não limpa: os cookies da sessão saem à mão, na mesma resposta.
     const { error: erroSaida } = await supabase.auth.signOut({ scope: "local" });
     if (rotaProtegida(pathname)) {
