@@ -15,6 +15,38 @@ import { estadoCaucao } from "./caucao-estado.ts";
 const ler = (p: string) => fonteSemComentarios(readFileSync(join(process.cwd(), p), "utf8"));
 const FECHO = "src/app/(dashboard)/dashboard/fechamento/closing-flow.tsx";
 
+/** O texto da tela para a busca da família: sem as linhas de import (o caminho "cartao-preco" não é texto), espaços juntos. */
+function textoDaTela(fonte: string): string {
+  return fonte.split("\n").filter((l) => !/^\s*import\s/.test(l)).join("\n").replace(/\s+/g, " ");
+}
+
+/** Os extensos dos números que dizem quantas vezes (até doze, e as dezenas comuns). */
+const EXTENSO = "uma|um|duas|dois|tr[eê]s|quatro|cinco|seis|sete|oito|nove|dez|onze|doze|dezoito|vinte|trinta";
+
+/**
+ * ORDEM-DUET-1908 — a família do parcelado, insensível a maiúsculas: parcel- (parcele, parcelado, parcelada,
+ * parcelamento…, mas não "parcela do mês", a divisão do aluguel), N parcelas, "vezes"/"x" junto a número ou extenso,
+ * cartão e crédito (na tela do fechamento, crédito só aparece no contexto do pagamento).
+ */
+const FAMILIA_DO_PARCELADO: [string, RegExp][] = [
+  ["parcel- (parcele, parcelado, parcelamento…)", /\bparcel(?:e|es|em|ado|ados|ada|adas|amento|amentos|ar|ável|áveis)\b/iu],
+  ["N parcelas", new RegExp(`(?:\\d+|\\b(?:${EXTENSO}))\\s*parcelas?\\b`, "iu")],
+  ["vezes/x junto a número ou extenso", new RegExp(`(?:\\b\\d+|\\b(?:${EXTENSO}))\\s*(?:x|vezes)\\b`, "iu")],
+  ["cartão", /cart[aã]o/iu],
+  ["crédito", /cr[eé]dito/iu],
+];
+
+test("P3b a família do parcelado apanha as variantes que fugiam (e não apanha a parcela do mês)", () => {
+  for (const frase of ["ou em até doze vezes no crédito", "ou parcele no Cartão", "OU PARCELADO", "parcelamento sem juros", "em 12x", "em 12 X", "em 3 vezes", "em três vezes", "em 10 parcelas", "Cartão de Crédito", "no CREDITO", "ou em até\n   doze\n   vezes"]) {
+    const t = textoDaTela(frase);
+    assert.ok(FAMILIA_DO_PARCELADO.some(([, re]) => re.test(t)), `a família apanha: ${JSON.stringify(frase)}`);
+  }
+  for (const legitimo of ["parcelaDoMes(PRECO, \"Consumo\")", "PRECO_FECHAMENTO.parcelasMes.map", "as parcelas acima são do mês", "max-w-2xl", "import { rotuloPreco } from \"@/lib/cartao-preco\";"]) {
+    const t = textoDaTela(legitimo);
+    assert.ok(!FAMILIA_DO_PARCELADO.some(([, re]) => re.test(t)), `a família não apanha: ${JSON.stringify(legitimo)}`);
+  }
+});
+
 test("P1 a forma da caução de um fechamento novo é à vista", () => {
   assert.equal(FORMA_CAUCAO_DO_FECHAMENTO, "avista");
 });
@@ -34,6 +66,9 @@ test("P3 a tela do fechamento não oferece o parcelado: sem escolha, sem parcela
   for (const proibido of ["Parcelado no cartão", "parcelado", "preauth_cartao", "caucaoParcelas", "setCaucaoForma", "MAX_PARCELAS", "valorParcela", "instituição emissora", "à vista ou parcelado", "cartão", "12x"]) {
     assert.ok(!f.includes(proibido), `ainda tem: ${proibido}`);
   }
+  // ORDEM-DUET-1908 (F8, variantes): a família inteira, sem olhar a maiúsculas e com os espaços (e quebras do JSX) juntos.
+  const tela = textoDaTela(f);
+  for (const [nome, re] of FAMILIA_DO_PARCELADO) assert.doesNotMatch(tela, re, `a tela do fechamento ainda tem: ${nome}`);
   assert.match(f, /caucaoForma: FORMA_CAUCAO_DO_FECHAMENTO,/);
   // Fica: a pergunta (F42), a forma à vista e a frase do valor e do destino (poupança).
   assert.ok(f.includes("Como o morador vai pagar a caução?"));
