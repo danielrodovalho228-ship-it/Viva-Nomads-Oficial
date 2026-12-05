@@ -16,10 +16,14 @@ test("E391 (1): Sair e expiração de 24h são locais; sair de todos e excluir a
 });
 
 test("E391 (1): cada saída da conta passa o escopo (nenhum signOut() sem argumento no cliente)", () => {
-  assert.match(ler("src/components/account/use-sair.ts"), /auth\.signOut\(\{ scope: ESCOPO_SAIR \}\)/);
-  assert.match(ler("src/components/layout/dashboard-shell.tsx"), /auth\.signOut\(\{ scope: ESCOPO_SAIR \}\)/);
-  // E1319: a saída das 24h passou para a saída de facto (terminar-sessao.ts), que o vigia (auth-provider) chama.
-  assert.match(ler("src/lib/sessao/terminar-sessao.ts"), /auth\.signOut\(\{ scope: ESCOPO_EXPIRACAO_24H \}\)/);
+  // E1321: o "Sair" (menu da Conta e casca do painel) passou para a saída de facto do E1319 (sairDeFacto), que leva o
+  // escopo do Sair; E1319: a das 24h também (terminarSessaoPorTempo, escopo das 24h). Uma sequência, o escopo de cada um.
+  assert.match(ler("src/components/account/use-sair.ts"), /await sairDeFacto\(supabase\.auth\)/);
+  assert.match(ler("src/components/layout/dashboard-shell.tsx"), /await sairDeFacto\(supabase\.auth\)/);
+  const saida = ler("src/lib/sessao/terminar-sessao.ts");
+  assert.match(saida, /auth\.signOut\(\{ scope: escopo \}\)/);
+  assert.match(saida, /return terminarDeFacto\(auth, ESCOPO_EXPIRACAO_24H, doc\);/);
+  assert.match(saida, /return terminarDeFacto\(auth, ESCOPO_SAIR, doc\);/);
   assert.match(ler("src/components/auth-provider.tsx"), /await terminarSessaoPorTempo\(supabase\.auth\)/);
   const secoes = ler("src/components/account/conta-secoes.tsx");
   assert.match(secoes, /auth\.signOut\(\{ scope: ESCOPO_SAIR_DE_TODOS \}\)/);

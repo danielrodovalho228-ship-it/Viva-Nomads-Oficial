@@ -164,7 +164,9 @@ test("o vigia espera pela saída de facto ANTES de mexer na store, na marca e na
 
 test("a saída de facto usa o escopo das 24h (local), nunca o global", () => {
   const f = ler("src/lib/sessao/terminar-sessao.ts");
-  assert.match(f, /signOut\(\{ scope: ESCOPO_EXPIRACAO_24H \}\)/);
+  // E1321: a sequência é partilhada com o "Sair" (terminarDeFacto, com o escopo de quem chama); a das 24h passa o seu.
+  assert.match(f, /return terminarDeFacto\(auth, ESCOPO_EXPIRACAO_24H, doc\);/);
+  assert.match(f, /signOut\(\{ scope: escopo \}\)/);
   assert.doesNotMatch(f, /"global"/);
 });
 
