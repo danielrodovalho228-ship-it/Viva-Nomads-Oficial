@@ -305,10 +305,11 @@ test("I11 estilo em linha injetado como HTML: nenhum bloco <style> toca o campo,
   assert.deepEqual(violacoes, []);
 });
 
-/** Uma variante arbitrária que chega ao campo: [&…] com .input, input, select, textarea, [class…] ou um curinga (*),
+/** Uma variante arbitrária que chega ao campo: [&…] com .input, input, select, textarea (também depois de _ ou >),
+ *  [class…] ou um curinga (*),
  *  ou as variantes *: e **: (filhos e descendentes). */
 const VARIANTE_QUE_CHEGA_AO_CAMPO =
-  /(?:\[&(?:[^\[\]\s]|\[[^\]]*\])*?(?:\binput\b|\bselect\b|\btextarea\b|\*|\[\s*class)(?:[^\[\]\s]|\[[^\]]*\])*\]|(?<![\w\]-])\*{1,2}):(?:[\w-]+:)*!?/g;
+  /(?:\[&(?:[^\[\]\s]|\[[^\]]*\])*?(?:(?<![A-Za-z0-9-])(?:input|select|textarea)(?![A-Za-z0-9-])|\*|\[\s*class)(?:[^\[\]\s]|\[[^\]]*\])*\]|(?<![\w\]-])\*{1,2}):(?:[\w-]+:)*!?/g;
 /** As propriedades do campo da casa (altura, enchimento, letra, borda, canto, fundo, contorno). */
 const PROPRIEDADE_DO_CAMPO = /^(?:min-h|max-h|h|size|p|px|py|pt|pb|pl|pr|ps|pe|text|leading|border|rounded|bg|outline|ring|shadow|appearance)(?:-|$)/;
 
