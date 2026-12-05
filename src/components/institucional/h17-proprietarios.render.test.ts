@@ -43,9 +43,9 @@ test("H4: o título e o texto de cada cartão são renderizados e mostrados (nad
 });
 
 test("H16: o título mostrado é o título, nunca o identificador do cartão", () => {
-  const titulos = [...fileira.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1]);
+  const titulos: string[] = [...fileira.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1]);
   assert.deepEqual(titulos, ESPERADOS.map(([t]) => t));
-  for (const c of CARTOES_VALOR) assert.ok(!titulos.includes(c.id), `o identificador "${c.id}" não pode ser o título`);
+  for (const c of CARTOES_VALOR) assert.ok(!(titulos as string[]).includes(c.id), `o identificador "${c.id}" não pode ser o título`);
 });
 
 test("H5: o link dos pedidos vive só no cartão dos pedidos (e a página não o tem fora dele)", () => {
