@@ -140,14 +140,19 @@ jobs:
           # E744 T3: os specs com a etiqueta @sensivel-carga (tests/laboratorio/sensiveis-a-carga.json) falham em paralelo e
           # passam sozinhos. Aqui, como na rodada noturna, eles rodam à parte, com 1 worker; a exigência é a mesma nas duas
           # corridas (1 nova tentativa, instável reprova) e qualquer uma vermelha reprova o portão.
+          # ORDEM-DUET-1949: os testes com a etiqueta @processo-proprio (a 07 da t245, /cidades/uberlandia) correm PRIMEIRO,
+          # num processo próprio com 1 worker: outros specs (a t190) mudam dados e fazem a página da cidade refazer-se, e esse
+          # estado fica no servidor. Mesma exigência (1 nova tentativa, instável reprova); vermelha reprova o portão.
           set +e
-          npx playwright test "${SPECS[@]}" --grep-invert "@sensivel-carga" --reporter=list,json --workers=2 --retries=1 --fail-on-flaky-tests 2>&1 | tee tests/laboratorio/saida/e2e.txt
+          PLAYWRIGHT_JSON_OUTPUT_NAME=tests/laboratorio/saida/resultado-proprio.json npx playwright test "${SPECS[@]}" --grep "@processo-proprio" --reporter=list,json --workers=1 --retries=1 --fail-on-flaky-tests --pass-with-no-tests 2>&1 | tee tests/laboratorio/saida/e2e-proprio.txt
+          PROPRIO="${PIPESTATUS[0]}"
+          npx playwright test "${SPECS[@]}" --grep-invert "@sensivel-carga|@processo-proprio" --reporter=list,json --workers=2 --retries=1 --fail-on-flaky-tests 2>&1 | tee tests/laboratorio/saida/e2e.txt
           RESTO="${PIPESTATUS[0]}"
-          PLAYWRIGHT_JSON_OUTPUT_NAME=tests/laboratorio/saida/resultado-carga.json npx playwright test "${SPECS[@]}" --grep "@sensivel-carga" --reporter=list,json --workers=1 --retries=1 --fail-on-flaky-tests --pass-with-no-tests 2>&1 | tee tests/laboratorio/saida/e2e-carga.txt
+          PLAYWRIGHT_JSON_OUTPUT_NAME=tests/laboratorio/saida/resultado-carga.json npx playwright test "${SPECS[@]}" --grep "@sensivel-carga" --grep-invert "@processo-proprio" --reporter=list,json --workers=1 --retries=1 --fail-on-flaky-tests --pass-with-no-tests 2>&1 | tee tests/laboratorio/saida/e2e-carga.txt
           CARGA="${PIPESTATUS[0]}"
           set -e
-          echo "resto dos specs: saída $RESTO · sensíveis à carga (1 worker): saída $CARGA"
-          [ "$RESTO" -eq 0 ] && [ "$CARGA" -eq 0 ] || exit 1
+          echo "processo próprio (1 worker): saída $PROPRIO · resto dos specs: saída $RESTO · sensíveis à carga (1 worker): saída $CARGA"
+          [ "$PROPRIO" -eq 0 ] && [ "$RESTO" -eq 0 ] && [ "$CARGA" -eq 0 ] || exit 1
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: tests/laboratorio/saida/resultado.json
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -160,6 +165,14 @@ jobs:
             grep -E "^\s+[0-9]+ (passed|failed|skipped|flaky)" tests/laboratorio/saida/e2e.txt || true
             echo
             node scripts/lab/resumo-specs.mjs tests/laboratorio/saida/resultado.json || true
+            # ORDEM-DUET-1949: os testes @processo-proprio correm antes, à parte, com 1 worker.
+            if grep -qE "^\s+[0-9]+ (passed|failed|flaky)" tests/laboratorio/saida/e2e-proprio.txt 2>/dev/null; then
+              echo
+              echo "### Processo próprio (1 worker, antes do resto)"
+              grep -E "^\s+[0-9]+ (passed|failed|skipped|flaky)" tests/laboratorio/saida/e2e-proprio.txt || true
+              echo
+              node scripts/lab/resumo-specs.mjs tests/laboratorio/saida/resultado-proprio.json || true
+            fi
             # E744 T3: os specs @sensivel-carga que o PR alterou rodam à parte, com 1 worker.
             if grep -qE "^\s+[0-9]+ (passed|failed|flaky)" tests/laboratorio/saida/e2e-carga.txt 2>/dev/null; then
               echo
