@@ -13,8 +13,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 
-const semContexto = (env: NodeJS.ProcessEnv) => Object.fromEntries(Object.entries(env).filter(([k]) => k !== "NODE_TEST_CONTEXT"));
-
 const OS_DOIS = ["tests/teste/e1290-ref-db.test.ts", "tests/migracoes/base-declarada.test.ts"];
 
 for (const arquivo of OS_DOIS) {
@@ -22,8 +20,9 @@ for (const arquivo of OS_DOIS) {
     const propria = mkdtempSync(join(tmpdir(), "e1347-"));
     try {
       const r = spawnSync(process.execPath, [...process.execArgv, "--test", "--no-warnings", arquivo], {
-        // Sem NODE_TEST_CONTEXT: herdado do --test de fora, o --test de dentro não corre nada e sai 0 (falso verde).
-        env: { ...semContexto(process.env), TMPDIR: propria, TMP: propria, TEMP: propria },
+        // O ambiente inteiro, com a pasta temporária própria por cima. Sem NODE_TEST_CONTEXT (undefined não passa ao
+        // filho): herdado do --test de fora, o --test de dentro não corre nada e sai 0 (falso verde).
+        env: { ...process.env, NODE_TEST_CONTEXT: undefined, TMPDIR: propria, TMP: propria, TEMP: propria },
         encoding: "utf8",
         timeout: 180_000,
       });
