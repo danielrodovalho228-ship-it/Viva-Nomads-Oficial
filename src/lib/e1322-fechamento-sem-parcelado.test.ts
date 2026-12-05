@@ -131,6 +131,95 @@ test("P7 a frase do destino é UM parágrafo com o cadeado a correr no texto, co
   assert.equal(dentro.replace(/\s+/g, " ").trim(), DESTINO_TEXTO, "nenhuma palavra muda e não há ramo do parcelado");
 });
 
+// ── ORDEM-DUET-1915 (delta 3): a trava da tela passa a LISTA DO QUE É PERMITIDO ─────────────────────────────────────
+// A lista de proibidas sozinha deixava passar frases novas ("ou divida em vezes sem juros" não tem nenhuma palavra da
+// família). Na área da caução e dos blocos (o ramo da caução no passo Garantia) só podem estar os textos aprovados,
+// pela ordem, e só as expressões aprovadas; a família continua por cima, como segunda camada.
+
+/** Os textos aprovados da área, pela ordem em que aparecem (o JSX com os espaços juntos). */
+const TEXTOS_APROVADOS_DA_AREA = [
+  "Bloco", "Aluguel", "Caução", "Desembolso",
+  "(", "m)", "(", ")",
+  "Total",
+  "Para começar o morador paga só o", "1º bloco", ":",
+  "(aluguel + caução). Os próximos blocos são contratados por renovação, sempre com o aceite das duas partes — nunca automática.",
+  "Como o morador vai pagar a caução?",
+  "À vista (Pix/boleto)",
+  "O valor é seu — devolvido ao final, se estiver tudo certo com o imóvel.",
+  "O depósito vai para uma", "conta poupança",
+  ", como manda o art. 38, §2º da Lei 8.245/91 — a plataforma não tem acesso — e é devolvido ao fim, com os rendimentos a favor do morador.",
+  "A plataforma registra e documenta —", "nunca recebe nem retém o valor",
+  ". O morador anexa o comprovante e o status fica “caução comprovada”.",
+];
+/** As únicas expressões que a área mostra: os dois textos da fonte única e números (reais e percentagem). */
+const EXPRESSOES_APROVADAS_DA_AREA = [
+  "TITULO_CAUCAO_GARANTIA", "TEXTO_BLOCOS_GARANTIA(TAMANHO_BLOCO)",
+  "b.numero", "b.meses", "formatBRL(b.valor)", "formatBRL(b.caucao)", "percentualCaucao(b.caucao, b.valor)", "formatBRL(b.desembolso)",
+  "formatBRL(VALOR_ESTADIA)", "formatBRL(CAUCAO_50)", "formatBRL(VALOR_ESTADIA + CAUCAO_50)",
+  '" "', "formatBRL(resumo.desembolsoPrimeiroBloco)", '" "',
+];
+/** Atributos que não mostram texto. title, aria-label, alt, placeholder… ficam de fora (seriam texto fora da lista). */
+const ATRIBUTOS_SEM_TEXTO = new Set(["className", "data-testid", "key", "aria-hidden"]);
+/** O que os dois textos da fonte única dizem, letra a letra (blocos de 2 e de 3 meses). */
+const TITULO_APROVADO = "Caução (50% do aluguel da estadia)";
+const BLOCOS_APROVADO = (n: number) =>
+  `A caução é de 50% do aluguel da estadia, no máximo 3 vezes o valor mensal. O período é contratado em blocos de ${n} meses e cada bloco leva a sua parte da caução (a tabela mostra quanto): vai para a poupança da caução. A plataforma nunca recebe.`;
+/** O teto da caução (REGRA_CAUCAO, E1061) diz "3 vezes o valor mensal": é o teto, não parcelas. É a ÚNICA expressão da
+ *  família que a área pode dizer; sai antes da segunda camada, que segue a apanhar qualquer outro "N vezes". */
+const TETO_APROVADO = "no máximo 3 vezes o valor mensal";
+
+/** Lê a área da caução do fechamento pela árvore do JSX (compilador TypeScript), não por expressões regulares. */
+async function areaDaCaucao(fonte: string) {
+  const { default: ts } = await import("typescript");
+  const sf = ts.createSourceFile("closing-flow.tsx", fonte, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const areas: import("typescript").Node[] = [];
+  const achar = (n: import("typescript").Node) => {
+    if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && n.left.getText() === 'selectedGarantia?.tipo === "caucao"') areas.push(n.right);
+    ts.forEachChild(n, achar);
+  };
+  achar(sf);
+  const textos: string[] = [];
+  const expressoes: string[] = [];
+  const atributos: string[] = [];
+  const temJsx = (n: import("typescript").Node): boolean => ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n) || ts.isJsxFragment(n) || !!ts.forEachChild(n, (c) => (temJsx(c) ? true : undefined));
+  const andar = (n: import("typescript").Node) => {
+    if (ts.isJsxText(n)) {
+      const t = n.getText().replace(/\s+/g, " ").trim();
+      if (t) textos.push(t);
+      return;
+    }
+    if (ts.isJsxAttribute(n)) {
+      atributos.push(n.name.getText());
+      return;
+    }
+    if (ts.isJsxExpression(n) && n.expression) {
+      // Uma expressão com JSX dentro (o .map dos blocos) abre-se: os seus textos e expressões entram na lista.
+      if (temJsx(n.expression)) ts.forEachChild(n.expression, andar);
+      else expressoes.push(n.expression.getText().replace(/\s+/g, " "));
+      return;
+    }
+    ts.forEachChild(n, andar);
+  };
+  for (const a of areas) andar(a);
+  return { quantas: areas.length, textos, expressoes, atributos };
+}
+
+test("P9 a área da caução e dos blocos só tem os textos aprovados — a lista do permitido, a família por cima (ORDEM-DUET-1915)", async () => {
+  // fonteSemComentarios: um comentário JSX não é texto da tela.
+  const a = await areaDaCaucao(ler(FECHO));
+  assert.equal(a.quantas, 1, "uma só área da caução no fechamento");
+  assert.deepEqual(a.textos, TEXTOS_APROVADOS_DA_AREA, "só os textos aprovados, pela ordem — uma frase nova falha aqui");
+  assert.deepEqual(a.expressoes, EXPRESSOES_APROVADAS_DA_AREA, "só as expressões aprovadas — um {\"texto\"} novo falha aqui");
+  for (const at of a.atributos) assert.ok(ATRIBUTOS_SEM_TEXTO.has(at), `atributo com texto fora da lista: ${at}`);
+  // Os dois textos da fonte única, letra a letra.
+  const { TITULO_CAUCAO_GARANTIA, TEXTO_BLOCOS_GARANTIA } = await import("./fechamento-caucao-texto.ts");
+  assert.equal(TITULO_CAUCAO_GARANTIA, TITULO_APROVADO);
+  for (const n of [2, 3]) assert.equal(TEXTO_BLOCOS_GARANTIA(n), BLOCOS_APROVADO(n));
+  // Segunda camada: a família das proibidas sobre tudo o que a área diz.
+  const dito = [...a.textos, TITULO_CAUCAO_GARANTIA, TEXTO_BLOCOS_GARANTIA(2), TEXTO_BLOCOS_GARANTIA(3)].join(" ").split(TETO_APROVADO).join(" ");
+  for (const [nome, re] of FAMILIA_DO_PARCELADO) assert.doesNotMatch(dito, re, `a área da caução tem: ${nome}`);
+});
+
 test("P8 o texto da regra dos blocos já não diz que a caução 'cabe no cartão' (ORDEM-DUET-1884, 6)", async () => {
   const { TEXTO_BLOCOS_GARANTIA } = await import("./fechamento-caucao-texto.ts");
   for (const n of [2, 3]) {
