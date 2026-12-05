@@ -58,6 +58,7 @@ export type ProvaDa0385 = {
     segundaDevolve: { ja_apagada?: boolean; arquivos?: { bucket: string; path: string }[]; fotos_anuncio?: string[]; email_final?: boolean } | null;
     depoisDeGravar: { arquivos?: { bucket: string; path: string }[]; fotos_anuncio?: string[]; email_final?: boolean } | null;
     pendentesNaAuditoria: number;
+    emailMarcadoNaRepeticao: boolean | null;
     perfilDepois: { cidade: string | null; idiomas: string[]; localTrabalho: unknown; notifEmail: boolean; notifWhatsapp: boolean; categoriasDesligadas: string[] };
     candidaturaAceite: string | null;
     visita: string | null;
@@ -70,6 +71,7 @@ export type ProvaDa0385 = {
     anuncioComContrato: string | null;
     fotosDoComContrato: number;
     anuncioDoFormatoAntigo: string | null;
+    fotosNaRepeticao: string[];
   };
   reaplicar: string | null;
   aplicar: { erro1: string | null; erro2: string | null; registos: number; nome: string | null };
@@ -353,6 +355,14 @@ export async function provarA0385(urlDoServidor: string, migracao: string, aplic
           const erro = await tentar(`select public.gravar_arquivos_pendentes('${A}', '${ficam}'::jsonb)`);
           return erro ? { arquivos: [{ bucket: "<erro>", path: erro }] } : await devolve();
         })(),
+        // N7 (ORDEM-DUET-1997): o servidor grava com o e-mail final marcado (falhou) e a repetição lê a marca.
+        emailMarcadoNaRepeticao: await (async () => {
+          const marca = JSON.stringify({ arquivos: [], fotos: [], email_final: true });
+          if (await tentar(`select public.gravar_arquivos_pendentes('${A}', '${marca}'::jsonb)`)) return null;
+          const r = await devolve();
+          await tentar(`select public.gravar_arquivos_pendentes('${A}', '${JSON.stringify({ arquivos: arquivos.filter((x) => x.bucket !== "avatars"), fotos: [], email_final: false })}'::jsonb)`);
+          return r?.email_final ?? null;
+        })(),
         pendentesNaAuditoria: await contar(
           `select count(*)::int as n from public.contas_apagadas where usuario_id = '${A}' and jsonb_array_length(arquivos_pendentes -> 'arquivos') = 2`,
         ).catch(() => -1),
@@ -383,6 +393,15 @@ export async function provarA0385(urlDoServidor: string, migracao: string, aplic
         anuncioComContrato: ((await db.unsafe(`select status from public.properties where id = '${P4}'`))[0]?.status as string) ?? null,
         fotosDoComContrato: await contar(`select count(*)::int as n from public.property_photos where property_id = '${P4}'`),
         anuncioDoFormatoAntigo: ((await db.unsafe(`select status from public.properties where id = '${P11}'`))[0]?.status as string) ?? null,
+        // N3 (ORDEM-DUET-1997): a repetição de uma conta com fotos de anúncio pendentes devolve as fotos.
+        fotosNaRepeticao: await (async () => {
+          try {
+            const r = await db.unsafe(`select public.apagar_conta('${F}') as r`);
+            return ((r[0].r.fotos_anuncio ?? []) as string[]).sort();
+          } catch {
+            return ["<erro>"];
+          }
+        })(),
       };
 
       const reaplicar = await tentar(migracao);

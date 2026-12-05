@@ -337,10 +337,11 @@ test("P3 — o tamanho do código vem de TAMANHO_CODIGO (família N1/E1287): sem
   assert.deepEqual(vistos, [certo], "só o código do tamanho certo vai ao Auth");
 });
 
-test("P4 — /excluir-conta (e o link antigo de confirmação) leva à página nova; o fluxo antigo sai de cena", () => {
+test("P4 — /excluir-conta (e o link antigo de confirmação) leva à página do painel; o fluxo antigo sai de cena", () => {
+  // Asserção alterada (ORDEM-DUET-1997, decisão 2): o destino passa da página pública à página do painel (Conta › Privacidade).
   for (const f of ["src/app/(public)/excluir-conta/page.tsx", "src/app/(public)/excluir-conta/confirmar/page.tsx"]) {
     const s = ler(f);
-    assert.match(s, /redirect\("\/privacidade\/apagar-conta"\)/, f);
+    assert.match(s, /redirect\("\/dashboard\/conta\/apagar"\)/, f);
     assert.doesNotMatch(s, /ExcluirContaForm|confirmarExclusaoConta|solicitarExclusaoConta/, f);
   }
 });
@@ -433,4 +434,34 @@ test("U15 — sem sessão sai a mensagem da sessão (não a do código), mesmo c
     assert.deepEqual(r, { ok: false, erro: MSG_SEM_SESSAO }, codigo);
   }
   assert.ok(!passos.some((p) => p.startsWith("codigo:")), "sem sessão o código não vai ao Auth");
+});
+
+// ── ORDEM-DUET-1997 (fugitivos V6b e V12 da re-mordida de a8d06b1bc) ─────────────────────────────────────────────────
+
+test("V6b — só a foto do anúncio fica por remover: responde \"falta terminar uma etapa\", a foto fica na lista e o acesso não acaba", async () => {
+  const { st, d } = mundo({ fotosFalhamVezes: 1 });
+  assert.deepEqual(await apagarConta(d, PEDIDO), { ok: false, erro: MSG_FALTA_ETAPA });
+  assert.deepEqual(st.pendentes, { arquivos: [], fotos: ["https://x/storage/v1/object/public/property-photos/a/1.webp"] });
+  assert.equal(st.acessoAcabou, false);
+  assert.equal(st.diag.length, 1);
+  assert.deepEqual(await apagarConta(d, PEDIDO), { ok: true });
+  assert.equal(st.armazenamento.size, 0);
+});
+
+test("V12 — a remoção que LANÇA (em vez de devolver o erro) também fica na lista, com a linha de diagnóstico", async () => {
+  const diag: string[] = [];
+  const ficam = await removerPendentes(
+    {
+      remover: async (bucket) => {
+        if (bucket === "inquilino-docs") throw new Error("rede caiu");
+        return null;
+      },
+      removerFotos: async () => Promise.reject(new Error("fotos: rede caiu")),
+    },
+    { arquivos: [{ bucket: "avatars", path: "a/avatar.webp" }, { bucket: "inquilino-docs", path: "a/doc.pdf" }], fotos: ["u1"] },
+    (l) => diag.push(l),
+  );
+  assert.deepEqual(ficam, { arquivos: [{ bucket: "inquilino-docs", path: "a/doc.pdf" }], fotos: ["u1"] });
+  assert.equal(diag.length, 2);
+  assert.ok(diag[0].includes("rede caiu") && diag[1].includes("fotos: rede caiu"), diag.join("\n"));
 });

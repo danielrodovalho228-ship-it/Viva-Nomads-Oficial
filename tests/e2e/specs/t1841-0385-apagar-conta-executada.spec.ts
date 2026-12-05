@@ -18,6 +18,7 @@ import { NO_LABORATORIO } from "../fixtures/laboratorio";
   P8 a conta de QA da equipe, P10–P16 o perfil, a candidatura aceite, a visita e a proposta lidos depois de apagar,
   P20 o contrato do formato antigo protege o anúncio, P21 a conversa sem contrato num imóvel com contrato de terceiros;
   U11: o e-mail final por enviar fica na mesma lista (email_final) e o caminho "já apagada" devolve-o.
+  ORDEM-DUET-1997: N7 gravar com a marca do e-mail final e lê-la na repetição; N3 a repetição devolve as fotos pendentes.
   Sem asserções alteradas: só novas (as fotos devolvidas de F não mudam, P11 fica com a sua).
 */
 const DB = process.env.LAB_DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
@@ -119,6 +120,7 @@ test.describe("T1841 — 0385 executada: apagar a conta @E1349", () => {
     expect.soft(a.pendentesGravados?.email_final, "U11: o e-mail final começa por enviar").toBe(true);
     expect.soft(a.segundaDevolve?.email_final, "U11: o caminho \"já apagada\" diz se o e-mail final ainda falta").toBe(true);
     expect.soft(a.depoisDeGravar?.email_final, "U11: enviado, sai da lista").toBe(false);
+    expect.soft(a.emailMarcadoNaRepeticao, "N7: gravado com o e-mail final marcado, a repetição lê a marca").toBe(true);
     expect.soft(a.pendentesNaAuditoria, "1992 (1): a lista gravada tem os dois que ficaram").toBe(1);
     expect.soft(a.perfilDepois, "P10–P13: cidade, idiomas, local de trabalho e avisos saem do perfil").toEqual({
       cidade: null,
@@ -141,6 +143,8 @@ test.describe("T1841 — 0385 executada: apagar a conta @E1349", () => {
     ]);
     expect.soft(p.apagarF.anuncioComContrato, "o anúncio com contrato fica guardado, fora da busca").toBe("paused");
     expect.soft(p.apagarF.fotosDoComContrato, "as fotos do anúncio com contrato ficam").toBe(1);
+    expect.soft(p.apagarF.fotosNaRepeticao, "N3: a repetição de uma conta com fotos pendentes devolve as fotos").toEqual(p.apagarF.fotosDevolvidas);
+    expect.soft(p.apagarF.fotosNaRepeticao.length, "N3: e não vem vazia").toBe(2);
     expect.soft(p.apagarF.anuncioDoFormatoAntigo, "P20: o contrato do formato antigo (contracts) também guarda o anúncio").toBe("paused");
 
     expect.soft(p.reaplicar, "reaplicar a 0385 sem efeito").toBeNull();
