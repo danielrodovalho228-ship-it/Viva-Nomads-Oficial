@@ -22,6 +22,7 @@ import {
   escolhasDeGarantiaNoCadastro,
   garantiasAceitasParaGravar,
   garantiasDoFiltroPublico,
+  jaFoiPublicado,
   modoDisponibilidade,
   recusaDasRespostas,
   respostasAoAbrirRascunho,
@@ -289,4 +290,53 @@ test("M4 o assistente: o modo nasce null, grava a marca da resposta e volta pela
   const preco = ler(`${NOVO}/etapa-preco.tsx`);
   assert.match(preco, /utilitiesMode: "fixed" \| "real" \| null;/);
   assert.match(preco, /\) : p\.utilitiesMode === "real" \? \(/, "o texto do consumo real só com o modo real");
+});
+
+// ── ORDEM-DUET-1872: as duas fugas da Pista 3 na 5d590085d ──
+/** O elemento JSX `<Nome ... />` (primeiro), para prender o sítio da chamada. */
+function elementoJsx(fonte: string, nome: string): string {
+  const i = fonte.indexOf(`<${nome}`);
+  assert.ok(i >= 0, `<${nome} não encontrado`);
+  const fim = fonte.indexOf("/>", i);
+  return fonte.slice(i, fim + 2);
+}
+
+test("G1 (M14) o anúncio já publicado republica sem as respostas novas — a marca vem de jaFoiPublicado(antes), no sítio da chamada", () => {
+  // A regra da marca.
+  assert.equal(jaFoiPublicado(null), false, "sem linha anterior: é anúncio novo");
+  assert.equal(jaFoiPublicado({ status: "draft" }), false, "rascunho nunca publicado");
+  assert.equal(jaFoiPublicado({ status: "active" }), true);
+  assert.equal(jaFoiPublicado({ status: "paused" }), true);
+  // O caso real: um anúncio ativo antigo, sem data e sem modo do consumo, republica; o rascunho igual fica preso.
+  const antigo = { ownershipType: "own", availableFrom: null, utilitiesMode: null, utilitiesEstimate: 0 };
+  assert.equal(recusaDasRespostas({ jaPublicado: jaFoiPublicado({ status: "active" }), ...antigo }), null);
+  assert.match(String(recusaDasRespostas({ jaPublicado: jaFoiPublicado({ status: "draft" }), ...antigo })), /^Ainda falta para publicar: /);
+  // O sítio das chamadas: o updateProperty passa jaFoiPublicado(antes), lido com o status; o createProperty passa false.
+  const acoes = ler("src/lib/data/actions.ts");
+  const chamadas = [...acoes.matchAll(/recusaDasRespostas\(\{\s*jaPublicado: ([^,]+),/g)].map((m) => m[1]);
+  assert.deepEqual(chamadas, ["false", "jaFoiPublicado(antes)"], "createProperty e updateProperty, nesta ordem");
+  assert.match(acoes, /const \{ data: antes, error: erroAntes \} = await supabase\.from\("properties"\)\.select\("status, /);
+});
+
+test("G2 (X4) a sugestão do consumo no Passo 8 diz os quartos REAIS do imóvel — o sítio da chamada da página", () => {
+  // O texto com os quartos reais.
+  assert.equal(textoSugestaoConsumo(2, "R$ 220"), "Sugestão para imóveis com 2 quartos: R$ 220 por mês.");
+  assert.equal(textoSugestaoConsumo(1, "R$ 150"), "Sugestão para imóveis com 1 quarto: R$ 150 por mês.");
+  const pagina = ler(`${NOVO}/page.tsx`);
+  // Os quartos são o estado do Passo 2 (o mesmo campo "cadastro-quartos").
+  assert.match(pagina, /const \[bedrooms, setBedrooms\] = useState\(""\);/);
+  assert.match(elementoJsx(pagina, "EtapaEncontramos"), /\{\.\.\.camposImovel\}/);
+  const campos = /const camposImovel = \{([\s\S]*?)\n {2}\};/.exec(pagina)?.[1] ?? "";
+  assert.match(campos, /^\s*bedrooms,$/m);
+  assert.match(campos, /^\s*setBedrooms,$/m);
+  // A chamada do Passo 8 passa esses quartos, e a sugestão em R$ sai dos mesmos quartos.
+  assert.equal((pagina.match(/<EtapaPreco\b/g) ?? []).length, 1);
+  const preco = elementoJsx(pagina, "EtapaPreco");
+  assert.deepEqual(preco.match(/\bbedrooms=\{[^}]*\}/g), ["bedrooms={bedrooms}"]);
+  assert.deepEqual(
+    preco.match(/\bsugestaoConsumo=\{.*\}$/m),
+    ["sugestaoConsumo={consumoSugestaoAntiga ?? consumoSugerido(Number(bedrooms) || 1)}"],
+  );
+  // E o Passo 8 escreve o texto com esses quartos.
+  assert.match(ler(`${NOVO}/etapa-preco.tsx`), /textoSugestaoConsumo\(Number\(p\.bedrooms\) \|\| 1, formatBRL\(p\.sugestaoConsumo\)\)/);
 });

@@ -262,6 +262,8 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await expect(page.getByTestId("cadastro-consumo")).toHaveCount(0);
       await page.getByTestId("consumo-fixed").click();
       await expect(page.getByTestId("cadastro-consumo")).toHaveValue("");
+      // ORDEM-DUET-1872 (X4): a sugestão diz os quartos REAIS deste imóvel (2), não 1.
+      await expect(page.getByText(/Sugestão para imóveis com 2 quartos: R\$\s?220 por mês\./)).toBeVisible();
       await page.getByTestId("usar-sugestao-consumo").click();
       await expect(page.getByTestId("cadastro-consumo")).toHaveValue("220"); // 2 quartos
       // Negociação: aceita, só "meses"; 6% a partir de 6 meses; limite privado de R$ 2.950.
