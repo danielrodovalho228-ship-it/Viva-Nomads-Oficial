@@ -371,12 +371,11 @@ test("B10 (UE1) a tela guarda a situação que veio do servidor (senão o Passo 
   assert.match(tela, /chave \? ROTULO_SITUACAO_IDENTIDADE\[chave\] :/, "com a situação, mostra o rótulo, não o 'conferindo'");
 });
 
+// E1328 (Cadastro v2, etapa C), mudança declarada: a linha do rodapé deu lugar à caixa da moldura nova. A regra fica:
+// a única condição é haver itens (fora do Passo 10, que tem a sua lista), e a caixa diz todos.
 test("B11 (RA1) o 'Para publicar, falta:' aparece sempre que a etapa tem itens", () => {
-  const rodape = ler(`${NOVO}/rodape-assistente.tsx`);
-  const i = rodape.indexOf('data-testid="rodape-falta-publicar"');
-  assert.ok(i > 0);
-  const antes = rodape.slice(rodape.lastIndexOf("{", rodape.lastIndexOf("<p", i)), i);
-  assert.match(antes, /^\{p\.faltaParaPublicar && p\.faltaParaPublicar\.length > 0 && \(\s*<p /, "a única condição é haver itens");
-  const linha = rodape.slice(i, rodape.indexOf("</p>", i));
-  assert.match(linha, /Para publicar, falta:<\/span> \{p\.faltaParaPublicar\.join\(" · "\)\}\s*$/);
+  const pagina = ler(`${NOVO}/page.tsx`);
+  assert.match(pagina, /\{faltaAqui\.length > 0 && step !== ETAPA\.revisao && <ParaPublicarFalta itens=\{faltaAqui\} \/>\}/, "a única condição é haver itens");
+  const caixa = ler("src/components/cadastro-v2/para-publicar-falta.tsx");
+  assert.match(caixa, /\{itens\.map\(\(i\) => \(\s*<li key=\{i\}>\{i\}<\/li>/, "todos os itens");
 });
