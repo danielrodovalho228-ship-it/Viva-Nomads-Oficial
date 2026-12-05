@@ -1,0 +1,56 @@
+/*
+  E1345 (classe C do coordenador, 05/12): no comparar populado a avaliação ficava oculta — o comparar lia os escalares do
+  anúncio (rating/reviewCount), e os anúncios de exemplo, que na página do imóvel mostram as avaliações ilustrativas,
+  apareciam com "—"; e o formato era outro ("4,5 (8)"). Agora o comparar mostra a avaliação com a MESMA fonte e o MESMO
+  formato da página do imóvel (notaDoImovel + textoDaNota: "4,7 · 11 avaliações do imóvel") e, sem avaliações, a mesma
+  frase que essa página usa ("Novo na plataforma").
+  Roda: node --test src/lib/imovel/e1345-comparar-avaliacao.test.ts
+*/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import type { Property } from "../types.ts";
+import { notaDoImovel, textoNotaDoImovel, TEXTO_SEM_AVALIACOES } from "./nota-do-imovel.ts";
+import { textoDaNota } from "./rotulo-avaliacoes.ts";
+import { resumoAvaliacoesExemplo } from "../../config/exemplo-proprietarios.ts";
+import { montarTabela } from "../busca/comparar.ts";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
+
+const imovel = (o: Partial<Property>) => ({ id: "aaaaaaaa-0000-4000-8000-000000000001", monthlyPrice: 0, bedrooms: 0, bathrooms: 0, areaM2: 0, prepFee: 0, rating: 0, reviewCount: 0, ...o }) as Property;
+const avaliacao = (ps: Property[]) => montarTabela(ps).find((l) => l.chave === "avaliacao")!.valores;
+
+test("anúncio de exemplo: a nota é a das avaliações ilustrativas (a da página do imóvel), não os escalares do anúncio", () => {
+  const r = resumoAvaliacoesExemplo("ube-001");
+  assert.ok(r, "o ube-001 tem avaliações de exemplo");
+  const p = imovel({ id: "ube-001", rating: 0, reviewCount: 0 });
+  assert.deepEqual(notaDoImovel(p), r);
+  assert.equal(textoNotaDoImovel(p), textoDaNota(r.media, r.n, "imovel"));
+  assert.deepEqual(avaliacao([p]), [textoDaNota(r.media, r.n, "imovel")]);
+});
+
+test("anúncio real: a média e a contagem das avaliações publicadas, no formato da página (e o singular com 1)", () => {
+  assert.deepEqual(avaliacao([imovel({ rating: 4.5, reviewCount: 8 }), imovel({ rating: 5, reviewCount: 1 })]), [
+    "4,5 · 8 avaliações do imóvel",
+    "5,0 · 1 avaliação do imóvel",
+  ]);
+  // Na página do imóvel há o array das avaliações: a mesma conta (a contagem é o array; a média, a do anúncio ou a das notas).
+  assert.equal(textoNotaDoImovel(imovel({ rating: 0, reviewCount: 0, reviews: [{ rating: 4 }, { rating: 5 }] as Property["reviews"] })), "4,5 · 2 avaliações do imóvel");
+});
+
+test("sem avaliações: a mesma frase da página do imóvel, nunca o traço", () => {
+  assert.equal(TEXTO_SEM_AVALIACOES, "Novo na plataforma");
+  assert.deepEqual(avaliacao([imovel({}), imovel({ id: "ube-999" })]), [TEXTO_SEM_AVALIACOES, TEXTO_SEM_AVALIACOES]);
+});
+
+test("a página do imóvel e o comparar usam a mesma função e a mesma frase", () => {
+  const detalhe = fonteSemComentarios(readFileSync(new URL("../../app/(public)/imoveis/[id]/property-detail.tsx", import.meta.url), "utf8"));
+  assert.match(detalhe, /const nota = notaDoImovel\(property\);/);
+  assert.match(detalhe, /\{TEXTO_SEM_AVALIACOES\}/);
+  assert.doesNotMatch(detalhe, />\s*Novo na plataforma\s*</);
+  const comparar = fonteSemComentarios(readFileSync(new URL("../busca/comparar.ts", import.meta.url), "utf8"));
+  assert.match(comparar, /por\("avaliacao", "Avaliação", \(p\) => textoNotaDoImovel\(p\)\)/);
+  // O mesmo desenho da página: a estrela com o texto; sem avaliações, a pílula.
+  const pagina = fonteSemComentarios(readFileSync(new URL("../../app/(public)/comparar/page.tsx", import.meta.url), "utf8"));
+  assert.match(pagina, /<Star className="h-4 w-4 fill-champagne text-champagne" aria-hidden \/>/);
+  assert.match(pagina, /rounded-full bg-sage px-3 py-1 text-xs font-semibold text-white/);
+});

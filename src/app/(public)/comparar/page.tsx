@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Star } from "lucide-react";
 import { listProperties } from "@/lib/data/properties";
 import { buscaComAnunciosDeTeste } from "@/lib/data/busca-teste";
+import { TEXTO_SEM_AVALIACOES } from "@/lib/imovel/nota-do-imovel";
 import { consultaDaBusca, hrefComparar, hrefVoltarBusca, idsDeComparar, montarTabela, MIN_COMPARAR } from "@/lib/busca/comparar";
 import { linhaLocalizacao } from "@/lib/localizacao";
 import { BrandImage } from "@/components/brand-image";
@@ -96,7 +98,17 @@ export default async function CompararPage({
                     </th>
                     {l.valores.map((v, i) => (
                       <td key={i} className="p-3 text-ink">
-                        {v}
+                        {/* E1345: a avaliação com o mesmo desenho da página do imóvel — a estrela com a nota; sem avaliações, a pílula. */}
+                        {l.chave !== "avaliacao" ? (
+                          v
+                        ) : v === TEXTO_SEM_AVALIACOES ? (
+                          <span className="inline-flex items-center rounded-full bg-sage px-3 py-1 text-xs font-semibold text-white">{v}</span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 text-sm font-semibold tabular-nums text-forest" data-testid="comparar-avaliacao">
+                            <Star className="h-4 w-4 fill-champagne text-champagne" aria-hidden />
+                            {v}
+                          </span>
+                        )}
                       </td>
                     ))}
                   </tr>

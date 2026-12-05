@@ -7,6 +7,7 @@ import type { Property } from "../types.ts";
 import { garantiaLabel } from "../faixas.ts";
 import { textoValorPet } from "../anuncio/pets-regras.ts";
 import { calcularTotalMensal, ROTULO_TOTAL_MES } from "../precos.ts";
+import { textoNotaDoImovel } from "../imovel/nota-do-imovel.ts";
 
 export const MAX_COMPARAR = 3;
 export const MIN_COMPARAR = 2;
@@ -96,8 +97,8 @@ export function montarTabela(imoveis: readonly Property[]): LinhaComparar[] {
     }),
     por("pet", "Aceita pets", (p) => (p.petsAllowed === undefined ? SEM_DADO : p.petsAllowed ? "Sim" : "Não")),
     por("valorPet", "Valor pet", (p) => (p.petsAllowed ? textoValorPet(p.petsRegras) ?? SEM_DADO : SEM_DADO)),
-    por("avaliacao", "Avaliação", (p) =>
-      p.reviewCount > 0 && p.rating > 0 ? `${p.rating.toFixed(1).replace(".", ",")} (${p.reviewCount})` : SEM_DADO,
-    ),
+    // E1345: a mesma fonte e o mesmo formato da página do imóvel ("4,7 · 11 avaliações do imóvel"; sem avaliações,
+    // "Novo na plataforma") — antes os exemplos apareciam com "—" e o formato era outro ("4,5 (8)").
+    por("avaliacao", "Avaliação", (p) => textoNotaDoImovel(p)),
   ];
 }

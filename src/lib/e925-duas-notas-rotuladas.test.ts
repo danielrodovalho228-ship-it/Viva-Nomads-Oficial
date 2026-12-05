@@ -27,11 +27,14 @@ test("E925 (estático): a nota do topo da página é 'do imóvel' e a do bloco d
   const pagina = ler("src/app/(public)/imoveis/[id]/property-detail.tsx");
   const dono = ler("src/components/property/owner-card.tsx");
   // Topo: o exemplo e o anúncio real escrevem pela mesma função, com o mesmo rótulo; a fonte de cada número não muda.
-  assert.match(pagina, /textoDaNota\(resumoExemplo\.media, resumoExemplo\.n, "imovel"\)/);
-  assert.match(pagina, /textoDaNota\(mediaReal, reviewsReais, "imovel"\)/);
+  // ASSERÇÃO ALTERADA (E1345, 05/12): a nota do topo vem agora da fonte única notaDoImovel (a mesma do comparar); o
+  // exemplo e o real continuam a escrever pela mesma função e com o rótulo "imovel". Antes: textoDaNota(resumoExemplo…) e
+  // textoDaNota(mediaReal, reviewsReais, …).
+  assert.match(pagina, /const nota = notaDoImovel\(property\);/);
+  assert.equal((pagina.match(/textoDaNota\(nota\.media, nota\.n, "imovel"\)/g) ?? []).length, 2);
   assert.match(dono, /textoDaNota\(d\.reputacao\.media, d\.reputacao\.n, "proprietario"\)/);
   // Nenhuma das duas escreve mais "avaliações" solto ao lado do número.
   assert.doesNotMatch(pagina, /\? "avaliação" : "avaliações"\}/);
-  assert.doesNotMatch(pagina, /\{resumoExemplo\.n\} avaliações/);
+  assert.doesNotMatch(pagina, /\{(?:resumoExemplo|nota)\.n\} avaliações/);
   assert.doesNotMatch(dono, /\? "avaliação" : "avaliações"\}/);
 });

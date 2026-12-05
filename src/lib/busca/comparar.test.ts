@@ -37,7 +37,9 @@ test("tabela: campo sem dado vira '—', nunca inventa", () => {
   const l = Object.fromEntries(t.map((x) => [x.chave, x.valores]));
   assert.deepEqual(l.mensal, ["R$ 3.200", SEM_DADO]);
   assert.deepEqual(l.quartos, ["2", SEM_DADO]);
-  assert.deepEqual(l.avaliacao, ["4,5 (8)", SEM_DADO]);
+  // ASSERÇÃO ALTERADA (E1345, 05/12): a avaliação usa a fonte e o formato da página do imóvel; sem avaliações, a frase
+  // dela ("Novo na plataforma"), não o traço. Antes: ["4,5 (8)", SEM_DADO].
+  assert.deepEqual(l.avaliacao, ["4,5 · 8 avaliações do imóvel", "Novo na plataforma"]);
   assert.deepEqual(l.pet, ["Sim", SEM_DADO]);
   assert.match(l.valorPet[0], /Caução pet R\$ 300,00/);
   assert.equal(l.valorPet[1], SEM_DADO);
