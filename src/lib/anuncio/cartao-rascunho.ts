@@ -27,5 +27,5 @@ export function mostrarPrecoNoCartao(mensal: number | null | undefined): boolean
 
 /** "Continuar editando": a primeira etapa com pendência (a etapa vai na URL como posição 0..9); nada falta → a revisão. */
 export function hrefContinuarRascunho(pend: Pick<PendenciasParaPublicar, "primeiraEtapa">, id: string): string {
-  return hrefPassoDoRascunho(id, (pend.primeiraEtapa ?? 10) - 1);
+  return hrefPassoDoRascunho(id, pend.primeiraEtapa ?? 9);
 }
