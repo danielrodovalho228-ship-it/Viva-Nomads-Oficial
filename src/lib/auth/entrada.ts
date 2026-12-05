@@ -49,7 +49,7 @@ function motivoPeloDestino(destino: string | null | undefined): string | null {
   if (u.origin !== "https://viva.invalid") return null;
   if (u.pathname === "/dashboard/parceiro/avaliacao" || u.pathname.startsWith("/dashboard/parceiro/avaliacao/")) return MOTIVOS_PELO_DESTINO.credenciamento;
   const ajuda = new URL(DESTINO_PEDIR_AJUDA, "https://viva.invalid");
-  if (u.pathname === ajuda.pathname && pediuAjudaNaUrl(u.searchParams.get("ajuda"))) return MOTIVOS_PELO_DESTINO.ajudaParaPublicar;
+  if (pediuAjudaNaUrl(u.searchParams.get("ajuda"))) return MOTIVOS_PELO_DESTINO.ajudaParaPublicar;
   return null;
 }
 
