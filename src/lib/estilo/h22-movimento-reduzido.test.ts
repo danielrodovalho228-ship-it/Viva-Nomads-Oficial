@@ -23,6 +23,19 @@ const ler = (f: string) => fonteSemComentarios(readFileSync(new URL(`../../compo
 
 const ESTADOS = /^(hover|group-hover|peer-hover|focus|focus-visible|focus-within|group-focus|group-focus-visible|active|group-active)$/;
 
+/** Parte "md:hover:[transition:transform_1s]" nas variantes e na classe: só nos ":" fora de [] e de (). */
+function partirVariantes(t: string): string[] {
+  const partes: string[] = [];
+  let prof = 0, atual = "";
+  for (const c of t) {
+    if (c === "[" || c === "(") prof++;
+    else if (c === "]" || c === ")") prof--;
+    if (c === ":" && prof === 0) { partes.push(atual); atual = ""; } else atual += c;
+  }
+  partes.push(atual);
+  return partes;
+}
+
 /** As classes de movimento sem guarda de movimento reduzido, em cada lista de classes do ficheiro. */
 function movimentoSemGuarda(src: string): string[] {
   const achados: string[] = [];
@@ -30,12 +43,15 @@ function movimentoSemGuarda(src: string): string[] {
   for (const m of src.matchAll(/(["'`])((?:(?!\1)[^\\]|\\.)*)\1/g)) {
     const tokens = m[2].split(/\s+/).filter(Boolean);
     for (const t of tokens) {
-      const partes = t.split(":");
+      const partes = partirVariantes(t);
       const base = partes.pop()!.replace(/^!/, "");
       const variantes = partes;
       const guardado = variantes.includes("motion-safe");
-      const ehTransicao = /^transition(?:-(?!none\b)[\w-]+)?$/.test(base);
-      const ehAnimacao = /^animate-(?!none\b)[\w-[\]]+$/.test(base);
+      // A1/A2 (mordida da Pista 3, 05/12): também as formas arbitrárias — transition-[…], transition-(--x), animate-(--x)
+      // e as propriedades arbitrárias [transition:…], [transition-property:…], [animation:…].
+      const ehTransicao =
+        /^transition(?:-(?!none\b)(?:[\w-]+|\[[^\]]+\]|\([^)]+\)))?$/.test(base) || /^\[(?:transition(?:-property|-duration)?|will-change)\s*:(?!\s*none\])/.test(base);
+      const ehAnimacao = /^animate-(?!none\b)(?:[\w-]+|\[[^\]]+\]|\([^)]+\))$/.test(base) || /^\[animation(?:-name)?\s*:(?!\s*none\])/.test(base);
       const ehMudancaNoEstado = /^-?(scale|translate|rotate|skew)(-[xyz])?-/.test(base) && variantes.some((v) => ESTADOS.test(v));
       if (!ehTransicao && !ehAnimacao && !ehMudancaNoEstado) continue;
       if (guardado) continue;
@@ -45,6 +61,12 @@ function movimentoSemGuarda(src: string): string[] {
       achados.push(t);
     }
   }
+  // A3 (mordida da Pista 3, 05/12): a transição ou animação no ESTILO EM LINHA (style={{ transition: … }}, transitionProperty,
+  // animation, animationName, ou "transition:" numa string de estilo) não tem guarda de movimento reduzido possível — fica
+  // proibida nos três ficheiros (o valor "none" passa).
+  for (const m of src.matchAll(/\b(transition|transitionProperty|transitionDuration|animation|animationName)\s*:\s*(["'`])((?:(?!\2).)*)\2/g))
+    if (!/^\s*none\s*$/.test(m[3])) achados.push(`estilo em linha: ${m[1]}: ${m[3]}`);
+  for (const m of src.matchAll(/style=["'`][^"'`]*\b(transition|animation)(?:-[\w-]+)?\s*:\s*(?!none)[^;"'`]+/g)) achados.push(`estilo em linha: ${m[0]}`);
   return achados;
 }
 
@@ -64,9 +86,14 @@ test("o girador do Salvar foto só gira com motion-safe (fica parado para quem p
 });
 
 test("o detector apanha o movimento sem guarda e deixa passar o guardado", () => {
-  for (const c of ['"transition"', '"transition-colors"', '"duration-200 transition-transform"', '"animate-spin"', '"group-hover:scale-105"', '"hover:-translate-y-1"', '"focus:rotate-3"', "`animate-[giro_1s_linear_infinite]`"])
+  for (const c of ['"transition"', '"transition-colors"', '"duration-200 transition-transform"', '"animate-spin"', '"group-hover:scale-105"', '"hover:-translate-y-1"', '"focus:rotate-3"', "`animate-[giro_1s_linear_infinite]`",
+    // A1: as transições em valor arbitrário; A2: as propriedades arbitrárias; A3: o estilo em linha.
+    '"transition-[transform]"', '"transition-[transform,opacity]"', '"transition-(--minha-transicao)"', '"animate-(--meu-giro)"',
+    '"[transition:transform_200ms]"', '"[transition-property:transform]"', '"[animation:giro_1s_linear_infinite]"', '"[will-change:transform]"',
+    'style={{ transition: "transform 200ms" }}', "style={{ transitionProperty: 'transform' }}", 'style={{ animation: "giro 1s linear infinite" }}', '<div style="transition: transform 1s" />'])
     assert.equal(movimentoSemGuarda(c).length, 1, c);
   for (const c of ['"motion-safe:transition"', '"transition motion-reduce:transition-none"', '"motion-safe:animate-spin"', '"animate-spin motion-reduce:animate-none"',
-    '"motion-safe:group-hover:scale-105"', '"transition-none"', '"animate-none"', '"scale-100"', '"rotate-180"'])
+    '"motion-safe:group-hover:scale-105"', '"transition-none"', '"animate-none"', '"scale-100"', '"rotate-180"',
+    '"motion-safe:transition-[transform]"', '"motion-safe:[transition:transform_200ms]"', 'style={{ transition: "none" }}', '"[transition:none]"'])
     assert.equal(movimentoSemGuarda(c).length, 0, c);
 });
