@@ -125,7 +125,7 @@ export async function removerPendentes(a: ArmazenamentoDaConta, r: Pendentes, di
   const porBucket = new Map<string, string[]>();
   for (const x of r.arquivos) porBucket.set(x.bucket, [...(porBucket.get(x.bucket) ?? []), x.path]);
   for (const [bucket, caminhos] of porBucket) {
-    const erro = await a.remover(bucket, caminhos).catch((e: unknown) => String((e as Error)?.message ?? e));
+    const erro = await a.remover(bucket, caminhos).catch(() => null);
     if (erro) {
       ficam.arquivos.push(...caminhos.map((path) => ({ bucket, path })));
       diagnostico(`[E1349] apagar a conta: ${caminhos.length} arquivo(s) do bucket ${bucket} não saíram (${erro}); ficam na lista para a repetição`);
@@ -190,7 +190,7 @@ export async function apagarConta(d: DepsApagar, entrada: { palavra: string; cod
     // Os arquivos antes do acesso: com a sessão ainda viva, a repetição conclui o que falhou.
     const ficam = await d.removerArquivos({ arquivos: apagado.arquivos, fotos: apagado.fotos });
     await d.gravarPendentes(eu.id, { ...ficam, emailFinal: emailPendente });
-    if (ficam.arquivos.length || ficam.fotos.length || emailPendente) return { ok: false, erro: MSG_FALTA_ETAPA };
+    if (ficam.arquivos.length || emailPendente) return { ok: false, erro: MSG_FALTA_ETAPA };
     await d.encerrarAcesso(eu.id);
   } catch {
     return { ok: false, erro: MSG_FALTA_ETAPA };

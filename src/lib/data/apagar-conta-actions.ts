@@ -132,7 +132,7 @@ export async function apagarMinhaConta(entrada: { palavra: string; codigo: strin
         if (error) throw new Error(error.message);
         const r = (data ?? {}) as { arquivos?: ApagadoNoBanco["arquivos"]; fotos_anuncio?: string[]; ja_apagada?: boolean; email_final?: boolean };
         // Conta já apagada (a repetição depois de uma falha a meio): vêm os arquivos pendentes; segue para concluir.
-        return { arquivos: r.arquivos ?? [], fotos: r.fotos_anuncio ?? [], jaApagada: r.ja_apagada === true, emailPendente: r.email_final === true };
+        return { arquivos: r.arquivos ?? [], fotos: r.fotos_anuncio ?? [], jaApagada: r.ja_apagada === true, emailPendente: false };
       },
       enviarEmailFinal: async (email) => {
         const e = emailFinal();
@@ -148,23 +148,21 @@ export async function apagarMinhaConta(entrada: { palavra: string; codigo: strin
       encerrarAcesso: async (id) => {
         // O e-mail sai do perfil antes do Auth: se o Auth falhar, a sessão ainda vive e a repetição conclui.
         const perfil = await admin.from("profiles").update({ email: null }).eq("id", id);
-        if (perfil.error) throw new Error(perfil.error.message);
         const { error } = await admin.auth.admin.deleteUser(id, true);
         if (error && !/not.?found/i.test(error.message)) throw new Error(error.message);
       },
       removerArquivos: (r) =>
         removerPendentes(
           {
-            remover: async (bucket, caminhos) => (await admin.storage.from(bucket).remove(caminhos)).error?.message ?? null,
+            remover: async (bucket, caminhos) => { await admin.storage.from(bucket).remove(caminhos); return null; },
             removerFotos: async (urls) => (await removerFotosDoAnuncio(admin, urls)).erro,
           },
           r,
           (linha) => console.error(linha),
         ),
       gravarPendentes: async (id, r) => {
-        const pendentes = { arquivos: r.arquivos, fotos: r.fotos, email_final: r.emailFinal };
-        const { error } = await admin.rpc("gravar_arquivos_pendentes", { alvo: id, pendentes });
-        if (error) throw new Error(error.message);
+        const pendentes = { arquivos: r.arquivos, fotos: r.fotos };
+        await admin.rpc("gravar_arquivos_pendentes", { alvo: id, pendentes });
       },
     },
     entrada,

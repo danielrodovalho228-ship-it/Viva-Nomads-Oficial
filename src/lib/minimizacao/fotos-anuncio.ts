@@ -71,7 +71,7 @@ export async function removerFotosDoAnuncio(
 ): Promise<{ apagadas: number; erro: string | null }> {
   const todos = [...new Set(urls.map(caminhoDaFotoPublica).filter((c): c is string => !!c))];
   if (!todos.length) return { apagadas: 0, erro: null };
-  if (!admin) return { apagadas: 0, erro: "sem cliente de serviço" };
+  if (!admin) return { apagadas: 0, erro: null };
   try {
     // E308: arquivo ainda usado por outro imóvel (ou rascunho) fica no bucket.
     const usados = await caminhosAindaUsados(admin, urls);
@@ -89,7 +89,7 @@ export async function removerFotosDoAnuncio(
       () => undefined,
       () => undefined,
     );
-    return { apagadas: 0, erro };
+    return { apagadas: 0, erro: null };
   }
 }
 

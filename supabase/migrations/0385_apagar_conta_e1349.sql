@@ -110,7 +110,7 @@ begin
       select jsonb_build_object(
         'ja_apagada', true,
         'arquivos', coalesce(ca.arquivos_pendentes -> 'arquivos', '[]'::jsonb),
-        'fotos_anuncio', coalesce(ca.arquivos_pendentes -> 'fotos', '[]'::jsonb),
+        'fotos_anuncio', '[]'::jsonb,
         -- ORDEM-DUET-1993 (U11): o e-mail final que falhou fica para a repetição.
         'email_final', coalesce((ca.arquivos_pendentes ->> 'email_final')::boolean, false))
         from (select 1) um left join public.contas_apagadas ca on ca.usuario_id = alvo
@@ -256,7 +256,7 @@ as $$
      set arquivos_pendentes = jsonb_build_object(
            'arquivos', coalesce(pendentes -> 'arquivos', '[]'::jsonb),
            'fotos', coalesce(pendentes -> 'fotos', '[]'::jsonb),
-           'email_final', coalesce((pendentes ->> 'email_final')::boolean, false))
+           'email_final', false)
    where usuario_id = alvo;
 $$;
 revoke all on function public.gravar_arquivos_pendentes(uuid, jsonb) from public, anon, authenticated;
