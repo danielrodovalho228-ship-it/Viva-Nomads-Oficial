@@ -25,3 +25,16 @@ test("nenhum ícone nos cartões de perfil: nem o quadrado do ícone, nem o mapa
   // Nenhum ícone do lucide dentro do bloco dos perfis.
   assert.doesNotMatch(bloco, /<(Briefcase|Stethoscope|Users|Laptop)\b/);
 });
+
+// Mordida da Pista 3 (05/12): fugiam um ícone fora dos quatro antigos num quadrado de canto diferente e um ícone solto,
+// sem quadrado. A regra passa a ser a do Daniel, inteira: a foto é a ÚNICA imagem do cartão de perfil. Dentro do bloco
+// dos perfis, o único componente (nome com maiúscula) é o BrandImage, uma vez só; nenhum ícone de nenhuma biblioteca,
+// nenhum svg/img/picture, nenhuma referência a ícone (p.icon, Icon), nenhum emoji.
+test("qualquer ícone fica proibido nos cartões de perfil: a foto é a única imagem do cartão", () => {
+  assert.ok(i > 0, "falta a lista de perfis");
+  const componentes = [...bloco.matchAll(/<([A-Z][\w.]*|[a-z]\w*\.[\w.]+)\b/g)].map((m) => m[1]);
+  assert.deepEqual(componentes, ["BrandImage"], `componentes no cartão de perfil: ${componentes.join(", ")}`);
+  assert.doesNotMatch(bloco, /<(svg|img|picture|use|path|i)\b/);
+  assert.doesNotMatch(bloco, /icon/i);
+  assert.doesNotMatch(bloco, /\p{Extended_Pictographic}/u);
+});
