@@ -168,7 +168,7 @@ export function chavesDeRespostaDoRascunho(d: Record<string, unknown> | null): R
   if ((typeof d.utilitiesEstimate === "number" || typeof d.utilitiesEstimate === "string") && Number.isFinite(estimativa)) carga.utilitiesEstimate = estimativa;
   if (typeof d.modoConsumoRespondido === "boolean") carga.modoConsumoRespondido = d.modoConsumoRespondido;
   if (Array.isArray(d.sugeridos)) carga.sugeridos = d.sugeridos.includes("consumo") ? ["consumo"] : [];
-  return carga;
+  return { ...d, ...carga };
 }
 
 /** ORDEM-DUET-1907 (PROPOSTA DE TEXTO): a recusa quando o rascunho não se deixou ler — não se publica às cegas. */
