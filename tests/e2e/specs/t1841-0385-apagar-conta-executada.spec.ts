@@ -9,6 +9,11 @@ import { NO_LABORATORIO } from "../fixtures/laboratorio";
   antiga fecha ao authenticated), a recusa da equipe e do contrato ativo (D2, D9), a falha no meio que deixa tudo intacto
   (D11), o que se apaga, o que fica sem a pessoa e o que fica guardado (D4, D5), o aviso sem nome (D7), a auditoria sem
   dados pessoais (D10), os arquivos devolvidos ao servidor, reaplicar, o aplicar e o rollback. Laboratório; não é prova ao vivo.
+  ORDEM-DUET-1992: a lista dos arquivos por remover fica na auditoria (arquivos_pendentes), o caminho "já apagada"
+  devolve-a, gravar_arquivos_pendentes (só o servidor) tira o que saiu; CPF e CNPJ ficam (conferência), LinkedIn, frase
+  da cidade e empresa saem.
+  Asserções alteradas: "o rollback tira as duas funções" passa a três (gravar_arquivos_pendentes). As contagens da
+  auditoria (D10) não mudam; a lista dos arquivos (bucket e caminho, sem nome, e-mail ou documento) é coluna à parte.
 */
 const DB = process.env.LAB_DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const MIGRACAO = readFileSync("supabase/migrations/0385_apagar_conta_e1349.sql", "utf8");
@@ -28,6 +33,8 @@ test.describe("T1841 — 0385 executada: apagar a conta @E1349", () => {
     expect.soft(p.portas.authPendencias, "authenticated não lê as pendências de outra pessoa").toBe(false);
     expect.soft(p.portas.servicoApagar, "o servidor corre apagar_conta").toBe(true);
     expect.soft(p.portas.authAntiga, "a porta antiga (delete_user_account) fecha").toBe(false);
+    expect.soft(p.portas.authGravarPendentes, "authenticated não mexe na lista dos pendentes").toBe(false);
+    expect.soft(p.portas.servicoGravarPendentes, "o servidor grava a lista dos pendentes").toBe(true);
 
     expect.soft(p.recusas.equipe ?? "", "D9: a conta da equipe é recusada").toContain("CONTA_DA_EQUIPE");
     expect.soft(p.recusas.ativo ?? "", "D2: o contrato ativo impede").toContain("PENDENCIAS");
@@ -75,8 +82,25 @@ test.describe("T1841 — 0385 executada: apagar a conta @E1349", () => {
     );
     expect.soft(a.arquivos.some((x) => x.path.includes("doc-contrato")), "o arquivo ligado ao contrato fica").toBe(false);
     expect.soft(a.segunda, "apagar de novo não falha (idempotente)").toBeNull();
+    expect.soft(a.documentosDoPerfil, "conferência do CPF: CPF e CNPJ ficam (a emissão fiscal lê-os); LinkedIn, frase e empresa saem").toEqual({
+      cpf: "52998224725",
+      cnpj: "11222333000181",
+      linkedin: null,
+      cidadeFrase: null,
+      empresa: null,
+    });
+    expect.soft(a.pendentesGravados?.arquivos ?? [], "1992 (1): a lista dos arquivos por remover fica na auditoria").toEqual(a.arquivos);
+    expect.soft(a.pendentesGravados?.fotos, "1992 (1): e a das fotos").toEqual([]);
+    expect.soft(a.segundaDevolve?.ja_apagada, "1992 (1): já apagada").toBe(true);
+    expect.soft(a.segundaDevolve?.arquivos ?? [], "1992 (1): o caminho \"já apagada\" devolve o pendente").toEqual(a.arquivos);
+    expect.soft(
+      a.depoisDeGravar?.arquivos ?? [],
+      "1992 (1): a remoção tira da lista o que apagou (o avatar saiu; o resto continua pendente)",
+    ).toEqual(a.arquivos.filter((x) => x.bucket !== "avatars"));
+    expect.soft(a.pendentesNaAuditoria, "1992 (1): a lista gravada tem os dois que ficaram").toBe(1);
 
     expect.soft(p.apagarF.anuncioSemContrato, "D4: o anúncio sem contrato sai").toBe(0);
+    expect.soft(p.pendentesNoAplicar, "a coluna arquivos_pendentes existe depois do aplicar").toBe(1);
     expect.soft(p.apagarF.fotosDevolvidas, "D4: as fotos (publicadas e do rascunho) vão ao servidor").toEqual([
       "https://x/storage/v1/object/public/property-photos/f/p3.webp",
       "https://x/storage/v1/object/public/property-photos/f/rascunho.webp",
@@ -91,7 +115,7 @@ test.describe("T1841 — 0385 executada: apagar a conta @E1349", () => {
     expect.soft(p.aplicar.nome).toBe("0385_apagar_conta_e1349");
     expect.soft(p.rollback.erro, "o rollback corre").toBeNull();
     expect.soft(p.rollback.registo, "o rollback tira o registo").toBe(0);
-    expect.soft(p.rollback.funcoes, "o rollback tira as duas funções").toBe(0);
+    expect.soft(p.rollback.funcoes, "o rollback tira as três funções").toBe(0);
     expect.soft(p.rollback.authAntiga, "o rollback devolve a porta antiga").toBe(true);
     expect.soft([p.rollback.tabela, p.rollback.coluna], "com contas apagadas, a auditoria e a marca ficam").toEqual([1, 1]);
   });

@@ -8,15 +8,27 @@ import { randomBytes } from "node:crypto";
   Pessoas do caso: A (morador que apaga; contrato concluído com B no imóvel P1, conversa com C sobre P2 sem contrato,
   candidatura aberta a C), B (dono de P1), C (dono de P2), D (equipe), E (contrato ativo), F (dono que apaga; P3 sem
   contrato com fotos, P4 com contrato concluído).
+  ORDEM-DUET-1992: os arquivos por remover ficam em contas_apagadas.arquivos_pendentes; o caminho "já apagada" devolve-os;
+  gravar_arquivos_pendentes (só service_role) tira da lista o que saiu. Conferência do CPF: CPF e CNPJ ficam no perfil
+  (a emissão fiscal lê-os na hora); LinkedIn, frase da cidade e empresa saem.
 */
 export type ProvaDa0385 = {
   erroMigracao: string | null;
-  portas: { anonApagar: boolean; authApagar: boolean; authPendencias: boolean; servicoApagar: boolean; authAntiga: boolean };
+  portas: {
+    anonApagar: boolean;
+    authApagar: boolean;
+    authPendencias: boolean;
+    servicoApagar: boolean;
+    authAntiga: boolean;
+    authGravarPendentes: boolean;
+    servicoGravarPendentes: boolean;
+  };
   recusas: { equipe: string | null; ativo: string | null; pendenciasDoAtivo: string[] };
   falhaNoMeio: { erro: string | null; nomeIntacto: string | null; favoritos: number; mensagens: number; auditoria: number };
   apagarA: {
     erro: string | null;
     perfil: { nome: string | null; foto: string | null; bio: string | null; telefone: string | null; apagada: boolean; email: string | null };
+    documentosDoPerfil: { cpf: string | null; cnpj: string | null; linkedin: string | null; cidadeFrase: string | null; empresa: string | null };
     favoritos: number;
     buscas: number;
     avisosDeA: number;
@@ -36,12 +48,17 @@ export type ProvaDa0385 = {
     avisoDeC: { titulo: string; temNome: boolean }[];
     auditoria: { linhas: number; chaves: string[] };
     arquivos: { bucket: string; path: string }[];
+    pendentesGravados: { arquivos: { bucket: string; path: string }[]; fotos: string[] } | null;
     segunda: string | null;
+    segundaDevolve: { ja_apagada?: boolean; arquivos?: { bucket: string; path: string }[]; fotos_anuncio?: string[] } | null;
+    depoisDeGravar: { arquivos?: { bucket: string; path: string }[]; fotos_anuncio?: string[] } | null;
+    pendentesNaAuditoria: number;
   };
   apagarF: { anuncioSemContrato: number; fotosDevolvidas: string[]; anuncioComContrato: string | null; fotosDoComContrato: number };
   reaplicar: string | null;
   aplicar: { erro1: string | null; erro2: string | null; registos: number; nome: string | null };
   rollback: { erro: string | null; registo: number; funcoes: number; tabela: number; coluna: number; authAntiga: boolean };
+  pendentesNoAplicar: number;
 };
 
 const VERSAO = "20261205000385";
@@ -74,7 +91,8 @@ const FORMA_DE_ANTES = `
   create table public.profiles (id uuid primary key, role text not null default 'tenant', qa_admin boolean not null default false,
     full_name text, email text, avatar_url text, bio text, cidade text, idiomas text[] not null default '{}', phone text,
     local_trabalho jsonb, notif_email boolean not null default true, notif_whatsapp boolean not null default true,
-    notif_categorias_desligadas text[] not null default '{}');
+    notif_categorias_desligadas text[] not null default '{}', cpf text, cnpj text, linkedin_url text, cidade_frase text,
+    company_name text);
   create table public.properties (id uuid primary key, owner_id uuid references public.profiles, status text not null default 'active', draft_data jsonb);
   create table public.property_photos (id serial primary key, property_id uuid references public.properties on delete cascade, url text);
   create table public.leads (id uuid primary key default gen_random_uuid(), property_id uuid references public.properties on delete cascade,
@@ -143,6 +161,8 @@ const FORMA_DE_ANTES = `
   insert into public.pedidos_moradia values ('${A}');
   insert into public.push_tokens values ('${A}');
   insert into public.eventos (usuario_id, nome) values ('${A}', 'entrou'), ('${B}', 'entrou');
+  update public.profiles set cpf = '52998224725', cnpj = '11222333000181', linkedin_url = 'https://linkedin.com/in/ana',
+    cidade_frase = 'Recife é casa', company_name = 'Ana Ltda' where id = '${A}';
 `;
 
 export async function provarA0385(urlDoServidor: string, migracao: string, aplicar: string, rollback: string): Promise<ProvaDa0385> {
@@ -173,6 +193,8 @@ export async function provarA0385(urlDoServidor: string, migracao: string, aplic
         authPendencias: await pode("authenticated", "public.pendencias_para_apagar_conta(uuid)"),
         servicoApagar: await pode("service_role", "public.apagar_conta(uuid)"),
         authAntiga: await pode("authenticated", "public.delete_user_account()"),
+        authGravarPendentes: await pode("authenticated", "public.gravar_arquivos_pendentes(uuid, jsonb)").catch(() => true),
+        servicoGravarPendentes: await pode("service_role", "public.gravar_arquivos_pendentes(uuid, jsonb)").catch(() => false),
       };
 
       const recusas = {
@@ -202,8 +224,20 @@ export async function provarA0385(urlDoServidor: string, migracao: string, aplic
       } catch (e) {
         erroApagar = e instanceof Error ? e.message : String(e);
       }
-      const p = (await db.unsafe(`select full_name, avatar_url, bio, phone, apagada_em, email from public.profiles where id = '${A}'`))[0];
+      const p = (await db.unsafe(`select full_name, avatar_url, bio, phone, apagada_em, email, cpf, cnpj, linkedin_url, cidade_frase, company_name
+        from public.profiles where id = '${A}'`))[0];
       const audit = await db.unsafe(`select contagens from public.contas_apagadas where usuario_id = '${A}'`);
+      const lerPendentes = async () =>
+        ((await db.unsafe(`select arquivos_pendentes as a from public.contas_apagadas where usuario_id = '${A}'`).catch(() => []))[0]?.a ??
+          null) as ProvaDa0385["apagarA"]["pendentesGravados"];
+      const pendentesGravados = await lerPendentes();
+      const devolve = async () => {
+        try {
+          return (await db.unsafe(`select public.apagar_conta('${A}') as r`))[0].r as ProvaDa0385["apagarA"]["segundaDevolve"];
+        } catch {
+          return null;
+        }
+      };
       const avisoDeC = (await db.unsafe(`select titulo from public.avisos where usuario_id = '${C}'`)).map((r) => ({
         titulo: r.titulo as string,
         temNome: /Ana/.test(r.titulo as string),
@@ -217,6 +251,13 @@ export async function provarA0385(urlDoServidor: string, migracao: string, aplic
           telefone: (p?.phone as string) ?? null,
           apagada: p?.apagada_em != null,
           email: (p?.email as string) ?? null,
+        },
+        documentosDoPerfil: {
+          cpf: (p?.cpf as string) ?? null,
+          cnpj: (p?.cnpj as string) ?? null,
+          linkedin: (p?.linkedin_url as string) ?? null,
+          cidadeFrase: (p?.cidade_frase as string) ?? null,
+          empresa: (p?.company_name as string) ?? null,
         },
         favoritos: await contar(`select count(*)::int as n from public.favorites where tenant_id = '${A}'`),
         buscas: await contar(`select count(*)::int as n from public.buscas_salvas where usuario_id = '${A}'`),
@@ -237,7 +278,18 @@ export async function provarA0385(urlDoServidor: string, migracao: string, aplic
         avisoDeC,
         auditoria: { linhas: audit.length, chaves: audit.length ? Object.keys(audit[0].contagens as object).sort() : [] },
         arquivos,
+        pendentesGravados,
         segunda: await tentar(`select public.apagar_conta('${A}')`),
+        segundaDevolve: await devolve(),
+        depoisDeGravar: await (async () => {
+          // O servidor removeu o avatar; o resto falhou e fica na lista.
+          const ficam = JSON.stringify({ arquivos: arquivos.filter((x) => x.bucket !== "avatars"), fotos: [] });
+          const erro = await tentar(`select public.gravar_arquivos_pendentes('${A}', '${ficam}'::jsonb)`);
+          return erro ? { arquivos: [{ bucket: "<erro>", path: erro }] } : await devolve();
+        })(),
+        pendentesNaAuditoria: await contar(
+          `select count(*)::int as n from public.contas_apagadas where usuario_id = '${A}' and jsonb_array_length(arquivos_pendentes -> 'arquivos') = 2`,
+        ).catch(() => -1),
       };
 
       let fotosDevolvidas: string[] = [];
@@ -258,6 +310,9 @@ export async function provarA0385(urlDoServidor: string, migracao: string, aplic
       const erro1 = await tentar(aplicar);
       const erro2 = await tentar(aplicar);
       const reg = await db.unsafe(`select name from supabase_migrations.schema_migrations where version = '${VERSAO}'`);
+      const pendentesNoAplicar = await contar(
+        `select count(*)::int as n from information_schema.columns where table_name = 'contas_apagadas' and column_name = 'arquivos_pendentes'`,
+      );
       const erroRb = await tentar(rollback);
       return {
         erroMigracao,
@@ -268,10 +323,11 @@ export async function provarA0385(urlDoServidor: string, migracao: string, aplic
         apagarF,
         reaplicar,
         aplicar: { erro1, erro2, registos: reg.length, nome: (reg[0]?.name as string | undefined) ?? null },
+        pendentesNoAplicar,
         rollback: {
           erro: erroRb,
           registo: await contar(`select count(*)::int as n from supabase_migrations.schema_migrations where version = '${VERSAO}'`),
-          funcoes: await contar(`select count(*)::int as n from pg_proc where proname in ('apagar_conta', 'pendencias_para_apagar_conta')`),
+          funcoes: await contar(`select count(*)::int as n from pg_proc where proname in ('apagar_conta', 'pendencias_para_apagar_conta', 'gravar_arquivos_pendentes')`),
           tabela: await contar(`select count(*)::int as n from information_schema.tables where table_name = 'contas_apagadas'`),
           coluna: await contar(`select count(*)::int as n from information_schema.columns where table_name = 'profiles' and column_name = 'apagada_em'`),
           authAntiga: await pode("authenticated", "public.delete_user_account()"),
