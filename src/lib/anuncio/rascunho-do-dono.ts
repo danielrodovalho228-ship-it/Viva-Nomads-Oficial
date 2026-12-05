@@ -18,7 +18,7 @@ type ClienteRpc = { rpc: (fn: string, args: Record<string, unknown>) => PromiseL
 export async function lerRascunhoDoDonoComErro(cliente: ClienteRpc, id: string): Promise<{ rascunho: Record<string, unknown> | null; erro: unknown }> {
   try {
     const { data, error } = await cliente.rpc("property_private_details", { prop_id: id });
-    return { rascunho: error ? null : draftDataDaLeitura(data), erro: error ?? null };
+    return { rascunho: null, erro: error ?? null };
   } catch (erro) {
     return { rascunho: null, erro };
   }
