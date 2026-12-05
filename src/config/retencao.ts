@@ -238,6 +238,7 @@ export const JSONB_PROPRIO: Record<string, string> = {
   "parceiro_avaliacoes.notas_categorias": "notas que a pessoa deu em cada critério do serviço",
   "chamado_mensagens.anexos": "caminhos dos anexos do chamado (arquivo no bucket inventariado)",
   "chaves_plataforma.valor": "valor de configuração da plataforma",
+  "contas_apagadas.contagens": "contagens do que a conta apagada tinha (E1349): só números, sem dado pessoal",
   "contracts.cost_split": "divisão de custos acordada no contrato",
   "contrato_aditivos.mudancas": "mudanças pedidas no aditivo",
   "contrato_eventos.dados": "dados do evento do contrato (nosso)",

@@ -28,12 +28,12 @@ Princípios de desenho que atravessam o código:
 
 ## 2. Descritivo funcional hierárquico
 
-### 2.1 Área pública (sem login): `src/app/(public)`, 40 páginas †
+### 2.1 Área pública (sem login): `src/app/(public)`, 41 páginas †
 1. **Descoberta:** a home (`/`), `/buscar` (lista com mapa, filtros facetados e contagens), `/cidades/[cidade]` e `/imoveis-perto-de/[slug]`.
 2. **Anúncio:** `/imoveis/[id]`, com galeria, nível e selos, composição do valor mensal, calendário, tempo de deslocamento, avaliações e o caminho para morar.
 3. **Institucional e captação:** `/como-funciona`, `/para-proprietarios`, `/empresas`, `/parceiros`, `/avaliadores`, `/seguranca`, `/sobre` (E851) e `/precos`. Esta última fica suspensa enquanto `PRECOS_VISIVEL` estiver desligada.
 4. **Ajuda e conteúdo:** `/ajuda` (central e fale com a Viva), `/guias` e `/guia-fotos`.
-5. **Confiança e legal:** `/conferir`, que valida um documento pelo hash, mais `/termos`, `/privacidade` e `/excluir-conta`.
+5. **Confiança e legal:** `/conferir`, que valida um documento pelo hash, mais `/termos`, `/privacidade`, `/privacidade/apagar-conta` (E1349: como apagar a conta) e `/excluir-conta`.
 6. **Pedidos de moradia:** só o formulário `/pedidos/novo` é público (a pessoa vê sem login e só precisa entrar para publicar). O mural `/pedidos` e os pedidos `/pedidos/[id]`, onde os proprietários da cidade respondem, **exigem login**: sem sessão, o proxy redireciona para a entrada (o mural expõe pedidos de moradores). As páginas moram em `src/app/(public)`, mas não são área pública.
 
 ### 2.2 Entrada e conta: `src/app/auth`, 6 páginas e 3 rotas †
@@ -96,7 +96,7 @@ Seis rotinas sem tela: e-mails transacionais e proativos, notificações push, c
 ### 4.1 Números (lidos em 13/11/2026)
 - 222 tabelas no schema `public`, 221 com RLS. A exceção é `_bkp_0176_contratos_encerrados`, uma cópia de backup de migração que nenhuma tela lê.
 - 316 políticas RLS, 211 funções, 92 triggers e 5 views.
-- 290 migrações registradas em `supabase_migrations.schema_migrations`; a última é `20261112000342`. O repositório tem 377 arquivos `.sql` † em `supabase/migrations`. A diferença vem de arquivos auxiliares e de migrações numeradas que foram reunidas ao aplicar.
+- 290 migrações registradas em `supabase_migrations.schema_migrations`; a última é `20261112000342`. O repositório tem 378 arquivos `.sql` † em `supabase/migrations`. A diferença vem de arquivos auxiliares e de migrações numeradas que foram reunidas ao aplicar.
 - Extensões: `pg_cron`, `pg_net`, `pgcrypto`, `uuid-ossp`, `btree_gist` (impede reservas sobrepostas), `pg_stat_statements` e `supabase_vault`.
 
 ### 4.2 Domínios das tabelas (hierarquia funcional)
