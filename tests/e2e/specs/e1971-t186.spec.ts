@@ -1,0 +1,427 @@
+import { test, expect, type Page } from "@playwright/test";
+import { randomBytes } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, fotosReais, novaSenha, novoSufixo, pngDeTeste, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
+import { continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10, preencherFichaDentro } from "../fixtures/cadastro";
+
+/*
+  T186 — Assistente de cadastro em 10 passos (mockups cadastro-imovel-01..10; antes, os 6 passos do Prompt 43) +
+  documento conferido na hora (prompt 11) + Negociação (prompt 17 §8), a 390 e 1280 px, com a IA, o OSM e o ViaCEP
+  SIMULADOS (nada sai para a rede):
+  1. Tipo: "Apartamento" marcado por padrão.
+  2. Fotos: 8 fotos; a IA analisa sozinha ao terminar.
+  3. Endereço: o CEP vem com foco e preenche rua, bairro e cidade (E104: só endereço).
+  4. Detalhes: quartos e banheiros já vêm da IA (as fotos agora vêm antes); pessoas e área.
+  5. Comodidades: comodidades pré-marcadas; "Pronto para trabalhar de casa" com o contador; grupo Segurança;
+     declaração das câmeras; proximidades do OSM marcadas; padrão mínimo de conforto.
+  6. Regras: regras da casa e tipo de entrada.
+  7. Título e descrição: título e descrição com "Sugerido · confira".
+  8. Preço: valor mensal com o preço sugerido da região (mediana de 3 anúncios reais); Negociação com desconto e
+     limite privado.
+  9. Disponibilidade: datas; campos dentro do cartão.
+  10. Revise e publique: identidade e documento no "Antes de publicar" (E104), conferido na hora; publica. O anúncio mostra o que o dono confirmou, e o limite privado
+     não aparece.
+  E268-B: a conta entra direto pelo anúncio (sem a tela de intenção). A 1280 (conta zerada) recebe UM boas-vindas de
+  dono no primeiro rascunho, e as gravações seguintes (rascunho, documento, publicação) não repetem; a 390 já tinha
+  recebido o de morador ("Quero morar" + a chave de envio): ganha "anunciar" na intenção, sem outro boas-vindas.
+  Laboratório: o Supabase local é http e a regra do editor só aceita fotos https na pasta do dono; por isso as fotos
+  do rascunho são trocadas pelas de teste (como em criarImovelPronto) antes de publicar.
+*/
+const SAIDA = "tests/laboratorio/saida";
+const FOTOS = ["sala", "quarto-1", "quarto-2", "cozinha", "banheiro", "home-office", "varanda", "fachada"].map((n) => `public/images/imoveis/ube/ube-001-${n}.webp`);
+
+/** Documento FICTÍCIO do laboratório: PDF mínimo com o marcador do caso e bytes aleatórios (hash único). */
+/** Matrícula FICTÍCIA do laboratório (tests/fixtures), com bytes extras: cada envio tem um hash próprio. */
+function matriculaLab(): Buffer {
+  return Buffer.concat([readFileSync("tests/fixtures/matricula-ficticia-dono.pdf"), Buffer.from(`% ${randomBytes(8).toString("hex")}\n`)]);
+}
+
+async function esperarSalvo(page: Page) {
+  await page.waitForTimeout(2_500);
+  await expect(page.getByText("Salvando…")).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.getByText(/Salvo/).first()).toBeVisible({ timeout: 15_000 });
+}
+
+/** Sem rolagem lateral, medida depois da animação de entrada da etapa; se sobrar, diz qual elemento passa da tela. */
+async function semRolagemLateral(page: Page) {
+  await page.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"), undefined, { timeout: 10_000 }).catch(() => {});
+  const r = await page.evaluate(() => {
+    const sobra = document.documentElement.scrollWidth - window.innerWidth;
+    const largo = [...document.querySelectorAll<HTMLElement>("body *")]
+      // Ignora o que está dentro de um contêiner com rolagem/corte próprio (ex.: a fileira de etapas no celular).
+      .filter((el) => {
+        if (el.getBoundingClientRect().right <= window.innerWidth + 1 || el.offsetParent === null) return false;
+        for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) if (getComputedStyle(p).overflowX !== "visible") return false;
+        return true;
+      })
+      .map((el) => `${el.tagName.toLowerCase()}[${el.getAttribute("data-testid") ?? ""}].${String(el.className).slice(0, 60)} → ${Math.round(el.getBoundingClientRect().right)}px`)
+      .slice(0, 5);
+    return { sobra, largo };
+  });
+  expect(r.sobra, `passa da tela: ${r.largo.join(" | ")}`).toBeLessThanOrEqual(1);
+}
+
+/** Todo campo da etapa fica dentro do cartão (Q9). Mede tudo de uma vez, já sem a animação de entrada da etapa. */
+async function camposDentroDoCartao(page: Page, etapa: string) {
+  await page.waitForFunction((id) => {
+    const el = document.querySelector(`[data-testid="${id}"]`);
+    return !!el && el.getAnimations({ subtree: true }).every((a) => a.playState !== "running");
+  }, etapa);
+  const fora = await page.getByTestId(etapa).evaluate((cartao) => {
+    const c = cartao.getBoundingClientRect();
+    return [...cartao.querySelectorAll<HTMLElement>("input, select, textarea")]
+      .filter((el) => el.offsetParent !== null)
+      .map((el) => ({ r: el.getBoundingClientRect(), html: el.outerHTML.slice(0, 160) }))
+      .filter(({ r }) => r.width > 0 && (r.left < c.left - 1 || r.right > c.right + 1))
+      .map(({ r, html }) => `${html} (${Math.round(r.left)}–${Math.round(r.right)} fora de ${Math.round(c.left)}–${Math.round(c.right)})`);
+  });
+  expect(fora, "campo fora do cartão").toEqual([]);
+}
+
+test.describe("E1971 T186 — Assistente em 10 passos com IA, OSM e documento simulados", () => {
+  test.skip(!NO_LABORATORIO, "Só no laboratório (integrações simuladas).");
+  test.describe.configure({ mode: "serial" });
+  test.setTimeout(300_000);
+
+  const senha = novaSenha();
+  const sufixo = novoSufixo();
+  const bairro = `Bairro Lab ${sufixo}`;
+  const ids: Record<string, string | undefined> = {};
+
+  test.beforeAll(async () => {
+    // 3 anúncios ATIVOS e reais de 2 quartos no mesmo bairro: a mediana (3.200) é o preço sugerido.
+    ids.vizinho = await criarConta({ email: `vizinho.cad.${sufixo}@lab.vivanomads.test`, nome: "Vera Vizinha Sobrenome", role: "owner" }, senha);
+    for (const [letra, preco] of [["A", 3000], ["B", 3200], ["C", 3400]] as const) {
+      const id = await criarImovelPronto(ids.vizinho, `Comparável ${letra} ${sufixo}` /* sem o preço no título: com um sufixo só de dígitos, viraria "telefone" para a trava de contato */, { ativo: true, preco });
+      await adm().from("properties").update({ bedrooms: 2, address: bairro, city: "Uberlândia" }).eq("id", id);
+    }
+  });
+  test.afterAll(async () => {
+    const donos = [ids.dono390, ids.dono1280].filter((x): x is string => !!x);
+    if (donos.length) {
+      await adm().from("emails_teste").delete().in("usuario_id", donos);
+      await adm().from("automacoes_envios").delete().in("usuario_id", donos);
+    }
+    await apagarContas([ids.dono390, ids.dono1280, ids.vizinho]);
+  });
+
+  for (const largura of [390, 1280]) {
+    test(`${largura}px — do CEP ao anúncio publicado`, async ({ browser }) => {
+      const email = `dono.cad${largura}.${sufixo}@lab.vivanomads.test`;
+      // Sem dígitos no nome: "Cadastro1280" vira "telefone" para a validação de nome e o servidor recusa publicar.
+      const nome = `Clara ${largura === 390 ? "Celular" : "Computador"} Sobrenome`;
+      const donoId = await criarConta({ email, nome, role: "owner" }, senha);
+      ids[`dono${largura}`] = donoId;
+      // E268-B: caixa de teste ligada; a 390 já recebeu o boas-vindas de morador (intenção "morar" + a chave de envio).
+      await adm().from("profiles").update({ is_teste: true, intencao: null, papel_ativo: null }).eq("id", donoId);
+      if (largura === 390) {
+        await adm().from("profiles").update({ intencao: ["morar"] }).eq("id", donoId);
+        await adm().from("automacoes_envios").insert({ chave: `boas_vindas:${donoId}`, tipo: "boas_vindas", usuario_id: donoId });
+      }
+      const page = await entrar(browser, email, senha);
+      await page.setViewportSize({ width: largura, height: 900 });
+      await page.addInitScript(() => {
+        try {
+          sessionStorage.setItem("vivanomads-qualification", JSON.stringify({ eligible: true, baseBadge: false, tHome: false, tWork: false, score: 3 }));
+        } catch {
+          /* sem sessionStorage */
+        }
+      });
+      // ViaCEP simulado (o laboratório não sai para a rede).
+      await page.route("https://viacep.com.br/ws/**", (r) =>
+        r.fulfill({ json: { cep: "38400-100", logradouro: "Rua do Laboratório", bairro, localidade: "Uberlândia", uf: "MG" } }),
+      );
+
+      const continuar = page.getByTestId("cadastro-continuar");
+
+      // ── Passo 1: Tipo ───────────────────────────────────────────────────
+      await abrirCadastroNovo(page, "domcontentloaded");
+      await noPasso(page, "tipo");
+      // O tipo padrão segue "apartamento" (antes era o <select> do passo "Tipo e quartos"; agora são os cartões).
+      await expect(page.getByTestId("tipo-apartamento")).toHaveAttribute("aria-checked", "true");
+      await semRolagemLateral(page);
+      await page.screenshot({ path: `${SAIDA}/t186-1-tipo-${largura}.png`, fullPage: true });
+      await continuar.click();
+
+      // ── Passo 2: Fotos (a IA analisa sozinha) ───────────────────────────
+      await noPasso(page, "fotos");
+      await page.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles(FOTOS);
+      await expect(page.getByText(/^8\/40 fotos/)).toBeVisible({ timeout: 60_000 });
+      await expect(page.getByTestId("ia-fotos")).toHaveAttribute("data-estado", "feita", { timeout: 60_000 });
+      await expect(page.getByTestId("aviso-metadados")).toBeVisible();
+      // Q7: a frase dos metadados é uma linha de texto só (não vira colunas).
+      expect(await page.getByTestId("aviso-metadados").evaluate((el) => getComputedStyle(el).display)).toBe("block");
+      await semRolagemLateral(page);
+      await page.screenshot({ path: `${SAIDA}/t186-2-fotos-${largura}.png`, fullPage: true });
+      await continuar.click();
+
+      // ── Passo 3: Endereço ───────────────────────────────────────────────
+      await noPasso(page, "endereco");
+      const cep = page.getByTestId("cadastro-cep");
+      await expect(cep).toBeFocused();
+      await cep.fill("38400100");
+      await expect(cep).toHaveValue("38400-100");
+      await expect(page.getByTestId("cadastro-rua")).toHaveValue("Rua do Laboratório", { timeout: 10_000 });
+      await expect(page.getByTestId("cadastro-bairro")).toHaveValue(bairro);
+      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia");
+      await page.getByTestId("cadastro-numero").fill("102");
+      await esperarSalvo(page); // o rascunho existe: o documento fica ligado a ele
+      // E268-B: o primeiro rascunho declarou a intenção de anunciar.
+      await expect.poll(async () => (await adm().from("profiles").select("intencao").eq("id", donoId).single()).data?.intencao, { timeout: 20_000 }).toEqual(largura === 390 ? ["morar", "anunciar"] : ["anunciar"]);
+
+      // E104: o Passo 3 é só endereço (identidade e documento ficam no "Antes de publicar" da Revisão).
+      await expect(page.getByTestId("etapa-identidade")).toHaveCount(0);
+      await expect(page.getByTestId("documento-vinculo")).toHaveCount(0);
+      await camposDentroDoCartao(page, "etapa-onde-fica");
+      await semRolagemLateral(page);
+      await page.screenshot({ path: `${SAIDA}/t186-3-endereco-${largura}.png`, fullPage: true });
+      await continuar.click();
+
+      // ── Passo 4: Detalhes ───────────────────────────────────────────────
+      await noPasso(page, "detalhes");
+      // As fotos vêm antes agora: a IA (simulada) já sugeriu 2 quartos e 1 banheiro. Sem a área, não avança e diz o que falta.
+      await expect(page.getByTestId("cadastro-quartos")).toHaveValue("2");
+      await expect(page.getByTestId("cadastro-banheiros")).toHaveValue("1");
+      // A área pode já vir preenchida (sugestão da IA ou rascunho anterior da conta): esvazia para provar a trava.
+      await page.getByTestId("cadastro-area").fill("");
+      await continuar.click();
+      // E135: a mensagem aparece no campo e na caixa "Para continuar, falta:".
+      await expect(page.getByTestId("passo-erros")).toContainText("Informe a área do imóvel (m²).");
+      await page.getByTestId("cadastro-banheiros").fill("1");
+      await page.getByTestId("cadastro-capacidade").fill("4");
+      await page.getByTestId("cadastro-area").fill("52");
+      await camposDentroDoCartao(page, "etapa-espaco");
+      await semRolagemLateral(page);
+      await page.screenshot({ path: `${SAIDA}/t186-4-detalhes-${largura}.png`, fullPage: true });
+      await continuar.click();
+
+      // ── Passo 5: Comodidades ────────────────────────────────────────────
+      await noPasso(page, "comodidades");
+      await expect(page.getByTestId("ia-resumo")).toBeVisible();
+      // Comodidades pré-marcadas + bloco "Pronto para trabalhar de casa" com o contador.
+      await expect(page.getByTestId("trabalho-contador")).toHaveText("3 de 4 itens essenciais");
+      await expect(page.getByTestId("trabalho-mesa_trabalho")).toHaveAttribute("aria-pressed", "true");
+      await page.getByTestId("trabalho-home_office").click();
+      await expect(page.getByTestId("trabalho-contador")).toHaveText("4 de 4 itens essenciais");
+      // FILTROS-1 (E39): publicar exige a velocidade da internet.
+      await page.getByLabel("Velocidade da internet em Mbps").fill("300");
+      // Proximidades do OSM (simuladas): todas marcadas.
+      const prox = page.getByTestId("proximidade-item");
+      await expect(prox).toHaveCount(8, { timeout: 20_000 }); // PERTO-B: escola entrou (8 tipos)
+      for (const p of await prox.all()) await expect(p).toHaveAttribute("data-mostrar", "1");
+      await prox.filter({ hasText: "Academia" }).getByTestId("proximidade-mostrar").click(); // PERTO-A: desliga "Mostrar" em uma
+      await prox.filter({ hasText: "Academia" }).getByTestId("proximidade-ocultar-confirmar").click(); // E605: confirmação do padrão TOGGLE
+      // Nenhuma imagem decorativa no meio do formulário.
+      await expect(page.getByTestId("etapa-encontramos").locator("img")).toHaveCount(0);
+      // Segurança e imóvel: o grupo Segurança e a declaração das câmeras no mesmo bloco.
+      const seguranca = page.getByTestId("seguranca-imovel");
+      await seguranca.locator('[data-comodidade="detector_fumaca"]').click();
+      await expect(seguranca.locator('[data-comodidade="detector_fumaca"]')).toHaveAttribute("aria-pressed", "true");
+      await seguranca.getByTestId("declaracao-sem-cameras").click(); // declaração obrigatória para publicar
+      await expect(page.getByTestId("declaracao-sem-cameras")).toHaveAttribute("aria-checked", "true");
+      // Prompt 59-A (#1081): o padrão mínimo da Viva é confirmado aqui, junto das comodidades (antes ficava na revisão).
+      await page.getByTestId("conforto-marcar-todos").click();
+      await expect(page.getByTestId("conforto-faltam")).toHaveText("Todos os itens confirmados.");
+      // E744 (tabela da Fable #3832): E660 — a ficha "O que tem dentro" é obrigatória para publicar; preenchida pela tela.
+      await preencherFichaDentro(page);
+      await camposDentroDoCartao(page, "etapa-encontramos");
+      await semRolagemLateral(page);
+      await page.screenshot({ path: `${SAIDA}/t186-5-comodidades-${largura}.png`, fullPage: true });
+      await continuar.click();
+
+      // ── Passo 6: Regras ─────────────────────────────────────────────────
+      await noPasso(page, "regras");
+      await expect(page.getByTestId("etapa-regras-casa")).toContainText("Aceita pets");
+      // 61-B: o tipo de entrada é obrigatório para publicar o anúncio novo.
+      await page.getByTestId("tipo-entrada-porteiro").check();
+      await semRolagemLateral(page);
+      await page.screenshot({ path: `${SAIDA}/t186-6-regras-${largura}.png`, fullPage: true });
+      await continuar.click();
+
+      // ── Passo 7: Título e descrição ─────────────────────────────────────
+      await noPasso(page, "descricao");
+      // O título e a descrição saíram das Comodidades para este passo; seguem sugeridos pela IA ("Sugerido · confira").
+      await expect(page.getByTestId("ia-resumo")).toBeVisible();
+      const titulo = await page.getByTestId("cadastro-titulo").inputValue();
+      expect(titulo.length).toBeGreaterThan(10);
+      expect(titulo.length).toBeLessThanOrEqual(60);
+      expect(await page.getByTestId("etapa-descricao").getByTestId("marca-sugerido").count()).toBeGreaterThanOrEqual(2); // título e descrição
+      await camposDentroDoCartao(page, "etapa-descricao");
+      await semRolagemLateral(page);
+      await page.screenshot({ path: `${SAIDA}/t186-7-descricao-${largura}.png`, fullPage: true });
+      await continuar.click();
+
+      // ── Passo 8: Preço ──────────────────────────────────────────────────
+      await noPasso(page, "preco");
+      // E1322 (asserção alterada): o preço e o consumo nascem vazios; a sugestão fica ao lado e o dono a usa pelo botão.
+      await expect(page.getByTestId("preco-regiao")).toContainText(/Sugestão para imóveis parecidos: R\$\s?3\.200/, { timeout: 15_000 });
+      await expect(page.getByTestId("cadastro-preco")).toHaveValue("");
+      await page.getByTestId("usar-sugestao-preco").click();
+      await expect(page.getByTestId("cadastro-preco")).toHaveValue("3.200");
+      // ORDEM-DUET-1866: o modo do consumo também nasce sem escolha — o dono escolhe o valor fixo e usa a sugestão.
+      await expect(page.getByTestId("cadastro-consumo")).toHaveCount(0);
+      await page.getByTestId("consumo-fixed").click();
+      await expect(page.getByTestId("cadastro-consumo")).toHaveValue("");
+      // ORDEM-DUET-1872 (X4): a sugestão diz os quartos REAIS deste imóvel (2), não 1.
+      await expect(page.getByText(/Sugestão para imóveis com 2 quartos: R\$\s?220 por mês\./)).toBeVisible();
+      await page.getByTestId("usar-sugestao-consumo").click();
+      await expect(page.getByTestId("cadastro-consumo")).toHaveValue("220"); // 2 quartos
+      // Negociação: aceita, só "meses"; 6% a partir de 6 meses; limite privado de R$ 2.950.
+      await page.getByTestId("negociar-sim").click();
+      await page.getByTestId("negociavel-meses").click();
+      await page.getByTestId("adicionar-faixa").click();
+      await page.getByLabel("Meses da faixa 1").fill("6");
+      await page.getByLabel("Desconto da faixa 1").fill("6");
+      await page.getByTestId("limite-valor-minimo").fill("2950");
+      await camposDentroDoCartao(page, "etapa-preco");
+      await semRolagemLateral(page);
+      await page.screenshot({ path: `${SAIDA}/t186-8-preco-${largura}.png`, fullPage: true });
+      await continuar.click();
+
+      // ── Passo 9: Disponibilidade ────────────────────────────────────────
+      await noPasso(page, "disponibilidade");
+      // Prompt 22: no computador a data aceita digitar dd/mm/aaaa (com máscara) e o calendário fica num botão; no
+      // celular (toque) o toque no campo abre o mesmo calendário do site (E136) — coberto no t204 e na t915.
+      const de = page.getByTestId("disponivel-de");
+      const ate = page.getByTestId("disponivel-ate");
+      for (const d of [de, ate]) await expect(d).toHaveAttribute("type", "text");
+      await expect(page.getByTestId("disponivel-de-calendario")).toBeVisible();
+      // Data sempre no futuro: uma fixa (01/11/2026) virou passado e o aviso "não pode ser antes de hoje" desalinhava as caixas.
+      const futura = new Date(Date.now() + 30 * 86_400_000);
+      const [dd, mm, aaaa] = [String(futura.getDate()).padStart(2, "0"), String(futura.getMonth() + 1).padStart(2, "0"), String(futura.getFullYear())];
+      await de.pressSequentially(`${dd}${mm}${aaaa}`);
+      await expect(de).toHaveValue(`${dd}/${mm}/${aaaa}`);
+      // Q9: rótulo curto; no celular os dois campos ficam um embaixo do outro, com a mesma largura.
+      await expect(page.getByTestId("disponibilidade")).toContainText("Disponível até");
+      // As duas caixas na MESMA leitura (uma depois da outra, algo chegando entre as duas deslocava a página e a conta
+      // falhava — lab 2f1fb872: 1073 < 1135).
+      const [bde, bate] = await page.evaluate(() => {
+        const ler = (id: string) => {
+          const r = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
+          return { x: r.x, y: r.y, width: r.width, height: r.height };
+        };
+        return [ler("disponivel-de"), ler("disponivel-ate")];
+      });
+      if (largura === 390) {
+        expect(bate.y).toBeGreaterThanOrEqual(bde.y + bde.height - 1);
+        expect(Math.abs(bate.width - bde.width)).toBeLessThanOrEqual(1);
+      } else {
+        expect(Math.abs(bate.y - bde.y)).toBeLessThanOrEqual(1); // lado a lado e alinhados
+      }
+      await camposDentroDoCartao(page, "etapa-disponibilidade");
+      await semRolagemLateral(page);
+      await page.screenshot({ path: `${SAIDA}/t186-9-disponibilidade-${largura}.png`, fullPage: true });
+      await continuar.click();
+
+      // ── Passo 10: Revise e publique ─────────────────────────────────────
+      await noPasso(page, "revisao");
+      // Endereço (Passo 3) → identidade → matrícula (decisão do Daniel, 18/10), no cartão "Antes de publicar" (E104).
+      const antes = page.getByTestId("antes-de-publicar");
+      await expect(antes).toBeVisible();
+      await abrirSecoesPasso10(page); // E251: as seções são um acordeão
+      // E1322: quem opera nasce sem resposta — o dono responde.
+      await antes.getByRole("radio", { name: "É meu (próprio)" }).first().click();
+      const identidade = antes.getByTestId("etapa-identidade");
+      await expect(identidade).toHaveAttribute("data-estado", "pendente", { timeout: 15_000 });
+      await identidade.getByTestId("identidade-confirmar").click();
+      await expect(identidade.getByTestId("identidade-confirmada")).toBeVisible({ timeout: 20_000 });
+      await antes.getByTestId("documento-vinculo").locator('input[type="file"]').first().setInputFiles({ name: "matricula-ficticia.pdf", mimeType: "application/pdf", buffer: matriculaLab() });
+      await expect(page.getByTestId("documento-estado")).toHaveAttribute("data-estado", "aprovado", { timeout: 30_000 });
+      await expect(page.getByTestId("documento-estado")).toContainText("Documentação conferida");
+      // E251: o estado do documento é a linha da própria seção do acordeão (✓ quando conferido).
+      await expect(page.getByTestId("antes-secao-documento")).toHaveAttribute("data-estado", "ok");
+      // A prévia (recolhida no celular) com os três nomes fixos do preço e o desconto; e a lista de conferência.
+      if (largura < 1024) await page.getByTestId("previa-recolhida").click();
+      await expect(page.getByTestId("revisao-cartao")).toContainText("6% de desconto a partir de 6 meses");
+      await expect(page.getByTestId("previa-preco-total-mes")).toContainText("Total por mês (com contas)");
+      await expect(page.getByTestId("lista-conferencia")).toBeVisible();
+      await page.screenshot({ path: `${SAIDA}/t186-10-revisao-${largura}.png`, fullPage: true });
+      // CADASTRO-MOLDURA: sem botão de salvar — o rascunho salva sozinho e o "Sair" do topo volta a Meus imóveis.
+      await esperarSalvo(page);
+      await page.getByTestId("assistente-sair").click();
+      await page.waitForURL(/\/dashboard\/imoveis\?saiu=assistente$/, { timeout: 30_000 });
+
+      // Laboratório: fotos https de teste no rascunho (a regra do editor só aceita https na pasta do dono).
+      const { data: rasc } = await adm().from("properties").select("id, draft_data").eq("owner_id", donoId).eq("status", "draft").single();
+      const imovelId = rasc!.id as string;
+      const fotos = [];
+      for (let i = 0; i < 8; i++) {
+        const caminho = `${donoId}/${imovelId}-${i}.png`;
+        await adm().storage.from("property-photos").upload(caminho, pngDeTeste(i), { contentType: "image/png", upsert: true });
+        fotos.push({ id: `lab-${i}`, url: `https://lab.vivanomads.test/storage/v1/object/public/property-photos/${caminho}`, name: "", path: caminho, demo: false });
+      }
+      await adm().from("properties").update({ draft_data: { ...(rasc!.draft_data as object), photos: fotos } }).eq("id", imovelId);
+      // Ao reabrir pelo rascunho, a qualificação vem do SERVIDOR (não do sessionStorage): grava o checklist
+      // "Antes de anunciar" respondido, como a tela /qualificar deixaria, na linha que o envio do documento criou.
+      const { data: qual } = await adm().from("qualification_checklists").select("id, formulario").eq("owner_id", donoId).eq("property_id", imovelId).maybeSingle();
+      expect(qual, "o envio do documento ligou o checklist ao rascunho").toBeTruthy();
+      const formulario = (qual!.formulario ?? {}) as { elig?: Record<string, unknown> };
+      const { error: eQual } = await adm()
+        .from("qualification_checklists")
+        .update({
+          formulario: { versao: 1, ...formulario, elig: { ...(formulario.elig ?? {}), furnished: true, accepts30days: true, iptuOk: true, habitable: true, isOwnerOrAgent: true, condoAllows: "yes" } },
+        })
+        .eq("id", qual!.id);
+      expect(eQual).toBeNull();
+
+      await page.goto(`/dashboard/imoveis/novo?draft=${imovelId}&etapa=revisao`, { waitUntil: "domcontentloaded" });
+      await noPasso(page, "revisao");
+      await aceitarTermoIaSePreciso(page);
+      // Sem o padrão mínimo confirmado, a linha de Comodidades da lista de conferência leva a ele (E260: a lista é a
+      // única fonte das pendências): se o rascunho reabrir sem ele, confirma por esse caminho e volta à revisão.
+      const resolver = page.getByTestId("conferencia-resolver-comodidades");
+      const publicar = page.getByTestId("publicar-anuncio");
+      await expect(publicar.and(page.locator(":enabled")).or(resolver)).toBeVisible({ timeout: 20_000 });
+      if (await resolver.isVisible()) {
+        await resolver.click();
+        await page.getByTestId("conforto-marcar-todos").click();
+        await expect(page.getByTestId("conforto-faltam")).toHaveText("Todos os itens confirmados.");
+        await continuarAte(page, "comodidades", "revisao");
+      }
+      await expect(publicar).toBeEnabled({ timeout: 20_000 });
+      await page.getByTestId("publicar-anuncio").click();
+      await page.waitForURL(/\/dashboard\/imoveis$/, { timeout: 30_000 });
+      const { data: pub } = await adm().from("properties").select("status, title, bedrooms, bathrooms, max_guests, monthly_price, negociacao").eq("id", imovelId).single();
+      expect(pub!.status).toBe("active");
+      expect(pub!.title).toBe(titulo);
+      expect([pub!.bedrooms, pub!.bathrooms, pub!.max_guests, Number(pub!.monthly_price)]).toEqual([2, 1, 4, 3200]);
+      expect(pub!.negociacao).toMatchObject({ aceita: true, itens: ["meses"], descontos: [{ mesesMin: 6, pct: 6 }] });
+
+      // O anúncio público mostra o que o dono confirmou — e nunca o limite privado.
+      await fotosReais(imovelId, donoId);
+      const publico = await browser.newContext({ viewport: { width: largura, height: 900 }, storageState: { cookies: [], origins: [] } });
+      const p2 = await publico.newPage();
+      await p2.goto(`/imoveis/${imovelId}`, { waitUntil: "domcontentloaded" });
+      await expect(p2.getByRole("heading", { level: 1 })).toHaveText(titulo, { timeout: 20_000 });
+      await expect(p2.getByTestId("desconto-estadia").first()).toHaveText("6% de desconto a partir de 6 meses");
+      await expect(p2.locator("main")).toContainText("Farmácia Central (exemplo do laboratório)");
+      await expect(p2.locator("main")).not.toContainText("Academia Movimento");
+      const html = await p2.content();
+      expect(html).not.toContain("2.950");
+      expect(html).not.toMatch(/valor_?[mM]inimo|limpezas_?[mM]ax/);
+      await p2.screenshot({ path: `${SAIDA}/t186-7-anuncio-publicado-${largura}.png`, fullPage: false });
+      await publico.close();
+      await page.context().close();
+
+      // E268-B: UM boas-vindas de dono por conta (a 1280); a 390, que já tinha o de morador, não recebe outro.
+      const boasVindas = async () => (await adm().from("emails_teste").select("assunto").eq("usuario_id", donoId).eq("evento", "boas_vindas")).data ?? [];
+      // ENSAIO 1971: diagnóstico — tudo o que foi para emails_teste desta conta, e o perfil.
+      for (const espera of [0, 10_000, 30_000]) {
+        await new Promise((r) => setTimeout(r, espera));
+        const tudo = (await adm().from("emails_teste").select("*").eq("usuario_id", donoId)).data ?? [];
+        console.log(`DIAG1971|${largura}|+${espera}ms|${JSON.stringify(tudo.map((e) => { const o = { ...e } as Record<string, unknown>; for (const k of Object.keys(o)) if (typeof o[k] === "string" && (o[k] as string).length > 160) o[k] = (o[k] as string).slice(0, 160); return o; }))}`);
+        const pf = (await adm().from("profiles").select("*").eq("id", donoId).single()).data;
+        console.log(`DIAGPERFIL1971|${largura}|${JSON.stringify(pf)}`);
+      }
+      if (largura === 1280) {
+        await expect.poll(async () => (await boasVindas()).length, { timeout: 30_000 }).toBe(1);
+        expect((await boasVindas())[0].assunto).toBe("Boas-vindas: como anunciar o seu imóvel · Viva Nomads");
+        const { data: perfil } = await adm().from("profiles").select("papel_ativo").eq("id", donoId).single();
+        expect(perfil?.papel_ativo).toBe("proprietario");
+      } else {
+        await new Promise((r) => setTimeout(r, 3_000));
+        expect(await boasVindas()).toHaveLength(0);
+      }
+    });
+  }
+});
