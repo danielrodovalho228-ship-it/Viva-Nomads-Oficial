@@ -7,6 +7,8 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
    2. app (user-agent VivaNomadsApp + cookie vn_app=1, <html data-app="1">): a mesma área sem a linha das carteiras e sem
       nenhuma oferta (botão, link, preço de compra, "site", "contratar"); /precos, /planos e /dashboard/assinatura não
       chegam ao app (nenhuma tela de preços).
+   3. ORDEM-DUET-1966 (o app inteiro): /parceiros (cartão Gestores), a Central de Ajuda ("Quanto custa anunciar?") e o guia
+      de preço — no site, com a linha das carteiras e a porta das taxas, como hoje; no app, sem a linha e sem a porta.
 */
 const UA_APP =
   "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 VivaNomadsApp";
@@ -76,5 +78,44 @@ test.describe("T2280 — E1340: no app, a área de planos não oferece compra; n
       await expect(page.getByTestId("plano-gestor-botao")).toHaveCount(0);
     }
     await ctx.close();
+  });
+
+  test("3. app inteiro: /parceiros, Central de Ajuda e guia sem carteiras nem porta no app; no site, como hoje", async ({ browser, baseURL }) => {
+    const base = baseURL ?? "http://localhost:3123";
+    const site = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const app = await browser.newContext({ userAgent: UA_APP, viewport: { width: 390, height: 844 } });
+    await app.addCookies([{ name: "vn_app", value: "1", url: base }]);
+    for (const [modo, ctx] of [["site", site], ["app", app]] as const) {
+      const page = await ctx.newPage();
+      const noApp = modo === "app";
+      // /parceiros — o cartão Gestores.
+      await page.goto("/parceiros", { waitUntil: "load" });
+      if (noApp) await expect(page.locator("html")).toHaveAttribute("data-app", "1");
+      const cartao = page.locator("li", { hasText: "Gestores e administradoras" });
+      await expect(cartao).toContainText("Taxa menor por volume.");
+      if (noApp) {
+        await expect.poll(async () => (await cartao.innerText()).replace(/\s+/g, " ")).not.toMatch(/carteira|fale com a viva/i);
+        await expect(cartao.getByRole("link")).toHaveCount(0);
+      } else {
+        await expect(cartao).toContainText(CARTEIRAS);
+        await expect(cartao.getByRole("link", { name: "Ver as taxas" })).toHaveCount(1);
+      }
+      await page.screenshot({ path: `tests/laboratorio/saida/t2280-parceiros-${modo}-390.png` });
+      // Central de Ajuda — a resposta da taxa.
+      await page.goto("/ajuda/proprietarios", { waitUntil: "load" });
+      await page.getByRole("button", { name: "Quanto custa anunciar?" }).click();
+      const resposta = page.getByTestId("ajuda-perguntas");
+      await expect(resposta).toContainText("Faixas por imóveis ativos");
+      if (noApp) expect((await resposta.innerText()).replace(/\s+/g, " ")).not.toMatch(/carteira|fale com a viva|\/precos|\/planos/i);
+      else await expect(resposta).toContainText(CARTEIRAS);
+      // O guia de preço.
+      await page.goto("/guias/como-precificar-estadia-de-meses", { waitUntil: "load" });
+      const guia = page.locator("main");
+      await expect(guia).toContainText("Quanto mais imóveis ativos, menor a taxa:");
+      if (noApp) await expect.poll(async () => (await guia.innerText()).replace(/\s+/g, " ")).not.toMatch(/carteira a partir|fale com a viva/i);
+      else await expect(guia).toContainText(CARTEIRAS);
+    }
+    await site.close();
+    await app.close();
   });
 });
