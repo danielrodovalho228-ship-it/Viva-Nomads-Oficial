@@ -21,8 +21,11 @@ export function draftKey(userId: string): string {
 /** Apaga todas as chaves `vivanomads-*` do navegador (logout). */
 export function limparChavesLocais(): void {
   if (typeof window === "undefined") return;
-  for (const store of [window.localStorage, window.sessionStorage]) {
+  // E1319/S5: o próprio acesso ao armazenamento rebenta quando está negado (modo privado, cookies bloqueados no
+  // Chrome) — fica DENTRO do try, senão a saída (por tempo ou à mão) parava a meio e o cookie da sessão não saía.
+  for (const qual of ["localStorage", "sessionStorage"] as const) {
     try {
+      const store = window[qual];
       const chaves: string[] = [];
       for (let i = 0; i < store.length; i++) {
         const k = store.key(i);

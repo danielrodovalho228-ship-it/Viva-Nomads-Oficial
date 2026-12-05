@@ -14,7 +14,9 @@ test("a página da busca decide no servidor e passa incluirTeste só para a cont
   assert.match(pg, /const incluirTeste = await buscaComAnunciosDeTeste\(\);/);
   assert.match(pg, /listProperties\(\{ incluirTeste \}\)/);
   // O dado estruturado é público: nunca leva anúncio de teste.
-  assert.match(pg, /listaImoveis\(SITE_URL, properties\.filter\(\(p\) => !p\.deTeste\)/);
+  // ASSERÇÃO ALTERADA (E1327, coordenador 04/12): a /buscar passou de listaImoveis para listaDaBusca (sem ItemList só com
+  // exemplos); o filtro dos anúncios de teste segue igual.
+  assert.match(pg, /listaDaBusca\(SITE_URL, properties\.filter\(\(p\) => !p\.deTeste\)/);
 });
 
 test("conta de teste = profiles.is_teste === true, lido no servidor; qualquer falha ou sem login = false", () => {
