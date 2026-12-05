@@ -10,6 +10,7 @@ import { INTERNET, TEXTO_PARA_VALIDAR_NO_APP } from "@/config/internet";
 import { aproveitarRodadas, juntarRodadas, textoInternet, travaDoMedir, type MotivoInvalida, type Rodada } from "@/lib/internet-medida";
 import { FalhaMedicao, medirUmaRodada, mensagemDaFalha, ROTULO_TENTAR_DE_NOVO, TEXTO_MEDIR_DEPOIS, type Medidor } from "@/lib/internet-motor";
 import type { EstadoMedir, ResultadoMedicao, Origem } from "@/lib/internet-medida-servidor";
+import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 
 const MOTIVO: Record<MotivoInvalida, string> = {
   sem_permissao: "sem a localização do aparelho",
@@ -207,7 +208,7 @@ export function MedirInternet({
       </div>
       {fase === "medindo" && (
         <div className="mt-2 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-sage-100" role="progressbar" aria-valuenow={Math.round(progresso * 100)} aria-valuemin={0} aria-valuemax={100}>
-          <div className="h-full bg-forest transition-all" style={{ width: `${Math.round(progresso * 100)}%` }} />
+          <div className="h-full w-full origin-left bg-forest transition-transform" style={escalaDaBarra(Math.round(progresso * 100))} />
         </div>
       )}
       {/* E609: o "Medir" espera a escolha do ponto (nada vem marcado por padrão). */}

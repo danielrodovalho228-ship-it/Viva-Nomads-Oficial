@@ -14,6 +14,7 @@ import {
 import { COOKIE_ADMIN_ATIVO, LIMITE_OCIOSO_ADMIN_MS, sessaoAdminOciosa } from "@/lib/admin/sessao-ociosa";
 import { APP_COOKIE, appHome, isAppUserAgent, isMarketingPath } from "@/lib/app-mode";
 import { destinoAposLogin } from "@/lib/destino-login";
+import { rotaProtegida } from "@/lib/auth/rota-protegida";
 import { precisaVerificarUsuario, requisicaoPrefetch, temCookieSessao } from "@/lib/login-celular";
 import { CABECALHO_TRAFEGO, COOKIE_TRAFEGO, VALOR_E2E, ehTrafegoE2e } from "@/lib/eventos/trafego";
 import { decidirPortaoMfa, mfaAdminObrigatoria, rotaLivreDeAal2, urlAtivar2fa, urlVerificarCodigo } from "@/lib/admin/mfa";
@@ -161,9 +162,8 @@ async function proteger(request: NextRequest): Promise<NextResponse> {
   // abaixo (sem rede, só leitura local); com cookie respondemos vazio e a
   // navegação real, que passa por toda a checagem, busca a página.
   const prefetch = requisicaoPrefetch(request.headers);
-  const protegidaPorPrefixo =
-    pathname.startsWith("/dashboard") || pathname.startsWith("/qualificar") ||
-    pathname.startsWith("/admin") || pathname.startsWith("/pedidos");
+  // E1315: a lista única do que é protegido (a mesma do vigia das 24 horas).
+  const protegidaPorPrefixo = rotaProtegida(pathname);
   if (prefetch && protegidaPorPrefixo && temCookieSessao(request.cookies.getAll())) {
     return new NextResponse(null, { status: 204 });
   }
@@ -178,15 +178,8 @@ async function proteger(request: NextRequest): Promise<NextResponse> {
   // O módulo Pedido de Moradia exige sessão para LISTAR/responder (o mural expõe
   // pedidos de inquilinos). EXCEÇÃO: /pedidos/novo é público — o inquilino vê o
   // formulário sem logar e só precisa de sessão para PUBLICAR (o server action
-  // exige auth.uid() e a RLS é a trava real).
-  const isPedidosRoute =
-    pathname !== "/pedidos/novo" &&
-    (pathname === "/pedidos" || pathname.startsWith("/pedidos/"));
-  const isProtected =
-    pathname.startsWith("/dashboard") ||
-    pathname.startsWith("/qualificar") ||
-    isPedidosRoute ||
-    isAdminRoute;
+  // exige auth.uid() e a RLS é a trava real). E1315: a lista vive em rotaProtegida.
+  const isProtected = rotaProtegida(pathname);
 
   // Sem sessão em rota protegida → login (guardando o destino pretendido).
   if (isProtected && !user) {

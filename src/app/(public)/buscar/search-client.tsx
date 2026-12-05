@@ -956,7 +956,7 @@ export function SearchClient({
                   onMouseEnter={() => setActiveId(p.id)}
                   onMouseLeave={() => setActiveId(null)}
                   className={cn(
-                    "flex h-full flex-col rounded-xl transition-all",
+                    "flex h-full flex-col rounded-xl transition-shadow",
                     (activeId === p.id || selecionadoId === p.id || abertoMapaId === p.id) && "ring-2 ring-forest ring-offset-4"
                   )}
                 >

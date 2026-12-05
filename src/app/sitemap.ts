@@ -4,7 +4,8 @@ import { CITIES } from "@/lib/constants";
 import { POLOS } from "@/lib/polos";
 import { caminhosDeBairros } from "@/lib/bairros";
 import { listProperties } from "@/lib/data/properties";
-import { isExemplo, ehAnuncioDeTeste } from "@/lib/demo-listing";
+import { isExemplo } from "@/lib/demo-listing";
+import { anunciosDoSitemap, rotasDosAnuncios } from "@/lib/seo/sitemap-anuncios";
 import { GUIAS } from "@/lib/guias/guias";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { chaveCidade } from "@/lib/cidades";
@@ -59,14 +60,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  // Só imóveis REAIS no sitemap — os de exemplo (ilustrativos) ficam de fora.
-  const properties = (await listProperties()).filter((p) => !isExemplo(p) && !ehAnuncioDeTeste(p.title));
-  const propertyRoutes = properties.map((p) => ({
-    url: `${SITE_URL}/imoveis/${p.id}`,
-    ...(p.createdAt ? { lastModified: new Date(p.createdAt) } : {}),
-    changeFrequency: "daily" as const,
-    priority: 0.6,
-  }));
+  // E1326 (ponto 5): só os anúncios REAIS publicados entram, sozinhos; exemplo e teste nunca (sitemap-anuncios.ts).
+  const properties = anunciosDoSitemap(await listProperties());
+  const propertyRoutes = rotasDosAnuncios(SITE_URL, properties);
 
   const poloCaminhos = new Set(POLOS.map((p) => `/cidades/${p.cidade}/${p.slug}`));
   const bairroRoutes = caminhosDeBairros(CITIES, properties, (id) => isExemplo(id))

@@ -23,5 +23,7 @@ test("E903: o bloco mostra a nota e o botão 'Entrar para calcular'; o destino s
   assert.match(bloco, /href="\/dashboard\/simulador"[\s\S]*\{BOTAO_SIMULADOR_PUBLICO\}/);
   assert.doesNotMatch(bloco, />\s*Calcular rentabilidade\s*</);
   // O simulador não ficou público: a rota continua dentro do painel (protegida pelo proxy).
-  assert.ok(readFileSync(new URL("../proxy.ts", import.meta.url), "utf8").includes('pathname.startsWith("/dashboard")'));
+  // E1315: a lista do que é protegido vive em rotaProtegida, que a guarda das rotas usa.
+  assert.ok(readFileSync(new URL("../proxy.ts", import.meta.url), "utf8").includes("const isProtected = rotaProtegida(pathname);"));
+  assert.ok(readFileSync(new URL("./auth/rota-protegida.ts", import.meta.url), "utf8").includes('p.startsWith("/dashboard")'));
 });

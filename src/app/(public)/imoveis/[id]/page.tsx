@@ -95,7 +95,7 @@ export default async function PropertyDetailPage({ params }: Params) {
   const similar = outros.slice(0, quantosDestaques(outros.length));
   return (
     <>
-      <PropertyJsonLd property={property} />
+      <PropertyJsonLd property={property} donoTeste={donoTeste} />
       <PropertyDetail property={property} similar={similar} proprietario={proprietario} exibicao59={exibicao59} estrutura={estrutura} donoTeste={donoTeste} haReal={haReal} />
       {/* Cartões compartilháveis: visita por QR/link assinado (ref + UTM) é conferida no servidor. */}
       <RefDaVisita imovelId={property.id} />

@@ -793,7 +793,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
 
                 {/* Tabela transparente por bloco: aluguel, caução, desembolso. */}
                 <div className="overflow-x-auto">
-                  <table className="w-full min-w-[380px] text-xs">
+                  <table className="w-full text-xs">
                     <thead>
                       <tr className="text-left text-muted">
                         <th className="py-2 pr-2 font-medium">Bloco</th>
@@ -808,11 +808,11 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
                           <td className="py-2 pr-2 text-ink">
                             {b.numero} <span className="text-muted">({b.meses}m)</span>
                           </td>
-                          <td className="py-2 pr-2 text-ink">{formatBRL(b.valor)}</td>
-                          <td className="py-2 pr-2 text-ink">
-                            {formatBRL(b.caucao)} <span className="text-muted">({percentualCaucao(b.caucao, b.valor)})</span>
+                          <td className="whitespace-nowrap py-2 pr-2 text-ink">{formatBRL(b.valor)}</td>
+                          <td className="whitespace-nowrap py-2 pr-2 text-ink">
+                            {formatBRL(b.caucao)} <span className="block text-muted">({percentualCaucao(b.caucao, b.valor)})</span>
                           </td>
-                          <td className="py-2 font-medium text-forest">
+                          <td className="whitespace-nowrap py-2 font-medium text-forest">
                             {formatBRL(b.desembolso)}
                           </td>
                         </tr>
@@ -821,9 +821,9 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
                     <tfoot>
                       <tr className="border-t border-sage-200 font-medium text-ink">
                         <td className="py-2 pr-2">Total</td>
-                        <td className="py-2 pr-2">{formatBRL(VALOR_ESTADIA)}</td>
-                        <td className="py-2 pr-2">{formatBRL(CAUCAO_50)}</td>
-                        <td className="py-2">{formatBRL(VALOR_ESTADIA + CAUCAO_50)}</td>
+                        <td className="whitespace-nowrap py-2 pr-2">{formatBRL(VALOR_ESTADIA)}</td>
+                        <td className="whitespace-nowrap py-2 pr-2">{formatBRL(CAUCAO_50)}</td>
+                        <td className="whitespace-nowrap py-2">{formatBRL(VALOR_ESTADIA + CAUCAO_50)}</td>
                       </tr>
                     </tfoot>
                   </table>
@@ -849,15 +849,13 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
                 </p>
 
                 {/* Destino do dinheiro — nunca a plataforma. */}
-                <p className="flex items-start gap-2 text-muted">
-                  <Lock className="mt-1 h-3.5 w-3.5 shrink-0" />
-                  <span>
-                    O depósito vai para uma <strong>conta poupança</strong>, como manda o art. 38, §2º
-                    da Lei 8.245/91 — a plataforma não tem acesso — e é devolvido ao fim, com
-                    os rendimentos a favor do morador.{" "}
-                    A plataforma registra e documenta — <strong>nunca recebe nem retém o valor</strong>.
-                    O morador anexa o comprovante e o status fica “caução comprovada”.
-                  </span>
+                <p className="text-muted">
+                  <Lock className="mr-1 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />
+                  O depósito vai para uma <strong>conta poupança</strong>, como manda o art. 38, §2º
+                  da Lei 8.245/91 — a plataforma não tem acesso — e é devolvido ao fim, com
+                  os rendimentos a favor do morador.{" "}
+                  A plataforma registra e documenta — <strong>nunca recebe nem retém o valor</strong>.
+                  O morador anexa o comprovante e o status fica “caução comprovada”.
                 </p>
               </div>
             )}
