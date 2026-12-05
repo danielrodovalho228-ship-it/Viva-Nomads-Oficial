@@ -39,7 +39,7 @@ const BENEFICIOS = [
   "Estadias de 30 a 180 dias, no tempo do projeto — sem diária de hotel.",
   "Contrato formal e assinatura digital, com tudo registrado na plataforma.",
   "Recibo mensal da estadia, emitido pelo proprietário.",
-  "Nenhuma taxa para quem vem morar: a Viva Nomads não cobra o morador.",
+  "Nenhuma taxa de aluguel para quem vem morar: a Viva Nomads não cobra o morador.",
   `Caução de ${REGRA_CAUCAO}, paga direto ao proprietário, e conversa direta pela plataforma.`,
 ];
 
