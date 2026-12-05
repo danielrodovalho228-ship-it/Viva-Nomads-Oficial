@@ -213,7 +213,7 @@ function MobileCarousel({
     return () => mq.removeEventListener("change", ver);
   }, []);
   // A anterior, a visível e as duas seguintes pedem-se já; a janela anda com o deslize.
-  const adiante = celular ? fotosParaCarregarJa(active, photos.length) : [];
+  const adiante: number[] = [];
   return (
     // Tela cheia: sai do recuo da página (px-5 / sm:px-8) e encosta no topo; sem raio.
     <div className="relative -mx-4 -mt-8 sm:-mx-8 md:hidden" data-testid="galeria-celular">
