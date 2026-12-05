@@ -403,17 +403,12 @@ test("G3 (ORDEM-1881) o updateProperty passa à barreira o draft_data da linha q
   assert.equal(chamadas.length, 2, "createProperty e updateProperty");
   assert.doesNotMatch(chamadas[0], /rascunho:/, "o anúncio novo não tem rascunho gravado");
   assert.match(chamadas[1], /^\s*jaPublicado: jaFoiPublicado\(antes\),/);
-  assert.match(chamadas[1], /\n\s*rascunho: antes\?\.status === "draft" \? await draftDataDoImovel\(id\) : null,\n/);
-  // O leitor: o draft_data da PRÓPRIA linha, pelo servidor (o mesmo do CEP, E593).
-  const leitor = acoes.slice(acoes.indexOf("async function draftDataDoImovel("));
-  assert.match(leitor, /^async function draftDataDoImovel\(id: string\): Promise<Record<string, unknown> \| null> \{\n  const admin = createAdminClient\(\);\n  if \(!admin\) return null;\n  const \{ data \} = await admin\.from\("properties"\)\.select\("draft_data"\)\.eq\("id", id\)\.maybeSingle\(\);/);
-  assert.match(leitor, /\n  const d = \(data as \{ draft_data: unknown \} \| null\)\?\.draft_data;\n  return d && typeof d === "object" \? \(d as Record<string, unknown>\) : null;\n\}/);
-  // O CEP passa a ler pelo mesmo leitor.
-  assert.match(acoes, /const d = \(await draftDataDoImovel\(id\)\) \?\? \{\};/);
-  // A regra lê o rascunho pela fonte única da prontidão.
+  // ORDEM-DUET-1894: o rascunho lido uma vez antes da barreira (G5 prende o leitor único e a escrita na publicação).
+  assert.match(chamadas[1], /\n\s*rascunho,\n/);
+  // A regra lê o rascunho pela fonte única da prontidão (respostasDoRascunho), dentro de pendenciasParaPublicar.
   const regra = ler("src/lib/anuncio/nada-nasce-decidido.ts");
-  const corpo = regra.slice(regra.indexOf("export function recusaDasRespostas("));
-  assert.match(corpo, /const r = i\.rascunho \? respostasDoRascunho\(i\.rascunho\) : null;/);
+  assert.match(regra, /function respostasDoRascunhoJulgadas\(d: Record<string, unknown>\): Record<RespostaJulgada, boolean> \{\n  const r = respostasDoRascunho\(d\);/);
+  assert.match(regra, /const doRascunho = i\.rascunho \? respostasDoRascunhoJulgadas\(i\.rascunho\) : null;/);
 });
 
 // ── ORDEM-DUET-1894: a fonte única da barreira — o editor julga pela mesma função e pelo mesmo leitor; a publicação
@@ -496,8 +491,8 @@ test("U4 (defeito 1) a prontidão recebe as faltas da fonte única: o caso 3 da 
   const pend = pendenciasParaPublicar({ jaPublicado: false, pedido: { ownershipType: "own", availableFrom: null, utilitiesMode: "fixed", utilitiesEstimate: 0 }, rascunho: semData });
   assert.deepEqual(fatosDasRespostas(pend, false), { operacaoRespondida: true, disponibilidadeOk: false, consumoOk: true });
   const comp = prontidaoAnuncio({ ...BASE, preco: 3200, ...fatosDasRespostas(pend, false) });
-  assert.deepEqual(comp.faltam, [ROTULO_FALTA_DISPONIBILIDADE]);
-  assert.ok(comp.percentual < 100);
+  assert.deepEqual(comp.faltam, [`${ROTULO_FALTA_DISPONIBILIDADE} (${DETALHE_FALTA_DISPONIBILIDADE})`]);
+  assert.equal(comp.podePublicar, false, "o Publicar fica desligado");
   // Publicado: não se aplica (a coluna conta como resposta) — nenhum dos três fatos.
   assert.deepEqual(fatosDasRespostas([], true), {});
 });
@@ -527,7 +522,9 @@ test("G5 (defeito 2) o updateProperty lê o rascunho UMA vez pelo leitor único,
   const chamada = /recusaDasRespostas\(\{([\s\S]*?)\}\);/.exec(up)![1];
   assert.match(chamada, /\n\s*rascunho,\n/);
   // A escrita da publicação leva as colunas das respostas aceites do rascunho, com o mesmo pedido e o mesmo rascunho.
-  const pub = up.slice(up.indexOf('.update({ status: "active"'), up.indexOf(".eq(\"owner_id\", user.id);", up.indexOf('.update({ status: "active"')));
+  const iniPub = up.indexOf('status: "active",\n        draft_data: null,');
+  assert.ok(iniPub > 0, "a escrita da publicação (status ativo e draft_data zerado)");
+  const pub = up.slice(iniPub, up.indexOf(".eq(\"owner_id\", user.id);", iniPub));
   assert.match(pub, /\.\.\.colunasDasRespostasDoRascunho\(\{ jaPublicado: jaFoiPublicado\(antes\), pedido: input, rascunho \}\)/);
   assert.doesNotMatch(acoes, /async function draftDataDoImovel\(/, "um só leitor do rascunho");
   // O leitor único: o draft_data pela RPC do dono (só o dono o recebe — 0339), também para o CEP do rascunho.
