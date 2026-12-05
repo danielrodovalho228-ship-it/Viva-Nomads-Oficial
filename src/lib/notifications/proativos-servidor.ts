@@ -187,6 +187,8 @@ async function marcarOrigem(admin: Admin, usuarioId: string, evento: EventoNaFil
     // Antes da 0384 aplicada (coluna em falta): grava só enviado_em, como antes — a marca do envio não se perde.
     if (error && (error.code === "42703" || error.code === "PGRST204"))
       await admin.from("alertas_busca_envios").update({ enviado_em: quando }).in("busca_id", buscas).in("imovel_id", refs).is("enviado_em", null);
+    // E1316 (ORDEM-DUET-1943): outro erro deixa diagnóstico — o evento e quantas linhas, sem ids nem dados pessoais. Não lança.
+    else if (error) console.error("[proativos] marca do alerta de busca falhou", { evento, linhas: refs.length, codigo: error.code });
   }
 }
 
