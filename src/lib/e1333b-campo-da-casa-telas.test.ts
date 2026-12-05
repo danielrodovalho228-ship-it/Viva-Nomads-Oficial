@@ -28,6 +28,9 @@ const SIMULADOR = ["src/components/simulador/ui.tsx", "src/app/(dashboard)/dashb
 
 type Tag = { nome: string; txt: string; ini: number; linha: number };
 
+const CAMPOS = ["input", "textarea", "select", "DateFieldBR", "CampoReais"];
+const NAO_CAMPO = /\stype="(?:checkbox|radio|hidden|file|range)"/;
+
 /** As tags JSX que abrem com um destes nomes, até ao `>` fora de chaves e de aspas. */
 function tags(fonte: string, nomes: readonly string[]): Tag[] {
   const out: Tag[] = [];
@@ -91,20 +94,55 @@ function campoDaCasa(f: string, t: Tag, semClasseOk: boolean): void {
   assert.doesNotMatch(cl, /\?\s*"[^"]*(?:border|rounded|bg-)|&&\s*"[^"]*(?:border|rounded|bg-)/, `${f}:${t.linha} classe condicional de campo`);
 }
 
-/** As <div> abertas (ainda sem </div>) antes de `pos`: as caixas à volta do campo. */
-function divsAbertas(fonte: string, pos: number): string[] {
-  const pilha: string[] = [];
-  for (const m of fonte.slice(0, pos).matchAll(/<div\b[^>]*?(\/)?>|<\/div>/g)) {
-    if (m[0] === "</div>") pilha.pop();
-    else if (!m[1]) pilha.push(m[0]);
-  }
-  return pilha;
-}
-/** Caixa à volta: borda nos quatro lados (`border`, `border-2`); `border-t` e a cor da borda sozinha são traço de secção. */
-const CAIXA = /(?:^|[\s"'`])(?:border|border-2)(?=[\s"'`]|$)/;
+/** Um elemento JSX: a tag de abertura (txt), onde começa e onde fecha (o início do `</nome>`, ou o fim da tag sozinha). */
+type El = Tag & { fim: number };
 
-const CAMPOS = ["input", "textarea", "select", "DateFieldBR", "CampoReais"];
-const NAO_CAMPO = /\stype="(?:checkbox|radio|hidden|file|range)"/;
+/** Todos os elementos JSX da fonte, de qualquer tipo (div, label, span, section, componentes), com o seu alcance. */
+function elementos(fonte: string): El[] {
+  const out: El[] = [];
+  const pilha: El[] = [];
+  // `<` colado a uma letra (a comparação `a < b` tem espaço). Um genérico (`useState<string>`) entra como elemento sem classe e
+  // nunca é caixa. O texto do JSX pode vir colado à tag ("Título<input").
+  for (const m of fonte.matchAll(/<(\/?)([A-Za-z][\w.]*)(?=[\s/>])/g)) {
+    const ini = m.index!;
+    if (m[1]) {
+      const j = pilha.map((e) => e.nome).lastIndexOf(m[2]);
+      if (j >= 0) for (const e of pilha.splice(j)) out.push({ ...e, fim: ini });
+      continue;
+    }
+    const [t] = tags(fonte.slice(ini), [m[2].replace(/\./g, "\\.")]);
+    const el = { ...t, ini, linha: fonte.slice(0, ini).split("\n").length, fim: -1 };
+    if (t.txt.endsWith("/>")) out.push({ ...el, fim: ini + t.txt.length });
+    else pilha.push(el);
+  }
+  return out;
+}
+
+/** Caixa à volta: borda nos quatro lados, anel, contorno ou sombra (também ao passar o rato ou ao focar). `border-t`, a cor
+    sozinha (`border-sage-200`, `ring-sage-200`), `outline-none` e `shadow-none` não são caixa. */
+const CAIXA = /(?:^|[\s"'`:])(?:border|border-\d+|ring|ring-\d+|ring-inset|outline|outline-(?:\d+|solid|dashed|dotted|double)|shadow|shadow-(?:sm|md|lg|xl|2xl|inner))(?=[\s"'`]|$)/;
+/** O contentor do formulário: form, section ou fieldset, ou o primeiro antepassado com dois ou mais campos (o cartão do bloco). */
+const CONTENTOR = /^(?:form|section|fieldset)$/;
+
+/** Os campos (de `nomes`) com uma caixa à volta: sobe por TODOS os antepassados, de qualquer tipo, até ao contentor (exclusive). */
+function caixasAVolta(fonte: string, nomes: readonly string[]): { campo: El; caixa: El }[] {
+  const els = elementos(fonte);
+  const campos = els.filter((e) => CAMPOS.includes(e.nome) && !NAO_CAMPO.test(e.txt));
+  const achados: { campo: El; caixa: El }[] = [];
+  for (const campo of campos.filter((c) => nomes.includes(c.nome))) {
+    const antepassados = els.filter((e) => e.ini < campo.ini && e.fim > campo.ini).sort((a, b) => b.ini - a.ini);
+    for (const a of antepassados) {
+      const dentro = campos.filter((c) => c.ini > a.ini && c.ini < a.fim).length;
+      if (CONTENTOR.test(a.nome) || dentro >= 2) break;
+      if (CAIXA.test(classe(a.txt) ?? "")) {
+        achados.push({ campo, caixa: a });
+        break;
+      }
+    }
+  }
+  return achados;
+}
+
 
 test("K1 a edição do imóvel: todo campo (texto, número, data, reais, caixas de texto) traz a classe da casa, nada à mão", () => {
   const fonte = ler(EDITAR);
@@ -127,15 +165,12 @@ test("K2 os campos de reais dos contratos e dos reembolsos e o simulador inteiro
   assert.ok(tags(ler(SIMULADOR[0]), ["input"]).length >= 1, "o número do simulador (NumInput) existe");
 });
 
-test("K3 nenhum destes campos fica dentro de uma caixa com borda (o campo é a caixa)", () => {
+test("K3 nenhum destes campos fica dentro de uma caixa (borda, anel, contorno ou sombra) até ao contentor do formulário", () => {
+  // ORDEM-DUET-1988 (G5–G7): sobe por todos os antepassados, de qualquer tipo, não só pela <div> mais próxima.
   for (const f of [EDITAR, ...REAIS.map(([f]) => f), ...SIMULADOR]) {
-    const fonte = ler(f);
     const nomes = f === EDITAR || (SIMULADOR as readonly string[]).includes(f) ? CAMPOS : ["CampoReais"];
-    for (const t of tags(fonte, nomes).filter((t) => !NAO_CAMPO.test(t.txt))) {
-      // A <div> mais próxima à volta do campo: um cartão de bloco mais acima (com o seu enchimento) não é a caixa do campo.
-      const pai = divsAbertas(fonte, t.ini).at(-1) ?? "";
-      assert.doesNotMatch(classe(pai) ?? "", CAIXA, `${f}:${t.linha} <${t.nome}> dentro de uma caixa com borda: ${pai}`);
-    }
+    const achados = caixasAVolta(ler(f), nomes).map(({ campo, caixa }) => `${f}:${campo.linha} <${campo.nome}> dentro de ${caixa.txt}`);
+    assert.deepEqual(achados, []);
   }
 });
 
@@ -151,8 +186,9 @@ test("K4 o analisador: apanha a classe à mão e a falta da classe da casa; deix
   const semClasse = tags("<CampoReais value={v} />", ["CampoReais"])[0];
   campoDaCasa("x", semClasse, true);
   assert.throws(() => campoDaCasa("x", semClasse, false));
-  const html = '<div className="rounded-xl border"><span/></div><div className="relative">';
-  assert.deepEqual(divsAbertas(html, html.length), ['<div className="relative">']);
+  // ORDEM-DUET-1988: a pilha de <div> abertas deu lugar aos antepassados de qualquer tipo (K6); a caixa cresce com anel, contorno e sombra.
+  const html = '<div className="rounded-xl border"><span/></div><div className="relative"><input className="input" /></div>';
+  assert.deepEqual(caixasAVolta(html, CAMPOS), []);
   assert.match('"flex items-center rounded-xl border border-sage-200"', CAIXA);
   assert.doesNotMatch('"border-t border-sage-200 px-4 py-4"', CAIXA);
 });
