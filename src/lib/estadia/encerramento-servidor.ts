@@ -212,29 +212,63 @@ export interface EncerradoSemEnc {
   saidaAberta: boolean;
 }
 
+/** E1299: teto fixo de contratos lidos para a linha (os mais antigos primeiro) e tamanho máximo de cada filtro por ids. */
+export const TETO_ENCERRADOS_SEM_ENC = 2000;
+export const BLOCO_IDS_ENCERRADOS = 200;
+const LOTE_ENCERRADOS = 500;
+
+/** Fatia `ids` em blocos de até BLOCO_IDS_ENCERRADOS e junta as linhas; um bloco que falha LANÇA. */
+async function emBlocos<T>(ids: string[], ler: (bloco: string[]) => PromiseLike<{ data: unknown; error: { message: string } | null }>, oque: string): Promise<T[]> {
+  const out: T[] = [];
+  for (let i = 0; i < ids.length; i += BLOCO_IDS_ENCERRADOS) {
+    const r = await ler(ids.slice(i, i + BLOCO_IDS_ENCERRADOS));
+    if (r.error) throw new Error(`${oque} (${r.error.message})`);
+    out.push(...((r.data ?? []) as T[]));
+  }
+  return out;
+}
+
 /**
  * E1288: a leitura da linha "Contrato encerrado sem ENC" — os contratos em encerrado_em_acerto (o corte é pelo estado)
  * sem ENC válido com a referência certa (o pedido concluído; sem ele, o contrato) ou com a conferência de saída aberta.
  * Uma leitura que falha LANÇA: a Central tira só esta fila do ar.
+ * E1299: lê em lotes ordenados por encerrado_em (os sem data e os mais antigos primeiro), até TETO_ENCERRADOS_SEM_ENC, e
+ * cada filtro por ids vai em blocos de até BLOCO_IDS_ENCERRADOS.
  */
 export async function lerEncerradosSemEnc(admin: SupabaseClient): Promise<EncerradoSemEnc[]> {
-  const { data: cs, error } = await admin.from("contratos").select("id, encerrado_em, properties(title, owner_id)").eq("status", "encerrado_em_acerto");
-  if (error) throw new Error(`contratos não lidos (${error.message})`);
-  const contratos = (cs ?? []) as unknown as { id: string; encerrado_em: string | null; properties: { title: string | null; owner_id: string | null } | null }[];
+  type Contrato = { id: string; encerrado_em: string | null; properties: { title: string | null; owner_id: string | null } | null };
+  const contratos: Contrato[] = [];
+  while (contratos.length < TETO_ENCERRADOS_SEM_ENC) {
+    const de = contratos.length;
+    const ate = Math.min(de + LOTE_ENCERRADOS, TETO_ENCERRADOS_SEM_ENC) - 1;
+    const { data: cs, error } = await admin
+      .from("contratos")
+      .select("id, encerrado_em, properties(title, owner_id)")
+      .eq("status", "encerrado_em_acerto")
+      .order("encerrado_em", { ascending: true, nullsFirst: true })
+      .order("id", { ascending: true })
+      .range(de, ate);
+    if (error) throw new Error(`contratos não lidos (${error.message})`);
+    const lote = (cs ?? []) as unknown as Contrato[];
+    contratos.push(...lote);
+    if (lote.length < ate - de + 1) break;
+  }
   if (!contratos.length) return [];
   const ids = contratos.map((c) => c.id);
+  const falhou = "leitura dos encerrados sem ENC falhou";
   const [pedidos, saidas] = await Promise.all([
-    admin.from("contrato_encerramento_pedidos").select("id, contrato_id").in("contrato_id", ids).eq("status", "concluido"),
-    admin.from("conferencias").select("contrato_id").in("contrato_id", ids).eq("tipo", "saida").is("fechada_em", null),
+    emBlocos<{ id: string; contrato_id: string }>(ids, (b) => admin.from("contrato_encerramento_pedidos").select("id, contrato_id").in("contrato_id", b).eq("status", "concluido"), falhou),
+    emBlocos<{ contrato_id: string }>(ids, (b) => admin.from("conferencias").select("contrato_id").in("contrato_id", b).eq("tipo", "saida").is("fechada_em", null), falhou),
   ]);
-  const falha = pedidos.error ?? saidas.error;
-  if (falha) throw new Error(`leitura dos encerrados sem ENC falhou (${falha.message})`);
-  const pedidoIds = ((pedidos.data ?? []) as { id: string }[]).map((p) => p.id);
-  const docs = await admin.from("documentos_registro").select("ref_tabela, ref_id").eq("prefixo", "ENC").eq("status", "valido").in("ref_id", [...ids, ...pedidoIds]);
-  if (docs.error) throw new Error(`ENC não lidos (${docs.error.message})`);
-  const pedidoDe = new Map(((pedidos.data ?? []) as { id: string; contrato_id: string }[]).map((p) => [p.contrato_id, p.id]));
-  const comEnc = new Set(((docs.data ?? []) as { ref_tabela: string; ref_id: string }[]).map((d) => `${d.ref_tabela}:${d.ref_id}`));
-  const abertas = new Set(((saidas.data ?? []) as { contrato_id: string }[]).map((x) => x.contrato_id));
+  const pedidoIds = pedidos.map((p) => p.id);
+  const docs = await emBlocos<{ ref_tabela: string; ref_id: string }>(
+    [...ids, ...pedidoIds],
+    (b) => admin.from("documentos_registro").select("ref_tabela, ref_id").eq("prefixo", "ENC").eq("status", "valido").in("ref_id", b),
+    "ENC não lidos",
+  );
+  const pedidoDe = new Map(pedidos.map((p) => [p.contrato_id, p.id]));
+  const comEnc = new Set(docs.map((d) => `${d.ref_tabela}:${d.ref_id}`));
+  const abertas = new Set(saidas.map((x) => x.contrato_id));
   const out: EncerradoSemEnc[] = [];
   for (const c of contratos) {
     const ref = refDoEnc(c.id, pedidoDe.get(c.id) ?? null);
