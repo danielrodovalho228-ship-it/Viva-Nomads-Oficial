@@ -10,6 +10,7 @@ import { useModoApp } from "@/lib/use-native";
  */
 export function PorModo({ site, app: app_ }: { site: ReactNode; app: ReactNode }) {
   const app = useModoApp();
+  if (app === null) return <>{app_}</>;
   if (app === true) return <>{app_}</>;
   if (app === false) return <>{site}</>;
   return (
