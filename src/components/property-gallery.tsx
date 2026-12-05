@@ -147,7 +147,7 @@ function Tile({
             priority={prioridade}
             rounded="rounded-none"
             sizes={SIZES_MINIATURA}
-            className="h-full w-full opacity-80 transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full opacity-80"
           />
         )}
         <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white">
@@ -172,7 +172,7 @@ function Tile({
           priority={prioridade}
           rounded="rounded-none"
           sizes={sizes ?? SIZES_MINIATURA}
-          className="h-full w-full transition-transform duration-500 group-hover:scale-105"
+          className="h-full w-full"
         />
       ) : (
         <PhotoPlaceholder label={src} className="h-full w-full" />

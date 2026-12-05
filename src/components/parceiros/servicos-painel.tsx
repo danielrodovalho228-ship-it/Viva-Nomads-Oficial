@@ -59,7 +59,7 @@ export function ServicosPainel({ cidade, avaliacao }: { cidade?: string | null; 
                       sizes="(min-width: 640px) 260px, 45vw"
                       placeholder="blur"
                       blurDataURL={BRAND_BLUR}
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="object-cover"
                     />
                   )}
                 </span>
@@ -86,7 +86,7 @@ export function ServicosPainel({ cidade, avaliacao }: { cidade?: string | null; 
                   sizes="(min-width: 640px) 260px, 45vw"
                   placeholder="blur"
                   blurDataURL={BRAND_BLUR}
-                  className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="object-cover"
                 />
               </span>
               <span className="flex flex-1 flex-col gap-1 p-3">

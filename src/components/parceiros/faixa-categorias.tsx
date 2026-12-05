@@ -32,7 +32,7 @@ export function FaixaCategorias({ atual, consulta }: { atual: string; consulta: 
                 data-testid={`faixa-categoria-${c.valor}`}
               >
                 <span className="relative block aspect-[16/10] overflow-hidden bg-surface-2">
-                  <Image src={foto.src} alt={foto.alt} fill sizes="(min-width: 1024px) 180px, (min-width: 640px) 30vw, 144px" placeholder="blur" blurDataURL={BRAND_BLUR} className="object-cover transition-transform duration-500 group-hover:scale-105" />
+                  <Image src={foto.src} alt={foto.alt} fill sizes="(min-width: 1024px) 180px, (min-width: 640px) 30vw, 144px" placeholder="blur" blurDataURL={BRAND_BLUR} className="object-cover" />
                 </span>
                 <span className={cn("px-3 py-2 text-sm font-semibold", ativa ? "text-forest" : "text-ink")}>{c.rotulo}</span>
               </Link>
