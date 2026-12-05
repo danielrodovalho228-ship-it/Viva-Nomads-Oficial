@@ -208,7 +208,6 @@ function MobileCarousel({
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 768px)");
     const ver = () => setCelular(mq.matches);
-    ver();
     mq.addEventListener("change", ver);
     return () => mq.removeEventListener("change", ver);
   }, []);
