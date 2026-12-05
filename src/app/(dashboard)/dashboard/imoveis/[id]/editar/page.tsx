@@ -6,7 +6,7 @@ import { instrucaoSaidaParaEditar } from "@/lib/data/estadia";
 import { createClient } from "@/lib/supabase/server";
 import { fatosDosImoveis } from "@/lib/anuncio/prontidao-servidor";
 import type { FatosAnuncio } from "@/lib/anuncio/prontidao";
-import { lerRascunhoDoDono } from "@/lib/anuncio/rascunho-do-dono";
+import { lerRascunhoDoDonoComErro } from "@/lib/anuncio/rascunho-do-dono";
 import { chavesDeRespostaDoRascunho } from "@/lib/anuncio/nada-nasce-decidido";
 import { EditarImovelClient } from "./editar-client";
 
@@ -56,6 +56,8 @@ export default async function EditarImovelPage({
   // ORDEM-DUET-1894: as respostas do rascunho, pelo MESMO leitor da barreira da publicação (lerRascunhoDoDono); o
   // editor julga-as pela mesma função (pendenciasParaPublicar). Só as chaves de resposta vão ao navegador.
   let rascunhoDasRespostas: Record<string, unknown> | null = null;
+  // ORDEM-DUET-1907: a leitura que falha (duas vezes) não vira "respondido" em silêncio — a prontidão sabe que falhou.
+  let rascunhoIlegivel = false;
   const supabase = await createClient();
   if (supabase) {
     const {
@@ -70,7 +72,12 @@ export default async function EditarImovelPage({
       }
       // Achado 130: sem o endereço exato, o editor não abre com a rua vazia (a falha cai no error.tsx: "Tente de novo").
       instrucaoSaida = await instrucaoSaidaParaEditar(supabase, id);
-      if (property.status === "draft") rascunhoDasRespostas = chavesDeRespostaDoRascunho(await lerRascunhoDoDono(supabase, id));
+      if (property.status === "draft") {
+        let leitura = await lerRascunhoDoDonoComErro(supabase, id);
+        if (leitura.erro) leitura = await lerRascunhoDoDonoComErro(supabase, id);
+        rascunhoIlegivel = !!leitura.erro;
+        rascunhoDasRespostas = chavesDeRespostaDoRascunho(leitura.rascunho);
+      }
       const { data: priv, error: erroPriv } = await supabase.rpc("property_private_details", { prop_id: id });
       if (erroPriv) throw new Error("Não foi possível ler o endereço do anúncio agora.");
       const linha = (Array.isArray(priv) ? priv[0] : priv) as { exact_address?: string | null } | null;
@@ -103,7 +110,7 @@ export default async function EditarImovelPage({
           </Link>
         </p>
       )}
-      <EditarImovelClient property={property} demo={demo} fatos={fatos} enderecoExatoInicial={enderecoExato} instrucaoSaidaInicial={instrucaoSaida} rascunhoDasRespostas={rascunhoDasRespostas} />
+      <EditarImovelClient property={property} demo={demo} fatos={fatos} enderecoExatoInicial={enderecoExato} instrucaoSaidaInicial={instrucaoSaida} rascunhoDasRespostas={rascunhoDasRespostas} rascunhoIlegivel={rascunhoIlegivel} />
     </>
   );
 }

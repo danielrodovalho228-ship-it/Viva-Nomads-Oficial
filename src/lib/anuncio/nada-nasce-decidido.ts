@@ -15,7 +15,7 @@
 import { REGRA_CAUCAO } from "../caucao-regra.ts";
 import { GARANTIDOR_DIGITAL_ATIVO } from "../guarantees.ts";
 import { GARANTIAS_PUBLICAS } from "../faixas.ts";
-import { colunasDeOperacao, operacaoValida, type Operacao } from "./operacao.ts";
+import { colunasDeOperacao, exigeAutorizacao, operacaoValida, subleaseParaGravar, type Operacao } from "./operacao.ts";
 
 /** A caução no Passo 8: informação, não escolha. */
 export const TEXTO_CAUCAO_CADASTRO = `Caução: ${REGRA_CAUCAO}`;
@@ -152,14 +152,29 @@ export function jaFoiPublicado(antes: { status: string | null } | null | undefin
 }
 
 /**
- * ORDEM-DUET-1894: só as chaves de RESPOSTA do rascunho (as que respostasDoRascunho lê), para o editor julgar no
- * navegador sem receber o resto do draft_data (a rua exata fica no servidor — C4). null sem rascunho.
+ * ORDEM-DUET-1894 / 1907 (C4): a CARGA do rascunho que vai ao navegador do editor — só as chaves de resposta de que a
+ * prontidão precisa (as que pendenciasParaPublicar lê), cada uma só no seu tipo (texto, número, booleano; um objeto
+ * nunca viaja), e de `sugeridos` só a marca do consumo. A rua exata e o resto do draft_data ficam no servidor.
+ * null sem rascunho.
  */
 export function chavesDeRespostaDoRascunho(d: Record<string, unknown> | null): Record<string, unknown> | null {
   if (!d) return null;
-  const chaves = ["ownershipType", "operacaoRespondida", "subleaseAuthorized", "availableFrom", "utilitiesMode", "utilitiesEstimate", "modoConsumoRespondido", "monthlyPrice", "sugeridos"];
-  return Object.fromEntries(chaves.filter((k) => k in d).map((k) => [k, d[k]]));
+  const carga: Record<string, unknown> = {};
+  if (operacaoValida(d.ownershipType)) carga.ownershipType = d.ownershipType;
+  if (typeof d.operacaoRespondida === "boolean") carga.operacaoRespondida = d.operacaoRespondida;
+  if (typeof d.availableFrom === "string" && /^\d{4}-\d{2}-\d{2}/.test(d.availableFrom)) carga.availableFrom = d.availableFrom.slice(0, 10);
+  if (d.utilitiesMode === "fixed" || d.utilitiesMode === "real") carga.utilitiesMode = d.utilitiesMode;
+  const estimativa = Number(d.utilitiesEstimate);
+  if ((typeof d.utilitiesEstimate === "number" || typeof d.utilitiesEstimate === "string") && Number.isFinite(estimativa)) carga.utilitiesEstimate = estimativa;
+  if (typeof d.modoConsumoRespondido === "boolean") carga.modoConsumoRespondido = d.modoConsumoRespondido;
+  if (Array.isArray(d.sugeridos)) carga.sugeridos = d.sugeridos.includes("consumo") ? ["consumo"] : [];
+  return carga;
 }
+
+/** ORDEM-DUET-1907 (PROPOSTA DE TEXTO): a recusa quando o rascunho não se deixou ler — não se publica às cegas. */
+export const RECUSA_RASCUNHO_ILEGIVEL = "Não conseguimos ler as respostas do rascunho agora. Tente publicar de novo em instantes.";
+/** ORDEM-DUET-1907 (PROPOSTA DE TEXTO): o aviso do editor quando a leitura do rascunho falhou. */
+export const AVISO_RASCUNHO_ILEGIVEL = "Não conseguimos ler as respostas do rascunho agora. Recarregue a página para ver o que falta para publicar.";
 
 /** As respostas que a barreira julga, na ordem em que a recusa as lista. */
 export type RespostaJulgada = "operacao" | "disponibilidade" | "consumo";
@@ -175,6 +190,8 @@ export interface PedidoDasRespostas {
   availableFrom?: string | null;
   utilitiesMode?: string | null;
   utilitiesEstimate?: number | null;
+  /** A autorização de sublocação que o pedido manda (o editor manda a da coluna). */
+  subleaseAuthorized?: boolean | null;
 }
 
 /** As respostas que o PEDIDO dá (as colunas que vai gravar). */
@@ -198,8 +215,10 @@ function respostasDoRascunhoJulgadas(d: Record<string, unknown>): Record<Respost
  * União decidida pelo Gerente (ORDEM-DUET-1881), resposta a resposta: conta se o PEDIDO a dá OU se o RASCUNHO a dá — o
  * pedido do assistente pode chegar antes do autosave (2 s), e o editor manda as colunas. Já publicado: nada falta.
  */
-export function pendenciasParaPublicar(i: { jaPublicado: boolean; pedido: PedidoDasRespostas; rascunho?: Record<string, unknown> | null }): RespostaJulgada[] {
+export function pendenciasParaPublicar(i: { jaPublicado: boolean; pedido: PedidoDasRespostas; rascunho?: Record<string, unknown> | null; rascunhoIlegivel?: boolean }): RespostaJulgada[] {
   if (i.jaPublicado) return [];
+  // ORDEM-DUET-1907: a leitura do rascunho falhou — não se sabe o que ele diz, nada se dá por respondido.
+  if (i.rascunhoIlegivel) return ["operacao", "disponibilidade", "consumo"];
   const doPedido = respostasDoPedido(i.pedido);
   const doRascunho = i.rascunho ? respostasDoRascunhoJulgadas(i.rascunho) : null;
   return (["operacao", "disponibilidade", "consumo"] as const).filter((r) => !doPedido[r] && !doRascunho?.[r]);
@@ -232,8 +251,16 @@ export function colunasDasRespostasDoRascunho(i: { jaPublicado: boolean; pedido:
   const doPedido = respostasDoPedido(i.pedido);
   const doRascunho = respostasDoRascunhoJulgadas(d);
   const r = respostasAoAbrirRascunho(d);
+  const opDoRascunho = doRascunho.operacao ? r.operacao : null;
+  // ORDEM-DUET-1907: o pedido deu a MESMA operação do rascunho (o editor manda a da coluna) — a autorização de
+  // sublocação que vale é a do rascunho, a que a prontidão aceitou; a coluna (que o editor reenvia) pode estar velha.
+  const autorizacaoDoRascunho =
+    doPedido.operacao && opDoRascunho && i.pedido.ownershipType === opDoRascunho && exigeAutorizacao(opDoRascunho)
+      ? { sublease_authorized: subleaseParaGravar(opDoRascunho, d.subleaseAuthorized === true) }
+      : {};
   return {
-    ...(!doPedido.operacao && doRascunho.operacao && r.operacao ? colunasDeOperacao(r.operacao, d.subleaseAuthorized) : {}),
+    ...(!doPedido.operacao && opDoRascunho ? colunasDeOperacao(opDoRascunho, d.subleaseAuthorized) : {}),
+    ...autorizacaoDoRascunho,
     ...(!doPedido.disponibilidade && doRascunho.disponibilidade ? { available_from: String(d.availableFrom).slice(0, 10) } : {}),
     ...(!doPedido.consumo && doRascunho.consumo
       ? r.modoConsumo === "real"
@@ -255,7 +282,10 @@ export function recusaDasRespostas(i: {
   utilitiesEstimate?: number | null;
   /** ORDEM-DUET-1881: o draft_data da linha quando ela é rascunho (null no anúncio novo), lido por lerRascunhoDoDono. */
   rascunho?: Record<string, unknown> | null;
+  /** ORDEM-DUET-1907: a leitura do rascunho falhou (lerRascunhoDoDonoComErro devolveu erro). */
+  rascunhoIlegivel?: boolean;
 }): string | null {
+  if (!i.jaPublicado && i.rascunhoIlegivel) return RECUSA_RASCUNHO_ILEGIVEL;
   const faltas = pendenciasParaPublicar({ jaPublicado: i.jaPublicado, pedido: i, rascunho: i.rascunho });
   return faltas.length ? `Ainda falta para publicar: ${faltas.map((f) => ROTULO_DA_RESPOSTA[f]).join("; ")}.` : null;
 }

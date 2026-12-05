@@ -54,7 +54,7 @@ import { BlockCalendar } from "@/components/property/block-calendar";
 import { amenityKeysFromLabels, comodidadeValeParaTipo, comodidadesDoTipo } from "@/lib/amenities";
 import { PrivacidadeCampos } from "@/components/anuncio/privacidade-campos";
 import { PRIVACIDADE_VAZIA, tipoAcessoDaEntrada, type Privacidade } from "@/lib/anuncio/privacidade";
-import { fatosDasRespostas, jaFoiPublicado, pendenciasParaPublicar } from "@/lib/anuncio/nada-nasce-decidido";
+import { AVISO_RASCUNHO_ILEGIVEL, fatosDasRespostas, jaFoiPublicado, pendenciasParaPublicar } from "@/lib/anuncio/nada-nasce-decidido";
 import { ANCORA_VIDEO_EDITOR, MIN_FOTOS, hrefParaMelhorar, prontidaoAnuncio, type FatosAnuncio } from "@/lib/anuncio/prontidao";
 import { TERMO_IA_TEXTO, aceiteDoEditor, precisaAceitarTermo, textoTermoJaAceito } from "@/lib/anuncio/termo-ia";
 import { meuAceiteTermoIa } from "@/lib/data/termo-ia-actions";
@@ -105,6 +105,7 @@ export function EditarImovelClient({
   enderecoExatoInicial = "",
   instrucaoSaidaInicial = "",
   rascunhoDasRespostas = null,
+  rascunhoIlegivel = false,
 }: {
   property: Property;
   demo: boolean;
@@ -116,6 +117,8 @@ export function EditarImovelClient({
   fatos: FatosAnuncio | null;
   /** ORDEM-DUET-1894: as chaves de resposta do draft_data (rascunho), lidas pelo mesmo leitor da barreira. */
   rascunhoDasRespostas?: Record<string, unknown> | null;
+  /** ORDEM-DUET-1907: a leitura do rascunho falhou — a prontidão não dá nada por respondido. */
+  rascunhoIlegivel?: boolean;
 }) {
   // ── Estado editável (prefill do imóvel carregado) ──────────────────────────
   const [title, setTitle] = useState(property.title ?? "");
@@ -196,8 +199,9 @@ export function EditarImovelClient({
         jaPublicado: jaFoiPublicado(property),
         pedido: { ownershipType: property.ownershipType, availableFrom: availableFrom || undefined, utilitiesMode: property.utilitiesMode, utilitiesEstimate: property.utilitiesEstimate },
         rascunho: rascunhoDasRespostas,
+        rascunhoIlegivel,
       }),
-    [property, availableFrom, rascunhoDasRespostas],
+    [property, availableFrom, rascunhoDasRespostas, rascunhoIlegivel],
   );
   // Prontidão ao vivo (fonte única: lib/anuncio/prontidao). Base = fatos do
   // banco; por cima, o que a pessoa está editando agora.
@@ -439,6 +443,11 @@ export function EditarImovelClient({
             {/* L2-A item 9 (D-V5): só o rascunho tem "Falta para publicar". Publicado, o que estiver em aberto é melhoria. */}
             {!comp.podePublicar && !publicado && (
               <p className="mt-1 text-sm text-muted">Falta para publicar: {comp.faltam.join(" · ")}</p>
+            )}
+            {rascunhoIlegivel && !publicado && (
+              <p className="mt-1 text-sm text-ink" role="status" data-testid="editor-rascunho-ilegivel">
+                {AVISO_RASCUNHO_ILEGIVEL}
+              </p>
             )}
             {publicado && comp.faltam.length > 0 && (
               <p className="mt-1 text-sm text-muted" data-testid="para-melhorar-publicado">

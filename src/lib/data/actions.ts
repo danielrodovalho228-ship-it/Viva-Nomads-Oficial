@@ -24,7 +24,7 @@ import { ligarMatriculaAoImovel, ligarQualificacaoAoImovel } from "@/lib/data/li
 import { colunaVideoArquivo } from "@/lib/video-anuncio";
 import { caminhoDoDono, colunasDeOperacao, tipoDocParaGravar } from "@/lib/anuncio/operacao";
 import { aceitaSeguroParaGravar, colunasDasRespostasDoRascunho, garantiasAceitasParaGravar, jaFoiPublicado, recusaDasRespostas } from "@/lib/anuncio/nada-nasce-decidido";
-import { lerRascunhoDoDono } from "@/lib/anuncio/rascunho-do-dono";
+import { lerRascunhoDoDono, lerRascunhoDoDonoComErro } from "@/lib/anuncio/rascunho-do-dono";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { cookies } from "next/headers";
@@ -1374,7 +1374,9 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
     // só as grava ali, e o editor e a prontidão leem-nas de lá) — ecrã e servidor julgam os mesmos dados.
     // ORDEM-DUET-1894: o rascunho lê-se UMA vez, pelo leitor único (o mesmo do editor); a barreira julga com ele e a
     // publicação escreve nas colunas as respostas que aceitou dele (colunasDasRespostasDoRascunho).
-    const rascunho = antes?.status === "draft" ? await lerRascunhoDoDono(supabase, id) : null;
+    // ORDEM-DUET-1907: a leitura que falha não publica às cegas (julgando só pelo pedido) — a barreira recusa.
+    const leitura = antes?.status === "draft" ? await lerRascunhoDoDonoComErro(supabase, id) : { rascunho: null, erro: null };
+    const rascunho = leitura.rascunho;
     const semRespostas = recusaDasRespostas({
       jaPublicado: jaFoiPublicado(antes),
       ownershipType: input.ownershipType,
@@ -1382,6 +1384,7 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
       utilitiesMode: input.utilitiesMode,
       utilitiesEstimate: input.utilitiesEstimate,
       rascunho,
+      rascunhoIlegivel: !!leitura.erro,
     });
     if (semRespostas) return { ok: false, id, error: `${semRespostas} Suas alterações foram salvas.` };
     const falta = await faltaParaPublicar(supabase, user.id, id);

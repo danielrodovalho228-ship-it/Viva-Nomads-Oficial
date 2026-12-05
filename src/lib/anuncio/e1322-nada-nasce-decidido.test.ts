@@ -500,7 +500,7 @@ test("U4 (defeito 1) a prontidão recebe as faltas da fonte única: o caso 3 da 
 
 test("G4 (defeito 1) o editor julga pela fonte única, com o mesmo pedido que manda ao publicar e o rascunho do mesmo leitor", () => {
   const cli = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");
-  const m = /const respostas = useMemo\(\s*\(\) =>\s*pendenciasParaPublicar\(\{([\s\S]*?)\}\),\s*\[property, availableFrom, rascunhoDasRespostas\],?\s*\);/.exec(cli);
+  const m = /const respostas = useMemo\(\s*\(\) =>\s*pendenciasParaPublicar\(\{([\s\S]*?)\}\),\s*\[property, availableFrom, rascunhoDasRespostas, rascunhoIlegivel\],?\s*\);/.exec(cli);
   assert.ok(m, "o editor chama pendenciasParaPublicar");
   assert.match(m![1], /jaPublicado: jaFoiPublicado\(property\)/);
   assert.match(m![1], /pedido: \{ ownershipType: property\.ownershipType, availableFrom: availableFrom \|\| undefined, utilitiesMode: property\.utilitiesMode, utilitiesEstimate: property\.utilitiesEstimate \}/);
@@ -512,14 +512,16 @@ test("G4 (defeito 1) o editor julga pela fonte única, com o mesmo pedido que ma
   assert.match(pr, /\.\.\.fatosDasRespostas\(respostas, jaFoiPublicado\(property\)\)/);
   // A página lê o rascunho pelo MESMO leitor da barreira.
   const pag = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/page.tsx");
-  assert.match(pag, /lerRascunhoDoDono\(supabase, id\)/);
+  // ORDEM-DUET-1907: o mesmo leitor, na forma que devolve o erro (a leitura que falha não vira "respondido").
+  assert.match(pag, /lerRascunhoDoDonoComErro\(supabase, id\)/);
   assert.match(pag, /rascunhoDasRespostas=\{/);
 });
 
 test("G5 (defeito 2) o updateProperty lê o rascunho UMA vez pelo leitor único, julga com ele e escreve as respostas na publicação", () => {
   const acoes = ler("src/lib/data/actions.ts");
   const up = acoes.slice(acoes.indexOf("export async function updateProperty("));
-  assert.match(up, /const rascunho = antes\?\.status === "draft" \? await lerRascunhoDoDono\(supabase, id\) : null;/);
+  // ORDEM-DUET-1907: o mesmo leitor, na forma que devolve o erro; a leitura que falha recusa (rascunhoIlegivel).
+  assert.match(up, /const leitura = antes\?\.status === "draft" \? await lerRascunhoDoDonoComErro\(supabase, id\) : \{ rascunho: null, erro: null \};\n\s*const rascunho = leitura\.rascunho;/);
   const chamada = /recusaDasRespostas\(\{([\s\S]*?)\}\);/.exec(up)![1];
   assert.match(chamada, /\n\s*rascunho,\n/);
   // A escrita da publicação leva as colunas das respostas aceites do rascunho, com o mesmo pedido e o mesmo rascunho.
@@ -622,7 +624,8 @@ test("U7 (fugitivo 4) a publicação grava a autorização de sublocação do ra
   const doEditor = colunasDasRespostasDoRascunho({ jaPublicado: false, pedido: { ownershipType: "subleased", subleaseAuthorized: false, availableFrom: null, utilitiesMode: "fixed", utilitiesEstimate: 0 }, rascunho: SUB });
   assert.equal(doEditor.sublease_authorized, true, "sublocado com autorização no rascunho → verdadeiro");
   // Sem a operação no pedido: as duas colunas da operação vêm do rascunho (com a autorização).
-  assert.deepEqual(colunasDasRespostasDoRascunho({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: SUB }), { ownership_type: "subleased", sublease_authorized: true });
+  const { ownership_type, sublease_authorized } = colunasDasRespostasDoRascunho({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: SUB });
+  assert.deepEqual({ ownership_type, sublease_authorized }, { ownership_type: "subleased", sublease_authorized: true });
   // Administrado, igual.
   assert.equal(colunasDasRespostasDoRascunho({ jaPublicado: false, pedido: { ownershipType: "managed", subleaseAuthorized: false }, rascunho: { ...SUB, ownershipType: "managed" } }).sublease_authorized, true);
   // Sublocado sem autorização no rascunho → falso.
