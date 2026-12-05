@@ -80,7 +80,7 @@ export function marcacaoDoAnuncio(siteUrl: string, p: Property, donoTeste: boole
     priceCurrency: "BRL",
     priceSpecification: { "@type": "UnitPriceSpecification", price: total, priceCurrency: "BRL", unitCode: "MON" },
     leaseLength: { "@type": "QuantitativeValue", minValue: p.minPeriodDays, maxValue: p.maxPeriodDays ?? MAXIMO_PADRAO_DIAS, unitCode: "DAY" },
-    itemOffered: { "@id": `${url}#imovel` },
+    itemOffered: { "@id": `${url}#oferta` },
   };
 
   const trilha: BreadcrumbList = {
