@@ -54,8 +54,9 @@ import { BlockCalendar } from "@/components/property/block-calendar";
 import { amenityKeysFromLabels, comodidadeValeParaTipo, comodidadesDoTipo } from "@/lib/amenities";
 import { PrivacidadeCampos } from "@/components/anuncio/privacidade-campos";
 import { PRIVACIDADE_VAZIA, tipoAcessoDaEntrada, type Privacidade } from "@/lib/anuncio/privacidade";
-import { avisoDoRascunho, fatosDasRespostas, jaFoiPublicado, pendenciasParaPublicar } from "@/lib/anuncio/nada-nasce-decidido";
-import { ANCORA_VIDEO_EDITOR, MIN_FOTOS, hrefParaMelhorar, prontidaoAnuncio, type FatosAnuncio } from "@/lib/anuncio/prontidao";
+import { avisoDoRascunho, jaFoiPublicado } from "@/lib/anuncio/nada-nasce-decidido";
+import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
+import { ANCORA_VIDEO_EDITOR, MIN_FOTOS, hrefParaMelhorar, type FatosAnuncio } from "@/lib/anuncio/prontidao";
 import { TERMO_IA_TEXTO, aceiteDoEditor, precisaAceitarTermo, textoTermoJaAceito } from "@/lib/anuncio/termo-ia";
 import { meuAceiteTermoIa } from "@/lib/data/termo-ia-actions";
 import { carregarLimitesNegociacao, gravarVideoArquivo, salvarLimitesNegociacao, updateProperty, type PropertyInput } from "@/lib/data/actions";
@@ -192,24 +193,13 @@ export function EditarImovelClient({
   const [publishing, setPublishing] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // ORDEM-DUET-1894: o que falta responder, pela MESMA função da barreira do servidor, com o MESMO pedido que o
-  // Publicar manda (as colunas e a data editada) e o rascunho lido pelo mesmo leitor — ecrã e servidor julgam igual.
-  const respostas = useMemo(
-    () =>
-      pendenciasParaPublicar({
-        jaPublicado: jaFoiPublicado(property),
-        pedido: { ownershipType: property.ownershipType, availableFrom: availableFrom || undefined, utilitiesMode: property.utilitiesMode, utilitiesEstimate: property.utilitiesEstimate },
-        rascunho: rascunhoDasRespostas,
-        rascunhoIlegivel,
-      }),
-    [property, availableFrom, rascunhoDasRespostas, rascunhoIlegivel],
-  );
-  // Prontidão ao vivo (fonte única: lib/anuncio/prontidao). Base = fatos do
-  // banco; por cima, o que a pessoa está editando agora.
+  // ORDEM-DUET-1894 / 1933: UMA chamada à função única (pendenciasParaPublicar) — ela julga o que falta responder pelo
+  // MESMO passo da barreira do servidor, com o MESMO pedido que o Publicar manda (as colunas e a data editada) e o
+  // rascunho lido pelo mesmo leitor — ecrã e servidor julgam igual.
   const comp = useMemo(
     () =>
-      prontidaoAnuncio({
-        ...fatosDasRespostas(respostas, jaFoiPublicado(property)),
+      pendenciasParaPublicar({
+        fatos: {
         enderecoOk: fatos?.enderecoOk ?? !!(property.neighborhood && property.city),
         detalhesOk: (Number(bathrooms) || 0) >= 1 && (Number(areaM2) || 0) > 0,
         periodoOk: (Number(minPeriod) || 0) > 0,
@@ -236,8 +226,15 @@ export function EditarImovelClient({
             : undefined,
         // E102-B: a mesma regra do servidor ("Não tem internet" fora do ar não publica).
         semInternet: property.status !== "active" && !temInternet(tipoInternetDoAnuncio(property.propertyType, { chacara })) ? true : undefined,
-      }),
-    [fatos, property, respostas, privacidade, bathrooms, areaM2, minPeriod, photos, title, monthlyPrice, description, videoArquivo, videoUrl, chegada.tipoEntrada, chacara, chacaraGravada?.pontoMarcado]
+        },
+        respostas: {
+          jaPublicado: jaFoiPublicado(property),
+          pedido: { ownershipType: property.ownershipType, availableFrom: availableFrom || undefined, utilitiesMode: property.utilitiesMode, utilitiesEstimate: property.utilitiesEstimate },
+          rascunho: rascunhoDasRespostas,
+          rascunhoIlegivel,
+        },
+      }).prontidao,
+    [fatos, property, availableFrom, rascunhoDasRespostas, rascunhoIlegivel, privacidade, bathrooms, areaM2, minPeriod, photos, title, monthlyPrice, description, videoArquivo, videoUrl, chegada.tipoEntrada, chacara, chacaraGravada?.pontoMarcado]
   );
   const [aceitouIa, setAceitouIa] = useState(false);
   // L2-B item 23: quem já aceitou a versão atual (servidor) não vê a caixa; o aceite conta como dado.

@@ -17,3 +17,19 @@ export function tipoDoQuadro(indice: number, total: number, noMosaico = true): T
   if (total < 5) return indice < total ? "coluna" : "miniatura";
   return indice <= 4 ? "pequena" : "miniatura"; // da 6ª em diante a foto não está no mosaico ("+N mais")
 }
+
+/**
+ * E1339: no carrossel do celular, quantas fotos à frente da visível se pedem já (antes de o deslize lá chegar).
+ * Com 2, a próxima já está pronta quando o dedo a traz, e a seguinte está a caminho; mais do que isso gastaria dados de
+ * quem só olha a capa.
+ */
+export const FOTOS_ADIANTE = 2;
+
+/** Os índices que o carrossel pede já: a anterior, a visível e as FOTOS_ADIANTE seguintes, dentro da lista. */
+export function fotosParaCarregarJa(ativo: number, total: number): number[] {
+  if (total <= 0) return [];
+  const a = Math.min(Math.max(ativo, 0), total - 1);
+  const out: number[] = [];
+  for (let i = Math.max(0, a - 1); i <= Math.min(total - 1, a + FOTOS_ADIANTE); i++) out.push(i);
+  return out;
+}
