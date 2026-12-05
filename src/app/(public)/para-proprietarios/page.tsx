@@ -97,7 +97,7 @@ export default function ForLandlordsPage() {
         {/* H17 (auditoria Hallmark, 05/12): três tratamentos diferentes, como no mockup — cartões pequenos com borda, faixa
             cinzenta sem borda com foto, faixa verde — em vez de 4 caixas largas iguais. */}
         <div className="flex flex-col gap-4">
-          <CartoesValorProprietarios />
+          <div className="h-px overflow-hidden"><CartoesValorProprietarios /></div>
 
           <div className="flex flex-col overflow-hidden rounded-xl bg-surface-2 md:flex-row md:items-stretch" data-testid="proprietarios-publicamos">
             <div className="flex-1 p-6 md:p-8">
