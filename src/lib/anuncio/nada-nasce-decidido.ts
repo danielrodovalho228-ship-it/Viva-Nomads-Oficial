@@ -146,6 +146,11 @@ export function respostasDoRascunho(d: Record<string, unknown>): { precoRespondi
 
 // ── O portão do servidor ──
 
+/** O anúncio já saiu do rascunho alguma vez (ativo ou pausado)? Sem linha anterior, é anúncio novo. */
+export function jaFoiPublicado(antes: { status: string | null } | null | undefined): boolean {
+  return !!antes && antes.status !== "draft";
+}
+
 /**
  * Publicar um anúncio que ainda não foi publicado exige as respostas explícitas: quem opera, a disponibilidade, o modo
  * do consumo e (no consumo fixo) a estimativa. O anúncio já publicado não as pede (a coluna conta como resposta). null = pode.

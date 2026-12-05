@@ -334,7 +334,7 @@ test("G2 (X4) a sugestão do consumo no Passo 8 diz os quartos REAIS do imóvel 
   const preco = elementoJsx(pagina, "EtapaPreco");
   assert.deepEqual(preco.match(/\bbedrooms=\{[^}]*\}/g), ["bedrooms={bedrooms}"]);
   assert.deepEqual(
-    preco.match(/\bsugestaoConsumo=\{.*\}$/m),
+    preco.match(/\bsugestaoConsumo=\{.*\}$/gm),
     ["sugestaoConsumo={consumoSugestaoAntiga ?? consumoSugerido(Number(bedrooms) || 1)}"],
   );
   // E o Passo 8 escreve o texto com esses quartos.

@@ -23,7 +23,7 @@ import { destinoPendencia } from "@/lib/anuncio/destino-pendencia";
 import { ligarMatriculaAoImovel, ligarQualificacaoAoImovel } from "@/lib/data/ligar-qualificacao";
 import { colunaVideoArquivo } from "@/lib/video-anuncio";
 import { caminhoDoDono, colunasDeOperacao, tipoDocParaGravar } from "@/lib/anuncio/operacao";
-import { aceitaSeguroParaGravar, garantiasAceitasParaGravar, recusaDasRespostas } from "@/lib/anuncio/nada-nasce-decidido";
+import { aceitaSeguroParaGravar, garantiasAceitasParaGravar, jaFoiPublicado, recusaDasRespostas } from "@/lib/anuncio/nada-nasce-decidido";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { cookies } from "next/headers";
@@ -1371,7 +1371,7 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
     // E1322: o anúncio que nunca foi publicado só publica com as respostas explícitas; o publicado (ativo ou pausado)
     // conta as colunas como resposta.
     const semRespostas = recusaDasRespostas({
-      jaPublicado: !!antes && antes.status !== "draft",
+      jaPublicado: jaFoiPublicado(antes),
       ownershipType: input.ownershipType,
       availableFrom: input.availableFrom,
       utilitiesMode: input.utilitiesMode,
