@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { DESTINO_PEDIR_AJUDA } from "@/lib/anuncio/pedir-ajuda";
 import Link from "next/link";
-import { Check, ArrowRight, MapPin } from "lucide-react";
+import { Check, ArrowRight, MapPin, FileText, ShieldCheck, Landmark, type LucideIcon } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { BrandImage } from "@/components/brand-image";
 import { BannerTopo } from "@/components/institucional/banner-topo";
@@ -23,6 +23,18 @@ import { AVISO_APROVACAO, PUBLICAMOS_PARA_VOCE_TEXTO } from "@/lib/ajuda-publica
 // VOCAB-A: a taxa de serviço vem da fonte única (lib/cobranca/regra.ts), nunca digitada à mão.
 // E805/078: a escada inteira e a linha das carteiras vêm da fonte única (FRASE_ESCADA_TAXAS).
 const TAXA_MAIOR = TAXA_MAIOR_TEXTO;
+
+/*
+  H17 (decisão do Gerente, 05/12, seguindo o mockup publico-proprietarios de 24/10): a fileira de 4 cartões de valor, com os
+  textos do mockup. O da identidade diz o estado verdadeiro do produto (ainda não existe), sem texto que afirme um perfil
+  já validado. O dos pedidos mantém a porta do E718 (/dashboard/pedidos-cidade).
+*/
+const CARTOES_VALOR: { id: string; icone: LucideIcon; titulo: string; texto?: string }[] = [
+  { id: "pedidos", icone: MapPin, titulo: "Pedidos de moradia da sua cidade chegam até você", texto: "Receba solicitações compatíveis perto do seu imóvel" },
+  { id: "contrato", icone: FileText, titulo: "Contrato digital e recibos automáticos", texto: "Assine e envie tudo digitalmente, sem burocracia" },
+  { id: "identidade", icone: ShieldCheck, titulo: "Identidade verificada — em breve" },
+  { id: "recebe", icone: Landmark, titulo: "Você recebe direto, sem a Viva segurar o pagamento", texto: "Transferência direto para sua conta, de forma segura" },
+];
 
 export const metadata: Metadata = {
   alternates: { canonical: "/para-proprietarios" },
@@ -91,24 +103,33 @@ export default function ForLandlordsPage() {
       {/* E718 (mockup publico-proprietarios): os três blocos que faltavam — pedidos da cidade, "Publicamos para você" e o simulador.
           Decisão do Daniel (08/11): completar. Texto só do que o produto faz; nenhum valor de exemplo (o simulador começa vazio, E294). */}
       <section className="container-page pt-12" data-testid="proprietarios-blocos-mockup">
+        {/* H17 (auditoria Hallmark, 05/12): três tratamentos diferentes, como no mockup — cartões pequenos com borda, faixa
+            cinzenta sem borda com foto, faixa verde — em vez de 4 caixas largas iguais. */}
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-4 rounded-xl border border-line bg-white p-6 sm:flex-row sm:items-center sm:justify-between" data-testid="proprietarios-pedidos-cidade">
-            <div className="flex items-start gap-4">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sage-100 text-forest">
-                <MapPin className="h-5 w-5" aria-hidden />
-              </span>
-              <div>
-                <h2 className="font-title text-lg font-semibold text-ink sm:text-2xl">Pedidos de moradia da sua cidade chegam até você</h2>
-                <p className="mt-1 text-base text-muted">Veja os pedidos de quem procura moradia perto do seu imóvel e responda pela plataforma.</p>
-              </div>
-            </div>
-            <ButtonLink href="/dashboard/pedidos-cidade" variant="secondary" size="lg" className="w-full sm:w-auto" data-testid="proprietarios-ver-pedidos">
-              Ver pedidos da cidade
-            </ButtonLink>
-          </div>
+          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="proprietarios-cartoes-valor">
+            {CARTOES_VALOR.map((c) => {
+              const Icone = c.icone;
+              return (
+                <li key={c.id} className="flex gap-4 rounded-xl border border-line bg-white p-6 sm:flex-col" data-testid={`proprietarios-valor-${c.id}`}>
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sage-100 text-forest">
+                    <Icone className="h-5 w-5" aria-hidden />
+                  </span>
+                  <div className="flex flex-1 flex-col">
+                    <h2 className="font-title text-lg font-semibold text-forest">{c.titulo}</h2>
+                    {c.texto && <p className="mt-1 text-base text-muted">{c.texto}</p>}
+                    {c.id === "pedidos" && (
+                      <Link href="/dashboard/pedidos-cidade" className="alvo-toque mt-auto inline-flex items-center gap-1 pt-3 font-medium text-forest underline-offset-2 hover:underline" data-testid="proprietarios-ver-pedidos">
+                        Ver pedidos da cidade <ArrowRight className="h-4 w-4" aria-hidden />
+                      </Link>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
 
-          <div className="flex flex-col gap-4 overflow-hidden rounded-xl border border-line bg-surface-2 sm:flex-row sm:items-center" data-testid="proprietarios-publicamos">
-            <div className="flex-1 p-6">
+          <div className="flex flex-col overflow-hidden rounded-xl bg-surface-2 md:flex-row md:items-stretch" data-testid="proprietarios-publicamos">
+            <div className="flex-1 p-6 md:p-8">
               <span className="inline-flex rounded-full bg-sage-100 px-3 py-1 text-xs font-semibold text-forest">Serviço</span>
               <h2 className="mt-3 font-title text-lg font-semibold text-ink sm:text-2xl">Publicamos para você</h2>
               {/* E806: a ação (colar o link do anúncio em outro site, ou texto e fotos) e o efeito (a equipe monta o rascunho). */}
@@ -119,8 +140,17 @@ export default function ForLandlordsPage() {
                 Pedir ajuda para publicar
               </ButtonLink>
             </div>
-            {/* Frente 3 (t112): sem foto — a única que havia era a do passo "Anuncie de graça" desta mesma página, e a regra das
-                imagens únicas (ordens 19b8abf5/de7b27fd) proíbe repetir. Foto própria para este bloco: pedido em aberto no PR. */}
+            {/* H17: foto de imóvel mobiliado da biblioteca (nada de fotógrafo: o E718 tirou a promessa de fotos profissionais).
+                No celular fica sem foto, como no mockup. */}
+            <div className="relative hidden md:block md:w-2/5" data-testid="proprietarios-publicamos-foto">
+              <BrandImage
+                src="/images/imoveis/placeholder-imovel-sala.webp"
+                alt="Sala de um imóvel mobiliado, com sofá, cozinha aberta e um canto de trabalho"
+                rounded="rounded-none"
+                sizes="(max-width: 768px) 0px, 40vw"
+                className="h-full min-h-56 w-full"
+              />
+            </div>
           </div>
 
           <div className="flex flex-col gap-4 rounded-xl bg-forest p-6 text-white sm:flex-row sm:items-center sm:justify-between" data-testid="proprietarios-simulador">
@@ -137,15 +167,14 @@ export default function ForLandlordsPage() {
         </div>
       </section>
 
-      {/* Quanto custa, em reais, contra o Airbnb (versão curta; a completa fica em /precos). */}
-      <section className="container-page pt-12">
-        <div className="mx-auto max-w-2xl">
-          <ComparativoPrecos variante="curto" />
-        </div>
+      {/* Quanto custa, em reais, contra o Airbnb (versão curta; a completa fica em /precos).
+          H17: sai da sequência de caixas — depois do simulador, em largura total e sem moldura; o conteúdo não muda. */}
+      <section className="container-page section-y" data-testid="proprietarios-quanto-paga">
+        <ComparativoPrecos variante="curto" semMoldura />
       </section>
 
       {/* Como funciona para o proprietário — fluxo com imagens. */}
-      <section className="bg-surface-2 section-y mt-12" data-testid="proprietarios-fluxo">
+      <section className="bg-surface-2 section-y" data-testid="proprietarios-fluxo">
         <div className="container-page">
           <h2 className="text-center font-title text-2xl font-semibold text-ink">Do anúncio às chaves, em 3 passos</h2>
           <ol className="mt-12 grid gap-6 md:grid-cols-3">

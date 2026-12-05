@@ -34,7 +34,10 @@ test("proprietários (3–6): passo 1, custos, caução e 'trabalho chato', à l
   assert.doesNotMatch(prop, /reduz os maiores custos/);
   assert.equal((prop.match(/<Benefit id=/g) ?? []).length, 4, "os quatro blocos de custos ficam");
   assert.ok(prop.includes("text={`Caução documentada. ${CAUCAO_FRASE} ${CAUCAO_REGRA_PUBLICA} A plataforma organiza e documenta; não é a garantidora.`}"));
-  assert.doesNotMatch(prop, /Outras modalidades de garantia locatícia|em breve/);
+  // ASSERÇÃO ALTERADA (H17, decisão do Gerente, 05/12): o cartão de valor "Identidade verificada — em breve" do mockup
+  // publico-proprietarios é a única exceção, PENDENTE da confirmação do coordenador; se ele mantiver o corte de 04/12, o
+  // cartão perde o "em breve" e esta exceção sai antes do merge. Nenhum outro "em breve" na página.
+  assert.doesNotMatch(prop.replace('titulo: "Identidade verificada — em breve"', ""), /Outras modalidades de garantia locatícia|em breve/);
   const lista = prop.slice(prop.indexOf("A plataforma cuida do trabalho chato"), prop.indexOf("].map((item)"));
   assert.deepEqual(
     [...lista.matchAll(/"([^"]+)",/g)].map((m) => m[1]),
