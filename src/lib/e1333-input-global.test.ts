@@ -532,3 +532,31 @@ test("I14b o analisador do sujeito: apanha as formas do campo e deixa passar o q
   ];
   for (const css of passa) assert.deepEqual(regrasDoCampo(css), [], `não devia apanhar: ${css}`);
 });
+
+/* I14c (ORDEM-DUET-1973, família E4 da mordida) — um sujeito universal (*) ou feito só de pseudo-classes (:first-child,
+   :is(*)) também apanha o campo: conta como o próprio campo. Ficam de fora :root e :host (nunca são um campo), um sujeito
+   só de pseudo-elemento (::selection) e um :is()/:where() que só lista o que não é campo. */
+test("I14c sujeito universal ou só de pseudo-classe conta como o campo (as quatro formas E4); :root, ::selection e :is(.y) passam", () => {
+  const apanha = [
+    ".campo *{padding:0}", // E4: o universal dentro do campo
+    ".campo > :first-child{height:2rem}", // E4: o primeiro filho do campo
+    "form *{border:0}", // E4: o universal dentro do formulário
+    ":is(*){font-size:12px}", // E4: o is com universal
+    "*{outline:none}",
+    "form :focus{box-shadow:none}",
+    ".campo{& *{padding:2px}}",
+    ":where(*, .y){background:red}",
+    "*::placeholder{font-size:10px}",
+  ];
+  for (const css of apanha) assert.ok(regrasDoCampo(css).length > 0, `devia apanhar: ${css}`);
+  const passa = [
+    ":root{font-family:sans-serif}",
+    ":host{font-size:16px}",
+    "::selection{background:yellow}",
+    ":is(.y){padding:0}",
+    ".x:hover{padding:0}",
+    "*{box-sizing:border-box}",
+    ".campo > :first-child{width:100%}",
+  ];
+  for (const css of passa) assert.deepEqual(regrasDoCampo(css), [], `não devia apanhar: ${css}`);
+});
