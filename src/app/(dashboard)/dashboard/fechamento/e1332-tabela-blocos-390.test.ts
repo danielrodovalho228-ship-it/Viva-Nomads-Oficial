@@ -46,3 +46,20 @@ test("T4 as quatro colunas e as contas continuam as mesmas", () => {
   for (const v of ["formatBRL(b.valor)", "formatBRL(b.caucao)", "formatBRL(b.desembolso)", "formatBRL(VALOR_ESTADIA)", "formatBRL(CAUCAO_50)", "formatBRL(VALOR_ESTADIA + CAUCAO_50)"]) assert.ok(t.includes(v), v);
   assert.ok(t.includes("data-testid={`garantia-bloco-${b.numero}`}"));
 });
+
+/** E1334 (ORDEM-DUET-1899): a linha do cadeado, logo abaixo da tabela, no mesmo cartão. */
+function linhaDoCadeado(): string {
+  const i = FONTE.indexOf("<strong>conta poupança</strong>");
+  assert.ok(i > 0, "a linha do cadeado existe");
+  const ini = FONTE.lastIndexOf("<p", i);
+  return FONTE.slice(ini, FONTE.indexOf("</p>", i) + 4);
+}
+
+test("T5 (E1334) a linha do cadeado é um parágrafo normal em largura cheia: não é flex, o texto não vira colunas", () => {
+  const l = linhaDoCadeado();
+  const p = /^<p className="([^"]*)"/.exec(l);
+  assert.ok(p, "o parágrafo tem classe de texto simples");
+  assert.doesNotMatch(p![1], /\b(flex|inline-flex|grid|columns-)/, "o parágrafo não é flex nem grelha: cada <strong> não vira coluna");
+  assert.match(l, /<Lock className="[^"]*\binline\b[^"]*"/, "o cadeado corre com o texto, na primeira linha");
+  for (const t of ["conta poupança", "instituição emissora", "nunca recebe nem retém o valor", "caução comprovada"]) assert.ok(l.includes(t), t);
+});
