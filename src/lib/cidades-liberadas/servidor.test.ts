@@ -47,7 +47,10 @@ test("createProperty e updateProperty barram cidade fechada no servidor, antes d
   assert.ok(criar.indexOf("cidadeFechada(") < criar.indexOf('.from("properties")\n    .insert('));
   const editar = src.slice(src.indexOf("export async function updateProperty"), src.indexOf("export async function toggleFavorite"));
   assert.ok(editar.indexOf("cidadeFechada(") > 0);
-  assert.ok(editar.indexOf("cidadeFechada(") < editar.indexOf('status: "active", draft_data: null'));
+  // ORDEM-DUET-1894: a escrita da publicação passou a várias linhas (leva as respostas do rascunho).
+  const publica = editar.search(/status: "active",\s*draft_data: null/);
+  assert.ok(publica > 0);
+  assert.ok(editar.indexOf("cidadeFechada(") < publica);
 });
 
 test("migração 0159: leitura pública, escrita admin, seed só Uberlândia, e produção registra a versão", () => {

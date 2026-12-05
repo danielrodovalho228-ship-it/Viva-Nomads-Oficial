@@ -23,6 +23,8 @@ import { destinoPendencia } from "@/lib/anuncio/destino-pendencia";
 import { ligarMatriculaAoImovel, ligarQualificacaoAoImovel } from "@/lib/data/ligar-qualificacao";
 import { colunaVideoArquivo } from "@/lib/video-anuncio";
 import { caminhoDoDono, colunasDeOperacao, tipoDocParaGravar } from "@/lib/anuncio/operacao";
+import { aceitaSeguroParaGravar, colunasDasRespostasDoRascunho, garantiasAceitasParaGravar, jaFoiPublicado, recusaDasRespostas } from "@/lib/anuncio/nada-nasce-decidido";
+import { lerRascunhoDoDono, lerRascunhoDoDonoComErro } from "@/lib/anuncio/rascunho-do-dono";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { cookies } from "next/headers";
@@ -474,12 +476,12 @@ async function qualificacaoDoImovel(
   return estadoDocumentos((data ?? []) as LinhaQualificacaoDoc[]);
 }
 
-/** E593: o CEP válido do rascunho (draft_data.cep), lido pelo servidor antes de publicar; null se não houver. */
-async function cepDoRascunhoDoImovel(id: string): Promise<string | null> {
-  const admin = createAdminClient();
-  if (!admin) return null;
-  const { data } = await admin.from("properties").select("draft_data").eq("id", id).maybeSingle(); // consistency-ignore: E593 — só o servidor lê o CEP do PRÓPRIO rascunho (updateProperty já conferiu o dono); nunca vai à resposta
-  const d = ((data as { draft_data: Record<string, unknown> | null } | null)?.draft_data ?? {}) as Record<string, unknown>;
+/**
+ * E593: o CEP válido do rascunho (draft_data.cep), lido antes de publicar; null se não houver. ORDEM-DUET-1894: pelo
+ * leitor único do rascunho (lerRascunhoDoDono — a RPC que só entrega o draft_data ao dono).
+ */
+async function cepDoRascunhoDoImovel(supabase: Parameters<typeof lerRascunhoDoDono>[0], id: string): Promise<string | null> {
+  const d = (await lerRascunhoDoDono(supabase, id)) ?? {};
   return cepValido(typeof d.cep === "string" ? d.cep : null);
 }
 
@@ -501,7 +503,8 @@ export interface PropertyInput {
   tagHomeOffice?: boolean;
   tagWorkLocated?: boolean;
   tagCondoApproved?: boolean;
-  ownershipType?: "own" | "subleased" | "managed";
+  /** E1322: null = o dono ainda não respondeu quem opera (a resposta vive no rascunho; publicar exige a resposta). */
+  ownershipType?: "own" | "subleased" | "managed" | null;
   subleaseAuthorized?: boolean;
   subleaseDocUrl?: string;
   /** Administrado: "contrato_gestao" ou "procuracao" (0234). */
@@ -842,6 +845,15 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
     }
     const fechada = await cidadeFechada(supabase, user.id, input.city);
     if (fechada) return { ok: false, error: `${fechada} Você pode salvar como rascunho.` };
+    // E1322: o anúncio novo publica só com as respostas explícitas (quem opera, quando fica livre, consumo).
+    const semRespostas = recusaDasRespostas({
+      jaPublicado: false,
+      ownershipType: input.ownershipType,
+      availableFrom: input.availableFrom,
+      utilitiesMode: input.utilitiesMode,
+      utilitiesEstimate: input.utilitiesEstimate,
+    });
+    if (semRespostas) return { ok: false, error: `${semRespostas} Você pode salvar como rascunho.` };
   }
 
   // Portão anti-fraude NO SERVIDOR (item 1): publicar (status active) exige a
@@ -901,8 +913,9 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
       utilities_mode: input.utilitiesMode ?? "fixed",
       utilities_estimate: input.utilitiesEstimate ?? 0,
       issues_invoice: input.issuesInvoice ?? false,
-      accepts_insurance: input.acceptsInsurance ?? false,
-      garantias_aceitas: input.garantiasAceitas ?? [],
+      // E1322: a caução é a regra (caucao_avista sempre, pelo servidor); o seguro-fiança só com a flag do garantidor.
+      accepts_insurance: aceitaSeguroParaGravar(input.acceptsInsurance),
+      garantias_aceitas: garantiasAceitasParaGravar(input.garantiasAceitas),
       prep_fee: input.prepFee ?? 0,
       video_url: linkVideo,
       ...colunaVideoArquivo(input.videoArquivo, user.id),
@@ -1206,8 +1219,9 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
       utilities_mode: input.utilitiesMode ?? "fixed",
       utilities_estimate: input.utilitiesEstimate ?? 0,
       issues_invoice: input.issuesInvoice ?? false,
-      accepts_insurance: input.acceptsInsurance ?? false,
-      garantias_aceitas: input.garantiasAceitas ?? [],
+      // E1322: a caução é a regra (caucao_avista sempre, pelo servidor); o seguro-fiança só com a flag do garantidor.
+      accepts_insurance: aceitaSeguroParaGravar(input.acceptsInsurance),
+      garantias_aceitas: garantiasAceitasParaGravar(input.garantiasAceitas),
       prep_fee: input.prepFee ?? 0,
       video_url: linkVideo,
       ...colunaVideoArquivo(input.videoArquivo, user.id),
@@ -1355,6 +1369,24 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
       const fechada = await cidadeFechada(supabase, user.id, input.city);
       if (fechada) return { ok: false, id, error: `${fechada} Suas alterações foram salvas como rascunho.` };
     }
+    // E1322: o anúncio que nunca foi publicado só publica com as respostas explícitas; o publicado (ativo ou pausado)
+    // conta as colunas como resposta. ORDEM-DUET-1881: no rascunho, as respostas do draft_data contam (o passo a passo
+    // só as grava ali, e o editor e a prontidão leem-nas de lá) — ecrã e servidor julgam os mesmos dados.
+    // ORDEM-DUET-1894: o rascunho lê-se UMA vez, pelo leitor único (o mesmo do editor); a barreira julga com ele e a
+    // publicação escreve nas colunas as respostas que aceitou dele (colunasDasRespostasDoRascunho).
+    // ORDEM-DUET-1907: a leitura que falha não publica às cegas (julgando só pelo pedido) — a barreira recusa.
+    const leitura = antes?.status === "draft" ? await lerRascunhoDoDonoComErro(supabase, id) : { rascunho: null, erro: null };
+    const rascunho = leitura.rascunho;
+    const semRespostas = recusaDasRespostas({
+      jaPublicado: jaFoiPublicado(antes),
+      ownershipType: input.ownershipType,
+      availableFrom: input.availableFrom,
+      utilitiesMode: input.utilitiesMode,
+      utilitiesEstimate: input.utilitiesEstimate,
+      rascunho,
+      rascunhoIlegivel: !!leitura.erro,
+    });
+    if (semRespostas) return { ok: false, id, error: `${semRespostas} Suas alterações foram salvas.` };
     const falta = await faltaParaPublicar(supabase, user.id, id);
     if (falta) return { ok: false, id, error: `${falta} Suas alterações foram salvas.` };
     if (antes?.status !== "active") {
@@ -1363,10 +1395,15 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
     }
     // E593: o CEP do rascunho mora no draft_data, que é zerado aqui — ele vai para cep_proximidades (coluna privada da
     // 0238), senão o editor do anúncio publicado chama as proximidades sem CEP.
-    const cepDoRascunho = await cepDoRascunhoDoImovel(id);
+    const cepDoRascunho = await cepDoRascunhoDoImovel(supabase, id);
     const { error: pubErr } = await supabase
       .from("properties")
-      .update({ status: "active", draft_data: null, ...(cepDoRascunho ? { cep_proximidades: cepDoRascunho } : {}) })
+      .update({
+        status: "active",
+        draft_data: null,
+        ...(cepDoRascunho ? { cep_proximidades: cepDoRascunho } : {}),
+        ...colunasDasRespostasDoRascunho({ jaPublicado: jaFoiPublicado(antes), pedido: input, rascunho }),
+      })
       .eq("id", id)
       .eq("owner_id", user.id);
     if (pubErr) return { ok: false, id, error: erroBancoPT(pubErr) };

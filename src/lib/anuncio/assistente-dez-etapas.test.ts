@@ -74,7 +74,8 @@ test("conferência: anúncio pronto → as 7 linhas do mockup feitas e pode publ
 });
 
 test("conferência: o que falta aparece na etapa certa, com o texto da prontidão", () => {
-  const p = prontidaoAnuncio({ ...FATOS_OK, fotos: 5, garantiaOk: false, internetOk: false, tipoEntradaOk: false, qualificacaoOk: false });
+  // E1322: a garantia é a regra (sempre cumprida); a falta do Passo 8 aqui é o preço.
+  const p = prontidaoAnuncio({ ...FATOS_OK, fotos: 5, preco: 0, internetOk: false, tipoEntradaOk: false, qualificacaoOk: false });
   const c = conferenciaAssistente(p);
   const por = Object.fromEntries(c.itens.map((i) => [i.id, i]));
   assert.equal(c.podePublicar, false);

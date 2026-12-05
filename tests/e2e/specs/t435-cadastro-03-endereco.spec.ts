@@ -2,6 +2,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { abrirSecoesPasso10 } from "../fixtures/cadastro";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /**
  * T435 — Cadastro 03: Endereço (mockup cadastro-imovel-03). 390 e 1280, com prints.
@@ -53,6 +54,13 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
           garantias: { caucao: true },
           privacidade: { semCamerasInterior: true, camerasExternas: false, tipoAcesso: "chave", senhaTrocadaEstadia: false },
           ownershipType: "own",
+          // E1322 (ORDEM-DUET-1866): as respostas que um dono real dá — quem opera, o consumo (modo e estimativa pelo
+          // número de quartos) e a data em que o imóvel fica livre.
+          operacaoRespondida: true,
+          utilitiesMode: "fixed",
+          utilitiesEstimate: 150,
+          modoConsumoRespondido: true,
+          availableFrom: emDiasBR(0),
           subleaseAuthorized: false,
           photos: fotos,
           iaAnalisadas: fotos.map((f) => f.url),

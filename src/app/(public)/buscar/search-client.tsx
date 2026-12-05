@@ -34,7 +34,8 @@ import { PROPERTY_TYPES } from "@/lib/amenities";
 import { registrarEvento } from "@/lib/eventos/registrar";
 import { ConviteCidade } from "@/components/cidades/convite-cidade";
 import { chaveCidade } from "@/lib/cidades";
-import { FAIXAS, GARANTIAS_FAIXA, GARANTIAS_PUBLICAS, CAUCAO_PARCELADA_UI } from "@/lib/faixas";
+import { FAIXAS } from "@/lib/faixas";
+import { garantiasDoFiltroPublico } from "@/lib/anuncio/nada-nasce-decidido";
 import { FolhaFiltros } from "@/components/busca/painel-filtros-celular";
 import { medicoesDaBusca, secaoInternetVisivel, velocidadesDaBusca } from "@/lib/busca/facetas";
 import { cumpreGarantiaMinima } from "@/lib/busca/garantia-minima";
@@ -64,9 +65,10 @@ import { destinoDaUrl, destinoNaUrl, type EstadoDestino } from "@/lib/busca/dest
 import { foraDoTempoPelaReta, type ModoRota } from "@/lib/rotas/tempo";
 import { sincronizarUrlDaBusca } from "@/lib/navegacao/url-da-busca";
 
-// Filtro de garantia exibido na busca pública: caução unificada + seguro-fiança
-// (a modalidade parcelada fica fora da UI até o parecer — B1). Religa com a flag.
-const GARANTIAS_FILTRO = CAUCAO_PARCELADA_UI ? GARANTIAS_FAIXA : GARANTIAS_PUBLICAS;
+// Filtro de garantia exibido na busca pública: caução unificada + seguro-fiança. E1322: a caução parcelada saiu (o
+// fechamento regista a forma, mas nenhuma cobrança a cumpre) — já não há flag que a religue. ORDEM-DUET-1866: o
+// seguro-fiança só aparece com a flag do garantidor ligada (a regra do E1317).
+const GARANTIAS_FILTRO = garantiasDoFiltroPublico();
 
 /** Raio (km) padrão ao redor de um endereço geocodificado. */
 const DEFAULT_RADIUS_KM = 10;
@@ -218,7 +220,7 @@ export function SearchClient({
     // E574: "Emite nota fiscal" = dono PJ/MEI que declarou emitir nota da locação (PF gera recibo, nunca entra).
     if (on("nota")) setInvoiceOnly(true);
     // E43 (Adendo 3): o atalho antigo `?seguro=1` vira a garantia "Seguro-fiança" — a mesma migração das buscas salvas.
-    if (!gar && seguroDaUrlLegada(gar, sp.get("seguro"))) setGarantia("seguro_fianca");
+    if (!gar && GARANTIAS_FILTRO.some((g) => g.key === "seguro_fianca") && seguroDaUrlLegada(gar, sp.get("seguro"))) setGarantia("seguro_fianca");
     if (on("gestor")) setOperatedOnly(true);
     if (on("negocia")) setNegociaOnly(true);
     if (on("silencioso")) setSilenciosoOnly(true);

@@ -43,8 +43,9 @@ test("E614: resolver um item condicional SOBE o número (conta como feito, não 
   const comConforto = prontidaoAnuncio({ ...base(), internetOk: true, privacidadeOk: true, tipoEntradaOk: true, confortoFaltam: 0 }).pct;
   assert.ok(antes < comInternet && comInternet < comPrivacidade && comPrivacidade < comEntrada && comEntrada < comConforto, `${antes} ${comInternet} ${comPrivacidade} ${comEntrada} ${comConforto}`);
   // mesmo denominador: 13 itens aplicáveis (9 + qualificação + entrada + internet + privacidade + conforto = 14)
-  assert.equal(antes, Math.round((3 / 14) * 100)); // endereço, detalhes, fotos
-  assert.equal(comConforto, Math.round((7 / 14) * 100));
+  // E1322: a garantia é a regra — sempre cumprida (antes: 3/14 e 7/14).
+  assert.equal(antes, Math.round((4 / 14) * 100)); // endereço, detalhes, fotos, garantia
+  assert.equal(comConforto, Math.round((8 / 14) * 100));
 });
 
 test("E614: tudo feito segue 100%; o portão (podePublicar/faltam) não muda", () => {
