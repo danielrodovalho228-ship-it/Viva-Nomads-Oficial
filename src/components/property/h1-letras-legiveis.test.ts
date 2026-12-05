@@ -100,17 +100,25 @@ function tamanhoEmPx(expr: string): number | null {
 }
 const abaixoDoPiso = (expr: string) => { const v = tamanhoEmPx(expr); return v === null || v < 12 - 1e-9; };
 
+const TIPOS_QUE_NAO_SAO_TAMANHO = new Set(["color", "family-name"]);
 /** Devolve cada tamanho de letra abaixo de 12 px (ou que não se pode verificar) escrito em forma de classe ou estilo. */
 function pequenos(src: string): string[] {
   const achados: string[] = [];
-  // text-[…]: só quando o valor é um tamanho (tem número com unidade, função de cálculo, length: ou palavra de tamanho);
-  // text-[#fff] e text-[var(--cor)] são cor.
-  for (const m of src.matchAll(/(?<![\w-])text-\[(length:)?([^\]]+)\]/g)) {
-    const v = m[2];
-    const ehTamanho = !!m[1] || /\d(?:px|rem|em|pt|pc|cm|mm|in|q|ex|ch|lh|rlh|vw|vh|vi|vb|vmin|vmax|[sld]v[hwib]|cq[whib]|cqmin|cqmax)\b|\d%|\b(?:calc|min|max|clamp)\(|^(?:x{1,2}-small|small|smaller)$/.test(v);
+  // Re-mordida (05/12): os prefixos de tipo que o Tailwind aceita dentro do valor arbitrário (text-[length:…],
+  // text-[absolute-size:…], text-[relative-size:…], text-[percentage:…], text-[number:…]…) são reconhecidos, e o valor que
+  // segue ao prefixo é julgado pelas mesmas regras. Só color: e family-name: (cor e fonte) não são tamanho; um prefixo
+  // desconhecido conta como tamanho (leitura conservadora). Sem prefixo, text-[…] é tamanho quando o valor tem número
+  // com unidade, função de cálculo ou palavra de tamanho; text-[#fff] e text-[var(--cor)] são cor.
+  for (const m of src.matchAll(/(?<![\w-])text-\[(?:([a-z][a-z-]*):)?([^\]]+)\]/g)) {
+    const [, tipo, v] = m;
+    if (tipo && TIPOS_QUE_NAO_SAO_TAMANHO.has(tipo)) continue;
+    if (tipo === "number" || tipo === "integer") { if (!(Number(v) >= 12)) achados.push(m[0]); continue; }
+    const ehTamanho = !!tipo || /\d(?:px|rem|em|pt|pc|cm|mm|in|q|ex|ch|lh|rlh|vw|vh|vi|vb|vmin|vmax|[sld]v[hwib]|cq[whib]|cqmin|cqmax)\b|\d%|\b(?:calc|min|max|clamp)\(|^(?:x{1,3}-(?:small|large)|small|smaller|medium|large|larger)$/.test(v);
     if (ehTamanho && abaixoDoPiso(v)) achados.push(m[0]);
   }
-  for (const m of src.matchAll(/(?<![\w-])text-\(length:[^)]*\)/g)) achados.push(m[0]);
+  // A forma com variável entre parênteses e prefixo de tipo (text-(length:--x), text-(absolute-size:--x)…) não se pode
+  // verificar; text-(--x) e text-(color:--x) são cor.
+  for (const m of src.matchAll(/(?<![\w-])text-\(([a-z][a-z-]*):--[\w-]+\)/g)) if (!TIPOS_QUE_NAO_SAO_TAMANHO.has(m[1])) achados.push(m[0]);
   for (const m of src.matchAll(/\[font-size:([^\]]+)\]/g)) if (abaixoDoPiso(m[1])) achados.push(m[0]);
   for (const m of src.matchAll(/fontSize\s*:\s*(["'\x60])((?:(?!\1).)*)\1/g)) if (abaixoDoPiso(m[2])) achados.push(m[0]);
   for (const m of src.matchAll(/fontSize\s*:\s*(\d*\.?\d+)\s*[,}\s]/g)) if (Number(m[1]) < 12) achados.push(m[0]);
@@ -138,9 +146,9 @@ function resolver(de: string, spec: string): string | null {
   else if (spec.startsWith(".")) base = new URL(spec, new URL(de, RAIZ)).pathname.slice(RAIZ.pathname.length);
   else return null;
   base = decodeURIComponent(base);
-  for (const ext of ["", ".tsx", ".ts", "/index.tsx", "/index.ts"]) {
+  for (const ext of ["", ".tsx", ".ts", ".jsx", ".js", ".mjs", "/index.tsx", "/index.ts", "/index.jsx", "/index.js"]) {
     const f = base + ext;
-    if (/\.(tsx?|css)$/.test(f) && existsSync(new URL(f, RAIZ))) return f;
+    if (/\.(tsx?|jsx?|mjs|css)$/.test(f) && existsSync(new URL(f, RAIZ))) return f;
   }
   return null;
 }
@@ -153,7 +161,7 @@ function ambito(): string[] {
     const src = readFileSync(new URL(f, RAIZ), "utf8");
     for (const m of src.matchAll(/(?:\bfrom|\bimport|\brequire)\s*\(?\s*["']([^"']+)["']/g)) {
       const r = resolver(f, m[1]);
-      if (r && !/\.test\.tsx?$/.test(r) && !vistos.has(r)) { vistos.add(r); fila.push(r); }
+      if (r && !/\.test\.[jt]sx?$/.test(r) && !vistos.has(r)) { vistos.add(r); fila.push(r); }
     }
   }
   return [...vistos].sort();
@@ -195,6 +203,8 @@ function escalasReduzidas(src: string, comCss = true): string[] {
 /** font-size em CSS ou estilo em texto (font-size: 11px, calc(…), 0.9em…), para os componentes e a rota. */
 function pequenosCss(src: string): string[] {
   const achados: string[] = [];
+  // As classes escritas no CSS por @apply (text-[length:…], scale-90…) são julgadas como as dos componentes.
+  for (const m of src.matchAll(/@apply\s+([^;}]+)/g)) achados.push(...pequenos(m[1]).map((a) => `@apply ${a}`), ...escalasReduzidas(m[1], false).map((a) => `@apply ${a}`));
   for (const m of src.matchAll(/font-size\s*:\s*([^;"'`}\n]+)/gi)) if (!/^\s*(inherit|initial|unset|revert|revert-layer|100%|1em|larger)\s*$/i.test(m[1]) && abaixoDoPiso(m[1])) achados.push(m[0].trim());
   return achados;
 }
@@ -256,7 +266,7 @@ test("nenhuma letra abaixo de 12 px e nenhuma escala reduzida em nenhum ficheiro
     "src/components/property/price-card.tsx", "src/components/ui/badge.tsx", "src/components/confianca/selo-vinculo.tsx", "src/components/confianca/selo-linkedin.tsx",
     "src/components/property-gallery.tsx", "src/components/property-card.tsx", "src/components/favorite-button.tsx", "src/components/share-button.tsx"])
     assert.ok(ficheiros.includes(f), `fora do âmbito: ${f}`);
-  const achados = ficheiros.filter((f) => /\.tsx?$/.test(f)).flatMap((f) => {
+  const achados = ficheiros.filter((f) => /\.(tsx?|jsx?|mjs)$/.test(f)).flatMap((f) => {
     const src = fonteSemComentarios(readFileSync(new URL(f, RAIZ), "utf8"));
     const css = ehComponente(f);
     return [...pequenos(src), ...(css ? pequenosCss(src) : []), ...escalasReduzidas(src, css)].map((a) => `${f}: ${a}`);
@@ -298,14 +308,19 @@ test("o detector apanha tudo abaixo de 12 px (px, rem, em, variantes, estilo em 
     "text-[calc(0.75rem-1px)]", "text-[calc(0.75rem_-_1px)]", "[font-size:calc(0.75rem-1px)]", "style={{ fontSize: \"calc(0.75rem - 1px)\" }}",
     "text-[calc(1rem*0.7)]", "text-[calc(14px/1.25)]", "text-[0.9em]", "text-[length:0.95em]", "[font-size:0.9em]", "style={{ fontSize: \"0.9em\" }}",
     "text-[90%]", "text-[min(1rem,0.7rem)]", "text-[clamp(0.7rem,2vw,1rem)]", "text-[max(0.5rem,0.6rem)]", "text-[2vw]", "text-[length:var(--t)]",
-    "text-(length:--t)", "text-[calc(1em-1px)]", "text-[x-small]", "text-[smaller]", "text-[8pt]"])
+    "text-(length:--t)", "text-[calc(1em-1px)]", "text-[x-small]", "text-[smaller]", "text-[8pt]",
+    // Prefixos de tipo (re-mordida): o valor depois do prefixo é julgado.
+    "text-[length:var(--t)]", "sm:text-[length:var(--t)]", "text-[length:11px]", "text-[length:calc(0.75rem-1px)]", "text-[absolute-size:x-small]",
+    "text-[relative-size:smaller]", "text-[percentage:90%]", "text-[number:10]", "text-[size:var(--t)]", "text-(absolute-size:--t)", "text-[length:var(--t)]/tight"])
     assert.equal(pequenos(c).length, 1, c);
   for (const c of ["text-xs", "text-sm", "text-[12px]", "text-[13px]", "text-[0.75rem]", "text-[0.8rem]", "text-[1rem]", "[font-size:12px]",
     "style={{ fontSize: 12 }}", "style={{ fontSize: \"0.75rem\" }}", "max-[374px]:px-0", "w-[10px]",
     "text-[calc(0.75rem+1px)]", "text-[calc(1rem-4px)]", "text-[1em]", "text-[1.1em]", "text-[100%]", "text-[clamp(0.75rem,2vw,1rem)]",
-    "text-[max(0.5rem,2vw,0.75rem)]", "text-[min(1rem,0.8rem)]", "text-[#fff]", "text-[var(--cor-x)]", "text-[9pt]", "text-[small]"])
+    "text-[max(0.5rem,2vw,0.75rem)]", "text-[min(1rem,0.8rem)]", "text-[#fff]", "text-[var(--cor-x)]", "text-[9pt]", "text-[small]",
+    "text-[length:12px]", "text-[length:0.75rem]", "text-[absolute-size:small]", "text-[percentage:100%]", "text-[color:var(--t)]", "text-[family-name:var(--f)]",
+    "text-(color:--c)", "text-(--c)"])
     assert.equal(pequenos(c).length, 0, c);
-  for (const c of [".x { font-size: calc(0.75rem - 1px) }", ".x { font-size: 0.9em }", ".x { font-size: 90% }", ".x { font-size: clamp(0.6rem, 2vw, 1rem) }", ".x { font-size: x-small }", ".x { font-size: var(--t) }"])
+  for (const c of [".x { @apply text-[length:var(--t)]; }", ".x { @apply text-[11px] font-bold; }", ".x { @apply active:scale-95; }", ".x { font-size: calc(0.75rem - 1px) }", ".x { font-size: 0.9em }", ".x { font-size: 90% }", ".x { font-size: clamp(0.6rem, 2vw, 1rem) }", ".x { font-size: x-small }", ".x { font-size: var(--t) }"])
     assert.equal(pequenosCss(c).length, 1, c);
   for (const c of [".x { font-size: clamp(1.375rem, 4vw, 1.75rem) }", ".x { font-size: 0.875rem }", ".x { font-size: 16px !important }", ".x { font-size: inherit }", ".x { font-size: 1em }"])
     assert.equal(pequenosCss(c).length, 0, c);
