@@ -340,3 +340,66 @@ test("G2 (X4) a sugestão do consumo no Passo 8 diz os quartos REAIS do imóvel 
   // E o Passo 8 escreve o texto com esses quartos.
   assert.match(ler(`${NOVO}/etapa-preco.tsx`), /textoSugestaoConsumo\(Number\(p\.bedrooms\) \|\| 1, formatBRL\(p\.sugestaoConsumo\)\)/);
 });
+
+// ── ORDEM-DUET-1881: a barreira do servidor julga o rascunho pelos mesmos dados que o ecrã ──
+// O rascunho feito no passo a passo guarda as respostas só no draft_data (as colunas ficam vazias). O editor e a
+// prontidão leem-nas de lá (fatosDoRascunho → respostasDoRascunho); a barreira tem de ler o mesmo sítio.
+const RASCUNHO_T410 = {
+  ownershipType: "own",
+  operacaoRespondida: true,
+  utilitiesMode: "fixed",
+  utilitiesEstimate: 150,
+  modoConsumoRespondido: true,
+  availableFrom: HOJE,
+};
+// O que o editor envia de um rascunho do passo a passo: as colunas (vazias nas respostas novas).
+const COLUNAS_VAZIAS = { ownershipType: "own", availableFrom: null, utilitiesMode: null, utilitiesEstimate: 0 };
+
+test("R7 rascunho: as respostas do draft_data contam na barreira — o que o ecrã diz respondido, o servidor aceita", () => {
+  // O caso da t410 (caso 1): colunas vazias, respostas só no rascunho → publica.
+  assert.equal(recusaDasRespostas({ jaPublicado: false, ...COLUNAS_VAZIAS, rascunho: RASCUNHO_T410 }), null);
+  // A mesma leitura que o ecrã: a prontidão do mesmo rascunho não lista nenhuma das três faltas.
+  const fatos = fatosDoRascunho(RASCUNHO_T410, { ...BASE, disponibilidadeOk: false, consumoOk: false, operacaoRespondida: false });
+  const faltas = prontidaoAnuncio(fatos).faltam;
+  for (const r of ["Quando o imóvel fica livre", "Quem opera", "consumo"]) assert.ok(!faltas.some((f) => f.includes(r)), `${r} em ${faltas.join(" · ")}`);
+});
+
+test("R8 rascunho a quem falta mesmo a disponibilidade: a barreira recusa, com a lista certa (só o que falta)", () => {
+  const { availableFrom: _sem, ...semData } = RASCUNHO_T410;
+  void _sem;
+  const msg = recusaDasRespostas({ jaPublicado: false, ...COLUNAS_VAZIAS, rascunho: semData });
+  assert.equal(msg, "Ainda falta para publicar: Quando o imóvel fica livre.");
+  // Sem o modo do consumo no rascunho nem no pedido: falta o consumo, e só ele.
+  const { modoConsumoRespondido: _m, utilitiesMode: _u, ...semConsumo } = RASCUNHO_T410;
+  void _m; void _u;
+  assert.match(String(recusaDasRespostas({ jaPublicado: false, ...COLUNAS_VAZIAS, rascunho: semConsumo })), /^Ainda falta para publicar: [^;]*consumo[^;]*\.$/);
+  // Sem rascunho (anúncio novo pelo createProperty) e sem respostas no pedido: as três faltas, como antes.
+  assert.match(String(recusaDasRespostas({ jaPublicado: false, ...COLUNAS_VAZIAS, ownershipType: null, rascunho: null })), /Quem opera.*fica livre.*consumo/);
+});
+
+test("R9 o pedido do assistente continua a valer: resposta acabada de dar (rascunho ainda por gravar) publica", () => {
+  // O autosave do assistente tem 2 s de espera: o Publicar pode chegar antes de o draft_data ter a data.
+  const { availableFrom: _sem, ...semData } = RASCUNHO_T410;
+  void _sem;
+  assert.equal(recusaDasRespostas({ jaPublicado: false, ownershipType: "own", availableFrom: HOJE, utilitiesMode: "fixed", utilitiesEstimate: 150, rascunho: semData }), null);
+  // O anúncio já publicado continua sem pedir nada, com ou sem rascunho.
+  assert.equal(recusaDasRespostas({ jaPublicado: true, ...COLUNAS_VAZIAS, rascunho: {} }), null);
+});
+
+test("G3 (ORDEM-1881) o updateProperty passa à barreira o draft_data da linha quando ela é rascunho; o createProperty não", () => {
+  const acoes = ler("src/lib/data/actions.ts");
+  const chamadas = [...acoes.matchAll(/recusaDasRespostas\(\{([\s\S]*?)\}\);/g)].map((m) => m[1]);
+  assert.equal(chamadas.length, 2, "createProperty e updateProperty");
+  assert.doesNotMatch(chamadas[0], /rascunho:/, "o anúncio novo não tem rascunho gravado");
+  assert.match(chamadas[1], /^\s*jaPublicado: jaFoiPublicado\(antes\),/);
+  assert.match(chamadas[1], /\n\s*rascunho: antes\?\.status === "draft" \? await draftDataDoImovel\(id\) : null,\n/);
+  // O leitor: o draft_data da PRÓPRIA linha, pelo servidor (o mesmo do CEP, E593).
+  const leitor = acoes.slice(acoes.indexOf("async function draftDataDoImovel("));
+  assert.match(leitor, /^async function draftDataDoImovel\(id: string\): Promise<Record<string, unknown> \| null> \{\n  const admin = createAdminClient\(\);\n  if \(!admin\) return null;\n  const \{ data \} = await admin\.from\("properties"\)\.select\("draft_data"\)\.eq\("id", id\)\.maybeSingle\(\);/);
+  // O CEP passa a ler pelo mesmo leitor.
+  assert.match(acoes, /const d = \(await draftDataDoImovel\(id\)\) \?\? \{\};/);
+  // A regra lê o rascunho pela fonte única da prontidão.
+  const regra = ler("src/lib/anuncio/nada-nasce-decidido.ts");
+  const corpo = regra.slice(regra.indexOf("export function recusaDasRespostas("));
+  assert.match(corpo, /const r = i\.rascunho \? respostasDoRascunho\(i\.rascunho\) : null;/);
+});

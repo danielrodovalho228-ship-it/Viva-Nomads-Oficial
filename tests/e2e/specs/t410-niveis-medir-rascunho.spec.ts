@@ -22,7 +22,7 @@ import { emDiasBR } from "../fixtures/rascunho-cadastro";
 const senha = novaSenha();
 const sufixo = novoSufixo();
 const dono = { email: `dono.medir.${sufixo}@lab.vivanomads.test`, nome: "Mila Medida", role: "owner" as const };
-const ids: { dono?: string; p?: string; s?: string } = {};
+const ids: { dono?: string; p?: string; s?: string; f?: string } = {};
 const IMOVEL = { lat: -18.9186, lng: -48.2772 };
 const PERTO = { latitude: -18.9178, longitude: -48.2772 }; // ~90 m
 const SILENCIOSO = { via_intensa: false, noturno_obra_100m: false, aviao_ferrovia: false, isolamento_acustico: false, classe: "baixo" };
@@ -138,10 +138,19 @@ test.describe("T410 — NIVEIS-MEDIR-B: medir a internet antes de publicar", () 
     ids.s = await criarImovelPronto(ids.dono, `Studio Sem Medicao ${sufixo}`);
     await prepararRascunho(ids.p, `Studio Premium Medido ${sufixo}`);
     await prepararRascunho(ids.s, `Studio Sem Medicao ${sufixo}`);
+    // ORDEM-DUET-1881: um rascunho igual, mas sem a data em que fica livre (a resposta que falta de verdade).
+    ids.f = await criarImovelPronto(ids.dono, `Studio Sem Data ${sufixo}`);
+    await prepararRascunho(ids.f, `Studio Sem Data ${sufixo}`);
+    const { data: rf, error: eRf } = await adm().from("properties").select("draft_data").eq("id", ids.f).single();
+    if (eRf) throw eRf;
+    const { availableFrom: _semData, ...semData } = (rf.draft_data ?? {}) as Record<string, unknown>;
+    void _semData;
+    const { error: eF } = await adm().from("properties").update({ draft_data: semData }).eq("id", ids.f);
+    if (eF) throw eF;
   });
   test.afterAll(async () => {
     if (!NO_LABORATORIO) return;
-    await adm().from("internet_medicoes").delete().in("property_id", [ids.p, ids.s].filter(Boolean) as string[]);
+    await adm().from("internet_medicoes").delete().in("property_id", [ids.p, ids.s, ids.f].filter(Boolean) as string[]);
     await apagarContas([ids.dono]);
   });
 
@@ -233,5 +242,15 @@ test.describe("T410 — NIVEIS-MEDIR-B: medir a internet antes de publicar", () 
       await expect.poll(() => nivelGravado(ids.p!), { timeout: 30_000 }).toBe("essencial");
     });
   });
-});
 
+  test("3. (ORDEM-DUET-1881) rascunho do passo a passo sem a data em que fica livre: o editor não publica e diz o que falta", async ({ browser }) => {
+    const page = await entrar(browser, dono.email, senha);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`/dashboard/imoveis/${ids.f}/editar`, { waitUntil: "domcontentloaded" });
+    await expect(page.getByText(/^Falta para publicar:/)).toContainText("Quando o imóvel fica livre", { timeout: 20_000 });
+    await expect(page.getByRole("button", { name: "Publicar", exact: true })).toBeDisabled();
+    expect(await statusDo(ids.f!)).toBe("draft");
+    await page.screenshot({ path: "tests/laboratorio/saida/t410-3-sem-data-1280.png", fullPage: true });
+    await page.context().close();
+  });
+});
