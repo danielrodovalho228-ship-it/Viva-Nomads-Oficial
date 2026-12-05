@@ -3106,6 +3106,23 @@
       "specs": [
         "t1680-e917-recuperar-por-codigo"
       ]
+    },
+    "/dashboard/conta/apagar": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2284-e1349-apagar-conta-jornada"
+      ]
+    },
+    "/privacidade/apagar-conta": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2284-e1349-apagar-conta-jornada"
+      ]
     }
   },
   "rotas": {
@@ -8048,6 +8065,33 @@
       ],
       "specs": [
         "t1818-e1261-disputa-pela-tela"
+      ]
+    },
+    "src/lib/data/apagar-conta-actions.ts#apagarMinhaConta": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2284-e1349-apagar-conta-jornada"
+      ]
+    },
+    "src/lib/data/apagar-conta-actions.ts#enviarCodigoParaApagar": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2284-e1349-apagar-conta-jornada"
+      ]
+    },
+    "src/lib/data/apagar-conta-actions.ts#situacaoParaApagar": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2284-e1349-apagar-conta-jornada"
       ]
     }
   }

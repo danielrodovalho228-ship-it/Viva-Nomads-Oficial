@@ -82,6 +82,7 @@ export const ROTAS_APP: Regra[] = [
   ramo("/admin"), // Equipe (Central dos agentes): o servidor devolve 404 a quem não é admin
   exato("/excluir-conta"), // as lojas exigem excluir a conta DENTRO do app
   exato("/privacidade"),
+  exato("/privacidade/apagar-conta"), // E1349: a página pública do apagar a conta (link do Google Play)
   exato("/termos"),
   exato("/seguranca"),
 ];

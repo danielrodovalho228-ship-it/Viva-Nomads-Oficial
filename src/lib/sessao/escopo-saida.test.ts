@@ -27,7 +27,8 @@ test("E391 (1): cada saída da conta passa o escopo (nenhum signOut() sem argume
   assert.match(ler("src/components/auth-provider.tsx"), /await terminarSessaoPorTempo\(supabase\.auth\)/);
   const secoes = ler("src/components/account/conta-secoes.tsx");
   assert.match(secoes, /auth\.signOut\(\{ scope: ESCOPO_SAIR_DE_TODOS \}\)/);
-  assert.match(secoes, /auth\.signOut\(\{ scope: ESCOPO_EXCLUIR_CONTA \}\)/);
+  // Asserções alteradas (E1349): a saída de quem apaga a conta passou da DangerZone (conta-secoes) para a tela própria.
+  assert.match(ler("src/components/account/apagar-conta.tsx"), /auth\.signOut\(\{ scope: ESCOPO_EXCLUIR_CONTA \}\)/);
 
   // Varredura: em src/components e src/app, todo `auth.signOut(` traz um escopo explícito. O padrão do Supabase
   // sem argumento é GLOBAL — um "Sair" novo sem escopo voltaria a derrubar os outros aparelhos.
