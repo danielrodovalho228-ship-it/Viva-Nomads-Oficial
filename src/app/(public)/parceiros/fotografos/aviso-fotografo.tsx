@@ -129,7 +129,7 @@ export function AvisoFotografo({
             </div>
           )}
           <button type="button" onClick={() => void avisar()} disabled={enviando || (!ufLocal && !escolheLocal)} className={buttonClasses({ className: "mt-3 w-full sm:w-auto disabled:opacity-60" })} data-testid="aviso-fotografo-enviar">
-          {enviando && <Loader2 className="size-4 animate-spin" aria-hidden />} Quero ser avisado
+          {enviando && <Loader2 className="size-4 motion-safe:animate-spin" aria-hidden />} Quero ser avisado
           </button>
         </>
       ) : (

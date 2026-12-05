@@ -64,7 +64,10 @@ async function idsNoAr(request: APIRequestContext): Promise<string[]> {
   return lista.map((p) => p.id).sort();
 }
 
-test.describe("T245 — Regressão visual (adendo do Prompt 40)", () => {
+// ORDEM-DUET-1949 e 1961: a t245 INTEIRA corre no processo próprio do laboratório, antes do resto e com 1 worker. Outros
+// specs mudam os dados que as capturas mostram: a t190 refaz a página da cidade (a 07) e a Etapa 2 da t2157 publica um
+// anúncio que entra no destaque da home, na /buscar, nos parecidos e nos favoritos (a 02, 03, 04, 06 e 09 a 1280).
+test.describe("T245 — Regressão visual (adendo do Prompt 40)", { tag: ["@processo-proprio"] }, () => {
   test.describe.configure({ timeout: 90_000 });
 
   for (const largura of LARGURAS) {
@@ -130,6 +133,7 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", () => {
         await print(page, `06-favoritos-${largura}`);
       });
 
+      // ORDEM-DUET-1949: corre num processo próprio, ANTES do resto, no lab-crítico (a t190 refaz a página da cidade).
       test("07 /cidades/uberlandia", async ({ page }) => {
         await page.goto("/cidades/uberlandia", { waitUntil: "networkidle" });
         await print(page, `07-cidade-uberlandia-${largura}`);

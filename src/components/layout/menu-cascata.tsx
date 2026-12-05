@@ -153,7 +153,7 @@ function No({
         {nivel < 2 && <Icone className={cn("shrink-0", nivel === 0 ? "h-4.5 w-4.5" : "h-4 w-4")} />}
         <span className="flex-1">{item.rotulo}</span>
         {!aberto && <Badge n={somaBadges(item, badges)} />}
-        <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform motion-reduce:transition-none", aberto && "rotate-180")} aria-hidden />
+        <ChevronDown className={cn("h-4 w-4 shrink-0 motion-safe:transition-transform motion-reduce:transition-none", aberto && "rotate-180")} aria-hidden />
       </button>
       {aberto && (
         <ul id={idLista} className={cn("mt-1 space-y-1", nivel === 0 && "border-l border-white/10 ml-4")}>

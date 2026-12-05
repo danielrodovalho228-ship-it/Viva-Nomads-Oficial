@@ -339,7 +339,7 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
             </label>
           )}
           <Button type="submit" variant="outline" disabled={ocupado || !comodo.trim() || !descricao.trim()}>
-            {ocupado && <Loader2 className="h-4 w-4 animate-spin" />} Adicionar item
+            {ocupado && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />} Adicionar item
           </Button>
         </form>
       )}

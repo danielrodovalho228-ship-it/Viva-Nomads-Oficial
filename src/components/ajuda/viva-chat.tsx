@@ -281,7 +281,7 @@ function PainelChat({ onFechar, altura, semPromessa, entregarPessoa }: { onFecha
         ))}
         {enviando && (
           <p className="flex items-center gap-2 text-xs text-muted">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> A Viva está escrevendo…
+            <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" /> A Viva está escrevendo…
           </p>
         )}
         <div ref={fim} />
