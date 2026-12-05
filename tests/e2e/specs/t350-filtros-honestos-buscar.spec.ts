@@ -102,9 +102,10 @@ test.describe("T350 — FILTROS-1: filtros honestos na /buscar", () => {
       await expect(page.getByTestId("faceta-comodidade-cozinha")).toHaveCount(0);
       await expect(page.getByTestId("faceta-comodidade-garagem")).toBeVisible();
       await expect(page.getByTestId("faceta-comodidade-lavar")).toBeVisible();
-      // E41/E43: caução e seguro-fiança com critério real, um chip só de seguro.
+      // E41/E43: caução com critério real. ORDEM-DUET-1866 (asserção alterada): com a flag do garantidor desligada (a do
+      // laboratório), o filtro não oferece o seguro-fiança — um chip que devolveria sempre zero.
       expect(await n(page, "faceta-garantia-caucao")).toBe(2);
-      expect(await n(page, "faceta-garantia-seguro_fianca")).toBe(1);
+      await expect(page.getByTestId("faceta-garantia-seguro_fianca")).toHaveCount(0);
       await expect(folha.getByRole("button", { name: /Aceita Seguro/i })).toHaveCount(0);
       await expect(folha.getByTestId("faceta-pronto")).toBeVisible();
       // E40 (Adendo 3) + E1078: as três faixas de VELOCIDADE — o A (medido 150) e o B (300 informados, sem medição);

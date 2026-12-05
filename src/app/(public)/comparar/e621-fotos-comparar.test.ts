@@ -31,3 +31,13 @@ test("Varredura 16 (768/1280): as colunas dos imóveis dividem a largura por igu
   const th = s.slice(s.lastIndexOf("<th", ini), ini);
   assert.match(th, /style=\{\{ width: `\$\{100 \/ imoveis\.length\}%` \}\}/);
 });
+
+test("E1337: as fotos da comparação carregam já (priority) — o corte lateral do html (4354) parte o carregamento preguiçoso da coluna fora do ecrã", () => {
+  // A 390 px a terceira coluna fica fora do ecrã, dentro da caixa que rola (comparar-rolagem). O html e o body cortam o
+  // excesso lateral (overflow-x: clip, 4354) e esse corte recorta a interseção do carregamento preguiçoso: a foto nunca
+  // chegava. São 2 ou 3 fotos da primeira pintura: carregam já. A regra global do corte fica como está.
+  const foto = coluna.slice(coluna.indexOf("<BrandImage"), coluna.indexOf("/>", coluna.indexOf("<BrandImage")));
+  assert.match(foto, /\spriority(\s|=\{true\})/, "a BrandImage da coluna leva priority (loading eager)");
+  assert.match(s, /data-testid="comparar-rolagem"/, "a tabela segue na sua caixa de rolagem horizontal");
+  assert.match(s.slice(s.indexOf('data-testid="comparar-rolagem"') - 120, s.indexOf('data-testid="comparar-rolagem"')), /overflow-x-auto/);
+});

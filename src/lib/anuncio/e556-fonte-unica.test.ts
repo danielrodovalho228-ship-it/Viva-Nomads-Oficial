@@ -70,6 +70,8 @@ test("o editor calcula pela MESMA função, a partir das chaves que grava no dra
 test("sem ler o draft_data, o card não mostra um percentual de outra fonte (estável entre carregamentos)", () => {
   const s = readFileSync("src/lib/anuncio/prontidao-servidor.ts", "utf8");
   assert.match(s, /if \(e\) \{\s*semRascunho\.add\(p\.id\);/);
-  assert.match(s, /if \(e\) \(\{ data: priv, error: e \} = await lerRascunho\(p\.id\)\);/);
+  // ORDEM-DUET-1894: pelo leitor único do rascunho (lerRascunhoDoDonoComErro); a segunda tentativa continua.
+  assert.match(s, /const lerRascunho = \(id: string\) => lerRascunhoDoDonoComErro\(cliente, id\);/);
+  assert.match(s, /if \(e\) \(\{ rascunho: draftData, erro: e \} = await lerRascunho\(p\.id\)\);/);
   assert.match(s, /for \(const id of semRascunho\) mapa\.delete\(id\);/);
 });

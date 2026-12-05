@@ -202,13 +202,18 @@ const ROTULO_GARANTIA: Record<string, string> = {
   seguro_fianca: "Seguro-fiança",
 };
 
-/** O imóvel aceita a garantia pedida? "caucao" (filtro público unificado) casa qualquer modalidade de caução. */
+/**
+ * O imóvel aceita a garantia pedida? "caucao" (filtro público unificado) casa qualquer modalidade de caução. Regra ÚNICA
+ * da busca e dos alertas (alerta-busca.ts importa daqui).
+ */
 export function aceitaGarantia(p: { garantiasAceitas?: string[]; acceptsInsurance?: boolean }, g: string): boolean {
   if (!g) return true;
   const arr = p.garantiasAceitas ?? [];
   if (g === "seguro_fianca") return arr.includes("seguro_fianca") || !!p.acceptsInsurance;
   if (g === "caucao") return arr.some((x) => x === "caucao" || x.startsWith("caucao_"));
-  return arr.includes(g); // caucao_avista | caucao_parcelada | titulo
+  // E1322: a caução parcelada saiu — o fechamento regista a forma, mas nenhuma cobrança a cumpre; o filtro não a casa.
+  if (g === "caucao_parcelada") return false;
+  return arr.includes(g); // caucao_avista | titulo
 }
 
 /**

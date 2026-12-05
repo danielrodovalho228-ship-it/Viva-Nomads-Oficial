@@ -21,8 +21,8 @@ export interface BarraFixaImovel {
   /** "R$ Y em N mês/meses" (com N = 1: "R$ Y em 1 mês"); null só sem preço válido. */
   estadia: string | null;
   linha: string;
-  /** "Disponível agora" / "Disponível a partir de dd/mm" (ordem d943f893). */
-  status: string;
+  /** "Disponível agora" / "Disponível a partir de dd/mm" (ordem d943f893); E1322: null sem data declarada. */
+  status: string | null;
 }
 
 export function barraFixaImovel(p: {

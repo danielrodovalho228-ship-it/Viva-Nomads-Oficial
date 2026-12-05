@@ -110,7 +110,7 @@ export interface GarantiaCadastro {
  * Garantias oferecidas no CADASTRO do anúncio (estados honestos — ADENDO
  * garantias). TODO(juridico): redação final da caução e do seguro.
  *  • Caução renomeada e explicada (depósito devolvível, poupança da caução).
- *  • "Caução parcelada" só aparece com a flag (fora da UI até o parecer).
+ *  • "Caução parcelada" saiu (E1322): nenhuma cobrança a cumpre.
  *  • Seguro-fiança fora do cadastro (E110): o produto ainda não existe e um "Em breve" promete sem data; volta
  *    para cá quando existir.
  */
@@ -121,9 +121,8 @@ export const GARANTIAS_CADASTRO: GarantiaCadastro[] = [
     // E1110 (ORDEM-494): a regra da caução vem da frase-fonte (E1061/E1082) — toda antes da entrada, não "metade antes".
     microtext: `${CAUCAO_FRASE} ${CAUCAO_REGRA_PUBLICA}`,
   },
-  ...(CAUCAO_PARCELADA_UI
-    ? [{ key: "caucao_parcelada" as GarantiaKey, label: "Caução parcelada" }]
-    : []),
+  // E1322: a "Caução parcelada" saiu do cadastro (e da busca e dos alertas): o fechamento regista a forma
+  // (contrato_blocos.caucao_forma = 'preauth_cartao'), mas nenhuma cobrança parcelada nem pré-autorização a cumpre.
 ];
 
 /** Garantias exibidas no filtro PÚBLICO da busca (caução unificada + seguro). */
