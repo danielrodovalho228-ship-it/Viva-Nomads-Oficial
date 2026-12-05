@@ -55,4 +55,18 @@ test.describe("T2275 — E1295: pedir ajuda sem sessão — o texto da ajuda na 
       await ctx.close();
     }
   });
+
+  test("A6: destino com o mesmo prefixo mas outro caminho (com ajuda=1) mantém o texto de anunciar", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const page = await ctx.newPage();
+    try {
+      for (const destino of ["/dashboard/imoveis/novox?etapa=tipo&ajuda=1", "/dashboard/imoveis/novo/outro?etapa=tipo&ajuda=1"]) {
+        await page.goto(`/auth?redirect=${encodeURIComponent(destino)}&motivo=anunciar`, { waitUntil: "domcontentloaded" });
+        await expect(page.getByText(motivoDaEntrada("anunciar")!), `o texto de anunciar: ${destino}`).toBeVisible({ timeout: 20_000 });
+        await expect(page.getByText(MOTIVOS_PELO_DESTINO.ajudaParaPublicar), `não o da ajuda: ${destino}`).toHaveCount(0);
+      }
+    } finally {
+      await ctx.close();
+    }
+  });
 });
