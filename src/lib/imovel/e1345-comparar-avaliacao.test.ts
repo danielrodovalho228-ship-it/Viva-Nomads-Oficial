@@ -54,3 +54,22 @@ test("a página do imóvel e o comparar usam a mesma função e a mesma frase", 
   assert.match(pagina, /<Star className="h-4 w-4 fill-champagne text-champagne" aria-hidden \/>/);
   assert.match(pagina, /rounded-full bg-sage px-3 py-1 text-xs font-semibold text-white/);
 });
+
+/*
+  Julgamento do Gerente sobre a dúvida do #4392 (05/12): a frase do "—" ("significa que o anunciante não informou") só
+  aparece quando a tabela mostrada tem algum "—"; e no "Valor pet" de quem não aceita pets a célula diz "Não aceita pets"
+  (texto aprovado) — o "—" ali queria dizer "não se aplica", não "não informou".
+*/
+import { SEM_DADO, TEXTO_NAO_ACEITA_PETS } from "../busca/comparar.ts";
+
+test('"Valor pet": quem não aceita pets diz "Não aceita pets"; quem aceita e não deu o valor, "—"; sem resposta, "—"', () => {
+  assert.equal(TEXTO_NAO_ACEITA_PETS, "Não aceita pets");
+  const valorPet = (ps: Property[]) => montarTabela(ps).find((l) => l.chave === "valorPet")!.valores;
+  assert.deepEqual(valorPet([imovel({ petsAllowed: false }), imovel({ petsAllowed: true }), imovel({})]), [TEXTO_NAO_ACEITA_PETS, SEM_DADO, SEM_DADO]);
+});
+
+test('a frase do "—" só aparece quando a tabela mostrada tem algum "—" (a da coluna fixa fica sempre)', () => {
+  const pagina = fonteSemComentarios(readFileSync(new URL("../../app/(public)/comparar/page.tsx", import.meta.url), "utf8"));
+  assert.match(pagina, /const temSemDado = tabela\.some\(\(l\) => l\.valores\.includes\(SEM_DADO\)\);/);
+  assert.match(pagina, /Rolando para o lado, a coluna dos nomes fica fixa\.\{temSemDado \? " “—” significa que o anunciante não informou\." : ""\}/);
+});

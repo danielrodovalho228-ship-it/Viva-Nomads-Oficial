@@ -4,7 +4,7 @@ import { Star } from "lucide-react";
 import { listProperties } from "@/lib/data/properties";
 import { buscaComAnunciosDeTeste } from "@/lib/data/busca-teste";
 import { TEXTO_SEM_AVALIACOES } from "@/lib/imovel/nota-do-imovel";
-import { consultaDaBusca, hrefComparar, hrefVoltarBusca, idsDeComparar, montarTabela, MIN_COMPARAR } from "@/lib/busca/comparar";
+import { consultaDaBusca, hrefComparar, hrefVoltarBusca, idsDeComparar, montarTabela, MIN_COMPARAR, SEM_DADO } from "@/lib/busca/comparar";
 import { linhaLocalizacao } from "@/lib/localizacao";
 import { BrandImage } from "@/components/brand-image";
 import { PhotoPlaceholder } from "@/components/ui/photo-placeholder";
@@ -40,6 +40,8 @@ export default async function CompararPage({
   // Mantém a ordem escolhida; id que não existe mais simplesmente some.
   const imoveis = ids.map((id) => todos.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p);
   const tabela = montarTabela(imoveis);
+  // E1345 (julgamento do Gerente, 05/12): a frase do "—" só aparece quando a tabela mostrada tem algum "—".
+  const temSemDado = tabela.some((l) => l.valores.includes(SEM_DADO));
 
   return (
     <div className="container-page py-6" data-testid="comparar">
@@ -54,7 +56,7 @@ export default async function CompararPage({
       ) : (
         <>
           <p className="mt-1 text-sm text-muted">
-            Rolando para o lado, a coluna dos nomes fica fixa. “—” significa que o anunciante não informou.
+            Rolando para o lado, a coluna dos nomes fica fixa.{temSemDado ? " “—” significa que o anunciante não informou." : ""}
           </p>
           <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-white" data-testid="comparar-rolagem">
             <table className="w-full border-collapse text-sm" data-testid="comparar-tabela">
