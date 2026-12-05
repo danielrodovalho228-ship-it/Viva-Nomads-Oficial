@@ -228,7 +228,7 @@ export function totalDePendencias(p: Record<number, string[]>): number {
   return Object.values(p).reduce((s, l) => s + l.length, 0);
 }
 
-/** As capturas do protótipo (spec t2266): o mockup aprovado e, depois, a linha de base da trava de fidelidade. */
+/** As capturas do protótipo (spec t2269): o mockup aprovado e, depois, a linha de base da trava de fidelidade. */
 export const PASTA_CAPTURAS = "docs/capturas/e1328-cadastro-v2";
 export const LARGURAS_CAPTURA = [
   { largura: 390, altura: 844 },

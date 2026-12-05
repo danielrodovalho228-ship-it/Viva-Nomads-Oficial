@@ -3,19 +3,19 @@ import { mkdirSync } from "node:fs";
 import { PASTA_CAPTURAS, capturasDoPrototipo } from "../../../src/lib/prototipos/cadastro/fixtures";
 
 /*
-  t2266 — E1328 (Cadastro v2, etapa A): as capturas do protótipo das telas do cadastro, a 390×844 e a 1440×900, em
+  t2269 — E1328 (Cadastro v2, etapa A): as capturas do protótipo das telas do cadastro, a 390×844 e a 1440×900, em
   cada etapa e cada estado (vazio, meio preenchido, com pendências, com erro; o Passo 5 nas três partes). São o mockup
   que o Daniel aprova e, depois, a linha de base da trava de fidelidade (diferença tolerada de 0,5%; zonas tapadas:
   "Guardado há…" e o mapa, marcados com data-testid="v2-guardado" e data-mascara="mapa").
   A rota só existe fora da produção (404 em produção). Página inteira, deslogada, sem animações.
-  Regerar: TESTES_BASE_URL=… npx playwright test tests/e2e/specs/t2266-e1328-prototipo-cadastro-capturas.spec.ts --project=chromium --trace off
+  Regerar: TESTES_BASE_URL=… npx playwright test tests/e2e/specs/t2269-e1328-prototipo-cadastro-capturas.spec.ts --project=chromium --trace off
 */
 test.use({ storageState: { cookies: [], origins: [] } });
 
 mkdirSync(PASTA_CAPTURAS, { recursive: true });
 
 for (const c of capturasDoPrototipo()) {
-  test(`t2266: ${c.arquivo}`, async ({ page }) => {
+  test(`t2269: ${c.arquivo}`, async ({ page }) => {
     // O calendário do Passo 9 depende do dia de hoje: relógio fixo, para a linha de base se reproduzir em qualquer dia.
     await page.clock.setFixedTime(new Date("2026-12-04T12:00:00-03:00"));
     await page.setViewportSize({ width: c.largura, height: c.altura });
