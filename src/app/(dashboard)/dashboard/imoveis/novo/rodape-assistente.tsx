@@ -37,6 +37,11 @@ export function RodapeAssistente(p: {
   /** E382: uma 2ª linha curta sob o texto (na Qualificação, "3 de 12 respondidas"). */
   detalhe?: string | null;
   pct?: number;
+  /**
+   * E1323: o que falta PARA PUBLICAR nesta etapa (pendenciasParaPublicar) — dito junto do Continuar. Não trava
+   * o avanço: avançar segue livre (só o Endereço segura o Continuar, pela validação do passo).
+   */
+  faltaParaPublicar?: string[];
 }) {
   const pct = p.pct ?? progressoPasso(p.pos, p.total);
   return (
@@ -44,9 +49,14 @@ export function RodapeAssistente(p: {
       <div aria-hidden className="h-32" data-testid="assistente-rodape-espaco" />
       <div className="vn-rodape-fluxo fixed inset-x-0 z-20 border-t border-line bg-white print:hidden" data-testid="assistente-rodape">
         <div className="h-1 w-full bg-surface-2" role="progressbar" aria-label="Progresso do cadastro" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-          <div className="h-full w-full origin-left bg-forest transition-transform" style={escalaDaBarra(pct)} />
+          <div className="h-full w-full origin-left bg-forest motion-safe:transition-transform" style={escalaDaBarra(pct)} />
         </div>
         {/* No computador, os botões alinham com a coluna do conteúdo (a mesma largura máxima da moldura, 72rem). */}
+        {p.faltaParaPublicar && p.faltaParaPublicar.length > 0 && (
+          <p className="px-4 pt-2 text-xs text-amber-800 sm:px-8" data-testid="rodape-falta-publicar">
+            <span className="font-semibold">Para publicar, falta:</span> {p.faltaParaPublicar.join(" · ")}
+          </p>
+        )}
         <div className="flex w-full items-center justify-between gap-3 px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-8" data-rodape-linha>
           <div className="flex min-w-0 items-center gap-1 sm:gap-3">
             {p.onVoltar && (

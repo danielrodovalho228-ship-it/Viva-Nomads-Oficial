@@ -22,7 +22,8 @@ test("links de texto soltos: área de toque de 44 px (só em tela de toque), sem
   const css = ler("app/globals.css");
   assert.match(css, /@media \(pointer: coarse\) \{\s*\.alvo-toque \{\s*position: relative;[\s\S]*?\.alvo-toque::after \{[\s\S]*?height: 44px;/);
   for (const [arq, marca] of [
-    ["app/(public)/imoveis/[id]/property-detail.tsx", 'data-testid="estrelas-titulo" className="alvo-toque'],
+    // ASSERÇÃO ALTERADA (E1345, 05/12): a nota do topo da página do imóvel passou ao componente NotaDoImovelTopo.
+    ["components/property/nota-do-imovel.tsx", 'data-testid="estrelas-titulo" className="alvo-toque'],
     ["components/avaliacoes/como-funcionam-avaliacoes.tsx", 'className="alvo-toque text-sm text-forest'],
     ["components/property/owner-card.tsx", 'className="alvo-toque mt-2 inline-flex'],
     ["components/property/avaliacoes-exemplo.tsx", 'className="alvo-toque mt-1 text-sm'],

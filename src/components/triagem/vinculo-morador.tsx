@@ -109,7 +109,7 @@ export function VinculoMorador() {
             ))}
           </fieldset>
           <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg bg-ink px-4 text-sm font-medium text-white">
-            {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+            {enviando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <Upload className="h-4 w-4" />}
             {enviando ? "Enviando…" : v.estado === "pendente" ? "Trocar arquivo" : "Enviar comprovante"}
             <input
               type="file"

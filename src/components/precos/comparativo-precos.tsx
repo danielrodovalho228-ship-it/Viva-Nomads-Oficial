@@ -33,14 +33,15 @@ function Fonte({ l }: { l: Pick<LinhaCompare, "fonte" | "conferidoEm"> | CartaoC
   );
 }
 
-export function ComparativoPrecos({ variante = "completo" }: { variante?: "completo" | "curto" }) {
+/** `semMoldura` (H17, /para-proprietarios): a versão curta sem a caixa à volta, para uma secção própria em largura total. */
+export function ComparativoPrecos({ variante = "completo", semMoldura = false }: { variante?: "completo" | "curto"; semMoldura?: boolean }) {
   const linhas = linhasPublicas();
   const airbnb = linhas.find((l) => l.id === "airbnb");
   const quintoandar = linhas.find((l) => l.id === "quintoandar");
 
   if (variante === "curto") {
     return (
-      <div className="rounded-xl border border-sage-200 bg-white p-4 text-ink">
+      <div className={semMoldura ? "text-ink" : "rounded-xl border border-sage-200 bg-white p-4 text-ink"}>
         <p className="flex items-center gap-2 font-title text-lg font-semibold">
           <Scale className="h-5 w-5 text-forest" aria-hidden /> Quanto você paga
         </p>

@@ -57,3 +57,15 @@ test("A5 o destino depois do login não muda: rota interna fixa, guardada inteir
   assert.match(proxy, /redirectUrl\.searchParams\.set\("redirect", destinoAposLogin\(pathname, request\.nextUrl\.search\)\);/);
   assert.match(proxy, /pathname\.startsWith\("\/dashboard\/imoveis\/novo"\) \|\| pathname\.startsWith\("\/qualificar"\)\) redirectUrl\.searchParams\.set\("motivo", "anunciar"\);/);
 });
+
+test("A6 (fugitivo da mordida no 4378) destino com o mesmo prefixo mas outro caminho, com ajuda=1, não ganha ao anunciar", () => {
+  for (const d of [
+    "/dashboard/imoveis/novox?etapa=tipo&ajuda=1",
+    "/dashboard/imoveis/novo/outro?etapa=tipo&ajuda=1",
+    "/dashboard/imoveis?etapa=tipo&ajuda=1",
+  ]) {
+    const p = entradaDoProxy(d);
+    assert.equal(motivoDaEntradaComDestino("anunciar", p.get("redirect")), ANUNCIAR, d);
+    assert.equal(motivoDaEntradaComDestino(null, d), null, `sem motivo explícito: ${d}`);
+  }
+});

@@ -433,7 +433,7 @@ export function PropostaDetalhe({ p }: { p: PropostaView }) {
                   )}
                   <div className="flex flex-wrap gap-2">
                     <Button disabled={(mudou.length === 0 && !(FORMA_PAGAMENTO_DONO_ATIVA && mud.formaPagamento && mud.formaPagamento !== atual.termos.formaPagamento)) || enviando} onClick={() => enviar({ acao: "contrapropor", mudancas: mud, mensagem: mensagem || undefined })} data-testid="enviar-contraproposta">
-                      {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Enviar contraproposta
+                      {enviando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : null} Enviar contraproposta
                     </Button>
                     {aviso && (
                       <Button variant="secondary" disabled={enviando} onClick={() => enviar({ acao: "contrapropor", mudancas: mud, mensagem: mensagem || undefined, mesmoAbaixoDoMinimo: true })} data-testid="enviar-mesmo-assim">

@@ -301,7 +301,9 @@ input.foco-na-barra:focus-visible {
 
 /* Movimento reduzido (varredura 02/11): os blocos de carregamento que "pulsam" (animate-pulse: esqueletos, espera do
    mapa, campos que a IA está escrevendo) ficam parados para quem pediu menos movimento no aparelho. Os giradores
-   (animate-spin) continuam: dizem que algo está em andamento. Fora de @layer para vencer o utilitário. */
+   (animate-spin) também param (E1341, 05/12: a preferência da pessoa ganha; o ícone fica visível e o botão desativado),
+   pelo motion-safe: em cada um — trava em src/lib/estilo/e1341-movimento-reduzido-site.test.ts. Fora de @layer para vencer
+   o utilitário. */
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse {
     animation: none;
@@ -320,6 +322,13 @@ input.foco-na-barra:focus-visible {
 /* E678: no modo app o AppHeader (48 px) é preso no topo — a rolagem programática (foco, âncora) para abaixo dele. */
 html[data-app] {
   scroll-padding-top: 5rem;
+  /* E1342: a altura do cabeçalho preso no app (AppHeader, h-12); as barras presas por baixo dele usam esta medida. */
+  --topo-fixo: 3rem;
+}
+/* E1342: a altura do cabeçalho preso do site (o topo público, 72 px). As barras presas logo abaixo dele (as abas da ficha
+   do imóvel) usam esta medida, que o modo app troca pela do AppHeader. */
+:root {
+  --topo-fixo: 4.5rem;
 }
 html[data-app] .web-only {
   display: none !important;

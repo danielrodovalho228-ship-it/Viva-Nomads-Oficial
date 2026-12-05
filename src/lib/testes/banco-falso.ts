@@ -39,6 +39,7 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
     let cols: string[] | null = null;
     let op: { t: "select" } | { t: "update"; v: Linha } | { t: "delete" } | { t: "insert"; v: Linha[] } | { t: "upsert"; v: Linha[]; conflito: string[]; ignorar: boolean } = { t: "select" };
     let limite: number | null = null;
+    let inicio = 0;
     const linhas = () => (banco[nome] ??= []);
     const projetar = (l: Linha) => {
       if (!cols || cols.includes("*")) return { ...l };
@@ -106,7 +107,7 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
         return { data: null, error: null };
       }
       const r = alvo.map(projetar);
-      return { data: limite == null ? r : r.slice(0, limite), error: null };
+      return { data: r.slice(inicio, limite == null ? undefined : inicio + limite), error: null };
     };
     const q: Record<string, unknown> = {
       select(s?: string) {
@@ -123,6 +124,7 @@ export function criarBanco(inicial: Record<string, Linha[]> = {}) {
       lt: (c: string, v: string | number) => (filtros.push((l) => l[c] != null && (l[c] as string | number) < v), q),
       order: () => q,
       limit: (n: number) => ((limite = n), q),
+      range: (a: number, b: number) => ((inicio = a), (limite = b - a + 1), q),
       update: (v: Linha) => ((op = { t: "update", v }), q),
       delete: () => ((op = { t: "delete" }), q),
       insert: (v: Linha | Linha[]) => ((op = { t: "insert", v: Array.isArray(v) ? v : [v] }), q),

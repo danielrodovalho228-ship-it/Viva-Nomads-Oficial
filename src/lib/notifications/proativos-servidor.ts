@@ -170,6 +170,7 @@ async function itensDoLote(admin: Admin, usuarioId: string, evento: EventoNaFila
  * E1307: o e-mail CORTADO pelo interruptor (o `emailCortado` do notify) não é aviso enviado — a linha do pedido passa a
  * canal 'nenhum' com o motivo de "notificações desligadas" e não ganha enviado_em: sai de "Avisos enviados" do admin e
  * não volta ao disparo diário (que só pega canal 'resumo' sem enviado_em).
+ * E1316: na busca salva, o corte grava enviado_em e cortado_em (0384); o envio de verdade só enviado_em.
  */
 async function marcarOrigem(admin: Admin, usuarioId: string, evento: EventoNaFila, refs: string[], agora: Date, emailCortado = false): Promise<void> {
   const quando = agora.toISOString();
@@ -179,7 +180,15 @@ async function marcarOrigem(admin: Admin, usuarioId: string, evento: EventoNaFil
   } else if (evento === "saved_search_match") {
     const { data: b } = await admin.from("buscas_salvas").select("id").eq("usuario_id", usuarioId);
     const buscas = ((b ?? []) as { id: string }[]).map((x) => x.id);
-    if (buscas.length) await admin.from("alertas_busca_envios").update({ enviado_em: quando }).in("busca_id", buscas).in("imovel_id", refs).is("enviado_em", null);
+    if (!buscas.length) return;
+    // E1316: o corte continua a gravar enviado_em (não volta à fila) e marca cortado_em no mesmo instante (0384).
+    const marca = emailCortado ? { enviado_em: quando, cortado_em: quando } : { enviado_em: quando };
+    const { error } = await admin.from("alertas_busca_envios").update(marca).in("busca_id", buscas).in("imovel_id", refs).is("enviado_em", null);
+    // Antes da 0384 aplicada (coluna em falta): grava só enviado_em, como antes — a marca do envio não se perde.
+    if (error && (error.code === "42703" || error.code === "PGRST204"))
+      await admin.from("alertas_busca_envios").update({ enviado_em: quando }).in("busca_id", buscas).in("imovel_id", refs).is("enviado_em", null);
+    // E1316 (ORDEM-DUET-1943): outro erro deixa diagnóstico — o evento e quantas linhas, sem ids nem dados pessoais. Não lança.
+    else if (error) console.error("[proativos] marca do alerta de busca falhou", { evento, linhas: refs.length, codigo: error.code });
   }
 }
 

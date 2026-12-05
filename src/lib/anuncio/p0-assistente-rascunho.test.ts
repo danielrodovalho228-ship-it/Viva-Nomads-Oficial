@@ -54,10 +54,12 @@ test("todas as pendências obrigatórias de um rascunho vazio levam ao assistent
 
 test("telas: cartão, aviso do tipo de entrada, reativar e e-mail do documento usam o destino único", () => {
   const cartao = ler("src/app/(dashboard)/dashboard/imoveis/imoveis-client.tsx");
-  assert.match(cartao, /destinoPendencia\(p, o\.etapa\)/);
-  assert.match(cartao, /data-testid=\{`pendencia-\$\{o\.key\}`\}/);
-  // Rascunho: "Continuar editando" segue no assistente — E507: pelo destino único de retomada (sempre /novo?draft=).
-  assert.match(cartao, /p\.status === "draft"\s*\?[^:]*hrefRetomarRascunho\(prontidao\[p\.id\], p\.id\)/);
+  // PR 2 (E1331): o cartão já não nomeia pendências (sem links por item) — o resumo leva ao passo pelo "Continuar editando".
+  assert.doesNotMatch(cartao, /destinoPendencia\(p, o\.etapa\)/);
+  assert.doesNotMatch(cartao, /data-testid=\{`pendencia-\$\{o\.key\}`\}/);
+  // Rascunho: "Continuar editando" segue no assistente (sempre /novo?draft=), na 1.ª etapa com pendência da função única.
+  assert.match(cartao, /const continuar = pend \? hrefContinuarRascunho\(pend, p\.id\) : hrefPassoDoRascunho\(p\.id\);/);
+  assert.match(cartao, /p\.status === "draft"\s*\?\s*\/\/[^\n]*\n\s*continuar/);
   // E508 (D-S2-04): o link do tipo de entrada (E418, no cartão) saiu — anúncio publicado não carrega pendência na lista.
   const painel = ler("src/app/(dashboard)/dashboard/imoveis/page.tsx");
   assert.doesNotMatch(cartao, /data-testid="card-tipo-entrada"/);

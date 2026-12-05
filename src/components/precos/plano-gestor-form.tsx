@@ -78,7 +78,7 @@ export function PlanoGestorForm({ className }: { className?: string }) {
             </label>
             {erro && <p className="text-sm text-red-600" role="alert">{erro}</p>}
             <Button type="submit" variant="primary" disabled={loading} className="w-full">
-              {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+              {loading ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : null}
               {loading ? "Enviando…" : "Enviar"}
             </Button>
           </form>

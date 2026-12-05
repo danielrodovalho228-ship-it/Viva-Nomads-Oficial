@@ -65,6 +65,7 @@ import { FALTA_RESPOSTA_OPERACAO, respostasAoAbrirRascunho } from "@/lib/anuncio
 import { MIN_PHOTOS } from "@/lib/listing";
 import { erroJanelaDisponivel, errosComJanelaAtual, errosDoResumo } from "@/lib/anuncio/periodo-disponivel";
 import { conferenciaAssistente, faltamNaConferencia } from "@/lib/anuncio/assistente-dez-etapas";
+import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
 import { confirmadosAoContinuar, lerConfirmados, type CampoConfirmavel } from "@/lib/anuncio/confirmados";
 import { NOTA_PENDENCIA_AO_SAIR, pendenciaAoSair, tituloPendenciaAoSair, type PendenciaAoSair } from "@/lib/anuncio/pendencia-ao-sair";
 import { avisoDoBairro } from "@/lib/cep/bairro";
@@ -100,7 +101,7 @@ import {
 } from "@/lib/etapas-anuncio";
 import { ETAPA } from "@/lib/anuncio/etapas-ids";
 import { urlComEtapa } from "@/lib/anuncio/etapa-na-url";
-import { capacidadeSugerida, consumoSugerido, mbpsValido } from "@/lib/anuncio/sugestoes-cadastro";
+import { capacidadeSugerida, chaveDaRegiao, consumoSugerido, estadoSugestaoPreco, mbpsValido, type PrecoDaRegiao } from "@/lib/anuncio/sugestoes-cadastro";
 import { NEGOCIACAO_PADRAO, normalizarNegociacao, type LimitesPrivados, type Negociacao } from "@/lib/anuncio/negociacao";
 import { cepValido, chaveBuscaPerto, paraProximity, type LugarProximo } from "@/lib/proximidades/osm";
 import { ESTADO_PERTO_INICIAL, aplicarRespostaPerto, iniciarBuscaPerto, invalidarPerto, type AlvoPerto, type EstadoPerto } from "@/lib/proximidades/estado-perto";
@@ -342,7 +343,7 @@ export default function NewPropertyPage() {
   const [manualProximities, setManualProximities] = useState<Proximity[]>([]);
   const [monthlyPrice, setMonthlyPrice] = useState("");
   const [airbnbMensal, setAirbnbMensal] = useState("");
-  const [precoRegiao, setPrecoRegiao] = useState<{ valor: number; base: "bairro" | "cidade"; n: number } | null>(null);
+  const [precoRegiao, setPrecoRegiao] = useState<PrecoDaRegiao | null>(null);
   const [condoFee, setCondoFee] = useState("");
   const [street, setStreet] = useState("");
   const [numero, setNumero] = useState("");
@@ -550,6 +551,8 @@ export default function NewPropertyPage() {
   const podePublicar = prontidao.podePublicar && qualificado && aceiteValido;
   // E251: o motivo do "Publicar anúncio" travado, em uma linha (as mesmas regras de sempre: prontidão, isEligible, aceite).
   // E260 (b): sem repetir os itens — conta o que a lista de conferência mostra e só nomeia o que fica fora dela.
+  // E1323: o que falta para publicar, por etapa (a mesma lista do Passo 10, do índice e dos cartões).
+  const pendencias = pendenciasParaPublicar(prontidao);
   const conferencia = conferenciaAssistente(prontidao);
   const faltamNaLista = faltamNaConferencia(conferencia);
   const motivoTravado = podePublicar
@@ -2103,6 +2106,8 @@ export default function NewPropertyPage() {
     erros,
   };
   const meta = STEP_META[step];
+  // E1346: o Passo 8 — o número com o botão, a linha honesta (chave posta e <3 parecidos) ou nada (sem chave).
+  const estadoPreco = estadoSugestaoPreco({ antiga: precoSugestaoAntiga, regiao: precoRegiao, chavePosta: chaveDaRegiao(city, bedrooms) });
 
   return (
     <div
@@ -2371,7 +2376,8 @@ export default function NewPropertyPage() {
                   setMonthlyPrice(v);
                   confirmar("preco");
                 }}
-                sugestaoPreco={precoSugestaoAntiga ?? precoRegiao?.valor ?? null}
+                sugestaoPreco={estadoPreco.tipo === "numero" ? estadoPreco.valor : null}
+                semParecidos={estadoPreco.tipo === "poucos"}
                 sugestaoConsumo={consumoSugestaoAntiga ?? consumoSugerido(Number(bedrooms) || 1)}
                 bedrooms={bedrooms}
                 condoFee={condoFee}
@@ -2543,6 +2549,7 @@ export default function NewPropertyPage() {
         // todos os passos — antes a barra era a posição do passo (30% no Passo 3, 70% no Passo 7).
         pct={prontidao.pct}
         detalhe={textoPronto(prontidao)}
+        faltaParaPublicar={pendencias.etapas[pos]?.faltam ?? []}
         primario={
           pos < ULTIMA_ETAPA
             ? {

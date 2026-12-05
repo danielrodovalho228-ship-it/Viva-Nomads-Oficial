@@ -102,7 +102,7 @@ export function MatriculaResultado({
       {info.pedirCaf && (
         <div>
           <button type="button" onClick={() => void confirmar()} disabled={verificando} className={buttonClasses({ className: "w-full sm:w-auto disabled:opacity-60" })} data-testid="matricula-caf">
-            {verificando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ShieldCheck className="h-4 w-4" aria-hidden />} Confirmar minha identidade
+            {verificando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : <ShieldCheck className="h-4 w-4" aria-hidden />} Confirmar minha identidade
           </button>
           {erroCaf && (
             <p className="mt-1 text-xs text-red-700" role="alert" data-testid="matricula-caf-erro">
@@ -128,7 +128,7 @@ export function MatriculaResultado({
             )}
             data-testid="matricula-caso-enviar"
           >
-            {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+            {enviando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <Upload className="h-4 w-4" />}
             {enviando ? "Enviando…" : caso ? "Anexar o documento do meu caso" : "Escolha o seu caso acima"}
             <input
               type="file"

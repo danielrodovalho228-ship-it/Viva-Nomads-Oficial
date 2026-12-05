@@ -308,7 +308,7 @@ export function EtapaRevisar(p: {
           data-testid="previa-recolhida"
         >
           Ver como fica o anúncio
-          <ChevronDown className={cn("h-5 w-5 shrink-0 transition-transform", previaAberta && "rotate-180")} aria-hidden />
+          <ChevronDown className={cn("h-5 w-5 shrink-0 motion-safe:transition-transform", previaAberta && "rotate-180")} aria-hidden />
         </button>
         <div className={cn("mt-3 lg:mt-0 lg:block", !previaAberta && "hidden")} data-testid="previa-conteudo">
           {cartao}

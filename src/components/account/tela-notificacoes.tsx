@@ -125,7 +125,7 @@ export function TelaNotificacoes({ inicial = null }: { inicial?: PreferenciasIni
             </p>
           )}
           <Button type="button" size="lg" onClick={salvar} disabled={salvando || carregando} data-testid="notif-salvar">
-            {salvando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Salvar preferências
+            {salvando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />} Salvar preferências
           </Button>
         </div>
       </section>

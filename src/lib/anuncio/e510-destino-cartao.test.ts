@@ -12,7 +12,8 @@ test("E510: o destino da foto e do título é o mesmo dos botões do cartão, po
 
 test("E510: no cartão, a foto e o título são links para destinoDoCartao em todo estado (não só no ativo)", () => {
   const c = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/imoveis-client.tsx", import.meta.url), "utf8");
-  assert.match(c, /const destino = destinoDoCartao\(\{ id: p\.id, status: p\.status, retomar: hrefRetomarRascunho\(prontidao\[p\.id\], p\.id\) \}\);/);
+  // PR 2 (E1331): o destino do rascunho é o "Continuar editando" da função única.
+  assert.match(c, /const destino = destinoDoCartao\(\{ id: p\.id, status: p\.status, retomar: continuar \}\);/);
   assert.match(c, /data-testid="cartao-foto-link"/);
   assert.match(c, /data-testid="cartao-titulo-link"/);
   // O título não volta a ser texto puro para pausado e rascunho.

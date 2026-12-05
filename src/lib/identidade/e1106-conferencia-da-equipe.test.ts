@@ -63,7 +63,8 @@ test("E1106: o servidor lê o registo da conferência (is_verified) como insumo 
   const srv = readFileSync("src/lib/identidade/estado-servidor.ts", "utf8");
   assert.match(srv, /select\("is_teste, is_verified"\)/);
   assert.match(srv, /select\("id, is_teste, is_verified"\)/);
-  assert.match(srv, /perfil\?\.is_verified === true\)/);
+  // PR 2 (E1324): a leitura do perfil passou a uma função de insumos partilhada pelos dois leitores (estado e situação).
+  assert.match(srv, /conferidaEquipe: perfil\?\.is_verified === true \}/);
   assert.match(srv, /conferida\.get\(id\) === true\)/);
 });
 
