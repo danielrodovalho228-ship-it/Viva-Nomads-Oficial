@@ -504,7 +504,7 @@ test("U4 (defeito 1) a prontidão recebe as faltas da fonte única: o caso 3 da 
 
 test("G4 (defeito 1) o editor julga pela fonte única, com o mesmo pedido que manda ao publicar e o rascunho do mesmo leitor", () => {
   const cli = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");
-  const m = /const respostas = pendenciasParaPublicar\(\{([\s\S]*?)\}\);/.exec(cli);
+  const m = /const respostas = useMemo\(\s*\(\) =>\s*pendenciasParaPublicar\(\{([\s\S]*?)\}\),\s*\[property, availableFrom, rascunhoDasRespostas\],?\s*\);/.exec(cli);
   assert.ok(m, "o editor chama pendenciasParaPublicar");
   assert.match(m![1], /jaPublicado: jaFoiPublicado\(property\)/);
   assert.match(m![1], /pedido: \{ ownershipType: property\.ownershipType, availableFrom: availableFrom \|\| undefined, utilitiesMode: property\.utilitiesMode, utilitiesEstimate: property\.utilitiesEstimate \}/);
