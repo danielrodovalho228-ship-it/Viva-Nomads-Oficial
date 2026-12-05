@@ -32,6 +32,11 @@ export interface Reembolso {
 }
 
 export const MAX_PARCELAS = 12;
+/**
+ * E1322 (dúvida 1): a forma da caução de um fechamento NOVO — só à vista. O parcelado no cartão saiu da escolha; o banco
+ * continua a aceitar 'preauth_cartao' (linhas antigas), mas nenhum fechamento novo o grava.
+ */
+export const FORMA_CAUCAO_DO_FECHAMENTO = "avista" as const;
 /** Caução para mobiliado: ~10% do valor dos móveis… */
 export const PERC_MOVEIS = 0.1;
 /** …sem ultrapassar 30% do total da estadia. */

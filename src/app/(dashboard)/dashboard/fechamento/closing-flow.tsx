@@ -47,11 +47,7 @@ import {
   REGRA_DE_OURO,
   type Garantia,
 } from "@/lib/guarantees";
-import {
-  valorParcela,
-  MAX_PARCELAS,
-  type FormaPagamentoCaucao,
-} from "@/lib/caucao";
+import { FORMA_CAUCAO_DO_FECHAMENTO } from "@/lib/caucao";
 import { textoTaxaPainel, pctTexto, TEXTO_RENOVACAO_COMISSAO } from "@/lib/cobranca/regra";
 import { registrarContrato } from "@/lib/data/actions";
 import { lerEstadoDoContrato, type EstadoContratoView } from "@/lib/data/contratos-actions";
@@ -201,10 +197,6 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
   // Prompt 8: abre com quantas pessoas a candidatura informou (preso à capacidade).
   const [qtdOcupantes, setQtdOcupantes] = useState(() => ocupantesIniciais(ctx.ocupantesSugerido, CAPACIDADE));
   const ocupantesExcede = qtdOcupantes > CAPACIDADE;
-  // Caução flexível: como o morador paga a caução (não trava o aluguel).
-  // À vista → poupança da caução (art. 38, §2º); parcelado → emissor do cartão. Nunca a plataforma.
-  const [caucaoForma, setCaucaoForma] = useState<FormaPagamentoCaucao>("avista");
-  const [caucaoParcelas, setCaucaoParcelas] = useState(MAX_PARCELAS);
   // Serviços adicionais: multi-seleção (combináveis), separados da garantia e
   // sempre OPCIONAIS. Guardamos a lista de ids selecionados.
   const [services, setServices] = useState<string[]>([]);
@@ -322,7 +314,8 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
       qtdOcupantes: qtdOcupantes,
       capacidadeSnapshot: CAPACIDADE,
       inicioISO,
-      caucaoForma: (caucaoForma === "parcelado" ? "preauth_cartao" : "avista") as "preauth_cartao" | "avista",
+      // E1322: a caução de um fechamento novo é à vista (poupança, art. 38, §2º). Nunca a plataforma.
+      caucaoForma: FORMA_CAUCAO_DO_FECHAMENTO,
       // Garantia ÚNICA (art. 37): seguro-fiança → blocos sem caução (servidor e banco conferem).
       garantia: garantiaDoContrato(guaranteeId),
     };
@@ -841,86 +834,26 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
                   são contratados por renovação, sempre com o aceite das duas partes — nunca automática.
                 </p>
 
-                {/* Caução flexível: o inquilino escolhe como pagar. */}
+                {/* Caução: à vista (Pix/boleto). E1322 (dúvida 1): o parcelado no cartão saiu da escolha. */}
                 <div>
                   <p className="mb-2 font-medium text-ink">Como o morador vai pagar a caução?</p>
-                  <div className="flex rounded-full bg-surface-2 p-1 text-xs">
-                    {(
-                      [
-                        ["avista", "À vista (Pix/boleto)"],
-                        ["parcelado", "Parcelado no cartão"],
-                      ] as const
-                    ).map(([forma, label]) => (
-                      <button
-                        key={forma}
-                        type="button"
-                        aria-pressed={caucaoForma === forma}
-                        onClick={() => setCaucaoForma(forma)}
-                        className={cn(
-                          "flex-1 rounded-full px-3 py-2 font-medium transition-colors",
-                          caucaoForma === forma ? "bg-forest text-white" : "text-muted"
-                        )}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-
-                  {caucaoForma === "parcelado" && (
-                    <div className="mt-3">
-                      <label className="flex items-center justify-between gap-3">
-                        <span className="text-muted">Parcelas (caução do 1º bloco)</span>
-                        <select
-                          value={caucaoParcelas}
-                          onChange={(e) => setCaucaoParcelas(Number(e.target.value))}
-                          className="rounded-lg border border-sage-200 bg-white px-2 py-1 text-sm outline-none focus:border-sage"
-                        >
-                          {Array.from({ length: MAX_PARCELAS }, (_, i) => i + 1).map((n) => (
-                            <option key={n} value={n}>
-                              {n}x
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                      <Row
-                        label={`${caucaoParcelas}x de`}
-                        value={`${formatBRL(valorParcela(resumo.blocos[0]?.caucao ?? 0, caucaoParcelas))}/mês`}
-                      />
-                      {/*
-                        NOTA TÉCNICA (Fase 4 — sem captura real ainda): quando a
-                        pré-autorização no cartão for integrada (aguarda parecer +
-                        gateway), lembrar que pré-autorizações expiram em ~5–30 dias
-                        (varia por adquirente/bandeira) e NÃO cobrem um bloco de 60
-                        dias sem renovar a autorização. A mecânica final (recaptura,
-                        renovação de auth ou caução via Pix/boleto para conta do
-                        proprietário) depende do jurídico. Aqui só registramos a
-                        forma escolhida — nenhum valor é capturado.
-                      */}
-                    </div>
-                  )}
+                  <p className="rounded-full bg-surface-2 px-3 py-2 text-center text-xs font-medium text-ink">
+                    À vista (Pix/boleto)
+                  </p>
                 </div>
 
                 {/* Texto de conversão. */}
                 <p className="rounded-lg bg-sage-100 px-3 py-2 text-xs text-forest">
-                  Você escolhe como pagar: à vista ou parcelado. O valor é seu — devolvido ao
+                  O valor é seu — devolvido ao
                   final, se estiver tudo certo com o imóvel.
                 </p>
 
                 {/* Destino do dinheiro — nunca a plataforma. */}
                 <p className="flex items-start gap-2 text-muted">
                   <Lock className="mt-1 h-3.5 w-3.5 shrink-0" />
-                  {caucaoForma === "avista" ? (
-                    <>
-                      O depósito vai para uma <strong>conta poupança</strong>, como manda o art. 38, §2º
-                      da Lei 8.245/91 — a plataforma não tem acesso — e é devolvido ao fim, com
-                      os rendimentos a favor do morador.
-                    </>
-                  ) : (
-                    <>
-                      No parcelado, o valor vai para a <strong>instituição emissora</strong> do
-                      cartão, fora da plataforma.
-                    </>
-                  )}{" "}
+                  O depósito vai para uma <strong>conta poupança</strong>, como manda o art. 38, §2º
+                  da Lei 8.245/91 — a plataforma não tem acesso — e é devolvido ao fim, com
+                  os rendimentos a favor do morador.{" "}
                   A plataforma registra e documenta — <strong>nunca recebe nem retém o valor</strong>.
                   O morador anexa o comprovante e o status fica “caução comprovada”.
                 </p>
