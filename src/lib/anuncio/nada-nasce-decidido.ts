@@ -230,7 +230,7 @@ export function fatosDasRespostas(pendencias: readonly RespostaJulgada[], jaPubl
   return {
     operacaoRespondida: !pendencias.includes("operacao"),
     disponibilidadeOk: !pendencias.includes("disponibilidade"),
-    consumoOk: !pendencias.includes("consumo"),
+    consumoOk: true,
   };
 }
 
