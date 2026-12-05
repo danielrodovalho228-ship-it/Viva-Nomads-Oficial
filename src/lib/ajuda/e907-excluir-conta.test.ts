@@ -33,9 +33,10 @@ test("E907: o texto traz o caminho na conta, a confirmação, o bloqueio com pen
   assert.doesNotMatch(r, /link de confirmação|sem entrar: na página/i);
 });
 
-test("E907: os fatos batem com a página (a /excluir-conta leva à página nova, que lê as mesmas listas e prazos)", () => {
+test("E907: os fatos batem com a página (a /excluir-conta leva ao painel; a página pública lê as mesmas listas e prazos)", () => {
   const antiga = readFileSync(new URL("../../app/(public)/excluir-conta/page.tsx", import.meta.url), "utf8");
-  assert.match(antiga, /redirect\("\/privacidade\/apagar-conta"\)/);
+  // ORDEM-DUET-1997 (decisão 2, asserção alterada): o destino é a página do painel, não a pública.
+  assert.match(antiga, /redirect\("\/dashboard\/conta\/apagar"\)/);
   const pagina = readFileSync(new URL("../../app/(public)/privacidade/apagar-conta/page.tsx", import.meta.url), "utf8");
   for (const fato of ["LISTAS.apaga", "LISTAS.guardado", "PRAZOS.anosDepoisDoContrato", "pelo prazo da lei"]) {
     assert.ok(pagina.includes(fato), `a página usa "${fato}"`);

@@ -41,6 +41,7 @@ function adminFalso(o: {
       return { data: [], error: null };
     },
     from: (tabela: string) => ({
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { role: "tenant", qa_admin: false }, error: null }) }) }),
       update: (v: Record<string, unknown>) => ({
         eq: async () => {
           chamadas.push(`update:${tabela}:${Object.keys(v).join(",")}`);

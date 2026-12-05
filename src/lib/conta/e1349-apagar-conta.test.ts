@@ -166,8 +166,12 @@ test("D8 — o e-mail final diz o que ficou guardado, porquê e por quanto tempo
 const SERVIDOR = "src/lib/data/apagar-conta-actions.ts";
 const ler = (f: string) => (existsSync(f) ? readFileSync(f, "utf8") : "");
 
+// ORDEM-DUET-1997 (asserção alterada em D3 e D11): as dependências do servidor mudaram-se para
+// src/lib/conta/apagar-conta-servidor.ts (testáveis com um administrador falso); a ação liga-as. Lê-se os dois.
+const lerServidor = () => ler(SERVIDOR) + ler("src/lib/conta/apagar-conta-servidor.ts");
+
 test("D3 — encerrar o acesso: deleteUser(id, true) (soft delete) e o e-mail do perfil fica vazio; nunca ban, nunca hard delete", () => {
-  const s = ler(SERVIDOR);
+  const s = lerServidor();
   assert.ok(s, `falta ${SERVIDOR}`);
   assert.match(s, /auth\.admin\.deleteUser\(\s*\w+\s*,\s*true\s*\)/);
   assert.doesNotMatch(s, /ban_duration|deleteUser\(\s*\w+\s*\)/);
@@ -176,7 +180,7 @@ test("D3 — encerrar o acesso: deleteUser(id, true) (soft delete) e o e-mail do
 
 // ── D11: tudo numa transação — o servidor chama UMA função do banco e não apaga nada por fora antes dela ──────────────
 test("D11 — o servidor apaga só pela função apagar_conta (uma transação); nenhum delete por fora", () => {
-  const s = ler(SERVIDOR);
+  const s = lerServidor();
   assert.equal((s.match(/rpc\("apagar_conta"/g) ?? []).length, 1);
   assert.doesNotMatch(s, /\.delete\(\)/);
   assert.match(s, /rpc\("pendencias_para_apagar_conta"/);

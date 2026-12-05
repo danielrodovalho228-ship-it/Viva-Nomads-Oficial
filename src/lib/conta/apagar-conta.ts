@@ -36,6 +36,10 @@ export const MSG_FALHA = "Não foi possível apagar a conta agora. Nada foi apag
 // ORDEM-DUET-1992 (correção 2): qualquer falha DEPOIS do banco. Texto do coordenador.
 export const MSG_FALTA_ETAPA = "Sua conta foi apagada, mas falta terminar uma etapa. Tente de novo daqui a pouco para concluir.";
 
+// ORDEM-DUET-1997 (decisão 3, PROPOSTA DE TEXTO à letra): sem conexão não se sabe se o pedido chegou ao servidor,
+// por isso nunca dizer "Nada foi apagado".
+export const MSG_SEM_CONEXAO = "Sem conexão. Não deu para confirmar o estado da sua conta. Tente de novo quando a ligação voltar.";
+
 export type TipoPendencia = "contrato" | "caucao" | "pagamento" | "encerramento" | "chamado";
 export type Pendencia = { tipo: TipoPendencia; refId: string };
 export type ItemPendencia = { texto: string; href: string };

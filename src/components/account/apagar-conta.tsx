@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { apagarMinhaConta, enviarCodigoParaApagar, situacaoParaApagar, type SituacaoApagar } from "@/lib/data/apagar-conta-actions";
-import { LISTAS, MSG_PENDENCIAS, PALAVRA_CONFIRMACAO, type ItemPendencia } from "@/lib/conta/apagar-conta";
+import { LISTAS, MSG_PENDENCIAS, MSG_SEM_CONEXAO, PALAVRA_CONFIRMACAO, type ItemPendencia } from "@/lib/conta/apagar-conta";
 import { normalizarCodigo, TEXTO_VALIDADE_CODIGO } from "@/lib/seguranca/codigo-acesso";
 import { sairDeFacto } from "@/lib/sessao/terminar-sessao";
 
@@ -47,7 +47,7 @@ export function ApagarConta() {
   async function confirmar() {
     setApagando(true);
     setErro(null);
-    const r = await apagarMinhaConta({ palavra, codigo }).catch(() => ({ ok: false as const, erro: "Sem conexão. Nada foi apagado. Tente de novo." }));
+    const r = await apagarMinhaConta({ palavra, codigo }).catch(() => ({ ok: false as const, erro: MSG_SEM_CONEXAO }));
     setApagando(false);
     if (r.ok) {
       // A conta acabou no servidor (o soft delete do Auth derrubou as sessões). ORDEM-DUET-1992 (decisão 2): aqui, no
