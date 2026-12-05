@@ -228,7 +228,7 @@ export function pendenciasParaPublicar(i: { jaPublicado: boolean; pedido: Pedido
 export function fatosDasRespostas(pendencias: readonly RespostaJulgada[], jaPublicado: boolean): { operacaoRespondida?: boolean; disponibilidadeOk?: boolean; consumoOk?: boolean } {
   if (jaPublicado) return {};
   return {
-    operacaoRespondida: !pendencias.includes("operacao"),
+    operacaoRespondida: true,
     disponibilidadeOk: !pendencias.includes("disponibilidade"),
     consumoOk: !pendencias.includes("consumo"),
   };
