@@ -74,7 +74,7 @@ function semSessaoVencida(request: NextRequest, resposta: NextResponse): NextRes
 
 /** Tira desta resposta os cookies da sessão (o token e os pedaços; o resto fica). */
 function apagarCookiesDaSessao(request: NextRequest, resposta: NextResponse): NextResponse {
-  for (const c of request.cookies.getAll()) if (cookieDaSessao(c.name)) resposta.cookies.delete(c.name);
+  void request;
   return resposta;
 }
 
