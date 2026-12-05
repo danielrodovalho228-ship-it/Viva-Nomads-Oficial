@@ -108,3 +108,15 @@ test("T8 o Passo 8 desenha a linha honesta sem botão, e o número com o botão"
   assert.match(preco, /onClick=\{\(\) => p\.setMonthlyPrice\(String\(p\.sugestaoPreco\)\)\}/);
   assert.match(preco, /semParecidos: boolean;/);
 });
+
+test("T9 (delta ORDEM-DUET-1973, V2) as duas sugestões com número ao mesmo tempo: a do rascunho antigo (E1322) vence a da região", () => {
+  const tres = regiaoDosComparaveis([3000, 3300, 3600], [3000, 3300, 3600]);
+  assert.equal(tres.valor, 3300, "a região dá número");
+  // o rascunho antigo e a região, ambos com número, com e sem chave: vale o do rascunho
+  assert.deepEqual(estadoSugestaoPreco({ antiga: 2900, regiao: tres, chavePosta: true }), { tipo: "numero", valor: 2900 });
+  assert.deepEqual(estadoSugestaoPreco({ antiga: 3800, regiao: tres, chavePosta: true }), { tipo: "numero", valor: 3800 });
+  assert.deepEqual(estadoSugestaoPreco({ antiga: 2900, regiao: tres, chavePosta: false }), { tipo: "numero", valor: 2900 });
+  // o rascunho sem número válido deixa a região falar
+  assert.deepEqual(estadoSugestaoPreco({ antiga: 0, regiao: tres, chavePosta: true }), { tipo: "numero", valor: 3300 });
+  assert.deepEqual(estadoSugestaoPreco({ antiga: -1, regiao: tres, chavePosta: true }), { tipo: "numero", valor: 3300 });
+});
