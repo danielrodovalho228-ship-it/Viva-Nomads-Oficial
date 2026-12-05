@@ -25,11 +25,23 @@ test("S2 os três campos (valor, meses, imóveis) usam a classe input da casa, e
   assert.ok(regra, "a regra .input (borda 2px da casa) existe no CSS global ou no assistente");
 });
 
-test("S3 um só degrau de superfície: só a secção é cartão; os fatos e a taxa negociável não têm borda nem fundo", () => {
+/** ORDEM-DUET-1897: moldura e superfície — borda, anel, contorno, sombra, fundo e canto arredondado (com ou sem variante). */
+const MOLDURA = /^(?:[a-z0-9-]+:)*!?-?(?:border|ring|outline|shadow|bg-|rounded)/;
+/** Todos os literais de texto da fonte ("…", '…', `…`): apanha os argumentos de cn em qualquer posição, ternários e constantes. */
+function literais(f: string): string[] {
+  return [...f.matchAll(/"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'|`((?:[^`\\]|\\.)*)`/g)].map((m) => m[1] ?? m[2] ?? m[3] ?? "");
+}
+const molduras = (lits: string[]) => lits.flatMap((l) => l.split(/[\s${}]+/)).filter((t) => MOLDURA.test(t));
+const CARTAO = "rounded-xl border border-line bg-white p-4 sm:p-8";
+
+test("S3 um só degrau de superfície: na subárvore da secção, só o cartão da secção tem moldura ou superfície", () => {
   const f = ler(SIM);
-  const comBorda = [...f.matchAll(/className=(?:"([^"]*)"|\{cn\("([^"]*)")/g)].map((m) => m[1] ?? m[2]).filter((c) => /\bborder\b|\bborder-/.test(c));
-  assert.deepEqual(comBorda, ["rounded-xl border border-line bg-white p-4 sm:p-8"], "só o cartão da secção tem borda");
-  assert.doesNotMatch(f, /<dl className="[^"]*\b(rounded|bg-|shadow|p-\d)/, "os fatos não são cartões");
+  assert.match(f, /<section[^>]*\sclassName=\{cn\("rounded-xl border border-line bg-white p-4 sm:p-8", p\.className\)\}/, "o cartão é a própria secção, sem mais argumentos");
+  const lits = literais(f);
+  assert.equal(lits.filter((l) => l === CARTAO).length, 1, "a classe do cartão aparece uma vez só");
+  assert.deepEqual(molduras(lits.filter((l) => l !== CARTAO)), [], "nenhum outro elemento (fato, dt, dd, grupo, campo) tem border, ring, outline, shadow, bg- ou rounded");
+  assert.doesNotMatch(f, /style=\{\{[^}]*\b(border|background|boxShadow|outline|borderRadius)/, "nem por estilo em linha");
+  assert.deepEqual(molduras(literais(ler("src/components/ui/campo-reais.tsx"))), [], "o CampoReais, renderizado dentro da secção, também não");
 });
 
 test("S4 a conta não muda: as mesmas funções e os mesmos testids", () => {
