@@ -9,6 +9,7 @@ name: Lab crítico (fluxos críticos)
 # integrações simuladas, nada de segredo de produção). Para EXIGIR este check antes de mesclar, só o Daniel liga:
 # GitHub > Settings > Branches > regra da main > "Require status checks to pass" > marcar "lab-critico".
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main]
