@@ -260,7 +260,7 @@ export function colunasDasRespostasDoRascunho(i: { jaPublicado: boolean; pedido:
       : {};
   return {
     ...(!doPedido.operacao && opDoRascunho ? colunasDeOperacao(opDoRascunho, d.subleaseAuthorized) : {}),
-    ...autorizacaoDoRascunho,
+
     ...(!doPedido.disponibilidade && doRascunho.disponibilidade ? { available_from: String(d.availableFrom).slice(0, 10) } : {}),
     ...(!doPedido.consumo && doRascunho.consumo
       ? r.modoConsumo === "real"
