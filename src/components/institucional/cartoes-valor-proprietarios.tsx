@@ -34,7 +34,7 @@ export function CartoesValorProprietarios() {
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sage-100 text-forest">
               <Icone className="h-5 w-5" aria-hidden />
             </span>
-            <div className="flex flex-1 flex-col">
+            <div className="flex flex-1 flex-col h-px overflow-hidden">
               <h2 className="font-title text-lg font-semibold text-forest">{c.titulo}</h2>
               <p className="mt-1 text-base text-muted">{c.texto}</p>
               {c.id === "pedidos" && (
