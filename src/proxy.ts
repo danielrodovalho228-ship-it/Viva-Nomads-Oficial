@@ -12,7 +12,7 @@ import {
   SOCIOS_UNLOCK_PATH,
 } from "@/lib/socios/access";
 import { COOKIE_ADMIN_ATIVO, LIMITE_OCIOSO_ADMIN_MS, sessaoAdminOciosa } from "@/lib/admin/sessao-ociosa";
-import { APP_COOKIE, appHome, isAppUserAgent, isMarketingPath } from "@/lib/app-mode";
+import { APP_COOKIE, appHome, ehPedidoDoApp, isMarketingPath } from "@/lib/app-mode";
 import { destinoAposLogin } from "@/lib/destino-login";
 import { rotaProtegida } from "@/lib/auth/rota-protegida";
 import { ancoraDaSessao, saidaPorTempo, sessaoVencida } from "@/lib/auth/sessao-vencida";
@@ -79,8 +79,7 @@ async function proteger(request: NextRequest): Promise<NextResponse> {
   // Dentro do app, páginas de marketing não existem: vão para a aba inicial do
   // papel. Roda ANTES de tudo (inclusive do portão dos sócios). No site normal,
   // só lê um cookie/cabeçalho e segue.
-  const ehApp =
-    request.cookies.get(APP_COOKIE)?.value === "1" || isAppUserAgent(request.headers.get("user-agent"));
+  const ehApp = ehPedidoDoApp(request.cookies.get(APP_COOKIE)?.value, request.headers.get("user-agent"));
   if (ehApp && pathname === "/app/boas-vindas") {
     const papel = await papelDoApp(request);
     if (papel) {

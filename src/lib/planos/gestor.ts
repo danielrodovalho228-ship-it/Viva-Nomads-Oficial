@@ -8,7 +8,8 @@
  * textoElegibilidadeGestor.
  */
 import { DIAS_PARA_NOVA_TAXA_APOS_QUEDA, pctTexto } from "../cobranca/regra.ts";
-import { FRASE_ESCADA_SO_TAXAS, FRASE_ESCADA_TAXAS } from "../../config/textos-regulados.ts";
+import { FRASE_ESCADA_TAXAS } from "../../config/textos-regulados.ts";
+import { textoParaOApp } from "./app-sem-planos.ts";
 /** A linha das carteiras, também por aqui (telas que não leem @/config/planos, como /modelodenegocio — a mesma porta que o texto do Gestor usava). */
 export { TEXTO_CARTEIRAS } from "../../config/planos.ts";
 
@@ -40,7 +41,8 @@ export function textoDoPlanoNaConta(
   app: boolean,
 ): string {
   const site = t ? textoTaxaNaConta(t) : FRASE_ESCADA_TAXAS;
-  return app ? site.replace(FRASE_ESCADA_TAXAS, FRASE_ESCADA_SO_TAXAS) : site;
+  // ORDEM-DUET-1966: o mesmo filtro de todas as superfícies do app (lib/planos/app-sem-planos).
+  return app ? textoParaOApp(site) : site;
 }
 
 /** E224 — como o admin vê o tipo da conta (os valores são os que definirAccountType aceita). */

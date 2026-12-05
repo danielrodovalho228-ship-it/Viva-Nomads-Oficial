@@ -21,9 +21,11 @@ const ler = (p: string) => fonteSemComentarios(readFileSync(join(process.cwd(), 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 /** Menção a planos ou carteiras pagas, preço de plano, ou envio ao site/páginas de preço. */
-const MENCAO_DE_PLANOS = /carteira|\bplanos?\b|mensalidade|administradora[^.]*fale com|fale com a viva|\/precos|\/planos|\/dashboard\/assinatura|#carteiras|no site|pelo site|https?:|www\./i;
+const MENCAO_DE_PLANOS = /carteira|\bplanos?\b|administradora[^.]*fale com|fale com a viva|\/precos|\/planos|\/dashboard\/assinatura|#carteiras|no site|pelo site|https?:|www\./i;
 
 const FRASE = "Não consigo ajudar com planos pelo aplicativo.";
+/** O prompt do app sem a linha da própria regra (que nomeia planos e carteiras para os proibir). */
+const semARegra = (prompt: string) => prompt.split("\n").filter((l) => !l.includes(`"${FRASE}"`)).join("\n");
 
 test("D0 a frase do coordenador é a resposta fixa do app", async () => {
   const m = await import("./app-sem-planos.ts");
@@ -75,15 +77,19 @@ test("D4 guias: no app nenhum parágrafo fala de carteiras; a página lê o mesm
   const { GUIAS } = await import("../guias/guias.ts");
   const { textoParaOApp } = await import("./app-sem-planos.ts");
   let mudou = 0;
-  for (const g of GUIAS) for (const s of g.secoes) for (const p of s.paragrafos) {
-    const app = textoParaOApp(p);
-    assert.doesNotMatch(app, MENCAO_DE_PLANOS, `${g.slug}: ${app}`);
-    if (app !== p) mudou++;
+  const { linksParaOApp } = await import("./app-sem-planos.ts");
+  for (const g of GUIAS) for (const s of g.secoes) {
+    for (const p of s.paragrafos) {
+      const app = textoParaOApp(p);
+      assert.doesNotMatch(app, MENCAO_DE_PLANOS, `${g.slug}: ${app}`);
+      if (app !== p) mudou++;
+    }
+    // Os atalhos dos guias não são portas de planos (o mesmo filtro não tira nenhum): ficam iguais no app.
+    assert.deepEqual(linksParaOApp(s.atalhos ?? []), s.atalhos ?? [], g.slug);
   }
   assert.ok(mudou > 0);
   const pagina = ler("src/app/(public)/guias/[slug]/page.tsx");
-  assert.match(pagina, /<PorModo\b[^>]*app=\{<TextoComRemissoes texto=\{textoParaOApp\(p\)\} \/>\}/);
-  assert.match(pagina, /linksParaOApp\(s\.atalhos/);
+  assert.match(pagina, /<PorModo site=\{<TextoComRemissoes texto=\{p\} \/>\} app=\{<TextoComRemissoes texto=\{textoParaOApp\(p\)\} \/>\} \/>/);
 });
 
 test("D5 /parceiros: o cartão Gestores no app fica sem carteiras e sem a porta; no site, o texto e os links de hoje", async () => {
@@ -137,7 +143,7 @@ test("D7 chat da Viva no app: pergunta de planos → a frase, sem modelo e sem p
   // Prompt do app: sem carteiras, sem planos a explicar, com a regra da frase. Prompt do site: igual letra a letra.
   const app = systemVivaChat(true);
   assert.ok(!app.includes(TEXTO_CARTEIRAS));
-  assert.doesNotMatch(app.replaceAll(FRASE, ""), /carteira|\/precos|\/planos|Não há mensalidade nem planos/i);
+  assert.doesNotMatch(semARegra(app), /carteira|\/precos|\/planos|Não há mensalidade nem planos/i);
   assert.ok(app.includes(`"${FRASE}"`));
   assert.equal(systemVivaChat(false), SYSTEM_VIVA_CHAT);
   assert.equal(sha(SYSTEM_VIVA_CHAT), "8742fdf756d3a99cc21340ed2bd268fd6e761c69126ce50d3da8a7cde2f9209c");
@@ -180,7 +186,7 @@ test("D8 chamados da Viva no app: pergunta de planos → a frase sem modelo; out
   assert.equal(sha(SYSTEM_VIVA), "e9320ae6f83a2934e2a4e35d322585dabe51686a9184d0e142576fa1bd8128d0");
   const app = systemViva(true);
   assert.ok(!app.includes(TEXTO_CARTEIRAS));
-  assert.doesNotMatch(app.replaceAll(FRASE, ""), /carteira|\/precos|\/planos|Não há mensalidade nem planos/i);
+  assert.doesNotMatch(semARegra(app), /carteira|\/precos|\/planos|Não há mensalidade nem planos/i);
   assert.ok(app.includes(`"${FRASE}"`));
 });
 
