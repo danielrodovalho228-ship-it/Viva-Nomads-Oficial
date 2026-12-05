@@ -1,10 +1,10 @@
 import { test, expect, type Browser, type Locator, type Page } from "@playwright/test";
 import sharp from "sharp";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, readFileSync } from "node:fs";
 import { NO_LABORATORIO, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { noPasso, type PassoCadastro } from "../fixtures/cadastro";
 import { prepararRascunho } from "../fixtures/rascunho-cadastro";
-import { PASTA_CAPTURAS, rotaDoPrototipo } from "../../../src/lib/prototipos/cadastro/fixtures";
+import { PASTA_CAPTURAS, capturasDoPrototipo, rotaDoPrototipo } from "../../../src/lib/prototipos/cadastro/fixtures";
 import { TOLERANCIA_FIDELIDADE, diferencaDePixels, type ZonaTapada } from "../../../src/lib/cadastro-v2/fidelidade";
 
 /*
@@ -18,6 +18,10 @@ import { TOLERANCIA_FIDELIDADE, diferencaDePixels, type ZonaTapada } from "../..
   O conteúdo de cada passo (as etapas D em diante) e o Passo 10 (a revisão, E251) não entram aqui.
   As caixas da captura aprovada vêm do próprio protótipo, aberto na mesma largura (a rota existe fora da produção).
   Só no laboratório (o assistente real pede login).
+  Mordida da Pista 3 (05/12, fugitivos P10–P13 do #4364): nada comparava a ROTA do protótipo com as capturas. A 2.ª parte
+  desta spec compara a página inteira do protótipo, em cada etapa, estado e largura (as 96 capturas), com a base — a
+  mesma tolerância de 0,5%, tapados "Guardado há…" e o mapa — e o texto visível da página, EXATO (o .txt da t2269). A base oficial é a regenerada no laboratório (PR de
+  aprovação da Pista 3). Esta parte não pede login.
 */
 const SAIDA = "tests/laboratorio/saida/t2281";
 const senha = novaSenha();
@@ -140,6 +144,36 @@ test.describe("t2281 — E1328 etapa C: a moldura do assistente real igual às c
       }
       await ctx.close();
       expect(falhas, "a moldura real dentro de 0,5% das capturas aprovadas").toEqual([]);
+    });
+  }
+});
+
+test.describe("t2281 — o protótipo × as capturas aprovadas (as 96, página inteira, 0,5%)", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  for (const c of capturasDoPrototipo()) {
+    test(`protótipo: ${c.arquivo}`, async ({ page }) => {
+      // Como na t2269: relógio fixo, rodapé no fim do documento, sem o indicador do modo de desenvolvimento.
+      await page.clock.setFixedTime(new Date("2026-12-04T12:00:00-03:00"));
+      await page.setViewportSize({ width: c.largura, height: c.altura });
+      await page.goto(c.rota);
+      await expect(page.getByTestId("v2-moldura")).toBeVisible({ timeout: 30_000 });
+      await expect(page.getByTestId("v2-topo-texto")).toHaveText(new RegExp(`^${c.n} de 10 · `));
+      await page.evaluate(() => document.fonts.ready);
+      await page.waitForFunction(() => [...document.images].every((i) => i.complete));
+      await page.addStyleTag({ content: `[data-testid="v2-rodape"]{position:absolute !important} ${ESCONDER}` });
+      const tapadas = (
+        await Promise.all(['[data-testid="v2-guardado"]', '[data-mascara="mapa"]'].map((sel) => caixaOuNada(page.locator(sel))))
+      ).filter((z): z is Caixa => !!z).map((z) => ({ x: z.x, y: z.y, largura: z.width, altura: z.height }));
+      // O texto visível, exato (uma palavra trocada mexe em menos de 0,5% dos píxeis).
+      expect(await page.locator("body").innerText(), `${c.arquivo}: o texto visível é o da captura aprovada`).toBe(
+        readFileSync(`${PASTA_CAPTURAS}/${c.arquivo.replace(/\.png$/, ".txt")}`, "utf8"),
+      );
+      const real = await rgba(await page.screenshot({ fullPage: true, animations: "disabled" }));
+      const base = await rgba(`${PASTA_CAPTURAS}/${c.arquivo}`);
+      expect(`${real.largura}×${real.altura}`, "o tamanho da página é o da captura aprovada").toBe(`${base.largura}×${base.altura}`);
+      const d = diferencaDePixels(real.data, base.data, real.largura, real.altura, tapadas);
+      test.info().annotations.push({ type: "protótipo", description: `${c.arquivo}: ${(d.fracao * 100).toFixed(3)}% (${d.diferentes} de ${d.comparados})` });
+      expect(d.fracao, `${c.arquivo}: ${(d.fracao * 100).toFixed(3)}% diferente`).toBeLessThanOrEqual(TOLERANCIA_FIDELIDADE);
     });
   }
 });

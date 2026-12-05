@@ -61,3 +61,45 @@ test("tamanhos diferentes não se comparam: erro com as medidas", () => {
 test("a tolerância da casa é 0,5%", () => {
   assert.equal(TOLERANCIA_FIDELIDADE, 0.005);
 });
+
+// Mordida da Pista 3 (05/12), fugitivos da conta pura (K3c, K3d e os irmãos que a varredura de mutação achou): as bordas
+// fracionárias das zonas tapadas, os canais G e B, os valores padrão da vizinhança e do limiar, a borda direita.
+test("zona tapada fracionária: do floor do início ao ceil do fim, nos dois eixos; y negativo é cortado em 0", () => {
+  const branca = lisa(6, 3, [255, 255, 255]);
+  assert.equal(diferencaDePixels(branca, branca, 6, 3, [{ x: 1.5, y: 0, largura: 2, altura: 1 }]).comparados, 18 - 3, "x 1,5 a 3,5 tapa as colunas 1, 2 e 3");
+  assert.equal(diferencaDePixels(branca, branca, 6, 3, [{ x: 0, y: 0.5, largura: 1, altura: 1.2 }]).comparados, 18 - 2, "y 0,5 a 1,7 tapa as linhas 0 e 1");
+  assert.equal(diferencaDePixels(branca, branca, 6, 3, [{ x: 0, y: -1, largura: 2, altura: 2 }]).comparados, 18 - 2, "y de -1 a 1 tapa só a linha 0 (e nada do fim)");
+});
+
+test("um pixel que muda só no verde, ou só no azul, conta", () => {
+  const a = lisa(5, 5, [100, 100, 100]);
+  const g = lisa(5, 5, [100, 100, 100]);
+  g.set([100, 200, 100, 255], 4 * 12);
+  const b = lisa(5, 5, [100, 100, 100]);
+  b.set([100, 100, 200, 255], 4 * 12);
+  assert.equal(diferencaDePixels(a, g, 5, 5).diferentes, 1, "só o verde");
+  assert.equal(diferencaDePixels(a, b, 5, 5).diferentes, 1, "só o azul");
+});
+
+test("os padrões: vizinhança de 1 px (deslocado 2 px conta) e limiar 30 (40 de diferença conta)", () => {
+  const a = lisa(10, 5, [255, 255, 255]);
+  const d = lisa(10, 5, [255, 255, 255]);
+  a.set([0, 0, 0, 255], 4 * (2 * 10 + 3));
+  d.set([0, 0, 0, 255], 4 * (2 * 10 + 5));
+  assert.equal(diferencaDePixels(a, d, 10, 5).diferentes, 2, "a 2 px não é subpixel");
+  const c = lisa(10, 5, [255, 255, 255]);
+  c.set([235, 235, 255, 255], 4 * (2 * 10 + 5));
+  assert.equal(diferencaDePixels(lisa(10, 5, [255, 255, 255]), c, 10, 5).diferentes, 1, "40 de diferença somada conta");
+});
+
+test("a vizinhança não salta de linha na borda direita", () => {
+  const a = lisa(3, 2, [255, 255, 255]);
+  const b = lisa(3, 2, [255, 255, 255]);
+  a.set([0, 0, 0, 255], 4 * 2); // (2, 0) preto em a
+  b.set([0, 0, 0, 255], 4 * 3); // (0, 1) preto em b: não é vizinho de (2, 0)
+  assert.equal(diferencaDePixels(a, b, 3, 2).diferentes, 2);
+});
+
+test("tudo tapado: nada comparado, fração 0", () => {
+  assert.deepEqual(diferencaDePixels(lisa(2, 2, [0, 0, 0]), lisa(2, 2, [255, 255, 255]), 2, 2, [{ x: 0, y: 0, largura: 2, altura: 2 }]), { diferentes: 0, comparados: 0, fracao: 0 });
+});

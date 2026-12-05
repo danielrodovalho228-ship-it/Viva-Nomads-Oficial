@@ -1,0 +1,53 @@
+VivaNomads
+Sair
+
+4 de 10 · Detalhes
+
+1
+. Tipo
+2
+. Fotos — falta algo para publicar
+3
+. Endereço
+4
+. Detalhes
+5
+. Comodidades — falta algo para publicar
+6
+. Regras — falta algo para publicar
+7
+. Título e descrição — falta algo para publicar
+8
+. Preço — falta algo para publicar
+9
+. Disponibilidade — falta algo para publicar
+10
+. Revisão — falta algo para publicar
+Como é o imóvel?
+
+Conte só o que o morador vai usar.
+
+Quartos
+
+2
+
+Banheiros
+
+1
+Área (m²)
+
+A área precisa ser maior que 0 m².
+
+Pessoas
+
+3
+
+Vagas
+
+1
+Ver prévia
+Voltar
+
+Guardado há 2 s
+
+Continuar

@@ -2128,6 +2128,7 @@ export default function NewPropertyPage() {
       publicado={!!editingId}
       tamanhoReal={<BotaoTamanhoReal imovel={previewProperty} className="mt-2" />}
       resumo={step === ETAPA.disponibilidade ? resumoDisponibilidadePrevia(availableFrom, minPeriod, hojeBR()) : null}
+      pronto={editingId ? null : { total: pendencias.total, pct: pendencias.pct }}
     />
   );
   // W-2 (E1323): o que falta para publicar nesta etapa (a mesma conta da revisão).

@@ -58,10 +58,11 @@ test.describe("T474 — E161: assistente na largura do anúncio", () => {
         expect(Math.abs(assistente - imovel), `${passo}: assistente ${assistente} × imóvel ${imovel}`).toBeLessThanOrEqual(1);
         expect(assistente, `${passo}: assistente ${assistente} × conta ${conta}`).toBeGreaterThanOrEqual(conta);
         if (passo !== "revisao") {
-          // E1328 (etapa C): a prévia tem os 22rem das capturas aprovadas (o cartão do anúncio tem 22rem até 1280).
+          // E1328 (etapa C), mudança declarada: a prévia tem os 22rem das capturas aprovadas, e deixa de ter a largura do
+          // cartão do anúncio, que a partir de 1280 (xl) tem 26rem (a premissa corrigida na mordida da Pista 3).
           const previa = await largura(p, "novo-resumo");
           expect(previa, `${passo}: prévia ${previa} × 22rem`).toBe(352);
-          if (w === 1280) expect(Math.abs(previa - cartao), `${passo}: prévia ${previa} × cartão do anúncio ${cartao}`).toBeLessThanOrEqual(1);
+          expect(cartao, `o cartão do anúncio a ${w} px tem 26rem`).toBe(416);
         }
         // O rodapé do fluxo alinha com as bordas do passo (E1328: a régua das capturas): "Voltar" à esquerda, o primário à direita.
         const borda = await p.getByTestId("novo-duas-colunas").evaluate((e) => {

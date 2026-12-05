@@ -76,7 +76,7 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     // digitação. Passa o debounce, e só então exige "Salvo" sem "Salvando…" — senão sai da página com o servidor sem o endereço.
     await page.waitForTimeout(2_500);
     await expect(page.getByText("Salvando…")).toHaveCount(0, { timeout: 12_000 });
-    await expect(page.getByText(/Salvo/).first()).toBeVisible({ timeout: 12_000 });
+    await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 12_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
   }
 
   /** Link que retoma o rascunho de onde parou (o botão principal agora leva ao próximo passo do checklist). */
@@ -92,7 +92,7 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await page.goto(url.pathname + url.search, { waitUntil: "domcontentloaded" });
   }
 
-  test("T-RASC-1 — autosave mostra 'Salvando…' → 'Salvo' e reload mantém", async ({ page }) => {
+  test("T-RASC-1 — autosave mostra 'Salvando…' → 'Guardado' e reload mantém", async ({ page }) => {
     const marca = await novoComEndereco(page);
     await esperarSalvo(page);
     // Reload na mesma URL: o rascunho volta (cinto local + servidor).

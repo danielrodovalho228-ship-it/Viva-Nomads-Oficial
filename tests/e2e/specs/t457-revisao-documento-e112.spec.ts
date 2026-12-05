@@ -44,7 +44,7 @@ test.describe("T457 — E112: o documento do imóvel se envia na própria Revis�
       await expect(page.getByTestId("cadastro-rua")).toHaveValue("Rua do Laboratório", { timeout: 10_000 });
       await page.getByTestId("cadastro-numero").fill("102");
       await page.waitForTimeout(2_500);
-      await expect(page.getByText(/Salvo/).first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
       await irParaAntesDePublicar(page);
 
       // E251: o estado do documento é a linha da própria seção do acordeão (aberta pelo irParaAntesDePublicar).
@@ -78,10 +78,10 @@ test.describe("T457 — E112: o documento do imóvel se envia na própria Revis�
       await expect(page.getByTestId("cadastro-rua")).toHaveValue("Rua do Laboratório", { timeout: 10_000 });
       await page.getByTestId("cadastro-numero").fill("102");
       await page.waitForTimeout(2_500);
-      await expect(page.getByText(/Salvo/).first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
       await page.getByTestId("cadastro-numero").fill("");
       await page.waitForTimeout(3_500);
-      await expect(page.getByText(/Salvo/).first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
       await irParaAntesDePublicar(page);
       const botao = page.getByTestId("antes-secao-documento").getByTestId("documento-enviar");
       await botao.click();

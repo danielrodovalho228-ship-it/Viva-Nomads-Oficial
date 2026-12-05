@@ -101,3 +101,49 @@ test("assistente real: a barra do topo na largura da tela, as colunas na régua 
   assert.match(s, /\{faltaAqui\.length > 0 && step !== ETAPA\.revisao && <ParaPublicarFalta itens=\{faltaAqui\} \/>\}/, "W-2 perto do Continuar; a revisão tem a sua lista");
   assert.match(s, /guardado=\{textoDoSalvamento\}/);
 });
+
+// Decisão do Gerente sobre a t2123 (mordida da Pista 3, 05/12): depois de o dono confirmar, o assistente e o cartão de
+// Meus imóveis leem o MESMO número, da MESMA função única das pendências (pendenciasParaPublicar, E1323) e com o mesmo
+// texto (textoFaltamItens). No assistente, o número mora na prévia do anúncio (coluna fixa; no telemóvel, a folha do
+// "Ver prévia") — fora da barra do topo e do rodapé, que seguem iguais às capturas aprovadas.
+test("t2123: o assistente mostra o mesmo 'Faltam N itens · N%' do cartão de Meus imóveis, da mesma função", () => {
+  const novo = ler(NOVO);
+  const previa = ler("src/app/(dashboard)/dashboard/imoveis/novo/previa-anuncio.tsx");
+  const cartao = ler("src/app/(dashboard)/dashboard/imoveis/imoveis-client.tsx");
+  assert.match(novo, /const pendencias = pendenciasParaPublicar\(prontidao\);/);
+  assert.match(novo, /pronto=\{editingId \? null : \{ total: pendencias\.total, pct: pendencias\.pct \}\}/);
+  assert.match(previa, /data-testid="previa-faltam">\s*\{textoFaltamItens\(p\.pronto\.total\)\}/);
+  assert.match(previa, /data-testid="previa-pct">\s*\{p\.pronto\.pct\}%/);
+  assert.match(previa, /import \{ textoFaltamItens \} from "@\/lib\/anuncio\/cartao-rascunho";/);
+  assert.match(cartao, /const pend = comp \? pendenciasParaPublicar\(comp\) : null;/);
+  assert.match(cartao, /data-testid="cartao-faltam">\s*\{textoFaltamItens\(pend\.total\)\}/);
+  assert.match(cartao, /data-testid="cartao-pct">\s*\{pend\.pct\}%/);
+});
+
+// Mordida da Pista 3 (05/12): os fugitivos da moldura que a varredura de mutação achou — a tabela da barra, os nomes, e a
+// forma exata do que a página passa à moldura (o clique da barra, o estado do salvamento, o Continuar e o Publicar).
+test("a tabela da barra do passo (N décimos) e os nomes curtos das 10 etapas, exatos", () => {
+  assert.deepEqual(LARGURA_PROGRESSO, { 1: "w-1/10", 2: "w-2/10", 3: "w-3/10", 4: "w-4/10", 5: "w-5/10", 6: "w-6/10", 7: "w-7/10", 8: "w-8/10", 9: "w-9/10", 10: "w-full" });
+  assert.deepEqual([...NOMES_ETAPAS], ["Tipo", "Fotos", "Endereço", "Detalhes", "Comodidades", "Regras", "Título e descrição", "Preço", "Disponibilidade", "Revisão"]);
+});
+
+test("a página: o clique na barra vai ao passo, o salvamento diz os três estados, o Continuar e o Publicar seguem as regras", () => {
+  const s = ler(NOVO);
+  assert.match(s, /onIr=\{\(n\) => \{\s*setErros\(\{\}\);\s*setPendenciaSaida\(null\);\s*irPara\(n - 1\);\s*\}\}/, "o passo N é a posição N − 1");
+  assert.match(
+    s,
+    /const textoDoSalvamento =\s*saveStatus === "saved" && salvoEmMs != null \? \(\s*<GuardadoHa key=\{salvoEmMs\} desde=\{salvoEmMs\} hora=\{savedAt \|\| null\} \/>\s*\) : saveStatus === "saving" \? \(\s*"Salvando…"\s*\) : saveStatus === "error" \? \(\s*saveErro \? `Não foi possível salvar: \$\{saveErro\}` : "Sem conexão — não salvo"\s*\) : null;/,
+  );
+  assert.match(s, /guardadoErro=\{saveStatus === "error"\}/);
+  assert.match(s, /ids=\{\{ rodape: "assistente-rodape", voltar: "cadastro-voltar", guardado: "estado-salvamento" \}\}/);
+  assert.match(s, /estadoGuardado=\{saveStatus\}/);
+  const prim = s.slice(s.indexOf("<RodapeCadastro"), s.indexOf("{/* E193:"));
+  assert.match(prim, /pos < ULTIMA_ETAPA \? \(\s*<Button\s+size="lg"\s+(?:\/\/[^\n]*\n\s*)*onMouseDown=\{\(e\) => e\.preventDefault\(\)\}\s+onClick=\{avancarEtapa\}/, "E135: o Continuar não rouba o foco");
+  assert.match(prim, /<Button size="lg" onMouseDown=\{\(e\) => e\.preventDefault\(\)\} onClick=\{\(\) => publish\(false\)\} disabled=\{publishing \|\| !podePublicar\} title=\{motivoTravado \?\? undefined\} className="shrink-0" data-testid="publicar-anuncio">/);
+});
+
+test("o relógio do 'Guardado há' anda de segundo em segundo e para quando a peça sai; 'Ver prévia' abre a folha da casa", () => {
+  const g = ler("src/components/cadastro-v2/guardado-ha.tsx");
+  assert.match(g, /const t = setInterval\(\(\) => setAgora\(Date\.now\(\)\), 1000\);\s*return \(\) => clearInterval\(t\);/);
+  assert.match(ler("src/components/cadastro-v2/ver-previa.tsx"), /<BottomSheet open=\{aberta\} onClose=\{\(\) => setAberta\(false\)\} title=\{VER_PREVIA\} testId="v2-folha-previa">/);
+});
