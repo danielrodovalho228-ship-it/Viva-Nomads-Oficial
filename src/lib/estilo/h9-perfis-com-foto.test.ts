@@ -2,6 +2,9 @@
   H9 (auditoria Hallmark das páginas públicas, 05/12; classificado pelo Gerente): os cartões de perfil de "Para quem é", na
   página inicial, tinham um ícone sozinho num quadrado ao lado do título. Regra do Daniel (16/10): cartão de categoria
   ganha a foto profissional do tema, nunca um ícone sozinho. A foto de cada perfil já existe; o quadrado do ícone sai.
+  Fora do âmbito, por decisão do Gerente (05/12, Ec2): a ofuscação deliberada (por exemplo, o endereço da imagem partido
+  em dois textos concatenados numa constante). A trava guarda contra o defeito voltar por descuido (ícone no quadrado,
+  imagem por endereço, emoji), não contra quem esconde de propósito; isso é matéria de revisão de código.
   Roda: node --test src/lib/estilo/h9-perfis-com-foto.test.ts
 */
 import { test } from "node:test";
@@ -12,6 +15,17 @@ import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 const pagina = fonteSemComentarios(readFileSync(new URL("../../app/(public)/page.tsx", import.meta.url), "utf8"));
 const i = pagina.indexOf("{PERSONAS.map(");
 const bloco = pagina.slice(i, pagina.indexOf("</section>", i));
+
+/** O texto com os escapes de carácter avaliados (JS: \u{…}, \uXXXX, \xXX; HTML: &#x…; e &#…;), para o emoji em escape aparecer. */
+function comEscapesAvaliados(t: string): string {
+  return t
+    .replace(/\\u\{([0-9a-f]+)\}/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/\\u([0-9a-f]{4})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/\\x([0-9a-f]{2})/gi, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/&#(\d+);/g, (_, d) => String.fromCodePoint(Number(d)));
+}
+
 
 test("cada cartão de perfil leva a foto profissional do perfil (BrandImage com PERSONA_PHOTOS)", () => {
   assert.ok(i > 0, "falta a lista de perfis");
@@ -36,7 +50,14 @@ test("qualquer ícone fica proibido nos cartões de perfil: a foto é a única i
   assert.deepEqual(componentes, ["BrandImage"], `componentes no cartão de perfil: ${componentes.join(", ")}`);
   assert.doesNotMatch(bloco, /<(svg|img|picture|use|path|i|object|embed|image|iframe|style)\b/);
   assert.doesNotMatch(bloco, /icon/i);
-  assert.doesNotMatch(bloco, /\p{Extended_Pictographic}/u);
+  // Re-mordida (05/12, Ec8): o emoji também em escape (\u{1F3E0}, \uD83C\uDFE0, \x…, &#x1F3E0;, &#127968;) cai.
+  assert.doesNotMatch(comEscapesAvaliados(bloco), /\p{Extended_Pictographic}/u);
+  // Re-mordida (05/12, Ec6/Ec7): nenhum atributo de origem, de capa ou de dados no bloco além do src da foto (BrandImage):
+  // apanha o campo de formulário do tipo imagem (<input type="image" src>), o vídeo com capa (poster), o object (data).
+  const semAFoto = bloco.replace(/<BrandImage\b[^>]*?\/>/g, "");
+  assert.equal((bloco.match(/<BrandImage\b/g) ?? []).length, 1, "a foto (BrandImage) é uma e só uma");
+  assert.doesNotMatch(semAFoto, /(?:^|[\s{(,])(?:src|srcSet|srcset|poster|data|xlinkHref|xlink:href|href)\s*[=:]/, "atributo de origem/capa/dados fora da foto");
+  assert.doesNotMatch(semAFoto, /<(video|audio|source|track|input)\b/);
 });
 
 /*
