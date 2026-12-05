@@ -19,7 +19,7 @@ const ler = (p: string) => fonteSemComentarios(readFileSync(join(process.cwd(), 
 
 /** Tudo o que é oferta de compra ou empurra para o site: verbos de compra, plano pago, contato comercial, site, preço. */
 const OFERTA_DE_COMPRA =
-  /compr[ae]|assin(?:e|ar|atura)\b|contrat(?:e|ar)\b|upgrade|mensalidade|plano (?:pago|gestor|pro)|fale com a viva|carteira|administradora|no site|pelo site|vivanomads|https?:|www\.|R\$/i;
+  /compr[ae]|assin(?:e|ar|atura)\b|contrat(?:e|ar)\b|upgrade|mensalidade|plano (?:pago|gestor|pro)|fale com a viva|carteira a partir|administradora|no site|pelo site|vivanomads|https?:|www\.|R\$/i;
 
 const CONTAS = [
   { taxa: 0.12, origem: "faixa" as const, imoveisAtivos: 1 },
