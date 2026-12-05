@@ -93,7 +93,7 @@ export function SimuladorBolso(p: {
       <div className="mt-4" aria-live="polite" data-testid="bolso-resultado" data-estado={conta === undefined ? b.estado : conta ? "ok" : "invalido"}>
         {conta ? (
           <div className="grid gap-3 sm:grid-cols-2">
-            {blocosBolsoPeriodo(conta).map((f, i) => (
+            {blocosBolsoPeriodo(conta).slice(0, 1).map((f, i) => (
               <Fato key={f.rotulo} {...f} testid={i === 0 ? "bolso-recebe" : "bolso-taxa"} />
             ))}
           </div>
