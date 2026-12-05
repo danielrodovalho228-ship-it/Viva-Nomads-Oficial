@@ -2,7 +2,7 @@
 
 import { useModoApp } from "@/lib/use-native";
 import { PorModo } from "@/components/app/por-modo";
-import { linksParaOApp, textoParaOApp } from "@/lib/planos/app-sem-planos";
+import { linksDaAjuda, textoParaOApp } from "@/lib/planos/app-sem-planos";
 import { AVISO_CONTRATOS_INDISPONIVEIS } from "@/lib/atendimento/contratos-aviso";
 import { ROTULO_QUEM_RESPONDEU } from "@/lib/atendimento/quem-respondeu";
 import { estadoDoChamado, rotuloDoChamado } from "@/lib/atendimento/estado-chamado";
@@ -345,7 +345,7 @@ function Perguntas({ perfil, ids, titulo }: { perfil: PerfilAjuda; ids?: readonl
                   <p className="text-sm leading-relaxed text-muted">
                     <PorModo site={<TextoComRemissoes texto={respostaPara(p, perfil)} nomeados />} app={<TextoComRemissoes texto={textoParaOApp(respostaPara(p, perfil))} nomeados />} />
                   </p>
-                  {(app === false ? p.links : linksParaOApp(p.links ?? []))?.map((l) => (
+                  {linksDaAjuda(p.links, app).map((l) => (
                     <Link key={l.href} href={l.href} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-forest underline underline-offset-2" data-testid={`faq-link-${p.id}`}>
                       {l.rotulo} <ChevronRight className="h-4 w-4" aria-hidden />
                     </Link>

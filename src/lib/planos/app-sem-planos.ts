@@ -29,6 +29,14 @@ export function linksParaOApp<T extends { href: string }>(links: readonly T[]): 
   return links.filter((l) => !ehPortaDePlanos(l.href));
 }
 
+/**
+ * Os links de uma pergunta da Ajuda pelo modo: os do site só com o site confirmado (`false`). Enquanto não se sabe (`null`,
+ * na renderização do servidor) e no app, os links do app — na dúvida, nunca a porta dos planos.
+ */
+export function linksDaAjuda<T extends { href: string }>(links: readonly T[] | undefined, app: boolean | null): T[] {
+  return app === false ? [...(links ?? [])] : linksParaOApp(links ?? []);
+}
+
 /** A pessoa pergunta de planos, carteiras ou mensalidade (no app, a resposta é a frase fixa). */
 export function perguntaSobrePlanos(texto: string): boolean {
   return /\bplanos?\b|\bcarteiras?\b|\bmensalidades?\b/i.test(texto);
