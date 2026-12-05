@@ -1,0 +1,51 @@
+/* Roda: node --test src/lib/notifications/e1316-alerta-busca-cortado.test.ts
+  E1316 (ORDEM-DUET-1828, decisão 1; ORDEM-DUET-1834): o alerta de busca salva CORTADO pelo interruptor "Avisos por
+  e-mail" continua a gravar enviado_em (foi para o sino e não volta à fila), mas passa a ficar separado como cortado:
+  a 0384 acrescenta alertas_busca_envios.cortado_em e o corte grava-a junto com enviado_em. O envio de verdade não a grava.
+*/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
+
+const ler = (p: string) => readFileSync(p, "utf8");
+const proativos = () => fonteSemComentarios(ler("src/lib/notifications/proativos-servidor.ts"));
+const ramoBusca = () => {
+  const s = proativos();
+  const i = s.indexOf('evento === "saved_search_match"');
+  assert.ok(i > 0, "o ramo da busca salva em marcarOrigem");
+  return s.slice(i, s.indexOf("\n}\n", i));
+};
+
+test("C1 — no corte, a busca salva grava cortado_em junto com enviado_em (o mesmo instante)", () => {
+  const r = ramoBusca();
+  assert.match(r, /emailCortado\s*\?\s*\{\s*enviado_em:\s*quando,\s*cortado_em:\s*quando\s*\}\s*:\s*\{\s*enviado_em:\s*quando\s*\}/);
+  assert.match(r, /\.from\("alertas_busca_envios"\)\.update\(marca\)/);
+});
+
+test("C2 — o envio de verdade não grava cortado_em; nenhum outro sítio escreve cortado_em", () => {
+  const r = ramoBusca();
+  assert.equal((r.match(/cortado_em/g) ?? []).length, 1, "só no ramo do corte");
+  assert.doesNotMatch(fonteSemComentarios(ler("src/lib/data/alerta-busca-servidor.ts")), /cortado_em/, "o disparo diário e o descarte não marcam corte");
+});
+
+test("C3 — sem a coluna (antes da 0384 aplicada), o corte cai para só enviado_em e não perde a marca do envio", () => {
+  const r = ramoBusca();
+  assert.match(r, /42703|PGRST204/, "reconhece a coluna em falta");
+  assert.match(r, /update\(\{\s*enviado_em:\s*quando\s*\}\)/, "a segunda tentativa grava só enviado_em");
+});
+
+test("C4 — a 0384, o aplicar e o rollback existem e dizem o que fazem", () => {
+  const m = "supabase/migrations/0384_alerta_busca_cortado_e1316.sql";
+  const a = "supabase/producao/aplicar-0384.sql";
+  const rb = "supabase/producao/rollback/0384_rollback.sql";
+  for (const f of [m, a, rb]) assert.ok(existsSync(f), f);
+  assert.match(ler(m), /alter table public\.alertas_busca_envios add column if not exists cortado_em timestamptz;/);
+  const ap = ler(a);
+  assert.match(ap, /^begin;/m);
+  assert.match(ap, /^commit;/m);
+  assert.match(ap, /add column if not exists cortado_em timestamptz;/);
+  assert.match(ap, /'20261205000384', '0384_alerta_busca_cortado_e1316'/);
+  assert.match(ler(rb), /drop column if exists cortado_em;/);
+  assert.match(ler(rb), /delete from supabase_migrations\.schema_migrations where version = '20261205000384';/);
+});
