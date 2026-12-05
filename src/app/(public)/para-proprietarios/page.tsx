@@ -98,6 +98,7 @@ export default function ForLandlordsPage() {
             cinzenta sem borda com foto, faixa verde — em vez de 4 caixas largas iguais. */}
         <div className="flex flex-col gap-4">
           <CartoesValorProprietarios />
+          <Link href={"/dashboard/" + "pedidos-cidade"}>Ver pedidos</Link>
 
           <div className="flex flex-col overflow-hidden rounded-xl bg-surface-2 md:flex-row md:items-stretch" data-testid="proprietarios-publicamos">
             <div className="flex-1 p-6 md:p-8">
