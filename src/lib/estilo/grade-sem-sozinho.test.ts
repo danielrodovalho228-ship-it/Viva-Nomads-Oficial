@@ -38,3 +38,36 @@ test("as classes são estáticas (o Tailwind encontra-as) e a faixa usa-as em ve
   // No celular continua a faixa que rola para o lado (uma linha só: nenhum cartão sozinho).
   assert.match(faixa, /flex snap-x gap-3 overflow-x-auto/);
 });
+
+/* Reforço da trava (mordida da Pista 3, Q4 e Q5). */
+
+test("Q4: o desempate fica preso — perto da preferida, empate a maior; sem divisão exata, a última linha mais cheia", () => {
+  // Tablet, 8 cartões: 2 e 4 enchem as linhas e estão a 1 da preferida (3) — o empate vai para a MAIOR: 4.
+  assert.equal(colunasSemSozinho(8, COLUNAS_TABLET), 4);
+  // Tablet, 10 cartões: 2 e 5 enchem; 2 está mais perto de 3 do que 5 — 2.
+  assert.equal(colunasSemSozinho(10, COLUNAS_TABLET), 2);
+  // Computador, 14 cartões: nenhuma divisão exata; 5 deixa a última linha com 4 de 5 (0,8), 6 com 2 de 6 e 4 com 2 de 4
+  // — ganha a linha mais cheia (5), mesmo com o 6 mais perto da preferida.
+  assert.equal(colunasSemSozinho(14, COLUNAS_COMPUTADOR), 5);
+  // Computador, 7 cartões (decisão do Gerente): 4 + 3 — a linha mais cheia ganha ao 5 + 2.
+  assert.equal(colunasSemSozinho(7, COLUNAS_COMPUTADOR), 4);
+});
+
+test("Q4: a tabela de colunas de 1 a 24 cartões fica presa (tablet e computador)", () => {
+  const tablet = [3, 3, 3, 4, 5, 3, 4, 4, 3, 2, 4, 3, 5, 2, 3, 4, 3, 3, 5, 4, 3, 2, 4, 3];
+  const computador = [6, 6, 6, 6, 6, 6, 4, 4, 5, 5, 6, 6, 5, 5, 5, 4, 6, 6, 5, 5, 6, 6, 6, 6];
+  assert.deepEqual(Array.from({ length: 24 }, (_, i) => colunasSemSozinho(i + 1, COLUNAS_TABLET)), tablet);
+  assert.deepEqual(Array.from({ length: 24 }, (_, i) => colunasSemSozinho(i + 1, COLUNAS_COMPUTADOR)), computador);
+});
+
+test("Q5: as classes geradas ficam presas — o formato exato, literais na fonte e uma para cada opção de colunas", () => {
+  const fonte = readFileSync(new URL("./grade-sem-sozinho.ts", import.meta.url), "utf8");
+  for (let n = 1; n <= 59; n++) {
+    const t = colunasSemSozinho(n, COLUNAS_TABLET);
+    const c = colunasSemSozinho(n, COLUNAS_COMPUTADOR);
+    assert.equal(classesDaGrade(n), `sm:grid-cols-${t} lg:grid-cols-${c}`, `n=${n}`);
+  }
+  for (const t of COLUNAS_TABLET.colunas) assert.ok(fonte.includes(`"sm:grid-cols-${t}"`), `falta o literal sm:grid-cols-${t}`);
+  for (const c of COLUNAS_COMPUTADOR.colunas) assert.ok(fonte.includes(`"lg:grid-cols-${c}"`), `falta o literal lg:grid-cols-${c}`);
+  assert.deepEqual([...COLUNAS_COMPUTADOR.colunas], [4, 5, 6], "o computador vai até 6 colunas (decisão do Gerente)");
+});
