@@ -308,6 +308,15 @@ test("C6 'Continuar editando' vai à 1.ª etapa com pendência (mecanismo da eta
   assert.doesNotMatch(f, /hrefRetomarRascunho/);
 });
 
+test("C7 a faixa 'Documento aprovado' do cartão diz só o título — sem a lista dos itens (achado da prova a 390 px)", () => {
+  const f = ler(MEUS);
+  const i = f.indexOf('data-testid="faixa-documento-aprovado"');
+  assert.ok(i > 0, "a faixa continua no cartão");
+  const faixa = f.slice(i, f.indexOf("</p>", i));
+  assert.match(faixa, /\{faixa\.titulo\}/);
+  assert.doesNotMatch(faixa, /faixa\.faltam/, "o cartão não nomeia pendências");
+});
+
 test("D1 Início: percentagem e contagem do rascunho da mesma função", () => {
   const f = ler("src/app/(dashboard)/dashboard/inicio-dados.tsx");
   assert.match(f, /const pend = d\.prontidao \? pendenciasParaPublicar\(d\.prontidao\) : null;/);
