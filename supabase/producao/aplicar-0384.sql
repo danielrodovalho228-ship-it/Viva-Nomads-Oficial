@@ -7,6 +7,6 @@ set local lock_timeout = '5s';
 alter table public.alertas_busca_envios add column if not exists cortado_em timestamptz;
 
 insert into supabase_migrations.schema_migrations (version, name)
-select '20261205000384', '0384_alerta_busca_cortado_e1316'
+select '20261205000384', '0384_alerta_busca_cortado'
 where not exists (select 1 from supabase_migrations.schema_migrations where version = '20261205000384');
 commit;
