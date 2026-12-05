@@ -6,7 +6,7 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const pagina = fonteSemComentarios(readFileSync(new URL("../../app/(public)/page.tsx", import.meta.url), "utf8"));
@@ -37,4 +37,123 @@ test("qualquer ícone fica proibido nos cartões de perfil: a foto é a única i
   assert.doesNotMatch(bloco, /<(svg|img|picture|use|path|i)\b/);
   assert.doesNotMatch(bloco, /icon/i);
   assert.doesNotMatch(bloco, /\p{Extended_Pictographic}/u);
+});
+
+/*
+  Re-mordida da Pista 3 (05/12): fugiam (a) um ícone desenhado a partir de um mapa que vive FORA do bloco dos perfis (o
+  antigo mapa de ícones com outro nome, por exemplo com elementos JSX como valores ou via createElement) e (b) um ícone
+  por imagem de fundo em CSS, num quadrado. Por isso:
+  (a) cada identificador que o bloco usa é seguido até à definição (na página ou no módulo de onde é importado, e daí
+      para dentro, recursivamente). Falha se vier de uma biblioteca de ícones, ou se a definição tiver um componente de
+      biblioteca de ícones, um tipo de ícone, JSX com componente, createElement/cloneElement ou svg;
+  (b) nenhuma imagem de fundo nem máscara no bloco: bg-[url(…)], bg-[image:…], bg-(image:…), mask-*, backgroundImage,
+      background/mask com url() no estilo, nem classes ou variáveis CSS do projeto que levem url().
+*/
+const RAIZ_SRC = new URL("../../", import.meta.url);
+const BIBLIOTECA_DE_ICONES = /^(lucide-react|react-icons(\/.*)?|@heroicons\/.*|@phosphor-icons\/.*|@tabler\/icons.*|@radix-ui\/react-icons|.*icon.*|.*icone.*)$/i;
+const PALAVRAS = new Set("const let var function return if else for of in new typeof true false null undefined key className src alt sizes i p map return div span h3 p section".split(" "));
+
+function lerModulo(spec: string, de: URL): { url: URL; src: string } | null {
+  let base: URL;
+  if (spec.startsWith("@/")) base = new URL(spec.slice(2), RAIZ_SRC);
+  else if (spec.startsWith(".")) base = new URL(spec, de);
+  else return null;
+  for (const ext of ["", ".ts", ".tsx", "/index.ts", "/index.tsx"]) {
+    const u = new URL(base.href + ext);
+    if (existsSync(u) && statSync(u).isFile()) return { url: u, src: readFileSync(u, "utf8") };
+  }
+  return null;
+}
+function imports(src: string): Map<string, string> {
+  const m = new Map<string, string>();
+  for (const i of src.matchAll(/import\s+(?:type\s+)?([\s\S]*?)\s+from\s+["']([^"']+)["']/g)) {
+    const [, nomes, origem] = i;
+    for (const n of nomes.replace(/[{}]/g, ",").split(",")) {
+      const nome = n.trim().split(/\s+as\s+/).pop()?.replace(/^type\s+/, "").replace(/^\*\s*/, "").trim();
+      if (nome) m.set(nome, origem);
+    }
+  }
+  return m;
+}
+/** O texto da declaração de `nome` no ficheiro (const/let/var/function/class), até fechar. */
+function declaracao(src: string, nome: string): string | null {
+  const re = new RegExp(String.raw`(?:^|[\s;])(?:export\s+)?(?:const|let|var|function|class)\s+${nome.replace(/\$/g, "\\$")}\b`, "m");
+  const m = re.exec(src);
+  if (!m) return null;
+  let prof = 0, k = m.index + m[0].length, comecou = false;
+  const ehFuncao = /\bfunction\b/.test(m[0]);
+  for (; k < src.length; k++) {
+    const c = src[k];
+    if ("{[(".includes(c)) { prof++; comecou = true; }
+    else if ("}])".includes(c)) { prof--; if (ehFuncao && c === "}" && prof === 0) { k++; break; } }
+    else if (!ehFuncao && prof === 0 && (c === ";" || (c === "\n" && comecou))) break;
+  }
+  return src.slice(m.index, k);
+}
+const identificadores = (t: string) => new Set([...t.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, " ").replace(/\.\.\./g, " ").matchAll(/(?<![.\w$])[A-Za-z_$][\w$]*/g)].map((x) => x[0]).filter((x) => !PALAVRAS.has(x)));
+
+function origemDeIcone(nome: string, src: string, url: URL, vistos: Set<string>, prof = 0): string | null {
+  const chave = `${url.href}#${nome}`;
+  if (vistos.has(chave) || prof > 8) return null;
+  vistos.add(chave);
+  const imp = imports(src);
+  const origem = imp.get(nome);
+  if (origem) {
+    if (BIBLIOTECA_DE_ICONES.test(origem)) return `${nome} vem de ${origem}`;
+    const mod = lerModulo(origem, url);
+    return mod ? origemDeIcone(nome, mod.src, mod.url, vistos, prof + 1) : null;
+  }
+  const dec = declaracao(src, nome);
+  if (!dec) return null;
+  const doIcone = [...imp].filter(([, o]) => BIBLIOTECA_DE_ICONES.test(o)).map(([n]) => n);
+  const usaIcone = doIcone.find((n) => new RegExp(String.raw`(?<![\w$])${n}(?![\w$])`).test(dec.slice(dec.indexOf(nome) + nome.length)));
+  if (usaIcone) return `${nome} usa o ícone ${usaIcone}`;
+  if (/\b(LucideIcon|IconType|SVGProps|createElement|cloneElement)\b|<[A-Z][\w.]*|<svg\b/.test(dec.slice(dec.indexOf(nome) + nome.length))) return `${nome} desenha um componente/ícone`;
+  for (const id of identificadores(dec.slice(dec.indexOf(nome) + nome.length))) {
+    if (id === nome) continue;
+    const r = origemDeIcone(id, src, url, vistos, prof + 1);
+    if (r) return `${nome} → ${r}`;
+  }
+  return null;
+}
+
+function cssComUrl(): { classes: string[]; variaveis: string[] } {
+  const classes: string[] = [], variaveis: string[] = [];
+  const andar = (u: URL) => {
+    for (const n of readdirSync(u)) {
+      const f = new URL(n, u.href.endsWith("/") ? u : new URL(u.href + "/"));
+      if (statSync(f).isDirectory()) { if (n !== "node_modules") andar(new URL(f.href + "/")); continue; }
+      if (!n.endsWith(".css")) continue;
+      const css = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+      for (const r of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        const [, sel, corpo] = r;
+        if (!/url\(|mask/i.test(corpo)) continue;
+        for (const c of sel.matchAll(/\.([\w-]+)/g)) classes.push(c[1]);
+        for (const v of corpo.matchAll(/(--[\w-]+)\s*:[^;]*url\(/g)) variaveis.push(v[1]);
+      }
+    }
+  };
+  andar(RAIZ_SRC);
+  return { classes, variaveis };
+}
+
+test("nem mapa de ícones a alimentar os cartões de perfil (onde quer que viva), nem ícone por imagem de fundo", () => {
+  assert.ok(i > 0, "falta a lista de perfis");
+  const urlPagina = new URL("../../app/(public)/page.tsx", import.meta.url);
+  const fonte = readFileSync(urlPagina, "utf8");
+  const achados: string[] = [];
+  // O BrandImage é a foto (o único componente permitido no cartão); o ImageOff dele é só a reserva de foto quebrada.
+  for (const id of identificadores(bloco)) {
+    if (id === "BrandImage") continue;
+    const r = origemDeIcone(id, fonte, urlPagina, new Set());
+    if (r) achados.push(r);
+  }
+  if (/\b(createElement|cloneElement)\b/.test(bloco)) achados.push("createElement no bloco");
+  assert.deepEqual(achados, [], "mapas/ícones a alimentar os cartões de perfil");
+
+  assert.doesNotMatch(bloco, /bg-\[(?:url|image:)|bg-\((?:image:|--)|(?:^|[\s"'`:])mask-|backgroundImage|maskImage|WebkitMask|\b(?:background|mask)\s*:\s*["'`][^"'`]*url\(/);
+  const { classes, variaveis } = cssComUrl();
+  const tokens = new Set([...bloco.matchAll(/[\w-]+/g)].map((t) => t[0]));
+  assert.deepEqual(classes.filter((c) => tokens.has(c)), [], "classe CSS com imagem de fundo/máscara nos cartões de perfil");
+  assert.deepEqual(variaveis.filter((v) => bloco.includes(v)), [], "variável CSS com url() nos cartões de perfil");
 });
