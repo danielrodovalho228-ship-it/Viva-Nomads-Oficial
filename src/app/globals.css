@@ -326,7 +326,7 @@ html[data-app] {
 /* E1342: a altura do cabeçalho preso do site (o topo público, 72 px). As barras presas logo abaixo dele (as abas da ficha
    do imóvel) usam esta medida, que o modo app troca pela do AppHeader. */
 :root {
-  --topo-fixo: 4.5rem;
+  --topo-fixo: 3rem;
 }
 html[data-app] .web-only {
   display: none !important;
