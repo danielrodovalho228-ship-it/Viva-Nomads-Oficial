@@ -191,7 +191,7 @@ export function PainelParceiroCliente({ inicial, pagamentoAtivo }: { inicial: Pa
         {aba === "dados" && <AbaDados p={p} rodar={rodar} pagamentoAtivo={pagamentoAtivo} />}
         {aba === "cartao" && <AbaCartao key={p.status} publicada={p.status === "publicado"} />}
       </fieldset>
-      {pendente && <Loader2 className="h-5 w-5 animate-spin text-muted" aria-label="Salvando" />}
+      {pendente && <Loader2 className="h-5 w-5 motion-safe:animate-spin text-muted" aria-label="Salvando" />}
     </div>
   );
 }

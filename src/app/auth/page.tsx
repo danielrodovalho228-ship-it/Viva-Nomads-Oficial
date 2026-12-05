@@ -510,7 +510,7 @@ export default function AuthPage() {
                 )}
                 {captcha.widget}
                 <Button type="submit" className={`w-full ${PRIMARIO_PORTA}`} aria-busy={loading} disabled={loading || !podeEnviar(captcha.ligado, captcha.token)}>
-                  {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {loading && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
                   Enviar link de recuperação
                 </Button>
               </form>
@@ -570,7 +570,7 @@ export default function AuthPage() {
 
                 {captcha.widget}
                 <Button type="submit" className={`w-full ${PRIMARIO_PORTA}`} aria-busy={loading} disabled={loading || espera > 0 || !podeEnviar(captcha.ligado, captcha.token)}>
-                  {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+                  {loading && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
                   {loading ? "Entrando…" : "Entrar"}
                 </Button>
               </form>

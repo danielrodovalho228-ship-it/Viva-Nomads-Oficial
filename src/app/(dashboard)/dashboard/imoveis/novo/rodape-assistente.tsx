@@ -49,7 +49,7 @@ export function RodapeAssistente(p: {
       <div aria-hidden className="h-32" data-testid="assistente-rodape-espaco" />
       <div className="vn-rodape-fluxo fixed inset-x-0 z-20 border-t border-line bg-white print:hidden" data-testid="assistente-rodape">
         <div className="h-1 w-full bg-surface-2" role="progressbar" aria-label="Progresso do cadastro" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-          <div className="h-full w-full origin-left bg-forest transition-transform" style={escalaDaBarra(pct)} />
+          <div className="h-full w-full origin-left bg-forest motion-safe:transition-transform" style={escalaDaBarra(pct)} />
         </div>
         {/* No computador, os botões alinham com a coluna do conteúdo (a mesma largura máxima da moldura, 72rem). */}
         {p.faltaParaPublicar && p.faltaParaPublicar.length > 0 && (

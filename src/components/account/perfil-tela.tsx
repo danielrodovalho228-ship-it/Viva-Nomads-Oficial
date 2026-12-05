@@ -249,7 +249,7 @@ export function PerfilTela({ inicial }: { inicial?: PerfilInicial | null } = {})
             </label>
           </div>
           <Button type="button" className="mt-6 hidden w-full lg:inline-flex" onClick={salvar} disabled={salvando || !bioCheck.ok} data-testid="perfil-salvar">
-            {salvando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Salvar alterações
+            {salvando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />} Salvar alterações
           </Button>
           {largo && <EstadoSalvar alterado={alterado} />}
           {largo && <MsgSalvar msg={msg} />}
@@ -340,7 +340,7 @@ export function PerfilTela({ inicial }: { inicial?: PerfilInicial | null } = {})
             vão morto antes ou depois dele). */}
         <div className="lg:hidden" data-testid="perfil-salvar-celular-faixa">
           <Button type="button" className="w-full" disabled={salvando || !bioCheck.ok} onClick={salvar} data-testid="perfil-salvar-celular">
-            {salvando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Salvar alterações
+            {salvando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />} Salvar alterações
           </Button>
           {!largo && <EstadoSalvar alterado={alterado} />}
           {!largo && <MsgSalvar msg={msg} />}
@@ -391,7 +391,7 @@ function MedidorPerfil(p: { pct: number; falta: string[]; itens: ReturnType<type
         </span>
       </div>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden>
-        <div className="h-full w-full origin-left rounded-full bg-forest transition-transform" style={escalaDaBarra(p.pct)} />
+        <div className="h-full w-full origin-left rounded-full bg-forest motion-safe:transition-transform" style={escalaDaBarra(p.pct)} />
       </div>
       <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2" data-testid="perfil-falta" data-faltam={faltam.length}>
         {/* Extra do E62 (aprovado 24/10): cada falta é tocável e leva direto ao campo (ou à tela de Dados). */}

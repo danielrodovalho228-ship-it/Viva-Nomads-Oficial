@@ -107,7 +107,7 @@ export function CartaoEscolha({
           data-testid={testid ? `${testid}-trilho` : undefined}
           className={cn("relative inline-flex h-7 w-12 shrink-0 items-center rounded-full transition-colors", on ? "bg-forest" : "bg-sage-200")}
         >
-          <span className={cn("inline-block h-5 w-5 rounded-full bg-white transition-transform", on ? "translate-x-6" : "translate-x-1")} />
+          <span className={cn("inline-block h-5 w-5 rounded-full bg-white motion-safe:transition-transform", on ? "translate-x-6" : "translate-x-1")} />
         </span>
       ) : (
         on && <Check className="h-5 w-5 shrink-0 rounded-full bg-forest p-1 text-white" aria-hidden />

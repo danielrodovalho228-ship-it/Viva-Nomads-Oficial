@@ -208,7 +208,7 @@ export function MedirInternet({
       </div>
       {fase === "medindo" && (
         <div className="mt-2 h-1.5 w-full max-w-xs overflow-hidden rounded-full bg-sage-100" role="progressbar" aria-valuenow={Math.round(progresso * 100)} aria-valuemin={0} aria-valuemax={100}>
-          <div className="h-full w-full origin-left bg-forest transition-transform" style={escalaDaBarra(Math.round(progresso * 100))} />
+          <div className="h-full w-full origin-left bg-forest motion-safe:transition-transform" style={escalaDaBarra(Math.round(progresso * 100))} />
         </div>
       )}
       {/* E609: o "Medir" espera a escolha do ponto (nada vem marcado por padrão). */}

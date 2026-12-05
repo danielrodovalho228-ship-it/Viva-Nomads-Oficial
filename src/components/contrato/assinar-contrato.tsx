@@ -131,7 +131,7 @@ export function AssinarContrato({ contratoId, faltamInstrucoes = false }: { cont
         <div data-testid="assinar-pedir-area">
           <p className="text-sm font-medium text-ink">Confirme que é você</p>
           <Button type="button" variant="outline" onClick={pedir} disabled={pedindo} className="mt-1" data-testid="assinar-pedir-codigo">
-            {pedindo ? <Loader2 className="h-4 w-4 animate-spin" /> : enviado ? "Enviar outro código" : "Enviar código por e-mail"}
+            {pedindo ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : enviado ? "Enviar outro código" : "Enviar código por e-mail"}
           </Button>
           {erro ? (
             <p role="alert" className="mt-2 text-sm text-red-700" data-testid="assinar-pedir-erro">
@@ -169,7 +169,7 @@ export function AssinarContrato({ contratoId, faltamInstrucoes = false }: { cont
         </p>
       )}
       <Button type="submit" variant="gold" disabled={!aceite || codigo.length !== 6 || enviando} data-testid="assinar-enviar">
-        {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : "Assinar contrato"}
+        {enviando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : "Assinar contrato"}
       </Button>
     </form>
   );

@@ -84,7 +84,7 @@ export function EspacoTrabalho() {
       </div>
       <div className="mt-4 flex items-center gap-3">
         <Button type="submit" variant="secondary" disabled={salvando || carregando} data-testid="espaco-salvar">
-          {salvando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null} Salvar
+          {salvando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : null} Salvar
         </Button>
         {ok && <span role="status" className="text-sm text-forest">Salvo.</span>}
         {erro && <span role="alert" className="text-sm text-red-700">{erro}</span>}
