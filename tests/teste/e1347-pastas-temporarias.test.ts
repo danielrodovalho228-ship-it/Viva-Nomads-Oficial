@@ -1,7 +1,7 @@
 /* Roda: node --test tests/teste/e1347-pastas-temporarias.test.ts
   E1347 (ORDEM-DUET-1981) — dois testes deixavam uma pasta temporária por caso, a cada corrida, sem a apagar: o da
   referência da base de dados (e1290-ref-db, prefixo "e1290-") e o da base declarada das migrações (base-declarada,
-  prefixo "e1270-", 55 por corrida). Numa máquina que corre a suíte muitas vezes juntaram ~21 mil pastas e encheram o
+  prefixo "e1270-", 78 por corrida). Numa máquina que corre a suíte muitas vezes juntaram ~21 mil pastas e encheram o
   disco a meio das mordidas da Pista 3.
   A trava corre cada um dos dois num processo à parte, com uma pasta temporária só sua (TMPDIR), e exige que no fim
   ela esteja vazia: o teste passa E não deixa nada para trás.
