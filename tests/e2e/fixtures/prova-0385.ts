@@ -11,6 +11,10 @@ import { randomBytes } from "node:crypto";
   ORDEM-DUET-1992: os arquivos por remover ficam em contas_apagadas.arquivos_pendentes; o caminho "já apagada" devolve-os;
   gravar_arquivos_pendentes (só service_role) tira da lista o que saiu. Conferência do CPF: CPF e CNPJ ficam no perfil
   (a emissão fiscal lê-os na hora); LinkedIn, frase da cidade e empresa saem.
+  ORDEM-DUET-1993 (fugitivos da mordida): uma pessoa por pendência (G1 caução, G2 taxa de fechamento, G3 parcela vencida,
+  G4 pedido de encerramento, G5 chamado) e G6, DONO de P8 com contrato ativo (P6); Q, conta de QA da equipe (P8);
+  A tem idiomas, local de trabalho, visita pedida e proposta enviada a C (P10–P16); P11 de F só tem contrato do formato
+  antigo (contracts, P20); P2 tem contrato concluído entre C e X, e a conversa A↔C sobre P2 continua sem contrato (P21).
 */
 export type ProvaDa0385 = {
   erroMigracao: string | null;
@@ -23,7 +27,8 @@ export type ProvaDa0385 = {
     authGravarPendentes: boolean;
     servicoGravarPendentes: boolean;
   };
-  recusas: { equipe: string | null; ativo: string | null; pendenciasDoAtivo: string[] };
+  recusas: { equipe: string | null; ativo: string | null; pendenciasDoAtivo: string[]; qa: string | null };
+  pendencias: { pessoa: string; erro: string | null; tipos: string[] }[];
   falhaNoMeio: { erro: string | null; nomeIntacto: string | null; favoritos: number; mensagens: number; auditoria: number };
   apagarA: {
     erro: string | null;
@@ -48,13 +53,24 @@ export type ProvaDa0385 = {
     avisoDeC: { titulo: string; temNome: boolean }[];
     auditoria: { linhas: number; chaves: string[] };
     arquivos: { bucket: string; path: string }[];
-    pendentesGravados: { arquivos: { bucket: string; path: string }[]; fotos: string[] } | null;
+    pendentesGravados: { arquivos: { bucket: string; path: string }[]; fotos: string[]; email_final?: boolean } | null;
     segunda: string | null;
-    segundaDevolve: { ja_apagada?: boolean; arquivos?: { bucket: string; path: string }[]; fotos_anuncio?: string[] } | null;
-    depoisDeGravar: { arquivos?: { bucket: string; path: string }[]; fotos_anuncio?: string[] } | null;
+    segundaDevolve: { ja_apagada?: boolean; arquivos?: { bucket: string; path: string }[]; fotos_anuncio?: string[]; email_final?: boolean } | null;
+    depoisDeGravar: { arquivos?: { bucket: string; path: string }[]; fotos_anuncio?: string[]; email_final?: boolean } | null;
     pendentesNaAuditoria: number;
+    perfilDepois: { cidade: string | null; idiomas: string[]; localTrabalho: unknown; notifEmail: boolean; notifWhatsapp: boolean; categoriasDesligadas: string[] };
+    candidaturaAceite: string | null;
+    visita: string | null;
+    proposta: string | null;
+    mensagensSemContratoNoImovelComTerceiros: number;
   };
-  apagarF: { anuncioSemContrato: number; fotosDevolvidas: string[]; anuncioComContrato: string | null; fotosDoComContrato: number };
+  apagarF: {
+    anuncioSemContrato: number;
+    fotosDevolvidas: string[];
+    anuncioComContrato: string | null;
+    fotosDoComContrato: number;
+    anuncioDoFormatoAntigo: string | null;
+  };
   reaplicar: string | null;
   aplicar: { erro1: string | null; erro2: string | null; registos: number; nome: string | null };
   rollback: { erro: string | null; registo: number; funcoes: number; tabela: number; coluna: number; authAntiga: boolean };
@@ -79,6 +95,23 @@ const P2 = "10000000-0000-4000-8000-000000000002";
 const P3 = "10000000-0000-4000-8000-000000000003";
 const P4 = "10000000-0000-4000-8000-000000000004";
 const P5 = "10000000-0000-4000-8000-000000000005";
+// ORDEM-DUET-1993
+const G1 = "00000000-0000-4000-8000-000000000011";
+const G2 = "00000000-0000-4000-8000-000000000012";
+const G3 = "00000000-0000-4000-8000-000000000013";
+const G4 = "00000000-0000-4000-8000-000000000014";
+const G5 = "00000000-0000-4000-8000-000000000015";
+const G6 = "00000000-0000-4000-8000-000000000016";
+const Q = "00000000-0000-4000-8000-000000000017";
+const X = "00000000-0000-4000-8000-000000000018";
+const P6 = "10000000-0000-4000-8000-000000000006";
+const P7 = "10000000-0000-4000-8000-000000000007";
+const P8 = "10000000-0000-4000-8000-000000000008";
+const P11 = "10000000-0000-4000-8000-000000000011";
+const K1 = "30000000-0000-4000-8000-000000000001";
+const K3 = "30000000-0000-4000-8000-000000000003";
+const K4 = "30000000-0000-4000-8000-000000000004";
+const L2 = "20000000-0000-4000-8000-000000000003";
 
 const FORMA_DE_ANTES = `
   create schema if not exists supabase_migrations;
@@ -163,6 +196,29 @@ const FORMA_DE_ANTES = `
   insert into public.eventos (usuario_id, nome) values ('${A}', 'entrou'), ('${B}', 'entrou');
   update public.profiles set cpf = '52998224725', cnpj = '11222333000181', linkedin_url = 'https://linkedin.com/in/ana',
     cidade_frase = 'Recife é casa', company_name = 'Ana Ltda' where id = '${A}';
+
+  -- ORDEM-DUET-1993: uma pendência de cada tipo, o dono com contrato ativo, a QA da equipe, o que se lê depois de apagar.
+  insert into public.profiles (id, role, qa_admin, full_name, email) values
+    ('${G1}', 'tenant', false, 'G1', 'g1@lab.test'), ('${G2}', 'tenant', false, 'G2', 'g2@lab.test'),
+    ('${G3}', 'tenant', false, 'G3', 'g3@lab.test'), ('${G4}', 'tenant', false, 'G4', 'g4@lab.test'),
+    ('${G5}', 'tenant', false, 'G5', 'g5@lab.test'), ('${G6}', 'owner', false, 'G6', 'g6@lab.test'),
+    ('${Q}', 'tenant', true, 'Quésia QA', 'qa@lab.test'), ('${X}', 'tenant', false, 'Xavier', 'x@lab.test');
+  insert into public.properties (id, owner_id, status) values
+    ('${P6}', '${C}', 'active'), ('${P7}', '${C}', 'active'), ('${P8}', '${G6}', 'active'), ('${P11}', '${F}', 'active');
+  insert into public.contratos (id, property_id, tenant_id, status) values
+    ('${K1}', '${P6}', '${G1}', 'concluido'), ('${K3}', '${P6}', '${G3}', 'concluido'), ('${K4}', '${P7}', '${G4}', 'concluido');
+  insert into public.caucao_acertos (contrato_id, status) values ('${K1}', 'aguardando_confirmacao');
+  insert into public.leads (id, property_id, owner_id, tenant_id, status) values ('${L2}', '${P7}', '${C}', '${G2}', 'expired');
+  insert into public.cobrancas_fechamento (lead_id, status) values ('${L2}', 'pendente');
+  insert into public.cobranca_mensal_parcelas (contrato_id, confirmado_em, vence_em) values ('${K3}', null, current_date - 3);
+  insert into public.contrato_encerramento_pedidos (contrato_id, status) values ('${K4}', 'aberto');
+  insert into public.chamados (usuario_id, status) values ('${G5}', 'aberto');
+  insert into public.contratos (property_id, tenant_id, status) values ('${P8}', '${X}', 'ativo'), ('${P2}', '${X}', 'concluido');
+  insert into public.contracts (property_id) values ('${P11}');
+  insert into public.property_photos (property_id, url) values ('${P11}', 'https://x/storage/v1/object/public/property-photos/f/p11.webp');
+  update public.profiles set idiomas = array['pt', 'en'], local_trabalho = '{"empresa": "Porto Digital"}'::jsonb where id = '${A}';
+  insert into public.visitas_video (owner_id, tenant_id, status) values ('${C}', '${A}', 'pedido');
+  insert into public.propostas (owner_id, tenant_id, status) values ('${C}', '${A}', 'enviada');
 `;
 
 export async function provarA0385(urlDoServidor: string, migracao: string, aplicar: string, rollback: string): Promise<ProvaDa0385> {
@@ -201,7 +257,16 @@ export async function provarA0385(urlDoServidor: string, migracao: string, aplic
         equipe: await tentar(`select public.apagar_conta('${D}')`),
         ativo: await tentar(`select public.apagar_conta('${E}')`),
         pendenciasDoAtivo: (await db.unsafe(`select tipo from public.pendencias_para_apagar_conta('${E}') order by 1`)).map((r) => r.tipo as string),
+        qa: await tentar(`select public.apagar_conta('${Q}')`),
       };
+      const pendencias: ProvaDa0385["pendencias"] = [];
+      for (const [pessoa, id] of [["G1 caução", G1], ["G2 taxa", G2], ["G3 parcela", G3], ["G4 encerramento", G4], ["G5 chamado", G5], ["G6 dono com contrato ativo", G6]]) {
+        pendencias.push({
+          pessoa,
+          erro: await tentar(`select public.apagar_conta('${id}')`),
+          tipos: (await db.unsafe(`select tipo from public.pendencias_para_apagar_conta('${id}') order by 1`)).map((r) => r.tipo as string),
+        });
+      }
 
       // D11: uma falha no fim da transação (a auditoria recusa) deixa a conta intacta.
       await db.unsafe(`create function public.falha_prova() returns trigger language plpgsql as $f$ begin raise exception 'falha no meio'; end $f$;
@@ -224,7 +289,8 @@ export async function provarA0385(urlDoServidor: string, migracao: string, aplic
       } catch (e) {
         erroApagar = e instanceof Error ? e.message : String(e);
       }
-      const p = (await db.unsafe(`select full_name, avatar_url, bio, phone, apagada_em, email, cpf, cnpj, linkedin_url, cidade_frase, company_name
+      const p = (await db.unsafe(`select full_name, avatar_url, bio, phone, apagada_em, email, cpf, cnpj, linkedin_url, cidade_frase, company_name,
+        cidade, idiomas, local_trabalho, notif_email, notif_whatsapp, notif_categorias_desligadas
         from public.profiles where id = '${A}'`))[0];
       const audit = await db.unsafe(`select contagens from public.contas_apagadas where usuario_id = '${A}'`);
       const lerPendentes = async () =>
@@ -282,14 +348,26 @@ export async function provarA0385(urlDoServidor: string, migracao: string, aplic
         segunda: await tentar(`select public.apagar_conta('${A}')`),
         segundaDevolve: await devolve(),
         depoisDeGravar: await (async () => {
-          // O servidor removeu o avatar; o resto falhou e fica na lista.
-          const ficam = JSON.stringify({ arquivos: arquivos.filter((x) => x.bucket !== "avatars"), fotos: [] });
+          // O servidor removeu o avatar e enviou o e-mail final; o resto falhou e fica na lista.
+          const ficam = JSON.stringify({ arquivos: arquivos.filter((x) => x.bucket !== "avatars"), fotos: [], email_final: false });
           const erro = await tentar(`select public.gravar_arquivos_pendentes('${A}', '${ficam}'::jsonb)`);
           return erro ? { arquivos: [{ bucket: "<erro>", path: erro }] } : await devolve();
         })(),
         pendentesNaAuditoria: await contar(
           `select count(*)::int as n from public.contas_apagadas where usuario_id = '${A}' and jsonb_array_length(arquivos_pendentes -> 'arquivos') = 2`,
         ).catch(() => -1),
+        perfilDepois: {
+          cidade: (p?.cidade as string) ?? null,
+          idiomas: (p?.idiomas as string[]) ?? [],
+          localTrabalho: p?.local_trabalho ?? null,
+          notifEmail: p?.notif_email as boolean,
+          notifWhatsapp: p?.notif_whatsapp as boolean,
+          categoriasDesligadas: ([...((p?.notif_categorias_desligadas as string[]) ?? [])]).sort(),
+        },
+        candidaturaAceite: ((await db.unsafe(`select status from public.leads where id = '20000000-0000-4000-8000-000000000001'`))[0]?.status as string) ?? null,
+        visita: ((await db.unsafe(`select status from public.visitas_video where tenant_id = '${A}'`))[0]?.status as string) ?? null,
+        proposta: ((await db.unsafe(`select status from public.propostas where tenant_id = '${A}'`))[0]?.status as string) ?? null,
+        mensagensSemContratoNoImovelComTerceiros: await contar(`select count(*)::int as n from public.messages where property_id = '${P2}'`),
       };
 
       let fotosDevolvidas: string[] = [];
@@ -304,6 +382,7 @@ export async function provarA0385(urlDoServidor: string, migracao: string, aplic
         fotosDevolvidas,
         anuncioComContrato: ((await db.unsafe(`select status from public.properties where id = '${P4}'`))[0]?.status as string) ?? null,
         fotosDoComContrato: await contar(`select count(*)::int as n from public.property_photos where property_id = '${P4}'`),
+        anuncioDoFormatoAntigo: ((await db.unsafe(`select status from public.properties where id = '${P11}'`))[0]?.status as string) ?? null,
       };
 
       const reaplicar = await tentar(migracao);
@@ -318,6 +397,7 @@ export async function provarA0385(urlDoServidor: string, migracao: string, aplic
         erroMigracao,
         portas,
         recusas,
+        pendencias,
         falhaNoMeio,
         apagarA,
         apagarF,

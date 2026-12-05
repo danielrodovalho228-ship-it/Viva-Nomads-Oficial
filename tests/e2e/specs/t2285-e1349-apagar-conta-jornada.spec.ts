@@ -16,7 +16,7 @@ import {
 } from "../fixtures/laboratorio";
 
 /*
-  T2284 — E1349 D13 (ORDEM-DUET-1986; resposta-coordenador-05-12-apagar-conta.md §6): a jornada inteira no laboratório,
+  T2285 — E1349 D13 (ORDEM-DUET-1986; resposta-coordenador-05-12-apagar-conta.md §6): a jornada inteira no laboratório,
   com uma conta de morador e uma de dono, cada uma com um contrato encerrado.
     morador: Conta › Privacidade › Apagar minha conta → o contrato ativo impede (D2, com o link) → o contrato encerra →
       as listas → código errado recusa e nada muda (D1) → APAGAR + código certo → apagada; o e-mail final (D8); o perfil
@@ -93,16 +93,16 @@ async function entrarFalha(browser: Browser, email: string, senha: string): Prom
   return !!error && !data.session;
 }
 
-test.describe("T2284 — apagar a conta: a jornada inteira @E1349", () => {
+test.describe("T2285 — apagar a conta: a jornada inteira @E1349", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 240_000 });
   test.use({ storageState: { cookies: [], origins: [] }, actionTimeout: 15_000, navigationTimeout: 45_000 });
 
   const senha = novaSenha();
   const s = novoSufixo();
-  const morador = { email: `morador.t2284.${s}@lab.vivanomads.test`, nome: "Morador Apagar", role: "tenant" as const };
-  const dono = { email: `dono.t2284.${s}@lab.vivanomads.test`, nome: "Dono Apagar", role: "owner" as const };
-  const terceiro = { email: `terceiro.t2284.${s}@lab.vivanomads.test`, nome: "Terceiro Dono", role: "owner" as const };
+  const morador = { email: `morador.t2285.${s}@lab.vivanomads.test`, nome: "Morador Apagar", role: "tenant" as const };
+  const dono = { email: `dono.t2285.${s}@lab.vivanomads.test`, nome: "Dono Apagar", role: "owner" as const };
+  const terceiro = { email: `terceiro.t2285.${s}@lab.vivanomads.test`, nome: "Terceiro Dono", role: "owner" as const };
   const ids: Record<string, string> = {};
   const criadas: string[] = [];
 
@@ -110,11 +110,11 @@ test.describe("T2284 — apagar a conta: a jornada inteira @E1349", () => {
     ids.morador = await criarConta(morador, senha);
     ids.dono = await criarConta(dono, senha);
     ids.terceiro = await criarConta(terceiro, senha);
-    ids.outroMorador = await criarConta({ email: `outro.t2284.${s}@lab.vivanomads.test`, nome: "Outro Morador", role: "tenant" }, senha);
+    ids.outroMorador = await criarConta({ email: `outro.t2285.${s}@lab.vivanomads.test`, nome: "Outro Morador", role: "tenant" }, senha);
     criadas.push(ids.morador, ids.dono, ids.terceiro, ids.outroMorador);
-    ids.imovelDono = await criarImovelPronto(ids.dono, "T2284 com contrato", { ativo: true });
-    ids.imovelDonoSem = await criarImovelPronto(ids.dono, "T2284 sem contrato", { ativo: true });
-    ids.imovelTerceiro = await criarImovelPronto(ids.terceiro, "T2284 do terceiro", { ativo: true });
+    ids.imovelDono = await criarImovelPronto(ids.dono, "T2285 com contrato", { ativo: true });
+    ids.imovelDonoSem = await criarImovelPronto(ids.dono, "T2285 sem contrato", { ativo: true });
+    ids.imovelTerceiro = await criarImovelPronto(ids.terceiro, "T2285 do terceiro", { ativo: true });
     // O morador: contrato ATIVO com o dono (impede), conversa com o dono e com o terceiro, candidatura aberta ao terceiro,
     // foto de perfil no Storage.
     ids.contratoMorador = await contratoEncerrado(ids.imovelDono, ids.morador, "ativo");
@@ -153,7 +153,7 @@ test.describe("T2284 — apagar a conta: a jornada inteira @E1349", () => {
     await expect(pend).toContainText("Ainda não é possível apagar sua conta: há coisas em andamento que precisam ser fechadas antes.");
     await expect(pend.getByRole("link")).toHaveAttribute("href", `/dashboard/contratos/${ids.contratoMorador}`);
     await expect(page.getByTestId("apagar-confirmar")).toHaveCount(0);
-    await page.screenshot({ path: `${SAIDA}/t2284-impede-390.png`, fullPage: true });
+    await page.screenshot({ path: `${SAIDA}/t2285-impede-390.png`, fullPage: true });
 
     // O contrato encerra: as listas aparecem.
     await adm().from("contratos").update({ status: "concluido" }).eq("id", ids.contratoMorador);
@@ -161,7 +161,7 @@ test.describe("T2284 — apagar a conta: a jornada inteira @E1349", () => {
     await expect(page.getByTestId("apagar-lista-apaga")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("apagar-lista-fica")).toBeVisible();
     await expect(page.getByTestId("apagar-lista-guardado")).toBeVisible();
-    await page.screenshot({ path: `${SAIDA}/t2284-listas-390.png`, fullPage: true });
+    await page.screenshot({ path: `${SAIDA}/t2285-listas-390.png`, fullPage: true });
 
     // D1: código errado recusa e nada muda.
     await confirmar(page, morador.email, "000000");
@@ -176,7 +176,7 @@ test.describe("T2284 — apagar a conta: a jornada inteira @E1349", () => {
     await expect(page.getByTestId("apagar-feito")).toContainText("Enviamos um último e-mail com o que ficou guardado e por quanto tempo.");
     // ORDEM-DUET-1992 (decisão 2): a sessão deste navegador acabou no sucesso (sem cookie da sessão).
     expect((await page.context().cookies()).filter((c) => /^sb-.+-auth-token/.test(c.name)).map((c) => c.name)).toEqual([]);
-    await page.screenshot({ path: `${SAIDA}/t2284-feito-390.png`, fullPage: true });
+    await page.screenshot({ path: `${SAIDA}/t2285-feito-390.png`, fullPage: true });
 
     const p = await linha<{ full_name: string; email: string | null; avatar_url: string | null; bio: string | null; apagada: boolean }>(
       `select full_name, email, avatar_url, bio, apagada_em is not null as apagada from public.profiles where id = '${ids.morador}'`,

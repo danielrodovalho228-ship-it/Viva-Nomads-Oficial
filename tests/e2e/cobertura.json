@@ -3113,7 +3113,7 @@
         "proprietario"
       ],
       "specs": [
-        "t2284-e1349-apagar-conta-jornada"
+        "t2285-e1349-apagar-conta-jornada"
       ]
     },
     "/privacidade/apagar-conta": {
@@ -3121,7 +3121,7 @@
         "publico"
       ],
       "specs": [
-        "t2284-e1349-apagar-conta-jornada"
+        "t2285-e1349-apagar-conta-jornada"
       ]
     }
   },
@@ -8073,7 +8073,7 @@
         "proprietario"
       ],
       "specs": [
-        "t2284-e1349-apagar-conta-jornada"
+        "t2285-e1349-apagar-conta-jornada"
       ]
     },
     "src/lib/data/apagar-conta-actions.ts#enviarCodigoParaApagar": {
@@ -8082,7 +8082,7 @@
         "proprietario"
       ],
       "specs": [
-        "t2284-e1349-apagar-conta-jornada"
+        "t2285-e1349-apagar-conta-jornada"
       ]
     },
     "src/lib/data/apagar-conta-actions.ts#situacaoParaApagar": {
@@ -8091,7 +8091,7 @@
         "proprietario"
       ],
       "specs": [
-        "t2284-e1349-apagar-conta-jornada"
+        "t2285-e1349-apagar-conta-jornada"
       ]
     }
   }

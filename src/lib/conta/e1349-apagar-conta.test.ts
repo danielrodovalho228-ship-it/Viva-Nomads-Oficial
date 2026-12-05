@@ -25,7 +25,7 @@ import { TAMANHO_CODIGO } from "../seguranca/codigo-acesso.ts";
 /*
   E1349 (ORDEM-DUET-1986; resposta-coordenador-05-12-apagar-conta.md §6) — as travas D1 a D12 do apagar a conta.
   O fluxo do servidor é puro (dependências injectadas); a ordem dos passos é gravada e conferida. O banco (D4, D5, D7, D10,
-  D11 no banco) corre na prova executada t1841; a jornada inteira (D13) na t2284 do laboratório.
+  D11 no banco) corre na prova executada t1841; a jornada inteira (D13) na t2285 do laboratório.
 
   Asserções alteradas (ORDEM-DUET-1992, correções do coordenador ao 4414):
    - D8 (ordem): era banco → e-mail → acesso → arquivos; passa a banco → e-mail → arquivos → acesso, para que a repetição
@@ -222,7 +222,7 @@ test("D12 — a porta antiga sai da tela: nenhum rpc delete_user_account no src"
 // ── ORDEM-DUET-1992 (correções do coordenador ao 4414) ───────────────────────────────────────────────────────────────
 
 /** Um banco e um armazenamento falsos: a lista dos pendentes vive em contas_apagadas; o armazenamento pode falhar. */
-function mundo(o: { storageFalhaVezes?: number; fotosFalhamVezes?: number; authFalhaVezes?: number } = {}) {
+function mundo(o: { storageFalhaVezes?: number; fotosFalhamVezes?: number; authFalhaVezes?: number; emailFalhaVezes?: number } = {}) {
   const ARQ = [
     { bucket: "avatars", path: `${EU.id}/avatar.webp` },
     { bucket: "inquilino-docs", path: `${EU.id}/doc.pdf` },
@@ -234,19 +234,25 @@ function mundo(o: { storageFalhaVezes?: number; fotosFalhamVezes?: number; authF
     apagada: false,
     acessoAcabou: false,
     emails: 0,
+    emailPendente: false,
     diag: [] as string[],
     falhasStorage: o.storageFalhaVezes ?? 0,
     falhasFotos: o.fotosFalhamVezes ?? 0,
     falhasAuth: o.authFalhaVezes ?? 0,
+    falhasEmail: o.emailFalhaVezes ?? 0,
   };
   const d = deps({
     apagarNoBanco: async () => {
-      if (st.apagada) return { ...(st.pendentes ?? { arquivos: [], fotos: [] }), jaApagada: true };
+      if (st.apagada) return { ...(st.pendentes ?? { arquivos: [], fotos: [] }), jaApagada: true, emailPendente: st.emailPendente };
       st.apagada = true;
       st.pendentes = { arquivos: ARQ, fotos: FOTOS };
+      st.emailPendente = true;
       return { arquivos: ARQ, fotos: FOTOS };
     },
-    enviarEmailFinal: async () => (st.emails++, true),
+    enviarEmailFinal: async () => {
+      if (st.falhasEmail > 0) return (st.falhasEmail--, false);
+      return (st.emails++, true);
+    },
     removerArquivos: (r) =>
       removerPendentes(
         {
@@ -264,7 +270,10 @@ function mundo(o: { storageFalhaVezes?: number; fotosFalhamVezes?: number; authF
         r,
         (l) => st.diag.push(l),
       ),
-    gravarPendentes: async (_id, p) => void (st.pendentes = p),
+    gravarPendentes: async (_id, p) => {
+      st.pendentes = { arquivos: p.arquivos, fotos: p.fotos };
+      st.emailPendente = p.emailFinal;
+    },
     encerrarAcesso: async () => {
       if (st.falhasAuth > 0) {
         st.falhasAuth--;
@@ -368,4 +377,60 @@ test("Textos — português do Brasil: sem \"a sua\", \"Enviámos\", \"Apagámos
   assert.match(c, />Enviamos um último e-mail com o que ficou guardado e por quanto tempo\.</);
   assert.match(c, /Ir para o início/);
   assert.doesNotMatch(emailFinal().texto, /Apagámos|\b[Aa] sua\b|registos?\b/);
+});
+
+// ── ORDEM-DUET-1993 (fugitivos U da mordida de 745a70515) ────────────────────────────────────────────────────────────
+
+test("U11 — o e-mail final falha depois de o banco apagar: falta uma etapa, o acesso fica para a repetição, que reenvia e conclui", async () => {
+  const { st, d } = mundo({ emailFalhaVezes: 1 });
+  const r1 = await apagarConta(d, PEDIDO);
+  assert.deepEqual(r1, { ok: false, erro: MSG_FALTA_ETAPA });
+  assert.equal(st.apagada, true);
+  assert.equal(st.emails, 0);
+  assert.equal(st.emailPendente, true, "o e-mail por enviar fica gravado com os pendentes");
+  assert.equal(st.acessoAcabou, false, "o acesso não acaba antes do e-mail final (a repetição precisa da sessão)");
+  assert.equal(st.armazenamento.size, 0, "os arquivos saem na mesma");
+  const r2 = await apagarConta(d, PEDIDO);
+  assert.deepEqual(r2, { ok: true });
+  assert.equal(st.emails, 1, "a repetição envia o e-mail final");
+  assert.equal(st.emailPendente, false);
+  assert.equal(st.acessoAcabou, true);
+  const r3 = await apagarConta(d, PEDIDO);
+  assert.deepEqual(r3, { ok: true });
+  assert.equal(st.emails, 1, "enviado, não se reenvia");
+});
+
+test("U11 — o e-mail final lança (em vez de devolver false): o mesmo caminho", async () => {
+  const { st, d } = mundo();
+  const r1 = await apagarConta({ ...d, enviarEmailFinal: async () => Promise.reject(new Error("Resend fora do ar")) }, PEDIDO);
+  assert.deepEqual(r1, { ok: false, erro: MSG_FALTA_ETAPA });
+  assert.equal(st.emailPendente, true);
+  assert.equal(st.acessoAcabou, false);
+});
+
+test("U12 — o código com espaços à volta vale (o Auth recebe-o sem espaços)", async () => {
+  const passos: string[] = [];
+  const r = await apagarConta(deps({}, passos), { palavra: "APAGAR", codigo: "  123456 \t" });
+  assert.deepEqual(r, { ok: true });
+  assert.ok(passos.includes(`codigo:${EU.email}:123456`), passos.join(" "));
+});
+
+test("U14 — a ordem das verificações: a conta da equipe recusa antes de olhar as pendências", async () => {
+  const passos: string[] = [];
+  const r = await apagarConta(
+    deps({ ehEquipe: async () => (passos.push("equipe"), true), pendencias: async () => (passos.push("pendencias"), [{ tipo: "contrato" as const, refId: "x" }]) }, passos),
+    PEDIDO,
+  );
+  assert.deepEqual(r, { ok: false, erro: MSG_CONTA_DA_EQUIPE, equipe: true });
+  assert.ok(!passos.includes("pendencias"), passos.join(" "));
+  assert.ok(!passos.includes("banco"));
+});
+
+test("U15 — sem sessão sai a mensagem da sessão (não a do código), mesmo com um código errado", async () => {
+  const passos: string[] = [];
+  for (const codigo of ["123456", "000000", "", "12"]) {
+    const r = await apagarConta(deps({ usuario: async () => (passos.push("usuario"), null) }, passos), { palavra: "APAGAR", codigo });
+    assert.deepEqual(r, { ok: false, erro: MSG_SEM_SESSAO }, codigo);
+  }
+  assert.ok(!passos.some((p) => p.startsWith("codigo:")), "sem sessão o código não vai ao Auth");
 });

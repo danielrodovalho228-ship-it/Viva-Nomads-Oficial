@@ -14,6 +14,11 @@ import { NO_LABORATORIO } from "../fixtures/laboratorio";
   da cidade e empresa saem.
   Asserções alteradas: "o rollback tira as duas funções" passa a três (gravar_arquivos_pendentes). As contagens da
   auditoria (D10) não mudam; a lista dos arquivos (bucket e caminho, sem nome, e-mail ou documento) é coluna à parte.
+  ORDEM-DUET-1993 (fugitivos da mordida de 745a70515): P1–P5 uma pendência de cada tipo, P6 o DONO com contrato ativo,
+  P8 a conta de QA da equipe, P10–P16 o perfil, a candidatura aceite, a visita e a proposta lidos depois de apagar,
+  P20 o contrato do formato antigo protege o anúncio, P21 a conversa sem contrato num imóvel com contrato de terceiros;
+  U11: o e-mail final por enviar fica na mesma lista (email_final) e o caminho "já apagada" devolve-o.
+  Sem asserções alteradas: só novas (as fotos devolvidas de F não mudam, P11 fica com a sua).
 */
 const DB = process.env.LAB_DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const MIGRACAO = readFileSync("supabase/migrations/0385_apagar_conta_e1349.sql", "utf8");
@@ -39,6 +44,20 @@ test.describe("T1841 — 0385 executada: apagar a conta @E1349", () => {
     expect.soft(p.recusas.equipe ?? "", "D9: a conta da equipe é recusada").toContain("CONTA_DA_EQUIPE");
     expect.soft(p.recusas.ativo ?? "", "D2: o contrato ativo impede").toContain("PENDENCIAS");
     expect.soft(p.recusas.pendenciasDoAtivo, "D2: a pendência certa").toEqual(["contrato"]);
+    expect.soft(p.recusas.qa ?? "", "P8: a conta de QA da equipe (qa_admin) é recusada").toContain("CONTA_DA_EQUIPE");
+    const tipoEsperado: Record<string, string> = {
+      "G1 caução": "caucao",
+      "G2 taxa": "pagamento",
+      "G3 parcela": "pagamento",
+      "G4 encerramento": "encerramento",
+      "G5 chamado": "chamado",
+      "G6 dono com contrato ativo": "contrato",
+    };
+    for (const g of p.pendencias) {
+      expect.soft(g.erro ?? "", `P1–P6: ${g.pessoa} não apaga`).toContain("PENDENCIAS");
+      expect.soft(g.tipos, `P1–P6: ${g.pessoa} — a pendência certa`).toEqual([tipoEsperado[g.pessoa]]);
+    }
+    expect.soft(p.pendencias.length, "P1–P6: as seis pessoas").toBe(6);
 
     expect.soft(p.falhaNoMeio.erro ?? "", "D11: a falha no meio chega ao servidor").toContain("falha no meio");
     expect.soft(p.falhaNoMeio.nomeIntacto, "D11: o perfil fica intacto").toBe("Ana Morador");
@@ -97,7 +116,22 @@ test.describe("T1841 — 0385 executada: apagar a conta @E1349", () => {
       a.depoisDeGravar?.arquivos ?? [],
       "1992 (1): a remoção tira da lista o que apagou (o avatar saiu; o resto continua pendente)",
     ).toEqual(a.arquivos.filter((x) => x.bucket !== "avatars"));
+    expect.soft(a.pendentesGravados?.email_final, "U11: o e-mail final começa por enviar").toBe(true);
+    expect.soft(a.segundaDevolve?.email_final, "U11: o caminho \"já apagada\" diz se o e-mail final ainda falta").toBe(true);
+    expect.soft(a.depoisDeGravar?.email_final, "U11: enviado, sai da lista").toBe(false);
     expect.soft(a.pendentesNaAuditoria, "1992 (1): a lista gravada tem os dois que ficaram").toBe(1);
+    expect.soft(a.perfilDepois, "P10–P13: cidade, idiomas, local de trabalho e avisos saem do perfil").toEqual({
+      cidade: null,
+      idiomas: [],
+      localTrabalho: null,
+      notifEmail: false,
+      notifWhatsapp: false,
+      categoriasDesligadas: ["lembretes", "mensagens", "outros", "sugestoes"],
+    });
+    expect.soft(a.candidaturaAceite, "P14: a candidatura aceite fecha").toBe("rejected");
+    expect.soft(a.visita, "P15: a visita pedida cancela").toBe("cancelado");
+    expect.soft(a.proposta, "P16: a proposta enviada expira").toBe("expirada");
+    expect.soft(a.mensagensSemContratoNoImovelComTerceiros, "P21: a conversa sem contrato sai mesmo com o imóvel sob contrato de terceiros").toBe(0);
 
     expect.soft(p.apagarF.anuncioSemContrato, "D4: o anúncio sem contrato sai").toBe(0);
     expect.soft(p.pendentesNoAplicar, "a coluna arquivos_pendentes existe depois do aplicar").toBe(1);
@@ -107,6 +141,7 @@ test.describe("T1841 — 0385 executada: apagar a conta @E1349", () => {
     ]);
     expect.soft(p.apagarF.anuncioComContrato, "o anúncio com contrato fica guardado, fora da busca").toBe("paused");
     expect.soft(p.apagarF.fotosDoComContrato, "as fotos do anúncio com contrato ficam").toBe(1);
+    expect.soft(p.apagarF.anuncioDoFormatoAntigo, "P20: o contrato do formato antigo (contracts) também guarda o anúncio").toBe("paused");
 
     expect.soft(p.reaplicar, "reaplicar a 0385 sem efeito").toBeNull();
     expect.soft(p.aplicar.erro1, "o aplicar corre").toBeNull();
