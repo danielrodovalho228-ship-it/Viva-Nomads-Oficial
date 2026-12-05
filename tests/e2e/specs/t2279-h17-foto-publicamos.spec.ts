@@ -46,7 +46,8 @@ for (const largura of [390, 1280] as const) {
         // O texto fica no MEIO do ecrã (longe do cabeçalho fixo e da barra de baixo do celular).
         await el.evaluate((e) => {
           const r = e.getBoundingClientRect();
-          window.scrollTo(0, Math.max(0, r.top + window.scrollY - (window.innerHeight - r.height) / 2));
+          // "instant": a página tem rolagem suave, e a medida abaixo não pode apanhar a página a meio do caminho.
+          window.scrollTo({ top: Math.max(0, r.top + window.scrollY - (window.innerHeight - r.height) / 2), behavior: "instant" });
         });
         const medida = await el.evaluate(async (e) => {
           const r = e.getBoundingClientRect();
@@ -63,6 +64,7 @@ for (const largura of [390, 1280] as const) {
           }
           // A visibilidade nativa (display, visibility, opacidade, content-visibility) e a fração do texto que o navegador
           // de facto mostra no ecrã, já com os cortes de todos os antepassados.
+          const meio = document.elementFromPoint(r.left + Math.min(8, r.width / 2), r.top + r.height / 2);
           const visivel = e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true, contentVisibilityAuto: true });
           const fracao = await new Promise<number>((ok) => {
             const o = new IntersectionObserver((entradas) => {
@@ -71,7 +73,6 @@ for (const largura of [390, 1280] as const) {
             });
             o.observe(e);
           });
-          const meio = document.elementFromPoint(r.left + Math.min(8, r.width / 2), r.top + r.height / 2);
           return { altura: r.height, linha, interno: e.scrollHeight - e.clientHeight, cortado, visivel, fracao, noPonto: !!meio && e.contains(meio) };
         });
         const nome = `cartão ${i + 1}, ${sel}`;
