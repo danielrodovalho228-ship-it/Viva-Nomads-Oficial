@@ -69,7 +69,7 @@ export async function proxy(request: NextRequest) {
 function semSessaoVencida(request: NextRequest, resposta: NextResponse): NextResponse {
   const claims = claimsDoCookie(request.cookies.getAll());
   if (!claims || ancoraDaSessao(claims, null).fonte !== "amr" || !sessaoVencida(claims, null, Date.now())) return resposta;
-  return apagarCookiesDaSessao(request.cookies.getAll(), resposta);
+  return resposta;
 }
 
 async function proteger(request: NextRequest): Promise<NextResponse> {
