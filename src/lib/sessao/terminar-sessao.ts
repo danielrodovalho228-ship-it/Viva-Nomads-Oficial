@@ -1,4 +1,4 @@
-import { ESCOPO_EXPIRACAO_24H, type EscopoSaida } from "./escopo-saida.ts";
+import { ESCOPO_EXPIRACAO_24H, ESCOPO_SAIR, type EscopoSaida } from "./escopo-saida.ts";
 
 /**
  * E1319 (julgamento do coordenador, ORDEM-DUET-1854) — às 24 horas a sessão termina DE FACTO, mesmo sem rede.
@@ -9,6 +9,7 @@ import { ESCOPO_EXPIRACAO_24H, type EscopoSaida } from "./escopo-saida.ts";
  *  2. tenta-se revogar a sessão no servidor do Auth com o token lido antes, sem bloquear;
  *  3. só então quem chamou navega ou atualiza a página.
  * Escopo das 24h (E391): local — este aparelho só. O erro da limpeza local não se engole: sobe a quem chamou.
+ * E1321: o "Sair" à mão usa a MESMA sequência (sairDeFacto), com o escopo do Sair (local). Uma sequência só.
  */
 export type AuthParaSaida = {
   signOut(o: { scope: EscopoSaida }): Promise<{ error: unknown }>;
@@ -76,12 +77,23 @@ export function apagarCookiesDaSessao(doc: DocumentoComCookies = documentoDaPagi
   for (const nome of cookiesDaSessao(doc.cookie)) doc.cookie = `${nome}=; Max-Age=0; path=/; SameSite=Lax`;
 }
 
-export async function terminarSessaoPorTempo(auth: AuthParaSaida, doc: DocumentoComCookies = documentoDaPagina()): Promise<void> {
+/** A sequência da saída de facto (E1319), uma vez, para as duas saídas deste aparelho. */
+async function terminarDeFacto(auth: AuthParaSaida, escopo: EscopoSaida, doc: DocumentoComCookies): Promise<void> {
   const token = tokenDosCookies(doc.cookie);
   // 1. local, sem rede — e espera-se
   apagarCookiesDaSessao(doc);
-  const { error } = await auth.signOut({ scope: ESCOPO_EXPIRACAO_24H });
+  const { error } = await auth.signOut({ scope: escopo });
   if (error) throw error;
   // 2. o servidor do Auth, sem bloquear
-  if (token) void auth.admin.signOut(token, ESCOPO_EXPIRACAO_24H).catch(() => {});
+  if (token) void auth.admin.signOut(token, escopo).catch(() => {});
+}
+
+/** E1319 — às 24 horas. */
+export async function terminarSessaoPorTempo(auth: AuthParaSaida, doc: DocumentoComCookies = documentoDaPagina()): Promise<void> {
+  return terminarDeFacto(auth, ESCOPO_EXPIRACAO_24H, doc);
+}
+
+/** E1321 — o "Sair" à mão (menu da Conta e casca do painel): a mesma saída de facto, só este aparelho. */
+export async function sairDeFacto(auth: AuthParaSaida, doc: DocumentoComCookies = documentoDaPagina()): Promise<void> {
+  return terminarDeFacto(auth, ESCOPO_SAIR, doc);
 }

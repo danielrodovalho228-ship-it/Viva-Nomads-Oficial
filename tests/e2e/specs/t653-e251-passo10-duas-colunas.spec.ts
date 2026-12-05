@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
 import { abrirSecoesPasso10 } from "../fixtures/cadastro";
+import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /*
   T653 — E251: Passo 10 (Revisão) em duas colunas (desenho aprovado pelo coordenador em 29/10). 1280 e 390, com prints.
@@ -66,6 +67,13 @@ test.describe("T653 — E251: Passo 10 em duas colunas", () => {
           garantias: { caucao: true },
           privacidade: { semCamerasInterior: true, camerasExternas: false, tipoAcesso: "chave", senhaTrocadaEstadia: false },
           ownershipType: "own",
+          // E1322 (ORDEM-DUET-1866): as respostas que um dono real dá — quem opera, o consumo (modo e estimativa pelo
+          // número de quartos) e a data em que o imóvel fica livre.
+          operacaoRespondida: true,
+          utilitiesMode: "fixed",
+          utilitiesEstimate: 150,
+          modoConsumoRespondido: true,
+          availableFrom: emDiasBR(0),
           subleaseAuthorized: false,
           photos: fotos,
           iaAnalisadas: fotos.map((f) => f.url),

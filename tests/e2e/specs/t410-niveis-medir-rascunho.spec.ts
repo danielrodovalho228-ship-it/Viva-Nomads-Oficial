@@ -6,6 +6,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, defin
 import { celularComCamera } from "../fixtures/camera";
 import { noPasso } from "../fixtures/cadastro";
 import { CHAVES_NIVEL_FOTO } from "../../../src/config/niveis";
+import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /*
   T410 — NIVEIS-MEDIR-B (E25b): medir a internet ANTES de publicar. Só no laboratório (motor simulado 328/42/12 ms,
@@ -21,7 +22,7 @@ import { CHAVES_NIVEL_FOTO } from "../../../src/config/niveis";
 const senha = novaSenha();
 const sufixo = novoSufixo();
 const dono = { email: `dono.medir.${sufixo}@lab.vivanomads.test`, nome: "Mila Medida", role: "owner" as const };
-const ids: { dono?: string; p?: string; s?: string } = {};
+const ids: { dono?: string; p?: string; s?: string; f?: string; u?: string; o?: string } = {};
 const IMOVEL = { lat: -18.9186, lng: -48.2772 };
 const PERTO = { latitude: -18.9178, longitude: -48.2772 }; // ~90 m
 const SILENCIOSO = { via_intensa: false, noturno_obra_100m: false, aviao_ferrovia: false, isolamento_acustico: false, classe: "baixo" };
@@ -65,6 +66,13 @@ async function prepararRascunho(id: string, titulo: string) {
         garantias: { caucao: true },
         privacidade: { semCamerasInterior: true, camerasExternas: false, tipoAcesso: "chave", senhaTrocadaEstadia: false },
         ownershipType: "own",
+        // E1322 (ORDEM-DUET-1866): as respostas que um dono real dá — quem opera, o consumo (modo e estimativa pelo
+        // número de quartos) e a data em que o imóvel fica livre.
+        operacaoRespondida: true,
+        utilitiesMode: "fixed",
+        utilitiesEstimate: 150,
+        modoConsumoRespondido: true,
+        availableFrom: emDiasBR(0),
         subleaseAuthorized: false,
         photos: fotos,
         iaAnalisadas: fotos.map((f) => f.url),
@@ -130,10 +138,35 @@ test.describe("T410 — NIVEIS-MEDIR-B: medir a internet antes de publicar", () 
     ids.s = await criarImovelPronto(ids.dono, `Studio Sem Medicao ${sufixo}`);
     await prepararRascunho(ids.p, `Studio Premium Medido ${sufixo}`);
     await prepararRascunho(ids.s, `Studio Sem Medicao ${sufixo}`);
+    // ORDEM-DUET-1881: um rascunho igual, mas sem a data em que fica livre (a resposta que falta de verdade).
+    ids.f = await criarImovelPronto(ids.dono, `Studio Sem Data ${sufixo}`);
+    await prepararRascunho(ids.f, `Studio Sem Data ${sufixo}`);
+    const { data: rf, error: eRf } = await adm().from("properties").select("draft_data").eq("id", ids.f).single();
+    if (eRf) throw eRf;
+    const { availableFrom: _semData, ...semData } = (rf.draft_data ?? {}) as Record<string, unknown>;
+    void _semData;
+    const { error: eF } = await adm().from("properties").update({ draft_data: semData }).eq("id", ids.f);
+    if (eF) throw eF;
+    // ORDEM-DUET-1907 (fugitivo 4): um rascunho sublocado com a autorização marcada, e um próprio com uma marca velha
+    // de autorização (que nunca pode ir à coluna). As colunas ficam como o cadastro as criou (próprio, sem autorização).
+    ids.u = await criarImovelPronto(ids.dono, `Studio Sublocado ${sufixo}`);
+    await prepararRascunho(ids.u, `Studio Sublocado ${sufixo}`);
+    ids.o = await criarImovelPronto(ids.dono, `Studio Proprio ${sufixo}`);
+    await prepararRascunho(ids.o, `Studio Proprio ${sufixo}`);
+    for (const [id, op] of [[ids.u, "subleased"], [ids.o, "own"]] as const) {
+      const { data: r, error: eR } = await adm().from("properties").select("draft_data").eq("id", id).single();
+      if (eR) throw eR;
+      const doc = `${ids.dono}/${id}-autorizacao.pdf`;
+      const draft = { ...((r.draft_data ?? {}) as Record<string, unknown>), ownershipType: op, operacaoRespondida: true, subleaseAuthorized: true, subleaseDocTipo: "autorizacao", subleaseDoc: [{ id: "lab-doc", url: `https://lab.vivanomads.test/storage/v1/object/public/property-docs/${doc}`, name: "autorizacao.pdf", path: doc, demo: false }] };
+      // O documento anexado (a coluna que o gatilho da 0091/0234 exige ao publicar sublocado); a operação e a
+      // autorização ficam nas colunas como o cadastro as criou (próprio, falso) — a resposta mora no rascunho.
+      const { error: eU } = await adm().from("properties").update({ draft_data: draft, sublease_doc_url: doc }).eq("id", id);
+      if (eU) throw eU;
+    }
   });
   test.afterAll(async () => {
     if (!NO_LABORATORIO) return;
-    await adm().from("internet_medicoes").delete().in("property_id", [ids.p, ids.s].filter(Boolean) as string[]);
+    await adm().from("internet_medicoes").delete().in("property_id", [ids.p, ids.s, ids.f].filter(Boolean) as string[]);
     await apagarContas([ids.dono]);
   });
 
@@ -168,6 +201,14 @@ test.describe("T410 — NIVEIS-MEDIR-B: medir a internet antes de publicar", () 
     await publicarPeloEditor(page, ids.p!);
     await expect.poll(() => statusDo(ids.p!), { timeout: 60_000 }).toBe("active");
     expect(await nivelGravado(ids.p!)).toBe("premium");
+    // ORDEM-DUET-1894 (defeito 2): a publicação escreve nas colunas as respostas que aceitou do rascunho — a linha
+    // ativa fica com a data em que o imóvel fica livre e a estimativa de consumo do rascunho (fixo, R$ 150).
+    const { data: col, error: eCol } = await adm().from("properties").select("available_from, utilities_mode, utilities_estimate, ownership_type").eq("id", ids.p!).single();
+    if (eCol) throw eCol;
+    expect(String(col.available_from).slice(0, 10), "a data do rascunho foi para a coluna").toBe(emDiasBR(0));
+    expect(col.utilities_mode).toBe("fixed");
+    expect(Number(col.utilities_estimate), "a estimativa do rascunho foi para a coluna").toBe(150);
+    expect(col.ownership_type).toBe("own");
     await page.goto(`/dashboard/imoveis/${ids.p}/nivel`, { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("nivel-atual")).toHaveAttribute("data-nivel", "premium", { timeout: 20_000 });
     await page.context().close();
@@ -225,5 +266,45 @@ test.describe("T410 — NIVEIS-MEDIR-B: medir a internet antes de publicar", () 
       await expect.poll(() => nivelGravado(ids.p!), { timeout: 30_000 }).toBe("essencial");
     });
   });
-});
 
+  test("3. (ORDEM-DUET-1881) rascunho do passo a passo sem a data em que fica livre: o editor não publica e diz o que falta", async ({ browser }) => {
+    const page = await entrar(browser, dono.email, senha);
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`/dashboard/imoveis/${ids.f}/editar`, { waitUntil: "domcontentloaded" });
+    await expect(page.getByText(/^Falta para publicar:/)).toContainText("Quando o imóvel fica livre", { timeout: 20_000 });
+    await expect(page.getByRole("button", { name: "Publicar", exact: true })).toBeDisabled();
+    expect(await statusDo(ids.f!)).toBe("draft");
+    await page.screenshot({ path: "tests/laboratorio/saida/t410-3-sem-data-1280.png", fullPage: true });
+    await page.context().close();
+  });
+
+  for (const [chave, op, esperado] of [["u", "subleased", true], ["o", "own", false]] as const) {
+    test(`4. (ORDEM-DUET-1907) publicar com o pedido sem a operação: a do rascunho vai à coluna com a autorização — ${op} fica ${esperado}`, async ({ browser }) => {
+      const id = ids[chave]!;
+      const page = await entrar(browser, dono.email, senha);
+      await page.setViewportSize({ width: 1280, height: 900 });
+      // Forja o pedido da publicação: sem a operação nem a autorização (a resposta só existe no rascunho).
+      const forjados: string[] = [];
+      await page.route(`**/dashboard/imoveis/${id}/editar**`, async (route) => {
+        const req = route.request();
+        const corpo = req.postData();
+        if (req.method() === "POST" && req.headers()["next-action"] && corpo && /"asDraft":false/.test(corpo) && /"ownershipType":"[a-z]+"/.test(corpo)) {
+          const forjado = corpo.replace(/"ownershipType":"[a-z]+"/g, '"ownershipType":null').replace(/"subleaseAuthorized":(true|false)/g, '"subleaseAuthorized":null');
+          forjados.push(forjado);
+          await route.continue({ postData: forjado });
+          return;
+        }
+        await route.continue();
+      });
+      await publicarPeloEditor(page, id);
+      await expect.poll(() => statusDo(id), { timeout: 60_000 }).toBe("active");
+      expect(forjados.length, "a forja aconteceu: o pedido da publicação saiu sem a operação").toBeGreaterThan(0);
+      const { data: col, error } = await adm().from("properties").select("ownership_type, sublease_authorized").eq("id", id).single();
+      if (error) throw error;
+      console.log("[t410 4]", JSON.stringify({ op, forjados: forjados.length, col }));
+      expect(col.ownership_type, "a operação do rascunho foi para a coluna").toBe(op);
+      expect(col.sublease_authorized, `a autorização de sublocação: ${esperado}`).toBe(esperado);
+      await page.context().close();
+    });
+  }
+});

@@ -10,6 +10,7 @@ import { MATRICULA_OBRIGATORIA } from "@/lib/flags";
 import { CAUCAO_PRAZOS_ATIVA } from "@/lib/flags";
 import { declaracoesDoRascunhoOk } from "./requisitos-passo10";
 import { fatosDoRascunho } from "./fatos-do-rascunho";
+import { lerRascunhoDoDonoComErro } from "./rascunho-do-dono";
 import { fatosDaLinha, prontidaoAnuncio, type FatosAnuncio, type LinhaAnuncio, type Prontidao, type StatusDocumento } from "./prontidao";
 
 /**
@@ -138,20 +139,15 @@ export async function fatosDosImoveis(cliente: Cliente, ownerId: string, ids?: s
     // C4: o draft_data vem pela RPC (coluna sensível). E556: ele é a FONTE do rascunho (a mesma do editor). Uma leitura
     // que falha tenta de novo uma vez; se ainda falhar, o rascunho sai do mapa — o card não mostra um percentual de
     // outra fonte (as colunas), que mudava de um carregamento para outro.
-    const lerRascunho = (id: string) =>
-      cliente.rpc("property_private_details", { prop_id: id }).then(
-        (r: { data: unknown; error: unknown }) => r,
-        (erro: unknown) => ({ data: null, error: erro }),
-      ) as Promise<{ data: unknown; error: unknown }>;
+    // ORDEM-DUET-1894: pelo leitor único do rascunho (o mesmo da barreira da publicação e do editor).
+    const lerRascunho = (id: string) => lerRascunhoDoDonoComErro(cliente, id);
     const semRascunho = new Set<string>();
     await Promise.all(
       lista
         .filter((p) => p.status === "draft")
         .map(async (p) => {
-          let { data: priv, error: e } = await lerRascunho(p.id);
-          if (e) ({ data: priv, error: e } = await lerRascunho(p.id));
-          const linha = Array.isArray(priv) ? priv[0] : priv;
-          const draftData = (linha as { draft_data?: unknown } | null)?.draft_data;
+          let { rascunho: draftData, erro: e } = await lerRascunho(p.id);
+          if (e) ({ rascunho: draftData, erro: e } = await lerRascunho(p.id));
           const f = mapa.get(p.id);
           if (e) {
             semRascunho.add(p.id);
