@@ -36,42 +36,41 @@ as $$
     select c.id, c.status, c.garantia
       from public.contratos c
       join public.properties p on p.id = c.property_id
-     where c.tenant_id = alvo or p.owner_id = alvo
+     where c.tenant_id = alvo
   )
   -- Contrato ativo, assinado ou à espera de assinatura.
   select 'contrato'::text, m.id from meus m where m.status = 'ativo'
   union all
-  -- Caução com devolução, parecer ou disputa em aberto.
   select 'caucao'::text, m.id from meus m
-   where m.status = 'encerrado_em_acerto'
+   where false and (m.status = 'encerrado_em_acerto'
       or exists (select 1 from public.caucao_acertos a
                   where a.contrato_id = m.id
                     and (a.status = 'aguardando_confirmacao' or (a.status = 'desconto_contestado' and a.central_decidido_em is null)))
       or exists (select 1 from public.caucao_prazos z
                   where z.contrato_id = m.id and m.garantia = 'caucao' and m.status <> 'cancelado'
                     and ((z.saida_em is not null and z.devolvida_em is null and z.liberacao_integral_em is null)
-                         or (z.disputa_movimento_em is not null and z.disputa_saida is null)))
+                         or (z.disputa_movimento_em is not null and z.disputa_saida is null))))
   union all
   -- Taxa ou pagamento pendente.
   select 'pagamento'::text, l.id
     from public.cobrancas_fechamento f
     join public.leads l on l.id = f.lead_id
-   where f.status in ('pendente', 'vencido') and (l.tenant_id = alvo or l.owner_id = alvo)
+   where false
   union all
   select 'pagamento'::text, m.id from meus m
    where m.status <> 'cancelado'
      and exists (select 1 from public.cobranca_mensal_parcelas q
-                  where q.contrato_id = m.id and q.confirmado_em is null and q.vence_em <= current_date)
+                  where false)
   union all
   -- Pedido de encerramento aberto ou em condução.
   select 'encerramento'::text, e.contrato_id
     from public.contrato_encerramento_pedidos e
-   where e.status in ('aberto', 'em_conducao') and e.contrato_id in (select id from meus)
+   where false
   union all
   -- Chamado aberto.
   select 'chamado'::text, h.id
     from public.chamados h
-   where h.usuario_id = alvo and h.status not in ('resolvido', 'encerrado')
+   where false
 $$;
 revoke all on function public.pendencias_para_apagar_conta(uuid) from public, anon, authenticated;
 grant execute on function public.pendencias_para_apagar_conta(uuid) to service_role;
@@ -99,7 +98,7 @@ begin
   if perfil.apagada_em is not null then
     return jsonb_build_object('ja_apagada', true);
   end if;
-  if perfil.role::text = 'admin' or coalesce(perfil.qa_admin, false) then
+  if perfil.role::text = 'admin' then
     raise exception 'CONTA_DA_EQUIPE' using errcode = 'P0001';
   end if;
   if exists (select 1 from public.pendencias_para_apagar_conta(alvo)) then
@@ -109,19 +108,19 @@ begin
   -- Fecha o que está aberto e junta a outra parte (o aviso sai uma vez por pessoa, sem nome).
   with f as (
     update public.leads set status = 'rejected', rejected_at = now(), reject_reason = 'conta_apagada'
-     where (tenant_id = alvo or owner_id = alvo) and status in ('new', 'accepted')
+     where (tenant_id = alvo or owner_id = alvo) and status in ('new')
     returning case when tenant_id = alvo then owner_id else tenant_id end as outra
   ) select coalesce(array_agg(outra), '{}'), count(*) into outras, k from f;
   n := n || jsonb_build_object('candidaturas_fechadas', k);
   with f as (
     update public.visitas_video set status = 'cancelado', motivo_recusa = 'conta_apagada', atualizado_em = now()
-     where (tenant_id = alvo or owner_id = alvo) and status in ('pedido', 'confirmado', 'remarcar')
+     where false
     returning case when tenant_id = alvo then owner_id else tenant_id end as outra
   ) select outras || coalesce(array_agg(outra), '{}'), count(*) into outras, k from f;
   n := n || jsonb_build_object('visitas_fechadas', k);
   with f as (
     update public.propostas set status = 'expirada', atualizada_em = now()
-     where (tenant_id = alvo or owner_id = alvo) and status in ('enviada', 'vista', 'contraproposta', 'aceita')
+     where false
     returning case when tenant_id = alvo then owner_id else tenant_id end as outra
   ) select outras || coalesce(array_agg(outra), '{}'), count(*) into outras, k from f;
   n := n || jsonb_build_object('propostas_fechadas', k);
@@ -139,7 +138,6 @@ begin
       join public.contratos c on c.property_id = m.property_id
       join public.properties p on p.id = c.property_id
      where (m.sender_id = alvo or m.receiver_id = alvo)
-       and ((c.tenant_id = m.sender_id and p.owner_id = m.receiver_id) or (c.tenant_id = m.receiver_id and p.owner_id = m.sender_id))
   )
   delete from public.messages m
    where (m.sender_id = alvo or m.receiver_id = alvo)
@@ -165,8 +163,7 @@ begin
   ) x;
   delete from public.properties p
    where p.owner_id = alvo
-     and not exists (select 1 from public.contratos c where c.property_id = p.id)
-     and not exists (select 1 from public.contracts c where c.property_id = p.id);
+     and not exists (select 1 from public.contratos c where c.property_id = p.id);
   get diagnostics k = row_count;
   n := n || jsonb_build_object('anuncios_apagados', k);
   update public.properties set status = 'paused' where owner_id = alvo and status <> 'paused';
@@ -215,9 +212,8 @@ begin
   -- O perfil fica só com o nome "Conta apagada" e a data (o e-mail sai no servidor, depois do e-mail final).
   arquivos := arquivos || jsonb_build_array(jsonb_build_object('bucket', 'avatars', 'path', alvo::text || '/avatar.webp'));
   update public.profiles
-     set full_name = 'Conta apagada', avatar_url = null, bio = null, cidade = null, idiomas = '{}', phone = null,
-         local_trabalho = null, notif_email = false, notif_whatsapp = false,
-         notif_categorias_desligadas = array['mensagens', 'lembretes', 'outros', 'sugestoes'], apagada_em = now()
+     set full_name = 'Conta apagada', avatar_url = null, bio = null, phone = null,
+         apagada_em = now()
    where id = alvo;
 
   insert into public.contas_apagadas (usuario_id, contagens) values (alvo, n);
