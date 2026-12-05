@@ -25,10 +25,16 @@ const DO_H22 = new Set(["components/institucional/video-institucional.tsx", "com
 /** Os estados que mudam uma classe: hover:, focus:…, group-hover/nome:, peer-focus/nome:, [&:hover]:… */
 const ESTADO = /^(?:(?:group|peer)-)?(?:hover|focus|focus-visible|focus-within|active)(?:\/[\w-]+)?$|^\[&:(?:hover|focus|focus-visible|focus-within|active)\]$/;
 const MOVE = /^-?(scale|translate|rotate|skew)(-[xyz])?-/;
-/** A propriedade transformada no valor de uma transição: transform, translate, scale, rotate, skew — ou all. */
-const PROP_MOVE = /\b(transform|translate|scale|rotate|skew|all)\b/;
-/** O valor de uma transição mexe na posição/escala/rotação? (Sem propriedade nomeada, "300ms ease" = all.) */
-const transicaoMexe = (v: string) => !/^\s*none\s*$/.test(v) && (PROP_MOVE.test(v) || /^\s*[\d.]/.test(v));
+/** A propriedade transformada no valor de uma transição: transform, translate, scale, rotate, skew — ou all (W5: sem caixa). */
+const PROP_MOVE = /\b(transform|translate|scale|rotate|skew|all)\b/i;
+/** O prefixo do navegador (W1): -webkit-, -moz-, -ms-, -o- no CSS; Webkit, Moz, ms, O no estilo do React. */
+const PREFIXO = "(?:-?(?:webkit|moz|ms|o)-?)?";
+const NENHUM = /^\s*none\s*$/i;
+/**
+ * O valor de uma transição mexe na posição/escala/rotação? Sem propriedade nomeada, "300ms ease" = all; W3: uma variável
+ * (var(--x), --x) pode levar qualquer coisa, por isso conta como movimento.
+ */
+const transicaoMexe = (v: string) => !NENHUM.test(v) && (PROP_MOVE.test(v) || /^\s*[\d.]/.test(v) || /(^|[\s(,])--/.test(v));
 
 /** Parte "md:hover:[transition:transform_1s]" nas variantes e na classe: só nos ":" fora de [] e de () (o do #4385). */
 function partirVariantes(t: string): string[] {
@@ -57,17 +63,17 @@ export function movimentoSemGuarda(src: string): string[] {
       const partes = partirVariantes(t);
       const b = partes.pop()!.replace(/^!/, "");
       if (partes.includes("motion-safe")) continue;
-      const arbitraria = b.match(/^\[(transition|transition-property|animation|animation-name)\s*:([^\]]*)\]$/);
+      const arbitraria = b.match(new RegExp(`^\\[${PREFIXO}(transition|transition-property|animation|animation-name)\\s*:([^\\]]*)\\]$`, "i"));
       // Animação: os giradores e afins, e toda a animação arbitrária (M2b: animate-[…], animate-(…), [animation:…]).
       const animacao =
-        /^animate-(spin|bounce|ping)$/.test(b) || /^animate-[[(]/.test(b) || (!!arbitraria && arbitraria[1].startsWith("animation") && !/^\s*none\s*$/.test(arbitraria[2]));
+        /^animate-(spin|bounce|ping)$/.test(b) || /^animate-[[(]/.test(b) || (!!arbitraria && /^animation/i.test(arbitraria[1]) && !NENHUM.test(arbitraria[2]));
       // Transição de movimento: transition-transform; M1b/M2: transition-[…transform…], transition-(--var), [transition:transform_…];
       // e a transição genérica num elemento que também muda de posição/escala/rotação.
       const transicao =
         b === "transition-transform" ||
         /^transition-\(/.test(b) ||
-        (/^transition-\[([^\]]*)\]$/.test(b) && PROP_MOVE.test(b.slice(12, -1).replace(/_/g, " "))) ||
-        (!!arbitraria && arbitraria[1].startsWith("transition") && transicaoMexe(arbitraria[2].replace(/_/g, " "))) ||
+        (/^transition-\[([^\]]*)\]$/.test(b) && (PROP_MOVE.test(b.slice(12, -1).replace(/_/g, " ")) || /(^|[(,])--/.test(b.slice(12, -1)))) ||
+        (!!arbitraria && /^transition/i.test(arbitraria[1]) && transicaoMexe(arbitraria[2].replace(/_/g, " "))) ||
         (/^transition(-all)?$/.test(b) && tokens.some((x) => MOVE.test(base(x))));
       // M3: a mudança de posição/escala/rotação num estado, também em valor arbitrário ([transform:…], [translate:…]).
       const mexe = MOVE.test(b) || /^\[(transform|translate|scale|rotate)\s*:/.test(b);
@@ -77,14 +83,17 @@ export function movimentoSemGuarda(src: string): string[] {
       else if (mudancaNoEstado && !tokens.some((x) => /^motion-reduce:/.test(x) && MOVE.test(base(x)))) achados.push(t);
     }
   }
-  // M3b: a transição de movimento ou a animação no ESTILO EM LINHA não tem guarda possível.
-  for (const m of src.matchAll(/\b(transition|transitionProperty|animation|animationName)\s*:\s*(["'`])((?:(?!\2).)*)\2/g)) {
-    const animacao = m[1].startsWith("animation");
-    if (animacao ? !/^\s*none\s*$/.test(m[3]) : transicaoMexe(m[3])) achados.push(`estilo em linha: ${m[1]}: ${m[3]}`);
+  // M3b: a transição de movimento ou a animação no ESTILO EM LINHA não tem guarda possível. W1: também com o prefixo do
+  // navegador (WebkitTransition, "-webkit-transition"), com a chave entre aspas e em qualquer caixa.
+  const chave = new RegExp(`(?<![\\w-])["']?${PREFIXO}(transition|transition-?property|animation|animation-?name)["']?\\s*:\\s*(["'\`])((?:(?!\\2).)*)\\2`, "gi");
+  for (const m of src.matchAll(chave)) {
+    const animacao = /^animation/i.test(m[1]);
+    if (animacao ? !NENHUM.test(m[3]) : transicaoMexe(m[3])) achados.push(`estilo em linha: ${m[1]}: ${m[3]}`);
   }
-  for (const m of src.matchAll(/style=["'`][^"'`]*?\b(transition|transition-property|animation|animation-name)\s*:\s*([^;"'`]+)/g)) {
-    const animacao = m[1].startsWith("animation");
-    if (animacao ? !/^\s*none\s*$/.test(m[2]) : transicaoMexe(m[2])) achados.push(`estilo em linha: ${m[0]}`);
+  const atributo = new RegExp(`style=["'\`][^"'\`]*?(?<![\\w-])${PREFIXO}(transition|transition-property|animation|animation-name)\\s*:\\s*([^;"'\`]+)`, "gi");
+  for (const m of src.matchAll(atributo)) {
+    const animacao = /^animation/i.test(m[1]);
+    if (animacao ? !NENHUM.test(m[2]) : transicaoMexe(m[2])) achados.push(`estilo em linha: ${m[0]}`);
   }
   return achados;
 }
@@ -98,11 +107,13 @@ export function cssMovimentoSemGuarda(css: string): string[] {
   const pilha: string[] = [];
   let buf = "";
   const declaracao = (d: string) => {
-    const m = d.trim().match(/^(transition|transition-property|animation|animation-name)\s*:\s*([\s\S]+)$/);
-    if (!m || pilha.some((p) => /prefers-reduced-motion\s*:\s*(no-preference|reduce)/.test(p))) return;
+    // W5: o CSS não distingue maiúsculas nas propriedades nem nas palavras-chave; W1: o prefixo do navegador.
+    const m = d.trim().match(new RegExp(`^${PREFIXO}(transition|transition-property|animation|animation-name)\\s*:\\s*([\\s\\S]+)$`, "i"));
+    // Só o bloco de quem NÃO pediu menos movimento guarda; dentro de (prefers-reduced-motion: reduce) o movimento é defeito.
+    if (!m || pilha.some((p) => /prefers-reduced-motion\s*:\s*no-preference/i.test(p))) return;
     const seletor = [...pilha].reverse().find((p) => !p.startsWith("@")) ?? "";
     if (/^\.skip-link\b/.test(seletor)) return;
-    const mexe = m[1].startsWith("animation") ? !/^\s*none\s*$/.test(m[2]) : transicaoMexe(m[2]);
+    const mexe = /^animation/i.test(m[1]) ? !NENHUM.test(m[2]) : transicaoMexe(m[2]);
     if (mexe) achados.push(`${seletor} { ${m[1]}: ${m[2].trim()} }`);
   };
   // Os comentários de CSS saem pelos marcadores (o ajudante da casa é para JS/TS).
@@ -187,5 +198,45 @@ test("M5: as classes da folha de estilos com movimento só valem dentro de @medi
     ".a { animation: none; }", ".a { transition: none }", "@media (prefers-reduced-motion: reduce) { .animate-pulse { animation: none; } }",
     // Fora do âmbito, nomeada pelo Gerente: a transição do link de saltar para o conteúdo.
     ".skip-link { transition: transform 0.18s ease; }"])
+    assert.equal(cssMovimentoSemGuarda(c).length, 0, c);
+});
+
+/*
+  Segunda mordida da Pista 3 (05/12) sobre o #4395: sobreviviam W1 (a transição com o prefixo do navegador no estilo em
+  linha), W3 (a transição escondida numa variável de estilo) e W5 (a animação em maiúsculas numa folha de estilos — o CSS
+  não distingue maiúsculas). Morrem aqui.
+  LIMITE CONHECIDO, nomeado e aceite pelo Gerente (W2): a transição em linha com valor CALCULADO (uma expressão, um
+  template com ${…}, uma constante) — uma busca no texto não sabe o que o valor vai ser; fica com a revisão humana.
+*/
+test("W1: a transição e a animação com o prefixo do navegador, no estilo em linha e nas classes", () => {
+  for (const c of [
+    'style={{ WebkitTransition: "transform 200ms" }}', 'style={{ MozTransition: "all 1s" }}', 'style={{ msTransition: "transform 1s" }}', 'style={{ OTransition: "transform 1s" }}',
+    'style={{ WebkitTransitionProperty: "transform" }}', 'style={{ WebkitAnimation: "giro 1s linear infinite" }}', 'style={{ WebkitAnimationName: "giro" }}',
+    'style={{ "-webkit-transition": "transform 1s" }}', 'style={{ "transition": "transform 1s" }}', 'style={{ Transition: "transform 1s" }}', 'style={{ transition: "TRANSFORM 1s" }}',
+    '<div style="-webkit-transition: transform 1s" />', '<div style="color: red; -moz-animation: giro 1s" />', '<div style="TRANSITION: transform 1s" />',
+    '"[-webkit-transition:transform_1s]"', '"[-webkit-animation:giro_1s]"', '"[TRANSITION:transform_1s]"', '"[-WEBKIT-ANIMATION:giro_1s]"',
+  ])
+    assert.ok(movimentoSemGuarda(c).length >= 1, c);
+  for (const c of ['style={{ WebkitTransition: "opacity 200ms" }}', 'style={{ WebkitAnimation: "none" }}', '<div style="-webkit-transition: color 1s" />', '"[-webkit-transition:opacity_1s]"',
+    'style={{ WebkitTransform: "scale(1.05)" }}', '"motion-safe:[-webkit-transition:transform_1s]"'])
+    assert.equal(movimentoSemGuarda(c).length, 0, c);
+});
+
+test("W3: a transição escondida numa variável de estilo conta como movimento (não se sabe o que a variável leva)", () => {
+  for (const c of ['style={{ transition: "var(--minha-transicao)" }}', 'style={{ transitionProperty: "var(--p)" }}', '<div style="transition: var(--t)" />',
+    '"[transition:var(--t)]"', '"[transition-property:var(--p)]"', '"transition-[var(--p)]"', '"transition-[--p]"'])
+    assert.ok(movimentoSemGuarda(c).length >= 1, c);
+  for (const c of [".a { transition: var(--t); }", ".a { transition-property: var(--p) }", ".a { --t: transform 1s; transition: var(--t) }"])
+    assert.ok(cssMovimentoSemGuarda(c).length >= 1, c);
+  for (const c of ['"motion-safe:[transition:var(--t)]"', '"[transition:var(--t)] motion-reduce:transition-none"'])
+    assert.equal(movimentoSemGuarda(c).length, 0, c);
+  assert.equal(cssMovimentoSemGuarda("@media (prefers-reduced-motion: no-preference) { .a { transition: var(--t) } }").length, 0);
+});
+
+test("W5: a folha de estilos não distingue maiúsculas — nem o detector", () => {
+  for (const c of [".a { ANIMATION: giro 1s; }", ".a { Animation-Name: pulo }", ".a { TRANSITION: TRANSFORM .2s }", ".a { transition: Transform .2s }", ".a { Transition-Property: SCALE }",
+    ".a { -WEBKIT-ANIMATION: giro 1s }", ".a { -webkit-transition: transform .2s }", "@MEDIA (PREFERS-REDUCED-MOTION: REDUCE) { .a { transition: transform .2s } }"])
+    assert.ok(cssMovimentoSemGuarda(c).length >= 1, c);
+  for (const c of [".a { ANIMATION: NONE; }", ".a { TRANSITION: COLOR .2s }", "@MEDIA (PREFERS-REDUCED-MOTION: NO-PREFERENCE) { .a { ANIMATION: giro 1s } }", ".a { -webkit-transition: opacity .2s }"])
     assert.equal(cssMovimentoSemGuarda(c).length, 0, c);
 });
