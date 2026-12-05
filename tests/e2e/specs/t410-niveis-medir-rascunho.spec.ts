@@ -185,6 +185,14 @@ test.describe("T410 — NIVEIS-MEDIR-B: medir a internet antes de publicar", () 
     await publicarPeloEditor(page, ids.p!);
     await expect.poll(() => statusDo(ids.p!), { timeout: 60_000 }).toBe("active");
     expect(await nivelGravado(ids.p!)).toBe("premium");
+    // ORDEM-DUET-1894 (defeito 2): a publicação escreve nas colunas as respostas que aceitou do rascunho — a linha
+    // ativa fica com a data em que o imóvel fica livre e a estimativa de consumo do rascunho (fixo, R$ 150).
+    const { data: col, error: eCol } = await adm().from("properties").select("available_from, utilities_mode, utilities_estimate, ownership_type").eq("id", ids.p!).single();
+    if (eCol) throw eCol;
+    expect(String(col.available_from).slice(0, 10), "a data do rascunho foi para a coluna").toBe(emDiasBR(0));
+    expect(col.utilities_mode).toBe("fixed");
+    expect(Number(col.utilities_estimate), "a estimativa do rascunho foi para a coluna").toBe(150);
+    expect(col.ownership_type).toBe("own");
     await page.goto(`/dashboard/imoveis/${ids.p}/nivel`, { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("nivel-atual")).toHaveAttribute("data-nivel", "premium", { timeout: 20_000 });
     await page.context().close();
