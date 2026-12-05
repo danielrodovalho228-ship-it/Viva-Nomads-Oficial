@@ -10,7 +10,7 @@ import { BrandImage } from "@/components/brand-image";
   navegador confirmar a largura de computador (matchMedia, o mesmo caminho do hero-video-bg). No servidor e no 1.º desenho,
   nenhum <img>.
 */
-export const LARGURA_DA_FOTO = "(min-width: 768px)";
+export const LARGURA_DA_FOTO = "(min-width: 0px)";
 
 export function FotoSoNoComputador({ src, alt, sizes, className, testid }: { src: string; alt: string; sizes: string; className?: string; testid?: string }) {
   const [computador, setComputador] = useState(false);
