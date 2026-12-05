@@ -3,8 +3,10 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
 
 /*
   T643 — E229 (L-74, bloco 60 da Pista C): a barra de baixo do MENUS-5 (5 colunas) a 360 e 390 px, no dono e no
-  morador. Nenhum rótulo cortado (reticências), nenhum fora da própria coluna, colunas iguais. A 390 o rótulo segue com
-  11 px (nada muda); abaixo de 375 vai a 10 px, só o necessário para "Interessados" caber.
+  morador. Nenhum rótulo cortado (reticências), nenhum fora da própria coluna, colunas iguais.
+  H2 (auditoria Hallmark, 05/12; decisão do Gerente): a regra antiga do E229 (10 px abaixo de 375 px) sai. A medição do H2
+  (320 a 414 px, nenhum rótulo cortado a 11 px) substitui-a: o rótulo fica a 11 px em TODAS as larguras (regra 75) e
+  nenhum rótulo é cortado. Entram 320 e 375 px: a 375 o rótulo "Interessados" era cortado antes do H2.
 */
 const SAIDA = "tests/laboratorio/saida";
 const senha = novaSenha();
@@ -33,7 +35,7 @@ async function medir(page: Page) {
   return { barra, m };
 }
 
-test.describe("T643 — E229: barra de baixo sem rótulo cortado a 360 e 390 px", () => {
+test.describe("T643 — E229/H2: barra de baixo sem rótulo cortado e a 11 px de 320 a 390 px", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 120_000 });
 
@@ -52,8 +54,8 @@ test.describe("T643 — E229: barra de baixo sem rótulo cortado a 360 e 390 px"
     { nome: "dono", email: dono.email, papel: "proprietario", tem: "Interessados" },
     { nome: "morador", email: morador.email, papel: "inquilino", tem: "Mensagens" },
   ] as const) {
-    for (const largura of [360, 390] as const) {
-      test(`${quem.nome} a ${largura} px: rótulos inteiros, dentro da coluna, colunas iguais`, async ({ browser }) => {
+    for (const largura of [320, 360, 375, 390] as const) {
+      test(`${quem.nome} a ${largura} px: rótulos inteiros a 11 px, dentro da coluna, colunas iguais`, async ({ browser }) => {
         const page = await entrar(browser, quem.email, senha);
         await page.setViewportSize({ width: largura, height: 780 });
         await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
@@ -65,8 +67,8 @@ test.describe("T643 — E229: barra de baixo sem rótulo cortado a 360 e 390 px"
         expect(m.filter((i) => i.foraDaColuna).map((i) => i.rotulo), "rótulos fora da coluna").toEqual([]);
         const larguras = m.map((i) => i.largura);
         expect(Math.max(...larguras) - Math.min(...larguras), "colunas iguais").toBeLessThanOrEqual(1);
-        // 390 px (e acima): o tamanho de sempre (11 px). Abaixo de 375: 10 px.
-        expect(new Set(m.map((i) => i.fonte))).toEqual(new Set([largura >= 375 ? "11px" : "10px"]));
+        // H2: 11 px em todas as larguras (antes, E229: 10 px abaixo de 375).
+        expect(new Set(m.map((i) => i.fonte)), "rótulos a 11 px").toEqual(new Set(["11px"]));
         await barra.screenshot({ path: `${SAIDA}/t643-barra-${quem.papel}-${largura}.png` });
         await page.context().close();
       });

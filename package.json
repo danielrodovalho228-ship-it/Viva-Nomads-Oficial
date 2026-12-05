@@ -54,6 +54,7 @@
     "eslint-config-next": "16.4.2",
     "playwright": "^1.61.1",
     "postgres": "3.4.9",
+    "schema-dts": "2.1.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }
