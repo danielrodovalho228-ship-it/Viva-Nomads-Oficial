@@ -150,14 +150,18 @@ export default function ForLandlordsPage() {
           <h2 className="text-center font-title text-2xl font-semibold text-ink">Do anúncio às chaves, em 3 passos</h2>
           {/* H18 (auditoria Hallmark, 05/12; julgamento do Gerente): uma linha numerada sem caixas — os números ligados por um
               traço (vertical no celular, horizontal no computador), com o título e o texto de cada passo. */}
-          <ol className="relative mx-auto mt-12 grid max-w-5xl gap-8 md:grid-cols-3 md:gap-12" data-testid="proprietarios-passos-linha">
-            <span aria-hidden className="absolute left-4 top-4 bottom-4 w-px bg-sage-200 md:left-4 md:right-4 md:top-4 md:bottom-auto md:h-px md:w-auto" data-testid="proprietarios-passos-traco" />
+          <ol className="mx-auto mt-12 grid max-w-5xl gap-8 md:grid-cols-3 md:gap-12" data-testid="proprietarios-passos-linha">
             {[
               { t: "Anuncie de graça", d: "Fotos, valor e regras da casa. A qualificação ajuda a ganhar o selo Pronto para Morar." },
               { t: "Converse e escolha", d: "Os interessados falam com você pela plataforma; telefone e e-mail nunca são trocados." },
               { t: "Feche com contrato", d: `Contrato digital de 30 a 180 dias, caução de ${REGRA_CAUCAO} e o valor mensal direto na sua conta.` },
             ].map((p, i) => (
               <li key={p.t} className="relative flex gap-4 md:flex-col">
+                {/* O traço até ao número seguinte (o último passo não tem): acaba no círculo 3. Vertical no celular (o
+                    intervalo da lista é gap-8), horizontal no computador (gap-12). */}
+                {i < 2 && (
+                  <span aria-hidden className="absolute left-4 top-8 -bottom-8 w-px bg-sage-200 md:left-8 md:-right-12 md:top-4 md:bottom-auto md:h-px md:w-auto" data-testid="proprietarios-passos-traco" />
+                )}
                 <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-forest text-sm font-semibold text-white">{i + 1}</span>
                 <div>
                   <h3 className="font-title text-lg font-semibold text-ink">{p.t}</h3>

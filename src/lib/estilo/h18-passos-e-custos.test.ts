@@ -27,8 +27,10 @@ test('"3 passos": uma linha numerada sem caixas (sem borda, fundo de cartão nem
   const lista = fluxo.slice(fluxo.indexOf("<ol"), fluxo.indexOf("</ol>"));
   assert.match(lista, /<ol className="[^"]*"[^>]*data-testid="proprietarios-passos-linha"/);
   assert.doesNotMatch(lista, /\bborder\b(?!-)|border-line|bg-white|<BrandImage|overflow-hidden rounded-xl/, "um passo voltou a ser caixa");
-  // O traço que liga os números: vertical no celular, horizontal no computador.
-  assert.match(lista, /data-testid="proprietarios-passos-traco"/);
+  // O traço que liga os números (vertical no celular, horizontal no computador) é feito por segmentos, de cada número
+  // até ao seguinte: o último passo não tem, por isso a linha acaba no círculo 3 (decisão do Gerente, 05/12).
+  assert.match(lista, /\{i < 2 && \(\s*<span aria-hidden className="absolute left-4 top-8 -bottom-8 w-px bg-sage-200 md:left-8 md:-right-12 md:top-4 md:bottom-auto md:h-px md:w-auto" data-testid="proprietarios-passos-traco" \/>/);
+  assert.equal((lista.match(/data-testid="proprietarios-passos-traco"/g) ?? []).length, 1, "um só traço, desenhado por passo");
   assert.match(lista, /\{i \+ 1\}/);
   // Os três passos, com os títulos e os textos de antes (à letra).
   for (const t of ["Anuncie de graça", "Converse e escolha", "Feche com contrato"]) assert.ok(fluxo.includes(`t: "${t}"`), t);
