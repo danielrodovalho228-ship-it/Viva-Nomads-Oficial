@@ -320,6 +320,13 @@ input.foco-na-barra:focus-visible {
 /* E678: no modo app o AppHeader (48 px) é preso no topo — a rolagem programática (foco, âncora) para abaixo dele. */
 html[data-app] {
   scroll-padding-top: 5rem;
+  /* E1342: a altura do cabeçalho preso no app (AppHeader, h-12); as barras presas por baixo dele usam esta medida. */
+  --topo-fixo: 3rem;
+}
+/* E1342: a altura do cabeçalho preso do site (o topo público, 72 px). As barras presas logo abaixo dele (as abas da ficha
+   do imóvel) usam esta medida, que o modo app troca pela do AppHeader. */
+:root {
+  --topo-fixo: 4.5rem;
 }
 html[data-app] .web-only {
   display: none !important;
