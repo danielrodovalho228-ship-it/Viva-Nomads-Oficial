@@ -16,7 +16,7 @@ import {
   avisarSessaoVencida,
   marcarSessaoVencida,
   saidaPorTempo,
-  sessaoVencida,
+  relogioDoNavegadorVencido,
 } from "./auth/sessao-vencida.ts";
 import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
 
@@ -82,9 +82,10 @@ test("S1 (estática): a guarda das rotas e o vigia das 24 horas importam a mesma
 // ── O que acontece quando a sessão vence ─────────────────────────────────────
 test("as 24 horas ficam iguais", () => {
   assert.equal(SESSAO_MAX_MS, 24 * 60 * 60 * 1000);
-  assert.equal(sessaoVencida(1_000, 1_000 + SESSAO_MAX_MS), false);
-  assert.equal(sessaoVencida(1_000, 1_000 + SESSAO_MAX_MS + 1), true);
-  assert.equal(sessaoVencida(null, Date.now()), false);
+  // E1320: o vigia lê a fronteira única (passouDoLimite): às 24h00 em ponto já venceu (>=); 1 ms antes, não.
+  assert.equal(relogioDoNavegadorVencido(1_000, 1_000 + SESSAO_MAX_MS - 1), false);
+  assert.equal(relogioDoNavegadorVencido(1_000, 1_000 + SESSAO_MAX_MS), true);
+  assert.equal(relogioDoNavegadorVencido(null, Date.now()), false);
 });
 
 test("S2: a sessão vence em /, em /buscar e num anúncio — sem navegação, a página atualiza-se e fica a marca", () => {
@@ -151,7 +152,7 @@ test("S2/S3 (ligação): o vigia termina a sessão SEMPRE e só navega quando a 
   assert.match(funcao, /\n\s+useAuthStore\.getState\(\)\.signOut\(\);\n/, "a store sai sempre");
   assert.equal((funcao.match(/\bif \(/g) ?? []).length, 5, "só os ifs da regra (guarda, cliente, marca, navegar, atualizar)");
   // o relógio desta aba sai pelas 24h em qualquer página (a regra da página decide depois, dentro de sairPorTempo)
-  assert.match(vigia, /if \(sessaoVencida\(s\.sessionStartedAt, Date\.now\(\)\)\) void sairPorTempo\(routerRef\);/);
+  assert.match(vigia, /if \(relogioDoNavegadorVencido\(s\.sessionStartedAt, Date\.now\(\)\)\) void sairPorTempo\(routerRef\);/);
   assert.match(corpo, /saidaPorTempo\(\{ protegida: rotaProtegida\(pathname\), pathname, search \}\)/);
   assert.match(corpo, /if \(saida\.marcar\) marcarSessaoVencida\(\)/);
   assert.match(corpo, /if \(saida\.navegar\) window\.location\.href = saida\.navegar;\s*else if \(saida\.atualizar\) routerRef\.current\.refresh\(\);/);
