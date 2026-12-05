@@ -3,8 +3,9 @@
   publico-proprietarios aprovado pelo Daniel a 24/10): em /para-proprietarios, logo a seguir ao topo, havia 4 caixas
   seguidas com o mesmo degrau (pedidos, "Publicamos para você", simulador, "Quanto você paga"). A correção segue o
   mockup, que alterna três tratamentos diferentes:
-  1. uma fileira de 4 cartões de valor (pedidos, contrato, identidade, recebe direto), com os textos do mockup; o da
-     identidade diz o estado verdadeiro do produto: "Identidade verificada — em breve" (decisão do Gerente);
+  1. uma fileira de 4 cartões de valor: pedidos, contrato e recebe direto, com os textos do mockup, e "Endereço
+     protegido", com o texto do coordenador. O cartão da identidade do mockup NÃO entra: o coordenador manteve o corte
+     de 04/12 (nenhuma promessa de verificação de identidade nesta página);
   2. "Publicamos para você" numa faixa cinzenta SEM borda, com uma foto de imóvel mobiliado da biblioteca à direita
      (nada de fotógrafo: o E718 tirou a promessa de fotos profissionais);
   3. o simulador na faixa verde (igual).
@@ -27,22 +28,19 @@ const elemento = (testid: string) => {
   return pagina.slice(pagina.lastIndexOf("<", i), pagina.indexOf(">", i) + 1);
 };
 
-test("a fileira de 4 cartões de valor do mockup, na ordem e com os textos do mockup (o da identidade com o estado verdadeiro)", () => {
+test("a fileira de 4 cartões de valor, na ordem: os 3 do mockup e o Endereço protegido (sem o cartão da identidade)", () => {
   assert.ok(blocos.includes("{CARTOES_VALOR.map("), "a fileira usa a lista CARTOES_VALOR");
   assert.match(elemento("proprietarios-cartoes-valor"), /className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"/);
-  const titulos = [...cartoes.matchAll(/titulo: "([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(titulos, [
-    "Pedidos de moradia da sua cidade chegam até você",
-    "Contrato digital e recibos automáticos",
-    "Identidade verificada — em breve",
-    "Você recebe direto, sem a Viva segurar o pagamento",
+  const lista = [...cartoes.matchAll(/titulo: "([^"]+)", texto: "([^"]+)"/g)].map((m) => [m[1], m[2]]);
+  assert.deepEqual(lista, [
+    ["Pedidos de moradia da sua cidade chegam até você", "Receba solicitações compatíveis perto do seu imóvel"],
+    ["Contrato digital e recibos automáticos", "Assine e envie tudo digitalmente, sem burocracia"],
+    ["Você recebe direto, sem a Viva segurar o pagamento", "Transferência direto para sua conta, de forma segura"],
+    ["Endereço protegido", "O endereço exato só aparece para quem fechar contrato."],
   ]);
-  assert.match(cartoes, /texto: "Receba solicitações compatíveis perto do seu imóvel"/);
-  assert.match(cartoes, /texto: "Assine e envie tudo digitalmente, sem burocracia"/);
-  assert.match(cartoes, /texto: "Transferência direto para sua conta, de forma segura"/);
-  // O cartão da identidade fica só com o estado ("em breve"): nenhum texto que afirme um perfil já validado.
-  assert.match(cartoes, /\{ id: "identidade", icone: ShieldCheck, titulo: "Identidade verificada — em breve" \}/);
-  assert.doesNotMatch(cartoes, /Perfil validado/);
+  assert.equal((cartoes.match(/titulo: "/g) ?? []).length, 4, "quatro cartões, todos com texto");
+  // O corte do coordenador (04/12) mantém-se: nada de identidade nem de "em breve" na fileira.
+  assert.doesNotMatch(cartoes, /identidade|em breve|Perfil validado/i);
   // A porta do E718 segue no cartão dos pedidos (ligação de texto, sem botão cheio).
   assert.match(blocos, /href="\/dashboard\/pedidos-cidade"[^>]*data-testid="proprietarios-ver-pedidos"/);
 });

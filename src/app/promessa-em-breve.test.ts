@@ -27,10 +27,6 @@ export const EXCECOES: { arquivo: string; trecho: string; motivo: string }[] = [
   { arquivo: "src/app/(public)/seguranca/page.tsx", trecho: "Em breve — ainda não está disponível.", motivo: "FAQ institucional" },
   { arquivo: "src/app/(public)/como-funciona/page.tsx", trecho: "A verificação de identidade chega em breve.", motivo: "passo a passo institucional" },
   // ASSERÇÃO ALTERADA (corte de textos, coordenador 04/12): a promessa saiu da lista de benefícios de /para-proprietarios.
-  // H17 (decisão do Gerente, 05/12): o cartão de valor do mockup publico-proprietarios volta com o estado verdadeiro do
-  // produto. PENDENTE da confirmação do coordenador (que cortou a promessa a 04/12): se ele mantiver o corte, o cartão
-  // perde o "em breve" e esta exceção sai antes do merge.
-  { arquivo: "src/app/(public)/para-proprietarios/page.tsx", trecho: 'titulo: "Identidade verificada — em breve"', motivo: "H17, decisão do Gerente (05/12), pendente do coordenador" },
 ];
 
 function arquivos(dir: string): string[] {

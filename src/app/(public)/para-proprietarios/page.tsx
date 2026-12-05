@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { DESTINO_PEDIR_AJUDA } from "@/lib/anuncio/pedir-ajuda";
 import Link from "next/link";
-import { Check, ArrowRight, MapPin, FileText, ShieldCheck, Landmark, type LucideIcon } from "lucide-react";
+import { Check, ArrowRight, MapPin, MapPinned, FileText, Landmark, type LucideIcon } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { BrandImage } from "@/components/brand-image";
 import { BannerTopo } from "@/components/institucional/banner-topo";
@@ -26,14 +26,15 @@ const TAXA_MAIOR = TAXA_MAIOR_TEXTO;
 
 /*
   H17 (decisão do Gerente, 05/12, seguindo o mockup publico-proprietarios de 24/10): a fileira de 4 cartões de valor, com os
-  textos do mockup. O da identidade diz o estado verdadeiro do produto (ainda não existe), sem texto que afirme um perfil
-  já validado. O dos pedidos mantém a porta do E718 (/dashboard/pedidos-cidade).
+  textos do mockup. O cartão da identidade do mockup não entra (o coordenador manteve o corte de 04/12: nada de promessa
+  de verificação); o quarto é "Endereço protegido", com o texto do coordenador (o mesmo da ajuda do cadastro v2). O dos
+  pedidos mantém a porta do E718 (/dashboard/pedidos-cidade).
 */
 const CARTOES_VALOR: { id: string; icone: LucideIcon; titulo: string; texto?: string }[] = [
   { id: "pedidos", icone: MapPin, titulo: "Pedidos de moradia da sua cidade chegam até você", texto: "Receba solicitações compatíveis perto do seu imóvel" },
   { id: "contrato", icone: FileText, titulo: "Contrato digital e recibos automáticos", texto: "Assine e envie tudo digitalmente, sem burocracia" },
-  { id: "identidade", icone: ShieldCheck, titulo: "Identidade verificada — em breve" },
   { id: "recebe", icone: Landmark, titulo: "Você recebe direto, sem a Viva segurar o pagamento", texto: "Transferência direto para sua conta, de forma segura" },
+  { id: "endereco", icone: MapPinned, titulo: "Endereço protegido", texto: "O endereço exato só aparece para quem fechar contrato." },
 ];
 
 export const metadata: Metadata = {
