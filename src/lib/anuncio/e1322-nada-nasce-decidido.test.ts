@@ -34,6 +34,7 @@ import {
   textoSugestaoConsumo,
   textoSugestaoPreco,
 } from "./nada-nasce-decidido.ts";
+import * as N from "./nada-nasce-decidido.ts";
 import { fatosDoRascunho } from "./fatos-do-rascunho.ts";
 import { prontidaoAnuncio, type FatosAnuncio } from "./prontidao.ts";
 import { aceitaGarantia } from "../busca/painel-filtros.ts";
@@ -533,4 +534,137 @@ test("G5 (defeito 2) o updateProperty lê o rascunho UMA vez pelo leitor único,
   assert.match(acoes, /const d = \(await lerRascunhoDoDono\(supabase, id\)\) \?\? \{\};\n  return cepValido\(typeof d\.cep === "string" \? d\.cep : null\);/);
   // Meus imóveis e o Início leem pelo mesmo leitor.
   assert.match(ler("src/lib/anuncio/prontidao-servidor.ts"), /lerRascunhoDoDono/);
+});
+
+// ── ORDEM-DUET-1907 (ronda 2 do 4363): os cinco fugitivos da Pista 3 ──
+
+/** O pedido que o EDITOR manda (as colunas): a operação vem sempre da coluna; data e consumo podem vir vazios. */
+const PEDIDO_EDITOR_VAZIO = { ownershipType: null, availableFrom: undefined, utilitiesMode: "fixed", utilitiesEstimate: 0 };
+
+test("U5 (fugitivos 1 e 2) os fatos do editor presos resposta a resposta, como a barreira: cada falta apaga só o seu fato", () => {
+  const CHAVE: Record<RespostaJulgada, "operacaoRespondida" | "disponibilidadeOk" | "consumoOk"> = { operacao: "operacaoRespondida", disponibilidade: "disponibilidadeOk", consumo: "consumoOk" };
+  assert.deepEqual(fatosDasRespostas([], false), { operacaoRespondida: true, disponibilidadeOk: true, consumoOk: true });
+  assert.deepEqual(fatosDasRespostas(JULGADAS, false), { operacaoRespondida: false, disponibilidadeOk: false, consumoOk: false });
+  for (const r of JULGADAS) {
+    const f = fatosDasRespostas([r], false);
+    for (const x of JULGADAS) assert.equal(f[CHAVE[x]], x !== r, `falta ${r}: ${CHAVE[x]} ${x === r ? "false" : "true"}`);
+    // E a prontidão do editor lista exatamente esse item e não publica.
+    const comp = prontidaoAnuncio({ ...BASE, preco: 3200, ...f });
+    assert.equal(comp.podePublicar, false, `falta ${r}: o Publicar desliga`);
+    assert.equal(comp.faltam.length, 1, `falta ${r}: um só item`);
+    assert.ok(comp.faltam[0].startsWith(ROTULO[r]), `falta ${r}: o item é "${ROTULO[r]}"`);
+  }
+  // Fugitivo 1 — a operação por responder (coluna sem operação válida, rascunho com a marca a false) não sai respondida.
+  const opPorResponder = pendenciasParaPublicar({ jaPublicado: false, pedido: PEDIDO_EDITOR_VAZIO, rascunho: { ...SO_RASCUNHO.disponibilidade, ...SO_RASCUNHO.consumo, ownershipType: "own", operacaoRespondida: false } });
+  assert.deepEqual(fatosDasRespostas(opPorResponder, false), { operacaoRespondida: false, disponibilidadeOk: true, consumoOk: true });
+  // Fugitivo 2 — o consumo: fixo a 0 no pedido e a estimativa só SUGERIDA no rascunho → por responder; real no rascunho → respondido.
+  const consumoSugerido = pendenciasParaPublicar({ jaPublicado: false, pedido: PEDIDO_EDITOR_VAZIO, rascunho: { ...SO_RASCUNHO.operacao, ...SO_RASCUNHO.disponibilidade, utilitiesMode: "fixed", utilitiesEstimate: 150, sugeridos: ["consumo"] } });
+  assert.deepEqual(fatosDasRespostas(consumoSugerido, false), { operacaoRespondida: true, disponibilidadeOk: true, consumoOk: false });
+  const consumoModoPorResponder = pendenciasParaPublicar({ jaPublicado: false, pedido: PEDIDO_EDITOR_VAZIO, rascunho: { ...SO_RASCUNHO.operacao, ...SO_RASCUNHO.disponibilidade, utilitiesMode: null, modoConsumoRespondido: true } });
+  assert.deepEqual(fatosDasRespostas(consumoModoPorResponder, false), { operacaoRespondida: true, disponibilidadeOk: true, consumoOk: false });
+  const consumoReal = pendenciasParaPublicar({ jaPublicado: false, pedido: PEDIDO_EDITOR_VAZIO, rascunho: { ...SO_RASCUNHO.operacao, ...SO_RASCUNHO.disponibilidade, utilitiesMode: "real", modoConsumoRespondido: true } });
+  assert.deepEqual(fatosDasRespostas(consumoReal, false), { operacaoRespondida: true, disponibilidadeOk: true, consumoOk: true });
+  // O editor espalha os três fatos da fonte única e nenhum é escrito à mão depois (nada os sobrepõe).
+  const cli = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");
+  const pr = cli.slice(cli.indexOf("prontidaoAnuncio({"), cli.indexOf("}),", cli.indexOf("prontidaoAnuncio({")));
+  assert.doesNotMatch(pr, /\b(operacaoRespondida|disponibilidadeOk|consumoOk)\s*:/, "nenhum dos três fatos escrito à mão na prontidão do editor");
+});
+
+/** Um rascunho real, com a rua exata e o resto do cadastro (C4: nada disto viaja para o navegador). */
+const RASCUNHO_COMPLETO: Record<string, unknown> = {
+  ...RASCUNHO_T410,
+  street: "Rua Santos Dumont",
+  numero: "100",
+  complemento: "Apto 12",
+  cep: "38400-060",
+  enderecoExato: "Rua Santos Dumont, 100, Apto 12",
+  exactAddress: "Rua Santos Dumont, 100",
+  neighborhood: "Centro",
+  title: "Studio no Centro",
+  description: "Studio mobiliado",
+  monthlyPrice: "3200",
+  subleaseAuthorized: true,
+  subleaseDoc: [{ path: "dono/autorizacao.pdf" }],
+  photos: [{ path: "dono/foto.png" }],
+  privacidade: { tipoAcesso: "chave" },
+  sugeridos: ["consumo", "preco", "descricao"],
+};
+const CHAVES_DA_CARGA = ["ownershipType", "operacaoRespondida", "availableFrom", "utilitiesMode", "utilitiesEstimate", "modoConsumoRespondido", "sugeridos"];
+
+test("U6 (fugitivo 3, PRIVACIDADE — C4) a carga do rascunho para o editor: só as chaves de resposta, sem rua nem outros dados", () => {
+  const carga = N.chavesDeRespostaDoRascunho(RASCUNHO_COMPLETO)!;
+  assert.ok(Object.keys(carga).every((k) => CHAVES_DA_CARGA.includes(k)), `só as chaves da prontidão: ${Object.keys(carga).join(", ")}`);
+  const json = JSON.stringify(carga);
+  for (const proibido of ["Santos Dumont", "100", "Apto", "38400", "Centro", "Studio", "3200", "autorizacao", "foto", "chave", "descricao", "preco"]) {
+    assert.ok(!json.includes(proibido), `a carga não leva "${proibido}"`);
+  }
+  // Nem por uma chave de resposta com valor de outro tipo (um objeto não viaja; só texto, número, booleano).
+  const forjado = N.chavesDeRespostaDoRascunho({ ownershipType: { rua: "Rua X" }, availableFrom: { rua: "Rua X" }, utilitiesMode: ["Rua X"], utilitiesEstimate: { rua: "Rua X" }, sugeridos: [{ rua: "Rua X" }, "consumo"] })!;
+  assert.ok(!JSON.stringify(forjado).includes("Rua X"), "valor fora do tipo não viaja");
+  // A carga julga igual ao rascunho inteiro (a prontidão não perde nada) — em cada resposta, nos dois sentidos.
+  const casos: Record<string, unknown>[] = [RASCUNHO_COMPLETO, { ...RASCUNHO_COMPLETO, operacaoRespondida: false }, { ...RASCUNHO_COMPLETO, availableFrom: "" }, { ...RASCUNHO_COMPLETO, utilitiesMode: "real", sugeridos: [] }, { ...RASCUNHO_COMPLETO, modoConsumoRespondido: false, utilitiesEstimate: 0 }];
+  for (const d of casos) {
+    for (const pedido of [PEDIDO_VAZIO, PEDIDO_EDITOR_VAZIO]) {
+      assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido, rascunho: N.chavesDeRespostaDoRascunho(d) }), pendenciasParaPublicar({ jaPublicado: false, pedido, rascunho: d }));
+    }
+  }
+  assert.equal(N.chavesDeRespostaDoRascunho(null), null);
+  // A página entrega ao cliente só a carga (nunca o rascunho lido).
+  const pag = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/page.tsx");
+  assert.match(pag, /rascunhoDasRespostas = chavesDeRespostaDoRascunho\(/);
+  assert.match(pag, /rascunhoDasRespostas=\{rascunhoDasRespostas\}/);
+  assert.doesNotMatch(pag, /draft_data|draftData/, "a página não passa o draft_data por outro nome");
+});
+
+test("U7 (fugitivo 4) a publicação grava a autorização de sublocação do rascunho — sublocado fica verdadeiro, não sublocado fica falso", () => {
+  const SUB = { ...SO_RASCUNHO.disponibilidade, ...SO_RASCUNHO.consumo, ownershipType: "subleased", operacaoRespondida: true, subleaseAuthorized: true };
+  // O editor manda a operação da coluna e a autorização da coluna (falsa): a do rascunho, a que a prontidão aceitou, vai à coluna.
+  const doEditor = colunasDasRespostasDoRascunho({ jaPublicado: false, pedido: { ownershipType: "subleased", subleaseAuthorized: false, availableFrom: null, utilitiesMode: "fixed", utilitiesEstimate: 0 }, rascunho: SUB });
+  assert.equal(doEditor.sublease_authorized, true, "sublocado com autorização no rascunho → verdadeiro");
+  // Sem a operação no pedido: as duas colunas da operação vêm do rascunho (com a autorização).
+  assert.deepEqual(colunasDasRespostasDoRascunho({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: SUB }), { ownership_type: "subleased", sublease_authorized: true });
+  // Administrado, igual.
+  assert.equal(colunasDasRespostasDoRascunho({ jaPublicado: false, pedido: { ownershipType: "managed", subleaseAuthorized: false }, rascunho: { ...SUB, ownershipType: "managed" } }).sublease_authorized, true);
+  // Sublocado sem autorização no rascunho → falso.
+  assert.equal(colunasDasRespostasDoRascunho({ jaPublicado: false, pedido: { ownershipType: "subleased", subleaseAuthorized: false }, rascunho: { ...SUB, subleaseAuthorized: false } }).sublease_authorized ?? false, false);
+  // Não sublocado (próprio) com uma marca velha de autorização no rascunho → falso, nunca verdadeiro.
+  for (const pedido of [{ ownershipType: "own", subleaseAuthorized: false }, PEDIDO_VAZIO]) {
+    const c = colunasDasRespostasDoRascunho({ jaPublicado: false, pedido, rascunho: { ...SUB, ownershipType: "own" } });
+    assert.equal(c.sublease_authorized ?? false, false, "próprio → falso");
+  }
+  // O pedido mudou a operação (diferente da do rascunho): a autorização do rascunho era de outra operação — não vai.
+  assert.equal("sublease_authorized" in colunasDasRespostasDoRascunho({ jaPublicado: false, pedido: { ownershipType: "subleased", subleaseAuthorized: false }, rascunho: { ...SUB, ownershipType: "managed" } }), false);
+  // O operação do rascunho por responder: nada da operação vai à coluna.
+  assert.equal("sublease_authorized" in colunasDasRespostasDoRascunho({ jaPublicado: false, pedido: { ownershipType: "subleased", subleaseAuthorized: false }, rascunho: { ...SUB, operacaoRespondida: false } }), false);
+  // Já publicado: nada.
+  assert.deepEqual(colunasDasRespostasDoRascunho({ jaPublicado: true, pedido: { ownershipType: "subleased" }, rascunho: SUB }), {});
+});
+
+test("U8 (fugitivo 5) a leitura do rascunho que falha: a prontidão sabe que falhou e não dá nada por respondido", () => {
+  const cheio = { ownershipType: "own", availableFrom: HOJE, utilitiesMode: "real", utilitiesEstimate: 0 };
+  // Rascunho ilegível: as três por responder, mesmo com o pedido cheio (não se sabe o que o rascunho diz).
+  assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido: cheio, rascunho: null, rascunhoIlegivel: true }), JULGADAS);
+  assert.deepEqual(fatosDasRespostas(pendenciasParaPublicar({ jaPublicado: false, pedido: cheio, rascunho: null, rascunhoIlegivel: true }), false), { operacaoRespondida: false, disponibilidadeOk: false, consumoOk: false });
+  // A barreira recusa com a frase própria (não a lista de faltas, que seria falsa).
+  assert.equal(recusaDasRespostas({ jaPublicado: false, ...cheio, rascunho: null, rascunhoIlegivel: true }), N.RECUSA_RASCUNHO_ILEGIVEL);
+  assert.ok(typeof N.RECUSA_RASCUNHO_ILEGIVEL === "string" && N.RECUSA_RASCUNHO_ILEGIVEL.length > 0);
+  // Já publicado: a coluna conta, a leitura não importa.
+  assert.deepEqual(pendenciasParaPublicar({ jaPublicado: true, pedido: PEDIDO_VAZIO, rascunho: null, rascunhoIlegivel: true }), []);
+  assert.equal(recusaDasRespostas({ jaPublicado: true, ...PEDIDO_VAZIO, rascunho: null, rascunhoIlegivel: true }), null);
+  // Sem a marca, igual a antes.
+  assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido: cheio, rascunho: null }), []);
+  // O editor lê COM o erro, tenta de novo uma vez, e passa a marca à prontidão; o cliente julga com ela e avisa.
+  const pag = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/page.tsx");
+  assert.match(pag, /lerRascunhoDoDonoComErro\(supabase, id\)/);
+  assert.doesNotMatch(pag, /lerRascunhoDoDono\(supabase, id\)/, "o editor não usa o leitor que engole o erro");
+  assert.match(pag, /rascunhoIlegivel=\{rascunhoIlegivel\}/);
+  const cli = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");
+  assert.match(cli, /pendenciasParaPublicar\(\{[\s\S]*?rascunhoIlegivel,?[\s\S]*?\}\)/);
+  assert.match(cli, /data-testid="editor-rascunho-ilegivel"/);
+  // A barreira da publicação também: lê com o erro e recusa (nunca publica julgando só pelo pedido).
+  const acoes = ler("src/lib/data/actions.ts");
+  const up = acoes.slice(acoes.indexOf("export async function updateProperty("));
+  assert.match(up, /lerRascunhoDoDonoComErro\(supabase, id\)/);
+  const chamada = /recusaDasRespostas\(\{([\s\S]*?)\}\);/.exec(up)![1];
+  assert.match(chamada, /rascunhoIlegivel/);
 });
