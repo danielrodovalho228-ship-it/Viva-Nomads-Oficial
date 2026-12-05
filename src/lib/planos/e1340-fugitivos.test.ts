@@ -4,6 +4,9 @@
     X6b  a frase fixa vale também na rota "contato" (pedido de contato de terceiro que pergunta de planos), não só na "ia";
     X7b  a frase fixa sai exacta, sem a abertura ("Olá…") que a primeira resposta da Viva leva;
     X19  a Ajuda, enquanto o modo ainda não se sabe (null, na renderização do servidor), usa os links do app, não os do site.
+  E1340 delta 3 (ORDEM-DUET-1981) — o fugitivo X19c: na Central de Ajuda, a leitura do modo com um falso por omissão
+  (`useModoApp() ?? false`) fazia o nulo virar "site" antes de chegar ao linksDaAjuda, e a Ajuda desenhada no servidor
+  mostrava a porta dos planos. A trava passa a exigir a leitura do modo SEM valor por omissão, nos três leitores do E1340.
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -78,4 +81,50 @@ test("X19 a Ajuda: links do site só com o site confirmado (false); null (servid
   const ajuda = fonteSemComentarios(readFileSync("src/components/ajuda/central-ajuda.tsx", "utf8"));
   assert.match(ajuda, /\{linksDaAjuda\(p\.links, app\)\.map\(\(l\) =>/);
   assert.equal(RESPOSTA_PLANOS_APP, FRASE);
+});
+
+/** Os leitores do modo app do E1340: cada um lê `const app = useModoApp();` e passa o nulo adiante, sem o trocar por nada. */
+const LEITORES = ["src/components/ajuda/central-ajuda.tsx", "src/components/app/por-modo.tsx", "src/components/account/plano-gestor-conta.tsx"];
+
+/** Os defeitos da leitura do modo: o que faz o nulo (ainda não se sabe) virar site ou app antes de chegar à função. */
+function omissoesDoModo(fonte: string): string[] {
+  const erros: string[] = [];
+  const leituras = [...fonte.matchAll(/useModoApp\(\)/g)].length;
+  const certas = [...fonte.matchAll(/\bconst app = useModoApp\(\);/g)].length;
+  if (leituras !== 1 || certas !== 1) erros.push(`leituras do modo: ${leituras}, na forma \`const app = useModoApp();\`: ${certas}`);
+  // O nulo trocado por um valor por omissão ou forçado a booleano, onde quer que o `app` se use.
+  for (const m of fonte.matchAll(/\bapp\s*(?:\?\?|\|\||&&)|(?:!!|!)\s*app\b|Boolean\(\s*app\s*\)|\bapp\s*(?:=(?!=)|\?\?=|\|\|=)/g)) {
+    const antes = fonte.slice(Math.max(0, m.index! - 6), m.index!);
+    if (/const\s$/.test(antes)) continue; // a própria declaração
+    if (fonte.startsWith("app={", m.index!)) continue; // a propriedade JSX `app={…}` do <PorModo>, não o modo lido
+    erros.push(`o nulo do modo trocado: «${m[0].trim()}»`);
+  }
+  if (/\(\s*\{[^)]*\bapp\s*=/.test(fonte)) erros.push("o modo com valor por omissão num parâmetro");
+  return erros;
+}
+
+test("X19c a leitura do modo app não tem valor por omissão: o nulo (servidor, hidratação) chega à função como nulo", () => {
+  for (const f of LEITORES) {
+    const fonte = fonteSemComentarios(readFileSync(f, "utf8"));
+    assert.deepEqual(omissoesDoModo(fonte), [], f);
+  }
+  const ajuda = fonteSemComentarios(readFileSync(LEITORES[0], "utf8"));
+  assert.match(ajuda, /\{linksDaAjuda\(p\.links, app\)\.map\(\(l\) =>/, "a Ajuda passa o modo como o leu");
+  // O analisador apanha as formas do fugitivo e as suas primas; a leitura certa passa.
+  const certa = "const app = useModoApp();\nlinksDaAjuda(p.links, app)";
+  assert.deepEqual(omissoesDoModo(certa), []);
+  for (const fugitivo of [
+    "const app = useModoApp() ?? false;\nlinksDaAjuda(p.links, app)",
+    "const app = useModoApp() || false;\nlinksDaAjuda(p.links, app)",
+    "const app = useModoApp() === true;\nlinksDaAjuda(p.links, app)",
+    "const app = !!useModoApp();\nlinksDaAjuda(p.links, app)",
+    "const app = Boolean(useModoApp());\nlinksDaAjuda(p.links, app)",
+    "const app = useModoApp();\nlinksDaAjuda(p.links, app ?? false)",
+    "const app = useModoApp();\nlinksDaAjuda(p.links, !!app)",
+    "const app = useModoApp();\nlinksDaAjuda(p.links, Boolean(app))",
+    "const app = useModoApp();\nconst m = app || false;",
+    "const modo = useModoApp();\nconst app = modo ?? false;\nlinksDaAjuda(p.links, app)",
+    "function P({ app = false }) { const x = useModoApp(); return linksDaAjuda(l, app); }",
+    "let app = useModoApp();\napp = app ?? false;",
+  ]) assert.notDeepEqual(omissoesDoModo(fugitivo), [], fugitivo);
 });
