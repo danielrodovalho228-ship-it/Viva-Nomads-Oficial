@@ -907,8 +907,8 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
                 </p>
 
                 {/* Destino do dinheiro — nunca a plataforma. */}
-                <p className="flex items-start gap-2 text-muted">
-                  <Lock className="mt-1 h-3.5 w-3.5 shrink-0" />
+                <p className="text-muted">
+                  <Lock className="mr-1.5 inline h-3.5 w-3.5 align-[-2px]" aria-hidden />
                   {caucaoForma === "avista" ? (
                     <>
                       O depósito vai para uma <strong>conta poupança</strong>, como manda o art. 38, §2º
