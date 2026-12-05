@@ -322,11 +322,12 @@ test("CK5 o cliente do navegador é criado só com o URL e a chave — sem segun
   assert.equal(chamadas.length, 1);
   assert.deepEqual(partesDeTopo(chamadas[0]), ["url", "key"]);
   // ORDEM-DUET-1874 (variante E2): o criador vem da biblioteca, não de um ficheiro local que já a chame com opções.
-  const imports = [...fonte.matchAll(/^import ([\s\S]*?) from "([^"]+)";/gm)].map((m) => [m[1].trim(), m[2]]);
-  assert.deepEqual(imports, [
-    ["{ createBrowserClient }", "@supabase/ssr"],
-    ["type { SupabaseClient }", "@supabase/supabase-js"],
+  // Todas as instruções de import, de qualquer forma (com from, só por efeito ou reexportação), e nada dinâmico.
+  assert.deepEqual(fonte.match(/^\s*(import|export)\b[^;]*?\bfrom\b[^;]*;|^\s*import\s*["'][^"']+["'];/gm)?.map((l) => l.trim()), [
+    'import { createBrowserClient } from "@supabase/ssr";',
+    'import type { SupabaseClient } from "@supabase/supabase-js";',
   ]);
+  assert.doesNotMatch(fonte, /\bimport\s*\(|\brequire\s*\(/, "sem import dinâmico nem require");
   // url e key são as duas variáveis de ambiente, não algo importado
   assert.match(fonte, /const url = process\.env\.NEXT_PUBLIC_SUPABASE_URL;/);
   assert.match(fonte, /const key = process\.env\.NEXT_PUBLIC_SUPABASE_ANON_KEY;/);
