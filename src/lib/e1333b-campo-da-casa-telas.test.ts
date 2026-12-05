@@ -2,7 +2,7 @@
   E1333, a perna das telas (ORDEM-DUET-1977, Dúvidas 3 e 4 do 4372 julgadas): a regra global da classe "input" (o campo da
   casa) não chega a um campo que traz a sua própria classe escrita à mão. Aqui as telas trocam essa classe pela da casa:
     - a edição do imóvel inteira (texto, número, data, reais e as duas caixas de texto);
-    - os campos de reais dos contratos (registar pagamento), dos reembolsos, do simulador e do pedido novo.
+    - os campos de reais dos contratos (registar pagamento), dos reembolsos e do simulador (o pedido novo fica nas Dúvidas).
   Prova: cada campo destas telas traz a classe "input" e nenhuma classe de campo escrita à mão (borda, canto, enchimento,
   altura, fundo, contorno); e nenhum fica dentro de uma caixa com borda (o campo é a caixa).
 */
@@ -19,8 +19,10 @@ const REAIS = [
   ["src/app/(dashboard)/dashboard/contratos/contratos-client.tsx", 2],
   ["src/app/(dashboard)/dashboard/reembolsos/page.tsx", 1],
   ["src/components/simulador/ui.tsx", 1],
-  ["src/app/(public)/pedidos/novo/page.tsx", 2],
 ] as const;
+/* O pedido novo (src/app/(public)/pedidos/novo/page.tsx) fica de fora: o formulário tem o seu sistema de 48 px para todos
+   os campos e botões (prompt 12, preso pela t188). Trocar só os dois campos de reais parte esse sistema (56 ≠ 48), e trocar
+   o formulário inteiro mexe nos botões de escolha e no seletor de pessoas. Vai às Dúvidas do PR. */
 
 type Tag = { nome: string; txt: string; ini: number; linha: number };
 
@@ -109,7 +111,7 @@ test("K1 a edição do imóvel: todo campo (texto, número, data, reais, caixas 
   for (const t of campos) campoDaCasa(EDITAR, t, false);
 });
 
-test("K2 os campos de reais dos contratos, dos reembolsos, do simulador e do pedido novo trazem a classe da casa", () => {
+test("K2 os campos de reais dos contratos, dos reembolsos e do simulador trazem a classe da casa", () => {
   for (const [f, n] of REAIS) {
     const fonte = ler(f);
     const reais = tags(fonte, ["CampoReais"]);
