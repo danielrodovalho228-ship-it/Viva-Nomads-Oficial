@@ -168,3 +168,22 @@ test("K5 o campo vazio não parece preenchido: o estado 'preenchido' da casa lê
     }
   }
 });
+
+test("K6 (ORDEM-DUET-1988) a K3 sobe aos antepassados até ao contentor do formulário, de qualquer tipo, e vê anel, contorno e sombra", () => {
+  const achar = (html: string) => caixasAVolta(html, CAMPOS);
+  // G5: anel à volta do campo (o Título da edição).
+  assert.equal(achar('<div className="grid gap-3"><div className="rounded-xl ring-1 ring-sage-200"><input className="input" placeholder=" " /></div><input className="input" placeholder=" " /></div>').length, 1, "G5 anel");
+  // G6: invólucro de texto com borda arredondada (o número do simulador com a unidade ao lado), numa <span>.
+  assert.equal(achar('<section className="rounded-xl border p-4"><span className="flex rounded-full border px-2"><input className="input" placeholder=" " /> meses</span></section>').length, 1, "G6 span com borda");
+  // G7: o rótulo à volta com borda.
+  assert.equal(achar('<div><label className="block rounded-lg border p-2">Título<input className="input" placeholder=" " /></label><textarea className="input" placeholder=" " /></div>').length, 1, "G7 rótulo");
+  // Não é a mais próxima: a caixa está dois níveis acima, ainda abaixo do contentor.
+  assert.equal(achar('<form><div className="shadow-sm rounded-lg"><div className="relative"><input className="input" placeholder=" " /></div></div><input className="input" placeholder=" " /></form>').length, 1, "sombra dois níveis acima");
+  assert.equal(achar('<form><div className="outline outline-1"><CampoReais value={v} /></div></form>').length, 1, "contorno");
+  assert.equal(achar('<form><div className="focus-within:ring-2"><input className="input" placeholder=" " /></div></form>').length, 1, "anel ao focar");
+  // Passa: o cartão de bloco é o contentor (section/form/fieldset, ou o primeiro com dois campos); traço de secção e cor sozinha não são caixa.
+  assert.deepEqual(achar('<section className="rounded-xl border p-4"><div className="relative"><input className="input" placeholder=" " /></div></section>'), [], "cartão = contentor");
+  assert.deepEqual(achar('<div className="rounded-xl border p-4"><input className="input" placeholder=" " /><textarea className="input" placeholder=" " /></div>'), [], "dois campos = contentor");
+  assert.deepEqual(achar('<form><div className="border-t border-sage-200 ring-sage-200 outline-none shadow-none"><input className="input" placeholder=" " /></div></form>'), [], "traço e cores");
+  assert.deepEqual(achar('<form><div className={cn("relative", a < b && "mt-2")}><input className="input" placeholder=" " /></div></form>'), [], "comparação dentro de chaves não abre tag");
+});
