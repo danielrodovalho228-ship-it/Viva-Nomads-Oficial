@@ -105,7 +105,9 @@ test("FAQ 'Por que meu anúncio não publica?' lista exatamente os obrigatórios
 
 test("'100% · Pronto para publicar' em Meus imóveis, Visão geral e editor", () => {
   const ler = (p: string) => readFileSync(new URL(`../../app/(dashboard)/dashboard/${p}`, import.meta.url), "utf8");
-  for (const p of ["imoveis/imoveis-client.tsx", "visao-geral-client.tsx", "imoveis/[id]/editar/editar-client.tsx"]) assert.match(ler(p), /100% · [Pp]ronto para publicar/, p);
+  for (const p of ["visao-geral-client.tsx", "imoveis/[id]/editar/editar-client.tsx"]) assert.match(ler(p), /100% · [Pp]ronto para publicar/, p);
+  // PR 2 (E1331): o cartão de Meus imóveis diz a contagem ("Pronto para publicar" com nada a faltar) ao lado da percentagem.
+  assert.match(ler("imoveis/imoveis-client.tsx"), /\{textoFaltamItens\(pend\.total\)\}[\s\S]{0,200}\{pend\.pct\}%/);
 });
 
 test("rótulos do documento na prontidão: Não enviado / Em análise / Aprovado / Reprovado: motivo", async () => {

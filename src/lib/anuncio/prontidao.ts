@@ -11,6 +11,8 @@
                      nunca bloqueiam, nunca entram no "falta" nem baixam a %.
 */
 
+import { pendenciasParaPublicar } from "./pendencias-para-publicar.ts";
+import { hrefContinuarRascunho } from "./cartao-rascunho.ts";
 import { DETALHE_FOTO_REPETIDA, ROTULO_FOTO_REPETIDA } from "../fotos/foto-repetida.ts";
 import { DETALHE_MATRICULA_FALTA, DETALHE_MATRICULA_OBRIGATORIA, ROTULO_MATRICULA_ATUALIZADA } from "../documento/matricula-titularidade.ts";
 import { DETALHE_CAUCAO_PENDENTE, ROTULO_CAUCAO_PENDENTE } from "../caucao/prazos.ts";
@@ -349,7 +351,9 @@ export function hrefRetomarRascunho(p: Prontidao | null | undefined, draftId: st
   const id = encodeURIComponent(draftId);
   // Sem a prontidão lida (falha de leitura), o assistente decide pelo que está gravado — nunca um passo inventado.
   if (!p) return `/dashboard/imoveis/novo?draft=${id}`;
-  return checklistAnuncio(p, draftId).proximo?.href ?? `/dashboard/imoveis/novo?draft=${id}&etapa=${ETAPA.revisao}`;
+  // E1331 (PR 2): a 1.ª etapa com pendência sai da função única (pendenciasParaPublicar) — o mesmo destino do
+  // "Continuar editando" do cartão de Meus imóveis e do "Continuar de onde parou" do Início.
+  return hrefContinuarRascunho(pendenciasParaPublicar(p), draftId);
 }
 
 /** Âncoras do vídeo: a seção Vídeo do editor por seções e o bloco de vídeo do passo Fotos do assistente (65-B). */

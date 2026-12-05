@@ -20,8 +20,7 @@ import {
   TEXTO_CAUCAO_CADASTRO,
   aceitaSeguroParaGravar,
   colunasDasRespostasDoRascunho,
-  fatosDasRespostas,
-  pendenciasParaPublicar,
+  julgarRespostas,
   type RespostaJulgada,
   escolhasDeGarantiaNoCadastro,
   garantiasAceitasParaGravar,
@@ -35,6 +34,7 @@ import {
   textoSugestaoPreco,
 } from "./nada-nasce-decidido.ts";
 import * as N from "./nada-nasce-decidido.ts";
+import { fatosDasRespostas } from "./pendencias-para-publicar.ts";
 import { lerRascunhoDoDonoComRepeticao } from "./rascunho-do-dono.ts";
 import { fatosDoRascunho } from "./fatos-do-rascunho.ts";
 import { prontidaoAnuncio, type FatosAnuncio } from "./prontidao.ts";
@@ -407,7 +407,7 @@ test("G3 (ORDEM-1881) o updateProperty passa à barreira o draft_data da linha q
   assert.match(chamadas[1], /^\s*jaPublicado: jaFoiPublicado\(antes\),/);
   // ORDEM-DUET-1894: o rascunho lido uma vez antes da barreira (G5 prende o leitor único e a escrita na publicação).
   assert.match(chamadas[1], /\n\s*rascunho,\n/);
-  // A regra lê o rascunho pela fonte única da prontidão (respostasDoRascunho), dentro de pendenciasParaPublicar.
+  // A regra lê o rascunho pela fonte única da prontidão (respostasDoRascunho), dentro de julgarRespostas (o passo interno de pendenciasParaPublicar, ORDEM-DUET-1933).
   const regra = ler("src/lib/anuncio/nada-nasce-decidido.ts");
   assert.match(regra, /function respostasDoRascunhoJulgadas\(d: Record<string, unknown>\): Record<RespostaJulgada, boolean> \{\n  const r = respostasDoRascunho\(d\);/);
   assert.match(regra, /const doRascunho = i\.rascunho \? respostasDoRascunhoJulgadas\(i\.rascunho\) : null;/);
@@ -437,30 +437,30 @@ test("U1 (R2, R2c) a união resposta a resposta, dos dois lados: o pedido conta 
     // Lado do pedido: há rascunho (com as outras respostas, sem esta) e o pedido dá esta → não falta.
     const rascunhoSemEsta = Object.assign({}, ...outras.map((x) => SO_RASCUNHO[x]));
     const pedidoComEsta = { ...PEDIDO_VAZIO, ...SO_PEDIDO[r] };
-    assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido: pedidoComEsta, rascunho: rascunhoSemEsta }), [], `${r}: o pedido conta com rascunho presente`);
+    assert.deepEqual(julgarRespostas({ jaPublicado: false, pedido: pedidoComEsta, rascunho: rascunhoSemEsta }), [], `${r}: o pedido conta com rascunho presente`);
     assert.equal(recusaDasRespostas({ jaPublicado: false, ...pedidoComEsta, rascunho: rascunhoSemEsta }), null, `${r}: a barreira aceita pelo pedido`);
     // O mesmo com um rascunho que tem a resposta POR RESPONDER (marca a false / sugerido): o pedido continua a contar.
     const rascunhoPorResponder = { ...rascunhoSemEsta, ...(r === "operacao" ? { ownershipType: "own", operacaoRespondida: false } : r === "consumo" ? { utilitiesMode: null, modoConsumoRespondido: true } : { availableFrom: "" }) };
-    assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido: pedidoComEsta, rascunho: rascunhoPorResponder }), [], `${r}: o pedido vence o rascunho por responder`);
+    assert.deepEqual(julgarRespostas({ jaPublicado: false, pedido: pedidoComEsta, rascunho: rascunhoPorResponder }), [], `${r}: o pedido vence o rascunho por responder`);
     // Lado do rascunho: o pedido não a dá, o rascunho dá → não falta.
     const rascunhoComTodas = Object.assign({}, ...JULGADAS.map((x) => SO_RASCUNHO[x]));
-    assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: rascunhoComTodas }), [], `${r}: o rascunho conta sem o pedido`);
+    assert.deepEqual(julgarRespostas({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: rascunhoComTodas }), [], `${r}: o rascunho conta sem o pedido`);
     // Nenhum dos dois: falta esta, e só esta.
-    assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: rascunhoSemEsta }), [r], `${r}: sem pedido nem rascunho, falta`);
+    assert.deepEqual(julgarRespostas({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: rascunhoSemEsta }), [r], `${r}: sem pedido nem rascunho, falta`);
     assert.equal(recusaDasRespostas({ jaPublicado: false, ...PEDIDO_VAZIO, rascunho: rascunhoSemEsta }), `Ainda falta para publicar: ${ROTULO[r]}.`);
     // Sem rascunho (anúncio novo): só o pedido decide.
-    assert.ok(!pendenciasParaPublicar({ jaPublicado: false, pedido: pedidoComEsta, rascunho: null }).includes(r), `${r}: sem rascunho, o pedido basta`);
-    assert.ok(pendenciasParaPublicar({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: null }).includes(r), `${r}: sem rascunho nem pedido, falta`);
+    assert.ok(!julgarRespostas({ jaPublicado: false, pedido: pedidoComEsta, rascunho: null }).includes(r), `${r}: sem rascunho, o pedido basta`);
+    assert.ok(julgarRespostas({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: null }).includes(r), `${r}: sem rascunho nem pedido, falta`);
   }
   // O anúncio já publicado: nada falta, com ou sem rascunho.
-  assert.deepEqual(pendenciasParaPublicar({ jaPublicado: true, pedido: PEDIDO_VAZIO, rascunho: {} }), []);
+  assert.deepEqual(julgarRespostas({ jaPublicado: true, pedido: PEDIDO_VAZIO, rascunho: {} }), []);
 });
 
-test("U2 a barreira é a fonte única: recusaDasRespostas lê pendenciasParaPublicar, e a ordem das faltas é operação, disponibilidade, consumo", () => {
-  assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: null }), ["operacao", "disponibilidade", "consumo"]);
+test("U2 a barreira é a fonte única: recusaDasRespostas lê julgarRespostas (o passo interno de pendenciasParaPublicar), e a ordem das faltas é operação, disponibilidade, consumo", () => {
+  assert.deepEqual(julgarRespostas({ jaPublicado: false, pedido: PEDIDO_VAZIO, rascunho: null }), ["operacao", "disponibilidade", "consumo"]);
   const regra = ler("src/lib/anuncio/nada-nasce-decidido.ts");
   const corpo = regra.slice(regra.indexOf("export function recusaDasRespostas("), regra.indexOf("\n}\n", regra.indexOf("export function recusaDasRespostas(")));
-  assert.match(corpo, /pendenciasParaPublicar\(/, "a barreira julga pela fonte única");
+  assert.match(corpo, /julgarRespostas\(/, "a barreira julga pela fonte única");
   assert.doesNotMatch(corpo, /respostasDoRascunho\(|operacaoValida\(|modoDisponibilidade\(/, "sem uma segunda leitura das respostas na barreira");
 });
 
@@ -490,7 +490,7 @@ test("U3 (defeito 2) o que a publicação escreve nas colunas: as respostas acei
 test("U4 (defeito 1) a prontidão recebe as faltas da fonte única: o caso 3 da t410 (sem data) lista a data e não chega a 100%", () => {
   const { availableFrom: _sem, ...semData } = RASCUNHO_T410;
   void _sem;
-  const pend = pendenciasParaPublicar({ jaPublicado: false, pedido: { ownershipType: "own", availableFrom: null, utilitiesMode: "fixed", utilitiesEstimate: 0 }, rascunho: semData });
+  const pend = julgarRespostas({ jaPublicado: false, pedido: { ownershipType: "own", availableFrom: null, utilitiesMode: "fixed", utilitiesEstimate: 0 }, rascunho: semData });
   assert.deepEqual(fatosDasRespostas(pend, false), { operacaoRespondida: true, disponibilidadeOk: false, consumoOk: true });
   const comp = prontidaoAnuncio({ ...BASE, preco: 3200, ...fatosDasRespostas(pend, false) });
   assert.deepEqual(comp.faltam, [`${ROTULO_FALTA_DISPONIBILIDADE} (${DETALHE_FALTA_DISPONIBILIDADE})`]);
@@ -501,16 +501,15 @@ test("U4 (defeito 1) a prontidão recebe as faltas da fonte única: o caso 3 da 
 
 test("G4 (defeito 1) o editor julga pela fonte única, com o mesmo pedido que manda ao publicar e o rascunho do mesmo leitor", () => {
   const cli = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");
-  const m = /const respostas = useMemo\(\s*\(\) =>\s*pendenciasParaPublicar\(\{([\s\S]*?)\}\),\s*\[property, availableFrom, rascunhoDasRespostas, rascunhoIlegivel\],?\s*\);/.exec(cli);
+  // ORDEM-DUET-1933: uma chamada só à função única, com os fatos e as respostas (a dobra do ajudante do 4363).
+  const m = /const comp = useMemo\(\s*\(\) =>\s*pendenciasParaPublicar\(\{([\s\S]*?)\}\)\.prontidao,\s*\[fatos, property, availableFrom, rascunhoDasRespostas, rascunhoIlegivel,/.exec(cli);
   assert.ok(m, "o editor chama pendenciasParaPublicar");
-  assert.match(m![1], /jaPublicado: jaFoiPublicado\(property\)/);
-  assert.match(m![1], /pedido: \{ ownershipType: property\.ownershipType, availableFrom: availableFrom \|\| undefined, utilitiesMode: property\.utilitiesMode, utilitiesEstimate: property\.utilitiesEstimate \}/);
-  assert.match(m![1], /rascunho: rascunhoDasRespostas/);
+  const r = m![1].slice(m![1].indexOf("respostas: {"));
+  assert.match(r, /jaPublicado: jaFoiPublicado\(property\)/);
+  assert.match(r, /pedido: \{ ownershipType: property\.ownershipType, availableFrom: availableFrom \|\| undefined, utilitiesMode: property\.utilitiesMode, utilitiesEstimate: property\.utilitiesEstimate \}/);
+  assert.match(r, /rascunho: rascunhoDasRespostas/);
   // O mesmo pedido que o salvar manda ao servidor.
   for (const c of ["ownershipType: property.ownershipType,", "utilitiesMode: property.utilitiesMode,", "utilitiesEstimate: property.utilitiesEstimate,", "availableFrom: availableFrom || undefined,"]) assert.ok(cli.includes(c), c);
-  // A prontidão do editor recebe os três fatos da fonte única.
-  const pr = cli.slice(cli.indexOf("prontidaoAnuncio({"), cli.indexOf("}),", cli.indexOf("prontidaoAnuncio({")));
-  assert.match(pr, /\.\.\.fatosDasRespostas\(respostas, jaFoiPublicado\(property\)\)/);
   // A página lê o rascunho pelo MESMO leitor da barreira.
   const pag = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/page.tsx");
   // ORDEM-DUET-1907: o mesmo leitor, na forma que devolve o erro (a leitura que falha não vira "respondido").
@@ -558,14 +557,14 @@ test("U5 (fugitivos 1 e 2) os fatos do editor presos resposta a resposta, como a
     assert.ok(comp.faltam[0].startsWith(ROTULO[r]), `falta ${r}: o item é "${ROTULO[r]}"`);
   }
   // Fugitivo 1 — a operação por responder (coluna sem operação válida, rascunho com a marca a false) não sai respondida.
-  const opPorResponder = pendenciasParaPublicar({ jaPublicado: false, pedido: PEDIDO_EDITOR_VAZIO, rascunho: { ...SO_RASCUNHO.disponibilidade, ...SO_RASCUNHO.consumo, ownershipType: "own", operacaoRespondida: false } });
+  const opPorResponder = julgarRespostas({ jaPublicado: false, pedido: PEDIDO_EDITOR_VAZIO, rascunho: { ...SO_RASCUNHO.disponibilidade, ...SO_RASCUNHO.consumo, ownershipType: "own", operacaoRespondida: false } });
   assert.deepEqual(fatosDasRespostas(opPorResponder, false), { operacaoRespondida: false, disponibilidadeOk: true, consumoOk: true });
   // Fugitivo 2 — o consumo: fixo a 0 no pedido e a estimativa só SUGERIDA no rascunho → por responder; real no rascunho → respondido.
-  const consumoSugerido = pendenciasParaPublicar({ jaPublicado: false, pedido: PEDIDO_EDITOR_VAZIO, rascunho: { ...SO_RASCUNHO.operacao, ...SO_RASCUNHO.disponibilidade, utilitiesMode: "fixed", utilitiesEstimate: 150, sugeridos: ["consumo"] } });
+  const consumoSugerido = julgarRespostas({ jaPublicado: false, pedido: PEDIDO_EDITOR_VAZIO, rascunho: { ...SO_RASCUNHO.operacao, ...SO_RASCUNHO.disponibilidade, utilitiesMode: "fixed", utilitiesEstimate: 150, sugeridos: ["consumo"] } });
   assert.deepEqual(fatosDasRespostas(consumoSugerido, false), { operacaoRespondida: true, disponibilidadeOk: true, consumoOk: false });
-  const consumoModoPorResponder = pendenciasParaPublicar({ jaPublicado: false, pedido: PEDIDO_EDITOR_VAZIO, rascunho: { ...SO_RASCUNHO.operacao, ...SO_RASCUNHO.disponibilidade, utilitiesMode: null, modoConsumoRespondido: true } });
+  const consumoModoPorResponder = julgarRespostas({ jaPublicado: false, pedido: PEDIDO_EDITOR_VAZIO, rascunho: { ...SO_RASCUNHO.operacao, ...SO_RASCUNHO.disponibilidade, utilitiesMode: null, modoConsumoRespondido: true } });
   assert.deepEqual(fatosDasRespostas(consumoModoPorResponder, false), { operacaoRespondida: true, disponibilidadeOk: true, consumoOk: false });
-  const consumoReal = pendenciasParaPublicar({ jaPublicado: false, pedido: PEDIDO_EDITOR_VAZIO, rascunho: { ...SO_RASCUNHO.operacao, ...SO_RASCUNHO.disponibilidade, utilitiesMode: "real", modoConsumoRespondido: true } });
+  const consumoReal = julgarRespostas({ jaPublicado: false, pedido: PEDIDO_EDITOR_VAZIO, rascunho: { ...SO_RASCUNHO.operacao, ...SO_RASCUNHO.disponibilidade, utilitiesMode: "real", modoConsumoRespondido: true } });
   assert.deepEqual(fatosDasRespostas(consumoReal, false), { operacaoRespondida: true, disponibilidadeOk: true, consumoOk: true });
   // O editor espalha os três fatos da fonte única e nenhum é escrito à mão depois (nada os sobrepõe).
   const cli = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");
@@ -608,7 +607,7 @@ test("U6 (fugitivo 3, PRIVACIDADE — C4) a carga do rascunho para o editor: só
   const casos: Record<string, unknown>[] = [RASCUNHO_COMPLETO, { ...RASCUNHO_COMPLETO, operacaoRespondida: false }, { ...RASCUNHO_COMPLETO, availableFrom: "" }, { ...RASCUNHO_COMPLETO, utilitiesMode: "real", sugeridos: [] }, { ...RASCUNHO_COMPLETO, modoConsumoRespondido: false, utilitiesEstimate: 0 }];
   for (const d of casos) {
     for (const pedido of [PEDIDO_VAZIO, PEDIDO_EDITOR_VAZIO]) {
-      assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido, rascunho: N.chavesDeRespostaDoRascunho(d) }), pendenciasParaPublicar({ jaPublicado: false, pedido, rascunho: d }));
+      assert.deepEqual(julgarRespostas({ jaPublicado: false, pedido, rascunho: N.chavesDeRespostaDoRascunho(d) }), julgarRespostas({ jaPublicado: false, pedido, rascunho: d }));
     }
   }
   assert.equal(N.chavesDeRespostaDoRascunho(null), null);
@@ -647,23 +646,23 @@ test("U7 (fugitivo 4) a publicação grava a autorização de sublocação do ra
 test("U8 (fugitivo 5) a leitura do rascunho que falha: a prontidão sabe que falhou e não dá nada por respondido", () => {
   const cheio = { ownershipType: "own", availableFrom: HOJE, utilitiesMode: "real", utilitiesEstimate: 0 };
   // Rascunho ilegível: as três por responder, mesmo com o pedido cheio (não se sabe o que o rascunho diz).
-  assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido: cheio, rascunho: null, rascunhoIlegivel: true }), JULGADAS);
-  assert.deepEqual(fatosDasRespostas(pendenciasParaPublicar({ jaPublicado: false, pedido: cheio, rascunho: null, rascunhoIlegivel: true }), false), { operacaoRespondida: false, disponibilidadeOk: false, consumoOk: false });
+  assert.deepEqual(julgarRespostas({ jaPublicado: false, pedido: cheio, rascunho: null, rascunhoIlegivel: true }), JULGADAS);
+  assert.deepEqual(fatosDasRespostas(julgarRespostas({ jaPublicado: false, pedido: cheio, rascunho: null, rascunhoIlegivel: true }), false), { operacaoRespondida: false, disponibilidadeOk: false, consumoOk: false });
   // A barreira recusa com a frase própria (não a lista de faltas, que seria falsa).
   assert.equal(recusaDasRespostas({ jaPublicado: false, ...cheio, rascunho: null, rascunhoIlegivel: true }), N.RECUSA_RASCUNHO_ILEGIVEL);
   assert.ok(typeof N.RECUSA_RASCUNHO_ILEGIVEL === "string" && N.RECUSA_RASCUNHO_ILEGIVEL.length > 0);
   // Já publicado: a coluna conta, a leitura não importa.
-  assert.deepEqual(pendenciasParaPublicar({ jaPublicado: true, pedido: PEDIDO_VAZIO, rascunho: null, rascunhoIlegivel: true }), []);
+  assert.deepEqual(julgarRespostas({ jaPublicado: true, pedido: PEDIDO_VAZIO, rascunho: null, rascunhoIlegivel: true }), []);
   assert.equal(recusaDasRespostas({ jaPublicado: true, ...PEDIDO_VAZIO, rascunho: null, rascunhoIlegivel: true }), null);
   // Sem a marca, igual a antes.
-  assert.deepEqual(pendenciasParaPublicar({ jaPublicado: false, pedido: cheio, rascunho: null }), []);
+  assert.deepEqual(julgarRespostas({ jaPublicado: false, pedido: cheio, rascunho: null }), []);
   // O editor lê COM o erro, tenta de novo uma vez, e passa a marca à prontidão; o cliente julga com ela e avisa.
   const pag = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/page.tsx");
   assert.match(pag, /lerRascunhoDoDonoComRepeticao\(supabase, id\)/, "ORDEM-DUET-1915: o leitor do editor é o que repete a leitura falhada");
   assert.doesNotMatch(pag, /lerRascunhoDoDono\(supabase, id\)/, "o editor não usa o leitor que engole o erro");
   assert.match(pag, /rascunhoIlegivel=\{rascunhoIlegivel\}/);
   const cli = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");
-  const corpoDaChamada = /const respostas = useMemo\(\s*\(\) =>\s*pendenciasParaPublicar\(\{([\s\S]*?)\}\),\s*\[/.exec(cli)?.[1] ?? "";
+  const corpoDaChamada = /const comp = useMemo\(\s*\(\) =>\s*pendenciasParaPublicar\(\{([\s\S]*?)\}\)\.prontidao,\s*\[/.exec(cli)?.[1] ?? "";
   assert.match(corpoDaChamada, /\brascunhoIlegivel,/, "a marca entra na chamada da fonte única (não só nas dependências)");
   assert.match(cli, /data-testid="editor-rascunho-ilegivel"/);
   // A barreira da publicação também: lê com o erro e recusa (nunca publica julgando só pelo pedido).

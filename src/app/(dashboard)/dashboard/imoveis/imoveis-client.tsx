@@ -13,15 +13,14 @@ import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ReadyToLiveBadge } from "@/components/ui/badge";
 import { BrandImage } from "@/components/brand-image";
-import { PhotoPlaceholder } from "@/components/ui/photo-placeholder";
 import { useDemoMode, DemoBadge } from "@/lib/demo/demo-mode";
 import { useExemplos } from "@/lib/demo/usar-exemplos";
 import type { Property, PropertyStatus } from "@/lib/types";
 import { avisoExcluirRascunho, rotuloExcluirRascunho } from "@/lib/anuncio/excluir-rascunho";
-import { faixaDocumentoAprovado, hrefParaMelhorar, hrefRetomarRascunho, pendenciasComPrazo, type Prontidao } from "@/lib/anuncio/prontidao";
-import { destinoPendencia } from "@/lib/anuncio/destino-pendencia";
-import { useEstadoIdentidade } from "@/lib/identidade/use-estado-identidade";
-import { estadoIdentidadeParaTrava, HREF_CPF_NA_CONTA, HREF_VERIFICAR_IDENTIDADE } from "@/lib/anuncio/travas-publicacao";
+import { faixaDocumentoAprovado, hrefParaMelhorar, pendenciasComPrazo, type Prontidao } from "@/lib/anuncio/prontidao";
+import { hrefPassoDoRascunho } from "@/lib/anuncio/destino-pendencia";
+import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
+import { hrefContinuarRascunho, mostrarPrecoNoCartao, SEM_FOTOS_AINDA, textoFaltamItens, tituloDoCartao } from "@/lib/anuncio/cartao-rascunho";
 import { cn, formatBRL } from "@/lib/utils";
 import { PrecoComContexto } from "@/components/preco/preco-com-contexto";
 import { mesesDoCartao, rotuloPreco } from "@/lib/cartao-preco";
@@ -59,12 +58,7 @@ export function MyPropertiesClient({
   pausas?: Record<string, string | null>;
 }) {
   const { on: demoOn } = useDemoMode();
-  // E699 (a): a trava de identidade também aparece em "Falta para publicar" (antes só o documento). A leitura é da própria
-  // pessoa (a mesma do cadastro); carregando ou indisponível não afirma "falta" aqui.
-  const { situacao: situacaoIdentidade } = useEstadoIdentidade();
-  const estadoIdentidade = estadoIdentidadeParaTrava(situacaoIdentidade);
-  const faltaIdentidade = estadoIdentidade === "pendente" || estadoIdentidade === "sem_cpf";
-  const hrefIdentidade = estadoIdentidade === "sem_cpf" ? HREF_CPF_NA_CONTA : HREF_VERIFICAR_IDENTIDADE;
+  // E1324 (PR 2): a identidade não é condição para publicar — saiu do cartão (o E699 (a) a punha no "Falta para publicar").
   // Ids excluídos nesta sessão (rascunhos descartados) — some da lista na hora.
   const [removidos, setRemovidos] = useState<Set<string>>(new Set());
   const [excluindo, setExcluindo] = useState<string | null>(null);
@@ -228,9 +222,13 @@ export function MyPropertiesClient({
             const demoItem = demoOn;
             const stats = demoItem ? exemplos?.DEMO_PROPERTY_STATS[p.id] : undefined;
             const comp = prontidao[p.id];
+            // E1331 (PR 2): contagem, percentagem e a 1.ª etapa com pendência saem da MESMA função (a do Passo 10).
+            const pend = comp ? pendenciasParaPublicar(comp) : null;
+            // Sem a prontidão lida (falha de leitura), o assistente decide pelo que está gravado — nunca um passo inventado.
+            const continuar = pend ? hrefContinuarRascunho(pend, p.id) : hrefPassoDoRascunho(p.id);
             // E510: foto e título levam ao mesmo destino dos botões do cartão (ativo → página; rascunho → onde parou;
             // pausado → editor). Na demonstração, o título segue como texto (não há edição de verdade).
-            const destino = destinoDoCartao({ id: p.id, status: p.status, retomar: hrefRetomarRascunho(prontidao[p.id], p.id) });
+            const destino = destinoDoCartao({ id: p.id, status: p.status, retomar: continuar });
             return (
               <div
                 key={p.id}
@@ -246,13 +244,16 @@ export function MyPropertiesClient({
                     {hasPhoto(p.photos[0]) ? (
                       <BrandImage
                         src={p.photos[0]}
-                        alt={p.title}
+                        alt={tituloDoCartao(p.title)}
                         sizes="200px"
                         className="aspect-[4/3] w-full shrink-0 sm:w-48 sm:self-start"
                       />
                     ) : (
-                      // E383: sem foto, só o ícone — nunca o "nome" da foto de teste nem um texto de placeholder por cartão.
-                      <PhotoPlaceholder className="aspect-[4/3] w-full shrink-0 rounded-xl sm:w-48 sm:self-start" />
+                      // E1331 (PR 2): sem foto, uma superfície neutra com "Sem fotos ainda" (tokens da casa, sem ícone num
+                      // quadrado) — nunca o "nome" da foto de teste (E383).
+                      <div className="flex aspect-[4/3] w-full shrink-0 items-center justify-center rounded-xl bg-surface-2 text-xs text-muted sm:w-48 sm:self-start" data-testid="cartao-sem-fotos">
+                        {SEM_FOTOS_AINDA}
+                      </div>
                     )}
                   </Link>
                   <SelosFoto
@@ -304,19 +305,24 @@ export function MyPropertiesClient({
                   {/* E510: o título é link em todo estado. Só o anúncio no ar tem página pública (rascunho e pausado davam 404 —
                       t249 D-V7): nos outros ele leva à edição, como "Continuar editando" / "Editar". */}
                   {demoItem ? (
-                    <span className="mt-2 font-title text-lg font-semibold text-ink">{p.title}</span>
+                    <span className="mt-2 font-title text-lg font-semibold text-ink">{tituloDoCartao(p.title)}</span>
                   ) : (
                     <Link href={destino} className="mt-2 font-title text-lg font-semibold text-ink hover:text-forest" data-testid="cartao-titulo-link">
-                      {p.title}
+                      {tituloDoCartao(p.title)}
                     </Link>
                   )}
                   <div className="mt-1 flex gap-4 text-sm text-muted">
-                    <span className="inline-flex items-center gap-1">
-                      <BedDouble className="h-4 w-4" /> {p.bedrooms}
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <Bath className="h-4 w-4" /> {p.bathrooms}
-                    </span>
+                    {/* E1331 (PR 2): zero não aparece como dado — sem quartos/banheiros, sem o ícone. */}
+                    {p.bedrooms > 0 && (
+                      <span className="inline-flex items-center gap-1" data-testid="cartao-quartos">
+                        <BedDouble className="h-4 w-4" /> {p.bedrooms}
+                      </span>
+                    )}
+                    {p.bathrooms > 0 && (
+                      <span className="inline-flex items-center gap-1" data-testid="cartao-banheiros">
+                        <Bath className="h-4 w-4" /> {p.bathrooms}
+                      </span>
+                    )}
                     {stats && (
                       <span className="text-xs">
                         {stats.leads} interessado(s) · {stats.views} visualizações
@@ -329,8 +335,8 @@ export function MyPropertiesClient({
                     const faixa = faixaDocumentoAprovado(comp, p.status);
                     return faixa ? (
                       <p className="mt-3 rounded-lg bg-sage-100 px-3 py-2 text-xs font-medium text-forest" role="status" data-testid="faixa-documento-aprovado">
+                        {/* E1331 (PR 2): só o título — os itens moram nas etapas e no Passo 10; a contagem está no resumo. */}
                         {faixa.titulo}
-                        {faixa.faltam.length > 0 && `: ${faixa.faltam.join(" · ")}`}
                       </p>
                     ) : null;
                   })()}
@@ -355,63 +361,21 @@ export function MyPropertiesClient({
                       })}
                     </p>
                   )}
-                  {!demoItem && comp && !imovelPublicado(p) && (
+                  {/* E1331 (PR 2): o cartão do rascunho diz QUANTO falta (contagem e barra da função única), nunca O QUE —
+                      os nomes dos itens moram nas etapas do assistente ("Para publicar, falta:") e no Passo 10. */}
+                  {!demoItem && pend && !imovelPublicado(p) && (
                     <div className="mt-3" data-testid="prontidao">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-medium text-ink">
-                          {comp.podePublicar ? "100% · Pronto para publicar" : `Anúncio ${comp.pct}% completo`}
+                        <span className="font-medium text-ink" data-testid="cartao-faltam">
+                          {textoFaltamItens(pend.total)}
+                        </span>
+                        <span className="text-muted" data-testid="cartao-pct">
+                          {pend.pct}%
                         </span>
                       </div>
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
-                        <div className="h-full w-full origin-left rounded-full bg-forest transition-transform" style={escalaDaBarra(comp.pct)} />
+                        <div className="h-full w-full origin-left rounded-full bg-forest transition-transform" style={escalaDaBarra(pend.pct)} />
                       </div>
-                      {/* P0 (30/10): cada pendência é um atalho para o PASSO dela no assistente (rascunho) — nunca o editor. */}
-                      {(comp.faltam.length > 0 || faltaIdentidade) && (
-                        <p className="mt-1 text-[11px] text-amber-800" data-testid="falta-publicar">
-                          Falta para publicar:{" "}
-                          {comp.obrigatorios
-                            .filter((o) => !o.ok)
-                            .map((o, i) => (
-                              <span key={o.key}>
-                                {i > 0 && " · "}
-                                <Link href={destinoPendencia(p, o.etapa)} className="font-medium underline" data-testid={`pendencia-${o.key}`}>
-                                  {o.detalhe ? `${o.label} (${o.detalhe})` : o.label}
-                                </Link>
-                              </span>
-                            ))}
-                          {faltaIdentidade && (
-                            <span>
-                              {comp.faltam.length > 0 && " · "}
-                              <Link href={hrefIdentidade} className="font-medium underline" data-testid="pendencia-identidade">
-                                Confirmação de identidade
-                              </Link>
-                            </span>
-                          )}
-                        </p>
-                      )}
-                      {comp.melhorar.length > 0 && (
-                        <p className="mt-1 text-[11px] text-muted">
-                          Para melhorar (opcional):{" "}
-                          {comp.opcionais
-                            .filter((o) => !o.ok)
-                            .map((o, i) => {
-                              // 65-B: o vídeo leva ao campo (rascunho: bloco do assistente; existente: seção Vídeo).
-                              const href = hrefParaMelhorar(o.key, p.id, p.status === "draft");
-                              return (
-                                <span key={o.key}>
-                                  {i > 0 && " · "}
-                                  {href ? (
-                                    <Link href={href} className="font-medium text-forest underline" data-testid={`melhorar-${o.key}`}>
-                                      {o.label}
-                                    </Link>
-                                  ) : (
-                                    o.label
-                                  )}
-                                </span>
-                              );
-                            })}
-                        </p>
-                      )}
                     </div>
                   )}
                   {/* Conformidade (cartões uniformes, 31/10): a linha da estadia mínima, mais longa, empurrava os botões para
@@ -419,10 +383,15 @@ export function MyPropertiesClient({
                       lugar em todos os cartões (e a foto não estica com a altura do cartão). */}
                   <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-3" data-testid="anuncio-rodape">
                     <div className="min-w-0 flex-1 basis-56">
-                      <p className="text-xs text-muted" data-testid="anuncio-preco-rotulo">
-                        {ROTULO_TOTAL_MES} · {ROTULO_MENSAL} {formatBRL(precoDoImovel(p).mensal)}
-                      </p>
-                      <PrecoComContexto rotulo={rotuloDoCartaoDoDono(p)} destaque="lg" />
+                      {/* E1331 (PR 2): sem preço, sem o bloco ("Total por mês", o mensal e a estadia mínima) — "R$ 0" não é dado. */}
+                      {mostrarPrecoNoCartao(precoDoImovel(p).mensal) && (
+                        <>
+                          <p className="text-xs text-muted" data-testid="anuncio-preco-rotulo">
+                            {ROTULO_TOTAL_MES} · {ROTULO_MENSAL} {formatBRL(precoDoImovel(p).mensal)}
+                          </p>
+                          <PrecoComContexto rotulo={rotuloDoCartaoDoDono(p)} destaque="lg" />
+                        </>
+                      )}
                       {/* E399-C pacote 5: só o dono vê — por que o anúncio está sem o selo "Preço justo". */}
                       {p.avisoPrecoJusto && (
                         <p className="mt-2 rounded-lg border border-amber-200 bg-amber-50 p-2 text-xs text-ink" data-testid="anuncio-preco-justo-aviso">
@@ -444,8 +413,8 @@ export function MyPropertiesClient({
                         <ButtonLink
                           href={
                             p.status === "draft"
-                              ? // E507 — o mesmo destino de retomada do Início (o 1º passo que falta), não o passo guardado.
-                                hrefRetomarRascunho(prontidao[p.id], p.id)
+                              ? // E507 / E1331 — o mesmo destino de retomada do Início: a 1.ª etapa com pendência (função única).
+                                continuar
                               : `/dashboard/imoveis/${p.id}/editar`
                           }
                           variant={p.status === "draft" ? "secondary" : "ghost"}

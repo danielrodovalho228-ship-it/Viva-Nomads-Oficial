@@ -17,8 +17,8 @@ const PRECO = ler("app/(dashboard)/dashboard/imoveis/novo/etapa-preco.tsx");
 test("9: 'Falta para publicar' só no rascunho; publicado mostra 'Para melhorar o anúncio'", () => {
   assert.match(EDITAR, /\{!comp\.podePublicar && !publicado && \(\s*<p[^>]*>Falta para publicar:/);
   assert.match(EDITAR, /\{publicado && comp\.faltam\.length > 0 && \([\s\S]{0,200}Para melhorar o anúncio: \{comp\.faltam\.join/);
-  // A lista de "Meus imóveis" já só mostra o checklist no rascunho.
-  assert.match(ler("app/(dashboard)/dashboard/imoveis/imoveis-client.tsx"), /\{!demoItem && comp && !imovelPublicado\(p\) && \(/);
+  // A lista de "Meus imóveis" só mostra o resumo no rascunho (PR 2, E1331: pela função única).
+  assert.match(ler("app/(dashboard)/dashboard/imoveis/imoveis-client.tsx"), /\{!demoItem && pend && !imovelPublicado\(p\) && \(/);
 });
 
 test("24: rótulo do valor mensal e a linha 'No anúncio' na edição e no cadastro", () => {
