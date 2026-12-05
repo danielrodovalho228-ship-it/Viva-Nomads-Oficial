@@ -18,11 +18,11 @@ export function DestaquesImovel({ property }: { property: Property }) {
   const itens = destaquesDoImovel(property);
   if (itens.length === 0) return null;
   return (
-    <ul className="grid gap-2 sm:grid-cols-3" data-testid="destaques-imovel" aria-label="Destaques do imóvel">
+    <ul className="grid gap-4 sm:grid-cols-3" data-testid="destaques-imovel" aria-label="Destaques do imóvel">
       {itens.map((d) => {
         const Icone = ICONES[d.chave];
         return (
-          <li key={d.chave} className="flex items-start gap-3 rounded-xl border border-sage-200 px-3 py-3">
+          <li key={d.chave} className="flex items-start gap-3">
             <Icone className={CLASSE_ICONE_LISTA} strokeWidth={TRACO_ICONE_LISTA} aria-hidden />
             <span className="min-w-0">
               <span className="block text-sm font-semibold text-ink">{d.titulo}</span>

@@ -19,8 +19,8 @@ export function PadraoMinimoImovel({ confirmado }: { confirmado: boolean }) {
       <h2 id="padrao-minimo-title" className="sr-only">
         Padrão mínimo
       </h2>
-      <ul className="divide-y divide-line rounded-xl border border-line bg-white">
-        <li className="flex items-start gap-3 px-4 py-3" data-testid="padrao-minimo-confirmado">
+      <ul className="divide-y divide-line">
+        <li className="flex items-start gap-3" data-testid="padrao-minimo-confirmado">
           <ShieldCheck className="mt-1 h-5 w-5 shrink-0 text-forest" aria-hidden />
           <span className="min-w-0 text-sm text-ink">
             {TEXTO_PADRAO_CONFIRMADO}
