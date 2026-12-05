@@ -110,5 +110,6 @@ test("identidade — guarda: o texto do estado 'em breve' só existe na função
     assert.match(ler(tela), /useEstadoIdentidade\(/, tela);
   assert.match(ler("../app/(dashboard)/dashboard/verificacao/page.tsx"), /<LinhaIdentidade id=\{status\.identidade\} \/>/);
   assert.match(ler("./data/leads.ts"), /estadosIdentidade\(admin, tenantIds\)/);
-  assert.match(ler("../app/api/caf/status/route.ts"), /estadoIdentidadeDe\(/);
+  // PR 2 (E1324): a rota lê pelo leitor do servidor (a mesma fonte, com a conferência da equipa), não monta o seu.
+  assert.match(ler("../app/api/caf/status/route.ts"), /estadoIdentidade\(admin, user\.id, agora\)/);
 });

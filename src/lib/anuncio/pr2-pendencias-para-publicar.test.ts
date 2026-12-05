@@ -53,7 +53,7 @@ const quaseVazio = (): FatosAnuncio => ({
   titulo: "",
   preco: 0,
   descricao: "",
-  documento: "nenhum",
+  documento: "none",
   qualificacaoOk: false,
   confortoFaltam: 3,
   tipoEntradaOk: false,
@@ -63,7 +63,7 @@ const CASOS: [string, FatosAnuncio][] = [
   ["completo", completo()],
   ["quase vazio", quaseVazio()],
   ["só fotos e preço", { ...completo(), fotos: 3, preco: 0 }],
-  ["só revisão", { ...completo(), documento: "nenhum", qualificacaoOk: false }],
+  ["só revisão", { ...completo(), documento: "none", qualificacaoOk: false }],
   ["conforto e internet", { ...completo(), confortoFaltam: 2, internetOk: false, tipoEntradaOk: false }],
 ];
 
@@ -102,7 +102,7 @@ test("A3 a primeira etapa com pendência (1..10), ou null quando nada falta", ()
   assert.equal(pendenciasParaPublicar(prontidaoAnuncio(completo())).primeiraEtapa, null);
   assert.equal(pendenciasParaPublicar(prontidaoAnuncio(quaseVazio())).primeiraEtapa, 2);
   assert.equal(pendenciasParaPublicar(prontidaoAnuncio({ ...completo(), preco: 0 })).primeiraEtapa, 8);
-  assert.equal(pendenciasParaPublicar(prontidaoAnuncio({ ...completo(), documento: "nenhum" })).primeiraEtapa, 10);
+  assert.equal(pendenciasParaPublicar(prontidaoAnuncio({ ...completo(), documento: "none" })).primeiraEtapa, 10);
 });
 
 test("A4 uma fonte: a lista do Passo 10 sai de pendenciasParaPublicar", () => {
@@ -211,7 +211,7 @@ test("B2 Passo 1 diz a constante e já não diz que a identidade trava a publica
   assert.match(t, /<IdentidadeOpcional\b/);
   assert.doesNotMatch(t, /só travam a publicação/);
   assert.doesNotMatch(t, /pede duas coisas/);
-  const { itens } = travasDePublicacao({ identidade: "pendente", documento: "nenhum" });
+  const { itens } = travasDePublicacao({ identidade: "pendente", documento: "none" });
   assert.deepEqual(itens.map((i) => i.chave), ["documento"], "a identidade não é trava");
 });
 
