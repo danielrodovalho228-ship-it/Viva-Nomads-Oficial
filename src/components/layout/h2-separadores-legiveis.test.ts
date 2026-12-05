@@ -28,3 +28,14 @@ test("nenhum tamanho de letra abaixo de 11 px na barra de separadores (com ou se
   assert.doesNotMatch(barra, /(?:^|[\s"'`])(?:[\w-]+(?:\[[^\]]*\])?:)*text-\[(?:[0-9]|10)(?:\.\d+)?px\]/);
   assert.doesNotMatch(barra, /text-\[0?\.(?:[0-5]\d*|6[0-7]\d*)rem\]/);
 });
+
+// A t643 (a trava do E229 no laboratório) esperava 10 px abaixo de 375 px. Decisão do Gerente (05/12): a medição do H2
+// substitui essa regra; a t643 passa a prender 11 px em todas as larguras e nenhum rótulo cortado, de 320 a 390 px.
+const t643 = fonteSemComentarios(readFileSync(new URL("../../../tests/e2e/specs/t643-e229-barra-360.spec.ts", import.meta.url), "utf8"));
+
+test("a t643 prende 11 px em todas as larguras e nenhum rótulo cortado, de 320 a 390 px", () => {
+  assert.match(t643, /for \(const largura of \[320, 360, 375, 390\] as const\)/);
+  assert.match(t643, /expect\(new Set\(m\.map\(\(i\) => i\.fonte\)\), "rótulos a 11 px"\)\.toEqual\(new Set\(\["11px"\]\)\);/);
+  assert.match(t643, /expect\(m\.filter\(\(i\) => i\.cortado\)\.map\(\(i\) => i\.rotulo\), "rótulos cortados"\)\.toEqual\(\[\]\);/);
+  assert.doesNotMatch(t643, /10px/);
+});
