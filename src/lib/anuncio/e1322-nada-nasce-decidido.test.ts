@@ -358,6 +358,8 @@ const COLUNAS_VAZIAS = { ownershipType: "own", availableFrom: null, utilitiesMod
 test("R7 rascunho: as respostas do draft_data contam na barreira — o que o ecrã diz respondido, o servidor aceita", () => {
   // O caso da t410 (caso 1): colunas vazias, respostas só no rascunho → publica.
   assert.equal(recusaDasRespostas({ jaPublicado: false, ...COLUNAS_VAZIAS, rascunho: RASCUNHO_T410 }), null);
+  // Também quem opera: com a coluna vazia, a resposta do rascunho conta.
+  assert.equal(recusaDasRespostas({ jaPublicado: false, ...COLUNAS_VAZIAS, ownershipType: null, rascunho: RASCUNHO_T410 }), null);
   // A mesma leitura que o ecrã: a prontidão do mesmo rascunho não lista nenhuma das três faltas.
   const fatos = fatosDoRascunho(RASCUNHO_T410, { ...BASE, disponibilidadeOk: false, consumoOk: false, operacaoRespondida: false });
   const faltas = prontidaoAnuncio(fatos).faltam;
@@ -373,6 +375,11 @@ test("R8 rascunho a quem falta mesmo a disponibilidade: a barreira recusa, com a
   const { modoConsumoRespondido: _m, utilitiesMode: _u, ...semConsumo } = RASCUNHO_T410;
   void _m; void _u;
   assert.match(String(recusaDasRespostas({ jaPublicado: false, ...COLUNAS_VAZIAS, rascunho: semConsumo })), /^Ainda falta para publicar: [^;]*consumo[^;]*\.$/);
+  // Quem opera por responder no rascunho e vazio no pedido: falta só quem opera.
+  assert.equal(
+    recusaDasRespostas({ jaPublicado: false, ...COLUNAS_VAZIAS, ownershipType: null, rascunho: { ...RASCUNHO_T410, operacaoRespondida: false } }),
+    "Ainda falta para publicar: Quem opera o imóvel.",
+  );
   // Sem rascunho (anúncio novo pelo createProperty) e sem respostas no pedido: as três faltas, como antes.
   assert.match(String(recusaDasRespostas({ jaPublicado: false, ...COLUNAS_VAZIAS, ownershipType: null, rascunho: null })), /Quem opera.*fica livre.*consumo/);
 });
@@ -396,6 +403,7 @@ test("G3 (ORDEM-1881) o updateProperty passa à barreira o draft_data da linha q
   // O leitor: o draft_data da PRÓPRIA linha, pelo servidor (o mesmo do CEP, E593).
   const leitor = acoes.slice(acoes.indexOf("async function draftDataDoImovel("));
   assert.match(leitor, /^async function draftDataDoImovel\(id: string\): Promise<Record<string, unknown> \| null> \{\n  const admin = createAdminClient\(\);\n  if \(!admin\) return null;\n  const \{ data \} = await admin\.from\("properties"\)\.select\("draft_data"\)\.eq\("id", id\)\.maybeSingle\(\);/);
+  assert.match(leitor, /\n  const d = \(data as \{ draft_data: unknown \} \| null\)\?\.draft_data;\n  return d && typeof d === "object" \? \(d as Record<string, unknown>\) : null;\n\}/);
   // O CEP passa a ler pelo mesmo leitor.
   assert.match(acoes, /const d = \(await draftDataDoImovel\(id\)\) \?\? \{\};/);
   // A regra lê o rascunho pela fonte única da prontidão.
