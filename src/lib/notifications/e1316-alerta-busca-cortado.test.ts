@@ -12,7 +12,9 @@ const ler = (p: string) => readFileSync(p, "utf8");
 const proativos = () => fonteSemComentarios(ler("src/lib/notifications/proativos-servidor.ts"));
 const ramoBusca = () => {
   const s = proativos();
-  const i = s.indexOf('evento === "saved_search_match"');
+  const f = s.indexOf("async function marcarOrigem(");
+  assert.ok(f > 0, "marcarOrigem");
+  const i = s.indexOf('evento === "saved_search_match"', f);
   assert.ok(i > 0, "o ramo da busca salva em marcarOrigem");
   return s.slice(i, s.indexOf("\n}\n", i));
 };
