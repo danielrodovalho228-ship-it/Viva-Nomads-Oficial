@@ -66,7 +66,7 @@ export function RodapeCadastro(p: {
                 {p.motivo}
               </p>
             )}
-            {p.primario}
+            {p.primario}{p.primario}
           </div>
         </div>
       </footer>
