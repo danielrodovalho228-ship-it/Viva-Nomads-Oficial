@@ -104,8 +104,11 @@ export function emailFinal(): { assunto: string; texto: string } {
 }
 
 export type Arquivo = { bucket: string; path: string };
-export type ApagadoNoBanco = { arquivos: Arquivo[]; fotos: string[]; jaApagada?: boolean };
+/** emailPendente: no caminho "já apagada", se o e-mail final ainda não saiu (ORDEM-DUET-1993, U11). */
+export type ApagadoNoBanco = { arquivos: Arquivo[]; fotos: string[]; jaApagada?: boolean; emailPendente?: boolean };
 export type Pendentes = { arquivos: Arquivo[]; fotos: string[] };
+/** O que falta concluir depois do banco: os arquivos e, se não saiu, o e-mail final. */
+export type Restante = Pendentes & { emailFinal: boolean };
 
 /** O armazenamento, visto do servidor: cada remoção devolve null (saiu) ou a mensagem do erro. */
 export interface ArmazenamentoDaConta {
@@ -152,8 +155,8 @@ export interface DepsApagar {
   encerrarAcesso(id: string): Promise<void>;
   /** Remove os arquivos; devolve o que ficou por remover. */
   removerArquivos(r: Pendentes): Promise<Pendentes>;
-  /** Grava em contas_apagadas a lista do que ficou por remover. */
-  gravarPendentes(id: string, p: Pendentes): Promise<void>;
+  /** Grava em contas_apagadas o que ficou por concluir (arquivos e o e-mail final). */
+  gravarPendentes(id: string, r: Restante): Promise<void>;
 }
 
 export type ResultadoApagar =
@@ -180,12 +183,14 @@ export async function apagarConta(d: DepsApagar, entrada: { palavra: string; cod
   }
   // Daqui em diante a conta já está apagada no banco: cada passo é idempotente e a repetição conclui o que faltar.
   try {
-    // D8: o e-mail final sai antes de o e-mail sair do perfil e do Auth (uma vez só). Falhar o envio não desfaz o pedido.
-    if (!apagado.jaApagada) await d.enviarEmailFinal(eu.email).catch(() => false);
+    // D8: o e-mail final sai antes de o e-mail sair do perfil e do Auth, uma vez só. Se falhar (U11, ORDEM-DUET-1993),
+    // fica gravado com os pendentes e a repetição envia-o; o acesso só acaba depois de ele sair.
+    let emailPendente = apagado.jaApagada ? apagado.emailPendente === true : true;
+    if (emailPendente) emailPendente = !(await d.enviarEmailFinal(eu.email).catch(() => false));
     // Os arquivos antes do acesso: com a sessão ainda viva, a repetição conclui o que falhou.
     const ficam = await d.removerArquivos({ arquivos: apagado.arquivos, fotos: apagado.fotos });
-    await d.gravarPendentes(eu.id, ficam);
-    if (ficam.arquivos.length || ficam.fotos.length) return { ok: false, erro: MSG_FALTA_ETAPA };
+    await d.gravarPendentes(eu.id, { ...ficam, emailFinal: emailPendente });
+    if (ficam.arquivos.length || ficam.fotos.length || emailPendente) return { ok: false, erro: MSG_FALTA_ETAPA };
     await d.encerrarAcesso(eu.id);
   } catch {
     return { ok: false, erro: MSG_FALTA_ETAPA };

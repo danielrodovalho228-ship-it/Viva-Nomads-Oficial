@@ -202,7 +202,8 @@ test.describe("T2285 — apagar a conta: a jornada inteira @E1349", () => {
     expect(aud?.t ?? "").not.toMatch(/Morador|@|lab\.vivanomads/);
     // ORDEM-DUET-1992 (correção 1): concluído, a lista dos arquivos pendentes fica vazia.
     const pendentes = await linha<{ p: unknown }>(`select arquivos_pendentes as p from public.contas_apagadas where usuario_id = '${ids.morador}'`);
-    expect(pendentes?.p).toEqual({ arquivos: [], fotos: [] });
+    // ORDEM-DUET-1993 (U11): o e-mail final saiu, por isso email_final é false (asserção alterada, declarada).
+    expect(pendentes?.p).toEqual({ arquivos: [], fotos: [], email_final: false });
 
     // D3: a sessão acabou; a senha não entra; o código abre uma conta NOVA e vazia.
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });

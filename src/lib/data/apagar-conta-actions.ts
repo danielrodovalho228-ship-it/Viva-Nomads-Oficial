@@ -130,9 +130,9 @@ export async function apagarMinhaConta(entrada: { palavra: string; codigo: strin
       apagarNoBanco: async (id) => {
         const { data, error } = await admin.rpc("apagar_conta", { alvo: id });
         if (error) throw new Error(error.message);
-        const r = (data ?? {}) as { arquivos?: ApagadoNoBanco["arquivos"]; fotos_anuncio?: string[]; ja_apagada?: boolean };
+        const r = (data ?? {}) as { arquivos?: ApagadoNoBanco["arquivos"]; fotos_anuncio?: string[]; ja_apagada?: boolean; email_final?: boolean };
         // Conta já apagada (a repetição depois de uma falha a meio): vêm os arquivos pendentes; segue para concluir.
-        return { arquivos: r.arquivos ?? [], fotos: r.fotos_anuncio ?? [], jaApagada: r.ja_apagada === true };
+        return { arquivos: r.arquivos ?? [], fotos: r.fotos_anuncio ?? [], jaApagada: r.ja_apagada === true, emailPendente: r.email_final === true };
       },
       enviarEmailFinal: async (email) => {
         const e = emailFinal();
@@ -161,8 +161,9 @@ export async function apagarMinhaConta(entrada: { palavra: string; codigo: strin
           r,
           (linha) => console.error(linha),
         ),
-      gravarPendentes: async (id, p) => {
-        const { error } = await admin.rpc("gravar_arquivos_pendentes", { alvo: id, pendentes: p });
+      gravarPendentes: async (id, r) => {
+        const pendentes = { arquivos: r.arquivos, fotos: r.fotos, email_final: r.emailFinal };
+        const { error } = await admin.rpc("gravar_arquivos_pendentes", { alvo: id, pendentes });
         if (error) throw new Error(error.message);
       },
     },
