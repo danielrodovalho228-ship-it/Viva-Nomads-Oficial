@@ -345,6 +345,7 @@ function Perguntas({ perfil, ids, titulo }: { perfil: PerfilAjuda; ids?: readonl
                   <p className="text-sm leading-relaxed text-muted">
                     <PorModo site={<TextoComRemissoes texto={respostaPara(p, perfil)} nomeados />} app={<TextoComRemissoes texto={textoParaOApp(respostaPara(p, perfil))} nomeados />} />
                   </p>
+                  {app === null && linksDaAjuda(p.links, false).map((l) => <Link key={l.href} href={l.href}>{l.rotulo}</Link>)}
                   {linksDaAjuda(p.links, app).map((l) => (
                     <Link key={l.href} href={l.href} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-forest underline underline-offset-2" data-testid={`faq-link-${p.id}`}>
                       {l.rotulo} <ChevronRight className="h-4 w-4" aria-hidden />
