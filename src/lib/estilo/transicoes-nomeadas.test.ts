@@ -44,24 +44,62 @@ test("escalaDaBarra: scaleX de 0 a 1, limitado, e nunca NaN", () => {
   assert.deepEqual(escalaDaBarra(Number.NaN), { transform: "scaleX(0)" });
 });
 
-const BARRAS = [
-  "components/account/perfil-tela.tsx",
-  "components/anuncio/medir-internet.tsx",
-  "app/(dashboard)/qualificar/qualificar-client.tsx",
-  "app/(dashboard)/dashboard/imoveis/imoveis-client.tsx",
-  "app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx",
-  "app/(dashboard)/dashboard/imoveis/novo/etapa-fotos.tsx",
-  "app/(dashboard)/dashboard/imoveis/novo/rodape-assistente.tsx",
-  "app/(public)/imoveis/[id]/property-detail.tsx",
-];
+// Reforço da trava (mordida da Pista 3, T1 e T2): conta as barras POR FICHEIRO e confere CADA uma no próprio elemento.
+// Antes, bastava uma classe certa algures no ficheiro: na qualificação (duas barras) uma delas podia perder o origin-left
+// ou o w-full sem a trava ver.
+const BARRAS: Record<string, number> = {
+  "components/account/perfil-tela.tsx": 1,
+  "components/anuncio/medir-internet.tsx": 1,
+  "app/(dashboard)/qualificar/qualificar-client.tsx": 2,
+  "app/(dashboard)/dashboard/imoveis/imoveis-client.tsx": 1,
+  "app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx": 1,
+  "app/(dashboard)/dashboard/imoveis/novo/etapa-fotos.tsx": 1,
+  "app/(dashboard)/dashboard/imoveis/novo/rodape-assistente.tsx": 1,
+  "app/(public)/imoveis/[id]/property-detail.tsx": 1,
+};
 
-test("as barras de progresso crescem por transform (escalaDaBarra), nunca pela largura", () => {
-  for (const rel of BARRAS) {
+/** As classes do elemento JSX que carrega o style={escalaDaBarra(...)} na posição i (a etiqueta que o contém). */
+function classesDaBarra(s: string, i: number): string {
+  const inicio = s.lastIndexOf("<", i);
+  let fim = i;
+  let prof = 0;
+  for (; fim < s.length; fim++) {
+    const c = s[fim];
+    if (c === "{") prof++;
+    else if (c === "}") prof--;
+    else if (c === ">" && prof === 0) break;
+  }
+  const etiqueta = s.slice(inicio, fim + 1);
+  return [...etiqueta.matchAll(/"([^"\n]*)"/g)].map((m) => m[1]).join(" ");
+}
+
+test("cada barra de progresso cresce por transform: o próprio elemento tem w-full, origin-left e a transição de transform", () => {
+  for (const [rel, n] of Object.entries(BARRAS)) {
     const s = ler(rel);
-    assert.match(s, /style=\{escalaDaBarra\(/, rel);
-    assert.match(s, /"[^"\n]*\bw-full origin-left\b[^"\n]*\btransition-(?:transform|\[transform,background-color\])[^"\n]*"/, rel);
+    const usos = [...s.matchAll(/style=\{escalaDaBarra\(/g)];
+    assert.equal(usos.length, n, `${rel}: ${usos.length} barras (esperadas ${n})`);
+    usos.forEach((m, k) => {
+      const classes = classesDaBarra(s, m.index!);
+      assert.match(classes, /(?<![\w-])w-full(?![\w-])/, `${rel}, barra ${k + 1}: sem w-full`);
+      assert.match(classes, /(?<![\w-])origin-left(?![\w-])/, `${rel}, barra ${k + 1}: sem origin-left`);
+      assert.match(classes, /(?<![\w-])transition-(?:transform|\[transform,background-color\])(?![\w-])/, `${rel}, barra ${k + 1}: sem a transição de transform`);
+    });
     assert.doesNotMatch(s, /style=\{\{ width: `\$\{/, `${rel}: a barra ainda anima a largura`);
   }
-  // A qualificação tem duas barras.
-  assert.equal((ler("app/(dashboard)/qualificar/qualificar-client.tsx").match(/style=\{escalaDaBarra\(/g) ?? []).length, 2);
+});
+
+test("nenhuma barra fora da conta: todos os usos de escalaDaBarra em src/ estão na lista, com o número certo", () => {
+  const total: Record<string, number> = {};
+  for (const p of fontes(RAIZ)) {
+    const n = (readFileSync(p, "utf8").match(/style=\{escalaDaBarra\(/g) ?? []).length;
+    if (n) total[p.slice(RAIZ.length)] = n;
+  }
+  assert.deepEqual(total, BARRAS);
+});
+
+test("classesDaBarra lê as classes do próprio elemento, e não as do vizinho", () => {
+  const s = `<div className="h-full w-full origin-left transition-transform" style={escalaDaBarra(a)} />\n<div className="h-full bg-forest" style={escalaDaBarra(b)} />`;
+  const [a, b] = [...s.matchAll(/style=\{escalaDaBarra\(/g)].map((m) => classesDaBarra(s, m.index!));
+  assert.match(a, /origin-left/);
+  assert.doesNotMatch(b, /origin-left|w-full/);
 });
