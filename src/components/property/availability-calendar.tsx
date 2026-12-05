@@ -234,7 +234,7 @@ export function AvailabilityCalendar({
               <p className="mb-2 text-center text-sm font-semibold text-ink">
                 {MESES[m]} de {y}
               </p>
-              <div className="grid grid-cols-7 gap-1 text-center text-[10px] text-muted">
+              <div className="grid grid-cols-7 gap-1 text-center text-xs text-muted">
                 {DIAS.map((d, i) => (
                   <span key={i}>{d}</span>
                 ))}

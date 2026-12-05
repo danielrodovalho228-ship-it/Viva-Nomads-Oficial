@@ -74,7 +74,7 @@ export function BarraFixaCelular({
     >
       <div className="mx-auto max-w-xl">
         {barra.demonstracao && (
-          <p data-testid="barra-demo" className="text-[11px] leading-snug text-muted">
+          <p data-testid="barra-demo" className="text-xs leading-snug text-muted">
             Anúncio de exemplo: aqui não dá para pedir, escrever nem agendar. Veja como funciona e escolha um imóvel real.
           </p>
         )}
@@ -141,7 +141,7 @@ export function BarraFixaCelular({
         )}
         {/* IMÓVEL-CTA (adendo de 24/10): a frase de tranquilidade, em texto pequeno, sob o botão. */}
         {barra.estado !== "candidatou" && !bloqueio && !barra.demonstracao && (
-          <p data-testid="barra-cta-frase" className="mt-1 text-[11px] leading-snug text-muted">
+          <p data-testid="barra-cta-frase" className="mt-1 text-xs leading-snug text-muted">
             {FRASE_CTA_IMOVEL}
           </p>
         )}
