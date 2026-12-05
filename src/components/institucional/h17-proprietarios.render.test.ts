@@ -1,0 +1,68 @@
+/*
+  H17, mordida da Pista 3 (05/12) — prova de RENDERIZAÇÃO da fileira de cartões de valor e da foto do "Publicamos para você"
+  de /para-proprietarios (os .tsx reais; só as bordas são dublês, h17-render-harness/loader.mjs). Os fugitivos:
+   • H4: o texto dos cartões tem de ser MOSTRADO, não só estar no código — renderizado, fora de qualquer classe ou atributo
+     que o esconda (sr-only, hidden, invisible, opacity-0, aria-hidden…);
+   • H16: o título renderizado é o título, nunca o identificador do cartão;
+   • H5: o link dos pedidos vive SÓ no cartão dos pedidos (e a página não o tem fora dele);
+   • H9: a foto no celular está ausente de verdade — não há <img> no servidor nem no 1.º desenho; só entra depois de o
+     navegador confirmar a largura de computador (a prova no navegador, a 390 e a 1280, é a spec t2279).
+  Roda: node --test src/components/institucional/h17-proprietarios.render.test.ts
+*/
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { register } from "node:module";
+import { test } from "node:test";
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { fonteSemComentarios } from "../../lib/fonte-sem-comentarios.ts";
+
+register("./h17-render-harness/loader.mjs", import.meta.url);
+
+const { CartoesValorProprietarios, CARTOES_VALOR } = await import("./cartoes-valor-proprietarios.tsx");
+const { FotoSoNoComputador } = await import("./foto-so-no-computador.tsx");
+
+const fileira = renderToStaticMarkup(h(CartoesValorProprietarios));
+const cartoes = fileira.split("<li ").slice(1).map((c) => "<li " + c);
+const ESCONDE = /(?:^|\s)(sr-only|hidden|invisible|opacity-0|text-transparent|h-0|w-0|max-h-0|max-w-0|size-0|scale-0|collapse)(?=\s|$)/;
+const ESPERADOS = [
+  ["Pedidos de moradia da sua cidade chegam até você", "Receba solicitações compatíveis perto do seu imóvel"],
+  ["Contrato digital e recibos automáticos", "Assine e envie tudo digitalmente, sem burocracia"],
+  ["Você recebe direto, sem a Viva segurar o pagamento", "Transferência direto para sua conta, de forma segura"],
+  ["Endereço protegido", "O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial."],
+] as const;
+
+test("H4: o título e o texto de cada cartão são renderizados e mostrados (nada os esconde)", () => {
+  assert.equal(cartoes.length, 4, "quatro cartões");
+  ESPERADOS.forEach(([titulo, texto], i) => {
+    assert.ok(cartoes[i].includes(`<h2 class="font-title text-lg font-semibold text-forest">${titulo}</h2>`), `título do cartão ${i + 1}`);
+    assert.ok(cartoes[i].includes(`<p class="mt-1 text-base text-muted">${texto}</p>`), `texto do cartão ${i + 1}`);
+  });
+  for (const m of fileira.matchAll(/class="([^"]*)"/g)) assert.doesNotMatch(m[1], ESCONDE, `classe que esconde: ${m[1]}`);
+  assert.doesNotMatch(fileira, /\shidden(?:=|\s|>)|aria-hidden="true"|display:\s*none|visibility:\s*hidden/);
+});
+
+test("H16: o título mostrado é o título, nunca o identificador do cartão", () => {
+  const titulos: string[] = [...fileira.matchAll(/<h2[^>]*>([^<]*)<\/h2>/g)].map((m) => m[1]);
+  assert.deepEqual(titulos, ESPERADOS.map(([t]) => t));
+  for (const c of CARTOES_VALOR) assert.ok(!(titulos as string[]).includes(c.id), `o identificador "${c.id}" não pode ser o título`);
+});
+
+test("H5: o link dos pedidos vive só no cartão dos pedidos (e a página não o tem fora dele)", () => {
+  assert.equal((fileira.match(/href="\/dashboard\/pedidos-cidade"/g) ?? []).length, 1);
+  const pedidos = cartoes.find((c) => c.includes('data-testid="proprietarios-pedidos-cidade"'));
+  assert.ok(pedidos, "o cartão dos pedidos tem a marca proprietarios-pedidos-cidade (a t1770 procura-a)");
+  assert.match(pedidos, /<a href="\/dashboard\/pedidos-cidade"[^>]*data-testid="proprietarios-ver-pedidos"[^>]*>Ver pedidos da cidade/);
+  for (const c of cartoes.filter((c) => c !== pedidos)) assert.doesNotMatch(c, /pedidos-cidade/);
+  const pagina = fonteSemComentarios(readFileSync(new URL("../../app/(public)/para-proprietarios/page.tsx", import.meta.url), "utf8"));
+  assert.doesNotMatch(pagina, /\/dashboard\/pedidos-cidade/, "a página não tem outro link dos pedidos fora do cartão");
+});
+
+test("H9: no servidor e no 1.º desenho a foto NÃO é renderizada (nenhum <img>), só o espaço dela", () => {
+  const html = renderToStaticMarkup(h(FotoSoNoComputador, { src: "/x.webp", alt: "sala", sizes: "40vw", className: "relative hidden md:block md:w-2/5", testid: "proprietarios-publicamos-foto" }));
+  assert.doesNotMatch(html, /<img/);
+  assert.match(html, /data-testid="proprietarios-publicamos-foto" data-foto-desenhada="nao"/);
+  const fonte = fonteSemComentarios(readFileSync(new URL("./foto-so-no-computador.tsx", import.meta.url), "utf8"));
+  assert.match(fonte, /\{computador && <BrandImage /);
+  assert.match(fonte, /window\.matchMedia\(LARGURA_DA_FOTO\)/);
+});
