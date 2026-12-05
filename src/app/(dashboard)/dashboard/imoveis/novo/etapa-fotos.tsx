@@ -125,7 +125,7 @@ export function EtapaFotos({
           )}
         </div>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
-          <div className={cn("h-full w-full origin-left rounded-full transition-[transform,background-color]", bloqueado ? "bg-champagne" : "bg-forest")} style={escalaDaBarra((contadas / 20) * 100)} />
+          <div className={cn("h-full w-full origin-left rounded-full motion-safe:transition-[transform,background-color]", bloqueado ? "bg-champagne" : "bg-forest")} style={escalaDaBarra((contadas / 20) * 100)} />
         </div>
         {aviso.mensagem && (
           <p
