@@ -26,6 +26,9 @@ import {
     dono: o anúncio sem contrato some (página, perfil público e sitemap: D6); o anúncio com contrato fica guardado, fora
       da busca; o contrato fica.
   O banco é o do laboratório (descartável). Laboratório; não é prova ao vivo.
+  Asserções alteradas (ORDEM-DUET-1992): os textos passam a pt-BR (pendências; o assunto "Sua conta foi apagada"); entra
+  a confirmação à letra, a sessão local que acaba no sucesso (sem cookie da sessão, saída sem rede do E1319) e a lista
+  dos arquivos pendentes vazia depois de concluir.
 */
 const DB = process.env.LAB_DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const SAIDA = "tests/laboratorio/saida";
@@ -147,7 +150,7 @@ test.describe("T2284 — apagar a conta: a jornada inteira @E1349", () => {
 
     // D2: o contrato ativo impede, com o item e o link.
     const pend = page.getByTestId("apagar-pendencias");
-    await expect(pend).toContainText("Ainda não é possível apagar a sua conta: há coisas em andamento que precisam de ser fechadas primeiro.");
+    await expect(pend).toContainText("Ainda não é possível apagar sua conta: há coisas em andamento que precisam ser fechadas antes.");
     await expect(pend.getByRole("link")).toHaveAttribute("href", `/dashboard/contratos/${ids.contratoMorador}`);
     await expect(page.getByTestId("apagar-confirmar")).toHaveCount(0);
     await page.screenshot({ path: `${SAIDA}/t2284-impede-390.png`, fullPage: true });
@@ -166,9 +169,13 @@ test.describe("T2284 — apagar a conta: a jornada inteira @E1349", () => {
     expect((await linha<{ full_name: string }>(`select full_name from public.profiles where id = '${ids.morador}'`))?.full_name).toBe(morador.nome);
 
     // O código certo apaga.
-    const antesFinal = (await emailsPara(morador.email)).filter((e) => /^A sua conta foi apagada( · Viva Nomads)?$/.test(e.assunto ?? "")).length;
+    const antesFinal = (await emailsPara(morador.email)).filter((e) => /^Sua conta foi apagada( · Viva Nomads)?$/.test(e.assunto ?? "")).length;
     await confirmar(page, morador.email);
     await expect(page.getByTestId("apagar-feito")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("apagar-feito")).toContainText("Sua conta foi apagada.");
+    await expect(page.getByTestId("apagar-feito")).toContainText("Enviamos um último e-mail com o que ficou guardado e por quanto tempo.");
+    // ORDEM-DUET-1992 (decisão 2): a sessão deste navegador acabou no sucesso (sem cookie da sessão).
+    expect((await page.context().cookies()).filter((c) => /^sb-.+-auth-token/.test(c.name)).map((c) => c.name)).toEqual([]);
     await page.screenshot({ path: `${SAIDA}/t2284-feito-390.png`, fullPage: true });
 
     const p = await linha<{ full_name: string; email: string | null; avatar_url: string | null; bio: string | null; apagada: boolean }>(
@@ -176,7 +183,7 @@ test.describe("T2284 — apagar a conta: a jornada inteira @E1349", () => {
     );
     expect(p).toEqual({ full_name: "Conta apagada", email: null, avatar_url: null, bio: null, apagada: true });
     // D8: o e-mail final saiu, com o que ficou guardado.
-    const finais = (await emailsPara(morador.email)).filter((e) => /^A sua conta foi apagada( · Viva Nomads)?$/.test(e.assunto ?? ""));
+    const finais = (await emailsPara(morador.email)).filter((e) => /^Sua conta foi apagada( · Viva Nomads)?$/.test(e.assunto ?? ""));
     expect(finais.length).toBe(antesFinal + 1);
     expect(finais.at(-1)?.corpo ?? "").toMatch(/5 anos/);
     // D4: a foto saiu do Storage; o contrato ficou.
@@ -193,6 +200,9 @@ test.describe("T2284 — apagar a conta: a jornada inteira @E1349", () => {
     // D10: a auditoria, sem dados pessoais.
     const aud = await linha<{ t: string }>(`select contagens::text as t from public.contas_apagadas where usuario_id = '${ids.morador}'`);
     expect(aud?.t ?? "").not.toMatch(/Morador|@|lab\.vivanomads/);
+    // ORDEM-DUET-1992 (correção 1): concluído, a lista dos arquivos pendentes fica vazia.
+    const pendentes = await linha<{ p: unknown }>(`select arquivos_pendentes as p from public.contas_apagadas where usuario_id = '${ids.morador}'`);
+    expect(pendentes?.p).toEqual({ arquivos: [], fotos: [] });
 
     // D3: a sessão acabou; a senha não entra; o código abre uma conta NOVA e vazia.
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
