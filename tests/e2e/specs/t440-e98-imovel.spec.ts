@@ -4,7 +4,8 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaS
 /*
   T440 — E98-A, página do imóvel. Só no laboratório.
    1. JSON-LD: o preço da oferta é o TOTAL do mês (2.900 + 220 de condomínio + 220 de contas fixas = 3.340), por mês,
-      com "Valor do mês com condomínio e contas fixas incluídos".
+      com "Valor do mês com condomínio e contas fixas incluídos". E1326 (PR 4362): a marcação passou a @graph (Offer →
+      imóvel pelo @id → trilha); o Offer é lido como o nó do grafo, não como "offers" dentro do imóvel.
    2. "Bom saber" com as 4 linhas (cancelamento, regras, segurança, manutenção); cada uma abre o detalhe. A manutenção
       não fica mais solta embaixo do bloco.
   Em 390 e 1280 px, com prints.
@@ -48,7 +49,13 @@ test.describe("T440 — E98-A: total do mês no JSON-LD e Bom saber completo", (
       // 1. JSON-LD do anúncio.
       const ld = await page.locator('script[type="application/ld+json"]').allTextContents();
       const grafo = ld.map((t) => JSON.parse(t)).flatMap((j) => j["@graph"] ?? [j]);
-      const oferta = grafo.find((n) => n.offers)?.offers;
+      // E1326 (PR 4362): a marcação é um @graph — o Offer é um nó próprio e aponta para o nó do imóvel pelo @id.
+      const oferta = grafo.find((n) => n["@type"] === "Offer");
+      expect(oferta, "o @graph do anúncio tem o nó Offer").toBeTruthy();
+      const imovel = grafo.find((n) => n["@id"] === oferta.itemOffered?.["@id"]);
+      expect(imovel, "o itemOffered do Offer aponta para o nó do imóvel no mesmo @graph").toBeTruthy();
+      expect(["Apartment", "House", "Accommodation"]).toContain(imovel["@type"]);
+      expect(oferta.priceCurrency).toBe("BRL");
       expect(oferta.price).toBe(3340);
       expect(oferta.priceSpecification.price).toBe(3340);
       expect(oferta.priceSpecification.unitCode).toBe("MON");
