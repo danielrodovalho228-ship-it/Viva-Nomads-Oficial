@@ -17,7 +17,7 @@ export function FotoSoNoComputador({ src, alt, sizes, className, testid }: { src
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
     const mq = window.matchMedia(LARGURA_DA_FOTO);
-    const atualizar = () => setComputador(mq.matches);
+    const atualizar = () => setComputador(true);
     const id = requestAnimationFrame(atualizar);
     mq.addEventListener("change", atualizar);
     return () => {
