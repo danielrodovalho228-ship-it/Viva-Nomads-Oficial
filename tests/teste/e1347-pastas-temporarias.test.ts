@@ -19,7 +19,7 @@ for (const arquivo of OS_DOIS) {
   test(`E1347 — ${arquivo} passa e não deixa pastas temporárias`, () => {
     const propria = mkdtempSync(join(tmpdir(), "e1347-"));
     try {
-      const r = spawnSync(process.execPath, [...process.execArgv, "--test", "--no-warnings", arquivo], {
+      const r = spawnSync(process.execPath, [...process.execArgv, "--test", "--test-reporter=tap", "--no-warnings", arquivo], {
         // O ambiente inteiro, com a pasta temporária própria por cima. Sem NODE_TEST_CONTEXT (undefined não passa ao
         // filho): herdado do --test de fora, o --test de dentro não corre nada e sai 0 (falso verde).
         env: { ...process.env, NODE_TEST_CONTEXT: undefined, TMPDIR: propria, TMP: propria, TEMP: propria },
@@ -27,6 +27,7 @@ for (const arquivo of OS_DOIS) {
         timeout: 180_000,
       });
       assert.equal(r.status, 0, `${arquivo} falhou:\n${r.stdout}\n${r.stderr}`);
+      // TAP pedido de propósito: no Node 23+ o repórter por omissão é o spec ("ℹ tests N"), e a contagem viria 0.
       const corridos = Number(r.stdout.match(/^# tests (\d+)$/m)?.[1] ?? 0);
       assert.ok(corridos > 0, `${arquivo}: o processo à parte correu os testes (veio: ${corridos})`);
       assert.deepEqual(readdirSync(propria), [], `${arquivo} deixou na pasta temporária: ${readdirSync(propria).join(", ")}`);
