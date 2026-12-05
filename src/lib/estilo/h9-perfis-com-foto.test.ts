@@ -124,7 +124,8 @@ function cssComUrl(): { classes: string[]; variaveis: string[] } {
       const f = new URL(n, u.href.endsWith("/") ? u : new URL(u.href + "/"));
       if (statSync(f).isDirectory()) { if (n !== "node_modules") andar(new URL(f.href + "/")); continue; }
       if (!n.endsWith(".css")) continue;
-      const css = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+      // Só os comentários /* */ do CSS (o ajudante da casa também corta "//", o que estragaria url(https://…)).
+      const css = readFileSync(f, "utf8").split("/*").map((parte, k) => (k === 0 ? parte : parte.slice(parte.indexOf("*/") + 2))).join("");
       for (const r of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
         const [, sel, corpo] = r;
         if (!/url\(|mask/i.test(corpo)) continue;
