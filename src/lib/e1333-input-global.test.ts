@@ -341,3 +341,194 @@ test("I13 os documentos do admin usam o campo da casa (ORDEM-DUET-1910): a class
     assert.doesNotMatch(t.txt, /\sstyle=/);
   }
 });
+
+/* I14 (ORDEM-DUET-1949) — o elemento do campo (input, select, textarea) como sujeito de qualquer seletor, em qualquer
+   folha ou CSS escrito no código, não traz propriedade do campo. As regras que já existem ficam congeladas letra a
+   letra (folha | seletor | declarações): mudar uma delas, ou acrescentar outra, faz a trava falhar. */
+
+/** O corpo sem as regras aninhadas (&:hover {…}, input {…}): ficam as declarações desta regra. */
+function tirarBlocos(corpo: string): string {
+  let fora = "";
+  let prof = 0;
+  let ini = 0;
+  for (let k = 0; k < corpo.length; k++) {
+    if (corpo[k] === "{") {
+      if (prof === 0) fora += corpo.slice(ini, corpo.lastIndexOf(";", k) + 1);
+      prof++;
+    } else if (corpo[k] === "}") {
+      prof--;
+      if (prof === 0) ini = k + 1;
+    }
+  }
+  return prof === 0 ? fora + corpo.slice(ini) : fora;
+}
+
+/** Parte um seletor pelas vírgulas e pelos combinadores do nível de topo (fora de () e []). */
+function partirNoTopo(s: string, sep: RegExp): string[] {
+  const partes: string[] = [];
+  let prof = 0;
+  let atual = "";
+  for (const ch of s) {
+    if (ch === "(" || ch === "[") prof++;
+    else if (ch === ")" || ch === "]") prof--;
+    if (prof === 0 && sep.test(ch)) {
+      partes.push(atual);
+      atual = "";
+    } else atual += ch;
+  }
+  partes.push(atual);
+  return partes.map((p) => p.trim()).filter(Boolean);
+}
+/** O elemento do campo escrito como tipo (não .input, #select, data-input, input-x, [type=input]). */
+const ELEMENTO_DO_CAMPO = /(?<![\w.#$-])(?:input|select|textarea)(?![\w-])/i;
+/** O sujeito do seletor é o último composto; :not() e :has() não o fazem campo, [atributo] não conta como tipo.
+ *  Um :is()/:where()/:matches()/:-webkit-any() no sujeito conta pelo que lista. O & aninhado conta pelo pai. */
+function sujeitoEhCampo(seletor: string, pai = ""): boolean {
+  return partirNoTopo(seletor, /,/).some((s) => {
+    const compostos = partirNoTopo(s.replace(/\s*([>+~])\s*/g, " "), /\s/);
+    let sujeito = compostos[compostos.length - 1] ?? "";
+    if (sujeito.includes("&") && pai) return sujeitoEhCampo(pai) || sujeitoEhCampo(sujeito.replace(/&/g, ""));
+    let antes;
+    do {
+      antes = sujeito;
+      sujeito = sujeito.replace(/\[[^\[\]]*\]/g, "").replace(/:(?:not|has)\((?:[^()]|\([^()]*\))*\)/gi, "");
+    } while (sujeito !== antes);
+    return ELEMENTO_DO_CAMPO.test(sujeito);
+  });
+}
+/** As propriedades do campo em CSS (altura, enchimento, letra, borda, canto, fundo, contorno, sombra, aparência). */
+const PROPRIEDADE_CSS_DO_CAMPO =
+  /^(?:-webkit-|-moz-)?(?:min-height|max-height|height|block-size|min-block-size|max-block-size|padding|font|line-height|border|background|outline|box-shadow|appearance)(?:-|$)/i;
+function propriedadesDoCampo(corpo: string): string[] {
+  const achadas: string[] = [];
+  for (const d of corpo.split(";")) {
+    const t = d.trim();
+    const apply = t.match(/^@apply\s+(.+)$/);
+    if (apply) {
+      for (const u of apply[1].split(/\s+/)) {
+        const util = u.replace(/^!|!$/g, "").split(":").pop() ?? "";
+        if (PROPRIEDADE_DO_CAMPO.test(util)) achadas.push(`@apply ${u}`);
+      }
+      continue;
+    }
+    const prop = t.match(/^([-\w]+)\s*:/)?.[1];
+    if (prop && PROPRIEDADE_CSS_DO_CAMPO.test(prop)) achadas.push(prop);
+  }
+  return achadas;
+}
+const normalizar = (s: string) => s.replace(/\s+/g, " ").replace(/\s*([,:;{}>+~])\s*/g, "$1").replace(/;$/, "").trim();
+
+/** As regras de hoje com o campo como sujeito e propriedade do campo — congeladas. */
+const REGRAS_DO_CAMPO_CONHECIDAS = [
+  "src/app/globals.css | a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,[tabindex]:focus-visible | outline:2px solid var(--color-blue-500);outline-offset:2px",
+  "src/app/globals.css | input,select,textarea,button | font-family:inherit",
+  "src/app/globals.css | input.foco-na-barra:focus-visible | outline:none",
+  "src/app/globals.css | input,select,textarea | font-size:16px !important",
+  "src/app/globals.css | html[data-app] input,html[data-app] select,html[data-app] textarea | font-size:16px !important",
+  'src/app/globals.css | input[type="date"] | -webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box',
+  'src/app/globals.css | input[type="date"]::-webkit-date-and-time-value | text-align:left;min-height:1.5em',
+  "src/components/financeiro/financeiro.module.css | .field input | width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:15px;color:var(--ink);outline:none;background:#fff;font-variant-numeric:tabular-nums",
+  "src/components/financeiro/financeiro.module.css | .field input:focus | border-color:var(--sage)",
+  'src/components/financeiro/financeiro.module.css | .slider input[type="range"]:focus-visible | outline:2px solid var(--sage);outline-offset:4px',
+  "src/components/financeiro/financeiro.module.css | .linhaTopo input | width:18px;height:18px;accent-color:var(--forest);flex:none",
+  "src/components/financeiro/financeiro.module.css | .campo input | width:100%;min-width:0;border:1px solid var(--line);border-radius:8px;padding:7px 8px;font-size:15px;color:var(--ink);background:#fff;font-variant-numeric:tabular-nums",
+  "src/components/financeiro/financeiro.module.css | .campo input:focus | outline:2px solid var(--sage);outline-offset:1px",
+  'src/components/modelo-negocio/modelo-negocio.module.css | .slider input[type="range"]:focus-visible | outline:2px solid var(--sage);outline-offset:4px',
+].map((r) => r.split(" | ").map(normalizar).join(" | "));
+
+/** As regras com o campo como sujeito e propriedade do campo num texto CSS (folha, <style>, css`…`). */
+function regrasDoCampo(css: string): { chave: string; props: string[] }[] {
+  const out: { chave: string; props: string[] }[] = [];
+  const visitar = (texto: string, pai: string) => {
+    let i = 0;
+    let ini = 0;
+    while (i < texto.length) {
+      if (texto[i] === "{") {
+        const sel = texto.slice(ini, i).trim();
+        let prof = 1;
+        let j = i + 1;
+        while (j < texto.length && prof > 0) {
+          if (texto[j] === "{") prof++;
+          else if (texto[j] === "}") prof--;
+          j++;
+        }
+        const corpo = texto.slice(i + 1, j - 1);
+        const ehAt = sel.startsWith("@");
+        if (corpo.includes("{")) visitar(corpo, ehAt ? pai : sel);
+        if (!ehAt && sujeitoEhCampo(sel, pai)) {
+          const decl = tirarBlocos(corpo);
+          const props = propriedadesDoCampo(decl);
+          if (props.length) out.push({ chave: `${normalizar(sel)} | ${normalizar(decl)}`, props });
+        }
+        i = j;
+        ini = j;
+        continue;
+      }
+      if (texto[i] === ";" || texto[i] === "}") ini = i + 1;
+      i++;
+    }
+  };
+  visitar(css, "");
+  return out;
+}
+
+test("I14 o elemento do campo como sujeito de qualquer seletor, em qualquer folha, não traz propriedade do campo (fora das regras de hoje, congeladas)", () => {
+  const achadas: string[] = [];
+  for (const f of folhasDoRepo()) {
+    for (const r of regrasDoCampo(fonteSemComentarios(raiz(f)))) achadas.push(`${f} | ${r.chave}`);
+  }
+  const novas = achadas.filter((a) => !REGRAS_DO_CAMPO_CONHECIDAS.includes(a));
+  assert.deepEqual(novas, [], "regra nova (ou mudada) com o campo como sujeito e propriedade do campo");
+  // Âncora: as congeladas continuam a ser vistas — o analisador não ficou cego.
+  assert.deepEqual(REGRAS_DO_CAMPO_CONHECIDAS.filter((r) => !achadas.includes(r)), [], "regra congelada que deixou de ser vista");
+
+  // O mesmo para CSS escrito no código: blocos <style>, css`…`/styled e strings com seletor e bloco.
+  const noCodigo: string[] = [];
+  for (const f of fontes()) {
+    const c = fonteSemComentarios(raiz(f));
+    const trechos = [
+      ...[...c.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/g)].map((m) => m[1]),
+      ...[...c.matchAll(/`([^`]*)`/g)].map((m) => m[1]),
+      ...[...c.matchAll(/"((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'/g)].map((m) => m[1] ?? m[2]),
+    ];
+    for (const t of trechos) {
+      if (!t.includes("{") || !ELEMENTO_DO_CAMPO.test(t)) continue;
+      for (const r of regrasDoCampo(t.replace(/\$\{[^}]*\}/g, "x"))) noCodigo.push(`${f} | ${r.chave}`);
+    }
+  }
+  assert.deepEqual(noCodigo, [], "CSS no código com o campo como sujeito e propriedade do campo");
+});
+
+test("I14b o analisador do sujeito: apanha as formas do campo e deixa passar o que não o faz sujeito", () => {
+  const apanha = [
+    "select{min-height:2rem}",
+    "input{padding:0}",
+    "textarea{border:0}",
+    "form input{border:1px solid}",
+    ".x > select{height:2rem}",
+    'input[type="text"]{font-size:12px}',
+    "textarea:focus{outline:none}",
+    ":where(select){padding:0}",
+    ":is(input, .y){background:red}",
+    "@media (max-width:640px){select{min-height:2rem}}",
+    "@layer base{input{border-radius:0}}",
+    ".campo{& input{padding:2px}}",
+    "select{@apply h-8 px-2}",
+    "INPUT{border-width:1px}",
+    "label, select{box-shadow:none}",
+    "input::placeholder{font-size:10px}",
+  ];
+  for (const css of apanha) assert.ok(regrasDoCampo(css).length > 0, `devia apanhar: ${css}`);
+  const passa = [
+    "select{width:100%}",
+    "input{accent-color:red}",
+    ".input-x{padding:0}",
+    "input + label{padding:0}",
+    ":has(input){border:0}",
+    "div:not(select){padding:0}",
+    "[data-input]{border:0}",
+    "#select{height:2rem}",
+    "select ~ span{font-size:10px}",
+  ];
+  for (const css of passa) assert.deepEqual(regrasDoCampo(css), [], `não devia apanhar: ${css}`);
+});
