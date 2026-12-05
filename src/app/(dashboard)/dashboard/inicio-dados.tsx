@@ -1,4 +1,5 @@
 import { separarAdiadas } from "@/lib/mensagens-filtros";
+import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
 import { listMyProperties } from "@/lib/data/properties";
 import { createClient } from "@/lib/supabase/server";
 import { usuarioExigido } from "@/lib/supabase/usuario-da-leitura";
@@ -107,12 +108,14 @@ async function capaDoRascunho(id: string | null, draftData: unknown): Promise<st
 /** Rascunho mais recente → card "Anúncio em andamento" (antes lido no navegador por server action). */
 function rascunhoDoDraft(d: Awaited<ReturnType<typeof getLatestDraft>>): RascunhoPendente | null {
   if (!d) return null;
-  // Prontidão da fonte única (a mesma de Meus imóveis e do Publicar).
+  // Prontidão da fonte única (a mesma de Meus imóveis e do Publicar). E1331 / ORDEM-DUET-1903: percentagem e contagem
+  // pela mesma função do Passo 10 e do cartão de Meus imóveis.
+  const pend = d.prontidao ? pendenciasParaPublicar(d.prontidao) : null;
   return {
     id: d.id,
-    pct: d.prontidao?.pct ?? 0,
+    pct: pend?.pct ?? 0,
     pronto: !!d.prontidao?.podePublicar,
-    faltam: d.prontidao?.faltam ?? [],
+    faltam: pend ? pend.etapas.flatMap((e) => e.faltam) : [],
     checklist: d.prontidao ? checklistAnuncio(d.prontidao, d.id) : null,
   };
 }

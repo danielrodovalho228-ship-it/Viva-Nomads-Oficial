@@ -2,21 +2,28 @@
 
 import Link from "next/link";
 import { CheckCircle2, Clock, ShieldCheck, XCircle } from "lucide-react";
-import { useEstadoIdentidade } from "@/lib/identidade/use-estado-identidade";
-import { estadoIdentidadeParaTrava, travasDePublicacao, type EstadoDocumentoTrava } from "@/lib/anuncio/travas-publicacao";
+import { travasDePublicacao, type EstadoDocumentoTrava } from "@/lib/anuncio/travas-publicacao";
+import { IdentidadeOpcional } from "@/components/anuncio/identidade-opcional";
 
 /**
  * E699: o que a publicação vai exigir, dito desde o PASSO 1 (antes só aparecia no passo 10). Some quando está tudo certo.
  * Não trava nada: é só o aviso, com o estado de cada item. Enviar o documento e confirmar a identidade continua onde já era.
+ * E1324 (PR 2): a identidade sai das travas — o cartão diz a frase única (IdentidadeOpcional). Textos novos do cartão:
+ * PROPOSTA DE TEXTO.
  */
 export function TravasDePublicacao({ documento }: { documento: EstadoDocumentoTrava }) {
-  const { situacao, indisponivel } = useEstadoIdentidade();
-  const { itens, mostrar } = travasDePublicacao({ identidade: estadoIdentidadeParaTrava(situacao, indisponivel), documento });
-  if (!mostrar) return null;
+  const { itens, mostrar } = travasDePublicacao({ documento });
+  // E1324: a frase da identidade opcional aparece sempre no Passo 1 — sozinha quando o documento já está em dia.
+  if (!mostrar)
+    return (
+      <div className="rounded-xl border border-sage-200 bg-white p-4" data-testid="travas-publicacao-identidade">
+        <IdentidadeOpcional />
+      </div>
+    );
   return (
     <div className="rounded-xl border border-sage-200 bg-white p-4" data-testid="travas-publicacao">
       <p className="flex items-center gap-2 text-sm font-medium text-ink">
-        <ShieldCheck className="h-4 w-4 text-forest" aria-hidden /> Para publicar, a Viva pede duas coisas
+        <ShieldCheck className="h-4 w-4 text-forest" aria-hidden /> Para publicar, a Viva pede o documento do imóvel
       </p>
       <ul className="mt-2 space-y-2 text-sm">
         {itens.map((i) => (
@@ -42,7 +49,10 @@ export function TravasDePublicacao({ documento }: { documento: EstadoDocumentoTr
           </li>
         ))}
       </ul>
-      <p className="mt-2 text-xs text-muted">Você pode ir preenchendo o anúncio e enviar essas duas coisas quando quiser; só travam a publicação.</p>
+      <p className="mt-2 text-xs text-muted">Você pode ir preenchendo o anúncio e enviar o documento quando quiser; ele só trava a publicação.</p>
+      <div className="mt-3 border-t border-line pt-3">
+        <IdentidadeOpcional />
+      </div>
     </div>
   );
 }

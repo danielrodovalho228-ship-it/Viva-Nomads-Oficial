@@ -16,7 +16,7 @@ const sufixo = novoSufixo();
 const conta = { email: `sessao.t2272.${sufixo}@lab.vivanomads.test`, nome: "Rui Sessao Antiga", role: "tenant" as const };
 const ids: (string | undefined)[] = [];
 const BASE = process.env.TESTES_BASE_URL ?? "http://localhost:3123";
-const NOME_COOKIE = `sb-${new URL(URL_SUPABASE ?? "http://127.0.0.1").hostname.split(".")[0]}-auth-token`;
+const NOME_COOKIE = `sb-${new URL(URL_SUPABASE || "http://127.0.0.1").hostname.split(".")[0]}-auth-token`;
 const H = 3600;
 
 /** O cookie que o @supabase/ssr grava: "base64-" + base64url(JSON da sessão), em pedaços .0/.1 quando grande. */
