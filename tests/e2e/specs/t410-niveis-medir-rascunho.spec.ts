@@ -184,6 +184,10 @@ test.describe("T410 — NIVEIS-MEDIR-B: medir a internet antes de publicar", () 
     await page.setViewportSize({ width: 1280, height: 900 });
     await publicarPeloEditor(page, ids.p!);
     await expect.poll(() => statusDo(ids.p!), { timeout: 60_000 }).toBe("active");
+    {
+      const { data: linha } = await adm().from("properties").select("status, ownership_type, available_from, utilities_mode, utilities_estimate").eq("id", ids.p!).single();
+      console.log("P3-T410-POS " + JSON.stringify(linha));
+    }
     expect(await nivelGravado(ids.p!)).toBe("premium");
     // ORDEM-DUET-1894 (defeito 2): a publicação escreve nas colunas as respostas que aceitou do rascunho — a linha
     // ativa fica com a data em que o imóvel fica livre e a estimativa de consumo do rascunho (fixo, R$ 150).
