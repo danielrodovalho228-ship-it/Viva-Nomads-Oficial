@@ -70,7 +70,9 @@ test("D3 Central de Ajuda: no app nenhuma resposta (por perfil) nem link fala de
   const central = ler("src/components/ajuda/central-ajuda.tsx");
   assert.match(central, /useModoApp\(\)/);
   assert.match(central, /textoParaOApp\(respostaPara\(p, perfil\)\)/);
-  assert.match(central, /linksParaOApp\(p\.links/);
+  // ASSERÇÃO ALTERADA (E1340 delta 2, ORDEM-DUET-1973): antes /linksParaOApp\(p\.links/ — a escolha pelo modo passou à função
+  // pura linksDaAjuda (null → links do app), travada em e1340-fugitivos.test.ts (X19).
+  assert.match(central, /linksDaAjuda\(p\.links, app\)/);
 });
 
 test("D4 guias: no app nenhum parágrafo fala de carteiras; a página lê o mesmo filtro", async () => {
