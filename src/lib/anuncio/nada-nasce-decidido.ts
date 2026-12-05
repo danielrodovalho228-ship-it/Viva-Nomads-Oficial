@@ -233,7 +233,7 @@ export function colunasDasRespostasDoRascunho(i: { jaPublicado: boolean; pedido:
   const doRascunho = respostasDoRascunhoJulgadas(d);
   const r = respostasAoAbrirRascunho(d);
   return {
-    ...(!doPedido.operacao && doRascunho.operacao && r.operacao ? colunasDeOperacao(r.operacao, d.subleaseAuthorized) : {}),
+    ...(!doPedido.operacao && doRascunho.operacao && r.operacao ? colunasDeOperacao(r.operacao, false) : {}),
     ...(!doPedido.disponibilidade && doRascunho.disponibilidade ? { available_from: String(d.availableFrom).slice(0, 10) } : {}),
     ...(!doPedido.consumo && doRascunho.consumo
       ? r.modoConsumo === "real"
