@@ -624,6 +624,7 @@ export function EditarImovelClient({
                 min={1}
                 value={minPeriod}
                 onChange={(e) => setMinPeriod(e.target.value)}
+                placeholder=" "
                 className="input"
               />
             </label>
@@ -634,6 +635,7 @@ export function EditarImovelClient({
                 min={Number(minPeriod) || 1}
                 value={maxPeriod}
                 onChange={(e) => setMaxPeriod(e.target.value)}
+                placeholder=" "
                 className="input"
               />
             </label>
@@ -924,6 +926,7 @@ function SecaoInstrucaoSaida({ propertyId, inicial, demo }: { propertyId: string
       <label className="grid gap-1 text-sm font-semibold text-ink">
         Instrução única de saída
         <textarea
+          placeholder=" "
           className="input font-normal"
           rows={5}
           maxLength={INSTRUCAO_SAIDA_MAX}
@@ -1105,6 +1108,7 @@ function NumField({
         inputMode="numeric"
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
+        placeholder=" "
         className="input"
       />
     </label>
