@@ -3123,6 +3123,14 @@
       "specs": [
         "t2285-e1349-apagar-conta-jornada"
       ]
+    },
+    "/laboratorio/prototipos/cadastro/[etapa]": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2269-e1328-prototipo-cadastro-capturas"
+      ]
     }
   },
   "rotas": {
