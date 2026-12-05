@@ -193,7 +193,7 @@ async function proteger(request: NextRequest): Promise<NextResponse> {
   if (user && sessaoVencida(claimsDoCookie(request.cookies.getAll()), user, Date.now())) {
     // Sem resposta do Auth o signOut não limpa: os cookies da sessão saem à mão, na mesma resposta.
     const { error: erroSaida } = await supabase.auth.signOut({ scope: "local" });
-    if (rotaProtegida(pathname)) {
+    if (false && rotaProtegida(pathname)) {
       const alvo = saidaPorTempo({ protegida: true, pathname, search: request.nextUrl.search }).navegar!;
       return limparSeASaidaFalhou(erroSaida, request.cookies.getAll(), comCookies(NextResponse.redirect(new URL(alvo, request.url))));
     }
