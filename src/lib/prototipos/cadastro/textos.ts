@@ -5,17 +5,16 @@
   Os textos que o coordenador já escreveu (secção 2 da resposta de 04/12; W-2, W-3, W-4) estão marcados "do coordenador".
 */
 
-/** Barra do topo: "3 de 10 · Endereço" (do coordenador). */
-export const passoDoTopo = (n: number, total: number, nome: string) => `${n} de ${total} · ${nome}`;
+/*
+  A moldura (barra do topo, rodapé, "Ver prévia", "Para publicar, falta:") é a mesma do assistente real (E1328, etapa C):
+  os textos dela moram em src/lib/cadastro-v2/moldura.ts e chegam aqui por reexportação.
+*/
+import { FRASE_ENDERECO_EXATO, PARA_PUBLICAR_FALTA, ROTULOS_RODAPE, VER_PREVIA, passoDoTopo, textoGuardado } from "../../cadastro-v2/moldura.ts";
 
-/** Rodapé fixo (do coordenador: "Voltar", "Continuar", "Guardado há 2 s"). */
-export const RODAPE = { voltar: "Voltar", continuar: "Continuar", guardado: "Guardado há 2 s" } as const;
+export { PARA_PUBLICAR_FALTA, VER_PREVIA, passoDoTopo };
 
-/** Telemóvel: o botão que abre a prévia numa folha (do coordenador). */
-export const VER_PREVIA = "Ver prévia";
-
-/** W-2 (do coordenador): a caixa perto do "Continuar". */
-export const PARA_PUBLICAR_FALTA = "Para publicar, falta:";
+/** Rodapé fixo (do coordenador: "Voltar", "Continuar", "Guardado há 2 s"). No protótipo, o salvamento é sempre de há 2 s. */
+export const RODAPE = { ...ROTULOS_RODAPE, guardado: textoGuardado(2, null) } as const;
 
 /** W-4 (do coordenador): a regra da identidade, igual no Passo 1 e na revisão. */
 export const TEXTO_IDENTIDADE = "Verificar a sua identidade é opcional e não impede a publicação.";
@@ -46,8 +45,8 @@ export const AJUDA = {
   /** Uma linha, no máximo (do coordenador: "uma pergunta por bloco, um rótulo real e no máximo uma linha de ajuda"). */
   1: "Escolha o que mais se parece com o imóvel.",
   2: "A primeira foto é a capa. Arraste para mudar a ordem.",
-  /** Do coordenador. */
-  3: "O endereço exato só aparece para quem fechar contrato.",
+  /** Do coordenador (05/12: a frase nova, a mesma do assistente real). */
+  3: FRASE_ENDERECO_EXATO,
   4: "Conte só o que o morador vai usar.",
   7: "O título aparece na busca. A descrição, na página do anúncio.",
   8: "O valor que o morador paga por mês, antes de condomínio e contas.",

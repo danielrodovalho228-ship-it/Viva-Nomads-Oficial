@@ -1,5 +1,5 @@
 import { CircleAlert } from "lucide-react";
-import { PARA_PUBLICAR_FALTA } from "@/lib/prototipos/cadastro/textos";
+import { PARA_PUBLICAR_FALTA } from "@/lib/cadastro-v2/moldura";
 
 /**
  * Cadastro v2 (E1328) — W-2: em cada etapa, perto do "Continuar", o que falta PARA PUBLICAR nesta etapa. Pode-se avançar
