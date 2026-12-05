@@ -16,7 +16,7 @@ import { APP_COOKIE, appHome, isAppUserAgent, isMarketingPath } from "@/lib/app-
 import { destinoAposLogin } from "@/lib/destino-login";
 import { rotaProtegida } from "@/lib/auth/rota-protegida";
 import { ancoraDaSessao, saidaPorTempo, sessaoVencida } from "@/lib/auth/sessao-vencida";
-import { claimsDoCookie, cookieDaSessao } from "@/lib/auth/sessao-do-cookie";
+import { apagarCookiesDaSessao, claimsDoCookie, limparSeASaidaFalhou } from "@/lib/auth/sessao-do-cookie";
 import { precisaVerificarUsuario, requisicaoPrefetch, temCookieSessao } from "@/lib/login-celular";
 import { CABECALHO_TRAFEGO, COOKIE_TRAFEGO, VALOR_E2E, ehTrafegoE2e } from "@/lib/eventos/trafego";
 import { decidirPortaoMfa, mfaAdminObrigatoria, rotaLivreDeAal2, urlAtivar2fa, urlVerificarCodigo } from "@/lib/admin/mfa";
@@ -69,13 +69,7 @@ export async function proxy(request: NextRequest) {
 function semSessaoVencida(request: NextRequest, resposta: NextResponse): NextResponse {
   const claims = claimsDoCookie(request.cookies.getAll());
   if (!claims || ancoraDaSessao(claims, null).fonte !== "amr" || !sessaoVencida(claims, null, Date.now())) return resposta;
-  return apagarCookiesDaSessao(request, resposta);
-}
-
-/** Tira desta resposta os cookies da sessão (o token e os pedaços; o resto fica). */
-function apagarCookiesDaSessao(request: NextRequest, resposta: NextResponse): NextResponse {
-  for (const c of request.cookies.getAll()) if (cookieDaSessao(c.name)) resposta.cookies.delete(c.name);
-  return resposta;
+  return apagarCookiesDaSessao(request.cookies.getAll(), resposta);
 }
 
 async function proteger(request: NextRequest): Promise<NextResponse> {
@@ -199,12 +193,11 @@ async function proteger(request: NextRequest): Promise<NextResponse> {
   if (user && sessaoVencida(claimsDoCookie(request.cookies.getAll()), user, Date.now())) {
     // Sem resposta do Auth o signOut não limpa: os cookies da sessão saem à mão, na mesma resposta.
     const { error: erroSaida } = await supabase.auth.signOut({ scope: "local" });
-    const limpar = (r: NextResponse) => (erroSaida ? apagarCookiesDaSessao(request, r) : r);
     if (rotaProtegida(pathname)) {
       const alvo = saidaPorTempo({ protegida: true, pathname, search: request.nextUrl.search }).navegar!;
-      return limpar(comCookies(NextResponse.redirect(new URL(alvo, request.url))));
+      return limparSeASaidaFalhou(erroSaida, request.cookies.getAll(), comCookies(NextResponse.redirect(new URL(alvo, request.url))));
     }
-    limpar(ponto.resposta());
+    limparSeASaidaFalhou(erroSaida, request.cookies.getAll(), ponto.resposta());
     user = null;
   }
 

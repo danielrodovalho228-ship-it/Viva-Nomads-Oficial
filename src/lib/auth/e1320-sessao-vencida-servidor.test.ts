@@ -177,7 +177,7 @@ test("V10 (M19): apagarCookiesDaSessao tira da resposta TODOS os cookies da sess
   assert.equal(apagarCookiesDaSessao(PEDIDO, r), r, "devolve a mesma resposta");
   assert.deepEqual(r.apagados, ["sb-abc-auth-token.0", "sb-abc-auth-token.1"]);
   const inteiro = resposta();
-  apagarCookiesDaSessao([{ name: "sb-abc-auth-token", value: "a" }], inteiro);
+  apagarCookiesDaSessao([{ name: "sb-abc-auth-token" }], inteiro);
   assert.deepEqual(inteiro.apagados, ["sb-abc-auth-token"]);
 });
 

@@ -58,3 +58,23 @@ export function claimsDoCookie(cookies: readonly CookieSimples[]): Record<string
     return null;
   }
 }
+
+/** Uma resposta que sabe apagar cookies (a NextResponse do proxy). */
+export type RespostaQueApaga = { cookies: { delete(nome: string): unknown } };
+
+/**
+ * E1320 — o caminho de recurso: tira desta resposta os cookies da sessão que o pedido trouxe (o token inteiro e os
+ * pedaços; o code-verifier e os demais ficam). Devolve a mesma resposta.
+ */
+export function apagarCookiesDaSessao<R extends RespostaQueApaga>(pedido: readonly { name: string }[], resposta: R): R {
+  for (const c of pedido) if (cookieDaSessao(c.name)) resposta.cookies.delete(c.name);
+  return resposta;
+}
+
+/**
+ * E1320 — sem resposta do Auth, o signOut devolve o erro SEM limpar (auth-js): os cookies da sessão saem à mão, na
+ * mesma resposta. Sem erro, o próprio signOut já mandou apagar (pelos cookies do cliente do servidor) e a resposta fica.
+ */
+export function limparSeASaidaFalhou<R extends RespostaQueApaga>(erroSaida: unknown, pedido: readonly { name: string }[], resposta: R): R {
+  return erroSaida ? apagarCookiesDaSessao(pedido, resposta) : resposta;
+}
