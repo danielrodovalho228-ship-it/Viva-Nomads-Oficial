@@ -415,7 +415,6 @@ html[data-app] textarea {
    Auditoria anti-IA (04/12, item 1): vale no site todo, não só no app — nenhuma página rola de lado. */
 html,
 body {
-  overflow-x: clip;
 }
 
 /* Botão "Ajuda" fixo: acima da barra inferior do celular; no desktop, no canto. */
