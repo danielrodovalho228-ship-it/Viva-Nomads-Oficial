@@ -50,10 +50,6 @@
   --color-champagne: #6cbe2a; /* só selo (Pronto para Morar) — nunca texto nem botão */
   --color-champagne-600: #4fa01e;
 
-  /* Auditoria Hallmark (05/12, H23): as cores que estavam à mão no globals.css ganham token com EXATAMENTE a mesma cor. */
-  --color-veu-foto: rgba(11, 42, 102, 0.25); /* o véu azul de baixo da foto tratada (.photo-treat) */
-  --color-realce: #fde68a; /* o realce amarelo de um valor que mudou (.flash-value) */
-
   /* Auditoria anti-IA, item 2 (decisão do Gerente, 04/12): as 3 cores que estavam à mão sem token igual ganham token com
      EXATAMENTE a mesma cor — a aparência não muda nem um tom. */
   --color-marca-azul: #0a4fd6; /* "Viva" do logótipo sobre fundo claro (azul oficial) */
@@ -91,8 +87,6 @@
   --faixa-flutuante: 5rem; /* E709: a faixa onde mora o "Fale com a Viva" redondo (48 px a 1,5 rem da borda) */
   --background: #ffffff;
   --foreground: #222222;
-  /* Gradiente assinatura azul→verde (só em elementos de marca) */
-  --gradient-brand: linear-gradient(135deg, #123b26 0%, #1c6b3a 45%, #6cbe2a 100%);
 }
 
 body {
@@ -188,8 +182,8 @@ input.foco-na-barra:focus-visible {
     .container-page { padding-inline: 2.5rem; }
   }
 
-  /* Auditoria Hallmark (05/12, H24): saiu a classe de texto em gradiente da marca, que nada usava. */
-  .bg-gradient-brand { background: var(--gradient-brand); }
+  /* Auditoria Hallmark (05/12, H23/H24 e delta do Gerente): saíram as classes que nada usava (o texto e o fundo em
+     gradiente da marca, a foto tratada e o realce amarelo) e o que só elas usavam. Classe sem uso não volta. */
 
   /* Título fluido editorial — escala bem do mobile (375px) ao desktop.
      Mínimos menores evitam vazamento/scroll horizontal com palavras longas
@@ -204,16 +198,6 @@ input.foco-na-barra:focus-visible {
     font-size: clamp(1.375rem, 4vw, 1.75rem);
     overflow-wrap: break-word;
     word-break: break-word;
-  }
-
-  /* Foto tratada (duotone azul) para unificar a fotografia */
-  .photo-treat { position: relative; overflow: hidden; }
-  .photo-treat::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(180deg, transparent 40%, var(--color-veu-foto));
-    pointer-events: none;
   }
 }
 
@@ -257,16 +241,6 @@ input.foco-na-barra:focus-visible {
     0% { transform: scale(0.94); }
     55% { transform: scale(1.05); }
     100% { transform: scale(1); }
-  }
-
-  /* Destaque rápido (amarelo) ao mudar um valor — feedback do slider de ROI */
-  .flash-value {
-    border-radius: 8px;
-    animation: flash-bg 0.6s ease-out;
-  }
-  @keyframes flash-bg {
-    from { background-color: var(--color-realce); outline: 4px solid var(--color-realce); }
-    to { background-color: transparent; outline: 4px solid transparent; }
   }
 }
 

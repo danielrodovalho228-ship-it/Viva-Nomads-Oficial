@@ -3,6 +3,9 @@
   (a) H23 / Hallmark 48: as cores escritas à mão no .skip-link, no .photo-treat e no realce (#fde68a) passam a tokens do
       tema, com EXATAMENTE a mesma cor (a aparência não muda; provado no navegador no PR).
   (b) H24 / Hallmark 2b: a classe .text-gradient-brand (texto em gradiente), que nada usa, sai.
+  Delta do Gerente (05/12): saem também as classes mortas .photo-treat, .flash-value e .bg-gradient-brand, os dois tokens
+  que só elas usavam (--color-veu-foto, --color-realce) e a variável --gradient-brand, que ficou sem uso. Classe que nada
+  usa não se mantém: sai, e a trava não a deixa voltar sem uso.
   Roda: node --test src/lib/estilo/globals-sem-cor-a-mao.test.ts
 */
 import { test } from "node:test";
@@ -35,23 +38,14 @@ function bloco(cabecalho: string): string {
 
 const COR_A_MAO = /#[0-9a-fA-F]{3,8}\b|\brgba?\(|\bhsla?\(/;
 
-test("(a) os tokens novos têm exatamente as cores que estavam à mão", () => {
-  assert.equal(token("veu-foto"), "rgba(11, 42, 102, 0.25)");
-  assert.equal(token("realce"), "#fde68a");
-});
-
-test("(a) .skip-link, .photo-treat e o realce usam os tokens; nenhuma cor à mão nesses blocos", () => {
+test("(a) o .skip-link usa os tokens do tema; nenhuma cor à mão nele", () => {
   const skip = bloco(".skip-link {");
   const skipFoco = bloco(".skip-link:focus {");
-  const foto = bloco(".photo-treat::after {");
-  const realce = bloco("@keyframes flash-bg {");
-  for (const [nome, b] of Object.entries({ skip, skipFoco, foto, realce })) assert.doesNotMatch(b, COR_A_MAO, nome);
+  for (const [nome, b] of Object.entries({ skip, skipFoco })) assert.doesNotMatch(b, COR_A_MAO, nome);
   // O fundo do skip-link sempre pintou o forest (o #123b26 era só o valor de reserva do var()): fica o token, sem reserva.
   assert.match(skip, /background:\s*var\(--color-forest\);/);
   assert.match(skip, /color:\s*var\(--color-white\);/);
   assert.match(skipFoco, /outline:\s*2px solid var\(--color-white\);/);
-  assert.match(foto, /linear-gradient\(180deg, transparent 40%, var\(--color-veu-foto\)\)/);
-  assert.match(realce, /from \{ background-color: var\(--color-realce\); outline: 4px solid var\(--color-realce\); \}/);
 });
 
 const fontes = (dir: string): string[] =>
@@ -64,5 +58,13 @@ const fontes = (dir: string): string[] =>
 test("(b) .text-gradient-brand saiu do CSS e ninguém a usa", () => {
   assert.doesNotMatch(css, /\.text-gradient-brand\b/);
   const usos = fontes(RAIZ).filter((p) => /(?<![\w-])text-gradient-brand(?![\w-])/.test(readFileSync(p, "utf8")));
+  assert.deepEqual(usos, []);
+});
+
+test("delta (05/12): as classes mortas e o que só elas usavam saíram do CSS, e nada em src/ as usa", () => {
+  for (const nome of [".photo-treat", ".flash-value", ".bg-gradient-brand", "@keyframes flash-bg", "--color-veu-foto", "--color-realce", "--gradient-brand"]) {
+    assert.ok(!css.includes(nome), `${nome} continua no globals.css`);
+  }
+  const usos = fontes(RAIZ).filter((p) => /(?<![\w-])(photo-treat|flash-value|bg-gradient-brand|veu-foto|gradient-brand)(?![\w-])/.test(fonteSemComentarios(readFileSync(p, "utf8"))));
   assert.deepEqual(usos, []);
 });
