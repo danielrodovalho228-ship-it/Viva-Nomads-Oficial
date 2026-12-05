@@ -21,7 +21,8 @@ import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 const pagina = fonteSemComentarios(readFileSync(new URL("../../app/(public)/para-proprietarios/page.tsx", import.meta.url), "utf8"));
 const comparativo = fonteSemComentarios(readFileSync(new URL("../../components/precos/comparativo-precos.tsx", import.meta.url), "utf8"));
 const blocos = pagina.slice(pagina.indexOf('data-testid="proprietarios-blocos-mockup"'), pagina.indexOf('data-testid="proprietarios-quanto-paga"'));
-const cartoes = pagina.slice(pagina.indexOf("const CARTOES_VALOR"), pagina.indexOf("];", pagina.indexOf("const CARTOES_VALOR")));
+const componenteCartoes = fonteSemComentarios(readFileSync(new URL("../../components/institucional/cartoes-valor-proprietarios.tsx", import.meta.url), "utf8"));
+const cartoes = componenteCartoes.slice(componenteCartoes.indexOf("export const CARTOES_VALOR"), componenteCartoes.indexOf("];", componenteCartoes.indexOf("export const CARTOES_VALOR")));
 const elemento = (testid: string) => {
   const i = pagina.indexOf(`data-testid="${testid}"`);
   assert.ok(i > 0, `falta ${testid}`);
@@ -29,21 +30,24 @@ const elemento = (testid: string) => {
 };
 
 test("a fileira de 4 cartões de valor, na ordem: os 3 do mockup e o Endereço protegido (sem o cartão da identidade)", () => {
-  assert.ok(blocos.includes("{CARTOES_VALOR.map("), "a fileira usa a lista CARTOES_VALOR");
-  assert.match(elemento("proprietarios-cartoes-valor"), /className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"/);
-  const lista = [...cartoes.matchAll(/titulo: "([^"]+)", texto: "([^"]+)"/g)].map((m) => [m[1], m[2]]);
+  // A fileira vive no componente CartoesValorProprietarios (o que ele MOSTRA é provado em
+  // src/components/institucional/h17-proprietarios.render.test.ts).
+  assert.match(blocos, /<CartoesValorProprietarios \/>/);
+  assert.match(componenteCartoes, /<ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="proprietarios-cartoes-valor">/);
+  const lista = [...cartoes.matchAll(/titulo: "([^"]+)",\s*texto:\s*"([^"]+)"/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(lista, [
     ["Pedidos de moradia da sua cidade chegam até você", "Receba solicitações compatíveis perto do seu imóvel"],
     ["Contrato digital e recibos automáticos", "Assine e envie tudo digitalmente, sem burocracia"],
     ["Você recebe direto, sem a Viva segurar o pagamento", "Transferência direto para sua conta, de forma segura"],
-    // A frase aprovada pelo coordenador (05/12): segue o comportamento real (liberado após o aceite da candidatura).
-    ["Endereço protegido", "O endereço exato só aparece depois que a candidatura é aceita."],
+    // A frase decidida pelo coordenador (05/12, lida no código): pedir visita não exige candidatura; o endereço exato
+    // aparece com a candidatura aceita ou com uma visita presencial confirmada.
+    ["Endereço protegido", "O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial."],
   ]);
   assert.equal((cartoes.match(/titulo: "/g) ?? []).length, 4, "quatro cartões, todos com texto");
   // O corte do coordenador (04/12) mantém-se: nada de identidade nem de "em breve" na fileira.
   assert.doesNotMatch(cartoes, /identidade|em breve|Perfil validado/i);
   // A porta do E718 segue no cartão dos pedidos (ligação de texto, sem botão cheio).
-  assert.match(blocos, /href="\/dashboard\/pedidos-cidade"[^>]*data-testid="proprietarios-ver-pedidos"/);
+  assert.match(componenteCartoes, /href="\/dashboard\/pedidos-cidade"[\s\S]*?data-testid="proprietarios-ver-pedidos"/);
 });
 
 test('"Publicamos para você" é uma faixa cinzenta sem borda, com uma foto de imóvel mobiliado (sem fotógrafo)', () => {
@@ -52,13 +56,13 @@ test('"Publicamos para você" é uma faixa cinzenta sem borda, com uma foto de i
   assert.doesNotMatch(faixa, /\bborder\b|border-line/);
   const i = pagina.indexOf('data-testid="proprietarios-publicamos"');
   const bloco = pagina.slice(i, pagina.indexOf('data-testid="proprietarios-simulador"'));
-  assert.match(bloco, /<BrandImage\s+src="\/images\/imoveis\/placeholder-imovel-sala\.webp"/);
+  // A foto só se desenha no computador (no celular não há <img> — provado no teste de renderização e na t2279).
+  assert.match(bloco, /<FotoSoNoComputador\s+src="\/images\/imoveis\/placeholder-imovel-sala\.webp"/);
   assert.doesNotMatch(bloco, /fot[oó]graf|c[aâ]mera|profission/i);
 });
 
 test("os três blocos seguidos têm tratamentos diferentes (cartões com borda · faixa cinzenta sem borda · faixa verde)", () => {
-  const cartao = blocos.slice(blocos.indexOf("{CARTOES_VALOR.map("), blocos.indexOf('data-testid="proprietarios-publicamos"'));
-  assert.match(cartao, /<li key=\{c\.id\} className="[^"]*rounded-xl border border-line bg-white[^"]*"/);
+  assert.match(componenteCartoes, /<li\s+key=\{c\.id\}\s+className="[^"]*rounded-xl border border-line bg-white[^"]*"/);
   assert.match(elemento("proprietarios-simulador"), /bg-forest/);
   assert.doesNotMatch(blocos, /rounded-xl border border-line bg-white p-6 sm:flex-row/, "a caixa larga antiga dos pedidos voltou");
 });

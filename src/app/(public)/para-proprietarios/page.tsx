@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { DESTINO_PEDIR_AJUDA } from "@/lib/anuncio/pedir-ajuda";
 import Link from "next/link";
-import { Check, ArrowRight, MapPin, MapPinned, FileText, Landmark, type LucideIcon } from "lucide-react";
+import { Check, ArrowRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { BrandImage } from "@/components/brand-image";
 import { BannerTopo } from "@/components/institucional/banner-topo";
 import { FotoCartao } from "@/components/institucional/foto-cartao";
+import { CartoesValorProprietarios } from "@/components/institucional/cartoes-valor-proprietarios";
+import { FotoSoNoComputador } from "@/components/institucional/foto-so-no-computador";
 import { cartaoSecao } from "@/lib/cartoes-secao";
 import { CAUCAO_FRASE, CAUCAO_REGRA_PUBLICA } from "@/lib/faixas";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
@@ -24,19 +26,6 @@ import { AVISO_APROVACAO, PUBLICAMOS_PARA_VOCE_TEXTO } from "@/lib/ajuda-publica
 // E805/078: a escada inteira e a linha das carteiras vêm da fonte única (FRASE_ESCADA_TAXAS).
 const TAXA_MAIOR = TAXA_MAIOR_TEXTO;
 
-/*
-  H17 (decisão do Gerente, 05/12, seguindo o mockup publico-proprietarios de 24/10): a fileira de 4 cartões de valor, com os
-  textos do mockup. O cartão da identidade do mockup não entra (o coordenador manteve o corte de 04/12: nada de promessa
-  de verificação); o quarto é "Endereço protegido", com a frase aprovada pelo coordenador, que segue o comportamento real
-  (o endereço exato é liberado após o aceite da candidatura, como no cartão do preço e no mapa). O dos
-  pedidos mantém a porta do E718 (/dashboard/pedidos-cidade).
-*/
-const CARTOES_VALOR: { id: string; icone: LucideIcon; titulo: string; texto?: string }[] = [
-  { id: "pedidos", icone: MapPin, titulo: "Pedidos de moradia da sua cidade chegam até você", texto: "Receba solicitações compatíveis perto do seu imóvel" },
-  { id: "contrato", icone: FileText, titulo: "Contrato digital e recibos automáticos", texto: "Assine e envie tudo digitalmente, sem burocracia" },
-  { id: "recebe", icone: Landmark, titulo: "Você recebe direto, sem a Viva segurar o pagamento", texto: "Transferência direto para sua conta, de forma segura" },
-  { id: "endereco", icone: MapPinned, titulo: "Endereço protegido", texto: "O endereço exato só aparece depois que a candidatura é aceita." },
-];
 
 export const metadata: Metadata = {
   alternates: { canonical: "/para-proprietarios" },
@@ -108,27 +97,7 @@ export default function ForLandlordsPage() {
         {/* H17 (auditoria Hallmark, 05/12): três tratamentos diferentes, como no mockup — cartões pequenos com borda, faixa
             cinzenta sem borda com foto, faixa verde — em vez de 4 caixas largas iguais. */}
         <div className="flex flex-col gap-4">
-          <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="proprietarios-cartoes-valor">
-            {CARTOES_VALOR.map((c) => {
-              const Icone = c.icone;
-              return (
-                <li key={c.id} className="flex gap-4 rounded-xl border border-line bg-white p-6 sm:flex-col" data-testid={`proprietarios-valor-${c.id}`}>
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sage-100 text-forest">
-                    <Icone className="h-5 w-5" aria-hidden />
-                  </span>
-                  <div className="flex flex-1 flex-col">
-                    <h2 className="font-title text-lg font-semibold text-forest">{c.titulo}</h2>
-                    {c.texto && <p className="mt-1 text-base text-muted">{c.texto}</p>}
-                    {c.id === "pedidos" && (
-                      <Link href="/dashboard/pedidos-cidade" className="alvo-toque mt-auto inline-flex items-center gap-1 pt-3 font-medium text-forest underline-offset-2 hover:underline" data-testid="proprietarios-ver-pedidos">
-                        Ver pedidos da cidade <ArrowRight className="h-4 w-4" aria-hidden />
-                      </Link>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+          <CartoesValorProprietarios />
 
           <div className="flex flex-col overflow-hidden rounded-xl bg-surface-2 md:flex-row md:items-stretch" data-testid="proprietarios-publicamos">
             <div className="flex-1 p-6 md:p-8">
@@ -144,15 +113,13 @@ export default function ForLandlordsPage() {
             </div>
             {/* H17: foto de imóvel mobiliado da biblioteca (nada de fotógrafo: o E718 tirou a promessa de fotos profissionais).
                 No celular fica sem foto, como no mockup. */}
-            <div className="relative hidden md:block md:w-2/5" data-testid="proprietarios-publicamos-foto">
-              <BrandImage
-                src="/images/imoveis/placeholder-imovel-sala.webp"
-                alt="Sala de um imóvel mobiliado, com sofá, cozinha aberta e um canto de trabalho"
-                rounded="rounded-none"
-                sizes="(max-width: 768px) 0px, 40vw"
-                className="h-full min-h-56 w-full"
-              />
-            </div>
+            <FotoSoNoComputador
+              src="/images/imoveis/placeholder-imovel-sala.webp"
+              alt="Sala de um imóvel mobiliado, com sofá, cozinha aberta e um canto de trabalho"
+              sizes="40vw"
+              className="relative hidden md:block md:w-2/5"
+              testid="proprietarios-publicamos-foto"
+            />
           </div>
 
           <div className="flex flex-col gap-4 rounded-xl bg-forest p-6 text-white sm:flex-row sm:items-center sm:justify-between" data-testid="proprietarios-simulador">
