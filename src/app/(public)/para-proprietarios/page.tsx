@@ -55,8 +55,9 @@ export default function ForLandlordsPage() {
         subtitulo={
           <>
             <p className="max-sm:text-base">
-              {/* Corte de textos (coordenador, 04/12): 42 → 19 palavras; os custos transferíveis têm o bloco próprio abaixo. */}
-              Estadias de 30 a 180 dias, com contrato digital e a negociação registrada na plataforma. Menos meses com o imóvel parado.
+              Locação mobiliada de média duração (30 a 180 dias), com contrato formal e a
+              negociação registrada na plataforma. Menos entra-e-sai, menos meses com o imóvel parado e com água, luz,
+              condomínio e IPTU que podem ser transferidos ao morador conforme o contrato.
             </p>
           </>
         }
@@ -150,7 +151,7 @@ export default function ForLandlordsPage() {
           <h2 className="text-center font-title text-2xl font-semibold text-ink">Do anúncio às chaves, em 3 passos</h2>
           <ol className="mt-12 grid gap-6 md:grid-cols-3">
             {[
-              { foto: "/images/unicas/prop-passo-anuncie.webp", alt: "Proprietário fotografando a sala para o anúncio", t: "Anuncie de graça", d: "Fotos, valor e regras da casa. A qualificação ajuda a ganhar o selo Pronto para Morar." },
+              { foto: "/images/unicas/prop-passo-anuncie.webp", alt: "Proprietário fotografando a sala para o anúncio", t: "Anuncie de graça", d: "Fotos, valor e regras da casa. Você pode oferecer limpezas durante a estadia, com quantidade e valor por mês. A qualificação ajuda a ganhar o selo Pronto para Morar." },
               { foto: "/images/unicas/prop-passo-converse.webp", alt: "Conversa com o morador pelo celular", t: "Converse e escolha", d: "Os interessados falam com você pela plataforma; telefone e e-mail nunca são trocados." },
               { foto: "/images/unicas/prop-passo-feche.webp", alt: "Entrega das chaves ao morador", t: "Feche com contrato", d: `Contrato digital de 30 a 180 dias, caução de ${REGRA_CAUCAO} e o valor mensal direto na sua conta.` },
             ].map((p, i) => (
@@ -173,12 +174,16 @@ export default function ForLandlordsPage() {
           <h2 className="font-title text-2xl font-semibold text-ink">
             Como o modelo de média duração reduz seus custos
           </h2>
+          <p className="mt-4 text-lg text-muted">
+            A locação mobiliada de média duração reduz os maiores custos da locação de
+            curta duração.
+          </p>
         </div>
         <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
           <Benefit id="custos" title="Custos que podem ser transferidos" text="Água, luz, condomínio e IPTU podem ser do morador durante a estadia, conforme o contrato." />
           <Benefit id="ocupacao" title="Menos imóvel parado" text="Um morador por uma estadia inteira, inclusive nos meses fracos do turismo." />
           <Benefit id="contrato" title="Contrato com validade jurídica" text="Contrato de 30 a 180 dias gerado e assinado digitalmente, com validade jurídica." />
-          <Benefit id="caucao" title="Caução" text={`Caução documentada. ${CAUCAO_FRASE} ${CAUCAO_REGRA_PUBLICA} A plataforma organiza e documenta; não é a garantidora.`} />
+          <Benefit id="caucao" title="Caução" text={`Caução documentada. ${CAUCAO_FRASE} ${CAUCAO_REGRA_PUBLICA} Outras modalidades de garantia locatícia: em breve. A plataforma organiza e documenta; não é a garantidora.`} />
         </div>
       </section>
 
@@ -199,6 +204,8 @@ export default function ForLandlordsPage() {
               {[
                 "Checklist de qualificação que ajuda a declarar a regularidade da locação.",
                 "Selo Pronto para Morar para seu anúncio se destacar na busca.",
+                "Verificação de identidade do morador — em breve.",
+                "Contrato de 30 a 180 dias gerado e assinado digitalmente, com validade jurídica.",
                 "Pagamento mensal direto na sua conta.",
               ].map((item) => (
                 <li key={item} className="flex items-start gap-3">
