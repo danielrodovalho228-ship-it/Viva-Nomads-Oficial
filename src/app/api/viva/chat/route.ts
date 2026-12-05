@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
 import { vivaAtiva } from "@/lib/atendimento/viva-servidor";
+import { ehAppNoServidor } from "@/lib/modo-app-servidor";
 import { aceitaEsforco, aceitaReserva, modeloViva } from "@/lib/atendimento/viva-custo";
 import { CHAT_LIMITES, responderChatViva, type MsgChat } from "@/lib/atendimento/viva-chat";
 import { DIA, HORA, ipHash, situacaoLimite } from "@/lib/limites";
@@ -38,6 +39,8 @@ export async function POST(request: Request) {
   const r = await responderChatViva(
     {
       ativa: vivaAtiva(),
+      // ORDEM-DUET-1966: no aplicativo, sem planos nem carteiras (a regra única do modo app).
+      app: await ehAppNoServidor(),
       async limite() {
         const porIp = await situacaoLimite(`viva-chat:ip:${ip}`, CHAT_LIMITES.porIpHora, HORA);
         if (porIp !== "ok") return porIp;

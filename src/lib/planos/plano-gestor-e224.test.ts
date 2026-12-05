@@ -44,7 +44,9 @@ test("a tela do proprietário não promete checkout: sem botão, sem link, sem '
   // 078 (Daniel, 16/11/2026): antes /getGestorElegibilidade\(\)/ e /textoElegibilidadeGestor\(e\)/ — a tela lê a taxa da conta e, sem
   // leitura, mostra só a frase da escada (nunca um número solto).
   assert.match(comp, /getTaxaDaConta\(\)/);
-  assert.match(comp, /\{t === undefined \? "Carregando…" : t \? textoTaxaNaConta\(t\) : FRASE_ESCADA_TAXAS\}/);
+  // E1340 (ORDEM-DUET-1962): antes /\{t === undefined \? "Carregando…" : t \? textoTaxaNaConta\(t\) : FRASE_ESCADA_TAXAS\}/ — o mesmo
+  // texto sai agora de textoDoPlanoNaConta, pelo modo (no aplicativo, sem a linha das carteiras); espera também o modo.
+  assert.match(comp, /\{t === undefined \|\| app === null \? "Carregando…" : textoDoPlanoNaConta\(t, app\)\}/);
   assert.doesNotMatch(comp, /getGestorElegibilidade|textoElegibilidadeGestor|data-elegivel/);
   assert.match(comp, /data-testid="conta-plano-gestor-texto" data-taxa=\{t \? String\(t\.taxa\) : undefined\} data-origem=\{t\?\.origem\}/);
   assert.doesNotMatch(comp, /<Button|<ButtonLink|<Link|<a |href=|Assinar|checkout/);

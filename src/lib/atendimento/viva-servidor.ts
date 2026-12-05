@@ -470,6 +470,8 @@ export async function rodarViva(chamadoId: string): Promise<void> {
         temContratoAtivo,
         iaDisponivel: true,
         agora,
+        // ORDEM-DUET-1966: o chamado aberto no aplicativo (canal "app", pela regra única) é atendido sem planos.
+        app: c.canal === "app",
       },
       chamarClaude(),
       ferramentasReais(admin, c, agora)
