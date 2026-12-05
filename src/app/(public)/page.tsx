@@ -137,7 +137,7 @@ export default async function HomePage() {
                     />
                   </div>
                   {/* H8 (decisão do Daniel, 05/12): sem os números decorativos "01"–"04"; o texto fica com a coluna deles. */}
-                  <div className="sm:col-span-9 sm:[direction:ltr]">
+                  <div className="sm:col-span-9 sm:pl-24 sm:[direction:ltr]">
                     <div className="flex flex-wrap items-center gap-3">
                       <h3 className="font-title text-xl font-semibold text-ink">{p.title}</h3>
                       <span className="rounded-full bg-surface-2 px-2 py-1 text-xs font-semibold text-ink">
