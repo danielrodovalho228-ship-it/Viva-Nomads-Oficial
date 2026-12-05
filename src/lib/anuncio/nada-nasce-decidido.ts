@@ -161,12 +161,19 @@ export function recusaDasRespostas(i: {
   availableFrom?: string | null;
   utilitiesMode?: string | null;
   utilitiesEstimate?: number | null;
+  /**
+   * ORDEM-DUET-1881: o draft_data da linha quando ela é rascunho (null no anúncio novo). O passo a passo guarda as
+   * respostas só ali; o editor e a prontidão leem-nas de lá (respostasDoRascunho). Uma resposta conta se o pedido OU o
+   * rascunho a derem: o pedido do assistente pode chegar antes do autosave (2 s), e o editor manda as colunas.
+   */
+  rascunho?: Record<string, unknown> | null;
 }): string | null {
   if (i.jaPublicado) return null;
+  const r = i.rascunho ? respostasDoRascunho(i.rascunho) : null;
   const faltas: string[] = [];
-  if (!operacaoValida(i.ownershipType)) faltas.push(ROTULO_FALTA_OPERACAO);
-  if (modoDisponibilidade(i.availableFrom, "9999-12-31") === "") faltas.push(ROTULO_FALTA_DISPONIBILIDADE);
+  if (!operacaoValida(i.ownershipType) && !r?.operacaoRespondida) faltas.push(ROTULO_FALTA_OPERACAO);
+  if (modoDisponibilidade(i.availableFrom, "9999-12-31") === "" && !r?.disponibilidadeOk) faltas.push(ROTULO_FALTA_DISPONIBILIDADE);
   const consumoRespondido = i.utilitiesMode === "real" || (i.utilitiesMode === "fixed" && (Number(i.utilitiesEstimate) || 0) > 0);
-  if (!consumoRespondido) faltas.push(ROTULO_FALTA_CONSUMO);
+  if (!consumoRespondido && !r?.consumoOk) faltas.push(ROTULO_FALTA_CONSUMO);
   return faltas.length ? `Ainda falta para publicar: ${faltas.join("; ")}.` : null;
 }

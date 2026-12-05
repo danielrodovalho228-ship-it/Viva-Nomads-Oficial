@@ -475,12 +475,21 @@ async function qualificacaoDoImovel(
   return estadoDocumentos((data ?? []) as LinhaQualificacaoDoc[]);
 }
 
-/** E593: o CEP válido do rascunho (draft_data.cep), lido pelo servidor antes de publicar; null se não houver. */
-async function cepDoRascunhoDoImovel(id: string): Promise<string | null> {
+/**
+ * O draft_data da PRÓPRIA linha, lido pelo servidor (updateProperty já conferiu o dono); nunca vai à resposta. Serve o
+ * CEP do rascunho (E593) e as respostas do passo a passo à barreira da publicação (ORDEM-DUET-1881). null se não houver.
+ */
+async function draftDataDoImovel(id: string): Promise<Record<string, unknown> | null> {
   const admin = createAdminClient();
   if (!admin) return null;
-  const { data } = await admin.from("properties").select("draft_data").eq("id", id).maybeSingle(); // consistency-ignore: E593 — só o servidor lê o CEP do PRÓPRIO rascunho (updateProperty já conferiu o dono); nunca vai à resposta
-  const d = ((data as { draft_data: Record<string, unknown> | null } | null)?.draft_data ?? {}) as Record<string, unknown>;
+  const { data } = await admin.from("properties").select("draft_data").eq("id", id).maybeSingle(); // consistency-ignore: E593 — só o servidor lê o PRÓPRIO rascunho (updateProperty já conferiu o dono); nunca vai à resposta
+  const d = (data as { draft_data: unknown } | null)?.draft_data;
+  return d && typeof d === "object" ? (d as Record<string, unknown>) : null;
+}
+
+/** E593: o CEP válido do rascunho (draft_data.cep), lido pelo servidor antes de publicar; null se não houver. */
+async function cepDoRascunhoDoImovel(id: string): Promise<string | null> {
+  const d = (await draftDataDoImovel(id)) ?? {};
   return cepValido(typeof d.cep === "string" ? d.cep : null);
 }
 
@@ -1369,13 +1378,15 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
       if (fechada) return { ok: false, id, error: `${fechada} Suas alterações foram salvas como rascunho.` };
     }
     // E1322: o anúncio que nunca foi publicado só publica com as respostas explícitas; o publicado (ativo ou pausado)
-    // conta as colunas como resposta.
+    // conta as colunas como resposta. ORDEM-DUET-1881: no rascunho, as respostas do draft_data contam (o passo a passo
+    // só as grava ali, e o editor e a prontidão leem-nas de lá) — ecrã e servidor julgam os mesmos dados.
     const semRespostas = recusaDasRespostas({
       jaPublicado: jaFoiPublicado(antes),
       ownershipType: input.ownershipType,
       availableFrom: input.availableFrom,
       utilitiesMode: input.utilitiesMode,
       utilitiesEstimate: input.utilitiesEstimate,
+      rascunho: antes?.status === "draft" ? await draftDataDoImovel(id) : null,
     });
     if (semRespostas) return { ok: false, id, error: `${semRespostas} Suas alterações foram salvas.` };
     const falta = await faltaParaPublicar(supabase, user.id, id);
