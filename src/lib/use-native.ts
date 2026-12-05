@@ -21,7 +21,7 @@ export function useIsNative(): boolean {
  * Quem só pode desenhar algo depois de saber se é o aplicativo (os botões sociais) usa este.
  */
 export function useModoApp(): boolean | null {
-  const [modo, setModo] = useState<boolean | null>(null);
+  const [modo, setModo] = useState<boolean | null>(true);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setModo(document.documentElement.getAttribute("data-app") === "1");
