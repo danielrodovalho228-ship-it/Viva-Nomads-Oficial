@@ -104,6 +104,14 @@ test("V4: o cliente do servidor (lib/supabase/server.ts) aplica sessaoVencida e,
   assert.match(f, /from "@\/lib\/auth\/sessao-vencida"/);
   assert.match(f, /from "@\/lib\/auth\/sessao-do-cookie"/);
   assert.match(f, /sessaoVencida\(claims, usuario, Date\.now\(\)\)/, "a mesma função, com a hora do pedido");
+  // A decisão, à letra: só a sessão NÃO vencida devolve o cliente com a sessão; o resto do corpo é o caminho do visitante.
+  const corpoCliente = f.slice(f.indexOf("export async function createClient"));
+  const decisao = "  if (!sessaoVencida(claims, usuario, Date.now())) return cliente;\n";
+  assert.equal(corpoCliente.split(decisao).length, 2, "a decisão aparece uma vez, sem condição a mais");
+  const depois = corpoCliente.slice(corpoCliente.indexOf(decisao) + decisao.length);
+  assert.doesNotMatch(depois, /return cliente;/, "depois da decisão não há volta ao cliente com sessão");
+  assert.match(depois, /^[\s\S]*return clienteCom\(url, key, cookieStore, \(\) => cookiesDoVisitante\(cookieStore\.getAll\(\)\)\);\n\}\s*$/, "termina no cliente de visitante");
+  assert.equal((corpoCliente.match(/return cliente;/g) ?? []).length, 3, "só as três saídas com sessão: sem cookie, Auth sem usuário, não vencida");
   assert.match(f, /cookiesDoVisitante\(cookieStore\.getAll\(\)\)/, "o cliente vencido lê os cookies SEM os da sessão");
   assert.match(f, /cookieStore\.delete\(/, "tenta tirar os cookies da sessão da resposta (ação/rota)");
   assert.match(f, /ancoraDaSessao\(claims, null\)\.fonte !== "amr"/, "só vai ao Auth buscar a reserva quando falta o amr");
