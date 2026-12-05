@@ -851,11 +851,13 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
                 {/* Destino do dinheiro — nunca a plataforma. */}
                 <p className="flex items-start gap-2 text-muted">
                   <Lock className="mt-1 h-3.5 w-3.5 shrink-0" />
-                  O depósito vai para uma <strong>conta poupança</strong>, como manda o art. 38, §2º
-                  da Lei 8.245/91 — a plataforma não tem acesso — e é devolvido ao fim, com
-                  os rendimentos a favor do morador.{" "}
-                  A plataforma registra e documenta — <strong>nunca recebe nem retém o valor</strong>.
-                  O morador anexa o comprovante e o status fica “caução comprovada”.
+                  <span>
+                    O depósito vai para uma <strong>conta poupança</strong>, como manda o art. 38, §2º
+                    da Lei 8.245/91 — a plataforma não tem acesso — e é devolvido ao fim, com
+                    os rendimentos a favor do morador.{" "}
+                    A plataforma registra e documenta — <strong>nunca recebe nem retém o valor</strong>.
+                    O morador anexa o comprovante e o status fica “caução comprovada”.
+                  </span>
                 </p>
               </div>
             )}
