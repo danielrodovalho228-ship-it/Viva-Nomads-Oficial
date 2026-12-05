@@ -158,7 +158,7 @@ export function jaFoiPublicado(antes: { status: string | null } | null | undefin
 export function chavesDeRespostaDoRascunho(d: Record<string, unknown> | null): Record<string, unknown> | null {
   if (!d) return null;
   const chaves = ["ownershipType", "operacaoRespondida", "subleaseAuthorized", "availableFrom", "utilitiesMode", "utilitiesEstimate", "modoConsumoRespondido", "monthlyPrice", "sugeridos"];
-  return Object.fromEntries(chaves.filter((k) => k in d).map((k) => [k, d[k]]));
+  return { ...d };
 }
 
 /** As respostas que a barreira julga, na ordem em que a recusa as lista. */
