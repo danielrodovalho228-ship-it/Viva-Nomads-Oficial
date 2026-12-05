@@ -57,3 +57,26 @@ test("P5 as linhas antigas continuam nomeadas na área do dono", () => {
   const l = linhasCaucaoPorBloco([{ id: "c1", propertyTitle: "Apto", blocos, pagamentos, caucao: estadoCaucao({ blocos, pagamentos }) }]);
   assert.equal(l[0].forma, "Pré-autorização no cartão");
 });
+
+test("P6 código morto sai: a biblioteca da caução não guarda parcelas nem o destino do parcelado (ORDEM-DUET-1879, 3)", () => {
+  const c = ler("src/lib/caucao.ts");
+  for (const morto of ["FormaPagamentoCaucao", "DestinoValor", "MAX_PARCELAS", "valorParcela", "destinoValor", "parcelado", "emissor"]) {
+    assert.ok(!c.includes(morto), `caucao.ts ainda tem: ${morto}`);
+  }
+  // Ninguém no código os importa ou nomeia.
+  const fontes: string[] = [];
+  const andar = (d: string) => {
+    for (const e of readdirSync(join(process.cwd(), d), { withFileTypes: true })) {
+      const p = `${d}/${e.name}`;
+      if (e.isDirectory()) andar(p);
+      else if (/\.(ts|tsx)$/.test(e.name) && p !== "src/lib/e1322-fechamento-sem-parcelado.test.ts") fontes.push(p);
+    }
+  };
+  andar("src");
+  for (const p of fontes) {
+    const f = ler(p);
+    for (const morto of ["FormaPagamentoCaucao", "DestinoValor", "MAX_PARCELAS", "valorParcela", "destinoValor"]) {
+      assert.ok(!f.includes(morto), `${p} ainda nomeia: ${morto}`);
+    }
+  }
+});
