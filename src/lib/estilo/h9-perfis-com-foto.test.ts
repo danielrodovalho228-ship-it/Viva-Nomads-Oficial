@@ -5,6 +5,7 @@
   Fora do âmbito, por decisão do Gerente (05/12, Ec2): a ofuscação deliberada (por exemplo, o endereço da imagem partido
   em dois textos concatenados numa constante). A trava guarda contra o defeito voltar por descuido (ícone no quadrado,
   imagem por endereço, emoji), não contra quem esconde de propósito; isso é matéria de revisão de código.
+  Pela mesma razão fica fora (Ed1) o emoji calculado a partir do número do carácter (String.fromCodePoint e afins).
   Roda: node --test src/lib/estilo/h9-perfis-com-foto.test.ts
 */
 import { test } from "node:test";
@@ -17,6 +18,14 @@ const i = pagina.indexOf("{PERSONAS.map(");
 const bloco = pagina.slice(i, pagina.indexOf("</section>", i));
 
 /** O texto com os escapes de carácter avaliados (JS: \u{…}, \uXXXX, \xXX; HTML: &#x…; e &#…;), para o emoji em escape aparecer. */
+/*
+  Os caracteres que fazem de ícone: o emoji (Extended_Pictographic) e, por decisão do Gerente (05/12, Ed5), os
+  decorativos da mesma família — estrelas e enfeites (★ ☆ ✦ ✧ ✩–✰ ⋆ ⁂ ※ ❖ ❦ ❧ ☙ ⁕ ⸙…): os blocos Símbolos diversos
+  (U+2600–26FF), Dingbats (U+2700–27BF), Formas geométricas (U+25A0–25FF), Símbolos e setas diversos (U+2B00–2BFF), e os
+  avulsos ⋆ (22C6), ⁂ (2042), ⁑ (2051), ⁕ (2055), ※ (203B), ⸙ (2E19).
+*/
+const CARACTER_DE_ICONE = /[\p{Extended_Pictographic}\u2600-\u27BF\u25A0-\u25FF\u2B00-\u2BFF\u22C6\u2042\u2051\u2055\u203B\u2E19]/u;
+
 function comEscapesAvaliados(t: string): string {
   return t
     .replace(/\\u\{([0-9a-f]+)\}/gi, (_, h) => String.fromCodePoint(parseInt(h, 16)))
@@ -51,7 +60,7 @@ test("qualquer ícone fica proibido nos cartões de perfil: a foto é a única i
   assert.doesNotMatch(bloco, /<(svg|img|picture|use|path|i|object|embed|image|iframe|style)\b/);
   assert.doesNotMatch(bloco, /icon/i);
   // Re-mordida (05/12, Ec8): o emoji também em escape (\u{1F3E0}, \uD83C\uDFE0, \x…, &#x1F3E0;, &#127968;) cai.
-  assert.doesNotMatch(comEscapesAvaliados(bloco), /\p{Extended_Pictographic}/u);
+  assert.doesNotMatch(comEscapesAvaliados(bloco), CARACTER_DE_ICONE);
   // Re-mordida (05/12, Ec6/Ec7): nenhum atributo de origem, de capa ou de dados no bloco além do src da foto (BrandImage):
   // apanha o campo de formulário do tipo imagem (<input type="image" src>), o vídeo com capa (poster), o object (data).
   const semAFoto = bloco.replace(/<BrandImage\b[^>]*?\/>/g, "");
@@ -139,6 +148,9 @@ function origemDeIcone(nome: string, src: string, url: URL, vistos: Set<string>,
   if (usaIcone) return `${nome} usa o ícone ${usaIcone}`;
   if (/\b(LucideIcon|IconType|SVGProps|createElement|cloneElement)\b|<[A-Z][\w.]*|<svg\b/.test(dec.slice(dec.indexOf(nome) + nome.length))) return `${nome} desenha um componente/ícone`;
   if (IMAGEM_POR_ENDERECO.test(dec.slice(dec.indexOf(nome) + nome.length))) return `${nome} guarda uma imagem por endereço (url(…))`;
+  // Re-mordida (05/12, Ed3): o emoji (e os decorativos) guardado numa constante ou num mapa, com os escapes avaliados.
+  const car = CARACTER_DE_ICONE.exec(comEscapesAvaliados(dec.slice(dec.indexOf(nome) + nome.length)));
+  if (car) return `${nome} guarda um carácter de ícone (${car[0]})`;
   for (const id of identificadores(dec.slice(dec.indexOf(nome) + nome.length))) {
     if (id === nome) continue;
     const r = origemDeIcone(id, src, url, vistos, prof + 1);
