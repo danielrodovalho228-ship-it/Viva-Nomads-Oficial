@@ -28,7 +28,7 @@ test("G1 a janela do que se pede já: a anterior, a visível e as duas seguintes
   assert.deepEqual(fotosParaCarregarJa(0, 1), [0]);
   assert.deepEqual(fotosParaCarregarJa(0, 0), []);
   assert.deepEqual(fotosParaCarregarJa(-3, 5), [0, 1, 2], "um índice fora (scroll elástico) não abre a janela fora da lista");
-  assert.deepEqual(fotosParaCarregarJa(12, 5), [4], "nem do outro lado");
+  assert.deepEqual(fotosParaCarregarJa(12, 5), [3, 4], "nem do outro lado (a ativa fica na última)");
 });
 
 test("G2 a BrandImage aceita carregarJa: loading eager SEM prioridade alta (a alta fica só para a capa)", () => {
