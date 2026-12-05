@@ -50,11 +50,8 @@ export default function ForLandlordsPage() {
         foto="/media/hero-proprietarios.webp"
         alt="Proprietária segurando as chaves em uma sala mobiliada e iluminada"
         eyebrow="Para proprietários"
-        titulo={
-          <>
-            Seu imóvel mobiliado ocupado por <span className="text-green-300">meses</span>, com contrato
-          </>
-        }
+        // H7 (decisão do Daniel, 05/12): o título fica de uma só cor — sem o destaque verde-lima na palavra "meses".
+        titulo={<>Seu imóvel mobiliado ocupado por meses, com contrato</>}
         subtitulo={
           <>
             <p className="max-sm:text-base">
