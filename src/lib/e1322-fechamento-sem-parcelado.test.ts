@@ -338,3 +338,196 @@ test("P8 o texto da regra dos blocos já não diz que a caução 'cabe no cartã
     assert.ok(t.includes("(a tabela mostra quanto): vai para a poupança da caução. A plataforma nunca recebe."), t);
   }
 });
+
+// ── ORDEM-DUET-1959 (delta 5): D15, D8b e D10 ─────────────────────────────────────────────────────────────────────
+
+test("P11 (D15) 'quanto o morador paga' tem um ramo só e diz o mesmo para todos os valores, também os que disparariam outro ramo", async () => {
+  const { default: ts } = await import("typescript");
+  const f = "src/lib/fechamento-caucao-texto.ts";
+  const sf = ts.createSourceFile(f, ler(f), ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  let corpo: import("typescript").Node | undefined;
+  const achar = (n: import("typescript").Node) => {
+    if (ts.isVariableDeclaration(n) && n.name.getText() === "quantoOMoradorPaga" && n.initializer && ts.isArrowFunction(n.initializer)) corpo = n.initializer.body;
+    ts.forEachChild(n, achar);
+  };
+  achar(sf);
+  assert.ok(corpo, "quantoOMoradorPaga é uma arrow function");
+  // Um ramo só: o corpo é UM template, com as três partes aprovadas e nada que decida (sem ?:, if, &&, ||, ??, switch, chamadas a outras funções).
+  assert.ok(ts.isTemplateExpression(corpo!), "o corpo é um template, sem bloco nem ramos");
+  const partes = (corpo as import("typescript").TemplateExpression).templateSpans.map((s) => s.expression.getText().replace(/\s+/g, " "));
+  assert.deepEqual(partes, ["formatBRL(e.caucao)", "REGRA_CAUCAO", "formatBRL(e.valorMensal * REGRAS_CONTRATO.caucaoMaxAlugueis)"]);
+  const texto = corpo!.getText();
+  assert.doesNotMatch(texto, /\?|\bif\b|&&|\|\||\bswitch\b/, "nenhum ramo dentro do template");
+  // O formatBRL também não ramifica: é um só Intl.NumberFormat.
+  const utils = ler("src/lib/utils.ts");
+  const fmt = utils.slice(utils.indexOf("export function formatBRL("), utils.indexOf("\n}\n", utils.indexOf("export function formatBRL(")));
+  assert.doesNotMatch(fmt, /\?|\bif\b|&&|\|\||\bswitch\b/, "formatBRL sem ramos");
+
+  // E a prova executada, numa grelha com os valores das fronteiras (0, 1, 999, 1.000, 4.999, 5.000, 5.001, 10.000, 1 milhão)
+  // e com as frações: sempre a mesma frase, com os reais calculados à parte.
+  const { quantoOMoradorPaga } = await import("./fechamento-caucao-texto.ts");
+  const { REGRAS_CONTRATO } = await import("../config/planos.ts");
+  const brl = (v: number) => new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 }).format(v);
+  const valores = [0, 1, 500, 999, 1000, 1500, 2000, 3000, 4999, 4999.99, 5000, 5000.01, 5001, 6000, 7500, 10000, 15000, 50000, 1_000_000];
+  for (const caucao of valores) {
+    for (const valorMensal of valores) {
+      const t = quantoOMoradorPaga({ caucao, valorMensal }).replace(/\s/g, " ");
+      const esperado = `${brl(caucao)} depositados na entrada (50% do aluguel da estadia, no máximo 3 vezes o valor mensal, que são ${brl(valorMensal * REGRAS_CONTRATO.caucaoMaxAlugueis)})`.replace(/\s/g, " ");
+      assert.equal(t, esperado, `caução ${caucao}, aluguel ${valorMensal}`);
+      for (const [nome, re] of FAMILIA_DO_PARCELADO) assert.doesNotMatch(t.split(TETO_APROVADO).join(" "), re, `caução ${caucao}: ${nome}`);
+    }
+  }
+});
+
+/** Os textos de um nó de JSX com os componentes filhos ABERTOS: cada <Componente> (maiúscula) da área é procurado no
+ *  mesmo ficheiro e o JSX que devolve entra na lista, pela ordem. Um componente sem fonte no ficheiro entra como texto
+ *  "componente sem fonte: X" — e a lista do permitido falha. */
+async function lerJsxAbrindo(no: import("typescript").Node, sf: import("typescript").SourceFile, vistos = new Set<string>()) {
+  const { default: ts } = await import("typescript");
+  const textos: string[] = [];
+  const expressoes: string[] = [];
+  const atributos: string[] = [];
+  const classes: string[] = [];
+  const componentes: string[] = [];
+  const definicao = (nome: string): import("typescript").Node[] => {
+    const rets: import("typescript").Node[] = [];
+    const juntarReturns = (n: import("typescript").Node) => {
+      if (ts.isReturnStatement(n) && n.expression) rets.push(n.expression);
+      if (!ts.isFunctionLike(n) || n === alvo) ts.forEachChild(n, juntarReturns);
+    };
+    let alvo: import("typescript").Node | undefined;
+    const achar = (n: import("typescript").Node) => {
+      if (ts.isFunctionDeclaration(n) && n.name?.text === nome) alvo = n;
+      if (ts.isVariableDeclaration(n) && n.name.getText() === nome && n.initializer) alvo = n.initializer;
+      ts.forEachChild(n, achar);
+    };
+    achar(sf);
+    if (!alvo) return [];
+    if (ts.isArrowFunction(alvo) && !ts.isBlock(alvo.body)) return [alvo.body];
+    juntarReturns(alvo);
+    return rets;
+  };
+  const visitar = async (n: import("typescript").Node): Promise<void> => {
+    if (ts.isJsxText(n)) {
+      const t = n.getText().replace(/\s+/g, " ").trim();
+      if (t) textos.push(t);
+      return;
+    }
+    if (ts.isJsxAttribute(n)) {
+      atributos.push(n.name.getText());
+      if (n.name.getText() === "className" && n.initializer) classes.push(n.initializer.getText());
+      return;
+    }
+    if ((ts.isJsxOpeningElement(n) || ts.isJsxSelfClosingElement(n)) && /^[A-Z]/.test(n.tagName.getText())) {
+      const nome = n.tagName.getText();
+      componentes.push(nome);
+      // Os ícones (importados de lucide-react) desenham um SVG e não trazem texto; os seus atributos contam acima.
+      const icones = new Set(
+        sf.statements
+          .filter((st) => ts.isImportDeclaration(st) && (st.moduleSpecifier as import("typescript").StringLiteral).text === "lucide-react")
+          .flatMap((st) => {
+            const nb = (st as import("typescript").ImportDeclaration).importClause?.namedBindings;
+            return nb && ts.isNamedImports(nb) ? nb.elements.map((e) => e.name.text) : [];
+          }),
+      );
+      if (!vistos.has(nome) && !icones.has(nome)) {
+        vistos.add(nome);
+        const rets = definicao(nome);
+        if (!rets.length) textos.push(`componente sem fonte: ${nome}`);
+        for (const r of rets) {
+          const filho = await lerJsxAbrindo(r, sf, vistos);
+          textos.push(...filho.textos);
+          expressoes.push(...filho.expressoes);
+          atributos.push(...filho.atributos);
+          classes.push(...filho.classes);
+          componentes.push(...filho.componentes);
+        }
+      }
+    }
+    if (ts.isJsxExpression(n) && n.expression) {
+      const temJsx = (m: import("typescript").Node): boolean => ts.isJsxElement(m) || ts.isJsxSelfClosingElement(m) || ts.isJsxFragment(m) || !!ts.forEachChild(m, (c) => (temJsx(c) ? true : undefined));
+      if (!temJsx(n.expression)) {
+        expressoes.push(n.expression.getText().replace(/\s+/g, " "));
+        return;
+      }
+    }
+    if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateExpression(n)) {
+      expressoes.push(n.getText());
+      return;
+    }
+    const filhos: import("typescript").Node[] = [];
+    ts.forEachChild(n, (c) => {
+      filhos.push(c);
+    });
+    for (const c of filhos) await visitar(c);
+  };
+  await visitar(no);
+  return { textos, expressoes, atributos, classes, componentes };
+}
+
+async function quadrosDaGarantia() {
+  const { default: ts } = await import("typescript");
+  const sf = ts.createSourceFile("closing-flow.tsx", ler(FECHO), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  let ret: import("typescript").Node | undefined;
+  const ouro: import("typescript").Node[] = [];
+  const area: import("typescript").Node[] = [];
+  const achar = (n: import("typescript").Node) => {
+    if (ts.isFunctionDeclaration(n) && n.name?.text === "SuaProtecao" && n.body) {
+      const r = n.body.statements.find((s) => ts.isReturnStatement(s)) as import("typescript").ReturnStatement | undefined;
+      ret = r?.expression;
+    }
+    if (ts.isJsxElement(n) && n.children.some((c) => ts.isJsxExpression(c) && c.expression?.getText() === "REGRA_DE_OURO")) ouro.push(n);
+    if (ts.isBinaryExpression(n) && n.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken && n.left.getText() === 'selectedGarantia?.tipo === "caucao"') area.push(n.right);
+    ts.forEachChild(n, achar);
+  };
+  achar(sf);
+  assert.ok(ret && ouro.length === 1 && area.length === 1, "Sua proteção, a Regra de ouro e a área da caução");
+  return { sf, sua: ret!, ouro: ouro[0], area: area[0] };
+}
+
+test("P12 (D8b) a lista do permitido abre os componentes filhos: o texto de um componente dentro de 'Sua proteção' ou da 'Regra de ouro' conta", async () => {
+  const { sf, sua, ouro } = await quadrosDaGarantia();
+  const sp = await lerJsxAbrindo(sua, sf);
+  // Com os filhos abertos, a lista continua exatamente a aprovada: nenhum componente traz texto (hoje não há nenhum).
+  assert.deepEqual(sp.textos, TEXTOS_APROVADOS_SUA_PROTECAO, "os textos da Sua proteção, com os componentes filhos abertos");
+  assert.deepEqual(sp.expressoes, EXPRESSOES_APROVADAS_SUA_PROTECAO, "as expressões, com os componentes filhos abertos");
+  for (const at of sp.atributos) assert.ok(ATRIBUTOS_SEM_TEXTO_SUA_PROTECAO.has(at), `atributo com texto fora da lista: ${at}`);
+  assert.deepEqual(sp.componentes, [], "Sua proteção não tem componentes filhos hoje; um novo abre-se e o seu texto conta");
+  const ro = await lerJsxAbrindo(ouro, sf);
+  assert.deepEqual(ro.textos, []);
+  assert.deepEqual(ro.expressoes, ["REGRA_DE_OURO"]);
+  assert.deepEqual(ro.componentes, ["ShieldCheck"], "só o ícone (lucide-react, sem texto)");
+  for (const at of ro.atributos) assert.equal(at, "className", `Regra de ouro: atributo com texto fora da lista: ${at}`);
+  // O abridor funciona: um componente do ficheiro com texto é lido, e um de fora do ficheiro conta como texto.
+  const { default: ts } = await import("typescript");
+  const prova = ts.createSourceFile("p.tsx", 'function Nota(){ return <span>3x no cartão</span>; }\nconst Aviso = () => <b>{"x"}</b>;\nconst a = <div><Nota /><Aviso /><Fora /></div>;', ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  const dec = prova.statements[2] as import("typescript").VariableStatement;
+  const lido = await lerJsxAbrindo(dec.declarationList.declarations[0].initializer!, prova);
+  assert.deepEqual(lido.textos, ["3x no cartão", "componente sem fonte: Fora"]);
+  assert.deepEqual(lido.expressoes, ['"x"']);
+});
+
+/** Conteúdo gerado por estilo: o utilitário content-[…] (com before:/after:), a propriedade arbitrária [content:…] e a
+ *  propriedade content: com texto. Só o conteúdo vazio (content-[''], content-none, content: "") é permitido. */
+const CONTEUDO_POR_ESTILO = /content-\[(?!''\]|""\])|\[content:|content-\(|--tw-content/;
+
+test("P13 (D10) nenhum texto escondido em conteúdo gerado por estilo: nem na tela do fecho, nem nas folhas que ela carrega", async () => {
+  const { sf, sua, ouro, area } = await quadrosDaGarantia();
+  for (const [nome, no] of [["Sua proteção", sua], ["Regra de ouro", ouro], ["área da caução", area]] as const) {
+    const l = await lerJsxAbrindo(no, sf);
+    for (const c of l.classes) assert.doesNotMatch(c, CONTEUDO_POR_ESTILO, `${nome}: ${c}`);
+    assert.ok(!l.atributos.includes("style"), `${nome}: style em linha`);
+  }
+  // A tela inteira do fecho: nenhum conteúdo gerado com texto, nenhum style com content.
+  const fonte = ler(FECHO);
+  assert.doesNotMatch(fonte, CONTEUDO_POR_ESTILO, "closing-flow.tsx: conteúdo gerado por estilo");
+  assert.doesNotMatch(fonte, /\bcontent\s*:/, "closing-flow.tsx: content: num style ou num <style>");
+  // A folha global (a que a tela carrega): content só vazio.
+  const css = fonteSemComentarios(readFileSync(join(process.cwd(), "src/app/globals.css"), "utf8"));
+  const conteudos = [...css.matchAll(/(?<![\w-])content\s*:\s*([^;}]*)/g)].map((m) => m[1].trim());
+  assert.ok(conteudos.length >= 2, "a âncora: os dois content vazios de hoje são vistos");
+  assert.deepEqual(conteudos.filter((c) => !/^(?:""|''|none|normal)$/.test(c)), [], "globals.css: content com texto");
+  // E o próprio padrão apanha as formas (e deixa passar o vazio).
+  for (const s of ["after:content-['3x_no_cartão']", 'before:content-["x"]', "[content:'x']", "after:content-(--texto)"]) assert.match(s, CONTEUDO_POR_ESTILO, s);
+  for (const s of ["after:content-['']", "after:content-none", "justify-content"]) assert.doesNotMatch(s, CONTEUDO_POR_ESTILO, s);
+});
