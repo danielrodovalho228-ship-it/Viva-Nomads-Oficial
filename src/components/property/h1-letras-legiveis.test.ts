@@ -23,15 +23,96 @@ const barra = ler("./barra-fixa-celular.tsx");
 */
 const PX_POR = { px: 1, rem: 16, em: 16 } as const;
 const emPx = (n: string, u: string) => Number(n) * PX_POR[u.toLowerCase() as keyof typeof PX_POR];
-/** Devolve cada tamanho de letra abaixo de 12 px escrito no ficheiro. */
+
+/*
+  Re-mordida da Pista 3 (05/12, E1336): fugiam F11, um tamanho calculado (calc(0.75rem - 1px) = 11 px), e F12, um
+  tamanho em em abaixo de 1 (0.9em = 10,8 px num pai de 12 px). Por isso, em todo o contexto de tamanho de letra
+  (text-[…], text-[length:…], text-(length:…), [font-size:…], fontSize no estilo, font-size: no CSS) o valor é AVALIADO:
+  - calc() resolve-se; min() fica com o menor; max() com o maior dos conhecidos; clamp(a, b, c) com o piso a — conta
+    sempre o menor tamanho que a letra pode atingir;
+  - rem = 16 px; em e % contam contra um pai no piso (12 px), por isso qualquer em < 1 (ou % < 100) cai; pt = 4/3 px;
+    xx-small 9, x-small 10, small 13, medium 16;
+  - o que não se pode verificar pela fonte (vw, cqw, var(…), smaller…) cai também: o piso tem de se ver.
+*/
+const POR_UNIDADE: Record<string, number> = { px: 1, rem: 16, em: 12, "%": 0.12, pt: 4 / 3 };
+const PALAVRAS_DE_TAMANHO: Record<string, number> = { "xx-small": 9, "x-small": 10, small: 13, medium: 16, large: 18, "x-large": 24, "xx-large": 32, "xxx-large": 48, larger: 13 };
+type Valor = { px: number; puro: boolean } | null;
+/** O menor tamanho, em px, que a expressão pode dar; null se não se pode verificar. */
+function tamanhoEmPx(expr: string): number | null {
+  const e = expr.replace(/_/g, " ").replace(/!important/g, "").trim().toLowerCase();
+  if (e in PALAVRAS_DE_TAMANHO) return PALAVRAS_DE_TAMANHO[e];
+  let k = 0;
+  const espaco = () => { while (k < e.length && /\s/.test(e[k])) k++; };
+  const prox = () => { espaco(); return e[k]; };
+  function soma(): Valor {
+    let a = produto();
+    for (;;) {
+      const c = prox();
+      if (c !== "+" && c !== "-") return a;
+      k++;
+      const b = produto();
+      if (!a || !b || a.puro !== b.puro) return null;
+      a = { px: c === "+" ? a.px + b.px : a.px - b.px, puro: a.puro };
+    }
+  }
+  function produto(): Valor {
+    let a = fator();
+    for (;;) {
+      const c = prox();
+      if (c !== "*" && c !== "/") return a;
+      k++;
+      const b = fator();
+      if (!a || !b) return null;
+      if (c === "*") { if (!a.puro && !b.puro) return null; a = { px: a.px * b.px, puro: a.puro && b.puro }; }
+      else { if (!b.puro || b.px === 0) return null; a = { px: a.px / b.px, puro: a.puro }; }
+    }
+  }
+  function argumentos(): Valor[] {
+    const lista: Valor[] = [];
+    for (;;) { lista.push(soma()); const c = prox(); k++; if (c === ")") return lista; if (c !== ",") return [null]; }
+  }
+  function fator(): Valor {
+    const c = prox();
+    if (c === "-") { k++; const v = fator(); return v && { px: -v.px, puro: v.puro }; }
+    if (c === "(") { k++; const v = soma(); if (prox() !== ")") return null; k++; return v; }
+    const num = /^(\d*\.?\d+)([a-z%]*)/.exec(e.slice(k));
+    if (num) {
+      k += num[0].length;
+      if (!num[2]) return { px: Number(num[1]), puro: true };
+      return num[2] in POR_UNIDADE ? { px: Number(num[1]) * POR_UNIDADE[num[2]], puro: false } : null;
+    }
+    const fn = /^([a-z-]+)\(/.exec(e.slice(k));
+    if (fn) {
+      k += fn[0].length;
+      const args = argumentos();
+      const conhecidos = args.filter((a): a is NonNullable<Valor> => !!a && !a.puro);
+      if (fn[1] === "calc") return args.length === 1 ? args[0] : null;
+      if (fn[1] === "min") return args.every((a) => a && !a.puro) ? { px: Math.min(...conhecidos.map((a) => a.px)), puro: false } : null;
+      if (fn[1] === "max") return conhecidos.length ? { px: Math.max(...conhecidos.map((a) => a.px)), puro: false } : null;
+      if (fn[1] === "clamp") return args.length === 3 && args[0] && !args[0].puro ? args[0] : null;
+      return null;
+    }
+    return null;
+  }
+  const v = soma();
+  espaco();
+  return v && !v.puro && k >= e.length ? v.px : null;
+}
+const abaixoDoPiso = (expr: string) => { const v = tamanhoEmPx(expr); return v === null || v < 12 - 1e-9; };
+
+/** Devolve cada tamanho de letra abaixo de 12 px (ou que não se pode verificar) escrito em forma de classe ou estilo. */
 function pequenos(src: string): string[] {
   const achados: string[] = [];
-  const NUM = String.raw`(\d*\.?\d+)\s*(px|rem|em)`;
-  for (const re of [
-    new RegExp(String.raw`text-\[(?:length:)?${NUM}\]`, "gi"),
-    new RegExp(String.raw`\[font-size:\s*${NUM}\]`, "gi"),
-    new RegExp(String.raw`fontSize\s*:\s*["'\x60]${NUM}["'\x60]`, "gi"),
-  ]) for (const m of src.matchAll(re)) if (emPx(m[1], m[2]) < 12) achados.push(m[0]);
+  // text-[…]: só quando o valor é um tamanho (tem número com unidade, função de cálculo, length: ou palavra de tamanho);
+  // text-[#fff] e text-[var(--cor)] são cor.
+  for (const m of src.matchAll(/(?<![\w-])text-\[(length:)?([^\]]+)\]/g)) {
+    const v = m[2];
+    const ehTamanho = !!m[1] || /\d(?:px|rem|em|pt|pc|cm|mm|in|q|ex|ch|lh|rlh|vw|vh|vi|vb|vmin|vmax|[sld]v[hwib]|cq[whib]|cqmin|cqmax)\b|\d%|\b(?:calc|min|max|clamp)\(|^(?:x{1,2}-small|small|smaller)$/.test(v);
+    if (ehTamanho && abaixoDoPiso(v)) achados.push(m[0]);
+  }
+  for (const m of src.matchAll(/(?<![\w-])text-\(length:[^)]*\)/g)) achados.push(m[0]);
+  for (const m of src.matchAll(/\[font-size:([^\]]+)\]/g)) if (abaixoDoPiso(m[1])) achados.push(m[0]);
+  for (const m of src.matchAll(/fontSize\s*:\s*(["'\x60])((?:(?!\1).)*)\1/g)) if (abaixoDoPiso(m[2])) achados.push(m[0]);
   for (const m of src.matchAll(/fontSize\s*:\s*(\d*\.?\d+)\s*[,}\s]/g)) if (Number(m[1]) < 12) achados.push(m[0]);
   return achados;
 }
@@ -111,10 +192,10 @@ function escalasReduzidas(src: string, comCss = true): string[] {
   }
   return achados;
 }
-/** font-size em CSS ou estilo em texto (font-size: 11px), para os componentes e a rota. */
+/** font-size em CSS ou estilo em texto (font-size: 11px, calc(…), 0.9em…), para os componentes e a rota. */
 function pequenosCss(src: string): string[] {
   const achados: string[] = [];
-  for (const m of src.matchAll(/font-size\s*:\s*(\d*\.?\d+)\s*(px|rem|em)/gi)) if (emPx(m[1], m[2]) < 12) achados.push(m[0]);
+  for (const m of src.matchAll(/font-size\s*:\s*([^;"'`}\n]+)/gi)) if (!/^\s*(inherit|initial|unset|revert|revert-layer|100%|1em|larger)\s*$/i.test(m[1]) && abaixoDoPiso(m[1])) achados.push(m[0].trim());
   return achados;
 }
 
@@ -212,9 +293,20 @@ test("o detector de escala apanha toda a redução abaixo de 100% e deixa passar
 test("o detector apanha tudo abaixo de 12 px (px, rem, em, variantes, estilo em linha) e deixa passar 12 px ou mais", () => {
   for (const c of ["text-[10px]", "text-[11px]", "text-[11.5px]", "text-[0.6875rem]", "text-[0.7rem]", "text-[.74rem]", "text-[0.7em]",
     "sm:text-[11px]", "@[16rem]:text-[0.7rem]", "max-[374px]:text-[10px]", "text-[length:11px]", "[font-size:0.7rem]", "[font-size:11px]",
-    "style={{ fontSize: 11 }}", "style={{ fontSize: \"0.7rem\" }}", "style={{ fontSize: '11px' }}"])
+    "style={{ fontSize: 11 }}", "style={{ fontSize: \"0.7rem\" }}", "style={{ fontSize: '11px' }}",
+    // F11 (calculado) e F12 (em < 1), e as variantes: % < 100, min/clamp com piso baixo, o que não se verifica.
+    "text-[calc(0.75rem-1px)]", "text-[calc(0.75rem_-_1px)]", "[font-size:calc(0.75rem-1px)]", "style={{ fontSize: \"calc(0.75rem - 1px)\" }}",
+    "text-[calc(1rem*0.7)]", "text-[calc(14px/1.25)]", "text-[0.9em]", "text-[length:0.95em]", "[font-size:0.9em]", "style={{ fontSize: \"0.9em\" }}",
+    "text-[90%]", "text-[min(1rem,0.7rem)]", "text-[clamp(0.7rem,2vw,1rem)]", "text-[max(0.5rem,0.6rem)]", "text-[2vw]", "text-[length:var(--t)]",
+    "text-(length:--t)", "text-[calc(1em-1px)]", "text-[x-small]", "text-[smaller]", "text-[8pt]"])
     assert.equal(pequenos(c).length, 1, c);
   for (const c of ["text-xs", "text-sm", "text-[12px]", "text-[13px]", "text-[0.75rem]", "text-[0.8rem]", "text-[1rem]", "[font-size:12px]",
-    "style={{ fontSize: 12 }}", "style={{ fontSize: \"0.75rem\" }}", "max-[374px]:px-0", "w-[10px]"])
+    "style={{ fontSize: 12 }}", "style={{ fontSize: \"0.75rem\" }}", "max-[374px]:px-0", "w-[10px]",
+    "text-[calc(0.75rem+1px)]", "text-[calc(1rem-4px)]", "text-[1em]", "text-[1.1em]", "text-[100%]", "text-[clamp(0.75rem,2vw,1rem)]",
+    "text-[max(0.5rem,2vw,0.75rem)]", "text-[min(1rem,0.8rem)]", "text-[#fff]", "text-[var(--cor-x)]", "text-[9pt]", "text-[small]"])
     assert.equal(pequenos(c).length, 0, c);
+  for (const c of [".x { font-size: calc(0.75rem - 1px) }", ".x { font-size: 0.9em }", ".x { font-size: 90% }", ".x { font-size: clamp(0.6rem, 2vw, 1rem) }", ".x { font-size: x-small }", ".x { font-size: var(--t) }"])
+    assert.equal(pequenosCss(c).length, 1, c);
+  for (const c of [".x { font-size: clamp(1.375rem, 4vw, 1.75rem) }", ".x { font-size: 0.875rem }", ".x { font-size: 16px !important }", ".x { font-size: inherit }", ".x { font-size: 1em }"])
+    assert.equal(pequenosCss(c).length, 0, c);
 });
