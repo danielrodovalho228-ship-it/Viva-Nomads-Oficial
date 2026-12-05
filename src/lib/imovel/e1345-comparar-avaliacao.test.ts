@@ -78,3 +78,15 @@ test('a frase do "—" só aparece quando a tabela mostrada tem algum "—" (a d
   assert.match(pagina, /const temSemDado = tabela\.some\(\(l\) => l\.valores\.includes\(SEM_DADO\)\);/);
   assert.match(pagina, /Rolando para o lado, a coluna dos nomes fica fixa\.\{temSemDado \? " “—” significa que o anunciante não informou\." : ""\}/);
 });
+
+// Delta da mordida da Pista 3 (05/12), N3: a média das avaliações posta ANTES da nota do anúncio passava (nenhum caso tinha
+// as duas com valores diferentes). A ordem: a nota do anúncio (a média sincronizada da mesma tabela, a que a busca e o
+// comparar leem) quando existe; só sem ela, a média das notas do array — e a contagem é sempre a do array, quando há.
+test("N3: com a nota do anúncio E as avaliações, vale a nota do anúncio (a mesma da busca); sem ela, a média das notas", () => {
+  const reviews = [{ rating: 4 }, { rating: 5 }] as Property["reviews"];
+  assert.deepEqual(notaDoImovel(imovel({ rating: 4.8, reviewCount: 2, reviews })), { media: 4.8, n: 2 });
+  assert.equal(textoNotaDoImovel(imovel({ rating: 4.8, reviewCount: 2, reviews })), "4,8 · 2 avaliações do imóvel");
+  assert.deepEqual(notaDoImovel(imovel({ rating: 0, reviewCount: 2, reviews })), { media: 4.5, n: 2 });
+  // A página (com o array) e o comparar (com os escalares) dizem o mesmo do mesmo anúncio.
+  assert.equal(textoNotaDoImovel(imovel({ rating: 4.8, reviewCount: 2, reviews })), textoNotaDoImovel(imovel({ rating: 4.8, reviewCount: 2 })));
+});
