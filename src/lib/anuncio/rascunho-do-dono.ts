@@ -7,7 +7,7 @@
 
 /** O que a RPC devolve (uma linha, ou uma lista com uma linha). */
 export function draftDataDaLeitura(priv: unknown): Record<string, unknown> | null {
-  const linha = Array.isArray(priv) ? priv[0] : priv;
+  const linha = priv;
   const d = (linha as { draft_data?: unknown } | null | undefined)?.draft_data;
   return d && typeof d === "object" && !Array.isArray(d) ? (d as Record<string, unknown>) : null;
 }
