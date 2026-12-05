@@ -704,7 +704,7 @@ export function PropertyDetail({
                 ))}
               </div>
               <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sage-100" role="progressbar" aria-valuenow={progressoEtapa(etapa)} aria-valuemin={0} aria-valuemax={100}>
-                <div className="h-full w-full origin-left bg-forest transition-transform" style={escalaDaBarra(progressoEtapa(etapa))} />
+                <div className="h-full w-full origin-left bg-forest motion-safe:transition-transform" style={escalaDaBarra(progressoEtapa(etapa))} />
               </div>
             </div>
             )}

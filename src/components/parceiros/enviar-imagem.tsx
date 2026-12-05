@@ -88,7 +88,7 @@ export function EnviarImagemParceiro({
         onChange={(e) => void escolher(e.target.files?.[0])}
       />
       <Button type="button" variant="secondary" size="sm" disabled={enviando} onClick={() => ref.current?.click()} data-testid={testid}>
-        {enviando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ImagePlus className="h-4 w-4" aria-hidden />} {rotulo}
+        {enviando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : <ImagePlus className="h-4 w-4" aria-hidden />} {rotulo}
       </Button>
       <p className="mt-1 text-xs text-muted">JPG, PNG ou WebP até {Math.round(MAX_AVATAR_BYTES / 1024 / 1024)} MB. Recortamos e reduzimos aqui mesmo.</p>
       {erro && (

@@ -62,7 +62,7 @@ export function DocumentoUploader({
         </div>
       ) : (
         <label className="flex cursor-pointer items-center justify-center gap-2 rounded-lg border border-dashed border-sage-200 px-3 py-4 text-sm font-medium text-forest hover:border-sage">
-          {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+          {enviando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <Upload className="h-4 w-4" />}
           {enviando ? "Enviando…" : rotulo}
           <input
             type="file"

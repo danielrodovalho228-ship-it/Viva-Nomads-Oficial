@@ -289,7 +289,7 @@ export function BlockCalendar({ propertyId }: { propertyId: string }) {
               : "cursor-not-allowed bg-surface-2 text-muted"
           )}
         >
-          {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Ban className="h-4 w-4" />}
+          {busy ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <Ban className="h-4 w-4" />}
           Bloquear período
         </button>
         {sel.ini && (

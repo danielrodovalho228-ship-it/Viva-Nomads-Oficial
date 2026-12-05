@@ -298,7 +298,7 @@ export function MontagemProposta({ dados }: { dados: DadosMontagem }) {
               )}
             </div>
             <Button type="submit" className="mt-4 w-full" disabled={enviando} data-testid="enviar-proposta">
-              {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Enviar proposta
+              {enviando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : null} Enviar proposta
             </Button>
             <p className="mt-2 text-[12px] text-muted">A proposta é um documento: a Viva não recebe nem guarda valores.</p>
           </Panel>

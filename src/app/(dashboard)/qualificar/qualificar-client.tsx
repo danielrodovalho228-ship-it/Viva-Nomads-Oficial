@@ -676,7 +676,7 @@ export default function QualificationChecklistPage({
           </div>
           <div className="mt-3 h-3 overflow-hidden rounded-full bg-sage-100">
             <div
-              className="h-full w-full origin-left rounded-full bg-champagne transition-transform duration-300"
+              className="h-full w-full origin-left rounded-full bg-champagne motion-safe:transition-transform duration-300"
               style={escalaDaBarra(score)}
             />
           </div>

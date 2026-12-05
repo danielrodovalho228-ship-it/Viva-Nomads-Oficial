@@ -500,7 +500,7 @@ export function EditarImovelClient({
             )}
             {!publicado && (
               <Button variant="gold" size="sm" onClick={publish} disabled={!comp.podePublicar || !aceitouIa || publishing}>
-                {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {publishing ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : null}
                 Publicar
               </Button>
             )}
@@ -510,7 +510,7 @@ export function EditarImovelClient({
         {!publicado && (
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2" data-testid="prontidao-barra">
             <div
-              className="h-full w-full origin-left rounded-full bg-forest transition-transform"
+              className="h-full w-full origin-left rounded-full bg-forest motion-safe:transition-transform"
               style={escalaDaBarra(comp.pct)}
             />
           </div>
@@ -1004,7 +1004,7 @@ function Section({
         </span>
         {saved && <span className="text-sm font-medium text-forest">Salvo</span>}
         <ChevronDown
-          className={cn("h-5 w-5 shrink-0 text-muted transition-transform", open && "rotate-180")}
+          className={cn("h-5 w-5 shrink-0 text-muted motion-safe:transition-transform", open && "rotate-180")}
         />
       </button>
       {open && (
@@ -1016,7 +1016,7 @@ function Section({
               <Button variant="gold" size="sm" onClick={onSave} disabled={saving}>
                 {saving ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" /> Salvando…
+                    <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> Salvando…
                   </>
                 ) : (
                   "Salvar seção"

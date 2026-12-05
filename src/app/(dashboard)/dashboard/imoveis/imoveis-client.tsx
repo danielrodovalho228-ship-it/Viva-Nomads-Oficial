@@ -363,7 +363,7 @@ export function MyPropertiesClient({
                         </span>
                       </div>
                       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-2">
-                        <div className="h-full w-full origin-left rounded-full bg-forest transition-transform" style={escalaDaBarra(comp.pct)} />
+                        <div className="h-full w-full origin-left rounded-full bg-forest motion-safe:transition-transform" style={escalaDaBarra(comp.pct)} />
                       </div>
                       {/* P0 (30/10): cada pendência é um atalho para o PASSO dela no assistente (rascunho) — nunca o editor. */}
                       {(comp.faltam.length > 0 || faltaIdentidade) && (

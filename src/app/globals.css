@@ -301,7 +301,9 @@ input.foco-na-barra:focus-visible {
 
 /* Movimento reduzido (varredura 02/11): os blocos de carregamento que "pulsam" (animate-pulse: esqueletos, espera do
    mapa, campos que a IA está escrevendo) ficam parados para quem pediu menos movimento no aparelho. Os giradores
-   (animate-spin) continuam: dizem que algo está em andamento. Fora de @layer para vencer o utilitário. */
+   (animate-spin) também param (E1341, 05/12: a preferência da pessoa ganha; o ícone fica visível e o botão desativado),
+   pelo motion-safe: em cada um — trava em src/lib/estilo/e1341-movimento-reduzido-site.test.ts. Fora de @layer para vencer
+   o utilitário. */
 @media (prefers-reduced-motion: reduce) {
   .animate-pulse {
     animation: none;

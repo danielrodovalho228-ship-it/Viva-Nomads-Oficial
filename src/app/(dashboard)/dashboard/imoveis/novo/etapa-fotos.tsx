@@ -183,7 +183,7 @@ export function EtapaFotos({
           </p>
         ) : iaEstado === "analisando" ? (
           <p className="flex items-center gap-2 text-forest">
-            <Loader2 className="h-4 w-4 animate-spin" /> Analisando as fotos para preencher o cadastro…
+            <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> Analisando as fotos para preencher o cadastro…
           </p>
         ) : iaEstado === "feita" ? (
           <p className="text-forest">

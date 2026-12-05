@@ -109,7 +109,7 @@ export function PreviaAnexo(p: {
           className="inline-flex min-h-11 items-center gap-2 rounded-full border border-forest bg-white px-4 text-sm font-semibold text-forest hover:bg-sage-100 disabled:opacity-60"
           data-testid="anexo-enviar"
         >
-          {p.enviando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+          {p.enviando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />}
           {p.enviando ? "Enviando…" : "Enviar anexo"}
         </button>
       </div>
