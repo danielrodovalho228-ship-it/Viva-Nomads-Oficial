@@ -116,7 +116,7 @@ export default function ForLandlordsPage() {
             <FotoSoNoComputador
               src="/images/imoveis/placeholder-imovel-sala.webp"
               alt="Sala de um imóvel mobiliado, com sofá, cozinha aberta e um canto de trabalho"
-              sizes="40vw"
+              sizes="(max-width: 768px) 0px, 40vw"
               className="relative hidden md:block md:w-2/5"
               testid="proprietarios-publicamos-foto"
             />
