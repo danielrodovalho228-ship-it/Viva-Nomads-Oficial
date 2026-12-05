@@ -30,7 +30,8 @@ test("P2 o servidor grava sempre a forma do fechamento: nunca 'preauth_cartao', 
 
 test("P3 a tela do fechamento não oferece o parcelado: sem escolha, sem parcelas, envia à vista", () => {
   const f = ler(FECHO);
-  for (const proibido of ["Parcelado no cartão", "parcelado", "preauth_cartao", "caucaoParcelas", "setCaucaoForma", "MAX_PARCELAS", "valorParcela", "instituição emissora", "à vista ou parcelado"]) {
+  // ORDEM-DUET-1893 (F8): "cartão" e "12x" também — a frase "ou em até 12x no cartão" voltava sem nenhuma das outras.
+  for (const proibido of ["Parcelado no cartão", "parcelado", "preauth_cartao", "caucaoParcelas", "setCaucaoForma", "MAX_PARCELAS", "valorParcela", "instituição emissora", "à vista ou parcelado", "cartão", "12x"]) {
     assert.ok(!f.includes(proibido), `ainda tem: ${proibido}`);
   }
   assert.match(f, /caucaoForma: FORMA_CAUCAO_DO_FECHAMENTO,/);
