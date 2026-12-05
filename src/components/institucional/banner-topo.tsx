@@ -69,7 +69,7 @@ export function BannerTopo({
               {eyebrow}
             </p>
           )}
-          <h1 className={cn("mt-3 max-w-3xl font-title text-[28px] font-semibold leading-tight md:text-[40px]", centro && "mx-auto")}>{titulo}</h1>
+          <h1 className={cn("mt-3 max-w-3xl font-title text-[28px] font-semibold leading-tight md:text-[40px] bg-gradient-to-r from-white to-lime-300 bg-clip-text text-transparent", centro && "mx-auto")}>{titulo}</h1>
           {subtitulo && <div className={cn("mt-4 max-w-2xl text-lg text-white/85", centro && "mx-auto")}>{subtitulo}</div>}
           {children && <div className={cn("mt-8 flex flex-wrap gap-3", centro && "justify-center")}>{children}</div>}
         </div>
