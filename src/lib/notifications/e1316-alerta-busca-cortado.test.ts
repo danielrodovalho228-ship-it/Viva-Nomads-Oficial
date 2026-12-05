@@ -70,3 +70,43 @@ test("C6 (S8) — as duas gravações só tocam alertas ainda não enviados: as 
     assert.match(e, /\.in\("busca_id", buscas\)\.in\("imovel_id", refs\)\.is\("enviado_em", null\)\s*;$/, e);
   }
 });
+
+/** A condição inteira de um if (parênteses equilibrados), a partir do "if (" em i. */
+function condicaoDoIf(s: string, i: number): string {
+  const abre = s.indexOf("(", i);
+  let prof = 0;
+  for (let k = abre; k < s.length; k++) {
+    if (s[k] === "(") prof++;
+    else if (s[k] === ")" && --prof === 0) return s.slice(abre + 1, k);
+  }
+  throw new Error("if sem fecho");
+}
+
+test("C7 (S5c, S5d) — a condição do recuo é EXATA: o erro e os dois códigos, nem um OU a mais (outro código, a mensagem), nem um E", () => {
+  const r = ramoBusca();
+  const ifs = [...r.matchAll(/\bif\s*\(/g)].map((m) => condicaoDoIf(r, m.index!).replace(/\s+/g, " ").trim());
+  const recuo = ifs.filter((c) => /\berror\b/.test(c) && c !== "error");
+  assert.equal(recuo.length, 1, `um só if com condição sobre o erro além do "else if (error)": ${JSON.stringify(ifs)}`);
+  const exatas = [
+    'error && (error.code === "42703" || error.code === "PGRST204")',
+    'error && (error.code === "PGRST204" || error.code === "42703")',
+  ];
+  assert.ok(exatas.includes(recuo[0]), `condição do recuo: ${recuo[0]}`);
+  // Qualquer outro erro cai no diagnóstico (o else if (error) logo a seguir ao recuo), que se escreve sempre.
+  assert.match(r, /\)\.is\("enviado_em", null\);\s*else if \(error\) console\.error\("\[proativos\] marca do alerta de busca falhou"/);
+});
+
+test("C8 (S8e) — o nome da tabela não sai do literal: toda a gravação do ramo é .from(\"alertas_busca_envios\").update(…) a alertas não enviados", () => {
+  const r = ramoBusca();
+  const s = proativos();
+  // Nenhum .from() do ramo com um nome que não seja literal (constante, variável, template).
+  const froms = [...r.matchAll(/\.from\(([^)]*)\)/g)].map((m) => m[1].trim());
+  assert.deepEqual(froms.filter((a) => !/^"[a-z_]+"$/.test(a)), [], "o .from do ramo leva sempre o nome literal");
+  // Nenhuma constante do ficheiro guarda o nome da tabela (o caminho do S8e).
+  assert.deepEqual(s.match(/=\s*["'`]alertas_busca_envios["'`]/g) ?? [], [], "o nome da tabela não vai para uma constante");
+  // Toda a escrita do ramo (update/upsert/insert/delete) conta: são exatamente as duas, ambas presas aos não enviados.
+  const escritas = r.match(/\.(?:update|upsert|insert|delete)\(/g) ?? [];
+  assert.equal(escritas.length, 2, "só o corte/envio e o recuo escrevem");
+  const presas = r.match(/\.from\("alertas_busca_envios"\)\.update\([^;]*\.in\("busca_id", buscas\)\.in\("imovel_id", refs\)\.is\("enviado_em", null\)\s*;/g) ?? [];
+  assert.equal(presas.length, 2);
+});
