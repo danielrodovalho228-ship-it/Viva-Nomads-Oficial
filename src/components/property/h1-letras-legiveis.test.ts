@@ -35,17 +35,22 @@ function pequenos(src: string): string[] {
 }
 
 /*
-  Os componentes de exibição do anúncio: a página do anúncio (page.tsx e property-detail.tsx) e todos os componentes de
-  src/components/property que ela importa, direta ou indiretamente. Calculado a partir dos imports, para que um
-  componente novo na página entre sozinho na regra.
+  Os componentes de exibição do anúncio: a página do anúncio (page.tsx e property-detail.tsx), todos os componentes de
+  src/components/property que ela importa, direta ou indiretamente, e (decisão do Gerente, 05/12) os componentes de
+  etiquetas e selos que ela mostra, onde quer que vivam em src/components (nome com badge, selo, etiqueta ou tag: por
+  exemplo ui/badge.tsx, com a etiqueta de especialização das etiquetas do imóvel). Calculado a partir dos imports, para
+  que um componente novo na página entre sozinho na regra.
 */
 const RAIZ = new URL("../../../", import.meta.url);
 const ROTA = ["src/app/(public)/imoveis/[id]/page.tsx", "src/app/(public)/imoveis/[id]/property-detail.tsx"];
+const ETIQUETAS_E_SELOS = /(?:^|[/-])(?:badge|selos?|etiquetas?|tags?)(?:[-.]|$)/i;
+const noAmbito = (base: string) => base.startsWith("src/components/property/") || (base.startsWith("src/components/") && ETIQUETAS_E_SELOS.test(base.split("/").pop() ?? ""));
 function resolver(de: string, spec: string): string | null {
   let base: string;
-  if (spec.startsWith("@/components/property/")) base = "src/" + spec.slice(2);
-  else if (spec.startsWith(".") && de.startsWith("src/components/property/")) base = new URL(spec, new URL(de, RAIZ)).pathname.slice(RAIZ.pathname.length);
+  if (spec.startsWith("@/components/")) base = "src/" + spec.slice(2);
+  else if (spec.startsWith(".") && de.startsWith("src/components/")) base = new URL(spec, new URL(de, RAIZ)).pathname.slice(RAIZ.pathname.length);
   else return null;
+  if (!noAmbito(base)) return null;
   for (const ext of [".tsx", ".ts", "/index.tsx"]) if (existsSync(new URL(base + ext, RAIZ))) return base + ext;
   return null;
 }
@@ -80,7 +85,7 @@ test("o aviso de anúncio de exemplo e a frase sob o botão, na barra fixa, fica
 test("nenhuma letra abaixo de 12 px em nenhum componente de exibição do anúncio", () => {
   const ficheiros = ambito();
   // O âmbito tem de apanhar a página e os componentes que ela mostra (calendário, barra fixa, selos da foto…).
-  for (const f of [...ROTA, "src/components/property/availability-calendar.tsx", "src/components/property/barra-fixa-celular.tsx", "src/components/property/selos-foto.tsx", "src/components/property/price-card.tsx"])
+  for (const f of [...ROTA, "src/components/property/availability-calendar.tsx", "src/components/property/barra-fixa-celular.tsx", "src/components/property/selos-foto.tsx", "src/components/property/price-card.tsx", "src/components/ui/badge.tsx", "src/components/confianca/selo-vinculo.tsx", "src/components/confianca/selo-linkedin.tsx"])
     assert.ok(ficheiros.includes(f), `fora do âmbito: ${f}`);
   const achados = ficheiros.flatMap((f) => pequenos(fonteSemComentarios(readFileSync(new URL(f, RAIZ), "utf8"))).map((a) => `${f}: ${a}`));
   assert.deepEqual(achados, []);

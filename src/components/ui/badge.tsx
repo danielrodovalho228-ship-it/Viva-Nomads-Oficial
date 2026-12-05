@@ -68,14 +68,14 @@ const SPEC_TAG_META: Record<SpecTagKind, { label: string; icon: typeof Laptop }>
   condo: { label: SELOS.aceitoCondominio.nome, icon: Building2 },
 };
 
-/** Etiqueta de especialização (verde sálvia, menor) — soma ao selo base. */
+/** Etiqueta de especialização (verde sálvia) — soma ao selo base. H1 (05/12): a 12 px, como as outras letras do anúncio. */
 export function SpecTag({ kind, className }: { kind: SpecTagKind; className?: string }) {
   const meta = SPEC_TAG_META[kind];
   const Icon = meta.icon;
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full bg-sage-100 px-2 py-1 text-[11px] font-medium text-sage",
+        "inline-flex items-center gap-1 rounded-full bg-sage-100 px-2 py-1 text-xs font-medium text-sage",
         className
       )}
     >
