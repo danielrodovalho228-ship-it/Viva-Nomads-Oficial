@@ -95,7 +95,7 @@ test("078 (estático): as superfícies citam a escada e a linha de carteiras pel
   const usa: [string, RegExp][] = [
     ["src/config/textos-regulados.ts", /escadaTaxasTexto\(\)\}\. \$\{TEXTO_CARTEIRAS\}/],
     ["src/app/(public)/page.tsx", /\{TAXA_MAIOR_TEXTO\}[^\n]*\{TAXA_MENOR_TEXTO\}[^\n]*\{TEXTO_CARTEIRAS\}/],
-    ["src/app/(public)/para-proprietarios/page.tsx", /\{FRASE_ESCADA_TAXAS\}/],
+    ["src/app/(public)/para-proprietarios/page.tsx", /\{INTRO_ESCADA_TAXAS\}[\s\S]*\{escadaTaxasItens\(\)\.map[\s\S]*\{TEXTO_CARTEIRAS\}/], // ASSERÇÃO ALTERADA (H12, ORDEM-DUET-1971): antes /\{FRASE_ESCADA_TAXAS\}/ — a escada virou lista
     ["src/app/(public)/como-funciona/page.tsx", /\{FRASE_ESCADA_TAXAS\}/],
     ["src/app/(public)/parceiros/page.tsx", /\$\{TEXTO_CARTEIRAS\}/],
     ["src/app/(public)/precos/page.tsx", /\{TEXTO_CARTEIRAS\}/],

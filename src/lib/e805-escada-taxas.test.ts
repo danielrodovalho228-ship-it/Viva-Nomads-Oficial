@@ -46,14 +46,22 @@ test("a frase única tem a escada inteira e a linha das carteiras (078: sem o Pl
 });
 
 test("as duas páginas apresentam a taxa pela MESMA frase única", () => {
+  // ASSERÇÃO ALTERADA (H12, ORDEM-DUET-1971): antes o laço era [PP, CF] e exigia o import e {FRASE_ESCADA_TAXAS} nas duas.
+  // Agora só /como-funciona segue com a frase única; /para-proprietarios mostra a MESMA escada em lista (escadaTaxasItens).
   for (const arq of [PP, CF]) {
     const p = ler(arq);
-    assert.match(p, /import \{[^}]*FRASE_ESCADA_TAXAS[^}]*\} from "@\/config\/textos-regulados";/, arq);
-    assert.match(p, /\{FRASE_ESCADA_TAXAS\}/, arq);
+    if (arq === CF) {
+      assert.match(p, /import \{[^}]*FRASE_ESCADA_TAXAS[^}]*\} from "@\/config\/textos-regulados";/, arq);
+      assert.match(p, /\{FRASE_ESCADA_TAXAS\}/, arq);
+    } else {
+      assert.match(p, /import \{[^}]*escadaTaxasItens[^}]*\} from "@\/lib\/cobranca\/regra";/, arq);
+      assert.match(p, /\{INTRO_ESCADA_TAXAS\}[\s\S]*\{escadaTaxasItens\(\)\.map[\s\S]*\{TEXTO_CARTEIRAS\}/, arq);
+    }
     // Fora do CSS (posição de foto "78% 30%"), nenhum percentual escrito à mão.
     assert.doesNotMatch(p.replace(/posicaoFoto="[^"]*"/g, ""), /\d+ ?%/, `${arq}: nenhum percentual escrito à mão`);
   }
-  assert.match(ler(PP), /data-testid="anunciar-taxa"[\s\S]{0,400}\{FRASE_ESCADA_TAXAS\}/);
+  // ASSERÇÃO ALTERADA (H12, ORDEM-DUET-1971): antes /data-testid="anunciar-taxa"[\s\S]{0,400}\{FRASE_ESCADA_TAXAS\}/.
+  assert.match(ler(PP), /data-testid="anunciar-taxa"[\s\S]{0,400}\{INTRO_ESCADA_TAXAS\}/);
   assert.match(ler(CF), /data-testid="cf-taxa-proprietario"[\s\S]{0,400}\{FRASE_ESCADA_TAXAS\}/);
   // A faixa resumida "de 12% a 6%" saiu: a escada inteira está no lugar.
   assert.doesNotMatch(ler(PP), /TAXA_MENOR/);
