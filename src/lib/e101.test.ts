@@ -27,7 +27,9 @@ test("localização: todo lugar que mostra bairro e cidade usa linhaLocalizacao 
     assert.doesNotMatch(s, /\{property\.city\} - \{property\.state\}|\$\{p\.neighborhood\}, \$\{p\.city\}/, f);
   }
   // JSON-LD: sem UF, nada de addressRegion vazio.
-  assert.match(ler("lib/seo/anuncio-cidade.ts"), /\.\.\.\(p\.state\?\.trim\(\) \? \{ addressRegion: p\.state\.trim\(\)\.toUpperCase\(\) \} : \{\}\)/);
+  // ASSERÇÃO ALTERADA (E1326, coordenador 04/12): o endereço do JSON-LD do anúncio passou para marcacao-anuncio.ts, com a
+  // mesma regra da UF (sem UF vazia, em maiúsculas).
+  assert.match(ler("lib/seo/marcacao-anuncio.ts"), /\.\.\.\(p\.state\?\.trim\(\) \? \{ addressRegion: p\.state\.trim\(\)\.toUpperCase\(\) \} : \{\}\)/);
 });
 
 test("e-mail do alerta: o bairro vem da coluna `address` (a tabela não tem `neighborhood`) e a UF entra na linha", () => {
