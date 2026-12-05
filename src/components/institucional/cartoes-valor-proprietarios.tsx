@@ -28,7 +28,7 @@ export function CartoesValorProprietarios() {
         return (
           <li
             key={c.id}
-            className="flex gap-4 rounded-xl border border-line bg-white p-6 sm:flex-col"
+            className="flex gap-4 rounded-xl border border-line bg-white p-6 sm:flex-col [&_*]:text-white"
             data-testid={c.id === "pedidos" ? "proprietarios-pedidos-cidade" : `proprietarios-valor-${c.id}`}
           >
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sage-100 text-forest">
