@@ -32,9 +32,17 @@ test('"3 passos": uma linha numerada sem caixas (sem borda, fundo de cartão nem
   assert.match(lista, /\{i < 2 && \(\s*<span aria-hidden className="absolute left-4 top-8 -bottom-8 w-px bg-sage-200 md:left-8 md:-right-12 md:top-4 md:bottom-auto md:h-px md:w-auto" data-testid="proprietarios-passos-traco" \/>/);
   assert.equal((lista.match(/data-testid="proprietarios-passos-traco"/g) ?? []).length, 1, "um só traço, desenhado por passo");
   assert.match(lista, /\{i \+ 1\}/);
-  // Os três passos, com os títulos e os textos de antes (à letra).
-  for (const t of ["Anuncie de graça", "Converse e escolha", "Feche com contrato"]) assert.ok(fluxo.includes(`t: "${t}"`), t);
-  assert.ok(fluxo.includes('d: "Fotos, valor e regras da casa. A qualificação ajuda a ganhar o selo Pronto para Morar." },'));
+  // J2/J6/J7 (mordida da Pista 3, 05/12): os três passos presos à letra, na ordem — o título e o texto de cada um (o 3.º
+  // com a regra da caução da fonte única) — e o desenho: o título é {p.t} num h3, o texto é {p.d} num p.
+  const passos = [...fluxo.matchAll(/\{ t: "([^"]+)", d: (?:"([^"]+)"|`([^`]+)`) \}/g)].map((m) => [m[1], m[2] ?? m[3]]);
+  assert.deepEqual(passos, [
+    ["Anuncie de graça", "Fotos, valor e regras da casa. A qualificação ajuda a ganhar o selo Pronto para Morar."],
+    ["Converse e escolha", "Os interessados falam com você pela plataforma; telefone e e-mail nunca são trocados."],
+    ["Feche com contrato", "Contrato digital de 30 a 180 dias, caução de ${REGRA_CAUCAO} e o valor mensal direto na sua conta."],
+  ]);
+  assert.match(lista, /<h3 className="font-title text-lg font-semibold text-ink">\{p\.t\}<\/h3>/);
+  assert.match(lista, /<p className="mt-2 text-sm leading-relaxed text-muted">\{p\.d\}<\/p>/);
+  assert.equal((lista.match(/<h3\b/g) ?? []).length, 1, "um só título por passo (o do map)");
 });
 
 test("custos: três cartões numa fileira com altura natural; a caução numa faixa larga à parte, com o texto igual", () => {

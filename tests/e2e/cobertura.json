@@ -2759,7 +2759,8 @@
         "t1425-varredura-bloco499",
         "t1450-varredura-bloco516",
         "t1457-c10-c7-seguranca-e-botao-na-dobra",
-        "t1677-p078-escada-sem-gestor"
+        "t1677-p078-escada-sem-gestor",
+        "t2279-h17-foto-publicamos"
       ]
     },
     "/parceiros": {
@@ -3104,6 +3105,14 @@
       ],
       "specs": [
         "t1680-e917-recuperar-por-codigo"
+      ]
+    },
+    "/laboratorio/prototipos/cadastro/[etapa]": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2269-e1328-prototipo-cadastro-capturas"
       ]
     }
   },

@@ -334,7 +334,7 @@ function RecorteFoto({ imagem, userId, onCancelar, onSalva, onErro }: { imagem: 
             Cancelar
           </Button>
           <Button type="button" onClick={salvar} disabled={salvando} data-testid="foto-salvar">
-            {salvando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null} Salvar foto
+            {salvando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : null} Salvar foto
           </Button>
         </div>
       </div>

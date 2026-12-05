@@ -143,7 +143,7 @@ export function VerificarCodigoForm({ destino }: { destino: string }) {
         <p className="text-xs text-muted">Cada código vale uma vez. Ao usar, a verificação do app é desligada e você cadastra o app de novo.</p>
         {erro && <p role="alert" className="text-sm text-red-600">{erro}</p>}
         <Button type="submit" className="w-full" disabled={enviando}>
-          {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />} Usar código de recuperação
+          {enviando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <ShieldCheck className="h-4 w-4" />} Usar código de recuperação
         </Button>
         <button type="button" className="min-h-11 text-sm text-forest underline" onClick={() => { setModoRecuperacao(false); setCodigo(""); setErro(null); }}>Voltar ao código do app</button>
       </form>
@@ -159,7 +159,7 @@ export function VerificarCodigoForm({ destino }: { destino: string }) {
           <CampoCodigo id="codigo-2fa" valor={codigo} onChange={setCodigo} />
           {erro && <p role="alert" className="text-sm text-red-600">{erro}</p>}
           <Button type="submit" className="w-full" disabled={enviando || !factorId}>
-            {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
+            {enviando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <ShieldCheck className="h-4 w-4" />}
             Confirmar e entrar
           </Button>
           <div className="flex flex-col items-start gap-1 text-sm">
@@ -308,7 +308,7 @@ export function DuasEtapasPanel({ obrigatorio, destino }: { obrigatorio: boolean
             Além da senha, você digita um código de 6 números do app autenticador (Google Authenticator, Authy…). Protege a conta mesmo se a senha vazar.
           </p>
           <Button onClick={comecar} disabled={ocupado}>
-            {ocupado ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />} Ativar duas etapas
+            {ocupado ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <ShieldCheck className="h-4 w-4" />} Ativar duas etapas
           </Button>
         </div>
       )}
@@ -343,7 +343,7 @@ export function DuasEtapasPanel({ obrigatorio, destino }: { obrigatorio: boolean
           <p className="text-xs text-muted">Se o código não confere, veja se o horário do celular está no automático.</p>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={ocupado}>
-              {ocupado && <Loader2 className="h-4 w-4 animate-spin" />} Confirmar código e ativar
+              {ocupado && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />} Confirmar código e ativar
             </Button>
             <Button type="button" variant="ghost" onClick={comecar} disabled={ocupado}>Gerar novo QR</Button>
           </div>
@@ -373,7 +373,7 @@ export function DuasEtapasPanel({ obrigatorio, destino }: { obrigatorio: boolean
               <CampoCodigo id="codigo-remover" valor={codigo} onChange={setCodigo} />
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" variant="outline" disabled={ocupado}>
-                  {ocupado && <Loader2 className="h-4 w-4 animate-spin" />} Confirmar remoção
+                  {ocupado && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />} Confirmar remoção
                 </Button>
                 <Button type="button" variant="ghost" onClick={() => { setRemovendo(null); setCodigo(""); setErro(null); }}>Cancelar</Button>
               </div>

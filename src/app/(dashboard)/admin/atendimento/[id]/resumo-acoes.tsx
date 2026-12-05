@@ -72,7 +72,7 @@ export function ResumoEAcoes({ chamadoId }: { chamadoId: string }) {
           <Sparkles className="h-5 w-5 text-forest" /> {r && r.origem !== "ia" ? "Resumo do chamado" : "Resumo da Viva (IA)"}
         </h2>
         <Button size="sm" variant="secondary" disabled={carregando} aria-label="Atualizar resumo" onClick={() => carregar(true)}>
-          <RefreshCw className={cn("h-4 w-4", carregando && "animate-spin")} />
+          <RefreshCw className={cn("h-4 w-4", carregando && "motion-safe:animate-spin")} />
           <span>Atualizar<span className="hidden sm:inline"> resumo</span></span>
         </Button>
       </div>

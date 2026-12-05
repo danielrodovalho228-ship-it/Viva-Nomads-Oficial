@@ -92,7 +92,7 @@ export function EmpresasForm() {
       {erro && <p className="text-sm text-red-600">{erro}</p>}
       <div>
         <Button type="submit" variant="gold" disabled={loading}>
-          {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          {loading ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : null}
           {loading ? "Enviando…" : "Fale com a gente"}
         </Button>
       </div>

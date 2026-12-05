@@ -319,7 +319,7 @@ export function LoginPorCodigo({
           )}
           {captcha.widget}
           <Button type="submit" className={`w-full rounded-full ${PRIMARIO_PORTA}`} data-testid="entrada-continuar" aria-busy={carregando} disabled={carregando || !podeEnviar(captcha.ligado, captcha.token)}>
-            {carregando && <Loader2 className="h-4 w-4 animate-spin" />}
+            {carregando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
             Continuar
           </Button>
           <p className="text-sm text-muted" data-testid="nota-sem-senha">
@@ -364,7 +364,7 @@ export function LoginPorCodigo({
             </p>
           )}
           <Button type="submit" className={`w-full ${PRIMARIO_PORTA}`} aria-busy={carregando} disabled={carregando || !codigoCompleto(codigo) || tentativasRestantes(erradas) === 0}>
-            {carregando && <Loader2 className="h-4 w-4 animate-spin" />}
+            {carregando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
             Entrar
           </Button>
           {captcha.widget}

@@ -399,7 +399,7 @@ export function SejaParceiroForm({ estado, origem = "site", categoriaInicial }: 
         {TEXTO_PRAZO_PARCERIA} Aprovado, o e-mail traz o link para ativar a sua página.
       </p>
       <Button type="submit" className="w-full sm:w-auto" disabled={pendente || (estado.logado && !estado.emailConfirmado)} data-testid="seja-parceiro-enviar">
-        {pendente && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+        {pendente && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />}
         {rotuloEnvioParceria(estado.logado, logadoNoNavegador)}
       </Button>
       {c.categorias.length > 0 && <p className="text-xs text-muted">Categorias: {c.categorias.map(rotuloCategoria).join(", ")}.</p>}

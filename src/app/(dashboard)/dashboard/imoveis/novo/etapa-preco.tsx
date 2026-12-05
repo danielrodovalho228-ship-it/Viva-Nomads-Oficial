@@ -12,6 +12,7 @@ import {
   PERGUNTA_DISPONIBILIDADE,
   ROTULO_USAR_SUGESTAO,
   TEXTO_CAUCAO_CADASTRO,
+  TEXTO_SEM_PARECIDOS,
   escolhasDeGarantiaNoCadastro,
   modoDisponibilidade,
   textoSugestaoConsumo,
@@ -51,6 +52,8 @@ export function EtapaPreco(p: {
    * AO LADO do campo: o preço nasce vazio e a sugestão só se grava pelo botão "Usar a sugestão".
    */
   sugestaoPreco: number | null;
+  /** E1346: chave da região posta (cidade + quartos) e menos de 3 parecidos — a linha honesta, sem botão nem número. */
+  semParecidos: boolean;
   /** E1322: a sugestão do consumo (pelo número de quartos, ou a de um rascunho antigo) — o mesmo tratamento do preço. */
   sugestaoConsumo: number | null;
   /** Os quartos do anúncio: a base da sugestão do consumo. */
@@ -132,6 +135,11 @@ export function EtapaPreco(p: {
                   >
                     {ROTULO_USAR_SUGESTAO}
                   </button>
+                </span>
+              )}
+              {p.semParecidos && (
+                <span className="mt-1 block text-xs text-muted" data-testid="preco-sem-parecidos">
+                  {TEXTO_SEM_PARECIDOS}
                 </span>
               )}
               <Erro msg={p.erros.preco} />

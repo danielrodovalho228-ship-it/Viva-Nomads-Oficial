@@ -613,7 +613,7 @@ export default function QualificationChecklistPage({
           <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-sage-100">
             <div
               className={cn(
-                "h-full w-full origin-left rounded-full transition-[transform,background-color] duration-300",
+                "h-full w-full origin-left rounded-full motion-safe:transition-[transform,background-color] motion-safe:duration-300",
                 eligible ? "bg-forest" : "bg-champagne"
               )}
               style={escalaDaBarra((reqDone / reqTotal) * 100)}
@@ -676,7 +676,7 @@ export default function QualificationChecklistPage({
           </div>
           <div className="mt-3 h-3 overflow-hidden rounded-full bg-sage-100">
             <div
-              className="h-full w-full origin-left rounded-full bg-champagne transition-transform duration-300"
+              className="h-full w-full origin-left rounded-full bg-champagne motion-safe:transition-transform duration-300"
               style={escalaDaBarra(score)}
             />
           </div>
