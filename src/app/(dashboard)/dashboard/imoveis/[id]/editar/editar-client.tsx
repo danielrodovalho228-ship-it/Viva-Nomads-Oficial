@@ -583,7 +583,7 @@ export function EditarImovelClient({
               onChange={(e) => setEnderecoExato(e.target.value)}
               maxLength={300}
               placeholder="Ex.: Rua Modesta Maria, 120, apto 302"
-              className="mt-1 h-11 w-full rounded-xl border border-line bg-white px-3 text-base text-ink"
+              className="input mt-1"
               data-testid="editar-endereco-exato"
             />
           </label>
@@ -609,11 +609,11 @@ export function EditarImovelClient({
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="text-sm">
               <span className="mb-1 block font-medium text-ink">Disponível a partir de</span>
-              <DateFieldBR value={availableFrom} onChange={setAvailableFrom} ariaLabel="Disponível a partir de" className="h-11 min-w-0 w-full rounded-xl border border-sage-200 px-3 py-3 outline-none focus:border-sage" />
+              <DateFieldBR value={availableFrom} onChange={setAvailableFrom} ariaLabel="Disponível a partir de" className="input min-w-0" />
             </label>
             <label className="text-sm">
               <span className="mb-1 block font-medium text-ink">Disponível até (opcional)</span>
-              <DateFieldBR value={availableUntil} onChange={setAvailableUntil} ariaLabel="Disponível até (opcional)" className="h-11 min-w-0 w-full rounded-xl border border-sage-200 px-3 py-3 outline-none focus:border-sage" />
+              <DateFieldBR value={availableUntil} onChange={setAvailableUntil} ariaLabel="Disponível até (opcional)" className="input min-w-0" />
             </label>
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
@@ -624,7 +624,8 @@ export function EditarImovelClient({
                 min={1}
                 value={minPeriod}
                 onChange={(e) => setMinPeriod(e.target.value)}
-                className="w-full rounded-xl border border-sage-200 px-3 py-3 outline-none focus:border-sage"
+                placeholder=" "
+                className="input"
               />
             </label>
             <label className="text-sm">
@@ -634,7 +635,8 @@ export function EditarImovelClient({
                 min={Number(minPeriod) || 1}
                 value={maxPeriod}
                 onChange={(e) => setMaxPeriod(e.target.value)}
-                className="w-full rounded-xl border border-sage-200 px-3 py-3 outline-none focus:border-sage"
+                placeholder=" "
+                className="input"
               />
             </label>
           </div>
@@ -662,7 +664,7 @@ export function EditarImovelClient({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Ex.: Studio mobiliado com home office no Centro"
-              className="w-full rounded-xl border border-sage-200 px-3 py-3 outline-none focus:border-sage"
+              className="input"
             />
             {/* E261: as mesmas checagens do Passo 7 (bairro, tipo e quartos) — avisos que se pode manter; salvar segue livre. */}
             <AvisosConsistenciaTitulo titulo={title} bairro={property.neighborhood ?? ""} tipo={property.propertyType} quartos={bedrooms} />
@@ -674,12 +676,7 @@ export function EditarImovelClient({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Descreva o imóvel para quem vai morar aqui…"
-              className={cn(
-                "w-full rounded-xl border px-3 py-3 outline-none focus:border-sage",
-                description.trim().length > 0 && description.trim().length < MIN_DESC
-                  ? "border-amber-300"
-                  : "border-sage-200"
-              )}
+              className="input"
             />
           </label>
           <p className="mt-1 text-xs text-muted">
@@ -929,7 +926,8 @@ function SecaoInstrucaoSaida({ propertyId, inicial, demo }: { propertyId: string
       <label className="grid gap-1 text-sm font-semibold text-ink">
         Instrução única de saída
         <textarea
-          className="w-full rounded-lg border border-line bg-white px-3 py-2 text-sm font-normal text-ink"
+          placeholder=" "
+          className="input font-normal"
           rows={5}
           maxLength={INSTRUCAO_SAIDA_MAX}
           value={texto}
@@ -1110,7 +1108,8 @@ function NumField({
         inputMode="numeric"
         value={value}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))}
-        className="w-full rounded-xl border border-sage-200 px-3 py-3 outline-none focus:border-sage"
+        placeholder=" "
+        className="input"
       />
     </label>
   );
@@ -1126,7 +1125,7 @@ function ReaisField({ label, value, onChange, centavos, testid }: { label: strin
         centavos={centavos}
         value={value === "" ? null : Number(value)}
         onChange={(v) => onChange(v == null ? "" : String(v))}
-        className="w-full rounded-xl border border-sage-200 px-3 py-3 outline-none focus:border-sage"
+        className="input"
         testid={testid}
       />
     </label>
