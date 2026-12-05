@@ -22,7 +22,7 @@ type Linha = Record<string, unknown>;
 type Pedido = { tabela: string; ins: number[]; range: [number, number] | null; ordem: string[] };
 
 /** Cliente falso: filtra (eq/is/in), ordena (order, nulos primeiro quando pedido), corta (range) e regista cada pedido. */
-function cliente(bd: Record<string, Linha[]>, falhaNo?: { tabela: string; chamada: number }) {
+function cliente(bd: Record<string, Linha[]>, falhaNo?: { tabela: string; chamada: number }, embaralhar = false) {
   const pedidos: Pedido[] = [];
   const chamadas: Record<string, number> = {};
   const admin = {
@@ -44,6 +44,12 @@ function cliente(bd: Record<string, Linha[]>, falhaNo?: { tabela: string; chamad
           chamadas[tabela] = (chamadas[tabela] ?? 0) + 1;
           if (falhaNo && falhaNo.tabela === tabela && falhaNo.chamada === chamadas[tabela]) return Promise.resolve(res({ data: null, error: { message: "falhou" } }));
           let r = (bd[tabela] ?? []).filter((l) => filtros.every((f) => f(l)));
+          // Q4: como o Postgres, sem desempate os empatados podem vir noutra ordem a cada pedido.
+          if (embaralhar && r.length) {
+            const k = (chamadas[tabela] * 7919) % r.length;
+            r = [...r.slice(k), ...r.slice(0, k)];
+            if (chamadas[tabela] % 2 === 0) r.reverse();
+          }
           r = [...r].sort((x, y) => {
             for (const o of ordens) {
               const a = x[o.c] ?? null, b = y[o.c] ?? null;
@@ -139,3 +145,22 @@ for (const tabela of ["contratos", "contrato_encerramento_pedidos", "conferencia
     await assert.rejects(lerEncerradosSemEnc(cliente(bd, { tabela, chamada: 2 }).admin));
   });
 }
+
+test("L5 (Q4) — empates em encerrado_em devolvidos noutra ordem a cada pedido: o desempate pela id não repete nem perde ninguém", async () => {
+  // 2.300 contratos em três instantes só (muitos empates); o cliente devolve os empatados numa ordem diferente a cada lote.
+  const instantes = [null, dia(1), dia(2)];
+  const bd = { contratos: contratos(2300, (i) => instantes[i % 3]) };
+  const { admin, pedidos } = cliente(bd, undefined, true);
+  const out = await lerEncerradosSemEnc(admin);
+  const ids = out.map((c) => c.id);
+  assert.equal(ids.length, 2000, "o teto");
+  assert.equal(new Set(ids).size, 2000, "ninguém repetido entre lotes");
+  // A ordem total (encerrado_em com nulos primeiro, depois id) diz exatamente quais 2.000 entram.
+  const ordem = bd.contratos
+    .map((c) => ({ id: c.id, k: c.encerrado_em === null ? "" : c.encerrado_em }))
+    .sort((a, b) => (a.k === b.k ? (a.id < b.id ? -1 : 1) : a.k < b.k ? -1 : 1))
+    .slice(0, 2000)
+    .map((c) => c.id);
+  assert.deepEqual(new Set(ids), new Set(ordem), "os 2.000 primeiros da ordem total, nenhum perdido");
+  for (const p of daTabela(pedidos, "contratos")) assert.deepEqual(p.ordem, ["encerrado_em", "id"], "o desempate pela id em cada lote");
+});
