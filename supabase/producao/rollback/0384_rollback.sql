@@ -4,5 +4,5 @@
 begin;
 set local lock_timeout = '5s';
 alter table public.alertas_busca_envios drop column if exists cortado_em;
-delete from supabase_migrations.schema_migrations where version = '20261205000384';
+
 commit;
