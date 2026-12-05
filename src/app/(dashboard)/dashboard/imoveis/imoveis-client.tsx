@@ -335,8 +335,8 @@ export function MyPropertiesClient({
                     const faixa = faixaDocumentoAprovado(comp, p.status);
                     return faixa ? (
                       <p className="mt-3 rounded-lg bg-sage-100 px-3 py-2 text-xs font-medium text-forest" role="status" data-testid="faixa-documento-aprovado">
+                        {/* E1331 (PR 2): só o título — os itens moram nas etapas e no Passo 10; a contagem está no resumo. */}
                         {faixa.titulo}
-                        {faixa.faltam.length > 0 && `: ${faixa.faltam.join(" · ")}`}
                       </p>
                     ) : null;
                   })()}
