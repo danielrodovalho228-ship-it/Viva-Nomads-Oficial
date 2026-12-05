@@ -9,10 +9,11 @@ import ts from "typescript";
 
 const RAIZ = pr(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const H = `import { createElement as h } from "react";\n`;
-const ICONES = ["ArrowLeft", "ArrowRight", "Check", "CircleAlert", "Eye"];
+const ICONES = ["ArrowLeft", "ArrowRight", "Check", "CircleAlert", "Eye", "ImageIcon", "MapPin"];
 const STUBS = {
   "next/link": H + `export default ({ href, children, prefetch, ...p }) => h("a", { href, ...p }, children);`,
   "lucide-react": H + ICONES.map((n) => `export const ${n} = ({ className }) => h("svg", { "data-icone": "${n}", className });`).join("\n"),
+  "next/image": H + `export default ({ src, alt, priority, fill, sizes, ...p }) => h("img", { src: typeof src === "string" ? src : "", alt, ...p });`,
   "@/components/ui/bottom-sheet": H + `export const BottomSheet = ({ open, title, testId, children }) => (open ? h("div", { "data-testid": testId, "data-titulo": title }, children) : null);`,
 };
 
@@ -24,6 +25,10 @@ export async function resolve(spec, ctx, next) {
   };
   if (spec.startsWith("@/")) {
     const url = tentar(pr(RAIZ, "src", spec.slice(2)));
+    if (url) return { url, shortCircuit: true };
+  }
+  if (spec.startsWith(".") && ctx.parentURL?.startsWith("file:") && !/\.\w+$/.test(spec)) {
+    const url = tentar(pr(dirname(fileURLToPath(ctx.parentURL)), spec));
     if (url) return { url, shortCircuit: true };
   }
   if (ctx.parentURL?.startsWith("harness:")) return next(spec, { ...ctx, parentURL: import.meta.url });

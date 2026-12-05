@@ -13,6 +13,7 @@ import { TITULO_PASSO, noPasso, type PassoCadastro } from "../fixtures/cadastro"
   E1328 (Cadastro v2, etapa C), mudanças declaradas: a moldura do assistente segue na régua de 1536 px, mas os passos
   usam a régua das capturas aprovadas (max-w-6xl: o formulário e a prévia de 22rem), e o rodapé alinha com eles; a 390,
   nos Passos 1–9 o "Ver no tamanho real" mora na prévia da folha do "Ver prévia" (no Passo 10, no fim do passo).
+  Segunda mordida da Pista 3: a 390, o "Fechar" da prévia em tamanho real aberta da folha fica por cima dela (DEFEITO curado).
 */
 const SAIDA = "tests/laboratorio/saida";
 const senha = novaSenha();
@@ -127,8 +128,25 @@ test.describe("T474 — E161: assistente na largura do anúncio", () => {
     await expect(p.getByTestId("previa-tamanho-real")).toBeVisible();
     expect(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
     await p.screenshot({ path: `${SAIDA}/t474-tamanho-real-390.png`, fullPage: true });
-    await p.getByTestId("previa-tamanho-real-fechar").click();
-    await expect(p.getByTestId("previa-tamanho-real")).toHaveCount(0);
+    // Segunda mordida da Pista 3 (05/12), DEFEITO do #4400: aberta de dentro da folha do "Ver prévia", a prévia em tamanho
+    // real ficava por baixo da folha e o "Fechar" nunca recebia o toque. Agora o "Fechar" é o que está no ponto onde se toca;
+    // o Esc fecha só a prévia em tamanho real (a folha fica); e o "Fechar" fecha-a.
+    const real = p.getByTestId("previa-tamanho-real");
+    const fechar = p.getByTestId("previa-tamanho-real-fechar");
+    await expect(fechar).toBeVisible();
+    const caixa = (await fechar.boundingBox())!;
+    const noPonto = await p.evaluate(
+      ({ x, y }) => document.elementFromPoint(x, y)?.closest("[data-testid]")?.getAttribute("data-testid"),
+      { x: caixa.x + caixa.width / 2, y: caixa.y + caixa.height / 2 },
+    );
+    expect(noPonto, "o Fechar da prévia em tamanho real está por cima da folha do Ver prévia").toBe("previa-tamanho-real-fechar");
+    await p.keyboard.press("Escape");
+    await expect(real).toHaveCount(0);
+    await expect(p.getByTestId("v2-folha-previa"), "o Esc fecha só a camada de cima").toBeVisible();
+    await p.getByTestId("v2-folha-previa").getByTestId("previa-tamanho-real-abrir").click();
+    await expect(real).toBeVisible();
+    await fechar.click();
+    await expect(real).toHaveCount(0);
     await p.context().close();
   });
 });

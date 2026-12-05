@@ -19,10 +19,21 @@ const senha = novaSenha();
 const sufixo = novoSufixo();
 const dono = { email: `dono.t2123.${sufixo}@lab.vivanomads.test`, nome: "Paulo Percentual", role: "owner" as const };
 const ids: Record<string, string> = {};
+/*
+  Segunda mordida da Pista 3 (05/12): com o draft_data só com as chaves do passo 8, o cartão dizia 64% e o assistente 29%.
+  Medem coisas diferentes: o cartão sobrepõe o draft_data às colunas (chave ausente = a coluna, E556) e a linha de
+  criarImovelPronto tem descrição, tipo de entrada, 300 Mbps e a declaração das câmeras; o assistente carrega o formulário
+  só do draft_data. Provado em src/lib/cadastro-v2/e1328-t2123-numero.test.ts. O rascunho daqui passa a ser o que o
+  assistente grava: as mesmas chaves, com os valores da linha e as três respostas (quem opera, disponibilidade, consumo)
+  ainda por dar.
+*/
+const DESCRICAO_DA_LINHA = "Imóvel de teste do laboratório: mobiliado, com home office, internet e cozinha completa. Pronto para morar.";
 const DADOS = {
   propertyType: "apartamento", bedrooms: "2", bathrooms: "1", areaM2: "58", neighborhood: "Santa Mônica",
   minPeriod: "30", monthlyPrice: "3200", garantias: { caucao_avista: true, caucao_parcelada: false, seguro_fianca: false },
   confirmados: [],
+  description: DESCRICAO_DA_LINHA, tipoEntrada: "porteiro", internetMbps: "300", privacidade: { semCamerasInterior: true },
+  ownershipType: null, availableFrom: "", utilitiesMode: null, utilitiesEstimate: 0, manualProximities: [],
 };
 
 /**

@@ -147,3 +147,23 @@ test("o relógio do 'Guardado há' anda de segundo em segundo e para quando a pe
   assert.match(g, /const t = setInterval\(\(\) => setAgora\(Date\.now\(\)\), 1000\);\s*return \(\) => clearInterval\(t\);/);
   assert.match(ler("src/components/cadastro-v2/ver-previa.tsx"), /<BottomSheet open=\{aberta\} onClose=\{\(\) => setAberta\(false\)\} title=\{VER_PREVIA\} testId="v2-folha-previa">/);
 });
+
+/*
+  Segunda mordida da Pista 3 (05/12), t474 a 390: o "Ver no tamanho real" abre de DENTRO da folha do "Ver prévia" (E1328),
+  e a folha da casa (z-[90]) ficava por cima da prévia em tamanho real (z-50) — o "Fechar" nunca recebia o toque. A prévia
+  em tamanho real sobe acima da folha; e o Esc fecha só ela (a camada de cima), não a folha por baixo também.
+*/
+test("t474: a prévia em tamanho real fica por cima da folha do 'Ver prévia' e o Esc fecha só ela", () => {
+  const z = (src: string, re: RegExp) => Number(src.match(re)?.[1]);
+  const folha = fonteSemComentarios(readFileSync(new URL("../../components/ui/bottom-sheet.tsx", import.meta.url), "utf8"));
+  const real = fonteSemComentarios(readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/previa-tamanho-real.tsx", import.meta.url), "utf8"));
+  const zFolha = z(folha, /"fixed inset-0 z-\[(\d+)\] flex items-end justify-center"/);
+  const zReal = z(real, /className="fixed inset-0 z-\[(\d+)\] overflow-y-auto bg-white" data-testid="previa-tamanho-real"/);
+  assert.ok(Number.isFinite(zFolha) && Number.isFinite(zReal), "as duas camadas têm z explícito");
+  assert.ok(zReal > zFolha, `a prévia em tamanho real (z ${zReal}) por cima da folha (z ${zFolha})`);
+  // O Esc: ouvido na captura, para antes de chegar ao da folha (que ouve no borbulhar).
+  assert.match(real, /if \(e\.key !== "Escape"\) return;\s*e\.stopPropagation\(\);\s*setAberto\(false\);/);
+  assert.match(real, /document\.addEventListener\("keydown", fechar, true\);/);
+  assert.match(real, /document\.removeEventListener\("keydown", fechar, true\);/);
+  assert.match(folha, /document\.addEventListener\("keydown", onKey\);/);
+});

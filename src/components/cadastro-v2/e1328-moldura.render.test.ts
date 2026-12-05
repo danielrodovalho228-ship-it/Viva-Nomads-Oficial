@@ -138,3 +138,64 @@ test("'Guardado há N s' conta em segundos desde o salvamento (o relógio do rod
     Date.now = real;
   }
 });
+
+/*
+  Segunda mordida da Pista 3 (05/12), K8: com a lista do que falta VAZIA no topo (faltam: []), tudo passava — o passo
+  ficava âmbar, mas ninguém provava que o topo MOSTRA o que falta. Aqui, a moldura do protótipo renderizada inteira (os
+  .tsx reais) e, no assistente real, a mesma lista da conferência levada a cada passo da barra.
+*/
+const { Moldura } = await import("./moldura.tsx");
+const fx = await import("../../lib/prototipos/cadastro/fixtures.ts");
+const { indicePassos } = await import("../../lib/anuncio/indice-passos.ts");
+const { tituloPassoTopo } = await import("../../lib/cadastro-v2/moldura.ts");
+const { readFileSync } = await import("node:fs");
+const { fonteSemComentarios } = await import("../../lib/fonte-sem-comentarios.ts");
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+test("K8: no protótipo, o topo mostra o que falta em cada passo âmbar (o title e o aviso ao leitor de ecrã), da lista da revisão", () => {
+  const r = fx.rascunhoDoEstado("pendencias");
+  const pendencias = fx.pendenciasDoEnsaio(r);
+  const comFalta = Object.entries(pendencias).filter(([, v]) => v.length > 0).map(([k]) => Number(k));
+  assert.ok(comFalta.length >= 3, "o estado 'pendencias' tem passos com o que falta");
+  for (const n of [1, 3, 10]) {
+    const html = renderToStaticMarkup(
+      h(Moldura, { n, estado: "pendencias", r, pendencias, pergunta: "P", continuar: null, voltar: null, children: h("p", null, "miolo") }),
+    );
+    const topo = html.slice(html.indexOf('data-testid="v2-topo"'), html.indexOf("</nav>"));
+    const passos = pedacos(topo);
+    assert.equal(passos.length, 10);
+    for (const k of comFalta.filter((k) => k !== n)) {
+      const itens = pendencias[k];
+      const nome = fx.ETAPAS[k - 1].nome;
+      assert.match(passos[k - 1], new RegExp(`title="${esc(`${nome}: ${itens.join("; ")}`).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}"`), `passo ${k} na etapa ${n}: o title diz o que falta`);
+      assert.match(passos[k - 1], /data-falta="1"/);
+      assert.match(passos[k - 1], /falta algo para publicar/);
+    }
+    // E a caixa "Para publicar, falta:" da etapa atual diz os mesmos itens (fora da revisão).
+    if (n !== 10 && pendencias[n]?.length) for (const i of pendencias[n]) assert.ok(html.includes(`<li>${esc(i)}</li>`), `etapa ${n}: ${i}`);
+  }
+});
+
+test("K8: no assistente real, cada passo da barra recebe a lista da conferência (e a revisão, os pendentes dela)", () => {
+  const conf = {
+    itens: [
+      { etapa: 2, ok: false, faltam: ["Mais 3 fotos", "Capa"] },
+      { etapa: 4, ok: true, faltam: [] },
+      { etapa: 8, ok: false, faltam: ["Preço por mês"] },
+    ],
+    pendentesNaRevisao: ["Aceite da prévia"],
+  };
+  const passos = indicePassos(conf, 0, 0);
+  assert.deepEqual(passos[1].faltam, ["Mais 3 fotos", "Capa"]);
+  assert.deepEqual(passos[7].faltam, ["Preço por mês"]);
+  assert.deepEqual(passos[9].faltam, ["Aceite da prévia"]);
+  const pagina = fonteSemComentarios(readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8"));
+  assert.match(pagina, /passos=\{indicePassos\(conferencia, step, etapaMax\)\.map\(\(p\) => \(\{ n: p\.n, nome: NOMES_ETAPAS\[p\.n - 1\], estado: p\.estado, faltam: p\.faltam \}\)\)\}/);
+  // O que a barra desenha com isso: o title diz os itens.
+  const html = renderToStaticMarkup(h(TopoPassos, { n: 1, passos: passos.map((p) => ({ n: p.n, nome: NOMES[p.n - 1], estado: p.estado, faltam: p.faltam })), onIr: () => {} }));
+  const ps = pedacos(html);
+  assert.match(ps[1], /title="Fotos: Mais 3 fotos; Capa"/);
+  assert.match(ps[7], /title="Preço: Preço por mês"/);
+  assert.match(ps[9], /title="Revisão: Aceite da prévia"/);
+  assert.equal(tituloPassoTopo({ n: 2, nome: "Fotos", estado: "falta", faltam: passos[1].faltam }), "Fotos: Mais 3 fotos; Capa");
+});
