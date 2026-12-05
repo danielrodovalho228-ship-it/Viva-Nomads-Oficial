@@ -76,19 +76,21 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", () => {
         await print(page, `01-home-${largura}`);
       });
 
-      test("02 home (cartões em destaque)", async ({ page }) => {
+      // ORDEM-DUET-1961: a 02, a 03 e a 04 mostram os anúncios reais; outro spec que publique (a Etapa 2 da t2157) muda-as.
+      // Correm no processo próprio, antes do resto, como a 07.
+      test("02 home (cartões em destaque)", { tag: ["@processo-proprio"] }, async ({ page }) => {
         await page.goto("/", { waitUntil: "networkidle" });
         const destaques = page.getByTestId("destaques-home");
         test.skip((await destaques.count()) === 0, "Home sem destaques nesta base.");
         await print(page, `02-home-cartoes-${largura}`, destaques);
       });
 
-      test("03 /buscar", async ({ page }) => {
+      test("03 /buscar", { tag: ["@processo-proprio"] }, async ({ page }) => {
         await page.goto("/buscar", { waitUntil: "networkidle" });
         await print(page, `03-buscar-${largura}`);
       });
 
-      test("04 /buscar com a folha de filtros aberta", async ({ page }) => {
+      test("04 /buscar com a folha de filtros aberta", { tag: ["@processo-proprio"] }, async ({ page }) => {
         await page.goto("/buscar", { waitUntil: "networkidle" });
         // E82-A: a folha abre pela pílula "Mais filtros" da linha única (a mesma em toda largura).
         await page.getByTestId("pilula-mais").click();
