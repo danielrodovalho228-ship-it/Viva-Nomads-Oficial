@@ -51,3 +51,22 @@ test("C4 — a 0384, o aplicar e o rollback existem e dizem o que fazem", () => 
   assert.match(ler(rb), /drop column if exists cortado_em;/);
   assert.match(ler(rb), /delete from supabase_migrations\.schema_migrations where version = '20261205000384';/);
 });
+
+test("C5 (S5) — o recuo apanha o PGRST204 (o código da camada de acesso para coluna inexistente) e o 42703, e só ele grava só enviado_em", () => {
+  const r = ramoBusca();
+  const m = r.match(/if \(error && \(([^)]*)\)\)\s*await admin\.from\("alertas_busca_envios"\)\.update\(\{\s*enviado_em:\s*quando\s*\}\)/);
+  assert.ok(m, "o recuo é condicionado aos códigos da coluna em falta");
+  const cond = m[1];
+  assert.match(cond, /error\.code === "PGRST204"/, "PGRST204: sem a 0384, a marca do envio perdia-se");
+  assert.match(cond, /error\.code === "42703"/, "42703: o mesmo erro vindo do Postgres");
+  assert.doesNotMatch(cond, /&&/, "nenhuma condição a mais esconde um dos códigos");
+});
+
+test("C6 (S8) — as duas gravações só tocam alertas ainda não enviados: as datas de um alerta já enviado nunca se regravam", () => {
+  const r = ramoBusca();
+  const escritas = r.match(/\.from\("alertas_busca_envios"\)\.update\([^;]*;/g) ?? [];
+  assert.equal(escritas.length, 2, "o corte/envio e o recuo");
+  for (const e of escritas) {
+    assert.match(e, /\.in\("busca_id", buscas\)\.in\("imovel_id", refs\)\.is\("enviado_em", null\)\s*;$/, e);
+  }
+});
