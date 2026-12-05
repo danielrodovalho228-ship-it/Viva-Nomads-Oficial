@@ -256,7 +256,7 @@ export function colunasDasRespostasDoRascunho(i: { jaPublicado: boolean; pedido:
   // sublocação que vale é a do rascunho, a que a prontidão aceitou; a coluna (que o editor reenvia) pode estar velha.
   const autorizacaoDoRascunho =
     doPedido.operacao && opDoRascunho && i.pedido.ownershipType === opDoRascunho && exigeAutorizacao(opDoRascunho)
-      ? { sublease_authorized: subleaseParaGravar(opDoRascunho, d.subleaseAuthorized === true) }
+      ? { sublease_authorized: subleaseParaGravar(opDoRascunho, false) }
       : {};
   return {
     ...(!doPedido.operacao && opDoRascunho ? colunasDeOperacao(opDoRascunho, d.subleaseAuthorized) : {}),
