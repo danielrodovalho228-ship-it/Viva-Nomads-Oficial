@@ -148,3 +148,53 @@ test("a página do anúncio emite a marcação pela função, com a mesma regra 
   const pagina = readFileSync(new URL("../../app/(public)/imoveis/[id]/page.tsx", import.meta.url), "utf8");
   assert.match(pagina, /<PropertyJsonLd property=\{property\} donoTeste=\{donoTeste\} \/>/);
 });
+
+/* Reforço da trava (mordida da Pista 3: N15, N16, N17 e N20 sobreviviam à suíte inteira). */
+
+test("N15: toda a moeda da marcação é BRL — a do Offer e a do preço por mês", () => {
+  const g = marcacaoDoAnuncio(SITE, base, false);
+  const o = oferta(g);
+  assert.equal(o.priceCurrency, "BRL");
+  assert.equal(o.priceSpecification.priceCurrency, "BRL");
+  const moedas = [...JSON.stringify(g).matchAll(/"priceCurrency":"([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(moedas.length >= 2);
+  assert.deepEqual([...new Set(moedas)], ["BRL"]);
+});
+
+test("N16: a página serializa pela função segura — o texto do dono nunca fecha a etiqueta <script>", async () => {
+  const { jsonSeguro } = await import("./estruturados.ts");
+  const comp = readFileSync(new URL("../../components/seo/property-json-ld.tsx", import.meta.url), "utf8");
+  assert.match(comp, /dangerouslySetInnerHTML=\{\{ __html: jsonSeguro\(marcacao\) \}\}/);
+  assert.doesNotMatch(comp, /JSON\.stringify/);
+  const malicioso = { ...base, title: `Casa </script><script>alert(1)</script> & <b>vista</b>`, amenities: ["Wi-Fi <img src=x onerror=alert(2)>"] } as Property;
+  const saida = jsonSeguro(marcacaoDoAnuncio(SITE, malicioso, false));
+  assert.doesNotMatch(saida, /[<>]/);
+  assert.doesNotMatch(saida, /<\/script/i);
+  // E o texto continua lá, escapado, e volta igual ao ler o JSON.
+  assert.match(saida, /\\u003c\/script\\u003e/);
+  const lido = JSON.parse(saida) as { "@graph": { name?: string }[] };
+  assert.equal(lido["@graph"][1].name, malicioso.title);
+});
+
+test("N17: o mínimo e o máximo da estadia vêm do próprio anúncio (nunca um 30 fixo)", () => {
+  const ll = oferta(marcacaoDoAnuncio(SITE, { ...base, minPeriodDays: 60, maxPeriodDays: 150 } as Property, false)).leaseLength;
+  assert.deepEqual([ll.minValue, ll.maxValue], [60, 150]);
+  const outro = oferta(marcacaoDoAnuncio(SITE, { ...base, minPeriodDays: 90, maxPeriodDays: undefined } as Property, false)).leaseLength;
+  assert.deepEqual([outro.minValue, outro.maxValue], [90, 180]);
+});
+
+test("N20: o grafo leva a trilha de navegação (Início › Buscar › cidade › anúncio)", () => {
+  const g = marcacaoDoAnuncio(SITE, base, false)!;
+  const tipos = g["@graph"].map((n) => (n as { "@type": string })["@type"]);
+  assert.deepEqual(tipos, ["Offer", "Apartment", "BreadcrumbList"]);
+  const trilha = g["@graph"][2] as unknown as { itemListElement: { position: number; name: string; item: string }[] };
+  assert.deepEqual(
+    trilha.itemListElement.map((i) => [i.position, i.name, i.item]),
+    [
+      [1, "Início", `${SITE}/`],
+      [2, "Buscar imóveis", `${SITE}/buscar`],
+      [3, "Uberlândia", `${SITE}/cidades/uberlandia`],
+      [4, base.title, `${SITE}/imoveis/${REAL}`],
+    ],
+  );
+});
