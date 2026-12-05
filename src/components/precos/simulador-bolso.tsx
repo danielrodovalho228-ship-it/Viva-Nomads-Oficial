@@ -123,8 +123,8 @@ export function SimuladorBolso(p: {
                 const [recebe, taxa] = blocosBolso(b, valor, Number(meses));
                 return (
                   <>
-                    <Fato {...recebe} testid="bolso-recebe" />
-                    <Fato {...taxa} testid="bolso-taxa" />
+                    <Fato {...taxa} testid="bolso-recebe" />
+                    <Fato {...recebe} testid="bolso-taxa" />
                   </>
                 );
               })()
