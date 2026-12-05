@@ -6,8 +6,8 @@ import { ContaApagadaAviso } from "@/components/account/apagar-conta";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/privacidade/apagar-conta" },
-  title: "Como apagar a sua conta",
-  description: "Como apagar a sua conta na Viva Nomads: o que apagamos, o que fica guardado pelo prazo da lei e como confirmar.",
+  title: "Como apagar sua conta",
+  description: "Como apagar sua conta na Viva Nomads: o que apagamos, o que fica guardado pelo prazo da lei e como confirmar.",
 };
 
 /*
@@ -30,10 +30,10 @@ export default async function ApagarContaPublicaPage({ searchParams }: { searchP
   return (
     <div className="container-page py-12 md:py-16">
       <article className="mx-auto grid max-w-3xl gap-6 text-base text-ink">
-        <h1 className="font-title text-[28px] font-semibold text-ink">Como apagar a sua conta</h1>
+        <h1 className="font-title text-[28px] font-semibold text-ink">Como apagar sua conta</h1>
         <p>
-          Pode apagar a sua conta a qualquer momento, no site ou no app, em <strong>Conta › Privacidade › Apagar minha conta</strong>. Para
-          confirmar, escreve APAGAR e o código novo que enviamos para o seu e-mail.
+          Você pode apagar sua conta a qualquer momento, no site ou no app, em <strong>Conta › Privacidade › Apagar minha conta</strong>. Para
+          confirmar, escreva APAGAR e o código novo que enviamos para seu e-mail.
         </p>
         <p>
           Se houver alguma coisa em andamento (um contrato ativo, uma caução em aberto, um pagamento pendente, um pedido de encerramento ou um
@@ -63,7 +63,7 @@ export default async function ApagarContaPublicaPage({ searchParams }: { searchP
             ))}
           </ul>
           <p>
-            Guardamos por {PRAZOS.anosDepoisDoContrato} anos depois do fim de cada contrato; os registos de acesso, por {PRAZOS.mesesDosAcessos}{" "}
+            Guardamos por {PRAZOS.anosDepoisDoContrato} anos depois do fim de cada contrato; os registros de acesso, por {PRAZOS.mesesDosAcessos}{" "}
             meses.
           </p>
         </section>

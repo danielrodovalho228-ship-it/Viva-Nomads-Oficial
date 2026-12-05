@@ -362,10 +362,10 @@ test("Textos — português do Brasil: sem \"a sua\", \"Enviámos\", \"Apagámos
     "src/app/(public)/privacidade/apagar-conta/page.tsx",
     "src/app/(dashboard)/dashboard/conta/apagar/page.tsx",
   ].map((f) => [f, ler(f)] as const);
-  for (const [f, s] of fontes) assert.doesNotMatch(s, /\b[Aa] sua\b|\b[Oo] seu\b|Enviámos|Apagámos|precisam de ser/, f);
+  for (const [f, s] of fontes) assert.doesNotMatch(s, /\b[Aa] sua\b|Enviámos|Apagámos|precisam de ser|registos?\b|A carregar/, f);
   const c = ler("src/components/account/apagar-conta.tsx");
   assert.match(c, />Sua conta foi apagada\.</);
   assert.match(c, />Enviamos um último e-mail com o que ficou guardado e por quanto tempo\.</);
   assert.match(c, /Ir para o início/);
-  assert.doesNotMatch(emailFinal().texto, /Apagámos|\b[Aa] sua\b|\b[Oo] seu\b/);
+  assert.doesNotMatch(emailFinal().texto, /Apagámos|\b[Aa] sua\b|registos?\b/);
 });

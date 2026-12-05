@@ -57,25 +57,39 @@ export async function caminhosAindaUsados(admin: SupabaseClient, urls: readonly 
 
 /** Apaga do bucket as fotos que saíram do anúncio e registra no livro. Best-effort: nunca derruba quem chamou. */
 export async function apagarFotosDoAnuncio(admin: SupabaseClient | null, urls: readonly string[], teste = false): Promise<number> {
+  return (await removerFotosDoAnuncio(admin, urls, teste)).apagadas;
+}
+
+/**
+ * O mesmo que apagarFotosDoAnuncio, dizendo também se falhou (E1349 / ORDEM-DUET-1992: quem apaga a conta guarda as
+ * fotos que não saíram para a repetição). Sem cliente de serviço não há como apagar: conta como falha.
+ */
+export async function removerFotosDoAnuncio(
+  admin: SupabaseClient | null,
+  urls: readonly string[],
+  teste = false,
+): Promise<{ apagadas: number; erro: string | null }> {
   const todos = [...new Set(urls.map(caminhoDaFotoPublica).filter((c): c is string => !!c))];
-  if (!admin || !todos.length) return 0;
+  if (!todos.length) return { apagadas: 0, erro: null };
+  if (!admin) return { apagadas: 0, erro: "sem cliente de serviço" };
   try {
     // E308: arquivo ainda usado por outro imóvel (ou rascunho) fica no bucket.
     const usados = await caminhosAindaUsados(admin, urls);
     const caminhos = todos.filter((c) => !usados.has(c));
-    if (!caminhos.length) return 0;
+    if (!caminhos.length) return { apagadas: 0, erro: null };
     const { error } = await admin.storage.from(BUCKET).remove(caminhos);
     if (error) throw new Error(error.message);
     await admin
       .from("eliminacoes_registro")
       .insert(caminhos.map((c) => ({ origem: `bucket:${BUCKET}`, ref_id: c, tipo: "property-photos", motivo: "decisao", modo: "apagado", teste })));
-    return caminhos.length;
+    return { apagadas: caminhos.length, erro: null };
   } catch (e) {
-    await admin.from("eliminacoes_alertas").insert({ item: "property-photos", erro: String((e as Error).message ?? e).slice(0, 500) }).then(
+    const erro = String((e as Error).message ?? e).slice(0, 500);
+    await admin.from("eliminacoes_alertas").insert({ item: "property-photos", erro }).then(
       () => undefined,
       () => undefined,
     );
-    return 0;
+    return { apagadas: 0, erro };
   }
 }
 

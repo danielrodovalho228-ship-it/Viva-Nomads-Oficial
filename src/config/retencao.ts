@@ -239,6 +239,8 @@ export const JSONB_PROPRIO: Record<string, string> = {
   "chamado_mensagens.anexos": "caminhos dos anexos do chamado (arquivo no bucket inventariado)",
   "chaves_plataforma.valor": "valor de configuração da plataforma",
   "contas_apagadas.contagens": "contagens do que a conta apagada tinha (E1349): só números, sem dado pessoal",
+  "contas_apagadas.arquivos_pendentes":
+    "arquivos da conta apagada ainda por remover do Storage (E1349 / ORDEM-DUET-1992): bucket e caminho e URLs das fotos, sem dado pessoal; esvazia-se quando saem",
   "contracts.cost_split": "divisão de custos acordada no contrato",
   "contrato_aditivos.mudancas": "mudanças pedidas no aditivo",
   "contrato_eventos.dados": "dados do evento do contrato (nosso)",

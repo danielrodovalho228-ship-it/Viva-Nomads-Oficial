@@ -1,6 +1,7 @@
 -- Viva Nomads — aplicar 0385 (E1349, ORDEM-DUET-1986: apagar a conta pela própria pessoa).
 -- Idempotente. Aplicada pela Action quando o PR é mesclado. Acrescenta profiles.apagada_em, a tabela contas_apagadas
--- (vazia) e as duas funções do servidor (só service_role); fecha ao authenticated a porta antiga delete_user_account.
+-- (vazia, com a lista arquivos_pendentes) e as três funções do servidor (só service_role); fecha ao authenticated a
+-- porta antiga delete_user_account.
 -- Nada se apaga: as funções só correm a pedido da própria pessoa.
 -- Rollback: supabase/producao/rollback/0385_rollback.sql.
 begin;
@@ -13,6 +14,7 @@ create table if not exists public.contas_apagadas (
   apagada_em timestamptz not null default now(),
   contagens jsonb not null default '{}'::jsonb
 );
+alter table public.contas_apagadas add column if not exists arquivos_pendentes jsonb not null default '{"arquivos": [], "fotos": []}'::jsonb;
 alter table public.contas_apagadas enable row level security;
 revoke all on table public.contas_apagadas from public, anon, authenticated;
 grant select, insert on table public.contas_apagadas to service_role;
@@ -91,7 +93,14 @@ begin
     raise exception 'CONTA_INEXISTENTE' using errcode = 'P0002';
   end if;
   if perfil.apagada_em is not null then
-    return jsonb_build_object('ja_apagada', true);
+    -- A repetição depois de uma falha a meio: devolve o que ficou por remover (ORDEM-DUET-1992, correção 1).
+    return (
+      select jsonb_build_object(
+        'ja_apagada', true,
+        'arquivos', coalesce(ca.arquivos_pendentes -> 'arquivos', '[]'::jsonb),
+        'fotos_anuncio', coalesce(ca.arquivos_pendentes -> 'fotos', '[]'::jsonb))
+        from (select 1) um left join public.contas_apagadas ca on ca.usuario_id = alvo
+    );
   end if;
   if perfil.role::text = 'admin' or coalesce(perfil.qa_admin, false) then
     raise exception 'CONTA_DA_EQUIPE' using errcode = 'P0001';
@@ -210,16 +219,33 @@ begin
   arquivos := arquivos || jsonb_build_array(jsonb_build_object('bucket', 'avatars', 'path', alvo::text || '/avatar.webp'));
   update public.profiles
      set full_name = 'Conta apagada', avatar_url = null, bio = null, cidade = null, idiomas = '{}', phone = null,
-         local_trabalho = null, notif_email = false, notif_whatsapp = false,
+         local_trabalho = null, linkedin_url = null, cidade_frase = null, company_name = null, notif_email = false, notif_whatsapp = false,
          notif_categorias_desligadas = array['mensagens', 'lembretes', 'outros', 'sugestoes'], apagada_em = now()
    where id = alvo;
 
-  insert into public.contas_apagadas (usuario_id, contagens) values (alvo, n);
+  insert into public.contas_apagadas (usuario_id, contagens, arquivos_pendentes)
+  values (alvo, n, jsonb_build_object('arquivos', arquivos, 'fotos', to_jsonb(fotos)));
   return jsonb_build_object('contagens', n, 'fotos_anuncio', to_jsonb(fotos), 'arquivos', arquivos);
 end;
 $$;
 revoke all on function public.apagar_conta(uuid) from public, anon, authenticated;
 grant execute on function public.apagar_conta(uuid) to service_role;
+
+-- O servidor grava o que ficou por remover depois de tentar (a lista encolhe; vazia, está concluído).
+create or replace function public.gravar_arquivos_pendentes(alvo uuid, pendentes jsonb)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.contas_apagadas
+     set arquivos_pendentes = jsonb_build_object(
+           'arquivos', coalesce(pendentes -> 'arquivos', '[]'::jsonb),
+           'fotos', coalesce(pendentes -> 'fotos', '[]'::jsonb))
+   where usuario_id = alvo;
+$$;
+revoke all on function public.gravar_arquivos_pendentes(uuid, jsonb) from public, anon, authenticated;
+grant execute on function public.gravar_arquivos_pendentes(uuid, jsonb) to service_role;
 
 insert into supabase_migrations.schema_migrations (version, name)
 select '20261205000385', '0385_apagar_conta_e1349'

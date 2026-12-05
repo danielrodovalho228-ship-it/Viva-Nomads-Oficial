@@ -5,6 +5,13 @@
 --   apagar_conta(alvo) — tudo numa transação (§3): recusa a conta da equipe e a conta com pendências, apaga o que se
 --   apaga, fecha o que está aberto com o aviso sem nome à outra parte, marca o perfil "Conta apagada" e grava a auditoria.
 --   Devolve as contagens e os arquivos do Storage a remover depois do commit (o banco não apaga arquivos).
+-- ORDEM-DUET-1992: a lista dos arquivos por remover fica em contas_apagadas.arquivos_pendentes (bucket e caminho, e as
+-- URLs das fotos do anúncio; nenhum dado pessoal); a conta já apagada devolve-a; gravar_arquivos_pendentes (só
+-- service_role) tira da lista o que o servidor removeu. Só a parte do banco é uma transação; o resto (e-mail, arquivos,
+-- Auth) é idempotente e retomável pela repetição.
+-- Conferência do CPF (ORDEM-DUET-1992, decisão 1): a emissão fiscal (src/lib/fiscal/emitir.ts) lê o CPF e o CNPJ do
+-- perfil no momento de emitir, por isso ficam no perfil (lista "O que guardamos pelo prazo da lei"); LinkedIn, frase
+-- da cidade e empresa saem.
 -- O e-mail do perfil e o acesso (Auth) saem no servidor DEPOIS do e-mail final (D8), pelo soft delete do Auth.
 -- Nada se apaga em produção por esta migração: as funções só correm a pedido da própria pessoa.
 -- A porta antiga: delete_user_account (0050) apagava auth.users em cascata (contratos incluídos) e estava aberta ao
@@ -19,6 +26,7 @@ create table if not exists public.contas_apagadas (
   apagada_em timestamptz not null default now(),
   contagens jsonb not null default '{}'::jsonb
 );
+alter table public.contas_apagadas add column if not exists arquivos_pendentes jsonb not null default '{"arquivos": [], "fotos": []}'::jsonb;
 alter table public.contas_apagadas enable row level security;
 revoke all on table public.contas_apagadas from public, anon, authenticated;
 grant select, insert on table public.contas_apagadas to service_role;
@@ -97,7 +105,14 @@ begin
     raise exception 'CONTA_INEXISTENTE' using errcode = 'P0002';
   end if;
   if perfil.apagada_em is not null then
-    return jsonb_build_object('ja_apagada', true);
+    -- A repetição depois de uma falha a meio: devolve o que ficou por remover (ORDEM-DUET-1992, correção 1).
+    return (
+      select jsonb_build_object(
+        'ja_apagada', true,
+        'arquivos', coalesce(ca.arquivos_pendentes -> 'arquivos', '[]'::jsonb),
+        'fotos_anuncio', coalesce(ca.arquivos_pendentes -> 'fotos', '[]'::jsonb))
+        from (select 1) um left join public.contas_apagadas ca on ca.usuario_id = alvo
+    );
   end if;
   if perfil.role::text = 'admin' or coalesce(perfil.qa_admin, false) then
     raise exception 'CONTA_DA_EQUIPE' using errcode = 'P0001';
@@ -216,13 +231,30 @@ begin
   arquivos := arquivos || jsonb_build_array(jsonb_build_object('bucket', 'avatars', 'path', alvo::text || '/avatar.webp'));
   update public.profiles
      set full_name = 'Conta apagada', avatar_url = null, bio = null, cidade = null, idiomas = '{}', phone = null,
-         local_trabalho = null, notif_email = false, notif_whatsapp = false,
+         local_trabalho = null, linkedin_url = null, cidade_frase = null, company_name = null, notif_email = false, notif_whatsapp = false,
          notif_categorias_desligadas = array['mensagens', 'lembretes', 'outros', 'sugestoes'], apagada_em = now()
    where id = alvo;
 
-  insert into public.contas_apagadas (usuario_id, contagens) values (alvo, n);
+  insert into public.contas_apagadas (usuario_id, contagens, arquivos_pendentes)
+  values (alvo, n, jsonb_build_object('arquivos', arquivos, 'fotos', to_jsonb(fotos)));
   return jsonb_build_object('contagens', n, 'fotos_anuncio', to_jsonb(fotos), 'arquivos', arquivos);
 end;
 $$;
 revoke all on function public.apagar_conta(uuid) from public, anon, authenticated;
 grant execute on function public.apagar_conta(uuid) to service_role;
+
+-- O servidor grava o que ficou por remover depois de tentar (a lista encolhe; vazia, está concluído).
+create or replace function public.gravar_arquivos_pendentes(alvo uuid, pendentes jsonb)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.contas_apagadas
+     set arquivos_pendentes = jsonb_build_object(
+           'arquivos', coalesce(pendentes -> 'arquivos', '[]'::jsonb),
+           'fotos', coalesce(pendentes -> 'fotos', '[]'::jsonb))
+   where usuario_id = alvo;
+$$;
+revoke all on function public.gravar_arquivos_pendentes(uuid, jsonb) from public, anon, authenticated;
+grant execute on function public.gravar_arquivos_pendentes(uuid, jsonb) to service_role;

@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { apagarMinhaConta, enviarCodigoParaApagar, situacaoParaApagar, type SituacaoApagar } from "@/lib/data/apagar-conta-actions";
 import { LISTAS, MSG_PENDENCIAS, PALAVRA_CONFIRMACAO, type ItemPendencia } from "@/lib/conta/apagar-conta";
 import { normalizarCodigo, TEXTO_VALIDADE_CODIGO } from "@/lib/seguranca/codigo-acesso";
-import { ESCOPO_EXCLUIR_CONTA } from "@/lib/sessao/escopo-saida";
+import { sairDeFacto } from "@/lib/sessao/terminar-sessao";
 
 /*
   E1349 (ORDEM-DUET-1986) — Conta › Privacidade › Apagar minha conta. A MESMA tela no site e no app (D12): sem ramo do
@@ -50,9 +50,12 @@ export function ApagarConta() {
     const r = await apagarMinhaConta({ palavra, codigo }).catch(() => ({ ok: false as const, erro: "Sem conexão. Nada foi apagado. Tente de novo." }));
     setApagando(false);
     if (r.ok) {
-      // A conta acabou no servidor. A confirmação mora na página pública (o painel, sem sessão, mandaria para /auth):
-      // lá a ContaApagadaAviso limpa a sessão deste navegador.
+      // A conta acabou no servidor (o soft delete do Auth derrubou as sessões). ORDEM-DUET-1992 (decisão 2): aqui, no
+      // momento do sucesso, a sessão deste navegador acaba pela saída sem rede do E1319. A confirmação mora na página
+      // pública (o painel, sem sessão, mandaria para /auth).
       setFeito(true);
+      const supabase = createClient();
+      if (supabase) await sairDeFacto(supabase.auth).catch(() => undefined);
       window.location.replace("/privacidade/apagar-conta?feita=1");
       return;
     }
@@ -60,16 +63,16 @@ export function ApagarConta() {
     setErro(r.erro);
   }
 
-  if (feito) return <p className="text-base text-muted" aria-busy>A sua conta foi apagada. A abrir a confirmação…</p>;
+  if (feito) return <p className="text-base text-muted" aria-busy>Sua conta foi apagada. Abrindo a confirmação…</p>;
 
-  if (!s) return <p className="text-base text-muted" data-testid="apagar-conta" aria-busy>A carregar…</p>;
+  if (!s) return <p className="text-base text-muted" data-testid="apagar-conta" aria-busy>Carregando…</p>;
 
   const itens = pend ?? (s.estado === "pendencias" ? s.itens : null);
 
   return (
     <div className="grid gap-6" data-testid="apagar-conta">
-      {s.estado === "sem_sessao" && <p className="text-base text-ink">Entre na sua conta para a apagar.</p>}
-      {s.estado === "falhou" && <p className="text-base text-ink">Não foi possível ler a sua conta agora. Tente de novo daqui a pouco.</p>}
+      {s.estado === "sem_sessao" && <p className="text-base text-ink">Entre na conta para apagá-la.</p>}
+      {s.estado === "falhou" && <p className="text-base text-ink">Não foi possível ler sua conta agora. Tente de novo daqui a pouco.</p>}
       {s.estado === "equipe" && (
         <p className="text-base text-ink" data-testid="apagar-equipe">
           {s.mensagem}
@@ -170,18 +173,19 @@ export function ApagarConta() {
 }
 
 /**
- * A confirmação depois de apagar (na página pública /privacidade/apagar-conta?feita=1). Sai com o escopo de excluir a
- * conta (global, E391): o soft delete do Auth já derrubou as sessões no servidor; aqui o cliente limpa a deste navegador.
+ * A confirmação depois de apagar (na página pública /privacidade/apagar-conta?feita=1). A sessão deste navegador já
+ * acabou na tela (sairDeFacto); se ainda restar alguma (outra aba), a mesma saída sem rede limpa-a aqui.
  */
 export function ContaApagadaAviso() {
   useEffect(() => {
-    void createClient()?.auth.signOut({ scope: ESCOPO_EXCLUIR_CONTA }).catch(() => undefined);
+    const supabase = createClient();
+    if (supabase) void sairDeFacto(supabase.auth).catch(() => undefined);
   }, []);
   return (
     <section className="grid gap-3" data-testid="apagar-feito">
       {/* PROPOSTA DE TEXTO (E1349) */}
-      <h2 className="text-xl font-semibold text-ink">A sua conta foi apagada.</h2>
-      <p className="text-base text-ink">Enviámos um último e-mail com o que ficou guardado e por quanto tempo.</p>
+      <h2 className="text-xl font-semibold text-ink">Sua conta foi apagada.</h2>
+      <p className="text-base text-ink">Enviamos um último e-mail com o que ficou guardado e por quanto tempo.</p>
       <Link href="/" className="inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4">
         Ir para o início
       </Link>

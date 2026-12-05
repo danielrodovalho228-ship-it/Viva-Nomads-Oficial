@@ -10,13 +10,15 @@ import { integracoesSimuladas } from "@/lib/integracoes";
 import { enviarCodigoPorEmail } from "@/lib/auth/codigo-por-email";
 import { avaliarEnvioCodigo, mensagemEnvioCodigo, MSG_MUITOS_ENVIOS } from "@/lib/seguranca/codigo-acesso";
 import { sendEmail } from "@/lib/notifications/email";
-import { apagarFotosDoAnuncio } from "@/lib/minimizacao/fotos-anuncio";
+import { removerFotosDoAnuncio } from "@/lib/minimizacao/fotos-anuncio";
 import {
   apagarConta,
   emailFinal,
   itemDaPendencia,
   MSG_CONTA_DA_EQUIPE,
+  MSG_FALHA,
   MSG_SEM_SESSAO,
+  removerPendentes,
   type ApagadoNoBanco,
   type ItemPendencia,
   type Pendencia,
@@ -30,6 +32,8 @@ import {
   sem criar conta) e é conferido aqui por verifyOtp num cliente SEM cookies (a sessão da pessoa não é trocada).
   O acesso acaba pelo soft delete do Auth (deleteUser(id, true)): as sessões caem em todos os aparelhos, o código e o
   Google não chegam à conta antiga e o e-mail fica livre (prova no PR). Nunca ban, nunca apagar auth.users de vez.
+  ORDEM-DUET-1992: os arquivos que não saem ficam em contas_apagadas.arquivos_pendentes (gravar_arquivos_pendentes) e
+  cada falha deixa uma linha de diagnóstico; a repetição (apagar_conta de uma conta já apagada) devolve-os e conclui.
 */
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
@@ -104,7 +108,7 @@ function clienteDoCodigo() {
 /** Apagar a conta: APAGAR + o código novo. Tudo pela ordem do fluxo puro. */
 export async function apagarMinhaConta(entrada: { palavra: string; codigo: string }): Promise<ResultadoApagar> {
   const admin = createAdminClient();
-  if (!admin) return { ok: false, erro: "Não foi possível apagar a conta agora. Nada foi apagado. Tente de novo daqui a pouco." };
+  if (!admin) return { ok: false, erro: MSG_FALHA };
   return apagarConta(
     {
       usuario: quemSouEu,
@@ -126,9 +130,9 @@ export async function apagarMinhaConta(entrada: { palavra: string; codigo: strin
       apagarNoBanco: async (id) => {
         const { data, error } = await admin.rpc("apagar_conta", { alvo: id });
         if (error) throw new Error(error.message);
-        const r = (data ?? {}) as { arquivos?: ApagadoNoBanco["arquivos"]; fotos_anuncio?: string[] };
-        // Conta já apagada (um pedido repetido depois de uma falha a meio do Auth): segue para terminar o acesso.
-        return { arquivos: r.arquivos ?? [], fotos: r.fotos_anuncio ?? [] };
+        const r = (data ?? {}) as { arquivos?: ApagadoNoBanco["arquivos"]; fotos_anuncio?: string[]; ja_apagada?: boolean };
+        // Conta já apagada (a repetição depois de uma falha a meio): vêm os arquivos pendentes; segue para concluir.
+        return { arquivos: r.arquivos ?? [], fotos: r.fotos_anuncio ?? [], jaApagada: r.ja_apagada === true };
       },
       enviarEmailFinal: async (email) => {
         const e = emailFinal();
@@ -142,15 +146,24 @@ export async function apagarMinhaConta(entrada: { palavra: string; codigo: strin
         );
       },
       encerrarAcesso: async (id) => {
+        // O e-mail sai do perfil antes do Auth: se o Auth falhar, a sessão ainda vive e a repetição conclui.
+        const perfil = await admin.from("profiles").update({ email: null }).eq("id", id);
+        if (perfil.error) throw new Error(perfil.error.message);
         const { error } = await admin.auth.admin.deleteUser(id, true);
         if (error && !/not.?found/i.test(error.message)) throw new Error(error.message);
-        await admin.from("profiles").update({ email: null }).eq("id", id);
       },
-      removerArquivos: async (r) => {
-        const porBucket = new Map<string, string[]>();
-        for (const a of r.arquivos) porBucket.set(a.bucket, [...(porBucket.get(a.bucket) ?? []), a.path]);
-        for (const [bucket, caminhos] of porBucket) await admin.storage.from(bucket).remove(caminhos);
-        await apagarFotosDoAnuncio(admin, r.fotos);
+      removerArquivos: (r) =>
+        removerPendentes(
+          {
+            remover: async (bucket, caminhos) => (await admin.storage.from(bucket).remove(caminhos)).error?.message ?? null,
+            removerFotos: async (urls) => (await removerFotosDoAnuncio(admin, urls)).erro,
+          },
+          r,
+          (linha) => console.error(linha),
+        ),
+      gravarPendentes: async (id, p) => {
+        const { error } = await admin.rpc("gravar_arquivos_pendentes", { alvo: id, pendentes: p });
+        if (error) throw new Error(error.message);
       },
     },
     entrada,
