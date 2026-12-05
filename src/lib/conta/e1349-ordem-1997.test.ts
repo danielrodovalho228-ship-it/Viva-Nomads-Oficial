@@ -11,7 +11,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { apagarConta, MSG_FALTA_ETAPA, MSG_SEM_CONEXAO } from "./apagar-conta.ts";
+import { apagarConta, MSG_CONTA_DA_EQUIPE, MSG_FALTA_ETAPA, MSG_SEM_CONEXAO } from "./apagar-conta.ts";
 import { depsDoServidor } from "./apagar-conta-servidor.ts";
 import { removerFotosDoAnuncio } from "../minimizacao/remover-fotos.ts";
 
@@ -25,6 +25,7 @@ function adminFalso(o: {
   apagar?: Rpc;
   gravar?: Rpc;
   perfilErro?: string;
+  perfilLerErro?: string;
   authErro?: string;
   storageErro?: Record<string, string>;
 } = {}) {
@@ -41,7 +42,14 @@ function adminFalso(o: {
       return { data: [], error: null };
     },
     from: (tabela: string) => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { role: "tenant", qa_admin: false }, error: null }) }) }),
+      select: () => ({
+        eq: () => ({
+          maybeSingle: async () => {
+            chamadas.push(`select:${tabela}`);
+            return o.perfilLerErro ? { data: null, error: { message: o.perfilLerErro } } : { data: { role: "tenant", qa_admin: false }, error: null };
+          },
+        }),
+      }),
       update: (v: Record<string, unknown>) => ({
         eq: async () => {
           chamadas.push(`update:${tabela}:${Object.keys(v).join(",")}`);
@@ -94,6 +102,14 @@ test("V14 — o e-mail sai do perfil ANTES do soft delete do Auth", async () => 
   const auth = s.chamadas.findIndex((c) => c.startsWith("auth:deleteUser:"));
   assert.ok(perfil >= 0 && auth > perfil, s.chamadas.join(" | "));
   assert.ok(s.chamadas.includes(`auth:deleteUser:${EU.id}:true`), "soft delete (deleteUser(id, true))");
+});
+
+test("V14b — sem conseguir ler o perfil, trata como conta da equipe: recusa e nada se apaga", async () => {
+  const s = servidor({ perfilLerErro: "perfil fora do ar" });
+  const r = await apagarConta(s.deps, PEDIDO);
+  assert.equal(r.ok, false);
+  assert.equal(!r.ok && r.erro, MSG_CONTA_DA_EQUIPE);
+  assert.ok(!s.chamadas.some((c) => c === "rpc:apagar_conta" || c.startsWith("auth:")), s.chamadas.join(" | "));
 });
 
 test("V15 — o erro do perfil dá \"falta terminar uma etapa\" e o Auth não é chamado", async () => {
