@@ -353,10 +353,11 @@ test("CK6 o servidor e o proxy passam só { cookies: { getAll, setAll } } — na
   }
   // Os imports destes dois ficheiros: nada que traga opções de cookies de outro lado.
   const importsDe = (f: string) => [...ler(f).matchAll(/^import [\s\S]*? from "([^"]+)";/gm)].map((m) => m[1]);
-  assert.deepEqual(importsDe("src/lib/supabase/server.ts"), ["@supabase/ssr", "next/headers"]);
+  // E1320: entram as duas regras puras da sessão vencida (sem opções de cookies: decidem e filtram nomes).
+  assert.deepEqual(importsDe("src/lib/supabase/server.ts"), ["@supabase/ssr", "next/headers", "@/lib/auth/sessao-vencida", "@/lib/auth/sessao-do-cookie"]);
   assert.deepEqual(
     importsDe("src/proxy.ts").filter((m) => /supabase|cookie/i.test(m)),
-    ["@supabase/ssr", "@/lib/supabase/cookies-renovados"],
+    ["@supabase/ssr", "@/lib/supabase/cookies-renovados", "@/lib/auth/sessao-do-cookie"],
   );
 });
 

@@ -15,6 +15,8 @@ import { COOKIE_ADMIN_ATIVO, LIMITE_OCIOSO_ADMIN_MS, sessaoAdminOciosa } from "@
 import { APP_COOKIE, appHome, isAppUserAgent, isMarketingPath } from "@/lib/app-mode";
 import { destinoAposLogin } from "@/lib/destino-login";
 import { rotaProtegida } from "@/lib/auth/rota-protegida";
+import { ancoraDaSessao, saidaPorTempo, sessaoVencida } from "@/lib/auth/sessao-vencida";
+import { claimsDoCookie, cookieDaSessao } from "@/lib/auth/sessao-do-cookie";
 import { precisaVerificarUsuario, requisicaoPrefetch, temCookieSessao } from "@/lib/login-celular";
 import { CABECALHO_TRAFEGO, COOKIE_TRAFEGO, VALOR_E2E, ehTrafegoE2e } from "@/lib/eventos/trafego";
 import { decidirPortaoMfa, mfaAdminObrigatoria, rotaLivreDeAal2, urlAtivar2fa, urlVerificarCodigo } from "@/lib/admin/mfa";
@@ -59,6 +61,23 @@ export async function proxy(request: NextRequest) {
   return resposta;
 }
 
+/**
+ * E1320 — na saída pública que não consulta o Auth (marketing): sem rede, só com o amr do próprio token. Sessão vencida
+ * → os cookies da sessão saem desta resposta e a página serve-se a um visitante. Sem amr com hora não decide aqui (a
+ * reserva pede o Auth): o cliente do servidor aplica a regra na mesma.
+ */
+function semSessaoVencida(request: NextRequest, resposta: NextResponse): NextResponse {
+  const claims = claimsDoCookie(request.cookies.getAll());
+  if (!claims || ancoraDaSessao(claims, null).fonte !== "amr" || !sessaoVencida(claims, null, Date.now())) return resposta;
+  return apagarCookiesDaSessao(request, resposta);
+}
+
+/** Tira desta resposta os cookies da sessão (o token e os pedaços; o resto fica). */
+function apagarCookiesDaSessao(request: NextRequest, resposta: NextResponse): NextResponse {
+  for (const c of request.cookies.getAll()) if (cookieDaSessao(c.name)) resposta.cookies.delete(c.name);
+  return resposta;
+}
+
 async function proteger(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
@@ -86,7 +105,7 @@ async function proteger(request: NextRequest): Promise<NextResponse> {
   }
   // Site normal: home e marketing públicos seguem direto (sem consultar o
   // Supabase a cada visita). As internas dos sócios continuam no portão abaixo.
-  if (isMarketingPath(pathname) && !isInternalPath(pathname)) return NextResponse.next();
+  if (isMarketingPath(pathname) && !isInternalPath(pathname)) return semSessaoVencida(request, NextResponse.next());
 
   const supaUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supaKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -168,11 +187,26 @@ async function proteger(request: NextRequest): Promise<NextResponse> {
     return new NextResponse(null, { status: 204 });
   }
 
-  const {
+  let {
     data: { user },
   } = !precisaVerificarUsuario(request.cookies.getAll())
     ? { data: { user: null } }
     : await supabase.auth.getUser();
+
+  // E1320: a sessão com 24 horas ou mais (âncora: o primeiro fator do amr do token) é, para o servidor, inexistente.
+  // Os cookies saem na própria resposta; numa área protegida a pessoa vai à entrada com o destino guardado (o mesmo
+  // destino do vigia); numa página pública segue como visitante.
+  if (user && sessaoVencida(claimsDoCookie(request.cookies.getAll()), user, Date.now())) {
+    // Sem resposta do Auth o signOut não limpa: os cookies da sessão saem à mão, na mesma resposta.
+    const { error: erroSaida } = await supabase.auth.signOut({ scope: "local" });
+    const limpar = (r: NextResponse) => (erroSaida ? apagarCookiesDaSessao(request, r) : r);
+    if (rotaProtegida(pathname)) {
+      const alvo = saidaPorTempo({ protegida: true, pathname, search: request.nextUrl.search }).navegar!;
+      return limpar(comCookies(NextResponse.redirect(new URL(alvo, request.url))));
+    }
+    limpar(ponto.resposta());
+    user = null;
+  }
 
   const isAdminRoute = pathname.startsWith("/admin");
   // O módulo Pedido de Moradia exige sessão para LISTAR/responder (o mural expõe

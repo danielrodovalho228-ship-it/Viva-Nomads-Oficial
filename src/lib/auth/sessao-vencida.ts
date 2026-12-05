@@ -14,9 +14,46 @@ export const SESSAO_MAX_MS = 24 * 60 * 60 * 1000;
 
 export const CHAVE_SESSAO_VENCIDA = "vn-sessao-vencida";
 
-export function sessaoVencida(inicio: number | null | undefined, agora: number): boolean {
+/** A fronteira das 24 horas, num sítio só: às 24h00 em ponto a sessão já venceu (E1320, V1). */
+export function passouDoLimite(inicio: number, agora: number): boolean {
+  return agora - inicio >= SESSAO_MAX_MS;
+}
+
+/**
+ * O vigia do navegador (E1315/E1319): a âncora dele é o carimbo local da entrada (sessionStartedAt). Sem carimbo não
+ * sai — o vigia inicia o relógio. A fronteira é a mesma do servidor.
+ */
+export function relogioDoNavegadorVencido(inicio: number | null | undefined, agora: number): boolean {
   if (!inicio) return false;
-  return agora - inicio > SESSAO_MAX_MS;
+  return passouDoLimite(inicio, agora);
+}
+
+/** O que o servidor lê do token (claims) e do usuário conferido — só o que a regra usa. */
+export type ClaimsDaSessao = { amr?: unknown } | null | undefined;
+export type UsuarioDaSessao = { last_sign_in_at?: string | null } | null | undefined;
+export type AncoraDaSessao = { inicio: number | null; fonte: "amr" | "reserva" | "nenhuma" };
+
+/**
+ * E1320 — o momento da entrada DESTA sessão. O amr do token traz a hora de cada fator: conta o primeiro (o mais antigo),
+ * para o segundo fator da equipe não rejuvenescer a sessão. O last_sign_in_at NÃO é a âncora (uma entrada noutro
+ * aparelho atualiza-o): é só a reserva quando o token não traz amr com hora.
+ */
+export function ancoraDaSessao(claims: ClaimsDaSessao, usuario: UsuarioDaSessao): AncoraDaSessao {
+  const amr = Array.isArray(claims?.amr) ? claims.amr : [];
+  const horas = amr
+    .map((e) => (e && typeof e === "object" ? (e as { timestamp?: unknown }).timestamp : undefined))
+    .filter((t): t is number => typeof t === "number" && Number.isFinite(t) && t > 0);
+  if (horas.length > 0) return { inicio: Math.min(...horas) * 1000, fonte: "amr" };
+  const reserva = Date.parse(usuario?.last_sign_in_at ?? "");
+  if (Number.isFinite(reserva)) return { inicio: reserva, fonte: "reserva" };
+  return { inicio: null, fonte: "nenhuma" };
+}
+
+/** E1320 — a sessão vencida é, para o servidor, uma sessão que não existe. Sem âncora nenhuma, vence. */
+export function sessaoVencida(claims: ClaimsDaSessao, usuario: UsuarioDaSessao, agora: number): boolean {
+  const { inicio } = ancoraDaSessao(claims, usuario);
+  if (inicio === null) return true;
+  return passouDoLimite(inicio, agora);
 }
 
 export type SaidaPorTempo = { navegar: string | null; atualizar: boolean; marcar: boolean };
