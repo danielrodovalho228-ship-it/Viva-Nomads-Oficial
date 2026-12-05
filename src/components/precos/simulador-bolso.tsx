@@ -8,6 +8,9 @@ import { contaDoPeriodo, type CamposTotalMes } from "@/lib/precos";
 import { formatBRL, cn } from "@/lib/utils";
 import { SUPORTE_EMAIL } from "@/lib/site";
 
+/** E1330: o campo da casa (o mesmo de avaliadores/aceitar-pedido); a classe "input" não existe no CSS da casa. */
+const CAMPO = "mt-1 w-full rounded-lg border border-sage-200 px-3 py-2 text-base";
+
 /**
  * "O que vai para o seu bolso" (ordem 6696611c, tela 10). A conta sai de calcularBolso → comissaoSobreContrato.
  * Em /precos o dono digita tudo; no cadastro do anúncio `valorMensal` e `meses` vêm do passo de preço.
@@ -52,7 +55,7 @@ export function SimuladorBolso(p: {
             Valor mensal (R$)
             <CampoReais
               semPrefixo
-              className="input mt-1 w-full"
+              className={CAMPO}
               value={valorDigitado}
               onChange={(v) => setValorDigitado(v ?? 0)}
               testid="bolso-valor"
@@ -62,7 +65,7 @@ export function SimuladorBolso(p: {
         <label className="text-sm font-medium text-ink">
           Meses de contrato
           <input
-            className="input mt-1 w-full"
+            className={CAMPO}
             inputMode="numeric"
             value={meses}
             onChange={(e) => {
@@ -77,7 +80,7 @@ export function SimuladorBolso(p: {
         <label className="text-sm font-medium text-ink">
           Imóveis seus na Viva
           <input
-            className="input mt-1 w-full"
+            className={CAMPO}
             inputMode="numeric"
             value={imoveis}
             onChange={(e) => setImoveis(e.target.value.replace(/\D/g, ""))}
@@ -103,7 +106,7 @@ export function SimuladorBolso(p: {
             {b.estado === "negociavel" ? (
               <>
                 <Fato rotulo="Você recebe do morador" detalhe="integral e direto a você" testid="bolso-recebe" valor={formatBRL(b.recebe)} />
-                <dl className="rounded-xl border border-line p-4 text-sm">
+                <dl className="text-sm">
                   <dt className="text-ink">Taxa de serviço da Viva</dt>
                   <dd className="mt-1 font-semibold text-ink" data-testid="bolso-negociavel">
                     Taxa negociável:{" "}
@@ -137,7 +140,7 @@ export function SimuladorBolso(p: {
 /** Um fato num cartão próprio: rótulo, valor e a explicação embaixo. */
 function Fato(p: { rotulo: string; valor: string; detalhe?: string | null; testid: string }) {
   return (
-    <dl className="rounded-xl border border-line p-4 text-sm">
+    <dl className="text-sm">
       <dt className="text-ink">{p.rotulo}</dt>
       <dd className="mt-1 text-lg font-semibold tabular-nums text-ink" data-testid={p.testid}>
         {p.valor}
