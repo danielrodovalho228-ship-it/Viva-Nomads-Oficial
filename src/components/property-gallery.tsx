@@ -207,7 +207,7 @@ function MobileCarousel({
   const [celular, setCelular] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 768px)");
-    const ver = () => setCelular(mq.matches);
+    const ver = () => setCelular(true);
     ver();
     mq.addEventListener("change", ver);
     return () => mq.removeEventListener("change", ver);
