@@ -218,3 +218,125 @@ test("I3 o campo de reais (fora do assistente) usa a classe da casa por omissão
   // A folha global é carregada pelo layout raiz: vale em todas as telas, não só no assistente.
   assert.match(raiz("src/app/layout.tsx"), /import "\.\/globals\.css";/);
 });
+
+// ── Delta ORDEM-DUET-1941: os escapes da mordida da Pista 3 ─────────────────────────────────────────────────────────
+
+/** Um seletor de CSS que toca a classe input, mesmo qualificado por elemento (select.input, textarea.input:focus). */
+const SELETOR_INPUT_CSS = /\.input(?![\w-])/;
+/** Qualquer seletor de atributo sobre class ([class], [class*=…], [class~="input"]): não há outro uso legítimo dele. */
+const SELETOR_ATRIBUTO_CLASS = /\[\s*class\b/;
+/** CSS da classe input escrito no código: o seletor (com ou sem elemento à frente) seguido do seu bloco, podendo o
+ *  bloco abrir noutra linha. Não apanha obj.input) {, a.input && b { nem u.input : {}. */
+const CSS_INPUT_NO_CODIGO = /\.input(?![\w-])(?:[^;{}()\n"'`=&|?:]|:(?!\s)|\([^()\n]*\))*\s*\{/;
+const CSS_ATRIBUTO_NO_CODIGO = /\[\s*class\s*[~*|^$]?=?[^\]]*\](?:[^;{}()\n"'`=&|?:]|:(?!\s)|\([^()\n]*\))*\s*\{/;
+
+/** Todas as folhas do repositório (fora de node_modules, .next, .git e saídas de teste). */
+function folhasDoRepo(dir = "."): string[] {
+  const out: string[] = [];
+  for (const e of readdirSync(join(process.cwd(), dir), { withFileTypes: true })) {
+    if (["node_modules", ".next", ".git", "test-results", "playwright-report", "coverage", "out"].includes(e.name)) continue;
+    const p = dir === "." ? e.name : `${dir}/${e.name}`;
+    if (e.isDirectory()) out.push(...folhasDoRepo(p));
+    else if (/\.(css|scss|sass|less|styl|pcss)$/.test(e.name)) out.push(p);
+  }
+  return out;
+}
+
+test("I8 seletor qualificado por elemento: nenhuma folha nem fonte escreve select.input, textarea.input, input.input…", () => {
+  const css = fonteSemComentarios(raiz(CSS));
+  const resto = css.split(REGRA).join("");
+  assert.doesNotMatch(resto, SELETOR_INPUT_CSS, "no globals.css, fora da regra única, nenhum seletor da classe");
+  const folhas = folhasDoRepo().filter((f) => f !== CSS && SELETOR_INPUT_CSS.test(fonteSemComentarios(raiz(f))));
+  assert.deepEqual(folhas, [], "nenhuma outra folha toca .input");
+  const fontesComCss = fontes().filter((f) => CSS_INPUT_NO_CODIGO.test(fonteSemComentarios(raiz(f))));
+  assert.deepEqual(fontesComCss, [], "nenhuma fonte traz CSS da classe, qualificado ou não");
+});
+
+test("I9 seletor de atributo: nenhuma folha nem fonte usa [class…] como seletor", () => {
+  const folhas = folhasDoRepo().filter((f) => SELETOR_ATRIBUTO_CLASS.test(fonteSemComentarios(raiz(f))));
+  assert.deepEqual(folhas, []);
+  const comCss = fontes().filter((f) => CSS_ATRIBUTO_NO_CODIGO.test(fonteSemComentarios(raiz(f))));
+  assert.deepEqual(comCss, []);
+});
+
+test("I10 segunda folha: a varredura cobre o repositório inteiro, o globals.css só importa o tailwindcss e as folhas importadas são as conhecidas", () => {
+  const folhas = folhasDoRepo();
+  assert.ok(folhas.includes(CSS) && folhas.length >= 4, `folhas vistas: ${folhas.length}`);
+  // Uma segunda folha importada com a sua própria regra (@import, @plugin, @config…) entra pelo globals.css: só o tailwind.
+  const imports = [...fonteSemComentarios(raiz(CSS)).matchAll(/@(import|plugin|config|source|reference)\b[^;]*;/g)].map((m) => m[0].trim());
+  assert.deepEqual(imports, ['@import "tailwindcss";']);
+  for (const f of folhas.filter((x) => x !== CSS)) {
+    assert.doesNotMatch(fonteSemComentarios(raiz(f)), /@(import|plugin|config)\b/, `${f} não importa outra folha`);
+  }
+  // As folhas importadas pelo código: o globals.css (pelo layout), os módulos (varridos acima) e duas de bibliotecas de
+  // mapa, sem .input nem [class] — uma folha nova de biblioteca pede revisão desta lista.
+  const importadas = new Set<string>();
+  for (const f of fontes()) {
+    for (const m of fonteSemComentarios(raiz(f)).matchAll(/import\s+(?:[\w{}\s,*]+\s+from\s+)?["']([^"']+\.(?:css|scss|sass|less))["']/g)) {
+      if (!/\.module\.(css|scss)$/.test(m[1])) importadas.add(m[1]);
+    }
+  }
+  assert.deepEqual([...importadas].sort(), ["./globals.css", "leaflet/dist/leaflet.css", "mapbox-gl/dist/mapbox-gl.css"]);
+  for (const lib of ["node_modules/leaflet/dist/leaflet.css", "node_modules/mapbox-gl/dist/mapbox-gl.css"]) {
+    const c = raiz(lib);
+    assert.doesNotMatch(c, SELETOR_INPUT_CSS, lib);
+    assert.doesNotMatch(c, SELETOR_ATRIBUTO_CLASS, lib);
+  }
+  // Nem uma folha por <link rel="stylesheet"> numa tela.
+  assert.deepEqual(fontes().filter((f) => /rel=["'{]+\s*["']?stylesheet/.test(raiz(f))), []);
+});
+
+test("I11 estilo em linha injetado como HTML: nenhum bloco <style> toca o campo, o HTML injetado é só <script> e nada cria folhas em execução", () => {
+  const violacoes: string[] = [];
+  for (const f of fontes()) {
+    const c = fonteSemComentarios(raiz(f));
+    for (const m of c.matchAll(/<style\b[\s\S]*?<\/style>/g)) {
+      if (/\binput\b|\bselect\b|\btextarea\b|\[\s*class|\$\{/.test(m[0])) violacoes.push(`${f}: <style> que toca o campo ou é montado com \${…}`);
+    }
+    // Um <style> aberto e montado por partes (concatenação) também conta.
+    if (/["'`]<style\b[^"'`]*["'`]\s*\+/.test(c)) violacoes.push(`${f}: <style> por concatenação`);
+    for (const t of tagsJsx(c)) {
+      if (/\bdangerouslySetInnerHTML=/.test(t.txt) && !/^<script\b/.test(t.txt)) violacoes.push(`${f}:${t.linha} HTML injetado fora de <script>`);
+    }
+    if (/createElement\(\s*["'`]style|\binsertRule\s*\(|adoptedStyleSheets|new\s+CSSStyleSheet|\.innerHTML\s*[+]?=\s*[^;]*<style/.test(c)) {
+      violacoes.push(`${f}: folha criada em execução`);
+    }
+  }
+  assert.deepEqual(violacoes, []);
+});
+
+/** Uma variante arbitrária que chega ao campo: [&…] com .input, input, select, textarea, [class…] ou um curinga (*),
+ *  ou as variantes *: e **: (filhos e descendentes). */
+const VARIANTE_QUE_CHEGA_AO_CAMPO =
+  /(?:\[&(?:[^\[\]\s]|\[[^\]]*\])*?(?:\binput\b|\bselect\b|\btextarea\b|\*|\[\s*class)(?:[^\[\]\s]|\[[^\]]*\])*\]|(?<![\w\]-])\*{1,2}):(?:[\w-]+:)*!?/g;
+/** As propriedades do campo da casa (altura, enchimento, letra, borda, canto, fundo, contorno). */
+const PROPRIEDADE_DO_CAMPO = /^(?:min-h|max-h|h|size|p|px|py|pt|pb|pl|pr|ps|pe|text|leading|border|rounded|bg|outline|ring|shadow|appearance)(?:-|$)/;
+
+test("I12 a variante arbitrária não repõe um campo compacto: nenhum [&_.input]:, [&_select]:, [&_*]:, *: ou **: com propriedade do campo", () => {
+  const violacoes: string[] = [];
+  for (const f of fontes()) {
+    const c = fonteSemComentarios(raiz(f));
+    for (const m of c.matchAll(VARIANTE_QUE_CHEGA_AO_CAMPO)) {
+      const util = c.slice(m.index! + m[0].length).match(/^[\w\[\]\-./#%(),]+/)?.[0] ?? "";
+      if (PROPRIEDADE_DO_CAMPO.test(util)) violacoes.push(`${f}: ${m[0]}${util}`);
+    }
+  }
+  assert.deepEqual(violacoes, []);
+  // Âncora: os usos de hoje ([&>*]:min-w-0, [&>*]:col-span-2) são vistos e não são propriedade do campo.
+  const vistos = fontes().reduce((n, f) => n + [...fonteSemComentarios(raiz(f)).matchAll(VARIANTE_QUE_CHEGA_AO_CAMPO)].length, 0);
+  assert.ok(vistos >= 10, `variantes que chegam ao campo vistas: ${vistos}`);
+});
+
+test("I13 os documentos do admin usam o campo da casa (ORDEM-DUET-1910): a classe input só com margem, sem campo compacto", () => {
+  const f = "src/app/(dashboard)/admin/documentos/admin-documentos-client.tsx";
+  const campos = tagsJsx(fonteSemComentarios(raiz(f))).filter((t) => {
+    const cl = classeDaTag(t.txt);
+    return cl && temClasseInput(cl);
+  });
+  assert.ok(campos.length >= 2, "o select e o texto do motivo da recusa");
+  for (const t of campos) {
+    const cl = classeDaTag(t.txt)!;
+    assert.match(cl, /^"input(?: m[trblxy]?-\d+)*"$/, `${f}:${t.linha} ${cl}`);
+    assert.doesNotMatch(t.txt, /\sstyle=/);
+  }
+});
