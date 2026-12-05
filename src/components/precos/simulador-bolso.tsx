@@ -94,7 +94,7 @@ export function SimuladorBolso(p: {
         {conta ? (
           <div className="grid gap-3 sm:grid-cols-2">
             {blocosBolsoPeriodo(conta).map((f, i) => (
-              <Fato key={f.rotulo} {...f} testid={i === 0 ? "bolso-recebe" : "bolso-taxa"} />
+              <Fato key={f.rotulo} {...f} testid={i === 0 ? "bolso-taxa" : "bolso-recebe"} />
             ))}
           </div>
         ) : b.estado === "invalido" || conta === null ? (
