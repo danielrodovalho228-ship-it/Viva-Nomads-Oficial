@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { buttonClasses } from "@/components/ui/button";
 import { LISTAS, PRAZOS } from "@/lib/conta/apagar-conta";
+import { ContaApagadaAviso } from "@/components/account/apagar-conta";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/privacidade/apagar-conta" },
@@ -16,7 +17,16 @@ export const metadata: Metadata = {
 */
 const ENTRADA = `/auth?redirect=${encodeURIComponent("/dashboard/conta/apagar")}`;
 
-export default function ApagarContaPublicaPage() {
+export default async function ApagarContaPublicaPage({ searchParams }: { searchParams: Promise<{ feita?: string }> }) {
+  // Depois de apagar, a tela da conta traz a pessoa para aqui (?feita=1): a confirmação, sem sessão.
+  if ((await searchParams).feita === "1")
+    return (
+      <div className="container-page py-12 md:py-16">
+        <article className="mx-auto grid max-w-3xl gap-6">
+          <ContaApagadaAviso />
+        </article>
+      </div>
+    );
   return (
     <div className="container-page py-12 md:py-16">
       <article className="mx-auto grid max-w-3xl gap-6 text-base text-ink">

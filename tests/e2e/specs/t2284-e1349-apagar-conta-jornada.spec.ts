@@ -1,3 +1,4 @@
+import { conversationId } from "../../../src/lib/messages/conversation-id";
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import postgres from "postgres";
 import {
@@ -116,7 +117,7 @@ test.describe("T2284 — apagar a conta: a jornada inteira @E1349", () => {
     ids.contratoMorador = await contratoEncerrado(ids.imovelDono, ids.morador, "ativo");
     // O dono: um segundo contrato, já encerrado, com outro morador (no mesmo imóvel).
     ids.contratoDono = await contratoEncerrado(ids.imovelDono, ids.outroMorador);
-    const conv = (a: string, b: string, p: string) => [a, b].sort().join(":") + ":" + p;
+    const conv = (a: string, b: string, p: string) => conversationId(a, b, p);
     await adm().from("messages").insert([
       { conversation_id: conv(ids.morador, ids.dono, ids.imovelDono), sender_id: ids.morador, receiver_id: ids.dono, property_id: ids.imovelDono, body: "Olá, sobre o contrato" },
       { conversation_id: conv(ids.morador, ids.dono, ids.imovelDono), sender_id: ids.dono, receiver_id: ids.morador, property_id: ids.imovelDono, body: "Combinado" },
@@ -165,7 +166,7 @@ test.describe("T2284 — apagar a conta: a jornada inteira @E1349", () => {
     expect((await linha<{ full_name: string }>(`select full_name from public.profiles where id = '${ids.morador}'`))?.full_name).toBe(morador.nome);
 
     // O código certo apaga.
-    const antesFinal = (await emailsPara(morador.email)).filter((e) => e.assunto === "A sua conta foi apagada").length;
+    const antesFinal = (await emailsPara(morador.email)).filter((e) => /^A sua conta foi apagada( · Viva Nomads)?$/.test(e.assunto ?? "")).length;
     await confirmar(page, morador.email);
     await expect(page.getByTestId("apagar-feito")).toBeVisible({ timeout: 30_000 });
     await page.screenshot({ path: `${SAIDA}/t2284-feito-390.png`, fullPage: true });
@@ -175,7 +176,7 @@ test.describe("T2284 — apagar a conta: a jornada inteira @E1349", () => {
     );
     expect(p).toEqual({ full_name: "Conta apagada", email: null, avatar_url: null, bio: null, apagada: true });
     // D8: o e-mail final saiu, com o que ficou guardado.
-    const finais = (await emailsPara(morador.email)).filter((e) => e.assunto === "A sua conta foi apagada");
+    const finais = (await emailsPara(morador.email)).filter((e) => /^A sua conta foi apagada( · Viva Nomads)?$/.test(e.assunto ?? ""));
     expect(finais.length).toBe(antesFinal + 1);
     expect(finais.at(-1)?.corpo ?? "").toMatch(/5 anos/);
     // D4: a foto saiu do Storage; o contrato ficou.
