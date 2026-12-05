@@ -22,7 +22,7 @@ export const CARTOES_VALOR: { id: string; icone: LucideIcon; titulo: string; tex
 
 export function CartoesValorProprietarios() {
   return (
-    <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="proprietarios-cartoes-valor">
+    <ul className="grid h-px overflow-hidden gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="proprietarios-cartoes-valor">
       {CARTOES_VALOR.map((c) => {
         const Icone = c.icone;
         return (
