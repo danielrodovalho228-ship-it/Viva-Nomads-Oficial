@@ -64,7 +64,10 @@ async function idsNoAr(request: APIRequestContext): Promise<string[]> {
   return lista.map((p) => p.id).sort();
 }
 
-test.describe("T245 — Regressão visual (adendo do Prompt 40)", () => {
+// ORDEM-DUET-1949 e 1961: a t245 INTEIRA corre no processo próprio do laboratório, antes do resto e com 1 worker. Outros
+// specs mudam os dados que as capturas mostram: a t190 refaz a página da cidade (a 07) e a Etapa 2 da t2157 publica um
+// anúncio que entra no destaque da home, na /buscar, nos parecidos e nos favoritos (a 02, 03, 04, 06 e 09 a 1280).
+test.describe("T245 — Regressão visual (adendo do Prompt 40)", { tag: ["@processo-proprio"] }, () => {
   test.describe.configure({ timeout: 90_000 });
 
   for (const largura of LARGURAS) {
@@ -76,21 +79,19 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", () => {
         await print(page, `01-home-${largura}`);
       });
 
-      // ORDEM-DUET-1961: a 02, a 03 e a 04 mostram os anúncios reais; outro spec que publique (a Etapa 2 da t2157) muda-as.
-      // Correm no processo próprio, antes do resto, como a 07.
-      test("02 home (cartões em destaque)", { tag: ["@processo-proprio"] }, async ({ page }) => {
+      test("02 home (cartões em destaque)", async ({ page }) => {
         await page.goto("/", { waitUntil: "networkidle" });
         const destaques = page.getByTestId("destaques-home");
         test.skip((await destaques.count()) === 0, "Home sem destaques nesta base.");
         await print(page, `02-home-cartoes-${largura}`, destaques);
       });
 
-      test("03 /buscar", { tag: ["@processo-proprio"] }, async ({ page }) => {
+      test("03 /buscar", async ({ page }) => {
         await page.goto("/buscar", { waitUntil: "networkidle" });
         await print(page, `03-buscar-${largura}`);
       });
 
-      test("04 /buscar com a folha de filtros aberta", { tag: ["@processo-proprio"] }, async ({ page }) => {
+      test("04 /buscar com a folha de filtros aberta", async ({ page }) => {
         await page.goto("/buscar", { waitUntil: "networkidle" });
         // E82-A: a folha abre pela pílula "Mais filtros" da linha única (a mesma em toda largura).
         await page.getByTestId("pilula-mais").click();
@@ -133,7 +134,7 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", () => {
       });
 
       // ORDEM-DUET-1949: corre num processo próprio, ANTES do resto, no lab-crítico (a t190 refaz a página da cidade).
-      test("07 /cidades/uberlandia", { tag: ["@processo-proprio"] }, async ({ page }) => {
+      test("07 /cidades/uberlandia", async ({ page }) => {
         await page.goto("/cidades/uberlandia", { waitUntil: "networkidle" });
         await print(page, `07-cidade-uberlandia-${largura}`);
       });

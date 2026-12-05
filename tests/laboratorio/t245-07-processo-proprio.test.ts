@@ -6,8 +6,8 @@
   estragado é do SERVIDOR, não do processo do Playwright: por isso o processo próprio corre ANTES do resto, com 1 worker,
   e com a mesma exigência (1 nova tentativa, instável reprova). Mascarar o título e os cartões enfraquecia a trava: as
   asserções da 07 ficam todas.
-  ORDEM-DUET-1961: no portão do próprio #4390 (run 47526003985) a Etapa 2 da t2157 publicou um anúncio pela tela a meio
-  da t245, e a 02 (destaque da home), a 03 e a 04 (/buscar) caíram a 1280. Mesma classe: entram na etiqueta.
+  ORDEM-DUET-1961: no portão do próprio #4390 a Etapa 2 da t2157 publicou um anúncio pela tela a meio da t245 e caíram a
+  1280 a 02, 03 e 04 (run 47526003985), depois a 09 e a 06 (run 47533763307). Mesma classe: a t245 inteira na etiqueta.
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -20,17 +20,17 @@ const passo = yml.slice(yml.indexOf("- name: Rodar os fluxos críticos"), yml.in
 const resumo = yml.slice(yml.indexOf("- name: Resultado (cole no corpo do PR)"), yml.indexOf("- name: Guardar relatório"));
 const linhas = passo.split("\n").filter((l) => /npx playwright test /.test(l));
 
-test("a etiqueta está só na t245: na 02, 03, 04 e 07, uma vez cada, e em nenhum outro spec", () => {
+test("a etiqueta está só na t245, uma vez, no describe de fora: a t245 INTEIRA corre no processo próprio", () => {
   const com = readdirSync(SPECS).filter((f) => f.endsWith(".spec.ts") && readFileSync(`${SPECS}/${f}`, "utf8").includes(ETIQUETA));
   assert.deepEqual(com, ["t245-visual-regressao.spec.ts"]);
   const fonte = readFileSync(`${SPECS}/t245-visual-regressao.spec.ts`, "utf8");
-  assert.equal(fonte.split(ETIQUETA).length - 1, 4);
-  assert.match(fonte, /^\s+test\("07 \/cidades\/uberlandia", \{ tag: \["@processo-proprio"\] \}, async \(\{ page \}\) => \{$/m);
-  // ORDEM-DUET-1961: a 02, a 03 e a 04 listam os anúncios reais (destaque da home e /buscar). No portão do #4390 a Etapa 2
-  // da t2157 publicou um anúncio pela tela a meio da t245, e as três caíram a 1280 (run 47526003985).
-  assert.match(fonte, /^\s+test\("02 home \(cartões em destaque\)", \{ tag: \["@processo-proprio"\] \}, async \(\{ page \}\) => \{$/m);
-  assert.match(fonte, /^\s+test\("03 \/buscar", \{ tag: \["@processo-proprio"\] \}, async \(\{ page \}\) => \{$/m);
-  assert.match(fonte, /^\s+test\("04 \/buscar com a folha de filtros aberta", \{ tag: \["@processo-proprio"\] \}, async \(\{ page \}\) => \{$/m);
+  assert.equal(fonte.split(ETIQUETA).length - 1, 1);
+  // ORDEM-DUET-1961: no portão do #4390 a Etapa 2 da t2157 publicou um anúncio pela tela a meio da t245. Caíram primeiro
+  // a 02, 03 e 04 a 1280 (run 47526003985); com essas na etiqueta, caíram a 09 e a 06 a 1280 (run 47533763307). Toda
+  // captura pública que lista anúncios reais muda com outro spec que publique: a t245 inteira corre antes do resto.
+  assert.match(fonte, /^test\.describe\("T245 — Regressão visual \(adendo do Prompt 40\)", \{ tag: \["@processo-proprio"\] \}, \(\) => \{$/m);
+  assert.equal([...fonte.matchAll(/^test\.describe\(/gm)].length, 1, "um só describe de fora: nenhum teste da t245 fica sem a etiqueta");
+  assert.equal([...fonte.matchAll(/^test\(/gm)].length, 0, "nenhum teste solto fora do describe etiquetado");
 });
 
 test("a 02, a 03 e a 04 não perderam asserções: continuam a comparar a imagem da base", () => {
