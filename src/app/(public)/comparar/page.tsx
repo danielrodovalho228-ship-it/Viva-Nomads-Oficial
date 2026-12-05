@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { listProperties } from "@/lib/data/properties";
 import { buscaComAnunciosDeTeste } from "@/lib/data/busca-teste";
-import { consultaDaBusca, hrefComparar, hrefVoltarBusca, idsDeComparar, montarTabela, MIN_COMPARAR } from "@/lib/busca/comparar";
+import { NotaNaCelula } from "@/components/property/nota-do-imovel";
+import { consultaDaBusca, hrefComparar, hrefVoltarBusca, idsDeComparar, montarTabela, MIN_COMPARAR, SEM_DADO } from "@/lib/busca/comparar";
 import { linhaLocalizacao } from "@/lib/localizacao";
 import { BrandImage } from "@/components/brand-image";
 import { PhotoPlaceholder } from "@/components/ui/photo-placeholder";
@@ -38,6 +39,8 @@ export default async function CompararPage({
   // Mantém a ordem escolhida; id que não existe mais simplesmente some.
   const imoveis = ids.map((id) => todos.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p);
   const tabela = montarTabela(imoveis);
+  // E1345 (julgamento do Gerente, 05/12): a frase do "—" só aparece quando a tabela mostrada tem algum "—".
+  const temSemDado = tabela.some((l) => l.valores.includes(SEM_DADO));
 
   return (
     <div className="container-page py-6" data-testid="comparar">
@@ -52,7 +55,7 @@ export default async function CompararPage({
       ) : (
         <>
           <p className="mt-1 text-sm text-muted">
-            Rolando para o lado, a coluna dos nomes fica fixa. “—” significa que o anunciante não informou.
+            Rolando para o lado, a coluna dos nomes fica fixa.{temSemDado ? " “—” significa que o anunciante não informou." : ""}
           </p>
           <div className="mt-4 overflow-x-auto rounded-xl border border-line bg-white" data-testid="comparar-rolagem">
             <table className="w-full border-collapse text-sm" data-testid="comparar-tabela">
@@ -96,7 +99,8 @@ export default async function CompararPage({
                     </th>
                     {l.valores.map((v, i) => (
                       <td key={i} className="p-3 text-ink">
-                        {v}
+                        {/* E1345: a avaliação com o mesmo desenho da página do imóvel — a estrela com a nota; sem avaliações, a pílula. */}
+                        {l.chave === "avaliacao" ? <NotaNaCelula texto={v} /> : v}
                       </td>
                     ))}
                   </tr>
