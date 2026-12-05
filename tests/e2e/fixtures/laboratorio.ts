@@ -355,12 +355,30 @@ export async function aceitarTermoIaSePreciso(page: Page): Promise<void> {
 }
 
 export async function publicarPeloEditor(page: Page, propertyId: string): Promise<void> {
+  await responderPerguntasDoRascunho(propertyId);
   await page.goto(`/dashboard/imoveis/${propertyId}/editar`, { waitUntil: "domcontentloaded" });
   // O Publicar só habilita depois do aceite do termo de IA (editar-client.tsx): sem marcar, o clique esperava até estourar o tempo do teste.
   await aceitarTermoIaSePreciso(page);
   const publicar = page.getByRole("button", { name: "Publicar", exact: true });
   await expect(publicar, "Publicar deveria estar habilitado: veja 'Falta para publicar' no editor").toBeEnabled({ timeout: 20_000 });
   await publicar.click();
+}
+
+/**
+ * E1322 (4363, ronda 2 — nada nasce decidido): o rascunho de criarImovelPronto nasce sem a data em que fica livre e sem
+ * a estimativa do consumo, e o editor (com razão) trava o Publicar por elas. Antes de publicar, o dono responde o que
+ * ainda estiver por responder: livre a partir de hoje e o consumo fixo de R$ 150. O que a spec já gravou fica.
+ */
+export async function responderPerguntasDoRascunho(propertyId: string): Promise<void> {
+  const { data, error } = await adm().from("properties").select("status, available_from, utilities_mode, utilities_estimate").eq("id", propertyId).single();
+  if (error) throw error;
+  if (data.status !== "draft") return;
+  const resp: Record<string, unknown> = {};
+  if (!data.available_from) resp.available_from = new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
+  if (data.utilities_mode !== "real" && !(Number(data.utilities_estimate) > 0)) Object.assign(resp, { utilities_mode: "fixed", utilities_estimate: 150 });
+  if (!Object.keys(resp).length) return;
+  const { error: e2 } = await adm().from("properties").update(resp).eq("id", propertyId);
+  if (e2) throw e2;
 }
 
 export async function apagarContas(ids: (string | undefined)[]): Promise<void> {

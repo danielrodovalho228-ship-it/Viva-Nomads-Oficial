@@ -3,6 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { TAMANHOS, abrirComoConta, cliqueResponde, lerMassa, temContaVarredura, type Massa } from "../fixtures/varredura";
 import { CLASSES, escutarImagens, varrerPagina, type Classe } from "../fixtures/varredura-pagina";
+import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /*
   T623 — VARREDURA DA PÁGINA INTEIRA, BLOCO 57 (Pista C, 29/10). O protocolo do bloco 21 (t385): seis classes (imagem
@@ -106,6 +107,13 @@ test.describe("T623 — varredura da página inteira, bloco 57 (editor, conforto
           garantias: { caucao: true },
           privacidade: { semCamerasInterior: true, camerasExternas: false, tipoAcesso: "chave", senhaTrocadaEstadia: false },
           ownershipType: "own",
+          // E1322 (ORDEM-DUET-1866): as respostas que um dono real dá — quem opera, o consumo (modo e estimativa pelo
+          // número de quartos) e a data em que o imóvel fica livre.
+          operacaoRespondida: true,
+          utilitiesMode: "fixed",
+          utilitiesEstimate: 220,
+          modoConsumoRespondido: true,
+          availableFrom: emDiasBR(0),
           subleaseAuthorized: false,
           photos: fotos,
           iaAnalisadas: fotos.map((f) => f.url),

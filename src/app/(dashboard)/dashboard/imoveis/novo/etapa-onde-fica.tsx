@@ -322,7 +322,8 @@ export function EtapaOndeFica(p: {
  * Revisão). A ordem da decisão do Daniel (18/10) segue: endereço (Passo 3) → identidade → matrícula.
  */
 export function AntesDePublicar(p: {
-  ownershipType: Operacao;
+  /** E1322: null = quem opera ainda não foi respondido (nada marcado; publicar exige a resposta). */
+  ownershipType: Operacao | null;
   setOwnershipType: (v: Operacao) => void;
   subleaseAuthorized: boolean;
   setSubleaseAuthorized: (fn: (v: boolean) => boolean) => void;
@@ -464,7 +465,7 @@ export function AntesDePublicar(p: {
         <DocumentoVinculo
           imovelId={p.imovelId}
           endereco={{ cep: p.cep, rua: p.street, numero: p.numero, bairro: p.neighborhood, cidade: p.city }}
-          operacao={p.ownershipType}
+          operacao={p.ownershipType ?? "own"}
           estado={p.docEstado}
           motivos={p.docMotivos}
           novo={p.docNovo}

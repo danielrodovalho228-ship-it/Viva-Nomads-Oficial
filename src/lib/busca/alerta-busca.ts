@@ -9,7 +9,7 @@
   (região aproximada), como na página pública.
 */
 import { normalizarBusca } from "./buscas-salvas.ts";
-import { FILTROS_PAINEL_VAZIOS, passaNoPainel } from "./painel-filtros.ts";
+import { FILTROS_PAINEL_VAZIOS, aceitaGarantia, passaNoPainel } from "./painel-filtros.ts";
 import { comodidadesDaUrl } from "./filtro-comodidades.ts";
 import { filtroInternetDaUrl } from "./filtro-internet.ts";
 import { datasFlexiveisDaUrl } from "./datas-flexiveis.ts";
@@ -55,13 +55,6 @@ export interface ImovelParaAlerta {
 }
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
-
-function aceitaGarantia(p: ImovelParaAlerta, g: string): boolean {
-  const arr = p.garantiasAceitas ?? [];
-  if (g === "seguro_fianca") return arr.includes("seguro_fianca") || !!p.acceptsInsurance;
-  if (g === "caucao") return arr.some((x) => x === "caucao" || x.startsWith("caucao_"));
-  return arr.includes(g);
-}
 
 /** Minutos (do cache do servidor) do imóvel até o destino da busca, no meio pedido; null/undefined = sem tempo. */
 export type MinutosAte = (destino: DestinoBusca, modo: ModoRota) => number | null | undefined;
