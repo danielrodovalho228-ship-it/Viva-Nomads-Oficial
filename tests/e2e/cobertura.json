@@ -3105,6 +3105,14 @@
       "specs": [
         "t1680-e917-recuperar-por-codigo"
       ]
+    },
+    "/laboratorio/prototipos/cadastro/[etapa]": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2269-e1328-prototipo-cadastro-capturas"
+      ]
     }
   },
   "rotas": {
