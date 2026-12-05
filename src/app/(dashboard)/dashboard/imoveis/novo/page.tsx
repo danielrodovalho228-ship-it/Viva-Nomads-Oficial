@@ -101,7 +101,7 @@ import {
 } from "@/lib/etapas-anuncio";
 import { ETAPA } from "@/lib/anuncio/etapas-ids";
 import { urlComEtapa } from "@/lib/anuncio/etapa-na-url";
-import { capacidadeSugerida, consumoSugerido, mbpsValido } from "@/lib/anuncio/sugestoes-cadastro";
+import { capacidadeSugerida, chaveDaRegiao, consumoSugerido, estadoSugestaoPreco, mbpsValido, type PrecoDaRegiao } from "@/lib/anuncio/sugestoes-cadastro";
 import { NEGOCIACAO_PADRAO, normalizarNegociacao, type LimitesPrivados, type Negociacao } from "@/lib/anuncio/negociacao";
 import { cepValido, chaveBuscaPerto, paraProximity, type LugarProximo } from "@/lib/proximidades/osm";
 import { ESTADO_PERTO_INICIAL, aplicarRespostaPerto, iniciarBuscaPerto, invalidarPerto, type AlvoPerto, type EstadoPerto } from "@/lib/proximidades/estado-perto";
@@ -343,7 +343,7 @@ export default function NewPropertyPage() {
   const [manualProximities, setManualProximities] = useState<Proximity[]>([]);
   const [monthlyPrice, setMonthlyPrice] = useState("");
   const [airbnbMensal, setAirbnbMensal] = useState("");
-  const [precoRegiao, setPrecoRegiao] = useState<{ valor: number; base: "bairro" | "cidade"; n: number } | null>(null);
+  const [precoRegiao, setPrecoRegiao] = useState<PrecoDaRegiao | null>(null);
   const [condoFee, setCondoFee] = useState("");
   const [street, setStreet] = useState("");
   const [numero, setNumero] = useState("");
@@ -2106,6 +2106,8 @@ export default function NewPropertyPage() {
     erros,
   };
   const meta = STEP_META[step];
+  // E1346: o Passo 8 — o número com o botão, a linha honesta (chave posta e <3 parecidos) ou nada (sem chave).
+  const estadoPreco = estadoSugestaoPreco({ antiga: precoSugestaoAntiga, regiao: precoRegiao, chavePosta: chaveDaRegiao(city, bedrooms) });
 
   return (
     <div
@@ -2374,7 +2376,8 @@ export default function NewPropertyPage() {
                   setMonthlyPrice(v);
                   confirmar("preco");
                 }}
-                sugestaoPreco={precoSugestaoAntiga ?? precoRegiao?.valor ?? null}
+                sugestaoPreco={estadoPreco.tipo === "numero" ? estadoPreco.valor : null}
+                semParecidos={estadoPreco.tipo === "poucos"}
                 sugestaoConsumo={consumoSugestaoAntiga ?? consumoSugerido(Number(bedrooms) || 1)}
                 bedrooms={bedrooms}
                 condoFee={condoFee}

@@ -25,6 +25,8 @@ export const ROTULO_USAR_SUGESTAO = "Usar a sugestão";
 
 /** "Sugestão para imóveis parecidos: R$ 3.200" — `valor` já formatado em reais. */
 export const textoSugestaoPreco = (valor: string) => `Sugestão para imóveis parecidos: ${valor}`;
+/** E1346 (ORDEM-DUET-1970): com a chave posta (cidade + quartos) e menos de 3 parecidos — sem botão e sem número. */
+export const TEXTO_SEM_PARECIDOS = "Ainda não há imóveis parecidos suficientes na região para sugerir um valor.";
 
 /**
  * A sugestão do consumo, ao lado do campo (texto do coordenador, ORDEM-DUET-1868): "Sugestão para imóveis com {n}
