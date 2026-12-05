@@ -287,7 +287,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     // Encerra a sessão TAMBÉM no Supabase. E1321: pela saída de facto do E1319 — os cookies saem sem rede, e só
     // depois a store e a navegação. E391 (1): só ESTE aparelho; "Sair de todos os aparelhos" fica em Conta → Segurança.
     const supabase = createClient();
-    if (supabase) await sairDeFacto(supabase.auth);
+    if (supabase) void supabase.auth.signOut({ scope: "local" }).catch(() => {});
     signOut();
     router.push("/");
   }
