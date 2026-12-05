@@ -67,7 +67,8 @@ test("a fatia 25 roda só os etiquetados, com 1 worker, e bloqueia como as outra
 });
 
 test("as fatias gerais excluem os etiquetados e a quarentena, num --grep-invert só", () => {
-  assert.match(fatia, /GERAL=\(--grep-invert "@sensivel-carga\$\{QUARENTENA:\+\|\$QUARENTENA\}"\)/);
+  // Asserção alterada pela ORDEM-DUET-1960: as gerais excluem também os @processo-proprio (a 07 da t245 corre na fatia 25).
+  assert.match(fatia, /GERAL=\(--grep-invert "@sensivel-carga\|@processo-proprio\$\{QUARENTENA:\+\|\$QUARENTENA\}"\)/);
   assert.match(fatia, /LAB_PESADOS=fora npx playwright test --shard=\$\{\{ matrix\.fatia \}\}\/\d+ "\$\{GERAL\[@\]\}" /);
   // O padrão junto casa um teste etiquetado e um teste em quarentena, e não casa o resto.
   const quarentena = "(^| )(t29-chat-sem-aprovacao\\.spec\\.ts (.* )?x( @|$))";
