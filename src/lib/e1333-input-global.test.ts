@@ -29,7 +29,9 @@ function fontes(dir = "src"): string[] {
 }
 
 /** O CSS fora de qualquer bloco @layer/@media (o texto que fica no nível de topo). */
-function nivelDeTopo(css: string): string {
+function nivelDeTopo(cssComComentarios: string): string {
+  // Os comentários saem antes: um "@layer" escrito num comentário não abre bloco nenhum.
+  const css = cssComComentarios.replace(/\/\*[\s\S]*?\*\//g, "");
   let fora = "";
   let prof = 0;
   let dentroDeBloco = false;
