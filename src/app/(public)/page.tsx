@@ -3,10 +3,6 @@ import { PASSO_CONVERSE_TEXTO } from "@/config/conversa-chat";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  Briefcase,
-  Stethoscope,
-  Users,
-  Laptop,
   Wifi,
   Building2,
   Search,
@@ -46,12 +42,6 @@ import { TAXA_MAIOR_TEXTO, TAXA_MENOR_TEXTO } from "@/lib/cobranca/regra";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
 
 
-const PERSONA_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  Briefcase,
-  Stethoscope,
-  Users,
-  Laptop,
-};
 const PERSONA_PHOTOS: Record<string, string> = {
   executivos: PHOTOS.personas.executivos,
   saude: PHOTOS.personas.saude,
@@ -128,8 +118,9 @@ export default async function HomePage() {
           </div>
 
           <div className="mt-6 md:mt-8 flex flex-col gap-px overflow-hidden rounded-xl border border-line bg-line">
+            {/* H9 (auditoria Hallmark, 05/12): cartão de perfil com a foto profissional, sem ícone sozinho num quadrado
+                (regra do Daniel, 16/10). */}
             {PERSONAS.map((p, i) => {
-              const Icon = PERSONA_ICONS[p.icon] ?? Briefcase;
               return (
                 <div
                   key={p.id}
@@ -152,9 +143,6 @@ export default async function HomePage() {
                   </div>
                   <div className="sm:col-span-8 sm:[direction:ltr]">
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="grid h-9 w-9 place-items-center rounded-lg bg-surface-2 text-ink">
-                        <Icon className="h-5 w-5" />
-                      </span>
                       <h3 className="font-title text-xl font-semibold text-ink">{p.title}</h3>
                       <span className="rounded-full bg-surface-2 px-2 py-1 text-xs font-semibold text-ink">
                         {p.period}
