@@ -255,6 +255,15 @@ test.describe("T410 — NIVEIS-MEDIR-B: medir a internet antes de publicar", () 
     const page = await entrar(browser, dono.email, senha);
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`/dashboard/imoveis/${ids.f}/editar`, { waitUntil: "domcontentloaded" });
+    await page.waitForTimeout(6000);
+    {
+      const pub = page.getByRole("button", { name: "Publicar", exact: true });
+      const txt = (await page.locator("main").first().innerText().catch(() => "")).replace(/\s+/g, " ");
+      const i = txt.search(/Falta|falta|Publicar|cadastro/);
+      console.log("P3-C3 url=" + page.url() + " pub=" + (await pub.count()) + "/" + (await pub.isEnabled().catch(() => "?")) + " txt=" + txt.slice(Math.max(0, i - 200), i + 600));
+      const { data: linha } = await adm().from("properties").select("status, available_from, draft_data").eq("id", ids.f!).single();
+      console.log("P3-C3-DB " + JSON.stringify({ status: linha?.status, available_from: linha?.available_from, df: Object.fromEntries(Object.entries((linha?.draft_data ?? {}) as Record<string, unknown>).filter(([k]) => /available|utilities|ownership|Respondid|monthlyPrice|sugeridos/.test(k))) }));
+    }
     await expect(page.getByText(/^Falta para publicar:/)).toContainText("Quando o imóvel fica livre", { timeout: 20_000 });
     await expect(page.getByRole("button", { name: "Publicar", exact: true })).toBeDisabled();
     expect(await statusDo(ids.f!)).toBe("draft");
