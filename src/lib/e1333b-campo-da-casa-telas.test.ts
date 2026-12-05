@@ -20,6 +20,8 @@ const REAIS = [
   ["src/app/(dashboard)/dashboard/reembolsos/page.tsx", 1],
   ["src/components/simulador/ui.tsx", 1],
 ] as const;
+/** O simulador inteiro (ORDEM-DUET-1979, Dúvida 3 do 4407): os números que não são reais também são o campo da casa. */
+const SIMULADOR = ["src/components/simulador/ui.tsx", "src/app/(dashboard)/dashboard/simulador/page.tsx"] as const;
 /* O pedido novo (src/app/(public)/pedidos/novo/page.tsx) fica de fora: o formulário tem o seu sistema de 48 px para todos
    os campos e botões (prompt 12, preso pela t188). Trocar só os dois campos de reais parte esse sistema (56 ≠ 48), e trocar
    o formulário inteiro mexe nos botões de escolha e no seletor de pessoas. Vai às Dúvidas do PR. */
@@ -102,7 +104,7 @@ function divsAbertas(fonte: string, pos: number): string[] {
 const CAIXA = /(?:^|[\s"'`])(?:border|border-2)(?=[\s"'`]|$)/;
 
 const CAMPOS = ["input", "textarea", "select", "DateFieldBR", "CampoReais"];
-const NAO_CAMPO = /\stype="(?:checkbox|radio|hidden|file)"/;
+const NAO_CAMPO = /\stype="(?:checkbox|radio|hidden|file|range)"/;
 
 test("K1 a edição do imóvel: todo campo (texto, número, data, reais, caixas de texto) traz a classe da casa, nada à mão", () => {
   const fonte = ler(EDITAR);
@@ -111,19 +113,24 @@ test("K1 a edição do imóvel: todo campo (texto, número, data, reais, caixas 
   for (const t of campos) campoDaCasa(EDITAR, t, false);
 });
 
-test("K2 os campos de reais dos contratos, dos reembolsos e do simulador trazem a classe da casa", () => {
+test("K2 os campos de reais dos contratos e dos reembolsos e o simulador inteiro trazem a classe da casa", () => {
   for (const [f, n] of REAIS) {
     const fonte = ler(f);
     const reais = tags(fonte, ["CampoReais"]);
     assert.equal(reais.length, n, `${f}: ${n} campo(s) de reais`);
     for (const t of reais) campoDaCasa(f, t, true);
   }
+  // O simulador inteiro (ORDEM-DUET-1979): todo campo, de reais ou não, é o da casa; o deslizador (range) não é campo.
+  for (const f of SIMULADOR) {
+    for (const t of tags(ler(f), CAMPOS).filter((t) => !NAO_CAMPO.test(t.txt))) campoDaCasa(f, t, t.nome === "CampoReais");
+  }
+  assert.ok(tags(ler(SIMULADOR[0]), ["input"]).length >= 1, "o número do simulador (NumInput) existe");
 });
 
 test("K3 nenhum destes campos fica dentro de uma caixa com borda (o campo é a caixa)", () => {
-  for (const f of [EDITAR, ...REAIS.map(([f]) => f)]) {
+  for (const f of [EDITAR, ...REAIS.map(([f]) => f), ...SIMULADOR]) {
     const fonte = ler(f);
-    const nomes = f === EDITAR ? CAMPOS : ["CampoReais"];
+    const nomes = f === EDITAR || (SIMULADOR as readonly string[]).includes(f) ? CAMPOS : ["CampoReais"];
     for (const t of tags(fonte, nomes).filter((t) => !NAO_CAMPO.test(t.txt))) {
       // A <div> mais próxima à volta do campo: um cartão de bloco mais acima (com o seu enchimento) não é a caixa do campo.
       const pai = divsAbertas(fonte, t.ini).at(-1) ?? "";
@@ -155,8 +162,9 @@ test("K5 o campo vazio não parece preenchido: o estado 'preenchido' da casa lê
   // verdes, como preenchidos: sem placeholder, :not(:placeholder-shown) vale sempre.
   const reais = readFileSync(join(process.cwd(), "src/components/ui/campo-reais.tsx"), "utf8");
   assert.match(reais, /placeholder=\{placeholder \?\? " "\}/, "o campo de reais tem sempre placeholder (um espaço quando ninguém dá um)");
-  const fonte = ler(EDITAR);
-  for (const t of tags(fonte, ["input", "textarea"]).filter((t) => !NAO_CAMPO.test(t.txt))) {
-    assert.match(t.txt, /\splaceholder=/, `${EDITAR}:${t.linha} <${t.nome}> da casa sem placeholder`);
+  for (const f of [EDITAR, ...SIMULADOR]) {
+    for (const t of tags(ler(f), ["input", "textarea"]).filter((t) => !NAO_CAMPO.test(t.txt))) {
+      assert.match(t.txt, /\splaceholder=/, `${f}:${t.linha} <${t.nome}> da casa sem placeholder`);
+    }
   }
 });
