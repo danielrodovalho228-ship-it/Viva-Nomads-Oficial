@@ -15,13 +15,15 @@ import { servicoProprietarios } from "@/lib/seo/estruturados";
 import { SITE_URL } from "@/lib/site";
 import { CITIES } from "@/lib/constants";
 import { TAXA_MAIOR_TEXTO } from "@/lib/cobranca/regra";
-import { FRASE_ESCADA_TAXAS } from "@/config/textos-regulados";
+import { INTRO_ESCADA_TAXAS, escadaTaxasItens } from "@/lib/cobranca/regra";
+import { TEXTO_CARTEIRAS } from "@/config/planos";
 import { BOTAO_SIMULADOR_PUBLICO, NOTA_SIMULADOR_NA_CONTA } from "@/lib/simulador-na-conta";
 import { PRECOS_VISIVEL } from "@/config/precos-visivel";
 import { AVISO_APROVACAO, PUBLICAMOS_PARA_VOCE_TEXTO } from "@/lib/ajuda-publicacao/ajuda";
 
 // VOCAB-A: a taxa de serviço vem da fonte única (lib/cobranca/regra.ts), nunca digitada à mão.
-// E805/078: a escada inteira e a linha das carteiras vêm da fonte única (FRASE_ESCADA_TAXAS).
+// E805/078: a escada inteira e a linha das carteiras vêm da fonte única. H12 (ORDEM-DUET-1971): a escada em lista, uma faixa
+// por linha (escadaTaxasItens), em vez da cadeia de pontos médios; os valores são os mesmos da FRASE_ESCADA_TAXAS.
 const TAXA_MAIOR = TAXA_MAIOR_TEXTO;
 
 export const metadata: Metadata = {
@@ -72,20 +74,30 @@ export default function ForLandlordsPage() {
         </ButtonLink>
         )}
         {/* C7: a frase da taxa (texto igual) desce para depois do botão — no celular a ação principal fica na dobra. */}
-        <p className="w-full max-w-2xl scroll-mt-24 text-base text-white/90" id="taxa" data-testid="anunciar-taxa">
-          <strong>Anuncie de graça.</strong> A taxa de serviço da Viva é de {TAXA_MAIOR} sobre o valor total do contrato fechado. {FRASE_ESCADA_TAXAS} {/* E563: o link para os preços só com a chave ligada. */}
-          {PRECOS_VISIVEL ? (
-            <>
-              Sem mensalidade —{" "}
-              <Link href="/precos" className="font-medium text-green-300 underline-offset-2 hover:underline">
-                ver os preços
-              </Link>
-              .
-            </>
-          ) : (
-            "Sem mensalidade."
-          )}
-        </p>
+        <div className="w-full max-w-2xl scroll-mt-24 text-base text-white/90" id="taxa" data-testid="anunciar-taxa">
+          <p>
+            <strong>Anuncie de graça.</strong> A taxa de serviço da Viva é de {TAXA_MAIOR} sobre o valor total do contrato fechado. {INTRO_ESCADA_TAXAS}
+          </p>
+          <ul className="mt-1 list-disc space-y-1 pl-4" data-testid="anunciar-taxa-faixas">
+            {escadaTaxasItens().map((faixa) => (
+              <li key={faixa}>{faixa}</li>
+            ))}
+          </ul>
+          <p className="mt-1">
+            {TEXTO_CARTEIRAS} {/* E563: o link para os preços só com a chave ligada. */}
+            {PRECOS_VISIVEL ? (
+              <>
+                Sem mensalidade —{" "}
+                <Link href="/precos" className="font-medium text-green-300 underline-offset-2 hover:underline">
+                  ver os preços
+                </Link>
+                .
+              </>
+            ) : (
+              "Sem mensalidade."
+            )}
+          </p>
+        </div>
       </BannerTopo>
 
       {/* E718 (mockup publico-proprietarios): os três blocos que faltavam — pedidos da cidade, "Publicamos para você" e o simulador.
