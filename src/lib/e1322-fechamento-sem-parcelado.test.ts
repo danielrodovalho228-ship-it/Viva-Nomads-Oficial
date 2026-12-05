@@ -220,6 +220,116 @@ test("P9 a área da caução e dos blocos só tem os textos aprovados — a list
   for (const [nome, re] of FAMILIA_DO_PARCELADO) assert.doesNotMatch(dito, re, `a área da caução tem: ${nome}`);
 });
 
+// ── ORDEM-DUET-1947 (delta 4): a lista do permitido cobre a TELA — também "Sua proteção" e a "Regra de ouro" ──────────
+// Os dois quadros estão na mesma tela de fecho, logo acima da área da caução, e falam de garantias e de dinheiro.
+
+/** Lê um nó de JSX: os textos, as expressões (abrindo as que têm JSX dentro, como um .map) e os nomes dos atributos. */
+async function lerJsx(no: import("typescript").Node) {
+  const { default: ts } = await import("typescript");
+  const textos: string[] = [];
+  const expressoes: string[] = [];
+  const atributos: string[] = [];
+  const temJsx = (n: import("typescript").Node): boolean => ts.isJsxElement(n) || ts.isJsxSelfClosingElement(n) || ts.isJsxFragment(n) || !!ts.forEachChild(n, (c) => (temJsx(c) ? true : undefined));
+  const andar = (n: import("typescript").Node) => {
+    if (ts.isJsxText(n)) {
+      const t = n.getText().replace(/\s+/g, " ").trim();
+      if (t) textos.push(t);
+      return;
+    }
+    if (ts.isJsxAttribute(n)) {
+      atributos.push(n.name.getText());
+      return;
+    }
+    if (ts.isJsxExpression(n) && n.expression) {
+      if (temJsx(n.expression)) ts.forEachChild(n.expression, andar);
+      else expressoes.push(n.expression.getText().replace(/\s+/g, " "));
+      return;
+    }
+    // Uma string ou um template solto dentro do JSX (num .map, num ternário) também é texto da tela.
+    if (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n) || ts.isTemplateExpression(n)) {
+      expressoes.push(n.getText());
+      return;
+    }
+    ts.forEachChild(n, andar);
+  };
+  andar(no);
+  return { textos, expressoes, atributos };
+}
+
+/** "Sua proteção": os textos do JSX, pela ordem. */
+const TEXTOS_APROVADOS_SUA_PROTECAO = [
+  "Sua proteção",
+  "A lei permite uma garantia só. Compare antes de escolher:",
+  "Caução", "Seguro-fiança",
+  "Em qualquer opção, o morador responde pelos danos que causar.",
+  "Desgaste normal e defeitos são do proprietário.",
+  "Li e entendi.",
+];
+const EXPRESSOES_APROVADAS_SUA_PROTECAO = ["rotulo", "a", "b"];
+/** As linhas da comparação (o array que a tabela mostra), elemento a elemento, tal como estão na fonte. */
+const LINHAS_APROVADAS_SUA_PROTECAO = [
+  ['"Quanto o morador paga"', "quantoOMoradorPaga({ caucao, valorMensal: aluguel })", '"O prêmio do seguro (valor de cotação da seguradora)"'],
+  ['"Volta para o morador?"', '"Sim, no fim, com o rendimento da poupança, menos os descontos com prova"', '"Não"'],
+  ['"O que cobre para o proprietário"', "`Aluguel e danos até ${formatBRL(caucao)}`", '"Aluguel e danos até o limite da apólice"'],
+  ['"Se o morador quebrar algo"', '"O conserto é descontado da caução"', '"A seguradora paga o proprietário e cobra do morador"'],
+];
+/** O que quantoOMoradorPaga diz (fonte única), letra a letra, para uma caução de R$ 1.500 e um aluguel de R$ 2.000. */
+const QUANTO_PAGA_APROVADO = "R$ 1.500 depositados na entrada (50% do aluguel da estadia, no máximo 3 vezes o valor mensal, que são R$ 6.000)";
+const ATRIBUTOS_SEM_TEXTO_SUA_PROTECAO = new Set(["className", "data-testid", "key", "type", "checked", "onChange"]);
+const REGRA_DE_OURO_APROVADA = "A plataforma conecta, verifica, documenta e registra — não é locadora, fiadora, garantidora nem executora.";
+
+test("P10 'Sua proteção' e a 'Regra de ouro' só têm os textos aprovados — a lista do permitido na tela toda, a família por cima (ORDEM-DUET-1947)", async () => {
+  const { default: ts } = await import("typescript");
+  const fonte = ler(FECHO);
+  const sf = ts.createSourceFile("closing-flow.tsx", fonte, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+  let funcao: import("typescript").FunctionDeclaration | undefined;
+  const ouro: import("typescript").Node[] = [];
+  const usos: string[] = [];
+  const achar = (n: import("typescript").Node) => {
+    if (ts.isFunctionDeclaration(n) && n.name?.text === "SuaProtecao") funcao = n;
+    if (ts.isJsxElement(n) && n.children.some((c) => ts.isJsxExpression(c) && c.expression?.getText() === "REGRA_DE_OURO")) ouro.push(n);
+    if ((ts.isJsxSelfClosingElement(n) || ts.isJsxOpeningElement(n)) && n.tagName.getText() === "SuaProtecao") usos.push(n.getText().replace(/\s+/g, " "));
+    ts.forEachChild(n, achar);
+  };
+  achar(sf);
+
+  // "Sua proteção": um só uso na tela, com os valores reais do contrato.
+  assert.deepEqual(usos, ["<SuaProtecao caucao={CAUCAO_50} aluguel={PROPERTY.monthlyRent} ciente={cienteProtecao} onCiente={setCienteProtecao} />"]);
+  assert.ok(funcao?.body, "a função SuaProtecao");
+  // O corpo tem só duas instruções: as linhas da comparação e o return do JSX — nenhum texto escondido noutra constante.
+  const corpo = funcao!.body!.statements;
+  assert.equal(corpo.length, 2, "const linhas + return");
+  const decl = (corpo[0] as import("typescript").VariableStatement).declarationList.declarations[0];
+  assert.equal(decl.name.getText(), "linhas");
+  const arr = decl.initializer as import("typescript").ArrayLiteralExpression;
+  assert.ok(ts.isArrayLiteralExpression(arr));
+  const linhas = arr.elements.map((l) => (l as import("typescript").ArrayLiteralExpression).elements.map((e) => e.getText().replace(/\s+/g, " ")));
+  assert.deepEqual(linhas, LINHAS_APROVADAS_SUA_PROTECAO, "só as linhas aprovadas — uma linha ou um texto novo na comparação falha aqui");
+  const ret = corpo[1] as import("typescript").ReturnStatement;
+  assert.ok(ts.isReturnStatement(ret) && ret.expression);
+  const sp = await lerJsx(ret.expression!);
+  assert.deepEqual(sp.textos, TEXTOS_APROVADOS_SUA_PROTECAO, "só os textos aprovados, pela ordem");
+  assert.deepEqual(sp.expressoes, EXPRESSOES_APROVADAS_SUA_PROTECAO, "só as expressões aprovadas — um {\"texto\"} novo falha aqui");
+  for (const at of sp.atributos) assert.ok(ATRIBUTOS_SEM_TEXTO_SUA_PROTECAO.has(at), `atributo com texto fora da lista: ${at}`);
+  const { quantoOMoradorPaga } = await import("./fechamento-caucao-texto.ts");
+  const quantoPaga = quantoOMoradorPaga({ caucao: 1500, valorMensal: 2000 }).replace(/\s/g, " ");
+  assert.equal(quantoPaga, QUANTO_PAGA_APROVADO, "o texto da fonte única, letra a letra");
+
+  // "Regra de ouro": um só parágrafo, com o ícone e o texto canónico, e nada mais.
+  assert.equal(ouro.length, 1, "uma só Regra de ouro na tela");
+  const ro = await lerJsx(ouro[0]);
+  assert.deepEqual(ro.textos, []);
+  assert.deepEqual(ro.expressoes, ["REGRA_DE_OURO"]);
+  for (const at of ro.atributos) assert.equal(at, "className", `atributo com texto fora da lista: ${at}`);
+  const { REGRA_DE_OURO } = await import("./guarantees.ts");
+  assert.equal(REGRA_DE_OURO, REGRA_DE_OURO_APROVADA, "o texto canónico, letra a letra");
+
+  // Segunda camada: a família das proibidas sobre tudo o que os dois quadros dizem (o teto aprovado é a única exceção).
+  const literais = linhas.flat().filter((x) => /^["`]/.test(x));
+  const dito = [...sp.textos, ...literais, quantoPaga, REGRA_DE_OURO].join(" ").split(TETO_APROVADO).join(" ");
+  for (const [nome, re] of FAMILIA_DO_PARCELADO) assert.doesNotMatch(dito, re, `os quadros da garantia têm: ${nome}`);
+});
+
 test("P8 o texto da regra dos blocos já não diz que a caução 'cabe no cartão' (ORDEM-DUET-1884, 6)", async () => {
   const { TEXTO_BLOCOS_GARANTIA } = await import("./fechamento-caucao-texto.ts");
   for (const n of [2, 3]) {
