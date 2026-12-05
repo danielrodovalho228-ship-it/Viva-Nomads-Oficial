@@ -15,7 +15,7 @@
 import { REGRA_CAUCAO } from "../caucao-regra.ts";
 import { GARANTIDOR_DIGITAL_ATIVO } from "../guarantees.ts";
 import { GARANTIAS_PUBLICAS } from "../faixas.ts";
-import { operacaoValida, type Operacao } from "./operacao.ts";
+import { colunasDeOperacao, operacaoValida, type Operacao } from "./operacao.ts";
 
 /** A caução no Passo 8: informação, não escolha. */
 export const TEXTO_CAUCAO_CADASTRO = `Caução: ${REGRA_CAUCAO}`;
@@ -152,6 +152,98 @@ export function jaFoiPublicado(antes: { status: string | null } | null | undefin
 }
 
 /**
+ * ORDEM-DUET-1894: só as chaves de RESPOSTA do rascunho (as que respostasDoRascunho lê), para o editor julgar no
+ * navegador sem receber o resto do draft_data (a rua exata fica no servidor — C4). null sem rascunho.
+ */
+export function chavesDeRespostaDoRascunho(d: Record<string, unknown> | null): Record<string, unknown> | null {
+  if (!d) return null;
+  const chaves = ["ownershipType", "operacaoRespondida", "subleaseAuthorized", "availableFrom", "utilitiesMode", "utilitiesEstimate", "modoConsumoRespondido", "monthlyPrice", "sugeridos"];
+  return Object.fromEntries(chaves.filter((k) => k in d).map((k) => [k, d[k]]));
+}
+
+/** As respostas que a barreira julga, na ordem em que a recusa as lista. */
+export type RespostaJulgada = "operacao" | "disponibilidade" | "consumo";
+const ROTULO_DA_RESPOSTA: Record<RespostaJulgada, string> = {
+  operacao: ROTULO_FALTA_OPERACAO,
+  disponibilidade: ROTULO_FALTA_DISPONIBILIDADE,
+  consumo: ROTULO_FALTA_CONSUMO,
+};
+
+/** O que o pedido (o formulário que publica) manda nas quatro colunas das respostas. */
+export interface PedidoDasRespostas {
+  ownershipType?: unknown;
+  availableFrom?: string | null;
+  utilitiesMode?: string | null;
+  utilitiesEstimate?: number | null;
+}
+
+/** As respostas que o PEDIDO dá (as colunas que vai gravar). */
+function respostasDoPedido(p: PedidoDasRespostas): Record<RespostaJulgada, boolean> {
+  return {
+    operacao: operacaoValida(p.ownershipType),
+    disponibilidade: modoDisponibilidade(p.availableFrom, "9999-12-31") !== "",
+    consumo: p.utilitiesMode === "real" || (p.utilitiesMode === "fixed" && (Number(p.utilitiesEstimate) || 0) > 0),
+  };
+}
+
+/** As respostas que o RASCUNHO dá (respostasDoRascunho — a mesma leitura do assistente e do Início). */
+function respostasDoRascunhoJulgadas(d: Record<string, unknown>): Record<RespostaJulgada, boolean> {
+  const r = respostasDoRascunho(d);
+  return { operacao: r.operacaoRespondida, disponibilidade: r.disponibilidadeOk, consumo: r.consumoOk };
+}
+
+/**
+ * ORDEM-DUET-1894 — a FONTE ÚNICA do que falta responder para publicar: a barreira do servidor (recusaDasRespostas) e a
+ * prontidão do editor (fatosDasRespostas) julgam por aqui, com o mesmo pedido e o mesmo rascunho (lerRascunhoDoDono).
+ * União decidida pelo Gerente (ORDEM-DUET-1881), resposta a resposta: conta se o PEDIDO a dá OU se o RASCUNHO a dá — o
+ * pedido do assistente pode chegar antes do autosave (2 s), e o editor manda as colunas. Já publicado: nada falta.
+ */
+export function pendenciasParaPublicar(i: { jaPublicado: boolean; pedido: PedidoDasRespostas; rascunho?: Record<string, unknown> | null }): RespostaJulgada[] {
+  if (i.jaPublicado) return [];
+  const doPedido = respostasDoPedido(i.pedido);
+  const doRascunho = i.rascunho ? respostasDoRascunhoJulgadas(i.rascunho) : null;
+  return (["operacao", "disponibilidade", "consumo"] as const).filter((r) => !doPedido[r] && !doRascunho?.[r]);
+}
+
+/** Os três fatos da prontidão a partir das faltas da fonte única; o publicado não os tem (a coluna conta). */
+export function fatosDasRespostas(pendencias: readonly RespostaJulgada[], jaPublicado: boolean): { operacaoRespondida?: boolean; disponibilidadeOk?: boolean; consumoOk?: boolean } {
+  if (jaPublicado) return {};
+  return {
+    operacaoRespondida: !pendencias.includes("operacao"),
+    disponibilidadeOk: !pendencias.includes("disponibilidade"),
+    consumoOk: !pendencias.includes("consumo"),
+  };
+}
+
+/**
+ * ORDEM-DUET-1894 (defeito 2): as colunas que a PUBLICAÇÃO escreve com as respostas que a barreira aceitou do rascunho
+ * e que o pedido não deu — sem isto, o anúncio ia ao ar com a data vazia e o consumo fixo a 0. O que o pedido deu já
+ * foi gravado pelo update principal e vence; resposta por dar no rascunho (sugerida, por responder) nunca vai à coluna.
+ */
+export function colunasDasRespostasDoRascunho(i: { jaPublicado: boolean; pedido: PedidoDasRespostas; rascunho?: Record<string, unknown> | null }): {
+  ownership_type?: Operacao;
+  sublease_authorized?: boolean;
+  available_from?: string;
+  utilities_mode?: "fixed" | "real";
+  utilities_estimate?: number;
+} {
+  if (i.jaPublicado || !i.rascunho) return {};
+  const d = i.rascunho;
+  const doPedido = respostasDoPedido(i.pedido);
+  const doRascunho = respostasDoRascunhoJulgadas(d);
+  const r = respostasAoAbrirRascunho(d);
+  return {
+    ...(!doPedido.operacao && doRascunho.operacao && r.operacao ? colunasDeOperacao(r.operacao, d.subleaseAuthorized) : {}),
+    ...(!doPedido.disponibilidade && doRascunho.disponibilidade ? { available_from: String(d.availableFrom).slice(0, 10) } : {}),
+    ...(!doPedido.consumo && doRascunho.consumo
+      ? r.modoConsumo === "real"
+        ? { utilities_mode: "real" as const }
+        : { utilities_mode: "fixed" as const, utilities_estimate: Number(d.utilitiesEstimate) || 0 }
+      : {}),
+  };
+}
+
+/**
  * Publicar um anúncio que ainda não foi publicado exige as respostas explícitas: quem opera, a disponibilidade, o modo
  * do consumo e (no consumo fixo) a estimativa. O anúncio já publicado não as pede (a coluna conta como resposta). null = pode.
  */
@@ -161,19 +253,9 @@ export function recusaDasRespostas(i: {
   availableFrom?: string | null;
   utilitiesMode?: string | null;
   utilitiesEstimate?: number | null;
-  /**
-   * ORDEM-DUET-1881: o draft_data da linha quando ela é rascunho (null no anúncio novo). O passo a passo guarda as
-   * respostas só ali; o editor e a prontidão leem-nas de lá (respostasDoRascunho). Uma resposta conta se o pedido OU o
-   * rascunho a derem: o pedido do assistente pode chegar antes do autosave (2 s), e o editor manda as colunas.
-   */
+  /** ORDEM-DUET-1881: o draft_data da linha quando ela é rascunho (null no anúncio novo), lido por lerRascunhoDoDono. */
   rascunho?: Record<string, unknown> | null;
 }): string | null {
-  if (i.jaPublicado) return null;
-  const r = i.rascunho ? respostasDoRascunho(i.rascunho) : null;
-  const faltas: string[] = [];
-  if (!operacaoValida(i.ownershipType) && !r?.operacaoRespondida) faltas.push(ROTULO_FALTA_OPERACAO);
-  if (modoDisponibilidade(i.availableFrom, "9999-12-31") === "" && !r?.disponibilidadeOk) faltas.push(ROTULO_FALTA_DISPONIBILIDADE);
-  const consumoRespondido = i.utilitiesMode === "real" || (i.utilitiesMode === "fixed" && (Number(i.utilitiesEstimate) || 0) > 0);
-  if (!consumoRespondido && !r?.consumoOk) faltas.push(ROTULO_FALTA_CONSUMO);
-  return faltas.length ? `Ainda falta para publicar: ${faltas.join("; ")}.` : null;
+  const faltas = pendenciasParaPublicar({ jaPublicado: i.jaPublicado, pedido: i, rascunho: i.rascunho });
+  return faltas.length ? `Ainda falta para publicar: ${faltas.map((f) => ROTULO_DA_RESPOSTA[f]).join("; ")}.` : null;
 }
