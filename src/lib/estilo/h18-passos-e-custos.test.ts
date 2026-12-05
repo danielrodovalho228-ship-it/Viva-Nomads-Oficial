@@ -1,0 +1,50 @@
+/*
+  H18 (auditoria Hallmark das páginas públicas, 05/12; julgamento do Gerente, sem mockup — as duas secções são
+  posteriores ao mockup publico-proprietarios):
+  - "Do anúncio às chaves, em 3 passos" eram 3 colunas iguais em caixas (foto, número, título, texto). Passam a uma
+    LINHA NUMERADA SEM CAIXAS: os números ligados por um traço (horizontal no computador, vertical no celular), com o
+    título e o texto de cada passo.
+  - "Como o modelo de média duração reduz seus custos" eram 4 cartões de altura igual, com grandes vazios (o da caução
+    é longo). O da caução passa a uma faixa larga à parte; os outros três ficam numa fileira com altura natural. O texto
+    da caução não muda: só muda de sítio.
+  Roda: node --test src/lib/estilo/h18-passos-e-custos.test.ts
+*/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
+
+const pagina = fonteSemComentarios(readFileSync(new URL("../../app/(public)/para-proprietarios/page.tsx", import.meta.url), "utf8"));
+const secao = (testid: string) => {
+  const i = pagina.indexOf(`data-testid="${testid}"`);
+  assert.ok(i > 0, `falta ${testid}`);
+  return pagina.slice(i, pagina.indexOf("</section>", i));
+};
+
+test('"3 passos": uma linha numerada sem caixas (sem borda, fundo de cartão nem foto em cada passo)', () => {
+  const fluxo = secao("proprietarios-fluxo");
+  assert.match(fluxo, /Do anúncio às chaves, em 3 passos/);
+  const lista = fluxo.slice(fluxo.indexOf("<ol"), fluxo.indexOf("</ol>"));
+  assert.match(lista, /<ol className="[^"]*"[^>]*data-testid="proprietarios-passos-linha"/);
+  assert.doesNotMatch(lista, /\bborder\b(?!-)|border-line|bg-white|<BrandImage|overflow-hidden rounded-xl/, "um passo voltou a ser caixa");
+  // O traço que liga os números: vertical no celular, horizontal no computador.
+  assert.match(lista, /data-testid="proprietarios-passos-traco"/);
+  assert.match(lista, /\{i \+ 1\}/);
+  // Os três passos, com os títulos e os textos de antes (à letra).
+  for (const t of ["Anuncie de graça", "Converse e escolha", "Feche com contrato"]) assert.ok(fluxo.includes(`t: "${t}"`), t);
+  assert.ok(fluxo.includes('d: "Fotos, valor e regras da casa. A qualificação ajuda a ganhar o selo Pronto para Morar." },'));
+});
+
+test("custos: três cartões numa fileira com altura natural; a caução numa faixa larga à parte, com o texto igual", () => {
+  const custos = pagina.slice(pagina.indexOf("Como o modelo de média duração reduz seus custos"), pagina.indexOf("O que oferecemos"));
+  const fileira = custos.slice(custos.indexOf('data-testid="proprietarios-custos-fileira"'), custos.indexOf('<Benefit id="caucao"'));
+  assert.match(custos, /<div className="mt-12 grid items-start gap-6 md:grid-cols-3" data-testid="proprietarios-custos-fileira">/);
+  assert.deepEqual([...fileira.matchAll(/<Benefit id="(\w+)"/g)].map((m) => m[1]), ["custos", "ocupacao", "contrato"]);
+  // A caução fica fora da fileira, larga.
+  assert.ok(custos.indexOf('<Benefit id="caucao"') > custos.indexOf("</div>", custos.indexOf('data-testid="proprietarios-custos-fileira"')));
+  assert.match(custos, /<Benefit id="caucao" largo title="Caução" text=\{`Caução documentada\. \$\{CAUCAO_FRASE\} \$\{CAUCAO_REGRA_PUBLICA\} A plataforma organiza e documenta; não é a garantidora\.`\} \/>/);
+  // O cartão largo põe a foto ao lado do texto a partir do tablet.
+  const benefit = pagina.slice(pagina.indexOf("function Benefit("));
+  assert.match(benefit, /largo \? "flex flex-col overflow-hidden rounded-xl border border-sage-200 bg-white md:flex-row"/);
+  assert.match(benefit, /largo \? "md:w-2\/5 md:shrink-0"/);
+});

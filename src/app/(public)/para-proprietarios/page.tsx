@@ -148,17 +148,19 @@ export default function ForLandlordsPage() {
       <section className="bg-surface-2 section-y mt-12" data-testid="proprietarios-fluxo">
         <div className="container-page">
           <h2 className="text-center font-title text-2xl font-semibold text-ink">Do anúncio às chaves, em 3 passos</h2>
-          <ol className="mt-12 grid gap-6 md:grid-cols-3">
+          {/* H18 (auditoria Hallmark, 05/12; julgamento do Gerente): uma linha numerada sem caixas — os números ligados por um
+              traço (vertical no celular, horizontal no computador), com o título e o texto de cada passo. */}
+          <ol className="relative mx-auto mt-12 grid max-w-5xl gap-8 md:grid-cols-3 md:gap-12" data-testid="proprietarios-passos-linha">
+            <span aria-hidden className="absolute left-4 top-4 bottom-4 w-px bg-sage-200 md:left-4 md:right-4 md:top-4 md:bottom-auto md:h-px md:w-auto" data-testid="proprietarios-passos-traco" />
             {[
-              { foto: "/images/unicas/prop-passo-anuncie.webp", alt: "Proprietário fotografando a sala para o anúncio", t: "Anuncie de graça", d: "Fotos, valor e regras da casa. A qualificação ajuda a ganhar o selo Pronto para Morar." },
-              { foto: "/images/unicas/prop-passo-converse.webp", alt: "Conversa com o morador pelo celular", t: "Converse e escolha", d: "Os interessados falam com você pela plataforma; telefone e e-mail nunca são trocados." },
-              { foto: "/images/unicas/prop-passo-feche.webp", alt: "Entrega das chaves ao morador", t: "Feche com contrato", d: `Contrato digital de 30 a 180 dias, caução de ${REGRA_CAUCAO} e o valor mensal direto na sua conta.` },
+              { t: "Anuncie de graça", d: "Fotos, valor e regras da casa. A qualificação ajuda a ganhar o selo Pronto para Morar." },
+              { t: "Converse e escolha", d: "Os interessados falam com você pela plataforma; telefone e e-mail nunca são trocados." },
+              { t: "Feche com contrato", d: `Contrato digital de 30 a 180 dias, caução de ${REGRA_CAUCAO} e o valor mensal direto na sua conta.` },
             ].map((p, i) => (
-              <li key={p.t} className="overflow-hidden rounded-xl border border-line bg-white ">
-                <BrandImage src={p.foto} alt={p.alt} rounded="rounded-none" sizes="(max-width: 768px) 100vw, 33vw" className="aspect-[16/10] w-full" />
-                <div className="p-6">
-                  <span className="grid h-8 w-8 place-items-center rounded-full bg-forest text-sm font-semibold text-white">{i + 1}</span>
-                  <h3 className="mt-3 font-title text-lg font-semibold text-ink">{p.t}</h3>
+              <li key={p.t} className="relative flex gap-4 md:flex-col">
+                <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-forest text-sm font-semibold text-white">{i + 1}</span>
+                <div>
+                  <h3 className="font-title text-lg font-semibold text-ink">{p.t}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted">{p.d}</p>
                 </div>
               </li>
@@ -174,11 +176,15 @@ export default function ForLandlordsPage() {
             Como o modelo de média duração reduz seus custos
           </h2>
         </div>
-        <div className="mt-12 grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+        {/* H18: os três cartões curtos numa fileira com altura natural (sem os vazios); a caução, longa, numa faixa larga à
+            parte. O texto da caução não muda. */}
+        <div className="mt-12 grid items-start gap-6 md:grid-cols-3" data-testid="proprietarios-custos-fileira">
           <Benefit id="custos" title="Custos que podem ser transferidos" text="Água, luz, condomínio e IPTU podem ser do morador durante a estadia, conforme o contrato." />
           <Benefit id="ocupacao" title="Menos imóvel parado" text="Um morador por uma estadia inteira, inclusive nos meses fracos do turismo." />
           <Benefit id="contrato" title="Contrato com validade jurídica" text="Contrato de 30 a 180 dias gerado e assinado digitalmente, com validade jurídica." />
-          <Benefit id="caucao" title="Caução" text={`Caução documentada. ${CAUCAO_FRASE} ${CAUCAO_REGRA_PUBLICA} A plataforma organiza e documenta; não é a garantidora.`} />
+        </div>
+        <div className="mt-6">
+          <Benefit id="caucao" largo title="Caução" text={`Caução documentada. ${CAUCAO_FRASE} ${CAUCAO_REGRA_PUBLICA} A plataforma organiza e documenta; não é a garantidora.`} />
         </div>
       </section>
 
@@ -221,15 +227,20 @@ function Benefit({
   id,
   title,
   text,
+  largo = false,
 }: {
   id: string;
   title: string;
   text: string;
+  /** H18: o cartão largo (a caução) põe a foto ao lado do texto a partir do tablet. */
+  largo?: boolean;
 }) {
   return (
-    <div className="flex flex-col overflow-hidden rounded-xl border border-sage-200 bg-white">
-      <FotoCartao cartao={cartaoSecao("para-proprietarios", id)} />
-      <div className="p-6">
+    <div className={largo ? "flex flex-col overflow-hidden rounded-xl border border-sage-200 bg-white md:flex-row" : "flex flex-col overflow-hidden rounded-xl border border-sage-200 bg-white"} data-testid={`proprietarios-custo-${id}`}>
+      <div className={largo ? "md:w-2/5 md:shrink-0" : undefined}>
+        <FotoCartao cartao={cartaoSecao("para-proprietarios", id)} />
+      </div>
+      <div className={largo ? "p-6 md:self-center md:p-8" : "p-6"}>
         <h3 className="line-clamp-2 font-title text-lg font-semibold text-ink">{title}</h3>
         <p className="mt-2 text-sm text-muted">{text}</p>
       </div>
