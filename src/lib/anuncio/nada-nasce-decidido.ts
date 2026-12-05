@@ -166,7 +166,7 @@ export function chavesDeRespostaDoRascunho(d: Record<string, unknown> | null): R
   if (d.utilitiesMode === "fixed" || d.utilitiesMode === "real") carga.utilitiesMode = d.utilitiesMode;
   const estimativa = Number(d.utilitiesEstimate);
   if ((typeof d.utilitiesEstimate === "number" || typeof d.utilitiesEstimate === "string") && Number.isFinite(estimativa)) carga.utilitiesEstimate = estimativa;
-  if (typeof d.modoConsumoRespondido === "boolean") carga.modoConsumoRespondido = d.modoConsumoRespondido;
+
   if (Array.isArray(d.sugeridos)) carga.sugeridos = d.sugeridos.includes("consumo") ? ["consumo"] : [];
   return carga;
 }
