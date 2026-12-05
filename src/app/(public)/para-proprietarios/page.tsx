@@ -117,7 +117,7 @@ export default function ForLandlordsPage() {
               src="/images/imoveis/placeholder-imovel-sala.webp"
               alt="Sala de um imóvel mobiliado, com sofá, cozinha aberta e um canto de trabalho"
               sizes="40vw"
-              className="relative hidden md:block md:w-2/5"
+              className="relative md:w-2/5"
               testid="proprietarios-publicamos-foto"
             />
           </div>
