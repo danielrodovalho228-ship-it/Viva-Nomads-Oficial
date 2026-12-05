@@ -88,7 +88,7 @@ export function PropertyGallery({
         capa={fotos[0]}
       />
 
-      {videoAberto && videoArquivoId && <VideoArquivoModal imovelId={videoArquivoId} title={title} onClose={() => setVideoAberto(false)} />}
+      {videoAberto && videoArquivoId && <VideoArquivoModal imovelId={videoArquivoId} title={title} capa={fotos[0] || undefined} onClose={() => setVideoAberto(false)} />}
       {videoAberto && !videoArquivoId && videoUrl && (
         <VideoModal url={videoUrl} title={title} onClose={() => setVideoAberto(false)} />
       )}
