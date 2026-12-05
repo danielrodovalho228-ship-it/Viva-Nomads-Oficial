@@ -662,7 +662,8 @@ test("U8 (fugitivo 5) a leitura do rascunho que falha: a prontidão sabe que fal
   assert.doesNotMatch(pag, /lerRascunhoDoDono\(supabase, id\)/, "o editor não usa o leitor que engole o erro");
   assert.match(pag, /rascunhoIlegivel=\{rascunhoIlegivel\}/);
   const cli = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");
-  assert.match(cli, /pendenciasParaPublicar\(\{[\s\S]*?rascunhoIlegivel,?[\s\S]*?\}\)/);
+  const corpoDaChamada = /const respostas = useMemo\(\s*\(\) =>\s*pendenciasParaPublicar\(\{([\s\S]*?)\}\),\s*\[/.exec(cli)?.[1] ?? "";
+  assert.match(corpoDaChamada, /\brascunhoIlegivel,/, "a marca entra na chamada da fonte única (não só nas dependências)");
   assert.match(cli, /data-testid="editor-rascunho-ilegivel"/);
   // A barreira da publicação também: lê com o erro e recusa (nunca publica julgando só pelo pedido).
   const acoes = ler("src/lib/data/actions.ts");
