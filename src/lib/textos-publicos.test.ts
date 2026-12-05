@@ -15,7 +15,10 @@ test("#67: /precos e /para-proprietarios não prometem seguro-fiança nem 'garan
     assert.doesNotMatch(t, /seguro-fian/i, f);
     assert.doesNotMatch(t, /garante o aluguel/i, f);
     assert.match(t, /não é a garantidora/, f);
-    assert.match(t, /Outras modalidades de garantia locatícia: em breve/, f);
+    // ASSERÇÃO ALTERADA (corte de textos, coordenador 04/12): a promessa "em breve" sem parceiro saiu de /para-proprietarios;
+    // em /precos (fora deste corte) segue como estava.
+    if (f.includes("precos/")) assert.match(t, /Outras modalidades de garantia locatícia: em breve/, f);
+    else assert.doesNotMatch(t, /Outras modalidades de garantia locatícia/, f);
   }
 });
 

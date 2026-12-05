@@ -50,6 +50,12 @@
   --color-champagne: #6cbe2a; /* só selo (Pronto para Morar) — nunca texto nem botão */
   --color-champagne-600: #4fa01e;
 
+  /* Auditoria anti-IA, item 2 (decisão do Gerente, 04/12): as 3 cores que estavam à mão sem token igual ganham token com
+     EXATAMENTE a mesma cor — a aparência não muda nem um tom. */
+  --color-marca-azul: #0a4fd6; /* "Viva" do logótipo sobre fundo claro (azul oficial) */
+  --color-marca-verde-sobre-claro: #357a0e; /* "Nomads" do logótipo sobre fundo claro (contraste ≥ 4,5:1) */
+  --color-selo-essencial-borda: #b8b8b8; /* borda da pílula do nível Essencial (estudo E626) */
+
   /* Fontes — Inter para tudo (Atualização 18), variando só o peso */
   --font-title: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
