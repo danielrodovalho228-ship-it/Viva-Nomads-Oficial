@@ -8,6 +8,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { colunasSemSozinho, classesDaGrade, COLUNAS_TABLET, COLUNAS_COMPUTADOR } from "./grade-sem-sozinho.ts";
 
 const sozinho = (n: number, c: number) => n > c && n % c === 1;
@@ -70,4 +71,20 @@ test("Q5: as classes geradas ficam presas — o formato exato, literais na fonte
   for (const t of COLUNAS_TABLET.colunas) assert.ok(fonte.includes(`"sm:grid-cols-${t}"`), `falta o literal sm:grid-cols-${t}`);
   for (const c of COLUNAS_COMPUTADOR.colunas) assert.ok(fonte.includes(`"lg:grid-cols-${c}"`), `falta o literal lg:grid-cols-${c}`);
   assert.deepEqual([...COLUNAS_COMPUTADOR.colunas], [4, 5, 6], "o computador vai até 6 colunas (decisão do Gerente)");
+});
+
+test("Q5 (reforço): a função das classes USA os mapas literais; nenhuma coluna da grelha montada por modelo de texto", () => {
+  const fonte = fonteSemComentarios(readFileSync(new URL("./grade-sem-sozinho.ts", import.meta.url), "utf8"));
+  // Nenhum "grid-cols-${…}" (nem com outro prefixo) na fonte: o Tailwind só gera as classes escritas por inteiro.
+  assert.doesNotMatch(fonte, /grid-cols-\$\{/);
+  assert.doesNotMatch(fonte, /["'`]grid-cols-["'`]\s*\+|\+\s*["'`]grid-cols/);
+  // O corpo de classesDaGrade lê os dois mapas pelo número de colunas.
+  const i = fonte.indexOf("export function classesDaGrade(");
+  assert.ok(i >= 0, "falta classesDaGrade");
+  const corpo = fonte.slice(fonte.indexOf("{", i) + 1, fonte.indexOf("\n}", i));
+  assert.match(corpo, /\bSM\[colunasSemSozinho\(n, COLUNAS_TABLET\)\]/);
+  assert.match(corpo, /\bLG\[colunasSemSozinho\(n, COLUNAS_COMPUTADOR\)\]/);
+  // Os mapas são literais: cada valor escrito por inteiro.
+  assert.match(fonte, /const SM: Record<number, string> = \{ 2: "sm:grid-cols-2", 3: "sm:grid-cols-3", 4: "sm:grid-cols-4", 5: "sm:grid-cols-5" \};/);
+  assert.match(fonte, /const LG: Record<number, string> = \{ 4: "lg:grid-cols-4", 5: "lg:grid-cols-5", 6: "lg:grid-cols-6" \};/);
 });
