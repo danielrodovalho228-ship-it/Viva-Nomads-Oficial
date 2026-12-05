@@ -38,7 +38,9 @@ async function medirCadeado(linha: Locator) {
   return linha.evaluate((p) => {
     const forte = p.querySelector("strong")!;
     const r = p.getBoundingClientRect();
-    const pai = p.parentElement!.getBoundingClientRect();
+    const elPai = p.parentElement!;
+    const st = getComputedStyle(elPai);
+    const pai = { width: elPai.clientWidth - parseFloat(st.paddingLeft) - parseFloat(st.paddingRight) };
     // O primeiro pedaço de texto antes do <strong>: num parágrafo normal, o <strong> começa à direita dele na mesma
     // linha (ou na linha seguinte, junto da margem esquerda) — nunca numa coluna própria com o topo alinhado ao do texto.
     const faixa = document.createRange();
