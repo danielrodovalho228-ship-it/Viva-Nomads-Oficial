@@ -393,8 +393,19 @@ function sujeitoEhCampo(seletor: string, pai = ""): boolean {
       antes = sujeito;
       sujeito = sujeito.replace(/\[[^\[\]]*\]/g, "").replace(/:(?:not|has)\((?:[^()]|\([^()]*\))*\)/gi, "");
     } while (sujeito !== antes);
-    return ELEMENTO_DO_CAMPO.test(sujeito);
+    return ELEMENTO_DO_CAMPO.test(sujeito) || sujeitoUniversal(sujeito);
   });
+}
+/** I14c (família E4): o sujeito (já sem [atributo], :not() e :has()) apanha qualquer elemento — o campo incluído — quando é
+ *  o universal (*) ou só pseudo-classes (:first-child, :focus, :is(*)). Um :is()/:where() conta pelo que lista; :root e
+ *  :host nunca são um campo; só pseudo-elemento (::selection) não é sujeito de elemento. */
+function sujeitoUniversal(sujeito: string): boolean {
+  const LISTA = /:(?:is|where|matches|-webkit-any)\(((?:[^()]|\([^()]*\))*)\)/gi;
+  for (const m of sujeito.matchAll(LISTA)) if (sujeitoEhCampo(m[1])) return true;
+  const resto = sujeito.replace(LISTA, "");
+  const pseudoClasse = /(?:^|[^:]):(?!root\b|host\b)[\w-]+/i.test(resto);
+  const base = resto.replace(/::?[\w-]+(?:\((?:[^()]|\([^()]*\))*\))?/g, "");
+  return base === "*" || base === "*|*" || (base === "" && pseudoClasse);
 }
 /** As propriedades do campo em CSS (altura, enchimento, letra, borda, canto, fundo, contorno, sombra, aparência). */
 const PROPRIEDADE_CSS_DO_CAMPO =
