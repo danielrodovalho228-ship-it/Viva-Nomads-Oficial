@@ -12,7 +12,7 @@ export const TITULO_CAUCAO_GARANTIA = `Caução (${REGRA_CAUCAO_BASE})`;
 
 /** A explicação por baixo do título: a regra inteira e como ela se reparte pelos blocos do contrato. */
 export const TEXTO_BLOCOS_GARANTIA = (tamanhoBlocoMeses: number) =>
-  `A caução é de ${REGRA_CAUCAO}. O período é contratado em blocos de ${tamanhoBlocoMeses} meses e cada bloco leva a sua parte da caução (a tabela mostra quanto): cabe no cartão e vai para a poupança da caução. A plataforma nunca recebe.`;
+  `A caução é de ${REGRA_CAUCAO}. O período é contratado em blocos de ${tamanhoBlocoMeses} meses e cada bloco leva a sua parte da caução (a tabela mostra quanto): vai para a poupança da caução. A plataforma nunca recebe.`;
 
 /** "Sua proteção", linha "Quanto o morador paga": o valor, a regra e o teto em reais. */
 export const quantoOMoradorPaga = (e: { caucao: number; valorMensal: number }) =>

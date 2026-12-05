@@ -1,6 +1,7 @@
 "use server";
 
 import { FORMA_PAGAMENTO_DONO_ATIVA } from "@/lib/flags";
+import { FORMA_CAUCAO_DO_FECHAMENTO } from "@/lib/caucao";
 import { DIAS_POR_MES } from "@/lib/contrato-blocos";
 import { erroTituloNivel, termoDeNivelDivergente } from "@/lib/anuncio/titulo-nivel";
 import type { NivelOuAdequacao } from "@/config/niveis";
@@ -1483,7 +1484,7 @@ export interface ContratoInput {
   qtdOcupantes: number;
   capacidadeSnapshot?: number | null;
   inicioISO: string; // data de início do 1º bloco (yyyy-mm-dd)
-  caucaoForma?: "avista" | "preauth_cartao";
+  caucaoForma?: "avista";
   /** Garantia ÚNICA escolhida (art. 37). Padrão: caução. Seguro-fiança → blocos sem caução. */
   garantia?: GarantiaContrato;
 }
@@ -1647,7 +1648,8 @@ export async function registrarContrato(
     valor: b.valor,
     // Seguro-fiança: nenhuma caução (uma só garantia; o banco também recusa).
     caucao: garantia === "seguro_fianca" ? 0 : b.caucao,
-    caucao_forma: input.caucaoForma === "preauth_cartao" ? "preauth_cartao" : "avista",
+    // E1322: a forma é sempre a do fechamento (à vista), venha o que vier do cliente.
+    caucao_forma: FORMA_CAUCAO_DO_FECHAMENTO,
     // 1º bloco entra vigente; os demais ficam PENDENTES DE ACEITE das duas
     // partes (antes "agendado" — o ciclo diário os ativava sozinho).
     status: i === 0 ? "ativo" : "pendente_aceite",

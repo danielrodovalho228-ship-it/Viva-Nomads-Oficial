@@ -10,7 +10,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   MapPin,
-  Star,
   Check,
   CheckCircle2,
   FileSignature,
@@ -40,7 +39,8 @@ import { IdealPara } from "@/components/property/ideal-para";
 import { PropertyTags, InvoiceBadge, InsuranceBadge } from "@/components/ui/badge";
 import { SelosAnuncio } from "@/components/property/selos-anuncio";
 import { selosDaFoto } from "@/lib/cartao-selos-foto";
-import { textoDaNota } from "@/lib/imovel/rotulo-avaliacoes";
+import { notaDoImovel } from "@/lib/imovel/nota-do-imovel";
+import { NotaDoImovelTopo } from "@/components/property/nota-do-imovel";
 import { ComparacaoAirbnbFicha } from "@/components/precos/comparacao-airbnb-ficha";
 import { SELO_NF_UI } from "@/lib/flags";
 import { ImoveisParecidos } from "@/components/property/imoveis-parecidos";
@@ -93,7 +93,7 @@ import { Reviews } from "@/components/property/reviews";
 import { CampoData } from "@/components/ui/campo-data";
 import { AvaliacoesExemplo } from "@/components/property/avaliacoes-exemplo";
 import { FaixaProprietario } from "@/components/property/faixa-proprietario";
-import { avaliacoesDoExemplo, proprietarioDoExemplo, resumoAvaliacoesExemplo, SELO_EXEMPLO } from "@/config/exemplo-proprietarios";
+import { avaliacoesDoExemplo, proprietarioDoExemplo, SELO_EXEMPLO } from "@/config/exemplo-proprietarios";
 import { isExemplo, EXEMPLO_SEM_CONTATO, EXEMPLO_AVISO_DEMO } from "@/lib/demo-listing";
 import { destinoContatoViva, parcelasDoResumo, resumoSolicitacao } from "@/lib/reserva-imovel";
 import { SELECAO_VAZIA, comEntrada, comEntradaDaBusca, entradaDaBusca, comPessoas, comSaida, linhaPeriodoNaMensagem, diasDaSelecao, mesesDoTotalDaPagina, type SelecaoEstadia } from "@/lib/imovel/selecao-estadia";
@@ -206,14 +206,9 @@ export function PropertyDetail({
   // Anúncio de exemplo (prompt 9): dados de demonstração, só em anúncio de exemplo e sempre marcados.
   const donoExemplo = exemplo ? proprietarioDoExemplo(property.id) : null;
   const avaliacoesExemplo = exemplo ? avaliacoesDoExemplo(property.id) : [];
-  const resumoExemplo = exemplo ? resumoAvaliacoesExemplo(property.id) : null;
+  // E1345: a nota do imóvel ao lado do título vem da fonte única (a mesma do comparar).
+  const nota = notaDoImovel(property);
   const temFaixa = !!donoExemplo || !!proprietario;
-  const mediaReal =
-    reviewsReais > 0
-      ? property.rating > 0
-        ? property.rating
-        : property.reviews!.reduce((s, r) => s + r.rating, 0) / reviewsReais
-      : 0;
 
   // Dúvida / visita / candidatura: registra o interesse e avisa o proprietário
   // (pela plataforma). Candidatura segue para o fluxo de fechamento.
@@ -963,21 +958,8 @@ export function PropertyDetail({
               )}
               {/* Fonte ÚNICA (A2): a contagem vem das avaliações REAIS (reviews),
                   igual à seção de avaliações. Sem review real → selo honesto. */}
-              {resumoExemplo ? (
-                <a href="#avaliacoes" data-testid="estrelas-titulo" className="alvo-toque inline-flex items-center gap-1 text-sm font-semibold tabular-nums text-forest hover:underline">
-                  <Star className="h-4 w-4 fill-champagne text-champagne" aria-hidden />
-                  {textoDaNota(resumoExemplo.media, resumoExemplo.n, "imovel")}
-                </a>
-              ) : reviewsReais > 0 ? (
-                <span className="inline-flex items-center gap-1 text-sm font-semibold tabular-nums text-forest">
-                  <Star className="h-4 w-4 fill-champagne text-champagne" />
-                  {textoDaNota(mediaReal, reviewsReais, "imovel")}
-                </span>
-              ) : (
-                <span className="inline-flex items-center rounded-full bg-sage px-3 py-1 text-xs font-semibold text-white">
-                  Novo na plataforma
-                </span>
-              )}
+              {/* E1345: a nota do imóvel numa fonte só (notaDoImovel) e num desenho só (NotaDoImovelTopo) — os mesmos do comparar. */}
+              <NotaDoImovelTopo nota={nota} exemplo={exemplo} />
               {SELO_NF_UI && property.issuesInvoice && <InvoiceBadge />}
               {seloSeguroVisivel(property.acceptsInsurance) && <InsuranceBadge />}
             </div>

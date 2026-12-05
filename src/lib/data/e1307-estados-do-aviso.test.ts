@@ -51,7 +51,8 @@ test("E1307-D3c: metricasPedidos lê os estados de pedido_avisos (janela de 30 d
   assert.match(m, /todasAsPaginas<LinhaDoAviso>\(\s*\(de, ate\) => admin\.from\("pedido_avisos"\)[^;]*\.order\("id"\)\.range\(de, ate\),\s*undefined,\s*\{ exigir: true \},?\s*\)/);
   assert.doesNotMatch(m, /\.limit\(/, "um .limit() acima do max_rows é cortado em silêncio (E281)");
   assert.match(m, /catch \{\s*return null;\s*\}/, "uma página com erro não vira um número menor que o real");
-  assert.match(m, /avisos_enviados: c\.enviadas, avisos_na_fila: c\.na_fila, avisos_cortados: c\.cortadas/);
+  // ORDEM-DUET-1943 (asserção alterada, declarada): os alertas de busca cortados (E1316) somam-se ao mesmo número.
+  assert.match(m, /avisos_enviados: c\.enviadas,\s*avisos_na_fila: c\.na_fila,\s*avisos_cortados: c\.cortadas \+ a\.cortados,/);
   const ui = fonteSemComentarios(readFileSync("src/app/(dashboard)/admin/pedidos/admin-pedidos-client.tsx", "utf8"));
   assert.match(ui, /rotulo: "Avisos enviados \(30 dias\)", valor: m \? m\.avisos_enviados : "—"/);
   assert.doesNotMatch(ui, /m\.avisos_email \+ m\.avisos_resumo/, "a linha 'resumo' na fila deixa de contar como enviada");

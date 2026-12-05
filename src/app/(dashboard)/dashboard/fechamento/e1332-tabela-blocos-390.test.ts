@@ -61,5 +61,7 @@ test("T5 (E1334) a linha do cadeado é um parágrafo normal em largura cheia: n�
   assert.ok(p, "o parágrafo tem classe de texto simples");
   assert.doesNotMatch(p![1], /\b(flex|inline-flex|grid|columns-)/, "o parágrafo não é flex nem grelha: cada <strong> não vira coluna");
   assert.match(l, /<Lock className="[^"]*\binline\b[^"]*"/, "o cadeado corre com o texto, na primeira linha");
-  for (const t of ["conta poupança", "instituição emissora", "nunca recebe nem retém o valor", "caução comprovada"]) assert.ok(l.includes(t), t);
+  // E1322 (4366, ORDEM-DUET-1866): o fechamento já não oferece o parcelado — a frase da "instituição emissora" saiu.
+  for (const t of ["conta poupança", "nunca recebe nem retém o valor", "caução comprovada"]) assert.ok(l.includes(t), t);
+  assert.ok(!l.includes("instituição emissora"), "sem o ramo do parcelado");
 });
