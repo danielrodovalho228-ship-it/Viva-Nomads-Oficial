@@ -13,7 +13,8 @@ test("Meus imóveis: só o anúncio no ar aponta para a página pública; rascun
   assert.match(ler("lib/anuncio/destino-cartao.ts"), /if \(p\.status === "active"\) return `\/imoveis\/\$\{p\.id\}`;/);
   assert.match(lista, /\{p\.status === "active" && \(\s*<ButtonLink href=\{`\/imoveis\/\$\{p\.id\}`\}/);
   // E507: "Continuar editando" do rascunho vai pelo destino único de retomada (sempre o assistente, /novo?draft=).
-  assert.match(lista, /hrefRetomarRascunho\(prontidao\[p\.id\], p\.id\)/, "rascunho segue com 'Continuar editando'");
+  // PR 2 (E1331): pela função única (a 1.ª etapa com pendência) — o mesmo destino de retomada.
+  assert.match(lista, /p\.status === "draft"\s*\?\s*\/\/[^\n]*\n\s*continuar/, "rascunho segue com 'Continuar editando'");
 });
 
 test("a página pública só mostra anúncio ativo (a regra que o título acompanha)", () => {

@@ -65,6 +65,7 @@ import { FALTA_RESPOSTA_OPERACAO, respostasAoAbrirRascunho } from "@/lib/anuncio
 import { MIN_PHOTOS } from "@/lib/listing";
 import { erroJanelaDisponivel, errosComJanelaAtual, errosDoResumo } from "@/lib/anuncio/periodo-disponivel";
 import { conferenciaAssistente, faltamNaConferencia } from "@/lib/anuncio/assistente-dez-etapas";
+import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
 import { confirmadosAoContinuar, lerConfirmados, type CampoConfirmavel } from "@/lib/anuncio/confirmados";
 import { NOTA_PENDENCIA_AO_SAIR, pendenciaAoSair, tituloPendenciaAoSair, type PendenciaAoSair } from "@/lib/anuncio/pendencia-ao-sair";
 import { avisoDoBairro } from "@/lib/cep/bairro";
@@ -550,6 +551,8 @@ export default function NewPropertyPage() {
   const podePublicar = prontidao.podePublicar && qualificado && aceiteValido;
   // E251: o motivo do "Publicar anúncio" travado, em uma linha (as mesmas regras de sempre: prontidão, isEligible, aceite).
   // E260 (b): sem repetir os itens — conta o que a lista de conferência mostra e só nomeia o que fica fora dela.
+  // E1323: o que falta para publicar, por etapa (a mesma lista do Passo 10, do índice e dos cartões).
+  const pendencias = pendenciasParaPublicar(prontidao);
   const conferencia = conferenciaAssistente(prontidao);
   const faltamNaLista = faltamNaConferencia(conferencia);
   const motivoTravado = podePublicar
@@ -2543,6 +2546,7 @@ export default function NewPropertyPage() {
         // todos os passos — antes a barra era a posição do passo (30% no Passo 3, 70% no Passo 7).
         pct={prontidao.pct}
         detalhe={textoPronto(prontidao)}
+        faltaParaPublicar={pendencias.etapas[pos]?.faltam ?? []}
         primario={
           pos < ULTIMA_ETAPA
             ? {
