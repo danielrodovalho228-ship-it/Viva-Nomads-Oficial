@@ -34,7 +34,7 @@ test("qualquer ícone fica proibido nos cartões de perfil: a foto é a única i
   assert.ok(i > 0, "falta a lista de perfis");
   const componentes = [...bloco.matchAll(/<([A-Z][\w.]*|[a-z]\w*\.[\w.]+)\b/g)].map((m) => m[1]);
   assert.deepEqual(componentes, ["BrandImage"], `componentes no cartão de perfil: ${componentes.join(", ")}`);
-  assert.doesNotMatch(bloco, /<(svg|img|picture|use|path|i)\b/);
+  assert.doesNotMatch(bloco, /<(svg|img|picture|use|path|i|object|embed|image|iframe|style)\b/);
   assert.doesNotMatch(bloco, /icon/i);
   assert.doesNotMatch(bloco, /\p{Extended_Pictographic}/u);
 });
@@ -50,6 +50,8 @@ test("qualquer ícone fica proibido nos cartões de perfil: a foto é a única i
       background/mask com url() no estilo, nem classes ou variáveis CSS do projeto que levem url().
 */
 const RAIZ_SRC = new URL("../../", import.meta.url);
+/** Imagem por endereço, em qualquer forma: url(…), image-set(…), -webkit-image-set(…), image(…). */
+const IMAGEM_POR_ENDERECO = /\b(?:url|image-set|image)\s*\(/i;
 const BIBLIOTECA_DE_ICONES = /^(lucide-react|react-icons(\/.*)?|@heroicons\/.*|@phosphor-icons\/.*|@tabler\/icons.*|@radix-ui\/react-icons|.*icon.*|.*icone.*)$/i;
 const PALAVRAS = new Set("const let var function return if else for of in new typeof true false null undefined key className src alt sizes i p map return div span h3 p section".split(" "));
 
@@ -90,7 +92,9 @@ function declaracao(src: string, nome: string): string | null {
   }
   return src.slice(m.index, k);
 }
-const identificadores = (t: string) => new Set([...t.replace(/(["'`])(?:\\.|(?!\1).)*\1/g, " ").replace(/\.\.\./g, " ").matchAll(/(?<![.\w$])[A-Za-z_$][\w$]*/g)].map((x) => x[0]).filter((x) => !PALAVRAS.has(x)));
+// Tira as strings, mas guarda as expressões dos templates (`${BASE}x` → BASE), que também levam valores ao bloco.
+const semStrings = (t: string) => t.replace(/`(?:\\.|[^`\\])*`/g, (m) => " " + [...m.matchAll(/\$\{([^}]*)\}/g)].map((x) => x[1]).join(" ") + " ").replace(/(["'])(?:\\.|(?!\1).)*\1/g, " ");
+const identificadores = (t: string) => new Set([...semStrings(t).replace(/\.\.\./g, " ").matchAll(/(?<![.\w$])[A-Za-z_$][\w$]*/g)].map((x) => x[0]).filter((x) => !PALAVRAS.has(x)));
 
 function origemDeIcone(nome: string, src: string, url: URL, vistos: Set<string>, prof = 0): string | null {
   const chave = `${url.href}#${nome}`;
@@ -100,6 +104,10 @@ function origemDeIcone(nome: string, src: string, url: URL, vistos: Set<string>,
   const origem = imp.get(nome);
   if (origem) {
     if (BIBLIOTECA_DE_ICONES.test(origem)) return `${nome} vem de ${origem}`;
+    if (/\.(css|scss|sass|less)$/.test(origem)) {
+      const u = origem.startsWith("@/") ? new URL(origem.slice(2), RAIZ_SRC) : new URL(origem, url);
+      return existsSync(u) && IMAGEM_POR_ENDERECO.test(readFileSync(u, "utf8")) ? `${nome} vem de ${origem}, com imagem por endereço` : null;
+    }
     const mod = lerModulo(origem, url);
     return mod ? origemDeIcone(nome, mod.src, mod.url, vistos, prof + 1) : null;
   }
@@ -109,6 +117,7 @@ function origemDeIcone(nome: string, src: string, url: URL, vistos: Set<string>,
   const usaIcone = doIcone.find((n) => new RegExp(String.raw`(?<![\w$])${n}(?![\w$])`).test(dec.slice(dec.indexOf(nome) + nome.length)));
   if (usaIcone) return `${nome} usa o ícone ${usaIcone}`;
   if (/\b(LucideIcon|IconType|SVGProps|createElement|cloneElement)\b|<[A-Z][\w.]*|<svg\b/.test(dec.slice(dec.indexOf(nome) + nome.length))) return `${nome} desenha um componente/ícone`;
+  if (IMAGEM_POR_ENDERECO.test(dec.slice(dec.indexOf(nome) + nome.length))) return `${nome} guarda uma imagem por endereço (url(…))`;
   for (const id of identificadores(dec.slice(dec.indexOf(nome) + nome.length))) {
     if (id === nome) continue;
     const r = origemDeIcone(id, src, url, vistos, prof + 1);
@@ -118,24 +127,41 @@ function origemDeIcone(nome: string, src: string, url: URL, vistos: Set<string>,
 }
 
 function cssComUrl(): { classes: string[]; variaveis: string[] } {
-  const classes: string[] = [], variaveis: string[] = [];
+  const regras: { nomes: string[]; corpo: string }[] = [];
   const andar = (u: URL) => {
     for (const n of readdirSync(u)) {
       const f = new URL(n, u.href.endsWith("/") ? u : new URL(u.href + "/"));
       if (statSync(f).isDirectory()) { if (n !== "node_modules") andar(new URL(f.href + "/")); continue; }
-      if (!n.endsWith(".css")) continue;
+      if (!/\.(css|scss|sass|less)$/.test(n)) continue;
       // Só os comentários /* */ do CSS (o ajudante da casa também corta "//", o que estragaria url(https://…)).
       const css = readFileSync(f, "utf8").split("/*").map((parte, k) => (k === 0 ? parte : parte.slice(parte.indexOf("*/") + 2))).join("");
       for (const r of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
         const [, sel, corpo] = r;
-        if (!/url\(|mask/i.test(corpo)) continue;
-        for (const c of sel.matchAll(/\.([\w-]+)/g)) classes.push(c[1]);
-        for (const v of corpo.matchAll(/(--[\w-]+)\s*:[^;]*url\(/g)) variaveis.push(v[1]);
+        const nomes = [...sel.matchAll(/\.([\w-]+)/g)].map((c) => c[1]);
+        const util = /@utility\s+([\w-]+)/.exec(sel);
+        if (util) nomes.push(util[1]);
+        regras.push({ nomes, corpo });
       }
     }
   };
   andar(RAIZ_SRC);
-  return { classes, variaveis };
+  // Variáveis com imagem por endereço, em cadeia (--a: url(…); --b: var(--a)).
+  const variaveis = new Set<string>();
+  for (let mudou = true; mudou; ) {
+    mudou = false;
+    for (const { corpo } of regras) for (const d of corpo.matchAll(/(--[\w-]+)\s*:([^;]*)/g)) {
+      const leva = IMAGEM_POR_ENDERECO.test(d[2]) || [...d[2].matchAll(/var\(\s*(--[\w-]+)/g)].some((v) => variaveis.has(v[1]));
+      if (leva && !variaveis.has(d[1])) { variaveis.add(d[1]); mudou = true; }
+    }
+  }
+  const classes = new Set<string>();
+  for (const { nomes, corpo } of regras) {
+    const leva = IMAGEM_POR_ENDERECO.test(corpo) || /mask/i.test(corpo) || [...corpo.matchAll(/var\(\s*(--[\w-]+)/g)].some((v) => variaveis.has(v[1]));
+    if (leva) for (const n of nomes) classes.add(n);
+  }
+  // Variáveis de tema (Tailwind) com imagem viram utilitários: --background-image-x / --image-x → bg-x.
+  for (const v of variaveis) { const m = /^--(?:background-image|image|bg)-([\w-]+)$/.exec(v); if (m) classes.add(`bg-${m[1]}`); }
+  return { classes: [...classes], variaveis: [...variaveis] };
 }
 
 test("nem mapa de ícones a alimentar os cartões de perfil (onde quer que viva), nem ícone por imagem de fundo", () => {
@@ -152,6 +178,10 @@ test("nem mapa de ícones a alimentar os cartões de perfil (onde quer que viva)
   if (/\b(createElement|cloneElement)\b/.test(bloco)) achados.push("createElement no bloco");
   assert.deepEqual(achados, [], "mapas/ícones a alimentar os cartões de perfil");
 
+  // Re-mordida (05/12): qualquer imagem por endereço que chegue ao bloco — ::before (content-[url(…)]), marcador de lista
+  // (list-image-[url(…)]), borda (border-image), variável no próprio estilo, etiqueta <style>, constante — falha.
+  assert.doesNotMatch(bloco, IMAGEM_POR_ENDERECO, "imagem por endereço (url(…)) no bloco dos cartões de perfil");
+  assert.doesNotMatch(bloco, /dangerouslySetInnerHTML|(?:^|[\s"'`:])list-image-|border-image|borderImage|listStyleImage|(?:^|[\s"'`:])content-\[/);
   assert.doesNotMatch(bloco, /bg-\[(?:url|image:)|bg-\((?:image:|--)|(?:^|[\s"'`:])mask-|backgroundImage|maskImage|WebkitMask|\b(?:background|mask)\s*:\s*["'`][^"'`]*url\(/);
   const { classes, variaveis } = cssComUrl();
   const tokens = new Set([...bloco.matchAll(/[\w-]+/g)].map((t) => t[0]));
