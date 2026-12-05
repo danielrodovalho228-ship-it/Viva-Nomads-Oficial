@@ -35,6 +35,7 @@ import {
   textoSugestaoPreco,
 } from "./nada-nasce-decidido.ts";
 import * as N from "./nada-nasce-decidido.ts";
+import { lerRascunhoDoDonoComRepeticao } from "./rascunho-do-dono.ts";
 import { fatosDoRascunho } from "./fatos-do-rascunho.ts";
 import { prontidaoAnuncio, type FatosAnuncio } from "./prontidao.ts";
 import { aceitaGarantia } from "../busca/painel-filtros.ts";
@@ -671,4 +672,81 @@ test("U8 (fugitivo 5) a leitura do rascunho que falha: a prontidão sabe que fal
   assert.match(up, /lerRascunhoDoDonoComErro\(supabase, id\)/);
   const chamada = /recusaDasRespostas\(\{([\s\S]*?)\}\);/.exec(up)![1];
   assert.match(chamada, /rascunhoIlegivel/);
+});
+
+// ── Ronda 3 (ORDEM-DUET-1915): o quarto ponto em travas de UNIDADE (o laboratório não sabe provocar um erro de leitura) ──
+/** Cliente de mentira: responde à leitura do rascunho pela ordem dada (erro ou draft_data) e conta as chamadas. */
+function clienteComRespostas(respostas: ({ erro: unknown } | { draft: Record<string, unknown> | null })[]) {
+  let n = 0;
+  return {
+    get chamadas() {
+      return n;
+    },
+    rpc: async (fn: string, args: Record<string, unknown>) => {
+      assert.equal(fn, "property_private_details");
+      assert.deepEqual(args, { prop_id: "imovel-1" });
+      const r = respostas[Math.min(n++, respostas.length - 1)];
+      return "erro" in r ? { data: null, error: r.erro } : { data: [{ draft_data: r.draft }], error: null };
+    },
+  };
+}
+
+test("U9a (ronda 3) a página repete a leitura que falhou: falha→lê usa a segunda; falha→falha marca ilegível; lida à primeira não repete", async () => {
+  const ok = { ownershipType: "own", availableFrom: HOJE };
+  const c1 = clienteComRespostas([{ erro: { message: "rede" } }, { draft: ok }]);
+  const r1 = await lerRascunhoDoDonoComRepeticao(c1, "imovel-1");
+  assert.equal(c1.chamadas, 2, "repetiu uma vez");
+  assert.equal(r1.erro, null);
+  assert.deepEqual(r1.rascunho, ok);
+  const c2 = clienteComRespostas([{ erro: { message: "rede" } }, { erro: { message: "rede outra vez" } }]);
+  const r2 = await lerRascunhoDoDonoComRepeticao(c2, "imovel-1");
+  assert.equal(c2.chamadas, 2, "só uma repetição");
+  assert.deepEqual(r2.erro, { message: "rede outra vez" }, "a marca de ilegível é o erro da segunda leitura");
+  assert.equal(r2.rascunho, null);
+  const c3 = clienteComRespostas([{ draft: ok }]);
+  assert.deepEqual((await lerRascunhoDoDonoComRepeticao(c3, "imovel-1")).rascunho, ok);
+  assert.equal(c3.chamadas, 1, "lida à primeira, não repete");
+  const c4 = clienteComRespostas([{ draft: null }]);
+  const r4 = await lerRascunhoDoDonoComRepeticao(c4, "imovel-1");
+  assert.equal(c4.chamadas, 1, "sem rascunho não é falha");
+  assert.equal(r4.erro, null);
+  // A página usa ESTE leitor e passa a marca a partir do erro dele.
+  const pag = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/page.tsx");
+  assert.match(pag, /const leitura = await lerRascunhoDoDonoComRepeticao\(supabase, id\);\s*rascunhoIlegivel = !!leitura\.erro;/);
+  assert.doesNotMatch(pag, /lerRascunhoDoDonoComErro\(/, "a repetição vive no leitor, não à mão na página");
+});
+
+test("U9b (ronda 3) o aviso aparece: só no rascunho com a leitura falhada, com o texto aprovado; a página do editor desenha-o", () => {
+  assert.equal(N.AVISO_RASCUNHO_ILEGIVEL, "Não conseguimos ler as respostas do rascunho agora. Recarregue a página para ver o que falta para publicar.");
+  assert.equal(N.RECUSA_RASCUNHO_ILEGIVEL, "Não conseguimos ler as respostas do rascunho agora. Tente publicar de novo em instantes.");
+  assert.equal(N.avisoDoRascunho({ rascunhoIlegivel: true, publicado: false }), N.AVISO_RASCUNHO_ILEGIVEL);
+  assert.equal(N.avisoDoRascunho({ rascunhoIlegivel: false, publicado: false }), null);
+  assert.equal(N.avisoDoRascunho({ rascunhoIlegivel: true, publicado: true }), null, "publicado: a coluna conta, sem aviso");
+  const cli = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");
+  assert.match(cli, /const avisoRascunho = avisoDoRascunho\(\{ rascunhoIlegivel, publicado \}\);/);
+  assert.match(cli, /\{avisoRascunho && \(\s*<p className="mt-1 text-sm text-ink" role="status" data-testid="editor-rascunho-ilegivel">\s*\{avisoRascunho\}\s*<\/p>\s*\)\}/);
+  assert.doesNotMatch(cli, /AVISO_RASCUNHO_ILEGIVEL/, "o texto chega só pela função");
+});
+
+test("U9c (ronda 3) a barreira do servidor honra a marca do leitor e recusa — mesmo com o pedido e o rascunho completos", () => {
+  const cheio = { ownershipType: "own", availableFrom: HOJE, utilitiesMode: "fixed", utilitiesEstimate: 150 };
+  assert.equal(recusaDasRespostas({ jaPublicado: false, ...cheio, rascunho: RASCUNHO_COMPLETO, rascunhoIlegivel: true }), N.RECUSA_RASCUNHO_ILEGIVEL);
+  assert.equal(recusaDasRespostas({ jaPublicado: false, ...cheio, rascunho: RASCUNHO_COMPLETO, rascunhoIlegivel: false }), null, "sem a marca, publica");
+  const acoes = ler("src/lib/data/actions.ts");
+  const up = acoes.slice(acoes.indexOf("export async function updateProperty("));
+  const chamada = /recusaDasRespostas\(\{([\s\S]*?)\}\);/.exec(up)![1];
+  assert.match(chamada, /\n\s+rascunhoIlegivel: !!leitura\.erro,\n/, "a marca é o erro da leitura, sem condição a mais");
+  assert.match(up, /if \(semRespostas\) return \{ ok: false, id, error: `\$\{semRespostas\} Suas alterações foram salvas\.` \};/);
+  assert.ok(up.indexOf("if (semRespostas)") < up.indexOf('status: "active"'), "a recusa vem antes de publicar");
+});
+
+test("U10 (ronda 3) a carga leva as chaves da estimativa e do consumo respondido — presas na carga, não no fluxo de publicar", () => {
+  assert.deepEqual(N.chavesDeRespostaDoRascunho({ utilitiesEstimate: 150 }), { utilitiesEstimate: 150 });
+  assert.deepEqual(N.chavesDeRespostaDoRascunho({ utilitiesEstimate: "150" }), { utilitiesEstimate: 150 }, "crua (texto) chega convertida");
+  assert.deepEqual(N.chavesDeRespostaDoRascunho({ modoConsumoRespondido: true }), { modoConsumoRespondido: true });
+  assert.deepEqual(N.chavesDeRespostaDoRascunho({ modoConsumoRespondido: false }), { modoConsumoRespondido: false });
+  assert.deepEqual(N.chavesDeRespostaDoRascunho({ utilitiesMode: "fixed" }), { utilitiesMode: "fixed" });
+  assert.deepEqual(N.chavesDeRespostaDoRascunho({ sugeridos: ["consumo", "x"] }), { sugeridos: ["consumo"] });
+  const d = { ownershipType: "own", operacaoRespondida: true, availableFrom: "2026-12-05T10:00", utilitiesMode: "fixed", utilitiesEstimate: 150, modoConsumoRespondido: true, sugeridos: [] };
+  assert.deepEqual(N.chavesDeRespostaDoRascunho(d), { ownershipType: "own", operacaoRespondida: true, availableFrom: "2026-12-05", utilitiesMode: "fixed", utilitiesEstimate: 150, modoConsumoRespondido: true, sugeridos: [] });
 });
