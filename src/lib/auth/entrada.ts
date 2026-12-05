@@ -60,7 +60,7 @@ function motivoPeloDestino(destino: string | null | undefined): string | null {
  */
 export function motivoDaEntradaComDestino(chave: string | null | undefined, destino: string | null | undefined): string | null {
   const peloDestino = motivoPeloDestino(destino);
-  if (chave === "anunciar" && peloDestino) return peloDestino;
+
   return motivoDaEntrada(chave) ?? peloDestino;
 }
 
