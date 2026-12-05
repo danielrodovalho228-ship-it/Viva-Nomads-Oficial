@@ -8,10 +8,7 @@ import { test } from "node:test";
 import {
   calcularCaucaoSugerida,
   calcularReembolso,
-  destinoValor,
   totalDescontos,
-  valorParcela,
-  MAX_PARCELAS,
   type DescontoReembolso,
 } from "./caucao.ts";
 
@@ -28,20 +25,6 @@ test("caução sugerida: respeita o TETO de 30% do total da estadia", () => {
 test("caução sugerida: nunca negativa (entradas inválidas viram 0)", () => {
   assert.equal(calcularCaucaoSugerida(-100, 10_000), 0);
   assert.equal(calcularCaucaoSugerida(10_000, -100), 0);
-});
-
-test("destino do valor NUNCA é a plataforma", () => {
-  assert.equal(destinoValor("avista"), "conta_vinculada");
-  assert.equal(destinoValor("parcelado"), "emissor");
-});
-
-test("valor da parcela: divide e limita ao máximo de parcelas", () => {
-  assert.equal(valorParcela(1200, 12), 100);
-  assert.equal(valorParcela(1000, 1), 1000);
-  // acima do máximo é limitado a MAX_PARCELAS
-  assert.equal(valorParcela(1200, 999), Math.round(1200 / MAX_PARCELAS));
-  // mínimo de 1 parcela
-  assert.equal(valorParcela(1000, 0), 1000);
 });
 
 test("reembolso: caução − descontos, nunca negativo", () => {

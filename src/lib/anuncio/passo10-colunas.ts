@@ -7,7 +7,7 @@
   As regras de publicar não mudam: os 12 itens do essencial (prontidão) + isEligible (convenção "Não sei" publica com
   pendência; "Não" bloqueia) + o aceite do termo da IA. Aqui só se decide o que a tela diz.
 */
-import { TEXTO_EM_BREVE } from "../identidade/estado.ts";
+import { IDENTIDADE_OPCIONAL } from "../identidade/situacao.ts";
 import type { ItemProntidao } from "./prontidao.ts";
 import type { DeclaracoesPasso10 } from "./requisitos-passo10.ts";
 import { TEXTO_HABITAVEL, TEXTO_IPTU } from "./requisitos-passo10.ts";
@@ -70,11 +70,10 @@ export function secoesAntesDePublicar(e: EntradaSecoes): ItemSecao[] {
     resumo:
       e.identidade === "ok"
         ? e.identidadeTexto?.trim() || "Confirmada"
-        : e.identidade === "em_breve"
-          ? `${e.identidadeTexto?.trim() || TEXTO_EM_BREVE} · não impede a publicação`
-          : e.identidade === "carregando"
-            ? "Conferindo…"
-            : "Opcional: a equipe confere o documento · não impede a publicação",
+        : e.identidade === "carregando"
+          ? "Conferindo…"
+          : // E1324 (PR 2): fora de "confirmada", o resumo é a frase única do Passo 1 (IDENTIDADE_OPCIONAL).
+            IDENTIDADE_OPCIONAL,
   };
 
   const docInicio = e.linhaDocumentoInicio?.trim() || null;

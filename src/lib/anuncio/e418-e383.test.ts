@@ -30,8 +30,9 @@ test("E383: grupos de rascunhos repetidos — o 1º é o que aparece", () => {
   assert.match(c, /\{copias\.has\(p\.id\) && duplicados\.has\(p\.id\) && \(/);
 });
 
-test("E383: rascunho sem foto mostra só o ícone (sem label)", () => {
+test("E383 → E1331: rascunho sem foto mostra a superfície neutra 'Sem fotos ainda' (nunca o nome da foto)", () => {
   const c = ler("../../app/(dashboard)/dashboard/imoveis/imoveis-client.tsx");
-  assert.match(c, /<PhotoPlaceholder className="aspect-\[4\/3\] w-full shrink-0 rounded-xl sm:w-48 sm:self-start" \/>/);
+  // PR 2 (E1331): o ícone num quadrado saiu; fica a superfície neutra com o texto constante.
+  assert.match(c, /className="flex aspect-\[4\/3\] w-full shrink-0 items-center justify-center rounded-xl bg-surface-2 text-xs text-muted sm:w-48 sm:self-start" data-testid="cartao-sem-fotos">\s*\{SEM_FOTOS_AINDA\}/);
   assert.doesNotMatch(c, /<PhotoPlaceholder\s+label=\{p\.photos\[0\]\}/);
 });

@@ -6,6 +6,7 @@
  * pelas etapas, sem regra nova. Puro: sem banco, sem tela. Detalhes e divergências em docs/specs/assistente-cadastro-dados.md.
  */
 import type { Prontidao } from "./prontidao.ts";
+import { pendenciasParaPublicar } from "./pendencias-para-publicar.ts";
 
 export type IdEtapaAssistente =
   | "tipo"
@@ -127,30 +128,17 @@ export function conferenciaAssistente(p: Prontidao, ctx?: ContextoConferencia): 
   pendentesNaRevisao: string[];
   podePublicar: boolean;
 } {
-  const porEtapa = new Map<number, { ok: boolean; faltam: string[] }>();
-  const pendentesNaRevisao: string[] = [];
-  for (const item of p.obrigatorios) {
-    const e = etapaDoItemProntidao(item.key);
-    const texto = item.detalhe ? `${item.label} (${item.detalhe})` : item.label;
-    if (e.id === "revisao") {
-      if (!item.ok) pendentesNaRevisao.push(texto);
-      continue;
-    }
-    const atual = porEtapa.get(e.n) ?? { ok: true, faltam: [] };
-    if (!item.ok) {
-      atual.ok = false;
-      atual.faltam.push(texto);
-    }
-    porEtapa.set(e.n, atual);
-  }
-  const SEMPRE = new Set<IdEtapaAssistente>(["fotos", "endereco", "detalhes", "comodidades", "regras", "preco", "disponibilidade"]);
+  // E1323: os itens que faltam vêm da função única, já agrupados por etapa; aqui só se monta a lista do Passo 10.
+  const pend = pendenciasParaPublicar(p);
+  const pendentesNaRevisao = [...pend.etapas[pend.etapas.length - 1].faltam];
+  // "Título e descrição" tem sempre obrigatório (título e descrição); "Tipo" não tem nenhum.
+  const SEMPRE = new Set<IdEtapaAssistente>(["fotos", "endereco", "detalhes", "comodidades", "regras", "descricao", "preco", "disponibilidade"]);
   const itens: ItemConferencia[] = [];
-  for (const e of ETAPAS_ASSISTENTE) {
+  for (const e of pend.etapas) {
     if (e.id === "revisao") continue;
-    const estado = porEtapa.get(e.n);
-    if (!estado && !SEMPRE.has(e.id)) continue;
-    const ok = estado?.ok ?? true;
-    const item: ItemConferencia = { etapa: e.n, id: e.id, rotulo: e.titulo, ok, faltam: estado?.faltam ?? [] };
+    if (!SEMPRE.has(e.id) && e.faltam.length === 0) continue;
+    const ok = e.faltam.length === 0;
+    const item: ItemConferencia = { etapa: e.n, id: e.id, rotulo: e.titulo, ok, faltam: [...e.faltam] };
     if (ok && ctx && e.id === "endereco" && !ctx.cepOk) item.nota = NOTA_ENDERECO_SEM_CEP;
     if (ok && ctx && e.id === "disponibilidade") item.nota = ctx.disponivelDesde?.trim() ? `Disponível a partir de ${ctx.disponivelDesde.trim()}.` : NOTA_SEM_DATA_INICIO;
     itens.push(item);

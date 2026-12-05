@@ -114,9 +114,11 @@ test("o portão de PR (lab-critico) também respeita a etiqueta: os etiquetados 
   const critico = readFileSync(".github/workflows/lab-critico.yml", "utf8");
   const passo = critico.slice(critico.indexOf("- name: Rodar os fluxos críticos"), critico.indexOf("- name: Resultado (cole no corpo do PR)"));
   const linhas = passo.split("\n").filter((l) => l.includes("npx playwright test"));
-  assert.equal(linhas.length, 2, "duas corridas: o resto e os etiquetados");
-  const [resto, carga] = linhas;
-  assert.match(resto, /"\$\{SPECS\[@\]\}" --grep-invert "@sensivel-carga" /);
+  // Asserção alterada pela ORDEM-DUET-1949: antes das duas corridas vem a do @processo-proprio (a 07 da t245), que os
+  // dois grupos daqui excluem (ver tests/laboratorio/t245-07-processo-proprio.test.ts).
+  assert.equal(linhas.length, 3, "três corridas: o processo próprio, o resto e os etiquetados");
+  const [, resto, carga] = linhas;
+  assert.match(resto, /"\$\{SPECS\[@\]\}" --grep-invert "@sensivel-carga\|@processo-proprio" /);
   assert.match(resto, /--workers=2 --retries=1 --fail-on-flaky-tests/);
   assert.match(carga, /"\$\{SPECS\[@\]\}" --grep "@sensivel-carga" /);
   assert.match(carga, /--workers=1 --retries=1 --fail-on-flaky-tests --pass-with-no-tests/);

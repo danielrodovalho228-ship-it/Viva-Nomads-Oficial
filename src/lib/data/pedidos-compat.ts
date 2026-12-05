@@ -25,6 +25,7 @@ import {
 } from "@/lib/pedidos/compatibilidade";
 import { despacharProativos, despacharTodosProativos, enfileirarProativo } from "@/lib/notifications/proativos-servidor";
 import { contarAvisos, MOTIVO_CONTA_PAUSADA, type LinhaDoAviso } from "@/lib/data/avisos-pedido-estado";
+import { contarAlertasBusca, type LinhaDoAlertaBusca } from "@/lib/data/alertas-busca-estado";
 import { todasAsPaginas } from "@/lib/admin/paginas";
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
@@ -291,6 +292,9 @@ export interface MetricasPedidos {
   avisos_enviados: number;
   avisos_na_fila: number;
   avisos_cortados: number;
+  /** E1316 (ORDEM-DUET-1943): os alertas de busca salva da mesma janela; os cortados somam-se a avisos_cortados. */
+  alertas_busca_enviados: number;
+  alertas_busca_cortados: number;
 }
 
 /** Números do admin (últimos `dias`). null sem backend. */
@@ -314,5 +318,25 @@ export async function metricasPedidos(dias = 30): Promise<MetricasPedidos | null
     return null;
   }
   const c = contarAvisos(linhas);
-  return { ...(data as MetricasPedidos), avisos_enviados: c.enviadas, avisos_na_fila: c.na_fila, avisos_cortados: c.cortadas };
+  // E1316: os alertas de busca salva cortados pelo interruptor contam no mesmo número dos avisos só no app (rótulo do
+  // E1307). A mesma leitura página a página; um erro dá "—" em todos os números, como acima.
+  let alertas: LinhaDoAlertaBusca[];
+  try {
+    alertas = await todasAsPaginas<LinhaDoAlertaBusca>(
+      (de, ate) =>
+        admin.from("alertas_busca_envios").select("enviado_em, cortado_em").gte("criado_em", desde).order("criado_em").order("busca_id").order("imovel_id").range(de, ate),
+      undefined,
+      { exigir: true },
+    );
+  } catch {
+    return null;
+  }
+  const a = contarAlertasBusca(alertas);
+  return {
+    ...(data as MetricasPedidos),
+    avisos_enviados: c.enviadas,
+    avisos_na_fila: c.na_fila,
+    avisos_cortados: c.cortadas + a.cortados,
+    alertas_busca_enviados: a.enviados, alertas_busca_cortados: a.cortados,
+  };
 }

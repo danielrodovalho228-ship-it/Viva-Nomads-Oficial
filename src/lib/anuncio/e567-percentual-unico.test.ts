@@ -16,7 +16,8 @@ test("Início, Meus imóveis e o editor leem a prontidão pela mesma fonte (com 
 });
 
 test("anúncio ativo não mostra '% completo': nem no cartão de Meus imóveis, nem no texto ou na barra do editor", () => {
-  assert.match(ler("src/app/(dashboard)/dashboard/imoveis/imoveis-client.tsx"), /!demoItem && comp && !imovelPublicado\(p\) && \(/);
+  // PR 2 (E1331): o bloco do rascunho lê a função única (pend), sempre fora do publicado.
+  assert.match(ler("src/app/(dashboard)/dashboard/imoveis/imoveis-client.tsx"), /!demoItem && pend && !imovelPublicado\(p\) && \(/);
   const ed = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");
   assert.match(ed, /\{publicado \? "Anúncio publicado" :/);
   assert.match(ed, /\{!publicado && \(\n\s*<div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2" data-testid="prontidao-barra">/);

@@ -46,7 +46,8 @@ test("com tudo cumprido, retomar abre na Revisão", () => {
 
 test("Meus imóveis e o Início usam o mesmo destino de retomada", () => {
   const lista = readFileSync("src/app/(dashboard)/dashboard/imoveis/imoveis-client.tsx", "utf8");
-  assert.match(lista, /hrefRetomarRascunho\(prontidao\[p\.id\], p\.id\)/);
+  // PR 2 (E1331): o cartão vai pela função única (1.ª etapa com pendência) — o mesmo destino de hrefRetomarRascunho.
+  assert.match(lista, /const continuar = pend \? hrefContinuarRascunho\(pend, p\.id\) : hrefPassoDoRascunho\(p\.id\);/);
   const inicio = readFileSync("src/lib/painel/inicio-dono.ts", "utf8");
   assert.match(inicio, /botao: \{ rotulo: "Continuar de onde parou", href: r\.retomar \?\? /);
   const pagina = readFileSync("src/app/(dashboard)/dashboard/inicio-dados.tsx", "utf8");

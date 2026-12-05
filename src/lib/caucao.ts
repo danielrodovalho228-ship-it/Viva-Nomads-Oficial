@@ -4,13 +4,10 @@
   Princípio inegociável (regra de ouro): a plataforma conecta, verifica,
   documenta e registra — NUNCA recebe, retém nem transfere o valor. Por isso
   aqui só há CÁLCULO e REGISTRO. O dinheiro vai para a poupança da caução (em nome
-  do locador) ou para a instituição emissora (no parcelado) — nunca para a
-  plataforma. O reembolso é PAGO pelo locador; a plataforma só documenta.
+  do locador) — nunca para a plataforma. O reembolso é PAGO pelo locador; a plataforma só documenta.
 */
 import { REGRAS_CONTRATO } from "../config/planos.ts";
 
-export type FormaPagamentoCaucao = "avista" | "parcelado";
-export type DestinoValor = "conta_vinculada" | "emissor";
 export type StatusReembolso = "pendente" | "registrado";
 
 /** Desconto comprovado no reembolso (dano/pendência), com evidência. */
@@ -31,7 +28,11 @@ export interface Reembolso {
   prazoLimite: string | null; // ISO — 30 dias após a entrega das chaves
 }
 
-export const MAX_PARCELAS = 12;
+/**
+ * E1322 (dúvida 1): a forma da caução de um fechamento NOVO — só à vista. O parcelado no cartão saiu da escolha; o banco
+ * continua a aceitar 'preauth_cartao' (linhas antigas), mas nenhum fechamento novo o grava.
+ */
+export const FORMA_CAUCAO_DO_FECHAMENTO = "avista" as const;
 /** Caução para mobiliado: ~10% do valor dos móveis… */
 export const PERC_MOVEIS = 0.1;
 /** …sem ultrapassar 30% do total da estadia. */
@@ -71,20 +72,6 @@ export const PERC_CAUCAO = REGRAS_CONTRATO.caucaoFracaoBloco; // fonte única: c
   (caucaoDoBloco): 50% de cada bloco, com a soma limitada a 3 aluguéis
   (art. 38, §2º). Não há outra conta de caução.
 */
-
-/** Valor de cada parcela no cartão (arredondado). Para de 1 a MAX_PARCELAS. */
-export function valorParcela(total: number, parcelas: number): number {
-  const n = Math.min(Math.max(1, Math.floor(parcelas)), MAX_PARCELAS);
-  return Math.round(total / n);
-}
-
-/**
- * Destino do valor conforme a forma de pagamento — NUNCA a plataforma:
- * à vista → poupança da caução (em nome do locador); parcelado → emissor do cartão.
- */
-export function destinoValor(forma: FormaPagamentoCaucao): DestinoValor {
-  return forma === "parcelado" ? "emissor" : "conta_vinculada";
-}
 
 /** Soma dos descontos comprovados (ignora valores negativos). */
 export function totalDescontos(descontos: DescontoReembolso[]): number {

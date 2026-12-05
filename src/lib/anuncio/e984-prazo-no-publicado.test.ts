@@ -24,7 +24,8 @@ test("E984 — o cartão do publicado mostra o prazo (sem % completo); o do rasc
   const s = readFileSync("src/app/(dashboard)/dashboard/imoveis/imoveis-client.tsx", "utf8");
   assert.match(s, /\{!demoItem && comp && imovelPublicado\(p\) && pendenciasComPrazo\(comp\.opcionais\)\.length > 0 && \(/);
   assert.match(s, /data-testid="prazos-publicado"/);
-  const bloco = s.slice(s.indexOf('data-testid="prazos-publicado"'), s.indexOf("!demoItem && comp && !imovelPublicado(p)"));
-  assert.doesNotMatch(bloco, /% completo|comp\.pct/);
-  assert.match(s, /\{!demoItem && comp && !imovelPublicado\(p\) && \(/);
+  // PR 2 (E1331): o bloco do rascunho lê a função única (pend).
+  const bloco = s.slice(s.indexOf('data-testid="prazos-publicado"'), s.indexOf("!demoItem && pend && !imovelPublicado(p)"));
+  assert.doesNotMatch(bloco, /% completo|comp\.pct|pend\.pct/);
+  assert.match(s, /\{!demoItem && pend && !imovelPublicado\(p\) && \(/);
 });

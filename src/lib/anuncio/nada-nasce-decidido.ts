@@ -25,6 +25,8 @@ export const ROTULO_USAR_SUGESTAO = "Usar a sugestão";
 
 /** "Sugestão para imóveis parecidos: R$ 3.200" — `valor` já formatado em reais. */
 export const textoSugestaoPreco = (valor: string) => `Sugestão para imóveis parecidos: ${valor}`;
+/** E1346 (ORDEM-DUET-1970): com a chave posta (cidade + quartos) e menos de 3 parecidos — sem botão e sem número. */
+export const TEXTO_SEM_PARECIDOS = "Ainda não há imóveis parecidos suficientes na região para sugerir um valor.";
 
 /**
  * A sugestão do consumo, ao lado do campo (texto do coordenador, ORDEM-DUET-1868): "Sugestão para imóveis com {n}
@@ -153,7 +155,7 @@ export function jaFoiPublicado(antes: { status: string | null } | null | undefin
 
 /**
  * ORDEM-DUET-1894 / 1907 (C4): a CARGA do rascunho que vai ao navegador do editor — só as chaves de resposta de que a
- * prontidão precisa (as que pendenciasParaPublicar lê), cada uma só no seu tipo (texto, número, booleano; um objeto
+ * prontidão precisa (as que julgarRespostas lê), cada uma só no seu tipo (texto, número, booleano; um objeto
  * nunca viaja), e de `sugeridos` só a marca do consumo. A rua exata e o resto do draft_data ficam no servidor.
  * null sem rascunho.
  */
@@ -214,29 +216,28 @@ function respostasDoRascunhoJulgadas(d: Record<string, unknown>): Record<Respost
   return { operacao: r.operacaoRespondida, disponibilidade: r.disponibilidadeOk, consumo: r.consumoOk };
 }
 
+/** A entrada do julgamento das respostas: o pedido que publica, o rascunho e se a leitura dele falhou. */
+export interface EntradaDasRespostas {
+  jaPublicado: boolean;
+  pedido: PedidoDasRespostas;
+  rascunho?: Record<string, unknown> | null;
+  rascunhoIlegivel?: boolean;
+}
+
 /**
- * ORDEM-DUET-1894 — a FONTE ÚNICA do que falta responder para publicar: a barreira do servidor (recusaDasRespostas) e a
- * prontidão do editor (fatosDasRespostas) julgam por aqui, com o mesmo pedido e o mesmo rascunho (lerRascunhoDoDono).
+ * ORDEM-DUET-1894 / 1933 — o julgamento das respostas por dar, o PASSO INTERNO de pendenciasParaPublicar (a função única,
+ * em pendencias-para-publicar.ts): o editor e o assistente leem-no por ela; a barreira do servidor (recusaDasRespostas),
+ * que não tem os outros fatos do anúncio, julga por aqui com o mesmo pedido e o mesmo rascunho (lerRascunhoDoDono).
  * União decidida pelo Gerente (ORDEM-DUET-1881), resposta a resposta: conta se o PEDIDO a dá OU se o RASCUNHO a dá — o
  * pedido do assistente pode chegar antes do autosave (2 s), e o editor manda as colunas. Já publicado: nada falta.
  */
-export function pendenciasParaPublicar(i: { jaPublicado: boolean; pedido: PedidoDasRespostas; rascunho?: Record<string, unknown> | null; rascunhoIlegivel?: boolean }): RespostaJulgada[] {
+export function julgarRespostas(i: EntradaDasRespostas): RespostaJulgada[] {
   if (i.jaPublicado) return [];
   // ORDEM-DUET-1907: a leitura do rascunho falhou — não se sabe o que ele diz, nada se dá por respondido.
   if (i.rascunhoIlegivel) return ["operacao", "disponibilidade", "consumo"];
   const doPedido = respostasDoPedido(i.pedido);
   const doRascunho = i.rascunho ? respostasDoRascunhoJulgadas(i.rascunho) : null;
   return (["operacao", "disponibilidade", "consumo"] as const).filter((r) => !doPedido[r] && !doRascunho?.[r]);
-}
-
-/** Os três fatos da prontidão a partir das faltas da fonte única; o publicado não os tem (a coluna conta). */
-export function fatosDasRespostas(pendencias: readonly RespostaJulgada[], jaPublicado: boolean): { operacaoRespondida?: boolean; disponibilidadeOk?: boolean; consumoOk?: boolean } {
-  if (jaPublicado) return {};
-  return {
-    operacaoRespondida: !pendencias.includes("operacao"),
-    disponibilidadeOk: !pendencias.includes("disponibilidade"),
-    consumoOk: !pendencias.includes("consumo"),
-  };
 }
 
 /**
@@ -291,6 +292,6 @@ export function recusaDasRespostas(i: {
   rascunhoIlegivel?: boolean;
 }): string | null {
   if (!i.jaPublicado && i.rascunhoIlegivel) return RECUSA_RASCUNHO_ILEGIVEL;
-  const faltas = pendenciasParaPublicar({ jaPublicado: i.jaPublicado, pedido: i, rascunho: i.rascunho });
+  const faltas = julgarRespostas({ jaPublicado: i.jaPublicado, pedido: i, rascunho: i.rascunho });
   return faltas.length ? `Ainda falta para publicar: ${faltas.map((f) => ROTULO_DA_RESPOSTA[f]).join("; ")}.` : null;
 }

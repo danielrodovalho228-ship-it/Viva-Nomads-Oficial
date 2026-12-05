@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { getImageProps } from "next/image";
+import { cartazDoVideo } from "@/lib/fotos/cartaz-video";
 import { Play, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { BrandImage } from "@/components/brand-image";
@@ -27,15 +29,21 @@ function useUrlDoVideo(imovelId: string, ativo: boolean) {
   return { url, erro };
 }
 
-function Tocador({ imovelId, title }: { imovelId: string; title: string }) {
+function Tocador({ imovelId, title, capa }: { imovelId: string; title: string; capa?: string }) {
   const { url, erro: erroUrl } = useUrlDoVideo(imovelId, true);
   // 65-B: o arquivo que não carrega (rede, link vencido, formato que o aparelho não toca) também mostra a mensagem.
   const [erroCarga, setErroCarga] = useState(false);
   const erro = erroUrl || erroCarga;
   if (erro) return <p className="p-6 text-center text-sm text-white" role="alert" data-testid="video-arquivo-erro">Não foi possível carregar o vídeo agora.</p>;
-  if (!url) return <Skeleton className="h-full w-full rounded-none" />;
+  // H25: enquanto se pede o endereço do vídeo, fica a capa (não o esqueleto vazio); sem capa, o esqueleto.
+  if (!url)
+    return capa ? (
+      <div className="relative h-full w-full" aria-busy="true" data-testid="video-arquivo-a-carregar">
+        <BrandImage src={capa} alt="" rounded="rounded-none" treat={false} sizes="(max-width: 768px) 100vw, 768px" className="h-full w-full" />
+      </div>
+    ) : <Skeleton className="h-full w-full rounded-none" />;
   // Sem som por padrão, com controles; só baixa depois do clique em play (ordem 8681ae95).
-  return <video src={url} controls muted autoPlay playsInline preload="metadata" aria-label={`Vídeo do imóvel ${title}`} className="h-full w-full" data-testid="video-arquivo-player" onError={() => setErroCarga(true)} />;
+  return <video src={url} poster={cartazDoVideo(capa, getImageProps)} controls muted autoPlay playsInline preload="metadata" aria-label={`Vídeo do imóvel ${title}`} className="h-full w-full" data-testid="video-arquivo-player" onError={() => setErroCarga(true)} />;
 }
 
 /** Na página: miniatura com play; o vídeo só é pedido e baixado depois do clique. */
@@ -44,7 +52,7 @@ export function VideoArquivoPlayer({ imovelId, capa, title }: { imovelId: string
   return (
     <div className="relative aspect-video overflow-hidden rounded-xl bg-black" data-testid="video-arquivo">
       {tocando ? (
-        <Tocador imovelId={imovelId} title={title} />
+        <Tocador imovelId={imovelId} title={title} capa={capa} />
       ) : (
         <button type="button" onClick={() => setTocando(true)} aria-label="Tocar o vídeo do imóvel" className="group absolute inset-0 block h-full w-full" data-testid="video-arquivo-play">
           {capa && <BrandImage src={capa} alt="" rounded="rounded-none" treat={false} sizes="(max-width: 768px) 100vw, 768px" className="h-full w-full" />}
@@ -60,7 +68,7 @@ export function VideoArquivoPlayer({ imovelId, capa, title }: { imovelId: string
 }
 
 /** Na galeria: o mesmo player numa janela (fecha com Esc). */
-export function VideoArquivoModal({ imovelId, title, onClose }: { imovelId: string; title: string; onClose: () => void }) {
+export function VideoArquivoModal({ imovelId, title, capa, onClose }: { imovelId: string; title: string; capa?: string; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
     document.addEventListener("keydown", onKey);
@@ -77,7 +85,7 @@ export function VideoArquivoModal({ imovelId, title, onClose }: { imovelId: stri
           <X className="h-4 w-4" /> Fechar
         </button>
         <div className="aspect-video overflow-hidden rounded-xl bg-black">
-          <Tocador imovelId={imovelId} title={title} />
+          <Tocador imovelId={imovelId} title={title} capa={capa} />
         </div>
       </div>
     </div>

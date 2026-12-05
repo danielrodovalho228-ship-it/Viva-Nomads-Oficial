@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { secoesAntesDePublicar, type EntradaSecoes } from "./passo10-colunas.ts";
 import { estadoIdentidadeDe, TEXTO_EM_BREVE } from "../identidade/estado.ts";
+import { IDENTIDADE_OPCIONAL } from "../identidade/situacao.ts";
 
 const base: EntradaSecoes = {
   faltaOperacao: "", rotuloOperacao: "Sou o proprietário", identidade: "em_breve", documento: "nenhum",
@@ -20,11 +21,10 @@ test("em_breve: a revisão mostra o MESMO texto da Segurança (fonte única)", (
   const segur = estadoIdentidadeDe(null, false, new Date("2026-11-08T12:00:00Z")); // conta real, CAF ainda não ativa
   assert.equal(segur.estado, "em_breve");
   assert.equal(segur.texto, "Conferida pela equipe da Viva");
-  // E761 (outra pista) acrescenta que a pendência não impede a publicação; o texto do estado continua sendo o da fonte única.
-  const SUFIXO = " · não impede a publicação";
-  assert.equal(resumoIdentidade({ identidade: "em_breve", identidadeTexto: segur.texto }), `${segur.texto}${SUFIXO}`);
-  // Sem o texto ainda, cai no padrão da fonte (nunca no texto antigo).
-  assert.equal(resumoIdentidade({ identidade: "em_breve" }), `${TEXTO_EM_BREVE}${SUFIXO}`);
+  // PR 2 (E1324): fora de "confirmada", a revisão diz a frase única do Passo 1 (IDENTIDADE_OPCIONAL), a mesma do componente.
+  assert.equal(resumoIdentidade({ identidade: "em_breve", identidadeTexto: segur.texto }), IDENTIDADE_OPCIONAL);
+  assert.equal(resumoIdentidade({ identidade: "em_breve" }), IDENTIDADE_OPCIONAL);
+  assert.ok(TEXTO_EM_BREVE.length > 0);
   assert.doesNotMatch(resumoIdentidade({ identidade: "em_breve" }), /ainda não disponível/);
 });
 
@@ -32,7 +32,8 @@ test("confirmada: a revisão usa o texto do estado; os demais estados seguem com
   assert.equal(resumoIdentidade({ identidade: "ok", identidadeTexto: "Identidade confirmada · válida até 18/10/2027" }), "Identidade confirmada · válida até 18/10/2027");
   assert.equal(resumoIdentidade({ identidade: "ok" }), "Confirmada");
   assert.equal(resumoIdentidade({ identidade: "carregando" }), "Conferindo…");
-  assert.equal(resumoIdentidade({ identidade: "pendente" }), "Opcional: a equipe confere o documento · não impede a publicação");
+  // PR 2 (E1324): a frase única.
+  assert.equal(resumoIdentidade({ identidade: "pendente" }), IDENTIDADE_OPCIONAL);
 });
 
 test("a etapa passa o texto da fonte única à revisão", () => {
