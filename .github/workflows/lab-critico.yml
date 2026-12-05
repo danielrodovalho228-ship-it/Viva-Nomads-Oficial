@@ -131,12 +131,13 @@ jobs:
               $(env | cut -d= -f1 | grep -E '^(NEXT_PUBLIC_|LAB_|TESTES_|INTEGRACOES_|SUPABASE_|PLAYWRIGHT_|CI$)' | sed 's/^/-e /') \
               mcr.microsoft.com/playwright:v1.61.1-noble npx playwright "$@"
           }
-          # ENSAIO (nunca mergear): ORDEM-DUET-1974 — a base da t2281 regenerada no laboratório, impressa no registo.
+          # ENSAIO (nunca mergear): ORDEM-DUET-1976 — a base da t2281 (PNG e TXT) sobre b96a06e65 regenerada no laboratório, impressa no registo.
           ST=0
           npx playwright test $(ls tests/e2e/specs/t2269-*.spec.ts) --reporter=line --project=chromium --workers=2 --retries=0 > tests/laboratorio/saida/t2269.txt 2>&1 || ST=1
           tail -3 tests/laboratorio/saida/t2269.txt
-          (cd docs/capturas/e1328-cadastro-v2 && sha1sum *.png)
+          (cd docs/capturas/e1328-cadastro-v2 && sha1sum *.png *.txt)
           for f in docs/capturas/e1328-cadastro-v2/*.png; do n=$(basename "$f"); base64 -w 3000 "$f" | awk -v n="$n" '{print "PNG|" n "|" NR-1 "|" $0}'; echo "PNGFIM|$n"; done
+          for f in docs/capturas/e1328-cadastro-v2/*.txt; do n=$(basename "$f"); base64 -w 3000 "$f" | awk -v n="$n" '{print "TXT|" n "|" NR-1 "|" $0}'; echo "TXTFIM|$n"; done
           npx playwright test $(ls tests/e2e/specs/t2281-*.spec.ts) --reporter=list --project=chromium --workers=1 --retries=0 2>&1 | tee tests/laboratorio/saida/e2e.txt
           [ "${PIPESTATUS[0]}" -eq 0 ] && [ "$ST" -eq 0 ] || exit 1
         env:
