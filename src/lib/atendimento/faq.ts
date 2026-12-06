@@ -4,6 +4,7 @@
   PR 2 também responde a partir daqui. Puro (testável com node --test).
 */
 import { REGRAS_CONTRATO, TEXTO_CARTEIRAS } from "../../config/planos.ts";
+import { PALAVRA_CONFIRMACAO, PRAZOS } from "../conta/apagar-conta.ts";
 import { comPortasDePrecos } from "../../config/precos-visivel.ts";
 import { frasePrazo, frasePrazosManutencao } from "../../config/atendimento.ts";
 import { TEXTO_REGRA_UNICA, escadaTaxasCurta, escadaTaxasTexto, exemploCobranca } from "../cobranca/regra.ts";
@@ -186,7 +187,8 @@ export const FAQ: Pergunta[] = [
     id: "excluir-conta",
     pergunta: "Como excluo a minha conta?",
     resposta:
-      "Há dois caminhos. Na sua conta: Conta › Privacidade › \"Excluir minha conta\" — por ali não precisa de confirmação por e-mail. Sem entrar: na página Excluir conta, informe o e-mail da conta; enviamos um link de confirmação e, ao confirmar, a conta e os dados pessoais são apagados. Com locação ou contrato em vigor, a exclusão fica bloqueada até o encerramento. Se você já teve contratos, removemos a sua identidade (nome, e-mail, telefone e foto) e encerramos o acesso, mantendo os contratos e pagamentos sem identificação pelo prazo exigido por lei. A exclusão é feita na hora da confirmação; cópias em backups de segurança são apagadas em até 30 dias.",
+      // PROPOSTA DE TEXTO (E1349 / ORDEM-DUET-1992): o fluxo novo (o antigo, por e-mail e sem entrar, saiu com a 0385).
+      `Na sua conta, no site ou no app: Conta › Privacidade › "Apagar minha conta". Para confirmar, escreva ${PALAVRA_CONFIRMACAO} e o código novo que enviamos para o seu e-mail. Sem entrar, a página Excluir conta explica o que apagamos e o que fica guardado. Com contrato, caução, pagamento, encerramento ou chamado em aberto, a exclusão fica bloqueada até o encerramento: a tela mostra o que falta fechar. Apagamos o perfil, os favoritos, as buscas salvas, os avisos, os pedidos de moradia e os anúncios e mensagens sem contrato. Os contratos, os recibos e documentos fiscais, os pagamentos e o CPF ou CNPJ ficam guardados, só com acesso da equipe, pelo prazo exigido por lei: ${PRAZOS.anosDepoisDoContrato} anos depois do fim de cada contrato. A exclusão é feita na hora da confirmação; cópias em backups de segurança são apagadas em até 30 dias.`,
     termos: ["excluir", "apagar", "deletar", "encerrar conta", "excluir conta", "sair da viva", "dados pessoais"],
     links: [{ rotulo: "Excluir a conta", href: "/excluir-conta" }],
   },
