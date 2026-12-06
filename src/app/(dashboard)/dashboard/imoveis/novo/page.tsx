@@ -2,7 +2,6 @@
 
 import { novoDoStatus, statusDepoisDoEnvio, type NovoEnvio } from "@/lib/documento/vigente";
 import { formDeRegras, type RegrasPetsForm } from "@/components/anuncio/pets-regras-campos";
-import { FichaDentroCampos } from "@/components/anuncio/ficha-dentro-campos";
 import { fichaCompleta, fichaVazia, normalizarFicha, type FichaDentro } from "@/lib/ficha-dentro/ficha-dentro";
 import { RegrasCasaCampos, formDeRegrasCasa, payloadDeRegrasCasa, type RegrasCasaForm } from "@/components/anuncio/regras-casa-campos";
 import { AVISO_TEXTO_MUDOU, aceiteParaRascunho, aceiteRestaurado, impressaoDoTexto } from "@/lib/anuncio/aceite-ia-rascunho";
@@ -128,9 +127,9 @@ import { ParaPublicarFalta } from "@/components/cadastro-v2/para-publicar-falta"
 import { VerPrevia } from "@/components/cadastro-v2/ver-previa";
 import { GuardadoHa } from "@/components/cadastro-v2/guardado-ha";
 import { CabecalhoPasso } from "@/components/cadastro-v2/cabecalho-passo";
-import { ExtrasVista, GruposFechados, ObrigatoriosVista, PadraoMinimoVista, QuartosECamasVista, type EscolhaCama } from "@/components/cadastro-v2/etapa-comodidades";
+import { ExtrasVista, GruposFechados, ObrigatoriosVista, PadraoMinimoVista, QuartosECamasVista, SugeridasDaFotoVista, type EscolhaCama } from "@/components/cadastro-v2/etapa-comodidades";
 import { ANCORA_NIVEL_CADASTRO } from "@/lib/niveis/destino-nivel";
-import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, mudarTipoCama, parteAoEntrar, parteDaFichaRecusada, parteDepois, parteDoItem, type ParteComodidades } from "@/lib/cadastro-v2/comodidades";
+import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, mudarTipoCama, parteAoEntrar, parteDaFichaRecusada, parteDepois, parteDoItem, porMarcar, type ParteComodidades } from "@/lib/cadastro-v2/comodidades";
 import { COMODIDADES } from "@/lib/prototipos/cadastro/textos";
 import { NOMES_ETAPAS, ROTULOS_RODAPE } from "@/lib/cadastro-v2/moldura";
 import { LegendaObrigatorio } from "@/components/anuncio/marca-obrigatorio";
@@ -488,11 +487,14 @@ export default function NewPropertyPage() {
   // E556: a prontidão do rascunho tem UMA fonte — fatosDoRascunho, a mesma função que lê o draft_data no card de Meus
   // imóveis e no Início. O editor passa as MESMAS chaves que grava no draft_data; o que não mora no rascunho
   // (documento, sublocação, qualificação, padrão mínimo, chácara) vai como base, igual ao servidor.
+  // W-3 (decisão do #4425): o que a foto sugeriu e o dono ainda não marcou — aparece por marcar na 5.3.
+  const marcado = (k: string) => (k === "mobiliado" ? furnished : !!amenityKeys[k]);
+  const sugeridasPorMarcar = porMarcar(comodidadesSugeridas, marcado, (k) => comodidadeValeParaTipo(k, propertyType));
   const prontidao = prontidaoAnuncio(
     fatosDoRascunho(
       {
         title, street, neighborhood, city, bathrooms, areaM2, minPeriod, monthlyPrice, garantias, privacidade, description, qual,
-        videoUrl, videoArquivo, internetMbps, photos, manualProximities,
+        videoUrl, videoArquivo, internetMbps, photos, manualProximities, fichaDentro,
         // E1322: as respostas explícitas (a mesma leitura que o servidor faz do draft_data).
         sugeridos, ownershipType, operacaoRespondida: ownershipType !== null, availableFrom, utilitiesMode, modoConsumoRespondido: utilitiesMode !== null, utilitiesEstimate,
         ...(confirmados ? { confirmados } : {}),
@@ -530,7 +532,8 @@ export default function NewPropertyPage() {
   );
   /** "Resolver" de um item do portão: vai à etapa; a qualificação abre ali mesmo. */
   function resolverItem(item: ItemProntidao) {
-    irPara(item.etapa, item.etapa === ETAPA.comodidades ? parteDoItem(item.key) : undefined);
+    // A ficha (decisão do #4425): as camas na 5.1, o resto na 5.2 (aberto, ao lado do padrão mínimo).
+    irPara(item.etapa, item.etapa === ETAPA.comodidades ? (item.key === "ficha" ? parteDaFichaRecusada(fichaDentro) : parteDoItem(item.key)) : undefined);
     if (item.key === "conforto") setTimeout(() => document.querySelector('[data-testid="conforto-checklist"]')?.scrollIntoView({ block: "center" }), 50);
     // 65-B: "Para melhorar: Vídeo do imóvel" leva ao bloco de vídeo do passo Fotos.
     if (item.key === "video") setTimeout(() => document.getElementById(ANCORA_VIDEO_ASSISTENTE)?.scrollIntoView({ block: "start" }), 400);
@@ -1761,18 +1764,12 @@ export default function NewPropertyPage() {
       setBathrooms(String(d.banheiros));
       marcados.push("banheiros");
     }
-    if (d.mobiliado !== undefined && d.mobiliado !== furnished) {
-      setFurnished(d.mobiliado);
-      marcados.push("mobiliado");
-    }
+    // W-3 (coordenador, decisão do #4425): nada fica marcado por causa da foto. As comodidades e o mobiliado que a
+    // leitura vê viram sugestões POR MARCAR na 5.3 ("Pela sua foto, parece que o imóvel tem isto…"); só o toque marca.
     // E111-A: a IA não sugere comodidade que o tipo do imóvel não mostra (ex.: elevador numa chácara).
     const tipoEfetivo = marcados.includes("tipo") ? d.tipo : propertyType;
-    const comodidadesDoTipoIa = (d.comodidades ?? []).filter((k) => comodidadeValeParaTipo(k, tipoEfetivo));
-    if (comodidadesDoTipoIa.length) {
-      const novas = comodidadesDoTipoIa.filter((k) => !amenityKeys[k]);
-      setAmenityKeys((a) => ({ ...a, ...Object.fromEntries(comodidadesDoTipoIa.map((k) => [k, true])) }));
-      setComodidadesSugeridas(novas);
-    }
+    const daFoto = [...(d.comodidades ?? []), ...(d.mobiliado === true ? ["mobiliado"] : [])];
+    if (daFoto.length) setComodidadesSugeridas((s) => porMarcar([...s, ...daFoto], marcado, (k) => comodidadeValeParaTipo(k, tipoEfetivo)));
     if (d.titulo && !title.trim()) {
       setTitle(d.titulo);
       marcados.push("titulo");
@@ -2407,7 +2404,8 @@ export default function NewPropertyPage() {
                         </div>
                       )}
                     </div>
-                    {/* W-1: a internet (Mbps) e a privacidade, obrigatórias para publicar, ao lado do padrão mínimo. */}
+                    {/* W-1: a internet (Mbps), a privacidade e a ficha (E660; decisão do #4425), obrigatórias para publicar,
+                        abertas ao lado do padrão mínimo. */}
                     <ObrigatoriosVista
                       mbps={internetMbps}
                       aoMbps={(v) => {
@@ -2420,6 +2418,12 @@ export default function NewPropertyPage() {
                         editouRef.current = true;
                         setPrivacidade(v);
                       }}
+                      ficha={fichaDentro}
+                      aoFicha={(f) => {
+                        editouRef.current = true;
+                        setFichaDentro(f);
+                      }}
+                      mostrarFaltasFicha={mostrarFaltasFicha}
                     />
                   </>
                 )}
@@ -2436,20 +2440,9 @@ export default function NewPropertyPage() {
                         else setAmenityKeys((a) => ({ ...a, [k]: !a[k] }));
                       }}
                     />
-                    {/* W-1: os opcionais em grupos fechados. A ficha (E660: congela no contrato e é pedida ao publicar)
-                        abre sozinha quando o Publicar a recusou; o nível, pelo link do nível (#nivel-cadastro). */}
+                    {/* W-1: só os opcionais em grupos fechados (o nível abre pelo link do nível, #nivel-cadastro). */}
                     <GruposFechados
                       grupos={[
-                        {
-                          id: "dentro",
-                          titulo: COMODIDADES.grupos.dentro,
-                          aberto: mostrarFaltasFicha && !fichaCompleta(fichaDentro),
-                          conteudo: (
-                            <div className="pb-4">
-                              <FichaDentroCampos ficha={fichaDentro} onChange={setFichaDentro} mostrarFaltas={mostrarFaltasFicha} semCamas />
-                            </div>
-                          ),
-                        },
                         {
                           id: "nivel",
                           titulo: COMODIDADES.grupos.nivel,
@@ -2482,8 +2475,22 @@ export default function NewPropertyPage() {
                     />
                     {/* E142: "Encontramos isto numa foto sua" — fica no fim da 5.3 até o Passo 2 ser construído (W-1). Sem
                         sugestões (ou com a detecção desligada) não desenha nada, e a caixa vazia não deixa margem. */}
+                    {/* W-3 (decisão do #4425): o que a leitura das fotos viu, POR MARCAR — só o toque do dono marca. */}
+                    <SugeridasDaFotoVista
+                      itens={sugeridasPorMarcar.map((k) => ({ chave: k, rotulo: AMENITY_LABEL[k] ?? k }))}
+                      aoMarcar={(k) => {
+                        editouRef.current = true;
+                        if (k === "mobiliado") setFurnished(true);
+                        else setAmenityKeys((a) => ({ ...a, [k]: true }));
+                      }}
+                      aoDescartar={(k) => {
+                        editouRef.current = true;
+                        setComodidadesSugeridas((l) => l.filter((x) => x !== k));
+                      }}
+                    />
                     <div className="mt-6 empty:hidden">
                       <SugestoesDasFotos
+                        semTitulo={sugeridasPorMarcar.length > 0}
                         propertyId={imovelId}
                         comodidadesMarcadas={Object.keys(amenityKeys).filter((k) => amenityKeys[k])}
                         tipoImovel={propertyType}

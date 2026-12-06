@@ -170,7 +170,8 @@ export async function abrirCadastroNovo(page: Page, waitUntil: "domcontentloaded
 export async function preencherFichaDentro(page: Page) {
   // E1328 (etapa D): as camas moram na parte 1 do Passo 5 (a vista do protótipo). Coordenador (06/12): "Adicionar outra
   // cama" abre a escolha do tipo e só acrescenta depois de escolhido — aqui, a de casal. O resto da ficha (ar, enxoval,
-  // cozinha) mora no grupo fechado "O que tem dentro" da parte 3 (regra W-1).
+  // cozinha) mora na parte 2, aberto, ao lado do padrão mínimo (decisão do coordenador no #4425: obrigatório nunca
+  // fica num grupo fechado).
   await naParteComodidades(page, 1);
   const cartoes = page.locator('[data-testid^="v2-quarto-"]');
   await expect(cartoes.first()).toBeVisible({ timeout: 20_000 });
@@ -183,10 +184,8 @@ export async function preencherFichaDentro(page: Page) {
     }
     await expect(cartao.getByTestId(`v2-contador-q${i + 1}-cama-0`)).toBeVisible();
   }
-  await naParteComodidades(page, 3);
-  const grupo = page.getByTestId("v2-grupo-dentro");
-  if ((await grupo.getAttribute("open")) === null) await grupo.locator(":scope > summary").click();
-  const ficha = grupo.getByTestId("ficha-dentro");
+  await naParteComodidades(page, 2);
+  const ficha = page.getByTestId("v2-ficha").getByTestId("ficha-dentro");
   await ficha.scrollIntoViewIfNeeded();
   await expect(ficha).toBeVisible({ timeout: 20_000 });
   for (let i = 0; i < n; i++) {
@@ -254,8 +253,8 @@ export async function preencherObrigatoriosDaParte2(page: Page, mbps = "300") {
   await expect(semCameras).toHaveAttribute("aria-checked", "true");
 }
 
-/** E1328 (etapa D, regra W-1): abre um grupo fechado da 5.3 ("dentro", "nivel", "perto", "acessibilidade") e devolve-o. */
-export async function abrirGrupoComodidades(page: Page, id: "dentro" | "nivel" | "perto" | "acessibilidade") {
+/** E1328 (etapa D, regra W-1): abre um grupo fechado da 5.3 ("nivel", "perto", "acessibilidade") e devolve-o. */
+export async function abrirGrupoComodidades(page: Page, id: "nivel" | "perto" | "acessibilidade") {
   await naParteComodidades(page, 3);
   const grupo = page.getByTestId(`v2-grupo-${id}`);
   if ((await grupo.getAttribute("open")) === null) await grupo.locator(":scope > summary").click();

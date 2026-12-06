@@ -94,6 +94,9 @@ export const COMODIDADES = {
   internet: "Velocidade da internet",
   grupos: { dentro: "O que tem dentro", nivel: "Nível do imóvel", perto: "O que há perto", acessibilidade: "Acessibilidade" },
   grupoNoRascunho: "Aparece aqui com o rascunho gravado.",
+  // W-3 (coordenador, decisão do #4425): o que a foto sugere aparece por marcar; só o toque do proprietário marca.
+  sugeridasFoto: "Pela sua foto, parece que o imóvel tem isto. Confirme o que estiver certo.",
+  naoEIsso: "Não é isso",
 } as const;
 
 /** Passo 6 (do coordenador: "cada um com a consequência numa linha"). */

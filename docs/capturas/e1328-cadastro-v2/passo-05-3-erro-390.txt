@@ -37,7 +37,6 @@ Segurança
 
 Não foi possível guardar a última alteração. Tente de novo.
 
-O que tem dentro
 Nível do imóvel
 O que há perto
 Acessibilidade
@@ -48,6 +47,7 @@ Camas de 1 quarto
 Confirmar 7 itens do padrão mínimo
 Velocidade da internet
 Declaração de privacidade (sem câmeras dentro do imóvel)
+O que tem dentro
 Ver prévia
 Voltar
 

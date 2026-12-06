@@ -13,8 +13,12 @@ import { TOLERANCIA_FIDELIDADE, diferencaDePixels } from "../../../src/lib/cadas
   (src/lib/cadastro-v2/fidelidade.ts). A moldura (barra do topo e rodapé) já é a t2281.
   Zona comparada: do sobretítulo ("Comodidades · N de 3") ao fim do passo (data-testid v2-conteudo) — o passo INTEIRO
   (coordenador, 06/12, regra W-1: nada abaixo da zona, fora da comparação): 5.1 os quartos e as camas; 5.2 os 12 itens do
-  padrão mínimo, a internet e a privacidade; 5.3 os extras por categoria e os opcionais em grupos fechados (a ficha, o
-  nível, o que há perto, a acessibilidade). E a 5.1 com a escolha do tipo da cama aberta (passo-05-1-escolha-meio-*).
+  padrão mínimo, a internet, a privacidade e a ficha "o que tem dentro" (aberta — decisão do coordenador no #4425); 5.3
+  os extras por categoria e os opcionais em grupos fechados (o nível, o que há perto, a acessibilidade). E a 5.1 com a
+  escolha do tipo da cama aberta (passo-05-1-escolha-meio-*).
+  Fugitivo L3 (Pista 3, regra W-1): a zona acaba no fim do conteúdo, por isso um texto desenhado logo abaixo dele, só no
+  real, escapava. O elemento desenhado a seguir ao conteúdo do passo, dentro da coluna do formulário, tem de ser o rodapé
+  do passo ("Para publicar, falta:", o mesmo do protótipo).
   Sem zona tapada: não há "Guardado há…" nem mapa na zona.
   A 3.ª prova é a do tipo da cama (coordenador, 06/12): abrir a escolha não grava nada; o tipo gravado é o escolhido.
   O texto da zona é EXATO (uma palavra trocada mexe em menos de 0,5% dos píxeis).
@@ -50,6 +54,25 @@ async function zona(p: Page, coluna: Locator): Promise<Caixa> {
   const cont = await caixaNaPagina(p.getByTestId("v2-conteudo"));
   return { x: col.x, y: sobre.y, width: col.width, height: cont.y + cont.height - sobre.y };
 }
+/**
+ * L3: o primeiro elemento desenhado (com caixa) depois do conteúdo do passo, na coluna do formulário — o testid ou, sem
+ * testid, a etiqueta e o começo do texto (para a mensagem dizer o que se meteu ali).
+ */
+const depoisDoConteudo = (p: Page, coluna: string) =>
+  p.evaluate((sel) => {
+    const col = document.querySelector(sel);
+    const cont = col?.querySelector('[data-testid="v2-conteudo"]');
+    if (!col || !cont) return "sem coluna ou conteúdo";
+    for (const el of Array.from(col.querySelectorAll<HTMLElement>("*"))) {
+      if (cont.contains(el) || !(cont.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+      const r = el.getBoundingClientRect();
+      if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === "hidden") continue;
+      return el.dataset.testid ?? `${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 60)}"`;
+    }
+    return "nada";
+  }, coluna);
+/** O rodapé do passo (W-2): a lista "Para publicar, falta:" logo depois do conteúdo, no protótipo e no real. */
+const RODAPE_DO_PASSO = "v2-para-publicar-falta";
 const textoDaZona = (p: Page) =>
   Promise.all(["v2-sobretitulo", "v2-conteudo"].map((t) => p.getByTestId(t).innerText())).then((a) => a.join("\n"));
 
@@ -69,7 +92,7 @@ async function doPrototipo(browser: Browser, rota: string, largura: number, altu
   await expect(p.getByTestId("v2-moldura")).toBeVisible({ timeout: 30_000 });
   await p.evaluate(() => document.fonts.ready);
   await p.addStyleTag({ content: `[data-testid="v2-rodape"]{position:absolute !important} ${ESCONDER}` });
-  const r = { zona: await zona(p, p.getByTestId("v2-formulario")), texto: await textoDaZona(p) };
+  const r = { zona: await zona(p, p.getByTestId("v2-formulario")), texto: await textoDaZona(p), depois: await depoisDoConteudo(p, '[data-testid="v2-formulario"]') };
   await ctx.close();
   return r;
 }
@@ -132,6 +155,10 @@ test.describe("t2295 — E1328 etapa D: o Passo 5 do assistente real igual às c
         // O texto da zona, exato.
         const texto = await textoDaZona(page);
         if (texto !== proto.texto) falhas.push(`${rotulo} a ${largura}: o texto difere\n— real:\n${texto}\n— aprovado:\n${proto.texto}`);
+        // L3 (W-1): nada desenhado entre o conteúdo do passo e o rodapé do passo, fora da comparação.
+        const depois = await depoisDoConteudo(page, '[data-testid="novo-coluna-form"]');
+        if (proto.depois !== RODAPE_DO_PASSO) falhas.push(`${rotulo} a ${largura}: no protótipo, depois do conteúdo vem ${proto.depois}`);
+        if (depois !== RODAPE_DO_PASSO) falhas.push(`${rotulo} a ${largura}: depois do conteúdo do passo vem ${depois}, não o rodapé do passo (W-1)`);
         const z = await zona(page, page.getByTestId("novo-coluna-form"));
         const real = await rgba(await page.screenshot({ fullPage: true, animations: "disabled", clip: z, path: `${SAIDA}/${nome}` }));
         // O rodapé volta (é ele que leva à parte seguinte).
@@ -153,9 +180,12 @@ test.describe("t2295 — E1328 etapa D: o Passo 5 do assistente real igual às c
           await expect(page.locator('[data-testid="conforto-checklist"] input[type="checkbox"]').first()).toBeEnabled({ timeout: 20_000 });
           await expect(page.getByTestId("conforto-checklist")).toHaveAttribute("data-faltam", "7", { timeout: 20_000 });
           await expect(page.getByTestId("declaracao-sem-cameras")).toHaveAttribute("aria-checked", "false");
+          // Decisão do #4425: a ficha (obrigatória) aberta na 5.2, com os quartos do rascunho.
+          await expect(page.getByTestId("v2-ficha").getByTestId("ficha-quarto-1")).toBeVisible();
         }
         if (parte === 3) {
-          await expect(page.getByTestId("v2-grupo-dentro")).not.toHaveAttribute("open");
+          // Decisão do #4425: a ficha não mora num grupo fechado da 5.3.
+          await expect(page.getByTestId("v2-grupo-dentro")).toHaveCount(0);
           // As sugestões das fotos (fim da 5.3 até o Passo 2) acabam de olhar antes de comparar: "Olhando suas fotos…" é passageiro.
           await expect(page.getByTestId("deteccao-olhando")).toHaveCount(0, { timeout: 30_000 });
         }

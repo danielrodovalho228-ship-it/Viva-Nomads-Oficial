@@ -1,0 +1,192 @@
+/*
+  E1328 (Cadastro v2, etapa D, Passo 5) — as decisões do coordenador sobre as dúvidas do #4425 (o delta dos fugitivos):
+  1a. W-3 na foto: "Pela sua foto, parece que o imóvel tem isto. Confirme o que estiver certo." — o que a leitura das
+      fotos sugere aparece POR MARCAR; só o toque do proprietário marca (o mutante que marca sozinho morre aqui).
+  2.  A ficha (E660, obrigatória para publicar) sai do grupo fechado: 5.2, aberta, ao lado do padrão mínimo, e entra na
+      lista do que falta. Nenhum item obrigatório para publicar fica dentro de um grupo fechado (W-1).
+  3.  "Pronto para trabalhar de casa" saiu: os itens são a categoria "Trabalho" dos extras; a etiqueta segue a regra de
+      sempre (lida aqui, sem mudança) e nenhum dado gravado se perde.
+  4.  A internet do Passo 5 é o número declarado (5.2), que resolve o item "internet" da prontidão; a medição é prova
+      opcional e o anúncio mostra o número medido quando há medição.
+  Roda: node --test src/lib/cadastro-v2/e1328-etapa-d-passo5-decisoes.test.ts
+*/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
+import { fichaVazia } from "../ficha-dentro/ficha-dentro.ts";
+import { parteDaFichaRecusada, porMarcar } from "./comodidades.ts";
+import { prontidaoAnuncio, ROTULO_FALTA_INTERNET, type FatosAnuncio } from "../anuncio/prontidao.ts";
+import { fatosDoRascunho } from "../anuncio/fatos-do-rascunho.ts";
+import { ETAPA } from "../anuncio/etapas-ids.ts";
+import { COMODIDADES } from "../prototipos/cadastro/textos.ts";
+import { pendenciasDoEnsaio, rascunhoDoEstado } from "../prototipos/cadastro/fixtures.ts";
+import { AMENITY_GROUPS } from "../amenities.ts";
+import { ESSENCIAIS_TRABALHO, OPCIONAIS_TRABALHO } from "../anuncio/sugestoes-cadastro.ts";
+import { tagHomeOffice, type QualityState } from "../qualification.ts";
+import { textoInternet } from "../internet-medida.ts";
+
+const RAIZ = new URL("../../../", import.meta.url).pathname;
+const ler = (f: string) => fonteSemComentarios(readFileSync(RAIZ + f, "utf8"));
+const NOVO = "src/app/(dashboard)/dashboard/imoveis/novo/page.tsx";
+const VISTAS = "src/components/cadastro-v2/etapa-comodidades.tsx";
+
+/** O corpo de uma função da página (do cabeçalho até a chave que a fecha, pela contagem das chaves). */
+function corpo(s: string, cabecalho: string): string {
+  const i = s.indexOf(cabecalho);
+  assert.ok(i >= 0, `achar ${cabecalho}`);
+  let n = 0;
+  for (let j = s.indexOf("{", i); j < s.length; j++) {
+    if (s[j] === "{") n++;
+    else if (s[j] === "}" && --n === 0) return s.slice(i, j + 1);
+  }
+  throw new Error(`sem fim: ${cabecalho}`);
+}
+
+/** Cada bloco <GruposFechados …/> de um arquivo, com o conteúdo inteiro dos grupos. */
+function blocosFechados(s: string): string[] {
+  const out: string[] = [];
+  for (let i = s.indexOf("<GruposFechados"); i >= 0; i = s.indexOf("<GruposFechados", i + 1)) {
+    const fim = s.indexOf("]}\n", i);
+    assert.ok(fim > i, "fim do bloco dos grupos");
+    out.push(s.slice(i, fim));
+  }
+  return out;
+}
+
+const BASE: FatosAnuncio = {
+  enderecoOk: true, detalhesOk: true, periodoOk: true, fotos: 8, titulo: "Apto", preco: 2900, garantiaOk: true, sublocacaoOk: true,
+  privacidadeOk: true, documento: "approved", descricao: "x".repeat(60), selo: false, video: false,
+};
+
+// ── 1a. W-3: nada fica marcado por causa da foto ───────────────────────────────────────────────────────────────────────
+test("1a: o texto da foto é o do coordenador, numa fonte só", () => {
+  assert.equal(COMODIDADES.sugeridasFoto, "Pela sua foto, parece que o imóvel tem isto. Confirme o que estiver certo.");
+  const sug = ler("src/components/niveis/sugestoes-fotos.tsx");
+  assert.match(sug, /\{COMODIDADES\.sugeridasFoto\}/, "o bloco da detecção usa o mesmo texto");
+  assert.doesNotMatch(sug, /Encontramos isto numa foto sua/);
+});
+
+test("1a: porMarcar — só o que vale para o tipo e ainda não está marcado, sem repetir", () => {
+  const marcadas: Record<string, boolean> = { wifi: true };
+  const vale = (k: string) => k !== "elevador";
+  assert.deepEqual(porMarcar(["wifi", "maquina_lavar", "elevador", "maquina_lavar"], (k) => !!marcadas[k], vale), ["maquina_lavar"]);
+  assert.deepEqual(porMarcar([], () => false, () => true), []);
+});
+
+test("1a (mutante que marca sozinho): a leitura das fotos NÃO marca comodidade nem o mobiliado — só sugere", () => {
+  const s = ler(NOVO);
+  const aplicar = corpo(s, "function aplicarSugestao(");
+  assert.doesNotMatch(aplicar, /setAmenityKeys/, "a leitura das fotos não marca comodidade");
+  assert.doesNotMatch(aplicar, /setFurnished/, "a leitura das fotos não marca o mobiliado");
+  assert.doesNotMatch(aplicar, /marcados\.push\("mobiliado"\)/);
+  assert.match(aplicar, /setComodidadesSugeridas\(\(s\) =>\s*porMarcar\(\[\.\.\.s, \.\.\.daFoto\], marcado, \(k\) => comodidadeValeParaTipo\(k, tipoEfetivo\)\)\)/);
+  assert.match(aplicar, /const daFoto = \[\.\.\.\(d\.comodidades \?\? \[\]\), \.\.\.\(d\.mobiliado === true \? \["mobiliado"\] : \[\]\)\];/);
+});
+
+test("1a: na 5.3 as sugestões da foto aparecem por marcar; o toque marca (é edição); 'Não é isso' tira da lista", () => {
+  const s = ler(NOVO);
+  const passo = s.slice(s.indexOf("{step === ETAPA.comodidades && ("), s.indexOf("{step === ETAPA.regras && ("));
+  assert.match(passo, /<SugeridasDaFotoVista\s+itens=\{sugeridasPorMarcar\.map\(\(k\) => \(\{ chave: k, rotulo: AMENITY_LABEL\[k\] \?\? k \}\)\)\}/);
+  assert.match(passo, /aoMarcar=\{\(k\) => \{\s*editouRef\.current = true;\s*if \(k === "mobiliado"\) setFurnished\(true\);\s*else setAmenityKeys\(\(a\) => \(\{ \.\.\.a, \[k\]: true \}\)\);/);
+  assert.match(passo, /aoDescartar=\{\(k\) => \{\s*editouRef\.current = true;\s*setComodidadesSugeridas\(\(l\) => l\.filter\(\(x\) => x !== k\)\);/);
+  assert.match(s, /const sugeridasPorMarcar = porMarcar\(comodidadesSugeridas, marcado, \(k\) => comodidadeValeParaTipo\(k, propertyType\)\);/);
+  assert.match(s, /const marcado = \(k: string\) => \(k === "mobiliado" \? furnished : !!amenityKeys\[k\]\);/);
+  // Uma frase só por cima das duas listas: com a lista da leitura à vista, o bloco da detecção não repete o título.
+  assert.match(passo, /<SugestoesDasFotos[\s\S]{0,120}semTitulo=\{sugeridasPorMarcar\.length > 0\}/);
+});
+
+// ── 2. A ficha obrigatória: 5.2, aberta, e na lista do que falta ─────────────────────────────────────────────────────
+test("2 (W-1): nenhum item obrigatório para publicar fica dentro de um grupo fechado — no assistente e no protótipo", () => {
+  const obrigatorios = /FichaDentroCampos|PadraoMinimoVista|ObrigatoriosVista|QuartosECamasVista|PrivacidadeCampos|internetMbps|aoMbps/;
+  for (const f of [NOVO, VISTAS, "src/app/(dashboard)/dashboard/imoveis/novo/etapa-fotos.tsx"]) {
+    for (const b of blocosFechados(ler(f))) assert.doesNotMatch(b, obrigatorios, `${f}: obrigatório num grupo fechado`);
+  }
+  assert.ok(blocosFechados(ler(NOVO)).length >= 1 && blocosFechados(ler(VISTAS)).length >= 1, "os blocos foram achados (a trava não é vazia)");
+  assert.doesNotMatch(ler(NOVO), /id: "dentro"/, "o grupo da ficha saiu");
+});
+
+test("2: a ficha mora na vista da 5.2 (a mesma peça no assistente e no protótipo), aberta", () => {
+  const v = ler(VISTAS);
+  const obrig = v.slice(v.indexOf("export function ObrigatoriosVista("), v.indexOf("export function GruposFechados("));
+  assert.match(obrig, /<div className="rounded-lg border border-line bg-white p-4" data-testid="v2-ficha">\s*<FichaDentroCampos ficha=\{p\.ficha\} onChange=\{p\.aoFicha\} mostrarFaltas=\{p\.mostrarFaltasFicha \?\? false\} semCamas \/>/);
+  const s = ler(NOVO);
+  assert.match(s, /<ObrigatoriosVista\s+mbps=\{internetMbps\}[\s\S]{0,800}ficha=\{fichaDentro\}\s+aoFicha=\{\(f\) => \{\s*editouRef\.current = true;\s*setFichaDentro\(f\);\s*\}\}\s+mostrarFaltasFicha=\{mostrarFaltasFicha\}/);
+  assert.match(v, /<ObrigatoriosVista mbps=\{mbps\} aoMbps=\{setMbps\} semInternet=\{false\} privacidade=\{privacidade\} aoPrivacidade=\{setPrivacidade\} ficha=\{ficha\} aoFicha=\{setFicha\} \/>/);
+});
+
+test("2: a prontidão tem o item da ficha (O que tem dentro), no Passo 5, enquanto faltar alguma resposta", () => {
+  const sem = prontidaoAnuncio({ ...BASE, fichaFaltam: 3 });
+  const item = sem.obrigatorios.find((i) => i.key === "ficha");
+  assert.deepEqual(item, { key: "ficha", label: "O que tem dentro", ok: false, etapa: ETAPA.comodidades, detalhe: "faltam 3 itens" });
+  assert.equal(prontidaoAnuncio({ ...BASE, fichaFaltam: 1 }).obrigatorios.find((i) => i.key === "ficha")?.detalhe, "falta 1 item");
+  assert.equal(prontidaoAnuncio({ ...BASE, fichaFaltam: 0 }).obrigatorios.find((i) => i.key === "ficha"), undefined);
+  assert.equal(prontidaoAnuncio(BASE).obrigatorios.find((i) => i.key === "ficha"), undefined, "ausente = não se aplica");
+  assert.equal(sem.podePublicar, false);
+});
+
+test("2: o rascunho é a fonte (E556) — a ficha do draft_data decide; anúncio publicado e rascunho antigo sem ficha, não", () => {
+  const f = fichaVazia(2);
+  assert.equal(fatosDoRascunho({ fichaDentro: f }, BASE).fichaFaltam, 6, "2 quartos sem cama nem ar (4), roupa de cama e banho, cozinha");
+  const completa = { ...f, enxoval: true, cozinhaEquipada: false, quartos: f.quartos.map((q) => ({ ...q, camas: [{ tipo: "casal" as const, qtd: 1 }], arCondicionado: false })) };
+  assert.equal(fatosDoRascunho({ fichaDentro: completa }, BASE).fichaFaltam, 0);
+  assert.equal(fatosDoRascunho({ fichaDentro: f }, BASE, { publicado: true }).fichaFaltam, undefined);
+  assert.equal(fatosDoRascunho({ title: "x" }, BASE).fichaFaltam, undefined);
+  // O assistente passa a ficha do rascunho à mesma função.
+  assert.match(ler(NOVO), /videoUrl, videoArquivo, internetMbps, photos, manualProximities, fichaDentro,/);
+});
+
+test("2: o 'Resolver' da ficha abre a parte do que falta — camas (5.1) ou o resto (5.2, aberto); nunca a 5.3", () => {
+  const f = fichaVazia(1);
+  assert.equal(parteDaFichaRecusada(f), 1);
+  f.quartos[0].camas = [{ tipo: "casal", qtd: 1 }];
+  assert.equal(parteDaFichaRecusada(f), 2);
+  assert.match(ler(NOVO), /item\.key === "ficha" \? parteDaFichaRecusada\(fichaDentro\) : parteDoItem\(item\.key\)/);
+});
+
+test("2: o protótipo lista a ficha no 'Para publicar, falta:' enquanto não está respondida", () => {
+  assert.ok(pendenciasDoEnsaio(rascunhoDoEstado("vazio"))[5].includes("O que tem dentro"));
+  assert.ok(pendenciasDoEnsaio(rascunhoDoEstado("meio"))[5].includes("O que tem dentro"));
+  assert.ok(!(pendenciasDoEnsaio(rascunhoDoEstado("pendencias"))[5] ?? []).includes("O que tem dentro"));
+});
+
+// ── 3. A etiqueta "Para trabalhar de casa" ──────────────────────────────────────────────────────────────────────────
+test("3: os itens do bloco que saiu são a categoria 'Trabalho' dos extras (as mesmas chaves, nada some)", () => {
+  const trabalho = AMENITY_GROUPS.find((g) => g.category === "trabalho");
+  assert.equal(trabalho?.label, "Trabalho");
+  const chaves = new Set(trabalho!.items.map((i) => i.key));
+  for (const e of [...ESSENCIAIS_TRABALHO, ...OPCIONAIS_TRABALHO]) assert.ok(chaves.has(e.chave), e.chave);
+  // As comodidades marcadas seguem gravadas e publicadas como antes (nenhum dado gravado se perde).
+  const s = ler(NOVO);
+  assert.match(s, /amenityKeys: Object\.keys\(amenityKeys\)\.filter\(\(k\) => amenityKeys\[k\]\),/);
+  assert.match(s, /tagHomeOffice: q\.tHome,/);
+});
+
+test("3: a regra da etiqueta não mudou — cômodo, mesa, cadeira e internet para trabalho dão a etiqueta", () => {
+  const q = { hasHomeOffice: true, hasDesk: true, hasChair: true, internetTier: "trabalho_remoto" } as unknown as QualityState;
+  assert.equal(tagHomeOffice(q), true);
+  assert.equal(tagHomeOffice({ ...q, hasChair: false }), false);
+  assert.match(ler("src/lib/qualification.ts"), /return q\.hasHomeOffice && q\.hasDesk && q\.hasChair && internetWorksForRemote\(q\.internetTier\);/);
+});
+
+// ── 4. A internet: o número declarado resolve; a medição é prova opcional ───────────────────────────────────────────
+test("4: sem velocidade declarada, a lista do que falta mostra a internet; com ela, não", () => {
+  const novo = { ...BASE, internetOk: false };
+  const sem = prontidaoAnuncio(fatosDoRascunho({ internetMbps: "" }, novo));
+  assert.deepEqual(
+    sem.obrigatorios.find((i) => i.key === "internet"),
+    { key: "internet", label: ROTULO_FALTA_INTERNET, ok: false, etapa: ETAPA.comodidades, detalhe: "em Mbps, ao lado do padrão mínimo" },
+  );
+  assert.equal(prontidaoAnuncio(fatosDoRascunho({ internetMbps: "300" }, novo)).obrigatorios.find((i) => i.key === "internet"), undefined);
+});
+
+test("4: a medição saiu do passo (prova opcional, no nível); o anúncio mostra o número medido quando há medição", () => {
+  const s = ler(NOVO);
+  const passo = s.slice(s.indexOf("{step === ETAPA.comodidades && ("), s.indexOf("{step === ETAPA.regras && ("));
+  assert.doesNotMatch(passo, /<MedirInternet\b/);
+  const agora = new Date("2026-12-06T12:00:00Z");
+  const medida = { downloadMbps: 300, uploadMbps: 100, latenciaMs: 12, medidoEm: "2026-12-01T12:00:00Z", validoAte: "2027-06-01T12:00:00Z" } as Parameters<typeof textoInternet>[0];
+  assert.equal(textoInternet(medida, 500, agora)?.tipo, "medida", "com medição vigente, o número medido (não o declarado)");
+  assert.equal(textoInternet(null, 500, agora)?.tipo, "informada");
+  assert.match(ler("src/components/property/workspace-section.tsx"), /internet\?\.tipo === "medida" \? \([\s\S]{0,80}data-testid="internet-medida">\{internet\.texto\}/);
+});

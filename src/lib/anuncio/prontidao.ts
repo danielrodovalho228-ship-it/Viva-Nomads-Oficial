@@ -72,6 +72,12 @@ export interface FatosAnuncio {
    */
   internetOk?: boolean;
   /**
+   * E660 + E1328 (coordenador, decisão do #4425): quantas respostas da ficha "o que tem dentro" faltam (camas, ar por
+   * quarto, roupa de cama e banho, cozinha). A ficha é obrigatória para publicar e entra na lista do que falta. Só se
+   * aplica ao anúncio que ainda vai publicar; ausente = não se aplica.
+   */
+  fichaFaltam?: number;
+  /**
    * PERTO-B: lugares adicionados à mão antes da 0238 só com a "Distância" em texto, sem o endereço do lugar. Ficam fora
    * da página pública até o dono informar o endereço. Ausente = não se aplica aqui.
    */
@@ -181,6 +187,9 @@ export const OBRIGATORIOS_ROTULOS = [
   "Documento do imóvel aprovado",
 ] as const;
 
+/** E660: a ficha "o que tem dentro" (o título aprovado do bloco, na 5.2). */
+export const ROTULO_FALTA_FICHA = "O que tem dentro";
+
 /** Item condicional do padrão mínimo de conforto (Prompt 59). */
 export const ROTULO_FALTA_CONFORTO = "Padrão mínimo da Viva confirmado";
 
@@ -220,6 +229,10 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
     obrigatorios.push({ key: "sem_internet", label: MOTIVO_SEM_INTERNET, ok: false, etapa: ETAPA.detalhes });
   } else if (f.internetOk === false) {
     obrigatorios.push({ key: "internet", label: ROTULO_FALTA_INTERNET, ok: false, etapa: ETAPA.comodidades, detalhe: "em Mbps, ao lado do padrão mínimo" });
+  }
+  if (f.fichaFaltam !== undefined && f.fichaFaltam > 0) {
+    const n = f.fichaFaltam;
+    obrigatorios.push({ key: "ficha", label: ROTULO_FALTA_FICHA, ok: false, etapa: ETAPA.comodidades, detalhe: n === 1 ? "falta 1 item" : `faltam ${n} itens` });
   }
   if (f.chacaraFaltam && f.chacaraFaltam.length > 0) {
     obrigatorios.push({ key: "chacara", label: ROTULO_FALTA_CHACARA, ok: false, etapa: ETAPA.detalhes, detalhe: `falta ${f.chacaraFaltam.join(", ")}` });

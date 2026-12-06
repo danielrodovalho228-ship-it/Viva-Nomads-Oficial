@@ -5,7 +5,7 @@ import { naParteComodidades } from "../fixtures/cadastro";
 
 /*
   T428 — E142 (levantamento do Daniel, 25/10; correção na Pista A). Ao entrar no Passo 5 (Comodidades), o bloco da
-  detecção ("Encontramos isto numa foto sua") aparece sem rolar nem mexer em nada: visível e dentro da tela na chegada.
+  detecção ("Pela sua foto, parece que o imóvel tem isto…", antes "Encontramos isto numa foto sua") aparece sem rolar nem mexer em nada: visível e dentro da tela na chegada.
   MUDANÇA DECLARADA (E1328, etapa D — regra W-1 do coordenador, 06/12): as sugestões das fotos pertencem ao Passo 2 e
   mudam para lá quando ele for construído; até lá ficam no FIM da 5.3. A trava passa a ser: ao chegar à 5.3, o resultado
   aparece lá (a página não rola sozinha para ele), e o dono chega a ele rolando.

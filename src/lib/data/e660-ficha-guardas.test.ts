@@ -31,7 +31,8 @@ test("publicar anúncio novo exige a ficha completa; rascunho e edição de anú
   assert.match(pagina, /if \(!asDraft && !editingId && !fichaCompleta\(fichaParaPublicar\)\) \{/);
   assert.match(pagina, /const gravada = await fichaDentroDoImovel\(draftIdRef\.current\)/, "antes de recusar, vale a ficha já gravada no imóvel");
   assert.match(pagina, /fichaDentro: fichaParaPublicar,/);
-  assert.match(pagina, /<FichaDentroCampos ficha=\{fichaDentro\}/);
+  // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): a ficha vai à vista dos obrigatórios da 5.2 (ObrigatoriosVista desenha o FichaDentroCampos).
+  assert.match(pagina, /<ObrigatoriosVista[\s\S]{0,900}ficha=\{fichaDentro\}/);
 });
 
 test("migração 0316: colunas aditivas, aplicar idempotente com registro e rollback", () => {

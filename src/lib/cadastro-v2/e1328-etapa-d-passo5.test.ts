@@ -75,14 +75,19 @@ test("5.1: uma cama já acrescentada muda de tipo na própria linha; o tipo que 
   assert.deepEqual(mudarTipoCama(f, 0, 0, "solteiro").quartos[0].camas, [{ tipo: "solteiro", qtd: 3 }]);
   assert.strictEqual(mudarTipoCama(f, 0, 0, undefined as unknown as "casal"), f, "sem tipo: nada muda");
   assert.deepEqual(f.quartos[0].camas[0], { tipo: "casal", qtd: 1 }, "não muda a ficha recebida");
+  // Fugitivo P11 (Pista 3): juntar respeita o teto do contador (10) — 7 + 7 dá 10, nunca 14.
+  const cheia = fichaVazia(1);
+  cheia.quartos[0].camas = [{ tipo: "casal", qtd: 7 }, { tipo: "solteiro", qtd: 7 }];
+  assert.deepEqual(mudarTipoCama(cheia, 0, 1, "casal").quartos[0].camas, [{ tipo: "casal", qtd: 10 }]);
 });
 
-test("a ficha recusada no Publicar abre a parte do que falta: as camas (5.1) ou o resto da ficha (5.3)", () => {
+test("a ficha recusada no Publicar abre a parte do que falta: as camas (5.1) ou o resto da ficha (5.2)", () => {
   const f = fichaVazia(2);
   assert.equal(parteDaFichaRecusada(f), 1);
   f.quartos[0].camas = [{ tipo: "casal", qtd: 1 }];
   f.quartos[1].camas = [{ tipo: "solteiro", qtd: 1 }];
-  assert.equal(parteDaFichaRecusada(f), 3);
+  // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): o resto da ficha é obrigatório e mora na 5.2, aberto (era a 5.3).
+  assert.equal(parteDaFichaRecusada(f), 2);
 });
 
 test("os erros de cada parte (do protótipo): 5.1 a cama que falta (só depois do Publicar recusado); 5.2 e 5.3 a gravação", () => {
@@ -98,7 +103,8 @@ test("o 'Resolver' da revisão abre a parte do item (W-1): obrigatórios na 2 (p
   for (const k of ["conforto", "internet", "privacidade"]) assert.equal(parteDoItem(k), 2, k);
   for (const k of ["refazer_foto_quarto", "proximidades_endereco"]) assert.equal(parteDoItem(k), 3, k);
   assert.equal(parteDoItem("outra"), 1);
-  assert.match(ler(NOVO), /function resolverItem\(item: ItemProntidao\) \{\s*irPara\(item\.etapa, item\.etapa === ETAPA\.comodidades \? parteDoItem\(item\.key\) : undefined\);/);
+  // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): a ficha vai à parte do que falta dela (camas 5.1, resto 5.2).
+  assert.match(ler(NOVO), /function resolverItem\(item: ItemProntidao\) \{\s*(?:\/\/[^\n]*\n\s*)*irPara\(item\.etapa, item\.etapa === ETAPA\.comodidades \? \(item\.key === "ficha" \? parteDaFichaRecusada\(fichaDentro\) : parteDoItem\(item\.key\)\) : undefined\);/);
 });
 
 test("o assistente real desenha o Passo 5 com as vistas e o cabeçalho do protótipo (a mesma peça)", () => {
@@ -118,8 +124,9 @@ test("o assistente real desenha o Passo 5 com as vistas e o cabeçalho do protó
   assert.doesNotMatch(s, /comodidades-complementos/);
   // 5.2: a internet e a privacidade (obrigatórias para publicar) ao lado do padrão mínimo, sobre o rascunho de verdade.
   assert.match(passo, /<ObrigatoriosVista\s+mbps=\{internetMbps\}[\s\S]{0,200}setInternetMbps\(v\);[\s\S]{0,80}semInternet=\{semInternet\}\s+privacidade=\{privacidade\}[\s\S]{0,200}setPrivacidade\(v\);/);
-  // 5.3: os opcionais em grupos fechados — a ficha (abre quando o Publicar a recusou), o nível (abre pelo link), perto, acessibilidade.
-  assert.match(passo, /id: "dentro",[\s\S]{0,160}aberto: mostrarFaltasFicha && !fichaCompleta\(fichaDentro\),/);
+  // 5.3: os opcionais em grupos fechados — o nível (abre pelo link), perto, acessibilidade.
+  // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): a ficha saiu do grupo fechado para a 5.2 (e1328-etapa-d-passo5-decisoes).
+  assert.doesNotMatch(passo, /id: "dentro"/);
   assert.match(passo, /id: "nivel",[\s\S]{0,160}aberto: abrirNivel,/);
   assert.match(passo, /id: "perto",[\s\S]{0,200}<EtapaEncontramos parte="comodidades" \{\.\.\.camposImovel\} comodidadesDetectadas=\{comodidadesDetectadas\} soPerto \/>/);
   assert.match(passo, /id: "acessibilidade",[\s\S]{0,300}<EstruturaAcessibilidade propertyId=\{imovelId\} \/>/);
@@ -142,8 +149,9 @@ test("o assistente real desenha o Passo 5 com as vistas e o cabeçalho do protó
   assert.match(s, /escolha=\{escolhaCama\}\s+aoEscolha=\{setEscolhaCama\}/);
   assert.match(s, /erro=\{erroDaParte\(2, \{ faltasFicha: false, falhaConforto: conf\.salvamento\?\.estado === "erro",/);
   assert.match(s, /escolhidos=\{new Set\(Object\.keys\(amenityKeys\)\.filter\(\(k\) => amenityKeys\[k\]\)\)\}\s+erro=\{erroDaParte\(3, \{ faltasFicha: false, falhaConforto: false, falhaRascunho: saveStatus === "error" \}\)\}/);
-  // O resto da ficha (ar, enxoval, cozinha) continua no passo (5.3, "O que tem dentro"), sem repetir as camas.
-  assert.match(s, /<FichaDentroCampos ficha=\{fichaDentro\} onChange=\{setFichaDentro\} mostrarFaltas=\{mostrarFaltasFicha\} semCamas \/>/);
+  // O resto da ficha (ar, enxoval, cozinha) continua no passo, sem repetir as camas.
+  // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): agora na 5.2, pela vista dos obrigatórios (ficha={fichaDentro}).
+  assert.match(s, /ficha=\{fichaDentro\}\s+aoFicha=\{\(f\) => \{\s*editouRef\.current = true;\s*setFichaDentro\(f\);/);
   assert.match(ler("src/components/anuncio/ficha-dentro-campos.tsx"), /\{!semCamas && <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">/);
 });
 
@@ -153,7 +161,9 @@ test("o protótipo usa as mesmas vistas e o mesmo cabeçalho (nada de cópia que
   // W-1: o protótipo cresce com as mesmas peças — a 5.2 com os obrigatórios, a 5.3 com os grupos fechados e a ficha real.
   assert.match(proto, /<\/PadraoMinimoVista>|<PadraoMinimoVista[\s\S]*?\/>\s*<ObrigatoriosVista mbps=\{mbps\}/);
   assert.match(proto, /<ExtrasVista[\s\S]*?\/>\s*<GruposFechados/);
-  assert.match(proto, /<FichaDentroCampos ficha=\{ficha\} onChange=\{setFicha\} mostrarFaltas=\{false\} semCamas \/>/);
+  // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): a ficha real vai na 5.2 do protótipo, dentro de ObrigatoriosVista.
+  assert.match(proto, /<FichaDentroCampos ficha=\{p\.ficha\} onChange=\{p\.aoFicha\} mostrarFaltas=\{p\.mostrarFaltasFicha \?\? false\} semCamas \/>/);
+  assert.match(proto, /aoPrivacidade=\{setPrivacidade\} ficha=\{ficha\} aoFicha=\{setFicha\} \/>/);
   // As camas do protótipo andam pelas mesmas regras puras (nada de "solteiro" posto pelo sistema).
   assert.match(proto, /aoAdicionar=\{\(q, t\) => setFicha\(\(f\) => adicionarCama\(f, q, t\)\)\}/);
   assert.doesNotMatch(proto, /tipo: "solteiro" as const/);

@@ -51,7 +51,7 @@ export const ETAPAS_ASSISTENTE: readonly EtapaAssistente[] = [
     titulo: "Comodidades",
     mockup: "cadastro-imovel-05-comodidades",
     campos: ["amenities", "internetMbps", "privacidade", "detalhesAnuncio"],
-    prontidao: ["internet", "privacidade", "conforto"],
+    prontidao: ["internet", "privacidade", "conforto", "ficha"],
   },
   {
     n: 6,

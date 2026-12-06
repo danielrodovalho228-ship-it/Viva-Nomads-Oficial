@@ -7,7 +7,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
   T432 — Detecção-A (Entrega 3, chave DETECCAO_FOTOS_ATIVO; no laboratório o cookie vn_lab_deteccao liga só neste
   navegador). Mesma galeria da t389 (micro-ondas + máquina de lavar na 1ª foto; pessoa na 2ª). 390 e 1280, com prints.
    1. Desligada: nem o alerta do topo, nem o bloco, nem comodidade marcada pela foto.
-   2. Ligada: "Encontramos isto numa foto sua" com "Confirmar" e "Não é isso" (FOTO-NA-HORA: nunca "Usar esta foto"); a máquina de lavar achada aparece
+   2. Ligada: "Pela sua foto, parece que o imóvel tem isto. Confirme o que estiver certo." com "Confirmar" e "Não é isso" (FOTO-NA-HORA: nunca "Usar esta foto"); a máquina de lavar achada aparece
       na grade com a estrela, no mesmo cartão (E257); no topo, o alerta do que falta foto com "Enviar foto", que leva à lista do nível.
    3. "Confirmar" na máquina de lavar: a comodidade fica marcada e deixa de ser só sugestão.
 */
@@ -79,7 +79,9 @@ test.describe("T432 — Detecção-A: a tela das sugestões das fotos", () => {
       await passo(page);
       const bloco = page.getByTestId("deteccao-fotos");
       await expect(bloco.getByTestId("deteccao-sugestao-maquina_lavar")).toBeVisible({ timeout: 30_000 });
-      await expect(bloco.locator("h3")).toHaveText("Encontramos isto numa foto sua");
+      // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): o texto da foto é o novo, numa frase só por
+      // cima das sugestões (no bloco da detecção ou, com sugestões da leitura das fotos, na lista por cima dele).
+      await expect(page.getByText("Pela sua foto, parece que o imóvel tem isto. Confirme o que estiver certo.", { exact: true })).toHaveCount(1);
       await expect(page.getByTestId("deteccao-confirmar-maquina_lavar")).toHaveText("Confirmar");
       await expect(page.getByTestId("deteccao-descartar-maquina_lavar")).toHaveText("Não é isso");
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 do protótipo, E1325, e regra W-1): a grade de cartões com a estrela
