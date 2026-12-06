@@ -164,6 +164,14 @@ test("B3 — apagar_conta(alvo, p_motivo): conta depois do 'já apagada' e das r
   const audit = corpo.indexOf("insert into public.contas_apagadas");
   assert.ok(ja > 0 && pend > ja && conta > pend && audit > 0, `${ja} ${pend} ${conta} ${audit}`);
   assert.match(corpo, /on conflict \(mes, motivo\) do update set n = public\.motivos_apagar_conta\.n \+ 1/);
+  // Q8 (mordida da Pista 3): o mês da contagem é o de Brasília, dentro da gravação do motivo — na migração E no aplicar.
+  // Em UTC, entre as 21h e a meia-noite de Brasília do último dia do mês, a contagem cairia no mês seguinte.
+  for (const [nome, fonte] of [["migração", sql], ["aplicar", semComentarios(readFileSync(APLICAR, "utf8"))]] as const) {
+    const j = fonte.indexOf("insert into public.motivos_apagar_conta");
+    assert.ok(j >= 0, `${nome}: a gravação do motivo`);
+    const gravacao = fonte.slice(j, fonte.indexOf(";", j)).replace(/\s+/g, " ");
+    assert.match(gravacao, /values \(date_trunc\('month', now\(\) at time zone 'America\/Sao_Paulo'\)::date, p_motivo, 1\)/, `${nome}: mês de Brasília`);
+  }
   const ins = corpo.slice(audit, corpo.indexOf(";", audit));
   assert.doesNotMatch(ins, /motivo/);
   assert.equal(
