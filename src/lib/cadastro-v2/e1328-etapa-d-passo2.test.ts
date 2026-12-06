@@ -52,3 +52,10 @@ test("erroDoEnvio: o motivo real na forma do protótipo; sem motivo, nada", () =
   assert.equal(erroDoEnvio("Cada foto deve ter no máximo 8 MB."), "1 foto não subiu: cada foto deve ter no máximo 8 MB.");
   assert.equal(erroDoEnvio("Limite de 40 fotos: as que passaram disso não foram enviadas."), "Limite de 40 fotos: as que passaram disso não foram enviadas.");
 });
+
+test("o título do Passo 2 no assistente real é a pergunta do protótipo aprovado (uma fonte só para o h1)", async () => {
+  const { TELAS_ASSISTENTE } = await import("../anuncio/assistente-telas.ts");
+  const { PERGUNTA } = await import("../prototipos/cadastro/textos.ts");
+  assert.equal(TELAS_ASSISTENTE[1].rotulo, "Fotos");
+  assert.equal(TELAS_ASSISTENTE[1].titulo, PERGUNTA[2]);
+});

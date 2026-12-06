@@ -7,7 +7,8 @@ import { expect, type Page } from "@playwright/test";
 */
 export const TITULO_PASSO = {
   tipo: "Qual é o tipo do seu imóvel?",
-  fotos: "Adicione as fotos do imóvel",
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): a pergunta do protótipo aprovado.
+  fotos: "Fotos do imóvel",
   endereco: "Onde fica o imóvel?",
   detalhes: "Detalhes do imóvel",
   comodidades: "O que o imóvel oferece?",
