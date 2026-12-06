@@ -3,7 +3,7 @@
 import { useState, type ReactNode } from "react";
 import { Eye } from "lucide-react";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { VER_PREVIA } from "@/lib/prototipos/cadastro/textos";
+import { VER_PREVIA } from "@/lib/cadastro-v2/moldura";
 
 /** Cadastro v2 (E1328) — no telemóvel, "Ver prévia" abre a prévia do anúncio numa folha (a folha da casa, BottomSheet). */
 export function VerPrevia({ children }: { children: ReactNode }) {

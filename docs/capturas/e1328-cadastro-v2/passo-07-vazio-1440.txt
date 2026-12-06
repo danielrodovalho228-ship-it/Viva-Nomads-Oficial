@@ -1,0 +1,44 @@
+VivaNomads
+Sair
+
+7 de 10 · Título e descrição
+
+1
+. Tipo — falta algo para publicar
+2
+. Fotos — falta algo para publicar
+3
+. Endereço — falta algo para publicar
+4
+. Detalhes — falta algo para publicar
+5
+. Comodidades — falta algo para publicar
+6
+. Regras — falta algo para publicar
+7
+. Título e descrição
+8
+. Preço — falta algo para publicar
+9
+. Disponibilidade — falta algo para publicar
+10
+. Revisão — falta algo para publicar
+Título e descrição
+
+O título aparece na busca. A descrição, na página do anúncio.
+
+Título
+0 de 60
+Descrição
+0 de 600
+
+Para publicar, falta:
+
+Título
+Descrição (mínimo 60 caracteres)
+A foto principal aparece aqui
+
+Título ainda não definido
+
+Voltar
+Continuar

@@ -5,6 +5,7 @@
 */
 import { propertyTypeLabel } from "../amenities.ts";
 import { linhaLocalizacao } from "../localizacao.ts";
+import { FRASE_ENDERECO_EXATO } from "../cadastro-v2/moldura.ts";
 
 export interface TelaAssistente {
   /** Rótulo curto (barra de passos, lista de conferência). */
@@ -18,7 +19,8 @@ export interface TelaAssistente {
 export const TELAS_ASSISTENTE: readonly TelaAssistente[] = [
   { rotulo: "Tipo", titulo: "Qual é o tipo do seu imóvel?", subtitulo: "Escolha a opção que melhor descreve seu espaço. Você pode editar depois." },
   { rotulo: "Fotos", titulo: "Adicione as fotos do imóvel", subtitulo: "Mostre o melhor do seu espaço. Você pode adicionar mais fotos depois." },
-  { rotulo: "Endereço", titulo: "Onde fica o imóvel?", subtitulo: "Vamos cadastrar o endereço para que moradores encontrem seu imóvel com facilidade." },
+  // E1328 (etapa C): a frase do Passo 3 é a do coordenador, a mesma do protótipo (FRASE_ENDERECO_EXATO).
+  { rotulo: "Endereço", titulo: "Onde fica o imóvel?", subtitulo: FRASE_ENDERECO_EXATO },
   { rotulo: "Detalhes", titulo: "Detalhes do imóvel", subtitulo: "Conte como é o imóvel: quartos, banheiros, área, quantas pessoas podem morar e vagas de garagem." },
   { rotulo: "Comodidades", titulo: "O que o imóvel oferece?", subtitulo: "Selecione todas as comodidades disponíveis no seu imóvel. Isso ajuda moradores a encontrarem o que precisam." },
   { rotulo: "Regras", titulo: "Regras da casa", subtitulo: "Configure as regras para o seu morador." },
