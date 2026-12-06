@@ -66,6 +66,9 @@ test("T2 sem duração na busca: o mínimo do anúncio, dito como tal", () => {
   const semMinimo = totalDoCartao({ ...MEDIDAS, minPeriodDays: null } as unknown as Property);
   assert.equal(semMinimo.meses, 1);
   assert.match(semMinimo.texto, /^Total por 1 mês \(estadia mínima\): /);
+  // O cartão sem duração na busca diz o mínimo COMO mínimo (o modelo não passa o mínimo como se fosse a duração escolhida).
+  assert.deepEqual(modeloDoCartao(COMPLETO).totalCartao, totalDoCartao(COMPLETO));
+  assert.equal(modeloDoCartao(COMPLETO).totalCartao.minimo, true);
 });
 
 test("T3 'aprox.' só com encargos estimados (contas fixas por estimativa)", () => {
