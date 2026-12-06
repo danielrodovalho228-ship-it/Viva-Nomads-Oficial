@@ -21,7 +21,9 @@ const ler = (p: string) => fonteSemComentarios(readFileSync(join(process.cwd(), 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
 /** Menção a planos ou carteiras pagas, preço de plano, ou envio ao site/páginas de preço. */
-const MENCAO_DE_PLANOS = /carteira|\bplanos?\b|administradora[^.]*fale com|fale com a viva|\/precos|\/planos|\/dashboard\/assinatura|#carteiras|no site|pelo site|https?:|www\./i;
+// ASSERÇÃO ALTERADA (E1340 delta 6, ORDEM-DUET-2020): "no site" passa a "no site(?! ou no app)". A resposta excluir-conta
+// que veio da main (4414) diz "no site ou no app" — o mesmo caminho nos dois, não manda ao site. Qualquer outro "no site" segue.
+const MENCAO_DE_PLANOS = /carteira|\bplanos?\b|administradora[^.]*fale com|fale com a viva|\/precos|\/planos|\/dashboard\/assinatura|#carteiras|no site(?! ou no app)|pelo site|https?:|www\./i;
 
 const FRASE = "Não consigo ajudar com planos pelo aplicativo.";
 /** O prompt do app sem a linha da própria regra (que nomeia planos e carteiras para os proibir). */
@@ -148,7 +150,7 @@ test("D7 chat da Viva no app: pergunta de planos → a frase, sem modelo e sem p
   assert.doesNotMatch(semARegra(app), /carteira|\/precos|\/planos|Não há mensalidade nem planos/i);
   assert.ok(app.includes(`"${FRASE}"`));
   assert.equal(systemVivaChat(false), SYSTEM_VIVA_CHAT);
-  assert.equal(sha(SYSTEM_VIVA_CHAT), "8742fdf756d3a99cc21340ed2bd268fd6e761c69126ce50d3da8a7cde2f9209c");
+  assert.equal(sha(SYSTEM_VIVA_CHAT), "165de7b5e8913ec389205aff177ebf7eef92cd585c7795f2164801870eff4db3"); // ASSERÇÃO ALTERADA (delta 6): o hash do prompt do site como está hoje na main (mudou lá; neste ramo é igual letra a letra)
 });
 
 test("D8 chamados da Viva no app: pergunta de planos → a frase sem modelo; outra → prompt do app; fuga → a frase; site igual", async () => {
@@ -185,7 +187,7 @@ test("D8 chamados da Viva no app: pergunta de planos → a frase sem modelo; out
   await atenderViva(entrada("Quais são os planos?", false), modelo("Resposta.") as never, {});
   assert.deepEqual(sistemas, [SYSTEM_VIVA]);
   assert.equal(systemViva(false), SYSTEM_VIVA);
-  assert.equal(sha(SYSTEM_VIVA), "e9320ae6f83a2934e2a4e35d322585dabe51686a9184d0e142576fa1bd8128d0");
+  assert.equal(sha(SYSTEM_VIVA), "edd41338c7038f396c668ea0f44797e9f344f198ba434ac3a2ffb99b724ccda6"); // ASSERÇÃO ALTERADA (delta 6): o hash do prompt do site como está hoje na main (mudou lá; neste ramo é igual letra a letra)
   const app = systemViva(true);
   assert.ok(!app.includes(TEXTO_CARTEIRAS));
   assert.doesNotMatch(semARegra(app), /carteira|\/precos|\/planos|Não há mensalidade nem planos/i);
