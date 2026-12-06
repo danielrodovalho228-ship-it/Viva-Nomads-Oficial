@@ -136,6 +136,16 @@ test("S6 sem a variável da chave de serviço (ou da pública): 503 { ok: false 
   }
 });
 
+test("S6b endereço do banco mal escrito (o cliente nem se cria): 503 { ok: false } e a linha crítica", async () => {
+  ambiente({ NEXT_PUBLIC_SUPABASE_URL: "isto-nao-e-um-endereco" });
+  prepararRede("certa");
+  const r = await chamar();
+  assert.equal(r.status, 503);
+  assert.deepEqual(r.corpo, { ok: false });
+  semPormenor(r.texto);
+  assert.equal(r.linhas.filter((l) => CRITICA.test(l)).length, 1);
+});
+
 test("S7 banco pendurado: a sonda desiste dentro do tempo e responde 503", async () => {
   ambiente();
   const pedidos = prepararRede("pendurado");
