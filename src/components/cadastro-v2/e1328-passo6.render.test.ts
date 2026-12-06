@@ -83,7 +83,7 @@ const { readFileSync } = await import("node:fs");
 const PAGINA = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
 /** As props que o real dá à vista (sem hooks: chama-se como função). */
 const vistaDoReal = (props: Record<string, unknown>) =>
-  (EtapaRegras as (p: Record<string, unknown>) => { props: Record<string, any> })({
+  (EtapaRegras as unknown as (p: Record<string, unknown>) => { props: Record<string, any> })({
     valores: desligado, aoMudar: nada, tipoEntrada: "", aoTipoEntrada: nada, senhaTrocada: false, aoSenhaTrocada: nada, ...props,
   }).props;
 
