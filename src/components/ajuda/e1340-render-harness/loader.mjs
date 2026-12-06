@@ -24,9 +24,22 @@ const STUBS = {
     `export function useState(i) { return R.useState(i === null && globalThis.__aberta ? globalThis.__aberta : i); }`,
 };
 
+// C10g/C10h (ORDEM-DUET-2078): a segunda passagem, a simular o NAVEGADOR. Com { navegador: true } (register(..., { data })),
+// o detetor do modo NÃO é dublê: carrega-se o src/lib/use-native.ts REAL, e o useEffect dele corre como no navegador
+// depois de montar (uma vez, a atualizar o estado ainda no mesmo desenho). O documento (data-app) é o globalThis.document
+// que o teste põe. Assim, o modo app que só o navegador conhece entra na trava.
+let NAVEGADOR = false;
+export async function initialize(data) {
+  NAVEGADOR = data?.navegador === true;
+}
+STUBS["react-navegador"] =
+  `import * as R from "react";\nexport * from "react";\nexport default R.default ?? R;\n` +
+  `export function useEffect(fn) { const feito = R.useRef(false); if (!feito.current) { feito.current = true; fn(); } }`;
+
 export async function resolve(spec, ctx, next) {
   if (spec === "react" && ctx.parentURL?.endsWith("/central-ajuda.tsx")) return { url: "harness:react-aberta", shortCircuit: true };
-  if (spec in STUBS) return { url: "harness:" + spec, shortCircuit: true };
+  if (NAVEGADOR && spec === "react" && ctx.parentURL?.endsWith("/src/lib/use-native.ts")) return { url: "harness:react-navegador", shortCircuit: true };
+  if (spec in STUBS && !(NAVEGADOR && spec === "@/lib/use-native")) return { url: "harness:" + spec, shortCircuit: true };
   const tentar = (base) => {
     for (const ext of ["", ".ts", ".tsx"]) if (existsSync(base + ext) && /\.\w+$/.test(base + ext)) return pathToFileURL(base + ext).href;
     return null;
