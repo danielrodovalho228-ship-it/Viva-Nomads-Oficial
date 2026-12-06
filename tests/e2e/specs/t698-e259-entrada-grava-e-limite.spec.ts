@@ -111,9 +111,10 @@ test.describe("T698 — E259: a entrada grava e o anúncio lê; o limite do pree
   for (const w of [1280, 390] as const) {
     test(`2. ${w} px — Passo 2 com o limite usado: diz o que continua e não oferece "Tentar de novo"`, async ({ browser }) => {
       const p = await abrirPasso(browser, { email: dono.email, senha }, ids[`r${w}`], "fotos", w);
-      await expect(p.getByTestId("fotos-contagem-numero")).toHaveText("0", { timeout: 30_000 });
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): o contador é o do protótipo ("N de 8 mínimas").
+      await expect(p.getByTestId("v2-fotos-contador")).toHaveText("0 de 8 mínimas", { timeout: 30_000 });
       await p.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles(FOTOS);
-      await expect(p.getByTestId("fotos-contagem-numero")).toHaveText("8", { timeout: 90_000 });
+      await expect(p.getByTestId("v2-fotos-contador")).toHaveText("8 de 8 mínimas", { timeout: 90_000 });
       const falha = p.getByTestId("ia-fotos-falha");
       await expect(falha).toBeVisible({ timeout: 60_000 });
       await expect(falha).toHaveAttribute("data-motivo", "limite");

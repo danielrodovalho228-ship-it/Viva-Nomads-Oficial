@@ -55,10 +55,11 @@ test.describe("T269 — Anunciar: sem a faixa fixa de fotos; nada embaixo do rod
         if (passo === "tipo") await page.screenshot({ path: `${SAIDA}/t269-passo1-${largura}.png` });
       }
       // No Passo 2, uma fonte só: o contador e o "+ Adicionar foto" da própria página.
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): o contador e o botão são os do protótipo.
       await page.goto("/dashboard/imoveis/novo?etapa=fotos", { waitUntil: "domcontentloaded" });
       await expect(page.getByTestId("etapa-fotos")).toBeVisible({ timeout: 25_000 });
-      await expect(page.getByTestId("fotos-contagem")).toContainText("0 / 8 fotos");
-      await expect(page.getByTestId("fotos-adicionar")).toBeVisible();
+      await expect(page.getByTestId("v2-fotos-contador")).toHaveText("0 de 8 mínimas");
+      await expect(page.getByTestId("v2-fotos-adicionar")).toBeVisible();
       await page.screenshot({ path: `${SAIDA}/t269-passo2-${largura}.png` });
 
       // Cada controle do formulário, ao receber o foco, fica inteiro acima do que é fixo embaixo.

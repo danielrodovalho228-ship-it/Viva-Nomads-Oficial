@@ -17,6 +17,11 @@ import { FOTOS_TESTE_MINIMO, noPasso, abrirCadastroNovo } from "../fixtures/cada
       linhas e nenhum passa da tela (a 1ª versão era uma faixa rolável cujos botões saíam da tela — 762 px de sobra).
    4. Link: formato errado, vídeo que não existe e vídeo que não pode ser incorporado são recusados com mensagem clara;
       o link válido fica pendente — o anúncio não mostra o vídeo até o admin aprovar.
+  MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado, regra W-1): a contagem é o contador do protótipo
+  ("N de 8 mínimas"); o que falta para publicar diz-se no "Para publicar, falta:" da moldura, e a frase "Faltam N fotos"
+  não se repete no passo; a capa é a 1.ª casa da grelha (v2-foto-1), cada foto sinalizada leva data-nao-imovel="1" e o
+  aviso dela fica junto da grelha; "Usar como capa" só aparece depois de tocar na foto (e nunca na sinalizada); o vídeo
+  e o link moram no grupo "Vídeo do imóvel" (fechado; abre sozinho com o vídeo sinalizado, que trava o passo).
 */
 const SAIDA = "tests/laboratorio/saida";
 const PRINT = "docs/capturas/e44/exportar-1280.png";
@@ -77,9 +82,9 @@ test.describe("T468 — E133: fotos, vídeo e link que não mostram o imóvel", 
       //    que falta para publicar, e o print (sinalizado) trava o avanço; o clique não avança.
       await expect(continuar(p)).toBeEnabled();
       await enviar(p, [PRINT, FOTOS_TESTE_MINIMO[0]]);
-      await expect(p.getByText(/^2\/40 fotos/)).toBeVisible({ timeout: 60_000 });
-      await expect(p.getByTestId("fotos-trava")).toHaveAttribute("data-trava", "faltam");
-      await expect(p.getByTestId("fotos-trava")).toHaveText("Faltam 6 fotos para publicar (mínimo de 8).");
+      await expect(p.getByTestId("v2-fotos-contador")).toHaveText("2 de 8 mínimas", { timeout: 60_000 });
+      await expect(p.getByTestId("v2-para-publicar-falta")).toContainText("Pelo menos 8 fotos (tem 2)");
+      await expect(p.getByTestId("fotos-trava")).toHaveCount(0);
       await expect(continuar(p)).toBeDisabled();
       await continuar(p).click({ force: true });
       await noPasso(p, "fotos");
@@ -88,13 +93,16 @@ test.describe("T468 — E133: fotos, vídeo e link que não mostram o imóvel", 
       const sinalizada = p.locator('[data-nao-imovel="1"]');
       await expect(sinalizada).toHaveCount(1);
       await expect(p.getByTestId("aviso-foto-nao-imovel")).toContainText("Esta foto não parece ser do imóvel.");
-      await expect(p.getByTestId("foto-principal").locator('[data-nao-imovel="1"]')).toHaveCount(0);
-      await expect(p.getByTestId("foto-miniatura").filter({ has: sinalizada }).getByRole("button", { name: "Usar como foto principal" })).toHaveCount(0);
+      await expect(p.getByTestId("v2-foto-1")).not.toHaveAttribute("data-nao-imovel", "1");
+      await sinalizada.locator('[data-testid^="v2-foto-tocar-"]').click();
+      await expect(p.getByTestId("foto-acoes")).toBeVisible();
+      await expect(p.getByTestId("foto-usar-como-capa")).toHaveCount(0);
+      await p.getByTestId("foto-fechar").click();
       await p.screenshot({ path: `${SAIDA}/t468-print-sinalizado-${w}.png`, fullPage: true });
 
       // Com 8 fotos do imóvel + o print: ainda desabilitado por causa do print.
       await enviar(p, FOTOS_TESTE_MINIMO.slice(1));
-      await expect(p.getByText(/^9\/40 fotos/)).toBeVisible({ timeout: 60_000 });
+      await expect(p.getByTestId("v2-fotos-contador")).toHaveText("9 de 8 mínimas", { timeout: 60_000 });
       await expect(p.getByTestId("fotos-trava")).toHaveAttribute("data-trava", "sinalizadas");
       await expect(continuar(p)).toBeDisabled();
 
@@ -106,7 +114,7 @@ test.describe("T468 — E133: fotos, vídeo e link que não mostram o imóvel", 
       await expect(p.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
       await p.reload({ waitUntil: "domcontentloaded" });
       await noPasso(p, "fotos", 30_000);
-      await expect(p.getByText(/^9\/40 fotos/)).toBeVisible({ timeout: 30_000 });
+      await expect(p.getByTestId("v2-fotos-contador")).toHaveText("9 de 8 mínimas", { timeout: 30_000 });
       await expect(p.getByTestId("aviso-foto-nao-imovel")).toBeVisible({ timeout: 30_000 });
       await expect(continuar(p)).toBeDisabled();
 
@@ -135,6 +143,7 @@ test.describe("T468 — E133: fotos, vídeo e link que não mostram o imóvel", 
     const p = await entrar(browser, dono.email, senha);
     await p.setViewportSize({ width: 1280, height: 900 });
     await abrirPassoFotos(p);
+    await p.getByTestId("v2-grupo-video").locator("summary").click();
     const link = p.getByTestId("video-link");
     const erro = p.getByTestId("video-link-erro");
     await link.fill("https://example.com/video.mp4");

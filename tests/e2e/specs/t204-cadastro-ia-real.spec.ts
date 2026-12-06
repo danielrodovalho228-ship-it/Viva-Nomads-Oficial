@@ -210,9 +210,11 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
           ? r.fulfill({ status: 503, json: { error: "Leitura indisponível agora — tente de novo em alguns minutos.", motivo: "indisponivel" } })
           : r.fallback(),
       );
-      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByTestId("fotos-adicionar").click()]);
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): o botão, o contador ("N de 8 mínimas") e a
+      // grelha (que aceita arquivos soltos) são os do protótipo.
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByTestId("v2-fotos-adicionar").click()]);
       await chooser.setFiles([1, 2, 3, 4, 5, 6, 7].map((n) => ({ name: `foto-${n}.png`, mimeType: "image/png", buffer: pngDeTeste(n + 20 * largura) })));
-      await expect(page.getByTestId("etapa-fotos")).toContainText("7 / 8 fotos", { timeout: 60_000 });
+      await expect(page.getByTestId("v2-fotos-contador")).toHaveText("7 de 8 mínimas", { timeout: 60_000 });
       // E744 (tabela da Fable #3832): espera o lote anterior entrar na galeria (fim do "enviando") antes de soltar a 8ª
       // foto — soltar durante um envio em andamento apaga o lote anterior (item de produto levado ao Gerente no PR).
       await expect(page.locator('[data-testid="fotos-trava"][data-trava="enviando"]')).toHaveCount(0, { timeout: 60_000 });
@@ -221,14 +223,14 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
         .toBe(7);
       // Arrastar e soltar um arquivo na galeria.
       const png8 = pngDeTeste(8 + 20 * largura).toString("base64");
-      await page.getByTestId("fotos-galeria").evaluate((alvo, b64) => {
+      await page.getByTestId("v2-fotos-grelha").evaluate((alvo, b64) => {
         const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
         const dt = new DataTransfer();
         dt.items.add(new File([bytes], "foto-8.png", { type: "image/png" }));
         alvo.dispatchEvent(new DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true }));
         alvo.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
       }, png8);
-      await expect(page.getByTestId("etapa-fotos")).toContainText("8 / 8 fotos", { timeout: 60_000 });
+      await expect(page.getByTestId("v2-fotos-contador")).toHaveText("8 de 8 mínimas", { timeout: 60_000 });
       const falha = page.getByTestId("ia-fotos-falha");
       await expect(falha).toBeVisible({ timeout: 60_000 });
       await expect(falha).toContainText("indisponível agora — tente de novo");

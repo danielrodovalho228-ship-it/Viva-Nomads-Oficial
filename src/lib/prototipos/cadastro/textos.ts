@@ -57,6 +57,8 @@ export const FOTOS = {
   contador: (n: number, minimo: number) => `${n} de ${minimo} mínimas`,
   adicionar: "Adicionar fotos",
   capa: "Capa",
+  /** E133/E164 no protótipo: a foto sinalizada "não é do imóvel" nunca leva o selo "Capa" (PROPOSTA DE TEXTO). */
+  capaBloqueada: "Não pode ser a capa",
   dicaTitulo: "De dia e na horizontal",
   dicaEvite: "Evite",
   dicaAssim: "Assim",

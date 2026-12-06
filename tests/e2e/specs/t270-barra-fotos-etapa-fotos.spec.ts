@@ -127,14 +127,15 @@ test.describe("T270 — etapa de Fotos a 390 px sem a faixa fixa (QA do Muse, #1
       await noPasso(page, "fotos", 25_000);
 
       await expect(page.getByTestId("barra-fotos")).toHaveCount(0);
-      await expect(page.getByTestId("fotos-contagem")).toContainText(`${n} / 8 fotos`, { timeout: 15_000 });
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): o contador e o botão são os do protótipo.
+      await expect(page.getByTestId("v2-fotos-contador")).toHaveText(`${n} de 8 mínimas`, { timeout: 15_000 });
       await page.waitForTimeout(500); // galeria e "Fale com a Viva" assentam
 
       const m = await medir(page);
       await page.screenshot({ path: `${SAIDA}/t270-fim-${n}-de-8-390.png` });
 
       // 3. Toque em "Adicionar": abre a escolha de arquivos em até 3 s.
-      const [escolha] = await Promise.all([page.waitForEvent("filechooser", { timeout: 3_000 }), page.getByTestId("fotos-adicionar").tap()]);
+      const [escolha] = await Promise.all([page.waitForEvent("filechooser", { timeout: 3_000 }), page.getByTestId("v2-fotos-adicionar").tap()]);
       const abriu = !!escolha && escolha.isMultiple();
 
       // Evidência no log do lab (o artefato nem sempre abre para quem lê).

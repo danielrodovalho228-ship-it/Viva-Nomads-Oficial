@@ -11,8 +11,11 @@ import { ErroCampo } from "./campos";
 
 const TIPO_ARRASTO = "application/x-vn-foto";
 
-/** Uma foto da grelha: o mesmo formato no ensaio do protótipo e na galeria do rascunho. */
-export type FotoDaGrelha = { id: string; url: string };
+/**
+ * Uma foto da grelha: o mesmo formato no ensaio do protótipo e na galeria do rascunho. `naoImovel` (E133): sinalizada
+ * "não parece ser do imóvel" e ainda sem confirmação — a casa leva data-nao-imovel="1" e nunca o selo "Capa".
+ */
+export type FotoDaGrelha = { id: string; url: string; naoImovel?: boolean };
 
 /**
  * Cadastro v2 (E1328), etapa D — Passo 2 (Fotos): a vista CONTROLADA da grelha do protótipo (E1325), sem estado próprio.
@@ -30,6 +33,8 @@ export function FotosVista(p: {
   aoSelecionar: (id: string | null) => void;
   aoAdicionar: () => void;
   aoMover?: (de: number, para: number) => void;
+  /** Arquivos soltos na grelha (arrastados do computador): o mesmo envio do "Adicionar fotos". */
+  aoSoltarArquivos?: (arquivos: File[]) => void;
   /** O que aparece com uma foto selecionada (capa, remover…), logo abaixo da grelha. */
   acoes?: ReactNode;
   /** O texto do botão enquanto envia ("Enviando 2 de 5…"); fora do envio, "Adicionar fotos". */
@@ -43,7 +48,18 @@ export function FotosVista(p: {
       <p className={cn("text-sm font-semibold", total >= MINIMO_FOTOS ? "text-forest" : "text-ink")} data-testid="v2-fotos-contador">
         {textoContador(p.fotos.length, p.concluidasNoEnvio)}
       </p>
-      <ol className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="v2-fotos-grelha">
+      <ol
+        className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4"
+        onDragOver={(e) => {
+          if (p.aoSoltarArquivos && e.dataTransfer.types.includes("Files")) e.preventDefault();
+        }}
+        onDrop={(e) => {
+          if (!p.aoSoltarArquivos || !e.dataTransfer.files.length) return;
+          e.preventDefault();
+          p.aoSoltarArquivos(Array.from(e.dataTransfer.files));
+        }}
+        data-testid="v2-fotos-grelha"
+      >
         {p.fotos.map((f, i) => {
           const aberta = p.selecionada === f.id;
           return (
@@ -59,13 +75,20 @@ export function FotosVista(p: {
                 const de = Number.parseInt(e.dataTransfer.getData(TIPO_ARRASTO), 10);
                 if (Number.isInteger(de) && p.aoMover) p.aoMover(de, i);
               }}
+              data-nao-imovel={f.naoImovel ? "1" : undefined}
               data-testid={`v2-foto-${i + 1}`}
             >
               <button type="button" className="block h-full w-full" aria-pressed={aberta} aria-label={`Foto ${i + 1}: ${aberta ? "fechar as ações" : "ver as ações"}`} onClick={() => p.aoSelecionar(aberta ? null : f.id)} data-testid={`v2-foto-tocar-${i + 1}`}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- a foto do imóvel (do acervo no ensaio, do envio no real) */}
                 <img src={f.url} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" />
               </button>
-              <span className="absolute left-2 top-2 rounded-full bg-white px-2 py-1 text-xs font-semibold text-ink">{i === 0 ? FOTOS.capa : i + 1}</span>
+              {i === 0 && f.naoImovel ? (
+                <span className="absolute left-2 top-2 rounded-full bg-white px-2 py-1 text-xs font-semibold text-red-700" data-testid="v2-capa-bloqueada">
+                  {FOTOS.capaBloqueada}
+                </span>
+              ) : (
+                <span className="absolute left-2 top-2 rounded-full bg-white px-2 py-1 text-xs font-semibold text-ink">{i === 0 ? FOTOS.capa : i + 1}</span>
+              )}
             </li>
           );
         })}

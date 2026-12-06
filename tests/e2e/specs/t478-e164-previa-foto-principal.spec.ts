@@ -8,6 +8,9 @@ import { FOTOS_TESTE_MINIMO, abrirCadastroNovo, noPasso } from "../fixtures/cada
   A prévia (cartão lateral e "Ver no tamanho real") mostra só foto elegível: a primeira sem pendência, ou nenhuma.
   Selo e prévia concordam nos três estados: pendente, confirmada e trocada. Só no laboratório (a conferência usa a
   medida local de tela; o print é sinalizado).
+  MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): a "foto principal" é a capa, a 1.ª casa da grelha
+  (v2-foto-1, selo "Capa"); a sinalizada leva data-nao-imovel="1" na própria casa e, se estiver na 1.ª, o selo diz "Não
+  pode ser a capa" (v2-capa-bloqueada); a contagem é o contador do protótipo ("N de 8 mínimas").
 */
 const SAIDA = "tests/laboratorio/saida";
 const PRINT = "docs/capturas/e44/exportar-1280.png";
@@ -17,16 +20,16 @@ const dono = { email: `dono.t478.${sufixo}@lab.vivanomads.test`, nome: "Paula Pr
 const ids: Record<string, string> = {};
 
 /** O src da foto principal da galeria (consulta direta, sem esperar elemento). */
-const srcPrincipal = (p: Page) => p.evaluate(() => document.querySelector('[data-testid="foto-principal"] img')?.getAttribute("src") ?? null);
+const srcPrincipal = (p: Page) => p.evaluate(() => document.querySelector('[data-testid="v2-foto-1"] img')?.getAttribute("src") ?? null);
 
 const enviar = (p: Page, arquivos: string | string[]) => p.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles(arquivos);
 
 /** O src da 1ª foto elegível do uploader (sem pendência de "não parece imóvel"), na ordem da galeria; null se nenhuma. */
 async function primeiraElegivel(p: Page): Promise<string | null> {
   return p.evaluate(() => {
-    const cards = Array.from(document.querySelectorAll('[data-testid="foto-principal"], [data-testid="foto-miniatura"]'));
+    const cards = Array.from(document.querySelectorAll<HTMLElement>('[data-testid="v2-fotos-grelha"] > li[data-testid^="v2-foto-"]'));
     for (const c of cards) {
-      if (c.querySelector('[data-nao-imovel="1"]')) continue;
+      if (c.dataset.naoImovel === "1") continue;
       const img = c.querySelector("img");
       if (img) return img.getAttribute("src");
     }
@@ -85,14 +88,14 @@ test.describe("T478 — E164: a prévia nunca mostra a foto sinalizada pendente 
     // 1. Só a foto sinalizada: o selo diz que ela não pode ser a principal; a prévia fica sem foto.
     await enviar(p, PRINT);
     await expect(p.getByTestId("aviso-foto-nao-imovel")).toBeVisible({ timeout: 60_000 });
-    await expect(p.getByTestId("selo-principal-bloqueada")).toHaveText("Não pode ser a foto principal");
+    await expect(p.getByTestId("v2-capa-bloqueada")).toHaveText("Não pode ser a capa");
     expect(await conferePrevia(p, "só a sinalizada")).toBeNull();
     await p.screenshot({ path: `${SAIDA}/t478-so-sinalizada-1280.png` });
     await confereTamanhoReal(p, null, "só a sinalizada");
 
     // 2. Pendente + fotos do imóvel: a prévia mostra a 1ª elegível, nunca a sinalizada.
     await enviar(p, FOTOS_TESTE_MINIMO.slice(0, 2));
-    await expect(p.getByText(/^3\/40 fotos/)).toBeVisible({ timeout: 60_000 });
+    await expect(p.getByTestId("v2-fotos-contador")).toHaveText("3 de 8 mínimas", { timeout: 60_000 });
     const pendente = await conferePrevia(p, "pendente");
     expect(pendente).not.toBeNull();
     await p.screenshot({ path: `${SAIDA}/t478-pendente-1280.png` });
@@ -103,7 +106,7 @@ test.describe("T478 — E164: a prévia nunca mostra a foto sinalizada pendente 
     await p.getByTestId("foto-nao-imovel-confirmar-confirmar").click();
     await expect(p.getByTestId("foto-conteudo-confirmada")).toBeVisible();
     await expect(p.locator('[data-nao-imovel="1"]')).toHaveCount(0);
-    await expect(p.getByTestId("selo-principal-bloqueada")).toHaveCount(0);
+    await expect(p.getByTestId("v2-capa-bloqueada")).toHaveCount(0);
     const confirmada = await conferePrevia(p, "confirmada");
     await expect.poll(() => srcPrincipal(p), { timeout: 15_000, message: "confirmada: a prévia mostra a foto marcada como principal" }).toBe(confirmada);
     await p.screenshot({ path: `${SAIDA}/t478-confirmada-1280.png` });
@@ -118,15 +121,15 @@ test.describe("T478 — E164: a prévia nunca mostra a foto sinalizada pendente 
     await p.getByTestId("cadastro-continuar").click();
     await noPasso(p, "fotos");
     await enviar(p, [PRINT, FOTOS_TESTE_MINIMO[0]]);
-    await expect(p.getByText(/^2\/40 fotos/)).toBeVisible({ timeout: 60_000 });
+    await expect(p.getByTestId("v2-fotos-contador")).toHaveText("2 de 8 mínimas", { timeout: 60_000 });
     await expect(p.getByTestId("aviso-foto-nao-imovel")).toBeVisible({ timeout: 60_000 });
     await conferePrevia(p, "pendente (2 fotos)");
     await p.getByTestId("foto-nao-imovel-remover").click();
-    await expect(p.getByText(/^1\/40 fotos/)).toBeVisible({ timeout: 30_000 });
+    await expect(p.getByTestId("v2-fotos-contador")).toHaveText("1 de 8 mínimas", { timeout: 30_000 });
     await expect(p.locator('[data-nao-imovel="1"]')).toHaveCount(0);
     const trocada = await conferePrevia(p, "trocada");
     await expect.poll(() => srcPrincipal(p), { timeout: 15_000 }).toBe(trocada);
-    await expect(p.getByTestId("selo-foto-principal")).toHaveText("Foto principal");
+    await expect(p.getByTestId("v2-foto-1")).toContainText("Capa");
     await p.screenshot({ path: `${SAIDA}/t478-trocada-1280.png` });
     await p.context().close();
   });

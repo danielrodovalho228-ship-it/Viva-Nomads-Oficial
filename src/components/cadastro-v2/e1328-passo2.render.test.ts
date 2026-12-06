@@ -86,3 +86,28 @@ test("'Adicionar fotos' chama aoAdicionar", () => {
   (b.props.onClick as () => void)();
   assert.equal(n, 1);
 });
+
+test("E133/E164: a foto sinalizada leva data-nao-imovel; na 1.ª casa, o selo diz que não pode ser a capa (nunca 'Capa')", () => {
+  const sinalizadas = [{ id: "p", url: "/p.webp", naoImovel: true }, ...fotos(2)];
+  const html = renderToStaticMarkup(h(FotosVista, { ...base, fotos: sinalizadas }));
+  assert.match(html, /data-nao-imovel="1" data-testid="v2-foto-1"/);
+  assert.equal(conta(html, 'data-nao-imovel="1"'), 1);
+  assert.match(html, /<span class="absolute left-2 top-2 rounded-full bg-white px-2 py-1 text-xs font-semibold text-red-700" data-testid="v2-capa-bloqueada">Não pode ser a capa<\/span>/);
+  assert.doesNotMatch(html, />Capa<\/span>/);
+  // A sinalizada fora da 1.ª casa: só a marca (o aviso dela vem do assistente, junto da grelha).
+  const depois = renderToStaticMarkup(h(FotosVista, { ...base, fotos: [...fotos(2), { id: "p", url: "/p.webp", naoImovel: true }] }));
+  assert.match(depois, /data-nao-imovel="1" data-testid="v2-foto-3"/);
+  assert.match(depois, />Capa<\/span>/);
+  assert.equal(conta(depois, "v2-capa-bloqueada"), 0);
+});
+
+test("arquivos soltos na grelha chamam aoSoltarArquivos (o envio de sempre); arrastar uma foto da grelha não", () => {
+  const recebidos: File[][] = [];
+  const [ol] = achar(FotosVista({ ...base, aoSoltarArquivos: (a: File[]) => recebidos.push(a) }), (e) => e.props?.["data-testid"] === "v2-fotos-grelha");
+  const arquivo = new File([new Uint8Array([1])], "f.png", { type: "image/png" });
+  const evento = (files: File[]) => ({ preventDefault: () => {}, dataTransfer: { files, types: files.length ? ["Files"] : ["application/x-vn-foto"], getData: () => "" } });
+  (ol.props.onDragOver as (e: unknown) => void)(evento([arquivo]));
+  (ol.props.onDrop as (e: unknown) => void)(evento([arquivo]));
+  (ol.props.onDrop as (e: unknown) => void)(evento([]));
+  assert.deepEqual(recebidos.map((a) => a.map((f) => f.name)), [["f.png"]]);
+});

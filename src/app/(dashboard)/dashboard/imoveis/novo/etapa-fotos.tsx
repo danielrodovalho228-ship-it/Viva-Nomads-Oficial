@@ -106,17 +106,20 @@ export function EtapaFotos({
   const aviso = avisoDaContagem(passoFotos, photos.length + enviadas, MIN_PHOTOS);
   const pendentes = photos.filter((x) => conteudoPendente(x.conteudo));
   // Avisos de qualidade (repetida, escura…) e a foto clareada: ajuda, não trava — grupo próprio, aberto quando existe.
-  const comAviso = photos.filter((x) => (x.avisos?.length ?? 0) > 0 || (x.melhorada && envio.temOriginal(x.id)));
+  // E133: a foto que o dono confirmou "é do imóvel" diz isso aqui também (o aviso vermelho já saiu de junto da grelha).
+  const confirmada = (x: PhotoItem) => !!(x.conteudo?.naoImovel && x.conteudo.confirmadaEm);
+  const comAviso = photos.filter((x) => (x.avisos?.length ?? 0) > 0 || (x.melhorada && envio.temOriginal(x.id)) || confirmada(x));
   return (
     <div data-testid="etapa-fotos">
       <FotosVista
-        fotos={photos}
+        fotos={photos.map((x) => ({ id: x.id, url: x.url, naoImovel: conteudoPendente(x.conteudo) }))}
         concluidasNoEnvio={enviadas}
         erro={envio.erro ?? erroFotos ?? null}
         selecionada={foto ? foto.id : null}
         aoSelecionar={setSelecionada}
         aoAdicionar={() => inputRef.current?.click()}
         aoMover={envio.mover}
+        aoSoltarArquivos={(a) => void envio.enviar(a)}
         textoBotao={envio.textoBotao}
         ocupado={envio.enviando}
         acoes={
@@ -205,6 +208,11 @@ export function EtapaFotos({
                                   </span>
                                 </p>
                               ))}
+                              {confirmada(x) && (
+                                <p className="text-muted" data-testid="foto-conteudo-confirmada">
+                                  Você confirmou que esta foto é do imóvel.
+                                </p>
+                              )}
                               {x.melhorada && envio.temOriginal(x.id) && (
                                 <button type="button" onClick={() => void envio.usarOriginal(x.id)} className="min-h-11 font-medium text-forest underline" data-testid="foto-usar-original">
                                   Clareamos um pouco esta foto. Usar original
@@ -262,7 +270,8 @@ export function EtapaFotos({
           {
             id: "video",
             titulo: FOTOS.grupos.video,
-            aberto: abrirVideo,
+            // E133 (c) / W-1: o vídeo sinalizado trava o "Continuar" — o grupo abre sozinho para o aviso ficar à vista.
+            aberto: abrirVideo || conteudoPendente(videoConteudo),
             conteudo: (
               // 65-B: o vídeo nunca bloqueia avançar.
               <section id={ANCORA_VIDEO_ASSISTENTE} className="pb-4" data-testid="bloco-video">

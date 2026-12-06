@@ -10,6 +10,8 @@ import { FOTOS_TESTE_MINIMO, abrirCadastroNovo, noPasso } from "../fixtures/cada
       não o print.
    3. Confirmado o print ("é do imóvel"), a trava sai: a prévia segue com foto (pode mostrar qualquer uma).
   Só no laboratório (a conferência do print usa a medida local de tela, como na t468).
+  MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): a principal é a capa, a 1.ª casa da grelha
+  (v2-foto-1); a contagem é o contador do protótipo ("N de 8 mínimas"); "Você confirmou…" mora no grupo "Avisos das fotos".
 */
 const PRINT = "docs/capturas/e44/exportar-1280.png";
 const senha = novaSenha();
@@ -64,9 +66,9 @@ test.describe("T536 — E164: a prévia não usa a foto sinalizada sem confirma�
     await enviar(p, PRINT);
     await expect(p.getByTestId("aviso-foto-nao-imovel")).toBeVisible({ timeout: 60_000 });
     await enviar(p, FOTOS_TESTE_MINIMO);
-    await expect(p.getByText(/^9\/40 fotos/)).toBeVisible({ timeout: 60_000 });
+    await expect(p.getByTestId("v2-fotos-contador")).toHaveText("9 de 8 mínimas", { timeout: 60_000 });
     const sinalizada = await srcSinalizada(p);
-    const principal = await p.getByTestId("foto-principal").locator("img").first().getAttribute("src");
+    const principal = await p.getByTestId("v2-foto-1").locator("img").first().getAttribute("src");
     expect(principal).not.toBe(sinalizada);
     await expect.poll(() => srcPrevia(p), { timeout: 10_000 }).toBe(principal);
     await p.screenshot({ path: "tests/laboratorio/saida/t536-principal-do-imovel-1280.png" });

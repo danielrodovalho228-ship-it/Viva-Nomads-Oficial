@@ -10,6 +10,10 @@ import { FOTOS_TESTE_MINIMO, abrirCadastroNovo, noPasso } from "../fixtures/cada
    2. Um print enviado PRIMEIRO (sozinho na posição 1) não fica como principal quando chegam as 8 fotos do imóvel, não
       oferece "Usar como foto principal" e trava o passo; removido (a troca), o passo libera sem confirmação e avança.
   A 390 e 1280 px. Só no laboratório (a conferência do print usa a medida local de tela, como na t468).
+  MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): a contagem é o contador do protótipo ("7 de 8
+  mínimas"); o que falta para publicar diz-se no "Para publicar, falta:" da moldura (a frase "Falta 1 foto" não se
+  repete no passo); a capa é a 1.ª casa da grelha (v2-foto-1, selo "Capa"); a foto sinalizada leva data-nao-imovel="1";
+  "Usar como capa" só aparece depois de tocar na foto, e nunca na sinalizada.
 */
 const SAIDA = "tests/laboratorio/saida";
 const PRINT = "docs/capturas/e44/exportar-1280.png";
@@ -46,12 +50,12 @@ test.describe("T523 — E133: 7 trava, 8 libera; print não vira principal e a t
       await p.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
       await abrirPassoFotos(p);
       await enviar(p, FOTOS_TESTE_MINIMO.slice(0, 7));
-      await expect(p.getByText(/^7\/40 fotos/)).toBeVisible({ timeout: 60_000 });
-      await expect(p.getByTestId("fotos-trava")).toHaveAttribute("data-trava", "faltam");
-      await expect(p.getByTestId("fotos-trava")).toContainText(/Faltam? 1 foto para publicar/);
+      await expect(p.getByTestId("v2-fotos-contador")).toHaveText("7 de 8 mínimas", { timeout: 60_000 });
+      await expect(p.getByTestId("v2-para-publicar-falta")).toContainText("Pelo menos 8 fotos (tem 7)");
+      await expect(p.getByTestId("fotos-trava")).toHaveCount(0);
       await expect(continuar(p)).toBeEnabled();
       await enviar(p, FOTOS_TESTE_MINIMO[7]);
-      await expect(p.getByText(/^8\/40 fotos/)).toBeVisible({ timeout: 60_000 });
+      await expect(p.getByTestId("v2-fotos-contador")).toHaveText("8 de 8 mínimas", { timeout: 60_000 });
       await expect(p.getByTestId("fotos-trava")).toHaveCount(0);
       await expect(continuar(p)).toBeEnabled();
       await continuar(p).click();
@@ -66,20 +70,22 @@ test.describe("T523 — E133: 7 trava, 8 libera; print não vira principal e a t
       await enviar(p, PRINT);
       await expect(p.getByTestId("aviso-foto-nao-imovel")).toBeVisible({ timeout: 60_000 });
       await enviar(p, FOTOS_TESTE_MINIMO);
-      await expect(p.getByText(/^9\/40 fotos/)).toBeVisible({ timeout: 60_000 });
-      // A principal é uma foto do imóvel; o print não oferece a estrela.
-      await expect(p.getByTestId("foto-principal").locator('[data-nao-imovel="1"]')).toHaveCount(0);
-      await expect(p.getByTestId("selo-foto-principal")).toBeVisible();
-      await expect(p.getByTestId("selo-principal-bloqueada")).toHaveCount(0);
+      await expect(p.getByTestId("v2-fotos-contador")).toHaveText("9 de 8 mínimas", { timeout: 60_000 });
+      // A capa é uma foto do imóvel; o print não oferece "Usar como capa".
+      await expect(p.getByTestId("v2-foto-1")).not.toHaveAttribute("data-nao-imovel", "1");
+      await expect(p.getByTestId("v2-foto-1")).toContainText("Capa");
       const sinalizada = p.locator('[data-nao-imovel="1"]');
       await expect(sinalizada).toHaveCount(1);
-      await expect(p.getByTestId("foto-miniatura").filter({ has: sinalizada }).getByRole("button", { name: "Usar como foto principal" })).toHaveCount(0);
+      await sinalizada.locator('[data-testid^="v2-foto-tocar-"]').click();
+      await expect(p.getByTestId("foto-acoes")).toBeVisible();
+      await expect(p.getByTestId("foto-usar-como-capa")).toHaveCount(0);
+      await p.getByTestId("foto-fechar").click();
       await expect(p.getByTestId("fotos-trava")).toHaveAttribute("data-trava", "sinalizadas");
       await expect(continuar(p)).toBeDisabled();
       await p.screenshot({ path: `${SAIDA}/t523-print-primeiro-${w}.png`, fullPage: true });
       // A troca: remover o print, sem confirmar nada.
       await p.getByTestId("foto-nao-imovel-remover").click();
-      await expect(p.getByText(/^8\/40 fotos/)).toBeVisible({ timeout: 30_000 });
+      await expect(p.getByTestId("v2-fotos-contador")).toHaveText("8 de 8 mínimas", { timeout: 30_000 });
       await expect(sinalizada).toHaveCount(0);
       await expect(continuar(p)).toBeEnabled();
       await continuar(p).click();
