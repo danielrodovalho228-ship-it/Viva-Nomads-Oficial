@@ -6,7 +6,7 @@ import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, adm, apagarContas, criarConta
 
 /**
  * T45 — REGRA DAS 8 FOTOS (laboratório, ordem 225d0648). Anúncio só publica com 8 fotos, por TRÊS caminhos:
- *  1. Editor (tela): com 7 fotos o "Publicar" fica travado e a lista diz "Mais 1 foto (mínimo de 8)".
+ *  1. Editor (tela): com 7 fotos o "Publicar" fica travado e a lista diz "Mais 1 foto (mínimo 8)".
  *  2. Banco, pelo próprio dono (API com a sessão dele, passando pela RLS): o gatilho recusa status "active".
  *  3. Banco, com a chave de serviço (nenhum código futuro consegue furar): mesma recusa.
  * Com a 8ª foto os três caminhos publicam. E a IA "Preencher com IA" é incremental: só libera com as 8 fotos

@@ -1,7 +1,7 @@
 /*
   E1328 (Cadastro v2, etapa D, Passo 2 — sexta volta da Pista 3): a lista "Para publicar, falta:" do Passo 2 diz as fotos
-  no formato decidido pelo coordenador, "Mais N fotos (mínimo de 8)" — o mesmo do "Mais 60 caracteres na descrição
-  (mínimo de 60)" das capturas —, e não "Pelo menos 8 fotos (tem N)". A partir do Passo 10 (decisão de 06/12) a frase vem
+  com a frase exata das capturas aprovadas do protótipo, "Mais N fotos (mínimo 8)" (sem o "de"; decisão do Gerente:
+  mandam as capturas), e não "Pelo menos 8 fotos (tem N)". A partir do Passo 10 (decisão de 06/12) a frase vem
   da própria pendência (fraseFotos / fraseDaPendencia), a mesma no cartão, nas etapas e na Revisão; a trava prende-a.
   Roda: node --test src/lib/anuncio/e1328-fotos-mais-n.test.ts
 */
@@ -31,16 +31,16 @@ const TESTE_DDF86C66: LinhaAnuncio = {
 
 const completo = (): FatosAnuncio => fatosDaLinha(TESTE_DDF86C66, 8, "approved");
 
-test("o formato decidido: 'Mais N fotos (mínimo de 8)', no singular com 1", () => {
+test("o formato decidido: 'Mais N fotos (mínimo 8)', no singular com 1", () => {
   assert.equal(MIN_FOTOS, 8);
-  assert.equal(fraseFotos(0), "Mais 8 fotos (mínimo de 8)");
-  assert.equal(fraseFotos(3), "Mais 5 fotos (mínimo de 8)");
-  assert.equal(fraseFotos(7), "Mais 1 foto (mínimo de 8)");
+  assert.equal(fraseFotos(0), "Mais 8 fotos (mínimo 8)");
+  assert.equal(fraseFotos(3), "Mais 5 fotos (mínimo 8)");
+  assert.equal(fraseFotos(7), "Mais 1 foto (mínimo 8)");
 });
 
 test("a lista do Passo 2 diz as fotos no formato decidido, e nada no formato antigo", () => {
   const passo2 = pendenciasParaPublicar(prontidaoAnuncio({ ...completo(), fotos: 3 })).etapas[1].faltam;
-  assert.deepEqual(passo2, ["Mais 5 fotos (mínimo de 8)"]);
+  assert.deepEqual(passo2, ["Mais 5 fotos (mínimo 8)"]);
   const todas = pendenciasParaPublicar(prontidaoAnuncio({ ...completo(), fotos: 3, descricao: "curta" })).etapas.flatMap((e) => e.faltam);
   assert.ok(!todas.some((t) => /Pelo menos 8 fotos|\(tem \d+\)/.test(t)), JSON.stringify(todas));
   assert.deepEqual(pendenciasParaPublicar(prontidaoAnuncio({ ...completo(), fotos: 8 })).etapas[1].faltam, []);
