@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { esperarSemEsqueleto } from "../fixtures/esqueleto";
 import { TITULO_PASSO, doTipoAoEndereco, naParteComodidades, noPasso } from "../fixtures/cadastro";
-import { ESSENCIAIS_TRABALHO } from "../../../src/lib/anuncio/sugestoes-cadastro";
+import { ESSENCIAIS_TRABALHO, OPCIONAIS_TRABALHO } from "../../../src/lib/anuncio/sugestoes-cadastro";
 
 /**
  * T-RASC — RASCUNHO: SALVAMENTO E RETOMADA DE VERDADE (@criticos)
@@ -207,6 +207,13 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
       await caixa.check();
       await expect(caixa).toBeChecked();
     }
+    // T8b (quinta volta da Pista 3, ORDEM-DUET-2046): só os 4 essenciais deixavam passar quem perde tudo e liga só os 4,
+    // e quem liga todos os itens de trabalho. Por isso marca também o PRIMEIRO opcional e deixa o SEGUNDO livre.
+    const [opcionalMarcado, opcionalLivre] = OPCIONAIS_TRABALHO;
+    const caixaOpcional = page.getByTestId(`v2-extra-${opcionalMarcado.chave}`).getByRole("checkbox");
+    await caixaOpcional.check();
+    await expect(caixaOpcional).toBeChecked();
+    await expect(page.getByTestId(`v2-extra-${opcionalLivre.chave}`).getByRole("checkbox")).not.toBeChecked();
     await naParteComodidades(page, 1);
     // Volta ao Endereço ("Voltar para o passo anterior", 2×) e deixa salvar: o rascunho fica no Endereço.
     await voltar.click();
@@ -239,6 +246,9 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await trabalhoRetomado.locator(":scope > summary").click();
     await expect(trabalhoRetomado).toHaveAttribute("open", "");
     for (const { chave } of ESSENCIAIS_TRABALHO) await expect(page.getByTestId(`v2-extra-${chave}`).getByRole("checkbox"), chave).toBeChecked({ timeout: 20_000 });
+    // T8b: o primeiro opcional volta marcado e o segundo, desmarcado (nem perdido, nem ligado sozinho).
+    await expect(page.getByTestId(`v2-extra-${opcionalMarcado.chave}`).getByRole("checkbox"), opcionalMarcado.chave).toBeChecked();
+    await expect(page.getByTestId(`v2-extra-${opcionalLivre.chave}`).getByRole("checkbox"), opcionalLivre.chave).not.toBeChecked();
   });
 
   test.afterAll(async ({ browser }, testInfo) => {

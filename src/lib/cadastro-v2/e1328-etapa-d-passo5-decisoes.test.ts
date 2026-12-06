@@ -454,6 +454,169 @@ test("E4f: os espalhamentos no gravar e no atualizar do anúncio são exatamente
   ]);
 });
 
+// E4f3 (quinta volta da Pista 3, ORDEM-DUET-2046): o ajudante com o nome da coluna aos pedaços, aplicado numa gravação À
+// PARTE no criar do anúncio (`await supabase.from("properties").update(ajudante(...))`), não é espalhamento e passava
+// o E4f. Cura: LISTA FECHADA de tudo o que no criar e no atualizar do anúncio toca no banco — cada linha que grava
+// (.insert/.update/.upsert/.delete/.rpc) e cada linha que usa ou entrega um cliente do banco (o do dono, `supabase`,
+// e o da chave de serviço, `admin`/`adm`/createAdminClient). Uma gravação nova, mesmo sem nomear a coluna, é uma linha
+// a mais e falha. (O gatilho do banco já reescreve a etiqueta nas gravações do dono; o alcance real é a chave de serviço.)
+/** As linhas (sem comentários, aparadas) de uma função de actions.ts que gravam no banco ou usam um cliente dele. */
+function escritasAoBanco(fn: string): string[] {
+  const acoes = ler("src/lib/data/actions.ts");
+  const i = acoes.indexOf(`export async function ${fn}(`);
+  assert.ok(i > 0, `${fn} achada`);
+  const corpo = acoes.slice(i, acoes.indexOf("\nexport ", i + 10));
+  const toca = /\.(insert|update|upsert|delete|rpc)\s*\(|\b(supabase|adm|admin|createClient|createAdminClient)\b/;
+  return corpo.split("\n").map((l) => l.trim()).filter((l) => l && toca.test(l));
+}
+
+test("E4f3: as escritas ao banco no criar do anúncio são exatamente as de hoje (lista fechada, 33 linhas)", () => {
+  assert.deepEqual(escritasAoBanco("createProperty"), [
+    "const supabase = await createClient();",
+    "if (!supabase) return { ok: true, demo: true };",
+    "} = await supabase.auth.getUser();",
+    "const { data: perfil, error: ePerfil } = await supabase.from(\"profiles\").select(\"full_name, phone\").eq(\"id\", user.id).maybeSingle();",
+    "const fechada = await cidadeFechada(supabase, user.id, input.city);",
+    "const qualificacao = await qualificacaoDoImovel(supabase, user.id, null);",
+    "const { data, error } = await supabase",
+    ".insert({",
+    "await registrarIntencaoDeAnunciar(supabase, user.id);",
+    "await supabase",
+    ".update({",
+    "await gravarPrivacidade(supabase, user.id, data.id as string, input);",
+    "await gravarChegadaEPedido(supabase, user.id, data.id as string, input);",
+    "await gravarFichaDentro(supabase, user.id, data.id as string, input.fichaDentro);",
+    "if (regras) await supabase.from(\"properties\").update({ pets_regras: regras }).eq(\"id\", data.id).eq(\"owner_id\", user.id);",
+    "await supabase",
+    ".update({ regras_casa: regras, ...(fumante !== undefined ? { smoking_allowed: fumante } : {}) })",
+    "await supabase.from(\"property_amenities\").insert(",
+    "const admin = createAdminClient();",
+    "await gravarProximidades(supabase, data.id, await proximidadesParaGravar(admin, data.id, input.proximities ?? [], input.enderecoProximidades), admin, input.enderecoProximidades?.cep);",
+    "const { error } = await supabase.from(\"property_photos\").insert(",
+    "else await ligarHashesAoImovel(createAdminClient(), data.id, persistableUrls);",
+    "await supabase.from(\"property_workspaces\").insert(",
+    "await supabase",
+    ".update({ property_id: data.id })",
+    "await gravarChacara(supabase, user.id, data.id as string, input);",
+    "const adm = createAdminClient();",
+    "if (adm) await salvarDeclaracoesConforto(adm, data.id as string, user.id, confortoNovo);",
+    "const falta = await faltaParaPublicar(supabase, user.id, data.id as string);",
+    "const semAceite = await exigirAceiteIa(supabase, data.id as string, input.aceiteIa, user.id);",
+    "const { error: stErr } = await supabase",
+    ".update({ status: input.asDraft ? \"draft\" : \"active\" })",
+    "await gravarNegociacao(supabase, user.id, data.id, input);",
+  ]);
+});
+
+test("E4f3: as escritas ao banco no atualizar do anúncio são exatamente as de hoje (lista fechada, 39 linhas)", () => {
+  assert.deepEqual(escritasAoBanco("updateProperty"), [
+    "const supabase = await createClient();",
+    "if (!supabase) return { ok: true, demo: true };",
+    "} = await supabase.auth.getUser();",
+    "const { data: nv } = await supabase.from(\"imovel_nivel\").select(\"nivel\").eq(\"property_id\", id).maybeSingle();",
+    "const { data: perfil, error: ePerfil } = await supabase.from(\"profiles\").select(\"full_name, phone\").eq(\"id\", user.id).maybeSingle();",
+    "const q = await qualificacaoDoImovel(supabase, user.id, id);",
+    "const { data: antes, error: erroAntes } = await supabase.from(\"properties\").select(\"status, owner_id, video_url\").eq(\"id\", id).maybeSingle();",
+    "await sincronizarFotos(supabase, id, user.id, input.photoUrls ?? []);",
+    "const { error } = await supabase",
+    ".update({",
+    "await supabase",
+    ".update({",
+    "await gravarPrivacidade(supabase, user.id, id, input);",
+    "await gravarChegadaEPedido(supabase, user.id, id, input);",
+    "await gravarFichaDentro(supabase, user.id, id, input.fichaDentro);",
+    "await supabase.from(\"properties\").update({ pets_regras: regras }).eq(\"id\", id).eq(\"owner_id\", user.id);",
+    "await supabase.from(\"properties\").update({ limpeza_estadia: pacote }).eq(\"id\", id).eq(\"owner_id\", user.id);",
+    "await supabase",
+    ".update({ regras_casa: regras, ...(fumante !== undefined ? { smoking_allowed: fumante } : {}) })",
+    "const { data: det, error: erroDet } = await supabase.from(\"properties\").select(\"detalhes_anuncio\").eq(\"id\", id).eq(\"owner_id\", user.id).maybeSingle();",
+    "await supabase",
+    ".update({ detalhes_anuncio: normalizarDetalhes({ ...novos, ...(chacaraGravada ? { chacara: chacaraGravada } : {}), ...(pagamento ? { pagamento } : {}) }) })",
+    "await gravarChacara(supabase, user.id, id, input);",
+    "await gravarNegociacao(supabase, user.id, id, input);",
+    "await supabase.from(table).delete().eq(\"property_id\", id);",
+    "if (rows.length > 0) await supabase.from(table).insert(rows);",
+    "const admin = createAdminClient();",
+    "await gravarProximidades(supabase, id, await proximidadesParaGravar(admin, id, input.proximities ?? [], input.enderecoProximidades), admin, input.enderecoProximidades?.cep);",
+    "const adm = createAdminClient();",
+    "if (adm) await salvarDeclaracoesConforto(adm, id, user.id, confortoEditado);",
+    "const fechada = await cidadeFechada(supabase, user.id, input.city);",
+    "const leitura = antes?.status === \"draft\" ? await lerRascunhoDoDonoComErro(supabase, id) : { rascunho: null, erro: null };",
+    "const falta = await faltaParaPublicar(supabase, user.id, id);",
+    "const semAceite = await exigirAceiteIa(supabase, id, input.aceiteIa, user.id);",
+    "const cepDoRascunho = await cepDoRascunhoDoImovel(supabase, id);",
+    "const { error: pubErr } = await supabase",
+    ".update({",
+    "const adm = createAdminClient();",
+    "if (adm) await garantirCartao(adm, { tipo: \"ownercard\", usuarioId: user.id, propertyId: id }).catch(() => null);",
+  ]);
+});
+
+// E6f2 (quinta volta da Pista 3, ORDEM-DUET-2046): uma migração com um gatilho nos imóveis que liga a etiqueta por um
+// comando montado aos pedaços (EXECUTE com 'tag_' || 'home_office') não nomeia a coluna e passava o E6c/E6e — e estaria
+// vivo em produção. Cura: LISTA FECHADA dos gatilhos nos imóveis, lida por comando (CREATE [OR REPLACE] [CONSTRAINT]
+// TRIGGER nome … ON [public.]properties, em qualquer caixa, através das linhas, sem os comentários de linha): hoje 22
+// nas migrações e 17 nos aplicar-NNNN.sql. Um gatilho novo nos imóveis, diga o que disser, falha.
+/** Os gatilhos criados na tabela dos imóveis nos .sql de uma pasta, como "ficheiro: nome". */
+function gatilhosNosImoveis(pasta: string, nome: RegExp): string[] {
+  const cria = /create\s+(?:or\s+replace\s+)?(?:constraint\s+)?trigger\s+("?\w+"?)[^;]*?\bon\s+(?:"?public"?\s*\.\s*)?"?properties"?(?=[\s;])/gi;
+  const out: string[] = [];
+  for (const rel of (readdirSync(RAIZ + pasta) as string[]).filter((f) => nome.test(f)).sort()) {
+    const sql = readFileSync(`${RAIZ}${pasta}/${rel}`, "utf8").replace(/--[^\n]*/g, "");
+    for (const m of sql.matchAll(cria)) out.push(`${rel}: ${m[1].toLowerCase()}`);
+  }
+  return out;
+}
+
+test("E6f2: os gatilhos nos imóveis das migrações são exatamente os de hoje (lista fechada, 22, lidos por comando)", () => {
+  assert.deepEqual(gatilhosNosImoveis("supabase/migrations", /\.sql$/i), [
+    "0009_round11_listing_quality.sql: properties_min_photos",
+    "0056_p1_integridade_limites.sql: trg_properties_protege_campos",
+    "0057_p1_contratos_candidaturas_contato.sql: contato_imovel_titulo",
+    "0057_p1_contratos_candidaturas_contato.sql: contato_imovel_descricao",
+    "0066_coordenadas_aproximadas.sql: trg_properties_coordenada_publica",
+    "0091_autorizacao_operacao.sql: properties_exige_autorizacao",
+    "0120_portao_publicacao.sql: trg_properties_z_min_photos",
+    "0172_taxa_regra_completa.sql: properties_faixa_dono",
+    "0196_ranking_sinais.sql: properties_disponibilidade_agora",
+    "0202_local_de_trabalho.sql: trg_tempos_limpa_imovel",
+    "0203_aceite_ia_publicar.sql: trg_properties_exige_aceite_ia",
+    "0210_conforto_manutencao.sql: trg_properties_exige_conforto",
+    "0216_laudo_avaliacao.sql: trg_properties_exige_laudo",
+    "0223_pausa_anuncio.sql: trg_properties_pausa_coerente",
+    "0223_pausa_anuncio.sql: trg_properties_reativar_so_dono",
+    "0223_pausa_anuncio.sql: trg_properties_pausa_so_servidor",
+    "0234_tipo_documento_operacao.sql: properties_exige_autorizacao",
+    "0275_resumo_semanal.sql: properties_marcar_publicacao",
+    "0275_resumo_semanal.sql: properties_registrar_queda",
+    "0292_faixa_ativos_de_verdade.sql: properties_faixa_dono",
+    "0300_pausa_motivo_no_insert_e509.sql: trg_properties_pausa_coerente",
+    "0346_properties_updated_at_e614.sql: properties_updated_at",
+  ]);
+});
+
+test("E6f2: os gatilhos nos imóveis do caminho de produção (aplicar-NNNN.sql) são exatamente os de hoje (lista fechada, 17)", () => {
+  assert.deepEqual(gatilhosNosImoveis("supabase/producao", /^aplicar-.*\.sql$/i), [
+    "aplicar-0091.sql: properties_exige_autorizacao",
+    "aplicar-0120.sql: trg_properties_z_min_photos",
+    "aplicar-0172.sql: properties_faixa_dono",
+    "aplicar-0196.sql: properties_disponibilidade_agora",
+    "aplicar-0202.sql: trg_tempos_limpa_imovel",
+    "aplicar-0203.sql: trg_properties_exige_aceite_ia",
+    "aplicar-0210.sql: trg_properties_exige_conforto",
+    "aplicar-0216.sql: trg_properties_exige_laudo",
+    "aplicar-0223.sql: trg_properties_pausa_coerente",
+    "aplicar-0223.sql: trg_properties_reativar_so_dono",
+    "aplicar-0223.sql: trg_properties_pausa_so_servidor",
+    "aplicar-0234.sql: properties_exige_autorizacao",
+    "aplicar-0275.sql: properties_marcar_publicacao",
+    "aplicar-0275.sql: properties_registrar_queda",
+    "aplicar-0292.sql: properties_faixa_dono",
+    "aplicar-0300.sql: trg_properties_pausa_coerente",
+    "aplicar-0346.sql: properties_updated_at",
+  ]);
+});
+
 // ── 4. A internet: o número declarado resolve; a medição é prova opcional ───────────────────────────────────────────
 test("4: sem velocidade declarada, a lista do que falta mostra a internet; com ela, não", () => {
   const novo = { ...BASE, internetOk: false };
