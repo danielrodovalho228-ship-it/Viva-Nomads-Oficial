@@ -113,3 +113,31 @@ test("o grupo da descrição: o 'a caminho', o aviso do limite, a sugestão com 
   assert.ok(carregando.includes(TEXTO_PREPARANDO_SUGESTAO));
   assert.doesNotMatch(carregando, /sugestao-usar|velha/);
 });
+
+// ── Fugitivos da Pista 3 (#4442): o real (sem hooks: EtapaTitulo chama-se como função). ──
+const daVista = (props: Record<string, unknown>) =>
+  (EtapaTitulo as unknown as (p: Record<string, unknown>) => { props: Record<string, any> })({
+    title: "", setTitle: nada, description: "", setDescription: nada, sugeridoTitulo: false, sugeridoDescricao: false,
+    sugestaoTitulo: null, aoUsarSugestao: nada, erros: {}, bairro: "", tipo: "", quartos: "", ...props,
+  }).props;
+
+test("H11: o selo Sugerido da descrição é o da descrição — título sugerido não o põe, e o inverso", () => {
+  const soTitulo = real({ sugeridoTitulo: true, sugeridoDescricao: false });
+  const t1 = textos(soTitulo);
+  assert.equal(t1.filter((x) => x.includes("Sugerido")).length, 1);
+  assert.ok(t1.findIndex((x) => x.includes("Sugerido")) < t1.indexOf(TITULO.descricao), "o selo fica junto do título");
+  assert.equal(daVista({ sugeridoTitulo: true, sugeridoDescricao: false }).juntoDescricao, null);
+  const soDescricao = real({ sugeridoTitulo: false, sugeridoDescricao: true });
+  const t2 = textos(soDescricao);
+  assert.equal(t2.filter((x) => x.includes("Sugerido")).length, 1);
+  assert.ok(t2.findIndex((x) => x.includes("Sugerido")) > t2.indexOf(TITULO.descricao), "o selo fica junto da descrição");
+  assert.notEqual(daVista({ sugeridoTitulo: false, sugeridoDescricao: true }).juntoDescricao, null);
+});
+
+test("H15: o botão 'Editar e usar' chama a função própria de usar a sugestão, não a de escrever o título", () => {
+  const chamadas: string[] = [];
+  const v = daVista({ sugestaoTitulo: SUGESTAO, aoUsarSugestao: () => chamadas.push("usar"), setTitle: (t: string) => chamadas.push(`escrever:${t}`) });
+  v.aoUsar();
+  assert.deepEqual(chamadas, ["usar"]);
+  assert.equal(v.sugestao, SUGESTAO);
+});

@@ -102,6 +102,18 @@ export function camposParaUsarSugestao(atual: { titulo: string; descricao: strin
 }
 
 /**
+ * E613 + E1328 (Passo 7): "Editar e usar" põe no título o título sugerido, cortado no limite do campo (o desenho mostra
+ * a sugestão inteira; o campo nunca passa do limite).
+ */
+export const tituloParaUsar = (sugerido: string, limite: number) => sugerido.slice(0, limite);
+
+/**
+ * O aceite do texto gerado por IA: "Usar esta sugestão" só marca a descrição como da IA quando a sugestão veio da IA e
+ * a descrição a recebeu. O texto pronto (modelo fixo) não é IA e não pede o aceite.
+ */
+export const descricaoFicaDaIa = (origem: string | null, recebeuDescricao: boolean) => origem === "ia" && recebeuDescricao;
+
+/**
  * E618: tempo máximo do pedido à IA. Passado, entra o texto pronto (modelo fixo) — a sugestão nunca fica "a caminho"
  * para sempre.
  */

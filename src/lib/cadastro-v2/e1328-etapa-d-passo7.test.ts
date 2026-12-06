@@ -58,7 +58,7 @@ test("a Sugestão de título: pronta e diferente do campo; 'Editar e usar' põe-
   assert.match(conteudo(), /sugestaoTitulo=\{estadoSugestao !== "carregando" && sugestaoTexto && sugestaoTexto\.titulo\.slice\(0, TITULO\.maxTitulo\) !== title \? sugestaoTexto\.titulo : null\}/);
   assert.match(conteudo(), /aoUsarSugestao=\{\(\) => usarSugestao\("titulo"\)\}/);
   const usar = PAGINA.slice(PAGINA.indexOf("function usarSugestao"), PAGINA.indexOf("function usarSugestao") + 600);
-  assert.match(usar, /if \(qual === "titulo"\) \{\s*setTitle\(sugestaoTexto\.titulo\.slice\(0, TITULO\.maxTitulo\)\);\s*return;\s*\}/);
+  assert.match(usar, /if \(qual === "titulo"\) \{\s*setTitle\(tituloParaUsar\(sugestaoTexto\.titulo, TITULO\.maxTitulo\)\);\s*return;\s*\}/);
   assert.match(TELA, /sugestao=\{p\.sugestaoTitulo\}/);
 });
 
@@ -100,4 +100,32 @@ test("DECISÃO do Gerente (#4442): o erro do Passo 7 segue a captura — sem a c
   // O "Continuar" recusado leva o olho ao campo com erro (nunca um clique mudo), no Passo 7.
   assert.match(PAGINA, /const alvo = step === ETAPA\.descricao \? null : errosDoResumo\(e\)\.length > 0 \? "passo-erros" : "janela-curta";/);
   assert.match(PAGINA, /alvo \? `\[data-testid="\$\{alvo\}"\]` : '\[aria-invalid="true"\]'/);
+});
+
+// ── Fugitivos da Pista 3 (#4442): cada mutante troca uma linha e passava. ──
+test("H8: só a sugestão da IA marca a descrição como gerada por IA (pede o aceite); a do modelo fixo, não", async () => {
+  const { descricaoFicaDaIa } = await import("../anuncio/texto-sugerido.ts");
+  assert.equal(descricaoFicaDaIa("modelo", true), false, "o texto pronto não é IA");
+  assert.equal(descricaoFicaDaIa("ia", true), true);
+  assert.equal(descricaoFicaDaIa("ia", false), false, "a descrição não recebeu a sugestão");
+  assert.equal(descricaoFicaDaIa("carregando", true), false);
+  const i = PAGINA.indexOf("function usarSugestao");
+  const usar = PAGINA.slice(i, PAGINA.indexOf("\n  }\n", i));
+  assert.match(usar, /if \(descricaoFicaDaIa\(estadoSugestao, recebe\.descricao\)\) setDescricaoGeradaPorIa\(true\);/);
+  assert.equal((usar.match(/setDescricaoGeradaPorIa\(/g) ?? []).length, 1);
+});
+
+test("H11 e H15: o Sugerido de cada campo é o seu; 'Editar e usar' chama usarSugestao('titulo')", () => {
+  assert.match(conteudo(), /sugeridoTitulo=\{sugerido\("titulo"\)\}\s+sugeridoDescricao=\{sugerido\("descricao"\)\}/);
+  assert.match(conteudo(), /aoUsarSugestao=\{\(\) => usarSugestao\("titulo"\)\}/);
+  assert.doesNotMatch(conteudo(), /aoUsarSugestao=\{\(\) => setTitle/);
+});
+
+test("H17: uma sugestão maior que o limite entra cortada — com o limite + 10, fica exatamente o limite", async () => {
+  const { tituloParaUsar } = await import("../anuncio/texto-sugerido.ts");
+  const { TITULO } = await import("../prototipos/cadastro/textos.ts");
+  const longo = "x".repeat(TITULO.maxTitulo + 10);
+  assert.equal(tituloParaUsar(longo, TITULO.maxTitulo), "x".repeat(TITULO.maxTitulo));
+  assert.equal(tituloParaUsar(longo, TITULO.maxTitulo).length, TITULO.maxTitulo);
+  assert.equal(tituloParaUsar("curto", TITULO.maxTitulo), "curto");
 });

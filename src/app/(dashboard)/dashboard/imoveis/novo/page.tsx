@@ -45,7 +45,7 @@ import { listarSugestoesFotos } from "@/lib/data/deteccao-actions";
 import { CamposChacara, type ValorChacara } from "@/components/anuncio/campos-chacara";
 import { ehChacara, faltaChacara, normalizarChacara } from "@/lib/anuncio/chacara";
 import { temInternet, tipoInternetDoAnuncio } from "@/lib/anuncio/internet-imovel";
-import { TEMPO_MAX_SUGESTAO_MS, camposParaUsarSugestao, textoDoModelo } from "@/lib/anuncio/texto-sugerido";
+import { TEMPO_MAX_SUGESTAO_MS, camposParaUsarSugestao, descricaoFicaDaIa, textoDoModelo, tituloParaUsar } from "@/lib/anuncio/texto-sugerido";
 import { ITENS_CONFORTO, VERSAO_CONFORTO } from "@/config/conforto-minimo";
 import { useConfortoSalvo } from "@/components/conforto/use-conforto-salvo";
 import { confirmarConforto } from "@/lib/data/conforto-actions";
@@ -774,13 +774,13 @@ export default function NewPropertyPage() {
   function usarSugestao(qual: "titulo" | "descricao") {
     if (!sugestaoTexto) return;
     if (qual === "titulo") {
-      setTitle(sugestaoTexto.titulo.slice(0, TITULO.maxTitulo));
+      setTitle(tituloParaUsar(sugestaoTexto.titulo, TITULO.maxTitulo));
       return;
     }
     const recebe = camposParaUsarSugestao(textoAtual.current);
     if (recebe.descricao) setDescription(sugestaoTexto.descricao);
     // A sugestão da IA conta para o aceite do texto gerado por IA (o modelo fixo não é IA).
-    if (estadoSugestao === "ia" && recebe.descricao) setDescricaoGeradaPorIa(true);
+    if (descricaoFicaDaIa(estadoSugestao, recebe.descricao)) setDescricaoGeradaPorIa(true);
   }
   useEffect(() => {
     // Como no protótipo, sem tipo não há Sugestão (o "vazio" das capturas); o efeito volta a correr quando o tipo chega.
