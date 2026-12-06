@@ -3,8 +3,9 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
 
 /*
   T646 — conformidade do assistente de cadastro com os mockups cadastro-imovel-01..10 (29/10): o título do passo fica
-  sempre na mesma altura. O estado do rascunho ("Salvando…" / "Salvo às …") mora na linha do selo "Anunciar imóvel",
-  e não numa linha própria que nascia no 1º salvamento e empurrava o passo inteiro para baixo no meio da digitação.
+  sempre na mesma altura. O estado do rascunho ("Salvando…" / "Guardado há N s") mora no rodapé fixo (E1328, etapa C;
+  antes, na linha do selo "Anunciar imóvel"), e não numa linha que nascia no 1º salvamento e empurrava o passo inteiro
+  para baixo no meio da digitação.
   A 1280 e 390 px: o título não se move ao salvar, e fica na mesma altura do 1º ao 7º passo.
 */
 const SAIDA = "tests/laboratorio/saida";
@@ -43,18 +44,14 @@ test.describe("T646 — cadastro: o título do passo não pula ao salvar", { tag
       const antes = await topoTitulo(p);
       await p.getByTestId("cadastro-descricao").fill(`Apartamento mobiliado, pronto para morar, perto do centro (${sufixo}).`);
       const estado = p.getByTestId("estado-salvamento");
-      await expect(estado).toHaveText(/Salvo/, { timeout: 20_000 });
+      await expect(estado).toHaveText(/^Guardado há/, { timeout: 20_000 });
       const depois = await topoTitulo(p);
-      // O estado mora na linha do selo, à direita (não acima dele).
-      const mesmaLinha = await p.evaluate(() => {
-        const a = document.querySelector("[data-testid=cadastro-modo]")!.getBoundingClientRect();
-        const b = document.querySelector("[data-testid=estado-salvamento]")!.getBoundingClientRect();
-        return Math.abs(a.top + a.height / 2 - (b.top + b.height / 2)) <= 2 && b.left > a.right;
-      });
+      // E1328 (etapa C), mudança declarada: o estado mora no rodapé fixo (fora do fluxo da página), não acima do título.
+      const mesmaLinha = await p.evaluate(() => !!document.querySelector("[data-testid=assistente-rodape] [data-testid=estado-salvamento]"));
       console.log(`t646|${largura}|${JSON.stringify({ noPasso1, antes, depois, mesmaLinha })}`);
       expect(depois, "o título não se move ao salvar").toBe(antes);
       expect(antes, "mesma altura no passo 1 e no 7").toBe(noPasso1);
-      expect(mesmaLinha, "'Salvo' na linha do selo").toBe(true);
+      expect(mesmaLinha, "'Guardado' no rodapé").toBe(true);
       await p.screenshot({ path: `${SAIDA}/t646-descricao-${largura}.png` });
       await p.context().close();
     });

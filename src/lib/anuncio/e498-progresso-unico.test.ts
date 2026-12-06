@@ -55,11 +55,15 @@ test("qualificação do rascunho: lida das declarações gravadas no draft_data,
   assert.equal(qualificacaoDoRascunho({ propertyType: "casa", furnished: false, declaracoesPasso10: { iptuOk: true, habitavel: true } }, base), false);
 });
 
-test("o assistente mostra na barra (todos os passos) o MESMO pct da prontidão, não a posição do passo", () => {
+// E1328 (Cadastro v2, etapa C), mudança declarada: na moldura nova a barra do rodapé é o PASSO (N de 10, como nas
+// capturas aprovadas) e o "N% pronto" sai do assistente; as pendências de publicar ficam marcadas a âmbar na barra do
+// topo e ditas em "Para publicar, falta:". O pct da prontidão segue no Início, em Meus imóveis e na Qualificação.
+test("E1328: a barra do assistente é o passo (N de 10); o pct da prontidão segue na Qualificação", () => {
   const p = ler("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx");
-  const rodape = p.slice(p.indexOf("<RodapeAssistente"), p.indexOf("/>", p.indexOf("primario={")) + 2);
-  assert.match(rodape, /pct=\{prontidao\.pct\}/);
-  assert.match(rodape, /detalhe=\{textoPronto\(prontidao\)\}/);
+  const rodape = ler("src/components/cadastro-v2/rodape-cadastro.tsx");
+  assert.match(rodape, /LARGURA_PROGRESSO\[p\.n\]/);
+  assert.match(p, /<RodapeCadastro\s+n=\{pos \+ 1\}/);
+  assert.match(p, /progressoRascunho=\{prontidao\.pct\}/);
 });
 
 test("Início e Meus imóveis contam a qualificação do rascunho (mesmos itens do assistente)", () => {

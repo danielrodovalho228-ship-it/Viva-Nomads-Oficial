@@ -86,7 +86,7 @@ test.describe("T328 — enviar documento sem trava silenciosa (L1-1)", () => {
     p.on("filechooser", () => (abriu = true));
     await botao.click();
     // E104: o número mora no Passo 3 — o toque leva até lá, com o foco e a marca no campo.
-    await expect(p.getByTestId("passo-texto")).toHaveText("Passo 3 de 10", { timeout: 15_000 });
+    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^3 de 10 · /, { timeout: 15_000 });
     const numero = p.getByTestId("cadastro-numero");
     await expect(numero).toBeFocused();
     await expect(numero).toHaveAttribute("aria-invalid", "true");

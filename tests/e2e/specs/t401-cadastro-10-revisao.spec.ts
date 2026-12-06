@@ -93,7 +93,7 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
   for (const w of [1280, 390]) {
     test(`1. a ${w} px: a revisão do desenho`, async ({ browser }) => {
       const p = await abrir(w, browser);
-      await expect(p.getByTestId("passo-texto")).toHaveText("Passo 10 de 10");
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^10 de 10 · /);
       await expect(p.locator("h1")).toHaveCount(1);
       await expect(p.locator("h1")).toHaveText("Revise e publique");
       const lista = p.getByTestId("lista-conferencia");
