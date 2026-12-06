@@ -1,11 +1,12 @@
 "use client";
 
-import { Check, MapPin, Plus, X } from "lucide-react";
+import { useState } from "react";
+import { Check, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { MINIMO_FOTOS, TIPOS_ENSAIO, type Estado } from "@/lib/prototipos/cadastro/fixtures";
-import { DETALHES, ENDERECO, ESTADO_IDENTIDADE, FOTOS, TEXTO_IDENTIDADE } from "@/lib/prototipos/cadastro/textos";
-import { PARES_EXEMPLO } from "@/lib/fotos/guia";
+import { TIPOS_ENSAIO, type Estado } from "@/lib/prototipos/cadastro/fixtures";
+import { DETALHES, ENDERECO, ESTADO_IDENTIDADE, TEXTO_IDENTIDADE } from "@/lib/prototipos/cadastro/textos";
 import { CampoTexto, Contador, ErroCampo } from "./campos";
+import { FotosVista } from "./etapa-fotos";
 import { useRascunhoVivo } from "./rascunho-vivo";
 
 type Props = { estado: Estado; erro: string | null };
@@ -48,51 +49,19 @@ export function EtapaTipo({ erro }: Props) {
   );
 }
 
-/** Passo 2 — Fotos: grelha com ordem por arrastar e a capa em destaque, o contador e o par de exemplo do acervo. */
+/** Passo 2 — Fotos: a grelha com a capa em destaque, o contador e o par de exemplo — a vista partilhada com o real. */
 export function EtapaFotos({ erro }: Props) {
   const { r } = useRascunhoVivo();
-  const par = PARES_EXEMPLO[0];
+  const [selecionada, setSelecionada] = useState<string | null>(null);
   return (
-    <div>
-      <p className={cn("text-sm font-semibold", r.fotos.length >= MINIMO_FOTOS ? "text-forest" : "text-ink")} data-testid="v2-fotos-contador">
-        {FOTOS.contador(r.fotos.length, MINIMO_FOTOS)}
-      </p>
-      <ol className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {r.fotos.map((f, i) => (
-          <li key={f} className={cn("relative overflow-hidden rounded-lg bg-surface-3", i === 0 ? "col-span-2 row-span-2 aspect-[4/3]" : "aspect-[4/3]")} draggable>
-            {/* eslint-disable-next-line @next/next/no-img-element -- foto do acervo da casa */}
-            <img src={f} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" />
-            <span className="absolute left-2 top-2 rounded-full bg-white px-2 py-1 text-xs font-semibold text-ink">{i === 0 ? FOTOS.capa : i + 1}</span>
-          </li>
-        ))}
-        <li className={cn("aspect-[4/3]", r.fotos.length === 0 && "col-span-2 row-span-2")}>
-          <button type="button" className={cn("flex h-full w-full flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-white text-sm font-semibold text-ink active:bg-surface-3", erro ? "border-red-700" : "border-ink")} data-testid="v2-fotos-adicionar">
-            <Plus className="h-5 w-5" aria-hidden /> {FOTOS.adicionar}
-          </button>
-        </li>
-      </ol>
-      {erro && <ErroCampo id="fotos-erro">{erro}</ErroCampo>}
-      <section className="mt-8" aria-labelledby="dica-fotos">
-        <h2 id="dica-fotos" className="text-sm font-semibold text-ink">
-          {FOTOS.dicaTitulo}
-        </h2>
-        <div className="mt-3 grid grid-cols-2 gap-3">
-          {[
-            { src: par.ruim, bom: false },
-            { src: par.bom, bom: true },
-          ].map((e) => (
-            <figure key={e.src} className="overflow-hidden rounded-lg border border-line bg-white">
-              {/* eslint-disable-next-line @next/next/no-img-element -- par de exemplo do acervo (public/guia-fotos) */}
-              <img src={e.src} alt={`${par.ambiente}: exemplo ${e.bom ? "bom" : "ruim"}`} className="aspect-[4/3] w-full object-cover" />
-              <figcaption className={cn("flex items-center gap-2 px-3 py-2 text-sm font-semibold", e.bom ? "text-forest" : "text-red-700")}>
-                {e.bom ? <Check className="h-4 w-4" aria-hidden /> : <X className="h-4 w-4" aria-hidden />}
-                {e.bom ? FOTOS.dicaAssim : FOTOS.dicaEvite}
-              </figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
-    </div>
+    <FotosVista
+      fotos={r.fotos.map((url) => ({ id: url, url }))}
+      concluidasNoEnvio={0}
+      erro={erro}
+      selecionada={selecionada}
+      aoSelecionar={setSelecionada}
+      aoAdicionar={() => {}}
+    />
   );
 }
 
