@@ -40,11 +40,12 @@ test("E1035: o rascunho da URL sem draft_data abre com a linha gravada; sem cons
   const carga = abrir.indexOf("gravado = await loadPropertyForEdit(draftParam).catch(() => null);");
   const adota = abrir.indexOf("draftIdRef.current = draftParam;");
   assert.ok(carga > 0, "carrega o imóvel gravado");
-  assert.match(abrir, /if \(rascunhoAbertoSemDados\(d\)\) \{\s+gravado = await loadPropertyForEdit\(draftParam\)/);
+  // Asserções alteradas (E1348): a mesma carga serve também o draft_data parcial (rascunhoParcial).
+  assert.match(abrir, /if \(rascunhoAbertoSemDados\(d\) \|\| rascunhoParcial\(d\)\) \{\s+gravado = await loadPropertyForEdit\(draftParam\)/);
   // A falha da carga fecha o rascunho ANTES de o assistente adotar o id (sem id adotado, nada grava nesta linha).
   assert.match(abrir, /if \(!gravado\) \{\s+setFechado\(\{ id: draftParam, motivo: "indisponivel" \}\);\s+return;\s+\}/);
   assert.ok(carga < adota, "a carga vem antes de adotar o rascunho");
-  assert.match(abrir, /if \(d && typeof d === "object"\) aplicarDraft\(d as Record<string, unknown>\);\s+else if \(gravado\) aplicarImovelComoBase\(gravado\);/);
+  assert.match(abrir, /else if \(d && typeof d === "object"\) aplicarDraft\(d as Record<string, unknown>\);\s+else if \(gravado\) aplicarImovelComoBase\(gravado\);/);
 });
 
 test("E1035: abrir não é editar — o estado carregado é a base do autosave", () => {
