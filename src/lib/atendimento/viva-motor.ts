@@ -21,7 +21,8 @@ import {
   type Rota,
   type TipoAprovacao,
 } from "./viva-regras.ts";
-import { FERRAMENTAS_ACAO, FERRAMENTAS_DESTINO, FERRAMENTAS_LEITURA, FERRAMENTAS_VIVA, SYSTEM_VIVA, type FerramentaDef } from "./viva-prompt.ts";
+import { FERRAMENTAS_ACAO, FERRAMENTAS_DESTINO, FERRAMENTAS_LEITURA, FERRAMENTAS_VIVA, SYSTEM_VIVA, SYSTEM_VIVA_APP, type FerramentaDef } from "./viva-prompt.ts";
+import { RESPOSTA_PLANOS_APP, perguntaSobrePlanos, respostaParaOApp } from "../planos/app-sem-planos.ts";
 
 /** O mínimo da resposta do Messages API que o motor lê (a resposta do SDK cabe aqui). */
 export interface BlocoModelo {
@@ -76,6 +77,8 @@ export interface EntradaViva {
   temContratoAtivo: boolean;
   iaDisponivel: boolean;
   agora: Date;
+  /** ORDEM-DUET-1966: o chamado veio do aplicativo (canal "app"): sem planos nem carteiras nas respostas. */
+  app?: boolean;
 }
 
 export type Destino = "ia" | "humano" | "aprovacao";
@@ -149,6 +152,11 @@ export async function atenderViva(e: EntradaViva, modelo: ChamarModelo | null, f
   const d = rotear(e.texto, { categoria: e.categoria, temContratoAtivo: e.temContratoAtivo, respostasIA: e.respostasIA });
   const r = base(e, d.rota, d.motivo);
 
+  // ORDEM-DUET-1966: no app, pergunta de planos (que a Viva responderia) tem a resposta fixa — sem modelo e sem preço.
+  if (e.app && (d.rota === "ia" || d.rota === "contato") && perguntaSobrePlanos(e.texto)) {
+    return { ...r, destino: "ia", resposta: RESPOSTA_PLANOS_APP };
+  }
+
   switch (d.rota) {
     case "emergencia":
       // O aviso 193/190 já é a primeira mensagem do sistema; aqui só P1 + pessoa.
@@ -205,7 +213,7 @@ export async function atenderViva(e: EntradaViva, modelo: ChamarModelo | null, f
 
   try {
     for (let volta = 0; volta < MAX_VOLTAS; volta++) {
-      const resp = await modelo({ system: SYSTEM_VIVA, tools, messages: mensagens });
+      const resp = await modelo({ system: e.app ? SYSTEM_VIVA_APP : SYSTEM_VIVA, tools, messages: mensagens });
       r.uso.chamadas++;
       r.uso.entrada += resp.usage?.input_tokens ?? 0;
       r.uso.saida += resp.usage?.output_tokens ?? 0;
@@ -225,7 +233,9 @@ export async function atenderViva(e: EntradaViva, modelo: ChamarModelo | null, f
         if (d.rota === "aprovacao") return { ...fecharAprovacao(aprovacaoPadrao()), fontes, acoes, uso: r.uso };
         const conf = validarResposta(texto);
         if (!conf.ok) return { ...r, fontes, acoes, manutencao, prioridade, resposta: RESPOSTA_FALHA, bloqueio: conf.motivo ?? "resposta barrada" };
-        return { ...r, destino: "ia", fontes, acoes, manutencao, prioridade, resposta: comAbertura(e, conf.texto) };
+        const textoFinal = e.app ? respostaParaOApp(conf.texto) : conf.texto;
+        if (textoFinal === RESPOSTA_PLANOS_APP) return { ...r, destino: "ia", fontes, acoes, manutencao, prioridade, resposta: RESPOSTA_PLANOS_APP };
+        return { ...r, destino: "ia", fontes, acoes, manutencao, prioridade, resposta: comAbertura(e, textoFinal) };
       }
 
       mensagens.push({ role: "assistant", content: resp.content });
