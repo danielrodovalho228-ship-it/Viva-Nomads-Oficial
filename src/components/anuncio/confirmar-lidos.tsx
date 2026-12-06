@@ -11,7 +11,7 @@ import { BOTAO_CONFIRMAR_LIDOS, MARCA_LIDO, MARCA_SUGESTAO_LIDA, listaDosLidos, 
  * Sem nada por confirmar, não aparece.
  */
 export function ConfirmarLidos({ campos, onConfirmar }: { campos: readonly CampoLido[]; onConfirmar: () => void }) {
-  if (!campos.length) return null;
+  return null;
   const sugestao = campos.every((c) => c === "titulo" || c === "descricao");
   return (
     <div className="flex flex-col gap-3 rounded-lg bg-champagne/15 px-3 py-3 text-sm text-forest sm:flex-row sm:items-center sm:justify-between" data-testid="confirmar-lidos">
