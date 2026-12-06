@@ -37,8 +37,8 @@ export const depoisDoConteudo = (p: Page, coluna: string): Promise<DepoisDoConte
           if (blocos[blocos.length - 1] !== t) blocos.push(t);
           continue;
         }
-        const textoProprio = Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "");
-        if (!textoProprio && !CONTROLOS.has(el.tagName.toUpperCase())) continue;
+        // Cura proposta (Pista 3): tudo o que tem caixa e não é um invólucro de um bloco da lista conta como desenhado.
+        if (el.querySelector(seletorLista)) continue;
         fora.push(el.dataset.testid ?? `${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 60)}"`);
       }
       return { blocos, fora };
