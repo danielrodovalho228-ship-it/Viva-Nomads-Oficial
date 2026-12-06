@@ -63,6 +63,14 @@ test("S3-6: os botões − e + de Moradores têm área de toque de 44 px (desenh
   for (const b of botoes) assert.deepEqual(b, esperado);
 });
 
+test("S3-8: o formulário do Outro local é coluna no celular e fileira com quebra a partir do tablet (o campo não encolhe a 390 px)", () => {
+  const bloco = destino.slice(destino.indexOf('<div data-testid="outro-local">'));
+  const form = bloco.slice(bloco.indexOf("<form"), bloco.indexOf("onSubmit"));
+  const m = form.match(/className="([^"]+)"/);
+  assert.ok(m, "falta a classe do formulário do Outro local");
+  assert.deepEqual(classes(m[1]), classes("flex flex-col gap-2 sm:flex-row sm:flex-wrap"));
+});
+
 test("S3-7: o campo Outro local não corta o texto de exemplo a 390 px; o nome acessível continua completo", () => {
   const campo = destino.slice(destino.indexOf('id="outro-local-texto"'), destino.indexOf('data-testid="outro-local-texto"'));
   assert.match(campo, /placeholder="Nome do lugar ou endereço"/);
