@@ -110,7 +110,7 @@ export function EtapaFotos({
   const confirmada = (x: PhotoItem) => !!(x.conteudo?.naoImovel && x.conteudo.confirmadaEm);
   const comAviso = photos.filter((x) => (x.avisos?.length ?? 0) > 0 || (x.melhorada && envio.temOriginal(x.id)) || confirmada(x));
   return (
-    <div data-testid="etapa-fotos">
+    <div className="pt-px" data-testid="etapa-fotos">
       <FotosVista
         fotos={photos.map((x) => ({ id: x.id, url: x.url, naoImovel: conteudoPendente(x.conteudo) }))}
         concluidasNoEnvio={enviadas}
