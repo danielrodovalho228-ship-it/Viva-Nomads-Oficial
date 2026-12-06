@@ -128,3 +128,105 @@ test("X19c a leitura do modo app não tem valor por omissão: o nulo (servidor, 
     "let app = useModoApp();\napp = app ?? false;",
   ]) assert.notDeepEqual(omissoesDoModo(fugitivo), [], fugitivo);
 });
+
+/*
+  E1340 delta 4 (ORDEM-DUET-2002) — os fugitivos da re-mordida, com a proposta da Pista 3 aprovada:
+    C8/C9  o componente por modo só tem os retornos de verdadeiro e de falso antes das duas saídas (nenhum ramo para o
+           nulo, que devolveria um modo só — e o errado — na renderização do servidor);
+    C10    a Central desenha os links da ajuda uma vez só, pelo linksDaAjuda com o modo como o leu (nunca também os do site);
+    C15    o detetor do modo começa em nulo (nem verdadeiro nem falso antes de ler a marca <html data-app>).
+*/
+
+/** O corpo de uma função exportada (das chavetas da assinatura até à chaveta que a fecha). */
+function corpoDe(fonte: string, nome: string): string {
+  const i = fonte.indexOf(`export function ${nome}(`);
+  assert.ok(i >= 0, `export function ${nome}`);
+  const a = fonte.indexOf("{", fonte.indexOf(")", fonte.indexOf("}:", i) >= 0 ? fonte.indexOf("}:", i) : i));
+  let n = 0;
+  for (let k = a; k < fonte.length; k++) {
+    if (fonte[k] === "{") n++;
+    else if (fonte[k] === "}" && --n === 0) return fonte.slice(a + 1, k);
+  }
+  throw new Error(`sem fim: ${nome}`);
+}
+
+/** Os defeitos do PorModo: qualquer ramo além de `app === true` e `app === false` antes das duas saídas. */
+function defeitosDoPorModo(corpo: string): string[] {
+  const erros: string[] = [];
+  const ifs = [...corpo.matchAll(/\bif\s*\(([^)]*)\)/g)].map((m) => m[1].replace(/\s+/g, " ").trim());
+  if (JSON.stringify(ifs) !== JSON.stringify(["app === true", "app === false"])) erros.push(`ramos: ${JSON.stringify(ifs)}`);
+  if (/\?(?!\?)[^:]*:/.test(corpo.replace(/\?\./g, ""))) erros.push("ramo por ternário");
+  if (/\bswitch\b|\?\?|&&|\|\|/.test(corpo)) erros.push("ramo por switch / ?? / && / ||");
+  const retornos = [...corpo.matchAll(/\breturn\b/g)].length;
+  if (retornos !== 3) erros.push(`retornos: ${retornos}`);
+  if (!/if \(app === true\) return <>\{app_\}<\/>;/.test(corpo)) erros.push("verdadeiro → o app");
+  if (!/if \(app === false\) return <>\{site\}<\/>;/.test(corpo)) erros.push("falso → o site");
+  const ultimo = corpo.slice(corpo.lastIndexOf("return"));
+  if (!/<span className="web-only">\{site\}<\/span>\s*<span className="app-only">\{app_\}<\/span>/.test(ultimo)) erros.push("a saída dupla (web-only + app-only)");
+  return erros;
+}
+
+test("C8/C9 o componente por modo: só os retornos de verdadeiro e de falso antes das duas saídas (nenhum ramo para o nulo)", () => {
+  const corpo = corpoDe(fonteSemComentarios(readFileSync("src/components/app/por-modo.tsx", "utf8")), "PorModo");
+  assert.deepEqual(defeitosDoPorModo(corpo), []);
+  const certo = `
+  const app = useModoApp();
+  if (app === true) return <>{app_}</>;
+  if (app === false) return <>{site}</>;
+  return (
+    <>
+      <span className="web-only">{site}</span>
+      <span className="app-only">{app_}</span>
+    </>
+  );`;
+  assert.deepEqual(defeitosDoPorModo(certo), []);
+  const ramo = (linha: string) => certo.replace("  if (app === false)", `  ${linha}\n  if (app === false)`);
+  for (const fugitivo of [
+    ramo("if (app === null) return <>{site}</>;"),
+    ramo("if (app === null) return <>{app_}</>;"),
+    ramo("if (app == null) return <>{site}</>;"),
+    ramo("if (app === undefined) return <>{site}</>;"),
+    ramo("if (typeof app !== \"boolean\") return <>{site}</>;"),
+    certo.replace("if (app === false) return <>{site}</>;", "if (app !== true) return <>{site}</>;"),
+    certo.replace("if (app === true) return <>{app_}</>;", "if (app) return <>{app_}</>;"),
+    certo.replace("if (app === false) return <>{site}</>;", "if (app === false) return <>{app_}</>;"),
+    certo.replace("if (app === true) return <>{app_}</>;", "if (app === true) return <>{site}</>;"),
+    certo.replace("  if (app === false)", "  return app === null ? <>{site}</> : null;\n  if (app === false)"),
+    certo.replace('<span className="app-only">{app_}</span>', ""),
+    certo.replace('<span className="web-only">{site}</span>', '<span className="web-only">{app_}</span>'),
+  ]) assert.notDeepEqual(defeitosDoPorModo(fugitivo), [], fugitivo);
+});
+
+/** Os defeitos dos links da Central: outro desenho dos links além do linksDaAjuda com o modo lido. */
+function defeitosDosLinks(fonte: string): string[] {
+  const erros: string[] = [];
+  const conta = (re: RegExp) => [...fonte.matchAll(re)].length;
+  if (conta(/\.links\b/g) !== 1) erros.push(`leituras de .links: ${conta(/\.links\b/g)}`);
+  if (conta(/linksDaAjuda\(/g) !== 1) erros.push(`chamadas do linksDaAjuda: ${conta(/linksDaAjuda\(/g)}`);
+  if (!/\{linksDaAjuda\(p\.links, app\)\.map\(\(l\) =>/.test(fonte)) erros.push("linksDaAjuda(p.links, app) desenhado");
+  if (conta(/faq-link-/g) !== 1) erros.push(`desenhos do faq-link: ${conta(/faq-link-/g)}`);
+  return erros;
+}
+
+test("C10 a Central desenha os links da ajuda uma vez só (pelo linksDaAjuda com o modo lido; nunca também os do site)", () => {
+  const ajuda = fonteSemComentarios(readFileSync("src/components/ajuda/central-ajuda.tsx", "utf8"));
+  assert.deepEqual(defeitosDosLinks(ajuda), []);
+  const certo = "{linksDaAjuda(p.links, app).map((l) => (<Link key={l.href} data-testid={`faq-link-${p.id}`} />))}";
+  assert.deepEqual(defeitosDosLinks(certo), []);
+  const site = "{p.links?.map((l) => (<Link key={l.href} data-testid={`faq-link-${p.id}`} />))}";
+  for (const fugitivo of [
+    `${certo}\n{app === null && ${site.slice(1, -1)}}`,
+    `<PorModo site={${site.slice(1, -1)}} app={${certo.slice(1, -1)}} />`,
+    `${certo}\n<span className="web-only">${site}</span>`,
+    `${certo}\n{linksDaAjuda(p.links, false).map((l) => (<Link key={l.href} />))}`,
+    certo.replace("linksDaAjuda(p.links, app)", "linksDaAjuda(p.links, false)"),
+  ]) assert.notDeepEqual(defeitosDosLinks(fugitivo), [], fugitivo);
+});
+
+test("C15 o detetor do modo começa em nulo e só depois de montar lê a marca <html data-app>", () => {
+  const corpo = corpoDe(fonteSemComentarios(readFileSync("src/lib/use-native.ts", "utf8")), "useModoApp");
+  assert.match(corpo, /^\s*const \[modo, setModo\] = useState<boolean \| null>\(null\);/);
+  assert.equal([...corpo.matchAll(/useState/g)].length, 1, "um só estado");
+  assert.match(corpo, /useEffect\(\(\) => \{\s*setModo\(document\.documentElement\.getAttribute\("data-app"\) === "1"\);\s*\}, \[\]\);/);
+  assert.match(corpo, /return modo;\s*$/);
+});
