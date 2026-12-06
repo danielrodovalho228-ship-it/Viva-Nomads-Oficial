@@ -187,3 +187,19 @@ test("SEP-L na barra do celular, o rótulo de acessibilidade do link do total us
   // À vista continua o "·" (escondido dos leitores de ecrã).
   assert.equal((doc.match(/<span aria-hidden="true">· <\/span>/g) ?? []).length, 1);
 });
+
+// ORDEM-DUET-2065 §1a — cura SEP-L3 da Pista 3 para o fugitivo SEPLd: um title (ou outro atributo) com o "·" no link do
+// total, que o leitor de ecrã lê como descrição, passava pelo SEP-L (que só olhava o aria-label).
+test("SEP-L3 na barra do celular, nenhum atributo do link do total leva o '·' (aria-label, title, aria-description…)", () => {
+  const total = modelo.totalDaPagina(COMPLETO, 3, null);
+  const barra = barraFixaImovel({ monthlyPrice: COMPLETO.monthlyPrice, totalMensal: precos.calcularTotalMensal(COMPLETO).total, meses: 3, textoDoTotal: total.texto, exemplo: false, candidatouSe: false, hoje: "2026-12-06" });
+  assert.ok(barra.estadia, "o caso tem a estadia (é aí que o '·' aparece à vista)");
+  const doc = html(h(BarraFixaCelular as never, { barra, pending: false, haReal: true, onSolicitar() {}, onAgendarVisita() {} } as never));
+  const aberturas = [...doc.matchAll(/<[a-z][^>]*\bdata-testid="barra-total"[^>]*>/g)].map((m) => m[0]);
+  assert.equal(aberturas.length, 1, "um link do total");
+  const atributos = [...aberturas[0].matchAll(/\s([a-zA-Z_:][-a-zA-Z0-9_:.]*)(?:="([^"]*)")?/g)].map((m) => [m[1], m[2] ?? ""] as const);
+  assert.ok(atributos.some(([n]) => n === "aria-label"), aberturas[0]);
+  for (const [nome, valor] of atributos) {
+    assert.ok(!valor.includes("·") && !valor.includes("&middot;") && !valor.includes("&#183;") && !valor.includes("&#xb7;"), `${nome}="${valor}"`);
+  }
+});
