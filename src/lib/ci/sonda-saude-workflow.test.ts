@@ -72,6 +72,8 @@ test("W1 em seco: o endereço responde 503 → o issue abre, com o rótulo alert
     assert.match(corpo.body, /503/);
     assert.match(corpo.body, new RegExp(`${site.url.replace(/[.:/]/g, "\\$&")}/api/saude`));
     assert.match(corpo.body, /https:\/\/github\.test\/dono\/repo\/actions\/runs\/123/);
+    // ORDEM-DUET-2056 §2: o corpo menciona a conta do Daniel, para a notificação chegar mesmo sem ele seguir o repositório.
+    assert.match(corpo.body, /(^|\s)@danielrodovalho228-ship-it\b/);
     assert.equal(criados[0].auth, "Bearer token-falso-do-teste");
     assert.notEqual(r.codigo, 0, "o job fica vermelho");
     assert.ok(site.chamadas.length >= 2, "tenta de novo antes de alertar");
@@ -120,6 +122,9 @@ test("W4 com um alerta-saude já aberto, comenta nele em vez de abrir outro", as
     assert.match(lista!.caminho, /labels=alerta-saude/);
     assert.match(lista!.caminho, /state=open/);
     assert.equal(gh.chamadas.filter((c) => c.metodo === "POST" && c.caminho === "/repos/dono/repo/issues/41/comments").length, 1);
+    // ORDEM-DUET-2056 §2: o comentário no alerta aberto também menciona o Daniel.
+    const comentario = gh.chamadas.find((c) => c.caminho === "/repos/dono/repo/issues/41/comments")!.corpo as { body: string };
+    assert.match(comentario.body, /(^|\s)@danielrodovalho228-ship-it\b/);
     assert.notEqual(r.codigo, 0);
   } finally {
     await site.fechar();
