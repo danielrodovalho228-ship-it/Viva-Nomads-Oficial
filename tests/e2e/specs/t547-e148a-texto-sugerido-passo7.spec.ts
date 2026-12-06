@@ -45,11 +45,14 @@ test.describe("T547 — E148-A: o texto exato do modelo no Passo 7, sem endereç
       // E744 (asserção alterada, tabela da Fable #3832): o modelo não preenche mais os campos — ele aparece no cartão de
       // sugestão ("sugestao-cartao"), e título e descrição seguem vazios até o dono escolher "Usar". As checagens de
       // "sem rua nem número" passam a valer sobre o texto do cartão.
-      const cartao = page.getByTestId("sugestao-cartao");
-      await expect(page.getByTestId("sugestao-titulo")).toHaveText("Apartamento mobiliado de 2 quartos no Santa Mônica", { timeout: 30_000 });
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 7): o título sugerido é a "Sugestão" do desenho aprovado
+      // (v2-sugestao-texto); a descrição sugerida mora no grupo fechado depois do conteúdo (W-1), que se abre para a ler.
+      await expect(page.getByTestId("v2-sugestao-texto")).toHaveText("Apartamento mobiliado de 2 quartos no Santa Mônica", { timeout: 30_000 });
       await expect(page.getByTestId("cadastro-titulo")).toHaveValue("");
       await expect(page.getByTestId("cadastro-descricao")).toHaveValue("");
-      const texto = (await cartao.getByTestId("sugestao-descricao").innerText()).trim();
+      const grupo = page.getByTestId("v2-grupo-sugestao-descricao");
+      await grupo.locator(":scope > summary").click();
+      const texto = (await grupo.getByTestId("sugestao-descricao").innerText()).trim();
       console.log(`t547 ${w}: descrição sugerida "${texto}"`);
       expect(texto).toContain("Apartamento mobiliado com 2 quartos, 1 banheiro e 55 m².");
       expect(texto.trim().endsWith("Para estadias de 30 a 180 dias.")).toBe(true);

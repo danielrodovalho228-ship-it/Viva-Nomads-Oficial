@@ -15,7 +15,8 @@ export const TITULO_PASSO = {
   detalhes: "Como é o imóvel?",
   comodidades: "O que o imóvel oferece?",
   regras: "Regras da casa",
-  descricao: "Título e descrição do anúncio",
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 7): a pergunta do protótipo aprovado.
+  descricao: "Título e descrição",
   preco: "Quanto custa por mês?",
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a pergunta do protótipo aprovado.
   disponibilidade: "A partir de quando o imóvel está livre?",

@@ -10,10 +10,8 @@ import { ESSENCIAIS_TRABALHO, OPCIONAIS_TRABALHO } from "@/lib/anuncio/sugestoes
 import { PrivacidadeCampos } from "@/components/anuncio/privacidade-campos";
 import type { Privacidade } from "@/lib/anuncio/privacidade";
 import { ProntoParaTrabalhar, ProximidadesAutomaticas } from "@/components/anuncio/blocos-cadastro";
-import { AvisosConsistenciaTitulo } from "@/components/anuncio/avisos-titulo";
 import { iconeDaComodidade } from "@/lib/anuncio/comodidades-icones";
-import { TEXTO_PREPARANDO_SUGESTAO } from "@/lib/anuncio/texto-sugerido";
-import { Erro, Labeled, LinhaNumero, Toggle } from "./campos";
+import { LinhaNumero, Toggle } from "./campos";
 import type { CampoSugerido, EstadoIaFotos } from "./tipos";
 
 /** Conformidade do cadastro (mockup cadastro-imovel-04, 01/11): título do cartão dos números e o lembrete do mockup. */
@@ -23,7 +21,7 @@ export const ESPACO_EDITAR_DEPOIS = "Você pode revisar e editar depois, a qualq
 const CHAVES_BLOCO_TRABALHO = new Set<string>([...ESSENCIAIS_TRABALHO, ...OPCIONAIS_TRABALHO].map((i) => i.chave));
 
 /** Qual pedaço do cadastro esta tela mostra (assistente em 10 passos, mockups cadastro-imovel-01..10). */
-export type ParteCadastro = "espaco" | "comodidades" | "regras" | "descricao";
+export type ParteCadastro = "espaco" | "comodidades" | "regras";
 
 /**
  * Campos do imóvel, com "Sugerido · confira" no que veio das fotos (prompt 10), divididos pelos passos do assistente:
@@ -122,10 +120,6 @@ export function EtapaEncontramos(p: {
   qualTHome: boolean;
   erros: Record<string, string>;
 }) {
-  const campo = (c: CampoSugerido, set: (v: string) => void) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    set(e.target.value);
-    p.tirarSugestao(c);
-  };
   // E603: "Mobiliado completo" é o mesmo fato do interruptor do Passo 6 (uma só fonte: furnished).
   const alternar = (k: string) => (k === "mobiliado" ? p.setFurnished((v) => !v) : p.setAmenityKeys((s) => ({ ...s, [k]: !s[k] })));
   const aviso = p.iaEstado === "feita" && (
@@ -159,80 +153,6 @@ export function EtapaEncontramos(p: {
       {/* E263-A: ligado, "Aceita pets" abre as condições do dono — tudo opcional; desligado, nenhuma condição vai junto. */}
       {p.petsOk && <PetsRegrasCampos value={p.petsRegras} onChange={p.setPetsRegras} />}
       </>
-    );
-  }
-
-  if (p.parte === "descricao") {
-    const sugestao = p.sugestaoTexto;
-    const escrevendo = sugestao?.estado === "carregando";
-    return (
-      <div className="space-y-4" data-testid="etapa-descricao">
-        {aviso}
-        {sugestao?.ehSugestao && sugestao.estado !== "carregando" && (
-          <p className="text-sm text-muted" data-testid="sugestao-rotulo">
-            Sugestão, edite à vontade.
-          </p>
-        )}
-        <Labeled label="Título do anúncio" sugerido={p.sugerido("titulo")}>
-          <input
-            value={p.title}
-            onChange={campo("titulo", p.setTitle)}
-            maxLength={80}
-            placeholder="Ex.: Studio mobiliado no Centro"
-            className="input"
-            data-testid="cadastro-titulo"
-          />
-          <Erro msg={p.erros.titulo} />
-          <AvisosConsistenciaTitulo titulo={p.title} bairro={p.neighborhood} tipo={p.propertyType} quartos={p.bedrooms} />
-        </Labeled>
-        <Labeled label="Descrição" sugerido={p.sugerido("descricao")}>
-          <textarea
-            rows={5}
-            value={p.description}
-            onChange={campo("descricao", p.setDescription)}
-            className="input"
-            placeholder="Descreva o imóvel…"
-            data-testid="cadastro-descricao"
-          />
-          <Erro msg={p.erros.descricao} />
-        </Labeled>
-        {/* E618: a sugestão vai para o cartão abaixo, nunca para os campos — o "a caminho" fica aqui, não no placeholder. */}
-        {escrevendo && (
-          <p className="text-sm text-muted" role="status" data-testid="sugestao-preparando">
-            {TEXTO_PREPARANDO_SUGESTAO}
-          </p>
-        )}
-        {sugestao?.aviso && (
-          <p className="text-sm text-muted" role="status" data-testid="sugestao-aviso">
-            {sugestao.aviso}
-          </p>
-        )}
-        {/* E613: a sugestão fica num cartão à parte e só entra nos campos no clique do dono ("Usar esta sugestão"), que
-            preenche só o que está vazio. Antes ela ia sozinha para os campos e a Revisão marcava o passo como feito. */}
-        {sugestao?.texto && sugestao.estado !== "carregando" && sugestao.podeUsar && (
-          <div className="rounded-xl border border-line bg-surface-2 p-4" data-testid="sugestao-cartao">
-            <p className="text-sm font-semibold text-ink">Sugestão com os dados do cadastro</p>
-            <p className="mt-1 text-sm text-muted">Só entra no anúncio se você usar — e você pode editar depois.</p>
-            <p className="mt-3 text-sm font-semibold text-ink" data-testid="sugestao-titulo">
-              {sugestao.texto.titulo}
-            </p>
-            <p className="mt-1 text-sm text-ink" data-testid="sugestao-descricao">
-              {sugestao.texto.descricao}
-            </p>
-            <div className="mt-3 flex flex-wrap items-center gap-4">
-              <button type="button" onClick={sugestao.usar} className="inline-flex min-h-11 items-center text-sm font-semibold text-forest underline underline-offset-4" data-testid="sugestao-usar">
-                Usar esta sugestão
-              </button>
-              {/* E148-A: "Gerar de novo" em texto (o único botão cheio do passo é o Continuar), só com a IA respondendo. */}
-              {sugestao.estado === "ia" && (
-                <button type="button" onClick={sugestao.gerarDeNovo} className="inline-flex min-h-11 items-center text-sm font-semibold text-forest underline underline-offset-4" data-testid="sugestao-gerar-de-novo">
-                  Gerar de novo
-                </button>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
     );
   }
 
