@@ -316,3 +316,25 @@ test("K7 (ORDEM-DUET-2078/2087) a K3 vê as caixas que fugiram à mordida da Pis
   livre(num('<span className="relative flex items-center gap-1"><span className="absolute right-2 top-2 text-xs">un.</span>'), "irmão absoluto sem moldura (rótulo)");
   livre(num('<span className="relative flex items-center gap-1"><span className="absolute inset-0 bg-white/0" />'), "sobreposto sem moldura");
 });
+
+test("K8 (ORDEM-DUET-2093) a K3 vê I1, I4, I6 e I11; a classe importada fica proibida; o fundo transparente e o absoluto num canto passam", () => {
+  const achar = (html: string) => caixasAVolta(html, CAMPOS);
+  const num = (span: string, antes = "") =>
+    `${antes}<label className="block"><span className="mb-1 block text-sm">Meses</span>${span}<input type="number" className="input" placeholder=" " /></span></label>`;
+  const caixa = (html: string, nome: string) => assert.equal(achar(html).length, 1, `${nome}: a caixa à volta não foi vista`);
+  const livre = (html: string, nome: string) => assert.deepEqual(achar(html), [], `${nome}: não é caixa`);
+  // I1: a classe vem de uma constante importada de outro ficheiro — não se lê, por isso fica proibida no caminho.
+  caixa(num("<span className={MOLDURA}>", 'import { MOLDURA } from "@/lib/estilo/moldura";\n'), "I1 constante importada");
+  caixa(num('<span className={cn(BASE, "flex")}>', 'import { cn } from "@/lib/utils";\nimport BASE from "./base";\n'), "importada dentro de cn()");
+  livre(num('<span className={cn("flex items-center", "gap-1")}>', 'import { cn } from "@/lib/utils";\n'), "cn importado só com textos");
+  // I4: fundo pintado com recuo, de cantos retos (decisão do gerente: conta como caixa).
+  caixa(num('<span className="flex items-center gap-1 bg-sage-100 px-3 py-2">'), "I4 fundo com recuo");
+  // I6: fundo com cantos ou recuo no estilo do próprio elemento.
+  caixa(num('<span className="flex" style={{ background: "#eef2ea", borderRadius: 12 }}>'), "I6 estilo fundo + canto");
+  caixa(num('<span className="flex" style={{ backgroundColor: "#eef2ea", padding: 8 }}>'), "estilo fundo + recuo");
+  livre(num('<span className="flex" style={{ background: "transparent", borderRadius: 12, padding: 8 }}>'), "estilo fundo transparente");
+  // I11: a moldura absoluta esticada pelos quatro lados a zero, em vez de inset-0.
+  caixa(num('<span className="relative flex"><span className="absolute top-0 right-0 bottom-0 left-0 rounded-xl border-2" />'), "I11 quatro lados a zero");
+  caixa(num('<span className="relative flex"><span className="absolute inset-x-0 inset-y-0 border" />'), "inset-x e inset-y");
+  livre(num('<span className="relative flex"><span className="absolute right-0 top-0 rounded-full border px-1 text-xs">novo</span>'), "absoluto num canto");
+});
