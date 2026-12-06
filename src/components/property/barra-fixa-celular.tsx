@@ -79,10 +79,10 @@ export function BarraFixaCelular({
           </p>
         )}
         <div className="flex items-center justify-between gap-2">
+          {/* 4420 delta 5 (SEP-L, ORDEM-DUET-2059): o leitor de ecrã lê o rótulo inteiro — vírgula, não o "·" escondido. */}
           <Link
             href="#cartao-preco"
             data-testid="barra-total"
-            // 4420 delta 5 (SEP-L, ORDEM-DUET-2059): o leitor de ecrã lê o rótulo inteiro — vírgula, não o "·" escondido.
             aria-label={`${barra.mes}${barra.estadia ? `, ${barra.estadia}` : ""}: ver caução e taxas no detalhe`}
             className="flex min-h-11 min-w-0 flex-1 flex-col justify-center"
           >
