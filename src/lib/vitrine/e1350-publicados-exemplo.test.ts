@@ -177,3 +177,27 @@ test("L1 a condição vem de um só lugar: as páginas leem lerVitrineSoDeExempl
   assert.match(ler("src/app/(public)/cidades/[cidade]/[polo]/page.tsx"), /<BairroPagina[^>]*soExemplos=\{soExemplos\}/);
   assert.match(ler("src/app/(public)/proprietario/[id]/page.tsx"), /<PerfilExemplo[^>]*soExemplos=\{/);
 });
+
+/* ── Delta (ORDEM-DUET-2078): textos aprovados pelo coordenador, com UMA correcção de marca — "do Viva Nomads" → "da Viva Nomads". ── */
+test("M1 marca: os textos do PR dizem \"da Viva Nomads\", nunca \"do Viva Nomads\" (nos dois estados)", () => {
+  for (const { nome, so } of ESTADOS) {
+    const todos = [
+      resumoDoBairro("Centro", "Uberlândia", 3, so),
+      resumoDoBairro("Centro", "Uberlândia", 1, so),
+      ...[0, 3].flatMap((n) => perguntasDoBairro("Centro", "Uberlândia", 2500, n, so).flatMap((f) => [f.q, f.a])),
+      ...[0, 3].flatMap((n) => perguntasDoBairro("Centro", "Uberlândia", null, n, so).flatMap((f) => [f.q, f.a])),
+      textoCidadeSemImoveis("Uberlândia", so),
+      textoMediaDosBairros(so),
+      textoBairroSemImoveis("Martins", so),
+      textoSemImoveisPerto("perto da UFU", so),
+      contagemDeAnuncios(3, so),
+      contagemDeImoveis(3, so),
+      contagemDaBusca({ n: 15, local: "Uberlândia", soExemplos: so }),
+    ].join(" | ");
+    assert.doesNotMatch(todos, /\bdo Viva\b/, `(${nome}) ainda diz "do Viva": ${todos}`);
+    // A frase do FAQ com imóveis leva a marca, e com "da".
+    assert.match(perguntasDoBairro("Centro", "Uberlândia", null, 3, so)[0].a, /Os imóveis da Viva Nomads /, `(${nome}) FAQ sem "da Viva Nomads"`);
+  }
+  // Estático: nenhuma "do Viva" no módulo dos textos do bairro nem no dos textos de exemplo.
+  for (const arq of ["src/lib/bairros.ts", "src/lib/vitrine/so-exemplos.ts"]) assert.doesNotMatch(ler(arq), /\bdo Viva\b/, `${arq} ainda diz "do Viva"`);
+});
