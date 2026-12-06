@@ -4,6 +4,7 @@ import { mkdirSync } from "node:fs";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { noPasso } from "../fixtures/cadastro";
 import { prepararRascunho } from "../fixtures/rascunho-cadastro";
+import { depoisDoConteudo } from "../fixtures/depois-do-conteudo";
 import { FOTOS_ENSAIO, PASTA_CAPTURAS, rotaDoPrototipo } from "../../../src/lib/prototipos/cadastro/fixtures";
 import { TOLERANCIA_FIDELIDADE, diferencaDePixels } from "../../../src/lib/cadastro-v2/fidelidade";
 
@@ -73,7 +74,7 @@ async function doPrototipo(browser: Browser, rota: string, largura: number, altu
   await p.addStyleTag({ content: `[data-testid="v2-rodape"]{position:absolute !important} ${ESCONDER}` });
   const pergunta = p.getByTestId("v2-pergunta");
   const conteudo = p.getByTestId("v2-conteudo");
-  const r = { zona: await zona(p.getByTestId("v2-formulario"), pergunta, conteudo), texto: await textoDaZona(pergunta, conteudo) };
+  const r = { zona: await zona(p.getByTestId("v2-formulario"), pergunta, conteudo), texto: await textoDaZona(pergunta, conteudo), depois: await depoisDoConteudo(p, '[data-testid="v2-formulario"]') };
   await ctx.close();
   return r;
 }
@@ -140,6 +141,12 @@ test.describe("t2296 — E1328 etapa D: o Passo 2 do assistente real igual às c
         const conteudo = page.getByTestId("v2-conteudo");
         const texto = await textoDaZona(pergunta, conteudo);
         if (texto !== proto.texto) falhas.push(`${estado} a ${largura}: o texto difere\n— real:\n${texto}\n— aprovado:\n${proto.texto}`);
+        // W-1 (L3/L3b da Pista 3, ORDEM-DUET-2034): depois do conteúdo do passo, fora da comparação, só a lista fechada
+        // (o rodapé do passo e o "Ver prévia"), na sequência do protótipo; nada desenhado fora desses blocos.
+        const depois = await depoisDoConteudo(page, '[data-testid="novo-coluna-form"]');
+        if (proto.depois.fora.length) falhas.push(`${estado} a ${largura}: no protótipo, depois do conteúdo há ${proto.depois.fora.join(", ")}`);
+        if (depois.fora.length) falhas.push(`${estado} a ${largura}: depois do conteúdo do passo há ${depois.fora.join(", ")}, fora da lista fechada (W-1)`);
+        if (depois.blocos.join(" → ") !== proto.depois.blocos.join(" → ")) falhas.push(`${estado} a ${largura}: depois do conteúdo vem ${depois.blocos.join(" → ") || "nada"}, no protótipo ${proto.depois.blocos.join(" → ") || "nada"} (W-1)`);
         const z = await zona(page.getByTestId("novo-coluna-form"), pergunta, conteudo);
         const real = await rgba(await page.screenshot({ fullPage: true, animations: "disabled", clip: z, path: `${SAIDA}/${nome}` }));
         await estilo.evaluate((e) => (e as Element).remove());
