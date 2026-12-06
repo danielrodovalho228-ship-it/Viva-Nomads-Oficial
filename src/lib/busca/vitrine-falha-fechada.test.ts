@@ -80,7 +80,7 @@ function arquivos(dir: string): string[] {
 
 test("F6 — lista fechada: só as duas chamadas de hoje a donosDeTeste, e nenhuma troca a falha por lista vazia", () => {
   const chamadas = arquivos(RAIZ).flatMap((f) =>
-    readFileSync(f, "utf8").split("\n").flatMap((linha, i) =>
+    readFileSync(f, "utf8").split("\n").flatMap((linha) =>
       /\bdonosDeTeste\s*\(/.test(linha) && !/async function donosDeTeste\(/.test(linha) ? [`${f.slice(RAIZ.length)}:${linha.trim()}`] : [],
     ),
   );
