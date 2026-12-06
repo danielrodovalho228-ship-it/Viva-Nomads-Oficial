@@ -31,10 +31,12 @@ test("t245 09: o cartão vai ao pixel inteiro do layout depois de pronta e logo 
   assert.doesNotMatch(t09.slice(ajuste), /scrollIntoViewIfNeeded|pronta\(/, "nada mexe no layout depois do ajuste");
 });
 
-test("t245 09: a força fica — sem tolerância própria (vale a do config, 1 %) e sem fixar a altura do cartão", () => {
+test("t245 09: a força sobe — zero pixel de diferença (o print é determinístico) e sem fixar a altura do cartão", () => {
   const linha = T245.slice(T245.indexOf("await expect(cartao).toHaveScreenshot(`09-imoveis-parecidos-${largura}.png`"));
-  assert.match(linha, /^await expect\(cartao\)\.toHaveScreenshot\(`09-imoveis-parecidos-\$\{largura\}\.png`, \{ mask: mascaras\(page\) \}\);/);
+  // maxDiffPixels e a razão do config: o Playwright usa o MENOR dos dois, então 0 vence o 1 % do config.
+  assert.match(linha, /^await expect\(cartao\)\.toHaveScreenshot\(`09-imoveis-parecidos-\$\{largura\}\.png`, \{ mask: mascaras\(page\), maxDiffPixels: 0 \}\);/);
   assert.doesNotMatch(t09, /style\.(height|minHeight|maxHeight)\s*=/);
+  assert.doesNotMatch(t09, /threshold|maxDiffPixelRatio/, "nada que afrouxe a comparação");
 });
 
 test("t1734 caso 2: aguardando_avaliador é lido com espera repetida, não numa leitura única", () => {
