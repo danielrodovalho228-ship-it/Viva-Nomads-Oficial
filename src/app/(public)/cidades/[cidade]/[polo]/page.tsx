@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isExemplo } from "@/lib/demo-listing";
 import { listPropertiesByCity } from "@/lib/data/properties";
+import { lerVitrineSoDeExemplos } from "@/lib/data/vitrine";
+import { contagemDeAnuncios, textoSemImoveisPerto } from "@/lib/vitrine/so-exemplos";
 import { CITIES } from "@/lib/constants";
 import { POLOS, acharPolo, imoveisDoPolo, tituloDoPolo, tituloSeoDoPolo, perguntasDoPolo } from "@/lib/polos";
 import { calcularPrecosMedios, rotuloQuartos } from "@/lib/preco-medio";
@@ -62,12 +64,14 @@ export default async function PoloPage({ params }: Params) {
   const p = acharPolo(cidade, polo);
   const c = CITIES.find((x) => x.slug === cidade);
   if (!c) notFound();
+  // E1350: a condição única (nenhum imóvel real publicado em toda a vitrine) decide "de exemplo" × "publicados".
+  const soExemplos = await lerVitrineSoDeExemplos();
   if (!p) {
     const b = await acharBairro(cidade, c.name, polo);
     if (!b) notFound();
     const daCidade = baseDaVitrine(await listPropertiesByCity(c.name), (p) => isExemplo(p.id));
     const vizinhos = bairrosDaGrade(cidade, daCidade, contaNaBusca).filter((x) => x.total > 0 && x.slug !== b.slug);
-    return <BairroPagina cidade={c} bairro={b} vizinhos={vizinhos} totalCidade={daCidade.length} />;
+    return <BairroPagina cidade={c} bairro={b} vizinhos={vizinhos} totalCidade={daCidade.length} soExemplos={soExemplos} />;
   }
 
   // E446: a página do polo ("N anúncios nesta região") lê a MESMA base da vitrine que a busca, a cidade e o bairro.
@@ -127,7 +131,7 @@ export default async function PoloPage({ params }: Params) {
 
       <section className="container-page section-y">
         <h2 className="font-title text-2xl font-semibold text-ink">
-          {imoveis.length === 0 ? "Em breve, imóveis nesta região" : `${imoveis.length} ${imoveis.length === 1 ? "anúncio" : "anúncios"} nesta região`}
+          {imoveis.length === 0 ? "Em breve, imóveis nesta região" : `${contagemDeAnuncios(imoveis.length, soExemplos)} nesta região`}
         </h2>
         {imoveis.length > 0 ? (
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-testid="polo-anuncios">
@@ -137,7 +141,7 @@ export default async function PoloPage({ params }: Params) {
           </div>
         ) : (
           <div className="mt-8 rounded-xl border border-dashed border-sage-200 p-8 text-center">
-            <p className="text-muted">Ainda não há imóveis publicados perto de {p.referencia}.</p>
+            <p className="text-muted">{textoSemImoveisPerto(`perto de ${p.referencia}`, soExemplos)}</p>
             <ButtonLink href={`/cidades/${cidade}`} variant="outline" className="mt-4">
               Ver todos os imóveis em {c.name}
             </ButtonLink>

@@ -29,8 +29,9 @@ export function tituloDaBusca({ n, local, pronto, pet }: TituloBuscaEntrada): st
  * E82-A + E91 (régua do leve): a linha da contagem que fica acima da lista no lugar do título grande —
  * "15 imóveis em Uberlândia"; sem resultado, "Nenhum imóvel com estes filtros".
  */
-export function contagemDaBusca({ n, local }: { n: number; local?: string }): string {
+export function contagemDaBusca({ n, local, soExemplos = false }: { n: number; local?: string; soExemplos?: boolean }): string {
   if (n === 0) return "Nenhum imóvel com estes filtros";
   const lugar = local?.trim().replace(/\s+/g, " ").slice(0, 80);
-  return `${n} ${n === 1 ? "imóvel" : "imóveis"}${lugar ? ` em ${lugar}` : ""}`;
+  // E1350: na página da cidade, enquanto não há imóvel real publicado, a contagem leva "de exemplo" (condição única).
+  return `${n} ${n === 1 ? "imóvel" : "imóveis"}${soExemplos ? " de exemplo" : ""}${lugar ? ` em ${lugar}` : ""}`;
 }

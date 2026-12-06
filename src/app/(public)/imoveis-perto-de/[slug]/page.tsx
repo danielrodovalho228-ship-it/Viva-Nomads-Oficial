@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Megaphone } from "lucide-react";
 import { listProperties } from "@/lib/data/properties";
+import { lerVitrineSoDeExemplos } from "@/lib/data/vitrine";
+import { contagemDeImoveis, textoSemImoveisPerto } from "@/lib/vitrine/so-exemplos";
 import { resolverDestino, temposAte } from "@/lib/data/tempos";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isExemplo } from "@/lib/demo-listing";
@@ -59,6 +61,8 @@ export default async function PertoDePage({ params }: Params) {
   const pedido = `/pedidos/novo?cidade=${encodeURIComponent(d.cidade)}&destino=${slug}`;
   // A página do polo é o guia do bairro; esta é a lista por tempo até o destino. Uma liga para a outra.
   const polo = poloDoDestino(slug);
+  // E1350: a condição única (nenhum imóvel real publicado em toda a vitrine) decide "de exemplo" × "publicado".
+  const soExemplos = await lerVitrineSoDeExemplos();
 
   return (
     <>
@@ -78,7 +82,7 @@ export default async function PertoDePage({ params }: Params) {
         {imoveis.length > 0 ? (
           <>
             <h2 className="font-title text-2xl font-semibold text-ink">
-              {imoveis.length} {imoveis.length === 1 ? "imóvel" : "imóveis"} {perto}
+              {contagemDeImoveis(imoveis.length, soExemplos)} {perto}
             </h2>
             <div className="mt-6 overflow-hidden rounded-xl" data-testid="perto-de-mapa">
               <PropertyMap
@@ -107,7 +111,7 @@ export default async function PertoDePage({ params }: Params) {
           </>
         ) : (
           <div className="rounded-xl border border-dashed border-sage-200 p-8 text-center" data-testid="perto-de-vazio">
-            <p className="font-title text-lg font-semibold text-ink">Ainda não há imóvel publicado {perto}.</p>
+            <p className="font-title text-lg font-semibold text-ink">{textoSemImoveisPerto(perto, soExemplos)}</p>
             <p className="mt-2 text-sm text-muted">
               Publique um pedido de moradia: os proprietários de {d.cidade} veem o que você precisa e falam com você pela plataforma.
             </p>

@@ -95,6 +95,9 @@ test("S4 bairro — resumo, FAQ, vazio, título, ver todos, vizinhos nos dois es
   doisEstados("S4 resumo", (so) => resumoDoBairro("Centro", "Uberlândia", 3, so));
   doisEstados("S4 resumo (1)", (so) => resumoDoBairro("Centro", "Uberlândia", 1, so));
   doisEstados("S4 FAQ vazio", (so) => perguntasDoBairro("Martins", "Uberlândia", null, 0, so)[0].a);
+  doisEstados("S4 FAQ há imóveis", (so) => perguntasDoBairro("Centro", "Uberlândia", null, 3, so)[0].a);
+  // Só exemplos: a resposta não começa por "Sim." (não há imóvel real no bairro).
+  assert.doesNotMatch(perguntasDoBairro("Centro", "Uberlândia", null, 3, true)[0].a, /^Sim\./);
   doisEstados("S4 FAQ média", (so) => perguntasDoBairro("Centro", "Uberlândia", 2500, 3, so)[1].a);
   doisEstados("S4 vazio", (so) => textoBairroSemImoveis("Martins", so));
   doisEstados("S4 título", (so) => contagemDeAnuncios(3, so));

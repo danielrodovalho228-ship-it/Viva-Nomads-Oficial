@@ -126,26 +126,31 @@ export function distanciasDoBairro(
 }
 
 /** Texto próprio do bairro (da Viva): só fatos do cadastro, sem número de mercado. */
-export function resumoDoBairro(nome: string, cidade: string, total: number): string {
-  const n = total === 1 ? "1 imóvel mobiliado publicado" : `${total} imóveis mobiliados publicados`;
+export function resumoDoBairro(nome: string, cidade: string, total: number, soExemplos = false): string {
+  // E1350: enquanto não há imóvel real publicado (condição única), a contagem é "de exemplo", nunca "publicados".
+  const n = soExemplos
+    ? total === 1 ? "1 anúncio de exemplo" : `${total} anúncios de exemplo`
+    : total === 1 ? "1 imóvel mobiliado publicado" : `${total} imóveis mobiliados publicados`;
   return `${nome}, em ${cidade}: ${n} na Viva Nomads para estadias de 30 a 180 dias. O mapa mostra só a área aproximada; o endereço exato é liberado depois do aceite.`;
 }
 
-export function perguntasDoBairro(nome: string, cidade: string, mediaGeral: number | null, total = 1): { q: string; a: string }[] {
+export function perguntasDoBairro(nome: string, cidade: string, mediaGeral: number | null, total = 1, soExemplos = false): { q: string; a: string }[] {
   return [
     {
       q: `Há imóveis mobiliados em ${nome}, ${cidade}?`,
       a:
         total === 0
-          ? `Ainda não há imóveis mobiliados publicados em ${nome}. Salve a busca para ser avisado, ou veja os imóveis de ${cidade}: a estadia é de 30 a 180 dias, com contrato registrado na plataforma.`
-          : `Sim. Os imóveis do Viva Nomads em ${nome} são mobiliados e a estadia é de 30 a 180 dias, com contrato registrado na plataforma.`,
+          ? `${soExemplos ? `Ainda não há anúncios em ${nome}; por enquanto, a Viva só mostra anúncios de exemplo.` : `Ainda não há imóveis mobiliados publicados em ${nome}.`} Salve a busca para ser avisado, ou veja os imóveis de ${cidade}: a estadia é de 30 a 180 dias, com contrato registrado na plataforma.`
+          : soExemplos
+            ? `Por enquanto, só anúncios de exemplo em ${nome}. Os imóveis do Viva Nomads são mobiliados e a estadia é de 30 a 180 dias, com contrato registrado na plataforma.`
+            : `Sim. Os imóveis do Viva Nomads em ${nome} são mobiliados e a estadia é de 30 a 180 dias, com contrato registrado na plataforma.`,
     },
     {
       q: `Quanto custa por mês em ${nome}?`,
       a:
         mediaGeral === null
           ? "Ainda não há anúncios suficientes no bairro para mostrar um valor médio. Quando houver pelo menos 3 anúncios no mesmo grupo, a média aparece aqui."
-          : `A média dos anúncios publicados no bairro é de R$ ${mediaGeral.toLocaleString("pt-BR")} por mês. Cada imóvel mostra o valor mensal e as contas incluídas.`,
+          : `A média dos ${soExemplos ? "anúncios de exemplo" : "anúncios publicados"} no bairro é de R$ ${mediaGeral.toLocaleString("pt-BR")} por mês. Cada imóvel mostra o valor mensal e as contas incluídas.`,
     },
     {
       q: "A Viva Nomads recebe o pagamento?",

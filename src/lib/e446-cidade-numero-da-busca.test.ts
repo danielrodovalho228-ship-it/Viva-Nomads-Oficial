@@ -11,7 +11,9 @@ const ler = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "ut
 
 test("a cidade usa contagemDaBusca com o total da lista (mesmo número da busca)", () => {
   const pg = ler("app/(public)/cidades/[cidade]/page.tsx");
-  assert.match(pg, /contagemDaBusca\(\{ n: properties\.length, local: name \}\)/);
+  // Asserção alterada (E1350): o número continua o da lista; a cidade passa a condição única para a contagem levar
+  // "de exemplo" enquanto não há imóvel real publicado. Antes: /contagemDaBusca\(\{ n: properties\.length, local: name \}\)/.
+  assert.match(pg, /contagemDaBusca\(\{ n: properties\.length, local: name, soExemplos \}\)/);
   assert.doesNotMatch(pg, /tituloContagemCidade\(/);
   assert.equal(contagemDaBusca({ n: 15, local: "Uberlândia" }), "15 imóveis em Uberlândia");
   assert.match(ler("app/(public)/buscar/search-client.tsx"), /contagemDaBusca\(\{ n: results\.length/);
