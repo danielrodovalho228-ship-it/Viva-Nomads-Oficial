@@ -4,7 +4,7 @@ Sair
 8 de 10 · Preço
 
 1
-. Tipo — falta algo para publicar
+. Tipo
 2
 . Fotos — falta algo para publicar
 3
@@ -39,7 +39,7 @@ Caução: 50% do aluguel da estadia, no máximo 3 vezes o valor mensal
 
 Para publicar, falta:
 
-Valor mensal
+Preço mensal
 Ver prévia
 Voltar
 Continuar

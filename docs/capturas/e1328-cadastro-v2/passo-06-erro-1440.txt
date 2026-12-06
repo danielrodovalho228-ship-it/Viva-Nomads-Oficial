@@ -54,7 +54,7 @@ Escolha como se entra no imóvel.
 
 Para publicar, falta:
 
-Como se entra no imóvel
+Tipo de entrada (porteiro, chave, cofre ou fechadura com código)
 
 Apartamento mobiliado perto da UFU
 

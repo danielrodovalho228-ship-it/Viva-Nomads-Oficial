@@ -4,7 +4,7 @@ Sair
 2 de 10 · Fotos
 
 1
-. Tipo — falta algo para publicar
+. Tipo
 2
 . Fotos
 3
@@ -41,7 +41,7 @@ Leitura das fotos
 
 Para publicar, falta:
 
-Mais 8 fotos (mínimo 8)
+Mais 8 fotos (mínimo de 8)
 Ver prévia
 Voltar
 Continuar
