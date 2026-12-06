@@ -14,6 +14,7 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { MATRIZ_NOTIFICACOES } from "../../config/matriz-notificacoes.ts";
 import * as expo from "./expo-push.ts";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const { CANAIS_ANDROID, CANAL_DA_CATEGORIA, canalDoEvento, montarMensagens } = expo as unknown as {
   CANAIS_ANDROID: readonly string[];
@@ -75,7 +76,7 @@ test("E1353 C5 — nenhum push sai sem um dos seis ids: nunca \"avisos\"; evento
   }
   for (const e of [undefined, null, "", "adiado", "evento_inexistente"]) assert.equal(canalDoEvento(e), "outros-avisos", String(e));
   for (const c of CANAIS_ANDROID) assert.equal(montarMensagens(["ExponentPushToken[a]"], { title: "T", body: "B", canal: c })[0].channelId, c);
-  assert.doesNotMatch(readFileSync("src/lib/notifications/expo-push.ts", "utf8"), /["']avisos["']/);
+  assert.doesNotMatch(fonteSemComentarios(readFileSync("src/lib/notifications/expo-push.ts", "utf8")), /["']avisos["']/);
 });
 
 test("E1353 C6 — os botões (categoryId) caem no mesmo canal que o app espera", () => {
