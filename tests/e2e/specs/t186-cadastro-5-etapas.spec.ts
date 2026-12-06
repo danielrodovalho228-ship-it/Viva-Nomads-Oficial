@@ -157,6 +157,8 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await expect(sugeridas.getByTestId("v2-sugerida-mesa_trabalho").getByRole("checkbox")).not.toBeChecked();
       await sugeridas.getByTestId("v2-sugerida-mesa_trabalho").getByRole("checkbox").click();
       await expect(page.getByTestId("v2-sugerida-mesa_trabalho")).toHaveCount(0);
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o aviso dos metadados mora no grupo fechado "Leitura das fotos" (W-1).
+      await page.getByTestId("v2-grupo-ia").locator(":scope > summary").click();
       await expect(page.getByTestId("aviso-metadados")).toBeVisible();
       // Q7: a frase dos metadados é uma linha de texto só (não vira colunas).
       expect(await page.getByTestId("aviso-metadados").evaluate((el) => getComputedStyle(el).display)).toBe("block");

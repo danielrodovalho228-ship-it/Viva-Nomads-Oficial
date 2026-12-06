@@ -130,6 +130,18 @@ test.describe("T270 — etapa de Fotos a 390 px sem a faixa fixa (QA do Muse, #1
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): o contador e o botão são os do protótipo.
       await expect(page.getByTestId("v2-fotos-contador")).toHaveText(`${n} de 8 mínimas`, { timeout: 15_000 });
       await page.waitForTimeout(500); // galeria e "Fale com a Viva" assentam
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): a leitura das fotos termina depois da carga e, com o que viu, abre
+      // sozinha o grupo das sugestões no próprio Passo 2 (W-3). A medida só começa com a altura da página parada há 2 s.
+      await expect
+        .poll(
+          async () => {
+            const a = await page.evaluate(() => document.documentElement.scrollHeight);
+            await page.waitForTimeout(2_000);
+            return a === (await page.evaluate(() => document.documentElement.scrollHeight));
+          },
+          { timeout: 30_000, intervals: [0] },
+        )
+        .toBe(true);
 
       const m = await medir(page);
       await page.screenshot({ path: `${SAIDA}/t270-fim-${n}-de-8-390.png` });
