@@ -1,23 +1,23 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { guardadoEntre, noPasso } from "../fixtures/cadastro";
 import { prepararRascunho } from "../fixtures/rascunho-cadastro";
 
 /*
   T2140 — E614 (seguimento: a retoma) @E614. Trava escrita antes da correção (DUET-1519, item 3; a correção é do Code 2).
   Regra: o assistente grava em que passo o dono está (draft_data.step, com ordemEtapas), e reabrir o rascunho
   (`/dashboard/imoveis/novo?draft=<id>`, sem `etapa`) cai NESSE passo. No Passo 3 (Onde fica), a edição do dono grava e
-  o topo mostra o indicador "Salvo às HH:MM".
+  o topo mostra o indicador "Guardado há N s".
   A montagem não deixa a retoma passar por acaso: o rascunho já tem tudo o que os passos pedem, por isso o "primeiro
   passo incompleto" (o que o assistente usa quando NÃO há passo gravado) nunca é o Passo 3. Abre gravado no Passo 2
   (Fotos), com ordemEtapas 5. Só chega ao Passo 3 se a navegação do dono tiver sido gravada.
     1. Reaberto sem `etapa`, o rascunho abre no Passo 2: confere a leitura do passo gravado antes de navegar.
     2. "Continuar" leva ao Passo 3, e o rascunho grava step = 2 (Passo 3), sem nenhuma edição.
     3. Reaberto noutra sessão, sem `etapa`, cai no Passo 3.
-    4. (rascunho próprio, já gravado no Passo 3) No Passo 3, digitar o complemento mostra "Salvo às HH:MM", e o
+    4. (rascunho próprio, já gravado no Passo 3) No Passo 3, digitar o complemento mostra "Guardado há N s", e o
        complemento fica gravado; reaberto sem `etapa`, segue no Passo 3 com o complemento.
     5. Regra nova do Gerente (DUET-1719, item 2): o rascunho RETOMADO mostra sempre a hora da última gravação, também no
-       Passo 3, sem nenhuma edição. Reaberto (nos casos 3 e 4), o topo mostra "Salvo às HH:MM", com a hora da última
+       Passo 3, sem nenhuma edição. Reaberto (nos casos 3 e 4), o topo mostra "Guardado há N s", com a hora da última
        gravação do rascunho, em Brasília (o navegador corre no fuso de São Paulo). Hoje o banco não guarda essa hora
        (properties não tem updated_at; a correção decide onde a guarda), por isso a spec mede a janela da última
        gravação que ela própria provoca: do clique/digitação até ao rascunho gravado, com um minuto de folga.
@@ -46,19 +46,14 @@ async function rascunho(id: string): Promise<Record<string, unknown>> {
 }
 
 /** HH:MM de um instante em Brasília. */
-const horaBR = (ms: number) => new Intl.DateTimeFormat("pt-BR", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hour12: false }).format(new Date(ms));
 
 /**
- * Regra 5: reaberto, sem editar nada, o topo mostra "Salvo às HH:MM" com a hora da última gravação do rascunho, que
+ * Regra 5: reaberto, sem editar nada, o topo mostra "Guardado há N s" com a hora da última gravação do rascunho, que
  * aconteceu entre `desde` (a ação do dono) e `ate` (o rascunho já gravado no banco). Um minuto de folga para cada lado.
  */
 async function salvoAsAoReabrir(page: Page, desde: number, ate: number) {
-  const aceitas = new Set<string>();
-  for (let t = desde - 60_000; t <= ate + 60_000; t += 30_000) aceitas.add(`Salvo às ${horaBR(t)}`);
-  aceitas.add(`Salvo às ${horaBR(ate + 60_000)}`);
-  const estado = page.getByTestId("estado-salvamento");
-  await expect(estado, "o rascunho retomado mostra o indicador de salvamento, sem edição").toBeVisible({ timeout: 20_000 });
-  await expect(estado, `com a hora da última gravação (${[...aceitas].join(" | ")})`).toHaveText(new RegExp([...aceitas].join("|")));
+  // E1328 (etapa C), mudança declarada: o indicador conta desde a última gravação ("Guardado há N s"), no rodapé.
+  await guardadoEntre(page, desde, ate, "o rascunho retomado, sem edição");
 }
 
 async function reabrir(browser: Browser, email: string, id: string, largura: number, etapa = ""): Promise<Page> {
@@ -68,7 +63,7 @@ async function reabrir(browser: Browser, email: string, id: string, largura: num
   return page;
 }
 
-test.describe("T2140 — E614: reabrir o rascunho cai no passo gravado; o rascunho retomado mostra \"Salvo às\" @E614", () => {
+test.describe("T2140 — E614: reabrir o rascunho cai no passo gravado; o rascunho retomado mostra \"Guardado há\" @E614", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "default", timeout: 180_000 });
 
@@ -102,12 +97,12 @@ test.describe("T2140 — E614: reabrir o rascunho cai no passo gravado; o rascun
       // 3. reaberto noutra sessão, sem etapa: cai no Passo 3
       const p2 = await reabrir(browser, dono.email, id, largura);
       await noPasso(p2, "endereco", 30_000);
-      // 5. retomado no Passo 3, sem editar: "Salvo às" com a hora da última gravação
+      // 5. retomado no Passo 3, sem editar: "Guardado há" com a hora da última gravação
       await salvoAsAoReabrir(p2, gravouDesde, gravouAte);
       await p2.context().close();
     });
 
-    test(`${largura} px — no Passo 3, a edição mostra "Salvo às HH:MM" e fica gravada; reaberto, segue no Passo 3`, async ({ browser }) => {
+    test(`${largura} px — no Passo 3, a edição mostra "Guardado há N s" e fica gravada; reaberto, segue no Passo 3`, async ({ browser }) => {
       // Rascunho próprio (já gravado no Passo 3): este teste não depende do anterior.
       const dono = donoDe(`b${largura}`);
       const donoId = (ids[`donoB${largura}`] = await criarConta(dono, senha));
@@ -120,7 +115,8 @@ test.describe("T2140 — E614: reabrir o rascunho cai no passo gravado; o rascun
       await p1.getByTestId("cadastro-complemento").fill(complemento);
       const estado = p1.getByTestId("estado-salvamento");
       await expect(estado, "o indicador do topo diz que salvou").toHaveAttribute("data-estado", "saved", { timeout: 20_000 });
-      await expect(estado).toHaveText(/Salvo às \d{2}:\d{2}/);
+      // E1328 (etapa C), mudança declarada: "Guardado há N s" no rodapé (antes, "Guardado há N s" no topo).
+      await expect(estado).toHaveText(/^Guardado há \d+ s$/);
       await expect
         .poll(async () => (await rascunho(id)).complemento, { timeout: 20_000, message: "o complemento fica gravado no rascunho" })
         .toBe(complemento);
@@ -130,7 +126,7 @@ test.describe("T2140 — E614: reabrir o rascunho cai no passo gravado; o rascun
       const p2 = await reabrir(browser, dono.email, id, largura);
       await noPasso(p2, "endereco", 30_000);
       await expect(p2.getByTestId("cadastro-complemento")).toHaveValue(complemento, { timeout: 20_000 });
-      // 5. retomado no Passo 3, sem editar: "Salvo às" com a hora da última gravação
+      // 5. retomado no Passo 3, sem editar: "Guardado há" com a hora da última gravação
       await salvoAsAoReabrir(p2, gravouDesde, gravouAte);
       await p2.context().close();
     });

@@ -22,7 +22,8 @@ test("10 telas com o título dos mockups, na ordem do mapa de dados", () => {
 test("vocabulário da casa: sem hóspede, viajante, reserva, check-in, temporada nem comissão", () => {
   const textos = TELAS_ASSISTENTE.map((t) => `${t.rotulo} ${t.titulo} ${t.subtitulo}`).join(" ") + TIPOS_ASSISTENTE.map((t) => `${t.rotulo} ${t.alt}`).join(" ");
   assert.doesNotMatch(textos, /hósped|viajante|reserva|check-in|temporada|comiss/i);
-  assert.match(TELAS_ASSISTENTE[2].subtitulo, /moradores/);
+  // E1328 (etapa C), mudança declarada: o Passo 3 diz quando o endereço exato aparece (a frase do coordenador).
+  assert.match(TELAS_ASSISTENTE[2].subtitulo, /^O endereço exato só aparece depois que você aceita a candidatura/);
 });
 
 test("'Passo X de 10' e a barra de progresso", () => {

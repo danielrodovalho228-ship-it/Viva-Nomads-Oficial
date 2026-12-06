@@ -143,8 +143,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
 
   // Etapa 2 (anúncio), preparada na ORDEM-DUET-145 e ainda NÃO aprovada: ativa-se quando a etapa 1 estiver provada e a
   // correção do E614 (#4004) entrar. O dono do piloto cria o anúncio pela tela, o rascunho grava no servidor com o
-  // indicador "Salvo às HH:MM", e reaberto noutra sessão (sem `etapa`) volta ao passo gravado com o mesmo indicador.
-  test("Etapa 2 — o dono cria o anúncio: o rascunho grava com \"Salvo às\" e volta assim ao reabrir", async ({ browser }) => {
+  // indicador "Guardado há N s" (E1328, etapa C; antes "Salvo às HH:MM"), e reaberto noutra sessão (sem `etapa`) volta ao passo gravado com o mesmo indicador.
+  test("Etapa 2 — o dono cria o anúncio: o rascunho grava com \"Guardado há\" e volta assim ao reabrir", async ({ browser }) => {
     const marca = `T2157 ${sufixo}`;
     const p1 = await entrar(browser, contas.dono.email, senha);
     await abrirCadastroNovo(p1);
@@ -154,7 +154,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     await p1.locator('input[list="novo-bairros"]').fill(`Bairro ${marca}`);
     const estado = p1.getByTestId("estado-salvamento");
     await expect(estado, "o topo diz que o rascunho foi gravado").toHaveAttribute("data-estado", "saved", { timeout: 20_000 });
-    await expect(estado).toHaveText(/Salvo às \d{2}:\d{2}/);
+    // E1328 (etapa C), mudança declarada: "Guardado há N s" no rodapé (antes, "Salvo às HH:MM" no topo).
+    await expect(estado).toHaveText(/^Guardado há \d+ s$/);
     await expect
       .poll(
         async () => {
@@ -172,7 +173,7 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     await p2.goto(`/dashboard/imoveis/novo?draft=${jornada.anuncio}`, { waitUntil: "domcontentloaded" });
     await noPasso(p2, "endereco", 30_000);
     await expect(p2.getByTestId("cadastro-rua"), "reaberto, o endereço está lá").toHaveValue(`Rua ${marca}`, { timeout: 20_000 });
-    await expect(p2.getByTestId("estado-salvamento"), "reaberto, sem editar, o topo mostra a hora da última gravação (E614)").toHaveText(/Salvo às \d{2}:\d{2}/, { timeout: 20_000 });
+    await expect(p2.getByTestId("estado-salvamento"), "reaberto, sem editar, o rodapé conta desde a última gravação (E614)").toHaveText(/^Guardado há \d+ (s|min)$/, { timeout: 20_000 });
     await p2.context().close();
   });
 

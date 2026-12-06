@@ -48,7 +48,8 @@ test("galeria do cadastro: principal larga, 3 colunas e o adicionar ao lado da p
 
 test("a frase de reorganizar aparece só no passo Fotos, no fim do passo (CADASTRO-MOLDURA: logo acima do rodapé do fluxo)", () => {
   assert.match(pagina, /\{step === ETAPA\.fotos && \(\s*<p className="mt-6 text-center text-sm text-muted" data-testid="fotos-reorganizar">/);
-  assert.ok(pagina.indexOf('data-testid="fotos-reorganizar"') < pagina.indexOf("<RodapeAssistente"));
+  // E1328 (etapa C), mudança declarada: o rodapé do fluxo é o RodapeCadastro da moldura nova.
+  assert.ok(pagina.indexOf('data-testid="fotos-reorganizar"') < pagina.indexOf("<RodapeCadastro"));
 });
 
 test("a edição do anúncio não muda (galeria padrão)", () => {
