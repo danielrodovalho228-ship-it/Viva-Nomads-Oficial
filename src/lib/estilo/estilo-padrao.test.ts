@@ -551,7 +551,8 @@ test("Prompt 43: nenhum texto da lista proibida (\"Vamos começar\", \"Oops!\", 
 test("E356 → E899: o cartão mostra a linha da estadia em todo cartão, fechada pelo aviso curto", () => {
   const c = ler("components/property-card.tsx");
   assert.doesNotMatch(c, /cartao-total-rotulo|ROTULO_TOTAL_MES/);
-  assert.match(c, /<span data-testid="cartao-total-estadia">\{m\.totalEstadia\.texto\}<\/span>/);
+  // Asserção alterada (I3, delta da Charlie): o cartão escreve o total por mês × duração (totalCartao), não a estadia E756.
+  assert.match(c, /<span data-testid="cartao-total-estadia">\{m\.totalCartao\.texto\}<\/span>/);
   assert.match(c, /<span data-testid="cartao-aviso">\{m\.aviso\}<\/span>/);
   assert.match(ler("lib/cartao-modelo.ts"), /texto: resumoEmMeses\(preco\.total, preco\.meses\)/); // E756 (reprovado ao vivo em 11/11/2026, devolvido à Pista B; vigia 12/11: regra única de composição em todas as superfícies)
   assert.doesNotMatch(c, /\{preco\.estadia && \(\s*<span[^>]*cartao-total-estadia/);

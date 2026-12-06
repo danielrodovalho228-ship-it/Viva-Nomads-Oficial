@@ -164,8 +164,12 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
       await expect(identidade.getByTestId("identidade-confirmada")).toBeVisible({ timeout: 20_000 });
     }
     await expect(page.getByTestId("documento-estado")).toHaveAttribute("data-estado", "aprovado", { timeout: 30_000 });
-    previa.mensal = reais((await page.getByTestId("previa-preco-mensal").textContent()) ?? "");
-    previa.totalMes = reais((await page.getByTestId("previa-preco-total-mes").textContent()) ?? "");
+    // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): a prévia é a caixa de preço da página pública (CaixaDoTotal) — o
+    // mensal vem da composição do mês ("Por mês: valor mensal R$ 3.200 + …") e o total do mês do "/mês". Antes: as linhas
+    // previa-preco-mensal e previa-preco-total-mes.
+    const caixa = page.getByTestId("previa-precos");
+    previa.mensal = reais((await caixa.getByTestId("cartao-lateral-mes-composicao").textContent()) ?? "");
+    previa.totalMes = reais((await caixa.getByTestId("cartao-lateral-mes").textContent()) ?? "");
     expect(previa.mensal, "Mensal na prévia").toBe(3200);
     expect(previa.totalMes, "Total por mês na prévia").toBeGreaterThan(3200);
     await page.screenshot({ path: `${SAIDA}/t693-10-previa-1280.png`, fullPage: true });

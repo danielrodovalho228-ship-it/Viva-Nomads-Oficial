@@ -36,8 +36,13 @@ for (const largura of [390, 1280] as const) {
         href: el.querySelector('a[href^="/imoveis/"]')?.getAttribute("href") ?? null,
       }));
       expect(limpo(lido.preco)).toMatch(/^R\$ [\d.]+\/mês$/);
-      expect(limpo(lido.estadia)).toMatch(/^R\$ [\d.]+ em \d+ (mês|meses)$/);
-      const precoCartao = `${limpo(lido.preco)} · ${limpo(lido.estadia)}`;
+      // Asserção alterada (I3, delta da Charlie, ORDEM-DUET-2001): o cartão diz "Total por N meses: R$ X [aprox.]" = total por mês × N.
+      const i3 = /^Total por (\d+) (?:mês|meses)(?: \(estadia mínima\))?: R\$ ([\d.]+(?:,\d{2})?)(?: aprox\.)?$/.exec(limpo(lido.estadia));
+      expect(i3, `total do cartão: ${limpo(lido.estadia)}`).not.toBeNull();
+      const num = (x: string) => Number(x.replace(/\./g, "").replace(",", "."));
+      expect(num(i3![2]), "total do cartão = /mês × duração").toBe(num(limpo(lido.preco).replace(/^R\$ |\/mês$/g, "")) * Number(i3![1]));
+      // A comparação com a página fica no /mês (o total do cartão já não é o resumo da estadia, que soma as limpezas únicas).
+      const precoCartao = limpo(lido.preco);
       // E1778 (asserção alterada): pelo E1306 (PR 4324, texto do coordenador de 03/12) o cartão diz "Livre agora" /
       // "Livre a partir de …"; "Disponível a partir de" ficou para a página do imóvel.
       await expect(cartao.getByTestId("cartao-disponivel")).toHaveText(/^Livre (agora|a partir de \d{2}\/\d{2}(\/\d{4})?)$/);
@@ -49,14 +54,12 @@ for (const largura of [390, 1280] as const) {
       if (largura === 1280) {
         const lateral = page.getByTestId("cartao-lateral-preco");
         await expect(lateral).toBeVisible({ timeout: 30_000 });
-        expect(limpo(await lateral.innerText())).toContain(precoCartao.split(" · ")[0]);
-        if (precoCartao.includes(" em ")) expect(limpo(await lateral.innerText())).toContain(precoCartao.split(" · ")[1]);
+        expect(limpo(await lateral.innerText())).toContain(precoCartao.replace(/\/mês$/, ""));
       } else {
         const barra = page.getByTestId("barra-fixa-imovel");
         await expect(barra).toBeVisible({ timeout: 30_000 });
         const total = limpo(await barra.getByTestId("barra-total").innerText());
-        expect(total).toContain(precoCartao.split(" · ")[0]);
-        if (precoCartao.includes(" em ")) expect(total).toContain(precoCartao.split(" · ")[1]);
+        expect(total).toContain(precoCartao.replace(/\/mês$/, ""));
       }
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t277-imovel-${largura}.png`, fullPage: false });
