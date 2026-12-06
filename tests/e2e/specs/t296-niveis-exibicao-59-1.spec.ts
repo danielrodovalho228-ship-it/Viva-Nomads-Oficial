@@ -174,10 +174,13 @@ test.describe("T296 — Adendo 59.1, Parte A: níveis na tela", () => {
       await expect(p.getByTestId("nivel-ruido")).toContainText("Ruído alto, com janelas de isolamento acústico");
       await expect(p.getByTestId("nivel-extras")).toContainText("Secador de cabelo, Air fryer");
       await expect(p.getByTestId("nivel-diferenciais")).toHaveCount(0);
-      await p.getByTestId("nivel-como-funciona").click();
-      const folha = page.getByTestId("nivel-folha");
-      await expect(folha).toBeVisible();
-      for (const n of ["essencial", "conforto", "premium"]) await expect(page.getByTestId(`nivel-folha-${n}`)).toBeVisible();
+      // Asserções alteradas (E1351): "Como funcionam os níveis" fica aberto na página, sem botão nem janela.
+      const comoFunciona = p.getByTestId("nivel-como-funciona");
+      await expect(comoFunciona).toBeVisible();
+      await expect(p.getByRole("button")).toHaveCount(0);
+      for (const n of ["essencial", "conforto", "premium"]) await expect(comoFunciona.getByTestId(`nivel-como-funciona-${n}`)).toBeVisible();
+      await expect(comoFunciona).toContainText("O nível não muda a ordem da busca.");
+      await comoFunciona.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `tests/laboratorio/saida/t296-2-como-funciona-${w}.png` });
 
       await page.goto(`/imoveis/${ids.e}`, { waitUntil: "domcontentloaded" });

@@ -297,18 +297,19 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
       await expect(bloco).toBeVisible({ timeout: 30_000 });
       await expect(page.getByTestId("padrao-minimo-confirmado")).toContainText("Padrão mínimo da Viva: confirmado pelo proprietário");
       await expect(page.getByTestId("compromisso-manutencao")).toHaveCount(0);
-      await page.getByTestId("bom-saber-manutencao").click();
-      await expect(page.getByRole("dialog")).toContainText(COMPROMISSO_RESUMO);
-      await expect(page.getByRole("dialog")).toContainText("resposta em até 72 h e solução em até 7 dias"); // E817: a régua por prioridade (baixa)
-      await page.keyboard.press("Escape");
+      // Asserções alteradas (E1351): a linha "Manutenção" e o "O que é o padrão mínimo" ficam abertos na página, sem janela.
+      await expect(page.getByTestId("bom-saber-manutencao")).toContainText(COMPROMISSO_RESUMO);
+      await expect(page.getByTestId("bom-saber-manutencao")).toContainText("resposta em até 72 h e solução em até 7 dias"); // E817: a régua por prioridade (baixa)
       await expect(page.getByTestId("proprietario-manutencao-prazo")).toContainText("Manutenção resolvida no prazo: 67%");
       await semRolagemLateral(page);
       await bloco.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `tests/laboratorio/saida/t288-4-imovel-${w}.png` });
-      await page.getByTestId("padrao-minimo-o-que-e").click();
-      await expect(page.getByTestId("padrao-minimo-folha")).toBeVisible();
-      await expect(page.getByTestId("padrao-minimo-folha")).toContainText(`Os ${ITENS_CONFORTO.length} itens que todo imóvel da Viva tem.`);
-      for (const i of ITENS_CONFORTO) await expect(page.getByTestId(`padrao-minimo-folha-${i.chave}`)).toContainText(i.criterio);
+      const oQueE = page.getByTestId("padrao-minimo-o-que-e");
+      await expect(oQueE).toBeVisible();
+      await expect(bloco.getByRole("button")).toHaveCount(0);
+      await expect(oQueE).toContainText(`Os ${ITENS_CONFORTO.length} itens que todo imóvel da Viva tem.`);
+      for (const i of ITENS_CONFORTO) await expect(page.getByTestId(`padrao-minimo-item-${i.chave}`)).toContainText(i.criterio);
+      await oQueE.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `tests/laboratorio/saida/t288-4-o-que-e-${w}.png` });
       await ctx.close();
     }

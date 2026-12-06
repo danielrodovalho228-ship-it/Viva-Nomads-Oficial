@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, buttonClasses } from "@/components/ui/button";
-import { DangerZone } from "@/components/account/conta-secoes";
+import { ApagarConta } from "@/components/account/apagar-conta";
 import { aceitarAjudaSaida, estadoSaida, pausarConta, reativarConta, registrarMotivoSaida } from "@/lib/saida/acoes";
 import { MOTIVOS_DE_VALOR, MOTIVOS_SAIDA, ROTULO_NIVEL_SAIDA, TEXTO_EXCLUSAO, VALORES_SURPRESA, type AjudaSaida, type NivelSaida, type PapelSaida, type PendenciaSaida } from "@/lib/saida/regras";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
@@ -198,7 +198,7 @@ export function SairDaViva() {
         </div>
       )}
 
-      {etapa === "apagar" && <DangerZone />}
+      {etapa === "apagar" && <ApagarConta />}
 
       {aviso && (
         <p role={aviso.ok ? "status" : "alert"} className={aviso.ok ? "text-sm text-ink" : "text-sm text-red-700"} data-testid="saida-aviso">
