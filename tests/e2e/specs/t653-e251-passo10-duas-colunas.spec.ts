@@ -162,7 +162,7 @@ test.describe("T653 — E251: Passo 10 em duas colunas", () => {
     await listaConf.scrollIntoViewIfNeeded();
     await p.screenshot({ path: `${SAIDA}/t653-editar-grupos-1280.png` });
     await listaConf.getByTestId("conferencia-editar-preco").click();
-    await expect(p.getByText("Passo 8 de 10")).toBeVisible({ timeout: 15_000 });
+    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^8 de 10 · /, { timeout: 15_000 });
     await p.context().close();
   });
 
