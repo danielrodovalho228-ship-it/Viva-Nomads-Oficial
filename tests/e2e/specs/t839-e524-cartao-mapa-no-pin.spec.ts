@@ -73,6 +73,8 @@ for (const largura of [1280, 390] as const) {
         const rotulo = await abrirCartaoDoPin(page, largura, id);
         const card = page.getByTestId("card-pin-mapa");
         await expect(card, `${rotulo}: abre`).toBeVisible();
+        // F2/F3 (ORDEM-DUET-2097): o toque no pin abre o cartão DESTE imóvel, não o de outro pin.
+        await expect(card, `${rotulo}: é o cartão deste pin`).toHaveAttribute("data-id", id);
         // Espera o mapa terminar de se mover para o cartão caber.
         await expect
           .poll(
