@@ -129,7 +129,7 @@ import { VerPrevia } from "@/components/cadastro-v2/ver-previa";
 import { GuardadoHa } from "@/components/cadastro-v2/guardado-ha";
 import { CabecalhoPasso } from "@/components/cadastro-v2/cabecalho-passo";
 import { ExtrasVista, PadraoMinimoVista, QuartosECamasVista } from "@/components/cadastro-v2/etapa-comodidades";
-import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, parteAoEntrar, parteDepois, type ParteComodidades } from "@/lib/cadastro-v2/comodidades";
+import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, parteAoEntrar, parteDepois, parteDoItem, type ParteComodidades } from "@/lib/cadastro-v2/comodidades";
 import { COMODIDADES } from "@/lib/prototipos/cadastro/textos";
 import { NOMES_ETAPAS, ROTULOS_RODAPE } from "@/lib/cadastro-v2/moldura";
 import { LegendaObrigatorio } from "@/components/anuncio/marca-obrigatorio";
@@ -518,7 +518,7 @@ export default function NewPropertyPage() {
   );
   /** "Resolver" de um item do portão: vai à etapa; a qualificação abre ali mesmo. */
   function resolverItem(item: ItemProntidao) {
-    irPara(item.etapa);
+    irPara(item.etapa, item.etapa === ETAPA.comodidades ? parteDoItem(item.key) : undefined);
     if (item.key === "conforto") setTimeout(() => document.querySelector('[data-testid="conforto-checklist"]')?.scrollIntoView({ block: "center" }), 50);
     // 65-B: "Para melhorar: Vídeo do imóvel" leva ao bloco de vídeo do passo Fotos.
     if (item.key === "video") setTimeout(() => document.getElementById(ANCORA_VIDEO_ASSISTENTE)?.scrollIntoView({ block: "start" }), 400);

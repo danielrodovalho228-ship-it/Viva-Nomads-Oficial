@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, fotosReais, novaSenha, novoSufixo, pngDeTeste, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10, preencherFichaDentro } from "../fixtures/cadastro";
+import { continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10, preencherFichaDentro, confirmarPadraoMinimo, naParteComodidades } from "../fixtures/cadastro";
 
 /*
   T186 — Assistente de cadastro em 10 passos (mockups cadastro-imovel-01..10; antes, os 6 passos do Prompt 43) +
@@ -197,6 +197,11 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
 
       // ── Passo 5: Comodidades ────────────────────────────────────────────
       await noPasso(page, "comodidades");
+      // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — 5.1 as camas (e o resto da ficha
+      // "O que tem dentro", E660/E744), 5.2 o padrão mínimo (59-A), 5.3 os extras e o resto do passo (internet, perto, câmeras).
+      await preencherFichaDentro(page);
+      await confirmarPadraoMinimo(page);
+      await naParteComodidades(page, 3);
       await expect(page.getByTestId("ia-resumo")).toBeVisible();
       // Comodidades pré-marcadas + bloco "Pronto para trabalhar de casa" com o contador.
       await expect(page.getByTestId("trabalho-contador")).toHaveText("3 de 4 itens essenciais");
@@ -213,17 +218,14 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await prox.filter({ hasText: "Academia" }).getByTestId("proximidade-ocultar-confirmar").click(); // E605: confirmação do padrão TOGGLE
       // Nenhuma imagem decorativa no meio do formulário.
       await expect(page.getByTestId("etapa-encontramos").locator("img")).toHaveCount(0);
-      // Segurança e imóvel: o grupo Segurança e a declaração das câmeras no mesmo bloco.
+      // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o grupo Segurança é uma categoria
+      // dos extras (fechada; abre e marca); a declaração das câmeras segue no bloco "Segurança e imóvel".
+      await page.getByTestId("v2-extras-seguranca").locator("summary").click();
+      await page.getByTestId("v2-extra-detector_fumaca").getByRole("checkbox").check();
+      await expect(page.getByTestId("v2-extra-detector_fumaca").getByRole("checkbox")).toBeChecked();
       const seguranca = page.getByTestId("seguranca-imovel");
-      await seguranca.locator('[data-comodidade="detector_fumaca"]').click();
-      await expect(seguranca.locator('[data-comodidade="detector_fumaca"]')).toHaveAttribute("aria-pressed", "true");
       await seguranca.getByTestId("declaracao-sem-cameras").click(); // declaração obrigatória para publicar
       await expect(page.getByTestId("declaracao-sem-cameras")).toHaveAttribute("aria-checked", "true");
-      // Prompt 59-A (#1081): o padrão mínimo da Viva é confirmado aqui, junto das comodidades (antes ficava na revisão).
-      await page.getByTestId("conforto-marcar-todos").click();
-      await expect(page.getByTestId("conforto-faltam")).toHaveText("Todos os itens confirmados.");
-      // E744 (tabela da Fable #3832): E660 — a ficha "O que tem dentro" é obrigatória para publicar; preenchida pela tela.
-      await preencherFichaDentro(page);
       await camposDentroDoCartao(page, "etapa-encontramos");
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t186-5-comodidades-${largura}.png`, fullPage: true });
@@ -374,8 +376,8 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await expect(publicar.and(page.locator(":enabled")).or(resolver)).toBeVisible({ timeout: 20_000 });
       if (await resolver.isVisible()) {
         await resolver.click();
-        await page.getByTestId("conforto-marcar-todos").click();
-        await expect(page.getByTestId("conforto-faltam")).toHaveText("Todos os itens confirmados.");
+        // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o "Resolver" abre o padrão mínimo (5.2).
+        await confirmarPadraoMinimo(page);
         await continuarAte(page, "comodidades", "revisao");
       }
       await expect(publicar).toBeEnabled({ timeout: 20_000 });

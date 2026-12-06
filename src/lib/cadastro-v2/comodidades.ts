@@ -51,3 +51,13 @@ export function erroDaParte(parte: ParteComodidades, s: { faltasFicha: boolean; 
   if (parte === 2) return s.falhaConforto ? ERRO_GUARDAR : null;
   return s.falhaRascunho ? ERRO_GUARDAR : null;
 }
+
+/**
+ * O "Resolver" da revisão leva à parte certa do Passo 5: o padrão mínimo e as fotos a refazer do nível (5.2); a internet,
+ * a privacidade e o que há perto (o resto do passo real, abaixo dos extras, 5.3); o resto, às camas (5.1).
+ */
+export function parteDoItem(chave: string): ParteComodidades {
+  if (chave === "conforto" || chave.startsWith("refazer_foto_")) return 2;
+  if (chave === "internet" || chave === "privacidade" || chave === "proximidades_endereco") return 3;
+  return 1;
+}

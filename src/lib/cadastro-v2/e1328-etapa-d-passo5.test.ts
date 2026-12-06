@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { fichaVazia } from "../ficha-dentro/ficha-dentro.ts";
-import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, parteAoEntrar, parteDepois } from "./comodidades.ts";
+import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, parteAoEntrar, parteDepois, parteDoItem } from "./comodidades.ts";
 
 const RAIZ = new URL("../../../", import.meta.url).pathname;
 const ler = (f: string) => fonteSemComentarios(readFileSync(RAIZ + f, "utf8"));
@@ -70,6 +70,14 @@ test("os erros de cada parte (do protótipo): 5.1 a cama que falta (só depois d
   assert.equal(erroDaParte(2, { faltasFicha: true, falhaConforto: false, falhaRascunho: true }), null);
   assert.equal(erroDaParte(3, { faltasFicha: true, falhaConforto: true, falhaRascunho: true }), "Não foi possível guardar a última alteração. Tente de novo.");
   assert.equal(erroDaParte(3, { faltasFicha: true, falhaConforto: true, falhaRascunho: false }), null);
+});
+
+test("o 'Resolver' da revisão abre a parte do item: padrão mínimo e fotos do nível na 2; internet, privacidade e perto na 3", () => {
+  assert.equal(parteDoItem("conforto"), 2);
+  assert.equal(parteDoItem("refazer_foto_quarto"), 2);
+  for (const k of ["internet", "privacidade", "proximidades_endereco"]) assert.equal(parteDoItem(k), 3, k);
+  assert.equal(parteDoItem("outra"), 1);
+  assert.match(ler(NOVO), /function resolverItem\(item: ItemProntidao\) \{\s*irPara\(item\.etapa, item\.etapa === ETAPA\.comodidades \? parteDoItem\(item\.key\) : undefined\);/);
 });
 
 test("o assistente real desenha o Passo 5 com as vistas e o cabeçalho do protótipo (a mesma peça)", () => {

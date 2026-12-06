@@ -2,7 +2,7 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
-import { continuarAte } from "../fixtures/cadastro";
+import { continuarAte, naParteComodidades } from "../fixtures/cadastro";
 import {
   CHAVE_ANON,
   NO_LABORATORIO,
@@ -140,13 +140,16 @@ test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de soluç
     const page = await entrar(browser, dono.email, senha);
     // Prompt 59-A: o checklist fica no passo Comodidades; a Revisão diz o que falta junto do Publicar.
     await page.goto(`/dashboard/imoveis/novo?draft=${ids.assistente}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
+    // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o padrão mínimo é a parte 2 (sem o
+    // "Confirmo todos": marca item a item).
+    await naParteComodidades(page, 2);
     const checklist = page.getByTestId("conforto-checklist");
     await expect(checklist).toBeVisible({ timeout: 30_000 });
     // A lista do padrão mínimo vem da constante (12 itens na versão 2, #1086): o teste acompanha se ela mudar.
-    await expect(page.getByTestId("conforto-faltam")).toHaveText(`Faltam confirmar ${ITENS_CONFORTO.length} itens.`);
-    await page.getByTestId("conforto-marcar-todos").click();
-    await page.getByTestId(`conforto-item-${CHAVES_CONFORTO[0]}`).getByRole("checkbox").uncheck();
-    await expect(page.getByTestId("conforto-faltam")).toHaveText("Falta confirmar 1 item.");
+    await expect(checklist).toHaveAttribute("data-faltam", String(ITENS_CONFORTO.length), { timeout: 20_000 });
+    await expect(checklist.locator('input[type="checkbox"]').first()).toBeEnabled({ timeout: 20_000 });
+    for (const k of CHAVES_CONFORTO.slice(1)) await page.getByTestId(`v2-padrao-${k}`).getByRole("checkbox").check();
+    await expect(checklist).toHaveAttribute("data-faltam", "1");
     // 10 passos: das Comodidades à Revisão são 5 "Continuar" (Regras, Descrição, Preço, Disponibilidade, Revisão).
     await continuarAte(page, "comodidades", "revisao");
     await expect(page.getByTestId("etapa-revisar").locator('[data-itens~="conforto"]')).toHaveAttribute("data-ok", "0", { timeout: 20_000 });
