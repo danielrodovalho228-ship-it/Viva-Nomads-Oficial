@@ -136,7 +136,7 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
         </div>
       )}
 
-      {/* Fora do total: pagamentos únicos, pet e Caução (devolvida após a conferência de saída). */}
+      <div style={{ border: "1px solid #d9e2d5", borderRadius: 12, padding: 12 }}>{/* Fora do total: pagamentos únicos, pet e Caução (devolvida após a conferência de saída). */}
       <ul data-testid="taxas-itemizadas" className="mt-3 space-y-2 border-t border-line pt-3 text-sm">
         <li className="text-xs font-semibold text-muted">Fora do total mensal</li>
         {linhasDeTaxas(property, dias)
@@ -155,7 +155,7 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
             <FileText className="h-3.5 w-3.5" /> Emite Nota Fiscal do valor mensal
           </li>
         )}
-      </ul>
+      </ul></div>
 
       {/* Ações (Enviar candidatura / Enviar mensagem / WhatsApp) — vêm da página. E528: o total mensal de novo logo acima, para
           quem preenche o formulário (embaixo do painel, que não prende quando é mais alto que a janela) não perder o valor. */}
