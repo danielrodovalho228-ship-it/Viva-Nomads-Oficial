@@ -67,6 +67,8 @@ test.describe("T536 — E164: a prévia não usa a foto sinalizada sem confirma�
     await expect(p.getByTestId("aviso-foto-nao-imovel")).toBeVisible({ timeout: 60_000 });
     await enviar(p, FOTOS_TESTE_MINIMO);
     await expect(p.getByTestId("v2-fotos-contador")).toHaveText("9 de 8 mínimas", { timeout: 60_000 });
+    // O contador soma as fotos já concluídas (E259) antes da conferência acabar: espera o envio terminar (o botão volta).
+    await expect(p.getByTestId("v2-fotos-adicionar")).toHaveText("Adicionar fotos", { timeout: 60_000 });
     const sinalizada = await srcSinalizada(p);
     const principal = await p.getByTestId("v2-foto-1").locator("img").first().getAttribute("src");
     expect(principal).not.toBe(sinalizada);

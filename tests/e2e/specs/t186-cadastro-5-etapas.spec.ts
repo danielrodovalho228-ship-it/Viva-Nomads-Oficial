@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, fotosReais, novaSenha, novoSufixo, pngDeTeste, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10, preencherFichaDentro, confirmarPadraoMinimo, naParteComodidades, preencherObrigatoriosDaParte2, abrirGrupoComodidades } from "../fixtures/cadastro";
+import { continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10, preencherFichaDentro, confirmarPadraoMinimo, naParteComodidades, preencherObrigatoriosDaParte2, abrirGrupoComodidades, fotosNoContador } from "../fixtures/cadastro";
 
 /*
   T186 — Assistente de cadastro em 10 passos (mockups cadastro-imovel-01..10; antes, os 6 passos do Prompt 43) +
@@ -146,7 +146,7 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       // ── Passo 2: Fotos (a IA analisa sozinha) ───────────────────────────
       await noPasso(page, "fotos");
       await page.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles(FOTOS);
-      await expect(page.getByText(/^8\/40 fotos/)).toBeVisible({ timeout: 60_000 });
+      await fotosNoContador(page, 8, 60_000); // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o contador do protótipo
       await expect(page.getByTestId("ia-fotos")).toHaveAttribute("data-estado", "feita", { timeout: 60_000 });
       await expect(page.getByTestId("aviso-metadados")).toBeVisible();
       // Q7: a frase dos metadados é uma linha de texto só (não vira colunas).

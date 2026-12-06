@@ -33,6 +33,9 @@ async function ligarNoLaboratorio(page: Page) {
 }
 // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): o nível é um grupo fechado da 5.3; o link do nível (#nivel-cadastro, destinoNivel) abre-o.
 const passo = (page: Page) => page.goto(`/dashboard/imoveis/novo?draft=${ids.imovel}&etapa=comodidades#nivel-cadastro`, { waitUntil: "domcontentloaded" });
+// MUDANÇA DECLARADA (E1328, etapa D — Passo 2 construído, regra W-1): as sugestões das fotos (o bloco da detecção) moram
+// no Passo 2, no grupo "O que achamos nas fotos"; o nível continua no Passo 5 (5.3), que lê as sugestões gravadas.
+const passoFotos = (page: Page) => page.goto(`/dashboard/imoveis/novo?draft=${ids.imovel}&etapa=fotos`, { waitUntil: "domcontentloaded" });
 async function analises() {
   const { data } = await adm().from("deteccao_fotos_analises").select("caminho, pessoa, valida, analisada_em").eq("property_id", ids.imovel!).order("caminho");
   return data ?? [];
@@ -77,6 +80,10 @@ test.describe("T389 — DETECTA-B: sugestões a partir das fotos", () => {
     await expect(page.getByTestId("nivel-cadastro-agora")).toBeVisible({ timeout: 30_000 });
     await page.waitForTimeout(1500);
     await expect(page.getByTestId("deteccao-fotos")).toHaveCount(0);
+    await passoFotos(page);
+    await expect(page.getByTestId("v2-fotos-grelha")).toBeVisible({ timeout: 30_000 });
+    await page.waitForTimeout(1500);
+    await expect(page.getByTestId("deteccao-fotos")).toHaveCount(0);
     expect(await analises()).toHaveLength(0);
     await page.context().close();
   });
@@ -86,7 +93,7 @@ test.describe("T389 — DETECTA-B: sugestões a partir das fotos", () => {
     await ligarNoLaboratorio(page);
     for (const w of LARGURAS) {
       await largura(page, w);
-      await passo(page);
+      await passoFotos(page);
       const bloco = page.getByTestId("deteccao-fotos");
       await expect(bloco.getByTestId("deteccao-sugestao-cozinha_microondas")).toBeVisible({ timeout: 30_000 });
       await expect(bloco.getByTestId("deteccao-sugestao-cozinha_microondas")).toContainText("Micro-ondas");
@@ -95,14 +102,16 @@ test.describe("T389 — DETECTA-B: sugestões a partir das fotos", () => {
       await expect(bloco.getByTestId("deteccao-sugestao-piscina_aquecida")).toHaveCount(0);
       await expect(bloco.getByTestId("deteccao-sugestao-sala_assentos")).toHaveCount(0);
       await expect(bloco.getByTestId("deteccao-pessoa")).toContainText("Foto com pessoa não serve de prova");
-      // Sugestão não conta: o nível segue Essencial e o micro-ondas sai do "o que falta"; a sala (foto com pessoa) fica.
-      await expect(page.getByTestId("nivel-cadastro-agora")).toHaveAttribute("data-nivel", "essencial");
-      await expect(page.getByTestId("nivel-cadastro-item-cozinha_microondas")).toHaveCount(0);
-      await expect(page.getByTestId("nivel-cadastro-item-sala_assentos")).toBeVisible();
       const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(sobra, "sem rolagem lateral").toBeLessThanOrEqual(1);
       await bloco.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `tests/laboratorio/saida/t389-2-sugestoes-${w}.png`, fullPage: true });
+      // No Passo 5: sugestão não conta — o nível segue Essencial e o micro-ondas sai do "o que falta"; a sala (foto com
+      // pessoa) fica.
+      await passo(page);
+      await expect(page.getByTestId("nivel-cadastro-agora")).toHaveAttribute("data-nivel", "essencial", { timeout: 30_000 });
+      await expect(page.getByTestId("nivel-cadastro-item-cozinha_microondas")).toHaveCount(0, { timeout: 20_000 });
+      await expect(page.getByTestId("nivel-cadastro-item-sala_assentos")).toBeVisible();
     }
     const a = await analises();
     expect(a).toHaveLength(4);
@@ -117,7 +126,7 @@ test.describe("T389 — DETECTA-B: sugestões a partir das fotos", () => {
     const antes = await analises();
     const page = await entrar(browser, dono.email, senha);
     await ligarNoLaboratorio(page);
-    await passo(page);
+    await passoFotos(page);
     await expect(page.getByTestId("deteccao-sugestao-cozinha_microondas")).toBeVisible({ timeout: 30_000 });
     expect(await analises()).toEqual(antes);
     await page.context().close();
@@ -127,7 +136,7 @@ test.describe("T389 — DETECTA-B: sugestões a partir das fotos", () => {
     const page = await entrar(browser, dono.email, senha);
     await ligarNoLaboratorio(page);
     await largura(page, 1280);
-    await passo(page);
+    await passoFotos(page);
     const linha = page.getByTestId("deteccao-sugestao-cozinha_microondas");
     await expect(linha.getByTestId("deteccao-texto-cozinha_microondas")).toHaveText("Parece que você tem isto: fotografe agora para comprovar", { timeout: 30_000 });
     // E142: a explicação vem uma vez, no topo do bloco; cada sugestão diz de onde veio.
@@ -144,7 +153,6 @@ test.describe("T389 — DETECTA-B: sugestões a partir das fotos", () => {
       .poll(async () => (await adm().from("deteccao_sugestoes").select("status").eq("property_id", ids.imovel!).eq("chave", "cozinha_microondas").limit(1).single()).data?.status, { timeout: 20_000 })
       .toBe("confirmada_sem_foto");
     expect((await adm().from("nivel_itens").select("chave").eq("property_id", ids.imovel!).eq("chave", "cozinha_microondas")).data ?? []).toHaveLength(0);
-    await expect(page.getByTestId("nivel-cadastro-agora")).toHaveAttribute("data-nivel", "essencial");
 
     // A comodidade segue como antes: marcada pelo salvar do anúncio.
     await page.getByTestId("deteccao-confirmar-maquina_lavar").click();
@@ -158,13 +166,16 @@ test.describe("T389 — DETECTA-B: sugestões a partir das fotos", () => {
       }, { timeout: 30_000 })
       .toBe(true);
     await page.screenshot({ path: "tests/laboratorio/saida/t389-4-falta-a-foto-1280.png", fullPage: true });
+    // O nível (Passo 5) segue Essencial: a confirmação sem foto não conta.
+    await passo(page);
+    await expect(page.getByTestId("nivel-cadastro-agora")).toHaveAttribute("data-nivel", "essencial", { timeout: 30_000 });
     await page.context().close();
 
     // No celular: "Fotografar agora" → câmera → a foto feita na hora conta; a sugestão fecha.
     const cel = await celularComCamera({ email: dono.email, senha });
     try {
       await ligarNoLaboratorio(cel.page);
-      await passo(cel.page);
+      await passoFotos(cel.page);
       const noCel = cel.page.getByTestId("deteccao-sugestao-cozinha_microondas");
       await expect(noCel).toHaveAttribute("data-status", "confirmada_sem_foto", { timeout: 30_000 });
       await expect(noCel.getByTestId("deteccao-fotografar-cozinha_microondas-botao")).toHaveText("Fotografar agora");
