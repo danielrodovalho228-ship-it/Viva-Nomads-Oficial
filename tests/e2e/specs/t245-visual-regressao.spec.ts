@@ -179,18 +179,23 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", { tag: ["@proc
         // Fixos que passariam por cima do cartão conforme a rolagem (barra do imóvel no celular, botão da Viva) saem do print.
         await page.addStyleTag({ content: '[data-testid="barra-fixa-imovel"], [data-testid="fale-com-a-viva-raiz"] { display: none !important; }' });
         await pronta(page);
-        // ORDEM-DUET-2039: o print do elemento recorta o retângulo INTEIRO que envolve o cartão (piso do topo, teto do
-        // fundo), e o topo do cartão herda a fração de pixel de tudo o que está acima dele na página do imóvel. Com topo
-        // fracionário o mesmo cartão saía com 372 ou 373 px e o texto noutra fase de subpixel (depois do #4422). O cartão
-        // vai ao pixel inteiro (translação só da fração): a forma comparada é a mesma, e 1 px real continua a falhar.
+        // ORDEM-DUET-2039: o topo do cartão herda a fração de pixel de tudo o que está acima dele na página do imóvel, e
+        // com topo fracionário o MESMO cartão saía com 372 ou 373 px e o texto rasterizado noutra fase de subpixel (depois
+        // do #4422, que só mexeu em blocos acima). Translação (transform) não basta: o texto continua na fase do layout.
+        // Cura: o bloco ganha no padding de cima só o que falta para o cartão cair no pixel inteiro DO LAYOUT; nada dentro
+        // do cartão muda (a forma comparada é a mesma) e 1 px real continua a falhar. A posição final é conferida.
         const medida = await cartao.evaluate((el) => {
+          const topo = () => el.getBoundingClientRect().top + window.scrollY;
+          const antes = topo();
+          const falta = (1 - (antes % 1)) % 1;
+          const secao = el.closest<HTMLElement>('[data-testid="imoveis-parecidos"]');
+          if (secao) secao.style.paddingTop = `${falta}px`;
           const r = el.getBoundingClientRect();
-          const fx = (r.left + window.scrollX) % 1;
-          const fy = (r.top + window.scrollY) % 1;
-          el.style.transform = `translate(${-fx}px, ${-fy}px)`;
-          return { x: r.left + window.scrollX, y: r.top + window.scrollY, largura: r.width, altura: r.height };
+          return { antes, falta, x: r.left + window.scrollX, y: r.top + window.scrollY, largura: r.width, altura: r.height };
         });
         test.info().annotations.push({ type: "cartao-09", description: JSON.stringify(medida) });
+        expect(Math.abs(medida.y - Math.round(medida.y)), `topo do cartão no pixel inteiro: ${JSON.stringify(medida)}`).toBeLessThan(0.002);
+        expect(Math.abs(medida.x - Math.round(medida.x)), `esquerda do cartão no pixel inteiro: ${JSON.stringify(medida)}`).toBeLessThan(0.002);
         await expect(cartao).toHaveScreenshot(`09-imoveis-parecidos-${largura}.png`, { mask: mascaras(page) });
       });
 
