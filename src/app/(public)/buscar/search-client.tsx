@@ -10,13 +10,21 @@ import type { Property } from "@/lib/types";
 import { PropertyCard, PRIMEIRA_FILEIRA } from "@/components/property-card";
 import { BarraComparar } from "@/components/busca/barra-comparar";
 import { alternarSelecao } from "@/lib/busca/comparar";
-// O mapa (Mapbox com chave; senão Leaflet + CARTO) só carrega no navegador e
-// só no computador (ordem ca0e7dad: no celular a busca segue sem mapa).
-const SearchMap = dynamic(
+import { usePaginaJaVista } from "@/components/busca/pagina-vista";
+// O mapa (Mapbox com chave; senão Leaflet + CARTO) só carrega no navegador e só quando a vista do mapa está aberta
+// (computador: coluna do mapa; celular: a pílula "Mapa").
+const SearchMapDinamico = dynamic(
   () => import("@/components/search-map").then((m) => m.SearchMap),
   // E698: enquanto o módulo do mapa baixa, o quadro já diz que está carregando (e não fica um retângulo cinza vazio).
   { ssr: false, loading: () => <MapaCarregandoModulo /> }
 );
+
+// Mapa da /buscar (F6, 06/12): aberta numa aba escondida, a página não monta o mapa nem pede o módulo dele; monta
+// quando a aba aparece pela 1ª vez. Até lá, o quadro diz que está carregando (o mesmo do E698).
+function SearchMap(props: React.ComponentProps<typeof SearchMapDinamico>) {
+  const vista = usePaginaJaVista();
+  return vista ? <SearchMapDinamico {...props} /> : <MapaCarregandoModulo />;
+}
 
 function MapaCarregandoModulo() {
   return (
