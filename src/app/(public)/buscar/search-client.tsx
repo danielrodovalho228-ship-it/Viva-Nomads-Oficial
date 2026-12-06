@@ -157,7 +157,7 @@ export function SearchClient({
   const [descreverAberto, setDescreverAberto] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
-    const aplicar = () => setComMapa(mq.matches);
+    const aplicar = () => setComMapa(true);
     aplicar();
     mq.addEventListener("change", aplicar);
     return () => mq.removeEventListener("change", aplicar);
