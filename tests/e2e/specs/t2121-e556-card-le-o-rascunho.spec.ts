@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { abrirPasso } from "../fixtures/rascunho-cadastro";
 
 /*
   T2121 — E556 @E556: Meus imóveis lê o rascunho pela mesma regra do editor.
@@ -12,6 +13,13 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoS
       privacidade nem garantia em "Falta para publicar";
     - B (controle): draft_data com as respostas vazias → o card lista os três (é a mesma tela, só muda o rascunho).
   390 e 1280 px.
+  ASSERÇÃO ALTERADA (ORDEM-DUET-2038; E1331 no PR #4379 e E1322 no PR #4363): o cartão do rascunho diz QUANTO falta
+  (`cartao-faltam`), nunca O QUE; os nomes moram no Passo 10. E a caução é a regra fixa (E1225, aplicada pela E1322 no
+  PR #4363): a garantia nunca falta. A mesma
+  prova no sítio novo:
+    - o cartão de A conta exatamente 2 itens a menos que o de B (internet e privacidade; nem mais, nem menos);
+    - no Passo 10, a conferência de B põe "internet" e "privacidade" nos itens que seguram a etapa; a de A, nenhum dos
+      dois; "garantia" não segura nenhuma das duas.
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
@@ -19,7 +27,7 @@ const dono = { email: `dono.t2121.${sufixo}@lab.vivanomads.test`, nome: "Dora Ra
 const ids: Record<string, string> = {};
 const TITULO_A = `Rascunho T2121 respondido ${sufixo}`;
 const TITULO_B = `Rascunho T2121 vazio ${sufixo}`;
-const ITENS = ["pendencia-internet", "pendencia-privacidade", "pendencia-garantia"] as const;
+const ITENS = ["internet", "privacidade"] as const;
 
 async function rascunho(titulo: string, draftData: Record<string, unknown>): Promise<string> {
   const { data, error } = await adm()
@@ -62,7 +70,7 @@ test.describe("T2121 — E556: o card de Meus imóveis lê internet, privacidade
   });
 
   for (const largura of [390, 1280] as const) {
-    test(`${largura} px — rascunho respondido sem as três faltas; o vazio (controle) com as três`, async ({ browser }) => {
+    test(`${largura} px — o respondido conta 2 a menos; o Passo 10 diz quais (internet e privacidade), garantia nunca`, async ({ browser }) => {
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
@@ -70,13 +78,35 @@ test.describe("T2121 — E556: o card de Meus imóveis lê internet, privacidade
       const cardA = p.getByTestId("meu-anuncio").filter({ hasText: TITULO_A });
       const cardB = p.getByTestId("meu-anuncio").filter({ hasText: TITULO_B });
       await expect(cardA.getByTestId("prontidao"), "o card do rascunho A mostra a prontidão").toBeVisible({ timeout: 30_000 });
-      await expect(cardB.getByTestId("falta-publicar"), "o card do rascunho B mostra o que falta").toBeVisible({ timeout: 30_000 });
-
-      // Controle: com o draft_data vazio, as três faltas aparecem (a tela sabe mostrá-las).
-      for (const item of ITENS) await expect(cardB.getByTestId(item), `controle: ${item} no rascunho vazio`).toHaveCount(1);
-      // A: o draft_data respondeu; a coluna vazia não vale.
-      for (const item of ITENS) await expect(cardA.getByTestId(item), `${item} não pode faltar no rascunho respondido`).toHaveCount(0);
+      await expect(cardB.getByTestId("prontidao"), "o card do rascunho B mostra a prontidão").toBeVisible({ timeout: 30_000 });
+      const quantos = async (card: typeof cardA) => {
+        const txt = ((await card.getByTestId("cartao-faltam").textContent()) ?? "").trim();
+        const m = /^Faltam (\d+) itens para publicar$|^Falta (1) item para publicar$/.exec(txt);
+        expect(m, `contagem legível: "${txt}"`).not.toBeNull();
+        return Number(m![1] ?? m![2]);
+      };
+      const a = await quantos(cardA);
+      const b = await quantos(cardB);
+      // As colunas são iguais; só o draft_data muda. A resposta do rascunho tira exatamente internet e privacidade.
+      expect(b - a, `A=${a} B=${b}: o rascunho respondido tem exatamente 2 itens a menos`).toBe(2);
       await p.context().close();
+
+      // O QUE falta, no Passo 10 (onde os nomes moram): controle B com os dois, A sem nenhum; garantia em nenhum.
+      const itensDoPasso10 = async (id: string) => {
+        const q = await abrirPasso(browser, { email: dono.email, senha }, id, "revisao", largura);
+        await expect(q.getByTestId("lista-conferencia")).toBeVisible({ timeout: 30_000 });
+        const todos = (await q.locator("[data-testid^='conferencia-'][data-itens]").evaluateAll((els) => els.map((e) => e.getAttribute("data-itens") ?? "")))
+          .join(" ")
+          .split(/\s+/)
+          .filter(Boolean);
+        await q.context().close();
+        return todos;
+      };
+      const itensB = await itensDoPasso10(ids.b);
+      const itensA = await itensDoPasso10(ids.a);
+      for (const item of ITENS) expect(itensB, `controle: ${item} segura o rascunho vazio`).toContain(item);
+      for (const item of ITENS) expect(itensA, `${item} não pode faltar no rascunho respondido`).not.toContain(item);
+      expect([...itensA, ...itensB], "a caução é a regra fixa (E1225; E1322 no PR #4363): a garantia nunca falta").not.toContain("garantia");
     });
   }
 });
