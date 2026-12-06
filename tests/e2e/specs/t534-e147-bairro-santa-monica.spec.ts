@@ -58,7 +58,7 @@ test.describe("T534 — E147: bairro Santa Mônica pelo CEP, nunca o estado", ()
       await page.getByTestId("cadastro-cep").fill("38408100");
       const bairro = page.getByTestId("cadastro-bairro");
       await expect(bairro).toHaveValue("Santa Mônica", { timeout: 15_000 });
-      // MUDANÇA DECLARADA (E1328, etapa D — Passo 3 do protótipo aprovado): fora do foco, a cidade mostra a UF, "Uberlândia (MG)".
+      // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
       await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia (MG)");
       await page.getByTestId("cadastro-numero").fill("2121");
       await page.waitForTimeout(2_500);
@@ -88,7 +88,7 @@ test.describe("T534 — E147: bairro Santa Mônica pelo CEP, nunca o estado", ()
     await simularCep(page, "Minas Gerais");
     await abrirNoEndereco(page);
     await page.getByTestId("cadastro-cep").fill("38408100");
-    // MUDANÇA DECLARADA (E1328, etapa D — Passo 3 do protótipo aprovado): fora do foco, a cidade mostra a UF, "Uberlândia (MG)".
+    // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
     await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia (MG)", { timeout: 15_000 });
     await expect(page.getByTestId("cadastro-bairro")).toHaveValue("Minas Gerais");
     await expect(page.getByTestId("aviso-bairro")).toHaveCount(0);
