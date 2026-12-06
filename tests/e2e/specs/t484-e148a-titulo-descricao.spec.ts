@@ -107,15 +107,19 @@ test.describe("T484 — E148-A: título e descrição sugeridos no Passo 7", () 
     await adm().from("properties").delete().eq("id", id);
   });
 
-  test("texto do dono já escrito: o passo não pede sugestão nem troca nada", async ({ browser }) => {
+  // MUDANÇA DECLARADA (DECISÃO do Gerente, dúvida e do #4442): a Sugestão de título aparece também com o texto do dono
+  // escrito (as capturas do meio, das pendências e do erro) — o passo pede-a ao entrar (uma vez). Continua a não trocar
+  // nada: o título do dono fica até ele clicar "Editar e usar".
+  test("texto do dono já escrito: o passo pede a sugestão e mostra-a, mas não troca nada", async ({ browser }) => {
     const id = await prepararRascunho(ids.dono, "Meu título escrito à mão", { ...DADOS, description: "" }, 0);
     const conta = { chamadas: 0 };
     const page = await abrirComIa(browser, id, 1280, conta);
     await expect(page.getByTestId("cadastro-titulo")).toHaveValue("Meu título escrito à mão", { timeout: 30_000 });
+    await expect(page.getByTestId("v2-sugestao-ia").getByTestId("v2-sugestao-texto")).toHaveText("Apartamento mobiliado com varanda no Santa Mônica", { timeout: 30_000 });
     await page.waitForTimeout(2_000);
     await expect(page.getByTestId("cadastro-titulo")).toHaveValue("Meu título escrito à mão");
     await expect(page.getByTestId("cadastro-descricao")).toHaveValue("");
-    expect(conta.chamadas).toBe(0);
+    expect(conta.chamadas, "uma chamada só ao entrar").toBe(1);
     await page.context().close();
     await adm().from("properties").delete().eq("id", id);
   });

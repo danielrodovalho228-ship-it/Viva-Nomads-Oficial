@@ -78,3 +78,26 @@ test("W-1: a sugestão de descrição num grupo fechado, só quando há o que di
   const usar = PAGINA.slice(PAGINA.indexOf("function usarSugestao"), PAGINA.indexOf("function usarSugestao") + 900);
   assert.match(usar, /const recebe = camposParaUsarSugestao\(textoAtual\.current\);\s*if \(recebe\.descricao\) setDescription\(sugestaoTexto\.descricao\);/);
 });
+
+test("DECISÃO do Gerente (dúvida e, #4442): a Sugestão de título pede-se ao entrar também com os campos preenchidos", () => {
+  // Os 4 estados das capturas (vazio, meio, pendências, erro): a Sugestão aparece no meio, nas pendências e no erro,
+  // com título e descrição já escritos. O passo pede-a ao entrar (uma vez por rascunho), sem olhar para os campos —
+  // e continua a não gravar nada: só "Editar e usar" (título) e "Usar esta sugestão" (descrição vazia) a aplicam.
+  // Como no protótipo (EtapaTitulo: `r.tipo ? … : null`), sem tipo não há Sugestão — o "vazio" das capturas.
+  const i = PAGINA.indexOf("if (step !== ETAPA.descricao || editId || approved !== true || !propertyType) return;");
+  assert.ok(i > 0, "o efeito que pede a sugestão ao entrar, só com tipo");
+  const fim = PAGINA.indexOf("}, [step, editId, approved, imovelId, propertyType]);", i);
+  assert.ok(fim > i, "o efeito volta a correr quando o tipo chega");
+  const efeito = PAGINA.slice(i, fim);
+  assert.match(efeito, /if \(sugestaoPedidaPara\.current === chave\) return;\n\s+sugestaoPedidaPara\.current = chave;\n\s+void pedirSugestao\(\);/);
+  assert.doesNotMatch(efeito, /title|description|pedeSugestaoAoEntrar/, "o pedido não depende do que está nos campos");
+  assert.doesNotMatch(PAGINA, /pedeSugestaoAoEntrar/);
+});
+
+test("DECISÃO do Gerente (#4442): o erro do Passo 7 segue a captura — sem a caixa 'Para continuar, falta:'", () => {
+  // A frase fica junto do campo; a lista do que falta vive no Passo 10 e na Revisão. Nos outros passos a caixa fica (E135).
+  assert.match(PAGINA, /\{step !== ETAPA\.descricao && errosDoResumo\(erros\)\.length > 0 && \(\n\s+<div role="alert"[^\n]*data-testid="passo-erros">/);
+  // O "Continuar" recusado leva o olho ao campo com erro (nunca um clique mudo), no Passo 7.
+  assert.match(PAGINA, /const alvo = step === ETAPA\.descricao \? null : errosDoResumo\(e\)\.length > 0 \? "passo-erros" : "janela-curta";/);
+  assert.match(PAGINA, /alvo \? `\[data-testid="\$\{alvo\}"\]` : '\[aria-invalid="true"\]'/);
+});

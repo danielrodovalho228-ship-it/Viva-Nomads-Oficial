@@ -10,17 +10,17 @@ import { TOLERANCIA_FIDELIDADE, diferencaDePixels } from "../../../src/lib/cadas
 
 /*
   t2303 — E1328 (Cadastro v2, etapa D, Passo 7 — Título e descrição): o CONTEÚDO do passo no assistente real comparado com
-  as capturas aprovadas do protótipo (docs/capturas/e1328-cadastro-v2/passo-07-meio-{390,1440}.png), 0,5%
+  as capturas aprovadas do protótipo (docs/capturas/e1328-cadastro-v2/passo-07-{vazio,meio,pendencias,erro}-{390,1440}.png), 0,5%
   (src/lib/cadastro-v2/fidelidade.ts). A moldura (barra do topo e rodapé) já é a t2281.
   Zona comparada: da pergunta ("Título e descrição", com a linha de ajuda) ao fim do passo (data-testid v2-conteudo): o
   título e a descrição com o contador, e a "Sugestão" de título com "Editar e usar". Texto EXATO, também o escrito em cada
-  campo. O real pede a sugestão ao chegar com título e descrição vazios (E148-A); aqui o pedido à IA responde, por
-  page.route, o título sugerido do protótipo, e o dono escreve o título do ensaio — o "meio" do desenho.
+  campo. O real pede a sugestão ao chegar, com tipo (E148-A e a decisão abaixo); aqui o pedido à IA responde, por
+  page.route, o título sugerido do protótipo, e cada estado parte do seu rascunho (e do que o dono escreve no passo).
   W-1: depois do conteúdo, a sugestão de descrição num grupo FECHADO (v2-grupos) e, a seguir, a lista fechada do protótipo.
-  Só o "meio" entra: o "vazio" do protótipo não tem tipo (sem tipo, sem sugestão), e o real só chega ao Passo 7 com um
-  tipo — a sugestão vem sempre (o texto pronto, sem IA); o "pendências" tem a mesma zona do "meio" com a descrição
-  escrita; o "com erro" mostra o erro também na caixa "Para continuar, falta:" (E135), como nos Passos 4 e 6 — a frase
-  junto do campo é prendida pela renderização (e1328-passo7.render.test.ts) e pelo comportamento (3.ª prova).
+  DECISÃO do Gerente (dúvida e, #4442): os 4 estados das capturas entram — vazio, meio, pendências e erro. A Sugestão de
+  título aparece no meio, nas pendências e no erro TAMBÉM com os campos escritos (o real pede-a ao entrar sempre que há
+  tipo); no vazio o protótipo não tem tipo, e o real sem tipo também não a mostra. O erro segue a captura: a frase junto
+  do campo e SEM a caixa "Para continuar, falta:" (a lista do que falta vive no Passo 10 e na Revisão).
   A 3.ª e a 4.ª provas: o comportamento — "Editar e usar" põe o título sugerido no campo, cortado em 60, e vai ao rascunho;
   "Usar esta sugestão", no grupo fechado, só preenche a descrição vazia; a descrição curta recusa o "Continuar" com a
   frase aprovada junto do campo.
@@ -44,6 +44,17 @@ const SUGESTAO_DESCRICAO =
 /** O imóvel do ensaio (apartamento de 2 quartos no Santa Mônica), com título e descrição vazios: o real pede a sugestão
  *  ao chegar (E148-A). O tipo é o do título do ensaio — com outro, o aviso de consistência do título (F17) entraria. */
 const VAZIO = { propertyType: "Apartamento", bedrooms: "2", neighborhood: "Santa Mônica", title: "", description: "" };
+/** A descrição das pendências (prototipos/cadastro/fixtures.ts, COMPLETO_MENOS_PENDENCIAS) e a curta do erro (EtapaTitulo). */
+const DESCRICAO_PENDENCIAS =
+  "Dois quartos com cama de casal e duas de solteiro, sala com mesa de trabalho e internet de fibra. A dez minutos a pé do campus Santa Mônica da UFU.";
+const DESCRICAO_CURTA = "Apartamento perto da UFU.";
+/** Os 4 estados das capturas: o rascunho de cada um e o que o dono faz no passo para chegar à captura. */
+const ESTADOS = [
+  { estado: "vazio", rascunho: { ...VAZIO, propertyType: "" }, sugestao: false },
+  { estado: "meio", rascunho: VAZIO, sugestao: true, titulo: TITULO_ENSAIO },
+  { estado: "pendencias", rascunho: { ...VAZIO, title: TITULO_ENSAIO, description: DESCRICAO_PENDENCIAS }, sugestao: true },
+  { estado: "erro", rascunho: { ...VAZIO, title: TITULO_ENSAIO }, sugestao: true, descricao: DESCRICAO_CURTA, continuar: true },
+] as const;
 
 type Caixa = { x: number; y: number; width: number; height: number };
 const caixaNaPagina = (l: Locator) =>
@@ -105,12 +116,12 @@ async function doPrototipo(browser: Browser, rota: string, largura: number, altu
   return r;
 }
 
-async function abrirPasso7(page: Page, id: string) {
+async function abrirPasso7(page: Page, id: string, comSugestao = true) {
   // O pedido à IA responde o texto do ensaio (sem gastar a quota, sempre o mesmo).
   await page.route("**/api/ai/anuncio", (r) => r.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ titulo: SUGESTAO_TITULO, descricao: SUGESTAO_DESCRICAO }) }));
   await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=descricao`, { waitUntil: "domcontentloaded" });
   await noPasso(page, "descricao", 30_000);
-  await expect(page.getByTestId("v2-sugestao-ia")).toBeVisible({ timeout: 20_000 });
+  if (comSugestao) await expect(page.getByTestId("v2-sugestao-ia")).toBeVisible({ timeout: 20_000 });
   await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
 }
 
@@ -127,23 +138,31 @@ test.describe("t2303 — E1328 etapa D: o Passo 7 do assistente real igual às c
 
   test.beforeAll(async () => {
     ids.dono = await criarConta(dono, senha);
-    for (const k of ["meio390", "meio1440", "usar", "erro"]) ids[k] = await prepararRascunho(ids.dono, `Passo 7 t2303 ${k} ${sufixo}`, VAZIO, 0);
+    for (const e of ESTADOS) for (const { largura } of LARGURAS) ids[`${e.estado}${largura}`] = await prepararRascunho(ids.dono, `Passo 7 t2303 ${e.estado} ${largura} ${sufixo}`, e.rascunho, 0);
+    for (const k of ["usar", "erro"]) ids[k] = await prepararRascunho(ids.dono, `Passo 7 t2303 ${k} ${sufixo}`, VAZIO, 0);
     mkdirSync(SAIDA, { recursive: true });
   });
   test.afterAll(async () => {
     await apagarContas([ids.dono]);
   });
 
+  for (const e of ESTADOS)
   for (const { largura, altura } of LARGURAS) {
-    test(`${largura} px — meio preenchido, com a sugestão de título`, async ({ browser }) => {
+    test(`${largura} px — ${e.estado}${e.sugestao ? ", com a sugestão de título" : ", sem sugestão (sem tipo)"}`, async ({ browser }) => {
       const ctx = await browser.newContext({ viewport: { width: largura, height: altura } });
       const page = await entrarNaPagina(await ctx.newPage(), dono.email, senha);
       const falhas: string[] = [];
-      const nome = `passo-07-meio-${largura}.png`;
-      const proto = await doPrototipo(browser, rotaDoPrototipo(7, "meio"), largura, altura);
-      await abrirPasso7(page, ids[`meio${largura}`]);
-      await page.getByTestId("cadastro-titulo").fill(TITULO_ENSAIO);
-      await expect(page.getByTestId("v2-sugestao-ia")).toBeVisible();
+      const nome = `passo-07-${e.estado}-${largura}.png`;
+      const proto = await doPrototipo(browser, rotaDoPrototipo(7, e.estado), largura, altura);
+      await abrirPasso7(page, ids[`${e.estado}${largura}`], e.sugestao);
+      if ("titulo" in e) await page.getByTestId("cadastro-titulo").fill(e.titulo);
+      if ("descricao" in e) await page.getByTestId("cadastro-descricao").fill(e.descricao);
+      if ("continuar" in e) {
+        await page.getByTestId("cadastro-continuar").click();
+        await expect(page.getByTestId("v2-conteudo").getByTestId("v2-erro")).toBeVisible();
+        await expect(page.getByTestId("passo-erros"), "o erro do Passo 7 sem a caixa (DECISÃO do Gerente)").toHaveCount(0);
+      }
+      await expect(page.getByTestId("v2-sugestao-ia")).toHaveCount(e.sugestao ? 1 : 0);
       // O protótipo não tem foco nenhum: o contorno de um foco sai da comparação.
       await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
       await page.evaluate(() => document.fonts.ready);
@@ -153,15 +172,15 @@ test.describe("t2303 — E1328 etapa D: o Passo 7 do assistente real igual às c
       const pergunta = page.getByTestId("passo-titulo");
       const conteudo = page.getByTestId("v2-conteudo");
       const texto = await textoDaZona(pergunta, conteudo);
-      if (texto !== proto.texto) falhas.push(`meio a ${largura}: o texto difere\n— real:\n${texto}\n— aprovado:\n${proto.texto}`);
+      if (texto !== proto.texto) falhas.push(`${e.estado} a ${largura}: o texto difere\n— real:\n${texto}\n— aprovado:\n${proto.texto}`);
       // W-1: depois do conteúdo, o grupo fechado do real e, a seguir, a lista fechada, na sequência do protótipo.
       const depois = await depoisDoConteudo(page, '[data-testid="novo-coluna-form"]');
-      if (proto.depois.fora.length) falhas.push(`meio a ${largura}: no protótipo, depois do conteúdo vem ${JSON.stringify(proto.depois)}`);
-      if (depois.fora.length) falhas.push(`meio a ${largura}: depois do conteúdo do passo há ${depois.fora.join(", ")}, fora da lista fechada (W-1)`);
+      if (proto.depois.fora.length) falhas.push(`${e.estado} a ${largura}: no protótipo, depois do conteúdo vem ${JSON.stringify(proto.depois)}`);
+      if (depois.fora.length) falhas.push(`${e.estado} a ${largura}: depois do conteúdo do passo há ${depois.fora.join(", ")}, fora da lista fechada (W-1)`);
       const esperado = ["v2-grupos", ...proto.depois.blocos].join(" → ");
-      if (depois.blocos.join(" → ") !== esperado) falhas.push(`meio a ${largura}: depois do conteúdo vem ${depois.blocos.join(" → ")}, esperado ${esperado} (W-1)`);
+      if (depois.blocos.join(" → ") !== esperado) falhas.push(`${e.estado} a ${largura}: depois do conteúdo vem ${depois.blocos.join(" → ")}, esperado ${esperado} (W-1)`);
       const abertos = await page.locator('[data-testid="v2-grupos"] details[open]').count();
-      if (abertos) falhas.push(`meio a ${largura}: ${abertos} grupo(s) aberto(s) ao chegar (W-1: nascem fechados)`);
+      if (abertos) falhas.push(`${e.estado} a ${largura}: ${abertos} grupo(s) aberto(s) ao chegar (W-1: nascem fechados)`);
       const z = await zona(page.getByTestId("novo-coluna-form"), pergunta, conteudo);
       const real = await rgba(await page.screenshot({ fullPage: true, animations: "disabled", clip: z, path: `${SAIDA}/${nome}` }));
       await estilo.evaluate((e) => (e as Element).remove());
@@ -169,11 +188,11 @@ test.describe("t2303 — E1328 etapa D: o Passo 7 do assistente real igual às c
       // A zona aprovada ao lado da real, para ver uma diferença.
       await sharp(`${PASTA_CAPTURAS}/${nome}`).extract({ left: proto.zona.x, top: proto.zona.y, width: proto.zona.width, height: proto.zona.height }).toFile(`${SAIDA}/aprovada-${nome}`);
       if (real.largura !== aprov.largura || real.altura !== aprov.altura) {
-        falhas.push(`meio a ${largura}: zona ${real.largura}×${real.altura} × aprovada ${aprov.largura}×${aprov.altura}`);
+        falhas.push(`${e.estado} a ${largura}: zona ${real.largura}×${real.altura} × aprovada ${aprov.largura}×${aprov.altura}`);
       } else {
         const d = diferencaDePixels(real.data, aprov.data, real.largura, real.altura, []);
-        test.info().annotations.push({ type: "meio", description: `${largura} px: ${(d.fracao * 100).toFixed(3)}% (${d.diferentes} de ${d.comparados})` });
-        if (d.fracao > TOLERANCIA_FIDELIDADE) falhas.push(`meio a ${largura}: difere ${(d.fracao * 100).toFixed(3)}%`);
+        test.info().annotations.push({ type: e.estado, description: `${largura} px: ${(d.fracao * 100).toFixed(3)}% (${d.diferentes} de ${d.comparados})` });
+        if (d.fracao > TOLERANCIA_FIDELIDADE) falhas.push(`${e.estado} a ${largura}: difere ${(d.fracao * 100).toFixed(3)}%`);
       }
       await ctx.close();
       expect(falhas, "o conteúdo do Passo 7 real dentro de 0,5% das capturas aprovadas").toEqual([]);

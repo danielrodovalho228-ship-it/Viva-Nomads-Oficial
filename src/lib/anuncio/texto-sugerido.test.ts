@@ -1,7 +1,8 @@
 /* Roda: node --test src/lib/anuncio/texto-sugerido.test.ts — E148-A (título e descrição sugeridos no Passo 7). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { camposQueRecebem, descricaoDoModelo, donoEscreveu, pedeSugestaoAoEntrar, textoDoModelo, tituloDoModelo } from "./texto-sugerido.ts";
+import * as textoSugerido from "./texto-sugerido.ts";
+import { camposQueRecebem, descricaoDoModelo, donoEscreveu, textoDoModelo, tituloDoModelo } from "./texto-sugerido.ts";
 import { PALAVRAS_PROIBIDAS, ajustarVocabulario, limparSaida, montarBrief, IA_SYSTEM_PROMPT } from "../ai/anuncio-prompt.ts";
 
 test("modelo fixo: título no padrão '{Tipo} mobiliado de {N} quarto(s) no {bairro}'", () => {
@@ -34,9 +35,10 @@ test("o passo nunca abre vazio: com o mínimo de dados, o modelo já dá título
   assert.equal(t.descricao, "Flat mobiliado, pronto para morar. Para estadias de 30 a 180 dias.");
 });
 
-test("só pede sozinho com título E descrição vazios; nunca sobrescreve o texto do dono", () => {
-  assert.equal(pedeSugestaoAoEntrar("", "  "), true);
-  assert.equal(pedeSugestaoAoEntrar("Meu título", ""), false);
+// MUDANÇA DECLARADA (DECISÃO do Gerente, dúvida e do #4442): o Passo 7 pede a sugestão ao entrar também com os campos
+// escritos (a Sugestão de título das capturas); a regra "só com os dois vazios" saiu. Nunca sobrescreve o texto do dono.
+test("pede ao entrar sem olhar para os campos; nunca sobrescreve o texto do dono", () => {
+  assert.equal("pedeSugestaoAoEntrar" in textoSugerido, false, "a regra antiga saiu");
   const sugerido = { titulo: "Studio mobiliado no Centro", descricao: "Texto da sugestão." };
   assert.deepEqual(camposQueRecebem({ titulo: "", descricao: "" }, null), { titulo: true, descricao: true });
   assert.deepEqual(camposQueRecebem({ titulo: "Escrevi eu", descricao: "" }, null), { titulo: false, descricao: true });

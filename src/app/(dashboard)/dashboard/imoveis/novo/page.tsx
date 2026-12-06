@@ -45,7 +45,7 @@ import { listarSugestoesFotos } from "@/lib/data/deteccao-actions";
 import { CamposChacara, type ValorChacara } from "@/components/anuncio/campos-chacara";
 import { ehChacara, faltaChacara, normalizarChacara } from "@/lib/anuncio/chacara";
 import { temInternet, tipoInternetDoAnuncio } from "@/lib/anuncio/internet-imovel";
-import { TEMPO_MAX_SUGESTAO_MS, camposParaUsarSugestao, pedeSugestaoAoEntrar, textoDoModelo } from "@/lib/anuncio/texto-sugerido";
+import { TEMPO_MAX_SUGESTAO_MS, camposParaUsarSugestao, textoDoModelo } from "@/lib/anuncio/texto-sugerido";
 import { ITENS_CONFORTO, VERSAO_CONFORTO } from "@/config/conforto-minimo";
 import { useConfortoSalvo } from "@/components/conforto/use-conforto-salvo";
 import { confirmarConforto } from "@/lib/data/conforto-actions";
@@ -670,8 +670,10 @@ export default function NewPropertyPage() {
       return;
     }
     // E135: recusado → leva o olho até a lista do que falta. E260 (a): se só a janela curta segura, até o aviso dela.
-    const alvo = errosDoResumo(e).length > 0 ? "passo-erros" : "janela-curta";
-    setTimeout(() => document.querySelector(`[data-testid="${alvo}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
+    // DECISÃO do Gerente (#4442): no Passo 7 não há caixa — o olho vai ao campo com o erro (a frase está junto dele).
+    const alvo = step === ETAPA.descricao ? null : errosDoResumo(e).length > 0 ? "passo-erros" : "janela-curta";
+    const seletor = alvo ? `[data-testid="${alvo}"]` : '[aria-invalid="true"]';
+    setTimeout(() => document.querySelector(seletor)?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
   }
 
   function voltarEtapa() {
@@ -781,13 +783,16 @@ export default function NewPropertyPage() {
     if (estadoSugestao === "ia" && recebe.descricao) setDescricaoGeradaPorIa(true);
   }
   useEffect(() => {
-    if (step !== ETAPA.descricao || editId || approved !== true) return;
+    // Como no protótipo, sem tipo não há Sugestão (o "vazio" das capturas); o efeito volta a correr quando o tipo chega.
+    if (step !== ETAPA.descricao || editId || approved !== true || !propertyType) return;
     const chave = imovelId ?? "novo";
-    if (sugestaoPedidaPara.current === chave || !pedeSugestaoAoEntrar(title, description)) return;
+    // DECISÃO do Gerente (dúvida e, #4442): a Sugestão de título aparece também com os campos já escritos (as capturas
+    // do meio, das pendências e do erro) — pede-se ao entrar, uma vez por rascunho; nada entra nos campos sem o clique.
+    if (sugestaoPedidaPara.current === chave) return;
     sugestaoPedidaPara.current = chave;
     void pedirSugestao();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, editId, approved, imovelId]);
+  }, [step, editId, approved, imovelId, propertyType]);
   useEffect(() => {
     let alive = true;
     getMyDocumentStatus(imovelId)
@@ -2325,7 +2330,9 @@ export default function NewPropertyPage() {
           {/* E1328 (etapa D, Passos 3 e 4): os desenhos aprovados não têm asterisco nem legenda. */}
           {/* E135: "Continuar" recusado SEMPRE diz no próprio passo o que falta (nunca um clique mudo). */}
           {/* E260 (a): a janela curta não entra aqui — o aviso dela, junto das datas, já diz tudo (uma vez só). */}
-          {errosDoResumo(erros).length > 0 && (
+          {/* DECISÃO do Gerente (#4442): o erro do Passo 7 segue a captura, sem esta caixa — a frase fica junto do campo, e
+              a lista do que falta vive no Passo 10 e na Revisão. */}
+          {step !== ETAPA.descricao && errosDoResumo(erros).length > 0 && (
             <div role="alert" className="mt-4 rounded-xl border border-red-300 bg-white p-3 text-sm text-red-700" data-testid="passo-erros">
               <p className="font-semibold">Para continuar, falta:</p>
               <ul className="mt-1 list-disc pl-4">
