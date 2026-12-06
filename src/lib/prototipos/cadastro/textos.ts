@@ -60,6 +60,17 @@ export const FOTOS = {
   dicaTitulo: "De dia e na horizontal",
   dicaEvite: "Evite",
   dicaAssim: "Assim",
+  // E1328, etapa D (regra W-1): as ações de uma foto (só depois de a tocar) e os opcionais em grupos fechados.
+  usarComoCapa: "Usar como capa",
+  remover: "Remover",
+  fechar: "Fechar",
+  grupos: {
+    sugestoes: "O que achamos nas fotos",
+    dicas: "Dicas de foto",
+    fotografo: "Fotógrafo profissional",
+    video: "Vídeo do imóvel",
+    ia: "Leitura das fotos",
+  },
 } as const;
 
 /** Passo 3. */

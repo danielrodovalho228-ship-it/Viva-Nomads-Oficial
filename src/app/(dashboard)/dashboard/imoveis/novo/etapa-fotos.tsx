@@ -1,22 +1,22 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { AlertTriangle, Info, Loader2, RotateCcw, ShieldCheck, Sparkles } from "lucide-react";
 import { GuiaFotos } from "@/components/fotos/guia-fotos";
-import { PhotoUploader, type PhotoItem } from "@/components/photo-uploader";
+import type { PhotoItem } from "@/components/photo-uploader";
 import { VideoUploader } from "@/components/video-uploader";
-import { MAX_FOTOS_POR_ANUNCIO } from "@/lib/fotos/qualidade";
-import { MIN_PHOTOS, SUGGESTED_ROOMS, tierFromPhotoCount, TIER_META } from "@/lib/listing";
+import { FotosVista } from "@/components/cadastro-v2/etapa-fotos";
+import { GruposFechados } from "@/components/cadastro-v2/etapa-comodidades";
+import { useEnvioFotos } from "@/components/cadastro-v2/use-envio-fotos";
+import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
+import { MIN_PHOTOS, SUGGESTED_ROOMS } from "@/lib/listing";
 import { mensagemFaltamFotosIa, iaFotosLiberada } from "@/lib/ai/fotos-prompt";
-import { PHOTOS } from "@/lib/media";
+import { FOTOS } from "@/lib/prototipos/cadastro/textos";
 import { cn } from "@/lib/utils";
 import { ANCORA_VIDEO_ASSISTENTE } from "@/lib/anuncio/prontidao";
-import { Erro } from "./campos";
 import type { EstadoIaFotos, FalhaIaFotos } from "./tipos";
-import type { ConteudoFoto, EstadoPassoFotos } from "@/lib/fotos/conteudo";
+import { AVISO_NAO_IMOVEL, ROTULO_MOTIVO, conteudoPendente, podeSerPrincipal, type ConteudoFoto, type EstadoPassoFotos } from "@/lib/fotos/conteudo";
 import { avisoDaContagem } from "@/lib/fotos/contagem-passo";
-import { MarcaObrigatorio } from "@/components/anuncio/marca-obrigatorio";
-import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 
 /** Mockup cadastro-imovel-02: a dica embaixo da galeria. */
 export const DICA_FOTOS = "Dica: use fotos com boa iluminação e ambiente organizado.";
@@ -37,8 +37,11 @@ function linkFotografos(cep: string, imovelId?: string | null): string {
 }
 
 /**
- * Etapa 2 — Fotos (prompt 10): envio como antes (até 40, a 1ª é a capa, sem metadados nem GPS). Ao terminar o
- * envio, com o mínimo de fotos, a IA analisa SOZINHA (uma vez por rascunho) e as sugestões aparecem na etapa 3.
+ * Etapa 2 — Fotos. E1328 (etapa D): o passo é o do protótipo (E1325), com a mesma peça (FotosVista) e o envio de verdade
+ * por trás (useEnvioFotos: tratamento, conferência "é do imóvel?", a 1ª foto boa na capa). Regra W-1 (coordenador,
+ * 06/12): o que é obrigatório para publicar fica junto da grelha — a foto sinalizada a resolver e o que trava o
+ * "Continuar"; o resto (o que achamos nas fotos, dicas, fotógrafo, vídeo, a leitura da IA) vai em grupos fechados.
+ * Ao terminar o envio, com o mínimo de fotos, a IA analisa SOZINHA (uma vez por rascunho) e as sugestões aparecem nos passos seguintes.
  */
 export function EtapaFotos({
   photos,
@@ -56,6 +59,7 @@ export function EtapaFotos({
   onTentarDeNovo,
   erroFotos,
   imovelId,
+  sugestoes,
 }: {
   /** Rascunho já salvo: o pedido ao fotógrafo nasce ligado a este imóvel (Prompt 31b). */
   imovelId?: string | null;
@@ -76,139 +80,193 @@ export function EtapaFotos({
   iaFalha?: FalhaIaFotos | null;
   onTentarDeNovo?: () => void;
   erroFotos?: string;
+  /** W-1: as sugestões das fotos (Detecção-A) moram neste passo; o assistente passa o bloco já ligado ao rascunho. */
+  sugestoes?: ReactNode;
 }) {
-  // 65-B: "Para melhorar: Vídeo do imóvel" chega com #bloco-video; o bloco só existe depois de o rascunho carregar.
+  // 65-B: "Para melhorar: Vídeo do imóvel" chega com #bloco-video: o grupo do vídeo abre e a tela vai até ele.
+  const [abrirVideo, setAbrirVideo] = useState(false);
   useEffect(() => {
-    if (window.location.hash === `#${ANCORA_VIDEO_ASSISTENTE}`) document.getElementById(ANCORA_VIDEO_ASSISTENTE)?.scrollIntoView({ block: "start" });
+    if (window.location.hash !== `#${ANCORA_VIDEO_ASSISTENTE}`) return;
+    // O hash só existe no navegador: abrir o grupo depois de montar evita a diferença entre servidor e cliente.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setAbrirVideo(true);
+    setTimeout(() => document.getElementById(ANCORA_VIDEO_ASSISTENTE)?.scrollIntoView({ block: "start" }), 50);
   }, []);
   // E259 (3): durante o envio, a contagem soma as fotos já concluídas (antes ficava em 0 até a última terminar).
   const [enviadas, setEnviadas] = useState(0);
-  const contadas = photos.length + enviadas;
-  const faltam = Math.max(0, MIN_PHOTOS - contadas);
-  const bloqueado = contadas < MIN_PHOTOS;
-  // E417 (D8): o aviso do cartão sai da MESMA conta do número — nunca "8 / 8 fotos" com "Faltam 8" embaixo.
-  const aviso = avisoDaContagem(passoFotos, contadas, MIN_PHOTOS);
+  const envio = useEnvioFotos({ fotos: photos, aoMudar: setPhotos, aoProgresso: (x) => setEnviadas(x?.feitas ?? 0) });
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [selecionada, setSelecionada] = useState<string | null>(null);
+  const foto = photos.find((x) => x.id === selecionada) ?? null;
+  // E417 (D8): o aviso sai da MESMA conta do contador. "Faltam N fotos" já está em "Para publicar, falta:" (moldura);
+  // aqui fica só o que trava o "Continuar" (foto/vídeo sinalizado, envio a terminar).
+  const aviso = avisoDaContagem(passoFotos, photos.length + enviadas, MIN_PHOTOS);
+  const pendentes = photos.filter((x) => conteudoPendente(x.conteudo));
   return (
     <div data-testid="etapa-fotos">
-      {/* Mockup cadastro-imovel-02: a galeria logo abaixo do título (foto principal larga, miniaturas e o "+ Adicionar
-          foto" tracejado), a dica de luz e, depois, a contagem e o resto do passo. */}
-      <PhotoUploader
-        photos={photos}
-        onChange={setPhotos}
-        max={MAX_FOTOS_POR_ANUNCIO}
-        variante="cadastro"
-        imagemVazia={PHOTOS.cadastro.uploadEmpty}
-        onProgresso={(p) => setEnviadas(p?.feitas ?? 0)}
+      <FotosVista
+        fotos={photos}
+        concluidasNoEnvio={enviadas}
+        erro={envio.erro ?? erroFotos ?? null}
+        selecionada={foto ? foto.id : null}
+        aoSelecionar={setSelecionada}
+        aoAdicionar={() => inputRef.current?.click()}
+        aoMover={envio.mover}
+        textoBotao={envio.textoBotao}
+        ocupado={envio.enviando}
+        acoes={
+          foto && (
+            <div className="flex flex-wrap items-center gap-3 text-sm" data-testid="foto-acoes">
+              {photos[0]?.id !== foto.id && podeSerPrincipal(foto.conteudo) && (
+                <button type="button" className="min-h-11 font-semibold text-forest underline underline-offset-4" onClick={() => { envio.capa(foto.id); setSelecionada(null); }} data-testid="foto-usar-como-capa">
+                  {FOTOS.usarComoCapa}
+                </button>
+              )}
+              <button type="button" className="min-h-11 font-semibold text-red-700 underline underline-offset-4" onClick={() => { void envio.remover(foto.id); setSelecionada(null); }} data-testid="foto-remover">
+                {FOTOS.remover}
+              </button>
+              <button type="button" className="min-h-11 font-semibold text-ink underline underline-offset-4" onClick={() => setSelecionada(null)} data-testid="foto-fechar">
+                {FOTOS.fechar}
+              </button>
+            </div>
+          )
+        }
       />
-      <Erro msg={erroFotos} />
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        multiple
+        className="hidden"
+        data-testid="fotos-input"
+        onChange={(e) => {
+          void envio.enviar(e.target.files).finally(() => {
+            // Escolher o MESMO arquivo de novo também dispara.
+            if (inputRef.current) inputRef.current.value = "";
+          });
+        }}
+      />
 
-      <p className="mt-4 flex items-start gap-2 text-sm text-muted" data-testid="fotos-dica">
-        <Info className="mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden />
-        {DICA_FOTOS}
-      </p>
-
-      <div className="mt-4 rounded-xl border border-sage-200 p-4" data-testid="fotos-contagem">
-        <div className="flex items-center justify-between text-sm">
-          <span className="font-medium text-ink">
-            <span data-testid="fotos-contagem-numero">{contadas}</span> / {MIN_PHOTOS} fotos
-            {/* E608: o mínimo de 8 fotos é obrigatório para publicar. */}
-            <MarcaObrigatorio />
-            {/* Conformidade fina (01/11): o "Faltam N fotos" não se repete — quando a trava já diz embaixo, sai daqui. */}
-            {bloqueado && !aviso.mensagem && (
-              <span className="ml-2 text-red-600">{faltam === 1 ? "Falta 1 foto" : `Faltam ${faltam} fotos`}</span>
-            )}
-          </span>
-          {photos.length >= MIN_PHOTOS && (
-            <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", TIER_META[tierFromPhotoCount(photos.length)].tone)}>
-              {TIER_META[tierFromPhotoCount(photos.length)].label}
+      {/* W-1 — obrigatório, junto da grelha: a foto sinalizada "não é do imóvel" não deixa publicar até trocar ou confirmar. */}
+      {pendentes.map((p) => (
+        <div key={p.id} role="alert" className="mt-3 flex gap-3 rounded-lg border border-red-600 bg-red-50 p-3 text-sm text-red-800" data-testid="aviso-foto-nao-imovel">
+          {/* eslint-disable-next-line @next/next/no-img-element -- a miniatura da foto sinalizada */}
+          <img src={p.url} alt={`Foto ${photos.indexOf(p) + 1}`} className="h-12 w-16 shrink-0 rounded object-cover" />
+          <div>
+            <p>
+              <strong>{AVISO_NAO_IMOVEL}.</strong> {p.conteudo?.motivo ? ROTULO_MOTIVO[p.conteudo.motivo] : ""} Ela não entra como foto principal nem deixa publicar até você trocar ou confirmar.
+            </p>
+            <span className="mt-2 flex flex-wrap items-start gap-2">
+              <button type="button" onClick={() => void envio.remover(p.id)} className="min-h-11 font-semibold text-red-700 underline underline-offset-4" data-testid="foto-nao-imovel-remover">
+                Remover foto
+              </button>
+              <ConfirmarNaPagina aviso="Confirmo que esta foto mostra o imóvel anunciado." confirmar="Confirmo, é do imóvel" onConfirmar={() => envio.confirmar(p.id)} size="sm" variant="ghost" testid="foto-nao-imovel-confirmar">
+                É do imóvel
+              </ConfirmarNaPagina>
             </span>
-          )}
-        </div>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-2">
-          <div className={cn("h-full w-full origin-left rounded-full motion-safe:transition-[transform,background-color]", bloqueado ? "bg-champagne" : "bg-forest")} style={escalaDaBarra((contadas / 20) * 100)} />
-        </div>
-        {aviso.mensagem && (
-          <p
-            className={cn("mt-2 text-sm font-semibold", aviso.trava === "enviando" ? "text-ink" : "text-red-700")}
-            role={aviso.trava === "enviando" ? "status" : undefined}
-            data-testid="fotos-trava"
-            data-trava={aviso.trava ?? undefined}
-          >
-            {aviso.mensagem}
-          </p>
-        )}
-        <p className="mt-2 text-xs text-muted">
-          8–11 padrão · 12–19 <strong>Anúncio completo</strong> · 20+ <strong>Anúncio premium</strong> (mais prioridade na busca).
-        </p>
-      </div>
-
-      <details className="mt-3 rounded-xl border border-sage-200 p-3">
-        <summary className="cursor-pointer text-sm font-medium text-forest underline">Ver dicas de foto</summary>
-        <div className="mt-3">
-          <p className="text-sm text-muted">Ambientes que valem uma foto:</p>
-          <div className="mt-2 flex flex-wrap gap-2" data-testid="fotos-ambientes">
-            {SUGGESTED_ROOMS.map((r) => (
-              <span key={r} className="rounded-full bg-surface-2 px-3 py-1 text-xs text-muted">
-                {r}
-              </span>
-            ))}
-          </div>
-          <div className="mt-3">
-            <GuiaFotos comCta={false} nivelTitulo={2} />
           </div>
         </div>
-      </details>
-
-      {/* Prompt 31a: porta para os fotógrafos parceiros da cidade do imóvel (o CEP do cadastro vira a cidade). */}
-      <div className="mt-3 rounded-xl border border-sage-200 bg-sage-100 p-3 text-sm" data-testid="porta-fotografo">
-        <p className="font-semibold text-ink">Quer um fotógrafo profissional?</p>
-        <p className="mt-1 text-muted">Veja os fotógrafos parceiros que atendem a cidade deste imóvel. As fotos vão direto para o anúncio.</p>
-        <a href={linkFotografos(cep, imovelId)} target="_blank" rel="noopener" className="alvo-toque mt-1 inline-block font-medium text-forest underline" data-testid="porta-fotografo-link">
-          Ver fotógrafos na cidade do imóvel
-        </a>
-      </div>
-
-      {/* 65-B: o vídeo num bloco próprio, logo depois das fotos e antes da caixa da IA. Nunca bloqueia avançar. */}
-      <section id={ANCORA_VIDEO_ASSISTENTE} className="mt-6" data-testid="bloco-video">
-        <h2 className="mb-3 font-title text-base font-semibold text-ink">Vídeo do imóvel (opcional)</h2>
-        <VideoUploader path={videoArquivo} onChange={setVideoArquivo} videoUrl={videoUrl} onVideoUrlChange={setVideoUrl} conteudo={videoConteudo} onConteudo={setVideoConteudo} />
-      </section>
-
-      {/* Análise automática das fotos (uma vez por rascunho). */}
-      <div className="mt-4 rounded-xl bg-champagne/10 px-4 py-3 text-sm" data-testid="ia-fotos" data-estado={iaEstado}>
-        {!iaFotosLiberada(photos.length) ? (
-          <p className="text-forest" data-testid="ia-faltam-fotos">
-            <Sparkles className="mr-1 inline h-4 w-4" aria-hidden />
-            {mensagemFaltamFotosIa(photos.length)}
-          </p>
-        ) : iaEstado === "analisando" ? (
-          <p className="flex items-center gap-2 text-forest">
-            <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> Analisando as fotos para preencher o cadastro…
-          </p>
-        ) : iaEstado === "feita" ? (
-          <p className="text-forest">
-            <Sparkles className="mr-1 inline h-4 w-4" aria-hidden />
-            Pronto: preenchemos o que dá para ver nas fotos. Confira na próxima etapa, tudo marcado com “Sugerido · confira”.
-          </p>
-        ) : iaEstado === "erro" && iaFalha ? (
-          <FalhaIa falha={iaFalha} onTentarDeNovo={onTentarDeNovo} />
-        ) : iaEstado === "sem_sugestoes" ? (
-          <p className="text-muted">A IA não encontrou o que sugerir nestas fotos. Você preenche na próxima etapa.</p>
-        ) : (
-          <p className="text-muted">Ao terminar o envio, a IA lê as fotos e sugere o cadastro.</p>
-        )}
-        <p className="mt-2 text-xs text-muted">
-          A IA pode errar e só sugere: nada vai ao anúncio sem você confirmar. Mandamos as fotos em tamanho reduzido, sem
-          endereço nem contato.
+      ))}
+      {aviso.mensagem && aviso.trava !== "faltam" && (
+        <p className={cn("mt-3 text-sm font-semibold", aviso.trava === "enviando" ? "text-ink" : "text-red-700")} role={aviso.trava === "enviando" ? "status" : undefined} data-testid="fotos-trava" data-trava={aviso.trava ?? undefined}>
+          {aviso.mensagem}
         </p>
-      </div>
+      )}
 
-      {/* Q7: uma frase só, numa coluna (antes o flex quebrava o texto em 3 colunas no celular). */}
-      <p className="mt-2 text-xs text-muted" data-testid="aviso-metadados">
-        <ShieldCheck className="mr-1 inline h-3.5 w-3.5 align-[-2px] text-sage" aria-hidden />
-        Removemos os metadados das fotos ao enviar, <strong className="text-ink">inclusive a localização (GPS)</strong>, para o
-        endereço exato nunca sair na imagem.
-      </p>
+      {/* W-1 — opcionais, em grupos fechados (o mesmo desenho dos grupos do Passo 5). */}
+      <GruposFechados
+        grupos={[
+          ...(sugestoes ? [{ id: "sugestoes", titulo: FOTOS.grupos.sugestoes, aberto: true, conteudo: <div className="pb-4 empty:hidden">{sugestoes}</div> }] : []),
+          {
+            id: "dicas",
+            titulo: FOTOS.grupos.dicas,
+            conteudo: (
+              <div className="space-y-3 pb-4">
+                <p className="flex items-start gap-2 text-sm text-muted" data-testid="fotos-dica">
+                  <Info className="mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden />
+                  {DICA_FOTOS}
+                </p>
+                <p className="text-xs text-muted" data-testid="fotos-niveis">
+                  8–11 padrão · 12–19 <strong>Anúncio completo</strong> · 20+ <strong>Anúncio premium</strong> (mais prioridade na busca).
+                </p>
+                <p className="text-sm text-muted">Ambientes que valem uma foto:</p>
+                <div className="flex flex-wrap gap-2" data-testid="fotos-ambientes">
+                  {SUGGESTED_ROOMS.map((r) => (
+                    <span key={r} className="rounded-full bg-surface-2 px-3 py-1 text-xs text-muted">
+                      {r}
+                    </span>
+                  ))}
+                </div>
+                <GuiaFotos comCta={false} nivelTitulo={3} />
+              </div>
+            ),
+          },
+          {
+            id: "fotografo",
+            titulo: FOTOS.grupos.fotografo,
+            conteudo: (
+              // Prompt 31a: porta para os fotógrafos parceiros da cidade do imóvel (o CEP do cadastro vira a cidade).
+              <div className="pb-4 text-sm" data-testid="porta-fotografo">
+                <p className="text-muted">Veja os fotógrafos parceiros que atendem a cidade deste imóvel. As fotos vão direto para o anúncio.</p>
+                <a href={linkFotografos(cep, imovelId)} target="_blank" rel="noopener" className="alvo-toque mt-1 inline-block font-medium text-forest underline" data-testid="porta-fotografo-link">
+                  Ver fotógrafos na cidade do imóvel
+                </a>
+              </div>
+            ),
+          },
+          {
+            id: "video",
+            titulo: FOTOS.grupos.video,
+            aberto: abrirVideo,
+            conteudo: (
+              // 65-B: o vídeo nunca bloqueia avançar.
+              <section id={ANCORA_VIDEO_ASSISTENTE} className="pb-4" data-testid="bloco-video">
+                <VideoUploader path={videoArquivo} onChange={setVideoArquivo} videoUrl={videoUrl} onVideoUrlChange={setVideoUrl} conteudo={videoConteudo} onConteudo={setVideoConteudo} />
+              </section>
+            ),
+          },
+          {
+            id: "ia",
+            titulo: FOTOS.grupos.ia,
+            aberto: iaEstado === "erro" && !!iaFalha && iaFalha.motivo !== "desligada",
+            conteudo: (
+              <div className="space-y-2 pb-4 text-sm">
+                <div data-testid="ia-fotos" data-estado={iaEstado}>
+                  {!iaFotosLiberada(photos.length) ? (
+                    <p className="text-forest" data-testid="ia-faltam-fotos">
+                      <Sparkles className="mr-1 inline h-4 w-4" aria-hidden />
+                      {mensagemFaltamFotosIa(photos.length)}
+                    </p>
+                  ) : iaEstado === "analisando" ? (
+                    <p className="flex items-center gap-2 text-forest">
+                      <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> Analisando as fotos para preencher o cadastro…
+                    </p>
+                  ) : iaEstado === "feita" ? (
+                    <p className="text-forest">
+                      <Sparkles className="mr-1 inline h-4 w-4" aria-hidden />
+                      Pronto: preenchemos o que dá para ver nas fotos. Confira nos próximos passos: tudo é editável.
+                    </p>
+                  ) : iaEstado === "erro" && iaFalha ? (
+                    <FalhaIa falha={iaFalha} onTentarDeNovo={onTentarDeNovo} />
+                  ) : iaEstado === "sem_sugestoes" ? (
+                    <p className="text-muted">A IA não encontrou o que sugerir nestas fotos. Você preenche nos próximos passos.</p>
+                  ) : (
+                    <p className="text-muted">Ao terminar o envio, a IA lê as fotos e sugere o cadastro.</p>
+                  )}
+                  <p className="mt-2 text-xs text-muted">
+                    A IA pode errar e só sugere: nada vai ao anúncio sem você confirmar. Mandamos as fotos em tamanho reduzido, sem endereço nem contato.
+                  </p>
+                </div>
+                {/* Q7: uma frase só, numa coluna. */}
+                <p className="text-xs text-muted" data-testid="aviso-metadados">
+                  <ShieldCheck className="mr-1 inline h-3.5 w-3.5 align-[-2px] text-sage" aria-hidden />
+                  Removemos os metadados das fotos ao enviar, <strong className="text-ink">inclusive a localização (GPS)</strong>, para o endereço exato nunca sair na imagem.
+                </p>
+              </div>
+            ),
+          },
+        ]}
+      />
     </div>
   );
 }
