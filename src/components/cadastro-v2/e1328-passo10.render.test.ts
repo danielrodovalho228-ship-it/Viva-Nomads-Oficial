@@ -1,0 +1,103 @@
+/*
+  E1328 (Cadastro v2, etapa D, Passo 10) — prova de RENDERIZAÇÃO da RevisaoVista, a peça que o protótipo e o assistente
+  real partilham (os .tsx reais; só as bordas são dublês, render-harness/loader.mjs).
+  A vista não sabe de onde vêm os rótulos (o que falta, as operações, as declarações): quem chama dá-os. Prende o
+  desenho aprovado: o título da lista, os grupos por passo com o "Resolver", a identidade, "Quem opera o imóvel?" sem
+  nada escolhido de início (W-3), as declarações por marcar, o que trava junto do bloco (W-1) e o motivo no telemóvel.
+  Roda: node --test src/components/cadastro-v2/e1328-passo10.render.test.ts
+*/
+import assert from "node:assert/strict";
+import { register } from "node:module";
+import { test } from "node:test";
+import { createElement as h, type ReactElement, type ReactNode } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+register("./render-harness/loader.mjs", import.meta.url);
+
+const { RevisaoVista } = await import("./etapa-revisao.tsx");
+const { REVISAO, ESTADO_IDENTIDADE, TEXTO_IDENTIDADE } = await import("../../lib/prototipos/cadastro/textos.ts");
+
+const nada = () => {};
+const base = {
+  erro: null,
+  grupos: [
+    { n: 2, nome: "Fotos", itens: ["Mais 3 fotos (mínimo 8)"], resolver: h("a", { href: "#2" }, "Resolver") },
+    { n: 10, nome: "Revisão", itens: ["Quem opera o imóvel", "3 declarações"], resolver: null },
+  ],
+  total: 3,
+  identidade: { titulo: ESTADO_IDENTIDADE.nao_enviada, texto: TEXTO_IDENTIDADE },
+  operacoes: REVISAO.operacoes.map((o) => ({ valor: o.valor, rotulo: o.rotulo })),
+  operacao: null,
+  aoOperacao: nada,
+  declaracoes: [
+    { chave: "iptu", rotulo: "O IPTU do imóvel está em dia.", marcada: false, aoMudar: nada },
+    { chave: "consumo", rotulo: "Água, luz e gás estão ligados.", marcada: false, aoMudar: nada },
+  ],
+};
+const marcado = (html: string, valor: string) => new RegExp(`<input type="radio"[^>]* checked=""[^>]* value="${valor}"`).test(html);
+
+function achar(no: ReactNode, pred: (e: ReactElement<Record<string, unknown>>) => boolean): ReactElement<Record<string, unknown>>[] {
+  if (!no || typeof no !== "object") return [];
+  if (Array.isArray(no)) return no.flatMap((x) => achar(x, pred));
+  const e = no as ReactElement<Record<string, unknown>>;
+  return [...(pred(e) ? [e] : []), ...achar(e.props?.children as ReactNode, pred)];
+}
+
+test("a lista: 'Faltam N itens para publicar', um grupo por passo com os itens e o 'Resolver' de quem chama", () => {
+  const html = renderToStaticMarkup(h(RevisaoVista, base));
+  assert.match(html, /<h2 id="falta-titulo" class="text-lg font-semibold text-ink">Faltam 3 itens para publicar<\/h2>/);
+  assert.match(html, /<p class="text-sm font-semibold text-ink">2. Fotos<\/p><ul class="mt-1 text-sm text-muted"><li>Mais 3 fotos \(mínimo 8\)<\/li><\/ul><\/div><a href="#2">Resolver<\/a>/);
+  assert.match(html, /10. Revisão<\/p><ul class="mt-1 text-sm text-muted"><li>Quem opera o imóvel<\/li><li>3 declarações<\/li><\/ul><\/div><\/li>/, "sem 'Resolver' no próprio passo");
+});
+
+test("nada a resolver: o título diz que está pronto e não há lista nem motivo", () => {
+  const html = renderToStaticMarkup(h(RevisaoVista, { ...base, grupos: [], total: 0, motivo: null }));
+  assert.match(html, />Tudo pronto para publicar<\/h2>/);
+  assert.doesNotMatch(html, /divide-y divide-line rounded-lg border border-line bg-white">\s*<li class="flex items-start/);
+  assert.doesNotMatch(html, /v2-publicar-motivo/);
+});
+
+test("W-3: 'Quem opera o imóvel?' sem nada escolhido de início; escolhido, só ele marcado", () => {
+  const vazio = renderToStaticMarkup(h(RevisaoVista, base));
+  assert.match(vazio, /<legend class="text-lg font-semibold text-ink">Quem opera o imóvel\?<\/legend>/);
+  for (const o of REVISAO.operacoes) assert.ok(!marcado(vazio, o.valor), `${o.valor} nasce por escolher`);
+  const um = renderToStaticMarkup(h(RevisaoVista, { ...base, operacao: "sublocado" }));
+  assert.deepEqual(REVISAO.operacoes.filter((o) => marcado(um, o.valor)).map((o) => o.valor), ["sublocado"]);
+});
+
+test("as declarações: uma caixa por linha, marcada só quando quem chama diz", () => {
+  const html = renderToStaticMarkup(h(RevisaoVista, { ...base, declaracoes: [{ ...base.declaracoes[0], marcada: true }, base.declaracoes[1]] }));
+  assert.match(html, /<legend class="text-lg font-semibold text-ink">Declarações<\/legend>/);
+  assert.match(html, /data-testid="v2-declaracao-iptu"[^>]*><input type="checkbox"[^>]* checked=""/);
+  assert.match(html, /data-testid="v2-declaracao-consumo"[^>]*><input type="checkbox"(?![^>]*checked)[^>]*\/>Água, luz e gás estão ligados\./);
+});
+
+test("a identidade: o estado e a frase de que é opcional", () => {
+  const html = renderToStaticMarkup(h(RevisaoVista, base));
+  assert.match(html, /<section aria-labelledby="identidade-titulo" data-testid="v2-identidade-revisao"><h2 id="identidade-titulo" class="text-lg font-semibold text-ink">Identidade não enviada<\/h2><p class="mt-1 text-sm text-muted">Verificar a sua identidade é opcional e não impede a publicação\.<\/p><\/section>/);
+});
+
+test("o erro de publicar abre o passo; o motivo do telemóvel fecha-o", () => {
+  const html = renderToStaticMarkup(h(RevisaoVista, { ...base, erro: "Não foi possível publicar agora.", motivo: REVISAO.publicarMotivo(3) }));
+  assert.match(html, /^<div class="grid gap-8"><p role="alert"[^>]* data-testid="v2-erro">Não foi possível publicar agora\.<\/p>/);
+  assert.match(html, /<p class="text-sm text-muted sm:hidden" data-testid="v2-publicar-motivo">Resolva os 3 itens acima para publicar\.<\/p><\/div>$/);
+});
+
+test("W-1: o que trava a publicação entra por `junto`, depois das declarações e antes do motivo", () => {
+  const html = renderToStaticMarkup(h(RevisaoVista, { ...base, motivo: "m", junto: h("p", { "data-testid": "trava" }, "x"), juntoOperacao: h("p", { "data-testid": "doc-operacao" }, "y") }));
+  const ordem = ["v2-revisao-falta", "v2-identidade-revisao", "Quem opera o imóvel?", "doc-operacao", ">Declarações<", "trava", "v2-publicar-motivo"].map((t) => html.indexOf(t));
+  assert.ok(ordem.every((i) => i > 0), JSON.stringify(ordem));
+  assert.deepEqual([...ordem].sort((a, b) => a - b), ordem, "lista → identidade → quem opera (e o seu documento) → declarações → junto → motivo");
+});
+
+test("os cliques: cada operação e cada declaração chamam o seu handler", () => {
+  const chamadas: string[] = [];
+  const arvore = RevisaoVista({
+    ...base,
+    aoOperacao: (v: string) => chamadas.push(`op:${v}`),
+    declaracoes: base.declaracoes.map((d) => ({ ...d, aoMudar: (v: boolean) => chamadas.push(`${d.chave}:${v}`) })),
+  });
+  for (const l of achar(arvore, (e) => typeof e.props?.aoEscolher === "function" && e.props?.nome === "operacao")) (l.props.aoEscolher as () => void)();
+  for (const c of achar(arvore, (e) => e.type === "input" && e.props?.type === "checkbox")) (c.props.onChange as (ev: unknown) => void)({ target: { checked: true } });
+  assert.deepEqual(chamadas, ["op:proprio", "op:sublocado", "op:administrado", "iptu:true", "consumo:true"]);
+});
