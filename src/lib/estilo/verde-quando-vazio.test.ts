@@ -66,7 +66,91 @@ export function campoDaCasaSemPlaceholder(tag: string, fonte: string): boolean {
   // Só os literais de texto contam (o nome de uma variável, como `input`, não é a classe).
   const literais = (classeDaTag(tag, fonte).match(/"[^"]*"|'[^']*'|`[^`]*`/g) ?? []).join(" ").replace(/\$\{[^}]*\}/g, " ");
   if (!TOKEN_INPUT.test(literais)) return false;
-  return !/\splaceholder[=\s{]/.test(tag);
+  return !placeholderETexto(tag, fonte);
+}
+
+/** Percorre `s` ao nível de topo (fora de aspas, templates, parênteses, colchetes e chaves); `f` recebe cada índice. */
+function topo(s: string, f: (i: number) => boolean | void): void {
+  let prof = 0;
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === '"' || c === "'" || c === "`") {
+      const j = s.indexOf(c, i + 1);
+      i = j < 0 ? s.length : j;
+    } else if ("([{".includes(c)) prof++;
+    else if (")]}".includes(c)) prof--;
+    else if (prof === 0 && f(i)) return;
+  }
+}
+
+/** A expressão é texto em todos os caminhos? (literal, template, `x ?? "…"`, `x || "…"`, ternário com os dois ramos
+ *  texto, ou uma `const` do mesmo ficheiro que é texto). O resto — undefined, a prop, uma variável, uma chamada — não. */
+function eTexto(expr: string, fonte: string, nivel = 0): boolean {
+  let e = expr.trim();
+  if (nivel > 5 || !e) return false;
+  if (/^"[^"]*"$|^'[^']*'$|^`[^`]*`$/.test(e)) return true;
+  // Parênteses de fora, só se embrulham a expressão inteira.
+  if (e.startsWith("(") && e.endsWith(")")) {
+    let fechaNoFim = true;
+    let d = 0;
+    for (let i = 0; i < e.length; i++) {
+      if (e[i] === "(") d++;
+      else if (e[i] === ")" && --d === 0 && i < e.length - 1) fechaNoFim = false;
+    }
+    if (fechaNoFim) return eTexto(e.slice(1, -1), fonte, nivel + 1);
+  }
+  // Ternário (a precedência mais baixa): os dois ramos têm de ser texto.
+  let q = -1;
+  topo(e, (i) => {
+    if (e[i] === "?" && e[i + 1] !== "?" && e[i - 1] !== "?" && e[i + 1] !== ".") return ((q = i), true);
+  });
+  if (q >= 0) {
+    let dois = -1;
+    let aninhados = 0;
+    const resto = e.slice(q + 1);
+    topo(resto, (i) => {
+      if (resto[i] === "?" && resto[i + 1] !== "?" && resto[i - 1] !== "?" && resto[i + 1] !== ".") aninhados++;
+      else if (resto[i] === ":" && aninhados-- === 0) return ((dois = i), true);
+    });
+    return dois >= 0 && eTexto(resto.slice(0, dois), fonte, nivel + 1) && eTexto(resto.slice(dois + 1), fonte, nivel + 1);
+  }
+  // `x ?? "…"` / `x || "…"`: basta o lado direito (o último) ser texto.
+  let ultimo = -1;
+  topo(e, (i) => {
+    if ((e[i] === "?" && e[i + 1] === "?") || (e[i] === "|" && e[i + 1] === "|")) ultimo = i;
+  });
+  if (ultimo >= 0) return eTexto(e.slice(ultimo + 2), fonte, nivel + 1);
+  // Um nome: só uma `const` do mesmo ficheiro que é texto (let/var podem mudar; a prop vem de fora).
+  if (/^[A-Za-z_$][\w$]*$/.test(e)) {
+    const def = fonte.match(new RegExp(`\\bconst\\s+${e.replace(/\$/g, "\\$")}\\s*(?::\\s*string\\s*)?=\\s*([^;\\n]+)`));
+    return !!def && eTexto(def[1], fonte, nivel + 1);
+  }
+  return false;
+}
+
+/** O placeholder da tag é texto em todos os caminhos (o React não desenha o atributo quando o valor é undefined). */
+export function placeholderETexto(tag: string, fonte: string): boolean {
+  const m = tag.match(/\splaceholder(?=[\s=/>])/);
+  if (!m) return false;
+  const depois = tag.slice(m.index! + m[0].length).replace(/^\s*/, "");
+  if (!depois.startsWith("=")) return false; // `placeholder` sozinho é true, não texto
+  const v = depois.slice(1).replace(/^\s*/, "");
+  if (v[0] === '"' || v[0] === "'") return v.indexOf(v[0], 1) > 0;
+  if (v[0] !== "{") return false;
+  let d = 0;
+  let fim = -1;
+  for (let i = 0, aspa: string | null = null; i < v.length; i++) {
+    const c = v[i];
+    if (aspa) {
+      if (c === aspa) aspa = null;
+    } else if (c === '"' || c === "'" || c === "`") aspa = c;
+    else if (c === "{") d++;
+    else if (c === "}" && --d === 0) {
+      fim = i;
+      break;
+    }
+  }
+  return fim > 0 && eTexto(v.slice(1, fim), fonte);
 }
 
 test("V0 o detetor: classe escrita, cn(), template e constante do ficheiro; checkbox e classe input-* não contam", () => {
@@ -80,7 +164,9 @@ test("V0 o detetor: classe escrita, cn(), template e constante do ficheiro; chec
   assert.equal(f('<input type="checkbox" className="input" />'), false);
   assert.equal(f('<input className="input-sm" />'), false);
   assert.equal(f('<input className="focus:input" />'), false);
-  assert.equal(f('<input className="input" placeholder={exemplo} />'), false);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2078, W15): antes `placeholder={exemplo}` sozinho valia (o detetor via só o atributo).
+  // Agora vale quando o ficheiro prova que `exemplo` é texto; o nome solto passa a contar como sem placeholder (V3).
+  assert.equal(f('<input className="input" placeholder={exemplo} />', 'const exemplo = "Ex.: 3";\n<input className="input" placeholder={exemplo} />'), false);
   // A constante chama-se input mas a classe é escrita à mão: não é o campo da casa.
   assert.equal(f("<input className={input + x} />", 'const input = "rounded-lg border";\n<input className={input + x} />'), false);
 });
