@@ -33,7 +33,9 @@ test("W-3: o cadastro novo nasce sem tipo (estado inicial e recomeço); a ediç�
 
 test("'Continuar' sem tipo recusa com a frase aprovada; a frase vai para a lista dos tipos", () => {
   assert.match(PAGINA, /if \(s === ETAPA\.tipo && !propertyType\) e\.tipo = ERRO_DA_ETAPA\[1\]\.mensagem;/);
-  assert.match(blocoPasso1(), /<EtapaTipo tipo=\{propertyType\} onTipo=\{camposImovel\.setPropertyType\} sugerido=\{camposImovel\.tipoSugerido\} erro=\{erros\.tipo \?\? null\} \/>/);
+  assert.match(blocoPasso1(), /<EtapaTipo\s+tipo=\{propertyType\}\s+onTipo=\{escolherTipo\}\s+sugerido=\{camposImovel\.tipoSugerido\}\s+erro=\{erros\.tipo \?\? null\}\s*\/>/);
+  // Escolher um tipo apaga o erro dele na hora (como o protótipo e como os campos do endereço), não só no próximo Continuar.
+  assert.match(PAGINA, /const escolherTipo = \(v: string\) => \{\s*camposImovel\.setPropertyType\(v\);\s*setErros\(\(e\) => semErro\(e, "tipo"\)\);\s*\};/);
 });
 
 test("o cabeçalho do desenho (pergunta e ajuda) e o passo inteiro dentro de v2-conteudo", () => {

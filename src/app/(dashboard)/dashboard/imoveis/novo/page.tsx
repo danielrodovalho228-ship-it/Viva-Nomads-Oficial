@@ -2173,6 +2173,11 @@ export default function NewPropertyPage() {
     qualTHome: qual.tHome,
     erros,
   };
+  // E1328 (etapa D, Passo 1): escolher um tipo apaga o erro dele na hora (como o protótipo e como os campos do endereço).
+  const escolherTipo = (v: string) => {
+    camposImovel.setPropertyType(v);
+    setErros((e) => semErro(e, "tipo"));
+  };
   const meta = STEP_META[step];
   // E1328 (etapa C): a prévia ao vivo é uma só — na coluna fixa (computador) e na folha do "Ver prévia" (telemóvel).
   const previa = (
@@ -2320,7 +2325,7 @@ export default function NewPropertyPage() {
                 {/* E1328 (etapa D, Passo 1): o desenho aprovado (TipoVista) — os nove tipos e a linha da identidade; os
                     opcionais em grupos fechados, depois do bloco (W-1): o que a publicação vai pedir (antes, o cartão
                     acima dos tipos, E699) e os atalhos do começo (antes, a linha abaixo dos tipos, E104/E149-A/P1). */}
-                <EtapaTipo tipo={propertyType} onTipo={camposImovel.setPropertyType} sugerido={camposImovel.tipoSugerido} erro={erros.tipo ?? null} />
+                <EtapaTipo tipo={propertyType} onTipo={escolherTipo} sugerido={camposImovel.tipoSugerido} erro={erros.tipo ?? null} />
                 <GruposFechados
                   grupos={[
                     { id: "documento", titulo: TIPO.grupos.documento, conteudo: <TravasDePublicacao documento={docEstado} noGrupo /> },
