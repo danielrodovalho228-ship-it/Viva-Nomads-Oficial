@@ -17,6 +17,10 @@ import { prepararRascunho, reais } from "../fixtures/rascunho-cadastro";
    4. (L-77, corrigida no #1606) o "Ver no tamanho real" do Passo 10 ("assim o morador vê") deveria mostrar no cartão o
       mesmo "R$ 13.900 em 4 meses" + a conta da página pública; hoje o PriceCard da prévia é chamado sem `meses` (= 1) e
       a linha não aparece.
+  Asserções alteradas (4420 delta 2, ORDEM-DUET-2006, dúvida 5 decidida: alinhar): a prévia do Passo 10 é a MESMA caixa da
+  página pública (CaixaDoTotal) e Meus anúncios mostra o mesmo total — "Total por N meses (estadia mínima)" = N × o total
+  do mês, a conta "N × R$ X" e as limpezas únicas numa linha à parte, fora do total, em todas as telas do dono. Antes: a
+  prévia e Meus anúncios diziam "Estadia mínima (N meses)" com as limpezas somadas (R$ 13.900 / R$ 13.050).
   Reconferência pedida pelo Muse (31/10, QA ao vivo de 29/10): o cartão de Meus anúncios mostra a "Estadia mínima" —
   quando o mínimo passa de 1 mês (com 30 dias, por desenho, só o valor mensal) — rodada no lab-crítico sobre a main atual.
 */
@@ -37,16 +41,11 @@ const CINCO = { mensal: 2500, dias: 150, preparacao: 300, saida: 250 };
 const TOTAL_CINCO = 5 * CINCO.mensal + CINCO.preparacao + CINCO.saida; // 13050
 
 const R = String.raw`R\$\s?`;
-const CONTA_QUATRO = new RegExp(String.raw`^4 × ${R}3\.400(,00)? \+ limpeza de preparação ${R}300(,00)?$`);
-const CONTA_CINCO = new RegExp(String.raw`^5 × ${R}2\.500(,00)? \+ limpeza de preparação ${R}300(,00)? \+ limpeza de saída ${R}250(,00)?$`);
 
 async function ajustar(id: string, campos: Record<string, unknown>) {
   const { error } = await adm().from("properties").update(campos).eq("id", id);
   expect(error).toBeNull();
 }
-
-/** Soma dos pagamentos únicos discriminados na conta ("+ limpeza de … R$ X"). */
-const unicosDaConta = (conta: string) => [...conta.matchAll(/\+ [^R]*(R\$\s?[\d.]+(?:,\d{2})?)/g)].reduce((s, m) => s + reais(m[1]), 0);
 
 async function nova(browser: Parameters<typeof entrar>[0], largura: number): Promise<Page> {
   const p = await entrar(browser, dono.email, senha);
@@ -54,15 +53,15 @@ async function nova(browser: Parameters<typeof entrar>[0], largura: number): Pro
   return p;
 }
 
-/** Cartão de Meus anúncios: o total e a conta da linha "Estadia mínima (N meses): R$ X · conta". */
+/** Cartão de Meus anúncios: o total "Total por N meses (estadia mínima): R$ X" (sem limpezas) e a linha das limpezas à parte. */
 async function linhaMeusAnuncios(p: Page, meses: number) {
   await p.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
-  const cartao = p.getByTestId("preco-contexto").filter({ hasText: `Estadia mínima (${meses} meses)` });
+  const cartao = p.getByTestId("preco-contexto").filter({ hasText: `Total por ${meses} meses (estadia mínima)` });
   await expect(cartao).toHaveCount(1, { timeout: 30_000 });
   const texto = await cartao.innerText();
-  const linha = texto.slice(texto.indexOf("Estadia mínima")).split("\n")[0].trim();
-  const conta = linha.slice(linha.indexOf("·") + 1).trim();
-  return { cartao, total: reais(linha), conta };
+  const linha = texto.slice(texto.indexOf("Total por")).split("\n")[0].trim();
+  const limpezas = (await cartao.locator("xpath=following-sibling::p[@data-testid='anuncio-limpezas-unicas'][1]").innerText()).trim();
+  return { cartao, total: reais(linha.slice(linha.indexOf(": ") + 2)), limpezas };
 }
 
 /** "Total por 4 meses (estadia mínima): R$ 13.600" → 13600 (o valor depois dos dois pontos). */
@@ -122,19 +121,20 @@ test.describe("T708 — E254-A: o mesmo total da estadia mínima em todo lugar, 
   });
 
   for (const largura of LARGURAS) {
-    test(`1. ${largura} px: prévia do Passo 10 — R$ 13.900 = 4 × R$ 3.400 + preparação R$ 300; o tamanho real com o mesmo Total por mês`, async ({ browser }) => {
+    test(`1. ${largura} px: prévia do Passo 10 = página: Total por 4 meses = 4 × R$ 3.400, preparação à parte; o tamanho real com o mesmo Total por mês`, async ({ browser }) => {
       const p = await nova(browser, largura);
       await p.goto(`/dashboard/imoveis/novo?draft=${ids.quatro}&etapa=revisao`, { waitUntil: "domcontentloaded" });
       await p.getByTestId("etapa-revisar").waitFor({ timeout: 30_000 });
       if (largura === 390) await p.getByTestId("previa-recolhida").click();
-      const linha = p.getByTestId("previa-preco-estadia-minima");
-      await expect(linha).toContainText("Estadia mínima (4 meses)", { timeout: 30_000 });
-      expect(reais(await p.getByTestId("previa-preco-mensal").innerText())).toBe(QUATRO.mensal);
-      expect(reais(await p.getByTestId("previa-preco-total-mes").innerText())).toBe(MES_QUATRO);
-      expect(reais(await linha.innerText())).toBe(TOTAL_QUATRO);
-      const conta = (await p.getByTestId("previa-conta-estadia").innerText()).trim();
-      expect(conta).toMatch(CONTA_QUATRO);
-      expect(4 * MES_QUATRO + unicosDaConta(conta)).toBe(TOTAL_QUATRO);
+      // A prévia é a caixa da página pública: o mesmo total do mês, "Total por 4 meses" = 4 × o mês, a conta "4 × R$ 3.400" e
+      // a preparação numa linha à parte, fora do total.
+      const previa = p.getByTestId("previa-precos");
+      await expect(previa.getByTestId("cartao-lateral-estadia")).toContainText("Total por 4 meses (estadia mínima):", { timeout: 30_000 });
+      expect(reais(await previa.getByTestId("cartao-lateral-mes").innerText())).toBe(MES_QUATRO);
+      expect(valorDoTotal(await previa.getByTestId("cartao-lateral-estadia").innerText())).toBe(4 * MES_QUATRO);
+      expect((await previa.getByTestId("cartao-lateral-estadia-conta").innerText()).trim().replace(/\s*\n\s*/g, " ")).toMatch(new RegExp(String.raw`^4 × ${R}3\.400(,00)?$`));
+      await expect(previa.getByTestId("linha-limpezas-unicas")).toHaveText(new RegExp(String.raw`^Limpeza de entrada \(uma vez\): ${R}300(,00)?$`));
+      expect(4 * MES_QUATRO + QUATRO.preparacao).toBe(TOTAL_QUATRO);
       await p.getByTestId("previa-precos").scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t708-previa-${largura}.png` });
 
@@ -150,13 +150,14 @@ test.describe("T708 — E254-A: o mesmo total da estadia mínima em todo lugar, 
     });
   }
 
-  test("2. publicado: Meus anúncios, cartão público e barra do celular com R$ 13.900 e a mesma conta", async ({ browser }) => {
+  test("2. publicado: Meus anúncios, cartão público e barra do celular com o mesmo total e a mesma linha das limpezas", async ({ browser }) => {
     await ajustar(ids.quatro!, { status: "active" });
     for (const largura of LARGURAS) {
       const p = await nova(browser, largura);
       const meus = await linhaMeusAnuncios(p, 4);
-      expect(meus.total).toBe(TOTAL_QUATRO);
-      expect(meus.conta).toMatch(CONTA_QUATRO);
+      // O mesmo total da página (sem a preparação) e a preparação na linha à parte.
+      expect(meus.total).toBe(4 * MES_QUATRO);
+      expect(meus.limpezas).toMatch(new RegExp(String.raw`^Limpeza de entrada \(uma vez\): ${R}300(,00)?$`));
       await meus.cartao.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t708-meus-anuncios-${largura}.png` });
 
@@ -165,8 +166,10 @@ test.describe("T708 — E254-A: o mesmo total da estadia mínima em todo lugar, 
       expect(pub.total).toBe(4 * MES_QUATRO);
       expect(pub.conta).toMatch(new RegExp(String.raw`^4 × ${R}3\.400(,00)?$`));
       expect(pub.limpezas).toMatch(new RegExp(String.raw`^Limpeza de entrada \(uma vez\): ${R}300(,00)?$`));
-      // O número do dono (Meus anúncios) = o total da página + a linha das limpezas únicas.
-      expect(pub.total + reais(pub.limpezas)).toBe(meus.total);
+      // Meus anúncios = a página: o mesmo total e a mesma linha das limpezas únicas; com elas, o número que o dono informou.
+      expect(pub.total).toBe(meus.total);
+      expect(pub.limpezas).toBe(meus.limpezas);
+      expect(pub.total + reais(pub.limpezas)).toBe(TOTAL_QUATRO);
       // A preparação fica fora do Total por mês, na lista "Fora do total mensal", com o valor que está na conta.
       expect(pub.mes).toBe(MES_QUATRO);
       expect(reais(await taxa(pub.lateral, "preparacao").innerText())).toBe(QUATRO.preparacao);
@@ -178,12 +181,12 @@ test.describe("T708 — E254-A: o mesmo total da estadia mínima em todo lugar, 
     }
   });
 
-  test("3. dois pagamentos únicos (preparação + limpeza de saída), mínimo de 5 meses: R$ 13.050 nos três lugares", async ({ browser }) => {
+  test("3. dois pagamentos únicos (preparação + limpeza de saída), mínimo de 5 meses: o mesmo total (sem limpezas) e a mesma linha das limpezas nos três lugares", async ({ browser }) => {
     for (const largura of LARGURAS) {
       const p = await nova(browser, largura);
       const meus = await linhaMeusAnuncios(p, 5);
-      expect(meus.total).toBe(TOTAL_CINCO);
-      expect(meus.conta).toMatch(CONTA_CINCO);
+      expect(meus.total).toBe(5 * CINCO.mensal);
+      expect(meus.limpezas).toMatch(new RegExp(String.raw`^Limpezas de entrada e saída \(uma vez\): ${R}550(,00)?$`));
       await meus.cartao.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t708-meus-anuncios-saida-${largura}.png` });
 
@@ -192,7 +195,9 @@ test.describe("T708 — E254-A: o mesmo total da estadia mínima em todo lugar, 
       expect(pub.total).toBe(5 * CINCO.mensal);
       expect(pub.conta).toMatch(new RegExp(String.raw`^5 × ${R}2\.500(,00)?$`));
       expect(pub.limpezas).toMatch(new RegExp(String.raw`^Limpezas de entrada e saída \(uma vez\): ${R}550(,00)?$`));
-      expect(pub.total + reais(pub.limpezas)).toBe(meus.total);
+      expect(pub.total).toBe(meus.total);
+      expect(pub.limpezas).toBe(meus.limpezas);
+      expect(pub.total + reais(pub.limpezas)).toBe(TOTAL_CINCO);
       // Nenhuma das duas limpezas no Total por mês; as duas em "Fora do total mensal", com os valores da conta.
       expect(pub.mes).toBe(CINCO.mensal);
       expect(reais(await taxa(pub.lateral, "preparacao").innerText())).toBe(CINCO.preparacao);

@@ -871,7 +871,7 @@ export function PropertyDetail({
       <BarraFixaCelular
         key={property.id}
         haReal={haReal}
-        barra={barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, totalPeriodo: estadiaSelecao?.total ?? null, totalSemDatas: totalDaPagina(property, meses).texto, dias: estadiaSelecao?.dias ?? null, exemplo, candidatouSe, availableFrom: dataDisponivelPublica(disponivelDesde, property.availableFrom) ?? undefined })}
+        barra={barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, textoDoTotal: totalDaPagina(property, meses, estadiaSelecao?.dias ?? null).texto, exemplo, candidatouSe, availableFrom: dataDisponivelPublica(disponivelDesde, property.availableFrom) ?? undefined })}
         pending={pending !== null}
         bloqueio={testeVisitante ? FAIXA_TESTE_VISITANTE : undefined}
         bloqueioMotivoId={ID_FAIXA_TESTE}

@@ -11,7 +11,7 @@
                      anúncio diz "Disponível a partir de": rótulos distintos.
   A apresentação mudou; a fonte não (lei do E777). A composição do mês e a conta da estadia ficam na página do imóvel.
 */
-import { avisoCurtoDoTotal, calcularTudoIncluido, precoDoImovel, ROTULO_PREPARACAO } from "./precos.ts";
+import { avisoCurtoDoTotal, calcularTudoIncluido, estadiaDoImovelEmDias, formatBRLExato, precoDoImovel, ROTULO_PREPARACAO } from "./precos.ts";
 import { formatBRL } from "./utils.ts";
 import { mesesDoCartao, resumoEmMeses, rotuloPreco } from "./cartao-preco.ts";
 import { estadiaNoCartao } from "./cartao-estadia.ts";
@@ -82,7 +82,11 @@ export interface TotalDoCartao {
   minimo: boolean;
   /** true quando o total leva encargos estimados (contas fixas por estimativa). */
   aprox: boolean;
+  /** I3 (delta 2): com datas escolhidas, os dias exatos (o rótulo diz "Total por N dias"); sem datas, null. */
+  dias: number | null;
   texto: string;
+  /** A conta do total, sem as limpezas únicas: "3 × R$ 4.260" ou "R$ 4.260 × 43 dias ÷ 30 (1 mês + 13 dias) + …". */
+  conta: string;
 }
 
 /**
@@ -92,22 +96,33 @@ export interface TotalDoCartao {
  * Encargos estimados: " aprox." ao lado do valor. Pagamentos únicos e a garantia devolvida ficam só na página do anúncio.
  * PROPOSTA DE TEXTO: "(estadia mínima)" e o "aprox." no fim.
  */
-export function totalDoCartao(p: CamposDoCartao, meses?: number): TotalDoCartao {
+export function totalDoCartao(p: CamposDoCartao, meses?: number, dias?: number | null): TotalDoCartao {
+  const mes = calcularTudoIncluido(p);
+  const aprox = mes.consumoFixo > 0;
+  // I3 (delta 2, condição da dúvida 7): com datas escolhidas, a MESMA função, em dias exatos (a regra da proposta,
+  // estadiaDoImovelEmDias) sem as limpezas únicas, que ficam na linha à parte como sem datas.
+  const est = dias && dias > 0 ? estadiaDoImovelEmDias(p, dias) : null;
+  if (est) {
+    const valor = Math.round((est.total - est.unicos) * 100) / 100;
+    const dur = est.dias === 1 ? "1 dia" : `${est.dias} dias`;
+    const texto = `Total por ${dur}: ${formatBRLExato(valor)}${aprox ? " aprox." : ""}`;
+    return { valor, meses: mesesDoCartao(undefined, est.dias), minimo: false, aprox, dias: est.dias, texto, conta: est.contaSemUnicos };
+  }
   const minimo = !(meses && meses > 0);
   const n = mesesDoCartao(meses, p.minPeriodDays ?? undefined);
-  const mes = calcularTudoIncluido(p);
   const valor = Math.round(mes.total * n * 100) / 100;
-  const aprox = mes.consumoFixo > 0;
   const dur = n === 1 ? "1 mês" : `${n} meses`;
   const texto = `Total por ${dur}${minimo ? " (estadia mínima)" : ""}: ${formatBRL(valor)}${aprox ? " aprox." : ""}`;
-  return { valor, meses: n, minimo, aprox, texto };
+  return { valor, meses: n, minimo, aprox, dias: null, texto, conta: `${n} × ${formatBRL(mes.total)}` };
 }
 
 /**
  * I3 (regra final, ORDEM-DUET-2004): o total da caixa de preço da página e da barra do celular é o MESMO do cartão
  * ("Total por N meses" = mensal × N). Sem datas, a página abre na estadia mínima e di-lo como o cartão sem duração.
+ * Delta 2: com datas escolhidas, o mesmo totalDoCartao em dias ("Total por 43 dias").
  */
-export function totalDaPagina(p: CamposDoCartao, meses: number): TotalDoCartao {
+export function totalDaPagina(p: CamposDoCartao, meses: number, dias?: number | null): TotalDoCartao {
+  if (dias && dias > 0) return totalDoCartao(p, undefined, dias);
   return totalDoCartao(p, meses === mesesDoCartao(undefined, p.minPeriodDays ?? undefined) ? undefined : meses);
 }
 
@@ -123,7 +138,8 @@ export interface LimpezasUnicas {
  * I3 (regra final): as limpezas únicas do anúncio (preparação = entrada; saída). São obrigatórias para o morador: o
  * proprietário define-as no anúncio e elas entram sozinhas nos termos da proposta (termosDaEstadiaDoImovel).
  * A mesma fonte da proposta (precoDoImovel().unicos). null quando o anúncio não tem nenhuma.
- * PROPOSTA DE TEXTO (só uma das duas): "Limpeza de entrada (uma vez): R$ X" / "+ limpeza de entrada" (e "saída").
+ * Textos de uma limpeza só aprovados pelo coordenador (ORDEM-DUET-2006, dúvida 8): "Limpeza de entrada (uma vez): R$ X" /
+ * "+ limpeza de entrada" (e "saída").
  */
 export function limpezasUnicasDoAnuncio(p: CamposDoCartao): LimpezasUnicas | null {
   const unicos = precoDoImovel(p).unicos;
@@ -135,6 +151,18 @@ export function limpezasUnicasDoAnuncio(p: CamposDoCartao): LimpezasUnicas | nul
     ? ["Limpezas de entrada e saída", "+ limpezas de entrada e saída"]
     : entrada ? ["Limpeza de entrada", "+ limpeza de entrada"] : ["Limpeza de saída", "+ limpeza de saída"];
   return { valor, linha: `${linha} (uma vez): ${formatBRL(valor)}`, aviso };
+}
+
+/**
+ * I3 (delta 2, ORDEM-DUET-2006): o cartão de "Meus anúncios" — o MESMO total do cartão da busca e da página (estadia
+ * mínima, sem as limpezas únicas) e as limpezas numa linha à parte. Sem estadia mínima gravada, sem total (o cartão
+ * não inventa número).
+ */
+export function totalDoCartaoDoDono(p: CamposDoCartao): { estadia: string | null; limpezas: string | null } {
+  return {
+    estadia: p.minPeriodDays && p.minPeriodDays > 0 ? totalDoCartao(p).texto : null,
+    limpezas: limpezasUnicasDoAnuncio(p)?.linha ?? null,
+  };
 }
 
 /** `meses`: a duração da busca; sem ela, a estadia mínima do anúncio (mesesDoCartao). */

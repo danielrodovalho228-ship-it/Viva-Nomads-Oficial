@@ -390,6 +390,10 @@ export interface EstadiaDoImovelEmDias {
   rotulo: string;
   /** A conta por extenso, sem o "= total". */
   conta: string;
+  /** I3 (delta 2): a soma das limpezas únicas (preparação e saída) que entram no total da proposta. */
+  unicos: number;
+  /** I3 (delta 2): a conta sem as limpezas únicas — a do "Total por N dias" das telas (elas ficam numa linha à parte). */
+  contaSemUnicos: string;
 }
 
 export function estadiaDoImovelEmDias(p: Parameters<typeof precoDoImovel>[0], dias: number): EstadiaDoImovelEmDias | null {
@@ -401,7 +405,8 @@ export function estadiaDoImovelEmDias(p: Parameters<typeof precoDoImovel>[0], di
   const partes = [`${formatBRLExato(est.recorrenteMes)} × ${d} dias ÷ ${DIAS_DO_MES} (${periodo})`];
   if (est.valorPacote > 0) partes.push(`${est.limpezasPacote} ${est.limpezasPacote === 1 ? "limpeza" : "limpezas"} ${formatBRLExato(est.valorPacote)}`);
   partes.push(...t.unicos.map((u) => `${u.rotulo.toLowerCase()} ${formatBRLExato(u.valor)}`));
-  return { dias: d, total: est.total, periodo, rotulo: rotuloTotalDaEstadia(d), conta: partes.join(" + ") };
+  const unicos = Math.round(t.unicos.reduce((soma, u) => soma + u.valor, 0) * 100) / 100;
+  return { dias: d, total: est.total, periodo, rotulo: rotuloTotalDaEstadia(d), conta: partes.join(" + "), unicos, contaSemUnicos: partes.slice(0, partes.length - t.unicos.length).join(" + ") };
 }
 
 /** "Estadia mínima (3 meses): R$ 10.800,00 · 3 × R$ 3.450,00 + limpeza de saída R$ 450,00" (null com 1 mês). */

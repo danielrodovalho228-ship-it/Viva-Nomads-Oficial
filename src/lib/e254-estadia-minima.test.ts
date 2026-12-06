@@ -62,12 +62,18 @@ test("E254-A: sem limpeza de saída — a conta não menciona limpeza", () => {
 
 test("E254-A: prévia, cartão de Meus anúncios e página pública usam a mesma função", () => {
   assert.match(ler("lib/anuncio/passo10-colunas.ts"), /estadiaDoImovel\(property, meses\)/);
-  assert.match(ler("app/(dashboard)/dashboard/imoveis/imoveis-client.tsx"), /estadia: estadiaDoCartaoDoDono\(p, r\.meses\)/);
-  assert.match(ler("components/property/price-card.tsx"), /estadiaDoImovel\(property, Math\.max\(1, meses\)\)/);
+  // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): a prévia do Passo 10 e a página pública usam o MESMO componente
+  // (CaixaDoTotal → totalDaPagina); Meus anúncios mostra o mesmo total (totalDoCartaoDoDono), limpezas numa linha à parte.
+  assert.match(ler("app/(dashboard)/dashboard/imoveis/imoveis-client.tsx"), /estadia: totalDoCartaoDoDono\(p\)\.estadia/);
+  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"), /<CaixaDoTotal property=\{p\.previewProperty\}/);
+  assert.match(ler("components/property/price-card.tsx"), /<CaixaDoTotal property=\{property\}/);
+  assert.match(ler("components/property/caixa-do-total.tsx"), /totalDaPagina\(property, meses, dias\)/);
   // E562 (telas): com as datas escolhidas, o total vem em dias (estadiaDoImovelEmDias); sem datas, a mesma função em meses.
   // E756 (reprovado ao vivo em 11/11/2026, devolvido à Pista B; vigia 12/11: regra única de composição em todas as superfícies): sem datas, o total da regra única também com 1 mês (antes: só com N > 1).
   // Asserção alterada (I3 regra final, ORDEM-DUET-2004): sem datas, a barra do celular diz o mesmo "Total por N meses" da página e do cartão (totalDaPagina); com datas, o total em dias.
-  assert.match(ler("app/(public)/imoveis/[id]/property-detail.tsx"), /totalPeriodo: estadiaSelecao\?\.total \?\? null, totalSemDatas: totalDaPagina\(property, meses\)\.texto/);
+  // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): com datas também a mesma função — a barra recebe o texto de
+  // totalDaPagina com os dias ("Total por N dias"), sem as limpezas únicas.
+  assert.match(ler("app/(public)/imoveis/[id]/property-detail.tsx"), /textoDoTotal: totalDaPagina\(property, meses, estadiaSelecao\?\.dias \?\? null\)\.texto/);
 });
 
 test("E254-A: a prévia do Passo 10 recebe os pagamentos únicos (preparação e limpeza de saída) que o cartão e a página somam", () => {

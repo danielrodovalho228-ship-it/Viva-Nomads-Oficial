@@ -18,6 +18,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { estadiaDoImovel, estadiaDoImovelEmDias } from "../../lib/precos.ts";
 import * as modelo from "../../lib/cartao-modelo.ts";
 import { mesesDoCartao } from "../../lib/cartao-preco.ts";
+import { mesesDoTotalDaPagina, SELECAO_VAZIA } from "../../lib/imovel/selecao-estadia.ts";
 import { formatBRL } from "../../lib/utils.ts";
 import { fonteSemComentarios } from "../../lib/fonte-sem-comentarios.ts";
 import type { Property } from "../../lib/types.ts";
@@ -59,8 +60,9 @@ test("P1 prévia do Passo 10 = página: o mesmo componente, o mesmo total e as m
   const revisar = ler(REVISAR);
   assert.match(revisar, /import \{ CaixaDoTotal \} from "@\/components\/property\/caixa-do-total"/);
   assert.match(revisar, /<CaixaDoTotal property=\{p\.previewProperty\} meses=\{mesesDoCartao\(undefined, p\.previewProperty\.minPeriodDays\)\}/);
-  // A página sem datas abre na estadia mínima: o mesmo número de meses da prévia.
-  assert.match(ler(DETALHE), /mesesDoCartao\(/);
+  // A página sem datas abre na estadia mínima: o mesmo número de meses da prévia (executado, não lido).
+  for (const min of [30, 60, 90, 180, null]) assert.equal(mesesDoTotalDaPagina(SELECAO_VAZIA, min), mesesDoCartao(undefined, min ?? undefined), `mínimo ${min}`);
+  assert.match(ler(DETALHE), /const meses = mesesDoTotalDaPagina\(selecao, property\.minPeriodDays\);/);
   // Renderização real: o total da página (sem as limpezas), a conta e a linha das limpezas à parte.
   const caixa = html(h(CaixaDoTotal, { property: COMPLETO, meses: MINIMO }));
   const t = totalDaPagina(COMPLETO, MINIMO);

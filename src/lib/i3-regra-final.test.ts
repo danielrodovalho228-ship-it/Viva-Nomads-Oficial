@@ -51,7 +51,7 @@ test("R1 o mesmo total no cartão, no cartão de preço da página e na barra do
     assert.equal(cartao.valor, MENSAL * meses, `cartão ${meses}`);
     assert.equal(pagina.valor, cartao.valor, `página = cartão, ${meses} meses`);
     assert.match(pagina.texto, new RegExp(`^Total por ${meses} (mês|meses)`));
-    const barra = barraFixaImovel({ monthlyPrice: COMPLETO.monthlyPrice, totalMensal: MENSAL, meses, totalSemDatas: pagina.texto, exemplo: false, candidatouSe: false });
+    const barra = barraFixaImovel({ monthlyPrice: COMPLETO.monthlyPrice, totalMensal: MENSAL, meses, textoDoTotal: pagina.texto, exemplo: false, candidatouSe: false });
     assert.equal(barra.estadia, pagina.texto, `barra = página, ${meses} meses`);
   }
   // Sem datas, a página abre na estadia mínima e di-lo como o cartão sem duração.
@@ -59,13 +59,15 @@ test("R1 o mesmo total no cartão, no cartão de preço da página e na barra do
   assert.deepEqual(totalDaPagina(COMPLETO, MINIMO), totalDoCartao(COMPLETO));
   assert.equal(totalDaPagina(COMPLETO, MINIMO).texto, `Total por 3 meses (estadia mínima): ${totalDoCartao(COMPLETO).texto.split(": ")[1]}`);
   // A página e a barra escrevem o total por esta função (nunca o resumo da estadia com as limpezas somadas).
-  const caixa = ler("src/components/property/price-card.tsx");
-  assert.match(caixa, /const totalPagina = estadia \? totalDaPagina\(property, meses\) : null;/);
+  // Asserções alteradas (4420 delta 2): o topo da caixa mudou-se para o componente partilhado com a prévia do Passo 10
+  // (caixa-do-total.tsx), e com datas usa a mesma função (totalDaPagina com dias); a barra recebe o texto em textoDoTotal.
+  const caixa = ler("src/components/property/caixa-do-total.tsx");
+  assert.match(caixa, /const total = temTotal \? totalDaPagina\(property, meses, dias\) : null;/);
   // O span do total só leva o total (a linha das limpezas é outro elemento, R2): fecha logo depois do texto.
-  assert.match(caixa, /data-testid="cartao-lateral-estadia">\s*\{" "\}\s*· \{totalPagina\.texto\}\s*<\/span>/);
+  assert.match(caixa, /data-testid="cartao-lateral-estadia">\s*\{" "\}\s*· \{total\.texto\}\s*<\/span>/);
   assert.doesNotMatch(caixa, /resumoEmMeses\(estadia/);
   const pagina = ler("src/app/(public)/imoveis/[id]/property-detail.tsx");
-  assert.match(pagina, /totalSemDatas: totalDaPagina\(property, meses\)\.texto/);
+  assert.match(pagina, /textoDoTotal: totalDaPagina\(property, meses, estadiaSelecao\?\.dias \?\? null\)\.texto/);
   assert.doesNotMatch(pagina, /totalPeriodo: estadiaSelecao \? estadiaSelecao\.total : estadiaDoImovel/);
 });
 
@@ -80,15 +82,21 @@ test("R2 a linha das limpezas únicas fica à parte, logo abaixo do total, e for
   assert.equal(limpezasUnicasDoAnuncio(SEM_LIMPEZAS), null);
   // Fora do total: o total da página é mensal × N, sem os 700.
   for (const meses of [1, 3, 6]) assert.equal(totalDaPagina(COMPLETO, meses).valor, MENSAL * meses);
-  const caixa = ler("src/components/property/price-card.tsx");
-  assert.match(caixa, /const limpezas = estadia \? limpezasUnicasDoAnuncio\(property\) : null;/);
+  // Asserções alteradas (4420 delta 2): o topo mudou-se para caixa-do-total.tsx (partilhado com a prévia do Passo 10);
+  // a ordem total → limpezas → "não segura dinheiro" lê-se no componente e no sítio onde a caixa o põe.
+  const caixa = ler("src/components/property/caixa-do-total.tsx");
+  assert.match(caixa, /const limpezas = total \? limpezasUnicasDoAnuncio\(property\) : null;/);
   assert.match(caixa, /data-testid="linha-limpezas-unicas"[^>]*>\s*\{limpezas\.linha\}/);
   const iTotal = caixa.indexOf('data-testid="cartao-lateral-estadia">');
   const iLinha = caixa.indexOf('data-testid="linha-limpezas-unicas"');
-  const iNaoSegura = caixa.indexOf('data-testid="cartao-nao-segura"');
-  assert.ok(iTotal > 0 && iTotal < iLinha && iLinha < iNaoSegura, "a linha das limpezas logo abaixo do total, antes do resto");
-  // Sem um terceiro total: a conta do período não soma as limpezas (fica N × o mês).
-  assert.match(caixa, /<FormulaDoTotal conta=\{`\$\{totalPagina\.meses\} × \$\{formatBRL\(mes\.total\)\}`\} testid="cartao-lateral-estadia-conta" \/>/);
+  assert.ok(iTotal > 0 && iTotal < iLinha, "a linha das limpezas logo abaixo do total");
+  const card = ler("src/components/property/price-card.tsx");
+  const iCaixa = card.indexOf("<CaixaDoTotal");
+  const iNaoSegura = card.indexOf('data-testid="cartao-nao-segura"');
+  assert.ok(iCaixa > 0 && iCaixa < iNaoSegura, "a caixa do total antes do resto");
+  // Sem um terceiro total: a conta do período não soma as limpezas (fica N × o mês; com datas, a conta sem elas).
+  assert.match(caixa, /<FormulaDoTotal conta=\{total\.conta\} testid="cartao-lateral-estadia-conta" \/>/);
+  assert.equal(totalDaPagina(COMPLETO, 3).conta, `3 × ${formatBRL(MENSAL)}`);
   assert.doesNotMatch(caixa, /<FormulaDoTotal conta=\{estadia\.conta\}/);
 });
 

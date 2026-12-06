@@ -31,9 +31,10 @@ test("cartão, barra fixa, reserva e cartão lateral importam resumoEmMeses", ()
 // E756 (reprovado ao vivo em 11/11/2026, devolvido à Pista B; vigia 12/11: regra única de composição em todas as superfícies): com 1 mês o cartão lateral dizia o total do MÊS ("resumoEmMeses(preco.total, 1)"), sem as limpezas que a conta logo abaixo
 // somava. Agora o total de 1 mês também vem de estadiaDoImovel (a mesma função do cartão da busca e da prévia do dono).
 test("E744/E756: o cartão lateral da página do imóvel diz o total de 1 mês pela regra única (igual ao cartão da busca)", () => {
-  const src = readFileSync(new URL("../components/property/price-card.tsx", import.meta.url), "utf8");
-  assert.match(src, /estadiaDoImovel\(property, Math\.max\(1, meses\)\)/);
-  // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total escrito é o de totalDaPagina (igual ao cartão da busca), não o resumo da estadia com as limpezas.
-  assert.match(src, /· \{totalPagina\.texto\}/);
+  // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): o topo da caixa saiu para o componente único CaixaDoTotal (página e prévia);
+  // o total escrito é o de totalDaPagina (igual ao cartão da busca), também com 1 mês e com datas.
+  const src = readFileSync(new URL("../components/property/caixa-do-total.tsx", import.meta.url), "utf8");
+  assert.match(src, /totalDaPagina\(property, meses, dias\)/);
+  assert.match(src, /· \{total\.texto\}/);
   assert.doesNotMatch(src, /resumoEmMeses\(preco\.total, 1\)/);
 });

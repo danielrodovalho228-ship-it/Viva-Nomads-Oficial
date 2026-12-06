@@ -1,16 +1,14 @@
-import { FormulaDoTotal } from "@/components/property/formula-total";
+import { CaixaDoTotal } from "@/components/property/caixa-do-total";
 import { isExemplo } from "@/lib/demo-listing";
 import { FileText, MapPinned } from "lucide-react";
 import type { Property } from "@/lib/types";
 import { hojeBR, formatBRL } from "@/lib/utils";
-import { calcularTotalMensal, estadiaDoImovel, estadiaDoImovelEmDias, formatBRLExato, TEXTO_SEM_TAXA_PLATAFORMA } from "@/lib/precos";
+import { calcularTotalMensal, TEXTO_SEM_TAXA_PLATAFORMA } from "@/lib/precos";
 import { SELO_NF_UI } from "@/lib/flags";
 import { LINHA_CAUCAO, linhasDeTaxas } from "@/lib/reserva-imovel";
-import { limpezasUnicasDoAnuncio, totalDaPagina } from "@/lib/cartao-modelo";
 import { fraseDescontoCard, ROTULO_VALOR_FIXO } from "@/lib/anuncio/negociacao";
-import { notaDataCalculada, rotuloPreco } from "@/lib/cartao-preco";
+import { notaDataCalculada } from "@/lib/cartao-preco";
 import { dataDisponivelPublica } from "@/lib/imovel-pagina";
-import { composicaoDoMes } from "@/lib/cartao-estadia";
 import { FRASE_NAO_SEGURA_DINHEIRO } from "@/config/dinheiro";
 import { PainelPrecoFixo } from "@/components/property/painel-preco-fixo";
 
@@ -46,19 +44,6 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
   const mes = calcularTotalMensal(property);
   // E1322: a data pública só existe sobre uma data declarada pelo dono; a calculada (E673) só vale sobre ela.
   const dataPublica = dataDisponivelPublica(disponivelDesde, property.availableFrom);
-  const preco = rotuloPreco({ mensal: mes.total, meses, disponivelEm: dataPublica ?? undefined });
-  // E254-A: o total do período pela mesma função da prévia do Passo 10 e do cartão de Meus anúncios — com a limpeza de
-  // saída somada e discriminada na conta (ela segue fora do "Total por mês", na linha própria abaixo).
-  // E562 (telas): com as datas escolhidas, o total da estadia em DIAS exatos (a mesma regra da proposta):
-  // "Total da estadia (43 dias): R$ 4.671,67 · 1 mês + 13 dias". Sem datas, a duração da busca/estadia mínima em meses.
-  const estadiaDias = dias ? estadiaDoImovelEmDias(property, dias) : null;
-  // E756: o total do período pela regra única (N × total do mês + limpezas de preparação e de saída) também com 1 mês — o MESMO
-  // número do cartão da busca, da barra do celular e da prévia do dono —, sempre com a conta aberta embaixo.
-  const estadia = !estadiaDias && estadiaMinimaAviso == null ? estadiaDoImovel(property, Math.max(1, meses)) : null;
-  // I3 (regra final, ORDEM-DUET-2004): o mesmo rótulo dá o mesmo número — "Total por N meses" = mensal × N, igual ao
-  // cartão da busca e à barra do celular. As limpezas únicas (obrigatórias) ficam numa linha à parte, fora do total.
-  const totalPagina = estadia ? totalDaPagina(property, meses) : null;
-  const limpezas = estadia ? limpezasUnicasDoAnuncio(property) : null;
   const availableFrom = disponivelFuturo(dataPublica ?? undefined);
   // E702: a data calculada (E673) diz de onde vem quando difere da do cadastro.
   const notaData = availableFrom ? notaDataCalculada(disponivelDesde, property.availableFrom, property.minPeriodDays) : null;
@@ -73,44 +58,9 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
           Anúncio de exemplo: serve para você ver como a Viva funciona. Nenhuma solicitação é enviada a ninguém.
         </p>
       )}
-      <p className="tabular-nums" data-testid="cartao-lateral-preco">
-        <span className="text-xl font-semibold text-ink" data-testid="cartao-lateral-mes">
-          {preco.valor}
-        </span>
-        <span className="text-sm text-ink">/mês</span>
-        {totalPagina && (
-          <span className="text-sm text-muted" data-testid="cartao-lateral-estadia">
-            {" "}
-            · {totalPagina.texto}
-          </span>
-        )}
-      </p>
-      {/* E899: a composição do mês saiu do cartão da busca e fica aqui, perto do preço, pela MESMA função (composicaoDoMes):
-          as parcelas que somam o /mês ou, com as contas medidas, o aviso de que água, luz e gás ficam fora do total. */}
-      <p className="mt-1 text-xs text-muted tabular-nums" data-testid="cartao-lateral-mes-composicao">
-        {composicaoDoMes(property)}
-      </p>
-      {estadiaMinimaAviso != null && (
-        <p className="text-sm font-medium text-ink" data-testid="cartao-lateral-estadia-minima" role="status">
-          Estadia mínima de {estadiaMinimaAviso} dias.
-        </p>
-      )}
-      {estadiaDias && (
-        <>
-          <p className="text-sm text-ink tabular-nums" data-testid="cartao-lateral-estadia">
-            {estadiaDias.rotulo}: <strong>{formatBRLExato(estadiaDias.total)}</strong> · {estadiaDias.periodo}
-          </p>
-          <FormulaDoTotal conta={estadiaDias.conta} total={formatBRLExato(estadiaDias.total)} testid="cartao-lateral-estadia-conta" />
-        </>
-      )}
-      {totalPagina && (
-        <FormulaDoTotal conta={`${totalPagina.meses} × ${formatBRL(mes.total)}`} testid="cartao-lateral-estadia-conta" />
-      )}
-      {limpezas && (
-        <p className="mt-1 text-xs text-ink tabular-nums" data-testid="linha-limpezas-unicas">
-          {limpezas.linha}
-        </p>
-      )}
+      {/* I3 (delta 2): o topo da caixa — o MESMO componente da prévia do Passo 10 (mesmo total, mesmas linhas). Com datas,
+          "Total por N dias" pela mesma função do cartão; as limpezas únicas sempre na linha à parte, fora do total. */}
+      <CaixaDoTotal property={property} meses={meses} dias={dias} estadiaMinimaAviso={estadiaMinimaAviso} />
       <p className="mb-4 text-xs text-muted" data-testid="cartao-nao-segura">
         {FRASE_NAO_SEGURA_DINHEIRO}: o valor vai direto ao proprietário.
       </p>

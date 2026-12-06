@@ -79,7 +79,9 @@ test("as superfícies usam a regra única (sem total 'só mensalidades' com 1 m�
   ])
     assert.match(ler(f), /rotuloPrecoDoImovel\(/, `${f} usa a regra única`);
   // Meus anúncios: a linha "Estadia mínima (N)" da regra única (estadiaDoCartaoDoDono → linhaEstadiaMinima), também com 1 mês.
-  assert.match(ler("src/app/(dashboard)/dashboard/imoveis/imoveis-client.tsx"), /estadia: estadiaDoCartaoDoDono\(p, r\.meses\)/);
+  // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): o cartão do dono mostra o MESMO total da página (totalDoCartaoDoDono),
+  // com as limpezas únicas numa linha à parte, fora do total.
+  assert.match(ler("src/app/(dashboard)/dashboard/imoveis/imoveis-client.tsx"), /estadia: totalDoCartaoDoDono\(p\)\.estadia/);
   // Sem os valores das limpezas à mão, a lista não inventa um "em N meses" diferente: só o total do mês.
   assert.doesNotMatch(ler("src/components/dashboard/property-row.tsx"), /rotuloPreco\(\{[^}]*meses:/);
   assert.doesNotMatch(ler("src/app/(dashboard)/dashboard/pedidos/pedidos-client.tsx"), /rotuloPreco\(\{ mensal: totalMesDaLinha\(r\.properties\), meses:/);
@@ -120,8 +122,9 @@ test("o cartão abre o /mês pela fonte única: cada anúncio mostra as parcelas
 test("E899: a composição do mês e a do total da estadia são desenhadas na página do imóvel, não no cartão da busca", () => {
   const card = ler("src/components/property-card.tsx");
   assert.doesNotMatch(card, /cartao-mes-composicao|cartao-total-composicao|composicaoDoMes/);
-  const lateral = ler("src/components/property/price-card.tsx");
+  // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): o topo da caixa é o componente único CaixaDoTotal (página e prévia);
+  // a conta vem do próprio total (total.conta = "N × o mês" sem datas) e as limpezas únicas vão numa linha à parte.
+  const lateral = ler("src/components/property/caixa-do-total.tsx");
   assert.match(lateral, /data-testid="cartao-lateral-mes-composicao"[^>]*>\s*\{composicaoDoMes\(property\)\}/);
-  // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total da página = o do cartão (mensal × N, totalDaPagina); a conta fica N × o mês e as limpezas únicas vão numa linha à parte.
-  assert.match(lateral, /<FormulaDoTotal conta=\{`\$\{totalPagina\.meses\} × \$\{formatBRL\(mes\.total\)\}`\} testid="cartao-lateral-estadia-conta" \/>/);
+  assert.match(lateral, /<FormulaDoTotal conta=\{total\.conta\} testid="cartao-lateral-estadia-conta" \/>/);
 });

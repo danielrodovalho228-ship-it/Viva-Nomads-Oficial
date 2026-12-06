@@ -69,9 +69,10 @@ test("E251 (d): 'Estadia mínima (N meses)' na prévia e no cartão de Meus anú
   assert.equal(rotuloEstadiaMinima(1), "Estadia mínima (1 mês)");
   assert.equal(rotuloEstadiaMinima(4), "Estadia mínima (4 meses)");
   const cartao = ler("src/app/(dashboard)/dashboard/imoveis/imoveis-client.tsx");
-  // E254-A + QA 31/10: o cartão monta a linha pela função única (estadiaDoCartaoDoDono → linhaEstadiaMinima /
-  // rotuloEstadiaMinima), sempre com a estadia mínima configurada.
-  assert.match(cartao, /estadiaDoCartaoDoDono\(p, r\.meses\)/);
+  // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): o cartão do dono mostra o MESMO total da página pública
+  // (totalDoCartaoDoDono → totalDoCartao, sem as limpezas únicas), com as limpezas numa linha à parte.
+  assert.match(cartao, /estadia: totalDoCartaoDoDono\(p\)\.estadia/);
+  assert.match(cartao, /data-testid="anuncio-limpezas-unicas"/);
   assert.doesNotMatch(cartao, /ROTULO_TOTAL_CONTRATO/);
   const revisar = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx");
   assert.doesNotMatch(revisar, /total-contrato|Total do contrato"/);
@@ -134,7 +135,9 @@ test("tela: duas colunas (lista + prévia fixa), acordeão no lugar, um Publicar
   assert.match(revisar, /lg:sticky/);
   assert.match(revisar, /data-testid="publicar-motivo"/);
   assert.match(revisar, /Ver como fica o anúncio/);
-  assert.match(revisar, /precosDaPrevia\(/);
+  // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): a prévia usa o MESMO componente da página pública (CaixaDoTotal), não precosDaPrevia.
+  assert.match(revisar, /<CaixaDoTotal property=\{p\.previewProperty\}/);
+  assert.doesNotMatch(revisar, /precosDaPrevia\(/);
   const antes = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-onde-fica.tsx");
   assert.match(antes, /aria-expanded=\{aberta\}/);
   assert.match(antes, /secoesAntesDePublicar\(/);

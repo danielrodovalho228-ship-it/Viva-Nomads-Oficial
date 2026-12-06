@@ -48,5 +48,6 @@ test("E756 → E899: o cartão da busca usa o total da página (por modeloDoCart
   assert.match(modelo, /\? \{ valor: estadia\.total, meses: estadia\.meses, texto: estadia\.texto \}/);
   assert.doesNotMatch(card, /cartao-total-composicao/);
   // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total da página = o do cartão (mensal × N, totalDaPagina); a conta fica N × o mês e as limpezas únicas vão numa linha à parte.
-  assert.match(readFileSync("src/components/property/price-card.tsx", "utf8"), /<FormulaDoTotal conta=\{`\$\{totalPagina\.meses\} × \$\{formatBRL\(mes\.total\)\}`\} testid="cartao-lateral-estadia-conta" \/>/);
+  // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): o topo da caixa saiu para o componente único CaixaDoTotal; a conta vem de total.conta.
+  assert.match(readFileSync("src/components/property/caixa-do-total.tsx", "utf8"), /<FormulaDoTotal conta=\{total\.conta\} testid="cartao-lateral-estadia-conta" \/>/);
 });
