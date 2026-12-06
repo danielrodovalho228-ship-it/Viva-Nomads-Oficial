@@ -77,3 +77,53 @@ test("só quando há o que dizer (W-1): a senha trocada com a fechadura com senh
   assert.ok(radio(outro, "tipo-entrada-outro").includes('value="outro"'));
   assert.deepEqual(escolhida(outro), ["outro"]);
 });
+
+// ── Fugitivos da Pista 3 (#4438): cada mutante troca uma linha e passava. ──
+const { readFileSync } = await import("node:fs");
+const PAGINA = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
+/** As props que o real dá à vista (sem hooks: chama-se como função). */
+const vistaDoReal = (props: Record<string, unknown>) =>
+  (EtapaRegras as (p: Record<string, unknown>) => { props: Record<string, any> })({
+    valores: desligado, aoMudar: nada, tipoEntrada: "", aoTipoEntrada: nada, senhaTrocada: false, aoSenhaTrocada: nada, ...props,
+  }).props;
+
+test("G5: só a fechadura com código mostra a senha trocada — conferido em todos os tipos de entrada", () => {
+  const chaves = ["", ...TIPOS_ENTRADA.map((t: { chave: string }) => t.chave)];
+  assert.ok(chaves.includes("cofre_de_chaves") && chaves.includes("fechadura_com_codigo"));
+  for (const c of chaves) {
+    const tem = /data-testid="senha-trocada"/.test(real({ tipoEntrada: c }));
+    assert.equal(tem, c === "fechadura_com_codigo", `entrada "${c}"`);
+  }
+});
+
+test("G6: a senha trocada desmarca — tocar com ela marcada manda false (e marcada manda true)", () => {
+  for (const marcada of [true, false]) {
+    const recebido: boolean[] = [];
+    const junto = vistaDoReal({ tipoEntrada: "fechadura_com_codigo", senhaTrocada: marcada, aoSenhaTrocada: (v: boolean) => recebido.push(v) }).juntoEntrada;
+    assert.equal(junto.props.on, marcada);
+    junto.props.onClick();
+    assert.deepEqual(recebido, [!marcada]);
+  }
+});
+
+test("G15: cada regra gravada chega marcada ao ecrã (as 4), do rascunho ao interruptor", () => {
+  // O ecrã: só a regra ligada aparece ligada.
+  for (const chave of ["pets", "criancas", "fumar", "festas"] as const) {
+    const html = real({ valores: { ...desligado, [chave]: true } });
+    assert.deepEqual(ligados(html).filter((l) => l.endsWith("=true")).length, 1, chave);
+    assert.equal(vistaDoReal({ valores: { ...desligado, [chave]: true } }).valores[chave], true);
+  }
+  // O real: o estado de cada regra vai à etapa tal qual, e o rascunho devolve-o ao estado.
+  assert.match(PAGINA, /valores=\{\{ pets: petsOk, criancas: childrenAllowed, fumar: smokingAllowed, festas: regrasCasa\.festas === "permitido" \}\}/);
+  assert.match(PAGINA, /if \(typeof d\.petsOk === "boolean"\) setPetsOk\(d\.petsOk\);/);
+  assert.match(PAGINA, /if \(typeof d\.childrenAllowed === "boolean"\) setChildrenAllowed\(d\.childrenAllowed\);/);
+  assert.match(PAGINA, /if \(typeof d\.smokingAllowed === "boolean"\) setSmokingAllowed\(d\.smokingAllowed\);/);
+  assert.match(PAGINA, /setRegrasCasa\(\{ \.\.\.base, \.\.\.r, ligados: \{ \.\.\.base\.ligados, \.\.\.\(r\.ligados \?\? \{\}\) \} \}\);/);
+});
+
+test("G16: a senha trocada gravada volta ao ecrã — o valor marcado chega à etapa", () => {
+  const html = real({ tipoEntrada: "fechadura_com_codigo", senhaTrocada: true });
+  assert.match(html, /data-testid="senha-trocada"[^>]*aria-checked="true"|aria-checked="true"[^>]*data-testid="senha-trocada"/);
+  assert.match(PAGINA, /senhaTrocada=\{!!privacidade\.senhaTrocadaEstadia\}/);
+  assert.match(PAGINA, /if \(d\.privacidade && typeof d\.privacidade === "object"\) setPrivacidade\(\{ \.\.\.PRIVACIDADE_VAZIA, \.\.\.\(d\.privacidade as Partial<Privacidade>\) \}\);/);
+});
