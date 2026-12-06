@@ -113,7 +113,7 @@ export function EtapaFotos({
     <div data-testid="etapa-fotos">
       <FotosVista
         fotos={photos.map((x) => ({ id: x.id, url: x.url, naoImovel: conteudoPendente(x.conteudo) }))}
-        concluidasNoEnvio={enviadas}
+        concluidasNoEnvio={enviadas + 1}
         erro={envio.erro ?? erroFotos ?? null}
         selecionada={foto ? foto.id : null}
         aoSelecionar={setSelecionada}
