@@ -120,7 +120,46 @@ function elementos(fonte: string): El[] {
 
 /** Caixa à volta: borda nos quatro lados, anel, contorno ou sombra (também ao passar o rato ou ao focar). `border-t`, a cor
     sozinha (`border-sage-200`, `ring-sage-200`), `outline-none` e `shadow-none` não são caixa. */
-const CAIXA = /(?:^|[\s"'`:])(?:border|border-\d+|ring|ring-\d+|ring-inset|outline|outline-(?:\d+|solid|dashed|dotted|double)|shadow|shadow-(?:sm|md|lg|xl|2xl|inner))(?=[\s"'`]|$)/;
+// ORDEM-DUET-2087 (H1/H2): também a largura arbitrária (`border-[1.5px]`, `ring-[2px]`, `outline-[3px]`, `shadow-[…]`),
+// salvo a largura zero e a sombra `none`.
+const CAIXA = /(?:^|[\s"'`:])(?:border|border-\d+|ring|ring-\d+|ring-inset|outline|outline-(?:\d+|solid|dashed|dotted|double)|shadow|shadow-(?:sm|md|lg|xl|2xl|inner)|(?:border|ring|outline|shadow)-\[(?!(?:0(?:px|rem|em)?|none)\])[^\]\s]+\])(?=[\s"'`]|$)/;
+
+/** A classe do elemento com as constantes do mesmo ficheiro expandidas (H6: `className={MOLDURA}`, `cn(BASE, …)`). */
+function classeResolvida(txt: string, fonte: string): string {
+  let cl = classe(txt) ?? "";
+  if (cl.startsWith("{")) {
+    for (const id of new Set(cl.match(/\b[A-Za-z_$][\w$]*\b/g) ?? [])) {
+      const def = fonte.match(new RegExp(`\\bconst\\s+${id.replace(/\$/g, "\\$")}\\s*(?::\\s*string\\s*)?=\\s*([^;\\n]+)`));
+      if (def) cl += " " + def[1];
+    }
+  }
+  return cl;
+}
+
+/** É caixa? A CAIXA, mais (H4) a borda nos quatro lados por eixo (`border-x` com `border-y`) ou lado a lado, e (H8) um
+    fundo que não é transparente com cantos arredondados — o cartão pintado à volta do campo. */
+function eCaixa(cl: string): boolean {
+  if (CAIXA.test(cl)) return true;
+  const w = palavras(cl).map((p) => p.replace(/^(?:[\w-]+:)+/, ""));
+  const tem = (lado: string) => w.some((p) => new RegExp(`^border-${lado}(?:-\\d+|-\\[[^\\]]+\\])?$`).test(p) && !/-\[0(?:px)?\]$|-0$/.test(p));
+  if ((tem("x") || (tem("l") && tem("r"))) && (tem("y") || (tem("t") && tem("b")))) return true;
+  const fundo = w.some((p) => /^bg-/.test(p) && !/^bg-(?:transparent|none|inherit|opacity-.+|clip-.+|origin-.+|blend-.+|fixed|local|scroll|center|top|bottom|left|right|cover|contain|auto|repeat.*|no-repeat|gradient-.+)$/.test(p) && !/\/0$/.test(p));
+  const cantos = w.some((p) => /^rounded(?:-.+)?$/.test(p) && p !== "rounded-none");
+  return fundo && cantos;
+}
+
+/** H10: estilo em linha com borda, contorno ou sombra (salvo `none`/0). `borderRadius` e `borderColor` sozinhos não são caixa. */
+function estiloCaixa(txt: string): boolean {
+  const s = txt.match(/\sstyle=\{\{([\s\S]*?)\}\}/);
+  if (!s) return false;
+  for (const m of s[1].matchAll(/\b(?:border(?:Top|Right|Bottom|Left|Width|Style)?|outline(?:Width|Style)?|boxShadow)\s*:\s*([^,}]+)/g)) {
+    if (!/^\s*["'`]?\s*(?:none|0(?:px)?)\s*["'`]?\s*$/.test(m[1])) return true;
+  }
+  return false;
+}
+
+/** O elemento (a sua classe resolvida ou o estilo em linha) desenha uma caixa. */
+const desenhaCaixa = (e: El, fonte: string) => eCaixa(classeResolvida(e.txt, fonte)) || estiloCaixa(e.txt);
 /** O contentor do formulário: form, section ou fieldset, ou o primeiro antepassado com dois ou mais campos (o cartão do bloco). */
 const CONTENTOR = /^(?:form|section|fieldset)$/;
 
@@ -134,8 +173,20 @@ function caixasAVolta(fonte: string, nomes: readonly string[]): { campo: El; cai
     for (const a of antepassados) {
       const dentro = campos.filter((c) => c.ini > a.ini && c.ini < a.fim).length;
       if (CONTENTOR.test(a.nome) || dentro >= 2) break;
-      if (CAIXA.test(classe(a.txt) ?? "")) {
+      if (desenhaCaixa(a, fonte)) {
         achados.push({ campo, caixa: a });
+        break;
+      }
+      // H7b: um irmão ou primo absoluto e esticado (`inset-*`) dentro deste antepassado, que não contém o campo, desenha a
+      // moldura por cima dele (ele mesmo, ou o que está dentro dele).
+      const sobreposto = els.find((e) => {
+        if (!(e.ini > a.ini && e.ini < a.fim) || (e.ini <= campo.ini && e.fim > campo.ini)) return false;
+        const w = palavras(classeResolvida(e.txt, fonte)).map((p) => p.replace(/^(?:[\w-]+:)+/, ""));
+        if (!w.includes("absolute") || !w.some((p) => /^-?inset(?:-[xy])?-/.test(p))) return false;
+        return els.some((x) => x.ini >= e.ini && x.ini < Math.max(e.fim, e.ini + 1) && desenhaCaixa(x, fonte));
+      });
+      if (sobreposto) {
+        achados.push({ campo, caixa: sobreposto });
         break;
       }
     }
