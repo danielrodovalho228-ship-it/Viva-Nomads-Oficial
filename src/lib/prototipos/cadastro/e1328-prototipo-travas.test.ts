@@ -129,7 +129,7 @@ test("W-2 nos dados de ensaio: o estado com pendências tem pendências; a revis
   assert.ok(totalDePendencias(p) > 0);
   assert.deepEqual(Object.keys(p).map(Number).sort((a, b) => a - b), [2, 5, 9, 10]);
   // MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): a frase vem da função única, com o mínimo da constante.
-  assert.equal(p[2][0], "Mais 3 fotos (mínimo de 8)");
+  assert.equal(p[2][0], "Mais 3 fotos (mínimo 8)");
 });
 
 test("W-1 (coordenador, 06/12): a internet e a privacidade contam no que falta do Passo 5, com os rótulos da prontidão real", () => {
