@@ -132,7 +132,7 @@ export function DocumentosInquilino({ leadId, modo }: { leadId: string; modo: "i
                 )}
                 {modo === "inquilino" && (
                   <label className="inline-flex cursor-pointer items-center gap-1 text-xs font-medium text-forest hover:underline">
-                    {enviando === d.tipo ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
+                    {enviando === d.tipo ? <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" /> : <Upload className="h-3.5 w-3.5" />}
                     {enviando === d.tipo ? "Enviando…" : ok ? "Trocar arquivo" : "Enviar arquivo"}
                     <input
                       type="file"

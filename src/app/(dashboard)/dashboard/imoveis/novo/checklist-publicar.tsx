@@ -79,7 +79,7 @@ export function ChecklistPublicar({
             {faltam.some((i) => i.key === "qualificacao") && <> · falta “Antes de anunciar”</>}
           </span>
         </span>
-        <ChevronDown className="h-4 w-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
+        <ChevronDown className="h-4 w-4 shrink-0 text-muted motion-safe:transition-transform group-open:rotate-180" aria-hidden />
       </summary>
       {lista}
     </details>

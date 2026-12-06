@@ -74,7 +74,7 @@ export function CodigosRecuperacaoBloco({ restantes, onNovos }: { restantes: num
         </p>
       )}
       <Button type="button" variant="outline" className="min-h-11" onClick={gerar} disabled={ocupado}>
-        {ocupado && <Loader2 className="h-4 w-4 animate-spin" />} Gerar novos códigos
+        {ocupado && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />} Gerar novos códigos
       </Button>
       <p className="text-xs text-muted">Gerar novos códigos invalida os antigos.</p>
       {erro && <p role="alert" className="text-sm text-red-600">{erro}</p>}

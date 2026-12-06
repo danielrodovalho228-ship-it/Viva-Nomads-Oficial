@@ -159,7 +159,7 @@ function VerificacaoDaConta({ copy, perfil }: { copy: VerifyCopy; perfil: "tenan
   if (ramo === "carregando") {
     return (
       <Panel className="flex items-center gap-2 text-sm text-muted">
-        <Loader2 className="h-4 w-4 animate-spin" /> Carregando a sua verificação…
+        <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> Carregando a sua verificação…
       </Panel>
     );
   }
@@ -234,7 +234,7 @@ function TesteFlow({ copy, perfil, inicial, onStatus }: { copy: VerifyCopy; perf
           )}
           {reprov?.acao !== "analise_humana" && (
             <Button variant="gold" className="mt-6" onClick={verificar} disabled={carregando} data-testid="verificacao-teste-verificar">
-              {carregando && <Loader2 className="h-4 w-4 animate-spin" />}
+              {carregando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
               {carregando ? "Verificando..." : reprov ? "Tentar de novo agora" : "Fazer a verificação simulada"}
             </Button>
           )}
@@ -427,7 +427,7 @@ function DemoFlow({
             <Bullet>Cobre brasileiros e estrangeiros (documento de estrangeiro CRNM/RNE).</Bullet>
           </div>
           <Button variant="gold" className="mt-6" onClick={verify} disabled={loading}>
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {loading && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
             {loading ? "Verificando..." : copy.button}
           </Button>
         </Panel>

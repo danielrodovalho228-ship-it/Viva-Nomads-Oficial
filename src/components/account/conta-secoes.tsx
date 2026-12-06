@@ -209,7 +209,7 @@ export function DadosPessoais() {
           </p>
         )}
         <Button type="submit" size="lg" variant="outline" className="w-full" disabled={salvando || !dadosCarregados || (!nascCarregado && !nascFalhou)} data-testid="dados-salvar">
-          {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          {salvando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : null}
           Salvar
         </Button>
       </form>
@@ -413,7 +413,7 @@ export function DocumentoPessoa() {
             {ok && <p className="mt-3 text-sm text-forest">Documento salvo.</p>}
             <div className="mt-4">
               <Button variant="secondary" type="submit" disabled={salvando}>
-                {salvando ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {salvando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : null}
                 Salvar documento
               </Button>
             </div>
@@ -572,7 +572,7 @@ export function ChangePassword() {
           )}
           {captcha.widget && <div className="mb-3">{captcha.widget}</div>}
           <Button variant="secondary" type="submit" disabled={loading || !podeEnviar(captcha.ligado, captcha.token)}>
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Lock className="h-4 w-4" />}
+            {loading ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <Lock className="h-4 w-4" />}
             Salvar nova senha
           </Button>
         </div>
@@ -783,7 +783,7 @@ export function DangerZone() {
               disabled={password.length === 0 || loading || !podeEnviar(captcha.ligado, captcha.token)}
               onClick={confirmDelete}
             >
-              {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+              {loading && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
               Sim, excluir minha conta
             </Button>
           </div>

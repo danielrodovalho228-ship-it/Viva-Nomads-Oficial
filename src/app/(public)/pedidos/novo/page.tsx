@@ -858,7 +858,7 @@ function PedidoForm() {
           <Button type="submit" variant="gold" size="lg" className="h-[52px] w-full" disabled={enviando || contatoNoTexto}>
             {enviando ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Publicando…
+                <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> Publicando…
               </>
             ) : editarId ? (
               "Salvar alterações"

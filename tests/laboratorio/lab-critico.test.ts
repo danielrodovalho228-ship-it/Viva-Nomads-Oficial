@@ -80,7 +80,10 @@ test("portão de PR: o lab-critico usa a base do PR, reprova teste instável e n
   assert.match(yml, /RESTO="\$\{PIPESTATUS\[0\]\}"/);
   assert.match(yml, /CARGA="\$\{PIPESTATUS\[0\]\}"/);
   assert.match(yml, /\[ "\$RESTO" -eq 0 \] && \[ "\$CARGA" -eq 0 \] \|\| exit 1/);
-  assert.equal((yml.match(/--fail-on-flaky-tests/g) ?? []).length, 2, "as duas corridas reprovam instável");
+  // Asserção alterada pela ORDEM-DUET-1949: a 07 da t245 (@processo-proprio) ganhou uma terceira corrida, antes das outras.
+  assert.match(yml, /PROPRIO="\$\{PIPESTATUS\[0\]\}"/);
+  assert.match(yml, /\[ "\$PROPRIO" -eq 0 \] && \[ "\$RESTO" -eq 0 \] && \[ "\$CARGA" -eq 0 \] \|\| exit 1/);
+  assert.equal((yml.match(/--fail-on-flaky-tests/g) ?? []).length, 3, "as três corridas reprovam instável");
   assert.doesNotMatch(yml, /continue-on-error/);
 });
 

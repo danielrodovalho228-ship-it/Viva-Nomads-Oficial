@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import { DESTINO_PEDIR_AJUDA } from "@/lib/anuncio/pedir-ajuda";
 import Link from "next/link";
-import { Check, ArrowRight, MapPin } from "lucide-react";
+import { Check, ArrowRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { BrandImage } from "@/components/brand-image";
 import { BannerTopo } from "@/components/institucional/banner-topo";
 import { FotoCartao } from "@/components/institucional/foto-cartao";
+import { CartoesValorProprietarios } from "@/components/institucional/cartoes-valor-proprietarios";
+import { FotoSoNoComputador } from "@/components/institucional/foto-so-no-computador";
 import { cartaoSecao } from "@/lib/cartoes-secao";
 import { CAUCAO_FRASE, CAUCAO_REGRA_PUBLICA } from "@/lib/faixas";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
@@ -25,6 +27,7 @@ import { AVISO_APROVACAO, PUBLICAMOS_PARA_VOCE_TEXTO } from "@/lib/ajuda-publica
 // E805/078: a escada inteira e a linha das carteiras vêm da fonte única. H12 (ORDEM-DUET-1971): a escada em lista, uma faixa
 // por linha (escadaTaxasItens), em vez da cadeia de pontos médios; os valores são os mesmos da FRASE_ESCADA_TAXAS.
 const TAXA_MAIOR = TAXA_MAIOR_TEXTO;
+
 
 export const metadata: Metadata = {
   alternates: { canonical: "/para-proprietarios" },
@@ -49,11 +52,8 @@ export default function ForLandlordsPage() {
         foto="/media/hero-proprietarios.webp"
         alt="Proprietária segurando as chaves em uma sala mobiliada e iluminada"
         eyebrow="Para proprietários"
-        titulo={
-          <>
-            Seu imóvel mobiliado ocupado por <span className="text-green-300">meses</span>, com contrato
-          </>
-        }
+        // H7 (decisão do Daniel, 05/12): o título fica de uma só cor — sem o destaque verde-lima na palavra "meses".
+        titulo={<>Seu imóvel mobiliado ocupado por meses, com contrato</>}
         subtitulo={
           <>
             <p className="max-sm:text-base">
@@ -103,24 +103,13 @@ export default function ForLandlordsPage() {
       {/* E718 (mockup publico-proprietarios): os três blocos que faltavam — pedidos da cidade, "Publicamos para você" e o simulador.
           Decisão do Daniel (08/11): completar. Texto só do que o produto faz; nenhum valor de exemplo (o simulador começa vazio, E294). */}
       <section className="container-page pt-12" data-testid="proprietarios-blocos-mockup">
+        {/* H17 (auditoria Hallmark, 05/12): três tratamentos diferentes, como no mockup — cartões pequenos com borda, faixa
+            cinzenta sem borda com foto, faixa verde — em vez de 4 caixas largas iguais. */}
         <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-4 rounded-xl border border-line bg-white p-6 sm:flex-row sm:items-center sm:justify-between" data-testid="proprietarios-pedidos-cidade">
-            <div className="flex items-start gap-4">
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sage-100 text-forest">
-                <MapPin className="h-5 w-5" aria-hidden />
-              </span>
-              <div>
-                <h2 className="font-title text-lg font-semibold text-ink sm:text-2xl">Pedidos de moradia da sua cidade chegam até você</h2>
-                <p className="mt-1 text-base text-muted">Veja os pedidos de quem procura moradia perto do seu imóvel e responda pela plataforma.</p>
-              </div>
-            </div>
-            <ButtonLink href="/dashboard/pedidos-cidade" variant="secondary" size="lg" className="w-full sm:w-auto" data-testid="proprietarios-ver-pedidos">
-              Ver pedidos da cidade
-            </ButtonLink>
-          </div>
+          <CartoesValorProprietarios />
 
-          <div className="flex flex-col gap-4 overflow-hidden rounded-xl border border-line bg-surface-2 sm:flex-row sm:items-center" data-testid="proprietarios-publicamos">
-            <div className="flex-1 p-6">
+          <div className="flex flex-col overflow-hidden rounded-xl bg-surface-2 md:flex-row md:items-stretch" data-testid="proprietarios-publicamos">
+            <div className="flex-1 p-6 md:p-8">
               <span className="inline-flex rounded-full bg-sage-100 px-3 py-1 text-xs font-semibold text-forest">Serviço</span>
               <h2 className="mt-3 font-title text-lg font-semibold text-ink sm:text-2xl">Publicamos para você</h2>
               {/* E806: a ação (colar o link do anúncio em outro site, ou texto e fotos) e o efeito (a equipe monta o rascunho). */}
@@ -131,8 +120,15 @@ export default function ForLandlordsPage() {
                 Pedir ajuda para publicar
               </ButtonLink>
             </div>
-            {/* Frente 3 (t112): sem foto — a única que havia era a do passo "Anuncie de graça" desta mesma página, e a regra das
-                imagens únicas (ordens 19b8abf5/de7b27fd) proíbe repetir. Foto própria para este bloco: pedido em aberto no PR. */}
+            {/* H17: foto de imóvel mobiliado da biblioteca (nada de fotógrafo: o E718 tirou a promessa de fotos profissionais).
+                No celular fica sem foto, como no mockup. */}
+            <FotoSoNoComputador
+              src="/images/imoveis/placeholder-imovel-sala.webp"
+              alt="Sala de um imóvel mobiliado, com sofá, cozinha aberta e um canto de trabalho"
+              sizes="40vw"
+              className="relative hidden md:block md:w-2/5"
+              testid="proprietarios-publicamos-foto"
+            />
           </div>
 
           <div className="flex flex-col gap-4 rounded-xl bg-forest p-6 text-white sm:flex-row sm:items-center sm:justify-between" data-testid="proprietarios-simulador">
@@ -149,15 +145,14 @@ export default function ForLandlordsPage() {
         </div>
       </section>
 
-      {/* Quanto custa, em reais, contra o Airbnb (versão curta; a completa fica em /precos). */}
-      <section className="container-page pt-12">
-        <div className="mx-auto max-w-2xl">
-          <ComparativoPrecos variante="curto" />
-        </div>
+      {/* Quanto custa, em reais, contra o Airbnb (versão curta; a completa fica em /precos).
+          H17: sai da sequência de caixas — depois do simulador, em largura total e sem moldura; o conteúdo não muda. */}
+      <section className="container-page section-y" data-testid="proprietarios-quanto-paga">
+        <ComparativoPrecos variante="curto" semMoldura />
       </section>
 
       {/* Como funciona para o proprietário — fluxo com imagens. */}
-      <section className="bg-surface-2 section-y mt-12" data-testid="proprietarios-fluxo">
+      <section className="bg-surface-2 section-y" data-testid="proprietarios-fluxo">
         <div className="container-page">
           <h2 className="text-center font-title text-2xl font-semibold text-ink">Do anúncio às chaves, em 3 passos</h2>
           {/* H18 (auditoria Hallmark, 05/12; julgamento do Gerente): uma linha numerada sem caixas — os números ligados por um

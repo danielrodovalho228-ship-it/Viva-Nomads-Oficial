@@ -59,7 +59,7 @@ export function RefazerDuasEtapasForm({ email }: { email: string }) {
         {captcha.widget && <div className="flex justify-center">{captcha.widget}</div>}
         {erro && <p role="alert" className="text-sm text-red-600">{erro}</p>}
         <Button type="submit" className="w-full" disabled={ocupado || !senha}>
-          {ocupado && <Loader2 className="h-4 w-4 animate-spin" />} Enviar código por e-mail
+          {ocupado && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />} Enviar código por e-mail
         </Button>
       </form>
     );
@@ -72,7 +72,7 @@ export function RefazerDuasEtapasForm({ email }: { email: string }) {
       <p className="text-xs text-muted">Ao confirmar, o app autenticador antigo é desligado e você cadastra um novo.</p>
       {erro && <p role="alert" className="text-sm text-red-600">{erro}</p>}
       <Button type="submit" className="w-full" disabled={ocupado || codigo.replace(/\s/g, "").length !== 6}>
-        {ocupado ? <Loader2 className="h-4 w-4 animate-spin" /> : <ShieldCheck className="h-4 w-4" />} Confirmar e refazer
+        {ocupado ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <ShieldCheck className="h-4 w-4" />} Confirmar e refazer
       </Button>
     </form>
   );

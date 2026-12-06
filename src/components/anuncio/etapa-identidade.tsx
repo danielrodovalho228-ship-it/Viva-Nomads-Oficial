@@ -89,7 +89,7 @@ export function EtapaIdentidade({ onConfirmada }: { onConfirmada?: () => void })
       )}
       {estado === "pendente" && (
         <button type="button" onClick={() => void confirmar()} disabled={enviando} className={buttonClasses({ className: "mt-3 h-auto min-h-11 w-full whitespace-normal py-3 leading-snug sm:w-auto disabled:opacity-60" })} data-testid="identidade-confirmar">
-          {enviando ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <ShieldCheck className="h-4 w-4" aria-hidden />} {id?.acao?.texto ?? "Confirmar minha identidade"}
+          {enviando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : <ShieldCheck className="h-4 w-4" aria-hidden />} {id?.acao?.texto ?? "Confirmar minha identidade"}
         </button>
       )}
       {aviso && (

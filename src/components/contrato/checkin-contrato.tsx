@@ -108,7 +108,7 @@ export function CheckinContrato({
             <input type="tel" inputMode="tel" required autoComplete="off" value={plantao} onChange={(e) => setPlantao(e.target.value)} className="mt-1 block h-11 w-full max-w-xs rounded-xl border border-sage-200 bg-white px-3 text-sm text-ink" data-testid="checkin-plantao" />
           </label>
           <Button type="submit" disabled={ocupado} data-testid="checkin-salvar">
-            {ocupado ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null} Salvar instruções de entrada
+            {ocupado ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : null} Salvar instruções de entrada
           </Button>
         </form>
       )}
@@ -135,7 +135,7 @@ export function CheckinContrato({
         <div className="rounded-xl border border-red-200 bg-red-50 p-4" data-testid="checkin-nao-consegui">
           <p className="text-sm text-ink">Chegou e não consegue entrar? Abra um pedido urgente: o proprietário e a equipe da Viva são avisados na hora.</p>
           <Button type="button" variant="outline" className="mt-3" disabled={ocupado} onClick={naoConsegui} data-testid="checkin-nao-consegui-botao">
-            {ocupado ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null} Não consegui entrar
+            {ocupado ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : null} Não consegui entrar
           </Button>
         </div>
       )}

@@ -506,7 +506,7 @@ export function AntesDePublicar(p: {
                   <span className="block font-medium text-ink">{s.titulo}</span>
                   <span className={cn("block truncate text-sm", s.estado === "falta" ? "text-red-700" : "text-muted")}>{s.resumo}</span>
                 </span>
-                <ChevronDown className={cn("h-5 w-5 shrink-0 text-muted transition-transform", aberta && "rotate-180")} aria-hidden />
+                <ChevronDown className={cn("h-5 w-5 shrink-0 text-muted motion-safe:transition-transform", aberta && "rotate-180")} aria-hidden />
               </button>
               <div id={`antes-conteudo-${s.id}`} hidden={!aberta} className="px-4 pb-4" data-testid={`antes-conteudo-${s.id}`}>
                 {conteudo[s.id]}

@@ -115,7 +115,7 @@ export default function ConfirmarExclusaoPage() {
               disabled={fase === "apagando"}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-red-600 px-4 py-3 text-sm font-semibold text-white disabled:opacity-60"
             >
-              {fase === "apagando" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+              {fase === "apagando" ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <Trash2 className="h-4 w-4" />}
               Excluir minha conta definitivamente
             </button>
             <Link

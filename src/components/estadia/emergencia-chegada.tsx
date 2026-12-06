@@ -32,7 +32,7 @@ export function EmergenciaChegada({ contratoId }: { contratoId: string }) {
     <div className="border-b border-line bg-amber-50 px-4 py-3" data-testid="emergencia-chegada">
       <p className="text-sm text-ink">Hoje é o dia da sua entrada. Se precisar falar com o proprietário agora, avise por aqui: a Viva acompanha.</p>
       <Button type="button" onClick={acionar} disabled={ocupado} className="mt-2 min-h-11" data-testid="emergencia-chegada-botao">
-        {ocupado ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Siren className="h-4 w-4" aria-hidden />} {ROTULO_BOTAO_EMERGENCIA}
+        {ocupado ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : <Siren className="h-4 w-4" aria-hidden />} {ROTULO_BOTAO_EMERGENCIA}
       </Button>
       {resultado && (
         <p role={resultado.ok ? "status" : "alert"} className={`mt-2 text-sm ${resultado.ok ? "text-forest" : "text-red-700"}`} data-testid="emergencia-chegada-resultado">

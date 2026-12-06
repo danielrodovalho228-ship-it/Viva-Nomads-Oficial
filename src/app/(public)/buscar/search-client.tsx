@@ -1019,7 +1019,7 @@ export function SearchClient({
                 className="flex min-h-11 w-full items-center justify-between gap-3 rounded-xl border border-line px-4 py-3 text-left text-sm font-medium text-ink hover:border-ink"
               >
                 {textoMaisNaoMedidos(naoMedidos.length)}
-                <ChevronDown className={cn("h-4 w-4 shrink-0 transition-transform", verNaoMedidos && "rotate-180")} aria-hidden />
+                <ChevronDown className={cn("h-4 w-4 shrink-0 motion-safe:transition-transform", verNaoMedidos && "rotate-180")} aria-hidden />
               </button>
               {verNaoMedidos && (
                 <div className="mt-6 grid auto-rows-fr gap-x-4 gap-y-8 sm:grid-cols-2 sm:gap-x-6 lg:gap-x-4 xl:grid-cols-3" data-testid="grade-nao-medidos">

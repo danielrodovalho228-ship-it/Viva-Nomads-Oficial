@@ -8,10 +8,13 @@ import { GARANTIDOR_DIGITAL_ATIVO } from "../guarantees.ts";
 import { REGRA_CAUCAO } from "../caucao-regra.ts";
 import { textoValorPet } from "../anuncio/pets-regras.ts";
 import { calcularTotalMensal, ROTULO_TOTAL_MES } from "../precos.ts";
+import { textoNotaDoImovel } from "../imovel/nota-do-imovel.ts";
 
 export const MAX_COMPARAR = 3;
 export const MIN_COMPARAR = 2;
 export const SEM_DADO = "—";
+/** E1345 (julgamento do Gerente, 05/12; texto aprovado): no "Valor pet", quem não aceita pets — o "—" ali não era "não informou". */
+export const TEXTO_NAO_ACEITA_PETS = "Não aceita pets";
 export const AVISO_LIMITE = `Você pode comparar até ${MAX_COMPARAR} imóveis. Tire um para escolher outro.`;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -105,9 +108,11 @@ export function montarTabela(imoveis: readonly Property[], opts: { fiancaAtiva: 
       return garantiasDoComparar(p.garantiasAceitas, opts.fiancaAtiva);
     }),
     por("pet", "Aceita pets", (p) => (p.petsAllowed === undefined ? SEM_DADO : p.petsAllowed ? "Sim" : "Não")),
-    por("valorPet", "Valor pet", (p) => (p.petsAllowed ? textoValorPet(p.petsRegras) ?? SEM_DADO : SEM_DADO)),
-    por("avaliacao", "Avaliação", (p) =>
-      p.reviewCount > 0 && p.rating > 0 ? `${p.rating.toFixed(1).replace(".", ",")} (${p.reviewCount})` : SEM_DADO,
+    por("valorPet", "Valor pet", (p) =>
+      p.petsAllowed === false ? TEXTO_NAO_ACEITA_PETS : p.petsAllowed ? textoValorPet(p.petsRegras) ?? SEM_DADO : SEM_DADO,
     ),
+    // E1345: a mesma fonte e o mesmo formato da página do imóvel ("4,7 · 11 avaliações do imóvel"; sem avaliações,
+    // "Novo na plataforma") — antes os exemplos apareciam com "—" e o formato era outro ("4,5 (8)").
+    por("avaliacao", "Avaliação", (p) => textoNotaDoImovel(p)),
   ];
 }

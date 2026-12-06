@@ -101,7 +101,7 @@ import {
 } from "@/lib/etapas-anuncio";
 import { ETAPA } from "@/lib/anuncio/etapas-ids";
 import { urlComEtapa } from "@/lib/anuncio/etapa-na-url";
-import { capacidadeSugerida, consumoSugerido, mbpsValido } from "@/lib/anuncio/sugestoes-cadastro";
+import { capacidadeSugerida, chaveDaRegiao, consumoSugerido, estadoSugestaoPreco, mbpsValido, type PrecoDaRegiao } from "@/lib/anuncio/sugestoes-cadastro";
 import { NEGOCIACAO_PADRAO, normalizarNegociacao, type LimitesPrivados, type Negociacao } from "@/lib/anuncio/negociacao";
 import { cepValido, chaveBuscaPerto, paraProximity, type LugarProximo } from "@/lib/proximidades/osm";
 import { ESTADO_PERTO_INICIAL, aplicarRespostaPerto, iniciarBuscaPerto, invalidarPerto, type AlvoPerto, type EstadoPerto } from "@/lib/proximidades/estado-perto";
@@ -343,7 +343,7 @@ export default function NewPropertyPage() {
   const [manualProximities, setManualProximities] = useState<Proximity[]>([]);
   const [monthlyPrice, setMonthlyPrice] = useState("");
   const [airbnbMensal, setAirbnbMensal] = useState("");
-  const [precoRegiao, setPrecoRegiao] = useState<{ valor: number; base: "bairro" | "cidade"; n: number } | null>(null);
+  const [precoRegiao, setPrecoRegiao] = useState<PrecoDaRegiao | null>(null);
   const [condoFee, setCondoFee] = useState("");
   const [street, setStreet] = useState("");
   const [numero, setNumero] = useState("");
@@ -2106,6 +2106,8 @@ export default function NewPropertyPage() {
     erros,
   };
   const meta = STEP_META[step];
+  // E1346: o Passo 8 — o número com o botão, a linha honesta (chave posta e <3 parecidos) ou nada (sem chave).
+  const estadoPreco = estadoSugestaoPreco({ antiga: precoSugestaoAntiga, regiao: precoRegiao, chavePosta: chaveDaRegiao(city, bedrooms) });
 
   return (
     <div
@@ -2374,7 +2376,8 @@ export default function NewPropertyPage() {
                   setMonthlyPrice(v);
                   confirmar("preco");
                 }}
-                sugestaoPreco={precoSugestaoAntiga ?? precoRegiao?.valor ?? null}
+                sugestaoPreco={estadoPreco.tipo === "numero" ? estadoPreco.valor : null}
+                semParecidos={estadoPreco.tipo === "poucos"}
                 sugestaoConsumo={consumoSugestaoAntiga ?? consumoSugerido(Number(bedrooms) || 1)}
                 bedrooms={bedrooms}
                 condoFee={condoFee}
@@ -2573,10 +2576,6 @@ export default function NewPropertyPage() {
                 }
         }
       />
-      {/* E193: onde o campo é genuinamente texto, data ou número, ele segue campo, mas com a MOLDURA, o tamanho e o estado do cartão
-          grande do assistente (CartaoEscolha): 56 px de altura, borda de 2 px, canto de 0,75 rem, hover em sálvia e, preenchido ou
-          com foco, o verde-marca (o cartão marcado é verde-claro com borda verde). */}
-      <style>{`.input{width:100%;min-height:3.5rem;border-radius:0.75rem;border:2px solid var(--color-line);background:#fff;padding:0.875rem 1rem;font-size:0.875rem;outline:none;transition:border-color .15s,background-color .15s}.input:hover{border-color:var(--color-sage)}.input:focus{border-color:var(--color-forest)}.input:not(:placeholder-shown):not(:focus){border-color:var(--color-forest);background:var(--color-sage-100)}`}</style>
     </div>
   );
 }

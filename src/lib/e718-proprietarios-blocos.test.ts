@@ -6,8 +6,12 @@ import { readFileSync } from "node:fs";
 const s = readFileSync("src/app/(public)/para-proprietarios/page.tsx", "utf8");
 
 test("E718: os três blocos do mockup estão na página, com as portas certas", () => {
-  assert.match(s, /Pedidos de moradia da sua cidade chegam até você/);
-  assert.match(s, /href="\/dashboard\/pedidos-cidade"/);
+  // ASSERÇÃO ALTERADA (H17, 05/12): o bloco dos pedidos é agora um cartão da fileira de valor, no componente
+  // CartoesValorProprietarios, que a página usa; o título e a porta vivem lá.
+  const cartoes = readFileSync("src/components/institucional/cartoes-valor-proprietarios.tsx", "utf8");
+  assert.match(s, /<CartoesValorProprietarios \/>/);
+  assert.match(cartoes, /Pedidos de moradia da sua cidade chegam até você/);
+  assert.match(cartoes, /href="\/dashboard\/pedidos-cidade"/);
   assert.match(s, /Publicamos para você/);
   // E806: o bloco usa a frase única PUBLICAMOS_PARA_VOCE_TEXTO (ação + efeito), com o aviso de aprovação.
   assert.match(s, /\{PUBLICAMOS_PARA_VOCE_TEXTO\} \{AVISO_APROVACAO\}/);
