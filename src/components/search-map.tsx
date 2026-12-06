@@ -34,7 +34,8 @@ const esc = (s: string) =>
 const PIN_BASE =
   "cursor-pointer select-none whitespace-nowrap rounded-full px-2 py-1 text-xs font-semibold tabular-nums shadow-flutuante transition-none";
 const pinClass = (active: boolean) =>
-  cn(PIN_BASE, active ? "z-20 bg-night text-white ring-2 ring-forest" : "z-10 bg-white text-ink ring-1 ring-line hover:ring-ink");
+  // F4/F5 (mockups busca-mapa-desktop/-mobile, 06/12): pinos de preço verdes; o selecionado fica branco com contorno verde.
+  cn(PIN_BASE, active ? "z-20 bg-white text-forest ring-2 ring-forest" : "z-10 bg-forest text-white ring-1 ring-forest hover:ring-ink");
 
 // Cor primária de marca (forest) para o traçado do raio.
 const RADIUS_COLOR = "#123b26";
@@ -88,6 +89,9 @@ interface SearchMapProps {
   /** Raio (km) desenhado ao redor do endereço buscado. */
   radiusKm?: number;
   className?: string;
+  /** F5 (mockup busca-mapa-mobile): no celular o pin só fica destacado — o imóvel aparece na folha de cartões, sem
+   * cartão por cima do mapa. */
+  semCartao?: boolean;
 }
 
 /**
@@ -211,6 +215,7 @@ function SearchMapbox({
   focus,
   radiusKm = 10,
   className,
+  semCartao = false,
 }: SearchMapProps) {
   const [popupEl] = useState(() => (typeof document === "undefined" ? null : document.createElement("div")));
   const onSelectRef = useRef(onSelect);
@@ -231,8 +236,10 @@ function SearchMapbox({
   useEffect(() => {
     previaRef.current = previa;
   });
-  /** O cartão aberto: o do clique (fica) ou o da prévia do hover. */
-  const abertoId = selectedId ?? previa.id;
+  /** O cartão aberto: o do clique (fica) ou o da prévia do hover. F5: no celular, nenhum. */
+  const abertoId = semCartao ? null : (selectedId ?? previa.id);
+  /** O pin destacado (cartão aberto ou, no celular, o selecionado). */
+  const destaqueId = abertoId ?? selectedId;
   useAvisarAberto(abertoId, onAberto);
   // E442: entrar no cartão mantém a prévia aberta (dá para clicar); sair fecha com a mesma folga do preço.
   useEffect(() => {
@@ -269,7 +276,8 @@ function SearchMapbox({
       center: [-48.262, -18.911], // Uberlândia (centro aproximado)
       zoom: 12,
     });
-    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "top-right");
+    // F4/F5: o zoom +/− no canto de baixo à direita, como nos mockups.
+    map.addControl(new mapboxgl.NavigationControl({ showCompass: false }), "bottom-right");
     mapRef.current = map;
     return () => {
       popupRef.current?.remove();
@@ -446,9 +454,9 @@ function SearchMapbox({
   // Realce do pin (hover ou aberto) — hover NÃO abre nada, só muda a cor.
   useEffect(() => {
     markersRef.current.forEach(({ el }, id) => {
-      el.className = pinClass(id === activeId || id === abertoId);
+      el.className = pinClass(id === activeId || id === destaqueId);
     });
-  }, [activeId, abertoId, sig]);
+  }, [activeId, destaqueId, sig]);
 
   // Card do imóvel ancorado no pin clicado.
   useEffect(() => {
@@ -506,7 +514,7 @@ function enquadrarMapa(map: L.Map, list: Property[], focus?: { lat: number; lng:
   else if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [48, 48], maxZoom: 14 });
 }
 
-function SearchMapLeaflet({ properties, activeId, onHover, selectedId = null, onSelect, onAberto, focus, radiusKm = 10, className }: SearchMapProps) {
+function SearchMapLeaflet({ properties, activeId, onHover, selectedId = null, onSelect, onAberto, focus, radiusKm = 10, className, semCartao = false }: SearchMapProps) {
   const [popupEl] = useState(() => {
     if (typeof document === "undefined") return null;
     const el = document.createElement("div");
@@ -533,8 +541,10 @@ function SearchMapLeaflet({ properties, activeId, onHover, selectedId = null, on
   useEffect(() => {
     previaRef.current = previa;
   });
-  /** O cartão aberto: o do clique (fica) ou o da prévia do hover. */
-  const abertoId = selectedId ?? previa.id;
+  /** O cartão aberto: o do clique (fica) ou o da prévia do hover. F5: no celular, nenhum. */
+  const abertoId = semCartao ? null : (selectedId ?? previa.id);
+  /** O pin destacado (cartão aberto ou, no celular, o selecionado). */
+  const destaqueId = abertoId ?? selectedId;
   useAvisarAberto(abertoId, onAberto);
   // E442: entrar no cartão mantém a prévia aberta (dá para clicar); sair fecha com a mesma folga do preço.
   useEffect(() => {
@@ -564,7 +574,8 @@ function SearchMapLeaflet({ properties, activeId, onHover, selectedId = null, on
   useEffect(() => {
     if (!containerRef.current) return;
     const map = L.map(containerRef.current, { zoomControl: false, scrollWheelZoom: true }).setView([-18.911, -48.262], 12);
-    L.control.zoom({ position: "topright" }).addTo(map);
+    // F4/F5: o zoom +/− no canto de baixo à direita, como nos mockups.
+    L.control.zoom({ position: "bottomright" }).addTo(map);
     if (TILES_CARTO && TILES_CARTO_SEM_ROTULOS) {
       const camada = L.tileLayer(TILES_CARTO_SEM_ROTULOS, {
         maxZoom: 19,
@@ -708,12 +719,12 @@ function SearchMapLeaflet({ properties, activeId, onHover, selectedId = null, on
   // traz o pin para a frente — hover não abre nada.
   useEffect(() => {
     markersRef.current.forEach(({ marker, el }, id) => {
-      const on = id === activeId || id === abertoId;
+      const on = id === activeId || id === destaqueId;
       el.className = `${pinClass(on)} absolute left-0 top-0 -translate-x-1/2 -translate-y-1/2`;
       el.dataset.ativo = on ? "1" : "0";
       marker.setZIndexOffset(on ? 1000 : 0);
     });
-  }, [activeId, abertoId, sig]);
+  }, [activeId, destaqueId, sig]);
 
   // Card do imóvel ancorado no pin clicado (popup do Leaflet com o card React).
   useEffect(() => {

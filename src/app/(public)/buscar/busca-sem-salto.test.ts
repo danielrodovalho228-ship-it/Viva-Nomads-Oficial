@@ -11,9 +11,11 @@ import { readFileSync } from "node:fs";
 const src = readFileSync(new URL("./search-client.tsx", import.meta.url), "utf8");
 
 test("a largura da lista e a coluna do mapa vêm do CSS, não do matchMedia", () => {
-  assert.match(src, /className=\{cn\("min-w-0 lg:py-4", verMapa \? "lg:w-\[58%\]" : "lg:w-full", mapaNoCelular && "hidden lg:block"\)\}/);
-  assert.match(src, /mapaNoCelular \? "block h-\[70vh\] w-full lg:hidden" : verMapa \? "hidden lg:block lg:bg-surface-2" : "hidden",/);
-  assert.doesNotMatch(src, /comMapa && verMapa \? "lg:w-\[58%\]"/);
-  // O componente pesado do mapa segue só no computador.
-  assert.match(src, /\{\(\(comMapa && verMapa\) \|\| mapaNoCelular\) && \(\n\s*<SearchMap/);
+  // F4 (06/12): o lado a lado (58/42) é o padrão do computador; a tela inteira do mapa esconde a lista.
+  assert.match(src, /className=\{cn\("min-w-0 lg:py-4", mapaInteiro \? "lg:hidden" : "lg:block lg:w-\[58%\]", mapaNoCelular && "hidden"\)\}/);
+  assert.match(src, /"relative lg:sticky lg:top-18 lg:block lg:h-\[calc\(100vh-4\.5rem\)\] lg:shrink-0 lg:bg-surface-2",/);
+  assert.match(src, /mapaNoCelular \? "block h-\[45svh\] w-full overflow-hidden rounded-xl" : "hidden",/);
+  assert.doesNotMatch(src, /comMapa && \w+ \? "lg:w-\[58%\]"/);
+  // O componente pesado do mapa segue só no computador (sempre) ou no celular com a vista do mapa aberta.
+  assert.match(src, /\{\(comMapa \|\| mapaNoCelular\) && \(\n\s*<SearchMap/);
 });
