@@ -77,3 +77,21 @@ test("o servidor não publica o anúncio novo sem tipo (quem salta o Passo 1 pel
   const ACOES = ler("lib/data/actions.ts");
   assert.equal(ACOES.match(/semRespostas = recusaDasRespostas\(\{\n\s+jaPublicado: [^\n]+\n\s+propertyType: input\.propertyType,/g)?.length, 2);
 });
+
+test("a leitura das fotos só sugere o tipo quando ele está vazio: preenche o vazio, nunca troca o escolhido (nem 'Apartamento')", async () => {
+  // Defeito da mordida da pilha (#4431): o tipo nasce vazio (W-3), mas a sugestão ainda tratava "apartamento" como "não
+  // escolhido" — nunca preenchia o vazio e trocava um "Apartamento" escolhido de propósito.
+  const { tipoSugeridoParaAplicar } = await import("../anuncio/nada-nasce-decidido.ts");
+  const validos = ["apartamento", "casa", "studio"];
+  assert.equal(tipoSugeridoParaAplicar("", "casa", validos), "casa", "o vazio recebe a sugestão");
+  assert.equal(tipoSugeridoParaAplicar("", "apartamento", validos), "apartamento", "também quando a sugestão é Apartamento");
+  assert.equal(tipoSugeridoParaAplicar("apartamento", "casa", validos), null, "Apartamento escolhido fica");
+  assert.equal(tipoSugeridoParaAplicar("studio", "casa", validos), null, "qualquer tipo escolhido fica");
+  assert.equal(tipoSugeridoParaAplicar("", "castelo", validos), null, "tipo fora da lista não entra");
+  assert.equal(tipoSugeridoParaAplicar("", undefined, validos), null, "sem sugestão, nada");
+  // A página aplica a sugestão por esta regra, e mais nenhuma comparação com "apartamento".
+  const i = PAGINA.indexOf("function aplicarSugestao(");
+  const corpo = PAGINA.slice(i, PAGINA.indexOf("\n  }\n", i));
+  assert.match(corpo, /const tipoDaFoto = tipoSugeridoParaAplicar\(propertyType, d\.tipo, PROPERTY_TYPES\.map\(\(t\) => t\.value\)\);\n\s+if \(tipoDaFoto\) \{\n\s+setPropertyType\(tipoDaFoto\);/);
+  assert.doesNotMatch(corpo, /"apartamento"/);
+});
