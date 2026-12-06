@@ -2,18 +2,31 @@
 // publicar, falta:", "Ver prévia", "Guardado há") no node --test, trocando só as bordas (next/link, ícones, a folha da
 // casa e o botão) por dublês. Os ícones viram <svg data-icone="Nome"> para se contar qual aparece. Mesmo padrão dos
 // outros harnesses da casa (h17-render-harness, e1294-render-harness).
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, readdirSync, existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, resolve as pr } from "node:path";
 import ts from "typescript";
 
 const RAIZ = pr(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const H = `import { createElement as h } from "react";\n`;
-const ICONES = ["ArrowLeft", "ArrowRight", "Check", "ChevronDown", "ChevronLeft", "ChevronRight", "CircleAlert", "Eye", "ImageIcon", "MapPin", "Minus", "Plus", "X"];
+// Os ícones que algum ficheiro de src/ importa do lucide-react (cada um vira o mesmo dublê, com o nome).
+const ICONES = [
+  ...new Set(
+    (readdirSync(pr(RAIZ, "src"), { recursive: true }))
+      .filter((f) => /\.(ts|tsx)$/.test(f))
+      .flatMap((f) => [...readFileSync(pr(RAIZ, "src", f), "utf8").matchAll(/import\s*(?:type\s*)?\{([^}]*)\}\s*from\s*["']lucide-react["']/g)])
+      .flatMap((m) => m[1].split(",").map((x) => x.trim().split(/\s+as\s+/)[0]).filter((x) => /^[A-Z]\w*$/.test(x))),
+  ),
+].sort();
 const STUBS = {
   "next/link": H + `export default ({ href, children, prefetch, ...p }) => h("a", { href, ...p }, children);`,
   "lucide-react": H + ICONES.map((n) => `export const ${n} = ({ className }) => h("svg", { "data-icone": "${n}", className });`).join("\n"),
   "next/image": H + `export default ({ src, alt, priority, fill, sizes, ...p }) => h("img", { src: typeof src === "string" ? src : "", alt, ...p });`,
+  // E1328 (Passo 9, mordida da pilha): o ecrã real do preço/disponibilidade chama o servidor (a taxa da faixa) e a grade
+  // do calendário do imóvel — dublês, para a disponibilidade se desenhar no node.
+  "@/lib/preco-justo-actions": `export const taxaDoMeuNovoAnuncio = async () => 0.1;`,
+  "@/components/property/block-calendar": H + `export const BlockCalendar = ({ propertyId }) => h("div", { "data-testid": "dublê-calendario", "data-imovel": propertyId });`,
+  "@/components/precos/campo-link-airbnb": H + `export const CampoLinkAirbnb = () => null;`,
   "@/components/ui/bottom-sheet": H + `export const BottomSheet = ({ open, title, testId, children }) => (open ? h("div", { "data-testid": testId, "data-titulo": title }, children) : null);`,
 };
 
