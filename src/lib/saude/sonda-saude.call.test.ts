@@ -64,7 +64,7 @@ async function chamar(ip = novoIp()) {
   try {
     const r = await GET(new Request("https://vivanomads.com.br/api/saude", { headers: { "x-forwarded-for": `${ip}, 10.0.0.1` } }));
     const texto = await r.text();
-    return { status: r.status, texto, corpo: JSON.parse(texto) as unknown, cache: r.headers.get("cache-control"), linhas };
+    return { status: r.status, texto, corpo: JSON.parse(texto) as unknown, cache: r.headers.get("cache-control"), cabecalhos: [...r.headers.entries()], linhas };
   } finally {
     console.error = original;
   }
@@ -178,4 +178,70 @@ test("S9 a rota não importa nada que grave (sem limite no banco, sem alerta, se
     const s = readFileSync(f, "utf8");
     assert.doesNotMatch(s, /@\/lib\/limites|alertas-operacionais|notifications|\.insert\(|\.upsert\(|\.update\(|\.delete\(|\.rpc\(/, f);
   }
+});
+
+/* ORDEM-DUET-2064 §3 — curas da Pista 3 que fogem à suíte inteira: K5 (um cabeçalho da resposta com o pormenor das
+   falhas, morto por S10) e K10 (a rota passa a estática, morto por S11). S12 e S13 fecham o resto da forma da resposta. */
+async function lerLimite(): Promise<number> {
+  return ((await import("./sonda.ts")) as { LIMITE_POR_MINUTO: number }).LIMITE_POR_MINUTO;
+}
+
+test("S10 os cabeçalhos da resposta são só os de hoje — nenhum leva o pormenor da falha (200, 503 e 429)", async () => {
+  const esperados = (extra: string[] = []) => ["cache-control", "content-type", ...extra].sort();
+  for (const modo of ["certa", "servico-invalida", "publica-invalida", "banco-em-baixo", "banco-500"] as const) {
+    ambiente();
+    prepararRede(modo);
+    const r = await chamar();
+    assert.deepEqual(r.cabecalhos.map(([k]) => k).sort(), esperados(), modo);
+    semPormenor(JSON.stringify(r.cabecalhos));
+  }
+  ambiente();
+  prepararRede("certa");
+  const ip = novoIp();
+  for (let i = 0, n = await lerLimite(); i < n; i++) await chamar(ip);
+  const r = await chamar(ip);
+  assert.equal(r.status, 429);
+  assert.deepEqual(r.cabecalhos.map(([k]) => k).sort(), esperados(["retry-after"]));
+  semPormenor(JSON.stringify(r.cabecalhos));
+});
+
+test("S11 a rota fica dinâmica: só exporta GET, sem config de rota que a faça estática ou em cache", async () => {
+  const { readFileSync } = await import("node:fs");
+  const fonte = readFileSync("src/app/api/saude/route.ts", "utf8");
+  const exportados = [...fonte.matchAll(/^export\s+(?:async\s+)?(?:function|const|let|var|class)\s+(\w+)/gm)].map((m) => m[1]);
+  assert.deepEqual(exportados, ["GET"]);
+  assert.doesNotMatch(fonte, /^export\s*\{|^export\s+default|force-static|revalidate|fetchCache|generateStaticParams|use cache|unstable_cache|cacheLife/m);
+  const modulo = (await import("../../app/api/saude/route.ts")) as Record<string, unknown>;
+  assert.deepEqual(Object.keys(modulo).sort(), ["GET"]);
+});
+
+test("S12 o corpo é exatamente {\"ok\":true} ou {\"ok\":false}, byte a byte (200, 503 e 429)", async () => {
+  ambiente();
+  prepararRede("certa");
+  assert.equal((await chamar()).texto, '{"ok":true}');
+  for (const modo of ["servico-invalida", "banco-em-baixo"] as const) {
+    ambiente();
+    prepararRede(modo);
+    assert.equal((await chamar()).texto, '{"ok":false}', modo);
+  }
+  ambiente();
+  prepararRede("certa");
+  const ip = novoIp();
+  for (let i = 0, n = await lerLimite(); i < n; i++) await chamar(ip);
+  assert.equal((await chamar(ip)).texto, '{"ok":false}');
+});
+
+test("S13 sem cache em toda resposta: cache-control exatamente 'no-store, max-age=0' (200, 503 e 429) e retry-after 60 no 429", async () => {
+  for (const modo of ["certa", "servico-invalida"] as const) {
+    ambiente();
+    prepararRede(modo);
+    assert.equal((await chamar()).cache, "no-store, max-age=0", modo);
+  }
+  ambiente();
+  prepararRede("certa");
+  const ip = novoIp();
+  for (let i = 0, n = await lerLimite(); i < n; i++) await chamar(ip);
+  const r = await chamar(ip);
+  assert.equal(r.cache, "no-store, max-age=0");
+  assert.deepEqual(r.cabecalhos.find(([k]) => k === "retry-after"), ["retry-after", "60"]);
 });
