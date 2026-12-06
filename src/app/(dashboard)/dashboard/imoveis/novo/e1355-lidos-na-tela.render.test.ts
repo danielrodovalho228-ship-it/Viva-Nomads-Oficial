@@ -82,6 +82,11 @@ test("E1355 P2 — mexer no campo confirma esse campo; o toque confirma a etapa 
   assert.match(PAGINA, /const tirarSugestao = \(c: CampoSugerido\) => \{[^}]*setLidosDasFotos\(\(l\) => confirmarCampo\(l, c\)\)/);
   assert.match(PAGINA, /const confirmarLidosDaEtapa = \(e: EtapaDosLidos\) => setLidosDasFotos\(\(l\) => confirmarEtapa\(l, e\)\)/);
   assert.match(PAGINA, /<EtapaTipo[^>]*lido=\{lidosDaEtapa\(lidosDasFotos, "tipo"\)\.length > 0\}[^>]*onConfirmarLidos=\{\(\) => confirmarLidosDaEtapa\("tipo"\)\}/);
+  // ORDEM-DUET-2075 §1 (A12c): de onde vem a confirmação dos Passos 4 e 7 — a página passa às etapas os campos lidos das
+  // fotos E a função que confirma a etapa (não uma função vazia), num só sítio, e as etapas recebem esse objeto.
+  assert.equal((PAGINA.match(/\blidos: \{/g) ?? []).length, 1, "um só objeto 'lidos' na página");
+  assert.match(PAGINA, /const camposImovel = \{[\s\S]*?\n    lidos: \{ campos: lidosDasFotos, confirmar: confirmarLidosDaEtapa \},\n/);
+  for (const parte of ["espaco", "comodidades", "regras", "descricao"]) assert.match(PAGINA, new RegExp(`<EtapaEncontramos parte="${parte}" \\{\\.\\.\\.camposImovel\\}`), parte);
   assert.match(ENCONTRAMOS, /<ConfirmarLidos campos=\{lidosDaEtapa\(p\.lidos\.campos, "detalhes"\)\} onConfirmar=\{\(\) => p\.lidos\.confirmar\("detalhes"\)\} \/>/);
   assert.match(ENCONTRAMOS, /<ConfirmarLidos campos=\{lidosDaEtapa\(p\.lidos\.campos, "descricao"\)\} onConfirmar=\{\(\) => p\.lidos\.confirmar\("descricao"\)\} \/>/);
   for (const c of ["quartos", "banheiros", "capacidade"]) assert.match(ENCONTRAMOS, new RegExp(`lido=\\{p\\.lidos\\.campos\\.includes\\("${c}"\\)\\}`));
