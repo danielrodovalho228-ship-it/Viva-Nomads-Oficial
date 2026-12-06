@@ -26,7 +26,12 @@ function prepararRede(modo: Rede): Pedido[] {
     if (modo === "pendurado") {
       return await new Promise<Response>((_, rejeitar) => {
         const sinal = init?.signal ?? req.signal;
-        sinal?.addEventListener("abort", () => rejeitar(new DOMException("The operation was aborted.", "AbortError")));
+        // Um socket pendurado segura o processo vivo; aqui, um temporizador faz esse papel (o do AbortSignal.timeout não segura).
+        const vivo = setTimeout(() => rejeitar(new Error("a sonda não desistiu em 20 s")), 20000);
+        sinal?.addEventListener("abort", () => {
+          clearTimeout(vivo);
+          rejeitar(new DOMException("The operation was aborted.", "AbortError"));
+        });
       });
     }
     if (modo === "banco-500") return new Response(JSON.stringify({ message: "upstream" }), { status: 500, headers: { "content-type": "application/json" } });

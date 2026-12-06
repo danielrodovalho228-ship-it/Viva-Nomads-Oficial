@@ -47,11 +47,12 @@ function githubFalso(aberto: number | null = null) {
 
 function correr(env: Record<string, string>): Promise<{ codigo: number | null; saida: string }> {
   return new Promise((ok) => {
-    const p = spawn(process.execPath, [SCRIPT], { env: { PATH: process.env.PATH ?? "", SONDA_PAUSA_MS: "10", ...env } });
+    const ambiente = { PATH: process.env.PATH ?? "", SONDA_PAUSA_MS: "10", ...env } as unknown as NodeJS.ProcessEnv;
+    const p = spawn(process.execPath, [SCRIPT], { env: ambiente, stdio: ["ignore", "pipe", "pipe"] });
     let saida = "";
-    p.stdout.on("data", (c) => (saida += c));
-    p.stderr.on("data", (c) => (saida += c));
-    p.on("close", (codigo) => ok({ codigo, saida }));
+    p.stdout.on("data", (c: Buffer) => (saida += String(c)));
+    p.stderr.on("data", (c: Buffer) => (saida += String(c)));
+    p.on("close", (codigo: number | null) => ok({ codigo, saida }));
   });
 }
 
