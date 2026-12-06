@@ -96,6 +96,9 @@ test.describe("T478 — E164: a prévia nunca mostra a foto sinalizada pendente 
     // 2. Pendente + fotos do imóvel: a prévia mostra a 1ª elegível, nunca a sinalizada.
     await enviar(p, FOTOS_TESTE_MINIMO.slice(0, 2));
     await expect(p.getByTestId("v2-fotos-contador")).toHaveText("3 de 8 mínimas", { timeout: 60_000 });
+    // T478c (sexta volta da Pista 3): o contador soma as fotos enviadas antes de a conferência das fotos acabar; nesse
+    // intervalo a grelha só tem a sinalizada. Espera a grelha mostrar as 3 antes de ler a prévia.
+    await expect(p.locator('[data-testid^="v2-foto-tocar-"]')).toHaveCount(3, { timeout: 60_000 });
     const pendente = await conferePrevia(p, "pendente");
     expect(pendente).not.toBeNull();
     await p.screenshot({ path: `${SAIDA}/t478-pendente-1280.png` });
