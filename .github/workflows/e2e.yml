@@ -162,6 +162,9 @@ jobs:
 
       - name: Semear dados de teste (se houver service role)
         if: ${{ steps.alvo.outputs.rodar == 'true' && env.SUPABASE_SERVICE_ROLE_KEY != '' }}
+        env:
+          # ORDEM-DUET-2018: a guarda do seed compara o endereço com o de produção (sem esta variável, o seed não corre).
+          PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
         run: npm run seed:teste
 
       - name: Itens do PR da prévia (--grep = @criticos + @E<n>)

@@ -20,8 +20,8 @@
 import { createClient } from "@supabase/supabase-js";
 import { garantirImovelPublicado } from "./seed-imovel-publicado.mjs";
 import { garantirTotpDaAdminDeTeste, entregarSegredoASuite } from "./seed-admin-totp.mjs";
+import { recusaDaBaseDeProducao, zerarCotaDeFotosDaContaDeTeste } from "./seed-guardas.mjs";
 
-const PROD_HOST = "vivanomads.com.br";
 
 /** UUID fixo do imóvel semeado — torna o upsert idempotente (sem duplicar). */
 const SEED_PROPERTY_ID = "11111111-1111-4111-8111-111111111111";
@@ -138,8 +138,10 @@ async function main() {
   const url = need("NEXT_PUBLIC_SUPABASE_URL");
   need("SUPABASE_SERVICE_ROLE_KEY");
 
-  if (url.includes(PROD_HOST)) {
-    console.error(`✗ Recusando: a URL aponta para produção (${PROD_HOST}). Seed só em teste.`);
+  // ORDEM-DUET-2018: a guarda de anfitrião da casa contra PRODUCAO_SUPABASE_HOST, antes de qualquer cliente ou rede.
+  const recusa = recusaDaBaseDeProducao(url, process.env);
+  if (recusa) {
+    console.error(`✗ Recusando: ${recusa}. Seed só em teste.`);
     process.exit(1);
   }
 
@@ -157,6 +159,13 @@ async function main() {
     console.log(`✓ ${conta.key} (${conta.role}) → ${conta.email}`);
   }
 
+  // ORDEM-DUET-2018: a cota diária de fotos da conta de proprietário de teste (partilhada por todas as E2E da prévia)
+  // recomeça a cada corrida; só contas da lista fechada (scripts/seed-guardas.mjs).
+  if (idPorPapel.PROPRIETARIO && process.env.GITHUB_ENV) {
+    await zerarCotaDeFotosDaContaDeTeste(admin, "PROPRIETARIO", idPorPapel);
+    console.log("✓ PROPRIETARIO: cota diária de fotos recomeçada");
+  }
+
   await garantirImovel(admin, idPorPapel.PROPRIETARIO, url.replace(/\/+$/, ""));
   console.log(`✓ Imóvel publicado ${SEED_PROPERTY_ID} (R$ 3.200/mês) do proprietário-teste`);
 
@@ -171,7 +180,7 @@ async function main() {
       email: contaAdmin.email,
       senha: contaAdmin.senha,
       url,
-      prodHost: PROD_HOST,
+      env: process.env,
     });
     entregarSegredoASuite(segredo, process.env.GITHUB_ENV);
     console.log("✓ ADMIN: 2º fator (TOTP) verificado; segredo entregue à suíte (mascarado)");

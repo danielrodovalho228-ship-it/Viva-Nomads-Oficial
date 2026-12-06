@@ -49,7 +49,7 @@ function falsos(fatores: { id: string; factor_type: string; status: string }[]) 
   return { admin, cliente, ops, verificado: () => verificado };
 }
 
-const ARGS = { userId: "U-ADMIN", email: "adm@teste", senha: "s3nha", url: "https://teste.supabase.co" };
+const ARGS = { userId: "U-ADMIN", email: "adm@teste", senha: "s3nha", url: "https://teste.supabase.co", env: { PRODUCAO_SUPABASE_HOST: "abc.supabase.co" } };
 
 test("A1 apaga os fatores TOTP antigos da admin de teste ANTES de inscrever o novo (e só os TOTP)", async () => {
   const f = falsos([
@@ -94,7 +94,8 @@ test("A3 o segredo é mascarado no log ANTES de ir para o GITHUB_ENV, e nunca é
 
 test("A4 recusa fora da base de teste (a URL de produção) e sem a conta da admin", async () => {
   const f = falsos([]);
-  await assert.rejects(garantirTotpDaAdminDeTeste({ admin: f.admin, criarCliente: () => f.cliente, ...ARGS, url: "https://abc.supabase.co", prodHost: "abc.supabase.co" }), /produção/);
+  await assert.rejects(garantirTotpDaAdminDeTeste({ admin: f.admin, criarCliente: () => f.cliente, ...ARGS, url: "https://abc.supabase.co" }), /produção/);
+  await assert.rejects(garantirTotpDaAdminDeTeste({ admin: f.admin, criarCliente: () => f.cliente, ...ARGS, env: {} }), /PRODUCAO_SUPABASE_HOST/);
   await assert.rejects(garantirTotpDaAdminDeTeste({ admin: f.admin, criarCliente: () => f.cliente, ...ARGS, userId: "" }), /admin de teste/);
   assert.deepEqual(f.ops, [], "nada se apaga nem se inscreve");
 });
