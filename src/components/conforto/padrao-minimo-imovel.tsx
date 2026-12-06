@@ -1,18 +1,13 @@
-"use client";
-
-import { useState } from "react";
 import { ShieldCheck } from "lucide-react";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { ITENS_CONFORTO } from "@/config/conforto-minimo";
 import { TEXTO_PADRAO_CONFIRMADO } from "@/lib/conforto/exibicao";
 
 /**
  * Prompt 59-A, item 4 — na página do imóvel, junto do "Bom saber": "Padrão mínimo da Viva: confirmado pelo
- * proprietário" (só quando o dono confirmou todos os itens; anúncio de exemplo nunca) com o link "O que é o padrão
- * mínimo". E98-A: o compromisso de manutenção virou uma linha do "Bom saber"; sem o padrão confirmado, nada aparece.
+ * proprietário" (só quando o dono confirmou todos os itens; anúncio de exemplo nunca) e, aberto por baixo (E1351), "O que
+ * é o padrão mínimo" com os itens. E98-A: o compromisso de manutenção virou uma linha do "Bom saber"; sem o padrão confirmado, nada aparece.
  */
 export function PadraoMinimoImovel({ confirmado }: { confirmado: boolean }) {
-  const [aberto, setAberto] = useState(false);
   if (!confirmado) return null;
   return (
     <section aria-labelledby="padrao-minimo-title" data-testid="padrao-minimo-imovel">
@@ -24,31 +19,25 @@ export function PadraoMinimoImovel({ confirmado }: { confirmado: boolean }) {
           <ShieldCheck className="mt-1 h-5 w-5 shrink-0 text-forest" aria-hidden />
           <span className="min-w-0 text-sm text-ink">
             {TEXTO_PADRAO_CONFIRMADO}
-            <button
-              type="button"
-              onClick={() => setAberto(true)}
-              className="mt-1 block text-sm font-semibold text-forest underline underline-offset-2"
-              data-testid="padrao-minimo-o-que-e"
-            >
-              O que é o padrão mínimo
-            </button>
           </span>
         </li>
       </ul>
-      <BottomSheet open={aberto} onClose={() => setAberto(false)} title="O que é o padrão mínimo" testId="padrao-minimo-folha">
-        <p className="text-sm text-muted">
+      {/* E1351: "O que é o padrão mínimo" aberto na página, sem folha (regra H15). */}
+      <div className="mt-3 ml-8" data-testid="padrao-minimo-o-que-e">
+        <h3 className="text-sm font-semibold text-ink">O que é o padrão mínimo</h3>
+        <p className="mt-1 text-sm text-muted">
           Os {ITENS_CONFORTO.length} itens que todo imóvel da Viva tem. O proprietário confirma cada um ao anunciar, e você confere na entrada.
           O que não conferir vira pendência com prazo para o proprietário corrigir.
         </p>
-        <ul className="mt-4 space-y-3">
+        <ul className="mt-2 divide-y divide-line">
           {ITENS_CONFORTO.map((i) => (
-            <li key={i.chave} className="text-sm" data-testid={`padrao-minimo-folha-${i.chave}`}>
+            <li key={i.chave} className="py-2 text-sm" data-testid={`padrao-minimo-item-${i.chave}`}>
               <span className="block font-semibold text-ink">{i.rotulo}</span>
               <span className="block text-muted">{i.criterio}</span>
             </li>
           ))}
         </ul>
-      </BottomSheet>
+      </div>
     </section>
   );
 }

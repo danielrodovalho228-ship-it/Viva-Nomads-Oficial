@@ -27,7 +27,7 @@ export function AtalhosCategoria({ imoveis, haReal }: { imoveis: Property[]; haR
       <div className="container-page">
         {/* Conformidade (30/10): título e grade na coluna da página, como as outras seções da home (com poucos atalhos,
             a grade estreita e centrada deixava os cartões à esquerda sob um título centralizado). */}
-        <h2 id="atalhos-titulo" className="font-title font-semibold text-ink display-lg">
+        <h2 id="atalhos-titulo" className="text-balance font-title font-semibold text-ink display-lg">
           Encontre o imóvel do seu jeito
         </h2>
         {/* E1294: sem nenhum imóvel real publicado, as contagens abaixo são dos anúncios de exemplo — a home diz isso. */}

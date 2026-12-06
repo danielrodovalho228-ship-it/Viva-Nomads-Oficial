@@ -1,0 +1,58 @@
+VivaNomads
+Sair
+
+6 de 10 · Regras
+
+1
+. Tipo — falta algo para publicar
+2
+. Fotos — falta algo para publicar
+3
+. Endereço — falta algo para publicar
+4
+. Detalhes — falta algo para publicar
+5
+. Comodidades — falta algo para publicar
+6
+. Regras
+7
+. Título e descrição — falta algo para publicar
+8
+. Preço — falta algo para publicar
+9
+. Disponibilidade — falta algo para publicar
+10
+. Revisão — falta algo para publicar
+Regras da casa
+
+Aceita pets
+
+Aparece no filtro Aceita pets.
+
+Aceita crianças
+
+Aparece para quem busca com crianças.
+
+Permite fumar
+
+O anúncio mostra que é permitido fumar.
+
+Permite festas
+
+O anúncio mostra que festas são permitidas.
+
+Como se entra no imóvel?
+
+O morador recebe isso depois de fechar contrato.
+
+Porteiro ou recepção
+Chave com o proprietário
+Fechadura com senha
+Cofre de chaves
+
+Para publicar, falta:
+
+Como se entra no imóvel
+Ver prévia
+Voltar
+Continuar

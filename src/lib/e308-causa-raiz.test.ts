@@ -34,7 +34,9 @@ test("capa pelo draft_data pula o arquivo que já saiu do bucket", () => {
 });
 
 test("o arquivo só sai do bucket se nenhum imóvel ou rascunho ainda o usa", () => {
-  const m = ler("./minimizacao/fotos-anuncio.ts");
+  // ORDEM-1997 (asserção alterada): caminhosAindaUsados mudou-se para remover-fotos.ts (módulo sem "server-only");
+  // fotos-anuncio.ts importa-o. Lê-se os dois, fotos-anuncio primeiro (a ordem do corpo abaixo é a dele).
+  const m = ler("./minimizacao/fotos-anuncio.ts") + ler("./minimizacao/remover-fotos.ts");
   assert.match(m, /export async function caminhosAindaUsados/);
   assert.match(m, /from\("property_photos"\)\.select\("property_id"\)\.like\("url"/);
   assert.match(m, /\.contains\("draft_data", \{ photos: \[\{ url \}\] \}\)/);

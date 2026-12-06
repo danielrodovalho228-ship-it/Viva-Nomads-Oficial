@@ -10,8 +10,8 @@ import { CLASSES, escutarImagens, varrerPagina, type Classe } from "../fixtures/
   T312 — VARREDURA DA PÁGINA INTEIRA, BLOCO 9 (Pista C, 23/10). O mesmo protocolo da t306 (seis classes, página toda
   rolada, 390 e 1280 px, carregamento real de cada imagem) nas telas de passo único que nenhuma varredura cobria:
   - de visitante: conferir contrato pelo código (o do laboratório, TESTES_CONFERIR_CODIGO; sem ele, um código
-    inexistente, que mostra a mesma página com "não encontrado"), ativar parceiro sem o link, confirmar exclusão de
-    conta e a tela "pronto" depois de entrar;
+    inexistente, que mostra a mesma página com "não encontrado"), ativar parceiro sem o link e a tela
+    "pronto" depois de entrar;
   - do proprietário: novo orçamento e a qualificação do rascunho (/qualificar?imovel=<rascunho da massa>).
   Só no laboratório.
   Rodadas fora do lab completo (teto L-5): no lab-crítico do PR que toca a spec; últimas, 23/10 com o bloco 11 (t329) e 23/10 à tarde, depois dos #1170 a #1173.
@@ -27,7 +27,8 @@ const CODIGO_CONFERIR = process.env.TESTES_CONFERIR_CODIGO || "0000000000000000"
 const TELAS: Tela[] = [
   { conta: "VISITANTE", papel: "visitante", rota: () => `/conferir/${CODIGO_CONFERIR}`, nome: "Conferir contrato (código)" },
   { conta: "VISITANTE", papel: "visitante", rota: () => "/parceiros/ativar", nome: "Ativar parceiro (sem link)" },
-  { conta: "VISITANTE", papel: "visitante", rota: () => "/excluir-conta/confirmar", nome: "Confirmar exclusão de conta" },
+  // E1349 (ORDEM-1992): sai "Confirmar exclusão de conta" — a /excluir-conta/confirmar só redireciona para a página nova,
+  // que a t306 varre; o redirecionamento é a trava da t786 (asserção alterada, declarada no #4414).
   { conta: "VISITANTE", papel: "visitante", rota: () => "/auth/pronto", nome: "Pronto (depois de entrar)" },
   { conta: "DONO17", papel: "proprietário", rota: () => "/dashboard/orcamentos/nova", nome: "Novo orçamento" },
   // E196: a qualificação do rascunho mora no "Antes de publicar" da Revisão (a /qualificar só redireciona para cá).

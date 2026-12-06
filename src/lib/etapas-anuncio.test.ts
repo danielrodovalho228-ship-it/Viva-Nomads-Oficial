@@ -135,5 +135,6 @@ test("a tela do cadastro fala em 10 passos (nenhum texto visível com '5 etapas'
   const pagina = readFileSync(new URL("../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
   const semComentario = fonteSemComentarios(pagina);
   assert.doesNotMatch(semComentario, /5 etapas|6 passos/);
-  assert.match(semComentario, /<RodapeAssistente\s+pos=\{pos\}\s+total=\{ORDEM_ETAPAS\.length\}/);
+  // E1328 (etapa C), mudança declarada: a moldura nova conta os 10 passos na barra do topo e no rodapé.
+  assert.match(semComentario, /<RodapeCadastro\s+n=\{pos \+ 1\}\s+total=\{ORDEM_ETAPAS\.length\}/);
 });

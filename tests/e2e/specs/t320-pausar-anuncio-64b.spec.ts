@@ -1,6 +1,6 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Page } from "@playwright/test";
-import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, definirPlano, entrar, novaSenha, novoSufixo, statusDoImovel, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, definirPlano, entrar, novaSenha, novoSufixo, statusDoImovel, aceitarTermoIaSePreciso, publicarPeloEditor } from "../fixtures/laboratorio";
 import { aceiteParaRascunho } from "../../../src/lib/anuncio/aceite-ia-rascunho";
 
 /**
@@ -11,6 +11,10 @@ import { aceiteParaRascunho } from "../../../src/lib/anuncio/aceite-ia-rascunho"
  *   3. reativar um pausado pelo dono volta ao ar (sem "pause N"); pausado por padrão mínimo não tem Reativar (mostra o caminho);
  *   4. a página pública do pausado diz "Este anúncio está pausado" (sem 404, sem preço);
  *   5. o aceite de IA volta com o rascunho ao ir e voltar na Revisar e cai ao editar a descrição.
+ *
+ * ORDEM-DUET-2038 (E1322, "nada nasce decidido"): o rascunho do teste já não decide o que passou a ser obrigatório (a data
+ * em que fica livre e o consumo). No passo 1, o Publicar fica DESACTIVADO enquanto o dono não responde; respondido
+ * (responderPerguntasDoRascunho, pelo publicarPeloEditor), publica — o mesmo caminho e a mesma prova (5 no ar).
  */
 const SAIDA = "tests/laboratorio/saida";
 
@@ -56,9 +60,15 @@ test.describe("T320 — pausar e reativar anúncio sem limite de plano e aceite 
     await p.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
     await expect(cartaoDe(p, "active")).toHaveCount(4, { timeout: 20_000 });
     await p.screenshot({ path: `${SAIDA}/t320-sem-limite-390.png`, fullPage: true });
+    // E1322: sem a data em que fica livre e sem o consumo, o Publicar não habilita (o rascunho não decide pelo dono).
     await p.goto(`/dashboard/imoveis/${ids.rascunho}/editar`, { waitUntil: "domcontentloaded" });
     await aceitarTermoIaSePreciso(p);
-    await p.getByRole("button", { name: "Publicar", exact: true }).click();
+    const publicar = p.getByRole("button", { name: "Publicar", exact: true });
+    await expect(publicar).toBeVisible({ timeout: 20_000 });
+    await expect(publicar, "E1322: sem as respostas do dono, o Publicar fica desactivado").toBeDisabled();
+    expect(await statusDoImovel(ids.rascunho)).toBe("draft");
+    // Respondido o que falta (livre a partir de hoje, consumo fixo), publica: 5 no ar, sem limite de plano.
+    await publicarPeloEditor(p, ids.rascunho);
     await expect.poll(() => statusDoImovel(ids.rascunho), { timeout: 30_000 }).toBe("active");
     await p.context().close();
   });

@@ -18,8 +18,10 @@
   produção — seed só em projeto de teste.
 */
 import { createClient } from "@supabase/supabase-js";
+import { garantirImovelPublicado } from "./seed-imovel-publicado.mjs";
+import { garantirTotpDaAdminDeTeste, entregarSegredoASuite } from "./seed-admin-totp.mjs";
+import { recusaDaBaseDeProducao, zerarCotaDeFotosDaContaDeTeste } from "./seed-guardas.mjs";
 
-const PROD_HOST = "vivanomads.com.br";
 
 /** UUID fixo do imóvel semeado — torna o upsert idempotente (sem duplicar). */
 const SEED_PROPERTY_ID = "11111111-1111-4111-8111-111111111111";
@@ -104,11 +106,16 @@ async function garantirPerfil(admin, id, conta) {
   if (error) throw error;
 }
 
-/** Upsert do imóvel publicado do proprietário-teste (R$ 3.200/mês). */
-async function garantirImovel(admin, ownerId) {
-  const { error } = await admin.from("properties").upsert(
-    {
-      id: SEED_PROPERTY_ID,
+/**
+ * O imóvel publicado do proprietário-teste (R$ 3.200/mês). ORDEM-DUET-2002: os dados sem o estado, as 8 fotos, o documento
+ * e o conforto ANTES de publicar (scripts/seed-imovel-publicado.mjs); o estado só muda se ainda não estiver publicado.
+ */
+async function garantirImovel(admin, ownerId, urlBase) {
+  await garantirImovelPublicado(admin, {
+    id: SEED_PROPERTY_ID,
+    ownerId,
+    urlBase,
+    dados: {
       owner_id: ownerId,
       title: "Studio mobiliado — conta de teste (E2E)",
       description:
@@ -122,20 +129,19 @@ async function garantirImovel(admin, ownerId) {
       area_m2: 40,
       min_period_days: 30,
       monthly_price: 3200, // T-TRAV-D: 4 meses × 3200 = R$ 12.800
-      status: "active",
       ready_to_live_badge: true,
     },
-    { onConflict: "id" },
-  );
-  if (error) throw error;
+  });
 }
 
 async function main() {
   const url = need("NEXT_PUBLIC_SUPABASE_URL");
   need("SUPABASE_SERVICE_ROLE_KEY");
 
-  if (url.includes(PROD_HOST)) {
-    console.error(`✗ Recusando: a URL aponta para produção (${PROD_HOST}). Seed só em teste.`);
+  // ORDEM-DUET-2018: a guarda de anfitrião da casa contra PRODUCAO_SUPABASE_HOST, antes de qualquer cliente ou rede.
+  const recusa = recusaDaBaseDeProducao(url, process.env);
+  if (recusa) {
+    console.error(`✗ Recusando: ${recusa}. Seed só em teste.`);
     process.exit(1);
   }
 
@@ -153,8 +159,32 @@ async function main() {
     console.log(`✓ ${conta.key} (${conta.role}) → ${conta.email}`);
   }
 
-  await garantirImovel(admin, idPorPapel.PROPRIETARIO);
+  // ORDEM-DUET-2018: a cota diária de fotos da conta de proprietário de teste (partilhada por todas as E2E da prévia)
+  // recomeça a cada corrida; só contas da lista fechada (scripts/seed-guardas.mjs).
+  if (idPorPapel.PROPRIETARIO && process.env.GITHUB_ENV) {
+    await zerarCotaDeFotosDaContaDeTeste(admin, "PROPRIETARIO", idPorPapel);
+    console.log("✓ PROPRIETARIO: cota diária de fotos recomeçada");
+  }
+
+  await garantirImovel(admin, idPorPapel.PROPRIETARIO, url.replace(/\/+$/, ""));
   console.log(`✓ Imóvel publicado ${SEED_PROPERTY_ID} (R$ 3.200/mês) do proprietário-teste`);
+
+  // ORDEM-DUET-2010: 2º fator da admin de teste (só esta conta, só no CI da prévia, onde há GITHUB_ENV). O segredo é o
+  // do fator acabado de verificar e vai para a suíte no mesmo job — nenhum segredo novo gravado.
+  if (idPorPapel.ADMIN && process.env.GITHUB_ENV) {
+    const contaAdmin = contas.find((c) => c.key === "ADMIN");
+    const segredo = await garantirTotpDaAdminDeTeste({
+      admin,
+      criarCliente: () => createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } }),
+      userId: idPorPapel.ADMIN,
+      email: contaAdmin.email,
+      senha: contaAdmin.senha,
+      url,
+      env: process.env,
+    });
+    entregarSegredoASuite(segredo, process.env.GITHUB_ENV);
+    console.log("✓ ADMIN: 2º fator (TOTP) verificado; segredo entregue à suíte (mascarado)");
+  }
 
   console.log("\n✅ Seed concluído (idempotente).");
 }

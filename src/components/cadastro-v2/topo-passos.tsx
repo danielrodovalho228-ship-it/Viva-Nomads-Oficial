@@ -1,0 +1,66 @@
+import Link from "next/link";
+import { Check, CircleAlert } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { passoDoTopo, tituloPassoTopo, type PassoTopo } from "@/lib/cadastro-v2/moldura";
+
+/**
+ * Cadastro v2 (E1328) — a barra do topo da moldura, igual no protótipo e no assistente real: "3 de 10 · Endereço" e os 10
+ * passos, clicáveis (leva a qualquer passo a qualquer hora, E602), com as etapas que têm pendências para publicar
+ * marcadas a âmbar (W-2) e o ✓ nas já feitas. No protótipo cada passo é um link (`href`); no assistente real, um botão
+ * (`onIr`) — o desenho é o mesmo.
+ */
+export function TopoPassos(p: { n: number; passos: readonly PassoTopo[]; href?: (n: number) => string; onIr?: (n: number) => void }) {
+  const atual = p.passos[p.n - 1];
+  return (
+    <nav aria-label="Passos do cadastro" className="border-b border-line bg-white print:hidden" data-testid="v2-topo">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-8">
+        <p className="text-sm font-semibold text-ink" data-testid="v2-topo-texto">
+          {passoDoTopo(p.n, p.passos.length, atual.nome)}
+        </p>
+        <ol className="flex flex-wrap gap-1">
+          {p.passos.map((e) => {
+            const falta = e.estado === "falta";
+            const ehAtual = e.n === p.n;
+            const classe = cn(
+              "inline-flex min-h-8 min-w-8 items-center justify-center gap-1 rounded-full border px-2 text-xs font-semibold",
+              ehAtual && "border-forest bg-forest text-white",
+              !ehAtual && falta && "border-amber-300 bg-amber-50 text-amber-900",
+              !ehAtual && !falta && "border-line bg-white text-muted",
+            );
+            const miolo = (
+              <>
+                {!ehAtual && falta ? <CircleAlert className="h-3 w-3" aria-hidden /> : null}
+                {!ehAtual && e.estado === "feito" ? <Check className="h-3 w-3" aria-hidden /> : null}
+                {e.n}
+                <span className="sr-only">
+                  . {e.nome}
+                  {falta ? " — falta algo para publicar" : ""}
+                </span>
+              </>
+            );
+            const comum = {
+              "aria-current": ehAtual ? ("step" as const) : undefined,
+              title: tituloPassoTopo(e),
+              "data-testid": `v2-topo-passo-${e.n}`,
+              "data-estado": e.estado,
+              className: classe,
+            };
+            return (
+              <li key={e.n}>
+                {p.href ? (
+                  <Link href={p.href(e.n)} {...comum} data-falta={falta ? "1" : undefined}>
+                    {miolo}
+                  </Link>
+                ) : (
+                  <button type="button" onClick={() => p.onIr?.(e.n)} {...comum} data-falta={falta ? "1" : undefined}>
+                    {miolo}
+                  </button>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </nav>
+  );
+}

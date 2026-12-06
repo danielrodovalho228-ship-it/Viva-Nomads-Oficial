@@ -69,8 +69,10 @@ export async function getPerfilProprietario(donoId: string | null | undefined): 
       admin.rpc("telefones_verificados", { p_ids: [donoId] }),
       // E427 (01/11): o nome abreviado sai do nome completo pela MESMA regra da visita (nomeCurto). O nome_curto do banco
       // usava a inicial do último pedaço mesmo sendo número ("Daniel 1."); só o resultado abreviado sai daqui.
-      admin.from("profiles").select("full_name, is_teste").eq("id", donoId).maybeSingle(),
+      admin.from("profiles").select("full_name, is_teste, apagada_em").eq("id", donoId).maybeSingle(),
     ]);
+    // E1349 (D6): a conta apagada não tem perfil público (a página dá 404).
+    if ((perfil.data as { apagada_em?: string | null } | null)?.apagada_em) return null;
     // E631: o número do cartão é o que a página pública do proprietário lista (mesma consulta, mesmo filtro de vitrine).
     // E1048: dono conta de teste → a vitrine tiraria todos os anúncios dele; o cartão conta os ativos dele.
     const imoveisPublicos = cartaoContaAnunciosDeTeste(perfil.data as { is_teste?: boolean | null } | null)
