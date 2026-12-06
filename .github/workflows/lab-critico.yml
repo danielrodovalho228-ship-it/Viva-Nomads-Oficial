@@ -9,6 +9,7 @@ name: Lab crítico (fluxos críticos)
 # integrações simuladas, nada de segredo de produção). Para EXIGIR este check antes de mesclar, só o Daniel liga:
 # GitHub > Settings > Branches > regra da main > "Require status checks to pass" > marcar "lab-critico".
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main]
@@ -130,29 +131,10 @@ jobs:
               $(env | cut -d= -f1 | grep -E '^(NEXT_PUBLIC_|LAB_|TESTES_|INTEGRACOES_|SUPABASE_|PLAYWRIGHT_|CI$)' | sed 's/^/-e /') \
               mcr.microsoft.com/playwright:v1.61.1-noble npx playwright "$@"
           }
-          if [ -n "$BASE_SHA" ]; then
-            mapfile -t SPECS < <(node scripts/lab/fluxos-criticos.mjs --alterados-desde "$BASE_SHA")
-          else
-            mapfile -t SPECS < <(node scripts/lab/fluxos-criticos.mjs)
-          fi
-          echo "Specs do portão: ${SPECS[*]}"
-          # O retry fica para o relatório mostrar as duas tentativas; passar só no retry também reprova.
-          # E744 T3: os specs com a etiqueta @sensivel-carga (tests/laboratorio/sensiveis-a-carga.json) falham em paralelo e
-          # passam sozinhos. Aqui, como na rodada noturna, eles rodam à parte, com 1 worker; a exigência é a mesma nas duas
-          # corridas (1 nova tentativa, instável reprova) e qualquer uma vermelha reprova o portão.
-          # ORDEM-DUET-1949: os testes com a etiqueta @processo-proprio (a 07 da t245, /cidades/uberlandia) correm PRIMEIRO,
-          # num processo próprio com 1 worker: outros specs (a t190) mudam dados e fazem a página da cidade refazer-se, e esse
-          # estado fica no servidor. Mesma exigência (1 nova tentativa, instável reprova); vermelha reprova o portão.
-          set +e
-          PLAYWRIGHT_JSON_OUTPUT_NAME=tests/laboratorio/saida/resultado-proprio.json npx playwright test "${SPECS[@]}" --grep "@processo-proprio" --reporter=list,json --workers=1 --retries=1 --fail-on-flaky-tests --pass-with-no-tests 2>&1 | tee tests/laboratorio/saida/e2e-proprio.txt
-          PROPRIO="${PIPESTATUS[0]}"
-          npx playwright test "${SPECS[@]}" --grep-invert "@sensivel-carga|@processo-proprio" --reporter=list,json --workers=2 --retries=1 --fail-on-flaky-tests 2>&1 | tee tests/laboratorio/saida/e2e.txt
-          RESTO="${PIPESTATUS[0]}"
-          PLAYWRIGHT_JSON_OUTPUT_NAME=tests/laboratorio/saida/resultado-carga.json npx playwright test "${SPECS[@]}" --grep "@sensivel-carga" --grep-invert "@processo-proprio" --reporter=list,json --workers=1 --retries=1 --fail-on-flaky-tests --pass-with-no-tests 2>&1 | tee tests/laboratorio/saida/e2e-carga.txt
-          CARGA="${PIPESTATUS[0]}"
-          set -e
-          echo "processo próprio (1 worker): saída $PROPRIO · resto dos specs: saída $RESTO · sensíveis à carga (1 worker): saída $CARGA"
-          [ "$PROPRIO" -eq 0 ] && [ "$RESTO" -eq 0 ] && [ "$CARGA" -eq 0 ] || exit 1
+          # ENSAIO (nunca mergear): ORDEM-DUET-2039 — 2065-t8t9-main.
+          set +o pipefail
+          npx playwright test tests/e2e/specs/t9-documentos.spec.ts tests/e2e/specs/t8-rascunho.spec.ts --reporter=list --project=chromium --workers=1 --retries=0 --repeat-each=2 2>&1 | tee tests/laboratorio/saida/e2e.txt; P=${PIPESTATUS[0]}; echo "T8/T9 saída $P"
+          exit "$P"
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: tests/laboratorio/saida/resultado.json
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
