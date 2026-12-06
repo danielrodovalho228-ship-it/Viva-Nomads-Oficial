@@ -20,12 +20,12 @@ const PROD = "prodrefabcdefghijklm.supabase.co";
 const TESTE = "https://testerefabcdefghijk.supabase.co";
 
 test("G1 a recusa da base de produção: o mesmo projeto em qualquer forma, o domínio do site, e sem a variável de produção", () => {
-  const env = { PRODUCAO_SUPABASE_HOST: PROD };
+  const env = { PRODUCAO_SUPABASE_HOST: PROD } as unknown as NodeJS.ProcessEnv;
   for (const url of [`https://${PROD}`, `https://${PROD.toUpperCase()}/`, `https://${PROD}:443/rest/v1`, `https://db.${PROD}`, "https://api.vivanomads.com.br"])
     assert.match(recusaDaBaseDeProducao(url, env) ?? "", /produção/, url);
   assert.equal(recusaDaBaseDeProducao(TESTE, env), null, "a base de teste passa");
-  assert.match(recusaDaBaseDeProducao(TESTE, {}) ?? "", /PRODUCAO_SUPABASE_HOST/, "sem o host de produção para comparar, não corre");
-  assert.match(recusaDaBaseDeProducao(TESTE, { PRODUCAO_SUPABASE_HOST: "  " }) ?? "", /PRODUCAO_SUPABASE_HOST/);
+  assert.match(recusaDaBaseDeProducao(TESTE, {} as unknown as NodeJS.ProcessEnv) ?? "", /PRODUCAO_SUPABASE_HOST/, "sem o host de produção para comparar, não corre");
+  assert.match(recusaDaBaseDeProducao(TESTE, { PRODUCAO_SUPABASE_HOST: "  " } as unknown as NodeJS.ProcessEnv) ?? "", /PRODUCAO_SUPABASE_HOST/);
   assert.match(recusaDaBaseDeProducao("", env) ?? "", /inválid/);
 });
 
@@ -42,7 +42,7 @@ function correrSeed(extra: Record<string, string | undefined>) {
   };
   for (const [k, v] of Object.entries(base)) if (v !== undefined) env[k] = v;
   const corte = "data:text/javascript,globalThis.fetch=()=>{throw new Error('REDE-PROIBIDA')}";
-  return spawnSync(process.execPath, ["--import", corte, "scripts/seed-test-data.mjs"], { env, encoding: "utf8", timeout: 30_000 });
+  return spawnSync(process.execPath, ["--import", corte, "scripts/seed-test-data.mjs"], { env: env as unknown as NodeJS.ProcessEnv, encoding: "utf8", timeout: 30_000 });
 }
 
 test("G2 o seed PÁRA antes de tocar na rede quando o endereço é o de produção (em várias formas)", () => {
