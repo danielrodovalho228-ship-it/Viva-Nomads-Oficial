@@ -320,7 +320,7 @@ test("G7 a rota só responde depois de o alerta sair (recusa na leitura, no desp
   ];
   for (const [nome, env, gh, quando, evento] of casos) {
     const e = preparar(env, gh);
-    (globalThis as Record<string, unknown> & { __VIGIA: { atraso?: number } }).__VIGIA.atraso = 40;
+    ((globalThis as unknown as { __VIGIA: { atraso?: number } }).__VIGIA).atraso = 40;
     await chamar(quando);
     assert.equal(doEvento(e, evento).length, 2, `${nome}: os dois envios já saíram quando a resposta chega`);
   }
