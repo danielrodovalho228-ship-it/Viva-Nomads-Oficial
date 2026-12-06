@@ -171,11 +171,15 @@ export const REVISAO = {
     { valor: "administrado", rotulo: "Administro para o dono" },
   ],
   declaracoes: "Declarações",
+  /** E1328 (decisão de 06/12): o documento e o aceite resolvem-se aqui, depois das declarações (onde o E104 os pôs). */
+  antes: "Antes de publicar",
   publicar: "Publicar anúncio",
   publicarMotivo: (n: number) => (n === 1 ? "Resolva o item acima para publicar." : `Resolva os ${n} itens acima para publicar.`),
-  /** E1328 (etapa D, Passo 10): os opcionais em grupos fechados, depois do bloco (W-1). PROPOSTA DE TEXTO. */
+  /**
+   * E1328 (etapa D, Passo 10): os opcionais em grupos fechados, depois do bloco (W-1). PROPOSTA DE TEXTO. Decisão de
+   * 06/12: sem "Como fica o anúncio" — a prévia lateral (computador) é a prévia inteira; não há outra dentro da página.
+   */
   grupos: {
-    anuncio: "Como fica o anúncio",
     identidade: "Verificar a identidade",
     melhorar: "Para melhorar",
     chacara: "Dados da chácara",

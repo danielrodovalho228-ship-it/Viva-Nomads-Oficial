@@ -13,7 +13,9 @@ import { COMODIDADES, DISPONIBILIDADE, ENTRADA, ESTADO_IDENTIDADE, PRECO, REGRAS
 import { ErroCampo, LinhaEscolha } from "./campos";
 import { useRascunhoVivo } from "./rascunho-vivo";
 import { DisponibilidadeVista } from "./etapa-disponibilidade";
-import { RevisaoVista } from "./etapa-revisao";
+import { AceiteDaRevisao, RevisaoVista } from "./etapa-revisao";
+import { DocumentoVinculo, estadoDoStatus } from "@/components/anuncio/documento-vinculo";
+import { TERMO_IA_TEXTO } from "@/lib/anuncio/termo-ia";
 import { GruposFechados } from "./etapa-comodidades";
 
 type Props = { estado: Estado; erro: string | null };
@@ -188,12 +190,14 @@ export function EtapaDisponibilidade({ erro }: Props) {
 /**
  * Passo 10 — Revisão: o que falta agrupado por passo com "Resolver", a identidade (W-4), quem opera, as declarações.
  * W-1: os opcionais do passo real em grupos fechados, com a mesma peça (os dados da chácara só no tipo chácara); o
- * conteúdo deles vem do rascunho.
+ * conteúdo deles vem do rascunho. Decisão de 06/12: a lista é a da função única (pendenciasDoEnsaio) e o documento e o
+ * aceite resolvem-se no "Antes de publicar", depois das declarações; sem "Como fica o anúncio" (a prévia é a lateral).
  */
 export function EtapaRevisao({ estado, erro, pendencias }: Props & { pendencias: Record<number, string[]> }) {
   const { r } = useRascunhoVivo();
   const [operacao, setOperacao] = useState<string | null>(r.operacao);
   const [declaracoes, setDeclaracoes] = useState<readonly string[]>(r.declaracoes);
+  const [aceite, setAceite] = useState(r.aceiteIa);
   const total = totalDePendencias(pendencias);
   // E1328 (etapa D, Passo 10): a mesma vista do assistente real; aqui, com as pendências e os rótulos do ensaio.
   const vista = (
@@ -221,11 +225,25 @@ export function EtapaRevisao({ estado, erro, pendencias }: Props & { pendencias:
         marcada: declaracoes.includes(d.chave),
         aoMudar: (m: boolean) => setDeclaracoes((a) => (m ? [...a, d.chave] : a.filter((x) => x !== d.chave))),
       }))}
+      // Decisão de 06/12: o documento e o aceite, itens da lista, resolvem-se no "Antes de publicar", com as peças do real.
+      antes={{
+        documento: (
+          <DocumentoVinculo
+            imovelId={null}
+            endereco={{ cep: r.endereco.cep, rua: r.endereco.rua, numero: r.endereco.numero, bairro: r.endereco.bairro, cidade: r.endereco.cidade }}
+            operacao="own"
+            estado={estadoDoStatus(r.documento)}
+            motivos={[]}
+            onResultado={() => {}}
+          />
+        ),
+        aceite: <AceiteDaRevisao texto={TERMO_IA_TEXTO} marcado={aceite} aoMudar={setAceite} />,
+      }}
       motivo={total > 0 ? REVISAO.publicarMotivo(total) : null}
     />
   );
   const noRascunho = <p className="pb-4 text-sm text-muted">{COMODIDADES.grupoNoRascunho}</p>;
-  const opcionais = (["anuncio", "identidade", "melhorar", ...(r.tipo === "chacara" ? (["chacara"] as const) : []), "foto"] as const).map((id) => ({ id, titulo: REVISAO.grupos[id], conteudo: noRascunho }));
+  const opcionais = (["identidade", "melhorar", ...(r.tipo === "chacara" ? (["chacara"] as const) : []), "foto"] as const).map((id) => ({ id, titulo: REVISAO.grupos[id], conteudo: noRascunho }));
   return (
     <>
       {vista}

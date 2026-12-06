@@ -1,28 +1,23 @@
 "use client";
 
 import { ROTULO_FALTA_CHACARA, linhasChacaraRevisao, type DadosChacara } from "@/lib/anuncio/chacara";
-import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Check, ImageIcon } from "lucide-react";
+import { Check } from "lucide-react";
 import type { ItemProntidao } from "@/lib/anuncio/prontidao";
 import type { EtapaComPendencias } from "@/lib/anuncio/pendencias-para-publicar";
-import type { Property } from "@/lib/types";
 import { Button } from "@/components/ui/button";
 import { TERMO_IA_TEXTO, textoTermoJaAceito } from "@/lib/anuncio/termo-ia";
-import { fraseDescontoCard, type Negociacao } from "@/lib/anuncio/negociacao";
 import { etapaDoItemProntidao } from "@/lib/anuncio/assistente-dez-etapas";
-import { linhaRevisao, tituloDaPrevia } from "@/lib/anuncio/assistente-telas";
-import { caucaoDaPrevia, precosDaPrevia } from "@/lib/anuncio/passo10-colunas";
 import { OPERACOES, type Operacao } from "@/lib/anuncio/operacao";
 import { TEXTO_HABITAVEL, TEXTO_IPTU, type DeclaracoesPasso10 } from "@/lib/anuncio/requisitos-passo10";
 import { IDENTIDADE_OPCIONAL } from "@/lib/identidade/situacao";
 import { useEstadoIdentidade } from "@/lib/identidade/use-estado-identidade";
 import { ESTADO_IDENTIDADE, REVISAO } from "@/lib/prototipos/cadastro/textos";
-import { cn, formatBRL } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import { ConviteFotoCandidatura } from "@/components/account/convite-foto-candidatura";
 import { CONVITE_FOTO_ANUNCIO_TEXTO } from "@/lib/perfil/convite-foto";
-import { RevisaoVista } from "@/components/cadastro-v2/etapa-revisao";
+import { AceiteDaRevisao, RevisaoVista } from "@/components/cadastro-v2/etapa-revisao";
 import { GruposFechados, type GrupoFechado } from "@/components/cadastro-v2/etapa-comodidades";
 import { ConvencaoDoCondominio } from "./declaracoes-passo10";
 import { VerificarIdentidade } from "./etapa-onde-fica";
@@ -32,18 +27,15 @@ import { VerificarIdentidade } from "./etapa-onde-fica";
  *  • "Faltam N itens para publicar", um grupo por passo com o "Resolver" (o que falta vem de pendenciasParaPublicar,
  *    a mesma conta do "Para publicar, falta:" de cada passo, E1323);
  *  • a situação da identidade (opcional), "Quem opera o imóvel?" e as declarações, nada escolhido de início (W-3);
- *  • W-1: o que trava a publicação fica junto do bloco — o documento da operação (junto de "Quem opera"), a convenção
- *    (dentro das declarações), o documento do imóvel e o aceite do texto da IA (depois delas);
- *  • os opcionais em grupos fechados: como fica o anúncio (os preços e a caução), verificar a identidade, para melhorar,
- *    os dados da chácara e a foto de perfil.
+ *  • W-1: o que trava a publicação fica junto do bloco — o documento da operação (junto de "Quem opera") e a
+ *    convenção (dentro das declarações);
+ *  • decisão de 06/12: o documento do imóvel e o aceite são itens da lista e resolvem-se no "Antes de publicar",
+ *    depois das declarações; a prévia lateral (computador) é a prévia inteira — não há outra dentro da página;
+ *  • os opcionais em grupos fechados: verificar a identidade, para melhorar, os dados da chácara e a foto de perfil.
  * O "Publicar anúncio" mora no rodapé, em todas as larguras, com o motivo ao lado (computador) ou logo acima (telemóvel).
  * As regras de publicar não mudam (prontidão + isEligible + aceite).
  */
 export function EtapaRevisar(p: {
-  previewProperty: Property;
-  titulo: string;
-  fotos: string[];
-  negociacao: Negociacao;
   /** O que falta, por etapa (pendenciasParaPublicar). */
   pendencias: readonly EtapaComPendencias[];
   total: number;
@@ -79,14 +71,6 @@ export function EtapaRevisar(p: {
   /** E102-A: só no tipo Chácara/Sítio — os dados preenchidos do grupo rural. */
   chacara?: DadosChacara | null;
 }) {
-  const precos = precosDaPrevia(p.previewProperty);
-  // E1050 + E1061: o dono vê a caução calculada antes de publicar — o número e o rótulo da página do imóvel.
-  const caucao = caucaoDaPrevia(p.previewProperty);
-  // E139: sem valor mensal não há total — condomínio ou contas sozinhos não viram preço.
-  const temValorMensal = (p.previewProperty.monthlyPrice ?? 0) > 0;
-  const titulo = tituloDaPrevia(p.titulo);
-  const linha = linhaRevisao(p.previewProperty.bedrooms, p.previewProperty.bathrooms, p.previewProperty.areaM2);
-  const desconto = fraseDescontoCard(p.negociacao.descontos);
   // E748: a situação da identidade vem de uma fonte só (a mesma do Passo 1, IdentidadeOpcional).
   const { situacao, recarregar } = useEstadoIdentidade();
   const chaveIdentidade = situacao?.situacao ?? null;
@@ -113,77 +97,19 @@ export function EtapaRevisar(p: {
       };
     });
 
-  const cartao = (
-    <section className="min-w-0 pb-4" aria-label="Seu anúncio" data-testid="revisao-cartao">
-      <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-surface-2">
-        {p.fotos[0] ? (
-          // eslint-disable-next-line @next/next/no-img-element -- foto do próprio dono (URL do armazenamento ou blob local)
-          <img src={p.fotos[0]} alt="Foto principal do anúncio" className="h-full w-full object-cover" data-testid="revisao-foto" />
-        ) : (
-          <span className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted">
-            <ImageIcon className="h-8 w-8" aria-hidden /> A foto principal aparece aqui
-          </span>
-        )}
-      </div>
-      <p className="mt-4 font-title text-xl font-semibold text-ink" data-testid="revisao-titulo">
-        {titulo.pendente ? (
-          <span className="font-normal italic text-muted" data-testid="revisao-titulo-pendente">
-            {titulo.texto}
-          </span>
-        ) : (
-          titulo.texto
-        )}
-      </p>
-      {linha && (
-        <p className="mt-1 text-base text-muted" data-testid="revisao-linha">
-          {linha}
-        </p>
-      )}
-      {!temValorMensal ? (
-        <p className="mt-3 text-sm text-muted" data-testid="revisao-sem-valor">
-          Valor mensal ainda não definido.
-        </p>
-      ) : (
-        // PROP-2: os três preços com nome; a estadia mínima com a conta aberta (E251 d: ainda não há contrato).
-        <dl className="mt-3 space-y-1 text-sm" data-testid="previa-precos">
-          {precos.map((l, n) => (
-            <div key={l.rotulo} className="flex items-baseline justify-between gap-3" data-testid={`previa-preco-${["mensal", "total-mes", "estadia-minima"][n]}`}>
-              <dt className="text-muted">{l.rotulo}</dt>
-              <dd className={cn("text-right font-semibold", n === 1 ? "font-title text-lg text-forest" : "text-ink")}>{l.valor == null ? "—" : formatBRL(l.valor)}</dd>
-            </div>
-          ))}
-          {precos[2].conta && <p className="text-right text-xs text-muted" data-testid="previa-conta-estadia">{precos[2].conta}</p>}
-          {caucao != null && (
-            <div className="flex items-baseline justify-between gap-3" data-testid="previa-preco-caucao">
-              <dt className="text-muted">{caucao.rotulo}</dt>
-              <dd className="text-right font-semibold text-ink">{formatBRL(caucao.valor)}</dd>
-            </div>
-          )}
-          {desconto && <p className="text-xs text-muted">{desconto}</p>}
-        </dl>
-      )}
-    </section>
+  // E1328 (decisão de 06/12): o documento e o aceite são itens da lista e resolvem-se no "Antes de publicar".
+  const aceite = (
+    <AceiteDaRevisao
+      texto={TERMO_IA_TEXTO}
+      marcado={p.aceitouIa}
+      aoMudar={p.setAceitouIa}
+      aviso={p.avisoAceite}
+      jaAceito={p.termoJaAceito ? textoTermoJaAceito(p.termoJaAceito.aceitoEm) : null}
+    />
   );
-
-  // W-1: o que trava a publicação e não é deste desenho, junto do bloco, depois das declarações.
+  // Depois do "Antes de publicar": o "Salvar sem publicar" da edição e os termos.
   const junto = (
     <div className="grid gap-4" data-testid="revisao-junto">
-      {p.documentoImovel}
-      {p.avisoAceite && (
-        <p role="status" className="text-sm font-medium text-ink" data-testid="aceite-ia-aviso">
-          {p.avisoAceite}
-        </p>
-      )}
-      {p.termoJaAceito ? (
-        <p className="text-sm text-muted" data-testid="aceite-ia-ja-aceito">
-          {textoTermoJaAceito(p.termoJaAceito.aceitoEm)}
-        </p>
-      ) : (
-        // E193: o aceite no cartão da Qualificação; continua uma caixa de marcar para o leitor de tela.
-        <div data-testid="aceite-ia">
-          <CartaoEscolha papel="checkbox" on={p.aceitouIa} onClick={() => p.setAceitouIa(!p.aceitouIa)} rotulo={<span className="font-normal">{TERMO_IA_TEXTO}</span>} />
-        </div>
-      )}
       {/* O rascunho salva sozinho: sem "Salvar como rascunho". Na edição de um anúncio, salvar sem publicar continua. */}
       {p.editingId && (
         <Button variant="outline" onClick={() => p.publish(true)} disabled={p.publishing} className="justify-self-start">
@@ -205,7 +131,6 @@ export function EtapaRevisar(p: {
   );
 
   const opcionais: GrupoFechado[] = [
-    { id: "anuncio", titulo: REVISAO.grupos.anuncio, conteudo: cartao },
     { id: "identidade", titulo: REVISAO.grupos.identidade, conteudo: <div className="pb-4"><VerificarIdentidade onConfirmada={() => void recarregar()} /></div> },
     ...(p.melhorar.length > 0
       ? [
@@ -277,6 +202,7 @@ export function EtapaRevisar(p: {
           { chave: "habitavel", rotulo: TEXTO_HABITAVEL, marcada: p.declaracoes.habitavel, aoMudar: (m) => p.setDeclaracoes({ ...p.declaracoes, habitavel: m }) },
         ]}
         juntoDeclaracoes={p.emCondominio ? <div className="mt-3"><ConvencaoDoCondominio valor={p.declaracoes} onChange={p.setDeclaracoes} /></div> : null}
+        antes={{ documento: p.documentoImovel, aceite }}
         junto={junto}
         motivo={p.publishing ? null : p.motivoTravado}
         aoMotivo={p.onMotivo}

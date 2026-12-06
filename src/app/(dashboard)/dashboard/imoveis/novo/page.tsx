@@ -525,6 +525,9 @@ export default function NewPropertyPage() {
         video: false,
         // Prompt 22: a qualificação é item da MESMA lista, desde o passo 1 (no editor de anúncio publicado não se aplica).
         qualificacaoOk: editingId ? undefined : declaracoesDoImovelOk(elegibilidade),
+        // E1328 (decisão de 06/12): o aceite do termo da IA entra na lista do que falta (Passo 10), da mesma fonte do
+        // cartão (o draft_data grava aceiteIa pela mesma regra). O anúncio publicado não tem o item.
+        aceiteIaOk: editingId ? undefined : aceiteValido,
         // 61-B / FILTROS-1: tipo de entrada e velocidade da internet só se exigem do anúncio NOVO (o draft_data decide).
         tipoEntradaOk: editingId ? undefined : false,
         internetOk: editingId ? undefined : false,
@@ -587,7 +590,7 @@ export default function NewPropertyPage() {
   const faltamNaLista = faltamNaConferencia(conferencia);
   const motivoTravado = podePublicar
     ? null
-    : motivoPublicarTravado({ faltamNaLista, aceitouIa: aceiteValido, declaracoesForaDaLista: !qualificado && !completude.some((i) => i.key === "qualificacao") });
+    : motivoPublicarTravado({ faltamNaLista, aceitouIa: aceiteValido || completude.some((i) => i.key === "aceite_ia"), declaracoesForaDaLista: !qualificado && !completude.some((i) => i.key === "qualificacao") });
 
   /** Campos obrigatórios da etapa atual (chave → mensagem). Só barra o AVANÇO; a Revisão é o portão final. */
   function validarEtapa(s: number): Record<string, string> {
@@ -2626,10 +2629,6 @@ export default function NewPropertyPage() {
               // E1328 (etapa D, Passo 10): a Revisão do protótipo (RevisaoVista), com os dados do rascunho.
               <div data-testid="v2-conteudo">
                 <EtapaRevisar
-                  previewProperty={previewProperty}
-                  titulo={title}
-                  fotos={fotosPrevia}
-                  negociacao={negociacao}
                   pendencias={pendencias.etapas}
                   total={pendencias.total}
                   completude={completude}

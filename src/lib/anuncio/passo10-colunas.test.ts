@@ -132,16 +132,16 @@ test("prévia: os três preços (Mensal · Total por mês (com contas) · Estadi
 test("tela: duas colunas (lista + prévia fixa), acordeão no lugar, um Publicar com o motivo em uma linha, prévia recolhida no celular", () => {
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a Revisão do desenho aprovado na moldura dos passos 1 a 9 — a coluna
   // do passo e a prévia lateral fixa da página (computador; "Ver prévia" no celular); os blocos sempre à vista (sem
-  // acordeão); um Publicar só, no rodapé, com o motivo ao lado (computador) ou logo acima (celular); os preços da
-  // prévia no grupo fechado "Como fica o anúncio".
+  // acordeão); um Publicar só, no rodapé, com o motivo ao lado (computador) ou logo acima (celular).
+  // MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): a prévia lateral é a prévia inteira — sem o grupo
+  // "Como fica o anúncio" (nem os preços dele) dentro da página.
   const revisar = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx");
   const pagina = ler("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx");
   assert.match(pagina, /data-testid="novo-resumo">\s*<div className="sticky top-24">\{previa\}<\/div>/);
   assert.match(pagina, /motivo=\{pos === ULTIMA_ETAPA && !publishing \? motivoTravado : null\}/);
   assert.equal((pagina.match(/data-testid="publicar-anuncio"/g) ?? []).length, 1);
   assert.match(revisar, /motivo=\{p\.publishing \? null : p\.motivoTravado\}/);
-  assert.match(revisar, /\{ id: "anuncio", titulo: REVISAO\.grupos\.anuncio, conteudo: cartao \}/);
-  assert.match(revisar, /precosDaPrevia\(/);
+  assert.doesNotMatch(revisar, /REVISAO\.grupos\.anuncio|data-testid="revisao-cartao"|precosDaPrevia\(/);
   assert.match(revisar, /<GruposFechados grupos=\{opcionais\} \/>/);
   // Vocabulário: sem "aluguel", "temporada" ou "comissão" nos textos do Passo 10.
   for (const t of [revisar, ler("src/lib/anuncio/passo10-colunas.ts")]) {

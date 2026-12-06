@@ -51,7 +51,8 @@ test("opcionais (só Selo e Vídeo) NUNCA bloqueiam, nem entram no 'falta', nem 
 test("descrição é obrigatória (mín. 60 caracteres) e endereço está na lista", () => {
   const curta = prontidaoAnuncio({ ...completo(), descricao: "x".repeat(59) });
   assert.equal(curta.podePublicar, false);
-  assert.deepEqual(curta.faltam, ["Descrição com 60+ caracteres (tem 59)"]);
+  // MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): "pelo menos X, tendo Y" passa a "Mais N (mínimo de X)".
+  assert.deepEqual(curta.faltam, ["Mais 1 caractere na descrição (mínimo de 60)"]);
   assert.ok(prontidaoAnuncio({ ...completo(), descricao: "x".repeat(60) }).podePublicar);
   assert.ok(OBRIGATORIOS_ROTULOS.includes("Endereço preenchido"));
   const semEndereco = fatosDaLinha({ ...TESTE_DDF86C66, address: "" }, 8, "approved");
@@ -61,7 +62,8 @@ test("descrição é obrigatória (mín. 60 caracteres) e endereço está na lis
 test("fotos abaixo do mínimo bloqueiam, com a contagem", () => {
   const p = prontidaoAnuncio({ ...completo(), fotos: 7 });
   assert.equal(p.podePublicar, false);
-  assert.deepEqual(p.faltam, [`Pelo menos ${MIN_FOTOS} fotos (tem 7)`]);
+  // MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): a frase diz quantas faltam e o mínimo (da constante).
+  assert.deepEqual(p.faltam, [`Mais 1 foto (mínimo de ${MIN_FOTOS})`]);
   assert.equal(p.pct, 89); // 8 de 9 obrigatórios
 });
 

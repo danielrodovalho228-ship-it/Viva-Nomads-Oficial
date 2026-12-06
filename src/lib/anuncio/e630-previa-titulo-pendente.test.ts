@@ -20,7 +20,10 @@ test("E630: sem título o cartão não inventa um (nem 'Apartamento no <bairro>'
 });
 
 test("E630: a prévia lateral e o cartão da Revisão leem a MESMA regra e marcam o pendente", () => {
-  for (const [nome, f, tid] of [["prévia", PREVIA, "previa-titulo"], ["revisão", REVISAR, "revisao-titulo"]] as const) {
+  // MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): a Revisão não tem cartão próprio — a prévia lateral é a
+  // prévia inteira; a regra do título pendente fica só nela.
+  assert.doesNotMatch(REVISAR, /data-testid="revisao-titulo/);
+  for (const [nome, f, tid] of [["prévia", PREVIA, "previa-titulo"]] as const) {
     assert.match(f, /tituloDaPrevia\(p\.titulo\)/, nome);
     assert.doesNotMatch(f, /tituloPrevia\(/, nome); // a função que inventava o título saiu
     assert.match(f, new RegExp(`data-testid="${tid}-pendente"`), nome);
@@ -30,9 +33,6 @@ test("E630: a prévia lateral e o cartão da Revisão leem a MESMA regra e marca
 
 test("E630: o <p> do título segue com a mesma estrutura (guarda do E242: logo depois do 'tamanho real')", () => {
   assert.match(PREVIA, /<\/div>\n\s*\{p\.tamanhoReal\}\n\s*<p className="mt-4 font-title[^"]*" data-testid="previa-titulo">/);
-  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): o cartão da Revisão (grupo fechado "Como fica o anúncio") não
-  // repete o "Ver no tamanho real" (fica só na prévia, E161); o <p> do título segue logo depois do bloco da foto.
-  assert.match(REVISAR, /<\/div>\n\s*<p className="mt-4 font-title[^"]*" data-testid="revisao-titulo">/);
 });
 
 test("E630: nenhum outro lugar do assistente chama a função antiga", () => {

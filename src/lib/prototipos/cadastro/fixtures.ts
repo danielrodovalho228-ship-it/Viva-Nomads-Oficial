@@ -6,6 +6,9 @@
   Quatro estados por etapa, cada um com o seu endereço (?estado=): vazio, meio preenchido, com pendências e com erro.
   Fotos só do acervo da casa (public/images); nenhuma pessoa inventada, nenhuma imagem gerada.
 */
+import { faltasDosDetalhes, MIN_FOTOS, prontidaoAnuncio, type FatosAnuncio } from "../../anuncio/prontidao.ts";
+import { pendenciasParaPublicar } from "../../anuncio/pendencias-para-publicar.ts";
+import { ITENS_CONFORTO } from "../../../config/conforto-minimo.ts";
 
 export const ETAPAS = [
   { n: 1, nome: "Tipo" },
@@ -75,7 +78,7 @@ export const FOTOS_ENSAIO = [
   "/images/imoveis/ube/ube-001-fachada.webp",
 ] as const;
 
-export const MINIMO_FOTOS = 8;
+export const MINIMO_FOTOS = MIN_FOTOS;
 
 export type TipoCamaEnsaio = "casal" | "queen" | "king" | "solteiro" | "beliche" | "sofa_cama";
 
@@ -114,6 +117,9 @@ export interface RascunhoEnsaio {
   operacao: "proprio" | "sublocado" | "administrado" | null;
   declaracoes: string[];
   identidade: "nao_enviada" | "em_conferencia" | "verificada" | "recusada";
+  /** E1328 (decisão de 06/12): o documento do imóvel e o aceite do termo da IA, resolvidos no "Antes de publicar". */
+  documento: "none" | "pending" | "approved" | "rejected";
+  aceiteIa: boolean;
 }
 
 /** A sugestão de preço (W-3): texto ao lado do campo, nunca gravada sem o dono escrever ou carregar no botão. */
@@ -151,6 +157,8 @@ const VAZIO: RascunhoEnsaio = {
   operacao: null,
   declaracoes: [],
   identidade: "nao_enviada",
+  documento: "none",
+  aceiteIa: false,
 };
 
 const ENDERECO_ENSAIO = { cep: "38408-100", rua: "Rua Rio Grande do Norte", numero: "1200", complemento: "Apto 302", bairro: "Santa Mônica", cidade: "Uberlândia", uf: "MG" };
@@ -213,33 +221,46 @@ export function rascunhoDoEstado(estado: Estado): RascunhoEnsaio {
 export const ENTRADAS_ENSAIO = ["Porteiro ou recepção", "Chave com o proprietário", "Fechadura com senha", "Cofre de chaves"] as const;
 
 /**
- * W-2 no protótipo: o que falta para publicar, agrupado por etapa. A lista do Passo 10 é a soma das listas das etapas.
- * (Ensaio: a função real, pendenciasParaPublicar, é da Code 2 — E1323; o protótipo só desenha o que ela devolve.)
+ * W-2 no protótipo: o que falta para publicar, agrupado por etapa. E1328 (decisão do coordenador de 06/12): a lista
+ * vem da função única do assistente real (pendenciasParaPublicar) — o protótipo desenha o que ela devolve, com as
+ * mesmas frases. Aqui só se traduz o rascunho de ensaio nos fatos que ela lê (fatosDoEnsaio).
  */
+export function fatosDoEnsaio(r: RascunhoEnsaio): FatosAnuncio {
+  const detalhesFaltam = faltasDosDetalhes(r.banheiros, r.areaM2);
+  const quartosSemCama = r.camas.filter((c) => c.reduce((s, x) => s + x.qtd, 0) === 0).length + Math.max(0, r.quartos - r.camas.length);
+  return {
+    enderecoOk: !!(r.endereco.rua.trim() && r.endereco.bairro.trim() && r.endereco.cidade.trim()),
+    detalhesOk: detalhesFaltam.length === 0,
+    detalhesFaltam,
+    // O ensaio não tem o período mínimo nem a escolha das contas: não entram na lista do protótipo.
+    periodoOk: true,
+    consumoOk: true,
+    fotos: r.fotos.length,
+    titulo: r.titulo,
+    preco: r.preco ?? 0,
+    garantiaOk: true,
+    sublocacaoOk: true,
+    privacidadeOk: r.semCamerasInterior,
+    operacao: r.operacao,
+    operacaoRespondida: r.operacao !== null,
+    documento: r.documento,
+    descricao: r.descricao,
+    qualificacaoOk: DECLARACOES_ENSAIO.every((d) => r.declaracoes.includes(d.chave)),
+    tipoEntradaOk: !!r.regras.entrada,
+    internetOk: (r.internetMbps ?? 0) > 0,
+    // A ficha "o que tem dentro": as camas de cada quarto e o resto da ficha (uma resposta no ensaio).
+    fichaFaltam: quartosSemCama + (r.fichaRespondida ? 0 : 1),
+    confortoFaltam: ITENS_CONFORTO.length - r.padraoMinimo.length,
+    disponibilidadeOk: r.disponivel !== null,
+    aceiteIaOk: r.aceiteIa,
+    selo: false,
+    video: false,
+  };
+}
+
 export function pendenciasDoEnsaio(r: RascunhoEnsaio): Record<number, string[]> {
   const p: Record<number, string[]> = {};
-  const add = (n: number, t: string) => (p[n] ??= []).push(t);
-  if (!r.tipo) add(1, "Tipo do imóvel");
-  if (r.fotos.length < MINIMO_FOTOS) add(2, `Mais ${MINIMO_FOTOS - r.fotos.length} ${MINIMO_FOTOS - r.fotos.length === 1 ? "foto" : "fotos"} (mínimo ${MINIMO_FOTOS})`);
-  if (!r.endereco.rua || !r.endereco.numero || !r.endereco.bairro) add(3, "Endereço do imóvel");
-  if (!r.banheiros) add(4, "Banheiros");
-  if (!r.areaM2) add(4, "Área em m²");
-  const quartosSemCama = r.camas.filter((c) => c.reduce((s, x) => s + x.qtd, 0) === 0).length + Math.max(0, r.quartos - r.camas.length);
-  if (quartosSemCama > 0) add(5, `Camas de ${quartosSemCama} ${quartosSemCama === 1 ? "quarto" : "quartos"}`);
-  if (r.padraoMinimo.length < 12) add(5, `Confirmar ${12 - r.padraoMinimo.length} ${12 - r.padraoMinimo.length === 1 ? "item" : "itens"} do padrão mínimo`);
-  // W-1 (coordenador, 06/12): a internet e a privacidade moram na 5.2 e contam aqui, com os rótulos da prontidão real.
-  if (!r.internetMbps) add(5, "Velocidade da internet");
-  if (!r.semCamerasInterior) add(5, "Declaração de privacidade (sem câmeras dentro do imóvel)");
-  // Decisão do #4425: a ficha é obrigatória e conta aqui, com o rótulo da prontidão real (ROTULO_FALTA_FICHA).
-  if (!r.fichaRespondida) add(5, "O que tem dentro");
-  if (!r.regras.entrada) add(6, "Como se entra no imóvel");
-  if (!r.titulo) add(7, "Título");
-  if (r.descricao.length < 60) add(7, "Descrição (mínimo 60 caracteres)");
-  if (r.preco == null) add(8, "Valor mensal");
-  if (!r.disponivel) add(9, "A partir de quando o imóvel está livre");
-  if (!r.operacao) add(10, "Quem opera o imóvel");
-  const faltamDecl = DECLARACOES_ENSAIO.length - r.declaracoes.length;
-  if (faltamDecl > 0) add(10, `${faltamDecl} ${faltamDecl === 1 ? "declaração" : "declarações"}`);
+  for (const e of pendenciasParaPublicar(prontidaoAnuncio(fatosDoEnsaio(r))).etapas) if (e.faltam.length > 0) p[e.n] = e.faltam;
   return p;
 }
 

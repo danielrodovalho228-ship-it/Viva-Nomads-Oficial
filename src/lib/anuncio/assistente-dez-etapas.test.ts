@@ -80,7 +80,8 @@ test("conferência: o que falta aparece na etapa certa, com o texto da prontidã
   const por = Object.fromEntries(c.itens.map((i) => [i.id, i]));
   assert.equal(c.podePublicar, false);
   assert.equal(por.fotos.ok, false);
-  assert.match(por.fotos.faltam[0], /tem 5/);
+  // E1328 (decisão de 06/12), mudança declarada: a frase da pendência diz quantas faltam e o mínimo.
+  assert.equal(por.fotos.faltam[0], "Mais 3 fotos (mínimo de 8)");
   assert.equal(por.preco.ok, false);
   assert.equal(por.comodidades.ok, false);
   assert.equal(por.regras.ok, false);

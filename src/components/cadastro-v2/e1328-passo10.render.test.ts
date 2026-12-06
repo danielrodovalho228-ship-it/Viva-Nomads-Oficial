@@ -14,14 +14,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 register("./render-harness/loader.mjs", import.meta.url);
 
-const { RevisaoVista } = await import("./etapa-revisao.tsx");
+const { AceiteDaRevisao, RevisaoVista } = await import("./etapa-revisao.tsx");
 const { REVISAO, ESTADO_IDENTIDADE, TEXTO_IDENTIDADE } = await import("../../lib/prototipos/cadastro/textos.ts");
 
 const nada = () => {};
 const base = {
   erro: null,
   grupos: [
-    { n: 2, nome: "Fotos", itens: ["Mais 3 fotos (mínimo 8)"], resolver: h("a", { href: "#2" }, "Resolver") },
+    { n: 2, nome: "Fotos", itens: ["Mais 3 fotos (mínimo de 8)"], resolver: h("a", { href: "#2" }, "Resolver") },
     { n: 10, nome: "Revisão", itens: ["Quem opera o imóvel", "3 declarações"], resolver: null },
   ],
   total: 3,
@@ -33,6 +33,7 @@ const base = {
     { chave: "iptu", rotulo: "O IPTU do imóvel está em dia.", marcada: false, aoMudar: nada },
     { chave: "consumo", rotulo: "Água, luz e gás estão ligados.", marcada: false, aoMudar: nada },
   ],
+  antes: { documento: h("div", { "data-testid": "doc-imovel" }, "d"), aceite: h("div", { "data-testid": "aceite" }, "a") },
 };
 const marcado = (html: string, valor: string) => new RegExp(`<input type="radio"[^>]* checked=""[^>]* value="${valor}"`).test(html);
 
@@ -46,7 +47,7 @@ function achar(no: ReactNode, pred: (e: ReactElement<Record<string, unknown>>) =
 test("a lista: 'Faltam N itens para publicar', um grupo por passo com os itens e o 'Resolver' de quem chama", () => {
   const html = renderToStaticMarkup(h(RevisaoVista, base));
   assert.match(html, /<h2 id="falta-titulo" class="text-lg font-semibold text-ink">Faltam 3 itens para publicar<\/h2>/);
-  assert.match(html, /<p class="text-sm font-semibold text-ink">2. Fotos<\/p><ul class="mt-1 text-sm text-muted"><li>Mais 3 fotos \(mínimo 8\)<\/li><\/ul><\/div><a href="#2">Resolver<\/a>/);
+  assert.match(html, /<p class="text-sm font-semibold text-ink">2. Fotos<\/p><ul class="mt-1 text-sm text-muted"><li>Mais 3 fotos \(mínimo de 8\)<\/li><\/ul><\/div><a href="#2">Resolver<\/a>/);
   assert.match(html, /10. Revisão<\/p><ul class="mt-1 text-sm text-muted"><li>Quem opera o imóvel<\/li><li>3 declarações<\/li><\/ul><\/div><\/li>/, "sem 'Resolver' no próprio passo");
 });
 
@@ -91,11 +92,27 @@ test("o erro de publicar abre o passo; o motivo do telemóvel fecha-o", () => {
   assert.match(html, /<p class="text-sm text-muted sm:hidden" data-testid="v2-publicar-motivo">Resolva os 3 itens acima para publicar\.<\/p><\/div>$/);
 });
 
-test("W-1: o que trava a publicação entra por `junto`, depois das declarações e antes do motivo", () => {
+test("W-1 + decisão de 06/12: depois das declarações, o 'Antes de publicar' (documento, aceite), depois `junto` e o motivo", () => {
   const html = renderToStaticMarkup(h(RevisaoVista, { ...base, motivo: "m", junto: h("p", { "data-testid": "trava" }, "x"), juntoOperacao: h("p", { "data-testid": "doc-operacao" }, "y") }));
-  const ordem = ["v2-revisao-falta", "v2-identidade-revisao", "Quem opera o imóvel?", "doc-operacao", ">Declarações<", "trava", "v2-publicar-motivo"].map((t) => html.indexOf(t));
+  const ordem = ["v2-revisao-falta", "v2-identidade-revisao", "Quem opera o imóvel?", "doc-operacao", ">Declarações<", ">Antes de publicar<", "doc-imovel", "data-testid=\"aceite\"", "trava", "v2-publicar-motivo"].map((t) => html.indexOf(t));
   assert.ok(ordem.every((i) => i > 0), JSON.stringify(ordem));
-  assert.deepEqual([...ordem].sort((a, b) => a - b), ordem, "lista → identidade → quem opera (e o seu documento) → declarações → junto → motivo");
+  assert.deepEqual([...ordem].sort((a, b) => a - b), ordem, "lista → identidade → quem opera (e o seu documento) → declarações → antes de publicar (documento, aceite) → junto → motivo");
+  assert.match(html, /<section aria-labelledby="antes-titulo" data-testid="v2-revisao-antes"><h2 id="antes-titulo" class="text-lg font-semibold text-ink">Antes de publicar<\/h2><div class="mt-3 grid gap-4"><div data-testid="doc-imovel">d<\/div><div data-testid="aceite">a<\/div><\/div><\/section>/);
+});
+
+test("o aceite do 'Antes de publicar': nasce por marcar (W-3), o toque chama quem manda; já aceite, uma linha", () => {
+  const vazio = renderToStaticMarkup(h(AceiteDaRevisao, { texto: "Revisei.", marcado: false, aoMudar: nada }));
+  assert.match(vazio, /data-testid="aceite-ia"/);
+  assert.match(vazio, /role="checkbox"[^>]*aria-checked="false"/);
+  assert.match(renderToStaticMarkup(h(AceiteDaRevisao, { texto: "Revisei.", marcado: true, aoMudar: nada })), /aria-checked="true"/);
+  const aviso = renderToStaticMarkup(h(AceiteDaRevisao, { texto: "Revisei.", marcado: false, aoMudar: nada, aviso: "Mudou." }));
+  assert.match(aviso, /^<p role="status" class="text-sm font-medium text-ink" data-testid="aceite-ia-aviso">Mudou\.<\/p><div data-testid="aceite-ia">/);
+  const ja = renderToStaticMarkup(h(AceiteDaRevisao, { texto: "Revisei.", marcado: false, aoMudar: nada, jaAceito: "Aceito em 01/12." }));
+  assert.equal(ja, '<p class="text-sm text-muted" data-testid="aceite-ia-ja-aceito">Aceito em 01/12.</p>');
+  const mudou: boolean[] = [];
+  const arvore = AceiteDaRevisao({ texto: "Revisei.", marcado: false, aoMudar: (m: boolean) => mudou.push(m) });
+  (achar(arvore, (e) => typeof e.props?.onClick === "function")[0].props.onClick as () => void)();
+  assert.deepEqual(mudou, [true]);
 });
 
 test("os cliques: cada operação e cada declaração chamam o seu handler", () => {

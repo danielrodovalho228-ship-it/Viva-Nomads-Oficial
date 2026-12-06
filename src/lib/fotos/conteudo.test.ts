@@ -139,6 +139,7 @@ test("E164 — a prévia só mostra foto elegível; a sinalizada pendente fica d
   assert.match(pagina, /const fotosPrevia = fotosDaPrevia\(photos\)\.map\(\(p\) => p\.url\);/);
   assert.match(pagina, /foto=\{fotosPrevia\[0\] \?\? null\}/);
   assert.match(pagina, /photos: fotosPrevia,/);
-  assert.match(pagina, /fotos=\{fotosPrevia\}/);
+  // MUDANÇA DECLARADA (E1328, decisão de 06/12): a Revisão não tem mais cartão com foto — só a prévia lateral (acima).
+  assert.doesNotMatch(pagina, /fotos=\{fotosPrevia\}/);
   assert.doesNotMatch(pagina, /foto=\{photos\[0\]/);
 });

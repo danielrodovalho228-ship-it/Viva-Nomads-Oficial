@@ -22,7 +22,9 @@ test("E112 → E251: o envio do documento mora no 'Antes de publicar' da Revisã
   assert.match(ondeFica, /export function DocumentoDoImovel[\s\S]*<DocumentoVinculo/);
   assert.doesNotMatch(ondeFica.slice(ondeFica.indexOf("export function EtapaOndeFica"), ondeFica.indexOf("export function AtalhosCadastro")), /<DocumentoVinculo/);
   assert.match(pagina, /documentoImovel=\{\s*<DocumentoDoImovel/);
-  assert.match(revisar, /data-testid="revisao-junto">\s*\{p\.documentoImovel\}/);
+  // MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): o documento é item da lista e resolve-se no "Antes de
+  // publicar", depois das declarações, com o aceite (a vista desenha o bloco; quem chama dá as peças).
+  assert.match(revisar, /antes=\{\{ documento: p\.documentoImovel, aceite \}\}/);
   // O aviso solto do documento no topo da Revisão saiu: o estado do documento é a linha da própria seção (sem duplicar).
   assert.doesNotMatch(revisar, /data-testid="revisar-documento"/);
 });

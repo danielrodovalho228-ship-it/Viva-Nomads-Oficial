@@ -128,13 +128,35 @@ test("W-2 nos dados de ensaio: o estado com pendências tem pendências; a revis
   const p = pendenciasDoEnsaio(rascunhoDoEstado("pendencias"));
   assert.ok(totalDePendencias(p) > 0);
   assert.deepEqual(Object.keys(p).map(Number).sort((a, b) => a - b), [2, 5, 9, 10]);
-  assert.match(p[2][0], /^Mais 3 fotos \(mínimo 8\)$/);
+  // MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): a frase vem da função única, com o mínimo da constante.
+  assert.equal(p[2][0], "Mais 3 fotos (mínimo de 8)");
 });
 
 test("W-1 (coordenador, 06/12): a internet e a privacidade contam no que falta do Passo 5, com os rótulos da prontidão real", () => {
   const meio = pendenciasDoEnsaio(rascunhoDoEstado("meio"))[5] ?? [];
-  assert.ok(meio.includes("Velocidade da internet"), "a internet por responder conta");
+  // MUDANÇA DECLARADA (E1328, decisão de 06/12): o rótulo inteiro da prontidão real (com o detalhe dentro).
+  assert.ok(meio.includes("Velocidade da internet (em Mbps, ao lado do padrão mínimo)"), "a internet por responder conta");
   assert.ok(meio.includes("Declaração de privacidade (sem câmeras dentro do imóvel)"), "a privacidade por declarar conta");
   const quase = pendenciasDoEnsaio(rascunhoDoEstado("pendencias"))[5] ?? [];
-  assert.ok(!quase.includes("Velocidade da internet") && !quase.includes("Declaração de privacidade (sem câmeras dentro do imóvel)"), "respondidas, não contam");
+  assert.ok(!quase.some((t) => t.startsWith("Velocidade da internet")) && !quase.includes("Declaração de privacidade (sem câmeras dentro do imóvel)"), "respondidas, não contam");
+});
+
+// E1328 (decisão do coordenador de 06/12): a lista do protótipo É a da função única — por estado, o que
+// pendenciasDoEnsaio devolve é exatamente o que pendenciasParaPublicar devolve dos fatos do ensaio, com o documento e o
+// aceite no Passo 10 enquanto faltam.
+import { fatosDoEnsaio } from "./fixtures.ts";
+import { pendenciasParaPublicar } from "../../anuncio/pendencias-para-publicar.ts";
+import { prontidaoAnuncio } from "../../anuncio/prontidao.ts";
+test("decisão de 06/12: o protótipo desenha o que a função única devolve (documento e aceite incluídos)", () => {
+  for (const e of ESTADOS) {
+    const r = rascunhoDoEstado(e);
+    const real = pendenciasParaPublicar(prontidaoAnuncio(fatosDoEnsaio(r)));
+    assert.deepEqual(pendenciasDoEnsaio(r), Object.fromEntries(real.etapas.filter((x) => x.faltam.length).map((x) => [x.n, x.faltam])), e);
+    assert.equal(totalDePendencias(pendenciasDoEnsaio(r)), real.total, e);
+  }
+  const p10 = pendenciasDoEnsaio(rascunhoDoEstado("pendencias"))[10];
+  assert.ok(p10.includes("Documento do imóvel aprovado (ainda não enviado)"), p10.join(" | "));
+  assert.ok(p10.includes("Aceite do termo da IA"), p10.join(" | "));
+  const r = { ...rascunhoDoEstado("pendencias"), documento: "approved" as const, aceiteIa: true };
+  assert.ok(!(pendenciasDoEnsaio(r)[10] ?? []).some((t) => /^Documento|^Aceite/.test(t)), "resolvidos, saem");
 });

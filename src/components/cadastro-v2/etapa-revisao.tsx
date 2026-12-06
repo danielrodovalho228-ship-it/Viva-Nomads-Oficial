@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { REVISAO } from "@/lib/prototipos/cadastro/textos";
 import { LinhaEscolha } from "./campos";
+import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
 
 export interface GrupoDaRevisao {
   /** O passo (1..10). */
@@ -25,7 +26,8 @@ export interface DeclaracaoDaRevisao {
  * E1328 (etapa D, Passo 10) — a Revisão do protótipo aprovado como vista controlada: o protótipo e o assistente real
  * desenham com ela. A vista não decide os rótulos (o que falta, as operações, as declarações): quem chama dá-os.
  * W-3: "Quem opera o imóvel?" e as declarações nascem por responder. W-1: o que trava a publicação e não é deste
- * desenho (o documento da operação, o do imóvel, o aceite) entra por `juntoOperacao` e `junto`, colado ao bloco;
+ * desenho entra colado ao bloco: o documento da operação por `juntoOperacao`; o documento do imóvel e o aceite no
+ * "Antes de publicar" (`antes`, decisão de 06/12), depois das declarações;
  * os opcionais ficam fora daqui, nos grupos fechados.
  */
 export function RevisaoVista(p: {
@@ -45,7 +47,12 @@ export function RevisaoVista(p: {
   declaracoes: readonly DeclaracaoDaRevisao[];
   /** O que as declarações pedem a mais (no real, a convenção do condomínio, com três respostas). */
   juntoDeclaracoes?: ReactNode;
-  /** O que trava a publicação, depois das declarações. */
+  /**
+   * E1328 (decisão de 06/12): "Antes de publicar", depois das declarações — o documento do imóvel e o aceite do termo
+   * da IA, os dois itens da lista que se resolvem aqui. Quem chama dá as peças (no real, o envio do documento).
+   */
+  antes: { documento: ReactNode; aceite: ReactNode };
+  /** O que vem depois do "Antes de publicar" (no real, os termos e o "Salvar sem publicar" da edição). */
   junto?: ReactNode;
   /** No telemóvel, o motivo do "Publicar anúncio" travado, logo acima do rodapé; null quando nada falta. */
   motivo?: string | null;
@@ -114,6 +121,15 @@ export function RevisaoVista(p: {
         </ul>
         {p.juntoDeclaracoes}
       </fieldset>
+      <section aria-labelledby="antes-titulo" data-testid="v2-revisao-antes">
+        <h2 id="antes-titulo" className="text-lg font-semibold text-ink">
+          {REVISAO.antes}
+        </h2>
+        <div className="mt-3 grid gap-4">
+          {p.antes.documento}
+          {p.antes.aceite}
+        </div>
+      </section>
       {p.junto}
       {/* No telemóvel o rodapé não tem lugar para o motivo ao lado do "Publicar anúncio": fica aqui, logo acima dele. */}
       {p.motivo &&
@@ -127,5 +143,31 @@ export function RevisaoVista(p: {
           </p>
         ))}
     </div>
+  );
+}
+
+/**
+ * E1328 (decisão de 06/12): o aceite do termo da IA no "Antes de publicar" — a mesma peça no protótipo e no real.
+ * W-3: nasce por marcar. Com o termo já aceite (servidor), uma linha no lugar da caixa.
+ */
+export function AceiteDaRevisao(p: { texto: string; marcado: boolean; aoMudar: (marcado: boolean) => void; aviso?: string | null; jaAceito?: string | null }) {
+  return (
+    <>
+      {p.aviso && (
+        <p role="status" className="text-sm font-medium text-ink" data-testid="aceite-ia-aviso">
+          {p.aviso}
+        </p>
+      )}
+      {p.jaAceito ? (
+        <p className="text-sm text-muted" data-testid="aceite-ia-ja-aceito">
+          {p.jaAceito}
+        </p>
+      ) : (
+        // E193: um cartão; continua uma caixa de marcar para o leitor de tela.
+        <div data-testid="aceite-ia">
+          <CartaoEscolha papel="checkbox" on={p.marcado} onClick={() => p.aoMudar(!p.marcado)} rotulo={<span className="font-normal">{p.texto}</span>} />
+        </div>
+      )}
+    </>
   );
 }
