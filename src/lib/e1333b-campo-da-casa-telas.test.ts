@@ -223,3 +223,45 @@ test("K6 (ORDEM-DUET-1988) a K3 sobe aos antepassados até ao contentor do formu
   assert.deepEqual(achar('<form><div className="border-t border-sage-200 ring-sage-200 outline-none shadow-none"><input className="input" placeholder=" " /></div></form>'), [], "traço e cores");
   assert.deepEqual(achar('<form><div className={cn("relative", a < b && "mt-2")}><input className="input" placeholder=" " /></div></form>'), [], "comparação dentro de chaves não abre tag");
 });
+
+test("K7 (ORDEM-DUET-2078/2087) a K3 vê as caixas que fugiram à mordida da Pista 3: H1, H2, H4, H6, H8, H10 e H7b", () => {
+  const achar = (html: string) => caixasAVolta(html, CAMPOS);
+  // A forma do NumInput do simulador: o rótulo, o texto, e a span à volta do número.
+  const num = (span: string, antes = "") =>
+    `${antes}<label className="block"><span className="mb-1 block text-sm">Meses</span>${span}<input type="number" className="input" placeholder=" " /></span></label>`;
+  const caixa = (html: string, nome: string) => assert.equal(achar(html).length, 1, `${nome}: a caixa à volta não foi vista`);
+  const livre = (html: string, nome: string) => assert.deepEqual(achar(html), [], `${nome}: não é caixa`);
+  // H1/H2: largura arbitrária de borda, anel, contorno e sombra.
+  caixa(num('<span className="flex items-center gap-1 rounded-xl border-[1.5px] border-sage-200">'), "H1 border-[1.5px]");
+  caixa(num('<span className="flex items-center gap-1 rounded-xl ring-[2px] ring-sage-200">'), "H2 ring-[2px]");
+  caixa(num('<span className="flex items-center gap-1 outline-[3px]">'), "outline-[3px]");
+  caixa(num('<span className="flex items-center gap-1 shadow-[0_1px_2px_rgba(0,0,0,.2)]">'), "shadow-[…]");
+  livre(num('<span className="flex items-center gap-1 border-[0px] ring-[0] shadow-[none]">'), "largura 0 e sombra none");
+  // H4: borda nos quatro lados, por eixo ou lado a lado. Um traço solto continua a passar.
+  caixa(num('<span className="flex items-center gap-1 rounded-xl border-x border-y border-sage-200">'), "H4 border-x border-y");
+  caixa(num('<span className="flex items-center border-l border-r border-t-2 border-b">'), "os quatro lados");
+  livre(num('<span className="flex items-center border-t border-sage-200">'), "traço de cima");
+  livre(num('<span className="flex items-center border-x border-sage-200">'), "só os lados");
+  // H6: a classe numa constante do mesmo ficheiro.
+  caixa(num("<span className={MOLDURA}>", 'const MOLDURA = "flex items-center gap-1 rounded-xl border border-sage-200";\n'), "H6 constante");
+  caixa(num('<span className={cn(BASE, "x")}>', 'const BASE = "rounded-xl ring-1";\n'), "constante dentro de cn()");
+  livre(num("<span className={LINHA}>", 'const LINHA = "flex items-center gap-1";\n'), "constante sem caixa");
+  // H8: fundo com cantos (o campo dentro de um cartão pintado).
+  caixa(num('<span className="flex items-center gap-1 rounded-xl bg-sage-100 p-2">'), "H8 fundo com cantos");
+  livre(num('<span className="flex items-center gap-1 rounded-xl bg-transparent">'), "fundo transparente");
+  livre(num('<span className="flex items-center gap-1 bg-sage-100">'), "fundo sem cantos (faixa)");
+  // H10: estilo em linha com borda, contorno ou sombra.
+  caixa(num('<span className="flex items-center gap-1" style={{ border: "1px solid #cbd5c0", borderRadius: 12 }}>'), "H10 style border");
+  caixa(num('<span className="flex" style={{ boxShadow: "0 0 0 1px #000" }}>'), "style boxShadow");
+  caixa(num('<span className="flex" style={{ outline: "2px solid red" }}>'), "style outline");
+  livre(num('<span className="flex" style={{ gap: 4, borderRadius: 12 }}>'), "style sem borda (só o canto)");
+  livre(num('<span className="flex" style={{ border: "none", boxShadow: "none" }}>'), "style border none");
+  // H7b: a moldura desenhada por um irmão absoluto por cima do campo, dentro de um antepassado dele.
+  caixa(num('<span className="relative flex items-center gap-1"><span className="pointer-events-none absolute inset-0 rounded-xl border-2 border-line" />'), "H7b irmão absoluto");
+  caixa(
+    '<label className="block"><div className="relative"><div className="absolute -inset-1"><i className="block h-full ring-2" /></div><span><input className="input" placeholder=" " /></span></div></label>',
+    "primo absoluto (a moldura dentro do sobreposto)",
+  );
+  livre(num('<span className="relative flex items-center gap-1"><span className="absolute right-2 top-2 text-xs">un.</span>'), "irmão absoluto sem moldura (rótulo)");
+  livre(num('<span className="relative flex items-center gap-1"><span className="absolute inset-0 bg-white/0" />'), "sobreposto sem moldura");
+});
