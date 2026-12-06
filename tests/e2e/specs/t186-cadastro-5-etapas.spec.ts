@@ -39,7 +39,7 @@ function matriculaLab(): Buffer {
 async function esperarSalvo(page: Page) {
   await page.waitForTimeout(2_500);
   await expect(page.getByText("Salvando…")).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.getByText(/Salvo/).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
 }
 
 /** Sem rolagem lateral, medida depois da animação de entrada da etapa; se sobrar, diz qual elemento passa da tela. */

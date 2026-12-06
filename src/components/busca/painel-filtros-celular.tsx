@@ -266,7 +266,7 @@ function ChipFaceta({
   children: React.ReactNode;
 }) {
   return (
-    <Chip ativo={ativo} disabled={f.desabilitado} onClick={onClick} title={title} data-testid={testId} data-n={f.n} className="disabled:cursor-not-allowed disabled:opacity-50">
+    <Chip ativo={ativo} disabled={f.desabilitado} onClick={onClick} title={title} data-testid={testId} data-n={f.n} className="alvo-toque disabled:cursor-not-allowed disabled:opacity-50">
       {/* O nome acessível continua sendo o rótulo; o total ao vivo é anunciado pelo status do rodapé. */}
       {children} <span aria-hidden="true" className="tabular-nums opacity-70" data-testid={`${testId}-n`}>· {f.n}</span>
     </Chip>

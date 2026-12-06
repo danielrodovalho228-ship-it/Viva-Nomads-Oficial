@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /*
-  E1271 PR 3 (peça 2) — a agenda das rotinas no ambiente de testes (ESPEC-E1271 v2, P3.5, D6). As 17 rotinas do
-  vercel.json, chamadas no site de testes pelo rotinas-teste.yml com TESTE_CRON_SECRET, a horas parecidas com as de
-  produção mas em minutos fora dos picos (nunca :00 nem :30). À mão: a rotina e um `agora` (ISO) — as seis rotinas que
+  E1271 PR 3 (peça 2) — a agenda das rotinas no ambiente de testes (ESPEC-E1271 v2, P3.5, D6). As rotinas do
+  vercel.json (16 das 17: a vigia da suíte só corre em produção, ORDEM-2054), chamadas no site de testes pelo rotinas-teste.yml com TESTE_CRON_SECRET, a horas parecidas com as de
+  produção mas em minutos fora dos picos (nunca :00 nem :30). À mão: a rotina e um `agora` (ISO) — as cinco rotinas que
   não lêem `?agora=` só correm na hora real, e o `agora` para elas é recusado, nomeando-as.
 
   Uso: TESTE_CRON_SECRET=… [TESTE_VERCEL_BYPASS=…] [AGENDA="<cron do evento>"] [ROTINA=…] [AGORA=…] node scripts/teste/rotinas.mjs
@@ -29,16 +29,22 @@ export const AGENDA_TESTE = {
   "contratos-sem-taxa": "21 * * * *",
   "assinatura-entrada": "36 * * * *",
   "devolucao-caucao": "49 * * * *",
-  "vigia-suite": "34 7,15,23 * * *",
 };
 
-/** As seis rotinas que não lêem `?agora=` (só correm na hora real). */
-export const SEM_AGORA = ["atendimento", "automacoes", "avisos-daniel", "checkin-lembretes", "resumo-pedidos", "vigia-suite"];
+/**
+ * ORDEM-DUET-2054: as rotinas do vercel.json que NÃO correm no ambiente de testes. A vigia da suíte só faz sentido em
+ * produção (lá vive o GITHUB_WATCHDOG_TOKEN); no ambiente de testes falhava sempre por falta dele.
+ */
+export const FORA_DA_AGENDA_TESTE = ["vigia-suite"];
+
+/** As cinco rotinas da agenda que não lêem `?agora=` (só correm na hora real). */
+export const SEM_AGORA = ["atendimento", "automacoes", "avisos-daniel", "checkin-lembretes", "resumo-pedidos"];
 
 /** As recusas de um disparo (vazio = pode chamar). */
 export function validarDisparo({ rotina, agora }) {
   const erros = [];
-  if (!(rotina in AGENDA_TESTE)) erros.push(`a rotina "${rotina}" não existe no vercel.json`);
+  if (FORA_DA_AGENDA_TESTE.includes(rotina)) erros.push(`a rotina ${rotina} só corre em produção, não no ambiente de testes`);
+  else if (!(rotina in AGENDA_TESTE)) erros.push(`a rotina "${rotina}" não existe no vercel.json`);
   if (agora) {
     if (!Number.isFinite(Date.parse(agora))) erros.push(`o agora "${agora}" não é uma data ISO`);
     if (SEM_AGORA.includes(rotina)) erros.push(`a rotina ${rotina} não lê ?agora= e só corre na hora real: tire o agora`);

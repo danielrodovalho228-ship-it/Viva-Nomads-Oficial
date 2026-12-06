@@ -1,8 +1,4 @@
-"use client";
-
-import { useState } from "react";
 import { Award } from "lucide-react";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { NIVEIS, ROTULO_NIVEL } from "@/config/niveis";
 import { CRITERIO_NIVEL, textoDiferenciais, textoExtras, textoRuido, tituloNivel } from "@/lib/niveis/exibicao";
 import type { NivelNaFicha } from "@/lib/data/exibicao-59";
@@ -13,7 +9,6 @@ import type { NivelNaFicha } from "@/lib/data/exibicao-59";
  * abaixo do Essencial), o bloco não aparece. Nível é fato, não selo.
  */
 export function NivelImovel({ dados, comodidades = [] }: { dados: NivelNaFicha | null | undefined; comodidades?: readonly string[] }) {
-  const [aberto, setAberto] = useState(false);
   const titulo = tituloNivel(dados?.nivel, dados?.vistoriado);
   if (!dados || !titulo || dados.nivel === "em_adequacao") return null;
   const diferenciais = textoDiferenciais(dados.diferenciais);
@@ -55,30 +50,24 @@ export function NivelImovel({ dados, comodidades = [] }: { dados: NivelNaFicha |
           )}
         </dl>
       )}
-      <button
-        type="button"
-        onClick={() => setAberto(true)}
-        className="mt-3 ml-8 text-sm font-semibold text-forest underline underline-offset-2"
-        data-testid="nivel-como-funciona"
-      >
-        Como funcionam os níveis
-      </button>
-      <BottomSheet open={aberto} onClose={() => setAberto(false)} title="Como funcionam os níveis" testId="nivel-folha">
-        <ul className="space-y-4">
+      {/* E1351: "Como funcionam os níveis" aberto na página, sem folha (regra H15). */}
+      <div className="mt-4 ml-8" data-testid="nivel-como-funciona">
+        <h3 className="text-sm font-semibold text-ink">Como funcionam os níveis</h3>
+        <ul className="mt-2 divide-y divide-line">
           {NIVEIS.map((n) => (
-            <li key={n} className="text-sm" data-testid={`nivel-folha-${n}`}>
+            <li key={n} className="py-2 text-sm" data-testid={`nivel-como-funciona-${n}`}>
               <span className="block font-semibold text-ink">{ROTULO_NIVEL[n]}</span>
               <span className="block text-muted">{CRITERIO_NIVEL[n]}</span>
             </li>
           ))}
         </ul>
-        <ul className="mt-4 list-disc space-y-1 pl-4 text-sm text-muted">
+        <ul className="mt-2 list-disc space-y-1 pl-4 text-sm text-muted">
           <li>O nível é o da área mais fraca do imóvel: sono, clima, banho, cozinha, sala, trabalho, internet, lavanderia e ruído.</li>
           <li>Áreas acima do nível aparecem como “Acima do nível”.</li>
           <li>O morador confere os itens na entrada. Item que não confere tira o nível até o proprietário corrigir.</li>
           <li>O nível não muda a ordem da busca.</li>
         </ul>
-      </BottomSheet>
+      </div>
     </section>
   );
 }

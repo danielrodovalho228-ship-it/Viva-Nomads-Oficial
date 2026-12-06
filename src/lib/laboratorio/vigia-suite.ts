@@ -4,8 +4,12 @@
   arrancou na main (agendada ou manual, desde ANTECEDENCIA_MIN antes do slot). Se não arrancou, despacha o workflow na
   main. Mais de 2 h depois do slot já não despacha: a corrida deixaria de contar para a noite (regra do ≤2 h).
   O laboratório só usa o banco local do runner e integrações simuladas: o despacho nunca toca a produção.
-  Teste: src/lib/laboratorio/vigia-suite.test.ts
+  ORDEM-DUET-2055: a validade do token é configuração (src/config/vigia-suite.ts, ou GITHUB_WATCHDOG_TOKEN_VALIDADE na
+  Vercel, que vence o ficheiro); diasAteValidade conta os dias no calendário de Brasília.
+  Teste: src/lib/laboratorio/vigia-suite.test.ts e vigia-alerta.call.test.ts
 */
+import { hojeEmBrasilia } from "../datas-brasilia.ts";
+import { AVISO_VALIDADE_DIAS, VALIDADE_TOKEN_VIGIA } from "../../config/vigia-suite.ts";
 
 /** Os slots do cron do laboratorio.yml, em UTC (o teste prende os dois). */
 export const SLOTS_UTC = [
@@ -58,6 +62,20 @@ export type ResultadoVigia = {
   estadoDespacho?: number;
 };
 
+/** A leitura das corridas falhou; `estado` é o HTTP do GitHub (401/403 = a chave recusada, ORDEM-DUET-2056). */
+export class ErroLeituraVigia extends Error {
+  readonly estado: number;
+  constructor(estado: number) {
+    super(`a leitura das corridas falhou: HTTP ${estado}`);
+    this.estado = estado;
+  }
+}
+
+/** O GitHub recusou a chave (revogada, expirada ou sem permissão): 401 ou 403. */
+export function chaveRecusada(estado: number | undefined): boolean {
+  return estado === 401 || estado === 403;
+}
+
 /** Lê as corridas do slot com o token e, se faltar a do slot, despacha (salvo `verificar`, que só lê). */
 export async function rodarVigia(o: { token: string; agora: Date; fetch?: typeof fetch; verificar?: boolean }): Promise<ResultadoVigia> {
   const f = o.fetch ?? fetch;
@@ -71,7 +89,7 @@ export async function rodarVigia(o: { token: string; agora: Date; fetch?: typeof
   const desde = new Date(slot.getTime() - ANTECEDENCIA_MIN * MIN).toISOString().replace(/\.\d{3}Z$/, "Z");
   const base = `https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}`;
   const r = await f(`${base}/runs?branch=main&per_page=30&created=${encodeURIComponent(`>=${desde}`)}`, { headers: cabecalhos, cache: "no-store" });
-  if (!r.ok) throw new Error(`a leitura das corridas falhou: HTTP ${r.status}`);
+  if (!r.ok) throw new ErroLeituraVigia(r.status);
   const corpo = (await r.json()) as { total_count?: number; workflow_runs?: CorridaGithub[] };
   const corridas = corpo.workflow_runs ?? [];
   const d = decidirVigia(o.agora, corridas);
@@ -81,4 +99,24 @@ export async function rodarVigia(o: { token: string; agora: Date; fetch?: typeof
   resultado.estadoDespacho = p.status;
   resultado.despachada = p.status === 204;
   return resultado;
+}
+
+/** A validade configurada do token (AAAA-MM-DD): a da Vercel (GITHUB_WATCHDOG_TOKEN_VALIDADE) vence a do ficheiro. */
+export function validadeDoToken(env: Record<string, string | undefined> = process.env): string {
+  return env.GITHUB_WATCHDOG_TOKEN_VALIDADE?.trim() || VALIDADE_TOKEN_VIGIA;
+}
+
+/** Quantos dias de Brasília faltam até a validade (0 = expira hoje; negativo = já expirou). Data mal escrita → null. */
+export function diasAteValidade(validade: string, agora: Date): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(validade);
+  if (!m) return null;
+  const alvo = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  if (new Date(alvo).toISOString().slice(0, 10) !== validade) return null;
+  const [a, b, c] = hojeEmBrasilia(agora).split("-").map(Number);
+  return Math.round((alvo - Date.UTC(a, b - 1, c)) / 86_400_000);
+}
+
+/** O aviso sai quando faltam AVISO_VALIDADE_DIAS ou menos (e continua depois de expirado, até a renovação). */
+export function avisarValidade(dias: number | null): boolean {
+  return dias !== null && dias <= AVISO_VALIDADE_DIAS;
 }

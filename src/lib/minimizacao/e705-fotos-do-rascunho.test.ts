@@ -28,6 +28,8 @@ test("deleteProperty junta as fotos do draft_data às de property_photos e usa a
   const srv = readFileSync("src/lib/data/excluir-rascunho-servidor.ts", "utf8");
   assert.match(srv, /rpc\("property_private_details", \{ prop_id: id \}\)/);
   assert.match(srv, /urlsDeFotosDoRascunho\(linhaPrivada\?\.draft_data\)/);
-  const m = readFileSync("src/lib/minimizacao/fotos-anuncio.ts", "utf8");
+  // ORDEM-1997 (asserção alterada): a guarda mudou-se para remover-fotos.ts (módulo sem "server-only", testável
+  // com um admin falso); fotos-anuncio.ts reexporta. Lê-se os dois.
+  const m = readFileSync("src/lib/minimizacao/fotos-anuncio.ts", "utf8") + readFileSync("src/lib/minimizacao/remover-fotos.ts", "utf8");
   assert.match(m, /contains\("draft_data", \{ photos: \[\{ url \}\] \}\)/, "a guarda do E308 segue conferindo o draft_data de outros anúncios");
 });

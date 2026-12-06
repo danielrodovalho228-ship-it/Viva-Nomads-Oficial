@@ -41,6 +41,7 @@ test("E1048 — a contagem aceita incluir os anúncios de teste e passa isso ao 
 });
 
 test("E1048 — o perfil do cartão lê is_teste do dono e, só para conta de teste, conta com os de teste", () => {
-  assert.match(perfil, /select\("full_name, is_teste"\)/);
+  // Asserções alteradas (E1349): o select ganhou apagada_em (a conta apagada some do cartão); is_teste continua lido.
+  assert.match(perfil, /select\("full_name, is_teste(?:, apagada_em)?"\)/);
   assert.match(perfil, /cartaoContaAnunciosDeTeste\(perfil\.data[^)]*\)\s*\?\s*await contarImoveisPublicosDoDono\(donoId, \{ incluirTeste: true \}\)\s*:\s*await contarImoveisPublicosDoDono\(donoId\)/);
 });

@@ -23,7 +23,10 @@ test("E208: sair da Qualificação fecha a faixa do rascunho antigo; o fluxo mos
     const corpo = q.slice(q.indexOf(h), q.indexOf("}}", q.indexOf(h)));
     assert.match(corpo, /setDraftBannerDismissed\(true\)/, h);
   }
-  assert.match(pagina, /saveStatus === "idle" \? \(\s*"Anúncio novo"/);
+  // E1328 (etapa C), mudança declarada: o estado do salvamento mora no rodapé da moldura nova ("Guardado há 2 s",
+  // "Salvando…" ou a falha); o anúncio ainda vazio não diz nada (as capturas aprovadas no estado vazio não têm texto).
+  assert.match(pagina, /const textoDoSalvamento =\s*saveStatus === "saved" && salvoEmMs != null \?/);
+  assert.match(pagina, /guardado=\{textoDoSalvamento\}/);
 });
 
 test("E180 (uso real, 28/10): a cópia local do rascunho nunca se aplica sozinha num anúncio novo", () => {
