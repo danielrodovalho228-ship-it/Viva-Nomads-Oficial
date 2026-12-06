@@ -96,3 +96,124 @@ test("A2 — sem conseguir ler as colunas, o rascunho parcial não abre (motivo 
   const bloco = abertura.slice(abertura.indexOf("rascunhoParcial(d)"));
   assert.match(bloco, /if \(!gravado\) \{\s*setFechado\(\{ id: draftParam, motivo: "indisponivel" \}\);\s*return;/);
 });
+
+/* ── Delta família K (ORDEM-DUET-2009 §4, retomada pela ORDEM-DUET-2078): os fugitivos da mordida da Pista 3. ── */
+
+/** Colunas com TODOS os campos do mapa preenchidos, cada um com um valor distinto. */
+const TODAS: ColunasGravadas = {
+  title: "Título da coluna",
+  propertyType: "casa",
+  description: "Descrição da coluna",
+  bedrooms: 3,
+  bathrooms: 2,
+  areaM2: 87,
+  parkingSpots: 1,
+  maxGuests: 4,
+  minPeriodDays: 30,
+  maxPeriodDays: 180,
+  availableFrom: "2026-02-01T12:00:00Z",
+  availableUntil: "2026-08-31T23:59:00Z",
+  monthlyPrice: 3100,
+  airbnbMonthlyPrice: 4200,
+  condoFee: 450,
+  neighborhood: "Martins",
+  city: "Uberlândia",
+  videoUrl: "https://video/x.mp4",
+  internetMbps: 300,
+  photos: ["https://x/1.jpg", "https://x/2.jpg"],
+};
+
+/** Chave do draft_data → o valor esperado a partir de TODAS (a coluna certa, com a conversão da edição). */
+const ESPERADO: Record<string, unknown> = {
+  title: "Título da coluna",
+  propertyType: "casa",
+  description: "Descrição da coluna",
+  bedrooms: "3",
+  bathrooms: "2",
+  areaM2: "87",
+  parkingSpots: "1",
+  maxGuests: "4",
+  minPeriod: "30",
+  maxPeriod: "180",
+  availableFrom: "2026-02-01",
+  availableUntil: "2026-08-31",
+  monthlyPrice: "3100",
+  airbnbMensal: "4200",
+  condoFee: "450",
+  neighborhood: "Martins",
+  city: "Uberlândia",
+  videoUrl: "https://video/x.mp4",
+  internetMbps: "300",
+  photos: [
+    { id: "col-0", url: "https://x/1.jpg", name: "", path: null, demo: false },
+    { id: "col-1", url: "https://x/2.jpg", name: "", path: null, demo: false },
+  ],
+};
+
+test("K-mapa (K1, K3–K9, K11–K13) — as chaves do mapa são exatamente estas, na ordem", () => {
+  assert.deepEqual([...CHAVES_DAS_COLUNAS], Object.keys(ESPERADO));
+});
+
+test("K-mapa — draft_data vazio: cada chave vem da SUA coluna, com a conversão certa (uma asserção por chave)", () => {
+  const r = rascunhoComColunas({}, TODAS);
+  for (const [k, v] of Object.entries(ESPERADO)) assert.deepEqual(r[k], v, `chave ${k}`);
+  assert.deepEqual(Object.keys(r).sort(), Object.keys(ESPERADO).sort(), "nenhuma chave a mais");
+});
+
+test("K-mapa — cada chave sozinha: só ela falta no draft_data, só ela é preenchida, e com o valor da sua coluna", () => {
+  for (const k of Object.keys(ESPERADO)) {
+    const cheio = Object.fromEntries(Object.keys(ESPERADO).filter((x) => x !== k).map((x) => [x, `draft-${x}`]));
+    const r = rascunhoComColunas(cheio, TODAS);
+    assert.deepEqual(r[k], ESPERADO[k], `chave ${k}`);
+    for (const x of Object.keys(cheio)) assert.equal(r[x], `draft-${x}`, `${k}: a chave ${x} do draft_data venceu`);
+    assert.equal(rascunhoParcial(cheio), true, `${k}: faltar só ela já é parcial`);
+  }
+});
+
+test("K-mapa — colunas numéricas zeradas, negativas ou não finitas não inventam valor (cada uma)", () => {
+  const NUM: [keyof ColunasGravadas, string][] = [
+    ["bedrooms", "bedrooms"], ["bathrooms", "bathrooms"], ["areaM2", "areaM2"], ["parkingSpots", "parkingSpots"],
+    ["maxGuests", "maxGuests"], ["minPeriodDays", "minPeriod"], ["maxPeriodDays", "maxPeriod"], ["monthlyPrice", "monthlyPrice"],
+    ["airbnbMonthlyPrice", "airbnbMensal"], ["condoFee", "condoFee"], ["internetMbps", "internetMbps"],
+  ];
+  for (const [col, k] of NUM) for (const v of [0, -5, Number.NaN, Number.POSITIVE_INFINITY, null]) {
+    const r = rascunhoComColunas({}, { ...TODAS, [col]: v });
+    assert.equal(k in r, false, `${col}=${v} → ${k} não entra`);
+  }
+});
+
+test("K17/K18 — espaço em branco conta como vazio: no draft_data é falta; na coluna não preenche", () => {
+  for (const k of ["title", "propertyType", "description", "neighborhood", "city", "videoUrl"]) {
+    const r = rascunhoComColunas({ [k]: "   \n\t" }, TODAS);
+    assert.equal(r[k], ESPERADO[k], `${k}: só espaços no draft_data → vem da coluna`);
+    assert.equal(rascunhoParcial({ ...Object.fromEntries(Object.keys(ESPERADO).map((x) => [x, "v"])), [k]: "   " }), true, `${k}: só espaços é parcial`);
+  }
+  const TEXTO: [keyof ColunasGravadas, string][] = [
+    ["title", "title"], ["propertyType", "propertyType"], ["description", "description"], ["neighborhood", "neighborhood"],
+    ["city", "city"], ["videoUrl", "videoUrl"], ["availableFrom", "availableFrom"], ["availableUntil", "availableUntil"],
+  ];
+  for (const [col, k] of TEXTO) {
+    const r = rascunhoComColunas({}, { ...TODAS, [col]: "   " });
+    assert.equal(k in r, false, `coluna ${col} só com espaços → ${k} não entra`);
+  }
+});
+
+test("K24 — draft_data em forma de lista não é um rascunho parcial (nem vazia, nem com itens)", () => {
+  assert.equal(rascunhoParcial([]), false);
+  assert.equal(rascunhoParcial([{ title: "T" }]), false);
+  assert.equal(rascunhoParcial("texto"), false);
+  assert.equal(rascunhoParcial(42), false);
+  assert.equal(rascunhoParcial(undefined), false);
+});
+
+test("K25–K27 — forma das fotos vindas das colunas: id col-N pela posição, name vazio, path nulo, demo falso; só URLs de texto não vazias", () => {
+  const r = rascunhoComColunas({}, { ...TODAS, photos: ["https://x/a.jpg", "", null as unknown as string, 7 as unknown as string, "https://x/b.jpg"] });
+  assert.deepEqual(r.photos, [
+    { id: "col-0", url: "https://x/a.jpg", name: "", path: null, demo: false },
+    { id: "col-1", url: "https://x/b.jpg", name: "", path: null, demo: false },
+  ]);
+  for (const vazias of [[], ["", ""], null]) {
+    const s = rascunhoComColunas({}, { ...TODAS, photos: vazias as string[] | null });
+    assert.equal("photos" in s, false, JSON.stringify(vazias));
+  }
+});
