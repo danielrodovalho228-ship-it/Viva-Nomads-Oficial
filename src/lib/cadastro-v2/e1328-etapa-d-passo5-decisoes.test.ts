@@ -12,7 +12,7 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { fichaVazia } from "../ficha-dentro/ficha-dentro.ts";
 import { parteDaFichaRecusada, porMarcar } from "./comodidades.ts";
@@ -226,6 +226,82 @@ test("3b: o caminho da etiqueta é o mesmo da simulação acima — nasce da qua
   assert.match(cli, /"vivanomads-qualification",\s*JSON\.stringify\(\{ eligible, score, baseBadge, tHome, tWork, tCondo \}\)/);
   assert.match(ler("src/lib/data/actions.ts"), /tag_home_office: tagHomeOffice\(quality\),/);
   assert.match(ler("src/lib/qualification.ts"), /return q\.hasHomeOffice && q\.hasDesk && q\.hasChair && internetWorksForRemote\(q\.internetTier\);/);
+});
+
+// E4 e E6 (re-mordida da Pista 3 na e009c66): os regexes acima procuram a etiqueta escrita como propriedade; uma
+// atribuição nova (tirar a etiqueta dos itens, no cliente ao publicar ou no servidor ao criar o anúncio) passava.
+// Cura: LISTA FECHADA de linhas. Cada linha que nomeia a etiqueta, nos caminhos do cadastro e no servidor, é uma
+// destas, literal; uma linha a mais, a menos ou mudada falha.
+/** As linhas (sem comentários, aparadas) que nomeiam a etiqueta num conjunto de pastas, como "ficheiro: linha". */
+function linhasDaEtiqueta(pastas: string[], padrao: RegExp): string[] {
+  const out: string[] = [];
+  for (const pasta of pastas) {
+    for (const rel of readdirSync(RAIZ + pasta, { recursive: true }) as string[]) {
+      const f = `${pasta}/${rel}`;
+      if (!/\.tsx?$/.test(f) || /\.test\.|render-harness/.test(f)) continue;
+      for (const l of ler(f).split("\n")) if (padrao.test(l)) out.push(`${f}: ${l.trim()}`);
+    }
+  }
+  return out.sort();
+}
+
+test("E4: no cliente, ao publicar, a etiqueta só tem as duas escritas que vêm da qualificação (lista fechada)", () => {
+  const linhas = linhasDaEtiqueta(
+    ["src/app/(dashboard)/dashboard/imoveis", "src/app/(dashboard)/qualificar", "src/components/cadastro-v2", "src/lib/cadastro-v2"],
+    /tagHomeOffice|tHome/,
+  );
+  const N = "src/app/(dashboard)/dashboard/imoveis/novo";
+  const Q = "src/app/(dashboard)/qualificar/qualificar-client.tsx";
+  assert.deepEqual(
+    linhas,
+    [
+      // As DUAS escritas ao publicar (rascunho e envio), ambas lidas da qualificação.
+      `${N}/page.tsx: tagHomeOffice: qual.tHome,`,
+      `${N}/page.tsx: tagHomeOffice: q.tHome,`,
+      // De onde vêm: o estado e o sessionStorage da qualificação.
+      `${N}/page.tsx: const [qual, setQual] = useState({ baseBadge: false, tHome: false, tWork: false });`,
+      `${N}/page.tsx: let q = { score: 0, tHome: false, tWork: false, tCondo: false };`,
+      `${N}/page.tsx: setQual({ baseBadge: !!q.baseBadge, tHome: !!q.tHome, tWork: !!q.tWork });`,
+      `${N}/page.tsx: setQual({ baseBadge: !!q.baseBadge, tHome: !!q.tHome, tWork: !!q.tWork });`,
+      `${N}/page.tsx: qualTHome: qual.tHome,`,
+      `${N}/painel-qualificacao.tsx: onSalva: (r: { elegivel: boolean; selo: boolean; tHome: boolean; tWork: boolean }) => void;`,
+      // A edição do publicado devolve a etiqueta que já está gravada.
+      "src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx: tagHomeOffice: property.tagHomeOffice,",
+      // A qualificação, a única que calcula a etiqueta.
+      `${Q}: tagHomeOffice,`,
+      `${Q}: onSalva?: (r: { elegivel: boolean; selo: boolean; tHome: boolean; tWork: boolean }) => void;`,
+      `${Q}: const tHome = tagHomeOffice(quality);`,
+      `${Q}: JSON.stringify({ eligible, score, baseBadge, tHome, tWork, tCondo })`,
+      `${Q}: onSalva?.({ elegivel: eligible, selo: baseBadge, tHome, tWork });`,
+      `${Q}: earned={tHome}`,
+    ].sort(),
+  );
+});
+
+test("E6: no servidor, as linhas que gravam a etiqueta são exatamente as três de hoje (lista fechada)", () => {
+  const linhas = linhasDaEtiqueta(["src/lib", "src/app"], /tag_home_office/);
+  assert.deepEqual(
+    linhas,
+    [
+      // As TRÊS escritas: a qualificação (saveQualification), criar o anúncio ao publicar e atualizá-lo.
+      "src/lib/data/actions.ts: tag_home_office: tagHomeOffice(quality),",
+      "src/lib/data/actions.ts: tag_home_office: input.tagHomeOffice ?? false,",
+      "src/lib/data/actions.ts: tag_home_office: input.tagHomeOffice ?? false,",
+      // Só leituras daqui para baixo.
+      'src/lib/data/properties.ts: "ready_to_live_score, tag_home_office, tag_work_located, tag_condo_approved, " +',
+      "src/lib/data/properties.ts: tag_home_office: boolean | null;",
+      "src/lib/data/properties.ts: tagHomeOffice: row.tag_home_office ?? false,",
+      'src/lib/data/ranking.ts: admin.from("properties").select("id, tag_home_office").in("id", ids),',
+      "src/lib/data/ranking.ts: for (const t of (tags ?? []) as { id: string; tag_home_office: boolean | null }[]) {",
+      'src/lib/data/ranking.ts: homeOffice: t.tag_home_office ? (dono && boaParaVideochamada(rodada(dono)) ? "medido" : "informado") : null,',
+    ].sort(),
+  );
+  // E o que o servidor grava ao criar e ao atualizar é o que o cliente mandou (input.tagHomeOffice), sem mais nada:
+  // as linhas de input.tagHomeOffice em actions.ts são as duas escritas e o campo do tipo.
+  assert.deepEqual(
+    ler("src/lib/data/actions.ts").split("\n").filter((l) => /tagHomeOffice/.test(l)).map((l) => l.trim()),
+    ["tagHomeOffice,", "tag_home_office: tagHomeOffice(quality),", "tagHomeOffice?: boolean;", "tag_home_office: input.tagHomeOffice ?? false,", "tag_home_office: input.tagHomeOffice ?? false,"],
+  );
 });
 
 // ── 4. A internet: o número declarado resolve; a medição é prova opcional ───────────────────────────────────────────
