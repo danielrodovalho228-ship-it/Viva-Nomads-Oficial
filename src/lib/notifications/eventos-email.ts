@@ -58,6 +58,9 @@ export type NotificationEvent =
   | "alerta_email_falhou" // o envio de e-mail falhou (Resend) → admins
   | "alerta_codigo_comprimento" // E1287: o código de acesso saiu com o comprimento errado → admins
   | "alerta_ocupacao_busca" // E1298: a leitura da ocupação da busca falhou → admins (só push + central)
+  | "alerta_vitrine_teste" // ORDEM-2045: a leitura das contas de teste falhou; a vitrine fica só com os exemplos → admins (só push + central)
+  | "alerta_vigia_sem_chave" // ORDEM-2054: a vigia da suíte falhou em produção sem o GITHUB_WATCHDOG_TOKEN → admins (só push + central)
+  | "alerta_vigia_validade" // ORDEM-2055: o GITHUB_WATCHDOG_TOKEN está perto de expirar → admins (só push + central)
   | "manutencao_nova" // inquilino abriu manutenção → proprietário
   | "manutencao_atrasada" // prazo da manutenção vencido → proprietário
   | "manutencao_atualizada" // status da ordem mudou → a outra parte
@@ -241,6 +244,11 @@ export const TEMPLATES: Record<NotificationEvent, { subject: string; body: (n?: 
   alerta_codigo_comprimento: { subject: "O envio do código de acesso falhou", body: () => "O código de acesso saiu com um tamanho diferente do da tela. O envio do código pelo atendimento está parado. Confira o tamanho do código no Auth.", cta: "Abrir o admin", path: "/admin" },
   // PROPOSTA DE TEXTO (E1298)
   alerta_ocupacao_busca: { subject: "A busca não conseguiu conferir as datas ocupadas", body: () => "A leitura dos bloqueios e contratos da busca falhou. A busca está mostrando os imóveis sem tirar os ocupados, com um aviso para quem busca. Confira a leitura no banco.", cta: "Abrir o admin", path: "/admin" },
+  alerta_vitrine_teste: { subject: "A vitrine não conseguiu conferir as contas de teste", body: () => "A leitura das contas de teste falhou. A busca e a página inicial estão mostrando só os anúncios de exemplo até a leitura voltar. Confira a chave de serviço do banco.", cta: "Abrir o admin", path: "/admin" },
+  // PROPOSTA DE TEXTO (ORDEM-2054)
+  alerta_vigia_sem_chave: { subject: "A vigia do laboratório está sem a chave do GitHub", body: () => "A vigia da suíte do laboratório não correu: falta o GITHUB_WATCHDOG_TOKEN na Vercel (produção). Sem ele, uma corrida perdida do laboratório não é relançada. Confira a variável na Vercel.", cta: "Abrir o admin", path: "/admin" },
+  // PROPOSTA DE TEXTO (ORDEM-2055); o aviso leva a data e os dias que faltam (textoValidadeDaVigia).
+  alerta_vigia_validade: { subject: "A chave do GitHub da vigia está para expirar", body: () => "A chave do GitHub da vigia do laboratório (GITHUB_WATCHDOG_TOKEN) está perto de expirar. Renove o token no GitHub, troque-o na Vercel e atualize a validade (GITHUB_WATCHDOG_TOKEN_VALIDADE).", cta: "Abrir o admin", path: "/admin" },
   chamado_equipe: { subject: "Atendimento: chamado precisa da equipe", body: () => "Um chamado na Central de Ajuda precisa da equipe.", cta: "Abrir no atendimento", path: "/admin/atendimento" },
   manutencao_nova: { subject: "Pedido de manutenção no seu imóvel", body: (n) => `Olá${n ? " " + n : ""}, o inquilino abriu um pedido de manutenção no seu imóvel. Responda pela plataforma dentro do prazo.`, cta: "Responder pedido", path: "/dashboard/solicitacoes" },
   manutencao_atrasada: { subject: "Manutenção sem resposta: prazo vencido", body: (n) => `Olá${n ? " " + n : ""}, o pedido de manutenção do seu inquilino passou do prazo sem resposta. Responda pela plataforma.`, cta: "Responder agora", path: "/dashboard/solicitacoes" },

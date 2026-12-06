@@ -31,7 +31,7 @@ export function IndicarProfissional({ categoria }: { categoria: string }) {
     }
   }
   return (
-    <Button type="button" variant="secondary" size="sm" className="mt-3" onClick={() => void indicar()} data-testid="indicar-profissional" data-href={caminhoIndicacao(categoria)}>
+    <Button type="button" variant="secondary" size="sm" className="alvo-toque mt-3" onClick={() => void indicar()} data-testid="indicar-profissional" data-href={caminhoIndicacao(categoria)}>
       {copiado ? <Check className="h-4 w-4" aria-hidden /> : <Share2 className="h-4 w-4" aria-hidden />}
       {copiado ? "Link copiado" : "Enviar o link para indicar"}
     </Button>
