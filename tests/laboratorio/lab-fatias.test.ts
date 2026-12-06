@@ -20,7 +20,9 @@ test("a matriz cobre as fatias 1..N e o --shard usa o mesmo N", () => {
   const pesadas = ["21", "22", "23", "24"].filter((k) => new RegExp(`\\n\\s+${k}\\) GREP=`).test(yml)).length;
   assert.equal(pesadas, 4);
   // Asserção alterada pela T3 do plano de 17/11 (E744): mais UMA fatia, a 25, só dos specs @sensivel-carga com 1 worker.
-  const carga = /elif \[ "\$F" = 25 \]; then\n\s+LAB_PESADOS=fora npx playwright test --grep "@sensivel-carga"/.test(yml) ? 1 : 0;
+  // Asserção alterada pela ORDEM-DUET-1960: a fatia 25 corre antes os @processo-proprio; a corrida dos @sensivel-carga continua no mesmo ramo.
+  const ramo25 = /elif \[ "\$F" = 25 \]; then\n([\s\S]*?)\n\s+elif /.exec(yml)?.[1] ?? "";
+  const carga = /LAB_PESADOS=fora npx playwright test --grep "@sensivel-carga"/.test(ramo25) ? 1 : 0;
   assert.equal(carga, 1);
   assert.deepEqual(matriz, Array.from({ length: n + pesadas + carga }, (_, i) => i + 1));
   assert.match(yml, /name: laboratorio \(fatia \$\{\{ matrix\.fatia \}\}\/\d+\)/);
