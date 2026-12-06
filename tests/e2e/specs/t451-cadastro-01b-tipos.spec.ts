@@ -1,6 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { TITULO_PASSO } from "../fixtures/cadastro";
 
 /*
   T451 — Cadastro 01-b (E87) + E102-A. Só no laboratório.
@@ -143,7 +144,9 @@ test.describe("T451 — Cadastro 01-b: 9 tipos em cartões-foto; E102-A", () => 
     await page.screenshot({ path: `${SAIDA}/t451-revisao-chacara.png` });
 
     await page.goto(`/dashboard/imoveis/novo?draft=${ids.chacara}&etapa=disponibilidade`, { waitUntil: "domcontentloaded" });
-    await expect(page.getByText("Escolha a partir de quando o imóvel está disponível e as datas que ficam fechadas.")).toBeVisible({ timeout: 30_000 });
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): o Passo 9 tem o cabeçalho do desenho aprovado (a pergunta, sem o
+    // subtítulo antigo "Escolha a partir de quando…"); espera-se o título dele antes de ler a página.
+    await expect(page.getByTestId("passo-titulo")).toHaveText(TITULO_PASSO.disponibilidade, { timeout: 30_000 });
     expect(await page.locator("main").innerText()).not.toMatch(/alugu/i);
     await page.context().close();
   });
