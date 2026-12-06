@@ -45,9 +45,11 @@ test("F4 sem foto, a linha do convite no corpo do cartão (sem caixa, sem propor
   assert.ok(i > CARTAO.indexOf('<div className="flex flex-1 flex-col">'), "a linha mora no corpo do cartão, não no lugar da foto");
   assert.match(CARTAO, /\{!temFoto && \(\s*<p className="mt-2 text-sm text-muted" data-testid="cartao-sem-fotos">\s*\{SEM_FOTOS_AINDA\}/);
   const linha = CARTAO.slice(CARTAO.lastIndexOf("<p", i), CARTAO.indexOf("</p>", i));
-  assert.doesNotMatch(linha, /aspect-|bg-|rounded|h-\d|min-h/);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2079 §2): a altura fixa proibida é a da LINHA; a área de toque do link (after:h-11, invisível) não conta.
+  assert.doesNotMatch(linha, /aspect-|bg-|rounded|(?<![\w:-])h-\d|min-h/);
   // O convite: link para as fotos (na demonstração, só o texto — não há edição de verdade).
-  assert.match(linha, /\{!demoItem && \(\s*<>\s*\{" · "\}\s*<Link href=\{hrefFotosDoCartao\(p\)\} className="font-medium text-forest underline underline-offset-4" data-testid="cartao-adicionar-fotos">\s*\{CONVITE_ADICIONAR_FOTOS\}\s*<\/Link>/);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2079 §2): a classe do link ganha a área de toque de 44 px (relative + after:…); o texto é o mesmo.
+  assert.match(linha, /\{!demoItem && \(\s*<>\s*\{" · "\}\s*<Link href=\{hrefFotosDoCartao\(p\)\} className="relative font-medium text-forest underline underline-offset-4 after:absolute after:inset-x-0 after:top-1\/2 after:h-11 after:-translate-y-1\/2 after:content-\[''\]" data-testid="cartao-adicionar-fotos">\s*\{CONVITE_ADICIONAR_FOTOS\}\s*<\/Link>/);
 });
 
 /* ── Cura dos fugitivos da mordida da Pista 3 (ORDEM-DUET-2079 §2): K5, K6, K7b, K11. ── */
@@ -112,6 +114,6 @@ test("K12 o 'Adicionar fotos' tem área de toque de 44 px (invisível, centrada 
     assert.ok(tem.has(c), `falta ${c} no link: ${classe}`);
   // O texto visível não muda: mesma cor, peso e sublinhado, e o conteúdo é só o convite.
   for (const c of ["font-medium", "text-forest", "underline", "underline-offset-4"]) assert.ok(tem.has(c), `o texto mudou: falta ${c}`);
-  assert.doesNotMatch(classe, /\b(?:p[ytblr]?-|m[ytblr]?-|-m[ytblr]?-|text-(?:xs|sm|base|lg)|leading-|block\b|inline-block|h-\d|min-h-)/, "nada que mexa no tamanho ou no lugar do texto");
+  assert.doesNotMatch(classe.split(/\s+/).filter((c) => !c.startsWith("after:")).join(" "), /\b(?:p[ytblr]?-|m[ytblr]?-|-m[ytblr]?-|text-(?:xs|sm|base|lg)|leading-|block\b|inline-block|h-\d|min-h-)/, "nada que mexa no tamanho ou no lugar do texto");
   assert.match(CARTAO.slice(CARTAO.indexOf(">", i) + 1, CARTAO.indexOf("</Link>", i)), /^\s*\{CONVITE_ADICIONAR_FOTOS\}\s*$/);
 });

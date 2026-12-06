@@ -334,7 +334,7 @@ export function MyPropertiesClient({
                       {!demoItem && (
                         <>
                           {" · "}
-                          <Link href={hrefFotosDoCartao(p)} className="font-medium text-forest underline underline-offset-4" data-testid="cartao-adicionar-fotos">
+                          <Link href={hrefFotosDoCartao(p)} className="relative font-medium text-forest underline underline-offset-4 after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-['']" data-testid="cartao-adicionar-fotos">
                             {CONVITE_ADICIONAR_FOTOS}
                           </Link>
                         </>
