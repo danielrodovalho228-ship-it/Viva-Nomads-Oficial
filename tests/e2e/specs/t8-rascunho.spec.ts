@@ -3,7 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { esperarSemEsqueleto } from "../fixtures/esqueleto";
 import { TITULO_PASSO, doTipoAoEndereco, naParteComodidades, noPasso } from "../fixtures/cadastro";
-import { ESSENCIAIS_TRABALHO } from "../../../src/lib/anuncio/sugestoes-cadastro";
+import { ESSENCIAIS_TRABALHO, OPCIONAIS_TRABALHO } from "../../../src/lib/anuncio/sugestoes-cadastro";
 
 /**
  * T-RASC — RASCUNHO: SALVAMENTO E RETOMADA DE VERDADE (@criticos)
@@ -207,6 +207,12 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
       await caixa.check();
       await expect(caixa).toBeChecked();
     }
+    // Cura T8b (Pista 3, ORDEM-DUET-2044): um opcional marcado e outro livre — a retomada devolve o que estava, nem mais
+    // nem menos (sem isto, ligar só as essenciais ao retomar e perder o resto passava).
+    const [opMarcado, opLivre] = OPCIONAIS_TRABALHO;
+    await page.getByTestId(`v2-extra-${opMarcado.chave}`).getByRole("checkbox").check();
+    await expect(page.getByTestId(`v2-extra-${opMarcado.chave}`).getByRole("checkbox")).toBeChecked();
+    await expect(page.getByTestId(`v2-extra-${opLivre.chave}`).getByRole("checkbox")).not.toBeChecked();
     await naParteComodidades(page, 1);
     // Volta ao Endereço ("Voltar para o passo anterior", 2×) e deixa salvar: o rascunho fica no Endereço.
     await voltar.click();
@@ -239,6 +245,8 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await trabalhoRetomado.locator(":scope > summary").click();
     await expect(trabalhoRetomado).toHaveAttribute("open", "");
     for (const { chave } of ESSENCIAIS_TRABALHO) await expect(page.getByTestId(`v2-extra-${chave}`).getByRole("checkbox"), chave).toBeChecked({ timeout: 20_000 });
+    await expect(page.getByTestId(`v2-extra-${opMarcado.chave}`).getByRole("checkbox"), opMarcado.chave).toBeChecked({ timeout: 20_000 });
+    await expect(page.getByTestId(`v2-extra-${opLivre.chave}`).getByRole("checkbox"), opLivre.chave).not.toBeChecked();
   });
 
   test.afterAll(async ({ browser }) => {
