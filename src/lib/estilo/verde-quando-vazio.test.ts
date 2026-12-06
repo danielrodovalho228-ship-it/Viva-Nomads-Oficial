@@ -52,7 +52,7 @@ export function tagsDeCampo(fonte: string): Tag[] {
 export function classeDaTag(tag: string, fonte: string): string {
   const m = tag.match(/\sclassName=(?:"([^"]*)"|\{([\s\S]*)\})/);
   if (!m) return "";
-  if (m[1] !== undefined) return m[1];
+  if (m[1] !== undefined) return `"${m[1]}"`;
   let expr = m[2];
   for (const id of new Set(expr.match(/\b[A-Za-z_]\w*\b/g) ?? [])) {
     const def = fonte.match(new RegExp(`\\bconst\\s+${id}\\s*=\\s*([^;\\n]+)`));
@@ -63,7 +63,9 @@ export function classeDaTag(tag: string, fonte: string): string {
 
 export function campoDaCasaSemPlaceholder(tag: string, fonte: string): boolean {
   if (NAO_TEXTO.test(tag)) return false;
-  if (!TOKEN_INPUT.test(classeDaTag(tag, fonte).replace(/\b(?:cn|clsx)\(/g, " "))) return false;
+  // Só os literais de texto contam (o nome de uma variável, como `input`, não é a classe).
+  const literais = (classeDaTag(tag, fonte).match(/"[^"]*"|'[^']*'|`[^`]*`/g) ?? []).join(" ").replace(/\$\{[^}]*\}/g, " ");
+  if (!TOKEN_INPUT.test(literais)) return false;
   return !/\splaceholder[=\s{]/.test(tag);
 }
 
@@ -79,6 +81,8 @@ test("V0 o detetor: classe escrita, cn(), template e constante do ficheiro; chec
   assert.equal(f('<input className="input-sm" />'), false);
   assert.equal(f('<input className="focus:input" />'), false);
   assert.equal(f('<input className="input" placeholder={exemplo} />'), false);
+  // A constante chama-se input mas a classe é escrita à mão: não é o campo da casa.
+  assert.equal(f("<input className={input + x} />", 'const input = "rounded-lg border";\n<input className={input + x} />'), false);
 });
 
 test("V1 nenhum campo da casa sem placeholder em todo o src/ (o vazio não pode parecer preenchido)", () => {
