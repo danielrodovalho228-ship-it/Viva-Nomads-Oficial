@@ -20,6 +20,9 @@ const { EtapaRegras, ENTRADAS_DO_DESENHO, opcoesDeEntrada } = await import("../.
 const { ENTRADA, ERRO_DA_ETAPA, REGRAS } = await import("../../lib/prototipos/cadastro/textos.ts");
 const { ENTRADAS_ENSAIO } = await import("../../lib/prototipos/cadastro/fixtures.ts");
 const { TIPOS_ENTRADA } = await import("../../lib/anuncio/chegada-e-pedido.ts");
+const { EtapaRegras: EtapaRegrasProto } = await import("./etapas-6-10.tsx");
+const { RascunhoVivo } = await import("./rascunho-vivo.tsx");
+const { rascunhoDoEstado } = await import("../../lib/prototipos/cadastro/fixtures.ts");
 
 const desligado = { pets: false, criancas: false, fumar: false, festas: false };
 const nada = () => {};
@@ -119,6 +122,18 @@ test("G15: cada regra gravada chega marcada ao ecrã (as 4), do rascunho ao inte
   assert.match(PAGINA, /if \(typeof d\.childrenAllowed === "boolean"\) setChildrenAllowed\(d\.childrenAllowed\);/);
   assert.match(PAGINA, /if \(typeof d\.smokingAllowed === "boolean"\) setSmokingAllowed\(d\.smokingAllowed\);/);
   assert.match(PAGINA, /setRegrasCasa\(\{ \.\.\.base, \.\.\.r, ligados: \{ \.\.\.base\.ligados, \.\.\.\(r\.ligados \?\? \{\}\) \} \}\);/);
+});
+
+test("G15 (protótipo): cada regra gravada no rascunho chega marcada à vista do protótipo (as 4), só ela", () => {
+  const ROTULO = { pets: "Aceita pets", criancas: "Aceita crianças", fumar: "Permite fumar", festas: "Permite festas" } as const;
+  const base = rascunhoDoEstado("vazio");
+  const proto = (regras: Record<string, unknown>) =>
+    renderToStaticMarkup(h(RascunhoVivo, { inicial: { ...base, regras: { ...base.regras, ...regras } } } as never, h(EtapaRegrasProto, { estado: "vazio", erro: null } as never)));
+  assert.deepEqual(ligados(proto({ pets: false, criancas: false, fumar: false, festas: false })).filter((l) => l.endsWith("=true")), []);
+  for (const chave of ["pets", "criancas", "fumar", "festas"] as const) {
+    const html = proto({ pets: false, criancas: false, fumar: false, festas: false, [chave]: true });
+    assert.deepEqual(ligados(html).filter((l) => l.endsWith("=true")), [`${ROTULO[chave]}=true`], chave);
+  }
 });
 
 test("G16: a senha trocada gravada volta ao ecrã — o valor marcado chega à etapa", () => {
