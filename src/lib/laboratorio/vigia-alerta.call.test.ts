@@ -35,19 +35,25 @@ function bancoFalso() {
   };
 }
 
-/** O GitHub falso: a corrida do slot já arrancou (a vigia fica em "coberto", sem despachar). */
-function githubFalso() {
+/**
+ * O GitHub falso. Por omissão a corrida do slot já arrancou (a vigia fica em "coberto", sem despachar). `leitura` é o
+ * estado da leitura das corridas; `semCorrida` faz a vigia despachar, e `despacho` é o estado do despacho.
+ */
+function githubFalso(o: { leitura?: number; semCorrida?: boolean; despacho?: number } = {}) {
   const pedidos: string[] = [];
   globalThis.fetch = (async (entrada: RequestInfo | URL, init?: RequestInit) => {
     const url = String(entrada instanceof Request ? entrada.url : entrada);
     pedidos.push(`${init?.method ?? "GET"} ${url}`);
     if (!url.startsWith("https://api.github.com/")) throw new Error(`rede inesperada: ${url}`);
+    if (url.endsWith("/dispatches")) return new Response(null, { status: o.despacho ?? 204 });
+    if ((o.leitura ?? 200) !== 200) return Response.json({ message: "Bad credentials" }, { status: o.leitura });
+    if (o.semCorrida) return Response.json({ total_count: 0, workflow_runs: [] });
     return Response.json({ total_count: 1, workflow_runs: [{ id: 7, event: "schedule", head_branch: "main", created_at: new Date().toISOString() }] });
   }) as typeof fetch;
   return pedidos;
 }
 
-function preparar(env: Record<string, string | undefined>): Estado & { banco: ReturnType<typeof bancoFalso> } {
+function preparar(env: Record<string, string | undefined>, gh: Parameters<typeof githubFalso>[0] = {}): Estado & { banco: ReturnType<typeof bancoFalso>; pedidos: string[] } {
   const banco = bancoFalso();
   const estado = {
     banco,
@@ -64,8 +70,7 @@ function preparar(env: Record<string, string | undefined>): Estado & { banco: Re
     if (v === undefined) delete process.env[k];
     else process.env[k] = v;
   }
-  githubFalso();
-  return estado;
+  return { ...estado, pedidos: githubFalso(gh) };
 }
 
 /** Chama a rota real no instante `quando` (o relógio do Date é falso; os temporizadores não). */
@@ -131,6 +136,60 @@ test("C4 com o token e longe da validade: a vigia corre (200) e nenhum alerta sa
   const r = await chamar("2026-12-06T07:32:00Z");
   assert.equal(r.status, 200);
   assert.equal(r.corpo.acao, "coberto");
+  assert.equal(e.enviados.length, 0);
+});
+
+// ── ORDEM-DUET-2056 §3: o GitHub recusa a chave (401/403) — a mesma morte silenciosa ─────────────────────────────
+
+const CRITICA_RECUSA = /^\[ALERTA CRÍTICO vigia\] .*GitHub recusou/;
+
+test("G1 produção, o GitHub recusa a chave na leitura (401 e 403): 502, o mesmo alerta operacional, linha crítica a dizê-lo", async () => {
+  for (const estado of [401, 403]) {
+    const e = preparar({}, { leitura: estado });
+    const r = await chamar("2026-12-06T07:32:00Z");
+    assert.equal(r.status, 502, String(estado));
+    const envios = doEvento(e, "alerta_vigia_sem_chave");
+    assert.deepEqual(envios.map((x) => x.userId).sort(), ["adm-1", "adm-2"], String(estado));
+    for (const x of envios) assert.equal(x.email, undefined);
+    const texto = envios[0].body?.() ?? "";
+    assert.match(texto, /recusou/);
+    assert.match(texto, new RegExp(`HTTP ${estado}`));
+    const linhas = r.linhas.filter((l) => CRITICA_RECUSA.test(l));
+    assert.equal(linhas.length, 1, r.linhas.join("\n"));
+    assert.match(linhas[0], new RegExp(`HTTP ${estado}`));
+    assert.ok(!r.linhas.join("\n").includes("token-do-teste"));
+  }
+});
+
+test("G2 o mesmo tecto de um por hora: duas recusas na mesma hora dão um alerta; na hora seguinte, outro", async () => {
+  const e = preparar({}, { leitura: 401 });
+  await chamar("2026-12-06T07:32:00Z");
+  const segunda = await chamar("2026-12-06T07:50:00Z");
+  assert.equal(doEvento(e, "alerta_vigia_sem_chave").length, 2);
+  assert.equal(segunda.linhas.filter((l) => CRITICA_RECUSA.test(l)).length, 0);
+  await chamar("2026-12-06T08:05:00Z");
+  assert.equal(doEvento(e, "alerta_vigia_sem_chave").length, 4);
+});
+
+test("G3 o despacho recusado (403) também alerta; a leitura que dá 500 (o GitHub em baixo, não a chave) não", async () => {
+  let e = preparar({}, { semCorrida: true, despacho: 403 });
+  let r = await chamar("2026-12-06T07:32:00Z");
+  assert.ok(e.pedidos.some((p) => p.startsWith("POST ") && p.endsWith("/dispatches")), e.pedidos.join("\n"));
+  assert.equal(doEvento(e, "alerta_vigia_sem_chave").length, 2);
+  assert.match(doEvento(e, "alerta_vigia_sem_chave")[0].body?.() ?? "", /HTTP 403/);
+  assert.equal(r.linhas.filter((l) => CRITICA_RECUSA.test(l)).length, 1);
+
+  e = preparar({}, { leitura: 500 });
+  r = await chamar("2026-12-06T07:32:00Z");
+  assert.equal(r.status, 502);
+  assert.equal(e.enviados.length, 0);
+  assert.equal(r.linhas.filter((l) => CRITICA_RECUSA.test(l)).length, 0);
+});
+
+test("G4 fora da produção, a recusa não alerta", async () => {
+  const e = preparar({ VERCEL_ENV: "preview" }, { leitura: 401 });
+  const r = await chamar("2026-12-06T07:32:00Z");
+  assert.equal(r.status, 502);
   assert.equal(e.enviados.length, 0);
 });
 
