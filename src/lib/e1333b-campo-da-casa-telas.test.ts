@@ -128,24 +128,50 @@ const CAIXA = /(?:^|[\s"'`:])(?:border|border-\d+|ring|ring-\d+|ring-inset|outli
 function classeResolvida(txt: string, fonte: string): string {
   let cl = classe(txt) ?? "";
   if (cl.startsWith("{")) {
-    for (const id of new Set(cl.match(/\b[A-Za-z_$][\w$]*\b/g) ?? [])) {
+    // Os identificadores da expressão, fora dos textos e sem os nomes de função chamados (`cn(`).
+    const ids = new Set(cl.replace(/"[^"]*"|'[^']*'|`[^`]*`/g, " ").match(/\b[A-Za-z_$][\w$]*\b(?!\s*\()/g) ?? []);
+    const importados = nomesImportados(fonte);
+    for (const id of ids) {
       const def = fonte.match(new RegExp(`\\bconst\\s+${id.replace(/\$/g, "\\$")}\\s*(?::\\s*string\\s*)?=\\s*([^;\\n]+)`));
       if (def) cl += " " + def[1];
+      // ORDEM-DUET-2093 (I1): a constante importada de outro ficheiro não se lê daqui — fica proibida no caminho.
+      else if (importados.has(id)) cl += ' "classe-importada"';
     }
   }
   return cl;
 }
 
-/** É caixa? A CAIXA, mais (H4) a borda nos quatro lados por eixo (`border-x` com `border-y`) ou lado a lado, e (H8) um
-    fundo que não é transparente com cantos arredondados — o cartão pintado à volta do campo. */
+/** Os nomes locais que o ficheiro importa (`import X`, `import { A, B as C }`, `import * as N`). */
+function nomesImportados(fonte: string): Set<string> {
+  const nomes = new Set<string>();
+  for (const m of fonte.matchAll(/\bimport\s+(?:type\s+)?([^;'"]*?)\s+from\s+["'][^"']+["']/g)) {
+    const corpo = m[1];
+    const chaves = corpo.match(/\{([^}]*)\}/);
+    if (chaves) for (const parte of chaves[1].split(",")) { const n = parte.trim().split(/\s+as\s+/).pop()?.replace(/^type\s+/, "").trim(); if (n) nomes.add(n); }
+    const fora = corpo.replace(/\{[^}]*\}/, "");
+    for (const n of fora.match(/(?:\*\s+as\s+)?\b[A-Za-z_$][\w$]*\b/g) ?? []) nomes.add(n.replace(/^\*\s+as\s+/, ""));
+  }
+  return nomes;
+}
+
+/** As palavras da classe, sem os prefixos de variante (`hover:`, `focus:`…). */
+const semVariante = (cl: string) => palavras(cl).map((p) => p.replace(/^(?:[\w-]+:)+/, ""));
+/** Fundo pintado: `bg-*` que não é transparente nem de alfa zero. */
+const temFundo = (w: string[]) =>
+  w.some((p) => /^bg-/.test(p) && !/^bg-(?:transparent|none|inherit|opacity-.+|clip-.+|origin-.+|blend-.+|fixed|local|scroll|center|top|bottom|left|right|cover|contain|auto|repeat.*|no-repeat|gradient-.+)$/.test(p) && !/\/0$/.test(p));
+/** Cantos arredondados ou recuo (`p-*`, `px-*`… que não são zero): com um fundo, desenham a moldura (H8, I4). */
+const temCantosOuRecuo = (w: string[]) =>
+  w.some((p) => (/^rounded(?:-.+)?$/.test(p) && p !== "rounded-none") || (/^p[xytrblse]?-/.test(p) && !/^p[xytrblse]?-(?:0|\[0(?:px)?\])$/.test(p)));
+
+/** É caixa? A CAIXA, mais (H4) a borda nos quatro lados por eixo (`border-x` com `border-y`) ou lado a lado, (H8/I4) um
+    fundo que não é transparente com cantos ou recuo — o cartão pintado à volta do campo — e (I1) a classe importada. */
 function eCaixa(cl: string): boolean {
   if (CAIXA.test(cl)) return true;
-  const w = palavras(cl).map((p) => p.replace(/^(?:[\w-]+:)+/, ""));
+  const w = semVariante(cl);
+  if (w.includes("classe-importada")) return true;
   const tem = (lado: string) => w.some((p) => new RegExp(`^border-${lado}(?:-\\d+|-\\[[^\\]]+\\])?$`).test(p) && !/-\[0(?:px)?\]$|-0$/.test(p));
   if ((tem("x") || (tem("l") && tem("r"))) && (tem("y") || (tem("t") && tem("b")))) return true;
-  const fundo = w.some((p) => /^bg-/.test(p) && !/^bg-(?:transparent|none|inherit|opacity-.+|clip-.+|origin-.+|blend-.+|fixed|local|scroll|center|top|bottom|left|right|cover|contain|auto|repeat.*|no-repeat|gradient-.+)$/.test(p) && !/\/0$/.test(p));
-  const cantos = w.some((p) => /^rounded(?:-.+)?$/.test(p) && p !== "rounded-none");
-  return fundo && cantos;
+  return temFundo(w) && temCantosOuRecuo(w);
 }
 
 /** H10: estilo em linha com borda, contorno ou sombra (salvo `none`/0). `borderRadius` e `borderColor` sozinhos não são caixa. */
@@ -158,8 +184,24 @@ function estiloCaixa(txt: string): boolean {
   return false;
 }
 
-/** O elemento (a sua classe resolvida ou o estilo em linha) desenha uma caixa. */
-const desenhaCaixa = (e: El, fonte: string) => eCaixa(classeResolvida(e.txt, fonte)) || estiloCaixa(e.txt);
+/** I6: o estilo em linha do elemento pinta um fundo (não transparente) / tem cantos ou recuo. */
+function estiloDe(txt: string): string {
+  return txt.match(/\sstyle=\{\{([\s\S]*?)\}\}/)?.[1] ?? "";
+}
+const NULO = /^\s*["'`]?\s*(?:none|transparent|0(?:px)?|rgba\([^)]*,\s*0\s*\)|#(?:[0-9a-f]{3}0|[0-9a-f]{6}00))\s*["'`]?\s*$/i;
+const estiloFundo = (st: string) => [...st.matchAll(/\bbackground(?:Color)?\s*:\s*([^,}]+)/g)].some((m) => !NULO.test(m[1]));
+const estiloCantosOuRecuo = (st: string) => [...st.matchAll(/\b(?:borderRadius|padding(?:Top|Right|Bottom|Left|Inline|Block)?)\s*:\s*([^,}]+)/g)].some((m) => !NULO.test(m[1]));
+
+/** O elemento (a sua classe resolvida ou o estilo em linha) desenha uma caixa. O fundo e os cantos/recuo podem vir um
+    da classe e o outro do estilo (I6). */
+function desenhaCaixa(e: El, fonte: string): boolean {
+  const cl = classeResolvida(e.txt, fonte);
+  if (eCaixa(cl) || estiloCaixa(e.txt)) return true;
+  const w = semVariante(cl);
+  const st = estiloDe(e.txt);
+  return (temFundo(w) || estiloFundo(st)) && (temCantosOuRecuo(w) || estiloCantosOuRecuo(st));
+}
+
 /** O contentor do formulário: form, section ou fieldset, ou o primeiro antepassado com dois ou mais campos (o cartão do bloco). */
 const CONTENTOR = /^(?:form|section|fieldset)$/;
 
@@ -182,7 +224,10 @@ function caixasAVolta(fonte: string, nomes: readonly string[]): { campo: El; cai
       const sobreposto = els.find((e) => {
         if (!(e.ini > a.ini && e.ini < a.fim) || (e.ini <= campo.ini && e.fim > campo.ini)) return false;
         const w = palavras(classeResolvida(e.txt, fonte)).map((p) => p.replace(/^(?:[\w-]+:)+/, ""));
-        if (!w.includes("absolute") || !w.some((p) => /^-?inset(?:-[xy])?-/.test(p))) return false;
+        // Esticado: `inset-*`, ou (I11) os quatro lados escritos à parte (`top-0 right-0 bottom-0 left-0`). Num canto, não.
+        const lado = (l: string) => w.some((p) => new RegExp(`^-?${l}-`).test(p));
+        const esticado = w.some((p) => /^-?inset(?:-[xy])?-/.test(p)) || (lado("top") && lado("bottom") && (lado("left") || lado("start")) && (lado("right") || lado("end")));
+        if (!w.includes("absolute") || !esticado) return false;
         return els.some((x) => x.ini >= e.ini && x.ini < Math.max(e.fim, e.ini + 1) && desenhaCaixa(x, fonte));
       });
       if (sobreposto) {
