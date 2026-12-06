@@ -313,49 +313,40 @@ export function EtapaOndeFica(p: {
 }
 
 /**
- * E104: os atalhos de exceção (prompt 20) — importar o texto de um anúncio de outro site ou pedir ajuda à equipe —
- * numa linha discreta no fim do Passo 1, o começo do cadastro (no Passo 3 só fica o endereço).
+ * E104: os atalhos de exceção (prompt 20) — começar pela matrícula (E149-A), importar o texto de um anúncio de outro site
+ * ou pedir ajuda à equipe — no começo do cadastro (Passo 1). E1328 (etapa D, regra W-1): cada um no seu grupo fechado,
+ * depois do bloco aprovado (antes, uma linha discreta logo abaixo dos tipos); os testids e o comportamento ficam.
  */
-export function AtalhosCadastro(p: { aplicarImportado: (a: AnuncioOrganizado) => void; /** E149-A */ onComecePelaMatricula?: () => void }) {
-  // P1: quem chega por "Pedir ajuda para publicar" (/para-proprietarios, ?etapa=tipo&ajuda=1) já encontra o formulário aberto.
+export function AtalhoMatricula({ onComecePelaMatricula }: { onComecePelaMatricula: () => void }) {
+  return (
+    <p className="pb-4 text-sm leading-relaxed text-muted" data-testid="atalho-matricula">
+      Tem a matrícula à mão?{" "}
+      <button type="button" className="font-semibold text-forest underline underline-offset-2" onClick={onComecePelaMatricula} data-testid="matricula-inicio-abrir">
+        Comece por ela
+      </button>
+    </p>
+  );
+}
+
+/** Atalho (t115): importar o texto do próprio anúncio leva direto à etapa 3, com tudo preenchido. */
+export function AtalhoImportar({ aplicarImportado }: { aplicarImportado: (a: AnuncioOrganizado) => void }) {
+  return (
+    <div className="pb-4">
+      <ImportarAnuncio onAplicar={aplicarImportado} abertoInicial />
+    </div>
+  );
+}
+
+/** P1: quem chega por "Pedir ajuda para publicar" (/para-proprietarios, ?etapa=tipo&ajuda=1) encontra o grupo aberto e a tela rola até ele. */
+export function AtalhoAjuda() {
   const ajudaAberta = pediuAjudaNaUrl(useSearchParams().get("ajuda"));
-  const [atalho, setAtalho] = useState<"importar" | "ajuda" | null>(ajudaAberta ? "ajuda" : null);
-  const caixaAjuda = useRef<HTMLDivElement>(null);
-  // P1: com o formulário aberto pela chegada, a tela rola até ele (fica no rodapé do Passo 1).
+  const caixa = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    if (ajudaAberta) caixaAjuda.current?.scrollIntoView({ block: "center" });
+    if (ajudaAberta) caixa.current?.scrollIntoView({ block: "center" });
   }, [ajudaAberta]);
   return (
-    <div className="space-y-4">
-      {/* Prompt 20: atalhos de exceção numa linha discreta (o caminho principal é o cartão da IA lá em cima). */}
-      {/* E132-A, item 6: UMA linha de texto, só no cadastro novo (links, não botões cheios). */}
-      <p className="text-sm leading-relaxed text-muted" data-testid="atalhos-passo1">
-        {/* E149-A: a matrícula no início — o mesmo documento do Passo 10, lido agora para preencher o cadastro. */}
-        {p.onComecePelaMatricula && (
-          <>
-            Tem a matrícula à mão?{" "}
-            <button type="button" className="font-semibold text-forest underline underline-offset-2" onClick={p.onComecePelaMatricula} data-testid="matricula-inicio-abrir">
-              Comece por ela
-            </button>
-            {" · "}
-          </>
-        )}
-        Já anuncia em outro site?{" "}
-        <button type="button" className="font-semibold text-forest underline underline-offset-2" onClick={() => setAtalho("importar")} data-testid="importar-abrir">
-          Importar
-        </button>
-        {" · "}Prefere ajuda?{" "}
-        <button type="button" className="font-semibold text-forest underline underline-offset-2" onClick={() => setAtalho("ajuda")} data-testid="ajuda-publicar-abrir">
-          Fale com a Viva
-        </button>
-      </p>
-      {/* Atalho (t115): importar o texto do próprio anúncio leva direto à etapa 3, com tudo preenchido. */}
-      {atalho === "importar" && <ImportarAnuncio onAplicar={p.aplicarImportado} abertoInicial />}
-      {atalho === "ajuda" && (
-        <div ref={caixaAjuda}>
-          <AjudaPublicar abertoInicial />
-        </div>
-      )}
+    <div ref={caixa} className="pb-4">
+      <AjudaPublicar abertoInicial />
     </div>
   );
 }

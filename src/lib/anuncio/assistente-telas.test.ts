@@ -15,7 +15,7 @@ test("10 telas com o título dos mockups, na ordem do mapa de dados", () => {
   assert.equal(TELAS_ASSISTENTE.length, 10);
   assert.deepEqual(
     TELAS_ASSISTENTE.map((t) => t.titulo),
-    ["Qual é o tipo do seu imóvel?", "Fotos do imóvel", "Onde fica o imóvel?", "Detalhes do imóvel", "O que o imóvel oferece?", "Regras da casa", "Título e descrição do anúncio", "Quanto custa por mês?", "Disponibilidade", "Revise e publique"],
+    ["Que tipo de imóvel você vai anunciar?", "Fotos do imóvel", "Onde fica o imóvel?", "Detalhes do imóvel", "O que o imóvel oferece?", "Regras da casa", "Título e descrição do anúncio", "Quanto custa por mês?", "Disponibilidade", "Revise e publique"],
   );
   assert.equal(ETAPAS_ASSISTENTE.length, TELAS_ASSISTENTE.length);
 });
@@ -36,7 +36,8 @@ test("'Passo X de 10' e a barra de progresso", () => {
 });
 
 test("01-b (E87): os 9 tipos num array só, na ordem pedida — nenhum tipo do catálogo some", () => {
-  assert.deepEqual(TIPOS_ASSISTENTE.map((t) => t.rotulo), ["Casa", "Apartamento", "Quarto", "Studio", "Loft", "Cobertura", "Casa de condomínio", "Flat/apart-hotel", "Chácara/Sítio"]);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): a ordem e os rótulos do desenho aprovado (capturas passo-01-*).
+  assert.deepEqual(TIPOS_ASSISTENTE.map((t) => t.rotulo), ["Apartamento", "Casa", "Studio / kitnet", "Casa de condomínio", "Cobertura", "Loft", "Flat / apart-hotel", "Quarto privativo", "Chácara/Sítio"]);
   assert.deepEqual(TIPOS_ASSISTENTE.map((t) => t.valor).sort(), PROPERTY_TYPES.map((t) => t.value).sort());
   for (const t of TIPOS_ASSISTENTE) {
     assert.match(t.alt, /^Foto de /, `alt descreve o tipo: ${t.valor}`);
@@ -64,25 +65,23 @@ test("prévia: '2 quartos · 65 m²' só com o que existe; lugar com a UF", () =
   assert.equal(localPrevia("", "", ""), "");
 });
 
-test("tela Tipo (01-b, E607): grade como no mockup — 3 tipos à vista e 'Ver mais tipos' abre a grade completa; foto em TODO cartão; sem chips", () => {
+// MUDANÇA DECLARADA (E1328, etapa D — Passo 1): a tela Tipo é a do desenho aprovado (TipoVista, a mesma do
+// protótipo) — os nove tipos à vista em linhas grandes, a foto à esquerda; saiu a grade de três com "Ver mais tipos"
+// (E607). O que fica: sem carrossel, sem chips nem "Outros tipos", foto em todo tipo (a de PHOTOS.cadastro), o alt neutro
+// (E271) e nenhum selo "Imagem ilustrativa" (E265).
+test("tela Tipo (01-b, E607 → E1328): os nove tipos à vista, em linhas, foto em TODA linha; sem carrossel nem chips", () => {
+  const vista = readFileSync(new URL("../../components/cadastro-v2/etapa-tipo.tsx", import.meta.url), "utf8");
   const tela = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/etapa-tipo.tsx", import.meta.url), "utf8");
-  assert.match(tela, /role="radiogroup"\s+aria-label="Tipo do imóvel"/);
-  assert.match(tela, /role="radio"\s+aria-checked=\{on\}/);
-  // E607: sem carrossel (o último cartão saía cortado na borda e as setas cobriam as fotos).
-  assert.doesNotMatch(tela, /snap-x|overflow-x-auto|tipos-seta|scrollBy/);
-  assert.match(tela, /grid grid-cols-1 gap-3 sm:grid-cols-3/, "1 coluna no celular, 3 no computador");
-  assert.match(tela, /TIPOS_ASSISTENTE\.slice\(0, TIPOS_A_VISTA\)/);
-  assert.match(tela, /data-testid="tipos-ver-mais"/);
-  assert.match(tela, /aria-expanded=\{todos\}/);
-  assert.match(tela, /Ver mais tipos/);
-  assert.match(tela, /Ver menos tipos/);
-  // O tipo marcado fora dos 3 primeiros abre a grade completa (rascunho ou sugestão pelas fotos).
-  assert.match(tela, /const todos = aberto \?\? tipoForaDaVista\(tipo\);/);
-  // E265: a foto real do tipo, sem o selo "Imagem ilustrativa" por cima.
-  assert.doesNotMatch(tela, /SELO_ILUSTRATIVA|selo-ilustrativa|Imagem ilustrativa/);
-  assert.match(tela, /alt=\{t\.alt\}/);
-  assert.doesNotMatch(tela, /Outros tipos|rounded-full border px-4/, "sem a seção 'Outros tipos' e sem chips");
-  assert.doesNotMatch(tela, /: null/, "nenhum cartão sem foto");
+  assert.match(tela, /<TipoVista\s+tipos=\{TIPOS_ASSISTENTE\}/, "a tela real desenha a lista inteira com a vista partilhada");
+  assert.match(vista, /<input type="radio" name="tipo" value=\{t\.valor\} checked=\{escolhido\}/);
+  assert.match(vista, /\{p\.tipos\.map\(/, "todos os tipos, sem recorte");
+  for (const f of [vista, tela]) {
+    assert.doesNotMatch(f, /snap-x|overflow-x-auto|tipos-seta|scrollBy/, "sem carrossel");
+    assert.doesNotMatch(f, /TIPOS_A_VISTA|tipos-ver-mais|\.slice\(0,/, "nenhum tipo escondido");
+    assert.doesNotMatch(f, /SELO_ILUSTRATIVA|selo-ilustrativa|Imagem ilustrativa/);
+    assert.doesNotMatch(f, /Outros tipos|rounded-full border px-4/, "sem a seção 'Outros tipos' e sem chips");
+  }
+  assert.match(vista, /<img src=\{t\.foto\} alt="" /, "E1328: decorativa — o nome do tipo, na mesma label, é o nome do rádio");
   // Os caminhos combinados: Apartamento e Quarto ficam com as atuais; as outras sete em public/images/imoveis/.
   assert.deepEqual(
     [PHOTOS.cadastro.tipoCasa, PHOTOS.cadastro.tipoStudio, PHOTOS.cadastro.tipoLoft, PHOTOS.cadastro.tipoCobertura, PHOTOS.cadastro.tipoCasaCondominio, PHOTOS.cadastro.tipoFlat, PHOTOS.cadastro.tipoChacara],
@@ -90,7 +89,12 @@ test("tela Tipo (01-b, E607): grade como no mockup — 3 tipos à vista e 'Ver m
   );
   assert.equal(PHOTOS.cadastro.tipoApartamento, "/images/imoveis/placeholder-imovel-fachada.webp");
   assert.equal(PHOTOS.cadastro.tipoQuarto, "/images/imoveis/placeholder-imovel-quarto.webp");
-  for (const t of TIPOS_ASSISTENTE) assert.match(tela, new RegExp(`${t.valor}: PHOTOS\\.cadastro\\.`), `foto do tipo ${t.valor}`);
+  const fotoDo: Record<string, string> = {
+    apartamento: PHOTOS.cadastro.tipoApartamento, casa: PHOTOS.cadastro.tipoCasa, studio: PHOTOS.cadastro.tipoStudio,
+    casa_condominio: PHOTOS.cadastro.tipoCasaCondominio, cobertura: PHOTOS.cadastro.tipoCobertura, loft: PHOTOS.cadastro.tipoLoft,
+    flat: PHOTOS.cadastro.tipoFlat, quarto: PHOTOS.cadastro.tipoQuarto, chacara: PHOTOS.cadastro.tipoChacara,
+  };
+  for (const t of TIPOS_ASSISTENTE) assert.equal(t.foto, fotoDo[t.valor], `foto do tipo ${t.valor}`);
 });
 
 test("revisão (cadastro-imovel-10): a linha do cartão e os textos sem hóspede nem cobrança pela plataforma", () => {

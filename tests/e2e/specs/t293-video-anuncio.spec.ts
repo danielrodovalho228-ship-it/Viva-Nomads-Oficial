@@ -41,8 +41,10 @@ test.describe("T293 — Vídeo no anúncio", () => {
       await abrirCadastroNovo(page, "networkidle");
       const outro = page.getByRole("button", { name: "Começar outro" });
       if (await outro.isVisible().catch(() => false)) await outro.click();
-      // Assistente em 10 passos: Fotos (com o vídeo) é o 2º passo, logo depois do Tipo (que não tem trava).
+      // Assistente em 10 passos: Fotos (com o vídeo) é o 2º passo, logo depois do Tipo.
+      // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha e o Continuar o pede — escolhe-se Apartamento (o que antes vinha marcado).
       await noPasso(page, "tipo");
+      await page.getByTestId("v2-tipo-apartamento").click();
       await page.getByTestId("cadastro-continuar").click();
       await noPasso(page, "fotos");
 

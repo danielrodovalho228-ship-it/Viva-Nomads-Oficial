@@ -14,10 +14,12 @@ test.describe("T115 — Importar meu anúncio", () => {
     // Abre direto no Passo 1 (?etapa=tipo), onde fica o atalho de importar (E104: saiu do Passo 3, que é só endereço).
     // Não depende do token no localStorage nem de rascunho local.
     await page.goto("/dashboard/imoveis/novo?etapa=tipo", { waitUntil: "domcontentloaded" });
-    const abrir = page.getByTestId("importar-abrir");
+    // E1328 (etapa D, Passo 1, W-1): o atalho de importar é o grupo fechado "Importar de outro site" (antes, o botão
+    // "importar-abrir" da linha de atalhos); abrir o grupo é o que o botão fazia.
+    const grupo = page.getByTestId("v2-grupo-importar");
     const continuar = page.getByTestId("rascunho-continuar");
     // Com rascunho no servidor a tela oferece "Continuar": reabre o rascunho já no Passo 1.
-    await expect(abrir.or(continuar)).toBeVisible({ timeout: 30_000 });
+    await expect(grupo.or(continuar)).toBeVisible({ timeout: 30_000 });
     const tinhaRascunho = await continuar.isVisible();
     if (tinhaRascunho) {
       await continuar.click();
@@ -26,8 +28,9 @@ test.describe("T115 — Importar meu anúncio", () => {
     }
 
     // Sem networkidle (estourava os 45 s no lab): repete o clique até a página hidratar e o aviso abrir.
+    // Abre o grupo só se estiver fechado (um segundo clique no summary fecharia o <details>).
     await expect(async () => {
-      await abrir.click({ timeout: 3_000 });
+      if (!(await grupo.evaluate((d) => (d as HTMLDetailsElement).open))) await grupo.locator(":scope > summary").click({ timeout: 3_000 });
       await expect(page.getByTestId("importar-aviso")).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 20_000 });
     await expect(page.getByTestId("importar-aviso")).toContainText("apenas conteúdo que é seu");

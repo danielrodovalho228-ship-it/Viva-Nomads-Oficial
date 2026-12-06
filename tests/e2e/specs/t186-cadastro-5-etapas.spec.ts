@@ -138,8 +138,15 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       // ── Passo 1: Tipo ───────────────────────────────────────────────────
       await abrirCadastroNovo(page, "domcontentloaded");
       await noPasso(page, "tipo");
-      // O tipo padrão segue "apartamento" (antes era o <select> do passo "Tipo e quartos"; agora são os cartões).
-      await expect(page.getByTestId("tipo-apartamento")).toHaveAttribute("aria-checked", "true");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): W-3, nada nasce decidido — o cadastro novo começa SEM tipo (antes,
+      // "apartamento" vinha marcado); o Continuar sem tipo não avança e diz o que falta; o dono escolhe Apartamento.
+      await expect(page.getByTestId("v2-conteudo").locator('input[type="radio"][name="tipo"]:checked')).toHaveCount(0);
+      await continuar.click();
+      await expect(page.getByTestId("v2-erro")).toHaveText("Escolha um tipo para continuar.");
+      await expect(page.getByTestId("passo-erros")).toContainText("Escolha um tipo para continuar.");
+      await noPasso(page, "tipo");
+      await page.getByTestId("v2-tipo-apartamento").click();
+      await expect(page.getByTestId("v2-tipo-apartamento").locator("input")).toBeChecked();
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t186-1-tipo-${largura}.png`, fullPage: true });
       await continuar.click();

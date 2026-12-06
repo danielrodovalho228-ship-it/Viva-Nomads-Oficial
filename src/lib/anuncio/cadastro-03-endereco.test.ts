@@ -57,19 +57,25 @@ test("ordem do mockup: endereço, mapa, aviso, confira, etiquetas — e textos s
 });
 
 test("E104: o Passo 3 é SÓ endereço — sem IA, quem opera, identidade, documento do imóvel nem importar", () => {
-  const corpo = etapa.slice(etapa.indexOf("export function EtapaOndeFica"), etapa.indexOf("export function AtalhosCadastro"));
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): os atalhos do Passo 1 são três peças (AtalhoMatricula, AtalhoImportar,
+  // AtalhoAjuda), cada uma num grupo fechado do Passo 1; o corpo do Passo 3 vai até a primeira delas.
+  const corpo = etapa.slice(etapa.indexOf("export function EtapaOndeFica"), etapa.indexOf("export function AtalhoMatricula"));
+  assert.ok(etapa.indexOf("export function AtalhoMatricula") > etapa.indexOf("export function EtapaOndeFica"));
   for (const fora of [/CartaoIa|topo/, /Quem opera/, /<EtapaIdentidade/, /<DocumentoVinculo/, /Já tem anúncio em outro site\?/, /ImportarAnuncio/]) {
     assert.doesNotMatch(corpo, fora, String(fora));
   }
   const pagina = ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx");
   assert.doesNotMatch(pagina, /<CartaoIa/);
-  // As regras não somem: quem opera, a identidade e o documento moram na Revisão, e os atalhos no fim do Passo 1.
+  // As regras não somem: quem opera, a identidade e o documento moram na Revisão, e os atalhos no Passo 1.
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): sem o cartão "Antes de publicar" (acordeão). A Revisão do desenho
   // aprovado (EtapaRevisar → RevisaoVista) recebe as peças: "Quem opera o imóvel?" no bloco, com o documento da
   // operação junto; o documento do imóvel depois das declarações; verificar a identidade num grupo fechado.
   assert.match(pagina, /documentoOperacao=\{\s*<DocumentoDaOperacao/);
   assert.match(pagina, /documentoImovel=\{\s*<DocumentoDoImovel/);
-  assert.match(pagina, /<AtalhosCadastro aplicarImportado=\{aplicarImportado\}( onComecePelaMatricula=\{[^}]*\})? \/>/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): os atalhos ficam no Passo 1, cada um no seu grupo fechado (W-1).
+  assert.match(pagina, /<AtalhoImportar aplicarImportado=\{aplicarImportado\} \/>/);
+  assert.match(pagina, /<AtalhoMatricula onComecePelaMatricula=\{/);
+  assert.match(pagina, /<AtalhoAjuda \/>/);
   const pecas = etapa.slice(etapa.indexOf("export function DocumentoDaOperacao"));
   for (const dentro of [/<EtapaIdentidade\b/, /<DocumentoVinculo/, /data-testid="documento-operacao"/]) assert.match(pecas, dentro);
   assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"), /operacoes=\{OPERACOES\}[\s\S]*juntoOperacao=\{p\.documentoOperacao\}/);

@@ -12,9 +12,9 @@ import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
    2. Varredura das páginas públicas com fotos (/, /como-funciona, /buscar, /empresas, /para-proprietarios e o anúncio
       de exemplo), 1280 e 390: zero selo-ilustrativa e zero "Imagem ilustrativa"; as imagens visíveis carregam. O que
       DEVE ficar fica: o selo "Anúncio de exemplo" do anúncio de exemplo (não é foto de cartão). E926: antes o selo dizia "Exemplo ilustrativo".
-   3. Passo 1 a partir de um rascunho com tipo escolhido (laboratório, 1280 e 390): o cartão marcado mostra o visto,
-      todos os rótulos são só o nome do tipo (sem resto de selo), a foto do marcado carrega e a moldura não tem texto;
-      trocar o tipo move o visto sem aparecer texto sobre as fotos.
+   3. Passo 1 a partir de um rascunho com tipo escolhido (laboratório, 1280 e 390): o tipo marcado mostra o visto,
+      todos os rótulos são só o nome do tipo (sem resto de selo), a foto do marcado carrega e nada fica sobre as fotos;
+      trocar o tipo move o visto sem aparecer nada sobre as fotos (E1328: linhas em vez de cartões).
 */
 const SAIDA = "tests/laboratorio/saida";
 const LARGURAS = [1280, 390] as const;
@@ -35,7 +35,9 @@ const CARTOES = {
   ],
 } as const;
 
-const ROTULOS = ["Casa", "Apartamento", "Quarto", "Studio", "Loft", "Cobertura", "Casa de condomínio", "Flat/apart-hotel", "Chácara/Sítio"];
+// MUDANÇA DECLARADA (E1328, etapa D — Passo 1): a ordem e os rótulos do desenho aprovado (antes: Casa, Apartamento, Quarto,
+// Studio, Loft, Cobertura, Casa de condomínio, Flat/apart-hotel, Chácara/Sítio).
+const ROTULOS = ["Apartamento", "Casa", "Studio / kitnet", "Casa de condomínio", "Cobertura", "Loft", "Flat / apart-hotel", "Quarto privativo", "Chácara/Sítio"];
 
 async function semSelo(p: Page) {
   await expect(p.getByTestId("selo-ilustrativa")).toHaveCount(0);
@@ -186,36 +188,59 @@ test.describe("T710 — E265: nenhum cartão com foto leva o selo 'Imagem ilustr
     for (const largura of LARGURAS) {
       test(`${largura} px: tipo marcado com visto, rótulos limpos, foto carregada e nada escrito sobre as fotos`, async ({ browser }) => {
         const p = await abrirPasso(browser, { email: dono.email, senha }, ids.rascunho[largura], "tipo", largura);
-        const linha = p.getByRole("radiogroup", { name: "Tipo do imóvel" });
+        // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): os tipos são linhas (label com rádio nativo, a foto à esquerda e o
+        // nome ao lado) num fieldset "Tipo do imóvel", os nove à vista (saiu o "Ver mais tipos" do E607); marcado = o rádio
+        // checked, com o contorno (border-forest outline) e o visto (o svg da linha); a foto é decorativa (alt="", o nome
+        // está ao lado). Como a foto já não tem moldura própria, "nada escrito sobre as fotos" prova-se pelo ponto: o
+        // centro de cada foto é a própria foto.
+        const linha = p.getByRole("group", { name: "Tipo do imóvel" });
         await expect(linha).toBeVisible({ timeout: 30_000 });
-        const cartoes = linha.getByRole("radio");
-        await expect(cartoes).toHaveCount(9);
+        await expect(linha.getByRole("radio")).toHaveCount(9);
+        const linhas = linha.locator('label[data-testid^="v2-tipo-"]');
         // Rótulo = só o nome do tipo (antes o texto do cartão vinha com "Imagem ilustrativa" junto).
-        expect((await cartoes.allTextContents()).map((t) => t.trim())).toEqual(ROTULOS);
-        const loft = p.getByTestId("tipo-loft");
-        await expect(loft).toHaveAttribute("aria-checked", "true", { timeout: 20_000 });
-        await expect(loft.getByTestId("tipo-marcado")).toHaveCount(1);
-        await expect(p.getByTestId("tipo-marcado")).toHaveCount(1);
-        const foto = p.getByTestId("tipo-loft-foto");
+        expect((await linhas.allTextContents()).map((t) => t.trim())).toEqual(ROTULOS);
+        const vistos = linha.locator('label[data-testid^="v2-tipo-"] svg');
+        const loft = p.getByTestId("v2-tipo-loft");
+        await expect(loft.locator("input")).toBeChecked({ timeout: 20_000 });
+        await expect(loft).toHaveClass(/border-forest/);
+        await expect(loft).toHaveClass(/\boutline\b/);
+        await expect(loft.locator("svg")).toHaveCount(1);
+        await expect(vistos).toHaveCount(1);
+        const foto = loft.locator("img");
         await foto.scrollIntoViewIfNeeded();
         await expect.poll(() => foto.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), { timeout: 15_000 }).toBe(true);
-        await expect(foto).toHaveAttribute("alt", "Foto de um loft"); // E271 (#1605): alt neutro nas fotos do Passo 1
-        const molduras = () => linha.locator("img").evaluateAll((els) => els.map((e) => ({ texto: (e.parentElement?.textContent ?? "").trim(), filhos: e.parentElement?.childElementCount ?? -1 })));
-        expect(await molduras()).toEqual(Array.from({ length: 9 }, () => ({ texto: "", filhos: 1 })));
+        await expect(foto).toHaveAttribute("alt", ""); // E271 (#1605): alt neutro nas fotos do Passo 1 (E1328: decorativa)
+        await expect(linha.getByRole("radio", { name: "Loft", exact: true })).toBeChecked();
+        const nadaSobreAsFotos = async () => {
+          const fotos = linha.locator("img");
+          await expect(fotos).toHaveCount(9);
+          for (let i = 0; i < 9; i++) {
+            // Ao centro da tela: o rodapé fixo do assistente não conta como "por cima".
+            // "instant": o <html> tem scroll-smooth, e medir no meio da animação apanhava a foto ainda fora do lugar.
+            const porCima = await fotos.nth(i).evaluate((el) => {
+              el.scrollIntoView({ block: "center", behavior: "instant" });
+              const r = el.getBoundingClientRect();
+              const topo = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              return topo === el ? null : topo ? `${topo.tagName.toLowerCase()}[${(topo as HTMLElement).dataset.testid ?? topo.className}]` : "fora da tela";
+            });
+            expect(porCima, `foto ${i + 1} (${ROTULOS[i]}): nada por cima`).toBeNull();
+          }
+        };
+        await nadaSobreAsFotos();
+        await loft.scrollIntoViewIfNeeded();
         await p.screenshot({ path: `${SAIDA}/t710-passo1-marcado-${largura}.png` });
 
-        // Trocar o tipo move o visto; nenhuma moldura ganha texto.
-        const casa = p.getByTestId("tipo-casa");
+        // Trocar o tipo move o visto; nada aparece sobre as fotos.
+        const casa = p.getByTestId("v2-tipo-casa");
         await casa.scrollIntoViewIfNeeded();
         await casa.click();
-        await expect(casa).toHaveAttribute("aria-checked", "true");
-        // E607: ao trocar o tipo a lista pode voltar ao resumo (3 tipos); reabre antes de conferir o loft desmarcado.
-        const verMais = p.getByTestId("tipos-ver-mais");
-        if ((await verMais.count()) > 0 && (await verMais.getAttribute("aria-expanded")) !== "true") await verMais.click();
-        await expect(loft).toHaveAttribute("aria-checked", "false");
-        await expect(casa.getByTestId("tipo-marcado")).toHaveCount(1);
-        await expect(p.getByTestId("tipo-marcado")).toHaveCount(1);
-        expect(await molduras()).toEqual(Array.from({ length: 9 }, () => ({ texto: "", filhos: 1 })));
+        await expect(casa.locator("input")).toBeChecked();
+        await expect(p.getByTestId("tipos-ver-mais")).toHaveCount(0);
+        await expect(loft.locator("input")).not.toBeChecked();
+        await expect(casa.locator("svg")).toHaveCount(1);
+        await expect(loft.locator("svg")).toHaveCount(0);
+        await expect(vistos).toHaveCount(1);
+        await nadaSobreAsFotos();
         await semSelo(p);
         await p.context().close();
       });

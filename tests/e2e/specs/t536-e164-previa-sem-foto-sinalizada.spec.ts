@@ -26,6 +26,8 @@ const srcSinalizada = (p: Page) => p.locator('[data-nao-imovel="1"] img').first(
 async function abrirPassoFotos(p: Page) {
   // E132-A (#1396): o cadastro novo abre a Qualificação antes do Passo 1 — "Responder depois" leva ao Tipo.
   await abrirCadastroNovo(p);
+  // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
+  await p.getByTestId("v2-tipo-apartamento").click();
   await p.getByTestId("cadastro-continuar").click();
   await noPasso(p, "fotos");
 }

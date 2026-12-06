@@ -43,11 +43,19 @@ test("o estado da identidade vem do mesmo critério do passo 10", () => {
   assert.equal(estadoIdentidadeParaTrava({ identidade: { estado: "nao_confirmada" }, temCpf: true }), "pendente");
 });
 
-test("o passo 1 do cadastro mostra o cartão das travas", () => {
+// MUDANÇA DECLARADA (E1328, etapa D — Passo 1, regra W-1): o que a publicação vai pedir continua dito desde o Passo 1
+// (E699), no primeiro grupo fechado ("O que a publicação vai pedir"), com o estado de cada item; a identidade opcional é
+// a linha do fim do bloco aprovado (TipoVista), não se repete no grupo.
+test("o passo 1 do cadastro mostra as travas, no grupo fechado do Passo 1", () => {
   const src = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
   const i = src.indexOf("{step === ETAPA.tipo && (");
   assert.ok(i > 0);
-  assert.match(src.slice(i, i + 900), /<TravasDePublicacao documento=\{docEstado\} \/>/);
+  const bloco = src.slice(i, src.indexOf("{step === ETAPA.endereco && (", i));
+  assert.match(bloco, /\{ id: "documento", titulo: TIPO\.grupos\.documento, conteudo: <TravasDePublicacao documento=\{docEstado\} noGrupo \/> \}/);
+  const cartao = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/travas-de-publicacao.tsx", import.meta.url), "utf8");
+  const noGrupo = cartao.slice(cartao.indexOf("if (noGrupo)"), cartao.indexOf("if (!mostrar)"));
+  assert.match(noGrupo, /<ListaDasTravas itens=\{itens\} \/>/);
+  assert.doesNotMatch(noGrupo, /IdentidadeOpcional/, "a identidade não se repete no grupo");
 });
 
 // ── E699 resíduos ────────────────────────────────────────────────────────────────────────────────────────────

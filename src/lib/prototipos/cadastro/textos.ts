@@ -53,6 +53,20 @@ export const AJUDA = {
 } as const;
 
 /** Passo 2. */
+/**
+ * E1328, etapa D (regra W-1) — Passo 1: os opcionais do passo real em grupos fechados, depois da linha da identidade
+ * (antes, o cartão "Para publicar, a Viva pede o documento do imóvel" acima dos tipos e a linha dos atalhos abaixo).
+ * PROPOSTA DE TEXTO: os quatro títulos.
+ */
+export const TIPO = {
+  grupos: {
+    documento: "O que a publicação vai pedir",
+    matricula: "Começar pela matrícula",
+    importar: "Importar de outro site",
+    ajuda: "Pedir ajuda para publicar",
+  },
+} as const;
+
 export const FOTOS = {
   contador: (n: number, minimo: number) => `${n} de ${minimo} mínimas`,
   adicionar: "Adicionar fotos",
