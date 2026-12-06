@@ -45,6 +45,7 @@ export function useEnvioFotos(p: { fotos: PhotoItem[]; aoMudar: (f: PhotoItem[])
       let novas: PhotoItem[] = r.novas;
       if (novas.length) {
         setConferindo(true);
+        await new Promise((r) => setTimeout(r, 5000)); // ENSAIO Pista 3: atraso provocado na leitura das fotos
         const urls = novas.map((n) => (n.url && !n.url.startsWith("blob:") ? n.url : ""));
         const res = await conferirFotos(urls.filter(Boolean)).catch(() => []);
         let k = 0;
