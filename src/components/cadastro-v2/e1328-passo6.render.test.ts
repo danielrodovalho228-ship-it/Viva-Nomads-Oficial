@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { register } from "node:module";
 import { test } from "node:test";
-import { createElement as h } from "react";
+import { createElement as h, type JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 register("./render-harness/loader.mjs", import.meta.url);
@@ -83,7 +83,7 @@ const { readFileSync } = await import("node:fs");
 const PAGINA = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
 /** As props que o real dá à vista (sem hooks: chama-se como função). */
 const vistaDoReal = (props: Record<string, unknown>) =>
-  (EtapaRegras as unknown as (p: Record<string, unknown>) => { props: Record<string, any> })({
+  (EtapaRegras as unknown as (p: Record<string, unknown>) => JSX.Element)({
     valores: desligado, aoMudar: nada, tipoEntrada: "", aoTipoEntrada: nada, senhaTrocada: false, aoSenhaTrocada: nada, ...props,
   }).props;
 
