@@ -34,7 +34,7 @@ test.describe("T2340 — E4 na base: a etiqueta de home office é a da qualifica
   };
   /** Os itens que, lidos por um ajudante, "dariam" a etiqueta: tudo o que o home office tem. */
   const itensDeHomeOffice = async (id: string) => {
-    const { error } = await adm().from("properties").update({ has_home_office: true, internet_mbps: 300 }).eq("id", id);
+    const { error } = await adm().from("properties").update({ internet_mbps: 300 }).eq("id", id);
     if (error) throw error;
     const { error: eCom } = await adm()
       .from("property_amenities")
