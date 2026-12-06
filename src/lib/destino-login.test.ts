@@ -71,6 +71,12 @@ test("E1002: a tela do login junta a âncora ao destino guardado, e só quando h
   assert.match(funcao, /const guardado = new URLSearchParams\(window\.location\.search\)\.get\("redirect"\);/);
   assert.match(funcao, /const destino = safeInternalPath\(guardado\);/, "o filtro anti open redirect (A7) continua na frente");
   assert.match(funcao, /return guardado \? destinoComAncoraDoLogin\(destino, window\.location\.hash\) : destino;/);
-  // Todo caminho de entrada da tela passa por postAuthTarget (senha, código, sem banco): nenhum lê o destino por fora.
-  assert.equal((tela.match(/searchParams\.get\("redirect"\)|\.get\("redirect"\)/g) ?? []).length, 1);
+  // Todo caminho de entrada por senha/código/sem banco passa por postAuthTarget. ASSERÇÃO ALTERADA (ORDEM-DUET-2101,
+  // junção da main): a main passou a ler o redirect em mais dois sítios, nenhum deles para entrar por senha ou código —
+  // o motivo da mensagem do topo (E1308, só escolhe o texto) e a volta do login social (enderecoDaVoltaSocial). Eram 1
+  // leitura; agora são estas 3, cada uma presa ao seu sítio. O login social não leva a âncora (Dúvidas do PR).
+  const leituras = tela.match(/searchParams\.get\("redirect"\)|\.get\("redirect"\)/g) ?? [];
+  assert.equal(leituras.length, 3);
+  assert.match(tela, /motivoDaEntradaComDestino\(params\.get\("motivo"\), params\.get\("redirect"\)\)/);
+  assert.match(tela, /enderecoDaVoltaSocial\(SITE_URL, new URLSearchParams\(window\.location\.search\)\.get\("redirect"\)\)/);
 });
