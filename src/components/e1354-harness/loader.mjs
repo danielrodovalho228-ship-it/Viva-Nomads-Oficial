@@ -14,7 +14,8 @@ const STUBS = {
     const L = {
       map: (el, o) => { g.mapas.push(o ?? {}); const m = { setView: () => m, on: () => m, remove: () => {}, invalidateSize: () => {}, getZoom: () => 13 }; return m; },
       control: { zoom: () => camada() },
-      tileLayer: (url) => { g.camadas.push(url); return camada(); },
+      // A camada conta quando entra no mapa (addTo), não quando é criada.
+      tileLayer: (url) => { const c = camada(); c.addTo = () => { g.camadas.push(url); return c; }; return c; },
       circle: () => camada(),
       marker: () => camada(),
       divIcon: () => ({}),
