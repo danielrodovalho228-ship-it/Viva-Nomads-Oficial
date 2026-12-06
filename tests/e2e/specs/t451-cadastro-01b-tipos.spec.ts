@@ -126,7 +126,13 @@ test.describe("T451 — Cadastro 01-b: 9 tipos em cartões-foto; E102-A", () => 
   test("2. E102-A: a Revisão mostra os dados da chácara/sítio preenchidos; Passo 9 sem 'aluguel'", async ({ browser }) => {
     const page = await entrar(browser, dono.email, senha);
     await page.goto(`/dashboard/imoveis/novo?draft=${ids.chacara}&etapa=revisao`, { waitUntil: "domcontentloaded" });
-    const bloco = page.getByTestId("revisao-chacara");
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, W-1): os dados da chácara/sítio moram no grupo fechado "Dados da
+    // chácara" da Revisão (opcional, não trava a publicação); abre-se pelo título antes de conferir as linhas.
+    const grupo = page.getByTestId("v2-grupo-chacara");
+    await expect(grupo).toBeVisible({ timeout: 30_000 });
+    await expect(grupo).not.toHaveAttribute("open", /.*/);
+    await grupo.locator(":scope > summary").click();
+    const bloco = grupo.getByTestId("revisao-chacara");
     await expect(bloco).toBeVisible({ timeout: 30_000 });
     await expect(bloco).toContainText("Dados da chácara/sítio");
     await expect(bloco.getByTestId("revisao-chacara-acesso")).toHaveText("Acesso: Asfalto");

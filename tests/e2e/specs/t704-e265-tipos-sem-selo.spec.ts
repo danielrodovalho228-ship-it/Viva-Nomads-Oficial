@@ -43,15 +43,17 @@ test.describe("T704 — E265: Passo 1 sem selo sobre as fotos", () => {
       for (let i = 0; i < 9; i++) {
         const img = fotos.nth(i);
         // Ao centro da tela: o rodapé fixo do assistente não conta como "por cima".
-        await img.evaluate((el) => el.scrollIntoView({ block: "center" }));
+        // "instant": o <html> tem scroll-smooth, e medir no meio da animação apanhava a foto ainda fora do lugar.
+        await img.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
         await expect(img).toBeVisible();
         await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), { timeout: 15_000 }).toBe(true);
         expect(await img.getAttribute("alt")).toBe("");
-        const noCentro = await img.evaluate((el) => {
+        const porCima = await img.evaluate((el) => {
           const r = el.getBoundingClientRect();
-          return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === el;
+          const topo = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return topo === el ? null : topo ? `${topo.tagName.toLowerCase()}[${(topo as HTMLElement).dataset.testid ?? topo.className}]` : "fora da tela";
         });
-        expect(noCentro, `foto ${i + 1}: nada por cima do centro da foto`).toBe(true);
+        expect(porCima, `foto ${i + 1}: nada por cima do centro da foto`).toBeNull();
       }
       // Nada escrito por cima das fotos.
       await expect(linha.getByText("Imagem ilustrativa")).toHaveCount(0);

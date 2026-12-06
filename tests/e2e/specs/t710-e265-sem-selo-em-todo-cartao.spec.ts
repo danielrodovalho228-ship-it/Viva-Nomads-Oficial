@@ -202,12 +202,14 @@ test.describe("T710 — E265: nenhum cartão com foto leva o selo 'Imagem ilustr
           await expect(fotos).toHaveCount(9);
           for (let i = 0; i < 9; i++) {
             // Ao centro da tela: o rodapé fixo do assistente não conta como "por cima".
-            const livre = await fotos.nth(i).evaluate((el) => {
-              el.scrollIntoView({ block: "center" });
+            // "instant": o <html> tem scroll-smooth, e medir no meio da animação apanhava a foto ainda fora do lugar.
+            const porCima = await fotos.nth(i).evaluate((el) => {
+              el.scrollIntoView({ block: "center", behavior: "instant" });
               const r = el.getBoundingClientRect();
-              return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === el;
+              const topo = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+              return topo === el ? null : topo ? `${topo.tagName.toLowerCase()}[${(topo as HTMLElement).dataset.testid ?? topo.className}]` : "fora da tela";
             });
-            expect(livre, `foto ${i + 1} (${ROTULOS[i]}): nada por cima`).toBe(true);
+            expect(porCima, `foto ${i + 1} (${ROTULOS[i]}): nada por cima`).toBeNull();
           }
         };
         await nadaSobreAsFotos();

@@ -79,7 +79,8 @@ test.describe("T386 — Cadastro 01: Tipo do imóvel (cadastro-imovel-01)", () =
         await expect(p.getByTestId("previa-titulo")).toHaveText("Título ainda não definido");
         // MUDANÇA DECLARADA (E1328, etapa D — Passo 1, W-3): sem tipo escolhido, a prévia não mostra tipo nenhum (antes,
         // "Apartamento", o tipo que vinha marcado); o chip do tipo escolhido é provado no teste 2.
-        await expect(p.getByTestId("previa-chips")).toHaveCount(0);
+        // Os chips da prévia são o tipo, "Mobiliado" e "Pet-friendly": sem tipo escolhido, só podem sobrar os dois últimos.
+        await expect.poll(async () => (await p.getByTestId("previa-chips").locator("li").allTextContents()).map((t) => t.trim()).filter((t) => t !== "Mobiliado" && t !== "Pet-friendly")).toEqual([]);
         await expect(p.getByTestId("previa-estado")).toContainText("Rascunho");
       } else {
         await expect(p.getByTestId("previa-anuncio")).toBeHidden();

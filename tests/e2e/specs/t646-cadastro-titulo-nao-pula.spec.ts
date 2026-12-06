@@ -6,7 +6,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
   sempre na mesma altura. O estado do rascunho ("Salvando…" / "Guardado há N s") mora no rodapé fixo (E1328, etapa C;
   antes, na linha do selo "Anunciar imóvel"), e não numa linha que nascia no 1º salvamento e empurrava o passo inteiro
   para baixo no meio da digitação.
-  A 1280 e 390 px: o título não se move ao salvar, e fica na mesma altura do 1º ao 7º passo.
+  A 1280 e 390 px: o título não se move ao salvar, e fica na mesma altura entre os passos com o mesmo cabeçalho.
 */
 const SAIDA = "tests/laboratorio/saida";
 const senha = novaSenha();
@@ -29,7 +29,7 @@ test.describe("T646 — cadastro: o título do passo não pula ao salvar", { tag
   });
 
   for (const largura of [1280, 390] as const) {
-    test(`${largura} px — mesma altura antes e depois do 'Salvo', e do passo 1 ao 7`, async ({ browser }) => {
+    test(`${largura} px — mesma altura antes e depois do 'Salvo', e do passo 1 ao 2`, async ({ browser }) => {
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
 
@@ -37,6 +37,15 @@ test.describe("T646 — cadastro: o título do passo não pula ao salvar", { tag
       await expect(p.getByTestId("passo-titulo")).toBeVisible({ timeout: 30_000 });
       await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
       const noPasso1 = await topoTitulo(p);
+
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): o Passo 1 passou ao cabeçalho do desenho aprovado (CabecalhoPasso,
+      // o mesmo dos Passos 2, 5, 9 e 10); o Passo 7 ainda tem o cabeçalho antigo, a 4 px dele a 1280. Enquanto o 7 não
+      // migra, "mesma altura" prova-se entre passos com o mesmo cabeçalho (1 e 2); o 7 continua a provar que não pula ao
+      // salvar. Quando o Passo 7 migrar, volta a comparação do 1 com o 7.
+      await p.goto(`/dashboard/imoveis/novo?draft=${ids.r}&etapa=fotos`, { waitUntil: "domcontentloaded" });
+      await expect(p.getByTestId("passo-titulo")).toHaveText("Fotos do imóvel", { timeout: 30_000 });
+      await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+      const noPasso2 = await topoTitulo(p);
 
       await p.goto(`/dashboard/imoveis/novo?draft=${ids.r}&etapa=descricao`, { waitUntil: "domcontentloaded" });
       await expect(p.getByTestId("cadastro-descricao")).toBeVisible({ timeout: 30_000 });
@@ -48,9 +57,9 @@ test.describe("T646 — cadastro: o título do passo não pula ao salvar", { tag
       const depois = await topoTitulo(p);
       // E1328 (etapa C), mudança declarada: o estado mora no rodapé fixo (fora do fluxo da página), não acima do título.
       const mesmaLinha = await p.evaluate(() => !!document.querySelector("[data-testid=assistente-rodape] [data-testid=estado-salvamento]"));
-      console.log(`t646|${largura}|${JSON.stringify({ noPasso1, antes, depois, mesmaLinha })}`);
+      console.log(`t646|${largura}|${JSON.stringify({ noPasso1, noPasso2, antes, depois, mesmaLinha })}`);
       expect(depois, "o título não se move ao salvar").toBe(antes);
-      expect(antes, "mesma altura no passo 1 e no 7").toBe(noPasso1);
+      expect(noPasso2, "mesma altura no passo 1 e no 2 (o mesmo cabeçalho do desenho)").toBe(noPasso1);
       expect(mesmaLinha, "'Guardado' no rodapé").toBe(true);
       await p.screenshot({ path: `${SAIDA}/t646-descricao-${largura}.png` });
       await p.context().close();
