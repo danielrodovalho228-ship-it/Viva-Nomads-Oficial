@@ -63,7 +63,7 @@ test("fotos abaixo do mínimo bloqueiam, com a contagem", () => {
   const p = prontidaoAnuncio({ ...completo(), fotos: 7 });
   assert.equal(p.podePublicar, false);
   // MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): a frase diz quantas faltam e o mínimo (da constante).
-  assert.deepEqual(p.faltam, [`Mais 1 foto (mínimo de ${MIN_FOTOS})`]);
+  assert.deepEqual(p.faltam, [`Mais 1 foto (mínimo ${MIN_FOTOS})`]);
   assert.equal(p.pct, 89); // 8 de 9 obrigatórios
 });
 

@@ -22,7 +22,7 @@ const nada = () => {};
 const base = {
   erro: null,
   grupos: [
-    { n: 2, nome: "Fotos", itens: ["Mais 3 fotos (mínimo de 8)"], resolver: h("a", { href: "#2" }, "Resolver") },
+    { n: 2, nome: "Fotos", itens: ["Mais 3 fotos (mínimo 8)"], resolver: h("a", { href: "#2" }, "Resolver") },
     { n: 10, nome: "Revisão", itens: ["Quem opera o imóvel", "3 declarações"], resolver: null },
   ],
   total: 3,
@@ -48,7 +48,7 @@ function achar(no: ReactNode, pred: (e: ReactElement<Record<string, unknown>>) =
 test("a lista: 'Faltam N itens para publicar', um grupo por passo com os itens e o 'Resolver' de quem chama", () => {
   const html = renderToStaticMarkup(h(RevisaoVista, base));
   assert.match(html, /<h2 id="falta-titulo" class="text-lg font-semibold text-ink">Faltam 3 itens para publicar<\/h2>/);
-  assert.match(html, /<p class="text-sm font-semibold text-ink">2. Fotos<\/p><ul class="mt-1 text-sm text-muted"><li>Mais 3 fotos \(mínimo de 8\)<\/li><\/ul><\/div><a href="#2">Resolver<\/a>/);
+  assert.match(html, /<p class="text-sm font-semibold text-ink">2. Fotos<\/p><ul class="mt-1 text-sm text-muted"><li>Mais 3 fotos \(mínimo 8\)<\/li><\/ul><\/div><a href="#2">Resolver<\/a>/);
   assert.match(html, /10. Revisão<\/p><ul class="mt-1 text-sm text-muted"><li>Quem opera o imóvel<\/li><li>3 declarações<\/li><\/ul><\/div><\/li>/, "sem 'Resolver' no próprio passo");
 });
 
