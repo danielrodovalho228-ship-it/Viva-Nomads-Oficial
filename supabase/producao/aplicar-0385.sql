@@ -98,7 +98,7 @@ begin
       select jsonb_build_object(
         'ja_apagada', true,
         'arquivos', coalesce(ca.arquivos_pendentes -> 'arquivos', '[]'::jsonb),
-        'fotos_anuncio', coalesce(ca.arquivos_pendentes -> 'fotos', '[]'::jsonb),
+        'fotos_anuncio', '[]'::jsonb,
         -- ORDEM-DUET-1993 (U11): o e-mail final que falhou fica para a repetição.
         'email_final', coalesce((ca.arquivos_pendentes ->> 'email_final')::boolean, false))
         from (select 1) um left join public.contas_apagadas ca on ca.usuario_id = alvo
