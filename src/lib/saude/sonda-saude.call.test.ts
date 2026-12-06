@@ -245,3 +245,53 @@ test("S13 sem cache em toda resposta: cache-control exatamente 'no-store, max-ag
   assert.equal(r.cache, "no-store, max-age=0");
   assert.deepEqual(r.cabecalhos.find(([k]) => k === "retry-after"), ["retry-after", "60"]);
 });
+
+/* ORDEM-DUET-2071 — as duas travas da Pista 3 que a S12/S13 de cima não cobrem (o alcance dela, não o meu):
+   S14 a janela do limite por IP (59 s ainda barra; 60 s já serve) — mata a janela esticada (K2, 600 s);
+   S15 nada é gravado (nem lido) depois de a resposta sair, em 200, 503 e 429. */
+async function comRelogio<T>(agora: number, f: () => Promise<T>): Promise<T> {
+  const real = Date.now;
+  Date.now = () => agora;
+  try {
+    return await f();
+  } finally {
+    Date.now = real;
+  }
+}
+
+test("S14 a janela do limite por IP: cheia em t0, aos 59 s ainda barra (429, sem ler o banco); aos 60 s volta a servir", async () => {
+  ambiente();
+  const pedidos = prepararRede("certa");
+  const n = await lerLimite();
+  const ip = novoIp();
+  const t0 = Date.now();
+  for (let i = 0; i < n; i++) assert.equal((await comRelogio(t0, () => chamar(ip))).status, 200, `pedido ${i + 1}`);
+  const antes = pedidos.length;
+  const aos59 = await comRelogio(t0 + 59_000, () => chamar(ip));
+  assert.equal(aos59.status, 429, "aos 59 s a janela ainda está cheia");
+  assert.equal(pedidos.length, antes, "o pedido barrado aos 59 s não lê o banco");
+  const aos60 = await comRelogio(t0 + 60_000, () => chamar(ip));
+  assert.equal(aos60.status, 200, "aos 60 s os pedidos de t0 saíram da janela");
+  assert.deepEqual(aos60.corpo, { ok: true });
+});
+
+test("S15 nada fica gravado depois de a resposta sair: nenhum pedido ao banco depois do GET (200, 503 e 429)", async () => {
+  const esperarDepois = () => new Promise((r) => setTimeout(r, 1500));
+  for (const modo of ["certa", "servico-invalida", "banco-em-baixo"] as const) {
+    ambiente();
+    const pedidos = prepararRede(modo);
+    await chamar();
+    const aoResponder = pedidos.length;
+    soLeituras(pedidos);
+    await esperarDepois();
+    assert.deepEqual(pedidos.slice(aoResponder), [], `${modo}: nada depois da resposta`);
+  }
+  ambiente();
+  const pedidos = prepararRede("certa");
+  const ip = novoIp();
+  for (let i = 0, n = await lerLimite(); i < n; i++) await chamar(ip);
+  const antes = pedidos.length;
+  assert.equal((await chamar(ip)).status, 429);
+  await esperarDepois();
+  assert.deepEqual(pedidos.slice(antes), [], "429: nada depois da resposta");
+});
