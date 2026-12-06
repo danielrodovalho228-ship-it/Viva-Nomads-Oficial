@@ -60,7 +60,9 @@ test.describe("T719 — P0: pendência do rascunho abre o passo no assistente", 
     // E615: a URL passa a dizer o passo pelo nome (etapa=1 → etapa=fotos) assim que o assistente abre.
     await expect(p).toHaveURL(new RegExp(`/dashboard/imoveis/novo\\?draft=${ids.rascunho}&etapa=(1|fotos)$`));
     await expect(p.getByTestId("etapa-fotos")).toBeVisible({ timeout: 30_000 });
-    await expect(p.getByTestId("passo-texto")).toHaveText("Passo 2 de 10");
+    // MUDANÇA DECLARADA (E1328, etapa C — PR 4400): a etapa C trocou o RodapeAssistente pelo RodapeCadastro e o texto do
+    // passo passou para a barra do topo ("2 de 10 · Fotos", v2-topo-texto). Antes: passo-texto com "Passo 2 de 10". Mesmo significado.
+    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^2 de 10 · Fotos$/);
     await p.screenshot({ path: `${SAIDA}/t719-passo2-fotos-390.png`, fullPage: true });
     await p.context().close();
   });

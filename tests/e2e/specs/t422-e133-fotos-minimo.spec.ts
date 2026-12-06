@@ -35,14 +35,14 @@ test.describe("T422 — E133 + E602: mínimo de 8 fotos para publicar, não para
     const contagem = page.getByTestId("fotos-contagem");
     await expect(contagem).toContainText("3 / 8 fotos", { timeout: 20_000 });
     await expect(contagem).toContainText("Faltam 5 fotos");
-    await expect(page.getByTestId("indice-passo-2")).toHaveAttribute("data-estado", "atual");
+    await expect(page.getByTestId("v2-topo-passo-2")).toHaveAttribute("data-estado", "atual");
     await expect(page.getByTestId("cadastro-continuar"), "E602: as fotos seguram o publicar, não a navegação").toBeEnabled();
     await continuarFicaEm(page, "endereco");
-    await expect(page.getByTestId("indice-passo-2")).toHaveAttribute("data-estado", "falta");
-    // O índice leva de volta (e adiante) a qualquer passo.
-    await page.getByTestId("indice-passo-8").click();
+    await expect(page.getByTestId("v2-topo-passo-2")).toHaveAttribute("data-estado", "falta");
+    // O índice (E1328, etapa C: a barra do topo da moldura nova) leva de volta (e adiante) a qualquer passo.
+    await page.getByTestId("v2-topo-passo-8").click();
     await noPasso(page, "preco");
-    await page.getByTestId("indice-passo-2").click();
+    await page.getByTestId("v2-topo-passo-2").click();
     await noPasso(page, "fotos");
     await page.context().close();
   });

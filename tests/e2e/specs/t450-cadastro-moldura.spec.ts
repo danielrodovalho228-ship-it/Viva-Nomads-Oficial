@@ -59,14 +59,15 @@ test.describe("T450 — CADASTRO-MOLDURA: o assistente fora da casca do painel",
         await expect(topo.getByTestId("assistente-ajuda")).toHaveText("Precisa de ajuda?");
         await expect(topo.getByTestId("assistente-sair")).toContainText("Sair");
 
-        // Rodapé do fluxo.
+        // E1328 (Cadastro v2, etapa C), mudança declarada: "N de 10 · Nome" na barra do topo da moldura nova, com os 10
+        // passos; no rodapé, a barra do passo (N de 10, como nas capturas aprovadas; antes, E498: o pct da prontidão).
+        const barraTopo = page.getByTestId("v2-topo");
+        await expect(barraTopo.getByTestId("v2-topo-texto")).toHaveText(new RegExp(`^${n} de 10 · `));
+        expect(await barraTopo.getByTestId("v2-topo-texto").evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "o passo não é cortado").toBe(true);
+        await expect(barraTopo.locator('[data-testid^="v2-topo-passo-"]')).toHaveCount(10);
+        await expect(barraTopo.getByTestId(`v2-topo-passo-${n}`)).toHaveAttribute("aria-current", "step");
         const rodape = page.getByTestId("assistente-rodape");
-        await expect(rodape.getByTestId("passo-texto")).toHaveText(`Passo ${n} de 10`);
-        expect(await rodape.getByTestId("passo-texto").evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "o passo não é cortado").toBe(true);
-        // E498: a barra é o "N% pronto" da prontidão em todos os passos (antes, n × 10).
-        await expect(rodape.getByTestId("passo-detalhe")).toHaveText(/^\d+% pronto$/);
-        const pronto = parseInt((await rodape.getByTestId("passo-detalhe").textContent()) ?? "", 10);
-        await expect(rodape.getByRole("progressbar", { name: "Progresso do cadastro" })).toHaveAttribute("aria-valuenow", String(pronto));
+        await expect(rodape.getByRole("progressbar", { name: "Progresso do cadastro" })).toHaveAttribute("aria-valuenow", String(n));
         await expect(rodape.getByTestId("cadastro-voltar")).toHaveCount(n === 1 ? 0 : 1);
         // E251: no Passo 10 do computador o "Publicar anúncio" mora na coluna da prévia e o rodapé fica sem primário.
         const publicarNaPrevia = n === 10 && w === 1280;

@@ -116,7 +116,7 @@ test.describe("T32 — Autorização obrigatória e pré-conferência", () => {
     await page.getByTestId("cadastro-rua").fill("Rua da Procuração");
     await page.getByTestId("cadastro-numero").fill("7");
     await page.getByTestId("cadastro-bairro").fill("Centro");
-    await expect(page.getByText(/Salvo/).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
     await irParaAntesDePublicar(page);
 
     await page.getByRole("radio", { name: "Administro para o proprietário" }).click();

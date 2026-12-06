@@ -35,7 +35,8 @@ test.describe("T364 — E50: entrada do anúncio sem título duplicado", () => {
       if (FASE === "antes") return p.context().close();
       await expect(p.locator("h1")).toHaveCount(1);
       await expect(p.locator("h1")).toHaveText("Qual é o tipo do seu imóvel?");
-      await expect(p.getByTestId("cadastro-modo")).toHaveText(/Anunciar imóvel/);
+      // E1328 (etapa C), mudança declarada: o passo abre no título, sem o selo "Anunciar imóvel" (as capturas aprovadas).
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^1 de 10 · Tipo$/);
       await expect(p.getByTestId("cadastro-apresentacao")).toHaveCount(0);
       await expect(p.locator("main")).not.toContainText("Anuncie seu imóvel");
       await expect(p.locator("main")).not.toContainText(/6 passos/);
