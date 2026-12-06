@@ -79,3 +79,18 @@ test("o clique: cada linha chama aoEscolher com o seu tipo", () => {
   for (const r of radios) (r.props.onChange as () => void)();
   assert.deepEqual(escolhidos, TIPOS_ASSISTENTE.map((t) => t.valor));
 });
+
+test("fugitivo P1g da Pista 3 (#4431): com aviso, o texto aparece no ecrã antes das opções (vista e real)", async () => {
+  const html = render({ ...base, aviso: h("p", { "data-testid": "aviso-teste" }, "Sugerido pelas fotos · confira.") });
+  const aviso = html.indexOf("Sugerido pelas fotos · confira.");
+  assert.ok(aviso >= 0, "o aviso aparece");
+  assert.ok(aviso < html.indexOf('data-testid="v2-tipo-'), "antes da primeira opção");
+  assert.equal(render(base).includes("Sugerido pelas fotos"), false, "sem aviso, nada");
+  // O real: sugerido=true põe o aviso, antes das opções; sugerido=false não.
+  const { EtapaTipo } = await import("../../app/(dashboard)/dashboard/imoveis/novo/etapa-tipo.tsx");
+  const real = (sugerido: boolean) => renderToStaticMarkup(h(EtapaTipo, { tipo: "", onTipo: nada, sugerido, erro: null }));
+  const comAviso = real(true);
+  assert.ok(comAviso.indexOf('data-testid="tipo-sugerido"') >= 0 && comAviso.indexOf('data-testid="tipo-sugerido"') < comAviso.indexOf('data-testid="v2-tipo-'));
+  assert.match(comAviso, /data-testid="tipo-sugerido">.*Sugerido pelas fotos · confira\.<\/p>/);
+  assert.equal(real(false).includes("tipo-sugerido"), false);
+});

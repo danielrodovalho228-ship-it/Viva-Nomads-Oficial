@@ -91,3 +91,73 @@ test("junto do contador, só quando há o que dizer: a marca de sugerido (IA) e 
   assert.equal((html.match(/data-testid="veio-da-matricula"/g) ?? []).length, 2);
   assert.match(html, /data-testid="cadastro-area" value=""\/><span[^>]*data-testid="veio-da-matricula"/);
 });
+
+// ── Fugitivos da Pista 3 (#4436): cada mutante troca uma linha e passava. ──
+const { Contador } = await import("./campos.tsx");
+type Chamada = [string, string];
+/** As props que o real dá à vista (o real não tem hooks: chama-se como função) e o registo do que cada setter recebe. */
+function fiacao(extra: Record<string, unknown> = {}) {
+  const chamadas: Chamada[] = [];
+  const set = (nome: string) => (v: string) => chamadas.push([nome, v]);
+  const el = (EtapaDetalhes as (p: Record<string, unknown>) => { props: Record<string, any> })({
+    bedrooms: "", setBedrooms: set("quartos"), bathrooms: "", setBathrooms: set("banheiros"), areaM2: "", setAreaM2: set("area"),
+    maxGuests: "", setMaxGuests: set("pessoas"), parkingSpots: "", setParkingSpots: set("vagas"),
+    sugerido: () => false, tirarSugestao: (c: string) => chamadas.push(["tirar", c]), erros: {}, ...extra,
+  });
+  return { props: el.props, chamadas };
+}
+
+test("D1: mudar pessoas tira o Sugerido da capacidade; mudar vagas não tira nada", () => {
+  const a = fiacao();
+  a.props.campos.pessoas.aoDigitar("3");
+  a.props.aoMudar("pessoas", 4);
+  assert.deepEqual(a.chamadas, [["pessoas", "3"], ["tirar", "capacidade"], ["pessoas", "4"], ["tirar", "capacidade"]]);
+  const b = fiacao();
+  b.props.campos.vagas.aoDigitar("2");
+  b.props.aoMudar("vagas", 1);
+  assert.deepEqual(b.chamadas, [["vagas", "2"], ["vagas", "1"]]);
+});
+
+test("D12: o que se escreve em vagas grava nas vagas e não nas pessoas", () => {
+  const { props, chamadas } = fiacao();
+  props.campos.vagas.aoDigitar("2");
+  assert.deepEqual(chamadas, [["vagas", "2"]]);
+  assert.equal(chamadas.some(([n]) => n === "pessoas"), false);
+});
+
+test("D13: o contador chega a zero — zero grava zero e menos um grava zero", () => {
+  const { props, chamadas } = fiacao();
+  props.aoMudar("vagas", 0);
+  props.aoMudar("vagas", -1);
+  assert.deepEqual(chamadas, [["vagas", "0"], ["vagas", "0"]]);
+});
+
+test("D6: o erro da capacidade chega ao ecrã, junto ao contador de pessoas", () => {
+  const msg = "Informe para quantas pessoas.";
+  const html = real({ erros: { pessoas: msg } });
+  const i = html.indexOf('data-testid="v2-contador-pessoas"');
+  const fim = html.indexOf('data-testid="v2-contador-', i + 1);
+  const bloco = html.slice(i, fim < 0 ? undefined : fim);
+  assert.match(bloco, new RegExp(`<p id="pessoas-erro" role="alert"[^>]*>${msg.replace(/\./g, "\\.")}</p>`));
+  assert.equal(real({}).includes(msg), false);
+});
+
+test("D9: o contador com erro é anunciado como inválido; sem erro, sem a marca", () => {
+  const campo = { valor: "", aoDigitar: nada, testid: "c" };
+  const com = renderToStaticMarkup(h(Contador, { id: "pessoas", rotulo: "Pessoas", valor: 0, aoMudar: nada, erro: "x", campo }));
+  assert.match(com, /<input [^>]*aria-invalid="true"[^>]*aria-describedby="pessoas-erro"/);
+  const sem = renderToStaticMarkup(h(Contador, { id: "pessoas", rotulo: "Pessoas", valor: 0, aoMudar: nada, erro: null, campo }));
+  assert.equal(/aria-invalid/.test(sem), false);
+  assert.equal(/aria-describedby/.test(sem), false);
+});
+
+test("D11: o botão menos fica desativado no mínimo e ativo um acima", () => {
+  const menos = (valor: number, min?: number) => {
+    const html = renderToStaticMarkup(h(Contador, { id: "q", rotulo: "Quartos", valor, aoMudar: nada, min }));
+    return html.match(/<button [^>]*aria-label="Menos quartos"[^>]*>/)![0];
+  };
+  assert.match(menos(1, 1), / disabled=""/);
+  assert.doesNotMatch(menos(2, 1), / disabled=""/);
+  assert.match(menos(0), / disabled=""/);
+  assert.doesNotMatch(menos(1), / disabled=""/);
+});
