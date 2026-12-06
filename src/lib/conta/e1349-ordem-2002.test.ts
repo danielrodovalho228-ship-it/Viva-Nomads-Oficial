@@ -82,7 +82,7 @@ function adminFalso(o: {
 }
 
 /** O cliente do código falso: verifyOtp responde o dono pedido e uma sessão; regista o signOut. */
-function clienteFalso(o: { dono?: string | null; erro?: string; sessao?: boolean } = {}) {
+function clienteFalso(o: { dono?: string | null; erro?: string; sessao?: boolean; saidaFalha?: boolean } = {}) {
   const saidas: unknown[] = [];
   const cliente = {
     auth: {
@@ -92,6 +92,7 @@ function clienteFalso(o: { dono?: string | null; erro?: string; sessao?: boolean
       }),
       signOut: async (opts: { scope: "local" }) => {
         saidas.push(opts);
+        if (o.saidaFalha) throw new Error("falha local ao sair");
         return { error: null };
       },
     },
@@ -210,6 +211,16 @@ test("W3 — a sessão que o código abriu sai já (signOut local); o código s�
   assert.equal(await codigoValidoPeloCliente(() => semSessao.cliente)(EU.email, "123456"), EU.id);
   assert.deepEqual(semSessao.saidas, []);
   assert.equal(await codigoValidoPeloCliente(() => null)(EU.email, "123456"), null, "sem cliente, nenhum código vale");
+});
+
+// W3n (ORDEM-DUET-2009, fugitivo da Pista 3): se a saída local da sessão do código falhar, a conferência não rebenta —
+// o código certo continua válido e a conta pode ser apagada.
+test("W3n — a saída local que falha não derruba a conferência: o código certo continua válido", async () => {
+  const c = clienteFalso({ dono: EU.id, saidaFalha: true });
+  assert.equal(await codigoValidoPeloCliente(() => c.cliente)(EU.email, "123456"), EU.id);
+  assert.deepEqual(c.saidas, [{ scope: "local" }], "a saída foi tentada");
+  const errado = clienteFalso({ dono: EU.id, erro: "Token has expired", saidaFalha: true });
+  assert.equal(await codigoValidoPeloCliente(() => errado.cliente)(EU.email, "123456"), null, "o código errado continua recusado");
 });
 
 test("W1–W3 — a ação liga só os primitivos (cliente sem cookies, sendEmail, log); as três ligações vivem no módulo do servidor", () => {
