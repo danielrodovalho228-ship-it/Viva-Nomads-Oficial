@@ -204,6 +204,16 @@ test("V6 validade mal escrita: a vigia corre (200), uma linha crítica, sem avis
   assert.equal(r.linhas.filter((l) => /^\[ALERTA CRÍTICO vigia\] .*validade/.test(l)).length, 1, r.linhas.join("\n"));
 });
 
+test("V7 os dias contam-se no calendário de Brasília: 04/02 01:00Z ainda é 03/02 em Brasília (15 dias → nenhum); 02:59Z idem", async () => {
+  const e = preparar({});
+  for (const q of ["2027-02-04T01:00:00Z", "2027-02-04T02:59:00Z"]) assert.equal((await chamar(q)).status, 200, q);
+  assert.equal(e.enviados.length, 0, "em UTC já seriam 14 dias; em Brasília ainda são 15");
+  await chamar("2027-02-04T03:00:00Z");
+  const avisos = doEvento(e, "alerta_vigia_validade");
+  assert.equal(avisos.length, 2, "à meia-noite de Brasília passam a 14");
+  assert.match(avisos[0].body?.() ?? "", /14 dias/);
+});
+
 // ── fora da agenda do ambiente de testes ────────────────────────────────────────────────────────────────────────
 
 test("T1 a vigia saiu da agenda de testes: nem no rotinas.mjs nem no cron do rotinas-teste.yml", async () => {
