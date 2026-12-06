@@ -9,6 +9,9 @@
 import { faltasDosDetalhes, MIN_FOTOS, prontidaoAnuncio, type FatosAnuncio } from "../../anuncio/prontidao.ts";
 import { pendenciasParaPublicar } from "../../anuncio/pendencias-para-publicar.ts";
 import { ITENS_CONFORTO } from "../../../config/conforto-minimo.ts";
+import { DECLARACOES_VAZIAS, TEXTO_HABITAVEL, TEXTO_IPTU, declaracoesDoImovelOk, elegibilidadeDoCadastro, type DeclaracoesPasso10 } from "../../anuncio/requisitos-passo10.ts";
+import { tipoEmCondominio } from "../../amenities.ts";
+import type { Operacao } from "../../anuncio/operacao.ts";
 
 export const ETAPAS = [
   { n: 1, nome: "Tipo" },
@@ -114,8 +117,10 @@ export interface RascunhoEnsaio {
   contas: number;
   /** "livre" = "Já está livre" marcado; data ISO; null = sem resposta (W-3). */
   disponivel: string | null;
-  operacao: "proprio" | "sublocado" | "administrado" | null;
-  declaracoes: string[];
+  /** Os valores do real (OPERACOES): "own" | "subleased" | "managed"; null = por responder (W-3). */
+  operacao: Operacao | null;
+  /** As declarações do Passo 10 (IPTU, habitável, convenção), no formato do real; nada marcado de início (W-3). */
+  declaracoes: DeclaracoesPasso10;
   identidade: "nao_enviada" | "em_conferencia" | "verificada" | "recusada";
   /** E1328 (decisão de 06/12): o documento do imóvel e o aceite do termo da IA, resolvidos no "Antes de publicar". */
   documento: "none" | "pending" | "approved" | "rejected";
@@ -125,11 +130,14 @@ export interface RascunhoEnsaio {
 /** A sugestão de preço (W-3): texto ao lado do campo, nunca gravada sem o dono escrever ou carregar no botão. */
 export const SUGESTAO_PRECO_ENSAIO = 2900;
 
-/** As declarações do Passo 10 (atestações do dono; ninguém as marca por ele). */
+/**
+ * As declarações do Passo 10 (atestações do dono; ninguém as marca por ele). E1328 (decisão de 06/12, pela mesma regra
+ * da lista — o protótipo desenha o que o real faz): os textos legais do real (requisitos-passo10.ts) e a convenção do
+ * condomínio com as três respostas (Sim / Não sei / Não), só nos tipos em condomínio.
+ */
 export const DECLARACOES_ENSAIO = [
-  { chave: "iptu", rotulo: "O IPTU do imóvel está em dia." },
-  { chave: "consumo", rotulo: "Água, luz e gás estão ligados e em meu nome ou do condomínio." },
-  { chave: "convencao", rotulo: "A convenção do condomínio permite locação de 30 a 180 dias." },
+  { chave: "iptuOk", rotulo: TEXTO_IPTU },
+  { chave: "habitavel", rotulo: TEXTO_HABITAVEL },
 ] as const;
 
 const VAZIO: RascunhoEnsaio = {
@@ -155,7 +163,7 @@ const VAZIO: RascunhoEnsaio = {
   contas: 0,
   disponivel: null,
   operacao: null,
-  declaracoes: [],
+  declaracoes: DECLARACOES_VAZIAS,
   identidade: "nao_enviada",
   documento: "none",
   aceiteIa: false,
@@ -245,7 +253,10 @@ export function fatosDoEnsaio(r: RascunhoEnsaio): FatosAnuncio {
     operacaoRespondida: r.operacao !== null,
     documento: r.documento,
     descricao: r.descricao,
-    qualificacaoOk: DECLARACOES_ENSAIO.every((d) => r.declaracoes.includes(d.chave)),
+    // A mesma regra do assistente (elegibilidadeDoCadastro + isEligible); o documento e a operação têm item próprio.
+    qualificacaoOk: declaracoesDoImovelOk(
+      elegibilidadeDoCadastro({ mobiliado: true, minimoDias: 30, operacaoDeclarada: true, documentoEnviado: true, emCondominio: tipoEmCondominio(r.tipo), declaracoes: r.declaracoes }),
+    ),
     tipoEntradaOk: !!r.regras.entrada,
     internetOk: (r.internetMbps ?? 0) > 0,
     // A ficha "o que tem dentro": as camas de cada quarto e o resto da ficha (uma resposta no ensaio).

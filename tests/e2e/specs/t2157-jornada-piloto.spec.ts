@@ -261,12 +261,17 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
 
     // Passo 10: identidade e documento. O documento de teste "editado" a conferência automática manda para a fila do admin.
     await noPasso(p, "revisao");
+    // E1328 (etapa D — Passo 10): a Revisão do desenho aprovado, com os blocos sempre à vista (sem acordeão).
     await abrirSecoesPasso10(p);
-    const antes = p.getByTestId("antes-de-publicar");
+    const antes = p.getByTestId("v2-revisao-antes");
     // E1322: quem opera nasce sem resposta — o dono responde.
-    await antes.getByRole("radio", { name: "É meu (próprio)" }).first().click();
-    const identidade = antes.getByTestId("etapa-identidade");
+    await p.getByTestId("v2-revisao-operacao").getByRole("radio", { name: "É meu (próprio)" }).click();
+    // E1328: verificar a identidade é o grupo fechado "Verificar a identidade", depois do "Antes de publicar".
+    const grupoIdentidade = p.getByTestId("v2-grupo-identidade");
+    const identidade = grupoIdentidade.getByTestId("etapa-identidade");
     if ((await identidade.getAttribute("data-estado")) !== "ok") {
+      if ((await grupoIdentidade.getAttribute("open")) === null) await grupoIdentidade.locator(":scope > summary").click();
+      await expect(grupoIdentidade).toHaveAttribute("open", "");
       await identidade.getByTestId("identidade-confirmar").click();
       await expect(identidade.getByTestId("identidade-confirmada")).toBeVisible({ timeout: 20_000 });
     }

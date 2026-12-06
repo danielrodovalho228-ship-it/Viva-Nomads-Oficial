@@ -61,7 +61,10 @@ test.describe("T573 — E195: cadastro clean e um primário só", () => {
 
       // E196: a antiga /qualificar foi absorvida — o link cai na Revisão do rascunho, no mesmo fundo clean.
       await p.goto(`/qualificar?imovel=${ids.rascunho}`, { waitUntil: "domcontentloaded" });
-      await expect(p.getByTestId("antes-de-publicar")).toBeVisible({ timeout: 30_000 });
+      // E1328 (etapa D — Passo 10, decisão do coordenador de 06/12): o cartão "Antes de publicar" deu lugar à Revisão do
+      // desenho aprovado (etapa-revisar), com o bloco "Antes de publicar" (v2-revisao-antes) sempre à vista.
+      await expect(p.getByTestId("etapa-revisar")).toBeVisible({ timeout: 30_000 });
+      await expect(p.getByTestId("v2-revisao-antes")).toBeVisible();
       expect(await fundoNaLateral(p)).toBe(CLEAN);
       await p.screenshot({ path: `${SAIDA}/t573-requisitos-${largura}.png` });
       await p.context().close();

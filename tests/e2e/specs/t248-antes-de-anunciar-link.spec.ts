@@ -4,8 +4,8 @@ import { noPasso } from "../fixtures/cadastro";
 
 /*
   T248 — ordem d5b4f72f (F8) → E196 (fecho): "Antes de anunciar" leva aos requisitos DAQUELE imóvel, dentro do fluxo.
-  A antiga página longa (/qualificar) foi absorvida pelo assistente: os requisitos legais e o documento ficam no cartão
-  "Antes de publicar" da Revisão (Passo 10).
+  A antiga página longa (/qualificar) foi absorvida pelo assistente: os requisitos legais e o documento ficam na Revisão
+  (Passo 10): as declarações e o bloco "Antes de publicar" (E1328, etapa D).
   1. No cartão do rascunho em Meus imóveis só existe um caminho, "Qualificação" (nada de "Requisitos e selo").
   2. Um link antigo /qualificar?imovel=<id> (e-mail, favorito) abre a Revisão DAQUELE rascunho (?draft=<id>), com o
      "Antes de publicar" — não um anúncio novo nem a lista.
@@ -49,7 +49,10 @@ test.describe("T248 — Antes de anunciar: o link antigo cai no 'Antes de public
     expect(u.searchParams.get("draft")).toBe(imovel);
     expect(u.searchParams.get("etapa")).toBe("revisao");
     await noPasso(page, "revisao", 30_000);
-    await expect(page.getByTestId("antes-de-publicar")).toBeVisible({ timeout: 30_000 });
+    // E1328 (etapa D — Passo 10): o cartão "antes-de-publicar" deu lugar aos blocos da Revisão — os requisitos legais nas
+    // declarações e o documento no "Antes de publicar".
+    await expect(page.getByTestId("v2-revisao-antes")).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByTestId("v2-revisao-declaracoes")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Requisitos e selo" })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: "tests/laboratorio/saida/t248-revisao-390.png", fullPage: false });

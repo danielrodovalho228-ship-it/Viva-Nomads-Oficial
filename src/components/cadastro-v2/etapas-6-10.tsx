@@ -16,6 +16,11 @@ import { DisponibilidadeVista } from "./etapa-disponibilidade";
 import { AceiteDaRevisao, RevisaoVista } from "./etapa-revisao";
 import { DocumentoVinculo, estadoDoStatus } from "@/components/anuncio/documento-vinculo";
 import { TERMO_IA_TEXTO } from "@/lib/anuncio/termo-ia";
+import { OPERACOES } from "@/lib/anuncio/operacao";
+import { ETAPAS_ASSISTENTE } from "@/lib/anuncio/assistente-dez-etapas";
+import { tipoEmCondominio } from "@/lib/amenities";
+import type { DeclaracoesPasso10 } from "@/lib/anuncio/requisitos-passo10";
+import { ConvencaoDoCondominio } from "@/app/(dashboard)/dashboard/imoveis/novo/declaracoes-passo10";
 import { GruposFechados } from "./etapa-comodidades";
 
 type Props = { estado: Estado; erro: string | null };
@@ -196,7 +201,7 @@ export function EtapaDisponibilidade({ erro }: Props) {
 export function EtapaRevisao({ estado, erro, pendencias }: Props & { pendencias: Record<number, string[]> }) {
   const { r } = useRascunhoVivo();
   const [operacao, setOperacao] = useState<string | null>(r.operacao);
-  const [declaracoes, setDeclaracoes] = useState<readonly string[]>(r.declaracoes);
+  const [declaracoes, setDeclaracoes] = useState<DeclaracoesPasso10>(r.declaracoes);
   const [aceite, setAceite] = useState(r.aceiteIa);
   const total = totalDePendencias(pendencias);
   // E1328 (etapa D, Passo 10): a mesma vista do assistente real; aqui, com as pendências e os rótulos do ensaio.
@@ -205,7 +210,8 @@ export function EtapaRevisao({ estado, erro, pendencias }: Props & { pendencias:
       erro={erro}
       grupos={ETAPAS.filter((e) => (pendencias[e.n] ?? []).length > 0).map((e) => ({
         n: e.n,
-        nome: e.nome,
+        // Decisão de 06/12: o nome do grupo é o da função única (o mesmo do real), como as frases.
+        nome: ETAPAS_ASSISTENTE[e.n - 1].titulo,
         itens: pendencias[e.n],
         resolver:
           e.n !== 10 ? (
@@ -216,15 +222,17 @@ export function EtapaRevisao({ estado, erro, pendencias }: Props & { pendencias:
       }))}
       total={total}
       identidade={{ titulo: ESTADO_IDENTIDADE[r.identidade], texto: TEXTO_IDENTIDADE }}
-      operacoes={REVISAO.operacoes}
+      // Decisão de 06/12, pela mesma regra: as operações e as declarações com os textos do real (legais).
+      operacoes={OPERACOES}
       operacao={operacao}
       aoOperacao={setOperacao}
       declaracoes={DECLARACOES_ENSAIO.map((d) => ({
         chave: d.chave,
         rotulo: d.rotulo,
-        marcada: declaracoes.includes(d.chave),
-        aoMudar: (m: boolean) => setDeclaracoes((a) => (m ? [...a, d.chave] : a.filter((x) => x !== d.chave))),
+        marcada: declaracoes[d.chave],
+        aoMudar: (m: boolean) => setDeclaracoes((a) => ({ ...a, [d.chave]: m })),
       }))}
+      juntoDeclaracoes={tipoEmCondominio(r.tipo) ? <div className="mt-3"><ConvencaoDoCondominio valor={declaracoes} onChange={setDeclaracoes} /></div> : null}
       // Decisão de 06/12: o documento e o aceite, itens da lista, resolvem-se no "Antes de publicar", com as peças do real.
       antes={{
         documento: (

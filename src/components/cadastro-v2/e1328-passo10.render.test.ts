@@ -16,6 +16,7 @@ register("./render-harness/loader.mjs", import.meta.url);
 
 const { AceiteDaRevisao, RevisaoVista } = await import("./etapa-revisao.tsx");
 const { REVISAO, ESTADO_IDENTIDADE, TEXTO_IDENTIDADE } = await import("../../lib/prototipos/cadastro/textos.ts");
+const { OPERACOES } = await import("../../lib/anuncio/operacao.ts");
 
 const nada = () => {};
 const base = {
@@ -26,7 +27,7 @@ const base = {
   ],
   total: 3,
   identidade: { titulo: ESTADO_IDENTIDADE.nao_enviada, texto: TEXTO_IDENTIDADE },
-  operacoes: REVISAO.operacoes.map((o) => ({ valor: o.valor, rotulo: o.rotulo })),
+  operacoes: OPERACOES.map((o) => ({ valor: o.valor, rotulo: o.rotulo })),
   operacao: null,
   aoOperacao: nada,
   declaracoes: [
@@ -69,9 +70,9 @@ test("E557: nada na lista mas a publicação travada (o aceite, as declarações
 test("W-3: 'Quem opera o imóvel?' sem nada escolhido de início; escolhido, só ele marcado", () => {
   const vazio = renderToStaticMarkup(h(RevisaoVista, base));
   assert.match(vazio, /<legend class="text-lg font-semibold text-ink">Quem opera o imóvel\?<\/legend>/);
-  for (const o of REVISAO.operacoes) assert.ok(!marcado(vazio, o.valor), `${o.valor} nasce por escolher`);
-  const um = renderToStaticMarkup(h(RevisaoVista, { ...base, operacao: "sublocado" }));
-  assert.deepEqual(REVISAO.operacoes.filter((o) => marcado(um, o.valor)).map((o) => o.valor), ["sublocado"]);
+  for (const o of OPERACOES) assert.ok(!marcado(vazio, o.valor), `${o.valor} nasce por escolher`);
+  const um = renderToStaticMarkup(h(RevisaoVista, { ...base, operacao: "subleased" }));
+  assert.deepEqual(OPERACOES.filter((o) => marcado(um, o.valor)).map((o) => o.valor), ["subleased"]);
 });
 
 test("as declarações: uma caixa por linha, marcada só quando quem chama diz", () => {
@@ -124,7 +125,7 @@ test("os cliques: cada operação e cada declaração chamam o seu handler", () 
   });
   for (const l of achar(arvore, (e) => typeof e.props?.aoEscolher === "function" && e.props?.nome === "operacao")) (l.props.aoEscolher as () => void)();
   for (const c of achar(arvore, (e) => e.type === "input" && e.props?.type === "checkbox")) (c.props.onChange as (ev: unknown) => void)({ target: { checked: true } });
-  assert.deepEqual(chamadas, ["op:proprio", "op:sublocado", "op:administrado", "iptu:true", "consumo:true"]);
+  assert.deepEqual(chamadas, ["op:own", "op:subleased", "op:managed", "iptu:true", "consumo:true"]);
 });
 
 test("o que as declarações pedem a mais (a convenção do real) fica dentro do grupo, depois das caixas", () => {

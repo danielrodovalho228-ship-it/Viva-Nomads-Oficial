@@ -165,11 +165,6 @@ export const REVISAO = {
   pronto: "Tudo pronto para publicar",
   resolver: "Resolver",
   operacao: "Quem opera o imóvel?",
-  operacoes: [
-    { valor: "proprio", rotulo: "É meu" },
-    { valor: "sublocado", rotulo: "Sublocação autorizada" },
-    { valor: "administrado", rotulo: "Administro para o dono" },
-  ],
   declaracoes: "Declarações",
   /** E1328 (decisão de 06/12): o documento e o aceite resolvem-se aqui, depois das declarações (onde o E104 os pôs). */
   antes: "Antes de publicar",

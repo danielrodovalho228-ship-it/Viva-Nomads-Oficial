@@ -59,7 +59,7 @@ Resolver
 Quando o imóvel fica livre (Escolha uma data ou “Já está livre”.)
 Resolver
 
-10. Revisão
+10. Revise e publique
 
 Documento do imóvel aprovado (ainda não enviado)
 Declarações do imóvel (IPTU, água, luz e gás) (um toque cada, no “Antes de publicar”)
@@ -70,13 +70,17 @@ Identidade não enviada
 Verificar a sua identidade é opcional e não impede a publicação.
 
 Quem opera o imóvel?
-É meu
-Sublocação autorizada
-Administro para o dono
+É meu (próprio)
+Opero por sublocação
+Administro para o proprietário
 Declarações
-O IPTU do imóvel está em dia.
-Água, luz e gás estão ligados e em meu nome ou do condomínio.
-A convenção do condomínio permite locação de 30 a 180 dias.
+IPTU em dia
+Água, luz e gás funcionando
+A convenção do condomínio permite moradia mobiliada de 30 a 180 dias?
+Como descobrir?
+Sim
+Não sei
+Não
 Antes de publicar
 
 Documento do imóvel

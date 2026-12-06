@@ -4,7 +4,7 @@ import { prepararRascunho } from "../fixtures/rascunho-cadastro";
 
 /*
   T703 — E254-A (decisão do coordenador, 30/10): o total da estadia mínima tem UMA fonte e a conta aberta. Prévia do
-  Passo 10, cartão de Meus anúncios e página pública mostram o MESMO total e a MESMA conta
+  Passo 10 (E1328: o "Ver no tamanho real" da prévia), cartão de Meus anúncios e página pública mostram o MESMO total e a MESMA conta
   ("3 × R$ X + limpeza de preparação R$ 450"); a limpeza entra no total do período, discriminada, nunca no "Total por
   mês". A limpeza do teste é a de preparação (R$ 450, a do assistente); a de saída segue a mesma regra (teste unitário).
    1. mínimo de 3 meses + limpeza R$ 450 → os três lugares iguais (1280 e 390);
@@ -40,10 +40,30 @@ async function rascunhoComPreco(donoId: string, titulo: string, minDias: number,
   return id;
 }
 
-async function lerPrevia(p: Page) {
-  const linha = p.getByTestId("previa-preco-estadia-minima");
-  await expect(linha).toContainText("Estadia mínima (3 meses)", { timeout: 30_000 });
-  return { total: reais(await linha.innerText()), conta: (await p.getByTestId("previa-conta-estadia").innerText()).trim() };
+/**
+ * MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a Revisão já não tem os três preços
+ * dentro da página (previa-preco-*, previa-conta-estadia) — a prévia lateral é a prévia inteira, e os preços dela são o
+ * cartão do "Ver no tamanho real" (o PriceCard da página pública, com o total da estadia mínima e a conta aberta). No
+ * computador abre-se da prévia lateral (novo-resumo); no telemóvel, de dentro da folha do "Ver prévia".
+ */
+async function lerPrevia(p: Page, largura: number) {
+  await expect(p.getByTestId("etapa-revisar").locator('[data-testid^="previa-preco-"], [data-testid="previa-conta-estadia"]')).toHaveCount(0);
+  if (largura < 1024) {
+    await p.getByTestId("previa-ver-passo").getByTestId("v2-ver-previa").click();
+    await p.getByTestId("v2-folha-previa").getByTestId("previa-tamanho-real-abrir").click();
+  } else {
+    await p.getByTestId("novo-resumo").getByTestId("previa-tamanho-real-abrir").click();
+  }
+  const cartao = p.getByTestId("previa-tamanho-real").getByTestId("previa-real-cartao");
+  const linha = cartao.getByTestId("cartao-lateral-estadia");
+  await expect(linha).toContainText("em 3 meses", { timeout: 30_000 });
+  return {
+    cartao,
+    total: reais(await linha.innerText()),
+    // FormulaDoTotal desenha a conta em lista (uma parcela por linha, "+ " nas seguintes): as quebras de linha viram espaço.
+    conta: (await cartao.getByTestId("cartao-lateral-estadia-conta").innerText()).trim().replace(/\s*\n\s*/g, " "),
+    mes: reais(await cartao.getByTestId("total-por-mes").innerText()),
+  };
 }
 
 test.describe("T703 — E254-A: total da estadia mínima, uma fonte e a conta aberta", () => {
@@ -63,22 +83,20 @@ test.describe("T703 — E254-A: total da estadia mínima, uma fonte e a conta ab
 
   test("1. mínimo de 3 meses + limpeza R$ 450: prévia, Meus anúncios e página pública com o mesmo total e a mesma conta", async ({ browser }) => {
     // Prévia do Passo 10 (rascunho).
-    let ref: { total: number; conta: string } | null = null;
+    let ref: { total: number; conta: string; mes: number } | null = null;
     for (const largura of LARGURAS) {
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto(`/dashboard/imoveis/novo?draft=${ids.tres}&etapa=revisao`, { waitUntil: "domcontentloaded" });
       await p.getByTestId("etapa-revisar").waitFor({ timeout: 30_000 });
-      if (largura === 390) await p.getByTestId("previa-recolhida").click();
-      const previa = await lerPrevia(p);
+      const { cartao, ...previa } = await lerPrevia(p, largura);
       expect(previa.conta).toMatch(/^3 × R\$\s?[\d.]+(,\d{2})? \+ limpeza de preparação R\$\s?450(,00)?$/);
       // A limpeza nunca entra no Total por mês: total do período = 3 × total do mês + os únicos da conta.
-      const mes = reais(await p.getByTestId("previa-preco-total-mes").innerText());
       const unicos = [...previa.conta.matchAll(/\+ [^R]*R\$\s?([\d.]+(?:,\d{2})?)/g)].reduce((s, m) => s + reais(`R$ ${m[1]}`), 0);
-      expect(previa.total).toBeCloseTo(3 * mes + unicos, 2);
+      expect(previa.total).toBeCloseTo(3 * previa.mes + unicos, 2);
       if (ref) expect(previa).toEqual(ref);
       ref = previa;
-      await p.getByTestId("previa-precos").scrollIntoViewIfNeeded();
+      await cartao.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t703-previa-${largura}.png` });
       await p.context().close();
     }
@@ -126,7 +144,7 @@ test.describe("T703 — E254-A: total da estadia mínima, uma fonte e a conta ab
     await p.setViewportSize({ width: 1280, height: 900 });
     await p.goto(`/dashboard/imoveis/novo?draft=${ids.semLimpeza}&etapa=revisao`, { waitUntil: "domcontentloaded" });
     await p.getByTestId("etapa-revisar").waitFor({ timeout: 30_000 });
-    const previa = await lerPrevia(p);
+    const previa = await lerPrevia(p, 1280);
     expect(previa.conta).toMatch(/^3 × R\$/);
     expect(previa.conta).not.toMatch(/limpeza/i);
     await p.context().close();

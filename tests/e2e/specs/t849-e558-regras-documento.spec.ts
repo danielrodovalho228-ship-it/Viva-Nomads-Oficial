@@ -14,11 +14,12 @@ for (const largura of [1280, 390] as const) {
 
     test("as 4 regras aparecem junto do campo, antes do botão de envio", async ({ page }) => {
       await page.goto("/dashboard/imoveis/novo?etapa=revisao", { waitUntil: "networkidle" });
-      const secao = page.getByTestId("antes-secao-documento");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o documento mora no bloco "Antes
+      // de publicar" (revisao-documento), sempre à vista — sem seção em acordeão a abrir.
+      const secao = page.getByTestId("v2-revisao-antes").getByTestId("revisao-documento");
       await expect(secao).toBeVisible({ timeout: 30_000 });
-      if ((await secao.getAttribute("data-aberta")) !== "1") await page.getByTestId("antes-secao-documento-abrir").click();
 
-      const regras = page.locator('[data-testid="documento-regras"]:visible').first();
+      const regras = secao.locator('[data-testid="documento-regras"]:visible').first();
       await expect(regras).toBeVisible();
       await expect(regras).toContainText("Um arquivo por imóvel: arquivo já usado em outro cadastro é recusado.");
       await expect(regras).toContainText("Tamanho mínimo de 10 KB.");
@@ -26,7 +27,7 @@ for (const largura of [1280, 390] as const) {
       await expect(regras).toContainText("PDF");
       await expect(regras).toContainText("conferência manual em até 48 horas");
 
-      const enviar = page.locator('[data-testid="documento-enviar"]:visible').first();
+      const enviar = secao.locator('[data-testid="documento-enviar"]:visible').first();
       const [r, b] = [await regras.boundingBox(), await enviar.boundingBox()];
       expect(r && b && r.y + r.height <= b.y, "regras acima do botão de envio").toBe(true);
       expect(await page.evaluate((l) => document.documentElement.scrollWidth - l, largura)).toBeLessThanOrEqual(1);
