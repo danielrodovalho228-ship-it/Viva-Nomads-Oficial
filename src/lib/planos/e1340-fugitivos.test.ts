@@ -199,8 +199,14 @@ test("C8/C9 o componente por modo: só os retornos de verdadeiro e de falso ante
 });
 
 /** Os defeitos dos links da Central: outro desenho dos links além do linksDaAjuda com o modo lido. */
-function defeitosDosLinks(fonte: string): string[] {
+function defeitosDosLinks(fonteCrua: string): string[] {
   const erros: string[] = [];
+  // C10c (ORDEM-DUET-2020): os escapes (\u006c, \u{6c}, \x6c) viram a letra antes de contar — "links" escrito por escape
+  // conta como "links". Complemento: quem manda é a trava de render (e1340-c10-central.render.test.ts).
+  const fonte = fonteCrua
+    .replace(/\\u\{([0-9a-fA-F]+)\}/g, (_, h) => String.fromCodePoint(parseInt(h, 16)))
+    .replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)))
+    .replace(/\\x([0-9a-fA-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
   const conta = (re: RegExp) => [...fonte.matchAll(re)].length;
   // C10b (ORDEM-DUET-2009): conta TODA leitura dos links — por ponto (p.links), por colchete (p["links"], p['links'],
   // p[`links`]) e por desestruturação ({ links } / { links: x }): qualquer palavra "links" no código conta como uma.
