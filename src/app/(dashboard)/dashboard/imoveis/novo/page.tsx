@@ -34,6 +34,7 @@ import {
 import { precoDaRegiao } from "@/lib/data/cadastro-actions";
 import Link from "next/link";
 import { TEXTO_RASCUNHO_FECHADO, type MotivoRascunhoFechado } from "@/lib/anuncio/rascunho-nao-encontrado";
+import { rascunhoComColunas, rascunhoParcial } from "@/lib/anuncio/rascunho-com-colunas";
 import { autosaveSemNadaAGravar, cliqueEhEscolha, conteudoDoRascunho, copiaLocalCarimbada, decisaoAutosave, formularioVazioNaoEDoRascunho, rascunhoAbertoSemDados, salvoAsDoRascunho } from "@/lib/anuncio/salvo-fantasma";
 import { ANCORA_VIDEO_ASSISTENTE, MIN_DESCRICAO, prontidaoAnuncio, textoPronto } from "@/lib/anuncio/prontidao";
 import { fatosDoRascunho } from "@/lib/anuncio/fatos-do-rascunho";
@@ -1101,7 +1102,9 @@ export default function NewPropertyPage() {
       // E1035: rascunho sem draft_data — o formulário recebe o que a linha tem gravado (colunas e fotos). Sem conseguir
       // carregar, o rascunho não abre: um formulário vazio gravaria por cima do conteúdo dele na primeira edição.
       let gravado: ImovelGravado | null = null;
-      if (rascunhoAbertoSemDados(d)) {
+      // E1348: draft_data PARCIAL (antigo) — o que falta nele vem das colunas; sem lê-las, também não abre (os vazios
+      // regravariam as colunas na publicação).
+      if (rascunhoAbertoSemDados(d) || rascunhoParcial(d)) {
         gravado = await loadPropertyForEdit(draftParam).catch(() => null);
         if (!alive) return;
         if (!gravado) {
@@ -1113,7 +1116,8 @@ export default function NewPropertyPage() {
       abertoSemDadosRef.current = rascunhoAbertoSemDados(d);
       setDraftServerId(draftParam);
       setApproved(true);
-      if (d && typeof d === "object") aplicarDraft(d as Record<string, unknown>);
+      if (d && typeof d === "object" && gravado) aplicarDraft(rascunhoComColunas(d as Record<string, unknown>, gravado));
+      else if (d && typeof d === "object") aplicarDraft(d as Record<string, unknown>);
       else if (gravado) aplicarImovelComoBase(gravado);
       // E660: sem ficha no rascunho, vale a já gravada no imóvel (nunca sobrescreve uma ficha já completa na tela).
       fichaDentroDoImovel(draftParam).then((f) => alive && f && setFichaDentro((atual) => (fichaCompleta(atual) ? atual : f))).catch(() => {});
