@@ -191,6 +191,7 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", { tag: ["@proc
           const falta = (1 - (antes % 1)) % 1;
           const secao = el.closest<HTMLElement>('[data-testid="imoveis-parecidos"]');
           if (secao) secao.style.paddingTop = `${falta}px`;
+          el.style.height = `${el.getBoundingClientRect().height + 1}px`;
           const r = el.getBoundingClientRect();
           return { antes, falta, x: r.left + window.scrollX, y: r.top + window.scrollY, largura: r.width, altura: r.height };
         });
