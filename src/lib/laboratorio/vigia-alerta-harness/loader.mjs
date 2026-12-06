@@ -11,7 +11,8 @@ const G = "(globalThis.__VIGIA ??= {})";
 const DUBLES = {
   "server-only": `export {};`,
   "@/lib/supabase/admin": `export const createAdminClient = () => ${G}.admin ?? null;`,
-  "@/lib/notifications/index": `export const notify = async (p) => { (${G}.enviados ??= []).push(p); };`,
+  // `atraso` (ms, real): o envio demora — a prova G7 de que a rota espera o alerta antes de responder.
+  "@/lib/notifications/index": `export const notify = async (p) => { const g = ${G}; if (g.atraso) await new Promise((ok) => setTimeout(ok, g.atraso)); (g.enviados ??= []).push(p); };`,
   "@/lib/notifications/push-admins": `export const adminsPorAviso = async () => ${G}.admins ?? [];`,
   "@/lib/seguranca/codigo-acesso": `export const TAMANHO_CODIGO = 6;`,
   "@/lib/busca/ocupacao-busca": `export const chaveAlertaOcupacao = (a) => "alerta_ocupacao:" + a.toISOString().slice(0, 13);`,

@@ -273,6 +273,108 @@ test("V7 os dias contam-se no calendário de Brasília: 04/02 01:00Z ainda é 03
   assert.match(avisos[0].body?.() ?? "", /14 dias/);
 });
 
+// ── ORDEM-DUET-2064 §4: curas da Pista 3 para o delta 401/403 (Ga, Gb, Gg) e para Vb, Ve, Vf0, Vf1 ───────────────
+
+test("G5 só 401 e 403 são a chave recusada: 400, 404, 409, 422, 429 e 500, na leitura ou no despacho, não alertam", async () => {
+  const { chaveRecusada } = (await import("./vigia-suite.ts")) as { chaveRecusada: (n: number | undefined) => boolean };
+  for (let n = 100; n < 600; n++) assert.equal(chaveRecusada(n), n === 401 || n === 403, String(n));
+  assert.equal(chaveRecusada(undefined), false);
+  for (const estado of [400, 404, 409, 422, 429, 500]) {
+    let e = preparar({}, { leitura: estado });
+    let r = await chamar("2026-12-06T07:32:00Z");
+    assert.equal(r.status, 502, `leitura ${estado}`);
+    assert.equal(e.enviados.length, 0, `leitura ${estado}`);
+    assert.equal(r.linhas.filter((l) => CRITICA_RECUSA.test(l)).length, 0, `leitura ${estado}`);
+    e = preparar({}, { semCorrida: true, despacho: estado });
+    r = await chamar("2026-12-06T07:32:00Z");
+    assert.equal(e.enviados.length, 0, `despacho ${estado}`);
+    assert.equal(r.linhas.filter((l) => CRITICA_RECUSA.test(l)).length, 0, `despacho ${estado}`);
+  }
+});
+
+test("G6 duas causas na mesma hora (o token em falta e o token recusado) dão UM alerta; a hora seguinte, outro", async () => {
+  for (const ordem of [["falta", "recusa"], ["recusa", "falta"]] as const) {
+    const e = preparar({});
+    const passo = async (c: "falta" | "recusa", quando: string) => {
+      if (c === "falta") delete process.env.GITHUB_WATCHDOG_TOKEN;
+      else process.env.GITHUB_WATCHDOG_TOKEN = "token-do-teste";
+      githubFalso({ leitura: 401 });
+      return chamar(quando);
+    };
+    await passo(ordem[0], "2026-12-06T07:32:00Z");
+    const segunda = await passo(ordem[1], "2026-12-06T07:59:00Z");
+    assert.equal(doEvento(e, "alerta_vigia_sem_chave").length, 2, `${ordem.join("→")}: um alerta (aos dois admins) na hora`);
+    assert.equal(segunda.linhas.filter((l) => /^\[ALERTA CRÍTICO vigia\]/.test(l)).length, 0, "nem segunda linha crítica");
+    await passo(ordem[1], "2026-12-06T08:00:00Z");
+    assert.equal(doEvento(e, "alerta_vigia_sem_chave").length, 4, "a hora seguinte, outro");
+    assert.deepEqual([...e.banco.chaves].sort(), ["alerta_vigia_chave:2026-12-06T07", "alerta_vigia_chave:2026-12-06T08"]);
+  }
+});
+
+test("G7 a rota só responde depois de o alerta sair (recusa na leitura, no despacho, token em falta e validade)", async () => {
+  const casos: [string, Record<string, string | undefined>, Parameters<typeof githubFalso>[0], string, string][] = [
+    ["leitura 401", {}, { leitura: 401 }, "2026-12-06T07:32:00Z", "alerta_vigia_sem_chave"],
+    ["despacho 403", {}, { semCorrida: true, despacho: 403 }, "2026-12-06T07:32:00Z", "alerta_vigia_sem_chave"],
+    ["sem token", { GITHUB_WATCHDOG_TOKEN: undefined }, {}, "2026-12-06T07:32:00Z", "alerta_vigia_sem_chave"],
+    ["validade", {}, {}, "2027-02-05T07:32:00Z", "alerta_vigia_validade"],
+  ];
+  for (const [nome, env, gh, quando, evento] of casos) {
+    const e = preparar(env, gh);
+    (globalThis as Record<string, unknown> & { __VIGIA: { atraso?: number } }).__VIGIA.atraso = 40;
+    await chamar(quando);
+    assert.equal(doEvento(e, evento).length, 2, `${nome}: os dois envios já saíram quando a resposta chega`);
+  }
+});
+
+test("V4b uma vez por dia de BRASÍLIA também fora dos horários da agenda: 23:32Z e 02:59Z do dia seguinte (UTC) são o mesmo dia", async () => {
+  const e = preparar({});
+  // 05/02 23:32Z = 20:32 de 05/02 em Brasília; 06/02 02:59Z = 23:59 de 05/02 em Brasília (corrida à mão).
+  for (const q of ["2027-02-05T23:32:00Z", "2027-02-06T02:59:00Z"]) assert.equal((await chamar(q)).status, 200, q);
+  assert.equal(doEvento(e, "alerta_vigia_validade").length, 2, "um aviso no dia de Brasília");
+  assert.deepEqual([...e.banco.chaves], ["alerta_vigia_validade:2027-02-05"]);
+  await chamar("2027-02-06T03:00:00Z");
+  const avisos = doEvento(e, "alerta_vigia_validade");
+  assert.equal(avisos.length, 4, "à meia-noite de Brasília, o aviso do dia novo");
+  assert.match(avisos[2].body?.() ?? "", /12 dias/);
+});
+
+test("V6b mal escrita é toda data que não seja um dia real em AAAA-MM-DD: a vigia corre, uma linha crítica, sem aviso", async () => {
+  for (const v of ["2027-02-30", "2027-13-01", "2027-2-18", "2027-02-18T00:00", " 2027-02-18x", "2027/02/18", "amanhã"]) {
+    const e = preparar({ GITHUB_WATCHDOG_TOKEN_VALIDADE: v });
+    const r = await chamar("2027-02-05T07:32:00Z");
+    assert.equal(r.status, 200, v);
+    assert.equal(e.enviados.length, 0, v);
+    assert.equal(r.linhas.filter((l) => /^\[ALERTA CRÍTICO vigia\] .*validade.*mal escrita/.test(l)).length, 1, v);
+  }
+  // Vazia ou só espaços na Vercel: vale a do ficheiro (18/02/2027 → 13 dias, aviso).
+  for (const v of ["", "   "]) {
+    const e = preparar({ GITHUB_WATCHDOG_TOKEN_VALIDADE: v });
+    await chamar("2027-02-05T07:32:00Z");
+    assert.match(doEvento(e, "alerta_vigia_validade")[0]?.body?.() ?? "", /18\/02\/2027: faltam 13 dias/, JSON.stringify(v));
+  }
+});
+
+test("V8 os textos das fronteiras: faltam 2, amanhã (1), hoje (0) e expirou (-1), à letra", async () => {
+  const casos: [string, string][] = [
+    ["2027-02-16T07:32:00Z", "expira em 18/02/2027: faltam 2 dias"],
+    ["2027-02-17T07:32:00Z", "expira amanhã, 18/02/2027"],
+    ["2027-02-18T07:32:00Z", "expira hoje, 18/02/2027"],
+    ["2027-02-19T07:32:00Z", "expirou em 18/02/2027"],
+  ];
+  for (const [quando, trecho] of casos) {
+    const e = preparar({});
+    const r = await chamar(quando);
+    const avisos = doEvento(e, "alerta_vigia_validade");
+    assert.equal(avisos.length, 2, quando);
+    assert.equal(
+      avisos[0].body?.(),
+      `A chave do GitHub da vigia do laboratório (GITHUB_WATCHDOG_TOKEN) ${trecho}. Renove o token no GitHub, troque-o na Vercel e atualize a validade (GITHUB_WATCHDOG_TOKEN_VALIDADE).`,
+    );
+    const dias = Math.round((Date.UTC(2027, 1, 18) - Date.parse(quando.slice(0, 10))) / 86_400_000);
+    assert.deepEqual(r.linhas.filter((l) => CRITICA_VALIDADE.test(l)), [`[ALERTA CRÍTICO vigia] o GITHUB_WATCHDOG_TOKEN expira em 18/02/2027 (dias que faltam: ${dias}).`]);
+  }
+});
+
 // ── fora da agenda do ambiente de testes ────────────────────────────────────────────────────────────────────────
 
 test("T1 a vigia saiu da agenda de testes: nem no rotinas.mjs nem no cron do rotinas-teste.yml", async () => {
