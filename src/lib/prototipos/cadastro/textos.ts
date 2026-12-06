@@ -135,6 +135,12 @@ export const REGRAS = [
   { chave: "festas", rotulo: "Permite festas", consequencia: "O anúncio mostra que festas são permitidas." },
 ] as const;
 export const ENTRADA = { pergunta: "Como se entra no imóvel?", ajuda: "O morador recebe isso depois de fechar contrato." } as const;
+/** E1328 (etapa D, Passo 6, W-1): os opcionais do passo real em grupos fechados — PROPOSTA DE TEXTO. */
+export const REGRAS_GRUPOS = {
+  pets: "Condições para pets",
+  convivencia: "Convivência",
+  pedido: "Para quem vai pedir",
+} as const;
 
 /** Passo 7. */
 export const TITULO = {

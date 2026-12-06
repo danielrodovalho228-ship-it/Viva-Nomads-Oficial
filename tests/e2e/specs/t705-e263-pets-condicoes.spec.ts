@@ -1,3 +1,4 @@
+import { abrirGrupoRegras } from "../fixtures/cadastro";
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
@@ -44,11 +45,15 @@ test.describe("T705 — E263-A: condições de pets do dono", () => {
   for (const largura of LARGURAS) {
     test(`1. ${largura} px: Passo 6 — desligado sem condições; ligado abre as condições (opcionais) e o rascunho guarda`, async ({ browser }) => {
       const p = await abrirPasso(browser, { email: dono.email, senha }, ids.rascunho![largura], "regras", largura);
-      const toggle = p.getByRole("button", { name: /^Aceita pets/ });
-      if ((await toggle.getAttribute("aria-pressed")) === "true") await toggle.click();
-      await expect(toggle).toHaveAttribute("aria-pressed", "false");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 6): "Aceita pets" é o interruptor do desenho aprovado (role="switch");
+      // ligado, as condições moram no grupo fechado "Condições para pets" (W-1), que se abre para preencher.
+      const toggle = p.getByRole("switch", { name: "Aceita pets" });
+      if ((await toggle.getAttribute("aria-checked")) === "true") await toggle.click();
+      await expect(toggle).toHaveAttribute("aria-checked", "false");
       await expect(p.getByTestId("pets-regras")).toHaveCount(0);
+      await expect(p.getByTestId("v2-grupo-pets")).toHaveCount(0);
       await toggle.click();
+      await abrirGrupoRegras(p, "pets");
       const bloco = p.getByTestId("pets-regras");
       await expect(bloco).toBeVisible();
       // Tudo opcional: chega sem porte e sem quantidade.
@@ -70,6 +75,8 @@ test.describe("T705 — E263-A: condições de pets do dono", () => {
         return (data?.draft_data as { petsRegras?: { observacao?: string } } | null)?.petsRegras?.observacao;
       }, { timeout: 20_000 }).toBe("Gatos castrados.");
       await p.reload({ waitUntil: "domcontentloaded" });
+      await expect(p.getByRole("switch", { name: "Aceita pets" })).toHaveAttribute("aria-checked", "true", { timeout: 30_000 });
+      await abrirGrupoRegras(p, "pets");
       await expect(p.getByTestId("pets-regras").getByTestId("pets-porte-M")).toHaveAttribute("aria-checked", "true", { timeout: 30_000 });
       await expect(p.getByTestId("pets-regras").getByTestId("pets-observacao")).toHaveValue("Gatos castrados.");
       await p.context().close();

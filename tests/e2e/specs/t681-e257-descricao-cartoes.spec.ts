@@ -1,4 +1,4 @@
-import { abrirGrupoComodidades, naParteComodidades } from "../fixtures/cadastro";
+import { abrirGrupoComodidades, abrirGrupoRegras, naParteComodidades } from "../fixtures/cadastro";
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
@@ -64,6 +64,9 @@ test.describe("T681 — E257: descrição dos cartões consistente em cada grupo
         // listas de verificar aprovadas do protótipo (fora desta regra); os cartões do Passo 5 são os dos blocos opcionais,
         // agora em grupos fechados da 5.3 (o nível e a acessibilidade), abertos aqui para a conta.
         if (etapa === "comodidades") for (const g of ["nivel", "acessibilidade"] as const) await abrirGrupoComodidades(p, g);
+        // MUDANÇA DECLARADA (E1328, etapa D — Passo 6): os sim/não são os interruptores do desenho aprovado (cada um com a
+        // consequência numa linha, prendidos pela t2302); os cartões do Passo 6 são os dos opcionais, nos grupos fechados.
+        if (etapa === "regras") for (const g of ["convivencia", "pedido"] as const) await abrirGrupoRegras(p, g);
         const desligados = p.locator('[data-testid^="bloco-"][data-testid$="-toggle"][aria-checked="false"]');
         for (let i = 0; i < 10 && (await desligados.count()) > 0; i++) {
           const id = await desligados.first().getAttribute("data-testid");
@@ -78,8 +81,8 @@ test.describe("T681 — E257: descrição dos cartões consistente em cada grupo
         expect(r.misturados, r.misturados.join("\n")).toEqual([]);
         expect(r.tracejados, `tracejados: ${r.tracejados.join(", ")}`).toEqual([]);
         if (etapa === "regras") {
-          for (const t of ["Aceita crianças", "Permite fumar"]) await expect(p.getByRole("button", { name: new RegExp(t) }).first()).toBeVisible();
-          await expect(p.getByText("Famílias com filhos podem pedir.")).toBeVisible();
+          for (const t of ["Aceita crianças", "Permite fumar"]) await expect(p.getByRole("switch", { name: t })).toBeVisible();
+          await expect(p.getByText("Aparece para quem busca com crianças.")).toBeVisible();
         } else {
           // A privacidade mora na 5.2 (W-1); o bloco "Pronto para trabalhar" saiu (a categoria Trabalho dos extras, sem selo "Essencial").
           // (O nível, aberto acima, tem o seu nível "Essencial": a conta é só na categoria Trabalho.)

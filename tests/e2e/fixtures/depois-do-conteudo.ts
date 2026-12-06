@@ -24,8 +24,12 @@ import type { Page } from "@playwright/test";
  * coluna (L3n). Cura: uma terceira passagem lê o `content` dos pseudo-elementos de cada elemento visível depois do
  * conteúdo e fora dos blocos (os invólucros incluídos) e dos elementos acima do conteúdo até à coluna (a coluna
  * incluída); qualquer `content` que não seja vazio (none, normal, "") é desenho fora da lista.
+ *
+ * E1328 (etapa D, Passo 6): os grupos FECHADOS dos opcionais do real (v2-grupos), que a W-1 admite fora do bloco aprovado,
+ * entram na lista. Não afrouxa os outros passos: cada spec compara `blocos` com a sequência que espera, e um v2-grupos a
+ * mais (ou fora do sítio) muda a sequência.
  */
-export const BLOCOS_DEPOIS_DO_CONTEUDO = ["v2-para-publicar-falta", "v2-ver-previa"] as const;
+export const BLOCOS_DEPOIS_DO_CONTEUDO = ["v2-grupos", "v2-para-publicar-falta", "v2-ver-previa"] as const;
 
 export type DepoisDoConteudo = {
   /** Os blocos da lista fechada que aparecem depois do conteúdo, na ordem da página. */

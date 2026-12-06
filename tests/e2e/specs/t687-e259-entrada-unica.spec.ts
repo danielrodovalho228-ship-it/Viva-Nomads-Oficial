@@ -44,7 +44,9 @@ test.describe("T687 — E259 (2): a entrada do imóvel é uma pergunta só", () 
       await p.context().close();
 
       const q = await abrirPasso(browser, { email: dono.email, senha }, ids.rascunho!, "regras", w);
-      await expect(q.getByRole("radiogroup", { name: "Como se entra no imóvel?" })).toBeVisible({ timeout: 30_000 });
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 6): a pergunta é o grupo do desenho aprovado (fieldset com legenda,
+      // linhas de rádio); a senha trocada continua junto, só com a fechadura com senha.
+      await expect(q.getByRole("group", { name: "Como se entra no imóvel?" })).toBeVisible({ timeout: 30_000 });
       await expect(q.getByTestId("senha-trocada")).toHaveCount(0);
       await q.getByTestId("tipo-entrada-fechadura_com_codigo").click();
       await expect(q.getByTestId("senha-trocada")).toBeVisible();
@@ -52,7 +54,7 @@ test.describe("T687 — E259 (2): a entrada do imóvel é uma pergunta só", () 
       await expect(q.getByTestId("senha-trocada")).toHaveAttribute("aria-checked", "true");
       await q.getByTestId("tipo-entrada-porteiro").click();
       await expect(q.getByTestId("senha-trocada")).toHaveCount(0);
-      await q.getByTestId("chegada-e-pedido").scrollIntoViewIfNeeded();
+      await q.getByTestId("v2-entrada").scrollIntoViewIfNeeded();
       await q.screenshot({ path: `${SAIDA}/t687-passo6-${w}.png` });
       await q.context().close();
     });
