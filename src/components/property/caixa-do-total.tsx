@@ -38,10 +38,12 @@ export function CaixaDoTotal({
           {preco.valor}
         </span>
         <span className="text-sm text-ink">/mês</span>
+        {/* 4420 delta 3 (t1603): o separador fica FORA do texto do total, que é exatamente o do cartão. */}
         {total && (
-          <span className="text-sm text-muted" data-testid="cartao-lateral-estadia">
+          <span className="text-sm text-muted">
             {" "}
-            · {total.texto}
+            <span aria-hidden>· </span>
+            <span data-testid="cartao-lateral-estadia">{total.texto}</span>
           </span>
         )}
       </p>

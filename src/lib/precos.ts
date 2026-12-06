@@ -30,10 +30,6 @@ export interface TudoIncluido {
 /** Campos que entram no total do mês (o resto do imóvel não importa para a conta). */
 export type CamposTotalMes = Pick<Property, "monthlyPrice" | "condoFee" | "utilitiesMode" | "utilitiesEstimate" | "limpezaEstadia">;
 
-/** I3 (delta da Charlie, coordenador 05/12): a frase do benefício real do morador — uma vez só, na caixa de preço do
- *  anúncio, logo abaixo do "Total por mês"; nunca nos cartões. */
-export const TEXTO_SEM_TAXA_PLATAFORMA = "Sem taxa de plataforma para você.";
-
 /** Calcula o "tudo incluído" mensal de um imóvel (fonte única). */
 export function calcularTudoIncluido(property: CamposTotalMes): TudoIncluido {
   const aluguel = property.monthlyPrice ?? 0;
@@ -415,16 +411,6 @@ export function linhaEstadiaMinima(p: Parameters<typeof precoDoImovel>[0], meses
   if (!(meses >= 1)) return null;
   const e = estadiaDoImovel(p, meses);
   return e ? `${rotuloEstadiaMinima(e.meses)}: ${formatBRL(e.total)} · ${e.conta}` : null;
-}
-
-/**
- * QA do Muse (31/10): o cartão de Meus anúncios SEMPRE diz a estadia mínima configurada — com mais de 1 mês, a linha
- * com o total e a conta (E254-A). E756: com 1 mês também (antes só o rótulo, como se o total fosse o do mês — a prévia do
- * Passo 10 somava as limpezas). Sem min_period_days gravado, nada: o cartão não inventa número.
- */
-export function estadiaDoCartaoDoDono(p: Parameters<typeof precoDoImovel>[0] & { minPeriodDays?: number | null }, meses: number): string | null {
-  if (!p.minPeriodDays || p.minPeriodDays <= 0) return null;
-  return linhaEstadiaMinima(p, Math.max(1, meses)) ?? rotuloEstadiaMinima(Math.max(1, meses));
 }
 
 /** Termos de uma versão de proposta (os mesmos campos de TermosProposta; os totais batem com calcularTotais). */

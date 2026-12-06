@@ -3,7 +3,7 @@ import { isExemplo } from "@/lib/demo-listing";
 import { FileText, MapPinned } from "lucide-react";
 import type { Property } from "@/lib/types";
 import { hojeBR, formatBRL } from "@/lib/utils";
-import { calcularTotalMensal, TEXTO_SEM_TAXA_PLATAFORMA } from "@/lib/precos";
+import { calcularTotalMensal } from "@/lib/precos";
 import { SELO_NF_UI } from "@/lib/flags";
 import { LINHA_CAUCAO, linhasDeTaxas } from "@/lib/reserva-imovel";
 import { fraseDescontoCard, ROTULO_VALOR_FIXO } from "@/lib/anuncio/negociacao";
@@ -77,8 +77,7 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
           <span className="text-xl font-semibold tabular-nums text-forest">{formatBRL(mes.total)}</span>
         </li>
       </ul>
-      {/* I3 (delta da Charlie): o benefício real do morador, uma vez só, logo abaixo do Total por mês (nunca nos cartões). */}
-      <p className="mt-1 text-sm font-medium text-forest" data-testid="sem-taxa-plataforma">{TEXTO_SEM_TAXA_PLATAFORMA}</p>
+      {/* 4420 delta 3 (ORDEM-DUET-2010): sem a frase "Sem taxa de plataforma"; a linha "Taxa da Viva para você: R$ 0" da lista acima basta. */}
       <p className="mt-1 text-xs text-muted" data-testid="iptu-nota">IPTU não incluso no total.{mes.contasMedidas && " Água, luz e gás medidos à parte."}{mes.contasNaoInformadas && " Água, luz e gás não informados neste anúncio."}</p>
       {/* Negociação configurada pelo dono (prompt 17 §8): "Valor fixo" ou o desconto por estadia mais longa. */}
       {property.negociacao && (

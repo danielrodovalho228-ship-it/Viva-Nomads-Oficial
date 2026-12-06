@@ -104,9 +104,9 @@ test("B1 (t1603) a barra do celular e a caixa lateral escrevem o total da págin
     const total = modelo.totalDaPagina(COMPLETO, 3, dias);
     const barra = barraFixaImovel({ monthlyPrice: COMPLETO.monthlyPrice, totalMensal: precos.calcularTotalMensal(COMPLETO).total, meses: 3, textoDoTotal: total.texto, exemplo: false, candidatouSe: false, hoje: "2026-12-06" });
     const docBarra = html(h(BarraFixaCelular as never, { barra, pending: false, haReal: true, onSolicitar() {}, onAgendarVisita() {} } as never));
-    assert.equal(porTestid(docBarra, "barra-total-estadia"), total.texto, `barra (dias=${dias})`);
+    assert.equal(porTestid(docBarra, "barra-total-estadia"), total.texto.replace(NBSP, " "), `barra (dias=${dias})`);
     const docCaixa = html(h(CaixaDoTotal as never, { property: COMPLETO, meses: 3, dias } as never));
-    assert.equal(porTestid(docCaixa, "cartao-lateral-estadia"), total.texto, `caixa lateral (dias=${dias})`);
+    assert.equal(porTestid(docCaixa, "cartao-lateral-estadia"), total.texto.replace(NBSP, " "), `caixa lateral (dias=${dias})`);
     // O separador continua visível, mas fora do texto do total.
     assert.match(texto(docBarra), / · Total por/);
     assert.match(texto(docCaixa), / · Total por/);
@@ -137,7 +137,9 @@ test("D10 o resumo do Pedir para morar: total da página → limpezas (uma vez) 
     | undefined;
   assert.equal(typeof linhasDoTotalDaProposta, "function", "a função única das linhas do total da proposta existe em cartao-modelo");
   const entrada = "2027-01-10";
-  for (const [p, saida, dias] of [[COMPLETO, "2027-02-22", 43], [COMPLETO, "2027-04-10", 90], [SEM_LIMPEZAS, "2027-02-22", 43]] as const) {
+  // Caso com centavos (acrescentado depois do commit vermelho): o mensal R$ 3.333 dá total por dias quebrado.
+  const CENTAVOS = { ...COMPLETO, id: "i3d3-d10-centavos", monthlyPrice: 3333 } as unknown as Property;
+  for (const [p, saida, dias] of [[COMPLETO, "2027-02-22", 43], [COMPLETO, "2027-04-10", 90], [SEM_LIMPEZAS, "2027-02-22", 43], [CENTAVOS, "2027-02-22", 43]] as const) {
     const t = linhasDoTotalDaProposta!(p, dias);
     const pag = modelo.totalDaPagina(p, 3, dias);
     // (2a) a 1.ª linha é o MESMO total da página (e do cartão com datas).

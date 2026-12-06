@@ -10,7 +10,6 @@ import { readFileSync } from "node:fs";
 import { SAMPLE_PROPERTIES } from "./properties.ts";
 import { estadiaDoImovel } from "./precos.ts";
 import { estadiaNoCartao } from "./cartao-estadia.ts";
-import { precosDaPrevia } from "./anuncio/passo10-colunas.ts";
 import { barraFixaImovel } from "./barra-fixa-imovel.ts";
 
 const ler = (p: string) => readFileSync(p, "utf8");
@@ -34,14 +33,9 @@ test("ube-001/002/003, 1 e 6 meses: o cartão dá o MESMO total da página (com 
   assert.equal(estadiaNoCartao(imovel("ube-003"), 2)?.total, 8900, "2 × R$ 4.100 + R$ 450 + R$ 250");
 });
 
-test("a prévia da revisão do dono e a barra do celular dão o mesmo total da estadia mínima", () => {
-  for (const id of ["ube-001", "ube-002", "ube-003"]) {
-    const p = imovel(id);
-    const previa = precosDaPrevia(p).at(-1)!;
-    const meses = Math.max(1, Math.ceil((p.minPeriodDays ?? 30) / 30));
-    assert.equal(previa.valor, estadiaDoImovel(p, meses)!.total, `${id}: prévia do dono`);
-    assert.equal(estadiaNoCartao(p, meses)?.total, previa.valor, `${id}: cartão × prévia do dono`);
-  }
+// Asserção alterada (4420 delta 3, Dúvida 11, ORDEM-DUET-2013): precosDaPrevia foi apagada (nenhuma tela a usava: a prévia
+// do Passo 10 é a caixa da página, CaixaDoTotal — i3-delta2 P1). Saíram daqui as asserções da prévia; fica a da barra.
+test("a barra do celular dá o total da estadia pela regra única (a prévia do dono é a caixa da página: i3-delta2 P1)", () => {
   // Barra fixa do celular: com 1 mês, o total da estadia (com as limpezas) — não o total do mês.
   const p = imovel("ube-001");
   const b = barraFixaImovel({ monthlyPrice: p.monthlyPrice, totalMensal: 3960, meses: 1, totalPeriodo: estadiaDoImovel(p, 1)!.total, exemplo: false, candidatouSe: false });
@@ -87,14 +81,8 @@ test("as superfícies usam a regra única (sem total 'só mensalidades' com 1 m�
   assert.doesNotMatch(ler("src/app/(dashboard)/dashboard/pedidos/pedidos-client.tsx"), /rotuloPreco\(\{ mensal: totalMesDaLinha\(r\.properties\), meses:/);
 });
 
-test("Meus anúncios (dono): com 1 mês também a linha com o total e a conta da regra única, igual à prévia do Passo 10", async () => {
-  const { estadiaDoCartaoDoDono } = await import("./precos.ts");
-  const p = imovel("ube-001");
-  const previa = precosDaPrevia(p).at(-1)!;
-  const linha = SEM_NBSP(estadiaDoCartaoDoDono(p, 1));
-  assert.match(linha, /^Estadia mínima \(1 mês\): R\$ 4\.660 · 1 × R\$ 3\.960 \+ limpeza de preparação R\$ 450 \+ limpeza de saída R\$ 250$/);
-  assert.equal(previa.valor, 4660);
-});
+// Asserção alterada (4420 delta 3, Dúvida 11): o teste "Meus anúncios (dono): com 1 mês também a linha…" saiu com as duas
+// funções apagadas (estadiaDoCartaoDoDono e precosDaPrevia). O cartão do dono usa totalDoCartaoDoDono (i3-delta2 P2).
 
 // E756 (escopo ampliado, 12/11): "a regra diverge entre anúncios" — ube-001 soma mensal + condomínio + contas; ube-002 põe a
 // limpeza durante a estadia (2/mês, R$ 180) no total; ube-003 é só o mensal, com as contas "medidas à parte". A regra do

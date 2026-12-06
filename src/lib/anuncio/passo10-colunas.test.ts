@@ -6,14 +6,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { motivoPublicarTravado, oQueFaltaParaPublicar, precosDaPrevia, secoesAntesDePublicar, type EntradaSecoes } from "./passo10-colunas.ts";
+import { motivoPublicarTravado, oQueFaltaParaPublicar, secoesAntesDePublicar, type EntradaSecoes } from "./passo10-colunas.ts";
 import { prontidaoAnuncio, type FatosAnuncio } from "./prontidao.ts";
 import { conferenciaAssistente, faltamNaConferencia } from "./assistente-dez-etapas.ts";
 import { CHAVES_CONFORTO } from "../../config/conforto-minimo.ts";
 import { isEligible } from "../qualification.ts";
 import { elegibilidadeDoCadastro } from "./requisitos-passo10.ts";
-import { ROTULO_MENSAL, ROTULO_TOTAL_CONTRATO, ROTULO_TOTAL_MES, rotuloEstadiaMinima } from "../precos.ts";
-import type { Property } from "../types.ts";
+import { rotuloEstadiaMinima } from "../precos.ts";
 
 const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
 
@@ -118,15 +117,11 @@ test("as regras de publicar não mudam: sem os 12 itens trava; convenção 'Não
   assert.deepEqual(oQueFaltaParaPublicar({ completude: prontidaoAnuncio(FATOS).obrigatorios, declaracoesOk: eleg("unknown"), aceitouIa: true }), []);
 });
 
-test("prévia: os três preços (Mensal · Total por mês (com contas) · Estadia mínima (N meses)), sem 'Total do contrato'", () => {
-  const imovel = { monthlyPrice: 3200, condoFee: 400, utilitiesMode: "fixed", utilitiesEstimate: 150, minPeriodDays: 60 } as unknown as Property;
-  const linhas = precosDaPrevia(imovel);
-  assert.deepEqual(linhas.map((l) => l.rotulo), [ROTULO_MENSAL, ROTULO_TOTAL_MES, "Estadia mínima (2 meses)"]);
-  assert.ok(!linhas.some((l) => l.rotulo === ROTULO_TOTAL_CONTRATO), "anúncio não tem contrato: nada de 'Total do contrato'");
-  assert.equal(linhas[0].valor, 3200);
-  assert.ok((linhas[1].valor ?? 0) >= 3200);
-  assert.equal(linhas[2].valor, (linhas[1].valor ?? 0) * 2);
-  assert.match(linhas[2].conta ?? "", /^2 × R\$/);
+// Asserção alterada (4420 delta 3, Dúvida 11): o teste "prévia: os três preços (Mensal · Total por mês · Estadia mínima)"
+// saiu com precosDaPrevia (apagada). A prévia mostra exatamente a caixa da página (CaixaDoTotal — i3-delta2 P1).
+test("prévia: precosDaPrevia não existe mais (a prévia é a caixa da página)", async () => {
+  const m = (await import("./passo10-colunas.ts")) as Record<string, unknown>;
+  assert.equal(m.precosDaPrevia, undefined);
 });
 
 test("tela: duas colunas (lista + prévia fixa), acordeão no lugar, um Publicar com o motivo em uma linha, prévia recolhida no celular", () => {

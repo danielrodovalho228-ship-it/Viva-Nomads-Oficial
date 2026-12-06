@@ -90,10 +90,12 @@ export function BarraFixaCelular({
                 {barra.valor}
               </span>
               <span className="text-sm text-ink">/mês</span>
+              {/* 4420 delta 3 (t1603): o separador fica FORA do texto do total, que é exatamente o da página e do cartão. */}
               {barra.estadia && (
-                <span data-testid="barra-total-estadia" className="text-sm text-muted">
+                <span className="text-sm text-muted">
                   {" "}
-                  · {barra.estadia}
+                  <span aria-hidden>· </span>
+                  <span data-testid="barra-total-estadia">{barra.estadia}</span>
                 </span>
               )}
             </span>

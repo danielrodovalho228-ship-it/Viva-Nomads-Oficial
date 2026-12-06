@@ -11,7 +11,7 @@
                      anúncio diz "Disponível a partir de": rótulos distintos.
   A apresentação mudou; a fonte não (lei do E777). A composição do mês e a conta da estadia ficam na página do imóvel.
 */
-import { avisoCurtoDoTotal, calcularTudoIncluido, estadiaDoImovelEmDias, formatBRLExato, precoDoImovel, ROTULO_PREPARACAO } from "./precos.ts";
+import { avisoCurtoDoTotal, calcularTudoIncluido, estadiaDoImovelEmDias, formatBRLExato, periodoPorExtenso, precoDoImovel, ROTULO_PREPARACAO } from "./precos.ts";
 import { formatBRL } from "./utils.ts";
 import { mesesDoCartao, resumoEmMeses, rotuloPreco } from "./cartao-preco.ts";
 import { estadiaNoCartao } from "./cartao-estadia.ts";
@@ -151,6 +151,40 @@ export function limpezasUnicasDoAnuncio(p: CamposDoCartao): LimpezasUnicas | nul
     ? ["Limpezas de entrada e saída", "+ limpezas de entrada e saída"]
     : entrada ? ["Limpeza de entrada", "+ limpeza de entrada"] : ["Limpeza de saída", "+ limpeza de saída"];
   return { valor, linha: `${linha} (uma vez): ${formatBRL(valor)}`, aviso };
+}
+
+/** Uma linha "rótulo: valor" do resumo, com o número por trás (para provar somas e igualdades). */
+export interface LinhaDoTotal {
+  rotulo: string;
+  valor: string;
+  numero: number;
+}
+
+/**
+ * 4420 delta 3 (Dúvida 10, ORDEM-DUET-2014): as linhas do total do "Pedir para morar" com datas, pelas MESMAS funções da
+ * página. Por ordem: (a) o total da página ("Total por N dias: R$ X", totalDaPagina = o do cartão com datas); (b) as
+ * limpezas de entrada e saída, cobrança única (limpezasUnicasDoAnuncio, a linha da página); (c) o total da estadia COM as
+ * limpezas = (a) + (b) — o valor que a proposta grava (calcularTotais dos termos do anúncio). O rótulo de (c) nunca é
+ * "Total por N meses/dias". A caução fica fora: linha própria no resumo. Rótulo de (c): PROPOSTA DE TEXTO.
+ */
+export function linhasDoTotalDaProposta(p: CamposDoCartao, dias: number): { pagina: LinhaDoTotal; limpezas: LinhaDoTotal | null; total: LinhaDoTotal } {
+  const pag = totalDaPagina(p, 1, dias);
+  const corte = pag.texto.indexOf(": ");
+  const pagina = { rotulo: pag.texto.slice(0, corte), valor: pag.texto.slice(corte + 2), numero: pag.valor };
+  const limp = limpezasUnicasDoAnuncio(p);
+  const limpezas = limp ? { rotulo: limp.linha.slice(0, limp.linha.indexOf(": ")), valor: limp.linha.slice(limp.linha.indexOf(": ") + 2), numero: limp.valor } : null;
+  const numero = Math.round((pagina.numero + (limpezas?.numero ?? 0)) * 100) / 100;
+  const n = pag.dias ?? Math.round(dias);
+  return {
+    pagina,
+    limpezas,
+    total: {
+      rotulo: limpezas ? `Total da estadia, com as limpezas (${n} dias)` : `Total da estadia (${n} dias)`,
+      // O período por extenso fica no valor, como no "Total da estadia (N dias)" de antes (E562: "1 mês + 13 dias").
+      valor: `${formatBRLExato(numero)}${pag.aprox ? " aprox." : ""} (${periodoPorExtenso(n)})`,
+      numero,
+    },
+  };
 }
 
 /**
