@@ -94,6 +94,14 @@ test("K7b a linha 'Sem fotos ainda' aparece em todos os tamanhos: nada que a esc
   assert.match(linha, /^\{!temFoto && \(\s*<p /);
 });
 
+test("K7c (ORDEM-DUET-2093) entre a abertura do corpo e a linha 'Sem fotos ainda', nada que esconda: a linha não vive embrulhada num bloco escondido", () => {
+  const i = CARTAO.indexOf("{!temFoto && (");
+  assert.ok(CORPO > 0 && i > CORPO, "a linha mora depois da abertura do corpo");
+  const intervalo = CARTAO.slice(CORPO, i);
+  const ESCONDE = /\b(?:hidden|invisible|sr-only|opacity-0|collapse)\b|(?:max-)?(?:sm|md|lg|xl|2xl):(?:hidden|block|inline|inline-block|flex|grid|contents)\b|\bdisplay\s*:\s*["']?none|\bvisibility\s*:\s*["']?(?:hidden|collapse)|\bopacity\s*:\s*["']?0(?:\.0+)?\b|useIsMobile|useMediaQuery|matchMedia|isMobile|telemovel|celular/;
+  assert.doesNotMatch(intervalo, ESCONDE, `há algo que esconde entre o corpo e a linha: ${intervalo}`);
+});
+
 test("K11 com foto, o link da foto leva ao destino do cartão (o mesmo do título)", () => {
   assert.match(MOLDURA, /<Link href=\{destino\} tabIndex=\{-1\} aria-hidden className="contents" data-testid="cartao-foto-link">\s*<BrandImage/);
   assert.match(CARTAO, /<Link href=\{destino\} className="[^"]*" data-testid="cartao-titulo-link">/);
