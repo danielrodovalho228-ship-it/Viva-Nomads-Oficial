@@ -5,6 +5,7 @@ import { PONTOS_REFERENCIA } from "@/config/pontos-referencia";
 import { CITIES } from "@/lib/constants";
 import { calcularPrecosMedios, rotuloQuartos } from "@/lib/preco-medio";
 import { type BairroResumo, centroDoBairro, distanciasDoBairro, perguntasDoBairro, resumoDoBairro } from "@/lib/bairros";
+import { contagemDeAnuncios, contagemDeImoveis, textoBairroSemImoveis } from "@/lib/vitrine/so-exemplos";
 import { SalvarBusca } from "@/components/busca/salvar-busca";
 import { PropertyCard, PRIMEIRA_FILEIRA } from "@/components/property-card";
 import { PropertyMap } from "@/components/property-map-lazy";
@@ -35,7 +36,7 @@ export function metadadosDoBairro(cidade: Cidade, b: BairroDados): Metadata {
 }
 
 /** Página de bairro (ordem 7000fbe0, tela 5). Só existe com anúncio real; sem endereço e sem coordenada exata. */
-export function BairroPagina({ cidade, bairro, vizinhos = [], totalCidade = 0 }: { cidade: Cidade; bairro: BairroDados; vizinhos?: BairroResumo[]; totalCidade?: number }) {
+export function BairroPagina({ cidade, bairro, vizinhos = [], totalCidade = 0, soExemplos }: { cidade: Cidade; bairro: BairroDados; vizinhos?: BairroResumo[]; totalCidade?: number; soExemplos: boolean }) {
   const url = `${SITE_URL}/cidades/${cidade.slug}/${bairro.slug}`;
   const medias = calcularPrecosMedios(bairro.imoveis);
   const comMedia = medias.filter((g) => g.media !== null);
@@ -47,7 +48,7 @@ export function BairroPagina({ cidade, bairro, vizinhos = [], totalCidade = 0 }:
   const distancias = distanciasDoBairro(centro, PONTOS_REFERENCIA.filter((p) => p.cidade === cidade.slug));
   // E446: o número da página é o da busca (exemplos inclusos com a vitrine ligada).
   const total = bairro.imoveis.length;
-  const faq = perguntasDoBairro(bairro.nome, cidade.name, mediaGeral, total);
+  const faq = perguntasDoBairro(bairro.nome, cidade.name, mediaGeral, total, soExemplos);
 
   const dados = {
     "@context": "https://schema.org",
@@ -89,7 +90,7 @@ export function BairroPagina({ cidade, bairro, vizinhos = [], totalCidade = 0 }:
             <span className="text-white/80">{bairro.nome}</span>
           </nav>
           <h1 className="mt-4 max-w-3xl font-title text-[28px] font-semibold">Imóveis mobiliados em {bairro.nome}</h1>
-          <p className="mt-4 max-w-2xl text-lg text-white/80" data-testid="bairro-resumo">{resumoDoBairro(bairro.nome, cidade.name, total)}</p>
+          <p className="mt-4 max-w-2xl text-lg text-white/80" data-testid="bairro-resumo">{resumoDoBairro(bairro.nome, cidade.name, total, soExemplos)}</p>
         </div>
       </section>
 
@@ -119,7 +120,7 @@ export function BairroPagina({ cidade, bairro, vizinhos = [], totalCidade = 0 }:
 
         {total === 0 ? (
           <div className="mt-12 rounded-xl border border-dashed border-sage-200 p-8 text-center" data-testid="bairro-vazio">
-            <p className="font-semibold text-ink">Ainda não há imóveis mobiliados publicados no {bairro.nome}</p>
+            <p className="font-semibold text-ink">{textoBairroSemImoveis(bairro.nome, soExemplos)}</p>
             <p className="mx-auto mt-2 max-w-xl text-sm text-muted">
               Salve esta busca e avisamos quando o primeiro imóvel for publicado.
             </p>
@@ -128,7 +129,7 @@ export function BairroPagina({ cidade, bairro, vizinhos = [], totalCidade = 0 }:
             </div>
             <p className="mt-4 text-sm">
               <Link href={`/buscar?${new URLSearchParams({ local: cidade.name }).toString()}`} className="font-semibold text-forest hover:underline" data-testid="bairro-ver-cidade">
-                Ver {totalCidade > 0 ? `todos os ${totalCidade} ${totalCidade === 1 ? "imóvel" : "imóveis"}` : "todos os imóveis"} em {cidade.name}
+                Ver {totalCidade > 0 ? `todos os ${contagemDeImoveis(totalCidade, soExemplos)}` : "todos os imóveis"} em {cidade.name}
               </Link>
             </p>
             {vizinhos.length > 0 && (
@@ -138,7 +139,7 @@ export function BairroPagina({ cidade, bairro, vizinhos = [], totalCidade = 0 }:
                   <span key={v.slug}>
                     {k > 0 && ", "}
                     <Link href={`/cidades/${cidade.slug}/${v.slug}`} className="font-semibold text-forest hover:underline">
-                      {v.nome} ({v.total} {v.total === 1 ? "imóvel" : "imóveis"})
+                      {v.nome} ({contagemDeImoveis(v.total, soExemplos)})
                     </Link>
                   </span>
                 ))}
@@ -148,7 +149,7 @@ export function BairroPagina({ cidade, bairro, vizinhos = [], totalCidade = 0 }:
         ) : (
           <>
             <h2 className="mt-12 font-title text-2xl font-semibold text-ink">
-              {total} {total === 1 ? "anúncio" : "anúncios"} em {bairro.nome}
+              {contagemDeAnuncios(total, soExemplos)} em {bairro.nome}
             </h2>
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-testid="bairro-anuncios">
               {bairro.imoveis.map((i, n) => (
@@ -157,7 +158,7 @@ export function BairroPagina({ cidade, bairro, vizinhos = [], totalCidade = 0 }:
             </div>
             <p className="mt-6 text-sm">
               <Link href={`/buscar?${new URLSearchParams({ local: cidade.name }).toString()}`} className="font-semibold text-forest hover:underline" data-testid="bairro-ver-cidade">
-                Ver {totalCidade > 0 ? `todos os ${totalCidade} ${totalCidade === 1 ? "imóvel" : "imóveis"}` : "todos os imóveis"} em {cidade.name}
+                Ver {totalCidade > 0 ? `todos os ${contagemDeImoveis(totalCidade, soExemplos)}` : "todos os imóveis"} em {cidade.name}
               </Link>
             </p>
           </>

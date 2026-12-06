@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { listPropertiesByCity } from "@/lib/data/properties";
+import { lerVitrineSoDeExemplos } from "@/lib/data/vitrine";
+import { contagemDeImoveis, textoCidadeSemImoveis, textoMediaDosBairros } from "@/lib/vitrine/so-exemplos";
 import { cityFromSlug } from "@/lib/utils";
 import { CITIES } from "@/lib/constants";
 import { SELOS } from "@/config/selos";
@@ -91,6 +93,8 @@ export default async function CityLandingPage({ params }: Params) {
   const name = cityFromSlug(cidade);
   // E446: a MESMA base da busca (com imóvel real os exemplos saem; sem nenhum, aparecem): lista, total e bairros leem esta.
   const properties = baseDaVitrine(await listPropertiesByCity(name), (p) => isExemplo(p.id));
+  // E1350: a condição única (nenhum imóvel real publicado em toda a vitrine) decide "de exemplo" × "publicados".
+  const soExemplos = await lerVitrineSoDeExemplos();
   const infoCidade = CITIES.find((c) => c.slug === cidade);
   const precosMedios = calcularPrecosMedios(properties);
   // E446: os bairros contam o mesmo que a lista acima e a busca (exemplos inclusos com a vitrine ligada).
@@ -125,7 +129,7 @@ export default async function CityLandingPage({ params }: Params) {
           <div className="min-w-0">
             {/* E446: o número é o da busca (mesma função); o detalhe reais × exemplo fica embaixo. */}
             <h2 className="font-title text-2xl font-semibold tabular-nums text-ink" data-testid="cidade-contagem">
-              {contagemDaBusca({ n: properties.length, local: name })}
+              {contagemDaBusca({ n: properties.length, local: name, soExemplos })}
             </h2>
             {(() => {
               const d = detalheContagemCidade(properties.filter((p) => !isExemplo(p.id)).length, properties.filter((p) => isExemplo(p.id)).length);
@@ -150,7 +154,7 @@ export default async function CityLandingPage({ params }: Params) {
         ) : (
           <div className="mt-8 rounded-xl border border-dashed border-line p-12 text-center">
             <p className="text-muted">
-              Ainda não há imóveis publicados em {name}. É proprietário aqui?
+              {textoCidadeSemImoveis(name, soExemplos)}
             </p>
             <ButtonLink href="/dashboard/imoveis/novo" variant="primary" className="mt-4">
               Anuncie seu imóvel em {name}
@@ -162,7 +166,7 @@ export default async function CityLandingPage({ params }: Params) {
           <div className="mt-12 max-w-3xl" data-testid="precos-medios">
             <h2 className="font-title text-2xl font-semibold text-ink">Valor médio por mês em {name}</h2>
             <p className="mt-2 text-sm text-muted">
-              Média dos anúncios publicados na Viva, por bairro e número de quartos. Só mostramos a média
+              {textoMediaDosBairros(soExemplos)} Só mostramos a média
               quando há pelo menos 3 anúncios no grupo. Atualizado em {atualizadoEm}.
             </p>
             <ul className="mt-4 divide-y divide-divisor rounded-xl border border-line">
@@ -201,7 +205,7 @@ export default async function CityLandingPage({ params }: Params) {
                     </span>
                     <span className="min-w-0">
                       <span className="block truncate font-semibold text-ink">{b.nome}</span>
-                      <span className="block text-sm text-muted">{b.total === 0 ? "Sem imóveis no momento" : `${b.total} ${b.total === 1 ? "imóvel" : "imóveis"}`}</span>
+                      <span className="block text-sm text-muted">{b.total === 0 ? "Sem imóveis no momento" : contagemDeImoveis(b.total, soExemplos)}</span>
                     </span>
                   </Link>
                 </li>

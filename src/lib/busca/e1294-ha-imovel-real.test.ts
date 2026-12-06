@@ -32,7 +32,9 @@ test("H2: a home calcula haReal sobre listProperties() sem incluirTeste e o entr
   const f = ler("app/(public)/page.tsx");
   assert.doesNotMatch(f, /incluirTeste/);
   assert.match(f, /const todos = await listProperties\(\);/);
-  assert.match(f, /haImovelReal\(todos, \(p\) => isExemplo\(p\.id\)\)/);
+  // Asserção alterada (E1350): a mesma condição, agora pela função única vitrineSoDeExemplos (= !haImovelReal(lista, isExemplo)).
+  // Antes: /haImovelReal\(todos, \(p\) => isExemplo\(p\.id\)\)/.
+  assert.match(f, /const haReal = !vitrineSoDeExemplos\(todos\)/);
   assert.match(f, /<AtalhosCategoria imoveis=\{todos\} haReal=\{haReal\} \/>/);
 });
 

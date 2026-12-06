@@ -1,3 +1,4 @@
+import { contagemDeImoveis } from "@/lib/vitrine/so-exemplos";
 import Image from "next/image";
 import Link from "next/link";
 import { BedDouble, CarFront, Laptop, MapPin, PawPrint, Wallet, type LucideIcon } from "lucide-react";
@@ -64,7 +65,7 @@ export function AtalhosCategoria({ imoveis, haReal }: { imoveis: Property[]; haR
                   <span className="flex flex-1 flex-col gap-1">
                     <span className="line-clamp-2 font-title text-[15px] font-semibold leading-snug text-ink sm:text-base">{a.rotulo}</span>
                     <span className="mt-auto text-xs tabular-nums text-apoio" data-testid="atalho-total">
-                      {a.total} {a.total === 1 ? "imóvel" : "imóveis"}
+                      {contagemDeImoveis(a.total, !haReal)}
                     </span>
                   </span>
                 </Link>
