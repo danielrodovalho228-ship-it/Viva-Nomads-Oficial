@@ -14,6 +14,7 @@ import { createElement as h, type JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 register("./render-harness/loader.mjs", import.meta.url);
+register("./render-harness/espiao-jsx.mjs", import.meta.url);
 
 const { TituloVista } = await import("./etapa-titulo.tsx");
 const { EtapaTitulo, SugestaoDescricao } = await import("../../app/(dashboard)/dashboard/imoveis/novo/etapa-titulo.tsx");
@@ -140,4 +141,35 @@ test("H15: o botão 'Editar e usar' chama a função própria de usar a sugestã
   v.aoUsar();
   assert.deepEqual(chamadas, ["usar"]);
   assert.equal(v.sugestao, SUGESTAO);
+});
+
+/** O clique sem DOM: render-harness/espiao-jsx.mjs guarda as props do primeiro elemento com cada data-testid. */
+const espiar = (el: Parameters<typeof renderToStaticMarkup>[0]) => {
+  const espiao = new Map<string, Record<string, unknown>>();
+  (globalThis as { __espiaoJsx?: unknown }).__espiaoJsx = espiao;
+  try {
+    renderToStaticMarkup(el);
+  } finally {
+    delete (globalThis as { __espiaoJsx?: unknown }).__espiaoJsx;
+  }
+  return espiao;
+};
+
+test("H15 (clique): carregar em 'Editar e usar' na vista chama aoUsar — e, no real, a função de usar, não a de escrever o título", () => {
+  const naVista: string[] = [];
+  const botao = espiar(h(TituloVista, { titulo: "", aoTitulo: () => naVista.push("escrever"), descricao: "", aoDescricao: nada, sugestao: SUGESTAO, aoUsar: () => naVista.push("usar") } as never)).get("v2-sugestao-usar");
+  assert.ok(botao, "o botão aparece com sugestão");
+  (botao.onClick as () => void)();
+  assert.deepEqual(naVista, ["usar"]);
+
+  const noReal: string[] = [];
+  const doReal = espiar(
+    h(EtapaTitulo, {
+      title: "", setTitle: (t: string) => noReal.push(`escrever:${t}`), description: "", setDescription: nada, sugeridoTitulo: false, sugeridoDescricao: false,
+      sugestaoTitulo: SUGESTAO, aoUsarSugestao: () => noReal.push("usar"), erros: {}, bairro: "", tipo: "", quartos: "",
+    } as never),
+  ).get("v2-sugestao-usar");
+  assert.ok(doReal, "o botão aparece no real com sugestão");
+  (doReal.onClick as () => void)();
+  assert.deepEqual(noReal, ["usar"]);
 });

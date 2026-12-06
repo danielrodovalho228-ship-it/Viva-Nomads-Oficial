@@ -129,3 +129,9 @@ test("H17: uma sugestão maior que o limite entra cortada — com o limite + 10,
   assert.equal(tituloParaUsar(longo, TITULO.maxTitulo).length, TITULO.maxTitulo);
   assert.equal(tituloParaUsar("curto", TITULO.maxTitulo), "curto");
 });
+
+test("H17 (protótipo): o 'Editar e usar' do protótipo corta pela mesma função e pelo mesmo limite", () => {
+  assert.match(PROTO, /aoUsar=\{\(\) => sugestao && mudar\(\{ titulo: tituloParaUsar\(sugestao, TITULO\.maxTitulo\) \}\)\}/);
+  assert.match(PROTO, /import \{ tituloParaUsar \} from "@\/lib\/anuncio\/texto-sugerido";/);
+  assert.doesNotMatch(PROTO, /mudar\(\{ titulo: sugestao \}\)/);
+});

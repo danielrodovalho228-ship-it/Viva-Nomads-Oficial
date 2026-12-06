@@ -17,6 +17,7 @@ import { DisponibilidadeVista } from "./etapa-disponibilidade";
 import { AceiteDaRevisao, RevisaoVista } from "./etapa-revisao";
 import { DocumentoVinculo, estadoDoStatus } from "@/components/anuncio/documento-vinculo";
 import { TERMO_IA_TEXTO } from "@/lib/anuncio/termo-ia";
+import { tituloParaUsar } from "@/lib/anuncio/texto-sugerido";
 import { OPERACOES } from "@/lib/anuncio/operacao";
 import { ETAPAS_ASSISTENTE } from "@/lib/anuncio/assistente-dez-etapas";
 import { tipoEmCondominio } from "@/lib/amenities";
@@ -56,7 +57,7 @@ export function EtapaTitulo({ erro }: Props) {
       aoDescricao={setDescricao}
       erro={erro}
       sugestao={sugestao}
-      aoUsar={() => sugestao && mudar({ titulo: sugestao.slice(0, TITULO.maxTitulo) })}
+      aoUsar={() => sugestao && mudar({ titulo: tituloParaUsar(sugestao, TITULO.maxTitulo) })}
     />
   );
 }
