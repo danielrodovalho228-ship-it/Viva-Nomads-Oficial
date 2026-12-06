@@ -12,7 +12,7 @@ import { SAMPLE_PROPERTIES } from "@/lib/properties";
 import { primeiroPerfilPublico, type PerfilPublicoDono } from "@/lib/data/perfil-publico-dono";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ocupacaoDaBusca } from "@/lib/data/ocupacao";
-import { alertarFalhaDaOcupacao } from "@/lib/notifications/alertas-operacionais";
+import { alertarFalhaDaOcupacao, alertarFalhaDaVitrine } from "@/lib/notifications/alertas-operacionais";
 import { PRECO_JUSTO_COMPARADOR } from "@/lib/flags";
 import { comparacaoParaFicha, decidirSelo } from "@/lib/comparador-airbnb/comparacao";
 import type { Conferencia } from "@/lib/comparador-airbnb/antifraude";
@@ -374,16 +374,19 @@ async function donosDeTeste(linhas: PropertyRow[]): Promise<Set<string> | null> 
     const admin = createAdminClient();
     if (!admin) {
       console.error("[vitrine] contas de teste ilegíveis: sem a chave de serviço");
+      await alertarFalhaDaVitrine("sem a chave de serviço");
       return null;
     }
     const { data, error } = await admin.from("profiles").select("id").in("id", donos).eq("is_teste", true);
     if (error || !data) {
       console.error("[vitrine] contas de teste ilegíveis:", error?.message ?? "sem dados");
+      await alertarFalhaDaVitrine(error?.message ?? "sem dados");
       return null;
     }
     return new Set((data as { id: string }[]).map((r) => r.id));
   } catch (e) {
     console.error("[vitrine] contas de teste ilegíveis:", e instanceof Error ? e.message : e);
+    await alertarFalhaDaVitrine(e instanceof Error ? e.message : "exceção");
     return null;
   }
 }
