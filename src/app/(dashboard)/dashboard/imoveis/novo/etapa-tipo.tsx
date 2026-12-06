@@ -7,6 +7,7 @@ import { PHOTOS } from "@/lib/media";
 import { TIPOS_ASSISTENTE } from "@/lib/anuncio/assistente-telas";
 import { SOMBRA_CARTAO_CADASTRO } from "@/lib/conta/visual-mockup";
 import { cn } from "@/lib/utils";
+import { ConfirmarLidos } from "@/components/anuncio/confirmar-lidos";
 
 /** A foto de cada cartão (todas 4:3, em PHOTOS.cadastro). Nenhum cartão fica sem foto. */
 export const FOTO_TIPO: Record<string, string> = {
@@ -36,7 +37,20 @@ export function tipoForaDaVista(tipo: string): boolean {
  * cortado na borda da coluna, as setas ficavam por cima das fotos e "Ver mais tipos" só rolava a linha. O cartão marcado
  * leva o selo verde.
  */
-export function EtapaTipo({ tipo, onTipo, sugerido }: { tipo: string; onTipo: (v: string) => void; sugerido: boolean }) {
+export function EtapaTipo({
+  tipo,
+  onTipo,
+  sugerido,
+  lido = false,
+  onConfirmarLidos,
+}: {
+  tipo: string;
+  onTipo: (v: string) => void;
+  sugerido: boolean;
+  /** E1355: o tipo foi lido das fotos e ainda não foi confirmado (escolher um tipo também confirma). */
+  lido?: boolean;
+  onConfirmarLidos?: () => void;
+}) {
   // Sem escolha da pessoa, a grade abre completa quando o tipo marcado está fora dos três primeiros (rascunho ou sugestão
   // pelas fotos que chega depois); "Ver mais/menos tipos" passa a mandar.
   const [aberto, setAberto] = useState<boolean | null>(null);
@@ -46,7 +60,8 @@ export function EtapaTipo({ tipo, onTipo, sugerido }: { tipo: string; onTipo: (v
 
   return (
     <div className="space-y-4" data-testid="etapa-tipo">
-      {sugerido && (
+      {lido && <ConfirmarLidos campos={["tipo"]} onConfirmar={() => onConfirmarLidos?.()} />}
+      {sugerido && !lido && (
         <p className="flex items-start gap-2 rounded-lg bg-champagne/15 px-3 py-2 text-sm text-forest" data-testid="tipo-sugerido">
           <Sparkles className="mt-1 h-4 w-4 shrink-0" aria-hidden />
           Sugerido pelas fotos · confira.

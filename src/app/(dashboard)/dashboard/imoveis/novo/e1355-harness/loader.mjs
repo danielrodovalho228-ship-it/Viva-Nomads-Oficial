@@ -1,5 +1,5 @@
 // Harness de teste (E1355): carrega os .tsx REAIS das marcas "Lido das suas fotos" e do toque "Confirmar estes dados"
-// (campos.tsx, etapa-tipo.tsx, confirmar-lidos.tsx) no node --test. Só os ícones e a imagem do Next são dublês.
+// (campos.tsx, etapa-tipo.tsx, confirmar-lidos.tsx) no node --test. Só os ícones, a imagem e o link do Next são dublês.
 // Mesmo padrão do e1345-render-harness.
 import { readFileSync, existsSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -12,6 +12,7 @@ const ICONES = ["AlertTriangle", "CalendarDays", "Check", "CheckCircle2", "Chevr
 const STUBS = {
   "lucide-react": H + ICONES.map((n) => `export const ${n} = (p) => h("svg", { "data-icone": "${n}", "aria-hidden": p["aria-hidden"] });`).join("\n"),
   "next/image": H + `export default (p) => h("img", { alt: p.alt, "data-testid": p["data-testid"] });`,
+  "next/link": H + `export default ({ href, children, prefetch, ...p }) => h("a", { href, ...p }, children);`,
 };
 
 export async function resolve(spec, ctx, next) {

@@ -26,6 +26,7 @@ import { ROTULO_FALTA_TIPO_ENTRADA } from "./chegada-e-pedido.ts";
 import { ROTULO_FALTA_CHACARA } from "./chacara.ts";
 import { MOTIVO_SEM_INTERNET } from "./internet-imovel.ts";
 import { textoRefazerFoto } from "../niveis/prova-camera.ts";
+import { ROTULO_FALTA_LIDOS, type EtapaDosLidos } from "./lidos-das-fotos.ts";
 export const MIN_FOTOS = 8;
 export const MIN_DESCRICAO = 60;
 /** FILTROS-1 (E39): item do portão de publicar quando falta a velocidade da internet. */
@@ -120,6 +121,12 @@ export interface FatosAnuncio {
   disponibilidadeOk?: boolean;
   operacaoRespondida?: boolean;
   consumoOk?: boolean;
+  /**
+   * E1355 (ORDEM-DUET-2032): as etapas (Tipo, Detalhes, Título e descrição) com dado que a IA leu das fotos e o dono
+   * ainda não confirmou. Cada uma é um obrigatório "Confirmar os dados lidos das fotos" na sua etapa. Ausente = não se
+   * aplica (rascunho anterior à regra, anúncio publicado).
+   */
+  lidosPorConfirmar?: readonly EtapaDosLidos[];
   // Opcionais
   selo: boolean;
   video: boolean;
@@ -252,6 +259,11 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
   if (f.operacaoRespondida === false) {
     obrigatorios.push({ key: "operacao", label: ROTULO_FALTA_OPERACAO, ok: false, etapa: ETAPA.revisao });
   }
+  // E1355: o dado lido das fotos e não confirmado não vai ao ar — um item por etapa, na tela onde se confirma.
+  const lidos = new Set(f.lidosPorConfirmar ?? []);
+  if (lidos.has("tipo")) obrigatorios.push({ key: "lidos_tipo", label: ROTULO_FALTA_LIDOS, ok: false, etapa: ETAPA.tipo });
+  if (lidos.has("detalhes")) obrigatorios.push({ key: "lidos_detalhes", label: ROTULO_FALTA_LIDOS, ok: false, etapa: ETAPA.detalhes });
+  if (lidos.has("descricao")) obrigatorios.push({ key: "lidos_descricao", label: ROTULO_FALTA_LIDOS, ok: false, etapa: ETAPA.descricao });
   if (f.caucaoDevolucaoPendente) {
     obrigatorios.push({ key: "caucao_pendente", label: ROTULO_CAUCAO_PENDENTE, ok: false, etapa: ETAPA.revisao, detalhe: DETALHE_CAUCAO_PENDENTE });
   }

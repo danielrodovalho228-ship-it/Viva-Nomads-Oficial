@@ -6,6 +6,7 @@ import { isoParaBr } from "@/lib/data-digitada";
 import { CampoDataTexto } from "@/components/ui/campo-data";
 import { useToque } from "@/components/ui/use-toque";
 import { MARCA_SUGERIDO } from "@/lib/anuncio/sugestoes-cadastro";
+import { MARCA_LIDO } from "@/lib/anuncio/lidos-das-fotos";
 import { cn } from "@/lib/utils";
 import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
 import { MarcaObrigatorio } from "@/components/anuncio/marca-obrigatorio";
@@ -17,6 +18,19 @@ export function Erro({ msg }: { msg?: string }) {
     <p className="mt-1 flex items-center gap-1 text-xs font-medium text-red-600" role="alert">
       <AlertTriangle className="h-3.5 w-3.5 shrink-0" /> {msg}
     </p>
+  );
+}
+
+/**
+ * E1355: marca do campo que a IA leu das fotos e o dono ainda não confirmou — "Lido das suas fotos" (no título e na
+ * descrição, "Sugestão lida das suas fotos"). Toma o lugar do "Sugerido · confira" enquanto não há confirmação.
+ */
+export function MarcaLido({ ativo, texto = MARCA_LIDO }: { ativo: boolean; texto?: string }) {
+  if (!ativo) return null;
+  return (
+    <span className="ml-2 inline-flex items-center gap-1 rounded-full bg-champagne/30 px-2 py-1 text-[11px] font-semibold text-forest" data-testid="marca-lido">
+      <Sparkles className="h-3 w-3" aria-hidden /> {texto}
+    </span>
   );
 }
 
@@ -47,6 +61,7 @@ export function LinhaNumero({
   passo = 1,
   sufixo,
   sugerido = false,
+  lido = false,
   daMatricula = false,
   testid,
   erro,
@@ -61,6 +76,8 @@ export function LinhaNumero({
   passo?: number;
   sufixo?: string;
   sugerido?: boolean;
+  /** E1355: lido das fotos e ainda não confirmado ("Lido das suas fotos" no lugar do "Sugerido · confira"). */
+  lido?: boolean;
   daMatricula?: boolean;
   testid?: string;
   erro?: string;
@@ -78,7 +95,8 @@ export function LinhaNumero({
           <p className="flex flex-wrap items-center text-sm font-semibold text-ink">
             <span>{label}</span>
             <MarcaObrigatorio ativo={obrigatorio} />
-            <MarcaSugerido ativo={sugerido} />
+            <MarcaLido ativo={lido} />
+            <MarcaSugerido ativo={sugerido && !lido} />
             {daMatricula && (
               <span className="ml-2 inline-flex items-center rounded-full bg-sage-100 px-2 py-1 text-[11px] font-semibold text-forest" data-testid="veio-da-matricula">
                 veio da matrícula
@@ -135,6 +153,8 @@ export function Labeled({
   label,
   children,
   sugerido = false,
+  lido = false,
+  textoLido,
   ajuda,
   daMatricula = false,
   obrigatorio = false,
@@ -143,6 +163,10 @@ export function Labeled({
   children: React.ReactNode;
   /** Mostra "Sugerido · confira" ao lado do rótulo. */
   sugerido?: boolean;
+  /** E1355: lido das fotos e ainda não confirmado (a marca toma o lugar do "Sugerido · confira"). */
+  lido?: boolean;
+  /** E1355: o texto da marca (título e descrição: "Sugestão lida das suas fotos"). */
+  textoLido?: string;
   /** Texto curto abaixo do rótulo (ex.: "(opcional)") — mantém o rótulo numa linha só (Q9). */
   ajuda?: string;
   /** Prompt 19: o valor veio da matrícula (editável) — etiqueta "veio da matrícula". */
@@ -165,7 +189,8 @@ export function Labeled({
       <span className="mb-2 flex flex-wrap items-center text-sm font-medium text-ink">
         <span className="whitespace-nowrap">{label}</span>
         <MarcaObrigatorio ativo={obrigatorio} />
-        <MarcaSugerido ativo={sugerido} />
+        <MarcaLido ativo={lido} texto={textoLido} />
+        <MarcaSugerido ativo={sugerido && !lido} />
         {daMatricula && (
           <span className="ml-2 inline-flex items-center rounded-full bg-sage-100 px-2 py-1 text-[11px] font-semibold text-forest" data-testid="veio-da-matricula">
             veio da matrícula
