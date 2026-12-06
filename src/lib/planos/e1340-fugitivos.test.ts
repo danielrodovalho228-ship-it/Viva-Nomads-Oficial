@@ -134,6 +134,7 @@ test("X19c a leitura do modo app não tem valor por omissão: o nulo (servidor, 
     C8/C9  o componente por modo só tem os retornos de verdadeiro e de falso antes das duas saídas (nenhum ramo para o
            nulo, que devolveria um modo só — e o errado — na renderização do servidor);
     C10    a Central desenha os links da ajuda uma vez só, pelo linksDaAjuda com o modo como o leu (nunca também os do site);
+    C10b   (ORDEM-DUET-2009) o contador vê também a leitura dos links por colchete e por desestruturação;
     C15    o detetor do modo começa em nulo (nem verdadeiro nem falso antes de ler a marca <html data-app>).
 */
 
@@ -201,6 +202,9 @@ test("C8/C9 o componente por modo: só os retornos de verdadeiro e de falso ante
 function defeitosDosLinks(fonte: string): string[] {
   const erros: string[] = [];
   const conta = (re: RegExp) => [...fonte.matchAll(re)].length;
+  // C10b (ORDEM-DUET-2009): conta TODA leitura dos links — por ponto (p.links), por colchete (p["links"], p['links'],
+  // p[`links`]) e por desestruturação ({ links } / { links: x }): qualquer palavra "links" no código conta como uma.
+  if (conta(/\blinks\b/g) !== 1) erros.push(`leituras dos links (ponto, colchete ou desestruturação): ${conta(/\blinks\b/g)}`);
   if (conta(/\.links\b/g) !== 1) erros.push(`leituras de .links: ${conta(/\.links\b/g)}`);
   if (conta(/linksDaAjuda\(/g) !== 1) erros.push(`chamadas do linksDaAjuda: ${conta(/linksDaAjuda\(/g)}`);
   if (!/\{linksDaAjuda\(p\.links, app\)\.map\(\(l\) =>/.test(fonte)) erros.push("linksDaAjuda(p.links, app) desenhado");
@@ -220,6 +224,12 @@ test("C10 a Central desenha os links da ajuda uma vez só (pelo linksDaAjuda com
     `${certo}\n<span className="web-only">${site}</span>`,
     `${certo}\n{linksDaAjuda(p.links, false).map((l) => (<Link key={l.href} />))}`,
     certo.replace("linksDaAjuda(p.links, app)", "linksDaAjuda(p.links, false)"),
+    // C10b: os links do site desenhados outra vez, lidos por colchete ou por desestruturação, sem o faq-link.
+    `${certo}\n{p["links"]?.map((l) => (<Link key={l.href} href={l.href} />))}`,
+    `${certo}\n{p['links']?.map((l) => (<Link key={l.href} href={l.href} />))}`,
+    `${certo}\n{p[\`links\`]?.map((l) => (<Link key={l.href} href={l.href} />))}`,
+    `${certo}\n{(({ links }) => links?.map((l) => (<Link key={l.href} href={l.href} />)))(p)}`,
+    `const { links: doSite } = p;\n${certo}\n{doSite?.map((l) => (<Link key={l.href} href={l.href} />))}`,
   ]) assert.notDeepEqual(defeitosDosLinks(fugitivo), [], fugitivo);
 });
 
