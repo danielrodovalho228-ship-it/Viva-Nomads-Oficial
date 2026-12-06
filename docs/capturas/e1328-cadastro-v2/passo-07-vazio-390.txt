@@ -4,7 +4,7 @@ Sair
 7 de 10 · Título e descrição
 
 1
-. Tipo — falta algo para publicar
+. Tipo
 2
 . Fotos — falta algo para publicar
 3
@@ -34,8 +34,8 @@ Descrição
 
 Para publicar, falta:
 
-Título
-Descrição (mínimo 60 caracteres)
+Título do anúncio
+Mais 60 caracteres na descrição (mínimo de 60)
 Ver prévia
 Voltar
 Continuar

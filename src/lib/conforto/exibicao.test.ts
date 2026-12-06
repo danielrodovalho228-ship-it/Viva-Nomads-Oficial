@@ -32,9 +32,13 @@ test("o que falta para publicar: 'Falta confirmar: [itens]' na ordem da lista; t
   assert.equal(itensNaoConfirmados([]).length, 12);
   // O botão Publicar nunca fica desabilitado em silêncio: o motivo aponta para a lista de conferência, a única fonte
   // das pendências (E260 — sem o "Falta confirmar" repetido embaixo da lista).
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): o motivo e a lista são os da vista aprovada (RevisaoVista), que o
+  // assistente usa; a lista é a única fonte das pendências (pendenciasParaPublicar).
   const rv = ler("app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx");
-  assert.match(rv, /data-testid="publicar-motivo"/);
-  assert.match(rv, /data-testid="lista-conferencia"/);
+  const vista = ler("components/cadastro-v2/etapa-revisao.tsx");
+  assert.match(vista, /data-testid="v2-publicar-motivo"/);
+  assert.match(vista, /data-testid="v2-revisao-falta"/);
+  assert.match(rv, /<RevisaoVista\b/);
   assert.doesNotMatch(rv, /data-testid="publicar-falta/);
   assert.doesNotMatch(rv, /<ChecklistConforto/, "o checklist saiu da Revisão");
 });

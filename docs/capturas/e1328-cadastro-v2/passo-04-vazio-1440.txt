@@ -4,7 +4,7 @@ Sair
 4 de 10 · Detalhes
 
 1
-. Tipo — falta algo para publicar
+. Tipo
 2
 . Fotos — falta algo para publicar
 3
@@ -46,8 +46,7 @@ Vagas
 
 Para publicar, falta:
 
-Banheiros
-Área em m²
+Detalhes: faltam os banheiros e a área em m²
 A foto principal aparece aqui
 
 Título ainda não definido

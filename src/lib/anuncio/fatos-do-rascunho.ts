@@ -12,7 +12,8 @@ import { tipoEntradaValido } from "./chegada-e-pedido.ts";
 import { manualSemEndereco } from "./proximidades.ts";
 import { videoDoAnuncio } from "../video-anuncio.ts";
 import type { Proximity } from "../types";
-import type { FatosAnuncio } from "./prontidao.ts";
+import { faltasDosDetalhes, type FatosAnuncio } from "./prontidao.ts";
+import { aceiteRestaurado } from "./aceite-ia-rascunho.ts";
 import { lerConfirmados, naoConfirmados } from "./confirmados.ts";
 import { respostasDoRascunho } from "./nada-nasce-decidido.ts";
 import { faltasDaFicha, normalizarFicha } from "../ficha-dentro/ficha-dentro.ts";
@@ -25,7 +26,10 @@ export function fatosDoRascunho(draftData: unknown, f: FatosAnuncio, opcoes: { p
   const d = draftData as Record<string, unknown>;
   const out: FatosAnuncio = { ...f };
   if (tem(d, "street", "neighborhood", "city")) out.enderecoOk = !!(txt(d.street).trim() && txt(d.neighborhood).trim() && txt(d.city).trim());
-  if (tem(d, "bathrooms", "areaM2")) out.detalhesOk = (Number(d.bathrooms) || 0) >= 1 && (Number(d.areaM2) || 0) > 0;
+  if (tem(d, "bathrooms", "areaM2")) {
+    out.detalhesFaltam = faltasDosDetalhes(d.bathrooms, d.areaM2);
+    out.detalhesOk = out.detalhesFaltam.length === 0;
+  }
   if ("minPeriod" in d) out.periodoOk = (Number(d.minPeriod) || 0) > 0;
   if (Array.isArray(d.photos)) out.fotos = d.photos.length;
   if ("title" in d) out.titulo = txt(d.title);
@@ -41,6 +45,8 @@ export function fatosDoRascunho(draftData: unknown, f: FatosAnuncio, opcoes: { p
   if (!opcoes.publicado) {
     // O tipo de entrada só vai ao draft_data quando preenchido (payloadDaChegada); ausente = o do banco.
     if (typeof d.tipoEntrada === "string") out.tipoEntradaOk = tipoEntradaValido(d.tipoEntrada);
+    // E1328 (decisão de 06/12): o aceite do termo da IA, pela mesma regra do assistente (versão e texto do aceite).
+    if ("aceiteIa" in d) out.aceiteIaOk = aceiteRestaurado(d.aceiteIa, out.titulo, out.descricao).marcado;
     if ("internetMbps" in d && f.internetOk !== undefined) out.internetOk = (mbpsValido(d.internetMbps) ?? 0) > 0;
     // E660 + E1328 (decisão do #4425): a ficha obrigatória entra na lista do que falta, lida do rascunho (o assistente
     // grava fichaDentro no draft_data). Sem a chave (rascunho antigo) ou ficha ilegível: fica o que veio (E556).

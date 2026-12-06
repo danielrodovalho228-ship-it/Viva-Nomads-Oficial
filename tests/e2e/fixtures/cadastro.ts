@@ -121,8 +121,11 @@ export async function abrirNoEndereco(page: Page, timeout = 20_000) {
 }
 
 /**
- * E104: quem opera, identidade e documento do imóvel moram no cartão "Antes de publicar" da Revisão (o Passo 3 é só
- * endereço). Com o rascunho já gravado (?draft= na URL), reabre o mesmo rascunho no Passo 10 e espera o cartão.
+ * E104: quem opera, identidade e documento do imóvel moram na Revisão (o Passo 3 é só endereço). Com o rascunho já
+ * gravado (?draft= na URL), reabre o mesmo rascunho no Passo 10 e espera a Revisão.
+ * E1328 (etapa D — Passo 10, decisão do coordenador de 06/12): a Revisão do desenho aprovado — sem o cartão
+ * "Antes de publicar" em acordeão; os blocos (quem opera, identidade, declarações e o "Antes de publicar" com o
+ * documento e o aceite) ficam sempre à vista. Devolve a Revisão inteira.
  */
 export async function irParaAntesDePublicar(page: Page, timeout = 30_000) {
   await expect(page).toHaveURL(/draft=/, { timeout });
@@ -130,22 +133,27 @@ export async function irParaAntesDePublicar(page: Page, timeout = 30_000) {
   url.searchParams.set("etapa", "revisao");
   await page.goto(url.pathname + url.search, { waitUntil: "domcontentloaded" });
   await noPasso(page, "revisao", timeout);
-  await expect(page.getByTestId("antes-de-publicar")).toBeVisible({ timeout });
-  // E251: as seções do "Antes de publicar" são um acordeão (fechadas ao chegar) — abre todas para quem vai mexer nelas.
+  await expect(page.getByTestId("v2-revisao-antes")).toBeVisible({ timeout });
   await abrirSecoesPasso10(page);
-  return page.getByTestId("antes-de-publicar");
+  return page.getByTestId("etapa-revisar");
 }
 
 export type SecaoPasso10 = "operacao" | "identidade" | "documento" | "declaracoes";
 
-/** E251: abre (no lugar) as seções do "Antes de publicar" do Passo 10 que ainda estão fechadas. */
+/** O bloco de cada seção na Revisão (o mesmo mapa do "Resolver" da página, BLOCO_PASSO10). */
+export const BLOCO_PASSO10: Record<SecaoPasso10, string> = {
+  operacao: "v2-revisao-operacao",
+  identidade: "v2-identidade-revisao",
+  documento: "revisao-documento",
+  declaracoes: "v2-revisao-declaracoes",
+};
+
+/**
+ * E251 → E1328: as seções eram um acordeão; agora ficam sempre à vista (nada a abrir). Mantém a assinatura para quem
+ * chama e confere que cada bloco pedido está à vista.
+ */
 export async function abrirSecoesPasso10(page: Page, secoes: SecaoPasso10[] = ["operacao", "identidade", "documento", "declaracoes"]) {
-  for (const s of secoes) {
-    const item = page.getByTestId(`antes-secao-${s}`);
-    await expect(item).toBeVisible({ timeout: 20_000 });
-    if ((await item.getAttribute("data-aberta")) !== "1") await page.getByTestId(`antes-secao-${s}-abrir`).click();
-    await expect(item).toHaveAttribute("data-aberta", "1");
-  }
+  for (const s of secoes) await expect(page.getByTestId(BLOCO_PASSO10[s])).toBeVisible({ timeout: 20_000 });
 }
 
 /** Volta passo a passo pelo "Voltar" do rodapé (sem recarregar: o que a tela guardou na memória continua). */

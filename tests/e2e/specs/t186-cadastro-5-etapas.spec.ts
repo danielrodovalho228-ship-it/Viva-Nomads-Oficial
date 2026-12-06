@@ -20,7 +20,7 @@ import { abrirGrupoDisponibilidade, escolherPartida, continuarAte, noPasso, abri
   8. Preço: valor mensal com o preço sugerido da região (mediana de 3 anúncios reais); Negociação com desconto e
      limite privado.
   9. Disponibilidade: datas; campos dentro do cartão.
-  10. Revise e publique: identidade e documento no "Antes de publicar" (E104), conferido na hora; publica. O anúncio mostra o que o dono confirmou, e o limite privado
+  10. Revise e publique: identidade (grupo fechado) e documento no "Antes de publicar" (E104, E1328), conferido na hora; publica. O anúncio mostra o que o dono confirmou, e o limite privado
      não aparece.
   E268-B: a conta entra direto pelo anúncio (sem a tela de intenção). A 1280 (conta zerada) recebe UM boas-vindas de
   dono no primeiro rascunho, e as gravações seguintes (rascunho, documento, publicação) não repetem; a 390 já tinha
@@ -317,26 +317,38 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
 
       // ── Passo 10: Revise e publique ─────────────────────────────────────
       await noPasso(page, "revisao");
-      // Endereço (Passo 3) → identidade → matrícula (decisão do Daniel, 18/10), no cartão "Antes de publicar" (E104).
-      const antes = page.getByTestId("antes-de-publicar");
-      await expect(antes).toBeVisible();
-      await abrirSecoesPasso10(page); // E251: as seções são um acordeão
+      // Endereço (Passo 3) → identidade → matrícula (decisão do Daniel, 18/10), na Revisão (E104).
+      // E1328 (etapa D — Passo 10): a Revisão do desenho aprovado, com os blocos sempre à vista (sem acordeão).
+      const revisao = page.getByTestId("etapa-revisar");
+      await expect(revisao).toBeVisible();
+      await abrirSecoesPasso10(page);
       // E1322: quem opera nasce sem resposta — o dono responde.
-      await antes.getByRole("radio", { name: "É meu (próprio)" }).first().click();
-      const identidade = antes.getByTestId("etapa-identidade");
+      const operacao = page.getByTestId("v2-revisao-operacao");
+      await expect(operacao.getByRole("radio", { name: "É meu (próprio)" })).not.toBeChecked();
+      await operacao.getByRole("radio", { name: "É meu (próprio)" }).click();
+      // E1328: verificar a identidade é o grupo fechado "Verificar a identidade" (opcional), depois do "Antes de publicar".
+      const grupoIdentidade = page.getByTestId("v2-grupo-identidade");
+      if ((await grupoIdentidade.getAttribute("open")) === null) await grupoIdentidade.locator(":scope > summary").click();
+      await expect(grupoIdentidade).toHaveAttribute("open", "");
+      const identidade = grupoIdentidade.getByTestId("etapa-identidade");
       await expect(identidade).toHaveAttribute("data-estado", "pendente", { timeout: 15_000 });
       await identidade.getByTestId("identidade-confirmar").click();
       await expect(identidade.getByTestId("identidade-confirmada")).toBeVisible({ timeout: 20_000 });
-      await antes.getByTestId("documento-vinculo").locator('input[type="file"]').first().setInputFiles({ name: "matricula-ficticia.pdf", mimeType: "application/pdf", buffer: matriculaLab() });
+      await page.getByTestId("revisao-documento").getByTestId("documento-vinculo").locator('input[type="file"]').first().setInputFiles({ name: "matricula-ficticia.pdf", mimeType: "application/pdf", buffer: matriculaLab() });
       await expect(page.getByTestId("documento-estado")).toHaveAttribute("data-estado", "aprovado", { timeout: 30_000 });
       await expect(page.getByTestId("documento-estado")).toContainText("Documentação conferida");
-      // E251: o estado do documento é a linha da própria seção do acordeão (✓ quando conferido).
-      await expect(page.getByTestId("antes-secao-documento")).toHaveAttribute("data-estado", "ok");
-      // A prévia (recolhida no celular) com os três nomes fixos do preço e o desconto; e a lista de conferência.
-      if (largura < 1024) await page.getByTestId("previa-recolhida").click();
-      await expect(page.getByTestId("revisao-cartao")).toContainText("6% de desconto a partir de 6 meses");
-      await expect(page.getByTestId("previa-preco-total-mes")).toContainText("Total por mês (com contas)");
-      await expect(page.getByTestId("lista-conferencia")).toBeVisible();
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): não há estado por seção (o ✓ da
+      // seção do acordeão saiu); o documento conferido sai da lista "Faltam N itens" (pendenciasParaPublicar).
+      const falta = page.getByTestId("v2-revisao-falta");
+      await expect(falta).toBeVisible();
+      await expect(falta).not.toContainText("Documento do imóvel aprovado");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a prévia lateral (≥1024 px) é a
+      // prévia inteira — sem o cartão com os três preços e o desconto dentro da Revisão (o desconto é conferido no anúncio
+      // público, abaixo); no telemóvel, "Ver prévia".
+      if (largura >= 1024) await expect(page.getByTestId("novo-resumo").getByTestId("previa-titulo")).toBeVisible();
+      else await expect(page.getByTestId("previa-ver-passo")).toBeVisible();
+      await expect(revisao).not.toContainText("Total por mês (com contas)");
+      await expect(revisao).not.toContainText("6% de desconto a partir de 6 meses");
       await page.screenshot({ path: `${SAIDA}/t186-10-revisao-${largura}.png`, fullPage: true });
       // CADASTRO-MOLDURA: sem botão de salvar — o rascunho salva sozinho e o "Sair" do topo volta a Meus imóveis.
       await esperarSalvo(page);

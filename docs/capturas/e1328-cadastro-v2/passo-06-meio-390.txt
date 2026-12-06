@@ -52,7 +52,7 @@ Cofre de chaves
 
 Para publicar, falta:
 
-Como se entra no imóvel
+Tipo de entrada (porteiro, chave, cofre ou fechadura com código)
 Ver prévia
 Voltar
 

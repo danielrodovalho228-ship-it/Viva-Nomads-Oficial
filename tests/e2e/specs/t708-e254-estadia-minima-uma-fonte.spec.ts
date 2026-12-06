@@ -8,7 +8,8 @@ import { prepararRascunho, reais } from "../fixtures/rascunho-cadastro";
   Números diferentes da T703 (lá: 3 meses, R$ 3.000 + condomínio, só preparação):
    1. dono informa R$ 2.800 + condomínio R$ 380 + contas fixas R$ 220, mínimo de 120 dias, limpeza de preparação R$ 300
       → Total por mês R$ 3.400 e "Estadia mínima (4 meses)" R$ 13.900 = "4 × R$ 3.400 + limpeza de preparação R$ 300"
-      na prévia do Passo 10 (1280 e 390); o "Ver no tamanho real" mostra o mesmo Total por mês e a preparação fora dele;
+      na prévia do Passo 10 (1280 e 390) — E1328: a prévia é o "Ver no tamanho real" (o cartão de preço da página), com o
+      mesmo Total por mês e a preparação fora dele;
    2. o mesmo anúncio publicado: cartão de Meus anúncios, cartão de preço da página pública e (390) a barra fixa do
       celular com o mesmo total e a mesma conta; a preparação está em "Fora do total mensal" e não no Total por mês;
    3. anúncio publicado com DOIS pagamentos únicos (preparação R$ 300 + limpeza de saída R$ 250, configurada no editor) e
@@ -84,6 +85,25 @@ async function lerPublica(p: Page, meses: number, largura: number) {
 
 const taxa = (lateral: Locator, chave: string) => lateral.getByTestId("taxas-itemizadas").locator(`li[data-taxa="${chave}"]`);
 
+/**
+ * MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a Revisão já não tem os três preços
+ * dentro da página (previa-preco-*, previa-conta-estadia) — a prévia lateral é a prévia inteira, e os preços dela são o
+ * cartão do "Ver no tamanho real" (o PriceCard da página pública). No computador abre-se da prévia lateral
+ * (novo-resumo); no telemóvel, de dentro da folha do "Ver prévia" (sem prévia lateral).
+ */
+async function cartaoDoTamanhoReal(p: Page, largura: number): Promise<Locator> {
+  await expect(p.getByTestId("etapa-revisar").locator('[data-testid^="previa-preco-"], [data-testid="previa-conta-estadia"]')).toHaveCount(0);
+  if (largura < 1024) {
+    await p.getByTestId("previa-ver-passo").getByTestId("v2-ver-previa").click();
+    await p.getByTestId("v2-folha-previa").getByTestId("previa-tamanho-real-abrir").click();
+  } else {
+    await p.getByTestId("novo-resumo").getByTestId("previa-tamanho-real-abrir").click();
+  }
+  const cartao = p.getByTestId("previa-tamanho-real").getByTestId("previa-real-cartao");
+  await expect(cartao.getByTestId("total-por-mes")).toBeVisible({ timeout: 30_000 });
+  return cartao;
+}
+
 test.describe("T708 — E254-A: o mesmo total da estadia mínima em todo lugar, com a conta aberta", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
@@ -117,26 +137,21 @@ test.describe("T708 — E254-A: o mesmo total da estadia mínima em todo lugar, 
       const p = await nova(browser, largura);
       await p.goto(`/dashboard/imoveis/novo?draft=${ids.quatro}&etapa=revisao`, { waitUntil: "domcontentloaded" });
       await p.getByTestId("etapa-revisar").waitFor({ timeout: 30_000 });
-      if (largura === 390) await p.getByTestId("previa-recolhida").click();
-      const linha = p.getByTestId("previa-preco-estadia-minima");
-      await expect(linha).toContainText("Estadia mínima (4 meses)", { timeout: 30_000 });
-      expect(reais(await p.getByTestId("previa-preco-mensal").innerText())).toBe(QUATRO.mensal);
-      expect(reais(await p.getByTestId("previa-preco-total-mes").innerText())).toBe(MES_QUATRO);
+      // A prévia do Passo 10 = o "Ver no tamanho real": Mensal, Total por mês, "R$ 13.900 em 4 meses" e a conta aberta;
+      // a preparação fora do Total por mês.
+      const cartao = await cartaoDoTamanhoReal(p, largura);
+      const linha = cartao.getByTestId("cartao-lateral-estadia");
+      await expect(linha).toContainText("em 4 meses", { timeout: 30_000 });
+      expect(reais(await cartao.getByTestId("total-mensal").locator('li[data-taxa="mensal"]').innerText())).toBe(QUATRO.mensal);
+      expect(reais(await cartao.getByTestId("total-por-mes").innerText())).toBe(MES_QUATRO);
       expect(reais(await linha.innerText())).toBe(TOTAL_QUATRO);
-      const conta = (await p.getByTestId("previa-conta-estadia").innerText()).trim();
+      // FormulaDoTotal desenha a conta em lista (uma parcela por linha): as quebras de linha viram espaço.
+      const conta = (await cartao.getByTestId("cartao-lateral-estadia-conta").innerText()).trim().replace(/\s*\n\s*/g, " ");
       expect(conta).toMatch(CONTA_QUATRO);
       expect(4 * MES_QUATRO + unicosDaConta(conta)).toBe(TOTAL_QUATRO);
-      await p.getByTestId("previa-precos").scrollIntoViewIfNeeded();
-      await p.screenshot({ path: `${SAIDA}/t708-previa-${largura}.png` });
-
-      // "Ver no tamanho real": o cartão de preço da página com o mesmo Total por mês; a preparação fora dele.
-      await p.locator('[data-testid="previa-tamanho-real-abrir"]:visible').first().click();
-      const cartao = p.getByTestId("previa-tamanho-real").getByTestId("previa-real-cartao");
-      await expect(cartao.getByTestId("total-por-mes")).toBeVisible({ timeout: 15_000 });
-      expect(reais(await cartao.getByTestId("total-por-mes").innerText())).toBe(MES_QUATRO);
       expect(reais(await taxa(cartao, "preparacao").innerText())).toBe(QUATRO.preparacao);
       await cartao.scrollIntoViewIfNeeded();
-      await p.screenshot({ path: `${SAIDA}/t708-tamanho-real-${largura}.png` });
+      await p.screenshot({ path: `${SAIDA}/t708-previa-${largura}.png` });
       await p.context().close();
     });
   }
@@ -202,8 +217,7 @@ test.describe("T708 — E254-A: o mesmo total da estadia mínima em todo lugar, 
       const p = await nova(browser, largura);
       await p.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=revisao`, { waitUntil: "domcontentloaded" });
       await p.getByTestId("etapa-revisar").waitFor({ timeout: 30_000 });
-      await p.locator('[data-testid="previa-tamanho-real-abrir"]:visible').first().click();
-      const cartao = p.getByTestId("previa-tamanho-real").getByTestId("previa-real-cartao");
+      const cartao = await cartaoDoTamanhoReal(p, largura);
       await expect(cartao.getByTestId("cartao-lateral-estadia")).toContainText("em 4 meses", { timeout: 15_000 });
       expect(reais(await cartao.getByTestId("cartao-lateral-estadia").innerText())).toBe(TOTAL_QUATRO);
       expect((await cartao.getByTestId("cartao-lateral-estadia-conta").innerText()).trim().replace(/\s*\n\s*/g, " ")).toMatch(CONTA_QUATRO);

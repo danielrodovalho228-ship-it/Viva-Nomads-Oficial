@@ -34,23 +34,34 @@ test.describe("T682 — E258: a conferência explica o opcional vazio; o Passo 5
   });
 
   for (const w of [1280, 390] as const) {
-    test(`(a)(b) ${w} px — Passo 10: as notas dos itens feitos`, async ({ browser }) => {
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a lista da Revisão só mostra os
+    // passos COM pendência (pendenciasParaPublicar) — já não há linha "feita" nem as notas do opcional vazio
+    // (conferencia-nota-*). Prova-se o que ficou: sem CEP, o Endereço (Passo 3) não entra no que falta (o opcional vazio não
+    // segura a publicação); sem data de início, o Passo 9 só pede a data (resposta obrigatória desde o E1322); e nenhuma
+    // nota aparece na lista.
+    test(`(a)(b) ${w} px — Passo 10: o opcional vazio não entra no que falta`, async ({ browser }) => {
       const p = await abrirPasso(browser, { email: dono.email, senha }, ids.semCep!, "revisao", w);
-      const lista = p.getByTestId("lista-conferencia");
+      const lista = p.getByTestId("v2-revisao-falta");
       await expect(lista).toBeVisible({ timeout: 30_000 });
-      await expect(p.getByTestId("conferencia-endereco")).toHaveAttribute("data-ok", "1");
-      await expect(p.getByTestId("conferencia-nota-endereco")).toHaveText("Sem CEP: o “O que tem por perto” fica de fora do anúncio.");
-      await expect(p.getByTestId("conferencia-disponibilidade")).toHaveAttribute("data-ok", "1");
-      await expect(p.getByTestId("conferencia-nota-disponibilidade")).toHaveText(NOTA_SEM_DATA_INICIO);
+      await expect(p.locator("#falta-titulo")).not.toHaveText("");
+      await expect(lista.getByTestId("v2-revisao-passo-3")).toHaveCount(0);
+      // A data de início é resposta obrigatória desde o E1322 (nada nasce decidido): o Passo 9 aparece só com esse item,
+      // na frase da prontidão — nunca com a nota do opcional vazio.
+      await expect(lista.getByTestId("v2-revisao-passo-9").locator("li")).toHaveText([/^Quando o imóvel fica livre/]);
+      await expect(p.locator('[data-testid^="conferencia-nota-"]')).toHaveCount(0);
+      await expect(lista).not.toContainText("O que tem por perto");
+      await expect(lista).not.toContainText(NOTA_SEM_DATA_INICIO);
       await lista.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t682-conferencia-sem-${w}.png`, fullPage: w === 390 });
       await p.context().close();
 
       const q = await abrirPasso(browser, { email: dono.email, senha }, ids.comCep!, "revisao", w);
-      await expect(q.getByTestId("lista-conferencia")).toBeVisible({ timeout: 30_000 });
-      await expect(q.getByTestId("conferencia-nota-endereco")).toHaveCount(0);
-      await expect(q.getByTestId("conferencia-nota-disponibilidade")).toHaveText("Disponível a partir de 01/12/2026.");
-      await q.getByTestId("lista-conferencia").scrollIntoViewIfNeeded();
+      const listaQ = q.getByTestId("v2-revisao-falta");
+      await expect(listaQ).toBeVisible({ timeout: 30_000 });
+      await expect(listaQ.getByTestId("v2-revisao-passo-3")).toHaveCount(0);
+      await expect(listaQ.getByTestId("v2-revisao-passo-9")).toHaveCount(0);
+      await expect(q.locator('[data-testid^="conferencia-nota-"]')).toHaveCount(0);
+      await listaQ.scrollIntoViewIfNeeded();
       await q.screenshot({ path: `${SAIDA}/t682-conferencia-com-${w}.png`, fullPage: w === 390 });
       await q.context().close();
     });

@@ -5,12 +5,14 @@ import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /**
  * T401 — Cadastro 10: Revise e publique (mockup cadastro-imovel-10). 1280 e 390, com prints.
- *   1. "Passo 10 de 10", um H1 ("Revise e publique"); a "Lista de conferência" com um item por passo (Fotos, Endereço,
- *      Detalhes, Comodidades, Regras, Preço, Disponibilidade), todos feitos; o cartão do anúncio com a foto carregando de
- *      verdade, "1 quarto · 1 banheiro · 40 m²" e "R$ 3.200/mês no total". No computador: lista à esquerda, cartão à
- *      direita, sem a prévia lateral dos outros passos. No celular: cartão antes da lista, "Tudo certo para publicar".
- *      Sem "hóspede", "comissão" nem "reserva"; sem rolagem lateral; nada fixo cobrindo o "Publicar anúncio".
+ *   1. "Passo 10 de 10", um H1 ("Revise e publique"); a lista do que falta sem nenhum passo de 1 a 9 (todos feitos);
+ *      só o aceite do termo da IA no Passo 10 ("Falta 1 item para publicar") e, aceito, "Tudo pronto para publicar".
+ *      No computador: a Revisão à esquerda e a prévia lateral (a prévia inteira) à direita, com a foto carregando de
+ *      verdade e "1 quarto · 40 m²". No celular: a Revisão e, depois dela, "Ver prévia" (a mesma prévia numa folha).
+ *      Sem preços dentro da Revisão. Sem "hóspede", "comissão" nem "reserva"; sem rolagem lateral; nada fixo cobrindo o
+ *      "Publicar anúncio".
  *   2. "Publicar anúncio" fica travado até o aceite do termo da IA e libera ao marcar.
+ * E1328 (etapa D — Passo 10, decisão do coordenador de 06/12): a Revisão do desenho aprovado (RevisaoVista).
  */
 const SAIDA = "tests/laboratorio/saida";
 const FOTOS_LOCAIS = ["sala", "quarto", "cozinha", "banheiro", "fachada", "sala", "quarto", "cozinha"];
@@ -96,37 +98,46 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
       await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^10 de 10 · /);
       await expect(p.locator("h1")).toHaveCount(1);
       await expect(p.locator("h1")).toHaveText("Revise e publique");
-      const lista = p.getByTestId("lista-conferencia");
-      for (const id of ["fotos", "endereco", "detalhes", "comodidades", "regras", "preco", "disponibilidade"]) {
-        await expect(lista.getByTestId(`conferencia-${id}`), id).toHaveAttribute("data-ok", "1");
-      }
-      await expect(lista).toHaveAttribute("data-faltam", "0");
-      const cartao = p.getByTestId("revisao-cartao");
-      // E251: no celular a prévia vem recolhida ("Ver como fica o anúncio"), depois da lista.
-      if (w === 390) {
-        await expect(cartao).toBeHidden();
-        await p.getByTestId("previa-recolhida").click();
-      }
-      await expect(p.getByTestId("revisao-linha")).toHaveText("1 quarto · 1 banheiro · 40 m²");
-      // E251: os três nomes fixos do preço (PROP-2).
-      await expect(p.getByTestId("previa-preco-mensal")).toContainText(/Mensal\s*R\$\s?3\.200/);
-      await expect(p.getByTestId("previa-preco-total-mes")).toContainText("Total por mês (com contas)");
-      await expect(p.getByTestId("previa-preco-estadia-minima")).toContainText(/Estadia mínima \(\d+ m(ês|eses)\)/);
-      const foto = p.getByTestId("revisao-foto");
-      await expect.poll(() => foto.evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0), { timeout: 15_000 }).toBe(true);
-      await expect(p.getByTestId("novo-resumo")).toHaveCount(0);
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a lista do que falta
+      // (pendenciasParaPublicar) só mostra os passos COM pendência — já não há linha "feita" por passo (data-ok) nem a
+      // conta data-faltam. "Todos feitos" é: nenhum grupo dos Passos 1 a 9.
+      const lista = p.getByTestId("etapa-revisar");
+      const falta = p.getByTestId("v2-revisao-falta");
+      await expect(falta).toBeVisible();
+      for (let n = 1; n <= 9; n++) await expect(falta.getByTestId(`v2-revisao-passo-${n}`), `passo ${n} sem pendência`).toHaveCount(0);
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a prévia lateral (computador) é
+      // a prévia inteira — não há cartão da revisão (revisao-cartao, revisao-linha com banheiros, os três preços) nem
+      // "Ver como fica o anúncio" recolhido; no celular, "Ver prévia" abre a mesma prévia numa folha. Os preços não
+      // aparecem dentro da Revisão.
+      await expect(lista.locator('[data-testid^="previa-preco-"]')).toHaveCount(0);
+      await expect(lista).not.toContainText(/R\$\s?3\.200/);
+      await expect(p.getByTestId("revisao-cartao")).toHaveCount(0);
+      const previa = p.getByTestId("novo-resumo");
+      const verPrevia = p.getByTestId("previa-ver-passo");
       const l = (await lista.boundingBox())!;
-      const c = (await cartao.boundingBox())!;
       if (w === 1280) {
-        expect(l.x, "lista à esquerda do cartão").toBeLessThan(c.x);
+        await expect(previa).toBeVisible();
+        await expect(verPrevia).toBeHidden();
+        await expect(previa.getByTestId("previa-linha")).toHaveText("1 quarto · 40 m²");
+        const foto = previa.getByTestId("previa-foto");
+        await expect.poll(() => foto.evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0), { timeout: 15_000 }).toBe(true);
+        const c = (await previa.boundingBox())!;
+        expect(l.x, "a Revisão à esquerda da prévia").toBeLessThan(c.x);
       } else {
-        expect(l.y, "no celular a lista vem antes da prévia (E251)").toBeLessThan(c.y);
+        await expect(previa).toBeHidden();
+        await expect(verPrevia).toBeVisible();
+        const v = (await verPrevia.boundingBox())!;
+        expect(l.y, "no celular a Revisão vem antes do \"Ver prévia\"").toBeLessThan(v.y);
       }
-      // E744 (asserção alterada, tabela da Fable #3832): enquanto o termo da IA não foi aceito, a lista diz o que falta;
-      // "Tudo certo para publicar" só depois do aceite (o caso 2 cobre a trava do botão).
-      await expect.poll(() => lista.locator("h3").evaluate((h) => (h as HTMLElement).innerText.trim())).toBe("Falta: aceite do termo da IA");
+      // E744 (asserção alterada, tabela da Fable #3832): enquanto o termo da IA não foi aceito, a lista diz o que falta.
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o aceite é um item da lista, no
+      // Passo 10 ("Falta 1 item para publicar"); aceito, "Tudo pronto para publicar" (o caso 2 cobre a trava do botão).
+      const titulo = falta.locator("#falta-titulo");
+      await expect(titulo).toHaveText("Falta 1 item para publicar");
+      await expect(falta.getByTestId("v2-revisao-passo-10")).toContainText("Aceite do termo da IA");
       await aceitarTermoIaSePreciso(p);
-      await expect.poll(() => lista.locator("h3").evaluate((h) => (h as HTMLElement).innerText.trim())).toBe("Tudo certo para publicar");
+      await expect(titulo).toHaveText("Tudo pronto para publicar");
+      await expect(falta.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(0);
       await expect(p.locator("main")).not.toContainText(/h[oó]spede|comiss|reserva/i);
       expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       // O "Publicar anúncio" visível não fica sob nenhum elemento fixo (barra de fotos, "Fale com a Viva").
@@ -146,17 +157,39 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
       await p.evaluate(() => document.querySelector("[data-painel-main]")?.scrollTo(0, 0));
       await p.evaluate(() => window.scrollTo(0, 0));
       await p.screenshot({ path: `${SAIDA}/t401-revisao-${w}.png`, fullPage: w === 390 });
+      if (w === 390) {
+        // A prévia do celular: "Ver prévia" abre-a numa folha, com a foto carregando de verdade.
+        await p.getByTestId("v2-ver-previa").click();
+        const folha = p.getByTestId("v2-folha-previa");
+        await expect(folha.getByTestId("previa-linha")).toHaveText("1 quarto · 40 m²");
+        const foto = folha.getByTestId("previa-foto");
+        await expect.poll(() => foto.evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0), { timeout: 15_000 }).toBe(true);
+        await expect(folha).not.toContainText(/R\$\s?3\.200/);
+      }
       await p.context().close();
     });
   }
 
   test("2. 'Publicar anúncio' trava até o aceite do termo da IA e libera ao marcar", async ({ browser }) => {
+    // O caso 1 marca o aceite e o autosave o grava no rascunho (draft_data.aceiteIa, aceiteParaRascunho); este caso
+    // parte de um rascunho sem o aceite, como o de quem ainda não o marcou.
+    const { data: linha, error: eLer } = await adm().from("properties").select("draft_data").eq("id", ids.imovel!).single();
+    if (eLer) throw eLer;
+    const { aceiteIa: _descartado, ...semAceite } = (linha.draft_data ?? {}) as Record<string, unknown>;
+    void _descartado;
+    const { error: eGravar } = await adm().from("properties").update({ draft_data: semAceite }).eq("id", ids.imovel!);
+    if (eGravar) throw eGravar;
     const p = await abrir(1280, browser);
     const publicar = p.locator('[data-testid="publicar-anuncio"]:visible');
     await expect(publicar).toBeDisabled();
-    await expect(p.getByTestId("publicar-motivo")).toContainText("aceite do termo da IA");
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o aceite entrou na lista (Passo
+    // 10); o motivo ao lado do botão (rodapé, no computador) conta os itens e já não nomeia o aceite à parte.
+    const motivo = p.getByTestId("v2-publicar-motivo-rodape");
+    await expect(motivo).toHaveText("Falta 1 item antes de publicar");
+    await expect(p.getByTestId("v2-revisao-passo-10")).toContainText("Aceite do termo da IA");
     await aceitarTermoIaSePreciso(p);
     await expect(publicar).toBeEnabled({ timeout: 10_000 });
+    await expect(motivo).toHaveCount(0);
     await expect(publicar).toHaveText("Publicar anúncio");
     await p.context().close();
   });

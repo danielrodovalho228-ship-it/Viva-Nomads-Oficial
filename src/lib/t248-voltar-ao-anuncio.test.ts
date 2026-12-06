@@ -23,6 +23,7 @@ test("E196: o t248 confere o caminho único — link antigo /qualificar?imovel= 
   assert.match(spec, /page\.goto\(`\/qualificar\?imovel=\$\{imovel\}`/);
   assert.match(spec, /searchParams\.get\("draft"\)\)\.toBe\(imovel\)/);
   assert.match(spec, /searchParams\.get\("etapa"\)\)\.toBe\("revisao"\)/);
-  assert.match(spec, /getByTestId\("antes-de-publicar"\)\)\.toBeVisible/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): o cartão "antes-de-publicar" deu lugar aos blocos da Revisão.
+  assert.match(spec, /getByTestId\("v2-revisao-antes"\)\)\.toBeVisible/);
   assert.match(spec, /getByTestId\("rascunho-requisitos-selo"\)\)\.toHaveCount\(0\)/);
 });

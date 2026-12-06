@@ -14,7 +14,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
-import { fatosDaLinha, prontidaoAnuncio, type FatosAnuncio, type LinhaAnuncio } from "./prontidao.ts";
+import { fatosDaLinha, fraseDaPendencia, prontidaoAnuncio, type FatosAnuncio, type LinhaAnuncio } from "./prontidao.ts";
 import { conferenciaAssistente, etapaDoItemProntidao, faltamNaConferencia, ETAPAS_ASSISTENTE } from "./assistente-dez-etapas.ts";
 import { indicePassos } from "./indice-passos.ts";
 import { pendenciasParaPublicar } from "./pendencias-para-publicar.ts";
@@ -92,11 +92,12 @@ test("A2 dez etapas, na ordem do assistente; cada item na etapa onde se resolve"
   assert.deepEqual(pend.etapas.map((e) => e.n), ETAPAS_ASSISTENTE.map((e) => e.n));
   assert.deepEqual(pend.etapas.map((e) => e.titulo), ETAPAS_ASSISTENTE.map((e) => e.titulo));
   for (const item of p.obrigatorios.filter((o) => !o.ok)) {
-    const texto = item.detalhe ? `${item.label} (${item.detalhe})` : item.label;
+    const texto = fraseDaPendencia(item);
     const n = etapaDoItemProntidao(item.key).n;
     assert.ok(pend.etapas[n - 1].faltam.includes(texto), `${item.key} na etapa ${n}`);
   }
-  assert.ok(pend.etapas[1].faltam.some((t) => t.startsWith("Pelo menos 8 fotos")), "as fotos no Passo 2");
+  // MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): a frase diz quantas faltam e o mínimo.
+  assert.ok(pend.etapas[1].faltam.includes("Mais 8 fotos (mínimo 8)"), "as fotos no Passo 2");
 });
 
 test("A3 a primeira etapa com pendência (1..10), ou null quando nada falta", () => {
@@ -122,9 +123,7 @@ test("A5 cada etapa mostra 'Para publicar, falta:' junto do Continuar, com os it
   assert.equal(PARA_PUBLICAR_FALTA, "Para publicar, falta:");
   const pagina = ler(`${NOVO}/page.tsx`);
   assert.match(pagina, /const pendencias = pendenciasParaPublicar\(prontidao\);/);
-  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2, formato decidido): os itens da etapa vêm de faltamNoPassoDoCadastro, os
-  // mesmos de pendenciasParaPublicar com as fotos como "Mais N fotos (mínimo 8)" (e1328-fotos-mais-n.test.ts).
-  assert.match(pagina, /const faltaAqui = faltamNoPassoDoCadastro\(pendencias, pos \+ 1\);/);
+  assert.match(pagina, /const faltaAqui = pendencias\.etapas\[pos\]\?\.faltam \?\? \[\];/);
   assert.match(pagina, /<ParaPublicarFalta itens=\{faltaAqui\} \/>/);
 });
 

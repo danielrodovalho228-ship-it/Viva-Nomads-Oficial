@@ -20,9 +20,11 @@ const SAIDA = "tests/laboratorio/saida";
 const PASSOS = Object.keys(TITULO_PASSO) as PassoCadastro[];
 
 async function semCascaDoPainel(page: Page) {
-  // A lateral do painel (a prévia do anúncio é um <aside> da própria página e fica — a do resumo e, desde o E251, a
-  // coluna da prévia do Passo 10).
-  await expect(page.locator('aside:not([data-testid="novo-resumo"]):not([data-testid="passo10-coluna-previa"])')).toHaveCount(0);
+  // A lateral do painel (a prévia do anúncio é um <aside> da própria página e fica — a do resumo, em todos os passos).
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a coluna própria da prévia do
+  // Passo 10 (passo10-coluna-previa, E251) saiu — a prévia lateral da revisão é a mesma novo-resumo dos outros passos.
+  await expect(page.locator('aside:not([data-testid="novo-resumo"])')).toHaveCount(0);
+  await expect(page.getByTestId("passo10-coluna-previa")).toHaveCount(0);
   await expect(page.locator("nav[data-papel]")).toHaveCount(0);
   await expect(page.locator('[aria-label="Abrir menu"]')).toHaveCount(0);
   await expect(page.locator('[aria-label^="Papel ativo"]')).toHaveCount(0);
@@ -69,18 +71,18 @@ test.describe("T450 — CADASTRO-MOLDURA: o assistente fora da casca do painel",
         const rodape = page.getByTestId("assistente-rodape");
         await expect(rodape.getByRole("progressbar", { name: "Progresso do cadastro" })).toHaveAttribute("aria-valuenow", String(n));
         await expect(rodape.getByTestId("cadastro-voltar")).toHaveCount(n === 1 ? 0 : 1);
-        // E251: no Passo 10 do computador o "Publicar anúncio" mora na coluna da prévia e o rodapé fica sem primário.
-        const publicarNaPrevia = n === 10 && w === 1280;
+        // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o "Publicar anúncio" mora no
+        // rodapé em todas as larguras (antes, E251: no Passo 10 do computador, na coluna da prévia, e o rodapé sem primário).
         if (n < 10) await expect(rodape.getByTestId("cadastro-continuar")).toContainText("Continuar");
-        else if (publicarNaPrevia) {
-          await expect(rodape.getByTestId("publicar-anuncio")).toHaveCount(0);
-          await expect(page.locator('[data-testid="publicar-anuncio"]:visible')).toHaveText("Publicar anúncio");
-        } else await expect(rodape.getByTestId("publicar-anuncio")).toHaveText("Publicar anúncio");
+        else {
+          await expect(rodape.getByTestId("publicar-anuncio")).toHaveText("Publicar anúncio");
+          await expect(page.getByTestId("publicar-anuncio"), "um só Publicar, o do rodapé").toHaveCount(1);
+        }
 
-        // Um primário por passo: o do rodapé (no Passo 10 do computador, o da coluna da prévia).
+        // Um primário por passo: o do rodapé.
         const primarios = page.locator('[data-cta="primary"]:visible');
         await expect(primarios).toHaveCount(1);
-        expect(await rodape.locator('[data-cta="primary"]').count()).toBe(publicarNaPrevia ? 0 : 1);
+        expect(await rodape.locator('[data-cta="primary"]').count()).toBe(1);
 
         // Sem "Salvar": o rascunho salva sozinho.
         await expect(page.getByRole("button", { name: /^Salvar( como rascunho)?$/ })).toHaveCount(0);

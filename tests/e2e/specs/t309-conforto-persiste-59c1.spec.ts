@@ -127,12 +127,15 @@ test.describe("T309 — 59-C1: o padrão mínimo persiste no editor", () => {
     // Publicar: sem "Falta confirmar" do padrão mínimo; o anúncio fica ativo.
     await abrir(page, "revisao");
     await noPasso(page, "revisao", 30_000);
-    await expect(page.getByTestId("etapa-revisar").locator('[data-itens~="conforto"]')).toHaveCount(0);
+    // E1328 (etapa D — Passo 10): na lista nova (`v2-revisao-falta`), o padrão mínimo seria um item do grupo do Passo 5.
+    await expect(page.getByTestId("v2-revisao-falta")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("v2-revisao-falta").locator("ul > li").filter({ hasText: "Padrão mínimo da Viva confirmado" })).toHaveCount(0);
     await aceitarTermoIaSePreciso(page);
     const publicar = page.getByTestId("publicar-anuncio");
     // Nada mais falta: o Publicar libera e o motivo some (enquanto a tela carrega, o motivo pode aparecer por um instante).
     await expect(publicar).toBeEnabled({ timeout: 20_000 });
-    await expect(page.getByTestId("publicar-motivo"), "nada mais falta para publicar").toHaveCount(0);
+    // E1328 (etapa D — Passo 10): o motivo mora em `v2-publicar-motivo` (telemóvel) ou `v2-publicar-motivo-rodape` (computador).
+    await expect(page.getByTestId("v2-publicar-motivo").or(page.getByTestId("v2-publicar-motivo-rodape")), "nada mais falta para publicar").toHaveCount(0);
     await publicar.click();
     await page.waitForURL(/\/dashboard\/imoveis$/, { timeout: 30_000 });
     const { data: pub } = await adm().from("properties").select("status").eq("id", ids.imovel!).single();
