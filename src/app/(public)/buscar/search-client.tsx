@@ -1082,7 +1082,7 @@ export function SearchClient({
               activeId={activeId}
               onHover={setActiveId}
               selectedId={selecionadoId}
-              onSelect={setSelecionadoId}
+              onSelect={() => {}}
               onAberto={setAbertoMapaId}
               focus={geoCenter}
               radiusKm={radiusKm}
