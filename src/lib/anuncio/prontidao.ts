@@ -146,7 +146,7 @@ export interface ItemProntidao {
   etapa: number;
   /** Explicação curta quando falta (ex.: "em análise pela equipe"). */
   detalhe?: string;
-  /** E1328: a frase inteira da pendência, quando o rótulo estático não serve ("Mais 3 fotos (mínimo de 8)"). */
+  /** E1328: a frase inteira da pendência, quando o rótulo estático não serve ("Mais 3 fotos (mínimo 8)"). */
   texto?: string;
 }
 
@@ -167,9 +167,9 @@ export function faltasDosDetalhes(banheiros: unknown, area: unknown): FaltaDosDe
 
 const mais = (n: number, um: string, varios: string) => `Mais ${n} ${n === 1 ? um : varios}`;
 
-/** "Mais 3 fotos (mínimo de 8)" / "Mais 1 foto (mínimo de 8)". */
+/** "Mais 3 fotos (mínimo 8)" / "Mais 1 foto (mínimo 8)": a frase exata das capturas aprovadas (sem o "de", decisão do Gerente). */
 export function fraseFotos(fotos: number): string {
-  return `${mais(MIN_FOTOS - fotos, "foto", "fotos")} (mínimo de ${MIN_FOTOS})`;
+  return `${mais(MIN_FOTOS - fotos, "foto", "fotos")} (mínimo ${MIN_FOTOS})`;
 }
 
 /** "Mais 10 caracteres na descrição (mínimo de 60)" / "Mais 1 caractere…". */
