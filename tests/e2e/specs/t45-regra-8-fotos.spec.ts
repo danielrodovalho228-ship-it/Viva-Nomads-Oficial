@@ -51,7 +51,7 @@ test.describe("T45 — Regra das 8 fotos", () => {
     await expect(page.getByTestId("prontidao")).toContainText("% completo", { timeout: 15_000 });
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a frase nova da lista
     // (pendenciasParaPublicar/prontidão, comp.faltam); o rótulo estático OBRIGATORIOS_ROTULOS (acima) não muda.
-    await expect(page.getByText(/Falta para publicar:.*Mais 1 foto \(mínimo de 8\)/)).toBeVisible();
+    await expect(page.getByText(/Falta para publicar:.*Mais 1 foto \(mínimo 8\)/)).toBeVisible();
     await expect(page.getByRole("button", { name: "Publicar", exact: true })).toBeDisabled();
     expect(await statusDoImovel(ids.imovel!)).toBe("draft");
     await page.context().close();
