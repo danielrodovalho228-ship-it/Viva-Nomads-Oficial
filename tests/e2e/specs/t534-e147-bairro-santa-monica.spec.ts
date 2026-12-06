@@ -64,6 +64,8 @@ test.describe("T534 — E147: bairro Santa Mônica pelo CEP, nunca o estado", ()
       await page.waitForTimeout(2_500);
       await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
       await expect.poll(async () => (await rascunhoGravado())?.neighborhood ?? null, { timeout: 15_000 }).toBe("Santa Mônica");
+      // A mesma decisão: a UF só se MOSTRA; o rascunho grava a cidade sem "(MG)".
+      expect((await rascunhoGravado())?.city, "a cidade gravada vem sem a UF").toBe("Uberlândia");
 
       // Sai para o Passo 4 e volta.
       await page.getByTestId("cadastro-continuar").click();
