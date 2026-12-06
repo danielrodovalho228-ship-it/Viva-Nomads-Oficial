@@ -239,8 +239,16 @@ export function faixaDoCalculoPorExtenso(f: FaixaComissao): string {
  * "1–2 imóveis: 12% · 3–5 imóveis: 10% · 6–15 imóveis: 8% · 16–19 imóveis: 6%". Nenhum número escrito à mão.
  */
 export function escadaTaxasTexto(faixas: readonly FaixaComissao[] = FAIXAS_COMISSAO_PADRAO): string {
-  return faixas.map((f) => `${faixaPorExtenso(f)} imóveis: ${taxaPublicaTexto(f)}`).join(" · ");
+  return escadaTaxasItens(faixas).join(" · ");
 }
+
+/** H12 (ORDEM-DUET-1971): as mesmas faixas, uma por item ("1–2 imóveis: 12%") — a lista da página de proprietários. */
+export function escadaTaxasItens(faixas: readonly FaixaComissao[] = FAIXAS_COMISSAO_PADRAO): string[] {
+  return faixas.map((f) => `${faixaPorExtenso(f)} imóveis: ${taxaPublicaTexto(f)}`);
+}
+
+/** H12: a abertura da escada (a mesma da FRASE_ESCADA_TAXAS), antes da lista. */
+export const INTRO_ESCADA_TAXAS = "Quanto mais imóveis ativos, menor a taxa:";
 
 /** Prompt 078 — a escada curta da Ajuda e do atendimento: "1–2 = 12%, 3–5 = 10%, 6–15 = 8%, 16–19 = 6%". */
 export function escadaTaxasCurta(faixas: readonly FaixaComissao[] = FAIXAS_COMISSAO_PADRAO): string {
