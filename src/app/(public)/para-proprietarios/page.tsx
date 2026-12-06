@@ -78,7 +78,7 @@ export default function ForLandlordsPage() {
           <p>
             <strong>Anuncie de graça.</strong> A taxa de serviço da Viva é de {TAXA_MAIOR} sobre o valor total do contrato fechado. {INTRO_ESCADA_TAXAS}
           </p>
-          <ul className="mt-1 list-disc space-y-1 pl-4" data-testid="anunciar-taxa-faixas">
+          <ul className="mt-1 list-disc space-y-1 pl-4 marker:text-transparent" data-testid="anunciar-taxa-faixas">
             {escadaTaxasItens().map((faixa) => (
               <li key={faixa}>{faixa}</li>
             ))}
