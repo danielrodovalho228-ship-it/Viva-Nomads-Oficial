@@ -117,6 +117,22 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await novoComEndereco(page);
     await esperarSalvo(page);
+    // E1355 (ORDEM-DUET-2079 §1): as fotos acabam de ser lidas pela IA (no lab, a sugestão fixa: 2 quartos, 1 banheiro,
+    // a capacidade, título e descrição), e o que ela leu fica por confirmar. Sem o toque, a prontidão põe "Confirmar os
+    // dados lidos das fotos" na MESMA etapa dos Detalhes (que também faltam): os dois primeiros que faltam levam ao mesmo
+    // lugar que o "Continuar de onde parou" e, pela E494, nenhum vira link — some o "Pendente". O dono confirma no ponto
+    // do fluxo onde a tela pede: nos Detalhes, um toque em "Confirmar estes dados".
+    await expect(page).toHaveURL(/\/dashboard\/imoveis\/novo\?draft=/, { timeout: 20_000 });
+    const naUrl = new URL(page.url());
+    naUrl.searchParams.set("etapa", "detalhes");
+    await page.goto(naUrl.pathname + naUrl.search, { waitUntil: "domcontentloaded" });
+    await noPasso(page, "detalhes", 30_000);
+    const lidos = page.getByTestId("confirmar-lidos");
+    await expect(lidos, "os dados lidos das fotos pedem confirmação nos Detalhes").toBeVisible({ timeout: 15_000 });
+    await expect(lidos.locator("p")).toContainText("Lido das suas fotos: Quartos, Banheiros e Pessoas.");
+    await lidos.getByRole("button", { name: "Confirmar estes dados" }).click();
+    await expect(page.getByTestId("confirmar-lidos"), "confirmados, a marca sai dos Detalhes").toHaveCount(0);
+    await esperarSalvo(page);
     // O "Salvo" pode ser do autosave das fotos, anterior ao endereço (debounce de 2 s):
     // recarrega o Início até o servidor refletir o endereço, em vez de sair cedo.
     // PROP-6 (#1349): o checklist virou "Próximos passos" do bloco "Continue seu anúncio" (até 3: o feito mais recente
