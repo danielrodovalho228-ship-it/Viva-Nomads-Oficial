@@ -244,7 +244,7 @@ as $$
      set arquivos_pendentes = jsonb_build_object(
            'arquivos', coalesce(pendentes -> 'arquivos', '[]'::jsonb),
            'fotos', coalesce(pendentes -> 'fotos', '[]'::jsonb),
-           'email_final', coalesce((pendentes ->> 'email_final')::boolean, false))
+           'email_final', false)
    where usuario_id = alvo;
 $$;
 revoke all on function public.gravar_arquivos_pendentes(uuid, jsonb) from public, anon, authenticated;
