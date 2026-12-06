@@ -1,10 +1,9 @@
 "use client";
 
-import { TEXTO_EXCLUSAO } from "@/lib/saida/regras";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2, Lock, Trash2, Check, BadgeCheck, LogOut } from "lucide-react";
+import { Loader2, Lock, Check, BadgeCheck, LogOut } from "lucide-react";
 import { useAuthStore } from "@/lib/store";
 import { useDisplayUser } from "@/lib/demo/demo-mode";
 import { Panel } from "@/components/dashboard/primitives";
@@ -25,7 +24,7 @@ import { AVISO_NASCIMENTO_FALHOU, mascararNascimento, validarNascimento } from "
 import { PILULA_EMAIL } from "@/lib/perfil/espelho";
 import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
 import { removerTodosPushTokens } from "@/lib/data/push-actions";
-import { ESCOPO_EXCLUIR_CONTA, ESCOPO_SAIR_DE_TODOS, TEXTO_SAIR_DE_TODOS } from "@/lib/sessao/escopo-saida";
+import { ESCOPO_SAIR_DE_TODOS, TEXTO_SAIR_DE_TODOS } from "@/lib/sessao/escopo-saida";
 
 
 /*
@@ -652,142 +651,6 @@ export function SairDeTodosAparelhos() {
         <p role="alert" className="mt-3 text-sm text-red-600">
           {erro}
         </p>
-      )}
-    </Panel>
-  );
-}
-
-export function DangerZone() {
-  const router = useRouter();
-  const user = useDisplayUser();
-  const signOut = useAuthStore((s) => s.signOut);
-  const [step, setStep] = useState(0); // 0 = botão, 1 = consequências, 2 = senha
-  const [password, setPassword] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const captcha = useCaptcha();
-
-  function reset() {
-    setStep(0);
-    setPassword("");
-    setError(null);
-  }
-
-  async function confirmDelete() {
-    setError(null);
-    if (!podeEnviar(captcha.ligado, captcha.token)) {
-      setError(MSG_CAPTCHA_PENDENTE);
-      return;
-    }
-    setLoading(true);
-    try {
-      const supabase = createClient();
-      if (supabase) {
-        // Confirma a identidade reautenticando com a senha atual.
-        const { error: authError } = await supabase.auth.signInWithPassword({
-          email: user?.email ?? "",
-          password,
-          options: comCaptcha({}, captcha.token),
-        });
-        if (authError) {
-          setError("Senha incorreta. Tente novamente.");
-          return;
-        }
-        // Apaga/anonimiza os dados pessoais (LGPD). O servidor decide: bloqueia
-        // com locação ativa, anonimiza quem tem histórico de contratos, apaga o resto.
-        const { error: delError } = await supabase.rpc("delete_user_account");
-        if (delError) {
-          if ((delError.message || "").includes("LOCACAO_ATIVA")) {
-            setError(
-              "Você tem uma locação ou contrato ativo. Encerre a locação antes de excluir a conta."
-            );
-          } else {
-            setError("Não foi possível excluir agora. Tente novamente em instantes.");
-          }
-          return;
-        }
-        // Conta excluída: encerra a sessão em TODOS os aparelhos (E391 — o "Sair" comum é só local).
-        await supabase.auth.signOut({ scope: ESCOPO_EXCLUIR_CONTA });
-      }
-      signOut();
-      router.push("/");
-    } finally {
-      setLoading(false);
-      captcha.reset();
-    }
-  }
-
-  return (
-    <Panel title="Excluir conta" className="mt-6 border-red-200">
-      <p className="text-sm font-medium text-red-600">
-        {TEXTO_EXCLUSAO} Com locação ativa, a exclusão é bloqueada até o encerramento.
-      </p>
-
-      {step === 0 && (
-        <Button variant="destructive" className="mt-4" onClick={() => setStep(1)}>
-          <Trash2 className="h-4 w-4" /> Quero excluir minha conta
-        </Button>
-      )}
-
-      {step === 1 && (
-        <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4">
-          <p className="text-sm font-medium text-red-700">
-            Ao excluir, apagamos sua conta e seus dados pessoais:
-          </p>
-          <ul className="mt-2 list-disc space-y-1 pl-4 text-sm text-red-700">
-            <li>Dados pessoais e perfil de verificação</li>
-            <li>Anúncios e imóveis cadastrados</li>
-            <li>Favoritos, candidaturas e mensagens</li>
-          </ul>
-          <p className="mt-2 text-xs text-red-700">
-            Contratos assinados e registros financeiros são guardados pelo prazo legal, com acesso restrito.
-          </p>
-          <div className="mt-3 flex gap-2">
-            <Button variant="ghost" size="sm" onClick={reset}>
-              Cancelar
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              className="border-red-300 text-red-600 hover:bg-red-100"
-              onClick={() => setStep(2)}
-            >
-              Continuar a exclusão
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {step === 2 && (
-        <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4">
-          <p className="text-sm text-red-700">
-            Para confirmar sua identidade, digite sua <strong>senha atual</strong>.
-          </p>
-          <PasswordInput
-            value={password}
-            onChange={setPassword}
-            placeholder="Senha atual"
-            autoComplete="current-password"
-            className="mt-2 rounded-lg border border-red-300 bg-white px-3 focus-within:border-red-500"
-            inputClassName="text-base sm:text-sm"
-          />
-          {error && <p className="mt-2 text-sm font-medium text-red-700">{error}</p>}
-          {captcha.widget && <div className="mt-3">{captcha.widget}</div>}
-          <div className="mt-3 flex gap-2">
-            <Button variant="ghost" size="sm" onClick={reset}>
-              Cancelar
-            </Button>
-            <Button
-              variant="destructive"
-              size="sm"
-              disabled={password.length === 0 || loading || !podeEnviar(captcha.ligado, captcha.token)}
-              onClick={confirmDelete}
-            >
-              {loading && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
-              Sim, excluir minha conta
-            </Button>
-          </div>
-        </div>
       )}
     </Panel>
   );

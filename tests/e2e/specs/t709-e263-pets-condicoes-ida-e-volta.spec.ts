@@ -62,7 +62,7 @@ async function salvar(p: Page, secao: Locator) {
   await expect(secao.getByText("Alterações salvas.")).toBeVisible({ timeout: 20_000 });
 }
 
-/** A linha "Animais" das Regras da estadia e o item de pets do "Bom saber" (folha). */
+/** A linha "Animais" das Regras da estadia e o item de pets do "Bom saber" (aberto, E1351). */
 async function conferirPublica(p: Page, id: string, linha: string, itemBomSaber: string, print: string) {
   await p.goto(`/imoveis/${id}`, { waitUntil: "domcontentloaded" });
   const animais = p.locator("#regras-da-estadia li").filter({ hasText: /^Animais/ });
@@ -70,9 +70,8 @@ async function conferirPublica(p: Page, id: string, linha: string, itemBomSaber:
   await expect(animais).toContainText(linha);
   await animais.scrollIntoViewIfNeeded();
   await p.screenshot({ path: `${SAIDA}/${print}` });
-  await p.getByTestId("bom-saber-regras").click();
-  await expect(p.getByTestId("regra-casa-pets")).toHaveText(itemBomSaber, { timeout: 10_000 });
-  await p.keyboard.press("Escape");
+  // Asserções alteradas (E1351): o item de pets já está aberto na linha "Regras da casa", sem clique nem janela.
+  await expect(p.getByTestId("bom-saber-regras").getByTestId("regra-casa-pets")).toHaveText(itemBomSaber, { timeout: 10_000 });
 }
 
 test.describe("T709 — E263-A: condições de pets, ida e volta (editor, página, proposta e candidatura)", () => {

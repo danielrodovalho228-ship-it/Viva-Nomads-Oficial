@@ -47,11 +47,9 @@ test.describe("T386 — Cadastro 01: Tipo do imóvel (cadastro-imovel-01)", () =
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: w, height: w === 1280 ? 900 : 844 });
       await p.goto("/dashboard/imoveis/novo?etapa=tipo", { waitUntil: "networkidle" });
-      await expect(p.getByTestId("passo-texto")).toHaveText("Passo 1 de 10");
-      // E498: a barra é o "N% pronto" da prontidão (o mesmo do Início), não a posição do passo.
-      await expect(p.getByTestId("passo-detalhe")).toHaveText(/^\d+% pronto$/);
-      const pronto = parseInt((await p.getByTestId("passo-detalhe").textContent()) ?? "", 10);
-      await expect(p.getByRole("progressbar", { name: "Progresso do cadastro" })).toHaveAttribute("aria-valuenow", String(pronto));
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^1 de 10 · /);
+      // E1328 (etapa C), mudança declarada: a barra do rodapé é o passo (1 de 10), como nas capturas aprovadas.
+      await expect(p.getByRole("progressbar", { name: "Progresso do cadastro" })).toHaveAttribute("aria-valuenow", "1");
       await expect(p.locator("h1")).toHaveCount(1);
       await expect(p.locator("h1")).toHaveText("Qual é o tipo do seu imóvel?");
       for (const t of ["casa", "apartamento", "quarto"]) await expect(p.getByTestId(`tipo-${t}`)).toBeVisible();
@@ -107,11 +105,11 @@ test.describe("T386 — Cadastro 01: Tipo do imóvel (cadastro-imovel-01)", () =
     await expect(p.getByTestId("previa-chips")).toContainText("Studio / kitnet");
 
     await p.getByTestId("cadastro-continuar").click();
-    await expect(p.getByTestId("passo-texto")).toHaveText("Passo 2 de 10");
+    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^2 de 10 · /);
     await expect(p.locator("h1")).toHaveText("Adicione as fotos do imóvel");
     await p.screenshot({ path: `${SAIDA}/t386-passo2-1280.png` });
     await p.getByTestId("cadastro-voltar").click();
-    await expect(p.getByTestId("passo-texto")).toHaveText("Passo 1 de 10");
+    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^1 de 10 · /);
     await expect(p.getByTestId("tipo-studio")).toHaveAttribute("aria-checked", "true");
     await p.context().close();
   });

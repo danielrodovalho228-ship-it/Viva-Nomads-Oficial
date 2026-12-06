@@ -117,10 +117,13 @@ test.describe("T316 — Sair da Viva (51 F1)", () => {
     expect(await classe(p, "saida-aceitar-ajuda")).toBe(await classe(p, "saida-seguir"));
     await p.screenshot({ path: "tests/laboratorio/saida/t316-ajuda-390.png", fullPage: true });
     await p.getByTestId("saida-seguir").click();
-    await expect(p.getByText("apagamos sua conta e seus dados pessoais").first()).toBeVisible();
+    // Asserções alteradas (E1349): o passo de apagar abre a tela nova (E1349) no lugar do antigo "Quero excluir minha
+    // conta" → "Continuar a exclusão" (senha). Este morador tem o contrato do teste 1 ativo: a tela mostra a pendência
+    // com o link do contrato e nenhum botão de confirmar. A frase proibida continua proibida.
+    await expect(p.getByTestId("apagar-pendencias")).toBeVisible({ timeout: 20_000 });
+    await expect(p.getByTestId("apagar-pendencias").getByRole("link").first()).toHaveAttribute("href", /^\/dashboard\/contratos\//);
+    await expect(p.getByTestId("apagar-confirmar")).toHaveCount(0);
     await expect(p.locator("main")).not.toContainText(/todos os (seus )?dados|exclus[aã]o [eé] imediata/i);
-    expect(await cliqueResponde(p, p.getByRole("button", { name: "Quero excluir minha conta" }), "Quero excluir minha conta")).toEqual([]);
-    await expect(p.getByRole("button", { name: "Continuar a exclusão" })).toBeVisible();
     const { data } = await adm().from("saidas_motivos").select("papel, nivel, motivo, ajuda_oferecida, revertida").eq("user_id", ids.morador).single();
     expect(data).toMatchObject({ papel: "morador", nivel: "apagar", motivo: "atendimento", ajuda_oferecida: "falar_com_pessoa", revertida: false });
     await p.context().close();
