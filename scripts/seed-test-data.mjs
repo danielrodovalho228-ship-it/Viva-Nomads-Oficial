@@ -18,6 +18,7 @@
   produção — seed só em projeto de teste.
 */
 import { createClient } from "@supabase/supabase-js";
+import { garantirImovelPublicado } from "./seed-imovel-publicado.mjs";
 
 const PROD_HOST = "vivanomads.com.br";
 
@@ -104,11 +105,16 @@ async function garantirPerfil(admin, id, conta) {
   if (error) throw error;
 }
 
-/** Upsert do imóvel publicado do proprietário-teste (R$ 3.200/mês). */
-async function garantirImovel(admin, ownerId) {
-  const { error } = await admin.from("properties").upsert(
-    {
-      id: SEED_PROPERTY_ID,
+/**
+ * O imóvel publicado do proprietário-teste (R$ 3.200/mês). ORDEM-DUET-2002: os dados sem o estado, as 8 fotos, o documento
+ * e o conforto ANTES de publicar (scripts/seed-imovel-publicado.mjs); o estado só muda se ainda não estiver publicado.
+ */
+async function garantirImovel(admin, ownerId, urlBase) {
+  await garantirImovelPublicado(admin, {
+    id: SEED_PROPERTY_ID,
+    ownerId,
+    urlBase,
+    dados: {
       owner_id: ownerId,
       title: "Studio mobiliado — conta de teste (E2E)",
       description:
@@ -122,12 +128,9 @@ async function garantirImovel(admin, ownerId) {
       area_m2: 40,
       min_period_days: 30,
       monthly_price: 3200, // T-TRAV-D: 4 meses × 3200 = R$ 12.800
-      status: "active",
       ready_to_live_badge: true,
     },
-    { onConflict: "id" },
-  );
-  if (error) throw error;
+  });
 }
 
 async function main() {
@@ -153,7 +156,7 @@ async function main() {
     console.log(`✓ ${conta.key} (${conta.role}) → ${conta.email}`);
   }
 
-  await garantirImovel(admin, idPorPapel.PROPRIETARIO);
+  await garantirImovel(admin, idPorPapel.PROPRIETARIO, url.replace(/\/+$/, ""));
   console.log(`✓ Imóvel publicado ${SEED_PROPERTY_ID} (R$ 3.200/mês) do proprietário-teste`);
 
   console.log("\n✅ Seed concluído (idempotente).");
