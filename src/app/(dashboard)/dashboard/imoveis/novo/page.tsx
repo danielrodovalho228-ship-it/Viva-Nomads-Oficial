@@ -58,7 +58,7 @@ import { Button } from "@/components/ui/button";
 import { type PhotoItem } from "@/components/photo-uploader";
 import { PRIVACIDADE_VAZIA, tipoAcessoDaEntrada, type Privacidade } from "@/lib/anuncio/privacidade";
 import { DOC_AUTORIZACAO, operacaoValida, type Operacao, exigeAutorizacao, tipoDocValido } from "@/lib/anuncio/operacao";
-import { FALTA_RESPOSTA_OPERACAO, respostasAoAbrirRascunho } from "@/lib/anuncio/nada-nasce-decidido";
+import { FALTA_RESPOSTA_OPERACAO, respostasAoAbrirRascunho, tipoSugeridoParaAplicar } from "@/lib/anuncio/nada-nasce-decidido";
 import { MIN_PHOTOS } from "@/lib/listing";
 import { erroJanelaDisponivel, errosComJanelaAtual, errosDoResumo } from "@/lib/anuncio/periodo-disponivel";
 import { conferenciaAssistente, faltamNaConferencia } from "@/lib/anuncio/assistente-dez-etapas";
@@ -1787,8 +1787,10 @@ export default function NewPropertyPage() {
 
   function aplicarSugestao(d: SugestaoFotos, analisadas: string[]) {
     const marcados: CampoSugerido[] = [];
-    if (d.tipo && PROPERTY_TYPES.some((t) => t.value === d.tipo) && propertyType === "apartamento" && d.tipo !== propertyType) {
-      setPropertyType(d.tipo);
+    // Só no tipo vazio (W-3): o tipo escolhido pelo dono, também "Apartamento", nunca é trocado pela foto.
+    const tipoDaFoto = tipoSugeridoParaAplicar(propertyType, d.tipo, PROPERTY_TYPES.map((t) => t.value));
+    if (tipoDaFoto) {
+      setPropertyType(tipoDaFoto);
       marcados.push("tipo");
     }
     if (d.quartos !== undefined && !bedrooms) {

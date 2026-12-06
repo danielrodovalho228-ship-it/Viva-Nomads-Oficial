@@ -35,6 +35,15 @@ export const TEXTO_SEM_PARECIDOS = "Ainda não há imóveis parecidos suficiente
 export const textoSugestaoConsumo = (quartos: number, valor: string) =>
   `Sugestão para imóveis com ${quartos} ${quartos === 1 ? "quarto" : "quartos"}: ${valor} por mês.`;
 
+/**
+ * O tipo que a leitura das fotos sugere só entra no tipo VAZIO (W-3: o cadastro nasce sem tipo). Um tipo já escolhido
+ * — também "Apartamento" — é do dono e fica. Devolve o tipo a aplicar, ou null.
+ */
+export function tipoSugeridoParaAplicar(atual: string, sugerido: string | undefined, validos: readonly string[]): string | null {
+  if (atual || !sugerido || !validos.includes(sugerido)) return null;
+  return sugerido;
+}
+
 export const PERGUNTA_DISPONIBILIDADE = "A partir de quando o imóvel está livre?";
 export const OPCAO_JA_LIVRE = "Já está livre";
 
