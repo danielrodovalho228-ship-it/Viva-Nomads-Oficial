@@ -62,7 +62,8 @@ test.describe("T1625 — E899: cartão = página", { tag: ["@E899", "@ao-vivo-se
         expect(sem(await lateral.getByTestId("cartao-lateral-mes").innerText()), "preço do mês: cartão = página").toBe(precoMes);
         // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total também é o MESMO — a página diz o "Total por N meses" do
         // cartão (mensal × N); as limpezas únicas ficam numa linha à parte, fora do total, e o cartão só as anuncia, sem valor.
-        expect(sem(await lateral.getByTestId("cartao-lateral-estadia").innerText()), "total: cartão = página").toBe(`· ${total}`);
+        // Asserção alterada (4420 delta 3, t1603): o texto é o do cartão, exato, sem o separador "·". Antes: `· ${total}`.
+        expect(sem(await lateral.getByTestId("cartao-lateral-estadia").innerText()), "total: cartão = página").toBe(total);
         if (limpezas) expect(sem(await lateral.getByTestId("linha-limpezas-unicas").innerText())).toBe(sem(limpezas.linha));
         else await expect(lateral.getByTestId("linha-limpezas-unicas")).toHaveCount(0);
 

@@ -14,7 +14,13 @@ const sem = (s: string) => s.replace(/ /g, " ").replace(/\s+/g, " ").trim();
 // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total da página e da barra é o MESMO do cartão ("Total por N meses" =
 // mensal × N, sem as limpezas únicas); a conta fica N × o mês e as limpezas únicas vão numa linha à parte, fora do total.
 // Antes: "R$ 4.660 em 1 mês" = "1 × R$ 3.960 + limpeza de preparação R$ 450 + limpeza de saída R$ 250".
-const REFERENCIA = { total: "Total por 1 mês (estadia mínima): R$ 3.960 aprox.", conta: "1 × R$ 3.960", limpezas: "Limpezas de entrada e saída (uma vez): R$ 700" };
+const REFERENCIA = {
+  total: "Total por 1 mês (estadia mínima): R$ 3.960 aprox.",
+  conta: "1 × R$ 3.960",
+  limpezas: "Limpezas de entrada e saída (uma vez): R$ 700",
+  taxa: "Taxa da Viva para você R$ 0",
+  caucao: "Caução: 50% do aluguel da estadia, no máximo 3 vezes o valor mensal, paga em partes, no início de cada bloco. A devolução acontece no fim, depois da conferência de saída.",
+};
 const CASOS = [{ meses: 1 }, { meses: 6 }];
 
 for (const c of CASOS) {
@@ -26,9 +32,19 @@ for (const c of CASOS) {
     await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     const lateral = page.locator("#cartao-preco");
     await expect(lateral.getByTestId("cartao-lateral-estadia")).toContainText("1 mês", { timeout: 20_000 });
-    expect(sem(await lateral.getByTestId("cartao-lateral-estadia").innerText())).toContain(REFERENCIA.total);
+    // Asserção alterada (4420 delta 3, defeito t1603, ORDEM-DUET-2009): o texto do total é EXATO (o separador "·" saiu do
+    // texto e fica fora dele, só visual). Antes: toContain.
+    expect(sem(await lateral.getByTestId("cartao-lateral-estadia").innerText())).toBe(REFERENCIA.total);
     expect(sem(await lateral.getByTestId("cartao-lateral-estadia-conta").innerText())).toBe(REFERENCIA.conta);
     expect(sem(await lateral.getByTestId("linha-limpezas-unicas").innerText())).toBe(REFERENCIA.limpezas);
+    // 4420 delta 3 (fugitivos Z, ORDEM-DUET-2009/2010): a tela lê a linha da taxa e a da caução. A linha "Taxa da Viva para
+    // você: R$ 0" fica na lista do mês; a frase "Sem taxa de plataforma para você." já não existe; a caução em linha própria,
+    // fora do total mensal.
+    expect(sem(await lateral.locator('[data-testid="total-mensal"] li[data-taxa="viva"]').innerText())).toBe(REFERENCIA.taxa);
+    await expect(lateral.getByText(/Sem taxa de plataforma/i)).toHaveCount(0);
+    await expect(lateral.getByTestId("sem-taxa-plataforma")).toHaveCount(0);
+    expect(sem(await lateral.getByTestId("linha-caucao").innerText())).toBe(REFERENCIA.caucao);
+    await expect(lateral.locator('[data-testid="total-mensal"]').getByText(/Caução/)).toHaveCount(0);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
@@ -79,7 +95,8 @@ for (const m of MES) {
     expect(sem(await lateral.getByTestId("cartao-lateral-estadia-conta").innerText())).toBe(`${meses} × ${precoMes}`);
     expect(sem(await lateral.getByTestId("linha-limpezas-unicas").innerText())).toBe("Limpezas de entrada e saída (uma vez): R$ 700");
     // A igualdade de números cartão = página continua — agora também no total (o mesmo texto).
-    expect(sem(await lateral.getByTestId("cartao-lateral-estadia").innerText())).toBe(`· ${total}`);
+    // Asserção alterada (4420 delta 3, t1603): o texto da página é o do cartão, exato, sem o separador. Antes: `· ${total}`.
+    expect(sem(await lateral.getByTestId("cartao-lateral-estadia").innerText())).toBe(total);
     expect(sem(await lateral.getByTestId("cartao-lateral-mes").innerText())).toBe(precoMes);
   });
 }

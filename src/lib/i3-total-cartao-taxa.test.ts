@@ -1,7 +1,7 @@
 /* Roda: node --test src/lib/i3-total-cartao-taxa.test.ts
   I3 — delta da Charlie (ORDEM-DUET-1998, validado pelo coordenador em 05/12; reforçado nas ORDEM-DUET-2000/2001):
-    1. "Sem taxa de plataforma para você." uma vez só, na caixa de preço do ANÚNCIO, logo abaixo do "Total por mês";
-       nunca nos cartões.
+    1. (4420 delta 3, ORDEM-DUET-2010) a frase "Sem taxa de plataforma para você." saiu; fica a linha "Taxa da Viva para
+       você: R$ 0" na lista do mês da caixa de preço.
     2. O total do cartão = o "Total por mês" do anúncio (aluguel + encargos do morador, a MESMA função) × a duração.
        Com duração na busca: "Total por {duração}: R$ {valor}"; sem ela, o mínimo do anúncio, dito como tal.
        Encargos estimados → "aprox." ao lado do valor. A caução NUNCA entra em total nenhum; fica só na página do
@@ -15,7 +15,6 @@ import { calcularTotalMensal, calcularTudoIncluido } from "./precos.ts";
 import { modeloDoCartao, totalDoCartao } from "./cartao-modelo.ts";
 import { caucaoDoPrimeiroBloco, LINHA_CAUCAO } from "./reserva-imovel.ts";
 import { REGRA_CAUCAO } from "./caucao-regra.ts";
-import { TEXTO_SEM_TAXA_PLATAFORMA } from "./precos.ts";
 import { formatBRL } from "./utils.ts";
 import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
 import type { Property } from "./types.ts";
@@ -95,19 +94,15 @@ test("T4 a caução NUNCA entra no total (nem as limpezas únicas, que são da p
   assert.doesNotMatch(corpo, /cau[cç][aã]o|deposit/i);
 });
 
-test("T5 a frase da taxa: uma vez só, na caixa de preço do anúncio, logo abaixo do Total por mês; nunca no cartão", () => {
-  assert.equal(TEXTO_SEM_TAXA_PLATAFORMA, "Sem taxa de plataforma para você.");
+// Asserção alterada (4420 delta 3, ORDEM-DUET-2010): a frase "Sem taxa de plataforma para você." SAI; fica a linha
+// "Taxa da Viva para você: R$ 0" na lista do mês da caixa de preço. Antes: a frase uma vez só, abaixo do Total por mês.
+test("T5 a taxa: a linha 'Taxa da Viva para você: R$ 0' fica na caixa de preço; a frase 'Sem taxa de plataforma' não existe", () => {
+  const linha = calcularTotalMensal(COMPLETO).linhas.find((l) => l.chave === "viva");
+  assert.deepEqual(linha && { rotulo: linha.rotulo, valor: linha.valor }, { rotulo: "Taxa da Viva para você", valor: 0 });
   const caixa = ler("src/components/property/price-card.tsx");
-  assert.equal(caixa.split("TEXTO_SEM_TAXA_PLATAFORMA}").length - 1, 1, "uma vez só na caixa");
-  // Logo abaixo do "Total por mês" (o fecho da lista total-mensal) e antes da nota do IPTU.
-  const iTotal = caixa.indexOf('data-testid="total-por-mes"');
-  const iFrase = caixa.indexOf("TEXTO_SEM_TAXA_PLATAFORMA}");
-  const iIptu = caixa.indexOf('data-testid="iptu-nota"');
-  assert.ok(iTotal > 0 && iTotal < iFrase && iFrase < iIptu, "a frase fica entre o Total por mês e a nota do IPTU");
-  assert.doesNotMatch(caixa, /R\$ 0 de taxa para você: o morador não paga nada à plataforma/, "sem a frase antiga repetida");
-  for (const arq of ["src/components/property-card.tsx", "src/lib/cartao-modelo.ts"]) {
-    const f = ler(arq);
-    assert.doesNotMatch(f, /TEXTO_SEM_TAXA_PLATAFORMA|Sem taxa de plataforma/, `${arq} não tem a frase`);
+  assert.match(caixa, /data-testid="total-mensal"[\s\S]*mes\.linhas\.map/, "a caixa desenha as linhas do mês (com a da taxa)");
+  for (const arq of ["src/components/property/price-card.tsx", "src/components/property/caixa-do-total.tsx", "src/components/property-card.tsx", "src/lib/cartao-modelo.ts", "src/lib/precos.ts"]) {
+    assert.doesNotMatch(ler(arq), /TEXTO_SEM_TAXA_PLATAFORMA|Sem taxa de plataforma|sem-taxa-plataforma/i, `${arq} não tem a frase`);
   }
 });
 

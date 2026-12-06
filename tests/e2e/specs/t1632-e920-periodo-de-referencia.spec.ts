@@ -124,7 +124,8 @@ test.describe("T1632 — E920: o período só muda quando a pessoa escolhe as da
       const saida = maisDias(entrada!, 60);
       await page.locator(`#disponibilidade button[data-dia="${entrada}"]`).click();
       // Só a entrada escolhida: o total ainda é o de referência.
-      expect(sem(await alvoDoTotal(page, largura).innerText()).replace(/^· /, "")).toBe(referencia);
+      // Asserção alterada (4420 delta 3, t1603): exata, sem tirar o separador (ele já não está no texto). Antes: .replace(/^· /, "").
+      expect(sem(await alvoDoTotal(page, largura).innerText())).toBe(referencia);
       await page.locator(`#disponibilidade button[data-dia="${saida}"]`).click();
       await expect(page.getByTestId("calendario-selecao")).toContainText(`${br(entrada!)} → ${br(saida)}`);
       await expect(alvoDoTotal(page, largura), "o total passa a ser o do período escolhido").toContainText("60 dias");
@@ -133,7 +134,8 @@ test.describe("T1632 — E920: o período só muda quando a pessoa escolhe as da
       // Limpar as datas: volta ao período de referência.
       await page.locator("#disponibilidade").getByRole("button", { name: "Limpar", exact: true }).click();
       await expect(alvoDoTotal(page, largura)).toContainText("Total por 1 mês");
-      expect(sem(await alvoDoTotal(page, largura).innerText()).replace(/^· /, "")).toBe(referencia);
+      // Asserção alterada (4420 delta 3, t1603): exata, sem tirar o separador (ele já não está no texto). Antes: .replace(/^· /, "").
+      expect(sem(await alvoDoTotal(page, largura).innerText())).toBe(referencia);
     });
   }
 });

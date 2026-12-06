@@ -6,10 +6,17 @@ import { dirname, resolve as pr } from "node:path";
 import ts from "typescript";
 
 const RAIZ = pr(dirname(fileURLToPath(import.meta.url)), "../../../..");
-const STUBS = { "lucide-react": ["FileText", "MapPinned", "Info", "X"].map((n) => `export const ${n} = () => null;`).join("\n") };
+const STUBS = {
+  "lucide-react": ["FileText", "MapPinned", "Info", "X", "Check"].map((n) => `export const ${n} = () => null;`).join("\n"),
+  // 4420 delta 3: a barra do celular usa o roteador e o Link do Next; no teste, dublês mínimos (o texto desenhado é o real).
+  "next/navigation": "export const useRouter = () => ({ push() {}, refresh() {}, prefetch() {}, replace() {} });",
+  "next/link": 'import { createElement } from "react"; export default function Link({ href, prefetch, ...r }) { return createElement("a", { href: String(href), ...r }); }',
+};
 
 export async function resolve(spec, ctx, next) {
   if (spec in STUBS) return { url: "harness:" + spec, shortCircuit: true };
+  // Os dublês importam "react": resolve-se a partir da raiz do projeto.
+  if (ctx.parentURL?.startsWith("harness:")) return next(spec, { ...ctx, parentURL: pathToFileURL(pr(RAIZ, "package.json")).href });
   const tentar = (base) => {
     for (const ext of ["", ".ts", ".tsx"]) if (existsSync(base + ext) && /\.\w+$/.test(base + ext)) return pathToFileURL(base + ext).href;
     return null;
