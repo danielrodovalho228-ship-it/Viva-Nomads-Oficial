@@ -409,7 +409,7 @@ export function PropostaDetalhe({ p }: { p: PropostaView }) {
                   )}
                   <label className="block">
                     <span className="mb-2 block text-sm font-medium text-ink">Mensagem curta (opcional)</span>
-                    <textarea rows={2} maxLength={500} className="input" value={mensagem} onChange={(e) => setMensagem(e.target.value)} data-testid="contra-mensagem" />
+                    <textarea rows={2} maxLength={500} className="input" placeholder=" " value={mensagem} onChange={(e) => setMensagem(e.target.value)} data-testid="contra-mensagem" />
                   </label>
                   {mudou.length > 0 && (
                     <div className="rounded-lg border border-sage-200 p-3 text-sm" data-testid="resumo-mudancas">
