@@ -4,8 +4,8 @@
       fotos sugere aparece POR MARCAR; só o toque do proprietário marca (o mutante que marca sozinho morre aqui).
   2.  A ficha (E660, obrigatória para publicar) sai do grupo fechado: 5.2, aberta, ao lado do padrão mínimo, e entra na
       lista do que falta. Nenhum item obrigatório para publicar fica dentro de um grupo fechado (W-1).
-  3.  "Pronto para trabalhar de casa" saiu: os itens são a categoria "Trabalho" dos extras; a etiqueta segue a regra de
-      sempre (lida aqui, sem mudança) e nenhum dado gravado se perde.
+  3.  "Pronto para trabalhar de casa" saiu: os itens são a categoria "Trabalho" dos extras. Trava reformulada pelo
+      coordenador: (a) nenhum dado gravado se perde; (b) a etiqueta de ninguém muda (igual à main, anúncios semeados).
   4.  A internet do Passo 5 é o número declarado (5.2), que resolve o item "internet" da prontidão; a medição é prova
       opcional e o anúncio mostra o número medido quando há medição.
   Roda: node --test src/lib/cadastro-v2/e1328-etapa-d-passo5-decisoes.test.ts
@@ -150,22 +150,81 @@ test("2: o protótipo lista a ficha no 'Para publicar, falta:' enquanto não est
   assert.ok(!(pendenciasDoEnsaio(rascunhoDoEstado("pendencias"))[5] ?? []).includes("O que tem dentro"));
 });
 
-// ── 3. A etiqueta "Para trabalhar de casa" ──────────────────────────────────────────────────────────────────────────
-test("3: os itens do bloco que saiu são a categoria 'Trabalho' dos extras (as mesmas chaves, nada some)", () => {
+// ── 3. A etiqueta "Para trabalhar de casa" (trava reformulada pelo coordenador) ──────────────────────────────────────
+// Não se prova que itens marcados dão a etiqueta (ela nasce da qualificação; passaria por coincidência). Prova-se:
+//  (a) nenhum dado gravado se perde — os itens de trabalho de um anúncio antigo aparecem marcados nos extras "Trabalho"
+//      (a renderização está em e1328-passo5.render.test.ts; aqui, os caminhos que levam os itens gravados até lá);
+//  (b) a mudança não altera a etiqueta de ninguém — o resultado de tagHomeOffice é igual ao da main, num conjunto de
+//      anúncios semeados com e sem qualificação e com e sem itens.
+test("3a: os itens de trabalho são a categoria 'Trabalho' dos extras (as mesmas chaves, nada some)", () => {
   const trabalho = AMENITY_GROUPS.find((g) => g.category === "trabalho");
   assert.equal(trabalho?.label, "Trabalho");
   const chaves = new Set(trabalho!.items.map((i) => i.key));
   for (const e of [...ESSENCIAIS_TRABALHO, ...OPCIONAIS_TRABALHO]) assert.ok(chaves.has(e.chave), e.chave);
-  // As comodidades marcadas seguem gravadas e publicadas como antes (nenhum dado gravado se perde).
-  const s = ler(NOVO);
-  assert.match(s, /amenityKeys: Object\.keys\(amenityKeys\)\.filter\(\(k\) => amenityKeys\[k\]\),/);
-  assert.match(s, /tagHomeOffice: q\.tHome,/);
 });
 
-test("3: a regra da etiqueta não mudou — cômodo, mesa, cadeira e internet para trabalho dão a etiqueta", () => {
-  const q = { hasHomeOffice: true, hasDesk: true, hasChair: true, internetTier: "trabalho_remoto" } as unknown as QualityState;
-  assert.equal(tagHomeOffice(q), true);
-  assert.equal(tagHomeOffice({ ...q, hasChair: false }), false);
+test("3a: o que está gravado chega marcado aos extras — rascunho, anúncio publicado e o que se grava de volta", () => {
+  const s = ler(NOVO);
+  // Rascunho: as comodidades gravadas voltam como estão.
+  assert.match(s, /if \(d\.amenityKeys && typeof d\.amenityKeys === "object"\) setAmenityKeys\(d\.amenityKeys as Record<string, boolean>\);/);
+  // Anúncio publicado: os rótulos gravados voltam a chaves.
+  assert.match(s, /setAmenityKeys\(Object\.fromEntries\(amenityKeysFromLabels\(p\.amenities \|\| \[\]\)\.map\(\(k\) => \[k, true\]\)\)\);/);
+  // A 5.3 mostra marcado tudo o que está em amenityKeys, nos grupos do tipo.
+  assert.match(s, /<ExtrasVista\s+grupos=\{comodidadesDoTipo\(propertyType\)\}\s+escolhidos=\{new Set\(Object\.keys\(amenityKeys\)\.filter\(\(k\) => amenityKeys\[k\]\)\)\}/);
+  // E grava-se de volta como antes.
+  assert.match(s, /amenityKeys: Object\.keys\(amenityKeys\)\.filter\(\(k\) => amenityKeys\[k\]\),/);
+});
+
+/** O resultado da main (origin/main efc84c1), corrido com o tagHomeOffice dela sobre as mesmas sementes. */
+const ETIQUETA_NA_MAIN: Record<string, boolean> = {
+  "sem|nenhum": false, "sem|essenciais": false, "sem|todos": false,
+  "incompleta|nenhum": false, "incompleta|essenciais": false, "incompleta|todos": false,
+  "internet_fraca|nenhum": false, "internet_fraca|essenciais": false, "internet_fraca|todos": false,
+  "completa|nenhum": true, "completa|essenciais": true, "completa|todos": true,
+};
+const Q0 = { hasHomeOffice: false, hasDesk: false, hasChair: false, internetTier: "basica" };
+const QUALIFICACOES: Record<string, QualityState | null> = {
+  sem: null,
+  incompleta: { ...Q0, hasHomeOffice: true, hasDesk: true, internetTier: "trabalho_remoto" } as unknown as QualityState,
+  internet_fraca: { ...Q0, hasHomeOffice: true, hasDesk: true, hasChair: true } as unknown as QualityState,
+  completa: { ...Q0, hasHomeOffice: true, hasDesk: true, hasChair: true, internetTier: "trabalho_remoto" } as unknown as QualityState,
+};
+const ITENS: Record<string, string[]> = {
+  nenhum: [],
+  essenciais: ESSENCIAIS_TRABALHO.map((e) => e.chave),
+  todos: [...ESSENCIAIS_TRABALHO, ...OPCIONAIS_TRABALHO].map((e) => e.chave),
+};
+
+test("3b: a etiqueta de cada anúncio semeado é a mesma da main — com e sem qualificação, com e sem itens", () => {
+  for (const [nq, quality] of Object.entries(QUALIFICACOES)) {
+    for (const [ni, itens] of Object.entries(ITENS)) {
+      const amenityKeys = Object.fromEntries(itens.map((k) => [k, true]));
+      // Qualificação → sessionStorage (qualificar-client: tHome = tagHomeOffice(quality)).
+      const guardado = quality ? JSON.stringify({ tHome: tagHomeOffice(quality) }) : null;
+      // Publicar (novo/page.tsx): o q nasce sem etiqueta e lê só a qualificação guardada; as comodidades vão à parte.
+      let q = { score: 0, tHome: false, tWork: false, tCondo: false };
+      if (guardado) q = { ...q, ...JSON.parse(guardado) };
+      const payload = { tagHomeOffice: q.tHome, amenityKeys: Object.keys(amenityKeys).filter((k) => amenityKeys[k]) };
+      // Servidor (saveQualification): tag_home_office = tagHomeOffice(quality).
+      const servidor = quality ? tagHomeOffice(quality) : false;
+      const chave = `${nq}|${ni}`;
+      assert.equal(payload.tagHomeOffice, ETIQUETA_NA_MAIN[chave], `publicar: ${chave}`);
+      assert.equal(servidor, ETIQUETA_NA_MAIN[chave], `qualificação: ${chave}`);
+      assert.equal(payload.amenityKeys.length, itens.length, `os itens seguem gravados: ${chave}`);
+    }
+  }
+});
+
+test("3b: o caminho da etiqueta é o mesmo da simulação acima — nasce da qualificação e não lê as comodidades", () => {
+  const s = ler(NOVO);
+  assert.match(s, /let q = \{ score: 0, tHome: false, tWork: false, tCondo: false \};\s*try \{\s*const raw = sessionStorage\.getItem\("vivanomads-qualification"\);\s*if \(raw\) q = \{ \.\.\.q, \.\.\.JSON\.parse\(raw\) \};/);
+  assert.match(s, /tagHomeOffice: q\.tHome,/);
+  assert.match(s, /tagHomeOffice: qual\.tHome,/);
+  assert.doesNotMatch(s, /tHome:[^,\n]*amenit/i, "a etiqueta não lê as comodidades");
+  const cli = ler("src/app/(dashboard)/qualificar/qualificar-client.tsx");
+  assert.match(cli, /const tHome = tagHomeOffice\(quality\);/);
+  assert.match(cli, /"vivanomads-qualification",\s*JSON\.stringify\(\{ eligible, score, baseBadge, tHome, tWork, tCondo \}\)/);
+  assert.match(ler("src/lib/data/actions.ts"), /tag_home_office: tagHomeOffice\(quality\),/);
   assert.match(ler("src/lib/qualification.ts"), /return q\.hasHomeOffice && q\.hasDesk && q\.hasChair && internetWorksForRemote\(q\.internetTier\);/);
 });
 

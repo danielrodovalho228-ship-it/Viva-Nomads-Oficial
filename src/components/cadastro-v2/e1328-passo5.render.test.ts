@@ -18,7 +18,8 @@ const { CabecalhoPasso } = await import("./cabecalho-passo.tsx");
 const { QuartosECamasVista, PadraoMinimoVista, ExtrasVista, ObrigatoriosVista, GruposFechados, SugeridasDaFotoVista } = await import("./etapa-comodidades.tsx");
 const { TIPOS_CAMA, fichaVazia } = await import("../../lib/ficha-dentro/ficha-dentro.ts");
 const { ITENS_CONFORTO } = await import("../../config/conforto-minimo.ts");
-const { AMENITY_GROUPS } = await import("../../lib/amenities.ts");
+const { AMENITY_GROUPS, PROPERTY_TYPES, amenityKeysFromLabels, comodidadeValeParaTipo, comodidadesDoTipo } = await import("../../lib/amenities.ts");
+const { ESSENCIAIS_TRABALHO, OPCIONAIS_TRABALHO } = await import("../../lib/anuncio/sugestoes-cadastro.ts");
 
 const nada = () => {};
 const conta = (html: string, s: string) => html.split(s).length - 1;
@@ -226,4 +227,26 @@ test("5.3 W-3 (decisão do #4425): o que a foto sugere aparece POR MARCAR, com a
   (botoes[0].props.onClick as () => void)();
   assert.deepEqual(tiradas, ["maquina_lavar"]);
   assert.equal(renderToStaticMarkup(h(SugeridasDaFotoVista, { itens: [], aoMarcar: nada, aoDescartar: nada })), "", "sem sugestão, nada");
+});
+
+test("3a (decisão do #4425): os itens de trabalho de um anúncio antigo aparecem marcados nos extras 'Trabalho' — rascunho e publicado, em todos os tipos", () => {
+  const trabalho = AMENITY_GROUPS.find((g) => g.category === "trabalho")!;
+  const chaves = [...ESSENCIAIS_TRABALHO, ...OPCIONAIS_TRABALHO].map((e) => e.chave);
+  const rotulos = chaves.map((k) => trabalho.items.find((i) => i.key === k)!.label);
+  // Como a página os traz: o rascunho grava amenityKeys; o publicado grava os rótulos (amenityKeysFromLabels).
+  const doRascunho: Record<string, boolean> = Object.fromEntries(chaves.map((k) => [k, true]));
+  const doPublicado: Record<string, boolean> = Object.fromEntries(amenityKeysFromLabels(rotulos).map((k) => [k, true]));
+  for (const { value: tipo } of PROPERTY_TYPES) {
+    for (const [origem, amenityKeys] of [["rascunho", doRascunho], ["publicado", doPublicado]] as const) {
+      const escolhidos = new Set(Object.keys(amenityKeys).filter((k) => amenityKeys[k]));
+      const html = renderToStaticMarkup(h(ExtrasVista, { grupos: comodidadesDoTipo(tipo), escolhidos, erro: null, aoAlternar: nada }));
+      const ini = html.indexOf('data-testid="v2-extras-trabalho"');
+      assert.ok(ini > 0, `${tipo}/${origem}: a categoria Trabalho existe`);
+      const grupo = html.slice(ini, html.indexOf("</details>", ini));
+      const valem = chaves.filter((k) => comodidadeValeParaTipo(k, tipo));
+      assert.deepEqual(valem, chaves, `${tipo}: nenhum item de trabalho gravado fica escondido pelo tipo`);
+      for (const k of valem) assert.match(grupo, new RegExp(`data-testid="v2-extra-${k}"><input type="checkbox"[^>]* checked=""`), `${tipo}/${origem}: ${k} marcado`);
+      assert.match(grupo, new RegExp(`Trabalho<span class="ml-2 text-sm font-normal text-muted">${valem.length} ${valem.length === 1 ? "escolhido" : "escolhidos"}</span>`));
+    }
+  }
 });
