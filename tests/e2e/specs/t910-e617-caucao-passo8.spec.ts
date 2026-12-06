@@ -7,7 +7,8 @@ import { TEXTO_CAUCAO_CADASTRO } from "../../../src/lib/anuncio/nada-nasce-decid
   T910 — E617: no Passo 8 (Preço), a opção "Aceito Caução (depósito devolvível)" foi vista cortada na borda. No modo
   demonstração não se reproduz (medido de 320 a 1440 px: o texto quebra dentro da pílula, com a folga do respiro). Esta
   guarda roda com sessão real, num rascunho de verdade, a 320, 390 e 1280.
-  ASSERÇÃO ALTERADA (ORDEM-DUET-2038, E1322 — PR #4363): a caução deixou de ser escolha; é a regra fixa, dita como
+  ASSERÇÃO ALTERADA (ORDEM-DUET-2038; E1225 — a garantia é informação fixa e o dono não a escolhe —, aplicada pela
+  E1322 no PR #4363): a caução deixou de ser escolha; é a regra fixa, dita como
   informação (`preco-caucao-regra`), e o botão "Aceito Caução" não existe mais. A guarda mede o mesmo no sítio novo: o
   texto inteiro fica dentro do bloco (com o respiro) e o bloco dentro da coluna; nada rola de lado. E prova que a pílula
   antiga não volta.

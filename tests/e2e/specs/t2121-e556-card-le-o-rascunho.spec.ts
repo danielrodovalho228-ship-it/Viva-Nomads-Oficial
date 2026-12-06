@@ -14,7 +14,8 @@ import { abrirPasso } from "../fixtures/rascunho-cadastro";
     - B (controle): draft_data com as respostas vazias → o card lista os três (é a mesma tela, só muda o rascunho).
   390 e 1280 px.
   ASSERÇÃO ALTERADA (ORDEM-DUET-2038; E1331 no PR #4379 e E1322 no PR #4363): o cartão do rascunho diz QUANTO falta
-  (`cartao-faltam`), nunca O QUE; os nomes moram no Passo 10. E a caução é a regra fixa: a garantia nunca falta. A mesma
+  (`cartao-faltam`), nunca O QUE; os nomes moram no Passo 10. E a caução é a regra fixa (E1225, aplicada pela E1322 no
+  PR #4363): a garantia nunca falta. A mesma
   prova no sítio novo:
     - o cartão de A conta exatamente 2 itens a menos que o de B (internet e privacidade; nem mais, nem menos);
     - no Passo 10, a conferência de B põe "internet" e "privacidade" nos itens que seguram a etapa; a de A, nenhum dos
@@ -105,7 +106,7 @@ test.describe("T2121 — E556: o card de Meus imóveis lê internet, privacidade
       const itensA = await itensDoPasso10(ids.a);
       for (const item of ITENS) expect(itensB, `controle: ${item} segura o rascunho vazio`).toContain(item);
       for (const item of ITENS) expect(itensA, `${item} não pode faltar no rascunho respondido`).not.toContain(item);
-      expect([...itensA, ...itensB], "a caução é a regra: a garantia nunca falta").not.toContain("garantia");
+      expect([...itensA, ...itensB], "a caução é a regra fixa (E1225; E1322 no PR #4363): a garantia nunca falta").not.toContain("garantia");
     });
   }
 });
