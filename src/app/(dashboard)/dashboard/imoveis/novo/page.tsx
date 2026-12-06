@@ -2680,6 +2680,7 @@ export default function NewPropertyPage() {
               revisão o cartão do anúncio já está no passo; lá fica só o "Ver no tamanho real" (E242), no fim do passo. */}
           {step !== ETAPA.revisao ? (
             <div className="mt-6 lg:hidden" data-testid="previa-ver-passo">
+              {step === ETAPA.comodidades && "Dica: revise as camas antes de publicar."}
               <VerPrevia>{previa}</VerPrevia>
             </div>
           ) : (
