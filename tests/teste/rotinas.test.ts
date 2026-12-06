@@ -1,10 +1,10 @@
 /*
   E1271 PR 3 (peça 2) — a agenda das rotinas no ambiente de testes (ESPEC-E1271 v2, P3.5, D6). O rotinas-teste.yml chama
-  as 17 rotinas do vercel.json no site de testes, com TESTE_CRON_SECRET, em minutos fora dos picos. À mão aceita a
-  rotina e um `agora`; as seis rotinas que não lêem `?agora=` só correm na hora real, e o `agora` para elas é recusado,
+  as 16 rotinas do vercel.json (todas menos a vigia da suíte, ORDEM-2054) no site de testes, com TESTE_CRON_SECRET, em minutos fora dos picos. À mão aceita a
+  rotina e um `agora`; as cinco rotinas que não lêem `?agora=` só correm na hora real, e o `agora` para elas é recusado,
   nomeando-as.
     R1  uma rotina no vercel.json sem par na agenda de testes (ou o contrário): vermelho;
-    R2  `agora` numa das seis rotinas sem `?agora=`: recusa, nomeando-a (e as seis são exactamente as que não o lêem);
+    R2  `agora` numa das cinco rotinas sem `?agora=`: recusa, nomeando-a (e as cinco são exactamente as que não o lêem);
     R3  uma rotina chamada sem o segredo: 401 (todas exigem o Bearer do CRON_SECRET).
   Roda: node --test tests/teste/rotinas.test.ts
 */
@@ -13,16 +13,20 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { spawnSync } from "node:child_process";
-import { AGENDA_TESTE, SEM_AGORA, validarDisparo, rotinasDoDisparo, chamarRotina, SITE_TESTE } from "../../scripts/teste/rotinas.mjs";
+import { AGENDA_TESTE, FORA_DA_AGENDA_TESTE, SEM_AGORA, validarDisparo, rotinasDoDisparo, chamarRotina, SITE_TESTE } from "../../scripts/teste/rotinas.mjs";
 
 const vercel = JSON.parse(readFileSync("vercel.json", "utf8")) as { crons: { path: string; schedule: string }[] };
 const nomeDe = (p: string) => p.replace("/api/cron/", "");
 const yaml = createRequire(import.meta.url)("js-yaml") as { load: (s: string) => unknown };
 
 test("R1 — paridade: cada rotina do vercel.json tem par na agenda de testes, e nenhuma a mais", () => {
-  assert.deepEqual(Object.keys(AGENDA_TESTE).sort(), vercel.crons.map((c) => nomeDe(c.path)).sort());
-  // E1283: a rotina assinatura-entrada entra (asserção alterada: 16 → 17).
-  assert.equal(Object.keys(AGENDA_TESTE).length, 17);
+  // ORDEM-DUET-2054 (asserção alterada): a paridade descontando as que ficam fora da agenda de testes, que têm de
+  // existir no vercel.json e ser só a vigia da suíte.
+  assert.deepEqual(Object.keys(AGENDA_TESTE).sort(), vercel.crons.map((c) => nomeDe(c.path)).filter((r) => !FORA_DA_AGENDA_TESTE.includes(r)).sort());
+  assert.deepEqual(FORA_DA_AGENDA_TESTE, ["vigia-suite"]);
+  assert.ok(vercel.crons.some((c) => nomeDe(c.path) === "vigia-suite"), "a vigia continua no vercel.json (produção)");
+  // E1283: a rotina assinatura-entrada entra (asserção alterada: 16 → 17). ORDEM-DUET-2054: a vigia sai (17 → 16).
+  assert.equal(Object.keys(AGENDA_TESTE).length, 16);
 });
 
 test("a agenda de testes: minutos fora dos picos (nunca :00 nem :30) e expressões de cinco campos", () => {
@@ -33,12 +37,14 @@ test("a agenda de testes: minutos fora dos picos (nunca :00 nem :30) e expressõ
   }
 });
 
-test("R2 — as seis rotinas sem ?agora= são exactamente as que não lêem o agora no código", () => {
+test("R2 — as cinco rotinas sem ?agora= são exactamente as que não lêem o agora no código", () => {
   const semNoCodigo = readdirSync("src/app/api/cron")
     .filter((r) => !/searchParams\.get\("agora"\)/.test(readFileSync(`src/app/api/cron/${r}/route.ts`, "utf8")))
+    // ORDEM-DUET-2054 (asserção alterada): só as rotinas da agenda de testes; a vigia saiu dela (6 → 5).
+    .filter((r) => !FORA_DA_AGENDA_TESTE.includes(r))
     .sort();
   assert.deepEqual([...SEM_AGORA].sort(), semNoCodigo);
-  assert.equal(SEM_AGORA.length, 6);
+  assert.equal(SEM_AGORA.length, 5);
 });
 
 test("R2 — o disparo à mão: agora numa rotina sem ?agora= recusa, nomeando-a; rotina desconhecida e agora inválido também", () => {

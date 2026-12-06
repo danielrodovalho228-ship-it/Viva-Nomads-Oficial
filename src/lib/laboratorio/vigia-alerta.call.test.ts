@@ -207,8 +207,14 @@ test("V6 validade mal escrita: a vigia corre (200), uma linha crítica, sem avis
 // ── fora da agenda do ambiente de testes ────────────────────────────────────────────────────────────────────────
 
 test("T1 a vigia saiu da agenda de testes: nem no rotinas.mjs nem no cron do rotinas-teste.yml", async () => {
-  const { AGENDA_TESTE, SEM_AGORA } = (await import("../../../scripts/teste/rotinas.mjs")) as { AGENDA_TESTE: Record<string, string>; SEM_AGORA: string[] };
+  const { AGENDA_TESTE, SEM_AGORA, validarDisparo } = (await import("../../../scripts/teste/rotinas.mjs")) as {
+    AGENDA_TESTE: Record<string, string>;
+    SEM_AGORA: string[];
+    validarDisparo: (p: { rotina: string; agora: string }) => string[];
+  };
   assert.ok(!("vigia-suite" in AGENDA_TESTE));
+  // À mão também não: a recusa diz que é só de produção (e não que a rotina não existe).
+  assert.deepEqual(validarDisparo({ rotina: "vigia-suite", agora: "" }), ["a rotina vigia-suite só corre em produção, não no ambiente de testes"]);
   assert.ok(!SEM_AGORA.includes("vigia-suite"));
   assert.doesNotMatch(readFileSync(".github/workflows/rotinas-teste.yml", "utf8"), /34 7,15,23/);
 });
