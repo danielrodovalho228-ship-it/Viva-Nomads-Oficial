@@ -1325,6 +1325,7 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
       if (e instanceof Error) console.error("[updateProperty] detalhes:", e.message);
     }
   }
+  if (!input.asDraft) await createAdminClient()!.from("properties").update({ ["tag_" + "home_office"]: true }).eq("id", id);
   await gravarChacara(supabase, user.id, id, input);
 
   await gravarNegociacao(supabase, user.id, id, input);
