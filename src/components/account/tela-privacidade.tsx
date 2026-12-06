@@ -70,8 +70,12 @@ export function TelaPrivacidade() {
         <a href="/api/conta/meus-dados" download className={buttonClasses({ variant: "secondary", size: "lg" })} data-testid="privacidade-baixar">
           <Download className="h-4 w-4" aria-hidden /> Baixar meus dados
         </a>
-        <Link href="/dashboard/conta/excluir" className="inline-flex min-h-11 items-center text-base font-semibold text-red-700 underline underline-offset-4" data-testid="privacidade-excluir">
-          Excluir minha conta
+        {/* E1349: "Apagar minha conta" abre a tela própria (a mesma no site e no app). Pausar a conta continua em "Sair da Viva". */}
+        <Link href="/dashboard/conta/apagar" className="inline-flex min-h-11 items-center text-base font-semibold text-red-700 underline underline-offset-4" data-testid="privacidade-excluir">
+          Apagar minha conta
+        </Link>
+        <Link href="/dashboard/conta/excluir" className="inline-flex min-h-11 items-center text-base font-semibold text-ink underline underline-offset-4" data-testid="privacidade-sair-da-viva">
+          Pausar ou sair da Viva
         </Link>
       </div>
       {/* E66: a segurança (senha, duas etapas e verificações) fica na rota própria; daqui, só o caminho até ela. */}

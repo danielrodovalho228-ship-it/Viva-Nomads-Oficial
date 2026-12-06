@@ -55,6 +55,10 @@ test.describe("T479 — E136: o calendário das datas é do site e sempre em pt-
       await p.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=disponibilidade`, { waitUntil: "domcontentloaded" });
       await noPasso(p, "disponibilidade", 30_000);
 
+      // ORDEM-DUET-2038 (E1322, "nada nasce decidido"): o campo não vem preenchido e "Já está livre" não vem escolhido.
+      await expect(p.getByTestId("disponivel-de")).toHaveValue("");
+      await expect(p.getByTestId("disponivel-ja-livre")).toHaveAttribute("aria-pressed", "false");
+
       // "Disponível a partir de": próximo mês, dia 10.
       let pop = await conferePopup(p, "disponivel-de");
       await p.screenshot({ path: `${SAIDA}/t479-passo9-de-1280.png` });
@@ -82,10 +86,13 @@ test.describe("T479 — E136: o calendário das datas é do site e sempre em pt-
       await pop.getByTestId("disponivel-ate-calendario-popup-limpar").click();
       await expect(p.getByTestId("disponivel-ate")).toHaveValue("");
 
-      // "Hoje" no início: hoje em dd/mm/aaaa. Clique fora fecha.
+      // "Hoje" no início. ORDEM-DUET-2038 (E1322): hoje é "Já está livre" — a escolha fica marcada e o campo da data
+      // esvazia (antes: hoje em dd/mm/aaaa no campo). Clique fora fecha.
+      await expect(p.getByTestId("disponivel-ja-livre")).toHaveAttribute("aria-pressed", "false");
       pop = await conferePopup(p, "disponivel-de");
       await pop.getByTestId("disponivel-de-calendario-popup-hoje").click();
-      await expect(p.getByTestId("disponivel-de")).toHaveValue(/^\d{2}\/\d{2}\/\d{4}$/);
+      await expect(p.getByTestId("disponivel-ja-livre")).toHaveAttribute("aria-pressed", "true");
+      await expect(p.getByTestId("disponivel-de")).toHaveValue("");
       await conferePopup(p, "disponivel-de");
       await p.getByTestId("passo-titulo").click();
       await expect(p.getByTestId("disponivel-de-calendario-popup")).toHaveCount(0);

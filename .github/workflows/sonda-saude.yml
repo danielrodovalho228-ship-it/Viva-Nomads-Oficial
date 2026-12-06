@@ -1,0 +1,42 @@
+# ORDEM-DUET-2052, camada (a) — o chamador da sonda de saúde. De hora a hora chama /api/saude da produção; se a resposta
+# não for saudável (200 com { ok: true }), abre um issue com o rótulo `alerta-saude` (ou comenta no que já estiver aberto).
+# Não depende do Supabase nem da Vercel para avisar. À mão: um endereço (a prova contra uma prévia; aí vai o segredo de
+# bypass da Vercel). A camada (b), o monitor externo, aponta para a mesma rota.
+name: Sonda de saúde
+
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+    inputs:
+      endereco:
+        description: "Endereço da sonda (vazio = produção, https://vivanomads.com.br/api/saude)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: sonda-saude
+  cancel-in-progress: false
+
+jobs:
+  sondar:
+    if: github.repository == 'danielrodovalho228-ship-it/Viva-Nomads-Oficial'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/saude
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.1"
+      - name: Chamar a sonda e alertar se não estiver saudável
+        env:
+          SONDA_URL: ${{ inputs.endereco || 'https://vivanomads.com.br/api/saude' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ inputs.endereco && secrets.VERCEL_AUTOMATION_BYPASS_SECRET || '' }}
+        run: node scripts/saude/sondar.mjs

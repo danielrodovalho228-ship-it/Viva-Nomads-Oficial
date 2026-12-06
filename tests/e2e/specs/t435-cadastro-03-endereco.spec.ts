@@ -93,7 +93,7 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
   for (const w of [390, 1280]) {
     test(`1. a ${w} px: endereço completo, mapa do bairro e etiquetas`, async ({ browser }) => {
       const p = await abrir(w, browser);
-      await expect(p.getByTestId("passo-texto")).toHaveText("Passo 3 de 10");
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^3 de 10 · /);
       await expect(p.locator("h1")).toHaveCount(1);
       await expect(p.locator("h1")).toHaveText("Onde fica o imóvel?");
       await expect(p.getByTestId("endereco-resumo")).toHaveText("Rua Santos Dumont, 100 – Centro, Uberlândia – MG");

@@ -32,13 +32,12 @@ async function ligarRegra(d: Page, id: string) {
   if ((await d.getByTestId(`bloco-${id}`).getAttribute("data-ligado")) !== "sim") await d.getByTestId(`bloco-${id}-toggle`).click();
   await expect(d.getByTestId(`bloco-${id}-conteudo`)).toBeVisible();
 }
+/** Asserções alteradas (E1351): as regras da casa ficam abertas na linha "Regras da casa" do Bom saber, sem janela. */
 async function abrirFolhaRegras(page: Page) {
-  const janela = page.getByRole("dialog");
-  await expect(async () => {
-    if (!(await janela.isVisible())) await page.getByTestId("bom-saber-regras").click();
-    await expect(janela).toBeVisible({ timeout: 3_000 });
-  }).toPass({ timeout: 30_000 });
-  return janela;
+  const linha = page.getByTestId("bom-saber-regras");
+  await expect(linha).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  return linha;
 }
 const regrasNoBanco = async () => (await adm().from("properties").select("regras_casa, smoking_allowed").eq("id", ids.imovel!).single()).data;
 
@@ -89,7 +88,8 @@ test.describe("T356 — CAMPOS-1: regras da casa estruturadas", () => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await page.goto(`/imoveis/${ids.imovel}`, { waitUntil: "domcontentloaded" });
-      await expect(page.getByTestId("bom-saber-regras")).toContainText("Até 3 pessoas · sem pets", { timeout: 30_000 });
+      // E1351: sem resumo curto ("Até 3 pessoas · sem pets"); a linha mostra logo a lista inteira.
+      await expect(page.getByTestId("regras-casa-lista")).toBeVisible({ timeout: 30_000 });
       const janela = await abrirFolhaRegras(page);
       const lista = janela.getByTestId("regras-casa-lista");
       // E259 (10): a folha também diz se aceita crianças — 7 linhas (o t356 contava 6 de antes dela).

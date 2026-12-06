@@ -22,6 +22,9 @@ for (const largura of [390, 1280] as const) {
     if (base === "sem-chave") {
       await expect(aviso).toBeVisible();
       await expect(aviso).toContainText("Não foi possível carregar o mapa agora.");
+      // E1354: sem a chave, o mapa Leaflet nem é criado — nenhum controlo (zoom, atribuição) fica tapado pelo aviso.
+      await expect(quadro).not.toHaveClass(/leaflet-container/);
+      await expect(page.locator('[data-testid="mapa-quadro"] .leaflet-control-container')).toHaveCount(0);
       const caixa = await aviso.boundingBox();
       expect(caixa?.width ?? 0).toBeLessThanOrEqual(largura);
       expect(caixa?.height ?? 0).toBeGreaterThan(100);
