@@ -52,3 +52,32 @@ test("H4 as outras superfícies seguem com a frase única (só a página de prop
   const cf = readFileSync("src/app/(public)/como-funciona/page.tsx", "utf8");
   assert.match(cf, /\{FRASE_ESCADA_TAXAS\}/);
 });
+
+/* ── ORDEM-DUET-1981, delta do 4402 (fugitivos Y4, Y6, Y14) ─────────────────────────────────────────────────────────────── */
+const blocoDaTaxa = () => {
+  const i = PP.indexOf('data-testid="anunciar-taxa"');
+  return PP.slice(PP.lastIndexOf("<", i), PP.indexOf("</BannerTopo>"));
+};
+
+test("H5 (Y4) 'Sem mensalidade.' no ramo vivo: com a bandeira dos preços DESLIGADA a frase existe, inteira", () => {
+  const bloco = blocoDaTaxa();
+  // O ramo do `:` é o que a produção mostra (NEXT_PUBLIC_PRECOS_VISIVEL não é "1"). Antes, /Sem mensalidade/ achava a frase só
+  // no ramo da bandeira ligada, e o ramo vivo podia ficar vazio.
+  const m = bloco.match(/\{PRECOS_VISIVEL \? \(([\s\S]*?)\) : \(([\s\S]*?)\)\}/);
+  assert.ok(m, "o bloco escolhe pela bandeira PRECOS_VISIVEL");
+  assert.equal(m[2].trim(), '"Sem mensalidade."', "bandeira desligada: exatamente \"Sem mensalidade.\"");
+  assert.match(m[1], /Sem mensalidade —/, "bandeira ligada: a mesma frase, com a ligação para os preços");
+  assert.match(m[1], /href="\/precos"/);
+});
+
+test("H6 (Y6) a lista das faixas tem marcas e recuo (list-disc e pl-*), não é texto corrido", () => {
+  const ul = blocoDaTaxa().match(/<ul[^>]*data-testid="anunciar-taxa-faixas"[^>]*>/)?.[0] ?? "";
+  const cl = ul.match(/className="([^"]*)"/)?.[1] ?? "";
+  assert.match(cl, /(?:^|\s)list-(?:disc|decimal)(?:\s|$)/, `marcas: "${cl}"`);
+  assert.match(cl, /(?:^|\s)(?:pl|ps)-(?:\d+|\[[^\]]+\])(?:\s|$)/, `recuo: "${cl}"`);
+  assert.doesNotMatch(cl, /(?:^|\s)(?:list-none|list-inside|pl-0|ps-0|-ml-\S+|flex|inline|contents|hidden)(?:\s|$)/, `nada que tire as marcas ou o recuo: "${cl}"`);
+});
+
+test("H7 (Y14) nenhum estilo em linha no bloco da taxa (style= na lista, nas faixas ou à volta) que desfaça a lista", () => {
+  assert.doesNotMatch(blocoDaTaxa(), /\sstyle=/);
+});
