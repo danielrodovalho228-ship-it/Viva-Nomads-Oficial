@@ -9,7 +9,7 @@ import ts from "typescript";
 
 const RAIZ = pr(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const H = `import { createElement as h } from "react";\n`;
-const ICONES = ["ArrowLeft", "ArrowRight", "Check", "ChevronDown", "ChevronLeft", "ChevronRight", "CircleAlert", "Eye", "ImageIcon", "MapPin", "Minus", "Plus", "X"];
+const ICONES = ["ArrowLeft", "ArrowRight", "Check", "ChevronDown", "ChevronLeft", "ChevronRight", "CircleAlert", "Eye", "ImageIcon", "MapPin", "Minus", "Plus", "Sparkles", "X"];
 const STUBS = {
   "next/link": H + `export default ({ href, children, prefetch, ...p }) => h("a", { href, ...p }, children);`,
   "lucide-react": H + ICONES.map((n) => `export const ${n} = ({ className }) => h("svg", { "data-icone": "${n}", className });`).join("\n"),
