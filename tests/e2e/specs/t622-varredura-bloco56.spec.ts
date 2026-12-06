@@ -164,4 +164,47 @@ test.describe("T622 — varredura da página inteira, bloco 56 (checklists do mo
       writeFileSync(`${SAIDA}/${slug(`${t.papel}-${t.nome}`)}.json`, JSON.stringify({ papel: t.papel, tela: t.nome, achados: relatorio }, null, 2));
     });
   }
+
+  // ORDEM-DUET-2079 §2 (regra da varredura): o "Adicionar fotos" mora no meio da frase "Sem fotos ainda · Adicionar
+  // fotos" do cartão sem foto. Medida da área de toque: ao centro do link, na vertical, quantos pixels o toque cai NELE
+  // (document.elementFromPoint) — tem de ser ≥ 44 px, nos dois tamanhos. E o alargamento não rouba toque a ninguém: na
+  // faixa de 44 px nenhum outro elemento clicável (link, botão, campo) fica por baixo, e o texto visível é o mesmo.
+  for (const tam of TAMANHOS) {
+    test(`proprietário — Meus imóveis com só um rascunho: o toque do "Adicionar fotos" tem ≥ 44 px de altura útil (${tam.nome})`, async ({ browser }) => {
+      test.skip(!temContaVarredura("DONO0"), "precisa da conta DONO0 da massa da varredura");
+      const { page } = await abrirComoConta(browser, "DONO0", tam.nome);
+      try {
+        await page.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
+        const link = page.getByTestId("cartao-adicionar-fotos").first();
+        await expect(link).toBeVisible({ timeout: 30_000 });
+        await expect(link).toHaveText("Adicionar fotos");
+        await expect(page.getByTestId("cartao-sem-fotos").first()).toHaveText("Sem fotos ainda · Adicionar fotos");
+        await link.scrollIntoViewIfNeeded();
+        const m = await link.evaluate((el) => {
+          const b = el.getBoundingClientRect();
+          const x = b.left + b.width / 2;
+          let util = 0;
+          for (let y = Math.floor(b.top - 40); y <= Math.ceil(b.bottom + 40); y++) {
+            const h = document.elementFromPoint(x, y);
+            if (h && (h === el || el.contains(h))) util++;
+          }
+          const meio = (b.top + b.bottom) / 2;
+          const roubados = new Set<string>();
+          for (let y = Math.floor(meio - 22); y <= Math.ceil(meio + 22); y++)
+            for (let px = Math.floor(b.left - 12); px <= Math.ceil(b.right + 12); px += 3) {
+              const h = document.elementFromPoint(px, y);
+              if (!h || h === el || el.contains(h)) continue;
+              const c = h.closest("a,button,input,select,textarea,label,[role=button],[role=link]");
+              if (c) roubados.add(c.getAttribute("data-testid") ?? c.textContent?.trim().slice(0, 30) ?? c.tagName);
+            }
+          return { util, altura: Math.round(b.height), roubados: [...roubados] };
+        });
+        console.log(`T622|toque|${tam.nome}|${JSON.stringify(m)}`);
+        expect(m.util, `área de toque útil do "Adicionar fotos" (o texto mede ${m.altura} px)`).toBeGreaterThanOrEqual(44);
+        expect(m.roubados, "na faixa de 44 px nenhum outro clicável fica por baixo").toEqual([]);
+      } finally {
+        await page.context().close();
+      }
+    });
+  }
 });

@@ -98,3 +98,20 @@ test("K11 com foto, o link da foto leva ao destino do cartão (o mesmo do títul
   assert.equal((MOLDURA.match(/href=/g) ?? []).length, 1, "um só link na moldura");
   assert.doesNotMatch(MOLDURA, /href=\{(?!destino\})/);
 });
+
+/* ── ORDEM-DUET-2079 §2: a área de toque do "Adicionar fotos" (medida no lab: o texto dá 18 px de toque útil). ── */
+test("K12 o 'Adicionar fotos' tem área de toque de 44 px (invisível, centrada no texto), sem mudar o texto visível", () => {
+  const i = CARTAO.indexOf('data-testid="cartao-adicionar-fotos"');
+  assert.ok(i > 0, "achei o link");
+  const abre = CARTAO.lastIndexOf("<Link", i);
+  const tag = CARTAO.slice(abre, CARTAO.indexOf(">", i) + 1);
+  const classe = tag.match(/className="([^"]*)"/)?.[1] ?? "";
+  const tem = new Set(classe.split(/\s+/));
+  // A área: um ::after absoluto, da largura do texto, 44 px de altura (h-11) centrado na linha.
+  for (const c of ["relative", "after:absolute", "after:inset-x-0", "after:top-1/2", "after:h-11", "after:-translate-y-1/2", "after:content-['']"])
+    assert.ok(tem.has(c), `falta ${c} no link: ${classe}`);
+  // O texto visível não muda: mesma cor, peso e sublinhado, e o conteúdo é só o convite.
+  for (const c of ["font-medium", "text-forest", "underline", "underline-offset-4"]) assert.ok(tem.has(c), `o texto mudou: falta ${c}`);
+  assert.doesNotMatch(classe, /\b(?:p[ytblr]?-|m[ytblr]?-|-m[ytblr]?-|text-(?:xs|sm|base|lg)|leading-|block\b|inline-block|h-\d|min-h-)/, "nada que mexa no tamanho ou no lugar do texto");
+  assert.match(CARTAO.slice(CARTAO.indexOf(">", i) + 1, CARTAO.indexOf("</Link>", i)), /^\s*\{CONVITE_ADICIONAR_FOTOS\}\s*$/);
+});
