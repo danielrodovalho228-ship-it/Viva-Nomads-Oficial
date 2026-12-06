@@ -222,7 +222,10 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await expect(page.getByText(/trabalhar de casa”? ativa/i)).toBeVisible();
   });
 
-  test.afterAll(async ({ browser }) => {
+  test.afterAll(async ({ browser }, testInfo) => {
+    // ORDEM-DUET-2007: a limpeza tem orçamento próprio — na base de teste cada exclusão leva segundos e os 45 s por omissão
+    // acabavam a meio da lista (o gancho rebentava e o T-RASC caía, nas duas tentativas).
+    testInfo.setTimeout(180_000);
     // Limpeza: remove os rascunhos de teste criados (evita órfãos acumulando).
     const context = await browser.newContext({ storageState: authFile("proprietario") });
     const page = await context.newPage();
@@ -233,13 +236,16 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await esperarSemEsqueleto(page, "Meus imóveis (limpeza)");
     await expect(page.getByRole("heading", { level: 1, name: "Meus imóveis" }), "a lista dos imóveis abriu").toBeVisible({ timeout: 30_000 });
     for (let i = 0; i < 20; i++) {
-      // E515: o botão nomeia o rascunho ("Excluir o rascunho “…”").
-      const botao = page.getByRole("button", { name: /^Excluir o rascunho / }).first();
+      // ORDEM-DUET-2007: só um botão ATIVO — o do rascunho que ainda está a ser apagado fica desativado (excluindo === p.id),
+      // e pegar o primeiro da lista fazia o clique esperar por ele até o gancho rebentar.
+      const botao = page.locator('[data-testid="excluir-rascunho"]:not([disabled])').first();
       if (!(await botao.isVisible().catch(() => false))) break;
+      const id = await botao.getAttribute("data-excluir-id");
       await botao.click();
       // Confirmação na página (adendo ao prompt 28): o 2º clique exclui.
       await page.getByTestId("excluir-rascunho-confirmar").first().click();
-      await page.waitForTimeout(600);
+      // Espera o cartão DESTE rascunho sair da lista antes do próximo (a espera fixa de 600 ms não esperava nada).
+      await expect(page.locator(`[data-excluir-id="${id}"]`)).toHaveCount(0, { timeout: 20_000 });
     }
     await context.close();
   });
