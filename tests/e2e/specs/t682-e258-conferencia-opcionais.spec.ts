@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { abrirGrupoComodidades } from "../fixtures/cadastro";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
 import { NOTA_SEM_DATA_INICIO } from "../../../src/lib/anuncio/assistente-dez-etapas";
@@ -67,7 +68,13 @@ test.describe("T682 — E258: a conferência explica o opcional vazio; o Passo 5
 
     test(`(a)(c) ${w} px — Passo 5: o aviso do por perto e a regra de gravar de cada bloco`, async ({ browser }) => {
       const p = await abrirPasso(browser, { email: dono.email, senha }, ids.semCep!, "comodidades", w);
-      await expect(p.getByTestId("proximidades-aguardando")).toContainText("quando o endereço tiver CEP e rua (Passo 3). O CEP não segura a publicação", { timeout: 30_000 });
+      // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): o que há perto, o nível (ruído e extras) e a acessibilidade
+      // (estrutura) são grupos fechados da 5.3; abre-se cada grupo antes de olhar o bloco (como na t685). O texto do
+      // aviso e a regra de gravar não mudam.
+      const perto = await abrirGrupoComodidades(p, "perto");
+      await expect(perto.getByTestId("proximidades-aguardando")).toContainText("quando o endereço tiver CEP e rua (Passo 3). O CEP não segura a publicação", { timeout: 30_000 });
+      await abrirGrupoComodidades(p, "nivel");
+      await abrirGrupoComodidades(p, "acessibilidade");
       for (const b of ["bloco-nivel-ruido-toggle", "bloco-nivel-extras-toggle", "bloco-estrutura-toggle"]) {
         const t = p.getByTestId(b);
         if ((await t.getAttribute("aria-checked")) === "false") {
