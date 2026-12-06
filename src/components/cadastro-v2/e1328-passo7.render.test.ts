@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { register } from "node:module";
 import { test } from "node:test";
-import { createElement as h } from "react";
+import { createElement as h, type JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 register("./render-harness/loader.mjs", import.meta.url);
@@ -116,7 +116,7 @@ test("o grupo da descrição: o 'a caminho', o aviso do limite, a sugestão com 
 
 // ── Fugitivos da Pista 3 (#4442): o real (sem hooks: EtapaTitulo chama-se como função). ──
 const daVista = (props: Record<string, unknown>) =>
-  (EtapaTitulo as unknown as (p: Record<string, unknown>) => { props: Record<string, any> })({
+  (EtapaTitulo as unknown as (p: Record<string, unknown>) => JSX.Element)({
     title: "", setTitle: nada, description: "", setDescription: nada, sugeridoTitulo: false, sugeridoDescricao: false,
     sugestaoTitulo: null, aoUsarSugestao: nada, erros: {}, bairro: "", tipo: "", quartos: "", ...props,
   }).props;
