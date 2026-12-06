@@ -120,7 +120,10 @@ test.describe("T625 — varredura da página inteira, bloco 59 (etapas 5 e 6 do 
           await test.step(`um controle só (E193) @${tam.nome}`, async () => {
             expect.soft(inv.caixa, `${e.nome} @${tam.nome}: caixas quadradas à vista`).toEqual([]);
             expect.soft(inv.lista, `${e.nome} @${tam.nome}: listas suspensas à vista`).toEqual([]);
-            expect.soft(inv.pilula.length + inv.cartao.length, `${e.nome} @${tam.nome}: pílulas ou cartões na etapa`).toBeGreaterThan(0);
+            // MUDANÇA DECLARADA (E1328, etapa D — Passo 5, W-1): a Comodidades aprovada não tem pílulas nem cartões — o padrão
+            // é a lista de linhas do desenho (v2-padrao-*) e os opcionais moram em grupos fechados; prende-se a lista.
+            if (e.etapa === "comodidades") expect.soft(await page.locator('[data-testid^="v2-padrao-"]:visible').count(), `${e.nome} @${tam.nome}: as linhas aprovadas da etapa`).toBeGreaterThan(0);
+            else expect.soft(inv.pilula.length + inv.cartao.length, `${e.nome} @${tam.nome}: pílulas ou cartões na etapa`).toBeGreaterThan(0);
           });
           await test.step(`fundo igual ao da Qualificação (E195) @${tam.nome}`, async () => {
             expect.soft(fundo, `${e.nome} @${tam.nome}: fundo da etapa = fundo da Qualificação`).toBe(fundoQualificacao);
