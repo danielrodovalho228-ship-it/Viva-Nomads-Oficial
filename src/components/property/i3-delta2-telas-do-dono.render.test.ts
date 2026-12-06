@@ -16,6 +16,7 @@ import { test } from "node:test";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { estadiaDoImovel, estadiaDoImovelEmDias } from "../../lib/precos.ts";
+import { barraFixaImovel } from "../../lib/barra-fixa-imovel.ts";
 import * as modelo from "../../lib/cartao-modelo.ts";
 import { mesesDoCartao } from "../../lib/cartao-preco.ts";
 import { mesesDoTotalDaPagina, SELECAO_VAZIA } from "../../lib/imovel/selecao-estadia.ts";
@@ -106,6 +107,14 @@ test("P4 com datas: a mesma função no cartão, na página e na prévia, o rót
     assert.ok(caixa.includes(sem(cartao.texto)), `caixa ${dias}: ${cartao.texto}`);
     assert.ok(caixa.includes(sem(LIMPEZAS.linha)), `caixa ${dias}: limpezas`);
     assert.doesNotMatch(caixa, /Total da estadia/);
+    // Asserção acrescentada depois do commit vermelho (mutantes M13/M11 do delta 2): a conta com datas também fica sem as
+    // limpezas, e a caixa desenha essa conta; a barra do celular diz o texto da página mesmo quando lhe chegam os dias.
+    // (As limpezas DURANTE a estadia, recorrentes, seguem na conta; as únicas — preparação e saída — não.)
+    assert.doesNotMatch(cartao.conta, /preparação|saída/i, `conta ${dias}: ${cartao.conta}`);
+    assert.match(est.conta, /preparação/, "a conta da proposta tem a preparação (o caso a morder)");
+    assert.ok(cartao.conta.length > 0);
+    const barra = barraFixaImovel({ monthlyPrice: COMPLETO.monthlyPrice, totalMensal: modelo.totalDoCartao(COMPLETO, 1).valor, meses: 1, dias, totalPeriodo: est.total, textoDoTotal: cartao.texto });
+    assert.equal(barra.estadia, cartao.texto, `barra ${dias}`);
   }
   // A barra do celular recebe o mesmo texto, com ou sem datas.
   const detalhe = ler(DETALHE);
