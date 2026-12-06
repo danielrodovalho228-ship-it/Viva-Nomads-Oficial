@@ -27,7 +27,7 @@ Revise e publique
 
 Não foi possível publicar agora. Tente de novo em instantes.
 
-Faltam 9 itens para publicar
+Faltam 11 itens para publicar
 
 2. Fotos
 
@@ -38,6 +38,8 @@ Resolver
 
 Camas de 1 quarto
 Confirmar 7 itens do padrão mínimo
+Velocidade da internet
+Declaração de privacidade (sem câmeras dentro do imóvel)
 Resolver
 
 6. Regras
@@ -91,6 +93,6 @@ Voltar
 
 Guardado há 2 s
 
-Resolva os 9 itens acima para publicar.
+Resolva os 11 itens acima para publicar.
 
 Publicar anúncio

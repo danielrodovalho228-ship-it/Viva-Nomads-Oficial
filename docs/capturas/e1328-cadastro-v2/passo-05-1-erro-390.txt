@@ -33,6 +33,7 @@ Quarto 1
 Cama de casal
 
 1
+Trocar tipo
 Adicionar outra cama
 
 Quarto 2
@@ -45,6 +46,8 @@ Para publicar, falta:
 
 Camas de 1 quarto
 Confirmar 7 itens do padrão mínimo
+Velocidade da internet
+Declaração de privacidade (sem câmeras dentro do imóvel)
 Ver prévia
 Voltar
 

@@ -34,10 +34,16 @@ Trabalho
 Conforto do imóvel
 Prédio / condomínio
 Segurança
+O que tem dentro
+Nível do imóvel
+O que há perto
+Acessibilidade
 
 Para publicar, falta:
 
 Confirmar 12 itens do padrão mínimo
+Velocidade da internet
+Declaração de privacidade (sem câmeras dentro do imóvel)
 A foto principal aparece aqui
 
 Título ainda não definido

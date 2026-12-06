@@ -2478,8 +2478,9 @@ export default function NewPropertyPage() {
                         },
                       ]}
                     />
-                    {/* E142: "Encontramos isto numa foto sua" — fica no fim da 5.3 até o Passo 2 ser construído (W-1). */}
-                    <div className="mt-6">
+                    {/* E142: "Encontramos isto numa foto sua" — fica no fim da 5.3 até o Passo 2 ser construído (W-1). Sem
+                        sugestões (ou com a detecção desligada) não desenha nada, e a caixa vazia não deixa margem. */}
+                    <div className="mt-6 empty:hidden">
                       <SugestoesDasFotos
                         propertyId={imovelId}
                         comodidadesMarcadas={Object.keys(amenityKeys).filter((k) => amenityKeys[k])}

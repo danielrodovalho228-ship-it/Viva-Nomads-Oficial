@@ -11,10 +11,12 @@ import { TOLERANCIA_FIDELIDADE, diferencaDePixels } from "../../../src/lib/cadas
   t2295 — E1328 (Cadastro v2, etapa D, Passo 5 — Comodidades): o CONTEÚDO do passo no assistente real comparado com as
   capturas aprovadas do protótipo (docs/capturas/e1328-cadastro-v2/passo-05-{1,2,3}-meio-{390,1440}.png), 0,5%
   (src/lib/cadastro-v2/fidelidade.ts). A moldura (barra do topo e rodapé) já é a t2281.
-  Zona comparada: do sobretítulo ("Comodidades · N de 3") ao fim do bloco aprovado da parte (data-testid v2-conteudo):
-  5.1 os quartos e as camas; 5.2 os 12 itens do padrão mínimo; 5.3 os extras por categoria. O resto do passo real (a ficha
-  sem as camas, o nível, a internet, a privacidade, o que há perto, a acessibilidade e as sugestões das fotos) vem depois
-  da zona e não está nas capturas (PR: "Dúvidas"). Sem zona tapada: não há "Guardado há…" nem mapa na zona.
+  Zona comparada: do sobretítulo ("Comodidades · N de 3") ao fim do passo (data-testid v2-conteudo) — o passo INTEIRO
+  (coordenador, 06/12, regra W-1: nada abaixo da zona, fora da comparação): 5.1 os quartos e as camas; 5.2 os 12 itens do
+  padrão mínimo, a internet e a privacidade; 5.3 os extras por categoria e os opcionais em grupos fechados (a ficha, o
+  nível, o que há perto, a acessibilidade). E a 5.1 com a escolha do tipo da cama aberta (passo-05-1-escolha-meio-*).
+  Sem zona tapada: não há "Guardado há…" nem mapa na zona.
+  A 3.ª prova é a do tipo da cama (coordenador, 06/12): abrir a escolha não grava nada; o tipo gravado é o escolhido.
   O texto da zona é EXATO (uma palavra trocada mexe em menos de 0,5% dos píxeis).
   O rascunho do laboratório é o "meio preenchido" do ensaio (src/lib/prototipos/cadastro/fixtures.ts): apartamento com 2
   quartos, uma cama de casal no Quarto 1 e nenhuma no Quarto 2; 5 itens do padrão mínimo; a mesa de trabalho nos extras.
@@ -59,11 +61,11 @@ async function rgba(png: Buffer | string, recorte?: Caixa) {
 }
 
 /** O protótipo, aberto como na t2269 (relógio fixo, rodapé no fim do documento): a zona e o texto da captura aprovada. */
-async function doPrototipo(browser: Browser, parte: number, largura: number, altura: number) {
+async function doPrototipo(browser: Browser, rota: string, largura: number, altura: number) {
   const ctx = await browser.newContext({ viewport: { width: largura, height: altura }, storageState: { cookies: [], origins: [] } });
   const p = await ctx.newPage();
   await p.clock.setFixedTime(new Date("2026-12-04T12:00:00-03:00"));
-  await p.goto(rotaDoPrototipo(5, "meio", parte));
+  await p.goto(rota);
   await expect(p.getByTestId("v2-moldura")).toBeVisible({ timeout: 30_000 });
   await p.evaluate(() => document.fonts.ready);
   await p.addStyleTag({ content: `[data-testid="v2-rodape"]{position:absolute !important} ${ESCONDER}` });
@@ -95,6 +97,9 @@ test.describe("t2295 — E1328 etapa D: o Passo 5 do assistente real igual às c
       furnished: false,
       amenityKeys: { mesa_trabalho: true },
       fichaDentro,
+      // 5.2 do "meio": a internet e a privacidade por responder (W-1: contam em "Para publicar, falta").
+      internetMbps: "",
+      privacidade: { semCamerasInterior: false, camerasExternas: "", tipoAcesso: null, senhaTrocadaEstadia: false },
     });
     // O imóvel do laboratório nasce com a ficha completa de 1 quarto (e a tela prefere a ficha completa gravada): a do
     // "meio" vai também na linha do imóvel.
@@ -117,41 +122,83 @@ test.describe("t2295 — E1328 etapa D: o Passo 5 do assistente real igual às c
       await noPasso(page, "comodidades", 30_000);
       await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
       const falhas: string[] = [];
+      /** Compara a zona do passo real, agora, com a captura aprovada `nome` (o protótipo aberto em `rota`). */
+      const comparar = async (rotulo: string, nome: string, rota: string) => {
+        const proto = await doPrototipo(browser, rota, largura, altura);
+        await page.evaluate(() => document.fonts.ready);
+        // O rodapé fixo sai da frente (a t2281 compara-o); o indicador do Next também.
+        const estilo = await page.addStyleTag({ content: `[data-testid="assistente-rodape"]{visibility:hidden !important} ${ESCONDER}` });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        // O texto da zona, exato.
+        const texto = await textoDaZona(page);
+        if (texto !== proto.texto) falhas.push(`${rotulo} a ${largura}: o texto difere\n— real:\n${texto}\n— aprovado:\n${proto.texto}`);
+        const z = await zona(page, page.getByTestId("novo-coluna-form"));
+        const real = await rgba(await page.screenshot({ fullPage: true, animations: "disabled", clip: z, path: `${SAIDA}/${nome}` }));
+        // O rodapé volta (é ele que leva à parte seguinte).
+        await estilo.evaluate((e) => (e as Element).remove());
+        const aprov = await rgba(`${PASTA_CAPTURAS}/${nome}`, proto.zona);
+        if (real.largura !== aprov.largura || real.altura !== aprov.altura) {
+          falhas.push(`${rotulo} a ${largura}: zona ${real.largura}×${real.altura} × aprovada ${aprov.largura}×${aprov.altura}`);
+          return;
+        }
+        const d = diferencaDePixels(real.data, aprov.data, real.largura, real.altura, []);
+        test.info().annotations.push({ type: rotulo, description: `${largura} px: ${(d.fracao * 100).toFixed(3)}% (${d.diferentes} de ${d.comparados})` });
+        if (d.fracao > TOLERANCIA_FIDELIDADE) falhas.push(`${rotulo} a ${largura}: difere ${(d.fracao * 100).toFixed(3)}%`);
+      };
       for (const parte of PARTES) {
-        const aprovada = `${PASTA_CAPTURAS}/passo-05-${parte}-meio-${largura}.png`;
-        const proto = await doPrototipo(browser, parte, largura, altura);
-
         await naParteComodidades(page, parte);
         // Os dados do rascunho na tela (a ficha e o padrão mínimo chegam do servidor).
         if (parte === 1) await expect(page.getByTestId("v2-contador-q1-cama-0")).toBeVisible({ timeout: 20_000 });
         if (parte === 2) {
           await expect(page.locator('[data-testid="conforto-checklist"] input[type="checkbox"]').first()).toBeEnabled({ timeout: 20_000 });
           await expect(page.getByTestId("conforto-checklist")).toHaveAttribute("data-faltam", "7", { timeout: 20_000 });
+          await expect(page.getByTestId("declaracao-sem-cameras")).toHaveAttribute("aria-checked", "false");
         }
-        await page.evaluate(() => document.fonts.ready);
-        // O rodapé fixo sai da frente (a t2281 compara-o); o indicador do Next também.
-        const estilo = await page.addStyleTag({ content: `[data-testid="assistente-rodape"]{visibility:hidden !important} ${ESCONDER}` });
-        await page.evaluate(() => window.scrollTo(0, 0));
-
-        // O texto da zona, exato.
-        const texto = await textoDaZona(page);
-        if (texto !== proto.texto) falhas.push(`5.${parte} a ${largura}: o texto difere\n— real:\n${texto}\n— aprovado:\n${proto.texto}`);
-
-        const z = await zona(page, page.getByTestId("novo-coluna-form"));
-        const real = await rgba(await page.screenshot({ fullPage: true, animations: "disabled", clip: z, path: `${SAIDA}/passo-05-${parte}-${largura}.png` }));
-        // O rodapé volta (é ele que leva à parte seguinte).
-        await estilo.evaluate((e) => (e as Element).remove());
-        const aprov = await rgba(aprovada, proto.zona);
-        if (real.largura !== aprov.largura || real.altura !== aprov.altura) {
-          falhas.push(`5.${parte} a ${largura}: zona ${real.largura}×${real.altura} × aprovada ${aprov.largura}×${aprov.altura}`);
-          continue;
+        if (parte === 3) await expect(page.getByTestId("v2-grupo-dentro")).not.toHaveAttribute("open");
+        await comparar(`5.${parte}`, `passo-05-${parte}-meio-${largura}.png`, rotaDoPrototipo(5, "meio", parte));
+        if (parte === 1) {
+          // A escolha do tipo aberta no Quarto 2 (o da cama por pôr): nada acrescentado só por abrir.
+          await page.getByTestId("v2-adicionar-cama-2").click();
+          await expect(page.getByTestId("v2-escolha-cama-2")).toBeVisible();
+          await expect(page.getByTestId("v2-quarto-2").locator('[data-testid^="v2-contador-"]')).toHaveCount(0);
+          await comparar("5.1 escolha", `passo-05-1-escolha-meio-${largura}.png`, `${rotaDoPrototipo(5, "meio", 1)}&escolha=1`);
+          await page.getByTestId("v2-cancelar-escolha-2").click();
+          await expect(page.getByTestId("v2-escolha-cama-2")).toHaveCount(0);
         }
-        const d = diferencaDePixels(real.data, aprov.data, real.largura, real.altura, []);
-        test.info().annotations.push({ type: `5.${parte}`, description: `${largura} px: ${(d.fracao * 100).toFixed(3)}% (${d.diferentes} de ${d.comparados})` });
-        if (d.fracao > TOLERANCIA_FIDELIDADE) falhas.push(`5.${parte} a ${largura}: difere ${(d.fracao * 100).toFixed(3)}%`);
       }
       await ctx.close();
       expect(falhas, "o conteúdo do Passo 5 real dentro de 0,5% das capturas aprovadas").toEqual([]);
     });
   }
+
+  test("o tipo da cama (coordenador, 06/12): abrir a escolha não grava nada; o tipo gravado é sempre o escolhido", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+    const page = await entrarNaPagina(await ctx.newPage(), dono.email, senha);
+    await page.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
+    await noPasso(page, "comodidades", 30_000);
+    await expect(page.getByTestId("v2-contador-q1-cama-0")).toBeVisible({ timeout: 20_000 });
+    const camasGravadas = async () => {
+      const { data, error } = await adm().from("properties").select("draft_data").eq("id", ids.rascunho).single();
+      if (error) throw error;
+      const f = (data!.draft_data as { fichaDentro?: { quartos: { camas: unknown[] }[] } }).fichaDentro;
+      return f?.quartos.map((q) => q.camas) ?? null;
+    };
+    // Abrir a escolha e não escolher: nada na tela, nada gravado.
+    const antes = await camasGravadas();
+    await page.getByTestId("v2-adicionar-cama-2").click();
+    await expect(page.getByTestId("v2-tipo-cama-2-casal").locator("input")).not.toBeChecked();
+    await page.waitForTimeout(3_000);
+    expect(await camasGravadas(), "abrir a escolha não grava cama").toEqual(antes);
+    await expect(page.getByTestId("v2-quarto-2").locator('[data-testid^="v2-contador-"]')).toHaveCount(0);
+    // Escolher "king": a cama é a king, na tela e no rascunho gravado.
+    await page.getByTestId("v2-tipo-cama-2-king").click();
+    await expect(page.getByTestId("v2-contador-q2-cama-0")).toContainText("Cama de king");
+    await expect.poll(camasGravadas, { timeout: 20_000, message: "o tipo gravado é o escolhido" }).toEqual([[{ tipo: "casal", qtd: 1 }], [{ tipo: "king", qtd: 1 }]]);
+    // Trocar o tipo na própria linha: a casal do Quarto 1 vira queen.
+    await page.getByTestId("v2-trocar-tipo-q1-cama-0").click();
+    await expect(page.getByTestId("v2-tipo-cama-1-casal").locator("input")).toBeChecked();
+    await page.getByTestId("v2-tipo-cama-1-queen").click();
+    await expect.poll(camasGravadas, { timeout: 20_000, message: "a troca grava o tipo escolhido" }).toEqual([[{ tipo: "queen", qtd: 1 }], [{ tipo: "king", qtd: 1 }]]);
+    await ctx.close();
+  });
 });
