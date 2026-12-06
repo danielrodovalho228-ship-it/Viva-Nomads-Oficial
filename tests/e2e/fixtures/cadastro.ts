@@ -316,3 +316,17 @@ export async function abrirGrupoDisponibilidade(page: Page, id: "ate" | "prazo" 
   if ((await g.getAttribute("open")) === null) await g.locator(":scope > summary").click();
   await expect(g).toHaveAttribute("open", "");
 }
+
+/*
+  MUDANÇA DECLARADA (E1328, etapa D — Passo 6 do protótipo aprovado): o passo é a RegrasVista (os interruptores "Aceita
+  pets", "Aceita crianças", "Permite fumar" e "Permite festas", role="switch", e "Como se entra no imóvel?"); o "Mobiliado"
+  mora no Passo 5. Os opcionais do real moram em grupos fechados depois do conteúdo (W-1): as condições dos pets (só com
+  pets ligado), a convivência (silêncio, visitas, outras regras) e o recado para quem pede (mensagem e o que considerar).
+*/
+/** Abre um grupo fechado do Passo 6 ("pets", "convivencia", "pedido"), se ainda não estiver aberto, e devolve-o. */
+export async function abrirGrupoRegras(page: Page, id: "pets" | "convivencia" | "pedido") {
+  const g = page.getByTestId(`v2-grupo-${id}`);
+  if ((await g.getAttribute("open")) === null) await g.locator(":scope > summary").click();
+  await expect(g).toHaveAttribute("open", "");
+  return g;
+}

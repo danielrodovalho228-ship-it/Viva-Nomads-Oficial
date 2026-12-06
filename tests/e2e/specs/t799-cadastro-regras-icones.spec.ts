@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
+import { abrirGrupoRegras } from "../fixtures/cadastro";
 
 /*
   T799 — conformidade do cadastro (Passo 6, mockup 06, 01/11, Pista A): cada regra da casa tem ícone — os cartões
@@ -29,11 +30,11 @@ test.describe("T799 — Passo 6 com ícone em cada regra", () => {
   for (const largura of [390, 1280] as const) {
     test(`T799 — Passo 6 com ícone em cada regra (${largura} px)`, async ({ browser }) => {
       const page = await abrirPasso(browser, { email: dono.email, senha }, ids.rascunho!, "regras", largura);
-      const grade = page.getByTestId("etapa-regras-casa");
+      const grade = page.getByTestId("v2-regras");
       await expect(grade).toBeVisible({ timeout: 20_000 });
-      const cartoes = grade.locator("[data-cartao-assistente]");
-      expect(await cartoes.count()).toBeGreaterThanOrEqual(4);
-      for (const c of await cartoes.all()) await expect(c.locator("svg").first()).toBeVisible();
+      await expect(grade.locator('[data-testid^="v2-regra-"]')).toHaveCount(4);
+      await expect(grade.locator('[data-testid^="v2-regra-"] svg')).toHaveCount(0);
+      await abrirGrupoRegras(page, "convivencia");
       const blocos = page.getByTestId("regras-casa").locator("[data-ligado]");
       expect(await blocos.count()).toBeGreaterThan(0);
       for (const b of await blocos.all()) {

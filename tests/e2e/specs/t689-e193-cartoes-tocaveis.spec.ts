@@ -1,4 +1,4 @@
-import { abrirGrupoComodidades } from "../fixtures/cadastro";
+import { abrirGrupoComodidades, abrirGrupoRegras } from "../fixtures/cadastro";
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
@@ -29,6 +29,9 @@ async function abrir(p: Page, etapa: string) {
   // listas de verificar aprovadas do protótipo (fora desta regra); os cartões do Passo 5 são os dos blocos opcionais,
   // agora em grupos fechados da 5.3 (o nível e a acessibilidade), abertos aqui para a conta.
   if (etapa === "comodidades") for (const g of ["nivel", "acessibilidade"] as const) await abrirGrupoComodidades(p, g);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 6 do protótipo aprovado): os sim/não e a entrada são o bloco aprovado
+  // (interruptores e linhas de rádio, prendidos pela t2302); os cartões do Passo 6 são os dos opcionais, em grupos fechados.
+  if (etapa === "regras") for (const g of ["convivencia", "pedido"] as const) await abrirGrupoRegras(p, g);
 }
 
 /** Liga os blocos opcionais um de cada vez (abrir um pode remontar os outros), como a t680. */
@@ -107,13 +110,14 @@ test.describe("T689 — E193: cartões grandes tocáveis nos Passos 5 e 6 (marca
     await considerar.click();
     await expect(considerar).toHaveAttribute("aria-checked", antes ?? "false");
 
-    const entradas = p.locator('[data-testid^="tipo-entrada-"][role=radio]');
+    // A entrada é escolha única do desenho aprovado (linhas de rádio): só a última tocada fica marcada.
+    const entradas = p.getByTestId("v2-regras").getByRole("radio");
     expect(await entradas.count(), "opções do tipo de entrada").toBeGreaterThan(1);
     for (const i of [0, 1]) {
       await entradas.nth(i).scrollIntoViewIfNeeded();
-      await entradas.nth(i).click();
-      await expect(entradas.nth(i)).toHaveAttribute("aria-checked", "true");
-      await expect(p.locator('[data-testid^="tipo-entrada-"][role=radio][aria-checked="true"]')).toHaveCount(1);
+      await entradas.nth(i).check();
+      await expect(entradas.nth(i)).toBeChecked();
+      await expect(p.getByTestId("v2-regras").getByRole("radio", { checked: true })).toHaveCount(1);
     }
     await p.context().close();
   });
