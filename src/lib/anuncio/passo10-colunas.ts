@@ -11,8 +11,6 @@ import { IDENTIDADE_OPCIONAL } from "../identidade/situacao.ts";
 import type { ItemProntidao } from "./prontidao.ts";
 import type { DeclaracoesPasso10 } from "./requisitos-passo10.ts";
 import { TEXTO_HABITAVEL, TEXTO_IPTU } from "./requisitos-passo10.ts";
-import { ROTULO_MENSAL, ROTULO_TOTAL_MES, estadiaDoImovel, precoDoImovel, rotuloEstadiaMinima } from "../precos.ts";
-import { mesesDoCartao } from "../cartao-preco.ts";
 import { caucaoDoPrimeiroBloco, rotuloCaucaoDoPrimeiroBloco } from "../reserva-imovel.ts";
 import type { Property } from "../types.ts";
 
@@ -149,29 +147,6 @@ export function motivoPublicarTravado(p: { faltamNaLista: number; aceitouIa: boo
   // E271: N conta a lista de conferência (Passos 1 a 9) e as seções do Passo 10, cada pendência uma vez.
   const lista = n === 1 ? "Falta 1 item antes de publicar" : `Faltam ${n} itens antes de publicar`;
   return fora.length ? `${lista} e ${fora.join(" e ")}` : lista;
-}
-
-export interface LinhaPrecoPrevia {
-  rotulo: string;
-  valor: number | null;
-  /** Só na estadia mínima: a conta aberta ("2 × R$ 3.400 = R$ 6.800"). */
-  conta?: string | null;
-}
-
-/**
-  Os três preços da prévia: Mensal · Total por mês (com contas) · Estadia mínima (N meses). O anúncio ainda não tem
-  contrato (E251 d): o total do período é o da estadia mínima, com a mesma conta do "Total do contrato" (PROP-2).
-*/
-export function precosDaPrevia(property: Property): LinhaPrecoPrevia[] {
-  const meses = mesesDoCartao(undefined, property.minPeriodDays);
-  const p = precoDoImovel(property, meses);
-  // E254-A: o total do período e a conta pela mesma função do cartão de Meus anúncios e da página pública.
-  const estadia = estadiaDoImovel(property, meses);
-  return [
-    { rotulo: ROTULO_MENSAL, valor: p.mensal },
-    { rotulo: ROTULO_TOTAL_MES, valor: p.totalPorMes },
-    { rotulo: rotuloEstadiaMinima(meses), valor: estadia?.total ?? null, conta: estadia?.conta ?? null },
-  ];
 }
 
 /** E1050/E1054: a linha da caução no cadastro — o valor e o rótulo que a página do imóvel vai mostrar. */

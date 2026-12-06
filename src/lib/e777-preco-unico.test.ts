@@ -22,7 +22,8 @@ test("nenhum outro arquivo escreve 'em N meses' à mão: todos usam resumoEmMese
 });
 
 test("cartão, barra fixa, reserva e cartão lateral importam resumoEmMeses", () => {
-  for (const f of ["lib/cartao-estadia.ts", "lib/barra-fixa-imovel.ts", "lib/reserva-imovel.ts", "components/property/price-card.tsx"]) {
+  // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o cartão lateral saiu da lista — sem datas, escreve o "Total por N meses" de totalDaPagina (i3-regra-final R1).
+  for (const f of ["lib/cartao-estadia.ts", "lib/barra-fixa-imovel.ts", "lib/reserva-imovel.ts"]) {
     assert.match(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), /resumoEmMeses/, f);
   }
 });
@@ -30,8 +31,11 @@ test("cartão, barra fixa, reserva e cartão lateral importam resumoEmMeses", ()
 // E756 (reprovado ao vivo em 11/11/2026, devolvido à Pista B; vigia 12/11: regra única de composição em todas as superfícies): com 1 mês o cartão lateral dizia o total do MÊS ("resumoEmMeses(preco.total, 1)"), sem as limpezas que a conta logo abaixo
 // somava. Agora o total de 1 mês também vem de estadiaDoImovel (a mesma função do cartão da busca e da prévia do dono).
 test("E744/E756: o cartão lateral da página do imóvel diz o total de 1 mês pela regra única (igual ao cartão da busca)", () => {
-  const src = readFileSync(new URL("../components/property/price-card.tsx", import.meta.url), "utf8");
-  assert.match(src, /estadiaDoImovel\(property, Math\.max\(1, meses\)\)/);
-  assert.match(src, /resumoEmMeses\(estadia\.total, estadia\.meses\)/);
+  // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): o topo da caixa saiu para o componente único CaixaDoTotal (página e prévia);
+  // o total escrito é o de totalDaPagina (igual ao cartão da busca), também com 1 mês e com datas.
+  const src = readFileSync(new URL("../components/property/caixa-do-total.tsx", import.meta.url), "utf8");
+  assert.match(src, /totalDaPagina\(property, meses, dias\)/);
+  // Asserção alterada (4420 delta 3, t1603): o "·" saiu do texto do total (fica num span aria-hidden à parte). Antes: /· \{total\.texto\}/.
+  assert.match(src, /<span data-testid="cartao-lateral-estadia">\{total\.texto\}<\/span>/);
   assert.doesNotMatch(src, /resumoEmMeses\(preco\.total, 1\)/);
 });
