@@ -59,6 +59,11 @@ export function EtapaEncontramos(p: {
   comodidadesSugeridas: string[];
   /** Detecção-A: comodidades achadas nas fotos e ainda não confirmadas — tracejadas, com "Confirme". */
   comodidadesDetectadas?: string[];
+  /**
+   * E1328 (etapa D, regra W-1): no Passo 5 os grupos de comodidades são os extras do protótipo (5.3), a internet e a
+   * privacidade moram na 5.2 (ObrigatoriosVista); daqui sai só "o que há perto", num grupo fechado da 5.3.
+   */
+  soPerto?: boolean;
   internetMbps: string;
   setInternetMbps: (v: string) => void;
   /** E102-B: "Não tem internet" — o campo de velocidade não é pedido. */
@@ -258,6 +263,23 @@ export function EtapaEncontramos(p: {
   // E111-A: os grupos e itens que o tipo do imóvel mostra (o marcado que o tipo não mostra fica salvo, só não aparece).
   const grupos = comodidadesDoTipo(p.propertyType);
   const sugeridas = p.comodidadesSugeridas.filter((k) => comodidadeValeParaTipo(k, p.propertyType));
+  const perto = (
+    <ProximidadesAutomaticas
+      itens={p.proxOsm}
+      alvo={p.proxAlvo ?? null}
+      carregando={p.proxCarregando}
+      buscou={p.proxBuscou}
+      fonte={p.proxFonte ?? null}
+      onTentarDeNovo={p.tentarPerto}
+      medir={p.medirLugar}
+      reportar={p.reportarLugar}
+      desmarcados={p.proxDesmarcados}
+      onAlternar={(k) => p.setProxDesmarcados((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]))}
+      manuais={p.manualProximities}
+      onManuais={p.setManualProximities}
+    />
+  );
+  if (p.soPerto) return <div data-testid="etapa-encontramos" data-tipo-imovel={p.propertyType || undefined}>{perto}</div>;
   return (
     <div className="space-y-4" data-testid="etapa-encontramos" data-tipo-imovel={p.propertyType || undefined}>
       {aviso}
@@ -291,20 +313,7 @@ export function EtapaEncontramos(p: {
         <PrivacidadeCampos valor={p.privacidade} onChange={p.setPrivacidade} obrigatorio={!p.editando} />
       </section>
 
-      <ProximidadesAutomaticas
-        itens={p.proxOsm}
-        alvo={p.proxAlvo ?? null}
-        carregando={p.proxCarregando}
-        buscou={p.proxBuscou}
-        fonte={p.proxFonte ?? null}
-        onTentarDeNovo={p.tentarPerto}
-        medir={p.medirLugar}
-        reportar={p.reportarLugar}
-        desmarcados={p.proxDesmarcados}
-        onAlternar={(k) => p.setProxDesmarcados((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]))}
-        manuais={p.manualProximities}
-        onManuais={p.setManualProximities}
-      />
+      {perto}
 
     </div>
   );

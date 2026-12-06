@@ -27,7 +27,7 @@ Revise e publique
 
 Não foi possível publicar agora. Tente de novo em instantes.
 
-Faltam 9 itens para publicar
+Faltam 12 itens para publicar
 
 2. Fotos
 
@@ -38,6 +38,9 @@ Resolver
 
 Camas de 1 quarto
 Confirmar 7 itens do padrão mínimo
+Velocidade da internet
+Declaração de privacidade (sem câmeras dentro do imóvel)
+O que tem dentro
 Resolver
 
 6. Regras
@@ -77,7 +80,7 @@ O IPTU do imóvel está em dia.
 Água, luz e gás estão ligados e em meu nome ou do condomínio.
 A convenção do condomínio permite locação de 30 a 180 dias.
 
-Resolva os 9 itens acima para publicar.
+Resolva os 12 itens acima para publicar.
 
 Ver prévia
 Voltar

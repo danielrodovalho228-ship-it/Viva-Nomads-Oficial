@@ -1,6 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Browser, type Page, type Route } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { abrirGrupoComodidades } from "../fixtures/cadastro";
 
 /*
   T477 — Passo 5 (Comodidades), levantamento do Daniel de 25/10: E141, E143, E144, E145, E146 e o subtítulo da internet
@@ -27,7 +28,8 @@ async function abrir(browser: Browser, w: number, responder?: (r: Route) => Prom
   const p = await entrar(browser, dono.email, senha);
   await p.setViewportSize({ width: w, height: w === 1280 ? 900 : 844 });
   if (responder) await p.route("**/api/proximidades", responder);
-  await p.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
+  // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): o nível é um grupo fechado da 5.3; o link do nível (#nivel-cadastro, destinoNivel) abre-o.
+  await p.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=comodidades#nivel-cadastro`, { waitUntil: "domcontentloaded" });
   await expect(p.getByTestId("nivel-cadastro-agora")).toBeVisible({ timeout: 30_000 });
   return p;
 }
@@ -78,16 +80,21 @@ test.describe("T477 — Passo 5: comodidades, nível opcional, por perto", () =>
       const internet = p.getByTestId("nivel-cadastro-item-internet_medida_quarto");
       if (await internet.count()) await expect(internet).not.toContainText("Medição válida no quarto principal");
 
-      // 5. E146 — duas linhas; o contador bate com os essenciais marcados.
-      const essenciais = p.getByTestId("trabalho-essenciais");
-      const marcados = await essenciais.locator('button[aria-pressed="true"]').count();
-      expect(marcados).toBe(3);
-      await expect(p.getByTestId("trabalho-contador")).toHaveText(`${marcados} de 4 itens essenciais`);
-      await expect(p.getByTestId("trabalho-opcionais").locator('button[aria-pressed="true"]')).toHaveCount(2);
-      await p.getByTestId("pronto-trabalhar").scrollIntoViewIfNeeded();
+      // 5. E146 — MUDANÇA DECLARADA (E1328, etapa D — Passo 5 do protótipo, E1325): o bloco "Pronto para trabalhar de
+      // casa" (essenciais/opcionais e "N de 4 itens essenciais") saiu; os itens são a categoria "Trabalho" dos extras
+      // (5.3), com o contador "N escolhido(s)". A trava passa a ser esse contador contra as caixas marcadas.
+      const trabalho = p.getByTestId("v2-extras-trabalho");
+      await trabalho.locator(":scope > summary").click();
+      await expect(p.getByTestId("v2-extra-home_office").getByRole("checkbox")).toBeChecked({ timeout: 20_000 });
+      const marcados = await trabalho.locator('input[type="checkbox"]:checked').count();
+      expect(marcados).toBeGreaterThanOrEqual(3);
+      await expect(trabalho.locator(":scope > summary")).toHaveText(new RegExp(`^Trabalho\\s*${marcados} escolhidos$`));
+      await trabalho.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t477-trabalho-${w}.png` });
 
       // 4. E145 — a lista vazia guardada buscou de novo ao entrar; "não respondeu" ≠ "não há lugares".
+      // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): o que há perto é um grupo fechado da 5.3.
+      await abrirGrupoComodidades(p, "perto");
       const perto = p.getByTestId("proximidades-osm");
       await expect(perto).toHaveAttribute("data-estado", "indisponivel", { timeout: 30_000 });
       expect(chamadas).toBeGreaterThanOrEqual(1);

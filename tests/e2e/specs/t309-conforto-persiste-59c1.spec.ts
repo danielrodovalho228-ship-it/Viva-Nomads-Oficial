@@ -1,7 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { confirmarPadraoMinimo, naParteComodidades, noPasso } from "../fixtures/cadastro";
 import { VERSAO_CONFORTO } from "../../../src/config/conforto-minimo";
 
 /*
@@ -98,9 +98,10 @@ test.describe("T309 — 59-C1: o padrão mínimo persiste no editor", () => {
     const page = await entrar(browser, dono.email, senha);
     await page.setViewportSize({ width: 390, height: 844 });
     await abrir(page, "comodidades");
-    const todos = page.getByTestId("conforto-marcar-todos");
-    await expect(todos).toBeEnabled({ timeout: 30_000 });
-    await todos.click();
+    // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o padrão mínimo é a parte 2 e o "Confirmo
+    // todos" saiu com o protótipo: marca os 12, e cada marca grava sozinha (59-C1).
+    await noPasso(page, "comodidades", 30_000);
+    await confirmarPadraoMinimo(page);
     const salvamento = page.getByTestId("conforto-salvamento");
     await expect(salvamento).toHaveAttribute("data-estado", "salvo", { timeout: 20_000 });
     await expect(salvamento).toHaveText("Confirmação salva");
@@ -109,8 +110,9 @@ test.describe("T309 — 59-C1: o padrão mínimo persiste no editor", () => {
 
     // Recarregar: o checklist volta do servidor com os 12.
     await page.reload({ waitUntil: "domcontentloaded" });
+    await noPasso(page, "comodidades", 30_000);
+    await naParteComodidades(page, 2);
     await expect(page.getByTestId("conforto-checklist")).toHaveAttribute("data-faltam", "0", { timeout: 30_000 });
-    await expect(page.getByTestId("conforto-faltam")).toHaveText("Todos os itens confirmados.");
 
     // Sair do assistente logo depois de recarregar (antes, "Salvar como rascunho": o caminho que desmarcou tudo em
     // produção). CADASTRO-MOLDURA: não existe mais botão de salvar — o rascunho salva sozinho e o "Sair" do topo volta a

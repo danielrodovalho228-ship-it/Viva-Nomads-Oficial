@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { confirmarPadraoMinimo, noPasso } from "../fixtures/cadastro";
 import { abrirPasso, emDiasBR, isoParaBR } from "../fixtures/rascunho-cadastro";
 import { CHAVES_CONFORTO, VERSAO_CONFORTO } from "../../../src/config/conforto-minimo";
 
@@ -171,10 +171,10 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
 
       // "Resolver" da linha pendente leva ao padrão mínimo; "Confirmo todos" grava sozinho.
       await p.getByTestId("conferencia-resolver-comodidades").click();
-      await expect(p.getByTestId("conforto-checklist")).toBeVisible({ timeout: 20_000 });
-      const todos = p.getByTestId("conforto-marcar-todos");
-      await expect(todos).toBeEnabled({ timeout: 20_000 });
-      await todos.click();
+      // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o "Resolver" abre o padrão mínimo (5.2)
+      // e os 12 itens marcam-se um a um (o "Confirmo todos" saiu com o protótipo); cada marca grava sozinha.
+      await expect(p.getByTestId("v2-sobretitulo")).toHaveText("Comodidades · 2 de 3", { timeout: 20_000 });
+      await confirmarPadraoMinimo(p);
       await expect(p.getByTestId("conforto-salvamento")).toHaveAttribute("data-estado", "salvo", { timeout: 20_000 });
       await expect.poll(() => confirmadosNoBanco(id), { timeout: 20_000 }).toBe(CHAVES_CONFORTO.length);
 

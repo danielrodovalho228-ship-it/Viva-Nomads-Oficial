@@ -1,7 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { noPasso, naParteComodidades } from "../fixtures/cadastro";
 
 /*
   T456 — E111-A: comodidades conforme o tipo do imóvel. Só no laboratório (conta e rascunhos novos).
@@ -28,13 +28,23 @@ async function gravarTipo(id: string, tipo: string, amenityKeys: Record<string, 
   if (error) throw error;
 }
 
+// MUDANÇA DECLARADA (E1328, etapa D — Passo 5 do protótipo, E1325): as comodidades do tipo (E111-A) são os extras da 5.3,
+// por categoria e fechadas, com o rótulo da categoria (o bloco "Pronto para trabalhar de casa" saiu: os itens de trabalho
+// são a categoria Trabalho, sem os do prédio na chácara); cada item é uma caixa de verificar (v2-extra-<chave>).
 async function abrirComodidades(page: Page, id: string) {
   await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
   await noPasso(page, "comodidades", 30_000);
-  return page.getByTestId("etapa-encontramos");
+  await naParteComodidades(page, 3);
+  return page.getByTestId("v2-conteudo");
 }
-const titulo = (etapa: ReturnType<Page["getByTestId"]>, grupo: string) => etapa.locator(`[data-grupo="${grupo}"] > p`).first();
-const botao = (etapa: ReturnType<Page["getByTestId"]>, chave: string) => etapa.locator(`[data-comodidade="${chave}"]`);
+const titulo = (etapa: ReturnType<Page["getByTestId"]>, grupo: string) => etapa.getByTestId(`v2-extras-${grupo}`).locator(":scope > summary > span");
+const grupoDe = (etapa: ReturnType<Page["getByTestId"]>, grupo: string) => etapa.getByTestId(`v2-extras-${grupo}`);
+// A caixa pelo DOM: com a categoria fechada, a caixa está escondida e getByRole não a vê.
+const botao = (etapa: ReturnType<Page["getByTestId"]>, chave: string) => etapa.getByTestId(`v2-extra-${chave}`).locator('input[type="checkbox"]');
+async function abrirGrupo(etapa: ReturnType<Page["getByTestId"]>, grupo: string) {
+  const g = grupoDe(etapa, grupo);
+  if ((await g.getAttribute("open")) === null) await g.locator(":scope > summary").click();
+}
 
 test.describe("T456 — E111-A: comodidades conforme o tipo do imóvel", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (cria conta e rascunhos).");
@@ -57,28 +67,32 @@ test.describe("T456 — E111-A: comodidades conforme o tipo do imóvel", () => {
       await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
 
       let etapa = await abrirComodidades(page, rascunhos.apartamento);
-      await expect(titulo(etapa, "trabalho")).toHaveText("No prédio");
-      await expect(titulo(etapa, "edificio")).toHaveText("Prédio / condomínio");
+      await expect(titulo(etapa, "trabalho")).toHaveText("Trabalho");
+      await expect(titulo(etapa, "edificio")).toHaveText(/^Prédio \/ condomínio/);
       for (const k of SO_PREDIO) await expect(botao(etapa, k), k).toHaveCount(1);
-      await expect(botao(etapa, "elevador")).toHaveAttribute("aria-pressed", "true");
-      await etapa.locator('[data-grupo="edificio"]').scrollIntoViewIfNeeded();
+      await abrirGrupo(etapa, "edificio");
+      await expect(botao(etapa, "elevador")).toBeChecked();
+      await grupoDe(etapa, "edificio").scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SAIDA}/t456-apartamento-${w}.png` });
 
       etapa = await abrirComodidades(page, rascunhos.casa_condominio);
-      await expect(titulo(etapa, "trabalho")).toHaveText("No condomínio");
-      await expect(titulo(etapa, "edificio")).toHaveText("Condomínio");
+      await expect(titulo(etapa, "trabalho")).toHaveText("Trabalho");
+      await expect(titulo(etapa, "edificio")).toHaveText(/^Condomínio/);
       await expect(botao(etapa, "elevador")).toHaveCount(0);
       await expect(botao(etapa, "academia")).toHaveCount(1);
-      await etapa.locator('[data-grupo="edificio"]').scrollIntoViewIfNeeded();
+      await abrirGrupo(etapa, "edificio");
+      await grupoDe(etapa, "edificio").scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SAIDA}/t456-casa-condominio-${w}.png` });
 
       etapa = await abrirComodidades(page, rascunhos.chacara);
-      await expect(etapa.locator('[data-grupo="trabalho"]')).toHaveCount(0);
-      await expect(titulo(etapa, "edificio")).toHaveText("Área externa e garagem");
+      // Na chácara, a categoria Trabalho fica só com o que vale dentro do imóvel (sem sala de reunião, coworking, cabine).
+      await expect(grupoDe(etapa, "trabalho").locator('input[type="checkbox"]')).toHaveCount(7);
+      await expect(titulo(etapa, "edificio")).toHaveText(/^Área externa e garagem/);
       for (const k of SO_PREDIO) await expect(botao(etapa, k), k).toHaveCount(0);
-      await expect(etapa.locator('[data-grupo="edificio"] [data-comodidade]')).toHaveCount(3);
-      await expect(botao(etapa, "piscina")).toHaveAttribute("aria-pressed", "true");
-      await etapa.locator('[data-grupo="edificio"]').scrollIntoViewIfNeeded();
+      await expect(grupoDe(etapa, "edificio").locator('input[type="checkbox"]')).toHaveCount(3);
+      await abrirGrupo(etapa, "edificio");
+      await expect(botao(etapa, "piscina")).toBeChecked();
+      await grupoDe(etapa, "edificio").scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SAIDA}/t456-chacara-${w}.png` });
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       await page.context().close();
@@ -91,8 +105,9 @@ test.describe("T456 — E111-A: comodidades conforme o tipo do imóvel", () => {
     const etapa = await abrirComodidades(page, id);
     await expect(botao(etapa, "elevador")).toHaveCount(0);
     // Mexe numa comodidade visível: o rascunho salva sozinho, com o elevador escondido junto.
+    await abrirGrupo(etapa, "edificio");
     await botao(etapa, "churrasqueira").click();
-    await expect(botao(etapa, "churrasqueira")).toHaveAttribute("aria-pressed", "true");
+    await expect(botao(etapa, "churrasqueira")).toBeChecked();
     await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 30_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
     await expect
       .poll(async () => {
@@ -105,8 +120,8 @@ test.describe("T456 — E111-A: comodidades conforme o tipo do imóvel", () => {
     const salvo = data!.draft_data as Record<string, unknown>;
     await adm().from("properties").update({ property_type: "apartamento", draft_data: { ...salvo, propertyType: "apartamento" } }).eq("id", id);
     const deNovo = await abrirComodidades(page, id);
-    await expect(botao(deNovo, "elevador")).toHaveAttribute("aria-pressed", "true");
-    await expect(botao(deNovo, "churrasqueira")).toHaveAttribute("aria-pressed", "true");
+    await expect(botao(deNovo, "elevador")).toBeChecked();
+    await expect(botao(deNovo, "churrasqueira")).toBeChecked();
     await page.context().close();
   });
 

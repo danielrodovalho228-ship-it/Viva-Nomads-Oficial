@@ -33,6 +33,7 @@ Quarto 1
 Cama de casal
 
 1
+Trocar tipo
 Adicionar outra cama
 
 Quarto 2
@@ -40,6 +41,7 @@ Quarto 2
 Cama de solteiro
 
 2
+Trocar tipo
 Adicionar outra cama
 
 Para publicar, falta:

@@ -54,10 +54,47 @@ Acesso a máquina de lavar
 Máquina de lavar no imóvel, ou no prédio/condomínio com uso incluído.
 Apoio junto à cama
 Junto a cada cama: mesa de cabeceira ou apoio, luz de leitura e tomada ao alcance.
+Velocidade da internet*
+(obrigatório para publicar)
+Mbps
+
+Privacidade e acesso*
+(obrigatório para publicar)
+
+Não há câmeras, babás eletrônicas, microfones ou qualquer dispositivo que grave imagem ou som dentro do imóvel.
+Declaração obrigatória para publicar.
+Há câmeras externas ou em áreas comuns
+Diga onde ficam; o morador vê antes de pedir.
+O que tem dentro
+
+Ar-condicionado por quarto, roupa de cama e banho e cozinha. É o que o morador confere ao entrar.
+
+Quarto 1
+
+Tem ar-condicionado neste quarto?
+
+Sim
+Não
+
+Roupa de cama e banho inclusa?
+
+Sim
+Não
+
+Cozinha equipada?
+
+Sim
+Não
+Pratos e talheres (opcional)
+
+Campos com * são obrigatórios para publicar.
 
 Para publicar, falta:
 
 Confirmar 12 itens do padrão mínimo
+Velocidade da internet
+Declaração de privacidade (sem câmeras dentro do imóvel)
+O que tem dentro
 Ver prévia
 Voltar
 Continuar

@@ -18,7 +18,13 @@ test("E608: a marca é visível e acessível; a legenda diz o que ela quer dizer
   assert.match(m, /\(obrigatório para publicar\)/);
   assert.match(m, /LEGENDA_OBRIGATORIO = "Campos com \* são obrigatórios para publicar\."/);
   const pagina = ler(D + "page.tsx");
-  assert.match(pagina, /step >= ETAPA\.fotos && step <= ETAPA\.comodidades && <LegendaObrigatorio \/>/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325, e regra W-1): a legenda vale nos Passos 2 a 4 sob o
+  // título; no Passo 5 o cabeçalho é o do protótipo, e a legenda vai junto da internet e da privacidade (5.2), na vista
+  // partilhada com o protótipo (ObrigatoriosVista).
+  assert.match(pagina, /step >= ETAPA\.fotos && step < ETAPA\.comodidades && <LegendaObrigatorio \/>/);
+  assert.match(pagina, /parteComodidades === 2 && \([\s\S]{0,3000}<ObrigatoriosVista/);
+  // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): a ficha entra entre a privacidade e a legenda (os três obrigatórios da 5.2, abertos).
+  assert.match(ler("src/components/cadastro-v2/etapa-comodidades.tsx"), /<PrivacidadeCampos valor=\{p\.privacidade\} onChange=\{p\.aoPrivacidade\} obrigatorio \/>\s*<\/div>\s*<div [^>]*data-testid="v2-ficha">\s*<FichaDentroCampos[^>]*\/>\s*<\/div>\s*<LegendaObrigatorio \/>/);
 });
 
 test("E608: Passo 2 — as 8 fotos", () => {
@@ -44,5 +50,8 @@ test("E608: Passo 5 — internet, câmeras e padrão mínimo; a internet deixa d
   const b = ler("src/components/anuncio/blocos-cadastro.tsx");
   assert.doesNotMatch(b, /Velocidade da internet informada \(opcional\)/);
   assert.match(b, /mbpsObrigatorio \? <MarcaObrigatorio \/> : <span className="text-muted"> \(opcional\)<\/span>/);
-  assert.match(ler(D + "page.tsx"), /<ChecklistConforto\s+obrigatorio=\{!editingId\}/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): o padrão mínimo diz que é exigido com a frase do
+  // coordenador ("Estes itens são exigidos para publicar."), na vista do protótipo — sem asterisco.
+  assert.match(ler(D + "page.tsx"), /<PadraoMinimoVista\b/);
+  assert.match(ler("src/components/cadastro-v2/etapa-comodidades.tsx"), /<p className="text-sm text-ink">\{COMODIDADES\.exigidos\}<\/p>/);
 });

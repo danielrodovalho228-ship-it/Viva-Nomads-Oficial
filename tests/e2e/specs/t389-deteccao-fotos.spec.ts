@@ -31,7 +31,8 @@ async function largura(page: Page, w: number) {
 async function ligarNoLaboratorio(page: Page) {
   await page.context().addCookies([{ name: "vn_lab_deteccao", value: "1", url: new URL(page.url()).origin }]);
 }
-const passo = (page: Page) => page.goto(`/dashboard/imoveis/novo?draft=${ids.imovel}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
+// MUDANÇA DECLARADA (E1328, etapa D — regra W-1): o nível é um grupo fechado da 5.3; o link do nível (#nivel-cadastro, destinoNivel) abre-o.
+const passo = (page: Page) => page.goto(`/dashboard/imoveis/novo?draft=${ids.imovel}&etapa=comodidades#nivel-cadastro`, { waitUntil: "domcontentloaded" });
 async function analises() {
   const { data } = await adm().from("deteccao_fotos_analises").select("caminho, pessoa, valida, analisada_em").eq("property_id", ids.imovel!).order("caminho");
   return data ?? [];

@@ -41,9 +41,13 @@ const TELAS: Tela[] = [
     conta: "DONO",
     papel: "proprietário",
     nome: "Passo 5 com a estrutura de acessibilidade ligada (E225-A)",
-    rota: () => `/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=comodidades`,
-    marca: "estrutura-acessibilidade",
+    // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): a acessibilidade é um grupo fechado da 5.3; o link do nível abre a
+    // 5.3 (o grupo da acessibilidade à vista), e a preparação abre o grupo.
+    rota: () => `/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=comodidades#nivel-cadastro`,
+    marca: "v2-grupo-acessibilidade",
     preparar: async (p) => {
+      const grupo = p.getByTestId("v2-grupo-acessibilidade");
+      if ((await grupo.getAttribute("open")) === null) await grupo.locator(":scope > summary").click();
       const bloco = p.getByTestId("bloco-estrutura");
       await bloco.scrollIntoViewIfNeeded();
       if ((await bloco.getAttribute("data-ligado")) !== "sim") await p.getByTestId("bloco-estrutura-toggle").click();

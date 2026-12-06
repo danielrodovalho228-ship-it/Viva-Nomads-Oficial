@@ -2,7 +2,6 @@
 
 import { novoDoStatus, statusDepoisDoEnvio, type NovoEnvio } from "@/lib/documento/vigente";
 import { formDeRegras, type RegrasPetsForm } from "@/components/anuncio/pets-regras-campos";
-import { FichaDentroCampos } from "@/components/anuncio/ficha-dentro-campos";
 import { fichaCompleta, fichaVazia, normalizarFicha, type FichaDentro } from "@/lib/ficha-dentro/ficha-dentro";
 import { RegrasCasaCampos, formDeRegrasCasa, payloadDeRegrasCasa, type RegrasCasaForm } from "@/components/anuncio/regras-casa-campos";
 import { AVISO_TEXTO_MUDOU, aceiteParaRascunho, aceiteRestaurado, impressaoDoTexto } from "@/lib/anuncio/aceite-ia-rascunho";
@@ -37,7 +36,6 @@ import { ANCORA_VIDEO_ASSISTENTE, MIN_DESCRICAO, prontidaoAnuncio } from "@/lib/
 import { fatosDoRascunho } from "@/lib/anuncio/fatos-do-rascunho";
 import { ERRO_CAMPO_ENDERECO, TESTID_CAMPO_ENDERECO, type EnderecoDoc } from "@/lib/documento/endereco-documento";
 import { itensFaltantes } from "@/lib/conforto/regras";
-import { ChecklistConforto } from "@/components/conforto/checklist-conforto";
 import { NivelNoCadastro } from "@/components/niveis/nivel-cadastro";
 import { entradaNivelDoCadastro } from "@/lib/data/nivel-cadastro-actions";
 import type { ProvasDoRascunho } from "@/lib/anuncio/qualificacao-nivel";
@@ -47,7 +45,7 @@ import { CamposChacara, type ValorChacara } from "@/components/anuncio/campos-ch
 import { ehChacara, faltaChacara, normalizarChacara } from "@/lib/anuncio/chacara";
 import { temInternet, tipoInternetDoAnuncio } from "@/lib/anuncio/internet-imovel";
 import { TEMPO_MAX_SUGESTAO_MS, camposParaUsarSugestao, pedeSugestaoAoEntrar, textoDoModelo } from "@/lib/anuncio/texto-sugerido";
-import { VERSAO_CONFORTO } from "@/config/conforto-minimo";
+import { ITENS_CONFORTO, VERSAO_CONFORTO } from "@/config/conforto-minimo";
 import { useConfortoSalvo } from "@/components/conforto/use-conforto-salvo";
 import { confirmarConforto } from "@/lib/data/conforto-actions";
 import { COMODIDADES_DA_QUALIFICACAO, aplicarRespostas, estadoDoRascunho, type EstadoQualificacao, type Respostas } from "@/lib/anuncio/qualificacao-conforto";
@@ -68,7 +66,7 @@ import { confirmadosAoContinuar, lerConfirmados, type CampoConfirmavel } from "@
 import { NOTA_PENDENCIA_AO_SAIR, pendenciaAoSair, tituloPendenciaAoSair, type PendenciaAoSair } from "@/lib/anuncio/pendencia-ao-sair";
 import { avisoDoBairro } from "@/lib/cep/bairro";
 import { estadoPassoFotos, fotosBloqueiamAvanco, fotosDaPrevia, motivoAvancoFotos, type ConteudoFoto } from "@/lib/fotos/conteudo";
-import { AMENITY_LABEL, PROPERTY_TYPES, propertyTypeLabel, amenityKeysFromLabels, comodidadeValeParaTipo, tipoEmCondominio } from "@/lib/amenities";
+import { AMENITY_LABEL, PROPERTY_TYPES, propertyTypeLabel, amenityKeysFromLabels, comodidadeValeParaTipo, comodidadesDoTipo, tipoEmCondominio } from "@/lib/amenities";
 import type { AnuncioOrganizado } from "@/lib/anuncio/importar-anuncio";
 import type { CuratedPlace } from "@/components/property/places-picker";
 import type { Property, Proximity } from "@/lib/types";
@@ -128,6 +126,11 @@ import { RodapeCadastro } from "@/components/cadastro-v2/rodape-cadastro";
 import { ParaPublicarFalta } from "@/components/cadastro-v2/para-publicar-falta";
 import { VerPrevia } from "@/components/cadastro-v2/ver-previa";
 import { GuardadoHa } from "@/components/cadastro-v2/guardado-ha";
+import { CabecalhoPasso } from "@/components/cadastro-v2/cabecalho-passo";
+import { ExtrasVista, GruposFechados, ObrigatoriosVista, PadraoMinimoVista, QuartosECamasVista, SugeridasDaFotoVista, type EscolhaCama } from "@/components/cadastro-v2/etapa-comodidades";
+import { ANCORA_NIVEL_CADASTRO } from "@/lib/niveis/destino-nivel";
+import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, mudarTipoCama, parteAoEntrar, parteDaFichaRecusada, parteDepois, parteDoItem, porMarcar, type ParteComodidades } from "@/lib/cadastro-v2/comodidades";
+import { COMODIDADES } from "@/lib/prototipos/cadastro/textos";
 import { NOMES_ETAPAS, ROTULOS_RODAPE } from "@/lib/cadastro-v2/moldura";
 import { LegendaObrigatorio } from "@/components/anuncio/marca-obrigatorio";
 import { indicePassos } from "@/lib/anuncio/indice-passos";
@@ -210,8 +213,22 @@ export default function NewPropertyPage() {
   const pos = step;
   // Etapa mais avançada já visitada (bug 13 da L2): guardada no rascunho.
   const [etapaMax, setEtapaMax] = useState(0);
-  function irPara(i: number) {
+  // E1328 (etapa D): o Passo 5 tem três partes (E1325) — "Comodidades · N de 3", cada uma com o seu "Continuar".
+  const [parteComodidades, setParteComodidades] = useState<ParteComodidades>(1);
+  // 5.1: a escolha do tipo aberta (coordenador, 06/12: "Adicionar outra cama" abre a escolha; o sistema não escolhe).
+  const [escolhaCama, setEscolhaCama] = useState<EscolhaCama | null>(null);
+  // 5.3: o link do nível no rascunho (destinoNivel: …&etapa=comodidades#nivel-cadastro) abre os opcionais com o nível.
+  const [abrirNivel, setAbrirNivel] = useState(false);
+  useEffect(() => {
+    if (window.location.hash !== `#${ANCORA_NIVEL_CADASTRO}`) return;
+    // O hash só existe no navegador: abrir a 5.3 e o nível depois de montar evita a diferença entre servidor e cliente.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setParteComodidades(3);
+    setAbrirNivel(true);
+  }, []);
+  function irPara(i: number, parte?: ParteComodidades) {
     setEtapaMax((m) => etapaMaisAvancada(m, step, i));
+    if (i === ETAPA.comodidades) setParteComodidades(parteAoEntrar(parte));
     setStep(i);
     // E259 (6): "Pessoas" vazio mostrava o "2" cinza do contador e a dica do Continuar dizia que faltava. Ao chegar no
     // Passo 4, o vazio vira a sugestão (2 por quarto, mínimo 2), marcada "sugerido" — o número na tela é o que vale.
@@ -470,11 +487,14 @@ export default function NewPropertyPage() {
   // E556: a prontidão do rascunho tem UMA fonte — fatosDoRascunho, a mesma função que lê o draft_data no card de Meus
   // imóveis e no Início. O editor passa as MESMAS chaves que grava no draft_data; o que não mora no rascunho
   // (documento, sublocação, qualificação, padrão mínimo, chácara) vai como base, igual ao servidor.
+  // W-3 (decisão do #4425): o que a foto sugeriu e o dono ainda não marcou — aparece por marcar na 5.3.
+  const marcado = (k: string) => (k === "mobiliado" ? furnished : !!amenityKeys[k]);
+  const sugeridasPorMarcar = porMarcar(comodidadesSugeridas, marcado, (k) => comodidadeValeParaTipo(k, propertyType));
   const prontidao = prontidaoAnuncio(
     fatosDoRascunho(
       {
         title, street, neighborhood, city, bathrooms, areaM2, minPeriod, monthlyPrice, garantias, privacidade, description, qual,
-        videoUrl, videoArquivo, internetMbps, photos, manualProximities,
+        videoUrl, videoArquivo, internetMbps, photos, manualProximities, fichaDentro,
         // E1322: as respostas explícitas (a mesma leitura que o servidor faz do draft_data).
         sugeridos, ownershipType, operacaoRespondida: ownershipType !== null, availableFrom, utilitiesMode, modoConsumoRespondido: utilitiesMode !== null, utilitiesEstimate,
         ...(confirmados ? { confirmados } : {}),
@@ -512,7 +532,8 @@ export default function NewPropertyPage() {
   );
   /** "Resolver" de um item do portão: vai à etapa; a qualificação abre ali mesmo. */
   function resolverItem(item: ItemProntidao) {
-    irPara(item.etapa);
+    // A ficha (decisão do #4425): as camas na 5.1, o resto na 5.2 (aberto, ao lado do padrão mínimo).
+    irPara(item.etapa, item.etapa === ETAPA.comodidades ? (item.key === "ficha" ? parteDaFichaRecusada(fichaDentro) : parteDoItem(item.key)) : undefined);
     if (item.key === "conforto") setTimeout(() => document.querySelector('[data-testid="conforto-checklist"]')?.scrollIntoView({ block: "center" }), 50);
     // 65-B: "Para melhorar: Vídeo do imóvel" leva ao bloco de vídeo do passo Fotos.
     if (item.key === "video") setTimeout(() => document.getElementById(ANCORA_VIDEO_ASSISTENTE)?.scrollIntoView({ block: "start" }), 400);
@@ -608,6 +629,15 @@ export default function NewPropertyPage() {
   function avancarEtapa() {
     const e = validarEtapa(step);
     setErros(e);
+    if (step === ETAPA.comodidades && Object.keys(e).length === 0) {
+      // E1328 (etapa D): o "Continuar" das partes 1 e 2 leva à parte seguinte; só o da 3.ª deixa o passo.
+      const d = parteDepois(parteComodidades, "continuar");
+      if (!d.sai) {
+        setParteComodidades(d.parte);
+        if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+    }
     if (Object.keys(e).length === 0) {
       confirmar(...confirmadosAoContinuar(step));
       setPendenciaSaida(pendenciaAoSair(conferencia.itens, step));
@@ -622,7 +652,16 @@ export default function NewPropertyPage() {
   function voltarEtapa() {
     setErros({});
     setPendenciaSaida(null);
-    irPara(Math.max(0, step - 1));
+    if (step === ETAPA.comodidades) {
+      const d = parteDepois(parteComodidades, "voltar");
+      if (!d.sai) {
+        setParteComodidades(d.parte);
+        if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
+        return;
+      }
+    }
+    // Pelo "Voltar" do Passo 6, o Passo 5 abre na última parte (os extras); de qualquer outro lado, na primeira.
+    irPara(Math.max(0, step - 1), step - 1 === ETAPA.comodidades ? 3 : undefined);
   }
 
   useEffect(() => {
@@ -819,7 +858,7 @@ export default function NewPropertyPage() {
     if (!asDraft && !editingId && !fichaCompleta(fichaParaPublicar)) {
       setMostrarFaltasFicha(true);
       setPublishError("Falta a ficha “O que tem dentro”: camas e ar-condicionado por quarto, roupa de cama e banho e cozinha.");
-      irPara(ETAPA.comodidades);
+      irPara(ETAPA.comodidades, parteDaFichaRecusada(fichaParaPublicar));
       return;
     }
     if (!asDraft && photoBlocked) {
@@ -1725,18 +1764,12 @@ export default function NewPropertyPage() {
       setBathrooms(String(d.banheiros));
       marcados.push("banheiros");
     }
-    if (d.mobiliado !== undefined && d.mobiliado !== furnished) {
-      setFurnished(d.mobiliado);
-      marcados.push("mobiliado");
-    }
+    // W-3 (coordenador, decisão do #4425): nada fica marcado por causa da foto. As comodidades e o mobiliado que a
+    // leitura vê viram sugestões POR MARCAR na 5.3 ("Pela sua foto, parece que o imóvel tem isto…"); só o toque marca.
     // E111-A: a IA não sugere comodidade que o tipo do imóvel não mostra (ex.: elevador numa chácara).
     const tipoEfetivo = marcados.includes("tipo") ? d.tipo : propertyType;
-    const comodidadesDoTipoIa = (d.comodidades ?? []).filter((k) => comodidadeValeParaTipo(k, tipoEfetivo));
-    if (comodidadesDoTipoIa.length) {
-      const novas = comodidadesDoTipoIa.filter((k) => !amenityKeys[k]);
-      setAmenityKeys((a) => ({ ...a, ...Object.fromEntries(comodidadesDoTipoIa.map((k) => [k, true])) }));
-      setComodidadesSugeridas(novas);
-    }
+    const daFoto = [...(d.comodidades ?? []), ...(d.mobiliado === true ? ["mobiliado"] : [])];
+    if (daFoto.length) setComodidadesSugeridas((s) => porMarcar([...s, ...daFoto], marcado, (k) => comodidadeValeParaTipo(k, tipoEfetivo)));
     if (d.titulo && !title.trim()) {
       setTitle(d.titulo);
       marcados.push("titulo");
@@ -1911,6 +1944,7 @@ export default function NewPropertyPage() {
     setAbrindoCadastro(true);
     await rascunhoDaQualificacao("respondida");
     setAbrindoCadastro(false);
+    if (etapa === ETAPA.comodidades) setParteComodidades(2);
     setStep(etapa);
     setEtapaMax((m) => Math.max(m, etapa));
     if (etapa === ETAPA.comodidades) setTimeout(() => document.querySelector('[data-testid="conforto-checklist"]')?.scrollIntoView({ block: "center" }), 300);
@@ -2189,14 +2223,22 @@ export default function NewPropertyPage() {
         <div className={cn("min-w-0", step === ETAPA.endereco && "rounded-xl border border-line bg-white p-4 sm:p-8")} data-testid="novo-coluna-form">
           {/* E1328 (etapa C): sem o selo acima do título (as capturas aprovadas abrem no título); o estado do salvamento
               mora no rodapé ("Guardado há 2 s"). */}
-          <h1 className={TITULO_PASSO_CADASTRO} data-testid="passo-titulo">
-            {meta.title}
-          </h1>
-          <p className="mt-2 text-base text-muted" data-testid="passo-subtitulo">
-            {meta.subtitle}
-          </p>
-          {/* E608: os passos com campo obrigatório (2 a 5) dizem o que o asterisco quer dizer, onde se preenche. */}
-          {step >= ETAPA.fotos && step <= ETAPA.comodidades && <LegendaObrigatorio />}
+          {step === ETAPA.comodidades ? (
+            // E1328 (etapa D): o cabeçalho do protótipo aprovado — "Comodidades · N de 3" e a pergunta, sem linha de ajuda.
+            <CabecalhoPasso subtitulo={COMODIDADES.parte(parteComodidades)} pergunta={meta.title} testidPergunta="passo-titulo" />
+          ) : (
+            <>
+              <h1 className={TITULO_PASSO_CADASTRO} data-testid="passo-titulo">
+                {meta.title}
+              </h1>
+              <p className="mt-2 text-base text-muted" data-testid="passo-subtitulo">
+                {meta.subtitle}
+              </p>
+            </>
+          )}
+          {/* E608: os passos com campo obrigatório (2 a 4) dizem o que o asterisco quer dizer, onde se preenche. O Passo 5
+              (etapa D) segue o protótipo aprovado: sem asterisco, a frase "Estes itens são exigidos para publicar." diz. */}
+          {step >= ETAPA.fotos && step < ETAPA.comodidades && <LegendaObrigatorio />}
           {/* E135: "Continuar" recusado SEMPRE diz no próprio passo o que falta (nunca um clique mudo). */}
           {/* E260 (a): a janela curta não entra aqui — o aviso dela, junto das datas, já diz tudo (uma vez só). */}
           {errosDoResumo(erros).length > 0 && (
@@ -2315,41 +2357,157 @@ export default function NewPropertyPage() {
             )}
 
             {step === ETAPA.comodidades && (
-              <div className="space-y-6">
-                {/* E142: "Encontramos isto numa foto sua" no topo do passo — a análise começa ao entrar ("Olhando suas
-                    fotos…") e o resultado aparece sem rolar. E141: o "Falta foto de" do topo saiu; a cobrança das fotos
-                    é uma só, no bloco do nível (opcional). */}
-                <SugestoesDasFotos
-                  propertyId={imovelId}
-                  comodidadesMarcadas={Object.keys(amenityKeys).filter((k) => amenityKeys[k])}
-                  tipoImovel={propertyType}
-                  onComodidade={(k) => {
-                    // t389: confirmar a sugestão é um clique (não dispara input/change), mas marca a comodidade —
-                    // é edição. Sem isto, a confirmação nos 2 s depois de abrir o rascunho virava a "base" e não gravava.
-                    editouRef.current = true;
-                    if (k === "mobiliado") setFurnished(true);
-                    else setAmenityKeys((a) => ({ ...a, [k]: true }));
-                  }}
-                  onSugeridas={setSugeridasFotos}
-                  onComodidadesSugeridas={setComodidadesDetectadas}
-                  onNivelMudou={() => setNivelVersao((v) => v + 1)}
-                />
-                <EtapaEncontramos parte="comodidades" {...camposImovel} comodidadesDetectadas={comodidadesDetectadas} />
-                {/* E660: camas/ar por quarto, enxoval e cozinha equipada (a ficha que congela no contrato). */}
-                <FichaDentroCampos ficha={fichaDentro} onChange={setFichaDentro} mostrarFaltas={mostrarFaltasFicha} />
-                {/* Prompt 59-A: o padrão mínimo da Viva é confirmado junto das comodidades. */}
-                <ChecklistConforto
-                  obrigatorio={!editingId}
-                  marcados={conforto}
-                  onChange={conf.alterar}
-                  desabilitado={publishing || !conf.carregado}
-                  salvamento={conf.salvamento}
-                  onTentarDeNovo={conf.tentarDeNovo}
-                />
-                {/* Adendo 59.1: o nível que o imóvel atinge agora e o que falta para o próximo, item a item, com foto. */}
-                <NivelNoCadastro propertyId={imovelId} conforto={conforto} sugeridas={sugeridasFotos} recarregar={nivelVersao} />
-                {/* E225-A: no fim do passo, a estrutura de acessibilidade (opcional; vira lista no anúncio, sem selo). */}
-                {imovelId && <EstruturaAcessibilidade propertyId={imovelId} />}
+              // E1328 (etapa D) — o Passo 5 inteiro é o do protótipo (E1325), com as mesmas peças, e a t2295 compara-o
+              // todo com as capturas. Regra W-1 (coordenador, 06/12): os obrigatórios para publicar (padrão mínimo,
+              // internet, privacidade) na 5.2; os opcionais na 5.3, em grupos fechados; nada fica de fora da comparação.
+              <div data-testid="v2-conteudo" data-parte={parteComodidades}>
+                {parteComodidades === 1 && (
+                  <QuartosECamasVista
+                    quartos={camasDaFicha(fichaDentro)}
+                    erro={erroDaParte(1, { faltasFicha: mostrarFaltasFicha, falhaConforto: false, falhaRascunho: false })}
+                    escolha={escolhaCama}
+                    aoEscolha={setEscolhaCama}
+                    aoMudar={(q, k, n) => {
+                      editouRef.current = true;
+                      setFichaDentro((f) => mudarCama(f, q, k, n));
+                    }}
+                    aoAdicionar={(q, t) => {
+                      editouRef.current = true;
+                      setFichaDentro((f) => adicionarCama(f, q, t));
+                    }}
+                    aoMudarTipo={(q, k, t) => {
+                      editouRef.current = true;
+                      setFichaDentro((f) => mudarTipoCama(f, q, k, t));
+                    }}
+                  />
+                )}
+                {parteComodidades === 2 && (
+                  <>
+                    {/* Prompt 59-A: o padrão mínimo da Viva é confirmado junto das comodidades; grava sozinho (59-C1). */}
+                    <div data-testid="conforto-checklist" data-faltam={ITENS_CONFORTO.filter((i) => !conforto.includes(i.chave)).length}>
+                      <PadraoMinimoVista
+                        marcados={new Set(conforto)}
+                        desabilitado={publishing || !conf.carregado}
+                        erro={erroDaParte(2, { faltasFicha: false, falhaConforto: conf.salvamento?.estado === "erro", falhaRascunho: false })}
+                        aoAlternar={(k) => conf.alterar(conforto.includes(k) ? conforto.filter((x) => x !== k) : [...conforto, k])}
+                      />
+                      {conf.salvamento && (
+                        <div className="mt-3 flex flex-wrap items-center gap-3" data-testid="conforto-salvamento" data-estado={conf.salvamento.estado} role={conf.salvamento.estado === "erro" ? "alert" : "status"}>
+                          <p className={conf.salvamento.estado === "erro" ? "text-sm text-red-700" : "text-sm text-ink"}>
+                            {conf.salvamento.estado === "salvando" ? "Salvando…" : conf.salvamento.estado === "salvo" ? "Confirmação salva" : conf.salvamento.erro}
+                          </p>
+                          {conf.salvamento.estado === "erro" && (
+                            <Button type="button" variant="outline" size="sm" onClick={conf.tentarDeNovo} data-testid="conforto-tentar-de-novo">
+                              Tentar de novo
+                            </Button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    {/* W-1: a internet (Mbps), a privacidade e a ficha (E660; decisão do #4425), obrigatórias para publicar,
+                        abertas ao lado do padrão mínimo. */}
+                    <ObrigatoriosVista
+                      mbps={internetMbps}
+                      aoMbps={(v) => {
+                        editouRef.current = true;
+                        setInternetMbps(v);
+                      }}
+                      semInternet={semInternet}
+                      privacidade={privacidade}
+                      aoPrivacidade={(v) => {
+                        editouRef.current = true;
+                        setPrivacidade(v);
+                      }}
+                      ficha={fichaDentro}
+                      aoFicha={(f) => {
+                        editouRef.current = true;
+                        setFichaDentro(f);
+                      }}
+                      mostrarFaltasFicha={mostrarFaltasFicha}
+                    />
+                  </>
+                )}
+                {parteComodidades === 3 && (
+                  <>
+                    <ExtrasVista
+                      grupos={comodidadesDoTipo(propertyType)}
+                      escolhidos={new Set(Object.keys(amenityKeys).filter((k) => amenityKeys[k]))}
+                      erro={erroDaParte(3, { faltasFicha: false, falhaConforto: false, falhaRascunho: saveStatus === "error" })}
+                      aoAlternar={(k) => {
+                        editouRef.current = true;
+                        // E603: "Mobiliado completo" é o interruptor de mobiliado (uma fonte só), como nos grupos de antes.
+                        if (k === "mobiliado") setFurnished((v) => !v);
+                        else setAmenityKeys((a) => ({ ...a, [k]: !a[k] }));
+                      }}
+                    />
+                    {/* W-1: só os opcionais em grupos fechados (o nível abre pelo link do nível, #nivel-cadastro). */}
+                    <GruposFechados
+                      grupos={[
+                        {
+                          id: "nivel",
+                          titulo: COMODIDADES.grupos.nivel,
+                          aberto: abrirNivel,
+                          conteudo: (
+                            // Adendo 59.1: o nível que o imóvel atinge agora e o que falta para o próximo, item a item, com foto.
+                            <div className="pb-4">
+                              <NivelNoCadastro propertyId={imovelId} conforto={conforto} sugeridas={sugeridasFotos} recarregar={nivelVersao} />
+                            </div>
+                          ),
+                        },
+                        {
+                          id: "perto",
+                          titulo: COMODIDADES.grupos.perto,
+                          conteudo: (
+                            <div className="pb-4">
+                              <EtapaEncontramos parte="comodidades" {...camposImovel} comodidadesDetectadas={comodidadesDetectadas} soPerto />
+                            </div>
+                          ),
+                        },
+                        {
+                          id: "acessibilidade",
+                          titulo: COMODIDADES.grupos.acessibilidade,
+                          conteudo: (
+                            // E225-A: a estrutura de acessibilidade (opcional; vira lista no anúncio, sem selo).
+                            <div className="pb-4">{imovelId && <EstruturaAcessibilidade propertyId={imovelId} />}</div>
+                          ),
+                        },
+                      ]}
+                    />
+                    {/* E142: "Encontramos isto numa foto sua" — fica no fim da 5.3 até o Passo 2 ser construído (W-1). Sem
+                        sugestões (ou com a detecção desligada) não desenha nada, e a caixa vazia não deixa margem. */}
+                    {/* W-3 (decisão do #4425): o que a leitura das fotos viu, POR MARCAR — só o toque do dono marca. */}
+                    <SugeridasDaFotoVista
+                      itens={sugeridasPorMarcar.map((k) => ({ chave: k, rotulo: AMENITY_LABEL[k] ?? k }))}
+                      aoMarcar={(k) => {
+                        editouRef.current = true;
+                        if (k === "mobiliado") setFurnished(true);
+                        else setAmenityKeys((a) => ({ ...a, [k]: true }));
+                      }}
+                      aoDescartar={(k) => {
+                        editouRef.current = true;
+                        setComodidadesSugeridas((l) => l.filter((x) => x !== k));
+                      }}
+                    />
+                    <div className="mt-6 empty:hidden">
+                      <SugestoesDasFotos
+                        semTitulo={sugeridasPorMarcar.length > 0}
+                        propertyId={imovelId}
+                        comodidadesMarcadas={Object.keys(amenityKeys).filter((k) => amenityKeys[k])}
+                        tipoImovel={propertyType}
+                        onComodidade={(k) => {
+                          // t389: confirmar a sugestão é um clique (não dispara input/change), mas marca a comodidade —
+                          // é edição. Sem isto, a confirmação nos 2 s depois de abrir o rascunho virava a "base" e não gravava.
+                          editouRef.current = true;
+                          if (k === "mobiliado") setFurnished(true);
+                          else setAmenityKeys((a) => ({ ...a, [k]: true }));
+                        }}
+                        onSugeridas={setSugeridasFotos}
+                        onComodidadesSugeridas={setComodidadesDetectadas}
+                        onNivelMudou={() => setNivelVersao((v) => v + 1)}
+                      />
+                    </div>
+                  </>
+                )}
               </div>
             )}
 

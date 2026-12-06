@@ -5,7 +5,7 @@ import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { preencherPeriodoDaProposta } from "../fixtures/periodo-proposta";
 import { NO_LABORATORIO, aceitarTermoIaSePreciso, adm, apagarContas, criarConta, entrar, liberarLimiteChamados, liberarLimiteCodigo, novaSenha, novoSufixo, pdf, pdfQueAbre, pngDeTeste } from "../fixtures/laboratorio";
-import { abrirCadastroNovo, abrirSecoesPasso10, continuarAte, doTipoAoEndereco, noPasso, preencherFichaDentro } from "../fixtures/cadastro";
+import { abrirCadastroNovo, abrirSecoesPasso10, confirmarPadraoMinimo, continuarAte, doTipoAoEndereco, naParteComodidades, noPasso, preencherFichaDentro, preencherObrigatoriosDaParte2 } from "../fixtures/cadastro";
 import { ROTULO_ETAPA } from "../../../src/lib/contrato-etapas";
 import { addDiasISO } from "../../../src/lib/contrato-blocos";
 import { hojeBR } from "../../../src/lib/utils";
@@ -221,12 +221,12 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
 
     // Passo 5: Comodidades — internet, declaração das câmeras, padrão mínimo e a ficha "O que tem dentro".
     await noPasso(p, "comodidades");
-    await p.getByLabel("Velocidade da internet em Mbps").fill("300");
-    await p.getByTestId("seguranca-imovel").getByTestId("declaracao-sem-cameras").click();
-    await expect(p.getByTestId("declaracao-sem-cameras")).toHaveAttribute("aria-checked", "true");
-    await p.getByTestId("conforto-marcar-todos").click();
-    await expect(p.getByTestId("conforto-faltam")).toHaveText("Todos os itens confirmados.");
+    // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — 5.1 as camas, 5.2 o padrão mínimo com a internet
+    // e a declaração das câmeras (W-1), 5.3 os extras e a ficha num grupo fechado; o "Continuar" da 3.ª parte leva às Regras.
     await preencherFichaDentro(p);
+    await confirmarPadraoMinimo(p);
+    await preencherObrigatoriosDaParte2(p);
+    await naParteComodidades(p, 3);
     await continuar.click();
 
     // Passo 6: Regras — o tipo de entrada.
@@ -344,7 +344,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     await expect(publicar.and(p2.locator(":enabled")).or(resolver)).toBeVisible({ timeout: 5_000 });
     if (await resolver.isVisible()) {
       await resolver.click();
-      await p2.getByTestId("conforto-marcar-todos").click();
+      // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o "Resolver" abre o padrão mínimo (5.2).
+      await confirmarPadraoMinimo(p2);
       await continuarAte(p2, "comodidades", "revisao");
     }
     await expect(publicar, "com o documento aprovado, o anúncio pode ser publicado").toBeEnabled({ timeout: 20_000 });

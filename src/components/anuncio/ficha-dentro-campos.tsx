@@ -23,7 +23,18 @@ const SimNao = ({ valor, onChange, nome }: { valor: boolean | null; onChange: (v
   </div>
 );
 
-export function FichaDentroCampos({ ficha, onChange, mostrarFaltas }: { ficha: FichaDentro; onChange: (f: FichaDentro) => void; mostrarFaltas: boolean }) {
+export function FichaDentroCampos({
+  ficha,
+  onChange,
+  mostrarFaltas,
+  semCamas = false,
+}: {
+  ficha: FichaDentro;
+  onChange: (f: FichaDentro) => void;
+  mostrarFaltas: boolean;
+  /** E1328 (etapa D): no assistente, as camas moram no Passo 5.1 (a vista do protótipo); aqui fica o resto da ficha. */
+  semCamas?: boolean;
+}) {
   const faltas = faltasDaFicha(ficha);
   const mudaQuarto = (i: number, p: Partial<QuartoFicha>) => onChange({ ...ficha, quartos: ficha.quartos.map((q, j) => (j === i ? { ...q, ...p } : q)) });
   const qtdDe = (q: QuartoFicha, tipo: TipoCama) => q.camas.find((c) => c.tipo === tipo)?.qtd ?? 0;
@@ -36,12 +47,14 @@ export function FichaDentroCampos({ ficha, onChange, mostrarFaltas }: { ficha: F
     <section className="space-y-4" data-testid="ficha-dentro" aria-labelledby="ficha-dentro-titulo">
       <div>
         <h3 id="ficha-dentro-titulo" className="text-base font-semibold text-ink">O que tem dentro</h3>
-        <p className="text-sm text-muted">Camas e ar-condicionado por quarto, roupa de cama e banho e cozinha. É o que o morador confere ao entrar.</p>
+        <p className="text-sm text-muted">
+          {semCamas ? "Ar-condicionado por quarto, roupa de cama e banho e cozinha." : "Camas e ar-condicionado por quarto, roupa de cama e banho e cozinha."} É o que o morador confere ao entrar.
+        </p>
       </div>
       {ficha.quartos.map((q, i) => (
         <div key={i} className="space-y-3 rounded-lg border border-line p-3" data-testid={`ficha-quarto-${i}`}>
           <p className="text-sm font-semibold text-ink">{q.nome}</p>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+          {!semCamas && <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {TIPOS_CAMA.map((t) => (
               <label key={t.valor} className="flex items-center justify-between gap-2 text-sm text-ink">
                 <span>Cama {t.rotulo}</span>
@@ -58,7 +71,7 @@ export function FichaDentroCampos({ ficha, onChange, mostrarFaltas }: { ficha: F
                 />
               </label>
             ))}
-          </div>
+          </div>}
           {totalSolteiros(q) >= 2 && (
             <div className="space-y-1">
               <p className="text-sm text-ink">As camas de solteiro se juntam numa de casal?</p>

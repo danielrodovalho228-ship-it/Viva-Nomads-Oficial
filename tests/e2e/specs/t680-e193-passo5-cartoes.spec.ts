@@ -1,3 +1,4 @@
+import { abrirGrupoComodidades, naParteComodidades } from "../fixtures/cadastro";
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
@@ -19,7 +20,9 @@ const inventario = (p: Page) =>
       return r.width > 2 && r.height > 2 && cs.visibility !== "hidden" && cs.opacity !== "0";
     };
     const raiz = document.querySelector("main") ?? document.body;
-    const fora = (el: Element) => !!el.closest("[data-testid=assistente-rodape], header, nav, [role=dialog]");
+    // E1328 (etapa D): as listas de verificar aprovadas do protótipo (padrão mínimo, extras, escolha do tipo da cama).
+    const fora = (el: Element) =>
+      !!el.closest('[data-testid=assistente-rodape], header, nav, [role=dialog], [data-testid=conforto-checklist], [data-testid^="v2-extras-"], [data-testid^="v2-escolha-cama-"]');
     const rot = (el: Element) => (el.getAttribute("data-testid") || (el.textContent ?? "").trim().slice(0, 40) || el.getAttribute("aria-label") || "").replace(/\s+/g, " ");
     const r: Record<string, string[]> = { caixa: [], chave: [], pilula: [], cartao: [] };
     for (const el of Array.from(raiz.querySelectorAll("input[type=checkbox], input[type=radio]"))) if (!fora(el) && visivel(el)) r.caixa.push(rot(el.closest("label") ?? el));
@@ -62,6 +65,10 @@ test.describe("T680 — E193: Passo 5 em cartões", () => {
       await p.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
       await expect(p.getByTestId("assistente-rodape")).toBeVisible({ timeout: 30_000 });
       await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 do protótipo, E1325, e regra W-1): o padrão mínimo e os extras são as
+      // listas de verificar aprovadas do protótipo (fora desta regra); os cartões do Passo 5 são os dos blocos opcionais,
+      // agora em grupos fechados da 5.3 (o nível e a acessibilidade), abertos aqui para a conta.
+      for (const g of ["nivel", "acessibilidade"] as const) await abrirGrupoComodidades(p, g);
       // Abre os blocos opcionais (ruído, extras, acessibilidade…) para ver o que há dentro.
       // Um de cada vez, relendo a tela: abrir um bloco pode remontar os outros.
       const desligados = p.locator('[data-testid^="bloco-"][data-testid$="-toggle"][aria-checked="false"]');
@@ -78,7 +85,19 @@ test.describe("T680 — E193: Passo 5 em cartões", () => {
       expect(inv.pilula, `pílulas: ${inv.pilula.join(" | ")}`).toEqual([]);
       expect(inv.caixa, `caixas: ${inv.caixa.join(" | ")}`).toEqual([]);
       expect(inv.chave, `interruptores (só cartão grande vale): ${inv.chave.join(" | ")}`).toEqual([]);
-      expect(inv.cartao.length).toBeGreaterThan(10);
+      // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): a ficha "O que tem dentro" (os cartões
+      // Sim/Não) saiu do grupo fechado da 5.3 para a 5.2, aberta. A mesma regra vale lá: só cartões, e a conta soma as duas.
+      await naParteComodidades(p, 2);
+      await expect(p.getByTestId("v2-ficha")).toBeVisible({ timeout: 20_000 });
+      const inv2 = await inventario(p);
+      console.log(`t680 ${largura} 5.2`, JSON.stringify(inv2));
+      expect(inv2.pilula, `5.2 pílulas: ${inv2.pilula.join(" | ")}`).toEqual([]);
+      expect(inv2.caixa, `5.2 caixas: ${inv2.caixa.join(" | ")}`).toEqual([]);
+      expect(inv2.chave, `5.2 interruptores: ${inv2.chave.join(" | ")}`).toEqual([]);
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 do protótipo): sem a grade de cartões das comodidades (agora caixas dos
+      // extras, fora da conta), os cartões que restam são os dos grupos abertos e os da ficha.
+      expect(inv.cartao.length + inv2.cartao.length).toBeGreaterThan(5);
+      await naParteComodidades(p, 3);
       // Ruído: um cartão de marcar por pergunta (4) + "Nenhum destes", todos de marcar, sem "Sim"/"Não".
       const ruido = p.getByTestId("ruido-form");
       if (await ruido.count()) {
