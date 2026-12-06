@@ -25,10 +25,11 @@ test("t115 não depende de a tela já ter carregado o aviso: espera o aviso OU o
 test("E50 + mockups cadastro-imovel-01..10: um H1 só (o título do passo); o cartão de retomar o rascunho e o 'Passo X de 10' ficam", () => {
   const src = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
   assert.equal(src.match(/<h1\b/g)?.length, 1);
-  assert.match(src, /<h1 className=\{cn\(TITULO_PASSO_CADASTRO, "mt-3"\)\} data-testid="passo-titulo">\s*\{meta\.title\}/);
+  // E1328 (etapa C), mudança declarada: sem o selo por cima, o título abre a coluna (sem o mt-3).
+  assert.match(src, /<h1 className=\{TITULO_PASSO_CADASTRO\} data-testid="passo-titulo">\s*\{meta\.title\}/);
   assert.doesNotMatch(src, /data-testid="cadastro-apresentacao"/, "o banner com foto saiu: o desenho abre direto na pergunta do passo");
   assert.match(src, /data-testid="rascunho-aviso"/);
-  // CADASTRO-MOLDURA: o "Passo X de 10" mora no rodapé do fluxo.
-  assert.match(src, /<RodapeAssistente\s+pos=\{pos\}\s+total=\{ORDEM_ETAPAS\.length\}/);
-  assert.match(src, /\{editingId \? "Editar anúncio" : "Anunciar imóvel"\}/);
+  // E1328 (etapa C), mudança declarada: o "N de 10 · Nome" mora na barra do topo da moldura nova; o rodapé é o dela.
+  assert.match(src, /<TopoPassos\s+n=\{pos \+ 1\}/);
+  assert.match(src, /<RodapeCadastro\s+n=\{pos \+ 1\}\s+total=\{ORDEM_ETAPAS\.length\}/);
 });

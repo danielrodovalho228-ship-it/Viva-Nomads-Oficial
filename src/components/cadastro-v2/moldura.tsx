@@ -1,29 +1,26 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowLeft, ArrowRight, Check, CircleAlert } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { Button, ButtonLink } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
+import type { EstadoTopo, PassoTopo } from "@/lib/cadastro-v2/moldura";
 import { ETAPAS, TOTAL_ETAPAS, rotaDoPrototipo, type Estado, type RascunhoEnsaio } from "@/lib/prototipos/cadastro/fixtures";
-import { RODAPE, passoDoTopo } from "@/lib/prototipos/cadastro/textos";
+import { RODAPE } from "@/lib/prototipos/cadastro/textos";
 import { PreviaAnuncio } from "./previa-anuncio";
 import { VerPrevia } from "./ver-previa";
 import { ParaPublicarFalta } from "./para-publicar-falta";
 import { RascunhoVivo } from "./rascunho-vivo";
+import { TopoPassos } from "./topo-passos";
+import { RodapeCadastro } from "./rodape-cadastro";
 
-/** A barra de progresso do rodapé, em passos fixos (sem estilo inline): o passo N de 10 enche N décimos. */
-const LARGURA_PROGRESSO: Record<number, string> = {
-  1: "w-1/10",
-  2: "w-2/10",
-  3: "w-3/10",
-  4: "w-4/10",
-  5: "w-5/10",
-  6: "w-6/10",
-  7: "w-7/10",
-  8: "w-8/10",
-  9: "w-9/10",
-  10: "w-full",
-};
+/** Os 10 passos da barra do topo no protótipo: âmbar onde há pendência; ✓ nos que ficaram para trás (fora do vazio). */
+function passosDoTopo(n: number, estado: Estado, pendencias: Record<number, string[]>): PassoTopo[] {
+  return ETAPAS.map((e) => {
+    const faltam = pendencias[e.n] ?? [];
+    const st: EstadoTopo = e.n === n ? "atual" : faltam.length > 0 ? "falta" : estado !== "vazio" && e.n < n ? "feito" : "a-fazer";
+    return { n: e.n, nome: e.nome, estado: st, faltam };
+  });
+}
 
 /**
  * Cadastro v2 (E1328) — A MOLDURA, igual para os 10 passos (coordenador, 04/12, secção 2):
@@ -51,7 +48,6 @@ export function Moldura(p: {
   primarioFinal?: { rotulo: string; motivo: string | null } | null;
   children: ReactNode;
 }) {
-  const nome = ETAPAS[p.n - 1].nome;
   const minhas = p.pendencias[p.n] ?? [];
   return (
     <RascunhoVivo inicial={p.r}>
@@ -65,41 +61,7 @@ export function Moldura(p: {
         </div>
       </header>
 
-      <nav aria-label="Passos do cadastro" className="border-b border-line bg-white" data-testid="v2-topo">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-8">
-          <p className="text-sm font-semibold text-ink" data-testid="v2-topo-texto">
-            {passoDoTopo(p.n, TOTAL_ETAPAS, nome)}
-          </p>
-          <ol className="flex flex-wrap gap-1">
-            {ETAPAS.map((e) => {
-              const falta = (p.pendencias[e.n] ?? []).length > 0;
-              const atual = e.n === p.n;
-              return (
-                <li key={e.n}>
-                  <Link
-                    href={rotaDoPrototipo(e.n, p.estado)}
-                    aria-current={atual ? "step" : undefined}
-                    title={falta ? `${e.nome}: ${(p.pendencias[e.n] ?? []).join("; ")}` : e.nome}
-                    data-testid={`v2-topo-passo-${e.n}`}
-                    data-falta={falta ? "1" : undefined}
-                    className={cn(
-                      "inline-flex min-h-8 min-w-8 items-center justify-center gap-1 rounded-full border px-2 text-xs font-semibold",
-                      atual && "border-forest bg-forest text-white",
-                      !atual && falta && "border-amber-300 bg-amber-50 text-amber-900",
-                      !atual && !falta && "border-line bg-white text-muted",
-                    )}
-                  >
-                    {!atual && falta ? <CircleAlert className="h-3 w-3" aria-hidden /> : null}
-                    {!atual && !falta && p.estado !== "vazio" && e.n < p.n ? <Check className="h-3 w-3" aria-hidden /> : null}
-                    {e.n}
-                    <span className="sr-only">. {e.nome}{falta ? " — falta algo para publicar" : ""}</span>
-                  </Link>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      </nav>
+      <TopoPassos n={p.n} passos={passosDoTopo(p.n, p.estado, p.pendencias)} href={(k) => rotaDoPrototipo(k, p.estado)} />
 
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
         <main className="min-w-0" data-testid="v2-formulario">
@@ -121,44 +83,28 @@ export function Moldura(p: {
         </aside>
       </div>
 
-      <div aria-hidden className="h-32" />
-      <footer className="vn-rodape-fluxo fixed inset-x-0 z-20 border-t border-line bg-white" data-testid="v2-rodape">
-        <div className="h-1 w-full bg-surface-3" role="progressbar" aria-label="Progresso do cadastro" aria-valuemin={0} aria-valuemax={TOTAL_ETAPAS} aria-valuenow={p.n}>
-          <div className={cn("h-full bg-forest", LARGURA_PROGRESSO[p.n])} />
-        </div>
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
-          <div className="flex min-w-0 items-center gap-3">
-            {p.voltar ? (
-              <Link href={p.voltar} className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-ink" data-testid="v2-voltar">
-                <ArrowLeft className="h-4 w-4" aria-hidden /> {RODAPE.voltar}
-              </Link>
-            ) : null}
-            {p.estado !== "vazio" && (
-              <p className="text-xs text-muted" data-testid="v2-guardado">
-                {RODAPE.guardado}
-              </p>
-            )}
-          </div>
-          <div className="flex min-w-0 items-center gap-3">
-            {p.primarioFinal ? (
-              <>
-                {p.primarioFinal.motivo && <p className="hidden text-sm text-muted sm:block" data-testid="v2-publicar-motivo-rodape">{p.primarioFinal.motivo}</p>}
-                <Button type="button" size="lg" disabled data-testid="v2-publicar">
-                  {p.primarioFinal.rotulo}
-                </Button>
-              </>
-            ) : p.continuar && p.bloqueado ? (
-              <Button type="button" size="lg" disabled className="sm:min-w-40" data-testid="v2-continuar">
-                {RODAPE.continuar} <ArrowRight className="h-4 w-4" aria-hidden />
-              </Button>
-            ) : p.continuar ? (
-              <ButtonLink href={p.continuar} size="lg" className="sm:min-w-40" data-testid="v2-continuar">
-                {RODAPE.continuar} <ArrowRight className="h-4 w-4" aria-hidden />
-              </ButtonLink>
-            ) : null}
-          </div>
-        </div>
-      </footer>
+      <RodapeCadastro
+        n={p.n}
+        total={TOTAL_ETAPAS}
+        voltar={p.voltar ? { href: p.voltar } : null}
+        guardado={p.estado !== "vazio" ? RODAPE.guardado : null}
+        motivo={p.primarioFinal?.motivo ?? null}
+        primario={
+          p.primarioFinal ? (
+            <Button type="button" size="lg" disabled data-testid="v2-publicar">
+              {p.primarioFinal.rotulo}
+            </Button>
+          ) : p.continuar && p.bloqueado ? (
+            <Button type="button" size="lg" disabled className="sm:min-w-40" data-testid="v2-continuar">
+              {RODAPE.continuar} <ArrowRight className="h-4 w-4" aria-hidden />
+            </Button>
+          ) : p.continuar ? (
+            <ButtonLink href={p.continuar} size="lg" className="sm:min-w-40" data-testid="v2-continuar">
+              {RODAPE.continuar} <ArrowRight className="h-4 w-4" aria-hidden />
+            </ButtonLink>
+          ) : null
+        }
+      />
     </div>
     </RascunhoVivo>
   );

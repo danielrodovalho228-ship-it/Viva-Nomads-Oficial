@@ -14,25 +14,16 @@ const NOVO = ler("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx");
 const PREVIA = ler("src/app/(dashboard)/dashboard/imoveis/novo/previa-anuncio.tsx");
 const REVISAR = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx");
 
-/** O trecho do selo até o título: a linha do selo (abre em `cadastro-linha-selo`) e o que vier antes do <h1>. */
-const trecho = () => {
-  const i = NOVO.indexOf('data-testid="cadastro-linha-selo"');
+// E1328 (Cadastro v2, etapa C), mudança declarada: o selo "Anunciar imóvel"/"Editar anúncio" e o estado do salvamento
+// saíram de cima do título (as capturas aprovadas abrem no título; o salvamento mora no rodapé). A regra do E242 fica
+// mais forte: na coluna do formulário, nada antes do título.
+test("E242/E1328: a coluna do formulário abre no título — sem selo, link ou botão antes dele", () => {
+  const i = NOVO.indexOf('data-testid="novo-coluna-form"');
   const j = NOVO.indexOf('data-testid="passo-titulo"');
-  assert.ok(i > 0 && j > i, "selo antes do título");
-  // Comentários de JSX não contam (podem citar o que saiu dali).
-  return fonteSemComentarios(NOVO.slice(i, NOVO.lastIndexOf("<h1", j)));
-};
-
-test("E242: entre o selo e o título só existe o próprio título", () => {
-  const t = trecho();
-  // A linha do selo fecha antes do título; depois dela, só comentário e espaço até o <h1>.
-  const fim = t.lastIndexOf("</div>");
-  const depoisDoSelo = t.slice(fim + "</div>".length).trim();
-  assert.equal(depoisDoSelo, "", `algo entre o selo e o título: ${depoisDoSelo.slice(0, 80)}`);
-  // Dentro da linha do selo, só o selo e o estado do salvamento (sem link, botão ou bloco).
-  const tags = new Set([...t.slice(0, fim).matchAll(/<([A-Za-z][\w.]*)/g)].map((m) => m[1]));
-  for (const tag of tags) assert.ok(["span", "Check", "XCircle"].includes(tag), `tag no selo: <${tag}>`);
-  assert.doesNotMatch(t, /BotaoTamanhoReal|tamanho real|<button|<Link|<a\b/i);
+  assert.ok(i > 0 && j > i, "coluna antes do título");
+  const antes = fonteSemComentarios(NOVO.slice(NOVO.indexOf(">", i) + 1, NOVO.lastIndexOf("<h1", j))).trim();
+  assert.equal(antes, "", `algo antes do título: ${antes.slice(0, 80)}`);
+  assert.doesNotMatch(NOVO, /data-testid="cadastro-linha-selo"|data-testid="cadastro-modo"/);
 });
 
 test("E242: 'Ver no tamanho real' no cartão da prévia, embaixo da foto (computador), e no fim do passo (celular)", () => {
