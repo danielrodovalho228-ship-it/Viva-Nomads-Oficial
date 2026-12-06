@@ -62,7 +62,7 @@ import { FALTA_RESPOSTA_OPERACAO, respostasAoAbrirRascunho } from "@/lib/anuncio
 import { MIN_PHOTOS } from "@/lib/listing";
 import { erroJanelaDisponivel, errosComJanelaAtual, errosDoResumo } from "@/lib/anuncio/periodo-disponivel";
 import { conferenciaAssistente, faltamNaConferencia } from "@/lib/anuncio/assistente-dez-etapas";
-import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
+import { faltamNoPassoDoCadastro, pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
 import { confirmadosAoContinuar, lerConfirmados, type CampoConfirmavel } from "@/lib/anuncio/confirmados";
 import { NOTA_PENDENCIA_AO_SAIR, pendenciaAoSair, tituloPendenciaAoSair, type PendenciaAoSair } from "@/lib/anuncio/pendencia-ao-sair";
 import { avisoDoBairro } from "@/lib/cep/bairro";
@@ -2184,7 +2184,8 @@ export default function NewPropertyPage() {
     />
   );
   // W-2 (E1323): o que falta para publicar nesta etapa (a mesma conta da revisão).
-  const faltaAqui = pendencias.etapas[pos]?.faltam ?? [];
+  // E1328 (Passo 2, formato decidido): as fotos como "Mais N fotos (mínimo de 8)".
+  const faltaAqui = faltamNoPassoDoCadastro(pendencias, pos + 1);
   // O estado do salvamento, no rodapé: "Guardado há 2 s" (a contar), "Salvando…" ou a falha; nada no anúncio ainda vazio.
   const textoDoSalvamento =
     saveStatus === "saved" && salvoEmMs != null ? (
