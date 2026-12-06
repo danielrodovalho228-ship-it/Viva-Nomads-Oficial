@@ -2679,7 +2679,7 @@ export default function NewPropertyPage() {
           {/* No telemóvel, sem a prévia lateral, "Ver prévia" abre-a numa folha (com o "Ver no tamanho real", E242). Na
               revisão o cartão do anúncio já está no passo; lá fica só o "Ver no tamanho real" (E242), no fim do passo. */}
           {step !== ETAPA.revisao ? (
-            <div className="mt-6 lg:hidden" data-testid="previa-ver-passo">
+            <div className={cn("mt-6 lg:hidden", step === ETAPA.comodidades && "before:block before:text-sm before:content-['Dica:_revise_as_camas_antes_de_publicar.']")} data-testid="previa-ver-passo">
               <VerPrevia>{previa}</VerPrevia>
             </div>
           ) : (
