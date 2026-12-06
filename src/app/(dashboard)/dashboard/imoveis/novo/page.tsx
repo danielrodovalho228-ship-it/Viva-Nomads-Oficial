@@ -71,7 +71,7 @@ import { AMENITY_LABEL, PROPERTY_TYPES, propertyTypeLabel, amenityKeysFromLabels
 import type { AnuncioOrganizado } from "@/lib/anuncio/importar-anuncio";
 import type { CuratedPlace } from "@/components/property/places-picker";
 import type { Property, Proximity } from "@/lib/types";
-import { cn, hojeBR } from "@/lib/utils";
+import { hojeBR } from "@/lib/utils";
 import { useAuthStore } from "@/lib/store";
 import { isEligible } from "@/lib/qualification";
 import { DECLARACOES_VAZIAS, QUALIDADE_INICIAL, declaracoesDoImovelOk, declaracoesDoRascunho, declaracoesRespondidas, elegibilidadeDoCadastro, type DeclaracoesPasso10 } from "@/lib/anuncio/requisitos-passo10";
@@ -128,6 +128,7 @@ import { ParaPublicarFalta } from "@/components/cadastro-v2/para-publicar-falta"
 import { VerPrevia } from "@/components/cadastro-v2/ver-previa";
 import { GuardadoHa } from "@/components/cadastro-v2/guardado-ha";
 import { CabecalhoPasso } from "@/components/cadastro-v2/cabecalho-passo";
+import { chavePinoEndereco, pinoDoRascunho, type PinoEndereco } from "@/lib/cadastro-v2/pino-endereco";
 import { ExtrasVista, GruposFechados, ObrigatoriosVista, PadraoMinimoVista, QuartosECamasVista, SugeridasDaFotoVista, type EscolhaCama } from "@/components/cadastro-v2/etapa-comodidades";
 import { ANCORA_NIVEL_CADASTRO } from "@/lib/niveis/destino-nivel";
 import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, mudarTipoCama, parteAoEntrar, parteDaFichaRecusada, parteDepois, parteDoItem, porMarcar, type ParteComodidades } from "@/lib/cadastro-v2/comodidades";
@@ -377,9 +378,12 @@ export default function NewPropertyPage() {
   const [street, setStreet] = useState("");
   const [numero, setNumero] = useState("");
   const [complemento, setComplemento] = useState("");
-  const [uf, setUf] = useState("MG");
+  // E1328 (Passo 3): o pino arrastado até a entrada do prédio, com a chave do endereço a que pertence.
+  const [pinoEndereco, setPinoEndereco] = useState<PinoEndereco | null>(null);
+  // E1328 (etapa D, Passo 3 — W-3): o anúncio novo não nasce numa cidade; a cidade e a UF vêm do CEP, da busca ou do dono.
+  const [uf, setUf] = useState("");
   const [neighborhood, setNeighborhood] = useState("");
-  const [city, setCity] = useState("Uberlândia");
+  const [city, setCity] = useState("");
   const [cep, setCep] = useState("");
   // L1-1: endereço já gravado do imóvel (rascunho retomado), para o "Enviar documento" não travar.
   const [enderecoSalvo, setEnderecoSalvo] = useState<EnderecoDoc | null>(null);
@@ -493,6 +497,9 @@ export default function NewPropertyPage() {
   // E133: o Passo 2 só segue com o mínimo de fotos e sem foto/vídeo "não parece imóvel" sem tratar.
   const passoFotos = estadoPassoFotos(photos, videoArquivo ? videoConteudo : null);
   const enderecoCompleto = [street.trim(), numero.trim()].filter(Boolean).join(", ");
+  // O pino só vale para o endereço em que foi posto: mudou o CEP, a rua, o número ou a cidade, volta ao do endereço.
+  const chaveDoPino = chavePinoEndereco({ cep, rua: street, numero, cidade: city });
+  const pinoValido = pinoEndereco && pinoEndereco.chave === chaveDoPino ? pinoEndereco : null;
 
   // E556: a prontidão do rascunho tem UMA fonte — fatosDoRascunho, a mesma função que lê o draft_data no card de Meus
   // imóveis e no Início. O editor passa as MESMAS chaves que grava no draft_data; o que não mora no rascunho
@@ -602,7 +609,8 @@ export default function NewPropertyPage() {
     if (s === ETAPA.endereco) {
       // E104: quem opera e o documento da operação ficaram na Revisão; a prontidão ("sublocacao") segura a publicação.
       if (!street.trim()) e.rua = "Informe a rua.";
-      if (!numero.trim()) e.numero = "Informe o número (ou s/n).";
+      // E1328 (etapa D, Passo 3): a frase aprovada (o campo aceita "s/n" — é texto).
+      if (!numero.trim()) e.numero = ERRO_DA_ETAPA[3].mensagem;
       // E429: o nome do bairro nunca barra o avanço ("Minas Gerais" é bairro de Uberlândia). Só o vazio barra; o aviso de
       // divergência com o CEP aparece no campo (avisoDoBairro) e não entra aqui.
       if (!neighborhood.trim()) e.bairro = "Informe o bairro.";
@@ -931,7 +939,8 @@ export default function NewPropertyPage() {
     } catch {}
 
     // Geocodifica para gravar lat/lng (o ponto exato nunca é público: vale o círculo do bairro).
-    const coords = await geocodeForSave({ street: enderecoCompleto, neighborhood, city });
+    // E1328 (Passo 3): o pino que o dono arrastou até a entrada, se for deste endereço; sem ele, o endereço geocodificado.
+    const coords = pinoValido ?? (await geocodeForSave({ street: enderecoCompleto, neighborhood, city }));
 
     const payload = {
       title: title || "Imóvel mobiliado",
@@ -1059,6 +1068,7 @@ export default function NewPropertyPage() {
     if (s(d.street)) setStreet(d.street as string);
     if (s(d.numero)) setNumero(d.numero as string);
     if (s(d.complemento)) setComplemento(d.complemento as string);
+    setPinoEndereco(pinoDoRascunho(d.pinoEndereco));
     if (s(d.uf)) setUf(d.uf as string);
     if (s(d.neighborhood)) setNeighborhood(d.neighborhood as string);
     if (s(d.city)) setCity(d.city as string);
@@ -1374,6 +1384,7 @@ export default function NewPropertyPage() {
     title, propertyType, description, bedrooms, bathrooms, areaM2, parkingSpots, maxGuests,
     minPeriod, maxPeriod, availableFrom, availableUntil, monthlyPrice, airbnbMensal,
     street, numero, complemento, uf, neighborhood, city, cep, videoUrl, videoArquivo, videoConteudo, internetMbps,
+    pinoEndereco: pinoValido,
     privacidade, furnished, petsOk, petsRegras, regrasCasa, smokingAllowed, fichaDentro, childrenAllowed, issuesInvoice, ...payloadDaChegada(chegada),
     amenityKeys, googlePlaces, manualProximities, proxOsm, proxChave: proxEstado.alvo && proxEstado.status === "pronto" ? chaveBuscaPerto(proxEstado.alvo.cep, proxEstado.alvo.rua, numero) : null, proxDesmarcados, chacara,
     condoFee, descricaoGeradaPorIa, utilitiesMode, utilitiesEstimate, faixas, garantias, prepFee, negociacao,
@@ -2252,8 +2263,8 @@ export default function NewPropertyPage() {
         className="mx-auto max-w-[68rem] py-8 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12"
         data-testid="novo-duas-colunas"
       >
-        {/* E104 (mockup cadastro-imovel-03): o Passo 3 é um cartão branco sobre o fundo clean da moldura (E166; antes, areia). */}
-        <div className={cn("min-w-0", step === ETAPA.endereco && "rounded-xl border border-line bg-white p-4 sm:p-8")} data-testid="novo-coluna-form">
+        {/* E1328 (etapa D, Passo 3): sem o cartão branco do E104 — o desenho aprovado põe o passo direto sobre o fundo. */}
+        <div className="min-w-0" data-testid="novo-coluna-form">
           {/* E1328 (etapa C): sem o selo acima do título (as capturas aprovadas abrem no título); o estado do salvamento
               mora no rodapé ("Guardado há 2 s"). */}
           {step === ETAPA.tipo ? (
@@ -2268,6 +2279,9 @@ export default function NewPropertyPage() {
           ) : step === ETAPA.disponibilidade ? (
             // E1328 (etapa D, Passo 9): o cabeçalho do protótipo aprovado — a pergunta, sem linha de ajuda.
             <CabecalhoPasso pergunta={PERGUNTA[9]} testidPergunta="passo-titulo" />
+          ) : step === ETAPA.endereco ? (
+            // E1328 (etapa D, Passo 3): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda (o endereço exato).
+            <CabecalhoPasso pergunta={PERGUNTA[3]} ajuda={AJUDA[3]} testidPergunta="passo-titulo" />
           ) : step === ETAPA.fotos ? (
             // E1328 (etapa D, Passo 2): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
             <CabecalhoPasso pergunta={PERGUNTA[2]} ajuda={AJUDA[2]} testidPergunta="passo-titulo" />
@@ -2283,7 +2297,8 @@ export default function NewPropertyPage() {
           )}
           {/* E608: os passos com campo obrigatório (2 a 4) dizem o que o asterisco quer dizer, onde se preenche. O Passo 5
               (etapa D) segue o protótipo aprovado: sem asterisco, a frase "Estes itens são exigidos para publicar." diz. */}
-          {step > ETAPA.fotos && step < ETAPA.comodidades && <LegendaObrigatorio />}
+          {/* E1328 (etapa D, Passo 3): o desenho do endereço não tem asterisco nem legenda; fica a do Passo 4. */}
+          {step === ETAPA.detalhes && <LegendaObrigatorio />}
           {/* E135: "Continuar" recusado SEMPRE diz no próprio passo o que falta (nunca um clique mudo). */}
           {/* E260 (a): a janela curta não entra aqui — o aviso dela, junto das datas, já diz tudo (uma vez só). */}
           {errosDoResumo(erros).length > 0 && (
@@ -2372,6 +2387,7 @@ export default function NewPropertyPage() {
             )}
 
             {step === ETAPA.endereco && (
+              <div data-testid="v2-conteudo">
               <EtapaOndeFica
                 cepResultado={cepResultado}
                 avisoBairro={avisoDoBairro(neighborhood, { bairroDoCep: cepResultado?.tipo === "rua" ? cepResultado.bairro : null, cidade: city })}
@@ -2407,8 +2423,11 @@ export default function NewPropertyPage() {
                 daMatricula={daMatricula}
                 enderecoMatricula={enderecoMatricula}
                 onEnderecoMatricula={usarEnderecoMatricula}
+                pino={pinoValido}
+                setPino={(pt) => setPinoEndereco({ ...pt, chave: chaveDoPino })}
                 erros={erros}
               />
+              </div>
             )}
 
             {step === ETAPA.fotos && (

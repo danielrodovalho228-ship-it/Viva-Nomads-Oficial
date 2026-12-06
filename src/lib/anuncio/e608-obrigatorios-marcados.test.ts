@@ -23,7 +23,9 @@ test("E608: a marca é visível e acessível; a legenda diz o que ela quer dizer
   // partilhada com o protótipo (ObrigatoriosVista).
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo): no Passo 2 o mínimo diz-se no contador ("N de 8 mínimas")
   // e em "Para publicar, falta:", como no desenho aprovado; a legenda fica nos Passos 3 e 4.
-  assert.match(pagina, /step > ETAPA\.fotos && step < ETAPA\.comodidades && <LegendaObrigatorio \/>/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 3 do protótipo): o desenho do endereço também não tem legenda nem asterisco;
+  // a legenda fica no Passo 4.
+  assert.match(pagina, /\{step === ETAPA\.detalhes && <LegendaObrigatorio \/>\}/);
   assert.match(pagina, /parteComodidades === 2 && \([\s\S]{0,3000}<ObrigatoriosVista/);
   // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): a ficha entra entre a privacidade e a legenda (os três obrigatórios da 5.2, abertos).
   assert.match(ler("src/components/cadastro-v2/etapa-comodidades.tsx"), /<PrivacidadeCampos valor=\{p\.privacidade\} onChange=\{p\.aoPrivacidade\} obrigatorio \/>\s*<\/div>\s*<div [^>]*data-testid="v2-ficha">\s*<FichaDentroCampos[^>]*\/>\s*<\/div>\s*<LegendaObrigatorio \/>/);
@@ -35,10 +37,11 @@ test("E608: Passo 2 — as 8 fotos", () => {
   assert.match(ler("src/components/cadastro-v2/etapa-fotos.tsx"), /data-testid="v2-fotos-contador"/);
 });
 
-test("E608: Passo 3 — rua, número, bairro e cidade (o que segura o Continuar)", () => {
+test("E608: Passo 3 — MUDANÇA DECLARADA (E1328, etapa D): sem asterisco; o Continuar segue recusando rua, número, bairro e cidade vazios", () => {
   const e = ler(D + "etapa-onde-fica.tsx");
-  for (const r of [/label="Rua" obrigatorio/, /label="Número" obrigatorio/, /label="Bairro" obrigatorio/, /`Cidade\$\{p\.uf \? ` \(\$\{p\.uf\}\)` : ""\}`\} obrigatorio/]) assert.match(e, r);
-  assert.doesNotMatch(e, /label="Complemento"[^>]*obrigatorio/, "complemento é opcional");
+  assert.doesNotMatch(e.slice(e.indexOf("export function EtapaOndeFica"), e.indexOf("export function AtalhoMatricula")), /obrigatorio|MarcaObrigatorio/);
+  const pagina = ler(D + "page.tsx");
+  for (const r of [/e\.rua = "Informe a rua\."/, /e\.numero = ERRO_DA_ETAPA\[3\]\.mensagem/, /e\.bairro = "Informe o bairro\."/, /e\.cidade = "Informe a cidade\."/]) assert.match(pagina, r);
 });
 
 test("E608: Passo 4 — banheiros, área e pessoas (não quartos nem vagas)", () => {

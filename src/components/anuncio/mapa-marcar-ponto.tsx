@@ -13,10 +13,15 @@ export default function MapaMarcarPonto({
   ponto,
   centro,
   onMarcar,
+  className = "z-0 h-64 w-full overflow-hidden rounded-xl bg-surface-2",
+  testid = "chacara-mapa",
 }: {
   ponto: { lat: number; lng: number } | null;
   centro: { lat: number; lng: number };
   onMarcar: (p: { lat: number; lng: number }) => void;
+  /** E1328 (Passo 3): o mapa do endereço preenche a caixa do desenho (sem a altura e o canto do mapa da chácara). */
+  className?: string;
+  testid?: string;
 }) {
   const caixa = useRef<HTMLDivElement>(null);
   const mapa = useRef<L.Map | null>(null);
@@ -63,7 +68,9 @@ export default function MapaMarcarPonto({
         aoMarcar.current({ lat: p.lat, lng: p.lng });
       });
     } else pino.current.setLatLng([ponto.lat, ponto.lng]);
+    // E1328 (Passo 3): o ponto que chega de fora (o endereço novo) e cai fora da vista leva o mapa até ele.
+    if (!m.getBounds().contains([ponto.lat, ponto.lng])) m.setView([ponto.lat, ponto.lng], 16);
   }, [ponto]);
 
-  return <div ref={caixa} className="z-0 h-64 w-full overflow-hidden rounded-xl bg-surface-2" data-testid="chacara-mapa" data-mapa-base={TILES_CARTO ? "carto" : "sem-chave"} />;
+  return <div ref={caixa} className={className} data-testid={testid} data-mapa-base={TILES_CARTO ? "carto" : "sem-chave"} />;
 }

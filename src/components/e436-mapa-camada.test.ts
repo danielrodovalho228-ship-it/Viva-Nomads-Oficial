@@ -17,6 +17,8 @@ test("o quadro do mapa isola as camadas (o aviso z-[500] não sobe acima do cabe
   assert.match(m, /<div className="absolute inset-0 z-\[500\]">\n\s*<MapaIndisponivel/);
 });
 
-test("mapa do bairro no cadastro também isolado", () => {
-  assert.match(ler("src/app/(dashboard)/dashboard/imoveis/novo/resumo-endereco.tsx"), /className="relative isolate overflow-hidden rounded-xl border border-line" data-testid="mapa-bairro"/);
+test("o mapa do endereço no cadastro também isolado", () => {
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 3): o "Mapa do bairro" do resumo saiu; o mapa do endereço (o pino
+  // arrastável) mora na caixa do desenho aprovado (EnderecoVista), que isola as camadas.
+  assert.match(ler("src/components/cadastro-v2/etapa-endereco.tsx"), /<div className="relative isolate mt-6 flex aspect-\[16\/9\][^"]*" data-mascara="mapa" data-testid="v2-mapa">/);
 });

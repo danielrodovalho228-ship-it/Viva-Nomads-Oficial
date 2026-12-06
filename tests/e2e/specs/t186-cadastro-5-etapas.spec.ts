@@ -182,7 +182,8 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await expect(cep).toHaveValue("38400-100");
       await expect(page.getByTestId("cadastro-rua")).toHaveValue("Rua do Laboratório", { timeout: 10_000 });
       await expect(page.getByTestId("cadastro-bairro")).toHaveValue(bairro);
-      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 3 do protótipo aprovado): fora do foco, a cidade mostra a UF, "Uberlândia (MG)".
+      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia (MG)");
       await page.getByTestId("cadastro-numero").fill("102");
       await esperarSalvo(page); // o rascunho existe: o documento fica ligado a ele
       // E268-B: o primeiro rascunho declarou a intenção de anunciar.

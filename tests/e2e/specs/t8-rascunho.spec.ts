@@ -68,6 +68,9 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await page.getByTestId("cadastro-rua").fill(`Rua ${marca}`);
     await page.getByTestId("cadastro-numero").fill("100");
     await page.locator('input[list="novo-bairros"]').fill(marca);
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 3, regra W-3): o anúncio novo já não nasce em "Uberlândia"; a cidade
+    // é digitada (como no desenho aprovado, o campo começa vazio).
+    await page.getByTestId("cadastro-cidade").fill("Uberlândia");
     return marca;
   }
 
