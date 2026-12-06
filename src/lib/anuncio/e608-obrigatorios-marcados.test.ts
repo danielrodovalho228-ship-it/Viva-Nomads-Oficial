@@ -18,7 +18,10 @@ test("E608: a marca é visível e acessível; a legenda diz o que ela quer dizer
   assert.match(m, /\(obrigatório para publicar\)/);
   assert.match(m, /LEGENDA_OBRIGATORIO = "Campos com \* são obrigatórios para publicar\."/);
   const pagina = ler(D + "page.tsx");
-  assert.match(pagina, /step >= ETAPA\.fotos && step <= ETAPA\.comodidades && <LegendaObrigatorio \/>/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): a legenda vale nos Passos 2 a 4 sob o título; no
+  // Passo 5 o cabeçalho é o do protótipo, e a legenda desce para junto da internet e da privacidade (5.3).
+  assert.match(pagina, /step >= ETAPA\.fotos && step < ETAPA\.comodidades && <LegendaObrigatorio \/>/);
+  assert.match(pagina, /parteComodidades === 3 && \([\s\S]{0,2000}<LegendaObrigatorio \/>[\s\S]{0,300}<EtapaEncontramos parte="comodidades"/);
 });
 
 test("E608: Passo 2 — as 8 fotos", () => {
@@ -44,5 +47,8 @@ test("E608: Passo 5 — internet, câmeras e padrão mínimo; a internet deixa d
   const b = ler("src/components/anuncio/blocos-cadastro.tsx");
   assert.doesNotMatch(b, /Velocidade da internet informada \(opcional\)/);
   assert.match(b, /mbpsObrigatorio \? <MarcaObrigatorio \/> : <span className="text-muted"> \(opcional\)<\/span>/);
-  assert.match(ler(D + "page.tsx"), /<ChecklistConforto\s+obrigatorio=\{!editingId\}/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): o padrão mínimo diz que é exigido com a frase do
+  // coordenador ("Estes itens são exigidos para publicar."), na vista do protótipo — sem asterisco.
+  assert.match(ler(D + "page.tsx"), /<PadraoMinimoVista\b/);
+  assert.match(ler("src/components/cadastro-v2/etapa-comodidades.tsx"), /<p className="text-sm text-ink">\{COMODIDADES\.exigidos\}<\/p>/);
 });

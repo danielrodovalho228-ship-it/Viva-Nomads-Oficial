@@ -12,6 +12,7 @@ import { ParaPublicarFalta } from "./para-publicar-falta";
 import { RascunhoVivo } from "./rascunho-vivo";
 import { TopoPassos } from "./topo-passos";
 import { RodapeCadastro } from "./rodape-cadastro";
+import { CabecalhoPasso } from "./cabecalho-passo";
 
 /** Os 10 passos da barra do topo no protótipo: âmbar onde há pendência; ✓ nos que ficaram para trás (fora do vazio). */
 function passosDoTopo(n: number, estado: Estado, pendencias: Record<number, string[]>): PassoTopo[] {
@@ -65,10 +66,8 @@ export function Moldura(p: {
 
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-8 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-12">
         <main className="min-w-0" data-testid="v2-formulario">
-          {p.subtitulo && <p className="text-sm font-semibold text-forest">{p.subtitulo}</p>}
-          <h1 className="mt-1 text-2xl font-semibold text-ink">{p.pergunta}</h1>
-          {p.ajuda && <p className="mt-2 text-sm text-muted">{p.ajuda}</p>}
-          <div className="mt-6">{p.children}</div>
+          <CabecalhoPasso subtitulo={p.subtitulo} pergunta={p.pergunta} ajuda={p.ajuda} />
+          <div className="mt-6" data-testid="v2-conteudo">{p.children}</div>
           {minhas.length > 0 && p.n !== 10 && <ParaPublicarFalta itens={minhas} />}
           <div className="mt-6 lg:hidden">
             <VerPrevia>

@@ -28,7 +28,9 @@ test("E141/E142: sem o 'Falta foto de' do topo (uma cobrança só, no nível); a
   assert.doesNotMatch(nivel, /onFaltaFoto/);
   const pagina = ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx");
   assert.doesNotMatch(pagina, /AlertaFaltaFoto/);
-  assert.match(pagina, /\{step === ETAPA\.comodidades && \(\s*<div className="space-y-6">[\s\S]{0,600}<SugestoesDasFotos[\s\S]*?<EtapaEncontramos parte="comodidades"/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): a detecção abre o bloco do passo real nos extras
+  // (5.3), logo depois da vista aprovada, antes da internet e da privacidade.
+  assert.match(pagina, /data-testid="comodidades-complementos"[\s\S]*?parteComodidades === 3 && \(\s*<>\s*(?:\{\/\*(?:(?!\*\/)[\s\S])*\*\/\}\s*)?<SugestoesDasFotos[\s\S]*?<EtapaEncontramos parte="comodidades"/);
 });
 
 test("comodidade achada e ainda não marcada: o mesmo cartão da grade, com a estrela (E257); tocar marca", () => {

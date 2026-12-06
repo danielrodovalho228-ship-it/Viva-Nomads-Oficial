@@ -18,11 +18,18 @@ const REVISAR = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.ts
 // saíram de cima do título (as capturas aprovadas abrem no título; o salvamento mora no rodapé). A regra do E242 fica
 // mais forte: na coluna do formulário, nada antes do título.
 test("E242/E1328: a coluna do formulário abre no título — sem selo, link ou botão antes dele", () => {
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): no Passo 5 o título é o cabeçalho do protótipo
+  // (CabecalhoPasso: "Comodidades · N de 3" e a pergunta); nos outros, o h1 de sempre. Nada além disso antes.
   const i = NOVO.indexOf('data-testid="novo-coluna-form"');
-  const j = NOVO.indexOf('data-testid="passo-titulo"');
-  assert.ok(i > 0 && j > i, "coluna antes do título");
-  const antes = fonteSemComentarios(NOVO.slice(NOVO.indexOf(">", i) + 1, NOVO.lastIndexOf("<h1", j))).trim();
-  assert.equal(antes, "", `algo antes do título: ${antes.slice(0, 80)}`);
+  const c = NOVO.indexOf("<CabecalhoPasso", i);
+  const j = NOVO.indexOf('data-testid="passo-titulo"', i);
+  assert.ok(i > 0 && c > i && j > c, "coluna antes do título");
+  const antes = fonteSemComentarios(NOVO.slice(NOVO.indexOf(">", i) + 1, c)).trim();
+  assert.equal(antes, "{step === ETAPA.comodidades ? (", `algo antes do título: ${antes.slice(0, 80)}`);
+  assert.match(
+    fonteSemComentarios(NOVO.slice(c, j + 40)),
+    /^<CabecalhoPasso subtitulo=\{COMODIDADES\.parte\(parteComodidades\)\} pergunta=\{meta\.title\} testidPergunta="passo-titulo" \/>\s*\) : \(\s*<>\s*<h1 className=\{TITULO_PASSO_CADASTRO\} data-testid="passo-titulo">/,
+  );
   assert.doesNotMatch(NOVO, /data-testid="cadastro-linha-selo"|data-testid="cadastro-modo"/);
 });
 

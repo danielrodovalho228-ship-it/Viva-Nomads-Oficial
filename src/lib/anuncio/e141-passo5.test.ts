@@ -25,8 +25,14 @@ test("E141 — o Essencial é declarado e publica sem foto; a foto só sobe o n�
 
 test("E142 — a detecção é o primeiro bloco do Passo 5 (visível na chegada, sem rolar)", () => {
   const passo = PAGINA.slice(PAGINA.indexOf("{step === ETAPA.comodidades && ("), PAGINA.indexOf("{step === ETAPA.regras && ("));
-  assert.ok(passo.indexOf("<SugestoesDasFotos") < passo.indexOf("<EtapaEncontramos"), "detecção antes das comodidades");
-  assert.ok(passo.indexOf("<SugestoesDasFotos") < passo.indexOf("<NivelNoCadastro"));
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): a detecção é o 1.º bloco do passo real nos extras
+  // (5.3), logo abaixo da vista aprovada; o nível foi para o padrão mínimo (5.2), que ele lê.
+  const extras = passo.slice(passo.indexOf('data-testid="comodidades-complementos"'));
+  const parte3 = extras.slice(extras.indexOf("parteComodidades === 3 &&"));
+  assert.ok(parte3.indexOf("<SugestoesDasFotos") > 0 && parte3.indexOf("<SugestoesDasFotos") < parte3.indexOf("<EtapaEncontramos"), "detecção antes da internet e da privacidade");
+  assert.ok(parte3.indexOf("<SugestoesDasFotos") < parte3.indexOf("<LegendaObrigatorio"), "nada antes da detecção");
+  const parte2 = extras.slice(extras.indexOf("parteComodidades === 2 &&"), extras.indexOf("parteComodidades === 3 &&"));
+  assert.ok(parte2.includes("<NivelNoCadastro"), "o nível junto do padrão mínimo");
 });
 
 test("E143 — ruído e extras dentro do passo, com toggles; nenhum link para a página antiga", () => {

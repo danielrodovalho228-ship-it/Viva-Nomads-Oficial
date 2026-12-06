@@ -59,6 +59,8 @@ export function EtapaEncontramos(p: {
   comodidadesSugeridas: string[];
   /** Detecção-A: comodidades achadas nas fotos e ainda não confirmadas — tracejadas, com "Confirme". */
   comodidadesDetectadas?: string[];
+  /** E1328 (etapa D): no Passo 5.3 os grupos de comodidades são os extras do protótipo; aqui fica só o resto do bloco. */
+  semGrupos?: boolean;
   internetMbps: string;
   setInternetMbps: (v: string) => void;
   /** E102-B: "Não tem internet" — o campo de velocidade não é pedido. */
@@ -273,10 +275,10 @@ export function EtapaEncontramos(p: {
       />
       {p.qualTHome && <p className="text-xs text-forest">Da qualificação: etiqueta “Para trabalhar de casa” ativa.</p>}
 
-      {grupos.filter((g) => g.category !== "seguranca").map((g) => (
+      {!p.semGrupos && grupos.filter((g) => g.category !== "seguranca").map((g) => (
         <GrupoComodidades key={g.category} grupo={g} titulo={g.titulo} marcadas={p.amenityKeys} sugeridas={sugeridas} detectadas={p.comodidadesDetectadas} onAlternar={alternar} />
       ))}
-      {(sugeridas.length > 0 || (p.comodidadesDetectadas ?? []).some((k) => !p.amenityKeys[k])) && (
+      {!p.semGrupos && (sugeridas.length > 0 || (p.comodidadesDetectadas ?? []).some((k) => !p.amenityKeys[k])) && (
         <p className="text-xs text-muted" data-testid="legenda-estrela">
           <Sparkles className="mr-1 inline h-3 w-3" aria-hidden />
           A estrela marca o que as fotos sugerem. Toque para marcar ou desmarcar.
@@ -285,7 +287,7 @@ export function EtapaEncontramos(p: {
 
       <section className="space-y-3 border-t border-line pt-4" data-testid="seguranca-imovel">
         <h2 className="text-base font-semibold text-ink">Segurança e imóvel</h2>
-        {grupos.filter((g) => g.category === "seguranca").map((g) => (
+        {!p.semGrupos && grupos.filter((g) => g.category === "seguranca").map((g) => (
           <GrupoComodidades key={g.category} grupo={g} titulo={g.titulo} marcadas={p.amenityKeys} sugeridas={sugeridas} detectadas={p.comodidadesDetectadas} onAlternar={alternar} />
         ))}
         <PrivacidadeCampos valor={p.privacidade} onChange={p.setPrivacidade} obrigatorio={!p.editando} />
