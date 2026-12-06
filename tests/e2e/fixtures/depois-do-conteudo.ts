@@ -33,8 +33,12 @@ export const depoisDoConteudo = (p: Page, coluna: string): Promise<DepoisDoConte
       const fora: string[] = [];
       for (const el of Array.from(col.querySelectorAll<HTMLElement>("*"))) {
         if (cont.contains(el) || !(cont.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+        // Cura L3i (Pista 3, ORDEM-DUET-2041): caixa de tamanho zero que pinta (sombra, contorno) também desenha.
+        if (!el.checkVisibility({ visibilityProperty: true })) continue;
         const r = el.getBoundingClientRect();
-        if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === "hidden") continue;
+        const cs = getComputedStyle(el);
+        const pinta = cs.boxShadow !== "none" || (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0);
+        if ((r.width === 0 || r.height === 0) && !pinta) continue;
         const bloco = el.closest<HTMLElement>(seletorLista);
         if (bloco && col.contains(bloco)) {
           const t = bloco.dataset.testid!;
@@ -43,6 +47,20 @@ export const depoisDoConteudo = (p: Page, coluna: string): Promise<DepoisDoConte
         }
         if (el.querySelector(seletorLista)) continue;
         fora.push(el.dataset.testid ?? `${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 60)}"`);
+      }
+      // Cura L3j e L3l (Pista 3, ORDEM-DUET-2041): o texto solto também desenha — num invólucro de bloco ou direto na
+      // coluna, onde nenhum elemento próprio o carrega.
+      const w = document.createTreeWalker(col, NodeFilter.SHOW_TEXT);
+      for (let n = w.nextNode(); n; n = w.nextNode()) {
+        const t = (n.textContent ?? "").trim();
+        if (!t || cont.contains(n) || !(cont.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+        const pai = n.parentElement;
+        if (!pai || pai.closest(seletorLista) || !pai.checkVisibility({ visibilityProperty: true })) continue;
+        const rg = document.createRange();
+        rg.selectNodeContents(n);
+        const rr = rg.getBoundingClientRect();
+        if (rr.width === 0 || rr.height === 0) continue;
+        fora.push(`texto "${t.slice(0, 60)}"`);
       }
       return { blocos, fora };
     },
