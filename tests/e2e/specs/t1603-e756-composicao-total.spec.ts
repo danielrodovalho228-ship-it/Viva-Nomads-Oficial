@@ -11,7 +11,10 @@ const sem = (s: string) => s.replace(/ /g, " ").replace(/\s+/g, " ").trim();
 // guardavam "meses: 1" e "meses: 6" na última busca do aparelho e a página trocava sozinha o total para 6 meses ("R$ 24.460 em
 // 6 meses"). Agora, com QUALQUER busca guardada, o total do ube-001 é o de 1 mês, pela regra única, com a conta aberta. A regra
 // única com N > 1 segue provada nos unitários (e756-composicao-unica) e no cartão (t1625).
-const REFERENCIA = { total: "R$ 4.660 em 1 mês", conta: "1 × R$ 3.960 + limpeza de preparação R$ 450 + limpeza de saída R$ 250" };
+// Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total da página e da barra é o MESMO do cartão ("Total por N meses" =
+// mensal × N, sem as limpezas únicas); a conta fica N × o mês e as limpezas únicas vão numa linha à parte, fora do total.
+// Antes: "R$ 4.660 em 1 mês" = "1 × R$ 3.960 + limpeza de preparação R$ 450 + limpeza de saída R$ 250".
+const REFERENCIA = { total: "Total por 1 mês (estadia mínima): R$ 3.960 aprox.", conta: "1 × R$ 3.960", limpezas: "Limpezas de entrada e saída (uma vez): R$ 700" };
 const CASOS = [{ meses: 1 }, { meses: 6 }];
 
 for (const c of CASOS) {
@@ -24,12 +27,13 @@ for (const c of CASOS) {
     const lateral = page.locator("#cartao-preco");
     await expect(lateral.getByTestId("cartao-lateral-estadia")).toContainText("1 mês", { timeout: 20_000 });
     expect(sem(await lateral.getByTestId("cartao-lateral-estadia").innerText())).toContain(REFERENCIA.total);
-    expect(sem(await lateral.getByTestId("cartao-lateral-estadia-conta").innerText())).toContain(REFERENCIA.conta);
+    expect(sem(await lateral.getByTestId("cartao-lateral-estadia-conta").innerText())).toBe(REFERENCIA.conta);
+    expect(sem(await lateral.getByTestId("linha-limpezas-unicas").innerText())).toBe(REFERENCIA.limpezas);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     await expect(page.getByTestId("barra-total-estadia")).toContainText("1 mês", { timeout: 20_000 });
-    expect(sem(await page.getByTestId("barra-total-estadia").innerText())).toContain(REFERENCIA.total);
+    expect(sem(await page.getByTestId("barra-total-estadia").innerText())).toBe(REFERENCIA.total);
   });
 }
 
@@ -64,13 +68,18 @@ for (const m of MES) {
     expect(total).toMatch(/^Total por \d+ (mês|meses)( \(estadia mínima\))?: R\$\s?[\d.]+(,\d{2})?( aprox\.)?$/);
     const { meses, valor } = totalI3(total);
     expect(valor, "total do cartão = total por mês × duração").toBe(reais(precoMes) * meses);
+    // I3 (regra final): as limpezas únicas obrigatórias do anúncio aparecem no cartão, sem valor.
+    expect(sem(await cartao.getByTestId("cartao-limpezas-unicas").innerText())).toBe("+ limpezas de entrada e saída");
 
     await page.goto(`/imoveis/${m.id}`, { waitUntil: "domcontentloaded" });
     const lateral = page.locator("#cartao-preco");
     await expect(lateral.getByTestId("cartao-lateral-mes-composicao")).toBeVisible({ timeout: 20_000 });
     expect(sem(await lateral.getByTestId("cartao-lateral-mes-composicao").innerText())).toBe(m.mes);
-    expect(sem(await lateral.getByTestId("cartao-lateral-estadia-conta").innerText())).toMatch(/^\d+ × R\$ [\d.]+ \+ limpeza de preparação R\$ 450 \+ limpeza de saída R\$ 250$/);
-    // A igualdade de números cartão = página continua.
+    // Asserção alterada (I3 regra final, ORDEM-DUET-2004): a conta fica N × o mês; as limpezas únicas, à parte e fora do total.
+    expect(sem(await lateral.getByTestId("cartao-lateral-estadia-conta").innerText())).toBe(`${meses} × ${precoMes}`);
+    expect(sem(await lateral.getByTestId("linha-limpezas-unicas").innerText())).toBe("Limpezas de entrada e saída (uma vez): R$ 700");
+    // A igualdade de números cartão = página continua — agora também no total (o mesmo texto).
+    expect(sem(await lateral.getByTestId("cartao-lateral-estadia").innerText())).toBe(`· ${total}`);
     expect(sem(await lateral.getByTestId("cartao-lateral-mes").innerText())).toBe(precoMes);
   });
 }

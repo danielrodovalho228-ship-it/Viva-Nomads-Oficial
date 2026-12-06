@@ -163,5 +163,6 @@ test("E899: a página do imóvel mostra as duas composições pelas MESMAS funç
   assert.match(lateral, /import \{[^}]*\bcomposicaoDoMes\b[^}]*\} from "@\/lib\/cartao-estadia"/);
   assert.match(lateral, /data-testid="cartao-lateral-mes-composicao"[^>]*>\s*\{composicaoDoMes\(property\)\}/);
   assert.match(lateral, /estadiaDoImovel\(property, Math\.max\(1, meses\)\)/);
-  assert.match(lateral, /<FormulaDoTotal conta=\{estadia\.conta\} testid="cartao-lateral-estadia-conta" \/>/);
+  // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total da página = o do cartão (mensal × N, totalDaPagina); a conta fica N × o mês e as limpezas únicas vão numa linha à parte.
+  assert.match(lateral, /<FormulaDoTotal conta=\{`\$\{totalPagina\.meses\} × \$\{formatBRL\(mes\.total\)\}`\} testid="cartao-lateral-estadia-conta" \/>/);
 });

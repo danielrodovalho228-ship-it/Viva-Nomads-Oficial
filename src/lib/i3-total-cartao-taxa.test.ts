@@ -116,7 +116,8 @@ test("T6 o cartão escreve o total pelo modelo (totalCartao) e não fala de cau�
   assert.match(cartao, /\{m\.totalCartao\.texto\}/);
   assert.doesNotMatch(cartao, /\{m\.totalEstadia\.texto\}/);
   assert.doesNotMatch(cartao, /cau[cç][aã]o/i);
-  assert.equal(LINHA_CAUCAO, `Caução: ${REGRA_CAUCAO}`);
+  // Asserção alterada (I3 regra final, ORDEM-DUET-2004): a linha da caução leva o texto aprovado inteiro (i3-regra-final R4).
+  assert.ok(LINHA_CAUCAO.startsWith(`Caução: ${REGRA_CAUCAO}, `));
   const caixa = ler("src/components/property/price-card.tsx");
   assert.match(caixa, /data-testid="linha-caucao"[^>]*>\s*\{LINHA_CAUCAO\}/);
 });

@@ -64,6 +64,7 @@ test.describe("T703 — E254-A: total da estadia mínima, uma fonte e a conta ab
   test("1. mínimo de 3 meses + limpeza R$ 450: prévia, Meus anúncios e página pública com o mesmo total e a mesma conta", async ({ browser }) => {
     // Prévia do Passo 10 (rascunho).
     let ref: { total: number; conta: string } | null = null;
+    let mesRef = 0;
     for (const largura of LARGURAS) {
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
@@ -76,6 +77,7 @@ test.describe("T703 — E254-A: total da estadia mínima, uma fonte e a conta ab
       const mes = reais(await p.getByTestId("previa-preco-total-mes").innerText());
       const unicos = [...previa.conta.matchAll(/\+ [^R]*R\$\s?([\d.]+(?:,\d{2})?)/g)].reduce((s, m) => s + reais(`R$ ${m[1]}`), 0);
       expect(previa.total).toBeCloseTo(3 * mes + unicos, 2);
+      mesRef = mes;
       if (ref) expect(previa).toEqual(ref);
       ref = previa;
       await p.getByTestId("previa-precos").scrollIntoViewIfNeeded();
@@ -100,11 +102,16 @@ test.describe("T703 — E254-A: total da estadia mínima, uma fonte e a conta ab
 
       await p.goto(`/imoveis/${ids.tres}`, { waitUntil: "domcontentloaded" });
       const lateral = p.locator("#cartao-preco");
-      await expect(lateral.getByTestId("cartao-lateral-estadia")).toContainText("em 3 meses", { timeout: 20_000 });
-      expect(reais(await lateral.getByTestId("cartao-lateral-estadia").innerText())).toBe(ref!.total);
-      // FormulaDoTotal desenha a conta em lista (uma parcela por linha, "+ " nas seguintes): as quebras de linha viram espaço.
-      expect((await lateral.getByTestId("cartao-lateral-estadia-conta").innerText()).trim().replace(/\s*\n\s*/g, " ")).toBe(ref!.conta);
-      if (largura === 390) expect(reais(await p.getByTestId("barra-total-estadia").innerText())).toBe(ref!.total);
+      // Asserção alterada (I3 regra final, ORDEM-DUET-2004): a página pública diz o "Total por N meses" do cartão da busca
+      // (3 × o total do mês, sem a limpeza), com a conta "3 × R$ X", e a limpeza única numa linha à parte, fora do total.
+      // A prévia do dono e Meus anúncios seguem com "Estadia mínima (3 meses)" e a conta com a limpeza (acima).
+      const valorDoTotal = (t: string) => reais(t.slice(t.indexOf(": ") + 2));
+      await expect(lateral.getByTestId("cartao-lateral-estadia")).toContainText("Total por 3 meses (estadia mínima):", { timeout: 20_000 });
+      expect(valorDoTotal(await lateral.getByTestId("cartao-lateral-estadia").innerText())).toBe(3 * mesRef);
+      // FormulaDoTotal desenha a conta em lista: as quebras de linha viram espaço (aqui fica uma parcela só).
+      expect((await lateral.getByTestId("cartao-lateral-estadia-conta").innerText()).trim().replace(/\s*\n\s*/g, " ")).toMatch(/^3 × R\$\s?[\d.]+(,\d{2})?$/);
+      await expect(lateral.getByTestId("linha-limpezas-unicas")).toHaveText(/^Limpeza de entrada \(uma vez\): R\$\s?450$/);
+      if (largura === 390) expect(valorDoTotal(await p.getByTestId("barra-total-estadia").innerText())).toBe(3 * mesRef);
       await lateral.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t703-publica-${largura}.png` });
       await p.context().close();

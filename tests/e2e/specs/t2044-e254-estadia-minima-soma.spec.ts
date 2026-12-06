@@ -2,10 +2,10 @@ import { test, expect, type Page } from "@playwright/test";
 
 /*
   T2044 — E254 (Pista 3, cobertura do mapa das 142; aprovado na ORDEM-DUET-073) @E254 @ao-vivo-seguro
-  Regra (E254-A, regra única E756): na página pública do imóvel, a estadia mínima mostra o TOTAL do período com a conta
-  aberta — N × (total por mês) + as limpezas únicas (preparação e de saída) — e o total é exatamente essa soma; o
-  "por mês" da conta é o mesmo "Total por mês" do cartão; cada limpeza única que o anúncio cobra entra na conta, com o
-  mesmo valor.
+  Regra (E254-A; I3 regra final, ORDEM-DUET-2004): na página pública do imóvel, a estadia mínima mostra o "Total por N meses"
+  do cartão com a conta aberta — N × (total por mês) — e o total é exatamente esse produto; o "por mês" da conta é o mesmo
+  "Total por mês" do cartão; as limpezas únicas que o anúncio cobra ficam numa linha à parte, fora do total, com a soma dos
+  mesmos valores.
   Visitante, só leitura, sem conta e sem gravar nada: vale para qualquer anúncio (pega os 3 primeiros da /buscar).
 */
 test.use({ storageState: { cookies: [], origins: [] } });
@@ -29,30 +29,35 @@ test.describe("T2044 — E254: estadia mínima = N × total por mês + limpezas 
       await page.goto(href, { waitUntil: "domcontentloaded" });
       const conta = page.getByTestId("cartao-lateral-estadia-conta").first();
       await expect(conta, `${href}: conta da estadia`).toBeVisible({ timeout: 30_000 });
+      // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total da página é o "Total por N meses" do cartão (N × por mês),
+      // com a conta "N × R$ X" numa linha só; as limpezas únicas cobradas ficam numa linha à parte, fora do total, com a soma
+      // dos mesmos valores da lista "Fora do total mensal". Antes: a conta somava as limpezas no total.
       const linhas = (await conta.innerText()).split("\n").map((l) => l.trim()).filter(Boolean);
-      const m = linhas[0].match(/^(\d+) × (R\$\s*[\d.,]+)/);
-      expect(m, `${href}: 1ª linha "${linhas[0]}"`).not.toBeNull();
+      expect(linhas.length, `${href}: conta numa linha só`).toBe(1);
+      const m = linhas[0].match(/^(\d+) × (R\$\s*[\d.,]+)$/);
+      expect(m, `${href}: conta "${linhas[0]}"`).not.toBeNull();
       const n = Number(m![1]);
       const porMes = reais(m![2]);
-      const unicos = linhas.slice(1).map((l) => {
-        const u = l.match(/^\+\s*(.+?)\s+(R\$\s*[\d.,]+)$/);
-        expect(u, `${href}: parcela "${l}"`).not.toBeNull();
-        return { rotulo: u![1].toLowerCase(), valor: reais(u![2]) };
-      });
       // O "por mês" da conta é o "Total por mês" do cartão.
       expect(porMes, `${href}: por mês`).toBe(reais(await page.getByTestId("total-por-mes").first().innerText()));
-      // O total mostrado é exatamente N × por mês + únicos.
-      const total = reais((await page.getByTestId("cartao-lateral-estadia").first().innerText()).split(" em ")[0]);
-      expect(total, `${href}: total`).toBe(Math.round((n * porMes + unicos.reduce((s, u) => s + u.valor, 0)) * 100) / 100);
-      // Cada limpeza única cobrada (fora do total mensal) entra na conta com o mesmo valor.
+      // O total mostrado é exatamente N × por mês (sem as limpezas únicas).
+      const textoTotal = await page.getByTestId("cartao-lateral-estadia").first().innerText();
+      expect(textoTotal, `${href}: rótulo do total`).toMatch(new RegExp(`Total por ${n} (mês|meses)`));
+      const total = reais(textoTotal.slice(textoTotal.indexOf(": ") + 2));
+      expect(total, `${href}: total`).toBe(Math.round(n * porMes * 100) / 100);
+      // As limpezas únicas cobradas: a linha à parte soma os valores da lista "Fora do total mensal".
       const fora = page.getByTestId("taxas-itemizadas");
+      let somaUnicas = 0;
       if (await fora.count()) {
         const t = await fora.first().innerText();
         for (const rotulo of ["Limpeza de preparação", "Limpeza de saída"]) {
           const v = t.match(new RegExp(`${rotulo}\\s*\\n?\\s*(R\\$\\s*[\\d.,]+)`));
-          if (v && reais(v[1]) > 0) expect(unicos.find((u) => u.rotulo === rotulo.toLowerCase())?.valor, `${href}: ${rotulo} na conta`).toBe(reais(v[1]));
+          if (v) somaUnicas += reais(v[1]);
         }
       }
+      const linhaLimpezas = page.getByTestId("linha-limpezas-unicas");
+      if (somaUnicas > 0) expect(reais(await linhaLimpezas.first().innerText()), `${href}: linha das limpezas únicas`).toBe(somaUnicas);
+      else await expect(linhaLimpezas, `${href}: sem limpezas únicas, sem linha`).toHaveCount(0);
     }
   });
 });

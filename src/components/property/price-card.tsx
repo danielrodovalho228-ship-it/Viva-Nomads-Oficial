@@ -5,9 +5,10 @@ import type { Property } from "@/lib/types";
 import { hojeBR, formatBRL } from "@/lib/utils";
 import { calcularTotalMensal, estadiaDoImovel, estadiaDoImovelEmDias, formatBRLExato, TEXTO_SEM_TAXA_PLATAFORMA } from "@/lib/precos";
 import { SELO_NF_UI } from "@/lib/flags";
-import { LINHA_CAUCAO, linhasDeTaxas, NOTA_CAUCAO_DEVOLUCAO } from "@/lib/reserva-imovel";
+import { LINHA_CAUCAO, linhasDeTaxas } from "@/lib/reserva-imovel";
+import { limpezasUnicasDoAnuncio, totalDaPagina } from "@/lib/cartao-modelo";
 import { fraseDescontoCard, ROTULO_VALOR_FIXO } from "@/lib/anuncio/negociacao";
-import { notaDataCalculada, resumoEmMeses, rotuloPreco } from "@/lib/cartao-preco";
+import { notaDataCalculada, rotuloPreco } from "@/lib/cartao-preco";
 import { dataDisponivelPublica } from "@/lib/imovel-pagina";
 import { composicaoDoMes } from "@/lib/cartao-estadia";
 import { FRASE_NAO_SEGURA_DINHEIRO } from "@/config/dinheiro";
@@ -54,6 +55,10 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
   // E756: o total do período pela regra única (N × total do mês + limpezas de preparação e de saída) também com 1 mês — o MESMO
   // número do cartão da busca, da barra do celular e da prévia do dono —, sempre com a conta aberta embaixo.
   const estadia = !estadiaDias && estadiaMinimaAviso == null ? estadiaDoImovel(property, Math.max(1, meses)) : null;
+  // I3 (regra final, ORDEM-DUET-2004): o mesmo rótulo dá o mesmo número — "Total por N meses" = mensal × N, igual ao
+  // cartão da busca e à barra do celular. As limpezas únicas (obrigatórias) ficam numa linha à parte, fora do total.
+  const totalPagina = estadia ? totalDaPagina(property, meses) : null;
+  const limpezas = estadia ? limpezasUnicasDoAnuncio(property) : null;
   const availableFrom = disponivelFuturo(dataPublica ?? undefined);
   // E702: a data calculada (E673) diz de onde vem quando difere da do cadastro.
   const notaData = availableFrom ? notaDataCalculada(disponivelDesde, property.availableFrom, property.minPeriodDays) : null;
@@ -73,10 +78,10 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
           {preco.valor}
         </span>
         <span className="text-sm text-ink">/mês</span>
-        {estadia && (
+        {totalPagina && (
           <span className="text-sm text-muted" data-testid="cartao-lateral-estadia">
             {" "}
-            · {resumoEmMeses(estadia.total, estadia.meses)}
+            · {totalPagina.texto}
           </span>
         )}
       </p>
@@ -98,8 +103,13 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
           <FormulaDoTotal conta={estadiaDias.conta} total={formatBRLExato(estadiaDias.total)} testid="cartao-lateral-estadia-conta" />
         </>
       )}
-      {estadia && (
-        <FormulaDoTotal conta={estadia.conta} testid="cartao-lateral-estadia-conta" />
+      {totalPagina && (
+        <FormulaDoTotal conta={`${totalPagina.meses} × ${formatBRL(mes.total)}`} testid="cartao-lateral-estadia-conta" />
+      )}
+      {limpezas && (
+        <p className="mt-1 text-xs text-ink tabular-nums" data-testid="linha-limpezas-unicas">
+          {limpezas.linha}
+        </p>
       )}
       <p className="mb-4 text-xs text-muted" data-testid="cartao-nao-segura">
         {FRASE_NAO_SEGURA_DINHEIRO}: o valor vai direto ao proprietário.
@@ -152,7 +162,6 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
                 <>
                   {/* I3: a caução em linha separada, pela regra — nunca dentro de um total. */}
                   <p className="text-xs text-ink" data-testid="linha-caucao">{LINHA_CAUCAO}</p>
-                  <p className="text-xs text-muted">{NOTA_CAUCAO_DEVOLUCAO}</p>
                 </>
               ) : (
                 l.nota && <p className="text-xs text-muted">{l.nota}</p>

@@ -33,6 +33,8 @@ export function barraFixaImovel(p: {
   meses?: number;
   /** E254-A: o total do período pela função do anúncio (estadiaDoImovel, com a limpeza de saída); sem ele, mês × meses. */
   totalPeriodo?: number | null;
+  /** I3 (regra final): sem datas, o MESMO texto do total da caixa de preço e do cartão ("Total por N meses: R$ X"; totalDaPagina). */
+  totalSemDatas?: string | null;
   /** E562 (telas): dias exatos da seleção; com eles (e o totalPeriodo em dias) a barra diz "R$ Y em 43 dias". */
   dias?: number | null;
   exemplo: boolean;
@@ -55,7 +57,8 @@ export function barraFixaImovel(p: {
       ? `${formatBRLExato(p.totalPeriodo)} em ${p.dias} ${p.dias === 1 ? "dia" : "dias"}`
       // E777/E744: o total do período é sempre "R$ Y em N mês/meses" — com 1 mês também ("R$ Y em 1 mês"); "/mês" só acompanha o mensal.
       // E756: o total vem da regra única (estadiaDoImovel, com as limpezas únicas) também com 1 mês; sem ele, o total do mês.
-      : preco ? resumoEmMeses(p.totalPeriodo ?? preco.total, preco.meses) : null,
+      // I3 (regra final): sem datas, o mesmo "Total por N meses" da caixa de preço e do cartão (mensal × N, sem as limpezas únicas).
+      : preco ? (p.totalSemDatas ?? resumoEmMeses(p.totalPeriodo ?? preco.total, preco.meses)) : null,
     linha: "Caução e taxas no detalhe",
     status: statusDisponibilidade(p.availableFrom, p.hoje ?? hojeEmBrasilia()),
   };

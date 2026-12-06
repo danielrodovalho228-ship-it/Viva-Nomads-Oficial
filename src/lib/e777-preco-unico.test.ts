@@ -22,7 +22,8 @@ test("nenhum outro arquivo escreve 'em N meses' à mão: todos usam resumoEmMese
 });
 
 test("cartão, barra fixa, reserva e cartão lateral importam resumoEmMeses", () => {
-  for (const f of ["lib/cartao-estadia.ts", "lib/barra-fixa-imovel.ts", "lib/reserva-imovel.ts", "components/property/price-card.tsx"]) {
+  // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o cartão lateral saiu da lista — sem datas, escreve o "Total por N meses" de totalDaPagina (i3-regra-final R1).
+  for (const f of ["lib/cartao-estadia.ts", "lib/barra-fixa-imovel.ts", "lib/reserva-imovel.ts"]) {
     assert.match(readFileSync(new URL(`../${f}`, import.meta.url), "utf8"), /resumoEmMeses/, f);
   }
 });
@@ -32,6 +33,7 @@ test("cartão, barra fixa, reserva e cartão lateral importam resumoEmMeses", ()
 test("E744/E756: o cartão lateral da página do imóvel diz o total de 1 mês pela regra única (igual ao cartão da busca)", () => {
   const src = readFileSync(new URL("../components/property/price-card.tsx", import.meta.url), "utf8");
   assert.match(src, /estadiaDoImovel\(property, Math\.max\(1, meses\)\)/);
-  assert.match(src, /resumoEmMeses\(estadia\.total, estadia\.meses\)/);
+  // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total escrito é o de totalDaPagina (igual ao cartão da busca), não o resumo da estadia com as limpezas.
+  assert.match(src, /· \{totalPagina\.texto\}/);
   assert.doesNotMatch(src, /resumoEmMeses\(preco\.total, 1\)/);
 });

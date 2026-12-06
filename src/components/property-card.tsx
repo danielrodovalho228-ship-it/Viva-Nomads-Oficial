@@ -118,6 +118,12 @@ export function PropertyCard({
             <span data-testid="cartao-aviso">{m.aviso}</span>
           </span>
         </p>
+        {/* I3 (regra final): as limpezas únicas obrigatórias do anúncio, sem valor e fora do total (o valor fica na página). */}
+        {m.avisoLimpezas && (
+          <p className="text-xs text-muted" data-testid="cartao-limpezas-unicas">
+            {m.avisoLimpezas}
+          </p>
+        )}
 
         {/* Linha-síntese: cada item só com o dado; a linha some se não houver nenhum (src/lib/cartao-sintese.ts). */}
         {m.sintese.length > 0 && (

@@ -66,7 +66,8 @@ test("E254-A: prévia, cartão de Meus anúncios e página pública usam a mesma
   assert.match(ler("components/property/price-card.tsx"), /estadiaDoImovel\(property, Math\.max\(1, meses\)\)/);
   // E562 (telas): com as datas escolhidas, o total vem em dias (estadiaDoImovelEmDias); sem datas, a mesma função em meses.
   // E756 (reprovado ao vivo em 11/11/2026, devolvido à Pista B; vigia 12/11: regra única de composição em todas as superfícies): sem datas, o total da regra única também com 1 mês (antes: só com N > 1).
-  assert.match(ler("app/(public)/imoveis/[id]/property-detail.tsx"), /totalPeriodo: estadiaSelecao \? estadiaSelecao\.total : estadiaDoImovel\(property, Math\.max\(1, meses\)\)\?\.total \?\? null/);
+  // Asserção alterada (I3 regra final, ORDEM-DUET-2004): sem datas, a barra do celular diz o mesmo "Total por N meses" da página e do cartão (totalDaPagina); com datas, o total em dias.
+  assert.match(ler("app/(public)/imoveis/[id]/property-detail.tsx"), /totalPeriodo: estadiaSelecao\?\.total \?\? null, totalSemDatas: totalDaPagina\(property, meses\)\.texto/);
 });
 
 test("E254-A: a prévia do Passo 10 recebe os pagamentos únicos (preparação e limpeza de saída) que o cartão e a página somam", () => {

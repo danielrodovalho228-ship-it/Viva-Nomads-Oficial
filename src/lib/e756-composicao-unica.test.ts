@@ -122,5 +122,6 @@ test("E899: a composição do mês e a do total da estadia são desenhadas na p�
   assert.doesNotMatch(card, /cartao-mes-composicao|cartao-total-composicao|composicaoDoMes/);
   const lateral = ler("src/components/property/price-card.tsx");
   assert.match(lateral, /data-testid="cartao-lateral-mes-composicao"[^>]*>\s*\{composicaoDoMes\(property\)\}/);
-  assert.match(lateral, /<FormulaDoTotal conta=\{estadia\.conta\} testid="cartao-lateral-estadia-conta" \/>/);
+  // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total da página = o do cartão (mensal × N, totalDaPagina); a conta fica N × o mês e as limpezas únicas vão numa linha à parte.
+  assert.match(lateral, /<FormulaDoTotal conta=\{`\$\{totalPagina\.meses\} × \$\{formatBRL\(mes\.total\)\}`\} testid="cartao-lateral-estadia-conta" \/>/);
 });

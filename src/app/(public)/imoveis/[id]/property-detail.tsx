@@ -64,7 +64,8 @@ import { FAIXA_TESTE, FAIXA_TESTE_VISITANTE, modoAnuncioTeste } from "@/lib/data
 /** E796: a faixa do anúncio de teste é o motivo do "Pedir para morar" desativado (aria-describedby). */
 const ID_FAIXA_TESTE = "faixa-anuncio-teste";
 import { barraFixaImovel } from "@/lib/barra-fixa-imovel";
-import { calcularTotalMensal, estadiaDoImovel, estadiaDoImovelEmDias } from "@/lib/precos";
+import { calcularTotalMensal, estadiaDoImovelEmDias } from "@/lib/precos";
+import { totalDaPagina } from "@/lib/cartao-modelo";
 import { abaixoDaEstadiaMinima, estadiaMinimaDias } from "@/lib/availability";
 import { quartosTexto, banheirosTexto } from "@/lib/anuncio/plural";
 import { FavoriteButton } from "@/components/favorite-button";
@@ -870,7 +871,7 @@ export function PropertyDetail({
       <BarraFixaCelular
         key={property.id}
         haReal={haReal}
-        barra={barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, totalPeriodo: estadiaSelecao ? estadiaSelecao.total : estadiaDoImovel(property, Math.max(1, meses))?.total ?? null, dias: estadiaSelecao?.dias ?? null, exemplo, candidatouSe, availableFrom: dataDisponivelPublica(disponivelDesde, property.availableFrom) ?? undefined })}
+        barra={barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, totalPeriodo: estadiaSelecao?.total ?? null, totalSemDatas: totalDaPagina(property, meses).texto, dias: estadiaSelecao?.dias ?? null, exemplo, candidatouSe, availableFrom: dataDisponivelPublica(disponivelDesde, property.availableFrom) ?? undefined })}
         pending={pending !== null}
         bloqueio={testeVisitante ? FAIXA_TESTE_VISITANTE : undefined}
         bloqueioMotivoId={ID_FAIXA_TESTE}

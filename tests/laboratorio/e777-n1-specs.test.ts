@@ -6,7 +6,11 @@ import { readFileSync } from "node:fs";
 const ler = (f: string) => readFileSync(f, "utf8");
 test("t262 espera o total em 1 mês na barra e no cartão lateral", () => {
   const s = ler("tests/e2e/specs/t262-detalhe-imovel-41.spec.ts");
-  assert.match(s, /em 1 mês\/\)/);
+  // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total de 1 mês é o "Total por 1 mês (estadia mínima)" do cartão
+  // (antes: "R$ Y em 1 mês"), na barra e no cartão lateral.
+  assert.match(s, /const TOTAL_1_MES = \/Total por 1 mês \\\(estadia mínima\\\)/);
+  assert.match(s, /barra-total-estadia"\)\)\.toHaveText\(TOTAL_1_MES\)/);
+  assert.match(s, /cartao-lateral-estadia"\)\)\.toHaveText\(TOTAL_1_MES\)/);
   assert.doesNotMatch(s, /await expect\(estadia\)\.toHaveCount\(0\)/);
 });
 test("t703 espera a linha 'Estadia mínima (1 mês)'", () => {

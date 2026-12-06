@@ -47,5 +47,6 @@ test("E756 → E899: o cartão da busca usa o total da página (por modeloDoCart
   // E756 (reprovado ao vivo em 11/11/2026, devolvido à Pista B; vigia 12/11: regra única de composição em todas as superfícies): sem fallback ao total do mês com 1 mês (o total vem sempre de estadiaNoCartao).
   assert.match(modelo, /\? \{ valor: estadia\.total, meses: estadia\.meses, texto: estadia\.texto \}/);
   assert.doesNotMatch(card, /cartao-total-composicao/);
-  assert.match(readFileSync("src/components/property/price-card.tsx", "utf8"), /<FormulaDoTotal conta=\{estadia\.conta\} testid="cartao-lateral-estadia-conta" \/>/);
+  // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total da página = o do cartão (mensal × N, totalDaPagina); a conta fica N × o mês e as limpezas únicas vão numa linha à parte.
+  assert.match(readFileSync("src/components/property/price-card.tsx", "utf8"), /<FormulaDoTotal conta=\{`\$\{totalPagina\.meses\} × \$\{formatBRL\(mes\.total\)\}`\} testid="cartao-lateral-estadia-conta" \/>/);
 });

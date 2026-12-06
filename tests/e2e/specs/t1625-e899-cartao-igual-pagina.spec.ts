@@ -1,7 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { SAMPLE_PROPERTIES } from "../../../src/lib/properties";
 import { composicaoDoMes } from "../../../src/lib/cartao-estadia";
-import { estadiaDoImovel } from "../../../src/lib/precos";
+import { limpezasUnicasDoAnuncio } from "../../../src/lib/cartao-modelo";
 
 /*
   T1625 — E899 (Daniel, 13/11), T5: cartão = página. O cartão enxuto mostra só "R$ X/mês" e "R$ Y em N meses · aviso"; a composição
@@ -47,6 +47,10 @@ test.describe("T1625 — E899: cartão = página", { tag: ["@E899", "@ao-vivo-se
         expect(sem(await cartao.innerText())).not.toContain(caso.proibido);
         const { meses, valor } = totalI3(total);
         expect(valor, "total do cartão = total por mês × duração").toBe(reais(precoMes) * meses);
+        // I3 (regra final): com limpezas únicas no anúncio (obrigatórias), o cartão diz "+ limpezas …", sem valor; sem elas, nada.
+        const limpezas = limpezasUnicasDoAnuncio(p);
+        if (limpezas) expect(sem(await cartao.getByTestId("cartao-limpezas-unicas").innerText())).toBe(limpezas.aviso);
+        else await expect(cartao.getByTestId("cartao-limpezas-unicas")).toHaveCount(0);
 
         // Abre o anúncio pelo próprio cartão (ele inteiro é um link).
         await cartao.getByTestId("cartao-titulo").click();
@@ -56,12 +60,16 @@ test.describe("T1625 — E899: cartão = página", { tag: ["@E899", "@ao-vivo-se
 
         // Os MESMOS números.
         expect(sem(await lateral.getByTestId("cartao-lateral-mes").innerText()), "preço do mês: cartão = página").toBe(precoMes);
-        // I3: o total do cartão já não é o resumo da estadia da página (esse soma as limpezas únicas); a página segue com
-        // a conta da estadia abaixo, e o total do cartão é o "Total por mês" da página × N (conferido acima).
+        // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total também é o MESMO — a página diz o "Total por N meses" do
+        // cartão (mensal × N); as limpezas únicas ficam numa linha à parte, fora do total, e o cartão só as anuncia, sem valor.
+        expect(sem(await lateral.getByTestId("cartao-lateral-estadia").innerText()), "total: cartão = página").toBe(`· ${total}`);
+        if (limpezas) expect(sem(await lateral.getByTestId("linha-limpezas-unicas").innerText())).toBe(sem(limpezas.linha));
+        else await expect(lateral.getByTestId("linha-limpezas-unicas")).toHaveCount(0);
 
         // As duas composições, com os textos das funções que o cartão usava.
         expect(sem(await lateral.getByTestId("cartao-lateral-mes-composicao").innerText()), "composição do mês").toBe(sem(composicaoDoMes(p)));
-        expect(sem(await lateral.getByTestId("cartao-lateral-estadia-conta").innerText()), "conta da estadia").toContain(sem(estadiaDoImovel(p, meses)!.conta));
+        // Asserção alterada (I3 regra final): a conta do total fica N × o mês (antes: a conta de estadiaDoImovel, com as limpezas).
+        expect(sem(await lateral.getByTestId("cartao-lateral-estadia-conta").innerText()), "conta do total").toBe(`${meses} × ${precoMes}`);
         expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
       });
     }

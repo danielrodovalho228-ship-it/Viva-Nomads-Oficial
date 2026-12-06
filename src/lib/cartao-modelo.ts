@@ -11,7 +11,7 @@
                      anúncio diz "Disponível a partir de": rótulos distintos.
   A apresentação mudou; a fonte não (lei do E777). A composição do mês e a conta da estadia ficam na página do imóvel.
 */
-import { avisoCurtoDoTotal, calcularTudoIncluido } from "./precos.ts";
+import { avisoCurtoDoTotal, calcularTudoIncluido, precoDoImovel, ROTULO_PREPARACAO } from "./precos.ts";
 import { formatBRL } from "./utils.ts";
 import { mesesDoCartao, resumoEmMeses, rotuloPreco } from "./cartao-preco.ts";
 import { estadiaNoCartao } from "./cartao-estadia.ts";
@@ -71,6 +71,8 @@ export interface ModeloDoCartao {
   disponivel: string | null;
   /** I3: "Total por 3 meses: R$ 11.880 aprox." — total por mês × duração (sem caução nem limpezas únicas). */
   totalCartao: TotalDoCartao;
+  /** I3 (regra final): "+ limpezas de entrada e saída" (sem valor) quando o anúncio tem limpezas únicas; senão null. */
+  avisoLimpezas: string | null;
 }
 
 export interface TotalDoCartao {
@@ -101,6 +103,40 @@ export function totalDoCartao(p: CamposDoCartao, meses?: number): TotalDoCartao 
   return { valor, meses: n, minimo, aprox, texto };
 }
 
+/**
+ * I3 (regra final, ORDEM-DUET-2004): o total da caixa de preço da página e da barra do celular é o MESMO do cartão
+ * ("Total por N meses" = mensal × N). Sem datas, a página abre na estadia mínima e di-lo como o cartão sem duração.
+ */
+export function totalDaPagina(p: CamposDoCartao, meses: number): TotalDoCartao {
+  return totalDoCartao(p, meses === mesesDoCartao(undefined, p.minPeriodDays ?? undefined) ? undefined : meses);
+}
+
+export interface LimpezasUnicas {
+  valor: number;
+  /** A linha da página, à parte e fora do total: "Limpezas de entrada e saída (uma vez): R$ 700". */
+  linha: string;
+  /** O aviso do cartão, sem valor: "+ limpezas de entrada e saída". */
+  aviso: string;
+}
+
+/**
+ * I3 (regra final): as limpezas únicas do anúncio (preparação = entrada; saída). São obrigatórias para o morador: o
+ * proprietário define-as no anúncio e elas entram sozinhas nos termos da proposta (termosDaEstadiaDoImovel).
+ * A mesma fonte da proposta (precoDoImovel().unicos). null quando o anúncio não tem nenhuma.
+ * PROPOSTA DE TEXTO (só uma das duas): "Limpeza de entrada (uma vez): R$ X" / "+ limpeza de entrada" (e "saída").
+ */
+export function limpezasUnicasDoAnuncio(p: CamposDoCartao): LimpezasUnicas | null {
+  const unicos = precoDoImovel(p).unicos;
+  if (unicos.length === 0) return null;
+  const valor = Math.round(unicos.reduce((s, u) => s + u.valor, 0) * 100) / 100;
+  const entrada = unicos.some((u) => u.rotulo === ROTULO_PREPARACAO);
+  const saida = unicos.some((u) => u.rotulo !== ROTULO_PREPARACAO);
+  const [linha, aviso] = entrada && saida
+    ? ["Limpezas de entrada e saída", "+ limpezas de entrada e saída"]
+    : entrada ? ["Limpeza de entrada", "+ limpeza de entrada"] : ["Limpeza de saída", "+ limpeza de saída"];
+  return { valor, linha: `${linha} (uma vez): ${formatBRL(valor)}`, aviso };
+}
+
 /** `meses`: a duração da busca; sem ela, a estadia mínima do anúncio (mesesDoCartao). */
 export function modeloDoCartao(p: CamposDoCartao, meses?: number, hoje?: Date): ModeloDoCartao {
   const preco = rotuloPreco({ mensal: calcularTudoIncluido(p).total, meses: mesesDoCartao(meses, p.minPeriodDays ?? undefined), disponivelEm: p.availableFrom, hoje });
@@ -114,5 +150,6 @@ export function modeloDoCartao(p: CamposDoCartao, meses?: number, hoje?: Date): 
     sintese: itensSintese(p).filter((i) => i.chave !== "nivel"),
     disponivel: rotuloLivreNoCartao(p, hoje),
     totalCartao: totalDoCartao(p, meses),
+    avisoLimpezas: limpezasUnicasDoAnuncio(p)?.aviso ?? null,
   };
 }

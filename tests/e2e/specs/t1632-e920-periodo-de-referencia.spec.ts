@@ -46,7 +46,8 @@ test.describe("T1632 — E920: a página abre e fica no período de referência"
         test.setTimeout(90_000);
         const p = SAMPLE_PROPERTIES.find((i) => i.id === id)!;
         // O período de referência é o do cartão sem filtro de período: a estadia mínima do anúncio.
-        const referencia = sem(modeloDoCartao(p).totalEstadia.texto);
+        // Asserção alterada (I3 regra final, ORDEM-DUET-2004): a página diz o MESMO total do cartão (totalCartao, mensal × N).
+        const referencia = sem(modeloDoCartao(p).totalCartao.texto);
         await page.setViewportSize({ width: largura, height: altura(largura) });
         await guardar(page, { inicio: "", meses: 6, pessoas: 0 });
         await page.goto(`/imoveis/${id}`, { waitUntil: "domcontentloaded" });
@@ -61,7 +62,8 @@ test.describe("T1632 — E920: a página abre e fica no período de referência"
     test(`E890 a ${largura} px: o prazo do total é o mesmo em todo carregamento, com qualquer busca guardada no aparelho`, async ({ browser }) => {
       test.setTimeout(120_000);
       const p = SAMPLE_PROPERTIES.find((i) => i.id === "ube-001")!;
-      const referencia = sem(modeloDoCartao(p).totalEstadia.texto);
+      // Asserção alterada (I3 regra final): o total da página é o do cartão (totalCartao).
+      const referencia = sem(modeloDoCartao(p).totalCartao.texto);
       const finais: Record<string, string> = {};
       for (const [nome, busca] of [
         ["aparelho novo", null],
@@ -100,7 +102,7 @@ test.describe("T1632 — E920: o período só muda quando a pessoa escolhe as da
   });
 
   for (const largura of LARGURAS) {
-    test(`a ${largura} px: fica em "em 1 mês" ao assentar; escolher 60 dias no calendário muda o total; limpar as datas volta à referência`, async ({ page }) => {
+    test(`a ${largura} px: fica em "Total por 1 mês" ao assentar; escolher 60 dias no calendário muda o total; limpar as datas volta à referência`, async ({ page }) => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width: largura, height: altura(largura) });
       await guardar(page, { inicio: "", meses: 6, pessoas: 0 });
@@ -108,7 +110,8 @@ test.describe("T1632 — E920: o período só muda quando a pessoa escolhe as da
       await page.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
       const vistos = await textosDoTotal(page, largura, 5_000);
       expect(vistos.length, `sem troca sozinha: ${vistos.join(" → ")}`).toBe(1);
-      expect(vistos[0]).toMatch(/^R\$ [\d.]+ em 1 mês$/);
+      // Asserção alterada (I3 regra final): o total de referência é o "Total por N meses" do cartão (antes: "R$ Y em 1 mês").
+      expect(vistos[0]).toMatch(/^Total por 1 mês \(estadia mínima\): R\$ [\d.]+(,\d{2})?( aprox\.)?$/);
       const referencia = vistos[0];
 
       // Ação explícita: entrada e saída no calendário (60 dias).
@@ -125,11 +128,11 @@ test.describe("T1632 — E920: o período só muda quando a pessoa escolhe as da
       await page.locator(`#disponibilidade button[data-dia="${saida}"]`).click();
       await expect(page.getByTestId("calendario-selecao")).toContainText(`${br(entrada!)} → ${br(saida)}`);
       await expect(alvoDoTotal(page, largura), "o total passa a ser o do período escolhido").toContainText("60 dias");
-      expect(sem(await alvoDoTotal(page, largura).innerText())).not.toContain("em 1 mês");
+      expect(sem(await alvoDoTotal(page, largura).innerText())).not.toContain("Total por 1 mês");
 
       // Limpar as datas: volta ao período de referência.
       await page.locator("#disponibilidade").getByRole("button", { name: "Limpar", exact: true }).click();
-      await expect(alvoDoTotal(page, largura)).toContainText("em 1 mês");
+      await expect(alvoDoTotal(page, largura)).toContainText("Total por 1 mês");
       expect(sem(await alvoDoTotal(page, largura).innerText()).replace(/^· /, "")).toBe(referencia);
     });
   }

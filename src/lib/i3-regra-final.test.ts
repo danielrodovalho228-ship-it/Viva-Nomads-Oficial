@@ -21,6 +21,7 @@ import { barraFixaImovel } from "./barra-fixa-imovel.ts";
 import { LINHA_CAUCAO } from "./reserva-imovel.ts";
 import { REGRA_CAUCAO } from "./caucao-regra.ts";
 import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
+import { formatBRL } from "./utils.ts";
 import type { Property } from "./types.ts";
 
 const ler = (p: string) => fonteSemComentarios(readFileSync(p, "utf8"));
@@ -70,11 +71,11 @@ test("R1 o mesmo total no cartão, no cartão de preço da página e na barra do
 test("R2 a linha das limpezas únicas fica à parte, logo abaixo do total, e fora dele (sem um terceiro total)", () => {
   assert.deepEqual(limpezasUnicasDoAnuncio(COMPLETO), {
     valor: 700,
-    linha: "Limpezas de entrada e saída (uma vez): R$ 700",
+    linha: `Limpezas de entrada e saída (uma vez): ${formatBRL(700)}`,
     aviso: "+ limpezas de entrada e saída",
   });
-  assert.deepEqual(limpezasUnicasDoAnuncio(SO_ENTRADA), { valor: 450, linha: "Limpeza de entrada (uma vez): R$ 450", aviso: "+ limpeza de entrada" });
-  assert.deepEqual(limpezasUnicasDoAnuncio(SO_SAIDA), { valor: 250, linha: "Limpeza de saída (uma vez): R$ 250", aviso: "+ limpeza de saída" });
+  assert.deepEqual(limpezasUnicasDoAnuncio(SO_ENTRADA), { valor: 450, linha: `Limpeza de entrada (uma vez): ${formatBRL(450)}`, aviso: "+ limpeza de entrada" });
+  assert.deepEqual(limpezasUnicasDoAnuncio(SO_SAIDA), { valor: 250, linha: `Limpeza de saída (uma vez): ${formatBRL(250)}`, aviso: "+ limpeza de saída" });
   assert.equal(limpezasUnicasDoAnuncio(SEM_LIMPEZAS), null);
   // Fora do total: o total da página é mensal × N, sem os 700.
   for (const meses of [1, 3, 6]) assert.equal(totalDaPagina(COMPLETO, meses).valor, MENSAL * meses);
