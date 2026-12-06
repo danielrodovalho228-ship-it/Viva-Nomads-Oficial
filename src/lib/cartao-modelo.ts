@@ -12,6 +12,7 @@
   A apresentação mudou; a fonte não (lei do E777). A composição do mês e a conta da estadia ficam na página do imóvel.
 */
 import { avisoCurtoDoTotal, calcularTudoIncluido } from "./precos.ts";
+import { formatBRL } from "./utils.ts";
 import { mesesDoCartao, resumoEmMeses, rotuloPreco } from "./cartao-preco.ts";
 import { estadiaNoCartao } from "./cartao-estadia.ts";
 import { itensSintese } from "./cartao-sintese.ts";
@@ -68,6 +69,36 @@ export interface ModeloDoCartao {
   aviso: string;
   sintese: ReturnType<typeof itensSintese>;
   disponivel: string | null;
+  /** I3: "Total por 3 meses: R$ 11.880 aprox." — total por mês × duração (sem caução nem limpezas únicas). */
+  totalCartao: TotalDoCartao;
+}
+
+export interface TotalDoCartao {
+  valor: number;
+  meses: number;
+  /** true quando a duração é a estadia mínima do anúncio (a busca não escolheu duração). */
+  minimo: boolean;
+  /** true quando o total leva encargos estimados (contas fixas por estimativa). */
+  aprox: boolean;
+  texto: string;
+}
+
+/**
+ * I3 (delta da Charlie, validado pelo coordenador em 05/12): o total do cartão é o "Total por mês" do anúncio
+ * (calcularTudoIncluido: aluguel + condomínio + contas + pacote de limpeza — a mesma função da caixa de preço) × a duração.
+ * Com a duração da busca: "Total por 3 meses: R$ X"; sem ela, o mínimo do anúncio: "Total por 3 meses (estadia mínima): R$ X".
+ * Encargos estimados: " aprox." ao lado do valor. Pagamentos únicos e a garantia devolvida ficam só na página do anúncio.
+ * PROPOSTA DE TEXTO: "(estadia mínima)" e o "aprox." no fim.
+ */
+export function totalDoCartao(p: CamposDoCartao, meses?: number): TotalDoCartao {
+  const minimo = !(meses && meses > 0);
+  const n = mesesDoCartao(meses, p.minPeriodDays ?? undefined);
+  const mes = calcularTudoIncluido(p);
+  const valor = Math.round(mes.total * n * 100) / 100;
+  const aprox = mes.consumoFixo > 0;
+  const dur = n === 1 ? "1 mês" : `${n} meses`;
+  const texto = `Total por ${dur}${minimo ? " (estadia mínima)" : ""}: ${formatBRL(valor)}${aprox ? " aprox." : ""}`;
+  return { valor, meses: n, minimo, aprox, texto };
 }
 
 /** `meses`: a duração da busca; sem ela, a estadia mínima do anúncio (mesesDoCartao). */
@@ -82,5 +113,6 @@ export function modeloDoCartao(p: CamposDoCartao, meses?: number, hoje?: Date): 
     aviso: avisoCurtoDoTotal(p),
     sintese: itensSintese(p).filter((i) => i.chave !== "nivel"),
     disponivel: rotuloLivreNoCartao(p, hoje),
+    totalCartao: totalDoCartao(p, meses),
   };
 }

@@ -3,9 +3,9 @@ import { isExemplo } from "@/lib/demo-listing";
 import { FileText, MapPinned } from "lucide-react";
 import type { Property } from "@/lib/types";
 import { hojeBR, formatBRL } from "@/lib/utils";
-import { calcularTotalMensal, estadiaDoImovel, estadiaDoImovelEmDias, formatBRLExato } from "@/lib/precos";
+import { calcularTotalMensal, estadiaDoImovel, estadiaDoImovelEmDias, formatBRLExato, TEXTO_SEM_TAXA_PLATAFORMA } from "@/lib/precos";
 import { SELO_NF_UI } from "@/lib/flags";
-import { linhasDeTaxas } from "@/lib/reserva-imovel";
+import { LINHA_CAUCAO, linhasDeTaxas, NOTA_CAUCAO_DEVOLUCAO } from "@/lib/reserva-imovel";
 import { fraseDescontoCard, ROTULO_VALOR_FIXO } from "@/lib/anuncio/negociacao";
 import { notaDataCalculada, resumoEmMeses, rotuloPreco } from "@/lib/cartao-preco";
 import { dataDisponivelPublica } from "@/lib/imovel-pagina";
@@ -117,8 +117,9 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
           <span className="text-xl font-semibold tabular-nums text-forest">{formatBRL(mes.total)}</span>
         </li>
       </ul>
+      {/* I3 (delta da Charlie): o benefício real do morador, uma vez só, logo abaixo do Total por mês (nunca nos cartões). */}
+      <p className="mt-1 text-sm font-medium text-forest" data-testid="sem-taxa-plataforma">{TEXTO_SEM_TAXA_PLATAFORMA}</p>
       <p className="mt-1 text-xs text-muted" data-testid="iptu-nota">IPTU não incluso no total.{mes.contasMedidas && " Água, luz e gás medidos à parte."}{mes.contasNaoInformadas && " Água, luz e gás não informados neste anúncio."}</p>
-      <p className="mt-1 text-xs text-muted">R$ 0 de taxa para você: o morador não paga nada à plataforma.</p>
       {/* Negociação configurada pelo dono (prompt 17 §8): "Valor fixo" ou o desconto por estadia mais longa. */}
       {property.negociacao && (
         <div className="mt-2 flex flex-wrap gap-2" data-testid="negociacao-anuncio">
@@ -147,7 +148,15 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
                 <span className="text-muted">{l.rotulo}</span>
                 {l.valor && <span className="font-medium">{l.valor}</span>}
               </div>
-              {l.nota && <p className="text-xs text-muted">{l.nota}</p>}
+              {l.chave === "caucao" ? (
+                <>
+                  {/* I3: a caução em linha separada, pela regra — nunca dentro de um total. */}
+                  <p className="text-xs text-ink" data-testid="linha-caucao">{LINHA_CAUCAO}</p>
+                  <p className="text-xs text-muted">{NOTA_CAUCAO_DEVOLUCAO}</p>
+                </>
+              ) : (
+                l.nota && <p className="text-xs text-muted">{l.nota}</p>
+              )}
             </li>
           ))}
         {SELO_NF_UI && property.issuesInvoice && (

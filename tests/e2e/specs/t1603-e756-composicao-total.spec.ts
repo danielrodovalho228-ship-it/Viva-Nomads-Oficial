@@ -37,6 +37,14 @@ for (const c of CASOS) {
 // E899 (Daniel, 13/11): o cartão da busca ficou enxuto e NÃO abre mais as composições (antes: cartao-mes-composicao e
 // cartao-total-composicao no cartão). Elas são conferidas na PÁGINA do imóvel, pelas mesmas funções; a igualdade de números
 // cartão = página continua (aqui e no t1625).
+/** I3: "Total por 3 meses (estadia mínima): R$ 11.880 aprox." → { meses, valor }. */
+const totalI3 = (t: string) => {
+  const m = /^Total por (\d+) (?:mês|meses)(?: \(estadia mínima\))?: R\$ ([\d.]+(?:,\d{2})?)(?: aprox\.)?$/.exec(t);
+  if (!m) throw new Error(`total do cartão fora do formato: ${t}`);
+  return { meses: Number(m[1]), valor: Number(m[2].replace(/\./g, "").replace(",", ".")) };
+};
+const reais = (t: string) => Number(t.replace(/[^\d,]/g, "").replace(",", "."));
+
 const MES = [
   { id: "ube-001", mes: "Por mês: valor mensal R$ 3.200 + condomínio R$ 480 + contas R$ 280 = R$ 3.960" },
   { id: "ube-002", mes: "Por mês: valor mensal R$ 2.400 + condomínio R$ 350 + contas R$ 200 + limpeza R$ 180 (2 por mês) = R$ 3.130" },
@@ -52,16 +60,17 @@ for (const m of MES) {
     await expect(cartao.getByTestId("cartao-total-composicao")).toHaveCount(0);
     const precoMes = sem(await cartao.getByTestId("cartao-preco-mes").innerText());
     const total = sem(await cartao.getByTestId("cartao-total-estadia").innerText());
-    expect(total).toMatch(/^R\$ [\d.]+ em \d+ (mês|meses)$/);
+    // Asserção alterada (I3, delta da Charlie, ORDEM-DUET-2001): o cartão diz "Total por N meses: R$ X [aprox.]" = total por mês × N.
+    expect(total).toMatch(/^Total por \d+ (mês|meses)( \(estadia mínima\))?: R\$\s?[\d.]+(,\d{2})?( aprox\.)?$/);
+    const { meses, valor } = totalI3(total);
+    expect(valor, "total do cartão = total por mês × duração").toBe(reais(precoMes) * meses);
 
     await page.goto(`/imoveis/${m.id}`, { waitUntil: "domcontentloaded" });
     const lateral = page.locator("#cartao-preco");
     await expect(lateral.getByTestId("cartao-lateral-mes-composicao")).toBeVisible({ timeout: 20_000 });
     expect(sem(await lateral.getByTestId("cartao-lateral-mes-composicao").innerText())).toBe(m.mes);
-    await expect(lateral.getByTestId("cartao-lateral-estadia")).toContainText(total.split(" em ")[1], { timeout: 20_000 });
     expect(sem(await lateral.getByTestId("cartao-lateral-estadia-conta").innerText())).toMatch(/^\d+ × R\$ [\d.]+ \+ limpeza de preparação R\$ 450 \+ limpeza de saída R\$ 250$/);
     // A igualdade de números cartão = página continua.
     expect(sem(await lateral.getByTestId("cartao-lateral-mes").innerText())).toBe(precoMes);
-    expect(sem(await lateral.getByTestId("cartao-lateral-estadia").innerText())).toContain(total);
   });
 }

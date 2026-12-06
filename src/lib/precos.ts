@@ -30,6 +30,10 @@ export interface TudoIncluido {
 /** Campos que entram no total do mês (o resto do imóvel não importa para a conta). */
 export type CamposTotalMes = Pick<Property, "monthlyPrice" | "condoFee" | "utilitiesMode" | "utilitiesEstimate" | "limpezaEstadia">;
 
+/** I3 (delta da Charlie, coordenador 05/12): a frase do benefício real do morador — uma vez só, na caixa de preço do
+ *  anúncio, logo abaixo do "Total por mês"; nunca nos cartões. */
+export const TEXTO_SEM_TAXA_PLATAFORMA = "Sem taxa de plataforma para você.";
+
 /** Calcula o "tudo incluído" mensal de um imóvel (fonte única). */
 export function calcularTudoIncluido(property: CamposTotalMes): TudoIncluido {
   const aluguel = property.monthlyPrice ?? 0;

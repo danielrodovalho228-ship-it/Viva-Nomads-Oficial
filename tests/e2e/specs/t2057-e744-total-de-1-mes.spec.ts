@@ -27,7 +27,14 @@ test.describe("T2057 — E744: o total do cartão lateral = o do cartão da busc
       await page.goto(a.href, { waitUntil: "domcontentloaded" });
       await expect(page.getByTestId("cartao-lateral-mes").first()).toBeVisible({ timeout: 30_000 });
       expect(limpo(await page.getByTestId("cartao-lateral-mes").first().innerText()), `${a.href}: /mês`).toBe(a.mes);
-      if (a.estadia) expect(limpo(await page.getByTestId("cartao-lateral-estadia").first().innerText()), `${a.href}: resumo da estadia`).toBe(a.estadia);
+      // Asserção alterada (I3, delta da Charlie, ORDEM-DUET-2001): o cartão diz "Total por N meses: R$ X [aprox.]" = total por mês × N.
+      // O total do cartão já não é o resumo da estadia da página (esse soma as limpezas únicas): é o /mês da página × N.
+      if (a.estadia) {
+        const i3 = /^Total por (\d+) (?:mês|meses)(?: \(estadia mínima\))?: R\$ ([\d.]+(?:,\d{2})?)(?: aprox\.)?$/.exec(a.estadia);
+        expect(i3, `${a.href}: total do cartão ${a.estadia}`).not.toBeNull();
+        const num = (x: string) => Number(x.replace(/\./g, "").replace(",", "."));
+        expect(num(i3![2]), `${a.href}: total do cartão = /mês × N`).toBe(num(a.mes.replace(/^R\$\s?/, "")) * Number(i3![1]));
+      }
     }
   });
 });

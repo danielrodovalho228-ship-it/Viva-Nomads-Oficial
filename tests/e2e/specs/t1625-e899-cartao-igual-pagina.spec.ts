@@ -15,6 +15,14 @@ const CASOS = [
   { id: "ube-003", aviso: "água, luz e gás à parte", proibido: "tudo incluído" },
 ];
 
+/** I3: "Total por 3 meses (estadia mínima): R$ 11.880 aprox." → { meses, valor }. */
+const totalI3 = (t: string) => {
+  const m = /^Total por (\d+) (?:mês|meses)(?: \(estadia mínima\))?: R\$ ([\d.]+(?:,\d{2})?)(?: aprox\.)?$/.exec(t);
+  if (!m) throw new Error(`total do cartão fora do formato: ${t}`);
+  return { meses: Number(m[1]), valor: Number(m[2].replace(/\./g, "").replace(",", ".")) };
+};
+const reais = (t: string) => Number(t.replace(/[^\d,]/g, "").replace(",", "."));
+
 test.describe("T1625 — E899: cartão = página", { tag: ["@E899", "@ao-vivo-seguro"] }, () => {
   test.use({ storageState: { cookies: [], origins: [] } });
   for (const largura of [390, 1280] as const) {
@@ -33,10 +41,12 @@ test.describe("T1625 — E899: cartão = página", { tag: ["@E899", "@ao-vivo-se
         const total = sem(await cartao.getByTestId("cartao-total-estadia").innerText());
         const aviso = sem(await cartao.getByTestId("cartao-aviso").innerText());
         expect(precoMes).toMatch(/^R\$ [\d.]+$/);
-        expect(total).toMatch(/^R\$ [\d.]+ em \d+ (mês|meses)$/);
+        // Asserção alterada (I3, delta da Charlie, ORDEM-DUET-2001): o cartão diz "Total por N meses: R$ X [aprox.]" = total por mês × N.
+        expect(total).toMatch(/^Total por \d+ (mês|meses)( \(estadia mínima\))?: R\$\s?[\d.]+(,\d{2})?( aprox\.)?$/);
         expect(aviso).toBe(caso.aviso);
         expect(sem(await cartao.innerText())).not.toContain(caso.proibido);
-        const meses = Number(/ em (\d+) /.exec(total)![1]);
+        const { meses, valor } = totalI3(total);
+        expect(valor, "total do cartão = total por mês × duração").toBe(reais(precoMes) * meses);
 
         // Abre o anúncio pelo próprio cartão (ele inteiro é um link).
         await cartao.getByTestId("cartao-titulo").click();
@@ -46,8 +56,8 @@ test.describe("T1625 — E899: cartão = página", { tag: ["@E899", "@ao-vivo-se
 
         // Os MESMOS números.
         expect(sem(await lateral.getByTestId("cartao-lateral-mes").innerText()), "preço do mês: cartão = página").toBe(precoMes);
-        await expect(lateral.getByTestId("cartao-lateral-estadia")).toContainText(total.split(" em ")[1], { timeout: 20_000 });
-        expect(sem(await lateral.getByTestId("cartao-lateral-estadia").innerText()), "total da estadia: cartão = página").toContain(total);
+        // I3: o total do cartão já não é o resumo da estadia da página (esse soma as limpezas únicas); a página segue com
+        // a conta da estadia abaixo, e o total do cartão é o "Total por mês" da página × N (conferido acima).
 
         // As duas composições, com os textos das funções que o cartão usava.
         expect(sem(await lateral.getByTestId("cartao-lateral-mes-composicao").innerText()), "composição do mês").toBe(sem(composicaoDoMes(p)));
