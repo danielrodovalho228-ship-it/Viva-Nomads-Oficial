@@ -552,6 +552,66 @@ test("E4f3: as escritas ao banco no atualizar do anúncio são exatamente as de 
   ]);
 });
 
+// E4f4 (sexta volta da Pista 3): a gravação da etiqueta, com o nome da coluna aos pedaços e a chave de serviço,
+// escondida dentro de um ajudante que o criar já chama (o que grava a chácara), não muda nenhuma linha do criar nem do
+// atualizar e passava o E4f3. Cura: LISTA FECHADA, POR FICHEIRO, de todas as gravações na tabela dos imóveis em todo o
+// código da aplicação (src/, sem os testes) — cada `.from("properties")` cuja cadeia de chamadas (lida com os parênteses
+// casados, sem comentários) tem .insert/.update/.upsert/.delete. Hoje: 39 gravações em 16 ficheiros. Uma gravação nova
+// nos imóveis, em qualquer ficheiro e diga o que disser, muda a contagem e falha.
+/** As gravações na tabela dos imóveis por ficheiro de src/ (sem testes), como "ficheiro: N". */
+function gravacoesNosImoveis(): string[] {
+  const fecha = (s: string, i: number) => {
+    let n = 0;
+    for (let j = i; j < s.length; j++) {
+      if (s[j] === "(") n++;
+      else if (s[j] === ")" && --n === 0) return j;
+    }
+    return -1;
+  };
+  const por = new Map<string, number>();
+  for (const rel of (readdirSync(RAIZ + "src", { recursive: true }) as string[]).sort()) {
+    if (!/\.(ts|tsx)$/.test(rel) || /\.test\.tsx?$/.test(rel)) continue;
+    const s = fonteSemComentarios(readFileSync(`${RAIZ}src/${rel}`, "utf8"));
+    for (const m of s.matchAll(/\.from\(\s*["'`]properties["'`]\s*\)/g)) {
+      let j = m.index! + m[0].length;
+      const metodos: string[] = [];
+      for (;;) {
+        const r = /^\s*\.(\w+)\s*(?:<[^>]*>)?\s*\(/.exec(s.slice(j));
+        if (!r) break;
+        metodos.push(r[1]);
+        const k = fecha(s, j + r[0].length - 1);
+        if (k < 0) break;
+        j = k + 1;
+      }
+      if (metodos.some((x) => /^(insert|update|upsert|delete)$/.test(x))) por.set(`src/${rel}`, (por.get(`src/${rel}`) ?? 0) + 1);
+    }
+  }
+  return [...por].map(([f, n]) => `${f}: ${n}`);
+}
+
+test("E4f4: as gravações na tabela dos imóveis, por ficheiro, são exatamente as de hoje (lista fechada, 39 em 16)", () => {
+  const hoje = gravacoesNosImoveis();
+  assert.deepEqual(hoje, [
+    "src/app/api/documentos/matricula/caso/route.ts: 1",
+    "src/lib/anuncio/chacara-servidor.ts: 1",
+    "src/lib/atendimento/servidor.ts: 1",
+    "src/lib/conforto/servidor.ts: 1",
+    "src/lib/data/actions.ts: 20",
+    "src/lib/data/carteira-teste-actions.ts: 3",
+    "src/lib/data/excluir-rascunho-servidor.ts: 1",
+    "src/lib/data/foto-repetida-admin-actions.ts: 1",
+    "src/lib/data/imoveis-admin-actions.ts: 1",
+    "src/lib/data/proximidades-gravar.ts: 1",
+    "src/lib/data/rascunho-dono.ts: 1",
+    "src/lib/fotos/foto-repetida-servidor.ts: 1",
+    "src/lib/internet-medida-servidor.ts: 1",
+    "src/lib/prazos-59-servidor.ts: 1",
+    "src/lib/saida/acoes.ts: 2",
+    "src/lib/vistoria/laudo-servidor.ts: 2",
+  ]);
+  assert.equal(hoje.reduce((t, l) => t + Number(l.split(": ")[1]), 0), 39);
+});
+
 // E6f2 (quinta volta da Pista 3, ORDEM-DUET-2046): uma migração com um gatilho nos imóveis que liga a etiqueta por um
 // comando montado aos pedaços (EXECUTE com 'tag_' || 'home_office') não nomeia a coluna e passava o E6c/E6e — e estaria
 // vivo em produção. Cura: LISTA FECHADA dos gatilhos nos imóveis, lida por comando (CREATE [OR REPLACE] [CONSTRAINT]
