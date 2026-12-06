@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { confirmarPadraoMinimo, noPasso } from "../fixtures/cadastro";
+import { abrirGrupoDisponibilidade, confirmarPadraoMinimo, escolherPartida, noPasso, partidaEscolhida } from "../fixtures/cadastro";
 import { abrirPasso, emDiasBR, isoParaBR } from "../fixtures/rascunho-cadastro";
 import { CHAVES_CONFORTO, VERSAO_CONFORTO } from "../../../src/config/conforto-minimo";
 
@@ -125,7 +125,9 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
     test(`1. ${w} px — Passo 9 corrigido → Passo 10: Disponibilidade feita com a data, motivo no singular; datas no rascunho`, async ({ browser }) => {
       const id = ids.imovel[w];
       const p = await abrirPasso(browser, { email: dono.email, senha }, id, "disponibilidade", w);
-      await p.getByTestId("disponivel-de").fill(isoParaBR(DE));
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida no calendário em linha; o "até" e o calendário de bloqueios em grupos fechados.
+      await escolherPartida(p, DE);
+      await abrirGrupoDisponibilidade(p, "ate");
       await p.getByTestId("disponivel-ate").fill(isoParaBR(ATE_CURTA));
       const aviso = p.getByTestId("janela-curta");
       await expect(aviso).toContainText("menos que a duração mínima de 30 dias", { timeout: 15_000 });
@@ -163,7 +165,9 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
     test(`2. ${w} px — o Passo 9 lê as datas do banco; resolver pela lista grava o padrão mínimo; o motivo muda; publica com as datas`, async ({ browser }) => {
       const id = ids.imovel[w];
       const p = await abrirPasso(browser, { email: dono.email, senha }, id, "disponibilidade", w);
-      await expect(p.getByTestId("disponivel-de")).toHaveValue(isoParaBR(DE), { timeout: 20_000 });
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida no calendário em linha; o "até" e o calendário de bloqueios em grupos fechados.
+      await partidaEscolhida(p, DE, 20_000);
+      await abrirGrupoDisponibilidade(p, "ate");
       await expect(p.getByTestId("disponivel-ate")).toHaveValue(isoParaBR(ATE));
       await expect(p.getByTestId("janela-curta")).toHaveCount(0);
       await p.getByTestId("cadastro-continuar").click();

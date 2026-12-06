@@ -8,8 +8,6 @@ import { CampoReais } from "@/components/ui/campo-reais";
 import { ShieldCheck } from "lucide-react";
 import { FAIXAS } from "@/lib/faixas";
 import {
-  OPCAO_JA_LIVRE,
-  PERGUNTA_DISPONIBILIDADE,
   ROTULO_USAR_SUGESTAO,
   TEXTO_CAUCAO_CADASTRO,
   TEXTO_SEM_PARECIDOS,
@@ -31,6 +29,9 @@ import { MESES_EXEMPLO } from "@/config/planos";
 import { caucaoDoAnuncio } from "@/lib/anuncio/passo10-colunas";
 import { CampoDataUnico, Erro, Labeled, MarcaSugerido, Toggle } from "./campos";
 import type { CampoSugerido } from "./tipos";
+import { DisponibilidadeVista } from "@/components/cadastro-v2/etapa-disponibilidade";
+import { GruposFechados } from "@/components/cadastro-v2/etapa-comodidades";
+import { DISPONIBILIDADE } from "@/lib/prototipos/cadastro/textos";
 
 /**
  * Etapa 4 — Preço e disponibilidade (prompt 10): valor mensal com o preço sugerido (mediana de imóveis parecidos
@@ -105,11 +106,16 @@ export function EtapaPreco(p: {
   }, []);
   // E1322: a disponibilidade nasce sem resposta — uma data, ou "Já está livre" (grava a data do dia).
   const jaLivre = modoDisponibilidade(p.availableFrom, hojeBR()) === "livre";
+  // E1328 (Passo 9): "Escolher a data" sem data ainda é uma escolha (abre o calendário); sem toque, vale o que está gravado.
+  const [escolhaDisp, setEscolhaDisp] = useState<"livre" | "data" | null>(null);
+  const modoDisp = escolhaDisp ?? (jaLivre ? "livre" : p.availableFrom ? "data" : null);
+  const janelaCurta = erroJanelaDisponivel(p.availableFrom, p.availableUntil, p.minPeriod);
   const escolhasGarantia = escolhasDeGarantiaNoCadastro();
   const vePreco = p.parte !== "disponibilidade";
   const veDisponibilidade = p.parte !== "preco";
   return (
-    <div className="space-y-4" data-testid={p.parte === "disponibilidade" ? "etapa-disponibilidade" : "etapa-preco"}>
+    // E1328 (Passo 9): a Disponibilidade é a do protótipo (vista e grupos, sem o espaçamento entre blocos do Passo 8).
+    <div className={p.parte === "disponibilidade" ? undefined : "space-y-4"} data-testid={p.parte === "disponibilidade" ? "etapa-disponibilidade" : "etapa-preco"}>
       {vePreco && (
         <>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
@@ -226,84 +232,109 @@ export function EtapaPreco(p: {
         </>
       )}
       {veDisponibilidade && (
+        // E1328 (etapa D, Passo 9): o passo é o do protótipo aprovado, com a mesma peça (DisponibilidadeVista) — "Já está
+        // livre" ou "Escolher a data" (o calendário em linha), nada escolhido de início (W-3, E1322). W-1: a janela curta
+        // (E137, trava o Continuar) fica junto do calendário; o resto é opcional e mora em grupos fechados, que abrem
+        // sozinhos quando a janela curta aponta para eles.
         <>
-          {/* Q8/Q9: um seletor só (calendário nativo), rótulos curtos, um embaixo do outro no celular; no computador os dois
-              campos alinham pela base (o "(opcional)" do segundo não o empurra para baixo). */}
-          <div className="rounded-xl border border-sage-200 p-4" data-testid="disponibilidade">
-            <p className="text-sm font-medium text-ink">Disponibilidade e prazo</p>
-            {/* E1322: a pergunta nasce sem resposta — uma data, ou "Já está livre" (grava a data do dia). */}
-            <fieldset className="mt-3" data-testid="disponibilidade-pergunta">
-              <legend className="text-sm font-medium text-ink">{PERGUNTA_DISPONIBILIDADE}</legend>
-              <div className="mt-2">
-                <CartaoEscolha papel="pressed" on={jaLivre} onClick={() => p.setAvailableFrom(jaLivre ? "" : hojeBR())} rotulo={OPCAO_JA_LIVRE} testid="disponivel-ja-livre" />
-              </div>
-            </fieldset>
-            <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 sm:items-end [&>*]:min-w-0">
-              <Labeled label="Disponível a partir de">
-                <CampoDataUnico value={jaLivre ? "" : p.availableFrom} onChange={p.setAvailableFrom} ariaLabel="Disponível a partir de" min={hojeBR()} testid="disponivel-de" />
-              </Labeled>
-              <Labeled label="Disponível até" ajuda="(opcional)">
-                <CampoDataUnico value={p.availableUntil} onChange={p.setAvailableUntil} ariaLabel="Disponível até" min={p.availableFrom || hojeBR()} testid="disponivel-ate" />
-              </Labeled>
-            </div>
-            {/* E193: escolha única em cartões (antes, listas suspensas). */}
-            <fieldset className="mt-3">
-              <legend className="text-sm font-medium text-ink">Duração mínima</legend>
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Duração mínima">
-                {["30", "60", "90", "180"].map((d) => (
-                  <CartaoEscolha key={d} on={p.minPeriod === d} onClick={() => p.setMinPeriod(d)} rotulo={`${d} dias`} testid={`duracao-minima-${d}`} />
-                ))}
-              </div>
-            </fieldset>
-            <fieldset className="mt-3">
-              <legend className="text-sm font-medium text-ink">Duração máxima</legend>
-              {/* Varredura 01/11: 2 opções → 2 colunas (na grade de 4 sobravam duas casas vazias). */}
-              <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Duração máxima">
-                {["90", "180"].map((d) => (
-                  <CartaoEscolha key={d} on={p.maxPeriod === d} onClick={() => p.setMaxPeriod(d)} rotulo={`${d} dias`} testid={`duracao-maxima-${d}`} />
-                ))}
-              </div>
-            </fieldset>
-            <span className="mt-2 block text-xs text-muted">Estadias de 30 a 180 dias são o usual.</span>
-            {/* E137: a janela de datas precisa caber a duração mínima (aviso já ao escolher, e o Continuar recusa). */}
-            {(() => {
-              const msg = erroJanelaDisponivel(p.availableFrom, p.availableUntil, p.minPeriod);
-              return msg ? (
+          <DisponibilidadeVista
+            modo={modoDisp}
+            data={modoDisp === "data" ? p.availableFrom : ""}
+            min={hojeBR()}
+            erro={null}
+            estadia={DISPONIBILIDADE.estadia(Number(p.minPeriod) || 30, Number(p.maxPeriod) || 180)}
+            aoLivre={() => {
+              setEscolhaDisp("livre");
+              p.setAvailableFrom(hojeBR());
+            }}
+            aoEscolherData={() => {
+              setEscolhaDisp("data");
+              if (jaLivre) p.setAvailableFrom("");
+            }}
+            aoData={p.setAvailableFrom}
+            junto={
+              janelaCurta ? (
                 <p role="alert" className="mt-2 text-sm font-semibold text-red-700" data-testid="janela-curta">
-                  {msg}
+                  {janelaCurta}
                 </p>
-              ) : null;
-            })()}
-          </div>
-
-          {/* E44: o calendário do imóvel já no cadastro — a mesma grade do editor (bloquear, importar e exportar .ics). */}
-          <div className="rounded-xl border border-sage-200 p-4" data-testid="calendario-etapa">
-            <p className="text-sm font-medium text-ink">Calendário</p>
-            {p.imovelId ? (
-              <div className="mt-3">
-                <BlockCalendar propertyId={p.imovelId} />
-              </div>
-            ) : (
-              <p className="mt-2 text-sm text-muted" data-testid="calendario-etapa-aguardando">
-                O calendário aparece assim que o rascunho for salvo (leva alguns segundos).
-              </p>
-            )}
-          </div>
-
-          <div className="rounded-xl border border-sage-200 p-4">
-            <p className="text-sm font-medium text-ink">Faixas de prazo aceitas</p>
-            <p className="mb-3 text-xs text-muted">Cada faixa tem regras próprias. Marque as que você aceita.</p>
-            {/* E193 (reteste de 29/10): o cartão grande da Qualificação (antes, pílula). */}
-            <div className="grid gap-2 sm:grid-cols-2">
-              {FAIXAS.map((f) => (
-                <div key={f.key}>
-                  <CartaoEscolha papel="pressed" on={!!p.faixas[f.key]} onClick={() => p.setFaixas((s) => ({ ...s, [f.key]: !s[f.key] }))} rotulo={`${f.label} · ${f.resumo}`} />
-                  {p.faixas[f.key] && <p className="ml-1 mt-1 text-xs text-muted">{f.aviso}</p>}
-                </div>
-              ))}
-            </div>
-          </div>
-
+              ) : null
+            }
+          />
+          <GruposFechados
+            grupos={[
+              {
+                id: "ate",
+                titulo: DISPONIBILIDADE.grupos.ate,
+                aberto: !!janelaCurta,
+                conteudo: (
+                  <div className="pb-4">
+                    <Labeled label="Disponível até" ajuda="(opcional)">
+                      <CampoDataUnico value={p.availableUntil} onChange={p.setAvailableUntil} ariaLabel="Disponível até" min={p.availableFrom || hojeBR()} testid="disponivel-ate" />
+                    </Labeled>
+                  </div>
+                ),
+              },
+              {
+                id: "prazo",
+                titulo: DISPONIBILIDADE.grupos.prazo,
+                aberto: !!janelaCurta,
+                conteudo: (
+                  <div className="pb-4">
+                    {/* E193: escolha única em cartões (antes, listas suspensas). */}
+                    <fieldset>
+                      <legend className="text-sm font-medium text-ink">Duração mínima</legend>
+                      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Duração mínima">
+                        {["30", "60", "90", "180"].map((d) => (
+                          <CartaoEscolha key={d} on={p.minPeriod === d} onClick={() => p.setMinPeriod(d)} rotulo={`${d} dias`} testid={`duracao-minima-${d}`} />
+                        ))}
+                      </div>
+                    </fieldset>
+                    <fieldset className="mt-3">
+                      <legend className="text-sm font-medium text-ink">Duração máxima</legend>
+                      <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Duração máxima">
+                        {["90", "180"].map((d) => (
+                          <CartaoEscolha key={d} on={p.maxPeriod === d} onClick={() => p.setMaxPeriod(d)} rotulo={`${d} dias`} testid={`duracao-maxima-${d}`} />
+                        ))}
+                      </div>
+                    </fieldset>
+                  </div>
+                ),
+              },
+              {
+                id: "calendario",
+                titulo: DISPONIBILIDADE.grupos.calendario,
+                conteudo: (
+                  // E44: o calendário do imóvel já no cadastro — a mesma grade do editor (bloquear, importar e exportar .ics).
+                  <div className="pb-4" data-testid="calendario-etapa">
+                    {p.imovelId ? (
+                      <BlockCalendar propertyId={p.imovelId} />
+                    ) : (
+                      <p className="text-sm text-muted" data-testid="calendario-etapa-aguardando">
+                        O calendário aparece assim que o rascunho for salvo (leva alguns segundos).
+                      </p>
+                    )}
+                  </div>
+                ),
+              },
+              {
+                id: "faixas",
+                titulo: DISPONIBILIDADE.grupos.faixas,
+                conteudo: (
+                  <div className="pb-4">
+                    <p className="mb-3 text-xs text-muted">Cada faixa tem regras próprias. Marque as que você aceita.</p>
+                    <div className="grid gap-2 sm:grid-cols-2">
+                      {FAIXAS.map((f) => (
+                        <div key={f.key}>
+                          <CartaoEscolha papel="pressed" on={!!p.faixas[f.key]} onClick={() => p.setFaixas((s) => ({ ...s, [f.key]: !s[f.key] }))} rotulo={`${f.label} · ${f.resumo}`} />
+                          {p.faixas[f.key] && <p className="ml-1 mt-1 text-xs text-muted">{f.aviso}</p>}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ),
+              },
+            ]}
+          />
         </>
       )}
       {vePreco && (

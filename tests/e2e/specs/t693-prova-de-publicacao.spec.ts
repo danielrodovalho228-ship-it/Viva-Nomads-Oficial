@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, fotosReais, novaSenha, novoSufixo, pngDeTeste, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { abrirSecoesPasso10, confirmarPadraoMinimo, continuarAte, naParteComodidades, noPasso, preencherFichaDentro, preencherObrigatoriosDaParte2, fotosNoContador } from "../fixtures/cadastro";
-import { emDiasBR, isoParaBR, reais } from "../fixtures/rascunho-cadastro";
+import { abrirSecoesPasso10, confirmarPadraoMinimo, continuarAte, escolherPartida, naParteComodidades, noPasso, preencherFichaDentro, preencherObrigatoriosDaParte2, fotosNoContador } from "../fixtures/cadastro";
+import { emDiasBR, reais } from "../fixtures/rascunho-cadastro";
 
 /*
   T693 — PROVA DE PUBLICAÇÃO (QA do Muse, 30/10): o assistente inteiro, do rascunho vazio ao anúncio no ar, e a página
@@ -145,7 +145,8 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
     await continuar.click();
     // 9. Disponibilidade
     await noPasso(page, "disponibilidade");
-    await page.getByTestId("disponivel-de").pressSequentially(isoParaBR(emDiasBR(10)).replace(/\//g, ""));
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida no calendário em linha; o "até" e o calendário de bloqueios em grupos fechados.
+    await escolherPartida(page, emDiasBR(10));
     await continuar.click();
 
     // 10. Revise e publique: identidade (documento já aprovado pela massa) e a prévia

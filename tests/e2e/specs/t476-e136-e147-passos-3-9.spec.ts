@@ -1,7 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, devices, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso, type PassoCadastro } from "../fixtures/cadastro";
+import { abrirGrupoDisponibilidade, escolherPartida, noPasso, type PassoCadastro } from "../fixtures/cadastro";
 
 /*
   T471 — levantamento do Daniel (25/10), Passos 3 e 9:
@@ -65,10 +65,12 @@ test.describe("T476 — Passos 3 e 9 (E136, E137, E138, E147)", () => {
     await noPasso(p, "disponibilidade", 30_000);
     const de = dia(2);
     const ateCurto = dia(26); // 24 dias
-    await p.getByTestId("disponivel-de").fill(de);
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida no calendário em linha; o "até" e o calendário de bloqueios em grupos fechados.
+    await escolherPartida(p, de);
+    await abrirGrupoDisponibilidade(p, "ate");
     await p.getByTestId("disponivel-ate").fill(ateCurto);
-    // E136: o que se lê é pt-BR mesmo com o aparelho em inglês.
-    await expect(p.getByTestId("disponivel-de")).toHaveValue(br(de));
+    // E136: o que se lê é pt-BR mesmo com o aparelho em inglês — o mês do calendário em linha e o "até".
+    await expect(p.getByTestId("v2-calendario-titulo")).toHaveText(/^(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro) de \d{4}$/);
     await expect(p.getByTestId("disponivel-ate")).toHaveValue(br(ateCurto));
     // E137: aviso no passo e o Continuar não avança.
     await expect(p.getByTestId("janela-curta")).toContainText("são 24 dias — menos que a duração mínima de 30 dias");
@@ -80,6 +82,7 @@ test.describe("T476 — Passos 3 e 9 (E136, E137, E138, E147)", () => {
     await p.screenshot({ path: `${SAIDA}/t476-janela-curta-390.png` });
 
     // E138: o calendário (aparece com o rascunho salvo): um bloqueio, e o dia bloqueado não se bloqueia de novo.
+    await abrirGrupoDisponibilidade(p, "calendario"); // MUDANÇA DECLARADA (E1328, Passo 9): o calendário num grupo fechado.
     const grade = p.getByTestId("calendario-dono-grade");
     await expect(grade).toBeVisible({ timeout: 40_000 });
     const alvo = dia(10);

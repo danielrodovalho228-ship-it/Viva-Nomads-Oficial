@@ -1,5 +1,6 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Page } from "@playwright/test";
+import { abrirGrupoDisponibilidade } from "../fixtures/cadastro";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /**
@@ -84,6 +85,8 @@ test.describe("T360 — E44: grade do calendário + exportação iCal", () => {
     await d.setViewportSize({ width: 390, height: 844 });
     // Nos 10 passos o calendário saiu de "Regras" (era Regras, valores e disponibilidade) para o passo Disponibilidade.
     await d.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=disponibilidade`, { waitUntil: "domcontentloaded" });
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): o calendário mora no grupo fechado "Calendário" (W-1).
+    await abrirGrupoDisponibilidade(d, "calendario");
     const etapa = d.getByTestId("calendario-etapa");
     await expect(etapa).toBeVisible({ timeout: 30_000 });
     await expect(etapa.getByTestId("calendario-dono-grade")).toBeVisible({ timeout: 30_000 });

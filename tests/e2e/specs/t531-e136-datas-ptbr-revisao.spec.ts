@@ -1,7 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, devices, type Page } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { abrirGrupoDisponibilidade, escolherPartida, noPasso } from "../fixtures/cadastro";
 import { abrirPasso, emDiasBR, isoParaBR, prepararRascunho } from "../fixtures/rascunho-cadastro";
 import { diasLivres, marcarPeriodo } from "../fixtures/calendario-dono";
 
@@ -44,11 +44,15 @@ test.describe("T531 — E136: datas em pt-BR no Passo 9 e na Revisão, navegador
       const page = await abrirPasso(browser, { email: dono.email, senha }, id, "disponibilidade", w, ctx);
       const de = emDiasBR(3);
       const ate = emDiasBR(60);
-      await preencherData(page, "disponivel-de", de);
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida no calendário em linha; o "até" e o calendário de
+      // bloqueios nos grupos fechados.
+      await escolherPartida(page, de);
+      await abrirGrupoDisponibilidade(page, "ate");
       await preencherData(page, "disponivel-ate", ate);
       const etapa = page.getByTestId("etapa-disponibilidade");
       // A data fica no VALOR do campo de texto (dd/mm/aaaa) — no computador e no toque (E136: sem seletor nativo).
-      await expect(page.getByTestId("disponivel-de")).toHaveValue(isoParaBR(de), { timeout: 15_000 });
+      await expect(page.getByTestId("disponivel-ate")).toHaveValue(isoParaBR(ate), { timeout: 15_000 });
+      await abrirGrupoDisponibilidade(page, "calendario");
 
       // Um bloqueio: a linha dele também tem datas.
       const livres = await diasLivres(etapa);

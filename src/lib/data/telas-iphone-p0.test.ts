@@ -15,7 +15,9 @@ test("cadastro novo (prompt 10, Q8/Q9 → E136): UM seletor de data — o calend
   assert.doesNotMatch(campos, /type="date"/);
   assert.match(campos, /abrirAoTocar=\{toque\}/);
   assert.doesNotMatch(preco, /DateFieldBR|inputMode="numeric"/);
-  assert.equal((preco.match(/<CampoDataUnico/g) ?? []).length, 2);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida é o CalendarioBR em linha (DisponibilidadeVista); o "até", o campo.
+  assert.equal((preco.match(/<CampoDataUnico/g) ?? []).length, 1);
+  assert.match(preco, /<DisponibilidadeVista/);
 });
 
 test("edição: datas de disponibilidade usam o campo dd/mm/aaaa, não <input type=date> (vazio no iOS)", () => {

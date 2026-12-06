@@ -1,18 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import { CampoReais } from "@/components/ui/campo-reais";
-import { CalendarioBR } from "@/components/ui/calendario-br";
 import { SimuladorBolso } from "@/components/precos/simulador-bolso";
 import { TAXA_COMISSAO_PADRAO } from "@/lib/cobranca/regra";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
 import { cn, formatBRL } from "@/lib/utils";
 import { DECLARACOES_ENSAIO, ENTRADAS_ENSAIO, ETAPAS, SUGESTAO_PRECO_ENSAIO, rotaDoPrototipo, totalDePendencias, type Estado } from "@/lib/prototipos/cadastro/fixtures";
-import { DISPONIBILIDADE, ENTRADA, ESTADO_IDENTIDADE, PRECO, REGRAS, REVISAO, TEXTO_IDENTIDADE, TITULO } from "@/lib/prototipos/cadastro/textos";
+import { COMODIDADES, DISPONIBILIDADE, ENTRADA, ESTADO_IDENTIDADE, PRECO, REGRAS, REVISAO, TEXTO_IDENTIDADE, TITULO } from "@/lib/prototipos/cadastro/textos";
 import { ErroCampo, LinhaEscolha } from "./campos";
 import { useRascunhoVivo } from "./rascunho-vivo";
+import { DisponibilidadeVista } from "./etapa-disponibilidade";
+import { GruposFechados } from "./etapa-comodidades";
 
 type Props = { estado: Estado; erro: string | null };
 
@@ -155,30 +156,31 @@ export function EtapaPreco({ erro }: Props) {
   );
 }
 
-/** Passo 9 — Disponibilidade (W-3): o calendário e a opção explícita "Já está livre"; nada escolhido de início. */
+/**
+ * Passo 9 — Disponibilidade (W-3): "Já está livre" ou "Escolher a data" (o calendário em linha); nada escolhido de início.
+ * A vista é a partilhada com o real (DisponibilidadeVista). W-1 (coordenador, 06/12): os opcionais do passo real em grupos
+ * fechados, com a mesma peça; o conteúdo deles vem do rascunho.
+ */
 export function EtapaDisponibilidade({ erro }: Props) {
   const { r, mudar } = useRascunhoVivo();
   const [modo, setModo] = useState<"livre" | "data" | null>(erro ? "data" : r.disponivel === "livre" ? "livre" : r.disponivel ? "data" : null);
-  const campo = useRef<HTMLDivElement>(null);
+  const noRascunho = <p className="pb-4 text-sm text-muted">{COMODIDADES.grupoNoRascunho}</p>;
   return (
-    <div>
-      <fieldset className="grid gap-2" aria-describedby={erro ? "data-erro" : undefined}>
-        <legend className="sr-only">Disponibilidade</legend>
-        <LinhaEscolha nome="disponivel" valor="livre" escolhido={modo === "livre"} aoEscolher={() => { setModo("livre"); mudar({ disponivel: "livre" }); }} testid="v2-ja-livre">
-          {DISPONIBILIDADE.livre}
-        </LinhaEscolha>
-        <LinhaEscolha nome="disponivel" valor="data" escolhido={modo === "data"} aoEscolher={() => setModo("data")} testid="v2-escolher-data">
-          {DISPONIBILIDADE.data}
-        </LinhaEscolha>
-      </fieldset>
-      {modo === "data" && (
-        <div ref={campo} className={cn("mt-4 rounded-lg border bg-white p-4", erro ? "border-red-700" : "border-line")}>
-          <CalendarioBR valor={erro ? "2026-11-20" : ""} rotulo="Disponível a partir de" aoEscolher={(iso) => mudar({ disponivel: iso })} aoFechar={() => {}} dentroDe={campo} emLinha />
-          {erro && <ErroCampo id="data-erro">{erro}</ErroCampo>}
-        </div>
-      )}
-      <p className="mt-6 text-sm text-muted">{DISPONIBILIDADE.estadia}</p>
-    </div>
+    <>
+      <DisponibilidadeVista
+        modo={modo}
+        data={erro ? "2026-11-20" : ""}
+        erro={erro}
+        estadia={DISPONIBILIDADE.estadia(30, 180)}
+        aoLivre={() => {
+          setModo("livre");
+          mudar({ disponivel: "livre" });
+        }}
+        aoEscolherData={() => setModo("data")}
+        aoData={(iso) => mudar({ disponivel: iso })}
+      />
+      <GruposFechados grupos={(["ate", "prazo", "calendario", "faixas"] as const).map((id) => ({ id, titulo: DISPONIBILIDADE.grupos[id], conteudo: noRascunho }))} />
+    </>
   );
 }
 
