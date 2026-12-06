@@ -106,3 +106,101 @@ test("E1355 P4 — a publicação leva a lista ao servidor, e o servidor recusa 
   assert.match(atualizar, /const semLidos = recusaDosLidos\(\{ jaPublicado: jaFoiPublicado\(antes\), pedido: input\.lidosDasFotos, rascunho \}\);\s*if \(semLidos\) return \{ ok: false, id, error: `\$\{semLidos\} Suas alterações foram salvas\.` \};/);
   assert.ok(atualizar.indexOf("recusaDosLidos(") < atualizar.indexOf("faltaParaPublicar("), "a recusa vem antes de publicar");
 });
+
+/*
+  ORDEM-DUET-2068 §1 — fugitivos A12/A12c da mordida da Pista 3: o botão "Confirmar estes dados" podia ficar ligado a
+  nada (no Passo 1 ou no próprio componente) sem nenhum teste notar — R1–R4 só leem o HTML, que não leva o onClick.
+   • R5: comportamento. Monta a árvore de elementos do React dos componentes REAIS (ConfirmarLidos e EtapaTipo, com os
+     hooks servidos por um despachante mínimo), acha o <button> "Confirmar estes dados" e chama o onClick dele — o clique
+     real. O espião tem de receber exatamente uma confirmação.
+   • P5: trava no código da ligação: o botão liga-se ao onConfirmar sem embrulho; o Passo 1 liga o onConfirmar ao
+     onConfirmarLidos; e em todo o src/ só há os três usos do toque, cada um com a sua etapa.
+*/
+import { readdirSync, statSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import * as React from "react";
+
+type No = { type: unknown; props: Record<string, unknown> } | null | undefined | string | number | boolean | No[];
+const INTERNOS = (React as unknown as Record<string, { H: unknown }>).__CLIENT_INTERNALS_DO_NOT_USE_OR_WARN_USERS_THEY_CANNOT_UPGRADE;
+/** Despachante mínimo: o estado inicial, sem efeitos — basta para montar a árvore de elementos uma vez. */
+const DESPACHANTE = {
+  useState: (i: unknown) => [typeof i === "function" ? (i as () => unknown)() : i, () => {}],
+  useMemo: (f: () => unknown) => f(),
+  useCallback: (f: unknown) => f,
+  useRef: (v: unknown) => ({ current: v }),
+  useEffect: () => {},
+  useLayoutEffect: () => {},
+  useId: () => "id",
+  useContext: (c: { _currentValue?: unknown }) => c._currentValue,
+};
+/** Expande os componentes de função até aos elementos nativos e devolve-os todos. */
+function nativos(no: No, acc: { type: string; props: Record<string, unknown> }[] = []): { type: string; props: Record<string, unknown> }[] {
+  if (Array.isArray(no)) {
+    for (const n of no) nativos(n, acc);
+    return acc;
+  }
+  if (!no || typeof no !== "object") return acc;
+  if (typeof no.type === "function") {
+    const antes = INTERNOS.H;
+    INTERNOS.H = DESPACHANTE;
+    try {
+      return nativos((no.type as (p: unknown) => No)(no.props), acc);
+    } finally {
+      INTERNOS.H = antes;
+    }
+  }
+  if (typeof no.type === "string") acc.push(no as { type: string; props: Record<string, unknown> });
+  return nativos(no.props?.children as No, acc);
+}
+/** Clica no "Confirmar estes dados" da árvore; devolve quantos botões havia. */
+function clicarConfirmar(arvore: No): number {
+  const botoes = nativos(arvore).filter((e) => e.type === "button" && e.props["data-testid"] === "confirmar-lidos-botao");
+  for (const b of botoes) {
+    assert.equal(typeof b.props.onClick, "function", "o botão tem de estar ligado a uma função");
+    (b.props.onClick as (ev: unknown) => void)({ preventDefault() {}, stopPropagation() {} });
+  }
+  return botoes.length;
+}
+
+test("E1355 R5 — o clique real em 'Confirmar estes dados' chega a quem confirma (componente e Passo 1)", () => {
+  let n = 0;
+  assert.equal(clicarConfirmar(h(ConfirmarLidos, { campos: ["quartos", "banheiros"], onConfirmar: () => n++ })), 1);
+  assert.equal(n, 1, "ConfirmarLidos: um clique, uma confirmação");
+
+  let tipo = 0;
+  assert.equal(clicarConfirmar(h(EtapaTipo, { tipo: "casa", onTipo: () => {}, sugerido: true, lido: true, onConfirmarLidos: () => tipo++ })), 1);
+  assert.equal(tipo, 1, "Passo 1: o clique confirma o tipo lido");
+
+  let semLido = 0;
+  assert.equal(clicarConfirmar(h(EtapaTipo, { tipo: "casa", onTipo: () => {}, sugerido: true, lido: false, onConfirmarLidos: () => semLido++ })), 0);
+  assert.equal(semLido, 0, "sem leitura por confirmar, não há botão nem confirmação");
+});
+
+test("E1355 P5 — a ligação do botão: sem embrulho no componente, o Passo 1 passa adiante, e só os três usos com a sua etapa", () => {
+  const COMPONENTE = ler("../../../../../components/anuncio/confirmar-lidos.tsx");
+  const TIPO = ler("./etapa-tipo.tsx");
+  const botao = COMPONENTE.slice(COMPONENTE.indexOf("<button"), COMPONENTE.indexOf("</button>"));
+  assert.match(botao, /\sonClick=\{onConfirmar\}\s/);
+  assert.equal((COMPONENTE.match(/onClick=/g) ?? []).length, 1, "um só onClick no componente");
+  assert.match(TIPO, /<ConfirmarLidos campos=\{\["tipo"\]\} onConfirmar=\{\(\) => onConfirmarLidos\?\.\(\)\} \/>/);
+
+  // Todos os usos do toque no src/: os três conhecidos, cada um ligado à confirmação da sua etapa.
+  const raiz = new URL("../../../../../", import.meta.url);
+  const usos: string[] = [];
+  const andar = (dir: string) => {
+    for (const nome of readdirSync(dir)) {
+      const c = `${dir}/${nome}`;
+      if (statSync(c).isDirectory()) andar(c);
+      else if (/\.tsx$/.test(nome) && !/\.test\.tsx?$/.test(nome)) {
+        const f = fonteSemComentarios(readFileSync(c, "utf8"));
+        for (const m of f.matchAll(/<ConfirmarLidos\b[\s\S]*?\/>/g)) usos.push(m[0]);
+      }
+    }
+  };
+  andar(fileURLToPath(raiz).replace(/\/$/, ""));
+  assert.deepEqual(usos.sort(), [
+    '<ConfirmarLidos campos={["tipo"]} onConfirmar={() => onConfirmarLidos?.()} />',
+    '<ConfirmarLidos campos={lidosDaEtapa(p.lidos.campos, "descricao")} onConfirmar={() => p.lidos.confirmar("descricao")} />',
+    '<ConfirmarLidos campos={lidosDaEtapa(p.lidos.campos, "detalhes")} onConfirmar={() => p.lidos.confirmar("detalhes")} />',
+  ].sort());
+});
