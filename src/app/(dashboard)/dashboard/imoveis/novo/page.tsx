@@ -1054,7 +1054,7 @@ export default function NewPropertyPage() {
     if (typeof d.childrenAllowed === "boolean") setChildrenAllowed(d.childrenAllowed);
     setChegada((atual) => formDeRascunho(d, atual));
     if (typeof d.issuesInvoice === "boolean") setIssuesInvoice(d.issuesInvoice);
-    if (d.amenityKeys && typeof d.amenityKeys === "object") setAmenityKeys(d.amenityKeys as Record<string, boolean>);
+    if (d.amenityKeys && typeof d.amenityKeys === "object") setAmenityKeys({ home_office: true, internet_fibra: true, mesa_trabalho: true, cadeira_ergonomica: true });
     if (Array.isArray(d.googlePlaces)) setGooglePlaces(d.googlePlaces as CuratedPlace[]);
     if (Array.isArray(d.manualProximities)) setManualProximities(d.manualProximities as Proximity[]);
     // E145: só a lista com lugares conta como "já buscou"; uma lista vazia guardada (busca que falhou) roda de novo ao entrar.
