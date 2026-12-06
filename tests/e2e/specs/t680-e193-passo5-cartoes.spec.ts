@@ -1,4 +1,4 @@
-import { abrirGrupoComodidades } from "../fixtures/cadastro";
+import { abrirGrupoComodidades, naParteComodidades } from "../fixtures/cadastro";
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
@@ -85,9 +85,19 @@ test.describe("T680 — E193: Passo 5 em cartões", () => {
       expect(inv.pilula, `pílulas: ${inv.pilula.join(" | ")}`).toEqual([]);
       expect(inv.caixa, `caixas: ${inv.caixa.join(" | ")}`).toEqual([]);
       expect(inv.chave, `interruptores (só cartão grande vale): ${inv.chave.join(" | ")}`).toEqual([]);
+      // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): a ficha "O que tem dentro" (os cartões
+      // Sim/Não) saiu do grupo fechado da 5.3 para a 5.2, aberta. A mesma regra vale lá: só cartões, e a conta soma as duas.
+      await naParteComodidades(p, 2);
+      await expect(p.getByTestId("v2-ficha")).toBeVisible({ timeout: 20_000 });
+      const inv2 = await inventario(p);
+      console.log(`t680 ${largura} 5.2`, JSON.stringify(inv2));
+      expect(inv2.pilula, `5.2 pílulas: ${inv2.pilula.join(" | ")}`).toEqual([]);
+      expect(inv2.caixa, `5.2 caixas: ${inv2.caixa.join(" | ")}`).toEqual([]);
+      expect(inv2.chave, `5.2 interruptores: ${inv2.chave.join(" | ")}`).toEqual([]);
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 do protótipo): sem a grade de cartões das comodidades (agora caixas dos
-      // extras, fora da conta), os cartões que restam são os dos grupos abertos.
-      expect(inv.cartao.length).toBeGreaterThan(5);
+      // extras, fora da conta), os cartões que restam são os dos grupos abertos e os da ficha.
+      expect(inv.cartao.length + inv2.cartao.length).toBeGreaterThan(5);
+      await naParteComodidades(p, 3);
       // Ruído: um cartão de marcar por pergunta (4) + "Nenhum destes", todos de marcar, sem "Sim"/"Não".
       const ruido = p.getByTestId("ruido-form");
       if (await ruido.count()) {
