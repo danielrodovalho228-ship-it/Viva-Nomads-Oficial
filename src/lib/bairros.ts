@@ -142,8 +142,8 @@ export function perguntasDoBairro(nome: string, cidade: string, mediaGeral: numb
         total === 0
           ? `${soExemplos ? `Ainda não há anúncios em ${nome}; por enquanto, a Viva só mostra anúncios de exemplo.` : `Ainda não há imóveis mobiliados publicados em ${nome}.`} Salve a busca para ser avisado, ou veja os imóveis de ${cidade}: a estadia é de 30 a 180 dias, com contrato registrado na plataforma.`
           : soExemplos
-            ? `Por enquanto, só anúncios de exemplo em ${nome}. Os imóveis do Viva Nomads são mobiliados e a estadia é de 30 a 180 dias, com contrato registrado na plataforma.`
-            : `Sim. Os imóveis do Viva Nomads em ${nome} são mobiliados e a estadia é de 30 a 180 dias, com contrato registrado na plataforma.`,
+            ? `Por enquanto, só anúncios de exemplo em ${nome}. Os imóveis da Viva Nomads são mobiliados e a estadia é de 30 a 180 dias, com contrato registrado na plataforma.`
+            : `Sim. Os imóveis da Viva Nomads em ${nome} são mobiliados e a estadia é de 30 a 180 dias, com contrato registrado na plataforma.`,
     },
     {
       q: `Quanto custa por mês em ${nome}?`,
