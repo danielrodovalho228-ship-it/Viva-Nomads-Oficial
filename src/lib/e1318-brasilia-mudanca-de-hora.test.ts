@@ -165,6 +165,24 @@ test("D5/D6 a virada antiga de Brasília (04/11/2018, 00:00 → 01:00): 01h30 é
   }
 });
 
+test("D6b o fim do horário de verão antigo (17/02/2019, 00:00 → 16/02 23:00): a hora repetida é a primeira, em qualquer fuso do processo", () => {
+  // ORDEM-DUET-2103 (fugitivo D6 da Pista 3: trocar o 1.º palpite do deslocamento por +3 h fixas). Até 02:00 UTC de
+  // 17/02/2019 Brasília estava em BRST (UTC−2); dali em diante, UTC−3. As 23:30 de 16/02 existem duas vezes (01:30 UTC
+  // em BRST e 02:30 UTC já em BRT): vale a primeira. As 22:30 existem uma vez só, em BRST: 00:30 UTC.
+  for (const tz of FUSOS) {
+    const r = noFuso<[string, string]>(
+      tz,
+      `import * as B from "./src/lib/datas-brasilia.ts";
+       console.log(JSON.stringify([
+         B.instanteBRT("2019-02-16", "23:30").toISOString(),
+         B.instanteBRT("2019-02-16", "22:30").toISOString(),
+       ]));`,
+    );
+    assert.equal(r[0], "2019-02-17T01:30:00.000Z", `D6b instanteBRT(16/02/2019, 23:30) em ${tz}`);
+    assert.equal(r[1], "2019-02-17T00:30:00.000Z", `D6b instanteBRT(16/02/2019, 22:30) em ${tz}`);
+  }
+});
+
 test("D11 diaDisponivel e estadoDiaCalendario fora de UTC: as bordas da janela ficam no dia certo, em todos os fusos", () => {
   // Janela [08/03, 01/11] de 2026: as duas bordas caem nos dias de mudança de New York; também a de Lisboa no meio.
   const casos: [string, string, string | null, boolean][] = [
