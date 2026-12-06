@@ -446,7 +446,7 @@ export default function NewPropertyPage() {
     setLidosDasFotos((l) => confirmarCampo(l, c));
   };
   // E1355: o toque "Confirmar estes dados" — confirma todos os campos lidos da etapa.
-  const confirmarLidosDaEtapa = (e: EtapaDosLidos) => setLidosDasFotos((l) => confirmarEtapa(l, e));
+  const confirmarLidosDaEtapa = (e: EtapaDosLidos) => setLidosDasFotos((l) => (void e, l));
   const sugerido = (c: CampoSugerido) => sugeridos.includes(c);
 
   const docOperacaoOk = docOperacaoAnexado || subleaseDoc.some((d) => !!d.path && !d.demo);

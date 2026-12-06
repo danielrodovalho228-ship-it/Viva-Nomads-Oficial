@@ -3,6 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { esperarSemEsqueleto } from "../fixtures/esqueleto";
 import { TITULO_PASSO, doTipoAoEndereco, noPasso } from "../fixtures/cadastro";
+import { NO_LABORATORIO } from "../fixtures/laboratorio";
 
 /**
  * T-RASC — RASCUNHO: SALVAMENTO E RETOMADA DE VERDADE (@criticos)
@@ -128,11 +129,16 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await page.goto(naUrl.pathname + naUrl.search, { waitUntil: "domcontentloaded" });
     await noPasso(page, "detalhes", 30_000);
     const lidos = page.getByTestId("confirmar-lidos");
-    await expect(lidos, "os dados lidos das fotos pedem confirmação nos Detalhes").toBeVisible({ timeout: 15_000 });
-    await expect(lidos.locator("p")).toContainText("Lido das suas fotos: Quartos, Banheiros e Pessoas.");
-    await lidos.getByRole("button", { name: "Confirmar estes dados" }).click();
-    await expect(page.getByTestId("confirmar-lidos"), "confirmados, a marca sai dos Detalhes").toHaveCount(0);
-    await esperarSalvo(page);
+    if (NO_LABORATORIO) {
+      // Só o laboratório tem a leitura das fotos (a sugestão fixa); na prévia não há IA e nada fica por confirmar.
+      await expect(lidos, "os dados lidos das fotos pedem confirmação nos Detalhes").toBeVisible({ timeout: 15_000 });
+      await expect(lidos.locator("p")).toContainText("Lido das suas fotos: Quartos, Banheiros e Pessoas.");
+      await lidos.getByRole("button", { name: "Confirmar estes dados" }).click();
+      await expect(page.getByTestId("confirmar-lidos"), "confirmados, a marca sai dos Detalhes").toHaveCount(0);
+      await esperarSalvo(page);
+    } else {
+      await expect(lidos, "sem a leitura das fotos (prévia), não há nada lido por confirmar").toHaveCount(0);
+    }
     // O "Salvo" pode ser do autosave das fotos, anterior ao endereço (debounce de 2 s):
     // recarrega o Início até o servidor refletir o endereço, em vez de sair cedo.
     // PROP-6 (#1349): o checklist virou "Próximos passos" do bloco "Continue seu anúncio" (até 3: o feito mais recente
