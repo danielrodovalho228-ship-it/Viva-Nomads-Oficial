@@ -62,5 +62,6 @@ test("R3 — na tela do apagar: junto das listas, sem passo novo, sem botão esc
     /<Button variant="destructive" size="lg" onClick=\{\(\) => void confirmar\(\)\} disabled=\{apagando\} data-testid="apagar-confirmar"> Apagar minha conta <\/Button>/,
   );
   assert.match(s, /apagarMinhaConta\(\{ palavra, codigo, motivo \}\)/);
-  assert.match(s, /useState<string \| null>\(null\)/);
+  // Reforço depois do vermelho (mutante M7): o estado do motivo começa vazio (nada selecionado).
+  assert.match(s, /const \[motivo, setMotivo\] = useState<string \| null>\(null\);/);
 });
