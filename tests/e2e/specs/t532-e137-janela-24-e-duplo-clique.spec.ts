@@ -65,6 +65,7 @@ test.describe("T532 — E137: 24 dias no computador e bloqueio com clique duplo"
     expect(data ?? [], "uma linha no banco").toHaveLength(1);
     await page.reload({ waitUntil: "domcontentloaded" });
     await noPasso(page, "disponibilidade", 30_000);
+    await abrirGrupoDisponibilidade(page, "calendario"); // MUDANÇA DECLARADA (E1328, Passo 9): o grupo volta fechado.
     await expect(page.locator(`[data-testid="bloqueio-item"][data-inicio="${ini}"]`).first()).toBeVisible({ timeout: 30_000 });
     await expect(page.locator(`[data-testid="bloqueio-item"][data-inicio="${ini}"]`), "uma linha depois de recarregar").toHaveCount(1);
     await page.context().close();

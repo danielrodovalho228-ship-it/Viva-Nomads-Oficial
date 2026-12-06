@@ -4,6 +4,7 @@ import { mkdirSync } from "node:fs";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { noPasso } from "../fixtures/cadastro";
 import { emDiasBR, prepararRascunho } from "../fixtures/rascunho-cadastro";
+import { depoisDoConteudo } from "../fixtures/depois-do-conteudo";
 import { PASTA_CAPTURAS, rotaDoPrototipo } from "../../../src/lib/prototipos/cadastro/fixtures";
 import { TOLERANCIA_FIDELIDADE, diferencaDePixels } from "../../../src/lib/cadastro-v2/fidelidade";
 
@@ -48,23 +49,6 @@ async function zona(coluna: Locator, pergunta: Locator, conteudo: Locator): Prom
   const cont = await caixaNaPagina(conteudo);
   return { x: col.x, y: per.y, width: col.width, height: cont.y + cont.height - per.y };
 }
-/**
- * L3 (W-1, como na t2295): o primeiro elemento visível DEPOIS do conteúdo do passo, dentro da coluna do formulário, tem
- * de ser o rodapé do passo ("Para publicar, falta:") — nada desenhado ali, fora da zona comparada.
- */
-const depoisDoConteudo = (p: Page, coluna: string) =>
-  p.evaluate((sel) => {
-    const col = document.querySelector(sel);
-    const cont = col?.querySelector('[data-testid="v2-conteudo"]');
-    if (!col || !cont) return "sem coluna ou conteúdo";
-    for (const el of Array.from(col.querySelectorAll<HTMLElement>("*"))) {
-      if (cont.contains(el) || !(cont.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === "hidden") continue;
-      return el.dataset.testid ?? `${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 60)}"`;
-    }
-    return "nada";
-  }, coluna);
 const RODAPE_DO_PASSO = "v2-para-publicar-falta";
 /** O texto da zona: a pergunta (o Passo 9 não tem linha de ajuda) e o conteúdo. */
 const textoDaZona = (pergunta: Locator, conteudo: Locator) => Promise.all([pergunta.innerText(), conteudo.innerText()]).then((a) => a.join("\n"));
@@ -135,9 +119,12 @@ test.describe("t2297 — E1328 etapa D: o Passo 9 do assistente real igual às c
         const conteudo = page.getByTestId("v2-conteudo");
         const texto = await textoDaZona(pergunta, conteudo);
         if (texto !== proto.texto) falhas.push(`${estado} a ${largura}: o texto difere\n— real:\n${texto}\n— aprovado:\n${proto.texto}`);
+        // L3 e L3b (W-1, como na t2295): depois do conteúdo do passo, só a lista fechada (o rodapé do passo e o "Ver
+        // prévia"), na sequência do protótipo; nada desenhado fora desses blocos, antes ou depois deles.
         const depois = await depoisDoConteudo(page, '[data-testid="novo-coluna-form"]');
-        if (proto.depois !== RODAPE_DO_PASSO) falhas.push(`${estado} a ${largura}: no protótipo, depois do conteúdo vem ${proto.depois}`);
-        if (depois !== RODAPE_DO_PASSO) falhas.push(`${estado} a ${largura}: depois do conteúdo do passo vem ${depois}, não o rodapé do passo (W-1)`);
+        if (proto.depois.blocos[0] !== RODAPE_DO_PASSO || proto.depois.fora.length) falhas.push(`${estado} a ${largura}: no protótipo, depois do conteúdo vem ${JSON.stringify(proto.depois)}`);
+        if (depois.fora.length) falhas.push(`${estado} a ${largura}: depois do conteúdo do passo há ${depois.fora.join(", ")}, fora da lista fechada (W-1)`);
+        if (depois.blocos.join(" → ") !== proto.depois.blocos.join(" → ")) falhas.push(`${estado} a ${largura}: depois do conteúdo vem ${depois.blocos.join(" → ")}, no protótipo ${proto.depois.blocos.join(" → ")} (W-1)`);
         const z = await zona(page.getByTestId("novo-coluna-form"), pergunta, conteudo);
         const real = await rgba(await page.screenshot({ fullPage: true, animations: "disabled", clip: z, path: `${SAIDA}/${nome}` }));
         await estilo.evaluate((e) => (e as Element).remove());

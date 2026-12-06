@@ -71,6 +71,7 @@ test.describe("T425 — E137: janela menor que a duração mínima e bloqueio re
     const { data } = await adm().from("property_blocks").select("id").eq("property_id", ids.rascunho!).eq("inicio", INI).eq("fim", FIM);
     await page.reload({ waitUntil: "domcontentloaded" });
     await noPasso(page, "disponibilidade", 30_000);
+    await abrirGrupoDisponibilidade(page, "calendario"); // MUDANÇA DECLARADA (E1328, Passo 9): o grupo volta fechado.
     await expect(page.locator(`[data-testid="bloqueio-item"][data-inicio="${INI}"]`).first()).toBeVisible({ timeout: 30_000 });
     await expect(page.locator(`[data-testid="bloqueio-item"][data-inicio="${INI}"]`), "uma linha para o mesmo período").toHaveCount(1);
     expect(data ?? [], "uma linha no banco para o mesmo período").toHaveLength(1);
