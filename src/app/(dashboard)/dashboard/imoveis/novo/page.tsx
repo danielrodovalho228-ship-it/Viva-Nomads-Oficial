@@ -2244,6 +2244,9 @@ export default function NewPropertyPage() {
           {step === ETAPA.comodidades ? (
             // E1328 (etapa D): o cabeçalho do protótipo aprovado — "Comodidades · N de 3" e a pergunta, sem linha de ajuda.
             <CabecalhoPasso subtitulo={COMODIDADES.parte(parteComodidades)} pergunta={meta.title} testidPergunta="passo-titulo" />
+          ) : step === ETAPA.disponibilidade ? (
+            // E1328 (etapa D, Passo 9): o cabeçalho do protótipo aprovado — a pergunta, sem linha de ajuda.
+            <CabecalhoPasso pergunta={PERGUNTA[9]} testidPergunta="passo-titulo" />
           ) : step === ETAPA.fotos ? (
             // E1328 (etapa D, Passo 2): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
             <CabecalhoPasso pergunta={PERGUNTA[2]} ajuda={AJUDA[2]} testidPergunta="passo-titulo" />
@@ -2560,6 +2563,8 @@ export default function NewPropertyPage() {
             {step === ETAPA.descricao && <EtapaEncontramos parte="descricao" {...camposImovel} />}
 
             {(step === ETAPA.preco || step === ETAPA.disponibilidade) && (
+              // E1328 (etapa D, Passo 9): a Disponibilidade inteira é a do protótipo, com as mesmas peças; a t2297 compara-a toda.
+              <div data-testid={step === ETAPA.disponibilidade ? "v2-conteudo" : undefined}>
               <EtapaPreco
                 parte={step === ETAPA.preco ? "preco" : "disponibilidade"}
                 imovelId={imovelId}
@@ -2608,6 +2613,7 @@ export default function NewPropertyPage() {
                 setLimites={setLimites}
                 erros={erros}
               />
+              </div>
             )}
 
             {step === ETAPA.revisao && (

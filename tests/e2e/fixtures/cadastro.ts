@@ -15,7 +15,8 @@ export const TITULO_PASSO = {
   regras: "Regras da casa",
   descricao: "Título e descrição do anúncio",
   preco: "Quanto custa por mês?",
-  disponibilidade: "Disponibilidade",
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a pergunta do protótipo aprovado.
+  disponibilidade: "A partir de quando o imóvel está livre?",
   revisao: "Revise e publique",
 } as const;
 export type PassoCadastro = keyof typeof TITULO_PASSO;

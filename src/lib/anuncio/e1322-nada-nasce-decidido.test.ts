@@ -36,6 +36,7 @@ import {
 import * as N from "./nada-nasce-decidido.ts";
 import { fatosDasRespostas } from "./pendencias-para-publicar.ts";
 import { lerRascunhoDoDonoComRepeticao } from "./rascunho-do-dono.ts";
+import { DISPONIBILIDADE, PERGUNTA } from "../prototipos/cadastro/textos.ts";
 import { fatosDoRascunho } from "./fatos-do-rascunho.ts";
 import { prontidaoAnuncio, type FatosAnuncio } from "./prontidao.ts";
 import { aceitaGarantia } from "../busca/painel-filtros.ts";
@@ -209,8 +210,13 @@ test("E1 o assistente: preço e consumo nascem vazios; a sugestão só se grava 
   const preco = ler(`${NOVO}/etapa-preco.tsx`);
   assert.match(preco, /ROTULO_USAR_SUGESTAO/);
   assert.match(preco, /textoSugestaoPreco\(/);
-  assert.match(preco, /PERGUNTA_DISPONIBILIDADE/);
-  assert.match(preco, /OPCAO_JA_LIVRE/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a pergunta é o h1 (PERGUNTA[9]) e "Já está livre" a escolha da
+  // DisponibilidadeVista (DISPONIBILIDADE.livre) — os mesmos textos; nada escolhido de início.
+  assert.equal(PERGUNTA[9], PERGUNTA_DISPONIBILIDADE);
+  assert.equal(DISPONIBILIDADE.livre, OPCAO_JA_LIVRE);
+  assert.match(preco, /<DisponibilidadeVista/);
+  assert.match(preco, /useState<"livre" \| "data" \| null>\(null\)/);
+  assert.match(pagina, /<CabecalhoPasso pergunta=\{PERGUNTA\[9\]\}/);
 });
 
 test("E2 o Passo 8 não tem botão de caução: a caução é TEXTO_CAUCAO_CADASTRO e as escolhas vêm de escolhasDeGarantiaNoCadastro", () => {

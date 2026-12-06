@@ -30,6 +30,11 @@ Escolher a data
 
 Estadia de 30 a 180 dias
 
+Disponível até
+Duração da estadia
+Calendário
+Faixas de prazo aceitas
+
 Para publicar, falta:
 
 A partir de quando o imóvel está livre
