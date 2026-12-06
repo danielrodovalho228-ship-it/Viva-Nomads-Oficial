@@ -40,6 +40,7 @@ function disponivelFuturo(iso?: string): string | null {
  * rolagem própria cortando o topo e os campos de baixo). A frase
  * "não segura dinheiro" fica só no topo (sem repetir no pé, para o cartão caber na coluna até as Avaliações).
  */
+const CAIXA_LISTA = "rounded-lg bg-surface-2 p-3";
 export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMinimaAviso = null, disponivelDesde = null }: { property: Property; actions: React.ReactNode; meses?: number; dias?: number | null; /** E725: duração escolhida abaixo do mínimo (em dias do mínimo): mostra só o aviso, sem total da estadia. */ estadiaMinimaAviso?: number | null; /** E673: a primeira entrada possível (olhando os períodos ocupados); sem ela, a data do cadastro. */ disponivelDesde?: string | null }) {
   // Custo total do mês pela FONTE ÚNICA — o mesmo número do cartão da busca e da barra do celular.
   const mes = calcularTotalMensal(property);
@@ -136,7 +137,7 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
         </div>
       )}
 
-      {/* Fora do total: pagamentos únicos, pet e Caução (devolvida após a conferência de saída). */}
+      <div className={CAIXA_LISTA}>{/* Fora do total: pagamentos únicos, pet e Caução (devolvida após a conferência de saída). */}
       <ul data-testid="taxas-itemizadas" className="mt-3 space-y-2 border-t border-line pt-3 text-sm">
         <li className="text-xs font-semibold text-muted">Fora do total mensal</li>
         {linhasDeTaxas(property, dias)
@@ -155,7 +156,7 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
             <FileText className="h-3.5 w-3.5" /> Emite Nota Fiscal do valor mensal
           </li>
         )}
-      </ul>
+      </ul></div>
 
       {/* Ações (Enviar candidatura / Enviar mensagem / WhatsApp) — vêm da página. E528: o total mensal de novo logo acima, para
           quem preenche o formulário (embaixo do painel, que não prende quando é mais alto que a janela) não perder o valor. */}
