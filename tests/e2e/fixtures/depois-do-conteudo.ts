@@ -7,8 +7,12 @@ import type { Page } from "@playwright/test";
  * "Para publicar, falta:". Cura: LISTA FECHADA. Tudo o que desenha alguma coisa depois do conteúdo — texto próprio,
  * imagem ou controlo — tem de morar dentro de um dos blocos da lista, e os blocos vêm na ordem do protótipo (quem
  * chama compara `blocos` com os do protótipo e exige `fora` vazio).
+ *
+ * E1328 (etapa D, Passo 6): os grupos FECHADOS dos opcionais do real (v2-grupos), que a W-1 admite fora do bloco aprovado,
+ * entram na lista. Não afrouxa os outros passos: cada spec compara `blocos` com a sequência que espera, e um v2-grupos a
+ * mais (ou fora do sítio) muda a sequência.
  */
-export const BLOCOS_DEPOIS_DO_CONTEUDO = ["v2-para-publicar-falta", "v2-ver-previa"] as const;
+export const BLOCOS_DEPOIS_DO_CONTEUDO = ["v2-grupos", "v2-para-publicar-falta", "v2-ver-previa"] as const;
 
 export type DepoisDoConteudo = {
   /** Os blocos da lista fechada que aparecem depois do conteúdo, na ordem da página. */
