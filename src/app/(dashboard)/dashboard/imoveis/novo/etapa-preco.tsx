@@ -244,7 +244,7 @@ export function EtapaPreco(p: {
             erro={null}
             estadia={DISPONIBILIDADE.estadia(Number(p.minPeriod) || 30, Number(p.maxPeriod) || 180)}
             aoLivre={() => {
-              setEscolhaDisp("livre");
+              setEscolhaDisp("data");
               p.setAvailableFrom(hojeBR());
             }}
             aoEscolherData={() => {
