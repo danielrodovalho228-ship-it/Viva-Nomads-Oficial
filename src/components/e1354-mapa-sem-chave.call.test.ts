@@ -19,7 +19,7 @@ type Montagem = { mapas: number; camadas: string[]; mapbox: number; avisos: stri
 function montar(chaveCarto: string | null): Montagem {
   const env: Record<string, string> = { PATH: process.env.PATH ?? "" };
   if (chaveCarto) env.NEXT_PUBLIC_CARTO_API_KEY = chaveCarto;
-  const r = spawnSync(process.execPath, ["--no-warnings", "src/components/e1354-harness/montar.mjs"], { env, encoding: "utf8" });
+  const r = spawnSync(process.execPath, ["--no-warnings", "src/components/e1354-harness/montar.mjs"], { env: env as unknown as NodeJS.ProcessEnv, encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
   return JSON.parse(r.stdout) as Montagem;
 }
