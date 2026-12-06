@@ -8,6 +8,7 @@ import { readFileSync } from "node:fs";
 import { ATALHOS_INICIO_DONO, PECA_NA_VIVA, alertaDoTopo, blocoPrincipalDono } from "./inicio-dono.ts";
 import { checklistProprietario, type FatosConta } from "../onboarding/ativacao.ts";
 import type { Decisao } from "./decisoes.ts";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const dec = (id: string, extra: Partial<Decisao> = {}): Decisao => ({ id, tipo: "proposta", texto: `Decisão ${id}`, href: `/x/${id}`, prazo: null, prazoTexto: null, atrasada: false, ...extra });
 
@@ -68,10 +69,11 @@ test("E218-A: dono novo sem rascunho — o guia de ativação (4 passos) dentro 
   assert.equal(b.tipo, "primeiro_anuncio");
   assert.deepEqual(
     b.passos.map((p) => p.rotulo),
-    ["Endereço e dados do imóvel", "Fotos do imóvel", "Valor mensal", "Publicar"]
+    // ASSERÇÃO ALTERADA (RI2): a ordem do assistente — as fotos primeiro.
+    ["Fotos do imóvel", "Endereço e dados do imóvel", "Valor mensal", "Publicar"]
   );
   assert.ok(b.passos.every((p) => !p.feito));
-  assert.equal(b.passos[1].detalhe, "Mínimo de 8, de dia e na horizontal.");
+  assert.equal(b.passos[0].detalhe, "Mínimo de 8, de dia e na horizontal.");
   // Sem guia (ativado ou ausente), sem passos.
   assert.deepEqual(blocoPrincipalDono({ rascunho: null, decisoes: [], temAnuncio: false, fotoAnuncio: null }).passos, []);
 });
@@ -116,7 +118,7 @@ test("E218-A: com anúncio publicado o guia some (decisão ou em dia), e o modo 
   // ...e o morador/parceiro seguem com o deles (E167, #1392).
   assert.match(visao, /const blocosMorador = checklists\.filter\(\(c\) => c\.papel !== "proprietario"\)/);
   const inicio = ler("../../components/painel/inicio-dono.tsx");
-  assert.doesNotMatch(inicio.replace(/\/\/.*$|\/\*[\s\S]*?\*\//gm, ""), /ChecklistAtivacaoBloco/);
+  assert.doesNotMatch(fonteSemComentarios(inicio), /ChecklistAtivacaoBloco/);
   // O servidor monta os passos do bloco a partir do guia do dono (fonte única).
   const pagina = ler("../../app/(dashboard)/dashboard/inicio-dados.tsx");
   assert.match(pagina, /checklist: checklists\.find\(\(c\) => c\.papel === "proprietario"\) \?\? null/);

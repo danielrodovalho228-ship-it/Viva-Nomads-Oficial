@@ -5,7 +5,6 @@
 */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { notify } from "@/lib/notifications";
-import { notificacaoLigada } from "@/lib/notifications/preferencias";
 import { textoEmail } from "@/lib/notifications/texto-seguro";
 import { dataHoraBrasilia } from "@/config/atendimento";
 import { estadoSolucao, type AvisoSolucao, type OrdemSolucao } from "@/lib/manutencao-solucao";
@@ -15,7 +14,7 @@ type Db = SupabaseClient;
 const COLUNAS = "id, priority, status, opened_at, provisoria_em, solucao_marcada_em, resolved_at, solucao_confirmada_em, reaberta_em, tenant_id, owner_id, property_id, properties(title)";
 
 async function perfil(db: Db, id: string) {
-  const { data } = await db.from("profiles").select("email, full_name, notif_email").eq("id", id).maybeSingle();
+  const { data } = await db.from("profiles").select("email, full_name").eq("id", id).maybeSingle();
   return data;
 }
 
@@ -49,10 +48,10 @@ export async function avisarPrazoManutencao(db: Db, ordemId: string, tipo: Aviso
   // Prompt 44: o silêncio é decidido no notify(); a manutenção urgente é prazo do dia e fura o silêncio.
   const prazoHoje = ordem.priority === "urgente";
   const dono = await perfil(db, o.owner_id as string);
-  if (dono?.email && notificacaoLigada(dono.notif_email as boolean | null)) {
+  if (dono) {
     await notify({
       event: "manutencao_prazo",
-      email: dono.email as string,
+      email: (dono.email as string | null) ?? undefined,
       name: (dono.full_name as string) ?? undefined,
       userId: o.owner_id as string,
       pushUrl: `/dashboard/solicitacoes?ordem=${ordemId}`,
@@ -64,10 +63,10 @@ export async function avisarPrazoManutencao(db: Db, ordemId: string, tipo: Aviso
   }
   if (tipo === "vencido") {
     const morador = await perfil(db, o.tenant_id as string);
-    if (morador?.email && notificacaoLigada(morador.notif_email as boolean | null)) {
+    if (morador) {
       await notify({
         event: "manutencao_prazo",
-        email: morador.email as string,
+        email: (morador.email as string | null) ?? undefined,
         name: (morador.full_name as string) ?? undefined,
         userId: o.tenant_id as string,
         pushUrl: `/dashboard/solicitacoes?ordem=${ordemId}`,

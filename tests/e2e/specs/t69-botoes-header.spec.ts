@@ -12,6 +12,9 @@ import { comPrecos } from "../fixtures/precos";
  *     nem estoura a caixa ou a tela; todos com cantos de 8 px e semibold; os
  *     preenchidos só no verde-marca (primário) ou branco (secundário/inverso).
  *  4. Foco pelo teclado mostra o anel.
+ *  Exceção declarada (ORDEM-DUET-1832, decisão do coordenador; mockup aprovado do E1311): em /auth, e só aí, o
+ *  "Continuar" da tela de entrada (data-testid="entrada-continuar") é uma pílula — cantos de pelo menos metade da
+ *  altura. Continua semibold e verde-marca. Os outros botões de /auth e de todas as páginas seguem com 8 px.
  */
 const PRIMARIO = "rgb(28, 107, 58)";
 const PAGINAS = ["/", "/buscar", "/como-funciona", "/para-proprietarios", ...comPrecos("/precos"), "/empresas", "/parceiros", "/pedidos/novo", "/auth"];
@@ -105,7 +108,7 @@ test.describe("T69 — header e botões padronizados", () => {
         const menu = page.getByRole("button", { name: "Abrir menu" }).locator("visible=true");
         if (largura < 1024 && (await menu.count())) await menu.first().click({ timeout: 5_000 });
         const r = await page.evaluate(() => {
-          const out: { txt: string; prob?: string; estilo?: string }[] = [];
+          const out: { txt: string; prob?: string; estilo?: string; pilula?: string }[] = [];
           for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-cta]"))) {
             const b = el.getBoundingClientRect();
             if (!b.width || !b.height || getComputedStyle(el).visibility === "hidden") continue;
@@ -115,6 +118,10 @@ test.describe("T69 — header e botões padronizados", () => {
             const estoura = el.scrollWidth - el.clientWidth > 1 || b.left < -1 || b.right > window.innerWidth + 1;
             if (!linhaUnica) out.push({ txt, prob: `quebra (h=${Math.round(b.height)})` });
             if (estoura) out.push({ txt, prob: `estoura (sw=${el.scrollWidth} cw=${el.clientWidth} l=${Math.round(b.left)} r=${Math.round(b.right)})` });
+            if (location.pathname === "/auth" && el.dataset.testid === "entrada-continuar") {
+              out.push({ txt, pilula: `${cs.backgroundColor}|${cs.borderTopLeftRadius}|${cs.fontWeight}|${b.height}` });
+              continue;
+            }
             out.push({ txt, estilo: `${cs.backgroundColor}|${cs.borderTopLeftRadius}|${cs.fontWeight}` });
           }
           return out;
@@ -126,6 +133,16 @@ test.describe("T69 — header e botões padronizados", () => {
           expect(raio, e).toBe("8px");
           expect(peso, e).toBe("600");
           expect([PRIMARIO, "rgb(255, 255, 255)", "rgba(0, 0, 0, 0)"], e).toContain(bg);
+        }
+        // A exceção do "Continuar" (ORDEM-DUET-1832): só em /auth, e lá ele tem de ser pílula, semibold e verde-marca.
+        const pilulas = r.filter((x) => x.pilula).map((x) => x.pilula!);
+        if (rota === "/auth") expect(pilulas.length, "o Continuar da tela de entrada foi medido").toBeGreaterThan(0);
+        else expect(pilulas, "a exceção da pílula não vale fora de /auth").toEqual([]);
+        for (const e of pilulas) {
+          const [bg, raio, peso, altura] = e.split("|");
+          expect(parseFloat(raio), `Continuar em pílula: ${e}`).toBeGreaterThanOrEqual(parseFloat(altura) / 2);
+          expect(peso, e).toBe("600");
+          expect(bg, e).toBe(PRIMARIO);
         }
       });
     }

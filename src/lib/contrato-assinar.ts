@@ -215,6 +215,18 @@ export function compararHashComResumo(linhas: string[], hash: string, criadoEm?:
   return v ? { estado: "variante", texto: textoDaVariante(v) } : { estado: "diferente", texto: TEXTO_HASH_DIFERENTE };
 }
 
+/** E1283 (lote 58): a frase do coordenador quando a entrada passou sem as duas assinaturas — servidor e tela. */
+export const MSG_ENTRADA_PASSOU_SEM_ASSINAR =
+  "A data de entrada passou sem o contrato assinado. Este contrato não pode mais ser assinado: para seguir, combinem uma nova data de entrada e façam um novo fechamento.";
+
+/**
+ * E1283 (lote 58): ninguém assina depois da âncora da entrada (a da conferência, E1238 — o dia de início na hora das
+ * instruções, ou 23:59). Fechada a partir da âncora, inclusive. Sem âncora (contrato sem datas), não fecha.
+ */
+export function assinaturaFechadaPelaEntrada(ancora: Date | null, agora: number): boolean {
+  return !!ancora && agora >= ancora.getTime();
+}
+
 export function motivoNaoPodeAssinar(c: {
   status: string;
   papel: PapelContrato | null;

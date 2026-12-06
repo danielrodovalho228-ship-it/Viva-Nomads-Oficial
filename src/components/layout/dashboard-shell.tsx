@@ -11,11 +11,11 @@ import { Logo } from "@/components/ui/logo";
 import { Avatar } from "@/components/ui/avatar";
 import { useAuthStore, type SessionUser, type ViewMode } from "@/lib/store";
 import { lerFotoAvatar, gravarFotoAvatar } from "@/lib/foto-avatar-cache";
-import { getMyAvatarUrl } from "@/lib/data/avatar-actions";
+import { lerMeuAvatar } from "@/lib/sessao/leituras-da-casca";
 import { FOTO_ATUALIZADA } from "@/components/account/foto-perfil";
 import { salvarModo } from "@/lib/salvar-modo";
 import { createClient } from "@/lib/supabase/client";
-import { ESCOPO_SAIR } from "@/lib/sessao/escopo-saida";
+import { sairDeFacto } from "@/lib/sessao/terminar-sessao";
 import { removerPushToken } from "@/lib/data/push-actions";
 import { EVENTO_AVISO_ASSINATURA } from "@/components/contrato/aviso-assinatura";
 import {
@@ -24,12 +24,13 @@ import {
   INTERVALO_CONTADORES_MS,
   ROTA_CONTADORES,
   badgeDaEquipe,
-  normalizarContadores,
+  camposNaoLidos, normalizarContadores,
   type ContadoresPainel,
 } from "@/lib/painel/contadores";
 import { useViewMode, identidadeUsuario, nomeAvatarExibicao } from "@/lib/roles";
 import { MobileTabBar } from "@/components/layout/mobile-tab-bar";
 import { MolduraAssistente, ehAssistenteCadastro } from "@/components/layout/moldura-assistente";
+import { PularParaConteudo } from "@/components/layout/pular-para-conteudo";
 import { AppHeader } from "@/components/app/app-header";
 import { useDemoMode, DemoToggle, DemoBanner, useDisplayUser } from "@/lib/demo/demo-mode";
 import { MenuCascata } from "@/components/layout/menu-cascata";
@@ -127,7 +128,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     // E698: a última foto conhecida desta conta já na 1ª pintura (a leitura do servidor confirma ou limpa em seguida).
     const guardada = lerFotoAvatar(displayUser?.id);
     if (guardada) void Promise.resolve().then(() => alive && setMyPhoto(guardada));
-    getMyAvatarUrl()
+    lerMeuAvatar(displayUser?.id)
       .then((r) => {
         if (alive) setMyPhoto(r.url);
         if (alive && displayUser?.id) gravarFotoAvatar(displayUser.id, r.url);
@@ -173,9 +174,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
         if (!json) return falhou();
-        falhasContadores.current = 0;
-        setContadores(normalizarContadores(json));
+        // E1093: o campo do contexto que o servidor não leu fica com o que a casca já sabia ("não li" não é "não tem"),
+        // e a leitura repete-se logo, com as mesmas esperas da falha.
+        setContadores((antes) => normalizarContadores(json, antes));
         setLido(true);
+        if (camposNaoLidos(json).length) falhou();
+        else falhasContadores.current = 0;
       })
       .catch((e: unknown) => {
         // O abort da limpeza do efeito (troca de rota) não é falha da leitura.
@@ -268,7 +272,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     else if (q === "0") setDemoOn(false);
   }, [admin, setDemoOn]);
 
-  function handleSignOut() {
+  async function handleSignOut() {
     // Celular compartilhado: apaga o token de push DESTE aparelho antes de sair,
     // senão o próximo usuário receberia as notificações desta conta. Best-effort.
     try {
@@ -280,10 +284,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     } catch {
       /* localStorage indisponível: segue o logout */
     }
-    // Encerra a sessão TAMBÉM no Supabase (antes só limpava o estado local e o
-    // cookie de sessão seguia válido).
-    // E391 (1): só ESTE aparelho; "Sair de todos os aparelhos" fica em Conta → Segurança.
-    createClient()?.auth.signOut({ scope: ESCOPO_SAIR }).catch(() => {});
+    // Encerra a sessão TAMBÉM no Supabase. E1321: pela saída de facto do E1319 — os cookies saem sem rede, e só
+    // depois a store e a navegação. E391 (1): só ESTE aparelho; "Sair de todos os aparelhos" fica em Conta → Segurança.
+    const supabase = createClient();
+    if (supabase) await sairDeFacto(supabase.auth);
     signOut();
     router.push("/");
   }
@@ -304,6 +308,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     if (temPapel) return;
     e.preventDefault();
     setActiveMode(alvo);
+    useAuthStore.setState({ papelConhecido: true }); // E1026: a troca da pessoa é papel conhecido (vence o que o servidor leu)
     await salvarModo(alvo).catch(() => {});
     router.push(href);
   }
@@ -346,7 +351,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   const sidebar = (
     <div className="flex h-full flex-col">
       <div className="flex h-16 shrink-0 items-center overflow-hidden border-b border-white/10 px-4">
-        <Logo light className="max-w-full" />
+        <Logo light prefetch={false} className="max-w-full" />
       </div>
       <nav aria-label="Menu do painel" className="flex-1 overflow-y-auto p-3">
         {/* Quem ainda não anunciou: entrada direta para anunciar (as seções de dono
@@ -401,6 +406,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     // rola — a sidebar e as barras do topo ficam fixas. Em mobile/print volta ao
     // fluxo normal (rolagem da página inteira).
     <div className="flex min-h-screen w-full bg-surface-2 lg:h-screen lg:overflow-hidden print:h-auto print:overflow-visible">
+      {/* E976, parte 2: o painel logado ganha o link de salto, o primeiro focável da tela (é fixo: não ocupa lugar). */}
+      <PularParaConteudo />
       {/* Sidebar desktop — fixa (altura da viewport). */}
       {!papelTopo && <aside className="web-only hidden w-64 shrink-0 bg-forest lg:block lg:h-screen print:hidden" data-testid="barra-lateral">{sidebar}</aside>}
 
@@ -421,7 +428,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           <TopoPainel papel={papelTopo} abas={abasTopo} pathname={pathname} nome={nomeAvatar} foto={fotoNav} itensConta={itensConta} onAcao={aoAcaoConta} />
         )}
         <div className={cn("web-only flex h-16 items-center justify-between gap-2 border-b border-sage-200 bg-white px-4 sm:px-8 lg:h-12 lg:justify-end print:hidden", papelTopo && "lg:hidden")} data-testid="topo-celular">
-          <Logo className="lg:hidden" />
+          {/* E1046: `min-h-11` dá os 44 px à própria âncora (eram 32); o símbolo e o nome ficam centrados nela, e a barra
+              tem 64 px, por isso o desenho não muda. É o mesmo conserto do E960 no logo do site público. */}
+          <Logo prefetch={false} className="min-h-11 lg:hidden" />
           <div className="flex items-center gap-2">
             {contaCelular ?? papelChip}
             {chipModo}
@@ -456,7 +465,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             coberto a 1280 px depois que os botões passaram a 56 px no #953). */}
         {/* E69: marca a navegação interna para o "voltar" das subtelas no celular. */}
         <MarcaNavInterna />
-        <main key={mode} data-painel-main className="mode-transition min-w-0 flex-1 p-4 pb-[calc(var(--folga-flutuante-celular)+env(safe-area-inset-bottom))] sm:p-8 sm:pb-(--folga-flutuante) lg:overflow-y-auto lg:scroll-pb-28 print:overflow-visible">
+        <main key={mode} id="conteudo" tabIndex={-1} data-painel-main className="mode-transition min-w-0 flex-1 outline-none p-4 pb-[calc(var(--folga-flutuante-celular)+env(safe-area-inset-bottom))] sm:p-8 sm:pb-(--folga-flutuante) lg:overflow-y-auto lg:scroll-pb-28 print:overflow-visible">
           {papelTopo && <SubabasPainel papel={papelTopo} abas={abasTopo} pathname={pathname} />}
           {/* E444 item 4: crítico não resolvido = faixa no topo, com o botão da ação (some quando a ação é feita). */}
           {papelTopo && <FaixaCritico pathname={pathname} />}

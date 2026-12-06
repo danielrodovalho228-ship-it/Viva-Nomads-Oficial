@@ -8,6 +8,7 @@ import { SELO_NF_UI } from "@/lib/flags";
 import { linhasDeTaxas } from "@/lib/reserva-imovel";
 import { fraseDescontoCard, ROTULO_VALOR_FIXO } from "@/lib/anuncio/negociacao";
 import { notaDataCalculada, resumoEmMeses, rotuloPreco } from "@/lib/cartao-preco";
+import { dataDisponivelPublica } from "@/lib/imovel-pagina";
 import { composicaoDoMes } from "@/lib/cartao-estadia";
 import { FRASE_NAO_SEGURA_DINHEIRO } from "@/config/dinheiro";
 import { PainelPrecoFixo } from "@/components/property/painel-preco-fixo";
@@ -42,7 +43,9 @@ function disponivelFuturo(iso?: string): string | null {
 export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMinimaAviso = null, disponivelDesde = null }: { property: Property; actions: React.ReactNode; meses?: number; dias?: number | null; /** E725: duração escolhida abaixo do mínimo (em dias do mínimo): mostra só o aviso, sem total da estadia. */ estadiaMinimaAviso?: number | null; /** E673: a primeira entrada possível (olhando os períodos ocupados); sem ela, a data do cadastro. */ disponivelDesde?: string | null }) {
   // Custo total do mês pela FONTE ÚNICA — o mesmo número do cartão da busca e da barra do celular.
   const mes = calcularTotalMensal(property);
-  const preco = rotuloPreco({ mensal: mes.total, meses, disponivelEm: disponivelDesde ?? property.availableFrom });
+  // E1322: a data pública só existe sobre uma data declarada pelo dono; a calculada (E673) só vale sobre ela.
+  const dataPublica = dataDisponivelPublica(disponivelDesde, property.availableFrom);
+  const preco = rotuloPreco({ mensal: mes.total, meses, disponivelEm: dataPublica ?? undefined });
   // E254-A: o total do período pela mesma função da prévia do Passo 10 e do cartão de Meus anúncios — com a limpeza de
   // saída somada e discriminada na conta (ela segue fora do "Total por mês", na linha própria abaixo).
   // E562 (telas): com as datas escolhidas, o total da estadia em DIAS exatos (a mesma regra da proposta):
@@ -51,7 +54,7 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
   // E756: o total do período pela regra única (N × total do mês + limpezas de preparação e de saída) também com 1 mês — o MESMO
   // número do cartão da busca, da barra do celular e da prévia do dono —, sempre com a conta aberta embaixo.
   const estadia = !estadiaDias && estadiaMinimaAviso == null ? estadiaDoImovel(property, Math.max(1, meses)) : null;
-  const availableFrom = disponivelFuturo(disponivelDesde ?? property.availableFrom);
+  const availableFrom = disponivelFuturo(dataPublica ?? undefined);
   // E702: a data calculada (E673) diz de onde vem quando difere da do cadastro.
   const notaData = availableFrom ? notaDataCalculada(disponivelDesde, property.availableFrom, property.minPeriodDays) : null;
 
@@ -136,7 +139,7 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
       {/* Fora do total: pagamentos únicos, pet e Caução (devolvida após a conferência de saída). */}
       <ul data-testid="taxas-itemizadas" className="mt-3 space-y-2 rounded-lg bg-surface-2 px-3 py-3 text-sm">
         <li className="text-xs font-semibold uppercase text-muted">Fora do total mensal</li>
-        {linhasDeTaxas(property)
+        {linhasDeTaxas(property, dias)
           .filter((l) => ["preparacao", "saida", "pet", "caucao"].includes(l.chave))
           .map((l) => (
             <li key={l.chave} data-taxa={l.chave} className={l.chave === "caucao" ? "border-t border-line pt-2" : undefined}>
@@ -162,10 +165,12 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
       </p>
       <div className="mt-3">{actions}</div>
 
-      <p className="mt-4 inline-flex items-center gap-2 text-sm text-sage">
-        <span className="h-2 w-2 rounded-full bg-sage" />
-        {availableFrom ? `Disponível a partir de ${availableFrom}` : "Disponível agora"}
-      </p>
+      {dataPublica && (
+        <p className="mt-4 inline-flex items-center gap-2 text-sm text-sage">
+          <span className="h-2 w-2 rounded-full bg-sage" />
+          {availableFrom ? `Disponível a partir de ${availableFrom}` : "Disponível agora"}
+        </p>
+      )}
       {notaData && (
         <p className="mt-1 text-xs text-muted" data-testid="cartao-data-calculada">
           {notaData}

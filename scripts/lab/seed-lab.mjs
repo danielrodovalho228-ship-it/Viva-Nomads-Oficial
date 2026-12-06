@@ -22,10 +22,13 @@
   Uso: NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_SERVICE_ROLE_KEY=… LAB_SENHA=… node scripts/lab/seed-lab.mjs
 */
 import { createClient } from "@supabase/supabase-js";
-import { deflateSync } from "node:zlib";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { ativarTotp } from "./totp.mjs";
+import { semearPrecosDoLaboratorio } from "./precos-lab.mjs";
+import { PERSONAS, urlsDasFotos as urlsDasFotosCom, criarContrato as criarContratoCom, cpfLab, criarImovel as criarImovelCom, criarParceiro as criarParceiroCom } from "./personas.mjs";
+
+export { PERSONAS };
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const chave = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
@@ -49,70 +52,12 @@ if (!chave || senha.length < 16) {
 }
 
 const admin = createClient(url, chave, { auth: { persistSession: false, autoRefreshToken: false } });
+// E1271: os construtores vivem em personas.mjs (puros, recebem o cliente); aqui ficam ligados ao cliente do laboratório.
+const urlsDasFotos = () => urlsDasFotosCom(admin);
+const criarContrato = (...a) => criarContratoCom(admin, ...a);
+const criarImovel = (...a) => criarImovelCom(admin, ...a);
+const criarParceiro = (...a) => criarParceiroCom(admin, ...a);
 
-export const PERSONAS = [
-  { chave: "INQUILINO", email: "ana.lima@lab.vivanomads.test", nome: "Ana Lima", role: "tenant" },
-  { chave: "INQUILINO2", email: "ana.costa@lab.vivanomads.test", nome: "Ana Costa", role: "tenant" },
-  { chave: "INQUILINO3", email: "ana.souza@lab.vivanomads.test", nome: "Ana Souza", role: "tenant" },
-  { chave: "PROPRIETARIO_GRATUITO", email: "paulo.gratuito@lab.vivanomads.test", nome: "Paulo Gratuito", role: "owner", plano: null },
-  { chave: "PROPRIETARIO", email: "paulo.essencial@lab.vivanomads.test", nome: "Paulo Essencial", role: "owner", plano: "essential" },
-  { chave: "PROPRIETARIO_PRO", email: "paulo.profissional@lab.vivanomads.test", nome: "Paulo Profissional", role: "owner", plano: "pro" },
-  { chave: "PROPRIETARIO_GESTOR", email: "paulo.gestor@lab.vivanomads.test", nome: "Paulo Gestor", role: "owner", plano: null, gestor: true },
-  { chave: "ADMIN", email: "roberta@lab.vivanomads.test", nome: "Roberta Admin", role: "admin" },
-  { chave: "INVASOR", email: "gustavo@lab.vivanomads.test", nome: "Gustavo Teste", role: "tenant" },
-];
-
-// ── PNG simples (cor sólida com faixas), sem dependências ───────────────────
-function crc32(buf) {
-  let c, crc = 0xffffffff;
-  for (let n = 0; n < buf.length; n++) {
-    c = (crc ^ buf[n]) & 0xff;
-    for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
-    crc = (crc >>> 8) ^ c;
-  }
-  return (crc ^ 0xffffffff) >>> 0;
-}
-function chunk(tipo, dados) {
-  const len = Buffer.alloc(4);
-  len.writeUInt32BE(dados.length);
-  const td = Buffer.concat([Buffer.from(tipo), dados]);
-  const crc = Buffer.alloc(4);
-  crc.writeUInt32BE(crc32(td));
-  return Buffer.concat([len, td, crc]);
-}
-function png(w, h, [r, g, b]) {
-  const raw = Buffer.alloc((w * 3 + 1) * h);
-  for (let y = 0; y < h; y++) {
-    raw[y * (w * 3 + 1)] = 0;
-    const faixa = Math.floor(y / (h / 6)) % 2 ? 0.85 : 1; // "piso/parede"
-    for (let x = 0; x < w; x++) {
-      const o = y * (w * 3 + 1) + 1 + x * 3;
-      raw[o] = r * faixa;
-      raw[o + 1] = g * faixa;
-      raw[o + 2] = b * faixa;
-    }
-  }
-  const ihdr = Buffer.alloc(13);
-  ihdr.writeUInt32BE(w, 0);
-  ihdr.writeUInt32BE(h, 4);
-  ihdr.set([8, 2, 0, 0, 0], 8);
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", ihdr), chunk("IDAT", deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
-}
-const COMODOS = [
-  ["sala", [196, 170, 140]], ["quarto", [150, 170, 200]], ["cozinha", [210, 200, 160]], ["banheiro", [170, 205, 210]],
-  ["varanda", [160, 190, 150]], ["home-office", [190, 180, 200]], ["area-servico", [200, 190, 180]], ["fachada", [180, 180, 170]],
-];
-
-async function urlsDasFotos() {
-  const urls = [];
-  for (const [nome, cor] of COMODOS) {
-    const caminho = `lab/${nome}.png`;
-    const { error } = await admin.storage.from("property-photos").upload(caminho, png(640, 480, cor), { contentType: "image/png", upsert: true });
-    if (error) throw error;
-    urls.push(admin.storage.from("property-photos").getPublicUrl(caminho).data.publicUrl);
-  }
-  return urls;
-}
 
 /**
  * Apaga as personas de uma rodada anterior (só e-mails do domínio reservado do
@@ -130,66 +75,16 @@ async function limparPersonas() {
     // Chamados também: a regra chamados_check (dono OU e-mail de visitante)
     // impede o "set null" da exclusão — achado P1, correção em migração própria.
     await admin.from("chamados").delete().eq("usuario_id", u.id);
+    // Parceiros do t2045: galeria antes do parceiro, parceiro antes do usuário (como a massa da varredura).
+    const { data: parcs } = await admin.from("parceiros").select("id").eq("user_id", u.id);
+    for (const pc of parcs ?? []) await admin.from("parceiro_galeria").delete().eq("parceiro_id", pc.id);
+    await admin.from("parceiros").delete().eq("user_id", u.id);
     const { error: eImoveis } = await admin.from("properties").delete().eq("owner_id", u.id);
     if (eImoveis) throw new Error(`apagar imóveis de ${u.email}: ${eImoveis.message}`);
     const { error: e } = await admin.auth.admin.deleteUser(u.id);
     if (e) throw new Error(`apagar ${u.email}: ${e.message || e.code || "erro do Auth"}`);
   }
   if (antigos.length) console.log(`✓ ${antigos.length} persona(s) da rodada anterior apagada(s)`);
-}
-
-/** Contrato real (sem demo) para as telas de contrato: 60 dias, 1 bloco ativo de 2 meses. */
-async function criarContrato(propertyId, tenantId) {
-  const aluguel = 3200;
-  const pct = 0.08; // Essencial (config/planos)
-  const hoje = new Date();
-  const iso = (d) => d.toISOString().slice(0, 10);
-  const inicio = new Date(hoje.getTime() - 10 * 86400000);
-  const fim = new Date(inicio.getTime() + 59 * 86400000);
-  const { data, error } = await admin
-    .from("contratos")
-    .insert({
-      property_id: propertyId,
-      tenant_id: tenantId,
-      owner_plan: "essential",
-      faixa: "temporada",
-      prazo_total_dias: 60,
-      aluguel_mensal: aluguel,
-      tamanho_bloco_meses: 2,
-      comissao_percent: pct,
-      comissao_valor: aluguel * 2 * pct, // valor total (2 meses) × taxa
-      qtd_ocupantes: 1,
-      status: "ativo",
-      garantia: "caucao",
-    })
-    .select("id")
-    .single();
-  if (error) throw new Error(`contrato: ${error.message}`);
-  const { error: e2 } = await admin.from("contrato_blocos").insert({
-    contrato_id: data.id,
-    numero_bloco: 1,
-    inicio: iso(inicio),
-    fim: iso(fim),
-    meses: 2,
-    valor: aluguel * 2,
-    caucao: aluguel,
-    status: "ativo",
-  });
-  if (e2) throw new Error(`bloco do contrato: ${e2.message}`);
-  return data.id;
-}
-
-// CPF de teste VÁLIDO (dígitos certos) e único por persona: o aceite, a assinatura
-// e o fechamento exigem o documento (0090). O T31 apaga e devolve o de uma persona.
-function cpfLab(n) {
-  const base = String(310000000 + n * 7919).slice(0, 9).split("").map(Number);
-  const dv = (d) => {
-    const r = (d.reduce((s, x, i) => s + x * (d.length + 1 - i), 0) * 10) % 11;
-    return r === 10 ? 0 : r;
-  };
-  base.push(dv(base));
-  base.push(dv(base));
-  return base.join("");
 }
 
 // A admin do lab liga os alertas operacionais (padrão da coluna é false): sem isso avisarEquipe não manda o e-mail do chamado (t24/t30).
@@ -206,47 +101,6 @@ async function garantirUsuario(p) {
     if (e3) throw new Error(`assinatura ${p.email}: ${e3.message}`);
   }
   return id;
-}
-
-async function criarImovel(ownerId, i, fotos, extra = {}) {
-  const { data, error } = await admin
-    .from("properties")
-    .insert({
-      owner_id: ownerId,
-      title: `Imóvel mobiliado de teste ${i} — laboratório`,
-      description: "Imóvel de teste do laboratório: mobiliado, com home office, internet e cozinha completa. Pronto para morar.",
-      property_type: "Studio",
-      address: "Centro",
-      city: "Uberlândia",
-      state: "MG",
-      bedrooms: 1,
-      bathrooms: 1,
-      area_m2: 40,
-      max_guests: 2,
-      min_period_days: 30,
-      max_period_days: 180,
-      monthly_price: 3200,
-      status: "active",
-      ...extra,
-    })
-    .select("id")
-    .single();
-  if (error) throw new Error(`imóvel ${i}: ${error.message}`);
-  const { error: e2 } = await admin.from("property_photos").insert(fotos.map((u, k) => ({ property_id: data.id, url: u, sort_order: k })));
-  if (e2) throw new Error(`fotos ${i}: ${e2.message}`);
-  await admin.from("properties").update({ photo_count: fotos.length }).eq("id", data.id);
-  await confirmarConforto(ownerId, data.id);
-  return data.id;
-}
-
-// Prompt 59: os 10 itens do padrão mínimo (src/config/conforto-minimo.ts; a lista é conferida em src/lib/conforto/regras.test.ts).
-const CHAVES_CONFORTO = ["cama_colchao", "roupa_cama_banho", "agua_quente", "cozinha_basica", "ventilacao_quartos", "iluminacao", "fechadura_entrada", "entrega_limpa", "internet_informada", "mobilia_das_fotos", "lavanderia_acesso", "apoio_cama"];
-async function confirmarConforto(ownerId, propertyId) {
-  const agora = new Date().toISOString();
-  const { error } = await admin
-    .from("conforto_declaracoes")
-    .upsert(CHAVES_CONFORTO.map((chave) => ({ property_id: propertyId, chave, confirmado: true, confirmado_por: ownerId, confirmado_em: agora, versao_lista: 2 })), { onConflict: "property_id,chave" });
-  if (error) throw new Error(`padrão mínimo ${propertyId}: ${error.message}`);
 }
 
 async function main() {
@@ -270,6 +124,45 @@ async function main() {
     if (error) throw new Error(`qualificação ${i}: ${error.message}`);
   }
   console.log("✓ imóveis: 3 avulsos + 20 do Gestor (8 fotos cada)");
+  // t2050 (E579): dono PJ que declarou emitir nota, com 1 anúncio ativo — o chip "Emite nota fiscal" da /buscar conta 1.
+  {
+    const { error } = await admin.from("profiles").update({ person_type: "pj", emite_nota_locacao: true }).eq("id", ids.PROPRIETARIO_PJ_NOTA);
+    if (error) throw new Error(`t2050 dono PJ: ${error.message}`);
+    await criarImovel(ids.PROPRIETARIO_PJ_NOTA, 4, fotos);
+    console.log("✓ t2050: Dora Nota (PJ, emite nota) com 1 anúncio ativo");
+  }
+  // t2045 (E306): dois parceiros publicados — Lia com capa própria e galeria; Gil sem capa, só galeria.
+  await criarParceiro(ids.PARCEIRO_CAPA, { nome: "Lia Capa Fotografia", slug: "lab-lia-capa", categoria: "fotografia", capa: true, n: 41 });
+  await criarParceiro(ids.PARCEIRO_GALERIA, { nome: "Gil Galeria Limpeza", slug: "lab-gil-galeria", categoria: "limpeza", capa: false, n: 42 });
+  await criarParceiro(ids.PARCEIRO_FOTO, { nome: "Caio Foto Manutenção", slug: "lab-caio-foto", categoria: "manutencao", capa: false, galeria: false, avatar: true, n: 43 });
+  console.log("✓ t2045: parceiros publicados (A lab-gil-galeria só galeria; B lab-lia-capa com capa; C lab-caio-foto só foto de perfil)");
+  // E604 (Gerente, 16/11): o caso duplicado para a t2051 — o imóvel 1 tem "TV" nas comodidades E o extra LEGADO "tv"
+  // salvo (anúncio antigo), com nível calculado para o bloco "Extras" aparecer. A ficha mostra TV só nas comodidades.
+  {
+    const { error: eCom } = await admin.from("property_amenities").insert({ property_id: imovel1, category: "conforto", label: "TV", sort_order: 1 });
+    if (eCom) throw new Error(`E604 comodidade: ${eCom.message}`);
+    const { error: eNiv } = await admin.from("imovel_nivel").upsert({ property_id: imovel1, nivel: "essencial" }, { onConflict: "property_id" });
+    if (eNiv) throw new Error(`E604 nível: ${eNiv.message}`);
+    const { error: eExt } = await admin.from("imovel_extras").insert([{ property_id: imovel1, chave: "tv" }, { property_id: imovel1, chave: "air_fryer" }]);
+    if (eExt) throw new Error(`E604 extras: ${eExt.message}`);
+    console.log("✓ E604: imóvel 1 com TV nas comodidades e o extra legado 'tv'");
+  }
+  // t2049 e t2051 (ORDEM-DUET-112): massa de teste marcada para os dois testes órfãos que pulavam por falta de dado no
+  // laboratório (sonda 44323854417). Os dois anúncios são do Paulo Profissional (persona de teste) e dizem no título que
+  // são massa; o resto é igual aos outros anúncios semeados.
+  {
+    // t2049 (E522): um anúncio que aceita caução — o chip "Caução" da /buscar conta 1 e filtra (antes: 0, chip desabilitado).
+    await criarImovel(ids.PROPRIETARIO_PRO, 5, fotos, { title: "Imóvel mobiliado de teste 5 — laboratório (massa t2049: aceita caução)", garantias_aceitas: ["caucao_avista"] });
+    // t2051 (E604): um anúncio com nível calculado e um extra que NÃO é comodidade (Air fryer), para o bloco "Extras"
+    // aparecer. A t2051 abre só os 6 primeiros da /buscar, e a relevância desempata pelo id (E810, ids sorteados): o id é
+    // fixo e o menor possível, para este anúncio ser sempre um dos 6.
+    const extras = await criarImovel(ids.PROPRIETARIO_PRO, 6, fotos, { id: "00000000-0000-4000-8000-000000002051", title: "Imóvel mobiliado de teste 6 — laboratório (massa t2051: extra fora das comodidades)" });
+    const { error: eNiv } = await admin.from("imovel_nivel").upsert({ property_id: extras, nivel: "essencial" }, { onConflict: "property_id" });
+    if (eNiv) throw new Error(`t2051 nível: ${eNiv.message}`);
+    const { error: eExt } = await admin.from("imovel_extras").insert({ property_id: extras, chave: "air_fryer" });
+    if (eExt) throw new Error(`t2051 extra: ${eExt.message}`);
+    console.log("✓ t2049/t2051: massa marcada — 1 anúncio que aceita caução e 1 com extra fora das comodidades (id fixo, 1.º da relevância)");
+  }
   const contratoId = await criarContrato(imovel1, ids.INQUILINO3);
   console.log("✓ contrato: Paulo Essencial × Ana Souza (60 dias, comissão 8%)");
   // Documento de verdade para a conferência pública (/conferir/<código>):
@@ -291,6 +184,10 @@ async function main() {
   });
   if (eDoc) throw new Error(`documento de teste: ${eDoc.message}`);
   console.log("✓ documento de teste para /conferir");
+
+  // E1291 (ORDEM-1708): a carga fixa de preços de Uberlândia ("Uberlandia", como na produção) — só no laboratório.
+  await semearPrecosDoLaboratorio(admin);
+  console.log("✓ carga fixa de preços (Uberlandia: 3 portes em vigor)");
 
   // Rondas de teste da Central de Agentes (só no banco local; marcadas [lab]).
   await admin.from("agentes_rondas").delete().like("resumo", "[lab]%");

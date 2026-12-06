@@ -28,7 +28,7 @@ import { useAuthStore } from "@/lib/store";
 import { useViewMode } from "@/lib/roles";
 import { useDashDemo, DemoBadge } from "@/lib/demo/demo-mode";
 import { cn } from "@/lib/utils";
-import type { EstadoIdentidade } from "@/lib/identidade/estado";
+import { comoEmBreve, type EstadoIdentidade } from "@/lib/identidade/estado";
 import { NOTA_VERIFICACAO_TESTE, ramoVerificacao } from "@/lib/contas-de-teste";
 import { validadeDoLaudo } from "@/lib/caf/validade";
 import { FalarComAViva } from "@/components/ajuda/falar-com-a-viva";
@@ -123,7 +123,7 @@ function LinhaIdentidade({ id }: { id: EstadoIdentidade }) {
     <p
       className={cn(
         "rounded-xl px-4 py-3 text-sm font-semibold",
-        id.estado === "confirmada" ? "bg-green-50 text-green-900" : id.estado === "em_breve" ? "bg-amber-50 text-amber-900" : "bg-surface-2 text-ink",
+        id.estado === "confirmada" ? "bg-green-50 text-green-900" : comoEmBreve(id.estado) ? "bg-amber-50 text-amber-900" : "bg-surface-2 text-ink",
       )}
       data-testid="identidade-estado"
       data-estado={id.estado}
@@ -159,7 +159,7 @@ function VerificacaoDaConta({ copy, perfil }: { copy: VerifyCopy; perfil: "tenan
   if (ramo === "carregando") {
     return (
       <Panel className="flex items-center gap-2 text-sm text-muted">
-        <Loader2 className="h-4 w-4 animate-spin" /> Carregando a sua verificação…
+        <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> Carregando a sua verificação…
       </Panel>
     );
   }
@@ -234,7 +234,7 @@ function TesteFlow({ copy, perfil, inicial, onStatus }: { copy: VerifyCopy; perf
           )}
           {reprov?.acao !== "analise_humana" && (
             <Button variant="gold" className="mt-6" onClick={verificar} disabled={carregando} data-testid="verificacao-teste-verificar">
-              {carregando && <Loader2 className="h-4 w-4 animate-spin" />}
+              {carregando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
               {carregando ? "Verificando..." : reprov ? "Tentar de novo agora" : "Fazer a verificação simulada"}
             </Button>
           )}
@@ -427,7 +427,7 @@ function DemoFlow({
             <Bullet>Cobre brasileiros e estrangeiros (documento de estrangeiro CRNM/RNE).</Bullet>
           </div>
           <Button variant="gold" className="mt-6" onClick={verify} disabled={loading}>
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {loading && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
             {loading ? "Verificando..." : copy.button}
           </Button>
         </Panel>

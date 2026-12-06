@@ -42,6 +42,7 @@ import { corpoAutomacao, type DadosAutomacao, type TipoCorpoAutomacao } from "@/
 import { rotuloCategoria } from "@/lib/parceiros/regras";
 import { fecharConferencia } from "@/lib/fiscal/conferencia-fechamento";
 import { conferenciasParaFechar, type ConferenciaAberta } from "@/lib/fiscal/fechamento";
+import { congelarAbertasNaAncora, datasDaJanela, horaDeEntrada, janelasDosContratos } from "@/lib/data/janela-conferencia";
 import { precalcularTempos } from "@/lib/data/tempos";
 import { automacaoDaEstadia } from "@/lib/automacao/servidor";
 import { rodarEliminacao } from "@/lib/minimizacao/servidor";
@@ -55,6 +56,7 @@ import { acaoDoPasso, emSilencio, linhaOutrosRascunhos, rascunhosPorDono, textoR
 import { fatosDosImoveis } from "@/lib/anuncio/prontidao-servidor";
 import { checklistAnuncio, prontidaoAnuncio } from "@/lib/anuncio/prontidao";
 import type { DadosDaDecisao } from "@/lib/notifications/regra-push";
+import { saidaPeloFim } from "@/lib/texto-do-periodo";
 
 /**
  * Automações por data (ordem d250ea2f, item 5): rascunho de imóvel parado (3 dias, um aviso — Prompt 50), lembrete de saída (3 dias),
@@ -62,7 +64,7 @@ import type { DadosDaDecisao } from "@/lib/notifications/regra-push";
  * (Prompt 32): instruções de chegada liberadas no D-7 (morador), lembrete das instruções no D-10 (dono), ocupantes
  * apagados 90 dias depois do fim e aditivos vencidos.
  * Cron diário da Vercel (vercel.json) com `Authorization: Bearer <CRON_SECRET>`; sem o segredo, não roda.
- * Cada aviso sai UMA vez por pessoa (automacoes_envios). Quem desligou os avisos (notif_email) não recebe.
+ * Cada aviso sai UMA vez por pessoa (automacoes_envios). Conta pausada não recebe; o interruptor do e-mail decide-se no notify() (E1161).
  * `?simular=1` só conta o que sairia: não envia e não marca nada (passe obrigatório antes de ligar de verdade).
  * Trava: sem `AUTOMACOES_ATIVO=1` no ambiente o cron SEMPRE simula, mesmo agendado no vercel.json.
  * Candidatura iniciada e não enviada fica de fora: a candidatura não guarda rascunho no banco.
@@ -177,14 +179,17 @@ export async function GET(request: Request) {
     // E267: título · bairro, cidade (o "bairro" é o campo público; nunca o endereço exato).
     const imovel = linhaImovel({ id: c.property_id as string, titulo: prop?.title, bairro: prop?.address, cidade: prop?.city }) || undefined;
     const fimFinal = blocos.reduce((m, b) => (b.fim > m ? b.fim : m), "");
-    if (lembreteDeSaida(fimFinal, hoje)) {
+    // E1089 (coordenador): `fimFinal` é a última noite gravada; os avisos da saída contam e falam da SAÍDA (o dia seguinte).
+    const saidaFinal = saidaPeloFim(fimFinal) || fimFinal;
+    if (lembreteDeSaida(saidaFinal, hoje)) {
       // E213-B: a data da saída entra na chave — depois de renovar, o lembrete sai de novo perto da nova saída.
-      for (const u of partes) alvos.push({ tipo: "saida_lembrete", usuarioId: u, refId: c.id as string, variante: fimFinal, imovelId: c.property_id as string | null, url: `/dashboard/contratos/${c.id}`, detalhe: detalheAutomacao("saida_lembrete", { imovel, fim: fimFinal }), ...comFatos("saida_lembrete", { imovel: imovelEmail, data: fimFinal, horario: prop?.checkout_before }) });
+      for (const u of partes) alvos.push({ tipo: "saida_lembrete", usuarioId: u, refId: c.id as string, variante: fimFinal, imovelId: c.property_id as string | null, url: `/dashboard/contratos/${c.id}`, detalhe: detalheAutomacao("saida_lembrete", { imovel, fim: saidaFinal }), ...comFatos("saida_lembrete", { imovel: imovelEmail, data: saidaFinal, horario: prop?.checkout_before }) });
     }
+    // E1089: o dia do pedido de avaliação não mudou (o dia da saída, em que o contrato fecha); o texto diz a SAÍDA.
     if (pedirAvaliacao(fimFinal, hoje)) {
       for (const u of partes) {
         if (jaAvaliaram.has(`${c.id}:${u}`)) continue;
-        alvos.push({ tipo: "avaliacao_pedido", usuarioId: u, refId: c.id as string, url: hrefAvaliarEstadia(c.id as string, u === prop?.owner_id ? "dono" : "morador"), imovelId: c.property_id as string | null, detalhe: detalheAutomacao("avaliacao_pedido", { imovel, fim: fimFinal }), ...comFatos("avaliacao_pedido", { imovel: imovelEmail, data: fimFinal }) });
+        alvos.push({ tipo: "avaliacao_pedido", usuarioId: u, refId: c.id as string, url: hrefAvaliarEstadia(c.id as string, u === prop?.owner_id ? "dono" : "morador"), imovelId: c.property_id as string | null, detalhe: detalheAutomacao("avaliacao_pedido", { imovel, fim: saidaFinal }), ...comFatos("avaliacao_pedido", { imovel: imovelEmail, data: saidaFinal }) });
       }
     }
     for (const b of blocos) {
@@ -197,8 +202,9 @@ export async function GET(request: Request) {
           // E222-B: o e-mail abre o fluxo da renovação (o aditivo de prorrogação já preenchido).
           url: HREF_RENOVAR(c.id as string),
           imovelId: c.property_id as string | null,
-          detalhe: detalheAutomacao("renovacao_aviso", { imovel, fim: b.fim }),
-          ...comFatos("renovacao_aviso", { imovel: imovelEmail, data: b.fim }),
+          // E1089: o aviso fala da SAÍDA do período (o dia seguinte à última noite do bloco); o momento do aviso não muda.
+          detalhe: detalheAutomacao("renovacao_aviso", { imovel, fim: saidaPeloFim(b.fim) || b.fim }),
+          ...comFatos("renovacao_aviso", { imovel: imovelEmail, data: saidaPeloFim(b.fim) || b.fim }),
           // Marca o bloco só depois do último destinatário.
           depois: i === partes.length - 1 ? async () => admin.from("contrato_blocos").update({ renovacao_notificada_em: new Date().toISOString() }).eq("id", b.id) : undefined,
         })
@@ -310,16 +316,18 @@ export async function GET(request: Request) {
       // Varredura ampliada: instruções não lidas → o e-mail aponta a página (nunca "o proprietário não preencheu").
       const [{ data: im, error: erroIm }, { data: ck, error: erroCk }] = await Promise.all([
         admin.from("imovel_instrucoes_chegada").select("*").eq("property_id", c.property_id as string).maybeSingle(),
-        admin.from("contratos_checkin").select("instrucoes, horario").eq("contrato_id", c.id as string).maybeSingle(),
+        admin.from("contratos_checkin").select("instrucoes").eq("contrato_id", c.id as string).maybeSingle(),
       ]);
-      const ckl = ck as { instrucoes?: string | null; horario?: string | null } | null;
+      const ckl = ck as { instrucoes?: string | null } | null;
       const instrucoes = erroIm || erroCk ? ("sem_leitura" as const) : instrucoesEfetivas(im ? normalizarInstrucoes(im as Record<string, unknown>) : null, ckl?.instrucoes);
       const estadia = {
         imovel: { id: c.property_id as string, titulo: prop?.title, bairro: prop?.address, cidade: prop?.city },
         entrada: inicio,
-        saida: blocos.map((b) => b.fim).sort().at(-1) ?? null,
-        horarioEntrada: ckl?.horario || prop?.checkin_after,
-        horarioSaida: prop?.checkout_before,
+        // E1089: a linha "Saída" do e-mail é o dia da SAÍDA (o dia seguinte à última noite gravada).
+        saida: saidaPeloFim(blocos.map((b) => b.fim).sort().at(-1)) || null,
+        // E1230 (ORDENS-DUET 1207 e 1300): a hora do leitor único (as instruções do contrato), sem o recurso do anúncio;
+        // a saída vai sem hora ("horário a combinar com o proprietário").
+        horarioEntrada: await horaDeEntrada(admin, c.id as string),
       };
       const corpo = corpoDaChegada(estadia, instrucoes, true, detalheAutomacao("estadia_instrucoes_liberadas", { imovel, fim: inicio }));
       alvos.push({
@@ -380,8 +388,8 @@ export async function GET(request: Request) {
 
   const contagem: Record<string, number> = {};
   for (const a of alvos) {
-    const { data: perfil } = await admin.from("profiles").select("email, full_name, notif_email, pausada_em").eq("id", a.usuarioId).maybeSingle();
-    if (!podeReceber(perfil as { email?: string; notif_email?: boolean; pausada_em?: string | null } | null)) continue;
+    const { data: perfil } = await admin.from("profiles").select("email, full_name, pausada_em").eq("id", a.usuarioId).maybeSingle();
+    if (!podeReceber(perfil as { pausada_em?: string | null } | null)) continue;
     if (simular) {
       contagem[a.tipo] = (contagem[a.tipo] ?? 0) + 1;
       continue;
@@ -391,7 +399,7 @@ export async function GET(request: Request) {
     if (error) continue; // chave repetida (já enviado) ou falha: não envia
     await notify({
       event: a.tipo as NotificationEvent,
-      email: perfil!.email as string,
+      email: (perfil!.email as string | null) ?? undefined,
       name: (perfil!.full_name as string) ?? undefined,
       userId: a.usuarioId,
       pushUrl: a.url,
@@ -495,29 +503,31 @@ async function manutencaoDaEstadia(admin: NonNullable<ReturnType<typeof createAd
 
 /** Conferências abertas (entrada e saída) com a janela de 48 h encerrada → fecha. `simular`: só conta. */
 async function fecharConferenciasVencidas(admin: NonNullable<ReturnType<typeof createAdminClient>>, agora: Date, simular: boolean): Promise<number> {
+  // E1238 (ORDENS-DUET 1207 e 1269): primeiro CONGELA o prazo das abertas que já passaram a âncora (o momento da entrada,
+  // ou da saída) com a hora vigente das instruções; depois fecha pelo prazo gravado — sem ele, pelo cálculo vivo. A
+  // coluna do anúncio não entra; nada fecha antes da entrada. Em `simular`, nada se grava.
   const { data } = await admin
     .from("conferencias")
-    .select("id, tipo, contratos(properties(checkin_after, checkout_before), contrato_blocos(inicio, fim, status))")
+    .select("id, tipo, contrato_id, prazo_em, contratos(contrato_blocos(inicio, fim, status))")
     .is("fechada_em", null)
     .limit(500);
   type Linha = {
     id: string;
     tipo: "entrada" | "saida";
-    contratos: { properties: { checkin_after: string | null; checkout_before: string | null } | null; contrato_blocos: { inicio: string; fim: string; status: string | null }[] | null } | null;
+    contrato_id: string;
+    prazo_em: string | null;
+    contratos: { contrato_blocos: { inicio: string; fim: string; status: string | null }[] | null } | null;
   };
-  const abertas: ConferenciaAberta[] = ((data ?? []) as unknown as Linha[]).map((c) => {
-    const blocos = (c.contratos?.contrato_blocos ?? []).filter((b) => b.status !== "nao_aceito");
-    return {
-      id: c.id,
-      tipo: c.tipo,
-      datas: {
-        inicio: blocos.map((b) => b.inicio).sort()[0] ?? null,
-        checkinAfter: c.contratos?.properties?.checkin_after ?? null,
-        fim: blocos.map((b) => b.fim).sort().at(-1) ?? null,
-        checkoutBefore: c.contratos?.properties?.checkout_before ?? null,
-      },
-    };
-  });
+  const linhas = (data ?? []) as unknown as Linha[];
+  const janelas = await janelasDosContratos(admin, [...new Set(linhas.map((c) => c.contrato_id))]);
+  const comDatas = linhas.map((c) => ({ ...c, datas: datasDaJanela(c.contratos?.contrato_blocos ?? [], janelas.get(c.contrato_id)?.hora ?? null, janelas.get(c.contrato_id)?.horaSaida ?? null) }));
+  const congelados = simular ? null : await congelarAbertasNaAncora(admin, comDatas, agora);
+  const abertas: ConferenciaAberta[] = comDatas.map((c) => ({
+    id: c.id,
+    tipo: c.tipo,
+    datas: c.datas,
+    prazoGravado: congelados ? (congelados.get(`${c.contrato_id}:${c.tipo}`) ?? null) : (c.prazo_em ?? null),
+  }));
   const vencidas = conferenciasParaFechar(abertas, agora);
   if (simular) return vencidas.length;
   let n = 0;

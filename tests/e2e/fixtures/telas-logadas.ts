@@ -20,6 +20,7 @@ export const TELAS_PAINEL = [
   "/dashboard/conta",
   "/dashboard/conta/seguranca",
   "/dashboard/conta/excluir",
+  "/dashboard/conta/apagar", // E1349
   "/dashboard/conta/avaliacoes",
   "/dashboard/contratos",
   "/dashboard/favoritos",
@@ -45,6 +46,7 @@ export const TELAS_PAINEL = [
   "/dashboard/simulador",
   "/dashboard/tributacao",
   "/dashboard/servicos",
+  "/dashboard/servicos/avaliacao",
   "/dashboard/parceiro",
   "/dashboard/parceiro/avaliacao",
   "/dashboard/solicitacoes",

@@ -16,6 +16,8 @@ import { EXEMPLO_AVISO_DEMO } from "@/lib/demo-listing";
 type PropsVisita = {
   propertyId: string;
   exemplo: boolean;
+  /** E1294: há imóvel real publicado? Sem nenhum, a folha do exemplo explica sem oferecer "Ver imóveis reais". */
+  haReal: boolean;
   /** Visitante sem login: o botão leva ao login (e volta com a janela aberta). */
   semLogin?: boolean;
   /** Voltou do login com ?abrir=video|visita: a janela abre sozinha. */
@@ -73,16 +75,19 @@ const TEXTOS = {
  * E320 (uso real, 31/10): no anúncio de exemplo o pedido não é enviado (por desenho), e a folha ficava só com o aviso e
  * o "Fechar" — beco sem saída. Agora ela explica como a visita funciona num anúncio real e leva aos imóveis reais.
  */
-function ExemploVisita({ prefixo, comoFunciona }: { prefixo: string; comoFunciona: string }) {
+export function ExemploVisita({ prefixo, comoFunciona, haReal }: { prefixo: string; comoFunciona: string; haReal: boolean }) {
   return (
     <div data-testid={`${prefixo}-demo`} className="mt-3 rounded-lg bg-sage-100 px-3 py-3 text-sm text-ink">
       <p className="font-medium text-forest">{EXEMPLO_AVISO_DEMO}</p>
       <p className="mt-1" data-testid={`${prefixo}-como-funciona`}>
         {comoFunciona}
       </p>
-      <ButtonLink href="/buscar" variant="secondary" size="sm" className="mt-3" data-testid={`${prefixo}-ver-reais`}>
-        Ver imóveis reais
-      </ButtonLink>
+      {/* E1294: a saída só existe com imóvel real publicado. */}
+      {haReal && (
+        <ButtonLink href="/buscar" variant="secondary" size="sm" className="mt-3" data-testid={`${prefixo}-ver-reais`}>
+          Ver imóveis reais
+        </ButtonLink>
+      )}
     </div>
   );
 }
@@ -94,6 +99,7 @@ function ExemploVisita({ prefixo, comoFunciona }: { prefixo: string; comoFuncion
 function PedidoVisita({
   propertyId,
   exemplo,
+  haReal,
   semLogin = false,
   abrirInicial = false,
   onEntrar,
@@ -238,7 +244,7 @@ function PedidoVisita({
             {enviado ? (
               <>
                 {demo || exemplo ? (
-                  <ExemploVisita prefixo={t.prefixo} comoFunciona={t.comoFunciona} />
+                  <ExemploVisita prefixo={t.prefixo} comoFunciona={t.comoFunciona} haReal={haReal} />
                 ) : (
                   <div data-testid={`${t.prefixo}-ok`} className="mt-3 rounded-lg bg-sage-100 px-3 py-3 text-sm text-forest">
                     <p role="status">{confirmacaoNaTela(escolhida, horariosEnviados)}</p>
@@ -323,7 +329,7 @@ function PedidoVisita({
                   </select>
                 </label>
                 <p className="mt-3 text-xs text-muted">Seu nome e contato não aparecem para o proprietário antes do aceite.</p>
-                {exemplo && <ExemploVisita prefixo={t.prefixo} comoFunciona={t.comoFunciona} />}
+                {exemplo && <ExemploVisita prefixo={t.prefixo} comoFunciona={t.comoFunciona} haReal={haReal} />}
                 {erro && (
                   <p role="alert" data-testid={`${t.prefixo}-erro`} className="mt-3 text-sm text-red-600">
                     {erro}

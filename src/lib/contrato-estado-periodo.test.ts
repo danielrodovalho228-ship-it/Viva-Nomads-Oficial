@@ -91,7 +91,7 @@ test("2. datas: sobreposição com fim inclusivo; o sequencial (entrada no dia s
   assert.equal(lerDaterange("empty"), null);
   const c = conflitoDePeriodo({ inicio: "2026-12-01", fim: "2027-01-29" }, [{ inicio: "2027-03-01", fim: "2027-04-29" }, a]);
   assert.deepEqual(c, a);
-  assert.equal(mensagemConflitoPeriodo(c!), "Este imóvel já tem contrato de 19/10/2026 a 17/12/2026. Escolha outra data de entrada.");
+  assert.equal(mensagemConflitoPeriodo(c!), "Este imóvel já tem contrato com entrada em 19/10/2026 e saída em 18/12/2026. Escolha outra data de entrada.");
   assert.equal(conflitoDePeriodo({ inicio: "2026-12-18", fim: "2027-02-15" }, [a]), null);
 });
 
@@ -135,9 +135,10 @@ test("2. app: aceite da candidatura, aceite da proposta, 'Gerar contrato', renov
 
 test("2. Nova jornada de teste: encerra a jornada de teste anterior do anúncio (só is_teste) antes de criar", () => {
   const j = ler("./data/jornada-teste-actions.ts");
-  assert.ok(j.indexOf("encerrarJornadasAnteriores(admin, input.propertyId)") < j.indexOf('.from("leads")\n    .insert('));
+  assert.ok(j.indexOf("encerrarJornadasAnteriores(admin, input.propertyId, adminId)") < j.indexOf('.from("leads")\n    .insert('));
   assert.match(j, /filter\(\(p\) => p\.is_teste === true\)/);
-  assert.match(j, /status: "encerrado_sem_renovacao"/);
+  // E1275 (ORDEM-DUET 1629): encerra pela função única de encerramento (estado encerrado em acerto, como a porta normal).
+  assert.match(j, /encerrarContrato\(admin, \{ contratoId: c\.id, adminId \}\)/);
 });
 
 test("2. banco (0176): período por gatilho, EXCLUDE gist nos ativos, sobreposição de teste resolvida, conta real para", () => {

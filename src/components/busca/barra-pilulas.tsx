@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpDown, Award, CalendarDays, Home, Map as IconeMapa, MapPin, SlidersHorizontal, Wallet } from "lucide-react";
 import { Chip } from "@/components/ui/chip";
 import { CampoData } from "@/components/ui/campo-data";
-import { OPCOES_PRECO, OPCOES_TIPO, type FiltrosPainel } from "@/lib/busca/painel-filtros";
+import { OPCOES_ESTADIA, OPCOES_PRECO, OPCOES_TIPO, type FiltrosPainel } from "@/lib/busca/painel-filtros";
 import { ROTULO_PILULA, valorDaPilula, type IdPilula } from "@/lib/busca/pilulas";
 import { facetaUnica } from "@/lib/busca/facetas";
 import { NIVEIS, ROTULO_NIVEL, type Nivel } from "@/config/niveis";
@@ -63,7 +63,7 @@ export function BarraPilulas(p: {
   const f = p.filtros;
   const rotuloOrdem = p.opcoesOrdem.find(([v]) => v === p.ordem)?.[1] ?? null;
   const valor = (id: IdPilula) => valorDaPilula(id, f, { local: p.local, perto: p.perto, ateMin: p.ateMin, ordem: p.ordem === "relevance" ? null : rotuloOrdem });
-  const alterna = <K extends "maxPrice" | "tipo">(k: K, v: FiltrosPainel[K], vazio: FiltrosPainel[K]) => p.aplicar({ ...f, [k]: f[k] === v ? vazio : v });
+  const alterna = <K extends "maxPrice" | "tipo" | "periodo">(k: K, v: FiltrosPainel[K], vazio: FiltrosPainel[K]) => p.aplicar({ ...f, [k]: f[k] === v ? vazio : v });
   const porNivel = Object.fromEntries(NIVEIS.map((v) => [v, p.contar({ ...f, nivelMin: v })])) as Record<Nivel, number>;
   const nivel = grupoNivel(porNivel, f.nivelMin ?? "");
   // E452: painel do Nível aberto numa busca que ficou sem nível (filtros mudaram) fecha — nunca um painel sem opções.
@@ -81,7 +81,7 @@ export function BarraPilulas(p: {
         onClick={() => setAberto((a) => (a === id ? null : id))}
         data-testid={`pilula-${id}`}
         data-valor={v ?? ""}
-        className={cn("shrink-0 gap-2 whitespace-nowrap", aberto === id && !v && "border-ink")}
+        className={cn("alvo-toque shrink-0 gap-2 whitespace-nowrap", aberto === id && !v && "border-ink")}
       >
         <Icone className="h-4 w-4" aria-hidden />
         <span className="max-w-[12rem] truncate">{v ?? ROTULO[id]}</span>
@@ -89,7 +89,7 @@ export function BarraPilulas(p: {
     );
   };
   const opcao = (key: string, ativo: boolean, n: number | null, desabilitado: boolean, onClick: () => void, rotulo: string, testId: string) => (
-    <Chip key={key} ativo={ativo} disabled={desabilitado} onClick={onClick} data-testid={testId} data-n={n ?? undefined} className="disabled:cursor-not-allowed disabled:opacity-50">
+    <Chip key={key} ativo={ativo} disabled={desabilitado} onClick={onClick} data-testid={testId} data-n={n ?? undefined} className="alvo-toque disabled:cursor-not-allowed disabled:opacity-50">
       {rotulo}
       {n !== null && (
         <span aria-hidden="true" className="tabular-nums opacity-70" data-testid={`${testId}-n`}>
@@ -109,7 +109,7 @@ export function BarraPilulas(p: {
         {/* E780 reaberto (print do Daniel, 14/11): no celular a fileira NÃO rola de lado — rolava sob a margem (-mx-4), cortava o
             primeiro chip na borda e mostrava a barra de rolagem. Os chips quebram linha, inteiros desde o primeiro, sem barra.
             Do tablet para cima segue uma linha só, como antes. */}
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-1 sm:flex-nowrap sm:overflow-x-auto" data-testid="pilulas-filtros">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-1 sm:flex-nowrap sm:overflow-x-auto sm:py-1" data-testid="pilulas-filtros">
         {pilula("datas")}
         {pilula("local")}
         {pilula("tipo")}
@@ -118,12 +118,12 @@ export function BarraPilulas(p: {
         {nivel.visivel && pilula("nivel")}
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0" data-testid="pilulas-acoes">
-        <Chip ativo={p.nMaisFiltros > 0} onClick={p.onMaisFiltros} aria-haspopup="dialog" data-testid="pilula-mais" className="shrink-0 gap-2 whitespace-nowrap">
+        <Chip ativo={p.nMaisFiltros > 0} onClick={p.onMaisFiltros} aria-haspopup="dialog" data-testid="pilula-mais" className="alvo-toque shrink-0 gap-2 whitespace-nowrap">
           <SlidersHorizontal className="h-4 w-4" aria-hidden /> Mais filtros
           {p.nMaisFiltros > 0 && <span className="tabular-nums">({p.nMaisFiltros})</span>}
         </Chip>
         {pilula("ordenar")}
-        <Chip ativo={p.mapa} onClick={p.onMapa} data-testid="pilula-mapa" className="shrink-0 gap-2 whitespace-nowrap">
+        <Chip ativo={p.mapa} onClick={p.onMapa} data-testid="pilula-mapa" className="alvo-toque shrink-0 gap-2 whitespace-nowrap">
           <IconeMapa className="h-4 w-4" aria-hidden /> Mapa
         </Chip>
         </div>
@@ -154,7 +154,18 @@ export function BarraPilulas(p: {
                   {ROTULO_DATAS_FLEXIVEIS}
                 </label>
               )}
-              {/* E105: o período da estadia mora só na folha "Mais filtros" (seção Estadia) — um lugar só. */}
+              {/* I1 (opção (a) do coordenador): a busca pede o período inteiro — a entrada e por quanto tempo. A duração mora SÓ
+                  aqui (saiu da folha "Mais filtros", regra E105 de um sítio só). O mesmo estado (f.periodo), o mesmo ?periodo=
+                  no endereço e a mesma conta de ocupação do E1298 (estadiaConferida → passaBloqueios). */}
+              <div>
+                <p className="text-sm font-semibold text-ink">Por quanto tempo?</p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {OPCOES_ESTADIA.map((o) => {
+                    const fc = facetaUnica(p.contar, f, "periodo", o.valor);
+                    return opcao(String(o.valor), f.periodo === o.valor, fc.n, fc.desabilitado, () => alterna("periodo", o.valor, 0), o.rotulo, `pilula-datas-estadia-${o.valor}`);
+                  })}
+                </div>
+              </div>
               {p.painelMoradores}
             </div>
           )}

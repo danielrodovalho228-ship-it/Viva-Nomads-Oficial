@@ -1,0 +1,49 @@
+VivaNomads
+Sair
+
+1 de 10 · Tipo
+
+1
+. Tipo
+2
+. Fotos — falta algo para publicar
+3
+. Endereço
+4
+. Detalhes
+5
+. Comodidades — falta algo para publicar
+6
+. Regras — falta algo para publicar
+7
+. Título e descrição — falta algo para publicar
+8
+. Preço — falta algo para publicar
+9
+. Disponibilidade — falta algo para publicar
+10
+. Revisão — falta algo para publicar
+Que tipo de imóvel você vai anunciar?
+
+Escolha o que mais se parece com o imóvel.
+
+Tipo do imóvel
+Apartamento
+Casa
+Studio / kitnet
+Casa de condomínio
+Cobertura
+Loft
+Flat / apart-hotel
+Quarto privativo
+Chácara/Sítio
+
+Escolha um tipo para continuar.
+
+Verificar a sua identidade é opcional e não impede a publicação. Identidade não enviada.
+
+Ver prévia
+
+Guardado há 2 s
+
+Continuar

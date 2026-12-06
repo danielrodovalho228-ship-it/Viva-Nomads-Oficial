@@ -7,11 +7,12 @@ import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives"
 import { ButtonLink } from "@/components/ui/button";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { centralDePendencias } from "@/lib/data/central-pendencias";
-import { FILTROS_CENTRAL, ehFiltroCentral, hrefCentral, idadeHoras, textoPrazo, type FiltroCentral, type LinhaCentral } from "@/lib/admin/central-pendencias";
-import { avisoSemLeitura, decisoesForaDaCentral, haQuantoTempo, tituloCentral, type DecisoesAdmin, type LinhaDecisaoAdmin } from "@/lib/admin/decisoes-admin";
+import { FILTROS_CENTRAL, ehFiltroCentral, hrefCentral, textoPrazo, type FiltroCentral, type LinhaCentral } from "@/lib/admin/central-pendencias";
+import { avisoSemLeitura, decisoesForaDaCentral, tempoNaFilaCentral, tituloCentral, type DecisoesAdmin, type LinhaDecisaoAdmin } from "@/lib/admin/decisoes-admin";
 import { DecidirContestacao } from "@/components/admin/decidir-contestacao";
 import { DecidirRevisaoAvaliacao } from "@/components/admin/decidir-revisao-avaliacao";
 import { AnalisarFotoNivel } from "@/components/admin/analisar-foto-nivel";
+import { EmitirEncPendente } from "@/components/admin/emitir-enc-pendente";
 import { RodarPrazos } from "@/components/conforto/rodar-prazos";
 import { integracoesSimuladas } from "@/lib/integracoes";
 import { rotuloDoAdmin, tituloDoAdmin } from "@/config/menu-admin";
@@ -194,7 +195,7 @@ function Linha({ l, agora, soLeitura }: { l: LinhaCentral; agora: Date; soLeitur
       </div>
       {l.detalhe && <p className="break-words text-muted">{l.detalhe}</p>}
       <p className="text-xs text-muted">
-        Na fila {haQuantoTempo(idadeHoras(l.desde, agora)) ?? "agora"}
+        Na fila {tempoNaFilaCentral(l.desde, agora)}
         {prazo ? ` · ${prazo}` : ""}
         {" · "}
         <Link href={l.acao.href} className="text-forest underline">
@@ -204,6 +205,7 @@ function Linha({ l, agora, soLeitura }: { l: LinhaCentral; agora: Date; soLeitur
       {soLeitura.has(chaveDaLinha(l)) ? <SoLeituraQa /> : null}
       {!soLeitura.has(chaveDaLinha(l)) && l.filtro === "conforto_contestacoes" && l.ref?.pendencia && <DecidirContestacao id={l.ref.pendencia} />}
       {!soLeitura.has(chaveDaLinha(l)) && l.filtro === "avaliacoes_contestadas" && l.ref?.revisao && <DecidirRevisaoAvaliacao id={l.ref.revisao} />}
+      {!soLeitura.has(chaveDaLinha(l)) && l.filtro === "contrato_encerrado_sem_enc" && l.ref?.contrato && <EmitirEncPendente contratoId={l.ref.contrato} />}
       {l.filtro === "fotos_nivel" && l.ref?.imovel && l.ref?.chave && (
         <div className="flex flex-wrap items-center gap-3" data-testid="foto-nivel-linha" data-chave={l.ref.chave}>
           {l.ref.foto && (

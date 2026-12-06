@@ -31,7 +31,7 @@ async function abrirPasso1(page: Page) {
   await noPasso(page, "endereco");
 }
 
-test.describe("T194 — passo 1: IA primeiro, CEP que sempre responde, fotos à vista", () => {
+test.describe("T194 — passo 1: IA primeiro, CEP que sempre responde, fotos à vista", { tag: ["@sensivel-carga"] }, () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (integrações simuladas).");
   test.describe.configure({ mode: "serial" });
   test.setTimeout(180_000);
@@ -77,14 +77,13 @@ test.describe("T194 — passo 1: IA primeiro, CEP que sempre responde, fotos à 
       expect(await page.getByTestId("moldura-assistente").evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgb(255, 255, 255)");
       await page.screenshot({ path: `${SAIDA}/t194-passo1-${largura}.png`, fullPage: true });
 
-      // "Passo 3 de 10" numa linha só, sem texto cortado, e a barra de progresso — CADASTRO-MOLDURA: os dois no rodapé
-      // do fluxo. E107: sem a faixa fixa de fotos.
+      // "3 de 10 · Endereço" numa linha só, sem texto cortado (E1328, etapa C: na barra do topo da moldura nova), e a
+      // barra de progresso no rodapé do fluxo. E107: sem a faixa fixa de fotos.
       const topo = page.getByTestId("assistente-rodape");
-      await expect(page.getByTestId("passo-texto")).toHaveText("Passo 3 de 10");
-      expect(await page.getByTestId("passo-texto").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-      // E498: a barra é o "N% pronto" da prontidão (o mesmo do Início), não a posição do passo (antes, 30).
-      const pronto = parseInt((await topo.getByTestId("passo-detalhe").textContent()) ?? "", 10);
-      await expect(topo.getByRole("progressbar", { name: "Progresso do cadastro" })).toHaveAttribute("aria-valuenow", String(pronto));
+      await expect(page.getByTestId("v2-topo-texto")).toHaveText(/^3 de 10 · /);
+      expect(await page.getByTestId("v2-topo-texto").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+      // E1328 (etapa C), mudança declarada: a barra é o passo (3 de 10), como nas capturas aprovadas (antes, E498: o pct).
+      await expect(topo.getByRole("progressbar", { name: "Progresso do cadastro" })).toHaveAttribute("aria-valuenow", "3");
       await expect(page.getByTestId("barra-fotos")).toHaveCount(0);
       if (largura === 1280) await expect(page.getByTestId("novo-resumo").getByTestId("previa-sem-foto")).toBeVisible();
 

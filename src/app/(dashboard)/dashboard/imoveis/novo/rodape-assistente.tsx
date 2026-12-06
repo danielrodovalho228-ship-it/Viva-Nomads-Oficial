@@ -3,6 +3,7 @@
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { progressoPasso, textoPasso } from "@/lib/anuncio/assistente-telas";
+import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 
 export interface PrimarioRodape {
   rotulo: string;
@@ -20,6 +21,8 @@ export interface PrimarioRodape {
 }
 
 /**
+ * E1328 (Cadastro v2, etapa C): os 10 passos usam o rodapé da moldura nova (src/components/cadastro-v2/rodape-cadastro);
+ * este fica para a Qualificação (E194), que vem antes do Passo 1.
  * CADASTRO-MOLDURA (E89): o rodapé é do FLUXO e é igual nos passos 1 a 10 — "Passo N de 10" com a barra de progresso,
  * "Voltar" à esquerda (secundário; não existe no Passo 1) e um só primário à direita ("Continuar"; no Passo 10,
  * "Publicar anúncio"). Fica preso no fim da tela na largura toda (fixed); um espaçador da mesma altura no fim da página
@@ -43,7 +46,7 @@ export function RodapeAssistente(p: {
       <div aria-hidden className="h-32" data-testid="assistente-rodape-espaco" />
       <div className="vn-rodape-fluxo fixed inset-x-0 z-20 border-t border-line bg-white print:hidden" data-testid="assistente-rodape">
         <div className="h-1 w-full bg-surface-2" role="progressbar" aria-label="Progresso do cadastro" aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-          <div className="h-full bg-forest transition-all" style={{ width: `${pct}%` }} />
+          <div className="h-full w-full origin-left bg-forest motion-safe:transition-transform" style={escalaDaBarra(pct)} />
         </div>
         {/* No computador, os botões alinham com a coluna do conteúdo (a mesma largura máxima da moldura, 72rem). */}
         <div className="flex w-full items-center justify-between gap-3 px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:px-8" data-rodape-linha>

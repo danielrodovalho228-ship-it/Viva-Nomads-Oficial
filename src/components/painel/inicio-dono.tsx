@@ -6,11 +6,12 @@ import { cn } from "@/lib/utils";
 import { FotoDoInicio } from "./foto-inicio-dono";
 import { ehUrlDeImagem } from "@/lib/fotos-anuncio";
 import type { Decisao } from "@/lib/painel/decisoes";
-import { ATALHOS_INICIO_DONO, PECA_NA_VIVA, type BlocoPrincipalDono } from "@/lib/painel/inicio-dono";
+import { ATALHOS_INICIO_DONO, PECA_NA_VIVA, estadosDosPassos, type BlocoPrincipalDono, type EstadoPasso } from "@/lib/painel/inicio-dono";
 import type { CartaoHoje } from "@/lib/painel/hoje-dono";
 
 /** O estado de cada passo, com o rótulo do mockup painel-proprietario. */
-export const ROTULO_ESTADO_PASSO = { feito: "Concluído", agora: "Em andamento", depois: "Pendente" } as const;
+/** RI1: sem rascunho a retomar, o passo atual é "Não iniciado" (nunca "Em andamento"). */
+export const ROTULO_ESTADO_PASSO = { feito: "Concluído", agora: "Em andamento", nao_iniciado: "Não iniciado", depois: "Pendente" } as const;
 
 const ICONE = { agenda: CalendarDays, simulador: ChartNoAxesColumnIncreasing, recibos: ReceiptText } as const;
 
@@ -30,6 +31,7 @@ export function InicioDono({
   // E218-A: o guia de ativação do dono mora nos "Próximos passos" do bloco principal (um guia só na tela).
   // E405 (02/11): só URL de imagem vira foto; o "nome" de uma foto de teste cai no espaço desenhado, nunca numa caixa cinza.
   const foto = bloco.foto && ehUrlDeImagem(bloco.foto) ? bloco.foto : null;
+  const estados = estadosDosPassos(bloco);
   return (
     <div className="space-y-6" data-testid="inicio-dono">
       <h1 className="sr-only">Início</h1>
@@ -82,7 +84,7 @@ export function InicioDono({
                 <p className="text-sm text-muted">Próximos passos</p>
                 <ul className="mt-2 space-y-2" data-testid="inicio-dono-passos">
                   {bloco.passos.map((p, i) => {
-                    const estado = p.feito ? "feito" : i === bloco.passos.findIndex((x) => !x.feito) ? "agora" : "depois";
+                    const estado = estados[i];
                     return (
                     <li key={p.rotulo}>
                       {/* E494: o passo que leva ao mesmo lugar do botão acima não é atalho — só o estado, sem seta. */}
@@ -186,7 +188,7 @@ export function InicioDonoFixo() {
  * E239 (mockup painel-proprietario): o ícone de cada passo — feito: ✓ branco num círculo verde cheio; o passo da vez:
  * prancheta; os que vêm depois: cadeado.
  */
-function IconePasso({ estado }: { estado: "feito" | "agora" | "depois" }) {
+function IconePasso({ estado }: { estado: EstadoPasso }) {
   if (estado === "feito") {
     return (
       <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-forest" data-passo-icone="feito" aria-hidden>
@@ -194,7 +196,8 @@ function IconePasso({ estado }: { estado: "feito" | "agora" | "depois" }) {
       </span>
     );
   }
-  const Icone = estado === "agora" ? ClipboardList : Lock;
+  // RI1: o passo atual sem rascunho ("Não iniciado") leva o mesmo ícone do atual — é por onde se começa.
+  const Icone = estado === "agora" || estado === "nao_iniciado" ? ClipboardList : Lock;
   return (
     <span className="grid h-6 w-6 shrink-0 place-items-center" data-passo-icone={estado} aria-hidden>
       <Icone className="h-5 w-5 text-ink/70" />

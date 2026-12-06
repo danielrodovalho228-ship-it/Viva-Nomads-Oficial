@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { integracoesSimuladas } from "@/lib/integracoes";
 import { resumoDoLaudo, type LaudoCafGravado } from "@/lib/documento/conferencia-matricula";
-import { estadoIdentidadeDe } from "@/lib/identidade/estado";
+import { estadoIdentidade, situacaoIdentidadeDoServidor } from "@/lib/identidade/estado-servidor";
 
 export const dynamic = "force-dynamic";
 
@@ -33,8 +33,16 @@ export async function GET() {
   ]);
   const simulavel = integracoesSimuladas() || perfil?.is_teste === true;
   const r = resumoDoLaudo((laudo as LaudoCafGravado | null) ?? null, new Date(), simulavel);
-  // Complemento do prompt 23: o ESTADO único da identidade (confirmada / vencida / simulavel / em_breve), com o texto.
-  const identidade = estadoIdentidadeDe((laudo as LaudoCafGravado | null) ?? null, simulavel, new Date());
+  // Complemento do prompt 23: o ESTADO único da identidade, com o texto — pelo leitor do servidor (E1324: antes a rota
+  // montava o seu, sem a conferência da equipa, e a carga do navegador divergia da do servidor).
+  // E1324: a situação em quatro estados vem do mesmo leitor; o navegador só mostra o rótulo.
+  const agora = new Date();
+  let identidade, situacao;
+  try {
+    [identidade, situacao] = await Promise.all([estadoIdentidade(admin, user.id, agora), situacaoIdentidadeDoServidor(admin, user.id, agora)]);
+  } catch {
+    return NextResponse.json({ error: "Não foi possível conferir a identidade agora." }, { status: 503 });
+  }
   return NextResponse.json({
     feita: r.feita,
     ok: r.ok,
@@ -45,5 +53,6 @@ export async function GET() {
     // Prompt 25: havia laudo e ele deixou de valer (venceu ou a pessoa trocou o nome/CPF — 0164): "Confirmar de novo".
     refazer: identidade.estado === "vencida",
     identidade,
+    situacao,
   });
 }

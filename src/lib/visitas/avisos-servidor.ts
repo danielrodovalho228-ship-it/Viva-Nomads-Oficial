@@ -41,8 +41,8 @@ interface LinhaVisita {
 const COLUNAS = "id, property_id, owner_id, tenant_id, modalidade, status, horarios, horario_confirmado, motivo_recusa";
 
 async function perfil(admin: Admin, id: string) {
-  const { data } = await admin.from("profiles").select("email, full_name, notif_email").eq("id", id).maybeSingle();
-  return data as { email: string | null; full_name: string | null; notif_email: boolean | null } | null;
+  const { data } = await admin.from("profiles").select("email, full_name").eq("id", id).maybeSingle();
+  return data as { email: string | null; full_name: string | null } | null;
 }
 
 async function imovel(admin: Admin, id: string) {
@@ -84,10 +84,10 @@ export async function avisarVisitaCancelada(admin: Admin, visitaId: string, quem
       paraMorador: para === v.tenant_id,
     });
     const d = detalhes({ linhas: t.linhas });
-    if (destino?.email && destino.notif_email !== false)
-      await notify({ event: "visita_cancelada", email: destino.email, name: destino.full_name ?? undefined, userId: para, pushUrl: t.url, imovelId: v.property_id, body: t.abertura, ctaLabel: t.cta, detailsHtml: d.html, detailsText: d.texto });
+    if (destino)
+      await notify({ event: "visita_cancelada", email: destino.email ?? undefined, name: destino.full_name ?? undefined, userId: para, pushUrl: t.url, imovelId: v.property_id, body: t.abertura, ctaLabel: t.cta, detailsHtml: d.html, detailsText: d.texto });
     // E269: a cópia de quem cancelou (os dois lados, 1 cada).
-    if (autor?.email && autor.notif_email !== false) {
+    if (autor) {
       // E269-B: o motivo vai só à outra parte; quem cancelou não o recebe de volta.
       const c = visitaCancelada({
         quemCancelou,
@@ -100,7 +100,7 @@ export async function avisarVisitaCancelada(admin: Admin, visitaId: string, quem
         paraQuemCancelou: true,
       });
       const dc = detalhes({ linhas: c.linhas });
-      await notify({ event: "visita_cancelada", email: autor.email, name: autor.full_name ?? undefined, userId: de, pushUrl: c.url, imovelId: v.property_id, subject: ASSUNTOS.visitaCanceladaPorVoce, body: c.abertura, ctaLabel: c.cta, detailsHtml: dc.html, detailsText: dc.texto, semPush: true });
+      await notify({ event: "visita_cancelada", email: autor.email ?? undefined, name: autor.full_name ?? undefined, userId: de, pushUrl: c.url, imovelId: v.property_id, subject: ASSUNTOS.visitaCanceladaPorVoce, body: c.abertura, ctaLabel: c.cta, detailsHtml: dc.html, detailsText: dc.texto, semPush: true });
     }
   } catch {
     /* best-effort */
@@ -143,10 +143,10 @@ async function avisarExpirada(admin: Admin, v: LinhaVisita): Promise<void> {
     [v.owner_id, TEXTO_EXPIRADA_DONO, "Ver as visitas", "/dashboard/visitas?de=dono"],
   ] as const) {
     const p = await perfil(admin, para);
-    if (!p?.email || p.notif_email === false) continue;
+    if (!p) continue;
     await notify({
       event: "visita_expirada",
-      email: p.email,
+      email: p.email ?? undefined,
       name: p.full_name ?? undefined,
       userId: para,
       pushUrl: url,
@@ -182,7 +182,7 @@ async function enviarVespera(admin: Admin, v: LinhaVisita, agora: Date): Promise
   for (const para of [v.tenant_id, v.owner_id]) {
     const paraMorador = para === v.tenant_id;
     const p = paraMorador ? morador : await perfil(admin, para);
-    if (!p?.email || p.notif_email === false) continue;
+    if (!p) continue;
     const { error } = await admin.from("automacoes_envios").insert({ chave: CHAVE_VESPERA(v.id, para, v.horario_confirmado!), tipo: "visita_vespera", usuario_id: para });
     if (error) continue; // já saiu
     // Endereço exato: só presencial, confirmada, não passada, só ao morador (regra de endereco-visita.ts).
@@ -192,7 +192,7 @@ async function enviarVespera(admin: Admin, v: LinhaVisita, agora: Date): Promise
     const d = detalhes({ linhas: t.linhas, externo: null });
     await notify({
       event: "visita_vespera",
-      email: p.email,
+      email: p.email ?? undefined,
       name: p.full_name ?? undefined,
       userId: para,
       subject: assuntoVespera(quando),

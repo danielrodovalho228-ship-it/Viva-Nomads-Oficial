@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, fotosReais, novaSenha, novoSufixo, pngDeTeste, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10 } from "../fixtures/cadastro";
+import { continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10, preencherFichaDentro } from "../fixtures/cadastro";
 
 /*
   T186 — Assistente de cadastro em 10 passos (mockups cadastro-imovel-01..10; antes, os 6 passos do Prompt 43) +
@@ -39,7 +39,7 @@ function matriculaLab(): Buffer {
 async function esperarSalvo(page: Page) {
   await page.waitForTimeout(2_500);
   await expect(page.getByText("Salvando…")).toHaveCount(0, { timeout: 15_000 });
-  await expect(page.getByText(/Salvo/).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
 }
 
 /** Sem rolagem lateral, medida depois da animação de entrada da etapa; se sobrar, diz qual elemento passa da tela. */
@@ -222,6 +222,8 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       // Prompt 59-A (#1081): o padrão mínimo da Viva é confirmado aqui, junto das comodidades (antes ficava na revisão).
       await page.getByTestId("conforto-marcar-todos").click();
       await expect(page.getByTestId("conforto-faltam")).toHaveText("Todos os itens confirmados.");
+      // E744 (tabela da Fable #3832): E660 — a ficha "O que tem dentro" é obrigatória para publicar; preenchida pela tela.
+      await preencherFichaDentro(page);
       await camposDentroDoCartao(page, "etapa-encontramos");
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t186-5-comodidades-${largura}.png`, fullPage: true });
@@ -251,8 +253,18 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
 
       // ── Passo 8: Preço ──────────────────────────────────────────────────
       await noPasso(page, "preco");
-      await expect(page.getByTestId("cadastro-preco")).toHaveValue("3.200", { timeout: 15_000 });
-      await expect(page.getByTestId("preco-regiao")).toContainText("Sugestão para imóveis parecidos na região");
+      // E1322 (asserção alterada): o preço e o consumo nascem vazios; a sugestão fica ao lado e o dono a usa pelo botão.
+      await expect(page.getByTestId("preco-regiao")).toContainText(/Sugestão para imóveis parecidos: R\$\s?3\.200/, { timeout: 15_000 });
+      await expect(page.getByTestId("cadastro-preco")).toHaveValue("");
+      await page.getByTestId("usar-sugestao-preco").click();
+      await expect(page.getByTestId("cadastro-preco")).toHaveValue("3.200");
+      // ORDEM-DUET-1866: o modo do consumo também nasce sem escolha — o dono escolhe o valor fixo e usa a sugestão.
+      await expect(page.getByTestId("cadastro-consumo")).toHaveCount(0);
+      await page.getByTestId("consumo-fixed").click();
+      await expect(page.getByTestId("cadastro-consumo")).toHaveValue("");
+      // ORDEM-DUET-1872 (X4): a sugestão diz os quartos REAIS deste imóvel (2), não 1.
+      await expect(page.getByText(/Sugestão para imóveis com 2 quartos: R\$\s?220 por mês\./)).toBeVisible();
+      await page.getByTestId("usar-sugestao-consumo").click();
       await expect(page.getByTestId("cadastro-consumo")).toHaveValue("220"); // 2 quartos
       // Negociação: aceita, só "meses"; 6% a partir de 6 meses; limite privado de R$ 2.950.
       await page.getByTestId("negociar-sim").click();
@@ -307,6 +319,8 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       const antes = page.getByTestId("antes-de-publicar");
       await expect(antes).toBeVisible();
       await abrirSecoesPasso10(page); // E251: as seções são um acordeão
+      // E1322: quem opera nasce sem resposta — o dono responde.
+      await antes.getByRole("radio", { name: "É meu (próprio)" }).first().click();
       const identidade = antes.getByTestId("etapa-identidade");
       await expect(identidade).toHaveAttribute("data-estado", "pendente", { timeout: 15_000 });
       await identidade.getByTestId("identidade-confirmar").click();

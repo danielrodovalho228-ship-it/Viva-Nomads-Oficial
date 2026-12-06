@@ -30,6 +30,7 @@ test("documento antigo sem imóvel conhecido: vale o texto do endereço, como an
 
 test("a emissão lê o imóvel do contrato do documento novo e dos já emitidos", () => {
   const emitir = readFileSync("src/lib/fiscal/emitir.ts", "utf8");
-  assert.match(emitir, /contratos\(property_id\)/);
+  // E1265: pela coluna (contratos!contrato_id), desde a 2.ª ligação da 0374 a contratos.
+  assert.match(emitir, /contratos!contrato_id\(property_id\)/);
   assert.match(emitir, /propertyId: partes\.propertyId/);
 });

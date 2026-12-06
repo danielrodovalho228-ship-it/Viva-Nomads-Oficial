@@ -5,6 +5,7 @@ import { ehAdmin } from "@/lib/data/admin-guard";
 import { plataformaValida, podeEnviarTeste, tokenValido } from "@/lib/notifications/push-validacao";
 import { sendPush } from "@/lib/notifications/push";
 import { pushLigado } from "@/lib/notifications/preferencias";
+import { CANAL_DA_CATEGORIA } from "@/lib/notifications/expo-push";
 
 const historicoTeste = new Map<string, number[]>();
 
@@ -100,6 +101,8 @@ export async function enviarPushDeTeste(): Promise<{ ok: boolean; erro?: string;
     title: "Viva Nomads · teste",
     body: "Se você viu isto, o push está funcionando.",
     url: "/admin/agentes",
+    // E1353: o teste do admin não é evento da matriz → "Outros avisos".
+    canal: CANAL_DA_CATEGORIA.outros,
   });
   if ("skipped" in r && !pushLigado(user.user_metadata as Record<string, unknown> | undefined)) {
     return { ok: false, erro: "O push está desligado em Conta › Notificações. Ligue e tente de novo." };

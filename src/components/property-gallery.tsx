@@ -1,5 +1,6 @@
 "use client";
 
+import { fotosParaCarregarJa, tipoDoQuadro, type TipoQuadro } from "@/lib/galeria-quadros";
 import { useEffect, useRef, useState } from "react";
 import { X, Images, ChevronLeft, ChevronRight, PlayCircle } from "lucide-react";
 import { BrandImage } from "@/components/brand-image";
@@ -24,6 +25,8 @@ const SIZES_MINIATURA = "(max-width: 768px) 100vw, 50vw";
  */
 export const SIZES_MOSAICO_PEQUENA = "(max-width: 768px) 100vw, 25vw";
 export const SIZES_MOSAICO_COLUNA = "(max-width: 768px) 100vw, 34vw";
+/** E987: o `sizes` do quadro de onde a foto veio — a galeria aberta pede a MESMA versão (já no cache) por baixo. */
+const SIZES_POR_TIPO: Record<TipoQuadro, string> = { miniatura: SIZES_MINIATURA, pequena: SIZES_MOSAICO_PEQUENA, coluna: SIZES_MOSAICO_COLUNA };
 
 const isPhoto = (s?: string) =>
   typeof s === "string" && (/^https?:\/\//.test(s) || s.startsWith("/"));
@@ -85,7 +88,7 @@ export function PropertyGallery({
         capa={fotos[0]}
       />
 
-      {videoAberto && videoArquivoId && <VideoArquivoModal imovelId={videoArquivoId} title={title} onClose={() => setVideoAberto(false)} />}
+      {videoAberto && videoArquivoId && <VideoArquivoModal imovelId={videoArquivoId} title={title} capa={fotos[0] || undefined} onClose={() => setVideoAberto(false)} />}
       {videoAberto && !videoArquivoId && videoUrl && (
         <VideoModal url={videoUrl} title={title} onClose={() => setVideoAberto(false)} />
       )}
@@ -97,6 +100,7 @@ export function PropertyGallery({
           index={index}
           setIndex={setIndex}
           onClose={() => setLightbox(false)}
+          mosaicoNoComputador
         />
       )}
     </>
@@ -111,6 +115,7 @@ function Tile({
   testId,
   capa,
   prioridade = false,
+  carregarJa = false,
   sizes,
 }: {
   src: string;
@@ -124,6 +129,8 @@ function Tile({
   capa?: string;
   /** E259 (10): a foto que aparece na primeira pintura (pedida já, com preload) — sem o cinza de segundos. */
   prioridade?: boolean;
+  /** E1339: o carrossel do celular pede já esta foto (vem a seguir no deslize). */
+  carregarJa?: boolean;
 }) {
   if (src === ITEM_VIDEO) {
     return (
@@ -141,9 +148,10 @@ function Tile({
             alt={alt}
             treat={false}
             priority={prioridade}
+            carregarJa={carregarJa}
             rounded="rounded-none"
             sizes={SIZES_MINIATURA}
-            className="h-full w-full opacity-80 transition-transform duration-500 group-hover:scale-105"
+            className="h-full w-full opacity-80"
           />
         )}
         <span className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white">
@@ -166,9 +174,10 @@ function Tile({
           alt={alt}
           treat={false}
           priority={prioridade}
+          carregarJa={carregarJa}
           rounded="rounded-none"
           sizes={sizes ?? SIZES_MINIATURA}
-          className="h-full w-full transition-transform duration-500 group-hover:scale-105"
+          className="h-full w-full"
         />
       ) : (
         <PhotoPlaceholder label={src} className="h-full w-full" />
@@ -193,6 +202,18 @@ function MobileCarousel({
   acoes?: React.ReactNode;
 }) {
   const [active, setActive] = useState(0);
+  // E1339: só no celular (o carrossel é md:hidden; no computador as fotos escondidas não disputam a rede — E768). Lido
+  // depois de montar, para o servidor e a primeira pintura do navegador darem o mesmo HTML.
+  const [celular, setCelular] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 768px)");
+    const ver = () => setCelular(mq.matches);
+    ver();
+    mq.addEventListener("change", ver);
+    return () => mq.removeEventListener("change", ver);
+  }, []);
+  // A anterior, a visível e as duas seguintes pedem-se já; a janela anda com o deslize.
+  const adiante = celular ? fotosParaCarregarJa(active, photos.length) : [];
   return (
     // Tela cheia: sai do recuo da página (px-5 / sm:px-8) e encosta no topo; sem raio.
     <div className="relative -mx-4 -mt-8 sm:-mx-8 md:hidden" data-testid="galeria-celular">
@@ -205,7 +226,7 @@ function MobileCarousel({
       >
         {photos.map((p, i) => (
           <div key={i} className="aspect-[4/3] w-full shrink-0 snap-center">
-            <Tile src={p} alt={`${title} — foto ${i + 1}`} className="h-full w-full" onClick={() => onOpen(i)} capa={capa} testId={`galeria-tile-${i}`} prioridade={i === 0} />
+            <Tile src={p} alt={`${title} — foto ${i + 1}`} className="h-full w-full" onClick={() => onOpen(i)} capa={capa} testId={`galeria-tile-${i}`} prioridade={i === 0} carregarJa={adiante.includes(i)} />
           </div>
         ))}
       </div>
@@ -313,13 +334,18 @@ export function Lightbox({
   index,
   setIndex,
   onClose,
+  mosaicoNoComputador = false,
 }: {
   photos: string[];
   title: string;
   index: number;
   setIndex: (i: number) => void;
   onClose: () => void;
+  /** E987: aberta a partir da galeria do anúncio — no computador as fotos vieram do mosaico (cada quadro com o seu `sizes`). */
+  mosaicoNoComputador?: boolean;
 }) {
+  // E987: a galeria só abre depois de um toque (sempre no navegador); a largura diz de onde a foto veio.
+  const [noMosaico] = useState(() => mosaicoNoComputador && typeof window !== "undefined" && window.matchMedia("(min-width: 769px)").matches);
   const prev = () => setIndex((index - 1 + photos.length) % photos.length);
   const next = () => setIndex((index + 1) % photos.length);
 
@@ -381,7 +407,7 @@ export function Lightbox({
             // miniatura do mosaico/carrossel (mesmo `sizes` = mesma URL, já no cache) aparece na hora; por cima, a grande,
             // pedida já e com prioridade alta, cobre quando chega.
             <div className="relative h-[80vh] w-full" data-testid="galeria-lightbox-foto">
-              <BrandImage src={photos[index]} alt="" treat={false} sizes={SIZES_MINIATURA} fit="object-contain" rounded="rounded-xl" className="absolute inset-0 h-full w-full bg-transparent" />
+              <BrandImage src={photos[index]} alt="" treat={false} sizes={SIZES_POR_TIPO[tipoDoQuadro(index, photos.length, noMosaico)]} fit="object-contain" rounded="rounded-xl" className="absolute inset-0 h-full w-full bg-transparent" />
               <BrandImage key={photos[index]} src={photos[index]} alt={`${title} — foto ${index + 1}`} treat={false} sizes="100vw" priority fit="object-contain" rounded="rounded-xl" className="absolute inset-0 h-full w-full bg-transparent" />
             </div>
           ) : (

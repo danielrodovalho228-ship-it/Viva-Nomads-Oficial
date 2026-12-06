@@ -2,7 +2,13 @@
 # esta Action aplica em produção os scripts que ainda não estão registrados no banco.
 # O merge do Daniel é a aprovação. Também roda à mão (Actions → Aplicar migrações → Run),
 # com a opção "simular" para só listar o que aplicaria.
-# Segredo: SUPABASE_DB_URL (Settings → Secrets and variables → Actions). Nunca impresso.
+#
+# A esteira (E1271, ESPEC-E1271 v2, lote 49): a MESMA Action aplica primeiro no AMBIENTE DE TESTES, prova a migração
+# (reaplicar não muda nada; o banco de testes é igual ao repositório) e corre a fumaça; só com o job de testes verde o
+# job de produção corre (needs: teste). Sem um segredo TESTE_* o job de testes fica vermelho, nunca é saltado, e
+# produção não é tocada. Não há atalho: aplicar em produção com testes vermelho é mudar este workflow por PR.
+# Segredos: SUPABASE_DB_URL (produção) e TESTE_SUPABASE_DB_URL, TESTE_SUPABASE_URL, TESTE_SUPABASE_ANON_KEY, TESTE_SENHA
+# (o projeto de testes; a senha do elenco, para a fumaça). Nunca impressos.
 name: Aplicar migrações em produção
 
 on:
@@ -13,7 +19,7 @@ on:
   workflow_dispatch:
     inputs:
       simular:
-        description: "Só listar o que seria aplicado (não muda nada)"
+        description: "Só listar o que seria aplicado (não muda nada, nem em testes nem em produção)"
         type: boolean
         default: false
 
@@ -26,9 +32,83 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  aplicar:
-    # Forks não têm o segredo e nunca aplicam nada.
+  teste:
+    # Forks não têm os segredos e nunca aplicam nada.
     if: github.repository == 'danielrodovalho228-ship-it/Viva-Nomads-Oficial'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SIMULAR: ${{ github.event_name == 'workflow_dispatch' && inputs.simular && '--simular' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: A trava (segredos TESTE_* e host diferente de produção)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          TESTE_SUPABASE_DB_URL: ${{ secrets.TESTE_SUPABASE_DB_URL }}
+          TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
+          TESTE_SUPABASE_ANON_KEY: ${{ secrets.TESTE_SUPABASE_ANON_KEY }}
+          TESTE_SENHA: ${{ secrets.TESTE_SENHA }}
+        run: node scripts/teste/trava-esteira.mjs
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.1"
+          cache: npm
+
+      - name: Dependências (o cliente do Postgres para a deriva)
+        run: npm ci --ignore-scripts
+
+      - name: Cliente do Postgres
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+          psql --version
+
+      - name: Aplicar no ambiente de testes
+        env:
+          SUPABASE_DB_URL: ${{ secrets.TESTE_SUPABASE_DB_URL }}
+        run: bash scripts/aplicar-migracoes.sh $SIMULAR
+
+      - name: O alinhamento com produção (idempotente)
+        if: env.SIMULAR == ''
+        env:
+          TESTE_SUPABASE_DB_URL: ${{ secrets.TESTE_SUPABASE_DB_URL }}
+        run: psql "$TESTE_SUPABASE_DB_URL" -X -q -v ON_ERROR_STOP=1 -f supabase/lab/alinhar-producao.sql > /dev/null
+
+      - name: A prova da migração (reaplica sem pendentes)
+        if: env.SIMULAR == ''
+        env:
+          SUPABASE_DB_URL: ${{ secrets.TESTE_SUPABASE_DB_URL }}
+        run: |
+          saida="$(bash scripts/aplicar-migracoes.sh --simular)"
+          echo "$saida"
+          if echo "$saida" | grep -q "seria aplicada"; then
+            echo "::error::depois de aplicar, ainda há pendentes no ambiente de testes: a migração não se regista ou não é idempotente"
+            exit 1
+          fi
+
+      - name: A prova da migração (o banco de testes é igual ao repositório)
+        if: env.SIMULAR == ''
+        env:
+          TESTE_SUPABASE_DB_URL: ${{ secrets.TESTE_SUPABASE_DB_URL }}
+        run: node scripts/teste/deriva.mjs
+
+      - name: A fumaça
+        if: env.SIMULAR == ''
+        env:
+          TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
+          TESTE_SUPABASE_ANON_KEY: ${{ secrets.TESTE_SUPABASE_ANON_KEY }}
+          TESTE_SENHA: ${{ secrets.TESTE_SENHA }}
+        run: node scripts/teste/fumaca.mjs
+
+      - name: O resumo
+        if: failure()
+        run: echo "### O ambiente de testes ficou vermelho — produção NÃO foi tocada. Veja o passo que falhou acima." >> "$GITHUB_STEP_SUMMARY"
+
+  producao:
+    if: github.repository == 'danielrodovalho228-ship-it/Viva-Nomads-Oficial'
+    needs: teste
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

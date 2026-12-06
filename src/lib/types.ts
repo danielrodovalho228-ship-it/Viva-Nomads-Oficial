@@ -153,6 +153,8 @@ export interface Property {
   availableFrom?: string; // ISO — "disponível a partir de"
   /** Prompt 53: datas bloqueadas de hoje em diante (do dono ou importadas do Airbnb/Booking) — só datas, para a busca. */
   bloqueios?: { inicio: string; fim: string }[];
+  /** E1298: a ocupação (bloqueios + contratos ativos) foi lida? false = a leitura falhou e a busca avisa. */
+  ocupacaoConferida?: boolean;
   furnished?: boolean; // mobiliado
   petsAllowed?: boolean;
   /** Regras detalhadas de pets (espécies, porte, quantidade, reforço de Caução). */
@@ -177,6 +179,10 @@ export interface Property {
   nivel?: import("@/config/niveis").NivelOuAdequacao | null;
   /** Prompt 62-A, Parte 2: o nível tem laudo de avaliação vigente (imovel_nivel.nivel_vistoriado_em). */
   nivelVistoriado?: boolean;
+  /** Filtros pacote 1: classe de ruído declarada (imovel_nivel.ruido_classe); null = não declarada. */
+  ruidoClasse?: "baixo" | "medio" | "alto" | null;
+  /** Filtros pacote 1: janelas de isolamento acústico (imovel_ruido.isolamento_acustico). */
+  isolamentoAcustico?: boolean;
   smokingAllowed?: boolean;
   childrenAllowed?: boolean;
   maxGuests?: number;

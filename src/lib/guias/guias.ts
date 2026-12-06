@@ -4,7 +4,7 @@
   de mercado: preço e bairro dependem do imóvel, e o guia diz isso em vez de inventar média.
   Puro e testável: o teste confere título ≤ 46 (+ sufixo da marca ≤ 60) e as palavras proibidas.
 */
-import { CAUCAO_FRASE } from "../faixas.ts";
+import { CAUCAO_FRASE, CAUCAO_REGRA_PUBLICA } from "../faixas.ts";
 import { FRASE_ESCADA_TAXAS } from "../../config/textos-regulados.ts";
 import { ATALHOS_CATEGORIA } from "../../config/atalhos-home.ts";
 
@@ -64,7 +64,7 @@ export const GUIAS: Guia[] = [
     secoes: [
       {
         titulo: "Em uma frase",
-        paragrafos: [CAUCAO_FRASE],
+        paragrafos: [CAUCAO_FRASE, CAUCAO_REGRA_PUBLICA],
       },
       {
         titulo: "Para o morador",

@@ -6,6 +6,8 @@
   minha confirmação"; o automático é escolha do dono por imóvel e categoria. Morador só recebe SUGESTÃO, nunca pedido.
 */
 import { horarioNaAgenda, HORARIOS_MAX, type BloqueioAgenda, type JanelaAgenda } from "../parceiros/pedido.ts";
+import { saidaPeloFim } from "../texto-do-periodo.ts";
+import { instanteBRT } from "../datas-brasilia.ts";
 
 export const CATEGORIAS_VINCULO = ["limpeza", "manutencao", "lavanderia", "fotografia"] as const;
 export type CategoriaVinculo = (typeof CATEGORIAS_VINCULO)[number];
@@ -41,7 +43,10 @@ export interface Vinculo {
 export interface ContratoDoEvento {
   id: string;
   propertyId: string;
-  /** Último dia da estadia (yyyy-mm-dd) e horário de saída do anúncio ("11:00"). */
+  /**
+   * Dia da SAÍDA (yyyy-mm-dd) e horário de saída do anúncio ("11:00"). E1089 (coordenador): é o dia seguinte à última
+   * noite gravada nos blocos (entrada + dias), o mesmo que as telas mostram.
+   */
   saida: string;
   checkoutBefore?: string | null;
   /** Próxima entrada no mesmo imóvel (outro contrato), se houver. */
@@ -93,7 +98,8 @@ export function chaveAutomacao(propertyId: string, categoria: CategoriaVinculo, 
   return `${propertyId}:${categoria}:${contratoId}:${evento}`;
 }
 
-const BRT = "-03:00";
+/** O instante de Brasília do dia e hora (E1165: fonte única). Data inválida → RangeError, como antes. */
+const emBrasilia = (dia: string, h: string) => (instanteBRT(dia, h) ?? new Date(NaN)).toISOString();
 const hora = (h: string | null | undefined, padrao: string) => (h && /^\d{2}:\d{2}$/.test(h) ? h : padrao);
 const mais = (iso: string, horas: number) => new Date(Date.parse(iso) + horas * 3_600_000).toISOString();
 
@@ -107,10 +113,10 @@ export function quandoBrasilia(iso: string): string {
 
 /** Janela da limpeza: saída + 2 h até a próxima entrada (se antes) ou + 48 h. */
 export function janelaDaLimpeza(c: ContratoDoEvento): Janela {
-  const saida = new Date(`${c.saida}T${hora(c.checkoutBefore, "11:00")}:00${BRT}`).toISOString();
+  const saida = emBrasilia(c.saida, hora(c.checkoutBefore, "11:00"));
   const inicio = mais(saida, HORAS_DEPOIS_SAIDA);
   const padrao = mais(saida, HORAS_JANELA);
-  const prox = c.proximaEntrada ? new Date(`${c.proximaEntrada.data}T${hora(c.proximaEntrada.checkinAfter, "14:00")}:00${BRT}`).toISOString() : null;
+  const prox = c.proximaEntrada ? emBrasilia(c.proximaEntrada.data, hora(c.proximaEntrada.checkinAfter, "14:00")) : null;
   if (prox && Date.parse(prox) < Date.parse(padrao)) return { inicio, fim: prox, novaEntrada: prox };
   return { inicio, fim: padrao, novaEntrada: null };
 }
@@ -221,11 +227,15 @@ export function semResposta(criadoEm: string, status: string, agora: Date): bool
   return status === "solicitado" && agora.getTime() - Date.parse(criadoEm) >= HORAS_SEM_RESPOSTA * 3_600_000;
 }
 
-/** Cartão do morador "Precisa de ajuda com a mudança?": só nos 7 dias antes da entrada e nos 7 antes da saída. */
+/**
+ * Cartão do morador "Precisa de ajuda com a mudança?": só nos 7 dias antes da entrada e nos 7 antes da saída.
+ * E1089 (coordenador): `fim` é a última noite gravada; a régua conta da SAÍDA, o dia seguinte.
+ */
 export function momentoDaSugestao(p: { inicio: string | null; fim: string | null }, hoje: string): "entrada" | "saida" | null {
   const dias = (d: string) => Math.round((Date.parse(`${d}T12:00:00Z`) - Date.parse(`${hoje}T12:00:00Z`)) / 86_400_000);
   if (p.inicio && dias(p.inicio) >= 0 && dias(p.inicio) <= DIAS_ANTES_SUGESTAO) return "entrada";
-  if (p.fim && dias(p.fim) >= 0 && dias(p.fim) <= DIAS_ANTES_SUGESTAO) return "saida";
+  const saida = p.fim ? saidaPeloFim(p.fim) : "";
+  if (saida && dias(saida) >= 0 && dias(saida) <= DIAS_ANTES_SUGESTAO) return "saida";
   return null;
 }
 

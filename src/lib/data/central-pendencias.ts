@@ -12,6 +12,14 @@ import { gravidadePeloPrazo, montarCentral, type Central, type FiltroCentral, ty
 import { contasTeste, ordensForaDoPrazo, prazoVencidoEm } from "@/lib/data/admin-prazos-59";
 import { filaDocumentos } from "@/lib/data/admin-indicadores";
 import { MOTIVOS_REVISAO, ehMotivoRevisao } from "@/lib/avaliacoes-resposta";
+import { lerContratosSemTaxa } from "@/lib/data/contratos-sem-taxa-servidor";
+import { linhaCentralSemTaxa } from "@/lib/fechamento/contratos-sem-taxa";
+import { contestacoesSemChamado } from "@/lib/caucao/devolucao-servidor";
+import { linhaDaContestacaoSemChamado } from "@/lib/caucao/devolucao-maquina";
+import { lerCanceladosComTaxaPaga, lerNaoAssinadosComDinheiro, lerTaxasACancelar } from "@/lib/contrato/contrato-morto-servidor";
+import { linhaNaoAssinadoComPagamento, linhaTaxaACancelar } from "@/lib/contrato/contrato-morto";
+import { lerEncerradosSemEnc } from "@/lib/estadia/encerramento-servidor";
+import { linhaEncerradoSemEnc } from "@/lib/estadia/encerramento";
 
 type Admin = SupabaseClient;
 const H = 3_600_000;
@@ -239,6 +247,18 @@ export async function linhasDaCentral(admin: Admin, agora = new Date()): Promise
       quantidade: d.total,
     });
   }
+  // E1205 (ORDEM-DUET-1012): o contrato com proposta e sem a taxa reservada há 30 min — a mesma leitura da rotina.
+  for (const c of await ler(() => lerContratosSemTaxa(admin, agora))) out.push(linhaCentralSemTaxa(c, { numeroProposta: c.numeroProposta, teste: ehTeste(c.donoId ?? undefined) }));
+  // E1248 (ORDEM-DUET 1359, correção 2): a contestação da devolução sem chamado, calculada na leitura.
+  for (const a of await ler(() => contestacoesSemChamado(admin))) out.push(linhaDaContestacaoSemChamado(a, { teste: ehTeste(a.dono ?? undefined) }));
+  // E1283 (lotes 60 e 62): as duas linhas calculadas na leitura — o contrato não assinado com dinheiro (e o cancelado cuja
+  // taxa foi paga depois), e a taxa pendente ou vencida de um contrato cancelado. Nada se grava para elas.
+  for (const c of [...(await ler(() => lerNaoAssinadosComDinheiro(admin, agora))), ...(await ler(() => lerCanceladosComTaxaPaga(admin)))])
+    out.push(linhaNaoAssinadoComPagamento({ id: c.id, imovel: c.imovel, ancora: c.ancora, motivo: c.motivo, teste: ehTeste(c.donoId ?? undefined) }));
+  for (const t of await ler(() => lerTaxasACancelar(admin))) out.push(linhaTaxaACancelar({ id: t.id, imovel: t.imovel, status: t.status, desde: t.desde, teste: ehTeste(t.donoId ?? undefined) }));
+  // E1288 (ORDEM-DUET 1690): o encerrado em acerto sem ENC ou com a conferência de saída aberta. Uma leitura que falha tira
+  // só esta fila do ar (ler), nunca a Central.
+  for (const c of await ler(() => lerEncerradosSemEnc(admin))) out.push(linhaEncerradoSemEnc({ ...c, teste: ehTeste(c.donoId ?? undefined) }));
   return out;
 }
 

@@ -154,7 +154,8 @@ test("critério 5: notificações ligadas por padrão e /dashboard/notificacoes 
   assert.equal(notificacaoLigada(true), true);
   assert.equal(notificacaoLigada(false), false);
   assert.match(ler("lib/data/pedidos-actions.ts"), /email: notificacaoLigada\(data\?\.notif_email\)/);
-  assert.match(ler("lib/atendimento/servidor.ts"), /notificacaoLigada\(dono\.notif_email/);
+  // E1161: o aviso da manutenção nova é decisão — chega sempre; o chamador não lê o interruptor (decide o notify()).
+  assert.doesNotMatch(ler("lib/atendimento/servidor.ts"), /notif_email/);
   const pagina = ler("app/(dashboard)/dashboard/notificacoes/page.tsx");
   // E176 (parte 2): a página única — preferências (perfil-06) na casca da Conta e os avisos embaixo.
   assert.match(pagina, /<CascaConta ativo="notificacoes">\s*<TelaNotificacoes inicial=\{inicial\} \/>/);
@@ -190,7 +191,8 @@ test("F31: Visão geral usa a mesma consulta e a mesma regra de 'publicado' de M
   assert.match(pagina, /await Promise\.all\(\[\n\s+ou\("imoveis", listMyProperties\(\{ exigir: true \}\), \[\]\),/);
   assert.match(ler("app/(dashboard)/dashboard/imoveis/page.tsx"), /listMyProperties\((\{ exigir: true \})?\)/);
   const visao = ler("app/(dashboard)/dashboard/visao-geral-client.tsx");
-  assert.match(visao, /imoveisPublicados\(demo \? DEMO_PROPERTIES : imoveisDono\)/);
+  // E980 (Gerente, 16/11/2026): os imóveis de exemplo chegam sob demanda (useExemplos); a fonte real segue `imoveisDono`.
+  assert.match(visao, /imoveisPublicados\(demo \? \(exemplos\?\.DEMO_PROPERTIES \?\? \[\]\) : imoveisDono\)/);
   assert.doesNotMatch(visao, /useProperties\("\/api\/properties\/mine"\)/);
   assert.match(ler("app/(dashboard)/dashboard/imoveis/imoveis-client.tsx"), /imovelPublicado\(p\)/);
 });

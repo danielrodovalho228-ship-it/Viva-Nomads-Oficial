@@ -122,7 +122,7 @@ export function ImportarCalendario({ propertyId, onMudou }: { propertyId: string
             data-testid="importacao-link"
           />
           <Button type="submit" variant="secondary" size="sm" disabled={pendente || !link.trim()} data-testid="importacao-adicionar">
-            {pendente ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null} Importar
+            {pendente ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : null} Importar
           </Button>
         </form>
       )}

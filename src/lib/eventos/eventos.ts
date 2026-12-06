@@ -20,6 +20,12 @@ export const TIPOS_EVENTO = [
 ] as const;
 export type TipoEvento = (typeof TIPOS_EVENTO)[number];
 
+/** E1308 (ORDEM-DUET-1762): por onde a conta nova entrou. Só o concluir_cadastro leva caminho (0383). */
+export const CAMINHOS_CADASTRO = ["codigo", "google", "apple"] as const;
+export type CaminhoCadastro = (typeof CAMINHOS_CADASTRO)[number];
+/** O único caminho que o navegador pode mandar (ORDEM-DUET-1766): "google" e "apple" só nascem no servidor. */
+export const CAMINHO_DO_NAVEGADOR: CaminhoCadastro = "codigo";
+
 export type Plataforma = "web" | "ios" | "android";
 
 /** Cookie com a origem da 1ª visita (30 dias). */
@@ -37,6 +43,7 @@ export interface EventoValido {
   imovel_id: string | null;
   cidade_chave: string | null;
   plataforma: Plataforma;
+  caminho: CaminhoCadastro | null;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -105,6 +112,8 @@ export function validarEvento(corpo: unknown, ua: string | null | undefined): Ev
     imovel_id: imovel,
     cidade_chave: cidade,
     plataforma: plataformaDe(ua, c.app === true),
+    caminho:
+      c.tipo === "concluir_cadastro" && c.caminho === CAMINHO_DO_NAVEGADOR ? CAMINHO_DO_NAVEGADOR : null,
   };
 }
 

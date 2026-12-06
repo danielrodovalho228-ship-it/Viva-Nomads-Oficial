@@ -3,10 +3,6 @@ import { PASSO_CONVERSE_TEXTO } from "@/config/conversa-chat";
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
-  Briefcase,
-  Stethoscope,
-  Users,
-  Laptop,
   Wifi,
   Building2,
   Search,
@@ -26,6 +22,7 @@ import { PERSONAS } from "@/lib/constants";
 import { SELOS } from "@/config/selos";
 import { PHOTOS } from "@/lib/media";
 import { listProperties } from "@/lib/data/properties";
+import { haImovelReal } from "@/lib/busca/exemplos-e-pedido";
 import { ButtonLink } from "@/components/ui/button";
 import { SELO_DOCUMENTO_IMOVEL, SELO_VERIFICACOES_ANUNCIANTE, PROMESSA_ESTADIA } from "@/config/textos-regulados";
 import { SpecTag, Eyebrow } from "@/components/ui/badge";
@@ -40,17 +37,11 @@ import { organizacao } from "@/lib/seo/estruturados";
 import { SITE_URL } from "@/lib/site";
 import { HOME_PASSOS_IMAGENS, HOME_PROPRIETARIOS_FUNDO, quantosDestaques } from "@/lib/home-imagens";
 import { PRECOS_VISIVEL } from "@/config/precos-visivel";
-import { GESTOR_PRECO } from "@/config/planos";
+import { TEXTO_CARTEIRAS } from "@/config/planos";
+import { TAXA_MAIOR_TEXTO, TAXA_MENOR_TEXTO } from "@/lib/cobranca/regra";
+import { REGRA_CAUCAO } from "@/lib/caucao-regra";
 
-/** E578: o Plano Gestor na faixa da taxa da home (E564), pela constante GESTOR_PRECO — sem número escrito à mão. */
-const GESTOR_PCT_HOME = String(Math.round(GESTOR_PRECO.taxa * 1000) / 10).replace(".", ",");
 
-const PERSONA_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
-  Briefcase,
-  Stethoscope,
-  Users,
-  Laptop,
-};
 const PERSONA_PHOTOS: Record<string, string> = {
   executivos: PHOTOS.personas.executivos,
   saude: PHOTOS.personas.saude,
@@ -70,6 +61,8 @@ export const revalidate = 60;
 
 export default async function HomePage() {
   const todos = await listProperties();
+  // E1294: há imóvel real publicado? Sem nenhum, os atalhos avisam que as contagens são dos exemplos.
+  const haReal = haImovelReal(todos, (p) => isExemplo(p.id));
   const featured = todos.slice(0, quantosDestaques(todos.length));
   // Enquanto só há exemplos, a seção diz isso (nada de "Disponíveis agora").
   const soExemplos = featured.length > 0 && featured.every((p) => isExemplo(p.id));
@@ -82,7 +75,7 @@ export default async function HomePage() {
         {/* Fundo: poster = LCP; vídeo só em desktop sem reduced-motion. */}
         <HeroVideoBg />
         <div className="container-page relative z-10 flex min-h-[26rem] flex-col items-center justify-center py-12 text-center sm:min-h-[28rem] lg:min-h-[30rem]">
-          <h1 className="max-w-3xl font-title text-[28px] font-semibold leading-tight sm:text-[40px]">
+          <h1 className="max-w-3xl text-balance font-title text-[28px] font-semibold leading-tight sm:text-[40px]">
             Imóveis mobiliados para morar por meses
           </h1>
           <p className="mt-3 text-base font-medium text-white/85 sm:text-lg">
@@ -102,7 +95,7 @@ export default async function HomePage() {
       <VideoInstitucional />
 
       {/* ───────── ATALHOS POR CATEGORIA ───────── */}
-      <AtalhosCategoria imoveis={todos} />
+      <AtalhosCategoria imoveis={todos} haReal={haReal} />
 
       {/* ───────── CONFIANÇA (o que vem com toda estadia) ───────── */}
       <section className="border-y border-line bg-white">
@@ -119,14 +112,15 @@ export default async function HomePage() {
         <div className="container-page">
           <div className="max-w-2xl">
             <Eyebrow>Para quem é</Eyebrow>
-            <h2 className="mt-4 font-title font-semibold text-ink display-lg">
+            <h2 className="mt-4 font-title font-semibold text-ink display-lg text-balance">
               Feito para morar de verdade, pelo tempo que a vida pedir
             </h2>
           </div>
 
           <div className="mt-6 md:mt-8 flex flex-col gap-px overflow-hidden rounded-xl border border-line bg-line">
+            {/* H9 (auditoria Hallmark, 05/12): cartão de perfil com a foto profissional, sem ícone sozinho num quadrado
+                (regra do Daniel, 16/10). */}
             {PERSONAS.map((p, i) => {
-              const Icon = PERSONA_ICONS[p.icon] ?? Briefcase;
               return (
                 <div
                   key={p.id}
@@ -142,17 +136,11 @@ export default async function HomePage() {
                       className="aspect-[3/2] w-full"
                     />
                   </div>
-                  <div className="sm:col-span-1 sm:[direction:ltr]">
-                    <span className="font-title text-[28px] font-semibold tabular-nums text-sage">
-                      0{i + 1}
-                    </span>
-                  </div>
-                  <div className="sm:col-span-8 sm:[direction:ltr]">
+                  {/* H8 (decisão do Daniel, 05/12): sem os números decorativos "01"–"04"; o texto fica com a coluna deles. */}
+                  <div className="sm:col-span-9 sm:[direction:ltr]">
                     <div className="flex flex-wrap items-center gap-3">
-                      <span className="grid h-9 w-9 place-items-center rounded-lg bg-surface-2 text-ink">
-                        <Icon className="h-5 w-5" />
-                      </span>
-                      <h3 className="font-title text-xl font-semibold text-ink">{p.title}</h3>
+                      {/* Fornada S2 (06/12): no celular o título ocupa a linha e o período vai sempre para baixo (antes ia ao lado só quando cabia). */}
+                      <h3 className="w-full font-title text-xl font-semibold text-ink sm:w-auto">{p.title}</h3>
                       <span className="rounded-full bg-surface-2 px-2 py-1 text-xs font-semibold text-ink">
                         {p.period}
                       </span>
@@ -183,9 +171,9 @@ export default async function HomePage() {
           </div>
 
           <div className="order-1 lg:order-2">
-            <Eyebrow>O diferencial</Eyebrow>
-            <h2 className="mt-4 font-title font-semibold text-ink display-lg">
-              Pronto para morar — e para trabalhar, se for o caso
+            <Eyebrow>Para trabalhar</Eyebrow>
+            <h2 className="mt-4 font-title font-semibold text-ink display-lg text-balance">
+              Pronto para morar e para trabalhar
             </h2>
             <p className="mt-4 text-lg text-muted">
               Mais que uma cama: além do selo{" "}
@@ -197,25 +185,21 @@ export default async function HomePage() {
               <SpecTag kind="work_located" />
             </div>
             <ul className="mt-8 space-y-4">
-              <WorkFeature icon={Wifi} title="Home office no imóvel" text="Cômodo dedicado, mesa e cadeira. Internet informada pelo proprietário; quando medida no imóvel, o anúncio mostra o número. É o que sustenta a etiqueta Para trabalhar de casa." />
-              <WorkFeature icon={Building2} title="Coworkings e cafés na região" text="A vizinhança costuma ter espaços de trabalho — você confere a posição no mapa do imóvel." />
+              <WorkFeature icon={Wifi} title="Home office no imóvel" text="Cômodo dedicado, mesa e cadeira. Quando a internet é medida no imóvel, o anúncio mostra o número." />
+              <WorkFeature icon={Building2} title="Coworkings e cafés na região" text="A página do imóvel lista os que ficam por perto." />
             </ul>
           </div>
         </div>
       </section>
 
-      {/* ───────── OUTRA CATEGORIA (tabela comparativa) ───────── */}
+      {/* ───────── COMPARATIVO (tabela) ───────── */}
       <section className="bg-night section-y text-white">
         <div className="container-page">
           <div className="mx-auto max-w-2xl text-center">
-            <Eyebrow light>Outra categoria</Eyebrow>
-            <h2 className="mt-4 font-title font-semibold text-white display-lg">
+            <Eyebrow light>Viva e outras plataformas</Eyebrow>
+            <h2 className="mt-4 font-title font-semibold text-white display-lg text-balance">
               Uma categoria à parte: estadia de meses, com contrato de verdade.
             </h2>
-            <p className="mt-4 text-lg text-white/65">
-              Contrato digital, custos organizados, conversa registrada na plataforma e o
-              pagamento mensal direto na conta do proprietário. Tempo para morar no seu ritmo.
-            </p>
           </div>
 
           {/* Indicador de rolagem (mobile) */}
@@ -263,7 +247,7 @@ export default async function HomePage() {
         <div className="container-page">
           <div className="max-w-2xl">
             <Eyebrow>Como funciona</Eyebrow>
-            <h2 className="mt-4 font-title font-semibold text-ink display-lg">
+            <h2 className="mt-4 font-title font-semibold text-ink display-lg text-balance">
               Do anúncio ao contrato em 4 passos
             </h2>
           </div>
@@ -271,7 +255,7 @@ export default async function HomePage() {
           <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 md:mt-12" data-testid="passos-home">
             <Step n="1" img={HOME_PASSOS_IMAGENS[0]} icon={Search} title="Busque" text="Encontre imóveis mobiliados pela cidade, período e orçamento. Filtre por Pronto para Morar." />
             <Step n="2" img={HOME_PASSOS_IMAGENS[1]} icon={MessageSquare} title="Converse" text={PASSO_CONVERSE_TEXTO} />
-            <Step n="3" img={HOME_PASSOS_IMAGENS[2]} icon={FileSignature} title="Assine com segurança" text="Caução combinada entre proprietário e morador e contrato assinado digitalmente, com validade jurídica." />
+            <Step n="3" img={HOME_PASSOS_IMAGENS[2]} icon={FileSignature} title="Assine com segurança" text={`Caução de ${REGRA_CAUCAO}, paga direto ao proprietário, e contrato assinado digitalmente, com validade jurídica.`} />
             <Step n="4" img={HOME_PASSOS_IMAGENS[3]} icon={ClipboardCheck} title="Conferência de entrada" text="Na chegada, você e o proprietário conferem o estado do imóvel e registram tudo na plataforma." />
           </div>
         </div>
@@ -290,14 +274,14 @@ export default async function HomePage() {
             <div className="relative grid items-center gap-8 md:grid-cols-2">
               <div>
                 <Eyebrow light>Para proprietários</Eyebrow>
-                <h2 className="mt-4 font-title font-semibold display-lg">
+                <h2 className="mt-4 font-title font-semibold display-lg text-balance">
                   {/* MIUDOS-A: o espaço antes de "menos" fica no próprio texto do h2 (um {" "} solto some em título flex/grid). */}
                   Mais estabilidade e <span className="text-white">menos tempo com o imóvel parado</span>.
                 </h2>
                 <p className="mt-4 max-w-md text-white/65">
                   Um morador por uma estadia inteira traz previsibilidade: agenda estável,
                   custos de consumo organizados no contrato e tudo registrado na plataforma. Você
-                  anuncia de graça. A Viva cobra 12% sobre o valor total do contrato fechado. Quanto mais imóveis, menor a taxa (até 6%; Plano Gestor: {GESTOR_PCT_HOME}% a partir de {GESTOR_PRECO.minimoImoveis} imóveis ou para administradoras). Sem mensalidade.
+                  anuncia de graça. A Viva cobra {TAXA_MAIOR_TEXTO} sobre o valor total do contrato fechado. Quanto mais imóveis, menor a taxa (até {TAXA_MENOR_TEXTO}). Sem mensalidade. {TEXTO_CARTEIRAS}
                 </p>
               </div>
               <div className="flex flex-col gap-3 md:items-end">
@@ -314,7 +298,7 @@ export default async function HomePage() {
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-white">Planos e taxas</span>
-                    <span className="block text-sm text-white/80">De 12% a 6% por contrato. Sem mensalidade.</span>
+                    <span className="block text-sm text-white/80">De {TAXA_MAIOR_TEXTO} a {TAXA_MENOR_TEXTO} por contrato. Sem mensalidade.</span>
                   </span>
                   <ArrowRight className="h-4 w-4 shrink-0 text-white" aria-hidden />
                 </Link>
@@ -331,7 +315,7 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-xl">
               <Eyebrow>{soExemplos ? "Anúncios de exemplo" : "Imóveis em destaque"}</Eyebrow>
-              <h2 className="mt-4 font-title font-semibold text-ink display-lg">
+              <h2 className="mt-4 font-title font-semibold text-ink display-lg text-balance">
                 {soExemplos ? "Veja como os imóveis aparecem" : "Imóveis mobiliados para morar"}
               </h2>
             </div>
@@ -425,8 +409,8 @@ function TrustItem({
   text: string;
 }) {
   return (
-    <span className="flex flex-col items-center gap-2 text-center text-xs text-ink sm:flex-row sm:gap-2 sm:text-sm">
-      <Icon className="h-6 w-6 text-ink sm:h-4 sm:w-4" />
+    <span className="flex flex-col items-center gap-2 text-center text-xs text-ink sm:flex-row sm:justify-center sm:gap-2 sm:text-left sm:text-sm">
+      <Icon className="h-6 w-6 shrink-0 text-ink sm:h-5 sm:w-5" />
       <span className="leading-tight">{text}</span>
     </span>
   );

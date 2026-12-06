@@ -25,6 +25,8 @@ export function CheckinContrato({
 }) {
   const router = useRouter();
   const [horario, setHorario] = useState(info.dados?.horario ?? "");
+  // E1240: a hora de saída é opcional; o formulário envia-a sempre (vazia = apagar). Só o dono a recebe.
+  const [horaSaida, setHoraSaida] = useState(info.horaSaida ?? "");
   const [instrucoes, setInstrucoes] = useState(info.dados?.instrucoes ?? "");
   const [plantao, setPlantao] = useState(info.dados ? telefoneParaExibir(info.dados.plantao) : "");
   const [ocupado, setOcupado] = useState(false);
@@ -38,7 +40,7 @@ export function CheckinContrato({
     setErro(null);
     setAviso(null);
     try {
-      const r = await salvarInstrucoesEntrada({ contratoId, horario, instrucoes, plantao });
+      const r = await salvarInstrucoesEntrada({ contratoId, horario, instrucoes, plantao, horaSaida });
       if (!r.ok) return setErro(r.error);
       setAviso("Instruções salvas. O morador as vê depois que as duas partes assinarem.");
       router.refresh();
@@ -85,6 +87,10 @@ export function CheckinContrato({
             <input type="time" required value={horario} onChange={(e) => setHorario(e.target.value)} className="mt-1 block h-11 w-full max-w-[10rem] rounded-xl border border-sage-200 bg-white px-3 text-sm text-ink" data-testid="checkin-horario" />
           </label>
           <label className="block text-sm font-medium text-ink">
+            Horário de saída (opcional)
+            <input type="time" value={horaSaida} onChange={(e) => setHoraSaida(e.target.value)} className="mt-1 block h-11 w-full max-w-[10rem] rounded-xl border border-sage-200 bg-white px-3 text-sm text-ink" data-testid="checkin-horario-saida" />
+          </label>
+          <label className="block text-sm font-medium text-ink">
             Como pegar a chave ou o acesso
             <textarea
               required
@@ -102,7 +108,7 @@ export function CheckinContrato({
             <input type="tel" inputMode="tel" required autoComplete="off" value={plantao} onChange={(e) => setPlantao(e.target.value)} className="mt-1 block h-11 w-full max-w-xs rounded-xl border border-sage-200 bg-white px-3 text-sm text-ink" data-testid="checkin-plantao" />
           </label>
           <Button type="submit" disabled={ocupado} data-testid="checkin-salvar">
-            {ocupado ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null} Salvar instruções de entrada
+            {ocupado ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : null} Salvar instruções de entrada
           </Button>
         </form>
       )}
@@ -129,7 +135,7 @@ export function CheckinContrato({
         <div className="rounded-xl border border-red-200 bg-red-50 p-4" data-testid="checkin-nao-consegui">
           <p className="text-sm text-ink">Chegou e não consegue entrar? Abra um pedido urgente: o proprietário e a equipe da Viva são avisados na hora.</p>
           <Button type="button" variant="outline" className="mt-3" disabled={ocupado} onClick={naoConsegui} data-testid="checkin-nao-consegui-botao">
-            {ocupado ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null} Não consegui entrar
+            {ocupado ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> : null} Não consegui entrar
           </Button>
         </div>
       )}

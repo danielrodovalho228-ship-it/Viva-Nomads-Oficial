@@ -21,7 +21,6 @@ import { consumirLimite } from "@/lib/limites";
 import { guardContactInfo } from "@/lib/messages/contact-guard";
 import { notify } from "@/lib/notifications";
 import { corpoManutencao, paraNotify, type FatoManutencao } from "@/lib/notifications/corpo-e267-residual";
-import { notificacaoLigada } from "@/lib/notifications/preferencias";
 import { camposReabertura, moradorPodeResponder, reclassificar, type OrdemSolucao } from "@/lib/manutencao-solucao";
 import { ehAdmin } from "@/lib/data/admin-guard";
 import { avisarPrazoManutencao } from "@/lib/manutencao-avisos";
@@ -137,10 +136,10 @@ async function avisarOutraParte(ordem: OrdemDaParte, papel: PapelOrdem, evento: 
   const admin = createAdminClient();
   if (!admin) return;
   const destino = papel === "proprietario" ? ordem.tenant_id : ordem.owner_id;
-  const { data: p } = await admin.from("profiles").select("email, full_name, notif_email").eq("id", destino).maybeSingle();
+  const { data: p } = await admin.from("profiles").select("email, full_name").eq("id", destino).maybeSingle();
   await notify({
     event: evento,
-    email: p?.email && notificacaoLigada(p.notif_email as boolean | null) ? (p.email as string) : undefined,
+    email: (p?.email as string | null) ?? undefined,
     name: (p?.full_name as string) ?? undefined,
     userId: destino,
     pushUrl: "/dashboard/solicitacoes",

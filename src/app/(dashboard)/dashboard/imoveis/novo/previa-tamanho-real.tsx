@@ -21,12 +21,18 @@ export function BotaoTamanhoReal({ imovel, className }: { imovel: Property; clas
   const [aberto, setAberto] = useState(false);
   useEffect(() => {
     if (!aberto) return;
-    const fechar = (e: KeyboardEvent) => e.key === "Escape" && setAberto(false);
-    document.addEventListener("keydown", fechar);
+    // E1328 (t474 a 390): aberta de dentro da folha do "Ver prévia", o Esc fecha só esta camada (a de cima). Ouvido na
+    // captura, para antes de chegar ao Esc da folha, que fecharia as duas.
+    const fechar = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      setAberto(false);
+    };
+    document.addEventListener("keydown", fechar, true);
     const antes = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => {
-      document.removeEventListener("keydown", fechar);
+      document.removeEventListener("keydown", fechar, true);
       document.body.style.overflow = antes;
     };
   }, [aberto]);
@@ -41,10 +47,10 @@ export function BotaoTamanhoReal({ imovel, className }: { imovel: Property; clas
         <Maximize2 className="h-4 w-4" aria-hidden /> Ver no tamanho real
       </button>
       {/* No document.body: aberta da coluna lateral (sticky = outro contexto de empilhamento), ela ficava por baixo do
-          topo e do rodapé do assistente. */}
+          topo e do rodapé do assistente. E1328: a 390 abre de dentro da folha do "Ver prévia" (z-[90]); fica por cima dela. */}
       {aberto &&
         createPortal(
-        <div role="dialog" aria-modal="true" aria-label="O anúncio no tamanho real" className="fixed inset-0 z-50 overflow-y-auto bg-white" data-testid="previa-tamanho-real">
+        <div role="dialog" aria-modal="true" aria-label="O anúncio no tamanho real" className="fixed inset-0 z-[100] overflow-y-auto bg-white" data-testid="previa-tamanho-real">
           <div className="sticky top-0 z-10 flex h-16 items-center justify-between gap-2 border-b border-line bg-white px-4 sm:px-8">
             <p className="text-sm font-semibold text-ink">Assim o morador vê o seu anúncio</p>
             <button

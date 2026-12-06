@@ -1,7 +1,10 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { linkMagicoParaContaExistente } from "@/lib/auth/cadastro-fechado";
 import { sendEmail } from "@/lib/notifications/email";
 import { emailComCodigo } from "@/lib/notifications/templates-supabase";
+import { codigoCompleto } from "@/lib/seguranca/codigo-acesso";
+import { alertarCodigoComComprimentoErrado } from "@/lib/notifications/alertas-operacionais";
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
 
@@ -11,10 +14,19 @@ type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
  * e entra pela mesma tela "Digite o código". O limite de envios fica com quem chama.
  */
 export async function enviarCodigoPorEmail(admin: Admin, email: string, novo: boolean, usuarioId?: string): Promise<boolean> {
-  const { data, error } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  // E1271: o ponto único — com o cadastro fechado, nenhuma ligação para um e-mail sem conta.
+  const { data, error } = await linkMagicoParaContaExistente(admin, email);
   const codigo = data?.properties?.email_otp;
   if (error || !codigo) {
     if (error) console.error("[enviarCodigoPorEmail]", error.status ?? "", error.message);
+    return false;
+  }
+  // E1280: um código com outro comprimento (um Auth configurado com mais dígitos do que a tela e as templates usam) é uma
+  // falha prevista do envio — sai como "não enviado" (quem chama responde 503), nunca como excepção nas templates.
+  if (!codigoCompleto(codigo)) {
+    console.error("[enviarCodigoPorEmail] o código do Auth não tem o comprimento esperado:", codigo.length);
+    // E1287: o único ponto em que a casa vê o código — avisa a equipe já (best-effort; nunca lança).
+    await alertarCodigoComComprimentoErrado(codigo.length);
     return false;
   }
   const { assunto, html } = emailComCodigo(novo, codigo);

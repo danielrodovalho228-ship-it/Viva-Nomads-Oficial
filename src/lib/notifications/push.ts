@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { EXPO_LOTE, EXPO_PUSH_URL, emLotes, lerTickets, montarMensagens, separarTokens } from "./expo-push.ts";
+import { EXPO_LOTE, EXPO_PUSH_URL, canalValido, emLotes, lerTickets, montarMensagens, separarTokens, type CanalAndroid } from "./expo-push.ts";
 import { pushLigado } from "./preferencias.ts";
 
 /**
@@ -105,6 +105,10 @@ interface Conteudo {
   url?: string;
   /** Prompt 44 (item 6): só para o registro do diagnóstico (push_envios); não vai ao aparelho. */
   evento?: string;
+  /** E1087: a categoria dos botões da notificação (categoriaDoEvento); vazia = só o toque. */
+  categoria?: string | null;
+  /** E1353: o canal do Android (canalDoEvento, pela categoria da matriz). Obrigatório: nenhum push sai sem um dos seis. */
+  canal: CanalAndroid;
 }
 
 /** Quantos receberam e quantos tokens mortos foram apagados (diagnóstico do admin, Prompt 44). */
@@ -163,7 +167,7 @@ async function enviarFcm(admin: Admin, sa: ServiceAccount, tokens: string[], c: 
           method: "POST",
           headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
           body: JSON.stringify({
-            message: { token, notification: { title: c.title, body: c.body }, data, android: { priority: "HIGH" } },
+            message: { token, notification: { title: c.title, body: c.body }, data, android: { priority: "HIGH", notification: { channel_id: canalValido(c.canal) } } },
           }),
           signal: ctrl.signal,
         }).finally(() => clearTimeout(t));

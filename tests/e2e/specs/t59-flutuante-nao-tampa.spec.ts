@@ -181,6 +181,7 @@ test("Q3/E713 — /imoveis/ube-001 a 390 px: sem campos de reserva no exemplo, c
   await expect(cartao.getByTestId("candidatura-pessoas")).toHaveCount(0);
   await expect(cartao.getByTestId("candidatura-motivo")).toHaveCount(0);
   await expect(cartao.getByTestId("exemplo-sem-acoes")).toBeVisible();
+  // E1294: a saída "Ver imóveis reais" só existe com imóvel real publicado — o estado do laboratório (provado na T1837).
   await expect(cartao.getByTestId("exemplo-ver-reais")).toHaveAttribute("href", "/buscar");
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   await page.screenshot({ path: "tests/laboratorio/saida/t59-q3-data-390.png" });

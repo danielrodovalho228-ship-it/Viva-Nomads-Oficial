@@ -10,8 +10,12 @@ const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 
 
 test("servidor valida o motivo e grava só na própria linha do perfil", () => {
   const a = ler("src/lib/data/perfil-actions.ts");
-  assert.match(a, /validarMotivoEstadia/);
-  assert.match(a, /motivo_estadia/);
+  // E1162 (asserção alterada): a validação mudou-se para a regra única camposDosMeusDados (conta-validacao.ts), que a ação usa.
+  assert.match(a, /camposDosMeusDados\(input\)/);
+  const regra = ler("src/lib/conta-validacao.ts");
+  const corpo = regra.slice(regra.indexOf("export function camposDosMeusDados"));
+  assert.match(corpo, /validarMotivoEstadia\(input\.motivoEstadia\)/);
+  assert.match(corpo, /motivo_estadia/);
   assert.match(a, /\.eq\("id", user\.id\)/);
 });
 

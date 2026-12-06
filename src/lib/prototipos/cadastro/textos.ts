@@ -1,0 +1,160 @@
+/*
+  E1328 (Cadastro v2, etapa A) — os textos do protótipo. PURO.
+  Todo texto NOVO está aqui e vai como PROPOSTA DE TEXTO na lista do PR: quem aprova é o coordenador. Os textos que já
+  existem na casa (constantes importadas) NÃO estão aqui: o protótipo usa-os direto da fonte deles.
+  Os textos que o coordenador já escreveu (secção 2 da resposta de 04/12; W-2, W-3, W-4) estão marcados "do coordenador".
+*/
+
+/*
+  A moldura (barra do topo, rodapé, "Ver prévia", "Para publicar, falta:") é a mesma do assistente real (E1328, etapa C):
+  os textos dela moram em src/lib/cadastro-v2/moldura.ts e chegam aqui por reexportação.
+*/
+import { FRASE_ENDERECO_EXATO, PARA_PUBLICAR_FALTA, ROTULOS_RODAPE, VER_PREVIA, passoDoTopo, textoGuardado } from "../../cadastro-v2/moldura.ts";
+
+export { PARA_PUBLICAR_FALTA, VER_PREVIA, passoDoTopo };
+
+/** Rodapé fixo (do coordenador: "Voltar", "Continuar", "Guardado há 2 s"). No protótipo, o salvamento é sempre de há 2 s. */
+export const RODAPE = { ...ROTULOS_RODAPE, guardado: textoGuardado(2, null) } as const;
+
+/** W-4 (do coordenador): a regra da identidade, igual no Passo 1 e na revisão. */
+export const TEXTO_IDENTIDADE = "Verificar a sua identidade é opcional e não impede a publicação.";
+
+export const ESTADO_IDENTIDADE = {
+  nao_enviada: "Identidade não enviada",
+  em_conferencia: "Identidade em conferência",
+  verificada: "Identidade verificada",
+  recusada: "Identidade recusada",
+} as const;
+
+/** As perguntas de cada etapa (PROPOSTA DE TEXTO, salvo as marcadas do coordenador). */
+export const PERGUNTA = {
+  1: "Que tipo de imóvel você vai anunciar?",
+  2: "Fotos do imóvel",
+  3: "Onde fica o imóvel?",
+  4: "Como é o imóvel?",
+  5: "O que o imóvel oferece?",
+  6: "Regras da casa",
+  7: "Título e descrição",
+  8: "Quanto custa por mês?",
+  /** W-3 (do coordenador). */
+  9: "A partir de quando o imóvel está livre?",
+  10: "Revise e publique",
+} as const;
+
+export const AJUDA = {
+  /** Uma linha, no máximo (do coordenador: "uma pergunta por bloco, um rótulo real e no máximo uma linha de ajuda"). */
+  1: "Escolha o que mais se parece com o imóvel.",
+  2: "A primeira foto é a capa. Arraste para mudar a ordem.",
+  /** Do coordenador (05/12: a frase nova, a mesma do assistente real). */
+  3: FRASE_ENDERECO_EXATO,
+  4: "Conte só o que o morador vai usar.",
+  7: "O título aparece na busca. A descrição, na página do anúncio.",
+  8: "O valor que o morador paga por mês, antes de condomínio e contas.",
+} as const;
+
+/** Passo 2. */
+export const FOTOS = {
+  contador: (n: number, minimo: number) => `${n} de ${minimo} mínimas`,
+  adicionar: "Adicionar fotos",
+  capa: "Capa",
+  dicaTitulo: "De dia e na horizontal",
+  dicaEvite: "Evite",
+  dicaAssim: "Assim",
+} as const;
+
+/** Passo 3. */
+export const ENDERECO = {
+  buscar: "Buscar pelo CEP ou pela rua",
+  cep: "CEP",
+  rua: "Rua",
+  numero: "Número",
+  complemento: "Complemento",
+  bairro: "Bairro",
+  cidade: "Cidade",
+  pino: "Arraste o pino até a entrada do prédio.",
+} as const;
+
+/** Passo 4. */
+export const DETALHES = { quartos: "Quartos", banheiros: "Banheiros", area: "Área (m²)", pessoas: "Pessoas", vagas: "Vagas" } as const;
+
+/** Passo 5 (E1325, do coordenador: "Comodidades · 1 de 3" e a frase do padrão mínimo). */
+export const COMODIDADES = {
+  parte: (n: number) => `Comodidades · ${n} de 3`,
+  quarto: (n: number) => `Quarto ${n}`,
+  adicionarCama: "Adicionar outra cama",
+  exigidos: "Estes itens são exigidos para publicar.",
+  pular: "Pular",
+  extrasAjuda: "Opcionais. Abra só as categorias que valem para o imóvel.",
+  semQuartos: "Informe os quartos no Passo 4 para escolher as camas.",
+} as const;
+
+/** Passo 6 (do coordenador: "cada um com a consequência numa linha"). */
+export const REGRAS = [
+  { chave: "pets", rotulo: "Aceita pets", consequencia: "Aparece no filtro Aceita pets." },
+  { chave: "criancas", rotulo: "Aceita crianças", consequencia: "Aparece para quem busca com crianças." },
+  { chave: "fumar", rotulo: "Permite fumar", consequencia: "O anúncio mostra que é permitido fumar." },
+  { chave: "festas", rotulo: "Permite festas", consequencia: "O anúncio mostra que festas são permitidas." },
+] as const;
+export const ENTRADA = { pergunta: "Como se entra no imóvel?", ajuda: "O morador recebe isso depois de fechar contrato." } as const;
+
+/** Passo 7. */
+export const TITULO = {
+  titulo: "Título",
+  descricao: "Descrição",
+  contador: (n: number, max: number) => `${n} de ${max}`,
+  sugestao: "Sugestão",
+  sugestaoAjuda: "Escrita a partir das suas respostas. Edite antes de usar.",
+  usar: "Editar e usar",
+  maxTitulo: 60,
+  maxDescricao: 600,
+} as const;
+
+/** Passo 8 (W-3, do coordenador: a sugestão ao lado, "Usar a sugestão" e a caução como informação). */
+export const PRECO = {
+  campo: "Valor mensal (R$)",
+  sugestao: (valor: string) => `Sugestão para imóveis parecidos: ${valor}`,
+  usar: "Usar a sugestão",
+  condominio: "Condomínio (R$)",
+  contas: "Água, luz e gás, estimativa (R$)",
+  caucao: (regra: string) => `Caução: ${regra}`,
+} as const;
+
+/** Passo 9 (W-3, do coordenador: a opção explícita "Já está livre"). */
+export const DISPONIBILIDADE = {
+  data: "Escolher a data",
+  livre: "Já está livre",
+  estadia: "Estadia de 30 a 180 dias",
+} as const;
+
+/** Passo 10. */
+export const REVISAO = {
+  falta: (n: number) => (n === 1 ? "Falta 1 item para publicar" : `Faltam ${n} itens para publicar`),
+  pronto: "Tudo pronto para publicar",
+  resolver: "Resolver",
+  operacao: "Quem opera o imóvel?",
+  operacoes: [
+    { valor: "proprio", rotulo: "É meu" },
+    { valor: "sublocado", rotulo: "Sublocação autorizada" },
+    { valor: "administrado", rotulo: "Administro para o dono" },
+  ],
+  declaracoes: "Declarações",
+  publicar: "Publicar anúncio",
+  publicarMotivo: (n: number) => (n === 1 ? "Resolva o item acima para publicar." : `Resolva os ${n} itens acima para publicar.`),
+} as const;
+
+/** Erro de gravação (Passo 5, partes 2 e 3, no estado "com erro"). */
+export const ERRO_GUARDAR = "Não foi possível guardar a última alteração. Tente de novo.";
+
+/** Estado "com erro" de cada etapa: o campo e a mensagem (PROPOSTA DE TEXTO). */
+export const ERRO_DA_ETAPA: Record<number, { campo: string; mensagem: string }> = {
+  1: { campo: "tipo", mensagem: "Escolha um tipo para continuar." },
+  2: { campo: "fotos", mensagem: "1 foto não subiu: o arquivo passa de 20 MB." },
+  3: { campo: "numero", mensagem: "Informe o número." },
+  4: { campo: "area", mensagem: "A área precisa ser maior que 0 m²." },
+  5: { campo: "camas", mensagem: "Cada quarto precisa de pelo menos uma cama." },
+  6: { campo: "entrada", mensagem: "Escolha como se entra no imóvel." },
+  7: { campo: "descricao", mensagem: "A descrição precisa de pelo menos 60 caracteres." },
+  8: { campo: "preco", mensagem: "Digite um valor mensal maior que zero." },
+  9: { campo: "data", mensagem: "A data não pode ser no passado." },
+  10: { campo: "publicar", mensagem: "Não foi possível publicar agora. Tente de novo em instantes." },
+};

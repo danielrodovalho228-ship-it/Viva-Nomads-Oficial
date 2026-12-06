@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { EstadoIdentidade } from "@/lib/identidade/estado";
+import type { SituacaoIdentidade as SituacaoQuatro } from "@/lib/identidade/situacao";
 
 export interface SituacaoIdentidade {
   identidade: EstadoIdentidade;
   temCpf: boolean;
   teste: boolean;
+  /** E1324: a situação em quatro estados, decidida no servidor (null numa resposta antiga, sem o campo). */
+  situacao: SituacaoQuatro | null;
 }
 
 /**
@@ -22,7 +25,7 @@ export function useEstadoIdentidade(): { situacao: SituacaoIdentidade | null; re
       .then((r) => (r.ok ? r.json() : null))
       .catch(() => null)) as (Partial<SituacaoIdentidade> & { identidade?: EstadoIdentidade }) | null;
     if (d?.identidade) {
-      setSituacao({ identidade: d.identidade, temCpf: d.temCpf === true, teste: d.teste === true });
+      setSituacao({ identidade: d.identidade, temCpf: d.temCpf === true, teste: d.teste === true, situacao: d.situacao ?? null });
       setIndisponivel(false);
     } else setIndisponivel(true);
   }, []);
@@ -32,7 +35,7 @@ export function useEstadoIdentidade(): { situacao: SituacaoIdentidade | null; re
       .then((r) => (r.ok ? r.json() : null))
       .then((d: (Partial<SituacaoIdentidade> & { identidade?: EstadoIdentidade }) | null) => {
         if (!vivo) return;
-        if (d?.identidade) setSituacao({ identidade: d.identidade, temCpf: d.temCpf === true, teste: d.teste === true });
+        if (d?.identidade) setSituacao({ identidade: d.identidade, temCpf: d.temCpf === true, teste: d.teste === true, situacao: d.situacao ?? null });
         else setIndisponivel(true);
       })
       .catch(() => {

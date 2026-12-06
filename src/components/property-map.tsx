@@ -159,6 +159,12 @@ function PropertyMapLeaflet({ markers, center, zoom = 13, approximate = false, c
   );
 
   useEffect(() => {
+    // E1354 (ORDEM-DUET-2031): sem a chave da CARTO o mapa Leaflet nem é criado — fica só o aviso do E419, que assim não
+    // tapa controlos de um mapa vazio (zoom, atribuição). Com a chave, nada muda.
+    if (!TILES_CARTO) {
+      avisarMapaSemChave();
+      return;
+    }
     if (!containerRef.current || !first) return;
     const map = L.map(containerRef.current, { zoomControl: false, scrollWheelZoom: false }).setView(
       [first.lat, first.lng],
@@ -167,28 +173,25 @@ function PropertyMapLeaflet({ markers, center, zoom = 13, approximate = false, c
     // topleft: o canto direito é do botão "Ampliar mapa"
     L.control.zoom({ position: "topleft" }).addTo(map);
     let prazoMapa = 0;
-    if (TILES_CARTO) {
-      const camada = L.tileLayer(TILES_CARTO, { maxZoom: 19, attribution: ATRIBUICAO_MAPA }).addTo(map);
-      // Tile que falhou (rede oscilando) ganha uma nova tentativa, sem laço (ordem aad2b751).
-      // E419: nenhum tile carregou (provedor fora, rede bloqueada) → estado de erro, não a caixa cinza calada.
-      let algumCarregou = false;
-      let esgotados = 0;
-      camada.on("tileload", () => { algumCarregou = true; });
-      prazoMapa = window.setTimeout(() => { if (!algumCarregou) aoFalharRef.current(); }, PRAZO_MAPA_MS);
-      camada.on("tileerror", (ev) => {
-        const tile = ev.tile as HTMLImageElement;
-        const tentativas = Number(tile.dataset.tentativas ?? "0");
-        const nova = urlDeNovaTentativaTile(tile.src, tentativas);
-        if (!nova) {
-          esgotados += 1;
-          if (!algumCarregou && esgotados >= 4) aoFalharRef.current();
-          return;
-        }
-        tile.dataset.tentativas = String(tentativas + 1);
-        window.setTimeout(() => { tile.src = nova; }, 600);
-      });
-    }
-    else avisarMapaSemChave();
+    const camada = L.tileLayer(TILES_CARTO, { maxZoom: 19, attribution: ATRIBUICAO_MAPA }).addTo(map);
+    // Tile que falhou (rede oscilando) ganha uma nova tentativa, sem laço (ordem aad2b751).
+    // E419: nenhum tile carregou (provedor fora, rede bloqueada) → estado de erro, não a caixa cinza calada.
+    let algumCarregou = false;
+    let esgotados = 0;
+    camada.on("tileload", () => { algumCarregou = true; });
+    prazoMapa = window.setTimeout(() => { if (!algumCarregou) aoFalharRef.current(); }, PRAZO_MAPA_MS);
+    camada.on("tileerror", (ev) => {
+      const tile = ev.tile as HTMLImageElement;
+      const tentativas = Number(tile.dataset.tentativas ?? "0");
+      const nova = urlDeNovaTentativaTile(tile.src, tentativas);
+      if (!nova) {
+        esgotados += 1;
+        if (!algumCarregou && esgotados >= 4) aoFalharRef.current();
+        return;
+      }
+      tile.dataset.tentativas = String(tentativas + 1);
+      window.setTimeout(() => { tile.src = nova; }, 600);
+    });
 
     if (approximate) {
       L.circle([first.lat, first.lng], {

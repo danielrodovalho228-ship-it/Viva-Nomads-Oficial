@@ -1,0 +1,48 @@
+VivaNomads
+Sair
+
+3 de 10 · Endereço
+
+1
+. Tipo
+2
+. Fotos — falta algo para publicar
+3
+. Endereço
+4
+. Detalhes
+5
+. Comodidades — falta algo para publicar
+6
+. Regras — falta algo para publicar
+7
+. Título e descrição — falta algo para publicar
+8
+. Preço — falta algo para publicar
+9
+. Disponibilidade — falta algo para publicar
+10
+. Revisão — falta algo para publicar
+Onde fica o imóvel?
+
+O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial.
+
+Buscar pelo CEP ou pela rua
+CEP
+Rua
+Número
+
+Informe o número.
+
+Complemento
+Bairro
+Cidade
+
+Arraste o pino até a entrada do prédio.
+
+Ver prévia
+Voltar
+
+Guardado há 2 s
+
+Continuar

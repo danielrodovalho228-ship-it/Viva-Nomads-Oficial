@@ -1,4 +1,5 @@
 import "server-only";
+import { DIAS_POR_MES } from "@/lib/contrato-blocos";
 import path from "node:path";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { notify } from "@/lib/notifications";
@@ -6,6 +7,7 @@ import { corpoCalendarioConflito, corpoCalendarioFalha, paraNotify, type CorpoRe
 import { integracoesSimuladas } from "@/lib/integracoes";
 import { periodosOcupados } from "@/lib/data/periodo-servidor";
 import { periodoDaEstadia, periodoEmDias } from "@/lib/contrato-periodo";
+import { hojeEmBrasilia } from "@/lib/datas-brasilia";
 import {
   LIMITE_BYTES_ICS,
   avisarFalha,
@@ -41,8 +43,6 @@ export interface Importacao {
 }
 
 export type Leitura = { ok: true; bloqueios: BloqueioExterno[] } | { ok: false; erro: string };
-
-const hojeBrasilia = (agora: Date) => new Date(agora.getTime() - 3 * 3_600_000).toISOString().slice(0, 10);
 
 /** No laboratório, o link de teste vira a rota local (o arquivo que o teste escreveu). Fora dele, null. */
 function urlDoLaboratorio(url: string): string | null {
@@ -120,7 +120,7 @@ export async function compromissosDaViva(admin: Admin, propertyId: string): Prom
     if (erroVersao) throw new Error("Não foi possível ler a versão da proposta.");
     const versao = v as { data_entrada: string | null; meses: number | null; dias?: number | null } | null;
     // E562: o período da proposta em dias exatos (antigas: meses × 30).
-    const diasVersao = versao?.dias ?? (versao?.meses ? versao.meses * 30 : null);
+    const diasVersao = versao?.dias ?? (versao?.meses ? versao.meses * DIAS_POR_MES : null);
     if (versao?.data_entrada && diasVersao) out.push({ ...periodoEmDias(versao.data_entrada, diasVersao), tipo: "proposta" });
   }
   const { data: leads, error: erroLeads } = await admin.from("leads").select("inicio_desejado").eq("property_id", propertyId).in("status", ["new", "accepted"]).not("inicio_desejado", "is", null);
@@ -132,16 +132,16 @@ export async function compromissosDaViva(admin: Admin, propertyId: string): Prom
 async function avisarDono(admin: Admin, ownerId: string, evento: "calendario_conflito" | "calendario_falha", propertyId: string, corpo: (imovel: { id?: string | null; titulo: string | null; bairro: string | null; cidade: string | null }) => CorpoResidual): Promise<void> {
   try {
     const [{ data }, { data: im }] = await Promise.all([
-      admin.from("profiles").select("email, full_name, notif_email").eq("id", ownerId).maybeSingle(),
+      admin.from("profiles").select("email, full_name").eq("id", ownerId).maybeSingle(),
       admin.from("properties").select("title, address, city").eq("id", propertyId).maybeSingle(),
     ]);
-    const d = data as { email: string | null; full_name: string | null; notif_email: boolean | null } | null;
+    const d = data as { email: string | null; full_name: string | null } | null;
     const p = im as { title: string | null; address: string | null; city: string | null } | null;
     // E267 (restante): o imóvel e o fato no corpo e no bloco (antes, o fato ia só na versão em texto).
     const c = corpo({ id: propertyId, titulo: p?.title ?? null, bairro: p?.address ?? null, cidade: p?.city ?? null });
     await notify({
       event: evento,
-      email: d?.notif_email === false ? undefined : (d?.email ?? undefined),
+      email: d?.email ?? undefined,
       name: d?.full_name ?? undefined,
       userId: ownerId,
       pushUrl: `/dashboard/imoveis/${propertyId}/editar#calendario`,
@@ -186,7 +186,7 @@ export async function sincronizarImportacao(admin: Admin, imp: Importacao, agora
   const plano = planoDeSincronia(
     ((atuais ?? []) as { id: string; inicio: string; fim: string }[]).map((a) => ({ id: a.id, inicio: String(a.inicio), fim: String(a.fim) })),
     leitura.bloqueios,
-    hojeBrasilia(agora),
+    hojeEmBrasilia(agora),
   );
   if (plano.apagar.length) await admin.from("property_blocks").delete().in("id", plano.apagar).eq("importacao_id", imp.id);
   if (plano.inserir.length) {

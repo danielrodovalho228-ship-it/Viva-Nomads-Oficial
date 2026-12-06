@@ -1,12 +1,105 @@
 import type { NextConfig } from "next";
+import { foraDeProducaoNaVercel } from "./src/lib/integracoes.ts";
 
 // Laboratório de testes: o modo simulado (nada sai para a rede) NUNCA pode ir
 // para produção. Com a chave ligada num build de produção da Vercel, o build falha.
 const LABORATORIO = process.env.INTEGRACOES_SIMULADAS === "on";
 const APICE = "https://vivanomads.com.br";
 const WWW = { type: "host" as const, value: "www.vivanomads.com.br" };
-if (LABORATORIO && process.env.VERCEL_ENV === "production") {
-  throw new Error("INTEGRACOES_SIMULADAS=on é só para o laboratório de testes — nunca em produção.");
+
+/** E1271 PR 3 — o site de testes e o projeto Supabase de testes (o ref não é segredo). */
+export const SITE_TESTE = "https://teste.vivanomads.com.br";
+export const SUPABASE_TESTE_HOST = "sslopjrgkqbpekvniakl.supabase.co";
+const DOMINIOS_PRODUCAO = ["vivanomads.com.br", "www.vivanomads.com.br"];
+
+const hostDe = (url: string | undefined): string | null => {
+  try {
+    return url ? new URL(url).hostname.toLowerCase() : null;
+  } catch {
+    return null;
+  }
+};
+
+/**
+ * E1271 (ESPEC-E1271 v2, P3.3) — as recusas do build: o ambiente de testes nunca se mistura com produção.
+ * Vazio = o build segue. Nunca imprime hosts nem chaves.
+ */
+export function recusasDoBuild(env: Record<string, string | undefined>): string[] {
+  const erros: string[] = [];
+  const simulada = env.INTEGRACOES_SIMULADAS === "on";
+  const producao = env.VERCEL_ENV === "production";
+  const supabase = hostDe(env.NEXT_PUBLIC_SUPABASE_URL);
+  const hostProducao = (env.PRODUCAO_SUPABASE_HOST ?? "").trim().toLowerCase();
+  // Na Vercel, o site sem NEXT_PUBLIC_SITE_URL é o de produção (src/lib/site.ts); fora dela (o laboratório local e as
+  // travas de unidade) só conta o que foi definido.
+  const site = hostDe(env.NEXT_PUBLIC_SITE_URL ?? (env.VERCEL_ENV ? APICE : undefined));
+  const siteDeTestes = site === hostDe(SITE_TESTE);
+  if (simulada && producao) erros.push("INTEGRACOES_SIMULADAS=on é só para o laboratório e o ambiente de testes — nunca em produção."); // V1
+  if (simulada && hostProducao && supabase === hostProducao) erros.push("a simulação ligada com o Supabase de produção."); // V2
+  if (producao && supabase === SUPABASE_TESTE_HOST) erros.push("a produção com o Supabase de testes."); // V3
+  if (siteDeTestes && !hostProducao) erros.push("um build de testes sem PRODUCAO_SUPABASE_HOST (sem ele não há com que comparar)."); // V4
+  if (simulada && site && DOMINIOS_PRODUCAO.includes(site)) erros.push("a simulação ligada com o NEXT_PUBLIC_SITE_URL no domínio de produção."); // V9
+  if (siteDeTestes && env.CADASTRO_FECHADO !== "on") erros.push("o site de testes sem CADASTRO_FECHADO=on."); // V10
+  if (siteDeTestes && !simulada) erros.push("o site de testes sem INTEGRACOES_SIMULADAS=on."); // V10
+  // P3.6: Google e Apple ficam desligados no site de testes até haver clientes OAuth próprios.
+  if (siteDeTestes && env.NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO === "on") erros.push("o site de testes com o login do Google ligado (sem cliente OAuth próprio)."); // O1
+  if (siteDeTestes && env.NEXT_PUBLIC_LOGIN_APPLE_ATIVO === "on") erros.push("o site de testes com o login da Apple ligado (sem cliente OAuth próprio)."); // O1
+  return erros;
+}
+
+/** E1271 (P3.2) — o noindex global num ambiente da Vercel que não é produção (o de testes, as prévias). */
+export function noindexGlobal(env: Record<string, string | undefined>): boolean {
+  return foraDeProducaoNaVercel(env);
+}
+
+const RECUSAS = recusasDoBuild(process.env);
+if (RECUSAS.length) throw new Error(`O build recusa (E1271): ${RECUSAS.join(" ")}`);
+
+/**
+ * E1095 (ORDEM-DUET-451) — a política de conteúdo (CSP) do site, APLICADA pelo navegador. Antes ia como
+ * "Content-Security-Policy-Report-Only": o navegador só registrava o que ela bloquearia.
+ *
+ * Cada origem de fora está aqui porque uma tela a usa:
+ *  - Supabase (a origem de NEXT_PUBLIC_SUPABASE_URL): dados, sessão, fotos, vídeos e PDFs do armazenamento. Em produção
+ *    é *.supabase.co; no laboratório é o Supabase local (http://127.0.0.1…), que a política antiga não cobria — por
+ *    isso ela só podia observar: aplicada como estava, o laboratório inteiro parava;
+ *  - Mapbox (mapa e geocodificação), ViaCEP e BrasilAPI (CEP), Cloudflare Turnstile (captcha);
+ *  - speed.cloudflare.com: a medição de internet no navegador (@cloudflare/speedtest) baixa e envia para lá;
+ *  - YouTube e Vimeo: o vídeo do imóvel por link.
+ * 'unsafe-inline' cobre o bootstrap do Next; endurecer com nonce é um próximo passo. 'unsafe-eval' só no
+ * desenvolvimento (hot reload): em produção o Next não usa eval e o mapbox-gl roda em worker blob:.
+ */
+function politicaDeConteudo(): string {
+  const producao = process.env.NODE_ENV === "production";
+  let supabase: string | null = null;
+  try {
+    supabase = process.env.NEXT_PUBLIC_SUPABASE_URL ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).origin : null;
+  } catch {
+    supabase = null;
+  }
+  // O armazenamento e a API do Supabase: o domínio do serviço e, se for outro (laboratório, domínio próprio), a origem configurada.
+  const supabaseFora = supabase && !/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(supabase) ? ` ${supabase}` : "";
+  const armazenamento = `https://*.supabase.co${supabaseFora}`;
+  // Só nas prévias da Vercel: a barra de comentários da própria Vercel (vercel.live). Em produção ela não existe.
+  const previa = process.env.VERCEL_ENV === "preview";
+  return [
+    "default-src 'self'",
+    "base-uri 'self'",
+    "object-src 'none'",
+    "frame-ancestors 'none'",
+    "form-action 'self'",
+    // (As linhas de img-src e connect-src começam por texto simples de propósito: a guarda do mapa lê-as assim.)
+    "img-src 'self' data: blob: https:" + supabaseFora,
+    `font-src 'self' data:${previa ? " https://vercel.live https://assets.vercel.com" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    `script-src 'self' 'unsafe-inline' ${producao ? "" : "'unsafe-eval' "}https://challenges.cloudflare.com${previa ? " https://vercel.live" : ""}`,
+    "worker-src 'self' blob:",
+    "connect-src 'self' " + armazenamento + " https://api.mapbox.com https://events.mapbox.com https://viacep.com.br https://brasilapi.com.br https://speed.cloudflare.com" + (previa ? " https://vercel.live wss://ws-us3.pusher.com" : ""),
+    // Vídeo e áudio: os do próprio site, a prévia local (blob:) e os arquivos do armazenamento (vídeo do imóvel, áudio da caixa dos sócios).
+    `media-src 'self' blob: ${armazenamento}`,
+    // Quadros: vídeo por link, captcha e o PDF do armazenamento que o admin confere (documentos e matrículas).
+    `frame-src 'self' https://player.vimeo.com https://www.youtube.com https://challenges.cloudflare.com ${armazenamento}${previa ? " https://vercel.live" : ""}`,
+  ].join("; ");
 }
 
 const nextConfig: NextConfig = {
@@ -82,6 +175,9 @@ const nextConfig: NextConfig = {
       { source: "/contato", destination: "/ajuda/fale-com-a-viva", permanent: true },
       // E922: /ajuda/para-empresas dava 404; o conteúdo de empresas (e o "Fale com a gente") é /empresas (308).
       { source: "/ajuda/para-empresas", destination: "/empresas", permanent: true },
+      // E1243 reaberto (ORDEM-DUET 1462 e 1466): a forma /ajuda/chamado-VN-… (o "link do e-mail" da passagem de 27/11)
+      // dava 404 — /ajuda/[tema] só conhece os temas. Vai ao chamado na página do atendimento (308).
+      { source: "/ajuda/chamado-:numero(VN-\\d+)", destination: "/ajuda/fale-com-a-viva?chamado=:numero", permanent: true },
       // E901: /fale-com-a-viva dava 404; a página é /ajuda/fale-com-a-viva (308).
       { source: "/fale-com-a-viva", destination: "/ajuda/fale-com-a-viva", permanent: true },
       // E176 (parte 2): "Notificações" é uma página só — a do sino.
@@ -115,7 +211,6 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       // Cabeçalhos de segurança em TODAS as rotas (defesa em profundidade).
-      // CSP entra como Report-Only primeiro: observa violações sem quebrar nada.
       {
         source: "/:path*",
         headers: [
@@ -128,28 +223,12 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(self), microphone=(self), geolocation=(self)" },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-          {
-            key: "Content-Security-Policy-Report-Only",
-            value: [
-              "default-src 'self'",
-              "base-uri 'self'",
-              "object-src 'none'",
-              "frame-ancestors 'none'",
-              "form-action 'self'",
-              "img-src 'self' data: blob: https:",
-              "font-src 'self' data:",
-              "style-src 'self' 'unsafe-inline'",
-              // 'unsafe-inline' cobre o bootstrap do Next; endurecer com nonce é um próximo
-              // passo. 'unsafe-eval' só no desenvolvimento (hot reload): em produção o Next
-              // não usa eval e o mapbox-gl roda em worker blob:.
-              `script-src 'self' 'unsafe-inline' ${process.env.NODE_ENV === "production" ? "" : "'unsafe-eval' "}https://challenges.cloudflare.com`,
-              "worker-src 'self' blob:",
-              "connect-src 'self' https://*.supabase.co https://api.mapbox.com https://events.mapbox.com https://viacep.com.br https://brasilapi.com.br",
-              "frame-src 'self' https://player.vimeo.com https://www.youtube.com https://challenges.cloudflare.com",
-            ].join("; "),
-          },
+          // E1095: a política de conteúdo passou de observada (Report-Only) a APLICADA.
+          { key: "Content-Security-Policy", value: politicaDeConteudo() },
         ],
       },
+      // E1271 (P3.2): fora de produção, na Vercel (o site de testes e as prévias), nada é indexado. Produção: igual.
+      ...(noindexGlobal(process.env) ? [{ source: "/:path*", headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] }] : []),
       // Ponte do login social no app: o código PKCE vai na URL, então esta rota nunca manda
       // referrer. Vem DEPOIS da regra global para vencer o "strict-origin-when-cross-origin"
       // (o lab t47 recebia o valor global em vez de "no-referrer").

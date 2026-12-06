@@ -8,6 +8,8 @@ import { TITULO_PASSO, noPasso, type PassoCadastro } from "../fixtures/cadastro"
    • 1280: o link fica dentro do cartão da prévia, embaixo da foto (Passos 1–9: prévia lateral; Passo 10: cartão da
      revisão), e não aparece no passo.
    • 390: o link fica no fim do conteúdo do passo, acima do rodapé.
+  E1328 (Cadastro v2, etapa C), mudanças declaradas: o selo saiu (a coluna do formulário abre no título); a 390, nos
+  Passos 1–9, o link mora na prévia da folha do "Ver prévia" (o último bloco do passo); no Passo 10, no fim do passo.
 */
 const SAIDA = "tests/laboratorio/saida";
 const senha = novaSenha();
@@ -16,10 +18,10 @@ const dono = { email: `dono.t652.${sufixo}@lab.vivanomads.test`, nome: "Rita Rea
 const ids: Record<string, string> = {};
 const PASSOS = Object.keys(TITULO_PASSO) as PassoCadastro[];
 
-/** O irmão seguinte da linha do selo e o que existe entre eles. */
+/** E1328 (etapa C): o primeiro elemento da coluna do formulário (era o irmão seguinte da linha do selo). */
 const depoisDoSelo = (p: Page) =>
-  p.getByTestId("cadastro-linha-selo").evaluate((selo) => {
-    const prox = selo.nextElementSibling as HTMLElement | null;
+  p.getByTestId("novo-coluna-form").evaluate((coluna) => {
+    const prox = coluna.firstElementChild as HTMLElement | null;
     return { testid: prox?.getAttribute("data-testid") ?? prox?.tagName ?? null, tag: prox?.tagName ?? null };
   });
 
@@ -73,6 +75,28 @@ test.describe("T652 — E242: 'Ver no tamanho real' fora de entre o selo e o tí
       await p.goto(`/dashboard/imoveis/novo?etapa=${passo}`, { waitUntil: "domcontentloaded" });
       await noPasso(p, passo, 30_000);
       expect((await depoisDoSelo(p)).testid, `${passo}: depois do selo`).toBe("passo-titulo");
+      if (passo !== "revisao") {
+        // E1328 (etapa C): nos Passos 1–9, o último bloco do passo é o "Ver prévia"; o link mora na prévia da folha.
+        const ver = p.getByTestId("previa-ver-passo");
+        await expect(ver.getByTestId("v2-ver-previa")).toBeVisible();
+        expect(await ver.evaluate((e) => e.nextElementSibling === null), `${passo}: no fim do passo`).toBe(true);
+        await ver.scrollIntoViewIfNeeded();
+        await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        const livre = await ver.getByTestId("v2-ver-previa").evaluate((b) => {
+          const r = b.getBoundingClientRect();
+          const topo = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return !!topo && b.contains(topo);
+        });
+        expect(livre, `${passo}: o rodapé não cobre o "Ver prévia"`).toBe(true);
+        await ver.getByTestId("v2-ver-previa").click();
+        const folha = p.getByTestId("v2-folha-previa");
+        await expect(folha.getByTestId("previa-anuncio")).toBeVisible();
+        await expect(folha.getByTestId("previa-tamanho-real-abrir"), `${passo}: o link na prévia da folha`).toBeVisible();
+        if (["tipo", "preco"].includes(passo)) await p.screenshot({ path: `${SAIDA}/t652-${passo}-390.png` });
+        await p.keyboard.press("Escape");
+        await expect(folha).toHaveCount(0);
+        continue;
+      }
       await expect(p.locator('[data-testid="previa-tamanho-real-abrir"]:visible'), `${passo}: um link visível`).toHaveCount(1);
       const link = p.getByTestId("previa-tamanho-real-passo");
       await expect(link.getByTestId("previa-tamanho-real-abrir")).toBeVisible();

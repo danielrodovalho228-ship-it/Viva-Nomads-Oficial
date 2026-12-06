@@ -41,7 +41,7 @@ export function ImagemNitida({
       />
       {fase === "carregando" && (
         <span className="absolute inset-0 flex flex-col items-center justify-center gap-1 text-xs text-muted" data-testid="imagem-carregando">
-          <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+          <Loader2 className="h-5 w-5 motion-safe:animate-spin" aria-hidden />
           {aviso && <span>{aviso}</span>}
         </span>
       )}

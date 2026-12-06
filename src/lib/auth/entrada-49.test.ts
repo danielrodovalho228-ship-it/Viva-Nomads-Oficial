@@ -7,7 +7,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   MAX_ENVIOS_HORA,
-  MSG_CODIGO_VENCIDO,
   VALIDADE_CODIGO_S,
   avaliarEnvioCodigo,
   codigoVencido,
@@ -63,16 +62,16 @@ test("resposta neutra: conta inexistente ou cadastro fechado não aparecem; limi
   assert.match(rota, /avaliarEnvioCodigo\(emailHash, ipHash\(request\), situacaoLimite\)/);
 });
 
-test("validade: o código vale 10 minutos (tela, Supabase e e-mail dizem o mesmo); vencido pede outro com a causa", () => {
+test("validade: o código vale 10 minutos (tela, Supabase e e-mail dizem o mesmo); a tela nunca pede outro sozinha (E1309)", () => {
   assert.equal(VALIDADE_CODIGO_S, 600);
   assert.equal(VALIDADE_OTP_S, VALIDADE_CODIGO_S);
   assert.equal(corpoConfigAuth().mailer_otp_exp, 600);
   assert.equal(codigoVencido(0, 599_999), false);
   assert.equal(codigoVencido(0, 600_000), true);
-  assert.equal(MSG_CODIGO_VENCIDO, "Código vencido: enviamos um novo para o seu e-mail.");
+  // E1309: "Entrar" confere sempre no servidor; o envio automático com "Código vencido: enviamos um novo" saiu.
   const tela = ler("src/components/auth/login-por-codigo.tsx");
-  assert.match(tela, /codigoVencido\(enviadoEm, Date\.now\(\)\)/);
-  assert.match(tela, /setAviso\(MSG_CODIGO_VENCIDO\)/);
+  assert.doesNotMatch(tela, /codigoVencido\(enviadoEm, Date\.now\(\)\)/);
+  assert.doesNotMatch(tela, /MSG_CODIGO_VENCIDO|Código vencido: enviamos um novo/);
   assert.match(ler("supabase/templates/codigo-de-acesso.html"), /10 minutos/);
 });
 

@@ -143,7 +143,7 @@ export function SecaoConfortoEntrada({
         })}
       </ul>
       <Button className="mt-3" disabled={ocupado || !respondidosTodos} onClick={enviar} data-testid="conforto-entrada-enviar">
-        {ocupado && <Loader2 className="h-4 w-4 animate-spin" />} Enviar padrão mínimo
+        {ocupado && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />} Enviar padrão mínimo
       </Button>
       {erro && (
         <p role="alert" className="mt-2 text-sm text-red-700" data-testid="conforto-entrada-erro">

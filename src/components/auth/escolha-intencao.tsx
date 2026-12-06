@@ -81,7 +81,7 @@ export function EscolhaIntencaoEntrada({ destino }: { destino: string }) {
         </p>
       )}
       <Button type="button" className={`mt-6 w-full ${PRIMARIO_PORTA}`} data-testid="intencao-continuar" aria-busy={salvando} disabled={salvando || marcadas.length === 0} onClick={() => concluir(marcadas)}>
-        {salvando && <Loader2 className="h-4 w-4 animate-spin" />}
+        {salvando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
         Continuar
       </Button>
       <div className="mt-2 text-center">
@@ -156,7 +156,7 @@ export function MinhaIntencao() {
           )}
           <div className="mt-4 flex items-center gap-3">
             <Button type="button" variant="secondary" size="sm" onClick={salvar} disabled={salvando} data-testid="minha-intencao-salvar">
-              {salvando && <Loader2 className="h-4 w-4 animate-spin" />}
+              {salvando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
               Salvar
             </Button>
             {ok && <span className="text-sm text-forest">Salvo.</span>}
