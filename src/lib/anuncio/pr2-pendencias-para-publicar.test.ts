@@ -97,7 +97,7 @@ test("A2 dez etapas, na ordem do assistente; cada item na etapa onde se resolve"
     assert.ok(pend.etapas[n - 1].faltam.includes(texto), `${item.key} na etapa ${n}`);
   }
   // MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): a frase diz quantas faltam e o mínimo.
-  assert.ok(pend.etapas[1].faltam.includes("Mais 8 fotos (mínimo de 8)"), "as fotos no Passo 2");
+  assert.ok(pend.etapas[1].faltam.includes("Mais 8 fotos (mínimo 8)"), "as fotos no Passo 2");
 });
 
 test("A3 a primeira etapa com pendência (1..10), ou null quando nada falta", () => {

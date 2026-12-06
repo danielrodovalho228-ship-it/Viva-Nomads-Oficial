@@ -1,7 +1,7 @@
 /*
   E1328 (Cadastro v2, etapa D, Passo 10) — decisão do coordenador de 06/12: a função pendenciasParaPublicar é a fonte
   ÚNICA da lista (cartão, etapas e Revisão) e o protótipo desenha o que ela devolve.
-   (1) A frase de cada pendência corrige-se NA função: "Mais {n} fotos (mínimo de {MIN_FOTOS})", e no mesmo formato a
+   (1) A frase de cada pendência corrige-se NA função: "Mais {n} fotos (mínimo {MIN_FOTOS})", e no mesmo formato a
        descrição (antes "pelo menos X, tendo Y"). O mínimo lê-se da constante.
    (2) Um item por pendência; o detalhe do que falta vai dentro do rótulo ("Detalhes: falta o número de banheiros").
    (3) O aceite do termo da IA entra na lista (Passo 10), da mesma fonte no cartão e no assistente.
@@ -38,11 +38,11 @@ const completo = (): FatosAnuncio =>
 
 const faltam = (f: FatosAnuncio) => pendenciasParaPublicar(prontidaoAnuncio(f)).etapas.flatMap((e) => e.faltam);
 
-test("(1) fotos: 'Mais {n} fotos (mínimo de {MIN_FOTOS})', singular 'Mais 1 foto', o mínimo lido da constante", () => {
+test("(1) fotos: 'Mais {n} fotos (mínimo {MIN_FOTOS})', singular 'Mais 1 foto', o mínimo lido da constante", () => {
   assert.equal(MIN_FOTOS, 8);
-  assert.deepEqual(faltam({ ...completo(), fotos: 5 }), ["Mais 3 fotos (mínimo de 8)"]);
-  assert.deepEqual(faltam({ ...completo(), fotos: 7 }), ["Mais 1 foto (mínimo de 8)"]);
-  assert.deepEqual(faltam({ ...completo(), fotos: 0 }), ["Mais 8 fotos (mínimo de 8)"]);
+  assert.deepEqual(faltam({ ...completo(), fotos: 5 }), ["Mais 3 fotos (mínimo 8)"]);
+  assert.deepEqual(faltam({ ...completo(), fotos: 7 }), ["Mais 1 foto (mínimo 8)"]);
+  assert.deepEqual(faltam({ ...completo(), fotos: 0 }), ["Mais 8 fotos (mínimo 8)"]);
   assert.deepEqual(faltam({ ...completo(), fotos: 8 }), []);
 });
 
@@ -74,7 +74,7 @@ test("(2) detalhes vindos do rascunho e da linha do banco dizem o que falta", ()
 test("(2) a mesma frase no 'faltam' da prontidão, na faixa do documento aprovado e na função única", () => {
   const p = prontidaoAnuncio({ ...completo(), fotos: 6, detalhesOk: false, detalhesFaltam: ["area"] });
   const pend = pendenciasParaPublicar(p);
-  assert.deepEqual(p.faltam, ["Detalhes: falta a área em m²", "Mais 2 fotos (mínimo de 8)"]);
+  assert.deepEqual(p.faltam, ["Detalhes: falta a área em m²", "Mais 2 fotos (mínimo 8)"]);
   assert.deepEqual(faixaDocumentoAprovado(p, "draft")?.faltam, p.faltam);
   assert.deepEqual([...pend.etapas.flatMap((e) => e.faltam)].sort(), [...p.faltam].sort());
   for (const i of p.obrigatorios.filter((o) => !o.ok)) assert.ok(p.faltam.includes(fraseDaPendencia(i)), i.key);

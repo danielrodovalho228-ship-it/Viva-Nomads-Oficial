@@ -190,7 +190,7 @@ test.describe("t2298 — E1328 etapa D: o Passo 10 do assistente real igual às 
     await expect(titulo).toHaveText(REVISAO.falta(n - 1));
     await expect.poll(async () => ((await gravado(id)).aceiteIa as { marcado?: boolean } | null)?.marcado, { timeout: 15_000 }).toBe(true);
     // As fotos (5 de 8) faltam: a frase da função e o "Resolver" leva ao Passo 2.
-    await expect(page.getByTestId("v2-revisao-passo-2")).toContainText("Mais 3 fotos (mínimo de 8)");
+    await expect(page.getByTestId("v2-revisao-passo-2")).toContainText("Mais 3 fotos (mínimo 8)");
     await page.getByTestId("conferencia-resolver-fotos").click();
     await noPasso(page, "fotos", 15_000);
     await ctx.close();
