@@ -9,6 +9,7 @@ name: Lab crítico (fluxos críticos)
 # integrações simuladas, nada de segredo de produção). Para EXIGIR este check antes de mesclar, só o Daniel liga:
 # GitHub > Settings > Branches > regra da main > "Require status checks to pass" > marcar "lab-critico".
 on:
+  workflow_dispatch:
   pull_request:
   push:
     branches: [main]
@@ -130,29 +131,39 @@ jobs:
               $(env | cut -d= -f1 | grep -E '^(NEXT_PUBLIC_|LAB_|TESTES_|INTEGRACOES_|SUPABASE_|PLAYWRIGHT_|CI$)' | sed 's/^/-e /') \
               mcr.microsoft.com/playwright:v1.61.1-noble npx playwright "$@"
           }
-          if [ -n "$BASE_SHA" ]; then
-            mapfile -t SPECS < <(node scripts/lab/fluxos-criticos.mjs --alterados-desde "$BASE_SHA")
-          else
-            mapfile -t SPECS < <(node scripts/lab/fluxos-criticos.mjs)
-          fi
-          echo "Specs do portão: ${SPECS[*]}"
-          # O retry fica para o relatório mostrar as duas tentativas; passar só no retry também reprova.
-          # E744 T3: os specs com a etiqueta @sensivel-carga (tests/laboratorio/sensiveis-a-carga.json) falham em paralelo e
-          # passam sozinhos. Aqui, como na rodada noturna, eles rodam à parte, com 1 worker; a exigência é a mesma nas duas
-          # corridas (1 nova tentativa, instável reprova) e qualquer uma vermelha reprova o portão.
-          # ORDEM-DUET-1949: os testes com a etiqueta @processo-proprio (a 07 da t245, /cidades/uberlandia) correm PRIMEIRO,
-          # num processo próprio com 1 worker: outros specs (a t190) mudam dados e fazem a página da cidade refazer-se, e esse
-          # estado fica no servidor. Mesma exigência (1 nova tentativa, instável reprova); vermelha reprova o portão.
-          set +e
-          PLAYWRIGHT_JSON_OUTPUT_NAME=tests/laboratorio/saida/resultado-proprio.json npx playwright test "${SPECS[@]}" --grep "@processo-proprio" --reporter=list,json --workers=1 --retries=1 --fail-on-flaky-tests --pass-with-no-tests 2>&1 | tee tests/laboratorio/saida/e2e-proprio.txt
-          PROPRIO="${PIPESTATUS[0]}"
-          npx playwright test "${SPECS[@]}" --grep-invert "@sensivel-carga|@processo-proprio" --reporter=list,json --workers=2 --retries=1 --fail-on-flaky-tests 2>&1 | tee tests/laboratorio/saida/e2e.txt
-          RESTO="${PIPESTATUS[0]}"
-          PLAYWRIGHT_JSON_OUTPUT_NAME=tests/laboratorio/saida/resultado-carga.json npx playwright test "${SPECS[@]}" --grep "@sensivel-carga" --grep-invert "@processo-proprio" --reporter=list,json --workers=1 --retries=1 --fail-on-flaky-tests --pass-with-no-tests 2>&1 | tee tests/laboratorio/saida/e2e-carga.txt
-          CARGA="${PIPESTATUS[0]}"
-          set -e
-          echo "processo próprio (1 worker): saída $PROPRIO · resto dos specs: saída $RESTO · sensíveis à carga (1 worker): saída $CARGA"
-          [ "$PROPRIO" -eq 0 ] && [ "$RESTO" -eq 0 ] && [ "$CARGA" -eq 0 ] || exit 1
+          # ENSAIO (nunca mergear): ORDEM-DUET-2002 — o seed da E2E da prévia contra a base do laboratório (todas as migrações).
+          export TESTES_INQUILINO_EMAIL=inq.seed2002@lab.vivanomads.test TESTES_INQUILINO_SENHA=Seed-2002-inq!
+          export TESTES_PROPRIETARIO_EMAIL=dono.seed2002@lab.vivanomads.test TESTES_PROPRIETARIO_SENHA=Seed-2002-dono!
+          export TESTES_ADMIN_EMAIL=adm.seed2002@lab.vivanomads.test TESTES_ADMIN_SENHA=Seed-2002-adm!
+          estado(){ node --input-type=module -e '
+            import { createClient } from "@supabase/supabase-js";
+            const a = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+            const { data: p } = await a.from("properties").select("status, photo_count").eq("id", "11111111-1111-4111-8111-111111111111").maybeSingle();
+            const { count } = await a.from("property_photos").select("id", { count: "exact", head: true }).eq("property_id", "11111111-1111-4111-8111-111111111111");
+            console.log("ESTADO " + process.argv[1] + ": " + JSON.stringify({ ...p, fotos: count }));
+          ' "$1"; }
+          ST=0
+          echo "== 1) base nova (o imóvel não existe)"; node scripts/seed-test-data.mjs || ST=1; estado 1
+          echo "== 2) o caso da base de teste: o imóvel volta a rascunho e perde as fotos"
+          node --input-type=module -e '
+            import { createClient } from "@supabase/supabase-js";
+            const a = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+            const id = "11111111-1111-4111-8111-111111111111";
+            console.log("rascunho:", (await a.from("properties").update({ status: "draft" }).eq("id", id)).error?.message ?? "ok");
+            console.log("sem fotos:", (await a.from("property_photos").delete().eq("property_id", id)).error?.message ?? "ok");
+          '
+          estado 2a; node scripts/seed-test-data.mjs || ST=1; estado 2b
+          echo "== 3) repetição (idempotente)"; node scripts/seed-test-data.mjs || ST=1; estado 3
+          echo "== controlo: o seed antigo (main) no mesmo caso"
+          node --input-type=module -e '
+            import { createClient } from "@supabase/supabase-js";
+            const a = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false } });
+            const id = "11111111-1111-4111-8111-111111111111";
+            await a.from("properties").update({ status: "draft" }).eq("id", id); await a.from("property_photos").delete().eq("property_id", id);
+          '
+          git show origin/main:scripts/seed-test-data.mjs > /tmp/seed-antigo.mjs 2>/dev/null || git show HEAD~3:scripts/seed-test-data.mjs > /tmp/seed-antigo.mjs
+          cp /tmp/seed-antigo.mjs scripts/seed-antigo.mjs; node scripts/seed-antigo.mjs && echo "CONTROLO: o antigo passou" || echo "CONTROLO: o antigo falhou (esperado)"
+          exit $ST
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: tests/laboratorio/saida/resultado.json
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
