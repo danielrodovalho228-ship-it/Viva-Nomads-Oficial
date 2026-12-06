@@ -9,6 +9,8 @@ const TENTATIVAS = 2;
 const PAUSA_MS = Number(process.env.SONDA_PAUSA_MS ?? 20000);
 const TEMPO_LIMITE_MS = 30000;
 const ROTULO = "alerta-saude";
+/** Quem a notificação do GitHub tem de alcançar (ORDEM-DUET-2056 §2). */
+const AVISAR = "@danielrodovalho228-ship-it";
 
 async function umaTentativa() {
   const cabecalhos = { "user-agent": "viva-sonda-saude", accept: "application/json" };
@@ -58,6 +60,9 @@ async function alertar(estados) {
     `- Corrida: ${corrida}`,
     "",
     "A resposta da sonda não diz qual parte falhou. O pormenor está na linha `[ALERTA CRÍTICO saude]` do registo da Vercel.",
+    "",
+    // ORDEM-DUET-2056 §2: a menção faz a notificação do GitHub chegar mesmo a quem não segue o repositório.
+    `${AVISAR}: a sonda de saúde está a falhar.`,
   ].join("\n");
   // O rótulo pode ainda não existir (422 = já existe).
   await github("POST", `/repos/${repo}/labels`, { name: ROTULO, color: "d73a4a", description: "Alerta da sonda de saúde (/api/saude)" });
