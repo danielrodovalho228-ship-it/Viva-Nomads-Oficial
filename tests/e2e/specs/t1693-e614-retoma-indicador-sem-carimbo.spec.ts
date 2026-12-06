@@ -1,23 +1,23 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { guardadoEntre, noPasso } from "../fixtures/cadastro";
 import { prepararRascunho } from "../fixtures/rascunho-cadastro";
 
 /*
   T1693 — E614 (ORDEM-DUET-137, 18/11): a t2140 passava no laboratório e a produção reabria o rascunho sem o indicador
-  "Salvo às HH:MM" (3ª reprodução ao vivo, ronda das 18:00). A t2140 só confere o indicador depois de ela própria
+  "Guardado há N s" (3ª reprodução ao vivo, ronda das 18:00). A t2140 só confere o indicador depois de ela própria
   provocar uma gravação com o código novo, num rascunho completo. Esta trava cobre os caminhos que ficaram de fora e que
   são os de produção. Fonte da hora (Gerente, ORDEM-DUET-139/140): o carimbo `salvoEm` do rascunho; na falta dele, a hora
   da última gravação da linha (`properties.updated_at`, migração 0346).
     A) Rascunho ANTERIOR à regra (sem `salvoEm` no draft_data — os 39 de produção estavam assim), só reaberto, sem tocar
-       em nada: abre no passo gravado e o topo mostra "Salvo às HH:MM" com a hora da última gravação da linha; na linha
+       em nada: abre no passo gravado e o topo mostra "Guardado há N s" com a hora da última gravação da linha; na linha
        que ainda não foi regravada depois da 0346 (updated_at nulo, como todas as de produção no dia da migração), a
        hora da criação. Abrir não grava nada: o rascunho e a hora da linha ficam como estavam (E516).
     B) Anúncio NOVO nascido pela tela (Qualificação respondida → "Começar o cadastro"): o rascunho nasce carimbado;
        "Continuar" até o Passo 2 grava o passo mesmo sem nenhum conteúdo digitado; reaberto noutra sessão, sem `etapa`,
-       cai no Passo 2 e mostra "Salvo às HH:MM" da última gravação.
+       cai no Passo 2 e mostra "Guardado há N s" da última gravação.
     C) A outra fonte da retoma, a cópia do navegador (anúncio que ainda não existe no servidor): "Continuar de onde
-       parei" volta ao Passo 2 e mostra "Salvo às HH:MM" da hora em que a cópia foi guardada.
+       parei" volta ao Passo 2 e mostra "Guardado há N s" da hora em que a cópia foi guardada.
   390 e 1280 px. O navegador corre no fuso de São Paulo.
 */
 const senha = novaSenha();
@@ -70,7 +70,7 @@ async function responderQualificacao(p: Page) {
   await expect(p.getByTestId("qualificacao-resultado")).toBeVisible({ timeout: 20_000 });
 }
 
-test.describe("T1693 — E614: o rascunho retomado mostra \"Salvo às\" também sem carimbo, no anúncio nascido pela tela e pela cópia do navegador @E614", () => {
+test.describe("T1693 — E614: o rascunho retomado mostra \"Guardado há\" também sem carimbo, no anúncio nascido pela tela e pela cópia do navegador @E614", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "default", timeout: 180_000 });
 
@@ -80,7 +80,7 @@ test.describe("T1693 — E614: o rascunho retomado mostra \"Salvo às\" também 
   });
 
   for (const largura of [390, 1280] as const) {
-    test(`${largura} px — A) rascunho anterior à regra (sem carimbo), só reaberto: Passo 2 com "Salvo às" da última gravação da linha; abrir não grava`, async ({ browser }) => {
+    test(`${largura} px — A) rascunho anterior à regra (sem carimbo), só reaberto: Passo 2 com "Guardado há" da última gravação da linha; abrir não grava`, async ({ browser }) => {
       const dono = donoDe(`a${largura}`);
       const donoId = await criarConta(dono, senha);
       contas.push(donoId);
@@ -109,7 +109,8 @@ test.describe("T1693 — E614: o rascunho retomado mostra \"Salvo às\" também 
         const estado = p.getByTestId("estado-salvamento");
         await expect(estado, "o rascunho retomado mostra o indicador de salvamento, sem edição").toBeVisible({ timeout: 20_000 });
         await expect(estado).toHaveAttribute("data-estado", "saved");
-        await expect(estado, `com a hora conhecida da gravação: ${qual}`).toHaveText(`Salvo às ${hora}`);
+        // E1328 (etapa C), mudança declarada: gravação de há mais de uma hora → "Guardado às HH:MM" (no rodapé).
+        await expect(estado, `com a hora conhecida da gravação: ${qual}`).toHaveText(`Guardado às ${hora}`);
 
         // Abrir não é editar (E516): passado o tempo do autosave, o rascunho e a hora da linha continuam como estavam.
         await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
@@ -118,12 +119,12 @@ test.describe("T1693 — E614: o rascunho retomado mostra \"Salvo às\" também 
         expect(depois.salvoEm, "abrir não grava carimbo no rascunho").toBeUndefined();
         expect(depois.step, "abrir não muda o passo gravado").toBe(PASSO_FOTOS);
         expect(await linha(id), "abrir não regrava a linha do imóvel").toEqual(antes);
-        await expect(estado, "e o indicador não muda de hora sozinho").toHaveText(`Salvo às ${hora}`);
+        await expect(estado, "e o indicador não muda de hora sozinho").toHaveText(`Guardado às ${hora}`);
         await p.context().close();
       }
     });
 
-    test(`${largura} px — B) anúncio novo pela Qualificação: nasce carimbado; Continuar até o Passo 2 grava o passo sem conteúdo; reaberto, Passo 2 com "Salvo às"`, async ({ browser }) => {
+    test(`${largura} px — B) anúncio novo pela Qualificação: nasce carimbado; Continuar até o Passo 2 grava o passo sem conteúdo; reaberto, Passo 2 com "Guardado há"`, async ({ browser }) => {
       const dono = donoDe(`b${largura}`);
       const donoId = await criarConta(dono, senha);
       contas.push(donoId);
@@ -154,19 +155,15 @@ test.describe("T1693 — E614: o rascunho retomado mostra \"Salvo às\" também 
       const gravouAte = Date.now();
       await p1.context().close();
 
-      // Reaberto noutra sessão, sem etapa: Passo 2 e "Salvo às" da última gravação.
+      // Reaberto noutra sessão, sem etapa: Passo 2 e "Guardado há" da última gravação.
       const p2 = await abrir(browser, dono.email, largura, `/dashboard/imoveis/novo?draft=${id}`);
       await noPasso(p2, "fotos", 30_000);
-      const aceitas = new Set<string>();
-      for (let t = gravouDesde - 60_000; t <= gravouAte + 60_000; t += 30_000) aceitas.add(`Salvo às ${horaBR(t)}`);
-      aceitas.add(`Salvo às ${horaBR(gravouAte + 60_000)}`);
-      const estado = p2.getByTestId("estado-salvamento");
-      await expect(estado, "o rascunho retomado mostra o indicador de salvamento, sem edição").toBeVisible({ timeout: 20_000 });
-      await expect(estado, `com a hora da última gravação (${[...aceitas].join(" | ")})`).toHaveText(new RegExp(`^\\s*(${[...aceitas].join("|")})\\s*$`));
+      // E1328 (etapa C), mudança declarada: o indicador conta desde a última gravação ("Guardado há N s").
+      await guardadoEntre(p2, gravouDesde, gravouAte, "o rascunho retomado, sem edição");
       await p2.context().close();
     });
 
-    test(`${largura} px — C) retoma pela cópia do navegador (anúncio ainda sem rascunho no servidor): "Continuar de onde parei" volta ao Passo 2 com "Salvo às"`, async ({ browser }) => {
+    test(`${largura} px — C) retoma pela cópia do navegador (anúncio ainda sem rascunho no servidor): "Continuar de onde parei" volta ao Passo 2 com "Guardado há"`, async ({ browser }) => {
       const dono = donoDe(`c${largura}`);
       const donoId = await criarConta(dono, senha);
       contas.push(donoId);
@@ -193,12 +190,8 @@ test.describe("T1693 — E614: o rascunho retomado mostra \"Salvo às\" também 
       await expect(p.getByTestId("rascunho-aviso")).toBeVisible({ timeout: 40_000 });
       await p.getByTestId("rascunho-continuar").click();
       await noPasso(p, "fotos", 30_000);
-      const aceitas = new Set<string>();
-      for (let t = guardouDesde - 60_000; t <= guardouAte + 60_000; t += 30_000) aceitas.add(`Salvo às ${horaBR(t)}`);
-      aceitas.add(`Salvo às ${horaBR(guardouAte + 60_000)}`);
-      const estado = p.getByTestId("estado-salvamento");
-      await expect(estado, "a retoma pela cópia do navegador mostra o indicador de salvamento").toBeVisible({ timeout: 20_000 });
-      await expect(estado, `com a hora em que a cópia foi guardada (${[...aceitas].join(" | ")})`).toHaveText(new RegExp(`^\\s*(${[...aceitas].join("|")})\\s*$`));
+      // E1328 (etapa C), mudança declarada: o indicador conta desde que a cópia foi guardada ("Guardado há N s").
+      await guardadoEntre(p, guardouDesde, guardouAte, "a retoma pela cópia do navegador");
       await p.context().close();
     });
   }

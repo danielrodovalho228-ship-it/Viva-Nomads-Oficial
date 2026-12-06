@@ -61,7 +61,7 @@ test.describe("T534 — E147: bairro Santa Mônica pelo CEP, nunca o estado", ()
       await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia");
       await page.getByTestId("cadastro-numero").fill("2121");
       await page.waitForTimeout(2_500);
-      await expect(page.getByText(/Salvo/).first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
       await expect.poll(async () => (await rascunhoGravado())?.neighborhood ?? null, { timeout: 15_000 }).toBe("Santa Mônica");
 
       // Sai para o Passo 4 e volta.
@@ -92,7 +92,7 @@ test.describe("T534 — E147: bairro Santa Mônica pelo CEP, nunca o estado", ()
     await expect(page.getByTestId("aviso-bairro")).toHaveCount(0);
     await page.getByTestId("cadastro-numero").fill("2121");
     await page.waitForTimeout(2_500);
-    await expect(page.getByText(/Salvo/).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
     await expect.poll(async () => (await rascunhoGravado())?.neighborhood ?? null, { timeout: 15_000 }).toBe("Minas Gerais");
     await page.context().close();
   });

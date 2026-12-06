@@ -1,12 +1,13 @@
 import { test, expect } from "@playwright/test";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { PASTA_CAPTURAS, capturasDoPrototipo } from "../../../src/lib/prototipos/cadastro/fixtures";
 
 /*
   t2269 — E1328 (Cadastro v2, etapa A): as capturas do protótipo das telas do cadastro, a 390×844 e a 1440×900, em
   cada etapa e cada estado (vazio, meio preenchido, com pendências, com erro; o Passo 5 nas três partes). São o mockup
   que o Daniel aprova e, depois, a linha de base da trava de fidelidade (diferença tolerada de 0,5%; zonas tapadas:
-  "Guardado há…" e o mapa, marcados com data-testid="v2-guardado" e data-mascara="mapa").
+  "Guardado há…" e o mapa, marcados com data-testid="v2-guardado" e data-mascara="mapa"). Com cada imagem, o texto
+  visível da página (.txt), que a t2281 compara exato.
   A rota só existe fora da produção (404 em produção). Página inteira, deslogada, sem animações.
   Regerar: TESTES_BASE_URL=… npx playwright test tests/e2e/specs/t2269-e1328-prototipo-cadastro-capturas.spec.ts --project=chromium --trace off
 */
@@ -29,5 +30,8 @@ for (const c of capturasDoPrototipo()) {
     // imagem; e o indicador do modo de desenvolvimento do Next não entra na captura.
     await page.addStyleTag({ content: '[data-testid="v2-rodape"]{position:absolute !important} nextjs-portal{display:none !important}' });
     await page.screenshot({ path: `${PASTA_CAPTURAS}/${c.arquivo}`, fullPage: true, animations: "disabled" });
+    // Mordida da Pista 3 (05/12, P10–P13): ao lado da imagem, o texto visível da página — a t2281 compara-o EXATO (uma
+    // palavra trocada mexe em menos de 0,5% dos píxeis e passaria só pela imagem).
+    writeFileSync(`${PASTA_CAPTURAS}/${c.arquivo.replace(/\.png$/, ".txt")}`, await page.locator("body").innerText());
   });
 }
