@@ -146,3 +146,44 @@ test("D10e com a estadia de outros dias (datas trocadas), o resumo não usa as l
   for (const l of [t.pagina, t.limpezas!, t.total]) assert.ok(!rot.includes(l.rotulo), `sem "${l.rotulo}" com a estadia antiga`);
   assert.ok(!rot.includes("Conta do total"), "sem a conta da estadia antiga");
 });
+
+// ── 4420 delta 5 (ORDEM-DUET-2059): as curas da mordida da Pista 3 ao delta 4 (cabeça 91dc6be63) e a lacuna SEP-L ──
+
+test("Q21c a linha das limpezas únicas tem a classe exacta: nem escondida por classe, nem só para leitores de ecrã", () => {
+  const meus = fonteSemComentarios(readFileSync("src/app/(dashboard)/dashboard/imoveis/imoveis-client.tsx", "utf8")).replace(/\s+/g, " ");
+  assert.match(meus, /<p className="text-xs text-ink tabular-nums" data-testid="anuncio-limpezas-unicas">/);
+});
+
+test("SEPc na caixa de preço, nenhum separador '·' fora do esconderijo dos leitores de ecrã", () => {
+  const doc = html(h(CaixaDoTotal as never, { property: COMPLETO, meses: 3 } as never));
+  const semEscondidos = doc.replace(/<span aria-hidden="true">· <\/span>/g, "");
+  assert.ok(!semEscondidos.includes("·"), "um '·' que o leitor de ecrã lê");
+});
+
+test("D10d1 com estimativa zero, o total da estadia da proposta vai sem 'aprox.'", () => {
+  const ZERO = { ...COMPLETO, id: "i3d5-fixo-zero", utilitiesMode: "fixed", utilitiesEstimate: 0 } as unknown as Property;
+  const t = modelo.linhasDoTotalDaProposta(ZERO, 43);
+  assert.doesNotMatch(t.total.valor, /aprox\./);
+  assert.match(sem(t.total.valor), /\(1 mês \+ 13 dias\)$/);
+});
+
+test("D10e2 a guarda é de dias iguais: a estadia de 30 dias com o pedido de 43 também não usa as linhas do total", () => {
+  const t = modelo.linhasDoTotalDaProposta(COMPLETO, 43);
+  const r = resumo(COMPLETO, SAIDA_43, 43, 30);
+  const rot = r.linhas.map((l) => l.rotulo);
+  for (const l of [t.pagina, t.limpezas!, t.total]) assert.ok(!rot.includes(l.rotulo), `sem "${l.rotulo}" com a estadia de 30 dias`);
+  assert.ok(!rot.includes("Conta do total"), "sem a conta da estadia de 30 dias");
+});
+
+test("SEP-L na barra do celular, o rótulo de acessibilidade do link do total usa vírgula, não o '·' (o texto à vista não muda)", () => {
+  const total = modelo.totalDaPagina(COMPLETO, 3, null);
+  const barra = barraFixaImovel({ monthlyPrice: COMPLETO.monthlyPrice, totalMensal: precos.calcularTotalMensal(COMPLETO).total, meses: 3, textoDoTotal: total.texto, exemplo: false, candidatouSe: false, hoje: "2026-12-06" });
+  const doc = html(h(BarraFixaCelular as never, { barra, pending: false, haReal: true, onSolicitar() {}, onAgendarVisita() {} } as never));
+  const rotulos = [...doc.matchAll(/aria-label="([^"]*)"/g)].map((m) => m[1]);
+  const doTotal = rotulos.filter((r) => r.includes("ver caução e taxas no detalhe"));
+  assert.equal(doTotal.length, 1, rotulos.join(" | "));
+  assert.ok(!doTotal[0].includes("·"), doTotal[0]);
+  assert.equal(doTotal[0], `${barra.mes}, ${barra.estadia}: ver caução e taxas no detalhe`);
+  // À vista continua o "·" (escondido dos leitores de ecrã).
+  assert.equal((doc.match(/<span aria-hidden="true">· <\/span>/g) ?? []).length, 1);
+});
