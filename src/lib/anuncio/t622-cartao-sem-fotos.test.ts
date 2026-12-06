@@ -49,3 +49,49 @@ test("F4 sem foto, a linha do convite no corpo do cartão (sem caixa, sem propor
   // O convite: link para as fotos (na demonstração, só o texto — não há edição de verdade).
   assert.match(linha, /\{!demoItem && \(\s*<>\s*\{" · "\}\s*<Link href=\{hrefFotosDoCartao\(p\)\} className="font-medium text-forest underline underline-offset-4" data-testid="cartao-adicionar-fotos">\s*\{CONVITE_ADICIONAR_FOTOS\}\s*<\/Link>/);
 });
+
+/* ── Cura dos fugitivos da mordida da Pista 3 (ORDEM-DUET-2079 §2): K5, K6, K7b, K11. ── */
+/** A moldura da foto: do `{temFoto && (` até ao corpo do cartão. */
+const ABRE_MOLDURA = CARTAO.indexOf("{temFoto && (");
+const CORPO = CARTAO.indexOf('<div className="flex flex-1 flex-col">');
+const MOLDURA = CARTAO.slice(ABRE_MOLDURA, CORPO);
+const FORA_DA_MOLDURA = CARTAO.slice(0, ABRE_MOLDURA) + CARTAO.slice(CORPO);
+
+test("K5 sem foto, nenhuma caixa no lugar dela — com NENHUMA proporção: o único aspect-* do cartão é o da imagem", () => {
+  assert.ok(ABRE_MOLDURA > 0 && CORPO > ABRE_MOLDURA, "achei a moldura e o corpo");
+  assert.equal((CARTAO.match(/\baspect-/g) ?? []).length, 1, "um só aspect-* (qualquer proporção) no cartão");
+  assert.match(MOLDURA, /\baspect-\[4\/3\]/, "o aspect-* único é o da imagem, dentro da moldura");
+  // Fora da moldura, nada que desenhe o lugar da foto: nem proporção, nem altura fixa, nem um ramo "sem foto" além da linha.
+  assert.doesNotMatch(FORA_DA_MOLDURA, /\baspect-/);
+  assert.equal((CARTAO.match(/!temFoto\b/g) ?? []).length, 1, "um só ramo sem foto: a linha 'Sem fotos ainda'");
+  assert.doesNotMatch(CARTAO, /temFoto\s*\?/, "sem ternário de foto (o lado sem foto seria uma caixa)");
+  // Antes do corpo só há a moldura condicional: nenhum elemento entre a abertura do cartão e o `{temFoto && (`.
+  assert.doesNotMatch(CARTAO.slice(CARTAO.indexOf(">") + 1, ABRE_MOLDURA), /<[A-Za-z]/);
+});
+
+test("K6 os selos só existem sobre a foto: um único <SelosFoto, dentro da moldura condicional", () => {
+  assert.equal((CARTAO.match(/<SelosFoto\b/g) ?? []).length, 1);
+  assert.ok(MOLDURA.includes("<SelosFoto"), "os selos estão dentro do {temFoto && (…)}");
+  assert.equal((MEUS.match(/<SelosFoto\b/g) ?? []).length, 1, "nenhum outro <SelosFoto na tela");
+  // E a moldura fecha depois dos selos (os selos não ficam fora do bloco condicional).
+  const fecho = MOLDURA.lastIndexOf(")}");
+  assert.ok(fecho > MOLDURA.indexOf("<SelosFoto"), "o bloco condicional fecha depois dos selos");
+});
+
+test("K7b a linha 'Sem fotos ainda' aparece em todos os tamanhos: nada que a esconda (nela, no convite, nem no corpo)", () => {
+  const i = CARTAO.indexOf("{!temFoto && (");
+  const linha = CARTAO.slice(i, CARTAO.indexOf("</p>", i) + 4);
+  const ESCONDE = /\b(?:hidden|invisible|sr-only|opacity-0|collapse)\b|(?:max-)?(?:sm|md|lg|xl):(?:hidden|block|inline|flex)|\bdisplay\s*:\s*["']?none|useIsMobile|useMediaQuery|matchMedia|isMobile|telemovel|celular/;
+  assert.doesNotMatch(linha, ESCONDE, `a linha esconde-se: ${linha}`);
+  // O corpo do cartão (onde a linha mora) também não se esconde em tamanho nenhum.
+  assert.match(CARTAO.slice(CORPO, CORPO + 60), /^<div className="flex flex-1 flex-col">/);
+  // A condição da linha é só a falta de foto (nada de largura/ecrã).
+  assert.match(linha, /^\{!temFoto && \(\s*<p /);
+});
+
+test("K11 com foto, o link da foto leva ao destino do cartão (o mesmo do título)", () => {
+  assert.match(MOLDURA, /<Link href=\{destino\} tabIndex=\{-1\} aria-hidden className="contents" data-testid="cartao-foto-link">\s*<BrandImage/);
+  assert.match(CARTAO, /<Link href=\{destino\} className="[^"]*" data-testid="cartao-titulo-link">/);
+  assert.equal((MOLDURA.match(/href=/g) ?? []).length, 1, "um só link na moldura");
+  assert.doesNotMatch(MOLDURA, /href=\{(?!destino\})/);
+});
