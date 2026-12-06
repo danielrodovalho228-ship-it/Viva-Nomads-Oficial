@@ -82,18 +82,20 @@ test.describe("T432 — Detecção-A: a tela das sugestões das fotos", () => {
       await expect(bloco.locator("h3")).toHaveText("Encontramos isto numa foto sua");
       await expect(page.getByTestId("deteccao-confirmar-maquina_lavar")).toHaveText("Confirmar");
       await expect(page.getByTestId("deteccao-descartar-maquina_lavar")).toHaveText("Não é isso");
-      const chip = page.locator('[data-comodidade="maquina_lavar"]').first();
-      await expect(chip).toHaveAttribute("data-detectada", "1");
-      await expect(chip).toHaveAttribute("aria-pressed", "false");
-      // E257: o mesmo cartão da grade (borda cheia, sem link no meio); a estrela e a legenda dizem que veio da foto.
-      expect(await chip.evaluate((el) => getComputedStyle(el).borderStyle)).toBe("solid");
-      await expect(page.getByTestId("legenda-estrela")).toBeVisible();
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 do protótipo, E1325, e regra W-1): a grade de cartões com a estrela
+      // saiu; os extras da 5.3 são caixas de verificar, como no desenho aprovado (sem estrela nem legenda). O que a foto
+      // achou fica só no bloco da detecção, com "Confirmar"/"Não é isso", e a caixa não vem marcada sozinha.
+      const caixa = page.getByTestId("v2-extra-maquina_lavar").locator('input[type="checkbox"]');
+      await expect(caixa).toHaveCount(1);
+      await expect(caixa).not.toBeChecked();
+      await expect(page.getByTestId("legenda-estrela")).toHaveCount(0);
       // E141: sem o "Falta foto de" no topo — a cobrança das fotos é uma só, no bloco do nível (opcional).
-      // E142: a detecção vem antes da grade de comodidades.
+      // E142 — MUDANÇA DECLARADA (regra W-1): as sugestões das fotos ficam no fim da 5.3, depois dos extras e dos grupos
+      // (mudam para o Passo 2 quando ele for construído).
       await expect(page.getByTestId("deteccao-falta")).toHaveCount(0);
       await expect(page.getByTestId("nivel-cadastro-falta")).toBeVisible();
-      const [b, g] = await Promise.all([bloco.boundingBox(), page.getByTestId("etapa-encontramos").boundingBox()]);
-      expect(b!.y).toBeLessThan(g!.y);
+      const [b, g] = await Promise.all([bloco.boundingBox(), page.getByTestId("v2-grupos").boundingBox()]);
+      expect(b!.y).toBeGreaterThan(g!.y);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.screenshot({ path: `tests/laboratorio/saida/t432-deteccao-topo-${w}.png` });
@@ -109,9 +111,8 @@ test.describe("T432 — Detecção-A: a tela das sugestões das fotos", () => {
     await largura(page, 1280);
     await passo(page);
     await page.getByTestId("deteccao-confirmar-maquina_lavar").click({ timeout: 30_000 });
-    const chip = page.locator('[data-comodidade="maquina_lavar"]').first();
-    await expect(chip).toHaveAttribute("aria-pressed", "true", { timeout: 20_000 });
-    await expect(chip).not.toHaveAttribute("data-detectada", "1");
+    // MUDANÇA DECLARADA (E1328, etapa D): a comodidade é a caixa dos extras da 5.3 (sem cartão nem estrela).
+    await expect(page.getByTestId("v2-extra-maquina_lavar").locator('input[type="checkbox"]')).toBeChecked({ timeout: 20_000 });
     await page.context().close();
   });
 });

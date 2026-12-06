@@ -101,6 +101,8 @@ test.describe("T685 — E258: cada bloco do Passo 5 grava como diz (Ruído e Ext
 
     // Recarrega sem tocar em botão nenhum: o bloco nasce ligado (tem dado) e o item segue marcado.
     await p.reload({ waitUntil: "domcontentloaded" });
+    // MUDANÇA DECLARADA (regra W-1): ao reabrir, o passo volta à 5.1; a acessibilidade é o grupo fechado da 5.3.
+    await abrirGrupoComodidades(p, "acessibilidade");
     const deNovo = p.getByTestId("estrutura-item-entradaSemDegrauOuRampa");
     await expect(p.getByTestId("bloco-estrutura-toggle")).toHaveAttribute("aria-checked", "true", { timeout: 30_000 });
     await deNovo.scrollIntoViewIfNeeded();
@@ -114,6 +116,7 @@ test.describe("T685 — E258: cada bloco do Passo 5 grava como diz (Ruído e Ext
     await expect.poll(gravado, { timeout: 20_000 }).not.toBe(true);
     await p.reload({ waitUntil: "domcontentloaded" });
     await expect(p.getByTestId("assistente-rodape")).toBeVisible({ timeout: 30_000 });
+    await abrirGrupoComodidades(p, "acessibilidade");
     if ((await p.getByTestId("bloco-estrutura-toggle").getAttribute("aria-checked")) === "true") {
       await expect(p.getByTestId("estrutura-item-entradaSemDegrauOuRampa")).toHaveAttribute("aria-checked", "false");
     }

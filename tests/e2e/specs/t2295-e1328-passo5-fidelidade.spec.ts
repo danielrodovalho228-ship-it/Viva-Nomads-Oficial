@@ -154,7 +154,11 @@ test.describe("t2295 — E1328 etapa D: o Passo 5 do assistente real igual às c
           await expect(page.getByTestId("conforto-checklist")).toHaveAttribute("data-faltam", "7", { timeout: 20_000 });
           await expect(page.getByTestId("declaracao-sem-cameras")).toHaveAttribute("aria-checked", "false");
         }
-        if (parte === 3) await expect(page.getByTestId("v2-grupo-dentro")).not.toHaveAttribute("open");
+        if (parte === 3) {
+          await expect(page.getByTestId("v2-grupo-dentro")).not.toHaveAttribute("open");
+          // As sugestões das fotos (fim da 5.3 até o Passo 2) acabam de olhar antes de comparar: "Olhando suas fotos…" é passageiro.
+          await expect(page.getByTestId("deteccao-olhando")).toHaveCount(0, { timeout: 30_000 });
+        }
         await comparar(`5.${parte}`, `passo-05-${parte}-meio-${largura}.png`, rotaDoPrototipo(5, "meio", parte));
         if (parte === 1) {
           // A escolha do tipo aberta no Quarto 2 (o da cama por pôr): nada acrescentado só por abrir.

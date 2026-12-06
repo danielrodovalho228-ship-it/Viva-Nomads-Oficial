@@ -205,7 +205,9 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await confirmarPadraoMinimo(page);
       await preencherObrigatoriosDaParte2(page);
       await naParteComodidades(page, 3);
-      await expect(page.getByTestId("ia-resumo")).toBeVisible();
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 do protótipo): o aviso "Preenchemos pelo que aparece nas fotos" não
+      // está no desenho aprovado do Passo 5; o que a IA marcou continua marcado nos extras.
+      await expect(page.getByTestId("ia-resumo")).toHaveCount(0);
       // Comodidades pré-marcadas pela IA, na categoria Trabalho dos extras.
       await expect(page.getByTestId("v2-extras-trabalho")).toContainText("escolhido");
       await page.getByTestId("v2-extras-trabalho").locator("summary").click();

@@ -93,13 +93,16 @@ test.describe("T1650 — E952: mudar o CEP troca o que tem por perto", { tag: ["
         await r.continue();
       });
       // Navega pela barra de passos (o rascunho de teste não tem os Detalhes completos, que o "Continuar" exige).
-      await p.getByRole("button", { name: /^3\. Endereço/ }).click();
+      // A barra do topo da moldura (E1328): o nome acessível do botão é "3 . Endereço…"; vai pelo testid do passo.
+      await p.getByTestId("v2-topo-passo-3").click();
       await expect(p.getByTestId("cadastro-cep")).toBeVisible();
       await p.getByTestId("cadastro-cep").fill(B.cep);
       await p.getByTestId("cadastro-rua").fill(B.rua);
       await p.getByTestId("cadastro-numero").fill(B.numero);
       await p.getByTestId("cadastro-bairro").fill("Jardim Europa");
-      await p.getByRole("button", { name: /^5\. Comodidades/ }).click();
+      await p.getByTestId("v2-topo-passo-5").click();
+      // MUDANÇA DECLARADA (regra W-1): a barra leva à 5.1; o que há perto é o grupo fechado da 5.3.
+      await abrirGrupoComodidades(p, "perto");
       await expect(bloco).toBeVisible({ timeout: 20_000 });
       // Enquanto B não chega: nada de A na tela, e o aviso já diz o endereço novo.
       await expect(bloco).toHaveAttribute("data-estado", "carregando");

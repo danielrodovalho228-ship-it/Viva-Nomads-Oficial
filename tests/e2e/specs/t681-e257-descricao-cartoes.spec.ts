@@ -82,7 +82,8 @@ test.describe("T681 — E257: descrição dos cartões consistente em cada grupo
           await expect(p.getByText("Famílias com filhos podem pedir.")).toBeVisible();
         } else {
           // A privacidade mora na 5.2 (W-1); o bloco "Pronto para trabalhar" saiu (a categoria Trabalho dos extras, sem selo "Essencial").
-          await expect(p.getByText("Essencial", { exact: true })).toHaveCount(0);
+          // (O nível, aberto acima, tem o seu nível "Essencial": a conta é só na categoria Trabalho.)
+          await expect(p.getByTestId("v2-extras-trabalho").getByText("Essencial", { exact: true })).toHaveCount(0);
           await naParteComodidades(p, 2);
           const r2 = await grupos(p);
           expect(r2.misturados, r2.misturados.join("\n")).toEqual([]);

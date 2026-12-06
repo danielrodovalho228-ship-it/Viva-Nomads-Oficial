@@ -39,7 +39,8 @@ async function abrirComodidades(page: Page, id: string) {
 }
 const titulo = (etapa: ReturnType<Page["getByTestId"]>, grupo: string) => etapa.getByTestId(`v2-extras-${grupo}`).locator(":scope > summary > span");
 const grupoDe = (etapa: ReturnType<Page["getByTestId"]>, grupo: string) => etapa.getByTestId(`v2-extras-${grupo}`);
-const botao = (etapa: ReturnType<Page["getByTestId"]>, chave: string) => etapa.getByTestId(`v2-extra-${chave}`).getByRole("checkbox");
+// A caixa pelo DOM: com a categoria fechada, a caixa está escondida e getByRole não a vê.
+const botao = (etapa: ReturnType<Page["getByTestId"]>, chave: string) => etapa.getByTestId(`v2-extra-${chave}`).locator('input[type="checkbox"]');
 async function abrirGrupo(etapa: ReturnType<Page["getByTestId"]>, grupo: string) {
   const g = grupoDe(etapa, grupo);
   if ((await g.getAttribute("open")) === null) await g.locator(":scope > summary").click();
