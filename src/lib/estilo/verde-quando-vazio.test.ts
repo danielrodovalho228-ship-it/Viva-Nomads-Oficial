@@ -85,6 +85,37 @@ test("V0 o detetor: classe escrita, cn(), template e constante do ficheiro; chec
   assert.equal(f("<input className={input + x} />", 'const input = "rounded-lg border";\n<input className={input + x} />'), false);
 });
 
+// ORDEM-DUET-2078 (fugitivos W7 e W15 do 4417): com o marcador INDEFINIDO o detetor via o atributo escrito, mas o React
+// não desenha `placeholder` quando o valor é undefined — a página saía sem ele e o campo ficava verde vazio. Conta agora o
+// VALOR: só vale um placeholder que é texto em todos os caminhos (literal, `x ?? "…"`, `x || "…"`, ternário com os dois
+// ramos texto, ou uma constante do mesmo ficheiro que é texto). Um nome que o ficheiro não prova ser texto (a prop
+// `placeholder`, uma variável, uma chamada) não vale.
+test("V3 o detetor lê o valor do placeholder: o indefinido não vale (W7, W15)", () => {
+  const f = (tag: string, fonte = "") => campoDaCasaSemPlaceholder(tag, fonte || tag);
+  // W7: o atributo escrito com o valor indefinido.
+  assert.equal(f('<input className="input" placeholder={undefined} />'), true, "placeholder={undefined}");
+  assert.equal(f('<input className="input" placeholder={void 0} />'), true, "placeholder={void 0}");
+  assert.equal(f('<input className="input" placeholder />'), true, "placeholder sem valor (true)");
+  // W15: o valor vem de fora (a prop do componente) sem o espaço por omissão.
+  assert.equal(f('<input className="input" placeholder={placeholder} />'), true, "placeholder={placeholder}");
+  assert.equal(f('<input className="input" placeholder={props.placeholder} />'), true, "placeholder={props.placeholder}");
+  assert.equal(f('<input className="input" placeholder={dica()} />'), true, "uma chamada");
+  assert.equal(f('<input className="input" placeholder={x || undefined} />'), true, "x || undefined");
+  assert.equal(f('<input className="input" placeholder={ok ? "a" : undefined} />'), true, "um ramo indefinido");
+  assert.equal(f("<input className=\"input\" placeholder={P} />", 'const P = undefined;\n<input className="input" placeholder={P} />'), true, "constante indefinida");
+  assert.equal(f("<input className=\"input\" placeholder={P} />", 'let P = "a";\n<input className="input" placeholder={P} />'), true, "let pode mudar");
+  // Os que são texto em todos os caminhos continuam a valer.
+  assert.equal(f('<input className="input" placeholder=" " />'), false);
+  assert.equal(f("<input className=\"input\" placeholder='Ex.: 3' />"), false);
+  assert.equal(f('<input className="input" placeholder={" "} />'), false);
+  assert.equal(f("<input className=\"input\" placeholder={`Ex.: ${n}`} />"), false);
+  assert.equal(f('<input className="input" placeholder={placeholder ?? " "} />'), false);
+  assert.equal(f('<input className="input" placeholder={(placeholder ?? " ")} />'), false);
+  assert.equal(f('<input className="input" placeholder={dica || "Ex.: 3"} />'), false);
+  assert.equal(f('<textarea className="input" placeholder={\n  motivo === "outro"\n    ? "Descreva."\n    : "Opcional."\n} />'), false);
+  assert.equal(f("<input className=\"input\" placeholder={P} />", 'export const P = "Bloco";\n<input className="input" placeholder={P} />'), false);
+});
+
 test("V1 nenhum campo da casa sem placeholder em todo o src/ (o vazio não pode parecer preenchido)", () => {
   const falhas: string[] = [];
   for (const p of arquivos(join(RAIZ, "src"))) {
