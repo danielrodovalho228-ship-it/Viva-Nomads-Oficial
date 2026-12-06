@@ -71,8 +71,8 @@ jobs:
       TESTES_ADMIN_EMAIL: ${{ secrets.TESTES_ADMIN_EMAIL }}
       TESTES_ADMIN_SENHA: ${{ secrets.TESTES_ADMIN_SENHA }}
       TESTES_ADMIN_NOME: ${{ secrets.TESTES_ADMIN_NOME }}
-      # Segredo TOTP (base32) do fator 2FA da conta admin de teste: sem ele o lab não passa do AAL1 no /admin.
-      TESTES_ADMIN_TOTP_SEGREDO: ${{ secrets.TESTES_ADMIN_TOTP_SEGREDO }}
+      # ORDEM-DUET-2010: o TESTES_ADMIN_TOTP_SEGREDO NÃO vem de segredo gravado — o passo de seed inscreve o 2º fator
+      # da admin de teste e entrega-o pelo GITHUB_ENV (mascarado). Defini-lo aqui taparia o que o seed entrega.
       # Seed (service role do projeto de TESTE) — habilita T-TRAV-B/C (pedido +
       # imóvel publicado). Se o segredo não existir, o passo de seed é pulado e
       # os testes dependentes se pulam sozinhos (resilientes).
@@ -162,6 +162,9 @@ jobs:
 
       - name: Semear dados de teste (se houver service role)
         if: ${{ steps.alvo.outputs.rodar == 'true' && env.SUPABASE_SERVICE_ROLE_KEY != '' }}
+        env:
+          # ORDEM-DUET-2018: a guarda do seed compara o endereço com o de produção (sem esta variável, o seed não corre).
+          PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
         run: npm run seed:teste
 
       - name: Itens do PR da prévia (--grep = @criticos + @E<n>)

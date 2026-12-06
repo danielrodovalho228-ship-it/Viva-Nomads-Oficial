@@ -7,7 +7,8 @@ import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
   nova) e a t325 (contagem nas duas páginas) não percorrem:
    1. Cartão a cartão (1280 e 390): as 7 fotos de seção de /empresas (3) e /para-proprietarios (4), cada uma achada pelo
       alt do cartão, carregam de verdade, ficam no topo do cartão e a moldura da foto só tem a imagem (nenhum texto,
-      nenhum elemento a mais); o título do cartão fica abaixo da foto.
+      nenhum elemento a mais); o título do cartão fica abaixo da foto (H18, #4388: no cartão largo da caução, a partir
+      do tablet, a foto fica à esquerda em 2/5 e o título ao lado dela).
    2. Varredura das páginas públicas com fotos (/, /como-funciona, /buscar, /empresas, /para-proprietarios e o anúncio
       de exemplo), 1280 e 390: zero selo-ilustrativa e zero "Imagem ilustrativa"; as imagens visíveis carregam. O que
       DEVE ficar fica: o selo "Anúncio de exemplo" do anúncio de exemplo (não é foto de cartão). E926: antes o selo dizia "Exemplo ilustrativo".
@@ -59,19 +60,24 @@ test.describe("T710 — E265: nenhum cartão com foto leva o selo 'Imagem ilustr
           const img = p.getByRole("img", { name: alt, exact: true }).first();
           await img.scrollIntoViewIfNeeded({ timeout: 20_000 });
           await expect.poll(() => img.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), { timeout: 15_000 }).toBe(true);
-          // img → BrandImage → FotoCartao → cartão.
+          // img → BrandImage → FotoCartao → cartão. H18 (#4388): no cartão largo da caução a foto mora num bloco à parte
+          // (md:w-2/5), ao lado do texto a partir do tablet — o cartão é o primeiro ancestral com o título.
           const m = await img.evaluate((el) => {
             const moldura = el.parentElement!.parentElement!;
-            const cartao = moldura.parentElement!;
+            let cartao = moldura.parentElement!;
+            while (!cartao.querySelector("h3") && cartao.parentElement) cartao = cartao.parentElement;
             const ri = el.getBoundingClientRect();
             const rc = cartao.getBoundingClientRect();
             const titulo = cartao.querySelector("h3")?.getBoundingClientRect();
             return {
+              largo: cartao.dataset.testid === "proprietarios-custo-caucao",
               textoMoldura: (moldura.textContent ?? "").trim(),
               filhosMoldura: moldura.childElementCount,
               spansMoldura: moldura.querySelectorAll("span").length,
               topoFoto: ri.top - rc.top,
+              esquerdaFoto: ri.left - rc.left,
               tituloAbaixo: titulo ? titulo.top - ri.bottom : null,
+              tituloAoLado: titulo ? titulo.left - ri.right : null,
               larguraFoto: ri.width,
               larguraCartao: rc.width,
             };
@@ -80,9 +86,17 @@ test.describe("T710 — E265: nenhum cartão com foto leva o selo 'Imagem ilustr
           expect(m.filhosMoldura, `${alt}: a moldura só tem a imagem`).toBe(1);
           expect(m.spansMoldura, `${alt}: nada de selo (span) na moldura`).toBe(0);
           expect(Math.abs(m.topoFoto), `${alt}: foto no topo do cartão`).toBeLessThanOrEqual(2);
-          expect(m.larguraFoto, `${alt}: foto na largura do cartão`).toBeGreaterThanOrEqual(m.larguraCartao - 4);
-          expect(m.tituloAbaixo, `${alt}: título abaixo da foto`).not.toBeNull();
-          expect(m.tituloAbaixo!).toBeGreaterThanOrEqual(0);
+          if (m.largo && largura >= 768) {
+            // H18 (#4388): a caução numa faixa larga, a foto à esquerda em 2/5 do cartão e o título ao lado dela.
+            expect(Math.abs(m.esquerdaFoto), `${alt}: foto encostada à esquerda do cartão largo`).toBeLessThanOrEqual(2);
+            expect(Math.abs(m.larguraFoto - (m.larguraCartao * 2) / 5), `${alt}: foto em 2/5 do cartão largo`).toBeLessThanOrEqual(4);
+            expect(m.tituloAoLado, `${alt}: título ao lado da foto`).not.toBeNull();
+            expect(m.tituloAoLado!).toBeGreaterThanOrEqual(0);
+          } else {
+            expect(m.larguraFoto, `${alt}: foto na largura do cartão`).toBeGreaterThanOrEqual(m.larguraCartao - 4);
+            expect(m.tituloAbaixo, `${alt}: título abaixo da foto`).not.toBeNull();
+            expect(m.tituloAbaixo!).toBeGreaterThanOrEqual(0);
+          }
         }
         await semSelo(p);
         const sobra = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
