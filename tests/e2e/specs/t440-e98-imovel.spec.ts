@@ -37,7 +37,8 @@ test.describe("T440 — E98-A: total do mês no JSON-LD e Bom saber completo", (
   test("as linhas do Bom saber vêm no HTML do servidor (antes de qualquer JavaScript)", async ({ request }) => {
     const html = await (await request.get(`/imoveis/${ids.imovel}`)).text();
     for (const c of ["cancelamento", "regras", "seguranca", "manutencao"]) expect(html).toContain(`data-testid="bom-saber-${c}"`);
-    expect(html).toContain("Antes do contrato assinado, nada é cobrado");
+    // Asserções alteradas (E1351): sem o resumo curto; o detalhe completo vem aberto, também no HTML do servidor.
+    expect(html).toContain("Antes da assinatura, nada é cobrado.");
   });
 
   for (const w of [390, 1280] as const) {
@@ -70,8 +71,9 @@ test.describe("T440 — E98-A: total do mês no JSON-LD e Bom saber completo", (
       await bloco.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SAIDA}/t440-bom-saber-${w}.png` });
 
-      await bloco.getByTestId("bom-saber-manutencao").click();
-      const folha = page.getByRole("dialog");
+      // Asserções alteradas (E1351): a linha "Manutenção" já está aberta na página, sem janela.
+      const folha = bloco.getByTestId("bom-saber-manutencao");
+      await expect(page.getByRole("dialog")).toHaveCount(0);
       // E817: a régua única — os dois prazos de cada prioridade, quem resolve e o que acontece no atraso.
       await expect(folha).toContainText("resposta em até 24 h e solução em até 72 h");
       await expect(folha).toContainText("resposta em até 72 h e solução em até 7 dias");

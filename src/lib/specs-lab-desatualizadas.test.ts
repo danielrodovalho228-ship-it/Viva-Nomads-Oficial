@@ -67,7 +67,10 @@ test("t59 mede o último card do painel com poll, rolando ao fim a cada tentativ
   assert.doesNotMatch(t59, /expect\(cobre, "o flutuante cobre o último card"\)/);
 });
 
-test("t172 repete o clique da gaveta até a janela abrir (clique antes da hidratação, instável no lab 3c9bd126)", () => {
+// Asserções alteradas (E1351): a gaveta deixou de ser janela — as linhas do Bom saber vêm abertas no HTML. Já não há
+// clique que se perca antes da hidratação: o t172 lê a linha direto, sem clicar nem esperar janela.
+test("t172 lê as linhas do Bom saber abertas, sem clique (antes: repetia o clique até a janela abrir, lab 3c9bd126)", () => {
   const t172 = spec("t172-bom-saber-completo.spec.ts");
-  assert.match(t172, /\.toPass\(\{ timeout: 20_000 \}\)/);
+  assert.match(t172, /const janela = page\.getByTestId\(`bom-saber-\$\{chave\}`\)/);
+  assert.doesNotMatch(t172, /\.click\(/);
 });

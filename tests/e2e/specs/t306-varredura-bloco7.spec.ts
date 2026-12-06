@@ -27,7 +27,8 @@ const TELAS: Tela[] = [
   { conta: "VISITANTE", papel: "visitante", rota: () => "/auth", nome: "Entrar" },
   { conta: "VISITANTE", papel: "visitante", rota: () => "/auth/reset", nome: "Recuperar senha" },
   { conta: "VISITANTE", papel: "visitante", rota: () => "/acesso-socios", nome: "Porta dos sócios" },
-  { conta: "VISITANTE", papel: "visitante", rota: () => "/excluir-conta", nome: "Excluir conta" },
+  // E1349 (ORDEM-1992): a /excluir-conta antiga só redireciona; varre-se a página nova (asserção alterada, declarada no #4414).
+  { conta: "VISITANTE", papel: "visitante", rota: () => "/privacidade/apagar-conta", nome: "Apagar conta" },
   { conta: "VISITANTE", papel: "visitante", rota: () => "/conferir", nome: "Conferir contrato" },
   { conta: "VISITANTE", papel: "visitante", rota: () => "/alerta-busca/desligar", nome: "Desligar alerta de busca" },
   { conta: "VISITANTE", papel: "visitante", rota: () => "/app/boas-vindas", nome: "Boas-vindas do app" },
