@@ -51,7 +51,7 @@ export function BomSaber({ property }: { property: Property }) {
           const Icone = ICONES[l.chave];
           return (
             <li key={l.chave} className="flex items-start gap-3 py-3" data-testid={`bom-saber-${l.chave}`}>
-              <Icone className="mt-0.5 h-5 w-5 shrink-0 text-forest" aria-hidden />
+              <Icone className="mt-1 h-5 w-5 shrink-0 text-forest" aria-hidden />
               <div className="min-w-0 flex-1">
                 <h3 className="text-sm font-semibold text-ink">{l.titulo}</h3>
                 {l.itens && l.itens.length > 0 ? (
@@ -60,7 +60,7 @@ export function BomSaber({ property }: { property: Property }) {
                       const IconeRegra = ICONES_REGRA[it.chave];
                       return (
                         <li key={it.chave} className="flex items-start gap-3" data-testid={`regra-casa-${it.chave}`}>
-                          <IconeRegra className="mt-0.5 h-4 w-4 shrink-0 text-sage" aria-hidden />
+                          <IconeRegra className="mt-1 h-4 w-4 shrink-0 text-sage" aria-hidden />
                           <span>{it.texto}</span>
                         </li>
                       );
