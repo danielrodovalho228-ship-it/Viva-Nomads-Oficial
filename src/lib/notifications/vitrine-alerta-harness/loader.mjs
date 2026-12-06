@@ -16,9 +16,17 @@ const DUBLES = {
   "@/lib/busca/ocupacao-busca": `export const chaveAlertaOcupacao = (a) => "alerta_ocupacao:" + a.toISOString().slice(0, 13);`,
 };
 
+// Módulos puros que o alertas-operacionais.ts importa pelo apelido "@/": carregam o ficheiro REAL (sem dublê).
+const REAIS = {
+  "@/lib/datas-brasilia": new URL("../../datas-brasilia.ts", import.meta.url).href,
+};
+
 export async function resolve(spec, ctx, next) {
   if (ctx.parentURL?.startsWith("file:") && fileURLToPath(ctx.parentURL).endsWith(ALVO) && spec in DUBLES) {
     return { url: "vitrine:" + spec, shortCircuit: true };
+  }
+  if (ctx.parentURL?.startsWith("file:") && fileURLToPath(ctx.parentURL).endsWith(ALVO) && spec in REAIS) {
+    return { url: REAIS[spec], shortCircuit: true };
   }
   return next(spec, ctx);
 }

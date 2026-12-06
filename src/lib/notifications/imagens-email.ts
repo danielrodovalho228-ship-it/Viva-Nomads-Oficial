@@ -90,6 +90,8 @@ export const TEMA_POR_EVENTO: Record<NotificationEvent | EventoAvulso, string> =
   alerta_codigo_comprimento: "atendimento",
   alerta_ocupacao_busca: "atendimento",
   alerta_vitrine_teste: "atendimento",
+  alerta_vigia_sem_chave: "atendimento",
+  alerta_vigia_validade: "atendimento",
   manutencao_nova: "manutencao",
   manutencao_atrasada: "manutencao",
   manutencao_atualizada: "manutencao",
