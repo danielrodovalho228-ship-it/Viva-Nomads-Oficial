@@ -5,7 +5,7 @@ import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
 
 /*
   T691 — E259 (5)(6)(7)(8) (prova de publicação do QA, 30/10). 1280 e 390, com prints.
-   (5) Passo 1: os 9 cartões de tipo com foto carregada, sem rolar a linha.
+   (5) Passo 1: os 9 tipos com foto carregada, todos à vista (E1328: linhas; antes, cartões atrás do "Ver mais tipos").
    (6) Passo 3 → Continuar → Passo 4: "Pessoas" vazio chega com a sugestão (2), marcada "sugerido", e a dica do Continuar
        não lista mais Pessoas.
    (7) Passo 5: o texto do Essencial não diz mais "sem foto nenhuma" (o mínimo de 8 fotos continua).
@@ -36,12 +36,14 @@ test.describe("T691 — E259: polimento dos Passos 1, 4, 5 e 10", () => {
       const conta = { email: dono.email, senha };
       // (5)
       const p1 = await abrirPasso(browser, conta, ids[`r${w}`], "tipo", w);
-      // E607: o Passo 1 mostra 3 tipos e "Ver mais tipos" abre a grade dos nove.
-      await expect(p1.getByTestId("tipos-ver-mais")).toBeVisible({ timeout: 30_000 });
-      if ((await p1.getByTestId("tipos-ver-mais").getAttribute("aria-expanded")) !== "true") await p1.getByTestId("tipos-ver-mais").click();
-      await expect(p1.locator('[data-testid^="tipo-"][data-testid$="-foto"]')).toHaveCount(9, { timeout: 30_000 });
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): os nove tipos estão à vista, em linhas, cada uma com a foto; saiu o
+      // "Ver mais tipos" (E607, que abria a grade dos nove a partir de três).
+      await expect(p1.getByTestId("tipos-ver-mais")).toHaveCount(0);
+      const fotos = p1.getByTestId("v2-conteudo").locator('label[data-testid^="v2-tipo-"] img');
+      await expect(fotos).toHaveCount(9, { timeout: 30_000 });
+      for (let i = 0; i < 9; i++) await expect(fotos.nth(i)).toBeVisible();
       await expect
-        .poll(() => p1.locator('[data-testid^="tipo-"][data-testid$="-foto"]').evaluateAll((els) => els.filter((e) => (e as HTMLImageElement).complete && (e as HTMLImageElement).naturalWidth > 0).length), { timeout: 20_000 })
+        .poll(() => fotos.evaluateAll((els) => els.filter((e) => (e as HTMLImageElement).complete && (e as HTMLImageElement).naturalWidth > 0).length), { timeout: 20_000 })
         .toBe(9);
       await p1.screenshot({ path: `${SAIDA}/t691-tipos-${w}.png` });
       await p1.context().close();

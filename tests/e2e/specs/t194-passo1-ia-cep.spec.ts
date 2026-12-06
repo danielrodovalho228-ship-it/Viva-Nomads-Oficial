@@ -70,7 +70,9 @@ test.describe("T194 — passo 1: IA primeiro, CEP que sempre responde, fotos à 
       await expect(passo).toBeVisible();
       // E1328 (etapa D — Passo 10): o cartão "antes-de-publicar" deu lugar aos blocos da Revisão (quem opera, identidade,
       // declarações e o "Antes de publicar"); nenhum deles aparece no Passo 3.
-      for (const fora of ["cartao-ia", "atalhos-passo1", "documento-vinculo", "documento-operacao", "v2-revisao-antes", "v2-revisao-operacao", "v2-identidade-revisao", "v2-revisao-declaracoes"]) {
+      // E1328 (etapa D — Passo 1): a linha "atalhos-passo1" deu lugar aos grupos fechados do Passo 1 (importar e pedir
+      // ajuda); são eles que não podem aparecer no Passo 3.
+      for (const fora of ["cartao-ia", "v2-grupo-importar", "v2-grupo-ajuda", "documento-vinculo", "documento-operacao", "v2-revisao-antes", "v2-revisao-operacao", "v2-identidade-revisao", "v2-revisao-declaracoes"]) {
         await expect(page.getByTestId(fora), fora).toHaveCount(0);
       }
       await expect(page.getByText("Quem opera este imóvel?")).toHaveCount(0);
@@ -161,11 +163,20 @@ test.describe("T194 — passo 1: IA primeiro, CEP que sempre responde, fotos à 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/dashboard/imoveis/novo?etapa=tipo", { waitUntil: "domcontentloaded" });
     await noPasso(page, "tipo");
-    const atalhos = page.getByTestId("atalhos-passo1");
-    // E132-A (e16892b0) encurtou o texto: "Já anuncia em outro site? Importar".
-    await expect(atalhos).toContainText("Já anuncia em outro site?");
-    await expect(atalhos).toContainText("Prefere ajuda?");
-    await atalhos.getByTestId("importar-abrir").click();
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): W-1, a linha "atalhos-passo1" ("Já anuncia em outro site? Importar" /
+    // "Prefere ajuda?") deu lugar a grupos fechados dentro do bloco, depois da linha da identidade: "Importar de outro
+    // site" e "Pedir ajuda para publicar". Abrir o grupo do importar é o que o botão "importar-abrir" fazia.
+    const conteudo = page.getByTestId("v2-conteudo");
+    const importar = conteudo.getByTestId("v2-grupo-importar");
+    const ajuda = conteudo.getByTestId("v2-grupo-ajuda");
+    await expect(importar.locator(":scope > summary")).toHaveText("Importar de outro site");
+    await expect(ajuda.locator(":scope > summary")).toHaveText("Pedir ajuda para publicar");
+    // No fim do Passo 1: depois dos tipos e da linha da identidade, e o pedir ajuda depois do importar.
+    const yIdentidade = (await conteudo.getByTestId("v2-identidade-passo1").boundingBox())!.y;
+    const yImportar = (await importar.boundingBox())!.y;
+    expect(yImportar, "o grupo do importar vem depois da linha da identidade").toBeGreaterThan(yIdentidade);
+    expect((await ajuda.boundingBox())!.y, "o grupo do pedir ajuda vem depois do importar").toBeGreaterThan(yImportar);
+    await importar.locator(":scope > summary").click();
     await expect(page.getByTestId("importar-aviso")).toBeVisible();
     await page.context().close();
   });

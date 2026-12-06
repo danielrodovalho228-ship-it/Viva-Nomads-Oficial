@@ -136,7 +136,9 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
       // Só endereço: nada de IA, quem opera, identidade, documento do imóvel nem importar.
       // E1328 (etapa D — Passo 10, decisão do coordenador de 06/12): a Revisão do desenho aprovado (etapa-revisar, com
       // "Quem opera o imóvel?" e o documento em revisao-documento) no lugar do cartão "Antes de publicar".
-      for (const fora of ["cartao-ia", "atalhos-passo1", "documento-vinculo", "documento-operacao", "etapa-identidade", "etapa-revisar", "v2-revisao-operacao", "revisao-documento"]) {
+      // E1328 (etapa D — Passo 1): a linha "atalhos-passo1" deu lugar aos grupos fechados do Passo 1 (importar e pedir
+      // ajuda); são eles que não podem aparecer no Passo 3.
+      for (const fora of ["cartao-ia", "v2-grupo-importar", "v2-grupo-ajuda", "documento-vinculo", "documento-operacao", "etapa-identidade", "etapa-revisar", "v2-revisao-operacao", "revisao-documento"]) {
         await expect(p.getByTestId(fora), fora).toHaveCount(0);
       }
       for (const texto of ["Deixe a IA preencher o anúncio para você", "Quem opera este imóvel?", "Quem opera o imóvel?", "Confirme sua identidade", "Já tem anúncio em outro site?"]) {

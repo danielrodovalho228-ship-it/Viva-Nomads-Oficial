@@ -6,7 +6,8 @@ import { expect, type Page } from "@playwright/test";
   texto da tela mudar sem querer, o teste avisa.
 */
 export const TITULO_PASSO = {
-  tipo: "Qual é o tipo do seu imóvel?",
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): a pergunta do protótipo aprovado.
+  tipo: "Que tipo de imóvel você vai anunciar?",
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): a pergunta do protótipo aprovado.
   fotos: "Fotos do imóvel",
   endereco: "Onde fica o imóvel?",
@@ -78,6 +79,9 @@ export async function continuarAte(page: Page, de: PassoCadastro, ate: PassoCada
       const descricao = page.getByTestId("cadastro-descricao");
       if (await descricao.isVisible().catch(() => false) && (await descricao.inputValue().catch(() => "")).trim().length < 60) await descricao.fill(DESCRICAO_PADRAO_LAB);
     }
+    // E1328 (etapa D, Passo 1, W-3): o cadastro novo nasce sem tipo; quem sai do Passo 1 sem ter escolhido escolhe
+    // Apartamento (o que antes vinha marcado), para o caminho seguir. O rascunho que já tem tipo fica como está.
+    if (atual === "tipo" && !(await page.locator('[data-testid^="v2-tipo-"] input:checked').count())) await page.getByTestId("v2-tipo-apartamento").click();
     // E1328 (etapa D): o Passo 5 tem três partes, cada uma com o seu "Continuar"; só o da 3.ª deixa o passo.
     if (atual === "comodidades") await naParteComodidades(page, 3);
     atual = passo;
@@ -87,11 +91,13 @@ export async function continuarAte(page: Page, de: PassoCadastro, ate: PassoCada
 }
 
 /**
- * Anúncio NOVO, do passo Tipo até o Endereço pelo "Continuar": Tipo (sem trava) → Fotos (E133: exige as 8 fotos do
+ * Anúncio NOVO, do passo Tipo até o Endereço pelo "Continuar": Tipo (escolhe Apartamento) → Fotos (E133: exige as 8 fotos do
  * mínimo) → Endereço. Nos 6 passos o endereço era o 1º passo; agora vem depois das fotos.
  */
 export async function doTipoAoEndereco(page: Page) {
   await noPasso(page, "tipo");
+  // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
+  await page.getByTestId("v2-tipo-apartamento").click();
   await page.getByTestId("cadastro-continuar").click();
   await noPasso(page, "fotos");
   await subirFotosMinimas(page);

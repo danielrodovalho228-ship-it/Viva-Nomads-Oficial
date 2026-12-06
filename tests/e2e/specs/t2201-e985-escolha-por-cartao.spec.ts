@@ -48,13 +48,15 @@ test.describe("T2201 — E985: a escolha por cartão logo depois de abrir o rasc
       // O relógio falso da página (install não o para: ele segue o tempo real até pauseAt).
       await p.clock.install();
       await p.goto(`/dashboard/imoveis/novo?draft=${ids.imovel}&etapa=tipo`, { waitUntil: "domcontentloaded" });
-      await expect(p.getByTestId("tipo-casa")).toHaveAttribute("aria-checked", "true", { timeout: 30_000 });
+      // E1328 (etapa D, Passo 1): o cartão do tipo é a linha v2-tipo-{valor} (label com o rádio nativo; antes, o botão
+      // role="radio" tipo-{valor} com aria-checked). A escolha passa pelo change do rádio — o mesmo caminho de edição.
+      await expect(p.getByTestId("v2-tipo-casa").locator("input")).toBeChecked({ timeout: 30_000 });
       // O rascunho acabou de ser aplicado: o relógio PARA aqui, com a janela da base (2 s) aberta — não fecha sozinha.
       // +100 ms: o relógio falso anda entre a leitura e o pauseAt, e pauseAt não volta atrás (a janela tem 2 000 ms).
       await p.clock.pauseAt((await p.evaluate(() => Date.now())) + 100);
       // Dentro da janela em que o autosave ainda aguarda a base — garantido, porque o relógio não anda.
-      await p.getByTestId("tipo-apartamento").click();
-      await expect(p.getByTestId("tipo-apartamento")).toHaveAttribute("aria-checked", "true");
+      await p.getByTestId("v2-tipo-apartamento").click();
+      await expect(p.getByTestId("v2-tipo-apartamento").locator("input")).toBeChecked();
       // Agora a janela fecha: o autosave decide se o toque foi edição (grava) ou base (não grava).
       await p.clock.runFor(2_500);
       await expect

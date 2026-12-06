@@ -290,8 +290,18 @@ export function recusaDasRespostas(i: {
   rascunho?: Record<string, unknown> | null;
   /** ORDEM-DUET-1907: a leitura do rascunho falhou (lerRascunhoDoDonoComErro devolveu erro). */
   rascunhoIlegivel?: boolean;
+  /**
+   * E1328 (etapa D, Passo 1, W-3): o tipo do imóvel. O cadastro novo nasce sem tipo e o "Continuar" do Passo 1 pede-o;
+   * quem salta o passo (importar, matrícula) sem tipo detectado não publica sem ele. Ausente = não julgado.
+   */
+  propertyType?: string | null;
 }): string | null {
   if (!i.jaPublicado && i.rascunhoIlegivel) return RECUSA_RASCUNHO_ILEGIVEL;
   const faltas = julgarRespostas({ jaPublicado: i.jaPublicado, pedido: i, rascunho: i.rascunho });
-  return faltas.length ? `Ainda falta para publicar: ${faltas.map((f) => ROTULO_DA_RESPOSTA[f]).join("; ")}.` : null;
+  const semTipo = !i.jaPublicado && i.propertyType !== undefined && !(i.propertyType ?? "").trim();
+  const rotulos = [...(semTipo ? [ROTULO_FALTA_TIPO] : []), ...faltas.map((f) => ROTULO_DA_RESPOSTA[f])];
+  return rotulos.length ? `Ainda falta para publicar: ${rotulos.join("; ")}.` : null;
 }
+
+/** E1328 (etapa D, Passo 1): o tipo que falta, dito na recusa da publicação. PROPOSTA DE TEXTO. */
+export const ROTULO_FALTA_TIPO = "o tipo do imóvel (Passo 1)";

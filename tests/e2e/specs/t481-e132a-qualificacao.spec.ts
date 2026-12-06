@@ -75,9 +75,16 @@ test.describe("T481 — E132-A: Qualificação antes do Passo 1; declarações n
       await p.getByTestId("qualificacao-comecar").click();
       await noPasso(p, "tipo", 30_000);
       await expect(p).toHaveURL(/draft=/);
-      // Passo 1 limpo: só o tipo, um botão cheio, os atalhos numa linha de texto.
+      // Passo 1 limpo: só o tipo, um botão cheio, os atalhos discretos.
       await expect(p.getByTestId("tipo-qualificacao")).toHaveCount(0);
-      await expect(p.getByTestId("atalhos-passo1")).toBeVisible();
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): a linha dos atalhos (atalhos-passo1) saiu; pela regra W-1, os
+      // atalhos do começo moram em grupos fechados dentro do bloco, depois da linha da identidade.
+      await expect(p.getByTestId("atalhos-passo1")).toHaveCount(0);
+      for (const id of ["matricula", "importar", "ajuda"]) {
+        const grupo = p.getByTestId("v2-conteudo").getByTestId(`v2-grupo-${id}`);
+        await expect(grupo).toBeVisible();
+        await expect(grupo).not.toHaveAttribute("open");
+      }
       await expect(p.locator('[data-cta="primary"]:visible')).toHaveCount(1);
       await p.screenshot({ path: `${SAIDA}/t481-passo1-${largura}.png`, fullPage: true });
 

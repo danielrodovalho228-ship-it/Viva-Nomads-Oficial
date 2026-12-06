@@ -20,7 +20,8 @@ test("E112 → E251: o envio do documento mora no 'Antes de publicar' da Revisã
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): sem o acordeão "Antes de publicar"; o DocumentoDoImovel (o
   // DocumentoVinculo) vai à Revisão do desenho aprovado, sempre à vista, junto do bloco depois das declarações (W-1).
   assert.match(ondeFica, /export function DocumentoDoImovel[\s\S]*<DocumentoVinculo/);
-  assert.doesNotMatch(ondeFica.slice(ondeFica.indexOf("export function EtapaOndeFica"), ondeFica.indexOf("export function AtalhosCadastro")), /<DocumentoVinculo/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): o corpo do Passo 3 vai até a primeira peça dos atalhos do Passo 1.
+  assert.doesNotMatch(ondeFica.slice(ondeFica.indexOf("export function EtapaOndeFica"), ondeFica.indexOf("export function AtalhoMatricula")), /<DocumentoVinculo/);
   assert.match(pagina, /documentoImovel=\{\s*<DocumentoDoImovel/);
   // MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): o documento é item da lista e resolve-se no "Antes de
   // publicar", depois das declarações, com o aceite (a vista desenha o bloco; quem chama dá as peças).

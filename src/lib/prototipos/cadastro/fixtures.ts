@@ -11,6 +11,7 @@ import { pendenciasParaPublicar } from "../../anuncio/pendencias-para-publicar.t
 import { ITENS_CONFORTO } from "../../../config/conforto-minimo.ts";
 import { DECLARACOES_VAZIAS, TEXTO_HABITAVEL, TEXTO_IPTU, declaracoesDoImovelOk, elegibilidadeDoCadastro, type DeclaracoesPasso10 } from "../../anuncio/requisitos-passo10.ts";
 import { tipoEmCondominio } from "../../amenities.ts";
+import { TIPOS_ASSISTENTE } from "../../anuncio/assistente-telas.ts";
 import type { Operacao } from "../../anuncio/operacao.ts";
 
 export const ETAPAS = [
@@ -57,17 +58,8 @@ export function parteValida(v: string | undefined): 1 | 2 | 3 {
 }
 
 /** Os tipos do Passo 1, cada um com a foto real do acervo (public/images/imoveis). */
-export const TIPOS_ENSAIO = [
-  { valor: "apartamento", rotulo: "Apartamento", foto: "/images/imoveis/placeholder-imovel-fachada.webp" },
-  { valor: "casa", rotulo: "Casa", foto: "/images/imoveis/tipo-casa.webp" },
-  { valor: "studio", rotulo: "Studio / kitnet", foto: "/images/imoveis/tipo-studio.webp" },
-  { valor: "casa_condominio", rotulo: "Casa de condomínio", foto: "/images/imoveis/tipo-casa-condominio.webp" },
-  { valor: "cobertura", rotulo: "Cobertura", foto: "/images/imoveis/tipo-cobertura.webp" },
-  { valor: "loft", rotulo: "Loft", foto: "/images/imoveis/tipo-loft.webp" },
-  { valor: "flat", rotulo: "Flat / apart-hotel", foto: "/images/imoveis/tipo-flat.webp" },
-  { valor: "quarto", rotulo: "Quarto privativo", foto: "/images/imoveis/placeholder-imovel-quarto.webp" },
-  { valor: "chacara", rotulo: "Chácara/Sítio", foto: "/images/imoveis/placeholder-imovel-chacara.webp" },
-] as const;
+/** Os nove tipos do Passo 1: a MESMA lista do assistente real (ordem, rótulos e fotos do desenho aprovado). */
+export const TIPOS_ENSAIO = TIPOS_ASSISTENTE;
 
 /** As 8 fotos do imóvel de ensaio (o acervo de exemplo da casa, public/images/imoveis/ube). */
 export const FOTOS_ENSAIO = [

@@ -51,8 +51,10 @@ test.describe("T54 — Upload de foto seguro", () => {
       // instantânea ("não está à vista, segue"), espera-o como a t8 (até 4 s); só sem ele segue com o cadastro novo.
       const outro = page.getByRole("button", { name: "Começar outro" });
       await outro.waitFor({ state: "visible", timeout: 4_000 }).then(() => outro.click(), () => undefined);
-      // Assistente em 10 passos: as fotos são o 2º passo, logo depois do Tipo (que não tem trava).
+      // Assistente em 10 passos: as fotos são o 2º passo, logo depois do Tipo.
       await noPasso(page, "tipo");
+      // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
+      await page.getByTestId("v2-tipo-apartamento").click();
       await page.getByTestId("cadastro-continuar").click();
       await noPasso(page, "fotos");
       await page.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles({

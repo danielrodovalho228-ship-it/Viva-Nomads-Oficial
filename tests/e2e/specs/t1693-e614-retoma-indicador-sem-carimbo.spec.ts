@@ -146,7 +146,10 @@ test.describe("T1693 — E614: o rascunho retomado mostra \"Guardado há\" tamb�
       expect(carimbo).toBeLessThanOrEqual(Date.now() + 60_000);
 
       // Continuar até o Passo 2, sem digitar nada: o passo tem de chegar ao servidor.
+      // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha e o Continuar o pede — escolhe-se Apartamento (o que antes
+      // vinha marcado). O tipo não conta como conteúdo do rascunho (o "vazio" do autosave não o olha).
       const gravouDesde = Date.now();
+      await p1.getByTestId("v2-tipo-apartamento").click();
       await p1.getByTestId("cadastro-continuar").click();
       await noPasso(p1, "fotos", 30_000);
       await expect
@@ -177,6 +180,9 @@ test.describe("T1693 — E614: o rascunho retomado mostra \"Guardado há\" tamb�
       await p.getByTestId("qualificacao-depois").click();
       await noPasso(p, "tipo", 30_000);
       const guardouDesde = Date.now();
+      // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha e o Continuar o pede — escolhe-se Apartamento (o que antes
+      // vinha marcado); o tipo sozinho não cria o rascunho no servidor (não entra no "vazio" do autosave).
+      await p.getByTestId("v2-tipo-apartamento").click();
       await p.getByTestId("cadastro-continuar").click();
       await noPasso(p, "fotos", 30_000);
       await expect.poll(async () => (await copia(p)).step, { timeout: 20_000, message: "a cópia do navegador guarda o passo em que o dono está" }).toBe(PASSO_FOTOS);

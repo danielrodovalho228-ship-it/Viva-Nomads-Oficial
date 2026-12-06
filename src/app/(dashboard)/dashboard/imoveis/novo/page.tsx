@@ -111,7 +111,7 @@ import type { CampoSugerido, EstadoIaFotos, FalhaIaFotos } from "./tipos";
 import { ChegadaEPedidoCampos, formDeChegada, formDeRascunho, payloadDaChegada, type ChegadaEPedidoForm } from "@/components/anuncio/chegada-e-pedido-campos";
 import type { ItemProntidao } from "@/lib/anuncio/prontidao";
 import { MENSAGEM_FALHA_IA, motivoDoStatusFotos, type MotivoFalhaIa } from "@/lib/ai/falha-ia";
-import { AtalhosCadastro, DocumentoDaOperacao, DocumentoDoImovel, EtapaOndeFica } from "./etapa-onde-fica";
+import { AtalhoAjuda, AtalhoImportar, AtalhoMatricula, DocumentoDaOperacao, DocumentoDoImovel, EtapaOndeFica } from "./etapa-onde-fica";
 import { MatriculaNoInicio } from "./matricula-no-inicio";
 import { TravasDePublicacao } from "./travas-de-publicacao";
 import { camposDaMatriculaNoInicio, linhaDocumentoDoInicio, resumoDoPreenchimento } from "@/lib/documento/matricula-no-inicio";
@@ -131,7 +131,8 @@ import { CabecalhoPasso } from "@/components/cadastro-v2/cabecalho-passo";
 import { ExtrasVista, GruposFechados, ObrigatoriosVista, PadraoMinimoVista, QuartosECamasVista, SugeridasDaFotoVista, type EscolhaCama } from "@/components/cadastro-v2/etapa-comodidades";
 import { ANCORA_NIVEL_CADASTRO } from "@/lib/niveis/destino-nivel";
 import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, mudarTipoCama, parteAoEntrar, parteDaFichaRecusada, parteDepois, parteDoItem, porMarcar, type ParteComodidades } from "@/lib/cadastro-v2/comodidades";
-import { AJUDA, COMODIDADES, PERGUNTA } from "@/lib/prototipos/cadastro/textos";
+import { AJUDA, COMODIDADES, ERRO_DA_ETAPA, PERGUNTA, TIPO } from "@/lib/prototipos/cadastro/textos";
+import { pediuAjudaNaUrl } from "@/lib/anuncio/pedir-ajuda";
 import { NOMES_ETAPAS, ROTULOS_RODAPE } from "@/lib/cadastro-v2/moldura";
 import { LegendaObrigatorio } from "@/components/anuncio/marca-obrigatorio";
 import { indicePassos } from "@/lib/anuncio/indice-passos";
@@ -291,7 +292,8 @@ export default function NewPropertyPage() {
   const [avisoAceite, setAvisoAceite] = useState<string | null>(null);
   const [textoIaOriginal, setTextoIaOriginal] = useState<{ titulo: string; descricao: string } | null>(null);
   const [title, setTitle] = useState("");
-  const [propertyType, setPropertyType] = useState("apartamento");
+  // E1328 (etapa D, Passo 1, W-3 — nada nasce decidido): o cadastro novo começa sem tipo; o "Continuar" pede a escolha.
+  const [propertyType, setPropertyType] = useState("");
   // TIPO-CHACARA-B: acesso, tipo de internet e o ponto marcado pelo dono (só do tipo chácara/sítio).
   const [chacara, setChacara] = useState<ValorChacara>({});
   const [chacaraPontoGravado, setChacaraPontoGravado] = useState(false);
@@ -595,6 +597,8 @@ export default function NewPropertyPage() {
   /** Campos obrigatórios da etapa atual (chave → mensagem). Só barra o AVANÇO; a Revisão é o portão final. */
   function validarEtapa(s: number): Record<string, string> {
     const e: Record<string, string> = {};
+    // E1328 (etapa D, Passo 1, W-3): sem tipo escolhido, o "Continuar" recusa com a frase aprovada (junto da lista).
+    if (s === ETAPA.tipo && !propertyType) e.tipo = ERRO_DA_ETAPA[1].mensagem;
     if (s === ETAPA.endereco) {
       // E104: quem opera e o documento da operação ficaram na Revisão; a prontidão ("sublocacao") segura a publicação.
       if (!street.trim()) e.rua = "Informe a rua.";
@@ -1261,7 +1265,7 @@ export default function NewPropertyPage() {
    */
   function aplicarImovel(p: ImovelGravado) {
     setTitle(p.title || "");
-    setPropertyType(p.propertyType || "apartamento");
+    setPropertyType(p.propertyType || "");
     setDescription(p.description || "");
     setBedrooms(p.bedrooms ? String(p.bedrooms) : "");
     setBathrooms(p.bathrooms ? String(p.bathrooms) : "");
@@ -1732,7 +1736,7 @@ export default function NewPropertyPage() {
     setEtapaMax(0);
     setTitle("");
     setDescription("");
-    setPropertyType("apartamento");
+    setPropertyType("");
     setBedrooms("");
     setBathrooms("");
     setAreaM2("");
@@ -2247,7 +2251,10 @@ export default function NewPropertyPage() {
         <div className={cn("min-w-0", step === ETAPA.endereco && "rounded-xl border border-line bg-white p-4 sm:p-8")} data-testid="novo-coluna-form">
           {/* E1328 (etapa C): sem o selo acima do título (as capturas aprovadas abrem no título); o estado do salvamento
               mora no rodapé ("Guardado há 2 s"). */}
-          {step === ETAPA.comodidades ? (
+          {step === ETAPA.tipo ? (
+            // E1328 (etapa D, Passo 1): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
+            <CabecalhoPasso pergunta={PERGUNTA[1]} ajuda={AJUDA[1]} testidPergunta="passo-titulo" />
+          ) : step === ETAPA.comodidades ? (
             // E1328 (etapa D): o cabeçalho do protótipo aprovado — "Comodidades · N de 3" e a pergunta, sem linha de ajuda.
             <CabecalhoPasso subtitulo={COMODIDADES.parte(parteComodidades)} pergunta={meta.title} testidPergunta="passo-titulo" />
           ) : step === ETAPA.revisao ? (
@@ -2309,29 +2316,53 @@ export default function NewPropertyPage() {
           )}
           <div className="mt-6">
             {step === ETAPA.tipo && (
-              <div className="space-y-6">
-                <TravasDePublicacao documento={docEstado} />
-                <EtapaTipo tipo={propertyType} onTipo={camposImovel.setPropertyType} sugerido={camposImovel.tipoSugerido} />
-                {!editingId && <AtalhosCadastro aplicarImportado={aplicarImportado} onComecePelaMatricula={() => setMatriculaInicioAberta(true)} />}
-                {matriculaInicioAberta && (
-                  <MatriculaNoInicio
-                    imovelId={imovelId}
-                    estado={docEstado}
-                    motivos={docMotivos}
-                    novo={docNovo}
-                    onResultado={(e, m, novo) => {
-                      setDocEstado(e);
-                      setDocMotivos(m);
-                      setDocNovo(novo ?? null);
-                      setDocStatus(statusDepoisDoEnvio(vigenteAprovado, e === "aprovado" ? "approved" : e === "corrija" ? "rejected" : e === "revisao" ? "pending" : "none"));
-                      if (e !== "nenhum") setDocumentoNoInicio(true);
-                    }}
-                    onMatricula={aplicarMatriculaNoInicio}
-                    operacao={ownershipType}
-                    onOperacao={setOwnershipType}
-                    onFechar={() => setMatriculaInicioAberta(false)}
-                  />
-                )}
+              <div data-testid="v2-conteudo">
+                {/* E1328 (etapa D, Passo 1): o desenho aprovado (TipoVista) — os nove tipos e a linha da identidade; os
+                    opcionais em grupos fechados, depois do bloco (W-1): o que a publicação vai pedir (antes, o cartão
+                    acima dos tipos, E699) e os atalhos do começo (antes, a linha abaixo dos tipos, E104/E149-A/P1). */}
+                <EtapaTipo tipo={propertyType} onTipo={camposImovel.setPropertyType} sugerido={camposImovel.tipoSugerido} erro={erros.tipo ?? null} />
+                <GruposFechados
+                  grupos={[
+                    { id: "documento", titulo: TIPO.grupos.documento, conteudo: <TravasDePublicacao documento={docEstado} noGrupo /> },
+                    ...(editingId
+                      ? []
+                      : [
+                          {
+                            id: "matricula",
+                            titulo: TIPO.grupos.matricula,
+                            aberto: matriculaInicioAberta,
+                            conteudo: (
+                              <>
+                                <AtalhoMatricula onComecePelaMatricula={() => setMatriculaInicioAberta(true)} />
+                                {matriculaInicioAberta && (
+                                  <div className="pb-4">
+                                    <MatriculaNoInicio
+                                      imovelId={imovelId}
+                                      estado={docEstado}
+                                      motivos={docMotivos}
+                                      novo={docNovo}
+                                      onResultado={(e, m, novo) => {
+                                        setDocEstado(e);
+                                        setDocMotivos(m);
+                                        setDocNovo(novo ?? null);
+                                        setDocStatus(statusDepoisDoEnvio(vigenteAprovado, e === "aprovado" ? "approved" : e === "corrija" ? "rejected" : e === "revisao" ? "pending" : "none"));
+                                        if (e !== "nenhum") setDocumentoNoInicio(true);
+                                      }}
+                                      onMatricula={aplicarMatriculaNoInicio}
+                                      operacao={ownershipType}
+                                      onOperacao={setOwnershipType}
+                                      onFechar={() => setMatriculaInicioAberta(false)}
+                                    />
+                                  </div>
+                                )}
+                              </>
+                            ),
+                          },
+                          { id: "importar", titulo: TIPO.grupos.importar, conteudo: <AtalhoImportar aplicarImportado={aplicarImportado} /> },
+                          { id: "ajuda", titulo: TIPO.grupos.ajuda, aberto: pediuAjudaNaUrl(searchParams.get("ajuda")), conteudo: <AtalhoAjuda /> },
+                        ]),
+                  ]}
+                />
               </div>
             )}
 

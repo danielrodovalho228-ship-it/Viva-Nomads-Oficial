@@ -3,8 +3,8 @@ import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo
 
 /**
  * T386 — Assistente de cadastro em 10 passos, entrega 01 (mockup cadastro-imovel-01, Entrega 3 do CONTA-A).
- *   1. Topo "Passo 1 de 10" com a barra; um H1 só, "Qual é o tipo do seu imóvel?"; cartões Casa, Apartamento e Quarto
- *      (Apartamento marcado por padrão) com a foto carregando de verdade; 01-b: os demais do catálogo na mesma linha.
+ *   1. Topo "Passo 1 de 10" com a barra; um H1 só, "Que tipo de imóvel você vai anunciar?" (E1328, etapa D); os nove
+ *      tipos à vista em linhas, nenhum marcado de início (W-3), com a foto carregando de verdade.
  *      No computador, a "Visualização do anúncio · Ao vivo" ao lado. Sem rolagem lateral, e nada fixo cobrindo o
  *      "Continuar". 390 e 1280, com prints.
  *   2. Escolher o tipo marca o cartão e a prévia muda na hora; "Continuar" leva ao passo 2 (Fotos) e "Voltar" volta
@@ -51,17 +51,24 @@ test.describe("T386 — Cadastro 01: Tipo do imóvel (cadastro-imovel-01)", () =
       // E1328 (etapa C), mudança declarada: a barra do rodapé é o passo (1 de 10), como nas capturas aprovadas.
       await expect(p.getByRole("progressbar", { name: "Progresso do cadastro" })).toHaveAttribute("aria-valuenow", "1");
       await expect(p.locator("h1")).toHaveCount(1);
-      await expect(p.locator("h1")).toHaveText("Qual é o tipo do seu imóvel?");
-      for (const t of ["casa", "apartamento", "quarto"]) await expect(p.getByTestId(`tipo-${t}`)).toBeVisible();
-      await expect(p.getByTestId("tipo-apartamento")).toHaveAttribute("aria-checked", "true");
-      await expect(p.getByTestId("tipo-casa")).toHaveAttribute("aria-checked", "false");
-      // E607: os outros tipos aparecem em "Ver mais tipos" (grade completa, sem carrossel).
-      for (const t of ["studio", "loft", "cobertura", "casa_condominio", "flat"]) await expect(p.getByTestId(`tipo-${t}`)).toHaveCount(0);
-      await p.getByTestId("tipos-ver-mais").click();
-      for (const t of ["studio", "loft", "cobertura", "casa_condominio", "flat"]) await expect(p.getByTestId(`tipo-${t}`)).toBeVisible();
-      // As fotos dos cartões carregam de verdade.
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): o cabeçalho do protótipo aprovado — a pergunta nova e a linha de ajuda.
+      await expect(p.locator("h1")).toHaveText("Que tipo de imóvel você vai anunciar?");
+      await expect(p.getByText("Escolha o que mais se parece com o imóvel.", { exact: true })).toBeVisible();
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): os NOVE tipos à vista, em linhas, nesta ordem (antes, Casa,
+      // Apartamento e Quarto à vista e os outros em "Ver mais tipos", E607 — o botão saiu); e nada nasce decidido (W-3):
+      // nenhum tipo marcado de início (antes, Apartamento).
+      const conteudo = p.getByTestId("v2-conteudo");
+      await expect(conteudo.locator('label[data-testid^="v2-tipo-"]')).toHaveText([
+        "Apartamento", "Casa", "Studio / kitnet", "Casa de condomínio", "Cobertura", "Loft", "Flat / apart-hotel", "Quarto privativo", "Chácara/Sítio",
+      ]);
+      for (const t of ["apartamento", "casa", "studio", "casa_condominio", "cobertura", "loft", "flat", "quarto", "chacara"]) {
+        await expect(conteudo.getByTestId(`v2-tipo-${t}`)).toBeVisible();
+        await expect(conteudo.getByTestId(`v2-tipo-${t}`).locator("input")).not.toBeChecked();
+      }
+      await expect(p.getByTestId("tipos-ver-mais")).toHaveCount(0);
+      // As fotos das linhas carregam de verdade.
       for (const t of ["apartamento", "quarto"]) {
-        const img = p.getByTestId(`tipo-${t}-foto`);
+        const img = p.getByTestId(`v2-tipo-${t}`).locator("img");
         await img.scrollIntoViewIfNeeded();
         await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0), { timeout: 15_000 }).toBe(true);
       }
@@ -70,7 +77,9 @@ test.describe("T386 — Cadastro 01: Tipo do imóvel (cadastro-imovel-01)", () =
         // E744 (asserção alterada, tabela da Fable #3832): a prévia não usa mais o tipo como título ("Título ainda não
         // definido" até o Passo 7); o tipo escolhido segue nos chips da prévia.
         await expect(p.getByTestId("previa-titulo")).toHaveText("Título ainda não definido");
-        await expect(p.getByTestId("previa-chips")).toContainText("Apartamento");
+        // MUDANÇA DECLARADA (E1328, etapa D — Passo 1, W-3): sem tipo escolhido, a prévia não mostra tipo nenhum (antes,
+        // "Apartamento", o tipo que vinha marcado); o chip do tipo escolhido é provado no teste 2.
+        await expect(p.getByTestId("previa-chips")).toHaveCount(0);
         await expect(p.getByTestId("previa-estado")).toContainText("Rascunho");
       } else {
         await expect(p.getByTestId("previa-anuncio")).toBeHidden();
@@ -92,15 +101,22 @@ test.describe("T386 — Cadastro 01: Tipo do imóvel (cadastro-imovel-01)", () =
     const p = await entrar(browser, dono.email, senha);
     await p.setViewportSize({ width: 1280, height: 900 });
     await p.goto("/dashboard/imoveis/novo?etapa=tipo", { waitUntil: "networkidle" });
-    await p.getByTestId("tipo-casa").click();
-    await expect(p.getByTestId("tipo-casa")).toHaveAttribute("aria-checked", "true");
-    await expect(p.getByTestId("tipo-apartamento")).toHaveAttribute("aria-checked", "false");
+    // E1328 (etapa D, Passo 1, W-3): sem tipo, o Continuar não avança e diz o que falta, junto da lista e na caixa do passo.
+    await p.getByTestId("cadastro-continuar").click();
+    await expect(p.getByTestId("v2-conteudo").getByTestId("v2-erro")).toHaveText("Escolha um tipo para continuar.");
+    await expect(p.getByTestId("passo-erros")).toContainText("Escolha um tipo para continuar.");
+    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^1 de 10 · /);
+    // E1328 (etapa D, Passo 1): o tipo é a linha v2-tipo-{valor} (label com o rádio nativo; antes, o cartão tipo-{valor}
+    // com aria-checked).
+    await p.getByTestId("v2-tipo-casa").click();
+    await expect(p.getByTestId("v2-tipo-casa").locator("input")).toBeChecked();
+    await expect(p.getByTestId("v2-tipo-apartamento").locator("input")).not.toBeChecked();
     await expect(p.getByTestId("previa-titulo")).toHaveText("Título ainda não definido");
     await expect(p.getByTestId("previa-chips")).toContainText("Casa");
-    await p.getByTestId("tipos-ver-mais").click(); // E607: Studio fica em "Ver mais tipos"
-    await p.getByTestId("tipo-studio").click();
-    await expect(p.getByTestId("tipo-studio")).toHaveAttribute("aria-checked", "true");
-    await expect(p.getByTestId("tipo-casa")).toHaveAttribute("aria-checked", "false");
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): Studio já está à vista (antes, em "Ver mais tipos", E607).
+    await p.getByTestId("v2-tipo-studio").click();
+    await expect(p.getByTestId("v2-tipo-studio").locator("input")).toBeChecked();
+    await expect(p.getByTestId("v2-tipo-casa").locator("input")).not.toBeChecked();
     await expect(p.getByTestId("previa-titulo")).toHaveText("Título ainda não definido");
     await expect(p.getByTestId("previa-chips")).toContainText("Studio / kitnet");
 
@@ -111,7 +127,7 @@ test.describe("T386 — Cadastro 01: Tipo do imóvel (cadastro-imovel-01)", () =
     await p.screenshot({ path: `${SAIDA}/t386-passo2-1280.png` });
     await p.getByTestId("cadastro-voltar").click();
     await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^1 de 10 · /);
-    await expect(p.getByTestId("tipo-studio")).toHaveAttribute("aria-checked", "true");
+    await expect(p.getByTestId("v2-tipo-studio").locator("input")).toBeChecked();
     await p.context().close();
   });
 });

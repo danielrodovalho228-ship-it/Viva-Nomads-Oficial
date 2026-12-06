@@ -89,6 +89,8 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
 
     // 1. Tipo
     await noPasso(page, "tipo", 30_000);
+    // E1328 (etapa D, Passo 1, W-3): o rascunho vazio da massa não tem tipo — o dono escolhe (antes vinha "Apartamento" marcado).
+    await page.getByTestId("v2-tipo-apartamento").click();
     await continuar.click();
     // 2. Fotos (a IA simulada analisa sozinha)
     await noPasso(page, "fotos");

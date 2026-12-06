@@ -6,6 +6,7 @@
 import { propertyTypeLabel } from "../amenities.ts";
 import { linhaLocalizacao } from "../localizacao.ts";
 import { FRASE_ENDERECO_EXATO } from "../cadastro-v2/moldura.ts";
+import { PHOTOS } from "../media.ts";
 
 export interface TelaAssistente {
   /** Rótulo curto (barra de passos, lista de conferência). */
@@ -17,7 +18,8 @@ export interface TelaAssistente {
 
 /** Na ordem dos passos (índice = ID da etapa em etapas-ids.ts). */
 export const TELAS_ASSISTENTE: readonly TelaAssistente[] = [
-  { rotulo: "Tipo", titulo: "Qual é o tipo do seu imóvel?", subtitulo: "Escolha a opção que melhor descreve seu espaço. Você pode editar depois." },
+  // E1328 (etapa D, Passo 1): o título é a pergunta do protótipo aprovado (PERGUNTA[1] em prototipos/cadastro/textos).
+  { rotulo: "Tipo", titulo: "Que tipo de imóvel você vai anunciar?", subtitulo: "Escolha a opção que melhor descreve seu espaço. Você pode editar depois." },
   // E1328 (etapa D, Passo 2): o título é a pergunta do protótipo aprovado (PERGUNTA[2] em prototipos/cadastro/textos).
   { rotulo: "Fotos", titulo: "Fotos do imóvel", subtitulo: "Mostre o melhor do seu espaço. Você pode adicionar mais fotos depois." },
   // E1328 (etapa C): a frase do Passo 3 é a do coordenador, a mesma do protótipo (FRASE_ENDERECO_EXATO).
@@ -62,20 +64,22 @@ export const progressoQualificacaoComRascunho = (tela: number, telas = 5, total 
 };
 
 /**
- * Passo 1 (Cadastro 01-b / E87, mockup cadastro-imovel-01): os NOVE tipos, todos em cartões-foto numa linha única
- * rolável, nesta ordem — um só array (saíram os três cartões grandes, a seção "Outros tipos" e os chips). `alt` descreve
- * o tipo da foto em descrição neutra (E271: "Foto de uma casa", sem "ilustrativa").
+ * Passo 1 (Cadastro 01-b / E87, mockup cadastro-imovel-01): os NOVE tipos, um só array. `alt` descreve o tipo da foto
+ * em descrição neutra (E271: "Foto de uma casa", sem "ilustrativa").
+ * MUDANÇA DECLARADA (E1328, etapa D — Passo 1): a ordem e os rótulos do desenho aprovado (capturas passo-01-*):
+ * Apartamento primeiro, "Studio / kitnet", "Flat / apart-hotel" e "Quarto privativo"; e a foto de cada tipo mora aqui
+ * (a mesma de PHOTOS.cadastro), para o protótipo e o assistente real lerem a mesma lista (TipoVista).
  */
-export const TIPOS_ASSISTENTE: readonly { valor: string; rotulo: string; alt: string }[] = [
-  { valor: "casa", rotulo: "Casa", alt: "Foto de uma casa" },
-  { valor: "apartamento", rotulo: "Apartamento", alt: "Foto de um prédio de apartamentos" },
-  { valor: "quarto", rotulo: "Quarto", alt: "Foto de um quarto mobiliado" },
-  { valor: "studio", rotulo: "Studio", alt: "Foto de um studio" },
-  { valor: "loft", rotulo: "Loft", alt: "Foto de um loft" },
-  { valor: "cobertura", rotulo: "Cobertura", alt: "Foto de uma cobertura" },
-  { valor: "casa_condominio", rotulo: "Casa de condomínio", alt: "Foto de uma casa de condomínio" },
-  { valor: "flat", rotulo: "Flat/apart-hotel", alt: "Foto de um flat em apart-hotel" },
-  { valor: "chacara", rotulo: "Chácara/Sítio", alt: "Foto de uma chácara" },
+export const TIPOS_ASSISTENTE: readonly { valor: string; rotulo: string; alt: string; foto: string }[] = [
+  { valor: "apartamento", rotulo: "Apartamento", alt: "Foto de um prédio de apartamentos", foto: PHOTOS.cadastro.tipoApartamento },
+  { valor: "casa", rotulo: "Casa", alt: "Foto de uma casa", foto: PHOTOS.cadastro.tipoCasa },
+  { valor: "studio", rotulo: "Studio / kitnet", alt: "Foto de um studio", foto: PHOTOS.cadastro.tipoStudio },
+  { valor: "casa_condominio", rotulo: "Casa de condomínio", alt: "Foto de uma casa de condomínio", foto: PHOTOS.cadastro.tipoCasaCondominio },
+  { valor: "cobertura", rotulo: "Cobertura", alt: "Foto de uma cobertura", foto: PHOTOS.cadastro.tipoCobertura },
+  { valor: "loft", rotulo: "Loft", alt: "Foto de um loft", foto: PHOTOS.cadastro.tipoLoft },
+  { valor: "flat", rotulo: "Flat / apart-hotel", alt: "Foto de um flat em apart-hotel", foto: PHOTOS.cadastro.tipoFlat },
+  { valor: "quarto", rotulo: "Quarto privativo", alt: "Foto de um quarto mobiliado", foto: PHOTOS.cadastro.tipoQuarto },
+  { valor: "chacara", rotulo: "Chácara/Sítio", alt: "Foto de uma chácara", foto: PHOTOS.cadastro.tipoChacara },
 ];
 
 /** E630: o que o cartão mostra enquanto o dono não escreveu o título (pendente, como a Revisão aponta). */
