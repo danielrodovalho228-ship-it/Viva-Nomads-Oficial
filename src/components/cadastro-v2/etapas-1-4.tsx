@@ -1,13 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TIPOS_ENSAIO, type Estado } from "@/lib/prototipos/cadastro/fixtures";
-import { COMODIDADES, DETALHES, ENDERECO, ESTADO_IDENTIDADE, FOTOS, TIPO } from "@/lib/prototipos/cadastro/textos";
+import { COMODIDADES, DETALHES, ESTADO_IDENTIDADE, FOTOS, TIPO } from "@/lib/prototipos/cadastro/textos";
 import { CampoTexto, Contador } from "./campos";
 import { FotosVista } from "./etapa-fotos";
 import { TipoVista } from "./etapa-tipo";
+import { EnderecoVista } from "./etapa-endereco";
 import { GruposFechados } from "./etapa-comodidades";
 import { useRascunhoVivo } from "./rascunho-vivo";
 
@@ -50,27 +50,25 @@ export function EtapaFotos({ erro }: Props) {
   );
 }
 
-/** Passo 3 — Endereço: a busca e o pino no mapa; a linha da privacidade é a ajuda da etapa. */
+/** Passo 3 — Endereço: a vista partilhada com o real (EnderecoVista) — a busca, os campos e o mapa com o pino. */
 export function EtapaEndereco({ erro }: Props) {
   const { r } = useRascunhoVivo();
   const e = r.endereco;
   return (
-    <div>
-      <CampoTexto id="busca-endereco" rotulo={ENDERECO.buscar} valor={e.cep ? `${e.rua}, ${e.numero}` : ""} />
-      <div className="mt-4 grid gap-4 sm:grid-cols-6">
-        <CampoTexto id="cep" rotulo={ENDERECO.cep} valor={e.cep} inputMode="numeric" className="sm:col-span-2" />
-        <CampoTexto id="rua" rotulo={ENDERECO.rua} valor={e.rua} className="sm:col-span-4" />
-        <CampoTexto id="numero" rotulo={ENDERECO.numero} valor={erro ? "" : e.numero} inputMode="numeric" erro={erro} className="sm:col-span-2" />
-        <CampoTexto id="complemento" rotulo={ENDERECO.complemento} valor={e.complemento} className="sm:col-span-4" />
-        <CampoTexto id="bairro" rotulo={ENDERECO.bairro} valor={e.bairro} className="sm:col-span-3" />
-        <CampoTexto id="cidade" rotulo={ENDERECO.cidade} valor={e.cidade ? `${e.cidade} (${e.uf})` : ""} className="sm:col-span-3" />
-      </div>
-      {/* O mapa muda por natureza: na trava de fidelidade, é uma das zonas tapadas (data-mascara). */}
-      <div className="relative mt-6 flex aspect-[16/9] items-center justify-center overflow-hidden rounded-lg border border-line bg-surface-3" data-mascara="mapa" data-testid="v2-mapa">
-        {e.rua ? <MapPin className="h-8 w-8 text-forest" aria-hidden /> : null}
-        <p className="absolute inset-x-0 bottom-0 bg-white px-3 py-2 text-sm text-muted">{ENDERECO.pino}</p>
-      </div>
-    </div>
+    <EnderecoVista
+      valores={{
+        busca: e.cep ? `${e.rua}, ${e.numero}` : "",
+        cep: e.cep,
+        rua: e.rua,
+        numero: erro ? "" : e.numero,
+        complemento: e.complemento,
+        bairro: e.bairro,
+        cidade: e.cidade ? `${e.cidade} (${e.uf})` : "",
+      }}
+      erros={{ numero: erro }}
+      atributos={{ cep: { inputMode: "numeric" }, numero: { inputMode: "numeric" } }}
+      comPino={!!e.rua}
+    />
   );
 }
 
