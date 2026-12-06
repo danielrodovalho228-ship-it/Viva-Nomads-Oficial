@@ -12,6 +12,12 @@ import type { Page } from "@playwright/test";
  * que se desenha SEM texto — uma linha grossa, uma faixa colorida, um texto posto só por estilo (::before). Cura:
  * conta como desenhado QUALQUER elemento visível com caixa que não esteja dentro de um bloco da lista nem envolva um
  * (o invólucro de um bloco é moldura, não desenho).
+ *
+ * L3i, L3j e L3l (quarta volta da Pista 3, ORDEM-DUET-2043): uma caixa de altura zero desenhava uma linha só com sombra
+ * (L3i); o invólucro do botão da prévia, dispensado por envolver um bloco, levava texto solto (L3j); e texto solto
+ * direto na coluna, sem elemento próprio, não era elemento nenhum (L3l). Cura: a visibilidade é a do próprio navegador
+ * (checkVisibility); uma caixa de tamanho zero conta se tiver sombra ou contorno; e uma segunda passagem conta TODO o
+ * texto não vazio depois do conteúdo que não esteja dentro de um bloco da lista (com o dono visível).
  */
 export const BLOCOS_DEPOIS_DO_CONTEUDO = ["v2-para-publicar-falta", "v2-ver-previa"] as const;
 
@@ -33,8 +39,11 @@ export const depoisDoConteudo = (p: Page, coluna: string): Promise<DepoisDoConte
       const fora: string[] = [];
       for (const el of Array.from(col.querySelectorAll<HTMLElement>("*"))) {
         if (cont.contains(el) || !(cont.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+        if (!el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
         const r = el.getBoundingClientRect();
-        if (r.width === 0 || r.height === 0 || getComputedStyle(el).visibility === "hidden") continue;
+        const est = getComputedStyle(el);
+        const desenhaSemCaixa = est.boxShadow !== "none" || (est.outlineStyle !== "none" && parseFloat(est.outlineWidth) > 0);
+        if ((r.width === 0 || r.height === 0) && !desenhaSemCaixa) continue;
         const bloco = el.closest<HTMLElement>(seletorLista);
         if (bloco && col.contains(bloco)) {
           const t = bloco.dataset.testid!;
@@ -43,6 +52,17 @@ export const depoisDoConteudo = (p: Page, coluna: string): Promise<DepoisDoConte
         }
         if (el.querySelector(seletorLista)) continue;
         fora.push(el.dataset.testid ?? `${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 60)}"`);
+      }
+      // Segunda passagem: o texto (nós de texto, não elementos) depois do conteúdo e fora de um bloco da lista.
+      const textos = document.createTreeWalker(col, NodeFilter.SHOW_TEXT);
+      for (let n = textos.nextNode(); n; n = textos.nextNode()) {
+        const texto = (n.textContent ?? "").trim();
+        const dono = n.parentElement;
+        if (!texto || !dono || cont.contains(n) || !(cont.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_FOLLOWING)) continue;
+        if (!dono.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true })) continue;
+        const bloco = dono.closest<HTMLElement>(seletorLista);
+        if (bloco && col.contains(bloco)) continue;
+        fora.push(`texto "${texto.slice(0, 60)}"`);
       }
       return { blocos, fora };
     },

@@ -278,8 +278,13 @@ test("E4: no cliente, ao publicar, a etiqueta só tem as duas escritas que vêm 
   );
 });
 
+// E4f e E4f2 (quarta volta da Pista 3, ORDEM-DUET-2043): um ajudante numa pasta de componentes do anúncio — fora das
+// pastas varridas — ligava a etiqueta a partir dos itens com mesa, e o gravar do anúncio novo espalhava o resultado
+// (E4f2: o mesmo com o nome da coluna montado aos pedaços). Cura: a varredura olha TODO o código da aplicação (src/),
+// sem distinguir maiúsculas; a lista esperada não muda. E os espalhamentos no gravar e no atualizar são lista fechada
+// (teste "E4f" abaixo), que apanha o ajudante mesmo quando o nome da coluna não aparece inteiro.
 test("E6: no servidor, as linhas que gravam a etiqueta são exatamente as três de hoje (lista fechada)", () => {
-  const linhas = linhasDaEtiqueta(["src/lib", "src/app"], /tag_home_office/);
+  const linhas = linhasDaEtiqueta(["src"], /tag_home_office/i);
   assert.deepEqual(
     linhas,
     [
@@ -311,14 +316,16 @@ test("E6: no servidor, as linhas que gravam a etiqueta são exatamente as três 
 /** As linhas (aparadas) que nomeiam a coluna da etiqueta nos .sql de uma pasta, como "ficheiro: linha". */
 function linhasSqlDaEtiqueta(pasta: string, nome: RegExp): string[] {
   const out: string[] = [];
+  // E6e (quarta volta, ORDEM-DUET-2043): o banco não distingue maiúsculas (NEW.TAG_HOME_OFFICE é a mesma coluna), por isso
+  // a varredura também não distingue — nem no nome da coluna, nem no nome dos ficheiros.
   for (const rel of (readdirSync(RAIZ + pasta) as string[]).filter((f) => nome.test(f))) {
-    for (const l of readFileSync(`${RAIZ}${pasta}/${rel}`, "utf8").split("\n")) if (/tag_home_office/.test(l)) out.push(`${pasta}/${rel}: ${l.trim()}`);
+    for (const l of readFileSync(`${RAIZ}${pasta}/${rel}`, "utf8").split("\n")) if (/tag_home_office/i.test(l)) out.push(`${pasta}/${rel}: ${l.trim()}`);
   }
   return out.sort();
 }
 
 test("E6c: as migrações que tocam na etiqueta são exatamente as de hoje (lista fechada, 25 linhas)", () => {
-  const mig = linhasSqlDaEtiqueta("supabase/migrations", /\.sql$/);
+  const mig = linhasSqlDaEtiqueta("supabase/migrations", /\.sql$/i);
   assert.equal(mig.length, 25);
   assert.deepEqual(mig, [
     "supabase/migrations/0007_round7_badges_operator.sql: add column tag_home_office boolean not null default false,",
@@ -350,7 +357,7 @@ test("E6c: as migrações que tocam na etiqueta são exatamente as de hoje (list
 });
 
 test("E6c: o caminho de produção (aplicar-NNNN.sql) também só tem as linhas de hoje (lista fechada, 12 linhas)", () => {
-  const apl = linhasSqlDaEtiqueta("supabase/producao", /^aplicar-.*\.sql$/);
+  const apl = linhasSqlDaEtiqueta("supabase/producao", /^aplicar-.*\.sql$/i);
   assert.equal(apl.length, 12);
   assert.deepEqual(apl, [
     "supabase/producao/aplicar-0120.sql: new.tag_home_office     := coalesce(q.tag_home_office, false);",
@@ -411,6 +418,39 @@ test("E4d: no publicar, a qualificação só chega ao payload pelas duas escrita
     'src/app/(dashboard)/dashboard/imoveis/novo/page.tsx: const raw = sessionStorage.getItem("vivanomads-qualification");',
     'src/app/(dashboard)/dashboard/imoveis/novo/page.tsx: const raw = sessionStorage.getItem("vivanomads-qualification");',
     'src/app/(dashboard)/qualificar/qualificar-client.tsx: "vivanomads-qualification",',
+  ]);
+});
+
+// E4f/E4f2 (quarta volta da Pista 3, ORDEM-DUET-2043): o que o gravar do anúncio novo (createProperty) e o atualizar
+// (updateProperty) espalham nas linhas que vão ao banco é lista fechada — um ajudante novo espalhado (que ligasse a
+// etiqueta, com o nome da coluna inteiro ou aos pedaços) é uma linha a mais e falha.
+test("E4f: os espalhamentos no gravar e no atualizar do anúncio são exatamente os de hoje (lista fechada)", () => {
+  const acoes = ler("src/lib/data/actions.ts");
+  const espalhamentos = (fn: string) => {
+    const i = acoes.indexOf(`export async function ${fn}(`);
+    assert.ok(i > 0, `${fn} achada`);
+    return acoes.slice(i, acoes.indexOf("\nexport ", i + 10)).split("\n").filter((l) => /\.\.\.(?=[\w(])/.test(l)).map((l) => l.trim());
+  };
+  const comuns = [
+    "...colunaEnderecoExato(input.enderecoExato),",
+    "...colunaAirbnb(input.airbnbMonthlyPrice),",
+    "...colunasDeOperacao(input.ownershipType, input.subleaseAuthorized),",
+  ];
+  assert.deepEqual(espalhamentos("createProperty"), [
+    ...comuns,
+    "...colunaVideoArquivo(input.videoArquivo, user.id),",
+    ".update({ regras_casa: regras, ...(fumante !== undefined ? { smoking_allowed: fumante } : {}) })",
+  ]);
+  assert.deepEqual(espalhamentos("updateProperty"), [
+    ...comuns,
+    "...(caminhoDoDono(input.subleaseDocUrl, user.id) ? { sublease_doc_url: input.subleaseDocUrl } : {}),",
+    '...(input.ownershipType === "managed" && !input.subleaseDocTipo ? {} : { sublease_doc_tipo: tipoDocParaGravar(input.ownershipType, input.subleaseDocTipo) }),',
+    "...colunaVideoArquivo(input.videoArquivo, user.id),",
+    ".update({ regras_casa: regras, ...(fumante !== undefined ? { smoking_allowed: fumante } : {}) })",
+    "const { chacara: _ignorada, pagamento: pagamentoEnviado, ...novos } = normalizarDetalhes(input.detalhesAnuncio) ?? {};",
+    ".update({ detalhes_anuncio: normalizarDetalhes({ ...novos, ...(chacaraGravada ? { chacara: chacaraGravada } : {}), ...(pagamento ? { pagamento } : {}) }) })",
+    "...(cepDoRascunho ? { cep_proximidades: cepDoRascunho } : {}),",
+    "...colunasDasRespostasDoRascunho({ jaPublicado: jaFoiPublicado(antes), pedido: input, rascunho }),",
   ]);
 });
 
