@@ -7,6 +7,11 @@ import type { Page } from "@playwright/test";
  * "Para publicar, falta:". Cura: LISTA FECHADA. Tudo o que desenha alguma coisa depois do conteúdo — texto próprio,
  * imagem ou controlo — tem de morar dentro de um dos blocos da lista, e os blocos vêm na ordem do protótipo (quem
  * chama compara `blocos` com os do protótipo e exige `fora` vazio).
+ *
+ * L3f, L3g e L3h (terceira volta da Pista 3, ORDEM-DUET-2040): contar só texto próprio e controlos deixava passar o
+ * que se desenha SEM texto — uma linha grossa, uma faixa colorida, um texto posto só por estilo (::before). Cura:
+ * conta como desenhado QUALQUER elemento visível com caixa que não esteja dentro de um bloco da lista nem envolva um
+ * (o invólucro de um bloco é moldura, não desenho).
  */
 export const BLOCOS_DEPOIS_DO_CONTEUDO = ["v2-para-publicar-falta", "v2-ver-previa"] as const;
 
@@ -24,7 +29,6 @@ export const depoisDoConteudo = (p: Page, coluna: string): Promise<DepoisDoConte
       const cont = col?.querySelector('[data-testid="v2-conteudo"]');
       if (!col || !cont) return { blocos: [], fora: ["sem coluna ou conteúdo"] };
       const seletorLista = lista.map((t) => `[data-testid="${t}"]`).join(", ");
-      const CONTROLOS = new Set(["IMG", "SVG", "INPUT", "BUTTON", "SELECT", "TEXTAREA", "A", "VIDEO", "CANVAS", "IFRAME", "PICTURE"]);
       const blocos: string[] = [];
       const fora: string[] = [];
       for (const el of Array.from(col.querySelectorAll<HTMLElement>("*"))) {
@@ -37,8 +41,7 @@ export const depoisDoConteudo = (p: Page, coluna: string): Promise<DepoisDoConte
           if (blocos[blocos.length - 1] !== t) blocos.push(t);
           continue;
         }
-        const textoProprio = Array.from(el.childNodes).some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "");
-        if (!textoProprio && !CONTROLOS.has(el.tagName.toUpperCase())) continue;
+        if (el.querySelector(seletorLista)) continue;
         fora.push(el.dataset.testid ?? `${el.tagName.toLowerCase()} "${(el.textContent ?? "").trim().slice(0, 60)}"`);
       }
       return { blocos, fora };

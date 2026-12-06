@@ -304,6 +304,116 @@ test("E6: no servidor, as linhas que gravam a etiqueta são exatamente as três 
   );
 });
 
+// E6c (terceira volta da Pista 3, ORDEM-DUET-2040): uma migração nova com um gatilho no banco ligava a etiqueta (quando
+// há comodidade de mesa), seguindo as regras da casa — e a trava acima só olha o código da aplicação. Cura: LISTA
+// FECHADA das linhas das migrações que tocam na etiqueta (hoje 25), e das do caminho de produção (aplicar-NNNN.sql,
+// hoje 12): uma linha a mais, a menos ou mudada falha.
+/** As linhas (aparadas) que nomeiam a coluna da etiqueta nos .sql de uma pasta, como "ficheiro: linha". */
+function linhasSqlDaEtiqueta(pasta: string, nome: RegExp): string[] {
+  const out: string[] = [];
+  for (const rel of (readdirSync(RAIZ + pasta) as string[]).filter((f) => nome.test(f))) {
+    for (const l of readFileSync(`${RAIZ}${pasta}/${rel}`, "utf8").split("\n")) if (/tag_home_office/.test(l)) out.push(`${pasta}/${rel}: ${l.trim()}`);
+  }
+  return out.sort();
+}
+
+test("E6c: as migrações que tocam na etiqueta são exatamente as de hoje (lista fechada, 25 linhas)", () => {
+  const mig = linhasSqlDaEtiqueta("supabase/migrations", /\.sql$/);
+  assert.equal(mig.length, 25);
+  assert.deepEqual(mig, [
+    "supabase/migrations/0007_round7_badges_operator.sql: add column tag_home_office boolean not null default false,",
+    "supabase/migrations/0007_round7_badges_operator.sql: add column tag_home_office boolean not null default false,   -- \"Para trabalhar de casa\"",
+    "supabase/migrations/0053_p0_seguranca_revokes.sql: ready_to_live_score, tag_home_office, tag_work_located, tag_condo_approved,",
+    "supabase/migrations/0056_p1_integridade_limites.sql: new.tag_home_office     := coalesce(q.tag_home_office, false);",
+    "supabase/migrations/0056_p1_integridade_limites.sql: qc.tag_home_office, qc.tag_work_located, qc.tag_condo_approved",
+    "supabase/migrations/0060_qualificacao_por_imovel.sql: new.tag_home_office     := coalesce(q.tag_home_office, false);",
+    "supabase/migrations/0060_qualificacao_por_imovel.sql: qc.tag_home_office, qc.tag_work_located, qc.tag_condo_approved",
+    "supabase/migrations/0063_dinheiro_regras.sql: new.tag_home_office     := coalesce(q.tag_home_office, false);",
+    "supabase/migrations/0063_dinheiro_regras.sql: new.tag_home_office     := false;",
+    "supabase/migrations/0063_dinheiro_regras.sql: new.tag_home_office     := old.tag_home_office;",
+    "supabase/migrations/0063_dinheiro_regras.sql: qc.tag_home_office, qc.tag_work_located, qc.tag_condo_approved",
+    "supabase/migrations/0064_pedido_compatibilidade.sql: then case when coalesce(f.tag_home_office, false) then 20 else 0 end",
+    "supabase/migrations/0065_correcoes_revisao.sql: then case when coalesce(f.tag_home_office, false) then 20 else 0 end",
+    "supabase/migrations/0120_portao_publicacao.sql: new.tag_home_office     := coalesce(q.tag_home_office, false);",
+    "supabase/migrations/0120_portao_publicacao.sql: new.tag_home_office     := false;",
+    "supabase/migrations/0120_portao_publicacao.sql: new.tag_home_office     := old.tag_home_office;",
+    "supabase/migrations/0120_portao_publicacao.sql: qc.tag_home_office, qc.tag_work_located, qc.tag_condo_approved",
+    "supabase/migrations/0184_pedido_moradia_completo.sql: (coalesce(pr.tag_home_office, false)",
+    "supabase/migrations/0202_local_de_trabalho.sql: (coalesce(pr.tag_home_office, false)",
+    "supabase/migrations/0208_pedido_internet.sql: (coalesce(pr.tag_home_office, false)",
+    "supabase/migrations/0285_documento_vigente.sql: (coalesce(pr.tag_home_office, false)",
+    "supabase/migrations/0285_documento_vigente.sql: new.tag_home_office     := coalesce(q.tag_home_office, false);",
+    "supabase/migrations/0285_documento_vigente.sql: new.tag_home_office     := false;",
+    "supabase/migrations/0285_documento_vigente.sql: new.tag_home_office     := old.tag_home_office;",
+    "supabase/migrations/0285_documento_vigente.sql: qc.tag_home_office, qc.tag_work_located, qc.tag_condo_approved",
+  ].sort());
+});
+
+test("E6c: o caminho de produção (aplicar-NNNN.sql) também só tem as linhas de hoje (lista fechada, 12 linhas)", () => {
+  const apl = linhasSqlDaEtiqueta("supabase/producao", /^aplicar-.*\.sql$/);
+  assert.equal(apl.length, 12);
+  assert.deepEqual(apl, [
+    "supabase/producao/aplicar-0120.sql: new.tag_home_office     := coalesce(q.tag_home_office, false);",
+    "supabase/producao/aplicar-0120.sql: new.tag_home_office     := false;",
+    "supabase/producao/aplicar-0120.sql: new.tag_home_office     := old.tag_home_office;",
+    "supabase/producao/aplicar-0120.sql: qc.tag_home_office, qc.tag_work_located, qc.tag_condo_approved",
+    "supabase/producao/aplicar-0184.sql: (coalesce(pr.tag_home_office, false)",
+    "supabase/producao/aplicar-0202.sql: (coalesce(pr.tag_home_office, false)",
+    "supabase/producao/aplicar-0208.sql: (coalesce(pr.tag_home_office, false)",
+    "supabase/producao/aplicar-0285.sql: (coalesce(pr.tag_home_office, false)",
+    "supabase/producao/aplicar-0285.sql: new.tag_home_office     := coalesce(q.tag_home_office, false);",
+    "supabase/producao/aplicar-0285.sql: new.tag_home_office     := false;",
+    "supabase/producao/aplicar-0285.sql: new.tag_home_office     := old.tag_home_office;",
+    "supabase/producao/aplicar-0285.sql: qc.tag_home_office, qc.tag_work_located, qc.tag_condo_approved",
+  ].sort());
+});
+
+// E4d (terceira volta da Pista 3, ORDEM-DUET-2040): um ajudante novo numa pasta que a lista do E4 não varre ligava a
+// etiqueta a partir dos itens, e o publicar chamava-o numa linha sem os nomes da etiqueta (um espalhamento no payload,
+// por exemplo). Cura: NO PUBLICAR, a qualificação só tem as duas escritas que já existem — lista fechada das linhas do
+// publish() que tocam no payload, na qualificação (q) ou no envio; dos espalhamentos do payload; e de quem escreve a
+// qualificação guardada no navegador. Os ajudantes espalhados não nomeiam a etiqueta.
+test("E4d: no publicar, a qualificação só chega ao payload pelas duas escritas de hoje (lista fechada)", () => {
+  const s = ler(NOVO);
+  const ini = s.indexOf("  async function publish(");
+  const corpo = s.slice(ini, s.indexOf("\n  }\n", ini));
+  assert.ok(ini > 0 && corpo.length > 1000, "o publish() achado");
+  const linhas = corpo.split("\n").map((l) => l.trim()).filter((l) => /\bpayload\b|\bq\b|sessionStorage|createProperty|updateProperty|\bqual\b/.test(l));
+  assert.deepEqual(linhas, [
+    "let q = { score: 0, tHome: false, tWork: false, tCondo: false };",
+    'const raw = sessionStorage.getItem("vivanomads-qualification");',
+    "if (raw) q = { ...q, ...JSON.parse(raw) };",
+    "const payload = {",
+    "readyToLiveScore: q.score,",
+    "tagHomeOffice: q.tHome,",
+    "tagWorkLocated: q.tWork,",
+    "tagCondoApproved: q.tCondo,",
+    "const res = targetId ? await updateProperty(targetId, payload) : await createProperty(payload);",
+  ]);
+  const literal = corpo.slice(corpo.indexOf("const payload = {"), corpo.indexOf("\n    };", corpo.indexOf("const payload = {")));
+  assert.deepEqual(
+    literal.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("...")),
+    ["...payloadDaChegada(chegada),", "...(conf.mexido ? { confortoConfirmados: conforto, confortoMexido: true } : {}),", "...camposDaIa({ geradoPorIa: descricaoGeradaPorIa, titulo: title, descricao: description, original: textoIaOriginal ?? undefined }),"],
+  );
+  for (const f of ["src/components/anuncio/chegada-e-pedido-campos.tsx", "src/lib/anuncio/termo-ia.ts", "src/lib/anuncio/regras-casa-form.ts"]) {
+    assert.doesNotMatch(ler(f), /tagHomeOffice|tHome|tag_home_office|homeOffice/i, `${f}: o ajudante do payload não toca na etiqueta`);
+  }
+  // Quem escreve a qualificação guardada: só a página da qualificação (e as duas leituras do assistente).
+  const guardada: string[] = [];
+  for (const pasta of ["src"]) {
+    for (const rel of readdirSync(RAIZ + pasta, { recursive: true }) as string[]) {
+      const f = `${pasta}/${rel}`;
+      if (!/\.tsx?$/.test(f) || /\.test\.|render-harness/.test(f)) continue;
+      for (const l of ler(f).split("\n")) if (/vivanomads-qualification/.test(l)) guardada.push(`${f}: ${l.trim()}`);
+    }
+  }
+  assert.deepEqual(guardada.sort(), [
+    'src/app/(dashboard)/dashboard/imoveis/novo/page.tsx: const raw = sessionStorage.getItem("vivanomads-qualification");',
+    'src/app/(dashboard)/dashboard/imoveis/novo/page.tsx: const raw = sessionStorage.getItem("vivanomads-qualification");',
+    'src/app/(dashboard)/qualificar/qualificar-client.tsx: "vivanomads-qualification",',
+  ]);
+});
+
 // ── 4. A internet: o número declarado resolve; a medição é prova opcional ───────────────────────────────────────────
 test("4: sem velocidade declarada, a lista do que falta mostra a internet; com ela, não", () => {
   const novo = { ...BASE, internetOk: false };
