@@ -1,7 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { abrirGrupoDisponibilidade, escolherPartida, noPasso } from "../fixtures/cadastro";
 import { abrirPasso, emDiasBR, isoParaBR, prepararRascunho } from "../fixtures/rascunho-cadastro";
 
 /*
@@ -33,7 +33,9 @@ test.describe("T425 — E137: janela menor que a duração mínima e bloqueio re
   test("1. janela de 10 dias com mínimo de 30: recusada com mensagem, o Continuar não avança", async ({ browser }) => {
     // E137 (corrigido na Pista A): a janela é conferida contra a duração mínima, no passo e no Continuar.
     const page = await abrirPasso(browser, { email: dono.email, senha }, ids.rascunho!, "disponibilidade");
-    await page.getByTestId("disponivel-de").fill(isoParaBR(emDiasBR(10)));
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida no calendário em linha; o "até" e o calendário de bloqueios em grupos fechados.
+    await escolherPartida(page, emDiasBR(10));
+    await abrirGrupoDisponibilidade(page, "ate");
     await page.getByTestId("disponivel-ate").fill(isoParaBR(emDiasBR(20)));
     await page.getByTestId("cadastro-continuar").click();
     await page.waitForTimeout(500);
@@ -48,6 +50,7 @@ test.describe("T425 — E137: janela menor que a duração mínima e bloqueio re
     // do dia (Desbloquear) e o "Bloquear período" continua travado.
     const page = await abrirPasso(browser, { email: dono.email, senha }, ids.rascunho!, "disponibilidade");
     const etapa = page.getByTestId("etapa-disponibilidade");
+    await abrirGrupoDisponibilidade(page, "calendario"); // MUDANÇA DECLARADA (E1328, Passo 9): o calendário num grupo fechado.
     await expect(etapa.getByTestId("calendario-dono-grade")).toBeVisible({ timeout: 30_000 });
     const bloquear = etapa.getByRole("button", { name: "Bloquear período" });
     // O clique antes da hidratação da grade não marca o dia (run 40190996396): marca de novo até o botão destravar.

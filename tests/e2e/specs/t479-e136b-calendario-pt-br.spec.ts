@@ -21,13 +21,20 @@ const INGLES = /\b(January|February|March|April|May|June|July|August|September|O
 /** Abre o calendário do campo e confere tudo em pt-BR. Devolve o pop-up. */
 async function conferePopup(p: Page, campo: string): Promise<Locator> {
   await p.getByTestId(`${campo}-calendario`).click();
-  const pop = p.getByTestId(`${campo}-calendario-popup`);
+  return confereCalendario(p, `${campo}-calendario-popup`);
+}
+
+/** Confere em pt-BR o calendário com este testid (o pop-up de um campo, ou o calendário em linha do Passo 9). */
+async function confereCalendario(p: Page, testid: string): Promise<Locator> {
+  const campo = testid.replace(/-calendario-popup$/, "");
+  const pre = testid.endsWith("-calendario-popup") ? `${campo}-calendario-popup` : testid;
+  const pop = p.getByTestId(testid);
   await expect(pop).toBeVisible();
   await expect(pop).toHaveAttribute("aria-label", /^Calendário/);
-  await expect(pop.getByTestId(`${campo}-calendario-popup-titulo`)).toHaveText(MESES);
-  await expect(pop.getByTestId(`${campo}-calendario-popup-dia-semana`)).toHaveText(["D", "S", "T", "Q", "Q", "S", "S"]);
-  await expect(pop.getByTestId(`${campo}-calendario-popup-limpar`)).toHaveText("Limpar");
-  await expect(pop.getByTestId(`${campo}-calendario-popup-hoje`)).toHaveText("Hoje");
+  await expect(pop.getByTestId(`${pre}-titulo`)).toHaveText(MESES);
+  await expect(pop.getByTestId(`${pre}-dia-semana`)).toHaveText(["D", "S", "T", "Q", "Q", "S", "S"]);
+  await expect(pop.getByTestId(`${pre}-limpar`)).toHaveText("Limpar");
+  await expect(pop.getByTestId(`${pre}-hoje`)).toHaveText("Hoje");
   await expect(pop.getByRole("button", { name: "Mês anterior" })).toBeVisible();
   await expect(pop.getByRole("button", { name: "Próximo mês" })).toBeVisible();
   // Rótulo de cada dia para o leitor de tela: "domingo, 1 de novembro de 2026".
@@ -55,16 +62,18 @@ test.describe("T479 — E136: o calendário das datas é do site e sempre em pt-
       await p.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=disponibilidade`, { waitUntil: "domcontentloaded" });
       await noPasso(p, "disponibilidade", 30_000);
 
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 9 do protótipo aprovado): "Disponível a partir de" é o calendário em
+      // linha de "Escolher a data" (o mesmo CalendarioBR, sem pop-up); o "até" fica no grupo fechado "Disponível até".
       // "Disponível a partir de": próximo mês, dia 10.
-      let pop = await conferePopup(p, "disponivel-de");
+      await p.getByTestId("v2-escolher-data").click();
+      let pop = await confereCalendario(p, "v2-calendario");
       await p.screenshot({ path: `${SAIDA}/t479-passo9-de-1280.png` });
       await pop.getByRole("button", { name: "Próximo mês" }).click();
-      const titulo = (await pop.getByTestId("disponivel-de-calendario-popup-titulo").innerText()).toLowerCase();
+      const titulo = (await pop.getByTestId("v2-calendario-titulo").innerText()).toLowerCase();
       await pop.locator("[data-dia$='-10']").click();
-      await expect(pop).toHaveCount(0);
-      const valorDe = await p.getByTestId("disponivel-de").inputValue();
-      expect(valorDe).toMatch(/^10\/\d{2}\/\d{4}$/);
+      await expect(pop.locator("[data-dia$='-10']").locator("xpath=..")).toHaveAttribute("aria-selected", "true");
       expect(titulo).toMatch(MESES);
+      await p.getByTestId("v2-grupo-ate").locator(":scope > summary").click();
 
       // "Disponível até": abre no mês certo, os dias antes do início ficam bloqueados; Escape fecha; Limpar esvazia.
       pop = await conferePopup(p, "disponivel-ate");
@@ -82,13 +91,12 @@ test.describe("T479 — E136: o calendário das datas é do site e sempre em pt-
       await pop.getByTestId("disponivel-ate-calendario-popup-limpar").click();
       await expect(p.getByTestId("disponivel-ate")).toHaveValue("");
 
-      // "Hoje" no início: hoje em dd/mm/aaaa. Clique fora fecha.
-      pop = await conferePopup(p, "disponivel-de");
-      await pop.getByTestId("disponivel-de-calendario-popup-hoje").click();
-      await expect(p.getByTestId("disponivel-de")).toHaveValue(/^\d{2}\/\d{2}\/\d{4}$/);
-      await conferePopup(p, "disponivel-de");
-      await p.getByTestId("passo-titulo").click();
-      await expect(p.getByTestId("disponivel-de-calendario-popup")).toHaveCount(0);
+      // "Hoje" no início (o calendário em linha): o dia de hoje fica escolhido; o calendário segue à vista.
+      pop = await confereCalendario(p, "v2-calendario");
+      await pop.getByRole("button", { name: "Mês anterior" }).click(); // de volta ao mês de hoje (andou um à frente)
+      await pop.getByTestId("v2-calendario-hoje").click();
+      await expect(pop.locator('[aria-current="date"]').locator("xpath=..")).toHaveAttribute("aria-selected", "true");
+      await expect(pop).toBeVisible();
       await ctx.close();
     } finally {
       await apagarContas([ids.dono]);

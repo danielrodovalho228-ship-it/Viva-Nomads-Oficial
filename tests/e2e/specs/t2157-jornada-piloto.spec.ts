@@ -5,7 +5,8 @@ import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { preencherPeriodoDaProposta } from "../fixtures/periodo-proposta";
 import { NO_LABORATORIO, aceitarTermoIaSePreciso, adm, apagarContas, criarConta, entrar, liberarLimiteChamados, liberarLimiteCodigo, novaSenha, novoSufixo, pdf, pdfQueAbre, pngDeTeste } from "../fixtures/laboratorio";
-import { abrirCadastroNovo, abrirSecoesPasso10, confirmarPadraoMinimo, continuarAte, doTipoAoEndereco, naParteComodidades, noPasso, preencherFichaDentro, preencherObrigatoriosDaParte2 } from "../fixtures/cadastro";
+import { abrirCadastroNovo, abrirSecoesPasso10, confirmarPadraoMinimo, continuarAte, doTipoAoEndereco, escolherPartida, naParteComodidades, noPasso, preencherFichaDentro, preencherObrigatoriosDaParte2 } from "../fixtures/cadastro";
+import { emDiasBR } from "../fixtures/rascunho-cadastro";
 import { ROTULO_ETAPA } from "../../../src/lib/contrato-etapas";
 import { addDiasISO } from "../../../src/lib/contrato-blocos";
 import { hojeBR } from "../../../src/lib/utils";
@@ -254,8 +255,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
 
     // Passo 9: Disponibilidade — entrada a partir de amanhã.
     await noPasso(p, "disponibilidade");
-    const amanha = new Date(Date.now() + 86_400_000);
-    await p.getByTestId("disponivel-de").pressSequentially(`${String(amanha.getDate()).padStart(2, "0")}${String(amanha.getMonth() + 1).padStart(2, "0")}${amanha.getFullYear()}`);
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida no calendário em linha; o "até" e o calendário de bloqueios em grupos fechados.
+    await escolherPartida(p, emDiasBR(1));
     await continuar.click();
 
     // Passo 10: identidade e documento. O documento de teste "editado" a conferência automática manda para a fila do admin.

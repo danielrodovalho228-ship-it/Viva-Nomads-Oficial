@@ -2,6 +2,7 @@
 import { test, expect, devices, type Page } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
+import { abrirGrupoDisponibilidade } from "../fixtures/cadastro";
 
 /*
   T544 — E136, o POP-UP do seletor de datas (guarda permanente da Pista C): as t424/t476/t484 conferem os TEXTOS do
@@ -50,13 +51,16 @@ test.describe("T544 — E136: o pop-up do calendário em pt-BR com o navegador e
       void _t;
       const ctx = w === 390 ? { ...iphone, locale: "en-US" } : { locale: "en-US" };
       const page = await abrirPasso(browser, { email: dono.email, senha }, w === 390 ? ids.r390 : ids.r1280, "disponibilidade", w, ctx);
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): o calendário em pop-up é o do "Disponível até" (grupo fechado); a
+      // partida é o calendário em linha, sempre pt-BR.
+      await abrirGrupoDisponibilidade(page, "ate");
       const antes = await calendariosNaPagina(page);
-      if (w === 1280) await page.getByTestId("disponivel-de-calendario").click();
-      else await page.getByTestId("disponivel-de").tap();
+      if (w === 1280) await page.getByTestId("disponivel-ate-calendario").click();
+      else await page.getByTestId("disponivel-ate").tap();
       await page.waitForTimeout(800);
       const novos = (await calendariosNaPagina(page)).filter((t) => !antes.includes(t));
       await page.screenshot({ path: `tests/laboratorio/saida/t544-popup-${w}.png` });
-      const tipo = await page.getByTestId("disponivel-de").getAttribute("type");
+      const tipo = await page.getByTestId("disponivel-ate").getAttribute("type");
       console.log(`t544 ${w}: campo type=${tipo}; calendários novos na página: ${JSON.stringify(novos)}`);
       expect(novos.length, `nenhum calendário pt-BR abriu na página (o campo é type=${tipo}: o seletor nativo do navegador, no idioma do aparelho)`).toBeGreaterThan(0);
       const texto = novos.join(" ");

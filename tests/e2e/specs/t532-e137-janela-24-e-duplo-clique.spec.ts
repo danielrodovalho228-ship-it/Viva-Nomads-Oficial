@@ -1,7 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { abrirGrupoDisponibilidade, escolherPartida, noPasso } from "../fixtures/cadastro";
 import { abrirPasso, emDiasBR, isoParaBR, prepararRascunho } from "../fixtures/rascunho-cadastro";
 import { diasLivres, marcarPeriodo } from "../fixtures/calendario-dono";
 
@@ -32,7 +32,9 @@ test.describe("T532 — E137: 24 dias no computador e bloqueio com clique duplo"
 
   test("1. a 1280 px: 24 dias contra o mínimo de 30 é barrado com aviso", async ({ browser }) => {
     const page = await abrirPasso(browser, { email: dono.email, senha }, ids.rascunho!, "disponibilidade", 1280);
-    await page.getByTestId("disponivel-de").fill(isoParaBR(emDiasBR(2)));
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida no calendário em linha; o "até" e o calendário de bloqueios em grupos fechados.
+    await escolherPartida(page, emDiasBR(2));
+    await abrirGrupoDisponibilidade(page, "ate");
     await page.getByTestId("disponivel-ate").fill(isoParaBR(emDiasBR(26)));
     await expect(page.getByTestId("janela-curta")).toContainText("são 24 dias — menos que a duração mínima de 30 dias", { timeout: 15_000 });
     await page.getByTestId("cadastro-continuar").click();
@@ -47,6 +49,7 @@ test.describe("T532 — E137: 24 dias no computador e bloqueio com clique duplo"
   test("2. a 1280 px: dois cliques seguidos no Bloquear período gravam UM bloqueio", async ({ browser }) => {
     const page = await abrirPasso(browser, { email: dono.email, senha }, ids.rascunho!, "disponibilidade", 1280);
     const etapa = page.getByTestId("etapa-disponibilidade");
+    await abrirGrupoDisponibilidade(page, "calendario"); // MUDANÇA DECLARADA (E1328, Passo 9): o calendário num grupo fechado.
     const [ini, fim] = (await diasLivres(etapa)).slice(5, 7);
     const bloquear = await marcarPeriodo(etapa, ini, fim);
     // Os dois cliques no mesmo tique, antes de a tela travar o botão (o duplo toque de quem tem pressa).
