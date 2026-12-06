@@ -649,7 +649,7 @@ function SearchMapLeaflet({ properties, activeId, onHover, selectedId = null, on
         onHoverRef.current(null);
         previaRef.current.sair();
       });
-      marker.on("click", () => onSelectRef.current?.(p.id));
+      marker.on("click", () => onSelectRef.current?.(null));
       markersRef.current.set(p.id, { marker, el });
     });
     enquadrarMapa(map, list, focusRef.current);
