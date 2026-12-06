@@ -152,7 +152,7 @@ export function SearchClient({
   // E82-A: a pílula "Mapa" alterna lista e mapa — no computador mostra/esconde a coluna do mapa; no celular troca a
   // lista pelo mapa.
   const [verMapa, setVerMapa] = useState(true);
-  const [mapaNoCelular, setMapaNoCelular] = useState(false);
+  const [mapaNoCelular, setMapaNoCelular] = useState(true);
   // E82-A: "Descrever o que procuro" abre a descrição numa folha (fora da página).
   const [descreverAberto, setDescreverAberto] = useState(false);
   useEffect(() => {
