@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { register } from "node:module";
 import { test } from "node:test";
-import { createElement as h } from "react";
+import { createElement as h, type JSX } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 
 register("./render-harness/loader.mjs", import.meta.url);
@@ -99,7 +99,7 @@ type Chamada = [string, string];
 function fiacao(extra: Record<string, unknown> = {}) {
   const chamadas: Chamada[] = [];
   const set = (nome: string) => (v: string) => chamadas.push([nome, v]);
-  const el = (EtapaDetalhes as unknown as (p: Record<string, unknown>) => { props: Record<string, any> })({
+  const el = (EtapaDetalhes as unknown as (p: Record<string, unknown>) => JSX.Element)({
     bedrooms: "", setBedrooms: set("quartos"), bathrooms: "", setBathrooms: set("banheiros"), areaM2: "", setAreaM2: set("area"),
     maxGuests: "", setMaxGuests: set("pessoas"), parkingSpots: "", setParkingSpots: set("vagas"),
     sugerido: () => false, tirarSugestao: (c: string) => chamadas.push(["tirar", c]), erros: {}, ...extra,
