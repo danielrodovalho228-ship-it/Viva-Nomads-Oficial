@@ -48,7 +48,8 @@ export function BomSaber({ property }: { property: Property }) {
       <h2 id="bom-saber-title" className="font-title text-2xl font-semibold text-ink">
         Bom saber
       </h2>
-      <ul className="mt-4 divide-y divide-line rounded-xl border border-line bg-white">
+      {/* H15: lista aberta (as linhas separadas por um traço), sem a caixa à volta. */}
+      <ul className="mt-2 divide-y divide-line">
         {linhas.map((l) => {
           const Icone = ICONES[l.chave];
           return (
@@ -57,7 +58,7 @@ export function BomSaber({ property }: { property: Property }) {
                 type="button"
                 onClick={() => setAberta(l.chave)}
                 data-testid={`bom-saber-${l.chave}`}
-                className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left"
+                className="flex min-h-14 w-full items-center gap-3 py-3 text-left"
               >
                 <Icone className="h-5 w-5 shrink-0 text-forest" aria-hidden />
                 <span className="min-w-0 flex-1">

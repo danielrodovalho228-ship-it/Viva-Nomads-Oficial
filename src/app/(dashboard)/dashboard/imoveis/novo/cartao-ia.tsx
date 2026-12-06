@@ -33,7 +33,7 @@ export function CartaoIa(p: {
   if (p.enviando) {
     status = (
       <span className="flex items-center gap-2">
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Enviando {Math.min(p.enviando.feitas + 1, p.enviando.total)} de {p.enviando.total} fotos…
+        <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> Enviando {Math.min(p.enviando.feitas + 1, p.enviando.total)} de {p.enviando.total} fotos…
       </span>
     );
   } else if (p.totalFotos > 0 && !liberada) {
@@ -41,7 +41,7 @@ export function CartaoIa(p: {
   } else if (liberada && p.iaEstado === "analisando") {
     status = (
       <span className="flex items-center gap-2">
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Analisando {p.totalFotos} fotos…
+        <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> Analisando {p.totalFotos} fotos…
       </span>
     );
   } else if (liberada && p.iaEstado === "feita") {
@@ -60,7 +60,7 @@ export function CartaoIa(p: {
   } else if (liberada) {
     status = (
       <span className="flex items-center gap-2">
-        <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> Analisando {p.totalFotos} fotos…
+        <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden /> Analisando {p.totalFotos} fotos…
       </span>
     );
   }

@@ -21,7 +21,7 @@ export function NivelImovel({ dados, comodidades = [] }: { dados: NivelNaFicha |
   // E604: o extra que repete uma comodidade do anúncio não aparece aqui (fica nas comodidades).
   const extras = textoExtras(dados.extras, comodidades);
   return (
-    <section aria-labelledby="nivel-imovel-title" className="rounded-xl border border-line bg-white p-4" data-testid="nivel-imovel" data-nivel={dados.nivel}>
+    <section aria-labelledby="nivel-imovel-title" data-testid="nivel-imovel" data-nivel={dados.nivel}>
       <div className="flex items-start gap-3">
         <Award className="mt-1 h-5 w-5 shrink-0 text-forest" aria-hidden />
         <div className="min-w-0">
@@ -34,7 +34,7 @@ export function NivelImovel({ dados, comodidades = [] }: { dados: NivelNaFicha |
         </div>
       </div>
       {(diferenciais || ruido || extras) && (
-        <dl className="mt-3 divide-y divide-line border-t border-line text-sm">
+        <dl className="mt-3 ml-8 divide-y divide-line border-t border-line text-sm">
           {diferenciais && (
             <div className="flex flex-col gap-1 py-2 sm:flex-row sm:gap-3" data-testid="nivel-diferenciais">
               <dt className="shrink-0 text-muted sm:w-32">Acima do nível</dt>
@@ -58,7 +58,7 @@ export function NivelImovel({ dados, comodidades = [] }: { dados: NivelNaFicha |
       <button
         type="button"
         onClick={() => setAberto(true)}
-        className="mt-3 text-sm font-semibold text-forest underline underline-offset-2"
+        className="mt-3 ml-8 text-sm font-semibold text-forest underline underline-offset-2"
         data-testid="nivel-como-funciona"
       >
         Como funcionam os níveis

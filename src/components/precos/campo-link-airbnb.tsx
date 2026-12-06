@@ -111,7 +111,7 @@ export function CampoLinkAirbnb({ imovelId }: { imovelId: string }) {
           data-testid="link-airbnb"
         />
         <Button type="button" variant="secondary" disabled={pendente || !texto.trim()} onClick={() => salvar(texto)} data-testid="link-airbnb-salvar">
-          {pendente && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} {salvo?.airbnbId ? "Trocar o link" : "Salvar o link"}
+          {pendente && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />} {salvo?.airbnbId ? "Trocar o link" : "Salvar o link"}
         </Button>
       </div>
       {erro && (

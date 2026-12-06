@@ -66,3 +66,39 @@ test("H9: no servidor e no 1.º desenho a foto NÃO é renderizada (nenhum <img>
   assert.match(fonte, /\{computador && <BrandImage /);
   assert.match(fonte, /window\.matchMedia\(LARGURA_DA_FOTO\)/);
 });
+
+// Delta da mordida da Pista 3 (05/12): H4b — o texto com altura de 1 píxel e corte passava (a 390 o corte fica abaixo da
+// dobra); H5b — o link dos pedidos montado por concatenação passava pela procura no código da página.
+const LIMITA_ALTURA = /(?:^|\s)(?:[\w-]+:)*(?:h-(?:px|0\.5|1|1\.5|2|\[[^\]]*\])|max-h-[\w.[\]-]+|size-(?:px|\[[^\]]*\]|[0-3])|line-clamp-[\w[\]-]+|truncate|overflow-(?:hidden|clip|y-hidden|y-clip)|text-\[0[^\]]*\]|leading-(?:\[0[^\]]*\]|none)|clip-[\w[\]-]+|\[clip[^\]]*\]|\[clip-path[^\]]*\]|\[height:[^\]]*\]|\[max-height:[^\]]*\])(?=\s|$)/;
+
+test("H4b: nenhum elemento do cartão limita a altura ou corta o texto (classes exatas de cada um)", () => {
+  assert.equal(cartoes.length, 4);
+  cartoes.forEach((c, i) => {
+    const classes = [...c.matchAll(/class="([^"]*)"/g)].map((m) => m[1]);
+    const esperadas = [
+      "flex gap-4 rounded-xl border border-line bg-white p-6 sm:flex-col",
+      "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sage-100 text-forest",
+      "flex flex-1 flex-col",
+      "font-title text-lg font-semibold text-forest",
+      "mt-1 text-base text-muted",
+      ...(i === 0 ? ["alvo-toque mt-auto inline-flex items-center gap-1 pt-3 font-medium text-forest underline-offset-2 hover:underline"] : []),
+    ];
+    assert.deepEqual(classes, esperadas, `cartão ${i + 1}: as classes de cada elemento`);
+    for (const k of classes.filter((x) => !x.startsWith("grid h-10 w-10"))) assert.doesNotMatch(k, LIMITA_ALTURA, `cartão ${i + 1}: classe que limita a altura: ${k}`);
+    assert.doesNotMatch(c, /style="/, `cartão ${i + 1}: sem estilo em linha`);
+  });
+  for (const k of ["h-px overflow-hidden", "max-h-px", "h-[1px]", "line-clamp-1", "truncate", "text-[0px]", "md:h-px", "overflow-clip", "[height:1px]"]) assert.match(` ${k} `, LIMITA_ALTURA, k);
+});
+
+test("H5b: um só link para os pedidos no HTML (qualquer forma do endereço) e nenhum montado na página", () => {
+  const links = [...fileira.matchAll(/<a\b[^>]*href="([^"]*)"/g)].map((m) => m[1]);
+  assert.deepEqual(links, ["/dashboard/pedidos-cidade"], "a fileira só tem o link dos pedidos, uma vez");
+  const pedidos = cartoes.find((c) => c.includes('data-testid="proprietarios-pedidos-cidade"'))!;
+  assert.equal((pedidos.match(/<a\b/g) ?? []).length, 1);
+  // Na página: os pedaços de texto juntados por "+" ou por modelo `${…}` voltam a ser um só antes de procurar.
+  const pagina = fonteSemComentarios(readFileSync(new URL("../../app/(public)/para-proprietarios/page.tsx", import.meta.url), "utf8"));
+  const junta = (s: string) => s.replace(/["'`]\s*\+\s*["'`]/g, "").replace(/\$\{\s*["'`]([^"'`]*)["'`]\s*\}/g, "$1");
+  assert.doesNotMatch(junta(pagina), /pedidos-?cidade|pedidos["'`]?\s*[,)\]]\s*["'`]?-?cidade/i, "a página não monta outro link dos pedidos");
+  for (const m of ['"/dashboard/" + "pedidos-cidade"', '"/dashboard/pedidos" + "-cidade"', "`/dashboard/${\"pedidos-cidade\"}`", '["/dashboard", "pedidos-cidade"].join("/")'])
+    assert.match(junta(m), /pedidos-?cidade/, m);
+});

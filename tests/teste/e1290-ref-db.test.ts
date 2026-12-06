@@ -11,9 +11,9 @@
     R4  executado: a deriva de produção, com a variável na forma "db.", lê a config do projeto certo (um só GET, ao <ref>).
   Roda: node --test tests/teste/e1290-ref-db.test.ts
 */
-import test from "node:test";
+import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -58,6 +58,7 @@ test("H7 — executado: a semente e o leitor recusam o projeto de produção esc
 
 test("R4 — executado: a deriva de produção, com a variável na forma db., lê a config do projeto certo", () => {
   const d = mkdtempSync(join(tmpdir(), "e1290-"));
+  after(() => rmSync(d, { recursive: true, force: true })); // E1347: a pasta temporária sai no fim
   writeFileSync(join(d, "c.json"), JSON.stringify({ status: 200, corpo: { mailer_otp_length: 6 } }));
   writeFileSync(join(d, "p.jsonl"), "");
   const r = spawnSync(process.execPath, ["--import", "./tests/teste/fecho-4304-rede-falsa.mjs", "scripts/teste/deriva-codigo.mjs", "producao"], {

@@ -153,7 +153,7 @@ export function CategoriaProfissional() {
 
       <div className="mt-4 flex items-center gap-3">
         <Button variant="secondary" onClick={salvar} disabled={saving || loading || outroTemContato}>
-          {saving && <Loader2 className="h-4 w-4 animate-spin" />}
+          {saving && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
           {saving ? "Salvando…" : "Salvar profissão"}
         </Button>
         {ok && (
