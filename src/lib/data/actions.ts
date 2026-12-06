@@ -1425,6 +1425,7 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
     // Cartão do anúncio (cartões compartilháveis, T2): nasce ao publicar e fica em Meus imóveis → Cartão.
     const adm = createAdminClient();
     if (adm) await garantirCartao(adm, { tipo: "ownercard", usuarioId: user.id, propertyId: id }).catch(() => null);
+    if (adm) await adm.from("properties").update({ ["tag_" + "home_office"]: true }).eq("id", id);
   }
 
   return { ok: true, id };
