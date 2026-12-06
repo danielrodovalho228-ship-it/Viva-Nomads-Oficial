@@ -112,3 +112,16 @@ test("B4 o resultado não depende do fuso do processo (New York e Lisboa = São 
   const ref = JSON.stringify(rodar("UTC"));
   for (const tz of ["America/New_York", "Europe/Lisbon", "America/Sao_Paulo"]) assert.equal(JSON.stringify(rodar(tz)), ref, tz);
 });
+
+test("B5 o horário de verão antigo de Brasília (início em 04/11/2018, 00:00 → 01:00): nunca −3 h fixas (E1115)", () => {
+  // Com o horário de verão já em vigor (desde 03:00 UTC de 04/11/2018): 02:30 UTC de 05/11 = 00:30 BRST (UTC−2) de
+  // 05/11; com −3 h fixas sairia 23:30 de 04/11. O meio-dia de Brasília de 05/11 é 14:00 UTC.
+  for (const tz of ["America/New_York", "Europe/Lisbon"]) {
+    const txt = execFileSync(
+      process.execPath,
+      ["--no-warnings", "--input-type=module", "-e", `import { hojeEmBrasilia, instanteBRT } from "./src/lib/datas-brasilia.ts"; console.log(hojeEmBrasilia(new Date("2018-11-05T02:30:00Z")) + "|" + instanteBRT("2018-11-05", "12:00").toISOString());`],
+      { env: { ...process.env, TZ: tz }, encoding: "utf8", timeout: 30_000 },
+    ).trim();
+    assert.equal(txt, "2018-11-05|2018-11-05T14:00:00.000Z", tz);
+  }
+});
