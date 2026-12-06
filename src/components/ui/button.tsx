@@ -76,7 +76,14 @@ const sizes: Record<Size, string> = {
 };
 
 const base =
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-semibold leading-none tracking-tight transition-colors motion-safe:transition-[background-color,border-color,color,transform] duration-150 disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2 motion-safe:active:translate-y-px [&_svg]:shrink-0";
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-semibold leading-none tracking-tight disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2 motion-safe:active:translate-y-px [&_svg]:shrink-0";
+/**
+ * A transição de cor da base (E1341: só com o movimento permitido). À parte porque a junção de classes (twMerge) só tira
+ * a versão sem prefixo quando a variante ou quem chama pede "transition-none" — a com motion-safe: e a duração ficavam,
+ * e o chip do Prompt 40 ganhava 150 ms (t244, ORDEM-DUET-2037). Com a marca, a transição não entra.
+ */
+const TRANSICAO = "transition-colors motion-safe:transition-[background-color,border-color,color,transform] duration-150";
+const semTransicao = (...c: (string | undefined)[]) => c.some((x) => x && /(^|\s)transition-none(\s|$)/.test(x));
 
 interface CommonProps {
   variant?: Variant;
@@ -86,11 +93,12 @@ interface CommonProps {
 
 /** Classes do botão para elementos que não são <Button>/<ButtonLink> (ex.: <a> externo, <label>). */
 export function buttonClasses({ variant = "primary", size = "md", className }: CommonProps = {}) {
-  if (PILL.has(variant)) return cn(base, variants[variant], className);
+  const transicao = semTransicao(variants[variant], className) ? "" : TRANSICAO;
+  if (PILL.has(variant)) return cn(base, transicao, variants[variant], className);
   // Altura explícita de quem chama (ex.: "h-11" na barra fixa) vale em todas as larguras: tira o lg:h-14 do tamanho.
   const tamanho = className && /(^|\s)h-(\d|\[)/.test(className) ? sizes[size].replace(" lg:h-14", "") : sizes[size];
   // O tamanho vem antes da variante: terciário/destrutivo tiram a caixa (altura e recuo).
-  return cn(base, tamanho, variants[variant], className);
+  return cn(base, transicao, tamanho, variants[variant], className);
 }
 
 /**

@@ -8,6 +8,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { FAQ, buscarFaq, respostaPara } from "../atendimento/faq.ts";
 import { perguntasDoTema } from "./temas.ts";
+import { PALAVRA_CONFIRMACAO, PRAZOS } from "../conta/apagar-conta.ts";
 
 const artigo = FAQ.find((p) => p.id === "excluir-conta");
 
@@ -18,21 +19,27 @@ test("E907: o artigo existe, mora em 'Segurança e conta' e aponta para /excluir
   assert.deepEqual(artigo.links, [{ rotulo: "Excluir a conta", href: "/excluir-conta" }]);
 });
 
-test("E907: o texto traz os dois caminhos, o bloqueio com locação ativa e os prazos", () => {
+// Asserções alteradas (E1349 / ORDEM-DUET-1992): o fluxo antigo (link de confirmação por e-mail, sem entrar) saiu com a
+// 0385; /excluir-conta leva à página nova. O artigo descreve o fluxo novo e os fatos vêm das mesmas constantes da tela.
+test("E907: o texto traz o caminho na conta, a confirmação, o bloqueio com pendência e os prazos", () => {
   const r = respostaPara(artigo!, "visitante");
-  assert.match(r, /Conta › Privacidade › "Excluir minha conta"/);
-  assert.match(r, /sem entrar/i);
-  assert.match(r, /link de confirmação/);
-  assert.match(r, /locação ou contrato em vigor[^.]*bloqueada até o encerramento/);
+  assert.match(r, /Conta › Privacidade › "Apagar minha conta"/);
+  assert.match(r, new RegExp(`escreva ${PALAVRA_CONFIRMACAO} e o código novo`));
+  assert.match(r, /contrato, caução, pagamento, encerramento ou chamado em aberto[^.]*bloqueada até o encerramento/);
   assert.match(r, /na hora da confirmação/);
   assert.match(r, /em até 30 dias/);
-  assert.match(r, /prazo exigido por lei/);
+  assert.match(r, new RegExp(`prazo exigido por lei: ${PRAZOS.anosDepoisDoContrato} anos`));
+  assert.match(r, /CPF ou CNPJ ficam guardados/);
+  assert.doesNotMatch(r, /link de confirmação|sem entrar: na página/i);
 });
 
-test("E907: os fatos batem com a página /excluir-conta (mesma regra, sem promessa nova)", () => {
-  const pagina = readFileSync(new URL("../../app/(public)/excluir-conta/page.tsx", import.meta.url), "utf8");
-  for (const fato of ["bloqueada", "até o encerramento", "em até 30 dias", "prazo exigido por lei", "link de confirmação"]) {
-    assert.ok(pagina.includes(fato), `a página diz "${fato}"`);
+test("E907: os fatos batem com a página (a /excluir-conta leva ao painel; a página pública lê as mesmas listas e prazos)", () => {
+  const antiga = readFileSync(new URL("../../app/(public)/excluir-conta/page.tsx", import.meta.url), "utf8");
+  // ORDEM-DUET-1997 (decisão 2, asserção alterada): o destino é a página do painel, não a pública.
+  assert.match(antiga, /redirect\("\/dashboard\/conta\/apagar"\)/);
+  const pagina = readFileSync(new URL("../../app/(public)/privacidade/apagar-conta/page.tsx", import.meta.url), "utf8");
+  for (const fato of ["LISTAS.apaga", "LISTAS.guardado", "PRAZOS.anosDepoisDoContrato", "pelo prazo da lei"]) {
+    assert.ok(pagina.includes(fato), `a página usa "${fato}"`);
   }
 });
 

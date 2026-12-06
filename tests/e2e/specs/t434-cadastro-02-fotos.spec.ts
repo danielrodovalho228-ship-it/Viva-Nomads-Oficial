@@ -92,7 +92,7 @@ test.describe("T434 — Cadastro 02: Fotos (cadastro-imovel-02)", () => {
   for (const w of [390, 1280]) {
     test(`1. a ${w} px: a galeria do desenho`, async ({ browser }) => {
       const p = await abrir(w, browser);
-      await expect(p.getByTestId("passo-texto")).toHaveText("Passo 2 de 10");
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^2 de 10 · /);
       await expect(p.locator("h1")).toHaveCount(1);
       await expect(p.locator("h1")).toHaveText("Adicione as fotos do imóvel");
       const galeria = p.getByTestId("fotos-galeria");

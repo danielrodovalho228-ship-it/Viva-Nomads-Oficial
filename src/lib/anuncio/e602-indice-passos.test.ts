@@ -72,7 +72,8 @@ test("E602: passo visitado e sem pendência fica 'feito'", () => {
 
 test("E602: a tela usa o índice e não desabilita o Continuar pela contagem de fotos", () => {
   const tela = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
-  assert.match(tela, /<IndicePassos/);
+  // E1328 (etapa C), mudança declarada: o índice é a barra do topo da moldura nova (TopoPassos), com os mesmos estados.
+  assert.match(tela, /<TopoPassos\s+n=\{pos \+ 1\}\s+passos=\{indicePassos\(conferencia, step, etapaMax\)/);
   assert.match(tela, /fotosBloqueiamAvanco\(passoFotos\)/);
   assert.doesNotMatch(tela, /step === ETAPA\.fotos && !passoFotos\.podeContinuar/);
   // a publicação continua exigindo as fotos
@@ -81,14 +82,18 @@ test("E602: a tela usa o índice e não desabilita o Continuar pela contagem de 
 
 test("E602: a grade da página tem coluna minmax(0,1fr) também no celular (a faixa do índice não alarga a página)", () => {
   const tela = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
-  assert.match(tela, /"grid grid-cols-\[minmax\(0,1fr\)\] gap-8 lg:items-start"/);
+  // E1328 (etapa C), mudança declarada: no celular a página é uma coluna só (sem grade); a coluna do formulário tem
+  // min-w-0 e a barra do topo quebra em linhas, então nada alarga a página.
+  assert.match(tela, /"mx-auto max-w-\[68rem\] py-8", step !== ETAPA\.revisao && "lg:grid lg:grid-cols-\[minmax\(0,1fr\)_22rem\] lg:gap-12"/);
+  assert.match(tela, /<div className=\{cn\("min-w-0", step === ETAPA\.endereco/);
 });
 
 test("E602: o índice não tem faixa que rola de lado — os passos quebram em linhas (t468: a faixa alargava a página)", () => {
-  const comp = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/indice-passos.tsx", import.meta.url), "utf8");
-  assert.match(comp, /<ol className="flex flex-wrap gap-2">/);
+  // E1328 (etapa C), mudança declarada: a barra do topo da moldura nova (a mesma do protótipo aprovado).
+  const comp = readFileSync(new URL("../../components/cadastro-v2/topo-passos.tsx", import.meta.url), "utf8");
+  assert.match(comp, /<ol className="flex flex-wrap gap-1">/);
   assert.doesNotMatch(comp, /overflow-x-auto/);
   assert.doesNotMatch(comp, /shrink-0/);
-  // no celular, só o número na tela; o nome completo vai para o leitor de tela e para o title
-  assert.match(comp, /sr-only sm:not-sr-only/);
+  // em toda largura, só o número na tela; o nome vai para o leitor de tela e para o title
+  assert.match(comp, /<span className="sr-only">/);
 });

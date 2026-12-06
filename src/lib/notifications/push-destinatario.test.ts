@@ -21,7 +21,8 @@ test("o filtro do push é pela lista de DESTINATÁRIOS (quem recebe), para todo 
 
 test("push de equipe: vai aos admins pela marca deles; a preferência que vale é a do admin", () => {
   const equipe = ler("src/lib/notifications/push-admins.ts");
-  assert.match(equipe, /const ids = \(await adminsPorAviso\("ceo"\)\)\.map\(\(a\) => a\.id\);\s*const r = await sendPushParaUsuarios\(ids, c\);/);
+  // ASSERÇÃO ALTERADA (E1353): o envio da equipe ganha o canal (\{ ...c, canal: CANAL_DA_CATEGORIA.outros \}); os destinatários não mudam.
+  assert.match(equipe, /const ids = \(await adminsPorAviso\("ceo"\)\)\.map\(\(a\) => a\.id\);\s*const r = await sendPushParaUsuarios\(ids, \{ \.\.\.c, canal: CANAL_DA_CATEGORIA\.outros \}\);/);
 });
 
 test("decisão e segurança não furam o push desligado (a isenção é só das categorias)", () => {

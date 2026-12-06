@@ -51,12 +51,12 @@ test.describe("T565 — E194: a Qualificação na moldura do assistente", () => 
       await p.screenshot({ path: `${SAIDA}/t565-resultado-${largura}.png` });
       const fimQualificacao = Number(await barra(p).getAttribute("aria-valuenow"));
       await p.getByTestId("qualificacao-comecar").click();
-      await expect(p.getByTestId("passo-texto")).toHaveText("Passo 1 de 10", { timeout: 30_000 });
-      // E498: no Passo 1 a barra passa a ser o "N% pronto" da prontidão (a fonte única do Início e da lista).
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^1 de 10 · /, { timeout: 30_000 });
+      // E1328 (etapa C), mudança declarada: no Passo 1 a barra é a da moldura nova, o passo (1 de 10), e o selo
+      // "Anunciar imóvel" fica só na Qualificação (as capturas aprovadas abrem no título).
       void fimQualificacao;
-      const pronto = parseInt((await p.getByTestId("passo-detalhe").textContent()) ?? "", 10);
-      await expect(barra(p)).toHaveAttribute("aria-valuenow", String(pronto));
-      await expect(p.getByTestId("cadastro-modo")).toHaveText(/Anunciar imóvel/);
+      await expect(barra(p)).toHaveAttribute("aria-valuenow", "1");
+      await expect(p.getByTestId("cadastro-modo")).toHaveCount(0);
       await p.screenshot({ path: `${SAIDA}/t565-passo1-${largura}.png` });
       await p.context().close();
     });

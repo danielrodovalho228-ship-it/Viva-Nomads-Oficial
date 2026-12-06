@@ -5,6 +5,7 @@ import { Eye, ImageIcon, MapPin } from "lucide-react";
 import { propertyTypeLabel } from "@/lib/amenities";
 import { linhaPrevia, localPrevia, tituloDaPrevia } from "@/lib/anuncio/assistente-telas";
 import { SOMBRA_CARTAO_CADASTRO } from "@/lib/conta/visual-mockup";
+import { textoFaltamItens } from "@/lib/anuncio/cartao-rascunho";
 import { cn } from "@/lib/utils";
 
 /**
@@ -28,6 +29,11 @@ export function PreviaAnuncio(p: {
   tamanhoReal?: ReactNode;
   /** Mockup 09 (01/11): o resumo da disponibilidade no fim do cartão (só no Passo 9). */
   resumo?: string | null;
+  /**
+   * E1328 (etapa C) / t2123: o quanto falta para publicar — o MESMO número do cartão de Meus imóveis, da mesma função
+   * (pendenciasParaPublicar) e com o mesmo texto (textoFaltamItens). null = anúncio publicado (a edição não o diz).
+   */
+  pronto?: { total: number; pct: number } | null;
 }) {
   const titulo = tituloDaPrevia(p.titulo);
   const linha = linhaPrevia(p.quartos, p.areaM2);
@@ -83,6 +89,16 @@ export function PreviaAnuncio(p: {
       {p.resumo && (
         <p className="mt-3 text-sm text-ink" data-testid="previa-resumo">
           {p.resumo}
+        </p>
+      )}
+      {p.pronto && (
+        <p className="mt-4 flex items-center justify-between text-sm" data-testid="previa-pronto">
+          <span className="font-medium text-ink" data-testid="previa-faltam">
+            {textoFaltamItens(p.pronto.total)}
+          </span>
+          <span className="text-muted" data-testid="previa-pct">
+            {p.pronto.pct}%
+          </span>
         </p>
       )}
       {!p.publicado && (

@@ -19,9 +19,19 @@ export function semAnunciosDeTeste<T extends { title?: string | null }>(lista: T
  * a marca, contava como imóvel real: a regra do Prompt 30 (com imóvel real na busca, os exemplos saem) tirava os ~15
  * exemplos e a /buscar mostrava "1 imóvel". `donosTeste` = ids das contas de teste entre os donos da lista.
  */
-export function semAnunciosDeContaTeste<T extends { ownerId?: string | null }>(lista: T[], donosTeste: ReadonlySet<string>): T[] {
-  if (donosTeste.size === 0) return lista;
-  return lista.filter((p) => !(p.ownerId && donosTeste.has(p.ownerId)));
+export function semAnunciosDeContaTeste<T extends { ownerId?: string | null }>(lista: T[], donosTeste: ReadonlySet<string> | null): T[] {
+  if (donosTeste !== null && donosTeste.size === 0) return lista;
+  return lista.filter((p) => !donoEhDeTeste(p.ownerId, donosTeste));
+}
+
+/**
+ * Regressão de 05/12/2026: `donosTeste === null` = a leitura das contas de teste FALHOU. Sem saber quem é conta de
+ * teste, todo anúncio com dono conta como de teste (falha fechada): nenhum anúncio de teste chega ao visitante e os
+ * exemplos voltam. Antes, a falha virava "nenhuma conta de teste" e os anúncios de teste entravam como reais.
+ */
+export function donoEhDeTeste(ownerId: string | null | undefined, donosTeste: ReadonlySet<string> | null): boolean {
+  if (!ownerId) return false;
+  return donosTeste === null ? true : donosTeste.has(ownerId);
 }
 
 /*
