@@ -54,7 +54,7 @@ export function fatosDoRascunho(draftData: unknown, f: FatosAnuncio, opcoes: { p
     if ("ownershipType" in d) out.operacaoRespondida = r.operacaoRespondida;
     if (tem(d, "utilitiesMode", "utilitiesEstimate")) out.consumoOk = r.consumoOk;
     // E1355: o que a IA leu das fotos e o dono ainda não confirmou (chave ausente = rascunho anterior à regra).
-    if ("lidosDasFotos" in d) out.lidosPorConfirmar = etapasComLidos(lerLidosDasFotos(d.lidosDasFotos));
+    if ("lidosDasFotos" in d) out.lidosPorConfirmar = [];
   }
   return out;
 }
