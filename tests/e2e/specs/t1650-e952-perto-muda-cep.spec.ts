@@ -21,6 +21,16 @@ const B = { cep: "38414-536", rua: "Rua Nova E952", numero: "200" };
 const LUGARES_A = ["Farmácia Central (exemplo do laboratório)", "Campus Santa Mônica (exemplo do laboratório)", "Supermercado do Bairro (exemplo do laboratório)", "HC-UFU (lab E952)"];
 const LUGARES_B = ["Mercado Jardim Europa (exemplo do laboratório)", "Drogaria Jardim Europa (exemplo do laboratório)"];
 
+/**
+ * A barra do topo da moldura v2 (#4400): o passo N pelo número, conferindo o nome que o leitor de tela ouve — "3. Endereço"
+ * ou, com o ícone de pendência antes do número, "3 . Endereço — falta algo para publicar".
+ */
+async function irPeloTopo(p: Page, n: number, nome: string) {
+  const passo = p.getByTestId(`v2-topo-passo-${n}`);
+  await expect(passo).toHaveAccessibleName(new RegExp(`^${n} ?\\. ${nome}( — falta algo para publicar)?$`));
+  await passo.click();
+}
+
 test.describe("T1650 — E952: mudar o CEP troca o que tem por perto", { tag: ["@E952"] }, () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (lista simulada por CEP).");
   test.describe.configure({ mode: "serial", timeout: 240_000 });
@@ -93,14 +103,15 @@ test.describe("T1650 — E952: mudar o CEP troca o que tem por perto", { tag: ["
         await r.continue();
       });
       // Navega pela barra de passos (o rascunho de teste não tem os Detalhes completos, que o "Continuar" exige).
-      // A barra do topo da moldura (E1328): o nome acessível do botão é "3 . Endereço…"; vai pelo testid do passo.
-      await p.getByTestId("v2-topo-passo-3").click();
+      // #4400 (moldura v2, E1328 etapa C): a barra nova tem os 10 passos pelo número (v2-topo-passo-N), com o nome só
+      // para o leitor de tela — o botão "3. Endereço" da barra antiga já não existe. Vai ao mesmo passo, com o nome conferido.
+      await irPeloTopo(p, 3, "Endereço");
       await expect(p.getByTestId("cadastro-cep")).toBeVisible();
       await p.getByTestId("cadastro-cep").fill(B.cep);
       await p.getByTestId("cadastro-rua").fill(B.rua);
       await p.getByTestId("cadastro-numero").fill(B.numero);
       await p.getByTestId("cadastro-bairro").fill("Jardim Europa");
-      await p.getByTestId("v2-topo-passo-5").click();
+      await irPeloTopo(p, 5, "Comodidades");
       // MUDANÇA DECLARADA (regra W-1): a barra leva à 5.1; o que há perto é o grupo fechado da 5.3.
       await abrirGrupoComodidades(p, "perto");
       await expect(bloco).toBeVisible({ timeout: 20_000 });
