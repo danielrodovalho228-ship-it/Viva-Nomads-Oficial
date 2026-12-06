@@ -74,8 +74,11 @@ test("K6 os selos só existem sobre a foto: um único <SelosFoto, dentro da mold
   assert.ok(MOLDURA.includes("<SelosFoto"), "os selos estão dentro do {temFoto && (…)}");
   assert.equal((MEUS.match(/<SelosFoto\b/g) ?? []).length, 1, "nenhum outro <SelosFoto na tela");
   // E a moldura fecha depois dos selos (os selos não ficam fora do bloco condicional).
-  const fecho = MOLDURA.lastIndexOf(")}");
-  assert.ok(fecho > MOLDURA.indexOf("<SelosFoto"), "o bloco condicional fecha depois dos selos");
+  // (os props dos selos acabam em "})}" — por isso o fecho conta-se a partir do fim do <SelosFoto … />.)
+  const i = MOLDURA.indexOf("<SelosFoto");
+  const fimSelos = MOLDURA.indexOf("/>", i) + 2;
+  assert.ok(i > 0 && fimSelos > i, "achei o <SelosFoto … />");
+  assert.match(MOLDURA.slice(fimSelos), /^\s*<\/div>\s*\)\}\s*$/, "depois dos selos só fecham a moldura e o bloco condicional");
 });
 
 test("K7b a linha 'Sem fotos ainda' aparece em todos os tamanhos: nada que a esconda (nela, no convite, nem no corpo)", () => {
