@@ -210,7 +210,8 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await page.getByTestId("cadastro-banheiros").fill("1");
       await page.getByTestId("cadastro-capacidade").fill("4");
       await page.getByTestId("cadastro-area").fill("52");
-      await camposDentroDoCartao(page, "etapa-espaco");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 4): o bloco do passo é a grelha do desenho aprovado (v2-detalhes).
+      await camposDentroDoCartao(page, "v2-detalhes");
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t186-4-detalhes-${largura}.png`, fullPage: true });
       await continuar.click();

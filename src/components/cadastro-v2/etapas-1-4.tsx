@@ -1,13 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { cn } from "@/lib/utils";
 import { TIPOS_ENSAIO, type Estado } from "@/lib/prototipos/cadastro/fixtures";
-import { COMODIDADES, DETALHES, ESTADO_IDENTIDADE, FOTOS, TIPO } from "@/lib/prototipos/cadastro/textos";
-import { CampoTexto, Contador } from "./campos";
+import { COMODIDADES, ESTADO_IDENTIDADE, FOTOS, TIPO } from "@/lib/prototipos/cadastro/textos";
 import { FotosVista } from "./etapa-fotos";
 import { TipoVista } from "./etapa-tipo";
 import { EnderecoVista } from "./etapa-endereco";
+import { DetalhesVista } from "./etapa-detalhes";
 import { GruposFechados } from "./etapa-comodidades";
 import { useRascunhoVivo } from "./rascunho-vivo";
 
@@ -75,16 +74,14 @@ export function EtapaEndereco({ erro }: Props) {
 /** Passo 4 — Detalhes: os contadores numa grelha compacta, todos à vista. */
 export function EtapaDetalhes({ erro }: Props) {
   const { r, mudar } = useRascunhoVivo();
+  const chave = { quartos: "quartos", banheiros: "banheiros", pessoas: "pessoas", vagas: "vagas" } as const;
   return (
-    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      <Contador id="quartos" rotulo={DETALHES.quartos} valor={r.quartos} aoMudar={(n) => mudar({ quartos: n })} />
-      <Contador id="banheiros" rotulo={DETALHES.banheiros} valor={r.banheiros} aoMudar={(n) => mudar({ banheiros: n })} />
-      <div className={cn("col-span-2 rounded-lg border bg-white p-3 sm:col-span-1", erro ? "border-red-700" : "border-line")} data-testid="v2-contador-area">
-        <CampoTexto id="area" rotulo={DETALHES.area} valor={erro ? "0" : r.areaM2 ? String(r.areaM2) : ""} inputMode="numeric" erro={erro} />
-      </div>
-      <Contador id="pessoas" rotulo={DETALHES.pessoas} valor={r.pessoas} aoMudar={(n) => mudar({ pessoas: n })} />
-      <Contador id="vagas" rotulo={DETALHES.vagas} valor={r.vagas} aoMudar={(n) => mudar({ vagas: n })} />
-    </div>
+    <DetalhesVista
+      valores={{ quartos: r.quartos, banheiros: r.banheiros, pessoas: r.pessoas, vagas: r.vagas }}
+      aoMudar={(c, n) => mudar({ [chave[c]]: n })}
+      area={erro ? "0" : r.areaM2 ? String(r.areaM2) : ""}
+      erros={{ area: erro }}
+    />
   );
 }
 

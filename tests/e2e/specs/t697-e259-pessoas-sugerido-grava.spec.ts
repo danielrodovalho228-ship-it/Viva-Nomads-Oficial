@@ -9,6 +9,10 @@ import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
       "Sugerido · confira", e o autosave grava o 6 no rascunho (draft_data.maxGuests). 390 e 1280.
    2. Rascunho com 3 quartos e "Pessoas" = 5 já respondido: chega 5, sem a marca de sugestão, e o rascunho segue 5.
    3. Mexer no número tira a marca: com a sugestão na tela, o dono troca para 3 e a marca some; o rascunho grava 3.
+  MUDANÇA DECLARADA (E1328, etapa D — Passo 4, regra W-3: nada nasce decidido): chegar ao Passo 4 já não põe a sugestão
+  no "Pessoas". Os casos 1 e 3 passam a provar o contrário com a mesma força: com 3 quartos e "Pessoas" vazio, o passo
+  abre com o campo vazio (o "0" do desenho), sem a marca, e o rascunho NÃO ganha um número que o dono não escolheu; o
+  número que o dono escreve é o que grava. O caso 2 fica igual (o respondido é respeitado).
 */
 const SAIDA = "tests/laboratorio/saida";
 const senha = novaSenha();
@@ -24,7 +28,7 @@ async function maxGuestsDoRascunho(id: string): Promise<string | undefined> {
   return v === undefined || v === null ? undefined : String(v);
 }
 
-test.describe("T697 — E259 (6): Pessoas sugerido pela conta dos quartos, grava no rascunho e respeita o que o dono pôs", () => {
+test.describe("T697 — E259 (6) e W-3: Pessoas não nasce decidido, grava o que o dono escreve e respeita o que ele pôs", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
 
@@ -41,14 +45,18 @@ test.describe("T697 — E259 (6): Pessoas sugerido pela conta dos quartos, grava
   });
 
   for (const w of [1280, 390] as const) {
-    test(`1. ${w} px — 3 quartos e Pessoas vazio: chega 6, marcado sugerido, e o rascunho grava 6`, async ({ browser }) => {
+    test(`1. ${w} px — 3 quartos e Pessoas vazio: chega vazio (mostra 0), sem a marca, e o rascunho não ganha número`, async ({ browser }) => {
       const p = await abrirPasso(browser, { email: dono.email, senha }, ids[`vazio${w}`], "endereco", w);
       await p.getByTestId("cadastro-continuar").click();
       const campo = p.getByTestId("cadastro-capacidade");
-      await expect(campo).toHaveValue("6", { timeout: 20_000 });
-      await expect(p.getByTestId("linha-cadastro-capacidade").getByTestId("marca-sugerido")).toBeVisible();
-      await expect.poll(() => maxGuestsDoRascunho(ids[`vazio${w}`]), { timeout: 30_000 }).toBe("6");
-      await p.getByTestId("linha-cadastro-capacidade").scrollIntoViewIfNeeded();
+      await expect(p.getByTestId("passo-titulo")).toHaveText("Como é o imóvel?", { timeout: 20_000 });
+      await expect(campo).toHaveValue("");
+      await expect(campo).toHaveAttribute("placeholder", "0");
+      await expect(p.getByTestId("v2-contador-pessoas").getByTestId("marca-sugerido")).toHaveCount(0);
+      // Dá tempo ao autosave e confere que nada pôs um número no lugar do dono.
+      await p.waitForTimeout(3_000);
+      expect(await maxGuestsDoRascunho(ids[`vazio${w}`]) ?? "", "o rascunho guarda o vazio, nunca um número").toBe("");
+      await p.getByTestId("v2-contador-pessoas").scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t697-sugerido-${w}.png` });
       await p.context().close();
     });
@@ -58,20 +66,20 @@ test.describe("T697 — E259 (6): Pessoas sugerido pela conta dos quartos, grava
     const p = await abrirPasso(browser, { email: dono.email, senha }, ids.respondido, "endereco", 1280);
     await p.getByTestId("cadastro-continuar").click();
     await expect(p.getByTestId("cadastro-capacidade")).toHaveValue("5", { timeout: 20_000 });
-    await expect(p.getByTestId("linha-cadastro-capacidade").getByTestId("marca-sugerido")).toHaveCount(0);
+    await expect(p.getByTestId("v2-contador-pessoas").getByTestId("marca-sugerido")).toHaveCount(0);
     // Dá tempo ao autosave e confere que nada trocou o 5.
     await p.waitForTimeout(3_000);
     expect(await maxGuestsDoRascunho(ids.respondido)).toBe("5");
     await p.context().close();
   });
 
-  test("3. 1280 px — trocar o número tira a marca e o rascunho grava o novo", async ({ browser }) => {
+  test("3. 1280 px — o número que o dono escreve é o que o rascunho grava, sem marca", async ({ browser }) => {
     const p = await abrirPasso(browser, { email: dono.email, senha }, ids.mexe, "endereco", 1280);
     await p.getByTestId("cadastro-continuar").click();
     const campo = p.getByTestId("cadastro-capacidade");
-    await expect(campo).toHaveValue("6", { timeout: 20_000 });
+    await expect(campo).toHaveValue("", { timeout: 20_000 });
     await campo.fill("3");
-    await expect(p.getByTestId("linha-cadastro-capacidade").getByTestId("marca-sugerido")).toHaveCount(0);
+    await expect(p.getByTestId("v2-contador-pessoas").getByTestId("marca-sugerido")).toHaveCount(0);
     await expect.poll(() => maxGuestsDoRascunho(ids.mexe), { timeout: 30_000 }).toBe("3");
     await p.context().close();
   });
