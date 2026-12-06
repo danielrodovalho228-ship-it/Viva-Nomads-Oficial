@@ -64,7 +64,9 @@ test("R1 o mesmo total no cartão, no cartão de preço da página e na barra do
   const caixa = ler("src/components/property/caixa-do-total.tsx");
   assert.match(caixa, /const total = temTotal \? totalDaPagina\(property, meses, dias\) : null;/);
   // O span do total só leva o total (a linha das limpezas é outro elemento, R2): fecha logo depois do texto.
-  assert.match(caixa, /data-testid="cartao-lateral-estadia">\s*\{" "\}\s*· \{total\.texto\}\s*<\/span>/);
+  // Asserção alterada (4420 delta 3, t1603): o span do total leva SÓ o texto (o "·" ficou fora, num span aria-hidden).
+  // Antes: /data-testid="cartao-lateral-estadia">\s*\{" "\}\s*· \{total\.texto\}\s*<\/span>/.
+  assert.match(caixa, /<span data-testid="cartao-lateral-estadia">\{total\.texto\}<\/span>/);
   assert.doesNotMatch(caixa, /resumoEmMeses\(estadia/);
   const pagina = ler("src/app/(public)/imoveis/[id]/property-detail.tsx");
   assert.match(pagina, /textoDoTotal: totalDaPagina\(property, meses, estadiaSelecao\?\.dias \?\? null\)\.texto/);
