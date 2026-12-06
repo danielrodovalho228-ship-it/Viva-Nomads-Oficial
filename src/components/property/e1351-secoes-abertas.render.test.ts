@@ -21,6 +21,7 @@ import { NIVEIS, ROTULO_NIVEL } from "../../config/niveis.ts";
 import { CRITERIO_NIVEL } from "../../lib/niveis/exibicao.ts";
 import { ITENS_CONFORTO } from "../../config/conforto-minimo.ts";
 import { fonteSemComentarios } from "../../lib/fonte-sem-comentarios.ts";
+import type { NivelNaFicha } from "../../lib/data/exibicao-59.ts";
 
 register("./e1351-render-harness/loader.mjs", import.meta.url);
 
@@ -50,7 +51,7 @@ test("A1: Bom saber — cada linha aberta, com todo o detalhe e as regras item a
   }
 });
 
-const DADOS = { nivel: "conforto", vistoriado: false, diferenciais: [], ruidoClasse: null, isolamento: false, extras: [] };
+const DADOS: NivelNaFicha = { nivel: "conforto", vistoriado: false, diferenciais: [], ruidoClasse: null, isolamento: false, extras: [] };
 
 test("A2: Nível — os três níveis e as quatro frases, sem toque", () => {
   const html = renderToStaticMarkup(h(NivelImovel, { dados: DADOS }));
@@ -69,7 +70,7 @@ test("A2: Nível — os três níveis e as quatro frases, sem toque", () => {
   ])
     tem(html, f, "nível");
   // Continua escondido quando não há nível público.
-  assert.equal(renderToStaticMarkup(h(NivelImovel, { dados: { ...DADOS, nivel: "em_adequacao" } })), "");
+  assert.equal(renderToStaticMarkup(h(NivelImovel, { dados: { ...DADOS, nivel: "em_adequacao" as const } })), "");
   assert.equal(renderToStaticMarkup(h(NivelImovel, { dados: null })), "");
 });
 

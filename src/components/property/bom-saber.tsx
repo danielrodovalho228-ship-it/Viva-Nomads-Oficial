@@ -1,10 +1,6 @@
-"use client";
-
-import { useState } from "react";
 import {
   Baby,
   Ban,
-  ChevronRight,
   Cigarette,
   Home,
   ListChecks,
@@ -20,7 +16,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Property } from "@/lib/types";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { linhasBomSaber, type ChaveBomSaber, type ChaveItemRegra } from "@/lib/anuncio/resumos-imovel";
 
 const ICONES: Record<ChaveBomSaber, LucideIcon> = { cancelamento: Ban, regras: Home, seguranca: ShieldCheck, manutencao: Wrench };
@@ -38,11 +33,13 @@ const ICONES_REGRA: Record<ChaveItemRegra, LucideIcon> = {
   outras: ListChecks,
 };
 
-/** Bloco "Bom saber": 4 linhas-resumo (cancelamento, regras, segurança, manutenção); cada uma abre o detalhe. As regras completas seguem em "Regras da estadia". */
+/**
+ * Bloco "Bom saber": 4 linhas (cancelamento, regras, segurança, manutenção), cada uma ABERTA com todo o detalhe (E1351:
+ * sem folha nem resumo cortado, como as outras secções da página — regra H15). As regras completas seguem em "Regras da
+ * estadia".
+ */
 export function BomSaber({ property }: { property: Property }) {
   const linhas = linhasBomSaber(property);
-  const [aberta, setAberta] = useState<ChaveBomSaber | null>(null);
-  const atual = linhas.find((l) => l.chave === aberta);
   return (
     <section aria-labelledby="bom-saber-title" data-testid="bom-saber">
       <h2 id="bom-saber-title" className="font-title text-2xl font-semibold text-ink">
@@ -53,54 +50,42 @@ export function BomSaber({ property }: { property: Property }) {
         {linhas.map((l) => {
           const Icone = ICONES[l.chave];
           return (
-            <li key={l.chave}>
-              <button
-                type="button"
-                onClick={() => setAberta(l.chave)}
-                data-testid={`bom-saber-${l.chave}`}
-                className="flex min-h-14 w-full items-center gap-3 py-3 text-left"
-              >
-                <Icone className="h-5 w-5 shrink-0 text-forest" aria-hidden />
-                <span className="min-w-0 flex-1">
-                  <span className="block text-sm font-semibold text-ink">{l.titulo}</span>
-                  <span className="line-clamp-2 block text-xs text-muted">{l.resumo}</span>
-                </span>
-                <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
-              </button>
+            <li key={l.chave} className="flex items-start gap-3 py-3" data-testid={`bom-saber-${l.chave}`}>
+              <Icone className="mt-0.5 h-5 w-5 shrink-0 text-forest" aria-hidden />
+              <div className="min-w-0 flex-1">
+                <h3 className="text-sm font-semibold text-ink">{l.titulo}</h3>
+                {l.itens && l.itens.length > 0 ? (
+                  <ul className="mt-2 space-y-2 text-sm text-ink" data-testid="regras-casa-lista">
+                    {l.itens.map((it) => {
+                      const IconeRegra = ICONES_REGRA[it.chave];
+                      return (
+                        <li key={it.chave} className="flex items-start gap-3" data-testid={`regra-casa-${it.chave}`}>
+                          <IconeRegra className="mt-0.5 h-4 w-4 shrink-0 text-sage" aria-hidden />
+                          <span>{it.texto}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <ul className="mt-1 space-y-1 text-sm text-muted">
+                    {l.detalhe.map((t) => (
+                      <li key={t}>{t}</li>
+                    ))}
+                  </ul>
+                )}
+                {l.chave === "regras" && (
+                  <a
+                    href="#regras-da-estadia"
+                    className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline underline-offset-4"
+                  >
+                    Ver todas as regras da estadia
+                  </a>
+                )}
+              </div>
             </li>
           );
         })}
       </ul>
-      <BottomSheet open={!!atual} onClose={() => setAberta(null)} title={atual?.titulo ?? ""}>
-        {atual?.itens && atual.itens.length > 0 ? (
-          <ul className="space-y-3 text-sm text-ink" data-testid="regras-casa-lista">
-            {atual.itens.map((it) => {
-              const Icone = ICONES_REGRA[it.chave];
-              return (
-                <li key={it.chave} className="flex items-start gap-3" data-testid={`regra-casa-${it.chave}`}>
-                  <Icone className="mt-1 h-5 w-5 shrink-0 text-sage" aria-hidden />
-                  <span>{it.texto}</span>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <ul className="space-y-2 text-sm text-ink">
-            {atual?.detalhe.map((t) => (
-              <li key={t}>{t}</li>
-            ))}
-          </ul>
-        )}
-        {atual?.chave === "regras" && (
-          <a
-            href="#regras-da-estadia"
-            onClick={() => setAberta(null)}
-            className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline underline-offset-4"
-          >
-            Ver todas as regras da estadia
-          </a>
-        )}
-      </BottomSheet>
     </section>
   );
 }
