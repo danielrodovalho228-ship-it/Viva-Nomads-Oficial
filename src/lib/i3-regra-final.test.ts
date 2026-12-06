@@ -61,7 +61,8 @@ test("R1 o mesmo total no cartão, no cartão de preço da página e na barra do
   // A página e a barra escrevem o total por esta função (nunca o resumo da estadia com as limpezas somadas).
   const caixa = ler("src/components/property/price-card.tsx");
   assert.match(caixa, /const totalPagina = estadia \? totalDaPagina\(property, meses\) : null;/);
-  assert.match(caixa, /data-testid="cartao-lateral-estadia">\s*\{" "\}\s*· \{totalPagina\.texto\}/);
+  // O span do total só leva o total (a linha das limpezas é outro elemento, R2): fecha logo depois do texto.
+  assert.match(caixa, /data-testid="cartao-lateral-estadia">\s*\{" "\}\s*· \{totalPagina\.texto\}\s*<\/span>/);
   assert.doesNotMatch(caixa, /resumoEmMeses\(estadia/);
   const pagina = ler("src/app/(public)/imoveis/[id]/property-detail.tsx");
   assert.match(pagina, /totalSemDatas: totalDaPagina\(property, meses\)\.texto/);
