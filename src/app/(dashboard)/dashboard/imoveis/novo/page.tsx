@@ -65,6 +65,7 @@ import { erroJanelaDisponivel, errosComJanelaAtual, errosDoResumo } from "@/lib/
 import { conferenciaAssistente, faltamNaConferencia } from "@/lib/anuncio/assistente-dez-etapas";
 import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
 import { confirmadosAoContinuar, lerConfirmados, type CampoConfirmavel } from "@/lib/anuncio/confirmados";
+import { confirmarCampo, confirmarEtapa, juntarLidos, lerLidosDasFotos, lidosDaEtapa, type CampoLido, type EtapaDosLidos } from "@/lib/anuncio/lidos-das-fotos";
 import { NOTA_PENDENCIA_AO_SAIR, pendenciaAoSair, tituloPendenciaAoSair, type PendenciaAoSair } from "@/lib/anuncio/pendencia-ao-sair";
 import { avisoDoBairro } from "@/lib/cep/bairro";
 import { estadoPassoFotos, fotosBloqueiamAvanco, fotosDaPrevia, motivoAvancoFotos, type ConteudoFoto } from "@/lib/fotos/conteudo";
@@ -230,6 +231,8 @@ export default function NewPropertyPage() {
   const [iaLigada, setIaLigada] = useState<boolean | null>(null);
   const [iaAnalisadas, setIaAnalisadas] = useState<string[]>([]);
   const [sugeridos, setSugeridos] = useState<CampoSugerido[]>([]);
+  // E1355 (ORDEM-DUET-2032): o que a IA das fotos preencheu e o dono ainda não confirmou (marca "Lido das suas fotos").
+  const [lidosDasFotos, setLidosDasFotos] = useState<CampoLido[]>([]);
   // E614: preço sugerido, garantia e período padrão só contam no "N% pronto" depois de o dono confirmar (mexer no campo
   // ou "Continuar" no passo). null = rascunho anterior à regra (conta como antes).
   const [confirmados, setConfirmados] = useState<CampoConfirmavel[] | null>([]);
@@ -437,7 +440,13 @@ export default function NewPropertyPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const router = useRouter();
 
-  const tirarSugestao = (c: CampoSugerido) => setSugeridos((s) => s.filter((x) => x !== c));
+  // E1355: mexer no campo também confirma o dado lido das fotos (sai da lista "Lido das suas fotos").
+  const tirarSugestao = (c: CampoSugerido) => {
+    setSugeridos((s) => s.filter((x) => x !== c));
+    setLidosDasFotos((l) => confirmarCampo(l, c));
+  };
+  // E1355: o toque "Confirmar estes dados" — confirma todos os campos lidos da etapa.
+  const confirmarLidosDaEtapa = (e: EtapaDosLidos) => setLidosDasFotos((l) => confirmarEtapa(l, e));
   const sugerido = (c: CampoSugerido) => sugeridos.includes(c);
 
   const docOperacaoOk = docOperacaoAnexado || subleaseDoc.some((d) => !!d.path && !d.demo);
@@ -478,6 +487,8 @@ export default function NewPropertyPage() {
         // E1322: as respostas explícitas (a mesma leitura que o servidor faz do draft_data).
         sugeridos, ownershipType, operacaoRespondida: ownershipType !== null, availableFrom, utilitiesMode, modoConsumoRespondido: utilitiesMode !== null, utilitiesEstimate,
         ...(confirmados ? { confirmados } : {}),
+        // E1355: o dado lido das fotos por confirmar (anúncio já publicado não tem a regra: fatosDoRascunho ignora).
+        ...(editingId ? {} : { lidosDasFotos }),
         ...(chegada.tipoEntrada ? { tipoEntrada: chegada.tipoEntrada } : {}),
       },
       {
@@ -934,6 +945,8 @@ export default function NewPropertyPage() {
       asDraft,
       // 59-C1: a lista só vai quando o dono mexeu no checklist nesta sessão (já salva item a item); ausente = não mexe.
       ...(conf.mexido ? { confortoConfirmados: conforto, confortoMexido: true } : {}),
+      // E1355: o servidor recusa publicar com dado lido das fotos por confirmar.
+      lidosDasFotos,
       aceiteIa: asDraft
         ? undefined
         : {
@@ -1032,6 +1045,7 @@ export default function NewPropertyPage() {
     if (Array.isArray(d.proxDesmarcados)) setProxDesmarcados((d.proxDesmarcados as unknown[]).filter((x): x is string => typeof x === "string"));
     if (Array.isArray(d.iaAnalisadas)) setIaAnalisadas((d.iaAnalisadas as unknown[]).filter((x): x is string => typeof x === "string"));
     setConfirmados(lerConfirmados(d.confirmados));
+    setLidosDasFotos(lerLidosDasFotos(d.lidosDasFotos));
     if (Array.isArray(d.comodidadesSugeridas)) setComodidadesSugeridas(d.comodidadesSugeridas as string[]);
     if (typeof d.utilitiesEstimate === "number") setUtilitiesEstimate(d.utilitiesEstimate);
     if (d.faixas && typeof d.faixas === "object") setFaixas(d.faixas as Record<string, boolean>);
@@ -1311,7 +1325,7 @@ export default function NewPropertyPage() {
     amenityKeys, googlePlaces, manualProximities, proxOsm, proxChave: proxEstado.alvo && proxEstado.status === "pronto" ? chaveBuscaPerto(proxEstado.alvo.cep, proxEstado.alvo.rua, numero) : null, proxDesmarcados, chacara,
     condoFee, descricaoGeradaPorIa, utilitiesMode, utilitiesEstimate, faixas, garantias, prepFee, negociacao,
     ownershipType, operacaoRespondida: ownershipType !== null, modoConsumoRespondido: utilitiesMode !== null, subleaseAuthorized, step, ordemEtapas: VERSAO_ORDEM_ETAPAS, etapaMax: Math.max(etapaMax, pos),
-    iaAnalisadas, sugeridos, comodidadesSugeridas, ...(confirmados ? { confirmados } : {}),
+    iaAnalisadas, sugeridos, lidosDasFotos, comodidadesSugeridas, ...(confirmados ? { confirmados } : {}),
     qual,
     qualificacaoConforto: qualConf,
     declaracoesPasso10: declaracoes,
@@ -1693,6 +1707,7 @@ export default function NewPropertyPage() {
     proxBuscadoRef.current = null;
     setIaAnalisadas([]);
     setSugeridos([]);
+    setLidosDasFotos([]);
     setConfirmados([]);
     setComodidadesSugeridas([]);
     // E1322: o anúncio novo também nasce sem respostas nos cinco campos.
@@ -1747,6 +1762,8 @@ export default function NewPropertyPage() {
       marcados.push("descricao");
     }
     if (d.titulo || d.descricao) setTextoIaOriginal({ titulo: d.titulo ?? "", descricao: d.descricao ?? "" });
+    // E1355: o que a IA acabou de preencher pede confirmação. A capa (abaixo), o mobiliado e as comodidades ficam de fora.
+    setLidosDasFotos((l) => juntarLidos(l, marcados));
     // Capa sugerida (a sala ou a foto mais clara) vai para a 1ª posição, se o dono ainda não escolheu outra.
     if (typeof d.capa === "number" && analisadas[d.capa]) {
       const url = analisadas[d.capa];
@@ -2042,6 +2059,7 @@ export default function NewPropertyPage() {
       tirarSugestao("tipo");
     },
     tipoSugerido: sugerido("tipo"),
+    lidos: { campos: lidosDasFotos, confirmar: confirmarLidosDaEtapa },
     neighborhood,
     iaEstado,
     sugerido,
@@ -2236,7 +2254,7 @@ export default function NewPropertyPage() {
             {step === ETAPA.tipo && (
               <div className="space-y-6">
                 <TravasDePublicacao documento={docEstado} />
-                <EtapaTipo tipo={propertyType} onTipo={camposImovel.setPropertyType} sugerido={camposImovel.tipoSugerido} />
+                <EtapaTipo tipo={propertyType} onTipo={camposImovel.setPropertyType} sugerido={camposImovel.tipoSugerido} lido={lidosDaEtapa(lidosDasFotos, "tipo").length > 0} onConfirmarLidos={() => confirmarLidosDaEtapa("tipo")} />
                 {!editingId && <AtalhosCadastro aplicarImportado={aplicarImportado} onComecePelaMatricula={() => setMatriculaInicioAberta(true)} />}
                 {matriculaInicioAberta && (
                   <MatriculaNoInicio

@@ -34,7 +34,7 @@ export interface EtapaAssistente {
 
 export const ETAPAS_ASSISTENTE: readonly EtapaAssistente[] = [
   // E271: as declarações (qualificacao) são respondidas na seção "Declarações do imóvel" do Passo 10, não no Passo 1.
-  { n: 1, id: "tipo", titulo: "Tipo do imóvel", mockup: "cadastro-imovel-01-tipo", campos: ["propertyType"], prontidao: [] },
+  { n: 1, id: "tipo", titulo: "Tipo do imóvel", mockup: "cadastro-imovel-01-tipo", campos: ["propertyType"], prontidao: ["lidos_tipo"] },
   { n: 2, id: "fotos", titulo: "Fotos", mockup: "cadastro-imovel-02-fotos", campos: ["photos", "videoUrl", "videoArquivo"], prontidao: ["fotos"] },
   {
     n: 3,
@@ -44,7 +44,7 @@ export const ETAPAS_ASSISTENTE: readonly EtapaAssistente[] = [
     campos: ["exactAddress", "neighborhood", "city", "state", "lat", "lng"],
     prontidao: ["endereco"],
   },
-  { n: 4, id: "detalhes", titulo: "Detalhes", mockup: "cadastro-imovel-04-detalhes", campos: ["bedrooms", "bathrooms", "areaM2", "maxGuests"], prontidao: ["detalhes", "chacara", "sem_internet"] },
+  { n: 4, id: "detalhes", titulo: "Detalhes", mockup: "cadastro-imovel-04-detalhes", campos: ["bedrooms", "bathrooms", "areaM2", "maxGuests"], prontidao: ["detalhes", "chacara", "sem_internet", "lidos_detalhes"] },
   {
     n: 5,
     id: "comodidades",
@@ -61,7 +61,7 @@ export const ETAPAS_ASSISTENTE: readonly EtapaAssistente[] = [
     campos: ["regrasCasa", "petsAllowed", "smokingAllowed", "chegadaEPedido"],
     prontidao: ["tipo_entrada"],
   },
-  { n: 7, id: "descricao", titulo: "Título e descrição", mockup: "cadastro-imovel-07-descricao", campos: ["title", "description", "furnished"], prontidao: ["titulo", "descricao"] },
+  { n: 7, id: "descricao", titulo: "Título e descrição", mockup: "cadastro-imovel-07-descricao", campos: ["title", "description", "furnished"], prontidao: ["titulo", "descricao", "lidos_descricao"] },
   {
     n: 8,
     id: "preco",

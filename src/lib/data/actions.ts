@@ -25,6 +25,7 @@ import { ligarMatriculaAoImovel, ligarQualificacaoAoImovel } from "@/lib/data/li
 import { colunaVideoArquivo } from "@/lib/video-anuncio";
 import { caminhoDoDono, colunasDeOperacao, tipoDocParaGravar } from "@/lib/anuncio/operacao";
 import { aceitaSeguroParaGravar, colunasDasRespostasDoRascunho, garantiasAceitasParaGravar, jaFoiPublicado, recusaDasRespostas } from "@/lib/anuncio/nada-nasce-decidido";
+import { recusaDosLidos } from "@/lib/anuncio/lidos-das-fotos";
 import { lerRascunhoDoDono, lerRascunhoDoDonoComErro } from "@/lib/anuncio/rascunho-do-dono";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
@@ -550,6 +551,8 @@ export interface PropertyInput {
   parkingSpots?: number;
   condoFee?: number;
   descricaoGeradaPorIa?: boolean;
+  /** E1355: os campos que a IA leu das fotos e o dono ainda não confirmou (o servidor recusa publicar com algum). */
+  lidosDasFotos?: string[];
   availableFrom?: string;
   availableUntil?: string;
   maxPeriodDays?: number;
@@ -855,6 +858,9 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
       utilitiesEstimate: input.utilitiesEstimate,
     });
     if (semRespostas) return { ok: false, error: `${semRespostas} Você pode salvar como rascunho.` };
+    // E1355 (ORDEM-DUET-2032): dado lido das fotos e não confirmado não vai ao ar.
+    const semLidos = recusaDosLidos({ jaPublicado: false, pedido: input.lidosDasFotos, rascunho: null });
+    if (semLidos) return { ok: false, error: `${semLidos} Você pode salvar como rascunho.` };
   }
 
   // Portão anti-fraude NO SERVIDOR (item 1): publicar (status active) exige a
@@ -1388,6 +1394,9 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
       rascunhoIlegivel: !!leitura.erro,
     });
     if (semRespostas) return { ok: false, id, error: `${semRespostas} Suas alterações foram salvas.` };
+    // E1355 (ORDEM-DUET-2032): dado lido das fotos e não confirmado não vai ao ar (o pedido, mais novo, vale sobre o rascunho).
+    const semLidos = recusaDosLidos({ jaPublicado: jaFoiPublicado(antes), pedido: input.lidosDasFotos, rascunho });
+    if (semLidos) return { ok: false, id, error: `${semLidos} Suas alterações foram salvas.` };
     const falta = await faltaParaPublicar(supabase, user.id, id);
     if (falta) return { ok: false, id, error: `${falta} Suas alterações foram salvas.` };
     if (antes?.status !== "active") {

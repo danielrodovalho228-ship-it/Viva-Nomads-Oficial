@@ -15,6 +15,7 @@ import type { Proximity } from "../types";
 import type { FatosAnuncio } from "./prontidao.ts";
 import { lerConfirmados, naoConfirmados } from "./confirmados.ts";
 import { respostasDoRascunho } from "./nada-nasce-decidido.ts";
+import { etapasComLidos, lerLidosDasFotos } from "./lidos-das-fotos.ts";
 
 const tem = (d: Record<string, unknown>, ...k: string[]) => k.some((x) => x in d);
 const txt = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
@@ -52,6 +53,8 @@ export function fatosDoRascunho(draftData: unknown, f: FatosAnuncio, opcoes: { p
     if ("availableFrom" in d) out.disponibilidadeOk = r.disponibilidadeOk;
     if ("ownershipType" in d) out.operacaoRespondida = r.operacaoRespondida;
     if (tem(d, "utilitiesMode", "utilitiesEstimate")) out.consumoOk = r.consumoOk;
+    // E1355: o que a IA leu das fotos e o dono ainda não confirmou (chave ausente = rascunho anterior à regra).
+    if ("lidosDasFotos" in d) out.lidosPorConfirmar = etapasComLidos(lerLidosDasFotos(d.lidosDasFotos));
   }
   return out;
 }
