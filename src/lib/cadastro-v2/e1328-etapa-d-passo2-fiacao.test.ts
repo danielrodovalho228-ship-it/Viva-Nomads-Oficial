@@ -42,7 +42,8 @@ test("W-1: os grupos abrem sozinhos só com algo à espera", () => {
   assert.match(ETAPA, /id: "sugestoes", titulo: FOTOS\.grupos\.sugestoes, aberto: !!sugestoesAbertas/);
   assert.match(ETAPA, /id: "avisos",\s*titulo: FOTOS\.grupos\.avisos,\s*aberto: true/);
   assert.match(ETAPA, /aberto: abrirVideo \|\| conteudoPendente\(videoConteudo\)/);
-  assert.match(PAGINA, /sugestoesAbertas=\{sugeridasFotos\.length > 0 \|\| comodidadesDetectadas\.length > 0\}/);
+  // W-3 (decisão do #4425): abre também com o que a leitura das fotos viu e espera o toque do dono.
+  assert.match(PAGINA, /sugestoesAbertas=\{sugeridasFotos\.length > 0 \|\| comodidadesDetectadas\.length > 0 \|\| sugeridasPorMarcar\.length > 0\}/);
 });
 
 test("E133: a confirmação 'é do imóvel' fica dita no grupo dos avisos", () => {

@@ -148,6 +148,15 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await page.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles(FOTOS);
       await fotosNoContador(page, 8, 60_000); // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o contador do protótipo
       await expect(page.getByTestId("ia-fotos")).toHaveAttribute("data-estado", "feita", { timeout: 60_000 });
+      // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425, W-3, e Passo 2): nada fica marcado por causa da
+      // foto. A mesa que a IA (simulada) viu aparece POR MARCAR no grupo "O que achamos nas fotos" (aberto sozinho), com a
+      // frase do coordenador; só o toque do dono a marca.
+      await expect(page.getByTestId("v2-grupo-sugestoes")).toHaveAttribute("open", "");
+      const sugeridas = page.getByTestId("v2-grupo-sugestoes").getByTestId("v2-sugeridas-foto");
+      await expect(sugeridas).toContainText("Pela sua foto, parece que o imóvel tem isto. Confirme o que estiver certo.");
+      await expect(sugeridas.getByTestId("v2-sugerida-mesa_trabalho").getByRole("checkbox")).not.toBeChecked();
+      await sugeridas.getByTestId("v2-sugerida-mesa_trabalho").getByRole("checkbox").click();
+      await expect(page.getByTestId("v2-sugerida-mesa_trabalho")).toHaveCount(0);
       await expect(page.getByTestId("aviso-metadados")).toBeVisible();
       // Q7: a frase dos metadados é uma linha de texto só (não vira colunas).
       expect(await page.getByTestId("aviso-metadados").evaluate((el) => getComputedStyle(el).display)).toBe("block");
@@ -200,18 +209,20 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       // MUDANÇA DECLARADA (E1328, etapa D, regra W-1): o Passo 5 em três partes — 5.1 as camas; 5.2 o padrão mínimo (59-A)
       // com a internet (FILTROS-1, E39: publicar exige a velocidade) e a declaração das câmeras; 5.3 os extras por categoria
       // (o bloco "Pronto para trabalhar de casa" saiu: os itens de trabalho são a categoria Trabalho dos extras) e os
-      // opcionais em grupos fechados — a ficha "O que tem dentro" (E660/E744) e o que há perto.
+      // opcionais em grupos fechados — o que há perto. A ficha "O que tem dentro" (E660/E744) mora na 5.2, aberta
+      // (decisão do coordenador no #4425).
       await preencherFichaDentro(page);
       await confirmarPadraoMinimo(page);
       await preencherObrigatoriosDaParte2(page);
       await naParteComodidades(page, 3);
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 do protótipo): o aviso "Preenchemos pelo que aparece nas fotos" não
-      // está no desenho aprovado do Passo 5; o que a IA marcou continua marcado nos extras.
+      // está no desenho aprovado do Passo 5.
       await expect(page.getByTestId("ia-resumo")).toHaveCount(0);
-      // Comodidades pré-marcadas pela IA, na categoria Trabalho dos extras.
-      await expect(page.getByTestId("v2-extras-trabalho")).toContainText("escolhido");
+      // A mesa marcada pelo toque do dono no Passo 2 está nos extras; o Passo 5 não repete as sugestões das fotos.
+      await expect(page.getByTestId("v2-sugeridas-foto")).toHaveCount(0);
       await page.getByTestId("v2-extras-trabalho").locator("summary").click();
       await expect(page.getByTestId("v2-extra-mesa_trabalho").getByRole("checkbox")).toBeChecked();
+      await expect(page.getByTestId("v2-extras-trabalho")).toContainText("escolhido");
       await page.getByTestId("v2-extra-home_office").getByRole("checkbox").check();
       await expect(page.getByTestId("v2-extra-home_office").getByRole("checkbox")).toBeChecked();
       // Proximidades do OSM (simuladas): todas marcadas — no grupo fechado "O que há perto".

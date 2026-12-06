@@ -15,8 +15,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 register("./render-harness/loader.mjs", import.meta.url);
 
 const { CabecalhoPasso } = await import("./cabecalho-passo.tsx");
-const { QuartosECamasVista, PadraoMinimoVista, ExtrasVista, ObrigatoriosVista, GruposFechados } = await import("./etapa-comodidades.tsx");
-const { TIPOS_CAMA } = await import("../../lib/ficha-dentro/ficha-dentro.ts");
+const { QuartosECamasVista, PadraoMinimoVista, ExtrasVista, ObrigatoriosVista, GruposFechados, SugeridasDaFotoVista } = await import("./etapa-comodidades.tsx");
+const { TIPOS_CAMA, fichaVazia } = await import("../../lib/ficha-dentro/ficha-dentro.ts");
 const { ITENS_CONFORTO } = await import("../../config/conforto-minimo.ts");
 const { AMENITY_GROUPS } = await import("../../lib/amenities.ts");
 
@@ -155,18 +155,18 @@ test("5.3: a ajuda, as categorias fechadas (sem open), 'N escolhido(s)' na categ
 
 test("5.2 (W-1): internet e privacidade ao lado do padrão mínimo, com o asterisco; a internet em Mbps, só dígitos", () => {
   const priv = { semCamerasInterior: false, camerasExternas: "", tipoAcesso: null, senhaTrocadaEstadia: false };
-  const html = renderToStaticMarkup(h(ObrigatoriosVista, { mbps: "", aoMbps: nada, semInternet: false, privacidade: priv, aoPrivacidade: nada }));
+  const html = renderToStaticMarkup(h(ObrigatoriosVista, { mbps: "", aoMbps: nada, semInternet: false, privacidade: priv, aoPrivacidade: nada, ficha: fichaVazia(1), aoFicha: nada }));
   assert.match(html, /^<div class="mt-6 space-y-4" data-testid="v2-obrigatorios">/);
   assert.match(html, /data-testid="v2-internet"[\s\S]*Velocidade da internet<span data-testid="marca-obrigatorio">/);
   assert.match(html, /aria-label="Velocidade da internet em Mbps"/);
   assert.match(html, /data-testid="privacidade-campos"[\s\S]*Privacidade e acesso<span data-testid="marca-obrigatorio">/);
   assert.match(html, /data-testid="declaracao-sem-cameras"/);
   assert.match(html, /data-testid="legenda-obrigatorio"/, "a legenda do asterisco junto deles (E608)");
-  const sem = renderToStaticMarkup(h(ObrigatoriosVista, { mbps: "", aoMbps: nada, semInternet: true, privacidade: priv, aoPrivacidade: nada }));
+  const sem = renderToStaticMarkup(h(ObrigatoriosVista, { mbps: "", aoMbps: nada, semInternet: true, privacidade: priv, aoPrivacidade: nada, ficha: fichaVazia(1), aoFicha: nada }));
   assert.doesNotMatch(sem, /aria-label="Velocidade da internet em Mbps"/, "sem internet (E102-B): a velocidade não é pedida");
   assert.match(sem, /data-testid="sem-internet-imovel">Sem internet no imóvel</);
   const valores: string[] = [];
-  const arvore = ObrigatoriosVista({ mbps: "", aoMbps: (v: string) => valores.push(v), semInternet: false, privacidade: priv, aoPrivacidade: nada });
+  const arvore = ObrigatoriosVista({ mbps: "", aoMbps: (v: string) => valores.push(v), semInternet: false, privacidade: priv, aoPrivacidade: nada, ficha: fichaVazia(1), aoFicha: nada });
   const input = achar(arvore, (e) => e.props?.["aria-label"] === "Velocidade da internet em Mbps")[0];
   (input.props.onChange as (e: { target: { value: string } }) => void)({ target: { value: "3a00 Mbps" } });
   assert.deepEqual(valores, ["300"]);
@@ -185,4 +185,45 @@ test("5.3 (W-1): os opcionais em grupos FECHADOS, a mesma caixa dos extras; 'abe
   const aberto = renderToStaticMarkup(h(GruposFechados, { grupos: [grupos[0], { ...grupos[1], aberto: true }] }));
   assert.match(aberto, /<details class="group px-4" data-testid="v2-grupo-nivel" open="">/);
   assert.equal(conta(aberto, ' open=""'), 1);
+});
+
+test("5.2 (decisão do #4425): a ficha (ar, roupa de cama e banho, cozinha) aberta ao lado dos outros obrigatórios — nunca num grupo fechado", () => {
+  const priv = { semCamerasInterior: false, camerasExternas: "", tipoAcesso: null, senhaTrocadaEstadia: false };
+  const html = renderToStaticMarkup(h(ObrigatoriosVista, { mbps: "", aoMbps: nada, semInternet: false, privacidade: priv, aoPrivacidade: nada, ficha: fichaVazia(2), aoFicha: nada }));
+  assert.match(html, /data-testid="privacidade-campos"[\s\S]*<div class="rounded-lg border border-line bg-white p-4" data-testid="v2-ficha"><section class="space-y-4" data-testid="ficha-dentro"/);
+  assert.match(html, /data-testid="v2-ficha"[\s\S]*data-testid="legenda-obrigatorio"/, "a ficha antes da legenda");
+  // Aberta: a única caixa fechada é a dos pratos e talheres, que é opcional (nunca entra nas faltas, E660).
+  assert.equal(conta(html, "<details"), 1);
+  assert.match(html, /<details[^>]*><summary[^>]*>Pratos e talheres \(opcional\)<\/summary>/);
+  assert.equal(conta(html, 'data-testid="ficha-quarto-'), 2);
+  assert.doesNotMatch(html, /Cama casal/, "as camas ficam na 5.1");
+  const f = fichaVazia(1);
+  const mudou: unknown[] = [];
+  const arvore = ObrigatoriosVista({ mbps: "", aoMbps: nada, semInternet: false, privacidade: priv, aoPrivacidade: nada, ficha: f, aoFicha: (x: unknown) => void mudou.push(x), mostrarFaltasFicha: true });
+  const campos = achar(arvore, (e) => e.props?.semCamas === true)[0];
+  assert.equal(campos.props.ficha, f);
+  assert.equal(campos.props.mostrarFaltas, true);
+  (campos.props.onChange as (x: unknown) => void)("nova");
+  assert.deepEqual(mudou, ["nova"]);
+});
+
+test("5.3 W-3 (decisão do #4425): o que a foto sugere aparece POR MARCAR, com a frase do coordenador; só o toque marca", () => {
+  const marcadas: string[] = [];
+  const tiradas: string[] = [];
+  const itens = [{ chave: "maquina_lavar", rotulo: "Máquina de lavar" }, { chave: "mobiliado", rotulo: "Mobiliado completo" }];
+  const html = renderToStaticMarkup(h(SugeridasDaFotoVista, { itens, aoMarcar: (k: string) => marcadas.push(k), aoDescartar: (k: string) => tiradas.push(k) }));
+  assert.equal(marcadas.length, 0, "desenhar não marca nada");
+  assert.match(html, /^<section class="mt-6 rounded-lg border border-line bg-white p-4" data-testid="v2-sugeridas-foto"><p class="text-base font-semibold text-ink">Pela sua foto, parece que o imóvel tem isto\. Confirme o que estiver certo\.<\/p>/);
+  assert.equal(conta(html, 'type="checkbox"'), 2);
+  assert.doesNotMatch(html, /checked=""/, "nenhuma caixa vem marcada");
+  assert.equal(conta(html, ">Não é isso</button>"), 2);
+  const arvore: ReactNode = SugeridasDaFotoVista({ itens, aoMarcar: (k: string) => marcadas.push(k), aoDescartar: (k: string) => tiradas.push(k) });
+  const caixas = achar(arvore, (e) => e.props?.type === "checkbox");
+  assert.ok(caixas.every((c) => c.props.checked === false));
+  (caixas[1].props.onChange as () => void)();
+  assert.deepEqual(marcadas, ["mobiliado"]);
+  const botoes = achar(arvore, (e) => e.type === "button");
+  (botoes[0].props.onClick as () => void)();
+  assert.deepEqual(tiradas, ["maquina_lavar"]);
+  assert.equal(renderToStaticMarkup(h(SugeridasDaFotoVista, { itens: [], aoMarcar: nada, aoDescartar: nada })), "", "sem sugestão, nada");
 });

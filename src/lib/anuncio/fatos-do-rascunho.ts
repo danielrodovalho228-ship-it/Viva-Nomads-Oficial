@@ -15,6 +15,7 @@ import type { Proximity } from "../types";
 import type { FatosAnuncio } from "./prontidao.ts";
 import { lerConfirmados, naoConfirmados } from "./confirmados.ts";
 import { respostasDoRascunho } from "./nada-nasce-decidido.ts";
+import { faltasDaFicha, normalizarFicha } from "../ficha-dentro/ficha-dentro.ts";
 
 const tem = (d: Record<string, unknown>, ...k: string[]) => k.some((x) => x in d);
 const txt = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
@@ -41,6 +42,12 @@ export function fatosDoRascunho(draftData: unknown, f: FatosAnuncio, opcoes: { p
     // O tipo de entrada só vai ao draft_data quando preenchido (payloadDaChegada); ausente = o do banco.
     if (typeof d.tipoEntrada === "string") out.tipoEntradaOk = tipoEntradaValido(d.tipoEntrada);
     if ("internetMbps" in d && f.internetOk !== undefined) out.internetOk = (mbpsValido(d.internetMbps) ?? 0) > 0;
+    // E660 + E1328 (decisão do #4425): a ficha obrigatória entra na lista do que falta, lida do rascunho (o assistente
+    // grava fichaDentro no draft_data). Sem a chave (rascunho antigo) ou ficha ilegível: fica o que veio (E556).
+    if ("fichaDentro" in d) {
+      const ficha = normalizarFicha(d.fichaDentro);
+      if (ficha) out.fichaFaltam = faltasDaFicha(ficha).length;
+    }
     // E614: preço sugerido, garantia e período padrão só contam no % depois de o dono confirmar.
     const conf = lerConfirmados(d.confirmados);
     if (conf) out.naoConfirmados = naoConfirmados(conf);

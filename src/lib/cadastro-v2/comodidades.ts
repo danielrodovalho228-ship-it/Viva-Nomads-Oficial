@@ -58,8 +58,19 @@ export function mudarTipoCama(f: FichaDentro, quarto: number, cama: number, tipo
   return comCamas(f, quarto, (x) => x.camas.flatMap((c, j) => (j === cama ? [] : j === outra ? [{ ...c, qtd: soma }] : [c])));
 }
 
-/** A ficha recusada no Publicar: falta cama num quarto → as camas (5.1); senão, o resto da ficha (5.3, "O que tem dentro"). */
-export const parteDaFichaRecusada = (f: FichaDentro): ParteComodidades => (f.quartos.some((q) => q.camas.length === 0) ? 1 : 3);
+/**
+ * A ficha que falta (recusada no Publicar ou no "Resolver"): falta cama num quarto → as camas (5.1); senão, o resto da
+ * ficha, que é obrigatório para publicar e mora na 5.2, aberto, ao lado do padrão mínimo (coordenador, decisão do #4425).
+ */
+export const parteDaFichaRecusada = (f: FichaDentro): ParteComodidades => (f.quartos.some((q) => q.camas.length === 0) ? 1 : 2);
+
+/**
+ * W-3 (coordenador, decisão do #4425): o que a leitura das fotos sugere fica POR MARCAR — só o toque do proprietário
+ * marca. Devolve as chaves a mostrar: as que valem para o tipo do imóvel e ainda não estão marcadas, sem repetir.
+ */
+export function porMarcar(chaves: readonly string[], marcado: (k: string) => boolean, vale: (k: string) => boolean): string[] {
+  return [...new Set(chaves)].filter((k) => vale(k) && !marcado(k));
+}
 
 /**
  * O erro de cada parte (os do protótipo): 5.1, a cama que falta — só depois de o Publicar ter recusado a ficha (avançar é

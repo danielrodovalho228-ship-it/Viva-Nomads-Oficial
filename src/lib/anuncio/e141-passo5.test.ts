@@ -34,7 +34,8 @@ test("E142 — a detecção é o primeiro bloco do Passo 5 (visível na chegada,
   // achamos nas fotos") e o Passo 5 lê a lista gravada para o nível e as comodidades achadas.
   assert.equal(passo.indexOf("<SugestoesDasFotos"), -1, "a detecção saiu do Passo 5");
   const fotos = PAGINA.slice(PAGINA.indexOf("{step === ETAPA.fotos && ("), PAGINA.indexOf("{step === ETAPA.detalhes && ("));
-  assert.match(fotos, /sugestoes=\{[\s\S]{0,200}<SugestoesDasFotos/);
+  // W-3 (decisão do #4425): a lista da leitura das fotos, por marcar, vem por cima do bloco da detecção.
+  assert.match(fotos, /sugestoes=\{[\s\S]{0,600}<SugeridasDaFotoVista[\s\S]{0,900}<SugestoesDasFotos/);
   assert.match(PAGINA, /if \(step !== ETAPA\.comodidades \|\| !imovelId\) return;[\s\S]{0,80}listarSugestoesFotos\(imovelId\)/);
   assert.match(parte3, /id: "nivel",[\s\S]{0,400}<NivelNoCadastro propertyId=\{imovelId\} conforto=\{conforto\}/);
 });

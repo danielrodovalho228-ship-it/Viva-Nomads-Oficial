@@ -25,7 +25,8 @@ test("E608: a marca é visível e acessível; a legenda diz o que ela quer dizer
   // e em "Para publicar, falta:", como no desenho aprovado; a legenda fica nos Passos 3 e 4.
   assert.match(pagina, /step > ETAPA\.fotos && step < ETAPA\.comodidades && <LegendaObrigatorio \/>/);
   assert.match(pagina, /parteComodidades === 2 && \([\s\S]{0,3000}<ObrigatoriosVista/);
-  assert.match(ler("src/components/cadastro-v2/etapa-comodidades.tsx"), /<PrivacidadeCampos valor=\{p\.privacidade\} onChange=\{p\.aoPrivacidade\} obrigatorio \/>\s*<\/div>\s*<LegendaObrigatorio \/>/);
+  // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): a ficha entra entre a privacidade e a legenda (os três obrigatórios da 5.2, abertos).
+  assert.match(ler("src/components/cadastro-v2/etapa-comodidades.tsx"), /<PrivacidadeCampos valor=\{p\.privacidade\} onChange=\{p\.aoPrivacidade\} obrigatorio \/>\s*<\/div>\s*<div [^>]*data-testid="v2-ficha">\s*<FichaDentroCampos[^>]*\/>\s*<\/div>\s*<LegendaObrigatorio \/>/);
 });
 
 test("E608: Passo 2 — as 8 fotos", () => {

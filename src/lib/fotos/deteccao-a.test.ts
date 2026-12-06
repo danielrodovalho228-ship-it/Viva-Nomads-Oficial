@@ -8,8 +8,9 @@ import { readFileSync } from "node:fs";
 const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const SUG = ler("components/niveis/sugestoes-fotos.tsx");
 
-test("'Encontramos isto numa foto sua' com 'Não é isso'; comodidade 'Confirmar' (FOTO-NA-HORA: nunca 'Usar esta foto')", () => {
-  assert.match(SUG, />Encontramos isto numa foto sua</);
+test("'Pela sua foto, parece que o imóvel tem isto…' com 'Não é isso'; comodidade 'Confirmar' (FOTO-NA-HORA: nunca 'Usar esta foto')", () => {
+  // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): o texto da foto é "Pela sua foto, parece que o imóvel tem isto. Confirme o que estiver certo."
+  assert.match(SUG, /\{!semTitulo && <h3 className="text-base font-semibold text-ink">\{COMODIDADES\.sugeridasFoto\}<\/h3>\}/);
   assert.match(SUG, /Não é isso/);
   assert.doesNotMatch(SUG, /Usar esta foto|Descartar/);
   assert.match(SUG, /<ProvaNaHora/);

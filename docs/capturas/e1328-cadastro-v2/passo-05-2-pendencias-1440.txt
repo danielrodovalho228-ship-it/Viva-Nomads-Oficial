@@ -65,6 +65,39 @@ Não há câmeras, babás eletrônicas, microfones ou qualquer dispositivo que g
 Declaração obrigatória para publicar.
 Há câmeras externas ou em áreas comuns
 Diga onde ficam; o morador vê antes de pedir.
+O que tem dentro
+
+Ar-condicionado por quarto, roupa de cama e banho e cozinha. É o que o morador confere ao entrar.
+
+Quarto 1
+
+Tem ar-condicionado neste quarto?
+
+Sim
+Não
+
+Quarto 2
+
+As camas de solteiro se juntam numa de casal?
+
+Sim
+Não
+
+Tem ar-condicionado neste quarto?
+
+Sim
+Não
+
+Roupa de cama e banho inclusa?
+
+Sim
+Não
+
+Cozinha equipada?
+
+Sim
+Não
+Pratos e talheres (opcional)
 
 Campos com * são obrigatórios para publicar.
 
