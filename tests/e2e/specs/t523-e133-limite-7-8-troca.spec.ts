@@ -51,8 +51,8 @@ test.describe("T523 — E133: 7 trava, 8 libera; print não vira principal e a t
       await abrirPassoFotos(p);
       await enviar(p, FOTOS_TESTE_MINIMO.slice(0, 7));
       await expect(p.getByTestId("v2-fotos-contador")).toHaveText("7 de 8 mínimas", { timeout: 60_000 });
-      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2, formato decidido): "Mais N fotos (mínimo de 8)".
-      await expect(p.getByTestId("v2-para-publicar-falta")).toContainText("Mais 1 foto (mínimo de 8)");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2, formato decidido): "Mais N fotos (mínimo 8)".
+      await expect(p.getByTestId("v2-para-publicar-falta")).toContainText("Mais 1 foto (mínimo 8)");
       await expect(p.getByTestId("fotos-trava")).toHaveCount(0);
       await expect(continuar(p)).toBeEnabled();
       await enviar(p, FOTOS_TESTE_MINIMO[7]);

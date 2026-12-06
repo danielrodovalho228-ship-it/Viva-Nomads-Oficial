@@ -83,8 +83,8 @@ test.describe("T468 — E133: fotos, vídeo e link que não mostram o imóvel", 
       await expect(continuar(p)).toBeEnabled();
       await enviar(p, [PRINT, FOTOS_TESTE_MINIMO[0]]);
       await expect(p.getByTestId("v2-fotos-contador")).toHaveText("2 de 8 mínimas", { timeout: 60_000 });
-      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2, formato decidido): "Mais N fotos (mínimo de 8)".
-      await expect(p.getByTestId("v2-para-publicar-falta")).toContainText("Mais 6 fotos (mínimo de 8)");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2, formato decidido): "Mais N fotos (mínimo 8)".
+      await expect(p.getByTestId("v2-para-publicar-falta")).toContainText("Mais 6 fotos (mínimo 8)");
       await expect(p.getByTestId("fotos-trava")).toHaveCount(0);
       await expect(continuar(p)).toBeDisabled();
       await continuar(p).click({ force: true });

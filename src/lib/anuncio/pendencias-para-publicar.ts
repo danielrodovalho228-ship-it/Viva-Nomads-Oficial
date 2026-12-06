@@ -71,13 +71,13 @@ export function pendenciasParaPublicar(entrada: EntradaDasPendencias): Pendencia
 }
 
 /**
- * E1328 (Cadastro v2, Passo 2; formato decidido pelo coordenador): as fotos que faltam como "Mais N fotos (mínimo de 8)",
- * no mesmo molde do "Mais 60 caracteres na descrição (mínimo de 60)" das capturas. null = já tem as fotos mínimas.
+ * E1328 (Cadastro v2, Passo 2): as fotos que faltam como "Mais N fotos (mínimo 8)", a frase exata das capturas
+ * aprovadas do protótipo (sem o "de"; decisão do Gerente: mandam as capturas). null = já tem as fotos mínimas.
  */
 export function textoFotosQueFaltam(tem: number): string | null {
   const n = MIN_FOTOS - Math.max(0, tem);
   if (n <= 0) return null;
-  return `Mais ${n} ${n === 1 ? "foto" : "fotos"} (mínimo de ${MIN_FOTOS})`;
+  return `Mais ${n} ${n === 1 ? "foto" : "fotos"} (mínimo ${MIN_FOTOS})`;
 }
 
 /**

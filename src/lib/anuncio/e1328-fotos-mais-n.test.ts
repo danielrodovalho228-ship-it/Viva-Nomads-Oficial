@@ -1,7 +1,7 @@
 /*
   E1328 (Cadastro v2, etapa D, Passo 2 — sexta volta da Pista 3): a lista "Para publicar, falta:" do Passo 2 diz as fotos
-  no formato decidido pelo coordenador, "Mais N fotos (mínimo de 8)" — o mesmo do "Mais 60 caracteres na descrição
-  (mínimo de 60)" das capturas —, e não "Pelo menos 8 fotos (tem N)". A trava prende o formato no sentido decidido: a
+  com a frase exata das capturas aprovadas do protótipo, "Mais N fotos (mínimo 8)" (sem o "de"; decisão do Gerente:
+  mandam as capturas), e não "Pelo menos 8 fotos (tem N)". A trava prende o formato no sentido decidido: a
   função pura, a página a usá-la na lista do passo, e o rótulo da prontidão (editor, FAQ, cartões) intocado.
   Roda: node --test src/lib/anuncio/e1328-fotos-mais-n.test.ts
 */
@@ -31,11 +31,11 @@ const TESTE_DDF86C66: LinhaAnuncio = {
 
 const completo = (): FatosAnuncio => fatosDaLinha(TESTE_DDF86C66, 8, "approved");
 
-test("o formato decidido: 'Mais N fotos (mínimo de 8)', no singular com 1", () => {
+test("o formato decidido: 'Mais N fotos (mínimo 8)', no singular com 1", () => {
   assert.equal(MIN_FOTOS, 8);
-  assert.equal(textoFotosQueFaltam(0), "Mais 8 fotos (mínimo de 8)");
-  assert.equal(textoFotosQueFaltam(3), "Mais 5 fotos (mínimo de 8)");
-  assert.equal(textoFotosQueFaltam(7), "Mais 1 foto (mínimo de 8)");
+  assert.equal(textoFotosQueFaltam(0), "Mais 8 fotos (mínimo 8)");
+  assert.equal(textoFotosQueFaltam(3), "Mais 5 fotos (mínimo 8)");
+  assert.equal(textoFotosQueFaltam(7), "Mais 1 foto (mínimo 8)");
   assert.equal(textoFotosQueFaltam(8), null);
   assert.equal(textoFotosQueFaltam(12), null);
 });
@@ -43,7 +43,7 @@ test("o formato decidido: 'Mais N fotos (mínimo de 8)', no singular com 1", () 
 test("a lista do Passo 2 diz as fotos no formato decidido; os outros itens e os outros passos ficam como estão", () => {
   const pend = pendenciasParaPublicar(prontidaoAnuncio({ ...completo(), fotos: 3, descricao: "curta" }));
   const passo2 = faltamNoPassoDoCadastro(pend, 2);
-  assert.ok(passo2.includes("Mais 5 fotos (mínimo de 8)"), JSON.stringify(passo2));
+  assert.ok(passo2.includes("Mais 5 fotos (mínimo 8)"), JSON.stringify(passo2));
   assert.ok(!passo2.some((t) => /Pelo menos 8 fotos|\(tem \d+\)/.test(t)), JSON.stringify(passo2));
   assert.equal(passo2.length, pend.etapas[1].faltam.length);
   for (let n = 1; n <= 10; n++) if (n !== 2) assert.deepEqual(faltamNoPassoDoCadastro(pend, n), pend.etapas[n - 1].faltam);
