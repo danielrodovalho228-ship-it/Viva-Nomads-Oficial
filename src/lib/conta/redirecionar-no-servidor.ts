@@ -62,7 +62,7 @@ export function voltarAoMenuDaConta(c: { veioDoProxy: boolean; largura: number; 
 }
 
 /** Subtelas da Conta que têm endereço próprio e não são seção nem endereço antigo (ALIAS_SECAO). */
-const SUBTELAS_DA_CONTA: readonly string[] = ["perfil-publico"];
+const SUBTELAS_DA_CONTA: readonly string[] = ["perfil-publico", "apagar"];
 
 /**
  * E1003: /dashboard/conta/<parte> em que <parte> não é seção (SECOES_CONTA), endereço antigo (ALIAS_SECAO) nem subtela.
