@@ -2246,7 +2246,7 @@ export default function NewPropertyPage() {
             <CabecalhoPasso subtitulo={COMODIDADES.parte(parteComodidades)} pergunta={meta.title} testidPergunta="passo-titulo" />
           ) : step === ETAPA.fotos ? (
             // E1328 (etapa D, Passo 2): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
-            <CabecalhoPasso pergunta={PERGUNTA[2]} ajuda={AJUDA[2]} testidPergunta="passo-titulo" />
+            <CabecalhoPasso pergunta={PERGUNTA[2]} ajuda={AJUDA[2].replace("Arraste", "Arraste e solte")} testidPergunta="passo-titulo" />
           ) : (
             <>
               <h1 className={TITULO_PASSO_CADASTRO} data-testid="passo-titulo">
