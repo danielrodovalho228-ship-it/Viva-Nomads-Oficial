@@ -102,3 +102,51 @@ test("a etiqueta 'veio da matrícula' (prompt 19) segue junto da rua e do comple
   assert.match(c, /p\.daMatricula\?\.has\("endereco"\) && <VeioDaMatricula \/>/);
   assert.match(c, /complemento: p\.daMatricula\?\.has\("complemento"\) \? <VeioDaMatricula \/> : null,/);
 });
+
+// ── Fugitivos C da Pista 3 (#4433). ──
+
+test("C1/C2: o campo da cidade liga a entrada e a saída do foco ao estado de edição; com foco só a cidade, sem foco cidade (UF); o gravado nunca leva a UF", async () => {
+  const { cidadeNoCampo } = await import("./cidade-no-campo.ts");
+  // A ligação: entrar no campo marca a edição, sair desmarca — as duas.
+  assert.match(corpoTela(), /cidade: \{ "data-testid": "cadastro-cidade", [^}]*onFocus: \(\) => setNaCidade\(true\), onBlur: \(\) => setNaCidade\(false\) \}/);
+  assert.equal((corpoTela().match(/setNaCidade\(/g) ?? []).length, 2, "só o foco e a saída mexem na edição");
+  assert.match(corpoTela(), /cidade: cidadeNoCampo\(p\.city, p\.uf, naCidade\),/);
+  // O que o campo mostra.
+  assert.equal(cidadeNoCampo("Uberlândia", "MG", true), "Uberlândia", "com foco, só a cidade");
+  assert.equal(cidadeNoCampo("Uberlândia", "MG", false), "Uberlândia (MG)", "sem foco, cidade e UF entre parênteses");
+  assert.equal(cidadeNoCampo("Uberlândia", "", false), "Uberlândia");
+  assert.equal(cidadeNoCampo("", "MG", false), "");
+  // O gravado: o que a pessoa escreve vai tal qual à cidade, e o que ela vê a escrever não tem a UF.
+  assert.match(corpoTela(), /\} else if \(campo === "cidade"\) \{\s*if \(digitadoPelaPessoa\(ev\.nativeEvent\)\) p\.marcarDigitado\("cidade"\);\s*p\.setCity\(valor\);/);
+  assert.doesNotMatch(corpoTela(), /setCity\([^)]*uf/i);
+  assert.doesNotMatch(cidadeNoCampo("Uberlândia", "MG", true) + "x", /\(MG\)/);
+});
+
+test("C3/C7: o pino arrastado é gravado com a chave do endereço atual; do rascunho só entra pela validação; só duas gravações do pino", () => {
+  assert.match(PAGINA, /setPino=\{\(pt\) => setPinoEndereco\(\{ \.\.\.pt, chave: chaveDoPino \}\)\}/);
+  assert.match(PAGINA, /setPinoEndereco\(pinoDoRascunho\(d\.pinoEndereco\)\);/);
+  assert.equal((PAGINA.match(/setPinoEndereco\(/g) ?? []).length, 2, "o arrasto e o rascunho validado — nada mais");
+});
+
+test("C4/C11: do rascunho, latitude e longitude dentro do Brasil e com chave — senão nulo", async () => {
+  const { pinoDoRascunho } = await import("./pino-endereco.ts");
+  const chave = "38408100|rua rio grande do norte|1200|uberlandia";
+  assert.deepEqual(pinoDoRascunho({ lat: -18.9, lng: -48.2, chave }), { lat: -18.9, lng: -48.2, chave });
+  assert.equal(pinoDoRascunho({ lat: -18.9, lng: -80, chave }), null, "longitude 80 oeste");
+  assert.equal(pinoDoRascunho({ lat: -18.9, lng: -20, chave }), null, "longitude 20 oeste");
+  assert.equal(pinoDoRascunho({ lat: -40, lng: -48.2, chave }), null, "latitude 40 sul");
+  assert.equal(pinoDoRascunho({ lat: -18.9, lng: -48.2, chave: "" }), null, "chave vazia");
+});
+
+test("C5/C6/C8/C9: a chave muda com a rua e com a cidade, ignora todos os acentos e separa as partes", async () => {
+  const { chavePinoEndereco } = await import("./pino-endereco.ts");
+  const base = { cep: "38408-100", rua: "Rua Rio Grande do Norte", numero: "1200", cidade: "Uberlândia" };
+  const a = chavePinoEndereco(base);
+  assert.notEqual(chavePinoEndereco({ ...base, rua: "Rua Rio Grande do Sul" }), a, "outra rua");
+  assert.notEqual(chavePinoEndereco({ ...base, cidade: "Uberaba" }), a, "outra cidade");
+  assert.equal(
+    chavePinoEndereco({ cep: "38408-100", rua: "Praça São João", numero: "10", cidade: "Conceição" }),
+    chavePinoEndereco({ cep: "38408100", rua: "praca sao joao", numero: "10", cidade: "conceicao" }),
+  );
+  assert.notEqual(chavePinoEndereco({ ...base, rua: "Rua A", numero: "12" }), chavePinoEndereco({ ...base, rua: "Rua A1", numero: "2" }));
+});
