@@ -230,6 +230,11 @@ test("C10 a Central desenha os links da ajuda uma vez só (pelo linksDaAjuda com
     `${certo}\n{p[\`links\`]?.map((l) => (<Link key={l.href} href={l.href} />))}`,
     `${certo}\n{(({ links }) => links?.map((l) => (<Link key={l.href} href={l.href} />)))(p)}`,
     `const { links: doSite } = p;\n${certo}\n{doSite?.map((l) => (<Link key={l.href} href={l.href} />))}`,
+    // C10c (ORDEM-DUET-2020): a palavra "links" escrita com escapes (unicode \u006c / \u{6c} e hexadecimal \x6c).
+    `${certo}\n{p["\\u006cinks"]?.map((l) => (<Link key={l.href} href={l.href} />))}`,
+    `${certo}\n{p['\\u{6c}inks']?.map((l) => (<Link key={l.href} href={l.href} />))}`,
+    `${certo}\n{p["\\x6cinks"]?.map((l) => (<Link key={l.href} href={l.href} />))}`,
+    `${certo}\n{p["li\\u006Eks"]?.map((l) => (<Link key={l.href} href={l.href} />))}`,
   ]) assert.notDeepEqual(defeitosDosLinks(fugitivo), [], fugitivo);
 });
 
