@@ -202,7 +202,9 @@ test.describe("T1734 — E1100: 'Escolher outro avaliador' pede confirmação e 
 
     await conf.getByRole("button", { name: "Descartar e escolher outro" }).click();
     await expect.poll(async () => (await linha(ids.pedidoB)).status, { timeout: 20_000 }).toBe("pedido");
-    expect((await linha(ids.pedidoB)).aguardando_avaliador).toBe(true);
+    // ORDEM-DUET-2039: o descarte grava o status e só DEPOIS o abrirEscolha grava aguardando_avaliador (2ª escrita);
+    // uma leitura única aqui corria contra ela. Espera repetida, como a do status.
+    await expect.poll(async () => (await linha(ids.pedidoB)).aguardando_avaliador, { timeout: 20_000 }).toBe(true);
     await expect(d.getByTestId("troca-feita")).toHaveText("Avaliador e proposta descartados. Não há outro avaliador disponível agora. A equipe da Viva foi avisada.", { timeout: 20_000 });
     // E1177 (asserção alterada, ORDEM-DUET-778): a lista vazia diz o motivo — o único avaliador da cidade já foi escolhido neste pedido.
     await expect(d.getByTestId("avaliacao-situacao")).toHaveText("Os avaliadores da sua cidade já foram escolhidos neste pedido e não continuam nele. A equipe da Viva foi avisada.");
