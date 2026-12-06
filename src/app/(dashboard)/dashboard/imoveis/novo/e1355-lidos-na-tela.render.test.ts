@@ -87,6 +87,7 @@ test("E1355 P2 — mexer no campo confirma esse campo; o toque confirma a etapa 
   assert.equal((PAGINA.match(/\blidos: \{/g) ?? []).length, 1, "um só objeto 'lidos' na página");
   assert.match(PAGINA, /const camposImovel = \{[\s\S]*?\n    lidos: \{ campos: lidosDasFotos, confirmar: confirmarLidosDaEtapa \},\n/);
   for (const parte of ["espaco", "comodidades", "regras", "descricao"]) assert.match(PAGINA, new RegExp(`<EtapaEncontramos parte="${parte}" \\{\\.\\.\\.camposImovel\\}`), parte);
+  assert.doesNotMatch(PAGINA, /<EtapaEncontramos\b[^\n]*\blidos=/, "nenhuma etapa recebe outro 'lidos' por cima do da página");
   assert.match(ENCONTRAMOS, /<ConfirmarLidos campos=\{lidosDaEtapa\(p\.lidos\.campos, "detalhes"\)\} onConfirmar=\{\(\) => p\.lidos\.confirmar\("detalhes"\)\} \/>/);
   assert.match(ENCONTRAMOS, /<ConfirmarLidos campos=\{lidosDaEtapa\(p\.lidos\.campos, "descricao"\)\} onConfirmar=\{\(\) => p\.lidos\.confirmar\("descricao"\)\} \/>/);
   for (const c of ["quartos", "banheiros", "capacidade"]) assert.match(ENCONTRAMOS, new RegExp(`lido=\\{p\\.lidos\\.campos\\.includes\\("${c}"\\)\\}`));
