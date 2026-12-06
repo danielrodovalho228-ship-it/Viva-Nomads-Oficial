@@ -6,7 +6,7 @@
   Os avisos da equipe seguem a categoria da matriz (hoje "outros") → outros-avisos. Nenhum push sai sem um dos seis ids
   (o antigo "avisos", que o app apaga na abertura, nunca mais).
   A lista do app (Viva-Nomads-App, src/canais.ts › CANAIS, main 1dcb3d9) está espelhada aqui, letra a letra; com o
-  repositório do app ao lado (../Viva-Nomads-App), a trava lê também o ficheiro dele.
+  repositório do app ao lado (../Viva-Nomads-App ou ../viva-nomads-app), a trava lê também o ficheiro dele; sem ele, avisa.
   Roda: node --test src/lib/notifications/e1353-canal-do-push.test.ts
 */
 import { test } from "node:test";
@@ -28,10 +28,18 @@ const CANAIS_DO_APP = ["mensagens", "lembretes", "decisoes", "seguranca", "outro
 /** Viva-Nomads-App › src/canais.ts › CANAL_DA_CATEGORIA (os botões), main 1dcb3d9. */
 const CANAL_DO_BOTAO_NO_APP: Record<string, string> = { mensagem: "mensagens", proposta: "decisoes", visita: "decisoes", assinatura: "decisoes" };
 
-test("E1353 C1 — a lista do servidor bate com a do app (os seis ids, na mesma ordem)", () => {
+/**
+ * ORDEM-DUET-2027 (dúvida 1): a pasta do app ao lado. O Linux distingue maiúsculas, por isso procuram-se os dois nomes
+ * (o do GitHub e o do clone em minúsculas); sem nenhum, a trava avisa em vez de saltar a leitura em silêncio.
+ */
+export const PASTAS_DO_APP = ["../Viva-Nomads-App", "../viva-nomads-app"] as const;
+
+test("E1353 C1 — a lista do servidor bate com a do app (os seis ids, na mesma ordem)", (t) => {
   assert.deepEqual([...CANAIS_ANDROID], CANAIS_DO_APP);
-  const doApp = "../Viva-Nomads-App/src/canais.ts";
-  if (existsSync(doApp)) {
+  const pasta = PASTAS_DO_APP.find((p) => existsSync(`${p}/src/canais.ts`));
+  if (!pasta) t.diagnostic(`AVISO: nenhum src/canais.ts do app ao lado (${PASTAS_DO_APP.join(" nem ")}); só a cópia espelhada foi conferida.`);
+  const doApp = pasta ? `${pasta}/src/canais.ts` : null;
+  if (doApp) {
     const fonte = readFileSync(doApp, "utf8");
     const bloco = fonte.slice(fonte.indexOf("export const CANAIS"), fonte.indexOf("] as const", fonte.indexOf("export const CANAIS")));
     assert.deepEqual([...bloco.matchAll(/id: "([^"]+)"/g)].map((m) => m[1]), [...CANAIS_ANDROID], doApp);
