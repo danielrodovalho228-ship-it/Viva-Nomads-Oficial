@@ -102,6 +102,7 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
       await expect(p.locator("h1")).toHaveText("Onde fica o imóvel?");
       await expect(p.getByTestId("passo-titulo").locator("xpath=following-sibling::p[1]")).toHaveText("O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial.");
       await expect(p.getByTestId("cadastro-busca-endereco")).toHaveValue("Rua Santos Dumont, 100");
+      // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
       await expect(p.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia (MG)");
       const mapa = p.getByTestId("v2-mapa");
       await expect(mapa).toBeVisible();
