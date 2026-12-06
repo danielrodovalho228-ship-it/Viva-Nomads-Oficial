@@ -15,6 +15,8 @@ import { iconeDaComodidade } from "@/lib/anuncio/comodidades-icones";
 import { TEXTO_PREPARANDO_SUGESTAO } from "@/lib/anuncio/texto-sugerido";
 import { Erro, Labeled, LinhaNumero, Toggle } from "./campos";
 import type { CampoSugerido, EstadoIaFotos } from "./tipos";
+import { ConfirmarLidos } from "@/components/anuncio/confirmar-lidos";
+import { MARCA_SUGESTAO_LIDA, lidosDaEtapa, type CampoLido, type EtapaDosLidos } from "@/lib/anuncio/lidos-das-fotos";
 
 /** Conformidade do cadastro (mockup cadastro-imovel-04, 01/11): título do cartão dos números e o lembrete do mockup. */
 export const TITULO_CARACTERISTICAS = "Características do imóvel";
@@ -42,6 +44,11 @@ export function EtapaEncontramos(p: {
   iaEstado: EstadoIaFotos;
   sugerido: (c: CampoSugerido) => boolean;
   tirarSugestao: (c: CampoSugerido) => void;
+  /**
+   * E1355: o que a IA leu das fotos e o dono ainda não confirmou — os campos levam a marca "Lido das suas fotos" e cada
+   * etapa tem um toque "Confirmar estes dados". Mexer no campo confirma-o (tirarSugestao).
+   */
+  lidos: { campos: readonly CampoLido[]; confirmar: (e: EtapaDosLidos) => void };
   bedrooms: string;
   setBedrooms: (v: string) => void;
   bathrooms: string;
@@ -126,7 +133,8 @@ export function EtapaEncontramos(p: {
   const aviso = p.iaEstado === "feita" && (
         <p className="flex items-start gap-2 rounded-lg bg-champagne/15 px-3 py-2 text-sm text-forest" data-testid="ia-resumo">
           <Sparkles className="mt-1 h-4 w-4 shrink-0" aria-hidden />
-          Preenchemos pelo que aparece nas fotos. Confira cada campo marcado “Sugerido · confira”: tudo é editável.
+          {/* E1355 (PROPOSTA DE TEXTO): a marca dos campos lidos passou a ser "Lido das suas fotos". */}
+          Preenchemos pelo que aparece nas fotos. Confira cada campo marcado “Lido das suas fotos” e confirme: tudo é editável.
         </p>
   );
 
@@ -163,12 +171,13 @@ export function EtapaEncontramos(p: {
     return (
       <div className="space-y-4" data-testid="etapa-descricao">
         {aviso}
+        <ConfirmarLidos campos={lidosDaEtapa(p.lidos.campos, "descricao")} onConfirmar={() => p.lidos.confirmar("descricao")} />
         {sugestao?.ehSugestao && sugestao.estado !== "carregando" && (
           <p className="text-sm text-muted" data-testid="sugestao-rotulo">
             Sugestão, edite à vontade.
           </p>
         )}
-        <Labeled label="Título do anúncio" sugerido={p.sugerido("titulo")}>
+        <Labeled label="Título do anúncio" sugerido={p.sugerido("titulo")} lido={p.lidos.campos.includes("titulo")} textoLido={MARCA_SUGESTAO_LIDA}>
           <input
             value={p.title}
             onChange={campo("titulo", p.setTitle)}
@@ -180,7 +189,7 @@ export function EtapaEncontramos(p: {
           <Erro msg={p.erros.titulo} />
           <AvisosConsistenciaTitulo titulo={p.title} bairro={p.neighborhood} tipo={p.propertyType} quartos={p.bedrooms} />
         </Labeled>
-        <Labeled label="Descrição" sugerido={p.sugerido("descricao")}>
+        <Labeled label="Descrição" sugerido={p.sugerido("descricao")} lido={p.lidos.campos.includes("descricao")} textoLido={MARCA_SUGESTAO_LIDA}>
           <textarea
             rows={5}
             value={p.description}
@@ -237,14 +246,15 @@ export function EtapaEncontramos(p: {
         {/* E134: cartão de linhas iguais (mockup cadastro-imovel-04) — rótulo e dica à esquerda, contador à direita;
             nenhuma dica desloca a caixa e não sobra buraco de grade ímpar. */}
         {/* Conformidade do cadastro (mockup 04, 01/11): o cartão dos números tem o título do mockup. */}
+        <ConfirmarLidos campos={lidosDaEtapa(p.lidos.campos, "detalhes")} onConfirmar={() => p.lidos.confirmar("detalhes")} />
         <h2 className="text-base font-semibold text-ink" id="caracteristicas-titulo">
           {TITULO_CARACTERISTICAS}
         </h2>
         <div className="divide-y divide-line rounded-xl border border-line bg-white px-4" data-testid="cartao-numeros" aria-labelledby="caracteristicas-titulo">
-          <LinhaNumero label="Quartos" dica="Número de quartos" valor={p.bedrooms} onChange={(v) => { p.setBedrooms(v); p.tirarSugestao("quartos"); }} sugerido={p.sugerido("quartos")} testid="cadastro-quartos" />
-          <LinhaNumero obrigatorio label="Banheiros" dica="Número de banheiros" valor={p.bathrooms} onChange={(v) => { p.setBathrooms(v); p.tirarSugestao("banheiros"); }} sugerido={p.sugerido("banheiros")} testid="cadastro-banheiros" erro={p.erros.banheiros} />
+          <LinhaNumero label="Quartos" dica="Número de quartos" valor={p.bedrooms} onChange={(v) => { p.setBedrooms(v); p.tirarSugestao("quartos"); }} sugerido={p.sugerido("quartos")} lido={p.lidos.campos.includes("quartos")} testid="cadastro-quartos" />
+          <LinhaNumero obrigatorio label="Banheiros" dica="Número de banheiros" valor={p.bathrooms} onChange={(v) => { p.setBathrooms(v); p.tirarSugestao("banheiros"); }} sugerido={p.sugerido("banheiros")} lido={p.lidos.campos.includes("banheiros")} testid="cadastro-banheiros" erro={p.erros.banheiros} />
           <LinhaNumero obrigatorio label="Área" dica="Área total em m²" sufixo="m²" passo={5} valor={p.areaM2} onChange={p.setAreaM2} daMatricula={p.daMatricula?.has("area")} testid="cadastro-area" erro={p.erros.area} />
-          <LinhaNumero obrigatorio label="Pessoas" dica="Quantas podem morar" min={1} placeholder="2" valor={p.maxGuests} onChange={(v) => { p.setMaxGuests(v); p.tirarSugestao("capacidade"); }} sugerido={p.sugerido("capacidade")} testid="cadastro-capacidade" erro={p.erros.capacidade} />
+          <LinhaNumero obrigatorio label="Pessoas" dica="Quantas podem morar" min={1} placeholder="2" valor={p.maxGuests} onChange={(v) => { p.setMaxGuests(v); p.tirarSugestao("capacidade"); }} sugerido={p.sugerido("capacidade")} lido={p.lidos.campos.includes("capacidade")} testid="cadastro-capacidade" erro={p.erros.capacidade} />
           <LinhaNumero label="Vagas" dica="Vagas de garagem" valor={p.parkingSpots} onChange={p.setParkingSpots} daMatricula={p.daMatricula?.has("vagas")} testid="cadastro-vagas" />
         </div>
         {/* Mockup 04: o lembrete de que nada é definitivo (o mesmo papel do "reorganizar depois" do Passo 2). */}

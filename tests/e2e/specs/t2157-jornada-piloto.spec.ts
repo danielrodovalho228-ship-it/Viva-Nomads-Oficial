@@ -214,6 +214,15 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
 
     // Passo 4: Detalhes.
     await noPasso(p, "detalhes");
+    // E1355 (ORDEM-DUET-2079 §1): o que a IA leu das fotos (no lab, a sugestão fixa SUGESTAO_LAB_BRUTA: 2 quartos, 1
+    // banheiro, a capacidade dos 2 quartos) fica marcado até o dono confirmar; a jornada confere a lista e toca uma vez em
+    // "Confirmar estes dados" — o toque da etapa —, antes de mexer nos campos (o banheiro "1" é o mesmo valor lido e,
+    // sozinho, não confirmaria nada; os quartos nem são tocados).
+    const lidosDetalhes = p.getByTestId("confirmar-lidos");
+    await expect(lidosDetalhes, "os dados lidos das fotos pedem confirmação nos Detalhes").toBeVisible({ timeout: 15_000 });
+    await expect(lidosDetalhes.locator("p")).toContainText("Lido das suas fotos: Quartos, Banheiros e Pessoas.");
+    await lidosDetalhes.getByRole("button", { name: "Confirmar estes dados" }).click();
+    await expect(p.getByTestId("confirmar-lidos"), "confirmados, a marca sai dos Detalhes").toHaveCount(0);
     await p.getByTestId("cadastro-banheiros").fill("1");
     await p.getByTestId("cadastro-capacidade").fill("2");
     await p.getByTestId("cadastro-area").fill("40");
@@ -236,6 +245,13 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
 
     // Passo 7: Título e descrição — o título com a marca da jornada (as etapas 4 e 5 acham o anúncio por ele).
     await noPasso(p, "descricao");
+    // E1355: título e descrição lidos das fotos são SUGESTÃO marcada; a jornada confere a marca e toca em "Confirmar
+    // estes dados" antes de escrever os seus (o toque é o ponto do fluxo; escrever por cima também confirmaria).
+    const lidosDescricao = p.getByTestId("confirmar-lidos");
+    await expect(lidosDescricao, "a sugestão lida das fotos pede confirmação na Descrição").toBeVisible({ timeout: 15_000 });
+    await expect(lidosDescricao.locator("p")).toContainText("Sugestão lida das suas fotos: Título e Descrição.");
+    await lidosDescricao.getByRole("button", { name: "Confirmar estes dados" }).click();
+    await expect(p.getByTestId("confirmar-lidos"), "confirmada, a marca sai da Descrição").toHaveCount(0);
     await p.getByTestId("cadastro-titulo").fill(titulo);
     await p
       .getByTestId("cadastro-descricao")
@@ -282,6 +298,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
 
     // Simulações declaradas do laboratório (como no t186): fotos https na pasta do dono e o "Antes de anunciar" respondido.
     const { data: rasc } = await adm().from("properties").select("draft_data").eq("id", imovelId).single();
+    // E1355: o rascunho gravado tem a lista dos lidos — e vazia (tudo confirmado pela tela; nada é forjado no banco).
+    expect((rasc!.draft_data as { lidosDasFotos?: unknown }).lidosDasFotos, "os lidos confirmados pela tela ficam gravados como confirmados").toEqual([]);
     const fotos = [];
     for (let i = 0; i < 8; i++) {
       const caminho = `${jornada.dono}/${imovelId}-${i}.png`;
