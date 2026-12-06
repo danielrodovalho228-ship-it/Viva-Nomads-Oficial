@@ -2699,7 +2699,7 @@ export default function NewPropertyPage() {
 
           </div>
           {/* W-2 (E1323): o que falta PARA PUBLICAR nesta etapa, perto do Continuar; avançar segue livre. A revisão tem a sua lista. */}
-          {faltaAqui.length > 0 && step !== ETAPA.revisao && <ParaPublicarFalta itens={faltaAqui} />}
+          {faltaAqui.length > 0 && step !== ETAPA.revisao && step !== ETAPA.fotos && <ParaPublicarFalta itens={faltaAqui} />}
           {/* No telemóvel, sem a prévia lateral, "Ver prévia" abre-a numa folha (com o "Ver no tamanho real", E242). Na
               revisão o cartão do anúncio já está no passo; lá fica só o "Ver no tamanho real" (E242), no fim do passo. */}
           {step !== ETAPA.revisao ? (
