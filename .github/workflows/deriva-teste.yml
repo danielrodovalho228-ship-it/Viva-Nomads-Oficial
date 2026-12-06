@@ -1,0 +1,76 @@
+# E1271 PR 1 — a guarda de deriva diária do ambiente de testes (ESPEC-E1271 v2, P1.3): o banco de testes contra o
+# repositório (o registo a partir da 0076, o corpo de cada função, os gatilhos e as políticas). Vermelho nomeia o que
+# diverge. Só lê; nunca lê o banco de produção (E1281: de produção, só o comprimento do código de acesso, pela API de
+# gestão). Um minuto fora dos picos (a lição do E1278). E1281: também o código de acesso dos dois projetos e a parede.
+name: Deriva do ambiente de testes
+
+on:
+  schedule:
+    - cron: "41 9 * * *" # ~06h41 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deriva:
+    if: github.repository == 'danielrodovalho228-ship-it/Viva-Nomads-Oficial'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.1"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: O banco de testes contra o repositório
+        env:
+          TESTE_SUPABASE_DB_URL: ${{ secrets.TESTE_SUPABASE_DB_URL }}
+        run: node scripts/teste/deriva.mjs
+
+  # E1281 (ORDENS-DUET 1620 e 1621): o comprimento do código de acesso dos dois projetos contra a casa (TAMANHO_CODIGO).
+  # Só um GET à config de Auth, com o que os workflows já guardam (nenhuma credencial nova; nunca o banco de produção).
+  # Desvio em produção = linha CRÍTICA, no máximo 1 por hora (lê as corridas da última hora: actions: read).
+  codigo:
+    name: o código de acesso (testes e produção)
+    if: github.repository == 'danielrodovalho228-ship-it/Viva-Nomads-Oficial'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.1"
+      - name: O código de acesso em testes
+        env:
+          TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
+          TESTE_SUPABASE_ACCESS_TOKEN: ${{ secrets.TESTE_SUPABASE_ACCESS_TOKEN }}
+        run: node scripts/teste/deriva-codigo.mjs teste
+      - name: O código de acesso em produção
+        if: ${{ !cancelled() }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
+          GH_TOKEN: ${{ github.token }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: node scripts/teste/deriva-codigo.mjs producao
+
+  # E1281: a parede do ambiente de testes — uma leitura anónima tem de redirecionar para o login da Vercel.
+  parede:
+    name: a parede do ambiente de testes
+    if: github.repository == 'danielrodovalho228-ship-it/Viva-Nomads-Oficial'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.1"
+      - name: A parede do ambiente de testes (anónima)
+        run: node scripts/teste/vigia-parede.mjs

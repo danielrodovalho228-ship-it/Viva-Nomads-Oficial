@@ -13,9 +13,10 @@ export const CHAVE_BOAS_VINDAS = (usuarioId: string) => `boas_vindas:${usuarioId
 
 export async function enviarBoasVindas(admin: SupabaseClient, usuarioId: string, intencao: readonly string[], modo: "owner" | "tenant" | null): Promise<boolean> {
   try {
-    const { data: p } = await admin.from("profiles").select("email, full_name, notif_email").eq("id", usuarioId).maybeSingle();
-    const perfil = p as { email: string | null; full_name: string | null; notif_email: boolean | null } | null;
-    if (!perfil?.email || perfil.notif_email === false) return false;
+    const { data: p } = await admin.from("profiles").select("email, full_name").eq("id", usuarioId).maybeSingle();
+    const perfil = p as { email: string | null; full_name: string | null } | null;
+    // E1161: o interruptor do e-mail decide-se no notify() (as boas-vindas são "outros": desligado, o e-mail não sai).
+    if (!perfil?.email) return false;
     const { error } = await admin.from("automacoes_envios").insert({ chave: CHAVE_BOAS_VINDAS(usuarioId), tipo: "boas_vindas", usuario_id: usuarioId });
     if (error) return false; // já enviado (ou sem como garantir o "uma vez": melhor não enviar)
     const e = boasVindas(perfilDasBoasVindas(intencao, modo));

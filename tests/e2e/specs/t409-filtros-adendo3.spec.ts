@@ -8,10 +8,12 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaS
  *   B — Casa, SEM caução (só seguro-fiança);
  *   C — Studio, mínimo de 120 dias;
  *   D — Apartamento, máximo de 60 dias.
- * Ninguém tem medição de internet.
- * Prova: Wi-Fi fora do painel e ?comod=wifi ignorado (E39); sem medição, a seção de velocidade não existe e ?internet= é
- * ignorado (E40); caução e estadia filtram (E41); tipos em 0 ficam com "· 0" e desativados (E42); ?seguro=1 vira a
- * garantia "Seguro-fiança" e não há chip à parte (E43.6); Pronto para Morar é um estado só — folha e chip ativo (E43.7).
+ * Ninguém tem medição de internet; todos informam 200 Mbps.
+ * Prova: Wi-Fi fora do painel e ?comod=wifi ignorado (E39); E1078 (ORDEM-382 (a), asserção alterada): sem medição, a
+ * seção de VELOCIDADE existe pela velocidade informada e ?internet=100 vale (os 4 informam 200); o estrito ?medida=1,
+ * sem medição nenhuma, é ignorado (E40); caução e estadia filtram (E41); tipos em 0 ficam com "· 0" e desativados (E42); ?seguro=1
+ * (ORDEM-DUET-1866, asserção alterada: com a flag do garantidor desligada, a do laboratório) não vira filtro e não há chip
+ * de seguro (E43.6); Pronto para Morar é um estado só — folha e chip ativo (E43.7).
  */
 const SAIDA = "tests/laboratorio/saida";
 const senha = novaSenha();
@@ -60,21 +62,21 @@ test.describe("T409 — Adendo 3 ao FILTROS-B: auditoria dos filtros (E39–E43)
     await apagarContas([ids.dono]);
   });
 
-  test("E39 + E40: sem Wi-Fi no painel (?comod=wifi ignorado); sem medição, sem seção de velocidade (?internet= ignorado)", async ({ page }) => {
+  test("E39 + E40 + E1078: sem Wi-Fi no painel (?comod=wifi ignorado); sem medição, a velocidade informada vale e ?medida=1 é ignorado", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     const folha = await abrirFolha(page, `${LOCAL}&comod=wifi&internet=100&medida=1`);
     // Os filtros antigos não tiram ninguém: os 4 continuam contando.
     await expect.poll(() => total(page), { timeout: 30_000 }).toBe(4);
     await expect(folha.getByTestId("faceta-comodidade-wifi")).toHaveCount(0);
     await expect(folha.getByTestId("painel-comodidades").getByRole("button", { name: /Wi-Fi/ })).toHaveCount(0);
-    await expect(folha.getByTestId("painel-internet")).toHaveCount(0);
-    await expect(folha.getByTestId("painel-internet-vazio")).toBeVisible();
+    await expect(folha.getByTestId("painel-internet")).toBeVisible();
+    await expect(folha.getByTestId("painel-internet-vazio")).toHaveCount(0);
     await page.screenshot({ path: `${SAIDA}/t409-sem-wifi-sem-medicao-1280.png`, fullPage: false });
     await page.keyboard.press("Escape");
-    // A URL perde o filtro de internet e a comodidade antiga; nenhum chip ativo de internet.
-    await expect(page).not.toHaveURL(/[?&](internet|medida)=/);
+    // A URL mantém a velocidade (?internet=100) e perde o estrito sem medição (?medida=1) e a comodidade antiga.
+    await expect(page).toHaveURL(/[?&]internet=100/);
+    await expect(page).not.toHaveURL(/[?&]medida=/);
     await expect(page).not.toHaveURL(/comod=wifi/);
-    await expect(page.getByRole("button", { name: /Remover filtro Internet/ })).toHaveCount(0);
     await expect(cartoes(page)).toHaveCount(4, { timeout: 20_000 });
   });
 
@@ -83,10 +85,8 @@ test.describe("T409 — Adendo 3 ao FILTROS-B: auditoria dos filtros (E39–E43)
     await abrirFolha(page, LOCAL);
     await expect.poll(() => total(page), { timeout: 30_000 }).toBe(4);
     expect(await n(page, "faceta-garantia-caucao")).toBe(3);
-    expect(await n(page, "faceta-garantia-seguro_fianca")).toBe(1);
-    expect(await n(page, "faceta-estadia-60")).toBe(3); // C (mínimo 120) fora
-    expect(await n(page, "faceta-estadia-120")).toBe(3); // D (máximo 60) fora
-    expect(await n(page, "faceta-estadia-180")).toBe(3);
+    // ORDEM-DUET-1866 (asserção alterada): com a flag desligada, o filtro não oferece o seguro-fiança.
+    await expect(page.getByTestId("faceta-garantia-seguro_fianca")).toHaveCount(0);
     // E105: os tipos moram só na pílula "Tipo" (conferidos no fim deste teste, com a folha fechada).
     // Escolher caução leva o "Mostrar N" ao número do chip, e a lista ao mesmo número.
     await page.getByTestId("faceta-garantia-caucao").click();
@@ -103,17 +103,27 @@ test.describe("T409 — Adendo 3 ao FILTROS-B: auditoria dos filtros (E39–E43)
       await expect(page.getByTestId(`pilula-tipo-${tipo}-n`), tipo).toHaveText("· 0");
     }
     expect(await n(page, "pilula-tipo-apartamento")).toBe(2);
+    await page.keyboard.press("Escape");
+    // I1: a Estadia mora só na pílula Datas — as mesmas contagens, sobre a lista com caução (A, C e D).
+    await page.getByTestId("pilula-datas").click();
+    expect(await n(page, "pilula-datas-estadia-60")).toBe(2); // C (mínimo 120) fora
+    expect(await n(page, "pilula-datas-estadia-120")).toBe(2); // D (máximo 60) fora
+    expect(await n(page, "pilula-datas-estadia-180")).toBe(2);
   });
 
-  test("E43 (6): ?seguro=1 vira a garantia 'Seguro-fiança' — um chip só, mesmo critério", async ({ page }) => {
+  // ORDEM-DUET-1866 (asserção alterada): com a flag do garantidor desligada (a do laboratório), o atalho antigo ?seguro=1
+  // e o ?garantia=seguro_fianca não filtram nada — a lista fica com os 4 e não há chip de seguro.
+  test("E43 (6): com a flag desligada, ?seguro=1 não vira filtro e não há chip de seguro", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto(`${LOCAL}&seguro=1`, { waitUntil: "domcontentloaded" });
-    await expect(page).toHaveURL(/garantia=seguro_fianca/, { timeout: 30_000 });
-    await expect(page).not.toHaveURL(/[?&]seguro=1/);
-    await expect(cartoes(page)).toHaveCount(1, { timeout: 20_000 });
-    await expect(page.locator(`[data-testid="card-resultado"][data-id="${ids.b}"]`)).toBeVisible();
+    await expect(page).not.toHaveURL(/[?&]seguro=1/, { timeout: 30_000 });
+    await expect(page).not.toHaveURL(/garantia=seguro_fianca/);
+    await expect(cartoes(page)).toHaveCount(4, { timeout: 20_000 });
+    await page.goto(`${LOCAL}&garantia=seguro_fianca`, { waitUntil: "domcontentloaded" });
+    await expect(cartoes(page)).toHaveCount(4, { timeout: 20_000 });
+    await expect(page).not.toHaveURL(/garantia=seguro_fianca/);
     const folha = await abrirFolha(page, page.url());
-    await expect(folha.getByTestId("faceta-garantia-seguro_fianca")).toHaveAttribute("aria-pressed", "true");
+    await expect(folha.getByTestId("faceta-garantia-seguro_fianca")).toHaveCount(0);
     await expect(folha.getByRole("button", { name: /Aceita Seguro/i })).toHaveCount(0);
   });
 

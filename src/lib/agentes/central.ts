@@ -5,6 +5,7 @@
 */
 
 import { blocoPersonaMemoria, personaPermitida, type Memoria } from "./persona.ts";
+import { hojeEmBrasilia, instanteBRT } from "../datas-brasilia.ts";
 
 export type Esquadrao = "comando" | "operacoes" | "tecnologia" | "crescimento" | "financas" | "plataforma";
 
@@ -467,10 +468,9 @@ export function ataEmTexto(pauta: string, r: Reuniao, nomes: Record<string, stri
   return `Pauta: ${pauta}\n\n${falas}\n\nConsolidado: ${r.consolidado.texto}${passos ? `\n${passos}` : ""}`.slice(0, 8000);
 }
 
-/** Início do dia em Brasília (UTC-3, sem horário de verão desde 2019). */
+/** Início do dia em Brasília (E1165: pela fonte única, com o fuso de verdade). */
 export function inicioDoDiaBrasilia(agora: Date): Date {
-  const local = new Date(agora.getTime() - 3 * 3600_000);
-  return new Date(Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate(), 3));
+  return instanteBRT(hojeEmBrasilia(agora)) as Date;
 }
 
 // ── Executar agora (sessão real) ───────────────────────────────────────────

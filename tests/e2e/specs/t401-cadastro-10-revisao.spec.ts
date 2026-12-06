@@ -1,6 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
+import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /**
  * T401 — Cadastro 10: Revise e publique (mockup cadastro-imovel-10). 1280 e 390, com prints.
@@ -53,6 +54,13 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
           garantias: { caucao: true },
           privacidade: { semCamerasInterior: true, camerasExternas: false, tipoAcesso: "chave", senhaTrocadaEstadia: false },
           ownershipType: "own",
+          // E1322 (ORDEM-DUET-1866): as respostas que um dono real dá — quem opera, o consumo (modo e estimativa pelo
+          // número de quartos) e a data em que o imóvel fica livre.
+          operacaoRespondida: true,
+          utilitiesMode: "fixed",
+          utilitiesEstimate: 150,
+          modoConsumoRespondido: true,
+          availableFrom: emDiasBR(0),
           subleaseAuthorized: false,
           photos: fotos,
           iaAnalisadas: fotos.map((f) => f.url),
@@ -85,7 +93,7 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
   for (const w of [1280, 390]) {
     test(`1. a ${w} px: a revisão do desenho`, async ({ browser }) => {
       const p = await abrir(w, browser);
-      await expect(p.getByTestId("passo-texto")).toHaveText("Passo 10 de 10");
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^10 de 10 · /);
       await expect(p.locator("h1")).toHaveCount(1);
       await expect(p.locator("h1")).toHaveText("Revise e publique");
       const lista = p.getByTestId("lista-conferencia");
@@ -114,6 +122,10 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
       } else {
         expect(l.y, "no celular a lista vem antes da prévia (E251)").toBeLessThan(c.y);
       }
+      // E744 (asserção alterada, tabela da Fable #3832): enquanto o termo da IA não foi aceito, a lista diz o que falta;
+      // "Tudo certo para publicar" só depois do aceite (o caso 2 cobre a trava do botão).
+      await expect.poll(() => lista.locator("h3").evaluate((h) => (h as HTMLElement).innerText.trim())).toBe("Falta: aceite do termo da IA");
+      await aceitarTermoIaSePreciso(p);
       await expect.poll(() => lista.locator("h3").evaluate((h) => (h as HTMLElement).innerText.trim())).toBe("Tudo certo para publicar");
       await expect(p.locator("main")).not.toContainText(/h[oó]spede|comiss|reserva/i);
       expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);

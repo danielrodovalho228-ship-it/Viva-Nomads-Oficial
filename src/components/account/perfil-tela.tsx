@@ -27,6 +27,7 @@ import { useAuthStore } from "@/lib/store";
 import { useViewMode } from "@/lib/roles";
 import { nomeParaAvatar } from "@/lib/display-name";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
+import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 
 export const SUBTITULO_PERFIL = "Gerencie suas informações pessoais e como os proprietários veem seu perfil.";
 const CAMPO = "w-full rounded-lg border border-line bg-white px-4 py-3 text-base text-ink outline-none focus:border-forest";
@@ -58,7 +59,6 @@ export function PerfilTela({ inicial }: { inicial?: PerfilInicial | null } = {})
   const [leituraFalhou, setLeituraFalhou] = useState(false);
   const [tentativa, setTentativa] = useState(0);
   const [nome, setNome] = useState(ini?.nome ?? "");
-  const [telefone, setTelefone] = useState(ini?.telefone ?? "");
   const [bio, setBio] = useState(ini?.bio ?? "");
   const [cidade, setCidade] = useState(ini?.cidade ?? "");
   const [idiomas, setIdiomas] = useState<string[]>(ini?.idiomas ?? []);
@@ -96,7 +96,6 @@ export function PerfilTela({ inicial }: { inicial?: PerfilInicial | null } = {})
             setProfLigado(e.profLigado);
           }
           setNome(e.nome);
-          setTelefone(e.telefone);
           setSalvo(e.salvo);
         })
         .catch(() => {
@@ -153,7 +152,7 @@ export function PerfilTela({ inicial }: { inicial?: PerfilInicial | null } = {})
     setSalvando(true);
     setMsg(null);
     const [rDados, rPerfil] = await Promise.all([
-      salvarMeusDados({ fullName: nome, phone: telefone }).catch(() => ({ ok: false as const, error: "Sem conexão. Tente de novo.", dados: undefined })),
+      salvarMeusDados({ fullName: nome }).catch(() => ({ ok: false as const, error: "Sem conexão. Tente de novo.", dados: undefined })),
       salvarMeuPerfilPublico({ bio, idiomas: idiomasLigado ? idiomas : [], cidade }).catch(() => ({ ok: false as const, error: "Sem conexão. Tente de novo." })),
     ]);
     setSalvando(false);
@@ -250,7 +249,7 @@ export function PerfilTela({ inicial }: { inicial?: PerfilInicial | null } = {})
             </label>
           </div>
           <Button type="button" className="mt-6 hidden w-full lg:inline-flex" onClick={salvar} disabled={salvando || !bioCheck.ok} data-testid="perfil-salvar">
-            {salvando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Salvar alterações
+            {salvando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />} Salvar alterações
           </Button>
           {largo && <EstadoSalvar alterado={alterado} />}
           {largo && <MsgSalvar msg={msg} />}
@@ -341,7 +340,7 @@ export function PerfilTela({ inicial }: { inicial?: PerfilInicial | null } = {})
             vão morto antes ou depois dele). */}
         <div className="lg:hidden" data-testid="perfil-salvar-celular-faixa">
           <Button type="button" className="w-full" disabled={salvando || !bioCheck.ok} onClick={salvar} data-testid="perfil-salvar-celular">
-            {salvando && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Salvar alterações
+            {salvando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />} Salvar alterações
           </Button>
           {!largo && <EstadoSalvar alterado={alterado} />}
           {!largo && <MsgSalvar msg={msg} />}
@@ -392,7 +391,7 @@ function MedidorPerfil(p: { pct: number; falta: string[]; itens: ReturnType<type
         </span>
       </div>
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2" aria-hidden>
-        <div className="h-full rounded-full bg-forest transition-all" style={{ width: `${p.pct}%` }} />
+        <div className="h-full w-full origin-left rounded-full bg-forest motion-safe:transition-transform" style={escalaDaBarra(p.pct)} />
       </div>
       <ul className="mt-3 grid gap-2 text-sm sm:grid-cols-2" data-testid="perfil-falta" data-faltam={faltam.length}>
         {/* Extra do E62 (aprovado 24/10): cada falta é tocável e leva direto ao campo (ou à tela de Dados). */}
@@ -440,7 +439,6 @@ function estadoInicial({ perfil: d, dados }: PerfilInicial) {
   return {
     p: d,
     nome,
-    telefone: dados?.phone ?? "",
     bio: d?.bio ?? "",
     cidade: d?.cidade ?? "",
     idiomas: d?.idiomas ?? [],

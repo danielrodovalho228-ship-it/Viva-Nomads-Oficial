@@ -58,7 +58,9 @@ test.describe("T571 — E180: 'Novo anúncio' abre na Qualificação mesmo com r
       await expect(p.getByTestId("passo-titulo")).toBeVisible({ timeout: 30_000 });
       await expect(p.getByTestId("rascunho-aviso")).toHaveCount(0);
       await expect(p.getByText("Retome de onde parou")).toHaveCount(0);
-      await expect(p.getByTestId("estado-salvamento")).toHaveText(/Anúncio novo|Salv/);
+      // E1328 (etapa C), mudança declarada: o anúncio ainda vazio não diz nada no rodapé (sem "Anúncio novo"); quando
+      // diz, é o estado DELE — "Guardado há N s" ou "Salvando…".
+      await expect(p.getByTestId("estado-salvamento").filter({ hasNotText: /^(Guardado há \d+ s|Salvando…)$/ })).toHaveCount(0);
       await p.screenshot({ path: `${SAIDA}/t571-passo1-sem-faixa-${largura}.png`, fullPage: true });
       await p.context().close();
     });

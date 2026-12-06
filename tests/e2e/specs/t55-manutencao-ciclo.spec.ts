@@ -192,8 +192,9 @@ test.describe("T55 — Ordem de manutenção: prazo, dois lados, histórico e r�
     expect(r?.status()).toBe(200);
     await expect(page.getByRole("heading", { name: "Notificações", level: 1 })).toBeVisible();
     await expect(page.getByTestId("avisos-manutencao")).toContainText("Inquilino mudou para Resolvida");
-    // E176 (parte 2): Notificações é a página única — o canal "E-mail" do cartão Canais (perfil-06), ligado por padrão.
-    await expect(page.getByRole("switch", { name: "E-mail" })).toBeChecked({ timeout: 15_000 });
+    // E176 (parte 2): Notificações é a página única — o canal de e-mail do cartão Canais (perfil-06), ligado por padrão.
+    // E1310: o canal chama-se agora "Avisos por e-mail" (o rótulo do E1161, PR #4323).
+    await expect(page.getByRole("switch", { name: "Avisos por e-mail" })).toBeChecked({ timeout: 15_000 });
     await semRolagemLateral(page, 360);
     await page.context().close();
   });

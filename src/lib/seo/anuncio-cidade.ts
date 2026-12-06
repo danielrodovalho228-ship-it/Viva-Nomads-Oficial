@@ -1,75 +1,16 @@
 /*
-  Dados estruturados do anúncio e da página de cidade — construtores PUROS e testáveis.
+  Dados estruturados da página de cidade (e a descrição do preço da oferta do anúncio, usada em marcacao-anuncio.ts) — construtores PUROS e testáveis.
   Só fatos que o site já publica. Localização aproximada: cidade/bairro, NUNCA endereço
   completo nem coordenada (o endereço só é liberado após o aceite).
 */
 
-import { calcularTudoIncluido, type CamposTotalMes } from "../precos.ts";
 import { PRECOS_VISIVEL } from "../../config/precos-visivel.ts";
-
-export interface AnuncioParaSchema extends Partial<Omit<CamposTotalMes, "monthlyPrice">> {
-  id: string;
-  monthlyPrice: number;
-  city: string;
-  state: string;
-  neighborhood?: string;
-  bedrooms: number;
-  bathrooms: number;
-  areaM2: number;
-  minPeriodDays: number;
-  maxPeriodDays?: number;
-  furnished?: boolean;
-}
+import { REGRA_CAUCAO } from "../caucao-regra.ts";
 
 /** O que o preço da oferta inclui (E98-A). */
 export const DESCRICAO_PRECO_MES = "Valor do mês com condomínio e contas fixas incluídos";
 
-/** Limite de estadia da plataforma (regra de negócio: 30 a 180 dias). */
-const MAXIMO_PADRAO_DIAS = 180;
-
-/**
- * Oferta (Offer) do anúncio, com o imóvel como Accommodation: preço mensal,
- * estadia mínima/máxima, mobiliado, disponibilidade, cidade e bairro.
- * `disponibilidade` já vem em URL schema.org (InStock/PreOrder/OutOfStock).
- */
-export function ofertaDoAnuncio(siteUrl: string, p: AnuncioParaSchema, disponibilidade: string) {
-  const url = `${siteUrl}/imoveis/${p.id}`;
-  // O preço é o TOTAL do mês (a mesma conta do cartão e da página), não só o valor mensal.
-  const totalMes = calcularTudoIncluido(p as CamposTotalMes).total;
-  return {
-    "@type": "Offer" as const,
-    "@id": `${url}#oferta`,
-    url,
-    priceCurrency: "BRL",
-    price: totalMes,
-    description: DESCRICAO_PRECO_MES,
-    // O preço é por mês.
-    priceSpecification: {
-      "@type": "UnitPriceSpecification",
-      price: totalMes,
-      priceCurrency: "BRL",
-      unitCode: "MON",
-      referenceQuantity: { "@type": "QuantitativeValue", value: 1, unitCode: "MON" },
-    },
-    availability: disponibilidade,
-    eligibleDuration: {
-      "@type": "QuantitativeValue",
-      minValue: p.minPeriodDays,
-      maxValue: p.maxPeriodDays ?? MAXIMO_PADRAO_DIAS,
-      unitCode: "DAY",
-    },
-    itemOffered: {
-      "@type": "Accommodation",
-      "@id": `${url}#imovel`,
-      numberOfBedrooms: p.bedrooms,
-      numberOfBathroomsTotal: p.bathrooms,
-      floorSize: { "@type": "QuantitativeValue", value: p.areaM2, unitCode: "MTK" },
-      amenityFeature: [{ "@type": "LocationFeatureSpecification", name: "Mobiliado", value: p.furnished !== false }],
-      address: { "@type": "PostalAddress", addressLocality: p.city, ...(p.state?.trim() ? { addressRegion: p.state.trim().toUpperCase() } : {}), addressCountry: "BR" },
-      ...(p.neighborhood ? { containedInPlace: { "@type": "Place", name: p.neighborhood } } : {}),
-    },
-  };
-}
+// E1326: a oferta do anúncio passou para marcacao-anuncio.ts (Offer → imóvel, especificação do coordenador, 04/12).
 
 export interface PerguntaCidade {
   pergunta: string;
@@ -93,7 +34,7 @@ export function perguntasCidade(cidade: string, precosVisivel: boolean = PRECOS_
     {
       pergunta: "Como funciona a garantia?",
       resposta:
-        "A garantia é a Caução, combinada entre as partes no contrato. A Viva Nomads não recebe nem guarda o dinheiro de ninguém.",
+        `A garantia é a caução, de ${REGRA_CAUCAO}, paga direto ao proprietário. A Viva Nomads não recebe nem guarda a caução.`,
     },
     {
       pergunta: "Vejo o endereço completo antes de fechar?",

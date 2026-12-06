@@ -14,6 +14,19 @@ export const FILTROS_CENTRAL = [
   { chave: "avaliacoes_contestadas", rotulo: "Avaliações contestadas", lado: "equipe" },
   // E399-C: o link do Airbnb não confere com o imóvel (cidade ou quartos) — o selo fica bloqueado.
   { chave: "preco_justo_divergencia", rotulo: "Link do Airbnb não confere", lado: "equipe" },
+  // E1205 (ORDEM-DUET-1012): contrato com proposta e sem a taxa reservada há mais de 30 min (src/lib/fechamento/contratos-sem-taxa.ts).
+  { chave: "contratos_sem_taxa", rotulo: "Contrato sem taxa reservada", lado: "equipe" },
+  // E1248 (ORDEM-DUET 1359, correção 2): a contestação da devolução da caução cujo chamado não abriu; sai quando a
+  // rotina de hora a hora o abre.
+  { chave: "devolucao_sem_atendimento", rotulo: "Contestação de devolução sem atendimento", lado: "equipe" },
+  // E1283 (lotes 60 e 62): o contrato não assinado com a entrada passada e dinheiro (não é cancelado: a equipe trata), e
+  // a taxa de serviço pendente ou vencida de um contrato cancelado sem as duas assinaturas: "taxas a cancelar" (E1289,
+  // acréscimo T — a cobrança cancela-se; a linha mostra só a que falhou ao cancelar).
+  { chave: "contrato_nao_assinado_com_pagamento", rotulo: "Contrato não assinado com pagamento registrado", lado: "equipe" },
+  { chave: "taxa_em_aberto_contrato_cancelado", rotulo: "Taxa a cancelar de um contrato cancelado", lado: "equipe" },
+  // E1288 (ORDEM-DUET 1690): o contrato encerrado em acerto sem ENC válido, ou com a conferência de saída aberta — a linha
+  // calculada na leitura; o botão "Emitir o ENC" corre os dois passos (src/lib/estadia/encerramento-servidor.ts).
+  { chave: "contrato_encerrado_sem_enc", rotulo: "Contrato encerrado sem ENC", lado: "equipe" },
   { chave: "conforto_abertas", rotulo: "\"Não confere\" abertos", lado: "proprietario" },
   { chave: "adequacoes", rotulo: "Adequações vencendo ou vencidas", lado: "proprietario" },
   { chave: "confirmacoes_48h", rotulo: "Confirmações de 48 h do morador", lado: "morador" },

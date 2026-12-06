@@ -33,6 +33,7 @@ export const RETENCAO_DOCUMENTOS: Record<Prefixo, PrazoRetencao> = {
   REG: pendente,
   NFSE: pendente,
   VIS: pendente,
+  DOS: pendente,
 };
 
 /** Só um prazo definido permite apagar — e só depois de vencido. Prazo pendente: nunca. */
@@ -115,6 +116,7 @@ export const INVENTARIO: ItemInventario[] = [
   i("cobranca_mensal_parcelas", "public.cobranca_mensal_parcelas", "cronograma mensal do contrato longo: vencimento, valor da parcela, taxa e o registro do pagamento (morador) e da confirmação (dono)", "livro de pagamentos mensais (E641; atrás da chave COBRANCA_MENSAL_ATIVA)", DISPUTA),
   i("caucao_prazos", "public.caucao_prazos", "dia do check-out, datas do parecer do dono, da liberação integral, da devolução e da pendência da caução do contrato", "prazos da caução (E637; atrás da chave CAUCAO_PRAZOS_ATIVA)", DISPUTA),
   i("caucao_desconto_itens", "public.caucao_desconto_itens", "itens do desconto da caução (cômodo, valor, caminhos das fotos de entrada e saída e do comprovante, contestação do morador)", "desconto da caução item a item, sempre com prova (E637)", DISPUTA),
+  i("caucao_dossies", "public.caucao_dossies", "versões do dossiê da caução: o caminho do PDF (os nomes das partes, as fotos e os valores, nunca contato nem documento), o número e as marcas", "o dossiê que as partes levam à disputa da caução (E1261 PR 3)", DISPUTA),
   i("contrato_ocupantes", "public.contrato_ocupantes", "nome e documento dos ocupantes", "lista da portaria", { prazoDias: 90, gatilho: "fim_estadia", modo: "apagar", base: "legal", fase: 2 }, "nada (já apagado pelo cron do Prompt 32)"),
   i("triagem_vinculos", "public.triagem_vinculos", "tipo do comprovante de vínculo, situação da conferência, motivo da recusa e validade (sem valores)", "selo Morador verificado para o dono (52)", { prazoDias: null, gatilho: "exclusao_conta", modo: "apagar", base: "pendente", fase: 2 }, "prazo pendente do parecer do item 13 (Dra. Beatriz)"),
   i("triagem-vinculos", "bucket:triagem-vinculos", "arquivo do comprovante de vínculo (carta da residência/programa, do empregador ou contracheque)", "a equipe conferir o vínculo (52)", { prazoDias: null, gatilho: "decisao_admin", modo: "apagar", base: "pendente", fase: 2 }, "prazo pendente do parecer do item 13 (Dra. Beatriz)"),
@@ -236,6 +238,9 @@ export const JSONB_PROPRIO: Record<string, string> = {
   "parceiro_avaliacoes.notas_categorias": "notas que a pessoa deu em cada critério do serviço",
   "chamado_mensagens.anexos": "caminhos dos anexos do chamado (arquivo no bucket inventariado)",
   "chaves_plataforma.valor": "valor de configuração da plataforma",
+  "contas_apagadas.contagens": "contagens do que a conta apagada tinha (E1349): só números, sem dado pessoal",
+  "contas_apagadas.arquivos_pendentes":
+    "arquivos da conta apagada ainda por remover do Storage (E1349 / ORDEM-DUET-1992): bucket e caminho e URLs das fotos, sem dado pessoal; esvazia-se quando saem",
   "contracts.cost_split": "divisão de custos acordada no contrato",
   "contrato_aditivos.mudancas": "mudanças pedidas no aditivo",
   "contrato_eventos.dados": "dados do evento do contrato (nosso)",

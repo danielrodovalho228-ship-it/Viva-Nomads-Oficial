@@ -3,6 +3,9 @@
   Regras PURAS: validade, limite de falhas, reenvio, hash (nunca o código em claro).
 */
 import { createHash, randomInt } from "node:crypto";
+import { TAMANHO_CODIGO_ASSINATURA } from "./contrato-codigo-tamanho.ts";
+
+export { TAMANHO_CODIGO_ASSINATURA };
 
 export const VALIDADE_CODIGO_ASSINATURA_MS = 15 * 60 * 1000;
 export const FALHAS_MAX_ASSINATURA = 5;
@@ -22,7 +25,7 @@ export interface LinhaCodigo {
 }
 
 export function gerarCodigoAssinatura(sorteio: (max: number) => number = (m) => randomInt(m)): string {
-  return String(sorteio(1_000_000)).padStart(6, "0");
+  return String(sorteio(10 ** TAMANHO_CODIGO_ASSINATURA)).padStart(TAMANHO_CODIGO_ASSINATURA, "0");
 }
 
 /** O hash prende o código a esta pessoa e a este contrato: não vale em outro. */

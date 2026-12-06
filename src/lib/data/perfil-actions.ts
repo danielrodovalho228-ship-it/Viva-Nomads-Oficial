@@ -9,7 +9,7 @@ import { lerDocumento, lerNotaLocacao } from "@/lib/data/documento-servidor";
 import { emiteNotaLocacaoParaGravar, faltaRespostaNotaLocacao } from "@/lib/fiscal/nota-locacao";
 import { DOCUMENTO_VAZIO_PF, documentoCompleto, mascararCnpj, mascararCpf, msgDocumentoDuplicado, validarDocumento, type DocumentoInput, type TipoPessoa } from "@/lib/documento-pessoa";
 import { contemContato } from "@/lib/pedidos/pedidos";
-import { validarNome, normalizarTelefone, validarLinkedin, validarMotivoEstadia } from "@/lib/conta-validacao";
+import { camposDosMeusDados } from "@/lib/conta-validacao";
 import { validarPorQueNaCidade, type PorQueNaCidade } from "@/lib/perfil/por-que-na-cidade";
 import { validarEspacoTrabalho, type EspacoTrabalho } from "@/lib/perfil/espaco-trabalho";
 import { itemTelefoneNoMedidor, pedeProfissao, validarBio, validarCidade, validarIdiomas } from "@/lib/perfil/perfil-publico";
@@ -223,33 +223,33 @@ export async function getMeusDados(): Promise<MeusDados | null> {
  * salvar. Validação no servidor (fonte da verdade); o banco ainda barra
  * contato no nome (0057). `linkedin` só é gravado quando vier (perfil do modo
  * inquilino).
+ * E1162: o telefone também só é gravado quando vier — cada tela grava só o que
+ * mostra (o Perfil não mostra o telefone e não o envia). A regra do que se
+ * grava é `camposDosMeusDados`.
  */
 export async function salvarMeusDados(input: {
   fullName: string;
-  phone: string;
+  phone?: string;
   linkedin?: string;
   motivoEstadia?: string;
-}): Promise<Result & { dados?: { fullName: string; phone: string | null; linkedin: string | null; motivoEstadia: string | null } }> {
-  const nome = validarNome(input.fullName);
-  if (!nome.ok) return { ok: false, error: nome.erro };
-  const tel = normalizarTelefone(input.phone);
-  if (!tel.ok) return { ok: false, error: tel.erro };
-  const li = input.linkedin === undefined ? null : validarLinkedin(input.linkedin);
-  if (li && !li.ok) return { ok: false, error: li.erro };
-  const mo = input.motivoEstadia === undefined ? null : validarMotivoEstadia(input.motivoEstadia);
-  if (mo && !mo.ok) return { ok: false, error: mo.erro };
-  const motivoEstadia = mo?.ok ? mo.valor : null;
+}): Promise<Result & { dados?: { fullName: string; phone?: string | null; linkedin: string | null; motivoEstadia: string | null } }> {
+  const campos = camposDosMeusDados(input);
+  if (!campos.ok) return { ok: false, error: campos.erro };
+  const update = campos.valor;
+  const dados = {
+    fullName: update.full_name,
+    ...(update.phone !== undefined ? { phone: update.phone } : {}),
+    linkedin: update.linkedin_url ?? null,
+    motivoEstadia: update.motivo_estadia ?? null,
+  };
 
   const supabase = await createClient();
-  if (!supabase) return { ok: true, dados: { fullName: nome.valor, phone: tel.valor, linkedin: li?.ok ? li.valor : null, motivoEstadia } };
+  if (!supabase) return { ok: true, dados };
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return { ok: false, error: "Sessão expirada. Entre de novo." };
 
-  const update: Record<string, string | null> = { full_name: nome.valor, phone: tel.valor };
-  if (li?.ok) update.linkedin_url = li.valor;
-  if (mo?.ok) update.motivo_estadia = mo.valor;
   const { error } = await supabase.from("profiles").update(update).eq("id", user.id);
   if (error) {
     console.error("[salvarMeusDados]", error.code, error.message);
@@ -261,7 +261,7 @@ export async function salvarMeusDados(input: {
     };
   }
   revalidatePath("/dashboard/conta");
-  return { ok: true, dados: { fullName: nome.valor, phone: tel.valor, linkedin: li?.ok ? li.valor : null, motivoEstadia } };
+  return { ok: true, dados };
 }
 
 export interface MeuDocumento {

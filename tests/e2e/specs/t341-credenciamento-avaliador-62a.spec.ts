@@ -16,6 +16,9 @@ const LARGURAS = [390, 1280] as const;
 const SAIDA = "tests/laboratorio/saida";
 const senha = novaSenha();
 const sufixo = novoSufixo();
+// E1291 (ORDEM-1708): cidade só deste spec. Com a carga fixa "Uberlandia" do laboratório (scripts/lab/precos-lab.mjs),
+// a Central dá à chave "uberlandia" o nome da linha mais antiga da tabela, e data-cidade="Uberlândia" deixaria de existir.
+const CIDADE = `Uberlândia t341 ${sufixo}`;
 const conta = (p: string, nome: string, role: "owner" | "tenant" = "tenant") => ({ email: `${p}.t341.${sufixo}@lab.vivanomads.test`, nome, role });
 const dono = conta("dono", "Dina Dona", "owner");
 const avA = conta("ava", "Ana Avaliadora");
@@ -55,7 +58,7 @@ test.describe("T341 — Prompt 62-A, Parte 1: telas da avaliação do imóvel", 
     for (const [l, uid, nome] of [["A", ids.A, avA.nome]] as const) {
       const { data, error } = await adm()
         .from("parceiros")
-        .insert({ user_id: uid, tipo_pessoa: "pj", documento: cnpjAleatorio(), nome_publico: nome, slug: `aval-${l.toLowerCase()}-t341-${sufixo}`, categorias: ["fotografia"], cidades: ["Uberlândia"] })
+        .insert({ user_id: uid, tipo_pessoa: "pj", documento: cnpjAleatorio(), nome_publico: nome, slug: `aval-${l.toLowerCase()}-t341-${sufixo}`, categorias: ["fotografia"], cidades: [CIDADE] })
         .select("id")
         .single();
       if (error) throw error;
@@ -64,17 +67,19 @@ test.describe("T341 — Prompt 62-A, Parte 1: telas da avaliação do imóvel", 
     // A já credenciado e ativo, o primeiro do rodízio (nunca designado, ativado há muito tempo).
     const { data: n } = await adm().rpc("proximo_numero_avaliador", { p_sigla: "UDI" });
     numeroA = n as string;
-    const { error: eC } = await adm().from("avaliadores_credenciamento").insert({ parceiro_id: ids.parcA, cidade: "Uberlândia", numero_credenciado: numeroA, status: "ativo", experiencia_link: "https://portfolio.lab.vivanomads.test/a", conduta_versao: "2026-10-23", ativado_em: "2025-01-01T00:00:00Z" });
+    const { error: eC } = await adm().from("avaliadores_credenciamento").insert({ parceiro_id: ids.parcA, cidade: CIDADE, numero_credenciado: numeroA, status: "ativo", experiencia_link: "https://portfolio.lab.vivanomads.test/a", conduta_versao: "2026-10-23", ativado_em: "2025-01-01T00:00:00Z" });
     if (eC) throw eC;
     // Imóvel publicado (desocupado: o pedido segue direto para a designação).
     ids.imovel = await criarImovelPronto(ids.dono, `Avaliação t341 ${sufixo}`, { ativo: true });
+    const { error: eCid } = await adm().from("properties").update({ city: CIDADE }).eq("id", ids.imovel);
+    if (eCid) throw eCid;
     // Tabela da cidade com os 3 portes (o laboratório pode ter linhas de outros specs: esta é a mais recente).
     const { data: precos } = await adm()
       .from("vistoria_precos")
       .insert([
-        { cidade: "Uberlândia", porte: "estudio", valor: 280 },
-        { cidade: "Uberlândia", porte: "q1_2", valor: 350 },
-        { cidade: "Uberlândia", porte: "q3_mais", valor: 420 },
+        { cidade: CIDADE, porte: "estudio", valor: 280 },
+        { cidade: CIDADE, porte: "q1_2", valor: 350 },
+        { cidade: CIDADE, porte: "q3_mais", valor: 420 },
       ])
       .select("id");
     ids.precos = ((precos ?? []) as { id: string }[]).map((x) => x.id).join(",");
@@ -116,7 +121,7 @@ test.describe("T341 — Prompt 62-A, Parte 1: telas da avaliação do imóvel", 
     await form.getByLabel(/Nome público/).fill(novo.nome);
     await expect(form.getByTestId("credenciamento-so-cnpj")).toContainText("CPF não é aceito"); // E648
     await form.getByLabel("CNPJ", { exact: true }).fill(cnpjAleatorio());
-    await form.getByLabel("Cidade onde vai avaliar").fill("Uberlândia");
+    await form.getByLabel("Cidade onde vai avaliar").fill(CIDADE);
     await form.getByLabel(/Portfólio ou referência/).fill("https://portfolio.lab.vivanomads.test/nuno");
     await form.getByLabel(/Li e aceito o código de conduta/).check();
     await form.getByTestId("credenciamento-enviar").click();
@@ -155,7 +160,7 @@ test.describe("T341 — Prompt 62-A, Parte 1: telas da avaliação do imóvel", 
     pedidoId = (await adm().from("vistoria_pedidos").select("id").eq("property_id", ids.imovel).single()).data!.id as string;
     await d.goto(`/dashboard/imoveis/${ids.imovel}/nivel`, { waitUntil: "domcontentloaded" });
     // E648: o dono escolhe o avaliador entre os sugeridos (a Viva não designa).
-    await bloco.getByTestId("avaliacao-sugerido").filter({ hasText: `nº ${numeroA}` }).getByRole("button", { name: "Escolher este avaliador" }).click();
+    await bloco.getByTestId("avaliacao-sugerido").filter({ hasText: `nº ${numeroA}` }).getByRole("button", { name: "Escolher" }).click();
     await expect.poll(async () => ((await adm().from("vistoria_pedidos").select("status").eq("id", pedidoId).single()).data?.status as string | undefined) ?? "", { timeout: 20_000 }).toBe("designado");
     await d.goto(`/dashboard/imoveis/${ids.imovel}/nivel`, { waitUntil: "domcontentloaded" });
     await expect(bloco.getByTestId("avaliador-designado")).toHaveText(`Avaliador escolhido por você: nº ${numeroA}`, { timeout: 30_000 });
@@ -217,8 +222,11 @@ test.describe("T341 — Prompt 62-A, Parte 1: telas da avaliação do imóvel", 
       const pg = pub.getByTestId("avaliador-publico");
       await expect(pg.getByTestId("avaliador-linha-designacao")).toHaveText("O proprietário escolhe o avaliador. O avaliador define o próprio valor e prazo.", { timeout: 30_000 });
       await expect(pg.getByTestId("avaliador-numero")).toHaveText(numeroA);
-      await expect(pg.getByTestId("avaliador-cidade")).toHaveText("Uberlândia");
-      await expect(pg.locator("a")).toHaveCount(0);
+      await expect(pg.getByTestId("avaliador-cidade")).toHaveText(CIDADE);
+      // E1079 (ORDEM-DUET-385/386, mockup avaliador-perfil-publico): o "voltar" do mockup é o único link da página.
+      // Continua proibido qualquer outro link (nenhum link de contratar).
+      await expect(pg.getByTestId("avaliador-voltar")).toHaveAttribute("href", "/");
+      await expect(pg.locator('a:not([data-testid="avaliador-voltar"])')).toHaveCount(0);
       await semRolagemLateral(pub);
       await pub.screenshot({ path: `${SAIDA}/t341-4-publica-${w}.png` });
     }
@@ -244,7 +252,7 @@ test.describe("T341 — Prompt 62-A, Parte 1: telas da avaliação do imóvel", 
       await expect(itemN.getByTestId("credenciamento-pendencia")).toBeVisible();
       await expect(itemN.getByTestId("decidir-em_teste").getByRole("button")).toHaveText("Aprovar para teste");
       await expect(topo.getByTestId("decidir-numero-credenciamentos")).not.toHaveAttribute("data-valor", "0");
-      const rod = p.locator('[data-testid="rodizio-cidade"][data-cidade="Uberlândia"]');
+      const rod = p.locator(`[data-testid="rodizio-cidade"][data-cidade="${CIDADE}"]`);
       await expect(rod.getByTestId("rodizio-item").filter({ hasText: `nº ${numeroA}` })).toBeVisible();
       await expect(p.getByTestId("precos-historico").locator('[data-vigente="sim"]').first()).toContainText("vigente");
       await topo.getByTestId("decidir-numero-credenciamentos").click();

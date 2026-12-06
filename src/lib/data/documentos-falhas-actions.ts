@@ -8,7 +8,7 @@ import { recusaObservador } from "@/lib/qa/observador";
 import { logModeracao } from "@/lib/data/moderacao-log";
 import { nomeCurto } from "@/lib/perfil/perfil-publico";
 import { refContratoVN, tipoDaFalha, umaLinhaPorDocumento } from "@/lib/fiscal/fila-falhas";
-import { emitirDoPagamentoComRegistro, emitirTermoDevolucaoComRegistro, pagamentosConfirmadosSemDocumento, reenviarEmailDoDocumento } from "@/lib/fiscal/emitir";
+import { emitirDoPagamentoComRegistro, emitirTermoDevolucaoComRegistro, emitirTermoDoEncerramentoComRegistro, pagamentosConfirmadosSemDocumento, reenviarEmailDoDocumento } from "@/lib/fiscal/emitir";
 
 /*
   Admin › Documentos › "Documentos com falha" (complemento da jornada de assinatura, 19/10): a fila das emissões
@@ -20,6 +20,8 @@ export interface FalhaDocumento {
   id: string;
   pagamentoId: string | null;
   acertoId: string | null;
+  /** E1261 PR 3: o termo do encerramento sem devolução nova. */
+  encerramentoContratoId: string | null;
   /** "emissao" → "Emitir de novo"; "envio" → "Reenviar e-mail" (o documento já existe). */
   etapa: "emissao" | "envio";
   documentoId: string | null;
@@ -55,7 +57,7 @@ export async function listarFalhasDocumentos(): Promise<{ falhas: FalhaDocumento
   const [{ data }, pendentes] = await Promise.all([
     c.admin
       .from("documentos_falhas")
-      .select("id, pagamento_id, acerto_id, etapa, documento_id, motivo, tentativas, criado_em, atualizado_em")
+      .select("id, pagamento_id, acerto_id, encerramento_contrato_id, etapa, documento_id, motivo, tentativas, criado_em, atualizado_em")
       .is("resolvido_em", null)
       .order("criado_em", { ascending: false })
       .limit(100),
@@ -73,7 +75,7 @@ export async function listarFalhasDocumentos(): Promise<{ falhas: FalhaDocumento
   const pag = new Map(((pgs ?? []) as { id: string; tipo: string; contrato_id: string }[]).map((p) => [p.id, p]));
   const ace = new Map(((acs ?? []) as { id: string; contrato_id: string }[]).map((a) => [a.id, a]));
   const contratoDe = (f: Record<string, unknown>) =>
-    doc.get(f.documento_id as string)?.contrato_id ?? pag.get(f.pagamento_id as string)?.contrato_id ?? ace.get(f.acerto_id as string)?.contrato_id ?? null;
+    doc.get(f.documento_id as string)?.contrato_id ?? pag.get(f.pagamento_id as string)?.contrato_id ?? ace.get(f.acerto_id as string)?.contrato_id ?? ((f.encerramento_contrato_id as string | null) ?? null);
   const contratoIds = [...new Set(linhas.map(contratoDe).filter((v): v is string => !!v))];
   const { data: cts } = contratoIds.length
     ? await c.admin.from("contratos").select("id, tenant_id, properties!inner(owner_id)").in("id", contratoIds)
@@ -94,11 +96,12 @@ export async function listarFalhasDocumentos(): Promise<{ falhas: FalhaDocumento
         id: String(f.id),
         pagamentoId: (f.pagamento_id as string | null) ?? null,
         acertoId: (f.acerto_id as string | null) ?? null,
+        encerramentoContratoId: (f.encerramento_contrato_id as string | null) ?? null,
         etapa: (f.etapa === "envio" ? "envio" : "emissao") as FalhaDocumento["etapa"],
         documentoId: (f.documento_id as string | null) ?? null,
         motivo: String(f.motivo),
         numero: d?.numero ?? null,
-        tipo: tipoDaFalha({ docTipo: d?.tipo, pagamentoTipo: pag.get(f.pagamento_id as string)?.tipo, acerto: !!f.acerto_id }),
+        tipo: tipoDaFalha({ docTipo: d?.tipo, pagamentoTipo: pag.get(f.pagamento_id as string)?.tipo, acerto: !!f.acerto_id, encerramento: !!f.encerramento_contrato_id }),
         contrato: refContratoVN(contratoId),
         proprietario: pt ? (nome.get(pt.dono) ?? "Sem nome") : "—",
         inquilino: pt ? (nome.get(pt.inq) ?? "Sem nome") : "—",
@@ -118,11 +121,15 @@ export async function emitirDeNovo(falhaId: string): Promise<Res<{ numero: strin
   if (!c) return { ok: false, error: "Só admin." };
   const recusaQa = await recusaObservador(c.userId);
   if (recusaQa) return { ok: false, error: recusaQa };
-  const { data: f } = await c.admin.from("documentos_falhas").select("pagamento_id, acerto_id, etapa").eq("id", falhaId).maybeSingle();
+  const { data: f } = await c.admin.from("documentos_falhas").select("pagamento_id, acerto_id, encerramento_contrato_id, etapa").eq("id", falhaId).maybeSingle();
   if (!f) return { ok: false, error: "Item não encontrado." };
   // O documento já existe: emitir de novo devolveria o mesmo, sem mandar o e-mail. O caminho é "Reenviar e-mail".
   if (f.etapa === "envio") return { ok: false, error: "O documento já foi emitido: use “Reenviar e-mail”." };
-  const r = f.pagamento_id ? await emitirDoPagamentoComRegistro(f.pagamento_id as string) : await emitirTermoDevolucaoComRegistro(f.acerto_id as string);
+  const r = f.pagamento_id
+    ? await emitirDoPagamentoComRegistro(f.pagamento_id as string)
+    : f.acerto_id
+      ? await emitirTermoDevolucaoComRegistro(f.acerto_id as string)
+      : await emitirTermoDoEncerramentoComRegistro(f.encerramento_contrato_id as string);
   await logModeracao(c.admin, c.userId, r.ok ? "documento_emitido_de_novo" : "documento_falhou_de_novo", "documento", falhaId, r.ok ? r.numero : r.motivo);
   revalidatePath("/admin/documentos");
   return r.ok ? { ok: true, numero: r.numero } : { ok: false, error: `Não saiu de novo: ${r.motivo}` };

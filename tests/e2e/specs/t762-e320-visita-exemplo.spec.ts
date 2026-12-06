@@ -16,6 +16,7 @@ for (const largura of [390, 1280] as const) {
     await expect(page.getByTestId("barra-agendar-visita")).toHaveCount(0);
     const explicacao = page.getByTestId("exemplo-sem-acoes");
     await expect(explicacao).toContainText("visita por vídeo");
+    // E1294: a saída "Ver imóveis reais" só existe com imóvel real publicado — o estado do laboratório (provado na T1837).
     const saida = largura >= 1024 ? explicacao.getByTestId("exemplo-ver-reais") : page.getByTestId("barra-ver-reais");
     await expect(saida).toHaveAttribute("href", "/buscar");
     await saida.click();

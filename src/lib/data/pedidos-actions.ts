@@ -98,10 +98,10 @@ async function confirmarAoMorador(
     const admin = createAdminClient();
     if (!admin) return;
     const [{ data: perfil }, { data: linha }] = await Promise.all([
-      admin.from("profiles").select("email, full_name, notif_email").eq("id", userId).maybeSingle(),
+      admin.from("profiles").select("email, full_name").eq("id", userId).maybeSingle(),
       admin.from("pedidos_moradia").select(COLUNAS_PEDIDO_EMAIL).eq("id", pedidoId).maybeSingle(),
     ]);
-    if (!perfil?.email || !notificacaoLigada(perfil.notif_email as boolean | null) || !linha) return;
+    if (!perfil || !linha) return;
     const corpo = corpoConfirmacaoPedido(acao, pedidoDaLinha(linha as unknown as Parameters<typeof pedidoDaLinha>[0]), { compativeis, antes });
     await notify({
       event: "pedido_confirmado",
@@ -393,8 +393,8 @@ export async function excluirPedido(pedidoId: string): Promise<ActionResult & { 
       const { data: ims } = idsImoveis.length ? await admin.from("properties").select("id, title, address, city").in("id", idsImoveis) : { data: [] };
       const imovelPorId = new Map(((ims ?? []) as { id: string; title: string | null; address: string | null; city: string | null }[]).map((i) => [i.id, { id: i.id, titulo: i.title, bairro: i.address, cidade: i.city }]));
       for (const donoId of donos) {
-        const { data: perfil } = await admin.from("profiles").select("email, full_name, notif_email").eq("id", donoId).maybeSingle();
-        if (!perfil?.email || perfil.notif_email === false) continue;
+        const { data: perfil } = await admin.from("profiles").select("email, full_name").eq("id", donoId).maybeSingle();
+        if (!perfil) continue;
         await notify({
           event: "pedido_encerrado",
           email: perfil.email as string,

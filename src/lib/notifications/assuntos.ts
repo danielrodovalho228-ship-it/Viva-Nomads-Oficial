@@ -96,7 +96,8 @@ export const ASSUNTOS = {
   /** E722: o prazo terminou pela 3ª vez e a candidatura foi encerrada (avisa o morador e o dono). */
   preAceitacaoEncerrada: "Sua candidatura foi encerrada",
   /** E637: o prazo de 7 dias do parecer sobre a caução terminou sem desconto (avisa o dono e o morador). */
-  caucaoLiberacaoIntegral: "Caução: liberação integral registrada",
+  // E1261 PR 1 (lote 20, avisos 3 e 4): o assunto novo da liberação integral, num sítio só (o título do aviso lê-o daqui).
+  caucaoLiberacaoIntegral: "Caução liberada por inteiro",
   /** E637: a devolução da caução passou de 30 dias (avisa o dono). */
   /** E641: lembrete neutro (D-5/D-3) da parcela do aluguel, antes do vencimento. */
   lembreteParcelaAluguel: "Lembrete: parcela do aluguel vence em breve",
@@ -105,6 +106,8 @@ export const ASSUNTOS = {
   caucaoDevolucaoAtraso: "Caução: devolução em atraso",
   contratoFaltaVoce: "Falta a sua assinatura no contrato",
   contratoAssinado: "Contrato assinado pelas duas partes",
+  /** PROPOSTA DE TEXTO (E1229): o morador é avisado de que o proprietário anulou um registro de pagamento. */
+  registroAnulado: "Um registro de pagamento foi anulado",
   propostaRecebida: "Você recebeu uma proposta",
   propostaRespondida: "Sua proposta foi respondida",
   propostaAceita: "Sua proposta foi aceita",

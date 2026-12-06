@@ -1,0 +1,28 @@
+-- Viva Nomads — rollback da 0376 (E1265): repõe a documentos_fiscais_imutavel da 0374, letra a letra, e tira o registo.
+-- ATENÇÃO: com esta função, a anulação de um documento e a gravação do envio voltam a dar 42501.
+begin;
+set local lock_timeout = '5s';
+
+create or replace function public.documentos_fiscais_imutavel()
+returns trigger
+language plpgsql
+set search_path = public
+as $$
+begin
+  if (to_jsonb(new) - array['enviado_em', 'contrato_id', 'pagamento_id', 'acerto_id', 'owner_id', 'tenant_id', 'encerramento_contrato_id'])
+     is distinct from (to_jsonb(old) - array['enviado_em', 'contrato_id', 'pagamento_id', 'acerto_id', 'owner_id', 'tenant_id', 'encerramento_contrato_id'])
+     or (new.contrato_id is not null and new.contrato_id is distinct from old.contrato_id)
+     or (new.pagamento_id is not null and new.pagamento_id is distinct from old.pagamento_id)
+     or (new.acerto_id is not null and new.acerto_id is distinct from old.acerto_id)
+     or (new.owner_id is not null and new.owner_id is distinct from old.owner_id)
+     or (new.tenant_id is not null and new.tenant_id is distinct from old.tenant_id)
+     or (new.encerramento_contrato_id is not null and new.encerramento_contrato_id is distinct from old.encerramento_contrato_id)
+  then
+    raise exception 'documento emitido não pode ser alterado' using errcode = '42501';
+  end if;
+  return new;
+end;
+$$;
+
+delete from supabase_migrations.schema_migrations where version = '20261129000376';
+commit;

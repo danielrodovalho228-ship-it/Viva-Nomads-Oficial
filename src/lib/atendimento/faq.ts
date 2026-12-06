@@ -3,13 +3,18 @@
   regras do produto (config/planos.ts, REGRAS_CONTRATO, CAUCAO_FRASE). A IA do
   PR 2 também responde a partir daqui. Puro (testável com node --test).
 */
-import { PORTA_GESTOR_TEXTO, REGRAS_CONTRATO } from "../../config/planos.ts";
+import { REGRAS_CONTRATO, TEXTO_CARTEIRAS } from "../../config/planos.ts";
+import { PALAVRA_CONFIRMACAO, PRAZOS } from "../conta/apagar-conta.ts";
 import { comPortasDePrecos } from "../../config/precos-visivel.ts";
 import { frasePrazo, frasePrazosManutencao } from "../../config/atendimento.ts";
-import { TEXTO_REGRA_UNICA, escadaTaxasTexto } from "../cobranca/regra.ts";
+import { TEXTO_REGRA_UNICA, escadaTaxasCurta, escadaTaxasTexto, exemploCobranca } from "../cobranca/regra.ts";
+import { PCT_PARCEIRO_RECEBE, PCT_TAXA_SERVICO_PARCEIROS } from "../../config/taxa-servico-parceiros.ts";
+
+/** E1111: o exemplo da cobrança, calculado pela regra. */
+const EXEMPLO = exemploCobranca();
 import { DOSSIE_EM_PDF } from "../caucao/prazos.ts";
 import { ESPERA_REENVIO_S, TAMANHO_CODIGO, TEXTO_VALIDADE_CODIGO } from "../seguranca/codigo-acesso.ts";
-import { CAUCAO_FRASE } from "../faixas.ts";
+import { REGRA_CAUCAO } from "../caucao-regra.ts";
 import {
   BUSCA_FOTOGRAFOS,
   CADASTRO_PARCEIRO,
@@ -52,13 +57,14 @@ export const FAQ: Pergunta[] = [
   {
     id: "caucao",
     pergunta: "Como funciona a caução?",
-    resposta: `${CAUCAO_FRASE} Ela volta para o morador no fim, depois da conferência de saída.`,
+    // ORDEM-DUET-1826 (coordenador): a regra pública, só pela constante (fonte única com as páginas).
+    resposta: `A caução é de ${REGRA_CAUCAO}, paga direto ao proprietário, em partes, no início de cada bloco do contrato.`,
     termos: ["caucao", "deposito", "garantia", "poupanca", "devolucao"],
   },
   {
     id: "custo-anunciar",
     pergunta: "Quanto custa anunciar?",
-    resposta: `${TEXTO_REGRA_UNICA} Faixas por imóveis ativos (publicados, com documento aprovado e calendário em dia): 1–2 = 12%, 3–5 = 10%, 6–15 = 8%, 16–19 = 6%. O Plano Gestor tem taxa de 4%, sem mensalidade, para ${PORTA_GESTOR_TEXTO}. Exemplo: contrato de 3 meses a R$ 3.000 por mês, na faixa de 12%: valor total R$ 9.000, taxa R$ 1.080. A taxa é cobrada uma vez em cada contrato e em cada renovação, sobre o valor total do período contratado.`, // E836/E906: sem remissão a /precos (página suspensa).
+    resposta: `${TEXTO_REGRA_UNICA} Faixas por imóveis ativos (publicados, com documento aprovado e calendário em dia): ${escadaTaxasCurta()}. ${TEXTO_CARTEIRAS} Exemplo: contrato de ${EXEMPLO.meses} meses a ${EXEMPLO.aluguel} por mês, na faixa de ${EXEMPLO.pct}: valor total ${EXEMPLO.total}, taxa ${EXEMPLO.comissao}. A taxa é cobrada uma vez em cada contrato e em cada renovação, sobre o valor total do período contratado.`, // E836/E906: sem remissão a /precos (página suspensa).
     termos: ["preco", "taxa", "anunciar", "comissao", "mensalidade", "quanto custa", "airbnb", "12"],
     links: comPortasDePrecos([LINK_PRECOS]),
   },
@@ -80,7 +86,7 @@ export const FAQ: Pergunta[] = [
     id: "taxa-parceria",
     pergunta: "Taxa de serviço dos parceiros",
     resposta: `${TAXA_PARCERIA_TEXTO} ${CONTATO_NO_ACEITE} ${REGRAS_ENTREGA}`,
-    termos: ["taxa de parceria", "taxa de servico", "taxa parceiro", "10%", "90%", "fotos", "advertencia", "suspensao", "mensalidade", "dinheiro do servico", "contato", "aceite", "liberado", "entregar"],
+    termos: ["taxa de parceria", "taxa de servico", "taxa parceiro", PCT_TAXA_SERVICO_PARCEIROS, PCT_PARCEIRO_RECEBE, "fotos", "advertencia", "suspensao", "mensalidade", "dinheiro do servico", "contato", "aceite", "liberado", "entregar"],
     links: comPortasDePrecos([LINK_PRECOS]),
   },
   {
@@ -94,7 +100,7 @@ export const FAQ: Pergunta[] = [
     pergunta: "O morador paga alguma taxa para a plataforma?",
     resposta:
       // E939: a taxa do proprietário é a escada (fonte única das taxas), não um número fixo.
-      `Não. Buscar, se candidatar, publicar um Pedido de Moradia e conversar não têm custo para o morador. A taxa de serviço é cobrada só do proprietário, sobre o valor total do contrato fechado, e diminui com o número de imóveis ativos dele (${escadaTaxasTexto()}). O valor mensal e a caução são combinados entre as partes e não passam pela plataforma.`,
+      `Não. Buscar, se candidatar, publicar um Pedido de Moradia e conversar não têm custo para o morador. A taxa de serviço é cobrada só do proprietário, sobre o valor total do contrato fechado, e diminui com o número de imóveis ativos dele (${escadaTaxasTexto()}). O valor mensal e a caução não passam pela plataforma.`,
     termos: ["taxa", "inquilino", "morador", "custo", "gratis"],
     links: comPortasDePrecos([LINK_PRECOS]),
   },
@@ -181,14 +187,15 @@ export const FAQ: Pergunta[] = [
     id: "excluir-conta",
     pergunta: "Como excluo a minha conta?",
     resposta:
-      "Há dois caminhos. Na sua conta: Conta › Privacidade › \"Excluir minha conta\" — por ali não precisa de confirmação por e-mail. Sem entrar: na página Excluir conta, informe o e-mail da conta; enviamos um link de confirmação e, ao confirmar, a conta e os dados pessoais são apagados. Com locação ou contrato em vigor, a exclusão fica bloqueada até o encerramento. Se você já teve contratos, removemos a sua identidade (nome, e-mail, telefone e foto) e encerramos o acesso, mantendo os contratos e pagamentos sem identificação pelo prazo exigido por lei. A exclusão é feita na hora da confirmação; cópias em backups de segurança são apagadas em até 30 dias.",
+      // PROPOSTA DE TEXTO (E1349 / ORDEM-DUET-1992): o fluxo novo (o antigo, por e-mail e sem entrar, saiu com a 0385).
+      `Na sua conta, no site ou no app: Conta › Privacidade › "Apagar minha conta". Para confirmar, escreva ${PALAVRA_CONFIRMACAO} e o código novo que enviamos para o seu e-mail. Sem entrar, a página Excluir conta explica o que apagamos e o que fica guardado. Com contrato, caução, pagamento, encerramento ou chamado em aberto, a exclusão fica bloqueada até o encerramento: a tela mostra o que falta fechar. Apagamos o perfil, os favoritos, as buscas salvas, os avisos, os pedidos de moradia e os anúncios e mensagens sem contrato. Os contratos, os recibos e documentos fiscais, os pagamentos e o CPF ou CNPJ ficam guardados, só com acesso da equipe, pelo prazo exigido por lei: ${PRAZOS.anosDepoisDoContrato} anos depois do fim de cada contrato. A exclusão é feita na hora da confirmação; cópias em backups de segurança são apagadas em até 30 dias.`,
     termos: ["excluir", "apagar", "deletar", "encerrar conta", "excluir conta", "sair da viva", "dados pessoais"],
     links: [{ rotulo: "Excluir a conta", href: "/excluir-conta" }],
   },
   {
     id: "cancelar-pedido",
     pergunta: "Como cancelo um Pedido de Moradia?",
-    resposta: "Em Pedidos de moradia, abra o seu pedido e use \"Pausar\" ou \"Marcar como atendido\". Ele sai do mural na hora.",
+    resposta: "Em Pedidos de moradia, abra o seu pedido e use \"Pausar\" ou \"Marcar atendido\". Ele sai do mural na hora.",
     termos: ["cancelar", "pedido", "pausar", "excluir pedido"],
   },
 ];

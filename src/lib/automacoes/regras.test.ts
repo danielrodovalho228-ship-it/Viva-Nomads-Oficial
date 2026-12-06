@@ -42,11 +42,12 @@ test("a chave de envio é estável e distingue pessoa e variante", () => {
   assert.notEqual(chaveEnvio("saida_lembrete", "c1", "u1"), chaveEnvio("saida_lembrete", "c1", "u2"));
 });
 
-test("quem desligou os avisos ou não tem e-mail não recebe", () => {
+test("E1161: só a conta pausada (ou sem perfil) fica de fora; o e-mail e o interruptor decidem-se no notify()", () => {
   assert.equal(podeReceber({ email: "a@b.com" }), true);
   assert.equal(podeReceber({ email: "a@b.com", notif_email: null }), true);
-  assert.equal(podeReceber({ email: "a@b.com", notif_email: false }), false);
-  assert.equal(podeReceber({ email: "" }), false);
+  assert.equal(podeReceber({ email: "a@b.com", notif_email: false }), true);
+  assert.equal(podeReceber({ email: "" }), true);
+  assert.equal(podeReceber({ email: "a@b.com", pausada_em: "2026-12-01T00:00:00Z" }), false);
   assert.equal(podeReceber(null), false);
 });
 

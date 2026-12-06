@@ -110,7 +110,7 @@ export function AtivarParceria({ token, estado }: { token: string; estado: Estad
           })
         }
       >
-        {pendente && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Ativar minha página
+        {pendente && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />} Ativar minha página
       </Button>
       {msg && (
         <p className="mt-2 text-sm text-red-700" role="alert">

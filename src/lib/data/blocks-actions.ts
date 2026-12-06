@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { erroBancoPT } from "@/lib/erros-banco";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { periodosOcupados } from "@/lib/data/periodo-servidor";
+import { lerOcupacao } from "@/lib/data/ocupacao";
 import { segredoCalendario, urlExportacaoCalendario } from "@/lib/calendario/ical";
 import { SITE_URL } from "@/lib/site";
 
@@ -42,22 +42,16 @@ export async function getBlocks(propertyId: string): Promise<BlocoDatas[]> {
 
 /**
  * Datas indisponíveis no calendário público: os bloqueios do dono + os períodos com contrato ativo (0176). Só datas —
- * nunca quem mora. [] em demo/sem backend.
+ * nunca quem mora. [] em demo/sem backend. E1298: a MESMA leitura da busca (lerOcupacao).
  */
 export async function getDatasIndisponiveis(
   propertyId: string,
 ): Promise<{ inicio: string; fim: string; tipo: "ocupado" | "bloqueado" }[]> {
   if (!UUID_RE.test(propertyId)) return [];
   // E666: "ocupado" = contrato ou reserva de outra agenda (importada); "bloqueado" = fechado pelo próprio proprietário.
-  const bloqueios = (await getBlocks(propertyId)).map((b) => ({
-    inicio: b.inicio,
-    fim: b.fim,
-    tipo: b.origem === "importado" ? ("ocupado" as const) : ("bloqueado" as const),
-  }));
-  const admin = createAdminClient();
-  // Achado 48: falhou uma das leituras → LANÇA (o calendário público avisa), nunca "tudo livre".
-  const contratos = admin ? await periodosOcupados(admin, propertyId) : [];
-  return [...bloqueios, ...contratos.map((c) => ({ ...c, tipo: "ocupado" as const }))];
+  // Achados 47/48: falhou uma das leituras → LANÇA (o calendário público avisa), nunca "tudo livre".
+  const ocupacao = await lerOcupacao([propertyId], { blocos: await createClient(), contratos: createAdminClient() });
+  return ocupacao.get(propertyId) ?? [];
 }
 
 /** Proprietário BLOQUEIA um intervalo. RLS garante que só o dono insere. */

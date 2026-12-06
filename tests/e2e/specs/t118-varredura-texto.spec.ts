@@ -8,7 +8,16 @@ import { achadoTamanhoDescription, achadosNasMetas, achadosNoTexto, rotaVarreLei
  * corretagem, intermediação, temporada, art. 48), código de status cru (pendente_aceite), data ISO,
  * UUID inteiro ou "undefined/null/NaN". /termos, /privacidade e contratos (parecer jurídico) ficam fora só
  * da parte de termos. Admin fica de fora (2FA). Todos os achados saem juntos (expect.soft).
+ * E1119 (ORDEM-DUET-512): exceção nomeada e estreita para a frase da regra da caução ("aluguel" só dentro dela, lida
+ * da fonte src/lib/caucao-regra.ts) — mora em achadosNoTexto (src/lib/varredura-texto.ts, semFraseDaCaucao).
  */
+/**
+ * E1778 (ORDEM-DUET-1778): exceção nomeada e estreita ao limite de 155 caracteres da description (ordem 49c2dbef). O
+ * texto da /buscar em pré-lançamento é o do coordenador (lote de textos de 03/12, E1297-c, PR 4327) e tem 189
+ * caracteres. Só ESTE literal passa; qualquer outra description acima de 155 (inclusive outra redação da /buscar) cai.
+ */
+const DESCRICAO_BUSCAR_APROVADA_E1297C =
+  "Plataforma em pré-lançamento: vitrine de imóveis mobiliados de 30 a 180 dias. Os anúncios de exemplo vêm marcados no cartão. Filtre por cidade, preço, quartos e pelo selo Pronto para Morar.";
 const senha = novaSenha();
 const sufixo = novoSufixo();
 const inq = { email: `inq.txt.${sufixo}@lab.vivanomads.test`, nome: "Tânia Texto Inquilina", role: "tenant" as const };
@@ -47,7 +56,7 @@ async function textoDaTela(page: Page, rota: string, esperado404 = false): Promi
       ['meta[name="description"]', 'meta[property="og:title"]', 'meta[property="og:description"]', 'meta[name="twitter:title"]', 'meta[name="twitter:description"]']
         .map((q) => document.querySelector(q)?.getAttribute("content") ?? ""),
     );
-    return [...achadosNoTexto(texto, opcoes), ...achadosNasMetas(metas, opcoes), ...achadoTamanhoDescription(metas[0])];
+    return [...achadosNoTexto(texto, opcoes), ...achadosNasMetas(metas, opcoes), ...achadoTamanhoDescription(metas[0] === DESCRICAO_BUSCAR_APROVADA_E1297C ? "" : metas[0])];
   } catch (e) {
     return [`não abriu: ${String(e).slice(0, 160)}`];
   }

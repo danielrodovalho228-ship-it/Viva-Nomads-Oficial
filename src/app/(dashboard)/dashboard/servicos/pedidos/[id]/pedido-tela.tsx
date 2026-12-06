@@ -27,6 +27,8 @@ import {
   TEXTO_PAGAMENTO_INATIVO,
   textoDivisaoParceiro,
 } from "@/lib/parceiros/pedido";
+import { ROTULO_TAXA_SERVICO_VIVA } from "@/config/taxa-servico-parceiros";
+import { instanteBRT } from "@/lib/datas-brasilia";
 import {
   enviarDocumentoParceiro,
   enviarEntrega,
@@ -224,7 +226,7 @@ export function PedidoParceiroTela({ d, pagamentoAtivo }: { d: DetalhePedido; pa
               )}
               {d.valores.taxa != null && (
                 <p className="mt-1 text-sm text-muted" data-testid="pedido-divisao">
-                  Taxa de serviço da Viva (10%): {brl(d.valores.taxa)} · Parceiro recebe: {brl(d.valores.parceiro)}
+                  {ROTULO_TAXA_SERVICO_VIVA}: {brl(d.valores.taxa)} · Parceiro recebe: {brl(d.valores.parceiro)}
                   {d.pagamentoStatus !== "pago" ? ` (${ROTULO_REGISTRO_SEM_DINHEIRO})` : ""}
                 </p>
               )}
@@ -389,7 +391,7 @@ function ProporHorario({ pendente, onPropor }: { pendente: boolean; onPropor: (i
     <div className="mt-4 grid gap-2">
       <p className="text-sm font-semibold text-ink">Nenhum serve? Proponha outro (horário de Brasília)</p>
       <CampoDataHora rotulo="Outro horário (horário de Brasília)" value={quando} aoMudar={setQuando} className={campo} testid="pedido-outro-horario" />
-      <Button variant="secondary" size="sm" disabled={pendente || !quando} onClick={() => onPropor(`${quando}:00-03:00`)} data-testid="pedido-propor-horario">
+      <Button variant="secondary" size="sm" disabled={pendente || !quando} onClick={() => onPropor(instanteBRT(quando.slice(0, 10), quando.slice(11, 16))?.toISOString() ?? "")} data-testid="pedido-propor-horario">
         Propor este horário
       </Button>
     </div>

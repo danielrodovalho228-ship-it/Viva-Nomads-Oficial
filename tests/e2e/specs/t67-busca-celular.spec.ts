@@ -36,9 +36,11 @@ test.describe("T67 — Busca no celular", () => {
     await page.getByTestId("pilula-mais").click();
     const painel = page.getByRole("dialog", { name: "Filtros" });
     await expect(painel).toBeVisible();
-    for (const t of ["Quartos", "Estadia", "Aceita pets", "Para trabalhar de casa"]) await expect(painel).toContainText(t);
+    for (const t of ["Quartos", "Aceita pets", "Para trabalhar de casa"]) await expect(painel).toContainText(t);
     // E105: Preço, Tipo e Nível moram só nas pílulas de cima (um lugar só).
-    for (const t of ["Preço por mês", "Tipo de imóvel", "Nível a partir de"]) await expect(painel).not.toContainText(t);
+    // E1778 (asserção alterada): pelo I1 (PR 4334, opção (a) do coordenador, 03/12) a duração mora só na pílula Datas;
+    // o grupo "Estadia" saiu da folha. Antes esta folha exigia "Estadia".
+    for (const t of ["Preço por mês", "Tipo de imóvel", "Nível a partir de", "Estadia"]) await expect(painel).not.toContainText(t);
     await expect(painel.getByTestId("aplicar-filtros")).toHaveText(`Mostrar ${totalAntes} ${totalAntes === 1 ? "imóvel" : "imóveis"}`);
     await painel.screenshot({ path: "tests/laboratorio/saida/t67-painel-390.png" });
 

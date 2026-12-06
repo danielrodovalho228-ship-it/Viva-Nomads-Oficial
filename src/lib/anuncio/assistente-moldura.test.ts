@@ -8,10 +8,10 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { isFlowRoute } from "../nav-mobile.ts";
+import { fonteSemComentarios as semComentario } from "../fonte-sem-comentarios.ts";
 
 const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const pagina = ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx");
-const semComentario = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
 const revisar = semComentario(ler("app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"));
 const moldura = ler("components/layout/moldura-assistente.tsx");
 const rodape = ler("app/(dashboard)/dashboard/imoveis/novo/rodape-assistente.tsx");
@@ -44,28 +44,37 @@ test("sem 'Fale com a Viva' flutuante no assistente (a ajuda é o link do topo)"
   assert.match(linha, /"\/dashboard\/imoveis\/novo"/);
 });
 
-test("rodapé do fluxo: 'Passo N de 10' + barra, Voltar (passos 2–10) e um só primário (Continuar; Publicar anúncio no 10)", () => {
-  assert.match(pagina, /<RodapeAssistente\s+pos=\{pos\}\s+total=\{ORDEM_ETAPAS\.length\}\s+onVoltar=\{pos > 0 \? voltarEtapa : null\}/);
-  // E135: o Continuar reflete o passo (esmaecido quando falta algo) e continua dizendo o que falta ao clicar.
-  assert.match(pagina, /pos < ULTIMA_ETAPA\s+\? \{\s+rotulo: "Continuar",\s+onClick: avancarEtapa,\s+testid: "cadastro-continuar",\s+seta: true,\s+[^}]*pendente: faltaNoPasso\.length > 0/);
-  // E133: no Passo 2 o "Continuar" fica desabilitado de verdade até o mínimo de fotos e sem aviso pendente.
-  assert.match(pagina, /pos < ULTIMA_ETAPA\s+\? \{\s+rotulo: "Continuar",\s+onClick: avancarEtapa,\s+testid: "cadastro-continuar",\s+seta: true,/);
-  assert.match(pagina, /editingId \? "Salvar alterações" : "Publicar anúncio"/);
-  assert.match(pagina, /testid: "publicar-anuncio"/);
-  assert.match(rodape, /role="progressbar" aria-label="Progresso do cadastro"/);
-  assert.match(rodape, /\{p\.texto \?\? textoPasso\(p\.pos, p\.total\)\}/);
-  assert.equal((rodape.match(/<Button\b/g) ?? []).length, 1, "um primário só");
-  assert.match(rodape, /vn-rodape-fluxo fixed inset-x-0/, "fixo na largura toda");
+// E1328 (Cadastro v2, etapa C), mudança declarada: os passos usam o rodapé da moldura nova (RodapeCadastro, o mesmo do
+// protótipo aprovado) — barra do passo N/10, "Voltar" e "Guardado há 2 s" à esquerda, um só primário à direita. O
+// "N de 10 · Nome" sobe para a barra do topo. A Qualificação segue no RodapeAssistente (E194).
+const rodapeV2 = ler("components/cadastro-v2/rodape-cadastro.tsx");
+test("rodapé do fluxo: barra do passo, Voltar (passos 2–10) e um só primário (Continuar; Publicar anúncio no 10)", () => {
+  assert.match(pagina, /<RodapeCadastro\s+n=\{pos \+ 1\}\s+total=\{ORDEM_ETAPAS\.length\}\s+voltar=\{pos > 0 \? \{ onClick: voltarEtapa \} : null\}/);
+  const prim = pagina.slice(pagina.indexOf("<RodapeCadastro"), pagina.indexOf("{/* E193:"));
+  // E135: o Continuar reflete o passo (data-pendente quando falta algo) e continua dizendo o que falta ao clicar.
+  assert.match(prim, /pos < ULTIMA_ETAPA \? \(\s*<Button[\s\S]*?onClick=\{avancarEtapa\}[\s\S]*?data-pendente=\{faltaNoPasso\.length > 0 \? "1" : undefined\}[\s\S]*?data-testid="cadastro-continuar"/);
+  // E133: no Passo 2 o "Continuar" fica desabilitado de verdade só com foto sinalizada.
+  assert.match(prim, /disabled=\{step === ETAPA\.fotos && fotosBloqueiamAvanco\(passoFotos\)\}/);
+  assert.match(prim, /editingId \? "Salvar alterações" : "Publicar anúncio"/);
+  assert.match(prim, /data-testid="publicar-anuncio"/);
+  assert.equal((pagina.match(/data-testid="cadastro-continuar"/g) ?? []).length, 1, "um Continuar só, o do rodapé");
+  assert.match(rodapeV2, /role="progressbar" aria-label="Progresso do cadastro"/);
+  assert.match(rodapeV2, /vn-rodape-fluxo fixed inset-x-0/, "fixo na largura toda");
   assert.match(ler("app/globals.css"), /\.vn-rodape-fluxo \{\s*bottom: 0;/, "encosta no fim da tela (E107: sem barra de fotos)");
-  assert.match(rodape, /aria-hidden className="h-32" data-testid="assistente-rodape-espaco"/, "o espaçador reserva o lugar do rodapé");
-  assert.doesNotMatch(pagina, /data-testid="cadastro-(continuar|voltar)"|Cancelar e voltar|<CabecalhoPassos/, "Continuar, Voltar e o passo só no rodapé");
+  assert.match(rodapeV2, /aria-hidden className="h-32" data-testid="assistente-rodape-espaco"/, "o espaçador reserva o lugar do rodapé");
+  assert.doesNotMatch(pagina, /Cancelar e voltar|<CabecalhoPassos/);
+  assert.match(rodape, /\{p\.texto \?\? textoPasso\(p\.pos, p\.total\)\}/, "a Qualificação segue com o seu rodapé");
 });
 
-test("sem botão 'Salvar' no cadastro novo: o rascunho salva sozinho ('Salvo às HH:MM'); um Publicar só por tela (E251)", () => {
-  assert.match(pagina, /Salvo\{savedAt \? ` às \$\{savedAt\}` : ""\}/);
+test("sem botão 'Salvar' no cadastro novo: o rascunho salva sozinho ('Guardado há 2 s'); um Publicar só por tela (E251)", () => {
+  // E1328 (etapa C), mudança declarada: "Salvo às HH:MM" passa a "Guardado há N s" no rodapé (a contar); depois de
+  // uma hora, "Guardado às HH:MM" (a hora da última gravação, E614).
+  assert.match(pagina, /<GuardadoHa key=\{salvoEmMs\} desde=\{salvoEmMs\} hora=\{savedAt \|\| null\} \/>/);
+  assert.match(pagina, /setSalvoEmMs\(Date\.now\(\)\)/);
+  assert.match(pagina, /setSalvoEmMs\(Date\.parse\(d\.salvoEm as string\)\)/, "E614: retomado, conta da última gravação");
   assert.doesNotMatch(revisar, /Salvar como rascunho|function BotaoPublicar/);
   // E251: no computador o "Publicar anúncio" mora na coluna da prévia e o rodapé fica sem primário; no celular, no rodapé.
   assert.match(revisar, /\{p\.telaLarga && \([\s\S]*?data-testid="publicar-anuncio"/);
-  assert.match(pagina, /: telaLarga\s*\?[^\n]*\n\s*null/);
+  assert.match(pagina, /\) : telaLarga \? \(\s*\/\/[^\n]*\n\s*null/);
   assert.match(revisar, /\{p\.editingId \? \(\s*<Button variant="outline" onClick=\{\(\) => p\.publish\(true\)\}/);
 });

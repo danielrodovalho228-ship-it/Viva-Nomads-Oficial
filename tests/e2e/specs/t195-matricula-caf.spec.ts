@@ -62,7 +62,7 @@ async function etapa1(browser: Browser, chave: string, largura: number): Promise
   await expect(page.getByTestId("cadastro-rua")).toHaveValue("Rua do Laboratório", { timeout: 10_000 });
   await page.getByTestId("cadastro-numero").fill("102");
   await page.waitForTimeout(2_500);
-  await expect(page.getByText(/Salvo/).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
   // E104: identidade e matrícula moram no "Antes de publicar" da Revisão (o Passo 3 é só endereço).
   await irParaAntesDePublicar(page);
   return page;
@@ -307,7 +307,8 @@ test.describe("T195 — matrícula + CAF", () => {
       // E293 P1: unidade, áreas e vaga NÃO são gravados (minimização); a fila guarda só o veredito e a data do último ato.
       await expect(card.getByTestId("matricula-resumo")).toContainText("Último ato:");
       await expect(card.getByTestId("matricula-resumo")).not.toContainText("Unidade:");
-      await expect(card.getByTestId("matricula-proprietarios")).toContainText("final 191 · não confere");
+      // E744 (asserção alterada, tabela da Fable #3832): a fila mostra o veredito ("CPF/CNPJ não confere"), não mais o final do CPF.
+      await expect(card.getByTestId("matricula-proprietarios")).toContainText("CPF/CNPJ não confere");
       await expect(card.getByTestId("matricula-caf-laudo")).toContainText("Ainda não feita");
       await expect(card.getByTestId("matricula-caso-admin")).toContainText("Sou cônjuge do proprietário");
       await expect(card).not.toContainText(/\d{3}\.\d{3}\.\d{3}-\d{2}/);

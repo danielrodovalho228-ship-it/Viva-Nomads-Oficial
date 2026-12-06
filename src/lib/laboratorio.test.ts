@@ -27,7 +27,8 @@ test("INTEGRACOES_SIMULADAS só liga fora de produção", () => {
 });
 
 test("build de produção com o modo simulado ligado falha (next.config)", () => {
-  assert.match(raiz("next.config.ts"), /LABORATORIO && process\.env\.VERCEL_ENV === "production"[\s\S]*throw new Error/);
+  // E1271 PR 3: a recusa passou para recusasDoBuild (V1), com as outras do ambiente de testes; o build lança com elas.
+  assert.match(raiz("next.config.ts"), /if \(simulada && producao\) erros\.push\("INTEGRACOES_SIMULADAS=on[\s\S]*const RECUSAS = recusasDoBuild\(process\.env\);\nif \(RECUSAS\.length\) throw new Error/);
 });
 
 test("todas as integrações passam pelo modo simulado (nada sai para a rede)", () => {
@@ -50,7 +51,9 @@ test("seed do laboratório: só 127.0.0.1/localhost, senha da noite, e-mails .te
   const seed = raiz("scripts/lab/seed-lab.mjs");
   assert.match(seed, /\["127\.0\.0\.1", "localhost"\]\.includes\(host\)/);
   assert.match(seed, /LAB_SENHA/);
-  const emails = [...seed.matchAll(/email: "([^"]+)"/g)].map((m) => m[1]);
+  // E1271: as personas mudaram para o módulo puro scripts/lab/personas.mjs (o seed-lab importa-as dali).
+  assert.match(seed, /import \{ PERSONAS, [^}]*\} from "\.\/personas\.mjs";/);
+  const emails = [...raiz("scripts/lab/personas.mjs").matchAll(/email: "([^"]+)"/g)].map((m) => m[1]);
   assert.ok(emails.length >= 9);
   assert.ok(emails.every((e) => e.endsWith("@lab.vivanomads.test")), emails.join(", "));
 });
@@ -89,7 +92,10 @@ test("workflow do laboratório: sem segredos, banco local, modo simulado", () =>
   assert.match(wf, /NEXT_PUBLIC_SUPABASE_URL: http:\/\/127\.0\.0\.1:54321/);
   assert.match(wf, /INTEGRACOES_SIMULADAS: "on"/);
   assert.match(wf, /alinhar-producao\.sql/);
-  assert.match(wf, /cron: "0 6 \* \* \*"/);
+  // Cadência (ORDEM-DUET-133, decisão do Daniel de 18/11/2026): a suíte completa roda 3 vezes por dia, em janelas
+  // espaçadas de 8 h (~01h, ~09h e ~17h em Chicago, CST = UTC−6). Minuto 17, fora da hora cheia, onde o GitHub atrasa.
+  const crons = [...wf.split("\npermissions:")[0].matchAll(/cron: "([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(crons, ["17 7 * * *", "17 15 * * *", "17 23 * * *"]);
 });
 
 test("workflow do laboratório: run de PR nunca cancela a run da main", () => {

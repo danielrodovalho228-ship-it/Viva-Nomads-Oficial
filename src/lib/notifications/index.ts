@@ -7,7 +7,7 @@ import { montarNotificacao, urlInterna } from "./montar-email";
 import { primeiroNome } from "@/lib/display-name";
 import { textoEmail, textoPlano } from "./texto-seguro";
 import { TEMPLATES, type NotificationEvent } from "./eventos-email";
-import { CATEGORIAS_COM_INTERRUPTOR, eventoDesligadoPelaPessoa } from "@/config/matriz-notificacoes";
+import { CATEGORIAS_COM_INTERRUPTOR, MATRIZ_NOTIFICACOES, emailTemInterruptor, eventoDesligadoPelaPessoa, type LinhaMatriz } from "@/config/matriz-notificacoes";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { DestaqueEmail } from "./destaque-email";
 import { gravarAviso } from "./avisos-servidor";
@@ -51,32 +51,45 @@ function comLimite<T>(p: Promise<T>, ms = 6000): Promise<T | null> {
 }
 
 /** Eventos que só vão para a equipe: remetente de sistema e assunto sem a marca. */
-const EVENTOS_INTERNOS = new Set<NotificationEvent>(["chamado_equipe", "documento_recebido", "parceria_equipe", "alerta_backup_falhou", "alerta_email_falhou"]);
+const EVENTOS_INTERNOS = new Set<NotificationEvent>(["chamado_equipe", "documento_recebido", "parceria_equipe", "alerta_backup_falhou", "alerta_email_falhou", "alerta_codigo_comprimento", "alerta_ocupacao_busca", "alerta_vitrine_teste", "alerta_vigia_sem_chave", "alerta_vigia_validade"]);
+
+/** O que o notify() lê do perfil de quem recebe — numa leitura só por chamada (E1161). */
+interface PerfilDoDestinatario {
+  full_name?: string | null;
+  notif_email?: boolean | null;
+  notif_categorias_desligadas?: string[] | null;
+}
+
+/** Aviso só da equipe (papéis só admin na matriz): o interruptor do e-mail é o do próprio admin. */
+function eventoDaEquipe(event: NotificationEvent): boolean {
+  const l = (MATRIZ_NOTIFICACOES as Record<string, LinhaMatriz | undefined>)[event];
+  return !!l && l.papeis.length > 0 && l.papeis.every((p) => p === "admin");
+}
 
 /**
- * Prompt 44 (item 4): a pessoa desligou a categoria deste evento em /dashboard/notificacoes (mensagens, lembretes,
- * outros avisos)? Decisão e segurança nunca desligam; alerta da equipe segue a chave do admin, não esta.
- * Sem banco ou sem a 0227, nada é desligado.
+ * E1161: o perfil de quem recebe, lido UMA vez — pelo userId; sem ele, só nos avisos à equipe, pelo e-mail do admin (o
+ * interruptor do próprio admin; sem sino nem push novos). Sem banco, sem perfil ou com a leitura a falhar: null — nada é
+ * desligado e o e-mail segue (um aviso a mais é melhor que uma decisão perdida).
  */
-async function desligadoPelaPessoa(userId: string, event: NotificationEvent): Promise<boolean> {
-  if (!eventoDesligadoPelaPessoa(event, CATEGORIAS_COM_INTERRUPTOR)) return false;
+async function perfilDoDestinatario(p: { userId?: string; email?: string }): Promise<PerfilDoDestinatario | null> {
   const admin = createAdminClient();
-  if (!admin) return false;
-  const { data, error } = await admin.from("profiles").select("notif_categorias_desligadas").eq("id", userId).maybeSingle();
-  if (error) return false;
-  return eventoDesligadoPelaPessoa(event, (data as { notif_categorias_desligadas?: string[] | null } | null)?.notif_categorias_desligadas);
+  if (!admin) return null;
+  const q = admin.from("profiles").select("full_name, notif_email, notif_categorias_desligadas");
+  const { data, error } = await (p.userId ? q.eq("id", p.userId) : q.eq("email", p.email ?? "")).maybeSingle();
+  if (error) return null;
+  return (data as PerfilDoDestinatario | null) ?? null;
 }
 
 /**
  * E267: quem chamou sem o nome (ou com um nome vazio) ainda recebe "Olá <primeiro nome>": o nome vem do perfil e, para o
  * parceiro sem nome no perfil, do nome público dele (a página pública já mostra esse nome). Sem banco, sem nome.
  */
-async function nomeDoDestinatario(userId: string): Promise<string> {
+async function nomeDoDestinatario(userId: string, perfil: PerfilDoDestinatario | null): Promise<string> {
+  // E1161: o perfil já veio da leitura única do notify(); aqui só o nome público do parceiro, se o perfil não tem nome.
+  const doPerfil = primeiroNome(perfil?.full_name);
+  if (doPerfil) return doPerfil;
   const admin = createAdminClient();
   if (!admin) return "";
-  const { data } = await admin.from("profiles").select("full_name").eq("id", userId).maybeSingle();
-  const doPerfil = primeiroNome((data as { full_name?: string | null } | null)?.full_name);
-  if (doPerfil) return doPerfil;
   const { data: p } = await admin.from("parceiros").select("nome_publico").eq("user_id", userId).limit(1).maybeSingle();
   return ((p as { nome_publico?: string | null } | null)?.nome_publico ?? "").replace(/\s+/g, " ").trim();
 }
@@ -89,6 +102,8 @@ export interface NotifyResult {
   whatsapp: boolean | "demo";
   /** Push nativo (app). Ausente quando não há `userId`. */
   push?: boolean | "demo";
+  /** E1161: o interruptor "Avisos por e-mail" da pessoa cortou o e-mail (o sino e o push seguem a matriz). */
+  emailCortado?: true;
 }
 
 /**
@@ -144,6 +159,8 @@ export async function notify(params: {
   previaAviso?: string | null;
   /** E444: prioridade explícita quando o mesmo evento é só informativo (ex.: "contrato assinado pelas duas partes"). */
   prioridadeAviso?: PrioridadeAviso | null;
+  /** E1247: a linha de texto do aviso no sino (ex.: "Contrato VN-CT-…"). Passa pelo filtro de contato. */
+  textoAviso?: string | null;
 }): Promise<NotifyResult> {
   const base = TEMPLATES[params.event];
   const tpl = {
@@ -153,13 +170,22 @@ export async function notify(params: {
     ...(params.ctaLabel ? { cta: params.ctaLabel } : {}),
   };
   const result: NotifyResult = { email: false, whatsapp: false };
-  if (params.userId && !params.interno && !EVENTOS_INTERNOS.has(params.event)) {
-    if (await desligadoPelaPessoa(params.userId, params.event).catch(() => false)) return result;
-  }
+  const { event } = params;
+  const daPessoa = !!params.userId && !params.interno && !EVENTOS_INTERNOS.has(params.event);
   // Saudação SEMPRE pela fonte única (item 3): primeiro nome, e nunca o e-mail
   // cru — se `name` vier como e-mail (fallback comum), vira saudação neutra.
   let nome = primeiroNome(params.name);
-  if (!nome && params.userId && !params.interno && !EVENTOS_INTERNOS.has(params.event)) nome = await nomeDoDestinatario(params.userId).catch(() => "");
+  // E1161: o perfil de quem recebe lê-se UMA vez, e só quando serve — o nome que faltou, as categorias desligadas
+  // (Prompt 44, item 4) ou o interruptor do e-mail (a regra única: emailTemInterruptor, na matriz).
+  const lerInterruptor = !!params.email && emailTemInterruptor(params.event) && (!!params.userId || eventoDaEquipe(params.event));
+  const lerCategorias = daPessoa && eventoDesligadoPelaPessoa(event, CATEGORIAS_COM_INTERRUPTOR);
+  const lerNome = daPessoa && !nome;
+  const perfil = lerInterruptor || lerCategorias || lerNome ? await perfilDoDestinatario({ userId: params.userId, email: params.email }).catch(() => null) : null;
+  // Prompt 44 (item 4): a pessoa desligou a categoria deste evento em /dashboard/notificacoes — nada sai.
+  if (lerCategorias && eventoDesligadoPelaPessoa(params.event, perfil?.notif_categorias_desligadas)) return result;
+  // E1161: "Avisos por e-mail" desligado corta SÓ o e-mail deste evento; decisão, contrato, dinheiro e segurança chegam sempre.
+  const emailCortado = lerInterruptor && perfil?.notif_email === false;
+  if (lerNome) nome = await nomeDoDestinatario(params.userId!, perfil).catch(() => "");
   // O nome é texto do usuário: no HTML vai escapado e sem links; no texto puro
   // (e-mail multipart, WhatsApp), só sem links.
   const nomeHtml = textoEmail(nome, 40);
@@ -190,10 +216,11 @@ export async function notify(params: {
   const avisoPromise =
     // E550: só eventos com a central na matriz (o "só e-mail" não vira aviso), com o imóvel no título.
     params.userId && !params.interno && !EVENTOS_INTERNOS.has(params.event) && eventoTemCentral(params.event)
-      ? comLimite(gravarAviso({ usuarioId: params.userId, evento: params.event, papel: params.papelAviso, url: params.pushUrl ?? base.path, refId: params.refId, prioridade: params.prioridadeAviso, titulo: params.tituloAviso ?? mensagem?.titulo, texto: mensagem?.texto, imovelId: params.imovelId }))
+      ? comLimite(gravarAviso({ usuarioId: params.userId, evento: params.event, papel: params.papelAviso, url: params.pushUrl ?? base.path, refId: params.refId, prioridade: params.prioridadeAviso, titulo: params.tituloAviso ?? mensagem?.titulo, texto: params.textoAviso ?? mensagem?.texto, imovelId: params.imovelId }))
       : null;
 
-  if (params.email) {
+  if (emailCortado) result.emailCortado = true;
+  else if (params.email) {
     try {
       const interno = !!params.interno || EVENTOS_INTERNOS.has(params.event);
       const destaque = interno ? null : await destaqueDoEmail(params.imovelId, params.parceiroId).catch(() => null);

@@ -20,6 +20,8 @@ import { textoDasPaginas } from "../../../src/lib/fiscal/pdf-texto";
 
 /*
   T240 — Prompt 35B (conferência de entrada, pacote de provas e admin › contrato), 390 e 1280 px, laboratório:
+  Vizinha do E1241 (ORDEM-DUET 1213): corre também no portão do E1241, porque a linha de cada pagamento na página do
+  contrato da Central passa a ler o total do registro (linhaPagamentoCentral) — esta spec cobre o painel e o anulado.
    F1  o inquilino é barrado antes de o proprietário registrar ("…depois que a outra parte registrar…") e depois
        CONFIRMA com 0 itens próprios ("Confirmar o registro do proprietário. Seus próprios itens são opcionais.");
        o proprietário confirma em seguida → "Confirmada pelas duas partes" e a edição trava.
@@ -98,7 +100,9 @@ test.describe("T240 — conferência de entrada (F1–F3), pacote de provas (F4)
     ids.dono = await criarConta(dono, senha);
     ids.inquilino = await criarConta(inquilino, senha);
     ids.imovel = await criarImovelPronto(ids.dono, titulo, { ativo: true });
-    await adm().from("properties").update({ checkin_after: "15:00", checkout_before: "11:00" }).eq("id", ids.imovel);
+    // E1230 (AD1 da Pista 3; massa alterada): o anúncio com OUTRA hora (09:00) — a hora certa é a das instruções do
+    // contrato (15:00, abaixo); a ficha da equipe tem de mostrar 15:00, nunca a do anúncio.
+    await adm().from("properties").update({ checkin_after: "09:00", checkout_before: "11:00" }).eq("id", ids.imovel);
     ids.lead = await criarLead(ids.dono, ids.inquilino, ids.imovel, true);
     const { data, error } = await adm()
       .from("contratos")
@@ -121,6 +125,9 @@ test.describe("T240 — conferência de entrada (F1–F3), pacote de provas (F4)
       .single();
     if (error) throw error;
     ids.contrato = data.id as string;
+    // E1238 (ORDEM-DUET 1207, massa alterada): a âncora do prazo é a hora das INSTRUÇÕES de entrada do contrato, já não
+    // a do anúncio — as 15:00 da conferência vêm daqui (a do anúncio fica só para a hora mostrada, que é o E1230).
+    { const { error: eK } = await adm().from("contratos_checkin").upsert({ contrato_id: ids.contrato, horario: "15:00" }, { onConflict: "contrato_id" }); if (eK) throw eK; }
     await tornarContratoVigente(ids.contrato, ids.dono, 3200);
     // (i) Caução marcada em duplicidade e anulada: aparece uma vez, com a marca, e fica fora dos totais.
     const { data: bloco } = await adm().from("contrato_blocos").select("id, inicio").eq("contrato_id", ids.contrato).eq("numero_bloco", 1).single();
@@ -295,11 +302,14 @@ test.describe("T240 — conferência de entrada (F1–F3), pacote de provas (F4)
       await expect(page.getByTestId("admin-conferencia-prazo")).toContainText(prazoEsperado(ids.inicio!).texto);
       await expect(page.getByTestId("admin-pagamento-anulado")).toHaveCount(1);
       await expect(page.getByTestId("admin-contrato-taxa")).toContainText("Taxa de serviço:");
-      // E198: a saída explícita no cabeçalho (a data do último bloco).
+      // E198: a saída explícita no cabeçalho. E1089 (coordenador): é o dia seguinte ao fim gravado no último bloco.
       const { data: ultimo } = await adm().from("contrato_blocos").select("fim").eq("contrato_id", ids.contrato).order("numero_bloco", { ascending: false }).limit(1).single();
-      const [a, m, d] = String(ultimo!.fim).slice(0, 10).split("-");
-      await expect(page.getByTestId("admin-contrato-saida")).toContainText(`Saída: ${d}/${m}/${a}`);
-      await expect(page.getByTestId("admin-contrato-entrada")).toContainText("Entrada: ");
+      const [a, m, d] = new Date(Date.parse(`${String(ultimo!.fim).slice(0, 10)}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10).split("-");
+      // E1230 (ORDEM-DUET 1207, decisão 2; asserção alterada): "Saída em {data}, horário a combinar com o proprietário".
+      await expect(page.getByTestId("admin-contrato-saida")).toContainText(`Saída em ${d}/${m}/${a}, horário a combinar com o proprietário`);
+      // E1230 (AD1 da Pista 3; asserção alterada): a ficha da equipe lê a hora das instruções do contrato (o leitor único).
+      await expect(page.getByTestId("admin-contrato-entrada")).toContainText(/^Entrada: \d{2}\/\d{2}\/\d{4} a partir das 15:00$/);
+      await expect(page.getByTestId("admin-contrato-entrada")).not.toContainText("09:00");
       await expect(page.getByRole("img", { name: `Foto: ${SALA}` })).toBeVisible();
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t240-admin-contrato-${largura}.png`, fullPage: true });

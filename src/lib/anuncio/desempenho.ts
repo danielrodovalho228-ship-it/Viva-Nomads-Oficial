@@ -8,6 +8,7 @@
 */
 
 import { PESOS, type Motivo } from "../ranking/ordem.ts";
+import { hojeEmBrasilia } from "../datas-brasilia.ts";
 
 export const DIAS_PERIODO = 30;
 export const MIN_PARECIDOS = 5;
@@ -185,7 +186,7 @@ export function linhaDoTempo(
       const t = Date.parse(m.em);
       return t >= de && t < ate;
     });
-    out.push({ inicio: new Date(de - 3 * 3_600_000).toISOString().slice(0, 10), visualizacoes: v, marcas: ms.map((m) => m.texto) });
+    out.push({ inicio: hojeEmBrasilia(new Date(de)), visualizacoes: v, marcas: ms.map((m) => m.texto) });
   }
   return out;
 }

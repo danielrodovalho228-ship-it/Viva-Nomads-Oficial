@@ -7,11 +7,12 @@
  *  • aviso SÓ para o dono com imóvel compatível, dizendo qual e por quê;
  *  • 1 aviso por pedido por dono (único no banco). O sino (a lista de Notificações) é na hora; o e-mail entra na fila
  *    dos proativos (E264-B): cartão do pedido, no máximo 1 e-mail de sugestões por dia e 3 por semana por pessoa, e o
- *    que passar do teto sai agrupado no próximo envio (o resumo); respeita notif_email e a categoria desligada;
+ *    que passar do teto sai agrupado no próximo envio (o resumo); respeita a conta pausada e a categoria desligada
+ *    (o interruptor do e-mail decide-se no notify() da fila — E1161);
  *  • tudo registrado em pedido_avisos (números do admin).
  */
 import { createAdminClient } from "@/lib/supabase/admin";
-import { recebeAvisoComum } from "@/lib/notifications/preferencias";
+import { contaPausada } from "@/lib/notifications/preferencias";
 import { notify } from "@/lib/notifications";
 import { chegaAosDonos, faltaConfirmar, type ChaveSms, type SituacaoContato } from "@/lib/pedidos/confirmacao";
 import { lerChaveSms } from "@/lib/data/chave-sms";
@@ -23,6 +24,9 @@ import {
   type ParCompat,
 } from "@/lib/pedidos/compatibilidade";
 import { despacharProativos, despacharTodosProativos, enfileirarProativo } from "@/lib/notifications/proativos-servidor";
+import { contarAvisos, MOTIVO_CONTA_PAUSADA, type LinhaDoAviso } from "@/lib/data/avisos-pedido-estado";
+import { contarAlertasBusca, type LinhaDoAlertaBusca } from "@/lib/data/alertas-busca-estado";
+import { todasAsPaginas } from "@/lib/admin/paginas";
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
 
@@ -108,12 +112,12 @@ async function pedidoChegaAosDonos(admin: Admin, pedido: PedidoResumo, sms: Chav
 
 /**
  * Aviso ao DONO de um imóvel compatível (1 por pedido por dono): o sino na hora e o e-mail no resumo diário (ou
- * nenhum, sem e-mail ou com as notificações desligadas). Registra em pedido_avisos.
+ * nenhum, sem e-mail ou com a conta pausada). Registra em pedido_avisos.
  */
 async function avisarDono(admin: Admin, pedido: PedidoResumo, par: ParCompat): Promise<"resumo" | "nenhum" | "ja_avisado"> {
   const { data: perfil, error: erroPerfil } = await admin
     .from("profiles")
-    .select("email, full_name, notif_email, pausada_em")
+    .select("email, full_name, pausada_em")
     .eq("id", par.dono_id)
     .maybeSingle();
   // Leitura falha não vira "sem e-mail": a linha de pedido_avisos é única por (pedido, dono) e gravaria para sempre
@@ -125,9 +129,10 @@ async function avisarDono(admin: Admin, pedido: PedidoResumo, par: ParCompat): P
   if (!perfil?.email) {
     canal = "nenhum";
     motivoNaoEnvio = "sem_email";
-  } else if (!recebeAvisoComum(perfil as { notif_email: boolean | null; pausada_em: string | null })) {
+  } else if (contaPausada(perfil as { pausada_em: string | null })) {
+    // E1307 (ORDEM-DUET-1828): a pausa tem o seu motivo; "notificacoes_desligadas" é o corte do interruptor do e-mail.
     canal = "nenhum";
-    motivoNaoEnvio = "notificacoes_desligadas";
+    motivoNaoEnvio = MOTIVO_CONTA_PAUSADA;
   } else {
     // E264-B: o e-mail vai pela fila dos proativos (teto por pessoa; o excedente sai agrupado); o sino é na hora.
     canal = "resumo";
@@ -283,6 +288,13 @@ export interface MetricasPedidos {
   avisos_resumo: number;
   avisos_respondidos: number;
   horas_media_resposta: number | null;
+  /** E1307 (ORDEM-DUET-1828): os avisos por estado — o 'resumo' ainda na fila não conta como enviado. */
+  avisos_enviados: number;
+  avisos_na_fila: number;
+  avisos_cortados: number;
+  /** E1316 (ORDEM-DUET-1943): os alertas de busca salva da mesma janela; os cortados somam-se a avisos_cortados. */
+  alertas_busca_enviados: number;
+  alertas_busca_cortados: number;
 }
 
 /** Números do admin (últimos `dias`). null sem backend. */
@@ -291,5 +303,40 @@ export async function metricasPedidos(dias = 30): Promise<MetricasPedidos | null
   if (!admin) return null;
   const { data, error } = await admin.rpc("admin_metricas_pedidos", { p_dias: dias });
   if (error || !data) return null;
-  return data as MetricasPedidos;
+  // E1307: os estados lêem-se das linhas (sem migração; a 0064 contava todo 'resumo' como enviado).
+  const desde = new Date(Date.now() - dias * 86_400_000).toISOString();
+  // E281 (Pista 3, mordida do E1307): o banco devolve no máximo 1.000 linhas por consulta (max_rows); um .limit() maior
+  // é cortado em silêncio e o número sai menor que o real. Lê página a página; um erro em qualquer página dá "—".
+  let linhas: LinhaDoAviso[];
+  try {
+    linhas = await todasAsPaginas<LinhaDoAviso>(
+      (de, ate) => admin.from("pedido_avisos").select("canal, enviado_em, motivo_nao_envio").gte("criado_em", desde).order("id").range(de, ate),
+      undefined,
+      { exigir: true },
+    );
+  } catch {
+    return null;
+  }
+  const c = contarAvisos(linhas);
+  // E1316: os alertas de busca salva cortados pelo interruptor contam no mesmo número dos avisos só no app (rótulo do
+  // E1307). A mesma leitura página a página; um erro dá "—" em todos os números, como acima.
+  let alertas: LinhaDoAlertaBusca[];
+  try {
+    alertas = await todasAsPaginas<LinhaDoAlertaBusca>(
+      (de, ate) =>
+        admin.from("alertas_busca_envios").select("enviado_em, cortado_em").gte("criado_em", desde).order("criado_em").order("busca_id").order("imovel_id").range(de, ate),
+      undefined,
+      { exigir: true },
+    );
+  } catch {
+    return null;
+  }
+  const a = contarAlertasBusca(alertas);
+  return {
+    ...(data as MetricasPedidos),
+    avisos_enviados: c.enviadas,
+    avisos_na_fila: c.na_fila,
+    avisos_cortados: c.cortadas + a.cortados,
+    alertas_busca_enviados: a.enviados, alertas_busca_cortados: a.cortados,
+  };
 }

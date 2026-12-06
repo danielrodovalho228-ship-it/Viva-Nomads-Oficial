@@ -46,7 +46,7 @@ export async function subirFotosMinimas(page: Page, timeout = 60_000) {
 /** Espera o assistente mostrar o passo: o H1 do passo e o "Passo X de 10" do topo. */
 export async function noPasso(page: Page, passo: PassoCadastro, timeout = 20_000) {
   await expect(page.getByTestId("passo-titulo")).toHaveText(TITULO_PASSO[passo], { timeout });
-  await expect(page.getByTestId("passo-texto")).toHaveText(`Passo ${NUMERO_PASSO[passo]} de 10`);
+  await expect(page.getByTestId("v2-topo-texto")).toHaveText(new RegExp(`^${NUMERO_PASSO[passo]} de 10 · `));
 }
 
 /**
@@ -95,6 +95,9 @@ export async function abrirNoEndereco(page: Page, timeout = 20_000) {
   const endereco = page.getByTestId("passo-titulo").filter({ hasText: TITULO_PASSO.endereco });
   const aviso = page.getByTestId("rascunho-aviso");
   await expect(endereco.or(aviso)).toBeVisible({ timeout });
+  // E744 (tabela da Fable #3832, t534): com rascunho anterior, o título do Passo 3 pinta antes do aviso de rascunho
+  // aparecer; decidir cedo seguia "no Passo 3" e o próximo Continuar caía nas Fotos. Espera a entrada assentar.
+  await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
   if (await aviso.isVisible()) {
     await aviso.getByRole("button", { name: "Começar outro" }).click();
     await doTipoAoEndereco(page);
@@ -155,4 +158,42 @@ export async function abrirCadastroNovo(page: Page, waitUntil: "domcontentloaded
   await titulo.or(qualificacao).first().waitFor({ state: "visible", timeout: 30_000 });
   if (await qualificacao.isVisible()) await page.getByTestId("qualificacao-depois").click();
   await noPasso(page, "tipo", 30_000);
+}
+
+/**
+ * E744 (tabela da Fable #3832): no Passo 5, a ficha "O que tem dentro" (E660) é obrigatória para publicar — uma cama de
+ * casal e a resposta do ar em cada quarto, roupa de cama e banho e cozinha equipada. Preenche pela tela, como o dono.
+ */
+export async function preencherFichaDentro(page: Page) {
+  const ficha = page.getByTestId("ficha-dentro");
+  await ficha.scrollIntoViewIfNeeded();
+  await expect(ficha).toBeVisible({ timeout: 20_000 });
+  const quartos = ficha.locator('[data-testid^="ficha-quarto-"]');
+  const n = await quartos.count();
+  for (let i = 0; i < n; i++) {
+    const q = ficha.getByTestId(`ficha-quarto-${i}`);
+    await q.getByTestId(`ficha-cama-${i}-casal`).fill("1");
+    await q.getByRole("radiogroup", { name: /ar-condicionado/ }).getByRole("radio", { name: "Sim" }).click();
+  }
+  await ficha.getByRole("radiogroup", { name: "Roupa de cama e banho inclusa" }).getByRole("radio", { name: "Sim" }).click();
+  await ficha.getByRole("radiogroup", { name: "Cozinha equipada" }).getByRole("radio", { name: "Sim" }).click();
+  await expect(ficha.getByTestId("ficha-faltas")).toHaveCount(0);
+}
+
+/**
+ * E1328 (Cadastro v2, etapa C): o indicador do salvamento mora no rodapé da moldura nova e conta o tempo desde a última
+ * gravação ("Guardado há 12 s", "Guardado há 3 min"; depois de uma hora, "Guardado às HH:MM"). Confere que ele está lá e
+ * que conta a partir de uma gravação feita entre `desde` e `ate` (ms) — a regra 5 do E614, em tempo relativo.
+ */
+export async function guardadoEntre(page: Page, desde: number, ate: number, mensagem = "o indicador do salvamento") {
+  const estado = page.getByTestId("estado-salvamento");
+  await expect(estado, `${mensagem}: visível`).toHaveText(/^Guardado há \d+ (s|min)$/, { timeout: 20_000 });
+  const texto = (await estado.textContent()) ?? "";
+  const agora = Date.now();
+  const m = texto.match(/^Guardado há (\d+) (s|min)$/)!;
+  const segundos = Number(m[1]) * (m[2] === "min" ? 60 : 1);
+  // Folga: o relógio do indicador anda de segundo em segundo; em minutos, arredonda para baixo.
+  const folga = m[2] === "min" ? 60 : 3;
+  expect(segundos, `${mensagem}: "${texto}" conta desde a última gravação`).toBeGreaterThanOrEqual(Math.floor((agora - ate) / 1000) - folga);
+  expect(segundos, `${mensagem}: "${texto}" conta desde a última gravação`).toBeLessThanOrEqual(Math.ceil((agora - desde) / 1000) + 3);
 }

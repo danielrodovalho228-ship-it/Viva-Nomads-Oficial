@@ -28,13 +28,13 @@ test.describe("T471 — Login com Apple atrás da flag", () => {
       // só o formulário. Espera o campo de e-mail, presente nos dois tamanhos.
       await expect(page.locator('input[type="email"], input[name="email"]').first()).toBeVisible();
       await expect(page.getByTestId("login-apple")).toHaveCount(0);
-      // /auth não tem <main> (D-V8, t249): o texto da tela inteira.
+      // O texto da tela inteira, não só o do <main> (que /auth passou a ter no E1030).
       await expect(page.locator("body")).not.toContainText(/Apple/);
     }
     expect(pedidosApple).toEqual([]);
   });
 
-  test("flag ligada: o botão aparece primeiro e pede o provedor apple ao Supabase", async ({ page }) => {
+  test("flag ligada: o botão aparece logo abaixo do Google e pede o provedor apple ao Supabase", async ({ page }) => {
     test.skip(!ESPERA_LIGADA, "flag desligada neste ambiente: o caso ligado roda com TESTES_LOGIN_APPLE=on num Preview com a variável");
     let pedido: URL | null = null;
     await page.route(/\/auth\/v1\/authorize\?/, async (rota) => {
@@ -46,9 +46,9 @@ test.describe("T471 — Login com Apple atrás da flag", () => {
     const apple = page.getByTestId("login-apple");
     await expect(apple).toBeVisible();
     await expect(apple).toHaveText("Continuar com a Apple");
-    // Primeiro dos botões sociais (destaque pedido pela Apple), preto com texto branco.
+    // E1311 (matriz V1): Google → Apple → "ou"; a Apple é o último dos botões sociais, do mesmo tamanho, preto com texto branco.
     const sociais = page.getByRole("button", { name: /^Continuar com/ });
-    await expect(sociais.first()).toHaveAttribute("data-testid", "login-apple");
+    await expect(sociais.last()).toHaveAttribute("data-testid", "login-apple");
     const cores = await apple.evaluate((b) => [getComputedStyle(b).backgroundColor, getComputedStyle(b).color]);
     expect(cores).toEqual(["rgb(10, 10, 10)", "rgb(255, 255, 255)"]);
     await apple.click();

@@ -47,3 +47,15 @@ export const TEXTO_VITRINE_SO_EXEMPLOS = "Ainda não há imóveis reais publicad
 export function soHaExemplos(lista: { id: string }[], ehExemplo: (x: { id: string }) => boolean): boolean {
   return lista.length > 0 && lista.every((x) => ehExemplo(x));
 }
+
+/**
+ * E1294 (exemplos honestos): há pelo menos um imóvel REAL publicado? Lê a mesma lista que a home e a página do anúncio
+ * já têm (listProperties() sem incluirTeste: um anúncio de QA nunca conta como real). Sem nenhum real, a home avisa que
+ * as contagens dos atalhos são dos exemplos, e a página do exemplo não oferece "Ver imóveis reais" (não há para onde ir).
+ * Vira sozinha com o primeiro imóvel real.
+ */
+export function haImovelReal<T>(lista: T[], ehExemplo: (x: T) => boolean): boolean {
+  return lista.some((x) => !ehExemplo(x));
+}
+/** E1294: a linha sob o título dos atalhos enquanto não há imóvel real (texto do coordenador). */
+export const TEXTO_ATALHOS_SO_EXEMPLOS = "Contagens dos anúncios de exemplo";

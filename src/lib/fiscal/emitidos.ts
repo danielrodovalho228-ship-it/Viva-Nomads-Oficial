@@ -5,6 +5,7 @@
   PURO.
 */
 import { PREFIXOS, type Prefixo } from "./prefixos.ts";
+import { instanteBRT } from "../datas-brasilia.ts";
 
 export const ABA_EMITIDOS = "emitidos";
 export const EMITIDOS_MAX = 200;
@@ -41,8 +42,8 @@ export function filtrosEmitidos(sp: Record<string, string | string[] | undefined
 
 /** Período em instantes (dias de Brasília, UTC−3): de 00:00 do "de" até 00:00 do dia seguinte ao "ate". */
 export function periodoEmInstantes(f: FiltrosEmitidos): { desde: string | null; antes: string | null } {
-  const desde = f.de ? `${f.de}T03:00:00.000Z` : null;
-  const antes = f.ate ? new Date(Date.parse(`${f.ate}T03:00:00.000Z`) + 86_400_000).toISOString() : null;
+  const desde = f.de ? (instanteBRT(f.de) ?? new Date(NaN)).toISOString() : null;
+  const antes = f.ate ? new Date((instanteBRT(f.ate)?.getTime() ?? NaN) + 86_400_000).toISOString() : null;
   return { desde, antes };
 }
 

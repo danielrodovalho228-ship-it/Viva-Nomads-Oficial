@@ -6,7 +6,6 @@
   O mínimo NUNCA aparece para o interessado: abaixo dele, o aviso usa o próximo múltiplo de R$ 100 (arredondado
   para cima), sem revelar o número exato. A contraproposta em si é do prompt 17.
 */
-import { CAUCAO_PARCELADA_UI } from "../faixas.ts";
 
 export const ITENS_NEGOCIAVEIS = [
   { chave: "valor_mensal", rotulo: "Valor mensal" },
@@ -19,8 +18,8 @@ export const ITENS_NEGOCIAVEIS = [
 
 export type ItemNegociavel = (typeof ITENS_NEGOCIAVEIS)[number]["chave"];
 
-/** Itens que aparecem no cadastro (Caução parcelada só com a chave ligada). */
-export function itensDisponiveis(caucaoParcelada = CAUCAO_PARCELADA_UI) {
+/** Itens que aparecem no cadastro. E1322: a "Caução parcelada" saiu do Passo 8 (nenhuma cobrança a cumpre). */
+export function itensDisponiveis(caucaoParcelada = false) {
   return ITENS_NEGOCIAVEIS.filter((i) => i.chave !== "caucao_parcelada" || caucaoParcelada);
 }
 
@@ -42,7 +41,7 @@ export const MAX_FAIXAS = 4;
 export const PCT_MAX = 30;
 
 /** Valida o que veio do formulário (o servidor chama antes de gravar). Lixo vira o padrão "não negocia". */
-export function normalizarNegociacao(v: unknown, caucaoParcelada = CAUCAO_PARCELADA_UI): Negociacao {
+export function normalizarNegociacao(v: unknown, caucaoParcelada = false): Negociacao {
   if (!v || typeof v !== "object" || Array.isArray(v)) return { ...NEGOCIACAO_PADRAO };
   const o = v as Record<string, unknown>;
   const permitidos = itensDisponiveis(caucaoParcelada).map((i) => i.chave) as string[];

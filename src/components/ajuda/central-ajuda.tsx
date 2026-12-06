@@ -2,7 +2,7 @@
 
 import { AVISO_CONTRATOS_INDISPONIVEIS } from "@/lib/atendimento/contratos-aviso";
 import { ROTULO_QUEM_RESPONDEU } from "@/lib/atendimento/quem-respondeu";
-import { ROTULO_ESTADO_CHAMADO, estadoDoChamado } from "@/lib/atendimento/estado-chamado";
+import { estadoDoChamado, rotuloDoChamado } from "@/lib/atendimento/estado-chamado";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronDown, ChevronRight, LifeBuoy, MessageSquare, Search, Send, UserRound } from "lucide-react";
@@ -16,7 +16,7 @@ import { TextoComRemissoes } from "@/components/ajuda/texto-com-remissoes";
 import { avisoEmergencia, CATEGORIAS, detectarEmergencia } from "@/lib/atendimento/classificar";
 import { HREF_FALE_COM_A_VIVA } from "@/lib/ajuda/rotas";
 import { ASSUNTO_CHAMADO_DO_CHAT, CHAVE_CONVERSA_CHAT, EVENTO_FALAR_COM_PESSOA, mensagemDoChamado, type MsgChat } from "@/lib/atendimento/viva-chat-texto";
-import { podeMarcarResolvido } from "@/lib/atendimento/acolhimento";
+import { esperaResposta, podeMarcarResolvido } from "@/lib/atendimento/acolhimento";
 import { useCaptcha } from "@/components/seguranca/captcha";
 import { MSG_CAPTCHA_PENDENTE, podeEnviar } from "@/lib/seguranca/captcha";
 import { emailMascaradoDaConta } from "@/lib/atendimento/identificacao-chamado";
@@ -39,14 +39,6 @@ import {
  * "Abrir chamado" (com contexto vindo do "Problema com isto?"), "Meus chamados" e o detalhe do chamado. As perguntas
  * frequentes ficam no hub (/ajuda), com os cartões de tema — `PerguntasDaCentral`, abaixo.
  */
-const STATUS: Record<string, string> = {
-  aberto: "Aberto",
-  aguardando_usuario: "Aguardando você",
-  aguardando_aprovacao: "Em análise pela equipe",
-  em_andamento: "Em andamento",
-  resolvido: "Resolvido",
-  encerrado: "Encerrado",
-};
 const AUTOR: Record<string, string> = { usuario: "Você", admin: ROTULO_QUEM_RESPONDEU.equipe, ia: "Viva (assistente virtual) · Resposta automática da Viva Nomads", sistema: "Viva Nomads" };
 const CONTEXTO_ROTULO: Record<string, string> = { pedido: "seu Pedido de Moradia", contrato: "seu contrato", anuncio: "este anúncio", parceiro: "este parceiro", perfil: "a foto desta pessoa" };
 
@@ -268,8 +260,7 @@ export function CentralAjuda({ canal }: { canal: "site" | "app" }) {
                         >
                           {/* Prompt 50: aberto · respondido · resolvido (e "aguardando você" quando a vez é da pessoa). */}
                           <span data-testid="chamado-estado" data-estado={estadoDoChamado({ status: c.status, primeiraRespostaEm: c.primeira_resposta_em ?? null })}>
-                            {ROTULO_ESTADO_CHAMADO[estadoDoChamado({ status: c.status, primeiraRespostaEm: c.primeira_resposta_em ?? null })]}
-                            {c.status === "aguardando_usuario" ? " · aguardando você" : ""}
+                            {rotuloDoChamado({ status: c.status, primeiraRespostaEm: c.primeira_resposta_em ?? null })}
                           </span>
                         </span>
                       </button>
@@ -341,11 +332,11 @@ function Perguntas({ perfil, ids, titulo }: { perfil: PerfilAjuda; ids?: readonl
                 className="flex w-full items-center justify-between gap-3 py-3 text-left font-medium text-ink"
               >
                 {p.pergunta}
-                <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted transition-transform", aberta === p.id && "rotate-180")} />
+                <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted motion-safe:transition-transform", aberta === p.id && "rotate-180")} />
               </button>
               {aberta === p.id && (
                 <div className="pb-3">
-                  <p className="text-sm leading-relaxed text-muted"><TextoComRemissoes texto={respostaPara(p, perfil)} /></p>
+                  <p className="text-sm leading-relaxed text-muted"><TextoComRemissoes texto={respostaPara(p, perfil)} nomeados /></p>
                   {p.links?.map((l) => (
                     <Link key={l.href} href={l.href} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-forest underline underline-offset-2" data-testid={`faq-link-${p.id}`}>
                       {l.rotulo} <ChevronRight className="h-4 w-4" aria-hidden />
@@ -644,18 +635,19 @@ function DetalheChamado({ numero, onVoltar }: { numero: string; onVoltar: () => 
 
   // A Viva responde em segundos (no servidor, depois da mensagem): confere a
   // cada 2,5 s por até 1 minuto enquanto a última mensagem ainda é da pessoa.
-  const ultima = dados?.mensagens.at(-1);
   const comViva = dados?.chamado.responsavel_tipo === "ia";
-  const vivaEscrevendo =
-    !!dados && comViva && !!ultima && (ultima.autor === "usuario" || ultima.autor === "sistema") && !["resolvido", "encerrado"].includes(dados.chamado.status) && voltas < 24;
+  // E1012: confere também com a equipe (acolhimento automático do chamado sensível); o aviso fica só com a Viva.
+  const { conferir, vivaEscrevendo } = dados
+    ? esperaResposta({ mensagens: dados.mensagens, status: dados.chamado.status, voltas, responsavelTipo: dados.chamado.responsavel_tipo })
+    : { conferir: false, vivaEscrevendo: false };
   useEffect(() => {
-    if (!vivaEscrevendo) return;
+    if (!conferir) return;
     const t = setTimeout(() => {
       setVoltas((v) => v + 1);
       carregar();
     }, 2500);
     return () => clearTimeout(t);
-  }, [vivaEscrevendo, voltas, carregar]);
+  }, [conferir, voltas, carregar]);
 
   async function responder(e: React.FormEvent) {
     e.preventDefault();
@@ -715,7 +707,8 @@ function DetalheChamado({ numero, onVoltar }: { numero: string; onVoltar: () => 
         <>
           <h2 className="font-title text-lg font-semibold text-ink">{dados.chamado.assunto}</h2>
           <p className="mt-1 text-sm text-muted">
-            {dados.chamado.numero_publico} · {STATUS[dados.chamado.status] ?? dados.chamado.status}
+            {/* E1267: o mesmo rótulo da lista (uma só derivação). */}
+            {dados.chamado.numero_publico} · {rotuloDoChamado({ status: dados.chamado.status, primeiraRespostaEm: dados.chamado.primeira_resposta_em ?? null })}
             <span data-testid="chamado-aberto-em"> · {abertoEmBR(dados.chamado.criado_em)}</span>
             {comViva ? " · com a Viva (assistente virtual)" : ""}
           </p>
