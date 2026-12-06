@@ -12,5 +12,8 @@ test("cadastro-imovel-01 (mockup): nome do tipo centrado e um passo maior", () =
 test("cadastro-imovel-02: 'Faltam N fotos' uma vez só (a trava embaixo já diz)", () => {
   const f = ler("app/(dashboard)/dashboard/imoveis/novo/etapa-fotos.tsx");
   // E417 (D8): a trava do cartão sai de avisoDaContagem (mesma conta do número); o "Faltam" do topo some quando ela fala.
-  assert.match(f, /\{bloqueado && !aviso\.mensagem && \(/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo): o cartão da contagem saiu; o número é "N de 8 mínimas" e
+  // "Faltam N fotos" diz-se uma vez, em "Para publicar, falta:" (a trava "faltam" não se repete no passo).
+  assert.doesNotMatch(f, /Faltam \$\{faltam\} fotos/);
+  assert.match(f, /aviso\.trava !== "faltam"/);
 });

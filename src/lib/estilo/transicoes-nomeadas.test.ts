@@ -53,7 +53,7 @@ const BARRAS: Record<string, number> = {
   "app/(dashboard)/qualificar/qualificar-client.tsx": 2,
   "app/(dashboard)/dashboard/imoveis/imoveis-client.tsx": 1,
   "app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx": 1,
-  "app/(dashboard)/dashboard/imoveis/novo/etapa-fotos.tsx": 1,
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo): a barra da contagem das Fotos saiu (contador em texto).
   "app/(dashboard)/dashboard/imoveis/novo/rodape-assistente.tsx": 1,
   "app/(public)/imoveis/[id]/property-detail.tsx": 1,
 };

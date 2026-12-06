@@ -66,6 +66,7 @@ export const FOTOS = {
   fechar: "Fechar",
   grupos: {
     sugestoes: "O que achamos nas fotos",
+    avisos: "Avisos das fotos",
     dicas: "Dicas de foto",
     fotografo: "Fotógrafo profissional",
     video: "Vídeo do imóvel",

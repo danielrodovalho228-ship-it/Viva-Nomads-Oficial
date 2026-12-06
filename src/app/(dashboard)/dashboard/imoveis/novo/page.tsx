@@ -42,6 +42,7 @@ import { entradaNivelDoCadastro } from "@/lib/data/nivel-cadastro-actions";
 import type { ProvasDoRascunho } from "@/lib/anuncio/qualificacao-nivel";
 import { EstruturaAcessibilidade } from "@/components/anuncio/estrutura-acessibilidade";
 import { SugestoesDasFotos } from "@/components/niveis/sugestoes-fotos";
+import { listarSugestoesFotos } from "@/lib/data/deteccao-actions";
 import { CamposChacara, type ValorChacara } from "@/components/anuncio/campos-chacara";
 import { ehChacara, faltaChacara, normalizarChacara } from "@/lib/anuncio/chacara";
 import { temInternet, tipoInternetDoAnuncio } from "@/lib/anuncio/internet-imovel";
@@ -117,7 +118,7 @@ import { TravasDePublicacao } from "./travas-de-publicacao";
 import { camposDaMatriculaNoInicio, linhaDocumentoDoInicio, resumoDoPreenchimento } from "@/lib/documento/matricula-no-inicio";
 import { buscarCep, formatarCep, type OpcaoEndereco, type ResultadoCep } from "@/lib/cep/buscar";
 import { aplicarResultadoCep, type CampoEndereco } from "@/lib/cep/aplicar";
-import { EtapaFotos, FOTOS_REORGANIZAR } from "./etapa-fotos";
+import { EtapaFotos } from "./etapa-fotos";
 import { EtapaEncontramos } from "./etapa-encontramos";
 import { EtapaPreco } from "./etapa-preco";
 import { EtapaRevisar } from "./etapa-revisar";
@@ -666,6 +667,23 @@ export default function NewPropertyPage() {
   }, [editId]);
 
   const imovelId = editId ?? draftParam ?? draftServerId;
+
+  // E1328 (etapa D, Passo 2 — regra W-1): as sugestões das fotos moram no Passo 2 (é lá que analisam). No Passo 5, o
+  // nível (itens com sugestão à espera) e as comodidades achadas vêm da lista gravada, sem análise nova.
+  useEffect(() => {
+    if (step !== ETAPA.comodidades || !imovelId) return;
+    let vivo = true;
+    listarSugestoesFotos(imovelId)
+      .then((e) => {
+        if (!vivo) return;
+        setSugeridasFotos(e.ligada ? e.sugestoes.filter((x) => x.tipo === "nivel").map((x) => x.chave) : []);
+        setComodidadesDetectadas(e.ligada ? e.sugestoes.filter((x) => x.tipo === "comodidade").map((x) => x.chave) : []);
+      })
+      .catch(() => {});
+    return () => {
+      vivo = false;
+    };
+  }, [step, imovelId]);
 
   // E148-A — título e descrição sugeridos no Passo 7. O texto atual mora num ref para a resposta (que chega depois)
   // nunca sobrescrever o que o dono digitou enquanto esperava.
@@ -2241,7 +2259,7 @@ export default function NewPropertyPage() {
           )}
           {/* E608: os passos com campo obrigatório (2 a 4) dizem o que o asterisco quer dizer, onde se preenche. O Passo 5
               (etapa D) segue o protótipo aprovado: sem asterisco, a frase "Estes itens são exigidos para publicar." diz. */}
-          {step >= ETAPA.fotos && step < ETAPA.comodidades && <LegendaObrigatorio />}
+          {step > ETAPA.fotos && step < ETAPA.comodidades && <LegendaObrigatorio />}
           {/* E135: "Continuar" recusado SEMPRE diz no próprio passo o que falta (nunca um clique mudo). */}
           {/* E260 (a): a janela curta não entra aqui — o aviso dela, junto das datas, já diz tudo (uma vez só). */}
           {errosDoResumo(erros).length > 0 && (
@@ -2346,7 +2364,27 @@ export default function NewPropertyPage() {
             )}
 
             {step === ETAPA.fotos && (
-              <EtapaFotos photos={photos} setPhotos={mudarFotos} cep={cep} videoUrl={videoUrl} setVideoUrl={setVideoUrl} videoArquivo={videoArquivo} setVideoArquivo={setVideoArquivo} videoConteudo={videoConteudo} setVideoConteudo={setVideoConteudo} passoFotos={passoFotos} iaEstado={iaEstado} iaFalha={iaFalha} onTentarDeNovo={tentarIaDeNovo} erroFotos={erros.fotos} imovelId={editingId ?? draftServerId} />
+              <EtapaFotos
+                photos={photos} setPhotos={mudarFotos} cep={cep} videoUrl={videoUrl} setVideoUrl={setVideoUrl} videoArquivo={videoArquivo} setVideoArquivo={setVideoArquivo} videoConteudo={videoConteudo} setVideoConteudo={setVideoConteudo} passoFotos={passoFotos} iaEstado={iaEstado} iaFalha={iaFalha} onTentarDeNovo={tentarIaDeNovo} erroFotos={erros.fotos}
+                imovelId={editingId ?? draftServerId}
+                sugestoes={
+                  // E142 / W-1: "Encontramos isto numa foto sua" — no Passo 2, num grupo aberto; sem sugestões, nada.
+                  <SugestoesDasFotos
+                    propertyId={imovelId}
+                    comodidadesMarcadas={Object.keys(amenityKeys).filter((k) => amenityKeys[k])}
+                    tipoImovel={propertyType}
+                    onComodidade={(k) => {
+                      // t389: confirmar a sugestão é um clique (não dispara input/change), mas marca a comodidade — é edição.
+                      editouRef.current = true;
+                      if (k === "mobiliado") setFurnished(true);
+                      else setAmenityKeys((a) => ({ ...a, [k]: true }));
+                    }}
+                    onSugeridas={setSugeridasFotos}
+                    onComodidadesSugeridas={setComodidadesDetectadas}
+                    onNivelMudou={() => setNivelVersao((v) => v + 1)}
+                  />
+                }
+              />
             )}
 
             {step === ETAPA.detalhes && (
@@ -2480,25 +2518,6 @@ export default function NewPropertyPage() {
                         },
                       ]}
                     />
-                    {/* E142: "Encontramos isto numa foto sua" — fica no fim da 5.3 até o Passo 2 ser construído (W-1). Sem
-                        sugestões (ou com a detecção desligada) não desenha nada, e a caixa vazia não deixa margem. */}
-                    <div className="mt-6 empty:hidden">
-                      <SugestoesDasFotos
-                        propertyId={imovelId}
-                        comodidadesMarcadas={Object.keys(amenityKeys).filter((k) => amenityKeys[k])}
-                        tipoImovel={propertyType}
-                        onComodidade={(k) => {
-                          // t389: confirmar a sugestão é um clique (não dispara input/change), mas marca a comodidade —
-                          // é edição. Sem isto, a confirmação nos 2 s depois de abrir o rascunho virava a "base" e não gravava.
-                          editouRef.current = true;
-                          if (k === "mobiliado") setFurnished(true);
-                          else setAmenityKeys((a) => ({ ...a, [k]: true }));
-                        }}
-                        onSugeridas={setSugeridasFotos}
-                        onComodidadesSugeridas={setComodidadesDetectadas}
-                        onNivelMudou={() => setNivelVersao((v) => v + 1)}
-                      />
-                    </div>
                   </>
                 )}
               </div>
@@ -2661,11 +2680,6 @@ export default function NewPropertyPage() {
               />
             )}
 
-            {step === ETAPA.fotos && (
-              <p className="mt-6 text-center text-sm text-muted" data-testid="fotos-reorganizar">
-                {FOTOS_REORGANIZAR}
-              </p>
-            )}
           </div>
           {/* W-2 (E1323): o que falta PARA PUBLICAR nesta etapa, perto do Continuar; avançar segue livre. A revisão tem a sua lista. */}
           {faltaAqui.length > 0 && step !== ETAPA.revisao && <ParaPublicarFalta itens={faltaAqui} />}

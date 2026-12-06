@@ -28,9 +28,10 @@ test("E141/E142: sem o 'Falta foto de' do topo (uma cobrança só, no nível); a
   assert.doesNotMatch(nivel, /onFaltaFoto/);
   const pagina = ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx");
   assert.doesNotMatch(pagina, /AlertaFaltaFoto/);
-  // MUDANÇA DECLARADA (E1328, etapa D — regra W-1 do coordenador, 06/12): a detecção pertence ao Passo 2; até ele ser
-  // construído, fica no fim da 5.3 (depois dos extras e dos grupos fechados, onde está "o que há perto").
-  assert.match(pagina, /parteComodidades === 3 && \(\s*<>\s*<ExtrasVista[\s\S]*?<GruposFechados[\s\S]*?<EtapaEncontramos parte="comodidades"[\s\S]*?<SugestoesDasFotos/);
+  // MUDANÇA DECLARADA (E1328, etapa D — regra W-1 do coordenador, 06/12, e Passo 2 construído): a detecção mora no
+  // Passo 2, no grupo aberto "O que achamos nas fotos" (o primeiro dos grupos).
+  assert.match(pagina, /\{step === ETAPA\.fotos && \(\s*<EtapaFotos[\s\S]*?sugestoes=\{[\s\S]*?<SugestoesDasFotos/);
+  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/etapa-fotos.tsx"), /id: "sugestoes", titulo: FOTOS\.grupos\.sugestoes, aberto: true/);
 });
 
 test("comodidade achada e ainda não marcada: o mesmo cartão da grade, com a estrela (E257); tocar marca", () => {

@@ -28,13 +28,17 @@ test("ordem do passo: galeria, dica, contagem e só depois o resto (vídeo antes
     assert.ok(n >= 0, s);
     return n;
   };
-  assert.ok(i('variante="cadastro"') < i('data-testid="fotos-dica"'));
-  assert.ok(i('data-testid="fotos-dica"') < i('data-testid="fotos-contagem"'));
-  assert.ok(i('data-testid="fotos-contagem"') < i('data-testid="porta-fotografo"'));
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo, E1325, e regra W-1): a grelha é a FotosVista (com o
+  // contador "N de 8 mínimas"); junto dela só o obrigatório (a foto sinalizada a resolver); o resto em grupos fechados,
+  // nesta ordem — o que achamos nas fotos, dicas (a dica, reorganizar, níveis, ambientes, guia), fotógrafo, vídeo, IA.
+  assert.ok(i("<FotosVista") < i('data-testid="aviso-foto-nao-imovel"'));
+  assert.ok(i('data-testid="aviso-foto-nao-imovel"') < i("<GruposFechados"));
+  assert.ok(i("FOTOS.grupos.sugestoes") < i("FOTOS.grupos.dicas"));
+  assert.ok(i("FOTOS.grupos.dicas") < i('data-testid="fotos-dica"'));
+  assert.ok(i('data-testid="fotos-dica"') < i('data-testid="fotos-ambientes"'));
+  assert.ok(i('data-testid="fotos-ambientes"') < i('data-testid="porta-fotografo"'));
   assert.ok(i('data-testid="porta-fotografo"') < i('data-testid="bloco-video"'));
   assert.ok(i('data-testid="bloco-video"') < i('data-testid="ia-fotos"'));
-  // Os ambientes sugeridos ficam dentro de "Ver dicas de foto".
-  assert.ok(i("Ver dicas de foto") < i('data-testid="fotos-ambientes"'));
 });
 
 test("galeria do cadastro: principal larga, 3 colunas e o adicionar ao lado da principal no computador", () => {
@@ -46,10 +50,11 @@ test("galeria do cadastro: principal larga, 3 colunas e o adicionar ao lado da p
   assert.match(galeria, /variante = "padrao"/);
 });
 
-test("a frase de reorganizar aparece só no passo Fotos, no fim do passo (CADASTRO-MOLDURA: logo acima do rodapé do fluxo)", () => {
-  assert.match(pagina, /\{step === ETAPA\.fotos && \(\s*<p className="mt-6 text-center text-sm text-muted" data-testid="fotos-reorganizar">/);
-  // E1328 (etapa C), mudança declarada: o rodapé do fluxo é o RodapeCadastro da moldura nova.
-  assert.ok(pagina.indexOf('data-testid="fotos-reorganizar"') < pagina.indexOf("<RodapeCadastro"));
+test("a frase de reorganizar aparece só no passo Fotos", () => {
+  // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): nada abaixo do bloco aprovado fora da comparação; a frase vai para o
+  // grupo "Dicas de foto" do Passo 2 e sai do fim da página.
+  assert.doesNotMatch(pagina, /data-testid="fotos-reorganizar"/);
+  assert.match(etapa, /data-testid="fotos-reorganizar">\s*\{FOTOS_REORGANIZAR\}/);
 });
 
 test("a edição do anúncio não muda (galeria padrão)", () => {

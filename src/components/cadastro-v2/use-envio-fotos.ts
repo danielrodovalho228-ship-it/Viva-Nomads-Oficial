@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { removePropertyPhoto, uploadPropertyPhoto } from "@/lib/data/storage";
+import { tratarFoto } from "@/lib/fotos/processar";
 import { useAuthStore } from "@/lib/store";
 import { enviarFotos } from "@/lib/fotos/enviar";
 import { MAX_FOTOS_POR_ANUNCIO } from "@/lib/fotos/qualidade";
@@ -21,6 +22,8 @@ export function useEnvioFotos(p: { fotos: PhotoItem[]; aoMudar: (f: PhotoItem[])
   const [enviando, setEnviando] = useState(false);
   const [conferindo, setConferindo] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  // Arquivos originais desta sessão, para "usar original" (a foto clareada volta a ser a enviada).
+  const [originais, setOriginais] = useState<Record<string, File>>({});
 
   async function enviar(arquivos: FileList | File[] | null) {
     const lista = arquivos ? Array.from(arquivos) : [];
@@ -49,6 +52,7 @@ export function useEnvioFotos(p: { fotos: PhotoItem[]; aoMudar: (f: PhotoItem[])
         setConferindo(false);
       }
       p.aoMudar(comPrincipalBoa([...p.fotos, ...novas]));
+      setOriginais((o) => ({ ...o, ...r.originais }));
       setErro(erroDoEnvio(r.erro));
     } finally {
       setEnviando(false);
@@ -62,6 +66,23 @@ export function useEnvioFotos(p: { fotos: PhotoItem[]; aoMudar: (f: PhotoItem[])
     const foto = p.fotos.find((x) => x.id === id);
     p.aoMudar(removerDaLista(p.fotos, id));
     if (foto) await removePropertyPhoto(foto.path);
+  }
+
+  /** Troca a foto clareada pelo original escolhido (passa pelo canvas sem exposição, para descartar EXIF/GPS). */
+  async function usarOriginal(id: string) {
+    const foto = p.fotos.find((x) => x.id === id);
+    const original = originais[id];
+    if (!foto || !original) return;
+    setErro(null);
+    try {
+      const t = await tratarFoto(original, { semExposicao: true });
+      const novo = await uploadPropertyPhoto(t.arquivo, ownerId);
+      p.aoMudar(p.fotos.map((x) => (x.id === id ? { ...x, ...novo, melhorada: false } : x)));
+      setOriginais((o) => Object.fromEntries(Object.entries(o).filter(([k]) => k !== id)));
+      await removePropertyPhoto(foto.path);
+    } catch {
+      setErro("Não foi possível voltar ao original agora. Tente de novo.");
+    }
   }
 
   /** E133: o dono confirma expressamente que a foto sinalizada é do imóvel (data gravada no rascunho). */
@@ -79,6 +100,8 @@ export function useEnvioFotos(p: { fotos: PhotoItem[]; aoMudar: (f: PhotoItem[])
     enviar,
     remover,
     confirmar,
+    usarOriginal,
+    temOriginal: (id: string) => !!originais[id],
     mover: (de: number, para: number) => p.aoMudar(moverFoto(p.fotos, de, para)),
     capa: (id: string) => p.aoMudar(usarComoCapa(p.fotos, id)),
   };

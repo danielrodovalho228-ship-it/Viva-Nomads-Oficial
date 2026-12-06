@@ -102,6 +102,8 @@ export function EtapaFotos({
   // aqui fica só o que trava o "Continuar" (foto/vídeo sinalizado, envio a terminar).
   const aviso = avisoDaContagem(passoFotos, photos.length + enviadas, MIN_PHOTOS);
   const pendentes = photos.filter((x) => conteudoPendente(x.conteudo));
+  // Avisos de qualidade (repetida, escura…) e a foto clareada: ajuda, não trava — grupo próprio, aberto quando existe.
+  const comAviso = photos.filter((x) => (x.avisos?.length ?? 0) > 0 || (x.melhorada && envio.temOriginal(x.id)));
   return (
     <div data-testid="etapa-fotos">
       <FotosVista
@@ -151,7 +153,7 @@ export function EtapaFotos({
       {pendentes.map((p) => (
         <div key={p.id} role="alert" className="mt-3 flex gap-3 rounded-lg border border-red-600 bg-red-50 p-3 text-sm text-red-800" data-testid="aviso-foto-nao-imovel">
           {/* eslint-disable-next-line @next/next/no-img-element -- a miniatura da foto sinalizada */}
-          <img src={p.url} alt={`Foto ${photos.indexOf(p) + 1}`} className="h-12 w-16 shrink-0 rounded object-cover" />
+          <img src={p.url} alt={`Foto ${photos.indexOf(p) + 1}`} className="h-12 w-16 shrink-0 rounded-lg object-cover" />
           <div>
             <p>
               <strong>{AVISO_NAO_IMOVEL}.</strong> {p.conteudo?.motivo ? ROTULO_MOTIVO[p.conteudo.motivo] : ""} Ela não entra como foto principal nem deixa publicar até você trocar ou confirmar.
@@ -177,6 +179,43 @@ export function EtapaFotos({
       <GruposFechados
         grupos={[
           ...(sugestoes ? [{ id: "sugestoes", titulo: FOTOS.grupos.sugestoes, aberto: true, conteudo: <div className="pb-4 empty:hidden">{sugestoes}</div> }] : []),
+          ...(comAviso.length
+            ? [
+                {
+                  id: "avisos",
+                  titulo: FOTOS.grupos.avisos,
+                  aberto: true,
+                  conteudo: (
+                    <ul className="space-y-3 pb-4 text-sm">
+                      {comAviso.map((x) => {
+                        const parecida = photos.find((y) => y.id === x.avisos?.find((a) => a.codigo === "repetida")?.parecidaCom);
+                        return (
+                          <li key={x.id} className="flex gap-3" data-testid="foto-aviso">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- a miniatura da foto com aviso */}
+                            <img src={x.url} alt={`Foto ${photos.indexOf(x) + 1}`} className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+                            <div className="space-y-1">
+                              {x.avisos?.map((a) => (
+                                <p key={a.codigo} className="flex items-start gap-1 text-amber-800" data-testid={a.codigo === "repetida" ? "aviso-foto-repetida" : `aviso-foto-${a.codigo}`}>
+                                  <AlertTriangle className="mt-1 h-3 w-3 shrink-0" aria-hidden />
+                                  <span>
+                                    <strong>{a.mensagem}</strong> {a.codigo === "repetida" && parecida ? `Quase igual à foto ${photos.indexOf(parecida) + 1}.` : a.dica}
+                                  </span>
+                                </p>
+                              ))}
+                              {x.melhorada && envio.temOriginal(x.id) && (
+                                <button type="button" onClick={() => void envio.usarOriginal(x.id)} className="min-h-11 font-medium text-forest underline" data-testid="foto-usar-original">
+                                  Clareamos um pouco esta foto. Usar original
+                                </button>
+                              )}
+                            </div>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  ),
+                },
+              ]
+            : []),
           {
             id: "dicas",
             titulo: FOTOS.grupos.dicas,
@@ -185,6 +224,9 @@ export function EtapaFotos({
                 <p className="flex items-start gap-2 text-sm text-muted" data-testid="fotos-dica">
                   <Info className="mt-1 h-4 w-4 shrink-0 text-muted" aria-hidden />
                   {DICA_FOTOS}
+                </p>
+                <p className="text-sm text-muted" data-testid="fotos-reorganizar">
+                  {FOTOS_REORGANIZAR}
                 </p>
                 <p className="text-xs text-muted" data-testid="fotos-niveis">
                   8–11 padrão · 12–19 <strong>Anúncio completo</strong> · 20+ <strong>Anúncio premium</strong> (mais prioridade na busca).

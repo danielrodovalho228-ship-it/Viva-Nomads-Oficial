@@ -30,7 +30,12 @@ test("E142 — a detecção é o primeiro bloco do Passo 5 (visível na chegada,
   // é um dos grupos fechados da 5.3 (opcional), e continua a ler o padrão mínimo.
   const parte3 = passo.slice(passo.indexOf("parteComodidades === 3 &&"));
   assert.ok(parte3.indexOf("<ExtrasVista") > 0 && parte3.indexOf("<GruposFechados") > parte3.indexOf("<ExtrasVista"), "os extras e depois os grupos fechados");
-  assert.ok(parte3.indexOf("<SugestoesDasFotos") > parte3.indexOf("<GruposFechados"), "a detecção no fim da 5.3");
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o Passo 2 foi construído; a detecção mudou para lá (grupo aberto "O que
+  // achamos nas fotos") e o Passo 5 lê a lista gravada para o nível e as comodidades achadas.
+  assert.equal(passo.indexOf("<SugestoesDasFotos"), -1, "a detecção saiu do Passo 5");
+  const fotos = PAGINA.slice(PAGINA.indexOf("{step === ETAPA.fotos && ("), PAGINA.indexOf("{step === ETAPA.detalhes && ("));
+  assert.match(fotos, /sugestoes=\{[\s\S]{0,200}<SugestoesDasFotos/);
+  assert.match(PAGINA, /if \(step !== ETAPA\.comodidades \|\| !imovelId\) return;[\s\S]{0,80}listarSugestoesFotos\(imovelId\)/);
   assert.match(parte3, /id: "nivel",[\s\S]{0,400}<NivelNoCadastro propertyId=\{imovelId\} conforto=\{conforto\}/);
 });
 

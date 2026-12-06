@@ -21,13 +21,17 @@ test("E608: a marca é visível e acessível; a legenda diz o que ela quer dizer
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325, e regra W-1): a legenda vale nos Passos 2 a 4 sob o
   // título; no Passo 5 o cabeçalho é o do protótipo, e a legenda vai junto da internet e da privacidade (5.2), na vista
   // partilhada com o protótipo (ObrigatoriosVista).
-  assert.match(pagina, /step >= ETAPA\.fotos && step < ETAPA\.comodidades && <LegendaObrigatorio \/>/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo): no Passo 2 o mínimo diz-se no contador ("N de 8 mínimas")
+  // e em "Para publicar, falta:", como no desenho aprovado; a legenda fica nos Passos 3 e 4.
+  assert.match(pagina, /step > ETAPA\.fotos && step < ETAPA\.comodidades && <LegendaObrigatorio \/>/);
   assert.match(pagina, /parteComodidades === 2 && \([\s\S]{0,3000}<ObrigatoriosVista/);
   assert.match(ler("src/components/cadastro-v2/etapa-comodidades.tsx"), /<PrivacidadeCampos valor=\{p\.privacidade\} onChange=\{p\.aoPrivacidade\} obrigatorio \/>\s*<\/div>\s*<LegendaObrigatorio \/>/);
 });
 
 test("E608: Passo 2 — as 8 fotos", () => {
-  assert.match(ler(D + "etapa-fotos.tsx"), /\/ \{MIN_PHOTOS\} fotos[\s\S]{0,120}<MarcaObrigatorio \/>/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo): sem asterisco; o contador da vista diz "N de 8 mínimas".
+  assert.match(ler("src/lib/prototipos/cadastro/textos.ts"), /contador: \(n: number, minimo: number\) => `\$\{n\} de \$\{minimo\} mínimas`/);
+  assert.match(ler("src/components/cadastro-v2/etapa-fotos.tsx"), /data-testid="v2-fotos-contador"/);
 });
 
 test("E608: Passo 3 — rua, número, bairro e cidade (o que segura o Continuar)", () => {

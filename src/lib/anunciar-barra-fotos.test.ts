@@ -21,5 +21,5 @@ test("E107: a barra fixa de fotos não existe mais (nem o componente, nem o uso,
 test("E107: as fotos moram só no Passo 2 (uma fonte do contador e do envio)", () => {
   const pagina = ler(`${NOVO}/page.tsx`);
   assert.equal((pagina.match(/<EtapaFotos\b/g) ?? []).length, 1);
-  assert.match(pagina, /\{step === ETAPA\.fotos && \(\s*<EtapaFotos /);
+  assert.match(pagina, /\{step === ETAPA\.fotos && \(\s*<EtapaFotos\s/);
 });
