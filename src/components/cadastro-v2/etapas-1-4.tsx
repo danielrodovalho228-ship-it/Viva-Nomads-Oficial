@@ -4,9 +4,10 @@ import { useState } from "react";
 import { Check, MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TIPOS_ENSAIO, type Estado } from "@/lib/prototipos/cadastro/fixtures";
-import { DETALHES, ENDERECO, ESTADO_IDENTIDADE, TEXTO_IDENTIDADE } from "@/lib/prototipos/cadastro/textos";
+import { COMODIDADES, DETALHES, ENDERECO, ESTADO_IDENTIDADE, FOTOS, TEXTO_IDENTIDADE } from "@/lib/prototipos/cadastro/textos";
 import { CampoTexto, Contador, ErroCampo } from "./campos";
 import { FotosVista } from "./etapa-fotos";
+import { GruposFechados } from "./etapa-comodidades";
 import { useRascunhoVivo } from "./rascunho-vivo";
 
 type Props = { estado: Estado; erro: string | null };
@@ -53,15 +54,20 @@ export function EtapaTipo({ erro }: Props) {
 export function EtapaFotos({ erro }: Props) {
   const { r } = useRascunhoVivo();
   const [selecionada, setSelecionada] = useState<string | null>(null);
+  // W-1 (coordenador, 06/12): os opcionais do passo real em grupos fechados, com a mesma peça; o conteúdo vem do rascunho.
+  const noRascunho = <p className="pb-4 text-sm text-muted">{COMODIDADES.grupoNoRascunho}</p>;
   return (
-    <FotosVista
-      fotos={r.fotos.map((url) => ({ id: url, url }))}
-      concluidasNoEnvio={0}
-      erro={erro}
-      selecionada={selecionada}
-      aoSelecionar={setSelecionada}
-      aoAdicionar={() => {}}
-    />
+    <>
+      <FotosVista
+        fotos={r.fotos.map((url) => ({ id: url, url }))}
+        concluidasNoEnvio={0}
+        erro={erro}
+        selecionada={selecionada}
+        aoSelecionar={setSelecionada}
+        aoAdicionar={() => {}}
+      />
+      <GruposFechados grupos={(["sugestoes", "dicas", "fotografo", "video", "ia"] as const).map((id) => ({ id, titulo: FOTOS.grupos[id], conteudo: noRascunho }))} />
+    </>
   );
 }
 

@@ -60,6 +60,7 @@ export function EtapaFotos({
   erroFotos,
   imovelId,
   sugestoes,
+  sugestoesAbertas,
 }: {
   /** Rascunho já salvo: o pedido ao fotógrafo nasce ligado a este imóvel (Prompt 31b). */
   imovelId?: string | null;
@@ -82,6 +83,8 @@ export function EtapaFotos({
   erroFotos?: string;
   /** W-1: as sugestões das fotos (Detecção-A) moram neste passo; o assistente passa o bloco já ligado ao rascunho. */
   sugestoes?: ReactNode;
+  /** Há sugestões à espera: o grupo abre sozinho (sem elas, fica fechado; a análise corre na mesma). */
+  sugestoesAbertas?: boolean;
 }) {
   // 65-B: "Para melhorar: Vídeo do imóvel" chega com #bloco-video: o grupo do vídeo abre e a tela vai até ele.
   const [abrirVideo, setAbrirVideo] = useState(false);
@@ -178,7 +181,7 @@ export function EtapaFotos({
       {/* W-1 — opcionais, em grupos fechados (o mesmo desenho dos grupos do Passo 5). */}
       <GruposFechados
         grupos={[
-          ...(sugestoes ? [{ id: "sugestoes", titulo: FOTOS.grupos.sugestoes, aberto: true, conteudo: <div className="pb-4 empty:hidden">{sugestoes}</div> }] : []),
+          ...(sugestoes ? [{ id: "sugestoes", titulo: FOTOS.grupos.sugestoes, aberto: !!sugestoesAbertas, conteudo: <div className="pb-4">{sugestoes}</div> }] : []),
           ...(comAviso.length
             ? [
                 {

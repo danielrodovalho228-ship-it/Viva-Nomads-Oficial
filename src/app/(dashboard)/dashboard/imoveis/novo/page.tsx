@@ -132,7 +132,7 @@ import { CabecalhoPasso } from "@/components/cadastro-v2/cabecalho-passo";
 import { ExtrasVista, GruposFechados, ObrigatoriosVista, PadraoMinimoVista, QuartosECamasVista, type EscolhaCama } from "@/components/cadastro-v2/etapa-comodidades";
 import { ANCORA_NIVEL_CADASTRO } from "@/lib/niveis/destino-nivel";
 import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, mudarTipoCama, parteAoEntrar, parteDaFichaRecusada, parteDepois, parteDoItem, type ParteComodidades } from "@/lib/cadastro-v2/comodidades";
-import { COMODIDADES } from "@/lib/prototipos/cadastro/textos";
+import { AJUDA, COMODIDADES, PERGUNTA } from "@/lib/prototipos/cadastro/textos";
 import { NOMES_ETAPAS, ROTULOS_RODAPE } from "@/lib/cadastro-v2/moldura";
 import { LegendaObrigatorio } from "@/components/anuncio/marca-obrigatorio";
 import { indicePassos } from "@/lib/anuncio/indice-passos";
@@ -2247,6 +2247,9 @@ export default function NewPropertyPage() {
           {step === ETAPA.comodidades ? (
             // E1328 (etapa D): o cabeçalho do protótipo aprovado — "Comodidades · N de 3" e a pergunta, sem linha de ajuda.
             <CabecalhoPasso subtitulo={COMODIDADES.parte(parteComodidades)} pergunta={meta.title} testidPergunta="passo-titulo" />
+          ) : step === ETAPA.fotos ? (
+            // E1328 (etapa D, Passo 2): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
+            <CabecalhoPasso pergunta={PERGUNTA[2]} ajuda={AJUDA[2]} testidPergunta="passo-titulo" />
           ) : (
             <>
               <h1 className={TITULO_PASSO_CADASTRO} data-testid="passo-titulo">
@@ -2364,27 +2367,31 @@ export default function NewPropertyPage() {
             )}
 
             {step === ETAPA.fotos && (
-              <EtapaFotos
-                photos={photos} setPhotos={mudarFotos} cep={cep} videoUrl={videoUrl} setVideoUrl={setVideoUrl} videoArquivo={videoArquivo} setVideoArquivo={setVideoArquivo} videoConteudo={videoConteudo} setVideoConteudo={setVideoConteudo} passoFotos={passoFotos} iaEstado={iaEstado} iaFalha={iaFalha} onTentarDeNovo={tentarIaDeNovo} erroFotos={erros.fotos}
-                imovelId={editingId ?? draftServerId}
-                sugestoes={
-                  // E142 / W-1: "Encontramos isto numa foto sua" — no Passo 2, num grupo aberto; sem sugestões, nada.
-                  <SugestoesDasFotos
-                    propertyId={imovelId}
-                    comodidadesMarcadas={Object.keys(amenityKeys).filter((k) => amenityKeys[k])}
-                    tipoImovel={propertyType}
-                    onComodidade={(k) => {
-                      // t389: confirmar a sugestão é um clique (não dispara input/change), mas marca a comodidade — é edição.
-                      editouRef.current = true;
-                      if (k === "mobiliado") setFurnished(true);
-                      else setAmenityKeys((a) => ({ ...a, [k]: true }));
-                    }}
-                    onSugeridas={setSugeridasFotos}
-                    onComodidadesSugeridas={setComodidadesDetectadas}
-                    onNivelMudou={() => setNivelVersao((v) => v + 1)}
-                  />
-                }
-              />
+              // E1328 (etapa D) — o Passo 2 inteiro é o do protótipo (E1325), com as mesmas peças; a t2296 compara-o todo.
+              <div data-testid="v2-conteudo">
+                <EtapaFotos
+                  photos={photos} setPhotos={mudarFotos} cep={cep} videoUrl={videoUrl} setVideoUrl={setVideoUrl} videoArquivo={videoArquivo} setVideoArquivo={setVideoArquivo} videoConteudo={videoConteudo} setVideoConteudo={setVideoConteudo} passoFotos={passoFotos} iaEstado={iaEstado} iaFalha={iaFalha} onTentarDeNovo={tentarIaDeNovo} erroFotos={erros.fotos}
+                  imovelId={editingId ?? draftServerId}
+                  sugestoesAbertas={sugeridasFotos.length > 0 || comodidadesDetectadas.length > 0}
+                  sugestoes={
+                    // E142 / W-1: "Encontramos isto numa foto sua" — no Passo 2, num grupo aberto; sem sugestões, nada.
+                    <SugestoesDasFotos
+                      propertyId={imovelId}
+                      comodidadesMarcadas={Object.keys(amenityKeys).filter((k) => amenityKeys[k])}
+                      tipoImovel={propertyType}
+                      onComodidade={(k) => {
+                        // t389: confirmar a sugestão é um clique (não dispara input/change), mas marca a comodidade — é edição.
+                        editouRef.current = true;
+                        if (k === "mobiliado") setFurnished(true);
+                        else setAmenityKeys((a) => ({ ...a, [k]: true }));
+                      }}
+                      onSugeridas={setSugeridasFotos}
+                      onComodidadesSugeridas={setComodidadesDetectadas}
+                      onNivelMudou={() => setNivelVersao((v) => v + 1)}
+                    />
+                  }
+                />
+              </div>
             )}
 
             {step === ETAPA.detalhes && (
