@@ -11,6 +11,7 @@ import { DECLARACOES_ENSAIO, ENTRADAS_ENSAIO, ETAPAS, SUGESTAO_PRECO_ENSAIO, rot
 import { COMODIDADES, DISPONIBILIDADE, ESTADO_IDENTIDADE, PRECO, REVISAO, TEXTO_IDENTIDADE, TITULO } from "@/lib/prototipos/cadastro/textos";
 import { ErroCampo } from "./campos";
 import { RegrasVista } from "./etapa-regras";
+import { TituloVista } from "./etapa-titulo";
 import { useRascunhoVivo } from "./rascunho-vivo";
 import { DisponibilidadeVista } from "./etapa-disponibilidade";
 import { AceiteDaRevisao, RevisaoVista } from "./etapa-revisao";
@@ -41,54 +42,22 @@ export function EtapaRegras({ erro }: Props) {
   );
 }
 
-/** Passo 7 — Título e descrição: contadores de caracteres; o título muda ao vivo na prévia; a sugestão fica marcada. */
+/** Passo 7 — Título e descrição: contadores de caracteres; o título muda ao vivo na prévia; a sugestão fica marcada. A vista
+ *  é a TituloVista, a mesma do assistente real (E1328, etapa D, Passo 7). */
 export function EtapaTitulo({ erro }: Props) {
   const { r, mudar } = useRascunhoVivo();
   const [descricao, setDescricao] = useState(erro ? "Apartamento perto da UFU." : r.descricao);
   const sugestao = r.tipo ? `Apartamento mobiliado no ${r.endereco.bairro || "bairro"}, com ${r.quartos} quartos e mesa de trabalho` : null;
   return (
-    <div className="grid gap-6">
-      <div>
-        <div className="flex items-baseline justify-between gap-3">
-          <label htmlFor="titulo" className="text-sm font-semibold text-ink">
-            {TITULO.titulo}
-          </label>
-          <span className="text-xs text-muted">{TITULO.contador(r.titulo.length, TITULO.maxTitulo)}</span>
-        </div>
-        <input id="titulo" value={r.titulo} maxLength={TITULO.maxTitulo} onChange={(e) => mudar({ titulo: e.target.value })} className="mt-2 h-12 w-full rounded-lg border border-line bg-white px-3 text-base text-ink" data-testid="v2-titulo" />
-      </div>
-      <div>
-        <div className="flex items-baseline justify-between gap-3">
-          <label htmlFor="descricao" className="text-sm font-semibold text-ink">
-            {TITULO.descricao}
-          </label>
-          <span className={cn("text-xs", erro ? "font-semibold text-red-700" : "text-muted")}>{TITULO.contador(descricao.length, TITULO.maxDescricao)}</span>
-        </div>
-        <textarea
-          id="descricao"
-          rows={5}
-          value={descricao}
-          maxLength={TITULO.maxDescricao}
-          onChange={(e) => setDescricao(e.target.value)}
-          aria-invalid={erro ? true : undefined}
-          aria-describedby={erro ? "descricao-erro" : undefined}
-          className={cn("mt-2 w-full rounded-lg border bg-white px-3 py-3 text-base text-ink", erro ? "border-red-700" : "border-line")}
-        />
-        {erro && <ErroCampo id="descricao-erro">{erro}</ErroCampo>}
-      </div>
-      {sugestao && (
-        <section className="rounded-lg border border-dashed border-ink bg-white p-4" aria-labelledby="sugestao-titulo" data-testid="v2-sugestao-ia">
-          <h2 id="sugestao-titulo" className="text-sm font-semibold text-ink">
-            {TITULO.sugestao}
-          </h2>
-          <p className="mt-3 text-base text-ink">{sugestao}</p>
-          <p className="mt-1 text-sm text-muted">{TITULO.sugestaoAjuda}</p>
-          <button type="button" onClick={() => mudar({ titulo: sugestao.slice(0, TITULO.maxTitulo) })} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline underline-offset-4 active:text-forest-700">
-            {TITULO.usar}
-          </button>
-        </section>
-      )}
-    </div>
+    <TituloVista
+      titulo={r.titulo}
+      aoTitulo={(t) => mudar({ titulo: t })}
+      descricao={descricao}
+      aoDescricao={setDescricao}
+      erro={erro}
+      sugestao={sugestao}
+      aoUsar={() => sugestao && mudar({ titulo: sugestao.slice(0, TITULO.maxTitulo) })}
+    />
   );
 }
 
