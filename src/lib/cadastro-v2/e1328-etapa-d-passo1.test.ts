@@ -92,6 +92,25 @@ test("a leitura das fotos só sugere o tipo quando ele está vazio: preenche o v
   // A página aplica a sugestão por esta regra, e mais nenhuma comparação com "apartamento".
   const i = PAGINA.indexOf("function aplicarSugestao(");
   const corpo = PAGINA.slice(i, PAGINA.indexOf("\n  }\n", i));
-  assert.match(corpo, /const tipoDaFoto = tipoSugeridoParaAplicar\(propertyType, d\.tipo, PROPERTY_TYPES\.map\(\(t\) => t\.value\)\);\n\s+if \(tipoDaFoto\) \{\n\s+setPropertyType\(tipoDaFoto\);/);
+  assert.match(corpo, /const tipoDaFoto = tipoSugeridoParaAplicar\(propertyType, d\.tipo, PROPERTY_TYPES\.map\(\(t\) => t\.value\)\);\n\s+if \(tipoDaFoto\) \{\n\s+setPropertyType\(tipoDaFoto\);\n\s+marcados\.push\("tipo"\);/, "P1m5: o tipo aplicado pela sugestão entra nos marcados (o selo Sugerido)");
   assert.doesNotMatch(corpo, /"apartamento"/);
+});
+
+test("fugitivos da Pista 3 (#4431): P1d, P1k — a falta do tipo à frente das outras; o rascunho sem tipo fica vazio", async () => {
+  const { recusaDasRespostas } = await import("../anuncio/nada-nasce-decidido.ts");
+  // P1d: sem tipo e com pelo menos uma falta, a lista exata começa pelo rótulo do tipo.
+  assert.equal(
+    recusaDasRespostas({ jaPublicado: false, ownershipType: "own", availableFrom: "2027-01-10", propertyType: "" }),
+    "Ainda falta para publicar: o tipo do imóvel (Passo 1); Estimativa de consumo.",
+  );
+  assert.equal(
+    recusaDasRespostas({ jaPublicado: false, ownershipType: null, propertyType: "" }),
+    "Ainda falta para publicar: o tipo do imóvel (Passo 1); Quem opera o imóvel; Quando o imóvel fica livre; Estimativa de consumo.",
+  );
+  // P1k: o rascunho sem tipo abre sem tipo — nem pelo draft_data, nem pelo imóvel gravado, nem no ensaio do protótipo.
+  assert.match(PAGINA, /if \(s\(d\.propertyType\)\) setPropertyType\(d\.propertyType as string\);/);
+  assert.equal(PAGINA.match(/setPropertyType\([^)]*"apartamento"[^)]*\)/g), null, "nenhum caminho põe Apartamento por defeito");
+  assert.equal(PAGINA.match(/setPropertyType\([^)]*\|\|\s*"[a-z_]+"\)/g), null, "nenhum tipo de reserva");
+  const { rascunhoDoEstado } = await import("../prototipos/cadastro/fixtures.ts");
+  assert.equal(rascunhoDoEstado("vazio").tipo, null);
 });
