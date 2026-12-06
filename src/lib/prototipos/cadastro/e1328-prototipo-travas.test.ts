@@ -130,3 +130,11 @@ test("W-2 nos dados de ensaio: o estado com pendências tem pendências; a revis
   assert.deepEqual(Object.keys(p).map(Number).sort((a, b) => a - b), [2, 5, 9, 10]);
   assert.match(p[2][0], /^Mais 3 fotos \(mínimo 8\)$/);
 });
+
+test("W-1 (coordenador, 06/12): a internet e a privacidade contam no que falta do Passo 5, com os rótulos da prontidão real", () => {
+  const meio = pendenciasDoEnsaio(rascunhoDoEstado("meio"))[5] ?? [];
+  assert.ok(meio.includes("Velocidade da internet"), "a internet por responder conta");
+  assert.ok(meio.includes("Declaração de privacidade (sem câmeras dentro do imóvel)"), "a privacidade por declarar conta");
+  const quase = pendenciasDoEnsaio(rascunhoDoEstado("pendencias"))[5] ?? [];
+  assert.ok(!quase.includes("Velocidade da internet") && !quase.includes("Declaração de privacidade (sem câmeras dentro do imóvel)"), "respondidas, não contam");
+});

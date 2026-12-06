@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, fotosReais, novaSenha, novoSufixo, pngDeTeste, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10, preencherFichaDentro, confirmarPadraoMinimo, naParteComodidades } from "../fixtures/cadastro";
+import { continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10, preencherFichaDentro, confirmarPadraoMinimo, naParteComodidades, preencherObrigatoriosDaParte2, abrirGrupoComodidades } from "../fixtures/cadastro";
 
 /*
   T186 — Assistente de cadastro em 10 passos (mockups cadastro-imovel-01..10; antes, os 6 passos do Prompt 43) +
@@ -197,20 +197,23 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
 
       // ── Passo 5: Comodidades ────────────────────────────────────────────
       await noPasso(page, "comodidades");
-      // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — 5.1 as camas (e o resto da ficha
-      // "O que tem dentro", E660/E744), 5.2 o padrão mínimo (59-A), 5.3 os extras e o resto do passo (internet, perto, câmeras).
+      // MUDANÇA DECLARADA (E1328, etapa D, regra W-1): o Passo 5 em três partes — 5.1 as camas; 5.2 o padrão mínimo (59-A)
+      // com a internet (FILTROS-1, E39: publicar exige a velocidade) e a declaração das câmeras; 5.3 os extras por categoria
+      // (o bloco "Pronto para trabalhar de casa" saiu: os itens de trabalho são a categoria Trabalho dos extras) e os
+      // opcionais em grupos fechados — a ficha "O que tem dentro" (E660/E744) e o que há perto.
       await preencherFichaDentro(page);
       await confirmarPadraoMinimo(page);
+      await preencherObrigatoriosDaParte2(page);
       await naParteComodidades(page, 3);
       await expect(page.getByTestId("ia-resumo")).toBeVisible();
-      // Comodidades pré-marcadas + bloco "Pronto para trabalhar de casa" com o contador.
-      await expect(page.getByTestId("trabalho-contador")).toHaveText("3 de 4 itens essenciais");
-      await expect(page.getByTestId("trabalho-mesa_trabalho")).toHaveAttribute("aria-pressed", "true");
-      await page.getByTestId("trabalho-home_office").click();
-      await expect(page.getByTestId("trabalho-contador")).toHaveText("4 de 4 itens essenciais");
-      // FILTROS-1 (E39): publicar exige a velocidade da internet.
-      await page.getByLabel("Velocidade da internet em Mbps").fill("300");
-      // Proximidades do OSM (simuladas): todas marcadas.
+      // Comodidades pré-marcadas pela IA, na categoria Trabalho dos extras.
+      await expect(page.getByTestId("v2-extras-trabalho")).toContainText("escolhido");
+      await page.getByTestId("v2-extras-trabalho").locator("summary").click();
+      await expect(page.getByTestId("v2-extra-mesa_trabalho").getByRole("checkbox")).toBeChecked();
+      await page.getByTestId("v2-extra-home_office").getByRole("checkbox").check();
+      await expect(page.getByTestId("v2-extra-home_office").getByRole("checkbox")).toBeChecked();
+      // Proximidades do OSM (simuladas): todas marcadas — no grupo fechado "O que há perto".
+      await abrirGrupoComodidades(page, "perto");
       const prox = page.getByTestId("proximidade-item");
       await expect(prox).toHaveCount(8, { timeout: 20_000 }); // PERTO-B: escola entrou (8 tipos)
       for (const p of await prox.all()) await expect(p).toHaveAttribute("data-mostrar", "1");
@@ -218,14 +221,10 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await prox.filter({ hasText: "Academia" }).getByTestId("proximidade-ocultar-confirmar").click(); // E605: confirmação do padrão TOGGLE
       // Nenhuma imagem decorativa no meio do formulário.
       await expect(page.getByTestId("etapa-encontramos").locator("img")).toHaveCount(0);
-      // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o grupo Segurança é uma categoria
-      // dos extras (fechada; abre e marca); a declaração das câmeras segue no bloco "Segurança e imóvel".
+      // O grupo Segurança é uma categoria dos extras (fechada; abre e marca).
       await page.getByTestId("v2-extras-seguranca").locator("summary").click();
       await page.getByTestId("v2-extra-detector_fumaca").getByRole("checkbox").check();
       await expect(page.getByTestId("v2-extra-detector_fumaca").getByRole("checkbox")).toBeChecked();
-      const seguranca = page.getByTestId("seguranca-imovel");
-      await seguranca.getByTestId("declaracao-sem-cameras").click(); // declaração obrigatória para publicar
-      await expect(page.getByTestId("declaracao-sem-cameras")).toHaveAttribute("aria-checked", "true");
       await camposDentroDoCartao(page, "etapa-encontramos");
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t186-5-comodidades-${largura}.png`, fullPage: true });

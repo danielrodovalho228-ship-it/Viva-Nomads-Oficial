@@ -1,7 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, aceitarTermoIaSePreciso, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { noPasso, naParteComodidades } from "../fixtures/cadastro";
 import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /*
@@ -128,7 +128,9 @@ test.describe("T400 — E102-B: chácara/sítio sem internet", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     // Passo 5: "Sem internet no imóvel" no lugar do campo de velocidade (mesmo com "Internet fibra" marcada).
     await abrirCadastro(page, "comodidades");
-    const bloco = page.getByTestId("pronto-trabalhar");
+    // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): a internet mora na 5.2, ao lado do padrão mínimo.
+    await naParteComodidades(page, 2);
+    const bloco = page.getByTestId("v2-obrigatorios");
     await expect(bloco.getByTestId("sem-internet-imovel")).toHaveText("Sem internet no imóvel", { timeout: 20_000 });
     await expect(bloco.getByLabel("Velocidade da internet em Mbps")).toHaveCount(0);
     await page.screenshot({ path: "tests/laboratorio/saida/t400-2-passo5-sem-internet.png", fullPage: true });
@@ -169,7 +171,8 @@ test.describe("T400 — E102-B: chácara/sítio sem internet", () => {
     await expect(page.getByTestId("lista-conferencia")).toContainText("Velocidade da internet");
 
     await abrirCadastro(page, "comodidades");
-    const bloco = page.getByTestId("pronto-trabalhar");
+    await naParteComodidades(page, 2);
+    const bloco = page.getByTestId("v2-obrigatorios");
     await expect(bloco.getByTestId("sem-internet-imovel")).toHaveCount(0);
     await bloco.getByLabel("Velocidade da internet em Mbps").fill("250");
     await expect.poll(async () => (await lerRascunho()).draft_data?.internetMbps, { timeout: 30_000 }).toBe("250");

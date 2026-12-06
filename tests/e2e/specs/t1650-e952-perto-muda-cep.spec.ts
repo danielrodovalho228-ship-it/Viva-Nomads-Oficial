@@ -1,3 +1,4 @@
+import { abrirGrupoComodidades } from "../fixtures/cadastro";
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
@@ -61,6 +62,8 @@ test.describe("T1650 — E952: mudar o CEP troca o que tem por perto", { tag: ["
     const p = await entrar(browser, dono.email, senha);
     await p.setViewportSize({ width: w, height: w === 1280 ? 900 : 844 });
     await p.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=${etapa}`, { waitUntil: "domcontentloaded" });
+    // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): o que há perto e a acessibilidade são grupos fechados da 5.3.
+    if (etapa === "comodidades") await abrirGrupoComodidades(p, "perto");
     return p;
   }
   async function print(p: Page, nome: string, w: number) {

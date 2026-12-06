@@ -1,3 +1,4 @@
+import { naParteComodidades } from "../fixtures/cadastro";
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
@@ -35,6 +36,8 @@ test.describe("T687 — E259 (2): a entrada do imóvel é uma pergunta só", () 
   for (const w of [1280, 390] as const) {
     test(`1. ${w} px — Passo 5 sem "Tipo de acesso"; Passo 6 com a pergunta e a senha trocada na fechadura`, async ({ browser }) => {
       const p = await abrirPasso(browser, { email: dono.email, senha }, ids.rascunho!, "comodidades", w);
+      // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): a privacidade mora na 5.2, ao lado do padrão mínimo.
+      await naParteComodidades(p, 2);
       await expect(p.getByTestId("privacidade-campos")).toBeVisible({ timeout: 30_000 });
       await expect(p.getByTestId("tipo-acesso")).toHaveCount(0);
       await expect(p.getByText("Tipo de acesso ao imóvel")).toHaveCount(0);

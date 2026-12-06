@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, fotosReais, novaSenha, novoSufixo, pngDeTeste, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { abrirSecoesPasso10, confirmarPadraoMinimo, continuarAte, naParteComodidades, noPasso, preencherFichaDentro } from "../fixtures/cadastro";
+import { abrirSecoesPasso10, confirmarPadraoMinimo, continuarAte, naParteComodidades, noPasso, preencherFichaDentro, preencherObrigatoriosDaParte2 } from "../fixtures/cadastro";
 import { emDiasBR, isoParaBR, reais } from "../fixtures/rascunho-cadastro";
 
 /*
@@ -111,16 +111,12 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
     await continuar.click();
     // 5. Comodidades: internet, declaração das câmeras e o padrão mínimo de conforto
     await noPasso(page, "comodidades");
-    // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — 5.1 a ficha (camas, ar, enxoval,
-    // cozinha), 5.2 o padrão mínimo, 5.3 a internet e a declaração das câmeras.
+    // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — 5.1 as camas, 5.2 o padrão mínimo com a internet
+    // e a declaração das câmeras (W-1), 5.3 os extras e o resto da ficha (ar, enxoval, cozinha) num grupo fechado.
     await preencherFichaDentro(page);
     await confirmarPadraoMinimo(page);
+    await preencherObrigatoriosDaParte2(page);
     await naParteComodidades(page, 3);
-    await page.getByLabel("Velocidade da internet em Mbps").fill("300");
-    const semCameras = page.getByTestId("declaracao-sem-cameras");
-    await semCameras.scrollIntoViewIfNeeded();
-    if ((await semCameras.getAttribute("aria-checked")) !== "true") await semCameras.click();
-    await expect(semCameras).toHaveAttribute("aria-checked", "true");
     await continuar.click();
     // 6. Regras: tipo de entrada (obrigatório para publicar)
     await noPasso(page, "regras");

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso, type PassoCadastro } from "../fixtures/cadastro";
+import { noPasso, type PassoCadastro, naParteComodidades } from "../fixtures/cadastro";
 
 /*
   T2118 — E608 (Pista 3; varredura "sem spec" das 142, lote D) @E608 — sem @ao-vivo-seguro: precisa de sessão e do
@@ -91,6 +91,8 @@ test.describe("T2118 — E608: os obrigatórios dos Passos 2 a 5 têm o asterisc
 
       // Passo 5 — Comodidades.
       await abrir(p, "comodidades");
+      // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): os obrigatórios do Passo 5 (internet, privacidade) e a legenda moram na 5.2.
+      await naParteComodidades(p, 2);
       await expect(p.getByTestId("legenda-obrigatorio")).toHaveText(LEGENDA);
       expect((await rotulosMarcados(p)).length, "Passo 5: há obrigatórios marcados").toBeGreaterThan(0);
       await expect(p.getByText("Velocidade da internet informada (opcional)"), "a internet não se diz opcional no anúncio novo").toHaveCount(0);

@@ -1,3 +1,4 @@
+import { abrirGrupoComodidades } from "../fixtures/cadastro";
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
@@ -24,6 +25,10 @@ async function abrir(p: Page, etapa: string) {
   await p.goto(passo(etapa), { waitUntil: "domcontentloaded" });
   await expect(p.getByTestId("assistente-rodape")).toBeVisible({ timeout: 30_000 });
   await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 do protótipo, E1325, e regra W-1): o padrão mínimo e os extras são as
+  // listas de verificar aprovadas do protótipo (fora desta regra); os cartões do Passo 5 são os dos blocos opcionais,
+  // agora em grupos fechados da 5.3 (o nível e a acessibilidade), abertos aqui para a conta.
+  if (etapa === "comodidades") for (const g of ["nivel", "acessibilidade"] as const) await abrirGrupoComodidades(p, g);
 }
 
 /** Liga os blocos opcionais um de cada vez (abrir um pode remontar os outros), como a t680. */
