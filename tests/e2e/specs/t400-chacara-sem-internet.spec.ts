@@ -148,10 +148,14 @@ test.describe("T400 — E102-B: chácara/sítio sem internet", () => {
     await expect(page.locator('[data-testid="publicar-anuncio"]:visible')).toBeDisabled();
     await page.screenshot({ path: "tests/laboratorio/saida/t400-2-revisao-barrado.png", fullPage: true });
 
-    // O servidor (o mesmo portão do Publicar) dá o mesmo motivo em Meus imóveis.
+    // ASSERÇÃO ALTERADA (ORDEM-DUET-2038; E1331 no PR #4379): o cartão de Meus imóveis diz QUANTO falta, nunca O QUE.
+    // Antes: o motivo à letra no cartão. Agora: o cartão (prontidão do servidor) diz que falta e não está pronto, sem nomear
+    // nem o motivo nem a velocidade; o motivo à letra é provado acima, no Passo 10, e no unitário internet-imovel.test.ts.
     await page.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
-    const cartao = page.getByTestId("prontidao").filter({ hasText: MOTIVO });
+    const cartao = page.getByTestId("meu-anuncio").filter({ hasText: TITULO }).getByTestId("prontidao");
     await expect(cartao).toHaveCount(1, { timeout: 30_000 });
+    await expect(cartao.getByTestId("cartao-faltam")).toHaveText(/^(Faltam [1-9]\d* itens para publicar|Falta 1 item para publicar)$/);
+    await expect(cartao).not.toContainText(MOTIVO);
     await expect(cartao).not.toContainText("Velocidade da internet");
     await page.context().close();
   });
