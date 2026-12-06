@@ -2510,6 +2510,7 @@ export default function NewPropertyPage() {
                 )}
               </div>
             )}
+            {step === ETAPA.comodidades && <p className="mt-6 text-sm text-ink">Dica: revise as camas antes de publicar.</p>}
 
             {step === ETAPA.regras && (
               <div>
