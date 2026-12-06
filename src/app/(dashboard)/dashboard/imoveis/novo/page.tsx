@@ -2687,6 +2687,7 @@ export default function NewPropertyPage() {
               <BotaoTamanhoReal imovel={previewProperty} />
             </div>
           )}
+          {step === ETAPA.comodidades && <p className="mt-6 text-sm text-ink">Dica: revise as camas antes de publicar.</p>}
         </div>
 
         {/* Passo 10 (mockup cadastro-imovel-10): o cartão do anúncio fica dentro da revisão; a prévia lateral sai. */}
