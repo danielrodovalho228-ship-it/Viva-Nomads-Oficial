@@ -184,6 +184,23 @@ test("B3 — apagar_conta(alvo, p_motivo): conta depois do 'já apagada' e das r
   assert.match(sql, /grant execute on function public\.apagar_conta\(uuid, text\) to service_role;/);
 });
 
+// B5 (a "B4" da ORDEM-DUET-2102; o nome B4 já era o do aplicar/rollback, abaixo). Fugitivo Q14 da Pista 3: embrulhar a
+// contagem do motivo num bloco que engole o erro apagaria a conta na mesma e perderia o motivo sem aviso. Hoje uma falha
+// na contagem desfaz o apagar inteiro (tudo ou nada, B3). Nenhuma captura de erro dentro da função, na migração E no
+// aplicar. O "raise exception" das recusas continua a valer: só o "exception when" (o bloco que captura) é proibido.
+test("B5 — apagar_conta não captura erro nenhum (sem 'exception when'), na migração e no aplicar: tudo ou nada", () => {
+  for (const [nome, ficheiro] of [["migração", MIG], ["aplicar", APLICAR]] as const) {
+    const sql = semComentarios(readFileSync(ficheiro, "utf8"));
+    const i = sql.indexOf("create or replace function public.apagar_conta(alvo uuid, p_motivo text default null)");
+    assert.ok(i >= 0, `${nome}: a função`);
+    const fim = sql.indexOf("$$;", i);
+    assert.ok(fim > i, `${nome}: o fim da função`);
+    const corpo = sql.slice(i, fim);
+    assert.match(corpo, /raise exception 'PENDENCIAS'/, `${nome}: o corpo lido é o da função`);
+    assert.doesNotMatch(corpo, /\bexception\s+when\b/i, `${nome}: captura de erro dentro de apagar_conta`);
+  }
+});
+
 test("B4 — o aplicar (idempotente, registado) e o rollback (repõe a 0385) existem", () => {
   const ap = readFileSync(APLICAR, "utf8");
   assert.match(ap, /^begin;$/m);
