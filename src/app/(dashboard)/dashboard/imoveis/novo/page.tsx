@@ -222,6 +222,8 @@ export default function NewPropertyPage() {
   const [abrirNivel, setAbrirNivel] = useState(false);
   useEffect(() => {
     if (window.location.hash !== `#${ANCORA_NIVEL_CADASTRO}`) return;
+    // O hash só existe no navegador: abrir a 5.3 e o nível depois de montar evita a diferença entre servidor e cliente.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setParteComodidades(3);
     setAbrirNivel(true);
   }, []);
