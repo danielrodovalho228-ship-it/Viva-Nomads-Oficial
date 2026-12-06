@@ -1,0 +1,214 @@
+/* Roda: node --test src/lib/laboratorio/vigia-alerta.call.test.ts
+   ORDEM-DUET-2054 (c) e 2055 — a vigia da suíte avisa a equipa sozinha, pelo alerta operacional (padrão da vitrine e do
+   E1287: push + Central aos admins com "receber alertas operacionais", e uma linha crítica procurável no registo):
+     • falha em PRODUÇÃO por falta do GITHUB_WATCHDOG_TOKEN → alerta, no máximo um por hora;
+     • faltam 14 dias ou menos para o token expirar → aviso, uma vez por dia (de Brasília) até a renovação. A validade
+       é um valor de configuração lido pela vigia (src/config/vigia-suite.ts, ou GITHUB_WATCHDOG_TOKEN_VALIDADE na
+       Vercel, que vence o ficheiro), nunca fixo no código da vigia.
+   A rota, a vigia-suite.ts e o alertas-operacionais.ts são os REAIS; só o banco, o notify, a lista dos admins e a rede
+   do GitHub são falsos (harness vigia-alerta-harness). */
+import { test, mock } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { register } from "node:module";
+
+register("./vigia-alerta-harness/loader.mjs", import.meta.url);
+
+type Envio = { event: string; userId: string; email?: string; interno?: boolean; prazoHoje?: boolean; body?: () => string };
+type Estado = { admin: unknown; admins: { id: string; email: string | null; full_name: string | null }[]; enviados: Envio[] };
+
+/** automacoes_envios com chave única: a segunda gravação da mesma chave devolve 23505. */
+function bancoFalso() {
+  const chaves = new Set<string>();
+  return {
+    chaves,
+    from(tabela: string) {
+      assert.equal(tabela, "automacoes_envios");
+      return {
+        async insert(l: { chave: string; tipo: string }) {
+          if (chaves.has(l.chave)) return { error: { code: "23505", message: "duplicate key" } };
+          chaves.add(l.chave);
+          return { error: null };
+        },
+      };
+    },
+  };
+}
+
+/** O GitHub falso: a corrida do slot já arrancou (a vigia fica em "coberto", sem despachar). */
+function githubFalso() {
+  const pedidos: string[] = [];
+  globalThis.fetch = (async (entrada: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(entrada instanceof Request ? entrada.url : entrada);
+    pedidos.push(`${init?.method ?? "GET"} ${url}`);
+    if (!url.startsWith("https://api.github.com/")) throw new Error(`rede inesperada: ${url}`);
+    return Response.json({ total_count: 1, workflow_runs: [{ id: 7, event: "schedule", head_branch: "main", created_at: new Date().toISOString() }] });
+  }) as typeof fetch;
+  return pedidos;
+}
+
+function preparar(env: Record<string, string | undefined>): Estado & { banco: ReturnType<typeof bancoFalso> } {
+  const banco = bancoFalso();
+  const estado = {
+    banco,
+    admin: banco,
+    admins: [
+      { id: "adm-1", email: "a1@exemplo.test", full_name: "Admin 1" },
+      { id: "adm-2", email: "a2@exemplo.test", full_name: "Admin 2" },
+    ],
+    enviados: [] as Envio[],
+  };
+  (globalThis as Record<string, unknown>).__VIGIA = estado;
+  const base: Record<string, string | undefined> = { CRON_SECRET: "segredo-do-teste", GITHUB_WATCHDOG_TOKEN: "token-do-teste", VERCEL_ENV: "production", GITHUB_WATCHDOG_TOKEN_VALIDADE: undefined, ...env };
+  for (const [k, v] of Object.entries(base)) {
+    if (v === undefined) delete process.env[k];
+    else process.env[k] = v;
+  }
+  githubFalso();
+  return estado;
+}
+
+/** Chama a rota real no instante `quando` (o relógio do Date é falso; os temporizadores não). */
+async function chamar(quando: string) {
+  mock.timers.enable({ apis: ["Date"], now: new Date(quando) });
+  const linhas: string[] = [];
+  const original = console.error;
+  console.error = (...a: unknown[]) => void linhas.push(a.map(String).join(" "));
+  try {
+    const { GET } = (await import("../../app/api/cron/vigia-suite/route.ts")) as { GET: (r: Request) => Promise<Response> };
+    const r = await GET(new Request("https://vivanomads.com.br/api/cron/vigia-suite", { headers: { authorization: "Bearer segredo-do-teste" } }));
+    return { status: r.status, corpo: (await r.json()) as Record<string, unknown>, linhas };
+  } finally {
+    console.error = original;
+    mock.timers.reset();
+  }
+}
+
+const CRITICA_CHAVE = /^\[ALERTA CRÍTICO vigia\] .*GITHUB_WATCHDOG_TOKEN/;
+const CRITICA_VALIDADE = /^\[ALERTA CRÍTICO vigia\] .*expira/;
+const doEvento = (e: Estado, ev: string) => e.enviados.filter((x) => x.event === ev);
+
+// ── (c) falha em produção por falta da chave ────────────────────────────────────────────────────────────────────
+
+test("C1 produção sem o token: 503 e o alerta operacional aos admins (push + Central, sem e-mail) e a linha crítica", async () => {
+  const e = preparar({ GITHUB_WATCHDOG_TOKEN: undefined });
+  const r = await chamar("2026-12-06T07:32:00Z");
+  assert.equal(r.status, 503);
+  const envios = doEvento(e, "alerta_vigia_sem_chave");
+  assert.deepEqual(envios.map((x) => x.userId).sort(), ["adm-1", "adm-2"]);
+  for (const x of envios) {
+    assert.equal(x.email, undefined, "sem e-mail (padrão da vitrine)");
+    assert.equal(x.interno, true);
+    assert.equal(x.prazoHoje, true);
+  }
+  assert.equal(r.linhas.filter((l) => CRITICA_CHAVE.test(l)).length, 1, r.linhas.join("\n"));
+  assert.ok(!r.linhas.join("\n").includes("token-do-teste"));
+});
+
+test("C2 no máximo um por hora: duas falhas na mesma hora dão um alerta; na hora seguinte, outro", async () => {
+  const e = preparar({ GITHUB_WATCHDOG_TOKEN: undefined });
+  await chamar("2026-12-06T07:32:00Z");
+  const segunda = await chamar("2026-12-06T07:58:00Z");
+  assert.equal(segunda.status, 503);
+  assert.equal(doEvento(e, "alerta_vigia_sem_chave").length, 2, "só os dois admins, uma vez");
+  assert.equal(segunda.linhas.filter((l) => CRITICA_CHAVE.test(l)).length, 0, "a repetição não repete a linha");
+  await chamar("2026-12-06T08:01:00Z");
+  assert.equal(doEvento(e, "alerta_vigia_sem_chave").length, 4);
+});
+
+test("C3 fora da produção (prévia, testes) sem o token: 503, sem alerta", async () => {
+  for (const amb of ["preview", "development", undefined]) {
+    const e = preparar({ GITHUB_WATCHDOG_TOKEN: undefined, VERCEL_ENV: amb });
+    const r = await chamar("2026-12-06T07:32:00Z");
+    assert.equal(r.status, 503, String(amb));
+    assert.equal(e.enviados.length, 0, String(amb));
+    assert.equal(e.banco.chaves.size, 0, String(amb));
+  }
+});
+
+test("C4 com o token e longe da validade: a vigia corre (200) e nenhum alerta sai", async () => {
+  const e = preparar({});
+  const r = await chamar("2026-12-06T07:32:00Z");
+  assert.equal(r.status, 200);
+  assert.equal(r.corpo.acao, "coberto");
+  assert.equal(e.enviados.length, 0);
+});
+
+// ── aviso de validade do token (14 dias) ────────────────────────────────────────────────────────────────────────
+
+test("V1 a validade é configuração: src/config/vigia-suite.ts diz 18/02/2027, e a vigia não fixa a data no código", async () => {
+  const cfg = (await import("../../config/vigia-suite.ts")) as { VALIDADE_TOKEN_VIGIA: string; AVISO_VALIDADE_DIAS: number };
+  assert.equal(cfg.VALIDADE_TOKEN_VIGIA, "2027-02-18");
+  assert.equal(cfg.AVISO_VALIDADE_DIAS, 14);
+  for (const f of ["src/lib/laboratorio/vigia-suite.ts", "src/app/api/cron/vigia-suite/route.ts", "src/lib/notifications/alertas-operacionais.ts"]) {
+    assert.doesNotMatch(readFileSync(f, "utf8"), /2027-02-18|18\/02\/2027|\b14\b.*dias/, f);
+  }
+});
+
+test("V2 faltam 13 dias: aviso (push + Central) com a data e os dias; faltam 15: nenhum", async () => {
+  let e = preparar({});
+  let r = await chamar("2027-02-05T07:32:00Z");
+  assert.equal(r.status, 200, "o aviso não para a vigia");
+  const avisos = doEvento(e, "alerta_vigia_validade");
+  assert.deepEqual(avisos.map((x) => x.userId).sort(), ["adm-1", "adm-2"]);
+  const texto = avisos[0].body?.() ?? "";
+  assert.match(texto, /18\/02\/2027/);
+  assert.match(texto, /13 dias/);
+  assert.equal(avisos[0].email, undefined);
+  assert.equal(r.linhas.filter((l) => CRITICA_VALIDADE.test(l)).length, 1, r.linhas.join("\n"));
+
+  e = preparar({});
+  r = await chamar("2027-02-03T07:32:00Z");
+  assert.equal(r.status, 200);
+  assert.equal(e.enviados.length, 0, "15 dias: nenhum aviso");
+  assert.equal(r.linhas.filter((l) => CRITICA_VALIDADE.test(l)).length, 0);
+});
+
+test("V3 a fronteira: faltam 14 dias → aviso", async () => {
+  const e = preparar({});
+  await chamar("2027-02-04T07:32:00Z");
+  const avisos = doEvento(e, "alerta_vigia_validade");
+  assert.equal(avisos.length, 2);
+  assert.match(avisos[0].body?.() ?? "", /14 dias/);
+});
+
+test("V4 uma vez por dia, não por corrida: os três slots do mesmo dia de Brasília dão um aviso; o dia seguinte, outro", async () => {
+  const e = preparar({});
+  // 07:32Z, 15:32Z e 23:32Z de 05/02 são todos 05/02 em Brasília (04:32, 12:32, 20:32).
+  for (const q of ["2027-02-05T07:32:00Z", "2027-02-05T15:32:00Z", "2027-02-05T23:32:00Z"]) assert.equal((await chamar(q)).status, 200, q);
+  assert.equal(doEvento(e, "alerta_vigia_validade").length, 2, "um aviso (aos dois admins) no dia");
+  await chamar("2027-02-06T07:32:00Z");
+  const avisos = doEvento(e, "alerta_vigia_validade");
+  assert.equal(avisos.length, 4);
+  assert.match(avisos[3].body?.() ?? "", /12 dias/);
+});
+
+test("V5 até a renovação: vencido, o aviso continua (um por dia); renovado (validade nova na Vercel), para", async () => {
+  let e = preparar({});
+  await chamar("2027-02-20T07:32:00Z");
+  const avisos = doEvento(e, "alerta_vigia_validade");
+  assert.equal(avisos.length, 2);
+  assert.match(avisos[0].body?.() ?? "", /expirou/);
+
+  e = preparar({ GITHUB_WATCHDOG_TOKEN_VALIDADE: "2028-02-18" });
+  const r = await chamar("2027-02-20T07:32:00Z");
+  assert.equal(r.status, 200);
+  assert.equal(e.enviados.length, 0, "a validade da Vercel vence a do ficheiro");
+});
+
+test("V6 validade mal escrita: a vigia corre (200), uma linha crítica, sem aviso", async () => {
+  const e = preparar({ GITHUB_WATCHDOG_TOKEN_VALIDADE: "18/02/2027" });
+  const r = await chamar("2027-02-05T07:32:00Z");
+  assert.equal(r.status, 200);
+  assert.equal(e.enviados.length, 0);
+  assert.equal(r.linhas.filter((l) => /^\[ALERTA CRÍTICO vigia\] .*validade/.test(l)).length, 1, r.linhas.join("\n"));
+});
+
+// ── fora da agenda do ambiente de testes ────────────────────────────────────────────────────────────────────────
+
+test("T1 a vigia saiu da agenda de testes: nem no rotinas.mjs nem no cron do rotinas-teste.yml", async () => {
+  const { AGENDA_TESTE, SEM_AGORA } = (await import("../../../scripts/teste/rotinas.mjs")) as { AGENDA_TESTE: Record<string, string>; SEM_AGORA: string[] };
+  assert.ok(!("vigia-suite" in AGENDA_TESTE));
+  assert.ok(!SEM_AGORA.includes("vigia-suite"));
+  assert.doesNotMatch(readFileSync(".github/workflows/rotinas-teste.yml", "utf8"), /34 7,15,23/);
+});
