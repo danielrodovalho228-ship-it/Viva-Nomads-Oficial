@@ -140,7 +140,7 @@ test.describe("t2295 — E1328 etapa D: o Passo 5 do assistente real igual às c
         const z = await zona(page, page.getByTestId("novo-coluna-form"));
         const real = await rgba(await page.screenshot({ fullPage: true, animations: "disabled", clip: z, path: `${SAIDA}/passo-05-${parte}-${largura}.png` }));
         // O rodapé volta (é ele que leva à parte seguinte).
-        await estilo.evaluate((e) => e.remove());
+        await estilo.evaluate((e) => (e as Element).remove());
         const aprov = await rgba(aprovada, proto.zona);
         if (real.largura !== aprov.largura || real.altura !== aprov.altura) {
           falhas.push(`5.${parte} a ${largura}: zona ${real.largura}×${real.altura} × aprovada ${aprov.largura}×${aprov.altura}`);

@@ -89,7 +89,9 @@ test("Passo 10: Editar e Resolver ficam DENTRO do assistente (vão ao passo, nun
   assert.match(revisar, /onClick=\{\(\) => p\.irPara\(ETAPA\[i\.id\]\)\}/);
   assert.doesNotMatch(revisar, /\/editar/);
   const pagina = ler("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx");
-  assert.match(pagina, /function resolverItem\(item: ItemProntidao\) \{\s*irPara\(item\.etapa\);/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): no Passo 5 o Resolver diz também a parte do item
+  // (parteDoItem); continua a ir ao passo, dentro do assistente.
+  assert.match(pagina, /function resolverItem\(item: ItemProntidao\) \{\s*irPara\(item\.etapa, item\.etapa === ETAPA\.comodidades \? parteDoItem\(item\.key\) : undefined\);/);
 });
 
 test("Começar outro: a 1ª gravação pede rascunho NOVO e o servidor não reaproveita o inacabado", () => {

@@ -18,10 +18,12 @@ test("E608: a marca é visível e acessível; a legenda diz o que ela quer dizer
   assert.match(m, /\(obrigatório para publicar\)/);
   assert.match(m, /LEGENDA_OBRIGATORIO = "Campos com \* são obrigatórios para publicar\."/);
   const pagina = ler(D + "page.tsx");
-  // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): a legenda vale nos Passos 2 a 4 sob o título; no
-  // Passo 5 o cabeçalho é o do protótipo, e a legenda desce para junto da internet e da privacidade (5.3).
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325, e regra W-1): a legenda vale nos Passos 2 a 4 sob o
+  // título; no Passo 5 o cabeçalho é o do protótipo, e a legenda vai junto da internet e da privacidade (5.2), na vista
+  // partilhada com o protótipo (ObrigatoriosVista).
   assert.match(pagina, /step >= ETAPA\.fotos && step < ETAPA\.comodidades && <LegendaObrigatorio \/>/);
-  assert.match(pagina, /parteComodidades === 3 && \([\s\S]{0,2000}<LegendaObrigatorio \/>[\s\S]{0,300}<EtapaEncontramos parte="comodidades"/);
+  assert.match(pagina, /parteComodidades === 2 && \([\s\S]{0,3000}<ObrigatoriosVista/);
+  assert.match(ler("src/components/cadastro-v2/etapa-comodidades.tsx"), /<PrivacidadeCampos valor=\{p\.privacidade\} onChange=\{p\.aoPrivacidade\} obrigatorio \/>\s*<\/div>\s*<LegendaObrigatorio \/>/);
 });
 
 test("E608: Passo 2 — as 8 fotos", () => {

@@ -101,7 +101,13 @@ test("3. o detector apanha o ícone em quadrado e deixa passar o ícone solto e 
 
 test("4. as capturas existem para todas as etapas e estados (390 e 1440; o Passo 5 nas três partes)", () => {
   const esperadas = capturasDoPrototipo().map((c) => c.arquivo);
-  assert.equal(esperadas.length, (9 * 4 + 3 * 4) * 2);
+  // + a escolha do tipo da cama aberta (5.1, meio preenchido; coordenador 06/12: o sistema não escolhe o tipo).
+  assert.equal(esperadas.length, (9 * 4 + 3 * 4) * 2 + 2);
+  const escolha = capturasDoPrototipo().filter((c) => c.arquivo.startsWith("passo-05-1-escolha-"));
+  assert.deepEqual(escolha.map((c) => [c.arquivo, c.rota]), [
+    ["passo-05-1-escolha-meio-390.png", "/laboratorio/prototipos/cadastro/5?estado=meio&parte=1&escolha=1"],
+    ["passo-05-1-escolha-meio-1440.png", "/laboratorio/prototipos/cadastro/5?estado=meio&parte=1&escolha=1"],
+  ]);
   assert.equal(new Set(esperadas).size, esperadas.length);
   const faltam = esperadas.filter((n) => !existsSync(join(RAIZ, PASTA_CAPTURAS, n)));
   assert.deepEqual(faltam, []);

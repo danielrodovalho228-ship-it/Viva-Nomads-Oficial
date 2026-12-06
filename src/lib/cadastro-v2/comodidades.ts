@@ -4,7 +4,7 @@
   entre as partes, as camas de cada quarto (a ficha "o que tem dentro", E660) e o erro de cada parte.
   Roda: node --test src/lib/cadastro-v2/e1328-etapa-d-passo5.test.ts
 */
-import { TIPOS_CAMA, type FichaDentro } from "../ficha-dentro/ficha-dentro.ts";
+import { TIPOS_CAMA, type FichaDentro, type TipoCama } from "../ficha-dentro/ficha-dentro.ts";
 import { ERRO_DA_ETAPA, ERRO_GUARDAR } from "../prototipos/cadastro/textos.ts";
 
 export type ParteComodidades = 1 | 2 | 3;
@@ -34,13 +34,32 @@ export function mudarCama(f: FichaDentro, quarto: number, cama: number, qtd: num
   return comCamas(f, quarto, (q) => (n === 0 ? q.camas.filter((_, j) => j !== cama) : q.camas.map((c, j) => (j === cama ? { ...c, qtd: n } : c))));
 }
 
-/** 5.1: "Adicionar outra cama" — o próximo tipo (na ordem da ficha) que o quarto ainda não tem, com 1. */
-export function adicionarCama(f: FichaDentro, quarto: number): FichaDentro {
+const ehTipo = (t: unknown): t is TipoCama => TIPOS_CAMA.some((x) => x.valor === t);
+
+/**
+ * 5.1: "Adicionar outra cama" acrescenta o tipo que o dono ESCOLHEU (coordenador, 06/12: o sistema não escolhe — um tipo
+ * automático seria um padrão silencioso, família W-3). Sem tipo válido, nada muda. O mesmo tipo soma na linha dele.
+ */
+export function adicionarCama(f: FichaDentro, quarto: number, tipo: TipoCama): FichaDentro {
   const q = f.quartos[quarto];
-  const tipo = q && TIPOS_CAMA.find((t) => !q.camas.some((c) => c.tipo === t.valor));
-  if (!tipo) return f;
-  return comCamas(f, quarto, (x) => [...x.camas, { tipo: tipo.valor, qtd: 1 }]);
+  if (!q || !ehTipo(tipo)) return f;
+  const i = q.camas.findIndex((c) => c.tipo === tipo);
+  if (i >= 0) return mudarCama(f, quarto, i, q.camas[i].qtd + 1);
+  return comCamas(f, quarto, (x) => [...x.camas, { tipo, qtd: 1 }]);
 }
+
+/** 5.1: a cama muda de tipo na própria linha; se o quarto já tem esse tipo, as quantidades juntam-se. */
+export function mudarTipoCama(f: FichaDentro, quarto: number, cama: number, tipo: TipoCama): FichaDentro {
+  const q = f.quartos[quarto];
+  if (!q || !q.camas[cama] || !ehTipo(tipo)) return f;
+  const outra = q.camas.findIndex((c, j) => j !== cama && c.tipo === tipo);
+  if (outra < 0) return comCamas(f, quarto, (x) => x.camas.map((c, j) => (j === cama ? { ...c, tipo } : c)));
+  const soma = Math.min(QTD_MAX, q.camas[outra].qtd + q.camas[cama].qtd);
+  return comCamas(f, quarto, (x) => x.camas.flatMap((c, j) => (j === cama ? [] : j === outra ? [{ ...c, qtd: soma }] : [c])));
+}
+
+/** A ficha recusada no Publicar: falta cama num quarto → as camas (5.1); senão, o resto da ficha (5.3, "O que tem dentro"). */
+export const parteDaFichaRecusada = (f: FichaDentro): ParteComodidades => (f.quartos.some((q) => q.camas.length === 0) ? 1 : 3);
 
 /**
  * O erro de cada parte (os do protótipo): 5.1, a cama que falta — só depois de o Publicar ter recusado a ficha (avançar é
@@ -53,11 +72,12 @@ export function erroDaParte(parte: ParteComodidades, s: { faltasFicha: boolean; 
 }
 
 /**
- * O "Resolver" da revisão leva à parte certa do Passo 5: o padrão mínimo e as fotos a refazer do nível (5.2); a internet,
- * a privacidade e o que há perto (o resto do passo real, abaixo dos extras, 5.3); o resto, às camas (5.1).
+ * O "Resolver" da revisão leva à parte certa do Passo 5 (regra W-1, coordenador 06/12): os obrigatórios para publicar
+ * (padrão mínimo, internet, privacidade) moram na 5.2; os opcionais (nível e as fotos a refazer, o que há perto) na 5.3,
+ * em grupos fechados; o resto, às camas (5.1).
  */
 export function parteDoItem(chave: string): ParteComodidades {
-  if (chave === "conforto" || chave.startsWith("refazer_foto_")) return 2;
-  if (chave === "internet" || chave === "privacidade" || chave === "proximidades_endereco") return 3;
+  if (chave === "conforto" || chave === "internet" || chave === "privacidade") return 2;
+  if (chave.startsWith("refazer_foto_") || chave === "proximidades_endereco") return 3;
   return 1;
 }

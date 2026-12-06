@@ -219,7 +219,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
   if (f.semInternet) {
     obrigatorios.push({ key: "sem_internet", label: MOTIVO_SEM_INTERNET, ok: false, etapa: ETAPA.detalhes });
   } else if (f.internetOk === false) {
-    obrigatorios.push({ key: "internet", label: ROTULO_FALTA_INTERNET, ok: false, etapa: ETAPA.comodidades, detalhe: "em Mbps, no bloco Pronto para trabalhar de casa" });
+    obrigatorios.push({ key: "internet", label: ROTULO_FALTA_INTERNET, ok: false, etapa: ETAPA.comodidades, detalhe: "em Mbps, ao lado do padrão mínimo" });
   }
   if (f.chacaraFaltam && f.chacaraFaltam.length > 0) {
     obrigatorios.push({ key: "chacara", label: ROTULO_FALTA_CHACARA, ok: false, etapa: ETAPA.detalhes, detalhe: `falta ${f.chacaraFaltam.join(", ")}` });

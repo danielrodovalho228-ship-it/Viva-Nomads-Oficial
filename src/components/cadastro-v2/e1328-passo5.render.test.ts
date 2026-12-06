@@ -15,7 +15,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 register("./render-harness/loader.mjs", import.meta.url);
 
 const { CabecalhoPasso } = await import("./cabecalho-passo.tsx");
-const { QuartosECamasVista, PadraoMinimoVista, ExtrasVista } = await import("./etapa-comodidades.tsx");
+const { QuartosECamasVista, PadraoMinimoVista, ExtrasVista, ObrigatoriosVista, GruposFechados } = await import("./etapa-comodidades.tsx");
+const { TIPOS_CAMA } = await import("../../lib/ficha-dentro/ficha-dentro.ts");
 const { ITENS_CONFORTO } = await import("../../config/conforto-minimo.ts");
 const { AMENITY_GROUPS } = await import("../../lib/amenities.ts");
 
@@ -42,33 +43,77 @@ test("cabeçalho: o sobretítulo verde por cima da pergunta (h1), as classes do 
 
 test("5.1: um cartão por quarto, as camas com o contador, 'Adicionar outra cama' em cada um; o erro só no quarto vazio", () => {
   const quartos = [[{ tipo: "casal" as const, qtd: 1 }], []];
-  const html = renderToStaticMarkup(h(QuartosECamasVista, { quartos, erro: null, aoMudar: nada, aoAdicionar: nada }));
+  const base = { escolha: null, aoEscolha: nada, aoMudar: nada, aoAdicionar: nada, aoMudarTipo: nada };
+  const html = renderToStaticMarkup(h(QuartosECamasVista, { ...base, quartos, erro: null }));
   assert.equal(conta(html, 'data-testid="v2-quarto-'), 2);
   assert.match(html, /<li class="rounded-lg border bg-white p-4 border-line" data-testid="v2-quarto-1"><p class="text-base font-semibold text-ink">Quarto 1<\/p>/);
   assert.match(html, /data-testid="v2-contador-q1-cama-0"[\s\S]*?Cama de casal[\s\S]*?>1<\/span>/);
   assert.equal(conta(html, "Adicionar outra cama"), 2);
   assert.equal(conta(html, 'data-testid="v2-contador-q2-'), 0, "o quarto 2 sem camas não tem contador");
   assert.doesNotMatch(html, /role="alert"/);
-  const comErro = renderToStaticMarkup(h(QuartosECamasVista, { quartos, erro: "Cada quarto precisa de pelo menos uma cama.", aoMudar: nada, aoAdicionar: nada }));
+  assert.equal(conta(html, 'data-testid="v2-trocar-tipo-q1-cama-0"'), 1, "a cama acrescentada muda de tipo na própria linha");
+  assert.equal(conta(html, "<fieldset"), 0, "a escolha do tipo só abre pelo botão");
+  const comErro = renderToStaticMarkup(h(QuartosECamasVista, { ...base, quartos, erro: "Cada quarto precisa de pelo menos uma cama." }));
   assert.equal(conta(comErro, "Cada quarto precisa de pelo menos uma cama."), 1, "só no quarto vazio");
   assert.match(comErro, /<li class="rounded-lg border bg-white p-4 border-red-700" data-testid="v2-quarto-2">/);
   assert.match(comErro, /<li class="rounded-lg border bg-white p-4 border-line" data-testid="v2-quarto-1">/);
 });
 
-test("5.1: o clique — 'Adicionar outra cama' diz o quarto; o contador diz o quarto, a cama e o número novo", () => {
+test("5.1 (coordenador, 06/12): 'Adicionar outra cama' só ABRE a escolha do tipo — nada é acrescentado sem escolher", () => {
   const chamadas: unknown[][] = [];
-  const arvore = QuartosECamasVista({
-    quartos: [[], [{ tipo: "solteiro", qtd: 2 }]],
-    erro: null,
+  const cb = {
+    aoEscolha: (...a: unknown[]) => chamadas.push(["escolha", ...a]),
     aoMudar: (...a: unknown[]) => chamadas.push(["mudar", ...a]),
     aoAdicionar: (...a: unknown[]) => chamadas.push(["adicionar", ...a]),
-  });
+    aoMudarTipo: (...a: unknown[]) => chamadas.push(["tipo", ...a]),
+  };
+  const arvore = QuartosECamasVista({ ...cb, quartos: [[], [{ tipo: "solteiro", qtd: 2 }]], erro: null, escolha: null });
   const adicionar = achar(arvore, (e) => typeof e.props?.["data-testid"] === "string" && (e.props["data-testid"] as string).startsWith("v2-adicionar-cama-"));
   assert.equal(adicionar.length, 2);
   (adicionar[1].props.onClick as () => void)();
   const contador = achar(arvore, (e) => typeof e.props?.aoMudar === "function" && e.props?.id === "q2-cama-0");
   (contador[0].props.aoMudar as (n: number) => void)(3);
-  assert.deepEqual(chamadas, [["adicionar", 1], ["mudar", 1, 0, 3]]);
+  const trocar = achar(arvore, (e) => e.props?.["data-testid"] === "v2-trocar-tipo-q2-cama-0");
+  (trocar[0].props.onClick as () => void)();
+  assert.deepEqual(chamadas, [["escolha", { quarto: 1, cama: null }], ["mudar", 1, 0, 3], ["escolha", { quarto: 1, cama: 0 }]], "abrir a escolha não acrescenta cama");
+});
+
+test("5.1: a escolha aberta — os 6 tipos da ficha (o componente de escolha), nenhum marcado ao acrescentar; o escolhido é o gravado", () => {
+  const quartos = [[{ tipo: "casal" as const, qtd: 1 }]];
+  const html = renderToStaticMarkup(h(QuartosECamasVista, { quartos, erro: null, escolha: { quarto: 0, cama: null }, aoEscolha: nada, aoMudar: nada, aoAdicionar: nada, aoMudarTipo: nada }));
+  assert.equal(conta(html, "<fieldset"), 1);
+  assert.match(html, /<legend class="text-sm font-semibold text-ink">Qual cama\?<\/legend>/);
+  assert.equal(conta(html, 'type="radio"'), TIPOS_CAMA.length);
+  assert.doesNotMatch(html, /type="radio"[^>]* checked=""/, "nenhum tipo nasce escolhido (W-3)");
+  assert.equal(conta(html, 'data-testid="v2-adicionar-cama-1"'), 0, "com a escolha aberta, o botão dá lugar a ela");
+  assert.match(html, /data-testid="v2-cancelar-escolha-1"[^>]*>Cancelar<\/button>/);
+
+  for (const t of TIPOS_CAMA) {
+    const chamadas: unknown[][] = [];
+    const arvore = QuartosECamasVista({
+      quartos, erro: null, escolha: { quarto: 0, cama: null },
+      aoEscolha: (...a: unknown[]) => chamadas.push(["escolha", ...a]),
+      aoMudar: nada,
+      aoAdicionar: (...a: unknown[]) => chamadas.push(["adicionar", ...a]),
+      aoMudarTipo: (...a: unknown[]) => chamadas.push(["tipo", ...a]),
+    });
+    const linha = achar(arvore, (e) => e.props?.testid === `v2-tipo-cama-1-${t.valor}`);
+    (linha[0].props.aoEscolher as () => void)();
+    assert.deepEqual(chamadas, [["adicionar", 0, t.valor], ["escolha", null]], `${t.valor}: o tipo gravado é o escolhido`);
+  }
+
+  const chamadas: unknown[][] = [];
+  const troca = QuartosECamasVista({
+    quartos, erro: null, escolha: { quarto: 0, cama: 0 },
+    aoEscolha: (...a: unknown[]) => chamadas.push(["escolha", ...a]),
+    aoMudar: nada,
+    aoAdicionar: (...a: unknown[]) => chamadas.push(["adicionar", ...a]),
+    aoMudarTipo: (...a: unknown[]) => chamadas.push(["tipo", ...a]),
+  });
+  assert.match(renderToStaticMarkup(troca as ReactElement), /name="q1-tipo-cama" checked="" value="casal"/, "ao trocar, o tipo atual vem marcado");
+  (achar(troca, (e) => e.props?.testid === "v2-tipo-cama-1-king")[0].props.aoEscolher as () => void)();
+  (achar(troca, (e) => e.props?.["data-testid"] === "v2-cancelar-escolha-1")[0].props.onClick as () => void)();
+  assert.deepEqual(chamadas, [["tipo", 0, 0, "king"], ["escolha", null], ["escolha", null]]);
 });
 
 test("5.2: a frase do coordenador e os 12 itens (rótulo e critério); marcados só os do conjunto; o clique diz a chave", () => {
@@ -106,4 +151,38 @@ test("5.3: a ajuda, as categorias fechadas (sem open), 'N escolhido(s)' na categ
   const caixa = achar(arvore, (e) => e.type === "input")[2];
   (caixa.props.onChange as () => void)();
   assert.deepEqual(chaves, [AMENITY_GROUPS[0].items[2].key]);
+});
+
+test("5.2 (W-1): internet e privacidade ao lado do padrão mínimo, com o asterisco; a internet em Mbps, só dígitos", () => {
+  const priv = { semCamerasInterior: false, camerasExternas: "", tipoAcesso: null, senhaTrocadaEstadia: false };
+  const html = renderToStaticMarkup(h(ObrigatoriosVista, { mbps: "", aoMbps: nada, semInternet: false, privacidade: priv, aoPrivacidade: nada }));
+  assert.match(html, /^<div class="mt-6 space-y-4" data-testid="v2-obrigatorios">/);
+  assert.match(html, /data-testid="v2-internet"[\s\S]*Velocidade da internet<span data-testid="marca-obrigatorio">/);
+  assert.match(html, /aria-label="Velocidade da internet em Mbps"/);
+  assert.match(html, /data-testid="privacidade-campos"[\s\S]*Privacidade e acesso<span data-testid="marca-obrigatorio">/);
+  assert.match(html, /data-testid="declaracao-sem-cameras"/);
+  assert.match(html, /data-testid="legenda-obrigatorio"/, "a legenda do asterisco junto deles (E608)");
+  const sem = renderToStaticMarkup(h(ObrigatoriosVista, { mbps: "", aoMbps: nada, semInternet: true, privacidade: priv, aoPrivacidade: nada }));
+  assert.doesNotMatch(sem, /aria-label="Velocidade da internet em Mbps"/, "sem internet (E102-B): a velocidade não é pedida");
+  assert.match(sem, /data-testid="sem-internet-imovel">Sem internet no imóvel</);
+  const valores: string[] = [];
+  const arvore = ObrigatoriosVista({ mbps: "", aoMbps: (v: string) => valores.push(v), semInternet: false, privacidade: priv, aoPrivacidade: nada });
+  const input = achar(arvore, (e) => e.props?.["aria-label"] === "Velocidade da internet em Mbps")[0];
+  (input.props.onChange as (e: { target: { value: string } }) => void)({ target: { value: "3a00 Mbps" } });
+  assert.deepEqual(valores, ["300"]);
+});
+
+test("5.3 (W-1): os opcionais em grupos FECHADOS, a mesma caixa dos extras; 'aberto' abre o pedido", () => {
+  const grupos = [
+    { id: "dentro", titulo: "O que tem dentro", conteudo: h("p", null, "ficha") },
+    { id: "nivel", titulo: "Nível do imóvel", conteudo: h("p", null, "nível") },
+  ];
+  const html = renderToStaticMarkup(h(GruposFechados, { grupos }));
+  assert.match(html, /^<div class="mt-6 divide-y divide-line rounded-lg border border-line bg-white" data-testid="v2-grupos">/);
+  assert.equal(conta(html, "<details"), 2);
+  assert.doesNotMatch(html, /<details[^>]* open/);
+  assert.match(html, /<details class="group px-4" data-testid="v2-grupo-dentro"><summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold text-ink"><span>O que tem dentro<\/span>/);
+  const aberto = renderToStaticMarkup(h(GruposFechados, { grupos: [grupos[0], { ...grupos[1], aberto: true }] }));
+  assert.match(aberto, /<details class="group px-4" data-testid="v2-grupo-nivel" open="">/);
+  assert.equal(conta(aberto, ' open=""'), 1);
 });

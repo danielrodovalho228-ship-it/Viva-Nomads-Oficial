@@ -1,14 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ChevronDown, Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AMENITY_GROUPS, AMENITY_KEY_BY_LABEL } from "@/lib/amenities";
 import { ITENS_CONFORTO } from "@/config/conforto-minimo";
-import { TIPOS_CAMA } from "@/lib/ficha-dentro/ficha-dentro";
+import { TIPOS_CAMA, fichaVazia, type FichaDentro } from "@/lib/ficha-dentro/ficha-dentro";
 import type { Estado, TipoCamaEnsaio } from "@/lib/prototipos/cadastro/fixtures";
 import { COMODIDADES, ERRO_GUARDAR } from "@/lib/prototipos/cadastro/textos";
-import { Contador, ErroCampo } from "./campos";
+import { adicionarCama, camasDaFicha, mudarCama, mudarTipoCama } from "@/lib/cadastro-v2/comodidades";
+import { SEM_INTERNET_NO_IMOVEL } from "@/lib/anuncio/internet-imovel";
+import { PRIVACIDADE_VAZIA, type Privacidade } from "@/lib/anuncio/privacidade";
+import { PrivacidadeCampos } from "@/components/anuncio/privacidade-campos";
+import { LegendaObrigatorio, MarcaObrigatorio } from "@/components/anuncio/marca-obrigatorio";
+import { FichaDentroCampos } from "@/components/anuncio/ficha-dentro-campos";
+import { Contador, ErroCampo, LinhaEscolha } from "./campos";
 import { useRascunhoVivo } from "./rascunho-vivo";
 
 export const rotuloCama = (t: TipoCamaEnsaio) => {
@@ -18,6 +24,10 @@ export const rotuloCama = (t: TipoCamaEnsaio) => {
 
 /** Uma cama de um quarto (o tipo de lib/ficha-dentro e a quantidade). */
 export type CamaVista = { tipo: TipoCamaEnsaio; qtd: number };
+/** A escolha do tipo aberta num quarto: cama null = a cama nova ("Adicionar outra cama"); k = trocar o tipo da linha k. */
+export type EscolhaCama = { quarto: number; cama: number | null };
+/** Um grupo fechado da 5.3 (os opcionais fora dos extras: a ficha, o nível, o que há perto, a acessibilidade). */
+export type GrupoFechado = { id: string; titulo: string; conteudo: ReactNode; aberto?: boolean };
 /** Um grupo de extras (o de AMENITY_GROUPS, ou o de comodidadesDoTipo no assistente real). */
 export type GrupoExtras = { category: string; label: string; items: readonly { key: string; label: string }[] };
 
@@ -29,23 +39,35 @@ export type GrupoExtras = { category: string; label: string; items: readonly { k
  * E1328 (etapa D): as três VISTAS abaixo são as mesmas no protótipo e no assistente real (dashboard/imoveis/novo) —
  * controladas, sem estado próprio: o protótipo guarda o estado do ensaio aqui; o assistente, no rascunho de verdade.
  */
-export function EtapaComodidades({ parte, estado, erro }: { parte: 1 | 2 | 3; estado: Estado; erro: string | null }) {
-  if (parte === 1) return <QuartosECamas erro={erro} />;
+export function EtapaComodidades({ parte, estado, erro, escolhaAberta = false }: { parte: 1 | 2 | 3; estado: Estado; erro: string | null; escolhaAberta?: boolean }) {
+  // escolhaAberta (?escolha=1): a captura da 5.1 com a escolha do tipo aberta no Quarto 2, o da cama por pôr.
+  if (parte === 1) return <QuartosECamas erro={erro} escolhaInicial={escolhaAberta ? { quarto: 1, cama: null } : null} />;
   const erroGuardar = estado === "erro" ? ERRO_GUARDAR : null;
   if (parte === 2) return <PadraoMinimo erro={erroGuardar} />;
   return <Extras erro={erroGuardar} />;
 }
 
-function QuartosECamas({ erro }: { erro: string | null }) {
+/** A ficha do ensaio: os quartos do Passo 4 e as camas do rascunho de ensaio (o resto da ficha por responder). */
+function fichaDoEnsaio(quartos: number, camas: readonly (readonly { tipo: TipoCamaEnsaio; qtd: number }[])[]): FichaDentro {
+  const f = fichaVazia(Math.max(1, quartos));
+  return { ...f, quartos: f.quartos.map((q, i) => ({ ...q, camas: (camas[i] ?? []).map((c) => ({ ...c })) })) };
+}
+
+function QuartosECamas({ erro, escolhaInicial }: { erro: string | null; escolhaInicial: EscolhaCama | null }) {
   const { r } = useRascunhoVivo();
-  const [camas, setCamas] = useState(() => Array.from({ length: r.quartos }, (_, i) => r.camas[i] ?? []));
+  // As mesmas regras puras do assistente real (lib/cadastro-v2/comodidades.ts) sobre a ficha do ensaio.
+  const [ficha, setFicha] = useState(() => fichaDoEnsaio(r.quartos, r.camas));
+  const [escolha, setEscolha] = useState<EscolhaCama | null>(escolhaInicial);
   if (r.quartos === 0) return <SemQuartos />;
   return (
     <QuartosECamasVista
-      quartos={camas}
+      quartos={camasDaFicha(ficha)}
       erro={erro}
-      aoMudar={(q, k, n) => setCamas((a) => a.map((l, i) => (i === q ? l.map((x, j) => (j === k ? { ...x, qtd: n } : x)) : l)))}
-      aoAdicionar={(q) => setCamas((a) => a.map((l, i) => (i === q ? [...l, { tipo: "solteiro" as const, qtd: 1 }] : l)))}
+      escolha={escolha}
+      aoEscolha={setEscolha}
+      aoMudar={(q, k, n) => setFicha((f) => mudarCama(f, q, k, n))}
+      aoAdicionar={(q, t) => setFicha((f) => adicionarCama(f, q, t))}
+      aoMudarTipo={(q, k, t) => setFicha((f) => mudarTipoCama(f, q, k, t))}
     />
   );
 }
@@ -55,36 +77,86 @@ export function SemQuartos() {
   return <p className="rounded-lg border border-line bg-white p-4 text-sm text-ink">{COMODIDADES.semQuartos}</p>;
 }
 
-/** 5.1 — um cartão por quarto declarado, as camas dele (contadores sem caixa) e "Adicionar outra cama". */
+/**
+ * 5.1 — um cartão por quarto declarado, as camas dele (contadores sem caixa, cada uma com "Trocar tipo") e "Adicionar
+ * outra cama". Coordenador (06/12): o sistema NÃO escolhe o tipo — o botão só abre a escolha (o componente de escolha
+ * existente, LinhaEscolha, sobre os tipos da ficha), e a cama só é acrescentada depois de o dono escolher.
+ */
 export function QuartosECamasVista(p: {
   quartos: readonly (readonly CamaVista[])[];
   erro: string | null;
+  escolha: EscolhaCama | null;
+  aoEscolha: (e: EscolhaCama | null) => void;
   aoMudar: (quarto: number, cama: number, qtd: number) => void;
-  aoAdicionar: (quarto: number) => void;
+  aoAdicionar: (quarto: number, tipo: TipoCamaEnsaio) => void;
+  aoMudarTipo: (quarto: number, cama: number, tipo: TipoCamaEnsaio) => void;
 }) {
   return (
     <ol className="grid gap-4">
       {p.quartos.map((lista, q) => {
         const vazio = lista.reduce((s, c) => s + c.qtd, 0) === 0;
         const erroAqui = p.erro && vazio ? p.erro : null;
+        const escolha = p.escolha?.quarto === q ? p.escolha : null;
         return (
           <li key={q} className={cn("rounded-lg border bg-white p-4", erroAqui ? "border-red-700" : "border-line")} data-testid={`v2-quarto-${q + 1}`}>
             <p className="text-base font-semibold text-ink">{COMODIDADES.quarto(q + 1)}</p>
             {lista.length > 0 && (
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
                 {lista.map((c, k) => (
-                  <Contador semCaixa key={k} id={`q${q + 1}-cama-${k}`} rotulo={rotuloCama(c.tipo)} valor={c.qtd} aoMudar={(n) => p.aoMudar(q, k, n)} />
+                  <div key={k}>
+                    <Contador semCaixa id={`q${q + 1}-cama-${k}`} rotulo={rotuloCama(c.tipo)} valor={c.qtd} aoMudar={(n) => p.aoMudar(q, k, n)} />
+                    <button
+                      type="button"
+                      onClick={() => p.aoEscolha({ quarto: q, cama: k })}
+                      className="inline-flex min-h-11 items-center text-sm font-semibold text-forest active:text-forest-700"
+                      data-testid={`v2-trocar-tipo-q${q + 1}-cama-${k}`}
+                    >
+                      {COMODIDADES.trocarTipo}
+                    </button>
+                  </div>
                 ))}
               </div>
             )}
-            <button
-              type="button"
-              onClick={() => p.aoAdicionar(q)}
-              className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-forest active:text-forest-700"
-              data-testid={`v2-adicionar-cama-${q + 1}`}
-            >
-              <Plus className="h-4 w-4" aria-hidden /> {COMODIDADES.adicionarCama}
-            </button>
+            {escolha ? (
+              <fieldset className="mt-3" data-testid={`v2-escolha-cama-${q + 1}`}>
+                <legend className="text-sm font-semibold text-ink">{COMODIDADES.escolhaTipo}</legend>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {TIPOS_CAMA.map((t) => (
+                    <LinhaEscolha
+                      key={t.valor}
+                      nome={`q${q + 1}-tipo-cama`}
+                      valor={t.valor}
+                      escolhido={escolha.cama !== null && lista[escolha.cama]?.tipo === t.valor}
+                      aoEscolher={() => {
+                        if (escolha.cama === null) p.aoAdicionar(q, t.valor);
+                        else p.aoMudarTipo(q, escolha.cama, t.valor);
+                        p.aoEscolha(null);
+                      }}
+                      testid={`v2-tipo-cama-${q + 1}-${t.valor}`}
+                    >
+                      {rotuloCama(t.valor)}
+                    </LinhaEscolha>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => p.aoEscolha(null)}
+                  className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-ink"
+                  data-testid={`v2-cancelar-escolha-${q + 1}`}
+                >
+                  {COMODIDADES.cancelar}
+                </button>
+              </fieldset>
+            ) : (
+              <button
+                type="button"
+                onClick={() => p.aoEscolha({ quarto: q, cama: null })}
+                className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-forest active:text-forest-700"
+                data-testid={`v2-adicionar-cama-${q + 1}`}
+              >
+                <Plus className="h-4 w-4" aria-hidden /> {COMODIDADES.adicionarCama}
+              </button>
+            )}
             {erroAqui && <ErroCampo id={`q${q + 1}-erro`}>{erroAqui}</ErroCampo>}
           </li>
         );
@@ -96,19 +168,24 @@ export function QuartosECamasVista(p: {
 function PadraoMinimo({ erro }: { erro: string | null }) {
   const { r } = useRascunhoVivo();
   const [marcados, setMarcados] = useState(() => new Set(r.padraoMinimo));
+  const [mbps, setMbps] = useState(r.internetMbps ? String(r.internetMbps) : "");
+  const [privacidade, setPrivacidade] = useState<Privacidade>({ ...PRIVACIDADE_VAZIA, semCamerasInterior: r.semCamerasInterior });
   return (
-    <PadraoMinimoVista
-      marcados={marcados}
-      erro={erro}
-      aoAlternar={(chave) =>
-        setMarcados((s) => {
-          const n = new Set(s);
-          if (n.has(chave)) n.delete(chave);
-          else n.add(chave);
-          return n;
-        })
-      }
-    />
+    <>
+      <PadraoMinimoVista
+        marcados={marcados}
+        erro={erro}
+        aoAlternar={(chave) =>
+          setMarcados((s) => {
+            const n = new Set(s);
+            if (n.has(chave)) n.delete(chave);
+            else n.add(chave);
+            return n;
+          })
+        }
+      />
+      <ObrigatoriosVista mbps={mbps} aoMbps={setMbps} semInternet={false} privacidade={privacidade} aoPrivacidade={setPrivacidade} />
+    </>
   );
 }
 
@@ -144,20 +221,34 @@ export function PadraoMinimoVista(p: { marcados: ReadonlySet<string>; erro: stri
 function Extras({ erro }: { erro: string | null }) {
   const { r } = useRascunhoVivo();
   const [escolhidos, setEscolhidos] = useState(() => new Set(r.extras.map((l) => AMENITY_KEY_BY_LABEL[l]).filter(Boolean)));
+  const [ficha, setFicha] = useState(() => fichaDoEnsaio(r.quartos, r.camas));
+  // Os grupos que vêm do servidor (o nível, o que há perto, a acessibilidade) precisam do rascunho gravado: no ensaio, a
+  // caixa fechada é a mesma e o conteúdo diz onde aparece (PR, "Dúvidas").
+  const noRascunho = <p className="pb-4 text-sm text-muted">{COMODIDADES.grupoNoRascunho}</p>;
   return (
-    <ExtrasVista
-      grupos={AMENITY_GROUPS}
-      escolhidos={escolhidos}
-      erro={erro}
-      aoAlternar={(k) =>
-        setEscolhidos((s) => {
-          const n = new Set(s);
-          if (n.has(k)) n.delete(k);
-          else n.add(k);
-          return n;
-        })
-      }
-    />
+    <>
+      <ExtrasVista
+        grupos={AMENITY_GROUPS}
+        escolhidos={escolhidos}
+        erro={erro}
+        aoAlternar={(k) =>
+          setEscolhidos((s) => {
+            const n = new Set(s);
+            if (n.has(k)) n.delete(k);
+            else n.add(k);
+            return n;
+          })
+        }
+      />
+      <GruposFechados
+        grupos={[
+          { id: "dentro", titulo: COMODIDADES.grupos.dentro, conteudo: <div className="pb-4"><FichaDentroCampos ficha={ficha} onChange={setFicha} mostrarFaltas={false} semCamas /></div> },
+          { id: "nivel", titulo: COMODIDADES.grupos.nivel, conteudo: noRascunho },
+          { id: "perto", titulo: COMODIDADES.grupos.perto, conteudo: noRascunho },
+          { id: "acessibilidade", titulo: COMODIDADES.grupos.acessibilidade, conteudo: noRascunho },
+        ]}
+      />
+    </>
   );
 }
 
@@ -193,6 +284,66 @@ export function ExtrasVista(p: { grupos: readonly GrupoExtras[]; escolhidos: Rea
         })}
       </div>
       {p.erro && <ErroCampo id="extras-erro">{p.erro}</ErroCampo>}
+    </div>
+  );
+}
+
+/**
+ * 5.2 — os outros obrigatórios para publicar, ao lado do padrão mínimo (regra W-1, coordenador 06/12): a velocidade da
+ * internet em Mbps (prontidão "internet"; "Não tem internet", E102-B, dispensa) e a declaração de privacidade (prontidão
+ * "privacidade", PrivacidadeCampos — o mesmo componente do editor). Com o asterisco e a legenda (E608).
+ */
+export function ObrigatoriosVista(p: {
+  mbps: string;
+  aoMbps: (v: string) => void;
+  semInternet: boolean;
+  privacidade: Privacidade;
+  aoPrivacidade: (v: Privacidade) => void;
+}) {
+  return (
+    <div className="mt-6 space-y-4" data-testid="v2-obrigatorios">
+      <div className="rounded-lg border border-line bg-white p-4" data-testid="v2-internet">
+        {p.semInternet ? (
+          <p className="text-sm font-medium text-ink" data-testid="sem-internet-imovel">{SEM_INTERNET_NO_IMOVEL}</p>
+        ) : (
+          <label className="block text-sm font-medium text-ink">
+            {COMODIDADES.internet}
+            <MarcaObrigatorio />
+            <span className="mt-2 flex items-center gap-2">
+              <input
+                inputMode="numeric"
+                value={p.mbps}
+                onChange={(e) => p.aoMbps(e.target.value.replace(/\D/g, "").slice(0, 5))}
+                className="input max-w-40"
+                placeholder="500"
+                aria-label="Velocidade da internet em Mbps"
+              />
+              <span className="text-sm text-muted">Mbps</span>
+            </span>
+          </label>
+        )}
+      </div>
+      <div className="rounded-lg border border-line bg-white p-4">
+        <PrivacidadeCampos valor={p.privacidade} onChange={p.aoPrivacidade} obrigatorio />
+      </div>
+      <LegendaObrigatorio />
+    </div>
+  );
+}
+
+/** 5.3 — os opcionais fora dos extras, em grupos FECHADOS, na mesma caixa dos extras (regra W-1). */
+export function GruposFechados({ grupos }: { grupos: readonly GrupoFechado[] }) {
+  return (
+    <div className="mt-6 divide-y divide-line rounded-lg border border-line bg-white" data-testid="v2-grupos">
+      {grupos.map((g) => (
+        <details key={g.id} className="group px-4" data-testid={`v2-grupo-${g.id}`} open={g.aberto || undefined}>
+          <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-3 text-base font-semibold text-ink">
+            <span>{g.titulo}</span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-ink group-open:rotate-180" aria-hidden />
+          </summary>
+          {g.conteudo}
+        </details>
+      ))}
     </div>
   );
 }

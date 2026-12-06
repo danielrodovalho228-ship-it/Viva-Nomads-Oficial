@@ -25,14 +25,13 @@ test("E141 — o Essencial é declarado e publica sem foto; a foto só sobe o n�
 
 test("E142 — a detecção é o primeiro bloco do Passo 5 (visível na chegada, sem rolar)", () => {
   const passo = PAGINA.slice(PAGINA.indexOf("{step === ETAPA.comodidades && ("), PAGINA.indexOf("{step === ETAPA.regras && ("));
-  // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): a detecção é o 1.º bloco do passo real nos extras
-  // (5.3), logo abaixo da vista aprovada; o nível foi para o padrão mínimo (5.2), que ele lê.
-  const extras = passo.slice(passo.indexOf('data-testid="comodidades-complementos"'));
-  const parte3 = extras.slice(extras.indexOf("parteComodidades === 3 &&"));
-  assert.ok(parte3.indexOf("<SugestoesDasFotos") > 0 && parte3.indexOf("<SugestoesDasFotos") < parte3.indexOf("<EtapaEncontramos"), "detecção antes da internet e da privacidade");
-  assert.ok(parte3.indexOf("<SugestoesDasFotos") < parte3.indexOf("<LegendaObrigatorio"), "nada antes da detecção");
-  const parte2 = extras.slice(extras.indexOf("parteComodidades === 2 &&"), extras.indexOf("parteComodidades === 3 &&"));
-  assert.ok(parte2.includes("<NivelNoCadastro"), "o nível junto do padrão mínimo");
+  // MUDANÇA DECLARADA (E1328, etapa D — regra W-1 do coordenador, 06/12): as sugestões das fotos pertencem ao Passo 2 e
+  // mudam para lá quando ele for construído; até lá ficam no FIM da 5.3, depois dos extras e dos grupos fechados. O nível
+  // é um dos grupos fechados da 5.3 (opcional), e continua a ler o padrão mínimo.
+  const parte3 = passo.slice(passo.indexOf("parteComodidades === 3 &&"));
+  assert.ok(parte3.indexOf("<ExtrasVista") > 0 && parte3.indexOf("<GruposFechados") > parte3.indexOf("<ExtrasVista"), "os extras e depois os grupos fechados");
+  assert.ok(parte3.indexOf("<SugestoesDasFotos") > parte3.indexOf("<GruposFechados"), "a detecção no fim da 5.3");
+  assert.match(parte3, /id: "nivel",[\s\S]{0,400}<NivelNoCadastro propertyId=\{imovelId\} conforto=\{conforto\}/);
 });
 
 test("E143 — ruído e extras dentro do passo, com toggles; nenhum link para a página antiga", () => {

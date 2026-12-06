@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { fichaVazia } from "../ficha-dentro/ficha-dentro.ts";
-import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, parteAoEntrar, parteDepois, parteDoItem } from "./comodidades.ts";
+import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, mudarTipoCama, parteAoEntrar, parteDaFichaRecusada, parteDepois, parteDoItem } from "./comodidades.ts";
 
 const RAIZ = new URL("../../../", import.meta.url).pathname;
 const ler = (f: string) => fonteSemComentarios(readFileSync(RAIZ + f, "utf8"));
@@ -35,7 +35,7 @@ test("ao entrar no Passo 5: na parte pedida, ou na 1.ª; só o Voltar do Passo 6
   const s = ler(NOVO);
   assert.match(s, /irPara\(Math\.max\(0, step - 1\), step - 1 === ETAPA\.comodidades \? 3 : undefined\)/, "o Voltar do Passo 6 abre os extras");
   assert.match(s, /if \(i === ETAPA\.comodidades\) setParteComodidades\(parteAoEntrar\(parte\)\);/, "irPara escolhe a parte ao entrar");
-  assert.match(s, /irPara\(ETAPA\.comodidades, 1\);/, "a ficha recusada no Publicar abre as camas");
+  assert.match(s, /irPara\(ETAPA\.comodidades, parteDaFichaRecusada\(fichaParaPublicar\)\);/, "a ficha recusada no Publicar abre a parte do que falta");
 });
 
 test("5.1: as camas de cada quarto saem da ficha (E660), uma lista por quarto declarado", () => {
@@ -53,14 +53,36 @@ test("5.1: o contador muda a quantidade; em zero a cama sai da ficha (a ficha s�
   assert.deepEqual(f.quartos[0].camas[1], { tipo: "solteiro", qtd: 2 }, "não muda a ficha recebida");
 });
 
-test("5.1: 'Adicionar outra cama' põe o próximo tipo que o quarto ainda não tem, com 1 (na ordem da ficha)", () => {
+test("5.1 (coordenador, 06/12): o sistema NÃO escolhe o tipo — 'Adicionar outra cama' acrescenta só o tipo escolhido", () => {
   let f = fichaVazia(1);
-  f = adicionarCama(f, 0);
-  assert.deepEqual(f.quartos[0].camas, [{ tipo: "casal", qtd: 1 }]);
-  f = adicionarCama(f, 0);
-  assert.deepEqual(f.quartos[0].camas.map((c) => c.tipo), ["casal", "queen"]);
-  for (let i = 0; i < 10; i++) f = adicionarCama(f, 0);
-  assert.deepEqual(f.quartos[0].camas.map((c) => c.tipo), ["casal", "queen", "king", "solteiro", "beliche", "sofa_cama"], "sem repetir o tipo");
+  f = adicionarCama(f, 0, "solteiro");
+  assert.deepEqual(f.quartos[0].camas, [{ tipo: "solteiro", qtd: 1 }], "o tipo gravado é o escolhido");
+  f = adicionarCama(f, 0, "king");
+  assert.deepEqual(f.quartos[0].camas, [{ tipo: "solteiro", qtd: 1 }, { tipo: "king", qtd: 1 }]);
+  f = adicionarCama(f, 0, "solteiro");
+  assert.deepEqual(f.quartos[0].camas, [{ tipo: "solteiro", qtd: 2 }, { tipo: "king", qtd: 1 }], "o mesmo tipo soma na linha dele");
+  // Sem escolha não se grava nada (o tipo é obrigatório; nada de padrão silencioso, família W-3).
+  const antes = fichaVazia(1);
+  assert.strictEqual(adicionarCama(antes, 0, undefined as unknown as "casal"), antes, "sem tipo: a mesma ficha");
+  assert.strictEqual(adicionarCama(antes, 0, "colchao_inflavel" as unknown as "casal"), antes, "tipo fora da ficha: a mesma ficha");
+  assert.strictEqual(adicionarCama(antes, 5, "casal"), antes, "quarto que não existe: a mesma ficha");
+});
+
+test("5.1: uma cama já acrescentada muda de tipo na própria linha; o tipo que já existe no quarto junta as quantidades", () => {
+  const f = fichaVazia(1);
+  f.quartos[0].camas = [{ tipo: "casal", qtd: 1 }, { tipo: "solteiro", qtd: 2 }];
+  assert.deepEqual(mudarTipoCama(f, 0, 0, "queen").quartos[0].camas, [{ tipo: "queen", qtd: 1 }, { tipo: "solteiro", qtd: 2 }]);
+  assert.deepEqual(mudarTipoCama(f, 0, 0, "solteiro").quartos[0].camas, [{ tipo: "solteiro", qtd: 3 }]);
+  assert.strictEqual(mudarTipoCama(f, 0, 0, undefined as unknown as "casal"), f, "sem tipo: nada muda");
+  assert.deepEqual(f.quartos[0].camas[0], { tipo: "casal", qtd: 1 }, "não muda a ficha recebida");
+});
+
+test("a ficha recusada no Publicar abre a parte do que falta: as camas (5.1) ou o resto da ficha (5.3)", () => {
+  const f = fichaVazia(2);
+  assert.equal(parteDaFichaRecusada(f), 1);
+  f.quartos[0].camas = [{ tipo: "casal", qtd: 1 }];
+  f.quartos[1].camas = [{ tipo: "solteiro", qtd: 1 }];
+  assert.equal(parteDaFichaRecusada(f), 3);
 });
 
 test("os erros de cada parte (do protótipo): 5.1 a cama que falta (só depois do Publicar recusado); 5.2 e 5.3 a gravação", () => {
@@ -72,10 +94,9 @@ test("os erros de cada parte (do protótipo): 5.1 a cama que falta (só depois d
   assert.equal(erroDaParte(3, { faltasFicha: true, falhaConforto: true, falhaRascunho: false }), null);
 });
 
-test("o 'Resolver' da revisão abre a parte do item: padrão mínimo e fotos do nível na 2; internet, privacidade e perto na 3", () => {
-  assert.equal(parteDoItem("conforto"), 2);
-  assert.equal(parteDoItem("refazer_foto_quarto"), 2);
-  for (const k of ["internet", "privacidade", "proximidades_endereco"]) assert.equal(parteDoItem(k), 3, k);
+test("o 'Resolver' da revisão abre a parte do item (W-1): obrigatórios na 2 (padrão mínimo, internet, privacidade); opcionais na 3", () => {
+  for (const k of ["conforto", "internet", "privacidade"]) assert.equal(parteDoItem(k), 2, k);
+  for (const k of ["refazer_foto_quarto", "proximidades_endereco"]) assert.equal(parteDoItem(k), 3, k);
   assert.equal(parteDoItem("outra"), 1);
   assert.match(ler(NOVO), /function resolverItem\(item: ItemProntidao\) \{\s*irPara\(item\.etapa, item\.etapa === ETAPA\.comodidades \? parteDoItem\(item\.key\) : undefined\);/);
 });
@@ -85,15 +106,25 @@ test("o assistente real desenha o Passo 5 com as vistas e o cabeçalho do protó
   assert.match(s, /from "@\/components\/cadastro-v2\/etapa-comodidades"/);
   assert.match(s, /from "@\/components\/cadastro-v2\/cabecalho-passo"/);
   assert.match(s, /<CabecalhoPasso\s+subtitulo=\{COMODIDADES\.parte\(parteComodidades\)\}\s+pergunta=\{meta\.title\}\s+testidPergunta="passo-titulo"/);
-  for (const v of ["QuartosECamasVista", "PadraoMinimoVista", "ExtrasVista"]) assert.match(s, new RegExp(`<${v}\\b`), `${v} no assistente`);
+  for (const v of ["QuartosECamasVista", "PadraoMinimoVista", "ObrigatoriosVista", "ExtrasVista", "GruposFechados"]) assert.match(s, new RegExp(`<${v}\\b`), `${v} no assistente`);
   assert.match(s, /parteComodidades === 1 &&[\s\S]{0,200}<QuartosECamasVista/);
   assert.match(s, /parteComodidades === 2 &&[\s\S]{0,400}<PadraoMinimoVista/);
   assert.match(s, /parteComodidades === 3 &&[\s\S]{0,400}<ExtrasVista/);
   // 5.3: os grupos do tipo do imóvel (E111-A), não o catálogo inteiro.
   assert.match(s, /<ExtrasVista\s+grupos=\{comodidadesDoTipo\(propertyType\)\}/);
-  // O bloco aprovado fica sozinho na zona comparada (v2-conteudo); o resto do passo real vem depois dela.
-  assert.match(s, /data-testid="v2-conteudo"/);
-  assert.match(s, /data-testid="comodidades-complementos"/);
+  // Coordenador (06/12, regra W-1): o passo INTEIRO fica na zona comparada (v2-conteudo); nada abaixo dela, fora da comparação.
+  const passo = s.slice(s.indexOf("{step === ETAPA.comodidades && ("), s.indexOf("{step === ETAPA.regras && ("));
+  assert.match(passo, /^\{step === ETAPA\.comodidades && \(\s*(?:\/\/[^\n]*\n\s*)*<div data-testid="v2-conteudo" data-parte=\{parteComodidades\}>/);
+  assert.doesNotMatch(s, /comodidades-complementos/);
+  // 5.2: a internet e a privacidade (obrigatórias para publicar) ao lado do padrão mínimo, sobre o rascunho de verdade.
+  assert.match(passo, /<ObrigatoriosVista\s+mbps=\{internetMbps\}[\s\S]{0,200}setInternetMbps\(v\);[\s\S]{0,80}semInternet=\{semInternet\}\s+privacidade=\{privacidade\}[\s\S]{0,200}setPrivacidade\(v\);/);
+  // 5.3: os opcionais em grupos fechados — a ficha (abre quando o Publicar a recusou), o nível (abre pelo link), perto, acessibilidade.
+  assert.match(passo, /id: "dentro",[\s\S]{0,160}aberto: mostrarFaltasFicha && !fichaCompleta\(fichaDentro\),/);
+  assert.match(passo, /id: "nivel",[\s\S]{0,160}aberto: abrirNivel,/);
+  assert.match(passo, /id: "perto",[\s\S]{0,200}<EtapaEncontramos parte="comodidades" \{\.\.\.camposImovel\} comodidadesDetectadas=\{comodidadesDetectadas\} soPerto \/>/);
+  assert.match(passo, /id: "acessibilidade",[\s\S]{0,300}<EstruturaAcessibilidade propertyId=\{imovelId\} \/>/);
+  assert.doesNotMatch(passo, /<ProntoParaTrabalhar|<LegendaObrigatorio/, "a internet e a legenda moram na vista da 5.2");
+  assert.match(s, /if \(window\.location\.hash !== `#\$\{ANCORA_NIVEL_CADASTRO\}`\) return;\s*setParteComodidades\(3\);\s*setAbrirNivel\(true\);/);
   // O Continuar e o Voltar do rodapé passam pelas partes.
   for (const acao of ["continuar", "voltar"]) {
     assert.match(
@@ -105,18 +136,37 @@ test("o assistente real desenha o Passo 5 com as vistas e o cabeçalho do protó
   // Os dados de cada parte: as camas da ficha (E660), o padrão mínimo gravado (59-C1), as comodidades do rascunho.
   assert.match(s, /<QuartosECamasVista\s+quartos=\{camasDaFicha\(fichaDentro\)\}\s+erro=\{erroDaParte\(1, \{ faltasFicha: mostrarFaltasFicha,/);
   assert.match(s, /setFichaDentro\(\(f\) => mudarCama\(f, q, k, n\)\)/);
-  assert.match(s, /setFichaDentro\(\(f\) => adicionarCama\(f, q\)\)/);
+  // Coordenador (06/12): o tipo é o escolhido na vista — a página passa-o tal e qual, sem padrão.
+  assert.match(s, /aoAdicionar=\{\(q, t\) => \{\s*editouRef\.current = true;\s*setFichaDentro\(\(f\) => adicionarCama\(f, q, t\)\);/);
+  assert.match(s, /aoMudarTipo=\{\(q, k, t\) => \{\s*editouRef\.current = true;\s*setFichaDentro\(\(f\) => mudarTipoCama\(f, q, k, t\)\);/);
+  assert.match(s, /escolha=\{escolhaCama\}\s+aoEscolha=\{setEscolhaCama\}/);
   assert.match(s, /erro=\{erroDaParte\(2, \{ faltasFicha: false, falhaConforto: conf\.salvamento\?\.estado === "erro",/);
   assert.match(s, /escolhidos=\{new Set\(Object\.keys\(amenityKeys\)\.filter\(\(k\) => amenityKeys\[k\]\)\)\}\s+erro=\{erroDaParte\(3, \{ faltasFicha: false, falhaConforto: false, falhaRascunho: saveStatus === "error" \}\)\}/);
-  // 5.1: o resto da ficha (ar, enxoval, cozinha) continua no passo, sem repetir as camas.
+  // O resto da ficha (ar, enxoval, cozinha) continua no passo (5.3, "O que tem dentro"), sem repetir as camas.
   assert.match(s, /<FichaDentroCampos ficha=\{fichaDentro\} onChange=\{setFichaDentro\} mostrarFaltas=\{mostrarFaltasFicha\} semCamas \/>/);
   assert.match(ler("src/components/anuncio/ficha-dentro-campos.tsx"), /\{!semCamas && <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">/);
 });
 
 test("o protótipo usa as mesmas vistas e o mesmo cabeçalho (nada de cópia que derive)", () => {
   const proto = ler("src/components/cadastro-v2/etapa-comodidades.tsx");
-  for (const v of ["QuartosECamasVista", "PadraoMinimoVista", "ExtrasVista"]) assert.match(proto, new RegExp(`return \\(?\\s*<${v}\\b`), `o protótipo devolve ${v}`);
+  for (const v of ["QuartosECamasVista", "PadraoMinimoVista", "ExtrasVista"]) assert.match(proto, new RegExp(`return \\(?\\s*(?:<>\\s*)?<${v}\\b`), `o protótipo devolve ${v}`);
+  // W-1: o protótipo cresce com as mesmas peças — a 5.2 com os obrigatórios, a 5.3 com os grupos fechados e a ficha real.
+  assert.match(proto, /<\/PadraoMinimoVista>|<PadraoMinimoVista[\s\S]*?\/>\s*<ObrigatoriosVista mbps=\{mbps\}/);
+  assert.match(proto, /<ExtrasVista[\s\S]*?\/>\s*<GruposFechados/);
+  assert.match(proto, /<FichaDentroCampos ficha=\{ficha\} onChange=\{setFicha\} mostrarFaltas=\{false\} semCamas \/>/);
+  // As camas do protótipo andam pelas mesmas regras puras (nada de "solteiro" posto pelo sistema).
+  assert.match(proto, /aoAdicionar=\{\(q, t\) => setFicha\(\(f\) => adicionarCama\(f, q, t\)\)\}/);
+  assert.doesNotMatch(proto, /tipo: "solteiro" as const/);
   const moldura = ler("src/components/cadastro-v2/moldura.tsx");
   assert.match(moldura, /<CabecalhoPasso subtitulo=\{p\.subtitulo\} pergunta=\{p\.pergunta\} ajuda=\{p\.ajuda\} \/>/);
   assert.match(moldura, /data-testid="v2-conteudo"/);
+});
+
+test("ponto 3 (coordenador, 06/12): sem o 'Confirmo todos' no assistente, a página 'Padrão mínimo' continua à mão no anúncio publicado (editor, Nível)", () => {
+  const ed = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");
+  const secao = ed.slice(ed.indexOf("function SecaoNivel("), ed.indexOf("function", ed.indexOf("function SecaoNivel(") + 10));
+  assert.match(secao, /<Link href=\{`\/dashboard\/imoveis\/\$\{propertyId\}\/conforto`\}[^>]*data-testid="editar-link-padrao-minimo"[^>]*>\s*Padrão mínimo da Viva/);
+  // A página continua a ter o "Confirmo todos" (o assistente marca item a item, como o protótipo).
+  assert.match(ler("src/app/(dashboard)/dashboard/imoveis/[id]/conforto/form-conforto.tsx"), /<ChecklistConforto\b/);
+  assert.match(ler("src/components/conforto/checklist-conforto.tsx"), /Confirmo todos/);
 });

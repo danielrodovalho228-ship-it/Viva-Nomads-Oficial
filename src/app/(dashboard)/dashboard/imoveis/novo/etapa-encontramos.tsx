@@ -59,8 +59,11 @@ export function EtapaEncontramos(p: {
   comodidadesSugeridas: string[];
   /** Detecção-A: comodidades achadas nas fotos e ainda não confirmadas — tracejadas, com "Confirme". */
   comodidadesDetectadas?: string[];
-  /** E1328 (etapa D): no Passo 5.3 os grupos de comodidades são os extras do protótipo; aqui fica só o resto do bloco. */
-  semGrupos?: boolean;
+  /**
+   * E1328 (etapa D, regra W-1): no Passo 5 os grupos de comodidades são os extras do protótipo (5.3), a internet e a
+   * privacidade moram na 5.2 (ObrigatoriosVista); daqui sai só "o que há perto", num grupo fechado da 5.3.
+   */
+  soPerto?: boolean;
   internetMbps: string;
   setInternetMbps: (v: string) => void;
   /** E102-B: "Não tem internet" — o campo de velocidade não é pedido. */
@@ -260,6 +263,23 @@ export function EtapaEncontramos(p: {
   // E111-A: os grupos e itens que o tipo do imóvel mostra (o marcado que o tipo não mostra fica salvo, só não aparece).
   const grupos = comodidadesDoTipo(p.propertyType);
   const sugeridas = p.comodidadesSugeridas.filter((k) => comodidadeValeParaTipo(k, p.propertyType));
+  const perto = (
+    <ProximidadesAutomaticas
+      itens={p.proxOsm}
+      alvo={p.proxAlvo ?? null}
+      carregando={p.proxCarregando}
+      buscou={p.proxBuscou}
+      fonte={p.proxFonte ?? null}
+      onTentarDeNovo={p.tentarPerto}
+      medir={p.medirLugar}
+      reportar={p.reportarLugar}
+      desmarcados={p.proxDesmarcados}
+      onAlternar={(k) => p.setProxDesmarcados((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]))}
+      manuais={p.manualProximities}
+      onManuais={p.setManualProximities}
+    />
+  );
+  if (p.soPerto) return <div data-testid="etapa-encontramos" data-tipo-imovel={p.propertyType || undefined}>{perto}</div>;
   return (
     <div className="space-y-4" data-testid="etapa-encontramos" data-tipo-imovel={p.propertyType || undefined}>
       {aviso}
@@ -275,10 +295,10 @@ export function EtapaEncontramos(p: {
       />
       {p.qualTHome && <p className="text-xs text-forest">Da qualificação: etiqueta “Para trabalhar de casa” ativa.</p>}
 
-      {!p.semGrupos && grupos.filter((g) => g.category !== "seguranca").map((g) => (
+      {grupos.filter((g) => g.category !== "seguranca").map((g) => (
         <GrupoComodidades key={g.category} grupo={g} titulo={g.titulo} marcadas={p.amenityKeys} sugeridas={sugeridas} detectadas={p.comodidadesDetectadas} onAlternar={alternar} />
       ))}
-      {!p.semGrupos && (sugeridas.length > 0 || (p.comodidadesDetectadas ?? []).some((k) => !p.amenityKeys[k])) && (
+      {(sugeridas.length > 0 || (p.comodidadesDetectadas ?? []).some((k) => !p.amenityKeys[k])) && (
         <p className="text-xs text-muted" data-testid="legenda-estrela">
           <Sparkles className="mr-1 inline h-3 w-3" aria-hidden />
           A estrela marca o que as fotos sugerem. Toque para marcar ou desmarcar.
@@ -287,26 +307,13 @@ export function EtapaEncontramos(p: {
 
       <section className="space-y-3 border-t border-line pt-4" data-testid="seguranca-imovel">
         <h2 className="text-base font-semibold text-ink">Segurança e imóvel</h2>
-        {!p.semGrupos && grupos.filter((g) => g.category === "seguranca").map((g) => (
+        {grupos.filter((g) => g.category === "seguranca").map((g) => (
           <GrupoComodidades key={g.category} grupo={g} titulo={g.titulo} marcadas={p.amenityKeys} sugeridas={sugeridas} detectadas={p.comodidadesDetectadas} onAlternar={alternar} />
         ))}
         <PrivacidadeCampos valor={p.privacidade} onChange={p.setPrivacidade} obrigatorio={!p.editando} />
       </section>
 
-      <ProximidadesAutomaticas
-        itens={p.proxOsm}
-        alvo={p.proxAlvo ?? null}
-        carregando={p.proxCarregando}
-        buscou={p.proxBuscou}
-        fonte={p.proxFonte ?? null}
-        onTentarDeNovo={p.tentarPerto}
-        medir={p.medirLugar}
-        reportar={p.reportarLugar}
-        desmarcados={p.proxDesmarcados}
-        onAlternar={(k) => p.setProxDesmarcados((s) => (s.includes(k) ? s.filter((x) => x !== k) : [...s, k]))}
-        manuais={p.manualProximities}
-        onManuais={p.setManualProximities}
-      />
+      {perto}
 
     </div>
   );
