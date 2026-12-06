@@ -64,6 +64,26 @@ export const depoisDoConteudo = (p: Page, coluna: string): Promise<DepoisDoConte
         if (bloco && col.contains(bloco)) continue;
         fora.push(`texto "${texto.slice(0, 60)}"`);
       }
+      // Terceira passagem (cura L3m/L3n, Pista 3, ORDEM-DUET-2044): o texto posto só por estilo (::before/::after) num
+      // invólucro de bloco ou na própria coluna não é elemento nem nó de texto — as duas passagens acima não o viam.
+      const pseudo = (el: Element, qual: "::before" | "::after") => {
+        const c = getComputedStyle(el, qual).content;
+        return c && c !== "none" && c !== "normal" && c !== '""' ? c : null;
+      };
+      const visivel = (el: Element) => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true });
+      for (let a = cont.parentElement; a && col.contains(a); a = a.parentElement) {
+        const c = pseudo(a, "::after");
+        if (c && visivel(a)) fora.push(`::after de ${(a as HTMLElement).dataset.testid ?? a.tagName.toLowerCase()} ${c.slice(0, 60)}`);
+      }
+      for (const el of Array.from(col.querySelectorAll<HTMLElement>("*"))) {
+        if (cont.contains(el) || !(cont.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) || !visivel(el)) continue;
+        const bloco = el.closest<HTMLElement>(seletorLista);
+        if (bloco && col.contains(bloco)) continue;
+        for (const qual of ["::before", "::after"] as const) {
+          const c = pseudo(el, qual);
+          if (c) fora.push(`${qual} de ${el.dataset.testid ?? el.tagName.toLowerCase()} ${c.slice(0, 60)}`);
+        }
+      }
       return { blocos, fora };
     },
     { sel: coluna, lista: [...BLOCOS_DEPOIS_DO_CONTEUDO] },
