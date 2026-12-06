@@ -78,7 +78,9 @@ export function TituloVista(v: TituloVistaProps) {
           <h2 id="sugestao-titulo" className="text-sm font-semibold text-ink">
             {TITULO.sugestao}
           </h2>
-          <p className="mt-3 text-base text-ink">{v.sugestao}</p>
+          <p className="mt-3 text-base text-ink" data-testid="v2-sugestao-texto">
+            {v.sugestao}
+          </p>
           <p className="mt-1 text-sm text-muted">{TITULO.sugestaoAjuda}</p>
           <button type="button" onClick={v.aoUsar} className="mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline underline-offset-4 active:text-forest-700" data-testid="v2-sugestao-usar">
             {TITULO.usar}
