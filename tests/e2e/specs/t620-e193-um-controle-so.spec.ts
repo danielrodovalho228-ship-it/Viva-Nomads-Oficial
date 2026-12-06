@@ -18,6 +18,9 @@ const ETAPAS = ["tipo", "fotos", "endereco", "detalhes", "comodidades", "regras"
 /** Inventário dos controles de escolha visíveis dentro do conteúdo do assistente (fora do rodapé). */
 const inventario = (p: Page) =>
   p.evaluate(() => {
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): as duas linhas de rádio aprovadas da Disponibilidade ("Já está livre" /
+    // "Escolher a data") são o desenho; ficam fora das caixas — a t2297 compara-as com as capturas aprovadas.
+    const radioAprovado = (el: Element) => !!el.closest("[data-testid=v2-ja-livre], [data-testid=v2-escolher-data]");
     const visivel = (el: Element) => {
       const r = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
@@ -28,7 +31,7 @@ const inventario = (p: Page) =>
     const achados: Record<string, string[]> = { caixa: [], lista: [], chave: [], pilula: [], cartao: [] };
     const rot = (el: Element) => (el.getAttribute("data-testid") || (el.textContent ?? "").trim().slice(0, 40) || el.getAttribute("aria-label") || "").replace(/\s+/g, " ");
     for (const el of Array.from(raiz.querySelectorAll("input[type=checkbox], input[type=radio]"))) {
-      if (fora(el) || !visivel(el)) continue;
+      if (fora(el) || radioAprovado(el) || !visivel(el)) continue;
       achados.caixa.push(`${(el as HTMLInputElement).type}:${rot(el.closest("label") ?? el)}`);
     }
     for (const el of Array.from(raiz.querySelectorAll("select"))) if (!fora(el) && visivel(el)) achados.lista.push(rot(el.closest("label") ?? el));
