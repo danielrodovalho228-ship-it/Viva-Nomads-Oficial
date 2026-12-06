@@ -18,7 +18,8 @@ export interface TelaAssistente {
 /** Na ordem dos passos (índice = ID da etapa em etapas-ids.ts). */
 export const TELAS_ASSISTENTE: readonly TelaAssistente[] = [
   { rotulo: "Tipo", titulo: "Qual é o tipo do seu imóvel?", subtitulo: "Escolha a opção que melhor descreve seu espaço. Você pode editar depois." },
-  { rotulo: "Fotos", titulo: "Adicione as fotos do imóvel", subtitulo: "Mostre o melhor do seu espaço. Você pode adicionar mais fotos depois." },
+  // E1328 (etapa D, Passo 2): o título é a pergunta do protótipo aprovado (PERGUNTA[2] em prototipos/cadastro/textos).
+  { rotulo: "Fotos", titulo: "Fotos do imóvel", subtitulo: "Mostre o melhor do seu espaço. Você pode adicionar mais fotos depois." },
   // E1328 (etapa C): a frase do Passo 3 é a do coordenador, a mesma do protótipo (FRASE_ENDERECO_EXATO).
   { rotulo: "Endereço", titulo: "Onde fica o imóvel?", subtitulo: FRASE_ENDERECO_EXATO },
   { rotulo: "Detalhes", titulo: "Detalhes do imóvel", subtitulo: "Conte como é o imóvel: quartos, banheiros, área, quantas pessoas podem morar e vagas de garagem." },

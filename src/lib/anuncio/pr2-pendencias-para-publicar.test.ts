@@ -122,7 +122,9 @@ test("A5 cada etapa mostra 'Para publicar, falta:' junto do Continuar, com os it
   assert.equal(PARA_PUBLICAR_FALTA, "Para publicar, falta:");
   const pagina = ler(`${NOVO}/page.tsx`);
   assert.match(pagina, /const pendencias = pendenciasParaPublicar\(prontidao\);/);
-  assert.match(pagina, /const faltaAqui = pendencias\.etapas\[pos\]\?\.faltam \?\? \[\];/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2, formato decidido): os itens da etapa vêm de faltamNoPassoDoCadastro, os
+  // mesmos de pendenciasParaPublicar com as fotos como "Mais N fotos (mínimo 8)" (e1328-fotos-mais-n.test.ts).
+  assert.match(pagina, /const faltaAqui = faltamNoPassoDoCadastro\(pendencias, pos \+ 1\);/);
   assert.match(pagina, /<ParaPublicarFalta itens=\{faltaAqui\} \/>/);
 });
 

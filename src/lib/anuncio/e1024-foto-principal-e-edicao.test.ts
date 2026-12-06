@@ -25,7 +25,7 @@ test("E1024: sem a marca de edição, a troca da foto principal na janela da bas
 });
 
 test("E1024: o Passo 2 recebe um setPhotos que marca editouRef antes de mudar a lista", () => {
-  const i = page.indexOf("<EtapaFotos ");
+  const i = page.search(/<EtapaFotos\s/);
   assert.ok(i > 0, "o cadastro monta o Passo 2 (EtapaFotos)");
   const uso = page.slice(i, page.indexOf("/>", i));
   assert.match(uso, /setPhotos=\{mudarFotos\}/, "o Passo 2 recebe mudarFotos, não o setPhotos cru");
@@ -40,8 +40,13 @@ test("E1024: o Passo 2 recebe um setPhotos que marca editouRef antes de mudar a 
 test("E1024: tudo o que o Passo 2 faz com setPhotos é repassar ao enviador de fotos — toda chamada é do dono", () => {
   // Se o Passo 2 passasse a mudar a lista sozinho (num efeito, ao abrir), marcar a edição carimbaria "Salvo às" sem
   // ninguém mexer (o defeito do E516). Hoje o único uso é o onChange do enviador.
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o enviador do passo é o useEnvioFotos (a tela é a FotosVista); o
+  // único uso de setPhotos é entregá-lo ao enviador, e o enviador só o chama em ações do dono (nenhum efeito).
   const usos = etapaFotos.split("\n").filter((l) => /\bsetPhotos\b/.test(l) && !/^\s*setPhotos,?\s*$/.test(l) && !/setPhotos: \(/.test(l));
-  assert.deepEqual(usos.map((l) => l.trim()), ["onChange={setPhotos}"]);
+  assert.equal(usos.length, 1);
+  assert.match(usos[0], /useEnvioFotos\(\{ fotos: photos, aoMudar: setPhotos,/);
+  const envio = ler("../../components/cadastro-v2/use-envio-fotos.ts");
+  assert.doesNotMatch(envio, /useEffect/);
   // No enviador, quem chama onChange são ações do dono: reordenar, enviar, voltar ao original, remover, escolher a
   // principal e confirmar a foto. Nenhuma está dentro de um efeito.
   for (const bloco of uploader.split(/\n {2}useEffect\(/).slice(1)) assert.doesNotMatch(bloco.slice(0, bloco.indexOf("\n  }, [")), /\bonChange\(/);

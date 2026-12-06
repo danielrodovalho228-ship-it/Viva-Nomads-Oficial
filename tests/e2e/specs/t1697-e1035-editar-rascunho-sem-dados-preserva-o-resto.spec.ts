@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { noPasso, fotosNoContador } from "../fixtures/cadastro";
 
 /*
   T1697 — E1035 (ORDEM-DUET-179, 19/11/2026; era a Dúvida 1 do #4015). O rascunho cuja linha tem as colunas e as fotos
@@ -100,7 +100,7 @@ test.describe("T1697 — E1035: editar o rascunho sem draft_data preserva o rest
     await expect(page.getByRole("spinbutton", { name: "Quartos", exact: true })).toHaveValue("1", { timeout: 20_000 });
     await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=fotos`, { waitUntil: "domcontentloaded" });
     await noPasso(page, "fotos", 30_000);
-    await expect(page.getByText(/^8\/40 fotos/)).toBeVisible({ timeout: 20_000 });
+    await fotosNoContador(page, 8, 20_000); // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o contador do protótipo
     // Abrir e passear entre os passos não gravou nada (o autosave espera 2 s; a janela cobre a gravação e a volta).
     await page.waitForTimeout(6_000);
     expect(await linha(id), "depois de abrir três passos, sem editar").toEqual(antes);

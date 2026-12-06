@@ -3,13 +3,14 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
 import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /**
- * T434 — Cadastro 02: Fotos (mockup cadastro-imovel-02). 390 e 1280, com prints.
- *   1. "Passo 2 de 10", um H1 ("Adicione as fotos do imóvel"). A galeria logo abaixo do título: a foto principal larga
- *      com o selo "Foto principal" (carregando de verdade), as outras em 3 colunas e o "+ Adicionar foto" tracejado com
- *      câmera — no computador, ao lado da principal; no celular, depois das miniaturas. Embaixo, a dica de luz; sob o
- *      "Continuar", "Você pode reorganizar as fotos depois de enviar.". Sem "hóspede"/"reserva"/"temporada"; sem rolagem
- *      lateral; nada fixo por cima do "Continuar".
- *   2. Sem foto: o "+ Adicionar foto" ocupa a largura toda e abre a escolha de arquivos.
+ * T434 — Cadastro 02: Fotos. 390 e 1280, com prints.
+ * MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o desenho é o do protótipo aprovado (E1325), que substitui o mockup
+ * cadastro-imovel-02; a fidelidade de píxel e texto é da t2296. Aqui ficam as regras de arrumação e de uso:
+ *   1. "2 de 10", um H1 ("Fotos do imóvel"). Logo abaixo, o contador "N de 8 mínimas" e a grelha: a capa dobrada com o
+ *      selo "Capa" (carregando de verdade), as outras numeradas e o "Adicionar fotos" tracejado no fim. Depois, o par de
+ *      exemplo e os opcionais em grupos FECHADOS (W-1) — a frase "Você pode reorganizar…" mora no grupo "Dicas de foto".
+ *      Sem "hóspede"/"reserva"/"temporada"; sem rolagem lateral; nada fixo por cima do "Continuar".
+ *   2. Sem foto: o "Adicionar fotos" ocupa o lugar da capa e abre a escolha de arquivos.
  */
 const SAIDA = "tests/laboratorio/saida";
 const FOTOS_LOCAIS = ["sala", "quarto", "cozinha", "banheiro", "fachada", "sala", "quarto", "cozinha"];
@@ -90,45 +91,42 @@ test.describe("T434 — Cadastro 02: Fotos (cadastro-imovel-02)", () => {
   }
 
   for (const w of [390, 1280]) {
-    test(`1. a ${w} px: a galeria do desenho`, async ({ browser }) => {
+    test(`1. a ${w} px: a grelha do protótipo`, async ({ browser }) => {
       const p = await abrir(w, browser);
       await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^2 de 10 · /);
       await expect(p.locator("h1")).toHaveCount(1);
-      await expect(p.locator("h1")).toHaveText("Adicione as fotos do imóvel");
-      const galeria = p.getByTestId("fotos-galeria");
-      await expect(galeria).toHaveAttribute("data-variante", "cadastro");
-      const principal = p.getByTestId("foto-principal");
-      await expect(principal.getByTestId("selo-foto-principal")).toHaveText("Foto principal");
-      await expect.poll(() => principal.locator("img").evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0), { timeout: 15_000 }).toBe(true);
-      const miniaturas = p.getByTestId("foto-miniatura");
-      await expect(miniaturas).toHaveCount(FOTOS_LOCAIS.length - 1);
-      const adicionar = p.getByTestId("fotos-adicionar");
-      await expect(adicionar).toContainText("+ Adicionar foto");
-      // A galeria vem antes da contagem e da dica (logo abaixo do título).
-      const yTitulo = (await p.getByTestId("passo-subtitulo").boundingBox())!.y;
-      const g = (await galeria.boundingBox())!;
-      const yDica = (await p.getByTestId("fotos-dica").boundingBox())!.y;
-      const yContagem = (await p.getByTestId("fotos-contagem").boundingBox())!.y;
-      expect(g.y).toBeGreaterThan(yTitulo);
-      expect(yDica).toBeGreaterThan(g.y + g.height - 1);
-      expect(yContagem).toBeGreaterThan(yDica);
-      await expect(p.getByTestId("fotos-dica")).toHaveText("Dica: use fotos com boa iluminação e ambiente organizado.");
-      const pr = (await principal.boundingBox())!;
+      await expect(p.locator("h1")).toHaveText("Fotos do imóvel");
+      await expect(p.getByTestId("v2-fotos-contador")).toHaveText("8 de 8 mínimas");
+      const grelha = p.getByTestId("v2-fotos-grelha");
+      const capa = p.getByTestId("v2-foto-1");
+      await expect(capa).toContainText("Capa");
+      await expect.poll(() => capa.locator("img").evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0), { timeout: 15_000 }).toBe(true);
+      await expect(grelha.locator('[data-testid^="v2-foto-tocar-"]')).toHaveCount(FOTOS_LOCAIS.length);
+      await expect(p.getByTestId("v2-foto-2")).toContainText("2");
+      const adicionar = p.getByTestId("v2-fotos-adicionar");
+      await expect(adicionar).toHaveText("Adicionar fotos");
+      // A ordem: título, contador, grelha, par de exemplo, grupos fechados.
+      const yTitulo = (await p.locator("h1").boundingBox())!.y;
+      const g = (await grelha.boundingBox())!;
+      const yContador = (await p.getByTestId("v2-fotos-contador").boundingBox())!.y;
+      const yPar = (await p.locator("#dica-fotos").boundingBox())!.y;
+      const yGrupos = (await p.getByTestId("v2-grupo-sugestoes").boundingBox())!.y;
+      expect(yContador).toBeGreaterThan(yTitulo);
+      expect(g.y).toBeGreaterThan(yContador);
+      expect(yPar).toBeGreaterThan(g.y + g.height - 1);
+      expect(yGrupos).toBeGreaterThan(yPar);
+      for (const id of ["sugestoes", "dicas", "fotografo", "video", "ia"]) await expect(p.getByTestId(`v2-grupo-${id}`)).not.toHaveAttribute("open");
+      // A capa dobrada (2 colunas × 2 linhas); o "Adicionar fotos" é a última casa da grelha.
+      const c = (await capa.boundingBox())!;
+      const f2 = (await p.getByTestId("v2-foto-2").boundingBox())!;
       const ad = (await adicionar.boundingBox())!;
-      const m0 = (await miniaturas.nth(0).boundingBox())!;
-      const m2 = (await miniaturas.nth(2).boundingBox())!;
-      expect(Math.abs(m0.y - m2.y), "3 miniaturas na mesma linha").toBeLessThanOrEqual(1);
-      if (w === 1280) {
-        expect(ad.x, "o + Adicionar foto fica ao lado da principal").toBeGreaterThanOrEqual(pr.x + pr.width - 1);
-        expect(ad.y).toBeGreaterThanOrEqual(pr.y - 1);
-        expect(ad.y + ad.height).toBeLessThanOrEqual(pr.y + pr.height + 1);
-      } else {
-        expect(pr.width, "a principal ocupa a largura da galeria").toBeGreaterThan(g.width - 2);
-        expect(ad.y, "o + Adicionar foto vem depois das miniaturas").toBeGreaterThan(m0.y);
-      }
-      await expect(p.getByTestId("fotos-reorganizar")).toHaveText("Você pode reorganizar as fotos depois de enviar.");
-      const yCont = (await p.getByTestId("cadastro-continuar").boundingBox())!.y;
-      expect((await p.getByTestId("fotos-reorganizar").boundingBox())!.y).toBeGreaterThan(yCont);
+      expect(c.width, "a capa é dobrada").toBeGreaterThan(f2.width * 2 - 1);
+      expect(ad.y + ad.height).toBeGreaterThanOrEqual(g.y + g.height - 2);
+      if (w === 1280) expect(f2.x, "no computador, a 2.ª ao lado da capa").toBeGreaterThanOrEqual(c.x + c.width - 1);
+      else expect(f2.y, "no celular, a 2.ª depois da capa").toBeGreaterThanOrEqual(c.y + c.height - 1);
+      // "Você pode reorganizar…" mora no grupo "Dicas de foto" (fechado).
+      await expect(p.getByTestId("v2-grupo-dicas").getByTestId("fotos-reorganizar")).toHaveCount(1);
+      await expect(p.getByTestId("fotos-reorganizar")).toBeHidden();
       await expect(p.locator("main")).not.toContainText(/h[oó]spede|reserva|temporada/i);
       expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       const continuar = p.getByTestId("cadastro-continuar");
@@ -146,7 +144,7 @@ test.describe("T434 — Cadastro 02: Fotos (cadastro-imovel-02)", () => {
     });
   }
 
-  test("2. a 390 px, sem foto: o + Adicionar foto ocupa a largura e abre a escolha de arquivos", async ({ browser }) => {
+  test("2. a 390 px, sem foto: o Adicionar fotos ocupa o lugar da capa e abre a escolha de arquivos", async ({ browser }) => {
     const { data } = await adm().from("properties").select("draft_data").eq("id", ids.imovel!).single();
     const { error } = await adm()
       .from("properties")
@@ -154,10 +152,10 @@ test.describe("T434 — Cadastro 02: Fotos (cadastro-imovel-02)", () => {
       .eq("id", ids.imovel!);
     if (error) throw error;
     const p = await abrir(390, browser);
-    await expect(p.getByTestId("foto-principal")).toHaveCount(0);
-    const adicionar = p.getByTestId("fotos-adicionar");
-    await expect(adicionar).toContainText("+ Adicionar foto");
-    const g = (await p.getByTestId("fotos-galeria").boundingBox())!;
+    await expect(p.getByTestId("v2-foto-1")).toHaveCount(0);
+    const adicionar = p.getByTestId("v2-fotos-adicionar");
+    await expect(adicionar).toHaveText("Adicionar fotos");
+    const g = (await p.getByTestId("v2-fotos-grelha").boundingBox())!;
     expect((await adicionar.boundingBox())!.width).toBeGreaterThan(g.width - 2);
     expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     await p.screenshot({ path: `${SAIDA}/t434-fotos-vazio-390.png` });

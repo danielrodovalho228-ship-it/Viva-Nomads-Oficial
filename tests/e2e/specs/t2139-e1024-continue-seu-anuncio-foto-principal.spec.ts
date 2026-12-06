@@ -95,14 +95,15 @@ test.describe("T2139 — E1024: o \"Continue seu anúncio\" mostra a foto princi
       // Antes da troca, o cartão mostra a 1.ª foto (o caminho que a pré-visualização também segue).
       expect(await fotoDoCartao(page), "antes da troca, o cartão mostra a 1.ª foto").toBe(antigaPrincipal);
 
-      // No Passo 2, "Usar como foto principal" na 3.ª foto; o rascunho grava a nova ordem.
+      // No Passo 2, "Usar como capa" na 3.ª foto; o rascunho grava a nova ordem.
       await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=fotos`, { waitUntil: "domcontentloaded" });
       await noPasso(page, "fotos", 30_000);
       await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
-      const terceira = page.getByTestId("foto-miniatura").filter({ has: page.locator(`img[src*="${escolhida.split("/").pop()}"]`) });
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): "Usar como capa" aparece depois de tocar na foto.
+      const terceira = page.locator('[data-testid="v2-fotos-grelha"] > li').filter({ has: page.locator(`img[src*="${escolhida.split("/").pop()}"]`) });
       await expect(terceira).toHaveCount(1, { timeout: 20_000 });
-      await terceira.hover().catch(() => {});
-      await terceira.getByRole("button", { name: "Usar como foto principal" }).click();
+      await terceira.locator('[data-testid^="v2-foto-tocar-"]').click();
+      await page.getByTestId("foto-usar-como-capa").click();
       await expect
         .poll(async () => (await fotosDoRascunho(id))[0]?.path, { timeout: 20_000, message: "o rascunho grava a foto escolhida em 1.º lugar" })
         .toBe(escolhida);
@@ -143,10 +144,11 @@ test.describe("T2139 — E1024: o \"Continue seu anúncio\" mostra a foto princi
       const apareceu = Date.now();
 
       // Logo que o passo aparece: sem esperar a rede parar (é a janela em que o defeito acontece).
-      const terceira = page.getByTestId("foto-miniatura").filter({ has: page.locator(`img[src*="${escolhida.split("/").pop()}"]`) });
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): "Usar como capa" aparece depois de tocar na foto.
+      const terceira = page.locator('[data-testid="v2-fotos-grelha"] > li').filter({ has: page.locator(`img[src*="${escolhida.split("/").pop()}"]`) });
       await expect(terceira).toHaveCount(1, { timeout: 20_000 });
-      await terceira.hover().catch(() => {});
-      await terceira.getByRole("button", { name: "Usar como foto principal" }).click();
+      await terceira.locator('[data-testid^="v2-foto-tocar-"]').click();
+      await page.getByTestId("foto-usar-como-capa").click();
       const aposMs = Date.now() - apareceu;
       test.info().annotations.push({ type: "E1041", description: `troca feita ${aposMs} ms depois de o Passo 2 aparecer` });
       console.log(`T2139 E1041 ${largura} px: troca feita ${aposMs} ms depois de o Passo 2 aparecer`);

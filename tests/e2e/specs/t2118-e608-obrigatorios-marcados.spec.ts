@@ -66,11 +66,12 @@ test.describe("T2118 — E608: os obrigatórios dos Passos 2 a 5 têm o asterisc
       await abrir(p, "tipo");
       await expect(p.getByTestId("legenda-obrigatorio"), "Passo 1 sem legenda").toHaveCount(0);
 
-      // Passo 2 — Fotos: a contagem das 8 fotos é obrigatória.
+      // Passo 2 — Fotos. MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): como no Passo 5, sem legenda
+      // nem asterisco; o contador "N de 8 mínimas" diz o mínimo.
       await abrir(p, "fotos");
-      await expect(p.getByTestId("legenda-obrigatorio")).toHaveText(LEGENDA);
-      await expect(p.getByTestId("fotos-contagem"), "Passo 2: a contagem diz o mínimo de 8").toContainText("/ 8 fotos");
-      await expect(p.getByTestId("fotos-contagem").getByTestId("marca-obrigatorio"), "Passo 2: a marca na contagem das fotos").toHaveCount(1);
+      await expect(p.getByTestId("legenda-obrigatorio"), "Passo 2 sem legenda (protótipo aprovado)").toHaveCount(0);
+      await expect(p.getByTestId("v2-fotos-contador"), "Passo 2: o contador diz o mínimo de 8").toContainText(/ de 8 mínimas$/);
+      await expect(p.getByTestId("etapa-fotos").getByTestId("marca-obrigatorio"), "Passo 2: sem asterisco").toHaveCount(0);
 
       // Passo 3 — Endereço.
       await abrir(p, "endereco");
