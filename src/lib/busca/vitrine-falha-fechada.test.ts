@@ -53,9 +53,9 @@ test("F4 — donosDeTeste devolve null em toda falha (sem cliente, erro, exceç�
   // Só a lista sem donos devolve o conjunto vazio; nenhum caminho de falha.
   assert.equal((corpo.match(/return new Set\(\)/g) ?? []).length, 1, "só o caso sem donos");
   assert.match(corpo, /if \(donos\.length === 0\) return new Set\(\);/);
-  assert.match(corpo, /if \(!admin\) \{[^}]*return null;/s, "sem cliente de serviço → null");
-  assert.match(corpo, /if \(error \|\| !data\) \{[^}]*return null;/s, "erro da leitura → null");
-  assert.match(corpo, /catch \(e\) \{[^}]*return null;/s, "exceção → null");
+  assert.match(corpo, /if \(!admin\) \{[^}]*return null;/, "sem cliente de serviço → null");
+  assert.match(corpo, /if \(error \|\| !data\) \{[^}]*return null;/, "erro da leitura → null");
+  assert.match(corpo, /catch \(e\) \{[^}]*return null;/, "exceção → null");
   assert.ok((corpo.match(/console\.error\("\[vitrine\]/g) ?? []).length >= 3, "as três falhas ficam no log");
 });
 
