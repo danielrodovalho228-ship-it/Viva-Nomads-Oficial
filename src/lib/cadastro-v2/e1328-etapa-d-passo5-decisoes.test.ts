@@ -284,8 +284,13 @@ test("E4: no cliente, ao publicar, a etiqueta só tem as duas escritas que vêm 
   );
 });
 
+// E4f e E4f2 (quarta volta da Pista 3, ORDEM-DUET-2043): um ajudante numa pasta de componentes do anúncio — fora das
+// pastas varridas — ligava a etiqueta a partir dos itens com mesa, e o gravar do anúncio novo espalhava o resultado
+// (E4f2: o mesmo com o nome da coluna montado aos pedaços). Cura: a varredura olha TODO o código da aplicação (src/),
+// sem distinguir maiúsculas; a lista esperada não muda. E os espalhamentos no gravar e no atualizar são lista fechada
+// (teste "E4f" abaixo), que apanha o ajudante mesmo quando o nome da coluna não aparece inteiro.
 test("E6: no servidor, as linhas que gravam a etiqueta são exatamente as três de hoje (lista fechada)", () => {
-  const linhas = linhasDaEtiqueta(["src/lib", "src/app"], /tag_home_office/);
+  const linhas = linhasDaEtiqueta(["src"], /tag_home_office/i);
   assert.deepEqual(
     linhas,
     [
@@ -308,6 +313,374 @@ test("E6: no servidor, as linhas que gravam a etiqueta são exatamente as três 
     ler("src/lib/data/actions.ts").split("\n").filter((l) => /tagHomeOffice/.test(l)).map((l) => l.trim()),
     ["tagHomeOffice,", "tag_home_office: tagHomeOffice(quality),", "tagHomeOffice?: boolean;", "tag_home_office: input.tagHomeOffice ?? false,", "tag_home_office: input.tagHomeOffice ?? false,"],
   );
+});
+
+// E6c (terceira volta da Pista 3, ORDEM-DUET-2040): uma migração nova com um gatilho no banco ligava a etiqueta (quando
+// há comodidade de mesa), seguindo as regras da casa — e a trava acima só olha o código da aplicação. Cura: LISTA
+// FECHADA das linhas das migrações que tocam na etiqueta (hoje 25), e das do caminho de produção (aplicar-NNNN.sql,
+// hoje 12): uma linha a mais, a menos ou mudada falha.
+/** As linhas (aparadas) que nomeiam a coluna da etiqueta nos .sql de uma pasta, como "ficheiro: linha". */
+function linhasSqlDaEtiqueta(pasta: string, nome: RegExp): string[] {
+  const out: string[] = [];
+  // E6e (quarta volta, ORDEM-DUET-2043): o banco não distingue maiúsculas (NEW.TAG_HOME_OFFICE é a mesma coluna), por isso
+  // a varredura também não distingue — nem no nome da coluna, nem no nome dos ficheiros.
+  for (const rel of (readdirSync(RAIZ + pasta) as string[]).filter((f) => nome.test(f))) {
+    for (const l of readFileSync(`${RAIZ}${pasta}/${rel}`, "utf8").split("\n")) if (/tag_home_office/i.test(l)) out.push(`${pasta}/${rel}: ${l.trim()}`);
+  }
+  return out.sort();
+}
+
+test("E6c: as migrações que tocam na etiqueta são exatamente as de hoje (lista fechada, 25 linhas)", () => {
+  const mig = linhasSqlDaEtiqueta("supabase/migrations", /\.sql$/i);
+  assert.equal(mig.length, 25);
+  assert.deepEqual(mig, [
+    "supabase/migrations/0007_round7_badges_operator.sql: add column tag_home_office boolean not null default false,",
+    "supabase/migrations/0007_round7_badges_operator.sql: add column tag_home_office boolean not null default false,   -- \"Para trabalhar de casa\"",
+    "supabase/migrations/0053_p0_seguranca_revokes.sql: ready_to_live_score, tag_home_office, tag_work_located, tag_condo_approved,",
+    "supabase/migrations/0056_p1_integridade_limites.sql: new.tag_home_office     := coalesce(q.tag_home_office, false);",
+    "supabase/migrations/0056_p1_integridade_limites.sql: qc.tag_home_office, qc.tag_work_located, qc.tag_condo_approved",
+    "supabase/migrations/0060_qualificacao_por_imovel.sql: new.tag_home_office     := coalesce(q.tag_home_office, false);",
+    "supabase/migrations/0060_qualificacao_por_imovel.sql: qc.tag_home_office, qc.tag_work_located, qc.tag_condo_approved",
+    "supabase/migrations/0063_dinheiro_regras.sql: new.tag_home_office     := coalesce(q.tag_home_office, false);",
+    "supabase/migrations/0063_dinheiro_regras.sql: new.tag_home_office     := false;",
+    "supabase/migrations/0063_dinheiro_regras.sql: new.tag_home_office     := old.tag_home_office;",
+    "supabase/migrations/0063_dinheiro_regras.sql: qc.tag_home_office, qc.tag_work_located, qc.tag_condo_approved",
+    "supabase/migrations/0064_pedido_compatibilidade.sql: then case when coalesce(f.tag_home_office, false) then 20 else 0 end",
+    "supabase/migrations/0065_correcoes_revisao.sql: then case when coalesce(f.tag_home_office, false) then 20 else 0 end",
+    "supabase/migrations/0120_portao_publicacao.sql: new.tag_home_office     := coalesce(q.tag_home_office, false);",
+    "supabase/migrations/0120_portao_publicacao.sql: new.tag_home_office     := false;",
+    "supabase/migrations/0120_portao_publicacao.sql: new.tag_home_office     := old.tag_home_office;",
+    "supabase/migrations/0120_portao_publicacao.sql: qc.tag_home_office, qc.tag_work_located, qc.tag_condo_approved",
+    "supabase/migrations/0184_pedido_moradia_completo.sql: (coalesce(pr.tag_home_office, false)",
+    "supabase/migrations/0202_local_de_trabalho.sql: (coalesce(pr.tag_home_office, false)",
+    "supabase/migrations/0208_pedido_internet.sql: (coalesce(pr.tag_home_office, false)",
+    "supabase/migrations/0285_documento_vigente.sql: (coalesce(pr.tag_home_office, false)",
+    "supabase/migrations/0285_documento_vigente.sql: new.tag_home_office     := coalesce(q.tag_home_office, false);",
+    "supabase/migrations/0285_documento_vigente.sql: new.tag_home_office     := false;",
+    "supabase/migrations/0285_documento_vigente.sql: new.tag_home_office     := old.tag_home_office;",
+    "supabase/migrations/0285_documento_vigente.sql: qc.tag_home_office, qc.tag_work_located, qc.tag_condo_approved",
+  ].sort());
+});
+
+test("E6c: o caminho de produção (aplicar-NNNN.sql) também só tem as linhas de hoje (lista fechada, 12 linhas)", () => {
+  const apl = linhasSqlDaEtiqueta("supabase/producao", /^aplicar-.*\.sql$/i);
+  assert.equal(apl.length, 12);
+  assert.deepEqual(apl, [
+    "supabase/producao/aplicar-0120.sql: new.tag_home_office     := coalesce(q.tag_home_office, false);",
+    "supabase/producao/aplicar-0120.sql: new.tag_home_office     := false;",
+    "supabase/producao/aplicar-0120.sql: new.tag_home_office     := old.tag_home_office;",
+    "supabase/producao/aplicar-0120.sql: qc.tag_home_office, qc.tag_work_located, qc.tag_condo_approved",
+    "supabase/producao/aplicar-0184.sql: (coalesce(pr.tag_home_office, false)",
+    "supabase/producao/aplicar-0202.sql: (coalesce(pr.tag_home_office, false)",
+    "supabase/producao/aplicar-0208.sql: (coalesce(pr.tag_home_office, false)",
+    "supabase/producao/aplicar-0285.sql: (coalesce(pr.tag_home_office, false)",
+    "supabase/producao/aplicar-0285.sql: new.tag_home_office     := coalesce(q.tag_home_office, false);",
+    "supabase/producao/aplicar-0285.sql: new.tag_home_office     := false;",
+    "supabase/producao/aplicar-0285.sql: new.tag_home_office     := old.tag_home_office;",
+    "supabase/producao/aplicar-0285.sql: qc.tag_home_office, qc.tag_work_located, qc.tag_condo_approved",
+  ].sort());
+});
+
+// E4d (terceira volta da Pista 3, ORDEM-DUET-2040): um ajudante novo numa pasta que a lista do E4 não varre ligava a
+// etiqueta a partir dos itens, e o publicar chamava-o numa linha sem os nomes da etiqueta (um espalhamento no payload,
+// por exemplo). Cura: NO PUBLICAR, a qualificação só tem as duas escritas que já existem — lista fechada das linhas do
+// publish() que tocam no payload, na qualificação (q) ou no envio; dos espalhamentos do payload; e de quem escreve a
+// qualificação guardada no navegador. Os ajudantes espalhados não nomeiam a etiqueta.
+test("E4d: no publicar, a qualificação só chega ao payload pelas duas escritas de hoje (lista fechada)", () => {
+  const s = ler(NOVO);
+  const ini = s.indexOf("  async function publish(");
+  const corpo = s.slice(ini, s.indexOf("\n  }\n", ini));
+  assert.ok(ini > 0 && corpo.length > 1000, "o publish() achado");
+  const linhas = corpo.split("\n").map((l) => l.trim()).filter((l) => /\bpayload\b|\bq\b|sessionStorage|createProperty|updateProperty|\bqual\b/.test(l));
+  assert.deepEqual(linhas, [
+    "let q = { score: 0, tHome: false, tWork: false, tCondo: false };",
+    'const raw = sessionStorage.getItem("vivanomads-qualification");',
+    "if (raw) q = { ...q, ...JSON.parse(raw) };",
+    "const payload = {",
+    "readyToLiveScore: q.score,",
+    "tagHomeOffice: q.tHome,",
+    "tagWorkLocated: q.tWork,",
+    "tagCondoApproved: q.tCondo,",
+    "const res = targetId ? await updateProperty(targetId, payload) : await createProperty(payload);",
+  ]);
+  const literal = corpo.slice(corpo.indexOf("const payload = {"), corpo.indexOf("\n    };", corpo.indexOf("const payload = {")));
+  assert.deepEqual(
+    literal.split("\n").map((l) => l.trim()).filter((l) => l.startsWith("...")),
+    ["...payloadDaChegada(chegada),", "...(conf.mexido ? { confortoConfirmados: conforto, confortoMexido: true } : {}),", "...camposDaIa({ geradoPorIa: descricaoGeradaPorIa, titulo: title, descricao: description, original: textoIaOriginal ?? undefined }),"],
+  );
+  for (const f of ["src/components/anuncio/chegada-e-pedido-campos.tsx", "src/lib/anuncio/termo-ia.ts", "src/lib/anuncio/regras-casa-form.ts"]) {
+    assert.doesNotMatch(ler(f), /tagHomeOffice|tHome|tag_home_office|homeOffice/i, `${f}: o ajudante do payload não toca na etiqueta`);
+  }
+  // Quem escreve a qualificação guardada: só a página da qualificação (e as duas leituras do assistente).
+  const guardada: string[] = [];
+  for (const pasta of ["src"]) {
+    for (const rel of readdirSync(RAIZ + pasta, { recursive: true }) as string[]) {
+      const f = `${pasta}/${rel}`;
+      if (!/\.tsx?$/.test(f) || /\.test\.|render-harness/.test(f)) continue;
+      for (const l of ler(f).split("\n")) if (/vivanomads-qualification/.test(l)) guardada.push(`${f}: ${l.trim()}`);
+    }
+  }
+  assert.deepEqual(guardada.sort(), [
+    'src/app/(dashboard)/dashboard/imoveis/novo/page.tsx: const raw = sessionStorage.getItem("vivanomads-qualification");',
+    'src/app/(dashboard)/dashboard/imoveis/novo/page.tsx: const raw = sessionStorage.getItem("vivanomads-qualification");',
+    'src/app/(dashboard)/qualificar/qualificar-client.tsx: "vivanomads-qualification",',
+  ]);
+});
+
+// E4f/E4f2 (quarta volta da Pista 3, ORDEM-DUET-2043): o que o gravar do anúncio novo (createProperty) e o atualizar
+// (updateProperty) espalham nas linhas que vão ao banco é lista fechada — um ajudante novo espalhado (que ligasse a
+// etiqueta, com o nome da coluna inteiro ou aos pedaços) é uma linha a mais e falha.
+test("E4f: os espalhamentos no gravar e no atualizar do anúncio são exatamente os de hoje (lista fechada)", () => {
+  const acoes = ler("src/lib/data/actions.ts");
+  const espalhamentos = (fn: string) => {
+    const i = acoes.indexOf(`export async function ${fn}(`);
+    assert.ok(i > 0, `${fn} achada`);
+    return acoes.slice(i, acoes.indexOf("\nexport ", i + 10)).split("\n").filter((l) => /\.\.\.(?=[\w(])/.test(l)).map((l) => l.trim());
+  };
+  const comuns = [
+    "...colunaEnderecoExato(input.enderecoExato),",
+    "...colunaAirbnb(input.airbnbMonthlyPrice),",
+    "...colunasDeOperacao(input.ownershipType, input.subleaseAuthorized),",
+  ];
+  assert.deepEqual(espalhamentos("createProperty"), [
+    ...comuns,
+    "...colunaVideoArquivo(input.videoArquivo, user.id),",
+    ".update({ regras_casa: regras, ...(fumante !== undefined ? { smoking_allowed: fumante } : {}) })",
+  ]);
+  assert.deepEqual(espalhamentos("updateProperty"), [
+    ...comuns,
+    "...(caminhoDoDono(input.subleaseDocUrl, user.id) ? { sublease_doc_url: input.subleaseDocUrl } : {}),",
+    '...(input.ownershipType === "managed" && !input.subleaseDocTipo ? {} : { sublease_doc_tipo: tipoDocParaGravar(input.ownershipType, input.subleaseDocTipo) }),',
+    "...colunaVideoArquivo(input.videoArquivo, user.id),",
+    ".update({ regras_casa: regras, ...(fumante !== undefined ? { smoking_allowed: fumante } : {}) })",
+    "const { chacara: _ignorada, pagamento: pagamentoEnviado, ...novos } = normalizarDetalhes(input.detalhesAnuncio) ?? {};",
+    ".update({ detalhes_anuncio: normalizarDetalhes({ ...novos, ...(chacaraGravada ? { chacara: chacaraGravada } : {}), ...(pagamento ? { pagamento } : {}) }) })",
+    "...(cepDoRascunho ? { cep_proximidades: cepDoRascunho } : {}),",
+    "...colunasDasRespostasDoRascunho({ jaPublicado: jaFoiPublicado(antes), pedido: input, rascunho }),",
+  ]);
+});
+
+// E4f3 (quinta volta da Pista 3, ORDEM-DUET-2046): o ajudante com o nome da coluna aos pedaços, aplicado numa gravação À
+// PARTE no criar do anúncio (`await supabase.from("properties").update(ajudante(...))`), não é espalhamento e passava
+// o E4f. Cura: LISTA FECHADA de tudo o que no criar e no atualizar do anúncio toca no banco — cada linha que grava
+// (.insert/.update/.upsert/.delete/.rpc) e cada linha que usa ou entrega um cliente do banco (o do dono, `supabase`,
+// e o da chave de serviço, `admin`/`adm`/createAdminClient). Uma gravação nova, mesmo sem nomear a coluna, é uma linha
+// a mais e falha. (O gatilho do banco já reescreve a etiqueta nas gravações do dono; o alcance real é a chave de serviço.)
+/** As linhas (sem comentários, aparadas) de uma função de actions.ts que gravam no banco ou usam um cliente dele. */
+function escritasAoBanco(fn: string): string[] {
+  const acoes = ler("src/lib/data/actions.ts");
+  const i = acoes.indexOf(`export async function ${fn}(`);
+  assert.ok(i > 0, `${fn} achada`);
+  const corpo = acoes.slice(i, acoes.indexOf("\nexport ", i + 10));
+  const toca = /\.(insert|update|upsert|delete|rpc)\s*\(|\b(supabase|adm|admin|createClient|createAdminClient)\b/;
+  return corpo.split("\n").map((l) => l.trim()).filter((l) => l && toca.test(l));
+}
+
+test("E4f3: as escritas ao banco no criar do anúncio são exatamente as de hoje (lista fechada, 33 linhas)", () => {
+  assert.deepEqual(escritasAoBanco("createProperty"), [
+    "const supabase = await createClient();",
+    "if (!supabase) return { ok: true, demo: true };",
+    "} = await supabase.auth.getUser();",
+    "const { data: perfil, error: ePerfil } = await supabase.from(\"profiles\").select(\"full_name, phone\").eq(\"id\", user.id).maybeSingle();",
+    "const fechada = await cidadeFechada(supabase, user.id, input.city);",
+    "const qualificacao = await qualificacaoDoImovel(supabase, user.id, null);",
+    "const { data, error } = await supabase",
+    ".insert({",
+    "await registrarIntencaoDeAnunciar(supabase, user.id);",
+    "await supabase",
+    ".update({",
+    "await gravarPrivacidade(supabase, user.id, data.id as string, input);",
+    "await gravarChegadaEPedido(supabase, user.id, data.id as string, input);",
+    "await gravarFichaDentro(supabase, user.id, data.id as string, input.fichaDentro);",
+    "if (regras) await supabase.from(\"properties\").update({ pets_regras: regras }).eq(\"id\", data.id).eq(\"owner_id\", user.id);",
+    "await supabase",
+    ".update({ regras_casa: regras, ...(fumante !== undefined ? { smoking_allowed: fumante } : {}) })",
+    "await supabase.from(\"property_amenities\").insert(",
+    "const admin = createAdminClient();",
+    "await gravarProximidades(supabase, data.id, await proximidadesParaGravar(admin, data.id, input.proximities ?? [], input.enderecoProximidades), admin, input.enderecoProximidades?.cep);",
+    "const { error } = await supabase.from(\"property_photos\").insert(",
+    "else await ligarHashesAoImovel(createAdminClient(), data.id, persistableUrls);",
+    "await supabase.from(\"property_workspaces\").insert(",
+    "await supabase",
+    ".update({ property_id: data.id })",
+    "await gravarChacara(supabase, user.id, data.id as string, input);",
+    "const adm = createAdminClient();",
+    "if (adm) await salvarDeclaracoesConforto(adm, data.id as string, user.id, confortoNovo);",
+    "const falta = await faltaParaPublicar(supabase, user.id, data.id as string);",
+    "const semAceite = await exigirAceiteIa(supabase, data.id as string, input.aceiteIa, user.id);",
+    "const { error: stErr } = await supabase",
+    ".update({ status: input.asDraft ? \"draft\" : \"active\" })",
+    "await gravarNegociacao(supabase, user.id, data.id, input);",
+  ]);
+});
+
+test("E4f3: as escritas ao banco no atualizar do anúncio são exatamente as de hoje (lista fechada, 39 linhas)", () => {
+  assert.deepEqual(escritasAoBanco("updateProperty"), [
+    "const supabase = await createClient();",
+    "if (!supabase) return { ok: true, demo: true };",
+    "} = await supabase.auth.getUser();",
+    "const { data: nv } = await supabase.from(\"imovel_nivel\").select(\"nivel\").eq(\"property_id\", id).maybeSingle();",
+    "const { data: perfil, error: ePerfil } = await supabase.from(\"profiles\").select(\"full_name, phone\").eq(\"id\", user.id).maybeSingle();",
+    "const q = await qualificacaoDoImovel(supabase, user.id, id);",
+    "const { data: antes, error: erroAntes } = await supabase.from(\"properties\").select(\"status, owner_id, video_url\").eq(\"id\", id).maybeSingle();",
+    "await sincronizarFotos(supabase, id, user.id, input.photoUrls ?? []);",
+    "const { error } = await supabase",
+    ".update({",
+    "await supabase",
+    ".update({",
+    "await gravarPrivacidade(supabase, user.id, id, input);",
+    "await gravarChegadaEPedido(supabase, user.id, id, input);",
+    "await gravarFichaDentro(supabase, user.id, id, input.fichaDentro);",
+    "await supabase.from(\"properties\").update({ pets_regras: regras }).eq(\"id\", id).eq(\"owner_id\", user.id);",
+    "await supabase.from(\"properties\").update({ limpeza_estadia: pacote }).eq(\"id\", id).eq(\"owner_id\", user.id);",
+    "await supabase",
+    ".update({ regras_casa: regras, ...(fumante !== undefined ? { smoking_allowed: fumante } : {}) })",
+    "const { data: det, error: erroDet } = await supabase.from(\"properties\").select(\"detalhes_anuncio\").eq(\"id\", id).eq(\"owner_id\", user.id).maybeSingle();",
+    "await supabase",
+    ".update({ detalhes_anuncio: normalizarDetalhes({ ...novos, ...(chacaraGravada ? { chacara: chacaraGravada } : {}), ...(pagamento ? { pagamento } : {}) }) })",
+    "await gravarChacara(supabase, user.id, id, input);",
+    "await gravarNegociacao(supabase, user.id, id, input);",
+    "await supabase.from(table).delete().eq(\"property_id\", id);",
+    "if (rows.length > 0) await supabase.from(table).insert(rows);",
+    "const admin = createAdminClient();",
+    "await gravarProximidades(supabase, id, await proximidadesParaGravar(admin, id, input.proximities ?? [], input.enderecoProximidades), admin, input.enderecoProximidades?.cep);",
+    "const adm = createAdminClient();",
+    "if (adm) await salvarDeclaracoesConforto(adm, id, user.id, confortoEditado);",
+    "const fechada = await cidadeFechada(supabase, user.id, input.city);",
+    "const leitura = antes?.status === \"draft\" ? await lerRascunhoDoDonoComErro(supabase, id) : { rascunho: null, erro: null };",
+    "const falta = await faltaParaPublicar(supabase, user.id, id);",
+    "const semAceite = await exigirAceiteIa(supabase, id, input.aceiteIa, user.id);",
+    "const cepDoRascunho = await cepDoRascunhoDoImovel(supabase, id);",
+    "const { error: pubErr } = await supabase",
+    ".update({",
+    "const adm = createAdminClient();",
+    "if (adm) await garantirCartao(adm, { tipo: \"ownercard\", usuarioId: user.id, propertyId: id }).catch(() => null);",
+  ]);
+});
+
+// E4f4 (sexta volta da Pista 3): a gravação da etiqueta, com o nome da coluna aos pedaços e a chave de serviço,
+// escondida dentro de um ajudante que o criar já chama (o que grava a chácara), não muda nenhuma linha do criar nem do
+// atualizar e passava o E4f3. Cura: LISTA FECHADA, POR FICHEIRO, de todas as gravações na tabela dos imóveis em todo o
+// código da aplicação (src/, sem os testes) — cada `.from("properties")` cuja cadeia de chamadas (lida com os parênteses
+// casados, sem comentários) tem .insert/.update/.upsert/.delete. Hoje: 39 gravações em 16 ficheiros. Uma gravação nova
+// nos imóveis, em qualquer ficheiro e diga o que disser, muda a contagem e falha.
+/** As gravações na tabela dos imóveis por ficheiro de src/ (sem testes), como "ficheiro: N". */
+function gravacoesNosImoveis(): string[] {
+  const fecha = (s: string, i: number) => {
+    let n = 0;
+    for (let j = i; j < s.length; j++) {
+      if (s[j] === "(") n++;
+      else if (s[j] === ")" && --n === 0) return j;
+    }
+    return -1;
+  };
+  const por = new Map<string, number>();
+  for (const rel of (readdirSync(RAIZ + "src", { recursive: true }) as string[]).sort()) {
+    if (!/\.(ts|tsx)$/.test(rel) || /\.test\.tsx?$/.test(rel)) continue;
+    const s = fonteSemComentarios(readFileSync(`${RAIZ}src/${rel}`, "utf8"));
+    for (const m of s.matchAll(/\.from\(\s*["'`]properties["'`]\s*\)/g)) {
+      let j = m.index! + m[0].length;
+      const metodos: string[] = [];
+      for (;;) {
+        const r = /^\s*\.(\w+)\s*(?:<[^>]*>)?\s*\(/.exec(s.slice(j));
+        if (!r) break;
+        metodos.push(r[1]);
+        const k = fecha(s, j + r[0].length - 1);
+        if (k < 0) break;
+        j = k + 1;
+      }
+      if (metodos.some((x) => /^(insert|update|upsert|delete)$/.test(x))) por.set(`src/${rel}`, (por.get(`src/${rel}`) ?? 0) + 1);
+    }
+  }
+  return [...por].map(([f, n]) => `${f}: ${n}`);
+}
+
+test("E4f4: as gravações na tabela dos imóveis, por ficheiro, são exatamente as de hoje (lista fechada, 39 em 16)", () => {
+  const hoje = gravacoesNosImoveis();
+  assert.deepEqual(hoje, [
+    "src/app/api/documentos/matricula/caso/route.ts: 1",
+    "src/lib/anuncio/chacara-servidor.ts: 1",
+    "src/lib/atendimento/servidor.ts: 1",
+    "src/lib/conforto/servidor.ts: 1",
+    "src/lib/data/actions.ts: 20",
+    "src/lib/data/carteira-teste-actions.ts: 3",
+    "src/lib/data/excluir-rascunho-servidor.ts: 1",
+    "src/lib/data/foto-repetida-admin-actions.ts: 1",
+    "src/lib/data/imoveis-admin-actions.ts: 1",
+    "src/lib/data/proximidades-gravar.ts: 1",
+    "src/lib/data/rascunho-dono.ts: 1",
+    "src/lib/fotos/foto-repetida-servidor.ts: 1",
+    "src/lib/internet-medida-servidor.ts: 1",
+    "src/lib/prazos-59-servidor.ts: 1",
+    "src/lib/saida/acoes.ts: 2",
+    "src/lib/vistoria/laudo-servidor.ts: 2",
+  ]);
+  assert.equal(hoje.reduce((t, l) => t + Number(l.split(": ")[1]), 0), 39);
+});
+
+// E6f2 (quinta volta da Pista 3, ORDEM-DUET-2046): uma migração com um gatilho nos imóveis que liga a etiqueta por um
+// comando montado aos pedaços (EXECUTE com 'tag_' || 'home_office') não nomeia a coluna e passava o E6c/E6e — e estaria
+// vivo em produção. Cura: LISTA FECHADA dos gatilhos nos imóveis, lida por comando (CREATE [OR REPLACE] [CONSTRAINT]
+// TRIGGER nome … ON [public.]properties, em qualquer caixa, através das linhas, sem os comentários de linha): hoje 22
+// nas migrações e 17 nos aplicar-NNNN.sql. Um gatilho novo nos imóveis, diga o que disser, falha.
+/** Os gatilhos criados na tabela dos imóveis nos .sql de uma pasta, como "ficheiro: nome". */
+function gatilhosNosImoveis(pasta: string, nome: RegExp): string[] {
+  const cria = /create\s+(?:or\s+replace\s+)?(?:constraint\s+)?trigger\s+("?\w+"?)[^;]*?\bon\s+(?:"?public"?\s*\.\s*)?"?properties"?(?=[\s;])/gi;
+  const out: string[] = [];
+  for (const rel of (readdirSync(RAIZ + pasta) as string[]).filter((f) => nome.test(f)).sort()) {
+    const sql = readFileSync(`${RAIZ}${pasta}/${rel}`, "utf8").replace(/--[^\n]*/g, "");
+    for (const m of sql.matchAll(cria)) out.push(`${rel}: ${m[1].toLowerCase()}`);
+  }
+  return out;
+}
+
+test("E6f2: os gatilhos nos imóveis das migrações são exatamente os de hoje (lista fechada, 22, lidos por comando)", () => {
+  assert.deepEqual(gatilhosNosImoveis("supabase/migrations", /\.sql$/i), [
+    "0009_round11_listing_quality.sql: properties_min_photos",
+    "0056_p1_integridade_limites.sql: trg_properties_protege_campos",
+    "0057_p1_contratos_candidaturas_contato.sql: contato_imovel_titulo",
+    "0057_p1_contratos_candidaturas_contato.sql: contato_imovel_descricao",
+    "0066_coordenadas_aproximadas.sql: trg_properties_coordenada_publica",
+    "0091_autorizacao_operacao.sql: properties_exige_autorizacao",
+    "0120_portao_publicacao.sql: trg_properties_z_min_photos",
+    "0172_taxa_regra_completa.sql: properties_faixa_dono",
+    "0196_ranking_sinais.sql: properties_disponibilidade_agora",
+    "0202_local_de_trabalho.sql: trg_tempos_limpa_imovel",
+    "0203_aceite_ia_publicar.sql: trg_properties_exige_aceite_ia",
+    "0210_conforto_manutencao.sql: trg_properties_exige_conforto",
+    "0216_laudo_avaliacao.sql: trg_properties_exige_laudo",
+    "0223_pausa_anuncio.sql: trg_properties_pausa_coerente",
+    "0223_pausa_anuncio.sql: trg_properties_reativar_so_dono",
+    "0223_pausa_anuncio.sql: trg_properties_pausa_so_servidor",
+    "0234_tipo_documento_operacao.sql: properties_exige_autorizacao",
+    "0275_resumo_semanal.sql: properties_marcar_publicacao",
+    "0275_resumo_semanal.sql: properties_registrar_queda",
+    "0292_faixa_ativos_de_verdade.sql: properties_faixa_dono",
+    "0300_pausa_motivo_no_insert_e509.sql: trg_properties_pausa_coerente",
+    "0346_properties_updated_at_e614.sql: properties_updated_at",
+  ]);
+});
+
+test("E6f2: os gatilhos nos imóveis do caminho de produção (aplicar-NNNN.sql) são exatamente os de hoje (lista fechada, 17)", () => {
+  assert.deepEqual(gatilhosNosImoveis("supabase/producao", /^aplicar-.*\.sql$/i), [
+    "aplicar-0091.sql: properties_exige_autorizacao",
+    "aplicar-0120.sql: trg_properties_z_min_photos",
+    "aplicar-0172.sql: properties_faixa_dono",
+    "aplicar-0196.sql: properties_disponibilidade_agora",
+    "aplicar-0202.sql: trg_tempos_limpa_imovel",
+    "aplicar-0203.sql: trg_properties_exige_aceite_ia",
+    "aplicar-0210.sql: trg_properties_exige_conforto",
+    "aplicar-0216.sql: trg_properties_exige_laudo",
+    "aplicar-0223.sql: trg_properties_pausa_coerente",
+    "aplicar-0223.sql: trg_properties_reativar_so_dono",
+    "aplicar-0223.sql: trg_properties_pausa_so_servidor",
+    "aplicar-0234.sql: properties_exige_autorizacao",
+    "aplicar-0275.sql: properties_marcar_publicacao",
+    "aplicar-0275.sql: properties_registrar_queda",
+    "aplicar-0292.sql: properties_faixa_dono",
+    "aplicar-0300.sql: trg_properties_pausa_coerente",
+    "aplicar-0346.sql: properties_updated_at",
+  ]);
 });
 
 // ── 4. A internet: o número declarado resolve; a medição é prova opcional ───────────────────────────────────────────
