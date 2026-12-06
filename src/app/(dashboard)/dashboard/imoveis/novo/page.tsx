@@ -2184,7 +2184,7 @@ export default function NewPropertyPage() {
     />
   );
   // W-2 (E1323): o que falta para publicar nesta etapa (a mesma conta da revisão).
-  // E1328 (Passo 2, formato decidido): as fotos como "Mais N fotos (mínimo de 8)".
+  // E1328 (Passo 2, formato decidido): as fotos como "Mais N fotos (mínimo 8)".
   const faltaAqui = faltamNoPassoDoCadastro(pendencias, pos + 1);
   // O estado do salvamento, no rodapé: "Guardado há 2 s" (a contar), "Salvando…" ou a falha; nada no anúncio ainda vazio.
   const textoDoSalvamento =

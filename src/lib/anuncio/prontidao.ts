@@ -139,7 +139,7 @@ export interface ItemProntidao {
   etapa: number;
   /** Explicação curta quando falta (ex.: "em análise pela equipe"). */
   detalhe?: string;
-  /** Só nas fotos: quantas o anúncio tem (o Passo 2 do Cadastro v2 diz "Mais N fotos (mínimo de 8)"). */
+  /** Só nas fotos: quantas o anúncio tem (o Passo 2 do Cadastro v2 diz "Mais N fotos (mínimo 8)"). */
   quantas?: number;
 }
 

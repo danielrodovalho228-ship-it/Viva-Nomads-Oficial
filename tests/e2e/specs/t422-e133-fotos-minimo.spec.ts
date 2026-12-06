@@ -35,8 +35,8 @@ test.describe("T422 — E133 + E602: mínimo de 8 fotos para publicar, não para
   test("1. com 3 fotos, a contagem diz o que falta para publicar e o Continuar avança (E602)", async ({ browser }) => {
     const page = await abrirPasso(browser, { email: dono.email, senha }, ids.com3!, "fotos");
     await expect(page.getByTestId("v2-fotos-contador")).toHaveText("3 de 8 mínimas", { timeout: 20_000 });
-    // MUDANÇA DECLARADA (E1328, etapa D — Passo 2, formato decidido): "Mais N fotos (mínimo de 8)".
-    await expect(page.getByTestId("v2-para-publicar-falta")).toContainText("Mais 5 fotos (mínimo de 8)");
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 2, formato decidido): "Mais N fotos (mínimo 8)".
+    await expect(page.getByTestId("v2-para-publicar-falta")).toContainText("Mais 5 fotos (mínimo 8)");
     await expect(page.getByTestId("v2-topo-passo-2")).toHaveAttribute("data-estado", "atual");
     await expect(page.getByTestId("cadastro-continuar"), "E602: as fotos seguram o publicar, não a navegação").toBeEnabled();
     await continuarFicaEm(page, "endereco");
