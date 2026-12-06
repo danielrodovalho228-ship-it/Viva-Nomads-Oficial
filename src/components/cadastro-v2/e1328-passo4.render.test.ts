@@ -99,7 +99,7 @@ type Chamada = [string, string];
 function fiacao(extra: Record<string, unknown> = {}) {
   const chamadas: Chamada[] = [];
   const set = (nome: string) => (v: string) => chamadas.push([nome, v]);
-  const el = (EtapaDetalhes as (p: Record<string, unknown>) => { props: Record<string, any> })({
+  const el = (EtapaDetalhes as unknown as (p: Record<string, unknown>) => { props: Record<string, any> })({
     bedrooms: "", setBedrooms: set("quartos"), bathrooms: "", setBathrooms: set("banheiros"), areaM2: "", setAreaM2: set("area"),
     maxGuests: "", setMaxGuests: set("pessoas"), parkingSpots: "", setParkingSpots: set("vagas"),
     sugerido: () => false, tirarSugestao: (c: string) => chamadas.push(["tirar", c]), erros: {}, ...extra,
