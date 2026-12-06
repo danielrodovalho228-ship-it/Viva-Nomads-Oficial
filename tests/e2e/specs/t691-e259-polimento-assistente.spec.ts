@@ -74,7 +74,7 @@ test.describe("T691 — E259: polimento dos Passos 1, 4, 5 e 10", () => {
       // "Declarações" da Revisão (v2-revisao-declaracoes, sempre à vista), com as duas caixas; sem seção em acordeão.
       const linha = p10.getByTestId("v2-revisao-declaracoes");
       await expect(linha).toBeVisible({ timeout: 30_000 });
-      await expect(linha.locator("legend")).toHaveText("Declarações");
+      await expect(linha.locator(":scope > legend")).toHaveText("Declarações");
       await expect(linha.getByTestId("v2-declaracao-iptu")).toBeVisible();
       await expect(linha.getByTestId("v2-declaracao-habitavel")).toBeVisible();
       await expect(p10.getByTestId("v2-revisao-passo-1")).toHaveCount(0);

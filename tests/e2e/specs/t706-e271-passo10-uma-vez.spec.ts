@@ -62,7 +62,7 @@ test.describe("T706 — E271: Passo 10 sem pendência repetida; alt neutro no Pa
         await expect(passo10.locator("li").filter({ hasText: nome })).toHaveCount(1);
       }
       // Os blocos resolvem sem repetir a pendência: as declarações com as caixas; o documento com o envio.
-      await expect(decl.locator("legend")).toHaveText("Declarações");
+      await expect(decl.locator(":scope > legend")).toHaveText("Declarações");
       await expect(decl).not.toContainText("Declarações do imóvel");
       await expect(decl.getByTestId("v2-declaracao-iptu")).toBeVisible();
       await expect(doc.getByTestId("documento-vinculo")).toBeVisible();
