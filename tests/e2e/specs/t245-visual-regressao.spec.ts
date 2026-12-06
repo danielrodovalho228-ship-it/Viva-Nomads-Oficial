@@ -144,6 +144,54 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", { tag: ["@proc
         await print(page, `08-imovel-${largura}`);
       });
 
+      // ORDEM-DUET-2009 §5 (fugitivos Y1b, Y3b, Y4, Y5 do 4404/H14): a 08 fotografa só o topo, e o bloco "Fora do total
+      // mensal" (pagamentos únicos, pet, caução) fica abaixo da dobra — a trava de tela não o cobria. A 08b vai ao bloco:
+      // lê o estilo CALCULADO (pega o que vem de CSS, estilo em linha ou herança, não só a classe escrita) do bloco, dos
+      // antepassados até ao cartão do preço (exclusive) e dos filhos, e fotografa o bloco.
+      test("08b página do imóvel — bloco 'Fora do total mensal' (abaixo da dobra)", async ({ page }) => {
+        await page.goto("/imoveis/ube-001", { waitUntil: "networkidle" });
+        const bloco = page.getByTestId("taxas-itemizadas");
+        await expect(bloco).toHaveCount(1);
+        await bloco.scrollIntoViewIfNeeded();
+        await expect(bloco).toBeVisible();
+        const achados = await bloco.evaluate((ul) => {
+          const cartao = ul.closest("#cartao-preco");
+          const out: string[] = [];
+          if (!cartao) return ["o bloco não está dentro do cartão do preço (#cartao-preco)"];
+          const nome = (el: Element) => `${el.tagName.toLowerCase()}${el.getAttribute("data-testid") ? `[${el.getAttribute("data-testid")}]` : ""}${el.getAttribute("data-taxa") ? `[taxa=${el.getAttribute("data-taxa")}]` : ""}`;
+          const caixa = (el: Element, onde: string) => {
+            const s = getComputedStyle(el);
+            const px = (v: string) => parseFloat(v) || 0;
+            if (s.backgroundColor !== "rgba(0, 0, 0, 0)" && s.backgroundColor !== "transparent") out.push(`${onde} ${nome(el)}: fundo ${s.backgroundColor}`);
+            if (s.backgroundImage !== "none") out.push(`${onde} ${nome(el)}: imagem de fundo`);
+            for (const c of ["borderTopLeftRadius", "borderTopRightRadius", "borderBottomLeftRadius", "borderBottomRightRadius"] as const)
+              if (px(s[c]) > 0) { out.push(`${onde} ${nome(el)}: raio ${s[c]}`); break; }
+            const lados = [s.borderTopWidth, s.borderRightWidth, s.borderBottomWidth, s.borderLeftWidth].map(px);
+            if (lados[1] > 0 || lados[2] > 0 || lados[3] > 0) out.push(`${onde} ${nome(el)}: borda além do traço de cima (${lados.join("/")})`);
+            if (s.boxShadow !== "none") out.push(`${onde} ${nome(el)}: sombra/anel ${s.boxShadow}`);
+            if (s.outlineStyle !== "none" && px(s.outlineWidth) > 0) out.push(`${onde} ${nome(el)}: contorno`);
+            if (s.textTransform !== "none") out.push(`${onde} ${nome(el)}: text-transform ${s.textTransform}`);
+            if (s.fontVariantCaps !== "normal") out.push(`${onde} ${nome(el)}: versaletes ${s.fontVariantCaps}`);
+            if (s.letterSpacing !== "normal" && px(s.letterSpacing) > 0) out.push(`${onde} ${nome(el)}: espaçamento de letras ${s.letterSpacing}`);
+          };
+          caixa(ul, "bloco");
+          for (const el of ul.querySelectorAll("*")) caixa(el, "dentro");
+          for (let a = ul.parentElement; a && a !== cartao; a = a.parentElement) caixa(a, "à volta");
+          // Caixa alta herdada do cartão também conta (o texto sai em maiúsculas).
+          const sc = getComputedStyle(cartao);
+          if (sc.textTransform !== "none") out.push(`cartão: text-transform ${sc.textTransform}`);
+          if (sc.fontVariantCaps !== "normal") out.push(`cartão: versaletes ${sc.fontVariantCaps}`);
+          // O traço de cima da secção (como o "Total por mês").
+          const s = getComputedStyle(ul);
+          if (!(parseFloat(s.borderTopWidth) > 0)) out.push("bloco: sem o traço de cima");
+          return out;
+        });
+        expect(achados, "caixa ou caixa alta no bloco 'Fora do total mensal' (estilo calculado)").toEqual([]);
+        // O título é lido como se vê (innerText aplica o text-transform): igual, sem maiúsculas.
+        expect(await bloco.locator("li").first().innerText()).toBe("Fora do total mensal");
+        await print(page, `08b-imovel-fora-do-total-${largura}`, bloco);
+      });
+
       test("09 imóveis parecidos", async ({ page }) => {
         await page.goto("/imoveis/ube-001", { waitUntil: "networkidle" });
         const bloco = page.getByTestId("imoveis-parecidos");
