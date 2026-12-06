@@ -212,6 +212,7 @@ export const MATRIZ_NOTIFICACOES = {
   // E1287: o código de acesso saiu com o comprimento errado (o envio pela Viva parou) — só push e central.
   alerta_codigo_comprimento: { categoria: "outros", papeis: ["admin"], canais: ["push", "central"] },
   alerta_ocupacao_busca: { categoria: "outros", papeis: ["admin"], canais: ["push", "central"] },
+  alerta_vitrine_teste: { categoria: "outros", papeis: ["admin"], canais: ["push", "central"] },
   // ORDEM-2054/2055: a vigia da suíte sem a chave em produção, e a chave perto de expirar — só push e central.
   alerta_vigia_sem_chave: { categoria: "outros", papeis: ["admin"], canais: ["push", "central"] },
   alerta_vigia_validade: { categoria: "outros", papeis: ["admin"], canais: ["push", "central"] },
@@ -267,7 +268,7 @@ export const MATRIZ_NOTIFICACOES = {
 } as const satisfies Record<EventoNotificacao, LinhaMatriz>;
 
 /** Prompt 44 (item 3): alertas da equipe que vão por push (documento na fila, chamado P1/P2, cópia noturna, e-mail). */
-export const ALERTAS_OPERACIONAIS_COM_PUSH = ["documento_recebido", "chamado_equipe", "alerta_backup_falhou", "alerta_email_falhou", "alerta_codigo_comprimento", "alerta_ocupacao_busca", "alerta_vigia_sem_chave", "alerta_vigia_validade"] as const;
+export const ALERTAS_OPERACIONAIS_COM_PUSH = ["documento_recebido", "chamado_equipe", "alerta_backup_falhou", "alerta_email_falhou", "alerta_codigo_comprimento", "alerta_ocupacao_busca", "alerta_vitrine_teste", "alerta_vigia_sem_chave", "alerta_vigia_validade"] as const;
 
 /** Os canais deste evento para este papel ([] quando o papel não recebe o evento). */
 export function canaisDoEvento(evento: EventoNotificacao, papel: PapelNotificacao): CanalNotificacao[] {
