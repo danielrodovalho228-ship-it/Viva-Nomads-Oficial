@@ -179,7 +179,25 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", { tag: ["@proc
         // Fixos que passariam por cima do cartão conforme a rolagem (barra do imóvel no celular, botão da Viva) saem do print.
         await page.addStyleTag({ content: '[data-testid="barra-fixa-imovel"], [data-testid="fale-com-a-viva-raiz"] { display: none !important; }' });
         await pronta(page);
-        await expect(cartao).toHaveScreenshot(`09-imoveis-parecidos-${largura}.png`, { mask: mascaras(page) });
+        // ORDEM-DUET-2039: o topo do cartão herda a fração de pixel de tudo o que está acima dele na página do imóvel, e
+        // com topo fracionário o MESMO cartão saía com 372 ou 373 px e o texto rasterizado noutra fase de subpixel (depois
+        // do #4422, que só mexeu em blocos acima). Translação (transform) não basta: o texto continua na fase do layout.
+        // Cura: o bloco ganha no padding de cima só o que falta para o cartão cair no pixel inteiro DO LAYOUT; nada dentro
+        // do cartão muda (a forma comparada é a mesma). A posição final é conferida. Com o print determinístico (byte a byte
+        // igual com e sem o #4422), a tolerância é ZERO pixel: com o 1 % do config, 1 px de uma linha só passava.
+        const medida = await cartao.evaluate((el) => {
+          const topo = () => el.getBoundingClientRect().top + window.scrollY;
+          const antes = topo();
+          const falta = (1 - (antes % 1)) % 1;
+          const secao = el.closest<HTMLElement>('[data-testid="imoveis-parecidos"]');
+          if (secao) secao.style.paddingTop = `${falta}px`;
+          const r = el.getBoundingClientRect();
+          return { antes, falta, x: r.left + window.scrollX, y: r.top + window.scrollY, largura: r.width, altura: r.height };
+        });
+        test.info().annotations.push({ type: "cartao-09", description: JSON.stringify(medida) });
+        expect(Math.abs(medida.y - Math.round(medida.y)), `topo do cartão no pixel inteiro: ${JSON.stringify(medida)}`).toBeLessThan(0.002);
+        expect(Math.abs(medida.x - Math.round(medida.x)), `esquerda do cartão no pixel inteiro: ${JSON.stringify(medida)}`).toBeLessThan(0.002);
+        await expect(cartao).toHaveScreenshot(`09-imoveis-parecidos-${largura}.png`, { mask: mascaras(page), maxDiffPixels: 0 });
       });
 
       for (const [n, rota, nome] of [
