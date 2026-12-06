@@ -13,22 +13,28 @@ import type { SeloEstadia } from "@/lib/data/locacoes-selo";
 import { AvaliacaoForm } from "@/components/avaliacao-form";
 import { ancoraAvaliacao } from "@/lib/avaliacoes";
 import { useDemoMode, DemoBadge } from "@/lib/demo/demo-mode";
-import { DEMO_CONTRACTS } from "@/lib/demo/seed";
+import { useExemplos } from "@/lib/demo/usar-exemplos";
+import type { DemoContract } from "@/lib/demo/seed";
 import type { LocacaoView } from "@/lib/data/contratos-actions";
 import type { documentosDosContratos } from "@/lib/data/documentos-actions";
 import { AvisoDocumentosFalhou, ConfirmarPagamentos, DevolucaoCaucaoInquilino, ListaDocumentos } from "@/components/documentos/documentos-contrato";
 import { formatBRL } from "@/lib/utils";
+import { RespostaDosDescontos } from "@/components/caucao/descontos-morador";
+import { DisputaDaCaucao } from "@/components/caucao/disputa-caucao";
+import type { DevolucaoNosItensView } from "@/lib/caucao/devolucao-itens";
+import type { DisputaView } from "@/lib/caucao/disputa";
+import type { DescontosView } from "@/lib/caucao/resposta";
 import { estadoDoContratoUnico, tomDoSelo } from "@/lib/contrato-estado";
 import { estadoCaucao } from "@/lib/caucao-estado";
 
 /** Locações de DEMONSTRAÇÃO (a partir do seed) para o piloto/testes. */
-function buildDemoLocacoes(): LocacaoView[] {
+function buildDemoLocacoes(exemplos: readonly DemoContract[]): LocacaoView[] {
   // Demonstração: assinada e com o 1º pagamento confirmado, pelo mesmo estado das locações reais.
   const estado = estadoDoContratoUnico(
     { status: "ativo", assinado_proprietario_em: "2026-01-01", assinado_inquilino_em: "2026-01-01", pagamentos_bloco: [{ tipo: "aluguel", confirmado_pelo_inquilino: true }] },
     "inquilino",
   );
-  return DEMO_CONTRACTS.map((c, i) => ({
+  return exemplos.map((c, i) => ({
     id: `demo-loc-${i}`,
     propertyId: `demo-prop-${i}`,
     propertyTitle: c.imovel,
@@ -42,6 +48,7 @@ function buildDemoLocacoes(): LocacaoView[] {
     encerradoEm: null,
     minhaAvaliacao: null,
     pagamentos: [],
+    anuladosPendentes: [],
     caucao: estadoCaucao({ blocos: [{ caucao: c.valorMes, caucaoStatus: "comprovada" }], pagamentos: [] }),
   }));
 }
@@ -50,14 +57,24 @@ export function LocacoesClient({
   locacoes: real,
   extras = {},
   selos = {},
+  descontos = {},
+  disputas = {},
+  devolucoes = {},
 }: {
   locacoes: LocacaoView[];
   extras?: Awaited<ReturnType<typeof documentosDosContratos>>;
   /** Selo do anfitrião por contrato (foto/iniciais + primeiro nome); sem entrada → "Sua estadia". */
   selos?: Record<string, SeloEstadia>;
+  /** E1261 PR 2: os descontos do parecer de cada contrato, para a resposta item a item. */
+  descontos?: Record<string, DescontosView>;
+  /** E1261 PR 3: a disputa de cada contrato. */
+  disputas?: Record<string, DisputaView>;
+  devolucoes?: Record<string, DevolucaoNosItensView>;
 }) {
   const { on: demoOn } = useDemoMode();
-  const demoLocacoes = useMemo(() => buildDemoLocacoes(), []);
+  // E980: os exemplos chegam sob demanda (só com a demonstração ligada).
+  const exemplos = useExemplos(demoOn);
+  const demoLocacoes = useMemo(() => buildDemoLocacoes(exemplos?.DEMO_CONTRACTS ?? []), [exemplos]);
   // E680: a lista é da conta para quem o servidor a montou; com outra conta no navegador ela não aparece.
   const contaDoNavegador = useAuthStore((s) => contaConfirmada(s));
   const locacoes = demoOn ? demoLocacoes : soDaConta(real, contaDoNavegador);
@@ -128,12 +145,16 @@ export function LocacoesClient({
               {/* Confirmar pagamentos → recibo; documentos; devolução da caução. */}
               {!demoOn && (
                 <>
-                  <ConfirmarPagamentos pagamentos={l.pagamentos} />
+                  <ConfirmarPagamentos pagamentos={l.pagamentos} anulados={l.anuladosPendentes} />
                   {extras[l.id]?.falhou ? (
                     <AvisoDocumentosFalhou />
                   ) : (
                     <>
-                      <DevolucaoCaucaoInquilino acerto={extras[l.id]?.acerto ?? null} />
+                      {/* E1261 PR 2: a resposta aos descontos vem antes da devolução. */}
+                      {!demoOn && descontos[l.id] && <RespostaDosDescontos view={descontos[l.id]} />}
+                      {/* E1261 PR 3: a disputa — as propostas, o resultado, o fim e o dossiê. */}
+                      {!demoOn && disputas[l.id] && <DisputaDaCaucao view={disputas[l.id]} />}
+                      <DevolucaoCaucaoInquilino acerto={extras[l.id]?.acerto ?? null} itens={demoOn ? null : (devolucoes[l.id] ?? null)} />
                       <ListaDocumentos documentos={extras[l.id]?.documentos ?? []} recibos={extras[l.id]?.recibos ?? []} />
                     </>
                   )}

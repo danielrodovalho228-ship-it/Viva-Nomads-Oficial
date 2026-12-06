@@ -20,6 +20,9 @@ export const dynamic = "force-dynamic";
  * valor é calculado: a equipe conduz com as partes. "Concluir" encerra o contrato (acerto de saída) e grava o evento
  * contrato_encerrado (o Prompt 38 cancela os pedidos automáticos). Entra no topo "decisões" do 46 quando ele existir.
  */
+/** E1260: só o aberto e o em condução estão em aberto (o concluído, o sem efeito e o arquivado já se resolveram). */
+const ABERTOS = ["aberto", "em_conducao"];
+
 export default async function EncerramentosPage() {
   const admin = await adminDaPagina();
   if (!admin) notFound();
@@ -52,7 +55,7 @@ export default async function EncerramentosPage() {
   };
   const linhas = (data ?? []) as unknown as Linha[];
   const nomes = await nomesCurtos(admin, [...new Set(linhas.map((l) => l.pedido_por))]);
-  const abertos = linhas.filter((l) => l.status !== "concluido");
+  const abertos = linhas.filter((l) => ABERTOS.includes(l.status));
 
   return (
     <>
@@ -79,7 +82,7 @@ export default async function EncerramentosPage() {
                     Pedido por {nomes.get(l.pedido_por) ?? "—"} ({l.papel === "proprietario" ? "proprietário" : "morador"}) em {dataHoraBRT(l.criado_em)} · {ROTULO_STATUS_ENCERRAMENTO[l.status] ?? l.status}
                   </p>
                 </div>
-                {l.status !== "concluido" && (soLeitura ? <SoLeituraQa /> : <AcoesEncerramento pedidoId={l.id} status={l.status} />)}
+                {ABERTOS.includes(l.status) && (soLeitura ? <SoLeituraQa /> : <AcoesEncerramento pedidoId={l.id} status={l.status} />)}
               </div>
             </Panel>
           ))}

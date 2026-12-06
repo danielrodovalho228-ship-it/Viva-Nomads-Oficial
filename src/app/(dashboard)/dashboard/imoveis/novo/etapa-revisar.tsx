@@ -13,7 +13,7 @@ import { TERMO_IA_TEXTO, textoTermoJaAceito } from "@/lib/anuncio/termo-ia";
 import { fraseDescontoCard, type Negociacao } from "@/lib/anuncio/negociacao";
 import { conferenciaAssistente, etapaDoItemProntidao, faltamNaConferencia, type ContextoConferencia, type IdEtapaAssistente } from "@/lib/anuncio/assistente-dez-etapas";
 import { TEXTOS_REVISAO, linhaRevisao, tituloConferencia, tituloDaPrevia } from "@/lib/anuncio/assistente-telas";
-import { contaDaConferencia, precosDaPrevia } from "@/lib/anuncio/passo10-colunas";
+import { caucaoDaPrevia, contaDaConferencia, precosDaPrevia } from "@/lib/anuncio/passo10-colunas";
 import { useEstadoIdentidade } from "@/lib/identidade/use-estado-identidade";
 import { SOMBRA_CARTAO_CADASTRO } from "@/lib/conta/visual-mockup";
 import type { EstadoDocumentoTela } from "@/components/anuncio/documento-vinculo";
@@ -75,6 +75,8 @@ export function EtapaRevisar(p: {
 }) {
   const conf = conferenciaAssistente(p.prontidao, p.contextoConferencia);
   const precos = precosDaPrevia(p.previewProperty);
+  // E1050 + E1061: o dono vê a caução calculada antes de publicar — o número e o rótulo da página do imóvel.
+  const caucao = caucaoDaPrevia(p.previewProperty);
   // E139: sem valor mensal não há total — condomínio ou contas sozinhos não viram preço.
   const temValorMensal = (p.previewProperty.monthlyPrice ?? 0) > 0;
   const titulo = tituloDaPrevia(p.titulo);
@@ -131,6 +133,12 @@ export function EtapaRevisar(p: {
             </div>
           ))}
           {precos[2].conta && <p className="text-right text-xs text-muted" data-testid="previa-conta-estadia">{precos[2].conta}</p>}
+          {caucao != null && (
+            <div className="flex items-baseline justify-between gap-3" data-testid="previa-preco-caucao">
+              <dt className="text-muted">{caucao.rotulo}</dt>
+              <dd className="text-right font-semibold text-ink">{formatBRL(caucao.valor)}</dd>
+            </div>
+          )}
           {desconto && <p className="text-xs text-muted">{desconto}</p>}
         </dl>
       )}
@@ -300,7 +308,7 @@ export function EtapaRevisar(p: {
           data-testid="previa-recolhida"
         >
           Ver como fica o anúncio
-          <ChevronDown className={cn("h-5 w-5 shrink-0 transition-transform", previaAberta && "rotate-180")} aria-hidden />
+          <ChevronDown className={cn("h-5 w-5 shrink-0 motion-safe:transition-transform", previaAberta && "rotate-180")} aria-hidden />
         </button>
         <div className={cn("mt-3 lg:mt-0 lg:block", !previaAberta && "hidden")} data-testid="previa-conteudo">
           {cartao}

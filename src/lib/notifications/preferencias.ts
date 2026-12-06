@@ -10,9 +10,10 @@ export function notificacaoLigada(valor: boolean | null | undefined): boolean {
 /**
  * Prompt 51 F1: conta PAUSADA não recebe alertas nem lembretes (busca salva, resumos, automações, lembretes do funil).
  * Avisos de contrato, segurança e jurídicos continuam: esses caminhos não passam por aqui.
+ * E1161: só a pausa. O interruptor do e-mail (notif_email) decide-se num ponto só, dentro do notify().
  */
-export function recebeAvisoComum(p: { notif_email?: boolean | null; pausada_em?: string | null } | null | undefined): boolean {
-  return !!p && notificacaoLigada(p.notif_email) && !p.pausada_em;
+export function contaPausada(p: { pausada_em?: string | null } | null | undefined): boolean {
+  return !!p?.pausada_em;
 }
 
 /**

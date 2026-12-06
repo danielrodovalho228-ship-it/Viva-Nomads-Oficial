@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { abrirPasso } from "../fixtures/rascunho-cadastro";
 import { ANCORA_VIDEO_EDITOR } from "../../../src/lib/anuncio/prontidao";
 
 /**
@@ -82,8 +83,11 @@ test.describe("T321 — vídeo do anúncio alcançável pelo dono (65-B)", () =>
     await confirmarVideoDoImovel(p);
     await expect(secao(p).getByTestId("video-enviado")).toHaveText("Vídeo enviado (00:10)", { timeout: 60_000 });
     await expect.poll(() => caminhoNoBanco(ids.imovel), { timeout: 20_000 }).toMatch(/-10s\.mp4$/);
-    // A gravação do vídeo recarrega a página do editor: se a seção fechou, abre de novo antes de salvar.
-    if ((await secao(p).getAttribute("data-aberta")) !== "true") await secao(p).getByRole("button").first().click();
+    // E1022: a gravação do arquivo volta do servidor e o endereço perde o "#secao-video"; a seção que o dono abriu segue
+    // aberta (antes fechava sozinha, e o "Salvar seção" sumia debaixo do clique quando a resposta chegava tarde).
+    await expect(secao(p).getByRole("button").first(), "a gravação do arquivo terminou").toContainText("Salvo", { timeout: 20_000 });
+    await p.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {}); // a resposta da gravação assentou
+    await expect(secao(p), "E1022: a seção do vídeo segue aberta depois da gravação").toHaveAttribute("data-aberta", "true");
     await secao(p).getByRole("button", { name: "Salvar seção" }).click();
     // A gravação recarrega o editor: ou a mensagem aparece, ou a seção fecha já mostrando o vídeo no cabeçalho. A prova
     // de que ficou gravado é a do recarregar, logo abaixo.
@@ -192,15 +196,24 @@ test.describe("T321 — vídeo do anúncio alcançável pelo dono (65-B)", () =>
   });
 
   test("5. assistente: o bloco de vídeo vem antes da caixa da IA; 'Para melhorar' do rascunho leva a ele", async ({ browser }) => {
-    const p = await entrar(browser, dono.email, senha);
-    await p.setViewportSize({ width: 390, height: 844 });
-    await p.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
-    const link = p.getByTestId("melhorar-video");
-    // O link usa o ID do passo Fotos: 1 nos 10 passos (era 2 nos 6 passos).
-    await expect(link).toHaveAttribute("href", `/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=1#bloco-video`, { timeout: 20_000 });
+    // ASSERÇÃO ALTERADA (ORDEM-DUET-2038; E1331 no PR #4379): o cartão do rascunho em Meus imóveis diz quanto falta,
+    // nunca o quê — o "Para melhorar: Vídeo" saiu dele e mora no Passo 10 ("Para melhorar (opcional…)"). O mesmo caminho
+    // no sítio novo: do Passo 10, o toque leva ao bloco de vídeo do passo Fotos, antes da caixa da IA.
+    const lista = await entrar(browser, dono.email, senha);
+    await lista.setViewportSize({ width: 390, height: 844 });
+    await lista.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
+    const cartao = lista.getByTestId("meu-anuncio").filter({ hasText: `Rascunho vídeo t321 ${sufixo}` });
+    await expect(cartao.getByTestId("prontidao")).toBeVisible({ timeout: 20_000 });
+    await expect(cartao.getByTestId("melhorar-video"), "o cartão do rascunho não nomeia itens").toHaveCount(0);
+    await lista.context().close();
+
+    const p = await abrirPasso(browser, { email: dono.email, senha }, ids.rascunho!, "revisao", 390);
+    const link = p.getByTestId("prontidao-opcionais").getByTestId("melhorar-video");
+    await expect(link).toBeVisible({ timeout: 30_000 });
     await link.click();
     const bloco = p.getByTestId("bloco-video");
     await expect(bloco).toBeVisible({ timeout: 30_000 });
+    await expect(bloco).toBeInViewport({ timeout: 10_000 });
     await expect(bloco.getByTestId("video-input")).toBeAttached();
     await expect(bloco.getByTestId("video-link")).toBeVisible();
     const yBloco = (await bloco.boundingBox())!.y;

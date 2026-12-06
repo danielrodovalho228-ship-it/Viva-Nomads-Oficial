@@ -6,3 +6,11 @@ export function estadoDoChamado(c: { status: string; primeiraRespostaEm: string 
   return c.primeiraRespostaEm ? "respondido" : "aberto";
 }
 export const ROTULO_ESTADO_CHAMADO: Record<EstadoChamado, string> = { aberto: "Aberto", respondido: "Respondido", resolvido: "Resolvido" };
+/**
+ * E1267 (ORDEM-DUET 1609): o rótulo que QUEM ABRIU vê, na lista "Meus chamados" e no detalhe — uma só derivação. O estado
+ * (aberto · respondido · resolvido) e, quando a vez é da pessoa (aguardando_usuario), " · aguardando você". A decisão da
+ * Central (E1273, resolverChamadoPelaDecisao) deixa o chamado resolvido: "Resolvido" nas duas telas.
+ */
+export function rotuloDoChamado(c: { status: string; primeiraRespostaEm: string | null }): string {
+  return ROTULO_ESTADO_CHAMADO[estadoDoChamado(c)] + (c.status === "aguardando_usuario" ? " · aguardando você" : "");
+}

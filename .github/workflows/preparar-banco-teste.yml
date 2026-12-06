@@ -1,0 +1,37 @@
+# E1271 PR 1 — preparar o banco do ambiente de testes UMA vez, à mão (o projeto de testes vazio). Corre as migrações
+# do repositório em ordem (como o laboratório), o alinhamento com produção, e escreve o registo na forma de produção, a
+# partir da 0076. Recusa um banco que já tem registo, e um banco no host de produção. Depois disto, a esteira
+# (aplicar-migracoes.yml) aplica em testes, a cada merge, exatamente o que aplica em produção.
+name: Preparar o banco de testes (uma vez)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirmar:
+        description: 'Escreva PREPARAR para correr as migrações no projeto de testes vazio'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aplicar-migracoes-producao
+  cancel-in-progress: false
+
+jobs:
+  preparar:
+    if: github.repository == 'danielrodovalho228-ship-it/Viva-Nomads-Oficial' && inputs.confirmar == 'PREPARAR'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cliente do Postgres
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-client >/dev/null
+      - name: Preparar
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          TESTE_SUPABASE_DB_URL: ${{ secrets.TESTE_SUPABASE_DB_URL }}
+        run: bash scripts/teste/preparar-banco.sh

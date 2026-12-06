@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { linkMagicoParaContaExistente } from "@/lib/auth/cadastro-fechado";
 import { TOKEN_FORMATO, destinoLinkCelular } from "@/lib/niveis/prova-camera";
 import { hashDoToken } from "@/lib/niveis/prova-servidor";
 
@@ -39,7 +40,7 @@ export async function GET(request: Request) {
   if (!user) {
     const { data: pessoa } = await admin.auth.admin.getUserById(link.owner_id as string);
     const email = pessoa?.user?.email;
-    const { data: magic } = email ? await admin.auth.admin.generateLink({ type: "magiclink", email }) : { data: null };
+    const { data: magic } = email ? await linkMagicoParaContaExistente(admin, email) : { data: null };
     const hash = magic?.properties?.hashed_token;
     const { error } = hash ? await supabase.auth.verifyOtp({ token_hash: hash, type: "magiclink" }) : { error: true };
     if (error) return para(request, "/prova/celular/aviso?m=invalido");

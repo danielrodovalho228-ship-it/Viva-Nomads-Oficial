@@ -1,0 +1,56 @@
+# E1271 PR 3 (peça 2) — a agenda das rotinas no ambiente de testes (ESPEC-E1271 v2, P3.5, D6). Chama as 16 rotinas do
+# vercel.json no site de testes (https://teste.vivanomads.com.br) com TESTE_CRON_SECRET, em minutos fora dos picos
+# (scripts/teste/rotinas.mjs tem a agenda; a paridade com o vercel.json é testada). À mão: a rotina e um agora (ISO);
+# as seis rotinas sem ?agora= recusam o agora, nomeando-as. Com a proteção por senha do ambiente, TESTE_VERCEL_BYPASS.
+name: Rotinas do ambiente de testes
+
+on:
+  schedule:
+    - cron: "7 11 * * *"
+    - cron: "11 10 * * *"
+    - cron: "13 22 * * *"
+    - cron: "17 12 * * *"
+    - cron: "19 13 * * *"
+    - cron: "23 14 * * *"
+    - cron: "26 15 * * *"
+    - cron: "31 16 * * *"
+    - cron: "37 17 * * *"
+    - cron: "41 18 * * *"
+    - cron: "43 15 * * *"
+    - cron: "47 14 * * *"
+    - cron: "9 * * * *"
+    - cron: "21 * * * *"
+    - cron: "36 * * * *"
+    - cron: "49 * * * *"
+  workflow_dispatch:
+    inputs:
+      rotina:
+        description: "A rotina (o nome em /api/cron/<rotina>)"
+        required: true
+        type: string
+      agora:
+        description: "Data simulada (ISO), só nas rotinas que lêem ?agora="
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  rotinas:
+    if: github.repository == 'danielrodovalho228-ship-it/Viva-Nomads-Oficial'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.1"
+      - name: Chamar as rotinas no site de testes
+        env:
+          TESTE_CRON_SECRET: ${{ secrets.TESTE_CRON_SECRET }}
+          TESTE_VERCEL_BYPASS: ${{ secrets.TESTE_VERCEL_BYPASS }}
+          AGENDA: ${{ github.event.schedule }}
+          ROTINA: ${{ inputs.rotina }}
+          AGORA: ${{ inputs.agora }}
+        run: node scripts/teste/rotinas.mjs

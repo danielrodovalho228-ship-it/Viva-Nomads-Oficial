@@ -14,6 +14,7 @@ import { videoDoAnuncio } from "../video-anuncio.ts";
 import type { Proximity } from "../types";
 import type { FatosAnuncio } from "./prontidao.ts";
 import { lerConfirmados, naoConfirmados } from "./confirmados.ts";
+import { respostasDoRascunho } from "./nada-nasce-decidido.ts";
 
 const tem = (d: Record<string, unknown>, ...k: string[]) => k.some((x) => x in d);
 const txt = (v: unknown) => (typeof v === "string" ? v : v == null ? "" : String(v));
@@ -43,6 +44,14 @@ export function fatosDoRascunho(draftData: unknown, f: FatosAnuncio, opcoes: { p
     // E614: preço sugerido, garantia e período padrão só contam no % depois de o dono confirmar.
     const conf = lerConfirmados(d.confirmados);
     if (conf) out.naoConfirmados = naoConfirmados(conf);
+    // E1322 (regra 3 da ORDEM-DUET-1865): no rascunho nunca publicado, valor por defeito ou sugestão sem confirmação
+    // conta como não respondido — o preço e o consumo "sugeridos", a posse "own" nunca perguntada, a data por declarar.
+    // Chave ausente = rascunho antigo sem ela: fica o que veio do banco (E556). O autosave grava as quatro chaves.
+    const r = respostasDoRascunho(d);
+    if ("monthlyPrice" in d && !r.precoRespondido) out.preco = 0;
+    if ("availableFrom" in d) out.disponibilidadeOk = r.disponibilidadeOk;
+    if ("ownershipType" in d) out.operacaoRespondida = r.operacaoRespondida;
+    if (tem(d, "utilitiesMode", "utilitiesEstimate")) out.consumoOk = r.consumoOk;
   }
   return out;
 }

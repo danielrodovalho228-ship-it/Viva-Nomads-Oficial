@@ -76,10 +76,12 @@ test.describe("T203 — Entrar com código por e-mail: de ponta a ponta", () => 
     await pedirCodigo(page);
     const reenviar = page.getByRole("button", { name: /Reenviar código/ });
     await expect(reenviar).toBeDisabled();
-    await expect(reenviar).toContainText("Reenviar código em");
+    // E1309: a espera aparece por baixo do botão, na frase do coordenador.
+    await expect(page.getByTestId("reenvio-espera")).toContainText("Você pode pedir outro código em");
     await page.clock.fastForward(61_000);
     await expect(reenviar).toBeEnabled({ timeout: 10_000 });
     await expect(reenviar).toHaveText("Reenviar código");
+    await expect(page.getByTestId("reenvio-espera")).toHaveCount(0);
   });
 
   test("código certo: entra e sai da tela de login", async ({ page }) => {

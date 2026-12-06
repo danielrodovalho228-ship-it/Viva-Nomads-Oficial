@@ -98,3 +98,35 @@ export function validarMotivoEstadia(bruto: string): Validado<string | null> {
   if (!v) return { ok: true, valor: null };
   return isMotivo(v) ? { ok: true, valor: v } : { ok: false, erro: "Escolha um motivo da lista." };
 }
+
+/**
+ * E1162: o que `salvarMeusDados` grava. Cada tela grava só o que mostra: um campo AUSENTE (`undefined`) quer dizer
+ * "não mexer" e não entra no resultado (o Perfil não mostra o telefone, por isso não o envia nem o repõe). Vazio
+ * enviado grava null (a tela Dados apagou o telefone).
+ */
+export function camposDosMeusDados(input: {
+  fullName: string;
+  phone?: string;
+  linkedin?: string;
+  motivoEstadia?: string;
+}): Validado<{ full_name: string; phone?: string | null; linkedin_url?: string | null; motivo_estadia?: string | null }> {
+  const nome = validarNome(input.fullName);
+  if (!nome.ok) return nome;
+  const valor: { full_name: string; phone?: string | null; linkedin_url?: string | null; motivo_estadia?: string | null } = { full_name: nome.valor };
+  if (input.phone !== undefined) {
+    const tel = normalizarTelefone(input.phone);
+    if (!tel.ok) return tel;
+    valor.phone = tel.valor;
+  }
+  if (input.linkedin !== undefined) {
+    const li = validarLinkedin(input.linkedin);
+    if (!li.ok) return li;
+    valor.linkedin_url = li.valor;
+  }
+  if (input.motivoEstadia !== undefined) {
+    const mo = validarMotivoEstadia(input.motivoEstadia);
+    if (!mo.ok) return mo;
+    valor.motivo_estadia = mo.valor;
+  }
+  return { ok: true, valor };
+}

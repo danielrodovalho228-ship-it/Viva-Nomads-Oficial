@@ -45,6 +45,7 @@ import { saveQualification, enviarDocumentoParaConferencia, getMyDocumentStatus,
 import { TEXTO_NOVO_EM_ANALISE, TEXTO_NOVO_RECUSADO } from "@/lib/documento/vigente";
 import { cn, numBR } from "@/lib/utils";
 import { rotaVoltarAoAnuncio } from "@/lib/qualificar-link";
+import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 
 const initialEligibility: EligibilityState = {
   furnished: false,
@@ -612,10 +613,10 @@ export default function QualificationChecklistPage({
           <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-sage-100">
             <div
               className={cn(
-                "h-full rounded-full transition-all duration-300",
+                "h-full w-full origin-left rounded-full motion-safe:transition-[transform,background-color] motion-safe:duration-300",
                 eligible ? "bg-forest" : "bg-champagne"
               )}
-              style={{ width: `${(reqDone / reqTotal) * 100}%` }}
+              style={escalaDaBarra((reqDone / reqTotal) * 100)}
             />
           </div>
         </div>
@@ -675,8 +676,8 @@ export default function QualificationChecklistPage({
           </div>
           <div className="mt-3 h-3 overflow-hidden rounded-full bg-sage-100">
             <div
-              className="h-full rounded-full bg-champagne transition-all duration-300"
-              style={{ width: `${score}%` }}
+              className="h-full w-full origin-left rounded-full bg-champagne motion-safe:transition-transform duration-300"
+              style={escalaDaBarra(score)}
             />
           </div>
           <p className="mt-3 text-sm text-muted">

@@ -31,7 +31,11 @@ export const JANELA_CONTA_NOVA_S = 30 * 60;
  */
 export const MSG_RECUPERACAO_ENVIADA = `Enviamos um link de recuperação para seu e-mail. Ele vale por ${TEXTO_VALIDADE_CODIGO} e só funciona uma vez: abra-o para definir uma nova senha.`;
 
-export const MSG_CODIGO_VENCIDO = "Código vencido: enviamos um novo para o seu e-mail.";
+/** E917 (opção A): só contas de teste — o código de recuperação (mesma validade, uso único) e onde digitá-lo. */
+export const MSG_RECUPERACAO_CODIGO_ENVIADO = `Enviamos um código de recuperação para seu e-mail. Ele vale por ${TEXTO_VALIDADE_CODIGO} e só funciona uma vez: digite-o em /auth/reset/codigo para definir uma nova senha.`;
+
+/** Código recusado pelo servidor (errado, vencido ou trocado: o Supabase responde igual). */
+export const MSG_CODIGO_INCORRETO = `Código incorreto ou vencido. Confira os ${TAMANHO_CODIGO} dígitos ou peça um novo código.`;
 export const MSG_MUITOS_ENVIOS = "Muitos pedidos de código. Aguarde um pouco e tente de novo.";
 
 /** Só dígitos, no máximo 6 (aceita colar "123 456" ou "123-456"). */
@@ -95,6 +99,6 @@ export function mensagemEnvioCodigo(erro: string): string | null {
 export function mensagemVerificarCodigo(erro: string): string {
   const m = erro.toLowerCase();
   if (m.includes("rate limit") || m.includes("too many")) return "Muitas tentativas. Aguarde um minuto e tente de novo.";
-  if (m.includes("expired") || m.includes("invalid")) return "Código incorreto ou vencido. Confira os 6 dígitos ou peça um novo código.";
+  if (m.includes("expired") || m.includes("invalid")) return MSG_CODIGO_INCORRETO;
   return "Não foi possível entrar com o código agora. Tente novamente em instantes.";
 }

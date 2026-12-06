@@ -29,10 +29,12 @@ test("caminhoInterno: só caminho interno", () => {
   }
 });
 
-test("montarMensagens: som, canal avisos e url interna", () => {
+// ASSERÇÃO ALTERADA (E1353, ORDEM-DUET-2021): antes, todo push ia ao canal "avisos". Agora o canal vem da categoria do
+// evento (e1353-canal-do-push.test.ts); sem canal dado, "outros-avisos" — nunca "avisos".
+test("montarMensagens: som, canal (sem canal → outros-avisos) e url interna", () => {
   const [m] = montarMensagens(["ExponentPushToken[a]"], { title: "T", body: "B", url: "//evil.com" });
   assert.equal(m.sound, "default");
-  assert.equal(m.channelId, "avisos");
+  assert.equal(m.channelId, "outros-avisos");
   assert.equal(m.data.url, "/dashboard");
 });
 

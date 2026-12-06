@@ -292,12 +292,12 @@ async function temAprovadoVigente(admin: NonNullable<ReturnType<typeof createAdm
 /** Avisa a equipe de que há documento na fila (sem nenhum dado do documento). */
 async function avisarAdmins() {
   try {
-    const admins = await adminsPorAviso<{ email: string | null; full_name: string | null; notif_email: boolean | null }>(
+    const admins = await adminsPorAviso<{ email: string | null; full_name: string | null }>(
       "operacional",
-      "email, full_name, notif_email",
+      "email, full_name",
     );
     for (const a of admins) {
-      if (a.email && a.notif_email !== false) {
+      if (a.email) {
         await notify({ event: "documento_recebido", email: a.email, name: a.full_name ?? undefined, pushUrl: "/admin/documentos" });
       }
     }

@@ -287,14 +287,17 @@ function MetricasPedidosPainel({ m, r }: { m: MetricasPedidos | null; r: Respost
           { rotulo: "Tempo até a 1ª resposta (mediana)", valor: horas, href: "#lista" },
           { rotulo: "Pedidos respondidos", valor: r.comResposta, href: "#lista" },
           { rotulo: "Com compatível ao publicar", valor: r.compativel.match(/\d+%$/)?.[0] ?? "—", nota: r.compativel, href: "#lista" },
-          { rotulo: "Avisos enviados (30 dias)", valor: m ? m.avisos_email + m.avisos_resumo : "—", href: "#lista" },
+          { rotulo: "Avisos enviados (30 dias)", valor: m ? m.avisos_enviados : "—", href: "#lista" },
+          { rotulo: "Avisos na fila (30 dias)", valor: m ? m.avisos_na_fila : "—", href: "#lista" },
+          { rotulo: "Avisos só no app (e-mail desligado pela pessoa)", valor: m ? m.avisos_cortados : "—", href: "#lista" },
         ]}
       />
       <ul className="mt-2 space-y-1 text-xs text-muted" data-testid="formulas-pedidos">
         <li>Pedidos com resposta = pedidos do período que receberam pelo menos 1 contato ou proposta ÷ pedidos do período. A mesma conta da visão geral.</li>
         <li>Tempo até a 1ª resposta = mediana do tempo entre a publicação e o 1º contato ou proposta.</li>
         <li>Com compatível ao publicar = pedidos dos últimos 30 dias com pelo menos 1 imóvel compatível no momento da publicação (compativeis_ao_publicar &gt; 0) ÷ pedidos dos últimos 30 dias.</li>
-        <li>Avisos enviados = avisos aos donos de imóveis compatíveis (e-mail no resumo diário), últimos 30 dias.</li>
+        <li>Avisos enviados = avisos aos donos de imóveis compatíveis cujo e-mail saiu, últimos 30 dias.</li>
+        <li>Avisos na fila = avisos que ainda esperam o envio agrupado do e-mail; avisos só no app = o dono desligou os avisos por e-mail (o aviso chegou só ao sino do app).</li>
       </ul>
     </div>
   );

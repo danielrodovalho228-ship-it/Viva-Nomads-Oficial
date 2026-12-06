@@ -1,6 +1,7 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { ROTULO_ETAPA } from "../../../src/lib/contrato-etapas";
+import { abrirPortaoDaIdentidade } from "../fixtures/fechamento-identidade";
 
 /*
   T205 — Prompt 24 (QA do Muse, 18/10): "Gerar contrato" virou beco sem saída na conta de teste.
@@ -36,7 +37,7 @@ async function abrir(page: Page, rota: string) {
 async function ateContrato(page: Page) {
   await abrir(page, `/dashboard/fechamento?c=${ids.lead}`);
   await expect(page.getByRole("heading", { name: "Candidatura e verificação" })).toBeVisible({ timeout: 20_000 });
-  await page.getByRole("button", { name: /verificar identidade/i }).click();
+  await abrirPortaoDaIdentidade(page);
   const continuar = page.getByRole("button", { name: /continuar/i });
   await expect(continuar).toBeEnabled({ timeout: 20_000 });
   await continuar.click();
@@ -212,9 +213,12 @@ test.describe("T205 — fechamento: 'Gerar contrato' sem beco, dos dois lados at
   test("4. as duas assinaturas pela tela (código na caixa de teste) → assinado dos dois lados; e-mail para os dois", async ({ browser }) => {
     test.setTimeout(240_000);
     // O proprietário só assina com as instruções de entrada preenchidas (Check-in garantido, conferido no servidor).
+    // E1292: a hora de entrada 23:59, nunca 14:00 — com a entrada no dia de hoje, as 14:00 passam às 14h de Brasília e a
+    // regra do E1283 (não se assina depois da âncora de entrada) escondia o formulário das 14h às 21h. Às 23:59 a âncora
+    // fica sempre à frente durante o teste (a assinatura antes da âncora é o que este passo prova).
     const { error: eCheckin } = await adm()
       .from("contratos_checkin")
-      .insert({ contrato_id: ids.contrato, horario: "14:00", instrucoes: "Chave na portaria, apto 12.", plantao: "34999990000" });
+      .insert({ contrato_id: ids.contrato, horario: "23:59", instrucoes: "Chave na portaria, apto 12.", plantao: "34999990000" });
     expect(eCheckin).toBeNull();
 
     const pi = await assinarPelaTela(browser, { email: inq.email, id: ids.inq! }, `/dashboard/locacoes/${ids.contrato}`, 390);

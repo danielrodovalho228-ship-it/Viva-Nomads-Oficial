@@ -8,7 +8,8 @@ const c = readFileSync("src/app/(dashboard)/dashboard/imoveis/imoveis-client.tsx
 
 test("a foto do cartão não estica com a altura do cartão (sm:self-start, com e sem foto)", () => {
   assert.match(c, /className="aspect-\[4\/3\] w-full shrink-0 sm:w-48 sm:self-start"/);
-  assert.match(c, /className="aspect-\[4\/3\] w-full shrink-0 rounded-xl sm:w-48 sm:self-start"/);
+  // PR 2 (E1331): sem foto, a superfície neutra "Sem fotos ainda" — também com sm:self-start.
+  assert.match(c, /className="flex aspect-\[4\/3\] w-full shrink-0 items-center justify-center rounded-xl bg-surface-2 text-xs text-muted sm:w-48 sm:self-start"/);
 });
 
 test("o preço ocupa o espaço que sobra e quebra a linha; os botões não descem só num cartão", () => {

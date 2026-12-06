@@ -81,3 +81,30 @@ export function sugestaoDaRegiao(doBairro: readonly number[], daCidade: readonly
   if (c !== null) return { valor: c, base: "cidade", n: daCidade.length };
   return null;
 }
+
+/*
+  E1346 (ORDEM-DUET-1970): o Passo 8 distingue "poucos parecidos" do silêncio. A conta é a MESMA (sugestaoDaRegiao);
+  quando ela não dá número, a leitura diz quantos parecidos há na cidade ({ valor: null }), e o Passo 8 mostra a linha
+  honesta só com a chave (cidade + quartos) posta. Uma leitura que falhou é null — nunca "poucos".
+*/
+export type PrecoDaRegiao = { valor: number; base: "bairro" | "cidade"; n: number } | { valor: null; n: number };
+
+export function regiaoDosComparaveis(doBairro: readonly number[], daCidade: readonly number[]): PrecoDaRegiao {
+  return sugestaoDaRegiao(doBairro, daCidade) ?? { valor: null, n: daCidade.length };
+}
+
+/** A chave da região: cidade e número de quartos postos (0 quartos — studio — é uma chave). */
+export function chaveDaRegiao(cidade: string, quartos: string): boolean {
+  const q = quartos.trim();
+  return cidade.trim() !== "" && q !== "" && Number.isFinite(Number(q));
+}
+
+export type EstadoSugestaoPreco = { tipo: "numero"; valor: number } | { tipo: "poucos" } | { tipo: "nada" };
+
+/** Fonte única do Passo 8: a sugestão de um rascunho antigo primeiro (E1322), depois a da região, depois a linha honesta. */
+export function estadoSugestaoPreco(e: { antiga: number | null; regiao: PrecoDaRegiao | null; chavePosta: boolean }): EstadoSugestaoPreco {
+  if (e.antiga != null && e.antiga > 0) return { tipo: "numero", valor: e.antiga };
+  if (e.regiao && e.regiao.valor != null && e.regiao.valor > 0) return { tipo: "numero", valor: e.regiao.valor };
+  if (e.chavePosta && e.regiao && e.regiao.valor === null) return { tipo: "poucos" };
+  return { tipo: "nada" };
+}

@@ -30,7 +30,7 @@ import { buttonClasses } from "@/components/ui/button";
 // "/buscar" (E95, confirmado pelo Gerente na ORDEM-DUET-030 depois da main vermelha de c950ec8): no computador o botão
 // cobre a área dos filtros ("Mais filtros", t10/F3) e a varredura a 390 px prova cobertura (t274); a ajuda da busca fica
 // como link no fim da lista.
-export const ESCONDER = ["/buscar", "/ajuda/fale-com-a-viva", "/admin", "/auth", "/dashboard/conta/ajuda", "/dashboard/imoveis/novo", "/dashboard/fechamento", "/dashboard/conta/seguranca", "/dashboard/conta/privacidade", "/app/boas-vindas", "/dashboard/mensagens", "/dashboard/conta/perfil"];
+export const ESCONDER = ["/buscar", "/ajuda/fale-com-a-viva", "/admin", "/auth", "/dashboard/conta/ajuda", "/dashboard/imoveis/novo", "/dashboard/fechamento", "/dashboard/conta/seguranca", "/dashboard/conta/privacidade", "/app/boas-vindas", "/dashboard/mensagens", "/dashboard/conta/perfil", "/laboratorio/prototipos/cadastro"];
 const CHAVE = CHAVE_CONVERSA_CHAT;
 
 function carregar(): MsgChat[] {
@@ -281,7 +281,7 @@ function PainelChat({ onFechar, altura, semPromessa, entregarPessoa }: { onFecha
         ))}
         {enviando && (
           <p className="flex items-center gap-2 text-xs text-muted">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" /> A Viva está escrevendo…
+            <Loader2 className="h-3.5 w-3.5 motion-safe:animate-spin" /> A Viva está escrevendo…
           </p>
         )}
         <div ref={fim} />
@@ -318,9 +318,14 @@ function PainelChat({ onFechar, altura, semPromessa, entregarPessoa }: { onFecha
             </button>
           </form>
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            {/* E1014: antes de o JavaScript chegar, o toque não pode se perder — o formulário leva à rota única do chat
+                (?doChat=1), que abre o "Abrir chamado". Com a página pronta, o clique segue pelo evento, sem recarregar. */}
+            <form action="/ajuda/fale-com-a-viva" method="get" className="contents">
+            <input type="hidden" name="doChat" value="1" />
             <button
-              type="button"
-              onClick={() => {
+              type="submit"
+              onClick={(e) => {
+                e.preventDefault();
                 if (entregarPessoa) window.dispatchEvent(new CustomEvent(EVENTO_FALAR_COM_PESSOA, { detail: { conversa: msgs } }));
                 // E449: um formulário só. Na página Fale com a Viva, o da Central abre ali mesmo; fora dela, a rota única
                 // leva à página com a conversa (guardada no sessionStorage) anexada.
@@ -330,6 +335,7 @@ function PainelChat({ onFechar, altura, semPromessa, entregarPessoa }: { onFecha
             >
               <UserRound className="h-3.5 w-3.5" /> Falar com uma pessoa
             </button>
+            </form>
             <Link href="/ajuda" className="inline-flex min-h-11 items-center gap-1 text-muted hover:text-ink">
               <LifeBuoy className="h-3.5 w-3.5" /> Central de Ajuda
             </Link>

@@ -51,11 +51,11 @@ export async function adminDecidirVerificacao(form: FormData): Promise<Res> {
       valid_until: validadeDoLaudo(agora).toISOString(),
     });
   }
-  const { data: p } = await admin.from("profiles").select("email, full_name, notif_email").eq("id", r.user_id).maybeSingle();
-  const d = p as { email: string | null; full_name: string | null; notif_email: boolean | null } | null;
+  const { data: p } = await admin.from("profiles").select("email, full_name").eq("id", r.user_id).maybeSingle();
+  const d = p as { email: string | null; full_name: string | null } | null;
   await notify({
     event: "verificacao_parada",
-    email: d?.notif_email === false ? undefined : (d?.email ?? undefined),
+    email: d?.email ?? undefined,
     name: d?.full_name ?? undefined,
     userId: r.user_id as string,
     pushUrl: "/dashboard/verificacao",

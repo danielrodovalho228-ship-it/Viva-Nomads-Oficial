@@ -3,6 +3,8 @@
   A confirmação de identidade e o documento do imóvel (matrícula) são exigidos para PUBLICAR, mas só apareciam no passo 10.
   Este módulo diz, a quem começa o cadastro, o que vai ser pedido e em que pé está cada coisa.
 */
+import { comoEmBreve } from "../identidade/estado.ts";
+
 export type EstadoIdentidadeTrava = "carregando" | "indisponivel" | "ok" | "em_breve" | "pendente" | "sem_cpf";
 export type EstadoDocumentoTrava = "nenhum" | "revisao" | "corrija" | "aprovado" | string;
 export type EstadoTrava = "ok" | "falta" | "em_analise" | "carregando";
@@ -25,22 +27,18 @@ export function estadoIdentidadeParaTrava(situacao: { identidade: { estado: stri
   // E699 (d): sem resposta, "carregando" eterno parecia pendência; se a leitura falhou, diz isso. A resposta do servidor sempre vence.
   if (!situacao) return leituraFalhou ? "indisponivel" : "carregando";
   if (situacao.identidade.estado === "confirmada") return "ok";
-  if (situacao.identidade.estado === "em_breve") return "em_breve";
+  if (comoEmBreve(situacao.identidade.estado)) return "em_breve";
   return situacao.temCpf ? "pendente" : "sem_cpf";
 }
 
-export function travasDePublicacao(e: { identidade: EstadoIdentidadeTrava; documento: EstadoDocumentoTrava }): { itens: ItemTrava[]; mostrar: boolean } {
-  const identidade: EstadoTrava = e.identidade === "carregando" || e.identidade === "indisponivel" ? "carregando" : e.identidade === "ok" || e.identidade === "em_breve" ? "ok" : "falta";
+/**
+ * E1324 (PR 2, W-4): a identidade não é trava enquanto a Certta está desligada — o Passo 1 diz isso com a frase única
+ * (IDENTIDADE_OPCIONAL, componente IdentidadeOpcional). A única trava dita no Passo 1 é o documento do imóvel; o estado
+ * da identidade, se vier, já não vira item.
+ */
+export function travasDePublicacao(e: { identidade?: EstadoIdentidadeTrava; documento: EstadoDocumentoTrava }): { itens: ItemTrava[]; mostrar: boolean } {
   const documento: EstadoTrava = e.documento === "aprovado" ? "ok" : e.documento === "revisao" ? "em_analise" : "falta";
-  const itemIdentidade: ItemTrava = { chave: "identidade", rotulo: "Confirmação de identidade", estado: identidade };
-  if (e.identidade === "carregando") itemIdentidade.detalhe = "conferindo…";
-  if (e.identidade === "indisponivel") {
-    itemIdentidade.detalhe = "não deu para conferir agora";
-    itemIdentidade.href = HREF_SEGURANCA;
-  }
-  if (e.identidade === "pendente") itemIdentidade.href = HREF_VERIFICAR_IDENTIDADE;
-  if (e.identidade === "sem_cpf") itemIdentidade.href = HREF_CPF_NA_CONTA;
-  const itens: ItemTrava[] = [itemIdentidade, { chave: "documento", rotulo: "Documento do imóvel (matrícula)", estado: documento }];
+  const itens: ItemTrava[] = [{ chave: "documento", rotulo: "Documento do imóvel (matrícula)", estado: documento }];
   // Só aparece enquanto falta alguma coisa. Carregando não conta como falta (evita piscar o cartão).
   return { itens, mostrar: itens.some((i) => i.estado === "falta" || i.estado === "em_analise") };
 }

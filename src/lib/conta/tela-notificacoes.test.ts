@@ -11,7 +11,7 @@ const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url
 
 test("os três tipos e os três canais na ordem do desenho", () => {
   assert.deepEqual(TIPOS_AVISO.map((t) => t.titulo), ["Novas mensagens", "Lembretes da estadia", "Novidades e dicas da Viva", "Sugestões e novidades"]);
-  assert.deepEqual(CANAIS_AVISO.map((c) => c.titulo), ["E-mail", "Notificação no celular (push)", "WhatsApp"]);
+  assert.deepEqual(CANAIS_AVISO.map((c) => c.titulo), ["Avisos por e-mail", "Notificação no celular (push)", "WhatsApp"]);
 });
 
 test("vocabulário: sem check-in, check-out, reserva nem viagens", () => {

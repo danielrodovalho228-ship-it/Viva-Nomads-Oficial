@@ -20,6 +20,7 @@ import { SoLeituraQa } from "@/components/admin/so-leitura-qa";
 import { ehObservadorQa } from "@/lib/qa/observador";
 import { ROTULO_TIPO_CONTA } from "@/lib/planos/gestor";
 import { rotuloDoAdmin, tituloDoAdmin } from "@/config/menu-admin";
+import { instanteBRT } from "@/lib/datas-brasilia";
 
 export const metadata = { title: tituloDoAdmin("/admin/usuarios"), robots: { index: false, follow: false } };
 
@@ -90,8 +91,8 @@ export default async function AdminUsuariosPage({
     if (f.fundador && f.papel) q = q.eq("role", f.papel);
     if (!f.teste) q = q.or("is_teste.is.null,is_teste.eq.false");
     if (f.q) q = q.ilike("full_name", `%${f.q}%`);
-    if (f.desde) q = q.gte("created_at", `${f.desde}T00:00:00-03:00`);
-    if (f.ate) q = q.lt("created_at", new Date(new Date(`${f.ate}T00:00:00-03:00`).getTime() + 86_400_000).toISOString());
+    if (f.desde) q = q.gte("created_at", (instanteBRT(f.desde) ?? new Date(NaN)).toISOString());
+    if (f.ate) q = q.lt("created_at", new Date((instanteBRT(f.ate)?.getTime() ?? NaN) + 86_400_000).toISOString());
     const [{ data, error: erroLista }, confirmados, comAnuncio] = await Promise.all([q, emailsConfirmados(admin), f.comAnuncio ? donosComAnuncio(admin) : Promise.resolve(null)]);
     // Achado 36: falha de leitura cai no aviso do admin ("Tentar de novo"), não em "Nenhum usuário nesta lista".
     if (erroLista) throw new Error("Não foi possível ler os usuários.");
@@ -234,8 +235,11 @@ export default async function AdminUsuariosPage({
                     <th className="py-2 pr-4 font-semibold">Identidade</th>
                     <th className="py-2 pr-4 font-semibold">Telefone verificado</th>
                     <th className="py-2 pr-4 font-semibold">Cadastro</th>
-                    <th className="py-2 pr-4 font-semibold">Tipo da conta</th>
-                    <th className="py-2 font-semibold">Conta de teste</th>
+                    {/* E991: as duas ações da conta numa coluna só (uma embaixo da outra) — a tabela cabe no quadro em 1280. */}
+                    <th className="py-2 font-semibold">
+                      Tipo da conta
+                      <span className="block font-normal">Conta de teste</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
@@ -253,18 +257,21 @@ export default async function AdminUsuariosPage({
                       <td className="py-2 pr-4" data-testid="admin-identidade">{idText(u.id)}</td>
                       <td className="py-2 pr-4" data-testid="admin-telefone-verificado">{foneVerificado.get(u.id) ? "Sim" : "Não"}</td>
                       <td className="py-2 pr-4">{dataBRT(u.created_at)}</td>
-                      <td className="py-2 pr-4">
-                        {u.role === "admin" ? "—" : observador ? (
-                          <span data-testid="tipo-conta-leitura">{ROTULO_TIPO_CONTA[u.account_type === "gestor" ? "gestor" : "individual"]}</span>
-                        ) : (
-                          <TipoConta id={u.id} tipo={u.account_type === "gestor" ? "gestor" : "individual"} />
-                        )}
-                      </td>
                       <td className="py-2">
-                        {u.role === "admin" ? "—" : observador ? (
-                          <span data-testid="conta-teste-leitura">{u.is_teste ? "Sim" : "Não"}</span>
+                        {u.role === "admin" ? (
+                          "—"
+                        ) : observador ? (
+                          <span className="flex flex-col gap-1">
+                            <span data-testid="tipo-conta-leitura">{ROTULO_TIPO_CONTA[u.account_type === "gestor" ? "gestor" : "individual"]}</span>
+                            <span>
+                              <span className="text-muted">Teste:</span> <span data-testid="conta-teste-leitura">{u.is_teste ? "Sim" : "Não"}</span>
+                            </span>
+                          </span>
                         ) : (
-                          <BotaoContaTeste id={u.id} isTeste={!!u.is_teste} />
+                          <span className="flex flex-col items-start gap-2">
+                            <TipoConta id={u.id} tipo={u.account_type === "gestor" ? "gestor" : "individual"} compacto />
+                            <BotaoContaTeste id={u.id} isTeste={!!u.is_teste} />
+                          </span>
                         )}
                       </td>
                     </tr>

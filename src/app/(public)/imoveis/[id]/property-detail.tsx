@@ -10,7 +10,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   MapPin,
-  Star,
   Check,
   CheckCircle2,
   FileSignature,
@@ -40,7 +39,8 @@ import { IdealPara } from "@/components/property/ideal-para";
 import { PropertyTags, InvoiceBadge, InsuranceBadge } from "@/components/ui/badge";
 import { SelosAnuncio } from "@/components/property/selos-anuncio";
 import { selosDaFoto } from "@/lib/cartao-selos-foto";
-import { textoDaNota } from "@/lib/imovel/rotulo-avaliacoes";
+import { notaDoImovel } from "@/lib/imovel/nota-do-imovel";
+import { NotaDoImovelTopo } from "@/components/property/nota-do-imovel";
 import { ComparacaoAirbnbFicha } from "@/components/precos/comparacao-airbnb-ficha";
 import { SELO_NF_UI } from "@/lib/flags";
 import { ImoveisParecidos } from "@/components/property/imoveis-parecidos";
@@ -55,6 +55,7 @@ import { useMarcasStore } from "@/lib/marcas/store";
 import { CHAVE_ULTIMA_BUSCA, ultimaBuscaParaPedido } from "@/lib/marcas/regra";
 import { CHAVE_VOLTAR_BUSCA, ROTULO_VOLTAR_BUSCA, destinoVoltarBusca } from "@/lib/imovel/voltar-busca";
 import type { LeadKind } from "@/lib/leads";
+import { hojeEmBrasilia } from "@/lib/datas-brasilia";
 import { PriceCard } from "@/components/property/price-card";
 import { AvisoAntigolpe } from "@/components/seguranca/aviso-antigolpe";
 import { BarraFixaCelular } from "@/components/property/barra-fixa-celular";
@@ -77,6 +78,7 @@ import { SobreImovel } from "@/components/property/sobre-imovel";
 import { BomSaber } from "@/components/property/bom-saber";
 import { EstruturaInformada } from "@/components/property/estrutura-informada";
 import type { ChecklistEstrutura } from "@/lib/selos-estrutura";
+import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 import { PadraoMinimoImovel } from "@/components/conforto/padrao-minimo-imovel";
 import { NivelImovel } from "@/components/niveis/nivel-imovel";
 import { AvaliacaoFicha } from "@/components/niveis/avaliacao-ficha";
@@ -91,13 +93,14 @@ import { Reviews } from "@/components/property/reviews";
 import { CampoData } from "@/components/ui/campo-data";
 import { AvaliacoesExemplo } from "@/components/property/avaliacoes-exemplo";
 import { FaixaProprietario } from "@/components/property/faixa-proprietario";
-import { avaliacoesDoExemplo, proprietarioDoExemplo, resumoAvaliacoesExemplo, SELO_EXEMPLO } from "@/config/exemplo-proprietarios";
+import { avaliacoesDoExemplo, proprietarioDoExemplo, SELO_EXEMPLO } from "@/config/exemplo-proprietarios";
 import { isExemplo, EXEMPLO_SEM_CONTATO, EXEMPLO_AVISO_DEMO } from "@/lib/demo-listing";
 import { destinoContatoViva, parcelasDoResumo, resumoSolicitacao } from "@/lib/reserva-imovel";
 import { SELECAO_VAZIA, comEntrada, comEntradaDaBusca, entradaDaBusca, comPessoas, comSaida, linhaPeriodoNaMensagem, diasDaSelecao, mesesDoTotalDaPagina, type SelecaoEstadia } from "@/lib/imovel/selecao-estadia";
 import { registrarEvento } from "@/lib/eventos/registrar";
 import { NavSecoes } from "@/components/property/nav-secoes";
-import { secoesDoImovel, sinaisDeConfianca, type SinalConfianca } from "@/lib/imovel-pagina";
+import { dataDisponivelPublica, secoesDoImovel, sinaisDeConfianca, type SinalConfianca } from "@/lib/imovel-pagina";
+import { seloSeguroVisivel } from "@/lib/anuncio/nada-nasce-decidido";
 import { videoDoAnuncio } from "@/lib/video-anuncio";
 import { CLASSE_ICONE_LISTA, TRACO_ICONE_LISTA } from "@/lib/anuncio/comodidades-icones";
 import { linhaLocalizacao } from "@/lib/localizacao";
@@ -112,6 +115,7 @@ export function PropertyDetail({
   exibicao59 = null,
   estrutura = null,
   donoTeste = false,
+  haReal,
 }: {
   property: Property;
   similar: Property[];
@@ -122,6 +126,8 @@ export function PropertyDetail({
   exibicao59?: Exibicao59 | null;
   /** E225-A: a estrutura informada pelo proprietário (só de anúncio ativo; exemplo: null). */
   estrutura?: ChecklistEstrutura | null;
+  /** E1294: há imóvel real publicado (lido no servidor)? Sem nenhum, o exemplo não oferece "Ver imóveis reais". */
+  haReal: boolean;
 }) {
   // Anúncio de EXEMPLO: sem nota, avaliações, selos do dono, taxa de resposta,
   // "Aceita Seguro-Fiança" (em estruturação) nem dados do Google — nada disso
@@ -200,14 +206,9 @@ export function PropertyDetail({
   // Anúncio de exemplo (prompt 9): dados de demonstração, só em anúncio de exemplo e sempre marcados.
   const donoExemplo = exemplo ? proprietarioDoExemplo(property.id) : null;
   const avaliacoesExemplo = exemplo ? avaliacoesDoExemplo(property.id) : [];
-  const resumoExemplo = exemplo ? resumoAvaliacoesExemplo(property.id) : null;
+  // E1345: a nota do imóvel ao lado do título vem da fonte única (a mesma do comparar).
+  const nota = notaDoImovel(property);
   const temFaixa = !!donoExemplo || !!proprietario;
-  const mediaReal =
-    reviewsReais > 0
-      ? property.rating > 0
-        ? property.rating
-        : property.reviews!.reduce((s, r) => s + r.rating, 0) / reviewsReais
-      : 0;
 
   // Dúvida / visita / candidatura: registra o interesse e avisa o proprietário
   // (pela plataforma). Candidatura segue para o fluxo de fechamento.
@@ -463,9 +464,12 @@ export function PropertyDetail({
             Este anúncio é de exemplo, para você ver como a Viva funciona. Por isso aqui não dá para pedir para morar, enviar mensagem, agendar visita ou fazer visita por vídeo:
             nada seria enviado a ninguém. Nos anúncios reais, esses botões ficam neste lugar.
           </p>
-          <ButtonLink href="/buscar" variant="secondary" size="sm" className="mt-3" data-testid="exemplo-ver-reais">
-            Ver imóveis reais
-          </ButtonLink>
+          {/* E1294: sem imóvel real publicado, "Ver imóveis reais" levaria aos mesmos exemplos — a saída só existe com um real. */}
+          {haReal && (
+            <ButtonLink href="/buscar" variant="secondary" size="sm" className="mt-3" data-testid="exemplo-ver-reais">
+              Ver imóveis reais
+            </ButtonLink>
+          )}
         </div>
       ) : (
         <>
@@ -512,6 +516,7 @@ export function PropertyDetail({
       <VisitaPresencial
         propertyId={property.id}
         exemplo={exemplo}
+        haReal={haReal}
         estado={visitas.presencial}
         estados={visitas}
         carregando={carregandoVisitas}
@@ -525,6 +530,7 @@ export function PropertyDetail({
       <VisitaVideo
         propertyId={property.id}
         exemplo={exemplo}
+        haReal={haReal}
         estado={visitas.video}
         estados={visitas}
         carregando={carregandoVisitas}
@@ -693,7 +699,7 @@ export function PropertyDetail({
                 ))}
               </div>
               <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-sage-100" role="progressbar" aria-valuenow={progressoEtapa(etapa)} aria-valuemin={0} aria-valuemax={100}>
-                <div className="h-full bg-forest transition-all" style={{ width: `${progressoEtapa(etapa)}%` }} />
+                <div className="h-full w-full origin-left bg-forest motion-safe:transition-transform" style={escalaDaBarra(progressoEtapa(etapa))} />
               </div>
             </div>
             )}
@@ -863,7 +869,8 @@ export function PropertyDetail({
       {solicitacao}
       <BarraFixaCelular
         key={property.id}
-        barra={barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, totalPeriodo: estadiaSelecao ? estadiaSelecao.total : estadiaDoImovel(property, Math.max(1, meses))?.total ?? null, dias: estadiaSelecao?.dias ?? null, exemplo, candidatouSe, availableFrom: disponivelDesde ?? property.availableFrom })}
+        haReal={haReal}
+        barra={barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, totalPeriodo: estadiaSelecao ? estadiaSelecao.total : estadiaDoImovel(property, Math.max(1, meses))?.total ?? null, dias: estadiaSelecao?.dias ?? null, exemplo, candidatouSe, availableFrom: dataDisponivelPublica(disponivelDesde, property.availableFrom) ?? undefined })}
         pending={pending !== null}
         bloqueio={testeVisitante ? FAIXA_TESTE_VISITANTE : undefined}
         bloqueioMotivoId={ID_FAIXA_TESTE}
@@ -932,7 +939,7 @@ export function PropertyDetail({
 
             {/* Sinais de confiança (só dado real): disponibilidade, resposta, tempo de casa, código. */}
             <ul data-testid="sinais-confianca" className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
-              {sinaisDeConfianca(property, new Date().toISOString().slice(0, 10))
+              {sinaisDeConfianca(property, hojeEmBrasilia())
                 .filter((s) => !(temFaixa || exemplo) || (s.tipo !== "resposta" && s.tipo !== "desde"))
                 .map((s) => (
                 <li key={s.tipo} className={s.tipo === "codigo" ? "inline-flex items-center gap-2 text-xs text-muted" : "inline-flex items-center gap-2 text-ink"}>
@@ -951,23 +958,10 @@ export function PropertyDetail({
               )}
               {/* Fonte ÚNICA (A2): a contagem vem das avaliações REAIS (reviews),
                   igual à seção de avaliações. Sem review real → selo honesto. */}
-              {resumoExemplo ? (
-                <a href="#avaliacoes" data-testid="estrelas-titulo" className="alvo-toque inline-flex items-center gap-1 text-sm font-semibold tabular-nums text-forest hover:underline">
-                  <Star className="h-4 w-4 fill-champagne text-champagne" aria-hidden />
-                  {textoDaNota(resumoExemplo.media, resumoExemplo.n, "imovel")}
-                </a>
-              ) : reviewsReais > 0 ? (
-                <span className="inline-flex items-center gap-1 text-sm font-semibold tabular-nums text-forest">
-                  <Star className="h-4 w-4 fill-champagne text-champagne" />
-                  {textoDaNota(mediaReal, reviewsReais, "imovel")}
-                </span>
-              ) : (
-                <span className="inline-flex items-center rounded-full bg-sage px-3 py-1 text-xs font-semibold text-white">
-                  Novo na plataforma
-                </span>
-              )}
+              {/* E1345: a nota do imóvel numa fonte só (notaDoImovel) e num desenho só (NotaDoImovelTopo) — os mesmos do comparar. */}
+              <NotaDoImovelTopo nota={nota} exemplo={exemplo} />
               {SELO_NF_UI && property.issuesInvoice && <InvoiceBadge />}
-              {property.acceptsInsurance && <InsuranceBadge />}
+              {seloSeguroVisivel(property.acceptsInsurance) && <InsuranceBadge />}
             </div>
             {/* E626: a lista completa dos selos do cartão, com símbolo + texto. E924: a MESMA composição e ordem do cartão do
                 anúncio (selosDaFoto): o nível abre a fileira, em pílula própria com a palavra; o nível é o do bloco "Nível"
@@ -975,7 +969,6 @@ export function PropertyDetail({
             <div className="mt-3">
               <SelosAnuncio
                 selos={selosDaFoto({
-                  verificado: !exemplo && property.owner?.verified === true,
                   precoJusto: !!property.precoJusto,
                   pets: !!property.petsAllowed,
                   negocia: !!property.negociacao?.aceita,
@@ -1023,7 +1016,7 @@ export function PropertyDetail({
             <WorkspaceSection property={property} />
             <StayRules property={property} />
             <BomSaber property={property} />
-            <NivelImovel dados={exibicao59?.nivel} />
+            <NivelImovel dados={exibicao59?.nivel} comodidades={property.amenities} />
             <AvaliacaoFicha dados={exibicao59?.avaliacao} />
             <PadraoMinimoImovel confirmado={!!exibicao59?.confortoConfirmado} />
             <EstruturaInformada property={property} checklist={estrutura} />
@@ -1036,7 +1029,7 @@ export function PropertyDetail({
               </p>
             )}
             <CaminhoReserva />
-            <AvailabilityCalendar property={property} selecao={selecao} onSelecao={setSelecao} onDisponivelDesde={setDisponivelDesde} />
+            <AvailabilityCalendar property={property} haReal={haReal} selecao={selecao} onSelecao={setSelecao} onDisponivelDesde={setDisponivelDesde} />
           </div>
           {/* Mapa aproximado (endereço exato só após o aceite). */}
           <div id="localizacao" className="scroll-mt-36 space-y-12">

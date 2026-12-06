@@ -10,6 +10,7 @@ import { MATRICULA_OBRIGATORIA } from "@/lib/flags";
 import { CAUCAO_PRAZOS_ATIVA } from "@/lib/flags";
 import { declaracoesDoRascunhoOk } from "./requisitos-passo10";
 import { fatosDoRascunho } from "./fatos-do-rascunho";
+import { lerRascunhoDoDonoComErro } from "./rascunho-do-dono";
 import { fatosDaLinha, prontidaoAnuncio, type FatosAnuncio, type LinhaAnuncio, type Prontidao, type StatusDocumento } from "./prontidao";
 
 /**
@@ -95,11 +96,9 @@ export async function fatosDosImoveis(cliente: Cliente, ownerId: string, ids?: s
   const matriculasLidas = await cliente.from("property_ownership_checks").select("property_id").eq("user_id", ownerId).in("property_id", idsLista);
   const matriculaPor = new Set<string>(matriculasLidas.error ? [] : ((matriculasLidas.data ?? []) as { property_id: string | null }[]).map((r) => r.property_id).filter((x): x is string => !!x));
   // E637: devolução da caução passada de 30 dias bloqueia o anúncio NOVO do dono até regularizar (só com a chave ligada).
+  // E1248 (peça B): a pendência é a DESTE dono — de todos os contratos dos imóveis dele, não só dos imóveis listados.
   let caucaoPendente = false;
-  if (CAUCAO_PRAZOS_ATIVA) {
-    const pend = await cliente.from("caucao_prazos").select("contrato_id").not("pendencia_em", "is", null).is("devolvida_em", null).limit(1);
-    caucaoPendente = !pend.error && (pend.data ?? []).length > 0;
-  }
+  if (CAUCAO_PRAZOS_ATIVA) caucaoPendente = await donoComCaucaoPendente(cliente, ownerId);
   const tipoEntradaPor = entrada.error ? null : new Map(((entrada.data ?? []) as { id: string; tipo_entrada: string | null }[]).map((e) => [e.id, e.tipo_entrada]));
   const internetPor = entrada.error ? null : new Map(((entrada.data ?? []) as { id: string; internet_mbps: number | null }[]).map((e) => [e.id, Number(e.internet_mbps) || 0]));
   const declPor = new Map<string, { chave: string; confirmado: boolean; versao_lista?: number | null }[]>();
@@ -140,20 +139,15 @@ export async function fatosDosImoveis(cliente: Cliente, ownerId: string, ids?: s
     // C4: o draft_data vem pela RPC (coluna sensível). E556: ele é a FONTE do rascunho (a mesma do editor). Uma leitura
     // que falha tenta de novo uma vez; se ainda falhar, o rascunho sai do mapa — o card não mostra um percentual de
     // outra fonte (as colunas), que mudava de um carregamento para outro.
-    const lerRascunho = (id: string) =>
-      cliente.rpc("property_private_details", { prop_id: id }).then(
-        (r: { data: unknown; error: unknown }) => r,
-        (erro: unknown) => ({ data: null, error: erro }),
-      ) as Promise<{ data: unknown; error: unknown }>;
+    // ORDEM-DUET-1894: pelo leitor único do rascunho (o mesmo da barreira da publicação e do editor).
+    const lerRascunho = (id: string) => lerRascunhoDoDonoComErro(cliente, id);
     const semRascunho = new Set<string>();
     await Promise.all(
       lista
         .filter((p) => p.status === "draft")
         .map(async (p) => {
-          let { data: priv, error: e } = await lerRascunho(p.id);
-          if (e) ({ data: priv, error: e } = await lerRascunho(p.id));
-          const linha = Array.isArray(priv) ? priv[0] : priv;
-          const draftData = (linha as { draft_data?: unknown } | null)?.draft_data;
+          let { rascunho: draftData, erro: e } = await lerRascunho(p.id);
+          if (e) ({ rascunho: draftData, erro: e } = await lerRascunho(p.id));
           const f = mapa.get(p.id);
           if (e) {
             semRascunho.add(p.id);
@@ -168,6 +162,22 @@ export async function fatosDosImoveis(cliente: Cliente, ownerId: string, ids?: s
     for (const id of semRascunho) mapa.delete(id);
   }
   return mapa;
+}
+
+/**
+ * E1248 (peça B, B1 a B8): o dono tem alguma devolução de caução em atraso? Lê os imóveis DELE (todos, não só os pedidos:
+ * a pendência do imóvel X trava o anúncio novo do imóvel Y), os contratos desses imóveis e só então as linhas de prazos.
+ * O morador, o responsável local e a equipe não herdam a pendência de ninguém. Leitura falhou → não trava (como antes).
+ */
+async function donoComCaucaoPendente(cliente: Cliente, ownerId: string): Promise<boolean> {
+  const imoveis = await cliente.from("properties").select("id").eq("owner_id", ownerId);
+  const idsImoveis = imoveis.error ? [] : ((imoveis.data ?? []) as { id: string }[]).map((p) => p.id);
+  if (!idsImoveis.length) return false;
+  const contratos = await cliente.from("contratos").select("id").in("property_id", idsImoveis);
+  const idsContratos = contratos.error ? [] : ((contratos.data ?? []) as { id: string }[]).map((c) => c.id);
+  if (!idsContratos.length) return false;
+  const pend = await cliente.from("caucao_prazos").select("contrato_id").in("contrato_id", idsContratos).not("pendencia_em", "is", null).is("devolvida_em", null).limit(1);
+  return !pend.error && (pend.data ?? []).length > 0;
 }
 
 export async function prontidaoDosImoveis(cliente: Cliente, ownerId: string, ids?: string[], opcoes: OpcoesFatos = {}): Promise<Map<string, Prontidao>> {

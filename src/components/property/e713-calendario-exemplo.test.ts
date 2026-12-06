@@ -14,5 +14,6 @@ test("no exemplo, sob a seleção de datas há a explicação e o 'Ver imóveis 
   assert.doesNotMatch(bloco, /esta solicitação não é enviada/);
   assert.match(bloco, /data-testid="calendario-exemplo"/);
   assert.match(bloco, /simular/);
-  assert.match(bloco, /href="\/buscar"[^>]*data-testid="calendario-exemplo-ver-reais"/);
+  // E1294: a saída só existe com imóvel real publicado.
+  assert.match(bloco, /\{haReal && \(\s*<Link href="\/buscar"[^>]*data-testid="calendario-exemplo-ver-reais"/);
 });

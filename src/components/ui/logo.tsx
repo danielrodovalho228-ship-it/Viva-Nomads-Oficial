@@ -16,6 +16,7 @@ export function Logo({
   light = false,
   className,
   rotulo = "VivaNomads — página inicial",
+  prefetch,
 }: {
   /** null = só a marca, sem link (CADASTRO-MOLDURA: no assistente o logo não tira ninguém do fluxo). */
   href?: string | null;
@@ -23,6 +24,8 @@ export function Logo({
   className?: string;
   /** Nome acessível do link (sempre contendo "VivaNomads", o texto visível). */
   rotulo?: string;
+  /** E1025: `false` no painel — a página inicial é a saída dele e não é pré-carregada a cada tela. Sem valor, o padrão do Next. */
+  prefetch?: boolean;
 }) {
   if (href === null)
     return (
@@ -33,7 +36,7 @@ export function Logo({
     );
   return (
     // O nome acessível CONTÉM o texto visível ("VivaNomads"): axe label-content-name-mismatch (t251).
-    <Link href={href} className={cn("inline-flex items-center gap-2", className)} aria-label={rotulo} data-logo>
+    <Link href={href} prefetch={prefetch} className={cn("inline-flex items-center gap-2", className)} aria-label={rotulo} data-logo>
       <BrandMark onDark={light} />
       <Wordmark light={light} />
     </Link>
@@ -56,14 +59,13 @@ export function BrandMark({ size = 32, onDark = false }: { size?: number; onDark
   );
 }
 
-/** Verde da marca (#5DBB1E) tem só 2,4:1 sobre branco; o texto sobre fundo claro usa um tom mais escuro (≥ 4,5:1, axe color-contrast). */
-export const VERDE_WORDMARK_SOBRE_CLARO = "#357A0E";
-
 function Wordmark({ light }: { light?: boolean }) {
   return (
     <span className="font-title text-[1.2rem] font-semibold tracking-tight leading-none">
-      <span style={{ color: light ? "#FFFFFF" : "#0A4FD6" }}>Viva</span>
-      <span style={{ color: light ? "#8FD63A" : VERDE_WORDMARK_SOBRE_CLARO }}>Nomads</span>
+      {/* Auditoria anti-IA (item 2): só tokens do tema. Fundo escuro: branco e green-300. Fundo claro: o azul oficial e o verde de
+          contraste (o verde da marca tem só 2,4:1 sobre branco; este passa de 4,5:1), com token próprio e a mesma cor de antes. */}
+      <span className={light ? "text-white" : "text-marca-azul"}>Viva</span>
+      <span className={light ? "text-green-300" : "text-marca-verde-sobre-claro"}>Nomads</span>
     </span>
   );
 }

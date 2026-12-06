@@ -18,7 +18,7 @@ export function GaleriaPublica({ itens, nome }: { itens: { id: string; url: stri
             <figure>
               <button type="button" onClick={() => setAberta(i)} className="block w-full cursor-zoom-in overflow-hidden rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest" aria-label={`Ampliar foto ${i + 1} de ${itens.length}${g.legenda ? `: ${g.legenda}` : ""}`} data-testid="parceiro-galeria-foto">
                 {/* eslint-disable-next-line @next/next/no-img-element -- imagem do bucket público, já reduzida no envio */}
-                <img src={g.url} alt={g.legenda ?? `Trabalho de ${nome}`} loading="lazy" className="aspect-[4/3] w-full object-cover transition-transform duration-300 hover:scale-[1.02]" />
+                <img src={g.url} alt={g.legenda ?? `Trabalho de ${nome}`} loading="lazy" className="aspect-[4/3] w-full object-cover" />
               </button>
               {g.legenda && <figcaption className="mt-1 text-xs text-muted">{g.legenda}</figcaption>}
             </figure>

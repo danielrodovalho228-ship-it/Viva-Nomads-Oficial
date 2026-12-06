@@ -11,8 +11,7 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { COOKIE_VEIO_DA_CONTA, VIDA_VEIO_DA_CONTA_S, redirecionamentoDaConta, voltaAoMenuDaConta } from "./redirecionar-no-servidor.ts";
+import { redirecionamentoDaConta } from "./redirecionar-no-servidor.ts";
 
 test("computador: /dashboard/conta vai ao Perfil levando a consulta", () => {
   const larga = (q: string) => redirecionamentoDaConta("/dashboard/conta", new URLSearchParams(q), "larga");
@@ -24,25 +23,7 @@ test("computador: /dashboard/conta vai ao Perfil levando a consulta", () => {
   assert.equal(redirecionamentoDaConta("/dashboard/conta", new URLSearchParams("linkedin=conectado"), undefined), null);
 });
 
-test("largura desatualizada: só volta ao menu quem veio do redirecionamento e está em tela estreita", () => {
-  assert.equal(voltaAoMenuDaConta({ veioDeConta: true, telaLarga: false, search: "" }), "/dashboard/conta");
-  assert.equal(voltaAoMenuDaConta({ veioDeConta: true, telaLarga: false, search: "?x=1" }), "/dashboard/conta?x=1");
-  assert.equal(voltaAoMenuDaConta({ veioDeConta: true, telaLarga: true, search: "" }), null, "computador de verdade: fica no Perfil");
-  assert.equal(voltaAoMenuDaConta({ veioDeConta: false, telaLarga: false, search: "" }), null, "abriu o Perfil direto no celular: fica no Perfil");
-});
-
-test("o proxy marca o redirecionamento de /dashboard/conta com um cookie de vida curta, só da Conta", () => {
-  assert.equal(COOKIE_VEIO_DA_CONTA, "vn-veio-da-conta");
-  assert.ok(VIDA_VEIO_DA_CONTA_S > 0 && VIDA_VEIO_DA_CONTA_S <= 30, "vida curta: só serve para a tela que abre em seguida");
-  const proxy = readFileSync("src/proxy.ts", "utf8");
-  assert.match(proxy, /if \(marcaVindaDaConta\(pathname\)\)\s*r\.cookies\.set\(COOKIE_VEIO_DA_CONTA, "1", \{ path: "\/dashboard\/conta", maxAge: VIDA_VEIO_DA_CONTA_S, sameSite: "lax" \}\);/);
-});
-
-test("o Perfil lê a marca, apaga, e só então decide: âncora antiga primeiro, depois a volta ao menu", () => {
-  const c = readFileSync("src/components/account/largura-e-ancora.tsx", "utf8");
-  const ancora = c.slice(c.indexOf("export function AncoraAntigaDaConta"));
-  assert.match(ancora, /COOKIE_VEIO_DA_CONTA/);
-  assert.match(ancora, /max-age=0/, "a marca vale uma vez");
-  assert.ok(ancora.indexOf("destinoDaAncora(") < ancora.indexOf("voltaAoMenuDaConta("), "a âncora antiga vence a volta ao menu");
-  assert.match(ancora, /`\$\{COOKIE_TELA\}=estreita;/, "antes de voltar, grava a largura certa (senão o proxy mandaria ao Perfil de novo)");
-});
+// ASSERÇÃO ALTERADA (ORDEM-DUET-2101, junção da main): os três testes do defeito 2 (cookie da largura desatualizado:
+// a marca do proxy e a volta ao menu no Perfil) saíram daqui. O mesmo comportamento entrou na main pelo E979, com outros
+// nomes (vn-conta-proxy, voltarAoMenuDaConta, VoltarAoMenuSeTelaEstreita) e travas próprias em
+// e979-cookie-da-largura-desatualizado.test.ts. Fica só o defeito 1 (a consulta), que a main ainda não tinha.

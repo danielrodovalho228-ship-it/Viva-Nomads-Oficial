@@ -34,9 +34,9 @@ export async function registrarFotoRepetida(admin: SupabaseClient | null, proper
     const jaMarcado = !!(imovel as { foto_repetida_em?: string | null } | null)?.foto_repetida_em;
     if (!jaMarcado) {
       await admin.from("properties").update({ foto_repetida_em: new Date().toISOString() }).eq("id", propertyId);
-      const admins = await adminsPorAviso<{ email: string | null; full_name: string | null; notif_email: boolean | null }>("operacional", "email, full_name, notif_email");
+      const admins = await adminsPorAviso<{ email: string | null; full_name: string | null }>("operacional", "email, full_name");
       for (const a of admins) {
-        if (a.email && a.notif_email !== false) await notify({ event: "documento_recebido", email: a.email, name: a.full_name ?? undefined, pushUrl: "/admin/documentos" });
+        if (a.email) await notify({ event: "documento_recebido", email: a.email, name: a.full_name ?? undefined, pushUrl: "/admin/documentos" });
       }
     }
     return achados.length;

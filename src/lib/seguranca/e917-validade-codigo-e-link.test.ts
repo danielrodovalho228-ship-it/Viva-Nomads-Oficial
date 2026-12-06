@@ -29,5 +29,7 @@ test("E917: o passo pós-envio da recuperação diz a validade real do link", ()
 
 test("E917: o passo 'Digite o código' (pós-envio) diz a validade do código de 6 dígitos", () => {
   const c = ler("../../components/auth/login-por-codigo.tsx");
-  assert.match(c, /Enviamos um código de 6 dígitos para \$\{email\.trim\(\)\}\. Ele vale por \$\{TEXTO_VALIDADE_CODIGO\}\./);
+  // E1309: a validade passou para a linha sob o campo ("Só vale o último código que enviamos. Ele vale por …").
+  assert.match(c, /\{MSG_SO_VALE_O_ULTIMO\}/);
+  assert.match(ler("../auth/tela-codigo.ts"), /Só vale o último código que enviamos\. Ele vale por \$\{TEXTO_VALIDADE_CODIGO\}\./);
 });

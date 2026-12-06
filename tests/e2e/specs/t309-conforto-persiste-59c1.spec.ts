@@ -67,6 +67,10 @@ test.describe("T309 — 59-C1: o padrão mínimo persiste no editor", () => {
           garantias: { caucao: true },
           privacidade: { semCamerasInterior: true, camerasExternas: false, tipoAcesso: "chave", senhaTrocadaEstadia: false },
           ownershipType: "own",
+          // E1322: um rascunho completo traz as respostas explícitas — quem opera, quando fica livre e o consumo.
+          operacaoRespondida: true,
+          availableFrom: new Date().toISOString().slice(0, 10),
+          utilitiesMode: "real",
           subleaseAuthorized: false,
           photos: fotos,
           iaAnalisadas: fotos.map((f) => f.url),
@@ -161,7 +165,8 @@ test.describe("T309 — 59-C1: o padrão mínimo persiste no editor", () => {
       .poll(async () => (await adm().from("properties").select("ownership_type, sublease_authorized").eq("id", outro).single()).data, { timeout: 30_000 })
       .toMatchObject({ ownership_type: "own", sublease_authorized: false });
     // Pelo selo do salvamento: se falhar, o relatório mostra o texto real ("Salvando…", "Não foi possível salvar: …").
-    await expect(page.getByTestId("estado-salvamento")).toHaveText(/^\s*Salvo/, { timeout: 20_000 });
+    // E1328 (etapa C), mudança declarada: o indicador mora no rodapé e diz "Guardado há N s".
+    await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado há/, { timeout: 20_000 });
     await expect(page.getByText(/Sem conexão|Não foi possível salvar/)).toHaveCount(0);
     await page.context().close();
   });

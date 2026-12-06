@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { processarAvisoAsaas, type RepoAsaas } from "@/lib/payments/asaas-webhook";
+import { atualizarCobrancaDoAviso } from "@/lib/payments/cobranca-do-aviso";
 
 /**
  * Webhook do Asaas: confirma pagamentos e atualiza o status da assinatura.
@@ -51,15 +52,8 @@ export async function POST(request: Request) {
       if (error) throw new Error(error.message);
       return (data ?? []).length > 0;
     },
-    async atualizarCobranca(id, dados) {
-      const { data, error } = await admin
-        .from("cobrancas_fechamento")
-        .update(dados)
-        .eq("externo_id", id)
-        .select("lead_id");
-      if (error) throw new Error(error.message);
-      return (data ?? []).length > 0;
-    },
+    // E1289 (acréscimo T): o vencimento nunca ressuscita a taxa cancelada; o pagamento entra sempre.
+    atualizarCobranca: (id, dados) => atualizarCobrancaDoAviso(admin, id, dados),
     // Livro de recebimentos (0071): dono/plano (assinatura) ou candidatura
     // (comissão) resolvidos aqui; pagamento repetido é ignorado (payment_id único).
     async registrarRecebimento(r) {

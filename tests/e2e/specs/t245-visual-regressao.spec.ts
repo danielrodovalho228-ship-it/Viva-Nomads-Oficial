@@ -64,7 +64,10 @@ async function idsNoAr(request: APIRequestContext): Promise<string[]> {
   return lista.map((p) => p.id).sort();
 }
 
-test.describe("T245 — Regressão visual (adendo do Prompt 40)", () => {
+// ORDEM-DUET-1949 e 1961: a t245 INTEIRA corre no processo próprio do laboratório, antes do resto e com 1 worker. Outros
+// specs mudam os dados que as capturas mostram: a t190 refaz a página da cidade (a 07) e a Etapa 2 da t2157 publica um
+// anúncio que entra no destaque da home, na /buscar, nos parecidos e nos favoritos (a 02, 03, 04, 06 e 09 a 1280).
+test.describe("T245 — Regressão visual (adendo do Prompt 40)", { tag: ["@processo-proprio"] }, () => {
   test.describe.configure({ timeout: 90_000 });
 
   for (const largura of LARGURAS) {
@@ -101,6 +104,20 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", () => {
 
       test("05 /favoritos vazio", async ({ page }) => {
         await page.goto("/favoritos", { waitUntil: "networkidle" });
+        await pronta(page);
+        // FALHA ESPERADA — E990 (julgamento do Gerente, 16/11/2026): a linha "Assistente Viva 24 h · resposta de uma pessoa
+        // em até 24 h" sumiu do rodapé sem decisão. Com a lista vazia o rodapé aparece nesta tela, logo abaixo de
+        // "Suporte:", por isso ela fica com a referência ANTIGA até o coordenador decidir restaurar ou remover a linha.
+        // A 1280 px aparece também o E949 (o flutuante cobre o fim da frase do rodapé; correção no #3861).
+        // A marca vem logo antes da comparação: o teste corre inteiro, e qualquer falha anterior continua reprovando. É
+        // estrita: no dia em que a imagem voltar a bater, o teste acusa "esperava falhar, passou" — aí a referência se
+        // atualiza e esta marca sai, no PR da correção.
+        test.fail(
+          true,
+          largura === 1280
+            ? "E990 e E949 (Gerente, 16/11/2026): rodapé sem a linha 'Assistente Viva 24 h' e flutuante sobre o fim da frase; referência antiga mantida até as correções"
+            : "E990 (Gerente, 16/11/2026): rodapé sem a linha 'Assistente Viva 24 h'; referência antiga mantida até a decisão",
+        );
         await print(page, `05-favoritos-vazio-${largura}`);
       });
 
@@ -112,9 +129,11 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", () => {
         }, ids);
         await page.goto("/favoritos", { waitUntil: "networkidle" });
         await expect(page.getByTestId("favoritos-grade")).toHaveAttribute("aria-busy", "false", { timeout: 20_000 });
+        await pronta(page);
         await print(page, `06-favoritos-${largura}`);
       });
 
+      // ORDEM-DUET-1949: corre num processo próprio, ANTES do resto, no lab-crítico (a t190 refaz a página da cidade).
       test("07 /cidades/uberlandia", async ({ page }) => {
         await page.goto("/cidades/uberlandia", { waitUntil: "networkidle" });
         await print(page, `07-cidade-uberlandia-${largura}`);
@@ -160,7 +179,25 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", () => {
         // Fixos que passariam por cima do cartão conforme a rolagem (barra do imóvel no celular, botão da Viva) saem do print.
         await page.addStyleTag({ content: '[data-testid="barra-fixa-imovel"], [data-testid="fale-com-a-viva-raiz"] { display: none !important; }' });
         await pronta(page);
-        await expect(cartao).toHaveScreenshot(`09-imoveis-parecidos-${largura}.png`, { mask: mascaras(page) });
+        // ORDEM-DUET-2039: o topo do cartão herda a fração de pixel de tudo o que está acima dele na página do imóvel, e
+        // com topo fracionário o MESMO cartão saía com 372 ou 373 px e o texto rasterizado noutra fase de subpixel (depois
+        // do #4422, que só mexeu em blocos acima). Translação (transform) não basta: o texto continua na fase do layout.
+        // Cura: o bloco ganha no padding de cima só o que falta para o cartão cair no pixel inteiro DO LAYOUT; nada dentro
+        // do cartão muda (a forma comparada é a mesma). A posição final é conferida. Com o print determinístico (byte a byte
+        // igual com e sem o #4422), a tolerância é ZERO pixel: com o 1 % do config, 1 px de uma linha só passava.
+        const medida = await cartao.evaluate((el) => {
+          const topo = () => el.getBoundingClientRect().top + window.scrollY;
+          const antes = topo();
+          const falta = (1 - (antes % 1)) % 1;
+          const secao = el.closest<HTMLElement>('[data-testid="imoveis-parecidos"]');
+          if (secao) secao.style.paddingTop = `${falta}px`;
+          const r = el.getBoundingClientRect();
+          return { antes, falta, x: r.left + window.scrollX, y: r.top + window.scrollY, largura: r.width, altura: r.height };
+        });
+        test.info().annotations.push({ type: "cartao-09", description: JSON.stringify(medida) });
+        expect(Math.abs(medida.y - Math.round(medida.y)), `topo do cartão no pixel inteiro: ${JSON.stringify(medida)}`).toBeLessThan(0.002);
+        expect(Math.abs(medida.x - Math.round(medida.x)), `esquerda do cartão no pixel inteiro: ${JSON.stringify(medida)}`).toBeLessThan(0.002);
+        await expect(cartao).toHaveScreenshot(`09-imoveis-parecidos-${largura}.png`, { mask: mascaras(page), maxDiffPixels: 0 });
       });
 
       for (const [n, rota, nome] of [

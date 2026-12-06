@@ -4,7 +4,7 @@
 */
 import { createHash } from "node:crypto";
 import { PDFDocument, StandardFonts, rgb, type PDFFont } from "pdf-lib";
-import type { ConteudoDocumento } from "./documento.ts";
+import { LINHA_FOTO_FORMATO, type ArquivoDoDossie, type ConteudoDocumento } from "./documento.ts";
 
 const VERDE = rgb(0x0f / 255, 0x3d / 255, 0x2e / 255);
 const CINZA = rgb(0.42, 0.45, 0.5);
@@ -141,6 +141,77 @@ export async function gerarPdf(c: ConteudoDocumento): Promise<Uint8Array> {
   }
   y -= 10;
   for (const p of c.corpo) escrever(p, { size: 11, gap: 8 });
+
+  // E1261 PR 3 (o dossiê): as secções com imagens. Uma imagem que o pdf-lib não embute vira a linha do formato; o PDF
+  // de um comprovante junta-se no fim, depois da numeração das páginas geradas.
+  const anexos: PDFDocument[] = [];
+  const embutir = async (a: ArquivoDoDossie) => {
+    if (a.tipo !== "imagem") return null;
+    try {
+      return await pdf.embedJpg(a.jpeg);
+    } catch {
+      return null;
+    }
+  };
+  for (const s of c.secoes ?? []) {
+    if (s.titulo) {
+      const yAntes = y;
+      escrever(s.titulo, { font: negrito, size: 11.5, gap: 2 });
+      // O item retirado (lote 25): o valor riscado — uma linha sobre o título, na primeira linha dele.
+      if (s.tituloRiscado && y < yAntes) {
+        const w = Math.min(negrito.widthOfTextAtSize(limpar(negrito, s.titulo), 11.5), largura);
+        page.drawLine({ start: { x: margem, y: yAntes + 3.5 }, end: { x: margem + w, y: yAntes + 3.5 }, thickness: 0.8, color: TINTA });
+      }
+    }
+    for (const l of s.linhas ?? []) escrever(l, { size: 10.5 });
+    if (s.fotos?.length) {
+      const n = s.fotos.length;
+      const gapX = 12;
+      const w = (largura - gapX * (n - 1)) / n;
+      const imgs = await Promise.all(s.fotos.map((f) => embutir(f.foto)));
+      const alturas = imgs.map((im) => (im ? Math.min(w * (im.height / im.width), 220) : 30));
+      const h = Math.max(...alturas);
+      garantir(h + 26);
+      const yTopo = y;
+      imgs.forEach((im, i) => {
+        const x = margem + i * (w + gapX);
+        if (im) {
+          const escala = Math.min(w / im.width, alturas[i] / im.height);
+          page.drawImage(im, { x, y: yTopo - im.height * escala, width: im.width * escala, height: im.height * escala });
+        } else {
+          y = yTopo - 10;
+          escrever(LINHA_FOTO_FORMATO, { size: 9.5, cor: CINZA, x, w });
+        }
+        y = yTopo - h - 12;
+        escrever(s.fotos![i].legenda, { font: negrito, size: 9.5, cor: CINZA, x, w });
+      });
+      y = yTopo - h - 12 - 9.5 * 1.45 - 4;
+    }
+    if (s.comprovante) {
+      escrever(s.comprovante.referencia, { size: 10.5 });
+      const a = s.comprovante.arquivo;
+      let anexado = false;
+      if (a.tipo === "pdf") {
+        try {
+          anexos.push(await PDFDocument.load(a.bytes));
+          anexado = true;
+        } catch {
+          anexado = false;
+        }
+      }
+      const im = await embutir(a);
+      if (im) {
+        const escala = Math.min(largura / 2 / im.width, 260 / im.height);
+        garantir(im.height * escala + 6);
+        page.drawImage(im, { x: margem, y: y - im.height * escala, width: im.width * escala, height: im.height * escala });
+        y -= im.height * escala + 8;
+      } else if (!anexado) {
+        escrever(LINHA_FOTO_FORMATO, { size: 9.5, cor: CINZA });
+      }
+    }
+    for (const l of s.linhasDepois ?? []) escrever(l, { size: 10.5 });
+    y -= 10;
+  }
   y -= 6;
   garantir(14);
   linhaHorizontal(0.5, CINZA);
@@ -160,6 +231,11 @@ export async function gerarPdf(c: ConteudoDocumento): Promise<Uint8Array> {
       pg.drawText(conf, { x: margem, y: margem / 2, size: tam, font: regular, color: CINZA });
     }
   });
+
+  // As páginas dos comprovantes em PDF, no fim, como as partes os enviaram (sem numeração por cima).
+  for (const a of anexos) {
+    for (const pg of await pdf.copyPages(a, a.getPageIndices())) pdf.addPage(pg);
+  }
 
   return pdf.save({ useObjectStreams: false });
 }

@@ -102,13 +102,14 @@ test("E40: as faixas contam igual ao aplicar, a de 0 fica desativada e a linha d
   const contar2 = (f: FiltrosPainel) => lista.filter((p) => passaNoPainel(p, f, AGORA)).length;
   const faixas = faixasInternet(medicoesDaBusca(lista, AGORA));
   assert.deepEqual(faixas, [50, 100, 300]);
+  // Asserção alterada (E1078, ORDEM-382 (a)): a faixa conta a VELOCIDADE — o medido 150 e o informado 400 sem medição.
   assert.deepEqual(faixas.map((v) => facetaUnica(contar2, V, "internetMin", v)), [
+    { n: 2, desabilitado: false },
+    { n: 2, desabilitado: false },
     { n: 1, desabilitado: false },
-    { n: 1, desabilitado: false },
-    { n: 0, desabilitado: true },
   ]);
-  // A linha "Mais N com internet informada, mas não medida" segue (o de 400 Mbps informados, sem medição).
-  assert.equal(naoMedidosDoPainel(lista, { ...V, internetMin: 300 }, AGORA).length, 1);
+  // A linha "Mais N com internet informada, mas não medida" segue com o estrito "Só com internet medida".
+  assert.equal(naoMedidosDoPainel(lista, { ...V, internetMin: 300, soInternetMedida: true }, AGORA).length, 1);
 });
 
 test("E41: estadia e caução filtram de verdade (o fixture aceita tudo; um anúncio diferente sai)", () => {
@@ -151,7 +152,7 @@ test("E42: todos os grupos da folha mostram contagem e desabilitam em 0 (fonte)"
     .map((l, i) => (/^\s*<Chip\b/.test(l) ? linhas.slice(i, i + 4).join(" ") : null))
     .filter((c): c is string => !!c && !/nivel\.desabilitado|disabled=\{f\.desabilitado\}/.test(c));
   assert.deepEqual(cru, []);
-  for (const t of ["faceta-quartos-", "faceta-estadia-", "faceta-pets", "faceta-home-office", "faceta-pronto", "faceta-porte-", "faceta-internet-", "faceta-garantia-", "faceta-gestor", "faceta-comodidade-"]) {
+  for (const t of ["faceta-quartos-", "faceta-pets", "faceta-home-office", "faceta-pronto", "faceta-porte-", "faceta-internet-", "faceta-garantia-", "faceta-gestor", "faceta-comodidade-"]) {
     assert.ok(folha.includes(t), t);
   }
   // E105: Preço, Tipo e Nível moram só nas pílulas — com a mesma contagem e o mesmo desabilitado em 0.
@@ -159,4 +160,7 @@ test("E42: todos os grupos da folha mostram contagem e desabilitam em 0 (fonte)"
   const pilulas = readFileSync(new URL("../../components/busca/barra-pilulas.tsx", import.meta.url), "utf8");
   assert.match(pilulas, /facetaUnica\(p\.contar, f, "tipo", o\.valor\)[\s\S]*?fc\.desabilitado/);
   assert.match(pilulas, /facetaUnica\(p\.contar, f, "maxPrice", o\.valor\)[\s\S]*?fc\.desabilitado/);
+  // I1: a Estadia mora só na pílula Datas, com a mesma contagem e o mesmo desabilitado em 0.
+  assert.ok(!folha.includes("faceta-estadia-"), "a Estadia saiu da folha");
+  assert.match(pilulas, /facetaUnica\(p\.contar, f, "periodo", o\.valor\)[\s\S]*?fc\.desabilitado/);
 });

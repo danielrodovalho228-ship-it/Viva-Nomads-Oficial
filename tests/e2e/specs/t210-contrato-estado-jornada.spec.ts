@@ -3,6 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo, tornarContratoVigente } from "../fixtures/laboratorio";
+import { abrirPortaoDaIdentidade } from "../fixtures/fechamento-identidade";
 
 /*
   T210 — Prompt 28 (reteste do #840). 390 e 1280 px.
@@ -38,7 +39,7 @@ async function docs(lead: string) {
 /** Fechamento pela tela até "Gerar contrato" e o Resumo. */
 async function gerarAteResumo(page: Page, lead: string) {
   await abrir(page, `/dashboard/fechamento?c=${lead}`);
-  await page.getByRole("button", { name: /verificar identidade/i }).click();
+  await abrirPortaoDaIdentidade(page);
   const continuar = page.getByRole("button", { name: /continuar/i });
   await expect(continuar).toBeEnabled({ timeout: 20_000 });
   await continuar.click();
@@ -177,7 +178,8 @@ test.describe("T210 — estado real do contrato, Contratos do inquilino e jornad
       // Sem sobreposição (0176): a jornada de teste anterior do anúncio (contratos ativos, já assinados) fica encerrada.
       await expect(page.getByTestId("jornada-encerrados")).toContainText("encerrad");
       const { data: antigos } = await adm().from("contratos").select("status").in("id", [ids.contratoAntigo, ids.contratoNovo]);
-      expect(((antigos ?? []) as { status: string }[]).map((c) => c.status)).toEqual(["encerrado_sem_renovacao", "encerrado_sem_renovacao"]);
+      // E1275 (ORDEM-DUET 1629): a jornada encerra pela função única — o mesmo estado da porta normal, encerrado em acerto.
+      expect(((antigos ?? []) as { status: string }[]).map((c) => c.status)).toEqual(["encerrado_em_acerto", "encerrado_em_acerto"]);
       await page.screenshot({ path: `${SAIDA}/t210-admin-dados-de-teste-1280.png`, fullPage: true });
       // Idempotente: a jornada aberta (sem contrato) volta.
       await page.getByTestId("jornada-criar").click();

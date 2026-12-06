@@ -56,7 +56,10 @@ async function emailsDoDono(assunto: RegExp) {
 async function naBusca(page: Page, entrada: string, flex = false): Promise<boolean> {
   await page.goto(`/buscar?entrada=${entrada}${flex ? "&flex=1" : ""}`, { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("busca-lista")).toBeVisible({ timeout: 30_000 });
-  await page.waitForTimeout(500);
+  // E1304 (o defeito da t2234, E1298): a /buscar lê `entrada` e `flex` da URL depois de montar (useEffect); antes disso a
+  // lista vem sem o filtro de datas. A pílula "Datas" fica premida no mesmo desenho em que o filtro passa a valer — só
+  // então se conta (a espera fixa de 500 ms contava às vezes a lista ainda sem filtro).
+  await expect(page.getByTestId("pilula-datas")).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
   return (await page.locator(`[data-testid="card-resultado"][data-id="${ids.imovel}"]`).count()) > 0;
 }
 
@@ -126,13 +129,14 @@ test.describe("T346 — Prompt 53: importar calendário do Airbnb/Booking", () =
     const painel = await abrirCalendario(page);
     await painel.getByTestId("importacao-atualizar").click();
     await expect(painel.getByTestId("importacao-msg")).toContainText("Atualizado");
-    await expect.poll(async () => (await emailsDoDono(/cruzam um compromisso/)).length, { timeout: 20_000 }).toBe(1);
+    // E744 (asserção alterada, tabela da Fable #3832): pelo E267 o assunto do aviso é "Datas importadas cruzam a agenda de <imóvel>".
+    await expect.poll(async () => (await emailsDoDono(/cruzam a agenda de/)).length, { timeout: 20_000 }).toBe(1);
     const { data: l } = await adm().from("leads").select("status").eq("id", lead).single();
     expect(l?.status, "a candidatura continua como estava").toBe("new");
     // Atualizar de novo não repete o aviso do mesmo conflito.
     await painel.getByTestId("importacao-atualizar").click();
     await expect(painel.getByTestId("importacao-msg")).toContainText("Atualizado");
-    expect((await emailsDoDono(/cruzam um compromisso/)).length).toBe(1);
+    expect((await emailsDoDono(/cruzam a agenda de/)).length).toBe(1);
     await page.context().close();
   });
 

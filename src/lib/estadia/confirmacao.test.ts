@@ -10,22 +10,24 @@ import { montarLinhaDoTempo } from "../estadia-linha-tempo.ts";
 import { MINUTOS_ADITIVO_RECEM_ASSINADO, aditivoEmTela } from "./aditivo-em-tela.ts";
 import { REGRAS_AVALIACOES, TITULO_COMO_FUNCIONAM, linhaAutorAvaliacao } from "../avaliacoes-exibicao.ts";
 import { TEXTO_PROIBIDO } from "../estilo/estilo-padrao.test.ts";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const SRC = new URL("../../", import.meta.url).pathname;
 const ler = (p: string) => readFileSync(SRC + p, "utf8");
-const PERIODO = { inicio: "2026-11-13", fim: "2027-02-10", checkinAfter: "14:00", checkoutBefore: "11:00" };
+const PERIODO = { inicio: "2026-11-13", fim: "2027-02-10", checkinAfter: "14:00" };
 
 test("confirmação: textos exatos, sem exclamação nem festa", () => {
   assert.equal(TITULO_CONFIRMADA, "Estadia confirmada");
   assert.equal(TEXTO_CONFIRMADA, "Contrato assinado pelos dois lados.");
   assert.equal(HREF_CONFIRMADA("c1"), "/dashboard/estadia/c1/confirmada");
   const pagina = ler("app/(dashboard)/dashboard/estadia/[contratoId]/confirmada/page.tsx");
-  assert.doesNotMatch(pagina.replace(/\/\*[\s\S]*?\*\//g, ""), /!["<\s]|confete|parab[ée]ns|🎉/i);
+  assert.doesNotMatch(fonteSemComentarios(pagina), /!["<\s]|confete|parab[ée]ns|🎉/i);
   for (const t of [TITULO_CONFIRMADA, TEXTO_CONFIRMADA]) assert.doesNotMatch(t, TEXTO_PROIBIDO);
 });
 
 test("confirmação: o próximo passo é a Caução e a conferência de entrada, cada uma com o prazo", () => {
-  assert.deepEqual(proximosPassos(PERIODO, "pendente"), [
+  // E1238 (ORDEM-DUET 1207, asserção alterada): o prazo vem pronto do servidor (prazoEntradaEm), não da hora do anúncio.
+  assert.deepEqual(proximosPassos({ ...PERIODO, prazoEntradaEm: "2026-11-15T17:00:00.000Z" }, "pendente"), [
     { chave: "caucao", rotulo: "Caução", prazo: "até a entrada, em 13/11/2026" },
     { chave: "conferencia", rotulo: "Conferência de entrada", prazo: "até 15/11 às 14:00, horário de Brasília" },
   ]);
@@ -52,16 +54,19 @@ test("confirmação: só depois das duas assinaturas e uma vez (a segunda assina
   assert.match(estadia, /\{e\.assinadoPorAmbos && \(\s*<Link href=\{HREF_CONFIRMADA\(e\.id\)\}/);
 });
 
-test("página da estadia: horários de checkin_after / checkout_before na linha do tempo, da mesma fonte", () => {
+// E1230 (ORDENS-DUET 1207 e 1300; asserção alterada): a hora de entrada vem das instruções do contrato (o leitor único,
+// a mesma da âncora do E1238), com a porta das duas assinaturas; a saída não tem hora.
+test("página da estadia: a hora de entrada das instruções do contrato na linha do tempo; a saída a combinar", () => {
   const [entrada, , saida] = montarLinhaDoTempo(PERIODO);
   assert.equal(entrada.titulo, "Entrada");
   assert.equal(entrada.horario, "a partir das 14:00, horário de Brasília");
   assert.equal(saida.titulo, "Saída");
-  assert.equal(saida.horario, "até as 11:00, horário de Brasília");
+  assert.equal(saida.horario, "horário a combinar com o proprietário");
   const estadia = ler("app/(dashboard)/dashboard/estadia/[contratoId]/page.tsx");
-  assert.match(estadia, /checkinAfter: e\.periodo\.checkinAfter \?\? null,\s*checkoutBefore: e\.periodo\.checkoutBefore \?\? null/);
-  // e.periodo vem de properties.checkin_after/checkout_before (periodoDaEstadia), a mesma coluna do prazo da conferência.
-  assert.match(ler("lib/estadia/estadia.ts"), /checkinAfter: imovel\?\.checkin_after \?\? null, checkoutBefore: imovel\?\.checkout_before \?\? null/);
+  assert.match(estadia, /checkinAfter: e\.periodo\.checkinAfter \?\? null,/);
+  assert.doesNotMatch(estadia, /checkoutBefore/);
+  // e.periodo vem do leitor único (periodoComPrazos: horaParaQuemVe sobre a hora da janela) — nunca das colunas do anúncio.
+  assert.match(ler("lib/estadia/estadia.ts"), /return \{ \.\.\.p, checkinAfter: horaEntrada \};/);
   assert.match(estadia, /<LinhaDoTempoEstadia etapas=\{etapas\} semMensagens \/>/);
 });
 

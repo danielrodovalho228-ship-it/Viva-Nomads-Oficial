@@ -10,8 +10,8 @@ import { readFileSync } from "node:fs";
 const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 
 test("o campo do assistente tem a moldura do cartão: 56 px, borda 2 px, canto 0,75 rem, estado verde ao preencher/focar", () => {
-  const pg = ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx");
-  const css = pg.match(/<style>\{`(\.input\{[^`]+)`\}<\/style>/)?.[1] ?? "";
+  // E1333: a regra saiu do <style> em linha do assistente para a folha global (uma vez, em todas as telas).
+  const css = ler("app/globals.css");
   assert.match(css, /\.input\{[^}]*min-height:3\.5rem/);
   assert.match(css, /\.input\{[^}]*border:2px solid var\(--color-line\)/);
   assert.match(css, /\.input\{[^}]*border-radius:0\.75rem/);

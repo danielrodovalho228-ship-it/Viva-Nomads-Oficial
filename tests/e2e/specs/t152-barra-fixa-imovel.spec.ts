@@ -49,6 +49,7 @@ test.describe("T152 — Barra fixa do imóvel (390 px)", () => {
       });
       expect(dono).toBe(true);
       // não encosta na ação da barra (E694: no exemplo a ação é "Ver imóveis reais"; o "Pedir para morar" é do anúncio real)
+      // E1294: a saída "Ver imóveis reais" só existe com imóvel real publicado — o estado do laboratório (provado na T1837).
       const msg = (await barra.getByTestId("barra-ver-reais").boundingBox())!;
       expect(caixa.y + caixa.height).toBeLessThanOrEqual(msg.y);
     }

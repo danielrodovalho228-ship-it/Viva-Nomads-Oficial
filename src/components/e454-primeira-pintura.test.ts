@@ -26,5 +26,6 @@ test("E454: a busca e as listas de cartões acima da dobra marcam a primeira fil
 
 test("E454: a prioridade vira carga imediata com prioridade alta de rede no BrandImage (e as demais seguem preguiçosas)", () => {
   const b = ler("src/components/brand-image.tsx");
-  assert.match(b, /priority \? \{ loading: "eager" as const, fetchPriority: "high" as const \} : \{\}/);
+  // E1339: entre a prioridade e o resto preguiçoso cabe só o "carregarJa" do carrossel do celular (eager sem prioridade alta).
+  assert.match(b, /priority \? \{ loading: "eager" as const, fetchPriority: "high" as const \} : (?:carregarJa \? \{ loading: "eager" as const \} : )?\{\}/);
 });

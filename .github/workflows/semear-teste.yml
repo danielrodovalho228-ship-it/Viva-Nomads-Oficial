@@ -1,0 +1,52 @@
+# E1271 PR 2 — semear o ambiente de testes, à mão (ESPEC-E1271 v2, P2.1–P2.4). Primeiro o Auth do projeto de testes
+# (cadastro público fechado e sem confirmação por e-mail), lido de volta (S11); depois a semente idempotente, que
+# recusa o banco de produção e qualquer conta fora de @teste.vivanomads.test (N = 0) e confere o elenco no fim. Corre
+# outra vez sem mal: actualiza, nunca apaga nem duplica. Na primeira corrida a semente inscreve o TOTP da equipe; o
+# segredo vai para um artefacto de 1 dia (nunca para o log), para o Daniel o gravar em TESTE_EQUIPE_TOTP.
+# Ordem do primeiro dia: o PREPARAR, depois esta semente, e só então um merge que traga um aplicar (a fumaça da esteira
+# entra com a equipe e uma persona).
+name: Semear o ambiente de testes
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: aplicar-migracoes-producao
+  cancel-in-progress: false
+
+jobs:
+  semear:
+    if: github.repository == 'danielrodovalho228-ship-it/Viva-Nomads-Oficial'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.1"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: O Auth do projeto de testes (cadastro fechado, sem confirmação), lido de volta
+        env:
+          TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
+          TESTE_SUPABASE_ACCESS_TOKEN: ${{ secrets.TESTE_SUPABASE_ACCESS_TOKEN }}
+        run: node scripts/teste/auth-teste.mjs
+      - name: A semente
+        env:
+          TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
+          TESTE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TESTE_SUPABASE_SERVICE_ROLE_KEY }}
+          TESTE_SUPABASE_ANON_KEY: ${{ secrets.TESTE_SUPABASE_ANON_KEY }}
+          TESTE_SENHA: ${{ secrets.TESTE_SENHA }}
+          PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
+          SAIDA_TOTP: ${{ runner.temp }}/totp-equipe.txt
+        run: node scripts/teste/semear.mjs
+      - name: O segredo do TOTP da equipe (só se foi inscrito agora)
+        uses: actions/upload-artifact@v4
+        with:
+          name: totp-equipe
+          path: ${{ runner.temp }}/totp-equipe.txt
+          retention-days: 1
+          if-no-files-found: ignore

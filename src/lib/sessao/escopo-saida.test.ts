@@ -16,12 +16,21 @@ test("E391 (1): Sair e expiração de 24h são locais; sair de todos e excluir a
 });
 
 test("E391 (1): cada saída da conta passa o escopo (nenhum signOut() sem argumento no cliente)", () => {
-  assert.match(ler("src/components/account/use-sair.ts"), /auth\.signOut\(\{ scope: ESCOPO_SAIR \}\)/);
-  assert.match(ler("src/components/layout/dashboard-shell.tsx"), /auth\.signOut\(\{ scope: ESCOPO_SAIR \}\)/);
-  assert.match(ler("src/components/auth-provider.tsx"), /auth\.signOut\(\{ scope: ESCOPO_EXPIRACAO_24H \}\)/);
+  // E1321: o "Sair" (menu da Conta e casca do painel) passou para a saída de facto do E1319 (sairDeFacto), que leva o
+  // escopo do Sair; E1319: a das 24h também (terminarSessaoPorTempo, escopo das 24h). Uma sequência, o escopo de cada um.
+  assert.match(ler("src/components/account/use-sair.ts"), /await sairDeFacto\(supabase\.auth\)/);
+  assert.match(ler("src/components/layout/dashboard-shell.tsx"), /await sairDeFacto\(supabase\.auth\)/);
+  const saida = ler("src/lib/sessao/terminar-sessao.ts");
+  assert.match(saida, /auth\.signOut\(\{ scope: escopo \}\)/);
+  assert.match(saida, /return terminarDeFacto\(auth, ESCOPO_EXPIRACAO_24H, doc\);/);
+  assert.match(saida, /return terminarDeFacto\(auth, ESCOPO_SAIR, doc\);/);
+  assert.match(ler("src/components/auth-provider.tsx"), /await terminarSessaoPorTempo\(supabase\.auth\)/);
   const secoes = ler("src/components/account/conta-secoes.tsx");
   assert.match(secoes, /auth\.signOut\(\{ scope: ESCOPO_SAIR_DE_TODOS \}\)/);
-  assert.match(secoes, /auth\.signOut\(\{ scope: ESCOPO_EXCLUIR_CONTA \}\)/);
+  // Asserções alteradas (E1349): a saída de quem apaga a conta passou da DangerZone (conta-secoes) para a tela própria.
+  // Asserções alteradas (ORDEM-DUET-1992, decisão 2): no sucesso, a tela termina a sessão local pela saída sem rede do
+  // E1319 (sairDeFacto); as sessões dos outros aparelhos já caíram no servidor com o soft delete do Auth.
+  assert.match(ler("src/components/account/apagar-conta.tsx"), /await sairDeFacto\(/);
 
   // Varredura: em src/components e src/app, todo `auth.signOut(` traz um escopo explícito. O padrão do Supabase
   // sem argumento é GLOBAL — um "Sair" novo sem escopo voltaria a derrubar os outros aparelhos.

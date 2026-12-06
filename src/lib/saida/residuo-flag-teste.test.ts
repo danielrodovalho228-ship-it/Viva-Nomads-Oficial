@@ -32,7 +32,7 @@ test("denúncia: anúncio ou perfil não lidos → 'tente de novo', antes de gra
 });
 
 test("evento de tráfego: perfil não lido → o evento é descartado", () => {
-  const r = ler("src/app/api/evento/route.ts");
+  const r = ler("src/lib/eventos/gravar.ts");
   assert.match(r, /const \{ data: perfil, error: erroPerfil \} = await admin\.from\("profiles"\)\.select\("is_teste"\)/);
-  assert.match(r, /if \(erroPerfil\) return vazio\(\);/);
+  assert.match(r, /if \(erroPerfil\) return;/);
 });

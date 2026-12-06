@@ -32,8 +32,10 @@ test("t91 espera a resposta além do cache de 60 s", () => {
 });
 
 test("t17 e t43 usam o canal E-mail da Conta (A6, mockup perfil-06); sem 'Avisos por WhatsApp' (p30 item 8)", () => {
-  const tela = ler("src/components/account/conta-secoes.tsx");
-  assert.match(tela, /label: "Avisos por e-mail"/);
+  // ASSERÇÃO ALTERADA (E1312): lia o painel órfão de conta-secoes.tsx (removido). O canal E-mail que os e2e tocam
+  // (notif-canal-email) é o da tela que a rota /dashboard/notificacoes monta, com os textos de CANAIS_AVISO.
+  const tela = ler("src/lib/conta/tela-notificacoes.ts");
+  assert.match(tela, /titulo: "Avisos por e-mail"/);
   assert.doesNotMatch(tela, /Avisos por WhatsApp/);
   for (const f of ["t17-conta-salvar", "t43-notificacoes"]) {
     const spec = ler(`tests/e2e/specs/${f}.spec.ts`);

@@ -10,6 +10,7 @@
 */
 import { MATRIZ_NOTIFICACOES, type EventoNotificacao, type LinhaMatriz } from "../../config/matriz-notificacoes.ts";
 import { emSilencio, furaOSilencio, proximoEnvioPermitido } from "./silencio.ts";
+import { hojeEmBrasilia } from "../datas-brasilia.ts";
 
 export type DecisaoPush = { tipo: "enviar" } | { tipo: "adiar"; ate: Date } | { tipo: "nao"; motivo: "fora_da_matriz" | "sem_push" | "conversa_aberta" };
 
@@ -85,8 +86,7 @@ export interface DadosDaDecisao {
   destinatarioEhParte: boolean;
 }
 
-const BRT_MS = -3 * 3_600_000;
-const diaBR = (d: Date) => new Date(d.getTime() + BRT_MS).toISOString().slice(0, 10);
+const diaBR = (d: Date) => hojeEmBrasilia(d);
 
 /** "hoje", "amanhã" ou "25/10" (Brasília). */
 export function prazoRelativo(prazo: string | null | undefined, agora: Date): string | null {

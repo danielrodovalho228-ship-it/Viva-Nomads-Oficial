@@ -140,7 +140,7 @@ export function VideoUploader({
             onClick={() => inputRef.current?.click()}
             className="inline-flex min-h-11 items-center gap-2 rounded-full border border-forest px-4 text-sm font-medium text-forest disabled:opacity-60"
           >
-            {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Video className="h-4 w-4" />}
+            {enviando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <Video className="h-4 w-4" />}
             {enviando ? "Enviando…" : path ? "Trocar vídeo" : "Enviar vídeo"}
           </button>
           {path && !enviando && (

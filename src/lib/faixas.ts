@@ -58,6 +58,8 @@ export function faixaForDays(dias: number): FaixaPrazo {
 // quebrar histórico (imóveis antigos que já a tinham); ela apenas não aparece
 // no catálogo `GARANTIAS_FAIXA`, então não é mais selecionável no cadastro.
 
+import { REGRA_CAUCAO } from "./caucao-regra.ts";
+
 export type GarantiaKey = "caucao_avista" | "caucao_parcelada" | "titulo" | "seguro_fianca";
 
 /**
@@ -67,6 +69,14 @@ export type GarantiaKey = "caucao_avista" | "caucao_parcelada" | "titulo" | "seg
  */
 export const CAUCAO_FRASE =
   "Caução de até 3 vezes o valor mensal, paga direto ao proprietário — a Viva não recebe nem segura esse dinheiro.";
+
+/**
+ * ORDEM-DUET-1786 (P2): a regra da caução dita nas páginas públicas — FIXA (E1061/E1225), lida de REGRA_CAUCAO (a mesma
+ * constante do anúncio). Quando vence: em partes, no início de cada bloco, até ao teto (E1225; ORDEM-DUET-1826). A
+ * devolução: no fim, após a conferência de saída. Nenhum prazo em
+ * dias (atrás de CAUCAO_PRAZOS_ATIVA) e nenhuma retenção (à espera do parecer da Dra. Beatriz).
+ */
+export const CAUCAO_REGRA_PUBLICA = `A caução é de ${REGRA_CAUCAO}, paga em partes, no início de cada bloco do contrato, até chegar a esse teto. A devolução acontece no fim, depois da conferência de saída.`;
 
 export interface GarantiaDef {
   key: GarantiaKey;
@@ -100,7 +110,7 @@ export interface GarantiaCadastro {
  * Garantias oferecidas no CADASTRO do anúncio (estados honestos — ADENDO
  * garantias). TODO(juridico): redação final da caução e do seguro.
  *  • Caução renomeada e explicada (depósito devolvível, poupança da caução).
- *  • "Caução parcelada" só aparece com a flag (fora da UI até o parecer).
+ *  • "Caução parcelada" saiu (E1322): nenhuma cobrança a cumpre.
  *  • Seguro-fiança fora do cadastro (E110): o produto ainda não existe e um "Em breve" promete sem data; volta
  *    para cá quando existir.
  */
@@ -108,11 +118,11 @@ export const GARANTIAS_CADASTRO: GarantiaCadastro[] = [
   {
     key: "caucao_avista",
     label: "Caução (depósito devolvível)",
-    microtext: `${CAUCAO_FRASE} 50% antes da entrada; o restante conforme o contrato. Devolvida ao morador no fim, após a conferência de saída.`,
+    // E1110 (ORDEM-494): a regra da caução vem da frase-fonte (E1061/E1082) — toda antes da entrada, não "metade antes".
+    microtext: `${CAUCAO_FRASE} ${CAUCAO_REGRA_PUBLICA}`,
   },
-  ...(CAUCAO_PARCELADA_UI
-    ? [{ key: "caucao_parcelada" as GarantiaKey, label: "Caução parcelada" }]
-    : []),
+  // E1322: a "Caução parcelada" saiu do cadastro (e da busca e dos alertas): o fechamento regista a forma
+  // (contrato_blocos.caucao_forma = 'preauth_cartao'), mas nenhuma cobrança parcelada nem pré-autorização a cumpre.
 ];
 
 /** Garantias exibidas no filtro PÚBLICO da busca (caução unificada + seguro). */
