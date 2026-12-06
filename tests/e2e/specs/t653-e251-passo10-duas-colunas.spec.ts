@@ -162,7 +162,8 @@ test.describe("T653 — E251: Passo 10 em duas colunas", () => {
     await listaConf.scrollIntoViewIfNeeded();
     await p.screenshot({ path: `${SAIDA}/t653-editar-grupos-1280.png` });
     await listaConf.getByTestId("conferencia-editar-preco").click();
-    await expect(p.getByText("Passo 8 de 10")).toBeVisible({ timeout: 15_000 });
+    // #4400 (moldura v2, E1328 etapa C): o rótulo do passo mora na barra do topo, "8 de 10 · Preço" (passoDoTopo).
+    await expect(p.getByTestId("v2-topo-texto")).toHaveText("8 de 10 · Preço", { timeout: 15_000 });
     await p.context().close();
   });
 
