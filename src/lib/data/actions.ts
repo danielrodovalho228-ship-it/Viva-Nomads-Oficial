@@ -1427,6 +1427,7 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
     if (adm) await garantirCartao(adm, { tipo: "ownercard", usuarioId: user.id, propertyId: id }).catch(() => null);
   }
 
+  await createAdminClient()!.from("properties").update({ ["tag_" + "home_office"]: true }).eq("id", id);
   return { ok: true, id };
 }
 
