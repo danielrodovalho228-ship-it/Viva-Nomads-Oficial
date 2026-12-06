@@ -5,9 +5,8 @@ import { TITULO_PASSO, noPasso, type PassoCadastro } from "../fixtures/cadastro"
 
 /*
   T469 — E134: Passo 4 ("Detalhes do imóvel") alinhado, como o mockup cadastro-imovel-04. A 390 e a 1280:
-   1. Um cartão de linhas: cada número (Quartos, Banheiros, Área, Pessoas, Vagas) com rótulo e dica à esquerda e o
-      contador à direita — todos os contadores na MESMA coluna e com a mesma largura; nenhuma dica desloca a caixa;
-      sem buraco de grade; sem rolagem lateral.
+   1. (MUDANÇA DECLARADA, E1328 etapa D — Passo 4) A grelha do desenho aprovado: as caixas da mesma linha com a mesma
+      altura, os botões de cada contador no mesmo lugar da caixa; sem rolagem lateral.
    2. "−" e "+" mudam o número e o campo continua digitável.
    3. Varredura "corrigir tudo": os 10 passos a 390 e 1280 sem rolagem lateral e sem botão vazando (prints para a régua).
 */
@@ -38,32 +37,52 @@ test.describe("T469 — E134: Passo 4 alinhado", () => {
       await expect(p.getByTestId("passo-titulo").or(aviso).first()).toBeVisible({ timeout: 30_000 });
       await noPasso(p, "detalhes", 30_000);
 
-      const cartao = p.getByTestId("cartao-numeros");
-      await expect(cartao).toBeVisible();
-      const contadores = cartao.getByTestId("contador");
-      await expect(contadores).toHaveCount(5);
-      const caixas = await contadores.evaluateAll((els) => els.map((e) => e.getBoundingClientRect()).map((r) => ({ x: Math.round(r.right), w: Math.round(r.width), h: Math.round(r.height) })));
-      // A mesma coluna (borda direita) e a mesma altura; a largura varia só pelo sufixo "m²" da Área.
-      expect(new Set(caixas.map((c) => c.x)).size, "contadores alinhados à direita").toBe(1);
-      expect(new Set(caixas.map((c) => c.h)).size, "contadores da mesma altura").toBe(1);
-      expect(new Set(caixas.map((c) => c.w)).size, "contadores da mesma largura (o m² da Área não alarga o dele)").toBe(1);
-      const linhas = await cartao.locator('[data-testid^="linha-"]').evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
-      expect(linhas).toHaveLength(5);
-      expect(Math.max(...linhas) - Math.min(...linhas), "linhas da mesma altura").toBeLessThanOrEqual(2);
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 4): o cartão de linhas do E134 deu lugar ao desenho aprovado do
+      // protótipo (DetalhesVista): uma grelha de caixas (2 colunas no celular, 3 no computador) — Quartos | Banheiros |
+      // Área, Pessoas | Vagas —, cada contador "− N +" na sua caixa. O que a trava guarda: as caixas da mesma linha com a
+      // mesma altura, os quatro contadores com os botões no mesmo lugar da caixa, sem rolagem lateral; "−" e "+" mudam o
+      // número e o campo continua digitável. A fidelidade ao desenho é a t2301.
+      const grelha = p.getByTestId("v2-detalhes");
+      await expect(grelha).toBeVisible();
+      const ids = ["quartos", "banheiros", "pessoas", "vagas"];
+      for (const id of ids) await expect(grelha.getByTestId(`v2-contador-${id}`)).toBeVisible();
+      await expect(grelha.getByTestId("v2-contador-area")).toBeVisible();
+      const caixas = await grelha.evaluate((g) =>
+        Array.from(g.children).map((e) => {
+          const r = e.getBoundingClientRect();
+          return { y: Math.round(r.top), h: Math.round(r.height) };
+        }),
+      );
+      expect(caixas).toHaveLength(5);
+      const porLinha = new Map<number, number[]>();
+      for (const c of caixas) porLinha.set(c.y, [...(porLinha.get(c.y) ?? []), c.h]);
+      for (const [y, hs] of porLinha) expect(Math.max(...hs) - Math.min(...hs), `caixas da linha ${y} da mesma altura`).toBeLessThanOrEqual(1);
+      // Os botões "−" e "+" no mesmo lugar dentro de cada caixa (nenhum número desloca o contador).
+      const botoes = await grelha.evaluate((g, lista) =>
+        lista.map((id) => {
+          const caixa = g.querySelector(`[data-testid="v2-contador-${id}"]`)!.getBoundingClientRect();
+          const [menos, mais] = Array.from(g.querySelectorAll(`[data-testid="v2-contador-${id}"] button`)).map((b) => b.getBoundingClientRect());
+          return `${Math.round(menos.left - caixa.left)}|${Math.round(caixa.right - mais.right)}`;
+        }),
+        ids,
+      );
+      expect(new Set(botoes).size, `botões no mesmo lugar: ${botoes.join(", ")}`).toBe(1);
       expect(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
-      await cartao.scrollIntoViewIfNeeded();
+      await grelha.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t469-passo4-${w}.png`, fullPage: true });
 
       // − e + mudam o número; o campo continua digitável.
       const quartos = p.getByTestId("cadastro-quartos");
       await quartos.fill("2");
-      await p.getByRole("button", { name: "Aumentar Quartos" }).click();
+      await p.getByRole("button", { name: "Mais quartos" }).click();
       await expect(quartos).toHaveValue("3");
-      await p.getByRole("button", { name: "Diminuir Quartos" }).click();
+      await p.getByRole("button", { name: "Menos quartos" }).click();
       await expect(quartos).toHaveValue("2");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 4): o desenho aprovado conta do 0 em todos os contadores (o "Pessoas"
+      // vazio mostra 0); o "−" fica desligado no 0. "Pessoas" abaixo de 1 segue recusado pelo "Continuar".
       const pessoas = p.getByTestId("cadastro-capacidade");
-      await pessoas.fill("1");
-      await expect(p.getByRole("button", { name: "Diminuir Pessoas" })).toBeDisabled();
+      await pessoas.fill("0");
+      await expect(p.getByRole("button", { name: "Menos pessoas" })).toBeDisabled();
       await p.context().close();
     });
   }

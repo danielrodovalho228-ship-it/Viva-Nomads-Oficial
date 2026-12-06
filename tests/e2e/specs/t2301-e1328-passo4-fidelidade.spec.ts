@@ -58,7 +58,7 @@ const textoDaZona = (pergunta: Locator, conteudo: Locator) =>
     a
       .join("\n")
       .split("\n")
-      .filter((l) => !/^\s*\d+\s*$/.test(l))
+      .filter((l) => l.trim() !== "" && !/^\s*\d+\s*$/.test(l))
       .join("\n"),
   );
 /** O que cada contador mostra (protótipo: o número escrito; real: o valor do campo, ou o "0" do vazio) e o valor da área. */
@@ -67,9 +67,16 @@ const numeros = (conteudo: Locator) =>
     const ids = ["quartos", "banheiros", "pessoas", "vagas"];
     const mostra = ids.map((id) => {
       const caixa = c.querySelector(`[data-testid="v2-contador-${id}"]`);
+      // O número e o seu desenho (cor, corpo e peso da letra): o "0" do vazio é o placeholder do campo, e a cor dele
+      // (::placeholder) tem de ser a do número escrito do protótipo — poucos pixels, que a tolerância de 0,5% não vê.
+      const desenho = (e: Element, pseudo?: string) => {
+        const s = getComputedStyle(e, pseudo);
+        return `${s.color} ${s.fontSize} ${s.fontWeight}`;
+      };
       const campo = caixa?.querySelector<HTMLInputElement>('input[type="number"]');
-      if (campo) return campo.value || campo.placeholder;
-      return caixa?.querySelector("span")?.textContent?.trim() ?? "?";
+      if (campo) return campo.value ? `${campo.value} ${desenho(campo)}` : `${campo.placeholder} ${desenho(campo, "::placeholder")}`;
+      const num = caixa?.querySelector("span");
+      return num ? `${num.textContent?.trim()} ${desenho(num)}` : "?";
     });
     return [...mostra, c.querySelector<HTMLInputElement>("#area")?.value ?? "?"];
   });
@@ -160,6 +167,8 @@ test.describe("t2301 — E1328 etapa D: o Passo 4 do assistente real igual às c
         const real = await rgba(await page.screenshot({ fullPage: true, animations: "disabled", clip: z, path: `${SAIDA}/${nome}` }));
         await estilo.evaluate((e) => (e as Element).remove());
         const aprov = await rgba(`${PASTA_CAPTURAS}/${nome}`, proto.zona);
+        // A zona aprovada ao lado da real, para ver uma diferença.
+        await sharp(`${PASTA_CAPTURAS}/${nome}`).extract({ left: proto.zona.x, top: proto.zona.y, width: proto.zona.width, height: proto.zona.height }).toFile(`${SAIDA}/aprovada-${nome}`);
         if (real.largura !== aprov.largura || real.altura !== aprov.altura) {
           falhas.push(`${estado} a ${largura}: zona ${real.largura}×${real.altura} × aprovada ${aprov.largura}×${aprov.altura}`);
           continue;
@@ -177,7 +186,13 @@ test.describe("t2301 — E1328 etapa D: o Passo 4 do assistente real igual às c
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await entrarNaPagina(await ctx.newPage(), dono.email, senha);
     const id = ids.comportamento;
-    await abrirPasso4(page, id);
+    // Chega ao passo pela navegação do assistente (o "Voltar" do Passo 5 passa pelo irPara), não só pela URL: era aí
+    // que o real punha sozinho a sugestão do "Pessoas" (E259 6). O rascunho tem 2 quartos (a sugestão seria 4).
+    await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
+    await noPasso(page, "comodidades", 30_000);
+    await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+    await page.getByTestId("cadastro-voltar").click();
+    await noPasso(page, "detalhes", 15_000);
     const pessoas = page.getByTestId("cadastro-capacidade");
     await expect(pessoas).toHaveValue("");
     await expect(pessoas).toHaveAttribute("placeholder", "0");

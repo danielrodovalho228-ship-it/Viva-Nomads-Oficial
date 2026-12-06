@@ -72,7 +72,9 @@ export function Contador(p: {
             aria-labelledby={`${p.id}-rotulo`}
             aria-invalid={p.erro ? true : undefined}
             aria-describedby={p.erro ? `${p.id}-erro` : undefined}
-            className="w-16 min-w-0 bg-transparent text-center text-lg font-semibold text-ink outline-none placeholder:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+            // text-lg! (important): a regra global do iPhone (globals.css) põe 16px nos campos até 768px; o número do
+            // desenho é 18px, maior que o mínimo de 16px que evita o zoom — a regra continua cumprida.
+            className="field-sizing-content min-w-8 bg-transparent text-center text-lg! font-semibold text-ink outline-none placeholder:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-forest [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             data-testid={p.campo.testid}
           />
         ) : (

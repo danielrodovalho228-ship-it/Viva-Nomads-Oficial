@@ -6,8 +6,8 @@ import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
 /*
   T691 — E259 (5)(6)(7)(8) (prova de publicação do QA, 30/10). 1280 e 390, com prints.
    (5) Passo 1: os 9 tipos com foto carregada, todos à vista (E1328: linhas; antes, cartões atrás do "Ver mais tipos").
-   (6) Passo 3 → Continuar → Passo 4: "Pessoas" vazio chega com a sugestão (2), marcada "sugerido", e a dica do Continuar
-       não lista mais Pessoas.
+   (6) Passo 3 → Continuar → Passo 4: "Pessoas" vazio mostra um número (MUDANÇA DECLARADA, E1328 etapa D — W-3: o "0"
+       do desenho, sem a sugestão posta sozinha).
    (7) Passo 5: o texto do Essencial não diz mais "sem foto nenhuma" (o mínimo de 8 fotos continua).
    (8) Passo 10: as declarações (E271: só no bloco delas, sem linha do Passo 1 na lista do que falta).
 */
@@ -51,12 +51,15 @@ test.describe("T691 — E259: polimento dos Passos 1, 4, 5 e 10", () => {
       // (6)
       const p3 = await abrirPasso(browser, conta, ids[`r${w}`], "endereco", w);
       await p3.getByTestId("cadastro-continuar").click();
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 4, regra W-3: nada nasce decidido): chegar ao Passo 4 já não põe a
+      // sugestão no "Pessoas". O vazio mostra o "0" do desenho aprovado (nunca em branco, o que o E259 (6) corrigia) e o
+      // campo continua não preenchido até o dono escolher.
       const pessoas = p3.getByTestId("cadastro-capacidade");
-      await expect(pessoas).toHaveValue("2", { timeout: 20_000 });
-      await expect(p3.getByTestId("linha-cadastro-capacidade")).toContainText("Pessoas");
-      const dica = (await p3.getByTestId("cadastro-continuar").getAttribute("title")) ?? "";
-      expect(dica).not.toMatch(/pessoas/i);
-      await p3.getByTestId("linha-cadastro-capacidade").scrollIntoViewIfNeeded();
+      await expect(pessoas).toHaveValue("", { timeout: 20_000 });
+      await expect(pessoas).toHaveAttribute("placeholder", "0");
+      await expect(p3.getByTestId("v2-contador-pessoas")).toContainText("Pessoas");
+      await expect(p3.getByTestId("v2-contador-pessoas").getByTestId("marca-sugerido")).toHaveCount(0);
+      await p3.getByTestId("v2-contador-pessoas").scrollIntoViewIfNeeded();
       await p3.screenshot({ path: `${SAIDA}/t691-pessoas-${w}.png` });
       await p3.context().close();
 

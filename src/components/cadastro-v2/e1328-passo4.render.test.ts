@@ -60,7 +60,7 @@ test("o real: os mesmos rótulos e grelha; o número do meio é campo (testids d
     assert.ok(campo[0].includes('value=""'), `${testid} vazio continua vazio`);
     assert.ok(campo[0].includes('placeholder="0"'), `${testid} mostra 0`);
     assert.ok(campo[0].includes(`aria-labelledby="${id}-rotulo"`), `${testid} rotulado`);
-    assert.ok(campo[0].includes("text-lg font-semibold text-ink") && campo[0].includes("placeholder:text-ink"), `${testid} com o desenho do número`);
+    assert.ok(campo[0].includes("field-sizing-content min-w-8") && campo[0].includes("text-lg! font-semibold text-ink") && campo[0].includes("placeholder:text-ink"), `${testid} com o desenho do número`);
   }
   assert.match(html, /<input id="area" inputMode="numeric" class="[^"]*border-line" data-testid="cadastro-area" value=""\/>/);
   assert.doesNotMatch(html, /<span class="min-w-8/, "no real, nenhum número só de leitura");
