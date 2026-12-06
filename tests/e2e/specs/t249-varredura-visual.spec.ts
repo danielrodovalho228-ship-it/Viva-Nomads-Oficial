@@ -1,5 +1,5 @@
 import { mkdirSync, writeFileSync } from "node:fs";
-import { test, expect, type BrowserContext } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { abrirSecoesPasso10 } from "../fixtures/cadastro";
 import { NO_LABORATORIO } from "../fixtures/laboratorio";
 import {
@@ -19,19 +19,6 @@ import {
   mora em playwright.config.ts, fora do escopo desta ordem.
 */
 const MASSA = lerMassa();
-/**
-  ORDEM-DUET-2030: a varredura mede o layout, não o provedor do mapa. Os tiles da CARTO vêm de rede externa e, no
-  laboratório, às vezes não chegam em 12 s: o mapa mostra o estado de erro (E419) por cima do Leaflet e o critério
-  "b-cobertura" reprovava a tela (flaky). Cada contexto serve um tile local (PNG 1×1) antes de abrir a rota. A
-  disponibilidade do mapa continua com as specs dela (t258, E419). Trava: src/lib/ci/t249-tiles-locais.test.ts.
-*/
-const TILE_PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGN48ez+fwAJFAOtmdfKDAAAAABJRU5ErkJggg==", "base64");
-const comTilesLocais = new WeakSet<BrowserContext>();
-async function tilesLocais(ctx: BrowserContext) {
-  if (comTilesLocais.has(ctx)) return;
-  comTilesLocais.add(ctx);
-  await ctx.route(/basemaps\.cartocdn\.com\//, (r) => r.fulfill({ status: 200, contentType: "image/png", body: TILE_PNG }));
-}
 /**
   No laboratório, faltar a massa é FALHA, não pulo: até 21/10 nenhum workflow rodava massa-varredura.mjs e a t249 saiu
   "pulada" nas 19 execuções registradas em lab_execucoes — verde sem varrer tela nenhuma. Fora do laboratório, pula.
@@ -136,7 +123,6 @@ test.describe("T249 — varredura visual (tela × tamanho × critério)", () => 
             page = await ctx.newPage();
             sessoes.set(`anon-${tela.nome}`, { context: ctx, page });
           }
-          await tilesLocais(page.context());
           const erros = escutarErros(page);
           const rota = tela.rota(massa);
           const abertura = await abrirRota(page, rota);
