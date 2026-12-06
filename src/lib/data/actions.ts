@@ -1,5 +1,8 @@
 "use server";
 
+import { FORMA_PAGAMENTO_DONO_ATIVA } from "@/lib/flags";
+import { FORMA_CAUCAO_DO_FECHAMENTO } from "@/lib/caucao";
+import { DIAS_POR_MES } from "@/lib/contrato-blocos";
 import { erroTituloNivel, termoDeNivelDivergente } from "@/lib/anuncio/titulo-nivel";
 import type { NivelOuAdequacao } from "@/config/niveis";
 import { diasDaCandidaturaParaContrato } from "@/lib/contrato-prazo-dias";
@@ -9,6 +12,7 @@ import { AVISO_OFENSA, termoOfensivo } from "@/lib/messages/ofensas";
 import { registrarOfensa } from "@/lib/messages/ofensas-servidor";
 import { moradorNoEmail } from "@/lib/notifications/morador-email-servidor";
 import { idDeRascunhoValido, rascunhoDaConta, type MotivoRascunhoFechado } from "@/lib/anuncio/rascunho-nao-encontrado";
+import { rascunhoCarimbado, rascunhoComHoraConhecida } from "@/lib/anuncio/salvo-fantasma";
 import { verificarLinkVideo } from "@/lib/data/video-link";
 import { gravarProximidades, proximidadesParaGravar, type EnderecoDoAnuncio } from "@/lib/data/proximidades-gravar";
 import { MSG_DISPONIVEL_ATE_ANTES, erroJanelaDisponivel, periodoDisponivelValido } from "@/lib/anuncio/periodo-disponivel";
@@ -20,6 +24,8 @@ import { destinoPendencia } from "@/lib/anuncio/destino-pendencia";
 import { ligarMatriculaAoImovel, ligarQualificacaoAoImovel } from "@/lib/data/ligar-qualificacao";
 import { colunaVideoArquivo } from "@/lib/video-anuncio";
 import { caminhoDoDono, colunasDeOperacao, tipoDocParaGravar } from "@/lib/anuncio/operacao";
+import { aceitaSeguroParaGravar, colunasDasRespostasDoRascunho, garantiasAceitasParaGravar, jaFoiPublicado, recusaDasRespostas } from "@/lib/anuncio/nada-nasce-decidido";
+import { lerRascunhoDoDono, lerRascunhoDoDonoComErro } from "@/lib/anuncio/rascunho-do-dono";
 import { revalidatePath } from "next/cache";
 import { after } from "next/server";
 import { cookies } from "next/headers";
@@ -44,7 +50,7 @@ import { notify } from "@/lib/notifications";
 import { ASSUNTOS } from "@/lib/notifications/assuntos";
 import { escaparHtml } from "@/lib/escapar-html";
 import { blocoDados } from "@/lib/notifications/modelo-email";
-import { aberturaContratoPronto, linhasContrato, PROXIMO_PASSO_CONTRATO_PRONTO } from "@/lib/notifications/dados-negociacao";
+import { aberturaContratoPronto, contaDoContrato, contasDoContrato, linhasContrato, PROXIMO_PASSO_CONTRATO_PRONTO } from "@/lib/notifications/dados-negociacao";
 import { MSG_PAUSAR_FALHOU, MSG_REATIVAR_FALHOU, donoPodeReativar, textoDaPausa, type EmAndamento } from "@/lib/anuncio/pausa";
 import type { SubscriptionPlan } from "@/lib/store";
 import { buildLeadNotification, LEAD_KIND_MSG, type LeadKind } from "@/lib/leads";
@@ -53,6 +59,7 @@ import { linkCandidaturaDono, linkCandidaturaMorador } from "@/lib/notifications
 import { amenityRows } from "@/lib/amenities";
 import { fotosDoDono, rascunhoSemFotosApagadas, urlsDoRascunho } from "@/lib/fotos-anuncio";
 import { taxaDoContrato } from "@/config/planos";
+import { taxaDaEstadia } from "@/lib/fechamento/proposta-do-fechamento";
 import { tituloAvisoCandidatura } from "@/lib/notifications/avisos";
 import { primeiroNome } from "@/lib/display-name";
 import { motivoBloqueioContrato } from "@/lib/contrato-trava";
@@ -108,7 +115,8 @@ import { excluirRascunhoDoDono } from "@/lib/data/excluir-rascunho-servidor";
 import { apagarFotosDoAnuncio, arquivosDoDono, ligarHashesAoImovel } from "@/lib/minimizacao/fotos-anuncio";
 import { videoTourPermitido } from "@/lib/video-tour";
 import { validarGarantia, type GarantiaContrato } from "@/lib/guarantees";
-import { marcarPropostaEmContrato, preAceiteExpiradoDoLead, propostaAcordadaDoLead } from "@/lib/data/propostas-servidor";
+import { PROPOSTA_FORA_DO_FECHAMENTO, marcarPropostaEmContrato, preAceiteExpiradoDoLead, propostaDoFechamentoDoLead } from "@/lib/data/propostas-servidor";
+import { contratoDoFechamentoDoLead } from "@/lib/data/fechamento-servidor";
 import { MSG_PRE_ACEITE_EXPIRADO } from "@/lib/data/pre-aceite-fechamento";
 import { MSG_VALORES_SEM_CONFERIR, taxaDoLeadDoDono } from "@/lib/data/taxa-dono-servidor";
 import { conflitoNoImovel } from "@/lib/data/periodo-servidor";
@@ -469,12 +477,12 @@ async function qualificacaoDoImovel(
   return estadoDocumentos((data ?? []) as LinhaQualificacaoDoc[]);
 }
 
-/** E593: o CEP válido do rascunho (draft_data.cep), lido pelo servidor antes de publicar; null se não houver. */
-async function cepDoRascunhoDoImovel(id: string): Promise<string | null> {
-  const admin = createAdminClient();
-  if (!admin) return null;
-  const { data } = await admin.from("properties").select("draft_data").eq("id", id).maybeSingle(); // consistency-ignore: E593 — só o servidor lê o CEP do PRÓPRIO rascunho (updateProperty já conferiu o dono); nunca vai à resposta
-  const d = ((data as { draft_data: Record<string, unknown> | null } | null)?.draft_data ?? {}) as Record<string, unknown>;
+/**
+ * E593: o CEP válido do rascunho (draft_data.cep), lido antes de publicar; null se não houver. ORDEM-DUET-1894: pelo
+ * leitor único do rascunho (lerRascunhoDoDono — a RPC que só entrega o draft_data ao dono).
+ */
+async function cepDoRascunhoDoImovel(supabase: Parameters<typeof lerRascunhoDoDono>[0], id: string): Promise<string | null> {
+  const d = (await lerRascunhoDoDono(supabase, id)) ?? {};
   return cepValido(typeof d.cep === "string" ? d.cep : null);
 }
 
@@ -496,7 +504,8 @@ export interface PropertyInput {
   tagHomeOffice?: boolean;
   tagWorkLocated?: boolean;
   tagCondoApproved?: boolean;
-  ownershipType?: "own" | "subleased" | "managed";
+  /** E1322: null = o dono ainda não respondeu quem opera (a resposta vive no rascunho; publicar exige a resposta). */
+  ownershipType?: "own" | "subleased" | "managed" | null;
   subleaseAuthorized?: boolean;
   subleaseDocUrl?: string;
   /** Administrado: "contrato_gestao" ou "procuracao" (0234). */
@@ -837,6 +846,15 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
     }
     const fechada = await cidadeFechada(supabase, user.id, input.city);
     if (fechada) return { ok: false, error: `${fechada} Você pode salvar como rascunho.` };
+    // E1322: o anúncio novo publica só com as respostas explícitas (quem opera, quando fica livre, consumo).
+    const semRespostas = recusaDasRespostas({
+      jaPublicado: false,
+      ownershipType: input.ownershipType,
+      availableFrom: input.availableFrom,
+      utilitiesMode: input.utilitiesMode,
+      utilitiesEstimate: input.utilitiesEstimate,
+    });
+    if (semRespostas) return { ok: false, error: `${semRespostas} Você pode salvar como rascunho.` };
   }
 
   // Portão anti-fraude NO SERVIDOR (item 1): publicar (status active) exige a
@@ -896,8 +914,9 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
       utilities_mode: input.utilitiesMode ?? "fixed",
       utilities_estimate: input.utilitiesEstimate ?? 0,
       issues_invoice: input.issuesInvoice ?? false,
-      accepts_insurance: input.acceptsInsurance ?? false,
-      garantias_aceitas: input.garantiasAceitas ?? [],
+      // E1322: a caução é a regra (caucao_avista sempre, pelo servidor); o seguro-fiança só com a flag do garantidor.
+      accepts_insurance: aceitaSeguroParaGravar(input.acceptsInsurance),
+      garantias_aceitas: garantiasAceitasParaGravar(input.garantiasAceitas),
       prep_fee: input.prepFee ?? 0,
       video_url: linkVideo,
       ...colunaVideoArquivo(input.videoArquivo, user.id),
@@ -1201,8 +1220,9 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
       utilities_mode: input.utilitiesMode ?? "fixed",
       utilities_estimate: input.utilitiesEstimate ?? 0,
       issues_invoice: input.issuesInvoice ?? false,
-      accepts_insurance: input.acceptsInsurance ?? false,
-      garantias_aceitas: input.garantiasAceitas ?? [],
+      // E1322: a caução é a regra (caucao_avista sempre, pelo servidor); o seguro-fiança só com a flag do garantidor.
+      accepts_insurance: aceitaSeguroParaGravar(input.acceptsInsurance),
+      garantias_aceitas: garantiasAceitasParaGravar(input.garantiasAceitas),
       prep_fee: input.prepFee ?? 0,
       video_url: linkVideo,
       ...colunaVideoArquivo(input.videoArquivo, user.id),
@@ -1287,13 +1307,17 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
       const { data: det, error: erroDet } = await supabase.from("properties").select("detalhes_anuncio").eq("id", id).eq("owner_id", user.id).maybeSingle();
       // Leitura falha: regravar a coluna apagaria o grupo da chácara (que este formulário não traz). Mantém o gravado.
       if (erroDet) throw new Error(`detalhes não lidos (${erroDet.message})`);
-      const chacaraGravada = normalizarDetalhes(det?.detalhes_anuncio)?.chacara;
+      const gravado = normalizarDetalhes(det?.detalhes_anuncio);
+      const chacaraGravada = gravado?.chacara;
+      const pagamentoGravado = gravado?.pagamento;
       // O grupo do formulário de detalhes nunca traz "chacara" (nem distância): se vier, é descartado.
-      const { chacara: _ignorada, ...novos } = normalizarDetalhes(input.detalhesAnuncio) ?? {};
+      const { chacara: _ignorada, pagamento: pagamentoEnviado, ...novos } = normalizarDetalhes(input.detalhesAnuncio) ?? {};
       void _ignorada;
+      // E647: a forma de pagamento só muda com a chave ligada; desligada, o que já estava gravado fica como está.
+      const pagamento = FORMA_PAGAMENTO_DONO_ATIVA ? (pagamentoEnviado ?? pagamentoGravado) : pagamentoGravado;
       await supabase
         .from("properties")
-        .update({ detalhes_anuncio: normalizarDetalhes({ ...novos, ...(chacaraGravada ? { chacara: chacaraGravada } : {}) }) })
+        .update({ detalhes_anuncio: normalizarDetalhes({ ...novos, ...(chacaraGravada ? { chacara: chacaraGravada } : {}), ...(pagamento ? { pagamento } : {}) }) })
         .eq("id", id)
         .eq("owner_id", user.id);
     } catch (e) {
@@ -1346,6 +1370,24 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
       const fechada = await cidadeFechada(supabase, user.id, input.city);
       if (fechada) return { ok: false, id, error: `${fechada} Suas alterações foram salvas como rascunho.` };
     }
+    // E1322: o anúncio que nunca foi publicado só publica com as respostas explícitas; o publicado (ativo ou pausado)
+    // conta as colunas como resposta. ORDEM-DUET-1881: no rascunho, as respostas do draft_data contam (o passo a passo
+    // só as grava ali, e o editor e a prontidão leem-nas de lá) — ecrã e servidor julgam os mesmos dados.
+    // ORDEM-DUET-1894: o rascunho lê-se UMA vez, pelo leitor único (o mesmo do editor); a barreira julga com ele e a
+    // publicação escreve nas colunas as respostas que aceitou dele (colunasDasRespostasDoRascunho).
+    // ORDEM-DUET-1907: a leitura que falha não publica às cegas (julgando só pelo pedido) — a barreira recusa.
+    const leitura = antes?.status === "draft" ? await lerRascunhoDoDonoComErro(supabase, id) : { rascunho: null, erro: null };
+    const rascunho = leitura.rascunho;
+    const semRespostas = recusaDasRespostas({
+      jaPublicado: jaFoiPublicado(antes),
+      ownershipType: input.ownershipType,
+      availableFrom: input.availableFrom,
+      utilitiesMode: input.utilitiesMode,
+      utilitiesEstimate: input.utilitiesEstimate,
+      rascunho,
+      rascunhoIlegivel: !!leitura.erro,
+    });
+    if (semRespostas) return { ok: false, id, error: `${semRespostas} Suas alterações foram salvas.` };
     const falta = await faltaParaPublicar(supabase, user.id, id);
     if (falta) return { ok: false, id, error: `${falta} Suas alterações foram salvas.` };
     if (antes?.status !== "active") {
@@ -1354,10 +1396,15 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
     }
     // E593: o CEP do rascunho mora no draft_data, que é zerado aqui — ele vai para cep_proximidades (coluna privada da
     // 0238), senão o editor do anúncio publicado chama as proximidades sem CEP.
-    const cepDoRascunho = await cepDoRascunhoDoImovel(id);
+    const cepDoRascunho = await cepDoRascunhoDoImovel(supabase, id);
     const { error: pubErr } = await supabase
       .from("properties")
-      .update({ status: "active", draft_data: null, ...(cepDoRascunho ? { cep_proximidades: cepDoRascunho } : {}) })
+      .update({
+        status: "active",
+        draft_data: null,
+        ...(cepDoRascunho ? { cep_proximidades: cepDoRascunho } : {}),
+        ...colunasDasRespostasDoRascunho({ jaPublicado: jaFoiPublicado(antes), pedido: input, rascunho }),
+      })
       .eq("id", id)
       .eq("owner_id", user.id);
     if (pubErr) return { ok: false, id, error: erroBancoPT(pubErr) };
@@ -1427,6 +1474,8 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 export interface ContratoInput {
   /** Candidatura ACEITA de onde o contrato nasce (inquilino, imóvel, aluguel e taxa vêm dela). */
   leadId: string;
+  /** E1141: a estadia (proposta) escolhida no Fechamento; o servidor valida-a. Sem ela, a proposta acordada mais recente. */
+  propostaId?: string | null;
   faixa: string; // temporada | media_estadia | longa
   prazoTotalMeses: number; // prazo total pretendido (contrato-mãe)
   /** E655: sem proposta, os dias EXATOS da janela da candidatura (o servidor confere contra a candidatura). */
@@ -1435,7 +1484,7 @@ export interface ContratoInput {
   qtdOcupantes: number;
   capacidadeSnapshot?: number | null;
   inicioISO: string; // data de início do 1º bloco (yyyy-mm-dd)
-  caucaoForma?: "avista" | "preauth_cartao";
+  caucaoForma?: "avista";
   /** Garantia ÚNICA escolhida (art. 37). Padrão: caução. Seguro-fiança → blocos sem caução. */
   garantia?: GarantiaContrato;
 }
@@ -1455,8 +1504,11 @@ const FAIXAS_CONTRATO = new Set(["temporada", "media_estadia", "longa"]);
  * usuário em contratos/blocos).
  */
 export async function registrarContrato(
-  input: ContratoInput
-): Promise<ActionResult & { blocos?: number; existente?: boolean }> {
+  input: ContratoInput,
+  /** E1141 (guarda 3, ORDEM-DUET-933): `soConferir` faz TODAS as checagens (incluindo o período cruzado, 0176) e para
+   *  antes de gravar — o assistente pergunta isto antes de gerar o documento e de cobrar a taxa. */
+  opcoes?: { soConferir?: boolean },
+): Promise<ActionResult & { blocos?: number; existente?: boolean; conferido?: boolean }> {
   const supabase = await createClient();
   if (!supabase) return { ok: true, demo: true };
   const {
@@ -1477,9 +1529,21 @@ export async function registrarContrato(
   const admin = createAdminClient();
   if (!admin) return { ok: false, error: "Serviço indisponível." };
 
-  const { data: existente } = await admin.from("contratos").select("id").eq("lead_id", lead.id).maybeSingle();
+  // E968: pré-aceitação expirada = a candidatura voltou ao dono; o contrato não nasce com o preço do anúncio.
+  const preAceiteExpirado = await preAceiteExpiradoDoLead(admin, lead.id as string).catch(() => "falhou" as const);
+  if (preAceiteExpirado === "falhou") return { ok: false, error: MSG_VALORES_SEM_CONFERIR };
+  if (preAceiteExpirado) return { ok: false, error: MSG_PRE_ACEITE_EXPIRADO };
+  // Prompt 17: com proposta aceita, o contrato usa o valor mensal e os meses ACORDADOS (não os do anúncio/tela).
+  // E1141: a proposta DESTE fecho — a pedida (desta candidatura e acordada) ou, sem ela, a de sempre.
+  const acordada = await propostaDoFechamentoDoLead(admin, lead.id as string, input.propostaId ?? null).catch(() => "falhou" as const);
+  if (acordada === "falhou") return { ok: false, error: MSG_VALORES_SEM_CONFERIR };
+  if (acordada === PROPOSTA_FORA_DO_FECHAMENTO) return { ok: false, error: "Não encontramos esse fechamento." };
+  // E1086: "já existe" é o contrato DESTA proposta. O contrato de outra proposta da mesma candidatura é de outra
+  // estadia: a proposta nova gera o dela (antes, a estadia nova caía no contrato já assinado da anterior).
+  const existente = await contratoDoFechamentoDoLead(admin, lead.id as string, acordada ? acordada.id : null).catch(() => "falhou" as const);
+  if (existente === "falhou") return { ok: false, error: MSG_VALORES_SEM_CONFERIR };
   // Prompt 28: avisa que o contrato JÁ existia (o Resumo mostra "gerado em" e o estado real dele).
-  if (existente) return { ok: true, id: existente.id as string, blocos: 0, existente: true };
+  if (existente) return { ok: true, id: existente.id, blocos: 0, existente: true };
 
   // F32: o contrato nasce só com o documento das DUAS partes e os documentos do
   // inquilino — a trava vale aqui no servidor, não só na tela do fechamento.
@@ -1495,13 +1559,6 @@ export async function registrarContrato(
     .select("monthly_price, owner_id")
     .eq("id", lead.property_id)
     .maybeSingle();
-  // E968: pré-aceitação expirada = a candidatura voltou ao dono; o contrato não nasce com o preço do anúncio.
-  const preAceiteExpirado = await preAceiteExpiradoDoLead(admin, lead.id as string).catch(() => "falhou" as const);
-  if (preAceiteExpirado === "falhou") return { ok: false, error: MSG_VALORES_SEM_CONFERIR };
-  if (preAceiteExpirado) return { ok: false, error: MSG_PRE_ACEITE_EXPIRADO };
-  // Prompt 17: com proposta aceita, o contrato usa o valor mensal e os meses ACORDADOS (não os do anúncio/tela).
-  const acordada = await propostaAcordadaDoLead(admin, lead.id as string).catch(() => "falhou" as const);
-  if (acordada === "falhou") return { ok: false, error: MSG_VALORES_SEM_CONFERIR };
   const aluguel = acordada ? acordada.valorMensal : Number(imovel?.monthly_price);
   if (!imovel || imovel.owner_id !== user.id || !(aluguel > 0)) {
     return { ok: false, error: "Imóvel sem valor de aluguel." };
@@ -1519,7 +1576,7 @@ export async function registrarContrato(
   // E562: com proposta aceita, o prazo são os DIAS exatos dela (30 a 180); sem proposta, os meses do Fechamento.
   // TRAVA FAIXA_91_180: desligada, o contrato novo vai até 90 dias (3 meses); ligada (padrão), até 180.
   const tetoDias = diasMaxEstadiaVigente();
-  const tetoMeses = Math.min(PRAZO_MAX_MESES, Math.floor(tetoDias / 30));
+  const tetoMeses = Math.min(PRAZO_MAX_MESES, Math.floor(tetoDias / DIAS_POR_MES));
   if (diasExatos != null ? !diasValidos(diasExatos) : !(prazo >= PRAZO_MIN_MESES && prazo <= tetoMeses))
     return { ok: false, error: `Prazo inválido (${PRAZO_MIN_MESES} a ${tetoMeses} meses, até ${Math.min(PRAZO_MAX_DIAS, tetoDias)} dias).` };
   if (!FAIXAS_CONTRATO.has(input.faixa)) return { ok: false, error: "Faixa de prazo inválida." };
@@ -1534,7 +1591,8 @@ export async function registrarContrato(
   if (taxaLead === "falhou") return { ok: false, error: MSG_VALORES_SEM_CONFERIR };
   const plano = taxaLead?.acceptedPlan ?? "free";
   // NULL cai para a taxa do plano no aceite (antes Number(null) = 0 = Gestor).
-  const rate = taxaDoContrato(taxaLead?.acceptedCommissionRate ?? null, taxaLead?.acceptedPlan ?? null);
+  // E1141 (guarda 2): a taxa CONGELADA da proposta desta estadia; a do aceite (a da última aceita) só sem ela.
+  const rate = taxaDoContrato(taxaDaEstadia(acordada?.taxa, taxaLead?.acceptedCommissionRate), taxaLead?.acceptedPlan ?? null);
   const tamanho = Math.min(3, Math.max(1, Math.round(Number(input.tamanhoBlocoMeses ?? MESES_POR_BLOCO_PADRAO))));
   // E562: pela proposta, blocos de até 90 dias contados em dias (valor, caução e taxa proporcionais aos dias).
   const resumo = diasExatos != null ? resumoContratoEmDias(diasExatos, aluguel, rate, tamanho) : resumoContrato(prazo, aluguel, rate, tamanho);
@@ -1548,6 +1606,8 @@ export async function registrarContrato(
   const periodo = { inicio: comDatas[0]?.inicio ?? input.inicioISO, fim: comDatas[comDatas.length - 1]?.fim ?? input.inicioISO };
   const conflito = await conflitoNoImovel(admin, lead.property_id as string, periodo);
   if (conflito) return { ok: false, error: conflito };
+  // E1141 (guarda 3): a conferência prévia para aqui — nada se grava, nada se gera, nada se cobra.
+  if (opcoes?.soConferir) return { ok: true, conferido: true };
 
   const { data: contrato, error: cErr } = await admin
     .from("contratos")
@@ -1588,14 +1648,15 @@ export async function registrarContrato(
     valor: b.valor,
     // Seguro-fiança: nenhuma caução (uma só garantia; o banco também recusa).
     caucao: garantia === "seguro_fianca" ? 0 : b.caucao,
-    caucao_forma: input.caucaoForma === "preauth_cartao" ? "preauth_cartao" : "avista",
+    // E1322: a forma é sempre a do fechamento (à vista), venha o que vier do cliente.
+    caucao_forma: FORMA_CAUCAO_DO_FECHAMENTO,
     // 1º bloco entra vigente; os demais ficam PENDENTES DE ACEITE das duas
     // partes (antes "agendado" — o ciclo diário os ativava sozinho).
     status: i === 0 ? "ativo" : "pendente_aceite",
   }));
   const { error: bErr } = await admin.from("contrato_blocos").insert(rows);
   // Best-effort: o contrato-mãe já existe mesmo se a inserção dos blocos falhar.
-  if (acordada) await marcarPropostaEmContrato(admin, lead.id as string).catch(() => {});
+  if (acordada) await marcarPropostaEmContrato(admin, acordada.id).catch(() => {});
   // Prompt 24: o contrato aparece nos dois lados e o inquilino é avisado (na conta de teste, na caixa de teste).
   const contratoNovoId = contrato!.id as string;
   after(async () => {
@@ -1607,7 +1668,19 @@ export async function registrarContrato(
       // E202: o e-mail do contrato pronto diz o imóvel, o período, o valor mensal e o total (não só "Há uma atualização").
       const i = (im ?? {}) as { title?: string | null; address?: string | null; city?: string | null };
       const imovelEmail = { id: lead.property_id as string, titulo: i.title ?? null, bairro: i.address ?? null, cidade: i.city ?? null };
-      const linhas = linhasContrato({ imovel: imovelEmail, inicio: periodo.inicio, fim: periodo.fim, meses: resumo.prazoTotalMeses, valorMensal: aluguel, dias: resumo.prazoTotalDias });
+      // E1066: o total pela fonte única (a conta da proposta acordada: mensal, contas e limpeza) e a caução dos blocos.
+      const linhas = linhasContrato({ imovel: imovelEmail, inicio: periodo.inicio, fim: periodo.fim, meses: resumo.prazoTotalMeses, valorMensal: aluguel, dias: resumo.prazoTotalDias,
+        contaTotal: contaDoContrato(acordada),
+        contas: contasDoContrato(acordada),
+        caucao: rows.reduce((s, r) => s + Number(r.caucao), 0),
+      });
+      const quadro = {
+        subject: ASSUNTOS.contratoPronto,
+        body: (nome?: string) => aberturaContratoPronto({ nome, imovel: imovelEmail }),
+        detailsHtml: blocoDados(linhas.map((l) => ({ rotulo: escaparHtml(l.rotulo), valor: escaparHtml(l.valor) }))) + `<p>${escaparHtml(PROXIMO_PASSO_CONTRATO_PRONTO)}</p>`,
+        detailsText: [...linhas.map((l) => `${l.rotulo}: ${l.valor}`), PROXIMO_PASSO_CONTRATO_PRONTO].join("\n"),
+        ctaLabel: "Ler e assinar o contrato",
+      };
       await notify({
         event: "contract_status",
         email: pessoa?.user?.email ?? undefined,
@@ -1617,12 +1690,23 @@ export async function registrarContrato(
         // E444: crítico (assinar), resolvido quando o morador assinar.
         refId: contratoNovoId,
         papelAviso: "morador",
-        subject: ASSUNTOS.contratoPronto,
-        body: (nome?: string) => aberturaContratoPronto({ nome, imovel: imovelEmail }),
-        detailsHtml: blocoDados(linhas.map((l) => ({ rotulo: escaparHtml(l.rotulo), valor: escaparHtml(l.valor) }))) + `<p>${escaparHtml(PROXIMO_PASSO_CONTRATO_PRONTO)}</p>`,
-        detailsText: [...linhas.map((l) => `${l.rotulo}: ${l.valor}`), PROXIMO_PASSO_CONTRATO_PRONTO].join("\n"),
-        ctaLabel: "Ler e assinar o contrato",
+        ...quadro,
       });
+      // E1066: o dono também recebe o e-mail de geração (antes só o morador), com o mesmo quadro.
+      const donoId = String(lead.owner_id ?? "");
+      if (donoId) {
+        const { data: dono } = await admin.auth.admin.getUserById(donoId);
+        await notify({
+          event: "contract_status",
+          email: dono?.user?.email ?? undefined,
+          userId: donoId,
+          pushUrl: `/dashboard/contratos/${contratoNovoId}`,
+          imovelId: lead.property_id as string,
+          refId: contratoNovoId,
+          papelAviso: "dono",
+          ...quadro,
+        });
+      }
     } catch {
       /* aviso é best-effort: o contrato já está registrado */
     }
@@ -2128,7 +2212,8 @@ export async function saveDraftData(snap: {
     // 59-C1: a operação vai junto, pela regra do updateProperty — uma linha antiga "própria com sublocação" (que a
     // restrição da 0200 recusa em qualquer update) fica no permitido já no primeiro autosave.
     ...colunasDeOperacao(op.ownershipType, op.subleaseAuthorized),
-    draft_data: snap.data as object,
+    // E614 (ORDEM-DUET-137): toda gravação sai carimbada daqui — também a que cria o rascunho ao sair da Qualificação.
+    draft_data: rascunhoCarimbado(snap.data, new Date()) as object,
   };
 
   // Anúncio novo (sem id): continua o rascunho vazio de menos de 72 h em vez de abrir outro igual (ordem 378c07c4).
@@ -2227,6 +2312,12 @@ export async function abrirRascunho(id: string): Promise<{ ok: true; draft: unkn
   if (error) return { ok: false, motivo: "indisponivel" };
   const row = (Array.isArray(data) ? data[0] : data) as { draft_data?: unknown } | null;
   if (!row) return { ok: false, motivo: "nao_encontrado" };
+  // E614 (ORDEM-DUET-137/139): rascunho sem carimbo (anterior à regra) reabre com a hora que se conhece dele — a da
+  // última gravação da linha (updated_at, 0346) e, enquanto não for regravada, a da criação. Só leitura: o rascunho
+  // gravado não muda ao abrir (E516). Sem a coluna (deploy antes da migração), fica a hora da criação.
+  const hora = await supabase.from("properties").select("updated_at, created_at").eq("id", id).eq("owner_id", user.id).maybeSingle();
+  const linha = (hora.error ? (await supabase.from("properties").select("created_at").eq("id", id).eq("owner_id", user.id).maybeSingle()).data : hora.data) as { updated_at?: string | null; created_at?: string | null } | null;
+  row.draft_data = rascunhoComHoraConhecida(row.draft_data ?? null, linha?.updated_at ?? null, linha?.created_at ?? null);
   return { ok: true, draft: await semFotosApagadas(row.draft_data ?? null, user.id) };
 }
 

@@ -1,0 +1,46 @@
+# E1282 — o leitor da caixa do laboratório, à mão (ORDEM-DUET 1590). Imprime no registo desta corrida o envio mais
+# recente da caixa simulada do projeto de TESTES (bucket privado lab-caixa), com filtro opcional por destinatário e
+# assunto — é por aqui que se lêem os códigos de entrada do elenco de testes. Só lê o bucket; recusa o banco de
+# produção antes de ligar. Nenhum segredo vai para o registo: só o conteúdo da caixa.
+name: Ler a caixa do laboratório (testes)
+
+on:
+  workflow_dispatch:
+    inputs:
+      para:
+        description: "Destinatário (o e-mail exato; vazio = qualquer)"
+        required: false
+        default: ""
+      assunto:
+        description: "Parte do assunto (vazio = qualquer)"
+        required: false
+        default: ""
+      quantidade:
+        description: "Quantos envios, do mais recente (1 a 10)"
+        required: false
+        default: "1"
+
+permissions:
+  contents: read
+
+jobs:
+  ler:
+    if: github.repository == 'danielrodovalho228-ship-it/Viva-Nomads-Oficial'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.22.1"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: O envio mais recente da caixa
+        env:
+          TESTE_SUPABASE_URL: ${{ secrets.TESTE_SUPABASE_URL }}
+          TESTE_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.TESTE_SUPABASE_SERVICE_ROLE_KEY }}
+          PRODUCAO_SUPABASE_HOST: ${{ vars.PRODUCAO_SUPABASE_HOST }}
+          LEITOR_PARA: ${{ inputs.para }}
+          LEITOR_ASSUNTO: ${{ inputs.assunto }}
+          LEITOR_QUANTIDADE: ${{ inputs.quantidade }}
+        run: node scripts/teste/ler-caixa.mjs

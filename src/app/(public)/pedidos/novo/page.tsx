@@ -36,6 +36,11 @@ import { CHIPS_INTERNET } from "@/lib/busca/filtro-internet";
 import type { EstadoDestino } from "@/lib/busca/destino-busca";
 import type { ModoRota } from "@/lib/rotas/tempo";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
+import { PRE_LANCAMENTO } from "@/lib/flags";
+import { avisoPedidoPreLancamento } from "@/lib/pedidos/pre-lancamento";
+
+/** I4: em pré-lançamento, o pedido avisa que ainda há poucos proprietários (a chave é a mesma do aviso do site). */
+const avisoPreLancamento = avisoPedidoPreLancamento(PRE_LANCAMENTO);
 
 /** Um só estilo para todos os campos do formulário: 48 px de altura (prompt 12). */
 const CAMPO =
@@ -528,6 +533,13 @@ function PedidoForm() {
       <p className="mt-1 text-sm text-muted">
         {editarId ? "As mudanças valem na hora para os proprietários da cidade." : "Os proprietários da cidade veem seu pedido e respondem pela plataforma."}
       </p>
+      {/* I4: o aviso de pré-lançamento fica na coluna do formulário, visível em todas as larguras (o painel lateral esconde o texto no celular). */}
+      {avisoPreLancamento && (
+        <p className="mt-3 flex gap-2 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-ink" data-testid="pedido-aviso-pre-lancamento">
+          <Info className="mt-1 h-4 w-4 shrink-0 text-forest" aria-hidden />
+          <span>{avisoPreLancamento}</span>
+        </p>
+      )}
       {carregando && <p className="mt-4 text-sm text-muted" aria-busy="true">Carregando o pedido…</p>}
 
       <form onSubmit={submit} className="mt-6 space-y-8" noValidate>
@@ -846,7 +858,7 @@ function PedidoForm() {
           <Button type="submit" variant="gold" size="lg" className="h-[52px] w-full" disabled={enviando || contatoNoTexto}>
             {enviando ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" /> Publicando…
+                <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> Publicando…
               </>
             ) : editarId ? (
               "Salvar alterações"

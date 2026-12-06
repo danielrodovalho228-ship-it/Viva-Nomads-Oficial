@@ -30,6 +30,13 @@ export async function GET(request: Request) {
   const admin = createAdminClient();
   if (!admin) return NextResponse.json({ error: "Serviço indisponível." }, { status: 503 });
 
+  // E1260 (D4, 0380): o pedido de encerramento aberto ou em condução sem movimento há 90 dias é arquivado (com o evento;
+  // sem aviso às partes — o contrato continua ativo e pode pedir-se de novo). Só arquiva o que já passou dos 90 dias.
+  await admin.rpc("arquivar_pedidos_encerramento_parados", { p_agora: new Date().toISOString() }).then(
+    () => null,
+    () => null
+  );
+
   // Avaliações (0089): publica às cegas as que venceram os 14 dias sem a outra parte.
   await admin.rpc("publicar_avaliacoes").then(
     () => null,
@@ -103,12 +110,12 @@ export async function GET(request: Request) {
     if (erroJa || (ja && ja.length)) continue;
     atrasadas++;
     await admin.from("chamado_eventos").insert({ chamado_id: ch.id, ator_tipo: "sistema", acao: "manutencao_atrasada", para: so.priority });
-    const { data: dono } = await admin.from("profiles").select("email, full_name, notif_email").eq("id", so.owner_id).maybeSingle();
-    if (dono?.email && dono.notif_email !== false) {
+    const { data: dono } = await admin.from("profiles").select("email, full_name").eq("id", so.owner_id).maybeSingle();
+    if (dono) {
       // 44-SITE (item 2): o push diz qual imóvel (o prazo já venceu: sem "responda até").
       await notify({
         event: "manutencao_atrasada",
-        email: dono.email as string,
+        email: (dono.email as string | null) ?? undefined,
         name: (dono.full_name as string) ?? undefined,
         userId: so.owner_id,
         pushUrl: "/dashboard/solicitacoes",

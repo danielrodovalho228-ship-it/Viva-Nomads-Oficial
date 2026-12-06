@@ -16,14 +16,17 @@ const fn = src.slice(src.indexOf("export async function atualizarPedidoEncerrame
 
 test("leitura do pedido que falha → 'tente de novo', nunca 'não encontrado'", () => {
   assert.match(fn, /const \{ data: p, error: erroPedido \} = await admin\.from\("contrato_encerramento_pedidos"\)/);
-  assert.ok(fn.indexOf("if (erroPedido) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };") < fn.indexOf('"Pedido não encontrado ou já concluído."'));
+  // E1260 (declarado): a frase do "não encontrado ou já concluído" vive na constante MSG_PEDIDO_RESOLVIDO.
+  assert.match(src, /const MSG_PEDIDO_RESOLVIDO = "Pedido não encontrado ou já concluído\.";/);
+  assert.ok(fn.indexOf("if (erroPedido) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };") < fn.indexOf("MSG_PEDIDO_RESOLVIDO"));
 });
 
 test("a troca de status vale uma vez: sem a linha trocada, não encerra, não registra, não cancela", () => {
-  assert.match(fn, /const \{ data: trocou, error: erroTroca \} = await admin\.from\("contrato_encerramento_pedidos"\)\.update\(\{ status, atualizado_em: new Date\(\)\.toISOString\(\) \}\)\.eq\("id", pedido\.id\)\.neq\("status", "concluido"\)\.select\("id"\);/);
-  const guarda = fn.indexOf("if (erroTroca) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };");
-  const corrida = fn.indexOf('if (!trocou?.length) return { ok: false, erro: "Pedido não encontrado ou já concluído." };');
-  const efeitos = fn.indexOf('.from("contratos").update(');
-  assert.ok(guarda > 0 && corrida > 0 && guarda < efeitos && corrida < efeitos, "as guardas vêm antes de encerrar o contrato");
-  assert.ok(corrida < fn.indexOf("registrarEncerramento("));
+  // E1260 (declarado): concluir passou a ser a função do banco encerrar_contrato (0380, numa transação só com o pedido);
+  // o "conduzir" troca só um pedido ainda aberto ou em condução, e as guardas vêm antes de qualquer efeito.
+  assert.match(fn, /const \{ data: trocou, error: erroTroca \} = await admin\.from\("contrato_encerramento_pedidos"\)\.update\(\{ status: "em_conducao", atualizado_em: new Date\(\)\.toISOString\(\) \}\)\.eq\("id", pedido\.id\)\.in\("status", \["aberto", "em_conducao"\]\)\.select\("id"\);/);
+  const guarda = fn.indexOf('if (!pedido || !["aberto", "em_conducao"].includes(pedido.status)) return { ok: false, erro: MSG_PEDIDO_RESOLVIDO };');
+  const efeitos = fn.indexOf("encerrarContrato(");
+  assert.ok(guarda > 0 && efeitos > 0 && guarda < efeitos, "a guarda do pedido vem antes de encerrar");
+  assert.ok(fn.indexOf('if (r === "erro") return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };') > efeitos, "a falha da função não muda nada e diz 'tente de novo'");
 });

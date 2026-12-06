@@ -1,6 +1,7 @@
 "use client";
 
 import { CampoData } from "@/components/ui/campo-data";
+import { hojeEmBrasilia } from "@/lib/datas-brasilia";
 import { CampoReais } from "@/components/ui/campo-reais";
 import { useMemo, useState } from "react";
 import {
@@ -26,6 +27,7 @@ import {
 } from "@/lib/caucao";
 import { formatBRL } from "@/lib/utils";
 import { CAUCAO_PRAZOS_ATIVA } from "@/lib/flags";
+import { CORPO_DA_TELA_REAL, FAIXA_DO_EXEMPLO, SUBTITULO_DA_TELA_REAL } from "@/lib/caucao/simulador-textos";
 
 // Locação encerrada (mock — viria do contrato/fechamento). A caução está em
 // poupança da caução (art. 38, §2º); a plataforma só documenta o reembolso.
@@ -63,12 +65,16 @@ function ReembolsoReal() {
     <div className="w-full">
       <PageTitle
         title="Reembolso da caução"
-        subtitle="O cálculo do reembolso abre quando uma locação é encerrada."
+        subtitle={SUBTITULO_DA_TELA_REAL}
       />
       <EmptyState
         icon={FileCheck2}
         title="A devolução da caução fica no contrato"
-        text="Quando a locação termina, registre a devolução em Contratos & blocos. O morador confirma, e o termo de devolução em PDF vai para os dois. O pagamento é feito pelo locador; a plataforma nunca movimenta o valor."
+        text={
+          CAUCAO_PRAZOS_ATIVA
+            ? CORPO_DA_TELA_REAL
+            : "Quando a locação termina, registre a devolução em Contratos & blocos. O morador confirma, e o termo de devolução em PDF vai para os dois. O pagamento é feito pelo locador; a plataforma nunca movimenta o valor."
+        }
         action={
           <ButtonLink href="/dashboard/contratos" variant="primary">
             Ver contratos e locações
@@ -112,7 +118,7 @@ function ReembolsoPreview() {
 
   function notificarERegistrarPrazo() {
     // Sem a trava: 30 dias a partir de hoje (como antes). Com ela: teto externo do check-out informado.
-    const hojeISO = new Date().toISOString().slice(0, 10);
+    const hojeISO = hojeEmBrasilia();
     const limite = prazoLimiteDoReembolso({ prazosAtivos: CAUCAO_PRAZOS_ATIVA, hoje: hojeISO, checkout });
     setPrazoLimite(limite ? limite.split("-").reverse().join("/") : null);
   }
@@ -213,8 +219,12 @@ function ReembolsoPreview() {
               </Button>
             </div>
 
-            {/* Detalhamento (locador e inquilino veem a mesma conta) */}
-            <div className="mt-4 rounded-xl bg-surface-2 p-4 text-sm">
+            {/* Detalhamento (locador e inquilino veem a mesma conta), com a legenda do exemplo colada por cima (E1261 PR 4: lote 34,
+                saída 2; lote 37, dúvida 3). */}
+            <p data-testid="reembolso-faixa-exemplo" className="mt-4 rounded-t-xl border border-amber-200 bg-amber-50 px-4 py-2 text-xs text-amber-800">
+              {FAIXA_DO_EXEMPLO}
+            </p>
+            <div data-testid="reembolso-quadro-exemplo" className="rounded-b-xl bg-surface-2 p-4 text-sm">
               <Row label="Caução" value={formatBRL(LOCACAO.caucao)} />
               <Row label="Descontos comprovados" value={`− ${formatBRL(totalDesc)}`} />
               <div className="mt-1 border-t border-sage-200 pt-1">

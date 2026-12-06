@@ -6,6 +6,8 @@ import { readFileSync } from "node:fs";
 const src = readFileSync(new URL("./availability-calendar.tsx", import.meta.url), "utf8");
 const legenda = src.slice(src.indexOf('data-testid="calendario-legenda"'), src.indexOf("Resumo da seleção"));
 const dados = readFileSync(new URL("../../lib/data/blocks-actions.ts", import.meta.url), "utf8");
+// E1298: a regra origem → tipo mudou-se para a leitura única do calendário e da busca (lerOcupacao).
+const leitura = readFileSync(new URL("../../lib/data/ocupacao.ts", import.meta.url), "utf8");
 
 test("E666: a legenda tem dois itens, Ocupado e Bloqueado pelo proprietário, cada um com a cor do dia", () => {
   assert.match(src, /ROTULO_OCUPADO = "Ocupado \(já reservado\)"/);
@@ -22,8 +24,10 @@ test("E666: ocupado e bloqueado diferem na forma (listrado), não só no tom", (
 
 test("E666: a origem vem do servidor — contrato e agenda importada = ocupado; fechado à mão = bloqueado; sem migração", () => {
   const fn = dados.slice(dados.indexOf("export async function getDatasIndisponiveis"), dados.indexOf("export async function addBlock"));
-  assert.match(fn, /b\.origem === "importado" \? \("ocupado" as const\) : \("bloqueado" as const\)/);
-  assert.match(fn, /tipo: "ocupado" as const/);
+  assert.match(fn, /lerOcupacao\(\[propertyId\]/, "o calendário lê pela leitura única");
+  const ler = leitura.slice(leitura.indexOf("export async function lerOcupacao"), leitura.indexOf("export interface ImovelComOcupacao"));
+  assert.match(ler, /tipo: b\.origem === "importado" \? "ocupado" : "bloqueado"/);
+  assert.match(ler, /juntar\(String\(c\.property_id\), \{ \.\.\.p, tipo: "ocupado" \}\)/);
 });
 
 test("E666: uma linha sob a legenda responde se as datas estão livres, sem prometer data nem prazo", () => {

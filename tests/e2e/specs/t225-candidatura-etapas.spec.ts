@@ -13,6 +13,7 @@ for (const largura of [390, 1280]) {
     test("o exemplo explica de cara, sem botão de candidatura e com saída para os imóveis reais", async ({ page }) => {
       await page.goto("/imoveis/ube-002", { waitUntil: "domcontentloaded" });
       const explicacao = page.getByTestId("exemplo-sem-acoes");
+      // E1294: a saída "Ver imóveis reais" só existe com imóvel real publicado — o estado do laboratório (provado na T1837).
       const saida = largura >= 1024 ? explicacao.getByTestId("exemplo-ver-reais") : page.getByTestId("barra-fixa-imovel").getByTestId("barra-ver-reais");
       await expect(saida).toBeVisible({ timeout: 30_000 });
       await expect(saida).toHaveAttribute("href", "/buscar");

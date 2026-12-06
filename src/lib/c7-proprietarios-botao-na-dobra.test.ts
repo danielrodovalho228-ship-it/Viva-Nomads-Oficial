@@ -10,7 +10,8 @@ const pagina = readFileSync("src/app/(public)/para-proprietarios/page.tsx", "utf
 test("o botão 'Anunciar meu imóvel' vem antes do parágrafo da taxa de serviço no banner", () => {
   const botao = pagina.indexOf("Anunciar meu imóvel");
   const taxa = pagina.indexOf("Anuncie de graça.");
-  const primeiro = pagina.indexOf("Locação mobiliada de média duração");
+  // ASSERÇÃO ALTERADA (corte de textos, coordenador 04/12): o 1.º parágrafo passou a "Estadias de 30 a 180 dias…".
+  const primeiro = pagina.indexOf("Estadias de 30 a 180 dias, com contrato digital");
   assert.ok(primeiro > 0 && botao > primeiro, "o botão vem depois do 1º parágrafo");
   assert.ok(taxa > botao, "a frase da taxa vem depois do botão");
 });

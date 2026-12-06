@@ -5,7 +5,8 @@ import { SITE_URL } from "@/lib/site";
 import { totalMesDaLinha } from "@/lib/precos";
 import { situacaoLimite } from "@/lib/limites";
 import { notify } from "@/lib/notifications";
-import { recebeAvisoComum } from "./preferencias";
+import { contaPausada } from "./preferencias";
+import { MOTIVO_EMAIL_CORTADO } from "@/lib/data/avisos-pedido-estado";
 import { montarEmailProativo, type ItemProativo } from "./email-proativo";
 import { CATEGORIA_PROATIVOS, chaveProativo, escolherLote, eventoDoEnvio, podeEnviarProativo, urlsDescadastro, type EventoNaFila, type PodeEnviar } from "./proativos";
 
@@ -164,15 +165,30 @@ async function itensDoLote(admin: Admin, usuarioId: string, evento: EventoNaFila
   return { itens, descartes, dias };
 }
 
-/** O que sair no e-mail marca a origem como enviada (os números do admin e as telas leem dali). */
-async function marcarOrigem(admin: Admin, usuarioId: string, evento: EventoNaFila, refs: string[], agora: Date): Promise<void> {
+/**
+ * O que sair no e-mail marca a origem como enviada (os números do admin e as telas leem dali).
+ * E1307: o e-mail CORTADO pelo interruptor (o `emailCortado` do notify) não é aviso enviado — a linha do pedido passa a
+ * canal 'nenhum' com o motivo de "notificações desligadas" e não ganha enviado_em: sai de "Avisos enviados" do admin e
+ * não volta ao disparo diário (que só pega canal 'resumo' sem enviado_em).
+ * E1316: na busca salva, o corte grava enviado_em e cortado_em (0384); o envio de verdade só enviado_em.
+ */
+async function marcarOrigem(admin: Admin, usuarioId: string, evento: EventoNaFila, refs: string[], agora: Date, emailCortado = false): Promise<void> {
   const quando = agora.toISOString();
   if (evento === "pedido_compativel") {
-    await admin.from("pedido_avisos").update({ enviado_em: quando }).eq("dono_id", usuarioId).in("pedido_id", refs).is("enviado_em", null);
+    const marca = emailCortado ? { canal: "nenhum", motivo_nao_envio: MOTIVO_EMAIL_CORTADO } : { enviado_em: quando };
+    await admin.from("pedido_avisos").update(marca).eq("dono_id", usuarioId).in("pedido_id", refs).is("enviado_em", null);
   } else if (evento === "saved_search_match") {
     const { data: b } = await admin.from("buscas_salvas").select("id").eq("usuario_id", usuarioId);
     const buscas = ((b ?? []) as { id: string }[]).map((x) => x.id);
-    if (buscas.length) await admin.from("alertas_busca_envios").update({ enviado_em: quando }).in("busca_id", buscas).in("imovel_id", refs).is("enviado_em", null);
+    if (!buscas.length) return;
+    // E1316: o corte continua a gravar enviado_em (não volta à fila) e marca cortado_em no mesmo instante (0384).
+    const marca = emailCortado ? { enviado_em: quando, cortado_em: quando } : { enviado_em: quando };
+    const { error } = await admin.from("alertas_busca_envios").update(marca).in("busca_id", buscas).in("imovel_id", refs).is("enviado_em", null);
+    // Antes da 0384 aplicada (coluna em falta): grava só enviado_em, como antes — a marca do envio não se perde.
+    if (error && (error.code === "42703" || error.code === "PGRST204"))
+      await admin.from("alertas_busca_envios").update({ enviado_em: quando }).in("busca_id", buscas).in("imovel_id", refs).is("enviado_em", null);
+    // E1316 (ORDEM-DUET-1943): outro erro deixa diagnóstico — o evento e quantas linhas, sem ids nem dados pessoais. Não lança.
+    else if (error) console.error("[proativos] marca do alerta de busca falhou", { evento, linhas: refs.length, codigo: error.code });
   }
 }
 
@@ -198,14 +214,14 @@ export async function despacharProativos(admin: Admin, usuarioId: string, agora 
 
     const { data: perfil, error: erroPerfil } = await admin
       .from("profiles")
-      .select("email, full_name, notif_email, pausada_em, notif_categorias_desligadas")
+      .select("email, full_name, pausada_em, notif_categorias_desligadas")
       .eq("id", usuarioId)
       .maybeSingle();
     // Sem o perfil, NÃO descarta a fila como "desligado" (seria perder os avisos de quem quer recebê-los).
     if (erroPerfil) throw new Error(MSG_PROATIVOS_SEM_LEITURA);
-    const p = perfil as { email?: string | null; full_name?: string | null; notif_email?: boolean | null; pausada_em?: string | null; notif_categorias_desligadas?: string[] | null } | null;
+    const p = perfil as { email?: string | null; full_name?: string | null; pausada_em?: string | null; notif_categorias_desligadas?: string[] | null } | null;
     // Sem e-mail, avisos desligados, conta pausada ou "Sugestões e novidades" desligada: nada acumula para depois.
-    if (!p?.email || !recebeAvisoComum(p) || (p.notif_categorias_desligadas ?? []).includes(CATEGORIA_PROATIVOS)) {
+    if (!p?.email || contaPausada(p) || (p.notif_categorias_desligadas ?? []).includes(CATEGORIA_PROATIVOS)) {
       await descartar(admin, pendentes.map((x) => x.id), "desligado");
       return "desligado";
     }
@@ -254,12 +270,13 @@ export async function despacharProativos(admin: Admin, usuarioId: string, agora 
         semPush: true,
         descadastroUmCliqueUrl: urls?.umClique,
       });
-      if (!r.email) {
+      // E1161: o interruptor do e-mail cortou o envio — o aviso foi ao sino; as linhas ficam como entregues (sem reenvio).
+      if (!r.email && !r.emailCortado) {
         // Não saiu: as linhas voltam para a fila (o próximo disparo tenta de novo).
         await admin.from("emails_proativos").update({ envio_id: null, enviado_em: null }).eq("envio_id", envioId);
         return "vazio";
       }
-      await marcarOrigem(admin, usuarioId, lote.evento, doEnvio.map((i) => i.linha.ref_id), agora);
+      await marcarOrigem(admin, usuarioId, lote.evento, doEnvio.map((i) => i.linha.ref_id), agora, !!r.emailCortado);
       return "enviado";
     }
     return "vazio";

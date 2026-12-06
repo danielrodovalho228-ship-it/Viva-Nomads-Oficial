@@ -7,7 +7,8 @@ import type { LinhaDaTela } from "./observador-regras";
   E477 — o alvo das ações em um toque da Central de Pendências, o MESMO que a ação do servidor passa a recusaObservador:
     • fotos_nivel → o imóvel (analisarFotoNivel);
     • conforto_contestacoes → o imóvel da pendência (agirNaPendencia "decidir");
-    • avaliacoes_contestadas → o autor e o avaliado (decidirRevisaoAvaliacao).
+    • avaliacoes_contestadas → o autor e o avaliado (decidirRevisaoAvaliacao);
+    • contrato_encerrado_sem_enc → sem alvo (emitirEncPendente): só leitura para a observadora, sempre (E1288).
   Linhas sem ação na tela ficam de fora. Leitura que falha deixa a linha sem alvo → só leitura para o observador (falha
   fechada; quem não é observador nunca é afetado).
 */
@@ -20,7 +21,9 @@ export const chaveDaLinha = (l: Pick<LinhaCentral, "filtro" | "id">) => `${l.fil
  * ação entram sem alvo (a regra do observador trata como "proibida sempre") e nenhuma leitura de dono é feita.
  */
 const TEM_ACAO = (l: LinhaCentral) =>
-  (l.filtro === "fotos_nivel" && !!l.ref?.imovel) || (l.filtro === "conforto_contestacoes" && !!l.ref?.pendencia) || (l.filtro === "avaliacoes_contestadas" && !!l.ref?.revisao);
+  (l.filtro === "fotos_nivel" && !!l.ref?.imovel) || (l.filtro === "conforto_contestacoes" && !!l.ref?.pendencia) || (l.filtro === "avaliacoes_contestadas" && !!l.ref?.revisao) ||
+  // E1288: "Emitir o ENC" — sem alvo: para a observadora, sempre só leitura (a ação recusa-a também, pelas três marcas).
+  (l.filtro === "contrato_encerrado_sem_enc" && !!l.ref?.contrato);
 
 export async function alvosDaCentral(admin: Admin | null, linhas: readonly LinhaCentral[], semAlvo = false): Promise<LinhaDaTela[]> {
   if (semAlvo) return linhas.filter(TEM_ACAO).map((l) => ({ id: chaveDaLinha(l) }));
@@ -52,7 +55,7 @@ export async function alvosDaCentral(admin: Admin | null, linhas: readonly Linha
     } else if (l.filtro === "avaliacoes_contestadas" && l.ref?.revisao) {
       const perfis = perfisDaRevisao.get(l.ref.revisao);
       alvos.push(perfis ? { id, alvo: { perfis } } : { id });
-    }
+    } else if (l.filtro === "contrato_encerrado_sem_enc" && l.ref?.contrato) alvos.push({ id });
   }
   return alvos;
 }

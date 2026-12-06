@@ -75,7 +75,7 @@ export function TrocaPapel({ papel, nome, foto }: { papel: Papel | null; nome: s
         className="inline-flex min-h-11 items-center gap-2 rounded-full pr-1 text-sm font-semibold text-ink"
       >
         {selo}
-        <ChevronDown className={cn("h-4 w-4 text-muted transition-transform duration-200", aberto && "rotate-180")} aria-hidden />
+        <ChevronDown className={cn("h-4 w-4 text-muted motion-safe:transition-transform duration-200", aberto && "rotate-180")} aria-hidden />
       </button>
       {aberto && (
         <div id={idMenu} role="menu" data-testid="papel-menu" className="absolute right-0 z-50 mt-2 w-60 rounded-xl border border-line bg-white p-2 text-sm">

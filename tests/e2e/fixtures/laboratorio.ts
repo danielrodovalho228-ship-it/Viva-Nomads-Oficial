@@ -29,6 +29,15 @@ export async function liberarLimiteChamados(): Promise<void> {
 }
 
 /**
+ * Zera o limite de eventos de uso (300 por hora por IP, /api/evento). No laboratório toda a suíte sai do mesmo IP e
+ * cada página visitada grava eventos: numa rodada completa o limite esgota e os eventos seguintes são descartados em
+ * silêncio (204 sem gravar). Quem conta eventos gravados (t741) zera antes de gravar.
+ */
+export async function liberarLimiteEventos(): Promise<void> {
+  await adm().from("limites_uso").delete().like("chave", "evento:%");
+}
+
+/**
  * Zera o limite diário de pedidos de moradia (3 por conta por dia). As contas fixas do laboratório publicam
  * pedidos em vários specs (e nas repetições); sem isto o último recebe "Você já publicou 3 pedidos hoje".
  */
@@ -83,6 +92,13 @@ export function cnpjAleatorio(): string {
 }
 
 /** PDF mínimo válido (assinatura %PDF) acima do tamanho mínimo aceito (10 KB). */
+/** E1248: um PDF de verdade (uma página), que o leitor abre — o comprovante da devolução da caução é recusado sem isso. */
+export async function pdfQueAbre(): Promise<Buffer> {
+  const { PDFDocument } = await import("pdf-lib");
+  const d = await PDFDocument.create();
+  d.addPage([200, 200]);
+  return Buffer.from(await d.save());
+}
 export const pdf = (): Buffer => Buffer.concat([Buffer.from("%PDF-1.4\n% laboratório\n"), Buffer.alloc(12 * 1024, 0x20), Buffer.from("\n%%EOF\n")]);
 
 // ── Fotos de teste geradas localmente (PNG de cor sólida com faixas) ─────────
@@ -339,12 +355,30 @@ export async function aceitarTermoIaSePreciso(page: Page): Promise<void> {
 }
 
 export async function publicarPeloEditor(page: Page, propertyId: string): Promise<void> {
+  await responderPerguntasDoRascunho(propertyId);
   await page.goto(`/dashboard/imoveis/${propertyId}/editar`, { waitUntil: "domcontentloaded" });
   // O Publicar só habilita depois do aceite do termo de IA (editar-client.tsx): sem marcar, o clique esperava até estourar o tempo do teste.
   await aceitarTermoIaSePreciso(page);
   const publicar = page.getByRole("button", { name: "Publicar", exact: true });
   await expect(publicar, "Publicar deveria estar habilitado: veja 'Falta para publicar' no editor").toBeEnabled({ timeout: 20_000 });
   await publicar.click();
+}
+
+/**
+ * E1322 (4363, ronda 2 — nada nasce decidido): o rascunho de criarImovelPronto nasce sem a data em que fica livre e sem
+ * a estimativa do consumo, e o editor (com razão) trava o Publicar por elas. Antes de publicar, o dono responde o que
+ * ainda estiver por responder: livre a partir de hoje e o consumo fixo de R$ 150. O que a spec já gravou fica.
+ */
+export async function responderPerguntasDoRascunho(propertyId: string): Promise<void> {
+  const { data, error } = await adm().from("properties").select("status, available_from, utilities_mode, utilities_estimate").eq("id", propertyId).single();
+  if (error) throw error;
+  if (data.status !== "draft") return;
+  const resp: Record<string, unknown> = {};
+  if (!data.available_from) resp.available_from = new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
+  if (data.utilities_mode !== "real" && !(Number(data.utilities_estimate) > 0)) Object.assign(resp, { utilities_mode: "fixed", utilities_estimate: 150 });
+  if (!Object.keys(resp).length) return;
+  const { error: e2 } = await adm().from("properties").update(resp).eq("id", propertyId);
+  if (e2) throw e2;
 }
 
 export async function apagarContas(ids: (string | undefined)[]): Promise<void> {
@@ -375,6 +409,17 @@ export async function criarLead(ownerId: string, tenantId: string, propertyId: s
     .single();
   if (error) throw error;
   return data.id as string;
+}
+
+/**
+ * E1079 (ORDEM-DUET-431): o roteiro TRAVA "Concluir a visita" — a visita só conclui com a foto de cada ambiente do
+ * roteiro (fachada, sala, cozinha, quartos, banheiros). Preparo para as travas que concluem a visita: grava as cinco
+ * fotos de cômodo no banco do laboratório (linhas; sem arquivo, como as outras fotos de preparo).
+ */
+export async function fotosDoRoteiro(pedidoId: string): Promise<void> {
+  const linhas = ["fachada", "sala", "cozinha", "quarto", "banheiro"].map((comodo, n) => ({ pedido_id: pedidoId, comodo: `Roteiro: ${comodo}`, path: `${pedidoId}/roteiro-${n}.webp` }));
+  const { error } = await adm().from("vistoria_checklist_fotos").insert(linhas);
+  if (error) throw error;
 }
 
 /** Mensagem gravada direto no banco (o primeiro "oi" da conversa), com o id de conversa do servidor. */

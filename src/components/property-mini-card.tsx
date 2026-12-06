@@ -1,6 +1,7 @@
 import { PrecoComContexto } from "@/components/preco/preco-com-contexto";
 import { rotuloPrecoDoImovel } from "@/lib/cartao-estadia";
 import { mesesDoCartao } from "@/lib/cartao-preco";
+import { rotuloLivreNoCartao } from "@/lib/cartao-modelo";
 
 import { Bath, BedDouble, Ruler, MapPin } from "lucide-react";
 import type { Property } from "@/lib/types";
@@ -67,7 +68,11 @@ export function PropertyMiniCard({ property }: { property: Property }) {
           {/* Preço 0 = anúncio ainda incompleto → "R$ —" (nunca "R$ 0", que parece imóvel de graça). */}
           {property.monthlyPrice > 0 ? (
             <PrecoComContexto
-              rotulo={rotuloPrecoDoImovel(property, { meses: mesesDoCartao(undefined, property.minPeriodDays), disponivelEm: property.availableFrom })}
+              rotulo={{
+                ...rotuloPrecoDoImovel(property, { meses: mesesDoCartao(undefined, property.minPeriodDays), disponivelEm: property.availableFrom }),
+                // E1306: o primeiro dia livre com o rótulo do cartão da busca ("Livre a partir de …"), não o da página.
+                disponivel: rotuloLivreNoCartao(property),
+              }}
             />
           ) : (
             <span className="font-title text-base font-semibold text-ink">R$ —</span>

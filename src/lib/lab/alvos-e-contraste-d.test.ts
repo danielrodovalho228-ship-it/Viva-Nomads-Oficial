@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const VERDE_WORDMARK_SOBRE_CLARO = /VERDE_WORDMARK_SOBRE_CLARO = "(#[0-9A-Fa-f]{6})"/.exec(readFileSync("src/components/ui/logo.tsx", "utf8"))?.[1] ?? "#5DBB1E";
+// ASSERÇÃO ALTERADA (auditoria anti-IA, item 2; decisão do Gerente 04/12): o verde do logótipo sobre fundo claro passou a
+// token (--color-marca-verde-sobre-claro, a mesma cor). Antes lia a constante VERDE_WORDMARK_SOBRE_CLARO do logo.tsx.
+const VERDE_WORDMARK_SOBRE_CLARO = /--color-marca-verde-sobre-claro:\s*(#[0-9A-Fa-f]{6})/.exec(readFileSync("src/app/globals.css", "utf8"))?.[1] ?? "#5DBB1E";
 
 /* Lab verde (faixa D): t251 (axe color-contrast no logo) e t259 (alvos de toque de 44 px no celular). */
 const luz = (hex: string) => {

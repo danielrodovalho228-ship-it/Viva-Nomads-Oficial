@@ -20,3 +20,11 @@ export function destinoDoAtendimento(params: Record<string, string | string[] | 
   }
   return `${HREF_FALE_COM_A_VIVA}?${qs.toString()}`;
 }
+
+/**
+ * E1243 reaberto (ORDEM-DUET 1462): o link do chamado no e-mail — a rota que existe, direto, com o número. Quem abriu sem
+ * conta (visitante) recebe a Central. O link antigo (/ajuda?chamado=…) continua a valer pelo hub, para os já enviados.
+ */
+export function linkDoChamado(p: { siteUrl: string; numero: string; temConta: boolean }): string {
+  return p.temConta ? `${p.siteUrl}${HREF_FALE_COM_A_VIVA}?chamado=${encodeURIComponent(p.numero)}` : `${p.siteUrl}/ajuda`;
+}

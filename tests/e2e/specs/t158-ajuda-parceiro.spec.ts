@@ -28,15 +28,23 @@ for (const largura of [390, 1280]) {
       expect(sobra).toBeLessThanOrEqual(0);
     });
 
-    test("caução na Ajuda segue a página pública (até 3 vezes o valor mensal)", async ({ page }) => {
+    // ORDEM-DUET-1918 (P3): a regra da caução passou a ser dita pela constante (PR 4347, fecho ORDEM-DUET-1826) —
+    // "50% do aluguel da estadia, no máximo 3 vezes o valor mensal", paga direto ao proprietário, em partes, bloco a bloco.
+    // A asserção antiga ("Caução de até 3 vezes…" e nada de "50%"/"cada bloco") contradizia o texto aprovado.
+    test("caução na Ajuda segue a regra pública (50% da estadia, no máximo 3 vezes o valor mensal, bloco a bloco)", async ({ page }) => {
       await page.goto("/ajuda/contratos", { waitUntil: "domcontentloaded" });
       const pergunta = page.getByRole("button", { name: /Como funciona a caução/i });
       await expect(async () => {
         await pergunta.click();
         await expect(pergunta).toHaveAttribute("aria-expanded", "true", { timeout: 2_000 });
       }).toPass({ timeout: 30_000 });
-      await expect(page.getByText("Caução de até 3 vezes o valor mensal, paga direto ao proprietário")).toBeVisible();
-      await expect(page.getByText(/50%|cada bloco/)).toHaveCount(0);
+      const resposta = page.getByText(/^A caução é de /);
+      await expect(resposta).toBeVisible();
+      await expect(resposta).toHaveText(
+        "A caução é de 50% do aluguel da estadia, no máximo 3 vezes o valor mensal, paga direto ao proprietário, em partes, no início de cada bloco do contrato.",
+      );
+      // Nada da regra antiga: nem caução "combinada", nem "antes da entrada", nem "até 3 vezes" sem a base de 50%.
+      await expect(page.getByText(/caução (é |são )?combinad|antes da entrada|Caução de até 3 vezes/i)).toHaveCount(0);
     });
   });
 }

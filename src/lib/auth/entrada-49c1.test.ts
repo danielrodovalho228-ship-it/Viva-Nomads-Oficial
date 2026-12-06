@@ -60,7 +60,9 @@ test("o e-mail com código montado aqui é o mesmo modelo do Supabase, com o có
   }
   assert.throws(() => emailComCodigo(true, "12a456"));
   // No laboratório a rota manda este e-mail (Confirm signup para conta nova, Magic link para a existente).
-  assert.match(ler("src/app/api/auth/codigo/route.ts"), /enviarCodigoPorEmail\(admin, email, !error\)/);
+  // E1271: o ramo simulado mudou para codigoSimulado (src/lib/auth/cadastro-fechado.ts), que recebe o enviarCodigoPorEmail.
+  assert.match(ler("src/app/api/auth/codigo/route.ts"), /codigoSimulado\(\{ admin, email, indicacao, enviar: enviarCodigoPorEmail \}\)/);
+  assert.match(ler("src/lib/auth/cadastro-fechado.ts"), /enviar\(admin, email, !error\)/);
 });
 
 test("saúde dos modelos no /admin: em dia, desatualizado (mudou depois da última aplicação), nunca aplicado, falhou", () => {

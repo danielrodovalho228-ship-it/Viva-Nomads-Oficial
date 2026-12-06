@@ -74,8 +74,8 @@ export async function compararAnuncio(admin: SupabaseClient, linha: LinhaPrecoJu
 }
 
 async function avisarDono(admin: SupabaseClient, imovel: ImovelParaPreco, totalViva: number, aviso: { valorAirbnb: number; ate: number }) {
-  const { data } = await admin.from("profiles").select("email, full_name, notif_email").eq("id", imovel.owner_id).maybeSingle();
-  const d = data as { email: string | null; full_name: string | null; notif_email: boolean | null } | null;
+  const { data } = await admin.from("profiles").select("email, full_name").eq("id", imovel.owner_id).maybeSingle();
+  const d = data as { email: string | null; full_name: string | null } | null;
   const linhas = [
     { rotulo: "Imóvel", valor: imovel.title ?? "Seu anúncio" },
     { rotulo: "Total por mês na Viva", valor: formatBRL(totalViva) },
@@ -85,7 +85,7 @@ async function avisarDono(admin: SupabaseClient, imovel: ImovelParaPreco, totalV
   await notify({
     event: "preco_justo_acima",
     body: corpoPrecoJustoAcima({ imovelTitulo: imovel.title, totalViva, valorAirbnb: aviso.valorAirbnb, ate: aviso.ate }),
-    email: d?.notif_email === false ? undefined : (d?.email ?? undefined),
+    email: d?.email ?? undefined,
     name: d?.full_name ?? undefined,
     userId: imovel.owner_id,
     pushUrl: `/dashboard/imoveis/${imovel.id}/editar`,

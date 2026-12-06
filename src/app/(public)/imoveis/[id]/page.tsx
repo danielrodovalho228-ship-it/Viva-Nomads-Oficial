@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { anuncioPausadoPublico, getProperty, listProperties } from "@/lib/data/properties";
 import { AnuncioPausado } from "@/components/anuncio/anuncio-pausado";
-import { isExemplo, ehAnuncioDeTeste } from "@/lib/demo-listing";
+import { isExemplo } from "@/lib/demo-listing";
 import { donoEhContaTeste } from "@/lib/data/dono-conta-teste";
-import { tituloAbaImovel, descricaoAbaImovel } from "@/lib/anuncio/metadados-imovel";
+import { descricaoAbaImovel, descricaoPartilhaImovel, marcadoComoExemplo, tituloComMarca } from "@/lib/anuncio/metadados-imovel";
 import { PropertyJsonLd } from "@/components/seo/property-json-ld";
 import { PropertyDetail } from "./property-detail";
+import { haImovelReal } from "@/lib/busca/exemplos-e-pedido";
 import { RefDaVisita } from "@/components/cartoes/ref-da-visita";
 import { getPerfilProprietario } from "@/lib/data/perfil-proprietario";
 import { quantosDestaques } from "@/lib/home-imagens";
@@ -31,26 +32,28 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     return pausado ? { title: `${pausado.titulo} (pausado)`, robots: { index: false, follow: true } } : { title: "Página não encontrada", robots: { index: false, follow: false } };
   }
 
-  const title = tituloAbaImovel(property);
+  // E1297 perna B (ORDEM-1760): exemplo e anúncio de teste aberto pelo link levam a marca na aba e na partilha, e ficam
+  // fora do Google; uma fonte só (marcadoComoExemplo → isExemplo, a função dos cartões da busca). O real fica igual.
+  const marcado = marcadoComoExemplo(property, isExemplo(property) ? false : await donoEhContaTeste(property.ownerId));
+  const title = tituloComMarca(property, marcado);
   const description = descricaoAbaImovel(property);
+  const partilha = { title, description: descricaoPartilhaImovel(property, marcado) };
 
   return {
     title,
     description,
     // Canonical próprio da página (auto-referente).
     alternates: { canonical: `/imoveis/${property.id}` },
-    // Anúncio de EXEMPLO (ilustrativo): fora do Google (noindex), mas ainda
-    // visível ao visitante com o selo "Anúncio de exemplo".
-    ...(isExemplo(property.id) || ehAnuncioDeTeste(property.title) ? { robots: { index: false, follow: true } } : {}),
+    // Anúncio marcado (exemplo ou teste): fora do Google (noindex), mas ainda visível ao visitante com o selo.
+    ...(marcado ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
-      title,
-      description,
+      ...partilha,
       type: "website",
       locale: "pt_BR",
       url: `/imoveis/${property.id}`,
       siteName: "Viva Nomads",
     },
-    twitter: { card: "summary_large_image", title, description },
+    twitter: { card: "summary_large_image", ...partilha },
   };
 }
 
@@ -86,12 +89,14 @@ export default async function PropertyDetailPage({ params }: Params) {
   if (!linkAprovado) property.videoUrl = undefined;
   if (autores.size && property.reviews) property.reviews = property.reviews.map((r) => (r.id && autores.has(r.id) ? { ...r, ...autores.get(r.id) } : r));
   // Imóveis parecidos em grade par (Prompt 40): 4, ou 2 (a mesma conta dos destaques da home).
+  // E1294: há imóvel real publicado (o próprio anúncio conta)? Sem nenhum, o exemplo não oferece "Ver imóveis reais".
+  const haReal = haImovelReal(similares, (p) => isExemplo(p.id));
   const outros = similares.filter((p) => p.id !== property.id);
   const similar = outros.slice(0, quantosDestaques(outros.length));
   return (
     <>
-      <PropertyJsonLd property={property} />
-      <PropertyDetail property={property} similar={similar} proprietario={proprietario} exibicao59={exibicao59} estrutura={estrutura} donoTeste={donoTeste} />
+      <PropertyJsonLd property={property} donoTeste={donoTeste} />
+      <PropertyDetail property={property} similar={similar} proprietario={proprietario} exibicao59={exibicao59} estrutura={estrutura} donoTeste={donoTeste} haReal={haReal} />
       {/* Cartões compartilháveis: visita por QR/link assinado (ref + UTM) é conferida no servidor. */}
       <RefDaVisita imovelId={property.id} />
     </>

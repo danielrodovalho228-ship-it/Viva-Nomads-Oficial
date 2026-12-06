@@ -9,7 +9,7 @@
   (região aproximada), como na página pública.
 */
 import { normalizarBusca } from "./buscas-salvas.ts";
-import { FILTROS_PAINEL_VAZIOS, passaNoPainel } from "./painel-filtros.ts";
+import { FILTROS_PAINEL_VAZIOS, aceitaGarantia, passaNoPainel } from "./painel-filtros.ts";
 import { comodidadesDaUrl } from "./filtro-comodidades.ts";
 import { filtroInternetDaUrl } from "./filtro-internet.ts";
 import { datasFlexiveisDaUrl } from "./datas-flexiveis.ts";
@@ -50,16 +50,11 @@ export interface ImovelParaAlerta {
   /** Prompt 57 fase 2: internet informada pelo dono e a medição válida (o filtro "internet medida" usa só a medição). */
   internetMbps?: number;
   internetMedida?: { downloadMbps: number; validoAte: string };
+  /** E1298: false quando a leitura da ocupação falhou. */
+  ocupacaoConferida?: boolean;
 }
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
-
-function aceitaGarantia(p: ImovelParaAlerta, g: string): boolean {
-  const arr = p.garantiasAceitas ?? [];
-  if (g === "seguro_fianca") return arr.includes("seguro_fianca") || !!p.acceptsInsurance;
-  if (g === "caucao") return arr.some((x) => x === "caucao" || x.startsWith("caucao_"));
-  return arr.includes(g);
-}
 
 /** Minutos (do cache do servidor) do imóvel até o destino da busca, no meio pedido; null/undefined = sem tempo. */
 export type MinutosAte = (destino: DestinoBusca, modo: ModoRota) => number | null | undefined;
@@ -112,6 +107,8 @@ export function imovelBateComBusca(parametros: string, p: ImovelParaAlerta, minu
     entrada: /^\d{4}-\d{2}-\d{2}$/.test(sp.get("entrada") ?? "") ? sp.get("entrada")! : "",
     datasFlexiveis: datasFlexiveisDaUrl(sp),
   };
+  // E1298: com data de entrada, o imóvel cuja ocupação não foi conferida não vai por e-mail (não alertamos por palpite).
+  if (painel.entrada && p.ocupacaoConferida === false) return false;
   if (!passaNoPainel(p, painel, agora)) return false;
 
   const hospedes = (num("adultos") || 1) + num("criancas");

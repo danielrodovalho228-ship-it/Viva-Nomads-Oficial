@@ -103,7 +103,7 @@ test.describe("T468 — E133: fotos, vídeo e link que não mostram o imóvel", 
       // Autosave (debounce de 2 s): espera o "Salvo" das 9 fotos antes de recarregar.
       await p.waitForTimeout(2_500);
       await expect(p.getByText("Salvando…")).toHaveCount(0, { timeout: 15_000 });
-      await expect(p.getByText(/Salvo/).first()).toBeVisible({ timeout: 15_000 });
+      await expect(p.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
       await p.reload({ waitUntil: "domcontentloaded" });
       await noPasso(p, "fotos", 30_000);
       await expect(p.getByText(/^9\/40 fotos/)).toBeVisible({ timeout: 30_000 });

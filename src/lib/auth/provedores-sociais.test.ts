@@ -14,8 +14,8 @@ test("flag da Apple desligada: a lista é a de hoje (só o Google quando ele est
   assert.deepEqual(provedoresSociais({ google: false, apple: false }), []);
 });
 
-test("flag da Apple ligada: a Apple aparece e vem primeiro", () => {
-  assert.deepEqual(provedoresSociais({ google: true, apple: true }), ["apple", "google"]);
+test("flag da Apple ligada: a Apple aparece, logo abaixo do Google (E1311, matriz V1)", () => {
+  assert.deepEqual(provedoresSociais({ google: true, apple: true }), ["google", "apple"]);
   assert.deepEqual(provedoresSociais({ google: false, apple: true }), ["apple"]);
 });
 
@@ -27,12 +27,15 @@ test("a flag nasce desligada: só liga com NEXT_PUBLIC_LOGIN_APPLE_ATIVO=\"on\""
 
 test("a entrada usa a lista pura e o botão da Apple; o clique continua travado pela flag", () => {
   const pagina = ler("app/auth/page.tsx");
-  assert.match(pagina, /provedoresSociais\(\{ google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO \}\)/);
-  assert.match(pagina, /<BotaoApple key=\{p\} disabled=\{loading\} onClick=\{\(\) => handleSocial\("apple"\)\} \/>/);
+  assert.match(pagina, /provedoresSociais\(\{ google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO, noApp: modoApp \}\)/);
+  // E1311: os botões moram em components/auth/bloco-social.tsx; a página liga o clique a handleSocial.
+  const bloco = ler("components/auth/bloco-social.tsx");
+  assert.match(bloco, /<BotaoApple key=\{p\} disabled=\{ocupado\} onClick=\{\(\) => aoEscolher\("apple"\)\} \/>/);
+  assert.match(pagina, /ocupado=\{loading\}\s+aoEscolher=\{\(p\) => handleSocial\(p\)\}/);
   assert.match(pagina, /if \(provedor === "google" \? !LOGIN_GOOGLE_ATIVO : !LOGIN_APPLE_ATIVO\) return;/);
   assert.ok(!/Continuar com Apple/.test(pagina), "o texto antigo (sem o artigo) saiu");
-  // O botão do Google não mudou.
-  assert.match(pagina, /<Globe className="h-4 w-4" \/> Continuar com Google/);
+  // E1311: o botão do Google leva o "G" oficial em vez do globo; o texto não mudou.
+  assert.match(bloco, /<LogoGoogle \/> \{ROTULO_GOOGLE\}/);
 });
 
 test("botão da Apple: preto (variante night), maçã sem biblioteca de ícones, texto localizado oficial", () => {

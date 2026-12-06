@@ -4,6 +4,7 @@
   estadia; "viagens e acomodações" vira imóveis mobiliados.
 */
 import type { CategoriaComInterruptor } from "../../config/matriz-notificacoes.ts";
+import { DICA_EMAIL } from "../../config/dica-email-notificacoes.ts";
 
 export interface CanaisAviso {
   email: boolean;
@@ -36,7 +37,8 @@ export const TIPOS_AVISO: readonly { categoria: CategoriaComInterruptor; titulo:
 ];
 
 export const CANAIS_AVISO: readonly { canal: keyof CanaisAviso; titulo: string; texto: string }[] = [
-  { canal: "email", titulo: "E-mail", texto: "Enviaremos notificações no seu e-mail cadastrado" },
+  // E1310: o rótulo e a dica do E1161 (PR #4323), à letra — o interruptor grava notif_email, o mesmo que o notify() lê.
+  { canal: "email", titulo: "Avisos por e-mail", texto: DICA_EMAIL },
   { canal: "push", titulo: "Notificação no celular (push)", texto: "Receba notificações push no seu celular" },
   { canal: "whatsapp", titulo: "WhatsApp", texto: "Receba avisos e lembretes no WhatsApp" },
 ];

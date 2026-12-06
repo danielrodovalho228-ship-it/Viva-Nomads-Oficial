@@ -139,7 +139,8 @@ test("GUARDAS do servidor: parceiro não vê o pedido que espera o dono; teto s�
   assert.match(acoes, /\.eq\("origem", "manual"\)/);
   const estadia = readFileSync(new URL("../data/estadia-actions.ts", import.meta.url), "utf8");
   assert.match(estadia, /tipo: "estadia_remarcada"/);
-  assert.match(estadia, /tipo: "contrato_encerrado"/);
+  // E1275: o gancho do encerramento vive na função única de encerramento, que as duas portas chamam.
+  assert.match(readFileSync(new URL("../estadia/encerramento-servidor.ts", import.meta.url), "utf8"), /aoEventoDaEstadia\(admin, e\.contratoId, \{ tipo: "contrato_encerrado" \}\)/);
   assert.match(readFileSync(new URL("../fiscal/conferencia-fechamento.ts", import.meta.url), "utf8"), /aoFecharConferencia\(admin, conferenciaId\)/);
   const srv = readFileSync(new URL("./servidor.ts", import.meta.url), "utf8");
   assert.doesNotMatch(srv, /pagamento_status|valor_combinado/, "o automático não mexe em valores nem pagamento");
@@ -154,7 +155,9 @@ test("cartão do morador: só nos 7 dias antes da entrada e da saída", () => {
   assert.equal(momentoDaSugestao(p, "2026-11-02"), null, "8 dias antes: ainda não");
   assert.equal(momentoDaSugestao(p, "2026-12-01"), null, "no meio da estadia: nada");
   assert.equal(momentoDaSugestao(p, "2027-02-04"), "saida");
-  assert.equal(momentoDaSugestao(p, "2027-02-11"), null, "depois da saída: nada");
+  // E1089 (coordenador): `fim` (10/02) é a última noite; a saída é 11/02 — o cartão vale até o dia da saída.
+  assert.equal(momentoDaSugestao(p, "2027-02-11"), "saida", "no dia da saída: ainda vale");
+  assert.equal(momentoDaSugestao(p, "2027-02-12"), null, "depois da saída: nada");
 });
 
 test("admin: contagem por gatilho sem contas de teste nem pedidos manuais", () => {

@@ -19,6 +19,11 @@ import type { LocacaoView } from "@/lib/data/contratos-actions";
 import type { documentosDosContratos } from "@/lib/data/documentos-actions";
 import { AvisoDocumentosFalhou, ConfirmarPagamentos, DevolucaoCaucaoInquilino, ListaDocumentos } from "@/components/documentos/documentos-contrato";
 import { formatBRL } from "@/lib/utils";
+import { RespostaDosDescontos } from "@/components/caucao/descontos-morador";
+import { DisputaDaCaucao } from "@/components/caucao/disputa-caucao";
+import type { DevolucaoNosItensView } from "@/lib/caucao/devolucao-itens";
+import type { DisputaView } from "@/lib/caucao/disputa";
+import type { DescontosView } from "@/lib/caucao/resposta";
 import { estadoDoContratoUnico, tomDoSelo } from "@/lib/contrato-estado";
 import { estadoCaucao } from "@/lib/caucao-estado";
 
@@ -43,6 +48,7 @@ function buildDemoLocacoes(exemplos: readonly DemoContract[]): LocacaoView[] {
     encerradoEm: null,
     minhaAvaliacao: null,
     pagamentos: [],
+    anuladosPendentes: [],
     caucao: estadoCaucao({ blocos: [{ caucao: c.valorMes, caucaoStatus: "comprovada" }], pagamentos: [] }),
   }));
 }
@@ -51,11 +57,19 @@ export function LocacoesClient({
   locacoes: real,
   extras = {},
   selos = {},
+  descontos = {},
+  disputas = {},
+  devolucoes = {},
 }: {
   locacoes: LocacaoView[];
   extras?: Awaited<ReturnType<typeof documentosDosContratos>>;
   /** Selo do anfitrião por contrato (foto/iniciais + primeiro nome); sem entrada → "Sua estadia". */
   selos?: Record<string, SeloEstadia>;
+  /** E1261 PR 2: os descontos do parecer de cada contrato, para a resposta item a item. */
+  descontos?: Record<string, DescontosView>;
+  /** E1261 PR 3: a disputa de cada contrato. */
+  disputas?: Record<string, DisputaView>;
+  devolucoes?: Record<string, DevolucaoNosItensView>;
 }) {
   const { on: demoOn } = useDemoMode();
   // E980: os exemplos chegam sob demanda (só com a demonstração ligada).
@@ -131,12 +145,16 @@ export function LocacoesClient({
               {/* Confirmar pagamentos → recibo; documentos; devolução da caução. */}
               {!demoOn && (
                 <>
-                  <ConfirmarPagamentos pagamentos={l.pagamentos} />
+                  <ConfirmarPagamentos pagamentos={l.pagamentos} anulados={l.anuladosPendentes} />
                   {extras[l.id]?.falhou ? (
                     <AvisoDocumentosFalhou />
                   ) : (
                     <>
-                      <DevolucaoCaucaoInquilino acerto={extras[l.id]?.acerto ?? null} />
+                      {/* E1261 PR 2: a resposta aos descontos vem antes da devolução. */}
+                      {!demoOn && descontos[l.id] && <RespostaDosDescontos view={descontos[l.id]} />}
+                      {/* E1261 PR 3: a disputa — as propostas, o resultado, o fim e o dossiê. */}
+                      {!demoOn && disputas[l.id] && <DisputaDaCaucao view={disputas[l.id]} />}
+                      <DevolucaoCaucaoInquilino acerto={extras[l.id]?.acerto ?? null} itens={demoOn ? null : (devolucoes[l.id] ?? null)} />
                       <ListaDocumentos documentos={extras[l.id]?.documentos ?? []} recibos={extras[l.id]?.recibos ?? []} />
                     </>
                   )}

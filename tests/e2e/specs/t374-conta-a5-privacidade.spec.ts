@@ -47,7 +47,9 @@ test.describe("T374 — CONTA-A A5: Privacidade (perfil-05)", () => {
       await expect(p.getByTestId("privacidade-aparecer_busca")).toHaveAttribute("aria-checked", "true");
       await expect(p.getByTestId("privacidade-dados_uso")).toHaveAttribute("aria-checked", "false");
       await expect(p.getByTestId("privacidade-baixar")).toHaveAttribute("href", "/api/conta/meus-dados");
-      await expect(p.getByTestId("privacidade-excluir")).toHaveAttribute("href", "/dashboard/conta/excluir");
+      // Asserções alteradas (E1349): "Apagar minha conta" abre a tela própria; "Sair da Viva" (pausar) fica num link à parte.
+      await expect(p.getByTestId("privacidade-excluir")).toHaveAttribute("href", "/dashboard/conta/apagar");
+      await expect(p.getByTestId("privacidade-sair-da-viva")).toHaveAttribute("href", "/dashboard/conta/excluir");
       await expect(p.getByTestId("privacidade-rodape")).toHaveText("Você pode alterar essas permissões a qualquer momento nas configurações.");
       expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       await p.screenshot({ path: `${SAIDA}/t374-privacidade-${w}.png`, fullPage: true });
@@ -84,7 +86,12 @@ test.describe("T374 — CONTA-A A5: Privacidade (perfil-05)", () => {
     expect((await anonimo.get("/api/conta/meus-dados")).status()).toBe(401);
     await anonimo.dispose();
     await p.goto(ROTA, { waitUntil: "domcontentloaded" });
+    // Asserções alteradas (E1349): "Apagar minha conta" abre /dashboard/conta/apagar; "Sair da Viva" segue no link à parte.
     await p.getByTestId("privacidade-excluir").click({ timeout: 20_000 });
+    await expect(p).toHaveURL(/\/dashboard\/conta\/apagar$/);
+    await expect(p.locator("h1:visible")).toHaveText("Apagar minha conta");
+    await p.goto(ROTA, { waitUntil: "domcontentloaded" });
+    await p.getByTestId("privacidade-sair-da-viva").click({ timeout: 20_000 });
     await expect(p).toHaveURL(/\/dashboard\/conta\/excluir$/);
     await expect(p.locator("h1:visible")).toHaveText("Sair da Viva");
     await p.context().close();

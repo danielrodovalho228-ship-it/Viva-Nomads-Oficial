@@ -15,3 +15,16 @@ export function useIsNative(): boolean {
   }, []);
   return native;
 }
+
+/**
+ * ORDEM-DUET-1766: o mesmo sinal, mas `null` enquanto não se sabe (o primeiro desenho, do servidor e da hidratação).
+ * Quem só pode desenhar algo depois de saber se é o aplicativo (os botões sociais) usa este.
+ */
+export function useModoApp(): boolean | null {
+  const [modo, setModo] = useState<boolean | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setModo(document.documentElement.getAttribute("data-app") === "1");
+  }, []);
+  return modo;
+}

@@ -31,12 +31,12 @@ export async function registrarOfensa(
   const { count } = await admin.from("moderacao_ofensas").select("id", { count: "exact", head: true }).eq("autor_id", p.autorId).gte("criado_em", desde);
   const registros = count ?? 0;
   if (registros !== LIMITE_AVISO_ADMIN) return { registros, equipeAvisada: false };
-  const admins = await adminsPorAviso<{ email: string | null; notif_email: boolean | null }>("operacional", "email, notif_email").catch(() => []);
+  const admins = await adminsPorAviso<{ email: string | null }>("operacional", "email").catch(() => []);
   for (const a of admins) {
     await notify({
       event: "chamado_equipe",
       interno: true,
-      email: a.email && a.notif_email !== false ? a.email : undefined,
+      email: a.email ?? undefined,
       userId: a.id,
       pushUrl: "/admin/moderacao/ofensas",
       subject: ASSUNTOS.ofensasNoChat,

@@ -27,11 +27,11 @@ test("Conta › Notificações: falhou → aviso com Tentar de novo, nunca os in
   assert.match(t, /data-testid="tela-notificacoes-falha"/);
 });
 
-test("painel da Conta e Meus pedidos: falhou → interruptor desabilitado/oculto e aviso, sem valor padrão", () => {
+test("Meus pedidos: falhou → interruptor oculto e aviso, sem valor padrão (o painel órfão da Conta saiu no E1312)", () => {
+  // ASSERÇÃO ALTERADA (E1312): o NotificationsPanel de conta-secoes.tsx, que nenhuma rota montava, foi removido. A tela de
+  // Notificações que a rota monta tem a sua guarda no teste de cima (tela-notificacoes.tsx).
   const c = ler("src/components/account/conta-secoes.tsx");
-  assert.doesNotMatch(c, /\.catch\(\(\) => vivo && setPrefs\(\{ email: true \}\)\)/);
-  assert.doesNotMatch(c, /\.catch\(\(\) => vivo && setDesligadas\(\[\]\)\)/);
-  assert.equal((c.match(/\.catch\(\(\) => vivo && setErro\(ERRO_LER_PREFERENCIAS\)\)/g) ?? []).length, 2);
+  assert.doesNotMatch(c, /NotificationsPanel|getNotifPrefs|getCategoriasDesligadas/);
   assert.match(ler("src/app/(dashboard)/dashboard/pedidos/page.tsx"), /getNotifPrefs\(\)\.catch\(\(\) => null\)/);
   assert.match(ler("src/app/(dashboard)/dashboard/pedidos/pedidos-client.tsx"), /data-testid="pedidos-notif-falha"/);
 });

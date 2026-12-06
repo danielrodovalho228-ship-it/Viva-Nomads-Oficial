@@ -8,6 +8,7 @@ import { dominioExiste, resolvedorLab } from "@/lib/email-dominio-dns";
 import { isValidEmail } from "@/lib/auth-errors";
 import { integracoesSimuladas } from "@/lib/integracoes";
 import { enviarCodigoPorEmail } from "@/lib/auth/codigo-por-email";
+import { codigoSimulado } from "@/lib/auth/cadastro-fechado";
 import { avaliarEnvioCodigo, mensagemEnvioCodigo, MSG_MUITOS_ENVIOS } from "@/lib/seguranca/codigo-acesso";
 
 export const dynamic = "force-dynamic";
@@ -43,16 +44,9 @@ export async function POST(request: Request) {
   if (integracoesSimuladas()) {
     const admin = createAdminClient();
     if (!admin) return NextResponse.json({ ok: false, error: "Não foi possível enviar o código agora." }, { status: 503 });
-    const { error } = await admin.auth.admin.createUser({ email, email_confirm: true, user_metadata: indicacao ? { referred_by: indicacao } : {} });
-    // Conta que já existe: segue igual (resposta neutra).
-    if (error && !/already|registered|exists/i.test(error.message)) {
-      return NextResponse.json({ ok: false, error: "Não foi possível enviar o código agora." }, { status: 503 });
-    }
-    // Conta nova → modelo "Confirm signup"; já existia → "Magic link" (o que o Supabase escolheria).
-    if (!(await enviarCodigoPorEmail(admin, email, !error))) {
-      return NextResponse.json({ ok: false, error: "Não foi possível enviar o código agora." }, { status: 503 });
-    }
-    return NextResponse.json({ ok: true });
+    // E1271: com o cadastro fechado (ambiente de testes) nunca cria uma conta; sem conta, a resposta neutra de hoje.
+    const r = await codigoSimulado({ admin, email, indicacao, enviar: enviarCodigoPorEmail });
+    return NextResponse.json(r.body, { status: r.status });
   }
 
   const supabase = await createClient();

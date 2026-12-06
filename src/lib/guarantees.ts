@@ -14,6 +14,7 @@
   Esta é a fonte de verdade do catálogo (mesmo formato da tabela em
   0014_guarantees_catalog.sql) — ligar um parceiro = editar um registro + flag.
 */
+import { REGRA_CAUCAO } from "./caucao-regra.ts";
 
 export type GarantiaTipo = "caucao" | "titulo" | "garantidor_digital";
 export type CatalogStatus = "ativo" | "em_breve" | "inativo";
@@ -190,6 +191,29 @@ export function garantiasElegiveis(duracaoDias: number): Garantia[] {
       g.status !== "inativo" &&
       g.prazoMinDias <= duracaoDias &&
       duracaoDias <= g.prazoMaxDias
+  );
+}
+
+/**
+ * E1317 (decisão do coordenador, 04/12) — o que a etapa da garantia do Fechamento DESENHA: só o que se pode escolher
+ * para a duração. O seguro-fiança "Em breve" era uma promessa por provar: com a flag desligada não se desenha em
+ * duração nenhuma (nem desativado); com a flag ligada ("true" exato) aparece escolhível, dentro da faixa de hoje.
+ * O catálogo (garantiasElegiveis) não muda; a validação do servidor (validarGarantia) também não.
+ */
+/**
+ * E1317 (ORDEM-DUET-1861): a frase acima dos cartões da etapa da garantia. Com a flag desligada é uma só, dentro e
+ * fora da faixa, e não nomeia o seguro-fiança; com a flag ligada ficam as duas frases de antes.
+ */
+export function fraseDaGarantia(duracaoDias: number, fiancaAtiva: boolean = GARANTIDOR_DIGITAL_ATIVO, faixa: { minDias: number; maxDias: number } = FIANCA_PRAZO): string {
+  if (!fiancaAtiva) return `A garantia é a caução: ${REGRA_CAUCAO}.`;
+  return duracaoDias < faixa.minDias || duracaoDias > faixa.maxDias
+    ? `Para este prazo, a garantia é a caução. O seguro-fiança vale de ${faixa.minDias} a ${faixa.maxDias} dias.`
+    : `De ${faixa.minDias} a ${faixa.maxDias} dias: caução ou seguro-fiança.`;
+}
+
+export function garantiasNaEtapa(duracaoDias: number, fiancaAtiva: boolean = GARANTIDOR_DIGITAL_ATIVO): Garantia[] {
+  return GARANTIAS.map((g) => (g.tipo === "garantidor_digital" ? { ...g, status: garantidorStatus(fiancaAtiva) } : g)).filter(
+    (g) => garantiaSelecionavel(g) && g.prazoMinDias <= duracaoDias && duracaoDias <= g.prazoMaxDias
   );
 }
 

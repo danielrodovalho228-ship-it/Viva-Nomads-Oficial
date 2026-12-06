@@ -10,6 +10,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { paginaInstitucional } from "@/lib/seo/estruturados";
 import { SITE_URL } from "@/lib/site";
 import { PRAZO_CANAL, TEXTO_PRAZO_EMPRESAS } from "@/config/prazos-canais";
+import { REGRA_CAUCAO } from "@/lib/caucao-regra";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/empresas" },
@@ -21,6 +22,8 @@ export const metadata: Metadata = {
     title: "Moradia mobiliada para equipes e empresas",
     description:
       "Imóveis mobiliados de 30 a 180 dias para o seu time, com contrato formal e recibo mensal da estadia para reembolso.",
+    // E1297 (a), irmão: o openGraph do segmento substitui o da raiz por inteiro — sem `images`, a página partilhava sem imagem.
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Moradia mobiliada para equipes e empresas" }],
   },
 };
 
@@ -37,7 +40,7 @@ const BENEFICIOS = [
   "Contrato formal e assinatura digital, com tudo registrado na plataforma.",
   "Recibo mensal da estadia, emitido pelo proprietário.",
   "Nenhuma taxa para quem vem morar: a Viva Nomads não cobra o morador.",
-  "Caução combinada com o proprietário e conversa direta pela plataforma.",
+  `Caução de ${REGRA_CAUCAO}, paga direto ao proprietário, e conversa direta pela plataforma.`,
 ];
 
 /** E770: a taxa, pela regra das superfícies comerciais aprovadas (a taxa é do proprietário; quem vem morar não paga). */

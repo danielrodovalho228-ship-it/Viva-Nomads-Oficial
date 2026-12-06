@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { GUIAS, artigoGuia, guiaPorSlug, textoDoGuia } from "./guias.ts";
+import { semFraseDaCaucao } from "../varredura-texto.ts";
 
 const SUFIXO = " · Viva Nomads";
 
@@ -23,8 +24,8 @@ test("#1438f18d: regras de texto (sem temporada, vistoria, aluguel, comissão, c
   for (const g of GUIAS) {
     const t = textoDoGuia(g);
     assert.doesNotMatch(t, /temporada|vistoria|comiss|corretag|intermedia|art\.? ?48/i, g.slug);
-    // “aluguéis” só vem da frase única da Caução; “aluguel” solto não.
-    assert.doesNotMatch(t, /alugu?[eé]|alugar/i, g.slug);
+    // “aluguel” só vem da frase única da regra da Caução (exceção nomeada E1119, semFraseDaCaucao); solto, não.
+    assert.doesNotMatch(semFraseDaCaucao(t), /alugu?[eé]|alugar/i, g.slug);
     assert.doesNotMatch(t, /garantia/i, g.slug);
     assert.doesNotMatch(t, /\bR\$ ?\d/, `${g.slug}: sem número de mercado`);
   }

@@ -1,5 +1,6 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { linkMagicoParaContaExistente, qaPodeCriarConta } from "@/lib/auth/cadastro-fechado";
 import { createClient } from "@/lib/supabase/server";
 import { HORA, situacaoLimite } from "@/lib/limites";
 import { safeInternalPath } from "@/lib/safe-redirect";
@@ -9,7 +10,6 @@ import {
   chaveLimiteConta,
   chaveLimiteIp,
   destinoParaRegistro,
-  emailNoPadrao,
   emailNormalizado,
   hashValido,
   linhaLogRecusaQa,
@@ -113,7 +113,8 @@ export async function entrarComoQa(
     userId = perfil.id;
     tipo = t;
   } else {
-    if (!emailNoPadrao(email, process.env.QA_EMAIL_PADRAO)) return recusa("padrao");
+    // E1271: com o cadastro fechado, só no domínio de testes.
+    if (!qaPodeCriarConta(email, process.env.QA_EMAIL_PADRAO)) return recusa("padrao");
     const novo = await criarContaDeTeste(admin, email, papelDaContaNova(entrada.papel));
     if (!novo) return recusa("perfil");
     userId = novo;
@@ -126,7 +127,7 @@ export async function entrarComoQa(
   if (limiteConta === "erro") return { status: 503 };
 
   // Sessão sem e-mail: o link é gerado (não enviado) e o token_hash é verificado aqui, gravando os cookies.
-  const { data: link, error: eLink } = await admin.auth.admin.generateLink({ type: "magiclink", email });
+  const { data: link, error: eLink } = await linkMagicoParaContaExistente(admin, email);
   const token_hash = link?.properties?.hashed_token;
   if (eLink || !token_hash) return { status: 503 };
   const supabase = await createClient();

@@ -1,0 +1,418 @@
+{
+ "ate": "0376",
+ "funcoes": [
+  {
+   "funcao": "public.delete_user_account()",
+   "migracao": "0050",
+   "base": "0012"
+  },
+  {
+   "funcao": "public.handle_new_user()",
+   "migracao": "0052",
+   "base": "0013"
+  },
+  {
+   "funcao": "public.handle_new_user()",
+   "migracao": "0054",
+   "base": "0052"
+  },
+  {
+   "funcao": "public.profiles_bloqueia_confianca()",
+   "migracao": "0054",
+   "base": "0052"
+  },
+  {
+   "funcao": "public.pedido_owner_recipients(text)",
+   "migracao": "0059",
+   "base": "0028"
+  },
+  {
+   "funcao": "public.qualificacao_protege_revisao()",
+   "migracao": "0060",
+   "base": "0056"
+  },
+  {
+   "funcao": "public.properties_protege_campos()",
+   "migracao": "0060",
+   "base": "0056"
+  },
+  {
+   "funcao": "public.avancar_ciclo_blocos()",
+   "migracao": "0063",
+   "base": "0026"
+  },
+  {
+   "funcao": "public.properties_protege_campos()",
+   "migracao": "0063",
+   "base": "0060"
+  },
+  {
+   "funcao": "public.set_pedido_expira_em()",
+   "migracao": "0063",
+   "base": "0027"
+  },
+  {
+   "funcao": "public.contrato_blocos_regras()",
+   "migracao": "0065",
+   "base": "0063"
+  },
+  {
+   "funcao": "public.compatibilidade_pedidos(uuid, uuid, uuid)",
+   "migracao": "0065",
+   "base": "0064"
+  },
+  {
+   "funcao": "public.marcar_fundador(uuid)",
+   "migracao": "0068",
+   "base": "0063"
+  },
+  {
+   "funcao": "public.qualificacao_protege_revisao()",
+   "migracao": "0072",
+   "base": "0060"
+  },
+  {
+   "funcao": "public.atendimento_varrer_prazos()",
+   "migracao": "0075",
+   "base": "0073"
+  },
+  {
+   "funcao": "public.contrato_blocos_regras()",
+   "migracao": "0076",
+   "base": "0065"
+  },
+  {
+   "funcao": "public.documentos_fiscais_imutavel()",
+   "migracao": "0083",
+   "base": "0074"
+  },
+  {
+   "funcao": "public.conferir_documento(text)",
+   "migracao": "0083",
+   "base": "0074"
+  },
+  {
+   "funcao": "public.registrar_ronda(text, timestamptz, timestamptz, text, text, jsonb, uuid[], text)",
+   "migracao": "0087",
+   "base": "0078"
+  },
+  {
+   "funcao": "public.avaliacao_valida()",
+   "migracao": "0089",
+   "base": "0062"
+  },
+  {
+   "funcao": "public.profiles_bloqueia_confianca()",
+   "migracao": "0090",
+   "base": "0054"
+  },
+  {
+   "funcao": "public.properties_protege_campos()",
+   "migracao": "0120",
+   "base": "0063"
+  },
+  {
+   "funcao": "public.chamados_exige_dono()",
+   "migracao": "0120",
+   "base": "0081"
+  },
+  {
+   "funcao": "public.pets_inquilino_limite()",
+   "migracao": "0123",
+   "base": "0121"
+  },
+  {
+   "funcao": "public.pedidos_publicos_lista()",
+   "migracao": "0160",
+   "base": "0077"
+  },
+  {
+   "funcao": "public.conferencia_itens_trava()",
+   "migracao": "0168",
+   "base": "0110"
+  },
+  {
+   "funcao": "public.documentos_fiscais_imutavel()",
+   "migracao": "0180",
+   "base": "0083"
+  },
+  {
+   "funcao": "public.admin_metricas_periodo(timestamptz, timestamptz, text)",
+   "migracao": "0181",
+   "base": "0069"
+  },
+  {
+   "funcao": "public.admin_visao_geral(date, date, text)",
+   "migracao": "0181",
+   "base": "0069"
+  },
+  {
+   "funcao": "public.admin_atendimento_metricas(integer)",
+   "migracao": "0181",
+   "base": "0073"
+  },
+  {
+   "funcao": "public.conferir_documento(text)",
+   "migracao": "0182",
+   "base": "0083"
+  },
+  {
+   "funcao": "public.pedido_moderacao_protegida()",
+   "migracao": "0184",
+   "base": "0062"
+  },
+  {
+   "funcao": "public.set_pedido_expira_em()",
+   "migracao": "0184",
+   "base": "0063"
+  },
+  {
+   "funcao": "public.pedidos_publicos_lista()",
+   "migracao": "0184",
+   "base": "0160"
+  },
+  {
+   "funcao": "public.compatibilidade_pedidos(uuid, uuid, uuid)",
+   "migracao": "0184",
+   "base": "0065"
+  },
+  {
+   "funcao": "public.is_admin()",
+   "migracao": "0199",
+   "base": "0011"
+  },
+  {
+   "funcao": "public.proximo_numero_documento(text)",
+   "migracao": "0201",
+   "base": "0074"
+  },
+  {
+   "funcao": "public.conferir_documento(text)",
+   "migracao": "0201",
+   "base": "0182"
+  },
+  {
+   "funcao": "public.compatibilidade_pedidos(uuid, uuid, uuid)",
+   "migracao": "0202",
+   "base": "0184"
+  },
+  {
+   "funcao": "public.caixa_socios_pendentes()",
+   "migracao": "0207",
+   "base": "0107"
+  },
+  {
+   "funcao": "public.responder_caixa_socios(uuid, text, text, uuid)",
+   "migracao": "0207",
+   "base": "0107"
+  },
+  {
+   "funcao": "public.compatibilidade_pedidos(uuid, uuid, uuid)",
+   "migracao": "0208",
+   "base": "0202"
+  },
+  {
+   "funcao": "public.conforto_chaves()",
+   "migracao": "0213",
+   "base": "0210"
+  },
+  {
+   "funcao": "public.conforto_completo(uuid)",
+   "migracao": "0213",
+   "base": "0210"
+  },
+  {
+   "funcao": "public.proximo_numero_documento(text)",
+   "migracao": "0216",
+   "base": "0201"
+  },
+  {
+   "funcao": "public.avaliadores_publicos()",
+   "migracao": "0220",
+   "base": "0215"
+  },
+  {
+   "funcao": "public.aprovacoes_imutavel()",
+   "migracao": "0232",
+   "base": "0095"
+  },
+  {
+   "funcao": "public.properties_exige_autorizacao()",
+   "migracao": "0234",
+   "base": "0091"
+  },
+  {
+   "funcao": "public.parceiros_publicos_lista()",
+   "migracao": "0243",
+   "base": "0190"
+  },
+  {
+   "funcao": "public.admin_metricas_periodo(timestamptz, timestamptz, text)",
+   "migracao": "0266",
+   "base": "0181"
+  },
+  {
+   "funcao": "public.admin_visao_geral(date, date, text)",
+   "migracao": "0266",
+   "base": "0181"
+  },
+  {
+   "funcao": "public.registrar_ronda(text, timestamptz, timestamptz, text, text, jsonb, uuid[], text)",
+   "migracao": "0274",
+   "base": "0087"
+  },
+  {
+   "funcao": "public.properties_protege_campos()",
+   "migracao": "0285",
+   "base": "0120"
+  },
+  {
+   "funcao": "public.compatibilidade_pedidos(uuid, uuid, uuid)",
+   "migracao": "0285",
+   "base": "0208"
+  },
+  {
+   "funcao": "public.mask_contact(text)",
+   "migracao": "0287",
+   "base": "0057"
+  },
+  {
+   "funcao": "public.atualizar_faixa_dono(uuid)",
+   "migracao": "0292",
+   "base": "0172"
+  },
+  {
+   "funcao": "public.avancar_ciclo_blocos()",
+   "migracao": "0306",
+   "base": "0063"
+  },
+  {
+   "funcao": "public.conferencia_laudos_imutavel()",
+   "migracao": "0319",
+   "base": "0117"
+  },
+  {
+   "funcao": "public.avaliacao_valida()",
+   "migracao": "0322",
+   "base": "0089"
+  },
+  {
+   "funcao": "public.publicar_avaliacoes_parceiro(uuid)",
+   "migracao": "0323",
+   "base": "0197"
+  },
+  {
+   "funcao": "public.avaliacao_resposta_valida()",
+   "migracao": "0323",
+   "base": "0129"
+  },
+  {
+   "funcao": "public.avaliacao_contestacao_valida()",
+   "migracao": "0323",
+   "base": "0129"
+  },
+  {
+   "funcao": "public.avaliadores_publicos()",
+   "migracao": "0324",
+   "base": "0220"
+  },
+  {
+   "funcao": "public.property_private_details(uuid)",
+   "migracao": "0339",
+   "base": "0052"
+  },
+  {
+   "funcao": "public.admin_visao_geral(date, date, text)",
+   "migracao": "0342",
+   "base": "0266"
+  },
+  {
+   "funcao": "public.avaliadores_publicos()",
+   "migracao": "0351",
+   "base": "0324"
+  },
+  {
+   "funcao": "public.caf_reverificar_por_troca()",
+   "migracao": "0352",
+   "base": "0164"
+  },
+  {
+   "funcao": "public.admin_metricas_periodo(timestamptz, timestamptz, text)",
+   "migracao": "0353",
+   "base": "0266"
+  },
+  {
+   "funcao": "public.contem_documento(text)",
+   "migracao": "0354",
+   "base": "0322"
+  },
+  {
+   "funcao": "public.trg_mask_body()",
+   "migracao": "0354",
+   "base": "0057"
+  },
+  {
+   "funcao": "public.proximo_numero_documento(text)",
+   "migracao": "0374",
+   "base": "0216"
+  },
+  {
+   "funcao": "public.documentos_fiscais_emissao()",
+   "migracao": "0374",
+   "base": "0074"
+  },
+  {
+   "funcao": "public.documentos_fiscais_imutavel()",
+   "migracao": "0374",
+   "base": "0180"
+  },
+  {
+   "funcao": "public.propor_acordo_caucao(uuid, text, uuid, numeric, timestamptz, uuid)",
+   "migracao": "0375",
+   "base": "0374"
+  },
+  {
+   "funcao": "public.aceitar_acordo_caucao(uuid, uuid, text, uuid, timestamptz)",
+   "migracao": "0375",
+   "base": "0374"
+  },
+  {
+   "funcao": "public.registrar_resultado_caucao(uuid, text, numeric, text, text, uuid, timestamptz)",
+   "migracao": "0375",
+   "base": "0374"
+  },
+  {
+   "funcao": "public.documentos_fiscais_imutavel()",
+   "migracao": "0376",
+   "base": "0374"
+  }
+ ],
+ "gatilhos": [
+  {
+   "gatilho": "trigger trg_contrato_blocos_regras on public.contrato_blocos",
+   "migracao": "0065",
+   "base": "0063"
+  },
+  {
+   "gatilho": "trigger trg_pedido_expira on public.pedidos_moradia",
+   "migracao": "0184",
+   "base": "0027"
+  },
+  {
+   "gatilho": "trigger properties_exige_autorizacao on public.properties",
+   "migracao": "0234",
+   "base": "0091"
+  },
+  {
+   "gatilho": "trigger properties_faixa_dono on public.properties",
+   "migracao": "0292",
+   "base": "0172"
+  },
+  {
+   "gatilho": "trigger trg_properties_pausa_coerente on public.properties",
+   "migracao": "0300",
+   "base": "0223"
+  }
+ ],
+ "rpc_nao_literais": []
+}

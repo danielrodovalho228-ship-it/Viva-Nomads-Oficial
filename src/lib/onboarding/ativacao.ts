@@ -105,9 +105,10 @@ export function checklistMorador(f: FatosConta): ChecklistAtivacao {
 export function checklistProprietario(f: FatosConta): ChecklistAtivacao {
   const publicado = f.imoveisAtivos > 0;
   const continuar = { rotulo: "Continuar o anúncio", href: "/dashboard/imoveis/novo" };
+  // RI2: a ordem do guia é a do assistente (etapas-anuncio.ts: Tipo · Fotos · Endereço · … · Preço) — as fotos primeiro.
   return fechar("proprietario", "Para publicar seu anúncio", [
-    item("dados", "Endereço e dados do imóvel", publicado || f.rascunhoComDados, { rotulo: f.imoveis ? "Continuar o anúncio" : "Começar o anúncio", href: "/dashboard/imoveis/novo" }),
-    item("fotos", "Fotos do imóvel", publicado || f.rascunhoComFotos, continuar, "Mínimo de 8, de dia e na horizontal."),
+    item("fotos", "Fotos do imóvel", publicado || f.rascunhoComFotos, { rotulo: f.imoveis ? "Continuar o anúncio" : "Começar o anúncio", href: "/dashboard/imoveis/novo" }, "Mínimo de 8, de dia e na horizontal."),
+    item("dados", "Endereço e dados do imóvel", publicado || f.rascunhoComDados, continuar),
     item("valor", "Valor mensal", publicado || f.rascunhoComValor, continuar, "Você vê a taxa da faixa em reais antes de publicar."),
     item("publicar", "Publicar", publicado, continuar),
   ]);

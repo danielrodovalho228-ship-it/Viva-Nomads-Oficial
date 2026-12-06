@@ -42,6 +42,12 @@ test.describe("T534 — E147: bairro Santa Mônica pelo CEP, nunca o estado", ()
   test.afterAll(async () => {
     await apagarContas([ids.dono]);
   });
+  // E744 (tabela da Fable #3832): os casos não dependem um do outro — cada um começa sem rascunho da conta (antes, o
+  // rascunho do caso anterior abria o aviso "Continuar / Começar outro" e o caso seguinte caía fora do Passo 3).
+  test.beforeEach(async () => {
+    const { error } = await adm().from("properties").delete().eq("owner_id", ids.dono);
+    expect(error).toBeNull();
+  });
 
   for (const w of [390, 1280] as const) {
     test(`1. a ${w} px: CEP de Uberlândia grava "Santa Mônica" e o valor persiste`, async ({ browser }) => {
@@ -55,7 +61,7 @@ test.describe("T534 — E147: bairro Santa Mônica pelo CEP, nunca o estado", ()
       await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia");
       await page.getByTestId("cadastro-numero").fill("2121");
       await page.waitForTimeout(2_500);
-      await expect(page.getByText(/Salvo/).first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
       await expect.poll(async () => (await rascunhoGravado())?.neighborhood ?? null, { timeout: 15_000 }).toBe("Santa Mônica");
 
       // Sai para o Passo 4 e volta.
@@ -86,7 +92,7 @@ test.describe("T534 — E147: bairro Santa Mônica pelo CEP, nunca o estado", ()
     await expect(page.getByTestId("aviso-bairro")).toHaveCount(0);
     await page.getByTestId("cadastro-numero").fill("2121");
     await page.waitForTimeout(2_500);
-    await expect(page.getByText(/Salvo/).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
     await expect.poll(async () => (await rascunhoGravado())?.neighborhood ?? null, { timeout: 15_000 }).toBe("Minas Gerais");
     await page.context().close();
   });

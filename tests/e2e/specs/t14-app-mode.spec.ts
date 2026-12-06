@@ -42,7 +42,7 @@ test.describe("T14 — Modo app", () => {
       await page.goto("/auth?senha=1");
       await esperarModoApp(page);
       await expect(page.getByTestId("dica-google-app")).toContainText("Entrar com código por e-mail");
-      await expect(page.getByRole("button", { name: /Continuar com Google/ })).toHaveCount(0);
+      await expect(page.getByRole("button", { name: /Continuar com o Google/ })).toHaveCount(0);
     });
 
     test("/ e páginas de marketing não existem no app", async ({ page }) => {

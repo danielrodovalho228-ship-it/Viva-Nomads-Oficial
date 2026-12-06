@@ -167,7 +167,6 @@ export function AdminDocumentosClient({
       )}
 
       {/* fim das abas */}
-      <style>{`.input{width:100%;border-radius:0.75rem;border:1px solid var(--color-sage-200);background:#fff;padding:0.625rem 0.875rem;font-size:0.875rem;outline:none}.input:focus{border-color:var(--color-sage)}`}</style>
     </div>
   );
 }

@@ -57,11 +57,14 @@ test("parecer sem desconto também é liberação integral", () => {
 
 const item = { id: "i1", valor: 300, categoria: "dano", comodo: "Sala", fotoEntrada: "e/1.jpg", fotoSaida: "s/1.jpg", comprovante: "c/1.pdf", status: "proposto" as const };
 
-test("parecer com desconto: o morador tem 5 dias, item a item; passados, o que não foi contestado vale", () => {
-  const dentro = estadoDosPrazos({ ...base, parecerEm: "2026-11-09", descontos: [item], hoje: "2026-11-14" });
+// E1261 PR 2 (asserção alterada, declarada — ORDEM-DUET 1328, o relógio único): os 5 dias são 5 vezes 24 horas da hora do
+// aviso do parecer, e não o calendário até ao fim do quinto dia. O sentido do caso fica.
+test("parecer com desconto: o morador tem 5 × 24 horas do aviso, item a item; passadas, o que não foi contestado vale", () => {
+  const aviso = "2026-11-09T15:00:00.000Z";
+  const dentro = estadoDosPrazos({ ...base, parecerEm: "2026-11-09", avisoParecerEm: aviso, descontos: [item], hoje: "2026-11-14", agora: new Date("2026-11-14T14:59:59.999Z") });
   assert.equal(dentro.chave, "em_contestacao");
-  assert.equal(dentro.contestarAte, "2026-11-14");
-  const fora = estadoDosPrazos({ ...base, parecerEm: "2026-11-09", descontos: [item], hoje: "2026-11-15" });
+  assert.equal(dentro.contestarAte, "2026-11-14T15:00:00.000Z");
+  const fora = estadoDosPrazos({ ...base, parecerEm: "2026-11-09", avisoParecerEm: aviso, descontos: [item], hoje: "2026-11-14", agora: new Date("2026-11-14T15:00:00.000Z") });
   assert.equal(fora.chave, "desconto_valendo");
 });
 
@@ -133,7 +136,11 @@ test("o cron é diário, exige o CRON_SECRET e não faz nada com a chave desliga
   const s = ler("src/lib/caucao/prazos-servidor.ts");
   assert.match(s, /if \(!CAUCAO_PRAZOS_ATIVA\) return/);
   assert.match(s, /estadoDosPrazos\(/);
-  assert.match(s, /event: "contract_status"/);
+  // E1247 passo 2, PR 3 (asserção alterada, declarada — ORDENS-DUET 1316, 1372 e 1380): os avisos da rotina viajam com os
+  // eventos próprios da tabela das rotinas, e não com o do contrato.
+  assert.match(s, /event: EVENTO_DA_ROTINA\.caucaoLiberacaoIntegral/);
+  assert.match(s, /event: EVENTO_DA_ROTINA\.caucaoDevolucaoAtraso/);
+  assert.doesNotMatch(s, /event: "contract_status"/);
   assert.match(s, /avisou_liberacao_em/);
   assert.match(s, /pendencia_em/);
 });

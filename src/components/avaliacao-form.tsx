@@ -236,7 +236,7 @@ export function AvaliacaoForm({
       {erro && <p className="mt-2 text-sm text-red-600">{erro}</p>}
       <div className="mt-3 flex items-center gap-3">
         <Button variant="gold" size="sm" onClick={enviar} disabled={enviando || rating === 0 || recomendaria === null || CRITERIOS[par].some((c) => !criterios[c.chave])}>
-          {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : null} Enviar avaliação
+          {enviando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : null} Enviar avaliação
         </Button>
         <button
           type="button"

@@ -1,9 +1,11 @@
 /*
   Automações de e-mail por data (ordem d250ea2f, item 5) — regras PURAS, sem servidor.
   O cron diário (/api/cron/automacoes) só liga estas regras ao banco. Cada aviso sai UMA vez por
-  pessoa (chave em automacoes_envios) e respeita "parar de receber" (profiles.notif_email = false).
+  pessoa (chave em automacoes_envios) e respeita a conta pausada; o interruptor do e-mail
+  (profiles.notif_email) decide-se no notify() (E1161).
   Roda: node --test src/lib/automacoes/regras.test.ts
 */
+import { diaBRT } from "../datas-brasilia.ts";
 
 /**
  * E345: a frase do pedido de avaliação é UMA só — o corpo do e-mail, o bloco do detalhe e o modelo genérico diziam
@@ -41,10 +43,12 @@ export function diasEntre(de: string, ate: string): number {
   return Math.round((Date.parse(soData(ate)) - Date.parse(soData(de))) / DIA_MS);
 }
 
-/** Data em Brasília (UTC-3) de um instante. */
+/** Data em Brasília de um instante — E1115 (ORDEM-DUET-506 §2): pela fonte (diaBRT), não com −3 h fixas.
+ *  Instante inválido → RangeError, como o toISOString de antes. */
 export function dataEmBrasilia(instante: Date | string): string {
-  const t = typeof instante === "string" ? Date.parse(instante) : instante.getTime();
-  return new Date(t - 3 * 3600_000).toISOString().slice(0, 10);
+  const d = diaBRT(instante);
+  if (!d) throw new RangeError("dataEmBrasilia: instante inválido");
+  return d;
 }
 
 /**
@@ -55,12 +59,18 @@ export function avisoAnuncioIncompleto(criadoEm: string, hoje: string): 3 | null
   return diasEntre(dataEmBrasilia(criadoEm), hoje) >= 3 ? 3 : null;
 }
 
-/** Faltam exatamente 3 dias para a saída. */
-export function lembreteDeSaida(fim: string, hoje: string): boolean {
-  return diasEntre(hoje, fim) === 3;
+/**
+ * Faltam exatamente 3 dias para a SAÍDA. E1089 (coordenador): recebe a data de saída (o dia seguinte à última noite
+ * gravada nos blocos); antes recebia a última noite, e o lembrete saía um dia mais cedo do que dizia.
+ */
+export function lembreteDeSaida(saida: string, hoje: string): boolean {
+  return diasEntre(hoje, saida) === 3;
 }
 
-/** A saída foi ontem: hora de pedir a avaliação. */
+/**
+ * A última noite foi ontem (hoje é o dia da SAÍDA, quando o contrato fecha): hora de pedir a avaliação. E1089: recebe a
+ * última noite gravada, como sempre — o dia do pedido não mudou; só o texto passou a dizer a data de saída.
+ */
 export function pedirAvaliacao(fim: string, hoje: string): boolean {
   return diasEntre(fim, hoje) === 1;
 }
@@ -75,10 +85,13 @@ export function chaveEnvio(tipo: TipoAutomacao, referenciaId: string, usuarioId:
   return [tipo, referenciaId, usuarioId, variante].filter(Boolean).join(":");
 }
 
-/** Quem recebe: precisa de e-mail e de não ter desligado os avisos. */
-export function podeReceber(perfil: { email?: string | null; notif_email?: boolean | null; pausada_em?: string | null } | null | undefined): boolean {
-  // Prompt 51 F1: conta pausada não recebe as automações.
-  return !!perfil?.email && perfil.notif_email !== false && !perfil.pausada_em;
+/**
+ * Quem recebe: a conta existe e não está pausada (Prompt 51 F1). E1161: o interruptor do e-mail decide-se no notify() —
+ * com ele desligado, o aviso chega ao sino e o e-mail não sai (ou sai sempre, se for decisão).
+ */
+export function podeReceber(perfil: { pausada_em?: string | null; email?: string | null; notif_email?: boolean | null } | null | undefined): boolean {
+  // E1161: só a pausa. O e-mail e o interruptor (notif_email) decidem-se no notify() — sem e-mail, o sino chega.
+  return !!perfil && !perfil.pausada_em;
 }
 
 function dataBr(iso: string): string {
@@ -97,7 +110,7 @@ export function detalheAutomacao(tipo: TipoAutomacao, ctx: { imovel?: string; fi
     case "avaliacao_pedido":
       return `${imovel} A estadia terminou em ${ctx.fim ? dataBr(ctx.fim) : "ontem"}. ${FRASE_AVALIACAO}`.trim();
     case "renovacao_aviso":
-      return `${imovel} O bloco termina em ${ctx.fim ? dataBr(ctx.fim) : "15 dias"}. Quer renovar? Combine pela plataforma.`.trim();
+      return `${imovel} A saída do bloco é em ${ctx.fim ? dataBr(ctx.fim) : "15 dias"}. Quer renovar? Combine pela plataforma.`.trim();
     case "proposta_vencendo":
       return `${imovel} A proposta ${ctx.numero ?? ""} vence em menos de 24 horas. Aceite, contraproponha ou recuse pela plataforma.`.replace(/\s+/g, " ").trim();
     case "parceiro_lembrete":

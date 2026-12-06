@@ -79,7 +79,7 @@ test("sublocação sem autorização bloqueia; E233-A: não existe item de vaga 
   assert.equal(ok.obrigatorios.some((i) => i.key === "limite" || /Vaga no seu plano/.test(i.label)), false);
 });
 
-test("anúncio vazio: nada cumprido, 0%", () => {
+test("anúncio vazio: nada cumprido além da garantia, que é a regra (E1322)", () => {
   const vazio = fatosDaLinha(
     { ...TESTE_DDF86C66, title: "", address: "", city: "", bathrooms: 0, area_m2: 0, min_period_days: 0, monthly_price: 0, garantias_aceitas: [], description: "" },
     0,
@@ -87,8 +87,9 @@ test("anúncio vazio: nada cumprido, 0%", () => {
   );
   const p = prontidaoAnuncio(vazio);
   assert.equal(p.podePublicar, false);
-  assert.equal(p.pct, 0);
-  assert.equal(p.faltam.length, OBRIGATORIOS_ROTULOS.length);
+  // E1322: o item "garantia" fica cumprido pela regra (antes: pct 0 e todos os obrigatórios em falta).
+  assert.equal(p.pct, Math.round((1 / OBRIGATORIOS_ROTULOS.length) * 100));
+  assert.equal(p.faltam.length, OBRIGATORIOS_ROTULOS.length - 1);
 });
 
 test("fonte única: mínimo de fotos == MIN_PHOTOS do editor", () => {
@@ -104,7 +105,9 @@ test("FAQ 'Por que meu anúncio não publica?' lista exatamente os obrigatórios
 
 test("'100% · Pronto para publicar' em Meus imóveis, Visão geral e editor", () => {
   const ler = (p: string) => readFileSync(new URL(`../../app/(dashboard)/dashboard/${p}`, import.meta.url), "utf8");
-  for (const p of ["imoveis/imoveis-client.tsx", "visao-geral-client.tsx", "imoveis/[id]/editar/editar-client.tsx"]) assert.match(ler(p), /100% · [Pp]ronto para publicar/, p);
+  for (const p of ["visao-geral-client.tsx", "imoveis/[id]/editar/editar-client.tsx"]) assert.match(ler(p), /100% · [Pp]ronto para publicar/, p);
+  // PR 2 (E1331): o cartão de Meus imóveis diz a contagem ("Pronto para publicar" com nada a faltar) ao lado da percentagem.
+  assert.match(ler("imoveis/imoveis-client.tsx"), /\{textoFaltamItens\(pend\.total\)\}[\s\S]{0,200}\{pend\.pct\}%/);
 });
 
 test("rótulos do documento na prontidão: Não enviado / Em análise / Aprovado / Reprovado: motivo", async () => {

@@ -10,6 +10,7 @@
  * Função pura e client-safe: usada no servidor (fonte da verdade, antes do
  * insert) e no cliente (eco otimista igual ao que o servidor grava).
  */
+import { PREFIXOS } from "../fiscal/prefixos.ts";
 
 const MASK = "[contato protegido]";
 /** E445 (item 1): todo link externo vira este marcador; só o site da Viva passa. */
@@ -22,6 +23,13 @@ const MASK_DOC = "[documento protegido]";
  * "MG-12.345.678" ou o rótulo "RG"). Dados de documento vão no campo Ocupantes da estadia, nunca no chat.
  */
 const CPF_CANDIDATE_RE = /(?<![\d.-])\d{3}[.\s]?\d{3}[.\s]?\d{3}[-.\s]?\d{2}(?![\d-])/g;
+/**
+ * E1059: CPF/RG no chat é RECUSADO (regra de 15/11), nunca "enviar mesmo assim". Com a FORMA de CPF (000.000.000-00) ou
+ * com o rótulo "CPF", é documento mesmo com DV inválido (número de teste, CPF mal digitado) — antes caía no telefone.
+ * 11 dígitos soltos sem rótulo seguem exigindo DV válido (um celular não é recusado).
+ */
+const CPF_FORMATADO_RE = /(?<![\d.-])\d{3}\.\d{3}\.\d{3}-\d{2}(?![\d-])/g;
+const CPF_ROTULO_RE = /\b(?:CPF|C\.P\.F\.?)\s*(?:n[ºo°]?\.?\s*)?(?:[ée]\s+)?[:\-]?\s*\d{3}[.\s]?\d{3}[.\s]?\d{3}[-.\s]?\d{2}(?!\d)/gi;
 const RG_MASCARA_RE = /(?<![\w.])(?:[A-Z]{2}[-\s]?)?\d{1,2}\.\d{3}\.\d{3}(?:-[\dXx])?(?![\w.])/g;
 const RG_ROTULO_RE = /\b(?:RG|R\.G\.|identidade)\s*(?:n[ºo°]?\.?\s*)?[:\-]?\s*(?:[A-Z]{2}[-\s]?)?[\d.\-xX]{5,15}/gi;
 
@@ -91,6 +99,18 @@ const HANDLE_RE = /(^|[^\w@])@([a-zA-Z0-9._]{2,30})/g;
 /** Ids (UUID) não são contato: trocados por marcador sem dígitos antes das regras e devolvidos no fim. */
 const UUID_RE = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/gi;
 
+/**
+ * E1277 — o número de um documento da plataforma (REC-2026-000123) não é contato: o formato EXACTO que
+ * proximo_numero_documento gera (um prefixo de contador de PREFIXOS, a fonte única; hífen; o ano 20xx; hífen;
+ * 6 dígitos; fronteira de palavra dos dois lados) é guardado como os UUID. O ano começa sempre por 20 (o contador
+ * só gera 20xx) e não há DDD 20: nenhum telefone brasileiro cabe na excepção (REC-1134-567890 continua mascarado). Com o prefixo e o ano mas outra cauda
+ * (REC-2026-11987654321), a cauda é lida sozinha como telefone — um telefone disfarçado continua mascarado.
+ */
+const PREFIXOS_DE_CONTADOR = Object.entries(PREFIXOS)
+  .filter(([, regra]) => typeof regra.numeracao === "object")
+  .map(([prefixo]) => prefixo);
+const NUMERO_DOCUMENTO_RE = new RegExp(`\\b(${PREFIXOS_DE_CONTADOR.join("|")})-(20\\d{2})-(\\d+)\\b`, "g");
+
 export interface GuardResult {
   /** Texto com os contatos mascarados. */
   text: string;
@@ -108,6 +128,15 @@ export function guardContactInfo(input: string): GuardResult {
   let text = input.replace(UUID_RE, (id) => {
     ids.push(id);
     return String.fromCharCode(0xe000 + ids.length - 1);
+  });
+  text = text.replace(NUMERO_DOCUMENTO_RE, (numero, prefixo: string, ano: string, cauda: string) => {
+    if (cauda.length === 6) {
+      ids.push(numero);
+      return String.fromCharCode(0xe000 + ids.length - 1);
+    }
+    if (cauda.length < 10 || cauda.length > 13) return numero;
+    masked = true;
+    return `${prefixo}-${ano}-${MASK}`;
   });
 
   text = text.replace(MESSENGER_RE, () => {
@@ -132,6 +161,14 @@ export function guardContactInfo(input: string): GuardResult {
   });
   // Documentos antes do telefone: um CPF de 11 dígitos com DV válido não vira "telefone".
   text = text.replace(RG_ROTULO_RE, () => {
+    documento = masked = true;
+    return MASK_DOC;
+  });
+  text = text.replace(CPF_ROTULO_RE, () => {
+    documento = masked = true;
+    return MASK_DOC;
+  });
+  text = text.replace(CPF_FORMATADO_RE, () => {
     documento = masked = true;
     return MASK_DOC;
   });

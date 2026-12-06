@@ -1,3 +1,4 @@
+import { seloSeguroVisivel } from "@/lib/anuncio/nada-nasce-decidido";
 import {
   Baby,
   CalendarRange,
@@ -22,6 +23,8 @@ import { linhaPetsPublica } from "@/lib/anuncio/pets-regras";
 import { textoLimpezaEstadia } from "@/lib/anuncio/limpeza-estadia";
 import { linhasRegrasCasa } from "@/lib/anuncio/regras-casa";
 import { linhasDetalhes, type ChaveGrupoDetalhe } from "@/lib/anuncio/detalhes-anuncio";
+import { FORMA_PAGAMENTO_DONO_ATIVA } from "@/lib/flags";
+import { linhaFormaPagamento, normalizarEscolha } from "@/lib/pagamento-forma/regras";
 
 const ICONE_DETALHE: Record<ChaveGrupoDetalhe | "chacara", React.ComponentType<{ className?: string }>> = {
   chacara: Trees,
@@ -81,6 +84,9 @@ export function StayRules({ property }: { property: Property }) {
       rows.push({ icon: LogOut, label: "Saída", value: `Até as ${property.checkoutBefore}` });
   }
   for (const d of detalhes) rows.push({ icon: ICONE_DETALHE[d.chave], label: d.rotulo, value: d.texto });
+  // E647: a forma de pagamento que o dono aceita, clara para o morador antes da proposta (só com a chave ligada e depois do dono escolher).
+  const formaPagamento = FORMA_PAGAMENTO_DONO_ATIVA ? normalizarEscolha(property.detalhesAnuncio?.pagamento) : null;
+  if (formaPagamento) rows.push({ icon: HandCoins, label: "Forma de pagamento", value: linhaFormaPagamento(formaPagamento) ?? "" });
 
   return (
     <section id="regras-da-estadia" aria-labelledby="regras-title">
@@ -88,9 +94,11 @@ export function StayRules({ property }: { property: Property }) {
         Regras da estadia
       </h2>
 
-      <ul className="mt-4 grid gap-3 sm:grid-cols-2">
+      {/* H15 (julgamento do Gerente, 05/12): lista aberta com ícone, como "O que está incluído" — sem caixa por regra. A caixa
+          fica para o aviso (caução e pagamento, abaixo). */}
+      <ul className="mt-4 grid gap-x-6 gap-y-4 sm:grid-cols-2">
         {rows.map((r) => (
-          <li key={r.label} className="flex items-start gap-3 rounded-xl border border-sage-200 px-4 py-3 sm:odd:last:col-span-2">
+          <li key={r.label} className="flex items-start gap-3 sm:odd:last:col-span-2">
             <r.icon className="mt-1 h-5 w-5 shrink-0 text-sage" />
             <span>
               <span className="block text-xs text-muted">{r.label}</span>
@@ -110,7 +118,7 @@ export function StayRules({ property }: { property: Property }) {
             <Landmark className="mt-1 h-5 w-5 shrink-0 text-sage" strokeWidth={1.75} aria-hidden />
             Caução conforme contrato — registrada e documentada pela plataforma.
           </li>
-          {property.acceptsInsurance && (
+          {seloSeguroVisivel(property.acceptsInsurance) && (
             <li className="flex items-start gap-3">
               <FileCheck className="mt-1 h-5 w-5 shrink-0 text-sage" strokeWidth={1.75} aria-hidden />
               Aceita Seguro-Fiança.

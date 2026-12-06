@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrar, fotosReais, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 // Portão de #1483 (E217) e #1484 (E190 parte 2) (Pista C, 29/10): roda no lab-crítico deste PR.
 /*
@@ -28,7 +28,10 @@ test.describe("T464 — PROP-6: Início do dono", () => {
     const a = await criarConta(comRascunho, senha);
     ids.push(a);
     // Rascunho que ainda não publica (sem a velocidade da internet e sem o padrão mínimo).
-    await criarImovelPronto(a, `Studio PROP-6 ${sufixo}`, { semInternet: true, semConforto: true });
+    const rascunho = await criarImovelPronto(a, `Studio PROP-6 ${sufixo}`, { semInternet: true, semConforto: true });
+    // E744 (tabela da Fable #3832): as fotos do rascunho viram arquivos de verdade no Storage, para `inicio-dono-foto`
+    // carregar (os endereços de exemplo não carregam no laboratório). A asserção da foto fica igual.
+    await fotosReais(rascunho, a);
     ids.push(await criarConta(semNada, senha));
     const c = await criarConta(comPronto, senha);
     ids.push(c);
@@ -74,8 +77,12 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       await expect(page.getByTestId("inicio-dono-foto")).toHaveCount(0);
       const passos = bloco.getByTestId("inicio-dono-passos").locator("li");
       await expect(passos).toHaveCount(4);
-      for (const [i, t] of ["Endereço e dados do imóvel", "Fotos do imóvel", "Valor mensal", "Publicar"].entries()) await expect(passos.nth(i)).toContainText(t);
-      await expect(passos.nth(1)).toContainText("Mínimo de 8, de dia e na horizontal.");
+      // RI2 (asserção alterada): a ordem do assistente — as fotos primeiro.
+      for (const [i, t] of ["Fotos do imóvel", "Endereço e dados do imóvel", "Valor mensal", "Publicar"].entries()) await expect(passos.nth(i)).toContainText(t);
+      await expect(passos.nth(0)).toContainText("Mínimo de 8, de dia e na horizontal.");
+      // RI1: sem rascunho, nada está "Em andamento"; o primeiro passo é "Não iniciado".
+      await expect(passos.nth(0)).toContainText("Não iniciado");
+      await expect(bloco.getByTestId("inicio-dono-passos")).not.toContainText("Em andamento");
       // Um guia só: nada de checklist do dono à parte.
       await expect(page.locator('[data-testid="checklist-ativacao"]')).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);

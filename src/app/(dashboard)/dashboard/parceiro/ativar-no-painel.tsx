@@ -31,7 +31,7 @@ export function AtivarNoPainel() {
           })
         }
       >
-        {pendente && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />} Ativar minha página
+        {pendente && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />} Ativar minha página
       </Button>
       {erro && (
         <p className="mt-2 text-sm text-red-700" role="alert" data-testid="parceiro-ativar-painel-erro">

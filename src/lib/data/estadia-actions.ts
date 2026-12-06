@@ -5,9 +5,10 @@
   de gravar com o cliente de serviço; mudanças de estado conferem o estado atual na própria gravação (dois cliques não
   passam os dois). Nenhum dinheiro passa pela Viva: a taxa do aditivo é registro para o fluxo de cobrança que já existe.
 */
-import { datasDaEstadia } from "@/lib/contrato-blocos";
+import { DIAS_POR_MES, datasDaEstadia } from "@/lib/contrato-blocos";
 import { after } from "next/server";
 import { recusaObservador } from "@/lib/qa/observador";
+import { recusaQaNoEncerramento } from "@/lib/qa/conta-qa";
 import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -28,8 +29,7 @@ import { hashResumo } from "@/lib/contrato-assinar";
 import { numeroPublicoContrato } from "@/lib/contrato-ref";
 import { registrarDocumento } from "@/lib/fiscal/registro";
 import { linhaConferir, numeroAditivo } from "@/lib/fiscal/prefixos";
-import { fecharConferencia } from "@/lib/fiscal/conferencia-fechamento";
-import { cancelarProgramadas, reagendarProgramadas } from "@/lib/respostas/servidor";
+import { reagendarProgramadas } from "@/lib/respostas/servidor";
 import { aoEventoDaEstadia } from "@/lib/automacao/servidor";
 import { taxaDoDonoAgora, MSG_TAXA_SEM_LEITURA } from "@/lib/cobranca/taxa-servidor";
 import { ehAdmin } from "@/lib/data/admin-guard";
@@ -62,7 +62,11 @@ import {
   type MudancasAditivo,
   type PropostaAditivo,
 } from "@/lib/estadia/aditivo";
-import { consequenciasDoEncerramento, rotuloMotivo, validarPedidoEncerramento } from "@/lib/estadia/encerramento";
+import { consequenciasDoEncerramento, MSG_CANCELAR_COM_DINHEIRO, MSG_ENC_SEM_PEDIDO_UNICO, rotuloMotivo, validarPedidoEncerramento } from "@/lib/estadia/encerramento";
+import { cancelarContratoPelaEquipe, emitirEncDoEncerramento, encerrarContrato, fecharSaidaDoEncerramento, type PedidoEncerramento } from "@/lib/estadia/encerramento-servidor";
+import { cancelarTaxaDeCancelado } from "@/lib/contrato/contrato-morto-servidor";
+import { ehAnuncioDeTeste } from "@/lib/data/anuncio-teste";
+import { saidaPeloFim } from "@/lib/texto-do-periodo";
 import {
   assinadoPelasDuas,
   blocosOrdenados,
@@ -127,7 +131,8 @@ function dadosDaEstadia(c: LinhaContratoEstadia): Pick<DadosEstadiaEmail, "imove
   return {
     imovel: { id: (c as { property_id?: string | null }).property_id ?? null, titulo: c.properties?.title, bairro: c.properties?.address, cidade: c.properties?.city },
     entrada: datas?.entrada ?? null,
-    saida: datas?.fim ?? null,
+    // E1089: o e-mail recebe a data de SAÍDA (o dia seguinte à última noite gravada nos blocos).
+    saida: saidaPeloFim(datas?.fim) || null,
   };
 }
 
@@ -577,7 +582,7 @@ async function aplicarAditivo(ctx: Contexto, a: LinhaAditivo): Promise<Res<{ com
     p_aditivo: a.id,
     p_refazer: ids,
     p_novos: novos,
-    p_prazo_dias: meses * 30,
+    p_prazo_dias: meses * DIAS_POR_MES,
     p_qtd: a.mudancas.ocupantes?.depois ?? null,
     p_valor: a.mudancas.valorMensal?.depois ?? null,
   });
@@ -603,7 +608,7 @@ async function aplicarAditivo(ctx: Contexto, a: LinhaAditivo): Promise<Res<{ com
     ...dadosDaEstadia(ctx.c),
     numeroAditivo: a.numero,
     mudancas: a.resumo,
-    ...(blocosNovos.length ? { entrada: blocosNovos.map((b) => b.inicio).sort()[0], saida: blocosNovos.map((b) => b.fim).sort().at(-1) } : {}),
+    ...(blocosNovos.length ? { entrada: blocosNovos.map((b) => b.inicio).sort()[0], saida: saidaPeloFim(blocosNovos.map((b) => b.fim).sort().at(-1)) || undefined } : {}),
   };
   for (const id of [ctx.c.tenant_id, String(ctx.c.properties?.owner_id ?? "")]) if (id) avisar(ctx.admin, id, "estadia_remarcada", a.contrato_id, remarcada, ctx.c.property_id);
   // E205-B2: o aditivo assinado aceita os blocos novos pelas duas partes — se um deles começa em até 3 dias sem
@@ -650,42 +655,107 @@ export async function pedirEncerramento(contratoId: string, motivo: string, text
   return { ok: true, valor: undefined };
 }
 
-/** Admin: conduzir ou concluir o pedido. Concluir encerra o contrato (acerto de saída) e emite "contrato_encerrado". */
+/** Admin: conduzir ou concluir o pedido. Concluir encerra o contrato pela função única (E1275: encerrarContrato). */
+const MSG_ENCERRAMENTO_SEM_LEITURA = "Não foi possível atualizar o pedido agora. Tente de novo em instantes.";
+const MSG_PEDIDO_RESOLVIDO = "Pedido não encontrado ou já concluído.";
+/** E1260 (PROPOSTA DE TEXTO): concluir um pedido cujo contrato já não estava ativo — o pedido fica sem efeito. */
+const MSG_PEDIDO_SEM_EFEITO = "Este contrato já não estava ativo: o pedido ficou sem efeito.";
+
+// E1289 (acréscimo T, ESPEC-E1289-v4 secção 8.3; PROPOSTA DE TEXTO nas frases): a ação da linha "taxas a cancelar".
+const TXT_TAXA_CANCELADA = "Cobrança da taxa cancelada.";
+const TXT_TAXA_JA_CANCELADA = "A cobrança da taxa já estava cancelada.";
+const TXT_TAXA_PAGA = "A taxa já foi paga: a cobrança não foi alterada. O caso aparece na Central.";
+const MSG_TAXA_NAO_CANCELADA = "Não foi possível cancelar a cobrança da taxa. Tente de novo.";
+
 /**
- * Prompt 56: o encerramento concluído vira o ENC no registro único (hash do pedido e da conclusão), e a conferência de
- * saída aberta fecha junto, registrando quem não respondeu (sem janela automática nova na saída).
+ * A escrita deliberada da Central: cancela a cobrança em aberto da taxa de um contrato cancelado sem as duas assinaturas
+ * (cancelar_taxa_de_cancelado, 0382, origem "central"). Repetir não escreve outra vez; a taxa paga nunca é tocada.
  */
-async function registrarEncerramento(
-  admin: SupabaseClient,
-  pedido: { id: string; contrato_id: string; papel: string; motivo: string; texto: string | null; criado_em: string },
-  adminId: string,
-): Promise<void> {
-  try {
-    const { data: c } = await admin.from("contratos").select("tenant_id, properties(owner_id)").eq("id", pedido.contrato_id).maybeSingle();
-    const ownerId = (c?.properties as unknown as { owner_id: string } | null)?.owner_id;
-    const concluidoEm = new Date().toISOString();
-    await registrarDocumento(admin, {
-      prefixo: "ENC",
-      tipo: "encerramento",
-      ref: { tabela: "contrato_encerramento_pedidos", id: pedido.id },
-      partes: [ownerId, c?.tenant_id as string | undefined],
-      emitidoPor: adminId,
-      conteudo: ({ numero }) =>
-        [
-          `Encerramento ${numero} · contrato ${numeroPublicoContrato(pedido.contrato_id)}`,
-          `Pedido por: ${pedido.papel === "proprietario" ? "proprietário" : "morador"} em ${pedido.criado_em}`,
-          `Motivo: ${rotuloMotivo(pedido.motivo)}${pedido.texto ? ` · ${pedido.texto}` : ""}`,
-          `Concluído pela equipe em ${concluidoEm}; contrato em acerto de saída.`,
-        ].join("\n"),
-    });
-    const { data: saida } = await admin.from("conferencias").select("id").eq("contrato_id", pedido.contrato_id).eq("tipo", "saida").is("fechada_em", null).maybeSingle();
-    if (saida) await fecharConferencia(admin, saida.id as string, "encerramento_concluido");
-  } catch (e) {
-    console.error("[encerramento] registro:", e instanceof Error ? e.message : e);
+export async function cancelarTaxaPelaCentral(contratoId: string): Promise<Res<string>> {
+  if (!UUID_RE.test(String(contratoId))) return { ok: false, erro: "Contrato inválido." };
+  const supabase = await createClient();
+  const admin = createAdminClient();
+  if (!supabase || !admin) return { ok: false, erro: "Serviço indisponível." };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || !(await ehAdmin(supabase, user.id))) return { ok: false, erro: "Só a equipe." };
+  // A conta de QA nunca mexe na cobrança, pelas três marcas (como nas portas do cancelamento, E1275/E1289).
+  const recusaCobranca = await recusaQaNoEncerramento(user.id);
+  if (recusaCobranca) return { ok: false, erro: recusaCobranca };
+  const recusaQa = await recusaObservador(user.id);
+  if (recusaQa) return { ok: false, erro: recusaQa };
+  const r = await cancelarTaxaDeCancelado(admin, { contratoId, autorId: user.id, origem: "central" });
+  if (r === "cancelada") {
+    await logModeracao(supabase, user.id, "cancelar_taxa_contrato_cancelado", "contrato", contratoId);
+    revalidar(contratoId);
+    return { ok: true, valor: TXT_TAXA_CANCELADA };
   }
+  if (r === "ja_cancelada") return { ok: true, valor: TXT_TAXA_JA_CANCELADA };
+  if (r === "paga") return { ok: true, valor: TXT_TAXA_PAGA };
+  return { ok: false, erro: MSG_TAXA_NAO_CANCELADA };
 }
 
-const MSG_ENCERRAMENTO_SEM_LEITURA = "Não foi possível atualizar o pedido agora. Tente de novo em instantes.";
+/**
+ * E1288 (ORDEM-DUET 1690): o botão "Emitir o ENC" da linha "Contrato encerrado sem ENC" da Central. Só a equipe, com AAL2;
+ * a conta de QA é recusada pelas três marcas antes de qualquer escrita. Corre os dois passos da fonte única em separado e
+ * de forma idempotente (lê antes de emitir): o ENC que falta, depois o fecho da conferência de saída. Nunca repete o
+ * encerramento (nem evento, nem programadas, nem avisos). L2 conservador: sem índice único por referência — ler antes
+ * de emitir e o botão desativado enquanto corre; a rara emissão dupla trata-se pela anulação que já existe.
+ */
+export async function emitirEncPendente(contratoId: string): Promise<{ ok: true } | { ok: false; erro: string }> {
+  if (!UUID_RE.test(String(contratoId))) return { ok: false, erro: "Contrato inválido." };
+  const supabase = await createClient();
+  const admin = createAdminClient();
+  if (!supabase || !admin) return { ok: false, erro: "Serviço indisponível." };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user || !(await ehAdmin(supabase, user.id))) return { ok: false, erro: "Só a equipe." };
+  const recusaEncerrar = await recusaQaNoEncerramento(user.id);
+  if (recusaEncerrar) return { ok: false, erro: recusaEncerrar };
+  const recusaQa = await recusaObservador(user.id);
+  if (recusaQa) return { ok: false, erro: recusaQa };
+  // O contrato tem de continuar encerrado em acerto; o pedido concluído dá a referência e o texto do ENC (Y3).
+  const { data: c, error: erroContrato } = await admin.from("contratos").select("status").eq("id", contratoId).maybeSingle();
+  if (erroContrato || !c || c.status !== "encerrado_em_acerto") return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+  const { data: ps, error: erroPedido } = await admin
+    .from("contrato_encerramento_pedidos")
+    .select("id, contrato_id, papel, motivo, texto, criado_em")
+    .eq("contrato_id", contratoId)
+    .eq("status", "concluido")
+    .limit(2);
+  if (erroPedido) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+  const pedidos = (ps ?? []) as PedidoEncerramento[];
+  // D1/D4: mais de um pedido concluído é recusa permanente — o botão não escolhe um.
+  if (pedidos.length > 1) return { ok: false, erro: MSG_ENC_SEM_PEDIDO_UNICO };
+  const pedido = pedidos[0] ?? null;
+  // Y3: sem pedido, só o contrato de teste (a jornada) leva o texto da jornada; num contrato real, não se emite.
+  // ORDEM-DUET 1692: o critério é o mesmo do E1289, a função partilhada contratoDeTeste (morador de teste e anúncio de
+  // teste). O dono de teste não basta: um contrato real nunca leva a linha da jornada num documento oficial.
+  if (!pedido) {
+    const teste = await contratoDeTeste(admin, contratoId);
+    if (teste === null) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+    // D1/D3: o contrato real sem pedido concluído é recusa permanente — a linha fica para a equipe tratar à mão.
+    if (!teste) return { ok: false, erro: MSG_ENC_SEM_PEDIDO_UNICO };
+  }
+  let enc: "emitido" | "ja_existia" | "falhou" = "falhou";
+  let saida: "fechada" | "sem_conferencia" | "falhou" = "falhou";
+  try {
+    enc = await emitirEncDoEncerramento(admin, contratoId, pedido, user.id);
+  } catch (err) {
+    console.error("[E1288] ENC pendente:", contratoId, err instanceof Error ? err.message : err);
+  }
+  try {
+    saida = await fecharSaidaDoEncerramento(admin, contratoId);
+  } catch (err) {
+    console.error("[E1288] conferência de saída:", contratoId, err instanceof Error ? err.message : err);
+  }
+  await logModeracao(supabase, user.id, "emitir_enc_pendente", "contrato", contratoId, `ENC: ${enc} · conferência de saída: ${saida}`);
+  revalidatePath("/admin/pendencias");
+  revalidar(contratoId);
+  return enc === "falhou" || saida === "falhou" ? { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA } : { ok: true };
+}
 
 export async function atualizarPedidoEncerramento(pedidoId: string, status: "em_conducao" | "concluido"): Promise<Res> {
   if (!UUID_RE.test(String(pedidoId))) return { ok: false, erro: "Pedido inválido." };
@@ -696,6 +766,11 @@ export async function atualizarPedidoEncerramento(pedidoId: string, status: "em_
     data: { user },
   } = await supabase.auth.getUser();
   if (!user || !(await ehAdmin(supabase, user.id))) return { ok: false, erro: "Só a equipe." };
+  // E1275 (ORDEM-DUET 1634): concluir encerra o contrato — a conta de QA nunca encerra, pelas três marcas.
+  if (status === "concluido") {
+    const recusaEncerrar = await recusaQaNoEncerramento(user.id);
+    if (recusaEncerrar) return { ok: false, erro: recusaEncerrar };
+  }
   // E477: conduzir/concluir encerra o contrato REAL; a conta observadora da QA só lê.
   const recusaQa = await recusaObservador(user.id);
   if (recusaQa) return { ok: false, erro: recusaQa };
@@ -703,23 +778,60 @@ export async function atualizarPedidoEncerramento(pedidoId: string, status: "em_
   const { data: p, error: erroPedido } = await admin.from("contrato_encerramento_pedidos").select("id, contrato_id, status, papel, motivo, texto, criado_em").eq("id", pedidoId).maybeSingle();
   if (erroPedido) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
   const pedido = p as { id: string; contrato_id: string; status: string; papel: string; motivo: string; texto: string | null; criado_em: string } | null;
-  if (!pedido || pedido.status === "concluido") return { ok: false, erro: "Pedido não encontrado ou já concluído." };
-  // A troca de status vale UMA vez: sem a linha trocada (falha ou outra conclusão no meio), nada mais acontece —
-  // nunca o contrato encerrado, o documento de encerramento e os cancelamentos em dobro.
-  const { data: trocou, error: erroTroca } = await admin.from("contrato_encerramento_pedidos").update({ status, atualizado_em: new Date().toISOString() }).eq("id", pedido.id).neq("status", "concluido").select("id");
-  if (erroTroca) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
-  if (!trocou?.length) return { ok: false, erro: "Pedido não encontrado ou já concluído." };
+  // E1260: só o pedido aberto ou em condução se conduz ou conclui (o concluído, o sem efeito e o arquivado, não).
+  if (!pedido || !["aberto", "em_conducao"].includes(pedido.status)) return { ok: false, erro: MSG_PEDIDO_RESOLVIDO };
   if (status === "concluido") {
-    await admin.from("contratos").update({ status: "encerrado_em_acerto", encerrado_em: new Date().toISOString() }).eq("id", pedido.contrato_id).eq("status", "ativo");
-    await evento(admin, pedido.contrato_id, user.id, "contrato_encerrado", { pedido: pedido.id });
-    await registrarEncerramento(admin, pedido, user.id);
-    // Prompt 38: a limpeza/lavanderia automática ainda não aceita é cancelada, com aviso ao parceiro.
-    await aoEventoDaEstadia(admin, pedido.contrato_id, { tipo: "contrato_encerrado" });
-    // Prompt 55-E2: contrato encerrado cancela as mensagens programadas que não saíram.
-    await cancelarProgramadas(admin, pedido.contrato_id, "contrato_encerrado");
+    // E1260 (D1): concluir é a função do banco — encerra o contrato e conclui o pedido numa transação só, ou deixa o
+    // pedido sem efeito se o contrato já não estava ativo. A função única (E1275) corre as consequências só quando
+    // houve encerramento. Uma falha não muda nada: pode tentar-se outra vez.
+    let r = await encerrarContrato(admin, { contratoId: pedido.contrato_id, adminId: user.id, pedido });
+    if (r === "nao_assinado") {
+      // E1289: o contrato que ainda não foi assinado pelas duas partes é cancelado pela equipe, nunca encerrado. O pedido
+      // conclui com o motivo (D-A); só o contrato real avisa as partes. Com dinheiro, nada muda.
+      const teste = await contratoDeTeste(admin, pedido.contrato_id);
+      if (teste === null) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+      const c = await cancelarContratoPelaEquipe(admin, { contratoId: pedido.contrato_id, adminId: user.id, pedido, avisar: !teste });
+      if (c === "com_dinheiro") return { ok: false, erro: MSG_CANCELAR_COM_DINHEIRO };
+      if (c === "erro") return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+      if (c === "cancelado") {
+        await logModeracao(supabase, user.id, "cancelar_contrato_nao_assinado", "contrato", pedido.contrato_id);
+        revalidatePath("/admin/contratos/encerramentos");
+        revalidar(pedido.contrato_id);
+        return { ok: true, valor: undefined };
+      }
+      // Alguém assinou entre as duas chamadas: uma só nova tentativa de encerrar, e segue o resultado dela.
+      if (c === "assinado") r = await encerrarContrato(admin, { contratoId: pedido.contrato_id, adminId: user.id, pedido });
+      else return { ok: false, erro: MSG_PEDIDO_RESOLVIDO };
+    }
+    if (r === "erro") return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+    if (r === "sem_efeito") {
+      revalidatePath("/admin/contratos/encerramentos");
+      revalidar(pedido.contrato_id);
+      return { ok: false, erro: MSG_PEDIDO_SEM_EFEITO };
+    }
+    if (r !== "encerrado") return { ok: false, erro: MSG_PEDIDO_RESOLVIDO };
+  } else {
+    // Conduzir vale uma vez sobre um pedido ainda aberto ou em condução: sem a linha trocada, nada mais acontece.
+    const { data: trocou, error: erroTroca } = await admin.from("contrato_encerramento_pedidos").update({ status: "em_conducao", atualizado_em: new Date().toISOString() }).eq("id", pedido.id).in("status", ["aberto", "em_conducao"]).select("id");
+    if (erroTroca) return { ok: false, erro: MSG_ENCERRAMENTO_SEM_LEITURA };
+    if (!trocou?.length) return { ok: false, erro: MSG_PEDIDO_RESOLVIDO };
   }
   await logModeracao(supabase, user.id, status === "concluido" ? "concluir_encerramento" : "conduzir_encerramento", "contrato", pedido.contrato_id);
   revalidatePath("/admin/contratos/encerramentos");
   revalidar(pedido.contrato_id);
   return { ok: true, valor: undefined };
+}
+
+/**
+ * E1289: o "contrato de teste" — o mesmo critério da jornada de teste: o inquilino é conta de teste (is_teste) e o
+ * anúncio é de teste. O contrato de teste nunca leva aviso. null = a leitura falhou.
+ */
+async function contratoDeTeste(admin: SupabaseClient, contratoId: string): Promise<boolean | null> {
+  const { data: c, error } = await admin.from("contratos").select("tenant_id, properties(title)").eq("id", contratoId).maybeSingle();
+  if (error || !c) return null;
+  const titulo = (c.properties as unknown as { title: string | null } | null)?.title ?? null;
+  if (!ehAnuncioDeTeste(titulo)) return false;
+  const { data: p, error: eP } = await admin.from("profiles").select("is_teste").eq("id", c.tenant_id as string).maybeSingle();
+  if (eP) return null;
+  return (p as { is_teste: boolean | null } | null)?.is_teste === true;
 }

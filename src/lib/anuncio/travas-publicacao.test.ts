@@ -8,12 +8,12 @@ import { test } from "node:test";
 
 import { estadoIdentidadeParaTrava, travasDePublicacao } from "./travas-publicacao.ts";
 
-test("sem nada feito: as duas travas aparecem como 'falta', com o aviso de que dá para enviar quando quiser", () => {
+// PR 2 (E1324): a identidade deixou de ser trava enquanto a Certta está desligada — só o documento é item.
+test("sem nada feito: só o documento aparece como 'falta' (a identidade não é trava — E1324)", () => {
   const t = travasDePublicacao({ identidade: "pendente", documento: "nenhum" });
-  assert.deepEqual(t.itens.map((i) => [i.chave, i.estado]), [["identidade", "falta"], ["documento", "falta"]]);
+  assert.deepEqual(t.itens.map((i) => [i.chave, i.estado]), [["documento", "falta"]]);
   assert.equal(t.mostrar, true);
-  assert.match(t.itens[0].rotulo, /Confirmação de identidade/);
-  assert.match(t.itens[1].rotulo, /Documento do imóvel/);
+  assert.match(t.itens[0].rotulo, /Documento do imóvel/);
 });
 
 test("identidade confirmada e documento aprovado: nada a mostrar (o cartão some)", () => {
@@ -23,15 +23,17 @@ test("identidade confirmada e documento aprovado: nada a mostrar (o cartão some
 });
 
 test("documento enviado e em análise não é 'falta': é 'em análise'; documento a corrigir é 'falta'", () => {
-  assert.equal(travasDePublicacao({ identidade: "ok", documento: "revisao" }).itens[1].estado, "em_analise");
-  assert.equal(travasDePublicacao({ identidade: "ok", documento: "corrija" }).itens[1].estado, "falta");
+  assert.equal(travasDePublicacao({ identidade: "ok", documento: "revisao" }).itens[0].estado, "em_analise");
+  assert.equal(travasDePublicacao({ identidade: "ok", documento: "corrija" }).itens[0].estado, "falta");
   assert.equal(travasDePublicacao({ identidade: "ok", documento: "revisao" }).mostrar, true);
 });
 
-test("enquanto o estado da identidade carrega, não afirma 'falta' (evita piscar)", () => {
-  const t = travasDePublicacao({ identidade: "carregando", documento: "aprovado" });
-  assert.equal(t.itens[0].estado, "carregando");
-  assert.equal(t.mostrar, false);
+test("o estado da identidade (a carregar, pendente, sem CPF) nunca vira item nem faz o cartão aparecer (E1324)", () => {
+  for (const identidade of ["carregando", "indisponivel", "pendente", "sem_cpf", "em_breve", "ok"] as const) {
+    const t = travasDePublicacao({ identidade, documento: "aprovado" });
+    assert.deepEqual(t.itens.map((i) => i.chave), ["documento"], identidade);
+    assert.equal(t.mostrar, false, identidade);
+  }
 });
 
 test("o estado da identidade vem do mesmo critério do passo 10", () => {
@@ -51,36 +53,17 @@ test("o passo 1 do cadastro mostra o cartão das travas", () => {
 // ── E699 resíduos ────────────────────────────────────────────────────────────────────────────────────────────
 const ler = (rel: string) => readFileSync(new URL(`../../${rel}`, import.meta.url), "utf8");
 
-test("E699 (c): a trava de identidade que falta traz o caminho de resolução (CPF na Conta; senão a verificação)", () => {
-  const pendente = travasDePublicacao({ identidade: "pendente", documento: "aprovado" }).itens[0];
-  assert.equal(pendente.estado, "falta");
-  assert.equal(pendente.href, "/dashboard/verificacao");
-  const semCpf = travasDePublicacao({ identidade: "sem_cpf", documento: "aprovado" }).itens[0];
-  assert.equal(semCpf.href, "/dashboard/conta/dados#documento");
-  // Confirmada: nada a resolver, sem link.
-  assert.equal(travasDePublicacao({ identidade: "ok", documento: "nenhum" }).itens[0].href, undefined);
-});
-
-test("E699 (d): enquanto confere ou quando a conferência falha, a trava NÃO parece pendente", () => {
-  const carregando = travasDePublicacao({ identidade: "carregando", documento: "nenhum" }).itens[0];
-  assert.equal(carregando.estado, "carregando");
-  assert.match(carregando.detalhe ?? "", /conferindo/);
-  const indisponivel = travasDePublicacao({ identidade: "indisponivel", documento: "nenhum" }).itens[0];
-  assert.equal(indisponivel.estado, "carregando");
-  assert.match(indisponivel.detalhe ?? "", /não deu para conferir/);
-  assert.equal(indisponivel.href, "/dashboard/conta/seguranca");
+test("E699 (c)/(d) → E1324: a identidade saiu das travas; o cartão diz a frase única pelo componente IdentidadeOpcional", () => {
+  // O critério do estado continua a existir (o passo 10 usa-o); o cartão do Passo 1 já não o lê.
   assert.equal(estadoIdentidadeParaTrava(null, true), "indisponivel");
-  // A resposta do servidor sempre vence a falha anterior.
   assert.equal(estadoIdentidadeParaTrava({ identidade: { estado: "confirmada" }, temCpf: true }, true), "ok");
-});
-
-test("E699 (d): o hook diz quando a leitura do estado falhou, e o cartão usa isso", () => {
-  const hook = ler("lib/identidade/use-estado-identidade.ts");
-  assert.match(hook, /indisponivel/);
   const cartao = ler("app/(dashboard)/dashboard/imoveis/novo/travas-de-publicacao.tsx");
-  assert.match(cartao, /const \{ situacao, indisponivel \} = useEstadoIdentidade\(\);/);
-  assert.match(cartao, /estadoIdentidadeParaTrava\(situacao, indisponivel\)/);
+  assert.doesNotMatch(cartao, /useEstadoIdentidade\(/);
+  assert.match(cartao, /<IdentidadeOpcional \/>/);
   assert.match(cartao, /i\.href/);
+  // O hook segue a dizer quando a leitura falhou (o componente da frase usa-o para "não deu para conferir agora").
+  assert.match(ler("lib/identidade/use-estado-identidade.ts"), /indisponivel/);
+  assert.match(ler("components/anuncio/identidade-opcional.tsx"), /const \{ situacao, indisponivel \} = useEstadoIdentidade\(\);/);
 });
 
 test("E699 (b): a Qualificação (antes do Passo 1) mostra o cartão das travas", () => {
@@ -93,9 +76,9 @@ test("E699 (b): a Qualificação (antes do Passo 1) mostra o cartão das travas"
   assert.match(page.slice(i, i + 400), /travas=\{<TravasDePublicacao documento=\{docEstado\} \/>\}/);
 });
 
-test("E699 (a): /dashboard/imoveis mostra a trava de identidade em 'Falta para publicar', com link", () => {
+test("E699 (a) → E1324/E1331: /dashboard/imoveis já não põe a identidade como pendência (nem nomeia pendências)", () => {
   const cli = ler("app/(dashboard)/dashboard/imoveis/imoveis-client.tsx");
-  assert.match(cli, /useEstadoIdentidade/);
-  assert.match(cli, /pendencia-identidade/);
-  assert.match(cli, /faltaIdentidade/);
+  assert.doesNotMatch(cli, /useEstadoIdentidade/);
+  assert.doesNotMatch(cli, /pendencia-identidade/);
+  assert.doesNotMatch(cli, /faltaIdentidade/);
 });
