@@ -183,7 +183,7 @@ test("SEP-L na barra do celular, o rótulo de acessibilidade do link do total us
   const doTotal = rotulos.filter((r) => r.includes("ver caução e taxas no detalhe"));
   assert.equal(doTotal.length, 1, rotulos.join(" | "));
   assert.ok(!doTotal[0].includes("·"), doTotal[0]);
-  assert.equal(doTotal[0], `${barra.mes}, ${barra.estadia}: ver caução e taxas no detalhe`);
+  assert.equal(doTotal[0], sem(`${barra.mes}, ${barra.estadia}: ver caução e taxas no detalhe`));
   // À vista continua o "·" (escondido dos leitores de ecrã).
   assert.equal((doc.match(/<span aria-hidden="true">· <\/span>/g) ?? []).length, 1);
 });
