@@ -113,7 +113,7 @@ test("P4 com datas: a mesma função no cartão, na página e na prévia, o rót
     assert.doesNotMatch(cartao.conta, /preparação|saída/i, `conta ${dias}: ${cartao.conta}`);
     assert.match(est.conta, /preparação/, "a conta da proposta tem a preparação (o caso a morder)");
     assert.ok(cartao.conta.length > 0);
-    const barra = barraFixaImovel({ monthlyPrice: COMPLETO.monthlyPrice, totalMensal: modelo.totalDoCartao(COMPLETO, 1).valor, meses: 1, dias, totalPeriodo: est.total, textoDoTotal: cartao.texto });
+    const barra = barraFixaImovel({ monthlyPrice: COMPLETO.monthlyPrice, totalMensal: modelo.totalDoCartao(COMPLETO, 1).valor, meses: 1, dias, totalPeriodo: est.total, textoDoTotal: cartao.texto, exemplo: false, candidatouSe: false });
     assert.equal(barra.estadia, cartao.texto, `barra ${dias}`);
   }
   // A barra do celular recebe o mesmo texto, com ou sem datas.
