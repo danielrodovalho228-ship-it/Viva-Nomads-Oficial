@@ -10,7 +10,6 @@ import { integracoesSimuladas } from "@/lib/integracoes";
 import { enviarCodigoPorEmail } from "@/lib/auth/codigo-por-email";
 import { avaliarEnvioCodigo, mensagemEnvioCodigo, MSG_MUITOS_ENVIOS } from "@/lib/seguranca/codigo-acesso";
 import { sendEmail } from "@/lib/notifications/email";
-import { removerFotosDoAnuncio } from "@/lib/minimizacao/fotos-anuncio";
 import {
   apagarConta,
   itemDaPendencia,
@@ -92,23 +91,13 @@ function clienteDoCodigo() {
 export async function apagarMinhaConta(entrada: { palavra: string; codigo: string }): Promise<ResultadoApagar> {
   const admin = createAdminClient();
   if (!admin) return { ok: false, erro: MSG_FALHA };
-  // ORDEM-DUET-1997: as dependências vivem em apagar-conta-servidor.ts (testadas com um administrador falso).
+  // ORDEM-DUET-1997/2002: as dependências e as três ligações (código, e-mail, fotos) vivem em apagar-conta-servidor.ts,
+  // testadas com um administrador falso; aqui só os primitivos.
   return apagarConta(
     depsDoServidor(admin, {
       usuario: quemSouEu,
-      codigoValido: async (email, codigo) => {
-        const anon = clienteDoCodigo();
-        if (!anon) return null;
-        const { data, error } = await anon.auth.verifyOtp({ email, token: codigo, type: "email" });
-        const id = error ? null : (data.user?.id ?? null);
-        // A sessão nova que o código abriu não fica: sai já (as outras caem com a conta).
-        if (data.session) await anon.auth.signOut({ scope: "local" }).catch(() => undefined);
-        return id;
-      },
-      enviarEmail: async (para, m) => {
-        await sendEmail({ to: para, subject: m.assunto, html: m.html, text: m.texto });
-      },
-      removerFotos: async (urls) => (await removerFotosDoAnuncio(admin, urls)).erro,
+      clienteDoCodigo,
+      enviarEmail: (m) => sendEmail(m),
       log: (linha) => console.error(linha),
     }),
     entrada,

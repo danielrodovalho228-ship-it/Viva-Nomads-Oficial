@@ -191,7 +191,10 @@ test("D1 — o código vem do mesmo envio do E1309 e é conferido no servidor po
   assert.match(s, /avaliarEnvioCodigo\(/, "o mesmo limite de envios");
   assert.match(s, /enviarCodigoPorEmail\(/, "o mesmo envio no laboratório");
   assert.match(s, /signInWithOtp\(\{[\s\S]*?shouldCreateUser:\s*false/, "o mesmo envio em produção, sem criar conta");
-  assert.match(s, /verifyOtp\(\{\s*email[\s\S]*?type:\s*"email"\s*\}\)/);
+  // Asserção alterada (ORDEM-DUET-2002, W3): o verifyOtp mudou-se para o módulo do servidor (codigoValidoPeloCliente),
+  // onde a saída da sessão que o código abriu fica testada; a ação passa-lhe o cliente sem cookies.
+  assert.match(ler("src/lib/conta/apagar-conta-servidor.ts"), /verifyOtp\(\{\s*email[\s\S]*?type:\s*"email"\s*\}\)/);
+  assert.match(s, /clienteDoCodigo,/);
   assert.match(s, /persistSession:\s*false/);
 });
 

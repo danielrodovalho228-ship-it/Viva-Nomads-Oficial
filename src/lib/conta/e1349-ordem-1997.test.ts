@@ -31,6 +31,11 @@ function adminFalso(o: {
 } = {}) {
   const chamadas: string[] = [];
   const gravados: unknown[] = [];
+  const consultaVazia: { like: () => unknown; contains: () => unknown; limit: () => Promise<{ data: never[]; error: null }> } = {
+    like: () => consultaVazia,
+    contains: () => consultaVazia,
+    limit: async () => ({ data: [], error: null }),
+  };
   const admin = {
     rpc: async (nome: string, args: Record<string, unknown>) => {
       chamadas.push(`rpc:${nome}`);
@@ -42,7 +47,12 @@ function adminFalso(o: {
       return { data: [], error: null };
     },
     from: (tabela: string) => ({
+      // ORDEM-DUET-2002: as fotos passam por removerFotosDoAnuncio no módulo do servidor; as consultas do "ainda usado"
+      // (like/contains/limit) respondem vazio e os alertas (insert) aceitam.
+      insert: async () => ({ error: null }),
       select: () => ({
+        like: () => consultaVazia,
+        contains: () => consultaVazia,
         eq: () => ({
           maybeSingle: async () => {
             chamadas.push(`select:${tabela}`);
@@ -79,17 +89,25 @@ function adminFalso(o: {
 }
 
 function servidor(o: Parameters<typeof adminFalso>[0] = {}, extra: { emailOk?: boolean; fotosErro?: string | null } = {}) {
+  // Asserção alterada (ORDEM-DUET-2002, só o arnês): as ligações do código, do e-mail e das fotos vivem no módulo do
+  // servidor; o arnês passa os primitivos (cliente do código, sendEmail com { error }) e o erro das fotos vem do
+  // armazenamento falso (bucket property-photos), já não de um removerFotos injetado.
+  if (extra.fotosErro) o = { ...o, storageErro: { ...(o.storageErro ?? {}), "property-photos": extra.fotosErro } };
   const f = adminFalso(o);
   const linhas: string[] = [];
   const emails: string[] = [];
   const deps = depsDoServidor(f.admin as never, {
     usuario: async () => EU,
-    codigoValido: async (_e, c) => (c === "123456" ? EU.id : null),
-    enviarEmail: async (para) => {
-      emails.push(para);
-      if (extra.emailOk === false) throw new Error("Resend fora do ar");
+    clienteDoCodigo: () => ({
+      auth: {
+        verifyOtp: async ({ token }) => ({ data: { user: token === "123456" ? { id: EU.id } : null, session: null }, error: null }),
+        signOut: async () => ({ error: null }),
+      },
+    }),
+    enviarEmail: async (m) => {
+      emails.push(m.to);
+      return extra.emailOk === false ? { error: "Resend fora do ar" } : {};
     },
-    removerFotos: async () => extra.fotosErro ?? null,
     log: (l) => linhas.push(l),
   });
   return { ...f, deps, linhas, emails };
