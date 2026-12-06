@@ -20,10 +20,13 @@ const B = { cep: "38414-536", rua: "Rua Nova E952", numero: "200" };
 const LUGARES_A = ["Farmácia Central (exemplo do laboratório)", "Campus Santa Mônica (exemplo do laboratório)", "Supermercado do Bairro (exemplo do laboratório)", "HC-UFU (lab E952)"];
 const LUGARES_B = ["Mercado Jardim Europa (exemplo do laboratório)", "Drogaria Jardim Europa (exemplo do laboratório)"];
 
-/** A barra do topo da moldura v2 (#4400): o passo N pelo número, conferindo o nome que o leitor de tela ouve. */
+/**
+ * A barra do topo da moldura v2 (#4400): o passo N pelo número, conferindo o nome que o leitor de tela ouve — "3. Endereço"
+ * ou, com o ícone de pendência antes do número, "3 . Endereço — falta algo para publicar".
+ */
 async function irPeloTopo(p: Page, n: number, nome: string) {
   const passo = p.getByTestId(`v2-topo-passo-${n}`);
-  await expect(passo).toHaveAccessibleName(new RegExp(`^${n}\\. ${nome}`));
+  await expect(passo).toHaveAccessibleName(new RegExp(`^${n} ?\\. ${nome}( — falta algo para publicar)?$`));
   await passo.click();
 }
 
