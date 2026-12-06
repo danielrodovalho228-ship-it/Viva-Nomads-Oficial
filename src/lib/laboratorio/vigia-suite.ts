@@ -62,6 +62,20 @@ export type ResultadoVigia = {
   estadoDespacho?: number;
 };
 
+/** A leitura das corridas falhou; `estado` é o HTTP do GitHub (401/403 = a chave recusada, ORDEM-DUET-2056). */
+export class ErroLeituraVigia extends Error {
+  readonly estado: number;
+  constructor(estado: number) {
+    super(`a leitura das corridas falhou: HTTP ${estado}`);
+    this.estado = estado;
+  }
+}
+
+/** O GitHub recusou a chave (revogada, expirada ou sem permissão): 401 ou 403. */
+export function chaveRecusada(estado: number | undefined): boolean {
+  return estado === 401 || estado === 403;
+}
+
 /** Lê as corridas do slot com o token e, se faltar a do slot, despacha (salvo `verificar`, que só lê). */
 export async function rodarVigia(o: { token: string; agora: Date; fetch?: typeof fetch; verificar?: boolean }): Promise<ResultadoVigia> {
   const f = o.fetch ?? fetch;
@@ -75,7 +89,7 @@ export async function rodarVigia(o: { token: string; agora: Date; fetch?: typeof
   const desde = new Date(slot.getTime() - ANTECEDENCIA_MIN * MIN).toISOString().replace(/\.\d{3}Z$/, "Z");
   const base = `https://api.github.com/repos/${REPO}/actions/workflows/${WORKFLOW}`;
   const r = await f(`${base}/runs?branch=main&per_page=30&created=${encodeURIComponent(`>=${desde}`)}`, { headers: cabecalhos, cache: "no-store" });
-  if (!r.ok) throw new Error(`a leitura das corridas falhou: HTTP ${r.status}`);
+  if (!r.ok) throw new ErroLeituraVigia(r.status);
   const corpo = (await r.json()) as { total_count?: number; workflow_runs?: CorridaGithub[] };
   const corridas = corpo.workflow_runs ?? [];
   const d = decidirVigia(o.agora, corridas);

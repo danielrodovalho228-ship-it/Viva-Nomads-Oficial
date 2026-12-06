@@ -161,6 +161,22 @@ export async function alertarVigiaSemChave(agora: Date = new Date()): Promise<vo
   );
 }
 
+/**
+ * ORDEM-DUET-2056 §3: o GitHub recusou o GITHUB_WATCHDOG_TOKEN (401/403). O mesmo evento e a mesma chave por hora da
+ * chave em falta (no máximo um alerta por hora, seja qual for a causa); muda a linha crítica e o corpo.
+ */
+export async function alertarVigiaChaveRecusada(estado: number, agora: Date = new Date()): Promise<void> {
+  await alertarComLinha(
+    "alerta_vigia_sem_chave",
+    `alerta_vigia_chave:${agora.toISOString().slice(0, 13)}`,
+    `[ALERTA CRÍTICO vigia] a vigia da suíte não correu em produção: o GitHub recusou o GITHUB_WATCHDOG_TOKEN (HTTP ${estado}).`,
+    // PROPOSTA DE TEXTO (ORDEM-DUET-2056 §3).
+    () =>
+      `A vigia da suíte do laboratório não correu: o GitHub recusou a chave GITHUB_WATCHDOG_TOKEN (HTTP ${estado}). ` +
+      "A chave foi revogada, expirou ou perdeu a permissão de Actions. Gere uma nova no GitHub e troque-a na Vercel.",
+  );
+}
+
 /** "AAAA-MM-DD" → "DD/MM/AAAA". */
 function diaLegivel(dia: string): string {
   const [a, m, d] = dia.split("-");
