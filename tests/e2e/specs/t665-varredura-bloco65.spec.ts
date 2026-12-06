@@ -4,6 +4,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
 import { abrirSecoesPasso10 } from "../fixtures/cadastro";
 import { TAMANHOS } from "../fixtures/varredura";
 import { CLASSES, escutarImagens, varrerPagina, type Classe } from "../fixtures/varredura-pagina";
+import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /*
   T665 — BLOCO 65 (Pista C, 29/10): o Passo 10 do E251 (#1544, duas colunas). A t653 (Pista A) prova o desenho; aqui
@@ -52,6 +53,13 @@ async function rascunhoNaRevisao(nome: string): Promise<string> {
         garantias: { caucao: true },
         privacidade: { semCamerasInterior: true, camerasExternas: false, tipoAcesso: "chave", senhaTrocadaEstadia: false },
         ownershipType: "own",
+        // E1322 (ORDEM-DUET-1866): as respostas que um dono real dá — quem opera, o consumo (modo e estimativa pelo
+        // número de quartos) e a data em que o imóvel fica livre.
+        operacaoRespondida: true,
+        utilitiesMode: "fixed",
+        utilitiesEstimate: 150,
+        modoConsumoRespondido: true,
+        availableFrom: emDiasBR(0),
         subleaseAuthorized: false,
         photos: fotos,
         iaAnalisadas: fotos.map((f) => f.url),

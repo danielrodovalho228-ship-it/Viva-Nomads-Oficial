@@ -2,6 +2,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { abrirSecoesPasso10 } from "../fixtures/cadastro";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /**
  * T435 — Cadastro 03: Endereço (mockup cadastro-imovel-03). 390 e 1280, com prints.
@@ -53,6 +54,13 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
           garantias: { caucao: true },
           privacidade: { semCamerasInterior: true, camerasExternas: false, tipoAcesso: "chave", senhaTrocadaEstadia: false },
           ownershipType: "own",
+          // E1322 (ORDEM-DUET-1866): as respostas que um dono real dá — quem opera, o consumo (modo e estimativa pelo
+          // número de quartos) e a data em que o imóvel fica livre.
+          operacaoRespondida: true,
+          utilitiesMode: "fixed",
+          utilitiesEstimate: 150,
+          modoConsumoRespondido: true,
+          availableFrom: emDiasBR(0),
           subleaseAuthorized: false,
           photos: fotos,
           iaAnalisadas: fotos.map((f) => f.url),
@@ -85,7 +93,7 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
   for (const w of [390, 1280]) {
     test(`1. a ${w} px: endereço completo, mapa do bairro e etiquetas`, async ({ browser }) => {
       const p = await abrir(w, browser);
-      await expect(p.getByTestId("passo-texto")).toHaveText("Passo 3 de 10");
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^3 de 10 · /);
       await expect(p.locator("h1")).toHaveCount(1);
       await expect(p.locator("h1")).toHaveText("Onde fica o imóvel?");
       await expect(p.getByTestId("endereco-resumo")).toHaveText("Rua Santos Dumont, 100 – Centro, Uberlândia – MG");

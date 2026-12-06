@@ -100,17 +100,18 @@ export function MobileTabBar({
                     <Icon className="h-5 w-5" />
                     {count > 0 && (
                       <span
-                        className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-champagne px-1 text-[10px] font-semibold tabular-nums text-forest"
+                        className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-champagne px-1 text-[11px] leading-none font-semibold tabular-nums text-forest"
                         aria-label={`${count} ${tab.badge === "mensagens" ? "não lidas" : tab.badge === "equipe" ? "pendentes" : "novos"}`}
                       >
                         {count > 9 ? "9+" : count}
                       </span>
                     )}
                   </span>
-                  {/* E229 (L-74): abaixo de 375 px (ex.: 360) a coluna tem 72 px e "Interessados" a 11 px não cabia —
-                      só ali o rótulo vai a 10 px, sem a folga lateral e com o espaçamento um pouco mais justo. O nome
-                      aprovado fica (um destino, um nome — E85); a 375 px ou mais, nada muda. */}
-                  <span className="block w-full truncate px-1 text-center max-[374px]:px-0 max-[374px]:text-[10px] max-[374px]:tracking-tight">{tab.label}</span>
+                  {/* H2 (auditoria Hallmark, 05/12; antes E229): o rótulo fica a 11 px em todas as larguras (regra 75).
+                      "Interessados" mede 68,7 px: abaixo de 390 px sai a folga lateral (a 375 px, com a folga, sobravam só
+                      67 px e o rótulo era cortado); só abaixo de 360 px, onde a coluna tem 64 px, o espaçamento fica mais
+                      justo. O nome aprovado fica (E85). */}
+                  <span className="block w-full truncate px-1 text-center max-[389px]:px-0 max-[359px]:tracking-tighter">{tab.label}</span>
                 </Link>
               </li>
             );

@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { noPasso } from "../fixtures/cadastro";
+import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /*
   T848 — E557: na Revisão do cadastro, "Tudo certo para publicar" só aparece com o "Publicar anúncio" HABILITADO.
@@ -59,6 +60,13 @@ test.describe("T848 — E557: 'Tudo certo' só com o Publicar liberado", () => {
           garantias: { caucao: true },
           privacidade: { semCamerasInterior: true, camerasExternas: false, tipoAcesso: "chave", senhaTrocadaEstadia: false },
           ownershipType: "own",
+          // E1322 (ORDEM-DUET-1866): as respostas que um dono real dá — quem opera, o consumo (modo e estimativa pelo
+          // número de quartos) e a data em que o imóvel fica livre.
+          operacaoRespondida: true,
+          utilitiesMode: "fixed",
+          utilitiesEstimate: 150,
+          modoConsumoRespondido: true,
+          availableFrom: emDiasBR(0),
           subleaseAuthorized: false,
           photos: fotos,
           iaAnalisadas: fotos.map((f) => f.url),

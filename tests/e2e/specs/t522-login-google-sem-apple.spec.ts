@@ -32,7 +32,7 @@ test.describe("T522 — /auth com a Apple desligada", () => {
     test.skip(!GOOGLE_LIGADO, "build sem NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO=on (o laboratório): o Google só aparece com a chave, como na produção");
     await page.setViewportSize({ width: 390, height: 900 });
     await page.goto("/auth", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("button", { name: "Continuar com Google" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("button", { name: "Continuar com o Google" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("login-apple")).toHaveCount(0);
   });
 });

@@ -197,7 +197,8 @@ test("GUARDA: a lista do banco (conforto_chaves e conforto_versoes, última migr
 });
 
 test("GUARDA: os seeds do laboratório confirmam a mesma lista (anúncios do seed publicam e a varredura não muda)", () => {
-  for (const f of ["../../../scripts/lab/seed-lab.mjs", "../../../scripts/lab/massa-varredura.mjs"]) {
+  // E1271: a lista do seed-lab mudou, com os construtores, para o módulo puro scripts/lab/personas.mjs.
+  for (const f of ["../../../scripts/lab/personas.mjs", "../../../scripts/lab/massa-varredura.mjs"]) {
     const js = readFileSync(new URL(f, import.meta.url), "utf8");
     const bloco = js.match(/const CHAVES_CONFORTO = \[([^\]]*)\]/)![1];
     assert.deepEqual([...bloco.matchAll(/"([a-z_]+)"/g)].map((m) => m[1]), [...CHAVES_CONFORTO], f);

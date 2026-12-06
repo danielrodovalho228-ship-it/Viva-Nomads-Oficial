@@ -11,12 +11,15 @@
                      nunca bloqueiam, nunca entram no "falta" nem baixam a %.
 */
 
+import { pendenciasParaPublicar } from "./pendencias-para-publicar.ts";
+import { hrefContinuarRascunho } from "./cartao-rascunho.ts";
 import { DETALHE_FOTO_REPETIDA, ROTULO_FOTO_REPETIDA } from "../fotos/foto-repetida.ts";
 import { DETALHE_MATRICULA_FALTA, DETALHE_MATRICULA_OBRIGATORIA, ROTULO_MATRICULA_ATUALIZADA } from "../documento/matricula-titularidade.ts";
 import { DETALHE_CAUCAO_PENDENTE, ROTULO_CAUCAO_PENDENTE } from "../caucao/prazos.ts";
 import { declaracaoCamerasFeita } from "./privacidade.ts";
 import { exigeAutorizacao, ROTULO_FALTA_AUTORIZACAO } from "./operacao.ts";
 import { ETAPA } from "./etapas-ids.ts";
+import { DETALHE_FALTA_DISPONIBILIDADE, ROTULO_FALTA_CONSUMO, ROTULO_FALTA_DISPONIBILIDADE, ROTULO_FALTA_OPERACAO } from "./nada-nasce-decidido.ts";
 import { videoDoAnuncio } from "../video-anuncio.ts";
 import { ROTULO_FALTA_TIPO_ENTRADA } from "./chegada-e-pedido.ts";
 
@@ -110,6 +113,13 @@ export interface FatosAnuncio {
    * regularizar. Ausente/false = sem bloqueio.
    */
   caucaoDevolucaoPendente?: boolean;
+  /**
+   * E1322 (W-3): as respostas explícitas do anúncio que ainda vai publicar — a data em que fica livre (ou "Já está
+   * livre"), quem opera e a estimativa de consumo. Ausente = não se aplica (o publicado conta a coluna como resposta).
+   */
+  disponibilidadeOk?: boolean;
+  operacaoRespondida?: boolean;
+  consumoOk?: boolean;
   // Opcionais
   selo: boolean;
   video: boolean;
@@ -196,7 +206,8 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
       detalhe: f.descricao.trim().length < MIN_DESCRICAO ? `tem ${f.descricao.trim().length}` : undefined,
     },
     { key: "preco", label: OBRIGATORIOS_ROTULOS[6], ok: f.preco > 0, etapa: ETAPA.preco },
-    { key: "garantia", label: OBRIGATORIOS_ROTULOS[7], ok: f.garantiaOk, etapa: ETAPA.preco },
+    // E1322: a caução é a regra (gravada pelo servidor), não uma escolha — o item fica cumprido sempre.
+    { key: "garantia", label: OBRIGATORIOS_ROTULOS[7], ok: true, etapa: ETAPA.preco },
     { key: "documento", label: OBRIGATORIOS_ROTULOS[8], ok: f.documento === "approved", etapa: ETAPA.revisao, detalhe: f.documento === "approved" ? undefined : DOC_DETALHE[f.documento] },
   ];
   if (f.qualificacaoOk !== undefined) {
@@ -232,6 +243,15 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
   if (matriculaObrigatoriaAgora) {
     obrigatorios.push({ key: "matricula_atualizada", label: ROTULO_MATRICULA_ATUALIZADA, ok: f.matriculaEnviada === true, etapa: ETAPA.revisao, detalhe: f.matriculaEnviada ? undefined : DETALHE_MATRICULA_OBRIGATORIA });
   }
+  if (f.disponibilidadeOk === false) {
+    obrigatorios.push({ key: "disponibilidade", label: ROTULO_FALTA_DISPONIBILIDADE, ok: false, etapa: ETAPA.disponibilidade, detalhe: DETALHE_FALTA_DISPONIBILIDADE });
+  }
+  if (f.consumoOk === false) {
+    obrigatorios.push({ key: "consumo", label: ROTULO_FALTA_CONSUMO, ok: false, etapa: ETAPA.preco });
+  }
+  if (f.operacaoRespondida === false) {
+    obrigatorios.push({ key: "operacao", label: ROTULO_FALTA_OPERACAO, ok: false, etapa: ETAPA.revisao });
+  }
   if (f.caucaoDevolucaoPendente) {
     obrigatorios.push({ key: "caucao_pendente", label: ROTULO_CAUCAO_PENDENTE, ok: false, etapa: ETAPA.revisao, detalhe: DETALHE_CAUCAO_PENDENTE });
   }
@@ -261,6 +281,9 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
     f.confortoFaltam !== undefined && f.confortoFaltam <= 0,
     f.chacaraFaltam !== undefined && f.chacaraFaltam.length === 0,
     f.sublocacaoOk && (f.operacao === "subleased" || f.operacao === "managed"),
+    f.disponibilidadeOk === true,
+    f.consumoOk === true,
+    f.operacaoRespondida === true,
   ].filter(Boolean).length;
   const naoConfirmado = new Set(f.naoConfirmados ?? []);
   const cumpridos = obrigatorios.filter((i) => i.ok && !naoConfirmado.has(i.key)).length + resolvidos;
@@ -328,7 +351,9 @@ export function hrefRetomarRascunho(p: Prontidao | null | undefined, draftId: st
   const id = encodeURIComponent(draftId);
   // Sem a prontidão lida (falha de leitura), o assistente decide pelo que está gravado — nunca um passo inventado.
   if (!p) return `/dashboard/imoveis/novo?draft=${id}`;
-  return checklistAnuncio(p, draftId).proximo?.href ?? `/dashboard/imoveis/novo?draft=${id}&etapa=${ETAPA.revisao}`;
+  // E1331 (PR 2): a 1.ª etapa com pendência sai da função única (pendenciasParaPublicar) — o mesmo destino do
+  // "Continuar editando" do cartão de Meus imóveis e do "Continuar de onde parou" do Início.
+  return hrefContinuarRascunho(pendenciasParaPublicar(p), draftId);
 }
 
 /** Âncoras do vídeo: a seção Vídeo do editor por seções e o bloco de vídeo do passo Fotos do assistente (65-B). */

@@ -91,12 +91,12 @@ export function VideoInstitucional({ titulo = "A Viva em 30 segundos", id = "vid
           <button
             type="button"
             onClick={tocar}
-            className="group absolute inset-0 grid place-items-center bg-night/20 transition-colors hover:bg-night/10 focus-visible:outline-none"
+            className="group absolute inset-0 grid place-items-center bg-night/20 motion-safe:transition-colors hover:bg-night/10 focus-visible:outline-none"
             aria-label={`Assistir ao vídeo "${titulo}" (${VIDEO_INSTITUCIONAL.duracao})`}
             data-testid="video-institucional-play"
           >
             <span
-              className="grid h-16 w-16 place-items-center rounded-full bg-forest text-white ring-4 ring-white transition-transform group-hover:scale-105 group-focus-visible:ring-8 md:h-20 md:w-20"
+              className="grid h-16 w-16 place-items-center rounded-full bg-forest text-white ring-4 ring-white motion-safe:transition-transform motion-safe:group-hover:scale-105 group-focus-visible:ring-8 md:h-20 md:w-20"
               aria-hidden
             >
               <Play className="ml-1 h-7 w-7 fill-white md:h-9 md:w-9" />

@@ -20,9 +20,9 @@ export function refContratoVN(contratoId: string | null | undefined): string {
 }
 
 /** Tipo pela emissão (documento) ou, sem documento, pela origem (pagamento de caução, aluguel ou devolução). */
-export function tipoDaFalha(p: { docTipo?: string | null; pagamentoTipo?: string | null; acerto?: boolean }): string {
+export function tipoDaFalha(p: { docTipo?: string | null; pagamentoTipo?: string | null; acerto?: boolean; encerramento?: boolean }): string {
   if (p.docTipo && p.docTipo in ROTULO_TIPO) return ROTULO_TIPO[p.docTipo as TipoDocumento];
-  if (p.acerto) return ROTULO_TIPO.termo_devolucao_caucao;
+  if (p.acerto || p.encerramento) return ROTULO_TIPO.termo_devolucao_caucao;
   return p.pagamentoTipo === "caucao" ? ROTULO_TIPO.comprovante_caucao : ROTULO_TIPO.recibo_aluguel;
 }
 
@@ -30,12 +30,14 @@ export interface ChaveFalha {
   documentoId: string | null;
   pagamentoId: string | null;
   acertoId: string | null;
+  /** E1261 PR 3: o termo do encerramento sem devolução nova, conhecido pelo contrato. */
+  encerramentoContratoId?: string | null;
   atualizadoEm: string;
 }
 
 /** A chave é o documento; sem documento, a origem. */
-export function chaveDaFalha(f: Pick<ChaveFalha, "documentoId" | "pagamentoId" | "acertoId">): string {
-  return f.documentoId ? `doc:${f.documentoId}` : f.pagamentoId ? `pag:${f.pagamentoId}` : `ac:${f.acertoId}`;
+export function chaveDaFalha(f: Pick<ChaveFalha, "documentoId" | "pagamentoId" | "acertoId" | "encerramentoContratoId">): string {
+  return f.documentoId ? `doc:${f.documentoId}` : f.pagamentoId ? `pag:${f.pagamentoId}` : f.acertoId ? `ac:${f.acertoId}` : f.encerramentoContratoId ? `enc:${f.encerramentoContratoId}` : `ac:${f.acertoId}`;
 }
 
 /** Uma linha por chave (fica a mais recente). */

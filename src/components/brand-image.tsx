@@ -18,6 +18,7 @@ export function BrandImage({
   alt,
   className,
   priority = false,
+  carregarJa = false,
   sizes = "100vw",
   treat = true,
   rounded: raio = "rounded-xl",
@@ -27,6 +28,8 @@ export function BrandImage({
   alt: string;
   className?: string;
   priority?: boolean;
+  /** E1339: pedir já (`loading="eager"`), sem a prioridade alta da capa — a foto que o deslize vai trazer a seguir. */
+  carregarJa?: boolean;
   sizes?: string;
   treat?: boolean;
   rounded?: string;
@@ -56,7 +59,7 @@ export function BrandImage({
           sizes={sizes}
           // E259 (10): no Next 16 o `priority` foi descontinuado; a forma indicada para a foto da primeira pintura é
           // carregar já e com prioridade alta de rede.
-          {...(priority ? { loading: "eager" as const, fetchPriority: "high" as const } : {})}
+          {...(priority ? { loading: "eager" as const, fetchPriority: "high" as const } : carregarJa ? { loading: "eager" as const } : {})}
           placeholder="blur"
           blurDataURL={BRAND_BLUR}
           className={fit}

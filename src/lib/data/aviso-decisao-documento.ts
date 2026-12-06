@@ -1,7 +1,6 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { notify } from "@/lib/notifications";
-import { notificacaoLigada } from "@/lib/notifications/preferencias";
 import { prontidaoDoImovel } from "@/lib/anuncio/prontidao-servidor";
 import { emailDecisaoDocumento, linhasDoAviso, type DecisaoParaAvisar, type OrigemDocumento } from "@/lib/documento/aviso-decisao";
 
@@ -24,7 +23,7 @@ export async function avisarDecisoesDoImovel(admin: SupabaseClient, ownerId: str
     }));
     const linhas = linhasDoAviso(decisoes);
     const [{ data: prof }, imovel, prontidao] = await Promise.all([
-      admin.from("profiles").select("full_name, email, notif_email").eq("id", ownerId).maybeSingle(),
+      admin.from("profiles").select("full_name, email").eq("id", ownerId).maybeSingle(),
       propertyId ? admin.from("properties").select("title, address, status").eq("id", propertyId).maybeSingle() : Promise.resolve({ data: null }),
       propertyId ? prontidaoDoImovel(admin, ownerId, propertyId).catch(() => null) : Promise.resolve(null),
     ]);
@@ -40,7 +39,7 @@ export async function avisarDecisoesDoImovel(admin: SupabaseClient, ownerId: str
     });
     await notify({
       event: email.evento,
-      email: prof?.email && notificacaoLigada(prof.notif_email as boolean | null) ? (prof.email as string) : undefined,
+      email: (prof?.email as string | null) ?? undefined,
       name: (prof?.full_name as string | undefined) ?? undefined,
       userId: ownerId,
       pushUrl: email.cta.path,

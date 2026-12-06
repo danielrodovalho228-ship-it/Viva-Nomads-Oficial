@@ -49,6 +49,8 @@ export const PREFIXOS = {
   NFSE: { rotulo: "NFS-e", marca: "fiscal", numeracao: "proprio", reservado: true },
   // Prompt 62-B2: laudo de avaliação do imóvel, emitido pela plataforma (nunca arquivo do avaliador).
   VIS: { rotulo: "Laudo de avaliação", marca: "plataforma", numeracao: { contador: "VIS" } },
+  // E1261 PR 3 (lote 28): o dossiê da caução, documento registado por versões (o contador e a regra na 0374).
+  DOS: { rotulo: "Dossiê da caução", marca: "plataforma", numeracao: { contador: "DOS" } },
 } as const satisfies Record<string, RegraPrefixo>;
 
 export type Prefixo = keyof typeof PREFIXOS;
@@ -79,6 +81,15 @@ export function rotuloRegistro(seq: number | string): string {
 /** Host do site sem protocolo ("vivanomads.com.br"). */
 export function hostDoSite(siteUrl: string): string {
   return siteUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
+}
+
+/**
+ * E1188: o endereço completo da página pública de conferência de um documento registrado, na forma direta que os
+ * recibos já levam ("https://vivanomads.com.br/conferir/XXXX"). É o que o e-mail do laudo emitido escreve: a tela do
+ * laudo abre a mesma página pelo link dela ("/conferir?codigo=XXXX", que redireciona para esta).
+ */
+export function urlConferir(siteUrl: string, codigo: string): string {
+  return `${siteUrl.replace(/\/$/, "")}/conferir/${encodeURIComponent(codigo)}`;
 }
 
 /** Rodapé comum: "Confira em vivanomads.com.br/conferir com o código XXXX". */

@@ -209,7 +209,7 @@ export function CaixaSociosClient({ itens, aviso, uid, transcricaoLigada }: { it
             </div>
 
             <Button type="submit" disabled={enviando || gravando} className="w-full">
-              {enviando ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+              {enviando ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : <Send className="h-4 w-4" />}
               {enviando ? (arquivo ? "Enviando e lendo o arquivo…" : "Enviando…") : "Enviar"}
             </Button>
             {erro && <p role="alert" className="text-sm text-red-600">{erro}</p>}
@@ -264,7 +264,7 @@ export function CaixaSociosClient({ itens, aviso, uid, transcricaoLigada }: { it
                           <span>{ROTULO_EXTRACAO[i.extracao_status]}</span>
                           {(i.extracao_status === "falhou" || i.extracao_status === "desligada") && (
                             <button type="button" onClick={() => reler(i.id)} disabled={relendo === i.id} className="inline-flex min-h-9 items-center gap-1 rounded-lg border border-sage-200 px-2 font-semibold text-ink">
-                              <RotateCw className={`h-3.5 w-3.5 ${relendo === i.id ? "animate-spin" : ""}`} /> Tentar ler de novo
+                              <RotateCw className={`h-3.5 w-3.5 ${relendo === i.id ? "motion-safe:animate-spin" : ""}`} /> Tentar ler de novo
                             </button>
                           )}
                         </div>

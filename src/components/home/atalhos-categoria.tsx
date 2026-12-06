@@ -7,6 +7,7 @@ import { comTotalMes } from "@/lib/precos";
 import { isExemplo } from "@/lib/demo-listing";
 import type { Property } from "@/lib/types";
 import { BRAND_BLUR } from "@/lib/media";
+import { TEXTO_ATALHOS_SO_EXEMPLOS } from "@/lib/busca/exemplos-e-pedido";
 
 const ICONES: Record<string, LucideIcon> = { Wallet, PawPrint, Laptop, BedDouble, MapPin, CarFront };
 
@@ -16,19 +17,25 @@ const ICONES: Record<string, LucideIcon> = { Wallet, PawPrint, Laptop, BedDouble
  * Cartão com foto (ordens 0f93aa8c e 5ade9aaa): proporção fixa 4:3, ícone da categoria
  * sobre a foto, título com no máximo 2 linhas e contagem — todos com a mesma altura.
  */
-export function AtalhosCategoria({ imoveis }: { imoveis: Property[] }) {
+export function AtalhosCategoria({ imoveis, haReal }: { imoveis: Property[]; haReal: boolean }) {
   // Conta pelo TOTAL do mês (o do cartão), como a /buscar filtra.
   // Mesma regra da /buscar, inclusive "com imóvel real, os exemplos saem" (t162).
   const atalhos = atalhosComContagem(ATALHOS_CATEGORIA, imoveis.map((p) => comTotalMes(p)), (p) => isExemplo(p.id));
   if (atalhos.length === 0) return null;
   return (
-    <section className="bg-surface py-12 sm:py-12" aria-labelledby="atalhos-titulo">
+    <section className="bg-surface py-12 sm:py-12" aria-labelledby="atalhos-titulo" aria-describedby={haReal ? undefined : "atalhos-aviso-exemplo"}>
       <div className="container-page">
         {/* Conformidade (30/10): título e grade na coluna da página, como as outras seções da home (com poucos atalhos,
             a grade estreita e centrada deixava os cartões à esquerda sob um título centralizado). */}
-        <h2 id="atalhos-titulo" className="font-title font-semibold text-ink display-lg">
+        <h2 id="atalhos-titulo" className="text-balance font-title font-semibold text-ink display-lg">
           Encontre o imóvel do seu jeito
         </h2>
+        {/* E1294: sem nenhum imóvel real publicado, as contagens abaixo são dos anúncios de exemplo — a home diz isso. */}
+        {!haReal && (
+          <p id="atalhos-aviso-exemplo" className="mt-2 text-sm text-apoio" data-testid="atalhos-aviso-exemplo">
+            {TEXTO_ATALHOS_SO_EXEMPLOS}
+          </p>
+        )}
         <ul className="mt-6 grid auto-rows-fr grid-cols-2 gap-x-4 gap-y-6 sm:mt-12 sm:gap-x-6 lg:grid-cols-6" data-testid="atalhos-categoria">
           {atalhos.map((a) => {
             const Icone = ICONES[a.icone] ?? MapPin;
@@ -48,7 +55,7 @@ export function AtalhosCategoria({ imoveis }: { imoveis: Property[] }) {
                       sizes="(min-width: 1024px) 200px, 50vw"
                       placeholder="blur"
                       blurDataURL={BRAND_BLUR}
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="object-cover"
                     />
                     <span className="absolute left-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-white text-ink">
                       <Icone aria-hidden className="h-4 w-4" />

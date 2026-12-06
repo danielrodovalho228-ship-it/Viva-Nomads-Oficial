@@ -15,7 +15,7 @@ import { lerMeuAvatar } from "@/lib/sessao/leituras-da-casca";
 import { FOTO_ATUALIZADA } from "@/components/account/foto-perfil";
 import { salvarModo } from "@/lib/salvar-modo";
 import { createClient } from "@/lib/supabase/client";
-import { ESCOPO_SAIR } from "@/lib/sessao/escopo-saida";
+import { sairDeFacto } from "@/lib/sessao/terminar-sessao";
 import { removerPushToken } from "@/lib/data/push-actions";
 import { EVENTO_AVISO_ASSINATURA } from "@/components/contrato/aviso-assinatura";
 import {
@@ -24,7 +24,7 @@ import {
   INTERVALO_CONTADORES_MS,
   ROTA_CONTADORES,
   badgeDaEquipe,
-  normalizarContadores,
+  camposNaoLidos, normalizarContadores,
   type ContadoresPainel,
 } from "@/lib/painel/contadores";
 import { useViewMode, identidadeUsuario, nomeAvatarExibicao } from "@/lib/roles";
@@ -174,9 +174,12 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
       .then((r) => (r.ok ? r.json() : null))
       .then((json) => {
         if (!json) return falhou();
-        falhasContadores.current = 0;
-        setContadores(normalizarContadores(json));
+        // E1093: o campo do contexto que o servidor não leu fica com o que a casca já sabia ("não li" não é "não tem"),
+        // e a leitura repete-se logo, com as mesmas esperas da falha.
+        setContadores((antes) => normalizarContadores(json, antes));
         setLido(true);
+        if (camposNaoLidos(json).length) falhou();
+        else falhasContadores.current = 0;
       })
       .catch((e: unknown) => {
         // O abort da limpeza do efeito (troca de rota) não é falha da leitura.
@@ -269,7 +272,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     else if (q === "0") setDemoOn(false);
   }, [admin, setDemoOn]);
 
-  function handleSignOut() {
+  async function handleSignOut() {
     // Celular compartilhado: apaga o token de push DESTE aparelho antes de sair,
     // senão o próximo usuário receberia as notificações desta conta. Best-effort.
     try {
@@ -281,10 +284,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
     } catch {
       /* localStorage indisponível: segue o logout */
     }
-    // Encerra a sessão TAMBÉM no Supabase (antes só limpava o estado local e o
-    // cookie de sessão seguia válido).
-    // E391 (1): só ESTE aparelho; "Sair de todos os aparelhos" fica em Conta → Segurança.
-    createClient()?.auth.signOut({ scope: ESCOPO_SAIR }).catch(() => {});
+    // Encerra a sessão TAMBÉM no Supabase. E1321: pela saída de facto do E1319 — os cookies saem sem rede, e só
+    // depois a store e a navegação. E391 (1): só ESTE aparelho; "Sair de todos os aparelhos" fica em Conta → Segurança.
+    const supabase = createClient();
+    if (supabase) await sairDeFacto(supabase.auth);
     signOut();
     router.push("/");
   }

@@ -38,7 +38,9 @@ for (const largura of [390, 1280] as const) {
       expect(limpo(lido.preco)).toMatch(/^R\$ [\d.]+\/mês$/);
       expect(limpo(lido.estadia)).toMatch(/^R\$ [\d.]+ em \d+ (mês|meses)$/);
       const precoCartao = `${limpo(lido.preco)} · ${limpo(lido.estadia)}`;
-      await expect(cartao.getByTestId("cartao-disponivel")).toHaveText(/^Disponível (agora|a partir de \d{2}\/\d{2}(\/\d{4})?)$/);
+      // E1778 (asserção alterada): pelo E1306 (PR 4324, texto do coordenador de 03/12) o cartão diz "Livre agora" /
+      // "Livre a partir de …"; "Disponível a partir de" ficou para a página do imóvel.
+      await expect(cartao.getByTestId("cartao-disponivel")).toHaveText(/^Livre (agora|a partir de \d{2}\/\d{2}(\/\d{4})?)$/);
       await page.screenshot({ path: `${SAIDA}/t277-busca-${largura}.png`, fullPage: false });
 
       const href = lido.href;

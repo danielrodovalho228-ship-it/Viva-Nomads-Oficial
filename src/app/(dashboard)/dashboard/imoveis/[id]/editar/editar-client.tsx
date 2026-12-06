@@ -5,6 +5,9 @@ import { LimpezaEstadiaCampos, formDeLimpeza, type LimpezaEstadiaForm } from "@/
 import { RegrasCasaCampos, estadosConvivencia, formDeRegrasCasa, payloadDeRegrasCasa, type RegrasCasaForm } from "@/components/anuncio/regras-casa-campos";
 import { OPCOES_FUMO } from "@/lib/anuncio/regras-casa";
 import { DetalhesAnuncioCampos, estadosDetalhes, formDeDetalhes, payloadDeDetalhes, type DetalhesForm } from "@/components/anuncio/detalhes-anuncio-campos";
+import { FormaPagamentoCampo } from "@/components/anuncio/forma-pagamento-campo";
+import { ESCOLHA_PADRAO, normalizarEscolha, type EscolhaPagamento } from "@/lib/pagamento-forma/regras";
+import { FORMA_PAGAMENTO_DONO_ATIVA } from "@/lib/flags";
 import { CamposChacara, type ValorChacara } from "@/components/anuncio/campos-chacara";
 import { ehChacara, faltaChacara, normalizarChacara } from "@/lib/anuncio/chacara";
 import { temInternet, tipoInternetDoAnuncio } from "@/lib/anuncio/internet-imovel";
@@ -51,7 +54,9 @@ import { BlockCalendar } from "@/components/property/block-calendar";
 import { amenityKeysFromLabels, comodidadeValeParaTipo, comodidadesDoTipo } from "@/lib/amenities";
 import { PrivacidadeCampos } from "@/components/anuncio/privacidade-campos";
 import { PRIVACIDADE_VAZIA, tipoAcessoDaEntrada, type Privacidade } from "@/lib/anuncio/privacidade";
-import { ANCORA_VIDEO_EDITOR, MIN_FOTOS, hrefParaMelhorar, prontidaoAnuncio, type FatosAnuncio } from "@/lib/anuncio/prontidao";
+import { avisoDoRascunho, jaFoiPublicado } from "@/lib/anuncio/nada-nasce-decidido";
+import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
+import { ANCORA_VIDEO_EDITOR, MIN_FOTOS, hrefParaMelhorar, type FatosAnuncio } from "@/lib/anuncio/prontidao";
 import { TERMO_IA_TEXTO, aceiteDoEditor, precisaAceitarTermo, textoTermoJaAceito } from "@/lib/anuncio/termo-ia";
 import { meuAceiteTermoIa } from "@/lib/data/termo-ia-actions";
 import { carregarLimitesNegociacao, gravarVideoArquivo, salvarLimitesNegociacao, updateProperty, type PropertyInput } from "@/lib/data/actions";
@@ -72,6 +77,7 @@ import { ANCORA_NIVEL_EDICAO } from "@/lib/niveis/destino-nivel";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { salvarInstrucaoSaidaDoImovel } from "@/lib/data/estadia-actions";
 import { INSTRUCAO_SAIDA_MAX } from "@/lib/estadia/instrucao-saida";
+import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
 
 const MIN_DESC = 60;
 
@@ -100,6 +106,8 @@ export function EditarImovelClient({
   fatos,
   enderecoExatoInicial = "",
   instrucaoSaidaInicial = "",
+  rascunhoDasRespostas = null,
+  rascunhoIlegivel = false,
 }: {
   property: Property;
   demo: boolean;
@@ -109,6 +117,10 @@ export function EditarImovelClient({
   instrucaoSaidaInicial?: string;
   /** Fatos do banco (documento, plano, garantia, selo…). null = sem backend. */
   fatos: FatosAnuncio | null;
+  /** ORDEM-DUET-1894: as chaves de resposta do draft_data (rascunho), lidas pelo mesmo leitor da barreira. */
+  rascunhoDasRespostas?: Record<string, unknown> | null;
+  /** ORDEM-DUET-1907: a leitura do rascunho falhou — a prontidão não dá nada por respondido. */
+  rascunhoIlegivel?: boolean;
 }) {
   // ── Estado editável (prefill do imóvel carregado) ──────────────────────────
   const [title, setTitle] = useState(property.title ?? "");
@@ -139,6 +151,8 @@ export function EditarImovelClient({
   // E56 + tela 06 dos mockups: cada regra da Convivência tem o seu toggle (o estado mora em regrasCasa.ligados).
   // CAMPOS-2: os 5 grupos opcionais do anúncio, cada um atrás do seu toggle (E56).
   const [detalhes, setDetalhes] = useState<DetalhesForm>(formDeDetalhes(property.detalhesAnuncio));
+  // E647: a forma de pagamento que o dono aceita (o desenho anterior vem pré-selecionado; só vai ao servidor com a chave ligada).
+  const [pagamento, setPagamento] = useState<EscolhaPagamento>(normalizarEscolha(property.detalhesAnuncio?.pagamento) ?? ESCOLHA_PADRAO);
   // TIPO-CHACARA-B: os campos do tipo (o ponto exato não volta ao navegador; vale o "já marcado").
   const chacaraGravada = normalizarChacara((property.detalhesAnuncio as { chacara?: unknown } | null | undefined)?.chacara);
   const [chacara, setChacara] = useState<ValorChacara>({ acesso: chacaraGravada?.acesso, internet: chacaraGravada?.internet });
@@ -179,11 +193,13 @@ export function EditarImovelClient({
   const [publishing, setPublishing] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Prontidão ao vivo (fonte única: lib/anuncio/prontidao). Base = fatos do
-  // banco; por cima, o que a pessoa está editando agora.
+  // ORDEM-DUET-1894 / 1933: UMA chamada à função única (pendenciasParaPublicar) — ela julga o que falta responder pelo
+  // MESMO passo da barreira do servidor, com o MESMO pedido que o Publicar manda (as colunas e a data editada) e o
+  // rascunho lido pelo mesmo leitor — ecrã e servidor julgam igual.
   const comp = useMemo(
     () =>
-      prontidaoAnuncio({
+      pendenciasParaPublicar({
+        fatos: {
         enderecoOk: fatos?.enderecoOk ?? !!(property.neighborhood && property.city),
         detalhesOk: (Number(bathrooms) || 0) >= 1 && (Number(areaM2) || 0) > 0,
         periodoOk: (Number(minPeriod) || 0) > 0,
@@ -210,8 +226,15 @@ export function EditarImovelClient({
             : undefined,
         // E102-B: a mesma regra do servidor ("Não tem internet" fora do ar não publica).
         semInternet: property.status !== "active" && !temInternet(tipoInternetDoAnuncio(property.propertyType, { chacara })) ? true : undefined,
-      }),
-    [fatos, property, privacidade, bathrooms, areaM2, minPeriod, photos, title, monthlyPrice, description, videoArquivo, videoUrl, chegada.tipoEntrada, chacara, chacaraGravada?.pontoMarcado]
+        },
+        respostas: {
+          jaPublicado: jaFoiPublicado(property),
+          pedido: { ownershipType: property.ownershipType, availableFrom: availableFrom || undefined, utilitiesMode: property.utilitiesMode, utilitiesEstimate: property.utilitiesEstimate },
+          rascunho: rascunhoDasRespostas,
+          rascunhoIlegivel,
+        },
+      }).prontidao,
+    [fatos, property, availableFrom, rascunhoDasRespostas, rascunhoIlegivel, privacidade, bathrooms, areaM2, minPeriod, photos, title, monthlyPrice, description, videoArquivo, videoUrl, chegada.tipoEntrada, chacara, chacaraGravada?.pontoMarcado]
   );
   const [aceitouIa, setAceitouIa] = useState(false);
   // L2-B item 23: quem já aceitou a versão atual (servidor) não vê a caixa; o aceite conta como dado.
@@ -232,6 +255,8 @@ export function EditarImovelClient({
   }, []);
   const [publicadoAgora, setPublicadoAgora] = useState(false);
   const publicado = publicadoAgora || property.status === "active";
+  // ORDEM-DUET-1907/1915: o aviso da leitura falhada, pela função da regra (só no rascunho).
+  const avisoRascunho = avisoDoRascunho({ rascunhoIlegivel, publicado });
 
   /** Monta o PropertyInput COMPLETO a partir do estado atual + pass-through. */
   function buildInput(asDraft?: boolean): PropertyInput {
@@ -286,7 +311,7 @@ export function EditarImovelClient({
       // Regra desligada = não definida (só as ligadas vão; nada ligado, o servidor grava null).
       regrasCasa: payloadDeRegrasCasa(regrasCasa),
       smokingAllowed: regrasCasa.ligados.fumo && regrasCasa.fumo ? regrasCasa.fumo === "permitido" : smokingAllowed,
-      detalhesAnuncio: payloadDeDetalhes(detalhes),
+      detalhesAnuncio: { ...payloadDeDetalhes(detalhes), ...(FORMA_PAGAMENTO_DONO_ATIVA ? { pagamento } : {}) },
       // TIPO-CHACARA-B: o servidor grava o grupo do tipo (e usa o ponto novo, se marcado, no lugar do endereço).
       chacara: ehChacara(property.propertyType) ? { acesso: chacara.acesso, internet: chacara.internet, ponto: chacara.ponto ?? null } : undefined,
       childrenAllowed,
@@ -419,6 +444,11 @@ export function EditarImovelClient({
             {!comp.podePublicar && !publicado && (
               <p className="mt-1 text-sm text-muted">Falta para publicar: {comp.faltam.join(" · ")}</p>
             )}
+            {avisoRascunho && (
+              <p className="mt-1 text-sm text-ink" role="status" data-testid="editor-rascunho-ilegivel">
+                {avisoRascunho}
+              </p>
+            )}
             {publicado && comp.faltam.length > 0 && (
               <p className="mt-1 text-sm text-muted" data-testid="para-melhorar-publicado">
                 Para melhorar o anúncio: {comp.faltam.join(" · ")}
@@ -467,7 +497,7 @@ export function EditarImovelClient({
             )}
             {!publicado && (
               <Button variant="gold" size="sm" onClick={publish} disabled={!comp.podePublicar || !aceitouIa || publishing}>
-                {publishing ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                {publishing ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : null}
                 Publicar
               </Button>
             )}
@@ -477,8 +507,8 @@ export function EditarImovelClient({
         {!publicado && (
           <div className="mt-3 h-2 overflow-hidden rounded-full bg-surface-2" data-testid="prontidao-barra">
             <div
-              className="h-full rounded-full bg-forest transition-all"
-              style={{ width: `${comp.pct}%` }}
+              className="h-full w-full origin-left rounded-full bg-forest motion-safe:transition-transform"
+              style={escalaDaBarra(comp.pct)}
             />
           </div>
         )}
@@ -795,6 +825,7 @@ export function EditarImovelClient({
             />
           )}
           <DetalhesAnuncioCampos value={detalhes} onChange={setDetalhes} tipo={property.propertyType} />
+          {FORMA_PAGAMENTO_DONO_ATIVA && <FormaPagamentoCampo value={pagamento} onChange={setPagamento} />}
         </Section>
 
         {/* Detalhes & preço */}
@@ -970,7 +1001,7 @@ function Section({
         </span>
         {saved && <span className="text-sm font-medium text-forest">Salvo</span>}
         <ChevronDown
-          className={cn("h-5 w-5 shrink-0 text-muted transition-transform", open && "rotate-180")}
+          className={cn("h-5 w-5 shrink-0 text-muted motion-safe:transition-transform", open && "rotate-180")}
         />
       </button>
       {open && (
@@ -982,7 +1013,7 @@ function Section({
               <Button variant="gold" size="sm" onClick={onSave} disabled={saving}>
                 {saving ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" /> Salvando…
+                    <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> Salvando…
                   </>
                 ) : (
                   "Salvar seção"

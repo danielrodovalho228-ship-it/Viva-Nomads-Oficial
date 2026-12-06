@@ -1,4 +1,6 @@
 import { promises as dns } from "node:dns";
+import { emProducao } from "./integracoes.ts";
+import { DOMINIOS_SIMULADOS } from "./email-dominio.ts";
 
 /*
   Checagem de DNS do domínio do e-mail (só servidor). Mesma regra do pré-cadastro
@@ -10,8 +12,11 @@ export interface ResolvedorDns {
   resolve4(dominio: string): Promise<unknown[]>;
 }
 
-/** Domínios que o resolvedor do laboratório responde como existentes (provedores públicos comuns + o do lab). */
-export const DOMINIOS_LAB_COM_MX = ["gmail.com", "outlook.com", "hotmail.com", "yahoo.com", "yahoo.com.br", "icloud.com", "uol.com.br", "bol.com.br", "vivanomads.com.br", "lab.vivanomads.test"];
+/** Provedores públicos comuns que o resolvedor do laboratório responde como existentes. */
+const PROVEDORES_PUBLICOS = ["gmail.com", "outlook.com", "hotmail.com", "yahoo.com", "yahoo.com.br", "icloud.com", "uol.com.br", "bol.com.br", "vivanomads.com.br"];
+
+/** Domínios que o resolvedor do laboratório responde como existentes: os provedores públicos + os domínios simulados (a lista única, E1279). */
+export const DOMINIOS_LAB_COM_MX = [...PROVEDORES_PUBLICOS, ...DOMINIOS_SIMULADOS];
 
 /**
  * Resolvedor SIMULADO do laboratório: o lab local roda sem DNS externo (todo domínio dava ENOTFOUND e e-mail válido
@@ -29,7 +34,8 @@ export const resolvedorLab: ResolvedorDns = {
 
 /** Só com LAB_DNS_SIMULADO=on e NUNCA em produção (VERCEL_ENV=production ignora a variável). */
 export function resolvedorPadrao(env: Record<string, string | undefined> = process.env): ResolvedorDns {
-  return env.LAB_DNS_SIMULADO === "on" && env.VERCEL_ENV !== "production" ? resolvedorLab : dns;
+  // E1271: a deteção única de produção (o mesmo emProducao() do cadastro fechado e das integrações simuladas).
+  return env.LAB_DNS_SIMULADO === "on" && !emProducao(env) ? resolvedorLab : dns;
 }
 
 export async function dominioExiste(dominio: string, resolvedor: ResolvedorDns = resolvedorPadrao()): Promise<boolean> {

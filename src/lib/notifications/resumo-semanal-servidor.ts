@@ -11,7 +11,7 @@ import { paresCompat } from "@/lib/data/pedidos-compat";
 import { imovelBateComBusca } from "@/lib/busca/alerta-busca";
 import { precoDeBusca } from "@/lib/busca/painel-filtros";
 import type { Property } from "@/lib/types";
-import { recebeAvisoComum } from "./preferencias";
+import { contaPausada } from "./preferencias";
 import { enviosRecentes } from "./proativos-servidor";
 import { CATEGORIA_PROATIVOS, diaBrasilia, podeEnviarProativo, urlsDescadastro } from "./proativos";
 import { montarEmailResumoSemanal } from "./email-resumo-semanal";
@@ -190,14 +190,14 @@ export async function enviarResumoDaPessoa(
   try {
     const { data: perfil, error: erroPerfil } = await admin
       .from("profiles")
-      .select("email, full_name, notif_email, pausada_em, notif_categorias_desligadas, is_teste")
+      .select("email, full_name, pausada_em, notif_categorias_desligadas, is_teste")
       .eq("id", usuarioId)
       .maybeSingle();
     // Achado 119: leitura que falha → "falhou" (o catch abaixo), nunca "desligado" nem reenvio do que já saiu.
     if (erroPerfil) throw new Error("Não foi possível ler o perfil do resumo.");
-    const p = perfil as { email?: string | null; full_name?: string | null; notif_email?: boolean | null; pausada_em?: string | null; notif_categorias_desligadas?: string[] | null; is_teste?: boolean | null } | null;
+    const p = perfil as { email?: string | null; full_name?: string | null; pausada_em?: string | null; notif_categorias_desligadas?: string[] | null; is_teste?: boolean | null } | null;
     if (opcoes.soTeste && p?.is_teste !== true) return "desligado";
-    if (!p?.email || !recebeAvisoComum(p) || (p.notif_categorias_desligadas ?? []).includes(CATEGORIA_PROATIVOS)) return "desligado";
+    if (!p?.email || contaPausada(p) || (p.notif_categorias_desligadas ?? []).includes(CATEGORIA_PROATIVOS)) return "desligado";
     if (!opcoes.ignorarTeto) {
       const pode = podeEnviarProativo(await enviosRecentes(admin, usuarioId, agora), agora);
       if (pode !== "ok") return pode;
@@ -281,7 +281,8 @@ export async function enviarResumoDaPessoa(
       semPush: true,
       descadastroUmCliqueUrl: urls?.umClique,
     });
-    if (!r.email) {
+    // E1161: o interruptor do e-mail cortou o envio — o resumo foi ao sino; as linhas ficam como entregues (sem reenvio).
+    if (!r.email && !r.emailCortado) {
       // Não saiu: as linhas do resumo saem e os pendentes voltam para a fila.
       await admin.from("emails_proativos").delete().eq("envio_id", envioId).eq("evento", EVENTO_RESUMO);
       await admin.from("emails_proativos").update({ enviado_em: null, envio_id: null }).eq("envio_id", envioId);

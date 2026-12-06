@@ -8,12 +8,23 @@
   Para liberar uma linha: conferir na fonte oficial, preencher `fonte` e `conferidoEm`.
 */
 import { DIFERENCIAL_CHAT } from "./conversa-chat.ts";
-import { TAXA_COMISSAO_PADRAO } from "../lib/cobranca/regra.ts";
+import { MOMENTO_DA_TAXA_PUBLICO, TAXA_COMISSAO_PADRAO, brlTaxa, comissaoSobreContrato, faixaPorImoveisAtivos, pctTexto } from "../lib/cobranca/regra.ts";
 
 export const COMPARE_ALUGUEL = 4320;
 export const COMPARE_MESES = 3;
 export const COMPARE_CONTRATO = COMPARE_ALUGUEL * COMPARE_MESES; // 12.960
 export const COMPARE_REFERENCIA = "out/2026";
+/**
+ * ORDEM-DUET-1786 (P3): o exemplo da Viva em REAIS, pela mesma função das faixas — o contrato de exemplo cai na faixa de quem
+ * tem 1 imóvel, cuja taxa é exata (por isso sem "≈"). R$ 4.320 × 3 × 12% = R$ 1.555,20.
+ */
+const FAIXA_DO_EXEMPLO = faixaPorImoveisAtivos(1);
+const VALOR_DO_EXEMPLO = comissaoSobreContrato(COMPARE_ALUGUEL, COMPARE_MESES, FAIXA_DO_EXEMPLO.taxa);
+export const EXEMPLO_TAXA_VIVA = {
+  pct: pctTexto(FAIXA_DO_EXEMPLO.taxa),
+  valor: VALOR_DO_EXEMPLO,
+  texto: `${brlTaxa(VALOR_DO_EXEMPLO)} de taxa de serviço, ${MOMENTO_DA_TAXA_PUBLICO}. A porcentagem diminui para quem tem mais imóveis.`,
+} as const;
 export const COMPARE_RODAPE = `Valores de referência de ${COMPARE_REFERENCIA}, sujeitos a mudança pelas empresas. Cálculo ilustrativo.`;
 
 export interface LinhaCompare {

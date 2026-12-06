@@ -21,7 +21,6 @@ const busca = readFileSync(new URL("../../app/(public)/buscar/search-client.tsx"
  */
 const COMPOSICAO: { chip: string; testId: string; porque: string }[] = [
   { chip: "Quartos", testId: "faceta-quartos-", porque: "não é item do mínimo" },
-  { chip: "Estadia", testId: "faceta-estadia-", porque: "não é item do mínimo" },
   { chip: "Aceita pets / porte", testId: "faceta-pets", porque: "não é item do mínimo" },
   { chip: "Para trabalhar de casa", testId: "faceta-home-office", porque: "não é item do mínimo" },
   { chip: "Pronto para Morar", testId: "faceta-pronto", porque: "selo, não item do mínimo" },
@@ -31,7 +30,8 @@ const COMPOSICAO: { chip: string; testId: string; porque: string }[] = [
 ];
 
 test("Wi-Fi e Cozinha equipada saem da folha (itens do mínimo); Garagem e Máquina de lavar ficam", () => {
-  assert.deepEqual(COMODIDADES_FILTRAVEIS.map((c) => c.chave), ["garagem", "lavar"]);
+  // Filtros pacote 1 (asserção alterada, ver o PR): a folha ganhou o chip "Ar-condicionado" (não é item do mínimo).
+  assert.deepEqual(COMODIDADES_FILTRAVEIS.map((c) => c.chave), ["garagem", "lavar", "ar"]);
   // Cada comodidade garantida aponta para um item real da lista de 12.
   const chaves = new Set(ITENS_CONFORTO.map((i) => i.chave));
   for (const item of Object.values(COMODIDADE_DO_MINIMO)) assert.ok(chaves.has(item as never), item);

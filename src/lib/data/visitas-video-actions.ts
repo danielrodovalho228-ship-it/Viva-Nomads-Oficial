@@ -53,8 +53,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 function avisarVisita(admin: Admin, para: string, evento: NotificationEvent, detalhe: string, endereco?: EnderecoVisita | null, decisao?: DadosDaDecisao, corpo?: CorpoVisita, imovelId?: string, refId?: string | null) {
   after(async () => {
     try {
-      const { data: p } = await admin.from("profiles").select("email, full_name, notif_email").eq("id", para).maybeSingle();
-      if (!p || p.notif_email === false) return;
+      const { data: p } = await admin.from("profiles").select("email, full_name").eq("id", para).maybeSingle();
+      if (!p) return;
       const detalhes = detalhesDoAvisoVisita({ detalhe, endereco, linhas: corpo?.linhas });
       await notify({
         event: evento,

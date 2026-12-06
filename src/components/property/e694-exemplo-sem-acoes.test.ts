@@ -19,7 +19,8 @@ test("cartão do computador: no exemplo, uma explicação no lugar dos 4 botões
   const bloco = detalhe.slice(i, i + 1400);
   assert.match(bloco, /data-testid="exemplo-sem-acoes"/);
   assert.match(bloco, /pedir para morar, enviar mensagem, agendar visita ou fazer visita por vídeo/);
-  assert.match(bloco, /href="\/buscar"[^>]*data-testid="exemplo-ver-reais"|data-testid="exemplo-ver-reais"[^>]*href="\/buscar"/);
+  // E1294: a saída só existe com imóvel real publicado (o estado do laboratório).
+  assert.match(bloco, /\{haReal && \(\s*<ButtonLink href="\/buscar"[^>]*data-testid="exemplo-ver-reais"/);
   // Os botões só existem no ramo do anúncio real.
   const real = detalhe.slice(i + bloco.length - 200);
   for (const t of ['data-testid="cartao-solicitar"', "<VisitaPresencial", "<VisitaVideo", "Enviar mensagem"]) {
@@ -30,7 +31,8 @@ test("cartão do computador: no exemplo, uma explicação no lugar dos 4 botões
 
 test("barra fixa do celular: no exemplo não há 'Pedir para morar' nem 'Agendar visita', só a saída para os imóveis reais", () => {
   assert.match(barra, /barra\.demonstracao \? \(/);
-  assert.match(barra, /data-testid="barra-ver-reais"/);
+  // E1294 (D2): a linha da saída só existe com imóvel real publicado; sem ele ficam o preço e a nota.
+  assert.match(barra, /haReal && <div[^>]*>\s*<ButtonLink href="\/buscar"[^>]*data-testid="barra-ver-reais"/);
   const i = barra.indexOf("barra.demonstracao ? (");
   const exemplo = barra.slice(i, barra.indexOf("        ) : (", i));
   assert.doesNotMatch(exemplo, /barra-solicitar|barra-agendar-visita|Agendar visita/);

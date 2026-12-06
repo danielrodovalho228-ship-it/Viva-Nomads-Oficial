@@ -55,7 +55,7 @@ test("ligações: a suíte manda a marca; a rota grava trafego; o proxy devolve 
   assert.match(cfg, /extraHTTPHeaders: \{ \.\.\.TRAFEGO_HEADERS, \.\.\.\(BYPASS_HEADERS \?\? \{\}\) \}/);
   assert.match(ler("tests/e2e/global-setup.ts"), /"x-vn-origem": "e2e"/);
   assert.match(ler("tests/e2e/fixtures/camera.ts"), /"x-vn-origem": "e2e"/);
-  const rota = ler("src/app/api/evento/route.ts");
+  const rota = ler("src/lib/eventos/gravar.ts");
   assert.match(rota, /trafegoDoEvento\(\{ e2e: ehTrafegoE2e\(request\.headers\.get\(CABECALHO_TRAFEGO\), cookie\(request, COOKIE_TRAFEGO\)\), contaTeste \}\)/);
   assert.match(rota, /select\("is_teste"\)/);
   assert.match(ler("src/proxy.ts"), /resposta\.cookies\.set\(COOKIE_TRAFEGO, VALOR_E2E/);

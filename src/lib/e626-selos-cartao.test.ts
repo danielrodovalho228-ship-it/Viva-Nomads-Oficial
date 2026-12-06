@@ -50,7 +50,9 @@ test("E626: a ordem dos símbolos não depende da ordem em que os dados chegam",
 const componente = ler("../components/property/selos-foto.tsx");
 
 test("E626: pílula do nível com a cor de cada nível; símbolos com aria-label e title (leitor de tela lê os 4 nomes)", () => {
-  assert.match(componente, /essencial: "border-\[#b8b8b8\] bg-white text-ink"/);
+  // ASSERÇÃO ALTERADA (auditoria anti-IA, item 2; decisão do Gerente 04/12): a borda #b8b8b8 passou ao token
+  // --color-selo-essencial-borda, com exatamente a mesma cor (conferida em src/lib/estilo/cores-a-mao-tokens.test.ts).
+  assert.match(componente, /essencial: "border-selo-essencial-borda bg-white text-ink"/);
   assert.match(componente, /conforto: "border-transparent bg-forest text-white"/);
   assert.match(componente, /premium: "border-transparent bg-night text-white"/);
   assert.match(componente, /role="img" aria-label=\{s\.rotulo\} title=\{s\.rotulo\}/);

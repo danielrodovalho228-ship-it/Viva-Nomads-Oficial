@@ -45,7 +45,11 @@ test("E93: anúncio de teste pelo link — faixa e 'Solicitar' desativado para q
   assert.match(tela, /bloqueio=\{testeVisitante \? FAIXA_TESTE_VISITANTE : undefined\}/);
   assert.match(tela, /if \(testeVisitante\) return;/);
   // Segue fora das listagens e com noindex na página direta.
-  assert.match(readFileSync(new URL("../../app/(public)/imoveis/[id]/page.tsx", import.meta.url), "utf8"), /ehAnuncioDeTeste\(property\.title\) \? \{ robots: \{ index: false, follow: true \} \}/);
+  // E1297 (ORDEM-1760): o noindex vem de marcadoComoExemplo, que inclui a marca do título e o dono conta de teste.
+  const pagina = readFileSync(new URL("../../app/(public)/imoveis/[id]/page.tsx", import.meta.url), "utf8");
+  assert.match(pagina, /const marcado = marcadoComoExemplo\(property, /);
+  assert.match(pagina, /\.\.\.\(marcado \? \{ robots: \{ index: false, follow: true \} \} : \{\}\)/);
+  assert.match(readFileSync(new URL("../anuncio/metadados-imovel.ts", import.meta.url), "utf8"), /ehAnuncioDeTeste\(p\.title\)/);
 });
 
 test("Liberação do QA: conta de teste pode 'Solicitar' no anúncio de teste; conta real segue travada (guarda)", () => {

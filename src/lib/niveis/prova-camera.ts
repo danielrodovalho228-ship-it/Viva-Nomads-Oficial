@@ -8,6 +8,8 @@
   As fotos do anúncio (galeria) continuam aceitando envio da galeria: nada disto vale para elas.
 */
 
+import { dataBRT } from "../datas-brasilia.ts";
+
 export const TOKEN_CAPTURA_MINUTOS = 10;
 export const LINK_CELULAR_MINUTOS = 30;
 export const PRAZO_REFAZER_DIAS = 30;
@@ -53,8 +55,7 @@ export const textoFotoRecebida = (rotulo: string): string => `Foto de ${rotulo} 
 
 /** "24/11/2026" (dia de Brasília). */
 export function dataCurta(iso: string): string {
-  const d = new Date(Date.parse(iso) - 3 * 3600_000);
-  return `${String(d.getUTCDate()).padStart(2, "0")}/${String(d.getUTCMonth() + 1).padStart(2, "0")}/${d.getUTCFullYear()}`;
+  return dataBRT(iso);
 }
 
 export const textoRefazerFoto = (rotulo: string, ateIso: string): string => `Refaça a foto de ${rotulo} pela câmera até ${dataCurta(ateIso)}`;

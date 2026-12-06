@@ -103,7 +103,7 @@ export function SimuladorBolso(p: {
             {b.estado === "negociavel" ? (
               <>
                 <Fato rotulo="Você recebe do morador" detalhe="integral e direto a você" testid="bolso-recebe" valor={formatBRL(b.recebe)} />
-                <dl className="rounded-xl border border-line p-4 text-sm">
+                <dl className="text-sm">
                   <dt className="text-ink">Taxa de serviço da Viva</dt>
                   <dd className="mt-1 font-semibold text-ink" data-testid="bolso-negociavel">
                     Taxa negociável:{" "}
@@ -137,7 +137,7 @@ export function SimuladorBolso(p: {
 /** Um fato num cartão próprio: rótulo, valor e a explicação embaixo. */
 function Fato(p: { rotulo: string; valor: string; detalhe?: string | null; testid: string }) {
   return (
-    <dl className="rounded-xl border border-line p-4 text-sm">
+    <dl className="text-sm">
       <dt className="text-ink">{p.rotulo}</dt>
       <dd className="mt-1 text-lg font-semibold tabular-nums text-ink" data-testid={p.testid}>
         {p.valor}

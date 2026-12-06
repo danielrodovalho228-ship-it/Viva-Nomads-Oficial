@@ -73,10 +73,10 @@ export async function acionarEmergenciaChegada(contratoId: string): Promise<{ ok
     return { ok: false, error: "Não foi possível enviar o aviso agora. Tente de novo." };
   }
 
-  const { data: dono } = await admin.from("profiles").select("email, full_name, notif_email").eq("id", donoId).maybeSingle();
+  const { data: dono } = await admin.from("profiles").select("email, full_name").eq("id", donoId).maybeSingle();
   await notify({
     event: "emergencia_chegada",
-    email: dono?.email && dono.notif_email !== false ? (dono.email as string) : undefined,
+    email: (dono?.email as string | null) ?? undefined,
     name: (dono?.full_name as string) ?? undefined,
     userId: donoId,
     pushUrl: urlDaConversa(conversa),

@@ -119,7 +119,13 @@ export function VisaoGeral({
   if (mode === "owner" && !demo && inicioDono) {
     // E218-A: o guia de ativação do dono vai DENTRO do bloco principal (bloco.passos, montado no servidor) — nunca um
     // ChecklistAtivacaoBloco à parte no modo dono (dois guias na mesma tela). Morador e parceiro seguem com o deles.
-    return <InicioDono alerta={inicioDono.alerta} bloco={inicioDono.bloco} hoje={inicioDono.hoje ?? []} />;
+    // E1166: o convite da foto de perfil, como no morador e no ramo geral — depois do bloco principal (onde mora o guia).
+    return (
+      <>
+        <InicioDono alerta={inicioDono.alerta} bloco={inicioDono.bloco} hoje={inicioDono.hoje ?? []} />
+        <ConviteFotoPerfil className="mt-6" />
+      </>
+    );
   }
 
   // E167 / MORADOR-NAV: no modo morador, o Início é SÓ do morador — nada de "Como proprietário", "Novo anúncio",

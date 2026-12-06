@@ -14,7 +14,8 @@ test("no anúncio de exemplo a coluna de reserva não traz os campos de reserva,
   assert.ok(exemploAntes > 0 && campos > 0);
   assert.ok(exemploAntes < campos, "o ramo do exemplo vem antes dos campos");
   assert.match(bloco, /data-testid="exemplo-sem-acoes"/);
-  assert.match(bloco, /data-testid="exemplo-ver-reais"/);
+  // E1294: a saída só existe com imóvel real publicado.
+  assert.match(bloco, /\{haReal && \(\s*<ButtonLink [^>]*data-testid="exemplo-ver-reais"/);
   // os campos só existem no ramo do anúncio real (depois do `) : (`)
   const ramoReal = bloco.slice(bloco.indexOf(") : (", exemploAntes));
   assert.match(ramoReal, /camposPeriodo\("candidatura"\)/);

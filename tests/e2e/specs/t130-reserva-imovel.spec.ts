@@ -13,6 +13,7 @@ test.describe("T130 — Reserva no imóvel", () => {
     await page.goto("/imoveis/ube-001", { waitUntil: "networkidle" });
     const card = page.locator("#cartao-preco");
     await expect(card.getByTestId("exemplo-sem-acoes")).toContainText("não dá para pedir para morar, enviar mensagem, agendar visita ou fazer visita por vídeo");
+    // E1294: a saída "Ver imóveis reais" só existe com imóvel real publicado — o estado do laboratório (provado na T1837).
     await expect(card.getByTestId("exemplo-ver-reais")).toHaveAttribute("href", "/buscar");
     for (const nome of ["Pedir para morar", "Enviar mensagem", "Agendar visita", "Visita por vídeo"]) {
       await expect(card.getByRole("button", { name: nome, exact: true })).toHaveCount(0);

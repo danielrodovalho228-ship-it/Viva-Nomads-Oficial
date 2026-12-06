@@ -60,13 +60,13 @@ export async function moderarPedido(pedidoId: string, motivo: string): Promise<A
   try {
     const { data: inq } = await supabase
       .from("profiles")
-      .select("full_name, email, phone, notif_email, notif_whatsapp")
+      .select("full_name, email, phone, notif_whatsapp")
       .eq("id", pedido.inquilino_id as string)
       .maybeSingle();
-    if (inq?.email && inq.notif_email !== false) {
+    if (inq) {
       await notify({
         event: "pedido_moderado",
-        email: inq.email as string,
+        email: (inq.email as string | null) ?? undefined,
         userId: pedido.inquilino_id as string,
         name: (inq.full_name as string) ?? undefined,
         phone: inq.notif_whatsapp === false ? undefined : ((inq.phone as string) ?? undefined),

@@ -21,6 +21,7 @@ import { listarLinksDeVideoPendentes } from "@/lib/data/video-link-actions";
 import { rotuloDoAdmin, tituloDoAdmin } from "@/config/menu-admin";
 import { soLeituraNaTela } from "@/lib/qa/observador";
 import { SoLeituraQa } from "@/components/admin/so-leitura-qa";
+import { instanteBRT } from "@/lib/datas-brasilia";
 
 export const metadata = { title: tituloDoAdmin("/admin/imoveis"), robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -76,8 +77,8 @@ export default async function AdminImoveisPage({ searchParams }: { searchParams:
     const t = tipoImovel({ id: i.id, titulo: i.titulo, donoTeste: i.donoTeste });
     return { ...i, tipo: t, publico: apareceParaPublico(t, i.status, demos) };
   });
-  const ini = p ? new Date(`${p.inicio}T00:00:00-03:00`).getTime() : null;
-  const fim = p ? new Date(`${p.fim}T00:00:00-03:00`).getTime() + 86_400_000 : null;
+  const ini = p ? (instanteBRT(p.inicio)?.getTime() ?? NaN) : null;
+  const fim = p ? (instanteBRT(p.fim)?.getTime() ?? NaN) + 86_400_000 : null;
   const lista = todos.filter(
     (i) =>
       (!tipo || i.tipo === tipo) &&

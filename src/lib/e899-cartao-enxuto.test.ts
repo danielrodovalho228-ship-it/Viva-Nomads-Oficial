@@ -78,11 +78,12 @@ test("T1: especificações e disponibilidade são as de hoje (itensSintese sem o
   for (const p of SAMPLE_PROPERTIES) {
     const m = modeloDoCartao(p, 1, HOJE);
     assert.deepEqual(m.sintese, itensSintese(p).filter((i) => i.chave !== "nivel"), `${p.id}: síntese`);
-    assert.equal(m.disponivel, rotuloPreco({ mensal: 0, disponivelEm: p.availableFrom, hoje: HOJE }).disponivel, `${p.id}: disponível`);
+    // E1306: a mesma data de rotuloPreco, com o rótulo do cartão ("Livre", não o "Disponível" da página).
+    assert.equal(m.disponivel, rotuloPreco({ mensal: 0, disponivelEm: p.availableFrom, hoje: HOJE }).disponivel?.replace(/^Disponível/, "Livre") ?? null, `${p.id}: disponível`);
   }
   const futuro = modeloDoCartao({ ...imovel("ube-001"), availableFrom: "2027-01-15" }, 1, HOJE);
-  assert.match(futuro.disponivel ?? "", /^Disponível a partir de /);
-  assert.equal(modeloDoCartao({ ...imovel("ube-001"), availableFrom: "2026-01-15" }, 1, HOJE).disponivel, "Disponível agora");
+  assert.match(futuro.disponivel ?? "", /^Livre a partir de /);
+  assert.equal(modeloDoCartao({ ...imovel("ube-001"), availableFrom: "2026-01-15" }, 1, HOJE).disponivel, "Livre agora");
 });
 
 test("T2 (honestidade): o aviso é 'tudo incluído' se, e somente se, as contas são fixas; senão, 'água, luz e gás à parte'", async () => {

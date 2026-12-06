@@ -5,6 +5,7 @@
 */
 import { chaveCidade } from "../cidades.ts";
 import { INTERNET } from "../../config/internet.ts";
+import { instanteBRT } from "../datas-brasilia.ts";
 
 // ── Campos ────────────────────────────────────────────────────────────────────────────────────────────────────
 export const BAIRROS_MAX = 3;
@@ -169,7 +170,7 @@ export const DIAS_AVISO_RENOVAR = 5;
 
 /** Fim do dia de Brasília (23:59:59 −03:00) da data AAAA-MM-DD, em ms. */
 function fimDoDiaBrasilia(dataISO: string): number {
-  return Date.parse(`${dataISO}T23:59:59-03:00`);
+  return (instanteBRT(dataISO, "23:59")?.getTime() ?? NaN) + 59_000;
 }
 
 /** Expira 30 dias depois de publicar/renovar e nunca antes do fim do dia da entrada. ISO. */

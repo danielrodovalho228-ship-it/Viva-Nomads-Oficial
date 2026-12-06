@@ -20,6 +20,7 @@ import { SoLeituraQa } from "@/components/admin/so-leitura-qa";
 import { ehObservadorQa } from "@/lib/qa/observador";
 import { ROTULO_TIPO_CONTA } from "@/lib/planos/gestor";
 import { rotuloDoAdmin, tituloDoAdmin } from "@/config/menu-admin";
+import { instanteBRT } from "@/lib/datas-brasilia";
 
 export const metadata = { title: tituloDoAdmin("/admin/usuarios"), robots: { index: false, follow: false } };
 
@@ -90,8 +91,8 @@ export default async function AdminUsuariosPage({
     if (f.fundador && f.papel) q = q.eq("role", f.papel);
     if (!f.teste) q = q.or("is_teste.is.null,is_teste.eq.false");
     if (f.q) q = q.ilike("full_name", `%${f.q}%`);
-    if (f.desde) q = q.gte("created_at", `${f.desde}T00:00:00-03:00`);
-    if (f.ate) q = q.lt("created_at", new Date(new Date(`${f.ate}T00:00:00-03:00`).getTime() + 86_400_000).toISOString());
+    if (f.desde) q = q.gte("created_at", (instanteBRT(f.desde) ?? new Date(NaN)).toISOString());
+    if (f.ate) q = q.lt("created_at", new Date((instanteBRT(f.ate)?.getTime() ?? NaN) + 86_400_000).toISOString());
     const [{ data, error: erroLista }, confirmados, comAnuncio] = await Promise.all([q, emailsConfirmados(admin), f.comAnuncio ? donosComAnuncio(admin) : Promise.resolve(null)]);
     // Achado 36: falha de leitura cai no aviso do admin ("Tentar de novo"), não em "Nenhum usuário nesta lista".
     if (erroLista) throw new Error("Não foi possível ler os usuários.");

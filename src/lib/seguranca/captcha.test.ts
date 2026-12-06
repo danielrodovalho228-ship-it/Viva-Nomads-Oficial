@@ -43,10 +43,12 @@ test("todas as chamadas de senha do navegador mandam o token (senão quebram com
   assert.match(ler("app/api/auth/entrar/route.ts"), /options: captchaToken \? \{ captchaToken \} : undefined/);
   assert.match(auth, /resetPasswordForEmail\(email, comCaptcha\(/);
   const conta = ler("components/account/conta-secoes.tsx");
-  assert.equal((conta.match(/signInWithPassword\(\{[\s\S]{0,120}options: comCaptcha\(\{\}, captcha\.token\)/g) ?? []).length, 2);
+  // Asserções alteradas (E1349): a reautenticação por senha do antigo "Excluir conta" (DangerZone) saiu; apagar a conta
+  // confirma com APAGAR + o código novo por e-mail (E1309, servidor). Fica a da troca de senha: 2 → 1, e 3 → 2 no total.
+  assert.equal((conta.match(/signInWithPassword\(\{[\s\S]{0,120}options: comCaptcha\(\{\}, captcha\.token\)/g) ?? []).length, 1);
   // Nenhuma outra chamada de senha no navegador sem token.
   const todas = (auth + conta).match(/signInWithPassword\(|signUp\(|resetPasswordForEmail\(|auth\.resend\(/g) ?? [];
-  assert.equal(todas.length, 3);
+  assert.equal(todas.length, 2);
 });
 
 test("CSP libera o Turnstile (script e iframe)", () => {

@@ -386,7 +386,7 @@ function CameraProva({
               Fotografar de novo
             </Button>
             <Button type="button" variant="inverse" disabled={etapa === "enviando"} onClick={usar} data-testid="camera-usar">
-              {etapa === "enviando" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+              {etapa === "enviando" && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />}
               {etapa === "enviando" ? "Enviando…" : "Usar esta foto"}
             </Button>
           </div>

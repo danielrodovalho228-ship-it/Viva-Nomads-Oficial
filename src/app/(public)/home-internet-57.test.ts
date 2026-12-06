@@ -15,5 +15,6 @@ test("home sem 'aguenta videochamadas' nem 'internet boa' declarada", () => {
 });
 
 test("home diz de onde vem a informação da internet", () => {
-  assert.ok(home.includes("Internet informada pelo proprietário; quando medida no imóvel, o anúncio mostra o número."));
+  // ASSERÇÃO ALTERADA (corte de textos, coordenador 04/12): o texto dele, à letra — o número só aparece quando foi medido.
+  assert.ok(home.includes("Quando a internet é medida no imóvel, o anúncio mostra o número."));
 });

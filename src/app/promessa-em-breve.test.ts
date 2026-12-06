@@ -26,7 +26,7 @@ export const EXCECOES: { arquivo: string; trecho: string; motivo: string }[] = [
   { arquivo: "src/app/(public)/seguranca/page.tsx", trecho: "A verificação de identidade do morador chega em breve.", motivo: "FAQ institucional" },
   { arquivo: "src/app/(public)/seguranca/page.tsx", trecho: "Em breve — ainda não está disponível.", motivo: "FAQ institucional" },
   { arquivo: "src/app/(public)/como-funciona/page.tsx", trecho: "A verificação de identidade chega em breve.", motivo: "passo a passo institucional" },
-  { arquivo: "src/app/(public)/para-proprietarios/page.tsx", trecho: "Verificação de identidade do morador — em breve.", motivo: "lista de benefícios" },
+  // ASSERÇÃO ALTERADA (corte de textos, coordenador 04/12): a promessa saiu da lista de benefícios de /para-proprietarios.
 ];
 
 function arquivos(dir: string): string[] {

@@ -14,6 +14,8 @@ import {
 } from "../fixtures/laboratorio";
 
 /**
+ * Vizinha do E1240 (ESPEC-E1240 v5, secção 5.4): o campo "Horário de saída (opcional)" e a âncora da saída. Corre sem alteração.
+ *
  * T83 — CHECK-IN GARANTIDO (ordem 404cd213, item 2). Contas NOVAS: dono com imóvel publicado e inquilino com
  * contrato em vigência (duas assinaturas + 1º aluguel confirmado).
  *  1. Inquilino, sem instruções do dono: vê "ainda não enviou" e o botão "Não consegui entrar".
@@ -71,9 +73,13 @@ test.describe("T83 — Check-in garantido: instruções de entrada e 'Não conse
     ids.contrato = data.id as string;
     const hoje = new Date();
     const dia = (d: Date) => d.toISOString().slice(0, 10);
+    // E1292: a entrada daqui a 2 dias, nunca "hoje". Com a entrada hoje, a hora 14:00 do passo 2 cai no passado das 14h às
+    // 21h de Brasília, e a regra do E1238 (nenhuma hora põe a âncora de entrada no passado) recusa-a — o teste falhava por
+    // hora do dia. Nada aqui depende do dia da entrada (o "Não consegui entrar" pede só o contrato assinado e vivo).
+    const entrada = new Date(hoje.getTime() + 2 * 86_400_000);
     const { data: bloco, error: eBloco } = await adm()
       .from("contrato_blocos")
-      .insert({ contrato_id: ids.contrato, numero_bloco: 1, inicio: dia(hoje), fim: dia(new Date(hoje.getTime() + 60 * 86_400_000)), meses: 2, valor: 6400, caucao: 3200, status: "ativo" })
+      .insert({ contrato_id: ids.contrato, numero_bloco: 1, inicio: dia(entrada), fim: dia(new Date(entrada.getTime() + 60 * 86_400_000)), meses: 2, valor: 6400, caucao: 3200, status: "ativo" })
       .select("id")
       .single();
     if (eBloco) throw eBloco;

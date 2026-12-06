@@ -24,6 +24,18 @@ function blocos(robots: string): { agentes: string[]; regras: string[] }[] {
     .filter((b) => b.agentes.length > 0);
 }
 
+/** Um nó do @graph da marcação do anúncio (E1326), só com o que a regra lê. */
+type NoDoGrafo = {
+  "@type"?: string;
+  "@id"?: string;
+  itemOffered?: { "@id"?: string };
+  price?: unknown;
+  priceCurrency?: string;
+  priceSpecification?: { unitCode?: string };
+  leaseLength?: { unitCode?: string; minValue?: number; maxValue?: number };
+  address?: { addressCountry?: string };
+};
+
 test("robots.txt: áreas privadas bloqueadas, sem bloqueio geral e bots de IA não barrados", async ({ request }) => {
   const res = await request.get("/robots.txt");
   expect(res.status()).toBe(200);
@@ -55,7 +67,7 @@ test("/cidades/uberlandia: FAQPage e lista no HTML do servidor, sem endereço ne
   if (html.includes('data-testid="precos-medios"')) expect(html).not.toMatch(/R\$\s*(NaN|undefined|null)/);
 });
 
-test("anúncio real: Offer com Accommodation, estadia mín/máx e sem coordenada", async ({ request }) => {
+test("anúncio real: @graph Offer → imóvel, estadia mín/máx e sem coordenada", async ({ request }) => {
   const busca = await (await request.get("/cidades/uberlandia")).text();
   // A página da cidade fica em cache por 60 s e pode listar um anúncio que outro spec já apagou (404): usa o primeiro que abre.
   const ids = [...new Set([...busca.matchAll(/\/imoveis\/([0-9a-f]{8}-[0-9a-f-]{27})/g)].map((m) => m[1]))];
@@ -72,8 +84,21 @@ test("anúncio real: Offer com Accommodation, estadia mín/máx e sem coordenada
   test.skip(!abriu, "os anúncios listados já foram apagados por outro spec (cache de 60 s)");
   const json = JSON.parse(ld);
   const texto = JSON.stringify(json);
-  expect(texto).toContain('"Accommodation"');
-  expect(texto).toContain('"eligibleDuration"');
-  expect(texto).toContain('"Offer"');
+  // E1326 (PR 4362): a marcação é um @graph — Offer → imóvel (Apartment, House ou Accommodation) pelo @id → trilha.
+  const grafo = (json["@graph"] ?? []) as NoDoGrafo[];
+  expect(grafo.map((n) => n["@type"])[0], "o primeiro nó do @graph é o Offer").toBe("Offer");
+  const oferta = grafo.find((n) => n["@type"] === "Offer")!;
+  const imovel = grafo.find((n) => n["@id"] === oferta.itemOffered?.["@id"]);
+  expect(imovel, "o itemOffered do Offer aponta para o nó do imóvel no mesmo @graph").toBeTruthy();
+  expect(["Apartment", "House", "Accommodation"]).toContain(imovel!["@type"]);
+  expect(grafo.some((n) => n["@type"] === "BreadcrumbList"), "o @graph leva a trilha").toBe(true);
+  expect(oferta.priceCurrency).toBe("BRL");
+  expect(typeof oferta.price).toBe("number");
+  expect(oferta.priceSpecification?.unitCode).toBe("MON");
+  // A estadia mínima e máxima do anúncio (era eligibleDuration; o 4362 pô-la em leaseLength, em dias).
+  expect(oferta.leaseLength?.unitCode).toBe("DAY");
+  expect(oferta.leaseLength?.minValue).toBeGreaterThan(0);
+  expect(oferta.leaseLength?.maxValue).toBeGreaterThanOrEqual(oferta.leaseLength?.minValue ?? 0);
+  expect(imovel!.address?.addressCountry).toBe("BR");
   expect(texto).not.toMatch(/streetAddress|latitude|longitude|"geo"/i);
 });

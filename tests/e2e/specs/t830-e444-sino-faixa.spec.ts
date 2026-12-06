@@ -2,7 +2,13 @@ import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
+  Vizinha do E1247 passo 2, PR 2 (ESPEC-E1247-PASSO-2, 5): os avisos do pré-aceite passam a eventos próprios, com a proposta como referência. Corre sem alteração.
+  Vizinha do E1247 passo 2, PR 1 (ESPEC-E1247-PASSO-2, 3): o botão da faixa passa a ler o evento próprio das rotinas. Corre sem alteração.
+  Vizinha do E1251 (ESPEC-E1251 v3): a renovação leva a prioridade; a proposta que vence e a visita que deixa de esperar saem do sino. Corre sem alteração.
+
   T830 — E444 itens 3 e 4 (Relay 57, Pista A; a base é da Pista B: tabela "avisos", 0286). Morador, 390 e 1280.
+  Vizinha do E1242 (ORDENS-DUET 1213 e 1247): corre também no portão do E1242 (e do reaberto), porque o sino tira o aviso de assinar
+  resolvido e a rede grava a resolução conferida com referência (sino.ts, route.ts).
   3. Sino no topo: número de não lidas (até "9+") na cor da maior prioridade; o clique abre o painel com os últimos 8
      (E586: por data/hora decrescente — o crítico fica na faixa do topo) + "Ver todas" (/dashboard/notificacoes#avisos, que lista da tabela com filtro por
      prioridade). Clique no aviso: leva à tela do evento e marca como lido.
@@ -105,11 +111,16 @@ test.describe("T830 — E444: sino com prioridade e faixa de crítico", () => {
       // E502: o lido fica branco e sem ponto; o não lido (o crítico) tem fundo verde-claro e o ponto.
       const lidoItem = lista.getByTestId("avisos-item");
       await expect(lidoItem.getByTestId("aviso-ponto-nao-lido")).toHaveCount(0);
+      // O item tem hover:bg-surface-2 (#f7f7f7 = rgb(247, 247, 247)): com o ponteiro parado em cima dele depois do clique no
+      // filtro, a cor lida é a do hover, não a do estado (a instável do Lab #9081, 1280 px). O ponteiro sai da lista antes
+      // de cada leitura; a asserção da cor não muda.
+      await p.mouse.move(0, 0);
       expect(await lidoItem.evaluate((b) => getComputedStyle(b).backgroundColor)).toBe("rgb(255, 255, 255)");
       await p.getByTestId("avisos-filtro-critico").click();
       const naoLido = lista.getByTestId("avisos-item");
       await expect(naoLido).toHaveAttribute("data-lido", "nao");
       await expect(naoLido.getByTestId("aviso-ponto-nao-lido")).toHaveCount(1);
+      await p.mouse.move(0, 0);
       expect(await naoLido.evaluate((b) => getComputedStyle(b).backgroundColor)).toBe("rgb(238, 246, 239)");
       expect(await p.evaluate((l) => document.documentElement.scrollWidth - l, largura)).toBeLessThanOrEqual(1);
       await p.screenshot({ path: `${SAIDA}/t830-lista-${largura}.png`, fullPage: true });

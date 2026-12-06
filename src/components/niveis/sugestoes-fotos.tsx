@@ -186,7 +186,7 @@ export function SugestoesDasFotos({
                 </span>
                 <span className="flex shrink-0 gap-2">
                   <Button size="sm" disabled={!!ocupado} onClick={() => decidir(s.id, true)} data-testid={`deteccao-confirmar-${s.chave}`}>
-                    {ocupado === s.id && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+                    {ocupado === s.id && <Loader2 className="h-4 w-4 motion-safe:animate-spin" aria-hidden />}
                     Confirmar
                   </Button>
                   <Button size="sm" variant="secondary" disabled={!!ocupado} onClick={() => decidir(s.id, false)} data-testid={`deteccao-descartar-${s.chave}`}>

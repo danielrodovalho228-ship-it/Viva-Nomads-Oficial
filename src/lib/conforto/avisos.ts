@@ -4,7 +4,6 @@
 */
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { notify } from "@/lib/notifications";
-import { notificacaoLigada } from "@/lib/notifications/preferencias";
 import { textoEmail } from "@/lib/notifications/texto-seguro";
 import { rotuloItem } from "@/config/niveis";
 import { dataHoraBrasilia } from "@/config/atendimento";
@@ -15,11 +14,11 @@ type Db = SupabaseClient;
 
 async function avisar(db: Db, userId: string | null | undefined, p: { event: "conforto_prazo" | "conforto_pendencia"; pushUrl: string; texto: string; cta: string; imovelId?: string }) {
   if (!userId) return;
-  const { data: perfil } = await db.from("profiles").select("email, full_name, notif_email").eq("id", userId).maybeSingle();
-  if (!perfil?.email || !notificacaoLigada(perfil.notif_email as boolean | null)) return;
+  const { data: perfil } = await db.from("profiles").select("email, full_name").eq("id", userId).maybeSingle();
+  if (!perfil) return;
   await notify({
     event: p.event,
-    email: perfil.email as string,
+    email: (perfil.email as string | null) ?? undefined,
     name: (perfil.full_name as string) ?? undefined,
     userId,
     pushUrl: p.pushUrl,

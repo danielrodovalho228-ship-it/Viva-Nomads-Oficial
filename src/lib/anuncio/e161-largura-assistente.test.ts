@@ -24,10 +24,13 @@ test("E161: a moldura do assistente tem a mesma largura máxima e as mesmas marg
   assert.doesNotMatch(MOLDURA, /max-w-6xl/, "sem a coluna estreita antiga");
 });
 
-test("E161: a grade do assistente é a da página do imóvel (conteúdo + coluna lateral 22rem/26rem)", () => {
+// E1328 (Cadastro v2, etapa C), mudança declarada: os passos do assistente seguem a régua das capturas aprovadas do
+// protótipo (max-w-6xl: 68 rem de conteúdo + 22 rem de prévia), não mais a da página do imóvel. A moldura (topo
+// "Precisa de ajuda?"/"Sair") e a Qualificação seguem na régua de 1536 px.
+test("E161: a grade da página do imóvel segue; o assistente usa a régua das capturas aprovadas (E1328)", () => {
   const grade = /lg:grid-cols-\[minmax\(0,1fr\)_22rem\] xl:grid-cols-\[minmax\(0,1fr\)_26rem\] xl:gap-12/;
   assert.match(IMOVEL, grade);
-  assert.match(NOVO, grade);
+  assert.match(NOVO, /"mx-auto max-w-\[68rem\] py-8", step !== ETAPA\.revisao && "lg:grid lg:grid-cols-\[minmax\(0,1fr\)_22rem\] lg:gap-12"/);
 });
 
 test("E161: 'Ver no tamanho real' usa a galeria e o cartão de preço da página do imóvel, na mesma régua", () => {
@@ -37,7 +40,10 @@ test("E161: 'Ver no tamanho real' usa a galeria e o cartão de preço da página
   // E242: no cartão da prévia, embaixo da foto (computador; na Revisão, no cartão do anúncio) e no fim do passo (celular).
   assert.match(NOVO, /tamanhoReal=\{<BotaoTamanhoReal imovel=\{previewProperty\} className="mt-2" \/>\}/);
   assert.match(NOVO, /tamanhoReal=\{<BotaoTamanhoReal imovel=\{previewProperty\} className="mt-2 hidden lg:inline-flex" \/>\}/);
+  // E1328 (etapa C), mudança declarada: no celular, nos passos 1 a 9, o botão vai dentro da folha do "Ver prévia" (na
+  // prévia); na revisão, no fim do passo.
   assert.match(NOVO, /<div className="mt-6 lg:hidden" data-testid="previa-tamanho-real-passo">/);
+  assert.match(NOVO, /<VerPrevia>\{previa\}<\/VerPrevia>/);
 });
 
 test("E161: o rodapé do fluxo alinha com a régua de 1536 px (96rem), não com a moldura antiga (72rem)", () => {

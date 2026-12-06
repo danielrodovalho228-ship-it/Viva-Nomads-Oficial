@@ -2,7 +2,9 @@
 
 import type { NovoEnvio } from "@/lib/documento/vigente";
 import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useSearchParams } from "next/navigation";
+import { pediuAjudaNaUrl } from "@/lib/anuncio/pedir-ajuda";
 import { MapPin, AlertTriangle, CheckCircle2, ChevronDown } from "lucide-react";
 import { ImportarAnuncio } from "@/components/property/importar-anuncio";
 import { AjudaPublicar } from "@/components/property/ajuda-publicar";
@@ -11,6 +13,7 @@ import { DocumentoUploader } from "@/components/documento-uploader";
 import { DocumentoVinculo, type EstadoDocumentoTela } from "@/components/anuncio/documento-vinculo";
 import type { CampoEnderecoDoc, EnderecoDoc } from "@/lib/documento/endereco-documento";
 import { EtapaIdentidade } from "@/components/anuncio/etapa-identidade";
+import { IdentidadeOpcional } from "@/components/anuncio/identidade-opcional";
 import type { PhotoItem } from "@/components/photo-uploader";
 import { DOC_AUTORIZACAO, exigeAutorizacao, OPERACOES, TIPOS_DOC_GESTAO, type Operacao } from "@/lib/anuncio/operacao";
 import { LocationDatalist } from "@/lib/locations";
@@ -24,6 +27,7 @@ import { DeclaracoesDoImovel } from "./declaracoes-passo10";
 import type { DeclaracoesPasso10 } from "@/lib/anuncio/requisitos-passo10";
 import { EVENTO_ABRIR_SECAO, secoesAntesDePublicar, type EstadoSecao, type SecaoAntesDePublicar } from "@/lib/anuncio/passo10-colunas";
 import { useEstadoIdentidade } from "@/lib/identidade/use-estado-identidade";
+import { comoEmBreve } from "@/lib/identidade/estado";
 import { ResumoEndereco, enderecoCompletoParaResumo } from "./resumo-endereco";
 import type { InfoMatricula } from "@/components/anuncio/matricula-resultado";
 import type { PreenchimentoMatricula } from "@/lib/documento/conferencia-matricula";
@@ -319,7 +323,8 @@ export function EtapaOndeFica(p: {
  * Revisão). A ordem da decisão do Daniel (18/10) segue: endereço (Passo 3) → identidade → matrícula.
  */
 export function AntesDePublicar(p: {
-  ownershipType: Operacao;
+  /** E1322: null = quem opera ainda não foi respondido (nada marcado; publicar exige a resposta). */
+  ownershipType: Operacao | null;
   setOwnershipType: (v: Operacao) => void;
   subleaseAuthorized: boolean;
   setSubleaseAuthorized: (fn: (v: boolean) => boolean) => void;
@@ -362,7 +367,7 @@ export function AntesDePublicar(p: {
     ? "carregando"
     : identidade.identidade.estado === "confirmada"
       ? "ok"
-      : identidade.identidade.estado === "em_breve"
+      : comoEmBreve(identidade.identidade.estado)
         ? "em_breve"
         : identidade.temCpf
           ? "pendente"
@@ -450,7 +455,13 @@ export function AntesDePublicar(p: {
       </div>
     ),
     // Ordem (decisão do Daniel, 18/10): endereço → identidade (CAF) → matrícula. Com laudo válido a etapa já vem feita.
-    identidade: <EtapaIdentidade onConfirmada={() => void recarregarIdentidade()} />,
+    // E1324 (PR 2): a mesma frase e a mesma situação do Passo 1 (IdentidadeOpcional), antes do caminho de verificar.
+    identidade: (
+      <div className="space-y-3">
+        <IdentidadeOpcional />
+        <EtapaIdentidade onConfirmada={() => void recarregarIdentidade()} />
+      </div>
+    ),
     documento: (
       <div className="space-y-3">
         {p.linhaDocumentoInicio && (
@@ -461,7 +472,7 @@ export function AntesDePublicar(p: {
         <DocumentoVinculo
           imovelId={p.imovelId}
           endereco={{ cep: p.cep, rua: p.street, numero: p.numero, bairro: p.neighborhood, cidade: p.city }}
-          operacao={p.ownershipType}
+          operacao={p.ownershipType ?? "own"}
           estado={p.docEstado}
           motivos={p.docMotivos}
           novo={p.docNovo}
@@ -495,7 +506,7 @@ export function AntesDePublicar(p: {
                   <span className="block font-medium text-ink">{s.titulo}</span>
                   <span className={cn("block truncate text-sm", s.estado === "falta" ? "text-red-700" : "text-muted")}>{s.resumo}</span>
                 </span>
-                <ChevronDown className={cn("h-5 w-5 shrink-0 text-muted transition-transform", aberta && "rotate-180")} aria-hidden />
+                <ChevronDown className={cn("h-5 w-5 shrink-0 text-muted motion-safe:transition-transform", aberta && "rotate-180")} aria-hidden />
               </button>
               <div id={`antes-conteudo-${s.id}`} hidden={!aberta} className="px-4 pb-4" data-testid={`antes-conteudo-${s.id}`}>
                 {conteudo[s.id]}
@@ -532,7 +543,14 @@ function SinalSecao({ estado }: { estado: EstadoSecao }) {
  * numa linha discreta no fim do Passo 1, o começo do cadastro (no Passo 3 só fica o endereço).
  */
 export function AtalhosCadastro(p: { aplicarImportado: (a: AnuncioOrganizado) => void; /** E149-A */ onComecePelaMatricula?: () => void }) {
-  const [atalho, setAtalho] = useState<"importar" | "ajuda" | null>(null);
+  // P1: quem chega por "Pedir ajuda para publicar" (/para-proprietarios, ?etapa=tipo&ajuda=1) já encontra o formulário aberto.
+  const ajudaAberta = pediuAjudaNaUrl(useSearchParams().get("ajuda"));
+  const [atalho, setAtalho] = useState<"importar" | "ajuda" | null>(ajudaAberta ? "ajuda" : null);
+  const caixaAjuda = useRef<HTMLDivElement>(null);
+  // P1: com o formulário aberto pela chegada, a tela rola até ele (fica no rodapé do Passo 1).
+  useEffect(() => {
+    if (ajudaAberta) caixaAjuda.current?.scrollIntoView({ block: "center" });
+  }, [ajudaAberta]);
   return (
     <div className="space-y-4">
       {/* Prompt 20: atalhos de exceção numa linha discreta (o caminho principal é o cartão da IA lá em cima). */}
@@ -559,7 +577,11 @@ export function AtalhosCadastro(p: { aplicarImportado: (a: AnuncioOrganizado) =>
       </p>
       {/* Atalho (t115): importar o texto do próprio anúncio leva direto à etapa 3, com tudo preenchido. */}
       {atalho === "importar" && <ImportarAnuncio onAplicar={p.aplicarImportado} abertoInicial />}
-      {atalho === "ajuda" && <AjudaPublicar abertoInicial />}
+      {atalho === "ajuda" && (
+        <div ref={caixaAjuda}>
+          <AjudaPublicar abertoInicial />
+        </div>
+      )}
     </div>
   );
 }
