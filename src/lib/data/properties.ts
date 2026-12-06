@@ -12,7 +12,7 @@ import { SAMPLE_PROPERTIES } from "@/lib/properties";
 import { primeiroPerfilPublico, type PerfilPublicoDono } from "@/lib/data/perfil-publico-dono";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ocupacaoDaBusca } from "@/lib/data/ocupacao";
-import { alertarFalhaDaOcupacao } from "@/lib/notifications/alertas-operacionais";
+import { alertarFalhaDaOcupacao, alertarFalhaDaVitrine } from "@/lib/notifications/alertas-operacionais";
 import { PRECO_JUSTO_COMPARADOR } from "@/lib/flags";
 import { comparacaoParaFicha, decidirSelo } from "@/lib/comparador-airbnb/comparacao";
 import type { Conferencia } from "@/lib/comparador-airbnb/antifraude";
@@ -20,7 +20,7 @@ import { avisosDoMotor, COLUNAS_IMOVEL_PRECO, totalVivaDoImovel, type ImovelPara
 import { capaDoDraftData, ehUrlDeImagem, soFotosExistentes } from "@/lib/fotos-anuncio";
 import { arquivosDoDono } from "@/lib/minimizacao/fotos-anuncio";
 import { signAvatarPath } from "@/lib/data/avatar-url";
-import { ehAnuncioDeTeste, semAnunciosDeContaTeste, semAnunciosDeTeste } from "@/lib/data/anuncio-teste";
+import { donoEhDeTeste, ehAnuncioDeTeste, semAnunciosDeContaTeste, semAnunciosDeTeste } from "@/lib/data/anuncio-teste";
 import { comCoordenadaAproximada } from "@/lib/data/coordenada-aproximada";
 import { ROTULOS_FILTRAVEIS, chavesFiltroDe } from "@/lib/busca/filtro-comodidades";
 import { normalizarRegrasPets } from "@/lib/anuncio/pets-regras";
@@ -364,20 +364,30 @@ async function enrichProperty(supabase: SupabaseLike, base: Property, ownerId: s
 
 /**
  * E131: ids das CONTAS DE TESTE entre os donos da lista (só os ids — nenhum outro dado do perfil sai daqui). A chave
- * pública não lê profiles; a leitura é no servidor, com a chave de serviço, como as outras deste arquivo. Falha = nenhum
- * id (a lista segue só com a regra do título, como antes).
+ * pública não lê profiles; a leitura é no servidor, com a chave de serviço, como as outras deste arquivo. Falha = null
+ * (regressão de 05/12/2026: a vitrine falha FECHADA — ver donoEhDeTeste — e a falha fica no log).
  */
-async function donosDeTeste(linhas: PropertyRow[]): Promise<Set<string>> {
+async function donosDeTeste(linhas: PropertyRow[]): Promise<Set<string> | null> {
   const donos = [...new Set(linhas.map((r) => r.owner_id).filter((id): id is string => !!id))];
   if (donos.length === 0) return new Set();
   try {
     const admin = createAdminClient();
-    if (!admin) return new Set();
+    if (!admin) {
+      console.error("[vitrine] contas de teste ilegíveis: sem a chave de serviço");
+      await alertarFalhaDaVitrine("sem a chave de serviço");
+      return null;
+    }
     const { data, error } = await admin.from("profiles").select("id").in("id", donos).eq("is_teste", true);
-    if (error || !data) return new Set();
+    if (error || !data) {
+      console.error("[vitrine] contas de teste ilegíveis:", error?.message ?? "sem dados");
+      await alertarFalhaDaVitrine(error?.message ?? "sem dados");
+      return null;
+    }
     return new Set((data as { id: string }[]).map((r) => r.id));
-  } catch {
-    return new Set();
+  } catch (e) {
+    console.error("[vitrine] contas de teste ilegíveis:", e instanceof Error ? e.message : e);
+    await alertarFalhaDaVitrine(e instanceof Error ? e.message : "exceção");
+    return null;
   }
 }
 
@@ -403,7 +413,7 @@ async function comAnunciosDeTesteMarcados(linhas: PropertyRow[]): Promise<Proper
   const contasTeste = await donosDeTeste(linhas);
   return linhas.map((r) => {
     const p = comCoordenadaAproximada(rowToProperty(r));
-    return ehAnuncioDeTeste(r.title) || (r.owner_id != null && contasTeste.has(r.owner_id)) ? { ...p, deTeste: true } : p;
+    return ehAnuncioDeTeste(r.title) || donoEhDeTeste(r.owner_id, contasTeste) ? { ...p, deTeste: true } : p;
   });
 }
 
