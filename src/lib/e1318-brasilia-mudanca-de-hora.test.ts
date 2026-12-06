@@ -10,6 +10,11 @@
     B2 instanteBRT(dia, "00:00") é a meia-noite de Brasília (03:00 UTC) do dia certo;
     B3 a aritmética de dias da disponibilidade (addDias/diasEntre) não perde nem repete o dia da mudança;
     B4 o mesmo caso com TZ=America/Sao_Paulo e UTC (controle) dá o mesmo resultado.
+  ORDEM-DUET-2078 (fugitivos da mordida do 4419):
+    D3  os mesmos B1–B4 também com o processo em +13 (Pacific/Tongatapu) e +14 (Pacific/Kiritimati);
+    D5/D6 a virada ANTIGA de Brasília (04/11/2018, 00:00 → 01:00): 01h30 desse dia é 03h30 UTC — prende o 2.º passo do
+        instanteBRT (só com o 1.º palpite saía 04h30);
+    D11 diaDisponivel e estadoDiaCalendario com o processo fora de UTC: as bordas da janela não andam com o fuso.
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -88,7 +93,10 @@ function mais30(d: string): string {
   return new Date(Date.UTC(a, m - 1, dd + 30)).toISOString().slice(0, 10);
 }
 
-for (const tz of ["America/New_York", "Europe/Lisbon", "America/Sao_Paulo", "UTC"]) {
+/** Fusos do processo: as duas mudanças de 2026, os extremos +13/+14 (D3) e os controles. */
+const FUSOS = ["America/New_York", "Europe/Lisbon", "Pacific/Tongatapu", "Pacific/Kiritimati", "America/Sao_Paulo", "UTC"];
+
+for (const tz of FUSOS) {
   test(`B1/B2/B3 com o relógio do processo em ${tz}, nas noites de mudança de hora`, () => {
     const r = rodar(tz);
     CASOS.forEach((c, i) => {
@@ -110,7 +118,7 @@ for (const tz of ["America/New_York", "Europe/Lisbon", "America/Sao_Paulo", "UTC
 
 test("B4 o resultado não depende do fuso do processo (New York e Lisboa = São Paulo = UTC)", () => {
   const ref = JSON.stringify(rodar("UTC"));
-  for (const tz of ["America/New_York", "Europe/Lisbon", "America/Sao_Paulo"]) assert.equal(JSON.stringify(rodar(tz)), ref, tz);
+  for (const tz of FUSOS.filter((z) => z !== "UTC")) assert.equal(JSON.stringify(rodar(tz)), ref, tz);
 });
 
 test("B5 o horário de verão antigo de Brasília (início em 04/11/2018, 00:00 → 01:00): nunca −3 h fixas (E1115)", () => {
@@ -123,5 +131,65 @@ test("B5 o horário de verão antigo de Brasília (início em 04/11/2018, 00:00 
       { env: { ...process.env, TZ: tz }, encoding: "utf8", timeout: 30_000 },
     ).trim();
     assert.equal(txt, "2018-11-05|2018-11-05T14:00:00.000Z", tz);
+  }
+});
+
+/** Corre `codigo` (módulo ES, imprime JSON) num processo-filho com o fuso `tz`. */
+function noFuso<T>(tz: string, codigo: string): T {
+  const txt = execFileSync(process.execPath, ["--no-warnings", "--input-type=module", "-e", codigo], {
+    env: { ...process.env, TZ: tz },
+    encoding: "utf8",
+    timeout: 30_000,
+  });
+  return JSON.parse(txt.trim()) as T;
+}
+
+test("D5/D6 a virada antiga de Brasília (04/11/2018, 00:00 → 01:00): 01h30 é 03h30 UTC, em qualquer fuso do processo", () => {
+  // Antes das 03:00 UTC de 04/11/2018 Brasília estava em UTC−3; dali em diante, em UTC−2 (BRST). 01:30 de 04/11 já é BRST:
+  // 01:30 + 2 h = 03:30 UTC. Só com o 1.º palpite (o deslocamento de 01:30 UTC, ainda −3) sairia 04:30 UTC.
+  for (const tz of FUSOS) {
+    const r = noFuso<[string, string, string, string]>(
+      tz,
+      `import * as B from "./src/lib/datas-brasilia.ts";
+       console.log(JSON.stringify([
+         B.instanteBRT("2018-11-04", "01:30").toISOString(),
+         B.instanteBRT("2018-11-04", "12:00").toISOString(),
+         B.hojeEmBrasilia(new Date("2018-11-04T02:59:00Z")),
+         B.hojeEmBrasilia(new Date("2018-11-04T03:30:00Z")),
+       ]));`,
+    );
+    assert.equal(r[0], "2018-11-04T03:30:00.000Z", `D5 instanteBRT(04/11/2018, 01:30) em ${tz}`);
+    assert.equal(r[1], "2018-11-04T14:00:00.000Z", `D6 instanteBRT(04/11/2018, 12:00) em ${tz}`);
+    assert.equal(r[2], "2018-11-03", `D6 02:59 UTC ainda é 23:59 de 03/11 em Brasília (${tz})`);
+    assert.equal(r[3], "2018-11-04", `D6 03:30 UTC já é 01:30 de 04/11 em Brasília (${tz})`);
+  }
+});
+
+test("D11 diaDisponivel e estadoDiaCalendario fora de UTC: as bordas da janela ficam no dia certo, em todos os fusos", () => {
+  // Janela [08/03, 01/11] de 2026: as duas bordas caem nos dias de mudança de New York; também a de Lisboa no meio.
+  const casos: [string, string, string | null, boolean][] = [
+    ["2026-03-08", "2026-03-08", "2026-11-01", true], // borda de início, incluída
+    ["2026-03-07", "2026-03-08", "2026-11-01", false], // véspera do início
+    ["2026-11-01", "2026-03-08", "2026-11-01", true], // borda do fim, incluída
+    ["2026-11-02", "2026-03-08", "2026-11-01", false], // dia seguinte ao fim
+    ["2026-03-29", "2026-03-29", "2026-03-29", true], // janela de um dia (mudança de Lisboa)
+    ["2026-03-30", "2026-03-29", "2026-03-29", false],
+    ["2026-03-28", "2026-03-29", null, false], // janela aberta: antes do início
+    ["2026-10-25", "2026-03-29", null, true], // janela aberta: depois
+  ];
+  for (const tz of FUSOS) {
+    const r = noFuso<[boolean, string][]>(
+      tz,
+      `import * as A from "./src/lib/availability.ts";
+       const casos = ${JSON.stringify(casos)};
+       console.log(JSON.stringify(casos.map(([d, de, ate]) => [
+         A.diaDisponivel(d, de, ate),
+         A.estadoDiaCalendario(d, { fromISO: de, untilISO: ate, hojeISO: "2026-01-01" }),
+       ])));`,
+    );
+    casos.forEach(([d, de, ate, esperado], i) => {
+      assert.equal(r[i][0], esperado, `D11 diaDisponivel(${d}, ${de}, ${ate}) em ${tz}`);
+      assert.equal(r[i][1], esperado ? "disponivel" : "indisponivel", `D11 estadoDiaCalendario(${d}) em ${tz}`);
+    });
   }
 });
