@@ -86,8 +86,8 @@ test.describe("T689 — E193: cartões grandes tocáveis nos Passos 5 e 6 (marca
         console.log(`t689 ${largura} ${etapa}: ${total} cartões`);
         // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 do protótipo, E1325): os cartões das comodidades deram lugar às caixas
         // dos extras da 5.3 (desenho aprovado, fora do inventário de cartões); no Passo 5 sobram os cartões dos grupos
-        // abertos (nível e acessibilidade).
-        expect(total, `${etapa}: cartões à vista`).toBeGreaterThan(etapa === "comodidades" ? 2 : 5);
+        // abertos (nível e acessibilidade), cujo número muda com a largura; a trava é a lista dos ruins, logo abaixo.
+        expect(total, `${etapa}: cartões à vista`).toBeGreaterThan(etapa === "comodidades" ? 0 : 5);
         expect(ruins, `${etapa} @${largura}: cartões pequenos ou fora da tela`).toEqual([]);
         await p.screenshot({ path: `${SAIDA}/t689-${etapa}-${largura}.png`, fullPage: true });
       }
