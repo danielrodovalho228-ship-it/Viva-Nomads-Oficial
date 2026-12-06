@@ -167,6 +167,10 @@ test("E258 (a)(c): o aviso do 'por perto' e a regra de gravar de cada bloco do P
   assert.match(re, /testid="ruido-como-salva"/);
   assert.match(re, /testid="extras-como-salva"/);
   assert.match(readFileSync("src/components/anuncio/estrutura-acessibilidade.tsx", "utf8"), /COMO_SALVA_ESTRUTURA = "Cada toque salva na hora\."/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a lista do desenho aprovado só tem o que falta — sem as linhas dos
+  // passos feitos, onde moravam as notas ("Disponível a partir de …", o aviso do CEP). O aviso do "por perto" segue no
+  // Passo 5 (acima); a nota da disponibilidade fica na prévia (resumoDisponibilidadePrevia, no Passo 9).
   const pagina = readFileSync("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx", "utf8");
-  assert.match(pagina, /contextoConferencia=\{\{ cepOk: !!cepValido\(cep\), disponivelDesde: availableFrom \? dataBR\(availableFrom\) : "" \}\}/);
+  assert.doesNotMatch(pagina, /contextoConferencia=/);
+  assert.match(pagina, /resumo=\{step === ETAPA\.disponibilidade \? resumoDisponibilidadePrevia\(availableFrom, minPeriod, hojeBR\(\)\) : null\}/);
 });

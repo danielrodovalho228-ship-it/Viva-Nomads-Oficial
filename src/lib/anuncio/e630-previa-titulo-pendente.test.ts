@@ -30,7 +30,9 @@ test("E630: a prévia lateral e o cartão da Revisão leem a MESMA regra e marca
 
 test("E630: o <p> do título segue com a mesma estrutura (guarda do E242: logo depois do 'tamanho real')", () => {
   assert.match(PREVIA, /<\/div>\n\s*\{p\.tamanhoReal\}\n\s*<p className="mt-4 font-title[^"]*" data-testid="previa-titulo">/);
-  assert.match(REVISAR, /<\/div>\n\s*\{p\.tamanhoReal\}\n\s*<p className="mt-4 font-title[^"]*" data-testid="revisao-titulo">/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): o cartão da Revisão (grupo fechado "Como fica o anúncio") não
+  // repete o "Ver no tamanho real" (fica só na prévia, E161); o <p> do título segue logo depois do bloco da foto.
+  assert.match(REVISAR, /<\/div>\n\s*<p className="mt-4 font-title[^"]*" data-testid="revisao-titulo">/);
 });
 
 test("E630: nenhum outro lugar do assistente chama a função antiga", () => {

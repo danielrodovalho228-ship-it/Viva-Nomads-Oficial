@@ -84,7 +84,8 @@ test("E602: a grade da página tem coluna minmax(0,1fr) também no celular (a fa
   const tela = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
   // E1328 (etapa C), mudança declarada: no celular a página é uma coluna só (sem grade); a coluna do formulário tem
   // min-w-0 e a barra do topo quebra em linhas, então nada alarga a página.
-  assert.match(tela, /"mx-auto max-w-\[68rem\] py-8", step !== ETAPA\.revisao && "lg:grid lg:grid-cols-\[minmax\(0,1fr\)_22rem\] lg:gap-12"/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a grade (só no computador) vale também na revisão.
+  assert.match(tela, /className="mx-auto max-w-\[68rem\] py-8 lg:grid lg:grid-cols-\[minmax\(0,1fr\)_22rem\] lg:gap-12"/);
   assert.match(tela, /<div className=\{cn\("min-w-0", step === ETAPA\.endereco/);
 });
 

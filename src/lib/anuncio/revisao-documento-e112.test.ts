@@ -16,16 +16,26 @@ test("E112: nenhum botão manda o documento para o passo Endereço", () => {
 });
 
 test("E112 → E251: o envio do documento mora no 'Antes de publicar' da Revisão, numa seção que abre no lugar", () => {
-  // O envio existe mesmo lá: a seção "Documento do imóvel" do acordeão desenha o DocumentoVinculo, e o Passo 3 não.
-  assert.match(ondeFica, /export function AntesDePublicar[\s\S]*documento: \([\s\S]*<DocumentoVinculo/);
-  assert.doesNotMatch(ondeFica.slice(ondeFica.indexOf("export function EtapaOndeFica"), ondeFica.indexOf("export function AntesDePublicar")), /<DocumentoVinculo/);
-  assert.match(pagina, /antesDePublicar=\{\s*<AntesDePublicar/);
+  // O envio existe mesmo lá, e o Passo 3 não o desenha.
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): sem o acordeão "Antes de publicar"; o DocumentoDoImovel (o
+  // DocumentoVinculo) vai à Revisão do desenho aprovado, sempre à vista, junto do bloco depois das declarações (W-1).
+  assert.match(ondeFica, /export function DocumentoDoImovel[\s\S]*<DocumentoVinculo/);
+  assert.doesNotMatch(ondeFica.slice(ondeFica.indexOf("export function EtapaOndeFica"), ondeFica.indexOf("export function AtalhosCadastro")), /<DocumentoVinculo/);
+  assert.match(pagina, /documentoImovel=\{\s*<DocumentoDoImovel/);
+  assert.match(revisar, /data-testid="revisao-junto">\s*\{p\.documentoImovel\}/);
   // O aviso solto do documento no topo da Revisão saiu: o estado do documento é a linha da própria seção (sem duplicar).
   assert.doesNotMatch(revisar, /data-testid="revisar-documento"/);
 });
 
 test("E112 → E251: 'Resolver' do documento, de quem opera e das declarações abre a seção certa e desce até ela", () => {
-  assert.match(pagina, /const secao = secaoDoItem\(item\.key\);\s*if \(secao\) abrirSecaoPasso10\(secao\);/);
-  assert.match(pagina, /new CustomEvent\(EVENTO_ABRIR_SECAO, \{ detail: secao \}\)/);
-  assert.match(ondeFica, /window\.addEventListener\(EVENTO_ABRIR_SECAO, abrir\)/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): os blocos ficam sempre à vista (nada a abrir); o "Resolver" e o
+  // motivo descem até o bloco certo pelo testid dele.
+  assert.match(pagina, /const secao = secaoDoItem\(item\.key\);\s*if \(secao\) irAoBlocoPasso10\(secao\);/);
+  assert.match(pagina, /document\.querySelector\(`\[data-testid="\$\{BLOCO_PASSO10\[secao\]\}"\]`\)\?\.scrollIntoView/);
+  const blocos = pagina.match(/const BLOCO_PASSO10[^=]*= \{([^}]*)\}/)![1];
+  for (const [secao, testid] of [["operacao", "v2-revisao-operacao"], ["documento", "revisao-documento"], ["declaracoes", "v2-revisao-declaracoes"]]) {
+    assert.match(blocos, new RegExp(`${secao}: "${testid}"`));
+    assert.match(revisar + ondeFica + ler("components/cadastro-v2/etapa-revisao.tsx"), new RegExp(`data-testid="${testid}"`), testid);
+  }
+  assert.doesNotMatch(pagina + ondeFica, /EVENTO_ABRIR_SECAO/);
 });

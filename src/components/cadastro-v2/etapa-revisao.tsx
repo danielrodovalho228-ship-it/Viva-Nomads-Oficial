@@ -33,6 +33,8 @@ export function RevisaoVista(p: {
   grupos: readonly GrupoDaRevisao[];
   /** Quantos itens faltam (o título da lista). */
   total: number;
+  /** E557: nada na lista mas a publicação travada (no real, o aceite ou as declarações): o título diz o que falta. */
+  travado?: string | null;
   identidade: { titulo: string; texto: string };
   operacoes: readonly { valor: string; rotulo: string }[];
   /** null = por responder (W-3). */
@@ -41,10 +43,14 @@ export function RevisaoVista(p: {
   /** O que a operação escolhida pede (o documento da sublocação ou da gestão). */
   juntoOperacao?: ReactNode;
   declaracoes: readonly DeclaracaoDaRevisao[];
+  /** O que as declarações pedem a mais (no real, a convenção do condomínio, com três respostas). */
+  juntoDeclaracoes?: ReactNode;
   /** O que trava a publicação, depois das declarações. */
   junto?: ReactNode;
   /** No telemóvel, o motivo do "Publicar anúncio" travado, logo acima do rodapé; null quando nada falta. */
   motivo?: string | null;
+  /** No real, tocar no motivo leva ao que falta (E260): o mesmo desenho, num botão. */
+  aoMotivo?: () => void;
 }) {
   return (
     <div className="grid gap-8">
@@ -55,7 +61,7 @@ export function RevisaoVista(p: {
       )}
       <section aria-labelledby="falta-titulo" data-testid="v2-revisao-falta">
         <h2 id="falta-titulo" className="text-lg font-semibold text-ink">
-          {p.total > 0 ? REVISAO.falta(p.total) : REVISAO.pronto}
+          {p.total > 0 ? REVISAO.falta(p.total) : (p.travado ?? REVISAO.pronto)}
         </h2>
         {p.grupos.length > 0 && (
           <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-white">
@@ -83,7 +89,7 @@ export function RevisaoVista(p: {
         </h2>
         <p className="mt-1 text-sm text-muted">{p.identidade.texto}</p>
       </section>
-      <fieldset>
+      <fieldset data-testid="v2-revisao-operacao">
         <legend className="text-lg font-semibold text-ink">{REVISAO.operacao}</legend>
         <div className="mt-3 grid gap-2">
           {p.operacoes.map((o) => (
@@ -94,7 +100,7 @@ export function RevisaoVista(p: {
         </div>
         {p.juntoOperacao}
       </fieldset>
-      <fieldset>
+      <fieldset data-testid="v2-revisao-declaracoes">
         <legend className="text-lg font-semibold text-ink">{REVISAO.declaracoes}</legend>
         <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-white">
           {p.declaracoes.map((d) => (
@@ -106,14 +112,20 @@ export function RevisaoVista(p: {
             </li>
           ))}
         </ul>
+        {p.juntoDeclaracoes}
       </fieldset>
       {p.junto}
       {/* No telemóvel o rodapé não tem lugar para o motivo ao lado do "Publicar anúncio": fica aqui, logo acima dele. */}
-      {p.motivo && (
-        <p className="text-sm text-muted sm:hidden" data-testid="v2-publicar-motivo">
-          {p.motivo}
-        </p>
-      )}
+      {p.motivo &&
+        (p.aoMotivo ? (
+          <button type="button" onClick={p.aoMotivo} className="alvo-toque block text-left text-sm text-muted sm:hidden" data-testid="v2-publicar-motivo">
+            {p.motivo}
+          </button>
+        ) : (
+          <p className="text-sm text-muted sm:hidden" data-testid="v2-publicar-motivo">
+            {p.motivo}
+          </p>
+        ))}
     </div>
   );
 }

@@ -30,20 +30,21 @@ test("E161: a moldura do assistente tem a mesma largura máxima e as mesmas marg
 test("E161: a grade da página do imóvel segue; o assistente usa a régua das capturas aprovadas (E1328)", () => {
   const grade = /lg:grid-cols-\[minmax\(0,1fr\)_22rem\] xl:grid-cols-\[minmax\(0,1fr\)_26rem\] xl:gap-12/;
   assert.match(IMOVEL, grade);
-  assert.match(NOVO, /"mx-auto max-w-\[68rem\] py-8", step !== ETAPA\.revisao && "lg:grid lg:grid-cols-\[minmax\(0,1fr\)_22rem\] lg:gap-12"/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a grade com a prévia lateral vale também na revisão (a captura
+  // aprovada a 1440 mostra a prévia ao lado da Revisão).
+  assert.match(NOVO, /className="mx-auto max-w-\[68rem\] py-8 lg:grid lg:grid-cols-\[minmax\(0,1fr\)_22rem\] lg:gap-12"/);
 });
 
 test("E161: 'Ver no tamanho real' usa a galeria e o cartão de preço da página do imóvel, na mesma régua", () => {
   assert.match(REAL, /<PropertyGallery photos=\{imovel\.photos\}/);
   assert.match(REAL, /<PriceCard\b/);
   assert.match(REAL, /className="mx-auto w-full max-w-\[1536px\] px-4 py-8 sm:px-8" data-testid="previa-real-largura"/);
-  // E242: no cartão da prévia, embaixo da foto (computador; na Revisão, no cartão do anúncio) e no fim do passo (celular).
+  // E242: no cartão da prévia, embaixo da foto.
   assert.match(NOVO, /tamanhoReal=\{<BotaoTamanhoReal imovel=\{previewProperty\} className="mt-2" \/>\}/);
-  assert.match(NOVO, /tamanhoReal=\{<BotaoTamanhoReal imovel=\{previewProperty\} className="mt-2 hidden lg:inline-flex" \/>\}/);
-  // E1328 (etapa C), mudança declarada: no celular, nos passos 1 a 9, o botão vai dentro da folha do "Ver prévia" (na
-  // prévia); na revisão, no fim do passo.
-  assert.match(NOVO, /<div className="mt-6 lg:hidden" data-testid="previa-tamanho-real-passo">/);
-  assert.match(NOVO, /<VerPrevia>\{previa\}<\/VerPrevia>/);
+  // E1328 (etapa C), mudança declarada: no celular o botão vai dentro da folha do "Ver prévia" (na prévia).
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): também na revisão — a prévia lateral volta (computador) e o "Ver
+  // prévia" fica em todos os passos (celular); sai o botão do fim do passo e o do cartão da Revisão.
+  assert.match(NOVO, /<div className="mt-6 lg:hidden" data-testid="previa-ver-passo">\s*<VerPrevia>\{previa\}<\/VerPrevia>/);
 });
 
 test("E161: o rodapé do fluxo alinha com a régua de 1536 px (96rem), não com a moldura antiga (72rem)", () => {
@@ -59,7 +60,10 @@ test("E161: a faixa da direita do flutuante (CONTA-A C4) não vale no assistente
 });
 
 test("E161: o botão do tamanho real aparece uma vez no passo (sem bloco duplicado)", () => {
-  assert.equal((NOVO.match(/data-testid="previa-tamanho-real-passo"/g) ?? []).length, 1);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): o único lugar é a prévia (a lateral ou a folha do "Ver prévia").
+  assert.equal((NOVO.match(/<BotaoTamanhoReal\b/g) ?? []).length, 1);
+  assert.doesNotMatch(NOVO, /previa-tamanho-real-passo/);
+  assert.doesNotMatch(ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"), /tamanhoReal|BotaoTamanhoReal/);
 });
 
 test("E161: o tamanho real abre no document.body (portal), por cima do topo e do rodapé do assistente", () => {

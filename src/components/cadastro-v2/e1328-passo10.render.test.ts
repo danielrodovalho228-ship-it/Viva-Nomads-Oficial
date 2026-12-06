@@ -57,6 +57,14 @@ test("nada a resolver: o título diz que está pronto e não há lista nem motiv
   assert.doesNotMatch(html, /v2-publicar-motivo/);
 });
 
+test("E557: nada na lista mas a publicação travada (o aceite, as declarações): o título diz o que falta, nunca 'pronto'", () => {
+  const html = renderToStaticMarkup(h(RevisaoVista, { ...base, grupos: [], total: 0, travado: "Falta: aceite do texto gerado" }));
+  assert.match(html, /<h2 id="falta-titulo" class="text-lg font-semibold text-ink">Falta: aceite do texto gerado<\/h2>/);
+  assert.doesNotMatch(html, /Tudo pronto para publicar/);
+  // Com itens na lista, a conta manda (o que fica fora dela vai no motivo).
+  assert.match(renderToStaticMarkup(h(RevisaoVista, { ...base, travado: "x" })), />Faltam 3 itens para publicar<\/h2>/);
+});
+
 test("W-3: 'Quem opera o imóvel?' sem nada escolhido de início; escolhido, só ele marcado", () => {
   const vazio = renderToStaticMarkup(h(RevisaoVista, base));
   assert.match(vazio, /<legend class="text-lg font-semibold text-ink">Quem opera o imóvel\?<\/legend>/);
@@ -100,4 +108,20 @@ test("os cliques: cada operação e cada declaração chamam o seu handler", () 
   for (const l of achar(arvore, (e) => typeof e.props?.aoEscolher === "function" && e.props?.nome === "operacao")) (l.props.aoEscolher as () => void)();
   for (const c of achar(arvore, (e) => e.type === "input" && e.props?.type === "checkbox")) (c.props.onChange as (ev: unknown) => void)({ target: { checked: true } });
   assert.deepEqual(chamadas, ["op:proprio", "op:sublocado", "op:administrado", "iptu:true", "consumo:true"]);
+});
+
+test("o que as declarações pedem a mais (a convenção do real) fica dentro do grupo, depois das caixas", () => {
+  const html = renderToStaticMarkup(h(RevisaoVista, { ...base, juntoDeclaracoes: h("fieldset", { "data-testid": "convencao" }, "c") }));
+  assert.match(html, /data-testid="v2-declaracao-consumo"[\s\S]*<\/ul><fieldset data-testid="convencao">c<\/fieldset><\/fieldset>/);
+});
+
+test("o motivo com `aoMotivo` é um botão com o mesmo desenho e alvo de 44 px (leva ao que falta, E260); sem ele, texto", () => {
+  const texto = renderToStaticMarkup(h(RevisaoVista, { ...base, motivo: "m" }));
+  assert.match(texto, /<p class="text-sm text-muted sm:hidden" data-testid="v2-publicar-motivo">m<\/p>/);
+  let tocou = 0;
+  const arvore = RevisaoVista({ ...base, motivo: "m", aoMotivo: () => tocou++ });
+  const html = renderToStaticMarkup(arvore);
+  assert.match(html, /<button type="button" class="alvo-toque block text-left text-sm text-muted sm:hidden" data-testid="v2-publicar-motivo">m<\/button>/);
+  (achar(arvore, (e) => e.props?.["data-testid"] === "v2-publicar-motivo")[0].props.onClick as () => void)();
+  assert.equal(tocou, 1);
 });

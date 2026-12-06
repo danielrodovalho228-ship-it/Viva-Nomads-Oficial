@@ -185,14 +185,18 @@ export function EtapaDisponibilidade({ erro }: Props) {
   );
 }
 
-/** Passo 10 — Revisão: o que falta agrupado por passo com "Resolver", a identidade (W-4), quem opera, as declarações. */
+/**
+ * Passo 10 — Revisão: o que falta agrupado por passo com "Resolver", a identidade (W-4), quem opera, as declarações.
+ * W-1: os opcionais do passo real em grupos fechados, com a mesma peça (os dados da chácara só no tipo chácara); o
+ * conteúdo deles vem do rascunho.
+ */
 export function EtapaRevisao({ estado, erro, pendencias }: Props & { pendencias: Record<number, string[]> }) {
   const { r } = useRascunhoVivo();
   const [operacao, setOperacao] = useState<string | null>(r.operacao);
   const [declaracoes, setDeclaracoes] = useState<readonly string[]>(r.declaracoes);
   const total = totalDePendencias(pendencias);
   // E1328 (etapa D, Passo 10): a mesma vista do assistente real; aqui, com as pendências e os rótulos do ensaio.
-  return (
+  const vista = (
     <RevisaoVista
       erro={erro}
       grupos={ETAPAS.filter((e) => (pendencias[e.n] ?? []).length > 0).map((e) => ({
@@ -219,5 +223,13 @@ export function EtapaRevisao({ estado, erro, pendencias }: Props & { pendencias:
       }))}
       motivo={total > 0 ? REVISAO.publicarMotivo(total) : null}
     />
+  );
+  const noRascunho = <p className="pb-4 text-sm text-muted">{COMODIDADES.grupoNoRascunho}</p>;
+  const opcionais = (["anuncio", "identidade", "melhorar", ...(r.tipo === "chacara" ? (["chacara"] as const) : []), "foto"] as const).map((id) => ({ id, titulo: REVISAO.grupos[id], conteudo: noRascunho }));
+  return (
+    <>
+      {vista}
+      <GruposFechados grupos={opcionais} />
+    </>
   );
 }

@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { contaDaConferencia } from "./passo10-colunas.ts";
 import { conferenciaAssistente, faltamNaConferencia } from "./assistente-dez-etapas.ts";
 import { prontidaoAnuncio, type FatosAnuncio } from "./prontidao.ts";
+import { pendenciasParaPublicar } from "./pendencias-para-publicar.ts";
 
 const fatos: FatosAnuncio = {
   enderecoOk: true, detalhesOk: true, periodoOk: true, fotos: 3, titulo: "Apto", preco: 3000, garantiaOk: true,
@@ -35,7 +36,14 @@ test("E619: só uma das partes, e nada faltando", () => {
 });
 
 test("E619: a Revisão mostra a conta logo abaixo do título da lista", () => {
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a lista do desenho aprovado mostra CADA item que falta, por passo
+  // (o Passo 10 incluído: quem opera, o documento, as declarações), e o título conta esses mesmos itens — o N fecha à
+  // primeira leitura sem a linha da conta. O aceite fora da lista vai no motivo do botão travado (e no título, E557).
   const tela = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx", import.meta.url), "utf8");
-  assert.match(tela, /data-testid="conferencia-conta"/);
-  assert.match(tela, /contaDaConferencia\(/);
+  assert.match(tela, /itens: e\.faltam/);
+  const pagina = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
+  assert.match(pagina, /pendencias=\{pendencias\.etapas\}\s*total=\{pendencias\.total\}/);
+  const p = pendenciasParaPublicar(prontidaoAnuncio(fatos));
+  assert.equal(p.total, p.etapas.reduce((n, e) => n + e.faltam.length, 0), "o título conta as linhas da lista");
+  assert.equal(p.total, faltamNaConferencia(conferenciaAssistente(prontidaoAnuncio(fatos))), "o mesmo N do motivo");
 });

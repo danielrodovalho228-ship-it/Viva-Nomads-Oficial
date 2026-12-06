@@ -10,6 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { prontidaoAnuncio, type FatosAnuncio } from "./prontidao.ts";
+import { pendenciasParaPublicar } from "./pendencias-para-publicar.ts";
 import { conferenciaAssistente, faltamNaConferencia } from "./assistente-dez-etapas.ts";
 import { motivoPublicarTravado } from "./passo10-colunas.ts";
 
@@ -43,6 +44,14 @@ test("o número é a soma dos itens que a lista mostra (\"Falta: …\" de cada p
 });
 
 test("tela: o data-faltam da lista conta os itens dela pela mesma função do motivo (as seções do Passo 10 ficam fora)", () => {
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a lista do desenho aprovado (RevisaoVista) mostra os itens de
+  // pendenciasParaPublicar por passo — o Passo 10 incluído — e o título conta-os (pendencias.total); o motivo conta os
+  // mesmos (faltamNaConferencia = os obrigatórios por dar = pendencias.total). Sem o atributo data-faltam.
   const s = ler("app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx");
-  assert.match(s, /data-faltam=\{faltamNaConferencia\(\{ itens: conf\.itens, pendentesNaRevisao: \[\] \}\)\}/);
+  assert.match(s, /itens: e\.faltam/);
+  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx"), /total=\{pendencias\.total\}/);
+  const p = prontidaoAnuncio({ ...RASCUNHO, documento: "none" });
+  const pend = pendenciasParaPublicar(p);
+  assert.equal(pend.total, pend.etapas.reduce((n, e) => n + e.faltam.length, 0));
+  assert.equal(pend.total, faltamNaConferencia(conferenciaAssistente(p)));
 });

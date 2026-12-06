@@ -52,10 +52,15 @@ test("E1106: fora do selo, o estado novo segue o caminho do em_breve — nada qu
   assert.equal(comoEmBreve("em_breve"), true);
   assert.equal(comoEmBreve("confirmada"), false);
   assert.equal(estadoIdentidadeParaTrava({ identidade: { estado: "conferida_equipe" }, temCpf: false }), "em_breve");
-  for (const f of ["src/components/account/conta-blocos.tsx", "src/components/anuncio/etapa-identidade.tsx", "src/app/(dashboard)/dashboard/imoveis/novo/etapa-onde-fica.tsx", "src/app/(dashboard)/dashboard/verificacao/page.tsx", "src/lib/anuncio/travas-publicacao.ts"]) {
+  for (const f of ["src/components/account/conta-blocos.tsx", "src/components/anuncio/etapa-identidade.tsx", "src/app/(dashboard)/dashboard/verificacao/page.tsx", "src/lib/anuncio/travas-publicacao.ts"]) {
     const s = readFileSync(f, "utf8");
     assert.doesNotMatch(s, /\.estado === "em_breve"/, `${f}: o em_breve da fonte passa por comoEmBreve (que inclui a conferência da equipa)`);
     assert.match(s, /comoEmBreve\(/, f);
+  }
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): o Passo 10 já não deriva o estado da identidade (o acordeão saiu); a
+  // Revisão do desenho aprovado lê a situação pronta (useEstadoIdentidade → situacao), sem comparar estados.
+  for (const f of ["src/app/(dashboard)/dashboard/imoveis/novo/etapa-onde-fica.tsx", "src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"]) {
+    assert.doesNotMatch(readFileSync(f, "utf8"), /\.estado ===|\.estado !==/, f);
   }
 });
 

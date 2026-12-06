@@ -37,6 +37,11 @@ test("confirmada: a revisão usa o texto do estado; os demais estados seguem com
 });
 
 test("a etapa passa o texto da fonte única à revisão", () => {
-  const t = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/etapa-onde-fica.tsx", import.meta.url), "utf8");
-  assert.match(t, /identidadeTexto: identidade\?\.identidade\.texto \?\? null,/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a Revisão do desenho aprovado diz a situação pela fonte única do
+  // Passo 1 (useEstadoIdentidade → situacao: o mesmo título de IdentidadeOpcional) e a frase única (IDENTIDADE_OPCIONAL);
+  // enquanto a situação não chega, só "Identidade" — nunca um estado inventado.
+  const t = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx", import.meta.url), "utf8");
+  assert.match(t, /const \{ situacao, recarregar \} = useEstadoIdentidade\(\);/);
+  assert.match(t, /titulo: chaveIdentidade \? ESTADO_IDENTIDADE\[chaveIdentidade\] : "Identidade",\s*texto: IDENTIDADE_OPCIONAL,/);
+  assert.doesNotMatch(t, /ainda não disponível/);
 });

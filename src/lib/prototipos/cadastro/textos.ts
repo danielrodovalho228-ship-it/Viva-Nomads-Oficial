@@ -173,6 +173,14 @@ export const REVISAO = {
   declaracoes: "Declarações",
   publicar: "Publicar anúncio",
   publicarMotivo: (n: number) => (n === 1 ? "Resolva o item acima para publicar." : `Resolva os ${n} itens acima para publicar.`),
+  /** E1328 (etapa D, Passo 10): os opcionais em grupos fechados, depois do bloco (W-1). PROPOSTA DE TEXTO. */
+  grupos: {
+    anuncio: "Como fica o anúncio",
+    identidade: "Verificar a identidade",
+    melhorar: "Para melhorar",
+    chacara: "Dados da chácara",
+    foto: "Foto de perfil",
+  },
 } as const;
 
 /** Erro de gravação (Passo 5, partes 2 e 3, no estado "com erro"). */

@@ -73,8 +73,11 @@ test("sem botão 'Salvar' no cadastro novo: o rascunho salva sozinho ('Guardado 
   assert.match(pagina, /setSalvoEmMs\(Date\.now\(\)\)/);
   assert.match(pagina, /setSalvoEmMs\(Date\.parse\(d\.salvoEm as string\)\)/, "E614: retomado, conta da última gravação");
   assert.doesNotMatch(revisar, /Salvar como rascunho|function BotaoPublicar/);
-  // E251: no computador o "Publicar anúncio" mora na coluna da prévia e o rodapé fica sem primário; no celular, no rodapé.
-  assert.match(revisar, /\{p\.telaLarga && \([\s\S]*?data-testid="publicar-anuncio"/);
-  assert.match(pagina, /\) : telaLarga \? \(\s*\/\/[^\n]*\n\s*null/);
-  assert.match(revisar, /\{p\.editingId \? \(\s*<Button variant="outline" onClick=\{\(\) => p\.publish\(true\)\}/);
+  // E251: um Publicar só por tela.
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): como no protótipo aprovado, o "Publicar anúncio" mora no rodapé em
+  // todas as larguras (a coluna da prévia volta a ser só a prévia); a Revisão não tem outro.
+  assert.equal((pagina.match(/data-testid="publicar-anuncio"/g) ?? []).length, 1);
+  assert.doesNotMatch(revisar, /publicar-anuncio|telaLarga/);
+  assert.doesNotMatch(pagina, /telaLarga/);
+  assert.match(revisar, /\{p\.editingId && \(\s*<Button variant="outline" onClick=\{\(\) => p\.publish\(true\)\}/);
 });
