@@ -26,6 +26,7 @@ function SearchMap(props: React.ComponentProps<typeof SearchMapDinamico>) {
   return vista ? <SearchMapDinamico {...props} /> : <MapaCarregandoModulo />;
 }
 
+if (typeof window !== "undefined") void import("../../../components/search-map");
 function MapaCarregandoModulo() {
   return (
     <div className="grid h-full w-full place-items-center bg-surface-2" data-testid="mapa-carregando-modulo" role="status" aria-live="polite">
