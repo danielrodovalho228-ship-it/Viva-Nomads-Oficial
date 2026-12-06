@@ -19,6 +19,7 @@
 */
 import { createClient } from "@supabase/supabase-js";
 import { garantirImovelPublicado } from "./seed-imovel-publicado.mjs";
+import { garantirTotpDaAdminDeTeste, entregarSegredoASuite } from "./seed-admin-totp.mjs";
 
 const PROD_HOST = "vivanomads.com.br";
 
@@ -158,6 +159,23 @@ async function main() {
 
   await garantirImovel(admin, idPorPapel.PROPRIETARIO, url.replace(/\/+$/, ""));
   console.log(`✓ Imóvel publicado ${SEED_PROPERTY_ID} (R$ 3.200/mês) do proprietário-teste`);
+
+  // ORDEM-DUET-2010: 2º fator da admin de teste (só esta conta, só no CI da prévia, onde há GITHUB_ENV). O segredo é o
+  // do fator acabado de verificar e vai para a suíte no mesmo job — nenhum segredo novo gravado.
+  if (idPorPapel.ADMIN && process.env.GITHUB_ENV) {
+    const contaAdmin = contas.find((c) => c.key === "ADMIN");
+    const segredo = await garantirTotpDaAdminDeTeste({
+      admin,
+      criarCliente: () => createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY, { auth: { persistSession: false, autoRefreshToken: false } }),
+      userId: idPorPapel.ADMIN,
+      email: contaAdmin.email,
+      senha: contaAdmin.senha,
+      url,
+      prodHost: PROD_HOST,
+    });
+    entregarSegredoASuite(segredo, process.env.GITHUB_ENV);
+    console.log("✓ ADMIN: 2º fator (TOTP) verificado; segredo entregue à suíte (mascarado)");
+  }
 
   console.log("\n✅ Seed concluído (idempotente).");
 }
