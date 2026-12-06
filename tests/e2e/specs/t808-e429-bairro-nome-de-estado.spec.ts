@@ -22,7 +22,7 @@ async function simularCep(page: Page, cep: string, rua: string, bairro: string) 
 
 async function preencherEAvancar(page: Page, cep: string, numero: string) {
   await page.getByTestId("cadastro-cep").fill(cep.replace("-", ""));
-  // MUDANÇA DECLARADA (E1328, etapa D — Passo 3 do protótipo aprovado): fora do foco, a cidade mostra a UF, "Uberlândia (MG)".
+  // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
   await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia (MG)", { timeout: 15_000 });
   await page.getByTestId("cadastro-numero").fill(numero);
 }
