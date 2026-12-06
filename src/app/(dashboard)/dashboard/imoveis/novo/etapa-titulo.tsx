@@ -3,15 +3,14 @@
 import { MarcaSugerido } from "@/components/anuncio/marca-sugerido";
 import { AvisosConsistenciaTitulo } from "@/components/anuncio/avisos-titulo";
 import { TituloVista } from "@/components/cadastro-v2/etapa-titulo";
-import { TITULO } from "@/lib/prototipos/cadastro/textos";
 import { TEXTO_PREPARANDO_SUGESTAO } from "@/lib/anuncio/texto-sugerido";
 
 /**
  * E1328 (Cadastro v2, etapa D) — Passo 7 do assistente real com o desenho aprovado (TituloVista, a mesma peça do
  * protótipo). O título (até 60, o do desenho) e a descrição (até 600) com o contador; a descrição curta diz a frase
- * aprovada. A "Sugestão" do desenho é a de TÍTULO: aparece com o título vazio e "Editar e usar" põe-na no campo (E613:
- * nunca por cima do texto do dono). A sugestão de descrição, o "a caminho" e o aviso do limite moram num grupo fechado
- * depois do conteúdo (W-1, `GrupoSugestaoDescricao`). Junto dos campos, só quando há o que dizer: a marca de sugerido
+ * aprovada. A "Sugestão" do desenho é a de TÍTULO: aparece pronta e diferente do título, e "Editar e usar" põe-na no campo (E613:
+ * só no clique do dono). A sugestão de descrição, o "a caminho" e o aviso do limite moram num grupo fechado
+ * depois do conteúdo (W-1, `SugestaoDescricao`). Junto dos campos, só quando há o que dizer: a marca de sugerido
  * pelas fotos e os avisos de consistência do título.
  */
 export type EtapaTituloProps = {
@@ -21,8 +20,10 @@ export type EtapaTituloProps = {
   setDescription: (v: string) => void;
   sugeridoTitulo: boolean;
   sugeridoDescricao: boolean;
-  /** O título sugerido (null = nenhum, ou ainda a caminho). */
+  /** O título sugerido (null = nenhum, ainda a caminho, ou já igual ao do campo). */
   sugestaoTitulo: string | null;
+  /** "Editar e usar": põe o título sugerido no campo (o clique do dono, E613). */
+  aoUsarSugestao: () => void;
   erros: { titulo?: string; descricao?: string };
   bairro: string;
   tipo: string;
@@ -36,8 +37,6 @@ const Sugerido = () => (
 );
 
 export function EtapaTitulo(p: EtapaTituloProps) {
-  // O título sugerido só se oferece com o campo vazio (E613): o que o dono escreveu nunca é substituído.
-  const sugestao = p.sugestaoTitulo && !p.title.trim() ? p.sugestaoTitulo.slice(0, TITULO.maxTitulo) : null;
   return (
     <TituloVista
       titulo={p.title}
@@ -46,8 +45,9 @@ export function EtapaTitulo(p: EtapaTituloProps) {
       aoDescricao={p.setDescription}
       erro={p.erros.descricao}
       erroTitulo={p.erros.titulo}
-      sugestao={sugestao}
-      aoUsar={() => sugestao && p.setTitle(sugestao)}
+      // O desenho mostra a sugestão inteira (pode passar de 60); o "Editar e usar" é que a corta no limite do campo.
+      sugestao={p.sugestaoTitulo}
+      aoUsar={p.aoUsarSugestao}
       testidTitulo="cadastro-titulo"
       testidDescricao="cadastro-descricao"
       juntoTitulo={

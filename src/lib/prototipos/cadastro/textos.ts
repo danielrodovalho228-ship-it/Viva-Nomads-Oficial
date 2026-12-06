@@ -154,6 +154,11 @@ export const TITULO = {
   maxDescricao: 600,
 } as const;
 
+/** Passo 7 no assistente real: o grupo fechado depois do conteúdo (W-1) — a sugestão de descrição, que o desenho não tem. */
+export const TITULO_GRUPOS = {
+  sugestaoDescricao: "Sugestão para a descrição",
+} as const;
+
 /** Passo 8 (W-3, do coordenador: a sugestão ao lado, "Usar a sugestão" e a caução como informação). */
 export const PRECO = {
   campo: "Valor mensal (R$)",
