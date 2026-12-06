@@ -612,6 +612,124 @@ test("E4f4: as gravações na tabela dos imóveis, por ficheiro, são exatamente
   assert.equal(hoje.reduce((t, l) => t + Number(l.split(": ")[1]), 0), 39);
 });
 
+// E4f5 (mordida da pilha, ORDEM-DUET-2072/2076): a lista do E4f4 só vê `.from("properties")` com o método logo a seguir,
+// e sete fugitivos passavam por fora dela — a tabela numa constante ou aos pedaços, a constante fixada como literal, o
+// pedido montado e guardado numa variável antes de gravar, o acesso por colchetes, e o nome da coluna aos pedaços dentro
+// de uma gravação que já existe. Cura: QUATRO LISTAS FECHADAS, no mesmo código (src/, sem os testes, sem comentários):
+//   (i)   o nome da tabela fora da chamada que a abre — todo o texto "properties" que não é o argumento de um .from(;
+//   (ii)  a tabela calculada — todo o .from(expressão) (sem ser Array/Buffer.from) que grava ou guarda o pedido;
+//   (iii) a tabela aberta sem método logo a seguir — `.from("properties")` guardado, ou seguido de colchetes;
+//   (iv)  nos ficheiros que gravam nos imóveis: chaves calculadas, montagem de objectos, leitura de texto como objecto e
+//         execução de código montado.
+// Limite nomeado (ORDEM-DUET-2076): um conteúdo de gravação montado noutro ficheiro e passado por variável escapa a
+// qualquer trava que só lê o código; a prova definitiva é a trava executada na base, da Pista 3.
+const fonteDaApp = (): [string, string][] =>
+  (readdirSync(RAIZ + "src", { recursive: true }) as string[])
+    .sort()
+    .filter((r) => /\.(ts|tsx)$/.test(r) && !/\.test\.tsx?$/.test(r))
+    .map((r) => [`src/${r}`, fonteSemComentarios(readFileSync(`${RAIZ}src/${r}`, "utf8"))]);
+const fechaParentese = (s: string, i: number) => {
+  let n = 0;
+  for (let j = i; j < s.length; j++) {
+    if (s[j] === "(") n++;
+    else if (s[j] === ")" && --n === 0) return j;
+  }
+  return -1;
+};
+/** Os métodos encadeados logo depois da posição j (".x(…).y(…)"), lidos com os parênteses casados. */
+const cadeiaDeMetodos = (s: string, j: number): string[] => {
+  const out: string[] = [];
+  for (;;) {
+    const r = /^\s*\.(\w+)\s*(?:<[^>]*>)?\s*\(/.exec(s.slice(j));
+    if (!r) return out;
+    out.push(r[1]);
+    const k = fechaParentese(s, j + r[0].length - 1);
+    if (k < 0) return out;
+    j = k + 1;
+  }
+};
+const GRAVA = /^(insert|update|upsert|delete)$/;
+const DE_PROPERTIES = /\.from\(\s*["'`]properties["'`]\s*\)/g;
+const FROM_DA_BASE = /(?<!\b(?:Array|Buffer|Uint8Array|Uint16Array|Uint32Array|Int8Array|Int16Array|Int32Array|Float32Array|Float64Array|Object))\.from\(/g;
+
+/** (i) O texto "properties" fora de um .from(, por ficheiro, como "ficheiro: N". */
+function nomeDaTabelaForaDoFrom(): string[] {
+  const out: string[] = [];
+  for (const [f, s] of fonteDaApp()) {
+    const n = [...s.matchAll(/["'`]properties["'`]/g)].filter((m) => !/\.from\(\s*$/.test(s.slice(0, m.index))).length;
+    if (n) out.push(`${f}: ${n}`);
+  }
+  return out;
+}
+/** (ii) Cada .from(expressão) da base que grava ou guarda o pedido, como "ficheiro: expressão grava|guarda". */
+function tabelasCalculadas(): string[] {
+  const out: string[] = [];
+  for (const [f, s] of fonteDaApp())
+    for (const m of s.matchAll(FROM_DA_BASE)) {
+      const a = m.index! + m[0].length - 1;
+      const k = fechaParentese(s, a);
+      const arg = s.slice(a + 1, k).trim();
+      if (/^["'`][\w-]+["'`]$/.test(arg)) continue;
+      const metodos = cadeiaDeMetodos(s, k + 1);
+      if (metodos.some((x) => GRAVA.test(x))) out.push(`${f}: ${arg} grava`);
+      else if (!metodos.length) out.push(`${f}: ${arg} guarda`);
+    }
+  return out;
+}
+/** (iii) `.from("properties")` sem método logo a seguir (guardado numa variável, ou seguido de colchetes). */
+function tabelaAbertaSemMetodo(): string[] {
+  const out: string[] = [];
+  for (const [f, s] of fonteDaApp()) for (const m of s.matchAll(DE_PROPERTIES)) if (!cadeiaDeMetodos(s, m.index! + m[0].length).length) out.push(f);
+  return out;
+}
+/** (iv) Nos ficheiros que gravam nos imóveis: chaves calculadas, montagem de objectos, texto lido como objecto e código montado. */
+function construcoesNosQueGravam(): string[] {
+  const fontes = fonteDaApp();
+  const gravam = new Set(
+    fontes.filter(([, s]) => [...s.matchAll(DE_PROPERTIES)].some((m) => cadeiaDeMetodos(s, m.index! + m[0].length).some((x) => GRAVA.test(x)))).map(([f]) => f),
+  );
+  for (const l of tabelasCalculadas()) if (l.endsWith(" grava")) gravam.add(l.split(": ")[0]);
+  const tipos: [string, RegExp][] = [
+    ["chave", /(?<=[{,]\s*)\[[^\]:\n]+\]\s*:/g],
+    ["montagem", /\bObject\s*\.\s*(?:fromEntries|assign|defineProperty|defineProperties)\s*\(|\bReflect\s*\.\s*set\s*\(/g],
+    ["texto", /\bJSON\s*\.\s*parse\s*\(/g],
+    ["codigo", /\beval\s*\(|\bFunction\s*\(/g],
+  ];
+  const out: string[] = [];
+  for (const [f, s] of fontes) {
+    if (!gravam.has(f)) continue;
+    const c = tipos.map(([k, r]) => [k, [...s.matchAll(r)].length] as const).filter(([, n]) => n);
+    if (c.length) out.push(`${f}: ${c.map(([k, n]) => `${k} ${n}`).join(", ")}`);
+  }
+  return out;
+}
+
+test("E4f5 (i): o nome da tabela dos imóveis fora da chamada que a abre é exatamente o de hoje (lista fechada, 8 em 4)", () => {
+  assert.deepEqual(nomeDaTabelaForaDoFrom(), [
+    "src/app/(dashboard)/admin/documentos/page.tsx: 2",
+    "src/lib/data/foto-repetida-admin-actions.ts: 1",
+    "src/lib/qa/observador-regras.ts: 4",
+    "src/lib/qa/observador.ts: 1",
+  ]);
+});
+
+test("E4f5 (ii): as tabelas calculadas que gravam ou guardam o pedido são exatamente as de hoje (lista fechada, 4)", () => {
+  assert.deepEqual(tabelasCalculadas(), [
+    "src/lib/data/actions.ts: table grava",
+    "src/lib/data/actions.ts: table grava",
+    "src/lib/data/documentos-orfaos-servidor.ts: BUCKET guarda",
+    "src/lib/data/excluir-rascunho-servidor.ts: tabela grava",
+  ]);
+});
+
+test("E4f5 (iii): nenhuma tabela dos imóveis aberta sem método logo a seguir (lista fechada, vazia)", () => {
+  assert.deepEqual(tabelaAbertaSemMetodo(), []);
+});
+
+test("E4f5 (iv): nos ficheiros que gravam nos imóveis, as construções que montam chaves ou código são as de hoje (lista fechada)", () => {
+  assert.deepEqual(construcoesNosQueGravam(), ["src/lib/data/actions.ts: montagem 1", "src/lib/vistoria/laudo-servidor.ts: montagem 1"]);
+});
+
 // E6f2 (quinta volta da Pista 3, ORDEM-DUET-2046): uma migração com um gatilho nos imóveis que liga a etiqueta por um
 // comando montado aos pedaços (EXECUTE com 'tag_' || 'home_office') não nomeia a coluna e passava o E6c/E6e — e estaria
 // vivo em produção. Cura: LISTA FECHADA dos gatilhos nos imóveis, lida por comando (CREATE [OR REPLACE] [CONSTRAINT]
