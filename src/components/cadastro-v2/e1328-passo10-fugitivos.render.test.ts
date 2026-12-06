@@ -43,7 +43,7 @@ function elementos(n: ReactNode, fora: ReactElement[] = []): ReactElement[] {
 }
 
 test("R6: a pendência do aceite do termo da IA leva à Revisão (etapa exata)", () => {
-  const f = { ...fatosDaLinha({ title: "Apto 2 quartos", city: "Uberlândia" }, { fotos: 0 } as never), aceiteIaOk: false };
+  const f = { ...fatosDaLinha({ title: "Apto 2 quartos", city: "Uberlândia" } as never, 0, "none"), aceiteIaOk: false };
   const item = prontidaoAnuncio(f).obrigatorios.find((o) => o.key === "aceite_ia");
   assert.ok(item, "o aceite entra na lista quando se sabe dele");
   assert.equal(item.etapa, ETAPA.revisao);
