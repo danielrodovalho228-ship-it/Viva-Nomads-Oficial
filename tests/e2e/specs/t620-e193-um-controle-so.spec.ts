@@ -20,7 +20,10 @@ const inventario = (p: Page) =>
   p.evaluate(() => {
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): as duas linhas de rádio aprovadas da Disponibilidade ("Já está livre" /
     // "Escolher a data") são o desenho; ficam fora das caixas — a t2297 compara-as com as capturas aprovadas.
-    const radioAprovado = (el: Element) => !!el.closest("[data-testid=v2-ja-livre], [data-testid=v2-escolher-data]");
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): na Revisão, as linhas aprovadas de quem opera o imóvel (rádio) e das
+    // declarações (caixa) são o desenho — a t2298 compara-as com as capturas aprovadas.
+    const radioAprovado = (el: Element) =>
+      !!el.closest("[data-testid=v2-ja-livre], [data-testid=v2-escolher-data], [data-testid^=v2-operacao-], [data-testid^=v2-declaracao-]");
     const visivel = (el: Element) => {
       const r = el.getBoundingClientRect();
       const cs = getComputedStyle(el);
