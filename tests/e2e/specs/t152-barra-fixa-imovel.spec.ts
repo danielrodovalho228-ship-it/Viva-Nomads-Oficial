@@ -3,7 +3,10 @@ import { test, expect } from "@playwright/test";
 /**
  * T152 — Barra fixa do celular na página do imóvel (ordem c9d21980).
  * D1: o link "Caução e taxas no detalhe" aparece inteiro, tem alvo de toque >= 44 px e nada o cobre.
- * D2: a barra mostra sempre o total e a disponibilidade da PRÓPRIA página (ube-005 -> ube-002 -> ube-003,
+ * MUDANÇA DECLARADA (Superfície 4, H16 — decisão do Gerente de 07/12): a barra fica só com o preço e o botão de ação; a
+ * data mora uma vez, no cartão do preço ("Livre a partir de" / "Livre agora"). O D2 passa a provar o total da própria
+ * página e que a barra não traz data nenhuma.
+ * D2: a barra mostra sempre o total da PRÓPRIA página (ube-005 -> ube-002 -> ube-003,
  *     por link e por voltar/avançar). Chromium 390x844; o WebKit "iPhone 13" entra quando o projeto
  *     webkit-iphone aceitar esta spec (E2E pendente no lab).
  */
@@ -16,11 +19,8 @@ async function conferirBarra(page: import("@playwright/test").Page, id: string) 
   await expect(barra).toBeVisible();
   const cartao = page.locator("#cartao-preco");
   await expect(barra.getByTestId("barra-total")).toContainText((await cartao.getByTestId("total-por-mes").innerText()).replace(/^Total por mês\s*/, "").trim());
-  const status = (await barra.getByTestId("barra-status").innerText()).trim();
-  const textoCartao = await cartao.innerText();
-  const data = status.match(/a partir de (\d{2}\/\d{2})/)?.[1];
-  if (data) expect(textoCartao).toContain(data);
-  else expect(textoCartao).toContain("Disponível agora");
+  await expect(barra.getByTestId("barra-status")).toHaveCount(0);
+  await expect(barra).not.toContainText(/Disponível|Livre/);
 }
 
 test.describe("T152 — Barra fixa do imóvel (390 px)", () => {

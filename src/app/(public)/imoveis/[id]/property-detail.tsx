@@ -100,7 +100,7 @@ import { destinoContatoViva, parcelasDoResumo, resumoSolicitacao } from "@/lib/r
 import { SELECAO_VAZIA, comEntrada, comEntradaDaBusca, entradaDaBusca, comPessoas, comSaida, linhaPeriodoNaMensagem, diasDaSelecao, mesesDoTotalDaPagina, type SelecaoEstadia } from "@/lib/imovel/selecao-estadia";
 import { registrarEvento } from "@/lib/eventos/registrar";
 import { NavSecoes } from "@/components/property/nav-secoes";
-import { dataDisponivelPublica, secoesDoImovel, sinaisDeConfianca, type SinalConfianca } from "@/lib/imovel-pagina";
+import { secoesDoImovel, sinaisDeConfianca, type SinalConfianca } from "@/lib/imovel-pagina";
 import { seloSeguroVisivel } from "@/lib/anuncio/nada-nasce-decidido";
 import { videoDoAnuncio } from "@/lib/video-anuncio";
 import { CLASSE_ICONE_LISTA, TRACO_ICONE_LISTA } from "@/lib/anuncio/comodidades-icones";
@@ -876,7 +876,8 @@ export function PropertyDetail({
       <BarraFixaCelular
         key={property.id}
         haReal={haReal}
-        barra={barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, textoDoTotal: totalDaPagina(property, meses, estadiaSelecao?.dias ?? null).texto, exemplo, candidatouSe, availableFrom: dataDisponivelPublica(disponivelDesde, property.availableFrom) ?? undefined })}
+        // Superfície 4 (H16, decisão do Gerente de 07/12): a barra fica só com o preço e o botão — a data mora no cartão do preço.
+        barra={barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, textoDoTotal: totalDaPagina(property, meses, estadiaSelecao?.dias ?? null).texto, exemplo, candidatouSe })}
         pending={pending !== null}
         bloqueio={testeVisitante ? FAIXA_TESTE_VISITANTE : undefined}
         bloqueioMotivoId={ID_FAIXA_TESTE}

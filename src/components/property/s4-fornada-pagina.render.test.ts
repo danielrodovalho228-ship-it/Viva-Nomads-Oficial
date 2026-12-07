@@ -88,3 +88,14 @@ test("H16 (data, e): a secção Disponibilidade já não repete a data de entrad
 test("H16 (data, f): o topo (sinais de confiança) já não mostra a disponibilidade", () => {
   assert.match(PAGINA, /sinaisDeConfianca\(property, hojeEmBrasilia\(\)\)\s*\.filter\(\(s\) => s\.tipo !== "disponibilidade"\)/);
 });
+
+// ── H16 (data, barra fixa) — decisão do Gerente (07/12): a barra do celular fica só com o preço e o botão de ação. ──
+const { barraFixaImovel } = await import("../../lib/barra-fixa-imovel.ts");
+
+test("H16 (data, g): a página não passa a data à barra fixa — a barra fica sem status de disponibilidade", () => {
+  const chamada = PAGINA.match(/barra=\{barraFixaImovel\(\{[^}]*\}\)\}/)?.[0] ?? "";
+  assert.ok(chamada, "a página monta a barra com barraFixaImovel");
+  assert.doesNotMatch(chamada, /availableFrom|disponivelDesde/);
+  const barra = barraFixaImovel({ monthlyPrice: 3000, totalMensal: 3270, meses: 1, textoDoTotal: "R$ 3.270/mês", exemplo: false, candidatouSe: false } as never);
+  assert.equal(barra.status, null);
+});
