@@ -270,7 +270,10 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       // ── Passo 7: Título e descrição ─────────────────────────────────────
       await noPasso(page, "descricao");
       // O título e a descrição saíram das Comodidades para este passo; seguem sugeridos pela IA ("Sugerido · confira").
-      await expect(page.getByTestId("ia-resumo")).toBeVisible();
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, frente 3): d34b6ce9c9 (Passo 7 no assistente real com o desenho aprovado)
+      // tirou o aviso "ia-resumo" do Passo 7 — a trava e1328-passo7.render.test.ts proíbe-o. O que veio das fotos segue
+      // marcado campo a campo ("Sugerido · confira", marca-sugerido ≥ 2 logo abaixo).
+      await expect(page.getByTestId("ia-resumo")).toHaveCount(0);
       const titulo = await page.getByTestId("cadastro-titulo").inputValue();
       expect(titulo.length).toBeGreaterThan(10);
       expect(titulo.length).toBeLessThanOrEqual(60);
