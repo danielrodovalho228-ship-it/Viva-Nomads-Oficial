@@ -87,8 +87,8 @@ function clienteDoCodigo() {
   return clienteSemCookies(url, chave, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } });
 }
 
-/** Apagar a conta: APAGAR + o código novo. Tudo pela ordem do fluxo puro. */
-export async function apagarMinhaConta(entrada: { palavra: string; codigo: string }): Promise<ResultadoApagar> {
+/** Apagar a conta: APAGAR + o código novo (e, se a pessoa quis, o motivo — E1352). Tudo pela ordem do fluxo puro. */
+export async function apagarMinhaConta(entrada: { palavra: string; codigo: string; motivo?: string | null }): Promise<ResultadoApagar> {
   const admin = createAdminClient();
   if (!admin) return { ok: false, erro: MSG_FALHA };
   // ORDEM-DUET-1997/2002: as dependências e as três ligações (código, e-mail, fotos) vivem em apagar-conta-servidor.ts,
