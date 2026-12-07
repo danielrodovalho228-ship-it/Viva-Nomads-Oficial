@@ -6,7 +6,8 @@ import { test, expect, type Page } from "@playwright/test";
   commit 41b55043d: "hover só destaca") e sobrava a etiqueta nativa (title) do Leaflet. Teste permanente do hover:
     1280 — hover no preço abre o cartão do MESMO imóvel; o cartão fica aberto ao levar o mouse até ele; clicar leva a
            /imoveis/<id>; tirar o mouse do preço (sem ir ao cartão) fecha; nenhum `title` nativo no pin;
-    390 (toque) — tocar no preço abre o mesmo cartão (foto, título, valor/mês, link do anúncio).
+    390 (toque) — F5 (mockup busca-mapa-mobile, 06/12): tocar no preço destaca o pin e põe o MESMO imóvel no topo da
+           folha de cartões por baixo do mapa (foto, título, valor/mês, link do anúncio), sem cartão sobre o mapa.
 */
 const SAIDA = "tests/laboratorio/saida";
 
@@ -79,11 +80,18 @@ test.describe("T899 — E442: hover no preço do mapa abre o cartão (1280)", ()
 test.describe("T899 — E442: toque no preço abre o mesmo cartão (390)", () => {
   test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
 
-  test("tocar no preço abre o cartão (foto, título, valor/mês, link do anúncio)", async ({ page }) => {
+  test("tocar no preço põe o imóvel no topo da folha (foto, título, valor/mês, link do anúncio)", async ({ page }) => {
     await abrirMapa(page, 390);
     const id = await pinLivre(page);
-    await page.locator(`[data-testid="pin-mapa"][data-id="${id}"]`).tap();
-    await conferirCartao(page, id);
+    const pin = page.locator(`[data-testid="pin-mapa"][data-id="${id}"]`);
+    await pin.tap();
+    await expect(pin).toHaveAttribute("data-ativo", "1");
+    await expect(page.getByTestId("card-pin-mapa")).toHaveCount(0);
+    const card = page.getByTestId("cartao-folha-mapa").first();
+    await expect(card).toHaveAttribute("data-id", id);
+    await expect(card.locator("img").first()).toBeVisible();
+    await expect(card).toContainText("/mês");
+    await expect(card.locator(`a[href="/imoveis/${id}"]`).first()).toBeAttached();
     await page.screenshot({ path: `${SAIDA}/t899-toque-390.png` });
   });
 });

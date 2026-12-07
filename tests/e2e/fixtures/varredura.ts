@@ -271,9 +271,6 @@ export async function controlesCobertos(page: Page): Promise<string[]> {
       const out: string[] = [];
       for (const el of Array.from(document.querySelectorAll<HTMLElement>(SEL))) {
         if (el.closest("[aria-hidden='true'], [inert], dialog:not([open])")) continue;
-        // QUARENTENA (ORDEM-DUET-2030): no build sem a chave da CARTO (o laboratório, de propósito) o aviso do E419 cobre os
-        // controles do próprio Leaflet (atribuição e zoom) — prazo: até o produto não desenhar esses controles sem mapa-base.
-        if (el.closest("[data-testid='mapa-quadro']")?.querySelector("[data-mapa-base='sem-chave']")) continue;
         if (!el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
         const r = caixaDeMedida(el);
         if (r.width < 2 || r.height < 2) continue;

@@ -40,7 +40,8 @@ test("com imóvel REAL publicado, a regra do Prompt 30 continua: os exemplos sae
   assert.deepEqual(base.map((p) => p.id), ["real-1"]);
 });
 
-test("sem contas de teste conhecidas (falha na leitura), nada muda além da marca do título", () => {
+// ASSERÇÃO ALTERADA (regressão 05/12): o conjunto vazio é "leitura certa, nenhuma conta de teste"; a falha agora é null (vitrine-falha-fechada.test.ts).
+test("nenhuma conta de teste entre os donos (leitura certa), nada muda além da marca do título", () => {
   assert.deepEqual(semAnunciosDeContaTeste([reteste, real], new Set()).map((p) => p.id), ["r-1", "real-1"]);
 });
 

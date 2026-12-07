@@ -22,7 +22,9 @@ test("sem '+' nem total: uma parcela só; total nulo", () => {
 });
 
 test("o cartão de preço usa a fórmula em linhas, com o total que não quebra no meio", () => {
-  const card = readFileSync(new URL("../components/property/price-card.tsx", import.meta.url), "utf8");
+  // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): a fórmula fica no componente único CaixaDoTotal, que o cartão de preço usa.
+  assert.match(readFileSync(new URL("../components/property/price-card.tsx", import.meta.url), "utf8"), /<CaixaDoTotal\b/);
+  const card = readFileSync(new URL("../components/property/caixa-do-total.tsx", import.meta.url), "utf8");
   assert.match(card, /<FormulaDoTotal\b/);
   assert.doesNotMatch(card, /\{estadiaDias\.conta\} = \{formatBRLExato/);
   const comp = readFileSync(new URL("../components/property/formula-total.tsx", import.meta.url), "utf8");

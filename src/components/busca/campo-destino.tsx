@@ -314,7 +314,7 @@ function OutroLocal({ cidade, uf, onAchou }: { cidade: string; uf: string; onAch
           id="outro-local-texto"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          placeholder="Outro local: nome do lugar ou endereço"
+          placeholder="Nome do lugar ou endereço"
           maxLength={150}
           className="h-12 w-full min-w-0 rounded-lg border border-line bg-white px-3 text-base text-ink outline-none focus:border-ink sm:w-auto sm:flex-1"
           data-testid="outro-local-texto"

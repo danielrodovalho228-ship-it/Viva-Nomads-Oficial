@@ -37,9 +37,10 @@ test("E1087: a mensagem da Expo leva o categoryId quando há categoria; sem cate
 
 test("E1087: o envio passa a categoria do evento — também no adiado (pela categoria guardada do evento original)", () => {
   const srv = readFileSync("src/lib/notifications/push-servidor.ts", "utf8");
-  assert.match(srv, /sendPush\(\{ userId: p\.userId, title, body, url, evento: p\.event, categoria: categoriaDoEvento\(p\.event\) \}\)/);
+  // ASSERÇÃO ALTERADA (E1353): as duas chamadas ganham o canal (canalDoEvento) depois da categoria; a categoria não muda.
+  assert.match(srv, /sendPush\(\{ userId: p\.userId, title, body, url, evento: p\.event, categoria: categoriaDoEvento\(p\.event\), canal: canalDoEvento\(p\.event\) \}\)/);
   assert.match(srv, /select\("id, user_id, evento, titulo, corpo, url"\)/);
-  assert.match(srv, /evento: "adiado", categoria: categoriaDoEvento\(l\.evento\)/);
+  assert.match(srv, /evento: "adiado", categoria: categoriaDoEvento\(l\.evento\), canal: canalDoEvento\(l\.evento\)/);
   const push = readFileSync("src/lib/notifications/push.ts", "utf8");
   assert.match(push, /categoria\?: string \| null;/);
 });
