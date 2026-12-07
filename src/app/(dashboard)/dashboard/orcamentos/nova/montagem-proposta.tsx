@@ -143,7 +143,7 @@ export function MontagemProposta({ dados }: { dados: DadosMontagem }) {
                 Estadia: <strong>{diasEstadia} dias</strong> ({periodoPorExtenso(diasEstadia)})
               </p>
               <Campo rotulo="Pessoas (opcional)" ajuda={dados.limites.capacidade ? `O imóvel recebe até ${dados.limites.capacidade}.` : undefined}>
-                <input inputMode="numeric" className="input" value={pessoas} onChange={(e) => setPessoas(e.target.value.replace(/\D/g, "").slice(0, 2))} />
+                <input inputMode="numeric" className="input" placeholder=" " value={pessoas} onChange={(e) => setPessoas(e.target.value.replace(/\D/g, "").slice(0, 2))} />
               </Campo>
             </div>
           </Panel>
@@ -192,7 +192,7 @@ export function MontagemProposta({ dados }: { dados: DadosMontagem }) {
                 {tipoDesconto === "pct" ? (
                   <input
                     inputMode="decimal"
-                    className="input"
+                    className="input" placeholder=" "
                     value={t.descontoPct || ""}
                     onChange={(e) => {
                       const v = numero(e.target.value);
@@ -240,7 +240,7 @@ export function MontagemProposta({ dados }: { dados: DadosMontagem }) {
                 </select>
               </Campo>
               <Campo rotulo="Mensagem (opcional)" ajuda="Sem telefone ou e-mail: a conversa segue pela plataforma.">
-                <textarea rows={3} maxLength={500} className="input" value={mensagem} onChange={(e) => setMensagem(e.target.value)} />
+                <textarea rows={3} maxLength={500} className="input" placeholder=" " value={mensagem} onChange={(e) => setMensagem(e.target.value)} />
               </Campo>
             </div>
           </Panel>
