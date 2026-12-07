@@ -191,7 +191,7 @@ where u.email in ('dtrodovalho40@gmail.com', 'danieltomazrodovalho@gmail.com');
 - [ ] A **caução** já vem selecionada; aparece a seção "Como funciona a sua proteção" e a regra de ouro.
 - [ ] Selecionar **Título** desmarca a caução (só **uma** garantia pode ficar marcada).
 - [ ] O **garantidor digital** aparece como "Em breve" e **não** pode ser selecionado.
-- [ ] Na caução, escolher **À vista** e depois **Parcelado** → mostra o valor da parcela. Texto deixa claro que o dinheiro vai para conta vinculada / emissora, **nunca para a plataforma**.
+- [ ] Na caução, só **À vista** (não há opção parcelada desde o E1322). Texto deixa claro que o dinheiro vai para a conta vinculada, **nunca para a plataforma**. Se aparecer "Parcelado", é defeito.
 - [ ] Etapa **Serviços** → Assistência 24h e Plano de manutenção aparecem como **Disponível** e são opcionais (dá pra avançar sem marcar).
 
 ### 4.3 — Reembolso (logado como proprietário)

@@ -197,7 +197,7 @@ export function passaPrecoJusto(p: Pick<ImovelFiltravel, "precoJusto">, f: Pick<
 const ROTULO_GARANTIA: Record<string, string> = {
   caucao: "Caução",
   caucao_avista: "Caução à vista",
-  caucao_parcelada: "Caução parcelada",
+  caucao_parcelada: "Caução", // ORDEM-DUET-2124: link antigo (?garantia=caucao_parcelada) diz só "Caução".
   titulo: "Título de capitalização",
   seguro_fianca: "Seguro-fiança",
 };
