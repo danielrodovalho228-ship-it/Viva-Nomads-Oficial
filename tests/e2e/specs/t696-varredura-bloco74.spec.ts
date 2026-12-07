@@ -38,7 +38,7 @@ const cadastro = (etapa: string) => () => `/dashboard/imoveis/novo?draft=${ids.r
 const TELAS: Tela[] = [
   { conta: "DONO", papel: "proprietário", nome: "Passo 1, os cartões de tipo com foto (#1587)", rota: cadastro("tipo") },
   { conta: "DONO", papel: "proprietário", nome: "Passo 4, Pessoas sugerido (#1587)", rota: cadastro("detalhes"), marca: "cadastro-capacidade" },
-  { conta: "DONO", papel: "proprietário", nome: "Passo 2, a contagem das fotos (#1586)", rota: cadastro("fotos"), marca: "fotos-contagem" },
+  { conta: "DONO", papel: "proprietário", nome: "Passo 2, a contagem das fotos (#1586)", rota: cadastro("fotos"), marca: "v2-fotos-contador" }, // E1328 etapa D (Passo 2 do protótipo aprovado): o contador "N de 8 mínimas"
   { conta: "DONO", papel: "proprietário", nome: "Passo 5, sem o tipo de acesso (#1583)", rota: cadastro("comodidades"), marca: "v2-conteudo" }, // E1328 etapa D (W-1): a privacidade mora na 5.2 (a t687 vê-a lá); o passo abre na 5.1
   { conta: "DONO", papel: "proprietário", nome: "Passo 6, como se entra no imóvel (#1583)", rota: cadastro("regras"), marca: "chegada-e-pedido" },
   { conta: "DONO", papel: "proprietário", nome: "Passo 10, Declarações do imóvel na conferência (#1587)", rota: cadastro("revisao"), marca: "antes-secao-declaracoes" }, // E744 (marca alterada, tabela da Fable #3832): as declarações moram na seção do "Antes de publicar"

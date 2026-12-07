@@ -46,7 +46,10 @@ test("outras travas (foto sinalizada, principal, vídeo) passam como estão", ()
 
 test("tela: o cartão usa avisoDaContagem com o número do cartão; o Continuar segue na trava da página", () => {
   const etapa = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-fotos.tsx");
-  assert.match(etapa, /const aviso = avisoDaContagem\(passoFotos, contadas, MIN_PHOTOS\);/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo): o número é o do contador da vista (fotos + concluídas no
+  // envio); "Faltam N fotos" diz-se em "Para publicar, falta:", e aqui fica só o que trava o Continuar.
+  assert.match(etapa, /const aviso = avisoDaContagem\(passoFotos, photos\.length \+ enviadas, MIN_PHOTOS\);/);
+  assert.match(etapa, /aviso\.mensagem && aviso\.trava !== "faltam" &&/);
   assert.match(etapa, /data-trava=\{aviso\.trava \?\? undefined\}/);
   assert.doesNotMatch(etapa, /\{passoFotos\.mensagem\}/);
   const pagina = ler("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx");

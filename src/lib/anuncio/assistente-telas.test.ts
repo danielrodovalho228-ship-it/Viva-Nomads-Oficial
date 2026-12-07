@@ -10,11 +10,12 @@ import { ETAPAS_ASSISTENTE } from "./assistente-dez-etapas.ts";
 import { PROPERTY_TYPES } from "../amenities.ts";
 import { PHOTOS } from "../media.ts";
 
+// MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o título do Passo 2 é a pergunta do protótipo aprovado, "Fotos do imóvel".
 test("10 telas com o título dos mockups, na ordem do mapa de dados", () => {
   assert.equal(TELAS_ASSISTENTE.length, 10);
   assert.deepEqual(
     TELAS_ASSISTENTE.map((t) => t.titulo),
-    ["Qual é o tipo do seu imóvel?", "Adicione as fotos do imóvel", "Onde fica o imóvel?", "Detalhes do imóvel", "O que o imóvel oferece?", "Regras da casa", "Título e descrição do anúncio", "Quanto custa por mês?", "Disponibilidade", "Revise e publique"],
+    ["Qual é o tipo do seu imóvel?", "Fotos do imóvel", "Onde fica o imóvel?", "Detalhes do imóvel", "O que o imóvel oferece?", "Regras da casa", "Título e descrição do anúncio", "Quanto custa por mês?", "Disponibilidade", "Revise e publique"],
   );
   assert.equal(ETAPAS_ASSISTENTE.length, TELAS_ASSISTENTE.length);
 });

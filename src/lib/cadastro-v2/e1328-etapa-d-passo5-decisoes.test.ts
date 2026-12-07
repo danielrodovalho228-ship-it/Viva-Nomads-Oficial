@@ -84,9 +84,12 @@ test("1a (mutante que marca sozinho): a leitura das fotos NÃO marca comodidade 
   assert.match(aplicar, /const daFoto = \[\.\.\.\(d\.comodidades \?\? \[\]\), \.\.\.\(d\.mobiliado === true \? \["mobiliado"\] : \[\]\)\];/);
 });
 
-test("1a: na 5.3 as sugestões da foto aparecem por marcar; o toque marca (é edição); 'Não é isso' tira da lista", () => {
+test("1a: as sugestões da foto aparecem por marcar (Passo 2, grupo 'O que achamos nas fotos'); o toque marca (é edição); 'Não é isso' tira da lista", () => {
   const s = ler(NOVO);
-  const passo = s.slice(s.indexOf("{step === ETAPA.comodidades && ("), s.indexOf("{step === ETAPA.regras && ("));
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): as sugestões das fotos moram no Passo 2; a lista da leitura vai com elas.
+  const passo = s.slice(s.indexOf("{step === ETAPA.fotos && ("), s.indexOf("{step === ETAPA.detalhes && ("));
+  const p5 = s.slice(s.indexOf("{step === ETAPA.comodidades && ("), s.indexOf("{step === ETAPA.regras && ("));
+  assert.doesNotMatch(p5, /<SugeridasDaFotoVista|<SugestoesDasFotos/, "nada das fotos no Passo 5");
   assert.match(passo, /<SugeridasDaFotoVista\s+itens=\{sugeridasPorMarcar\.map\(\(k\) => \(\{ chave: k, rotulo: AMENITY_LABEL\[k\] \?\? k \}\)\)\}/);
   assert.match(passo, /aoMarcar=\{\(k\) => \{\s*editouRef\.current = true;\s*if \(k === "mobiliado"\) setFurnished\(true\);\s*else setAmenityKeys\(\(a\) => \(\{ \.\.\.a, \[k\]: true \}\)\);/);
   assert.match(passo, /aoDescartar=\{\(k\) => \{\s*editouRef\.current = true;\s*setComodidadesSugeridas\(\(l\) => l\.filter\(\(x\) => x !== k\)\);/);

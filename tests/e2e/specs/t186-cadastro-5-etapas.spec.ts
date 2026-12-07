@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, fotosReais, novaSenha, novoSufixo, pngDeTeste, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10, preencherFichaDentro, confirmarPadraoMinimo, naParteComodidades, preencherObrigatoriosDaParte2, abrirGrupoComodidades } from "../fixtures/cadastro";
+import { continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10, preencherFichaDentro, confirmarPadraoMinimo, naParteComodidades, preencherObrigatoriosDaParte2, abrirGrupoComodidades, fotosNoContador } from "../fixtures/cadastro";
 
 /*
   T186 — Assistente de cadastro em 10 passos (mockups cadastro-imovel-01..10; antes, os 6 passos do Prompt 43) +
@@ -146,8 +146,19 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       // ── Passo 2: Fotos (a IA analisa sozinha) ───────────────────────────
       await noPasso(page, "fotos");
       await page.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles(FOTOS);
-      await expect(page.getByText(/^8\/40 fotos/)).toBeVisible({ timeout: 60_000 });
+      await fotosNoContador(page, 8, 60_000); // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o contador do protótipo
       await expect(page.getByTestId("ia-fotos")).toHaveAttribute("data-estado", "feita", { timeout: 60_000 });
+      // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425, W-3, e Passo 2): nada fica marcado por causa da
+      // foto. A mesa que a IA (simulada) viu aparece POR MARCAR no grupo "O que achamos nas fotos" (aberto sozinho), com a
+      // frase do coordenador; só o toque do dono a marca.
+      await expect(page.getByTestId("v2-grupo-sugestoes")).toHaveAttribute("open", "");
+      const sugeridas = page.getByTestId("v2-grupo-sugestoes").getByTestId("v2-sugeridas-foto");
+      await expect(sugeridas).toContainText("Pela sua foto, parece que o imóvel tem isto. Confirme o que estiver certo.");
+      await expect(sugeridas.getByTestId("v2-sugerida-mesa_trabalho").getByRole("checkbox")).not.toBeChecked();
+      await sugeridas.getByTestId("v2-sugerida-mesa_trabalho").getByRole("checkbox").click();
+      await expect(page.getByTestId("v2-sugerida-mesa_trabalho")).toHaveCount(0);
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o aviso dos metadados mora no grupo fechado "Leitura das fotos" (W-1).
+      await page.getByTestId("v2-grupo-ia").locator(":scope > summary").click();
       await expect(page.getByTestId("aviso-metadados")).toBeVisible();
       // Q7: a frase dos metadados é uma linha de texto só (não vira colunas).
       expect(await page.getByTestId("aviso-metadados").evaluate((el) => getComputedStyle(el).display)).toBe("block");
@@ -209,16 +220,10 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 do protótipo): o aviso "Preenchemos pelo que aparece nas fotos" não
       // está no desenho aprovado do Passo 5.
       await expect(page.getByTestId("ia-resumo")).toHaveCount(0);
-      // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425, W-3): nada fica marcado por causa da foto. A
-      // mesa que a IA (simulada) viu aparece POR MARCAR, com a frase do coordenador; só o toque do dono a marca.
-      const sugeridas = page.getByTestId("v2-sugeridas-foto");
-      await expect(sugeridas).toContainText("Pela sua foto, parece que o imóvel tem isto. Confirme o que estiver certo.");
-      await expect(sugeridas.getByTestId("v2-sugerida-mesa_trabalho").getByRole("checkbox")).not.toBeChecked();
+      // A mesa marcada pelo toque do dono no Passo 2 está nos extras; o Passo 5 não repete as sugestões das fotos.
+      await expect(page.getByTestId("v2-sugeridas-foto")).toHaveCount(0);
       await page.getByTestId("v2-extras-trabalho").locator("summary").click();
-      await expect(page.getByTestId("v2-extra-mesa_trabalho").getByRole("checkbox")).not.toBeChecked();
-      await sugeridas.getByTestId("v2-sugerida-mesa_trabalho").getByRole("checkbox").click();
       await expect(page.getByTestId("v2-extra-mesa_trabalho").getByRole("checkbox")).toBeChecked();
-      await expect(page.getByTestId("v2-sugerida-mesa_trabalho")).toHaveCount(0);
       await expect(page.getByTestId("v2-extras-trabalho")).toContainText("escolhido");
       await page.getByTestId("v2-extra-home_office").getByRole("checkbox").check();
       await expect(page.getByTestId("v2-extra-home_office").getByRole("checkbox")).toBeChecked();

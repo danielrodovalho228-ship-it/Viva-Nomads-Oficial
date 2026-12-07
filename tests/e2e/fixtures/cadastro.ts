@@ -7,7 +7,8 @@ import { expect, type Page } from "@playwright/test";
 */
 export const TITULO_PASSO = {
   tipo: "Qual é o tipo do seu imóvel?",
-  fotos: "Adicione as fotos do imóvel",
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): a pergunta do protótipo aprovado.
+  fotos: "Fotos do imóvel",
   endereco: "Onde fica o imóvel?",
   detalhes: "Detalhes do imóvel",
   comodidades: "O que o imóvel oferece?",
@@ -36,10 +37,20 @@ export const FOTOS_TESTE_MINIMO = ["sala", "cozinha", "banheiro", "quarto-1", "q
   (c) => `public/images/imoveis/ube/ube-001-${c}.webp`,
 );
 
+/**
+ * MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): a contagem é o contador do protótipo ("N de 8
+ * mínimas", v2-fotos-contador). Durante o envio ele já soma as concluídas (E259): espera também o envio terminar (o botão
+ * volta a "Adicionar fotos"), como a contagem antiga, que só mudava com a lista pronta.
+ */
+export async function fotosNoContador(page: Page, n: number, timeout = 60_000) {
+  await expect(page.getByTestId("v2-fotos-contador")).toHaveText(`${n} de 8 mínimas`, { timeout });
+  await expect(page.getByTestId("v2-fotos-adicionar")).toHaveText("Adicionar fotos", { timeout });
+}
+
 /** Sobe as 8 fotos de teste no Passo 2 e espera a contagem (o "Continuar" só habilita com elas). */
 export async function subirFotosMinimas(page: Page, timeout = 60_000) {
   await page.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles(FOTOS_TESTE_MINIMO);
-  await expect(page.getByText(/^8\/40 fotos/)).toBeVisible({ timeout });
+  await fotosNoContador(page, 8, timeout);
   await expect(page.getByTestId("cadastro-continuar")).toBeEnabled({ timeout });
 }
 

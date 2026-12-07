@@ -140,9 +140,9 @@ test.describe("T194 — passo 1: IA primeiro, CEP que sempre responde, fotos à 
       const ia = page.getByTestId("ia-fotos");
       await expect(ia).toHaveAttribute("data-estado", "feita", { timeout: 120_000 });
       await expect(ia).toContainText(/^Pronto: /);
-      await expect(page.getByText(/^8\/40 fotos/)).toBeVisible({ timeout: 30_000 });
       // E107: o contador é o da página (uma fonte só); a faixa fixa do celular saiu.
-      await expect(page.getByTestId("fotos-contagem")).toContainText("8 / 8 fotos");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): o contador é o do protótipo ("N de 8 mínimas").
+      await expect(page.getByTestId("v2-fotos-contador")).toHaveText("8 de 8 mínimas", { timeout: 30_000 });
       await expect(page.getByTestId("barra-fotos")).toHaveCount(0);
       if (largura === 1280) {
         // No computador, a foto principal entra na prévia ao vivo.

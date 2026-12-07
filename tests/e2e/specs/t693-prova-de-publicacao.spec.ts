@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, fotosReais, novaSenha, novoSufixo, pngDeTeste, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { abrirSecoesPasso10, confirmarPadraoMinimo, continuarAte, naParteComodidades, noPasso, preencherFichaDentro, preencherObrigatoriosDaParte2 } from "../fixtures/cadastro";
+import { abrirSecoesPasso10, confirmarPadraoMinimo, continuarAte, naParteComodidades, noPasso, preencherFichaDentro, preencherObrigatoriosDaParte2, fotosNoContador } from "../fixtures/cadastro";
 import { emDiasBR, isoParaBR, reais } from "../fixtures/rascunho-cadastro";
 
 /*
@@ -93,7 +93,7 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
     // 2. Fotos (a IA simulada analisa sozinha)
     await noPasso(page, "fotos");
     await page.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles(FOTOS);
-    await expect(page.getByText(/^8\/40 fotos/)).toBeVisible({ timeout: 60_000 });
+    await fotosNoContador(page, 8, 60_000); // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o contador do protótipo
     await expect(page.getByTestId("ia-fotos")).toHaveAttribute("data-estado", "feita", { timeout: 60_000 });
     await continuar.click();
     // 3. Endereço (ViaCEP simulado)

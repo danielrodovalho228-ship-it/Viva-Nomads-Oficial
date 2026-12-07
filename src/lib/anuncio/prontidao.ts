@@ -139,6 +139,8 @@ export interface ItemProntidao {
   etapa: number;
   /** Explicação curta quando falta (ex.: "em análise pela equipe"). */
   detalhe?: string;
+  /** Só nas fotos: quantas o anúncio tem (o Passo 2 do Cadastro v2 diz "Mais N fotos (mínimo 8)"). */
+  quantas?: number;
 }
 
 export interface Prontidao {
@@ -205,7 +207,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
     { key: "endereco", label: OBRIGATORIOS_ROTULOS[0], ok: f.enderecoOk, etapa: ETAPA.endereco },
     { key: "detalhes", label: OBRIGATORIOS_ROTULOS[1], ok: f.detalhesOk, etapa: ETAPA.detalhes },
     { key: "periodo", label: OBRIGATORIOS_ROTULOS[2], ok: f.periodoOk, etapa: ETAPA.disponibilidade },
-    { key: "fotos", label: OBRIGATORIOS_ROTULOS[3], ok: f.fotos >= MIN_FOTOS, etapa: ETAPA.fotos, detalhe: f.fotos < MIN_FOTOS ? `tem ${f.fotos}` : undefined },
+    { key: "fotos", label: OBRIGATORIOS_ROTULOS[3], ok: f.fotos >= MIN_FOTOS, etapa: ETAPA.fotos, detalhe: f.fotos < MIN_FOTOS ? `tem ${f.fotos}` : undefined, quantas: f.fotos },
     { key: "titulo", label: OBRIGATORIOS_ROTULOS[4], ok: f.titulo.trim().length >= 3, etapa: ETAPA.descricao },
     {
       key: "descricao",

@@ -106,7 +106,8 @@ test.describe("T386 — Cadastro 01: Tipo do imóvel (cadastro-imovel-01)", () =
 
     await p.getByTestId("cadastro-continuar").click();
     await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^2 de 10 · /);
-    await expect(p.locator("h1")).toHaveText("Adicione as fotos do imóvel");
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o título é a pergunta do protótipo aprovado.
+    await expect(p.locator("h1")).toHaveText("Fotos do imóvel");
     await p.screenshot({ path: `${SAIDA}/t386-passo2-1280.png` });
     await p.getByTestId("cadastro-voltar").click();
     await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^1 de 10 · /);

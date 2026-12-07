@@ -143,8 +143,11 @@ test("ficha e cadastro: blocos montados nas telas certas", () => {
   // DETECTA-B: as sugestões das fotos e o nível, no mesmo passo.
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): o nível fica com o padrão mínimo (5.2) e as
   // sugestões das fotos com os extras (5.3); a releitura do nível depois de confirmar segue (onNivelMudou).
-  assert.ok(comodidades.indexOf("<SugestoesDasFotos") >= 0 && comodidades.indexOf("<NivelNoCadastro") >= 0);
-  assert.match(comodidades, /onNivelMudou=\{\(\) => setNivelVersao\(\(v\) => v \+ 1\)\}/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 construído, regra W-1): as sugestões das fotos mudaram para o Passo 2; o
+  // nível da 5.3 lê a lista gravada (sugeridasFotos) e a releitura depois de confirmar segue (onNivelMudou, no Passo 2).
+  assert.ok(comodidades.indexOf("<SugestoesDasFotos") === -1 && comodidades.indexOf("<NivelNoCadastro") >= 0);
+  assert.match(cadastro, /listarSugestoesFotos\(imovelId\)[\s\S]{0,200}setSugeridasFotos\(/);
+  assert.match(cadastro, /onNivelMudou=\{\(\) => setNivelVersao\(\(v\) => v \+ 1\)\}/);
   assert.match(ler("components/niveis/nivel-cadastro.tsx"), /nivel-cadastro-foto-\$\{item\.chave\}/);
 });
 

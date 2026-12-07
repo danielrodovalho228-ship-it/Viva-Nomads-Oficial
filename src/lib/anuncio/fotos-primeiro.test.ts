@@ -41,5 +41,10 @@ test("o uploader trata a foto (EXIF/rotação, avisos, original) e aceita até 4
   assert.match(envio, /avisosDaFoto\(/);
   assert.match(uploader, /Usar original/);
   assert.match(uploader, /MAX_FOTOS_POR_ANUNCIO/);
-  assert.match(pagina, /max=\{MAX_FOTOS_POR_ANUNCIO\}/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o envio do cadastro é o useEnvioFotos (o mesmo enviarFotos, até 40, e o
+  // "Usar original" nos avisos das fotos); o PhotoUploader segue no editor.
+  const envioV2 = ler("components/cadastro-v2/use-envio-fotos.ts");
+  assert.match(envioV2, /enviarFotos\(/);
+  assert.match(envioV2, /max: MAX_FOTOS_POR_ANUNCIO,/);
+  assert.match(pagina, /Usar original/);
 });
