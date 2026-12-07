@@ -13,7 +13,9 @@ import { TERMO_IA_TEXTO, textoTermoJaAceito } from "@/lib/anuncio/termo-ia";
 import { fraseDescontoCard, type Negociacao } from "@/lib/anuncio/negociacao";
 import { conferenciaAssistente, etapaDoItemProntidao, faltamNaConferencia, type ContextoConferencia, type IdEtapaAssistente } from "@/lib/anuncio/assistente-dez-etapas";
 import { TEXTOS_REVISAO, linhaRevisao, tituloConferencia, tituloDaPrevia } from "@/lib/anuncio/assistente-telas";
-import { caucaoDaPrevia, contaDaConferencia, precosDaPrevia } from "@/lib/anuncio/passo10-colunas";
+import { caucaoDaPrevia, contaDaConferencia } from "@/lib/anuncio/passo10-colunas";
+import { CaixaDoTotal } from "@/components/property/caixa-do-total";
+import { mesesDoCartao } from "@/lib/cartao-preco";
 import { useEstadoIdentidade } from "@/lib/identidade/use-estado-identidade";
 import { SOMBRA_CARTAO_CADASTRO } from "@/lib/conta/visual-mockup";
 import type { EstadoDocumentoTela } from "@/components/anuncio/documento-vinculo";
@@ -74,7 +76,6 @@ export function EtapaRevisar(p: {
   contextoConferencia?: ContextoConferencia;
 }) {
   const conf = conferenciaAssistente(p.prontidao, p.contextoConferencia);
-  const precos = precosDaPrevia(p.previewProperty);
   // E1050 + E1061: o dono vê a caução calculada antes de publicar — o número e o rótulo da página do imóvel.
   const caucao = caucaoDaPrevia(p.previewProperty);
   // E139: sem valor mensal não há total — condomínio ou contas sozinhos não viram preço.
@@ -124,23 +125,18 @@ export function EtapaRevisar(p: {
           Valor mensal ainda não definido.
         </p>
       ) : (
-        // PROP-2: os três preços com nome; a estadia mínima com a conta aberta (E251 d: ainda não há contrato).
-        <dl className="mt-3 space-y-1 text-sm" data-testid="previa-precos">
-          {precos.map((l, n) => (
-            <div key={l.rotulo} className="flex items-baseline justify-between gap-3" data-testid={`previa-preco-${["mensal", "total-mes", "estadia-minima"][n]}`}>
-              <dt className="text-muted">{l.rotulo}</dt>
-              <dd className={cn("text-right font-semibold", n === 1 ? "font-title text-lg text-forest" : "text-ink")}>{l.valor == null ? "—" : formatBRL(l.valor)}</dd>
-            </div>
-          ))}
-          {precos[2].conta && <p className="text-right text-xs text-muted" data-testid="previa-conta-estadia">{precos[2].conta}</p>}
+        // I3 (delta 2, ORDEM-DUET-2006): o total pela MESMA caixa da página pública (CaixaDoTotal) — o mesmo total e as
+        // mesmas linhas para o mesmo anúncio, na estadia mínima (a página sem datas abre nela); limpezas à parte.
+        <div className="mt-3 space-y-1 text-sm" data-testid="previa-precos">
+          <CaixaDoTotal property={p.previewProperty} meses={mesesDoCartao(undefined, p.previewProperty.minPeriodDays)} />
           {caucao != null && (
             <div className="flex items-baseline justify-between gap-3" data-testid="previa-preco-caucao">
-              <dt className="text-muted">{caucao.rotulo}</dt>
-              <dd className="text-right font-semibold text-ink">{formatBRL(caucao.valor)}</dd>
+              <span className="text-muted">{caucao.rotulo}</span>
+              <span className="text-right font-semibold text-ink">{formatBRL(caucao.valor)}</span>
             </div>
           )}
           {desconto && <p className="text-xs text-muted">{desconto}</p>}
-        </dl>
+        </div>
       )}
       {/* Computador: o único "Publicar anúncio" da tela, com o motivo em uma linha enquanto faltar algo. */}
       {p.telaLarga && (

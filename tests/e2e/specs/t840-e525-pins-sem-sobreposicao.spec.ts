@@ -4,7 +4,9 @@ import { test, expect, type Page } from "@playwright/test";
   T840 — E525 (D11, QA de cliques do morador 02/11): no mapa da busca nenhum pin cobre outro (R$ 2.430 sobre R$ 4.420,
   o aglomerado R$ 3.130/3.470/3.320) — também depois de dar zoom; nenhum pin afastado sai do mapa; com um cartão aberto,
   todo pin que não está por baixo dele recebe clique; e o título do cartão não corta com "…" à toa (até 2 linhas).
-  1280 e 390.
+  1280 e 390. F5 (mockup busca-mapa-mobile, 06/12): no celular o pin tocado não abre cartão sobre o mapa (o imóvel vai
+  para a folha de cartões, t2342) — ali, com um pin selecionado, todos os outros recebem clique; o título do cartão é
+  cobrado no computador.
 */
 const SAIDA = "tests/laboratorio/saida";
 
@@ -54,22 +56,24 @@ for (const largura of [1280, 390] as const) {
       // Cartão aberto: todo pin que não está por baixo dele recebe clique.
       await page.getByTestId("pin-mapa").first().dispatchEvent("click");
       const card = page.getByTestId("card-pin-mapa");
-      await expect(card).toBeVisible();
+      if (largura < 1024) await expect(card).toHaveCount(0);
+      else await expect(card).toBeVisible();
       await page.waitForTimeout(1_200);
       const pins = await page.getByTestId("pin-mapa").all();
       for (const pin of pins.slice(1)) {
         // No meio da tela (no celular o topo fixo do site e a barra de abas tampam as bordas).
         await pin.evaluate((e) => e.scrollIntoView({ block: "center", inline: "nearest" }));
         // Mede o cartão e o pin na mesma posição da página (a rolagem move os dois).
-        const caixa = (await card.boundingBox())!;
+        const caixa = largura < 1024 ? null : (await card.boundingBox())!;
         const r = await pin.boundingBox();
         if (!r) continue;
-        const sobCartao = !(r.x + r.width <= caixa.x || r.x >= caixa.x + caixa.width || r.y + r.height <= caixa.y || r.y >= caixa.y + caixa.height);
+        const sobCartao = !!caixa && !(r.x + r.width <= caixa.x || r.x >= caixa.x + caixa.width || r.y + r.height <= caixa.y || r.y >= caixa.y + caixa.height);
         if (sobCartao) continue;
         await pin.click({ trial: true, timeout: 5_000 });
       }
 
       // E453: o título do cartão aparece inteiro (sem corte de linhas nem "…"), qualquer que seja o tamanho.
+      if (largura < 1024) return;
       const titulo = card.getByTestId("card-pin-titulo");
       const r = await titulo.evaluate((e) => ({ cortado: e.scrollHeight > e.clientHeight + 1, clamp: getComputedStyle(e).webkitLineClamp, reticencias: getComputedStyle(e).textOverflow }));
       expect(r.cortado, "título inteiro").toBe(false);

@@ -280,6 +280,7 @@ export const JSONB_PROPRIO: Record<string, string> = {
 
 /** Tabelas que a varredura acha por nome de coluna mas não guardam dado pessoal (com o porquê). */
 export const SEM_DADO_PESSOAL: Record<string, string> = {
+  motivos_apagar_conta: "contagem agregada por mês do motivo de saída de quem apagou a conta: motivo é um dos 8 códigos fixos (check), sem pessoa, sem hora, sem texto livre (E1352)",
   qualidade_correcoes: "item de correção do painel de qualidade: papel, motivo da taxonomia (chave fechada), contagem, responsável da equipe e prazo (Prompt 51)",
   agentes: "nome do agente de IA, não de pessoa",
   property_proximities: "lugares públicos perto do anúncio (nome, categoria, endereço e ponto do LUGAR — hospital, mercado, ponto de ônibus), nunca o da pessoa (PERTO-B)",

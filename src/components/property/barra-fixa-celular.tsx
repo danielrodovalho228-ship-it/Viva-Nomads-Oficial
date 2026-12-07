@@ -79,10 +79,11 @@ export function BarraFixaCelular({
           </p>
         )}
         <div className="flex items-center justify-between gap-2">
+          {/* 4420 delta 5 (SEP-L, ORDEM-DUET-2059): o leitor de ecrã lê o rótulo inteiro — vírgula, não o "·" escondido. */}
           <Link
             href="#cartao-preco"
             data-testid="barra-total"
-            aria-label={`${barra.mes}${barra.estadia ? ` · ${barra.estadia}` : ""}: ver caução e taxas no detalhe`}
+            aria-label={`${barra.mes}${barra.estadia ? `, ${barra.estadia}` : ""}: ver caução e taxas no detalhe`}
             className="flex min-h-11 min-w-0 flex-1 flex-col justify-center"
           >
             <span className="tabular-nums">
@@ -90,10 +91,12 @@ export function BarraFixaCelular({
                 {barra.valor}
               </span>
               <span className="text-sm text-ink">/mês</span>
+              {/* 4420 delta 3 (t1603): o separador fica FORA do texto do total, que é exatamente o da página e do cartão. */}
               {barra.estadia && (
-                <span data-testid="barra-total-estadia" className="text-sm text-muted">
+                <span className="text-sm text-muted">
                   {" "}
-                  · {barra.estadia}
+                  <span aria-hidden>· </span>
+                  <span data-testid="barra-total-estadia">{barra.estadia}</span>
                 </span>
               )}
             </span>

@@ -396,6 +396,18 @@ html[data-app] .vn-tabbar-spacer {
 html[data-app] .vn-barra-fixa {
   bottom: calc(var(--altura-abas) + env(safe-area-inset-bottom, 0px));
 }
+/* F5: o botão "Lista" do mapa da busca (celular) flutua logo acima da barra de abas. */
+.vn-lista-mapa {
+  bottom: calc(var(--altura-abas) + 1rem + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 768px) {
+  .vn-lista-mapa {
+    bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+html[data-app] .vn-lista-mapa {
+  bottom: calc(var(--altura-abas) + 1rem + env(safe-area-inset-bottom, 0px));
+}
 /* No app a barra inferior existe em qualquer largura: o conteúdo não fica por baixo dela. */
 html[data-app] .vn-main {
   padding-bottom: calc(4rem + env(safe-area-inset-bottom, 0px)) !important;
