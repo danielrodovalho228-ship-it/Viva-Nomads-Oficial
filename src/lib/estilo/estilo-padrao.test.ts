@@ -270,6 +270,7 @@ test("sombra: shadow-flutuante em TUDO o que flutua e em nada mais (adendo)", ()
   assert.deepEqual(usos.sort(), [
     "app/(dashboard)/admin/agentes/central-client.tsx", // menu suspenso e botão flutuante da Central (Prompt 45)
     "app/(dashboard)/dashboard/imoveis/novo/painel-qualificacao.tsx", // gaveta lateral sobre a página (Prompt 45)
+    "app/(public)/buscar/search-client.tsx", // "Voltar à lista" sobre o mapa em tela inteira (F4)
     "app/(public)/pedidos/novo/page.tsx", // menu suspenso de sugestões (Prompt 45)
     "components/admin/motivo-dialog.tsx", // diálogo sobre a página (Prompt 45)
     "components/ajuda/viva-chat.tsx", // botão flutuante e a janela do chat

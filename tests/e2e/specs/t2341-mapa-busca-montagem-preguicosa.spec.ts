@@ -4,7 +4,8 @@ import { test, expect, type Page } from "@playwright/test";
   T2341 — Mapa da /buscar com montagem preguiçosa (superfície 3, 06/12, comportamento declarado F1 e F6). Visitante.
     1. F1 (390 px, toque): com a vista do mapa fechada, nenhum mapa montado e o motor do mapa não carregado; a pílula
        "Mapa" abre a vista e só então o mapa monta.
-    2. F1 (1280 px): fechar a vista do mapa desmonta o mapa.
+    2. F1 (390 px): o botão "Lista" fecha a vista do mapa e desmonta o mapa. (F4, 06/12: no computador o mapa fica
+       sempre à vista — lado a lado ou em tela inteira; ver t2342.)
     3. F6 (1280 px): aberta numa aba escondida, a página não monta o mapa (o quadro diz "Carregando o mapa…"); quando a
        aba aparece, o mapa monta.
 */
@@ -29,12 +30,15 @@ test.describe("T2341 — mapa da /buscar só monta quando pedido e visto", () =>
     await ctx.close();
   });
 
-  test("F1 a 1280 px: fechar a vista do mapa desmonta o mapa", async ({ page }) => {
-    await page.setViewportSize({ width: 1280, height: 900 });
+  test("F1 a 390 px: o botão Lista fecha a vista do mapa e desmonta o mapa (F4: no computador o mapa está sempre à vista)", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+    const page = await ctx.newPage();
     await page.goto("/buscar", { waitUntil: "domcontentloaded" });
+    await page.getByTestId("pilula-mapa").tap();
     await expect(page.locator(MAPA).first()).toBeAttached({ timeout: 30_000 });
-    await page.getByTestId("pilula-mapa").click();
+    await page.getByTestId("botao-lista-mapa").tap();
     await expect(page.locator(MAPA)).toHaveCount(0);
+    await ctx.close();
   });
 
   test("F6 a 1280 px: com a aba escondida o mapa não monta; monta quando a aba aparece", async ({ page }) => {

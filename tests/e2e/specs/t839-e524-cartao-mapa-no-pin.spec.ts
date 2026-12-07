@@ -9,6 +9,9 @@ import { test, expect, type Page } from "@playwright/test";
   pelo índice; no celular o mapa anda para o cartão caber, mais pins se agrupam e o nth(i) deixava de existir (espera até
   estourar). Agora anda pelo id de cada pin da vista inicial e, se o da vez estiver agrupado depois de um movimento,
   volta à vista inicial antes de abri-lo. A regra cobrada é a mesma: todo pin da vista inicial abre o cartão dentro do mapa.
+  F5 (mockup busca-mapa-mobile, 06/12): no celular o pin tocado não abre cartão sobre o mapa — o imóvel vai para o topo
+  da folha de cartões por baixo do mapa (t2342). Por isso o cartão no pin (E524) é cobrado só no computador; a trava do
+  E1036 a 390 px cobra o mesmo pin no topo da folha.
 */
 const SAIDA = "tests/laboratorio/saida";
 
@@ -48,7 +51,8 @@ async function abrirCartaoDoPin(
     try {
       const texto = (await pin.textContent({ timeout: ESPERA_CLIQUE_MS }))?.trim();
       await pin.dispatchEvent("click", undefined, { timeout: ESPERA_CLIQUE_MS });
-      await expect(page.getByTestId("card-pin-mapa")).toBeVisible({ timeout: ESPERA_CLIQUE_MS });
+      if (largura < 1024) await expect(page.getByTestId("cartao-folha-mapa").first()).toHaveAttribute("data-id", id, { timeout: ESPERA_CLIQUE_MS });
+      else await expect(page.getByTestId("card-pin-mapa")).toBeVisible({ timeout: ESPERA_CLIQUE_MS });
       return `${texto} (${id.slice(0, 8)})`;
     } catch (erro) {
       // O pin foi agrupado entre a conferência e o clique: recomeça da vista inicial.
@@ -58,9 +62,9 @@ async function abrirCartaoDoPin(
   }
 }
 
-for (const largura of [1280, 390] as const) {
+for (const largura of [1280] as const) {
   test.describe(`T839 — E524 (${largura}px)`, () => {
-    test.use({ viewport: { width: largura, height: largura === 390 ? 844 : 900 } });
+    test.use({ viewport: { width: largura, height: 900 } });
 
     test("cada pin: cartão dentro do mapa, longe do zoom, Fechar clicável e Esc fecha", async ({ page }) => {
       test.setTimeout(180_000);
@@ -119,10 +123,10 @@ for (const largura of [1280, 390] as const) {
   e o clique, como o E988 faz (testid pin-mapa-agrupado, escondido, sem clique). Sem a correção o clique esperava pelo
   pin até o teste estourar; com ela, volta à vista inicial e abre o cartão do mesmo pin.
 */
-test.describe("T839 — E1036 (390px): pin agrupado entre a conferência e o clique", () => {
+test.describe("T839 — E1036 (390px): pin agrupado entre a conferência e o clique (F5: o imóvel no topo da folha)", () => {
   test.use({ viewport: { width: 390, height: 844 } });
 
-  test("o clique não fica à espera do pin agrupado: volta à vista inicial e abre o cartão", async ({ page }) => {
+  test("o clique não fica à espera do pin agrupado: volta à vista inicial e põe o imóvel no topo da folha", async ({ page }) => {
     test.setTimeout(60_000);
     await abrirMapa(page, 390);
     const id = (await page.getByTestId("pin-mapa").first().getAttribute("data-id")) ?? "";
@@ -135,7 +139,7 @@ test.describe("T839 — E1036 (390px): pin agrupado entre a conferência e o cli
         el.style.pointerEvents = "none";
       }, id)
     );
-    await expect(page.getByTestId("card-pin-mapa"), `${rotulo}: abre`).toBeVisible();
-    await expect(page.getByTestId("card-pin-mapa")).toHaveAttribute("data-id", id);
+    await expect(page.getByTestId("cartao-folha-mapa").first(), `${rotulo}: no topo da folha`).toHaveAttribute("data-id", id);
+    await expect(page.getByTestId("card-pin-mapa"), `${rotulo}: sem cartão sobre o mapa`).toHaveCount(0);
   });
 });
