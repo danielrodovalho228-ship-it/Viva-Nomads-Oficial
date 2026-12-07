@@ -72,6 +72,7 @@ import type { AnuncioOrganizado } from "@/lib/anuncio/importar-anuncio";
 import type { CuratedPlace } from "@/components/property/places-picker";
 import type { Property, Proximity } from "@/lib/types";
 import { hojeBR } from "@/lib/utils";
+import { textosTotalMensal } from "@/lib/precos";
 import { useAuthStore } from "@/lib/store";
 import { isEligible } from "@/lib/qualification";
 import { DECLARACOES_VAZIAS, QUALIDADE_INICIAL, declaracoesDoImovelOk, declaracoesDoRascunho, declaracoesRespondidas, elegibilidadeDoCadastro, type DeclaracoesPasso10 } from "@/lib/anuncio/requisitos-passo10";
@@ -2206,6 +2207,7 @@ export default function NewPropertyPage() {
       tamanhoReal={<BotaoTamanhoReal imovel={previewProperty} className="mt-2" />}
       resumo={step === ETAPA.disponibilidade ? resumoDisponibilidadePrevia(availableFrom, minPeriod, hojeBR()) : null}
       pronto={editingId ? null : { total: pendencias.total, pct: pendencias.pct }}
+      total={Number(monthlyPrice) > 0 ? textosTotalMensal(previewProperty).destaque : null}
     />
   );
   // W-2 (E1323): o que falta para publicar nesta etapa (a mesma conta da revisão).
