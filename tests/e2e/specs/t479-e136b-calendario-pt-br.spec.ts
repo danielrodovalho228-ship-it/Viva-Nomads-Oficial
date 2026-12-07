@@ -64,6 +64,10 @@ test.describe("T479 — E136: o calendário das datas é do site e sempre em pt-
 
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 9 do protótipo aprovado): "Disponível a partir de" é o calendário em
       // linha de "Escolher a data" (o mesmo CalendarioBR, sem pop-up); o "até" fica no grupo fechado "Disponível até".
+      // ORDEM-DUET-2038 (E1322, "nada nasce decidido"), no desenho do Passo 9: nenhuma das duas linhas vem escolhida.
+      await expect(p.getByTestId("v2-ja-livre").locator("input[type=radio]")).not.toBeChecked();
+      await expect(p.getByTestId("v2-escolher-data").locator("input[type=radio]")).not.toBeChecked();
+
       // "Disponível a partir de": próximo mês, dia 10.
       await p.getByTestId("v2-escolher-data").click();
       let pop = await confereCalendario(p, "v2-calendario");
@@ -91,6 +95,8 @@ test.describe("T479 — E136: o calendário das datas é do site e sempre em pt-
       await pop.getByTestId("disponivel-ate-calendario-popup-limpar").click();
       await expect(p.getByTestId("disponivel-ate")).toHaveValue("");
 
+      // ORDEM-DUET-2038 (E1322) no desenho do Passo 9: "Já está livre" é a linha própria (grava hoje); o "Hoje" do
+      // calendário em linha escolhe o dia de hoje dentro de "Escolher a data" — o mesmo valor gravado.
       // "Hoje" no início (o calendário em linha): o dia de hoje fica escolhido; o calendário segue à vista.
       pop = await confereCalendario(p, "v2-calendario");
       await pop.getByRole("button", { name: "Mês anterior" }).click(); // de volta ao mês de hoje (andou um à frente)

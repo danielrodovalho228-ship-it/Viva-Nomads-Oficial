@@ -40,6 +40,8 @@ test("a página do imóvel não precifica abaixo do mínimo: cartão, barra do c
 });
 
 test("o cartão mostra só o aviso quando abaixo do mínimo", () => {
-  const c = ler("src/components/property/price-card.tsx");
+  // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): o topo da caixa saiu para o componente único CaixaDoTotal (página e prévia).
+  const c = ler("src/components/property/caixa-do-total.tsx");
+  assert.match(ler("src/components/property/price-card.tsx"), /<CaixaDoTotal [^>]*estadiaMinimaAviso=\{estadiaMinimaAviso\}/);
   assert.match(c, /estadiaMinimaAviso != null && \(\s*<p [^>]*data-testid="cartao-lateral-estadia-minima"[^>]*>\s*Estadia mínima de \{estadiaMinimaAviso\} dias\./);
 });
