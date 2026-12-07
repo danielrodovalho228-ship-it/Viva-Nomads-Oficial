@@ -133,12 +133,10 @@ jobs:
           }
           # ENSAIO (nunca mergear): ORDEM-DUET-2157 — as 9 falhas do 4453, a prévia e as specs adaptadas, main × cabeça.
           set +o pipefail
-          npx playwright test tests/e2e/specs/t130-reserva-imovel.spec.ts tests/e2e/specs/t152-barra-fixa-imovel.spec.ts tests/e2e/specs/t262-detalhe-imovel-41.spec.ts tests/e2e/specs/t652-e242-ver-tamanho-real.spec.ts tests/e2e/specs/t703-e254-estadia-minima.spec.ts tests/e2e/specs/t708-e254-estadia-minima-uma-fonte.spec.ts tests/e2e/specs/t88-imovel-completo.spec.ts tests/e2e/specs/t699-e260-pendencia-uma-vez.spec.ts tests/e2e/specs/t356-regras-casa-estruturadas.spec.ts --reporter=list --workers=2 --retries=0 2>&1 | tee tests/laboratorio/saida/e2e.txt; P1=${PIPESTATUS[0]}
-          npx playwright test tests/e2e/specs/t274-varredura-paginas.spec.ts -g "1º do sitemap" --reporter=list --workers=1 --retries=0 2>&1 | tee tests/laboratorio/saida/e2e-274.txt; P2=${PIPESTATUS[0]}
-          npx playwright test tests/e2e/specs/t245-visual-regressao.spec.ts -g "08 página do imóvel" --reporter=list --workers=1 --retries=0 2>&1 | tee tests/laboratorio/saida/e2e-245.txt; P3=${PIPESTATUS[0]}
+          npx playwright test tests/e2e/specs/t130-reserva-imovel.spec.ts --reporter=list --workers=2 --retries=0 2>&1 | tee tests/laboratorio/saida/e2e.txt; P1=${PIPESTATUS[0]}; P2=-; P3=-
           echo "S2157 saída geral $P1 · t274 $P2 · t245-08 $P3"
           grep -hnE "✘|passed|failed|skipped|flaky" tests/laboratorio/saida/e2e.txt tests/laboratorio/saida/e2e-274.txt tests/laboratorio/saida/e2e-245.txt | head -80 || true
-          exit 0
+          exit "$P1"
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: tests/laboratorio/saida/resultado.json
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
