@@ -274,7 +274,7 @@ export const DEMO_CONTRACTS: DemoContract[] = [
     terminaEmDias: 129,
     valorMes: 2600,
     status: "ativo",
-    garantia: "Caução parcelada (poupança)",
+    garantia: "Caução",
     caucao: 5200,
   },
 ];
