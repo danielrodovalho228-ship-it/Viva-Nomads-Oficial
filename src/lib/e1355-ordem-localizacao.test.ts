@@ -32,3 +32,12 @@ test("E1355 (c): o mapa é a primeira coisa depois da Visão geral", () => {
   assert.doesNotMatch(entre, /<AmenitiesGrid|<AvailabilityCalendar/);
   assert.match(pagina.slice(fimVisao, pagina.indexOf('<div id="disponibilidade"')), /<LocationNearby/);
 });
+
+// Mordida da Pista 3 (ORDEM-DUET-2169): (a) prende a função e (b) a marcação, mas a barra que a página DESENHA podia
+// sair noutra ordem sem que nada visse (a página reordenando a lista no sítio, ou a NavSecoes a ordená-la).
+test("E1355 (d): a barra desenhada é a de secoesDoImovel, na ordem dela — nem a página nem a NavSecoes reordenam", () => {
+  assert.match(pagina, /<NavSecoes secoes=\{secoesDoImovel\(\{ avaliacoes: [^}]*\}\)\} \/>/);
+  const nav = fonteSemComentarios(readFileSync(new URL("../components/property/nav-secoes.tsx", import.meta.url), "utf8"));
+  assert.match(nav, /\{secoes\.map\(\(s\) => \(/, "as abas saem de secoes.map, na ordem recebida");
+  assert.doesNotMatch(nav, /\b(sort|reverse|toSorted|toReversed)\(/, "a NavSecoes não reordena as abas");
+});
