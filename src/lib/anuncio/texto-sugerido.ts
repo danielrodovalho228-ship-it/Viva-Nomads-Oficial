@@ -72,8 +72,11 @@ export function textoDoModelo(d: DadosTextoSugerido): { titulo: string; descrica
   return { titulo: tituloDoModelo(d), descricao: descricaoDoModelo(d) };
 }
 
-/** O passo pede a sugestão sozinho só quando título E descrição estão vazios (nunca por cima do texto do dono). */
-export const pedeSugestaoAoEntrar = (titulo: string, descricao: string) => !titulo.trim() && !descricao.trim();
+/*
+  MUDANÇA DECLARADA (DECISÃO do Gerente, dúvida e do #4442): saiu `pedeSugestaoAoEntrar` (só pedia com título E descrição
+  vazios). O Passo 7 pede a sugestão ao entrar também com os campos escritos — a Sugestão de título das capturas aparece
+  no meio, nas pendências e no erro. Continua a nunca entrar sozinha nos campos (E613: `camposParaUsarSugestao`).
+*/
 
 /**
  * Onde a sugestão pode entrar: só nos campos ainda vazios, ou nos que continuam exatamente iguais à sugestão anterior
@@ -97,6 +100,18 @@ export function donoEscreveu(atual: { titulo: string; descricao: string }, anter
 export function camposParaUsarSugestao(atual: { titulo: string; descricao: string }): { titulo: boolean; descricao: boolean } {
   return { titulo: !atual.titulo.trim(), descricao: !atual.descricao.trim() };
 }
+
+/**
+ * E613 + E1328 (Passo 7): "Editar e usar" põe no título o título sugerido, cortado no limite do campo (o desenho mostra
+ * a sugestão inteira; o campo nunca passa do limite).
+ */
+export const tituloParaUsar = (sugerido: string, limite: number) => sugerido.slice(0, limite);
+
+/**
+ * O aceite do texto gerado por IA: "Usar esta sugestão" só marca a descrição como da IA quando a sugestão veio da IA e
+ * a descrição a recebeu. O texto pronto (modelo fixo) não é IA e não pede o aceite.
+ */
+export const descricaoFicaDaIa = (origem: string | null, recebeuDescricao: boolean) => origem === "ia" && recebeuDescricao;
 
 /**
  * E618: tempo máximo do pedido à IA. Passado, entra o texto pronto (modelo fixo) — a sugestão nunca fica "a caminho"

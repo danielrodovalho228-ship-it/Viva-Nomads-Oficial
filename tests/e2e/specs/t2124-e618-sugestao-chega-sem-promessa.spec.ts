@@ -6,8 +6,8 @@ import { prepararRascunho } from "../fixtures/rascunho-cadastro";
 /*
   T2124 — E618 @E618: no Passo 7 os campos não prometem sugestão, e a sugestão sempre chega.
   Regra decidida (E618; unitário e618-sugestao-sem-promessa.test.ts):
-    (1) título e descrição mostram o exemplo como placeholder ("Ex.: Studio mobiliado no Centro" / "Descreva o
-        imóvel…"), nunca "Escrevendo uma sugestão…"; o aviso de que a sugestão vem fica à parte, como status;
+    (1) título e descrição nunca dizem "Escrevendo uma sugestão…" (no desenho aprovado do Passo 7, E1328, não têm
+        placeholder); o aviso de que a sugestão vem fica à parte, como status;
     (2) o pedido à IA tem tempo máximo: se a resposta não volta, entra o texto pronto (modelo fixo) no cartão.
   Para provar (2) de forma determinística, a rota da IA fica PENDURADA (o navegador nunca recebe resposta). O cartão tem
   de chegar com o texto pronto mesmo assim, e os campos seguem vazios (E613: a sugestão só entra no clique do dono).
@@ -46,22 +46,27 @@ test.describe("T2124 — E618: Passo 7 sem promessa no campo, e a sugestão cheg
       await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=descricao`, { waitUntil: "domcontentloaded" });
       await noPasso(page, "descricao", 30_000);
 
-      // (1) os campos mostram o exemplo; o aviso fica à parte, como status
-      await expect(page.getByTestId("cadastro-titulo")).toHaveAttribute("placeholder", "Ex.: Studio mobiliado no Centro");
-      await expect(page.getByTestId("cadastro-descricao")).toHaveAttribute("placeholder", "Descreva o imóvel…");
-      await expect(page.getByTestId("sugestao-preparando"), "o aviso de que a sugestão vem, à parte").toBeVisible({ timeout: 15_000 });
+      // (1) os campos não prometem nada; o aviso fica à parte, como status
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 7): os campos do desenho aprovado não têm placeholder (antes, o exemplo);
+      // o "a caminho" mora no grupo fechado da sugestão de descrição, depois do conteúdo (W-1), que aparece enquanto ela vem.
+      await expect(page.getByTestId("cadastro-titulo")).not.toHaveAttribute("placeholder", /./);
+      await expect(page.getByTestId("cadastro-descricao")).not.toHaveAttribute("placeholder", /./);
+      const grupo = page.getByTestId("v2-grupo-sugestao-descricao");
+      await expect(grupo, "o grupo da sugestão aparece enquanto ela vem").toBeVisible({ timeout: 15_000 });
+      await expect(grupo.getByTestId("sugestao-preparando"), "o aviso de que a sugestão vem, à parte").toBeAttached();
       expect(chamadas, "a sugestão foi pedida ao entrar").toBeGreaterThan(0);
       await expect(page.locator("main")).not.toContainText("Escrevendo uma sugestão");
 
       // (2) sem resposta da IA, o texto pronto chega ao cartão dentro do teto
       const inicio = Date.now();
-      await expect(page.getByTestId("sugestao-titulo"), "o texto pronto chega mesmo com a IA calada").toHaveText(
+      await expect(page.getByTestId("v2-sugestao-texto"), "o texto pronto chega mesmo com a IA calada").toHaveText(
         "Apartamento mobiliado de 2 quartos no Santa Mônica",
         { timeout: ESPERA_MAX_MS },
       );
       expect(Date.now() - inicio).toBeLessThan(ESPERA_MAX_MS);
       await expect(page.getByTestId("sugestao-preparando"), "o aviso sai quando a sugestão chega").toHaveCount(0);
-      await expect(page.getByTestId("sugestao-descricao")).toContainText("2 quartos, 1 banheiro e 58 m²");
+      await grupo.locator(":scope > summary").click();
+      await expect(grupo.getByTestId("sugestao-descricao")).toContainText("2 quartos, 1 banheiro e 58 m²");
       // E613: nada entra sozinho nos campos.
       await expect(page.getByTestId("cadastro-titulo")).toHaveValue("");
       await expect(page.getByTestId("cadastro-descricao")).toHaveValue("");

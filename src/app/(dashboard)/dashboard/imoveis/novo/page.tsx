@@ -45,7 +45,7 @@ import { listarSugestoesFotos } from "@/lib/data/deteccao-actions";
 import { CamposChacara, type ValorChacara } from "@/components/anuncio/campos-chacara";
 import { ehChacara, faltaChacara, normalizarChacara } from "@/lib/anuncio/chacara";
 import { temInternet, tipoInternetDoAnuncio } from "@/lib/anuncio/internet-imovel";
-import { TEMPO_MAX_SUGESTAO_MS, camposParaUsarSugestao, pedeSugestaoAoEntrar, textoDoModelo } from "@/lib/anuncio/texto-sugerido";
+import { TEMPO_MAX_SUGESTAO_MS, camposParaUsarSugestao, descricaoFicaDaIa, textoDoModelo, tituloParaUsar } from "@/lib/anuncio/texto-sugerido";
 import { ITENS_CONFORTO, VERSAO_CONFORTO } from "@/config/conforto-minimo";
 import { useConfortoSalvo } from "@/components/conforto/use-conforto-salvo";
 import { confirmarConforto } from "@/lib/data/conforto-actions";
@@ -133,8 +133,9 @@ import { chavePinoEndereco, pinoDoRascunho, type PinoEndereco } from "@/lib/cada
 import { ExtrasVista, GruposFechados, ObrigatoriosVista, PadraoMinimoVista, QuartosECamasVista, SugeridasDaFotoVista, type EscolhaCama } from "@/components/cadastro-v2/etapa-comodidades";
 import { ANCORA_NIVEL_CADASTRO } from "@/lib/niveis/destino-nivel";
 import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, mudarTipoCama, parteAoEntrar, parteDaFichaRecusada, parteDepois, parteDoItem, porMarcar, type ParteComodidades } from "@/lib/cadastro-v2/comodidades";
-import { AJUDA, COMODIDADES, ERRO_DA_ETAPA, PERGUNTA, REGRAS_GRUPOS, TIPO } from "@/lib/prototipos/cadastro/textos";
+import { AJUDA, COMODIDADES, ERRO_DA_ETAPA, PERGUNTA, REGRAS_GRUPOS, TIPO, TITULO, TITULO_GRUPOS } from "@/lib/prototipos/cadastro/textos";
 import { EtapaRegras } from "./etapa-regras";
+import { EtapaTitulo, SugestaoDescricao } from "./etapa-titulo";
 import { PetsRegrasCampos } from "@/components/anuncio/pets-regras-campos";
 import { desligarRegra } from "@/lib/anuncio/regras-casa-form";
 import { pediuAjudaNaUrl } from "@/lib/anuncio/pedir-ajuda";
@@ -631,7 +632,8 @@ export default function NewPropertyPage() {
     if (s === ETAPA.descricao && title.trim().length < 3) e.titulo = "Dê um título ao anúncio (mín. 3 caracteres).";
     // E135: a descrição também entra no que falta do Passo 7 (o mesmo mínimo que o publicar exige).
     if (s === ETAPA.descricao && description.trim().length < MIN_DESCRICAO)
-      e.descricao = `Escreva a descrição do anúncio (mín. ${MIN_DESCRICAO} caracteres${description.trim() ? `; tem ${description.trim().length}` : ""}).`;
+      // E1328 (etapa D, Passo 7): a frase aprovada, junto do campo (o contador diz quantos caracteres há).
+      e.descricao = ERRO_DA_ETAPA[7].mensagem;
     if (s === ETAPA.preco) {
       if (!(Number(monthlyPrice) > 0)) e.preco = "Informe o valor mensal.";
     }
@@ -669,8 +671,10 @@ export default function NewPropertyPage() {
       return;
     }
     // E135: recusado → leva o olho até a lista do que falta. E260 (a): se só a janela curta segura, até o aviso dela.
-    const alvo = errosDoResumo(e).length > 0 ? "passo-erros" : "janela-curta";
-    setTimeout(() => document.querySelector(`[data-testid="${alvo}"]`)?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
+    // DECISÃO do Gerente (#4442): no Passo 7 não há caixa — o olho vai ao campo com o erro (a frase está junto dele).
+    const alvo = step === ETAPA.descricao ? null : errosDoResumo(e).length > 0 ? "passo-erros" : "janela-curta";
+    const seletor = alvo ? `[data-testid="${alvo}"]` : '[aria-invalid="true"]';
+    setTimeout(() => document.querySelector(seletor)?.scrollIntoView({ block: "center", behavior: "smooth" }), 0);
   }
 
   function voltarEtapa() {
@@ -763,23 +767,33 @@ export default function NewPropertyPage() {
     setEstadoSugestao(origem);
     if (origem === "ia") setTextoIaOriginal(texto);
   }
-  /** E613: o clique do dono em "Usar esta sugestão" — só nos campos ainda vazios (nunca por cima do texto dele). */
-  function usarSugestao() {
+  /**
+   * E613: o clique do dono — a sugestão só entra no campo que ele escolheu. "Editar e usar" (a Sugestão de título do
+   * desenho, E1328) põe o título sugerido no campo para ele editar; "Usar esta sugestão" (o grupo da descrição) só
+   * preenche a descrição ainda vazia (nunca por cima do texto dele).
+   */
+  function usarSugestao(qual: "titulo" | "descricao") {
     if (!sugestaoTexto) return;
+    if (qual === "titulo") {
+      setTitle(tituloParaUsar(sugestaoTexto.titulo, TITULO.maxTitulo));
+      return;
+    }
     const recebe = camposParaUsarSugestao(textoAtual.current);
-    if (recebe.titulo) setTitle(sugestaoTexto.titulo);
     if (recebe.descricao) setDescription(sugestaoTexto.descricao);
     // A sugestão da IA conta para o aceite do texto gerado por IA (o modelo fixo não é IA).
-    if (estadoSugestao === "ia" && recebe.descricao) setDescricaoGeradaPorIa(true);
+    if (descricaoFicaDaIa(estadoSugestao, recebe.descricao)) setDescricaoGeradaPorIa(true);
   }
   useEffect(() => {
-    if (step !== ETAPA.descricao || editId || approved !== true) return;
+    // Como no protótipo, sem tipo não há Sugestão (o "vazio" das capturas); o efeito volta a correr quando o tipo chega.
+    if (step !== ETAPA.descricao || editId || approved !== true || !propertyType) return;
     const chave = imovelId ?? "novo";
-    if (sugestaoPedidaPara.current === chave || !pedeSugestaoAoEntrar(title, description)) return;
+    // DECISÃO do Gerente (dúvida e, #4442): a Sugestão de título aparece também com os campos já escritos (as capturas
+    // do meio, das pendências e do erro) — pede-se ao entrar, uma vez por rascunho; nada entra nos campos sem o clique.
+    if (sugestaoPedidaPara.current === chave) return;
     sugestaoPedidaPara.current = chave;
     void pedirSugestao();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step, editId, approved, imovelId]);
+  }, [step, editId, approved, imovelId, propertyType]);
   useEffect(() => {
     let alive = true;
     getMyDocumentStatus(imovelId)
@@ -2167,7 +2181,7 @@ export default function NewPropertyPage() {
       texto: sugestaoTexto,
       // E613: o cartão oferece a sugestão enquanto houver campo vazio que ela possa preencher.
       podeUsar: !!sugestaoTexto && (camposParaUsarSugestao({ titulo: title, descricao: description }).titulo || camposParaUsarSugestao({ titulo: title, descricao: description }).descricao),
-      usar: usarSugestao,
+      usar: () => usarSugestao("descricao"),
       gerarDeNovo: () => void pedirSugestao(),
     },
     title,
@@ -2297,6 +2311,9 @@ export default function NewPropertyPage() {
           ) : step === ETAPA.regras ? (
             // E1328 (etapa D, Passo 6): o cabeçalho do protótipo aprovado — a pergunta, sem linha de ajuda.
             <CabecalhoPasso pergunta={PERGUNTA[6]} testidPergunta="passo-titulo" />
+          ) : step === ETAPA.descricao ? (
+            // E1328 (etapa D, Passo 7): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
+            <CabecalhoPasso pergunta={PERGUNTA[7]} ajuda={AJUDA[7]} testidPergunta="passo-titulo" />
           ) : step === ETAPA.fotos ? (
             // E1328 (etapa D, Passo 2): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
             <CabecalhoPasso pergunta={PERGUNTA[2]} ajuda={AJUDA[2]} testidPergunta="passo-titulo" />
@@ -2315,7 +2332,9 @@ export default function NewPropertyPage() {
           {/* E1328 (etapa D, Passos 3 e 4): os desenhos aprovados não têm asterisco nem legenda. */}
           {/* E135: "Continuar" recusado SEMPRE diz no próprio passo o que falta (nunca um clique mudo). */}
           {/* E260 (a): a janela curta não entra aqui — o aviso dela, junto das datas, já diz tudo (uma vez só). */}
-          {errosDoResumo(erros).length > 0 && (
+          {/* DECISÃO do Gerente (#4442): o erro do Passo 7 segue a captura, sem esta caixa — a frase fica junto do campo, e
+              a lista do que falta vive no Passo 10 e na Revisão. */}
+          {step !== ETAPA.descricao && errosDoResumo(erros).length > 0 && (
             <div role="alert" className="mt-4 rounded-xl border border-red-300 bg-white p-3 text-sm text-red-700" data-testid="passo-erros">
               <p className="font-semibold">Para continuar, falta:</p>
               <ul className="mt-1 list-disc pl-4">
@@ -2688,7 +2707,57 @@ export default function NewPropertyPage() {
               </>
             )}
 
-            {step === ETAPA.descricao && <EtapaEncontramos parte="descricao" {...camposImovel} />}
+            {step === ETAPA.descricao && (
+              // E1328 (etapa D, Passo 7): o passo do protótipo aprovado (TituloVista). A Sugestão do desenho é a de título;
+              // a de descrição (com o "a caminho" e o aviso do limite) mora num grupo fechado, depois do conteúdo (W-1).
+              <>
+                <div data-testid="v2-conteudo">
+                  <EtapaTitulo
+                    title={title}
+                    setTitle={(v) => {
+                      setTitle(v);
+                      tirarSugestao("titulo");
+                    }}
+                    description={description}
+                    setDescription={(v) => {
+                      camposImovel.setDescription(v);
+                      tirarSugestao("descricao");
+                    }}
+                    sugeridoTitulo={sugerido("titulo")}
+                    sugeridoDescricao={sugerido("descricao")}
+                    // A sugestão de título só se mostra pronta e diferente do que está no campo.
+                    sugestaoTitulo={estadoSugestao !== "carregando" && sugestaoTexto && sugestaoTexto.titulo.slice(0, TITULO.maxTitulo) !== title ? sugestaoTexto.titulo : null}
+                    aoUsarSugestao={() => usarSugestao("titulo")}
+                    erros={erros}
+                    bairro={neighborhood}
+                    tipo={propertyType}
+                    quartos={bedrooms}
+                  />
+                </div>
+                <GruposFechados
+                  grupos={[
+                    // Só quando há o que dizer: a sugestão a caminho, o aviso do limite, ou a sugestão com a descrição vazia.
+                    ...(estadoSugestao === "carregando" || avisoSugestao || (sugestaoTexto && !description.trim())
+                      ? [
+                          {
+                            id: "sugestao-descricao",
+                            titulo: TITULO_GRUPOS.sugestaoDescricao,
+                            conteudo: (
+                              <SugestaoDescricao
+                                estado={estadoSugestao}
+                                aviso={avisoSugestao}
+                                descricao={sugestaoTexto && !description.trim() ? sugestaoTexto.descricao : null}
+                                usar={() => usarSugestao("descricao")}
+                                gerarDeNovo={() => void pedirSugestao()}
+                              />
+                            ),
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
+              </>
+            )}
 
             {(step === ETAPA.preco || step === ETAPA.disponibilidade) && (
               // E1328 (etapa D, Passo 9): a Disponibilidade inteira é a do protótipo, com as mesmas peças; a t2297 compara-a toda.

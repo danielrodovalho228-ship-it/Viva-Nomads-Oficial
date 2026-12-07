@@ -37,7 +37,9 @@ test.describe("T530 — E135: Passo 7 com um campo vazio de cada vez", () => {
       const titulo = page.getByTestId("cadastro-titulo");
       const descricao = page.getByTestId("cadastro-descricao");
       const continuar = page.getByTestId("cadastro-continuar");
-      const avisos = page.getByTestId("etapa-descricao").getByRole("alert");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 7): o passo é o do desenho aprovado (v2-conteudo); o erro de cada campo
+      // continua junto dele, como alerta.
+      const avisos = page.getByTestId("v2-conteudo").getByRole("alert");
       await expect(titulo).not.toHaveValue("", { timeout: 20_000 });
 
       // Só o título: a descrição é o que falta.

@@ -14,10 +14,12 @@ const DIR = "../../app/(dashboard)/dashboard/imoveis/novo/";
 const ler = (f: string) => readFileSync(new URL(DIR + f, import.meta.url), "utf8");
 
 test("E618: os campos não prometem sugestão (o placeholder é sempre o exemplo)", () => {
-  const tela = ler("etapa-encontramos.tsx");
-  assert.doesNotMatch(tela, /Escrevendo uma sugestão/);
-  assert.match(tela, /placeholder="Ex\.: Studio mobiliado no Centro"/);
-  assert.match(tela, /placeholder="Descreva o imóvel…"/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 7): o passo mora em etapa-titulo.tsx com a vista do desenho aprovado
+  // (TituloVista), que não tem placeholder nos campos — o que se prende agora é que nenhum campo promete sugestão.
+  const tela = ler("etapa-titulo.tsx");
+  const vista = readFileSync(new URL("../../components/cadastro-v2/etapa-titulo.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(tela + vista, /Escrevendo uma sugestão/);
+  assert.doesNotMatch(vista, /placeholder=/);
   // o aviso de que a sugestão está a caminho fica junto do cartão, como status
   assert.match(tela, /data-testid="sugestao-preparando"/);
   assert.match(tela, /TEXTO_PREPARANDO_SUGESTAO/);
