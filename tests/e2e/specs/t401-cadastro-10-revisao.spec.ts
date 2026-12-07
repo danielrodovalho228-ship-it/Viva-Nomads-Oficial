@@ -92,6 +92,13 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
     return p;
   }
 
+  /** ORDEM-DUET-2155: o aceite gravado no rascunho (draft_data.aceiteIa), lido do banco. */
+  async function aceiteGravado(): Promise<boolean> {
+    const { data, error } = await adm().from("properties").select("draft_data").eq("id", ids.imovel!).single();
+    if (error) throw error;
+    return (data.draft_data as { aceiteIa?: { marcado?: boolean } } | null)?.aceiteIa?.marcado === true;
+  }
+
   for (const w of [1280, 390]) {
     test(`1. a ${w} px: a revisão do desenho`, async ({ browser }) => {
       const p = await abrir(w, browser);
@@ -137,6 +144,10 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
       await expect(falta.getByTestId("v2-revisao-passo-10")).toContainText("Aceite do termo da IA");
       await aceitarTermoIaSePreciso(p);
       await expect(titulo).toHaveText("Tudo pronto para publicar");
+      // ORDEM-DUET-2155: marcar o aceite é uma edição — o autosave (2 s de espera, e a saída grava o pendente) leva-o ao
+      // rascunho. Este caso só segue quando o aceite está gravado: fechar a página com a gravação no ar deixava-a chegar
+      // ao banco DEPOIS de o caso 2 o retirar, e o caso 2 abria um rascunho já aceito (o botão "Publicar" ativo).
+      await expect.poll(aceiteGravado, { message: "o autosave gravou o aceite no rascunho", timeout: 20_000 }).toBe(true);
       await expect(falta.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(0);
       await expect(p.locator("main")).not.toContainText(/h[oó]spede|comiss|reserva/i);
       expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
@@ -179,8 +190,15 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
     void _descartado;
     const { error: eGravar } = await adm().from("properties").update({ draft_data: semAceite }).eq("id", ids.imovel!);
     if (eGravar) throw eGravar;
+    // ORDEM-DUET-2155: o rascunho que a página vai abrir está sem o aceite (nenhuma gravação do caso 1 chegou depois).
+    expect(await aceiteGravado(), "o rascunho aberto não tem o aceite").toBe(false);
     const p = await abrir(1280, browser);
     const publicar = p.locator('[data-testid="publicar-anuncio"]:visible');
+    // ORDEM-DUET-2155: o estado do aceite na página assentou — a caixa do termo apareceu e está por marcar — antes de
+    // olhar o botão (espera pela condição real da página, não por tempo).
+    const caixaAceite = p.getByTestId("aceite-ia").getByRole("checkbox");
+    await expect(caixaAceite, "a caixa do aceite do termo da IA, por marcar").toBeVisible({ timeout: 20_000 });
+    await expect(caixaAceite).not.toBeChecked();
     await expect(publicar).toBeDisabled();
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o aceite entrou na lista (Passo
     // 10); o motivo ao lado do botão (rodapé, no computador) conta os itens e já não nomeia o aceite à parte.
