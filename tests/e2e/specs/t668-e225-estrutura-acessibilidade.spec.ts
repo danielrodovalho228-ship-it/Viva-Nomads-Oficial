@@ -1,3 +1,4 @@
+import { abrirGrupoComodidades } from "../fixtures/cadastro";
 import { test, expect, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { NO_LABORATORIO, URL_SUPABASE, CHAVE_ANON, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
@@ -78,6 +79,8 @@ test.describe("T668 — E225-A: estrutura de acessibilidade, sem selo que minta"
     const p = await entrar(browser, dono.email, senha);
     await p.setViewportSize({ width: w, height: w === 1280 ? 900 : 844 });
     await p.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
+    // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): o que há perto e a acessibilidade são grupos fechados da 5.3.
+    await abrirGrupoComodidades(p, "acessibilidade");
     await p.getByTestId("estrutura-acessibilidade").waitFor({ timeout: 30_000 });
     return p;
   }

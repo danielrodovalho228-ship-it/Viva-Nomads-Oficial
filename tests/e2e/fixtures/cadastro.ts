@@ -66,6 +66,8 @@ export async function continuarAte(page: Page, de: PassoCadastro, ate: PassoCada
       const descricao = page.getByTestId("cadastro-descricao");
       if (await descricao.isVisible().catch(() => false) && (await descricao.inputValue().catch(() => "")).trim().length < 60) await descricao.fill(DESCRICAO_PADRAO_LAB);
     }
+    // E1328 (etapa D): o Passo 5 tem três partes, cada uma com o seu "Continuar"; só o da 3.ª deixa o passo.
+    if (atual === "comodidades") await naParteComodidades(page, 3);
     atual = passo;
     await page.getByTestId("cadastro-continuar").click();
     await noPasso(page, passo);
@@ -136,7 +138,8 @@ export async function abrirSecoesPasso10(page: Page, secoes: SecaoPasso10[] = ["
 
 /** Volta passo a passo pelo "Voltar" do rodapé (sem recarregar: o que a tela guardou na memória continua). */
 export async function voltarAte(page: Page, ate: PassoCadastro) {
-  for (let i = 0; i < ORDEM_PASSOS.length; i++) {
+  // E1328 (etapa D): o "Voltar" anda também pelas três partes do Passo 5 (mais dois cliques).
+  for (let i = 0; i < ORDEM_PASSOS.length + 2; i++) {
     if ((await page.getByTestId("passo-titulo").textContent()) === TITULO_PASSO[ate]) break;
     await page.getByTestId("cadastro-voltar").click();
     await page.waitForTimeout(150);
@@ -165,15 +168,28 @@ export async function abrirCadastroNovo(page: Page, waitUntil: "domcontentloaded
  * casal e a resposta do ar em cada quarto, roupa de cama e banho e cozinha equipada. Preenche pela tela, como o dono.
  */
 export async function preencherFichaDentro(page: Page) {
-  const ficha = page.getByTestId("ficha-dentro");
+  // E1328 (etapa D): as camas moram na parte 1 do Passo 5 (a vista do protótipo). Coordenador (06/12): "Adicionar outra
+  // cama" abre a escolha do tipo e só acrescenta depois de escolhido — aqui, a de casal. O resto da ficha (ar, enxoval,
+  // cozinha) mora na parte 2, aberto, ao lado do padrão mínimo (decisão do coordenador no #4425: obrigatório nunca
+  // fica num grupo fechado).
+  await naParteComodidades(page, 1);
+  const cartoes = page.locator('[data-testid^="v2-quarto-"]');
+  await expect(cartoes.first()).toBeVisible({ timeout: 20_000 });
+  const n = await cartoes.count();
+  for (let i = 0; i < n; i++) {
+    const cartao = page.getByTestId(`v2-quarto-${i + 1}`);
+    if ((await cartao.locator(`[data-testid^="v2-contador-q${i + 1}-cama-"]`).count()) === 0) {
+      await cartao.getByTestId(`v2-adicionar-cama-${i + 1}`).click();
+      await cartao.getByTestId(`v2-tipo-cama-${i + 1}-casal`).click();
+    }
+    await expect(cartao.getByTestId(`v2-contador-q${i + 1}-cama-0`)).toBeVisible();
+  }
+  await naParteComodidades(page, 2);
+  const ficha = page.getByTestId("v2-ficha").getByTestId("ficha-dentro");
   await ficha.scrollIntoViewIfNeeded();
   await expect(ficha).toBeVisible({ timeout: 20_000 });
-  const quartos = ficha.locator('[data-testid^="ficha-quarto-"]');
-  const n = await quartos.count();
   for (let i = 0; i < n; i++) {
-    const q = ficha.getByTestId(`ficha-quarto-${i}`);
-    await q.getByTestId(`ficha-cama-${i}-casal`).fill("1");
-    await q.getByRole("radiogroup", { name: /ar-condicionado/ }).getByRole("radio", { name: "Sim" }).click();
+    await ficha.getByTestId(`ficha-quarto-${i}`).getByRole("radiogroup", { name: /ar-condicionado/ }).getByRole("radio", { name: "Sim" }).click();
   }
   await ficha.getByRole("radiogroup", { name: "Roupa de cama e banho inclusa" }).getByRole("radio", { name: "Sim" }).click();
   await ficha.getByRole("radiogroup", { name: "Cozinha equipada" }).getByRole("radio", { name: "Sim" }).click();
@@ -196,4 +212,52 @@ export async function guardadoEntre(page: Page, desde: number, ate: number, mens
   const folga = m[2] === "min" ? 60 : 3;
   expect(segundos, `${mensagem}: "${texto}" conta desde a última gravação`).toBeGreaterThanOrEqual(Math.floor((agora - ate) / 1000) - folga);
   expect(segundos, `${mensagem}: "${texto}" conta desde a última gravação`).toBeLessThanOrEqual(Math.ceil((agora - desde) / 1000) + 3);
+}
+
+/**
+ * E1328 (Cadastro v2, etapa D): o Passo 5 em três partes ("Comodidades · N de 3"): 1 quartos e camas, 2 o padrão mínimo,
+ * 3 os extras e os opcionais em grupos fechados (a ficha, o nível, perto, acessibilidade; regra W-1). A internet e a
+ * privacidade moram na 2, ao lado do padrão mínimo. Anda pelo
+ * "Continuar"/"Voltar" do rodapé até à parte pedida.
+ */
+export async function naParteComodidades(page: Page, parte: 1 | 2 | 3) {
+  const conteudo = page.locator('[data-testid="v2-conteudo"][data-parte]');
+  await expect(conteudo).toBeVisible({ timeout: 20_000 });
+  for (let i = 0; i < 3; i++) {
+    const atual = Number(await conteudo.getAttribute("data-parte"));
+    if (atual === parte) break;
+    await page.getByTestId(atual < parte ? "cadastro-continuar" : "cadastro-voltar").click();
+    await expect(conteudo).toHaveAttribute("data-parte", String(atual < parte ? atual + 1 : atual - 1));
+  }
+  await expect(page.getByTestId("v2-sobretitulo")).toHaveText(`Comodidades · ${parte} de 3`);
+}
+
+/** E1328 (etapa D): confirma os 12 itens do padrão mínimo na parte 2 do Passo 5 (o "Confirmo todos" saiu com o protótipo). */
+export async function confirmarPadraoMinimo(page: Page) {
+  await naParteComodidades(page, 2);
+  const lista = page.getByTestId("conforto-checklist");
+  const caixas = lista.locator('input[type="checkbox"]');
+  await expect(caixas).toHaveCount(12);
+  await expect(caixas.first()).toBeEnabled({ timeout: 20_000 });
+  for (let i = 0; i < 12; i++) if (!(await caixas.nth(i).isChecked())) await caixas.nth(i).check();
+  await expect(lista).toHaveAttribute("data-faltam", "0");
+}
+
+/** E1328 (etapa D, regra W-1): a internet (Mbps) e a declaração "sem câmeras dentro", ao lado do padrão mínimo (5.2). */
+export async function preencherObrigatoriosDaParte2(page: Page, mbps = "300") {
+  await naParteComodidades(page, 2);
+  await page.getByLabel("Velocidade da internet em Mbps").fill(mbps);
+  const semCameras = page.getByTestId("v2-obrigatorios").getByTestId("declaracao-sem-cameras");
+  await semCameras.scrollIntoViewIfNeeded();
+  if ((await semCameras.getAttribute("aria-checked")) !== "true") await semCameras.click();
+  await expect(semCameras).toHaveAttribute("aria-checked", "true");
+}
+
+/** E1328 (etapa D, regra W-1): abre um grupo fechado da 5.3 ("nivel", "perto", "acessibilidade") e devolve-o. */
+export async function abrirGrupoComodidades(page: Page, id: "nivel" | "perto" | "acessibilidade") {
+  await naParteComodidades(page, 3);
+  const grupo = page.getByTestId(`v2-grupo-${id}`);
+  if ((await grupo.getAttribute("open")) === null) await grupo.locator(":scope > summary").click();
+  await expect(grupo).toHaveAttribute("open", "");
+  return grupo;
 }

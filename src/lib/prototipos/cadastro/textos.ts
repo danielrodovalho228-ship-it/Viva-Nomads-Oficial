@@ -86,6 +86,17 @@ export const COMODIDADES = {
   pular: "Pular",
   extrasAjuda: "Opcionais. Abra só as categorias que valem para o imóvel.",
   semQuartos: "Informe os quartos no Passo 4 para escolher as camas.",
+  // E1328, etapa D (coordenador, 06/12): o tipo da cama é escolhido pelo dono — nunca posto pelo sistema (W-3).
+  escolhaTipo: "Qual cama?",
+  trocarTipo: "Trocar tipo",
+  cancelar: "Cancelar",
+  // W-1: os obrigatórios para publicar ao lado do padrão mínimo (5.2); os opcionais em grupos fechados (5.3).
+  internet: "Velocidade da internet",
+  grupos: { dentro: "O que tem dentro", nivel: "Nível do imóvel", perto: "O que há perto", acessibilidade: "Acessibilidade" },
+  grupoNoRascunho: "Aparece aqui com o rascunho gravado.",
+  // W-3 (coordenador, decisão do #4425): o que a foto sugere aparece por marcar; só o toque do proprietário marca.
+  sugeridasFoto: "Pela sua foto, parece que o imóvel tem isto. Confirme o que estiver certo.",
+  naoEIsso: "Não é isso",
 } as const;
 
 /** Passo 6 (do coordenador: "cada um com a consequência numa linha"). */

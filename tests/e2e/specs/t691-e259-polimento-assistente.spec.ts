@@ -1,3 +1,4 @@
+import { abrirGrupoComodidades } from "../fixtures/cadastro";
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
@@ -59,6 +60,8 @@ test.describe("T691 — E259: polimento dos Passos 1, 4, 5 e 10", () => {
 
       // (7)
       const p5 = await abrirPasso(browser, conta, ids[`r${w}`], "comodidades", w);
+      // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): o nível, a acessibilidade e o que há perto são grupos fechados da 5.3.
+      await abrirGrupoComodidades(p5, "nivel");
       const essencial = p5.getByTestId("nivel-cadastro-declarado");
       await expect(essencial).toContainText("não pede foto de cada item", { timeout: 30_000 });
       await expect(essencial).not.toContainText("sem foto nenhuma");

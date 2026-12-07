@@ -23,7 +23,7 @@ export default async function PrototipoCadastro({
   searchParams,
 }: {
   params: Promise<{ etapa: string }>;
-  searchParams: Promise<{ estado?: string; parte?: string }>;
+  searchParams: Promise<{ estado?: string; parte?: string; escolha?: string }>;
 }) {
   if (emProducaoVercel()) notFound();
   const [{ etapa }, sp] = await Promise.all([params, searchParams]);
@@ -50,7 +50,7 @@ export default async function PrototipoCadastro({
     : n === 2 ? <EtapaFotos estado={estado} erro={erroBase} />
     : n === 3 ? <EtapaEndereco estado={estado} erro={erroBase} />
     : n === 4 ? <EtapaDetalhes estado={estado} erro={erroBase} />
-    : n === 5 ? <EtapaComodidades parte={parte} estado={estado} erro={erroBase} />
+    : n === 5 ? <EtapaComodidades parte={parte} estado={estado} erro={erroBase} escolhaAberta={sp.escolha === "1"} />
     : n === 6 ? <EtapaRegras estado={estado} erro={erroBase} />
     : n === 7 ? <EtapaTitulo estado={estado} erro={erroBase} />
     : n === 8 ? <EtapaPreco estado={estado} erro={erroBase} />

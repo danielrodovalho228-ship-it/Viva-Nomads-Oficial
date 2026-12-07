@@ -1,3 +1,4 @@
+import { abrirGrupoComodidades } from "../fixtures/cadastro";
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
@@ -48,6 +49,8 @@ test.describe("T685 — E258: cada bloco do Passo 5 grava como diz (Ruído e Ext
 
   test("1–2. 1280 px — Ruído e Extras (E606): cada toque grava na hora; recarregado, segue marcado", async ({ browser }) => {
     const p = await abrirPasso(browser, conta, ids.rascunho!, "comodidades", 1280);
+    // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): o nível, a acessibilidade e o que há perto são grupos fechados da 5.3.
+    await abrirGrupoComodidades(p, "nivel");
     await ligar(p, "bloco-nivel-ruido-toggle");
     await expect(p.getByTestId("ruido-como-salva")).toHaveText("Cada toque salva na hora.");
     await p.getByTestId("ruido-via_intensa").click();
@@ -73,6 +76,7 @@ test.describe("T685 — E258: cada bloco do Passo 5 grava como diz (Ruído e Ext
 
     // Recarrega: os blocos nascem ligados (há dado) e os cartões seguem marcados.
     await p.reload({ waitUntil: "domcontentloaded" });
+    await abrirGrupoComodidades(p, "nivel");
     await expect(p.getByTestId("bloco-nivel-extras-toggle")).toHaveAttribute("aria-checked", "true", { timeout: 30_000 });
     await expect(p.getByTestId(`extra-${chaveExtra}`)).toHaveAttribute("aria-checked", "true");
     await expect(p.getByTestId("bloco-nivel-ruido-toggle")).toHaveAttribute("aria-checked", "true");
@@ -82,6 +86,8 @@ test.describe("T685 — E258: cada bloco do Passo 5 grava como diz (Ruído e Ext
 
   test("3. 390 px — Acessibilidade: cada toque grava na hora, sem botão", async ({ browser }) => {
     const p = await abrirPasso(browser, conta, ids.rascunho!, "comodidades", 390);
+    // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): o nível, a acessibilidade e o que há perto são grupos fechados da 5.3.
+    await abrirGrupoComodidades(p, "acessibilidade");
     await ligar(p, "bloco-estrutura-toggle");
     await expect(p.getByTestId("estrutura-como-salva")).toHaveText("Cada toque salva na hora.");
     const item = p.getByTestId("estrutura-item-entradaSemDegrauOuRampa");
@@ -95,6 +101,8 @@ test.describe("T685 — E258: cada bloco do Passo 5 grava como diz (Ruído e Ext
 
     // Recarrega sem tocar em botão nenhum: o bloco nasce ligado (tem dado) e o item segue marcado.
     await p.reload({ waitUntil: "domcontentloaded" });
+    // MUDANÇA DECLARADA (regra W-1): ao reabrir, o passo volta à 5.1; a acessibilidade é o grupo fechado da 5.3.
+    await abrirGrupoComodidades(p, "acessibilidade");
     const deNovo = p.getByTestId("estrutura-item-entradaSemDegrauOuRampa");
     await expect(p.getByTestId("bloco-estrutura-toggle")).toHaveAttribute("aria-checked", "true", { timeout: 30_000 });
     await deNovo.scrollIntoViewIfNeeded();
@@ -108,6 +116,7 @@ test.describe("T685 — E258: cada bloco do Passo 5 grava como diz (Ruído e Ext
     await expect.poll(gravado, { timeout: 20_000 }).not.toBe(true);
     await p.reload({ waitUntil: "domcontentloaded" });
     await expect(p.getByTestId("assistente-rodape")).toBeVisible({ timeout: 30_000 });
+    await abrirGrupoComodidades(p, "acessibilidade");
     if ((await p.getByTestId("bloco-estrutura-toggle").getAttribute("aria-checked")) === "true") {
       await expect(p.getByTestId("estrutura-item-entradaSemDegrauOuRampa")).toHaveAttribute("aria-checked", "false");
     }

@@ -1,7 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso, abrirSecoesPasso10 } from "../fixtures/cadastro";
+import { naParteComodidades, noPasso, abrirSecoesPasso10 } from "../fixtures/cadastro";
 import { prepararRascunho } from "../fixtures/rascunho-cadastro";
 
 /*
@@ -85,8 +85,10 @@ test.describe("T481 — E132-A: Qualificação antes do Passo 1; declarações n
       const draft = new URL(p.url()).searchParams.get("draft")!;
       await p.goto(`/dashboard/imoveis/novo?draft=${draft}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
       await noPasso(p, "comodidades", 30_000);
+      // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o padrão mínimo é a parte 2.
+      await naParteComodidades(p, 2);
       for (const c of ["cama_colchao", "cozinha_basica", "agua_quente", "mobilia_das_fotos"])
-        await expect(p.getByTestId(`conforto-item-${c}`).getByRole("checkbox")).toBeChecked({ timeout: 20_000 });
+        await expect(p.getByTestId(`v2-padrao-${c}`).getByRole("checkbox")).toBeChecked({ timeout: 20_000 });
       await adm().from("properties").delete().eq("id", draft);
       await p.context().close();
     });

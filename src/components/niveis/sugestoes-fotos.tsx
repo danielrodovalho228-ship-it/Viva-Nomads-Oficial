@@ -8,6 +8,7 @@ import { SkeletonLinhas } from "@/components/ui/skeleton";
 import { AVISO_FOTO_COM_PESSOA, rotuloConfianca } from "@/lib/fotos/deteccao";
 import { SUGESTAO_FOTOGRAFAR, SUGESTAO_SEM_FOTO, SUGESTAO_SO_REFERENCIA } from "@/lib/niveis/prova-camera";
 import { ProvaNaHora } from "@/components/niveis/camera-prova";
+import { COMODIDADES } from "@/lib/prototipos/cadastro/textos";
 import {
   analisarFotosDoAnuncio,
   confirmarSugestaoFoto,
@@ -20,7 +21,8 @@ import {
 const MAX_RODADAS = 8;
 
 /**
- * DETECTA-B (tela da Detecção-A) — "Encontramos isto numa foto sua": sugestões de itens de Conforto/Premium e de comodidades achados nas fotos
+ * DETECTA-B (tela da Detecção-A) — "Pela sua foto, parece que o imóvel tem isto. Confirme o que estiver certo." (texto do
+ * coordenador, decisão do #4425; antes "Encontramos isto numa foto sua"): sugestões de itens de Conforto/Premium e de comodidades achados nas fotos
  * da galeria. Nada conta antes de o dono confirmar. FOTO-NA-HORA-B: item de nível NÃO usa a foto da galeria (ela fica
  * só como referência); "Fotografar agora" confirma a sugestão ("Confirmada, falta a foto", não conta) e abre a câmera
  * do item — o item conta quando a foto feita na hora chega. Comodidade é marcada aqui pela tela (onComodidade) e
@@ -35,6 +37,7 @@ export function SugestoesDasFotos({
   onComodidadesSugeridas,
   onLigada,
   onNivelMudou,
+  semTitulo = false,
 }: {
   propertyId: string | null;
   comodidadesMarcadas: readonly string[];
@@ -48,6 +51,8 @@ export function SugestoesDasFotos({
   /** Detecção-A: a chave está ligada e a análise respondeu (o alerta do topo só aparece assim). */
   onLigada?: (ligada: boolean) => void;
   onNivelMudou?: () => void;
+  /** E1328: a lista da leitura das fotos já está por cima com a mesma frase — não a repetir. */
+  semTitulo?: boolean;
 }) {
   const [estado, setEstado] = useState<EstadoDeteccao | null>(null);
   const [analisando, setAnalisando] = useState(false);
@@ -119,8 +124,8 @@ export function SugestoesDasFotos({
 
   return (
     <section className="rounded-xl border border-sage-200 p-4" data-testid="deteccao-fotos">
-      <h3 className="text-base font-semibold text-ink">Encontramos isto numa foto sua</h3>
-      <p className="mt-1 text-xs text-muted">Confirme o que está certo. Nada conta para o nível nem vira comodidade antes de você confirmar.</p>
+      {!semTitulo && <h3 className="text-base font-semibold text-ink">{COMODIDADES.sugeridasFoto}</h3>}
+      <p className="mt-1 text-xs text-muted">Nada conta para o nível nem vira comodidade antes de você confirmar.</p>
       <p className="mt-1 text-xs text-muted" data-testid="deteccao-referencia">
         {SUGESTAO_SO_REFERENCIA}
       </p>

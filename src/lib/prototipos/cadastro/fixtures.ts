@@ -92,6 +92,14 @@ export interface RascunhoEnsaio {
   camas: { tipo: TipoCamaEnsaio; qtd: number }[][];
   /** 5.2: as chaves do padrão mínimo confirmadas (config/conforto-minimo.ts). */
   padraoMinimo: string[];
+  /** 5.2: a velocidade da internet em Mbps (null = por responder) e a declaração "sem câmeras dentro" (W-1). */
+  internetMbps: number | null;
+  semCamerasInterior: boolean;
+  /**
+   * 5.2: o resto da ficha "o que tem dentro" (ar por quarto, roupa de cama e banho, cozinha, os solteiros que juntam)
+   * respondido — obrigatório para publicar (E660; coordenador, decisão do #4425: aberto na 5.2 e na lista do que falta).
+   */
+  fichaRespondida: boolean;
   /** 5.3: os extras escolhidos (rótulos de lib/amenities.ts). */
   extras: string[];
   regras: { pets: boolean | null; criancas: boolean | null; fumar: boolean | null; festas: boolean | null; entrada: string | null };
@@ -129,6 +137,9 @@ const VAZIO: RascunhoEnsaio = {
   vagas: 0,
   camas: [],
   padraoMinimo: [],
+  internetMbps: null,
+  semCamerasInterior: false,
+  fichaRespondida: false,
   extras: [],
   regras: { pets: null, criancas: null, fumar: null, festas: null, entrada: null },
   titulo: "",
@@ -177,6 +188,9 @@ const COMPLETO_MENOS_PENDENCIAS: RascunhoEnsaio = {
     "entrega_limpa",
     "internet_informada",
   ],
+  internetMbps: 300,
+  semCamerasInterior: true,
+  fichaRespondida: true,
   extras: ["Wi-Fi", "Mesa de trabalho", "Cadeira ergonômica", "Máquina de lavar", "Ar-condicionado"],
   regras: { pets: true, criancas: true, fumar: false, festas: false, entrada: "Porteiro ou recepção" },
   descricao:
@@ -213,6 +227,11 @@ export function pendenciasDoEnsaio(r: RascunhoEnsaio): Record<number, string[]> 
   const quartosSemCama = r.camas.filter((c) => c.reduce((s, x) => s + x.qtd, 0) === 0).length + Math.max(0, r.quartos - r.camas.length);
   if (quartosSemCama > 0) add(5, `Camas de ${quartosSemCama} ${quartosSemCama === 1 ? "quarto" : "quartos"}`);
   if (r.padraoMinimo.length < 12) add(5, `Confirmar ${12 - r.padraoMinimo.length} ${12 - r.padraoMinimo.length === 1 ? "item" : "itens"} do padrão mínimo`);
+  // W-1 (coordenador, 06/12): a internet e a privacidade moram na 5.2 e contam aqui, com os rótulos da prontidão real.
+  if (!r.internetMbps) add(5, "Velocidade da internet");
+  if (!r.semCamerasInterior) add(5, "Declaração de privacidade (sem câmeras dentro do imóvel)");
+  // Decisão do #4425: a ficha é obrigatória e conta aqui, com o rótulo da prontidão real (ROTULO_FALTA_FICHA).
+  if (!r.fichaRespondida) add(5, "O que tem dentro");
   if (!r.regras.entrada) add(6, "Como se entra no imóvel");
   if (!r.titulo) add(7, "Título");
   if (r.descricao.length < 60) add(7, "Descrição (mínimo 60 caracteres)");
@@ -255,5 +274,8 @@ export function capturasDoPrototipo(): Captura[] {
             const nome = `passo-${String(e.n).padStart(2, "0")}${parte ? `-${parte}` : ""}-${estado}-${largura}.png`;
             lista.push({ n: e.n, parte, estado, largura, altura, arquivo: nome, rota: rotaDoPrototipo(e.n, estado, parte) });
           }
+  // 5.1 com a escolha do tipo da cama aberta (coordenador, 06/12: "Adicionar outra cama" abre a escolha; nada nasce escolhido).
+  for (const { largura, altura } of LARGURAS_CAPTURA)
+    lista.push({ n: 5, parte: 1, estado: "meio", largura, altura, arquivo: `passo-05-1-escolha-meio-${largura}.png`, rota: `${rotaDoPrototipo(5, "meio", 1)}&escolha=1` });
   return lista;
 }

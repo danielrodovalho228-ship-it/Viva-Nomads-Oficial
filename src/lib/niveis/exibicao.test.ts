@@ -140,8 +140,11 @@ test("ficha e cadastro: blocos montados nas telas certas", () => {
   const comodidades = cadastro.slice(cadastro.indexOf("{step === ETAPA.comodidades && ("), cadastro.indexOf("{step === ETAPA.regras && ("));
   // E141: sem o alerta do topo; a cobrança das fotos fica só no nível.
   assert.match(comodidades, /<NivelNoCadastro propertyId=\{imovelId\} conforto=\{conforto\} sugeridas=\{sugeridasFotos\} recarregar=\{nivelVersao\} \/>/);
-  // DETECTA-B: as sugestões das fotos ficam logo antes do nível, no mesmo passo.
-  assert.ok(comodidades.indexOf("<SugestoesDasFotos") >= 0 && comodidades.indexOf("<SugestoesDasFotos") < comodidades.indexOf("<NivelNoCadastro"));
+  // DETECTA-B: as sugestões das fotos e o nível, no mesmo passo.
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): o nível fica com o padrão mínimo (5.2) e as
+  // sugestões das fotos com os extras (5.3); a releitura do nível depois de confirmar segue (onNivelMudou).
+  assert.ok(comodidades.indexOf("<SugestoesDasFotos") >= 0 && comodidades.indexOf("<NivelNoCadastro") >= 0);
+  assert.match(comodidades, /onNivelMudou=\{\(\) => setNivelVersao\(\(v\) => v \+ 1\)\}/);
   assert.match(ler("components/niveis/nivel-cadastro.tsx"), /nivel-cadastro-foto-\$\{item\.chave\}/);
 });
 

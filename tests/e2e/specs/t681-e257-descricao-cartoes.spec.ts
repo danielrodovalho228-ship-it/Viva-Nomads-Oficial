@@ -1,3 +1,4 @@
+import { abrirGrupoComodidades, naParteComodidades } from "../fixtures/cadastro";
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
@@ -59,6 +60,10 @@ test.describe("T681 — E257: descrição dos cartões consistente em cada grupo
         await p.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=${etapa}`, { waitUntil: "domcontentloaded" });
         await expect(p.getByTestId("assistente-rodape")).toBeVisible({ timeout: 30_000 });
         await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+        // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 do protótipo, E1325, e regra W-1): o padrão mínimo e os extras são as
+        // listas de verificar aprovadas do protótipo (fora desta regra); os cartões do Passo 5 são os dos blocos opcionais,
+        // agora em grupos fechados da 5.3 (o nível e a acessibilidade), abertos aqui para a conta.
+        if (etapa === "comodidades") for (const g of ["nivel", "acessibilidade"] as const) await abrirGrupoComodidades(p, g);
         const desligados = p.locator('[data-testid^="bloco-"][data-testid$="-toggle"][aria-checked="false"]');
         for (let i = 0; i < 10 && (await desligados.count()) > 0; i++) {
           const id = await desligados.first().getAttribute("data-testid");
@@ -76,8 +81,13 @@ test.describe("T681 — E257: descrição dos cartões consistente em cada grupo
           for (const t of ["Aceita crianças", "Permite fumar"]) await expect(p.getByRole("button", { name: new RegExp(t) }).first()).toBeVisible();
           await expect(p.getByText("Famílias com filhos podem pedir.")).toBeVisible();
         } else {
+          // A privacidade mora na 5.2 (W-1); o bloco "Pronto para trabalhar" saiu (a categoria Trabalho dos extras, sem selo "Essencial").
+          // (O nível, aberto acima, tem o seu nível "Essencial": a conta é só na categoria Trabalho.)
+          await expect(p.getByTestId("v2-extras-trabalho").getByText("Essencial", { exact: true })).toHaveCount(0);
+          await naParteComodidades(p, 2);
+          const r2 = await grupos(p);
+          expect(r2.misturados, r2.misturados.join("\n")).toEqual([]);
           await expect(p.getByTestId("cameras-externas")).toContainText("Diga onde ficam");
-          await expect(p.getByTestId("trabalho-essenciais").getByText("Essencial", { exact: true })).toHaveCount(0);
         }
         await p.screenshot({ path: `${SAIDA}/t681-${etapa}-${largura}.png`, fullPage: true });
         await p.context().close();

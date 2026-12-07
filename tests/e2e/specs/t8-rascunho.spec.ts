@@ -2,7 +2,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { esperarSemEsqueleto } from "../fixtures/esqueleto";
-import { TITULO_PASSO, doTipoAoEndereco, noPasso } from "../fixtures/cadastro";
+import { TITULO_PASSO, doTipoAoEndereco, naParteComodidades, noPasso } from "../fixtures/cadastro";
+import { ESSENCIAIS_TRABALHO, OPCIONAIS_TRABALHO } from "../../../src/lib/anuncio/sugestoes-cadastro";
 
 /**
  * T-RASC — RASCUNHO: SALVAMENTO E RETOMADA DE VERDADE (@criticos)
@@ -182,7 +183,7 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await expect(page.getByText("Conclua a qualificação primeiro")).toHaveCount(0);
   });
 
-  test("T-RASC-4 — retomar não perde etapas já visitadas nem zera a qualificação (bug 13)", async ({ page }) => {
+  test("T-RASC-4 — retomar não perde etapas já visitadas nem os itens de trabalho marcados (bug 13)", async ({ page }) => {
     await novoComEndereco(page);
     const continuar = page.getByTestId("cadastro-continuar");
     const voltar = page.getByTestId("cadastro-voltar");
@@ -193,6 +194,27 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await page.getByTestId("cadastro-area").fill("30");
     await continuar.click(); // → Comodidades
     await noPasso(page, "comodidades");
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 5; decisão do Gerente na ORDEM-DUET-2043): a decisão do coordenador
+    // (06/12) tirou o bloco "Para trabalhar de casa" das Comodidades — os itens de trabalho vivem nos extras "Trabalho"
+    // (5.3) e a etiqueta nasce da qualificação, intocada. Quem muda é a spec: o que a retomada não pode perder passa a
+    // ser os itens de trabalho marcados no grupo "Trabalho" (a perna (a) da trava reformulada), com a mesma força.
+    await naParteComodidades(page, 3);
+    const trabalho = page.getByTestId("v2-extras-trabalho");
+    await trabalho.locator(":scope > summary").click();
+    await expect(trabalho).toHaveAttribute("open", "");
+    for (const { chave } of ESSENCIAIS_TRABALHO) {
+      const caixa = page.getByTestId(`v2-extra-${chave}`).getByRole("checkbox");
+      await caixa.check();
+      await expect(caixa).toBeChecked();
+    }
+    // T8b (quinta volta da Pista 3, ORDEM-DUET-2046): só os 4 essenciais deixavam passar quem perde tudo e liga só os 4,
+    // e quem liga todos os itens de trabalho. Por isso marca também o PRIMEIRO opcional e deixa o SEGUNDO livre.
+    const [opcionalMarcado, opcionalLivre] = OPCIONAIS_TRABALHO;
+    const caixaOpcional = page.getByTestId(`v2-extra-${opcionalMarcado.chave}`).getByRole("checkbox");
+    await caixaOpcional.check();
+    await expect(caixaOpcional).toBeChecked();
+    await expect(page.getByTestId(`v2-extra-${opcionalLivre.chave}`).getByRole("checkbox")).not.toBeChecked();
+    await naParteComodidades(page, 1);
     // Volta ao Endereço ("Voltar para o passo anterior", 2×) e deixa salvar: o rascunho fica no Endereço.
     await voltar.click();
     await noPasso(page, "detalhes");
@@ -218,8 +240,15 @@ test.describe("T-RASC — Rascunho salva e retoma @criticos", () => {
     await expect(page.getByTestId("cadastro-area")).toHaveValue("30");
     await continuar.click();
     await noPasso(page, "comodidades");
-    // A etiqueta da qualificação veio do rascunho (não da sessionStorage).
-    await expect(page.getByText(/trabalhar de casa”? ativa/i)).toBeVisible();
+    // Os itens de trabalho marcados antes de sair voltam marcados nos extras "Trabalho" (vieram do rascunho).
+    await naParteComodidades(page, 3);
+    const trabalhoRetomado = page.getByTestId("v2-extras-trabalho");
+    await trabalhoRetomado.locator(":scope > summary").click();
+    await expect(trabalhoRetomado).toHaveAttribute("open", "");
+    for (const { chave } of ESSENCIAIS_TRABALHO) await expect(page.getByTestId(`v2-extra-${chave}`).getByRole("checkbox"), chave).toBeChecked({ timeout: 20_000 });
+    // T8b: o primeiro opcional volta marcado e o segundo, desmarcado (nem perdido, nem ligado sozinho).
+    await expect(page.getByTestId(`v2-extra-${opcionalMarcado.chave}`).getByRole("checkbox"), opcionalMarcado.chave).toBeChecked();
+    await expect(page.getByTestId(`v2-extra-${opcionalLivre.chave}`).getByRole("checkbox"), opcionalLivre.chave).not.toBeChecked();
   });
 
   test.afterAll(async ({ browser }, testInfo) => {

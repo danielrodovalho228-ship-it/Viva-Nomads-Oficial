@@ -1,7 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { noPasso, naParteComodidades } from "../fixtures/cadastro";
 
 /*
   T564 — E193 (print do Daniel, 25/10): a qualificação usa UM padrão de controle — o cartão grande tocável. Nenhum
@@ -76,15 +76,18 @@ test.describe("T564 — E193: um padrão só de cartões na qualificação", () 
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
       await noPasso(p, "comodidades", 30_000);
-      const etapa = p.getByTestId("etapa-encontramos");
-      const itens = etapa.locator("button[data-comodidade]");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 do protótipo, E1325): as comodidades são os extras da 5.3 — a lista de
+      // verificar aprovada, por categoria e fechada; nenhuma pílula. Tocar inverte a marca.
+      await naParteComodidades(p, 3);
+      const etapa = p.getByTestId("v2-conteudo");
+      const itens = etapa.locator('[data-testid^="v2-extra-"] input[type="checkbox"]');
       expect(await itens.count()).toBeGreaterThan(0);
-      expect(await etapa.locator("button[data-comodidade][data-cartao-assistente]").count()).toBe(await itens.count());
       expect(await etapa.locator("[data-pilula-assistente]").count()).toBe(0);
+      await etapa.locator('[data-testid^="v2-extras-"]').first().locator(":scope > summary").click();
       const primeiro = itens.first();
-      const antes = await primeiro.getAttribute("aria-pressed");
+      const antes = await primeiro.isChecked();
       await primeiro.click();
-      await expect(primeiro).toHaveAttribute("aria-pressed", antes === "true" ? "false" : "true");
+      await expect(primeiro).toBeChecked({ checked: !antes });
       await primeiro.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t564-passo5-${largura}.png` });
       await p.context().close();

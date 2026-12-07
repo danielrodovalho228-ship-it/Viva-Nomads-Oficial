@@ -8,8 +8,9 @@ import { readFileSync } from "node:fs";
 const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const SUG = ler("components/niveis/sugestoes-fotos.tsx");
 
-test("'Encontramos isto numa foto sua' com 'Não é isso'; comodidade 'Confirmar' (FOTO-NA-HORA: nunca 'Usar esta foto')", () => {
-  assert.match(SUG, />Encontramos isto numa foto sua</);
+test("'Pela sua foto, parece que o imóvel tem isto…' com 'Não é isso'; comodidade 'Confirmar' (FOTO-NA-HORA: nunca 'Usar esta foto')", () => {
+  // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): o texto da foto é "Pela sua foto, parece que o imóvel tem isto. Confirme o que estiver certo."
+  assert.match(SUG, /\{!semTitulo && <h3 className="text-base font-semibold text-ink">\{COMODIDADES\.sugeridasFoto\}<\/h3>\}/);
   assert.match(SUG, /Não é isso/);
   assert.doesNotMatch(SUG, /Usar esta foto|Descartar/);
   assert.match(SUG, /<ProvaNaHora/);
@@ -28,7 +29,9 @@ test("E141/E142: sem o 'Falta foto de' do topo (uma cobrança só, no nível); a
   assert.doesNotMatch(nivel, /onFaltaFoto/);
   const pagina = ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx");
   assert.doesNotMatch(pagina, /AlertaFaltaFoto/);
-  assert.match(pagina, /\{step === ETAPA\.comodidades && \(\s*<div className="space-y-6">[\s\S]{0,600}<SugestoesDasFotos[\s\S]*?<EtapaEncontramos parte="comodidades"/);
+  // MUDANÇA DECLARADA (E1328, etapa D — regra W-1 do coordenador, 06/12): a detecção pertence ao Passo 2; até ele ser
+  // construído, fica no fim da 5.3 (depois dos extras e dos grupos fechados, onde está "o que há perto").
+  assert.match(pagina, /parteComodidades === 3 && \(\s*<>\s*<ExtrasVista[\s\S]*?<GruposFechados[\s\S]*?<EtapaEncontramos parte="comodidades"[\s\S]*?<SugestoesDasFotos/);
 });
 
 test("comodidade achada e ainda não marcada: o mesmo cartão da grade, com a estrela (E257); tocar marca", () => {
