@@ -21,7 +21,7 @@ test("âncora simples vira o id da seção; o resto não rola nada", () => {
   assert.equal(ancoraParaRolar("#documento"), "documento");
   assert.equal(ancoraParaRolar("#celular"), "celular");
   assert.equal(ancoraParaRolar("#secao-regras_2"), "secao-regras_2");
-  for (const h of ["", "#", "documento", "#a b", "#a/b", "#access_token=x&type=recovery", "#" + "a".repeat(65), "#a%20b", "#<img>"]) assert.equal(ancoraParaRolar(h), null, h);
+  for (const h of ["", "#", "documento", "#a b", "#a/b", "#access_token=x&type=recovery", "#" + "a".repeat(65), "#a%20b", "#<img>", "#a#documento", "#x y#celular"]) assert.equal(ancoraParaRolar(h), null, h);
 });
 
 test("a janela de assento é curta: a tela não fica segurando a rolagem", () => {
@@ -47,4 +47,27 @@ test("só a tela Meus dados usa o componente (as âncoras documento e celular mo
   assert.match(dados, /<RolarAteAncora \/>/);
   assert.equal((pagina.match(/<RolarAteAncora \/>/g) ?? []).length, 1);
   assert.match(ler("src/components/account/conta-secoes.tsx"), /<section id="documento" className="scroll-mt-24"/);
+});
+
+test("solta por inteiro e uma vez: prazo, gestos, observador e quadro pendente; a âncora nova solta a anterior; sair da tela solta", () => {
+  // Pista 3 (ORDEM-DUET-2114): cada peça do soltar tem efeito à vista (a tela voltaria a puxar a seção depois do gesto
+  // ou do prazo, ou duas âncoras disputariam a rolagem) e nenhuma é cobrada pelo resto deste ficheiro.
+  const c = ler("src/components/account/rolar-ate-ancora.tsx");
+  const i = c.indexOf("const encerrar = () => {");
+  assert.ok(i > 0, "a função que solta");
+  const encerrar = c.slice(i, c.indexOf("\n    };", i));
+  for (const peca of [
+    "window.cancelAnimationFrame(quadro);",
+    "window.clearTimeout(prazo);",
+    "observador.disconnect();",
+    "GESTOS.forEach((g) => window.removeEventListener(g, encerrar, true));",
+    "soltar = null;",
+  ])
+    assert.ok(encerrar.includes(peca), `ao soltar: ${peca}`);
+  assert.match(c, /const prazo = window\.setTimeout\(encerrar, JANELA_DE_ASSENTO_MS\);/, "o prazo é a janela, sem multiplicar");
+  assert.match(c, /GESTOS\.forEach\(\(g\) => window\.addEventListener\(g, encerrar, \{ capture: true, passive: true \}\)\);/);
+  assert.match(c, /observador\.observe\(document\.body, \{ childList: true, subtree: true \}\);/, "a página inteira, não só os filhos do body");
+  assert.match(c, /const ir = \(\) => \{\s*soltar\?\.\(\);/, "a âncora nova solta a anterior antes de começar");
+  const limpeza = c.slice(c.indexOf("  return () => {"));
+  for (const peca of ["window.clearTimeout(t);", 'window.removeEventListener("hashchange", ir);', "soltar?.();"]) assert.ok(limpeza.includes(peca), `ao sair da tela: ${peca}`);
 });
