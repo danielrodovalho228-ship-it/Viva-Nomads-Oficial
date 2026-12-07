@@ -707,12 +707,14 @@ function construcoesNosQueGravam(): string[] {
   return out;
 }
 
-test("E4f5 (i): o nome da tabela dos imóveis fora da chamada que a abre é exatamente o de hoje (lista fechada, 8 em 4)", () => {
+test("E4f5 (i): o nome da tabela dos imóveis fora da chamada que a abre é exatamente o de hoje (lista fechada, 9 em 5)", () => {
+  // src/lib/saude/sonda.ts veio da main (a sonda de saúde lê a tabela pelo nome) — entra na lista fechada.
   assert.deepEqual(nomeDaTabelaForaDoFrom(), [
     "src/app/(dashboard)/admin/documentos/page.tsx: 2",
     "src/lib/data/foto-repetida-admin-actions.ts: 1",
     "src/lib/qa/observador-regras.ts: 4",
     "src/lib/qa/observador.ts: 1",
+    "src/lib/saude/sonda.ts: 1",
   ]);
 });
 
