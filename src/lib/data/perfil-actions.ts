@@ -189,6 +189,7 @@ export interface MeusDados {
  * Falha de qualquer uma LANÇA (achados 66 e 70: nunca abrir o formulário vazio).
  */
 export async function getPerfilInicial(): Promise<{ perfil: MeuPerfilPublico | null; dados: MeusDados | null }> {
+  await new Promise((r) => setTimeout(r, 2_500)); // ENSAIO Pista 3 (ORDEM-DUET-2163): leitura lenta (ronda fria)
   const [perfil, dados] = await Promise.all([getMeuPerfilPublico(), getMeusDados()]);
   return { perfil, dados };
 }
