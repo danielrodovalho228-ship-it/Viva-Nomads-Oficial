@@ -34,6 +34,8 @@ const chave = async (id: string) => ((await adm().from("automacoes_envios").sele
 /** "Anunciar" → Passo 1 → Passo 2 com UMA foto: o autosave cria o rascunho (saveDraftData sem id). */
 async function rascunhoPelaTela(page: Page, donoId: string, antes: number) {
   await abrirCadastroNovo(page);
+  // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
+  await page.getByTestId("v2-tipo-apartamento").click();
   await page.getByTestId("cadastro-continuar").click();
   await noPasso(page, "fotos");
   await page.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles([FOTO_TESTE]);

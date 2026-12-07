@@ -136,12 +136,16 @@ test.describe("T191 — o dono decide o rascunho (ordem 65e999b2, logado)", () =
     if (caminhosParaLimpar.length) await adm().storage.from(BUCKET).remove(caminhosParaLimpar);
   });
 
-  /** Abre o Passo 1 do novo anúncio (onde fica o atalho "Prefere ajuda?" — E104) já hidratado e o formulário "Publicamos para você". */
+  /**
+   * Abre o Passo 1 do novo anúncio (onde fica o atalho de pedir ajuda — E104) já hidratado e o formulário "Publicamos para você".
+   * E1328 (etapa D, Passo 1, W-1): o atalho é o grupo fechado "Pedir ajuda para publicar" (antes, o botão "ajuda-publicar-abrir"
+   * da linha de atalhos); abrir o grupo é o que o botão fazia — o formulário já vem aberto dentro dele.
+   */
   async function abrirPedido(page: import("@playwright/test").Page) {
     await page.goto("/dashboard/imoveis/novo?etapa=tipo", { waitUntil: "domcontentloaded" });
     await noPasso(page, "tipo");
     await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
-    await page.getByTestId("ajuda-publicar-abrir").click();
+    await page.getByTestId("v2-grupo-ajuda").locator(":scope > summary").click();
     await expect(page.getByTestId("ajuda-publicar")).toBeVisible({ timeout: 20_000 });
   }
 

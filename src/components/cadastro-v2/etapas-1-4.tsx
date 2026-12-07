@@ -1,52 +1,31 @@
 "use client";
 
 import { useState } from "react";
-import { Check, MapPin } from "lucide-react";
+import { MapPin } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { TIPOS_ENSAIO, type Estado } from "@/lib/prototipos/cadastro/fixtures";
-import { COMODIDADES, DETALHES, ENDERECO, ESTADO_IDENTIDADE, FOTOS, TEXTO_IDENTIDADE } from "@/lib/prototipos/cadastro/textos";
-import { CampoTexto, Contador, ErroCampo } from "./campos";
+import { COMODIDADES, DETALHES, ENDERECO, ESTADO_IDENTIDADE, FOTOS, TIPO } from "@/lib/prototipos/cadastro/textos";
+import { CampoTexto, Contador } from "./campos";
 import { FotosVista } from "./etapa-fotos";
+import { TipoVista } from "./etapa-tipo";
 import { GruposFechados } from "./etapa-comodidades";
 import { useRascunhoVivo } from "./rascunho-vivo";
 
 type Props = { estado: Estado; erro: string | null };
 
-/** Passo 1 — Tipo: linhas grandes, cada uma com uma foto real do acervo e o nome do tipo (nada de ícone num quadrado). */
+/**
+ * Passo 1 — Tipo: a vista partilhada com o real (TipoVista) — linhas grandes, cada uma com a foto do acervo e o nome
+ * do tipo, e a linha da identidade. W-1 (etapa D): os opcionais do passo real em grupos fechados, com a mesma peça; o
+ * conteúdo vem do rascunho.
+ */
 export function EtapaTipo({ erro }: Props) {
   const { r, mudar } = useRascunhoVivo();
+  const noRascunho = <p className="pb-4 text-sm text-muted">{COMODIDADES.grupoNoRascunho}</p>;
   return (
-    <div>
-      <fieldset aria-describedby={erro ? "tipo-erro" : undefined}>
-        <legend className="sr-only">Tipo do imóvel</legend>
-        <ul className="grid gap-2">
-          {TIPOS_ENSAIO.map((t) => {
-            const escolhido = r.tipo === t.valor;
-            return (
-              <li key={t.valor}>
-                <label
-                  className={cn(
-                    "flex min-h-20 cursor-pointer items-center gap-4 rounded-lg border bg-white p-2 pr-4",
-                    escolhido ? "border-forest outline outline-forest" : erro ? "border-red-200" : "border-line hover:border-ink",
-                  )}
-                  data-testid={`v2-tipo-${t.valor}`}
-                >
-                  <input type="radio" name="tipo" value={t.valor} checked={escolhido} onChange={() => mudar({ tipo: t.valor })} className="sr-only" />
-                  {/* eslint-disable-next-line @next/next/no-img-element -- foto do acervo da casa */}
-                  <img src={t.foto} alt="" className="h-16 w-24 shrink-0 rounded-lg object-cover" />
-                  <span className="flex-1 text-base font-semibold text-ink">{t.rotulo}</span>
-                  {escolhido && <Check className="h-5 w-5 shrink-0 text-forest" aria-hidden />}
-                </label>
-              </li>
-            );
-          })}
-        </ul>
-      </fieldset>
-      {erro && <ErroCampo id="tipo-erro">{erro}</ErroCampo>}
-      <p className="mt-6 text-sm text-muted" data-testid="v2-identidade-passo1">
-        {TEXTO_IDENTIDADE} <span className="font-semibold text-ink">{ESTADO_IDENTIDADE[r.identidade]}.</span>
-      </p>
-    </div>
+    <>
+      <TipoVista tipos={TIPOS_ENSAIO} escolhido={r.tipo} aoEscolher={(tipo) => mudar({ tipo })} erro={erro} identidade={ESTADO_IDENTIDADE[r.identidade]} />
+      <GruposFechados grupos={(["documento", "matricula", "importar", "ajuda"] as const).map((id) => ({ id, titulo: TIPO.grupos[id], conteudo: noRascunho }))} />
+    </>
   );
 }
 

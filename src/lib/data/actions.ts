@@ -849,6 +849,7 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
     // E1322: o anúncio novo publica só com as respostas explícitas (quem opera, quando fica livre, consumo).
     const semRespostas = recusaDasRespostas({
       jaPublicado: false,
+      propertyType: input.propertyType,
       ownershipType: input.ownershipType,
       availableFrom: input.availableFrom,
       utilitiesMode: input.utilitiesMode,
@@ -1380,6 +1381,7 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
     const rascunho = leitura.rascunho;
     const semRespostas = recusaDasRespostas({
       jaPublicado: jaFoiPublicado(antes),
+      propertyType: input.propertyType,
       ownershipType: input.ownershipType,
       availableFrom: input.availableFrom,
       utilitiesMode: input.utilitiesMode,

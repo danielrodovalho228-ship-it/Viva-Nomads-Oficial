@@ -54,6 +54,8 @@ async function abrirPassoFotos(p: Page) {
   await expect(tipo.or(aviso).first()).toBeVisible({ timeout: 30_000 });
   if (await aviso.isVisible()) await aviso.getByRole("button", { name: "Começar outro" }).click();
   await noPasso(p, "tipo");
+  // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
+  await p.getByTestId("v2-tipo-apartamento").click();
   await continuar(p).click();
   await noPasso(p, "fotos");
 }

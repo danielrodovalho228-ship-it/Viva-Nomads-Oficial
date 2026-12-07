@@ -7,7 +7,8 @@ import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
    1. Passo 10: com "Declarações do imóvel" e "Documento do imóvel" pendentes, cada uma aparece UMA vez na tela. E1328
       (decisão de 06/12): é o item do grupo do Passo 10 da lista do que falta; os blocos onde o dono resolve
       ("Declarações" e o documento no "Antes de publicar") não repetem a pendência; o motivo do botão só conta, sem nomear.
-   2. Passo 1: o alt das fotos dos cartões de tipo é neutro ("Foto de uma casa"), sem "ilustrativa".
+   2. Passo 1: o alt das fotos de tipo é neutro, sem "ilustrativa" (E1328: a foto é decorativa, alt="", e o nome do tipo
+      está ao lado; antes, "Foto de uma casa").
 */
 const SAIDA = "tests/laboratorio/saida";
 const senha = novaSenha();
@@ -92,18 +93,19 @@ test.describe("T706 — E271: Passo 10 sem pendência repetida; alt neutro no Pa
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto("/dashboard/imoveis/novo?etapa=tipo", { waitUntil: "domcontentloaded" });
-      const linha = p.getByRole("radiogroup", { name: "Tipo do imóvel" });
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): o grupo é o fieldset "Tipo do imóvel" com os nove rádios à vista
+      // (saiu o "Ver mais tipos" do E607); a foto passou a decorativa (alt="", o nome do tipo está ao lado, na mesma
+      // linha) — o neutro agora se prova no alt vazio e no nome de cada opção, que é só o nome do tipo.
+      const linha = p.getByRole("group", { name: "Tipo do imóvel" });
       await expect(linha).toBeVisible({ timeout: 30_000 });
-      // E607: o Passo 1 mostra 3 tipos e "Ver mais tipos" abre a grade dos nove.
-      if ((await p.getByTestId("tipos-ver-mais").getAttribute("aria-expanded")) !== "true") await p.getByTestId("tipos-ver-mais").click();
+      await expect(p.getByTestId("tipos-ver-mais")).toHaveCount(0);
       await expect(linha.locator("img")).toHaveCount(9);
-      const alts = await linha.locator("img").evaluateAll((els) => els.map((e) => e.getAttribute("alt") ?? ""));
-      for (const alt of alts) {
-        expect(alt).toMatch(/^Foto de /);
-        expect(alt).not.toMatch(/ilustrativ/i);
-      }
-      expect(alts).toContain("Foto de uma casa");
-      expect(alts).toContain("Foto de um prédio de apartamentos");
+      const alts = await linha.locator("img").evaluateAll((els) => els.map((e) => e.getAttribute("alt")));
+      expect(alts).toEqual(Array(9).fill(""));
+      await expect(linha.getByRole("radio")).toHaveCount(9);
+      await expect(linha.getByRole("radio", { name: /ilustrativ/i })).toHaveCount(0);
+      await expect(linha.getByRole("radio", { name: "Casa", exact: true })).toHaveCount(1);
+      await expect(linha.getByRole("radio", { name: "Apartamento", exact: true })).toHaveCount(1);
       await p.screenshot({ path: `${SAIDA}/t706-passo1-${largura}.png` });
       await p.context().close();
     });

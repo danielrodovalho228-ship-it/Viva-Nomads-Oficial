@@ -43,10 +43,14 @@ test("P1: só 'ajuda=1' abre o formulário; ausência ou outro valor, não", () 
   for (const v of [null, undefined, "", "0", "sim", "true", "11"]) assert.equal(pediuAjudaNaUrl(v), false, String(v));
 });
 
+// MUDANÇA DECLARADA (E1328, etapa D — Passo 1, regra W-1): a ajuda é o grupo fechado "Pedir ajuda para publicar" do
+// Passo 1 (AtalhoAjuda, o formulário já aberto dentro dele); o sinal ?ajuda=1 abre o grupo e a tela rola até ele.
 test("P1: o Passo 1 abre o formulário com o sinal; sem o sinal, segue fechado; só no cadastro novo", () => {
-  const corpo = atalhos.slice(atalhos.indexOf("export function AtalhosCadastro"));
+  const corpo = atalhos.slice(atalhos.indexOf("export function AtalhoAjuda"));
   assert.match(corpo, /const ajudaAberta = pediuAjudaNaUrl\(useSearchParams\(\)\.get\("ajuda"\)\);/);
-  assert.match(corpo, /useState<"importar" \| "ajuda" \| null>\(ajudaAberta \? "ajuda" : null\)/);
-  assert.match(corpo, /<AjudaPublicar abertoInicial \/>/); // o formulário segue no rodapé do Passo 1
-  assert.match(assistente, /\{!editingId && <AtalhosCadastro /); // os atalhos (e o formulário) só no cadastro novo
+  assert.match(corpo, /if \(ajudaAberta\) caixa\.current\?\.scrollIntoView/);
+  assert.match(corpo, /<AjudaPublicar abertoInicial \/>/); // o formulário segue no Passo 1, no grupo da ajuda
+  // O grupo da ajuda: aberto com o sinal, fechado sem ele; os atalhos (e o formulário) só no cadastro novo.
+  assert.match(assistente, /\{ id: "ajuda", titulo: TIPO\.grupos\.ajuda, aberto: pediuAjudaNaUrl\(searchParams\.get\("ajuda"\)\), conteudo: <AtalhoAjuda \/> \}/);
+  assert.match(assistente, /\.\.\.\(editingId\s*\? \[\]\s*: \[/);
 });

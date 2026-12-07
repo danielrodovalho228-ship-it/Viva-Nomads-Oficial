@@ -42,9 +42,15 @@ async function abrir(browser: Browser, largura: number, console: string[]): Prom
 }
 
 async function enviarNoInicio(page: Page, arquivo: Buffer) {
-  await page.getByTestId("matricula-inicio-abrir").click();
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): o atalho mora no grupo fechado "Começar pela matrícula" (regra W-1);
+  // abre-se o grupo e o "Comece por ela" abre a folha dentro dele, que fica aberto.
+  const grupo = page.getByTestId("v2-grupo-matricula");
+  await grupo.locator(":scope > summary").click();
+  await grupo.getByTestId("matricula-inicio-abrir").click();
   const folha = page.getByTestId("matricula-inicio");
   await expect(folha).toBeVisible();
+  await expect(grupo.getByTestId("matricula-inicio")).toBeVisible();
+  await expect(grupo).toHaveAttribute("open", "");
   await folha.getByTestId("documento-vinculo").locator('input[type="file"]').first().setInputFiles({ name: "matricula.pdf", mimeType: "application/pdf", buffer: arquivo });
   await expect(folha.getByTestId("matricula-inicio-voltar")).toBeVisible({ timeout: 40_000 });
   return folha;
@@ -66,8 +72,12 @@ test.describe("T485 — E149-A: comece pela matrícula", () => {
     test(`${largura} px — a matrícula preenche o Passo 3 e o Passo 4 com a etiqueta; o Passo 10 não pede de novo`, async ({ browser }) => {
       const console: string[] = [];
       const page = await abrir(browser, largura, console);
-      const linha = page.getByTestId("atalhos-passo1");
-      await expect(linha).toContainText("Tem a matrícula à mão? Comece por ela · Já anuncia em outro site? Importar · Prefere ajuda? Fale com a Viva");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): a linha dos atalhos (atalhos-passo1) saiu; pela regra W-1, os três
+      // atalhos do começo são grupos fechados dentro do bloco, depois da linha da identidade, nesta ordem.
+      await expect(page.getByTestId("atalhos-passo1")).toHaveCount(0);
+      const conteudo = page.getByTestId("v2-conteudo");
+      await expect(conteudo.locator('[data-testid^="v2-grupo-"] > summary')).toHaveText(["O que a publicação vai pedir", "Começar pela matrícula", "Importar de outro site", "Pedir ajuda para publicar"]);
+      await expect(conteudo.getByTestId("atalho-matricula")).toHaveText("Tem a matrícula à mão? Comece por ela");
       await page.screenshot({ path: `${SAIDA}/t485-linha-passo1-${largura}.png` });
 
       const folha = await enviarNoInicio(page, matricula("dono"));
@@ -77,6 +87,9 @@ test.describe("T485 — E149-A: comece pela matrícula", () => {
       // De volta ao Passo 1, com o tipo ainda por escolher.
       await noPasso(page, "tipo");
       await expect(page.getByTestId("matricula-inicio")).toHaveCount(0);
+      // E1328 (etapa D, Passo 1, W-3): nenhum tipo vem marcado — a matrícula não escolhe o tipo; o dono escolhe.
+      await expect(page.locator('[data-testid^="v2-tipo-"] input:checked')).toHaveCount(0);
+      await page.getByTestId("v2-tipo-apartamento").click();
 
       await page.getByTestId("cadastro-continuar").click();
       await noPasso(page, "fotos");
@@ -123,6 +136,8 @@ test.describe("T485 — E149-A: comece pela matrícula", () => {
     await folha.getByTestId("matricula-inicio-voltar").click();
     await noPasso(page, "tipo");
     // A resposta vai para o rascunho (o mesmo campo do Passo 10).
+    // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
+    await page.getByTestId("v2-tipo-apartamento").click();
     await page.getByTestId("cadastro-continuar").click();
     await noPasso(page, "fotos");
     await expect(page).toHaveURL(/draft=/, { timeout: 30_000 });
@@ -135,6 +150,8 @@ test.describe("T485 — E149-A: comece pela matrícula", () => {
 
   test("sem matrícula no início: o Passo 10 segue como antes (pede o documento, sem a linha do início)", async ({ browser }) => {
     const page = await abrir(browser, 1280, []);
+    // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
+    await page.getByTestId("v2-tipo-apartamento").click();
     await page.getByTestId("cadastro-continuar").click();
     await noPasso(page, "fotos");
     await subirFotosMinimas(page);
