@@ -127,15 +127,19 @@ for (const largura of LARGURAS) {
       await page.goto("/imoveis/ube-001", { waitUntil: "domcontentloaded" });
       await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
       const num = (t: string) => Number(t.replace(/[^\d,]/g, "").replace(",", "."));
+      // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total da página e da barra é o "Total por N meses" do cartão
+      // (mensal × N, sem as limpezas únicas, que vão numa linha à parte). Antes: "R$ Y em 1 mês" com os pagamentos únicos somados.
+      const TOTAL_1_MES = /Total por 1 mês \(estadia mínima\): R\$\s?[\d.]+(,\d{2})?/;
+      const valorDoTotal = (t: string) => num(t.slice(t.indexOf(": ") + 2));
       if (largura === 390) {
         const barra = page.getByTestId("barra-fixa-imovel");
         await expect(barra).toBeVisible();
         const mes = num(await barra.getByTestId("barra-preco-mes").innerText());
-        await expect(barra.getByTestId("barra-total-estadia")).toHaveText(/R\$\s?[\d.]+(,\d{2})? em 1 mês/);
-        // E254-A: o total do período da barra é o do cartão de preço (a mesma função, com os pagamentos únicos).
-        const totalBarra = num((await barra.getByTestId("barra-total-estadia").innerText()).replace(/em 1 mês/, ""));
-        expect(totalBarra).toBeGreaterThanOrEqual(mes - 0.5);
-        expect(totalBarra).toBe(num((await page.locator("#cartao-preco").getByTestId("cartao-lateral-estadia").innerText()).replace(/em 1 mês/, "")));
+        await expect(barra.getByTestId("barra-total-estadia")).toHaveText(TOTAL_1_MES);
+        // O total da barra é o do cartão de preço (a mesma função, totalDaPagina): 1 × o total do mês.
+        const totalBarra = valorDoTotal(await barra.getByTestId("barra-total-estadia").innerText());
+        expect(totalBarra).toBe(mes);
+        expect(totalBarra).toBe(valorDoTotal(await page.locator("#cartao-preco").getByTestId("cartao-lateral-estadia").innerText()));
         // Decisão do Muse (31/10): a barra não repete "A Viva não segura dinheiro"; a frase oficial sob o botão diz que o
         // pagamento vai direto ao proprietário. E694: no EXEMPLO não há botão de pedir, então nem a frase sob ele (a frase vale
         // no anúncio real: t75/t398).
@@ -146,20 +150,18 @@ for (const largura of LARGURAS) {
       } else {
         const cartao = page.locator("#cartao-preco");
         const mes = num(await cartao.getByTestId("cartao-lateral-mes").innerText());
-        await expect(cartao.getByTestId("cartao-lateral-estadia")).toHaveText(/R\$\s?[\d.]+(,\d{2})? em 1 mês/);
-        // E254-A: o total do período = 1 × total do mês + os pagamentos únicos (preparação, limpeza de saída), com a conta aberta.
-        const totalPeriodo = num((await cartao.getByTestId("cartao-lateral-estadia").innerText()).replace(/em 1 mês/, ""));
-        const conta = await cartao.getByTestId("cartao-lateral-estadia-conta").innerText();
-        expect(conta).toMatch(/^1 × R\$/);
-        const unicos = [...conta.matchAll(/\+ [^R]*R\$\s?([\d.]+(?:,\d{2})?)/g)].reduce((s, m) => s + num(m[1]), 0);
-        expect(totalPeriodo).toBeCloseTo(mes + unicos, 0);
+        await expect(cartao.getByTestId("cartao-lateral-estadia")).toHaveText(TOTAL_1_MES);
+        // O total = 1 × o total do mês, com a conta aberta; as limpezas únicas, numa linha à parte e fora do total.
+        expect(valorDoTotal(await cartao.getByTestId("cartao-lateral-estadia").innerText())).toBe(mes);
+        expect((await cartao.getByTestId("cartao-lateral-estadia-conta").innerText()).trim()).toMatch(/^1 × R\$\s?[\d.]+(,\d{2})?$/);
+        await expect(cartao.getByTestId("linha-limpezas-unicas")).toHaveText(/^Limpezas de entrada e saída \(uma vez\): R\$\s?700$/);
         await expect(cartao.getByTestId("cartao-nao-segura")).toContainText("A Viva não segura dinheiro");
       }
-      // Com outra busca guardada (1 mês) e a página recarregada, o total é o mesmo: "R$ Y em 1 mês" (E777: sempre N mês/meses).
+      // Com outra busca guardada (1 mês) e a página recarregada, o total é o mesmo (o período de referência).
       await page.evaluate(() => localStorage.setItem("vn:ultima-busca", JSON.stringify({ inicio: "", meses: 1, pessoas: 0 })));
       await page.reload({ waitUntil: "domcontentloaded" });
       const estadia = largura === 390 ? page.getByTestId("barra-total-estadia") : page.getByTestId("cartao-lateral-estadia");
-      await expect(estadia).toHaveText(/R\$\s?[\d.]+(,\d{2})? em 1 mês/);
+      await expect(estadia).toHaveText(TOTAL_1_MES);
     });
 
     test("exemplo (E694): nenhum primário de ação — a explicação e a saída para os imóveis reais; sem visita nem candidatura", async ({ page }) => {

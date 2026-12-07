@@ -75,7 +75,7 @@ export default async function HomePage() {
         {/* Fundo: poster = LCP; vídeo só em desktop sem reduced-motion. */}
         <HeroVideoBg />
         <div className="container-page relative z-10 flex min-h-[26rem] flex-col items-center justify-center py-12 text-center sm:min-h-[28rem] lg:min-h-[30rem]">
-          <h1 className="max-w-3xl font-title text-[28px] font-semibold leading-tight sm:text-[40px]">
+          <h1 className="max-w-3xl text-balance font-title text-[28px] font-semibold leading-tight sm:text-[40px]">
             Imóveis mobiliados para morar por meses
           </h1>
           <p className="mt-3 text-base font-medium text-white/85 sm:text-lg">
@@ -112,7 +112,7 @@ export default async function HomePage() {
         <div className="container-page">
           <div className="max-w-2xl">
             <Eyebrow>Para quem é</Eyebrow>
-            <h2 className="mt-4 font-title font-semibold text-ink display-lg">
+            <h2 className="mt-4 font-title font-semibold text-ink display-lg text-balance">
               Feito para morar de verdade, pelo tempo que a vida pedir
             </h2>
           </div>
@@ -139,7 +139,8 @@ export default async function HomePage() {
                   {/* H8 (decisão do Daniel, 05/12): sem os números decorativos "01"–"04"; o texto fica com a coluna deles. */}
                   <div className="sm:col-span-9 sm:[direction:ltr]">
                     <div className="flex flex-wrap items-center gap-3">
-                      <h3 className="font-title text-xl font-semibold text-ink">{p.title}</h3>
+                      {/* Fornada S2 (06/12): no celular o título ocupa a linha e o período vai sempre para baixo (antes ia ao lado só quando cabia). */}
+                      <h3 className="w-full font-title text-xl font-semibold text-ink sm:w-auto">{p.title}</h3>
                       <span className="rounded-full bg-surface-2 px-2 py-1 text-xs font-semibold text-ink">
                         {p.period}
                       </span>
@@ -170,9 +171,9 @@ export default async function HomePage() {
           </div>
 
           <div className="order-1 lg:order-2">
-            <Eyebrow>O diferencial</Eyebrow>
-            <h2 className="mt-4 font-title font-semibold text-ink display-lg">
-              Pronto para morar — e para trabalhar, se for o caso
+            <Eyebrow>Para trabalhar</Eyebrow>
+            <h2 className="mt-4 font-title font-semibold text-ink display-lg text-balance">
+              Pronto para morar e para trabalhar
             </h2>
             <p className="mt-4 text-lg text-muted">
               Mais que uma cama: além do selo{" "}
@@ -191,12 +192,12 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ───────── OUTRA CATEGORIA (tabela comparativa) ───────── */}
+      {/* ───────── COMPARATIVO (tabela) ───────── */}
       <section className="bg-night section-y text-white">
         <div className="container-page">
           <div className="mx-auto max-w-2xl text-center">
-            <Eyebrow light>Outra categoria</Eyebrow>
-            <h2 className="mt-4 font-title font-semibold text-white display-lg">
+            <Eyebrow light>Viva e outras plataformas</Eyebrow>
+            <h2 className="mt-4 font-title font-semibold text-white display-lg text-balance">
               Uma categoria à parte: estadia de meses, com contrato de verdade.
             </h2>
           </div>
@@ -246,7 +247,7 @@ export default async function HomePage() {
         <div className="container-page">
           <div className="max-w-2xl">
             <Eyebrow>Como funciona</Eyebrow>
-            <h2 className="mt-4 font-title font-semibold text-ink display-lg">
+            <h2 className="mt-4 font-title font-semibold text-ink display-lg text-balance">
               Do anúncio ao contrato em 4 passos
             </h2>
           </div>
@@ -273,7 +274,7 @@ export default async function HomePage() {
             <div className="relative grid items-center gap-8 md:grid-cols-2">
               <div>
                 <Eyebrow light>Para proprietários</Eyebrow>
-                <h2 className="mt-4 font-title font-semibold display-lg">
+                <h2 className="mt-4 font-title font-semibold display-lg text-balance">
                   {/* MIUDOS-A: o espaço antes de "menos" fica no próprio texto do h2 (um {" "} solto some em título flex/grid). */}
                   Mais estabilidade e <span className="text-white">menos tempo com o imóvel parado</span>.
                 </h2>
@@ -314,7 +315,7 @@ export default async function HomePage() {
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div className="max-w-xl">
               <Eyebrow>{soExemplos ? "Anúncios de exemplo" : "Imóveis em destaque"}</Eyebrow>
-              <h2 className="mt-4 font-title font-semibold text-ink display-lg">
+              <h2 className="mt-4 font-title font-semibold text-ink display-lg text-balance">
                 {soExemplos ? "Veja como os imóveis aparecem" : "Imóveis mobiliados para morar"}
               </h2>
             </div>
@@ -408,8 +409,8 @@ function TrustItem({
   text: string;
 }) {
   return (
-    <span className="flex flex-col items-center gap-2 text-center text-xs text-ink sm:flex-row sm:gap-2 sm:text-sm">
-      <Icon className="h-6 w-6 text-ink sm:h-4 sm:w-4" />
+    <span className="flex flex-col items-center gap-2 text-center text-xs text-ink sm:flex-row sm:justify-center sm:gap-2 sm:text-left sm:text-sm">
+      <Icon className="h-6 w-6 shrink-0 text-ink sm:h-5 sm:w-5" />
       <span className="leading-tight">{text}</span>
     </span>
   );

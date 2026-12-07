@@ -3,13 +3,15 @@ import { abrirGrupoComodidades } from "../fixtures/cadastro";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
 import { NOTA_SEM_DATA_INICIO } from "../../../src/lib/anuncio/assistente-dez-etapas";
+import { ROTULO_FALTA_DISPONIBILIDADE } from "../../../src/lib/anuncio/nada-nasce-decidido";
 
 /*
   T682 — E258 (travessia 1→10 do QA, 30/10). 1280 e 390, com prints.
    (a) Endereço "feito" sem CEP: a lista diz que o "O que tem por perto" fica de fora; com CEP, a nota some. O Passo 5
        diz a mesma regra (CEP e rua, no Passo 3; o CEP não segura a publicação).
-   (b) Disponibilidade "feito" sem "Disponível a partir de": a lista diz que a data não foi informada (E616); com a
-       data, "Disponível a partir de dd/mm/aaaa".
+   (b) Disponibilidade sem "Disponível a partir de" nem "Já está livre": ASSERÇÃO ALTERADA (ORDEM-DUET-2038, E1322 —
+       "nada nasce decidido", PR #4363): antes o item vinha "feito" com a nota da data não informada (E616); agora o item
+       falta e a linha diz o que falta, com o texto aprovado. Com a data, "Disponível a partir de dd/mm/aaaa" (não muda).
    (c) Passo 5: cada bloco diz como grava — Ruído e Extras no botão; acessibilidade a cada toque.
 */
 const SAIDA = "tests/laboratorio/saida";
@@ -47,7 +49,7 @@ test.describe("T682 — E258: a conferência explica o opcional vazio; o Passo 5
       await expect(lista.getByTestId("v2-revisao-passo-3")).toHaveCount(0);
       // A data de início é resposta obrigatória desde o E1322 (nada nasce decidido): o Passo 9 aparece só com esse item,
       // na frase da prontidão — nunca com a nota do opcional vazio.
-      await expect(lista.getByTestId("v2-revisao-passo-9").locator("li")).toHaveText([/^Quando o imóvel fica livre/]);
+      await expect(lista.getByTestId("v2-revisao-passo-9").locator("li")).toHaveText([new RegExp(`^${ROTULO_FALTA_DISPONIBILIDADE}`)]);
       await expect(p.locator('[data-testid^="conferencia-nota-"]')).toHaveCount(0);
       await expect(lista).not.toContainText("O que tem por perto");
       await expect(lista).not.toContainText(NOTA_SEM_DATA_INICIO);

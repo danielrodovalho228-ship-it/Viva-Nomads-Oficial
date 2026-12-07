@@ -35,7 +35,8 @@ test("sendPushParaUsuarios filtra quem desligou ANTES de ler os aparelhos, e tud
   // sendPush (notify e adiados das 7h) e o push da equipe usam sendPushParaUsuarios: nenhum caminho por fora.
   assert.match(push, /export async function sendPush\([\s\S]*?return sendPushParaUsuarios\(\[params\.userId\], params\);/);
   assert.match(ler("src/lib/notifications/push-servidor.ts"), /enviarPushAdiados[\s\S]*?sendPush\(\{ userId: l\.user_id/);
-  assert.match(ler("src/lib/notifications/push-admins.ts"), /sendPushParaUsuarios\(ids, c\)/);
+  // ASSERÇÃO ALTERADA (E1353): o envio da equipe passa o canal; continua a passar por sendPushParaUsuarios.
+  assert.match(ler("src/lib/notifications/push-admins.ts"), /sendPushParaUsuarios\(ids, \{ \.\.\.c, canal: CANAL_DA_CATEGORIA\.outros \}\)/);
   for (const arq of ["src/lib/notifications/push-servidor.ts", "src/lib/notifications/push-admins.ts", "src/lib/data/push-actions.ts"]) {
     assert.doesNotMatch(ler(arq), /enviarExpo|enviarFcm|exp\.host|fcm\.googleapis/, `${arq} não envia por fora`);
   }

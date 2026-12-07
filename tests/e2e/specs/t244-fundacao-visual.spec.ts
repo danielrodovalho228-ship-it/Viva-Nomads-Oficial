@@ -95,7 +95,8 @@ async function conferirCartao(cartao: Locator, onde: string) {
   expect(linhasTitulo, `${onde}: título em 1 linha (E899)`).toBe(1);
   // E356: todo cartão mostra "R$ Y em N mês/meses" (com N = 1, "em 1 mês"). E899: o total tem linha própria (antes vinha depois
   // de "/mês · ", na mesma linha do preço) e fecha com o aviso curto.
-  await expect(cartao.getByTestId("cartao-total-estadia")).toHaveText(/^R\$\s?[\d.,]+ em \d+ (mês|meses)$/);
+  // Asserção alterada (I3, delta da Charlie, ORDEM-DUET-2001): o cartão diz "Total por N meses: R$ X [aprox.]" = total por mês × N.
+  await expect(cartao.getByTestId("cartao-total-estadia")).toHaveText(/^Total por \d+ (mês|meses)( \(estadia mínima\))?: R\$\s?[\d.]+(,\d{2})?( aprox\.)?$/);
   // E923: contas fixas sem estimativa dizem "água, luz e gás não informados" (antes: "tudo incluído").
   await expect(cartao.getByTestId("cartao-aviso")).toHaveText(/^(tudo incluído|água, luz e gás à parte|água, luz e gás não informados)$/);
   await expect(cartao.getByTestId("cartao-sintese")).toContainText(/\d+ quartos?/);
