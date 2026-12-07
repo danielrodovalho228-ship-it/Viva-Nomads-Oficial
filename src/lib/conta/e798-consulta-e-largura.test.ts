@@ -18,6 +18,8 @@ test("computador: /dashboard/conta vai ao Perfil levando a consulta", () => {
   assert.equal(larga(""), "/dashboard/conta/perfil");
   assert.equal(larga("linkedin=conectado"), "/dashboard/conta/perfil?linkedin=conectado");
   assert.equal(larga("a=1&b=x y"), "/dashboard/conta/perfil?a=1&b=x+y");
+  // Pista 3 (ORDEM-DUET-2114): a consulta segue CODIFICADA; um valor com "&" ou "=" codificados não vira dois parâmetros.
+  assert.equal(larga("v=a%26b%3Dc&r=%2Fdashboard%3Fx%3D1"), "/dashboard/conta/perfil?v=a%26b%3Dc&r=%2Fdashboard%3Fx%3D1");
   // Celular e 1ª visita seguem sem redirecionar (a página, no navegador, já leva a consulta).
   assert.equal(redirecionamentoDaConta("/dashboard/conta", new URLSearchParams("linkedin=conectado"), "estreita"), null);
   assert.equal(redirecionamentoDaConta("/dashboard/conta", new URLSearchParams("linkedin=conectado"), undefined), null);
