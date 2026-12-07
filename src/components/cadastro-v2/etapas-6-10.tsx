@@ -2,15 +2,15 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Switch } from "@/components/ui/switch";
 import { CampoReais } from "@/components/ui/campo-reais";
 import { SimuladorBolso } from "@/components/precos/simulador-bolso";
 import { TAXA_COMISSAO_PADRAO } from "@/lib/cobranca/regra";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
 import { cn, formatBRL } from "@/lib/utils";
 import { DECLARACOES_ENSAIO, ENTRADAS_ENSAIO, ETAPAS, SUGESTAO_PRECO_ENSAIO, rotaDoPrototipo, totalDePendencias, type Estado } from "@/lib/prototipos/cadastro/fixtures";
-import { COMODIDADES, DISPONIBILIDADE, ENTRADA, ESTADO_IDENTIDADE, PRECO, REGRAS, REVISAO, TEXTO_IDENTIDADE, TITULO } from "@/lib/prototipos/cadastro/textos";
-import { ErroCampo, LinhaEscolha } from "./campos";
+import { COMODIDADES, DISPONIBILIDADE, ESTADO_IDENTIDADE, PRECO, REVISAO, TEXTO_IDENTIDADE, TITULO } from "@/lib/prototipos/cadastro/textos";
+import { ErroCampo } from "./campos";
+import { RegrasVista } from "./etapa-regras";
 import { useRascunhoVivo } from "./rascunho-vivo";
 import { DisponibilidadeVista } from "./etapa-disponibilidade";
 import { AceiteDaRevisao, RevisaoVista } from "./etapa-revisao";
@@ -25,40 +25,19 @@ import { GruposFechados } from "./etapa-comodidades";
 
 type Props = { estado: Estado; erro: string | null };
 
-/** Passo 6 — Regras: interruptores, cada um com a consequência numa linha; e como se entra no imóvel (obrigatório). */
+/** Passo 6 — Regras: interruptores, cada um com a consequência numa linha; e como se entra no imóvel (obrigatório). A vista é a
+ *  RegrasVista, a mesma do assistente real (E1328, etapa D, Passo 6). */
 export function EtapaRegras({ erro }: Props) {
   const { r, mudar } = useRascunhoVivo();
   return (
-    <div>
-      <ul className="divide-y divide-line rounded-lg border border-line bg-white">
-        {REGRAS.map((g) => {
-          const ligado = r.regras[g.chave] === true;
-          return (
-            <li key={g.chave} className="flex min-h-16 items-center justify-between gap-4 px-4 py-3" data-testid={`v2-regra-${g.chave}`}>
-              <div>
-                <p className="text-base font-semibold text-ink">{g.rotulo}</p>
-                <p className="text-sm text-muted">{g.consequencia}</p>
-              </div>
-              <Switch checked={ligado} onChange={(v) => mudar({ regras: { ...r.regras, [g.chave]: v } })} label={g.rotulo} />
-            </li>
-          );
-        })}
-      </ul>
-      <fieldset className="mt-8" aria-describedby={erro ? "entrada-erro" : "entrada-ajuda"}>
-        <legend className="text-base font-semibold text-ink">{ENTRADA.pergunta}</legend>
-        <p id="entrada-ajuda" className="mt-1 text-sm text-muted">
-          {ENTRADA.ajuda}
-        </p>
-        <div className="mt-3 grid gap-2 sm:grid-cols-2">
-          {ENTRADAS_ENSAIO.map((e) => (
-            <LinhaEscolha key={e} nome="entrada" valor={e} escolhido={r.regras.entrada === e} aoEscolher={() => mudar({ regras: { ...r.regras, entrada: e } })}>
-              {e}
-            </LinhaEscolha>
-          ))}
-        </div>
-        {erro && <ErroCampo id="entrada-erro">{erro}</ErroCampo>}
-      </fieldset>
-    </div>
+    <RegrasVista
+      valores={{ pets: r.regras.pets === true, criancas: r.regras.criancas === true, fumar: r.regras.fumar === true, festas: r.regras.festas === true }}
+      aoMudar={(chave, v) => mudar({ regras: { ...r.regras, [chave]: v } })}
+      opcoes={ENTRADAS_ENSAIO.map((e) => ({ valor: e, rotulo: e }))}
+      entrada={r.regras.entrada}
+      aoEntrada={(e) => mudar({ regras: { ...r.regras, entrada: e } })}
+      erro={erro}
+    />
   );
 }
 

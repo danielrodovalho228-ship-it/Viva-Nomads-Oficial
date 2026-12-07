@@ -122,8 +122,9 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
     await continuar.click();
     // 6. Regras: tipo de entrada (obrigatório para publicar)
     await noPasso(page, "regras");
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 6): a entrada é a linha de rádio do desenho aprovado.
     await page.getByTestId("tipo-entrada-porteiro").click();
-    await expect(page.getByTestId("tipo-entrada-porteiro")).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("tipo-entrada-porteiro").getByRole("radio")).toBeChecked();
     await continuar.click();
     // 7. Título e descrição: o título da massa segue (é o que faz dele um anúncio de teste)
     await noPasso(page, "descricao");

@@ -133,7 +133,10 @@ import { chavePinoEndereco, pinoDoRascunho, type PinoEndereco } from "@/lib/cada
 import { ExtrasVista, GruposFechados, ObrigatoriosVista, PadraoMinimoVista, QuartosECamasVista, SugeridasDaFotoVista, type EscolhaCama } from "@/components/cadastro-v2/etapa-comodidades";
 import { ANCORA_NIVEL_CADASTRO } from "@/lib/niveis/destino-nivel";
 import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, mudarTipoCama, parteAoEntrar, parteDaFichaRecusada, parteDepois, parteDoItem, porMarcar, type ParteComodidades } from "@/lib/cadastro-v2/comodidades";
-import { AJUDA, COMODIDADES, ERRO_DA_ETAPA, PERGUNTA, TIPO } from "@/lib/prototipos/cadastro/textos";
+import { AJUDA, COMODIDADES, ERRO_DA_ETAPA, PERGUNTA, REGRAS_GRUPOS, TIPO } from "@/lib/prototipos/cadastro/textos";
+import { EtapaRegras } from "./etapa-regras";
+import { PetsRegrasCampos } from "@/components/anuncio/pets-regras-campos";
+import { desligarRegra } from "@/lib/anuncio/regras-casa-form";
 import { pediuAjudaNaUrl } from "@/lib/anuncio/pedir-ajuda";
 import { NOMES_ETAPAS, ROTULOS_RODAPE } from "@/lib/cadastro-v2/moldura";
 import { EtapaDetalhes } from "./etapa-detalhes";
@@ -315,6 +318,9 @@ export default function NewPropertyPage() {
   // E660: ficha "o que tem dentro" (camas/ar por quarto, enxoval, cozinha). Obrigatória para publicar anúncio novo.
   const [fichaDentro, setFichaDentro] = useState<FichaDentro>(() => fichaVazia(1));
   const [mostrarFaltasFicha, setMostrarFaltasFicha] = useState(false);
+  // E1328 (etapa D, Passo 6): o publicar recusado sem o tipo de entrada mostra a frase aprovada junto das opções (como a
+  // ficha do Passo 5). O "Continuar" do passo segue livre: a entrada é exigência para PUBLICAR, não para navegar.
+  const [faltaEntradaAoPublicar, setFaltaEntradaAoPublicar] = useState(false);
   // O número de quartos do passo "Detalhes" manda: a ficha ganha/perde quartos, mantendo o que já foi respondido.
   useEffect(() => {
     const n = Math.max(1, Math.min(20, Math.floor(Number(bedrooms)) || 1));
@@ -328,7 +334,8 @@ export default function NewPropertyPage() {
   const [regrasCasa, setRegrasCasa] = useState<RegrasCasaForm>(() => formDeRegrasCasa());
   const [privacidade, setPrivacidade] = useState<Privacidade>(PRIVACIDADE_VAZIA);
   const [smokingAllowed, setSmokingAllowed] = useState(false);
-  const [childrenAllowed, setChildrenAllowed] = useState(true);
+  // E1328 (etapa D, Passo 6), W-3: "Aceita crianças" nasce desligado, como na captura aprovada "vazio" (antes nascia ligado).
+  const [childrenAllowed, setChildrenAllowed] = useState(false);
   // 61-B: tipo de entrada (obrigatório para publicar anúncio novo), mensagem a quem pede e o que considerar.
   const [chegada, setChegada] = useState<ChegadaEPedidoForm>(() => formDeChegada());
   const [amenityKeysBase, setAmenityKeys] = useState<Record<string, boolean>>({});
@@ -874,6 +881,7 @@ export default function NewPropertyPage() {
     if (!asDraft) {
       const falta = completude.find((c) => !c.ok);
       if (falta) {
+        if (!chegada.tipoEntrada) setFaltaEntradaAoPublicar(true);
         setPublishError(`Falta para publicar: ${prontidao.faltam.join("; ")}.`);
         irPara(falta.etapa);
         return;
@@ -2286,6 +2294,9 @@ export default function NewPropertyPage() {
           ) : step === ETAPA.detalhes ? (
             // E1328 (etapa D, Passo 4): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
             <CabecalhoPasso pergunta={PERGUNTA[4]} ajuda={AJUDA[4]} testidPergunta="passo-titulo" />
+          ) : step === ETAPA.regras ? (
+            // E1328 (etapa D, Passo 6): o cabeçalho do protótipo aprovado — a pergunta, sem linha de ajuda.
+            <CabecalhoPasso pergunta={PERGUNTA[6]} testidPergunta="passo-titulo" />
           ) : step === ETAPA.fotos ? (
             // E1328 (etapa D, Passo 2): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
             <CabecalhoPasso pergunta={PERGUNTA[2]} ajuda={AJUDA[2]} testidPergunta="passo-titulo" />
@@ -2627,20 +2638,54 @@ export default function NewPropertyPage() {
             )}
 
             {step === ETAPA.regras && (
-              <div>
-                <EtapaEncontramos parte="regras" {...camposImovel} />
-                {/* Conformidade (mockup cadastro-imovel-06): silêncio, festas, visitas e "Outras regras" aqui, como no
-                    Editar anúncio; o fumo fica no cartão "Permite fumar" acima. */}
-                <div className="mt-6" data-testid="cadastro-regras-casa">
-                  <RegrasCasaCampos value={regrasCasa} onChange={setRegrasCasa} omitir={["fumo"]} />
+              // E1328 (etapa D, Passo 6): o passo do protótipo aprovado (RegrasVista); o "Mobiliado" mora só no Passo 5
+              // ("Mobiliado completo", E603). W-1: os opcionais do real em grupos fechados, depois do conteúdo.
+              <>
+                <div data-testid="v2-conteudo">
+                  <EtapaRegras
+                    valores={{ pets: petsOk, criancas: childrenAllowed, fumar: smokingAllowed, festas: regrasCasa.festas === "permitido" }}
+                    aoMudar={(c, v) => {
+                      if (c === "pets") setPetsOk(v);
+                      else if (c === "criancas") setChildrenAllowed(v);
+                      else if (c === "fumar") setSmokingAllowed(v);
+                      // As festas são a regra de convivência: ligado = permitidas; desligado = não definida (não aparece).
+                      else setRegrasCasa((r) => (v ? { ...r, ligados: { ...r.ligados, festas: true }, festas: "permitido" } : desligarRegra(r, "festas")));
+                    }}
+                    tipoEntrada={chegada.tipoEntrada}
+                    aoTipoEntrada={(t) => setChegada((c) => ({ ...c, tipoEntrada: t }))}
+                    senhaTrocada={!!privacidade.senhaTrocadaEstadia}
+                    aoSenhaTrocada={(v) => setPrivacidade((p) => ({ ...p, senhaTrocadaEstadia: v }))}
+                    erro={faltaEntradaAoPublicar && !chegada.tipoEntrada ? ERRO_DA_ETAPA[6].mensagem : null}
+                  />
                 </div>
-                <ChegadaEPedidoCampos
-                  value={chegada}
-                  onChange={setChegada}
-                  senhaTrocada={privacidade.senhaTrocadaEstadia}
-                  onSenhaTrocada={(v) => setPrivacidade((p) => ({ ...p, senhaTrocadaEstadia: v }))}
+                <GruposFechados
+                  grupos={[
+                    // E263-A: as condições do dono só com "Aceita pets" ligado; desligado, nenhuma vai junto.
+                    ...(petsOk
+                      ? [{ id: "pets", titulo: REGRAS_GRUPOS.pets, conteudo: <div className="pb-4"><PetsRegrasCampos value={petsRegras} onChange={setPetsRegras} /></div> }]
+                      : []),
+                    {
+                      id: "convivencia",
+                      titulo: REGRAS_GRUPOS.convivencia,
+                      conteudo: (
+                        // Silêncio, visitas e "Outras regras"; o fumo e as festas são interruptores do desenho, acima.
+                        <div className="pb-4" data-testid="cadastro-regras-casa">
+                          <RegrasCasaCampos value={regrasCasa} onChange={setRegrasCasa} omitir={["fumo", "festas"]} />
+                        </div>
+                      ),
+                    },
+                    {
+                      id: "pedido",
+                      titulo: REGRAS_GRUPOS.pedido,
+                      conteudo: (
+                        <div className="pb-4">
+                          <ChegadaEPedidoCampos value={chegada} onChange={setChegada} semTipoEntrada />
+                        </div>
+                      ),
+                    },
+                  ]}
                 />
-              </div>
+              </>
             )}
 
             {step === ETAPA.descricao && <EtapaEncontramos parte="descricao" {...camposImovel} />}

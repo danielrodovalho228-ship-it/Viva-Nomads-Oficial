@@ -259,7 +259,8 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
 
       // ── Passo 6: Regras ─────────────────────────────────────────────────
       await noPasso(page, "regras");
-      await expect(page.getByTestId("etapa-regras-casa")).toContainText("Aceita pets");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 6): o passo é o bloco do desenho aprovado (v2-regras).
+      await expect(page.getByTestId("v2-regras")).toContainText("Aceita pets");
       // 61-B: o tipo de entrada é obrigatório para publicar o anúncio novo.
       await page.getByTestId("tipo-entrada-porteiro").check();
       await semRolagemLateral(page);

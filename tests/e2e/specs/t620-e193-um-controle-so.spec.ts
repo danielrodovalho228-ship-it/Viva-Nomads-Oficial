@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { abrirGrupoRegras } from "../fixtures/cadastro";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
@@ -30,7 +31,9 @@ const inventario = (p: Page) =>
       return r.width > 2 && r.height > 2 && cs.visibility !== "hidden" && cs.opacity !== "0";
     };
     const raiz = document.querySelector("main") ?? document.body;
-    const fora = (el: Element) => !!el.closest("[data-testid=assistente-rodape], header, nav, [role=dialog]");
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 6): o bloco aprovado do Passo 6 (v2-regras: interruptores e linhas de
+    // rádio do desenho) fica fora do inventário — a t2302 compara-o com as capturas aprovadas.
+    const fora = (el: Element) => !!el.closest("[data-testid=assistente-rodape], header, nav, [role=dialog], [data-testid=v2-regras]");
     const achados: Record<string, string[]> = { caixa: [], lista: [], chave: [], pilula: [], cartao: [] };
     const rot = (el: Element) => (el.getAttribute("data-testid") || (el.textContent ?? "").trim().slice(0, 40) || el.getAttribute("aria-label") || "").replace(/\s+/g, " ");
     for (const el of Array.from(raiz.querySelectorAll("input[type=checkbox], input[type=radio]"))) {
@@ -84,6 +87,8 @@ test.describe("T620 — E193: um só estilo de controle no cadastro", () => {
         await p.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=${etapa}`, { waitUntil: "domcontentloaded" });
         await expect(p.getByTestId("assistente-rodape")).toBeVisible({ timeout: 30_000 });
         await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+        // E1328 (etapa D, Passo 6, W-1): os opcionais do real moram em grupos fechados; abrem-se para o inventário.
+        if (etapa === "regras") for (const g of ["convivencia", "pedido"] as const) await abrirGrupoRegras(p, g);
         await abrirBlocos(p);
         const inv = await inventario(p);
         console.log(`t620 ${largura} ${etapa}`, JSON.stringify(inv));

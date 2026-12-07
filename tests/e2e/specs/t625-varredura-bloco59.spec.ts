@@ -1,3 +1,4 @@
+import { abrirGrupoRegras } from "../fixtures/cadastro";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
@@ -51,7 +52,9 @@ const inventario = (p: Page) =>
       return r.width > 2 && r.height > 2 && cs.visibility !== "hidden" && cs.opacity !== "0";
     };
     const raiz = document.querySelector("main") ?? document.body;
-    const fora = (el: Element) => !!el.closest("[data-testid=assistente-rodape], header, nav, [role=dialog]");
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 6): o bloco aprovado do Passo 6 (v2-regras: interruptores e linhas de
+    // rádio do desenho) fica fora — a t2302 compara-o com as capturas aprovadas.
+    const fora = (el: Element) => !!el.closest("[data-testid=assistente-rodape], header, nav, [role=dialog], [data-testid=v2-regras]");
     const achados: Record<string, string[]> = { caixa: [], lista: [], chave: [], pilula: [], cartao: [] };
     const rot = (el: Element) => (el.getAttribute("data-testid") || (el.textContent ?? "").trim().slice(0, 40) || el.getAttribute("aria-label") || "").replace(/\s+/g, " ");
     for (const el of Array.from(raiz.querySelectorAll("input[type=checkbox], input[type=radio]"))) {
@@ -108,6 +111,8 @@ test.describe("T625 — varredura da página inteira, bloco 59 (etapas 5 e 6 do 
           await expect(page.getByTestId("assistente-rodape")).toBeVisible({ timeout: 30_000 });
           await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
 
+          // E1328 (etapa D, Passo 6, W-1): os cartões do Passo 6 moram nos grupos fechados dos opcionais; abrem-se aqui.
+          if (e.etapa === "regras") for (const g of ["convivencia", "pedido"] as const) await abrirGrupoRegras(page, g);
           const inv = await inventario(page);
           const fundo = await fundoNaLateral(page);
           console.log(`VARREDURA|controles|${tam.nome}|${e.etapa}|${JSON.stringify(inv)}`);
