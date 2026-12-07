@@ -33,6 +33,9 @@ test("C4 (b): os dois ficheiros do passo Onde fica usam a constante e não guard
     assert.match(f, /TEXTO_CEP_SEM_REDE/, `${nome} usa a constante`);
     assert.doesNotMatch(f, /Não conseguimos buscar agora/, `${nome} sem cópia da frase`);
   }
+  // ORDEM-DUET-2169 (Pista 3): o import sozinho satisfazia a trava — o ramo "sem rede" da tela é que mostra a constante.
+  assert.match(busca, /\{semRede \? TEXTO_CEP_SEM_REDE : "Nada encontrado\./, "busca-endereco: o ramo sem rede mostra a constante");
+  assert.match(ondeFica, /\{opcoes\.semRede \? TEXTO_CEP_SEM_REDE : "Nada encontrado\./, "etapa-onde-fica: o ramo sem rede mostra a constante");
 });
 
 test("C5 (a): CEP não encontrado sem travessão, com o link de buscar na mesma frase", () => {
