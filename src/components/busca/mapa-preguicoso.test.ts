@@ -53,7 +53,7 @@ test("M4: o SearchMap da busca só desenha o mapa dinâmico com a página já vi
   assert.match(busca, /import \{ usePaginaJaVista \} from "@\/components\/busca\/pagina-vista";/);
 });
 
-test("M5: com a vista do mapa fechada (computador ou celular), o SearchMap nem entra na árvore", () => {
-  assert.match(busca, /\{\(\(comMapa && verMapa\) \|\| mapaNoCelular\) && \(\n\s*<SearchMap\n/);
+test("M5: no celular com a vista do mapa fechada, o SearchMap nem entra na árvore (no computador o mapa está sempre à vista, F4)", () => {
+  assert.match(busca, /\{\(comMapa \|\| mapaNoCelular\) && \(\n\s*<SearchMap\n/);
   assert.equal((busca.match(/<SearchMap\n/g) ?? []).length, 1, "um só lugar desenha o mapa");
 });

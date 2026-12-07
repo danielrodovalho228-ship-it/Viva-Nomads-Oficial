@@ -123,7 +123,13 @@ export function BarraPilulas(p: {
           {p.nMaisFiltros > 0 && <span className="tabular-nums">({p.nMaisFiltros})</span>}
         </Chip>
         {pilula("ordenar")}
-        <Chip ativo={p.mapa} onClick={p.onMapa} data-testid="pilula-mapa" className="alvo-toque shrink-0 gap-2 whitespace-nowrap">
+        {/* F4/F5 (mockups busca-mapa-*, decisão do Gerente 06/12): a pílula Mapa ativa fica preenchida de VERDE nesta tela. */}
+        <Chip
+          ativo={p.mapa}
+          onClick={p.onMapa}
+          data-testid="pilula-mapa"
+          className="alvo-toque shrink-0 gap-2 whitespace-nowrap aria-pressed:border-forest aria-pressed:bg-forest"
+        >
           <IconeMapa className="h-4 w-4" aria-hidden /> Mapa
         </Chip>
         </div>
