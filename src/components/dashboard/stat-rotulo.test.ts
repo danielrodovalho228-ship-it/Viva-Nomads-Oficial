@@ -6,6 +6,6 @@ import { readFileSync } from "node:fs";
 
 test("StatCard: rótulo com line-clamp-2, sem truncate", () => {
   const c = readFileSync(new URL("./primitives.tsx", import.meta.url), "utf8");
-  assert.match(c, /<span className="line-clamp-2 min-w-0 text-\[11px\] leading-tight text-muted sm:text-sm" data-testid="stat-rotulo">/);
-  assert.doesNotMatch(c, /min-w-0 truncate text-\[11px\]/);
+  assert.match(c, /<span className="line-clamp-2 min-w-0 text-xs leading-tight text-muted sm:text-sm" data-testid="stat-rotulo">/);
+  assert.doesNotMatch(c, /min-w-0 truncate text-(xs|\[11px\])/);
 });

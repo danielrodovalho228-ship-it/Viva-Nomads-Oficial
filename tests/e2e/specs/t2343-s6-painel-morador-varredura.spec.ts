@@ -4,6 +4,7 @@ import { NO_LABORATORIO } from "../fixtures/laboratorio";
 import { TAMANHOS, abrirComoConta, lerMassa, temContaVarredura } from "../fixtures/varredura";
 import { caminhoEsperado } from "../fixtures/destino-da-conta";
 import { CLASSES, escutarImagens, varrerPagina, type Classe } from "../fixtures/varredura-pagina";
+import { areaDeToque } from "../fixtures/area-toque";
 
 /*
   T2343 — Superfície 6 (painel do morador): levantamento contra a main com a conta INQUILINA do laboratório
@@ -12,7 +13,7 @@ import { CLASSES, escutarImagens, varrerPagina, type Classe } from "../fixtures/
   - as seis classes da varredura (t306/t352);
   - vocabulário da casa (nada de hóspede, reserva, temporada, check-in, comissão, anfitrião);
   - um botão cheio por tela, no máximo (data-cta="primary");
-  - letra visível abaixo de 12 px (H1) e alvo de toque abaixo de 44 px.
+  - letra visível abaixo de 12 px (H1) e alvo cuja área de toque real (helper do E1033) não chega a 44 × 44.
   É levantamento: os achados saem no log (linhas S6|…) e em tests/laboratorio/saida/s6-morador/, sem travar o PR.
 */
 const MASSA = lerMassa();
@@ -35,7 +36,7 @@ const TELAS: { linha: string; rota: string }[] = [
 const FORA_DO_VOCABULARIO = /\b(h[óo]spedes?|reservas?|temporada|check-?in|comiss[ãa]o|anfitri[ãa]o)\b/i;
 const SAIDA = "tests/laboratorio/saida/s6-morador";
 
-async function medidasDaCasa(page: Page): Promise<{ letraPequena: string[]; alvoPequeno: string[] }> {
+async function medidasDaCasa(page: Page): Promise<{ letraPequena: string[] }> {
   return page.evaluate(() => {
     const visivel = (e: Element) => {
       const s = getComputedStyle(e);
@@ -43,24 +44,27 @@ async function medidasDaCasa(page: Page): Promise<{ letraPequena: string[]; alvo
       return s.visibility !== "hidden" && s.display !== "none" && q.width > 0 && q.height > 0;
     };
     const main = document.querySelector("main");
-    if (!main) return { letraPequena: [], alvoPequeno: [] };
+    if (!main) return { letraPequena: [] };
     const letraPequena = [...main.querySelectorAll("*")]
       .filter((e) => visivel(e) && [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim()))
       .filter((e) => parseFloat(getComputedStyle(e).fontSize) < 12)
       .map((e) => `${(e.textContent ?? "").trim().slice(0, 40)} (${getComputedStyle(e).fontSize})`);
-    const alvoPequeno = [...main.querySelectorAll("a, button, [role=button], input, select, textarea")]
-      .filter(visivel)
-      .filter((e) => {
-        const q = e.getBoundingClientRect();
-        return q.width < 44 || q.height < 44;
-      })
-      .map((e) => {
-        const q = e.getBoundingClientRect();
-        const nome = ((e as HTMLElement).innerText || e.getAttribute("aria-label") || e.tagName).trim().slice(0, 30);
-        return `${nome} (${Math.round(q.width)}×${Math.round(q.height)})`;
-      });
-    return { letraPequena: [...new Set(letraPequena)], alvoPequeno: [...new Set(alvoPequeno)] };
+    return { letraPequena: [...new Set(letraPequena)] };
   });
+}
+
+/** Alvos com caixa abaixo de 44 px conferidos com o helper único do E1033 (o que o dedo acerta, ::after incluído). */
+async function alvosSemArea(page: Page): Promise<string[]> {
+  const fora: string[] = [];
+  for (const alvo of await page.locator("main").first().locator("a, button, [role=button], select").all()) {
+    const caixa = await alvo.boundingBox().catch(() => null);
+    if (!caixa || caixa.width < 2 || caixa.height < 2 || (caixa.width >= 44 && caixa.height >= 44)) continue;
+    const area = await areaDeToque(alvo).catch(() => null);
+    if (!area || area.ok) continue;
+    const nome = ((await alvo.innerText().catch(() => "")) || (await alvo.getAttribute("aria-label")) || "?").trim().slice(0, 30);
+    fora.push(`${nome} (${Math.round(caixa.width)}×${Math.round(caixa.height)})`);
+  }
+  return [...new Set(fora)];
 }
 
 test.describe("T2343 — S6: painel do morador com a conta INQUILINA, 390 e 1280 (levantamento)", () => {
@@ -93,8 +97,9 @@ test.describe("T2343 — S6: painel do morador com a conta INQUILINA, 390 e 1280
           if (cheios > 1) console.log(`S6|botoes-cheios|${tam.nome}|${t.linha}|${cheios}`);
           const casa = await medidasDaCasa(page);
           for (const l of casa.letraPequena) console.log(`S6|letra<12|${tam.nome}|${t.linha}|${l}`);
-          for (const a of casa.alvoPequeno) console.log(`S6|alvo<44|${tam.nome}|${t.linha}|${a}`);
-          relatorio[tam.nome] = { achados, vocabulario: palavra, botoesCheios: cheios, ...casa };
+          const alvoPequeno = await alvosSemArea(page);
+          for (const a of alvoPequeno) console.log(`S6|alvo<44|${tam.nome}|${t.linha}|${a}`);
+          relatorio[tam.nome] = { achados, vocabulario: palavra, botoesCheios: cheios, ...casa, alvoPequeno };
           mkdirSync(SAIDA, { recursive: true });
           await page.screenshot({ path: `${SAIDA}/${t.linha}-${tam.nome}.png`, fullPage: true });
         } finally {
