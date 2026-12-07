@@ -155,6 +155,9 @@ export async function fatosDosImoveis(cliente: Cliente, ownerId: string, ids?: s
           }
           if (!f || !draftData) return;
           f.qualificacaoOk = declaracoesDoRascunhoOk(draftData, f);
+          // ORDEM-DUET-2166 (t2123, 53 × 50): a mesma base do assistente (aceiteIaOk: aceiteValido no anúncio novo) — o
+          // rascunho que ainda vai publicar tem o aceite do termo da IA por fazer; o draft_data com a chave decide por cima.
+          f.aceiteIaOk = false;
           // E556: todos os itens que o editor lê do estado vêm do draft_data, pela mesma função do editor.
           mapa.set(p.id, fatosDoRascunho(draftData, f));
         }),
