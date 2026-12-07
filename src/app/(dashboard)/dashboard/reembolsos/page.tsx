@@ -197,7 +197,7 @@ function ReembolsoPreview() {
                 value={motivo}
                 onChange={(e) => setMotivo(e.target.value)}
                 placeholder="Motivo (ex.: reparo de parede)"
-                className="h-11 min-w-0 rounded-lg border border-sage-200 px-3 py-2 text-sm outline-none focus:border-sage"
+                className="input min-w-0"
               />
               <CampoReais
                 semPrefixo
@@ -206,13 +206,13 @@ function ReembolsoPreview() {
                 onChange={(v) => setValor(v ?? 0)}
                 placeholder="Valor (R$)"
                 ariaLabel="Valor (R$)"
-                className="w-full h-11 min-w-0 rounded-lg border border-sage-200 px-3 py-2 text-sm outline-none focus:border-sage"
+                className="input min-w-0"
               />
               <input
                 value={evidencia}
                 onChange={(e) => setEvidencia(e.target.value)}
                 placeholder="Evidência (arquivo/foto)"
-                className="h-11 min-w-0 rounded-lg border border-sage-200 px-3 py-2 text-sm outline-none focus:border-sage"
+                className="input min-w-0"
               />
               <Button variant="outline" className="h-11" onClick={addDesconto} disabled={!motivo.trim() || valor <= 0}>
                 <Plus className="h-4 w-4" /> Adicionar

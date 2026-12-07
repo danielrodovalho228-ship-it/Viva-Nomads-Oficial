@@ -59,7 +59,8 @@ export function CampoReais({
           autoComplete="off"
           id={id}
           name={name}
-          placeholder={placeholder}
+          // O estado "preenchido" da casa (globals.css) lê :placeholder-shown: sem placeholder, o campo vazio parecia preenchido.
+          placeholder={placeholder ?? " "}
           aria-label={ariaLabel}
           aria-describedby={ariaDescribedBy}
           aria-invalid={erro ? true : undefined}

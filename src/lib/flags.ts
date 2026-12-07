@@ -1,5 +1,5 @@
 /**
- * Feature flags de UI (mesmo padrão de CAUCAO_PARCELADA_UI em faixas.ts).
+ * Feature flags de UI.
  * Todas OFF por padrão — ligam com NEXT_PUBLIC_<FLAG>="on" na Vercel.
  */
 
