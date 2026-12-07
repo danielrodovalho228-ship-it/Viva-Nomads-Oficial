@@ -140,7 +140,7 @@ export async function fatosDosImoveis(cliente: Cliente, ownerId: string, ids?: s
     // que falha tenta de novo uma vez; se ainda falhar, o rascunho sai do mapa — o card não mostra um percentual de
     // outra fonte (as colunas), que mudava de um carregamento para outro.
     // ORDEM-DUET-1894: pelo leitor único do rascunho (o mesmo da barreira da publicação e do editor).
-    const lerRascunho = (id: string) => lerRascunhoDoDonoComErro(cliente, id);
+    const lerRascunho = (_id: string) => Promise.resolve({ rascunho: null, erro: new Error("ensaio 2166 n2") }) as ReturnType<typeof lerRascunhoDoDonoComErro>;
     const semRascunho = new Set<string>();
     await Promise.all(
       lista
