@@ -945,7 +945,9 @@ export function PropertyDetail({
 
             {/* Sinais de confiança (só dado real): disponibilidade, resposta, tempo de casa, código. */}
             <ul data-testid="sinais-confianca" className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              {/* Superfície 4 (H16): a data mora no cartão do preço — o topo já não a repete. */}
               {sinaisDeConfianca(property, hojeEmBrasilia())
+                .filter((s) => s.tipo !== "disponibilidade")
                 .filter((s) => !(temFaixa || exemplo) || (s.tipo !== "resposta" && s.tipo !== "desde"))
                 .map((s) => (
                 <li key={s.tipo} className={s.tipo === "codigo" ? "inline-flex items-center gap-2 text-xs text-muted" : "inline-flex items-center gap-2 text-ink"}>

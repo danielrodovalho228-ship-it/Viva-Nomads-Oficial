@@ -124,7 +124,7 @@ export function AvailabilityCalendar({
     () => (datasCarregadas && !datasFalharam ? primeiraEntradaPossivel({ from, until, minDias: property.minPeriodDays, hoje: today, ocupados: bloqueados }) : null),
     [datasCarregadas, datasFalharam, from, until, property.minPeriodDays, today, bloqueados],
   );
-  const desdeEfetivo = desde ?? (from && today ? (from > today ? from : today) : from);
+  // Superfície 4 (H16): a data efetiva sobe para o cartão do preço (onDisponivelDesde), onde mora a única linha da data.
   useEffect(() => {
     onDisponivelDesde?.(desde);
   }, [desde, onDisponivelDesde]);
@@ -188,13 +188,13 @@ export function AvailabilityCalendar({
       <p className="mt-2 text-ink/90">
         {from ? (
           <>
-            Disponível a partir de <strong data-testid="disponivel-a-partir" data-desde={desdeEfetivo ?? ""}>{brDate(desdeEfetivo ?? from)}</strong>
+            {/* Superfície 4 (H16, decisão de 07/12): a data de entrada mora no cartão do preço — aqui não se repete. */}
             {until && (
               <>
-                {" "}até <strong>{brDate(until)}</strong>
+                Livre até <strong>{brDate(until)}</strong>.{" "}
               </>
             )}
-            . Estadia de{" "}
+            Estadia de{" "}
             <strong>{estadiaLabel(property.minPeriodDays, property.maxPeriodDays)}</strong>.
           </>
         ) : (

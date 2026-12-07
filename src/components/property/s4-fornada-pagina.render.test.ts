@@ -56,3 +56,34 @@ test("V-A (a): o Falar com a Viva e a frase do chat só existem fora do exemplo"
 test("V-A (b): o aviso do exemplo fica no cartão do proprietário", () => {
   assert.match(DONO, /\{exemplo && \(\s*<p role="status" data-testid="mensagem-demo"[^>]*>\s*Este é um anúncio de exemplo: aqui não há botão de mensagem\./);
 });
+
+// ── H16 (data) + L-382 — decisão do Gerente (07/12): a data fica UMA vez, no cartão do preço, com o rótulo dos cartões. ──
+const CARTAO = readFileSync(new URL("./price-card.tsx", import.meta.url), "utf8");
+const CALENDARIO = readFileSync(new URL("./availability-calendar.tsx", import.meta.url), "utf8");
+const { PriceCard } = await import("./price-card.tsx");
+const desenharCartao = (x: Record<string, unknown>, disponivelDesde: string | null = null) =>
+  renderToStaticMarkup(h(PriceCard as unknown as C, { property: imovel({ monthlyPrice: 3000, minPeriodDays: 30, ...x }), actions: null, disponivelDesde }));
+
+test("L-382 (a): o cartão do preço diz \"Livre a partir de\" com a data (o rótulo dos cartões da busca)", () => {
+  const html = desenharCartao({ availableFrom: "2027-03-10" }, "2027-03-10");
+  assert.match(html, /data-testid="preco-livre"[^>]*>(?:<[^>]+>)*[^<]*Livre a partir de 10\/03\/2027/);
+  assert.doesNotMatch(html, /Disponível a partir de|Disponível agora/);
+});
+
+test("L-382 (b): sem data declarada, o cartão não inventa a linha", () => {
+  assert.doesNotMatch(desenharCartao({}), /preco-livre|Livre a partir de|Livre agora/);
+});
+
+test("L-382 (c): o \"já livre\" do cartão usa o rótulo dos cartões (Livre agora)", () => {
+  assert.match(CARTAO, /\? `Livre a partir de \$\{availableFrom\}` : "Livre agora"/);
+});
+
+test("H16 (data, e): a secção Disponibilidade já não repete a data de entrada", () => {
+  const jsx = CALENDARIO.replace(/\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+  assert.doesNotMatch(jsx, /a partir de|data-testid="disponivel-a-partir"/i);
+  assert.match(jsx, /Estadia de\{" "\}/); // o resto da frase da secção continua
+});
+
+test("H16 (data, f): o topo (sinais de confiança) já não mostra a disponibilidade", () => {
+  assert.match(PAGINA, /sinaisDeConfianca\(property, hojeEmBrasilia\(\)\)\s*\.filter\(\(s\) => s\.tipo !== "disponibilidade"\)/);
+});
