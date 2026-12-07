@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { abrirGrupoDisponibilidade, escolherPartida, noPasso } from "../fixtures/cadastro";
 import { abrirPasso, emDiasBR, isoParaBR, prepararRascunho } from "../fixtures/rascunho-cadastro";
 
 /*
@@ -48,7 +48,9 @@ test.describe("T700 — E260: avisos únicos nos Passos 9 e 10", () => {
   for (const largura of LARGURAS) {
     test(`(a) ${largura} px: a janela curta é dita uma vez só, junto das datas`, async ({ browser }) => {
       const p = await abrirPasso(browser, { email: dono.email, senha }, ids.janela!, "disponibilidade", largura);
-      await p.getByTestId("disponivel-de").fill(isoParaBR(emDiasBR(2)));
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida no calendário em linha; o "até" e o calendário de bloqueios em grupos fechados.
+      await escolherPartida(p, emDiasBR(2));
+      await abrirGrupoDisponibilidade(p, "ate");
       await p.getByTestId("disponivel-ate").fill(isoParaBR(emDiasBR(26)));
       const aviso = p.getByTestId("janela-curta");
       await expect(aviso).toContainText("são 24 dias — menos que a duração mínima de 30 dias", { timeout: 15_000 });

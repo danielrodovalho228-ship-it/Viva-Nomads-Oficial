@@ -1,7 +1,7 @@
 import { test, expect, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
-import { abrirSecoesPasso10 } from "../fixtures/cadastro";
+import { abrirGrupoDisponibilidade, abrirSecoesPasso10 } from "../fixtures/cadastro";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo, pdf, pngDeTeste } from "../fixtures/laboratorio";
 
 /*
@@ -179,10 +179,13 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
       const id = await rascunho(d.id, { title: "Rascunho do T204" });
 
       // Datas (computador, sem toque): campo de texto com máscara, colar e o calendário num botão (passo Disponibilidade).
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida é o calendário em linha; o campo com máscara é o
+      // "Disponível até", no grupo fechado — é nele que se prova a máscara e o colar.
       await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=disponibilidade`, { waitUntil: "domcontentloaded" });
-      const de = page.getByTestId("disponivel-de");
+      await abrirGrupoDisponibilidade(page, "ate");
+      const de = page.getByTestId("disponivel-ate");
       await expect(de).toHaveAttribute("type", "text", { timeout: 30_000 });
-      await expect(page.getByTestId("disponivel-de-calendario")).toBeVisible();
+      await expect(page.getByTestId("disponivel-ate-calendario")).toBeVisible();
       // Data sempre no futuro: uma fixa (01/11/2026) virou passado e o aviso "não pode ser antes de hoje" desalinhava as caixas.
       const futura = new Date(Date.now() + 30 * 86_400_000);
       const [dd, mm, aaaa] = [String(futura.getDate()).padStart(2, "0"), String(futura.getMonth() + 1).padStart(2, "0"), String(futura.getFullYear())];
@@ -250,9 +253,11 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
     ids.push(d.id);
     const id = await rascunho(d.id, { title: "Rascunho do T204" });
     await d.page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=disponibilidade`, { waitUntil: "domcontentloaded" });
-    await expect(d.page.getByTestId("disponivel-de")).toHaveAttribute("type", "text", { timeout: 30_000 });
-    await d.page.getByTestId("disponivel-de").tap();
-    await expect(d.page.getByTestId("disponivel-de-calendario-popup")).toBeVisible();
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): o toque abre o calendário do site no "Disponível até" (grupo fechado).
+    await abrirGrupoDisponibilidade(d.page, "ate");
+    await expect(d.page.getByTestId("disponivel-ate")).toHaveAttribute("type", "text", { timeout: 30_000 });
+    await d.page.getByTestId("disponivel-ate").tap();
+    await expect(d.page.getByTestId("disponivel-ate-calendario-popup")).toBeVisible();
     await d.fechar();
   });
 

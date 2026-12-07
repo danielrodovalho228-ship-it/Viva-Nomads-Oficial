@@ -15,7 +15,8 @@ export const TITULO_PASSO = {
   regras: "Regras da casa",
   descricao: "Título e descrição do anúncio",
   preco: "Quanto custa por mês?",
-  disponibilidade: "Disponibilidade",
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a pergunta do protótipo aprovado.
+  disponibilidade: "A partir de quando o imóvel está livre?",
   revisao: "Revise e publique",
 } as const;
 export type PassoCadastro = keyof typeof TITULO_PASSO;
@@ -271,4 +272,32 @@ export async function abrirGrupoComodidades(page: Page, id: "nivel" | "perto" | 
   if ((await grupo.getAttribute("open")) === null) await grupo.locator(":scope > summary").click();
   await expect(grupo).toHaveAttribute("open", "");
   return grupo;
+}
+
+/*
+  MUDANÇA DECLARADA (E1328, etapa D — Passo 9 do protótipo aprovado): a partida ("Disponível a partir de") deixou de ser
+  um campo de texto — escolhe-se em "Escolher a data", no calendário em linha (v2-calendario, o CalendarioBR pt-BR). Os
+  opcionais (o "até", a duração, o calendário de bloqueios, as faixas) moram em grupos fechados (W-1).
+*/
+/** Escolhe a partida no calendário em linha do Passo 9 (abre "Escolher a data" se preciso e anda até o mês do dia). */
+export async function escolherPartida(page: Page, iso: string) {
+  const cal = page.getByTestId("v2-calendario");
+  if ((await cal.count()) === 0) await page.getByTestId("v2-escolher-data").click();
+  await expect(cal).toBeVisible();
+  for (let i = 0; i < 36 && (await cal.locator(`[data-dia="${iso}"]`).count()) === 0; i++) {
+    const primeiro = (await cal.locator("[data-dia]").first().getAttribute("data-dia")) ?? "";
+    await page.getByTestId(iso < primeiro ? "v2-calendario-anterior" : "v2-calendario-proximo").click();
+  }
+  await cal.locator(`[data-dia="${iso}"]`).click();
+  await partidaEscolhida(page, iso);
+}
+/** A partida escolhida: o dia marcado no calendário em linha. */
+export async function partidaEscolhida(page: Page, iso: string, timeout = 15_000) {
+  await expect(page.getByTestId("v2-calendario").locator(`[data-dia="${iso}"]`).locator("xpath=..")).toHaveAttribute("aria-selected", "true", { timeout });
+}
+/** Abre um grupo fechado do Passo 9 ("ate", "prazo", "calendario", "faixas"), se ainda não estiver aberto. */
+export async function abrirGrupoDisponibilidade(page: Page, id: "ate" | "prazo" | "calendario" | "faixas") {
+  const g = page.getByTestId(`v2-grupo-${id}`);
+  if ((await g.getAttribute("open")) === null) await g.locator(":scope > summary").click();
+  await expect(g).toHaveAttribute("open", "");
 }

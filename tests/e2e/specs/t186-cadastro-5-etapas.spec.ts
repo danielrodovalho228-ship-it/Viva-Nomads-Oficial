@@ -2,7 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, fotosReais, novaSenha, novoSufixo, pngDeTeste, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10, preencherFichaDentro, confirmarPadraoMinimo, naParteComodidades, preencherObrigatoriosDaParte2, abrirGrupoComodidades, fotosNoContador } from "../fixtures/cadastro";
+import { emDiasBR } from "../fixtures/rascunho-cadastro";
+import { abrirGrupoDisponibilidade, escolherPartida, continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10, preencherFichaDentro, confirmarPadraoMinimo, naParteComodidades, preencherObrigatoriosDaParte2, abrirGrupoComodidades, fotosNoContador } from "../fixtures/cadastro";
 
 /*
   T186 — Assistente de cadastro em 10 passos (mockups cadastro-imovel-01..10; antes, os 6 passos do Prompt 43) +
@@ -296,34 +297,19 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
 
       // ── Passo 9: Disponibilidade ────────────────────────────────────────
       await noPasso(page, "disponibilidade");
-      // Prompt 22: no computador a data aceita digitar dd/mm/aaaa (com máscara) e o calendário fica num botão; no
-      // celular (toque) o toque no campo abre o mesmo calendário do site (E136) — coberto no t204 e na t915.
-      const de = page.getByTestId("disponivel-de");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 9 do protótipo aprovado): nada escolhido de início (W-3); a partida
+      // escolhe-se em "Escolher a data", no calendário em linha; o "até" (opcional) é o campo dd/mm/aaaa com máscara e o
+      // calendário num botão, no grupo fechado "Disponível até" (W-1). Antes: os dois campos lado a lado (Q9).
+      await expect(page.getByTestId("v2-ja-livre").locator("input")).not.toBeChecked();
+      await expect(page.getByTestId("v2-escolher-data").locator("input")).not.toBeChecked();
+      await escolherPartida(page, emDiasBR(30));
+      await abrirGrupoDisponibilidade(page, "ate");
       const ate = page.getByTestId("disponivel-ate");
-      for (const d of [de, ate]) await expect(d).toHaveAttribute("type", "text");
-      await expect(page.getByTestId("disponivel-de-calendario")).toBeVisible();
-      // Data sempre no futuro: uma fixa (01/11/2026) virou passado e o aviso "não pode ser antes de hoje" desalinhava as caixas.
-      const futura = new Date(Date.now() + 30 * 86_400_000);
-      const [dd, mm, aaaa] = [String(futura.getDate()).padStart(2, "0"), String(futura.getMonth() + 1).padStart(2, "0"), String(futura.getFullYear())];
-      await de.pressSequentially(`${dd}${mm}${aaaa}`);
-      await expect(de).toHaveValue(`${dd}/${mm}/${aaaa}`);
-      // Q9: rótulo curto; no celular os dois campos ficam um embaixo do outro, com a mesma largura.
-      await expect(page.getByTestId("disponibilidade")).toContainText("Disponível até");
-      // As duas caixas na MESMA leitura (uma depois da outra, algo chegando entre as duas deslocava a página e a conta
-      // falhava — lab 2f1fb872: 1073 < 1135).
-      const [bde, bate] = await page.evaluate(() => {
-        const ler = (id: string) => {
-          const r = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
-          return { x: r.x, y: r.y, width: r.width, height: r.height };
-        };
-        return [ler("disponivel-de"), ler("disponivel-ate")];
-      });
-      if (largura === 390) {
-        expect(bate.y).toBeGreaterThanOrEqual(bde.y + bde.height - 1);
-        expect(Math.abs(bate.width - bde.width)).toBeLessThanOrEqual(1);
-      } else {
-        expect(Math.abs(bate.y - bde.y)).toBeLessThanOrEqual(1); // lado a lado e alinhados
-      }
+      await expect(ate).toHaveAttribute("type", "text");
+      await expect(page.getByTestId("disponivel-ate-calendario")).toBeVisible();
+      const [aaaa, mm, dd] = emDiasBR(120).split("-");
+      await ate.pressSequentially(`${dd}${mm}${aaaa}`);
+      await expect(ate).toHaveValue(`${dd}/${mm}/${aaaa}`);
       await camposDentroDoCartao(page, "etapa-disponibilidade");
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t186-9-disponibilidade-${largura}.png`, fullPage: true });

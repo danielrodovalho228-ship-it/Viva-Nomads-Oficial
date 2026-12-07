@@ -148,7 +148,15 @@ export const PRECO = {
 export const DISPONIBILIDADE = {
   data: "Escolher a data",
   livre: "Já está livre",
-  estadia: "Estadia de 30 a 180 dias",
+  /** A linha da estadia, com o prazo do anúncio (o aprovado: 30 a 180). */
+  estadia: (min: number | string, max: number | string) => `Estadia de ${min} a ${max} dias`,
+  /** E1328 (etapa D, Passo 9, W-1): os opcionais do passo real em grupos fechados — PROPOSTA DE TEXTO. */
+  grupos: {
+    ate: "Disponível até",
+    prazo: "Duração da estadia",
+    calendario: "Calendário",
+    faixas: "Faixas de prazo aceitas",
+  },
 } as const;
 
 /** Passo 10. */

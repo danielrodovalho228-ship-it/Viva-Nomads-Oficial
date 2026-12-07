@@ -1,7 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { abrirGrupoDisponibilidade, noPasso } from "../fixtures/cadastro";
 import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
 import { diasLivres, marcarPeriodo } from "../fixtures/calendario-dono";
 
@@ -33,6 +33,8 @@ test.describe("T533 — E138: desbloquear no próprio dia", () => {
     test(`a ${w} px: bloqueia, clica no dia, desbloqueia e some do banco`, async ({ browser }) => {
       const id = ids[`r${w}`];
       const page = await abrirPasso(browser, { email: dono.email, senha }, id, "disponibilidade", w);
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): o calendário mora no grupo fechado "Calendário" (W-1).
+      await abrirGrupoDisponibilidade(page, "calendario");
       const etapa = page.getByTestId("etapa-disponibilidade");
       const [ini, fim] = (await diasLivres(etapa)).slice(5, 7);
       const bloquear = await marcarPeriodo(etapa, ini, fim);
@@ -52,6 +54,7 @@ test.describe("T533 — E138: desbloquear no próprio dia", () => {
 
       await page.reload({ waitUntil: "domcontentloaded" });
       await noPasso(page, "disponibilidade", 30_000);
+      await abrirGrupoDisponibilidade(page, "calendario");
       const depois = page.getByTestId("etapa-disponibilidade");
       await expect(depois.getByTestId("calendario-dono-grade")).toBeVisible({ timeout: 40_000 });
       await expect(depois.locator('[data-testid="bloqueio-item"]')).toHaveCount(0);
