@@ -80,3 +80,12 @@ test("P5 — a chave morta e o catálogo antigo saem", () => {
   assert.equal("CAUCAO_PARCELADA_UI" in faixas, false);
   assert.equal("GARANTIAS_FAIXA" in faixas, false);
 });
+
+test("P6 — a documentação de QA não manda testar a caução parcelada (ORDEM-DUET-2126)", () => {
+  // Instruções que ressuscitariam a opção removida: escolher/alternar "Parcelado", "à vista x parcelado", a parcela da caução.
+  const instrucao = /(escolh|altern)[^\n]{0,40}parcelad|vista\s+x\s+parcelad|valor da parcela|emissor(a)? do cart|\(parcelado\)/i;
+  const docs = ["docs/PASSO-A-PASSO-GO-LIVE.md", "docs/PROMPT-QA-EXECUCAO.md", "docs/QA-Viva-Nomads.csv", "docs/qa-e2e-guide.md"];
+  const achados = docs.flatMap((d) => readFileSync(join(RAIZ, d), "utf8").split("\n").filter((l) => instrucao.test(l)).map((l) => `${d}: ${l.slice(0, 90)}`));
+  assert.deepEqual(achados, []);
+  for (const s of ["escolha **à vista** e depois **parcelado**", "alternar \"À vista\" e \"Parcelado\"", "Caução flexível à vista x parcelado"]) assert.match(s, instrucao, s);
+});
