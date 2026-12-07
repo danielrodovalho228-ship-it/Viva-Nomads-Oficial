@@ -19,7 +19,8 @@ for (const [largura, altura] of [[390, 844], [1280, 900]] as const) {
       await expect(c.getByTestId("cartao-total-rotulo")).toHaveCount(0);
       // E923: contas fixas sem estimativa dizem "água, luz e gás não informados" (antes: "tudo incluído").
       await expect(c.getByTestId("cartao-aviso")).toHaveText(/^(tudo incluído|água, luz e gás à parte|água, luz e gás não informados)$/);
-      await expect(c.getByTestId("cartao-total-estadia")).toContainText(/R\$\s?[\d.]+(,\d{2})? em \d+ m(ês|eses)/);
+      // Asserção alterada (I3, delta da Charlie, ORDEM-DUET-2001): o cartão diz "Total por N meses: R$ X [aprox.]" = total por mês × N.
+      await expect(c.getByTestId("cartao-total-estadia")).toHaveText(/^Total por \d+ (mês|meses)( \(estadia mínima\))?: R\$\s?[\d.]+(,\d{2})?( aprox\.)?$/);
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   });

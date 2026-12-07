@@ -159,9 +159,11 @@ test("E899: o rótulo duplicado saiu de cartao-preco.ts; o de precos.ts é o ún
 });
 
 test("E899: a página do imóvel mostra as duas composições pelas MESMAS funções que o cartão usava", () => {
-  const lateral = ler("src/components/property/price-card.tsx");
+  // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): o topo da caixa saiu para o componente único CaixaDoTotal (página e
+  // prévia do Passo 10); o total vem de totalDaPagina e a conta de total.conta; as limpezas únicas vão numa linha à parte.
+  const lateral = ler("src/components/property/caixa-do-total.tsx");
   assert.match(lateral, /import \{[^}]*\bcomposicaoDoMes\b[^}]*\} from "@\/lib\/cartao-estadia"/);
   assert.match(lateral, /data-testid="cartao-lateral-mes-composicao"[^>]*>\s*\{composicaoDoMes\(property\)\}/);
-  assert.match(lateral, /estadiaDoImovel\(property, Math\.max\(1, meses\)\)/);
-  assert.match(lateral, /<FormulaDoTotal conta=\{estadia\.conta\} testid="cartao-lateral-estadia-conta" \/>/);
+  assert.match(lateral, /totalDaPagina\(property, meses, dias\)/);
+  assert.match(lateral, /<FormulaDoTotal conta=\{total\.conta\} testid="cartao-lateral-estadia-conta" \/>/);
 });
