@@ -55,7 +55,7 @@ function personaPagina(r) {
 function personaRota(r) {
   if (r.startsWith("/api/admin") || r.startsWith("/api/test-")) return ["admin"];
   if (r.startsWith("/api/cron") || r.startsWith("/api/webhooks")) return ["sistema"];
-  if (["/api/health", "/api/evento", "/api/parceiros-interesse", "/api/empresas", "/api/well-known/android", "/api/well-known/apple", "/llms.txt", "/llms-full.txt", "/api/auth/email-existe", "/api/atendimento/email", "/api/atendimento/avaliar", "/api/viva/chat"].includes(r) || r.startsWith("/api/calendario") || r.startsWith("/api/app/") || r.startsWith("/auth/") || r.startsWith("/api/places")) return ["publico"];
+  if (["/api/health", "/api/saude", "/api/evento", "/api/parceiros-interesse", "/api/empresas", "/api/well-known/android", "/api/well-known/apple", "/llms.txt", "/llms-full.txt", "/api/auth/email-existe", "/api/atendimento/email", "/api/atendimento/avaliar", "/api/viva/chat"].includes(r) || r.startsWith("/api/calendario") || r.startsWith("/api/app/") || r.startsWith("/auth/") || r.startsWith("/api/places")) return ["publico"];
   return ["inquilino", "proprietario", "admin"];
 }
 function personaAction(a) {

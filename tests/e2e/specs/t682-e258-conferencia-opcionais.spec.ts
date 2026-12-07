@@ -2,14 +2,15 @@ import { test, expect } from "@playwright/test";
 import { abrirGrupoComodidades } from "../fixtures/cadastro";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
-import { NOTA_SEM_DATA_INICIO } from "../../../src/lib/anuncio/assistente-dez-etapas";
+import { DETALHE_FALTA_DISPONIBILIDADE, ROTULO_FALTA_DISPONIBILIDADE } from "../../../src/lib/anuncio/nada-nasce-decidido";
 
 /*
   T682 — E258 (travessia 1→10 do QA, 30/10). 1280 e 390, com prints.
    (a) Endereço "feito" sem CEP: a lista diz que o "O que tem por perto" fica de fora; com CEP, a nota some. O Passo 5
        diz a mesma regra (CEP e rua, no Passo 3; o CEP não segura a publicação).
-   (b) Disponibilidade "feito" sem "Disponível a partir de": a lista diz que a data não foi informada (E616); com a
-       data, "Disponível a partir de dd/mm/aaaa".
+   (b) Disponibilidade sem "Disponível a partir de" nem "Já está livre": ASSERÇÃO ALTERADA (ORDEM-DUET-2038, E1322 —
+       "nada nasce decidido", PR #4363): antes o item vinha "feito" com a nota da data não informada (E616); agora o item
+       falta e a linha diz o que falta, com o texto aprovado. Com a data, "Disponível a partir de dd/mm/aaaa" (não muda).
    (c) Passo 5: cada bloco diz como grava — Ruído e Extras no botão; acessibilidade a cada toque.
 */
 const SAIDA = "tests/laboratorio/saida";
@@ -40,8 +41,13 @@ test.describe("T682 — E258: a conferência explica o opcional vazio; o Passo 5
       await expect(lista).toBeVisible({ timeout: 30_000 });
       await expect(p.getByTestId("conferencia-endereco")).toHaveAttribute("data-ok", "1");
       await expect(p.getByTestId("conferencia-nota-endereco")).toHaveText("Sem CEP: o “O que tem por perto” fica de fora do anúncio.");
-      await expect(p.getByTestId("conferencia-disponibilidade")).toHaveAttribute("data-ok", "1");
-      await expect(p.getByTestId("conferencia-nota-disponibilidade")).toHaveText(NOTA_SEM_DATA_INICIO);
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2038, E1322): sem data nem "Já está livre" o item falta, segura a publicação pelo
+      // item "disponibilidade" e diz o que falta à letra; a nota de item feito não aparece.
+      const disp = p.getByTestId("conferencia-disponibilidade");
+      await expect(disp).toHaveAttribute("data-ok", "0");
+      await expect(disp).toHaveAttribute("data-itens", "disponibilidade");
+      await expect(disp).toContainText(`Falta: ${ROTULO_FALTA_DISPONIBILIDADE} (${DETALHE_FALTA_DISPONIBILIDADE})`);
+      await expect(p.getByTestId("conferencia-nota-disponibilidade")).toHaveCount(0);
       await lista.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t682-conferencia-sem-${w}.png`, fullPage: w === 390 });
       await p.context().close();
@@ -49,6 +55,7 @@ test.describe("T682 — E258: a conferência explica o opcional vazio; o Passo 5
       const q = await abrirPasso(browser, { email: dono.email, senha }, ids.comCep!, "revisao", w);
       await expect(q.getByTestId("lista-conferencia")).toBeVisible({ timeout: 30_000 });
       await expect(q.getByTestId("conferencia-nota-endereco")).toHaveCount(0);
+      await expect(q.getByTestId("conferencia-disponibilidade")).toHaveAttribute("data-ok", "1");
       await expect(q.getByTestId("conferencia-nota-disponibilidade")).toHaveText("Disponível a partir de 01/12/2026.");
       await q.getByTestId("lista-conferencia").scrollIntoViewIfNeeded();
       await q.screenshot({ path: `${SAIDA}/t682-conferencia-com-${w}.png`, fullPage: w === 390 });

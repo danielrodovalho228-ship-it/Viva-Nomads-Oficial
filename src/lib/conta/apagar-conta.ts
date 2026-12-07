@@ -14,6 +14,7 @@
 */
 
 import { TAMANHO_CODIGO } from "../seguranca/codigo-acesso.ts";
+import { motivoValido, type CodigoMotivo } from "./motivo-apagar.ts";
 
 export const PALAVRA_CONFIRMACAO = "APAGAR";
 
@@ -152,8 +153,11 @@ export interface DepsApagar {
   codigoValido(email: string, codigo: string): Promise<string | null>;
   ehEquipe(id: string): Promise<boolean>;
   pendencias(id: string): Promise<Pendencia[]>;
-  /** apagar_conta: o banco numa transação. Lança se falhar (e então nada mudou). Já apagada: jaApagada e os pendentes. */
-  apagarNoBanco(id: string): Promise<ApagadoNoBanco>;
+  /**
+   * apagar_conta: o banco numa transação. Lança se falhar (e então nada mudou). Já apagada: jaApagada e os pendentes.
+   * E1352: o motivo (um dos 8, ou null) soma +1 no contador do mês na mesma transação.
+   */
+  apagarNoBanco(id: string, motivo: CodigoMotivo | null): Promise<ApagadoNoBanco>;
   enviarEmailFinal(email: string): Promise<boolean>;
   /** Soft delete do Auth (sessões acabam, e-mail livre) e o e-mail sai do perfil. */
   encerrarAcesso(id: string): Promise<void>;
@@ -167,7 +171,7 @@ export type ResultadoApagar =
   | { ok: true }
   | { ok: false; erro: string; pendencias?: ItemPendencia[]; equipe?: true };
 
-export async function apagarConta(d: DepsApagar, entrada: { palavra: string; codigo: string }): Promise<ResultadoApagar> {
+export async function apagarConta(d: DepsApagar, entrada: { palavra: string; codigo: string; motivo?: string | null }): Promise<ResultadoApagar> {
   if (entrada.palavra !== PALAVRA_CONFIRMACAO) return { ok: false, erro: MSG_PALAVRA };
   const eu = await d.usuario();
   if (!eu) return { ok: false, erro: MSG_SEM_SESSAO };
@@ -181,7 +185,8 @@ export async function apagarConta(d: DepsApagar, entrada: { palavra: string; cod
 
   let apagado: ApagadoNoBanco;
   try {
-    apagado = await d.apagarNoBanco(eu.id);
+    // E1352: o motivo inválido vira null (ignorado); nunca trava o apagar.
+    apagado = await d.apagarNoBanco(eu.id, motivoValido(entrada.motivo));
   } catch {
     return { ok: false, erro: MSG_FALHA };
   }

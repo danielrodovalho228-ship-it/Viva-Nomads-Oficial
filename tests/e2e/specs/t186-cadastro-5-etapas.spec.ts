@@ -346,10 +346,12 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await expect(page.getByTestId("documento-estado")).toContainText("Documentação conferida");
       // E251: o estado do documento é a linha da própria seção do acordeão (✓ quando conferido).
       await expect(page.getByTestId("antes-secao-documento")).toHaveAttribute("data-estado", "ok");
-      // A prévia (recolhida no celular) com os três nomes fixos do preço e o desconto; e a lista de conferência.
+      // A prévia (recolhida no celular) com a caixa de preço da página e o desconto; e a lista de conferência.
       if (largura < 1024) await page.getByTestId("previa-recolhida").click();
       await expect(page.getByTestId("revisao-cartao")).toContainText("6% de desconto a partir de 6 meses");
-      await expect(page.getByTestId("previa-preco-total-mes")).toContainText("Total por mês (com contas)");
+      // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): a prévia é a caixa de preço da página pública — a composição do mês
+      // ("Por mês: …") no lugar da linha "Total por mês (com contas)".
+      await expect(page.getByTestId("previa-precos").getByTestId("cartao-lateral-mes-composicao")).toContainText("Por mês:");
       await expect(page.getByTestId("lista-conferencia")).toBeVisible();
       await page.screenshot({ path: `${SAIDA}/t186-10-revisao-${largura}.png`, fullPage: true });
       // CADASTRO-MOLDURA: sem botão de salvar — o rascunho salva sozinho e o "Sair" do topo volta a Meus imóveis.

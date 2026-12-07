@@ -35,7 +35,9 @@ test.describe("T809 — estadia mínima sem termo quebrado", () => {
       const cartao = p.locator(`[data-testid="meu-anuncio"][data-imovel="${ids.imovel}"]`);
       await expect(cartao).toBeVisible({ timeout: 30_000 });
       const linha = cartao.getByTestId("preco-estadia");
-      await expect(linha).toContainText(/^Estadia mínima \(3 meses\): R\$/);
+      // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): Meus anúncios diz o MESMO total da página pública
+      // ("Total por 3 meses (estadia mínima): R$ X", sem as limpezas, que vão numa linha à parte). Antes: "Estadia mínima (3 meses)".
+      await expect(linha).toContainText(/^Total por 3 meses \(estadia mínima\): R\$/);
       const quebrados = await linha.evaluate((el) => [...el.querySelectorAll(".whitespace-nowrap")].filter((s) => s.getClientRects().length > 1).length);
       expect(quebrados).toBe(0);
       expect(await p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
