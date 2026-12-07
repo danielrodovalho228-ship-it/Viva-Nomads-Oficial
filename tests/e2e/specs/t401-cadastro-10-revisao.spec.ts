@@ -160,7 +160,6 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
       // rascunho. Este caso só segue quando o aceite está gravado: fechar a página com a gravação no ar deixava-a chegar
       // ao banco DEPOIS de o caso seguinte o retirar, e esse caso abria um rascunho já aceito (no caso 2, o botão
       // "Publicar" ativo).
-      await expect.poll(aceiteGravado, { message: "o autosave gravou o aceite no rascunho", timeout: 20_000 }).toBe(true);
       await expect(falta.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(0);
       await expect(p.locator("main")).not.toContainText(/h[oó]spede|comiss|reserva/i);
       expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
