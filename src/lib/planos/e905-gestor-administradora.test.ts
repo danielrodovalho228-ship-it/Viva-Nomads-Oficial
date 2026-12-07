@@ -33,6 +33,8 @@ test("E905/078: /para-proprietarios e /como-funciona mostram as carteiras pela f
   assert.doesNotMatch(FRASE_ESCADA_TAXAS, /Plano Gestor|(?<![\d,.])4\s?%/);
   for (const p of ["para-proprietarios", "como-funciona"]) {
     const src = readFileSync(new URL(`../../app/(public)/${p}/page.tsx`, import.meta.url), "utf8");
-    assert.match(src, /\{FRASE_ESCADA_TAXAS\}/, p);
+    // ASSERÇÃO ALTERADA (H12, ORDEM-DUET-1971): antes {FRASE_ESCADA_TAXAS} nas duas; /para-proprietarios mostra a escada em lista
+    // e a linha das carteiras pela fonte única TEXTO_CARTEIRAS (a mesma que fecha FRASE_ESCADA_TAXAS).
+    assert.match(src, p === "para-proprietarios" ? /\{INTRO_ESCADA_TAXAS\}[\s\S]*\{escadaTaxasItens\(\)\.map[\s\S]*\{TEXTO_CARTEIRAS\}/ : /\{FRASE_ESCADA_TAXAS\}/, p);
   }
 });

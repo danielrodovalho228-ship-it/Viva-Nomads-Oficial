@@ -23,6 +23,8 @@ import { comPrecos } from "../fixtures/precos";
 */
 const LARGURAS = [390, 1280] as const;
 const altura = (l: number) => (l === 390 ? 844 : 900);
+/** ORDEM-DUET-2125: o imóvel 200 da semente do lab (idFixoDoImovel(200) em scripts/lab/seed-lab.mjs), data fixa 01/03/2028. */
+const IMOVEL_DATA_FIXA = "0000c800-0000-4000-8000-000000000200";
 
 /** O que muda sozinho entre rodadas: fotos, mapa, datas, contagens, nomes e códigos. */
 function mascaras(page: Page): Locator[] {
@@ -140,7 +142,12 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", { tag: ["@proc
       });
 
       test("08 página do imóvel (topo)", async ({ page }) => {
-        await page.goto("/imoveis/ube-001", { waitUntil: "networkidle" });
+        // ASSERÇÃO ALTERADA (ORDEM-DUET-2125, caminho a): o alvo era o anúncio de exemplo ube-001, cuja data
+        // "Disponível a partir de" o servidor calcula com o relógio real (emDias) — a base envelhecia a cada dia. Agora é
+        // o imóvel 200 da semente do lab (scripts/lab/seed-lab.mjs), com available_from LITERAL 2028-03-01. Mesma
+        // captura do topo, mesma tolerância. Perto de 2028, regenerar esta base é manutenção nomeada.
+        await page.goto(`/imoveis/${IMOVEL_DATA_FIXA}`, { waitUntil: "networkidle" });
+        await expect(page.getByText("01/03/2028").filter({ visible: true }).first(), "a linha da data fixa está no topo").toBeVisible();
         await print(page, `08-imovel-${largura}`);
       });
 
@@ -211,6 +218,58 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", { tag: ["@proc
           await print(page, `${n}-${nome}-${largura}`);
         });
       }
+
+      // ORDEM-DUET-2078 (fugitivos Y6d, Y6e, Y6f, Y14b do 4402/H12): na 12 a lista das faixas da taxa fica DENTRO do banner
+      // do topo, cujas fotos (next/image com `fill`) cobrem o banner inteiro — a máscara das imagens tapa a lista, e a tela
+      // não a via. A 12b vai à lista: lê o estilo CALCULADO (pega CSS, estilo em linha e herança, não só a classe escrita) da
+      // lista, das faixas e de tudo à volta até ao banner, e fotografa o bloco da taxa com as fotos do banner escondidas
+      // (fica o fundo escuro do banner; o texto é o mesmo).
+      test("12b /para-proprietarios — a lista das faixas da taxa (dentro do banner)", async ({ page }) => {
+        await page.goto("/para-proprietarios", { waitUntil: "networkidle" });
+        const bloco = page.getByTestId("anunciar-taxa");
+        const lista = bloco.getByTestId("anunciar-taxa-faixas");
+        await expect(lista).toHaveCount(1);
+        await lista.scrollIntoViewIfNeeded();
+        await expect(lista).toBeVisible();
+        const achados = await lista.evaluate((ul) => {
+          const out: string[] = [];
+          const banner = ul.closest("section");
+          if (!banner) return ["a lista não está dentro do banner (section)"];
+          const nome = (el: Element) => `${el.tagName.toLowerCase()}${el.getAttribute("data-testid") ? `[${el.getAttribute("data-testid")}]` : ""}`;
+          const px = (v: string) => parseFloat(v) || 0;
+          const s = getComputedStyle(ul);
+          if (s.display !== "block") out.push(`lista: display ${s.display}`);
+          if (!["disc", "decimal", "circle", "square"].includes(s.listStyleType)) out.push(`lista: sem marcas (list-style-type ${s.listStyleType})`);
+          if (s.listStylePosition !== "outside") out.push(`lista: marcas ${s.listStylePosition}`);
+          if (!(px(s.paddingLeft) > 0 || px(s.paddingInlineStart) > 0)) out.push(`lista: sem recuo (padding-left ${s.paddingLeft})`);
+          if (px(s.marginLeft) < 0) out.push(`lista: margem negativa ${s.marginLeft}`);
+          const itens = [...ul.children];
+          if (itens.length < 2) out.push(`lista: ${itens.length} faixa(s)`);
+          for (const li of itens) {
+            const t = getComputedStyle(li);
+            if (li.tagName !== "LI") out.push(`dentro: ${nome(li)} no lugar de li`);
+            if (t.display !== "list-item") out.push(`dentro ${nome(li)}: display ${t.display}`);
+            if (!["disc", "decimal", "circle", "square"].includes(t.listStyleType)) out.push(`dentro ${nome(li)}: sem marca (${t.listStyleType})`);
+            if (t.visibility !== "visible" || px(t.opacity) === 0 || (li as HTMLElement).offsetHeight === 0) out.push(`dentro ${nome(li)}: escondida`);
+            if (px(t.paddingLeft) < 0 || px(t.marginLeft) < 0) out.push(`dentro ${nome(li)}: recuo negativo`);
+          }
+          // Estilo em linha na lista, nas faixas ou em qualquer antepassado até ao banner (Y14b).
+          for (const el of [ul, ...itens]) if (el.hasAttribute("style")) out.push(`estilo em linha em ${nome(el)}`);
+          for (let a = ul.parentElement; a && a !== banner; a = a.parentElement) {
+            if (a.hasAttribute("style")) out.push(`estilo em linha à volta: ${nome(a)}`);
+            const sa = getComputedStyle(a);
+            if (sa.display === "none" || sa.visibility !== "visible" || px(sa.opacity) === 0) out.push(`à volta ${nome(a)}: escondido`);
+          }
+          return out;
+        });
+        expect(achados, "a lista das faixas da taxa (estilo calculado)").toEqual([]);
+        // As faixas lidas como se veem: as mesmas linhas, na ordem.
+        expect((await lista.locator("li").allInnerTexts()).length).toBeGreaterThanOrEqual(2);
+        await bloco.evaluate((el) => el.closest("section")!.querySelectorAll("img").forEach((i) => ((i as HTMLElement).style.visibility = "hidden")));
+        await pronta(page);
+        await bloco.scrollIntoViewIfNeeded();
+        await expect(bloco).toHaveScreenshot(`12b-para-proprietarios-taxa-${largura}.png`, { mask: [page.locator("time"), page.locator('[data-visual="muda"]')] });
+      });
     });
 
     for (const [papel, telas] of [

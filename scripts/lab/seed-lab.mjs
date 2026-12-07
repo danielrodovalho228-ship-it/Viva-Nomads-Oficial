@@ -55,7 +55,12 @@ const admin = createClient(url, chave, { auth: { persistSession: false, autoRefr
 // E1271: os construtores vivem em personas.mjs (puros, recebem o cliente); aqui ficam ligados ao cliente do laboratório.
 const urlsDasFotos = () => urlsDasFotosCom(admin);
 const criarContrato = (...a) => criarContratoCom(admin, ...a);
-const criarImovel = (...a) => criarImovelCom(admin, ...a);
+// ORDEM-DUET-2123: id FIXO por número de imóvel, só no laboratório. A /buscar (relevância) e a t245 (03, 04 e 06)
+// desempatam pelo id; com ids sorteados, cada base semeada mostrava outros anúncios e a captura mudava entre o lab local
+// e o do GitHub. Os fixos começam por "0000" (antes de qualquer id sorteado, salvo 1 em 65 536) e por um número próprio
+// nos 6 primeiros caracteres (o código VN-XXXXXX de cada um continua único). O id do t2051 (00000000-…2051) segue o menor.
+const idFixoDoImovel = (i) => `0000${i.toString(16).padStart(2, "0")}00-0000-4000-8000-${String(i).padStart(12, "0")}`;
+const criarImovel = (ownerId, i, fotos, extra = {}) => criarImovelCom(admin, ownerId, i, fotos, { id: idFixoDoImovel(i), ...extra });
 const criarParceiro = (...a) => criarParceiroCom(admin, ...a);
 
 
@@ -162,6 +167,14 @@ async function main() {
     const { error: eExt } = await admin.from("imovel_extras").insert({ property_id: extras, chave: "air_fryer" });
     if (eExt) throw new Error(`t2051 extra: ${eExt.message}`);
     console.log("✓ t2049/t2051: massa marcada — 1 anúncio que aceita caução e 1 com extra fora das comodidades (id fixo, 1.º da relevância)");
+    // ORDEM-DUET-2125 (caminho a): a t245, caso 08, captura o topo da página de um imóvel com a linha "Disponível a
+    // partir de". O anúncio de exemplo calcula a data no servidor com o relógio real (emDias), e a base envelhecia a
+    // cada dia. Este imóvel é só da t245 (nenhuma outra spec o toca) e tem a data LITERAL bem no futuro; quando 2028 se
+    // aproximar, regenerar a base 08 é manutenção nomeada. O id (i = 200) fica depois de todos os outros na relevância, e
+    // o created_at antigo tira-o dos destaques da home (os mais recentes). Na /buscar ele entra no fim, e a linha "Livre a
+    // partir de" do cartão alonga as linhas da grelha (alturas iguais): as bases 03 e 04 a 1280 foram refeitas com ele.
+    await criarImovel(ids.PROPRIETARIO_PRO, 200, fotos, { title: "Imóvel mobiliado de teste 200 — laboratório (massa t245: data fixa)", available_from: "2028-03-01", created_at: "2020-01-01T12:00:00Z" });
+    console.log("✓ t245: imóvel da captura 08 com data fixa (01/03/2028)");
   }
   const contratoId = await criarContrato(imovel1, ids.INQUILINO3);
   console.log("✓ contrato: Paulo Essencial × Ana Souza (60 dias, comissão 8%)");
