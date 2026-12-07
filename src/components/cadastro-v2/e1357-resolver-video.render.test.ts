@@ -43,8 +43,10 @@ test("V2: o Resolver do vídeo liga o estado que o <EtapaFotos> recebe em abrirV
   const pagina = readFileSync("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx", "utf8");
   const corpo = pagina.match(/function resolverItem\(item: ItemProntidao\) \{([\s\S]*?)\n {2}\}\n/);
   assert.ok(corpo, "o assistente tem o resolverItem");
-  const liga = corpo[1].match(/if \(item\.key === "video"\) \{[^}]*?\b(set\w+)\(true\)/);
-  assert.ok(liga, `o ramo "video" do resolverItem liga um estado (set…(true)):\n${corpo[1]}`);
+  // ORDEM-DUET-2171 (Pista 3): a 1ª instrução do ramo, direta — nem dentro do setTimeout (abriria depois da rolagem dos
+  // 400 ms, que chegaria ao bloco fechado), nem atrás de outra condição (o grupo não abriria nunca).
+  const liga = corpo[1].match(/if \(item\.key === "video"\) \{\n\s*(set\w+)\(true\);\n/);
+  assert.ok(liga, `o ramo "video" do resolverItem liga um estado (set…(true)) como 1ª instrução, antes da rolagem:\n${corpo[1]}`);
   const estado = pagina.match(new RegExp(`const \\[(\\w+), ${liga[1]}\\] = useState\\(false\\)`));
   assert.ok(estado, `${liga[1]} é o setter de um useState(false) do assistente`);
   const etapa = pagina.match(/<EtapaFotos\b[\s\S]*?\/?>/);
