@@ -13,14 +13,14 @@ export const ITENS_NEGOCIAVEIS = [
   { chave: "data_entrada", rotulo: "Data de entrada" },
   { chave: "limpeza", rotulo: "Pacote de limpeza" },
   { chave: "taxa_pet", rotulo: "Taxa pet" },
-  { chave: "caucao_parcelada", rotulo: "Caução parcelada" },
 ] as const;
 
 export type ItemNegociavel = (typeof ITENS_NEGOCIAVEIS)[number]["chave"];
 
-/** Itens que aparecem no cadastro. E1322: a "Caução parcelada" saiu do Passo 8 (nenhuma cobrança a cumpre). */
-export function itensDisponiveis(caucaoParcelada = false) {
-  return ITENS_NEGOCIAVEIS.filter((i) => i.chave !== "caucao_parcelada" || caucaoParcelada);
+/** Itens que aparecem no cadastro. E1322 tirou a caução a prazo do Passo 8; a ORDEM-DUET-2124 tirou o item do catálogo
+ *  (nem atrás de chave): nenhuma cobrança o cumpre. Uma negociação gravada com ele perde o item ao ser lida. */
+export function itensDisponiveis() {
+  return [...ITENS_NEGOCIAVEIS];
 }
 
 export interface FaixaDesconto {
@@ -41,10 +41,10 @@ export const MAX_FAIXAS = 4;
 export const PCT_MAX = 30;
 
 /** Valida o que veio do formulário (o servidor chama antes de gravar). Lixo vira o padrão "não negocia". */
-export function normalizarNegociacao(v: unknown, caucaoParcelada = false): Negociacao {
+export function normalizarNegociacao(v: unknown): Negociacao {
   if (!v || typeof v !== "object" || Array.isArray(v)) return { ...NEGOCIACAO_PADRAO };
   const o = v as Record<string, unknown>;
-  const permitidos = itensDisponiveis(caucaoParcelada).map((i) => i.chave) as string[];
+  const permitidos = itensDisponiveis().map((i) => i.chave) as string[];
   const itens = Array.isArray(o.itens)
     ? ([...new Set(o.itens.filter((i): i is string => typeof i === "string" && permitidos.includes(i)))] as ItemNegociavel[])
     : [];
