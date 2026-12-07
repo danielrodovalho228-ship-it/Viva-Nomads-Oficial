@@ -17,7 +17,7 @@ const ler = (p: string) => readFileSync(join(RAIZ, p), "utf8");
 const PASTA_DA_CONTA = "src/app/(dashboard)/dashboard/conta";
 
 test("seção que não existe: verdadeiro", () => {
-  for (const p of ["/dashboard/conta/nao-existe", "/dashboard/conta/Perfil", "/dashboard/conta/perfil2", "/dashboard/conta/admin", "/dashboard/conta/nao-existe/", "/dashboard/conta/%00"])
+  for (const p of ["/dashboard/conta/nao-existe", "/dashboard/conta/Perfil", "/dashboard/conta/perfil2", "/dashboard/conta/admin", "/dashboard/conta/nao-existe/", "/dashboard/conta/%00", "/dashboard/conta/constructor", "/dashboard/conta/toString", "/dashboard/conta/__proto__", "/dashboard/conta/hasOwnProperty"])
     assert.equal(secaoDaContaInexistente(p), true, p);
 });
 
