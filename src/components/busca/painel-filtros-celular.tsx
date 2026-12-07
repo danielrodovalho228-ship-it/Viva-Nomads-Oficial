@@ -11,7 +11,7 @@ import {
 import { COMODIDADES_FILTRAVEIS } from "@/lib/busca/filtro-comodidades";
 import { DICA_CONTAS_INCLUIDAS, DICA_SILENCIOSO, ROTULO_CONTAS_INCLUIDAS, ROTULO_SILENCIOSO } from "@/lib/busca/filtros-pacote1";
 import { TEXTO_GARANTIA_MINIMA } from "@/lib/busca/garantia-minima";
-import { rotuloVerNaoMedidos } from "@/lib/busca/filtro-internet";
+import { rotuloMbps, rotuloVerNaoMedidos } from "@/lib/busca/filtro-internet";
 import {
   TEXTO_SEM_INTERNET_MEDIDA,
   faixasInternet,
@@ -186,7 +186,7 @@ export function FolhaFiltros({
           <Grupo titulo="Velocidade a partir de" testId="painel-internet">
             {faixas.map((v) => (
               <ChipFaceta key={v} f={facetaUnica(contar, rascunho, "internetMin", v)} ativo={rascunho.internetMin === v} onClick={() => alterna("internetMin", v)} testId={`faceta-internet-${v}`}>
-                {v} Mbps
+                {rotuloMbps(v)}
               </ChipFaceta>
             ))}
           </Grupo>
