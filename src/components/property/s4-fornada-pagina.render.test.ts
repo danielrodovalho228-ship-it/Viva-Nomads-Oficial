@@ -1,0 +1,58 @@
+/*
+  Superfície 4 (página do anúncio), pacote C do Gerente (06/12) — travas por achado:
+   • H16 (pessoas): "Até N pessoas" aparece UMA vez — na linha-síntese do topo (Prompt 41). Sai das "Regras da estadia"
+     (linha "Moradores") e do "Bom saber > Regras da casa".
+   • V-A (Lótus L-384): no anúncio de exemplo, o painel do preço não mostra o "Falar com a Viva" nem a frase do chat com o
+     proprietário — o aviso do cartão do proprietário fica e explica; nos anúncios reais nada muda.
+  Roda: node --test src/components/property/s4-fornada-pagina.render.test.ts
+*/
+import assert from "node:assert/strict";
+import { register } from "node:module";
+import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { createElement as h, type JSX } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+
+register("../cadastro-v2/render-harness/loader.mjs", import.meta.url);
+
+const { StayRules } = await import("./stay-rules.tsx");
+const { BomSaber } = await import("./bom-saber.tsx");
+const PAGINA = readFileSync(new URL("../../app/(public)/imoveis/[id]/property-detail.tsx", import.meta.url), "utf8");
+const DONO = readFileSync(new URL("./owner-card.tsx", import.meta.url), "utf8");
+
+type C = (p: Record<string, unknown>) => JSX.Element;
+const imovel = (x: Record<string, unknown>) => ({ id: "t", title: "T", city: "Uberlândia", state: "MG", photos: [], amenities: [], ...x });
+const desenhar = (C: unknown, x: Record<string, unknown>) => renderToStaticMarkup(h(C as C, { property: imovel(x) }));
+
+test("H16 (a): as Regras da estadia já não repetem a capacidade (sem a linha Moradores)", () => {
+  const html = desenhar(StayRules, { maxGuests: 5, childrenAllowed: true });
+  assert.doesNotMatch(html, /Moradores|Até 5 pessoas/);
+  assert.match(html, /Aceita crianças/); // o resto da secção continua
+});
+
+test("H16 (b): o Bom saber > Regras da casa já não repete a capacidade; as outras regras ficam", () => {
+  const html = desenhar(BomSaber, { maxGuests: 5, petsAllowed: false });
+  assert.doesNotMatch(html, /regra-casa-pessoas|Até 5 pessoas/i);
+  assert.match(html, /data-testid="regra-casa-pets"/);
+});
+
+test("H16 (c): só com a capacidade definida, o Bom saber não a mostra pela porta do detalhe", () => {
+  const html = desenhar(BomSaber, { maxGuests: 5 });
+  assert.doesNotMatch(html, /até 5 pessoas/i);
+  assert.match(html, /data-testid="bom-saber-regras"/);
+});
+
+test("H16 (d): a ocorrência que fica é a da linha-síntese do topo — uma só na página", () => {
+  assert.equal((PAGINA.match(/`Até \$\{property\.maxGuests\}/g) ?? []).length, 1);
+  assert.match(PAGINA, /const sintese = \[\s*property\.maxGuests != null \? `Até \$\{property\.maxGuests\}/);
+});
+
+test("V-A (a): o Falar com a Viva e a frase do chat só existem fora do exemplo", () => {
+  assert.equal((PAGINA.match(/contatoViva\.href/g) ?? []).length, 1);
+  assert.equal((PAGINA.match(/\{FRASE_CONVERSA_CHAT\}/g) ?? []).length, 1);
+  assert.match(PAGINA, /\{!exemplo && \(\s*<>\s*<a[^>]*?href=\{contatoViva\.href\}[\s\S]*?\{FRASE_CONVERSA_CHAT\}\s*<\/p>\s*<\/>\s*\)\}/);
+});
+
+test("V-A (b): o aviso do exemplo fica no cartão do proprietário", () => {
+  assert.match(DONO, /\{exemplo && \(\s*<p role="status" data-testid="mensagem-demo"[^>]*>\s*Este é um anúncio de exemplo: aqui não há botão de mensagem\./);
+});

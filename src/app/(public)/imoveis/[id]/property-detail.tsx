@@ -564,16 +564,21 @@ export function PropertyDetail({
       </Button>
         </>
       )}
-      <a
-        data-cta={marcaCta("secondary")}
-        href={contatoViva.href}
-        className={buttonClasses({ variant: "secondary", size: "md", className: "w-full" })}
-      >
-        <MessageCircle className="h-4 w-4" /> {contatoViva.rotulo}
-      </a>
-      <p className="text-center text-xs text-muted">
-        {FRASE_CONVERSA_CHAT}
-      </p>
+      {/* Superfície 4 / V-A (L-384): no exemplo não há botão de mensagem — o aviso do cartão do proprietário explica. */}
+      {!exemplo && (
+        <>
+          <a
+            data-cta={marcaCta("secondary")}
+            href={contatoViva.href}
+            className={buttonClasses({ variant: "secondary", size: "md", className: "w-full" })}
+          >
+            <MessageCircle className="h-4 w-4" /> {contatoViva.rotulo}
+          </a>
+          <p className="text-center text-xs text-muted">
+            {FRASE_CONVERSA_CHAT}
+          </p>
+        </>
+      )}
       <AvisoPetCandidatura petsAllowed={property.petsAllowed} regras={property.petsRegras} exemplo={exemplo} />
       <AvisoAntigolpe />
       {sent.duvida && <p className="text-center text-xs text-sage">Mensagem enviada. O proprietário responde aqui na plataforma.</p>}

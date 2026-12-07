@@ -1,11 +1,17 @@
 import { test, expect } from "@playwright/test";
 import { ehGravacaoDeLead } from "../fixtures/gravacao-lead";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { codigoDoImovel } from "../../../src/lib/imovel-pagina";
 
 /**
  * T130 — Página do imóvel: largura total + coluna de reserva (ordem 4f8023d1).
  * Anúncio de exemplo (ube-001): E694 — os botões de ação (Pedir para morar, Enviar mensagem, Agendar visita, Visita por
  * vídeo) NÃO ficam ativos: viram uma explicação clara e a saída para os imóveis reais; nada é gravado.
  * Nenhum telefone de dono antes do aceite.
+ *
+ * MUDANÇA DECLARADA (Superfície 4, V-A / Lótus L-384): no anúncio de exemplo o painel do preço já não mostra o "Falar com
+ * a Viva" nem a frase do chat (o aviso do cartão do proprietário explica). A prova "o contato vai para a Viva, com o
+ * código do imóvel" passa para um anúncio real do laboratório; no exemplo fica a prova de que não há telefone nenhum.
  */
 test.describe("T130 — Reserva no imóvel", () => {
   test("1280 px: coluna de reserva com a explicação do exemplo (sem botões de ação), taxas itemizadas e Caução separada", async ({ page }) => {
@@ -18,7 +24,7 @@ test.describe("T130 — Reserva no imóvel", () => {
     for (const nome of ["Pedir para morar", "Enviar mensagem", "Agendar visita", "Visita por vídeo"]) {
       await expect(card.getByRole("button", { name: nome, exact: true })).toHaveCount(0);
     }
-    await expect(card.getByRole("link", { name: /WhatsApp|Falar com a Viva/ })).toBeVisible();
+    await expect(card.getByRole("link", { name: /WhatsApp|Falar com a Viva/ })).toHaveCount(0); // V-A
     await expect(card.getByTestId("taxas-itemizadas").locator('[data-taxa="caucao"]')).toContainText("devolvida no fim");
     await expect(card.getByTestId("total-mensal").locator('[data-taxa="viva"]')).toContainText("R$");
     await expect(page.getByText(/fica disponível nos imóveis reais/)).toHaveCount(0);
@@ -52,11 +58,10 @@ test.describe("T130 — Reserva no imóvel", () => {
     expect(gravacoes).toEqual([]);
   });
 
-  test("nenhum telefone de dono antes do aceite: WhatsApp vai para a Viva", async ({ page }) => {
+  test("nenhum telefone de dono antes do aceite (exemplo): sem contato no painel e nenhum telefone na página", async ({ page }) => {
     await page.goto("/imoveis/ube-001", { waitUntil: "networkidle" });
-    const href = (await page.locator("#cartao-preco").getByRole("link", { name: /WhatsApp|Falar com a Viva/ }).getAttribute("href")) ?? "";
-    expect(href.startsWith("/ajuda") || href.startsWith("https://wa.me/")).toBe(true);
-    expect(decodeURIComponent(href)).toContain("VN-UBE001");
+    await expect(page.locator("#cartao-preco").getByRole("link", { name: /WhatsApp|Falar com a Viva/ })).toHaveCount(0); // V-A
+    await expect(page.getByTestId("mensagem-demo")).toContainText("aqui não há botão de mensagem");
     const html = await page.content();
     expect(html).not.toMatch(/wa\.me\/(?!55\d{10,11}\b)/);
     expect(html).not.toMatch(/tel:\+?\d/);
@@ -72,11 +77,40 @@ test.describe("T130 — Reserva no imóvel", () => {
     await expect(barra.getByRole("button", { name: "Agendar visita" })).toHaveCount(0);
     const card = page.locator("#cartao-preco");
     await expect(card.getByTestId("exemplo-sem-acoes")).toBeAttached();
-    await expect(card.getByRole("link", { name: /WhatsApp da Viva|Falar com a Viva/ })).toBeAttached();
+    await expect(card.getByRole("link", { name: /WhatsApp da Viva|Falar com a Viva/ })).toHaveCount(0); // V-A
     await expect(barra.getByTestId("barra-demo")).toContainText("Anúncio de exemplo");
     const c = await barra.boundingBox();
     expect(c!.x).toBeGreaterThanOrEqual(0);
     expect(c!.x + c!.width).toBeLessThanOrEqual(391);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+});
+
+// V-A: no anúncio REAL nada muda — o "Falar com a Viva" fica no painel e leva à Viva com o código do imóvel.
+test.describe("T130 — anúncio real: o contato vai para a Viva", () => {
+  test.skip(!NO_LABORATORIO, "Só no laboratório.");
+  test.describe.configure({ timeout: 120_000 });
+  const sufixo = novoSufixo();
+  const ids: Record<string, string> = {};
+  test.beforeAll(async () => {
+    ids.dono = await criarConta({ email: `dono.t130.${sufixo}@lab.vivanomads.test`, nome: "Rui Real", role: "owner" }, novaSenha());
+    await adm().from("profiles").update({ is_teste: true }).eq("id", ids.dono);
+    ids.imovel = await criarImovelPronto(ids.dono, `Studio do contato ${sufixo}`, { ativo: true, preco: 2800 });
+  });
+  test.afterAll(async () => {
+    await apagarContas([ids.dono]);
+  });
+
+  test("nenhum telefone de dono antes do aceite: o contato vai para a Viva", async ({ page }) => {
+    await page.goto(`/imoveis/${ids.imovel}`, { waitUntil: "networkidle" });
+    const link = page.locator("#cartao-preco").getByRole("link", { name: /WhatsApp|Falar com a Viva/ });
+    await expect(link).toBeVisible({ timeout: 30_000 });
+    const href = (await link.getAttribute("href")) ?? "";
+    expect(href.startsWith("/ajuda") || href.startsWith("https://wa.me/")).toBe(true);
+    expect(decodeURIComponent(href)).toContain(codigoDoImovel(ids.imovel));
+    await expect(page.locator("#cartao-preco")).toContainText("Converse com o proprietário pelo chat da Viva");
+    const html = await page.content();
+    expect(html).not.toMatch(/wa\.me\/(?!55\d{10,11}\b)/);
+    expect(html).not.toMatch(/tel:\+?\d/);
   });
 });
