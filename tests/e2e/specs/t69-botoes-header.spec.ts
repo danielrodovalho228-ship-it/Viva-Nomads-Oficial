@@ -68,7 +68,7 @@ test.describe("T69 — header e botões padronizados", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/", { waitUntil: "networkidle" });
     const header = page.locator("header").first();
-    await expect(header.getByTestId("nav-links").getByRole("link")).toHaveText(["Imóveis", "Anunciar", "Empresas", "Parceiros", ...comPrecos("Planos")]);
+    await expect(header.getByTestId("nav-links").getByRole("link")).toHaveText(["Imóveis", "Para proprietários", "Empresas", "Parceiros", ...comPrecos("Planos")]);
     await expect(header.getByTestId("nav-fale-com-a-viva")).toHaveText("Fale com a Viva");
     await expect(header.getByTestId("nav-entrar")).toHaveText("Entrar");
     await expect(header.getByRole("button", { name: "Mais" })).toHaveCount(0);
@@ -83,7 +83,7 @@ test.describe("T69 — header e botões padronizados", () => {
       expect(m.linksVisiveis).toBe(false);
       await expect(page.getByRole("button", { name: "Abrir menu" })).toBeVisible();
       await page.getByRole("button", { name: "Abrir menu" }).click();
-      await expect(page.getByTestId("nav-menu-lista").getByRole("link", { name: "Anunciar" })).toBeVisible();
+      await expect(page.getByTestId("nav-menu-lista").getByRole("link", { name: "Para proprietários" })).toBeVisible();
       await expect(page.getByTestId("nav-menu-lista").getByRole("link", { name: "Entrar" })).toBeVisible();
       expect(m.rolagem).toBeLessThanOrEqual(1);
     });

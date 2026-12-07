@@ -34,11 +34,13 @@ test("#36: /cidades existe (E874: é o índice das cidades, não mais um redirec
   assert.ok(m![1].length <= 60, `title com ${m![1].length} caracteres`);
 });
 
-test("#37: o rodapé diz que anunciar pede login; no topo, 'Anunciar' tem um nome só (E176)", () => {
-  // E450: o "Anunciar" do topo leva primeiro à página pública do dono (como o CTA da seção de donos e o rodapé).
-  assert.match(ler("lib/constants.ts"), /\{ href: "\/para-proprietarios", label: "Anunciar" \}/);
+test("#37: no topo, a porta do dono tem um nome só (E176); o rodapé leva o 'Anunciar meu imóvel' ao cadastro", () => {
+  // E450: o item do topo leva primeiro à página pública do dono. L-072 (07/12): o nome passa de "Anunciar" a "Para proprietários".
+  assert.match(ler("lib/constants.ts"), /\{ href: "\/para-proprietarios", label: "Para proprietários" \}/);
   const foot = ler("components/layout/footer.tsx");
-  assert.match(foot, /Anunciar imóvel \(com login\)/);
+  // L-072: o rodapé perde o "(com login)" — sem login, a entrada explica o motivo e segue para o cadastro.
+  assert.match(foot, /<FooterLink href="\/dashboard\/imoveis\/novo">Anunciar meu imóvel<\/FooterLink>/);
+  assert.doesNotMatch(foot, /com login/);
 });
 
 test("botões de Novo anúncio (logado) abrem direto o cadastro pelas Fotos, não /qualificar", () => {
