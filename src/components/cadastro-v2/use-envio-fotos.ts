@@ -36,7 +36,10 @@ export function useEnvioFotos(p: { fotos: PhotoItem[]; aoMudar: (f: PhotoItem[])
         max: MAX_FOTOS_POR_ANUNCIO,
         ownerId,
         tratar: true,
-        uploader: uploadPropertyPhoto,
+        uploader: async (f: File, o?: string) => {
+          await new Promise((r) => setTimeout(r, 12_000));
+          return uploadPropertyPhoto(f, o);
+        },
         aoProgresso: (feitas, total) => {
           setProgresso({ feitas, total });
           p.aoProgresso?.({ feitas, total });
