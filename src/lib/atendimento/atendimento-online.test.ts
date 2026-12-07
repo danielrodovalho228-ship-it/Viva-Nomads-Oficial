@@ -126,7 +126,8 @@ test("chat (ordem f581c899; ORDEM-DUET-1826): o que o modelo recebe traz Cauçã
   // ORDEM-DUET-1826 (coordenador, mensagem 137; asserção alterada, declarada — a Pista 3 julga): saem as proibições de
   // "50%" e "cada bloco" nas fontes; a caução chega pela constante pública REGRA_CAUCAO, e nenhuma percentagem é escrita
   // à mão nas fontes do assistente.
-  assert.ok(fontesDoModelo.includes(`A caução é de ${REGRA_CAUCAO}, paga direto ao proprietário, em partes, no início de cada bloco do contrato.`));
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
+  assert.ok(fontesDoModelo.includes(`A caução é de ${REGRA_CAUCAO}, paga direto ao proprietário, à vista, no início de cada bloco do contrato.`));
   for (const arq of ["faq.ts", "viva-chat.ts", "viva-prompt.ts"]) {
     const fonte = fonteSemComentarios(readFileSync(new URL(`./${arq}`, import.meta.url), "utf8"));
     assert.doesNotMatch(fonte, /\d\s?%/, `${arq}: percentagem escrita à mão (use a constante)`);

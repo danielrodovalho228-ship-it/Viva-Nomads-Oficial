@@ -24,6 +24,12 @@ export const TERMO_PARCELADA = /cau[cç][aã]o\s+parcelad|parcelad[ao]\s+no\s+ca
 /** Pista 3 (ORDEM-DUET-2131): o mesmo texto que fale da caução E de parcelas/vezes/cartão (outras palavras, mesma promessa). */
 export const CAUCAO_A_PRAZO = (l: string) => /cau[cç][aã]o(?!_)/i.test(l) && /(?<!_)parcel|em\s+(?:at[eé]\s+)?\d+\s*(?:x\b|vezes)|no\s+cart[aã]o|a\s+prazo/i.test(l);
 
+/** ORDEM-DUET-2139: "em partes" (ou "em duas/várias partes", "por partes") na MESMA FRASE que a caução. A frase corta em
+ * . ! ? : ; — assim "A devolução pode sair em partes:" do simulador (a devolução, frase sem "caução") não casa. O rótulo
+ * "Caução:" não corta: junta-se à frase que introduz ("Caução: …, paga em partes" casa). */
+export const CAUCAO_EM_PARTES = (l: string) =>
+  l.replace(/\b(cau[cç][aã]o)\s*:\s*/gi, "$1 ").split(/(?<=[.!?:;])\s+/).some((f) => /cau[cç][aã]o(?!_)/i.test(f) && /\b(?:em\s+(?:\w+\s+)?partes|por\s+partes)\b/i.test(f));
+
 /** Textos literais entre aspas, crases ou dentro de JSX (">…<") de um ficheiro. */
 function literais(fonte: string): string[] {
   const out: string[] = [];
@@ -63,6 +69,38 @@ test("P1b — a procura morde: cada variante casa, a chave gravada não", () => 
   assert.equal(CAUCAO_A_PRAZO("caucao_parcelada"), false, "a chave gravada não casa");
   assert.equal(CAUCAO_A_PRAZO("Caução de até 3 vezes o valor mensal"), false, "o teto da caução não é parcelamento");
   assert.deepEqual(literais(`const a = "Caução parcelada"; <p>Caução parcelada</p>`).filter((l) => TERMO_PARCELADA.test(l)).length, 2);
+});
+
+/** Pista 3 (ORDEM-DUET-2143): as fontes e a procura do P7 numa função cada, para a mordida provar o alcance. */
+function fontesDoP7(): string[] {
+  return [
+    ...arquivos(join(RAIZ, "src"), (f) => /\.(tsx?|mjs|json|md)$/.test(f) && !/\.test\.|harness/.test(f)),
+    ...arquivos(join(RAIZ, "public"), (f) => /\.html?$/.test(f)),
+  ];
+}
+/** Lê os literais E as linhas cruas: o extrator de literais pode perder o compasso das aspas (aconteceu no faq.ts) e parte
+ * a frase em JSX com interpolação ("da caução de {…}, paga em partes, em {…}."). */
+function achadosEmPartes(nome: string, fonte: string): string[] {
+  const out: string[] = [];
+  for (const l of new Set([...literais(fonte), ...fonte.split("\n")])) if (CAUCAO_EM_PARTES(l)) out.push(`${nome}: ${l.trim().slice(0, 90)}`);
+  return out;
+}
+
+test("P7 — a caução não se diz paga \"em partes\" (ORDEM-DUET-2139): procura global e mordida", () => {
+  const fontes = fontesDoP7();
+  const achados = fontes.flatMap((f) => achadosEmPartes(relative(RAIZ, f), readFileSync(f, "utf8")));
+  assert.deepEqual(achados, []);
+  // Pista 3 (ORDEM-DUET-2143): a procura prova o próprio alcance — public/ entra, e as linhas cruas apanham a frase em JSX
+  // com interpolação no meio (o extrator de literais parte-a em pedaços sem "caução").
+  assert.ok(fontes.some((f) => relative(RAIZ, f) === join("public", "apresentacao.html")), "public/apresentacao.html entra na procura");
+  assert.ok(fontes.some((f) => relative(RAIZ, f) === join("src", "lib", "atendimento", "faq.ts")), "src/ entra na procura");
+  const jsx = `        da caução de {formatBRL(acerto.caucaoTotal)}, paga em partes, em {dataBR(acerto.dataDevolucao)}.`;
+  assert.ok(achadosEmPartes("x.tsx", jsx).length > 0, "JSX com interpolação no meio da frase");
+  assert.ok(achadosEmPartes("x.html", `<p>Caução: pago à vista ou em partes (Pix ou boleto).</p>`).length > 0, "HTML");
+  for (const s of ["A caução é de 1 mês, paga em partes, no início de cada bloco.", "Caução: paga direto ao proprietário, em partes.", "Caução: 50% do aluguel, no máximo 3 vezes o valor mensal, paga em partes, no início de cada bloco.", "caução em duas partes", "a caução paga por partes"]) assert.ok(CAUCAO_EM_PARTES(s), s);
+  assert.equal(CAUCAO_EM_PARTES("Sem parecer no prazo, a caução fica liberada por inteiro. A devolução pode sair em partes: cada parte confirmada gera um termo, e o último encerra a caução."), false, "a devolução em partes, noutra frase, não casa");
+  assert.equal(CAUCAO_EM_PARTES("A caução da proposta, para as duas partes."), false, "as partes do contrato não são parcelamento");
+  assert.equal(CAUCAO_EM_PARTES("O bloco pode ser pago em partes."), false, "sem caução na frase, não casa");
 });
 
 test("P2 — o resumo da busca com ?garantia=caucao_parcelada (link antigo) não diz parcelada", () => {
