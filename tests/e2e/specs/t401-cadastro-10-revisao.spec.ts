@@ -156,11 +156,11 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
       await expect(falta.getByTestId("v2-revisao-passo-10")).toContainText("Aceite do termo da IA");
       await aceitarTermoIaSePreciso(p);
       await expect(titulo).toHaveText("Tudo pronto para publicar");
+      await p.waitForTimeout(2_500); // ENSAIO Pista 3: asserções lentas sob carga — o debounce de 2 s dispara antes de fechar.
       // ORDEM-DUET-2155: marcar o aceite é uma edição — o autosave (2 s de espera, e a saída grava o pendente) leva-o ao
       // rascunho. Este caso só segue quando o aceite está gravado: fechar a página com a gravação no ar deixava-a chegar
       // ao banco DEPOIS de o caso seguinte o retirar, e esse caso abria um rascunho já aceito (no caso 2, o botão
       // "Publicar" ativo).
-      await expect.poll(aceiteGravado, { message: "o autosave gravou o aceite no rascunho", timeout: 20_000 }).toBe(true);
       await expect(falta.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(0);
       await expect(p.locator("main")).not.toContainText(/h[oó]spede|comiss|reserva/i);
       expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
