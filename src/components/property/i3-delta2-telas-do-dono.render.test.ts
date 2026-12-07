@@ -58,9 +58,11 @@ const DETALHE = "src/app/(public)/imoveis/[id]/property-detail.tsx";
 test("P1 prévia do Passo 10 = página: o mesmo componente, o mesmo total e as mesmas linhas", () => {
   // A página e a prévia desenham o total pelo MESMO componente (nada de cópia).
   assert.match(ler(PRECO_CARD), /<CaixaDoTotal\b/);
-  const revisar = ler(REVISAR);
-  assert.match(revisar, /import \{ CaixaDoTotal \} from "@\/components\/property\/caixa-do-total"/);
-  assert.match(revisar, /<CaixaDoTotal property=\{p\.previewProperty\} meses=\{mesesDoCartao\(undefined, p\.previewProperty\.minPeriodDays\)\}/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a Revisão já não tem preços dentro da
+  // página; a prévia do Passo 10 é o "Ver no tamanho real" (previa-tamanho-real), que desenha o PriceCard da página —
+  // o mesmo CaixaDoTotal, sem cópia.
+  assert.doesNotMatch(ler(REVISAR), /CaixaDoTotal|previa-precos/);
+  assert.match(ler("src/app/(dashboard)/dashboard/imoveis/novo/previa-tamanho-real.tsx"), /<PriceCard\b/);
   // A página sem datas abre na estadia mínima: o mesmo número de meses da prévia (executado, não lido).
   for (const min of [30, 60, 90, 180, null]) assert.equal(mesesDoTotalDaPagina(SELECAO_VAZIA, min), mesesDoCartao(undefined, min ?? undefined), `mínimo ${min}`);
   assert.match(ler(DETALHE), /const meses = mesesDoTotalDaPagina\(selecao, property\.minPeriodDays\);/);
