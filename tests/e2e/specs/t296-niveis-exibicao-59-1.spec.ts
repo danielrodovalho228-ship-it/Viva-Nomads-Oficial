@@ -196,7 +196,10 @@ test.describe("T296 — Adendo 59.1, Parte A: níveis na tela", () => {
     const page = await entrar(browser, dono.email, senha);
     for (const w of LARGURAS) {
       await largura(page, w);
-      await page.goto(`/dashboard/imoveis/novo?draft=${ids.r}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, frente 3): desde 10ae06561b (Passo 5 em três partes; opcionais em grupos
+      // fechados na 5.3, W-1) o bloco do nível vive no grupo fechado "nivel" da parte 5.3. Entra-se pelo link do próprio
+      // produto (destinoNivel: …&etapa=comodidades#nivel-cadastro), que abre a 5.3 com o nível aberto; as asserções ficam iguais.
+      await page.goto(`/dashboard/imoveis/novo?draft=${ids.r}&etapa=comodidades#nivel-cadastro`, { waitUntil: "domcontentloaded" });
       const bloco = page.getByTestId("nivel-cadastro");
       await expect(bloco.getByTestId("nivel-cadastro-agora")).toHaveAttribute("data-nivel", "essencial", { timeout: 30_000 });
       await expect(bloco.getByTestId("nivel-cadastro-agora")).toContainText("Agora: Essencial");
@@ -216,7 +219,7 @@ test.describe("T296 — Adendo 59.1, Parte A: níveis na tela", () => {
     // A foto de um item, feita na hora no celular: sai da lista do que falta e entra "em análise" (conta enquanto isso).
     const cel = await celularComCamera({ email: dono.email, senha });
     try {
-      await cel.page.goto(`/dashboard/imoveis/novo?draft=${ids.r}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
+      await cel.page.goto(`/dashboard/imoveis/novo?draft=${ids.r}&etapa=comodidades#nivel-cadastro`, { waitUntil: "domcontentloaded" });
       await expect(cel.page.getByTestId("nivel-cadastro-foto-sono_dois_jogos-botao")).toHaveText("Fotografar agora", { timeout: 30_000 });
       await cel.page.getByTestId("nivel-cadastro-foto-sono_dois_jogos-botao").click();
       await fotografarEUsar(cel.page);

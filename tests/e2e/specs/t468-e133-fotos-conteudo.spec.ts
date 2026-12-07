@@ -4,7 +4,6 @@ import { join } from "node:path";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { authFile } from "../fixtures/auth";
 import { FOTOS_TESTE_MINIMO, noPasso, abrirCadastroNovo } from "../fixtures/cadastro";
-import { FOTOS } from "../../../src/lib/prototipos/cadastro/textos";
 
 /*
   T468 — E133: o Passo 2 (Fotos) não aceita qualquer imagem. Só no laboratório (a conferência usa a medida local de
@@ -48,30 +47,6 @@ async function semRolagemLateral(p: Page) {
   expect(r.sobra, `rolagem lateral; passam da tela: ${r.largos.join(" | ")}`).toBeLessThanOrEqual(1);
 }
 
-/**
- * ORDEM-2159 (B): a espera do contador é pela condição real da CARGA CONCLUÍDA, não por um tempo no contador. Durante
- * o envio, o contador soma as fotos já feitas ("6 de 8" a meio de um lote de 7 sob carga) e o botão diz "Enviando N de
- * M…" / "Conferindo as fotos…", desativado; o lote só termina quando o botão volta a ser "Adicionar fotos", ativo. A
- * condição lê os dois juntos — "carga concluída · <contador>" — e só vale com o contador esperado: um lote ainda a
- * enviar no fim do orçamento falha a dizer "a enviar (Enviando 5 de 7…) · 6 de 8 mínimas"; um lote que terminou com
- * foto a menos falha a dizer "carga concluída · 8 de 8 mínimas". O contador esperado é o mesmo de antes.
- * Orçamento honesto para a corrida completa (fatias sob carga): 30 s por foto do lote, no mínimo 60 s.
- */
-async function cargaConcluida(p: Page, esperado: string, fotosNoLote: number) {
-  const botao = p.getByTestId("v2-fotos-adicionar");
-  const contador = p.getByTestId("v2-fotos-contador");
-  await expect
-    .poll(
-      async () => {
-        const texto = ((await botao.textContent()) ?? "").trim();
-        const livre = (await botao.isEnabled()) && texto === FOTOS.adicionar;
-        return `${livre ? "carga concluída" : `a enviar (${texto})`} · ${((await contador.textContent()) ?? "").trim()}`;
-      },
-      { message: `o lote de ${fotosNoLote} foto(s) terminou e o contador diz "${esperado}"`, timeout: Math.max(60_000, fotosNoLote * 30_000), intervals: [500, 1_000, 2_000] },
-    )
-    .toBe(`carga concluída · ${esperado}`);
-}
-
 async function abrirPassoFotos(p: Page) {
   await abrirCadastroNovo(p, "domcontentloaded");
   const aviso = p.getByTestId("rascunho-aviso");
@@ -87,8 +62,7 @@ async function abrirPassoFotos(p: Page) {
 
 test.describe("T468 — E133: fotos, vídeo e link que não mostram o imóvel", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
-  // ORDEM-2159 (B): 240 s → 480 s — o orçamento das duas cargas (até 60 s + 210 s) mais o vídeo (60 s) e o resto do caso.
-  test.describe.configure({ mode: "serial", timeout: 480_000 });
+  test.describe.configure({ mode: "serial", timeout: 240_000 });
 
   test.beforeAll(async () => {
     ids.dono = await criarConta(dono, senha);
@@ -110,7 +84,7 @@ test.describe("T468 — E133: fotos, vídeo e link que não mostram o imóvel", 
       //    que falta para publicar, e o print (sinalizado) trava o avanço; o clique não avança.
       await expect(continuar(p)).toBeEnabled();
       await enviar(p, [PRINT, FOTOS_TESTE_MINIMO[0]]);
-      await cargaConcluida(p, "2 de 8 mínimas", 2);
+      await expect(p.getByTestId("v2-fotos-contador")).toHaveText("2 de 8 mínimas", { timeout: 60_000 });
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a frase nova da lista (pendenciasParaPublicar).
       await expect(p.getByTestId("v2-para-publicar-falta")).toContainText("Mais 6 fotos (mínimo 8)");
       await expect(p.getByTestId("fotos-trava")).toHaveCount(0);
@@ -131,7 +105,7 @@ test.describe("T468 — E133: fotos, vídeo e link que não mostram o imóvel", 
 
       // Com 8 fotos do imóvel + o print: ainda desabilitado por causa do print.
       await enviar(p, FOTOS_TESTE_MINIMO.slice(1));
-      await cargaConcluida(p, "9 de 8 mínimas", FOTOS_TESTE_MINIMO.length - 1);
+      await expect(p.getByTestId("v2-fotos-contador")).toHaveText("9 de 8 mínimas", { timeout: 60_000 });
       await expect(p.getByTestId("fotos-trava")).toHaveAttribute("data-trava", "sinalizadas");
       await expect(continuar(p)).toBeDisabled();
 

@@ -49,8 +49,7 @@ async function rascunho(titulo: string, draftData: Record<string, unknown>): Pro
 
 test.describe("T2121 — E556: o card de Meus imóveis lê internet, privacidade e garantia do rascunho @E556", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (precisa de sessão e da chave de serviço).");
-  // ORDEM-2159 (A): 120 s → 240 s — o orçamento da espera (até 90 s) mais as duas aberturas do Passo 10 (30 s cada).
-  test.describe.configure({ mode: "serial", timeout: 240_000 });
+  test.describe.configure({ mode: "serial", timeout: 120_000 });
 
   test.beforeAll(async () => {
     ids.dono = await criarConta(dono, senha);
@@ -76,27 +75,12 @@ test.describe("T2121 — E556: o card de Meus imóveis lê internet, privacidade
     test(`${largura} px — o respondido conta 2 a menos; o Passo 10 diz quais (internet e privacidade), garantia nunca`, async ({ browser }) => {
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
+      await p.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
 
       const cardA = p.getByTestId("meu-anuncio").filter({ hasText: TITULO_A });
       const cardB = p.getByTestId("meu-anuncio").filter({ hasText: TITULO_B });
-      // ORDEM-2159 (A): a espera é pela condição real. Meus imóveis é desenhado no servidor; a prontidão de cada rascunho
-      // vem da leitura do draft_data (property_private_details, repetida uma vez). Se as duas leituras falham (carga), o
-      // produto tira ESSE rascunho do mapa (E556: nunca um número de outra fonte) e o card sai sem `prontidao` — nessa
-      // página ela nunca aparece, por mais que se espere. A condição real é, então, "uma página cuja leitura dos dois
-      // rascunhos chegou": cada volta é um pedido novo ao servidor (uma leitura nova), e a volta só vale quando os DOIS
-      // cards estão na página. As asserções da contagem e do Passo 10 não mudam e correm sobre essa página.
-      // Orçamento honesto para a corrida completa (fatias sob carga): 90 s de voltas, cada uma com 20 s para a página.
-      let voltas = 0;
-      await expect(async () => {
-        voltas += 1;
-        await p.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
-        await expect(cardA, "o card do rascunho A está em Meus imóveis").toBeVisible({ timeout: 20_000 });
-        await expect(cardB, "o card do rascunho B está em Meus imóveis").toBeVisible({ timeout: 20_000 });
-        // A página já chegou inteira (os dois cards estão nela): a prontidão está ou não está — sem espera aqui.
-        await expect(cardA.getByTestId("prontidao"), "o card do rascunho A mostra a prontidão").toBeVisible({ timeout: 1_000 });
-        await expect(cardB.getByTestId("prontidao"), "o card do rascunho B mostra a prontidão").toBeVisible({ timeout: 1_000 });
-      }, "Meus imóveis leu o rascunho de A e de B (prontidão nos dois cards) dentro do orçamento").toPass({ timeout: 90_000, intervals: [1_000, 2_000, 5_000] });
-      test.info().annotations.push({ type: "t2121-voltas", description: `${largura} px: ${voltas} pedido(s) a Meus imóveis até a leitura dos dois rascunhos chegar` });
+      await expect(cardA.getByTestId("prontidao"), "o card do rascunho A mostra a prontidão").toBeVisible({ timeout: 30_000 });
+      await expect(cardB.getByTestId("prontidao"), "o card do rascunho B mostra a prontidão").toBeVisible({ timeout: 30_000 });
       const quantos = async (card: typeof cardA) => {
         const txt = ((await card.getByTestId("cartao-faltam").textContent()) ?? "").trim();
         const m = /^Faltam (\d+) itens para publicar$|^Falta (1) item para publicar$/.exec(txt);
