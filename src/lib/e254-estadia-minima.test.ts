@@ -61,7 +61,10 @@ test("E254-A: prévia, cartão de Meus anúncios e página pública usam a mesma
   // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): a prévia do Passo 10 e a página pública usam o MESMO componente
   // (CaixaDoTotal → totalDaPagina); Meus anúncios mostra o mesmo total (totalDoCartaoDoDono), limpezas numa linha à parte.
   assert.match(ler("app/(dashboard)/dashboard/imoveis/imoveis-client.tsx"), /estadia: totalDoCartaoDoDono\(p\)\.estadia/);
-  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"), /<CaixaDoTotal property=\{p\.previewProperty\}/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a Revisão já não tem preços dentro da
+  // página; a prévia do Passo 10 é o "Ver no tamanho real", que desenha o PriceCard da página (→ CaixaDoTotal, abaixo).
+  assert.doesNotMatch(ler("app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"), /CaixaDoTotal|previa-precos/);
+  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/previa-tamanho-real.tsx"), /<PriceCard\b/);
   assert.match(ler("components/property/price-card.tsx"), /<CaixaDoTotal property=\{property\}/);
   assert.match(ler("components/property/caixa-do-total.tsx"), /totalDaPagina\(property, meses, dias\)/);
   // E562 (telas): com as datas escolhidas, o total vem em dias (estadiaDoImovelEmDias); sem datas, a mesma função em meses.

@@ -110,7 +110,10 @@ test("t400-3 o botão chega à acção como \"publicar\" (asDraft falso), no edi
   assert.doesNotMatch(build.slice(build.indexOf("{")), /\basDraft\s*(?::|=(?!=))/, "nada reescreve o asDraft no caminho");
   // Assistente: os dois "Publicar anúncio" (barra do celular e coluna do computador) chamam publish(false).
   assert.match(ASSISTENTE, /onClick=\{\(\) => publish\(false\)\}[^>]*data-testid="publicar-anuncio"/);
-  assert.match(REVISAR, /onClick=\{\(\) => p\.publish\(false\)\}[^>]*data-testid="publicar-anuncio"/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): um Publicar só, no rodapé do
+  // assistente (todas as larguras) — a Revisão já não tem o seu.
+  assert.doesNotMatch(REVISAR, /data-testid="publicar-anuncio"/);
+  assert.equal((ASSISTENTE.match(/data-testid="publicar-anuncio"/g) ?? []).length, 1);
   assert.match(ASSISTENTE, /\n\s*publish=\{publish\}\n/, "a Revisão recebe o MESMO publish");
   const pubAssist = corpoDe(ASSISTENTE, "async function publish(asDraft = false, irParaQualificacao = false)");
   assert.match(pubAssist, /\n\s*asDraft,\n/, "o pedido leva o asDraft do botão");
