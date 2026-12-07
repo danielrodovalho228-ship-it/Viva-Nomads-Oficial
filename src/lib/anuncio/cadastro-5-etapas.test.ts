@@ -76,13 +76,13 @@ test("negociação: normaliza, só itens liberados, faixas ordenadas e limitadas
     aceita: true,
     itens: ["meses", "valor_mensal", "hackear", "meses", "caucao_parcelada"],
     descontos: [{ mesesMin: 6, pct: 6 }, { mesesMin: 3, pct: 3 }, { mesesMin: 3, pct: 5 }, { mesesMin: 1, pct: 2 }, { mesesMin: 7, pct: 50 }],
-  }, false);
+  });
   assert.deepEqual(n.itens, ["meses", "valor_mensal"]);
   assert.deepEqual(n.descontos, [{ mesesMin: 3, pct: 3 }, { mesesMin: 6, pct: 6 }]);
   assert.deepEqual(normalizarNegociacao({ aceita: false, itens: ["meses"] }).itens, []);
   assert.deepEqual(normalizarNegociacao("lixo"), { aceita: false, itens: [], descontos: [] });
-  assert.ok(!itensDisponiveis(false).some((i) => i.chave === "caucao_parcelada"));
-  assert.ok(itensDisponiveis(true).some((i) => i.chave === "caucao_parcelada"));
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2124): antes a chave ligava o item "Caução parcelada"; agora ele não existe, nem atrás de chave.
+  assert.ok(!itensDisponiveis().some((i) => (i.chave as string) === "caucao_parcelada"));
 });
 
 test("caso G — estadia longa: R$ 3.200, 6 meses = 6% → R$ 3.008 × 6 = R$ 18.048", () => {
