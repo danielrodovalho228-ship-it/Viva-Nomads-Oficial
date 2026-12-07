@@ -1,0 +1,82 @@
+/**
+ * ORDEM-DUET-2124 (classe B): a "caução parcelada" sai de todas as superfícies públicas, do assistente e das FAQs.
+ * Nenhum código a cobra (E1322 tirou a escolha do fechamento); o que resta é texto que promete o que não existe.
+ *
+ * P1 — procura global: nenhum texto literal (string) em src/ (fora de testes) nem em public/*.html diz a caução
+ *      parcelada ou equivalentes ("parcelada no cartão", "parcelar a caução", "caução em 12x").
+ * P2 — o resumo da busca, mesmo com ?garantia=caucao_parcelada na URL (link antigo), não diz "parcelada".
+ * P3 — a negociação não tem mais o item (nem atrás de chave): itensDisponiveis e normalizarNegociacao o descartam.
+ * P4 — o rótulo histórico de uma garantia gravada como caucao_parcelada diz só "Caução".
+ * P5 — a chave morta NEXT_PUBLIC_CAUCAO_PARCELADA_UI e o catálogo GARANTIAS_FAIXA saem.
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+import { FILTROS_PAINEL_VAZIOS, resumoFiltros } from "./busca/painel-filtros.ts";
+import { ITENS_NEGOCIAVEIS, itensDisponiveis, normalizarNegociacao } from "./anuncio/negociacao.ts";
+import * as faixas from "./faixas.ts";
+
+const RAIZ = join(import.meta.dirname, "..", "..");
+
+/** As variantes do termo, em texto para pessoas (as chaves gravadas, com "_", não casam). */
+export const TERMO_PARCELADA = /cau[cç][aã]o\s+parcelad|parcelad[ao]\s+no\s+cart|parcelar\s+a\s+cau|cau[cç][aã]o\s+em\s+\d+\s*x/i;
+
+/** Textos literais entre aspas, crases ou dentro de JSX (">…<") de um ficheiro. */
+function literais(fonte: string): string[] {
+  const out: string[] = [];
+  for (const m of fonte.matchAll(/"(?:[^"\\\n]|\\.)*"|'(?:[^'\\\n]|\\.)*'|`(?:[^`\\]|\\.)*`|>[^<>{}]+</g)) out.push(m[0]);
+  return out;
+}
+
+function arquivos(dir: string, filtro: (f: string) => boolean): string[] {
+  const out: string[] = [];
+  for (const nome of readdirSync(dir)) {
+    const p = join(dir, nome);
+    if (statSync(p).isDirectory()) out.push(...arquivos(p, filtro));
+    else if (filtro(p)) out.push(p);
+  }
+  return out;
+}
+
+test("P1 — procura global: nenhum texto de src/ nem de public/*.html diz a caução parcelada (ou equivalente)", () => {
+  const fontes = [
+    ...arquivos(join(RAIZ, "src"), (f) => /\.(tsx?|mjs|json|md)$/.test(f) && !/\.test\.|harness/.test(f)),
+    ...arquivos(join(RAIZ, "public"), (f) => /\.html?$/.test(f)),
+  ];
+  assert.ok(fontes.length > 500, "a procura passou pelos ficheiros");
+  const achados: string[] = [];
+  for (const f of fontes) {
+    for (const l of literais(readFileSync(f, "utf8"))) if (TERMO_PARCELADA.test(l)) achados.push(`${relative(RAIZ, f)}: ${l.slice(0, 90)}`);
+  }
+  assert.deepEqual(achados, []);
+});
+
+test("P1b — a procura morde: cada variante casa, a chave gravada não", () => {
+  for (const s of ["Caução parcelada", "caucao parcelada", "parcelada no cartão", "Parcelado no cartão", "parcelar a caução", "caução em 12x"]) {
+    assert.match(s, TERMO_PARCELADA, s);
+  }
+  assert.doesNotMatch("caucao_parcelada", TERMO_PARCELADA);
+  assert.deepEqual(literais(`const a = "Caução parcelada"; <p>Caução parcelada</p>`).filter((l) => TERMO_PARCELADA.test(l)).length, 2);
+});
+
+test("P2 — o resumo da busca com ?garantia=caucao_parcelada (link antigo) não diz parcelada", () => {
+  const r = resumoFiltros({ ...FILTROS_PAINEL_VAZIOS, garantia: "caucao_parcelada" });
+  assert.doesNotMatch(r, /parcelad/i);
+  assert.match(r, /Caução/);
+});
+
+test("P3 — a negociação não tem mais o item, nem atrás de chave", () => {
+  assert.equal(ITENS_NEGOCIAVEIS.some((i) => (i.chave as string) === "caucao_parcelada"), false);
+  assert.equal(itensDisponiveis().some((i) => (i.chave as string) === "caucao_parcelada"), false);
+  assert.deepEqual(normalizarNegociacao({ aceita: true, itens: ["meses", "caucao_parcelada"], descontos: [] }).itens, ["meses"]);
+});
+
+test("P4 — o rótulo histórico de caucao_parcelada diz só Caução", () => {
+  assert.equal(faixas.garantiaLabel("caucao_parcelada"), "Caução");
+});
+
+test("P5 — a chave morta e o catálogo antigo saem", () => {
+  assert.equal("CAUCAO_PARCELADA_UI" in faixas, false);
+  assert.equal("GARANTIAS_FAIXA" in faixas, false);
+});
