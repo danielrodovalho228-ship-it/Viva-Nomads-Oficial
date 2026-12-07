@@ -61,6 +61,7 @@ test("V-A (b): o aviso do exemplo fica no cartão do proprietário", () => {
 const CARTAO = readFileSync(new URL("./price-card.tsx", import.meta.url), "utf8");
 const CALENDARIO = readFileSync(new URL("./availability-calendar.tsx", import.meta.url), "utf8");
 const { PriceCard } = await import("./price-card.tsx");
+const { fonteSemComentarios } = await import("../../lib/fonte-sem-comentarios.ts");
 const desenharCartao = (x: Record<string, unknown>, disponivelDesde: string | null = null) =>
   renderToStaticMarkup(h(PriceCard as unknown as C, { property: imovel({ monthlyPrice: 3000, minPeriodDays: 30, ...x }), actions: null, disponivelDesde }));
 
@@ -79,7 +80,7 @@ test("L-382 (c): o \"já livre\" do cartão usa o rótulo dos cartões (Livre ag
 });
 
 test("H16 (data, e): a secção Disponibilidade já não repete a data de entrada", () => {
-  const jsx = CALENDARIO.replace(/\/\/.*$/gm, "").replace(/\{\/\*[\s\S]*?\*\/\}/g, "");
+  const jsx = fonteSemComentarios(CALENDARIO);
   assert.doesNotMatch(jsx, /a partir de|data-testid="disponivel-a-partir"/i);
   assert.match(jsx, /Estadia de\{" "\}/); // o resto da frase da secção continua
 });

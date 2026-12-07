@@ -17,7 +17,9 @@ test("#142: frase-padrão da Caução sem 'aluguéis'", () => {
 test("#142: regras do anúncio e páginas públicas sem hóspede/check-in/reserva/título 'Garantia'", () => {
   const regras = ler("components/property/stay-rules.tsx");
   assert.doesNotMatch(regras, /label: "Hóspedes"|label: "Check-(in|out)"|Garantias e pagamento/);
-  assert.match(regras, /label: "Moradores"/);
+  // MUDANÇA DECLARADA (Superfície 4, H16 — decisão do Gerente de 07/12): a capacidade saiu das Regras da estadia (fica só
+  // na linha-síntese do topo); o vocabulário segue sem "Hóspedes".
+  assert.doesNotMatch(regras, /label: "Moradores"/);
   assert.match(regras, /label: "Entrada"/);
   assert.match(regras, /label: "Saída"/);
   assert.match(regras, /Caução e pagamento/);
