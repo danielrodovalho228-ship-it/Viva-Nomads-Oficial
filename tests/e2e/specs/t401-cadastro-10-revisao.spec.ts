@@ -197,7 +197,6 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
   test("2. 'Publicar anúncio' trava até o aceite do termo da IA e libera ao marcar", async ({ browser }) => {
     // O caso 1 marca o aceite e o autosave o grava no rascunho (draft_data.aceiteIa, aceiteParaRascunho); este caso
     // parte de um rascunho sem o aceite, como o de quem ainda não o marcou.
-    await retirarAceite();
     const p = await abrir(1280, browser);
     const publicar = p.locator('[data-testid="publicar-anuncio"]:visible');
     // ORDEM-DUET-2155: o estado do aceite na página assentou — a caixa do termo apareceu e está por marcar — antes de
