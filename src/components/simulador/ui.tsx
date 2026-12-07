@@ -80,7 +80,7 @@ export function NumInput({
       <span className="mb-1 block text-sm font-medium text-ink">
         {label}
         {marca && (
-          <span data-testid={`marca-do-anuncio-${marca.id}`} className="ml-2 inline-block rounded-full bg-sage-100 px-2 py-0.5 text-xs font-medium text-forest">
+          <span data-testid={`marca-do-anuncio-${marca.id}`} className="ml-2 inline-block rounded-full bg-sage-100 px-2 py-1 text-xs font-medium text-forest">
             {marca.texto}
           </span>
         )}
