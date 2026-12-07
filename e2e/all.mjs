@@ -83,8 +83,9 @@ await (await btn(/Continuar/))?.click(); await page.waitForTimeout(500);
   const b = await body();
   if (/Como você quer pagar/.test(b)) ok("caução", "escolha de forma de pagamento"); else bug("caução", "toggle de pagamento ausente");
   if (/O valor é seu — devolvido ao final/.test(b)) ok("caução", "texto de conversão"); else bug("caução", "texto de conversão ausente");
+  // ORDEM-DUET-2124 (ASSERÇÃO ALTERADA): a caução a prazo saiu do fechamento (E1322); o botão não pode voltar.
   const parcelado = await btn(/Parcelado no cartão/);
-  if (parcelado) { await parcelado.click(); await page.waitForTimeout(200); const b2 = await body(); if (/emissora/.test(b2)) ok("caução", "parcelado -> emissora"); else bug("caução", "destino emissor ausente"); if (/\/mês/.test(b2)) ok("caução", "valor da parcela exibido"); else bug("caução", "valor da parcela ausente"); } else bug("caução", "botão 'Parcelado' ausente");
+  if (parcelado) bug("caução", "botão 'Parcelado' voltou ao fechamento"); else ok("caução", "sem parcelado (só à vista)");
   await (await btn(/À vista/))?.click(); await page.waitForTimeout(200); const b3 = await body();
   if (/conta vinculada/.test(b3) && /nunca recebe nem ret[ée]m/.test(b3)) ok("caução", "à vista -> conta vinculada + nunca retém"); else bug("caução", "texto de conta vinculada/retenção ausente");
 }
