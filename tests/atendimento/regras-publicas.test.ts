@@ -15,9 +15,10 @@ const REGRA_ANTIGA = /50\s?%|cada bloco|blocos? de até|90 dias|3 aluguéis/i;
 
 test("caução: a Ajuda diz a regra pública pela constante (ORDEM-DUET-1826) e o prompt repete a frase oficial", () => {
   // ORDEM-DUET-1826 (asserções alteradas, declaradas — a Pista 3 julga): a resposta da caução é o texto do coordenador,
-  // "A caução é de {REGRA_CAUCAO}, paga direto ao proprietário, em partes, no início de cada bloco do contrato.". O "50%"
+  // "A caução é de {REGRA_CAUCAO}, paga direto ao proprietário, à vista, no início de cada bloco do contrato.". O "50%"
   // e o "cada bloco" chegam pela constante e pelo momento do pagamento; o tamanho do bloco e os "3 aluguéis" continuam fora.
-  assert.equal(RESPOSTA("caucao"), `A caução é de ${REGRA_CAUCAO}, paga direto ao proprietário, em partes, no início de cada bloco do contrato.`);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
+  assert.equal(RESPOSTA("caucao"), `A caução é de ${REGRA_CAUCAO}, paga direto ao proprietário, à vista, no início de cada bloco do contrato.`);
   assert.doesNotMatch(RESPOSTA("caucao"), /blocos? de até|90 dias|3 aluguéis/i);
   assert.ok(SYSTEM_VIVA.includes(CAUCAO_FRASE));
 });

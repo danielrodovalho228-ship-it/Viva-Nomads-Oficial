@@ -25,9 +25,10 @@ export const TERMO_PARCELADA = /cau[cç][aã]o\s+parcelad|parcelad[ao]\s+no\s+ca
 export const CAUCAO_A_PRAZO = (l: string) => /cau[cç][aã]o(?!_)/i.test(l) && /(?<!_)parcel|em\s+(?:at[eé]\s+)?\d+\s*(?:x\b|vezes)|no\s+cart[aã]o|a\s+prazo/i.test(l);
 
 /** ORDEM-DUET-2139: "em partes" (ou "em duas/várias partes", "por partes") na MESMA FRASE que a caução. A frase corta em
- * . ! ? : ; — assim "A devolução pode sair em partes:" do simulador (a devolução, frase sem "caução") não casa. */
+ * . ! ? : ; — assim "A devolução pode sair em partes:" do simulador (a devolução, frase sem "caução") não casa. O rótulo
+ * "Caução:" não corta: junta-se à frase que introduz ("Caução: …, paga em partes" casa). */
 export const CAUCAO_EM_PARTES = (l: string) =>
-  l.split(/(?<=[.!?:;])\s+/).some((f) => /cau[cç][aã]o(?!_)/i.test(f) && /\b(?:em\s+(?:\w+\s+)?partes|por\s+partes)\b/i.test(f));
+  l.replace(/\b(cau[cç][aã]o)\s*:\s*/gi, "$1 ").split(/(?<=[.!?:;])\s+/).some((f) => /cau[cç][aã]o(?!_)/i.test(f) && /\b(?:em\s+(?:\w+\s+)?partes|por\s+partes)\b/i.test(f));
 
 /** Textos literais entre aspas, crases ou dentro de JSX (">…<") de um ficheiro. */
 function literais(fonte: string): string[] {
@@ -82,7 +83,7 @@ test("P7 — a caução não se diz paga \"em partes\" (ORDEM-DUET-2139): procur
     for (const l of new Set([...literais(fonte), ...fonte.split("\n")])) if (CAUCAO_EM_PARTES(l)) achados.push(`${relative(RAIZ, f)}: ${l.trim().slice(0, 90)}`);
   }
   assert.deepEqual(achados, []);
-  for (const s of ["A caução é de 1 mês, paga em partes, no início de cada bloco.", "Caução: paga direto ao proprietário, em partes.", "caução em duas partes", "a caução paga por partes"]) assert.ok(CAUCAO_EM_PARTES(s), s);
+  for (const s of ["A caução é de 1 mês, paga em partes, no início de cada bloco.", "Caução: paga direto ao proprietário, em partes.", "Caução: 50% do aluguel, no máximo 3 vezes o valor mensal, paga em partes, no início de cada bloco.", "caução em duas partes", "a caução paga por partes"]) assert.ok(CAUCAO_EM_PARTES(s), s);
   assert.equal(CAUCAO_EM_PARTES("Sem parecer no prazo, a caução fica liberada por inteiro. A devolução pode sair em partes: cada parte confirmada gera um termo, e o último encerra a caução."), false, "a devolução em partes, noutra frase, não casa");
   assert.equal(CAUCAO_EM_PARTES("A caução da proposta, para as duas partes."), false, "as partes do contrato não são parcelamento");
   assert.equal(CAUCAO_EM_PARTES("O bloco pode ser pago em partes."), false, "sem caução na frase, não casa");
