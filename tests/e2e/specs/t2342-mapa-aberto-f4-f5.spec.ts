@@ -18,11 +18,25 @@ const semRolagemLateral = (page: Page) => page.evaluate(() => document.documentE
 const caixa = (page: Page, seletor: string) =>
   page.evaluate((s) => document.querySelector(s)?.getBoundingClientRect().toJSON() as DOMRect | undefined, seletor);
 
+/** F4/F5: a pílula Mapa ativa é verde (a cor da marca, bg-forest), não a preta das outras pílulas ativas. */
+async function pilulaMapaVerde(page: Page) {
+  const [cor, verde] = await page.evaluate(() => {
+    const sonda = document.createElement("div");
+    sonda.className = "bg-forest";
+    document.body.appendChild(sonda);
+    const v = getComputedStyle(sonda).backgroundColor;
+    sonda.remove();
+    return [getComputedStyle(document.querySelector('[data-testid="pilula-mapa"]')!).backgroundColor, v];
+  });
+  expect(cor, "pílula Mapa ativa verde").toBe(verde);
+}
+
 async function abrirTelaInteira(page: Page) {
   await page.getByTestId("pilula-mapa").click();
   await expect(page.getByTestId("pilula-mapa")).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("busca-lista")).toBeHidden();
   await expect(page.getByTestId("voltar-lista-mapa")).toBeVisible();
+  await pilulaMapaVerde(page);
 }
 
 async function conferirTelaInteira(page: Page, largura: number) {
@@ -110,14 +124,26 @@ test.describe("T2342 — F5: mapa em cima e folha de cartões no celular", () =>
     await expect(page.getByTestId("folha-mapa")).toBeVisible();
     await expect(page.locator(MAPA).first()).toBeAttached({ timeout: 30_000 });
     await expect(page.getByTestId("pin-mapa").first()).toBeAttached({ timeout: 20_000 });
+    await pilulaMapaVerde(page);
 
     // O mapa vem antes da folha, e a folha começa logo abaixo dele.
     const mapa = (await page.getByTestId("busca-mapa").boundingBox())!;
     const folha = (await page.getByTestId("folha-mapa").boundingBox())!;
     expect(folha.y, "a folha fica por baixo do mapa").toBeGreaterThanOrEqual(mapa.y + mapa.height);
     expect(folha.y - (mapa.y + mapa.height), "sem buraco entre o mapa e a folha").toBeLessThanOrEqual(16);
-    expect(mapa.height, "o mapa fica com perto de metade da altura").toBeGreaterThan(844 * 0.35);
-    expect(mapa.height).toBeLessThan(844 * 0.55);
+    expect(mapa.height, "o mapa fica com perto de um terço da altura").toBeGreaterThan(844 * 0.25);
+    expect(mapa.height).toBeLessThan(844 * 0.4);
+    // Como no mockup: ao abrir, o mapa fica logo abaixo da faixa fixa dos filtros, o 1º cartão inteiro por baixo dele
+    // (acima da barra de abas) e o 2º a espreitar.
+    const faixa = (await page.getByTestId("busca-topo-fixo").boundingBox())!;
+    expect(mapa.y - (faixa.y + faixa.height), "o mapa logo abaixo da faixa fixa").toBeLessThanOrEqual(16);
+    expect(mapa.y).toBeGreaterThanOrEqual(faixa.y + faixa.height);
+    const fimVisivel = (await caixa(page, 'nav[aria-label="Navegação principal"]'))?.top || 844;
+    const c1 = (await page.getByTestId("cartao-folha-mapa").nth(0).boundingBox())!;
+    const c2 = (await page.getByTestId("cartao-folha-mapa").nth(1).boundingBox())!;
+    expect(c1.y + c1.height, "o 1º cartão inteiro à vista").toBeLessThanOrEqual(fimVisivel);
+    expect(c2.y, "o 2º cartão a espreitar").toBeLessThan(fimVisivel);
+    expect(c2.y + c2.height, "o 2º cartão só espreita").toBeGreaterThan(fimVisivel);
 
     // "Lista": área de toque e acima da barra de abas.
     const lista = (await page.getByTestId("botao-lista-mapa").boundingBox())!;

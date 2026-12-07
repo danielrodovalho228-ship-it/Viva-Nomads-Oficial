@@ -168,6 +168,19 @@ function rotulosDeCidade(map: mapboxgl.Map): Obstaculo[] {
   }
 }
 
+/**
+ * F4/F5: os botões de zoom (canto de baixo à direita) viram obstáculos fixos do afastamento de pinos — com o mapa mais
+ * baixo do celular, um pin por baixo do zoom ficava sem toque. Caixa medida no próprio mapa, com 4 px de folga em volta.
+ */
+function obstaculosDosControles(container: HTMLElement): Obstaculo[] {
+  const q = container.getBoundingClientRect();
+  return [...container.querySelectorAll<HTMLElement>(".leaflet-control-zoom, .mapboxgl-ctrl-group")].flatMap((el) => {
+    const r = el.getBoundingClientRect();
+    if (r.width === 0 || r.height === 0) return [];
+    return [{ x: r.left - q.left + r.width / 2, y: r.top - q.top + r.height / 2, w: r.width + 8, h: r.height + 8 }];
+  });
+}
+
 /** E1023: repassa à lista o imóvel com o cartão aberto no mapa (o da prévia do hover não passava pelo pai). */
 function useAvisarAberto(abertoId: string | null, onAberto?: (id: string | null) => void) {
   const ref = useRef(onAberto);
@@ -329,7 +342,7 @@ function SearchMapbox({
           return { id, x: pt.x, y: pt.y, el };
         }),
         { w: map.getContainer().clientWidth, h: map.getContainer().clientHeight },
-        rotulosDeCidade(map),
+        [...rotulosDeCidade(map), ...obstaculosDosControles(map.getContainer())],
         (id) => {
           const m = markersRef.current.get(id)?.marker;
           if (m) map.easeTo({ center: m.getLngLat(), zoom: Math.min(map.getZoom() + 2, map.getMaxZoom()) });
@@ -672,7 +685,10 @@ function SearchMapLeaflet({ properties, activeId, onHover, selectedId = null, on
         }),
         { w: map.getContainer().clientWidth, h: map.getContainer().clientHeight },
         // E704: o nome da cidade vem no tile; o ponto dela é um obstáculo fixo (o pino de preço não o cobre).
-        obstaculosDeCidades((lat, lng) => map.latLngToContainerPoint([lat, lng]), { w: map.getContainer().clientWidth, h: map.getContainer().clientHeight }, map.getZoom()),
+        [
+          ...obstaculosDeCidades((lat, lng) => map.latLngToContainerPoint([lat, lng]), { w: map.getContainer().clientWidth, h: map.getContainer().clientHeight }, map.getZoom()),
+          ...obstaculosDosControles(map.getContainer()),
+        ],
         (id) => {
           const m = markersRef.current.get(id)?.marker;
           if (m) map.setView(m.getLatLng(), Math.min(map.getZoom() + 2, map.getMaxZoom()));

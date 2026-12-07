@@ -11,7 +11,8 @@ import { PropertyCard, PRIMEIRA_FILEIRA } from "@/components/property-card";
 import { BarraComparar } from "@/components/busca/barra-comparar";
 import { alternarSelecao } from "@/lib/busca/comparar";
 import { usePaginaJaVista } from "@/components/busca/pagina-vista";
-import { cartoesDaFolha } from "@/components/busca/folha-mapa";
+import { cartoesDaFolha, rolagemAteOMapa } from "@/components/busca/folha-mapa";
+import { CartaoFolhaMapa } from "@/components/busca/cartao-folha-mapa";
 import { useAlturaMapaInteiro } from "@/components/busca/mapa-inteiro";
 // O mapa (Mapbox com chave; senão Leaflet + CARTO) só carrega no navegador e só quando a vista do mapa está aberta
 // (computador: coluna do mapa; celular: a pílula "Mapa").
@@ -158,6 +159,20 @@ export function SearchClient({
   const [mapaNoCelular, setMapaNoCelular] = useState(false);
   // F4: a tela inteira vai do topo do mapa até o fim da janela (o "Voltar à lista" sempre à vista).
   const [refMapaInteiro, alturaMapaInteiro] = useAlturaMapaInteiro(comMapa && mapaInteiro);
+  // F5: ao abrir a vista do mapa no celular, o mapa sobe para logo abaixo da faixa fixa dos filtros (mapa em cima, o
+  // primeiro cartão inteiro por baixo e o segundo a espreitar).
+  useEffect(() => {
+    if (!mapaNoCelular) return;
+    const quadro = requestAnimationFrame(() => {
+      const mapa = document.querySelector('[data-testid="busca-mapa"]');
+      const faixa = document.querySelector("[data-barra-fixa]");
+      if (!mapa || !faixa) return;
+      // A faixa é fixa (sticky): o fim dela depois de rolar é o seu `top` mais a sua altura, não o de agora.
+      const fimDaFaixa = parseFloat(getComputedStyle(faixa).top) + faixa.getBoundingClientRect().height;
+      window.scrollBy({ top: rolagemAteOMapa(mapa.getBoundingClientRect().top, fimDaFaixa), behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(quadro);
+  }, [mapaNoCelular]);
   // E82-A: "Descrever o que procuro" abre a descrição numa folha (fora da página).
   const [descreverAberto, setDescreverAberto] = useState(false);
   useEffect(() => {
@@ -1080,7 +1095,7 @@ export function SearchClient({
           className={cn(
             "relative lg:sticky lg:top-18 lg:block lg:h-[calc(100vh-4.5rem)] lg:shrink-0 lg:bg-surface-2",
             mapaInteiro ? "lg:relative lg:top-0 lg:w-full" : "lg:w-[42%]",
-            mapaNoCelular ? "block h-[45svh] w-full overflow-hidden rounded-xl" : "hidden",
+            mapaNoCelular ? "block h-[28svh] w-full overflow-hidden rounded-xl" : "hidden",
           )}
           style={alturaMapaInteiro ? { height: alturaMapaInteiro } : undefined}
           data-inteiro={mapaInteiro ? "1" : "0"}
@@ -1120,7 +1135,7 @@ export function SearchClient({
             <ul className="flex flex-col gap-6">
               {cartoesDaFolha(results, selecionadoId).map((p) => (
                 <li key={p.id} data-testid="cartao-folha-mapa" data-id={p.id}>
-                  <PropertyCard property={p} periodMonths={maxPeriod > 0 ? Math.round(maxPeriod / 30) : undefined} />
+                  <CartaoFolhaMapa property={p} periodMonths={maxPeriod > 0 ? Math.round(maxPeriod / 30) : undefined} />
                 </li>
               ))}
             </ul>
