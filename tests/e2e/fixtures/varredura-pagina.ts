@@ -210,11 +210,14 @@ async function varrerPaginaUmaVez(page: Page, respostasRuins: string[]): Promise
         else linhas.push([r]);
       }
       const problemas: string[] = [];
+      // E1358 (decisão do Daniel, 07/12): a grade da /buscar declara items-start — cada cartão fica com a própria altura
+      // (não estica à do mais alto da linha). Nessa grade a altura não se compara; largura e colunas seguem valendo.
+      const alturaLivre = cs.alignItems === "start" || cs.alignItems === "flex-start";
       for (const l of linhas) {
         if (l.length < 2) continue;
         const alt = l.map((r) => Math.round(r.height));
         const lar = l.map((r) => Math.round(r.width));
-        if (Math.max(...alt) - Math.min(...alt) > 4) problemas.push(`alturas ${alt.join("/")}px na mesma linha`);
+        if (!alturaLivre && Math.max(...alt) - Math.min(...alt) > 4) problemas.push(`alturas ${alt.join("/")}px na mesma linha`);
         if (Math.max(...lar) - Math.min(...lar) > 4) problemas.push(`larguras ${lar.join("/")}px na mesma linha`);
       }
       const colunas = linhas[0].map((r) => r.left);

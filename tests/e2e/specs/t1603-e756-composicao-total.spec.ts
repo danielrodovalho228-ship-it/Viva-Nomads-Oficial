@@ -76,28 +76,31 @@ for (const m of MES) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/buscar?exemplos=1", { waitUntil: "domcontentloaded" });
     const cartao = page.getByTestId("cartao-imovel").filter({ has: page.locator(`a[href="/imoveis/${m.id}"]`) }).first();
-    await expect(cartao.getByTestId("cartao-preco-mes")).toBeVisible({ timeout: 20_000 });
+    // Asserção alterada (E1358, 07/12): o cartão mostra UM total ("R$ Y" + "por N meses"); o "R$ X/mês", a linha
+    // "Total por N meses…" e o "+ limpezas" saíram do cartão (seguem na página, conferidos abaixo).
+    await expect(cartao.getByTestId("cartao-preco-total")).toBeVisible({ timeout: 20_000 });
     await expect(cartao.getByTestId("cartao-mes-composicao")).toHaveCount(0);
     await expect(cartao.getByTestId("cartao-total-composicao")).toHaveCount(0);
-    const precoMes = sem(await cartao.getByTestId("cartao-preco-mes").innerText());
-    const total = sem(await cartao.getByTestId("cartao-total-estadia").innerText());
-    // Asserção alterada (I3, delta da Charlie, ORDEM-DUET-2001): o cartão diz "Total por N meses: R$ X [aprox.]" = total por mês × N.
-    expect(total).toMatch(/^Total por \d+ (mês|meses)( \(estadia mínima\))?: R\$\s?[\d.]+(,\d{2})?( aprox\.)?$/);
-    const { meses, valor } = totalI3(total);
-    expect(valor, "total do cartão = total por mês × duração").toBe(reais(precoMes) * meses);
-    // I3 (regra final): as limpezas únicas obrigatórias do anúncio aparecem no cartão, sem valor.
-    expect(sem(await cartao.getByTestId("cartao-limpezas-unicas").innerText())).toBe("+ limpezas de entrada e saída");
+    for (const t of ["cartao-preco-mes", "cartao-total-estadia", "cartao-limpezas-unicas"]) await expect(cartao.getByTestId(t)).toHaveCount(0);
+    const totalCartao = reais(sem(await cartao.getByTestId("cartao-preco-total").innerText()));
+    const mesesCartao = Number(sem(await cartao.getByTestId("cartao-preco-rotulo").innerText()).match(/por (\d+) m[eê]s/)?.[1] ?? NaN);
 
     await page.goto(`/imoveis/${m.id}`, { waitUntil: "domcontentloaded" });
     const lateral = page.locator("#cartao-preco");
     await expect(lateral.getByTestId("cartao-lateral-mes-composicao")).toBeVisible({ timeout: 20_000 });
     expect(sem(await lateral.getByTestId("cartao-lateral-mes-composicao").innerText())).toBe(m.mes);
+    const precoMes = sem(await lateral.getByTestId("cartao-lateral-mes").innerText());
+    const total = sem(await lateral.getByTestId("cartao-lateral-estadia").innerText());
+    // Asserção alterada (I3, delta da Charlie, ORDEM-DUET-2001): a página diz "Total por N meses: R$ X [aprox.]" = total por mês × N.
+    expect(total).toMatch(/^Total por \d+ (mês|meses)( \(estadia mínima\))?: R\$\s?[\d.]+(,\d{2})?( aprox\.)?$/);
+    const { meses, valor } = totalI3(total);
+    expect(valor, "total da página = total por mês × duração").toBe(reais(precoMes) * meses);
     // Asserção alterada (I3 regra final, ORDEM-DUET-2004): a conta fica N × o mês; as limpezas únicas, à parte e fora do total.
     expect(sem(await lateral.getByTestId("cartao-lateral-estadia-conta").innerText())).toBe(`${meses} × ${precoMes}`);
     expect(sem(await lateral.getByTestId("linha-limpezas-unicas").innerText())).toBe("Limpezas de entrada e saída (uma vez): R$ 700");
-    // A igualdade de números cartão = página continua — agora também no total (o mesmo texto).
-    // Asserção alterada (4420 delta 3, t1603): o texto da página é o do cartão, exato, sem o separador. Antes: `· ${total}`.
-    expect(sem(await lateral.getByTestId("cartao-lateral-estadia").innerText())).toBe(total);
-    expect(sem(await lateral.getByTestId("cartao-lateral-mes").innerText())).toBe(precoMes);
+    // Asserção alterada (E1358, 07/12): a igualdade cartão = página continua no total — a mesma duração e o mesmo valor
+    // (o cartão arredonda ao real).
+    expect(mesesCartao, "duração do cartão = da página").toBe(meses);
+    expect(Math.abs(totalCartao - valor), "total do cartão = da página").toBeLessThanOrEqual(1);
   });
 }

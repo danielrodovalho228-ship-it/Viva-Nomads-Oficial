@@ -30,7 +30,8 @@ test("E744 t296: o teste 1 cobra o nível pelo selo da foto e a linha de fatos s
   assert.ok(i > 0, "o teste 1 existe");
   const corpo = t296.slice(i, t296.indexOf('test("2. ', i));
   assert.match(corpo, /getByTestId\("card-nivel"\)\)\.toHaveText\(rotulo/, "o nível continua cobrado no cartão, pelo selo");
-  assert.match(corpo, /getByTestId\("cartao-sintese"\)\)\.not\.toContainText\(rotulo\)/, "a linha de fatos não repete o nível");
+  // Asserção alterada (E1358, 07/12): a linha de fatos saiu do cartão; o texto todo do cartão não repete o nível.
+  assert.match(corpo, /getByTestId\("cartao-texto"\)\)\.not\.toContainText\(rotulo\)/, "o texto do cartão não repete o nível");
   assert.doesNotMatch(corpo, /cartao-sintese"\)\)\.toContainText\(new RegExp\(`\^\$\{rotulo\}/, "a cobrança antiga (nível abrindo a linha de fatos) saiu");
 });
 

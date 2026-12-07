@@ -14,10 +14,13 @@ async function pinoIgualCartao(page: Page) {
   for (const id of ids) {
     const cartao = page.locator(`[data-testid="card-resultado"]:has(a[href="/imoveis/${id}"])`).first();
     if ((await cartao.count()) === 0) continue;
-    // O "R$ X" do cartão (total do mês) — o "R$ Y em N meses" ao lado é o total da estadia (QA do Prompt 40).
-    const total = brl(await cartao.getByTestId("cartao-preco-mes").innerText());
+    // Asserção alterada (E1358, 07/12): o cartão mostra só o total da estadia ("R$ Y" + "por N meses"); o pino
+    // mostra o total do MÊS. Mesma fonte: pino × N = Y (o cartão arredonda ao real).
+    const total = brl(await cartao.getByTestId("cartao-preco-total").innerText());
+    const meses = Number((await cartao.getByTestId("cartao-preco-rotulo").innerText()).match(/por (\d+) m[eê]s/)?.[1] ?? NaN);
+    expect(meses, `meses do cartão ${id}`).toBeGreaterThan(0);
     const pino = brl(await page.locator(`[data-testid="pin-mapa"][data-id="${id}"]`).first().innerText());
-    expect(pino, `pino do imóvel ${id}`).toBe(total);
+    expect(Math.abs(pino * meses - total), `pino do imóvel ${id} × ${meses}`).toBeLessThanOrEqual(1);
     conferidos++;
   }
   expect(conferidos).toBeGreaterThan(0);
@@ -67,33 +70,28 @@ for (const largura of [390, 1280]) {
     });
 
     test("com itens marcados, nenhuma caixinha de comparar fica sob a barra fixa", async ({ page }) => {
+      // Asserção alterada (E1358, 07/12): a caixinha e a barra "Comparar" saíram da /buscar (nada de comparar a cobrir ou
+      // a ser coberto na lista). A entrada do comparativo mora na página do anúncio: com itens marcados, ela fica
+      // descoberta — nem a barra fixa do celular, nem as abas, nem o Fale com a Viva por cima.
       await page.goto("/buscar", { waitUntil: "networkidle" });
-      const marcas = page.getByTestId("marcar-comparar");
-      test.skip((await marcas.count()) < 1, "sem cartões");
-      await marcas.first().check();
-      const barra = page.getByTestId("barra-comparar").locator("> div");
-      await expect(barra).toBeVisible();
-      // a página ainda cresce (fotos/cartões carregando) logo após rolar: rola e confere de novo até estabilizar (instável no lab)
-      await expect
-        .poll(
-          async () => {
-            await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-            await page.waitForTimeout(300);
-            return page.evaluate(() => {
-              const topo = document.querySelector('[data-testid="barra-comparar"] > div')?.getBoundingClientRect().top ?? window.innerHeight;
-              const cobertas: number[] = [];
-              document.querySelectorAll('[data-testid="marcar-comparar"]').forEach((el, i) => {
-                const r = el.getBoundingClientRect();
-                if (r.bottom < 0 || r.top > window.innerHeight || r.bottom <= topo) return; // fora da tela ou acima da barra
-                const alvo = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-                if (alvo && !el.contains(alvo) && !el.closest("label")?.contains(alvo)) cobertas.push(i);
-              });
-              return cobertas;
-            });
-          },
-          { timeout: 20_000, message: "caixinhas cobertas pela barra fixa" },
-        )
-        .toEqual([]);
+      await expect(page.getByTestId("card-resultado").first()).toBeVisible();
+      await expect(page.getByTestId("marcar-comparar")).toHaveCount(0);
+      await expect(page.getByTestId("barra-comparar")).toHaveCount(0);
+      const descoberto = (testid: string) =>
+        page.getByTestId(testid).evaluate((el) => {
+          el.scrollIntoView({ block: "center", behavior: "instant" });
+          const r = el.getBoundingClientRect();
+          const alvo = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return !!alvo && el.contains(alvo);
+        });
+      for (const id of ["ube-001", "ube-002"]) {
+        await page.goto(`/imoveis/${id}`, { waitUntil: "domcontentloaded" });
+        await page.getByTestId("comparar-anuncio-marcar").click();
+        await expect(page.getByTestId("comparar-anuncio-marcar")).toHaveAttribute("aria-pressed", "true");
+      }
+      await expect(page.getByTestId("comparar-anuncio-abrir")).toBeVisible();
+      expect(await descoberto("comparar-anuncio-marcar"), "marcar sob a barra fixa").toBe(true);
+      expect(await descoberto("comparar-anuncio-abrir"), "Comparar (2) sob a barra fixa").toBe(true);
     });
   });
 }

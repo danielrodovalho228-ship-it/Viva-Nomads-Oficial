@@ -50,7 +50,9 @@ test.describe("T853 — busca com anúncios de teste só para a conta de teste",
     await expect(cartao(page)).toBeVisible({ timeout: 20_000 });
     await page.goto("/buscar?local=Uberl%C3%A2ndia&negocia=1", { waitUntil: "domcontentloaded" });
     await expect(cartao(page)).toBeVisible({ timeout: 20_000 });
-    await expect(page.locator('[data-testid="cartao-imovel"]', { has: cartao(page) }).getByTestId("cartao-negocia")).toBeVisible();
+    // Asserção alterada (E1358, 07/12): o selo "Aceita negociação" saiu da foto do cartão (só nível e coração); o
+    // filtro ?negocia=1 continua a trazer o anúncio, e o selo fica na página do imóvel.
+    await expect(page.locator('[data-testid="cartao-imovel"]', { has: cartao(page) }).getByTestId("cartao-negocia")).toHaveCount(0);
     await page.context().close();
   });
 

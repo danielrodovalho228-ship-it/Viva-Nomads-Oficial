@@ -13,7 +13,10 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
 const LARGURAS = [390, 1280] as const;
 const altura = (l: number) => (l === 390 ? 844 : 900);
 const REMOVIDOS = ["cartao-total-rotulo", "cartao-mes-composicao", "cartao-total-composicao"];
-const LINHAS_DO_CARTAO = ["cartao-local-linha", "cartao-titulo", "cartao-total-mes", "cartao-total-linha", "cartao-sintese", "cartao-disponivel"];
+// Asserção alterada (E1358, 07/12): as linhas do cartão no padrão Furnished Finder — tipo · local, título, livre, total
+// (com quartos/banheiros à direita) e chips. Saíram: o "/mês", a linha repetida do total com o aviso e a síntese.
+const LINHAS_DO_CARTAO = ["cartao-tipo-local", "cartao-titulo", "cartao-disponivel", "cartao-preco", "cartao-chips"];
+const SAIRAM_E1358 = ["cartao-total-mes", "cartao-total-linha", "cartao-total-estadia", "cartao-aviso", "cartao-sintese", "cartao-limpezas-unicas", "cartao-local"];
 // Fora da contagem: o selo do exemplo (item 4 da ordem) e o estado de quem está logado (item 9).
 const FORA_DA_CONTAGEM = ["cartao-selo-exemplo", "marca-imovel"];
 
@@ -22,10 +25,9 @@ interface Medida {
   linhas: string[];
   linhasLocal: number;
   linhasTitulo: number;
-  clampLocal: string;
-  clampTitulo: string;
+  umaLinhaLocal: boolean;
+  umaLinhaTitulo: boolean;
   estouros: string[];
-  aviso: string;
   total: string;
 }
 
@@ -39,22 +41,24 @@ async function medirCartoes(page: Page): Promise<Medida[]> {
     const linhasDeTexto = (el: HTMLElement | null) => (el ? Math.round(el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight)) : 0);
     return [...document.querySelectorAll<HTMLElement>('[data-testid="cartao-imovel"]')].filter(visivel).map((cartao) => {
       const por = (id: string) => cartao.querySelector<HTMLElement>(`[data-testid="${id}"]`);
-      // O bloco de texto é o pai da fileira do local (abaixo da foto).
-      const bloco = por("cartao-local-linha")!.parentElement as HTMLElement;
+      // O bloco de texto abaixo da foto.
+      const bloco = por("cartao-texto")!;
+      // Uma linha com reticências (truncate): nowrap + ellipsis + overflow escondido.
+      const umaLinha = (el: HTMLElement | null) => !!el && getComputedStyle(el).whiteSpace === "nowrap" && getComputedStyle(el).textOverflow === "ellipsis";
       const itens = [...bloco.children].filter(visivel) as HTMLElement[];
       const estouros = [bloco, ...bloco.querySelectorAll<HTMLElement>("*")]
-        .filter((n) => visivel(n) && n.scrollWidth > n.clientWidth && getComputedStyle(n).display !== "inline")
+        // O que corta com reticências (de propósito) não é estouro.
+        .filter((n) => visivel(n) && n.scrollWidth > n.clientWidth && getComputedStyle(n).display !== "inline" && getComputedStyle(n).textOverflow !== "ellipsis")
         .map((n) => `${n.dataset.testid ?? n.tagName.toLowerCase()} (${n.scrollWidth} > ${n.clientWidth})`);
       return {
         href: cartao.querySelector("a")?.getAttribute("href") ?? "",
         linhas: itens.map((n) => n.dataset.testid ?? `sem-testid:${n.tagName.toLowerCase()}:${(n.textContent ?? "").trim().slice(0, 30)}`).filter((id) => !fora.includes(id)),
-        linhasLocal: linhasDeTexto(por("cartao-local")),
+        linhasLocal: linhasDeTexto(por("cartao-tipo-local")),
         linhasTitulo: linhasDeTexto(por("cartao-titulo")),
-        clampLocal: por("cartao-local") ? getComputedStyle(por("cartao-local")!).getPropertyValue("-webkit-line-clamp") : "",
-        clampTitulo: por("cartao-titulo") ? getComputedStyle(por("cartao-titulo")!).getPropertyValue("-webkit-line-clamp") : "",
+        umaLinhaLocal: umaLinha(por("cartao-tipo-local")),
+        umaLinhaTitulo: umaLinha(por("cartao-titulo")),
         estouros,
-        aviso: por("cartao-aviso")?.textContent?.trim() ?? "",
-        total: por("cartao-total-estadia")?.textContent?.trim() ?? "",
+        total: por("cartao-preco-total")?.textContent?.trim() ?? "",
       };
     });
   }, FORA_DA_CONTAGEM);
@@ -66,23 +70,22 @@ async function conferirSuperficie(page: Page, onde: string) {
   await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
   await page.evaluate(() => document.fonts.ready);
   // Nenhuma das três linhas que saíram existe (em cartão nenhum da tela).
-  for (const id of REMOVIDOS) await expect(page.getByTestId(id), `${onde}: ${id} saiu do cartão`).toHaveCount(0);
+  for (const id of [...REMOVIDOS, ...SAIRAM_E1358]) await expect(page.getByTestId(id), `${onde}: ${id} saiu do cartão`).toHaveCount(0);
   const medidas = await medirCartoes(page);
   expect(medidas.length, `${onde}: cartões visíveis`).toBeGreaterThan(0);
   for (const m of medidas) {
     const quem = `${onde} ${m.href}`;
-    expect(m.linhas.length, `${quem}: no máximo 6 linhas no bloco de texto (${m.linhas.join(", ")})`).toBeLessThanOrEqual(6);
-    for (const id of m.linhas) expect(LINHAS_DO_CARTAO, `${quem}: só as linhas do cartão enxuto`).toContain(id);
-    expect(m.clampLocal, `${quem}: local com line-clamp-1`).toBe("1");
-    expect(m.clampTitulo, `${quem}: título com line-clamp-1`).toBe("1");
+    // Asserção alterada (E1358, 07/12): no máximo 5 linhas, só as do cartão novo, e local e título cortam com reticências.
+    expect(m.linhas.length, `${quem}: no máximo 5 linhas no bloco de texto (${m.linhas.join(", ")})`).toBeLessThanOrEqual(5);
+    for (const id of m.linhas) expect(LINHAS_DO_CARTAO, `${quem}: só as linhas do cartão E1358`).toContain(id);
+    expect(m.umaLinhaLocal, `${quem}: tipo · local numa linha com reticências`).toBe(true);
+    expect(m.umaLinhaTitulo, `${quem}: título numa linha com reticências`).toBe(true);
     expect(m.linhasLocal, `${quem}: local em 1 linha`).toBe(1);
     expect(m.linhasTitulo, `${quem}: título em 1 linha`).toBe(1);
     expect(m.estouros, `${quem}: nada estoura a largura do cartão`).toEqual([]);
-    // A linha do total fecha com o aviso curto: exatamente um dos textos. E923: contas fixas sem estimativa (o caso dos imóveis
-    // de teste do laboratório) dizem "água, luz e gás não informados"; antes diziam "tudo incluído".
-    // Asserção alterada (I3, delta da Charlie, ORDEM-DUET-2001): o cartão diz "Total por N meses: R$ X [aprox.]" = total por mês × N.
-    expect(m.total, `${quem}: total do cartão`).toMatch(/^Total por \d+ (mês|meses)( \(estadia mínima\))?: R\$\s?[\d.]+(,\d{2})?( aprox\.)?$/);
-    expect(["tudo incluído", "água, luz e gás à parte", "água, luz e gás não informados"], `${quem}: aviso curto`).toContain(m.aviso);
+    // Asserção alterada (E1358, 07/12): um total só, a negrito, só o valor (o "por N meses" vem ao lado, miúdo); o aviso
+    // curto das contas fica na página do imóvel.
+    expect(m.total, `${quem}: total do cartão`).toMatch(/^R\$\s?[\d.]+(,\d{2})?$/);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${onde}: sem rolagem horizontal`).toBeLessThanOrEqual(1);
 }

@@ -130,7 +130,9 @@ test.describe("T296 — Adendo 59.1, Parte A: níveis na tela", () => {
         const card = page.getByTestId("cartao-imovel").filter({ has: page.getByTestId("cartao-titulo").filter({ hasText: titulo }) }).first();
         await expect(card.getByTestId("card-nivel")).toHaveText(rotulo, { timeout: 30_000 });
         // E744: desde o E416 o nível é selo da foto (E626, E899) e saiu da linha de fatos; ela não repete o nível.
-        await expect(card.getByTestId("cartao-sintese")).not.toContainText(rotulo);
+        // Asserção alterada (E1358, 07/12): a linha de fatos (cartao-sintese) saiu; o texto do cartão (tipo · local, título,
+        // total, quartos/banheiros, chips) não repete o nível — ele fica só na pílula da foto.
+        await expect(card.getByTestId("cartao-texto")).not.toContainText(rotulo);
       }
       await semRolagemLateral(page);
       await page.screenshot({ path: `tests/laboratorio/saida/t296-1-cartoes-${w}.png` });
