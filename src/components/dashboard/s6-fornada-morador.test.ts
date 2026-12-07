@@ -9,6 +9,9 @@
   - S6-3: o botão do calendário (36 × 36) ganha 4 px de área invisível de cada lado (44 × 44), sem mudar o desenho. No
     componente partilhado (o cadastro também usa).
   - S6-5: "Ver todos" dos recomendados do Início trocava a área só de toque pela de qualquer apontador (a 1280 tinha 20 px).
+  - S6-4 (coordenador, 07/12): os compactos de 40 px ficam com o mesmo aspeto; a área de toque efetiva vai a 44 px por
+    uma extensão invisível no próprio componente (::after de 44 px centrado, sem crescer na largura). Sem exceção. A
+    trava de tela é a t2345 (390 px, 14 telas, área real ≥ 44 e sem sobreposição entre vizinhos).
   Roda: node --test src/components/dashboard/s6-fornada-morador.test.ts
 */
 import { test } from "node:test";
@@ -54,4 +57,20 @@ test("S6-3: o botão do calendário tem área invisível de 44 × 44 (36 px + 4 
 test("S6-5: 'Ver todos' dos recomendados usa a área de qualquer apontador, não a só de toque", () => {
   const c = ler("app/(dashboard)/dashboard/visao-geral-client.tsx");
   assert.match(c, /<Link href="\/buscar" className="area-de-toque-44 text-sm font-medium text-forest hover:underline" data-testid="inicio-recomendados-todos">/);
+});
+
+test("S6-4: compactos (sm, chip e pílulas de idioma) com extensão de toque de 44 px, sem crescer na largura", () => {
+  const b = ler("components/ui/button.tsx");
+  const ext = b.match(/export const EXTENSAO_TOQUE_COMPACTO = "([^"]+)"/)?.[1] ?? "";
+  const cls = ext.split(/\s+/);
+  // 44 px de altura, centrado na caixa (não conta da borda para dentro), e os lados presos aos da caixa.
+  for (const c of ["relative", "after:absolute", "after:h-11", "after:top-1/2", "after:-translate-y-1/2", "after:inset-x-0", "after:content-['']"]) {
+    assert.ok(cls.includes(c), `extensão sem ${c}`);
+  }
+  assert.ok(!cls.some((c) => /^after:(-?inset(-x)?-[1-9]|-?left-|-?right-|w-|min-w-)/.test(c)), "a extensão não pode crescer na largura");
+  // O aspeto não muda: 40 px à vista.
+  assert.match(b, /sm: `h-10 px-4 text-sm \$\{EXTENSAO_TOQUE_COMPACTO\}`/);
+  assert.match(b, /chip:\s*`h-10 rounded-full [^`]*\$\{EXTENSAO_TOQUE_COMPACTO\}`/);
+  const perfil = ler("components/account/perfil-tela.tsx");
+  assert.equal((perfil.match(/inline-flex min-h-10 [^`"]*\$\{EXTENSAO_TOQUE_COMPACTO\}/g) ?? []).length, 2, "as duas pílulas de idioma");
 });

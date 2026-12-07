@@ -40,6 +40,15 @@ type Variant =
 type Size = "sm" | "md" | "lg";
 
 const PRIMARY = "bg-forest text-white hover:bg-forest-700";
+/**
+ * S6-4 (coordenador, 07/12): o compacto continua com 40 px à vista, mas a área de toque efetiva vai a 44 px por uma
+ * extensão invisível (::after de 44 px de altura, centrado: 2 px acima e 2 px abaixo da caixa, com ou sem borda — um
+ * "-inset-y" contava a partir de dentro da borda e dava 42 px no secundário), sem mudar o layout. Na largura não
+ * cresce: compactos lado a lado não se sobrepõem; empilhados, o espaço entre eles (gap ≥ 4 px) dá para os dois.
+ * Sem exceção registada.
+ * Exportada para os compactos feitos à mão (ex.: pílulas de idioma do perfil).
+ */
+export const EXTENSAO_TOQUE_COMPACTO = "relative after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-['']";
 const SECONDARY = "border border-ink bg-white text-ink hover:bg-surface-2";
 /** Sem caixa: a altura e o recuo do tamanho não valem (só a área de toque de 44 px). */
 const TEXTO = "h-auto min-h-11 bg-transparent px-0 sm:px-0 lg:h-auto underline underline-offset-4";
@@ -61,15 +70,15 @@ const variants: Record<Variant, string> = {
   // Sem transição de cor: ligado/desligado troca na hora (com a transição de 150 ms da base, o fundo
   // passava por cinzas claros e a leitura logo após o toque dava rgb(248, 248, 248) em vez da tinta).
   chip:
-    "h-10 rounded-full border border-line bg-white px-4 text-sm font-normal text-ink transition-none hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white",
+    `h-10 rounded-full border border-line bg-white px-4 text-sm font-normal text-ink transition-none hover:border-ink aria-pressed:border-ink aria-pressed:bg-ink aria-pressed:text-white ${EXTENSAO_TOQUE_COMPACTO}`,
   flutuante: "h-12 rounded-full bg-ink px-6 text-sm text-white shadow-flutuante hover:bg-night",
 };
 
 const PILL: ReadonlySet<Variant> = new Set(["busca", "chip", "flutuante"]);
 
 const sizes: Record<Size, string> = {
-  // Compacto (cabeçalho, linhas de lista): 40 px.
-  sm: "h-10 px-4 text-sm",
+  // Compacto (cabeçalho, linhas de lista): 40 px à vista, 44 px de toque (S6-4).
+  sm: `h-10 px-4 text-sm ${EXTENSAO_TOQUE_COMPACTO}`,
   // Padrão: 52 px no celular, 56 px no computador.
   md: "h-13 px-4 text-sm sm:px-6 sm:text-[15px] lg:h-14",
   lg: "h-13 px-6 text-[15px] sm:px-8 sm:text-base lg:h-14",

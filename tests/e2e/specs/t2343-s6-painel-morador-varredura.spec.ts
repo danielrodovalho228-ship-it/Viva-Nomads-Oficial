@@ -5,6 +5,7 @@ import { TAMANHOS, abrirComoConta, lerMassa, temContaVarredura } from "../fixtur
 import { caminhoEsperado } from "../fixtures/destino-da-conta";
 import { CLASSES, escutarImagens, varrerPagina, type Classe } from "../fixtures/varredura-pagina";
 import { areaDeToque } from "../fixtures/area-toque";
+import { telasS6 } from "../fixtures/s6-telas";
 
 /*
   T2343 — Superfície 6 (painel do morador): levantamento contra a main com a conta INQUILINA do laboratório
@@ -17,22 +18,7 @@ import { areaDeToque } from "../fixtures/area-toque";
   É levantamento: os achados saem no log (linhas S6|…) e em tests/laboratorio/saida/s6-morador/, sem travar o PR.
 */
 const MASSA = lerMassa();
-const TELAS: { linha: string; rota: string }[] = [
-  { linha: "morador-inicio", rota: "/dashboard" },
-  { linha: "morador-estadia", rota: `/dashboard/estadia/${MASSA?.contrato ?? "sem-massa"}` },
-  { linha: "morador-favoritos", rota: "/dashboard/favoritos" },
-  { linha: "morador-buscas", rota: "/dashboard/buscas" },
-  { linha: "morador-mensagens", rota: "/dashboard/mensagens" },
-  { linha: "morador-pedidos", rota: "/dashboard/pedidos" },
-  { linha: "morador-pedir", rota: "/pedidos/novo" },
-  { linha: "morador-servico", rota: "/dashboard/servicos" },
-  { linha: "morador-candidaturas", rota: "/dashboard/candidaturas" },
-  { linha: "morador-visitas", rota: "/dashboard/visitas" },
-  { linha: "morador-propostas", rota: "/dashboard/propostas" },
-  { linha: "morador-solicitacoes", rota: "/dashboard/solicitacoes" },
-  { linha: "morador-notificacoes", rota: "/dashboard/notificacoes" },
-  { linha: "morador-conta", rota: "/dashboard/conta" },
-];
+const TELAS = telasS6();
 const FORA_DO_VOCABULARIO = /\b(h[óo]spedes?|reservas?|temporada|check-?in|comiss[ãa]o|anfitri[ãa]o)\b/i;
 const SAIDA = "tests/laboratorio/saida/s6-morador";
 
