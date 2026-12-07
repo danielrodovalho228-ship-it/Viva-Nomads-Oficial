@@ -45,7 +45,7 @@ Auth* do Supabase quando for erro de e-mail/cadastro).
 ### D. Fechamento (garantia, caução, serviços)
 12. **Garantia** — etapa de garantia. **Esperado:** caução pré-selecionada; seção "Como funciona a sua proteção" e a regra de ouro visíveis.
 13. **Seleção única** — escolher Título depois de Caução. **Esperado:** só UMA fica marcada.
-14. **Caução flexível** — alternar "À vista" e "Parcelado". **Esperado:** mostra a parcela; texto deixa claro que o dinheiro vai para conta vinculada/emissor, nunca para a plataforma.
+14. **Caução** — só "À vista" (a opção parcelada saiu no E1322). **Esperado:** não há "Parcelado"; texto deixa claro que o dinheiro vai para a conta vinculada, nunca para a plataforma.
 15. **Serviços** — etapa de serviços. **Esperado:** Assistência 24h e Plano de manutenção "Disponível", opcionais.
 
 ### E. Reembolso (logado como proprietário)
