@@ -63,7 +63,8 @@ test("varredura: as telas de preço de imóvel usam rotuloPreco", () => {
     // E899: o cartão da busca desenha a partir de modeloDoCartao, que é quem chama o rotuloPreco (antes: o próprio componente).
     "lib/cartao-modelo.ts",
     "components/busca/card-pin-mapa.tsx",
-    "components/property/price-card.tsx",
+    // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): o "R$ X/mês" do cartão de preço saiu para o componente único CaixaDoTotal.
+    "components/property/caixa-do-total.tsx",
     "components/property-mini-card.tsx",
     "components/dashboard/property-row.tsx",
     "app/(dashboard)/dashboard/imoveis/imoveis-client.tsx",

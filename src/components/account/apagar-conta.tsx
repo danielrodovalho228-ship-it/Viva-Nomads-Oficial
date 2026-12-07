@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 import { apagarMinhaConta, enviarCodigoParaApagar, situacaoParaApagar, type SituacaoApagar } from "@/lib/data/apagar-conta-actions";
 import { LISTAS, MSG_PENDENCIAS, MSG_SEM_CONEXAO, PALAVRA_CONFIRMACAO, type ItemPendencia } from "@/lib/conta/apagar-conta";
+import { MotivoDaSaida } from "@/components/account/motivo-da-saida";
 import { normalizarCodigo, TEXTO_VALIDADE_CODIGO } from "@/lib/seguranca/codigo-acesso";
 import { sairDeFacto } from "@/lib/sessao/terminar-sessao";
 
@@ -21,6 +22,8 @@ export function ApagarConta() {
   const [enviando, setEnviando] = useState(false);
   const [palavra, setPalavra] = useState("");
   const [codigo, setCodigo] = useState("");
+  // E1352: o motivo opcional (nada selecionado).
+  const [motivo, setMotivo] = useState<string | null>(null);
   const [apagando, setApagando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [feito, setFeito] = useState(false);
@@ -47,7 +50,7 @@ export function ApagarConta() {
   async function confirmar() {
     setApagando(true);
     setErro(null);
-    const r = await apagarMinhaConta({ palavra, codigo }).catch(() => ({ ok: false as const, erro: MSG_SEM_CONEXAO }));
+    const r = await apagarMinhaConta({ palavra, codigo, motivo }).catch(() => ({ ok: false as const, erro: MSG_SEM_CONEXAO }));
     setApagando(false);
     if (r.ok) {
       // A conta acabou no servidor (o soft delete do Auth derrubou as sessões). ORDEM-DUET-1992 (decisão 2): aqui, no
@@ -121,6 +124,8 @@ export function ApagarConta() {
               ))}
             </ul>
           </section>
+
+          <MotivoDaSaida valor={motivo} aoMudar={setMotivo} />
 
           <section className="grid gap-4">
             <p className="text-base text-ink">

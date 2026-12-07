@@ -218,6 +218,7 @@ test("A — /excluir-conta (e o link antigo de confirmação) leva à página de
 test("B — sem conexão, a tela não afirma \"Nada foi apagado\": diz que não deu para confirmar (decisão 3 da ORDEM-DUET-1997)", () => {
   assert.equal(MSG_SEM_CONEXAO, "Sem conexão. Não deu para confirmar o estado da sua conta. Tente de novo quando a ligação voltar.");
   const tela = readFileSync("src/components/account/apagar-conta.tsx", "utf8");
-  assert.match(tela, /apagarMinhaConta\(\{ palavra, codigo \}\)\.catch\(\(\) => \(\{ ok: false as const, erro: MSG_SEM_CONEXAO \}\)\)/);
+  // Asserção alterada (E1352): a chamada leva também o motivo opcional; o .catch para MSG_SEM_CONEXAO não muda.
+  assert.match(tela, /apagarMinhaConta\(\{ palavra, codigo, motivo \}\)\.catch\(\(\) => \(\{ ok: false as const, erro: MSG_SEM_CONEXAO \}\)\)/);
   assert.doesNotMatch(tela, /Nada foi apagado/);
 });

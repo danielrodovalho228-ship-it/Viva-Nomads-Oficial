@@ -77,7 +77,11 @@ function textoCaucaoDaSolicitacao(monthlyPrice: number, dias: number | null | un
 }
 
 /** Texto da regra da Caução, sem número (o mesmo em todo lugar do anúncio). E1076: a regra vem da fonte única. */
-export const NOTA_CAUCAO = `${REGRA_CAUCAO} no contrato. Paga direto ao proprietário e devolvida no fim, após a conferência de saída. A Viva não recebe nem segura esse dinheiro.`;
+export const NOTA_CAUCAO_DEVOLUCAO = "Paga direto ao proprietário e devolvida no fim, após a conferência de saída. A Viva não recebe nem segura esse dinheiro.";
+export const NOTA_CAUCAO = `${REGRA_CAUCAO} no contrato. ${NOTA_CAUCAO_DEVOLUCAO}`;
+
+/** I3 (delta da Charlie): a linha separada da caução na página do anúncio. A caução NUNCA entra em total nenhum. */
+export const LINHA_CAUCAO = `Caução: ${REGRA_CAUCAO}, paga em partes, no início de cada bloco. A devolução acontece no fim, depois da conferência de saída.`;
 
 const positivo = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
 
@@ -211,6 +215,16 @@ export function resumoSolicitacao(e: {
    * Vence a estadia em meses: com ela o resumo diz "Total da estadia (43 dias)", com "1 mês + 13 dias".
    */
   estadiaDias?: { dias: number; total: number; conta: string; periodo: string; rotulo: string } | null;
+  /**
+   * 4420 delta 3 (Dúvida 10): as linhas do total pela função única da página (linhasDoTotalDaProposta). Com as datas,
+   * vencem o "Total da estadia (N dias)" antigo: o total da página → as limpezas (uma vez) → o total da estadia com as
+   * limpezas (a soma, igual ao valor gravado na proposta). A caução continua na linha própria, fora do total.
+   */
+  totalDaProposta?: {
+    pagina: { rotulo: string; valor: string; numero: number };
+    limpezas: { rotulo: string; valor: string; numero: number } | null;
+    total: { rotulo: string; valor: string; numero: number };
+  } | null;
   /** E584: parcelas do mês além do aluguel (condomínio, água/luz/gás), com o rótulo do painel — parcelasDoResumo. */
   parcelasMes?: { rotulo: string; valor: number }[];
   /** E584: pagamentos de uma vez (limpeza de preparação, de saída), com o rótulo do painel — parcelasDoResumo. */
@@ -264,7 +278,17 @@ export function resumoSolicitacao(e: {
       // E584: o que se paga uma vez só (antes só dentro da "Conta do total").
       ...(e.pagamentosUnicos ?? []).map((p) => ({ rotulo: p.rotulo, valor: formatBRL(p.valor), revisar: true as const })),
       // E53/E519: com o período completo, o total — a mesma conta do painel (estadiaDoImovel), com a conta aberta.
-      ...(dias && e.estadiaDias && e.estadiaDias.dias === dias
+      ...(dias && e.totalDaProposta && e.estadiaDias && e.estadiaDias.dias === dias
+        ? [
+            // revisar: as três linhas ficam à vista no passo de revisão (não só nos "Detalhes dos valores").
+            { rotulo: e.totalDaProposta.pagina.rotulo, valor: e.totalDaProposta.pagina.valor, revisar: true as const },
+            ...(e.totalDaProposta.limpezas ? [{ rotulo: e.totalDaProposta.limpezas.rotulo, valor: e.totalDaProposta.limpezas.valor, revisar: true as const }] : []),
+            { rotulo: e.totalDaProposta.total.rotulo, valor: e.totalDaProposta.total.valor, revisar: true as const },
+            ...(e.totalDaProposta.limpezas
+              ? [{ rotulo: "Conta do total", valor: `${formatBRLExato(e.totalDaProposta.pagina.numero)} + ${formatBRLExato(e.totalDaProposta.limpezas.numero)} = ${formatBRLExato(e.totalDaProposta.total.numero)}` }]
+              : []),
+          ]
+        : dias && e.estadiaDias && e.estadiaDias.dias === dias
         ? [
             { rotulo: e.estadiaDias.rotulo, valor: `${formatBRLExato(e.estadiaDias.total)} (${e.estadiaDias.periodo})` },
             { rotulo: "Conta do total", valor: `${e.estadiaDias.conta} = ${formatBRLExato(e.estadiaDias.total)}` },

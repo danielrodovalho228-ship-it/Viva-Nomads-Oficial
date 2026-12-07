@@ -1,13 +1,12 @@
 /*
-  ORDEM-DUET-2030 — a T249 flaky (b-cobertura, "Anúncio com 17 fotos @1280": "fim: 'Leaflet' coberto por div 'Não foi
-  possível carregar o mapa agora.'"). Causa: o laboratório é construído SEM a chave da CARTO (de propósito, t258); sem
-  mapa-base, o PropertyMap desenha o Leaflet e põe o aviso do E419 por cima (z-[500], não fixo). Os controles do próprio
-  Leaflet (o link "Leaflet" da atribuição e o zoom) ficam por baixo do aviso. A varredura só os vê quando o mapa cai na
-  janela no "fim" da página — depende da altura da página: flaky. Em produção há chave: o aviso só aparece quando o mapa
-  falha, e aí o Leaflet sai (MapaIndisponivel no lugar dele) — nada fica por baixo.
-  Disposição: QUARENTENA estreita com prazo. Na varredura, os controles DENTRO do quadro do mapa SEM mapa-base não contam
-  no critério b, até o produto deixar de desenhar os controles do Leaflet quando não há mapa-base (pedido ao Gerente).
-  Trava: a exceção é só essa (o quadro do mapa e data-mapa-base=sem-chave), com o prazo escrito; nada mais sai da conta.
+  ORDEM-DUET-2030 → ORDEM-DUET-2073 — a T249 (b-cobertura, "Anúncio com 17 fotos @1280": "fim: 'Leaflet' coberto por div
+  'Não foi possível carregar o mapa agora.'"). Causa: o laboratório é construído SEM a chave da CARTO (de propósito, t258);
+  sem mapa-base, o PropertyMap desenhava o Leaflet com o aviso do E419 por cima, e os controles do Leaflet ficavam cobertos.
+  A quarentena estreita (os controles dentro do quadro do mapa sem mapa-base não contavam no critério b) tinha prazo:
+  "até o produto não desenhar esses controles sem mapa-base". O E1354 (PR #4437, na main desde a0b99d69d) cumpriu-o, e o
+  ensaio da Pista 3 provou: a cabeça do 4437 passa a T249 sem a quarentena (36 passados, 3 repetições); a main sem o
+  E1354 falha 3/3.
+  Trava: a quarentena foi LEVANTADA e não volta — nenhum controle dentro do quadro do mapa sai da conta, com chave ou sem.
   Roda: node --test src/lib/ci/t249-mapa-sem-base.test.ts
 */
 import { test } from "node:test";
@@ -18,9 +17,12 @@ const F = readFileSync("tests/e2e/fixtures/varredura.ts", "utf8");
 const corpo = F.slice(F.indexOf("export async function controlesCobertos"));
 const laco = corpo.slice(corpo.indexOf("for (const el of Array.from(document.querySelectorAll<HTMLElement>(SEL)))"));
 
-test("a quarentena é só o quadro do mapa sem mapa-base, no laço dos controles, com o prazo escrito", () => {
-  assert.match(F, /QUARENTENA \(ORDEM-DUET-2030\)[^\n]*\n[^\n]*prazo: /, "a marca e o prazo, no comentário");
-  assert.match(laco, /\n        if \(el\.closest\("\[data-testid='mapa-quadro'\]"\)\?\.querySelector\("\[data-mapa-base='sem-chave'\]"\)\) continue;\n/);
-  assert.equal((F.match(/mapa-quadro/g) ?? []).length, 1, "uma exceção só");
-  assert.equal((F.match(/sem-chave/g) ?? []).length, 1, "só o caso sem mapa-base (com a chave, os controles contam)");
+test("a quarentena da T249 foi levantada: nenhum controle do quadro do mapa sai da conta da cobertura", () => {
+  assert.ok(F.includes("export async function controlesCobertos"), "a varredura ainda tem a conta dos controles cobertos");
+  assert.ok(laco.length > 0 && laco !== corpo, "o laço dos controles existe");
+  assert.doesNotMatch(F, /QUARENTENA \(ORDEM-DUET-2030\)/, "a marca da quarentena não volta");
+  assert.equal((F.match(/mapa-quadro/g) ?? []).length, 0, "o quadro do mapa não é exceção na varredura");
+  assert.equal((F.match(/sem-chave|data-mapa-base/g) ?? []).length, 0, "sem mapa-base, os controles contam como com a chave");
+  // Nenhum outro `continue` por elemento do mapa no laço (o Leaflet conta como qualquer controle).
+  assert.doesNotMatch(laco.slice(0, laco.indexOf("\n      }")), /leaflet|mapa/i);
 });
