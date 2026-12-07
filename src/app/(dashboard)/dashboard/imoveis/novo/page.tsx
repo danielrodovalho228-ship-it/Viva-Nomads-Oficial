@@ -555,13 +555,19 @@ export default function NewPropertyPage() {
       { publicado: !!editingId },
     ),
   );
+  /** E1357: o "Resolver" do vídeo pede o grupo do vídeo aberto no Passo 2. */
+  const [abrirVideoNoPasso2, setAbrirVideoNoPasso2] = useState(false);
   /** "Resolver" de um item do portão: vai à etapa; a qualificação abre ali mesmo. */
   function resolverItem(item: ItemProntidao) {
     // A ficha (decisão do #4425): as camas na 5.1, o resto na 5.2 (aberto, ao lado do padrão mínimo).
     irPara(item.etapa, item.etapa === ETAPA.comodidades ? (item.key === "ficha" ? parteDaFichaRecusada(fichaDentro) : parteDoItem(item.key)) : undefined);
     if (item.key === "conforto") setTimeout(() => document.querySelector('[data-testid="conforto-checklist"]')?.scrollIntoView({ block: "center" }), 50);
     // 65-B: "Para melhorar: Vídeo do imóvel" leva ao bloco de vídeo do passo Fotos.
-    if (item.key === "video") setTimeout(() => document.getElementById(ANCORA_VIDEO_ASSISTENTE)?.scrollIntoView({ block: "start" }), 400);
+    // E1357: e o grupo do vídeo abre (fechado, a rolagem chegava a um bloco escondido).
+    if (item.key === "video") {
+      setAbrirVideoNoPasso2(true);
+      setTimeout(() => document.getElementById(ANCORA_VIDEO_ASSISTENTE)?.scrollIntoView({ block: "start" }), 400);
+    }
     // E112 → E251 → E1328: documento, quem opera e declarações moram nesta mesma Revisão, sempre à vista (sem
     // acordeão) — "Resolver" e o motivo descem até o bloco.
     const secao = secaoDoItem(item.key);
@@ -2469,6 +2475,7 @@ export default function NewPropertyPage() {
                 <EtapaFotos
                   photos={photos} setPhotos={mudarFotos} cep={cep} videoUrl={videoUrl} setVideoUrl={setVideoUrl} videoArquivo={videoArquivo} setVideoArquivo={setVideoArquivo} videoConteudo={videoConteudo} setVideoConteudo={setVideoConteudo} passoFotos={passoFotos} iaEstado={iaEstado} iaFalha={iaFalha} onTentarDeNovo={tentarIaDeNovo} erroFotos={erros.fotos}
                   imovelId={editingId ?? draftServerId}
+                  abrirVideo={abrirVideoNoPasso2}
                   sugestoesAbertas={sugeridasFotos.length > 0 || comodidadesDetectadas.length > 0 || sugeridasPorMarcar.length > 0}
                   sugestoes={
                     // E142 / W-1: as sugestões das fotos — no Passo 2, num grupo que abre sozinho com sugestões. W-3 (decisão
