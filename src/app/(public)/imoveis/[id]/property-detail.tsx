@@ -100,7 +100,7 @@ import { destinoContatoViva, parcelasDoResumo, resumoSolicitacao } from "@/lib/r
 import { SELECAO_VAZIA, comEntrada, comEntradaDaBusca, entradaDaBusca, comPessoas, comSaida, linhaPeriodoNaMensagem, diasDaSelecao, mesesDoTotalDaPagina, type SelecaoEstadia } from "@/lib/imovel/selecao-estadia";
 import { registrarEvento } from "@/lib/eventos/registrar";
 import { NavSecoes } from "@/components/property/nav-secoes";
-import { dataDisponivelPublica, secoesDoImovel, sinaisDeConfianca, type SinalConfianca } from "@/lib/imovel-pagina";
+import { secoesDoImovel, sinaisDeConfianca, type SinalConfianca } from "@/lib/imovel-pagina";
 import { seloSeguroVisivel } from "@/lib/anuncio/nada-nasce-decidido";
 import { videoDoAnuncio } from "@/lib/video-anuncio";
 import { CLASSE_ICONE_LISTA, TRACO_ICONE_LISTA } from "@/lib/anuncio/comodidades-icones";
@@ -564,16 +564,21 @@ export function PropertyDetail({
       </Button>
         </>
       )}
-      <a
-        data-cta={marcaCta("secondary")}
-        href={contatoViva.href}
-        className={buttonClasses({ variant: "secondary", size: "md", className: "w-full" })}
-      >
-        <MessageCircle className="h-4 w-4" /> {contatoViva.rotulo}
-      </a>
-      <p className="text-center text-xs text-muted">
-        {FRASE_CONVERSA_CHAT}
-      </p>
+      {/* Superfície 4 / V-A (L-384): no exemplo não há botão de mensagem — o aviso do cartão do proprietário explica. */}
+      {!exemplo && (
+        <>
+          <a
+            data-cta={marcaCta("secondary")}
+            href={contatoViva.href}
+            className={buttonClasses({ variant: "secondary", size: "md", className: "w-full" })}
+          >
+            <MessageCircle className="h-4 w-4" /> {contatoViva.rotulo}
+          </a>
+          <p className="text-center text-xs text-muted">
+            {FRASE_CONVERSA_CHAT}
+          </p>
+        </>
+      )}
       <AvisoPetCandidatura petsAllowed={property.petsAllowed} regras={property.petsRegras} exemplo={exemplo} />
       <AvisoAntigolpe />
       {sent.duvida && <p className="text-center text-xs text-sage">Mensagem enviada. O proprietário responde aqui na plataforma.</p>}
@@ -871,7 +876,8 @@ export function PropertyDetail({
       <BarraFixaCelular
         key={property.id}
         haReal={haReal}
-        barra={barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, textoDoTotal: totalDaPagina(property, meses, estadiaSelecao?.dias ?? null).texto, exemplo, candidatouSe, availableFrom: dataDisponivelPublica(disponivelDesde, property.availableFrom) ?? undefined })}
+        // Superfície 4 (H16, decisão do Gerente de 07/12): a barra fica só com o preço e o botão — a data mora no cartão do preço.
+        barra={barraFixaImovel({ monthlyPrice: property.monthlyPrice, totalMensal: calcularTotalMensal(property).total, meses, textoDoTotal: totalDaPagina(property, meses, estadiaSelecao?.dias ?? null).texto, exemplo, candidatouSe })}
         pending={pending !== null}
         bloqueio={testeVisitante ? FAIXA_TESTE_VISITANTE : undefined}
         bloqueioMotivoId={ID_FAIXA_TESTE}
@@ -940,7 +946,9 @@ export function PropertyDetail({
 
             {/* Sinais de confiança (só dado real): disponibilidade, resposta, tempo de casa, código. */}
             <ul data-testid="sinais-confianca" className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              {/* Superfície 4 (H16): a data mora no cartão do preço — o topo já não a repete. */}
               {sinaisDeConfianca(property, hojeEmBrasilia())
+                .filter((s) => s.tipo !== "disponibilidade")
                 .filter((s) => !(temFaixa || exemplo) || (s.tipo !== "resposta" && s.tipo !== "desde"))
                 .map((s) => (
                 <li key={s.tipo} className={s.tipo === "codigo" ? "inline-flex items-center gap-2 text-xs text-muted" : "inline-flex items-center gap-2 text-ink"}>

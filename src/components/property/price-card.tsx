@@ -133,9 +133,11 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
       <div className="mt-3">{actions}</div>
 
       {dataPublica && (
-        <p className="mt-4 inline-flex items-center gap-2 text-sm text-sage">
+        // Superfície 4 (H16 + L-382, decisão do Gerente de 07/12): a data mora AQUI, uma vez na página, com o rótulo dos
+        // cartões da busca (E1306). A prévia do cadastro não tem data (previewProperty sem availableFrom): não muda.
+        <p className="mt-4 inline-flex items-center gap-2 text-sm text-sage" data-testid="preco-livre">
           <span className="h-2 w-2 rounded-full bg-sage" />
-          {availableFrom ? `Disponível a partir de ${availableFrom}` : "Disponível agora"}
+          {availableFrom ? `Livre a partir de ${availableFrom}` : "Livre agora"}
         </p>
       )}
       {notaData && (

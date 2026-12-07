@@ -57,7 +57,10 @@ test.describe("T88 — Página do imóvel completa", () => {
     await conferirSecoes(page);
 
     const sinais = page.getByTestId("sinais-confianca");
-    await expect(sinais).toContainText(/Disponível (agora|a partir de \d{2}\/\d{2})/);
+    // MUDANÇA DECLARADA (Superfície 4, H16 + L-382 — decisão do Gerente de 07/12): a data mora no cartão do preço, com o
+    // rótulo dos cartões da busca; o topo já não a repete.
+    await expect(sinais).not.toContainText(/Disponível|Livre/);
+    await expect(page.locator("#cartao-preco").getByTestId("preco-livre")).toHaveText(/Livre (agora|a partir de \d{2}\/\d{2})/);
     await expect(sinais).toContainText(/Código VN-[A-Z0-9]{1,6}/);
 
     // Clicar numa aba leva à seção; a aba fica marcada e presa sob o cabeçalho.
@@ -107,7 +110,11 @@ test.describe("T88 — Página do imóvel completa", () => {
       await conferirSecoes(page);
       const barra = page.getByTestId("barra-fixa-imovel");
       await expect(barra).toBeVisible();
-      await expect(barra.getByTestId("barra-status")).toHaveText(/Disponível (agora|a partir de \d{2}\/\d{2})/);
+      // MUDANÇA DECLARADA (Superfície 4, H16 — decisão do Gerente de 07/12): a barra fica só com o preço e o botão; a data
+      // mora no cartão do preço ("Livre …").
+      await expect(barra.getByTestId("barra-status")).toHaveCount(0);
+      await expect(barra).not.toContainText(/Disponível|Livre/);
+      await expect(page.locator("#cartao-preco").getByTestId("preco-livre")).toHaveText(/Livre (agora|a partir de \d{2}\/\d{2})/);
       await expect(barra).toContainText(/R\$\s?3\.100/);
 
       await page.getByTestId("nav-secoes").getByRole("link", { name: "Localização" }).click();

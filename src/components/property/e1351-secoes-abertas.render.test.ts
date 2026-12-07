@@ -37,9 +37,19 @@ test("A1: Bom saber — cada linha aberta, com todo o detalhe e as regras item a
     const html = renderToStaticMarkup(h(BomSaber, { property: p }));
     for (const l of linhasBomSaber(p)) {
       tem(html, l.titulo, `${p.id} ${l.chave}`);
-      if (l.itens && l.itens.length > 0) {
+      // H16 (Superfície 4): sem a capacidade, um anúncio que só tinha ela cai no "Sem regras informadas ainda."
+      if (l.itens && l.itens.length > 0 && l.itens.every((it) => it.chave === "pessoas")) {
+        tem(html, "Sem regras informadas ainda.", `${p.id} ${l.chave}`);
+        assert.doesNotMatch(html, /data-testid="regra-casa-pessoas"/, `${p.id}: sem a capacidade repetida`);
+      } else if (l.itens && l.itens.length > 0) {
         assert.match(html, /data-testid="regras-casa-lista"/, `${p.id}: lista das regras da casa`);
         for (const it of l.itens) {
+          // MUDANÇA DECLARADA (Superfície 4, H16 — decisão do Gerente de 07/12): a capacidade fica só na linha-síntese do
+          // topo; o Bom saber não a repete. As outras regras continuam item a item.
+          if (it.chave === "pessoas") {
+            assert.doesNotMatch(html, /data-testid="regra-casa-pessoas"/, `${p.id}: sem a capacidade repetida`);
+            continue;
+          }
           assert.match(html, new RegExp(`data-testid="regra-casa-${it.chave}"`), `${p.id}: regra ${it.chave}`);
           tem(html, it.texto, `${p.id} regra ${it.chave}`);
         }

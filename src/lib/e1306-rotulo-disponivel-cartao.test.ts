@@ -31,10 +31,12 @@ test("E1306: o cartão nunca usa o rótulo da página ('Disponível a partir de'
   }
 });
 
-test("E1306: a página do anúncio e o rótulo partilhado não mudam ('Disponível a partir de')", () => {
+test("E1306: o rótulo partilhado não muda ('Disponível a partir de'); a página do anúncio passa a 'Livre a partir de' (L-382)", () => {
   assert.equal(rotuloPreco({ mensal: 1, disponivelEm: "2027-01-15", hoje: HOJE }).disponivel, "Disponível a partir de 15/01/2027");
+  // MUDANÇA DECLARADA (Superfície 4, L-382 — decisão do Gerente de 07/12): a única linha da data na página do anúncio
+  // (o cartão do preço) usa o rótulo dos cartões da busca.
   const pagina = readFileSync(new URL("../components/property/price-card.tsx", import.meta.url), "utf8");
-  assert.match(pagina, /`Disponível a partir de \$\{availableFrom\}`/);
+  assert.match(pagina, /`Livre a partir de \$\{availableFrom\}`/);
 });
 
 test("E1306: o cartão do pino no mapa usa o mesmo rótulo do cartão da busca", () => {

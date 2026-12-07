@@ -249,7 +249,8 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
       const p = await ctx.newPage();
       await p.goto(`/imoveis/${ids.imovel[w]}`, { waitUntil: "domcontentloaded" });
       await expect(p.getByRole("heading", { level: 1, name: titulo(w) })).toBeVisible({ timeout: 30_000 });
-      const data = p.getByText(`Disponível a partir de ${isoParaBR(DE)}`);
+      // MUDANÇA DECLARADA (Superfície 4, H16 + L-382): a data do Passo 9 aparece uma vez, no cartão do preço, como nos cartões.
+      const data = p.getByText(`Livre a partir de ${isoParaBR(DE)}`);
       await expect(data.first()).toBeAttached({ timeout: 20_000 });
       await data.first().scrollIntoViewIfNeeded().catch(() => {});
       await p.screenshot({ path: `${SAIDA}/t699-3-anuncio-${w}.png` });

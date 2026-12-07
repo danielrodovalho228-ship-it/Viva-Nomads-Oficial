@@ -248,7 +248,9 @@ test("E4 o selo do seguro, a busca e os alertas: o selo pede a flag; a parcelada
 
 test("E5 a página pública só mostra a data calculada sobre uma data declarada", () => {
   assert.match(ler("src/components/property/price-card.tsx"), /dataDisponivelPublica\(disponivelDesde, property\.availableFrom\)/);
-  assert.match(ler("src/app/(public)/imoveis/[id]/property-detail.tsx"), /availableFrom: dataDisponivelPublica\(disponivelDesde, property\.availableFrom\)/);
+  // MUDANÇA DECLARADA (Superfície 4, H16 — decisão do Gerente de 07/12): a barra fixa perdeu a linha da data; a única
+  // data da página é a do cartão do preço (acima), e a página já não passa data nenhuma à barra.
+  assert.doesNotMatch(ler("src/app/(public)/imoveis/[id]/property-detail.tsx"), /availableFrom: dataDisponivelPublica\(/);
 });
 
 // ── Deltas da ORDEM-DUET-1866 ──

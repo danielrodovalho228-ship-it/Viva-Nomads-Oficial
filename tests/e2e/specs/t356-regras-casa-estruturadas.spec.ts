@@ -92,10 +92,12 @@ test.describe("T356 — CAMPOS-1: regras da casa estruturadas", () => {
       await expect(page.getByTestId("regras-casa-lista")).toBeVisible({ timeout: 30_000 });
       const janela = await abrirFolhaRegras(page);
       const lista = janela.getByTestId("regras-casa-lista");
-      // E259 (10): a folha também diz se aceita crianças — 7 linhas (o t356 contava 6 de antes dela).
-      await expect(lista.locator("li")).toHaveCount(7);
+      // E259 (10): a folha também diz se aceita crianças. MUDANÇA DECLARADA (Superfície 4, H16): a capacidade
+      // ("Até 3 pessoas") fica só na linha-síntese do topo — a folha passa de 7 para 6 linhas.
+      await expect(lista.locator("li")).toHaveCount(6);
       await expect(janela.getByTestId("regra-casa-criancas")).toHaveText(/^(Aceita crianças|Sem crianças)$/);
-      await expect(janela.getByTestId("regra-casa-pessoas")).toHaveText("Até 3 pessoas");
+      await expect(janela.getByTestId("regra-casa-pessoas")).toHaveCount(0);
+      await expect(page.getByText("Até 3 pessoas", { exact: false })).toHaveCount(1); // H16: uma só, no topo
       await expect(janela.getByTestId("regra-casa-pets")).toHaveText("Sem pets");
       await expect(janela.getByTestId("regra-casa-silencio")).toHaveText("Silêncio das 22h às 8h");
       await expect(janela.getByTestId("regra-casa-fumo")).toHaveText("Não fuma dentro de casa · só na área externa");
