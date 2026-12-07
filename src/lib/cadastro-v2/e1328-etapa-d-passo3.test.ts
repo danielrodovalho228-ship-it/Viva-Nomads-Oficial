@@ -33,7 +33,8 @@ test("o cabeçalho do desenho (pergunta e ajuda); o passo dentro de v2-conteudo;
   assert.match(PAGINA, /\) : step === ETAPA\.endereco \? \(\s*(\/\/[^\n]*\n\s*)*<CabecalhoPasso pergunta=\{PERGUNTA\[3\]\} ajuda=\{AJUDA\[3\]\} testidPergunta="passo-titulo" \/>/);
   assert.match(blocoPasso3(), /^\{step === ETAPA\.endereco && \(\s*<div data-testid="v2-conteudo">\s*<EtapaOndeFica/);
   assert.doesNotMatch(PAGINA, /step === ETAPA\.endereco && "rounded-xl border border-line bg-white/, "sem o cartão branco do E104");
-  assert.match(PAGINA, /\{step === ETAPA\.detalhes && <LegendaObrigatorio \/>\}/, "a legenda do asterisco só no Passo 4");
+  // MUDANÇA DECLARADA (E1328, etapa D, Passo 4): o desenho aprovado do Passo 4 também não tem a legenda do asterisco.
+  assert.doesNotMatch(PAGINA, /<LegendaObrigatorio/, "sem a legenda do asterisco (Passos 3 e 4)");
 });
 
 test("o número que falta diz a frase aprovada; os outros campos seguem recusando o vazio", () => {

@@ -81,20 +81,21 @@ test.describe("T2118 — E608: os obrigatórios dos Passos 2 a 5 têm o asterisc
       await expect(p.getByTestId("etapa-onde-fica").getByTestId("marca-obrigatorio"), "Passo 3: sem asterisco").toHaveCount(0);
       await expect(p.getByTestId("etapa-onde-fica").locator("label")).toHaveText(["Buscar pelo CEP ou pela rua", "CEP", "Rua", "Número", "Complemento", "Bairro", "Cidade"]);
 
-      // Passo 4 — Detalhes.
+      // Passo 4 — Detalhes. MUDANÇA DECLARADA (E1328, etapa D — Passo 4 do protótipo aprovado): como nos Passos 2, 3 e 5,
+      // sem legenda nem asterisco — os rótulos são os do desenho; o que falta diz-se junto do campo ao "Continuar" e na
+      // caixa "Para publicar, falta:". A conferência do porquê do asterisco para o leitor de tela passa ao Passo 5 (5.2).
       await abrir(p, "detalhes");
-      await expect(p.getByTestId("legenda-obrigatorio")).toHaveText(LEGENDA);
-      // O leitor de tela ouve o porquê do asterisco.
-      await expect(p.getByTestId("marca-obrigatorio").first()).toContainText("(obrigatório para publicar)");
-      const detalhes = await rotulosMarcados(p);
-      for (const r of ["Banheiros", "Área", "Pessoas"]) expect(detalhes, `Passo 4: ${r} marcado`).toContain(r);
-      for (const r of ["Quartos", "Vagas"]) expect(detalhes, `Passo 4: ${r} não é obrigatório`).not.toContain(r);
+      await expect(p.getByTestId("legenda-obrigatorio"), "Passo 4 sem legenda (protótipo aprovado)").toHaveCount(0);
+      await expect(p.getByTestId("v2-detalhes").getByTestId("marca-obrigatorio"), "Passo 4: sem asterisco").toHaveCount(0);
+      await expect(p.getByTestId("v2-detalhes").locator("p[id$='-rotulo'], label")).toHaveText(["Quartos", "Banheiros", "Área (m²)", "Pessoas", "Vagas"]);
 
       // Passo 5 — Comodidades.
       await abrir(p, "comodidades");
       // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): os obrigatórios do Passo 5 (internet, privacidade) e a legenda moram na 5.2.
       await naParteComodidades(p, 2);
       await expect(p.getByTestId("legenda-obrigatorio")).toHaveText(LEGENDA);
+      // O leitor de tela ouve o porquê do asterisco.
+      await expect(p.getByTestId("marca-obrigatorio").first()).toContainText("(obrigatório para publicar)");
       expect((await rotulosMarcados(p)).length, "Passo 5: há obrigatórios marcados").toBeGreaterThan(0);
       await expect(p.getByText("Velocidade da internet informada (opcional)"), "a internet não se diz opcional no anúncio novo").toHaveCount(0);
       await p.context().close();

@@ -206,11 +206,14 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await page.getByTestId("cadastro-area").fill("");
       await continuar.click();
       // E135: a mensagem aparece no campo e na caixa "Para continuar, falta:".
-      await expect(page.getByTestId("passo-erros")).toContainText("Informe a área do imóvel (m²).");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 4; mordida da pilha, #4436): a frase é a do passo aprovado
+      // (ERRO_DA_ETAPA[4]), "A área precisa ser maior que 0 m²." — antes "Informe a área do imóvel (m²).".
+      await expect(page.getByTestId("passo-erros")).toContainText("A área precisa ser maior que 0 m².");
       await page.getByTestId("cadastro-banheiros").fill("1");
       await page.getByTestId("cadastro-capacidade").fill("4");
       await page.getByTestId("cadastro-area").fill("52");
-      await camposDentroDoCartao(page, "etapa-espaco");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 4): o bloco do passo é a grelha do desenho aprovado (v2-detalhes).
+      await camposDentroDoCartao(page, "v2-detalhes");
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t186-4-detalhes-${largura}.png`, fullPage: true });
       await continuar.click();

@@ -1,12 +1,10 @@
 "use client";
 
 import { Children, cloneElement, isValidElement } from "react";
-import { AlertTriangle, Minus, Plus, Sparkles } from "lucide-react";
+import { AlertTriangle, Minus, Plus } from "lucide-react";
 import { isoParaBr } from "@/lib/data-digitada";
 import { CampoDataTexto } from "@/components/ui/campo-data";
 import { useToque } from "@/components/ui/use-toque";
-import { MARCA_SUGERIDO } from "@/lib/anuncio/sugestoes-cadastro";
-import { cn } from "@/lib/utils";
 import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
 import { MarcaObrigatorio } from "@/components/anuncio/marca-obrigatorio";
 
@@ -20,18 +18,9 @@ export function Erro({ msg }: { msg?: string }) {
   );
 }
 
-/** Marca dos campos preenchidos pela IA ou por estimativa: "Sugerido · confira" (prompt 10). */
-export function MarcaSugerido({ ativo, className }: { ativo: boolean; className?: string }) {
-  if (!ativo) return null;
-  return (
-    <span
-      className={cn("ml-2 inline-flex items-center gap-1 rounded-full bg-champagne/30 px-2 py-1 text-[11px] font-semibold text-forest", className)}
-      data-testid="marca-sugerido"
-    >
-      <Sparkles className="h-3 w-3" aria-hidden /> {MARCA_SUGERIDO}
-    </span>
-  );
-}
+// E1328 (etapa D, Passo 4): a marca mora em @/components/anuncio/marca-sugerido (a vista do Passo 4 usa-a sem este módulo).
+export { MarcaSugerido } from "@/components/anuncio/marca-sugerido";
+import { MarcaSugerido } from "@/components/anuncio/marca-sugerido";
 
 /**
  * E134 (mockup cadastro-imovel-04): uma linha do cartão de números — rótulo e dica à esquerda, contador "− N +" à

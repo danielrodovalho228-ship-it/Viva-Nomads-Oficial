@@ -23,9 +23,9 @@ test("E608: a marca é visível e acessível; a legenda diz o que ela quer dizer
   // partilhada com o protótipo (ObrigatoriosVista).
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo): no Passo 2 o mínimo diz-se no contador ("N de 8 mínimas")
   // e em "Para publicar, falta:", como no desenho aprovado; a legenda fica nos Passos 3 e 4.
-  // MUDANÇA DECLARADA (E1328, etapa D — Passo 3 do protótipo): o desenho do endereço também não tem legenda nem asterisco;
-  // a legenda fica no Passo 4.
-  assert.match(pagina, /\{step === ETAPA\.detalhes && <LegendaObrigatorio \/>\}/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 3 do protótipo): o desenho do endereço também não tem legenda nem asterisco.
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 4 do protótipo): o dos detalhes também não; a página já não tem a legenda.
+  assert.doesNotMatch(pagina, /<LegendaObrigatorio/);
   assert.match(pagina, /parteComodidades === 2 && \([\s\S]{0,3000}<ObrigatoriosVista/);
   // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): a ficha entra entre a privacidade e a legenda (os três obrigatórios da 5.2, abertos).
   assert.match(ler("src/components/cadastro-v2/etapa-comodidades.tsx"), /<PrivacidadeCampos valor=\{p\.privacidade\} onChange=\{p\.aoPrivacidade\} obrigatorio \/>\s*<\/div>\s*<div [^>]*data-testid="v2-ficha">\s*<FichaDentroCampos[^>]*\/>\s*<\/div>\s*<LegendaObrigatorio \/>/);
@@ -44,10 +44,13 @@ test("E608: Passo 3 — MUDANÇA DECLARADA (E1328, etapa D): sem asterisco; o Co
   for (const r of [/e\.rua = "Informe a rua\."/, /e\.numero = ERRO_DA_ETAPA\[3\]\.mensagem/, /e\.bairro = "Informe o bairro\."/, /e\.cidade = "Informe a cidade\."/]) assert.match(pagina, r);
 });
 
-test("E608: Passo 4 — banheiros, área e pessoas (não quartos nem vagas)", () => {
-  const e = ler(D + "etapa-encontramos.tsx");
-  for (const r of [/obrigatorio label="Banheiros"/, /obrigatorio label="Área"/, /obrigatorio label="Pessoas"/]) assert.match(e, r);
-  assert.doesNotMatch(e, /obrigatorio label="Quartos"|obrigatorio label="Vagas"/);
+test("E608: Passo 4 — MUDANÇA DECLARADA (E1328, etapa D): sem asterisco; o Continuar segue recusando banheiros, área e pessoas vazios (não quartos nem vagas)", () => {
+  const e = ler(D + "etapa-detalhes.tsx") + ler("src/components/cadastro-v2/etapa-detalhes.tsx");
+  assert.doesNotMatch(e, /obrigatorio|MarcaObrigatorio/);
+  const pagina = ler(D + "page.tsx");
+  const v = pagina.slice(pagina.indexOf("if (s === ETAPA.detalhes) {"), pagina.indexOf("if (s === ETAPA.descricao"));
+  for (const r of [/e\.banheiros = /, /e\.area = ERRO_DA_ETAPA\[4\]\.mensagem/, /e\.capacidade = /]) assert.match(v, r);
+  assert.doesNotMatch(v, /bedrooms|parkingSpots/);
 });
 
 test("E608: Passo 5 — internet, câmeras e padrão mínimo; a internet deixa de dizer '(opcional)' no anúncio novo", () => {

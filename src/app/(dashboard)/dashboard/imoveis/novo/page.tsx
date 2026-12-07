@@ -136,7 +136,7 @@ import { adicionarCama, camasDaFicha, erroDaParte, mudarCama, mudarTipoCama, par
 import { AJUDA, COMODIDADES, ERRO_DA_ETAPA, PERGUNTA, TIPO } from "@/lib/prototipos/cadastro/textos";
 import { pediuAjudaNaUrl } from "@/lib/anuncio/pedir-ajuda";
 import { NOMES_ETAPAS, ROTULOS_RODAPE } from "@/lib/cadastro-v2/moldura";
-import { LegendaObrigatorio } from "@/components/anuncio/marca-obrigatorio";
+import { EtapaDetalhes } from "./etapa-detalhes";
 import { indicePassos } from "@/lib/anuncio/indice-passos";
 import { comodidadesComMobiliado } from "@/lib/anuncio/mobiliado-fonte-unica";
 import { PreviaAnuncio } from "./previa-anuncio";
@@ -241,12 +241,8 @@ export default function NewPropertyPage() {
     setEtapaMax((m) => etapaMaisAvancada(m, step, i));
     if (i === ETAPA.comodidades) setParteComodidades(parteAoEntrar(parte));
     setStep(i);
-    // E259 (6): "Pessoas" vazio mostrava o "2" cinza do contador e a dica do Continuar dizia que faltava. Ao chegar no
-    // Passo 4, o vazio vira a sugestão (2 por quarto, mínimo 2), marcada "sugerido" — o número na tela é o que vale.
-    if (i === ETAPA.detalhes && !maxGuests.trim()) {
-      setMaxGuests(String(capacidadeSugerida(Number(bedrooms) || 0)));
-      setSugeridos((s) => (s.includes("capacidade") ? s : [...s, "capacidade"]));
-    }
+    // E1328 (etapa D, Passo 4), W-3: o "Pessoas" vazio já não vira a sugestão ao chegar ao passo (E259 6). O desenho
+    // aprovado mostra o vazio como 0, em tinta, e o campo continua não preenchido até o dono escolher.
     if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "smooth" });
   }
   // IA das fotos (prompt 10): roda sozinha ao terminar o envio; uma vez por rascunho.
@@ -621,7 +617,8 @@ export default function NewPropertyPage() {
     if (s === ETAPA.fotos && fotosBloqueiamAvanco(passoFotos)) e.fotos = motivoAvancoFotos(passoFotos) ?? "Confira as fotos para continuar.";
     if (s === ETAPA.detalhes) {
       if ((Number(bathrooms) || 0) < 1) e.banheiros = "Informe ao menos 1 banheiro.";
-      if ((Number(areaM2) || 0) <= 0) e.area = "Informe a área do imóvel (m²).";
+      // E1328 (etapa D, Passo 4): a frase aprovada.
+      if ((Number(areaM2) || 0) <= 0) e.area = ERRO_DA_ETAPA[4].mensagem;
       if ((Number(maxGuests) || 0) < 1) e.capacidade = "Informe quantas pessoas podem morar no imóvel.";
     }
     if (s === ETAPA.descricao && title.trim().length < 3) e.titulo = "Dê um título ao anúncio (mín. 3 caracteres).";
@@ -2286,6 +2283,9 @@ export default function NewPropertyPage() {
           ) : step === ETAPA.endereco ? (
             // E1328 (etapa D, Passo 3): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda (o endereço exato).
             <CabecalhoPasso pergunta={PERGUNTA[3]} ajuda={AJUDA[3]} testidPergunta="passo-titulo" />
+          ) : step === ETAPA.detalhes ? (
+            // E1328 (etapa D, Passo 4): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
+            <CabecalhoPasso pergunta={PERGUNTA[4]} ajuda={AJUDA[4]} testidPergunta="passo-titulo" />
           ) : step === ETAPA.fotos ? (
             // E1328 (etapa D, Passo 2): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
             <CabecalhoPasso pergunta={PERGUNTA[2]} ajuda={AJUDA[2]} testidPergunta="passo-titulo" />
@@ -2301,8 +2301,7 @@ export default function NewPropertyPage() {
           )}
           {/* E608: os passos com campo obrigatório (2 a 4) dizem o que o asterisco quer dizer, onde se preenche. O Passo 5
               (etapa D) segue o protótipo aprovado: sem asterisco, a frase "Estes itens são exigidos para publicar." diz. */}
-          {/* E1328 (etapa D, Passo 3): o desenho do endereço não tem asterisco nem legenda; fica a do Passo 4. */}
-          {step === ETAPA.detalhes && <LegendaObrigatorio />}
+          {/* E1328 (etapa D, Passos 3 e 4): os desenhos aprovados não têm asterisco nem legenda. */}
           {/* E135: "Continuar" recusado SEMPRE diz no próprio passo o que falta (nunca um clique mudo). */}
           {/* E260 (a): a janela curta não entra aqui — o aviso dela, junto das datas, já diz tudo (uma vez só). */}
           {errosDoResumo(erros).length > 0 && (
@@ -2480,8 +2479,24 @@ export default function NewPropertyPage() {
             )}
 
             {step === ETAPA.detalhes && (
-              <div className="space-y-6">
-                <EtapaEncontramos parte="espaco" {...camposImovel} />
+              // E1328 (etapa D, Passo 4): o bloco do protótipo aprovado (DetalhesVista), e a t2301 compara-o com as capturas.
+              <div className="space-y-6" data-testid="v2-conteudo">
+                <EtapaDetalhes
+                  bedrooms={bedrooms}
+                  setBedrooms={setBedrooms}
+                  bathrooms={bathrooms}
+                  setBathrooms={setBathrooms}
+                  areaM2={areaM2}
+                  setAreaM2={setAreaM2}
+                  maxGuests={maxGuests}
+                  setMaxGuests={setMaxGuests}
+                  parkingSpots={parkingSpots}
+                  setParkingSpots={setParkingSpots}
+                  sugerido={sugerido}
+                  tirarSugestao={tirarSugestao}
+                  daMatricula={daMatricula}
+                  erros={{ banheiros: erros.banheiros, area: erros.area, pessoas: erros.capacidade }}
+                />
                 {/* TIPO-CHACARA-B: acesso, tipo de internet e o ponto no mapa (obrigatórios para publicar este tipo). */}
                 {ehChacara(propertyType) && (
                   <CamposChacara valor={chacara} onChange={setChacara} centro={UBERLANDIA_CENTER} pontoGravado={chacaraPontoGravado} />
