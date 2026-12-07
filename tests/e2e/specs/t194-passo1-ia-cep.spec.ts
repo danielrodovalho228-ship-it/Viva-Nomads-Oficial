@@ -77,7 +77,9 @@ test.describe("T194 — passo 1: IA primeiro, CEP que sempre responde, fotos à 
       }
       await expect(page.getByText("Quem opera este imóvel?")).toHaveCount(0);
       await expect(page.getByText("Deixe a IA preencher o anúncio para você")).toHaveCount(0);
-      expect(await page.getByTestId("novo-coluna-form").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 3 do protótipo aprovado): sem o cartão branco do E104, o passo fica direto
+      // sobre o fundo da moldura.
+      expect(await page.getByTestId("novo-coluna-form").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
       expect(await page.getByTestId("moldura-assistente").evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgb(255, 255, 255)");
       await page.screenshot({ path: `${SAIDA}/t194-passo1-${largura}.png`, fullPage: true });
 

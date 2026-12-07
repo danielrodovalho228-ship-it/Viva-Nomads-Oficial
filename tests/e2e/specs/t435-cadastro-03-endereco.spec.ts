@@ -5,12 +5,16 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
 import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /**
- * T435 — Cadastro 03: Endereço (mockup cadastro-imovel-03). 390 e 1280, com prints.
- *   1. "Passo 3 de 10", um H1 ("Onde fica o imóvel?"). Com o endereço preenchido: "Endereço completo" numa linha
- *      ("Rua Santos Dumont, 100 – Centro, Uberlândia – MG"), o "Mapa do bairro" com o nome do bairro, o aviso de
- *      privacidade logo embaixo do mapa, "Confira se o endereço está certo antes de continuar." e as etiquetas do
- *      bairro e da cidade. Sem "hóspede"/"reserva"; sem rolagem lateral; nada fixo por cima do "Continuar".
- *   2. Sem o número, o resumo e o mapa somem e fica só o aviso de privacidade.
+ * T435 — Cadastro 03: Endereço. 390 e 1280, com prints.
+ * MUDANÇA DECLARADA (E1328, etapa D — Passo 3 do protótipo aprovado): o mockup cadastro-imovel-03 deu lugar ao desenho
+ * aprovado (docs/capturas/e1328-cadastro-v2/passo-03-*; a t2300 compara os pixels). Saíram o "Endereço completo" numa
+ * linha, o "Mapa do bairro" com o nome do bairro, a caixa do aviso de privacidade (a linha de ajuda da etapa diz o mesmo:
+ * o endereço exato só aparece depois do aceite), o "Confira…" e as etiquetas; o cartão branco (E104) também.
+ *   1. "3 de 10", um H1 ("Onde fica o imóvel?") e a linha de ajuda. Com o endereço preenchido: a busca mostra "rua,
+ *      número", a cidade mostra a UF ("Uberlândia (MG)") e o mapa com o pino arrastável fica na caixa do desenho, com a
+ *      linha "Arraste o pino até a entrada do prédio.". Sem "hóspede"/"reserva"; sem rolagem lateral; nada fixo por cima
+ *      do "Continuar".
+ *   2. Sem a rua, o mapa sai e a caixa fica, com a linha do pino.
  */
 const SAIDA = "tests/laboratorio/saida";
 const FOTOS_LOCAIS = ["sala", "quarto", "cozinha", "banheiro", "fachada", "sala", "quarto", "cozinha"];
@@ -96,23 +100,20 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
       await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^3 de 10 · /);
       await expect(p.locator("h1")).toHaveCount(1);
       await expect(p.locator("h1")).toHaveText("Onde fica o imóvel?");
-      await expect(p.getByTestId("endereco-resumo")).toHaveText("Rua Santos Dumont, 100 – Centro, Uberlândia – MG");
-      const mapa = p.getByTestId("mapa-bairro");
+      await expect(p.getByTestId("passo-titulo").locator("xpath=following-sibling::p[1]")).toHaveText("O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial.");
+      await expect(p.getByTestId("cadastro-busca-endereco")).toHaveValue("Rua Santos Dumont, 100");
+      // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
+      await expect(p.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia (MG)");
+      const mapa = p.getByTestId("v2-mapa");
       await expect(mapa).toBeVisible();
-      await expect(p.getByTestId("mapa-bairro-nome")).toHaveText("Centro");
-      const yResumo = (await p.getByTestId("endereco-resumo").boundingBox())!.y;
+      await expect(mapa).toContainText("Arraste o pino até a entrada do prédio.");
+      // O mapa do real (Leaflet, com o pino arrastável) dentro da caixa do desenho, depois da cidade.
+      await expect(mapa.getByTestId("endereco-mapa")).toBeVisible({ timeout: 20_000 });
+      await expect(mapa.locator(".leaflet-marker-draggable")).toHaveCount(1, { timeout: 20_000 });
       const m = (await mapa.boundingBox())!;
-      const yAviso = (await p.getByTestId("endereco-privacidade").boundingBox())!.y;
-      const yConfira = (await p.getByTestId("endereco-confira").boundingBox())!.y;
-      const yEtiquetas = (await p.getByTestId("endereco-etiquetas").boundingBox())!.y;
-      expect(m.y).toBeGreaterThan(yResumo);
-      expect(yAviso, "o aviso logo embaixo do mapa").toBeGreaterThan(m.y + m.height - 1);
-      expect(yConfira).toBeGreaterThan(yAviso);
-      expect(yEtiquetas).toBeGreaterThan(yConfira);
+      expect(m.y, "o mapa depois dos campos").toBeGreaterThan((await p.getByTestId("cadastro-cidade").boundingBox())!.y);
       expect(m.height, "o mapa tem altura").toBeGreaterThan(120);
-      await expect(p.getByTestId("endereco-confira")).toHaveText("Confira se o endereço está certo antes de continuar.");
-      await expect(p.getByTestId("endereco-etiquetas").locator("span")).toHaveText(["Centro", "Uberlândia · MG"]);
-      await expect(p.getByTestId("endereco-privacidade")).toContainText("após o aceite");
+      for (const saiu of ["endereco-resumo", "mapa-bairro", "endereco-privacidade", "endereco-confira", "endereco-etiquetas"]) await expect(p.getByTestId(saiu), saiu).toHaveCount(0);
       await expect(p.locator("main")).not.toContainText(/h[oó]spede|reserva|temporada/i);
       expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       const continuar = p.getByTestId("cadastro-continuar");
@@ -123,7 +124,7 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
         return !!topo && (topo === el || el.contains(topo));
       });
       expect(livre, "nada fixo por cima do Continuar").toBe(true);
-      await p.getByTestId("endereco-resumo").scrollIntoViewIfNeeded();
+      await mapa.scrollIntoViewIfNeeded();
       await p.waitForTimeout(800);
       await p.screenshot({ path: `${SAIDA}/t435-endereco-${w}.png`, fullPage: w === 390 });
       await p.context().close();
@@ -131,7 +132,7 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
   }
 
   for (const w of [390, 1280]) {
-    test(`E104 a ${w} px: Passo 3 só endereço, em cartão branco sobre o fundo areia; bairro fora do zoom; complemento neutro`, async ({ browser }) => {
+    test(`E104 a ${w} px: Passo 3 só endereço, direto sobre o fundo (sem o cartão branco); nenhum exemplo nos campos`, async ({ browser }) => {
       const p = await abrir(w, browser);
       // Só endereço: nada de IA, quem opera, identidade, documento do imóvel nem importar.
       // E1328 (etapa D — Passo 10, decisão do coordenador de 06/12): a Revisão do desenho aprovado (etapa-revisar, com
@@ -144,39 +145,20 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
       for (const texto of ["Deixe a IA preencher o anúncio para você", "Quem opera este imóvel?", "Quem opera o imóvel?", "Confirme sua identidade", "Já tem anúncio em outro site?"]) {
         await expect(p.getByText(texto), texto).toHaveCount(0);
       }
-      // Cartão branco sobre o fundo clean (#f7f7f7, E166; antes, areia) da moldura.
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 3): sem o cartão branco do E104 — o passo direto sobre o fundo clean
+      // (#f7f7f7, E166) da moldura, como no desenho aprovado; sem o nome do bairro por cima do mapa (o zoom fica livre).
       const coluna = p.getByTestId("novo-coluna-form");
-      expect(await coluna.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
-      expect(await coluna.evaluate((el) => parseFloat(getComputedStyle(el).borderTopLeftRadius))).toBeGreaterThan(0);
+      expect(await coluna.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
       expect(await p.getByTestId("moldura-assistente").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(247, 247, 247)");
-      // A etiqueta do bairro não cobre o zoom do mapa (o "+" fica à vista).
-      // E744 (asserção alterada, tabela da Fable #3832): sem a chave do mapa (laboratório), o quadro mostra o aviso
-      // "mapa-indisponivel" no lugar do mapa — confere o aviso, como t134 e t787; com mapa, segue a conferência do "+".
-      await p.getByTestId("mapa-bairro").scrollIntoViewIfNeeded();
-      await p.waitForTimeout(500);
-      const semMapa = p.getByTestId("mapa-bairro").getByTestId("mapa-indisponivel");
-      if (await semMapa.count()) {
-        await expect(semMapa).toBeVisible();
-        await expect(p.getByTestId("mapa-bairro-nome")).toBeVisible();
-      } else {
-        const zoom = p.getByTestId("mapa-bairro").locator(".leaflet-control-zoom");
-        await expect(zoom).toBeVisible({ timeout: 20_000 });
-        const z = (await zoom.boundingBox())!;
-        const nome = (await p.getByTestId("mapa-bairro-nome").boundingBox())!;
-        const cruza = nome.x < z.x + z.width && nome.x + nome.width > z.x && nome.y < z.y + z.height && nome.y + nome.height > z.y;
-        expect(cruza, "a etiqueta do bairro por cima do zoom").toBe(false);
-        const mais = p.getByTestId("mapa-bairro").locator(".leaflet-control-zoom-in");
-        const b = (await mais.boundingBox())!;
-        expect(await mais.evaluate((el, pt) => document.elementFromPoint(pt.x, pt.y) === el || el.contains(document.elementFromPoint(pt.x, pt.y)), { x: b.x + b.width / 2, y: b.y + b.height / 2 })).toBe(true);
-      }
-      // Complemento sem supor apartamento.
-      await expect(p.getByTestId("cadastro-complemento")).toHaveAttribute("placeholder", "Bloco, apartamento, casa ou referência");
+      await expect(p.getByTestId("mapa-bairro-nome")).toHaveCount(0);
+      // Nenhum exemplo dentro dos campos (o desenho não tem nenhum; o Complemento, então, não supõe o tipo do imóvel).
+      await expect(p.getByTestId("etapa-onde-fica").locator("input[placeholder]")).toHaveCount(0);
       await p.evaluate(() => window.scrollTo(0, 0));
       await p.waitForTimeout(800);
       await p.screenshot({ path: `${SAIDA}/t435-e104-passo3-${w}.png`, fullPage: true });
-      await p.getByTestId("mapa-bairro").scrollIntoViewIfNeeded();
+      await p.getByTestId("v2-mapa").scrollIntoViewIfNeeded();
       await p.waitForTimeout(500);
-      await p.getByTestId("mapa-bairro").screenshot({ path: `${SAIDA}/t435-e104-mapa-zoom-${w}.png` });
+      await p.getByTestId("v2-mapa").screenshot({ path: `${SAIDA}/t435-e104-mapa-${w}.png` });
       // O que saiu do Passo 3 continua no cadastro: na Revisão.
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): sem o cartão "Antes de publicar"
       // em acordeão — "Quem opera o imóvel?" e o documento do imóvel ficam sempre à vista na Revisão; verificar a
@@ -200,13 +182,12 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
     });
   }
 
-  test("2. a 390 px, sem o número: o resumo e o mapa somem, fica o aviso", async ({ browser }) => {
+  test("2. a 390 px, sem a rua: o mapa sai, a caixa fica com a linha do pino", async ({ browser }) => {
     const p = await abrir(390, browser);
-    await expect(p.getByTestId("endereco-resumo")).toBeVisible();
-    await p.getByTestId("cadastro-numero").fill("");
-    await expect(p.getByTestId("endereco-resumo")).toHaveCount(0);
-    await expect(p.getByTestId("mapa-bairro")).toHaveCount(0);
-    await expect(p.getByTestId("endereco-privacidade")).toBeVisible();
+    await expect(p.getByTestId("endereco-mapa")).toBeVisible({ timeout: 20_000 });
+    await p.getByTestId("cadastro-rua").fill("");
+    await expect(p.getByTestId("endereco-mapa")).toHaveCount(0);
+    await expect(p.getByTestId("v2-mapa")).toHaveText("Arraste o pino até a entrada do prédio.");
     await p.context().close();
   });
 });

@@ -209,7 +209,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     await p.goto(`/dashboard/imoveis/novo?draft=${imovelId}&etapa=endereco`, { waitUntil: "domcontentloaded" });
     await noPasso(p, "endereco", 30_000);
     await p.getByTestId("cadastro-cep").fill("38400100");
-    await expect(p.getByTestId("cadastro-cidade"), "o CEP completa a cidade").toHaveValue("Uberlândia", { timeout: 10_000 });
+    // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
+    await expect(p.getByTestId("cadastro-cidade"), "o CEP completa a cidade (mostrada com a UF)").toHaveValue("Uberlândia (MG)", { timeout: 10_000 });
     await p.getByTestId("cadastro-numero").fill("157");
     await continuar.click();
 
@@ -368,7 +369,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
       .toBe("active");
     expect(voltou, "depois de publicar, a tela volta para Meus imóveis").toBe(true);
     const { data: pub } = await adm().from("properties").select("status, title, city, monthly_price").eq("id", imovelId).single();
-    expect(pub, "publicado pela tela, em Uberlândia, com o título e o valor da jornada").toMatchObject({ status: "active", title: titulo, city: "Uberlândia" });
+    // A mesma decisão: a UF só se MOSTRA no campo; gravada fica a cidade, "Uberlândia", sem "(MG)".
+    expect(pub, "publicado pela tela, em Uberlândia (gravada sem a UF), com o título e o valor da jornada").toMatchObject({ status: "active", title: titulo, city: "Uberlândia" });
     expect(Number(pub!.monthly_price)).toBe(2157);
     jornada.publicado = imovelId;
     await p2.context().close();

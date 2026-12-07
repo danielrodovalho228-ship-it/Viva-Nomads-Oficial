@@ -116,6 +116,8 @@ test.describe("T32 — Autorização obrigatória e pré-conferência", () => {
     await page.getByTestId("cadastro-rua").fill("Rua da Procuração");
     await page.getByTestId("cadastro-numero").fill("7");
     await page.getByTestId("cadastro-bairro").fill("Centro");
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 3, regra W-3): o anúncio novo já não nasce em "Uberlândia".
+    await page.getByTestId("cadastro-cidade").fill("Uberlândia");
     await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
     await irParaAntesDePublicar(page);
 

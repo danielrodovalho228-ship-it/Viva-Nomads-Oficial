@@ -120,12 +120,14 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
 
       // O Chrome preenche o endereço SALVO (outra cidade) antes do CEP: o CEP substitui tudo.
       await autofill(page, { "cadastro-rua": "Avenida das Torres", "cadastro-bairro": "Centro", "cadastro-cidade": "Sarandi" });
-      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Sarandi");
+      // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
+      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Sarandi"); // o autofill não traz UF: sem UF, a cidade mostra-se sozinha
       await cep.pressSequentially("38408000");
       await expect(page.getByTestId("cep-resultado")).toContainText("Endereço encontrado");
       await expect(page.getByTestId("cadastro-rua")).toHaveValue("Avenida João Naves de Ávila");
       await expect(page.getByTestId("cadastro-bairro")).toHaveValue("Santa Mônica");
-      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia");
+      // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
+      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia (MG)");
       await page.screenshot({ path: `${SAIDA}/t204-cep-autofill-${largura}.png`, fullPage: false });
 
       // O que a pessoa DIGITOU fica (mesmo trocando o CEP).
