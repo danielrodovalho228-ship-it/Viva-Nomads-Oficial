@@ -34,6 +34,11 @@ export function PreviaAnuncio(p: {
    * (pendenciasParaPublicar) e com o mesmo texto (textoFaltamItens). null = anúncio publicado (a edição não o diz).
    */
   pronto?: { total: number; pct: number } | null;
+  /**
+   * E1328 (Passo 10, cura do Gerente): "R$ X/mês total" (textosTotalMensal, o mesmo do cartão da busca) quando o preço está
+   * definido, como na captura aprovada passo-10-pendencias-1440; null = sem preço, sem linha.
+   */
+  total?: string | null;
 }) {
   const titulo = tituloDaPrevia(p.titulo);
   const linha = linhaPrevia(p.quartos, p.areaM2);
@@ -70,6 +75,11 @@ export function PreviaAnuncio(p: {
       {linha && (
         <p className="mt-1 text-sm text-muted" data-testid="previa-linha">
           {linha}
+        </p>
+      )}
+      {p.total && (
+        <p className="mt-2 text-base font-semibold text-ink" data-testid="previa-total">
+          {p.total}
         </p>
       )}
       {chips.length > 0 && (
