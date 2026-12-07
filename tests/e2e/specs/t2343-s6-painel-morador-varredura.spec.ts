@@ -80,9 +80,7 @@ test.describe("T2343 — S6: painel do morador com a conta INQUILINA, 390 e 1280
           const respostas = escutarImagens(page);
           const r = await page.goto(t.rota, { waitUntil: "domcontentloaded", timeout: 40_000 });
           expect(r?.status() ?? 0, `${t.linha} @${tam.nome}: HTTP`).toBeLessThan(400);
-          await expect
-            .poll(() => new URL(page.url()).pathname, { message: `${t.linha} @${tam.nome}: caiu fora da tela`, timeout: 15_000 })
-            .toBe(caminhoEsperado(t.rota, tam.width));
+          await expect.poll(() => new URL(page.url()).pathname, { message: `${t.linha} @${tam.nome}: caiu fora da tela`, timeout: 15_000 }).toBe(caminhoEsperado(t.rota, tam.width));
           await page.locator("main").first().waitFor({ timeout: 20_000 }).catch(() => {});
           const achados = await varrerPagina(page, respostas);
           for (const classe of Object.keys(CLASSES) as Classe[]) {
