@@ -9,7 +9,8 @@ import { codigoDoImovel, secoesDoImovel, sinaisDeConfianca, statusDisponibilidad
 test("abas na ordem de leitura; avaliações com contagem; sem dono, sem aba de dono", () => {
   assert.deepEqual(
     secoesDoImovel({ avaliacoes: 3, temDono: true }).map((s) => s.rotulo),
-    ["Visão geral", "Comodidades", "Disponibilidade", "Localização", "Avaliações (3)", "Proprietário"]
+    // Asserção alterada (E1355, ORDEM-DUET-2167): a Localização sobe para logo a seguir à Visão geral.
+    ["Visão geral", "Localização", "Disponibilidade", "Comodidades", "Avaliações (3)", "Proprietário"]
   );
   const sem = secoesDoImovel({ avaliacoes: 0, temDono: false });
   assert.ok(sem.some((s) => s.rotulo === "Avaliações"));
