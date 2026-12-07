@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpDown, Award, CalendarDays, Home, Map as IconeMapa, MapPin, SlidersHorizontal, Wallet } from "lucide-react";
+import { ArrowUpDown, Award, CalendarDays, Home, Map as IconeMapa, MapPin, PawPrint, SlidersHorizontal, Wallet } from "lucide-react";
 import { Chip } from "@/components/ui/chip";
 import { CampoData } from "@/components/ui/campo-data";
 import { OPCOES_ESTADIA, OPCOES_PRECO, OPCOES_TIPO, type FiltrosPainel } from "@/lib/busca/painel-filtros";
@@ -116,6 +116,15 @@ export function BarraPilulas(p: {
         {pilula("preco")}
         {/* E452: filtro que não filtra não se mostra — a pílula só existe quando há nível para escolher (ou um já escolhido). */}
         {nivel.visivel && pilula("nivel")}
+        {/* E1358: Pets com interruptor rápido (o mesmo ?pet=1 da folha; NF, internet e ruído seguem em "Mais filtros"). */}
+        <Chip
+          ativo={!!f.petsOnly}
+          onClick={() => p.aplicar({ ...f, petsOnly: !f.petsOnly })}
+          data-testid="pilula-pets"
+          className="alvo-toque shrink-0 gap-2 whitespace-nowrap"
+        >
+          <PawPrint className="h-4 w-4" aria-hidden /> Aceita pets
+        </Chip>
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0" data-testid="pilulas-acoes">
         <Chip ativo={p.nMaisFiltros > 0} onClick={p.onMaisFiltros} aria-haspopup="dialog" data-testid="pilula-mais" className="alvo-toque shrink-0 gap-2 whitespace-nowrap">

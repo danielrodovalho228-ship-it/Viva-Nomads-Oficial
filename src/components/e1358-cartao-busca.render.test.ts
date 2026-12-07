@@ -1,0 +1,212 @@
+/*
+  E1358 (decisão fechada do Daniel, via coordenador, 07/12) — o cartão da /buscar no padrão Furnished Finder, nas cores
+  da Viva. Trava nascida vermelha. Prova o PropertyCard REAL renderizado (só as bordas são dublês: e1358-harness) e a
+  regra pura dos chips (src/lib/cartao-chips.ts):
+   • ordem: fotos → marca "Anúncio de exemplo" (só nos de exemplo, 1.ª linha de texto) → tipo · local → título (1 linha)
+     → "Livre a partir de" (E1306) → total a negrito com quartos/banheiros à direita → chips;
+   • fotos: mosaico 1 grande + 2 com 3 fotos ou mais; menos de 3, foto única/carrossel; sobre a foto SÓ o nível e o coração;
+   • chips: no máximo 4, nesta ordem — Emite NF → Internet (número SÓ medido no imóvel) → Silencioso (SÓ com o dado, a
+     regra do filtro) → Aceita pets → vaga ou lavanderia; nunca um que o imóvel não tem; aceso com o filtro ativo;
+   • preço: o da função existente do PR #4420 (totalDoCartao), sem cálculo novo; caução nunca entra;
+   • fora do cartão: o total repetido, o "+ limpezas" e a caixa Comparar; o cartão não estica à altura da fila;
+   • /comparar alcançável a partir da página do anúncio; Pets com interruptor rápido na fila de pílulas; NF, internet e
+     ruído seguem em "Mais filtros" com os mesmos parâmetros de URL.
+  Roda: node --test src/components/e1358-cartao-busca.render.test.ts
+*/
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { register } from "node:module";
+import { test } from "node:test";
+import { createElement as h } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { SAMPLE_PROPERTIES } from "../lib/properties.ts";
+import { totalDoCartao } from "../lib/cartao-modelo.ts";
+import { formatBRL } from "../lib/utils.ts";
+import { SELO_EXEMPLO } from "../config/exemplo-proprietarios.ts";
+import type { Property } from "../lib/types.ts";
+import { fonteSemComentarios } from "../lib/fonte-sem-comentarios.ts";
+
+register("./e1358-harness/loader.mjs", import.meta.url);
+
+const { PropertyCard } = await import("./property-card.tsx");
+const { chipsDoCartao, MAX_CHIPS_CARTAO } = await import("../lib/cartao-chips.ts");
+
+const ler = (p: string) => fonteSemComentarios(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
+const AGORA = new Date("2026-12-07T12:00:00Z");
+const BASE = SAMPLE_PROPERTIES.find((p) => p.id === "ube-001")!;
+const REAL_ID = "0b0b0b0b-1111-4222-8333-444444444444";
+const MEDICAO = { downloadMbps: 312, uploadMbps: 90, latenciaMs: 9, medidoEm: "2026-12-01T10:00:00Z", validoAte: "2027-06-01T10:00:00Z" };
+
+/** Um imóvel com TUDO o que dá chip (NF, internet medida, silencioso, pets, vaga e máquina de lavar). */
+function completo(extra: Partial<Property> = {}): Property {
+  return {
+    ...BASE,
+    id: REAL_ID,
+    emiteNotaDono: true,
+    internetMedida: MEDICAO,
+    internetMbps: 300,
+    ruidoClasse: "baixo",
+    petsAllowed: true,
+    parkingSpots: 1,
+    amenities: [...BASE.amenities, "Máquina de lavar"],
+    ...extra,
+  } as Property;
+}
+const ids = (p: Property, ativos = {}) => chipsDoCartao(p, ativos, AGORA).map((c) => c.id);
+const textos = (p: Property, ativos = {}) => chipsDoCartao(p, ativos, AGORA).map((c) => c.texto);
+const cartao = (p: Property, props: Record<string, unknown> = {}) => renderToStaticMarkup(h(PropertyCard, { property: p, ...props }));
+const pos = (html: string, testid: string) => html.indexOf(`data-testid="${testid}"`);
+
+test("chips: no máximo 4, na ordem NF → Internet → Silencioso → Pets → vaga/lavanderia", () => {
+  assert.equal(MAX_CHIPS_CARTAO, 4);
+  assert.deepEqual(ids(completo()), ["nota", "internet", "silencioso", "pets"]);
+  // Sem NF, a vaga entra no 4.º lugar.
+  assert.deepEqual(ids(completo({ emiteNotaDono: false })), ["internet", "silencioso", "pets", "garagem"]);
+  // Sem vaga, a lavanderia ocupa o lugar dela.
+  assert.deepEqual(ids(completo({ emiteNotaDono: false, parkingSpots: 0 })), ["internet", "silencioso", "pets", "lavar"]);
+});
+
+test("chips: nunca um chip que o imóvel não tem; sempre com texto", () => {
+  const nada = { ...BASE, id: REAL_ID, emiteNotaDono: false, internetMedida: undefined, internetMbps: undefined, ruidoClasse: null, petsAllowed: false, parkingSpots: 0, amenities: [] } as unknown as Property;
+  assert.deepEqual(ids(nada), []);
+  for (const c of chipsDoCartao(completo(), {}, AGORA)) assert.ok(c.texto.trim().length > 2, `chip ${c.id} sem texto`);
+});
+
+test("chips: o número da internet SÓ quando a velocidade foi medida no imóvel", () => {
+  assert.match(textos(completo())[1], /312 Mbps/);
+  const declarada = completo({ internetMedida: undefined, internetMbps: 300 });
+  const t = textos(declarada)[ids(declarada).indexOf("internet")];
+  assert.ok(t, "com velocidade declarada, o chip fica (sem número)");
+  assert.doesNotMatch(t, /\d/, "velocidade só declarada não mostra número");
+  // Medição vencida conta como não medida.
+  const vencida = completo({ internetMedida: { ...MEDICAO, validoAte: "2026-11-01T00:00:00Z" } });
+  assert.doesNotMatch(textos(vencida)[ids(vencida).indexOf("internet")], /\d/);
+});
+
+test("chips: Silencioso SÓ quando o dado o prova (a mesma regra do filtro ?silencioso=1)", () => {
+  assert.ok(ids(completo()).includes("silencioso"));
+  assert.ok(!ids(completo({ ruidoClasse: "medio", isolamentoAcustico: false })).includes("silencioso"));
+  assert.ok(ids(completo({ ruidoClasse: "alto", isolamentoAcustico: true })).includes("silencioso"));
+  assert.ok(!ids(completo({ ruidoClasse: null })).includes("silencioso"), "sem declaração, sem chip");
+});
+
+test("chips: com o filtro especial ativo, o chip correspondente acende", () => {
+  const c = chipsDoCartao(completo(), { nota: true, silencioso: true }, AGORA);
+  assert.deepEqual(c.filter((x) => x.ativo).map((x) => x.id), ["nota", "silencioso"]);
+  const html = cartao(completo(), { filtrosAtivos: { pets: true } });
+  assert.match(html, /data-chip="pets"[^>]*data-ativo="true"/);
+  assert.match(html, /data-chip="nota"[^>]*data-ativo="false"/);
+});
+
+test("ordem do cartão de exemplo: fotos → marca de exemplo (1.ª linha) → tipo·local → título → livre → preço → chips", () => {
+  const ex = { ...completo(), id: "ube-001" } as Property;
+  const html = cartao(ex);
+  const ordem = ["cartao-foto", "cartao-selo-exemplo", "cartao-tipo-local", "cartao-titulo", "cartao-disponivel", "cartao-preco", "cartao-chips"];
+  const p = ordem.map((t) => pos(html, t));
+  for (let i = 0; i < ordem.length; i++) assert.ok(p[i] >= 0, `falta ${ordem[i]}`);
+  for (let i = 1; i < ordem.length; i++) assert.ok(p[i] > p[i - 1], `${ordem[i]} antes de ${ordem[i - 1]}`);
+  // A marca é a PRIMEIRA linha de texto do cartão.
+  const texto = html.slice(pos(html, "cartao-texto"));
+  assert.ok(texto.indexOf(SELO_EXEMPLO) >= 0 && texto.indexOf(SELO_EXEMPLO) < texto.indexOf('data-testid="cartao-tipo-local"'));
+  // Título numa linha, com reticências.
+  assert.match(html, /class="[^"]*\btruncate\b[^"]*" data-testid="cartao-titulo"/);
+});
+
+test("marca de exemplo presente nos de exemplo, ausente nos reais", () => {
+  assert.ok(cartao({ ...completo(), id: "ube-001" } as Property).includes(SELO_EXEMPLO));
+  const real = cartao(completo());
+  assert.equal(pos(real, "cartao-selo-exemplo"), -1);
+  assert.ok(!real.includes(SELO_EXEMPLO));
+});
+
+test("tipo · local numa linha (o tipo pelo rótulo da casa)", () => {
+  const html = cartao(completo());
+  assert.match(html, /data-testid="cartao-tipo-local"[^>]*>Apartamento · Santa Mônica, Uberlândia/);
+});
+
+test("preço: o total da função existente (totalDoCartao), a negrito, com quartos e banheiros à direita; caução fora", () => {
+  for (const meses of [undefined, 3, 6]) {
+    const p = completo();
+    const html = cartao(p, { periodMonths: meses });
+    const esperado = formatBRL(totalDoCartao(p, meses).valor);
+    const valor = html.match(/data-testid="cartao-preco-total"[^>]*>([^<]+)</)?.[1] ?? "";
+    assert.ok(valor.startsWith(esperado), `meses=${meses}: ${valor} ≠ ${esperado}`);
+    assert.match(html, /<strong[^>]*data-testid="cartao-preco-total"/);
+    assert.match(html, /data-testid="cartao-quartos-banheiros"[^>]*>2 quartos · 2 banheiros</);
+  }
+  // Uma caução enorme não mexe no preço do cartão.
+  const comCaucao = completo({ securityDeposit: 99999, depositMonths: 9 } as Partial<Property>);
+  const v1 = cartao(completo()).match(/data-testid="cartao-preco-total"[^>]*>([^<]+)</)?.[1];
+  const v2 = cartao(comCaucao).match(/data-testid="cartao-preco-total"[^>]*>([^<]+)</)?.[1];
+  assert.equal(v2, v1);
+  const fonte = ler("components/property-card.tsx");
+  assert.doesNotMatch(fonte, /cau[cç][aã]o|deposit|garantia/i, "o cartão não lê caução");
+  assert.doesNotMatch(fonte, /calcularTudoIncluido|precoDoImovel|\*\s*meses/, "sem cálculo de preço novo no cartão");
+});
+
+test("fora do cartão: total repetido, '+ limpezas' e a caixa Comparar", () => {
+  const html = cartao(completo(), { periodMonths: 3 });
+  for (const t of ["cartao-total-linha", "cartao-total-estadia", "cartao-limpezas-unicas", "cartao-aviso", "marcar-comparar"]) assert.equal(pos(html, t), -1, t);
+  assert.doesNotMatch(html, /limpez/i);
+  assert.equal(html.split(formatBRL(totalDoCartao(completo(), 3).valor)).length - 1, 1, "o total aparece uma vez só");
+  assert.doesNotMatch(ler("app/(public)/buscar/search-client.tsx"), /marcar-comparar/);
+});
+
+test("fotos: mosaico 1 grande + 2 com 3 fotos ou mais; com menos, foto única/carrossel; sobre a foto só nível e coração", () => {
+  const p = completo({ nivel: "conforto" } as Partial<Property>);
+  const html = cartao(p);
+  assert.ok(pos(html, "cartao-mosaico") >= 0);
+  const mosaico = html.slice(pos(html, "cartao-mosaico"), pos(html, "cartao-texto"));
+  assert.equal((mosaico.match(/<img /g) ?? []).length, 3, "3 fotos no mosaico");
+  assert.ok(pos(html, "card-nivel") >= 0, "o nível sobre a foto");
+  for (const t of ["selos-simbolos", "selo-pets", "selo-preco-justo", "cartao-negocia"]) assert.equal(pos(html, t), -1, `${t} sobre a foto`);
+  assert.ok(pos(html, "favorito") >= 0, "o coração");
+  const dois = cartao(completo({ photos: p.photos.slice(0, 2) }));
+  assert.equal(pos(dois, "cartao-mosaico"), -1);
+  assert.ok(pos(dois, "cartao-foto") >= 0);
+});
+
+test("fotos: só o primeiro cartão carrega com prioridade; tamanhos por largura", () => {
+  const primeiro = cartao(completo(), { prioridade: true });
+  const outro = cartao(completo());
+  assert.ok(primeiro.includes('data-priority="1"'));
+  assert.ok(!outro.includes('data-priority="1"'));
+  assert.match(outro, /<img [^>]*sizes="[^"]*\d+px\)[^"]*"/, "sizes por largura");
+  const busca = ler("app/(public)/buscar/search-client.tsx");
+  assert.match(busca, /prioridade=\{i === 0\}/, "na busca, só o primeiro cartão");
+});
+
+test("os cartões da mesma fila ficam com a própria altura (sem esticar)", () => {
+  const busca = ler("app/(public)/buscar/search-client.tsx");
+  const grades = busca.match(/data-testid="grade-(resultados|nao-medidos)"/g) ?? [];
+  assert.equal(grades.length, 2);
+  assert.doesNotMatch(busca, /auto-rows-fr/);
+  for (const m of busca.matchAll(/className="([^"]*)" data-testid="grade-(?:resultados|nao-medidos)"/g)) assert.match(m[1], /\bitems-start\b/);
+  // O invólucro e o link do cartão não esticam (as fotos do mosaico usam h-full DENTRO da caixa 4:3, e isso não conta).
+  const html = cartao(completo());
+  const involucro = html.match(/<div class="([^"]*)" data-testid="cartao-imovel"/)?.[1] ?? "";
+  const link = html.match(/data-testid="cartao-imovel"><a [^>]*class="([^"]*)"/)?.[1] ?? "";
+  assert.ok(involucro && link, "invólucro e link do cartão");
+  for (const c of [involucro, link]) assert.doesNotMatch(c, /\bh-full\b|\bflex-1\b/, "o cartão não estica");
+  assert.doesNotMatch(busca.slice(busca.indexOf('data-testid="grade-resultados"')), /"flex h-full flex-col/);
+});
+
+test("/comparar continua alcançável a partir da página do anúncio", () => {
+  const det = ler("app/(public)/imoveis/[id]/property-detail.tsx");
+  assert.match(det, /<CompararNoAnuncio\b[^>]*propertyId=\{property\.id\}/);
+  const comp = ler("components/property/comparar-no-anuncio.tsx");
+  assert.match(comp, /hrefComparar\(/);
+  assert.match(comp, /alternarSelecao\(/);
+});
+
+test("filtros: Pets com interruptor rápido na fila; NF, internet e ruído em 'Mais filtros' com os mesmos parâmetros", () => {
+  const barra = ler("components/busca/barra-pilulas.tsx");
+  assert.match(barra, /data-testid="pilula-pets"/);
+  assert.match(barra, /petsOnly: !f\.petsOnly/);
+  const folha = ler("components/busca/painel-filtros-celular.tsx");
+  for (const t of ["faceta-nota", "faceta-silencioso", "faceta-internet-"]) assert.ok(folha.includes(t), t);
+  const busca = ler("app/(public)/buscar/search-client.tsx");
+  for (const re of [/put\("pet", petsOnly, "1"\)/, /put\("silencioso", silenciosoOnly, "1"\)/, /filtroInternetNaUrl\(params, \{ internetMin, soInternetMedida \}\)/, /put\("nota", invoiceOnly, "1"\)/]) assert.match(busca, re);
+  // O cartão recebe os filtros especiais ativos (para acender o chip).
+  assert.match(busca, /filtrosAtivos=\{filtrosDoCartao\}/);
+});

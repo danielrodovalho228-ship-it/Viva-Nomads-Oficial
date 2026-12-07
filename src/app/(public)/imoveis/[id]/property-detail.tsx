@@ -36,6 +36,7 @@ import { ConviteFotoCandidatura } from "@/components/account/convite-foto-candid
 import { alvoAbrir, urlLoginParaAbrir, type AlvoAbrir } from "@/lib/imovel/abrir-apos-login";
 import { urlEntrada } from "@/lib/auth/entrada";
 import { IdealPara } from "@/components/property/ideal-para";
+import { CompararNoAnuncio } from "@/components/property/comparar-no-anuncio";
 import { PropertyTags, InvoiceBadge, InsuranceBadge } from "@/components/ui/badge";
 import { SelosAnuncio } from "@/components/property/selos-anuncio";
 import { selosDaFoto } from "@/lib/cartao-selos-foto";
@@ -940,6 +941,9 @@ export function PropertyDetail({
 
             {/* "Ideal para" (QA do Prompt 40): saiu do cartão e mora aqui, logo depois da linha-síntese; regra em src/lib/ideal-para.ts ("Com pet" em 1º). */}
             <IdealPara property={property} className="mt-2 text-sm" />
+
+            {/* E1358: a caixa "Comparar" saiu do cartão da busca; o /comparar entra por aqui. */}
+            <CompararNoAnuncio propertyId={property.id} className="mt-2" />
 
             {/* Proprietário: foto, nome curto e selos (tempo de resposta e calendário em miúdo). */}
             <FaixaProprietario real={exemplo ? null : proprietario} exemplo={donoExemplo} hoje={hojeBR()} />

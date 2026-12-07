@@ -69,7 +69,9 @@ test("#544b148a: a home conta os atalhos pelo total do mês", () => {
 test("#544b148a (E529): sem respiro de rodapé — a barra do comparador é faixa da página, não flutua sobre os cartões", () => {
   const cli = ler("app/(public)/buscar/search-client.tsx");
   assert.doesNotMatch(cli, /comparar-respiro/);
-  assert.match(cli, /<BarraComparar ids=\{comparar\}/);
+  // Asserção alterada (E1358, decisão do Daniel de 07/12: cartão da /buscar no padrão Furnished Finder): a barra saiu da busca (o /comparar entra
+  // pela página do anúncio). Nada flutua sobre os cartões.
+  assert.doesNotMatch(cli, /<BarraComparar/);
 });
 
 test("#544b148a D1: pino = cartão para todos os imóveis de exemplo (inclui os 4 casos medidos)", async () => {
