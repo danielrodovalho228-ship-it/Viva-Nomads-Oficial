@@ -139,6 +139,9 @@ export async function buscarPorEndereco(
   }
 }
 
+/** A frase de "sem rede" do passo Onde fica (S5 C4): uma só, para o resultado do CEP e para a busca por endereço. */
+export const TEXTO_CEP_SEM_REDE = "Não conseguimos buscar agora. Preencha o endereço abaixo.";
+
 /** Mensagem da tela para cada resultado (uma frase; o link "buscar pelo endereço" é a tela que põe). */
 export function mensagemCep(r: ResultadoCep): string {
   switch (r.tipo) {
@@ -151,6 +154,6 @@ export function mensagemCep(r: ResultadoCep): string {
     case "nao_encontrado":
       return "Não encontramos esse CEP — buscar pelo endereço";
     case "sem_rede":
-      return "Não conseguimos buscar agora — preencha o endereço abaixo";
+      return TEXTO_CEP_SEM_REDE;
   }
 }
