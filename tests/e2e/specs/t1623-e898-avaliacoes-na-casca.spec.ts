@@ -41,6 +41,17 @@ test.describe("T1623 — E898: Avaliações na casca da Conta", () => {
     const larguraAvaliacoes = await p.locator("[data-conta-casca] > div.min-w-0").evaluate((e) => Math.round(e.getBoundingClientRect().width));
     await p.screenshot({ path: `${SAIDA}/t1623-avaliacoes-1280.png`, fullPage: true });
     await p.goto("/dashboard/conta/dados", { waitUntil: "domcontentloaded" });
+    // ENSAIO Pista 3 (ORDEM-DUET-2169): raio-X das cascas no ponto em que a corrida longa via duas.
+    for (const t of [0, 1500, 6000]) {
+      await p.waitForTimeout(t);
+      const raio = await p.evaluate(() => [...document.querySelectorAll('[data-testid="conta-menu-lateral"]')].map((n) => {
+        const cad: string[] = []; let e: Element | null = n; let oculto = "";
+        while (e && e !== document.body) { const cs = getComputedStyle(e); if (!oculto && e !== n && (cs.display === "none" || cs.visibility === "hidden")) oculto = `${e.tagName}#${e.id}[style=${e.getAttribute("style")}][hidden=${e.hasAttribute("hidden")}]`; cad.push(`${e.tagName.toLowerCase()}${e.id ? "#" + e.id : ""}${e.hasAttribute("hidden") ? "[hidden]" : ""}${(e as HTMLElement).dataset?.contaCasca !== undefined ? "[casca:" + (e as HTMLElement).dataset.secao + "]" : ""}`); e = e.parentElement; }
+        const casca = n.closest("[data-conta-casca]"); const conteudo = casca?.querySelector(":scope > div.min-w-0");
+        return { visivel: (n as HTMLElement).offsetParent !== null, ocultoPor: oculto, conteudoFilhos: conteudo?.childElementCount ?? -1, conteudoHtml: (conteudo?.innerHTML ?? "").slice(0, 160), cadeia: cad.slice(0, 14).join("<") };
+      }));
+      console.log(`SONDA-972B t=${t} url=${p.url()} ${JSON.stringify(raio)}`);
+    }
     await expect(p.getByTestId("conta-menu-lateral")).toBeVisible({ timeout: 30_000 });
     const larguraDados = await p.locator("[data-conta-casca] > div.min-w-0").evaluate((e) => Math.round(e.getBoundingClientRect().width));
     expect(Math.abs(larguraAvaliacoes - larguraDados)).toBeLessThanOrEqual(2);
