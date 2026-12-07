@@ -31,7 +31,7 @@ test("E972: na Conta, o carregamento desenha a casca da seção — nunca o Skel
   // /dashboard/conta (menu no celular; no computador, vai ao Perfil): nada de cinza.
   assert.match(corpo, /if \(caminho === "\/dashboard\/conta"\) return null;/);
   // /dashboard/conta/<seção>: a casca daquela seção, com o título do Perfil à direita como na página.
-  assert.match(corpo, /const secao = secaoDaRota\(caminho\);\s*\n\s*if \(secao\) return <CascaConta ativo=\{secao\} topoDireita=\{secao === "perfil"\}>\{null\}<\/CascaConta>;/);
+  assert.match(corpo, /const secao = secaoDaRota\(caminho\);\s*\n\s*if \(secao\) return <CascaConta ativo=\{secao\} topoDireita=\{secao === "perfil"\} provisoria>\{null\}<\/CascaConta>;/);
 });
 
 test("E972: a casca da Conta não traz blocos cinzentos (nada de Skeleton / animate-pulse)", () => {

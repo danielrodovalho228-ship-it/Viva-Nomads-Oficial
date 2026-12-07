@@ -34,7 +34,7 @@ function CarregandoForaDoInicio() {
   if (caminho.startsWith("/dashboard/conta")) {
     if (caminho === "/dashboard/conta") return null;
     const secao = secaoDaRota(caminho);
-    if (secao) return <CascaConta ativo={secao} topoDireita={secao === "perfil"}>{null}</CascaConta>;
+    if (secao) return <CascaConta ativo={secao} topoDireita={secao === "perfil"} provisoria>{null}</CascaConta>;
   }
   return <SkeletonLista />;
 }
