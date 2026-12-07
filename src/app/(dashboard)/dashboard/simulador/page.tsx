@@ -5,7 +5,7 @@ import Link from "next/link";
 import { TrendingUp, Home, Download, Info, Scale } from "lucide-react";
 import { imprimirSimulacao } from "@/lib/print-simulacao";
 import { PageTitle } from "@/components/dashboard/primitives";
-import { useProperties } from "@/lib/use-properties";
+import { MARCA_DO_ANUNCIO, campoDoAnuncio, lerMeusAnuncios, preencherComAnuncio, resultadoDoClique, type AnuncioParaSimular, type CampoDoAnuncio, type ValoresDoAnuncio } from "@/lib/simulador-meu-anuncio";
 import { FAIXAS_COMISSAO_PADRAO, faixaPorImoveisAtivos, pctTexto, rotuloTaxaServico, taxaPublicaTexto } from "@/lib/cobranca/regra";
 import { faixaDoDono } from "@/lib/cobranca/faixa-do-dono";
 import { calcularImovel, entradaVazia, type EntradaImovel, type TradicionalDigitado } from "@/lib/calculo-imovel";
@@ -39,7 +39,6 @@ const COMO_CALCULAMOS = [
 ];
 
 export default function SimuladorPage() {
-  const { properties } = useProperties("/api/properties/mine");
   const [imoveisAtivos, setImoveisAtivos] = useState(1);
   const [e, setE] = useState<EntradaImovel>(entradaVazia);
   const muda = <K extends keyof EntradaImovel>(k: K) => (v: EntradaImovel[K]) => setE((x) => ({ ...x, [k]: v }));
@@ -56,15 +55,32 @@ export default function SimuladorPage() {
   const maxBarra = Math.max(1, res.receitaBrutaAnual);
   const comparativo = canaisDaCalculadora({ taxaAdm: e.tradicional.taxaAdmPct / 100, intermediacaoACadaMeses: e.tradicional.intermediacaoACadaMeses });
 
-  function usarMeuImovel() {
-    const im = properties[0];
-    if (!im) return;
-    setE((x) => ({
-      ...x,
-      valorMensal: Math.round(im.monthlyPrice) || x.valorMensal,
-      condoIptu: im.condoFee ? Math.round(im.condoFee) : x.condoIptu,
-      contas: im.utilitiesEstimate ? Math.round(im.utilitiesEstimate) : x.contas,
-    }));
+  // E1360: "Usar dados do meu imóvel" — cada clique tem um resultado visível (preencher, escolher, nenhum, falha).
+  const [marcados, setMarcados] = useState<ValoresDoAnuncio>({});
+  const [lendoAnuncio, setLendoAnuncio] = useState(false);
+  const [avisoAnuncio, setAvisoAnuncio] = useState<{ texto: string; diagnostico?: string } | null>(null);
+  const [escolhaAnuncio, setEscolhaAnuncio] = useState<AnuncioParaSimular[] | null>(null);
+  const marca = (campo: CampoDoAnuncio) => (campoDoAnuncio(e, marcados, campo) ? { texto: MARCA_DO_ANUNCIO, id: campo } : null);
+
+  function preencherCom(anuncio: AnuncioParaSimular) {
+    // Funcional: o clique espera a leitura; o que o dono digitou nesse meio-tempo nos outros campos fica.
+    setE((x) => preencherComAnuncio(x, anuncio).entrada);
+    setMarcados({ ...anuncio.valores });
+    setEscolhaAnuncio(null);
+    // PROPOSTA DE TEXTO
+    setAvisoAnuncio({ texto: `Preenchido com o anúncio "${anuncio.titulo}". Você pode mudar qualquer número.` });
+  }
+
+  async function usarMeuImovel() {
+    setLendoAnuncio(true);
+    setAvisoAnuncio(null);
+    setEscolhaAnuncio(null);
+    const r = resultadoDoClique(await lerMeusAnuncios());
+    setLendoAnuncio(false);
+    if (r.tipo === "preencher") preencherCom(r.anuncio);
+    else if (r.tipo === "escolher") setEscolhaAnuncio(r.anuncios);
+    else if (r.tipo === "nenhum") setAvisoAnuncio({ texto: r.texto });
+    else if (r.tipo === "falha") setAvisoAnuncio({ texto: r.texto, diagnostico: r.diagnostico });
   }
 
   const paybackTexto = !cmp || cmp.paybackMeses === null ? "—" : cmp.paybackMeses === 0 ? "Imediato" : `${cmp.paybackMeses} meses`;
@@ -90,24 +106,55 @@ export default function SimuladorPage() {
           <div className="rounded-xl border border-sage-200 bg-white p-4">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-title text-lg font-semibold text-ink">Mobiliado na Viva</h2>
-              {properties.length > 0 && (
-                <button
-                  type="button"
-                  onClick={usarMeuImovel}
-                  className="inline-flex items-center gap-2 rounded-full border border-sage-200 px-3 py-2 text-xs font-medium text-forest hover:border-sage"
-                >
-                  <Home className="h-3.5 w-3.5" /> Usar dados do meu imóvel
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={usarMeuImovel}
+                disabled={lendoAnuncio}
+                aria-busy={lendoAnuncio}
+                data-testid="sim-usar-anuncio"
+                className="inline-flex items-center gap-2 rounded-full border border-sage-200 px-3 py-2 text-xs font-medium text-forest hover:border-sage disabled:opacity-60"
+              >
+                <Home className="h-3.5 w-3.5" /> Usar dados do meu imóvel
+              </button>
             </div>
+            {escolhaAnuncio && (
+              <div className="mt-3 rounded-lg border border-sage-200 p-3" data-testid="sim-anuncio-escolha">
+                {/* PROPOSTA DE TEXTO */}
+                <p className="text-sm font-medium text-ink">Qual anúncio usar?</p>
+                <ul className="mt-2 space-y-2">
+                  {escolhaAnuncio.map((a) => (
+                    <li key={a.id} data-testid="sim-anuncio-opcao">
+                      <button
+                        type="button"
+                        onClick={() => preencherCom(a)}
+                        className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-sage-200 px-3 py-2 text-left text-sm text-ink hover:border-sage"
+                      >
+                        <span className="min-w-0 truncate">{a.titulo}</span>
+                        <span className="shrink-0 text-xs text-muted">{formatBRL(a.valores.valorMensal ?? 0)}/mês</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {avisoAnuncio && (
+              <div className="mt-3 text-sm text-ink" role="status">
+                <p data-testid="sim-anuncio-aviso">{avisoAnuncio.texto}</p>
+                {avisoAnuncio.diagnostico && (
+                  <p className="mt-1 text-xs text-muted" data-testid="sim-anuncio-diagnostico">
+                    Diagnóstico: {avisoAnuncio.diagnostico}
+                  </p>
+                )}
+              </div>
+            )}
             <div className="mt-4 space-y-4">
-              <NumInput label="Valor mensal pretendido" value={e.valorMensal} onChange={muda("valorMensal")} step={100} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="sim-valor-mensal" />
+              <NumInput label="Valor mensal pretendido" value={e.valorMensal} onChange={muda("valorMensal")} step={100} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="sim-valor-mensal" marca={marca("valorMensal")} />
               <div>
-                <NumInput label="Condomínio + IPTU (mês)" value={e.condoIptu} onChange={muda("condoIptu")} step={50} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero />
+                <NumInput label="Condomínio + IPTU (mês)" value={e.condoIptu} onChange={muda("condoIptu")} step={50} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="sim-condo" marca={marca("condoIptu")} />
                 <CobrancaToggle rotulo="Como o condomínio + IPTU chega ao morador" value={e.condoCobranca} onChange={muda("condoCobranca")} testid="cobranca-condo" />
               </div>
               <div>
-                <NumInput label="Contas de consumo — água, luz, internet (mês)" value={e.contas} onChange={muda("contas")} step={50} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero />
+                <NumInput label="Contas de consumo — água, luz, internet (mês)" value={e.contas} onChange={muda("contas")} step={50} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="sim-contas" marca={marca("contas")} />
                 <CobrancaToggle rotulo="Como as contas chegam ao morador" value={e.contasCobranca} onChange={muda("contasCobranca")} testid="cobranca-contas" />
               </div>
               <NumInput label="Meses ocupados no ano (1 a 12)" value={e.mesesOcupados} onChange={(v) => muda("mesesOcupados")(Math.min(12, v))} step={1} max={12} vazioQuandoZero testid="sim-meses" />
