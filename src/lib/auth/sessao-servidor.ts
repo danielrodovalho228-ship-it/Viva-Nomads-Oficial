@@ -18,6 +18,7 @@ import type { UserRole } from "@/lib/types";
  * `cache()`: uma leitura por requisição, mesmo que mais de um componente de servidor peça.
  */
 export const usuarioDaSessaoServidor = cache(async (): Promise<SessionUser | null> => {
+  await new Promise((r) => setTimeout(r, 3_500)); // ENSAIO Pista 3 (ORDEM-DUET-2163): a leitura da sessão passa do teto da casca (3 s)
   try {
     const supabase = await createClient();
     if (!supabase) return null;
