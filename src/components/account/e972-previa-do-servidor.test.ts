@@ -28,6 +28,8 @@ test("E972: com a leitura do servidor a prévia nasce com o cartão e não pede 
   assert.match(previa, /useState<MeuPerfilPublico \| null>\(p\.inicial \?\? null\)/);
   assert.match(previa, /useState<"carregando" \| "falha" \| "ok">\(temInicial \? "ok" : "carregando"\)/);
   assert.match(previa, /if \(temInicial && tentativa === 0\) return;/);
+  // Pista 3 (ORDEM-DUET-2114): o "tentar de novo" só relê se o efeito depender da tentativa (sem ela, fica na falha).
+  assert.match(previa, /\}, \[tentativa, temInicial\]\);/, "o efeito relê a cada tentativa");
   // A regra do E799 não mudou: quem decide o cartão é a leitura; sem leitura, espera ou avisa — nunca chuta.
   assert.match(previa, /const estado = estadoDoEspelho\(\{ leitura, ehDono, papelDoModo: p\.papel, visto \}\);/);
   assert.match(previa, /data-testid="espelho-tentar-de-novo"/);
