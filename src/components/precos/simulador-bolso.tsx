@@ -62,7 +62,7 @@ export function SimuladorBolso(p: {
         <label className="text-sm font-medium text-ink">
           Meses de contrato
           <input
-            className="input mt-1 w-full"
+            className="input mt-1 w-full" placeholder=" "
             inputMode="numeric"
             value={meses}
             onChange={(e) => {
@@ -77,7 +77,7 @@ export function SimuladorBolso(p: {
         <label className="text-sm font-medium text-ink">
           Imóveis seus na Viva
           <input
-            className="input mt-1 w-full"
+            className="input mt-1 w-full" placeholder=" "
             inputMode="numeric"
             value={imoveis}
             onChange={(e) => setImoveis(e.target.value.replace(/\D/g, ""))}

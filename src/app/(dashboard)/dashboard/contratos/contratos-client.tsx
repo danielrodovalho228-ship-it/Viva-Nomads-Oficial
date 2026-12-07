@@ -789,7 +789,7 @@ function RegistrarRecebimento({
               centavos
               value={valor === "" ? null : Number(valor)}
               onChange={(v) => setValor(v == null ? "" : String(v))}
-              className="mt-1 w-full rounded-lg border border-sage-200 px-2 py-2 text-sm text-ink outline-none focus:border-sage"
+              className="input mt-1"
             />
           </label>
         )}
@@ -836,7 +836,7 @@ function RegistrarRecebimento({
                     onChange={(n) => set(n == null ? "" : String(n))}
                     placeholder="0"
                     testid={testid}
-                    className="mt-1 w-full rounded-lg border border-sage-200 px-2 py-2 text-sm text-ink outline-none focus:border-sage"
+                    className="input mt-1"
                   />
                 </label>
               ))}

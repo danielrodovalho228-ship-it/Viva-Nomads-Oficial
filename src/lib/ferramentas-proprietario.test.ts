@@ -138,9 +138,9 @@ test("p27 item 5 — o editor do anúncio PUBLICADO tem o bloco de negociação 
   assert.match(editor, /testid="editar-negociacao"/);
   assert.match(editor, /salvarLimitesNegociacao\(/, "o limite privado é salvo à parte");
   assert.match(editor, /^\s+negociacao,$/m, "a negociação vai no updateProperty");
-  // Caução parcelada só com a chave; o mínimo nunca aparece: só a próxima centena.
-  assert.equal(itensDisponiveis(false).some((i) => i.chave === "caucao_parcelada"), false);
-  assert.equal(itensDisponiveis(true).some((i) => i.chave === "caucao_parcelada"), true);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2124): o item da caução a prazo saiu do catálogo (antes aparecia com a chave ligada).
+  // O mínimo nunca aparece: só a próxima centena.
+  assert.equal(itensDisponiveis().some((i) => (i.chave as string) === "caucao_parcelada"), false);
   assert.deepEqual(avisoAbaixoDoMinimo(2800, 2950), { tenteAPartirDe: 3000 });
 });
 

@@ -27,7 +27,7 @@ export function destinoContaAvaliacoes(sp: URLSearchParams): string {
 /**
  * Para onde o proxy manda esta rota da Conta (ou null: segue para a página).
  * - /dashboard/conta/avaliacoes: sempre para Avaliações.
- * - /dashboard/conta: no computador (cookie "larga"), para o Perfil (E492). No celular, ou sem o cookie (1ª visita), a
+ * - /dashboard/conta: no computador (cookie "larga"), para o Perfil (E492), com a consulta junto. No celular, ou sem o cookie (1ª visita), a
  *   página decide como antes (menu da Conta; no computador, o efeito do cliente ainda leva ao Perfil).
  *   As âncoras antigas (#documento…) não chegam ao servidor: o navegador as mantém no redirecionamento e o Perfil as
  *   encaminha (AncoraAntigaDaConta).
@@ -35,7 +35,12 @@ export function destinoContaAvaliacoes(sp: URLSearchParams): string {
 export function redirecionamentoDaConta(pathname: string, sp: URLSearchParams, tela: string | undefined): string | null {
   const p = pathname.replace(/\/+$/, "");
   if (p === "/dashboard/conta/avaliacoes") return destinoContaAvaliacoes(sp);
-  if (p === "/dashboard/conta" && tela === "larga") return "/dashboard/conta/perfil";
+  if (p === "/dashboard/conta" && tela === "larga") {
+    // E744 (t1660): a consulta vai junto. O link antigo /dashboard/conta?linkedin=conectado#confianca chega ao Perfil com
+    // ela, e a âncora leva à Segurança com o retorno do LinkedIn (a âncora não chega ao servidor; a consulta chega).
+    const consulta = sp.toString();
+    return `/dashboard/conta/perfil${consulta ? `?${consulta}` : ""}`;
+  }
   return null;
 }
 
