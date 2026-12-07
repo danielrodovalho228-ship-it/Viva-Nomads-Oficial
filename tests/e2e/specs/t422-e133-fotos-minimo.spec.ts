@@ -11,6 +11,8 @@ import { abrirPasso, continuarFicaEm, prepararRascunho } from "../fixtures/rascu
   A foto marcada como "não parece imóvel" que não vira a principal é da t468 · 2 (Pista A, #1373, com a marca por
   foto que o produto ganhou ali): este spec não repete.
   Só no laboratório.
+  MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): a contagem é o contador do protótipo ("3 de 8
+  mínimas"); o que falta para publicar diz-se no "Para publicar, falta:" da moldura (uma cobrança só).
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
@@ -32,9 +34,9 @@ test.describe("T422 — E133 + E602: mínimo de 8 fotos para publicar, não para
 
   test("1. com 3 fotos, a contagem diz o que falta para publicar e o Continuar avança (E602)", async ({ browser }) => {
     const page = await abrirPasso(browser, { email: dono.email, senha }, ids.com3!, "fotos");
-    const contagem = page.getByTestId("fotos-contagem");
-    await expect(contagem).toContainText("3 / 8 fotos", { timeout: 20_000 });
-    await expect(contagem).toContainText("Faltam 5 fotos");
+    await expect(page.getByTestId("v2-fotos-contador")).toHaveText("3 de 8 mínimas", { timeout: 20_000 });
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a frase nova da lista (pendenciasParaPublicar).
+    await expect(page.getByTestId("v2-para-publicar-falta")).toContainText("Mais 5 fotos (mínimo 8)");
     await expect(page.getByTestId("v2-topo-passo-2")).toHaveAttribute("data-estado", "atual");
     await expect(page.getByTestId("cadastro-continuar"), "E602: as fotos seguram o publicar, não a navegação").toBeEnabled();
     await continuarFicaEm(page, "endereco");
@@ -49,7 +51,7 @@ test.describe("T422 — E133 + E602: mínimo de 8 fotos para publicar, não para
 
   test("2. com 8 fotos, o Continuar avança para o Endereço", async ({ browser }) => {
     const page = await abrirPasso(browser, { email: dono.email, senha }, ids.com8!, "fotos");
-    await expect(page.getByTestId("fotos-contagem")).toContainText("8 / 8 fotos", { timeout: 20_000 });
+    await expect(page.getByTestId("v2-fotos-contador")).toHaveText("8 de 8 mínimas", { timeout: 20_000 });
     await continuarFicaEm(page, "endereco");
     await page.context().close();
   });

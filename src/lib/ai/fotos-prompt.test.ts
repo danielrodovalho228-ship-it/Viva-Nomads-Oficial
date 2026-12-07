@@ -81,7 +81,10 @@ test("tela (prompt 10): a IA roda sozinha ao terminar o envio das fotos, uma vez
   assert.match(pagina, /\/api\/ai\/fotos/);
   assert.match(pagina, /precisaReanalisar\(iaAnalisadas, fotosUrls\)/);
   assert.match(pagina, /miniaturaBase64\(u, FOTOS_LADO_MAX_PX\)/);
-  assert.match(readFileSync(join(dir, "campos.tsx"), "utf8"), /MARCA_SUGERIDO/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 4): a marca "Sugerido · confira" mudou para
+  // src/components/anuncio/marca-sugerido.tsx (a vista do Passo 4 usa-a sem o campos.tsx da página); o campos.tsx re-exporta-a.
+  assert.match(readFileSync(join(process.cwd(), "src/components/anuncio/marca-sugerido.tsx"), "utf8"), /MARCA_SUGERIDO/);
+  assert.match(readFileSync(join(dir, "campos.tsx"), "utf8"), /export \{ MarcaSugerido \} from "@\/components\/anuncio\/marca-sugerido"/);
   assert.match(readFileSync(join(dir, "etapa-fotos.tsx"), "utf8"), /Analisando as fotos/);
 });
 

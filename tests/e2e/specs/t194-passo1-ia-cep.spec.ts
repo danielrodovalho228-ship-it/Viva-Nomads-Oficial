@@ -68,12 +68,18 @@ test.describe("T194 — passo 1: IA primeiro, CEP que sempre responde, fotos à 
       // 1) E104: o Passo 3 é só endereço, num cartão branco; nada de IA, operação, identidade, documento ou importar.
       const passo = page.getByTestId("etapa-onde-fica");
       await expect(passo).toBeVisible();
-      for (const fora of ["cartao-ia", "atalhos-passo1", "documento-vinculo", "documento-operacao", "antes-de-publicar"]) {
+      // E1328 (etapa D — Passo 10): o cartão "antes-de-publicar" deu lugar aos blocos da Revisão (quem opera, identidade,
+      // declarações e o "Antes de publicar"); nenhum deles aparece no Passo 3.
+      // E1328 (etapa D — Passo 1): a linha "atalhos-passo1" deu lugar aos grupos fechados do Passo 1 (importar e pedir
+      // ajuda); são eles que não podem aparecer no Passo 3.
+      for (const fora of ["cartao-ia", "v2-grupo-importar", "v2-grupo-ajuda", "documento-vinculo", "documento-operacao", "v2-revisao-antes", "v2-revisao-operacao", "v2-identidade-revisao", "v2-revisao-declaracoes"]) {
         await expect(page.getByTestId(fora), fora).toHaveCount(0);
       }
       await expect(page.getByText("Quem opera este imóvel?")).toHaveCount(0);
       await expect(page.getByText("Deixe a IA preencher o anúncio para você")).toHaveCount(0);
-      expect(await page.getByTestId("novo-coluna-form").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 3 do protótipo aprovado): sem o cartão branco do E104, o passo fica direto
+      // sobre o fundo da moldura.
+      expect(await page.getByTestId("novo-coluna-form").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgba(0, 0, 0, 0)");
       expect(await page.getByTestId("moldura-assistente").evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe("rgb(255, 255, 255)");
       await page.screenshot({ path: `${SAIDA}/t194-passo1-${largura}.png`, fullPage: true });
 
@@ -140,9 +146,9 @@ test.describe("T194 — passo 1: IA primeiro, CEP que sempre responde, fotos à 
       const ia = page.getByTestId("ia-fotos");
       await expect(ia).toHaveAttribute("data-estado", "feita", { timeout: 120_000 });
       await expect(ia).toContainText(/^Pronto: /);
-      await expect(page.getByText(/^8\/40 fotos/)).toBeVisible({ timeout: 30_000 });
       // E107: o contador é o da página (uma fonte só); a faixa fixa do celular saiu.
-      await expect(page.getByTestId("fotos-contagem")).toContainText("8 / 8 fotos");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): o contador é o do protótipo ("N de 8 mínimas").
+      await expect(page.getByTestId("v2-fotos-contador")).toHaveText("8 de 8 mínimas", { timeout: 30_000 });
       await expect(page.getByTestId("barra-fotos")).toHaveCount(0);
       if (largura === 1280) {
         // No computador, a foto principal entra na prévia ao vivo.
@@ -159,11 +165,20 @@ test.describe("T194 — passo 1: IA primeiro, CEP que sempre responde, fotos à 
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/dashboard/imoveis/novo?etapa=tipo", { waitUntil: "domcontentloaded" });
     await noPasso(page, "tipo");
-    const atalhos = page.getByTestId("atalhos-passo1");
-    // E132-A (e16892b0) encurtou o texto: "Já anuncia em outro site? Importar".
-    await expect(atalhos).toContainText("Já anuncia em outro site?");
-    await expect(atalhos).toContainText("Prefere ajuda?");
-    await atalhos.getByTestId("importar-abrir").click();
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): W-1, a linha "atalhos-passo1" ("Já anuncia em outro site? Importar" /
+    // "Prefere ajuda?") deu lugar a grupos fechados dentro do bloco, depois da linha da identidade: "Importar de outro
+    // site" e "Pedir ajuda para publicar". Abrir o grupo do importar é o que o botão "importar-abrir" fazia.
+    const conteudo = page.getByTestId("v2-conteudo");
+    const importar = conteudo.getByTestId("v2-grupo-importar");
+    const ajuda = conteudo.getByTestId("v2-grupo-ajuda");
+    await expect(importar.locator(":scope > summary")).toHaveText("Importar de outro site");
+    await expect(ajuda.locator(":scope > summary")).toHaveText("Pedir ajuda para publicar");
+    // No fim do Passo 1: depois dos tipos e da linha da identidade, e o pedir ajuda depois do importar.
+    const yIdentidade = (await conteudo.getByTestId("v2-identidade-passo1").boundingBox())!.y;
+    const yImportar = (await importar.boundingBox())!.y;
+    expect(yImportar, "o grupo do importar vem depois da linha da identidade").toBeGreaterThan(yIdentidade);
+    expect((await ajuda.boundingBox())!.y, "o grupo do pedir ajuda vem depois do importar").toBeGreaterThan(yImportar);
+    await importar.locator(":scope > summary").click();
     await expect(page.getByTestId("importar-aviso")).toBeVisible();
     await page.context().close();
   });

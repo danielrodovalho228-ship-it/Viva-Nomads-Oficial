@@ -1,6 +1,7 @@
 import { test, expect, devices } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirPasso, emDiasBR, isoParaBR, prepararRascunho } from "../fixtures/rascunho-cadastro";
+import { abrirGrupoDisponibilidade, escolherPartida } from "../fixtures/cadastro";
 
 /*
   T915 — E136 (resíduo, Pista A): no cadastro, Passo 9, a 390 px no TOQUE o campo de data abria o seletor NATIVO do
@@ -31,7 +32,13 @@ test.describe("T915 — E136: no toque, o campo de data do cadastro abre o calen
     void _t;
     const page = await abrirPasso(browser, { email: dono.email, senha }, ids.r390!, "disponibilidade", 390, { ...iphone, locale: "en-US" });
     expect(await page.locator('[data-testid="etapa-disponibilidade"] input[type="date"]').count(), "nenhum seletor nativo").toBe(0);
-    for (const [campo, dias] of [["disponivel-de", 5], ["disponivel-ate", 50]] as const) {
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida é o calendário em linha (escolhida no toque, cabe na
+    // tela); o campo que abre o calendário em pop-up no toque é o "Disponível até", no grupo fechado.
+    await escolherPartida(page, emDiasBR(5));
+    const linha = await page.getByTestId("v2-calendario").boundingBox();
+    expect(linha && linha.x >= 0 && linha.x + linha.width <= 391, "o calendário em linha cabe na tela").toBeTruthy();
+    await abrirGrupoDisponibilidade(page, "ate");
+    for (const [campo, dias] of [["disponivel-ate", 50]] as const) {
       const iso = emDiasBR(dias);
       const el = page.getByTestId(campo);
       await expect(el).toHaveAttribute("inputmode", "none", { timeout: 30_000 });
@@ -54,10 +61,12 @@ test.describe("T915 — E136: no toque, o campo de data do cadastro abre o calen
 
   test("1280 px: o campo segue de texto (digitar) e o calendário abre no botão", async ({ browser }) => {
     const page = await abrirPasso(browser, { email: dono.email, senha }, ids.r1280!, "disponibilidade", 1280, { locale: "en-US" });
-    const el = page.getByTestId("disponivel-de");
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): o campo de texto é o "Disponível até", no grupo fechado.
+    await abrirGrupoDisponibilidade(page, "ate");
+    const el = page.getByTestId("disponivel-ate");
     await expect(el).toHaveAttribute("inputmode", "numeric", { timeout: 30_000 });
-    await page.getByTestId("disponivel-de-calendario").click();
-    await expect(page.getByTestId("disponivel-de-calendario-popup")).toBeVisible();
+    await page.getByTestId("disponivel-ate-calendario").click();
+    await expect(page.getByTestId("disponivel-ate-calendario-popup")).toBeVisible();
     await page.context().close();
   });
 });

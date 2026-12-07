@@ -20,11 +20,12 @@ import { avisoExcluirRascunho, rotuloExcluirRascunho } from "@/lib/anuncio/exclu
 import { faixaDocumentoAprovado, hrefParaMelhorar, pendenciasComPrazo, type Prontidao } from "@/lib/anuncio/prontidao";
 import { hrefPassoDoRascunho } from "@/lib/anuncio/destino-pendencia";
 import { pendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
-import { hrefContinuarRascunho, mostrarPrecoNoCartao, SEM_FOTOS_AINDA, textoFaltamItens, tituloDoCartao } from "@/lib/anuncio/cartao-rascunho";
+import { CONVITE_ADICIONAR_FOTOS, hrefContinuarRascunho, hrefFotosDoCartao, mostrarPrecoNoCartao, SEM_FOTOS_AINDA, textoFaltamItens, tituloDoCartao } from "@/lib/anuncio/cartao-rascunho";
 import { cn, formatBRL } from "@/lib/utils";
 import { PrecoComContexto } from "@/components/preco/preco-com-contexto";
 import { mesesDoCartao, rotuloPreco } from "@/lib/cartao-preco";
-import { estadiaDoCartaoDoDono, precoDoImovel, ROTULO_MENSAL, ROTULO_TOTAL_MES } from "@/lib/precos";
+import { precoDoImovel, ROTULO_MENSAL, ROTULO_TOTAL_MES } from "@/lib/precos";
+import { totalDoCartaoDoDono } from "@/lib/cartao-modelo";
 import { EstadoDoAnuncio } from "@/components/anuncio/estado-anuncio";
 import { destinoDoCartao } from "@/lib/anuncio/destino-cartao";
 import { ORDENS, abasVisiveis, anunciosDaLista, filtrarEOrdenar, juntarCopiasAoPai, paginarAnuncios, textoContagemLista, textoMostrarMais, type AbaEstado, type OrdemLista } from "@/lib/anuncio/lista-meus-imoveis";
@@ -229,6 +230,7 @@ export function MyPropertiesClient({
             // E510: foto e título levam ao mesmo destino dos botões do cartão (ativo → página; rascunho → onde parou;
             // pausado → editor). Na demonstração, o título segue como texto (não há edição de verdade).
             const destino = destinoDoCartao({ id: p.id, status: p.status, retomar: continuar });
+            const temFoto = hasPhoto(p.photos[0]);
             return (
               <div
                 key={p.id}
@@ -239,28 +241,24 @@ export function MyPropertiesClient({
                 {/* E510: a foto é clicável em todo estado (o mesmo destino do título; fora da ordem de tabulação, o título já é o
                     link). `contents`: o link não cria caixa — a foto segue 4:3 e sem esticar com o cartão (E311, #1724). */}
                 {/* E416 (05/11): os selos do anúncio sobre a foto, a mesma fileira da vitrine (sem coração aqui). */}
-                <div className="relative w-full shrink-0 sm:w-48 sm:self-start" data-testid="meu-anuncio-foto">
-                  <Link href={destino} tabIndex={-1} aria-hidden className="contents" data-testid="cartao-foto-link">
-                    {hasPhoto(p.photos[0]) ? (
+                {/* t622 (ORDEM-2038 §2): sem foto, não há moldura — nem caixa 4:3 vazia, nem selos sobre o nada. O aviso
+                    "Sem fotos ainda · Adicionar fotos" mora no corpo do cartão (abaixo). */}
+                {temFoto && (
+                  <div className="relative w-full shrink-0 sm:w-48 sm:self-start" data-testid="meu-anuncio-foto">
+                    <Link href={destino} tabIndex={-1} aria-hidden className="contents" data-testid="cartao-foto-link">
                       <BrandImage
                         src={p.photos[0]}
                         alt={tituloDoCartao(p.title)}
                         sizes="200px"
                         className="aspect-[4/3] w-full shrink-0 sm:w-48 sm:self-start"
                       />
-                    ) : (
-                      // E1331 (PR 2): sem foto, uma superfície neutra com "Sem fotos ainda" (tokens da casa, sem ícone num
-                      // quadrado) — nunca o "nome" da foto de teste (E383).
-                      <div className="flex aspect-[4/3] w-full shrink-0 items-center justify-center rounded-xl bg-surface-2 text-xs text-muted sm:w-48 sm:self-start" data-testid="cartao-sem-fotos">
-                        {SEM_FOTOS_AINDA}
-                      </div>
-                    )}
-                  </Link>
-                  <SelosFoto
-                    semCoracao
-                    selos={selosDaFoto({ precoJusto: !!p.precoJusto, pets: !!p.petsAllowed, nivel: p.nivel, nivelVistoriado: p.nivelVistoriado, negocia: !!p.negociacao?.aceita })}
-                  />
-                </div>
+                    </Link>
+                    <SelosFoto
+                      semCoracao
+                      selos={selosDaFoto({ precoJusto: !!p.precoJusto, pets: !!p.petsAllowed, nivel: p.nivel, nivelVistoriado: p.nivelVistoriado, negocia: !!p.negociacao?.aceita })}
+                    />
+                  </div>
+                )}
                 <div className="flex flex-1 flex-col">
                   <div className="flex flex-wrap items-center gap-2">
                     {/* 64-B: o selo vira o menu de pausa (demonstração: só o selo). */}
@@ -329,6 +327,21 @@ export function MyPropertiesClient({
                       </span>
                     )}
                   </div>
+                  {/* t622 (ORDEM-2038 §2): sem foto, uma linha no corpo (sem caixa, sem proporção) com o convite às fotos —
+                      rascunho → passo Fotos; fora do cadastro → seção Fotos do editor. E383: nunca o "nome" da foto de teste. */}
+                  {!temFoto && (
+                    <p className="mt-2 text-sm text-muted" data-testid="cartao-sem-fotos">
+                      {SEM_FOTOS_AINDA}
+                      {!demoItem && (
+                        <>
+                          {" · "}
+                          <Link href={hrefFotosDoCartao(p)} className="relative font-medium text-forest underline underline-offset-4 after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-['']" data-testid="cartao-adicionar-fotos">
+                            {CONVITE_ADICIONAR_FOTOS}
+                          </Link>
+                        </>
+                      )}
+                    </p>
+                  )}
                   {/* Prontidão (fonte única: lib/anuncio/prontidao). "Falta" só tem
                       obrigatórios; selo/vídeo aparecem à parte, como melhoria. */}
                   {!demoItem && comp && (() => {
@@ -390,6 +403,12 @@ export function MyPropertiesClient({
                             {ROTULO_TOTAL_MES} · {ROTULO_MENSAL} {formatBRL(precoDoImovel(p).mensal)}
                           </p>
                           <PrecoComContexto rotulo={rotuloDoCartaoDoDono(p)} destaque="lg" />
+                          {/* I3 (delta 2): as limpezas únicas numa linha à parte, fora do total (como na página). */}
+                          {totalDoCartaoDoDono(p).limpezas && (
+                            <p className="text-xs text-ink tabular-nums" data-testid="anuncio-limpezas-unicas">
+                              {totalDoCartaoDoDono(p).limpezas}
+                            </p>
+                          )}
                         </>
                       )}
                       {/* E399-C pacote 5: só o dono vê — por que o anúncio está sem o selo "Preço justo". */}
@@ -495,12 +514,12 @@ export function MyPropertiesClient({
 }
 
 /**
- * E251 (d): o anúncio ainda não tem contrato — no cartão de Meus anúncios, o total do período é a "Estadia mínima
- * (N meses): R$ X". "Total do contrato" só onde há contrato. E254-A: o total e a conta aberta vêm da mesma função da
- * prévia do Passo 10 (com a limpeza de saída discriminada); com mínimo de 1 mês, sem a linha.
+ * E251 (d): o anúncio ainda não tem contrato. I3 (delta 2, ORDEM-DUET-2006): o total do cartão de Meus anúncios é o
+ * MESMO do cartão da busca e da página ("Total por N meses (estadia mínima): R$ X", sem as limpezas únicas, que vão
+ * numa linha à parte). Sem estadia mínima gravada, sem total.
  */
 function rotuloDoCartaoDoDono(p: Property) {
   const r = rotuloPreco({ mensal: precoDoImovel(p).totalPorMes, meses: mesesDoCartao(undefined, p.minPeriodDays), disponivelEm: p.availableFrom });
-  return { ...r, estadia: estadiaDoCartaoDoDono(p, r.meses) };
+  return { ...r, estadia: totalDoCartaoDoDono(p).estadia };
 }
 

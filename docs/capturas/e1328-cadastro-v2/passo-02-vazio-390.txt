@@ -4,7 +4,7 @@ Sair
 2 de 10 · Fotos
 
 1
-. Tipo — falta algo para publicar
+. Tipo
 2
 . Fotos
 3
@@ -33,6 +33,11 @@ Adicionar fotos
 De dia e na horizontal
 Evite
 Assim
+O que achamos nas fotos
+Dicas de foto
+Fotógrafo profissional
+Vídeo do imóvel
+Leitura das fotos
 
 Para publicar, falta:
 

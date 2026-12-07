@@ -75,7 +75,9 @@ test("item 23: aceite por dono e versão; quem aceitou não vê a caixa até a v
   assert.match(ler("src/lib/data/termo-ia-actions.ts"), /\.eq\("versao", TERMO_IA_VERSAO\)/);
   // Cadastro e editor leem do servidor ao abrir e trocam a caixa pela linha.
   assert.match(ler("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx"), /const aceiteValido = !!termoJaAceito \|\| \(aceitouIa && !textoMudouDepoisDoAceite\);/);
-  assert.match(ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"), /data-testid="aceite-ia-ja-aceito"/);
+  // E1328 (decisão de 06/12): a linha mora na peça partilhada do "Antes de publicar"; a Revisão passa o texto.
+  assert.match(ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"), /jaAceito=\{p\.termoJaAceito \? textoTermoJaAceito\(p\.termoJaAceito\.aceitoEm\) : null\}/);
+  assert.match(ler("src/components/cadastro-v2/etapa-revisao.tsx"), /data-testid="aceite-ia-ja-aceito"/);
   assert.match(ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx"), /\{!publicado && !termoJaAceito && \(/);
 });
 

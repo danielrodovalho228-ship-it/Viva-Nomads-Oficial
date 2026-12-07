@@ -4,7 +4,7 @@ Sair
 5 de 10 · Comodidades
 
 1
-. Tipo — falta algo para publicar
+. Tipo
 2
 . Fotos — falta algo para publicar
 3
@@ -34,10 +34,16 @@ Trabalho
 Conforto do imóvel
 Prédio / condomínio
 Segurança
+Nível do imóvel
+O que há perto
+Acessibilidade
 
 Para publicar, falta:
 
-Confirmar 12 itens do padrão mínimo
+Velocidade da internet (em Mbps, ao lado do padrão mínimo)
+O que tem dentro (falta 1 item)
+Declaração de privacidade (sem câmeras dentro do imóvel)
+Padrão mínimo da Viva confirmado (faltam 12 itens)
 Ver prévia
 Voltar
 Continuar

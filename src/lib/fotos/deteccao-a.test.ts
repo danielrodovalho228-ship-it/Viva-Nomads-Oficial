@@ -8,8 +8,9 @@ import { readFileSync } from "node:fs";
 const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const SUG = ler("components/niveis/sugestoes-fotos.tsx");
 
-test("'Encontramos isto numa foto sua' com 'Não é isso'; comodidade 'Confirmar' (FOTO-NA-HORA: nunca 'Usar esta foto')", () => {
-  assert.match(SUG, />Encontramos isto numa foto sua</);
+test("'Pela sua foto, parece que o imóvel tem isto…' com 'Não é isso'; comodidade 'Confirmar' (FOTO-NA-HORA: nunca 'Usar esta foto')", () => {
+  // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): o texto da foto é "Pela sua foto, parece que o imóvel tem isto. Confirme o que estiver certo."
+  assert.match(SUG, /\{!semTitulo && <h3 className="text-base font-semibold text-ink">\{COMODIDADES\.sugeridasFoto\}<\/h3>\}/);
   assert.match(SUG, /Não é isso/);
   assert.doesNotMatch(SUG, /Usar esta foto|Descartar/);
   assert.match(SUG, /<ProvaNaHora/);
@@ -28,7 +29,10 @@ test("E141/E142: sem o 'Falta foto de' do topo (uma cobrança só, no nível); a
   assert.doesNotMatch(nivel, /onFaltaFoto/);
   const pagina = ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx");
   assert.doesNotMatch(pagina, /AlertaFaltaFoto/);
-  assert.match(pagina, /\{step === ETAPA\.comodidades && \(\s*<div className="space-y-6">[\s\S]{0,600}<SugestoesDasFotos[\s\S]*?<EtapaEncontramos parte="comodidades"/);
+  // MUDANÇA DECLARADA (E1328, etapa D — regra W-1 do coordenador, 06/12, e Passo 2 construído): a detecção mora no
+  // Passo 2, no grupo aberto "O que achamos nas fotos" (o primeiro dos grupos).
+  assert.match(pagina, /\{step === ETAPA\.fotos && \(\s*(?:\/\/[^\n]*\n\s*)?<div data-testid="v2-conteudo">\s*<EtapaFotos[\s\S]*?sugestoes=\{[\s\S]*?<SugestoesDasFotos/);
+  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/etapa-fotos.tsx"), /id: "sugestoes", titulo: FOTOS\.grupos\.sugestoes, aberto: !!sugestoesAbertas/);
 });
 
 test("comodidade achada e ainda não marcada: o mesmo cartão da grade, com a estrela (E257); tocar marca", () => {

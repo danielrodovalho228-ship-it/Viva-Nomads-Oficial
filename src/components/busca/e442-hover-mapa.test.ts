@@ -17,7 +17,8 @@ for (const [nome, m] of [["Mapbox", mapbox], ["Leaflet", leaflet]] as const) {
     assert.match(m, /const previa = usePreviaNoHover\(\);/);
     assert.match(m, /addEventListener\("mouseenter", \(\) => \{\s*onHoverRef\.current\(p\.id\);\s*previaRef\.current\.entrarPin\(p\.id\);/);
     assert.match(m, /addEventListener\("mouseleave", \(\) => \{\s*onHoverRef\.current\(null\);\s*previaRef\.current\.sair\(\);/);
-    assert.match(m, /const abertoId = selectedId \?\? previa\.id;/);
+    // F5 (06/12): no celular (semCartao) não abre cartão sobre o mapa — o imóvel vai para a folha de cartões.
+    assert.match(m, /const abertoId = semCartao \? null : \(selectedId \?\? previa\.id\);/);
     assert.match(m, /\}, \[abertoId, sig, popupEl\]\);/);
     assert.match(m, /popupEl\.addEventListener\("mouseenter", previa\.manter\)/);
     assert.match(m, /<CardPinMapa property=\{aberto\} onFechar=\{fechar\} \/>/);

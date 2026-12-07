@@ -46,7 +46,8 @@ test("E150 — título × tipo e quartos: avisa sem travar", () => {
 test("E261: o editor do anúncio publicado roda as MESMAS checagens do Passo 7 (bairro, tipo, quartos), sem travar", () => {
   const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
   const editor = ler("app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");
-  const passo7 = ler("app/(dashboard)/dashboard/imoveis/novo/etapa-encontramos.tsx");
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 7): o passo mora em etapa-titulo.tsx (o desenho aprovado).
+  const passo7 = ler("app/(dashboard)/dashboard/imoveis/novo/etapa-titulo.tsx");
   for (const tela of [editor, passo7]) assert.match(tela, /<AvisosConsistenciaTitulo titulo=/);
   assert.match(editor, /<AvisosConsistenciaTitulo titulo=\{title\} bairro=\{property\.neighborhood \?\? ""\} tipo=\{property\.propertyType\} quartos=\{bedrooms\} \/>/);
   // O tipo gravado no banco pode vir com caixa/acento ("Studio"): não vira aviso falso.

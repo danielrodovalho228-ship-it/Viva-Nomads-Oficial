@@ -9,7 +9,7 @@ import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
       no anúncio, "Acesso: Fechadura com código" e a linha da senha (390 e 1280). Trocar para "Porteiro ou recepção"
       tira a linha da senha do anúncio (ela só vale com a fechadura), mesmo com a senha ainda gravada.
    2. #1586 (4): com o limite diário do preenchimento automático já usado, o Passo 2 diz o que continua — "título,
-      descrição e números ficam para você" e "As comodidades vistas nas fotos continuam aparecendo no Passo 5" — e não
+      descrição e números ficam para você" e "As comodidades vistas nas fotos continuam aparecendo no Passo 2" — e não
       oferece "Tentar de novo" (390 e 1280). O limite é semeado direto em limites_uso, na chave da própria conta.
 */
 const SAIDA = "tests/laboratorio/saida";
@@ -111,15 +111,17 @@ test.describe("T698 — E259: a entrada grava e o anúncio lê; o limite do pree
   for (const w of [1280, 390] as const) {
     test(`2. ${w} px — Passo 2 com o limite usado: diz o que continua e não oferece "Tentar de novo"`, async ({ browser }) => {
       const p = await abrirPasso(browser, { email: dono.email, senha }, ids[`r${w}`], "fotos", w);
-      await expect(p.getByTestId("fotos-contagem-numero")).toHaveText("0", { timeout: 30_000 });
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): o contador é o do protótipo ("N de 8 mínimas").
+      await expect(p.getByTestId("v2-fotos-contador")).toHaveText("0 de 8 mínimas", { timeout: 30_000 });
       await p.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles(FOTOS);
-      await expect(p.getByTestId("fotos-contagem-numero")).toHaveText("8", { timeout: 90_000 });
+      await expect(p.getByTestId("v2-fotos-contador")).toHaveText("8 de 8 mínimas", { timeout: 90_000 });
       const falha = p.getByTestId("ia-fotos-falha");
       await expect(falha).toBeVisible({ timeout: 60_000 });
       await expect(falha).toHaveAttribute("data-motivo", "limite");
       await expect(falha).toContainText(`Limite de ${IA_LIMITE_DIA} preenchimentos automáticos por dia atingido`);
       await expect(falha).toContainText("título, descrição e números ficam para você nas próximas etapas");
-      await expect(falha).toContainText("As comodidades vistas nas fotos continuam aparecendo no Passo 5.");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2, regra W-1): as sugestões das fotos moram agora no Passo 2.
+      await expect(falha).toContainText("As comodidades vistas nas fotos continuam aparecendo no Passo 2.");
       await expect(p.getByTestId("ia-fotos-tentar-de-novo")).toHaveCount(0);
       await falha.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t698-2-limite-${w}.png` });

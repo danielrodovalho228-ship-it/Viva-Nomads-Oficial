@@ -1,3 +1,4 @@
+import { naParteComodidades } from "../fixtures/cadastro";
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
@@ -35,13 +36,17 @@ test.describe("T687 — E259 (2): a entrada do imóvel é uma pergunta só", () 
   for (const w of [1280, 390] as const) {
     test(`1. ${w} px — Passo 5 sem "Tipo de acesso"; Passo 6 com a pergunta e a senha trocada na fechadura`, async ({ browser }) => {
       const p = await abrirPasso(browser, { email: dono.email, senha }, ids.rascunho!, "comodidades", w);
+      // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): a privacidade mora na 5.2, ao lado do padrão mínimo.
+      await naParteComodidades(p, 2);
       await expect(p.getByTestId("privacidade-campos")).toBeVisible({ timeout: 30_000 });
       await expect(p.getByTestId("tipo-acesso")).toHaveCount(0);
       await expect(p.getByText("Tipo de acesso ao imóvel")).toHaveCount(0);
       await p.context().close();
 
       const q = await abrirPasso(browser, { email: dono.email, senha }, ids.rascunho!, "regras", w);
-      await expect(q.getByRole("radiogroup", { name: "Como se entra no imóvel?" })).toBeVisible({ timeout: 30_000 });
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 6): a pergunta é o grupo do desenho aprovado (fieldset com legenda,
+      // linhas de rádio); a senha trocada continua junto, só com a fechadura com senha.
+      await expect(q.getByRole("group", { name: "Como se entra no imóvel?" })).toBeVisible({ timeout: 30_000 });
       await expect(q.getByTestId("senha-trocada")).toHaveCount(0);
       await q.getByTestId("tipo-entrada-fechadura_com_codigo").click();
       await expect(q.getByTestId("senha-trocada")).toBeVisible();
@@ -49,7 +54,7 @@ test.describe("T687 — E259 (2): a entrada do imóvel é uma pergunta só", () 
       await expect(q.getByTestId("senha-trocada")).toHaveAttribute("aria-checked", "true");
       await q.getByTestId("tipo-entrada-porteiro").click();
       await expect(q.getByTestId("senha-trocada")).toHaveCount(0);
-      await q.getByTestId("chegada-e-pedido").scrollIntoViewIfNeeded();
+      await q.getByTestId("v2-entrada").scrollIntoViewIfNeeded();
       await q.screenshot({ path: `${SAIDA}/t687-passo6-${w}.png` });
       await q.context().close();
     });

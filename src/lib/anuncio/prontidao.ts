@@ -37,6 +37,8 @@ export interface FatosAnuncio {
   enderecoOk: boolean;
   /** Ao menos 1 banheiro e área > 0 (quartos podem ser 0 — studio). */
   detalhesOk: boolean;
+  /** E1328 (decisão de 06/12): o que falta nos detalhes, para a frase da pendência. Ausente = os dois. */
+  detalhesFaltam?: FaltaDosDetalhes[];
   periodoOk: boolean;
   fotos: number;
   titulo: string;
@@ -71,6 +73,12 @@ export interface FatosAnuncio {
    * anúncio que ainda vai publicar; ausente = não se aplica (o publicado sem ela segue no ar).
    */
   internetOk?: boolean;
+  /**
+   * E660 + E1328 (coordenador, decisão do #4425): quantas respostas da ficha "o que tem dentro" faltam (camas, ar por
+   * quarto, roupa de cama e banho, cozinha). A ficha é obrigatória para publicar e entra na lista do que falta. Só se
+   * aplica ao anúncio que ainda vai publicar; ausente = não se aplica.
+   */
+  fichaFaltam?: number;
   /**
    * PERTO-B: lugares adicionados à mão antes da 0238 só com a "Distância" em texto, sem o endereço do lugar. Ficam fora
    * da página pública até o dono informar o endereço. Ausente = não se aplica aqui.
@@ -120,6 +128,11 @@ export interface FatosAnuncio {
   disponibilidadeOk?: boolean;
   operacaoRespondida?: boolean;
   consumoOk?: boolean;
+  /**
+   * E1328 (decisão de 06/12): o aceite do termo da IA entra na lista do que falta (Passo 10). Só o anúncio NOVO o tem:
+   * ausente = fora da lista (publicado, ou rascunho antigo sem a chave).
+   */
+  aceiteIaOk?: boolean;
   // Opcionais
   selo: boolean;
   video: boolean;
@@ -133,7 +146,49 @@ export interface ItemProntidao {
   etapa: number;
   /** Explicação curta quando falta (ex.: "em análise pela equipe"). */
   detalhe?: string;
+  /** E1328: a frase inteira da pendência, quando o rótulo estático não serve ("Mais 3 fotos (mínimo 8)"). */
+  texto?: string;
 }
+
+/** E1328 (decisão de 06/12): a frase de UMA pendência, a mesma no cartão, nas etapas e na Revisão. */
+export function fraseDaPendencia(i: ItemProntidao): string {
+  return i.texto ?? (i.detalhe ? `${i.label} (${i.detalhe})` : i.label);
+}
+
+export type FaltaDosDetalhes = "banheiros" | "area";
+
+/** O que falta nos detalhes básicos (banheiros ≥ 1 e área > 0); vazio = ok. */
+export function faltasDosDetalhes(banheiros: unknown, area: unknown): FaltaDosDetalhes[] {
+  const f: FaltaDosDetalhes[] = [];
+  if (!((Number(banheiros) || 0) >= 1)) f.push("banheiros");
+  if (!((Number(area) || 0) > 0)) f.push("area");
+  return f;
+}
+
+const mais = (n: number, um: string, varios: string) => `Mais ${n} ${n === 1 ? um : varios}`;
+
+/** "Mais 3 fotos (mínimo 8)" / "Mais 1 foto (mínimo 8)": a frase exata das capturas aprovadas (sem o "de", decisão do Gerente). */
+export function fraseFotos(fotos: number): string {
+  return `${mais(MIN_FOTOS - fotos, "foto", "fotos")} (mínimo ${MIN_FOTOS})`;
+}
+
+/** "Mais 10 caracteres na descrição (mínimo de 60)" / "Mais 1 caractere…". */
+export function fraseDescricao(tamanho: number): string {
+  return `${mais(MIN_DESCRICAO - tamanho, "caractere", "caracteres")} na descrição (mínimo de ${MIN_DESCRICAO})`;
+}
+
+/** "Detalhes: falta o número de banheiros" / "…a área em m²" / "Detalhes: faltam os banheiros e a área em m²". */
+export function fraseDetalhes(faltam: readonly FaltaDosDetalhes[] | undefined): string {
+  // Sem saber qual (lista ausente ou vazia com o item por cumprir): os dois.
+  const nada = !faltam || faltam.length === 0;
+  const b = nada || faltam.includes("banheiros");
+  const a = nada || faltam.includes("area");
+  if (b && a) return "Detalhes: faltam os banheiros e a área em m²";
+  return b ? "Detalhes: falta o número de banheiros" : "Detalhes: falta a área em m²";
+}
+
+/** E1328 (decisão de 06/12): o aceite do termo da IA, item do Passo 10. */
+export const ROTULO_FALTA_ACEITE_IA = "Aceite do termo da IA";
 
 export interface Prontidao {
   podePublicar: boolean;
@@ -181,6 +236,9 @@ export const OBRIGATORIOS_ROTULOS = [
   "Documento do imóvel aprovado",
 ] as const;
 
+/** E660: a ficha "o que tem dentro" (o título aprovado do bloco, na 5.2). */
+export const ROTULO_FALTA_FICHA = "O que tem dentro";
+
 /** Item condicional do padrão mínimo de conforto (Prompt 59). */
 export const ROTULO_FALTA_CONFORTO = "Padrão mínimo da Viva confirmado";
 
@@ -194,9 +252,9 @@ export const ROTULO_PROXIMIDADES_SEM_ENDERECO = "Endereço dos lugares por perto
 export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
   const obrigatorios: ItemProntidao[] = [
     { key: "endereco", label: OBRIGATORIOS_ROTULOS[0], ok: f.enderecoOk, etapa: ETAPA.endereco },
-    { key: "detalhes", label: OBRIGATORIOS_ROTULOS[1], ok: f.detalhesOk, etapa: ETAPA.detalhes },
+    { key: "detalhes", label: OBRIGATORIOS_ROTULOS[1], ok: f.detalhesOk, etapa: ETAPA.detalhes, texto: f.detalhesOk ? undefined : fraseDetalhes(f.detalhesFaltam) },
     { key: "periodo", label: OBRIGATORIOS_ROTULOS[2], ok: f.periodoOk, etapa: ETAPA.disponibilidade },
-    { key: "fotos", label: OBRIGATORIOS_ROTULOS[3], ok: f.fotos >= MIN_FOTOS, etapa: ETAPA.fotos, detalhe: f.fotos < MIN_FOTOS ? `tem ${f.fotos}` : undefined },
+    { key: "fotos", label: OBRIGATORIOS_ROTULOS[3], ok: f.fotos >= MIN_FOTOS, etapa: ETAPA.fotos, detalhe: f.fotos < MIN_FOTOS ? `tem ${f.fotos}` : undefined, texto: f.fotos < MIN_FOTOS ? fraseFotos(f.fotos) : undefined },
     { key: "titulo", label: OBRIGATORIOS_ROTULOS[4], ok: f.titulo.trim().length >= 3, etapa: ETAPA.descricao },
     {
       key: "descricao",
@@ -204,6 +262,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
       ok: f.descricao.trim().length >= MIN_DESCRICAO,
       etapa: ETAPA.descricao,
       detalhe: f.descricao.trim().length < MIN_DESCRICAO ? `tem ${f.descricao.trim().length}` : undefined,
+      texto: f.descricao.trim().length < MIN_DESCRICAO ? fraseDescricao(f.descricao.trim().length) : undefined,
     },
     { key: "preco", label: OBRIGATORIOS_ROTULOS[6], ok: f.preco > 0, etapa: ETAPA.preco },
     // E1322: a caução é a regra (gravada pelo servidor), não uma escolha — o item fica cumprido sempre.
@@ -213,13 +272,20 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
   if (f.qualificacaoOk !== undefined) {
     obrigatorios.push({ key: "qualificacao", label: ROTULO_QUALIFICACAO, ok: f.qualificacaoOk, etapa: ETAPA.revisao, detalhe: f.qualificacaoOk ? undefined : "um toque cada, no “Antes de publicar”" });
   }
+  if (f.aceiteIaOk !== undefined) {
+    obrigatorios.push({ key: "aceite_ia", label: ROTULO_FALTA_ACEITE_IA, ok: f.aceiteIaOk, etapa: ETAPA.revisao });
+  }
   if (f.tipoEntradaOk === false) {
     obrigatorios.push({ key: "tipo_entrada", label: ROTULO_FALTA_TIPO_ENTRADA, ok: false, etapa: ETAPA.regras, detalhe: "porteiro, chave, cofre ou fechadura com código" });
   }
   if (f.semInternet) {
     obrigatorios.push({ key: "sem_internet", label: MOTIVO_SEM_INTERNET, ok: false, etapa: ETAPA.detalhes });
   } else if (f.internetOk === false) {
-    obrigatorios.push({ key: "internet", label: ROTULO_FALTA_INTERNET, ok: false, etapa: ETAPA.comodidades, detalhe: "em Mbps, no bloco Pronto para trabalhar de casa" });
+    obrigatorios.push({ key: "internet", label: ROTULO_FALTA_INTERNET, ok: false, etapa: ETAPA.comodidades, detalhe: "em Mbps, ao lado do padrão mínimo" });
+  }
+  if (f.fichaFaltam !== undefined && f.fichaFaltam > 0) {
+    const n = f.fichaFaltam;
+    obrigatorios.push({ key: "ficha", label: ROTULO_FALTA_FICHA, ok: false, etapa: ETAPA.comodidades, detalhe: n === 1 ? "falta 1 item" : `faltam ${n} itens` });
   }
   if (f.chacaraFaltam && f.chacaraFaltam.length > 0) {
     obrigatorios.push({ key: "chacara", label: ROTULO_FALTA_CHACARA, ok: false, etapa: ETAPA.detalhes, detalhe: `falta ${f.chacaraFaltam.join(", ")}` });
@@ -290,7 +356,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
   return {
     podePublicar: obrigatorios.every((i) => i.ok),
     obrigatorios,
-    faltam: obrigatorios.filter((i) => !i.ok).map((i) => (i.detalhe ? `${i.label} (${i.detalhe})` : i.label)),
+    faltam: obrigatorios.filter((i) => !i.ok).map(fraseDaPendencia),
     opcionais,
     melhorar: opcionais.filter((i) => !i.ok).map((i) => i.label),
     pct: Math.round((cumpridos / (obrigatorios.length + resolvidos)) * 100),
@@ -400,7 +466,8 @@ export interface LinhaAnuncio {
 export function fatosDaLinha(p: LinhaAnuncio, fotos: number, documento: StatusDocumento): FatosAnuncio {
   return {
     enderecoOk: !!(p.address?.trim() && p.city?.trim()),
-    detalhesOk: (Number(p.bathrooms) || 0) >= 1 && (Number(p.area_m2) || 0) > 0,
+    detalhesOk: faltasDosDetalhes(p.bathrooms, p.area_m2).length === 0,
+    detalhesFaltam: faltasDosDetalhes(p.bathrooms, p.area_m2),
     periodoOk: (Number(p.min_period_days) || 0) > 0,
     fotos,
     titulo: p.title ?? "",
@@ -432,7 +499,7 @@ export function faixaDocumentoAprovado(comp: Prontidao, statusImovel: string): F
   if (statusImovel !== "draft") return null;
   const doc = comp.obrigatorios.find((i) => i.key === "documento");
   if (!doc?.ok) return null;
-  const faltam = comp.obrigatorios.filter((i) => !i.ok).map((i) => (i.detalhe ? `${i.label} (${i.detalhe})` : i.label));
+  const faltam = comp.obrigatorios.filter((i) => !i.ok).map(fraseDaPendencia);
   return {
     titulo: faltam.length === 0 ? "Documento aprovado — é só publicar" : "Documento aprovado — falta publicar",
     faltam,

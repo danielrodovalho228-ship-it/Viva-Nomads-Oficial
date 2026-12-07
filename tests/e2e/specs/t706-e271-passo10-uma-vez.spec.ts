@@ -4,10 +4,11 @@ import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
 
 /*
   T706 — E271 (QA, 30/10), nas duas larguras (1280 e 390):
-   1. Passo 10: com "Declarações do imóvel" e "Documento do imóvel" pendentes, cada uma aparece UMA vez na tela — na
-      sua seção de "Antes de publicar" (onde o dono resolve). A lista de conferência não tem mais a linha das
-      declarações nem o "Falta: Documento …" embaixo dela; o motivo do botão só conta, sem nomear.
-   2. Passo 1: o alt das fotos dos cartões de tipo é neutro ("Foto de uma casa"), sem "ilustrativa".
+   1. Passo 10: com "Declarações do imóvel" e "Documento do imóvel" pendentes, cada uma aparece UMA vez na tela. E1328
+      (decisão de 06/12): é o item do grupo do Passo 10 da lista do que falta; os blocos onde o dono resolve
+      ("Declarações" e o documento no "Antes de publicar") não repetem a pendência; o motivo do botão só conta, sem nomear.
+   2. Passo 1: o alt das fotos de tipo é neutro, sem "ilustrativa" (E1328: a foto é decorativa, alt="", e o nome do tipo
+      está ao lado; antes, "Foto de uma casa").
 */
 const SAIDA = "tests/laboratorio/saida";
 const senha = novaSenha();
@@ -38,42 +39,50 @@ test.describe("T706 — E271: Passo 10 sem pendência repetida; alt neutro no Pa
   });
 
   for (const largura of LARGURAS) {
-    test(`(1) ${largura} px: declarações e documento aparecem uma vez cada, só na seção delas`, async ({ browser }) => {
+    test(`(1) ${largura} px: declarações e documento aparecem uma vez cada, como itens da lista`, async ({ browser }) => {
       const p = await abrirPasso(browser, { email: dono.email, senha }, ids.rascunho[largura], "revisao", largura);
-      const decl = p.getByTestId("antes-secao-declaracoes");
-      const doc = p.getByTestId("antes-secao-documento");
-      await expect(decl).toBeVisible({ timeout: 30_000 });
-      // As duas pendentes: sem documento e com as declarações por responder.
-      await expect(doc).toHaveAttribute("data-estado", "falta");
-      if ((await decl.getAttribute("data-estado")) !== "falta") {
-        await p.getByTestId("antes-secao-declaracoes-abrir").click();
-        await p.getByTestId("convencao-no").click();
-        await p.getByTestId("antes-secao-declaracoes-abrir").click();
-      }
-      await expect(decl).toHaveAttribute("data-estado", "falta");
-      await expect(decl).toHaveAttribute("data-aberta", "0");
-      await expect(doc).toHaveAttribute("data-aberta", "0");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): pendenciasParaPublicar é a fonte
+      // única da lista — o documento e as declarações passam a ser itens do grupo do Passo 10 da lista (dita UMA vez, aí)
+      // e resolvem-se nos blocos da página ("Declarações" e o documento no "Antes de publicar"), que não têm estado nem
+      // repetem a pendência. Antes era o contrário: só a seção, sem linha na lista.
+      const lista = p.getByTestId("v2-revisao-falta");
+      const passo10 = lista.getByTestId("v2-revisao-passo-10");
+      const decl = p.getByTestId("v2-revisao-declaracoes");
+      const doc = p.getByTestId("v2-revisao-antes").getByTestId("revisao-documento");
+      await expect(passo10).toBeVisible({ timeout: 30_000 });
+      await expect(decl).toBeVisible();
+      await expect(doc).toBeVisible();
+      // As duas pendentes: sem documento e com as declarações por responder (ou a convenção "Não").
+      await expect(passo10).toContainText("Documento do imóvel aprovado");
+      if (!(await passo10.innerText()).includes("Declarações do imóvel")) await decl.getByTestId("convencao-no").click();
+      await expect(passo10).toContainText("Declarações do imóvel");
 
-      // Uma vez cada, na tela inteira do Passo 10 — e é a seção.
-      for (const nome of ["Declarações do imóvel", "Documento do imóvel"]) expect(await vezes(p, nome), `"${nome}" uma vez`).toBe(1);
-      await expect(decl).toContainText("Declarações do imóvel");
-      await expect(doc).toContainText("Documento do imóvel");
-      // A lista de conferência não repete: sem a linha das declarações e sem o "Falta: …" do Passo 10.
-      const lista = p.getByTestId("lista-conferencia");
-      await expect(p.getByTestId("conferencia-tipo")).toHaveCount(0);
-      await expect(p.getByTestId("conferencia-revisao")).toHaveCount(0);
-      await expect(lista).not.toContainText("Declarações");
-      await expect(lista).not.toContainText("Documento");
-      // O motivo só conta (as duas seções entram no número), sem nomear.
-      const motivo = p.getByTestId("publicar-motivo");
-      await expect(motivo).toHaveText(/^Faltam? (\d+) ite(m|ns) antes de publicar( e o aceite do termo da IA)?$/);
+      // Uma vez cada, na tela inteira do Passo 10 — e é o item da lista.
+      for (const nome of ["Declarações do imóvel", "Documento do imóvel aprovado"]) {
+        expect(await vezes(p, nome), `"${nome}" uma vez`).toBe(1);
+        await expect(passo10.locator("li").filter({ hasText: nome })).toHaveCount(1);
+      }
+      // Os blocos resolvem sem repetir a pendência: as declarações com as caixas; o documento com o envio.
+      await expect(decl.locator(":scope > legend")).toHaveText("Declarações");
+      await expect(decl).not.toContainText("Declarações do imóvel");
+      await expect(decl.getByTestId("v2-declaracao-iptu")).toBeVisible();
+      await expect(doc.getByTestId("documento-vinculo")).toBeVisible();
+      await expect(doc).not.toContainText("Documento do imóvel aprovado");
+      // Sem a linha antiga do Passo 1 nem "Resolver" no grupo do Passo 10 (resolve-se nesta mesma página).
+      await expect(lista.getByTestId("v2-revisao-passo-1")).toHaveCount(0);
+      await expect(passo10.locator('[data-testid^="conferencia-resolver-"]')).toHaveCount(0);
+      // O motivo só conta (os itens do Passo 10 entram no número), sem nomear. No computador no rodapé; no telemóvel
+      // (<640 px) logo acima dele.
+      const motivo = p.getByTestId(largura < 640 ? "v2-publicar-motivo" : "v2-publicar-motivo-rodape");
+      await expect(motivo).toHaveText(/^Faltam? (\d+) ite(m|ns) antes de publicar$/);
       const n = Number((await motivo.innerText()).match(/\d+/)![0]);
-      expect(n).toBeGreaterThanOrEqual(Number(await lista.getAttribute("data-faltam")) + 2);
+      expect(n, "o número do motivo = itens da lista").toBe(await lista.locator('[data-testid^="v2-revisao-passo-"] li').count());
+      expect(n).toBeGreaterThanOrEqual(2);
       await expect(motivo).not.toContainText(/declara|documento/i);
 
       await lista.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t706-passo10-lista-${largura}.png` });
-      await p.getByTestId("antes-de-publicar").scrollIntoViewIfNeeded();
+      await p.getByTestId("v2-revisao-antes").scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t706-passo10-secoes-${largura}.png` });
       await p.context().close();
     });
@@ -84,18 +93,19 @@ test.describe("T706 — E271: Passo 10 sem pendência repetida; alt neutro no Pa
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto("/dashboard/imoveis/novo?etapa=tipo", { waitUntil: "domcontentloaded" });
-      const linha = p.getByRole("radiogroup", { name: "Tipo do imóvel" });
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): o grupo é o fieldset "Tipo do imóvel" com os nove rádios à vista
+      // (saiu o "Ver mais tipos" do E607); a foto passou a decorativa (alt="", o nome do tipo está ao lado, na mesma
+      // linha) — o neutro agora se prova no alt vazio e no nome de cada opção, que é só o nome do tipo.
+      const linha = p.getByRole("group", { name: "Tipo do imóvel" });
       await expect(linha).toBeVisible({ timeout: 30_000 });
-      // E607: o Passo 1 mostra 3 tipos e "Ver mais tipos" abre a grade dos nove.
-      if ((await p.getByTestId("tipos-ver-mais").getAttribute("aria-expanded")) !== "true") await p.getByTestId("tipos-ver-mais").click();
+      await expect(p.getByTestId("tipos-ver-mais")).toHaveCount(0);
       await expect(linha.locator("img")).toHaveCount(9);
-      const alts = await linha.locator("img").evaluateAll((els) => els.map((e) => e.getAttribute("alt") ?? ""));
-      for (const alt of alts) {
-        expect(alt).toMatch(/^Foto de /);
-        expect(alt).not.toMatch(/ilustrativ/i);
-      }
-      expect(alts).toContain("Foto de uma casa");
-      expect(alts).toContain("Foto de um prédio de apartamentos");
+      const alts = await linha.locator("img").evaluateAll((els) => els.map((e) => e.getAttribute("alt")));
+      expect(alts).toEqual(Array(9).fill(""));
+      await expect(linha.getByRole("radio")).toHaveCount(9);
+      await expect(linha.getByRole("radio", { name: /ilustrativ/i })).toHaveCount(0);
+      await expect(linha.getByRole("radio", { name: "Casa", exact: true })).toHaveCount(1);
+      await expect(linha.getByRole("radio", { name: "Apartamento", exact: true })).toHaveCount(1);
       await p.screenshot({ path: `${SAIDA}/t706-passo1-${largura}.png` });
       await p.context().close();
     });

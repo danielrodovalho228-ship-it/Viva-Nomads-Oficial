@@ -2,7 +2,8 @@ import { test, expect, type Page } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, fotosReais, novaSenha, novoSufixo, pngDeTeste, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10, preencherFichaDentro } from "../fixtures/cadastro";
+import { emDiasBR } from "../fixtures/rascunho-cadastro";
+import { abrirGrupoDisponibilidade, escolherPartida, continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10, preencherFichaDentro, confirmarPadraoMinimo, naParteComodidades, preencherObrigatoriosDaParte2, abrirGrupoComodidades, fotosNoContador } from "../fixtures/cadastro";
 
 /*
   T186 — Assistente de cadastro em 10 passos (mockups cadastro-imovel-01..10; antes, os 6 passos do Prompt 43) +
@@ -19,7 +20,7 @@ import { continuarAte, noPasso, abrirCadastroNovo, abrirSecoesPasso10, preencher
   8. Preço: valor mensal com o preço sugerido da região (mediana de 3 anúncios reais); Negociação com desconto e
      limite privado.
   9. Disponibilidade: datas; campos dentro do cartão.
-  10. Revise e publique: identidade e documento no "Antes de publicar" (E104), conferido na hora; publica. O anúncio mostra o que o dono confirmou, e o limite privado
+  10. Revise e publique: identidade (grupo fechado) e documento no "Antes de publicar" (E104, E1328), conferido na hora; publica. O anúncio mostra o que o dono confirmou, e o limite privado
      não aparece.
   E268-B: a conta entra direto pelo anúncio (sem a tela de intenção). A 1280 (conta zerada) recebe UM boas-vindas de
   dono no primeiro rascunho, e as gravações seguintes (rascunho, documento, publicação) não repetem; a 390 já tinha
@@ -137,8 +138,15 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       // ── Passo 1: Tipo ───────────────────────────────────────────────────
       await abrirCadastroNovo(page, "domcontentloaded");
       await noPasso(page, "tipo");
-      // O tipo padrão segue "apartamento" (antes era o <select> do passo "Tipo e quartos"; agora são os cartões).
-      await expect(page.getByTestId("tipo-apartamento")).toHaveAttribute("aria-checked", "true");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): W-3, nada nasce decidido — o cadastro novo começa SEM tipo (antes,
+      // "apartamento" vinha marcado); o Continuar sem tipo não avança e diz o que falta; o dono escolhe Apartamento.
+      await expect(page.getByTestId("v2-conteudo").locator('input[type="radio"][name="tipo"]:checked')).toHaveCount(0);
+      await continuar.click();
+      await expect(page.getByTestId("v2-erro")).toHaveText("Escolha um tipo para continuar.");
+      await expect(page.getByTestId("passo-erros")).toContainText("Escolha um tipo para continuar.");
+      await noPasso(page, "tipo");
+      await page.getByTestId("v2-tipo-apartamento").click();
+      await expect(page.getByTestId("v2-tipo-apartamento").locator("input")).toBeChecked();
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t186-1-tipo-${largura}.png`, fullPage: true });
       await continuar.click();
@@ -146,8 +154,19 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       // ── Passo 2: Fotos (a IA analisa sozinha) ───────────────────────────
       await noPasso(page, "fotos");
       await page.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles(FOTOS);
-      await expect(page.getByText(/^8\/40 fotos/)).toBeVisible({ timeout: 60_000 });
+      await fotosNoContador(page, 8, 60_000); // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o contador do protótipo
       await expect(page.getByTestId("ia-fotos")).toHaveAttribute("data-estado", "feita", { timeout: 60_000 });
+      // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425, W-3, e Passo 2): nada fica marcado por causa da
+      // foto. A mesa que a IA (simulada) viu aparece POR MARCAR no grupo "O que achamos nas fotos" (aberto sozinho), com a
+      // frase do coordenador; só o toque do dono a marca.
+      await expect(page.getByTestId("v2-grupo-sugestoes")).toHaveAttribute("open", "");
+      const sugeridas = page.getByTestId("v2-grupo-sugestoes").getByTestId("v2-sugeridas-foto");
+      await expect(sugeridas).toContainText("Pela sua foto, parece que o imóvel tem isto. Confirme o que estiver certo.");
+      await expect(sugeridas.getByTestId("v2-sugerida-mesa_trabalho").getByRole("checkbox")).not.toBeChecked();
+      await sugeridas.getByTestId("v2-sugerida-mesa_trabalho").getByRole("checkbox").click();
+      await expect(page.getByTestId("v2-sugerida-mesa_trabalho")).toHaveCount(0);
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o aviso dos metadados mora no grupo fechado "Leitura das fotos" (W-1).
+      await page.getByTestId("v2-grupo-ia").locator(":scope > summary").click();
       await expect(page.getByTestId("aviso-metadados")).toBeVisible();
       // Q7: a frase dos metadados é uma linha de texto só (não vira colunas).
       expect(await page.getByTestId("aviso-metadados").evaluate((el) => getComputedStyle(el).display)).toBe("block");
@@ -163,7 +182,8 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await expect(cep).toHaveValue("38400-100");
       await expect(page.getByTestId("cadastro-rua")).toHaveValue("Rua do Laboratório", { timeout: 10_000 });
       await expect(page.getByTestId("cadastro-bairro")).toHaveValue(bairro);
-      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia");
+      // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
+      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia (MG)");
       await page.getByTestId("cadastro-numero").fill("102");
       await esperarSalvo(page); // o rascunho existe: o documento fica ligado a ele
       // E268-B: o primeiro rascunho declarou a intenção de anunciar.
@@ -186,26 +206,41 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await page.getByTestId("cadastro-area").fill("");
       await continuar.click();
       // E135: a mensagem aparece no campo e na caixa "Para continuar, falta:".
-      await expect(page.getByTestId("passo-erros")).toContainText("Informe a área do imóvel (m²).");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 4; mordida da pilha, #4436): a frase é a do passo aprovado
+      // (ERRO_DA_ETAPA[4]), "A área precisa ser maior que 0 m²." — antes "Informe a área do imóvel (m²).".
+      await expect(page.getByTestId("passo-erros")).toContainText("A área precisa ser maior que 0 m².");
       await page.getByTestId("cadastro-banheiros").fill("1");
       await page.getByTestId("cadastro-capacidade").fill("4");
       await page.getByTestId("cadastro-area").fill("52");
-      await camposDentroDoCartao(page, "etapa-espaco");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 4): o bloco do passo é a grelha do desenho aprovado (v2-detalhes).
+      await camposDentroDoCartao(page, "v2-detalhes");
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t186-4-detalhes-${largura}.png`, fullPage: true });
       await continuar.click();
 
       // ── Passo 5: Comodidades ────────────────────────────────────────────
       await noPasso(page, "comodidades");
-      await expect(page.getByTestId("ia-resumo")).toBeVisible();
-      // Comodidades pré-marcadas + bloco "Pronto para trabalhar de casa" com o contador.
-      await expect(page.getByTestId("trabalho-contador")).toHaveText("3 de 4 itens essenciais");
-      await expect(page.getByTestId("trabalho-mesa_trabalho")).toHaveAttribute("aria-pressed", "true");
-      await page.getByTestId("trabalho-home_office").click();
-      await expect(page.getByTestId("trabalho-contador")).toHaveText("4 de 4 itens essenciais");
-      // FILTROS-1 (E39): publicar exige a velocidade da internet.
-      await page.getByLabel("Velocidade da internet em Mbps").fill("300");
-      // Proximidades do OSM (simuladas): todas marcadas.
+      // MUDANÇA DECLARADA (E1328, etapa D, regra W-1): o Passo 5 em três partes — 5.1 as camas; 5.2 o padrão mínimo (59-A)
+      // com a internet (FILTROS-1, E39: publicar exige a velocidade) e a declaração das câmeras; 5.3 os extras por categoria
+      // (o bloco "Pronto para trabalhar de casa" saiu: os itens de trabalho são a categoria Trabalho dos extras) e os
+      // opcionais em grupos fechados — o que há perto. A ficha "O que tem dentro" (E660/E744) mora na 5.2, aberta
+      // (decisão do coordenador no #4425).
+      await preencherFichaDentro(page);
+      await confirmarPadraoMinimo(page);
+      await preencherObrigatoriosDaParte2(page);
+      await naParteComodidades(page, 3);
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 do protótipo): o aviso "Preenchemos pelo que aparece nas fotos" não
+      // está no desenho aprovado do Passo 5.
+      await expect(page.getByTestId("ia-resumo")).toHaveCount(0);
+      // A mesa marcada pelo toque do dono no Passo 2 está nos extras; o Passo 5 não repete as sugestões das fotos.
+      await expect(page.getByTestId("v2-sugeridas-foto")).toHaveCount(0);
+      await page.getByTestId("v2-extras-trabalho").locator("summary").click();
+      await expect(page.getByTestId("v2-extra-mesa_trabalho").getByRole("checkbox")).toBeChecked();
+      await expect(page.getByTestId("v2-extras-trabalho")).toContainText("escolhido");
+      await page.getByTestId("v2-extra-home_office").getByRole("checkbox").check();
+      await expect(page.getByTestId("v2-extra-home_office").getByRole("checkbox")).toBeChecked();
+      // Proximidades do OSM (simuladas): todas marcadas — no grupo fechado "O que há perto".
+      await abrirGrupoComodidades(page, "perto");
       const prox = page.getByTestId("proximidade-item");
       await expect(prox).toHaveCount(8, { timeout: 20_000 }); // PERTO-B: escola entrou (8 tipos)
       for (const p of await prox.all()) await expect(p).toHaveAttribute("data-mostrar", "1");
@@ -213,17 +248,10 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await prox.filter({ hasText: "Academia" }).getByTestId("proximidade-ocultar-confirmar").click(); // E605: confirmação do padrão TOGGLE
       // Nenhuma imagem decorativa no meio do formulário.
       await expect(page.getByTestId("etapa-encontramos").locator("img")).toHaveCount(0);
-      // Segurança e imóvel: o grupo Segurança e a declaração das câmeras no mesmo bloco.
-      const seguranca = page.getByTestId("seguranca-imovel");
-      await seguranca.locator('[data-comodidade="detector_fumaca"]').click();
-      await expect(seguranca.locator('[data-comodidade="detector_fumaca"]')).toHaveAttribute("aria-pressed", "true");
-      await seguranca.getByTestId("declaracao-sem-cameras").click(); // declaração obrigatória para publicar
-      await expect(page.getByTestId("declaracao-sem-cameras")).toHaveAttribute("aria-checked", "true");
-      // Prompt 59-A (#1081): o padrão mínimo da Viva é confirmado aqui, junto das comodidades (antes ficava na revisão).
-      await page.getByTestId("conforto-marcar-todos").click();
-      await expect(page.getByTestId("conforto-faltam")).toHaveText("Todos os itens confirmados.");
-      // E744 (tabela da Fable #3832): E660 — a ficha "O que tem dentro" é obrigatória para publicar; preenchida pela tela.
-      await preencherFichaDentro(page);
+      // O grupo Segurança é uma categoria dos extras (fechada; abre e marca).
+      await page.getByTestId("v2-extras-seguranca").locator("summary").click();
+      await page.getByTestId("v2-extra-detector_fumaca").getByRole("checkbox").check();
+      await expect(page.getByTestId("v2-extra-detector_fumaca").getByRole("checkbox")).toBeChecked();
       await camposDentroDoCartao(page, "etapa-encontramos");
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t186-5-comodidades-${largura}.png`, fullPage: true });
@@ -231,7 +259,8 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
 
       // ── Passo 6: Regras ─────────────────────────────────────────────────
       await noPasso(page, "regras");
-      await expect(page.getByTestId("etapa-regras-casa")).toContainText("Aceita pets");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 6): o passo é o bloco do desenho aprovado (v2-regras).
+      await expect(page.getByTestId("v2-regras")).toContainText("Aceita pets");
       // 61-B: o tipo de entrada é obrigatório para publicar o anúncio novo.
       await page.getByTestId("tipo-entrada-porteiro").check();
       await semRolagemLateral(page);
@@ -280,34 +309,19 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
 
       // ── Passo 9: Disponibilidade ────────────────────────────────────────
       await noPasso(page, "disponibilidade");
-      // Prompt 22: no computador a data aceita digitar dd/mm/aaaa (com máscara) e o calendário fica num botão; no
-      // celular (toque) o toque no campo abre o mesmo calendário do site (E136) — coberto no t204 e na t915.
-      const de = page.getByTestId("disponivel-de");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 9 do protótipo aprovado): nada escolhido de início (W-3); a partida
+      // escolhe-se em "Escolher a data", no calendário em linha; o "até" (opcional) é o campo dd/mm/aaaa com máscara e o
+      // calendário num botão, no grupo fechado "Disponível até" (W-1). Antes: os dois campos lado a lado (Q9).
+      await expect(page.getByTestId("v2-ja-livre").locator("input")).not.toBeChecked();
+      await expect(page.getByTestId("v2-escolher-data").locator("input")).not.toBeChecked();
+      await escolherPartida(page, emDiasBR(30));
+      await abrirGrupoDisponibilidade(page, "ate");
       const ate = page.getByTestId("disponivel-ate");
-      for (const d of [de, ate]) await expect(d).toHaveAttribute("type", "text");
-      await expect(page.getByTestId("disponivel-de-calendario")).toBeVisible();
-      // Data sempre no futuro: uma fixa (01/11/2026) virou passado e o aviso "não pode ser antes de hoje" desalinhava as caixas.
-      const futura = new Date(Date.now() + 30 * 86_400_000);
-      const [dd, mm, aaaa] = [String(futura.getDate()).padStart(2, "0"), String(futura.getMonth() + 1).padStart(2, "0"), String(futura.getFullYear())];
-      await de.pressSequentially(`${dd}${mm}${aaaa}`);
-      await expect(de).toHaveValue(`${dd}/${mm}/${aaaa}`);
-      // Q9: rótulo curto; no celular os dois campos ficam um embaixo do outro, com a mesma largura.
-      await expect(page.getByTestId("disponibilidade")).toContainText("Disponível até");
-      // As duas caixas na MESMA leitura (uma depois da outra, algo chegando entre as duas deslocava a página e a conta
-      // falhava — lab 2f1fb872: 1073 < 1135).
-      const [bde, bate] = await page.evaluate(() => {
-        const ler = (id: string) => {
-          const r = document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect();
-          return { x: r.x, y: r.y, width: r.width, height: r.height };
-        };
-        return [ler("disponivel-de"), ler("disponivel-ate")];
-      });
-      if (largura === 390) {
-        expect(bate.y).toBeGreaterThanOrEqual(bde.y + bde.height - 1);
-        expect(Math.abs(bate.width - bde.width)).toBeLessThanOrEqual(1);
-      } else {
-        expect(Math.abs(bate.y - bde.y)).toBeLessThanOrEqual(1); // lado a lado e alinhados
-      }
+      await expect(ate).toHaveAttribute("type", "text");
+      await expect(page.getByTestId("disponivel-ate-calendario")).toBeVisible();
+      const [aaaa, mm, dd] = emDiasBR(120).split("-");
+      await ate.pressSequentially(`${dd}${mm}${aaaa}`);
+      await expect(ate).toHaveValue(`${dd}/${mm}/${aaaa}`);
       await camposDentroDoCartao(page, "etapa-disponibilidade");
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t186-9-disponibilidade-${largura}.png`, fullPage: true });
@@ -315,26 +329,38 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
 
       // ── Passo 10: Revise e publique ─────────────────────────────────────
       await noPasso(page, "revisao");
-      // Endereço (Passo 3) → identidade → matrícula (decisão do Daniel, 18/10), no cartão "Antes de publicar" (E104).
-      const antes = page.getByTestId("antes-de-publicar");
-      await expect(antes).toBeVisible();
-      await abrirSecoesPasso10(page); // E251: as seções são um acordeão
+      // Endereço (Passo 3) → identidade → matrícula (decisão do Daniel, 18/10), na Revisão (E104).
+      // E1328 (etapa D — Passo 10): a Revisão do desenho aprovado, com os blocos sempre à vista (sem acordeão).
+      const revisao = page.getByTestId("etapa-revisar");
+      await expect(revisao).toBeVisible();
+      await abrirSecoesPasso10(page);
       // E1322: quem opera nasce sem resposta — o dono responde.
-      await antes.getByRole("radio", { name: "É meu (próprio)" }).first().click();
-      const identidade = antes.getByTestId("etapa-identidade");
+      const operacao = page.getByTestId("v2-revisao-operacao");
+      await expect(operacao.getByRole("radio", { name: "É meu (próprio)" })).not.toBeChecked();
+      await operacao.getByRole("radio", { name: "É meu (próprio)" }).click();
+      // E1328: verificar a identidade é o grupo fechado "Verificar a identidade" (opcional), depois do "Antes de publicar".
+      const grupoIdentidade = page.getByTestId("v2-grupo-identidade");
+      if ((await grupoIdentidade.getAttribute("open")) === null) await grupoIdentidade.locator(":scope > summary").click();
+      await expect(grupoIdentidade).toHaveAttribute("open", "");
+      const identidade = grupoIdentidade.getByTestId("etapa-identidade");
       await expect(identidade).toHaveAttribute("data-estado", "pendente", { timeout: 15_000 });
       await identidade.getByTestId("identidade-confirmar").click();
       await expect(identidade.getByTestId("identidade-confirmada")).toBeVisible({ timeout: 20_000 });
-      await antes.getByTestId("documento-vinculo").locator('input[type="file"]').first().setInputFiles({ name: "matricula-ficticia.pdf", mimeType: "application/pdf", buffer: matriculaLab() });
+      await page.getByTestId("revisao-documento").getByTestId("documento-vinculo").locator('input[type="file"]').first().setInputFiles({ name: "matricula-ficticia.pdf", mimeType: "application/pdf", buffer: matriculaLab() });
       await expect(page.getByTestId("documento-estado")).toHaveAttribute("data-estado", "aprovado", { timeout: 30_000 });
       await expect(page.getByTestId("documento-estado")).toContainText("Documentação conferida");
-      // E251: o estado do documento é a linha da própria seção do acordeão (✓ quando conferido).
-      await expect(page.getByTestId("antes-secao-documento")).toHaveAttribute("data-estado", "ok");
-      // A prévia (recolhida no celular) com os três nomes fixos do preço e o desconto; e a lista de conferência.
-      if (largura < 1024) await page.getByTestId("previa-recolhida").click();
-      await expect(page.getByTestId("revisao-cartao")).toContainText("6% de desconto a partir de 6 meses");
-      await expect(page.getByTestId("previa-preco-total-mes")).toContainText("Total por mês (com contas)");
-      await expect(page.getByTestId("lista-conferencia")).toBeVisible();
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): não há estado por seção (o ✓ da
+      // seção do acordeão saiu); o documento conferido sai da lista "Faltam N itens" (pendenciasParaPublicar).
+      const falta = page.getByTestId("v2-revisao-falta");
+      await expect(falta).toBeVisible();
+      await expect(falta).not.toContainText("Documento do imóvel aprovado");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a prévia lateral (≥1024 px) é a
+      // prévia inteira — sem o cartão com os três preços e o desconto dentro da Revisão (o desconto é conferido no anúncio
+      // público, abaixo); no telemóvel, "Ver prévia".
+      if (largura >= 1024) await expect(page.getByTestId("novo-resumo").getByTestId("previa-titulo")).toBeVisible();
+      else await expect(page.getByTestId("previa-ver-passo")).toBeVisible();
+      await expect(revisao).not.toContainText("Total por mês (com contas)");
+      await expect(revisao).not.toContainText("6% de desconto a partir de 6 meses");
       await page.screenshot({ path: `${SAIDA}/t186-10-revisao-${largura}.png`, fullPage: true });
       // CADASTRO-MOLDURA: sem botão de salvar — o rascunho salva sozinho e o "Sair" do topo volta a Meus imóveis.
       await esperarSalvo(page);
@@ -374,8 +400,8 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await expect(publicar.and(page.locator(":enabled")).or(resolver)).toBeVisible({ timeout: 20_000 });
       if (await resolver.isVisible()) {
         await resolver.click();
-        await page.getByTestId("conforto-marcar-todos").click();
-        await expect(page.getByTestId("conforto-faltam")).toHaveText("Todos os itens confirmados.");
+        // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o "Resolver" abre o padrão mínimo (5.2).
+        await confirmarPadraoMinimo(page);
         await continuarAte(page, "comodidades", "revisao");
       }
       await expect(publicar).toBeEnabled({ timeout: 20_000 });

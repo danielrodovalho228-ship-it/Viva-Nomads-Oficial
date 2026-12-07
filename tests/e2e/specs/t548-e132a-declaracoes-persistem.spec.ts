@@ -6,7 +6,7 @@ import { prepararRascunho } from "../fixtures/rascunho-cadastro";
 
 /*
   T548 — E132-A (#1396), guarda permanente da Pista C: as declarações de um toque do "Antes de publicar" (Passo 10) não
-  se perdem. A t481 da Pista A cobre as 5 telas, o Resultado e os toggles; aqui, a PERSISTÊNCIA:
+  se perdem. A t481 da Pista A cobre as 5 telas, o Resultado e as caixas; aqui, a PERSISTÊNCIA:
    1. a qualificação do servidor já diz "IPTU em dia" e "Água, luz e gás" (qualification_checklists.formulario.elig) e
       o rascunho tem as declarações EM BRANCO → o Passo 10 abre com as duas marcadas (o rascunho em branco não apaga a
       qualificação — a correção afd58455 do #1396) e continua assim depois de recarregar;
@@ -23,9 +23,17 @@ const EM_BRANCO = { iptuOk: false, habitavel: false, convencao: "" };
 async function abrirRevisao(page: import("@playwright/test").Page, id: string) {
   await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=revisao`, { waitUntil: "domcontentloaded" });
   await noPasso(page, "revisao", 30_000);
-  await abrirSecoesPasso10(page, ["declaracoes"]); // E251: as seções são um acordeão
-  await expect(page.getByTestId("declaracoes-passo10")).toBeVisible({ timeout: 20_000 });
+  await abrirSecoesPasso10(page, ["declaracoes"]);
+  await expect(page.getByTestId("v2-revisao-declaracoes")).toBeVisible({ timeout: 20_000 });
 }
+
+/*
+  MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): as declarações são o bloco
+  "Declarações" da Revisão (v2-revisao-declaracoes, sempre à vista), cada uma uma caixa de marcar (label com
+  <input type=checkbox>) no lugar do toggle (role=switch, aria-checked). A marca é a do <input>.
+*/
+const caixa = (page: import("@playwright/test").Page, chave: "iptu" | "habitavel") =>
+  page.getByTestId("v2-revisao-declaracoes").getByTestId(`v2-declaracao-${chave}`).locator('input[type="checkbox"]');
 
 test.describe("T548 — E132-A: as declarações do Passo 10 não se perdem", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
@@ -53,10 +61,10 @@ test.describe("T548 — E132-A: as declarações do Passo 10 não se perdem", ()
       await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
       for (const rodada of ["abrir", "recarregar"]) {
         await abrirRevisao(page, ids[`servidor${w}`]);
-        await expect(page.getByTestId("declaracao-iptu"), `IPTU (${rodada})`).toHaveAttribute("aria-checked", "true", { timeout: 15_000 });
-        await expect(page.getByTestId("declaracao-habitavel"), `água/luz/gás (${rodada})`).toHaveAttribute("aria-checked", "true");
+        await expect(caixa(page, "iptu"), `IPTU (${rodada})`).toBeChecked({ timeout: 15_000 });
+        await expect(caixa(page, "habitavel"), `água/luz/gás (${rodada})`).toBeChecked();
       }
-      await page.getByTestId("declaracoes-passo10").scrollIntoViewIfNeeded();
+      await page.getByTestId("v2-revisao-declaracoes").scrollIntoViewIfNeeded();
       await page.screenshot({ path: `tests/laboratorio/saida/t548-servidor-${w}.png` });
       await page.context().close();
     });
@@ -66,20 +74,21 @@ test.describe("T548 — E132-A: as declarações do Passo 10 não se perdem", ()
       await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
       const id = ids[`toque${w}`];
       await abrirRevisao(page, id);
-      const iptu = page.getByTestId("declaracao-iptu");
-      const habitavel = page.getByTestId("declaracao-habitavel");
-      await expect(iptu).toHaveAttribute("aria-checked", "false", { timeout: 15_000 });
-      await iptu.click();
-      await habitavel.click();
-      await expect(iptu).toHaveAttribute("aria-checked", "true");
+      const iptu = caixa(page, "iptu");
+      const habitavel = caixa(page, "habitavel");
+      await expect(iptu).not.toBeChecked({ timeout: 15_000 });
+      await page.getByTestId("v2-declaracao-iptu").click();
+      await page.getByTestId("v2-declaracao-habitavel").click();
+      await expect(iptu).toBeChecked();
+      await expect(habitavel).toBeChecked();
       await expect
         .poll(async () => ((await adm().from("properties").select("draft_data").eq("id", id).single()).data?.draft_data as Record<string, { iptuOk?: boolean; habitavel?: boolean }> | null)?.declaracoesPasso10 ?? null, { timeout: 20_000 })
         .toMatchObject({ iptuOk: true, habitavel: true });
       await page.reload({ waitUntil: "domcontentloaded" });
       await noPasso(page, "revisao", 30_000);
       await abrirSecoesPasso10(page, ["declaracoes"]);
-      await expect(page.getByTestId("declaracao-iptu")).toHaveAttribute("aria-checked", "true", { timeout: 15_000 });
-      await expect(page.getByTestId("declaracao-habitavel")).toHaveAttribute("aria-checked", "true");
+      await expect(caixa(page, "iptu")).toBeChecked({ timeout: 15_000 });
+      await expect(caixa(page, "habitavel")).toBeChecked();
       await page.context().close();
     });
   }

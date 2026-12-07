@@ -6,11 +6,16 @@ import { readFileSync } from "node:fs";
 const ler = (f: string) => readFileSync(f, "utf8");
 test("t262 espera o total em 1 mês na barra e no cartão lateral", () => {
   const s = ler("tests/e2e/specs/t262-detalhe-imovel-41.spec.ts");
-  assert.match(s, /em 1 mês\/\)/);
+  // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total de 1 mês é o "Total por 1 mês (estadia mínima)" do cartão
+  // (antes: "R$ Y em 1 mês"), na barra e no cartão lateral.
+  assert.match(s, /const TOTAL_1_MES = \/Total por 1 mês \\\(estadia mínima\\\)/);
+  assert.match(s, /barra-total-estadia"\)\)\.toHaveText\(TOTAL_1_MES\)/);
+  assert.match(s, /cartao-lateral-estadia"\)\)\.toHaveText\(TOTAL_1_MES\)/);
   assert.doesNotMatch(s, /await expect\(estadia\)\.toHaveCount\(0\)/);
 });
-test("t703 espera a linha 'Estadia mínima (1 mês)'", () => {
-  assert.match(ler("tests/e2e/specs/t703-e254-estadia-minima.spec.ts"), /Estadia mínima \\\(1 mês\\\)\/\)\)\.toHaveCount\(1\)/);
+// Asserção alterada (4420 delta 2, ORDEM-DUET-2006): Meus anúncios diz o total da página ("Total por 1 mês (estadia mínima)").
+test("t703 espera a linha 'Total por 1 mês (estadia mínima)'", () => {
+  assert.match(ler("tests/e2e/specs/t703-e254-estadia-minima.spec.ts"), /Total por 1 mês \\\(estadia mínima\\\)\/\)\)\.toHaveCount\(1\)/);
 });
 test("t132 lê o aviso do anúncio de exemplo pelo texto atual", () => {
   assert.match(ler("tests/e2e/specs/t132-solicitar-reserva.spec.ts"), /anúncio é de exemplo/);

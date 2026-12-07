@@ -1,7 +1,7 @@
 // ORDEM-DUET-534 (Gerente, 22/11/2026): a última faixa PUBLICADA passa de "16 ou mais" / "16+" a "16–19" (a partir de 20, a linha de carteiras, sem percentual). As asserções deste arquivo que cobravam "16 ou mais" foram ajustadas por essa decisão; o cálculo não mudou.
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { CARTEIRAS_MINIMO_IMOVEIS, TEXTO_CARTEIRAS } from "../../../src/config/planos";
-import { FAIXAS_COMISSAO_PADRAO, TAXA_MENOR_TEXTO, escadaTaxasCurta, escadaTaxasTexto, rotuloFaixaTaxa } from "../../../src/lib/cobranca/regra";
+import { FAIXAS_COMISSAO_PADRAO, INTRO_ESCADA_TAXAS, TAXA_MENOR_TEXTO, escadaTaxasCurta, escadaTaxasItens, escadaTaxasTexto, rotuloFaixaTaxa } from "../../../src/lib/cobranca/regra";
 import { achadosProibidos } from "../../../src/lib/frases-proibidas";
 import { MOTIVO_PRECOS_SUSPENSA } from "../fixtures/precos";
 
@@ -104,8 +104,17 @@ for (const largura of [390, 1280] as const) {
         await abrir(page, rota);
         const bloco = page.getByTestId(marca);
         await linhaDeCarteirasVisivel(page, bloco, largura);
-        await expect(bloco).toContainText(escadaTaxasTexto());
-        await expect(bloco).toContainText(FRASE_ESCADA);
+        if (rota === "/como-funciona") {
+          await expect(bloco).toContainText(escadaTaxasTexto());
+          await expect(bloco).toContainText(FRASE_ESCADA);
+        } else {
+          // ASSERÇÃO ALTERADA (H12, ORDEM-DUET-1971): antes /para-proprietarios também cobrava escadaTaxasTexto() e FRASE_ESCADA
+          // (a cadeia com pontos médios). Agora: a abertura, a lista com uma faixa por item (a mesma escada) e a linha das carteiras.
+          await expect(bloco).toContainText(INTRO_ESCADA_TAXAS);
+          await expect(bloco.getByTestId("anunciar-taxa-faixas").locator("li")).toHaveText(escadaTaxasItens());
+          await expect(bloco).toContainText(TEXTO_CARTEIRAS);
+          await expect(bloco).not.toContainText("·");
+        }
         await expect(bloco).not.toContainText("16 ou mais"); // ORDEM-DUET-534: antes a negação era de "16–19"
         await semGestorNemQuatroPorCento(page, rota);
         await semRolagemHorizontalNoCelular(page, largura);

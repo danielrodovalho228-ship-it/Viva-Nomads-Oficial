@@ -8,7 +8,7 @@
   fatos na prontidão e devolve o que falta. A barreira do servidor, que não tem os outros fatos do anúncio, julga pelo
   mesmo passo (recusaDasRespostas → julgarRespostas). PURO.
 */
-import { prontidaoAnuncio, type FatosAnuncio, type Prontidao } from "./prontidao.ts";
+import { fraseDaPendencia, prontidaoAnuncio, type FatosAnuncio, type Prontidao } from "./prontidao.ts";
 import { ETAPAS_ASSISTENTE, etapaDoItemProntidao, type IdEtapaAssistente } from "./assistente-dez-etapas.ts";
 import { julgarRespostas, type EntradaDasRespostas, type RespostaJulgada } from "./nada-nasce-decidido.ts";
 
@@ -55,7 +55,7 @@ export function pendenciasParaPublicar(entrada: EntradaDasPendencias): Pendencia
   const etapas: EtapaComPendencias[] = ETAPAS_ASSISTENTE.map((e) => ({ n: e.n, id: e.id, titulo: e.titulo, faltam: [] }));
   for (const item of p.obrigatorios) {
     if (item.ok) continue;
-    etapas[etapaDoItemProntidao(item.key).n - 1].faltam.push(item.detalhe ? `${item.label} (${item.detalhe})` : item.label);
+    etapas[etapaDoItemProntidao(item.key).n - 1].faltam.push(fraseDaPendencia(item));
   }
   const total = etapas.reduce((n, e) => n + e.faltam.length, 0);
   const porDar = new Set(p.obrigatorios.filter((o) => !o.ok).map((o) => o.key));

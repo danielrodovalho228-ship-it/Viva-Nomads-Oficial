@@ -51,7 +51,8 @@ test("078: nenhum diferencial de Gestor é anunciado (o plano ficou só como his
 // 078 (Daniel, 16/11/2026): antes toda tela citava o Gestor por /GESTOR_TEXTO|FRASE_ESCADA_TAXAS/. Agora cada uma cita a linha das
 // carteiras pela fonte única — o padrão exato de cada arquivo (o formulário usa o mínimo CARTEIRAS_MINIMO_IMOVEIS na própria frase).
 const TELAS: [string, RegExp][] = [
-  ["app/(public)/para-proprietarios/page.tsx", /\{FRASE_ESCADA_TAXAS\}/],
+  // ASSERÇÃO ALTERADA (H12, ORDEM-DUET-1971): antes /\{FRASE_ESCADA_TAXAS\}/ — a escada virou lista, a linha das carteiras segue pela fonte única.
+  ["app/(public)/para-proprietarios/page.tsx", /\{INTRO_ESCADA_TAXAS\}[\s\S]*\{escadaTaxasItens\(\)\.map[\s\S]*\{TEXTO_CARTEIRAS\}/],
   ["app/(public)/precos/page.tsx", /data-testid="carteiras-texto">\{TEXTO_CARTEIRAS\}<\/p>/],
   ["app/(public)/parceiros/page.tsx", /texto: `Taxa menor por volume\. \$\{TEXTO_CARTEIRAS\}`/],
   ["components/precos/plano-gestor-form.tsx", /Para carteira a partir de \{CARTEIRAS_MINIMO_IMOVEIS\} imóveis ou administradora de imóveis\. Conte sobre a sua carteira e o time da Viva fala com você\./],
@@ -90,8 +91,9 @@ test("/anunciar: a escada inteira e a linha das carteiras (sem faixa do Gestor p
   assert.match(p, /import \{ TAXA_MAIOR_TEXTO \} from "@\/lib\/cobranca\/regra";/);
   assert.match(p, /const TAXA_MAIOR = TAXA_MAIOR_TEXTO;/);
   assert.doesNotMatch(p, /FAIXAS_PUBLICAS|f\.gestor|FAIXAS_COMISSAO_PADRAO/);
-  // E805/078: a escada inteira (12/10/8/6) + a linha das carteiras pela frase única FRASE_ESCADA_TAXAS.
-  assert.match(p, /\{FRASE_ESCADA_TAXAS\}/);
+  // E805/078: a escada inteira (12/10/8/6) + a linha das carteiras.
+  // ASSERÇÃO ALTERADA (H12, ORDEM-DUET-1971): antes assert.match(p, /\{FRASE_ESCADA_TAXAS\}/) — a escada virou lista (escadaTaxasItens).
+  assert.match(p, /\{INTRO_ESCADA_TAXAS\}[\s\S]*\{escadaTaxasItens\(\)\.map[\s\S]*\{TEXTO_CARTEIRAS\}/);
 });
 
 test("a apresentação estática segue a tabela nova (sem 31+ negociável)", () => {

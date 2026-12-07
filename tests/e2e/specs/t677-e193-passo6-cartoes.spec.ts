@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { abrirGrupoRegras } from "../fixtures/cadastro";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
@@ -9,6 +10,10 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
    - "O que considerar antes de pedir" em cartões de marcar; o acesso segue em cartão de escolha única.
   1280 e 390, com prints.
   Rodadas fora do lab completo (teto L-5): 30/10, sobre a main com o #1566 e o #1568, no lab-crítico do bloco 70 (t679).
+  MUDANÇA DECLARADA (E1328, etapa D — Passo 6 do protótipo aprovado): o bloco aprovado (v2-regras) tem os interruptores
+  com a consequência numa linha e as entradas em linhas de rádio, como o desenho; a t2302 compara-o com as capturas. O
+  E193 continua a valer para o resto do passo — os opcionais do real nos grupos fechados, que se abrem aqui (com "Aceita
+  pets" ligado, para as condições dos pets aparecerem).
 */
 const SAIDA = "tests/laboratorio/saida";
 
@@ -20,7 +25,7 @@ const inventario = (p: Page) =>
       return r.width > 2 && r.height > 2 && cs.visibility !== "hidden" && cs.opacity !== "0";
     };
     const raiz = document.querySelector("main") ?? document.body;
-    const fora = (el: Element) => !!el.closest("[data-testid=assistente-rodape], header, nav, [role=dialog]");
+    const fora = (el: Element) => !!el.closest("[data-testid=assistente-rodape], header, nav, [role=dialog], [data-testid=v2-regras]");
     const rot = (el: Element) => (el.getAttribute("data-testid") || (el.textContent ?? "").trim().slice(0, 40) || el.getAttribute("aria-label") || "").replace(/\s+/g, " ");
     const r: Record<string, string[]> = { caixa: [], chave: [], pilula: [], cartao: [] };
     for (const el of Array.from(raiz.querySelectorAll("input[type=checkbox], input[type=radio]"))) if (!fora(el) && visivel(el)) r.caixa.push(rot(el.closest("label") ?? el));
@@ -63,6 +68,8 @@ test.describe("T677 — E193: Passo 6 em cartões", () => {
       await p.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=regras`, { waitUntil: "domcontentloaded" });
       await expect(p.getByTestId("assistente-rodape")).toBeVisible({ timeout: 30_000 });
       await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+      await p.getByRole("switch", { name: "Aceita pets" }).click();
+      for (const g of ["pets", "convivencia", "pedido"] as const) await abrirGrupoRegras(p, g);
       // Abre os blocos opcionais (ruído, extras, acessibilidade…) para ver o que há dentro.
       // Um de cada vez, relendo a tela (o `.all()` de antes guardava índices: ao abrir o 1º, o 3º deixava de existir e o clique esperava até o teto de 4 min).
       const desligados = p.locator('[data-testid^="bloco-"][data-testid$="-toggle"][aria-checked="false"]');
@@ -80,7 +87,7 @@ test.describe("T677 — E193: Passo 6 em cartões", () => {
       expect(inv.chave, `interruptores (só cartão grande vale): ${inv.chave.join(" | ")}`).toEqual([]);
       expect(inv.cartao.length).toBeGreaterThan(8);
       await expect(p.locator('[data-testid^="considerar-"][role=checkbox]').first()).toBeVisible();
-      await expect(p.locator('[data-testid^="tipo-entrada-"][role=radio]').first()).toBeVisible();
+      await expect(p.getByTestId("v2-regras").getByRole("radio")).toHaveCount(4);
       await p.screenshot({ path: `${SAIDA}/t677-passo6-${largura}.png`, fullPage: true });
       await p.context().close();
     });

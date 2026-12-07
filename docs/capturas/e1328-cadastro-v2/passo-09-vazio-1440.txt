@@ -4,7 +4,7 @@ Sair
 9 de 10 · Disponibilidade
 
 1
-. Tipo — falta algo para publicar
+. Tipo
 2
 . Fotos — falta algo para publicar
 3
@@ -30,9 +30,14 @@ Escolher a data
 
 Estadia de 30 a 180 dias
 
+Disponível até
+Duração da estadia
+Calendário
+Faixas de prazo aceitas
+
 Para publicar, falta:
 
-A partir de quando o imóvel está livre
+Quando o imóvel fica livre (Escolha uma data ou “Já está livre”.)
 A foto principal aparece aqui
 
 Título ainda não definido

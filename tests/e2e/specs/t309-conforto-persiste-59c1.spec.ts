@@ -1,7 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { confirmarPadraoMinimo, naParteComodidades, noPasso } from "../fixtures/cadastro";
 import { VERSAO_CONFORTO } from "../../../src/config/conforto-minimo";
 
 /*
@@ -98,9 +98,10 @@ test.describe("T309 — 59-C1: o padrão mínimo persiste no editor", () => {
     const page = await entrar(browser, dono.email, senha);
     await page.setViewportSize({ width: 390, height: 844 });
     await abrir(page, "comodidades");
-    const todos = page.getByTestId("conforto-marcar-todos");
-    await expect(todos).toBeEnabled({ timeout: 30_000 });
-    await todos.click();
+    // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o padrão mínimo é a parte 2 e o "Confirmo
+    // todos" saiu com o protótipo: marca os 12, e cada marca grava sozinha (59-C1).
+    await noPasso(page, "comodidades", 30_000);
+    await confirmarPadraoMinimo(page);
     const salvamento = page.getByTestId("conforto-salvamento");
     await expect(salvamento).toHaveAttribute("data-estado", "salvo", { timeout: 20_000 });
     await expect(salvamento).toHaveText("Confirmação salva");
@@ -109,8 +110,9 @@ test.describe("T309 — 59-C1: o padrão mínimo persiste no editor", () => {
 
     // Recarregar: o checklist volta do servidor com os 12.
     await page.reload({ waitUntil: "domcontentloaded" });
+    await noPasso(page, "comodidades", 30_000);
+    await naParteComodidades(page, 2);
     await expect(page.getByTestId("conforto-checklist")).toHaveAttribute("data-faltam", "0", { timeout: 30_000 });
-    await expect(page.getByTestId("conforto-faltam")).toHaveText("Todos os itens confirmados.");
 
     // Sair do assistente logo depois de recarregar (antes, "Salvar como rascunho": o caminho que desmarcou tudo em
     // produção). CADASTRO-MOLDURA: não existe mais botão de salvar — o rascunho salva sozinho e o "Sair" do topo volta a
@@ -125,12 +127,15 @@ test.describe("T309 — 59-C1: o padrão mínimo persiste no editor", () => {
     // Publicar: sem "Falta confirmar" do padrão mínimo; o anúncio fica ativo.
     await abrir(page, "revisao");
     await noPasso(page, "revisao", 30_000);
-    await expect(page.getByTestId("etapa-revisar").locator('[data-itens~="conforto"]')).toHaveCount(0);
+    // E1328 (etapa D — Passo 10): na lista nova (`v2-revisao-falta`), o padrão mínimo seria um item do grupo do Passo 5.
+    await expect(page.getByTestId("v2-revisao-falta")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("v2-revisao-falta").locator("ul > li").filter({ hasText: "Padrão mínimo da Viva confirmado" })).toHaveCount(0);
     await aceitarTermoIaSePreciso(page);
     const publicar = page.getByTestId("publicar-anuncio");
     // Nada mais falta: o Publicar libera e o motivo some (enquanto a tela carrega, o motivo pode aparecer por um instante).
     await expect(publicar).toBeEnabled({ timeout: 20_000 });
-    await expect(page.getByTestId("publicar-motivo"), "nada mais falta para publicar").toHaveCount(0);
+    // E1328 (etapa D — Passo 10): o motivo mora em `v2-publicar-motivo` (telemóvel) ou `v2-publicar-motivo-rodape` (computador).
+    await expect(page.getByTestId("v2-publicar-motivo").or(page.getByTestId("v2-publicar-motivo-rodape")), "nada mais falta para publicar").toHaveCount(0);
     await publicar.click();
     await page.waitForURL(/\/dashboard\/imoveis$/, { timeout: 30_000 });
     const { data: pub } = await adm().from("properties").select("status").eq("id", ids.imovel!).single();

@@ -5,20 +5,20 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoS
   T2107 — E619 (Pista 3; varredura "sem spec" das 142, lote F) @E619 — sem @ao-vivo-seguro: precisa de sessão e do
   laboratório (VERMELHO PENDENTE DE LABORATÓRIO).
   Regra decidida (E619; unitário e619-conta-da-revisao.test.ts): o "Faltam N itens" da Revisão fecha à primeira
-  leitura. Logo abaixo do título da lista vem a linha "A conta: X itens em Y passos da lista + Z no “Antes de
-  publicar” = N." — e, sem o aceite do termo da IA, "Também falta o aceite do termo da IA, no fim desta coluna.".
+  leitura. Antes, logo abaixo do título vinha a linha "A conta: X itens em Y passos da lista + Z no “Antes de
+  publicar” = N." e, sem o aceite do termo da IA, "Também falta o aceite do termo da IA, no fim desta coluna.".
+  E1328 (etapa D — Passo 10, decisão do coordenador de 06/12): a lista (pendenciasParaPublicar) é a fonte única — o
+  documento e o aceite entram nela, no grupo do Passo 10; a linha da conta saiu (o título é a conta).
   O que se mede (sem fixar números do rascunho, que dependem da prontidão do dia):
-    - a linha da conta existe, abaixo do título, enquanto não dá para publicar;
-    - X = os subitens pendentes da lista (data-faltam da lista), Y = os passos pendentes (linhas com data-ok="0");
-    - a soma da conta é o N do título "Faltam N…";
-    - o aceite do termo aparece à parte (rascunho novo ainda sem aceite).
+    - a linha da conta já não existe;
+    - o N do título "Faltam N…" é a soma dos itens dos grupos da lista (um grupo por passo com pendência, cada um com
+      pelo menos um item);
+    - o aceite do termo entra na lista, no grupo do Passo 10 (rascunho novo ainda sem aceite).
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
 const dono = { email: `dono.t2107.${sufixo}@lab.vivanomads.test`, nome: "Conta Revisao", role: "owner" as const };
 const ids: Record<string, string> = {};
-
-const RE_CONTA = /^A conta: (?:(\d+) (?:item|itens) em (\d+) (?:passo|passos) da lista)?(?: \+ )?(?:(\d+) no “Antes de publicar”)?(?: = (\d+))?\./;
 
 test.describe("T2107 — E619: a conta da Revisão fecha o Faltam N do título @E619", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (precisa de sessão e da chave de serviço).");
@@ -47,41 +47,36 @@ test.describe("T2107 — E619: a conta da Revisão fecha o Faltam N do título @
   });
 
   for (const largura of [390, 1280] as const) {
-    test(`${largura} px — a linha da conta soma o que a lista e o Antes de publicar mostram`, async ({ browser }) => {
+    test(`${largura} px — o título soma o que a lista mostra (o aceite e o documento dentro dela)`, async ({ browser }) => {
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=revisao`, { waitUntil: "domcontentloaded" });
 
-      const lista = p.getByTestId("lista-conferencia");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a linha "A conta: …" (E619)
+      // saiu — o título é a conta, e o que ficava "à parte" (o documento e o aceite) entra na lista, no grupo do Passo 10.
+      // Prova-se a mesma regra (o N do título fecha com o que a lista mostra) sobre a lista nova.
+      const lista = p.getByTestId("v2-revisao-falta");
       await expect(lista).toBeVisible({ timeout: 30_000 });
-      const conta = p.getByTestId("conferencia-conta");
-      await expect(conta, "a conta à vista enquanto não dá para publicar").toBeVisible();
-      // Logo abaixo do título da lista.
-      const vizinho = await conta.evaluate((e) => e.previousElementSibling?.id ?? "");
-      expect(vizinho).toBe("lista-conferencia-titulo");
+      // Espera a lista assentar (enquanto a tela carrega, o título pode ainda não ter a conta).
+      await expect(p.locator("#falta-titulo")).toHaveText(/^Faltam? \d+ (?:item|itens) para publicar$/, { timeout: 30_000 });
+      await expect(p.getByTestId("conferencia-conta"), "a linha da conta já não existe").toHaveCount(0);
 
-      const texto = (await conta.innerText()).trim();
-      const m = texto.match(RE_CONTA);
-      expect(m, `a linha segue o formato da conta: ${texto}`).not.toBeNull();
-      const naLista = Number(m![1] ?? 0);
-      const passos = Number(m![2] ?? 0);
-      const naRevisao = Number(m![3] ?? 0);
-      const soma = m![4] === undefined ? naLista + naRevisao : Number(m![4]);
-      expect(naLista + naRevisao, "a soma da conta fecha").toBe(soma);
-      if (naLista > 0 && naRevisao > 0) expect(m![4], "com as duas partes, a conta mostra o total").toBeDefined();
-
-      // As partes batem com o que a lista mostra.
-      expect(String(naLista), "X = subitens pendentes da lista").toBe(await lista.getAttribute("data-faltam"));
-      expect(passos, "Y = passos pendentes da lista").toBe(await lista.locator('li[data-ok="0"]').count());
+      // Um grupo por passo com pendência, cada um com pelo menos um item.
+      const grupos = lista.locator('[data-testid^="v2-revisao-passo-"]');
+      const nGrupos = await grupos.count();
+      expect(nGrupos, "enquanto não dá para publicar, há passos com pendência").toBeGreaterThan(0);
+      for (let i = 0; i < nGrupos; i++) expect(await grupos.nth(i).locator("ul > li").count(), "nenhum passo aparece sem pendência").toBeGreaterThan(0);
+      const itens = await lista.locator('[data-testid^="v2-revisao-passo-"] ul > li').count();
 
       // E o total é o N do título.
-      const titulo = (await p.locator("#lista-conferencia-titulo").innerText()).trim();
-      const n = titulo.match(/Faltam? (\d+) (?:item|itens)/);
+      const titulo = (await p.locator("#falta-titulo").innerText()).trim();
+      const n = titulo.match(/^Faltam? (\d+) (?:item|itens) para publicar$/);
       expect(n, `o título diz quantos faltam (Falta 1 item / Faltam N itens): ${titulo}`).not.toBeNull();
-      expect(Number(n![1]), "o N do título é a soma da conta").toBe(soma);
+      expect(Number(n![1]), "o N do título é a soma dos itens da lista").toBe(itens);
 
-      // O aceite do termo da IA fica à parte, dito na mesma linha.
-      await expect(conta).toContainText("Também falta o aceite do termo da IA, no fim desta coluna.");
+      // O documento (rascunho sem documento) e o aceite do termo da IA entram na lista, no grupo do Passo 10.
+      await expect(lista.getByTestId("v2-revisao-passo-10")).toContainText("Documento do imóvel aprovado (ainda não enviado)");
+      await expect(lista.getByTestId("v2-revisao-passo-10").locator("ul > li").filter({ hasText: /^Aceite do termo da IA$/ })).toHaveCount(1);
       await p.context().close();
     });
   }

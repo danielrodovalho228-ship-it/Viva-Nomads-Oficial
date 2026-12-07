@@ -58,11 +58,14 @@ test.describe("T534 — E147: bairro Santa Mônica pelo CEP, nunca o estado", ()
       await page.getByTestId("cadastro-cep").fill("38408100");
       const bairro = page.getByTestId("cadastro-bairro");
       await expect(bairro).toHaveValue("Santa Mônica", { timeout: 15_000 });
-      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia");
+      // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
+      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia (MG)");
       await page.getByTestId("cadastro-numero").fill("2121");
       await page.waitForTimeout(2_500);
       await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
       await expect.poll(async () => (await rascunhoGravado())?.neighborhood ?? null, { timeout: 15_000 }).toBe("Santa Mônica");
+      // A mesma decisão: a UF só se MOSTRA; o rascunho grava a cidade sem "(MG)".
+      expect((await rascunhoGravado())?.city, "a cidade gravada vem sem a UF").toBe("Uberlândia");
 
       // Sai para o Passo 4 e volta.
       await page.getByTestId("cadastro-continuar").click();
@@ -87,7 +90,8 @@ test.describe("T534 — E147: bairro Santa Mônica pelo CEP, nunca o estado", ()
     await simularCep(page, "Minas Gerais");
     await abrirNoEndereco(page);
     await page.getByTestId("cadastro-cep").fill("38408100");
-    await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia", { timeout: 15_000 });
+    // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
+    await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia (MG)", { timeout: 15_000 });
     await expect(page.getByTestId("cadastro-bairro")).toHaveValue("Minas Gerais");
     await expect(page.getByTestId("aviso-bairro")).toHaveCount(0);
     await page.getByTestId("cadastro-numero").fill("2121");

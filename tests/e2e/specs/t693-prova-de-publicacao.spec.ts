@@ -1,8 +1,8 @@
 import { randomBytes } from "node:crypto";
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, fotosReais, novaSenha, novoSufixo, pngDeTeste, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { abrirSecoesPasso10, continuarAte, noPasso, preencherFichaDentro } from "../fixtures/cadastro";
-import { emDiasBR, isoParaBR, reais } from "../fixtures/rascunho-cadastro";
+import { abrirSecoesPasso10, confirmarPadraoMinimo, continuarAte, escolherPartida, naParteComodidades, noPasso, preencherFichaDentro, preencherObrigatoriosDaParte2, fotosNoContador } from "../fixtures/cadastro";
+import { emDiasBR, reais } from "../fixtures/rascunho-cadastro";
 
 /*
   T693 — PROVA DE PUBLICAÇÃO (QA do Muse, 30/10): o assistente inteiro, do rascunho vazio ao anúncio no ar, e a página
@@ -14,7 +14,7 @@ import { emDiasBR, isoParaBR, reais } from "../fixtures/rascunho-cadastro";
   resto (tipo, fotos, endereço, detalhes, comodidades, regras, descrição, preço, disponibilidade, identidade, publicar)
   é feito na tela, como a t186. Nada de migração: tudo criado aqui e apagado no fim.
    1. Os 10 passos, a 1280 px, até "Publicar anúncio" → o anúncio fica "active".
-   2. A prévia do Passo 10 guarda Mensal e Total por mês; a página pública (1280) mostra os mesmos valores, a taxa de
+   2. A prévia do Passo 10 (o "Ver no tamanho real" da prévia lateral, E1328) guarda Mensal e Total por mês; a página pública (1280) mostra os mesmos valores, a taxa de
       preparação (limpeza) na lista "Fora do total mensal" e NÃO dentro do total por mês.
    3. Anúncio de teste: na página pública (390 e 1280) o visitante vê a faixa "Anúncio de teste…" e o "Solicitar"
       travado; na /buscar o anúncio não aparece.
@@ -89,11 +89,13 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
 
     // 1. Tipo
     await noPasso(page, "tipo", 30_000);
+    // E1328 (etapa D, Passo 1, W-3): o rascunho vazio da massa não tem tipo — o dono escolhe (antes vinha "Apartamento" marcado).
+    await page.getByTestId("v2-tipo-apartamento").click();
     await continuar.click();
     // 2. Fotos (a IA simulada analisa sozinha)
     await noPasso(page, "fotos");
     await page.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles(FOTOS);
-    await expect(page.getByText(/^8\/40 fotos/)).toBeVisible({ timeout: 60_000 });
+    await fotosNoContador(page, 8, 60_000); // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o contador do protótipo
     await expect(page.getByTestId("ia-fotos")).toHaveAttribute("data-estado", "feita", { timeout: 60_000 });
     await continuar.click();
     // 3. Endereço (ViaCEP simulado)
@@ -111,21 +113,18 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
     await continuar.click();
     // 5. Comodidades: internet, declaração das câmeras e o padrão mínimo de conforto
     await noPasso(page, "comodidades");
-    await page.getByLabel("Velocidade da internet em Mbps").fill("300");
-    const semCameras = page.getByTestId("declaracao-sem-cameras");
-    await semCameras.scrollIntoViewIfNeeded();
-    if ((await semCameras.getAttribute("aria-checked")) !== "true") await semCameras.click();
-    await expect(semCameras).toHaveAttribute("aria-checked", "true");
-    await page.getByTestId("conforto-marcar-todos").click();
-    await expect(page.getByTestId("conforto-faltam")).toHaveText("Todos os itens confirmados.");
-    // E744 (tabela da Fable #3832): E660 — a ficha "O que tem dentro" (cama e ar de cada quarto, enxoval e cozinha) é
-    // obrigatória para publicar; o spec prova o assistente inteiro, então ela é preenchida pela tela.
+    // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — 5.1 as camas, 5.2 o padrão mínimo com a internet
+    // e a declaração das câmeras (W-1), 5.3 os extras e o resto da ficha (ar, enxoval, cozinha) num grupo fechado.
     await preencherFichaDentro(page);
+    await confirmarPadraoMinimo(page);
+    await preencherObrigatoriosDaParte2(page);
+    await naParteComodidades(page, 3);
     await continuar.click();
     // 6. Regras: tipo de entrada (obrigatório para publicar)
     await noPasso(page, "regras");
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 6): a entrada é a linha de rádio do desenho aprovado.
     await page.getByTestId("tipo-entrada-porteiro").click();
-    await expect(page.getByTestId("tipo-entrada-porteiro")).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("tipo-entrada-porteiro").getByRole("radio")).toBeChecked();
     await continuar.click();
     // 7. Título e descrição: o título da massa segue (é o que faz dele um anúncio de teste)
     await noPasso(page, "descricao");
@@ -149,25 +148,41 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
     await continuar.click();
     // 9. Disponibilidade
     await noPasso(page, "disponibilidade");
-    await page.getByTestId("disponivel-de").pressSequentially(isoParaBR(emDiasBR(10)).replace(/\//g, ""));
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida no calendário em linha; o "até" e o calendário de bloqueios em grupos fechados.
+    await escolherPartida(page, emDiasBR(10));
     await continuar.click();
 
     // 10. Revise e publique: identidade (documento já aprovado pela massa) e a prévia
     await noPasso(page, "revisao");
     await abrirSecoesPasso10(page);
-    const antes = page.getByTestId("antes-de-publicar");
+    const revisao = page.getByTestId("etapa-revisar");
     // E1322: quem opera nasce sem resposta — o dono responde.
-    await antes.getByRole("radio", { name: "É meu (próprio)" }).first().click();
-    const identidade = antes.getByTestId("etapa-identidade");
+    await revisao.getByTestId("v2-revisao-operacao").getByRole("radio", { name: "É meu (próprio)" }).click();
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): verificar a identidade é o grupo
+    // fechado "Verificar a identidade", depois do bloco (era uma seção do "Antes de publicar").
+    const grupoIdentidade = revisao.getByTestId("v2-grupo-identidade");
+    if ((await grupoIdentidade.getAttribute("open")) === null) await grupoIdentidade.locator(":scope > summary").click();
+    await expect(grupoIdentidade).toHaveAttribute("open", "");
+    const identidade = grupoIdentidade.getByTestId("etapa-identidade");
     if ((await identidade.getAttribute("data-estado")) !== "confirmada") {
       await identidade.getByTestId("identidade-confirmar").click();
       await expect(identidade.getByTestId("identidade-confirmada")).toBeVisible({ timeout: 20_000 });
     }
-    await expect(page.getByTestId("documento-estado")).toHaveAttribute("data-estado", "aprovado", { timeout: 30_000 });
-    previa.mensal = reais((await page.getByTestId("previa-preco-mensal").textContent()) ?? "");
-    previa.totalMes = reais((await page.getByTestId("previa-preco-total-mes").textContent()) ?? "");
+    await expect(page.getByTestId("revisao-documento").getByTestId("documento-estado")).toHaveAttribute("data-estado", "aprovado", { timeout: 30_000 });
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a Revisão já não tem preços dentro
+    // da página — a prévia lateral (novo-resumo, computador) é a prévia inteira, e os preços dela são o cartão do
+    // "Ver no tamanho real" (o PriceCard da página pública). É daí que se leem o Mensal e o Total por mês.
+    await expect(revisao.locator('[data-testid^="previa-preco-"]')).toHaveCount(0);
+    await page.getByTestId("novo-resumo").getByTestId("previa-tamanho-real-abrir").click();
+    const cartao = page.getByTestId("previa-tamanho-real").getByTestId("previa-real-cartao");
+    await expect(cartao.getByTestId("total-por-mes")).toBeVisible({ timeout: 10_000 });
+    previa.mensal = reais((await cartao.getByTestId("total-mensal").locator('li[data-taxa="mensal"]').textContent()) ?? "");
+    previa.totalMes = reais((await cartao.getByTestId("total-por-mes").textContent()) ?? "");
     expect(previa.mensal, "Mensal na prévia").toBe(3200);
     expect(previa.totalMes, "Total por mês na prévia").toBeGreaterThan(3200);
+    await page.screenshot({ path: `${SAIDA}/t693-10-previa-real-1280.png` });
+    await page.getByTestId("previa-tamanho-real-fechar").click();
+    await expect(page.getByTestId("previa-tamanho-real")).toHaveCount(0);
     await page.screenshot({ path: `${SAIDA}/t693-10-previa-1280.png`, fullPage: true });
     await esperarSalvo(page);
     await page.getByTestId("assistente-sair").click();
@@ -191,18 +206,19 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
     await expect(publicar.and(page.locator(":enabled")).or(resolver)).toBeVisible({ timeout: 20_000 });
     if (await resolver.isVisible()) {
       await resolver.click();
-      await page.getByTestId("conforto-marcar-todos").click();
+      // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o "Resolver" abre o padrão mínimo (5.2).
+      await confirmarPadraoMinimo(page);
       await continuarAte(page, "comodidades", "revisao");
     }
     await expect(publicar).toBeEnabled({ timeout: 20_000 });
     await publicar.click();
-    // Publicou → vai para Meus imóveis; recusou → fica no Passo 10 com o motivo em vermelho (publishError) ou no
-    // "publicar-motivo". A espera devolve esse texto, para a falha dizer POR QUE não publicou.
+    // Publicou → vai para Meus imóveis; recusou → fica no Passo 10 com o motivo em vermelho (publishError, v2-erro) ou no
+    // motivo (v2-publicar-motivo-rodape, no rodapé, no computador). A espera devolve esse texto, para a falha dizer POR QUE não publicou.
     await expect
       .poll(
         async () => {
           if (new URL(page.url()).pathname === "/dashboard/imoveis") return "publicou";
-          const motivos = (await page.locator("p.text-red-600, [data-testid=publicar-motivo]").allTextContents()).map((t) => t.trim()).filter(Boolean);
+          const motivos = (await page.locator("p.text-red-600, [data-testid=v2-erro], [data-testid=v2-publicar-motivo-rodape]").allTextContents()).map((t) => t.trim()).filter(Boolean);
           return motivos.length ? `recusou: ${motivos.join(" | ")}` : "esperando";
         },
         { timeout: 45_000, intervals: [1_000] },

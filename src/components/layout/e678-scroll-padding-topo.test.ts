@@ -23,5 +23,6 @@ test("modo app: respiro de topo maior que o AppHeader (h-12 = 3rem)", () => {
 });
 
 test("a âncora do vídeo não soma um segundo espaço (o respiro do assistente já cobre)", () => {
-  assert.match(fotos, /<section id=\{ANCORA_VIDEO_ASSISTENTE\} className="mt-6" data-testid="bloco-video">/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2, regra W-1): a âncora vive dentro do grupo do vídeo (sem margem de cima).
+  assert.match(fotos, /<section id=\{ANCORA_VIDEO_ASSISTENTE\} className="pb-4" data-testid="bloco-video">/);
 });

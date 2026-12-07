@@ -86,10 +86,16 @@ test("e-mail da decisão do documento: rascunho → assistente (Revisão se já 
 
 test("Passo 10: Editar e Resolver ficam DENTRO do assistente (vão ao passo, nunca a outra rota)", () => {
   const revisar = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx");
-  assert.match(revisar, /onClick=\{\(\) => p\.irPara\(ETAPA\[i\.id\]\)\}/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a lista do desenho aprovado só tem os passos com pendência, cada um
+  // com "Resolver" (leva ao primeiro item que falta nele, pelo resolverItem da página); os passos feitos voltam-se pela
+  // barra do topo. Nada sai do assistente.
+  assert.match(revisar, /onClick=\{\(\) => p\.onResolver\(pendente\)\}/);
   assert.doesNotMatch(revisar, /\/editar/);
   const pagina = ler("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx");
-  assert.match(pagina, /function resolverItem\(item: ItemProntidao\) \{\s*irPara\(item\.etapa\);/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): no Passo 5 o Resolver diz também a parte do item
+  // (parteDoItem); continua a ir ao passo, dentro do assistente.
+  // MUDANÇA DECLARADA (E1328, etapa D — decisão do coordenador no #4425): a ficha vai à parte do que falta dela (parteDaFichaRecusada).
+  assert.match(pagina, /function resolverItem\(item: ItemProntidao\) \{\s*(?:\/\/[^\n]*\n\s*)*irPara\(item\.etapa, item\.etapa === ETAPA\.comodidades \? \(item\.key === "ficha" \? parteDaFichaRecusada\(fichaDentro\) : parteDoItem\(item\.key\)\) : undefined\);/);
 });
 
 test("Começar outro: a 1ª gravação pede rascunho NOVO e o servidor não reaproveita o inacabado", () => {

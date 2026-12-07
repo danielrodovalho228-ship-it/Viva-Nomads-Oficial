@@ -53,13 +53,41 @@ export const AJUDA = {
 } as const;
 
 /** Passo 2. */
+/**
+ * E1328, etapa D (regra W-1) — Passo 1: os opcionais do passo real em grupos fechados, depois da linha da identidade
+ * (antes, o cartão "Para publicar, a Viva pede o documento do imóvel" acima dos tipos e a linha dos atalhos abaixo).
+ * PROPOSTA DE TEXTO: os quatro títulos.
+ */
+export const TIPO = {
+  grupos: {
+    documento: "O que a publicação vai pedir",
+    matricula: "Começar pela matrícula",
+    importar: "Importar de outro site",
+    ajuda: "Pedir ajuda para publicar",
+  },
+} as const;
+
 export const FOTOS = {
   contador: (n: number, minimo: number) => `${n} de ${minimo} mínimas`,
   adicionar: "Adicionar fotos",
   capa: "Capa",
+  /** E133/E164 no protótipo: a foto sinalizada "não é do imóvel" nunca leva o selo "Capa" (PROPOSTA DE TEXTO). */
+  capaBloqueada: "Não pode ser a capa",
   dicaTitulo: "De dia e na horizontal",
   dicaEvite: "Evite",
   dicaAssim: "Assim",
+  // E1328, etapa D (regra W-1): as ações de uma foto (só depois de a tocar) e os opcionais em grupos fechados.
+  usarComoCapa: "Usar como capa",
+  remover: "Remover",
+  fechar: "Fechar",
+  grupos: {
+    sugestoes: "O que achamos nas fotos",
+    avisos: "Avisos das fotos",
+    dicas: "Dicas de foto",
+    fotografo: "Fotógrafo profissional",
+    video: "Vídeo do imóvel",
+    ia: "Leitura das fotos",
+  },
 } as const;
 
 /** Passo 3. */
@@ -86,6 +114,17 @@ export const COMODIDADES = {
   pular: "Pular",
   extrasAjuda: "Opcionais. Abra só as categorias que valem para o imóvel.",
   semQuartos: "Informe os quartos no Passo 4 para escolher as camas.",
+  // E1328, etapa D (coordenador, 06/12): o tipo da cama é escolhido pelo dono — nunca posto pelo sistema (W-3).
+  escolhaTipo: "Qual cama?",
+  trocarTipo: "Trocar tipo",
+  cancelar: "Cancelar",
+  // W-1: os obrigatórios para publicar ao lado do padrão mínimo (5.2); os opcionais em grupos fechados (5.3).
+  internet: "Velocidade da internet",
+  grupos: { dentro: "O que tem dentro", nivel: "Nível do imóvel", perto: "O que há perto", acessibilidade: "Acessibilidade" },
+  grupoNoRascunho: "Aparece aqui com o rascunho gravado.",
+  // W-3 (coordenador, decisão do #4425): o que a foto sugere aparece por marcar; só o toque do proprietário marca.
+  sugeridasFoto: "Pela sua foto, parece que o imóvel tem isto. Confirme o que estiver certo.",
+  naoEIsso: "Não é isso",
 } as const;
 
 /** Passo 6 (do coordenador: "cada um com a consequência numa linha"). */
@@ -96,6 +135,12 @@ export const REGRAS = [
   { chave: "festas", rotulo: "Permite festas", consequencia: "O anúncio mostra que festas são permitidas." },
 ] as const;
 export const ENTRADA = { pergunta: "Como se entra no imóvel?", ajuda: "O morador recebe isso depois de fechar contrato." } as const;
+/** E1328 (etapa D, Passo 6, W-1): os opcionais do passo real em grupos fechados — PROPOSTA DE TEXTO. */
+export const REGRAS_GRUPOS = {
+  pets: "Condições para pets",
+  convivencia: "Convivência",
+  pedido: "Para quem vai pedir",
+} as const;
 
 /** Passo 7. */
 export const TITULO = {
@@ -107,6 +152,11 @@ export const TITULO = {
   usar: "Editar e usar",
   maxTitulo: 60,
   maxDescricao: 600,
+} as const;
+
+/** Passo 7 no assistente real: o grupo fechado depois do conteúdo (W-1) — a sugestão de descrição, que o desenho não tem. */
+export const TITULO_GRUPOS = {
+  sugestaoDescricao: "Sugestão para a descrição",
 } as const;
 
 /** Passo 8 (W-3, do coordenador: a sugestão ao lado, "Usar a sugestão" e a caução como informação). */
@@ -123,7 +173,15 @@ export const PRECO = {
 export const DISPONIBILIDADE = {
   data: "Escolher a data",
   livre: "Já está livre",
-  estadia: "Estadia de 30 a 180 dias",
+  /** A linha da estadia, com o prazo do anúncio (o aprovado: 30 a 180). */
+  estadia: (min: number | string, max: number | string) => `Estadia de ${min} a ${max} dias`,
+  /** E1328 (etapa D, Passo 9, W-1): os opcionais do passo real em grupos fechados — PROPOSTA DE TEXTO. */
+  grupos: {
+    ate: "Disponível até",
+    prazo: "Duração da estadia",
+    calendario: "Calendário",
+    faixas: "Faixas de prazo aceitas",
+  },
 } as const;
 
 /** Passo 10. */
@@ -132,14 +190,21 @@ export const REVISAO = {
   pronto: "Tudo pronto para publicar",
   resolver: "Resolver",
   operacao: "Quem opera o imóvel?",
-  operacoes: [
-    { valor: "proprio", rotulo: "É meu" },
-    { valor: "sublocado", rotulo: "Sublocação autorizada" },
-    { valor: "administrado", rotulo: "Administro para o dono" },
-  ],
   declaracoes: "Declarações",
+  /** E1328 (decisão de 06/12): o documento e o aceite resolvem-se aqui, depois das declarações (onde o E104 os pôs). */
+  antes: "Antes de publicar",
   publicar: "Publicar anúncio",
   publicarMotivo: (n: number) => (n === 1 ? "Resolva o item acima para publicar." : `Resolva os ${n} itens acima para publicar.`),
+  /**
+   * E1328 (etapa D, Passo 10): os opcionais em grupos fechados, depois do bloco (W-1). PROPOSTA DE TEXTO. Decisão de
+   * 06/12: sem "Como fica o anúncio" — a prévia lateral (computador) é a prévia inteira; não há outra dentro da página.
+   */
+  grupos: {
+    identidade: "Verificar a identidade",
+    melhorar: "Para melhorar",
+    chacara: "Dados da chácara",
+    foto: "Foto de perfil",
+  },
 } as const;
 
 /** Erro de gravação (Passo 5, partes 2 e 3, no estado "com erro"). */

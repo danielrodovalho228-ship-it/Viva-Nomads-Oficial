@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { authFile } from "../fixtures/auth";
 import { FOTOS_TESTE_MINIMO, noPasso, abrirCadastroNovo } from "../fixtures/cadastro";
+import { FOTOS } from "../../../src/lib/prototipos/cadastro/textos";
 
 /*
   T468 — E133: o Passo 2 (Fotos) não aceita qualquer imagem. Só no laboratório (a conferência usa a medida local de
@@ -17,6 +18,11 @@ import { FOTOS_TESTE_MINIMO, noPasso, abrirCadastroNovo } from "../fixtures/cada
       linhas e nenhum passa da tela (a 1ª versão era uma faixa rolável cujos botões saíam da tela — 762 px de sobra).
    4. Link: formato errado, vídeo que não existe e vídeo que não pode ser incorporado são recusados com mensagem clara;
       o link válido fica pendente — o anúncio não mostra o vídeo até o admin aprovar.
+  MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado, regra W-1): a contagem é o contador do protótipo
+  ("N de 8 mínimas"); o que falta para publicar diz-se no "Para publicar, falta:" da moldura, e a frase "Faltam N fotos"
+  não se repete no passo; a capa é a 1.ª casa da grelha (v2-foto-1), cada foto sinalizada leva data-nao-imovel="1" e o
+  aviso dela fica junto da grelha; "Usar como capa" só aparece depois de tocar na foto (e nunca na sinalizada); o vídeo
+  e o link moram no grupo "Vídeo do imóvel" (fechado; abre sozinho com o vídeo sinalizado, que trava o passo).
 */
 const SAIDA = "tests/laboratorio/saida";
 const PRINT = "docs/capturas/e44/exportar-1280.png";
@@ -42,6 +48,30 @@ async function semRolagemLateral(p: Page) {
   expect(r.sobra, `rolagem lateral; passam da tela: ${r.largos.join(" | ")}`).toBeLessThanOrEqual(1);
 }
 
+/**
+ * ORDEM-2159 (B): a espera do contador é pela condição real da CARGA CONCLUÍDA, não por um tempo no contador. Durante
+ * o envio, o contador soma as fotos já feitas ("6 de 8" a meio de um lote de 7 sob carga) e o botão diz "Enviando N de
+ * M…" / "Conferindo as fotos…", desativado; o lote só termina quando o botão volta a ser "Adicionar fotos", ativo. A
+ * condição lê os dois juntos — "carga concluída · <contador>" — e só vale com o contador esperado: um lote ainda a
+ * enviar no fim do orçamento falha a dizer "a enviar (Enviando 5 de 7…) · 6 de 8 mínimas"; um lote que terminou com
+ * foto a menos falha a dizer "carga concluída · 8 de 8 mínimas". O contador esperado é o mesmo de antes.
+ * Orçamento honesto para a corrida completa (fatias sob carga): 30 s por foto do lote, no mínimo 60 s.
+ */
+async function cargaConcluida(p: Page, esperado: string, fotosNoLote: number) {
+  const botao = p.getByTestId("v2-fotos-adicionar");
+  const contador = p.getByTestId("v2-fotos-contador");
+  await expect
+    .poll(
+      async () => {
+        const texto = ((await botao.textContent()) ?? "").trim();
+        const livre = (await botao.isEnabled()) && texto === FOTOS.adicionar;
+        return `${livre ? "carga concluída" : `a enviar (${texto})`} · ${((await contador.textContent()) ?? "").trim()}`;
+      },
+      { message: `o lote de ${fotosNoLote} foto(s) terminou e o contador diz "${esperado}"`, timeout: Math.max(60_000, fotosNoLote * 30_000), intervals: [500, 1_000, 2_000] },
+    )
+    .toBe(`carga concluída · ${esperado}`);
+}
+
 async function abrirPassoFotos(p: Page) {
   await abrirCadastroNovo(p, "domcontentloaded");
   const aviso = p.getByTestId("rascunho-aviso");
@@ -49,13 +79,16 @@ async function abrirPassoFotos(p: Page) {
   await expect(tipo.or(aviso).first()).toBeVisible({ timeout: 30_000 });
   if (await aviso.isVisible()) await aviso.getByRole("button", { name: "Começar outro" }).click();
   await noPasso(p, "tipo");
+  // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
+  await p.getByTestId("v2-tipo-apartamento").click();
   await continuar(p).click();
   await noPasso(p, "fotos");
 }
 
 test.describe("T468 — E133: fotos, vídeo e link que não mostram o imóvel", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
-  test.describe.configure({ mode: "serial", timeout: 240_000 });
+  // ORDEM-2159 (B): 240 s → 480 s — o orçamento das duas cargas (até 60 s + 210 s) mais o vídeo (60 s) e o resto do caso.
+  test.describe.configure({ mode: "serial", timeout: 480_000 });
 
   test.beforeAll(async () => {
     ids.dono = await criarConta(dono, senha);
@@ -77,9 +110,10 @@ test.describe("T468 — E133: fotos, vídeo e link que não mostram o imóvel", 
       //    que falta para publicar, e o print (sinalizado) trava o avanço; o clique não avança.
       await expect(continuar(p)).toBeEnabled();
       await enviar(p, [PRINT, FOTOS_TESTE_MINIMO[0]]);
-      await expect(p.getByText(/^2\/40 fotos/)).toBeVisible({ timeout: 60_000 });
-      await expect(p.getByTestId("fotos-trava")).toHaveAttribute("data-trava", "faltam");
-      await expect(p.getByTestId("fotos-trava")).toHaveText("Faltam 6 fotos para publicar (mínimo de 8).");
+      await cargaConcluida(p, "2 de 8 mínimas", 2);
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a frase nova da lista (pendenciasParaPublicar).
+      await expect(p.getByTestId("v2-para-publicar-falta")).toContainText("Mais 6 fotos (mínimo 8)");
+      await expect(p.getByTestId("fotos-trava")).toHaveCount(0);
       await expect(continuar(p)).toBeDisabled();
       await continuar(p).click({ force: true });
       await noPasso(p, "fotos");
@@ -88,13 +122,16 @@ test.describe("T468 — E133: fotos, vídeo e link que não mostram o imóvel", 
       const sinalizada = p.locator('[data-nao-imovel="1"]');
       await expect(sinalizada).toHaveCount(1);
       await expect(p.getByTestId("aviso-foto-nao-imovel")).toContainText("Esta foto não parece ser do imóvel.");
-      await expect(p.getByTestId("foto-principal").locator('[data-nao-imovel="1"]')).toHaveCount(0);
-      await expect(p.getByTestId("foto-miniatura").filter({ has: sinalizada }).getByRole("button", { name: "Usar como foto principal" })).toHaveCount(0);
+      await expect(p.getByTestId("v2-foto-1")).not.toHaveAttribute("data-nao-imovel", "1");
+      await sinalizada.locator('[data-testid^="v2-foto-tocar-"]').click();
+      await expect(p.getByTestId("foto-acoes")).toBeVisible();
+      await expect(p.getByTestId("foto-usar-como-capa")).toHaveCount(0);
+      await p.getByTestId("foto-fechar").click();
       await p.screenshot({ path: `${SAIDA}/t468-print-sinalizado-${w}.png`, fullPage: true });
 
       // Com 8 fotos do imóvel + o print: ainda desabilitado por causa do print.
       await enviar(p, FOTOS_TESTE_MINIMO.slice(1));
-      await expect(p.getByText(/^9\/40 fotos/)).toBeVisible({ timeout: 60_000 });
+      await cargaConcluida(p, "9 de 8 mínimas", FOTOS_TESTE_MINIMO.length - 1);
       await expect(p.getByTestId("fotos-trava")).toHaveAttribute("data-trava", "sinalizadas");
       await expect(continuar(p)).toBeDisabled();
 
@@ -106,7 +143,7 @@ test.describe("T468 — E133: fotos, vídeo e link que não mostram o imóvel", 
       await expect(p.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
       await p.reload({ waitUntil: "domcontentloaded" });
       await noPasso(p, "fotos", 30_000);
-      await expect(p.getByText(/^9\/40 fotos/)).toBeVisible({ timeout: 30_000 });
+      await expect(p.getByTestId("v2-fotos-contador")).toHaveText("9 de 8 mínimas", { timeout: 30_000 });
       await expect(p.getByTestId("aviso-foto-nao-imovel")).toBeVisible({ timeout: 30_000 });
       await expect(continuar(p)).toBeDisabled();
 
@@ -135,6 +172,7 @@ test.describe("T468 — E133: fotos, vídeo e link que não mostram o imóvel", 
     const p = await entrar(browser, dono.email, senha);
     await p.setViewportSize({ width: 1280, height: 900 });
     await abrirPassoFotos(p);
+    await p.getByTestId("v2-grupo-video").locator("summary").click();
     const link = p.getByTestId("video-link");
     const erro = p.getByTestId("video-link-erro");
     await link.fill("https://example.com/video.mp4");

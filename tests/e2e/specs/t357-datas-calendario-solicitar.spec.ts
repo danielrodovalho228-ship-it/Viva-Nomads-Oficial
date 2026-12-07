@@ -75,8 +75,10 @@ for (const [nome, largura, altura] of [["1280", 1280, 900], ["390", 390, 844]] a
       await expect(passo.getByTestId("solicitacao-pessoas")).toHaveValue("2");
       await expect(passo).not.toContainText("A combinar com o proprietário");
       // E562 (telas): o total vem em DIAS exatos, com o rótulo "Total da estadia (N dias)".
-      const totalEstadia = passo.locator("div", { hasText: /^Total da estadia \(/ }).first();
-      await expect(totalEstadia).toContainText("Total da estadia (30 dias)");
+      // Asserção alterada (4420 delta 3, Dúvida 10, ORDEM-DUET-2014): com limpezas de entrada/saída no anúncio, o rótulo do total
+      // passa a "Total da estadia, com as limpezas (N dias)"; sem elas, fica "Total da estadia (N dias)". Antes: só o segundo.
+      const totalEstadia = passo.locator("div", { hasText: /^Total da estadia(, com as limpezas)? \(/ }).first();
+      await expect(totalEstadia).toContainText(/Total da estadia(, com as limpezas)? \(30 dias\)/);
       await expect(totalEstadia).toContainText("1 mês");
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
       await page.screenshot({ path: `${SAIDA}/t357-solicitar-preenchido-${nome}.png` });
@@ -84,14 +86,14 @@ for (const [nome, largura, altura] of [["1280", 1280, 900], ["390", 390, 844]] a
       // Alterar no diálogo: saída +30 dias → o total da estadia passa a 2 meses (o anúncio do laboratório aceita até 2 pessoas).
       const novaSaida = maisDias(saida, 30);
       await passo.getByTestId("solicitacao-saida").fill(novaSaida);
-      await expect(totalEstadia).toContainText("Total da estadia (60 dias)");
+      await expect(totalEstadia).toContainText(/Total da estadia(, com as limpezas)? \(60 dias\)/);
       await expect(totalEstadia).toContainText("2 meses");
       await expect(passo.locator("div", { hasText: /^Total por mês \(com contas\)/ }).first()).toBeVisible();
       await page.screenshot({ path: `${SAIDA}/t357-solicitar-alterado-${nome}.png` });
 
       // E562: 43 dias = "1 mês + 13 dias" — sem arredondar para 2 meses.
       await passo.getByTestId("solicitacao-saida").fill(maisDias(entrada, 43));
-      await expect(totalEstadia).toContainText("Total da estadia (43 dias)");
+      await expect(totalEstadia).toContainText(/Total da estadia(, com as limpezas)? \(43 dias\)/);
       await expect(totalEstadia).toContainText("1 mês + 13 dias");
       await expect(totalEstadia).not.toContainText("meses");
       await passo.getByTestId("solicitacao-saida").fill(novaSaida);

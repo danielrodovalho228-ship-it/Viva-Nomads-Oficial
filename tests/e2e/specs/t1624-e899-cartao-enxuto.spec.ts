@@ -80,7 +80,8 @@ async function conferirSuperficie(page: Page, onde: string) {
     expect(m.estouros, `${quem}: nada estoura a largura do cartão`).toEqual([]);
     // A linha do total fecha com o aviso curto: exatamente um dos textos. E923: contas fixas sem estimativa (o caso dos imóveis
     // de teste do laboratório) dizem "água, luz e gás não informados"; antes diziam "tudo incluído".
-    expect(m.total, `${quem}: total da estadia`).toMatch(/^R\$\s?[\d.]+ em \d+ (mês|meses)$/);
+    // Asserção alterada (I3, delta da Charlie, ORDEM-DUET-2001): o cartão diz "Total por N meses: R$ X [aprox.]" = total por mês × N.
+    expect(m.total, `${quem}: total do cartão`).toMatch(/^Total por \d+ (mês|meses)( \(estadia mínima\))?: R\$\s?[\d.]+(,\d{2})?( aprox\.)?$/);
     expect(["tudo incluído", "água, luz e gás à parte", "água, luz e gás não informados"], `${quem}: aviso curto`).toContain(m.aviso);
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${onde}: sem rolagem horizontal`).toBeLessThanOrEqual(1);

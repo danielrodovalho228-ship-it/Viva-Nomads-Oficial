@@ -13,7 +13,7 @@ import {
   novaSenha,
   novoSufixo,
 } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { noPasso, naParteComodidades } from "../fixtures/cadastro";
 
 // E176 (parte 2): "Notificações" é a página única do sino (/dashboard/notificacoes), não /dashboard/conta/notificacoes.
 const hrefConta = (s: string) => (s === "notificacoes" ? "/dashboard/notificacoes" : `/dashboard/conta/${s}`);
@@ -193,9 +193,12 @@ test.describe("T280 — conta única e fluxos do Prompt 43", () => {
 
       await page.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
       await noPasso(page, "comodidades", 30_000);
-      const seguranca = page.getByTestId("seguranca-imovel");
-      await expect(seguranca.locator('[data-grupo="seguranca"] [data-comodidade]')).toHaveCount(2);
-      await expect(seguranca.getByTestId("declaracao-sem-cameras")).toHaveAttribute("aria-checked", "false");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 do protótipo e regra W-1): a Segurança é uma categoria dos extras (5.3)
+      // e a declaração das câmeras mora na 5.2, ao lado do padrão mínimo.
+      await naParteComodidades(page, 2);
+      await expect(page.getByTestId("v2-obrigatorios").getByTestId("declaracao-sem-cameras")).toHaveAttribute("aria-checked", "false");
+      await naParteComodidades(page, 3);
+      await expect(page.getByTestId("v2-extras-seguranca").locator('input[type="checkbox"]')).toHaveCount(2);
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t280-anunciar-comodidades-${largura}.png`, fullPage: true });
 

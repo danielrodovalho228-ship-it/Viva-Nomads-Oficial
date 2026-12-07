@@ -30,7 +30,10 @@ test("links de texto do cadastro com alvo de 44 px", () => {
 });
 
 test("revisão: o motivo de não publicar (abre o que falta) com alvo de 44 px", () => {
-  assert.match(ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"), /onClick=\{onMotivo\} className="alvo-toque block w-full text-balance text-center/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): o motivo mora na vista partilhada (RevisaoVista, logo acima do
+  // rodapé no telemóvel); o assistente dá-lhe o toque (aoMotivo) e o botão mantém o alvo de 44 px.
+  assert.match(ler("src/components/cadastro-v2/etapa-revisao.tsx"), /<button type="button" onClick=\{p\.aoMotivo\} className="alvo-toque block text-left text-sm text-muted sm:hidden" data-testid="v2-publicar-motivo">/);
+  assert.match(ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"), /aoMotivo=\{p\.onMotivo\}/);
 });
 
 test("contadores: o miolo (o número) é um <label> da altura da pílula — tocar nele foca o campo", () => {

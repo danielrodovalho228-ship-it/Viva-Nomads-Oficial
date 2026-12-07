@@ -34,11 +34,16 @@ Trabalho1 escolhido
 Conforto do imóvel
 Prédio / condomínio
 Segurança
+Nível do imóvel
+O que há perto
+Acessibilidade
 
 Para publicar, falta:
 
-Camas de 1 quarto
-Confirmar 7 itens do padrão mínimo
+Velocidade da internet (em Mbps, ao lado do padrão mínimo)
+O que tem dentro (faltam 2 itens)
+Declaração de privacidade (sem câmeras dentro do imóvel)
+Padrão mínimo da Viva confirmado (faltam 7 itens)
 Ver prévia
 Voltar
 

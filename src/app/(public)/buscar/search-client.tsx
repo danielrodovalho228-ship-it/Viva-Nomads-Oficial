@@ -5,18 +5,29 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CHAVE_ULTIMA_BUSCA, serializarUltimaBusca } from "@/lib/marcas/regra";
 import { CHAVE_VOLTAR_BUSCA, registroVoltarBusca } from "@/lib/imovel/voltar-busca";
-import { ChevronDown, ArrowRight, Megaphone } from "lucide-react";
+import { ChevronDown, ArrowRight, List, MapPin, Megaphone } from "lucide-react";
 import type { Property } from "@/lib/types";
 import { PropertyCard, PRIMEIRA_FILEIRA } from "@/components/property-card";
 import { BarraComparar } from "@/components/busca/barra-comparar";
 import { alternarSelecao } from "@/lib/busca/comparar";
-// O mapa (Mapbox com chave; senão Leaflet + CARTO) só carrega no navegador e
-// só no computador (ordem ca0e7dad: no celular a busca segue sem mapa).
-const SearchMap = dynamic(
+import { usePaginaJaVista } from "@/components/busca/pagina-vista";
+import { cartoesDaFolha, rolagemAteOMapa } from "@/components/busca/folha-mapa";
+import { CartaoFolhaMapa } from "@/components/busca/cartao-folha-mapa";
+import { useAlturaMapaInteiro } from "@/components/busca/mapa-inteiro";
+// O mapa (Mapbox com chave; senão Leaflet + CARTO) só carrega no navegador e só quando a vista do mapa está aberta
+// (computador: coluna do mapa; celular: a pílula "Mapa").
+const SearchMapDinamico = dynamic(
   () => import("@/components/search-map").then((m) => m.SearchMap),
   // E698: enquanto o módulo do mapa baixa, o quadro já diz que está carregando (e não fica um retângulo cinza vazio).
   { ssr: false, loading: () => <MapaCarregandoModulo /> }
 );
+
+// Mapa da /buscar (F6, 06/12): aberta numa aba escondida, a página não monta o mapa nem pede o módulo dele; monta
+// quando a aba aparece pela 1ª vez. Até lá, o quadro diz que está carregando (o mesmo do E698).
+function SearchMap(props: React.ComponentProps<typeof SearchMapDinamico>) {
+  const vista = usePaginaJaVista();
+  return vista ? <SearchMapDinamico {...props} /> : <MapaCarregandoModulo />;
+}
 
 function MapaCarregandoModulo() {
   return (
@@ -46,7 +57,7 @@ import { AVISO_OCUPACAO_NAO_CONFERIDA, ocupacaoNaoConferida } from "@/lib/busca/
 import { avisoNivelSemResultado, filtroNivelDaUrl, filtroNivelNaUrl, niveisDaUrl, niveisNaUrl } from "@/lib/busca/filtro-nivel";
 import type { Nivel } from "@/config/niveis";
 import { ROTULO_NAO_MEDIDA, filtroInternetDaUrl, filtroInternetNaUrl, textoMaisNaoMedidos, textoVelocidadeDesconhecida, velocidadeDoImovel } from "@/lib/busca/filtro-internet";
-import { buttonClasses } from "@/components/ui/button";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { SalvarBusca } from "@/components/busca/salvar-busca";
 import { BarraPilulas } from "@/components/busca/barra-pilulas";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -141,10 +152,27 @@ export function SearchClient({
   const [abertoMapaId, setAbertoMapaId] = useState<string | null>(null);
   // Mapa só a partir de 1024 px (lg): no celular/tablet nem carrega o componente.
   const [comMapa, setComMapa] = useState(false);
-  // E82-A: a pílula "Mapa" alterna lista e mapa — no computador mostra/esconde a coluna do mapa; no celular troca a
-  // lista pelo mapa.
-  const [verMapa, setVerMapa] = useState(true);
+  // E82-A + F4 (mockup busca-mapa-desktop, 06/12): no computador a lista e o mapa ficam lado a lado; a pílula "Mapa"
+  // abre o mapa em tela inteira (pílula preenchida) e "Voltar à lista" volta ao lado a lado.
+  const [mapaInteiro, setMapaInteiro] = useState(false);
+  // F5 (mockup busca-mapa-mobile): no celular a pílula troca a lista pelo mapa (metade de cima) e a folha de cartões.
   const [mapaNoCelular, setMapaNoCelular] = useState(false);
+  // F4: a tela inteira vai do topo do mapa até o fim da janela (o "Voltar à lista" sempre à vista).
+  const [refMapaInteiro, alturaMapaInteiro] = useAlturaMapaInteiro(comMapa && mapaInteiro);
+  // F5: ao abrir a vista do mapa no celular, o mapa sobe para logo abaixo da faixa fixa dos filtros (mapa em cima, o
+  // primeiro cartão inteiro por baixo e o segundo a espreitar).
+  useEffect(() => {
+    if (!mapaNoCelular) return;
+    const quadro = requestAnimationFrame(() => {
+      const mapa = document.querySelector('[data-testid="busca-mapa"]');
+      const faixa = document.querySelector("[data-barra-fixa]");
+      if (!mapa || !faixa) return;
+      // A faixa é fixa (sticky): o fim dela depois de rolar é o seu `top` mais a sua altura, não o de agora.
+      const fimDaFaixa = parseFloat(getComputedStyle(faixa).top) + faixa.getBoundingClientRect().height;
+      window.scrollBy({ top: rolagemAteOMapa(mapa.getBoundingClientRect().top, fimDaFaixa), behavior: "instant" });
+    });
+    return () => cancelAnimationFrame(quadro);
+  }, [mapaNoCelular]);
   // E82-A: "Descrever o que procuro" abre a descrição numa folha (fora da página).
   const [descreverAberto, setDescreverAberto] = useState(false);
   useEffect(() => {
@@ -774,8 +802,8 @@ export function SearchClient({
           ordem={sort}
           opcoesOrdem={opcoesOrdem("Mais recentes")}
           onOrdem={(v) => setSort(v as typeof sort)}
-          mapa={comMapa ? verMapa : mapaNoCelular}
-          onMapa={() => (comMapa ? setVerMapa((v) => !v) : setMapaNoCelular((v) => !v))}
+          mapa={comMapa ? mapaInteiro : mapaNoCelular}
+          onMapa={() => (comMapa ? setMapaInteiro((v) => !v) : setMapaNoCelular((v) => !v))}
         />
       </div>
       </div>
@@ -869,7 +897,7 @@ export function SearchClient({
         {/* Estabilidade (02/11): a coluna do mapa é reservada pelo CSS (lg:), não pelo matchMedia — antes, no 1º desenho
             comMapa era falso, a lista ocupava 100% e encolhia para 58% quando o mapa entrava (CLS 0,30 a 1280 px).
             O componente do mapa continua carregando só no computador (comMapa). */}
-        <div data-testid="busca-lista" className={cn("min-w-0 lg:py-4", verMapa ? "lg:w-[58%]" : "lg:w-full", mapaNoCelular && "hidden lg:block")}>
+        <div data-testid="busca-lista" className={cn("min-w-0 lg:py-4", mapaInteiro ? "lg:hidden" : "lg:block lg:w-[58%]", mapaNoCelular && "hidden")}>
           {/* E529: a faixa "Comparar (N)" é da página (acima da lista), nunca flutua sobre os cartões. */}
           <BarraComparar ids={comparar} aviso={avisoComparar} onLimpar={() => { setComparar([]); setAvisoComparar(null); }} />
           {/* E1298: a leitura da ocupação falhou — a lista vem inteira, sem tirar os ocupados, e diz isso no topo. */}
@@ -1063,12 +1091,16 @@ export function SearchClient({
             inferior direito) eram cortados. */}
         <div
           data-testid="busca-mapa"
+          ref={refMapaInteiro}
           className={cn(
-            "lg:sticky lg:top-18 lg:h-[calc(100vh-4.5rem)] lg:w-[42%] lg:shrink-0",
-            mapaNoCelular ? "block h-[70vh] w-full lg:hidden" : verMapa ? "hidden lg:block lg:bg-surface-2" : "hidden",
+            "relative lg:sticky lg:top-18 lg:block lg:h-[calc(100vh-4.5rem)] lg:shrink-0 lg:bg-surface-2",
+            mapaInteiro ? "lg:relative lg:top-0 lg:w-full" : "lg:w-[42%]",
+            mapaNoCelular ? "block h-[28svh] w-full overflow-hidden rounded-xl" : "hidden",
           )}
+          style={alturaMapaInteiro ? { height: alturaMapaInteiro } : undefined}
+          data-inteiro={mapaInteiro ? "1" : "0"}
         >
-          {((comMapa && verMapa) || mapaNoCelular) && (
+          {(comMapa || mapaNoCelular) && (
             <SearchMap
               properties={results}
               activeId={activeId}
@@ -1078,10 +1110,49 @@ export function SearchClient({
               onAberto={setAbertoMapaId}
               focus={geoCenter}
               radiusKm={radiusKm}
+              semCartao={!comMapa}
               className="h-full w-full rounded-none border-0 border-l border-line lg:rounded-xl lg:border"
             />
           )}
+          {/* F4: com o mapa em tela inteira, "Voltar à lista" (canto de baixo à esquerda) volta ao lado a lado. */}
+          {mapaInteiro && (
+            <button
+              type="button"
+              onClick={() => setMapaInteiro(false)}
+              className="absolute bottom-6 left-6 z-[500] hidden min-h-11 items-center gap-2 rounded-xl border border-line bg-white px-4 text-sm font-semibold text-ink shadow-flutuante hover:border-ink lg:inline-flex"
+              data-testid="voltar-lista-mapa"
+            >
+              <MapPin className="h-4 w-4" aria-hidden /> Voltar à lista
+            </button>
+          )}
         </div>
+
+        {/* F5 (mockup busca-mapa-mobile): por baixo do mapa, a folha de cartões — o imóvel do pin tocado primeiro — e o
+            botão "Lista" para voltar. A pega no topo é só desenho (a folha rola com a página). */}
+        {mapaNoCelular && (
+          <section data-testid="folha-mapa" aria-label="Imóveis do mapa" className="mt-3 rounded-t-xl bg-white px-4 pb-(--folga-flutuante-celular) pt-3 lg:hidden">
+            <div aria-hidden className="mx-auto mb-4 h-1.5 w-12 rounded-full bg-line" />
+            <ul className="flex flex-col gap-6">
+              {cartoesDaFolha(results, selecionadoId).map((p) => (
+                <li key={p.id} data-testid="cartao-folha-mapa" data-id={p.id}>
+                  <CartaoFolhaMapa property={p} periodMonths={maxPeriod > 0 ? Math.round(maxPeriod / 30) : undefined} />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        {mapaNoCelular && (
+          // Acima da barra de abas do celular (vn-lista-mapa parte de --altura-abas).
+          <Button
+            type="button"
+            variant="flutuante"
+            onClick={() => setMapaNoCelular(false)}
+            className="vn-lista-mapa fixed left-1/2 z-30 -translate-x-1/2 gap-2 bg-forest font-semibold hover:bg-night lg:hidden"
+            data-testid="botao-lista-mapa"
+          >
+            <List className="h-4 w-4" aria-hidden /> Lista
+          </Button>
+        )}
       </div>
     </div>
   );

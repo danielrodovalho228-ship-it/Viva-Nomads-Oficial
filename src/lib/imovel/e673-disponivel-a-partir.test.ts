@@ -41,7 +41,9 @@ test("E673: data do anúncio no passado parte de hoje; tudo ocupado até o fim d
 test("E673: o cabeçalho do calendário e o cartão de preço usam a data efetiva", () => {
   const cal = readFileSync(new URL("../../components/property/availability-calendar.tsx", import.meta.url), "utf8");
   assert.match(cal, /primeiraEntradaPossivel\(/);
-  assert.match(cal, /data-testid="disponivel-a-partir"/);
+  // MUDANÇA DECLARADA (Superfície 4, H16 — decisão do Gerente de 07/12): a data efetiva já não se escreve na secção; sobe
+  // para o cartão do preço (onDisponivelDesde → disponivelDesde), a única linha da data na página.
+  assert.match(cal, /onDisponivelDesde\?\.\(desde\)/);
   const card = readFileSync(new URL("../../components/property/price-card.tsx", import.meta.url), "utf8");
   assert.match(card, /disponivelDesde/);
 });

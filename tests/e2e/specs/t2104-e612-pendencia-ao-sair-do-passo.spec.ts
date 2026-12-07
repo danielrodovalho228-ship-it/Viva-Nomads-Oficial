@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { noPasso, naParteComodidades } from "../fixtures/cadastro";
 
 /*
   T2104 — E612 (Pista 3; varredura "sem spec" das 142, lote E) @E612 — sem @ao-vivo-seguro: precisa de sessão e do
@@ -55,6 +55,8 @@ test.describe("T2104 — E612: sair de um passo com bloqueador mostra no seguint
       await expect(aviso, "Passo 5 aberto pelo endereço: nenhum aviso").toHaveCount(0);
 
       // Passo 5 com o padrão mínimo por confirmar: o Continuar avança e o Passo 6 diz o que ficou.
+      // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 tem três partes — o Continuar da 3.ª é o que sai do passo.
+      await naParteComodidades(p, 3);
       await p.getByTestId("cadastro-continuar").click();
       await noPasso(p, "regras");
       await expect(aviso).toBeVisible();

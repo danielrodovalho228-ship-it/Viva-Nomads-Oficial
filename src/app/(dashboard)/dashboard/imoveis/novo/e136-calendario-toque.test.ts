@@ -25,7 +25,14 @@ test("E136: CampoDataTexto com abrirAoTocar — sem teclado, e o toque no campo 
   assert.match(texto, /onClick=\{abrirAoTocar \? \(\) => setAberto\(true\) : undefined\}/, "o toque no campo abre o calendário");
 });
 
-test("E136: os dois campos do Passo 9 seguem sendo CampoDataUnico", () => {
+test("E136: as datas do Passo 9 são o calendário do site — a partida no calendário em linha, o 'até' no CampoDataUnico", () => {
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 9 do protótipo aprovado): "Escolher a data" abre o CalendarioBR em linha
+  // (a DisponibilidadeVista, a mesma do protótipo); "Disponível até" segue no CampoDataUnico, no grupo fechado.
   const preco = readFileSync("src/app/(dashboard)/dashboard/imoveis/novo/etapa-preco.tsx", "utf8");
-  assert.equal((preco.match(/<CampoDataUnico/g) ?? []).length, 2);
+  assert.equal((preco.match(/<CampoDataUnico/g) ?? []).length, 1);
+  assert.match(preco, /testid="disponivel-ate"/);
+  assert.match(preco, /<DisponibilidadeVista/);
+  const vista = readFileSync("src/components/cadastro-v2/etapa-disponibilidade.tsx", "utf8");
+  assert.match(vista, /<CalendarioBR [^\n]*emLinha/);
+  assert.doesNotMatch(vista, /type="date"/);
 });

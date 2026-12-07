@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /** Build sem base de mapa (sem chave): o quadro mostra o aviso do E419 e "Ampliar mapa" não aparece. */
 async function semBaseDeMapa(page: Page) {
@@ -14,10 +14,17 @@ async function semBaseDeMapa(page: Page) {
  *  Proprietário, Localização) · sinais de confiança só com dado real · comodidades ·
  *  calendário · avaliações (estado vazio honesto) · proprietário · mapa aproximado em tela
  *  cheia · barra fixa de preço/contato com status de disponibilidade (celular).
+ *
+ * ORDEM-DUET-2038 (E1322, "nada nasce decidido"): sem data declarada pelo dono o anúncio já não afirma disponibilidade
+ * nenhuma. O anúncio de teste declara a data como o dono faz no Passo 9 ("Já está livre" grava a data do dia), e as
+ * asserções de "Disponível …" continuam com a mesma força. Um segundo anúncio SEM data prova a regra nova: nem o sinal
+ * de confiança nem a barra fixa dizem "Disponível".
  */
 const senha = novaSenha();
 const dono = { email: `dono.completo.${novoSufixo()}@lab.vivanomads.test`, nome: "Clara Completa", role: "owner" as const };
-const ids: { dono?: string; imovel?: string } = {};
+const ids: { dono?: string; imovel?: string; semData?: string } = {};
+/** A data de hoje em Brasília (AAAA-MM-DD), a mesma que o "Já está livre" grava. */
+const hojeBrasilia = () => new Date(Date.now() - 3 * 3_600_000).toISOString().slice(0, 10);
 const semRolagem = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 async function conferirSecoes(page: Page) {
@@ -35,6 +42,10 @@ test.describe("T88 — Página do imóvel completa", () => {
   test.beforeAll(async () => {
     ids.dono = await criarConta(dono, senha);
     ids.imovel = await criarImovelPronto(ids.dono, "Apartamento completo de teste", { ativo: true, preco: 3100 });
+    // E1322: a data declarada pelo dono (Passo 9, "Já está livre"); sem ela, o anúncio não diz "Disponível".
+    const { error } = await adm().from("properties").update({ available_from: hojeBrasilia() }).eq("id", ids.imovel);
+    if (error) throw error;
+    ids.semData = await criarImovelPronto(ids.dono, "Apartamento sem data de teste", { ativo: true, preco: 3100 });
   });
   test.afterAll(async () => {
     await apagarContas([ids.dono]);
@@ -46,7 +57,10 @@ test.describe("T88 — Página do imóvel completa", () => {
     await conferirSecoes(page);
 
     const sinais = page.getByTestId("sinais-confianca");
-    await expect(sinais).toContainText(/Disponível (agora|a partir de \d{2}\/\d{2})/);
+    // MUDANÇA DECLARADA (Superfície 4, H16 + L-382 — decisão do Gerente de 07/12): a data mora no cartão do preço, com o
+    // rótulo dos cartões da busca; o topo já não a repete.
+    await expect(sinais).not.toContainText(/Disponível|Livre/);
+    await expect(page.locator("#cartao-preco").getByTestId("preco-livre")).toHaveText(/Livre (agora|a partir de \d{2}\/\d{2})/);
     await expect(sinais).toContainText(/Código VN-[A-Z0-9]{1,6}/);
 
     // Clicar numa aba leva à seção; a aba fica marcada e presa sob o cabeçalho.
@@ -96,7 +110,11 @@ test.describe("T88 — Página do imóvel completa", () => {
       await conferirSecoes(page);
       const barra = page.getByTestId("barra-fixa-imovel");
       await expect(barra).toBeVisible();
-      await expect(barra.getByTestId("barra-status")).toHaveText(/Disponível (agora|a partir de \d{2}\/\d{2})/);
+      // MUDANÇA DECLARADA (Superfície 4, H16 — decisão do Gerente de 07/12): a barra fica só com o preço e o botão; a data
+      // mora no cartão do preço ("Livre …").
+      await expect(barra.getByTestId("barra-status")).toHaveCount(0);
+      await expect(barra).not.toContainText(/Disponível|Livre/);
+      await expect(page.locator("#cartao-preco").getByTestId("preco-livre")).toHaveText(/Livre (agora|a partir de \d{2}\/\d{2})/);
       await expect(barra).toContainText(/R\$\s?3\.100/);
 
       await page.getByTestId("nav-secoes").getByRole("link", { name: "Localização" }).click();
@@ -112,6 +130,25 @@ test.describe("T88 — Página do imóvel completa", () => {
       await page.screenshot({ path: `tests/laboratorio/saida/t88-imovel-${largura}.png`, fullPage: false });
     });
   }
+
+  test("E1322: sem data declarada, nem o sinal de confiança nem a barra fixa dizem 'Disponível'", async ({ page }) => {
+    const { data, error } = await adm().from("properties").select("available_from").eq("id", ids.semData!).single();
+    if (error) throw error;
+    expect(data.available_from, "o anúncio de controle nasce sem data").toBeNull();
+    for (const largura of [1440, 390]) {
+      await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
+      await page.goto(`/imoveis/${ids.semData}`, { waitUntil: "networkidle" });
+      const sinais = page.getByTestId("sinais-confianca");
+      await expect(sinais).toContainText(/Código VN-[A-Z0-9]{1,6}/);
+      await expect(sinais).not.toContainText(/Disponível/);
+      if (largura === 390) {
+        const barra = page.getByTestId("barra-fixa-imovel");
+        await expect(barra).toBeVisible();
+        await expect(barra.getByTestId("barra-status")).toHaveCount(0);
+        await expect(barra).not.toContainText(/Disponível/);
+      }
+    }
+  });
 
   test("anúncio de exemplo: avaliações ilustrativas marcadas (prompt 9) e barra em demonstração", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });

@@ -1,7 +1,7 @@
 import { test, expect, type Browser, type Locator, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
-import { continuarAte } from "../fixtures/cadastro";
+import { confirmarPadraoMinimo, continuarAte, naParteComodidades } from "../fixtures/cadastro";
 import {
   NO_LABORATORIO,
   adm,
@@ -173,26 +173,32 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
     for (const w of LARGURAS) {
       await largura(page, w);
       await page.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
+      // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o padrão mínimo é a parte 2 (a vista do
+      // protótipo: "Estes itens são exigidos para publicar.", os 12 itens numa lista de verificar).
+      await naParteComodidades(page, 2);
       const bloco = page.getByTestId("conforto-checklist");
       await expect(bloco).toBeVisible({ timeout: 30_000 });
-      await expect(bloco).toContainText("Padrão mínimo da Viva");
+      await expect(bloco).toContainText("Estes itens são exigidos para publicar.");
       for (const i of ITENS_CONFORTO) {
-        const item = page.getByTestId(`conforto-item-${i.chave}`);
+        const item = page.getByTestId(`v2-padrao-${i.chave}`);
         await expect(item.getByRole("checkbox")).toBeVisible();
         await expect(item).toContainText(i.rotulo);
         await expect(item).toContainText(i.criterio);
       }
       // Faltando 2 itens (marca um a um: o rascunho guarda o que foi marcado na largura anterior).
-      for (const k of CHAVES_CONFORTO) await page.getByTestId(`conforto-item-${k}`).getByRole("checkbox").setChecked(k !== CHAVES_CONFORTO[0] && k !== CHAVES_CONFORTO[4]);
-      await expect(page.getByTestId("conforto-faltam")).toHaveText("Faltam confirmar 2 itens.");
+      await expect(bloco.locator('input[type="checkbox"]').first()).toBeEnabled({ timeout: 20_000 });
+      for (const k of CHAVES_CONFORTO) await page.getByTestId(`v2-padrao-${k}`).getByRole("checkbox").setChecked(k !== CHAVES_CONFORTO[0] && k !== CHAVES_CONFORTO[4]);
+      await expect(bloco).toHaveAttribute("data-faltam", "2");
       await semRolagemLateral(page);
       await page.screenshot({ path: `tests/laboratorio/saida/t288-1-comodidades-faltando-${w}.png`, fullPage: true });
 
       // 10 passos: das Comodidades à Revisão são 5 "Continuar" (Regras, Descrição, Preço, Disponibilidade, Revisão).
       await continuarAte(page, "comodidades", "revisao");
       // E260: o que falta mora só na lista de conferência (a linha de Comodidades), sem o "Falta confirmar" repetido.
-      const linhaConforto = page.getByTestId("etapa-revisar").locator('[data-itens~="conforto"]');
-      await expect(linhaConforto).toHaveAttribute("data-ok", "0", { timeout: 20_000 });
+      // E1328 (etapa D — Passo 10): a lista nova (`v2-revisao-falta`) tem um grupo por passo com pendência, um item por
+      // falta; o padrão mínimo é um item do grupo do Passo 5 (Comodidades), com quantos faltam.
+      const linhaConforto = page.getByTestId("v2-revisao-passo-5").locator("ul > li").filter({ hasText: "Padrão mínimo da Viva confirmado" });
+      await expect(linhaConforto).toHaveText("Padrão mínimo da Viva confirmado (faltam 2 itens)", { timeout: 20_000 });
       await expect(page.getByTestId("publicar-falta")).toHaveCount(0);
       await expect(page.getByTestId("publicar-anuncio")).toBeDisabled();
       await semRolagemLateral(page);
@@ -200,13 +206,12 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
 
       // O "Resolver" da linha volta ao bloco; completo, o padrão mínimo sai da lista.
       await page.getByTestId("conferencia-resolver-comodidades").click();
-      await expect(page.getByTestId("conforto-checklist")).toBeVisible({ timeout: 20_000 });
-      await expect(page.getByTestId("conforto-marcar-todos")).toBeEnabled();
-      await page.getByTestId("conforto-marcar-todos").click();
-      await expect(page.getByTestId("conforto-checklist")).toHaveAttribute("data-faltam", "0");
+      // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o "Resolver" abre a parte 2.
+      await expect(page.getByTestId("v2-sobretitulo")).toHaveText("Comodidades · 2 de 3", { timeout: 20_000 });
+      await confirmarPadraoMinimo(page);
       await continuarAte(page, "comodidades", "revisao");
       // Completo: a linha do padrão mínimo some; o que ainda falta no rascunho de teste continua listado ao lado.
-      await expect(page.getByTestId("lista-conferencia")).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByTestId("v2-revisao-falta")).toBeVisible({ timeout: 20_000 });
       await expect(linhaConforto).toHaveCount(0);
       await semRolagemLateral(page);
       await page.screenshot({ path: `tests/laboratorio/saida/t288-1-revisao-completa-${w}.png`, fullPage: true });

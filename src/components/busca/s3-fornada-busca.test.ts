@@ -32,8 +32,13 @@ test("S3-1: as pílulas da barra (Datas…Nível, Ordenar) têm área de toque d
 });
 
 test("S3-2: Mais filtros e Mapa têm área de toque de 44 px", () => {
-  for (const id of ["pilula-mais", "pilula-mapa"])
-    assert.deepEqual(classesDoElemento(barra, `data-testid="${id}"`, "<Chip"), classes("alvo-toque shrink-0 gap-2 whitespace-nowrap"), id);
+  assert.deepEqual(classesDoElemento(barra, 'data-testid="pilula-mais"', "<Chip"), classes("alvo-toque shrink-0 gap-2 whitespace-nowrap"), "pilula-mais");
+  // F4/F5 (06/12): a pílula Mapa ativa é verde (mockups busca-mapa-*); a área de toque é a mesma.
+  assert.deepEqual(
+    classesDoElemento(barra, 'data-testid="pilula-mapa"', "<Chip"),
+    classes("alvo-toque shrink-0 gap-2 whitespace-nowrap aria-pressed:border-forest aria-pressed:bg-forest"),
+    "pilula-mapa"
+  );
 });
 
 test("S3-3: a fileira de filtros do tablet para cima deixa 4 px em cima e embaixo (a área de toque não é cortada pela rolagem)", () => {

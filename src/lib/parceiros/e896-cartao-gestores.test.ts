@@ -39,7 +39,8 @@ test("E896: /parceiros usa a função e /para-proprietarios tem a âncora #taxa 
   assert.match(parceiros, /id: "gestores"[\s\S]{0,400}links: linksDoCartaoGestores\(PRECOS_VISIVEL\)/);
   const prop = ler("para-proprietarios/page.tsx");
   assert.match(prop, /id="taxa"[^>]*data-testid="anunciar-taxa"|data-testid="anunciar-taxa"[^>]*id="taxa"/);
-  assert.match(prop, /\{FRASE_ESCADA_TAXAS\}/);
+  // ASSERÇÃO ALTERADA (H12, ORDEM-DUET-1971): antes assert.match(prop, /\{FRASE_ESCADA_TAXAS\}/) — a escada virou lista.
+  assert.match(prop, /\{INTRO_ESCADA_TAXAS\}[\s\S]*\{escadaTaxasItens\(\)\.map[\s\S]*\{TEXTO_CARTEIRAS\}/);
 });
 
 test("E896: nenhum cartão de /parceiros fica sem saída quando os preços estão suspensos", () => {

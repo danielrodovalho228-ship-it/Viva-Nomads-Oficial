@@ -5,6 +5,8 @@ import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
 /*
   T800 — conformidade do cadastro (Passo 4, mockup 04, 01/11, Pista A): "Características do imóvel" sobre o cartão dos
   números e o lembrete "Você pode revisar e editar depois, a qualquer momento." abaixo dele. 390 e 1280.
+  MUDANÇA DECLARADA (E1328, etapa D — Passo 4): o desenho aprovado do protótipo substitui o mockup 04 — a pergunta e a
+  ajuda no topo, sem o título do cartão nem o lembrete.
   E744 (tabela da Fable #3832, infra/tempo): conta e rascunho próprios, como os demais specs do assistente — com a conta
   compartilhada `proprietario` e `?etapa=detalhes`, a tela podia cair no Passo 1 com o aviso de rascunho. As asserções
   ficam iguais.
@@ -29,10 +31,14 @@ test.describe("T800 — Passo 4 com título e lembrete", () => {
   for (const largura of [390, 1280] as const) {
     test(`T800 — Passo 4 com título e lembrete (${largura} px)`, async ({ browser }) => {
       const page = await abrirPasso(browser, { email: dono.email, senha }, ids.rascunho!, "detalhes", largura);
-      const cartao = page.getByTestId("cartao-numeros");
-      await expect(cartao).toBeVisible({ timeout: 20_000 });
-      await expect(page.getByRole("heading", { name: "Características do imóvel" })).toBeVisible();
-      await expect(page.getByTestId("espaco-editar-depois")).toHaveText("Você pode revisar e editar depois, a qualquer momento.");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 4): o desenho aprovado abre na pergunta e na linha de ajuda ("Como é o
+      // imóvel?" / "Conte só o que o morador vai usar.") e não tem o título "Características do imóvel" nem o lembrete de
+      // editar depois (regra W-1: nada fora do bloco aprovado). A trava passa a prender isso.
+      await expect(page.getByTestId("v2-detalhes")).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByTestId("passo-titulo")).toHaveText("Como é o imóvel?");
+      await expect(page.getByText("Conte só o que o morador vai usar.", { exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Características do imóvel" })).toHaveCount(0);
+      await expect(page.getByTestId("espaco-editar-depois")).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
       await page.screenshot({ path: `${SAIDA}/t800-passo4-${largura}.png` });
       await page.context().close();

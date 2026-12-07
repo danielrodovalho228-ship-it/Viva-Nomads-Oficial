@@ -1,7 +1,10 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Page } from "@playwright/test";
-import { NO_LABORATORIO, aceitarTermoIaSePreciso, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { readFileSync } from "node:fs";
+import { createClient } from "@supabase/supabase-js";
+import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, aceitarTermoIaSePreciso, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { prontidaoDoImovel } from "../../../src/lib/anuncio/prontidao-servidor";
+import { noPasso, naParteComodidades } from "../fixtures/cadastro";
 import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /*
@@ -128,7 +131,9 @@ test.describe("T400 — E102-B: chácara/sítio sem internet", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     // Passo 5: "Sem internet no imóvel" no lugar do campo de velocidade (mesmo com "Internet fibra" marcada).
     await abrirCadastro(page, "comodidades");
-    const bloco = page.getByTestId("pronto-trabalhar");
+    // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): a internet mora na 5.2, ao lado do padrão mínimo.
+    await naParteComodidades(page, 2);
+    const bloco = page.getByTestId("v2-obrigatorios");
     await expect(bloco.getByTestId("sem-internet-imovel")).toHaveText("Sem internet no imóvel", { timeout: 20_000 });
     await expect(bloco.getByLabel("Velocidade da internet em Mbps")).toHaveCount(0);
     await page.screenshot({ path: "tests/laboratorio/saida/t400-2-passo5-sem-internet.png", fullPage: true });
@@ -136,24 +141,52 @@ test.describe("T400 — E102-B: chácara/sítio sem internet", () => {
     // Revisão: o motivo na lista e no "Falta resolver"; nada de "Velocidade da internet"; Publicar travado.
     await abrirCadastro(page, "revisao");
     await aceitarTermoIaSePreciso(page);
-    // A lista de conferência: o motivo segura o passo Detalhes (onde se troca a resposta), não as Comodidades.
-    const detalhes = page.getByTestId("conferencia-detalhes");
-    await expect(detalhes).toHaveAttribute("data-ok", "0", { timeout: 20_000 });
-    await expect(detalhes).toHaveAttribute("data-itens", /\bsem_internet\b/);
+    // A lista do que falta: o motivo segura o passo Detalhes (onde se troca a resposta), não as Comodidades.
+    // E1328 (etapa D — Passo 10): um grupo por passo com pendência (v2-revisao-passo-N), na frase da prontidão; o passo
+    // sem pendência não aparece (já não há linha "feita" com data-ok/data-itens).
+    const detalhes = page.getByTestId("v2-revisao-passo-4");
+    await expect(detalhes).toBeVisible({ timeout: 20_000 });
+    await expect(detalhes).toContainText("4. Detalhes");
     await expect(detalhes).toContainText(MOTIVO);
-    await expect(page.getByTestId("lista-conferencia")).not.toContainText("Velocidade da internet");
-    // E260: o motivo do botão aponta para a lista (que já diz o porquê), sem repetir o item.
-    await expect(page.getByTestId("publicar-motivo").first()).toContainText("antes de publicar", { timeout: 20_000 });
+    await expect(page.getByTestId("v2-revisao-passo-5"), "o motivo não cai nas Comodidades").toHaveCount(0);
+    await expect(page.getByTestId("v2-revisao-falta")).not.toContainText("Velocidade da internet");
+    // E260: o motivo do botão (no computador, no rodapé) aponta para a lista (que já diz o porquê), sem repetir o item.
+    const motivo = page.getByTestId("v2-publicar-motivo-rodape");
+    await expect(motivo).toContainText("antes de publicar", { timeout: 20_000 });
+    await expect(motivo).not.toContainText("Internet");
     await expect(page.getByTestId("publicar-falta")).toHaveCount(0);
     await expect(page.locator('[data-testid="publicar-anuncio"]:visible')).toBeDisabled();
     await page.screenshot({ path: "tests/laboratorio/saida/t400-2-revisao-barrado.png", fullPage: true });
 
-    // O servidor (o mesmo portão do Publicar) dá o mesmo motivo em Meus imóveis.
+    // ASSERÇÃO ALTERADA (ORDEM-DUET-2038; E1331 no PR #4379): o cartão de Meus imóveis diz QUANTO falta, nunca O QUE.
+    // Antes: o motivo à letra no cartão. Agora: o cartão (prontidão do servidor) diz que falta e não está pronto, sem nomear
+    // nem o motivo nem a velocidade; o motivo à letra é provado acima, no Passo 10, e no unitário internet-imovel.test.ts.
     await page.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
-    const cartao = page.getByTestId("prontidao").filter({ hasText: MOTIVO });
+    const cartao = page.getByTestId("meu-anuncio").filter({ hasText: TITULO }).getByTestId("prontidao");
     await expect(cartao).toHaveCount(1, { timeout: 30_000 });
+    await expect(cartao.getByTestId("cartao-faltam")).toHaveText(/^(Faltam [1-9]\d* itens para publicar|Falta 1 item para publicar)$/);
+    await expect(cartao).not.toContainText(MOTIVO);
     await expect(cartao).not.toContainText("Velocidade da internet");
     await page.context().close();
+
+    // ORDEM-DUET-2070 §2: a prova de que o SERVIDOR dá a mesma razão passa do cartão para a acção de publicação, à mesma
+    // força (banco real, sessão do dono). O portão da acção é `faltaParaPublicar` — createProperty e updateProperty o
+    // chamam antes de gravar o status, e ele recusa com "Ainda falta para publicar: <faltam>." lido de prontidaoDoImovel.
+    // O botão da tela já está travado (o cliente barra antes), por isso a mesma função corre aqui, com a sessão do dono.
+    const acoes = readFileSync("src/lib/data/actions.ts", "utf8");
+    expect(acoes).toMatch(/async function faltaParaPublicar\([\s\S]*?const pr = await prontidaoDoImovel\(supabase, ownerId, id\);[\s\S]*?if \(pr\.podePublicar\) return null;\s*return `Ainda falta para publicar: \$\{pr\.faltam\.join\("; "\)\}\.`;/);
+    for (const [acao, chamada] of [["createProperty", "faltaParaPublicar(supabase, user.id, data.id as string)"], ["updateProperty", "faltaParaPublicar(supabase, user.id, id)"]] as const) {
+      const corpo = acoes.slice(acoes.indexOf(`export async function ${acao}(`));
+      const fim = corpo.indexOf("\nexport async function ", 1);
+      expect(corpo.slice(0, fim), `${acao} passa pelo portão`).toContain(`const falta = await ${chamada};`);
+    }
+    const sessao = createClient(URL_SUPABASE!, CHAVE_ANON!, { auth: { persistSession: false } });
+    const { error: eLogin } = await sessao.auth.signInWithPassword({ email: dono.email, password: senha });
+    expect(eLogin).toBeNull();
+    const pr = await prontidaoDoImovel(sessao, ids.dono!, ids.imovel!);
+    expect(pr?.podePublicar, "a acção de publicação recusa").toBe(false);
+    expect(pr?.faltam, "com o motivo do padrão mínimo, à letra").toContain(MOTIVO);
+    expect(pr?.faltam.join("; ") ?? "", "e a velocidade vazia não vira um segundo motivo").not.toContain("Velocidade da internet");
   });
 
   test("3. trocar para 'Fibra': a velocidade volta a ser pedida; informada, publica", async ({ browser }) => {
@@ -164,12 +197,14 @@ test.describe("T400 — E102-B: chácara/sítio sem internet", () => {
     await expect.poll(async () => (await lerRascunho()).draft_data?.chacara?.internet, { timeout: 30_000 }).toBe("fibra");
     // Sem a velocidade, o campo volta a ser obrigatório; o motivo da falta de internet sai.
     await abrirCadastro(page, "revisao");
-    await expect(page.getByTestId("conferencia-comodidades")).toHaveAttribute("data-itens", /\binternet\b/, { timeout: 20_000 });
-    await expect(page.getByTestId("lista-conferencia")).not.toContainText(MOTIVO);
-    await expect(page.getByTestId("lista-conferencia")).toContainText("Velocidade da internet");
+    // E1328 (etapa D — Passo 10): a velocidade volta como item do grupo do Passo 5 (v2-revisao-passo-5).
+    await expect(page.getByTestId("v2-revisao-passo-5")).toContainText("Velocidade da internet", { timeout: 20_000 });
+    await expect(page.getByTestId("v2-revisao-falta")).not.toContainText(MOTIVO);
+    await expect(page.getByTestId("v2-revisao-falta")).toContainText("Velocidade da internet");
 
     await abrirCadastro(page, "comodidades");
-    const bloco = page.getByTestId("pronto-trabalhar");
+    await naParteComodidades(page, 2);
+    const bloco = page.getByTestId("v2-obrigatorios");
     await expect(bloco.getByTestId("sem-internet-imovel")).toHaveCount(0);
     await bloco.getByLabel("Velocidade da internet em Mbps").fill("250");
     await expect.poll(async () => (await lerRascunho()).draft_data?.internetMbps, { timeout: 30_000 }).toBe("250");
@@ -178,7 +213,10 @@ test.describe("T400 — E102-B: chácara/sítio sem internet", () => {
     await aceitarTermoIaSePreciso(page);
     const publicar = page.locator('[data-testid="publicar-anuncio"]:visible');
     await expect(publicar).toBeEnabled({ timeout: 20_000 });
-    await expect(page.getByTestId("publicar-motivo"), "nada mais falta para publicar").toHaveCount(0);
+    // E1328 (etapa D — Passo 10): o motivo mora no rodapé (computador) e acima dele (telemóvel); nenhum dos dois.
+    await expect(page.getByTestId("v2-publicar-motivo-rodape"), "nada mais falta para publicar").toHaveCount(0);
+    await expect(page.getByTestId("v2-publicar-motivo"), "nada mais falta para publicar").toHaveCount(0);
+    await expect(page.getByTestId("v2-revisao-falta").locator("#falta-titulo")).toHaveText("Tudo pronto para publicar");
     await publicar.click();
     await page.waitForURL(/\/dashboard\/imoveis$/, { timeout: 30_000 });
     await expect

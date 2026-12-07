@@ -40,7 +40,8 @@ test("E321 → E564 → 078: /para-proprietarios não mistura as regras — a es
   const p = ler("app/(public)/para-proprietarios/page.tsx");
   assert.doesNotMatch(p, /condições negociadas|ROTULO_FAIXA_NEGOCIAVEL|LIMITE_FAIXAS/);
   // E805/078: a escada inteira + a linha das carteiras, na frase única FRASE_ESCADA_TAXAS (asserções deste caso não mudaram).
-  assert.match(p, /\{FRASE_ESCADA_TAXAS\}/);
+  // ASSERÇÃO ALTERADA (H12, ORDEM-DUET-1971): antes assert.match(p, /\{FRASE_ESCADA_TAXAS\}/) — a escada virou lista.
+  assert.match(p, /\{INTRO_ESCADA_TAXAS\}[\s\S]*\{escadaTaxasItens\(\)\.map[\s\S]*\{TEXTO_CARTEIRAS\}/);
 });
 
 test("E321/078: as telas e o atendimento citam as carteiras pela linha única (20+ ou administradora), sem o texto nem a porta do Gestor", () => {

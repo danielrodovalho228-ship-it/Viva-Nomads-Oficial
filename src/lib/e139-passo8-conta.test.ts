@@ -70,8 +70,7 @@ test("E292-bis: o comparador do Airbnb (E140) saiu do Passo 8 — sem componente
 
 test("E139: a Revisão não mostra 'R$ X/mês no total' sem valor mensal (contas sozinhas não são o total)", () => {
   const rev = semComentarios(ler("../app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"));
-  // E251: com valor mensal, os três nomes fixos do preço; sem ele, nenhum total.
-  assert.match(rev, /\{!temValorMensal \? \(/);
-  assert.match(rev, /data-testid="previa-precos"/);
-  assert.match(rev, /Valor mensal ainda não definido\./);
+  // MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): a Revisão já não desenha preços (o cartão "Como fica
+  // o anúncio" saiu; a prévia lateral é a prévia inteira) — logo, nunca um total sem valor mensal ali.
+  assert.doesNotMatch(rev, /data-testid="previa-precos"|no total|precosDaPrevia\(/);
 });

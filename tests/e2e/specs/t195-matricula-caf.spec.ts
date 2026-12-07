@@ -63,7 +63,7 @@ async function etapa1(browser: Browser, chave: string, largura: number): Promise
   await page.getByTestId("cadastro-numero").fill("102");
   await page.waitForTimeout(2_500);
   await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
-  // E104: identidade e matrícula moram no "Antes de publicar" da Revisão (o Passo 3 é só endereço).
+  // E104: identidade e matrícula moram na Revisão (o Passo 3 é só endereço).
   await irParaAntesDePublicar(page);
   return page;
 }
@@ -242,14 +242,21 @@ test.describe("T195 — matrícula + CAF", () => {
   for (const largura of [390, 1280]) {
     test(`${largura}px — etapa Identidade vem ANTES da matrícula e já aparece feita com laudo válido (12 meses)`, async ({ browser }) => {
       const page = await etapa1(browser, "etapa", largura);
-      // Endereço (Passo 3) → identidade → matrícula: no "Antes de publicar", a identidade vem antes do documento.
-      const antes = page.getByTestId("antes-de-publicar");
-      const ordem = await antes.evaluate((el) => {
+      // Endereço (Passo 3) → identidade → matrícula: na Revisão, a identidade vem antes do documento.
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): na Revisão do desenho aprovado,
+      // a situação da identidade (`v2-identidade-revisao`) vem antes do documento (no "Antes de publicar"); verificar a
+      // identidade (a etapa, opcional) mora no grupo fechado "Verificar a identidade", depois do bloco.
+      const revisao = page.getByTestId("etapa-revisar");
+      const ordem = await revisao.evaluate((el) => {
         const ids = [...el.querySelectorAll("[data-testid]")].map((n) => n.getAttribute("data-testid"));
-        return { identidade: ids.indexOf("etapa-identidade"), documento: ids.indexOf("documento-vinculo") };
+        return { identidade: ids.indexOf("v2-identidade-revisao"), documento: ids.indexOf("documento-vinculo"), verificar: ids.indexOf("v2-grupo-identidade") };
       });
       expect(ordem.identidade).toBeGreaterThanOrEqual(0);
       expect(ordem.identidade).toBeLessThan(ordem.documento);
+      expect(ordem.documento).toBeLessThan(ordem.verificar);
+      const grupoIdentidade = page.getByTestId("v2-grupo-identidade");
+      if ((await grupoIdentidade.getAttribute("open")) === null) await grupoIdentidade.locator(":scope > summary").click();
+      await expect(grupoIdentidade).toHaveAttribute("open", "");
       if (largura === 390) {
         await expect(page.getByTestId("etapa-identidade")).toHaveAttribute("data-estado", "pendente", { timeout: 15_000 });
         await page.getByTestId("etapa-identidade").scrollIntoViewIfNeeded();

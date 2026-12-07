@@ -16,9 +16,12 @@ export async function diasLivres(etapa: Locator): Promise<string[]> {
 /** Marca o período ini→fim até o "Bloquear período" destravar; devolve o botão. */
 export async function marcarPeriodo(etapa: Locator, ini: string, fim: string): Promise<Locator> {
   const bloquear = etapa.getByRole("button", { name: "Bloquear período" });
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): o passo tem também o calendário em linha da partida (com os mesmos
+  // button[data-dia]); os dias do período procuram-se só na grade do calendário de bloqueios.
+  const grade = etapa.getByTestId("calendario-dono-grade");
   await expect(async () => {
-    await etapa.locator(`button[data-dia="${ini}"]`).first().click({ timeout: 5_000 });
-    await etapa.locator(`button[data-dia="${fim}"]`).first().click({ timeout: 5_000 });
+    await grade.locator(`button[data-dia="${ini}"]`).first().click({ timeout: 5_000 });
+    await grade.locator(`button[data-dia="${fim}"]`).first().click({ timeout: 5_000 });
     await expect(bloquear, "o período marcado destrava o Bloquear").toBeEnabled({ timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
   return bloquear;

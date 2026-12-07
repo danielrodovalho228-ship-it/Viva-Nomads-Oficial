@@ -6,14 +6,13 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { motivoPublicarTravado, oQueFaltaParaPublicar, precosDaPrevia, secoesAntesDePublicar, type EntradaSecoes } from "./passo10-colunas.ts";
+import { motivoPublicarTravado, oQueFaltaParaPublicar, secoesAntesDePublicar, type EntradaSecoes } from "./passo10-colunas.ts";
 import { prontidaoAnuncio, type FatosAnuncio } from "./prontidao.ts";
 import { conferenciaAssistente, faltamNaConferencia } from "./assistente-dez-etapas.ts";
 import { CHAVES_CONFORTO } from "../../config/conforto-minimo.ts";
 import { isEligible } from "../qualification.ts";
 import { elegibilidadeDoCadastro } from "./requisitos-passo10.ts";
-import { ROTULO_MENSAL, ROTULO_TOTAL_CONTRATO, ROTULO_TOTAL_MES, rotuloEstadiaMinima } from "../precos.ts";
-import type { Property } from "../types.ts";
+import { rotuloEstadiaMinima } from "../precos.ts";
 
 const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
 
@@ -55,12 +54,13 @@ test("quem opera: falta com o motivo; identidade nunca segura a publicação", (
 });
 
 test("E251 (b): a identidade 'a confirmar' tem tom neutro — sem a cor de 'falta' nem âmbar", () => {
-  const antes = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-onde-fica.tsx");
-  const classe = antes.match(/className="([^"]+)" data-testid="sinal-a-confirmar"/)?.[1] ?? "";
-  assert.match(classe, /text-muted/);
-  assert.doesNotMatch(classe, /red-|amber-/);
-  // O resumo só fica vermelho quando a seção segura a publicação.
-  assert.match(antes, /s\.estado === "falta" \? "text-red-700" : "text-muted"/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): sem o selo "a confirmar" do acordeão; o bloco da identidade do
+  // desenho aprovado é título e frase em tom neutro (ink e muted), sem vermelho nem âmbar.
+  const vista = ler("src/components/cadastro-v2/etapa-revisao.tsx");
+  const bloco = vista.slice(vista.indexOf('data-testid="v2-identidade-revisao"'), vista.indexOf("</section>", vista.indexOf('data-testid="v2-identidade-revisao"')));
+  assert.match(bloco, /className="text-lg font-semibold text-ink"/);
+  assert.match(bloco, /className="mt-1 text-sm text-muted"/);
+  assert.doesNotMatch(bloco, /red-|amber-/);
   const resumo = secoesAntesDePublicar({ ...BASE, identidade: "pendente" }).find((x) => x.id === "identidade")!.resumo;
   assert.doesNotMatch(resumo, /^Falta|falta/);
 });
@@ -69,9 +69,10 @@ test("E251 (d): 'Estadia mínima (N meses)' na prévia e no cartão de Meus anú
   assert.equal(rotuloEstadiaMinima(1), "Estadia mínima (1 mês)");
   assert.equal(rotuloEstadiaMinima(4), "Estadia mínima (4 meses)");
   const cartao = ler("src/app/(dashboard)/dashboard/imoveis/imoveis-client.tsx");
-  // E254-A + QA 31/10: o cartão monta a linha pela função única (estadiaDoCartaoDoDono → linhaEstadiaMinima /
-  // rotuloEstadiaMinima), sempre com a estadia mínima configurada.
-  assert.match(cartao, /estadiaDoCartaoDoDono\(p, r\.meses\)/);
+  // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): o cartão do dono mostra o MESMO total da página pública
+  // (totalDoCartaoDoDono → totalDoCartao, sem as limpezas únicas), com as limpezas numa linha à parte.
+  assert.match(cartao, /estadia: totalDoCartaoDoDono\(p\)\.estadia/);
+  assert.match(cartao, /data-testid="anuncio-limpezas-unicas"/);
   assert.doesNotMatch(cartao, /ROTULO_TOTAL_CONTRATO/);
   const revisar = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx");
   assert.doesNotMatch(revisar, /total-contrato|Total do contrato"/);
@@ -117,27 +118,27 @@ test("as regras de publicar não mudam: sem os 12 itens trava; convenção 'Não
   assert.deepEqual(oQueFaltaParaPublicar({ completude: prontidaoAnuncio(FATOS).obrigatorios, declaracoesOk: eleg("unknown"), aceitouIa: true }), []);
 });
 
-test("prévia: os três preços (Mensal · Total por mês (com contas) · Estadia mínima (N meses)), sem 'Total do contrato'", () => {
-  const imovel = { monthlyPrice: 3200, condoFee: 400, utilitiesMode: "fixed", utilitiesEstimate: 150, minPeriodDays: 60 } as unknown as Property;
-  const linhas = precosDaPrevia(imovel);
-  assert.deepEqual(linhas.map((l) => l.rotulo), [ROTULO_MENSAL, ROTULO_TOTAL_MES, "Estadia mínima (2 meses)"]);
-  assert.ok(!linhas.some((l) => l.rotulo === ROTULO_TOTAL_CONTRATO), "anúncio não tem contrato: nada de 'Total do contrato'");
-  assert.equal(linhas[0].valor, 3200);
-  assert.ok((linhas[1].valor ?? 0) >= 3200);
-  assert.equal(linhas[2].valor, (linhas[1].valor ?? 0) * 2);
-  assert.match(linhas[2].conta ?? "", /^2 × R\$/);
+// Asserção alterada (4420 delta 3, Dúvida 11): o teste "prévia: os três preços (Mensal · Total por mês · Estadia mínima)"
+// saiu com precosDaPrevia (apagada). A prévia mostra exatamente a caixa da página (CaixaDoTotal — i3-delta2 P1).
+test("prévia: precosDaPrevia não existe mais (a prévia é a caixa da página)", async () => {
+  const m = (await import("./passo10-colunas.ts")) as Record<string, unknown>;
+  assert.equal(m.precosDaPrevia, undefined);
 });
 
 test("tela: duas colunas (lista + prévia fixa), acordeão no lugar, um Publicar com o motivo em uma linha, prévia recolhida no celular", () => {
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a Revisão do desenho aprovado na moldura dos passos 1 a 9 — a coluna
+  // do passo e a prévia lateral fixa da página (computador; "Ver prévia" no celular); os blocos sempre à vista (sem
+  // acordeão); um Publicar só, no rodapé, com o motivo ao lado (computador) ou logo acima (celular).
+  // MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): a prévia lateral é a prévia inteira — sem o grupo
+  // "Como fica o anúncio" (nem os preços dele) dentro da página.
   const revisar = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx");
-  assert.match(revisar, /data-testid="passo10-coluna-lista"/);
-  assert.match(revisar, /lg:sticky/);
-  assert.match(revisar, /data-testid="publicar-motivo"/);
-  assert.match(revisar, /Ver como fica o anúncio/);
-  assert.match(revisar, /precosDaPrevia\(/);
-  const antes = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-onde-fica.tsx");
-  assert.match(antes, /aria-expanded=\{aberta\}/);
-  assert.match(antes, /secoesAntesDePublicar\(/);
+  const pagina = ler("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx");
+  assert.match(pagina, /data-testid="novo-resumo">\s*<div className="sticky top-24">\{previa\}<\/div>/);
+  assert.match(pagina, /motivo=\{pos === ULTIMA_ETAPA && !publishing \? motivoTravado : null\}/);
+  assert.equal((pagina.match(/data-testid="publicar-anuncio"/g) ?? []).length, 1);
+  assert.match(revisar, /motivo=\{p\.publishing \? null : p\.motivoTravado\}/);
+  assert.doesNotMatch(revisar, /REVISAO\.grupos\.anuncio|data-testid="revisao-cartao"|precosDaPrevia\(/);
+  assert.match(revisar, /<GruposFechados grupos=\{opcionais\} \/>/);
   // Vocabulário: sem "aluguel", "temporada" ou "comissão" nos textos do Passo 10.
   for (const t of [revisar, ler("src/lib/anuncio/passo10-colunas.ts")]) {
     const textos = [...t.matchAll(/"([^"]{3,})"/g)].map((m) => m[1]).join(" | ");
@@ -146,14 +147,22 @@ test("tela: duas colunas (lista + prévia fixa), acordeão no lugar, um Publicar
 });
 
 test("E251 (b): cada grupo feito da lista de conferência tem 'Editar' que volta ao passo; o pendente segue com 'Resolver'", () => {
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a lista do desenho aprovado só tem os passos com pendência (sem a
+  // linha "Editar" dos feitos — voltam-se pela barra do topo); o pendente segue com "Resolver", menos o próprio Passo 10.
   const revisar = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx");
-  assert.match(revisar, /\{i\.ok && \(\s*<button[\s\S]*?onClick=\{\(\) => p\.irPara\(ETAPA\[i\.id\]\)\}[\s\S]*?data-testid=\{`conferencia-editar-\$\{i\.id\}`\}/);
-  assert.match(revisar, /data-testid=\{`conferencia-resolver-\$\{i\.id\}`\}/);
+  assert.doesNotMatch(revisar, /conferencia-editar-/);
+  assert.match(revisar, /\.filter\(\(e\) => e\.faltam\.length > 0\)/);
+  assert.match(revisar, /const pendente = e\.n !== 10 \? primeiroPendente\(e\.n\) : undefined;/);
+  assert.match(revisar, /data-testid=\{`conferencia-resolver-\$\{e\.id\}`\}/);
 });
 
 test("varredura 31/10: o motivo do Publicar travado aparece inteiro (quebra a linha, não corta com reticências)", () => {
-  const revisar = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx");
-  const botao = revisar.match(/<button[^>]*data-testid="publicar-motivo"/)![0];
-  assert.doesNotMatch(botao, /\btruncate\b|line-clamp/);
-  assert.match(botao, /text-balance/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): o motivo mora na vista partilhada (celular) e no rodapé
+  // (computador), em texto corrido que quebra a linha; nenhum dos dois corta.
+  const vista = ler("src/components/cadastro-v2/etapa-revisao.tsx");
+  const rodape = ler("src/components/cadastro-v2/rodape-cadastro.tsx");
+  for (const m of [...vista.matchAll(/<(?:button|p)[^>]*data-testid="v2-publicar-motivo"/g), ...rodape.matchAll(/<p[^>]*data-testid="v2-publicar-motivo-rodape"/g)]) {
+    assert.doesNotMatch(m[0], /\btruncate\b|line-clamp|whitespace-nowrap/);
+  }
+  assert.equal([...vista.matchAll(/data-testid="v2-publicar-motivo"/g)].length, 2);
 });

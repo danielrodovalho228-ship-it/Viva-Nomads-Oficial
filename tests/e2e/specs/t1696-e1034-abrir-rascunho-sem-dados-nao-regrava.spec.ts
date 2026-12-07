@@ -54,7 +54,8 @@ test.describe("T1696 — E1034: abrir o rascunho sem draft_data não regrava a l
 
       const page = await entrar(browser, dono.email, senha);
       await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
-      await page.goto(`/dashboard/imoveis/novo?draft=${id}${comPasso ? "&etapa=comodidades" : ""}`, { waitUntil: "domcontentloaded" });
+      // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): o nível é um grupo fechado da 5.3; o link do nível (#nivel-cadastro, destinoNivel) abre-o.
+      await page.goto(`/dashboard/imoveis/novo?draft=${id}${comPasso ? "&etapa=comodidades#nivel-cadastro" : ""}`, { waitUntil: "domcontentloaded" });
       if (comPasso) await expect(page.getByTestId("nivel-cadastro")).toBeVisible({ timeout: 30_000 });
       else await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible({ timeout: 30_000 });
       await page.waitForTimeout(ESPERA_DO_AUTOSAVE_MS);

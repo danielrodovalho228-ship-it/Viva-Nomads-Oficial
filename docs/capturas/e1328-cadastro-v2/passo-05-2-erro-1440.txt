@@ -57,10 +57,54 @@ Junto a cada cama: mesa de cabeceira ou apoio, luz de leitura e tomada ao alcanc
 
 Não foi possível guardar a última alteração. Tente de novo.
 
+Velocidade da internet*
+(obrigatório para publicar)
+Mbps
+
+Privacidade e acesso*
+(obrigatório para publicar)
+
+Não há câmeras, babás eletrônicas, microfones ou qualquer dispositivo que grave imagem ou som dentro do imóvel.
+Declaração obrigatória para publicar.
+Há câmeras externas ou em áreas comuns
+Diga onde ficam; o morador vê antes de pedir.
+O que tem dentro
+
+Ar-condicionado por quarto, roupa de cama e banho e cozinha. É o que o morador confere ao entrar.
+
+Quarto 1
+
+Tem ar-condicionado neste quarto?
+
+Sim
+Não
+
+Quarto 2
+
+Tem ar-condicionado neste quarto?
+
+Sim
+Não
+
+Roupa de cama e banho inclusa?
+
+Sim
+Não
+
+Cozinha equipada?
+
+Sim
+Não
+Pratos e talheres (opcional)
+
+Campos com * são obrigatórios para publicar.
+
 Para publicar, falta:
 
-Camas de 1 quarto
-Confirmar 7 itens do padrão mínimo
+Velocidade da internet (em Mbps, ao lado do padrão mínimo)
+O que tem dentro (faltam 2 itens)
+Declaração de privacidade (sem câmeras dentro do imóvel)
+Padrão mínimo da Viva confirmado (faltam 7 itens)
 
 Apartamento mobiliado perto da UFU
 

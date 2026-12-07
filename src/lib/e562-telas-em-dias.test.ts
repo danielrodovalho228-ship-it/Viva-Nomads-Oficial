@@ -97,8 +97,12 @@ test("as telas usam os dias, não os meses arredondados", () => {
   const detalhe = ler("app/(public)/imoveis/[id]/property-detail.tsx");
   assert.match(detalhe, /estadiaDoImovelEmDias\(property, diasSelecao\)/);
   assert.doesNotMatch(detalhe, /estadia: mesesSelecao \? estadiaDoImovel/);
-  const card = ler("components/property/price-card.tsx");
-  assert.match(card, /estadiaDoImovelEmDias\(property, dias\)/);
+  // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): com datas, a caixa do total usa os dias pela mesma função do cartão
+  // (totalDaPagina → totalDoCartao com dias → estadiaDoImovelEmDias), e a página passa os dias à caixa.
+  const card = ler("components/property/caixa-do-total.tsx");
+  assert.match(card, /totalDaPagina\(property, meses, dias\)/);
+  assert.match(ler("components/property/price-card.tsx"), /<CaixaDoTotal property=\{property\} meses=\{meses\} dias=\{dias\}/);
+  assert.match(ler("lib/cartao-modelo.ts"), /estadiaDoImovelEmDias\(p, dias\)/);
   const montagem = ler("app/(dashboard)/dashboard/orcamentos/nova/montagem-proposta.tsx");
   assert.doesNotMatch(montagem, /Número de meses/);
   assert.doesNotMatch(montagem, /data-testid="proposta-meses"/);

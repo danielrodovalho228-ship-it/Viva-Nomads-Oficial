@@ -99,8 +99,9 @@ export function depsDoServidor(admin: SupabaseClient, x: ExternosDoServidor): De
       if (error) throw new Error(error.message);
       return pendenciasDe(data);
     },
-    apagarNoBanco: async (id) => {
-      const { data, error } = await admin.rpc("apagar_conta", { alvo: id });
+    apagarNoBanco: async (id, motivo) => {
+      // E1352: o motivo vai na MESMA chamada (o contador soma dentro da transação do apagar_conta).
+      const { data, error } = await admin.rpc("apagar_conta", { alvo: id, p_motivo: motivo });
       if (error) throw new Error(error.message);
       const r = (data ?? {}) as { arquivos?: ApagadoNoBanco["arquivos"]; fotos_anuncio?: string[]; ja_apagada?: boolean; email_final?: boolean };
       // Conta já apagada (a repetição depois de uma falha a meio): vêm os pendentes e a marca do e-mail final.

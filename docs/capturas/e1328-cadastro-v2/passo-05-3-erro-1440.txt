@@ -37,10 +37,16 @@ Segurança
 
 Não foi possível guardar a última alteração. Tente de novo.
 
+Nível do imóvel
+O que há perto
+Acessibilidade
+
 Para publicar, falta:
 
-Camas de 1 quarto
-Confirmar 7 itens do padrão mínimo
+Velocidade da internet (em Mbps, ao lado do padrão mínimo)
+O que tem dentro (faltam 2 itens)
+Declaração de privacidade (sem câmeras dentro do imóvel)
+Padrão mínimo da Viva confirmado (faltam 7 itens)
 
 Apartamento mobiliado perto da UFU
 

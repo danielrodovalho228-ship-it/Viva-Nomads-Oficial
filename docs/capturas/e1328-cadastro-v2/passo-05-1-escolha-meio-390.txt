@@ -1,0 +1,61 @@
+VivaNomads
+Sair
+
+5 de 10 · Comodidades
+
+1
+. Tipo
+2
+. Fotos — falta algo para publicar
+3
+. Endereço
+4
+. Detalhes
+5
+. Comodidades
+6
+. Regras — falta algo para publicar
+7
+. Título e descrição — falta algo para publicar
+8
+. Preço — falta algo para publicar
+9
+. Disponibilidade — falta algo para publicar
+10
+. Revisão — falta algo para publicar
+
+Comodidades · 1 de 3
+
+O que o imóvel oferece?
+
+Quarto 1
+
+Cama de casal
+
+1
+Trocar tipo
+Adicionar outra cama
+
+Quarto 2
+
+Qual cama?
+Cama de casal
+Cama de queen
+Cama de king
+Cama de solteiro
+Beliche
+Sofá-cama
+Cancelar
+
+Para publicar, falta:
+
+Velocidade da internet (em Mbps, ao lado do padrão mínimo)
+O que tem dentro (faltam 2 itens)
+Declaração de privacidade (sem câmeras dentro do imóvel)
+Padrão mínimo da Viva confirmado (faltam 7 itens)
+Ver prévia
+Voltar
+
+Guardado há 2 s
+
+Continuar

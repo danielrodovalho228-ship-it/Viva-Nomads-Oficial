@@ -167,7 +167,9 @@ test("as barras de progresso da qualificação e das Fotos só animam a escala c
   const q = fonteSemComentarios(readFileSync(new URL("app/(dashboard)/qualificar/qualificar-client.tsx", RAIZ), "utf8"));
   const f = fonteSemComentarios(readFileSync(new URL("app/(dashboard)/dashboard/imoveis/novo/etapa-fotos.tsx", RAIZ), "utf8"));
   assert.match(q, /"h-full w-full origin-left rounded-full motion-safe:transition-\[transform,background-color\] motion-safe:duration-300"/);
-  assert.match(f, /"h-full w-full origin-left rounded-full motion-safe:transition-\[transform,background-color\]"/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo): o cartão da contagem com a barra saiu (o contador é o
+  // texto "N de 8 mínimas" da vista); no Passo 2 não há barra a animar.
+  assert.doesNotMatch(f, /escalaDaBarra/);
 });
 
 test("M1b/M2/M2b/M3/M3b: o detector apanha as formas arbitrárias, os estados com nome e o estilo em linha", () => {

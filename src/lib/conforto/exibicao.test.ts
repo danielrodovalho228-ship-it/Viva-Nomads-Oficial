@@ -32,9 +32,13 @@ test("o que falta para publicar: 'Falta confirmar: [itens]' na ordem da lista; t
   assert.equal(itensNaoConfirmados([]).length, 12);
   // O botão Publicar nunca fica desabilitado em silêncio: o motivo aponta para a lista de conferência, a única fonte
   // das pendências (E260 — sem o "Falta confirmar" repetido embaixo da lista).
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): o motivo e a lista são os da vista aprovada (RevisaoVista), que o
+  // assistente usa; a lista é a única fonte das pendências (pendenciasParaPublicar).
   const rv = ler("app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx");
-  assert.match(rv, /data-testid="publicar-motivo"/);
-  assert.match(rv, /data-testid="lista-conferencia"/);
+  const vista = ler("components/cadastro-v2/etapa-revisao.tsx");
+  assert.match(vista, /data-testid="v2-publicar-motivo"/);
+  assert.match(vista, /data-testid="v2-revisao-falta"/);
+  assert.match(rv, /<RevisaoVista\b/);
   assert.doesNotMatch(rv, /data-testid="publicar-falta/);
   assert.doesNotMatch(rv, /<ChecklistConforto/, "o checklist saiu da Revisão");
 });
@@ -42,7 +46,10 @@ test("o que falta para publicar: 'Falta confirmar: [itens]' na ordem da lista; t
 test("o checklist fica no passo Comodidades, e o 'Resolver' do portão leva até ele", () => {
   const pg = ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx");
   const comodidades = pg.slice(pg.indexOf("{step === ETAPA.comodidades && ("), pg.indexOf("{step === ETAPA.regras && ("));
-  assert.match(comodidades, /<ChecklistConforto\s+(obrigatorio=\{!editingId\}\s+)?marcados=\{conforto\}/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): no assistente, o padrão mínimo é a vista do
+  // protótipo (5.2), sobre os mesmos itens e a mesma gravação (conf.alterar, 59-C1).
+  assert.match(comodidades, /parteComodidades === 2 &&[\s\S]{0,300}data-testid="conforto-checklist"[\s\S]{0,200}<PadraoMinimoVista\s+marcados=\{new Set\(conforto\)\}/);
+  assert.match(comodidades, /aoAlternar=\{\(k\) => conf\.alterar\(/);
   const p = prontidaoAnuncio({
     enderecoOk: true, detalhesOk: true, periodoOk: true, fotos: 8, titulo: "Studio", descricao: "x".repeat(80), comodidades: 5, preco: 3000,
     garantiaOk: true, operacao: "proprio", documento: "approved", selo: false, video: false, confortoFaltam: 2, sublocacaoOk: true, privacidadeOk: true,

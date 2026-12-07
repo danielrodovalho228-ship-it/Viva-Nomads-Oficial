@@ -36,6 +36,7 @@ import {
 import * as N from "./nada-nasce-decidido.ts";
 import { fatosDasRespostas } from "./pendencias-para-publicar.ts";
 import { lerRascunhoDoDonoComRepeticao } from "./rascunho-do-dono.ts";
+import { DISPONIBILIDADE, PERGUNTA } from "../prototipos/cadastro/textos.ts";
 import { fatosDoRascunho } from "./fatos-do-rascunho.ts";
 import { prontidaoAnuncio, type FatosAnuncio } from "./prontidao.ts";
 import { aceitaGarantia } from "../busca/painel-filtros.ts";
@@ -209,8 +210,13 @@ test("E1 o assistente: preço e consumo nascem vazios; a sugestão só se grava 
   const preco = ler(`${NOVO}/etapa-preco.tsx`);
   assert.match(preco, /ROTULO_USAR_SUGESTAO/);
   assert.match(preco, /textoSugestaoPreco\(/);
-  assert.match(preco, /PERGUNTA_DISPONIBILIDADE/);
-  assert.match(preco, /OPCAO_JA_LIVRE/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a pergunta é o h1 (PERGUNTA[9]) e "Já está livre" a escolha da
+  // DisponibilidadeVista (DISPONIBILIDADE.livre) — os mesmos textos; nada escolhido de início.
+  assert.equal(PERGUNTA[9], PERGUNTA_DISPONIBILIDADE);
+  assert.equal(DISPONIBILIDADE.livre, OPCAO_JA_LIVRE);
+  assert.match(preco, /<DisponibilidadeVista/);
+  assert.match(preco, /useState<"livre" \| "data" \| null>\(null\)/);
+  assert.match(pagina, /<CabecalhoPasso pergunta=\{PERGUNTA\[9\]\}/);
 });
 
 test("E2 o Passo 8 não tem botão de caução: a caução é TEXTO_CAUCAO_CADASTRO e as escolhas vêm de escolhasDeGarantiaNoCadastro", () => {
@@ -242,7 +248,9 @@ test("E4 o selo do seguro, a busca e os alertas: o selo pede a flag; a parcelada
 
 test("E5 a página pública só mostra a data calculada sobre uma data declarada", () => {
   assert.match(ler("src/components/property/price-card.tsx"), /dataDisponivelPublica\(disponivelDesde, property\.availableFrom\)/);
-  assert.match(ler("src/app/(public)/imoveis/[id]/property-detail.tsx"), /availableFrom: dataDisponivelPublica\(disponivelDesde, property\.availableFrom\)/);
+  // MUDANÇA DECLARADA (Superfície 4, H16 — decisão do Gerente de 07/12): a barra fixa perdeu a linha da data; a única
+  // data da página é a do cartão do preço (acima), e a página já não passa data nenhuma à barra.
+  assert.doesNotMatch(ler("src/app/(public)/imoveis/[id]/property-detail.tsx"), /availableFrom: dataDisponivelPublica\(/);
 });
 
 // ── Deltas da ORDEM-DUET-1866 ──

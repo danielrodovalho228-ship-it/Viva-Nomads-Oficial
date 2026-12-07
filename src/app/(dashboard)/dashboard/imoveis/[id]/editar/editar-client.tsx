@@ -1031,6 +1031,11 @@ function SecaoNivel({ propertyId }: { propertyId: string }) {
   return (
     <Section icon={Award} title="Nível do anúncio" summary="Essencial, Conforto ou Premium" testid="secao-nivel" ancora={ANCORA_NIVEL_EDICAO} saving={false} saved={false}>
       {conf.carregado ? <NivelNoCadastro propertyId={propertyId} conforto={conf.marcados} /> : <p className="text-sm text-muted">Carregando…</p>}
+      {/* E1328 (etapa D, ponto 3 do coordenador): o assistente marca o padrão mínimo item a item; a página do padrão mínimo
+          (com "Confirmo todos") continua à mão a partir do anúncio publicado. */}
+      <Link href={`/dashboard/imoveis/${propertyId}/conforto`} className="mt-4 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline" data-testid="editar-link-padrao-minimo">
+        Padrão mínimo da Viva
+      </Link>
     </Section>
   );
 }

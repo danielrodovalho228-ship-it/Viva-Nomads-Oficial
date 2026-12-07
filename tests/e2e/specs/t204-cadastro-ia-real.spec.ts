@@ -1,7 +1,7 @@
 import { test, expect, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
-import { abrirSecoesPasso10 } from "../fixtures/cadastro";
+import { abrirGrupoDisponibilidade, abrirSecoesPasso10 } from "../fixtures/cadastro";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo, pdf, pngDeTeste } from "../fixtures/laboratorio";
 
 /*
@@ -120,12 +120,14 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
 
       // O Chrome preenche o endereço SALVO (outra cidade) antes do CEP: o CEP substitui tudo.
       await autofill(page, { "cadastro-rua": "Avenida das Torres", "cadastro-bairro": "Centro", "cadastro-cidade": "Sarandi" });
-      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Sarandi");
+      // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
+      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Sarandi"); // o autofill não traz UF: sem UF, a cidade mostra-se sozinha
       await cep.pressSequentially("38408000");
       await expect(page.getByTestId("cep-resultado")).toContainText("Endereço encontrado");
       await expect(page.getByTestId("cadastro-rua")).toHaveValue("Avenida João Naves de Ávila");
       await expect(page.getByTestId("cadastro-bairro")).toHaveValue("Santa Mônica");
-      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia");
+      // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
+      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia (MG)");
       await page.screenshot({ path: `${SAIDA}/t204-cep-autofill-${largura}.png`, fullPage: false });
 
       // O que a pessoa DIGITOU fica (mesmo trocando o CEP).
@@ -165,8 +167,12 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
       await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=revisao`, { waitUntil: "domcontentloaded" });
       await expect(page.getByTestId("etapa-revisar")).toBeVisible({ timeout: 30_000 });
       await expect(page.getByTestId("aviso-qualificacao")).toHaveCount(0);
-      await abrirSecoesPasso10(page, ["declaracoes"]); // E251: as seções do "Antes de publicar" são um acordeão
-      await expect(page.getByTestId("declaracoes-passo10")).toBeVisible();
+      // E1328 (etapa D — Passo 10): sem acordeão; as declarações são o bloco `v2-revisao-declaracoes`, sempre à vista.
+      await abrirSecoesPasso10(page, ["declaracoes"]);
+      const declaracoes = page.getByTestId("v2-revisao-declaracoes");
+      await expect(declaracoes).toBeVisible();
+      await expect(declaracoes.getByTestId("v2-declaracao-iptu").locator('input[type="checkbox"]')).toBeVisible();
+      await expect(declaracoes.getByTestId("v2-declaracao-habitavel").locator('input[type="checkbox"]')).toBeVisible();
       await semRolagemLateral(page);
       await d.fechar();
     });
@@ -179,10 +185,13 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
       const id = await rascunho(d.id, { title: "Rascunho do T204" });
 
       // Datas (computador, sem toque): campo de texto com máscara, colar e o calendário num botão (passo Disponibilidade).
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida é o calendário em linha; o campo com máscara é o
+      // "Disponível até", no grupo fechado — é nele que se prova a máscara e o colar.
       await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=disponibilidade`, { waitUntil: "domcontentloaded" });
-      const de = page.getByTestId("disponivel-de");
+      await abrirGrupoDisponibilidade(page, "ate");
+      const de = page.getByTestId("disponivel-ate");
       await expect(de).toHaveAttribute("type", "text", { timeout: 30_000 });
-      await expect(page.getByTestId("disponivel-de-calendario")).toBeVisible();
+      await expect(page.getByTestId("disponivel-ate-calendario")).toBeVisible();
       // Data sempre no futuro: uma fixa (01/11/2026) virou passado e o aviso "não pode ser antes de hoje" desalinhava as caixas.
       const futura = new Date(Date.now() + 30 * 86_400_000);
       const [dd, mm, aaaa] = [String(futura.getDate()).padStart(2, "0"), String(futura.getMonth() + 1).padStart(2, "0"), String(futura.getFullYear())];
@@ -210,9 +219,11 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
           ? r.fulfill({ status: 503, json: { error: "Leitura indisponível agora — tente de novo em alguns minutos.", motivo: "indisponivel" } })
           : r.fallback(),
       );
-      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByTestId("fotos-adicionar").click()]);
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo aprovado): o botão, o contador ("N de 8 mínimas") e a
+      // grelha (que aceita arquivos soltos) são os do protótipo.
+      const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByTestId("v2-fotos-adicionar").click()]);
       await chooser.setFiles([1, 2, 3, 4, 5, 6, 7].map((n) => ({ name: `foto-${n}.png`, mimeType: "image/png", buffer: pngDeTeste(n + 20 * largura) })));
-      await expect(page.getByTestId("etapa-fotos")).toContainText("7 / 8 fotos", { timeout: 60_000 });
+      await expect(page.getByTestId("v2-fotos-contador")).toHaveText("7 de 8 mínimas", { timeout: 60_000 });
       // E744 (tabela da Fable #3832): espera o lote anterior entrar na galeria (fim do "enviando") antes de soltar a 8ª
       // foto — soltar durante um envio em andamento apaga o lote anterior (item de produto levado ao Gerente no PR).
       await expect(page.locator('[data-testid="fotos-trava"][data-trava="enviando"]')).toHaveCount(0, { timeout: 60_000 });
@@ -221,14 +232,14 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
         .toBe(7);
       // Arrastar e soltar um arquivo na galeria.
       const png8 = pngDeTeste(8 + 20 * largura).toString("base64");
-      await page.getByTestId("fotos-galeria").evaluate((alvo, b64) => {
+      await page.getByTestId("v2-fotos-grelha").evaluate((alvo, b64) => {
         const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
         const dt = new DataTransfer();
         dt.items.add(new File([bytes], "foto-8.png", { type: "image/png" }));
         alvo.dispatchEvent(new DragEvent("dragover", { dataTransfer: dt, bubbles: true, cancelable: true }));
         alvo.dispatchEvent(new DragEvent("drop", { dataTransfer: dt, bubbles: true, cancelable: true }));
       }, png8);
-      await expect(page.getByTestId("etapa-fotos")).toContainText("8 / 8 fotos", { timeout: 60_000 });
+      await expect(page.getByTestId("v2-fotos-contador")).toHaveText("8 de 8 mínimas", { timeout: 60_000 });
       const falha = page.getByTestId("ia-fotos-falha");
       await expect(falha).toBeVisible({ timeout: 60_000 });
       await expect(falha).toContainText("indisponível agora — tente de novo");
@@ -248,9 +259,11 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
     ids.push(d.id);
     const id = await rascunho(d.id, { title: "Rascunho do T204" });
     await d.page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=disponibilidade`, { waitUntil: "domcontentloaded" });
-    await expect(d.page.getByTestId("disponivel-de")).toHaveAttribute("type", "text", { timeout: 30_000 });
-    await d.page.getByTestId("disponivel-de").tap();
-    await expect(d.page.getByTestId("disponivel-de-calendario-popup")).toBeVisible();
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): o toque abre o calendário do site no "Disponível até" (grupo fechado).
+    await abrirGrupoDisponibilidade(d.page, "ate");
+    await expect(d.page.getByTestId("disponivel-ate")).toHaveAttribute("type", "text", { timeout: 30_000 });
+    await d.page.getByTestId("disponivel-ate").tap();
+    await expect(d.page.getByTestId("disponivel-ate-calendario-popup")).toBeVisible();
     await d.fechar();
   });
 
@@ -261,7 +274,7 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
     const id = await rascunho(d.id, { title: "Rascunho do T204", street: "Avenida João Naves de Ávila", numero: "100", cep: "38408-000", neighborhood: "Santa Mônica", city: "Uberlândia" });
     // E104: a matrícula fica no "Antes de publicar" da Revisão.
     await d.page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=revisao`, { waitUntil: "domcontentloaded" });
-    // E744 (além da tabela, ver o PR): desde o E251 as seções do "Antes de publicar" chegam fechadas (acordeão).
+    // E744 → E1328 (etapa D — Passo 10): o documento fica no "Antes de publicar" da Revisão, sempre à vista (sem acordeão).
     await abrirSecoesPasso10(d.page, ["documento"]);
     await expect(d.page.getByTestId("documento-vinculo")).toBeVisible({ timeout: 30_000 });
     // PDF sem o marcador do laboratório: ninguém consegue ler (como um arquivo ilegível em produção).

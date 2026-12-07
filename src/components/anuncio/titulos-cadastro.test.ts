@@ -13,8 +13,11 @@ const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url
 
 test("seções das etapas do cadastro em h2 (sem pular do h1 para o h3)", () => {
   const fotos = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-fotos.tsx");
-  assert.match(fotos, /<h2 className="mb-3 font-title text-base font-semibold text-ink">Vídeo do imóvel \(opcional\)<\/h2>/);
-  assert.match(fotos, /<GuiaFotos comCta=\{false\} nivelTitulo=\{2\} \/>/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2, regra W-1): o vídeo e as dicas são grupos fechados; o título do vídeo é
+  // o do grupo (FOTOS.grupos.video), e o guia, dentro do grupo, fica em h3 — vem depois do h2 "De dia e na horizontal"
+  // da vista do protótipo, sem pular nível.
+  assert.match(fotos, /titulo: FOTOS\.grupos\.video,/);
+  assert.match(fotos, /<GuiaFotos comCta=\{false\} nivelTitulo=\{3\} \/>/);
   assert.match(ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-encontramos.tsx"), /<h2 className="text-base font-semibold text-ink">Segurança e imóvel<\/h2>/);
   assert.match(ler("src/components/anuncio/regras-casa-campos.tsx"), /<h2 className="text-sm font-semibold text-ink">Convivência<\/h2>/);
   assert.match(ler("src/components/anuncio/limpeza-estadia-campos.tsx"), /<h2 className="text-sm font-semibold text-ink">Limpeza durante a estadia<\/h2>/);

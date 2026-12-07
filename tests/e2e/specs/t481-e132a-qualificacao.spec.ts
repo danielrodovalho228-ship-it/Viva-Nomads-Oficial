@@ -1,7 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { noPasso, abrirSecoesPasso10 } from "../fixtures/cadastro";
+import { naParteComodidades, noPasso, abrirSecoesPasso10 } from "../fixtures/cadastro";
 import { prepararRascunho } from "../fixtures/rascunho-cadastro";
 
 /*
@@ -75,9 +75,16 @@ test.describe("T481 — E132-A: Qualificação antes do Passo 1; declarações n
       await p.getByTestId("qualificacao-comecar").click();
       await noPasso(p, "tipo", 30_000);
       await expect(p).toHaveURL(/draft=/);
-      // Passo 1 limpo: só o tipo, um botão cheio, os atalhos numa linha de texto.
+      // Passo 1 limpo: só o tipo, um botão cheio, os atalhos discretos.
       await expect(p.getByTestId("tipo-qualificacao")).toHaveCount(0);
-      await expect(p.getByTestId("atalhos-passo1")).toBeVisible();
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): a linha dos atalhos (atalhos-passo1) saiu; pela regra W-1, os
+      // atalhos do começo moram em grupos fechados dentro do bloco, depois da linha da identidade.
+      await expect(p.getByTestId("atalhos-passo1")).toHaveCount(0);
+      for (const id of ["matricula", "importar", "ajuda"]) {
+        const grupo = p.getByTestId("v2-conteudo").getByTestId(`v2-grupo-${id}`);
+        await expect(grupo).toBeVisible();
+        await expect(grupo).not.toHaveAttribute("open");
+      }
       await expect(p.locator('[data-cta="primary"]:visible')).toHaveCount(1);
       await p.screenshot({ path: `${SAIDA}/t481-passo1-${largura}.png`, fullPage: true });
 
@@ -85,8 +92,10 @@ test.describe("T481 — E132-A: Qualificação antes do Passo 1; declarações n
       const draft = new URL(p.url()).searchParams.get("draft")!;
       await p.goto(`/dashboard/imoveis/novo?draft=${draft}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
       await noPasso(p, "comodidades", 30_000);
+      // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o padrão mínimo é a parte 2.
+      await naParteComodidades(p, 2);
       for (const c of ["cama_colchao", "cozinha_basica", "agua_quente", "mobilia_das_fotos"])
-        await expect(p.getByTestId(`conforto-item-${c}`).getByRole("checkbox")).toBeChecked({ timeout: 20_000 });
+        await expect(p.getByTestId(`v2-padrao-${c}`).getByRole("checkbox")).toBeChecked({ timeout: 20_000 });
       await adm().from("properties").delete().eq("id", draft);
       await p.context().close();
     });
@@ -107,7 +116,7 @@ test.describe("T481 — E132-A: Qualificação antes do Passo 1; declarações n
     await p.context().close();
   });
 
-  test("Passo 10: IPTU e água/luz/gás em toggle; convenção só em condomínio; 'Não sei' pendência, 'Não' bloqueia", async ({ browser }) => {
+  test("Passo 10: IPTU e água/luz/gás de um toque; convenção só em condomínio; 'Não sei' pendência, 'Não' bloqueia", async ({ browser }) => {
     const apto = await prepararRascunho(ids.dono, `Apto t481 ${sufixo}`, { propertyType: "apartamento" }, 0);
     const casa = await prepararRascunho(ids.dono, `Casa t481 ${sufixo}`, { propertyType: "casa" }, 0);
     for (const largura of [1280, 390] as const) {
@@ -115,14 +124,19 @@ test.describe("T481 — E132-A: Qualificação antes do Passo 1; declarações n
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto(`/dashboard/imoveis/novo?draft=${apto}&etapa=revisao`, { waitUntil: "domcontentloaded" });
       await noPasso(p, "revisao", 30_000);
-      await abrirSecoesPasso10(p, ["declaracoes"]); // E251: as seções são um acordeão
-      const bloco = p.getByTestId("declaracoes-passo10");
+      await abrirSecoesPasso10(p, ["declaracoes"]);
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): as declarações são o bloco
+      // "Declarações" da Revisão (sempre à vista, sem acordeão), cada uma uma caixa de marcar (label com
+      // <input type=checkbox>) no lugar do toggle (role=switch); continua um toque cada.
+      const bloco = p.getByTestId("v2-revisao-declaracoes");
       await expect(bloco).toBeVisible({ timeout: 20_000 });
-      await expect(p.getByTestId("declaracao-iptu")).toHaveAttribute("role", "switch");
-      await p.getByTestId("declaracao-iptu").click();
-      await p.getByTestId("declaracao-habitavel").click();
-      await expect(p.getByTestId("declaracao-iptu")).toHaveAttribute("aria-checked", "true");
-      await expect(p.getByTestId("declaracao-convencao")).toBeVisible();
+      const iptu = bloco.getByTestId("v2-declaracao-iptu").locator('input[type="checkbox"]');
+      const habitavel = bloco.getByTestId("v2-declaracao-habitavel").locator('input[type="checkbox"]');
+      await bloco.getByTestId("v2-declaracao-iptu").click();
+      await bloco.getByTestId("v2-declaracao-habitavel").click();
+      await expect(iptu).toBeChecked();
+      await expect(habitavel).toBeChecked();
+      await expect(bloco.getByTestId("declaracao-convencao")).toBeVisible();
       await p.getByTestId("convencao-unknown").click();
       await expect(p.getByTestId("convencao-pendencia")).toBeVisible();
       await p.getByTestId("convencao-no").click();
@@ -132,7 +146,7 @@ test.describe("T481 — E132-A: Qualificação antes do Passo 1; declarações n
       await p.goto(`/dashboard/imoveis/novo?draft=${casa}&etapa=revisao`, { waitUntil: "domcontentloaded" });
       await noPasso(p, "revisao", 30_000);
       await abrirSecoesPasso10(p, ["declaracoes"]);
-      await expect(p.getByTestId("declaracoes-passo10")).toBeVisible({ timeout: 20_000 });
+      await expect(p.getByTestId("v2-revisao-declaracoes")).toBeVisible({ timeout: 20_000 });
       await expect(p.getByTestId("declaracao-convencao")).toHaveCount(0);
       await p.context().close();
     }

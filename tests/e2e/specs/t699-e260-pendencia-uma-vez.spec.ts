@@ -1,20 +1,21 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { noPasso } from "../fixtures/cadastro";
+import { abrirGrupoDisponibilidade, confirmarPadraoMinimo, escolherPartida, noPasso, partidaEscolhida } from "../fixtures/cadastro";
 import { abrirPasso, emDiasBR, isoParaBR } from "../fixtures/rascunho-cadastro";
 import { CHAVES_CONFORTO, VERSAO_CONFORTO } from "../../../src/config/conforto-minimo";
+import { ROTULO_FALTA_CONFORTO } from "../../../src/lib/anuncio/prontidao";
 
 /*
   T699 — E260 (#1596), o que a t700 não grava nem lê de volta. Pista C, 30/10. Um rascunho completo por largura (tudo
   pronto, menos o padrão mínimo de conforto e as datas), da mesma conta; 1280 primeiro, depois 390.
    1. Passo 9 → 10: janela de 24 dias com mínimo de 30 → "Continuar" recusa (o aviso só junto das datas); a data final
-      corrigida para 38 dias tira o aviso na hora e o "Continuar" leva ao Passo 10, onde a linha Disponibilidade está
-      feita com "Disponível a partir de dd/mm/aaaa." e o motivo do "Publicar anúncio" conta UMA pendência, no singular
-      ("Falta 1 item antes de publicar" — texto do E271, #1605 —, + "e o aceite do termo da IA" enquanto o dono nunca aceitou). As datas
+      corrigida para 38 dias tira o aviso na hora e o "Continuar" leva ao Passo 10, onde a Disponibilidade não entra na
+      lista do que falta e o motivo do "Publicar anúncio" conta as pendências ("Falta 1 item antes de publicar" — texto
+      do E271, #1605; E1328: o aceite do termo da IA, enquanto o dono nunca aceitou, é mais um item da lista). As datas
       ficam no rascunho do banco (draft_data).
    2. Ida e volta: o Passo 9 reaberto em outra sessão lê as datas do banco (sem aviso). Pela lista, "Resolver" de
       Comodidades → "Confirmo todos" grava os 12 itens (conforto_declaracoes); o Passo 10 reaberto lê do banco: lista sem
-      pendência e o motivo muda — 1280: "Falta: aceite do termo da IA" (tocar desce até o aceite); 390: nenhum motivo,
+      pendência do Passo 5 e o motivo muda — 1280: "Falta 1 item antes de publicar" (o aceite, no "Antes de publicar"); 390: nenhum motivo,
       porque o aceite dado ao publicar em 1280 ficou gravado (termo_ia_aceites) e a caixa vira "Você já aceitou…".
       Publicar grava o anúncio ativo com as datas do Passo 9 (available_from / available_until).
    3. A página pública do anúncio publicado mostra "Disponível a partir de dd/mm/aaaa" (a data do Passo 9).
@@ -120,12 +121,13 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
   for (const w of LARGURAS) {
     // Em 1280 o dono nunca aceitou o termo; em 390 o aceite veio gravado da publicação em 1280.
     const comAceite = w === 1280;
-    const SUFIXO_ACEITE = comAceite ? " e o aceite do termo da IA" : "";
 
-    test(`1. ${w} px — Passo 9 corrigido → Passo 10: Disponibilidade feita com a data, motivo no singular; datas no rascunho`, async ({ browser }) => {
+    test(`1. ${w} px — Passo 9 corrigido → Passo 10: Disponibilidade fora da lista, o motivo só conta; datas no rascunho`, async ({ browser }) => {
       const id = ids.imovel[w];
       const p = await abrirPasso(browser, { email: dono.email, senha }, id, "disponibilidade", w);
-      await p.getByTestId("disponivel-de").fill(isoParaBR(DE));
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida no calendário em linha; o "até" e o calendário de bloqueios em grupos fechados.
+      await escolherPartida(p, DE);
+      await abrirGrupoDisponibilidade(p, "ate");
       await p.getByTestId("disponivel-ate").fill(isoParaBR(ATE_CURTA));
       const aviso = p.getByTestId("janela-curta");
       await expect(aviso).toContainText("menos que a duração mínima de 30 dias", { timeout: 15_000 });
@@ -141,16 +143,28 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
       await p.getByTestId("cadastro-continuar").click();
       await noPasso(p, "revisao", 30_000);
 
-      const lista = p.getByTestId("lista-conferencia");
-      await expect(lista.getByTestId("conferencia-disponibilidade")).toHaveAttribute("data-ok", "1", { timeout: 20_000 });
-      await expect(lista.getByTestId("conferencia-nota-disponibilidade")).toHaveText(`Disponível a partir de ${isoParaBR(DE)}.`);
-      await expect(lista.getByTestId("conferencia-comodidades")).toHaveAttribute("data-ok", "0");
-      await expect(p.getByTestId("etapa-revisar").locator('[data-itens~="conforto"]')).toHaveCount(1);
-      await expect(lista).toHaveAttribute("data-faltam", "1");
-      await expect(p.getByTestId("conferencia-revisao")).toHaveCount(0);
-      if (!comAceite) await expect(p.getByTestId("aceite-ia-ja-aceito")).toBeVisible({ timeout: 20_000 });
-      const motivo = p.getByTestId("publicar-motivo");
-      await expect(motivo).toHaveText(`Falta 1 item antes de publicar${SUFIXO_ACEITE}`, { timeout: 20_000 });
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a lista só mostra os passos COM
+      // pendência (pendenciasParaPublicar) — a Disponibilidade feita não tem linha nem a nota "Disponível a partir de…"
+      // (a data segue provada no banco, abaixo, e na página pública, caso 3); e o aceite do termo da IA é item da lista
+      // (Passo 10) enquanto o dono nunca aceitou, então o motivo só conta (sem o "e o aceite do termo da IA" à parte).
+      const lista = p.getByTestId("v2-revisao-falta");
+      const passo5 = lista.getByTestId("v2-revisao-passo-5");
+      await expect(passo5).toBeVisible({ timeout: 20_000 });
+      await expect(passo5.locator("li")).toHaveCount(1);
+      await expect(passo5).toContainText(ROTULO_FALTA_CONFORTO);
+      await expect(lista.getByTestId("v2-revisao-passo-9")).toHaveCount(0);
+      await expect(lista.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(comAceite ? 2 : 1);
+      if (comAceite) {
+        await expect(lista.getByTestId("v2-revisao-passo-10").locator("li")).toHaveCount(1);
+        await expect(lista.getByTestId("v2-revisao-passo-10")).toContainText("Aceite do termo da IA");
+      } else {
+        await expect(lista.getByTestId("v2-revisao-passo-10")).toHaveCount(0);
+        await expect(p.getByTestId("aceite-ia-ja-aceito")).toBeVisible({ timeout: 20_000 });
+      }
+      await expect(p.locator("#falta-titulo")).toHaveText(comAceite ? "Faltam 2 itens para publicar" : "Falta 1 item para publicar");
+      // O motivo: no rodapé, ao lado do "Publicar anúncio" (computador); logo acima do rodapé (telemóvel, <640 px).
+      const motivo = p.getByTestId(w < 640 ? "v2-publicar-motivo" : "v2-publicar-motivo-rodape");
+      await expect(motivo).toHaveText(comAceite ? "Faltam 2 itens antes de publicar" : "Falta 1 item antes de publicar", { timeout: 20_000 });
       await expect(p.getByTestId("publicar-anuncio")).toBeDisabled();
       await motivo.evaluate((el) => el.scrollIntoView({ block: "center" }));
       await p.screenshot({ path: `${SAIDA}/t699-1-passo10-singular-${w}.png` });
@@ -163,7 +177,9 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
     test(`2. ${w} px — o Passo 9 lê as datas do banco; resolver pela lista grava o padrão mínimo; o motivo muda; publica com as datas`, async ({ browser }) => {
       const id = ids.imovel[w];
       const p = await abrirPasso(browser, { email: dono.email, senha }, id, "disponibilidade", w);
-      await expect(p.getByTestId("disponivel-de")).toHaveValue(isoParaBR(DE), { timeout: 20_000 });
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida no calendário em linha; o "até" e o calendário de bloqueios em grupos fechados.
+      await partidaEscolhida(p, DE, 20_000);
+      await abrirGrupoDisponibilidade(p, "ate");
       await expect(p.getByTestId("disponivel-ate")).toHaveValue(isoParaBR(ATE));
       await expect(p.getByTestId("janela-curta")).toHaveCount(0);
       await p.getByTestId("cadastro-continuar").click();
@@ -171,35 +187,42 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
 
       // "Resolver" da linha pendente leva ao padrão mínimo; "Confirmo todos" grava sozinho.
       await p.getByTestId("conferencia-resolver-comodidades").click();
-      await expect(p.getByTestId("conforto-checklist")).toBeVisible({ timeout: 20_000 });
-      const todos = p.getByTestId("conforto-marcar-todos");
-      await expect(todos).toBeEnabled({ timeout: 20_000 });
-      await todos.click();
+      // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o "Resolver" abre o padrão mínimo (5.2)
+      // e os 12 itens marcam-se um a um (o "Confirmo todos" saiu com o protótipo); cada marca grava sozinha.
+      await expect(p.getByTestId("v2-sobretitulo")).toHaveText("Comodidades · 2 de 3", { timeout: 20_000 });
+      await confirmarPadraoMinimo(p);
       await expect(p.getByTestId("conforto-salvamento")).toHaveAttribute("data-estado", "salvo", { timeout: 20_000 });
       await expect.poll(() => confirmadosNoBanco(id), { timeout: 20_000 }).toBe(CHAVES_CONFORTO.length);
 
       // O Passo 10 reaberto (lido do banco): a lista sem pendência; o motivo só diz o que fica fora dela.
       await p.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=revisao`, { waitUntil: "domcontentloaded" });
       await noPasso(p, "revisao", 30_000);
-      const lista = p.getByTestId("lista-conferencia");
-      await expect(lista.getByTestId("conferencia-comodidades")).toHaveAttribute("data-ok", "1", { timeout: 20_000 });
-      await expect(lista).toHaveAttribute("data-faltam", "0");
-      await expect(lista.getByTestId("conferencia-nota-disponibilidade")).toHaveText(`Disponível a partir de ${isoParaBR(DE)}.`);
-      const motivo = p.getByTestId("publicar-motivo");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): sem linha "feita" nem nota — a
+      // lista perde o grupo do Passo 5; o aceite (item do Passo 10) é o que sobra em 1280, contado no título e no motivo.
+      const lista = p.getByTestId("v2-revisao-falta");
+      await expect(lista.getByTestId("v2-revisao-passo-5")).toHaveCount(0, { timeout: 20_000 });
+      const motivo = p.getByTestId(w < 640 ? "v2-publicar-motivo" : "v2-publicar-motivo-rodape");
       const publicar = p.getByTestId("publicar-anuncio");
       if (comAceite) {
-        await expect(motivo).toHaveText("Falta: aceite do termo da IA", { timeout: 20_000 });
-        // Sem nada na lista, tocar no motivo leva ao aceite (fora da lista).
-        await p.evaluate(() => window.scrollTo(0, 0));
-        await motivo.click();
-        await expect.poll(() => naTela(p, "aceite-ia"), { message: `@${w}: o motivo desce até o aceite`, timeout: 5_000 }).toBe(true);
+        await expect(lista.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(1);
+        await expect(lista.getByTestId("v2-revisao-passo-10")).toContainText("Aceite do termo da IA");
+        await expect(p.locator("#falta-titulo")).toHaveText("Falta 1 item para publicar");
+        await expect(motivo).toHaveText("Falta 1 item antes de publicar", { timeout: 20_000 });
+        // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): no computador o motivo é texto no
+        // rodapé (o motivo que se toca é só do telemóvel); o aceite mora no "Antes de publicar", na própria página.
+        const aceite = p.getByTestId("v2-revisao-antes").getByTestId("aceite-ia");
+        await expect(aceite).toBeVisible();
+        await aceite.scrollIntoViewIfNeeded();
+        await expect.poll(() => naTela(p, "aceite-ia"), { message: `@${w}: o aceite à vista no "Antes de publicar"`, timeout: 5_000 }).toBe(true);
         await p.waitForTimeout(600);
         await p.screenshot({ path: `${SAIDA}/t699-2-motivo-aceite-${w}.png` });
         await aceitarTermoIaSePreciso(p);
       } else {
+        await expect(lista.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(0);
         await expect(p.getByTestId("aceite-ia-ja-aceito")).toBeVisible({ timeout: 20_000 });
         await expect(p.getByTestId("aceite-ia")).toHaveCount(0);
       }
+      await expect(p.locator("#falta-titulo")).toHaveText("Tudo pronto para publicar", { timeout: 20_000 });
       await expect(publicar).toBeEnabled({ timeout: 20_000 });
       await expect(motivo, "nada mais falta: sem motivo").toHaveCount(0);
       await p.screenshot({ path: `${SAIDA}/t699-2-pronto-${w}.png` });
@@ -226,7 +249,8 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
       const p = await ctx.newPage();
       await p.goto(`/imoveis/${ids.imovel[w]}`, { waitUntil: "domcontentloaded" });
       await expect(p.getByRole("heading", { level: 1, name: titulo(w) })).toBeVisible({ timeout: 30_000 });
-      const data = p.getByText(`Disponível a partir de ${isoParaBR(DE)}`);
+      // MUDANÇA DECLARADA (Superfície 4, H16 + L-382): a data do Passo 9 aparece uma vez, no cartão do preço, como nos cartões.
+      const data = p.getByText(`Livre a partir de ${isoParaBR(DE)}`);
       await expect(data.first()).toBeAttached({ timeout: 20_000 });
       await data.first().scrollIntoViewIfNeeded().catch(() => {});
       await p.screenshot({ path: `${SAIDA}/t699-3-anuncio-${w}.png` });

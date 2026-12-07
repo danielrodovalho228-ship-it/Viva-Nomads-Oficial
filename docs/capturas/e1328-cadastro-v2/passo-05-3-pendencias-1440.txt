@@ -34,10 +34,13 @@ Trabalho2 escolhidos
 Conforto do imóvel2 escolhidos
 Prédio / condomínio
 Segurança
+Nível do imóvel
+O que há perto
+Acessibilidade
 
 Para publicar, falta:
 
-Confirmar 3 itens do padrão mínimo
+Padrão mínimo da Viva confirmado (faltam 3 itens)
 
 Apartamento mobiliado perto da UFU
 

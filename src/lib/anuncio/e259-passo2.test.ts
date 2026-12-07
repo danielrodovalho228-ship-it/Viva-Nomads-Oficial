@@ -8,18 +8,21 @@ const ler = (p: string) => readFileSync(p, "utf8");
 
 test("(3) a contagem do Passo 2 soma as fotos já concluídas no envio", () => {
   const passo = ler("src/app/(dashboard)/dashboard/imoveis/novo/etapa-fotos.tsx");
-  assert.match(passo, /const contadas = photos\.length \+ enviadas;/);
-  assert.match(passo, /onProgresso=\{\(p\) => setEnviadas\(p\?\.feitas \?\? 0\)\}/);
-  assert.match(passo, /<span data-testid="fotos-contagem-numero">\{contadas\}<\/span> \/ \{MIN_PHOTOS\} fotos/);
-  const up = ler("src/components/photo-uploader.tsx");
-  assert.match(up, /onProgresso\?\.\(\{ feitas, total \}\);/);
-  assert.match(up, /onProgresso\?\.\(null\);/);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2 do protótipo): o contador é o da FotosVista ("N de 8 mínimas"), com as
+  // concluídas no envio; o progresso vem do useEnvioFotos (o mesmo enviarFotos).
+  assert.match(passo, /aoProgresso: \(x\) => setEnviadas\(x\?\.feitas \?\? 0\)/);
+  assert.match(passo, /concluidasNoEnvio=\{enviadas\}/);
+  const envio = ler("src/components/cadastro-v2/use-envio-fotos.ts");
+  assert.match(envio, /p\.aoProgresso\?\.\(\{ feitas, total \}\);/);
+  assert.match(envio, /p\.aoProgresso\?\.\(null\);/);
+  assert.match(ler("src/lib/cadastro-v2/fotos.ts"), /return FOTOS\.contador\(fotos \+ concluidasNoEnvio, MINIMO_FOTOS\);/);
 });
 
 test("(4) o limite diz o que parou (o preenchimento) e o que continua (as comodidades do Passo 5)", () => {
   const m = mensagemLimitePreenchimento(IA_LIMITE_DIA);
   assert.match(m, /^Limite de 10 preenchimentos automáticos por dia atingido/);
-  assert.match(m, /As comodidades vistas nas fotos continuam aparecendo no Passo 5\./);
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2, regra W-1): as sugestões das fotos moram agora no Passo 2.
+  assert.match(m, /As comodidades vistas nas fotos continuam aparecendo no Passo 2\./);
   assert.doesNotMatch(m, /análises por dia/);
   // A detecção do Passo 5 tem limite próprio (não usa o do preenchimento).
   const det = ler("src/lib/data/deteccao-actions.ts");

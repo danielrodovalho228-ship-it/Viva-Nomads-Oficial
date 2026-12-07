@@ -37,11 +37,17 @@ test.describe("T817 — cadastro: alvos de toque de 44 px", () => {
         ["regras", '[data-testid$="-toggle"][role="switch"]'],
         ["fotos", '[data-testid="porta-fotografo-link"]'],
         ["preco", '[data-testid="adicionar-faixa"]'],
-        ["revisao", '[data-testid="publicar-motivo"]'],
+        // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o motivo que se toca é o
+        // v2-publicar-motivo, só no telemóvel (<640 px, logo acima do rodapé); a partir de 640 px o motivo é texto no
+        // rodapé, ao lado do "Publicar anúncio" (v2-publicar-motivo-rodape, não é controle) — a 768 não há alvo a medir.
+        ["revisao", '[data-testid="v2-publicar-motivo"]:visible'],
       ];
       for (const [etapa, sel] of passos) {
         await p.goto(`/dashboard/imoveis/novo?etapa=${etapa}`, { waitUntil: "domcontentloaded" });
         await noPasso(p, etapa as Parameters<typeof noPasso>[1], 30_000);
+        // MUDANÇA DECLARADA (E1328, etapa D — Passo 2, regra W-1): o link dos fotógrafos mora no grupo fechado
+        // "Fotógrafo profissional"; o dono abre o grupo antes de tocar no link.
+        if (etapa === "fotos") await p.getByTestId("v2-grupo-fotografo").locator("summary").click();
         const n = await p.locator(sel).count();
         test.skip(n === 0 && etapa !== "preco" && etapa !== "revisao", `Sem ${sel} na etapa ${etapa}.`);
         if (n === 0) continue; // "Adicionar faixa" some no limite de faixas; o motivo só aparece se falta algo

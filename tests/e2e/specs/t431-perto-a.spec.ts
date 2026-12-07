@@ -1,4 +1,5 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
+import { abrirGrupoComodidades } from "../fixtures/cadastro";
 import { test, expect, type Browser, type Page, type Route } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
@@ -50,6 +51,8 @@ test.describe("T431 — PERTO-A: O que tem por perto", () => {
     await p.setViewportSize({ width: w, height: w === 1280 ? 900 : 844 });
     await p.route("**/api/proximidades", responder);
     await p.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
+    // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): o que há perto e a acessibilidade são grupos fechados da 5.3.
+    await abrirGrupoComodidades(p, "perto");
     await p.getByTestId("proximidades-osm").waitFor({ timeout: 30_000 });
     return p;
   }

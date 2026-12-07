@@ -50,6 +50,7 @@ export function ChegadaEPedidoCampos({
   erroTipoEntrada,
   senhaTrocada,
   onSenhaTrocada,
+  semTipoEntrada = false,
 }: {
   value: ChegadaEPedidoForm;
   onChange: (v: ChegadaEPedidoForm) => void;
@@ -57,6 +58,8 @@ export function ChegadaEPedidoCampos({
   /** E259 (2): "A senha é trocada antes de cada nova estadia" (antes no Passo 5), só com a fechadura com código. */
   senhaTrocada?: boolean;
   onSenhaTrocada?: (v: boolean) => void;
+  /** E1328 (etapa D, Passo 6): no assistente, o tipo de entrada mora no desenho aprovado (RegrasVista); aqui só o resto. */
+  semTipoEntrada?: boolean;
 }) {
   const alternar = (k: string) =>
     onChange({
@@ -65,6 +68,7 @@ export function ChegadaEPedidoCampos({
     });
   return (
     <div className="mt-4 grid gap-4" data-testid="chegada-e-pedido">
+      {!semTipoEntrada && (
       <fieldset id="campo-tipo-entrada" aria-invalid={erroTipoEntrada ? true : undefined}>
         <legend className="text-sm font-semibold text-ink">Como se entra no imóvel?</legend>
         <p className="mt-1 text-xs text-muted">{AJUDA_TIPO_ENTRADA}</p>
@@ -96,6 +100,7 @@ export function ChegadaEPedidoCampos({
           </p>
         )}
       </fieldset>
+      )}
 
       <label className="grid gap-1 text-sm font-semibold text-ink">
         Mensagem para quem vai pedir (opcional)

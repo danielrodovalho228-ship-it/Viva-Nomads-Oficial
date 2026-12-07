@@ -45,7 +45,9 @@ test("a publicação exige o aceite no servidor e a tela exige a caixa marcada",
   const actions = ler("lib/data/actions.ts");
   assert.match(actions, /exigirAceiteIa/);
   const pagina = ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx");
-  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"), /data-testid="aceite-ia"/);
+  // E1328 (decisão de 06/12): a caixa é a peça partilhada AceiteDaRevisao, no "Antes de publicar".
+  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"), /<AceiteDaRevisao\s/);
+  assert.match(ler("components/cadastro-v2/etapa-revisao.tsx"), /data-testid="aceite-ia"/);
   // 64-B: o aceite só vale para o texto do momento em que foi dado (aceiteValido = marcado e o texto não mudou).
   assert.match(pagina, /podePublicar = prontidao\.podePublicar && qualificado && aceiteValido/);
 });

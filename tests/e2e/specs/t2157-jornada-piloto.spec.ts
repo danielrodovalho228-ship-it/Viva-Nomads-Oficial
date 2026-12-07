@@ -5,7 +5,8 @@ import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { preencherPeriodoDaProposta } from "../fixtures/periodo-proposta";
 import { NO_LABORATORIO, aceitarTermoIaSePreciso, adm, apagarContas, criarConta, entrar, liberarLimiteChamados, liberarLimiteCodigo, novaSenha, novoSufixo, pdf, pdfQueAbre, pngDeTeste } from "../fixtures/laboratorio";
-import { abrirCadastroNovo, abrirSecoesPasso10, continuarAte, doTipoAoEndereco, noPasso, preencherFichaDentro } from "../fixtures/cadastro";
+import { abrirCadastroNovo, abrirSecoesPasso10, confirmarPadraoMinimo, continuarAte, doTipoAoEndereco, escolherPartida, naParteComodidades, noPasso, preencherFichaDentro, preencherObrigatoriosDaParte2 } from "../fixtures/cadastro";
+import { emDiasBR } from "../fixtures/rascunho-cadastro";
 import { ROTULO_ETAPA } from "../../../src/lib/contrato-etapas";
 import { addDiasISO } from "../../../src/lib/contrato-blocos";
 import { hojeBR } from "../../../src/lib/utils";
@@ -208,7 +209,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     await p.goto(`/dashboard/imoveis/novo?draft=${imovelId}&etapa=endereco`, { waitUntil: "domcontentloaded" });
     await noPasso(p, "endereco", 30_000);
     await p.getByTestId("cadastro-cep").fill("38400100");
-    await expect(p.getByTestId("cadastro-cidade"), "o CEP completa a cidade").toHaveValue("Uberlândia", { timeout: 10_000 });
+    // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
+    await expect(p.getByTestId("cadastro-cidade"), "o CEP completa a cidade (mostrada com a UF)").toHaveValue("Uberlândia (MG)", { timeout: 10_000 });
     await p.getByTestId("cadastro-numero").fill("157");
     await continuar.click();
 
@@ -221,12 +223,12 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
 
     // Passo 5: Comodidades — internet, declaração das câmeras, padrão mínimo e a ficha "O que tem dentro".
     await noPasso(p, "comodidades");
-    await p.getByLabel("Velocidade da internet em Mbps").fill("300");
-    await p.getByTestId("seguranca-imovel").getByTestId("declaracao-sem-cameras").click();
-    await expect(p.getByTestId("declaracao-sem-cameras")).toHaveAttribute("aria-checked", "true");
-    await p.getByTestId("conforto-marcar-todos").click();
-    await expect(p.getByTestId("conforto-faltam")).toHaveText("Todos os itens confirmados.");
+    // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — 5.1 as camas, 5.2 o padrão mínimo com a internet
+    // e a declaração das câmeras (W-1), 5.3 os extras e a ficha num grupo fechado; o "Continuar" da 3.ª parte leva às Regras.
     await preencherFichaDentro(p);
+    await confirmarPadraoMinimo(p);
+    await preencherObrigatoriosDaParte2(p);
+    await naParteComodidades(p, 3);
     await continuar.click();
 
     // Passo 6: Regras — o tipo de entrada.
@@ -254,18 +256,23 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
 
     // Passo 9: Disponibilidade — entrada a partir de amanhã.
     await noPasso(p, "disponibilidade");
-    const amanha = new Date(Date.now() + 86_400_000);
-    await p.getByTestId("disponivel-de").pressSequentially(`${String(amanha.getDate()).padStart(2, "0")}${String(amanha.getMonth() + 1).padStart(2, "0")}${amanha.getFullYear()}`);
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a partida no calendário em linha; o "até" e o calendário de bloqueios em grupos fechados.
+    await escolherPartida(p, emDiasBR(1));
     await continuar.click();
 
     // Passo 10: identidade e documento. O documento de teste "editado" a conferência automática manda para a fila do admin.
     await noPasso(p, "revisao");
+    // E1328 (etapa D — Passo 10): a Revisão do desenho aprovado, com os blocos sempre à vista (sem acordeão).
     await abrirSecoesPasso10(p);
-    const antes = p.getByTestId("antes-de-publicar");
+    const antes = p.getByTestId("v2-revisao-antes");
     // E1322: quem opera nasce sem resposta — o dono responde.
-    await antes.getByRole("radio", { name: "É meu (próprio)" }).first().click();
-    const identidade = antes.getByTestId("etapa-identidade");
+    await p.getByTestId("v2-revisao-operacao").getByRole("radio", { name: "É meu (próprio)" }).click();
+    // E1328: verificar a identidade é o grupo fechado "Verificar a identidade", depois do "Antes de publicar".
+    const grupoIdentidade = p.getByTestId("v2-grupo-identidade");
+    const identidade = grupoIdentidade.getByTestId("etapa-identidade");
     if ((await identidade.getAttribute("data-estado")) !== "ok") {
+      if ((await grupoIdentidade.getAttribute("open")) === null) await grupoIdentidade.locator(":scope > summary").click();
+      await expect(grupoIdentidade).toHaveAttribute("open", "");
       await identidade.getByTestId("identidade-confirmar").click();
       await expect(identidade.getByTestId("identidade-confirmada")).toBeVisible({ timeout: 20_000 });
     }
@@ -344,7 +351,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     await expect(publicar.and(p2.locator(":enabled")).or(resolver)).toBeVisible({ timeout: 5_000 });
     if (await resolver.isVisible()) {
       await resolver.click();
-      await p2.getByTestId("conforto-marcar-todos").click();
+      // MUDANÇA DECLARADA (E1328, etapa D): o Passo 5 em três partes — o "Resolver" abre o padrão mínimo (5.2).
+      await confirmarPadraoMinimo(p2);
       await continuarAte(p2, "comodidades", "revisao");
     }
     await expect(publicar, "com o documento aprovado, o anúncio pode ser publicado").toBeEnabled({ timeout: 20_000 });
@@ -361,7 +369,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
       .toBe("active");
     expect(voltou, "depois de publicar, a tela volta para Meus imóveis").toBe(true);
     const { data: pub } = await adm().from("properties").select("status, title, city, monthly_price").eq("id", imovelId).single();
-    expect(pub, "publicado pela tela, em Uberlândia, com o título e o valor da jornada").toMatchObject({ status: "active", title: titulo, city: "Uberlândia" });
+    // A mesma decisão: a UF só se MOSTRA no campo; gravada fica a cidade, "Uberlândia", sem "(MG)".
+    expect(pub, "publicado pela tela, em Uberlândia (gravada sem a UF), com o título e o valor da jornada").toMatchObject({ status: "active", title: titulo, city: "Uberlândia" });
     expect(Number(pub!.monthly_price)).toBe(2157);
     jornada.publicado = imovelId;
     await p2.context().close();

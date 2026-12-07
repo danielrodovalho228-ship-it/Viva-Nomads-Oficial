@@ -95,7 +95,8 @@ async function prepararRascunho(id: string, titulo: string) {
 }
 
 async function abrirComodidades(page: Page, id: string) {
-  await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=comodidades`, { waitUntil: "domcontentloaded" });
+  // MUDANÇA DECLARADA (E1328, etapa D — regra W-1): o nível é um grupo fechado da 5.3; o link do nível (#nivel-cadastro, destinoNivel) abre-o.
+  await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=comodidades#nivel-cadastro`, { waitUntil: "domcontentloaded" });
   await noPasso(page, "comodidades", 30_000);
   await expect(page.getByTestId("nivel-cadastro")).toBeVisible({ timeout: 30_000 });
 }

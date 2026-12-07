@@ -12,7 +12,8 @@ import { emDiasBR } from "../fixtures/rascunho-cadastro";
    1–2. (1280 e 390) o acordeão abre E fecha no toque; o motivo do "Publicar anúncio" travado leva ao que falta —
         "Falta: aceite do termo da IA" desce até o aceite; "Falta: declarações do imóvel…" REABRE a seção das
         declarações (fechada antes) e desce até ela. É a promessa do cabeçalho da t653 ("tocar no motivo abre o que
-        falta"), que nenhum teste tocava.
+        falta"), que nenhum teste tocava. E1328 (decisão de 06/12): sem acordeão (os blocos sempre à vista); o aceite e
+        as declarações são itens da lista; o motivo que se toca é só do telemóvel (no computador, texto no rodapé).
    3. Varredura da página inteira (protocolo do bloco 21, t385): seis classes, carregamento real de cada imagem, 390 e
       1280 px — o Passo 10 travado e, a 390, com a prévia aberta.
   Sem publicar. Cada teste com o seu rascunho (o rascunho se salva sozinho). Só no laboratório.
@@ -94,7 +95,7 @@ const naTela = (p: Page, testid: string) =>
     return r.bottom > 0 && r.top < window.innerHeight;
   });
 
-test.describe("T665 — bloco 65: Passo 10 em duas colunas (E251) — acordeão, motivo que leva ao que falta e varredura", () => {
+test.describe("T665 — bloco 65: Passo 10 (E251 → E1328) — blocos à vista, motivo que leva ao que falta e varredura", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "default", timeout: 180_000 });
   test.use({ actionTimeout: 15_000, navigationTimeout: 30_000 });
@@ -114,39 +115,58 @@ test.describe("T665 — bloco 65: Passo 10 em duas colunas (E251) — acordeão,
   });
 
   for (const largura of [1280, 390] as const) {
-    test(`${largura} px — o acordeão abre e fecha; o motivo leva ao aceite e reabre as declarações`, async ({ browser }) => {
+    test(`${largura} px — os blocos à vista; o motivo leva ao aceite e às declarações`, async ({ browser }) => {
       const p = await abrir(browser, largura, ids.rascunho[`m${largura}`]);
-      // Acordeão: tudo fechado; abre e fecha no toque.
-      for (const s of ["operacao", "identidade", "documento", "declaracoes"]) await expect(p.getByTestId(`antes-secao-${s}`)).toHaveAttribute("data-aberta", "0");
-      const decl = p.getByTestId("antes-secao-declaracoes");
-      await p.getByTestId("antes-secao-declaracoes-abrir").click();
-      await expect(decl).toHaveAttribute("data-aberta", "1");
-      await expect(p.getByTestId("antes-conteudo-declaracoes")).toBeVisible();
-      await p.getByTestId("antes-secao-declaracoes-abrir").click();
-      await expect(decl).toHaveAttribute("data-aberta", "0");
-      await expect(p.getByTestId("antes-conteudo-declaracoes")).toBeHidden();
+      const telemovel = largura < 640;
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): sem acordeão — quem opera, a
+      // identidade, as declarações e o "Antes de publicar" ficam sempre à vista (nada abre nem fecha no toque).
+      await abrirSecoesPasso10(p);
+      const decl = p.getByTestId("v2-revisao-declaracoes");
+      await expect(decl.getByTestId("v2-declaracao-iptu")).toBeVisible();
+      await expect(decl.getByTestId("v2-declaracao-habitavel")).toBeVisible();
+      await expect(p.getByTestId("antes-secao-declaracoes-abrir")).toHaveCount(0);
+      await expect(p.getByTestId("etapa-revisar").locator("[data-aberta]")).toHaveCount(0);
 
       // Motivo 1: falta o aceite → tocar desce até o aceite.
-      const motivo = p.getByTestId("publicar-motivo");
-      await expect(motivo).toHaveText("Falta: aceite do termo da IA");
-      await p.evaluate(() => window.scrollTo(0, 0));
-      await motivo.click();
-      await expect.poll(() => naTela(p, "aceite-ia"), { message: `@${largura}: o aceite aparece depois do toque no motivo`, timeout: 5_000 }).toBe(true);
-
-      // Motivo 2: com o aceite e a convenção "Não", falta a declaração → o motivo conta sem repetir o item (E260) e,
-      // como ela mora só na própria seção (E271: sem linha na lista), tocar reabre a seção FECHADA.
-      await aceitarTermoIaSePreciso(p);
-      await abrirSecoesPasso10(p, ["declaracoes"]);
-      await p.getByTestId("convencao-no").click();
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o aceite do termo da IA é item da
+      // lista (Passo 10), então o motivo só conta ("Falta 1 item…") em vez de nomeá-lo; o item está na lista, sem "Resolver".
+      const titulo = p.locator("#falta-titulo");
+      await expect(titulo).toHaveText("Falta 1 item para publicar");
+      const lista = p.getByTestId("v2-revisao-falta");
+      await expect(lista.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(1);
+      await expect(lista.getByTestId("v2-revisao-passo-10")).toContainText("Aceite do termo da IA");
+      await expect(p.getByTestId("v2-revisao-antes").getByTestId("aceite-ia")).toBeVisible();
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o motivo mora no rodapé, ao lado do
+      // "Publicar anúncio" (v2-publicar-motivo-rodape, só texto) no computador; o motivo que se toca (v2-publicar-motivo)
+      // é só do telemóvel (<640 px), logo acima do rodapé. No computador a Revisão inteira já está à vista.
+      const motivo = p.getByTestId(telemovel ? "v2-publicar-motivo" : "v2-publicar-motivo-rodape");
       await expect(motivo).toHaveText("Falta 1 item antes de publicar");
-      await expect(p.getByTestId("conferencia-tipo")).toHaveCount(0);
-      await p.getByTestId("antes-secao-declaracoes-abrir").click();
-      await expect(decl).toHaveAttribute("data-aberta", "0");
-      await p.evaluate(() => window.scrollTo(0, 0));
-      await motivo.click();
-      await expect(decl, `@${largura}: o motivo reabre as declarações`).toHaveAttribute("data-aberta", "1", { timeout: 5_000 });
-      await expect(p.getByTestId("antes-conteudo-declaracoes")).toBeVisible();
-      await expect.poll(() => naTela(p, "antes-secao-declaracoes"), { message: `@${largura}: e desce até elas`, timeout: 5_000 }).toBe(true);
+      await expect(p.getByTestId(telemovel ? "v2-publicar-motivo-rodape" : "v2-publicar-motivo")).toBeHidden();
+      if (telemovel) {
+        await p.evaluate(() => window.scrollTo(0, 0));
+        await motivo.click();
+        await expect.poll(() => naTela(p, "aceite-ia"), { message: `@${largura}: o aceite aparece depois do toque no motivo`, timeout: 5_000 }).toBe(true);
+      }
+
+      // Motivo 2: com o aceite e a convenção "Não", falta a declaração → o motivo conta sem repetir o item (E260); o item
+      // fica no grupo do Passo 10 (sem "Resolver": resolve-se nas declarações, nesta mesma página).
+      await aceitarTermoIaSePreciso(p);
+      await decl.getByTestId("convencao-no").click();
+      await expect(motivo).toHaveText("Falta 1 item antes de publicar");
+      await expect(titulo).toHaveText("Falta 1 item para publicar");
+      await expect(lista.getByTestId("v2-revisao-passo-1")).toHaveCount(0);
+      await expect(lista.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(1);
+      await expect(lista.getByTestId("v2-revisao-passo-10")).toContainText("Declarações do imóvel");
+      await expect(lista.getByTestId("v2-revisao-passo-10")).not.toContainText("Aceite do termo da IA");
+      await expect(lista.locator('[data-testid^="conferencia-resolver-"]')).toHaveCount(0);
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): não há seção fechada a reabrir —
+      // no telemóvel, tocar no motivo desce até as declarações (sempre abertas); no computador elas já estão à vista.
+      if (telemovel) {
+        await p.evaluate(() => window.scrollTo(0, 0));
+        await motivo.click();
+        await expect.poll(() => naTela(p, "v2-revisao-declaracoes"), { message: `@${largura}: o motivo desce até as declarações`, timeout: 5_000 }).toBe(true);
+      }
+      await expect(decl.getByTestId("v2-declaracao-iptu")).toBeVisible();
       await p.screenshot({ path: `tests/laboratorio/saida/t665-motivo-declaracoes-${largura}.png` });
       await p.context().close();
     });
@@ -166,8 +186,10 @@ test.describe("T665 — bloco 65: Passo 10 em duas colunas (E251) — acordeão,
         await p.reload({ waitUntil: "domcontentloaded" });
         await p.getByTestId("etapa-revisar").waitFor({ timeout: 30_000 });
         if (e.previa) {
-          await p.getByTestId("previa-recolhida").click();
-          await expect(p.getByTestId("revisao-cartao")).toBeVisible();
+          // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): sem a prévia recolhida dentro
+          // da Revisão — no telemóvel a prévia é a folha do "Ver prévia", a mesma dos outros passos.
+          await p.getByTestId("previa-ver-passo").getByTestId("v2-ver-previa").click();
+          await expect(p.getByTestId("v2-folha-previa").getByTestId("previa-anuncio")).toBeVisible();
         }
         await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
         const achados = await varrerPagina(p, respostas);

@@ -18,7 +18,10 @@ test("E613: 'Usar esta sugestão' só preenche os campos vazios", () => {
 });
 
 const pagina = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
-const passo7 = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/etapa-encontramos.tsx", import.meta.url), "utf8");
+// MUDANÇA DECLARADA (E1328, etapa D — Passo 7): o passo mora em etapa-titulo.tsx (o desenho aprovado). A Sugestão de
+// título do desenho ("Editar e usar") e o grupo fechado da descrição ("Usar esta sugestão") são, cada um, o clique do dono
+// num só campo; a descrição continua a só receber a sugestão quando está vazia.
+const passo7 = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/etapa-titulo.tsx", import.meta.url), "utf8");
 
 test("E613: pedir a sugestão NUNCA grava título ou descrição (nem a da IA, nem a do modelo fixo)", () => {
   const corpo = pagina.slice(pagina.indexOf("async function pedirSugestao"), pagina.indexOf("function usarSugestao"));
@@ -31,7 +34,11 @@ test("E613: os campos só recebem a sugestão no clique do dono", () => {
   const corpo = pagina.slice(pagina.indexOf("function usarSugestao"), pagina.indexOf("function usarSugestao") + 900);
   assert.match(corpo, /camposParaUsarSugestao\(/);
   assert.match(corpo, /setTitle\(/);
+  assert.match(corpo, /if \(recebe\.descricao\) setDescription\(sugestaoTexto\.descricao\)/);
   assert.match(passo7, /data-testid="sugestao-cartao"/);
   assert.match(passo7, /data-testid="sugestao-usar"/);
-  assert.match(passo7, /onClick=\{sugestao\.usar\}/);
+  assert.match(passo7, /onClick=\{p\.usar\}/);
+  assert.match(passo7, /aoUsar=\{p\.aoUsarSugestao\}/);
+  assert.match(pagina, /aoUsarSugestao=\{\(\) => usarSugestao\("titulo"\)\}/);
+  assert.match(pagina, /usar=\{\(\) => usarSugestao\("descricao"\)\}/);
 });
