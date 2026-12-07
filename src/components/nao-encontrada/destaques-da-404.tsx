@@ -13,26 +13,30 @@ import { useProperties } from "@/lib/use-properties";
  * `data-estado` (carregando → pronto | vazio): os testes esperam a vitrine assentar antes de medir.
  */
 /**
- * Cartão-fantasma com as medidas do PropertyCard de hoje (E899, cartão enxuto): foto 4:3, 12 px, e as cinco linhas do
- * texto (bairro e cidade, título, valor do mês, linha do total, síntese) com 4 px entre elas. O SkeletonCartao comum
- * é 27 px mais baixo que o cartão; com ele a página saltava quando os destaques chegavam.
+ * Cartão-fantasma com as medidas do PropertyCard de hoje (E1358, padrão FF): foto 4:3, 12 px, e as seis linhas do
+ * texto (selo de exemplo, tipo · local, título, disponível, total, chips) com 4 px entre elas: 161 px de texto. O
+ * cartão real varia com os dados (sem selo, sem data, sem chips…); por isso o fantasma e o texto de cada destaque
+ * reservam os mesmos 161 px (ALTURA_TEXTO) e a página não salta quando os destaques chegam.
  */
 function CartaoFantasma() {
   return (
     <div aria-hidden className="flex h-full flex-col gap-3" data-testid="skeleton-cartao">
       <Skeleton className="aspect-[4/3] w-full rounded-xl" />
-      <div className="flex flex-1 flex-col gap-1">
-        <Skeleton className="h-[23px] w-1/2" />
-        <Skeleton className="h-5 w-3/4" />
-        <Skeleton className="h-7 w-1/3" />
-        <Skeleton className="h-5 w-2/3" />
+      <div className="flex min-h-[161px] flex-1 flex-col gap-1">
+        <Skeleton className="h-5 w-1/3" />
         <Skeleton className="h-5 w-1/2" />
+        <Skeleton className="h-[23px] w-3/4" />
+        <Skeleton className="h-5 w-2/3" />
+        <Skeleton className="h-7 w-1/3" />
+        <Skeleton className="h-[26px] w-1/2" />
       </div>
     </div>
   );
 }
 
 const GRADE = "grid gap-6 text-left sm:grid-cols-2 sm:max-lg:[&>:nth-child(3)]:hidden lg:grid-cols-3";
+/** O texto de cada cartão dos destaques ocupa pelo menos a altura do texto do cartão-fantasma (161 px). */
+const ALTURA_TEXTO = "[&_[data-testid=cartao-texto]]:min-h-[161px]";
 
 export function DestaquesDa404() {
   const { properties, loading } = useProperties("/api/properties");
@@ -51,7 +55,7 @@ export function DestaquesDa404() {
           <CartaoFantasma />
         </div>
       ) : (
-        <div className={GRADE} data-testid="nao-encontrada-destaques">
+        <div className={`${GRADE} ${ALTURA_TEXTO}`} data-testid="nao-encontrada-destaques">
           {destaques.map((p) => (
             <PropertyCard key={p.id} property={p} />
           ))}
