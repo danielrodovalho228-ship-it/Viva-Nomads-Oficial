@@ -1,6 +1,7 @@
 "use client";
 
 import type { NovoEnvio } from "@/lib/documento/vigente";
+import { cidadeNoCampo } from "@/lib/cadastro-v2/cidade-no-campo";
 import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -159,7 +160,7 @@ export function EtapaOndeFica(p: {
           numero: p.numero,
           complemento: p.complemento,
           bairro: p.neighborhood,
-          cidade: !naCidade && p.city && p.uf ? `${p.city} (${p.uf})` : p.city,
+          cidade: cidadeNoCampo(p.city, p.uf, naCidade),
         }}
         aoMudar={(campo, valor, ev) => {
           if (campo === "busca") {
