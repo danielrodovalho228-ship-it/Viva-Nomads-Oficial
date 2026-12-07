@@ -98,9 +98,21 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
     if (error) throw error;
     return (data.draft_data as { aceiteIa?: { marcado?: boolean } } | null)?.aceiteIa?.marcado === true;
   }
+  /** ORDEM-DUET-2155: cada caso parte do rascunho sem o aceite, como o de quem ainda não o marcou (o caso anterior só
+   * termina com a sua gravação no banco, por isso nenhuma chega depois desta). */
+  async function retirarAceite(): Promise<void> {
+    const { data: linha, error: eLer } = await adm().from("properties").select("draft_data").eq("id", ids.imovel!).single();
+    if (eLer) throw eLer;
+    const { aceiteIa: _descartado, ...semAceite } = (linha.draft_data ?? {}) as Record<string, unknown>;
+    void _descartado;
+    const { error: eGravar } = await adm().from("properties").update({ draft_data: semAceite }).eq("id", ids.imovel!);
+    if (eGravar) throw eGravar;
+    expect(await aceiteGravado(), "o rascunho aberto não tem o aceite").toBe(false);
+  }
 
   for (const w of [1280, 390]) {
     test(`1. a ${w} px: a revisão do desenho`, async ({ browser }) => {
+      await retirarAceite();
       const p = await abrir(w, browser);
       await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^10 de 10 · /);
       await expect(p.locator("h1")).toHaveCount(1);
@@ -146,7 +158,8 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
       await expect(titulo).toHaveText("Tudo pronto para publicar");
       // ORDEM-DUET-2155: marcar o aceite é uma edição — o autosave (2 s de espera, e a saída grava o pendente) leva-o ao
       // rascunho. Este caso só segue quando o aceite está gravado: fechar a página com a gravação no ar deixava-a chegar
-      // ao banco DEPOIS de o caso 2 o retirar, e o caso 2 abria um rascunho já aceito (o botão "Publicar" ativo).
+      // ao banco DEPOIS de o caso seguinte o retirar, e esse caso abria um rascunho já aceito (no caso 2, o botão
+      // "Publicar" ativo).
       await expect.poll(aceiteGravado, { message: "o autosave gravou o aceite no rascunho", timeout: 20_000 }).toBe(true);
       await expect(falta.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(0);
       await expect(p.locator("main")).not.toContainText(/h[oó]spede|comiss|reserva/i);
@@ -184,14 +197,7 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
   test("2. 'Publicar anúncio' trava até o aceite do termo da IA e libera ao marcar", async ({ browser }) => {
     // O caso 1 marca o aceite e o autosave o grava no rascunho (draft_data.aceiteIa, aceiteParaRascunho); este caso
     // parte de um rascunho sem o aceite, como o de quem ainda não o marcou.
-    const { data: linha, error: eLer } = await adm().from("properties").select("draft_data").eq("id", ids.imovel!).single();
-    if (eLer) throw eLer;
-    const { aceiteIa: _descartado, ...semAceite } = (linha.draft_data ?? {}) as Record<string, unknown>;
-    void _descartado;
-    const { error: eGravar } = await adm().from("properties").update({ draft_data: semAceite }).eq("id", ids.imovel!);
-    if (eGravar) throw eGravar;
-    // ORDEM-DUET-2155: o rascunho que a página vai abrir está sem o aceite (nenhuma gravação do caso 1 chegou depois).
-    expect(await aceiteGravado(), "o rascunho aberto não tem o aceite").toBe(false);
+    await retirarAceite();
     const p = await abrir(1280, browser);
     const publicar = p.locator('[data-testid="publicar-anuncio"]:visible');
     // ORDEM-DUET-2155: o estado do aceite na página assentou — a caixa do termo apareceu e está por marcar — antes de
