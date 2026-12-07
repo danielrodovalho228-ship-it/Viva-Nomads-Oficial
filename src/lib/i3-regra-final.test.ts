@@ -8,7 +8,7 @@
        código: são definidas pelo proprietário no anúncio (prepFee; checkoutCleaningEnabled + checkoutCleaningFee) e
        entram sozinhas nos termos da proposta (termosDaEstadiaDoImovel → limpezaUnica) — o morador não escolhe. Logo,
        havendo limpeza única no anúncio, ela é obrigatória;
-    R4 a linha da caução: "Caução: {REGRA_CAUCAO}, paga em partes, no início de cada bloco. A devolução acontece no fim,
+    R4 a linha da caução: "Caução: {REGRA_CAUCAO}, paga à vista, no início de cada bloco. A devolução acontece no fim,
        depois da conferência de saída."
 */
 import { test } from "node:test";
@@ -114,7 +114,8 @@ test("R3 o aviso do cartão só com limpezas obrigatórias (as do anúncio), sem
 });
 
 test("R4 a linha da caução, com o texto aprovado", () => {
-  assert.equal(LINHA_CAUCAO, `Caução: ${REGRA_CAUCAO}, paga em partes, no início de cada bloco. A devolução acontece no fim, depois da conferência de saída.`);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
+  assert.equal(LINHA_CAUCAO, `Caução: ${REGRA_CAUCAO}, paga à vista, no início de cada bloco. A devolução acontece no fim, depois da conferência de saída.`);
   const caixa = ler("src/components/property/price-card.tsx");
   assert.match(caixa, /data-testid="linha-caucao"[^>]*>\{LINHA_CAUCAO\}/);
   assert.doesNotMatch(caixa, /NOTA_CAUCAO_DEVOLUCAO/, "a devolução já vai na linha da caução (sem repetir)");
