@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 // E563: "Planos" só aparece com a página de preços religada (NEXT_PUBLIC_PRECOS_VISIVEL=1).
-const NAV_PUBLICO = process.env.NEXT_PUBLIC_PRECOS_VISIVEL === "1" ? ["Imóveis", "Anunciar", "Empresas", "Parceiros", "Planos"] : ["Imóveis", "Anunciar", "Empresas", "Parceiros"];
+const NAV_PUBLICO = process.env.NEXT_PUBLIC_PRECOS_VISIVEL === "1" ? ["Imóveis", "Para proprietários", "Empresas", "Parceiros", "Planos"] : ["Imóveis", "Para proprietários", "Empresas", "Parceiros"];
 
 /*
   T489 — E176-IMPL (especificação aprovada em docs/e176-menus-spec.md; mockups aprovados pelo Daniel em 25/10):

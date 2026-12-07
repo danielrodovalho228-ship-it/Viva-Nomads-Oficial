@@ -35,15 +35,17 @@ export const PERSONAS: Persona[] = [
 ];
 
 /**
- * Navegação pública (E176, PUBLICO-A — mockups aprovados): Imóveis · Anunciar · Empresas, com "Fale com a Viva" em
- * texto e "Entrar" à direita. "Anunciar" tem um nome só em todo o site. Como funciona, Preços e Parceiros ficam no
+ * Navegação pública (E176, PUBLICO-A — mockups aprovados): Imóveis · Para proprietários (L-072; era "Anunciar") ·
+ * Empresas, com "Fale com a Viva" em texto e "Entrar" à direita. Cada rótulo leva sempre ao mesmo destino. Como funciona, Preços e Parceiros ficam no
  * rodapé.
  */
 export const PUBLIC_NAV = comPortasDePrecos([
   { href: "/buscar", label: "Imóveis" },
-  // E450: "Anunciar" mostra primeiro o porquê (página pública do dono), como o CTA da seção de donos e o rodapé —
+  // E450: o item do dono mostra primeiro o porquê (página pública do dono), como o CTA da seção de donos e o rodapé —
   // antes ia direto ao cadastro e o visitante caía na parede de login (/auth?motivo=anunciar).
-  { href: "/para-proprietarios", label: "Anunciar" },
+  // L-072 (coordenador, 07/12): o nome passa de "Anunciar" a "Para proprietários" — o mesmo do rodapé e do mesmo destino.
+  // "Anunciar meu imóvel" fica para os botões que levam ao cadastro.
+  { href: "/para-proprietarios", label: "Para proprietários" },
   { href: "/empresas", label: "Empresas" },
   // E458 (Relay 58): "Parceiros" no menu público — a porta com os dois caminhos (encontrar / ser parceiro).
   { href: "/parceiros", label: "Parceiros" },

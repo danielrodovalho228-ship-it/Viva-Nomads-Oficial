@@ -56,15 +56,21 @@ export function Footer() {
           ))}
         </FooterCol>
 
-        <FooterCol title="Conta">
-          {/* E467: "Entrar ou cadastrar" só para quem não está logado (lê a sessão no navegador). */}
-          <EntrarNoRodape />
-          <FooterLink href="/dashboard/imoveis/novo">Anunciar imóvel (com login)</FooterLink>
-          <FooterLink href="/dashboard">Meu painel</FooterLink>
-          <FooterLink href="/termos">Termos de Uso</FooterLink>
-          <FooterLink href="/privacidade">Privacidade</FooterLink>
-          <FooterLink href="/excluir-conta">Excluir conta</FooterLink>
-        </FooterCol>
+        {/* L-074: "Documentos" (Termos e Privacidade, como na /ajuda) fica na mesma coluna, abaixo de "Conta". */}
+        <div className="grid content-start gap-12 md:gap-8">
+          <FooterCol title="Conta">
+            {/* E467: "Entrar ou cadastrar" só para quem não está logado (lê a sessão no navegador). */}
+            <EntrarNoRodape />
+            {/* L-072: "Anunciar meu imóvel" leva sempre ao cadastro (sem login, a entrada explica o motivo). */}
+            <FooterLink href="/dashboard/imoveis/novo">Anunciar meu imóvel</FooterLink>
+            <FooterLink href="/dashboard">Meu painel</FooterLink>
+            <FooterLink href="/excluir-conta">Excluir conta</FooterLink>
+          </FooterCol>
+          <FooterCol title="Documentos">
+            <FooterLink href="/termos">Termos de Uso</FooterLink>
+            <FooterLink href="/privacidade">Privacidade</FooterLink>
+          </FooterCol>
+        </div>
       </div>
 
       <div className="border-t border-white/10">

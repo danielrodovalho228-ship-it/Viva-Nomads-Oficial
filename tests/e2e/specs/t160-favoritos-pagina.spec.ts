@@ -31,7 +31,7 @@ for (const largura of [390, 1280]) {
 
     test("o topo público não tem link Favoritos (E176, PUBLICO-A); a página abre pelo endereço, sem 404", async ({ page }) => {
       await page.goto("/buscar", { waitUntil: "networkidle" });
-      // PUBLICO-A: o topo é Imóveis · Anunciar · Empresas; no celular os mesmos links ficam no menu do cabeçalho.
+      // PUBLICO-A: o topo é Imóveis · Para proprietários (L-072) · Empresas; no celular os mesmos links ficam no menu do cabeçalho.
       if (largura === 390) await page.getByRole("button", { name: "Abrir menu" }).click();
       const lista = largura === 390 ? page.getByTestId("nav-menu-lista") : page.getByTestId("topo-publico").getByTestId("nav-links");
       await expect(lista.getByRole("link", { name: /Favoritos/ })).toHaveCount(0);

@@ -39,7 +39,7 @@ function MeuPainel({ nome, foto, onClick, className }: { nome: string; foto: str
 }
 
 /**
- * Cabeçalho público — E176 (PUBLICO-A, mockups aprovados): Imóveis · Anunciar · Empresas + "Fale com a Viva" em texto
+ * Cabeçalho público — E176 (PUBLICO-A, mockups aprovados): Imóveis · Para proprietários (L-072) · Empresas + "Fale com a Viva" em texto
  * + Entrar (logado: "Meu painel"). Fundo clean, verde da marca. O cabeçalho NÃO some na /buscar: logo, links e conta
  * ficam (como no Furnished Finder). Abaixo de 1024 px, o mesmo conteúdo no menu hambúrguer.
  */

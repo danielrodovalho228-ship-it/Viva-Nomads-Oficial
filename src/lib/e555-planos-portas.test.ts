@@ -1,6 +1,6 @@
 /**
  * E555 — pacote Planos: as portas para /planos (que redireciona à página de planos e taxas, /precos).
- *  - menu público com 6 destinos: Imóveis · Anunciar · Empresas · Parceiros · Planos · Fale com a Viva (computador e
+ *  - menu público com 6 destinos: Imóveis · Para proprietários (L-072) · Empresas · Parceiros · Planos · Fale com a Viva (computador e
  *    celular montam da mesma lista);
  *  - cartão "Planos e taxas" no bloco de proprietários da home;
  *  - "Preços" no rodapé aponta para /planos;
@@ -24,7 +24,7 @@ function destinos(): string[][] {
 test("E555: menu público com exatamente 6 destinos, nesta ordem", () => {
   assert.deepEqual(destinos(), [
     ["Imóveis", "/buscar"],
-    ["Anunciar", "/para-proprietarios"],
+    ["Para proprietários", "/para-proprietarios"],
     ["Empresas", "/empresas"],
     ["Parceiros", "/parceiros"],
     ["Planos", "/planos"],
