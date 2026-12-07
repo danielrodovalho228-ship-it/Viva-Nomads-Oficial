@@ -27,6 +27,7 @@ const COLUNAS =
   "id, status, title, address, city, bathrooms, area_m2, min_period_days, monthly_price, garantias_aceitas, ownership_type, sublease_authorized, description, ready_to_live_badge, video_url, video_arquivo";
 
 /** Fatos do banco por imóvel (o editor usa como base e sobrepõe o que está sendo editado). */
+const ENS_FALHAS = new Map<string, number>();
 export interface OpcoesFatos {
   /**
    * E498: conta a qualificação dos RASCUNHOS (declarações do Passo 10 no draft_data) — as telas que mostram o progresso
@@ -140,7 +141,11 @@ export async function fatosDosImoveis(cliente: Cliente, ownerId: string, ids?: s
     // que falha tenta de novo uma vez; se ainda falhar, o rascunho sai do mapa — o card não mostra um percentual de
     // outra fonte (as colunas), que mudava de um carregamento para outro.
     // ORDEM-DUET-1894: pelo leitor único do rascunho (o mesmo da barreira da publicação e do editor).
-    const lerRascunho = (id: string) => lerRascunhoDoDonoComErro(cliente, id);
+    const lerRascunho = (id: string) => {
+      const n = (ENS_FALHAS.get(id) ?? 0) + 1;
+      ENS_FALHAS.set(id, n);
+      return n <= 2 ? (Promise.resolve({ rascunho: null, erro: new Error("ensaio 2166 n1") }) as ReturnType<typeof lerRascunhoDoDonoComErro>) : lerRascunhoDoDonoComErro(cliente, id);
+    };
     const semRascunho = new Set<string>();
     await Promise.all(
       lista
