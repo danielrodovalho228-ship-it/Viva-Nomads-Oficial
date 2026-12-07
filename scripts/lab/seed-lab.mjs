@@ -167,6 +167,12 @@ async function main() {
     const { error: eExt } = await admin.from("imovel_extras").insert({ property_id: extras, chave: "air_fryer" });
     if (eExt) throw new Error(`t2051 extra: ${eExt.message}`);
     console.log("✓ t2049/t2051: massa marcada — 1 anúncio que aceita caução e 1 com extra fora das comodidades (id fixo, 1.º da relevância)");
+    // ORDEM-DUET-2125 (caminho a): a t245, caso 08, captura o topo da página de um imóvel com a linha "Disponível a
+    // partir de". O anúncio de exemplo calcula a data no servidor com o relógio real (emDias), e a base envelhecia a
+    // cada dia. Este imóvel é só da t245 (nenhuma outra spec o toca) e tem a data LITERAL bem no futuro; quando 2028 se
+    // aproximar, regenerar a base 08 é manutenção nomeada. O id (i = 200) fica depois de todos os outros na relevância.
+    await criarImovel(ids.PROPRIETARIO_PRO, 200, fotos, { title: "Imóvel mobiliado de teste 200 — laboratório (massa t245: data fixa)", available_from: "2028-03-01" });
+    console.log("✓ t245: imóvel da captura 08 com data fixa (01/03/2028)");
   }
   const contratoId = await criarContrato(imovel1, ids.INQUILINO3);
   console.log("✓ contrato: Paulo Essencial × Ana Souza (60 dias, comissão 8%)");

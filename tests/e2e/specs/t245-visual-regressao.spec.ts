@@ -23,6 +23,8 @@ import { comPrecos } from "../fixtures/precos";
 */
 const LARGURAS = [390, 1280] as const;
 const altura = (l: number) => (l === 390 ? 844 : 900);
+/** ORDEM-DUET-2125: o imóvel 200 da semente do lab (idFixoDoImovel(200) em scripts/lab/seed-lab.mjs), data fixa 01/03/2028. */
+const IMOVEL_DATA_FIXA = "0000c800-0000-4000-8000-000000000200";
 
 /** O que muda sozinho entre rodadas: fotos, mapa, datas, contagens, nomes e códigos. */
 function mascaras(page: Page): Locator[] {
@@ -140,7 +142,12 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", { tag: ["@proc
       });
 
       test("08 página do imóvel (topo)", async ({ page }) => {
-        await page.goto("/imoveis/ube-001", { waitUntil: "networkidle" });
+        // ASSERÇÃO ALTERADA (ORDEM-DUET-2125, caminho a): o alvo era o anúncio de exemplo ube-001, cuja data
+        // "Disponível a partir de" o servidor calcula com o relógio real (emDias) — a base envelhecia a cada dia. Agora é
+        // o imóvel 200 da semente do lab (scripts/lab/seed-lab.mjs), com available_from LITERAL 2028-03-01. Mesma
+        // captura do topo, mesma tolerância. Perto de 2028, regenerar esta base é manutenção nomeada.
+        await page.goto(`/imoveis/${IMOVEL_DATA_FIXA}`, { waitUntil: "networkidle" });
+        await expect(page.getByText("01/03/2028").filter({ visible: true }).first(), "a linha da data fixa está no topo").toBeVisible();
         await print(page, `08-imovel-${largura}`);
       });
 
