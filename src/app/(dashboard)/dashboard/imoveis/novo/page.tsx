@@ -557,6 +557,9 @@ export default function NewPropertyPage() {
   );
   /** "Resolver" de um item do portão: vai à etapa; a qualificação abre ali mesmo. */
   function resolverItem(item: ItemProntidao) {
+    // ORDEM-DUET-2169 (t321 caso 5): o grupo do vídeo do Passo 2 só abre com #bloco-video no endereço ao montar
+    // (etapa-fotos.tsx, 65-B); o "Resolver" do vídeo põe o hash antes de ir ao passo, como o link de Meus imóveis.
+    if (item.key === "video" && typeof window !== "undefined") window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}#${ANCORA_VIDEO_ASSISTENTE}`);
     // A ficha (decisão do #4425): as camas na 5.1, o resto na 5.2 (aberto, ao lado do padrão mínimo).
     irPara(item.etapa, item.etapa === ETAPA.comodidades ? (item.key === "ficha" ? parteDaFichaRecusada(fichaDentro) : parteDoItem(item.key)) : undefined);
     if (item.key === "conforto") setTimeout(() => document.querySelector('[data-testid="conforto-checklist"]')?.scrollIntoView({ block: "center" }), 50);
