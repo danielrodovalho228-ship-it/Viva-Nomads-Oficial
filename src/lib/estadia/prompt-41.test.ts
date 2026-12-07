@@ -15,9 +15,10 @@ import { fonteSemComentarios as semComentarios } from "../fonte-sem-comentarios.
 const SRC = new URL("../../", import.meta.url).pathname;
 const ler = (p: string) => readFileSync(join(SRC, p), "utf8");
 
-test("página do imóvel: ordem do Prompt 41 (galeria → título → síntese → anfitrião → comodidades → regras → mapa → avaliações)", () => {
+test("página do imóvel: ordem do Prompt 41 com o E1355 (galeria → título → síntese → anfitrião → mapa → comodidades → regras → avaliações)", () => {
   const d = semComentarios(ler("app/(public)/imoveis/[id]/property-detail.tsx"));
-  const marcos = ["<PropertyGallery", "<h1", 'data-testid="imovel-sintese"', "<FaixaProprietario", "<AmenitiesGrid", "<StayRules", 'id="localizacao"', 'id="avaliacoes"', 'id="proprietario"'];
+  // Asserção alterada (E1355, ORDEM-DUET-2167): o mapa sobe para logo a seguir à Visão geral, antes das comodidades.
+  const marcos = ["<PropertyGallery", "<h1", 'data-testid="imovel-sintese"', "<FaixaProprietario", 'id="localizacao"', "<AmenitiesGrid", "<StayRules", 'id="avaliacoes"', 'id="proprietario"'];
   const pos = marcos.map((m) => d.indexOf(m));
   assert.ok(pos.every((p, i) => p > 0 && (i === 0 || p > pos[i - 1])), `ordem ${marcos.map((m, i) => `${m}@${pos[i]}`).join(", ")}`);
   // "Ideal para" mora aqui, logo depois da síntese (saiu do cartão no #953).
