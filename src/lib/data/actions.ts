@@ -2195,6 +2195,8 @@ export async function saveDraftData(snap: {
   /** P0 (30/10): "Começar outro" — o dono pediu um anúncio NOVO: nunca reaproveita o rascunho vazio recente. */
   novo?: boolean;
 }): Promise<{ ok: boolean; id?: string; error?: string; demo?: boolean }> {
+  // ENSAIO Pista 3 (ORDEM-DUET-2158): a gravação que leva o aceite chega 6 s depois (carga simulada).
+  if ((snap.data as { aceiteIa?: { marcado?: boolean } } | null)?.aceiteIa?.marcado === true) await new Promise((r) => setTimeout(r, 6000));
   const supabase = await createClient();
   if (!supabase) return { ok: true, demo: true };
   const {
