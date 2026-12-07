@@ -40,6 +40,7 @@ jobs:
       # Rotas falsas (scripts/lab/rotas-falso.mjs): tempos determinísticos no formato Mapbox/Google; nada sai para a rede.
       LAB_ROTAS_URL: http://127.0.0.1:3998
       TESTES_BASE_URL: http://localhost:3123
+      PAINEL_SESSAO_SERVIDOR: piloto # ENSAIO Pista 3 (ORDEM-DUET-2163): a chave da produção
     steps:
       - uses: actions/checkout@v4
         with:
