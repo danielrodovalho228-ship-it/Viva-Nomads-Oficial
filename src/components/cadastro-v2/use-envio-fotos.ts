@@ -16,6 +16,7 @@ import { erroDoEnvio, moverFoto, removerDaLista, usarComoCapa } from "@/lib/cada
  * (prompt 20: enviarFotos trata EXIF/GPS, tamanho, exposição e avisos; E133: conferirFotos "é do imóvel?"; a 1ª foto boa
  * fica na capa), sem a galeria antiga: a tela é a do protótipo. O PhotoUploader segue igual no editor do anúncio.
  */
+let ENS_N = 0;
 export function useEnvioFotos(p: { fotos: PhotoItem[]; aoMudar: (f: PhotoItem[]) => void; aoProgresso?: (x: { feitas: number; total: number } | null) => void }) {
   const ownerId = useAuthStore((s) => s.user?.id);
   const [progresso, setProgresso] = useState<{ feitas: number; total: number } | null>(null);
@@ -36,7 +37,11 @@ export function useEnvioFotos(p: { fotos: PhotoItem[]; aoMudar: (f: PhotoItem[])
         max: MAX_FOTOS_POR_ANUNCIO,
         ownerId,
         tratar: true,
-        uploader: uploadPropertyPhoto,
+        uploader: async (f: File, o?: string) => {
+          ENS_N += 1;
+          if (ENS_N === 3) throw new Error("ensaio 2166 m2");
+          return uploadPropertyPhoto(f, o);
+        },
         aoProgresso: (feitas, total) => {
           setProgresso({ feitas, total });
           p.aoProgresso?.({ feitas, total });
