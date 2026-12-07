@@ -170,8 +170,10 @@ async function main() {
     // ORDEM-DUET-2125 (caminho a): a t245, caso 08, captura o topo da página de um imóvel com a linha "Disponível a
     // partir de". O anúncio de exemplo calcula a data no servidor com o relógio real (emDias), e a base envelhecia a
     // cada dia. Este imóvel é só da t245 (nenhuma outra spec o toca) e tem a data LITERAL bem no futuro; quando 2028 se
-    // aproximar, regenerar a base 08 é manutenção nomeada. O id (i = 200) fica depois de todos os outros na relevância.
-    await criarImovel(ids.PROPRIETARIO_PRO, 200, fotos, { title: "Imóvel mobiliado de teste 200 — laboratório (massa t245: data fixa)", available_from: "2028-03-01" });
+    // aproximar, regenerar a base 08 é manutenção nomeada. O id (i = 200) fica depois de todos os outros na relevância, e
+    // o created_at antigo tira-o dos destaques da home (os mais recentes). Na /buscar ele entra no fim, e a linha "Livre a
+    // partir de" do cartão alonga as linhas da grelha (alturas iguais): as bases 03 e 04 a 1280 foram refeitas com ele.
+    await criarImovel(ids.PROPRIETARIO_PRO, 200, fotos, { title: "Imóvel mobiliado de teste 200 — laboratório (massa t245: data fixa)", available_from: "2028-03-01", created_at: "2020-01-01T12:00:00Z" });
     console.log("✓ t245: imóvel da captura 08 com data fixa (01/03/2028)");
   }
   const contratoId = await criarContrato(imovel1, ids.INQUILINO3);
