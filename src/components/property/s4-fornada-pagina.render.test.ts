@@ -83,6 +83,9 @@ test("H16 (data, e): a secção Disponibilidade já não repete a data de entrad
   const jsx = fonteSemComentarios(CALENDARIO);
   assert.doesNotMatch(jsx, /a partir de|data-testid="disponivel-a-partir"/i);
   assert.match(jsx, /Estadia de\{" "\}/); // o resto da frase da secção continua
+  // Pista 3 (ORDEM-DUET-2157, S8): sem o "a partir de" à frente, o fim da janela diz-se inteiro — "Livre até {data}." —
+  // e não fica um "até {data}" solto.
+  assert.match(jsx, /\{until && \(\s*<>\s*Livre até <strong>\{brDate\(until\)\}<\/strong>\.\{" "\}\s*<\/>\s*\)\}/);
 });
 
 test("H16 (data, f): o topo (sinais de confiança) já não mostra a disponibilidade", () => {
