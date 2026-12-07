@@ -261,14 +261,15 @@ test.describe("T653 — E251: Passo 10 em duas colunas", () => {
     await p.context().close();
   });
 
-  test("4. (d) Meus anúncios: 'Estadia mínima (2 meses): R$ X' no cartão, sem 'Total do contrato' (1280 e 390)", async ({ browser }) => {
+  test("4. (d) Meus anúncios: 'Total por 2 meses (estadia mínima): R$ X' no cartão, sem 'Total do contrato' (1280 e 390)", async ({ browser }) => {
     for (const w of [1280, 390]) {
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: w, height: w === 1280 ? 900 : 844 });
       await p.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
-      const preco = p.getByTestId("preco-contexto").filter({ hasText: /Estadia mínima \(2 meses\)/ });
+      // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): o cartão do dono diz o total da página pública.
+      const preco = p.getByTestId("preco-contexto").filter({ hasText: /Total por 2 meses \(estadia mínima\)/ });
       await expect(preco).toHaveCount(1, { timeout: 30_000 });
-      await expect(preco).toContainText(/Estadia mínima \(2 meses\): R\$\s?[\d.]+/);
+      await expect(preco).toContainText(/Total por 2 meses \(estadia mínima\): R\$\s?[\d.]+/);
       await expect(p.getByText("Total do contrato")).toHaveCount(0);
       await preco.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t653-meus-anuncios-${w}.png` });

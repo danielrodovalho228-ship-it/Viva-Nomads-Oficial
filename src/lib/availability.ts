@@ -6,9 +6,12 @@
   "hoje" e passa como início efetivo quando o anúncio não tem data de início.
 */
 
-/** ms de uma data ISO (yyyy-mm-dd) à meia-noite local. */
+/**
+ * ms de uma data ISO (yyyy-mm-dd) à meia-noite UTC. E1318: nunca à meia-noite LOCAL do processo — num servidor em
+ * New York ou Lisboa, o dia da mudança de hora tem 23 ou 25 h, e somar 86 400 000 ms repetia ou saltava um dia.
+ */
 function t(iso: string): number {
-  return Date.parse(`${iso}T00:00:00`);
+  return Date.parse(`${iso}T00:00:00Z`);
 }
 
 /**
@@ -73,9 +76,7 @@ export function diasEntre(aISO: string, bISO: string): number {
 /** Soma `n` dias a uma data ISO (yyyy-mm-dd), sem fuso. */
 export function addDias(iso: string, n: number): string {
   const d = new Date(t(iso) + n * 86400000);
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(
-    d.getDate()
-  ).padStart(2, "0")}`;
+  return d.toISOString().slice(0, 10);
 }
 
 export interface Bloqueio {

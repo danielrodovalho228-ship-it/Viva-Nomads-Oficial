@@ -57,8 +57,12 @@ test("valor: 'R$ X/mês · R$ Y em N meses' pela regra do cartão e 'a Viva não
   assert.match(d, /const meses = mesesDoTotalDaPagina\(selecao, property\.minPeriodDays\);/);
   assert.match(ler("lib/imovel/selecao-estadia.ts"), /return mesesDaSelecao\(sel\) \?\? mesesDoCartao\(undefined, minPeriodDays \?\? undefined\);/);
   assert.match(ler("lib/barra-fixa-imovel.ts"), /rotuloPreco\(\{ mensal: total, meses: p\.meses \?\? 1 \}\)/);
-  // E1322: a data do rótulo é a pública (a calculada só sobre uma data declarada).
-  assert.match(ler("components/property/price-card.tsx"), /const preco = rotuloPreco\(\{ mensal: mes\.total, meses, disponivelEm: dataPublica \?\? undefined \}\);/);
+  // E1322: a data mostrada é a pública (a calculada só sobre uma data declarada).
+  // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): o valor "R$ X/mês" saiu para o componente único CaixaDoTotal, que só usa
+  // rotuloPreco(...).valor (a data nunca entrou no valor); a data pública continua no PriceCard, na linha "Disponível a partir de".
+  assert.match(ler("components/property/caixa-do-total.tsx"), /const preco = rotuloPreco\(\{ mensal: mes\.total, meses \}\);/);
+  assert.match(ler("components/property/price-card.tsx"), /const dataPublica = dataDisponivelPublica\(disponivelDesde, property\.availableFrom\);/);
+  assert.match(ler("components/property/price-card.tsx"), /const availableFrom = disponivelFuturo\(dataPublica \?\? undefined\);/);
   assert.match(ler("components/property/price-card.tsx"), /FRASE_NAO_SEGURA_DINHEIRO/);
   // Barra do celular (decisão do Muse, 31/10): a frase oficial do IMÓVEL-CTA sob o botão diz que o pagamento vai direto
   // ao proprietário; a linha "não segura dinheiro" saiu para a barra não repetir a mesma ideia.

@@ -115,7 +115,7 @@ const K3 = "30000000-0000-4000-8000-000000000003";
 const K4 = "30000000-0000-4000-8000-000000000004";
 const L2 = "20000000-0000-4000-8000-000000000003";
 
-const FORMA_DE_ANTES = `
+export const FORMA_DE_ANTES = `
   create schema if not exists supabase_migrations;
   create table if not exists supabase_migrations.schema_migrations (version text primary key, name text);
   do $r$ begin

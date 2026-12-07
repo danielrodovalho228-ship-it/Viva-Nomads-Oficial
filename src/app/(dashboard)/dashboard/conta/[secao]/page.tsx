@@ -5,6 +5,7 @@ import { ContaDeTesteDoServidor } from "@/components/account/conta-de-teste-do-s
 import { TelaPapeis } from "@/components/account/tela-papeis";
 import { PerfilTela } from "@/components/account/perfil-tela";
 import { AncoraAntigaDaConta, VoltarAoMenuSeTelaEstreita } from "@/components/account/largura-e-ancora";
+import { RolarAteAncora } from "@/components/account/rolar-ate-ancora";
 import { MeuLocalTrabalho } from "@/components/account/meu-local-trabalho";
 import { TelefoneVerificacao } from "@/components/account/telefone-verificacao";
 import { DadosPessoais, DocumentoPessoa } from "@/components/account/conta-secoes";
@@ -17,6 +18,7 @@ import { RedesPrivadas } from "@/components/account/redes-privadas";
 import { SUBTITULO_PAPEIS } from "@/lib/conta/tela-papeis";
 import { ALIAS_SECAO, type SecaoConta } from "@/lib/conta/secoes";
 import { getPerfilInicial } from "@/lib/data/perfil-actions";
+import { meuPerfilPublico } from "@/lib/data/papeis-actions";
 import { usuarioDaSessaoServidor } from "@/lib/auth/sessao-servidor";
 import { comLimite, LIMITE_CASCA_MS } from "@/lib/painel/com-limite";
 
@@ -39,10 +41,15 @@ export default async function ContaSecaoPage({ params }: { params: Promise<{ sec
   switch (secao) {
     case "perfil": {
       // Falha na leitura do servidor → null: a tela cai no caminho do navegador, que mostra "Tentar de novo" (achado 70).
+      // E972: a prévia ("como te veem") também é lida aqui, em paralelo com o perfil — antes ela só era buscada pelo
+      // navegador depois de carregar, e o cartão ficava em esqueleto nos primeiros segundos. Falhou → null: a prévia cai
+      // no caminho do navegador (espera e, se falhar de novo, avisa com "tentar de novo"; E799).
+      const leituraDaPrevia = meuPerfilPublico().catch(() => null);
       const inicial = await getPerfilInicial().catch(() => null);
+      const previaInicial = await leituraDaPrevia;
       return (
         <CascaConta ativo="perfil" topoDireita>
-          <PerfilTela inicial={inicial} />
+          <PerfilTela inicial={inicial} previaInicial={previaInicial} />
           {/* E979: cookie da largura desatualizado → no celular, volta ao menu da Conta. Vem ANTES da âncora antiga: lê a
               âncora do endereço para decidir, e a âncora antiga pode tirá-la (a do próprio Perfil, sem alvo na tela). */}
           <VoltarAoMenuSeTelaEstreita />
@@ -73,6 +80,8 @@ export default async function ContaSecaoPage({ params }: { params: Promise<{ sec
           <div className="mt-6">
             <SeusDadosRegras />
           </div>
+          {/* E1007: a seção da âncora (#documento, #celular) vai para a vista e fica lá enquanto a página assenta. */}
+          <RolarAteAncora />
         </CascaConta>
       );
     case "privacidade":

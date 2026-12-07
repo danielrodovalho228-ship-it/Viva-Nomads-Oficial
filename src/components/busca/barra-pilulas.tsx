@@ -81,7 +81,7 @@ export function BarraPilulas(p: {
         onClick={() => setAberto((a) => (a === id ? null : id))}
         data-testid={`pilula-${id}`}
         data-valor={v ?? ""}
-        className={cn("shrink-0 gap-2 whitespace-nowrap", aberto === id && !v && "border-ink")}
+        className={cn("alvo-toque shrink-0 gap-2 whitespace-nowrap", aberto === id && !v && "border-ink")}
       >
         <Icone className="h-4 w-4" aria-hidden />
         <span className="max-w-[12rem] truncate">{v ?? ROTULO[id]}</span>
@@ -89,7 +89,7 @@ export function BarraPilulas(p: {
     );
   };
   const opcao = (key: string, ativo: boolean, n: number | null, desabilitado: boolean, onClick: () => void, rotulo: string, testId: string) => (
-    <Chip key={key} ativo={ativo} disabled={desabilitado} onClick={onClick} data-testid={testId} data-n={n ?? undefined} className="disabled:cursor-not-allowed disabled:opacity-50">
+    <Chip key={key} ativo={ativo} disabled={desabilitado} onClick={onClick} data-testid={testId} data-n={n ?? undefined} className="alvo-toque disabled:cursor-not-allowed disabled:opacity-50">
       {rotulo}
       {n !== null && (
         <span aria-hidden="true" className="tabular-nums opacity-70" data-testid={`${testId}-n`}>
@@ -109,7 +109,7 @@ export function BarraPilulas(p: {
         {/* E780 reaberto (print do Daniel, 14/11): no celular a fileira NÃO rola de lado — rolava sob a margem (-mx-4), cortava o
             primeiro chip na borda e mostrava a barra de rolagem. Os chips quebram linha, inteiros desde o primeiro, sem barra.
             Do tablet para cima segue uma linha só, como antes. */}
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-1 sm:flex-nowrap sm:overflow-x-auto" data-testid="pilulas-filtros">
+        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-1 sm:flex-nowrap sm:overflow-x-auto sm:py-1" data-testid="pilulas-filtros">
         {pilula("datas")}
         {pilula("local")}
         {pilula("tipo")}
@@ -118,12 +118,18 @@ export function BarraPilulas(p: {
         {nivel.visivel && pilula("nivel")}
         </div>
         <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0" data-testid="pilulas-acoes">
-        <Chip ativo={p.nMaisFiltros > 0} onClick={p.onMaisFiltros} aria-haspopup="dialog" data-testid="pilula-mais" className="shrink-0 gap-2 whitespace-nowrap">
+        <Chip ativo={p.nMaisFiltros > 0} onClick={p.onMaisFiltros} aria-haspopup="dialog" data-testid="pilula-mais" className="alvo-toque shrink-0 gap-2 whitespace-nowrap">
           <SlidersHorizontal className="h-4 w-4" aria-hidden /> Mais filtros
           {p.nMaisFiltros > 0 && <span className="tabular-nums">({p.nMaisFiltros})</span>}
         </Chip>
         {pilula("ordenar")}
-        <Chip ativo={p.mapa} onClick={p.onMapa} data-testid="pilula-mapa" className="shrink-0 gap-2 whitespace-nowrap">
+        {/* F4/F5 (mockups busca-mapa-*, decisão do Gerente 06/12): a pílula Mapa ativa fica preenchida de VERDE nesta tela. */}
+        <Chip
+          ativo={p.mapa}
+          onClick={p.onMapa}
+          data-testid="pilula-mapa"
+          className="alvo-toque shrink-0 gap-2 whitespace-nowrap aria-pressed:border-forest aria-pressed:bg-forest"
+        >
           <IconeMapa className="h-4 w-4" aria-hidden /> Mapa
         </Chip>
         </div>
