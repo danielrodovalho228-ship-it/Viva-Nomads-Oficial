@@ -55,12 +55,18 @@ test.describe("T886 — cabeçalho estável nas páginas de Conta", () => {
       const p = await entrarNaPagina(await ctx.newPage(), pessoa.email, senha);
       const menus: string[][] = [];
       for (const rota of TELAS) {
+        const html = await (await p.request.get(rota)).text();
+        const noHtml = [...html.matchAll(/<header[^>]*data-papel="([^"]+)"/g)].map((m) => m[1]);
+        console.log(`SONDA-T886 ${w} ${rota} html=${JSON.stringify(noHtml)} url-antes=${p.url()}`);
+        await p.evaluate(() => { (window as unknown as { __papeis: string[] }).__papeis = []; }).catch(() => {});
         await p.goto(rota, { waitUntil: "domcontentloaded" });
         const sino = w === 1280 ? p.getByTestId("topo-parceiro").getByTestId("sino-parceiro") : p.getByTestId("topo-celular").getByTestId("sino-parceiro-celular");
         await expect(sino, `${rota}: sino`).toBeVisible({ timeout: 20_000 });
         await p.waitForTimeout(2500);
         const vistos = [...new Set(await p.evaluate(() => (window as unknown as { __papeis: string[] }).__papeis))];
-        expect(vistos.filter((v) => !v.endsWith("parceiro") && !v.endsWith("parceiro-celular")), `${rota}: cabeçalho de outro papel`).toEqual([]);
+        const ls = await p.evaluate(() => Object.keys(localStorage).filter((k) => /auth|store|viva/i.test(k)).map((k) => `${k}=${(localStorage.getItem(k) ?? "").replace(/"user":\{[^}]*\}/, "")}`.slice(0, 220)));
+        console.log(`SONDA-T886 ${w} ${rota} cliente=${JSON.stringify(vistos)} ls=${JSON.stringify(ls)}`);
+        expect.soft(vistos.filter((v) => !v.endsWith("parceiro") && !v.endsWith("parceiro-celular")), `${rota}: cabeçalho de outro papel`).toEqual([]);
         // Menu Conta: abre pelo avatar e anota os itens.
         const id = w === 390 ? "conta-parceiro-celular" : "conta-parceiro";
         const botao = w === 390 ? p.getByTestId("topo-celular").getByTestId(id) : p.getByTestId(id);
