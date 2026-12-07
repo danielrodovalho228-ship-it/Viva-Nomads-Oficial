@@ -4,7 +4,6 @@ import {
   CalendarRange,
   PawPrint,
   Cigarette,
-  Users,
   LogIn,
   LogOut,
   Sofa,
@@ -68,8 +67,7 @@ export function StayRules({ property }: { property: Property }) {
   if (fumo) rows.push({ icon: Cigarette, label: "Fumante", value: fumo.texto });
   else if (property.smokingAllowed !== undefined)
     rows.push({ icon: Cigarette, label: "Fumante", value: property.smokingAllowed ? "Permitido fumar" : "Não é permitido fumar" });
-  if (property.maxGuests !== undefined)
-    rows.push({ icon: Users, label: "Moradores", value: `Até ${property.maxGuests} ${property.maxGuests === 1 ? "pessoa" : "pessoas"}` });
+  // Superfície 4 / H16: a capacidade ("Até N pessoas") fica só na linha-síntese do topo da página — aqui não se repete.
   // CAMPOS-2: a janela de entrada/saída (quando ligada) tem precedência sobre os horários antigos.
   // E815: o "Incluído no preço" não contradiz a composição do mês (os custos cobrados à parte saem da lista).
   const detalhes = linhasDetalhes(property.detalhesAnuncio, {

@@ -26,7 +26,8 @@ test("E1110 (D8): a garantia 'Caução' do cadastro diz a regra da fonte, toda a
   const caucao = { microtext: GARANTIAS_CADASTRO.find((g) => g.key === "caucao_avista")?.microtext ?? "" };
   assert.ok(caucao.microtext.includes(REGRA_CAUCAO), "a regra vem da fonte");
   // ORDEM-DUET-1826 (asserção alterada, declarada): o momento do pagamento é bloco a bloco (E1225), não "antes da entrada".
-  assert.match(caucao.microtext, /paga em partes, no início de cada bloco do contrato, até chegar a esse teto\./);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
+  assert.match(caucao.microtext, /paga à vista, no início de cada bloco do contrato, até chegar a esse teto\./);
   assert.doesNotMatch(caucao.microtext, /o restante conforme o contrato/);
   assert.doesNotMatch(semComentarios(readFileSync("src/lib/faixas.ts", "utf8")), /50% antes da entrada/);
   // ORDEM-DUET-496: a fonte única é estrutura, não só texto — o código LÊ a frase-fonte (uma cópia à mão idêntica
@@ -36,6 +37,7 @@ test("E1110 (D8): a garantia 'Caução' do cadastro diz a regra da fonte, toda a
   // ORDEM-1786 P2: a frase da regra passou a constante (CAUCAO_REGRA_PUBLICA), lida pelo cadastro e pelas páginas.
   assert.match(faixas, /microtext: `\$\{CAUCAO_FRASE\} \$\{CAUCAO_REGRA_PUBLICA\}`/);
   // ORDEM-DUET-1826: paga bloco a bloco, até ao teto (asserção alterada, declarada).
-  assert.match(faixas, /CAUCAO_REGRA_PUBLICA = `A caução é de \$\{REGRA_CAUCAO\}, paga em partes, no início de cada bloco do contrato, até chegar a esse teto\./);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
+  assert.match(faixas, /CAUCAO_REGRA_PUBLICA = `A caução é de \$\{REGRA_CAUCAO\}, paga à vista, no início de cada bloco do contrato, até chegar a esse teto\./);
   assert.ok(!faixas.includes(REGRA_CAUCAO), "o texto da regra não está escrito à mão em faixas.ts");
 });

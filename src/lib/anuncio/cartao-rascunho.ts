@@ -2,13 +2,21 @@
   E1331 (PR 2): o cartão do anúncio em Meus imóveis — os textos e as regras do rascunho. PURO.
   Textos novos: PROPOSTA DE TEXTO (Canal, resposta-coordenador-04-12-e1331-cartao).
 */
-import { hrefPassoDoRascunho } from "./destino-pendencia.ts";
+import { destinoPendencia, hrefPassoDoRascunho } from "./destino-pendencia.ts";
+import { ETAPA } from "./etapas-ids.ts";
 import type { PendenciasParaPublicar } from "./pendencias-para-publicar.ts";
 
 /** PROPOSTA DE TEXTO. */
 export const TITULO_RASCUNHO_SEM_TITULO = "Rascunho sem título";
-/** PROPOSTA DE TEXTO — a superfície neutra no lugar da capa (sem ícone num quadrado). */
+/** PROPOSTA DE TEXTO — a linha do cartão sem foto (t622: sem área de foto vazia; a linha mora no corpo do cartão). */
 export const SEM_FOTOS_AINDA = "Sem fotos ainda";
+/** PROPOSTA DE TEXTO — o convite ao lado de "Sem fotos ainda". */
+export const CONVITE_ADICIONAR_FOTOS = "Adicionar fotos";
+
+/** t622: para onde leva "Adicionar fotos" — o mesmo destino de uma pendência de fotos (rascunho → passo Fotos; fora do cadastro → seção Fotos do editor). */
+export function hrefFotosDoCartao(imovel: { id: string; status: string | null | undefined }): string {
+  return destinoPendencia(imovel, ETAPA.fotos);
+}
 
 export function tituloDoCartao(titulo: string | null | undefined): string {
   return (titulo ?? "").trim() || TITULO_RASCUNHO_SEM_TITULO;

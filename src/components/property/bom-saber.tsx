@@ -39,7 +39,14 @@ const ICONES_REGRA: Record<ChaveItemRegra, LucideIcon> = {
  * estadia".
  */
 export function BomSaber({ property }: { property: Property }) {
-  const linhas = linhasBomSaber(property);
+  // Superfície 4 / H16: a capacidade ("Até N pessoas") fica só na linha-síntese do topo — nas regras da casa não se repete.
+  const linhas = linhasBomSaber(property).map((l) => {
+    const pessoas = l.itens?.find((it) => it.chave === "pessoas");
+    if (!pessoas) return l;
+    const itens = l.itens!.filter((it) => it !== pessoas);
+    const detalhe = l.detalhe.filter((t) => t !== pessoas.texto);
+    return { ...l, itens, detalhe: detalhe.length > 0 ? detalhe : ["Sem regras informadas ainda."] };
+  });
   return (
     <section aria-labelledby="bom-saber-title" data-testid="bom-saber">
       <h2 id="bom-saber-title" className="font-title text-2xl font-semibold text-ink">

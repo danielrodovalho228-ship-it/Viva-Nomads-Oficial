@@ -58,7 +58,7 @@ export const FAQ: Pergunta[] = [
     id: "caucao",
     pergunta: "Como funciona a caução?",
     // ORDEM-DUET-1826 (coordenador): a regra pública, só pela constante (fonte única com as páginas).
-    resposta: `A caução é de ${REGRA_CAUCAO}, paga direto ao proprietário, em partes, no início de cada bloco do contrato.`,
+    resposta: `A caução é de ${REGRA_CAUCAO}, paga direto ao proprietário, à vista, no início de cada bloco do contrato.`,
     termos: ["caucao", "deposito", "garantia", "poupanca", "devolucao"],
   },
   {

@@ -17,7 +17,9 @@ test("#142: frase-padrão da Caução sem 'aluguéis'", () => {
 test("#142: regras do anúncio e páginas públicas sem hóspede/check-in/reserva/título 'Garantia'", () => {
   const regras = ler("components/property/stay-rules.tsx");
   assert.doesNotMatch(regras, /label: "Hóspedes"|label: "Check-(in|out)"|Garantias e pagamento/);
-  assert.match(regras, /label: "Moradores"/);
+  // MUDANÇA DECLARADA (Superfície 4, H16 — decisão do Gerente de 07/12): a capacidade saiu das Regras da estadia (fica só
+  // na linha-síntese do topo); o vocabulário segue sem "Hóspedes".
+  assert.doesNotMatch(regras, /label: "Moradores"/);
   assert.match(regras, /label: "Entrada"/);
   assert.match(regras, /label: "Saída"/);
   assert.match(regras, /Caução e pagamento/);
@@ -56,8 +58,9 @@ test("#645 (ajuste do Moacir): comparativo e /precos dizem 'contrato' e 'Cauçã
   assert.match(cfg, /Você só paga quando o contrato é fechado/);
   const precosTudo = ler("app/(public)/precos/page.tsx") + ler("lib/precos-pagina.ts");
   assert.doesNotMatch(precosTudo, /Garantia: uma por contrato/);
-  // ORDEM-DUET-1826 (asserção alterada, declarada): o texto 6 do coordenador — "Caução: {REGRA_CAUCAO}, paga em partes…".
-  assert.match(precosTudo, /Caução: \$\{REGRA_CAUCAO\}, paga em partes/);
+  // ORDEM-DUET-1826 (asserção alterada, declarada): o texto 6 do coordenador — "Caução: {REGRA_CAUCAO}, paga à vista…".
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
+  assert.match(precosTudo, /Caução: \$\{REGRA_CAUCAO\}, paga à vista/);
 });
 
 test("#645 (ajuste do Moacir): comparativo e /precos dizem 'contrato' e 'Caução', não 'reserva' nem 'Garantia'", () => {
@@ -71,7 +74,8 @@ test("#645 (ajuste do Moacir): comparativo e /precos dizem 'contrato' e 'Cauçã
   const precos = ler("app/(public)/precos/page.tsx") + ler("lib/precos-pagina.ts");
   assert.doesNotMatch(precos, /Garantia: uma por contrato/);
   // ORDEM-DUET-1826 (asserção alterada, declarada): o texto 6 do coordenador.
-  assert.match(precos, /Caução: \$\{REGRA_CAUCAO\}, paga em partes/);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
+  assert.match(precos, /Caução: \$\{REGRA_CAUCAO\}, paga à vista/);
 });
 
 test("t118 (achado do Moacir): config do comparativo publicado não usa 'check-in' nem 'reserva' (nem na citação do Airbnb)", () => {

@@ -73,11 +73,11 @@ export const CAUCAO_FRASE =
 
 /**
  * ORDEM-DUET-1786 (P2): a regra da caução dita nas páginas públicas — FIXA (E1061/E1225), lida de REGRA_CAUCAO (a mesma
- * constante do anúncio). Quando vence: em partes, no início de cada bloco, até ao teto (E1225; ORDEM-DUET-1826). A
+ * constante do anúncio). Quando vence: à vista, no início de cada bloco (ORDEM-DUET-2139), até ao teto (E1225; ORDEM-DUET-1826). A
  * devolução: no fim, após a conferência de saída. Nenhum prazo em
  * dias (atrás de CAUCAO_PRAZOS_ATIVA) e nenhuma retenção (à espera do parecer da Dra. Beatriz).
  */
-export const CAUCAO_REGRA_PUBLICA = `A caução é de ${REGRA_CAUCAO}, paga em partes, no início de cada bloco do contrato, até chegar a esse teto. A devolução acontece no fim, depois da conferência de saída.`;
+export const CAUCAO_REGRA_PUBLICA = `A caução é de ${REGRA_CAUCAO}, paga à vista, no início de cada bloco do contrato, até chegar a esse teto. A devolução acontece no fim, depois da conferência de saída.`;
 
 export interface GarantiaCadastro {
   key: GarantiaKey;

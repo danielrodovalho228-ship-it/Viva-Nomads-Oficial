@@ -6,10 +6,12 @@ import { readFileSync } from "node:fs";
 
 const c = readFileSync("src/app/(dashboard)/dashboard/imoveis/imoveis-client.tsx", "utf8");
 
-test("a foto do cartão não estica com a altura do cartão (sm:self-start, com e sem foto)", () => {
+test("a foto do cartão não estica com a altura do cartão (sm:self-start); sem foto, nenhuma caixa no lugar dela", () => {
   assert.match(c, /className="aspect-\[4\/3\] w-full shrink-0 sm:w-48 sm:self-start"/);
-  // PR 2 (E1331): sem foto, a superfície neutra "Sem fotos ainda" — também com sm:self-start.
-  assert.match(c, /className="flex aspect-\[4\/3\] w-full shrink-0 items-center justify-center rounded-xl bg-surface-2 text-xs text-muted sm:w-48 sm:self-start"/);
+  // ASSERÇÃO ALTERADA (ORDEM-2038 §2, t622): antes exigia a superfície neutra 4:3 sem foto; agora exige que ela NÃO exista
+  // (área de foto vazia é defeito) — a moldura só nasce com foto.
+  assert.doesNotMatch(c, /className="flex aspect-\[4\/3\][^"]*bg-surface-2/);
+  assert.match(c, /\{temFoto && \(\s*<div className="relative w-full shrink-0 sm:w-48 sm:self-start" data-testid="meu-anuncio-foto">/);
 });
 
 test("o preço ocupa o espaço que sobra e quebra a linha; os botões não descem só num cartão", () => {

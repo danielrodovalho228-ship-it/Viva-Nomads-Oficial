@@ -19,7 +19,8 @@ const REFERENCIA = {
   conta: "1 × R$ 3.960",
   limpezas: "Limpezas de entrada e saída (uma vez): R$ 700",
   taxa: "Taxa da Viva para você R$ 0",
-  caucao: "Caução: 50% do aluguel da estadia, no máximo 3 vezes o valor mensal, paga em partes, no início de cada bloco. A devolução acontece no fim, depois da conferência de saída.",
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
+  caucao: "Caução: 50% do aluguel da estadia, no máximo 3 vezes o valor mensal, paga à vista, no início de cada bloco. A devolução acontece no fim, depois da conferência de saída.",
 };
 const CASOS = [{ meses: 1 }, { meses: 6 }];
 
