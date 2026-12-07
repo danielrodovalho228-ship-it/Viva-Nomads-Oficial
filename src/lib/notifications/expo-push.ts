@@ -3,9 +3,38 @@
   100 e leitura dos tickets. A rede fica em push.ts; aqui tudo é testável sem rede.
   Roda: node --test src/lib/notifications/expo-push.test.ts
 */
+import { MATRIZ_NOTIFICACOES, type CategoriaNotificacao, type LinhaMatriz } from "../../config/matriz-notificacoes.ts";
+
 export const EXPO_PUSH_URL = "https://exp.host/--/api/v2/push/send";
 export const EXPO_LOTE = 100;
-export const EXPO_CANAL = "avisos";
+
+/**
+ * E1353 (ORDEM-DUET-2021) — os canais do Android que o app cria (Viva-Nomads-App, src/canais.ts › CANAIS), na mesma
+ * ordem. Todo push sai com um destes ids no channelId; o antigo "avisos" (que o app apaga na abertura) não existe mais.
+ */
+export const CANAIS_ANDROID = ["mensagens", "lembretes", "decisoes", "seguranca", "outros-avisos", "sugestoes"] as const;
+export type CanalAndroid = (typeof CANAIS_ANDROID)[number];
+
+/** E1353 — o mapa fixo: a categoria do evento na matriz de notificações escolhe o canal. Fonte única. */
+export const CANAL_DA_CATEGORIA: Readonly<Record<CategoriaNotificacao, CanalAndroid>> = {
+  mensagens: "mensagens",
+  lembretes: "lembretes",
+  decisao: "decisoes",
+  seguranca: "seguranca",
+  outros: "outros-avisos",
+  sugestoes: "sugestoes",
+};
+
+/** O canal só se for um dos seis; qualquer outra coisa (vazio, "avisos", erro de escrita) cai em "Outros avisos". */
+export function canalValido(canal: unknown): CanalAndroid {
+  return (CANAIS_ANDROID as readonly unknown[]).includes(canal) ? (canal as CanalAndroid) : CANAL_DA_CATEGORIA.outros;
+}
+
+/** E1353 — o canal do push pelo evento: a categoria dele na matriz. Evento fora da matriz → "Outros avisos". */
+export function canalDoEvento(evento: string | null | undefined): CanalAndroid {
+  const l = evento ? (MATRIZ_NOTIFICACOES as Record<string, LinhaMatriz | undefined>)[evento] : undefined;
+  return l ? CANAL_DA_CATEGORIA[l.categoria] : CANAL_DA_CATEGORIA.outros;
+}
 
 export function isExpoToken(token: string): boolean {
   return /^Expo(nent)?PushToken\[[^\]\s]+\]$/.test(token);
@@ -43,16 +72,16 @@ export interface MensagemExpo {
   title: string;
   body: string;
   sound: "default";
-  channelId: string;
+  channelId: CanalAndroid;
   data: { url: string };
   /** E1087: os botões da notificação (categoria registada pelo app); ausente = só o toque. */
   categoryId?: CategoriaPush;
 }
 
-export function montarMensagens(tokens: string[], p: { title: string; body: string; url?: string; categoria?: string | null }): MensagemExpo[] {
+export function montarMensagens(tokens: string[], p: { title: string; body: string; url?: string; categoria?: string | null; canal?: string | null }): MensagemExpo[] {
   const url = caminhoInterno(p.url);
   const categoria = (CATEGORIAS_DO_APP as readonly string[]).includes(p.categoria ?? "") ? (p.categoria as CategoriaPush) : null;
-  return tokens.map((to) => ({ to, title: p.title, body: p.body, sound: "default", channelId: EXPO_CANAL, data: { url }, ...(categoria ? { categoryId: categoria } : {}) }));
+  return tokens.map((to) => ({ to, title: p.title, body: p.body, sound: "default", channelId: canalValido(p.canal), data: { url }, ...(categoria ? { categoryId: categoria } : {}) }));
 }
 
 export function emLotes<T>(itens: T[], tamanho = EXPO_LOTE): T[][] {

@@ -66,9 +66,11 @@ test.describe("T34 — Jornada do dono: vários imóveis e troca de plano", () =
     await page.goto("/dashboard/imoveis", { waitUntil: "networkidle" });
     await expect(page.getByText(`Imóvel 4 da Paula T34 ${sufixo}`)).toBeVisible({ timeout: 15_000 });
     // E233-A: sem limite de anúncios, "Vaga no seu plano" não existe. Estes rascunhos não têm fotos nem documento
-    // aprovado, então a lista mostra o que falta.
+    // aprovado, então a lista mostra que falta. ASSERÇÃO ALTERADA (ORDEM-DUET-2038; E1331 no PR #4379): o cartão diz
+    // quanto falta ("Faltam N itens para publicar"), não a lista "Falta para publicar"; os 3 rascunhos, nem mais nem menos.
     const cartoes = page.getByTestId("prontidao");
-    await expect(cartoes.filter({ hasText: "Falta para publicar" })).toHaveCount(3);
+    await expect(cartoes.filter({ has: page.getByTestId("cartao-faltam").filter({ hasText: /^(Faltam [1-9]\d* itens para publicar|Falta 1 item para publicar)$/ }) })).toHaveCount(3);
+    await expect(cartoes).toHaveCount(3);
     await expect(cartoes.filter({ hasText: "Vaga no seu plano" })).toHaveCount(0);
     await page.screenshot({ path: "tests/laboratorio/saida/t34-1-quatro-imoveis.png", fullPage: true });
     await page.context().close();

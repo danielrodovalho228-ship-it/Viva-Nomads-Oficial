@@ -24,7 +24,8 @@ import { hrefContinuarRascunho, mostrarPrecoNoCartao, SEM_FOTOS_AINDA, textoFalt
 import { cn, formatBRL } from "@/lib/utils";
 import { PrecoComContexto } from "@/components/preco/preco-com-contexto";
 import { mesesDoCartao, rotuloPreco } from "@/lib/cartao-preco";
-import { estadiaDoCartaoDoDono, precoDoImovel, ROTULO_MENSAL, ROTULO_TOTAL_MES } from "@/lib/precos";
+import { precoDoImovel, ROTULO_MENSAL, ROTULO_TOTAL_MES } from "@/lib/precos";
+import { totalDoCartaoDoDono } from "@/lib/cartao-modelo";
 import { EstadoDoAnuncio } from "@/components/anuncio/estado-anuncio";
 import { destinoDoCartao } from "@/lib/anuncio/destino-cartao";
 import { ORDENS, abasVisiveis, anunciosDaLista, filtrarEOrdenar, juntarCopiasAoPai, paginarAnuncios, textoContagemLista, textoMostrarMais, type AbaEstado, type OrdemLista } from "@/lib/anuncio/lista-meus-imoveis";
@@ -390,6 +391,12 @@ export function MyPropertiesClient({
                             {ROTULO_TOTAL_MES} · {ROTULO_MENSAL} {formatBRL(precoDoImovel(p).mensal)}
                           </p>
                           <PrecoComContexto rotulo={rotuloDoCartaoDoDono(p)} destaque="lg" />
+                          {/* I3 (delta 2): as limpezas únicas numa linha à parte, fora do total (como na página). */}
+                          {totalDoCartaoDoDono(p).limpezas && (
+                            <p className="text-xs text-ink tabular-nums" data-testid="anuncio-limpezas-unicas">
+                              {totalDoCartaoDoDono(p).limpezas}
+                            </p>
+                          )}
                         </>
                       )}
                       {/* E399-C pacote 5: só o dono vê — por que o anúncio está sem o selo "Preço justo". */}
@@ -495,12 +502,12 @@ export function MyPropertiesClient({
 }
 
 /**
- * E251 (d): o anúncio ainda não tem contrato — no cartão de Meus anúncios, o total do período é a "Estadia mínima
- * (N meses): R$ X". "Total do contrato" só onde há contrato. E254-A: o total e a conta aberta vêm da mesma função da
- * prévia do Passo 10 (com a limpeza de saída discriminada); com mínimo de 1 mês, sem a linha.
+ * E251 (d): o anúncio ainda não tem contrato. I3 (delta 2, ORDEM-DUET-2006): o total do cartão de Meus anúncios é o
+ * MESMO do cartão da busca e da página ("Total por N meses (estadia mínima): R$ X", sem as limpezas únicas, que vão
+ * numa linha à parte). Sem estadia mínima gravada, sem total.
  */
 function rotuloDoCartaoDoDono(p: Property) {
   const r = rotuloPreco({ mensal: precoDoImovel(p).totalPorMes, meses: mesesDoCartao(undefined, p.minPeriodDays), disponivelEm: p.availableFrom });
-  return { ...r, estadia: estadiaDoCartaoDoDono(p, r.meses) };
+  return { ...r, estadia: totalDoCartaoDoDono(p).estadia };
 }
 
