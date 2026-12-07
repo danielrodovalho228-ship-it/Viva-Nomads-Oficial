@@ -134,10 +134,12 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
     test(`E104 a ${w} px: Passo 3 só endereço, em cartão branco sobre o fundo areia; bairro fora do zoom; complemento neutro`, async ({ browser }) => {
       const p = await abrir(w, browser);
       // Só endereço: nada de IA, quem opera, identidade, documento do imóvel nem importar.
-      for (const fora of ["cartao-ia", "atalhos-passo1", "documento-vinculo", "documento-operacao", "etapa-identidade", "antes-de-publicar"]) {
+      // E1328 (etapa D — Passo 10, decisão do coordenador de 06/12): a Revisão do desenho aprovado (etapa-revisar, com
+      // "Quem opera o imóvel?" e o documento em revisao-documento) no lugar do cartão "Antes de publicar".
+      for (const fora of ["cartao-ia", "atalhos-passo1", "documento-vinculo", "documento-operacao", "etapa-identidade", "etapa-revisar", "v2-revisao-operacao", "revisao-documento"]) {
         await expect(p.getByTestId(fora), fora).toHaveCount(0);
       }
-      for (const texto of ["Deixe a IA preencher o anúncio para você", "Quem opera este imóvel?", "Confirme sua identidade", "Já tem anúncio em outro site?"]) {
+      for (const texto of ["Deixe a IA preencher o anúncio para você", "Quem opera este imóvel?", "Quem opera o imóvel?", "Confirme sua identidade", "Já tem anúncio em outro site?"]) {
         await expect(p.getByText(texto), texto).toHaveCount(0);
       }
       // Cartão branco sobre o fundo clean (#f7f7f7, E166; antes, areia) da moldura.
@@ -173,17 +175,24 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
       await p.getByTestId("mapa-bairro").scrollIntoViewIfNeeded();
       await p.waitForTimeout(500);
       await p.getByTestId("mapa-bairro").screenshot({ path: `${SAIDA}/t435-e104-mapa-zoom-${w}.png` });
-      // O que saiu do Passo 3 continua no cadastro: "Antes de publicar" na Revisão.
+      // O que saiu do Passo 3 continua no cadastro: na Revisão.
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): sem o cartão "Antes de publicar"
+      // em acordeão — "Quem opera o imóvel?" e o documento do imóvel ficam sempre à vista na Revisão; verificar a
+      // identidade é o grupo fechado "Verificar a identidade" (opcional), que se abre no <summary>.
       const url = new URL(p.url());
       url.searchParams.set("etapa", "revisao");
       await p.goto(url.pathname + url.search, { waitUntil: "domcontentloaded" });
-      const antes = p.getByTestId("antes-de-publicar");
-      await abrirSecoesPasso10(p); // E251: as seções são um acordeão
+      const antes = p.getByTestId("etapa-revisar");
       await expect(antes).toBeVisible({ timeout: 30_000 });
-      await expect(antes).toContainText("Quem opera este imóvel?");
-      await expect(antes.getByTestId("etapa-identidade")).toBeVisible();
-      await expect(antes.getByTestId("documento-vinculo")).toBeVisible();
-      await antes.scrollIntoViewIfNeeded();
+      await abrirSecoesPasso10(p);
+      await expect(antes.getByTestId("v2-revisao-operacao")).toContainText("Quem opera o imóvel?");
+      await expect(antes.getByTestId("revisao-documento").getByTestId("documento-vinculo")).toBeVisible();
+      const grupoIdentidade = antes.getByTestId("v2-grupo-identidade");
+      await expect(grupoIdentidade).toContainText("Verificar a identidade");
+      await grupoIdentidade.locator(":scope > summary").click();
+      await expect(grupoIdentidade).toHaveAttribute("open", "");
+      await expect(grupoIdentidade.getByTestId("etapa-identidade")).toBeVisible();
+      await antes.getByTestId("v2-revisao-antes").scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t435-e104-antes-de-publicar-${w}.png`, fullPage: false });
       await p.context().close();
     });

@@ -94,7 +94,8 @@ test("rodapé: Voltar e 'Guardado' à esquerda, um só primário à direita, a b
 test("assistente real: a barra do topo na largura da tela, as colunas na régua das capturas, a prévia fixa e o 'Ver prévia'", () => {
   const s = ler(NOVO);
   assert.match(s, /data-testid="v2-topo-faixa" className="-mx-4 -mt-6 sm:-mx-8"/, "a faixa da barra encosta nas bordas da moldura");
-  assert.match(s, /className=\{cn\("mx-auto max-w-\[68rem\] py-8", step !== ETAPA\.revisao && "lg:grid lg:grid-cols-\[minmax\(0,1fr\)_22rem\] lg:gap-12"\)\}/, "a régua do protótipo (max-w-6xl menos as margens)");
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a grade com a prévia fixa vale também na revisão (captura a 1440).
+  assert.match(s, /className="mx-auto max-w-\[68rem\] py-8 lg:grid lg:grid-cols-\[minmax\(0,1fr\)_22rem\] lg:gap-12"/, "a régua do protótipo (max-w-6xl menos as margens)");
   assert.match(s, /<aside className="hidden lg:block"[^>]*data-testid="novo-resumo"/);
   assert.match(s, /<div className="sticky top-24">/, "a prévia fica presa abaixo do topo fixo (64 px) e da folga");
   assert.match(s, /<div className="mt-6 lg:hidden" data-testid="previa-ver-passo">\s*<VerPrevia>/);

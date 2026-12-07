@@ -37,7 +37,10 @@ test.describe("T817 — cadastro: alvos de toque de 44 px", () => {
         ["regras", '[data-testid$="-toggle"][role="switch"]'],
         ["fotos", '[data-testid="porta-fotografo-link"]'],
         ["preco", '[data-testid="adicionar-faixa"]'],
-        ["revisao", '[data-testid="publicar-motivo"]'],
+        // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o motivo que se toca é o
+        // v2-publicar-motivo, só no telemóvel (<640 px, logo acima do rodapé); a partir de 640 px o motivo é texto no
+        // rodapé, ao lado do "Publicar anúncio" (v2-publicar-motivo-rodape, não é controle) — a 768 não há alvo a medir.
+        ["revisao", '[data-testid="v2-publicar-motivo"]:visible'],
       ];
       for (const [etapa, sel] of passos) {
         await p.goto(`/dashboard/imoveis/novo?etapa=${etapa}`, { waitUntil: "domcontentloaded" });

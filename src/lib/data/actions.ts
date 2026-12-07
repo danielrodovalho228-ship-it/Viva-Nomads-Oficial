@@ -78,7 +78,7 @@ import { colunaAirbnb } from "@/lib/preco-justo";
 import { colunasPrivacidade, type TipoAcesso } from "@/lib/anuncio/privacidade";
 import { prontidaoDoImovel, fatosDosImoveis } from "@/lib/anuncio/prontidao-servidor";
 import { elegibilidadeDoRascunho } from "@/lib/anuncio/requisitos-passo10";
-import { prontidaoAnuncio } from "@/lib/anuncio/prontidao";
+import { fraseDaPendencia, prontidaoAnuncio } from "@/lib/anuncio/prontidao";
 import { chegadaDoRascunho, colunasChegadaEPedido, type EntradaChegadaEPedido } from "@/lib/anuncio/chegada-e-pedido";
 import { atribuirLead, garantirCartao } from "@/lib/data/cartoes-servidor";
 import { REF_COOKIE } from "@/lib/cartoes/compartilhar";
@@ -2511,7 +2511,7 @@ export async function reativarAnuncio(id: string): Promise<ResultadoPausa> {
   const cidade = p.city ? await cidadeFechada(supabase, userId, p.city) : null;
   if (cidade) faltas.push({ rotulo: cidade, href: editar });
   const pr = await prontidaoDoImovel(supabase, userId, id);
-  for (const i of pr?.obrigatorios ?? []) if (!i.ok) faltas.push({ rotulo: i.detalhe ? `${i.label}: ${i.detalhe}` : i.label, href: destinoPendencia({ id, status: p.status }, i.etapa) });
+  for (const i of pr?.obrigatorios ?? []) if (!i.ok) faltas.push({ rotulo: fraseDaPendencia(i), href: destinoPendencia({ id, status: p.status }, i.etapa) });
   if (p.descricao_gerada_por_ia) {
     const { count } = await supabase.from("anuncio_aceites_ia").select("id", { count: "exact", head: true }).eq("property_id", id).eq("versao_termo", TERMO_IA_VERSAO);
     if (!count) faltas.push({ rotulo: "Aceite do termo da IA (confira o texto e aceite na etapa Revisar)", href: editar });

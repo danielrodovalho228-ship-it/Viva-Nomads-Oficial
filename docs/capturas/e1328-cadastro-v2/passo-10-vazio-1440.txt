@@ -4,7 +4,7 @@ Sair
 10 de 10 · Revisão
 
 1
-. Tipo — falta algo para publicar
+. Tipo
 2
 . Fotos — falta algo para publicar
 3
@@ -26,11 +26,6 @@ Sair
 Revise e publique
 Faltam 16 itens para publicar
 
-1. Tipo
-
-Tipo do imóvel
-Resolver
-
 2. Fotos
 
 Mais 8 fotos (mínimo 8)
@@ -38,60 +33,103 @@ Resolver
 
 3. Endereço
 
-Endereço do imóvel
+Endereço preenchido
 Resolver
 
 4. Detalhes
 
-Banheiros
-Área em m²
+Detalhes: faltam os banheiros e a área em m²
 Resolver
 
 5. Comodidades
 
-Confirmar 12 itens do padrão mínimo
-Velocidade da internet
+Velocidade da internet (em Mbps, ao lado do padrão mínimo)
+O que tem dentro (falta 1 item)
 Declaração de privacidade (sem câmeras dentro do imóvel)
-O que tem dentro
+Padrão mínimo da Viva confirmado (faltam 12 itens)
 Resolver
 
 6. Regras
 
-Como se entra no imóvel
+Tipo de entrada (porteiro, chave, cofre ou fechadura com código)
 Resolver
 
 7. Título e descrição
 
-Título
-Descrição (mínimo 60 caracteres)
+Título do anúncio
+Mais 60 caracteres na descrição (mínimo de 60)
 Resolver
 
 8. Preço
 
-Valor mensal
+Preço mensal
 Resolver
 
 9. Disponibilidade
 
-A partir de quando o imóvel está livre
+Quando o imóvel fica livre (Escolha uma data ou “Já está livre”.)
 Resolver
 
-10. Revisão
+10. Revise e publique
 
+Documento do imóvel aprovado (ainda não enviado)
+Declarações do imóvel (IPTU, água, luz e gás) (um toque cada, no “Antes de publicar”)
+Aceite do termo da IA
 Quem opera o imóvel
-3 declarações
 Identidade não enviada
 
 Verificar a sua identidade é opcional e não impede a publicação.
 
 Quem opera o imóvel?
-É meu
-Sublocação autorizada
-Administro para o dono
+É meu (próprio)
+Opero por sublocação
+Administro para o proprietário
 Declarações
-O IPTU do imóvel está em dia.
-Água, luz e gás estão ligados e em meu nome ou do condomínio.
-A convenção do condomínio permite locação de 30 a 180 dias.
+IPTU em dia
+Água, luz e gás funcionando
+A convenção do condomínio permite moradia mobiliada de 30 a 180 dias?
+Como descobrir?
+Sim
+Não sei
+Não
+Antes de publicar
+
+Documento do imóvel
+
+Conferimos o documento na hora (o documento, não a propriedade). Ele fica em armazenamento privado e nunca aparece no anúncio.
+
+Conta de luz, água, gás ou internet fixa (até 90 dias)
+Carnê ou certidão de IPTU (ano atual ou anterior)
+Matrícula ou escritura
+Contrato de administração (gestor ou imobiliária)
+
+No nome do proprietário e com o endereço do imóvel.
+
+Matrícula atualizada (opcional)
+
+Prova de que o imóvel é seu. A certidão atualizada custa cerca de R$ 35 no cartório de registro de imóveis.
+
+A matrícula atualizada é opcional por enquanto: você publica sem ela. Se o imóvel não está só no seu nome (inventário, herdeiros, contrato de gaveta), escolha o seu caso ao enviar: a equipe confere em até 48 horas.
+
+Antes de enviar
+
+Um arquivo por imóvel: arquivo já usado em outro cadastro é recusado.
+Tamanho mínimo de 10 KB.
+Foto (JPG ou PNG) ou PDF, inclusive com várias páginas, até 10 MB.
+O documento pode passar por conferência manual em até 48 horas.
+
+A matrícula é usada só para confirmar que o imóvel é seu e preencher o anúncio. Fica guardada com segurança e não aparece no site.
+
+Enviar documento
+
+Para enviar, o endereço precisa ter CEP, rua e número.
+
+Seu CPF aparece sempre mascarado. Só a equipe de verificação vê o arquivo, e só quando precisa conferir.
+
+Revisei as informações. Sei que a inteligência artificial pode errar e que sou responsável pelo que está no anúncio.
+Verificar a identidade
+Para melhorar
+Foto de perfil
 A foto principal aparece aqui
 
 Título ainda não definido

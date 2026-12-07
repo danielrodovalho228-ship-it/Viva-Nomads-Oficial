@@ -2,10 +2,10 @@
 
 import type { NovoEnvio } from "@/lib/documento/vigente";
 import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { pediuAjudaNaUrl } from "@/lib/anuncio/pedir-ajuda";
-import { MapPin, AlertTriangle, CheckCircle2, ChevronDown } from "lucide-react";
+import { MapPin, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { ImportarAnuncio } from "@/components/property/importar-anuncio";
 import { AjudaPublicar } from "@/components/property/ajuda-publicar";
 import type { AnuncioOrganizado } from "@/lib/anuncio/importar-anuncio";
@@ -15,7 +15,7 @@ import type { CampoEnderecoDoc, EnderecoDoc } from "@/lib/documento/endereco-doc
 import { EtapaIdentidade } from "@/components/anuncio/etapa-identidade";
 import { IdentidadeOpcional } from "@/components/anuncio/identidade-opcional";
 import type { PhotoItem } from "@/components/photo-uploader";
-import { DOC_AUTORIZACAO, exigeAutorizacao, OPERACOES, TIPOS_DOC_GESTAO, type Operacao } from "@/lib/anuncio/operacao";
+import { DOC_AUTORIZACAO, exigeAutorizacao, TIPOS_DOC_GESTAO, type Operacao } from "@/lib/anuncio/operacao";
 import { LocationDatalist } from "@/lib/locations";
 import { CITIES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
@@ -23,11 +23,7 @@ import { mensagemCep, type OpcaoEndereco, type ResultadoCep } from "@/lib/cep/bu
 import { digitadoPelaPessoa, type CampoEndereco } from "@/lib/cep/aplicar";
 import { Erro, Labeled, Toggle } from "./campos";
 import { BuscaEndereco } from "./busca-endereco";
-import { DeclaracoesDoImovel } from "./declaracoes-passo10";
 import type { DeclaracoesPasso10 } from "@/lib/anuncio/requisitos-passo10";
-import { EVENTO_ABRIR_SECAO, secoesAntesDePublicar, type EstadoSecao, type SecaoAntesDePublicar } from "@/lib/anuncio/passo10-colunas";
-import { useEstadoIdentidade } from "@/lib/identidade/use-estado-identidade";
-import { comoEmBreve } from "@/lib/identidade/estado";
 import { ResumoEndereco, enderecoCompletoParaResumo } from "./resumo-endereco";
 import type { InfoMatricula } from "@/components/anuncio/matricula-resultado";
 import type { PreenchimentoMatricula } from "@/lib/documento/conferencia-matricula";
@@ -45,7 +41,7 @@ export const PLACEHOLDER_COMPLEMENTO = "Bloco, apartamento, casa ou referência"
  * Passo 3 — Endereço (mockup cadastro-imovel-03; E104): SÓ o endereço. CEP primeiro (com foco; ViaCEP e, se não achar,
  * BrasilAPI; sempre responde com uma mensagem e, se não existir, "buscar pelo endereço"), rua e número, complemento,
  * bairro e cidade, aviso de cidade fora da lista; com o endereço completo, a linha do endereço e o mapa do bairro.
- * Quem opera, identidade, documento do imóvel e importar/ajuda NÃO moram aqui (ver AntesDePublicar e AtalhosCadastro).
+ * Quem opera, identidade, documento do imóvel e importar/ajuda NÃO moram aqui (ver DocumentoDaOperacao e AtalhosCadastro).
  */
 export function EtapaOndeFica(p: {
   cep: string;
@@ -317,228 +313,6 @@ export function EtapaOndeFica(p: {
 }
 
 /**
- * E104: o que o Passo 3 carregava e não é endereço — quem opera (e o documento da sublocação/gestão), a identidade
- * (CAF) e o documento do imóvel (matrícula) — mora na Revisão (Passo 10), num cartão "Antes de publicar". As regras
- * não mudam: a prontidão continua barrando a publicação sem eles (itens "sublocacao" e "documento", agora resolvidos na
- * Revisão). A ordem da decisão do Daniel (18/10) segue: endereço (Passo 3) → identidade → matrícula.
- */
-export function AntesDePublicar(p: {
-  /** E1322: null = quem opera ainda não foi respondido (nada marcado; publicar exige a resposta). */
-  ownershipType: Operacao | null;
-  setOwnershipType: (v: Operacao) => void;
-  subleaseAuthorized: boolean;
-  setSubleaseAuthorized: (fn: (v: boolean) => boolean) => void;
-  subleaseDoc: PhotoItem[];
-  setSubleaseDoc: (d: PhotoItem[]) => void;
-  docOperacaoAnexado: boolean;
-  subleaseDocTipo: string;
-  setSubleaseDocTipo: (t: string) => void;
-  cep: string;
-  street: string;
-  numero: string;
-  neighborhood: string;
-  city: string;
-  imovelId: string | null;
-  docEstado: EstadoDocumentoTela;
-  docMotivos: string[];
-  /** E587: envio novo à parte do aprovado vigente. */
-  docNovo?: NovoEnvio | null;
-  onDocumento: (estado: EstadoDocumentoTela, motivos: string[], novo?: NovoEnvio | null) => void;
-  /** Prompt 19: a matrícula conferida preenche o anúncio. */
-  onMatricula?: (m: InfoMatricula) => void;
-  /** O que ainda falta na operação (declaração, tipo do documento ou o anexo); "" = nada. */
-  faltaOperacao: string;
-  /** L1-1: endereço já gravado do imóvel (rascunho retomado) — o "Enviar documento" não trava se ele estiver completo. */
-  enderecoSalvo?: EnderecoDoc | null;
-  /** L1-1: o toque em "Enviar documento" sem CEP/rua/número marca os campos que faltam. */
-  onFaltaDocumento?: (campos: CampoEnderecoDoc[]) => void;
-  /** E149-A: o documento já foi enviado no começo do cadastro ("Documento enviado no início · em análise"). */
-  linhaDocumentoInicio?: string | null;
-  /** E132-A: as declarações de um toque (IPTU, água/luz/gás e, em condomínio, a convenção). */
-  declaracoes: DeclaracoesPasso10;
-  setDeclaracoes: (d: DeclaracoesPasso10) => void;
-  emCondominio: boolean;
-}) {
-  const doc = exigeAutorizacao(p.ownershipType) ? DOC_AUTORIZACAO[p.ownershipType as "subleased" | "managed"] : null;
-  // E251: cada seção legal é um item com estado (✓ ou "falta") que abre no lugar. O conteúdo fica montado (só escondido)
-  // para não perder um envio de documento ou de autorização no meio.
-  const { situacao: identidade, recarregar: recarregarIdentidade } = useEstadoIdentidade();
-  const estadoIdentidade = !identidade
-    ? "carregando"
-    : identidade.identidade.estado === "confirmada"
-      ? "ok"
-      : comoEmBreve(identidade.identidade.estado)
-        ? "em_breve"
-        : identidade.temCpf
-          ? "pendente"
-          : "sem_cpf";
-  const secoes = secoesAntesDePublicar({
-    faltaOperacao: p.faltaOperacao,
-    rotuloOperacao: OPERACOES.find((o) => o.valor === p.ownershipType)?.rotulo ?? "",
-    identidade: estadoIdentidade,
-    identidadeTexto: identidade?.identidade.texto ?? null,
-    documento: p.docEstado,
-    linhaDocumentoInicio: p.linhaDocumentoInicio,
-    declaracoes: p.declaracoes,
-    emCondominio: p.emCondominio,
-  });
-  const [abertas, setAbertas] = useState<Set<SecaoAntesDePublicar>>(() => new Set());
-  const alternar = (id: SecaoAntesDePublicar) => setAbertas((a) => (a.has(id) ? new Set([...a].filter((x) => x !== id)) : new Set([...a, id])));
-  // "Resolver" (lista de conferência) e o motivo do botão travado abrem a seção certa.
-  useEffect(() => {
-    const abrir = (e: Event) => {
-      const id = (e as CustomEvent<SecaoAntesDePublicar>).detail;
-      setAbertas((a) => new Set([...a, id]));
-    };
-    window.addEventListener(EVENTO_ABRIR_SECAO, abrir);
-    return () => window.removeEventListener(EVENTO_ABRIR_SECAO, abrir);
-  }, []);
-
-  const conteudo: Record<SecaoAntesDePublicar, ReactNode> = {
-    operacao: (
-      <div className="space-y-4">
-        <div className="min-w-0">
-          <span className="mb-2 block text-sm font-medium text-ink">Quem opera este imóvel?</span>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-3" role="radiogroup" aria-label="Quem opera este imóvel?">
-            {OPERACOES.map(({ valor, rotulo }) => (
-              <button
-                key={valor}
-                type="button"
-                role="radio"
-                aria-checked={p.ownershipType === valor}
-                onClick={() => p.setOwnershipType(valor)}
-                className={cn(
-                  "rounded-lg border px-3 py-2 text-left text-sm font-medium transition-colors",
-                  p.ownershipType === valor ? "border-forest bg-forest text-white" : "border-sage-200 text-ink hover:border-sage"
-                )}
-              >
-                {rotulo}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {doc && (
-          <div className="space-y-3 rounded-xl border border-sage-200 p-4" data-testid="documento-operacao">
-            <div className="rounded-lg bg-champagne/10 px-3 py-2 text-xs text-ink">{doc.aviso}</div>
-            <Toggle
-              checked={p.subleaseAuthorized}
-              onChange={() => p.setSubleaseAuthorized((v) => !v)}
-              label={doc.declaracao}
-              hint="Declaração obrigatória. A equipe confere o documento antes de publicar."
-            />
-            {p.ownershipType === "managed" && (
-              <fieldset className="space-y-2" data-testid="documento-operacao-tipo">
-                <legend className="mb-1 text-sm font-medium text-ink">O que você vai anexar?</legend>
-                {/* E193: escolha única no cartão da Qualificação (antes, botões redondos de rádio). */}
-                <div className="grid grid-cols-1 gap-2" role="radiogroup" aria-label="O que você vai anexar?">
-                  {TIPOS_DOC_GESTAO.map((t) => (
-                    <CartaoEscolha key={t.valor} on={p.subleaseDocTipo === t.valor} onClick={() => p.setSubleaseDocTipo(t.valor)} rotulo={t.rotulo} testid={`tipo-doc-operacao-${t.valor}`} />
-                  ))}
-                </div>
-              </fieldset>
-            )}
-            <div>
-              <span className="mb-2 block text-sm font-medium text-ink">
-                {doc.titulo} <span className="font-normal text-muted">(obrigatório para publicar)</span>
-              </span>
-              {p.docOperacaoAnexado && p.subleaseDoc.length === 0 && (
-                <p className="mb-2 text-xs text-forest" data-testid="documento-operacao-anexado">
-                  Documento já anexado. Envie outro só se quiser substituir.
-                </p>
-              )}
-              <DocumentoUploader docs={p.subleaseDoc} onChange={p.setSubleaseDoc} rotulo="Anexar documento" />
-            </div>
-            <Erro msg={p.faltaOperacao || undefined} />
-          </div>
-        )}
-      </div>
-    ),
-    // Ordem (decisão do Daniel, 18/10): endereço → identidade (CAF) → matrícula. Com laudo válido a etapa já vem feita.
-    // E1324 (PR 2): a mesma frase e a mesma situação do Passo 1 (IdentidadeOpcional), antes do caminho de verificar.
-    identidade: (
-      <div className="space-y-3">
-        <IdentidadeOpcional />
-        <EtapaIdentidade onConfirmada={() => void recarregarIdentidade()} />
-      </div>
-    ),
-    documento: (
-      <div className="space-y-3">
-        {p.linhaDocumentoInicio && (
-          <p className="text-sm font-medium text-ink" data-testid="documento-do-inicio">
-            {p.linhaDocumentoInicio}
-          </p>
-        )}
-        <DocumentoVinculo
-          imovelId={p.imovelId}
-          endereco={{ cep: p.cep, rua: p.street, numero: p.numero, bairro: p.neighborhood, cidade: p.city }}
-          operacao={p.ownershipType ?? "own"}
-          estado={p.docEstado}
-          motivos={p.docMotivos}
-          novo={p.docNovo}
-          onResultado={p.onDocumento}
-          onMatricula={p.onMatricula}
-          enderecoSalvo={p.enderecoSalvo}
-          onFalta={p.onFaltaDocumento}
-        />
-      </div>
-    ),
-    declaracoes: <DeclaracoesDoImovel valor={p.declaracoes} onChange={p.setDeclaracoes} emCondominio={p.emCondominio} />,
-  };
-
-  return (
-    <section className="space-y-2" data-testid="antes-de-publicar" aria-label="Seções antes de publicar">
-      <ul className="divide-y divide-line rounded-xl border border-line">
-        {secoes.map((s) => {
-          const aberta = abertas.has(s.id);
-          return (
-            <li key={s.id} data-testid={`antes-secao-${s.id}`} data-estado={s.estado} data-aberta={aberta ? "1" : "0"}>
-              <button
-                type="button"
-                aria-expanded={aberta}
-                aria-controls={`antes-conteudo-${s.id}`}
-                onClick={() => alternar(s.id)}
-                className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left hover:bg-surface-2"
-                data-testid={`antes-secao-${s.id}-abrir`}
-              >
-                <SinalSecao estado={s.estado} />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-medium text-ink">{s.titulo}</span>
-                  <span className={cn("block truncate text-sm", s.estado === "falta" ? "text-red-700" : "text-muted")}>{s.resumo}</span>
-                </span>
-                <ChevronDown className={cn("h-5 w-5 shrink-0 text-muted motion-safe:transition-transform", aberta && "rotate-180")} aria-hidden />
-              </button>
-              <div id={`antes-conteudo-${s.id}`} hidden={!aberta} className="px-4 pb-4" data-testid={`antes-conteudo-${s.id}`}>
-                {conteudo[s.id]}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
-/**
- * ✓ (feito), "falta" (segura a publicação) ou "a confirmar" em tom NEUTRO (em andamento ou opcional, como a identidade):
- * nada de vermelho nem âmbar, para não parecer erro (parecer do coordenador ao E251, item b).
- */
-function SinalSecao({ estado }: { estado: EstadoSecao }) {
-  if (estado === "ok") return <CheckCircle2 className="h-6 w-6 shrink-0 fill-forest text-white" aria-label="feito" />;
-  if (estado === "falta")
-    return (
-      <span className="shrink-0 rounded-full bg-red-50 px-2 py-1 text-xs font-semibold text-red-700" data-testid="sinal-falta">
-        falta
-      </span>
-    );
-  return (
-    <span className="shrink-0 rounded-full bg-surface-2 px-2 py-1 text-xs font-medium text-muted" data-testid="sinal-a-confirmar">
-      a confirmar
-    </span>
-  );
-}
-
-/**
  * E104: os atalhos de exceção (prompt 20) — importar o texto de um anúncio de outro site ou pedir ajuda à equipe —
  * numa linha discreta no fim do Passo 1, o começo do cadastro (no Passo 3 só fica o endereço).
  */
@@ -582,6 +356,128 @@ export function AtalhosCadastro(p: { aplicarImportado: (a: AnuncioOrganizado) =>
           <AjudaPublicar abertoInicial />
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * E104 → E1328: o que o Passo 3 carregava e não é endereço — quem opera (e o documento da sublocação/gestão), a
+ * identidade (CAF) e o documento do imóvel (matrícula) — mora na Revisão (Passo 10), em peças que o EtapaRevisar põe no
+ * desenho aprovado (antes, as seções do cartão "Antes de publicar"). As regras não mudam: a prontidão continua barrando a
+ * publicação sem eles (itens "sublocacao" e "documento").
+ */
+type PropsAntes = {
+  /** E1322: null = quem opera ainda não foi respondido (nada marcado; publicar exige a resposta). */
+  ownershipType: Operacao | null;
+  setOwnershipType: (v: Operacao) => void;
+  subleaseAuthorized: boolean;
+  setSubleaseAuthorized: (fn: (v: boolean) => boolean) => void;
+  subleaseDoc: PhotoItem[];
+  setSubleaseDoc: (d: PhotoItem[]) => void;
+  docOperacaoAnexado: boolean;
+  subleaseDocTipo: string;
+  setSubleaseDocTipo: (t: string) => void;
+  cep: string;
+  street: string;
+  numero: string;
+  neighborhood: string;
+  city: string;
+  imovelId: string | null;
+  docEstado: EstadoDocumentoTela;
+  docMotivos: string[];
+  /** E587: envio novo à parte do aprovado vigente. */
+  docNovo?: NovoEnvio | null;
+  onDocumento: (estado: EstadoDocumentoTela, motivos: string[], novo?: NovoEnvio | null) => void;
+  /** Prompt 19: a matrícula conferida preenche o anúncio. */
+  onMatricula?: (m: InfoMatricula) => void;
+  /** O que ainda falta na operação (declaração, tipo do documento ou o anexo); "" = nada. */
+  faltaOperacao: string;
+  /** L1-1: endereço já gravado do imóvel (rascunho retomado) — o "Enviar documento" não trava se ele estiver completo. */
+  enderecoSalvo?: EnderecoDoc | null;
+  /** L1-1: o toque em "Enviar documento" sem CEP/rua/número marca os campos que faltam. */
+  onFaltaDocumento?: (campos: CampoEnderecoDoc[]) => void;
+  /** E149-A: o documento já foi enviado no começo do cadastro ("Documento enviado no início · em análise"). */
+  linhaDocumentoInicio?: string | null;
+  /** E132-A: as declarações de um toque (IPTU, água/luz/gás e, em condomínio, a convenção). */
+  declaracoes: DeclaracoesPasso10;
+  setDeclaracoes: (d: DeclaracoesPasso10) => void;
+  emCondominio: boolean;
+};
+
+/**
+ * E1328 (etapa D, Passo 10): o que a operação escolhida pede para publicar — a declaração e o documento da sublocação
+ * ou da gestão. No assistente, fica junto de "Quem opera o imóvel?" (W-1: trava a publicação); nada quando é "É meu".
+ */
+export function DocumentoDaOperacao(p: Pick<PropsAntes, "ownershipType" | "subleaseAuthorized" | "setSubleaseAuthorized" | "subleaseDoc" | "setSubleaseDoc" | "docOperacaoAnexado" | "subleaseDocTipo" | "setSubleaseDocTipo" | "faltaOperacao">) {
+  const doc = exigeAutorizacao(p.ownershipType) ? DOC_AUTORIZACAO[p.ownershipType as "subleased" | "managed"] : null;
+  if (!doc) return null;
+  return (
+    <div className="space-y-3 rounded-xl border border-sage-200 p-4" data-testid="documento-operacao">
+      <div className="rounded-lg bg-champagne/10 px-3 py-2 text-xs text-ink">{doc.aviso}</div>
+      <Toggle
+        checked={p.subleaseAuthorized}
+        onChange={() => p.setSubleaseAuthorized((v) => !v)}
+        label={doc.declaracao}
+        hint="Declaração obrigatória. A equipe confere o documento antes de publicar."
+      />
+      {p.ownershipType === "managed" && (
+        <fieldset className="space-y-2" data-testid="documento-operacao-tipo">
+          <legend className="mb-1 text-sm font-medium text-ink">O que você vai anexar?</legend>
+          {/* E193: escolha única no cartão da Qualificação (antes, botões redondos de rádio). */}
+          <div className="grid grid-cols-1 gap-2" role="radiogroup" aria-label="O que você vai anexar?">
+            {TIPOS_DOC_GESTAO.map((t) => (
+              <CartaoEscolha key={t.valor} on={p.subleaseDocTipo === t.valor} onClick={() => p.setSubleaseDocTipo(t.valor)} rotulo={t.rotulo} testid={`tipo-doc-operacao-${t.valor}`} />
+            ))}
+          </div>
+        </fieldset>
+      )}
+      <div>
+        <span className="mb-2 block text-sm font-medium text-ink">
+          {doc.titulo} <span className="font-normal text-muted">(obrigatório para publicar)</span>
+        </span>
+        {p.docOperacaoAnexado && p.subleaseDoc.length === 0 && (
+          <p className="mb-2 text-xs text-forest" data-testid="documento-operacao-anexado">
+            Documento já anexado. Envie outro só se quiser substituir.
+          </p>
+        )}
+        <DocumentoUploader docs={p.subleaseDoc} onChange={p.setSubleaseDoc} rotulo="Anexar documento" />
+      </div>
+      <Erro msg={p.faltaOperacao || undefined} />
+    </div>
+  );
+}
+
+/** E1328 (etapa D, Passo 10): o documento do imóvel (matrícula), obrigatório para publicar — junto do bloco (W-1). */
+export function DocumentoDoImovel(p: Pick<PropsAntes, "linhaDocumentoInicio" | "imovelId" | "cep" | "street" | "numero" | "neighborhood" | "city" | "ownershipType" | "docEstado" | "docMotivos" | "docNovo" | "onDocumento" | "onMatricula" | "enderecoSalvo" | "onFaltaDocumento">) {
+  return (
+    <div className="space-y-3" data-testid="revisao-documento">
+      {p.linhaDocumentoInicio && (
+        <p className="text-sm font-medium text-ink" data-testid="documento-do-inicio">
+          {p.linhaDocumentoInicio}
+        </p>
+      )}
+      <DocumentoVinculo
+        imovelId={p.imovelId}
+        endereco={{ cep: p.cep, rua: p.street, numero: p.numero, bairro: p.neighborhood, cidade: p.city }}
+        operacao={p.ownershipType ?? "own"}
+        estado={p.docEstado}
+        motivos={p.docMotivos}
+        novo={p.docNovo}
+        onResultado={p.onDocumento}
+        onMatricula={p.onMatricula}
+        enderecoSalvo={p.enderecoSalvo}
+        onFalta={p.onFaltaDocumento}
+      />
+    </div>
+  );
+}
+
+/** E1328 (etapa D, Passo 10): verificar a identidade — opcional, num grupo fechado (a situação fica no bloco). */
+export function VerificarIdentidade({ onConfirmada }: { onConfirmada: () => void }) {
+  return (
+    <div className="space-y-3">
+      <IdentidadeOpcional />
+      <EtapaIdentidade onConfirmada={onConfirmada} />
     </div>
   );
 }

@@ -36,7 +36,7 @@ const BASE = { street: "Rua Santos Dumont", numero: "100", neighborhood: "Centro
 const TELAS: Tela[] = [
   ...["morador", "proprietarios", "contratos", "seguranca"].map((tema) => ({ conta: "VISITANTE" as const, papel: "visitante", nome: `Ajuda, o tema ${tema} (#1573)`, rota: () => `/ajuda/${tema}` })),
   { conta: "DONO", papel: "proprietário", nome: "Passo 5, como cada bloco grava (#1574)", rota: () => `/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=comodidades`, marca: "passo-titulo" },
-  { conta: "DONO", papel: "proprietário", nome: "Passo 10, a conferência do opcional vazio (#1574)", rota: () => `/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=revisao`, marca: "lista-conferencia" },
+  { conta: "DONO", papel: "proprietário", nome: "Passo 10, a conferência do opcional vazio (#1574)", rota: () => `/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=revisao`, marca: "v2-revisao-falta" }, // E1328 etapa D (Passo 10, decisão de 06/12): a lista do que falta é a seção v2-revisao-falta
   { conta: "DONO", papel: "proprietário", nome: "Minha conta (#1575)", rota: () => "/dashboard/conta", marca: (l) => (l < 1024 ? "conta-menu" : "conta-menu-lateral") },
   { conta: "MORADOR", papel: "morador", nome: "Minha conta (#1575)", rota: () => "/dashboard/conta", marca: (l) => (l < 1024 ? "conta-menu" : "conta-menu-lateral") },
 ];

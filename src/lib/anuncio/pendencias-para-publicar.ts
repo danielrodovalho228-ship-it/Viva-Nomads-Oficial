@@ -8,7 +8,7 @@
   fatos na prontidão e devolve o que falta. A barreira do servidor, que não tem os outros fatos do anúncio, julga pelo
   mesmo passo (recusaDasRespostas → julgarRespostas). PURO.
 */
-import { MIN_FOTOS, prontidaoAnuncio, type FatosAnuncio, type Prontidao } from "./prontidao.ts";
+import { fraseDaPendencia, prontidaoAnuncio, type FatosAnuncio, type Prontidao } from "./prontidao.ts";
 import { ETAPAS_ASSISTENTE, etapaDoItemProntidao, type IdEtapaAssistente } from "./assistente-dez-etapas.ts";
 import { julgarRespostas, type EntradaDasRespostas, type RespostaJulgada } from "./nada-nasce-decidido.ts";
 
@@ -55,7 +55,7 @@ export function pendenciasParaPublicar(entrada: EntradaDasPendencias): Pendencia
   const etapas: EtapaComPendencias[] = ETAPAS_ASSISTENTE.map((e) => ({ n: e.n, id: e.id, titulo: e.titulo, faltam: [] }));
   for (const item of p.obrigatorios) {
     if (item.ok) continue;
-    etapas[etapaDoItemProntidao(item.key).n - 1].faltam.push(item.detalhe ? `${item.label} (${item.detalhe})` : item.label);
+    etapas[etapaDoItemProntidao(item.key).n - 1].faltam.push(fraseDaPendencia(item));
   }
   const total = etapas.reduce((n, e) => n + e.faltam.length, 0);
   const porDar = new Set(p.obrigatorios.filter((o) => !o.ok).map((o) => o.key));
@@ -68,27 +68,4 @@ export function pendenciasParaPublicar(entrada: EntradaDasPendencias): Pendencia
     respostas: ORDEM_DAS_RESPOSTAS.filter((r) => porDar.has(r)),
     prontidao: p,
   };
-}
-
-/**
- * E1328 (Cadastro v2, Passo 2): as fotos que faltam como "Mais N fotos (mínimo 8)", a frase exata das capturas
- * aprovadas do protótipo (sem o "de"; decisão do Gerente: mandam as capturas). null = já tem as fotos mínimas.
- */
-export function textoFotosQueFaltam(tem: number): string | null {
-  const n = MIN_FOTOS - Math.max(0, tem);
-  if (n <= 0) return null;
-  return `Mais ${n} ${n === 1 ? "foto" : "fotos"} (mínimo ${MIN_FOTOS})`;
-}
-
-/**
- * O "Para publicar, falta:" de uma etapa (1..10) do assistente do Cadastro v2: os itens de pendenciasParaPublicar, com
- * as fotos no formato decidido no Passo 2. O editor, a FAQ e os cartões seguem com o rótulo da prontidão.
- */
-export function faltamNoPassoDoCadastro(p: PendenciasParaPublicar, n: number): string[] {
-  const faltam = p.etapas[n - 1]?.faltam ?? [];
-  const fotos = p.prontidao.obrigatorios.find((i) => i.key === "fotos" && !i.ok);
-  if (!fotos) return faltam;
-  const antigo = fotos.detalhe ? `${fotos.label} (${fotos.detalhe})` : fotos.label;
-  const novo = textoFotosQueFaltam(fotos.quantas ?? 0);
-  return novo ? faltam.map((t) => (t === antigo ? novo : t)) : faltam;
 }

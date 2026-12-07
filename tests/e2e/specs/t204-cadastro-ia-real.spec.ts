@@ -165,8 +165,12 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
       await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=revisao`, { waitUntil: "domcontentloaded" });
       await expect(page.getByTestId("etapa-revisar")).toBeVisible({ timeout: 30_000 });
       await expect(page.getByTestId("aviso-qualificacao")).toHaveCount(0);
-      await abrirSecoesPasso10(page, ["declaracoes"]); // E251: as seções do "Antes de publicar" são um acordeão
-      await expect(page.getByTestId("declaracoes-passo10")).toBeVisible();
+      // E1328 (etapa D — Passo 10): sem acordeão; as declarações são o bloco `v2-revisao-declaracoes`, sempre à vista.
+      await abrirSecoesPasso10(page, ["declaracoes"]);
+      const declaracoes = page.getByTestId("v2-revisao-declaracoes");
+      await expect(declaracoes).toBeVisible();
+      await expect(declaracoes.getByTestId("v2-declaracao-iptu").locator('input[type="checkbox"]')).toBeVisible();
+      await expect(declaracoes.getByTestId("v2-declaracao-habitavel").locator('input[type="checkbox"]')).toBeVisible();
       await semRolagemLateral(page);
       await d.fechar();
     });
@@ -268,7 +272,7 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
     const id = await rascunho(d.id, { title: "Rascunho do T204", street: "Avenida João Naves de Ávila", numero: "100", cep: "38408-000", neighborhood: "Santa Mônica", city: "Uberlândia" });
     // E104: a matrícula fica no "Antes de publicar" da Revisão.
     await d.page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=revisao`, { waitUntil: "domcontentloaded" });
-    // E744 (além da tabela, ver o PR): desde o E251 as seções do "Antes de publicar" chegam fechadas (acordeão).
+    // E744 → E1328 (etapa D — Passo 10): o documento fica no "Antes de publicar" da Revisão, sempre à vista (sem acordeão).
     await abrirSecoesPasso10(d.page, ["documento"]);
     await expect(d.page.getByTestId("documento-vinculo")).toBeVisible({ timeout: 30_000 });
     // PDF sem o marcador do laboratório: ninguém consegue ler (como um arquivo ilegível em produção).

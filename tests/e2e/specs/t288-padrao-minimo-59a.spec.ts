@@ -195,8 +195,10 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
       // 10 passos: das Comodidades à Revisão são 5 "Continuar" (Regras, Descrição, Preço, Disponibilidade, Revisão).
       await continuarAte(page, "comodidades", "revisao");
       // E260: o que falta mora só na lista de conferência (a linha de Comodidades), sem o "Falta confirmar" repetido.
-      const linhaConforto = page.getByTestId("etapa-revisar").locator('[data-itens~="conforto"]');
-      await expect(linhaConforto).toHaveAttribute("data-ok", "0", { timeout: 20_000 });
+      // E1328 (etapa D — Passo 10): a lista nova (`v2-revisao-falta`) tem um grupo por passo com pendência, um item por
+      // falta; o padrão mínimo é um item do grupo do Passo 5 (Comodidades), com quantos faltam.
+      const linhaConforto = page.getByTestId("v2-revisao-passo-5").locator("ul > li").filter({ hasText: "Padrão mínimo da Viva confirmado" });
+      await expect(linhaConforto).toHaveText("Padrão mínimo da Viva confirmado (faltam 2 itens)", { timeout: 20_000 });
       await expect(page.getByTestId("publicar-falta")).toHaveCount(0);
       await expect(page.getByTestId("publicar-anuncio")).toBeDisabled();
       await semRolagemLateral(page);
@@ -209,7 +211,7 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
       await confirmarPadraoMinimo(page);
       await continuarAte(page, "comodidades", "revisao");
       // Completo: a linha do padrão mínimo some; o que ainda falta no rascunho de teste continua listado ao lado.
-      await expect(page.getByTestId("lista-conferencia")).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByTestId("v2-revisao-falta")).toBeVisible({ timeout: 20_000 });
       await expect(linhaConforto).toHaveCount(0);
       await semRolagemLateral(page);
       await page.screenshot({ path: `tests/laboratorio/saida/t288-1-revisao-completa-${w}.png`, fullPage: true });

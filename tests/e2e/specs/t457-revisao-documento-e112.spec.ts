@@ -6,8 +6,9 @@ import { abrirNoEndereco, irParaAntesDePublicar } from "../fixtures/cadastro";
 /*
   T457 — E112 (reprova ao vivo do E104): na Revisão (Passo 10), o aviso "Documento do imóvel ainda não enviado" dizia
   "Enviar no passo Endereço", mas o Passo 3 não tem mais o envio. Só no laboratório (contas novas).
-   1. Com o endereço completo: a seção "Documento do imóvel" do "Antes de publicar" (E251: acordeão) diz "falta ·
-      Ainda não enviado" e o "Enviar documento" dela abre a escolha do arquivo ali mesmo. Nenhum "passo Endereço" na tela.
+   1. Com o endereço completo: a lista do que falta diz, no Passo 10, "Documento do imóvel aprovado (ainda não
+      enviado)", e o "Enviar documento" do bloco "Antes de publicar" (sempre à vista, E1328) abre a escolha do arquivo
+      ali mesmo. Nenhum "passo Endereço" na tela.
    2. Sem o número: o mesmo botão leva ao Passo 3 com o foco no número (o que falta para conferir o documento).
   A 390 e 1280 px, com prints do Passo 10.
   Reconferência pedida pelo Muse (31/10): os destinos dos botões do Passo 10, rodada no lab-crítico sobre a main atual.
@@ -47,12 +48,16 @@ test.describe("T457 — E112: o documento do imóvel se envia na própria Revis�
       await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
       await irParaAntesDePublicar(page);
 
-      // E251: o estado do documento é a linha da própria seção do acordeão (aberta pelo irParaAntesDePublicar).
-      const secao = page.getByTestId("antes-secao-documento");
-      await expect(secao).toHaveAttribute("data-estado", "falta");
-      await expect(secao.getByTestId("antes-secao-documento-abrir")).toContainText("Ainda não enviado");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): sem acordeão nem estado por
+      // seção (data-estado, a linha "Ainda não enviado" da seção) — o documento é um item da lista do que falta
+      // (pendenciasParaPublicar), no grupo do Passo 10, e resolve-se no bloco "Antes de publicar" (revisao-documento).
+      await expect(page.getByTestId("v2-revisao-passo-10")).toContainText("Documento do imóvel aprovado (ainda não enviado)");
+      const secao = page.getByTestId("v2-revisao-antes").getByTestId("revisao-documento");
+      await expect(secao).toBeVisible();
+      await expect(secao.getByTestId("documento-estado")).toHaveCount(0);
       const botao = secao.getByTestId("documento-enviar");
       await expect(botao).toBeVisible();
+      await expect(botao).toHaveText("Enviar documento");
       expect((await botao.boundingBox())!.height, "toque de 44 px").toBeGreaterThanOrEqual(44);
       await expect(page.locator("main")).not.toContainText("passo Endereço");
       await secao.scrollIntoViewIfNeeded();
@@ -83,7 +88,8 @@ test.describe("T457 — E112: o documento do imóvel se envia na própria Revis�
       await page.waitForTimeout(3_500);
       await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
       await irParaAntesDePublicar(page);
-      const botao = page.getByTestId("antes-secao-documento").getByTestId("documento-enviar");
+      // E1328 (etapa D — Passo 10): o documento mora no bloco "Antes de publicar" (revisao-documento), sempre à vista.
+      const botao = page.getByTestId("v2-revisao-antes").getByTestId("revisao-documento").getByTestId("documento-enviar");
       await botao.click();
       await expect(page.getByTestId("v2-topo-texto")).toHaveText(/^3 de 10 · /, { timeout: 10_000 });
       await expect(page.getByTestId("cadastro-numero")).toBeFocused({ timeout: 10_000 });

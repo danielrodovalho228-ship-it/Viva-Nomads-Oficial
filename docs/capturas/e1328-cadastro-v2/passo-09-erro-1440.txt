@@ -81,7 +81,7 @@ Faixas de prazo aceitas
 
 Para publicar, falta:
 
-A partir de quando o imóvel está livre
+Quando o imóvel fica livre (Escolha uma data ou “Já está livre”.)
 
 Apartamento mobiliado perto da UFU
 

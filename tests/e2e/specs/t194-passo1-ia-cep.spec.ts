@@ -68,7 +68,9 @@ test.describe("T194 — passo 1: IA primeiro, CEP que sempre responde, fotos à 
       // 1) E104: o Passo 3 é só endereço, num cartão branco; nada de IA, operação, identidade, documento ou importar.
       const passo = page.getByTestId("etapa-onde-fica");
       await expect(passo).toBeVisible();
-      for (const fora of ["cartao-ia", "atalhos-passo1", "documento-vinculo", "documento-operacao", "antes-de-publicar"]) {
+      // E1328 (etapa D — Passo 10): o cartão "antes-de-publicar" deu lugar aos blocos da Revisão (quem opera, identidade,
+      // declarações e o "Antes de publicar"); nenhum deles aparece no Passo 3.
+      for (const fora of ["cartao-ia", "atalhos-passo1", "documento-vinculo", "documento-operacao", "v2-revisao-antes", "v2-revisao-operacao", "v2-identidade-revisao", "v2-revisao-declaracoes"]) {
         await expect(page.getByTestId(fora), fora).toHaveCount(0);
       }
       await expect(page.getByText("Quem opera este imóvel?")).toHaveCount(0);

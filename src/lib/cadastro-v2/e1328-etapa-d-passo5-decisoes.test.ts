@@ -148,9 +148,12 @@ test("2: o 'Resolver' da ficha abre a parte do que falta — camas (5.1) ou o re
 });
 
 test("2: o protótipo lista a ficha no 'Para publicar, falta:' enquanto não está respondida", () => {
-  assert.ok(pendenciasDoEnsaio(rascunhoDoEstado("vazio"))[5].includes("O que tem dentro"));
-  assert.ok(pendenciasDoEnsaio(rascunhoDoEstado("meio"))[5].includes("O que tem dentro"));
-  assert.ok(!(pendenciasDoEnsaio(rascunhoDoEstado("pendencias"))[5] ?? []).includes("O que tem dentro"));
+  // MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): a lista do protótipo é a da função única, com a frase
+  // da prontidão real (o rótulo da ficha e quantas respostas faltam).
+  const ficha = (e: "vazio" | "meio" | "pendencias") => (pendenciasDoEnsaio(rascunhoDoEstado(e))[5] ?? []).filter((t) => t.startsWith("O que tem dentro"));
+  assert.deepEqual(ficha("vazio"), ["O que tem dentro (falta 1 item)"]);
+  assert.deepEqual(ficha("meio"), ["O que tem dentro (faltam 2 itens)"]);
+  assert.deepEqual(ficha("pendencias"), []);
 });
 
 // ── 3. A etiqueta "Para trabalhar de casa" (trava reformulada pelo coordenador) ──────────────────────────────────────

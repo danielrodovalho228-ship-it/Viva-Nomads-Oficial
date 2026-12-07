@@ -2,14 +2,15 @@ import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirGrupoDisponibilidade, escolherPartida, noPasso } from "../fixtures/cadastro";
 import { abrirPasso, emDiasBR, isoParaBR, prepararRascunho } from "../fixtures/rascunho-cadastro";
+import { ROTULO_FALTA_CONFORTO } from "../../../src/lib/anuncio/prontidao";
 
 /*
   T700 — E260 (QA, 30/10): cada pendência é dita UMA vez.
    (a) Passo 9: janela de 24 dias com mínimo de 30 e "Continuar" → o aviso aparece só junto das datas (`janela-curta`,
        com a explicação e a saída); o resumo "Para continuar, falta:" do topo não o repete. O Continuar segue recusando.
-   (b) Passo 10: a lista de conferência é a única fonte das pendências. Saem o "Falta confirmar: …" e o "Falta resolver:
+   (b) Passo 10: a lista do que falta (E1328: v2-revisao-falta) é a única fonte das pendências. Saem o "Falta confirmar: …" e o "Falta resolver:
        …"; o motivo do "Publicar anúncio" vira uma frase curta ("Faltam N itens antes de publicar" — E271), sem repetir
-       os itens, e tocar nele desce até a lista.
+       os itens, e tocar nele (telemóvel) desce até a lista.
   Nas duas larguras (1280 e 390).
 */
 const CAPTURAS = "tests/laboratorio/saida";
@@ -70,30 +71,42 @@ test.describe("T700 — E260: avisos únicos nos Passos 9 e 10", () => {
   for (const largura of LARGURAS) {
     test(`(b) ${largura} px: as pendências moram só na lista de conferência; o motivo aponta para ela`, async ({ browser }) => {
       const p = await abrirPasso(browser, { email: dono.email, senha }, ids.revisao!, "revisao", largura);
-      const lista = p.getByTestId("lista-conferencia");
-      const linhaConforto = p.getByTestId("etapa-revisar").locator('[data-itens~="conforto"]');
-      await expect(linhaConforto).toHaveAttribute("data-ok", "0", { timeout: 20_000 });
-      await expect(linhaConforto).toContainText("Falta:");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a lista é a seção
+      // v2-revisao-falta, um grupo por passo COM pendência ("5. Comodidades" + um item por pendência, sem o "Falta:"
+      // da linha antiga), e as pendências do Passo 10 (documento, quem opera, declarações, aceite) são itens do grupo
+      // do Passo 10 — já não há seções com estado. O aceite, agora na lista, entra no número do motivo.
+      const lista = p.getByTestId("v2-revisao-falta");
+      const passo5 = lista.getByTestId("v2-revisao-passo-5");
+      await expect(passo5).toBeVisible({ timeout: 20_000 });
+      await expect(passo5).toContainText(ROTULO_FALTA_CONFORTO);
       // Sem os blocos repetidos.
       await expect(p.getByTestId("publicar-falta")).toHaveCount(0);
       expect(await vezesNaTela(p, "Falta confirmar"), "sem 'Falta confirmar'").toBe(0);
       expect(await vezesNaTela(p, "Falta resolver"), "sem 'Falta resolver'").toBe(0);
-      // O motivo: quantos itens da lista (e o aceite, que não está nela), sem nomear item nenhum da lista.
-      const motivo = p.getByTestId("publicar-motivo");
-      await expect(motivo).toHaveText(/^Faltam? (\d+) ite(m|ns) antes de publicar( e o aceite do termo da IA)?$/);
+      // O motivo: quantos itens a lista tem, sem nomear item nenhum dela. No computador ao lado do "Publicar anúncio"
+      // (rodapé); no telemóvel (<640 px) logo acima do rodapé.
+      const telemovel = largura < 640;
+      const motivo = p.getByTestId(telemovel ? "v2-publicar-motivo" : "v2-publicar-motivo-rodape");
+      await expect(motivo).toHaveText(/^Faltam? (\d+) ite(m|ns) antes de publicar$/);
       const n = Number((await motivo.innerText()).match(/\d+/)![0]);
-      const faltamLinhas = Number(await lista.getAttribute("data-faltam"));
-      // E271: as pendências do Passo 10 contam pela seção delas (sem o "Falta: …" repetido embaixo da lista).
-      await expect(p.getByTestId("conferencia-revisao")).toHaveCount(0);
-      const faltamSecoes = await p.locator('[data-testid="antes-secao-documento"][data-estado="falta"], [data-testid="antes-secao-operacao"][data-estado="falta"], [data-testid="antes-secao-declaracoes"][data-estado="falta"]').count();
-      expect(n, "o número do motivo = linhas da lista + seções do Passo 10 que faltam").toBe(faltamLinhas + faltamSecoes);
-      for (const nome of ["padrão mínimo", "Padrão mínimo", "documento", "declarações"]) await expect(motivo).not.toContainText(nome);
-      // Tocar no motivo desce até a lista.
+      const itensNaLista = await lista.locator('[data-testid^="v2-revisao-passo-"] li').count();
+      expect(n, "o número do motivo = itens da lista (Passos 1 a 10)").toBe(itensNaLista);
+      await expect(p.locator("#falta-titulo")).toHaveText(n === 1 ? "Falta 1 item para publicar" : `Faltam ${n} itens para publicar`);
+      for (const nome of ["padrão mínimo", "Padrão mínimo", "documento", "declarações", "aceite"]) await expect(motivo).not.toContainText(nome);
       await motivo.evaluate((el) => el.scrollIntoView({ block: "center" }));
       await p.screenshot({ path: `${CAPTURAS}/t700-passo10-motivo-${largura}.png` });
-      await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      await motivo.click();
-      await expect.poll(() => naTela(p, "lista-conferencia"), { message: `@${largura}: o motivo desce até a lista`, timeout: 5_000 }).toBe(true);
+      if (telemovel) {
+        // Tocar no motivo desce até a lista.
+        await p.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+        await motivo.click();
+        await expect.poll(() => naTela(p, "v2-revisao-falta"), { message: `@${largura}: o motivo desce até a lista`, timeout: 5_000 }).toBe(true);
+      } else {
+        // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): no computador o motivo é texto
+        // no rodapé, ao lado do "Publicar anúncio" (o motivo que se toca é só do telemóvel); a lista abre a Revisão.
+        await expect(p.getByTestId("v2-publicar-motivo")).toBeHidden();
+        await p.evaluate(() => window.scrollTo(0, 0));
+        await expect.poll(() => naTela(p, "v2-revisao-falta"), { message: `@${largura}: a lista no topo da Revisão`, timeout: 5_000 }).toBe(true);
+      }
       await p.waitForTimeout(600);
       await p.screenshot({ path: `${CAPTURAS}/t700-passo10-lista-${largura}.png` });
       // O "Resolver" da linha leva ao passo (o caminho para resolver continua na lista).

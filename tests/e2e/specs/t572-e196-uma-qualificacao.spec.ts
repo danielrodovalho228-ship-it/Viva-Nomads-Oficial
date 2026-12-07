@@ -47,7 +47,10 @@ test.describe("T572 — E196: 'Qualificação' é o assistente de 5 telas e o ú
       // O link antigo da página longa abre o "Antes de publicar" da Revisão daquele rascunho.
       await p.goto(`/qualificar?imovel=${ids.rascunho}`, { waitUntil: "domcontentloaded" });
       await expect(p).toHaveURL(new RegExp(`/dashboard/imoveis/novo\\?draft=${ids.rascunho}&etapa=revisao`), { timeout: 30_000 });
-      await expect(p.getByTestId("antes-de-publicar")).toBeVisible({ timeout: 30_000 });
+      // E1328 (etapa D — Passo 10, decisão do coordenador de 06/12): o cartão "Antes de publicar" deu lugar à Revisão do
+      // desenho aprovado (etapa-revisar), com o bloco "Antes de publicar" (v2-revisao-antes) sempre à vista.
+      await expect(p.getByTestId("etapa-revisar")).toBeVisible({ timeout: 30_000 });
+      await expect(p.getByTestId("v2-revisao-antes")).toBeVisible();
       await expect(p.getByRole("heading", { name: "Requisitos e selo" })).toHaveCount(0);
       await p.screenshot({ path: `${SAIDA}/t572-revisao-${largura}.png`, fullPage: true });
       await p.context().close();

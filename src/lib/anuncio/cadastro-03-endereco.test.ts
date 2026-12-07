@@ -57,18 +57,22 @@ test("ordem do mockup: endereço, mapa, aviso, confira, etiquetas — e textos s
 });
 
 test("E104: o Passo 3 é SÓ endereço — sem IA, quem opera, identidade, documento do imóvel nem importar", () => {
-  const corpo = etapa.slice(etapa.indexOf("export function EtapaOndeFica"), etapa.indexOf("export function AntesDePublicar"));
-  for (const fora of [/CartaoIa|topo/, /Quem opera este imóvel\?/, /<EtapaIdentidade/, /<DocumentoVinculo/, /Já tem anúncio em outro site\?/, /ImportarAnuncio/]) {
+  const corpo = etapa.slice(etapa.indexOf("export function EtapaOndeFica"), etapa.indexOf("export function AtalhosCadastro"));
+  for (const fora of [/CartaoIa|topo/, /Quem opera/, /<EtapaIdentidade/, /<DocumentoVinculo/, /Já tem anúncio em outro site\?/, /ImportarAnuncio/]) {
     assert.doesNotMatch(corpo, fora, String(fora));
   }
   const pagina = ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx");
   assert.doesNotMatch(pagina, /<CartaoIa/);
-  // As regras não somem: o cartão "Antes de publicar" mora na Revisão, e os atalhos no fim do Passo 1.
-  // E251: o "Antes de publicar" mora na coluna da lista da Revisão (acordeão).
-  assert.match(pagina, /antesDePublicar=\{\s*<AntesDePublicar/);
+  // As regras não somem: quem opera, a identidade e o documento moram na Revisão, e os atalhos no fim do Passo 1.
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): sem o cartão "Antes de publicar" (acordeão). A Revisão do desenho
+  // aprovado (EtapaRevisar → RevisaoVista) recebe as peças: "Quem opera o imóvel?" no bloco, com o documento da
+  // operação junto; o documento do imóvel depois das declarações; verificar a identidade num grupo fechado.
+  assert.match(pagina, /documentoOperacao=\{\s*<DocumentoDaOperacao/);
+  assert.match(pagina, /documentoImovel=\{\s*<DocumentoDoImovel/);
   assert.match(pagina, /<AtalhosCadastro aplicarImportado=\{aplicarImportado\}( onComecePelaMatricula=\{[^}]*\})? \/>/);
-  const antes = etapa.slice(etapa.indexOf("export function AntesDePublicar"), etapa.indexOf("export function AtalhosCadastro"));
-  for (const dentro of [/Quem opera este imóvel\?/, /<EtapaIdentidade\b/, /<DocumentoVinculo/]) assert.match(antes, dentro);
+  const pecas = etapa.slice(etapa.indexOf("export function DocumentoDaOperacao"));
+  for (const dentro of [/<EtapaIdentidade\b/, /<DocumentoVinculo/, /data-testid="documento-operacao"/]) assert.match(pecas, dentro);
+  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"), /operacoes=\{OPERACOES\}[\s\S]*juntoOperacao=\{p\.documentoOperacao\}/);
   assert.match(ler("lib/anuncio/prontidao.ts"), /key: "documento"[^\n]*etapa: ETAPA\.revisao/);
 });
 

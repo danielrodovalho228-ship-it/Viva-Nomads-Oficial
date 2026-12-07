@@ -4,10 +4,11 @@ import { noPasso } from "../fixtures/cadastro";
 import { emDiasBR } from "../fixtures/rascunho-cadastro";
 
 /*
-  T848 — E557: na Revisão do cadastro, "Tudo certo para publicar" só aparece com o "Publicar anúncio" HABILITADO.
+  T848 — E557: na Revisão do cadastro, "Tudo certo para publicar" (E1328: "Tudo pronto para publicar") só aparece com o
+  "Publicar anúncio" HABILITADO.
   Cenário do QA: Passos 1 a 9 completos (todos ✓) e 1 coisa faltando fora da lista (aqui, o aceite do texto) — antes o
   título dizia "Tudo certo para publicar" ao lado do botão travado. Agora, travado, o título diz o que falta; com o
-  aceite marcado, o botão libera e o título vira "Tudo certo para publicar". 1280 e 390. Só no laboratório.
+  aceite marcado, o botão libera e o título vira "Tudo pronto para publicar". 1280 e 390. Só no laboratório.
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
@@ -89,31 +90,38 @@ test.describe("T848 — E557: 'Tudo certo' só com o Publicar liberado", () => {
   });
 
   for (const largura of [1280, 390] as const) {
-    test(`${largura}px: travado diz o que falta; liberado diz 'Tudo certo para publicar'`, async ({ browser }) => {
+    test(`${largura}px: travado diz o que falta; liberado diz 'Tudo pronto para publicar'`, async ({ browser }) => {
       const imovel = await montar(largura);
       const page = await entrar(browser, donoDe(largura).email, senha);
       await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await page.goto(`/dashboard/imoveis/novo?draft=${imovel}&etapa=revisao`, { waitUntil: "domcontentloaded" });
       await noPasso(page, "revisao", 30_000);
 
-      const titulo = page.locator("#lista-conferencia-titulo");
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o título da lista é o
+      // h2#falta-titulo da Revisão ("Faltam N itens para publicar" / "Tudo pronto para publicar", no lugar de "Tudo certo
+      // para publicar"), e o aceite do termo da IA passou a ser item da lista (grupo do Passo 10) — o título travado
+      // conta-o. A regra do E557 fica: "Tudo pronto" só com o "Publicar anúncio" habilitado.
+      const lista = page.getByTestId("v2-revisao-falta");
+      const titulo = page.locator("#falta-titulo");
       const publicar = page.locator('[data-testid="publicar-anuncio"]:visible').first();
-      const caixa = page.getByTestId("aceite-ia").getByRole("checkbox");
+      const caixa = page.getByTestId("v2-revisao-antes").getByTestId("aceite-ia").getByRole("checkbox");
       await expect(caixa).toBeVisible({ timeout: 20_000 });
       if (await caixa.isChecked()) await caixa.uncheck();
 
-      // Travado (falta o aceite), com os Passos 1 a 9 todos ✓: nunca "tudo certo".
-      await expect(page.getByTestId("lista-conferencia")).toHaveAttribute("data-faltam", "0", { timeout: 20_000 });
+      // Travado (falta o aceite), com os Passos 1 a 9 sem pendência: nunca "tudo pronto".
+      await expect(lista.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(1, { timeout: 20_000 });
+      await expect(lista.getByTestId("v2-revisao-passo-10")).toContainText("Aceite do termo da IA");
       await expect(publicar).toBeDisabled();
-      await expect(titulo).not.toHaveText("Tudo certo para publicar");
-      await expect(titulo).toHaveText(/^Falta/);
-      await page.getByTestId("lista-conferencia").screenshot({ path: `tests/laboratorio/saida/t848-travado-${largura}.png` });
+      await expect(titulo).not.toHaveText("Tudo pronto para publicar");
+      await expect(titulo).toHaveText("Falta 1 item para publicar");
+      await lista.screenshot({ path: `tests/laboratorio/saida/t848-travado-${largura}.png` });
 
-      // Liberado: o mesmo título vira "Tudo certo para publicar".
+      // Liberado: o mesmo título vira "Tudo pronto para publicar" e a lista fica sem grupos.
       await caixa.check();
       await expect(publicar).toBeEnabled({ timeout: 20_000 });
-      await expect(titulo).toHaveText("Tudo certo para publicar");
-      await page.getByTestId("lista-conferencia").screenshot({ path: `tests/laboratorio/saida/t848-liberado-${largura}.png` });
+      await expect(titulo).toHaveText("Tudo pronto para publicar");
+      await expect(lista.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(0);
+      await lista.screenshot({ path: `tests/laboratorio/saida/t848-liberado-${largura}.png` });
       await page.context().close();
     });
   }

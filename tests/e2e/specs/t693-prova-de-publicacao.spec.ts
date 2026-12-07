@@ -14,7 +14,7 @@ import { emDiasBR, reais } from "../fixtures/rascunho-cadastro";
   resto (tipo, fotos, endereço, detalhes, comodidades, regras, descrição, preço, disponibilidade, identidade, publicar)
   é feito na tela, como a t186. Nada de migração: tudo criado aqui e apagado no fim.
    1. Os 10 passos, a 1280 px, até "Publicar anúncio" → o anúncio fica "active".
-   2. A prévia do Passo 10 guarda Mensal e Total por mês; a página pública (1280) mostra os mesmos valores, a taxa de
+   2. A prévia do Passo 10 (o "Ver no tamanho real" da prévia lateral, E1328) guarda Mensal e Total por mês; a página pública (1280) mostra os mesmos valores, a taxa de
       preparação (limpeza) na lista "Fora do total mensal" e NÃO dentro do total por mês.
    3. Anúncio de teste: na página pública (390 e 1280) o visitante vê a faixa "Anúncio de teste…" e o "Solicitar"
       travado; na /buscar o anúncio não aparece.
@@ -152,23 +152,34 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
     // 10. Revise e publique: identidade (documento já aprovado pela massa) e a prévia
     await noPasso(page, "revisao");
     await abrirSecoesPasso10(page);
-    const antes = page.getByTestId("antes-de-publicar");
+    const revisao = page.getByTestId("etapa-revisar");
     // E1322: quem opera nasce sem resposta — o dono responde.
-    await antes.getByRole("radio", { name: "É meu (próprio)" }).first().click();
-    const identidade = antes.getByTestId("etapa-identidade");
+    await revisao.getByTestId("v2-revisao-operacao").getByRole("radio", { name: "É meu (próprio)" }).click();
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): verificar a identidade é o grupo
+    // fechado "Verificar a identidade", depois do bloco (era uma seção do "Antes de publicar").
+    const grupoIdentidade = revisao.getByTestId("v2-grupo-identidade");
+    if ((await grupoIdentidade.getAttribute("open")) === null) await grupoIdentidade.locator(":scope > summary").click();
+    await expect(grupoIdentidade).toHaveAttribute("open", "");
+    const identidade = grupoIdentidade.getByTestId("etapa-identidade");
     if ((await identidade.getAttribute("data-estado")) !== "confirmada") {
       await identidade.getByTestId("identidade-confirmar").click();
       await expect(identidade.getByTestId("identidade-confirmada")).toBeVisible({ timeout: 20_000 });
     }
-    await expect(page.getByTestId("documento-estado")).toHaveAttribute("data-estado", "aprovado", { timeout: 30_000 });
-    // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): a prévia é a caixa de preço da página pública (CaixaDoTotal) — o
-    // mensal vem da composição do mês ("Por mês: valor mensal R$ 3.200 + …") e o total do mês do "/mês". Antes: as linhas
-    // previa-preco-mensal e previa-preco-total-mes.
-    const caixa = page.getByTestId("previa-precos");
-    previa.mensal = reais((await caixa.getByTestId("cartao-lateral-mes-composicao").textContent()) ?? "");
-    previa.totalMes = reais((await caixa.getByTestId("cartao-lateral-mes").textContent()) ?? "");
+    await expect(page.getByTestId("revisao-documento").getByTestId("documento-estado")).toHaveAttribute("data-estado", "aprovado", { timeout: 30_000 });
+    // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a Revisão já não tem preços dentro
+    // da página — a prévia lateral (novo-resumo, computador) é a prévia inteira, e os preços dela são o cartão do
+    // "Ver no tamanho real" (o PriceCard da página pública). É daí que se leem o Mensal e o Total por mês.
+    await expect(revisao.locator('[data-testid^="previa-preco-"]')).toHaveCount(0);
+    await page.getByTestId("novo-resumo").getByTestId("previa-tamanho-real-abrir").click();
+    const cartao = page.getByTestId("previa-tamanho-real").getByTestId("previa-real-cartao");
+    await expect(cartao.getByTestId("total-por-mes")).toBeVisible({ timeout: 10_000 });
+    previa.mensal = reais((await cartao.getByTestId("total-mensal").locator('li[data-taxa="mensal"]').textContent()) ?? "");
+    previa.totalMes = reais((await cartao.getByTestId("total-por-mes").textContent()) ?? "");
     expect(previa.mensal, "Mensal na prévia").toBe(3200);
     expect(previa.totalMes, "Total por mês na prévia").toBeGreaterThan(3200);
+    await page.screenshot({ path: `${SAIDA}/t693-10-previa-real-1280.png` });
+    await page.getByTestId("previa-tamanho-real-fechar").click();
+    await expect(page.getByTestId("previa-tamanho-real")).toHaveCount(0);
     await page.screenshot({ path: `${SAIDA}/t693-10-previa-1280.png`, fullPage: true });
     await esperarSalvo(page);
     await page.getByTestId("assistente-sair").click();
@@ -198,13 +209,13 @@ test.describe("T693 — prova de publicação: os 10 passos, publicar e a págin
     }
     await expect(publicar).toBeEnabled({ timeout: 20_000 });
     await publicar.click();
-    // Publicou → vai para Meus imóveis; recusou → fica no Passo 10 com o motivo em vermelho (publishError) ou no
-    // "publicar-motivo". A espera devolve esse texto, para a falha dizer POR QUE não publicou.
+    // Publicou → vai para Meus imóveis; recusou → fica no Passo 10 com o motivo em vermelho (publishError, v2-erro) ou no
+    // motivo (v2-publicar-motivo-rodape, no rodapé, no computador). A espera devolve esse texto, para a falha dizer POR QUE não publicou.
     await expect
       .poll(
         async () => {
           if (new URL(page.url()).pathname === "/dashboard/imoveis") return "publicou";
-          const motivos = (await page.locator("p.text-red-600, [data-testid=publicar-motivo]").allTextContents()).map((t) => t.trim()).filter(Boolean);
+          const motivos = (await page.locator("p.text-red-600, [data-testid=v2-erro], [data-testid=v2-publicar-motivo-rodape]").allTextContents()).map((t) => t.trim()).filter(Boolean);
           return motivos.length ? `recusou: ${motivos.join(" | ")}` : "esperando";
         },
         { timeout: 45_000, intervals: [1_000] },

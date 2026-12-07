@@ -22,6 +22,7 @@ test("E242/E1328: a coluna do formulário abre no título — sem selo, link ou 
   // (CabecalhoPasso: "Comodidades · N de 3" e a pergunta); nos outros, o h1 de sempre. Nada além disso antes.
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): o Passo 2 também abre no cabeçalho do protótipo (a pergunta e a ajuda).
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): o Passo 9 também (a pergunta, sem ajuda).
+  // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): o Passo 10 também (a pergunta, sem ajuda).
   const i = NOVO.indexOf('data-testid="novo-coluna-form"');
   const c = NOVO.indexOf("<CabecalhoPasso", i);
   const j = NOVO.indexOf('data-testid="passo-titulo"', i);
@@ -30,17 +31,19 @@ test("E242/E1328: a coluna do formulário abre no título — sem selo, link ou 
   assert.equal(antes, "{step === ETAPA.comodidades ? (", `algo antes do título: ${antes.slice(0, 80)}`);
   assert.match(
     fonteSemComentarios(NOVO.slice(c, j + 40)),
-    /^<CabecalhoPasso subtitulo=\{COMODIDADES\.parte\(parteComodidades\)\} pergunta=\{meta\.title\} testidPergunta="passo-titulo" \/>\s*\) : step === ETAPA\.disponibilidade \? \(\s*<CabecalhoPasso pergunta=\{PERGUNTA\[9\]\} testidPergunta="passo-titulo" \/>\s*\) : step === ETAPA\.fotos \? \(\s*<CabecalhoPasso pergunta=\{PERGUNTA\[2\]\} ajuda=\{AJUDA\[2\]\} testidPergunta="passo-titulo" \/>\s*\) : \(\s*<>\s*<h1 className=\{TITULO_PASSO_CADASTRO\} data-testid="passo-titulo">/,
+    /^<CabecalhoPasso subtitulo=\{COMODIDADES\.parte\(parteComodidades\)\} pergunta=\{meta\.title\} testidPergunta="passo-titulo" \/>\s*\) : step === ETAPA\.revisao \? \(\s*<CabecalhoPasso pergunta=\{PERGUNTA\[10\]\} testidPergunta="passo-titulo" \/>\s*\) : step === ETAPA\.disponibilidade \? \(\s*<CabecalhoPasso pergunta=\{PERGUNTA\[9\]\} testidPergunta="passo-titulo" \/>\s*\) : step === ETAPA\.fotos \? \(\s*<CabecalhoPasso pergunta=\{PERGUNTA\[2\]\} ajuda=\{AJUDA\[2\]\} testidPergunta="passo-titulo" \/>\s*\) : \(\s*<>\s*<h1 className=\{TITULO_PASSO_CADASTRO\} data-testid="passo-titulo">/,
   );
   assert.doesNotMatch(NOVO, /data-testid="cadastro-linha-selo"|data-testid="cadastro-modo"/);
 });
 
 test("E242: 'Ver no tamanho real' no cartão da prévia, embaixo da foto (computador), e no fim do passo (celular)", () => {
-  // Cartão lateral e cartão da Revisão: logo depois do bloco da foto, antes do título do cartão.
+  // Cartão lateral: logo depois do bloco da foto, antes do título do cartão.
   assert.match(PREVIA, /<\/div>\n\s*\{p\.tamanhoReal\}\n\s*<p className="mt-4 font-title[^"]*" data-testid="previa-titulo">/);
-  assert.match(REVISAR, /<\/div>\n\s*\{p\.tamanhoReal\}\n\s*<p className="mt-4 font-title[^"]*" data-testid="revisao-titulo">/);
-  // Celular: um bloco só, depois do conteúdo do passo, escondido no computador.
-  assert.equal((NOVO.match(/data-testid="previa-tamanho-real-passo"/g) ?? []).length, 1);
-  assert.ok(NOVO.indexOf('data-testid="previa-tamanho-real-passo"') > NOVO.indexOf('data-testid="fotos-reorganizar"'), "no fim do passo");
-  assert.ok(NOVO.indexOf('data-testid="previa-tamanho-real-passo"') < NOVO.indexOf('data-testid="novo-resumo"'), "antes da coluna lateral");
+  // MUDANÇA DECLARADA (E1328, etapa C e etapa D — Passo 10): no celular, o botão mora na folha do "Ver prévia" (a
+  // mesma prévia), um bloco só, depois do conteúdo do passo e escondido no computador; o cartão da Revisão (agora no
+  // grupo fechado "Como fica o anúncio") não repete o botão.
+  assert.doesNotMatch(REVISAR, /tamanhoReal/);
+  assert.equal((NOVO.match(/data-testid="previa-ver-passo"/g) ?? []).length, 1);
+  assert.ok(NOVO.indexOf('data-testid="previa-ver-passo"') > NOVO.indexOf('data-testid="fotos-reorganizar"'), "no fim do passo");
+  assert.ok(NOVO.indexOf('data-testid="previa-ver-passo"') < NOVO.indexOf('data-testid="novo-resumo"'), "antes da coluna lateral");
 });

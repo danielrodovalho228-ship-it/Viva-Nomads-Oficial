@@ -4,7 +4,7 @@ Sair
 3 de 10 · Endereço
 
 1
-. Tipo — falta algo para publicar
+. Tipo
 2
 . Fotos — falta algo para publicar
 3
@@ -39,7 +39,7 @@ Arraste o pino até a entrada do prédio.
 
 Para publicar, falta:
 
-Endereço do imóvel
+Endereço preenchido
 A foto principal aparece aqui
 
 Título ainda não definido

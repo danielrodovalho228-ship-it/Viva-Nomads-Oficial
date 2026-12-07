@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { abrirPasso } from "../fixtures/rascunho-cadastro";
+import { OBRIGATORIOS_ROTULOS, ROTULO_FALTA_INTERNET, ROTULO_FALTA_PRIVACIDADE } from "../../../src/lib/anuncio/prontidao";
 
 /*
   T2121 — E556 @E556: Meus imóveis lê o rascunho pela mesma regra do editor.
@@ -28,6 +29,7 @@ const ids: Record<string, string> = {};
 const TITULO_A = `Rascunho T2121 respondido ${sufixo}`;
 const TITULO_B = `Rascunho T2121 vazio ${sufixo}`;
 const ITENS = ["internet", "privacidade"] as const;
+const ROTULO = { internet: ROTULO_FALTA_INTERNET, privacidade: ROTULO_FALTA_PRIVACIDADE } as const;
 
 async function rascunho(titulo: string, draftData: Record<string, unknown>): Promise<string> {
   const { data, error } = await adm()
@@ -92,21 +94,22 @@ test.describe("T2121 — E556: o card de Meus imóveis lê internet, privacidade
       await p.context().close();
 
       // O QUE falta, no Passo 10 (onde os nomes moram): controle B com os dois, A sem nenhum; garantia em nenhum.
+      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a lista do que falta
+      // (v2-revisao-falta) diz cada item pelo rótulo da prontidão, agrupado pelo passo — sem a conferência por etapa
+      // (lista-conferencia, data-itens). Lêem-se os rótulos.
       const itensDoPasso10 = async (id: string) => {
         const q = await abrirPasso(browser, { email: dono.email, senha }, id, "revisao", largura);
-        await expect(q.getByTestId("lista-conferencia")).toBeVisible({ timeout: 30_000 });
-        const todos = (await q.locator("[data-testid^='conferencia-'][data-itens]").evaluateAll((els) => els.map((e) => e.getAttribute("data-itens") ?? "")))
-          .join(" ")
-          .split(/\s+/)
-          .filter(Boolean);
+        const falta = q.getByTestId("v2-revisao-falta");
+        await expect(falta).toBeVisible({ timeout: 30_000 });
+        const textos = (await falta.locator("li li").allInnerTexts()).join("\n");
         await q.context().close();
-        return todos;
+        return textos;
       };
       const itensB = await itensDoPasso10(ids.b);
       const itensA = await itensDoPasso10(ids.a);
-      for (const item of ITENS) expect(itensB, `controle: ${item} segura o rascunho vazio`).toContain(item);
-      for (const item of ITENS) expect(itensA, `${item} não pode faltar no rascunho respondido`).not.toContain(item);
-      expect([...itensA, ...itensB], "a caução é a regra fixa (E1225; E1322 no PR #4363): a garantia nunca falta").not.toContain("garantia");
+      for (const item of ITENS) expect(itensB, `controle: ${item} segura o rascunho vazio`).toContain(ROTULO[item]);
+      for (const item of ITENS) expect(itensA, `${item} não pode faltar no rascunho respondido`).not.toContain(ROTULO[item]);
+      expect(itensA + itensB, "a caução é a regra fixa (E1225; E1322 no PR #4363): a garantia nunca falta").not.toContain(OBRIGATORIOS_ROTULOS[7]);
     });
   }
 });

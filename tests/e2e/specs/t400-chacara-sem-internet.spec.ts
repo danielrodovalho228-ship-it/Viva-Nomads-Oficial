@@ -141,14 +141,19 @@ test.describe("T400 — E102-B: chácara/sítio sem internet", () => {
     // Revisão: o motivo na lista e no "Falta resolver"; nada de "Velocidade da internet"; Publicar travado.
     await abrirCadastro(page, "revisao");
     await aceitarTermoIaSePreciso(page);
-    // A lista de conferência: o motivo segura o passo Detalhes (onde se troca a resposta), não as Comodidades.
-    const detalhes = page.getByTestId("conferencia-detalhes");
-    await expect(detalhes).toHaveAttribute("data-ok", "0", { timeout: 20_000 });
-    await expect(detalhes).toHaveAttribute("data-itens", /\bsem_internet\b/);
+    // A lista do que falta: o motivo segura o passo Detalhes (onde se troca a resposta), não as Comodidades.
+    // E1328 (etapa D — Passo 10): um grupo por passo com pendência (v2-revisao-passo-N), na frase da prontidão; o passo
+    // sem pendência não aparece (já não há linha "feita" com data-ok/data-itens).
+    const detalhes = page.getByTestId("v2-revisao-passo-4");
+    await expect(detalhes).toBeVisible({ timeout: 20_000 });
+    await expect(detalhes).toContainText("4. Detalhes");
     await expect(detalhes).toContainText(MOTIVO);
-    await expect(page.getByTestId("lista-conferencia")).not.toContainText("Velocidade da internet");
-    // E260: o motivo do botão aponta para a lista (que já diz o porquê), sem repetir o item.
-    await expect(page.getByTestId("publicar-motivo").first()).toContainText("antes de publicar", { timeout: 20_000 });
+    await expect(page.getByTestId("v2-revisao-passo-5"), "o motivo não cai nas Comodidades").toHaveCount(0);
+    await expect(page.getByTestId("v2-revisao-falta")).not.toContainText("Velocidade da internet");
+    // E260: o motivo do botão (no computador, no rodapé) aponta para a lista (que já diz o porquê), sem repetir o item.
+    const motivo = page.getByTestId("v2-publicar-motivo-rodape");
+    await expect(motivo).toContainText("antes de publicar", { timeout: 20_000 });
+    await expect(motivo).not.toContainText("Internet");
     await expect(page.getByTestId("publicar-falta")).toHaveCount(0);
     await expect(page.locator('[data-testid="publicar-anuncio"]:visible')).toBeDisabled();
     await page.screenshot({ path: "tests/laboratorio/saida/t400-2-revisao-barrado.png", fullPage: true });
@@ -192,9 +197,10 @@ test.describe("T400 — E102-B: chácara/sítio sem internet", () => {
     await expect.poll(async () => (await lerRascunho()).draft_data?.chacara?.internet, { timeout: 30_000 }).toBe("fibra");
     // Sem a velocidade, o campo volta a ser obrigatório; o motivo da falta de internet sai.
     await abrirCadastro(page, "revisao");
-    await expect(page.getByTestId("conferencia-comodidades")).toHaveAttribute("data-itens", /\binternet\b/, { timeout: 20_000 });
-    await expect(page.getByTestId("lista-conferencia")).not.toContainText(MOTIVO);
-    await expect(page.getByTestId("lista-conferencia")).toContainText("Velocidade da internet");
+    // E1328 (etapa D — Passo 10): a velocidade volta como item do grupo do Passo 5 (v2-revisao-passo-5).
+    await expect(page.getByTestId("v2-revisao-passo-5")).toContainText("Velocidade da internet", { timeout: 20_000 });
+    await expect(page.getByTestId("v2-revisao-falta")).not.toContainText(MOTIVO);
+    await expect(page.getByTestId("v2-revisao-falta")).toContainText("Velocidade da internet");
 
     await abrirCadastro(page, "comodidades");
     await naParteComodidades(page, 2);
@@ -207,7 +213,10 @@ test.describe("T400 — E102-B: chácara/sítio sem internet", () => {
     await aceitarTermoIaSePreciso(page);
     const publicar = page.locator('[data-testid="publicar-anuncio"]:visible');
     await expect(publicar).toBeEnabled({ timeout: 20_000 });
-    await expect(page.getByTestId("publicar-motivo"), "nada mais falta para publicar").toHaveCount(0);
+    // E1328 (etapa D — Passo 10): o motivo mora no rodapé (computador) e acima dele (telemóvel); nenhum dos dois.
+    await expect(page.getByTestId("v2-publicar-motivo-rodape"), "nada mais falta para publicar").toHaveCount(0);
+    await expect(page.getByTestId("v2-publicar-motivo"), "nada mais falta para publicar").toHaveCount(0);
+    await expect(page.getByTestId("v2-revisao-falta").locator("#falta-titulo")).toHaveText("Tudo pronto para publicar");
     await publicar.click();
     await page.waitForURL(/\/dashboard\/imoveis$/, { timeout: 30_000 });
     await expect

@@ -45,9 +45,9 @@ test("E1050 + E1061 — o rótulo diz de onde sai o número: o 1º bloco da esta
   assert.equal(caucaoDaPrevia(imovel(4000, 90))?.rotulo, "Caução do 1º bloco (3 meses)");
 });
 
-test("E1050 — a prévia da revisão mostra a linha da caução, com o valor formatado", () => {
-  assert.match(revisar, /caucaoDaPrevia\(p\.previewProperty\)/);
-  assert.match(revisar, /data-testid="previa-preco-caucao"/);
-  assert.match(revisar, /\{caucao\.rotulo\}/);
-  assert.match(revisar, /formatBRL\(caucao\.valor\)/);
+// MUDANÇA DECLARADA (E1328, decisão do coordenador de 06/12): a prévia lateral (computador) é a prévia inteira do
+// Passo 10 — não há segunda prévia dentro da página, e o cartão "Como fica o anúncio" (com os preços e a caução) saiu.
+// A regra da caução (caucaoDaPrevia) fica, provada acima; a linha dela já não se desenha na Revisão (Dúvida no PR).
+test("E1050 → E1328: a Revisão não desenha uma segunda prévia (nem a linha da caução dentro dela)", () => {
+  assert.doesNotMatch(revisar, /caucaoDaPrevia\(|data-testid="previa-preco-caucao"|data-testid="revisao-cartao"/);
 });

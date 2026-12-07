@@ -10,6 +10,8 @@ import { prepararRascunho } from "../fixtures/rascunho-cadastro";
   limpeza numa linha à parte, fora do total; Meus anúncios mostra o mesmo total, com a limpeza numa linha à parte.
   Nenhuma tela do dono soma a limpeza ao total. Antes: a prévia e Meus anúncios diziam "Estadia mínima (3 meses)" com a
   limpeza somada na conta.
+  MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a prévia do Passo 10 é a do "Ver no tamanho real" (aberta da prévia
+  lateral no computador, da folha do "Ver prévia" no telemóvel) — a mesma caixa da página pública.
    1. mínimo de 3 meses + limpeza R$ 450 → os três lugares iguais (1280 e 390);
    2. mínimo de 1 mês → o cartão de Meus anúncios diz "Total por 1 mês (estadia mínima)";
    3. sem limpeza → a conta não menciona limpeza e não há linha de limpezas.
@@ -41,6 +43,23 @@ async function rascunhoComPreco(donoId: string, titulo: string, minDias: number,
     utilities_mode: "real", utilities_estimate: 0, checkout_cleaning_enabled: false, checkout_cleaning_fee: 0,
   });
   return id;
+}
+
+/**
+ * MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a Revisão já não tem os preços dentro
+ * da página (previa-precos, previa-preco-*) — a prévia lateral é a prévia inteira, e os preços dela são o cartão do
+ * "Ver no tamanho real" (a caixa da página pública). No computador abre-se da prévia lateral (novo-resumo); no
+ * telemóvel, de dentro da folha do "Ver prévia".
+ */
+async function abrirCartaoDaPrevia(p: Page, largura: number) {
+  await expect(p.getByTestId("etapa-revisar").locator('[data-testid="previa-precos"], [data-testid^="previa-preco-"]')).toHaveCount(0);
+  if (largura < 1024) {
+    await p.getByTestId("previa-ver-passo").getByTestId("v2-ver-previa").click();
+    await p.getByTestId("v2-folha-previa").getByTestId("previa-tamanho-real-abrir").click();
+  } else {
+    await p.getByTestId("novo-resumo").getByTestId("previa-tamanho-real-abrir").click();
+  }
+  return p.getByTestId("previa-tamanho-real").getByTestId("previa-real-cartao");
 }
 
 /** A caixa do total (a mesma na prévia e na página): o texto do total, a conta numa linha e a linha das limpezas (ou null). */
@@ -81,15 +100,15 @@ test.describe("T703 — E254-A: total da estadia mínima, uma fonte e a conta ab
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto(`/dashboard/imoveis/novo?draft=${ids.tres}&etapa=revisao`, { waitUntil: "domcontentloaded" });
       await p.getByTestId("etapa-revisar").waitFor({ timeout: 30_000 });
-      if (largura === 390) await p.getByTestId("previa-recolhida").click();
-      const previa = await lerCaixa(p.getByTestId("previa-precos"));
+      const cartao = await abrirCartaoDaPrevia(p, largura);
+      const previa = await lerCaixa(cartao);
       // A limpeza nunca entra no total: 3 × o total do mês, a conta "3 × R$ X" e a limpeza na linha à parte.
       expect(valorDoTotal(previa.total)).toBe(3 * mesRef);
       expect(previa.conta).toMatch(/^3 × R\$\s?[\d.]+(,\d{2})?$/);
       expect(previa.limpezas).toMatch(/^Limpeza de entrada \(uma vez\): R\$\s?450$/);
       if (ref) expect(previa).toEqual(ref);
       ref = previa;
-      await p.getByTestId("previa-precos").scrollIntoViewIfNeeded();
+      await cartao.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t703-previa-${largura}.png` });
       await p.context().close();
     }
@@ -136,7 +155,7 @@ test.describe("T703 — E254-A: total da estadia mínima, uma fonte e a conta ab
     await p.setViewportSize({ width: 1280, height: 900 });
     await p.goto(`/dashboard/imoveis/novo?draft=${ids.semLimpeza}&etapa=revisao`, { waitUntil: "domcontentloaded" });
     await p.getByTestId("etapa-revisar").waitFor({ timeout: 30_000 });
-    const previa = await lerCaixa(p.getByTestId("previa-precos"));
+    const previa = await lerCaixa(await abrirCartaoDaPrevia(p, 1280));
     expect(previa.conta).toMatch(/^3 × R\$/);
     expect(previa.conta).not.toMatch(/limpeza/i);
     expect(previa.limpezas).toBeNull();

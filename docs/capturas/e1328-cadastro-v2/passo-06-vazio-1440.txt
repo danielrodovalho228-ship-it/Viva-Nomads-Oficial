@@ -4,7 +4,7 @@ Sair
 6 de 10 · Regras
 
 1
-. Tipo — falta algo para publicar
+. Tipo
 2
 . Fotos — falta algo para publicar
 3
@@ -52,7 +52,7 @@ Cofre de chaves
 
 Para publicar, falta:
 
-Como se entra no imóvel
+Tipo de entrada (porteiro, chave, cofre ou fechadura com código)
 A foto principal aparece aqui
 
 Título ainda não definido
