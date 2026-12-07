@@ -48,7 +48,7 @@ const PRIMARY = "bg-forest text-white hover:bg-forest-700";
  * Sem exceção registada.
  * Exportada para os compactos feitos à mão (ex.: pílulas de idioma do perfil).
  */
-export const EXTENSAO_TOQUE_COMPACTO = "relative after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-['']";
+export const EXTENSAO_TOQUE_COMPACTO = "relative after:absolute after:inset-x-0 after:top-1/2 after:h-11 after:-translate-y-1/2 after:content-[''] after:h-10";
 const SECONDARY = "border border-ink bg-white text-ink hover:bg-surface-2";
 /** Sem caixa: a altura e o recuo do tamanho não valem (só a área de toque de 44 px). */
 const TEXTO = "h-auto min-h-11 bg-transparent px-0 sm:px-0 lg:h-auto underline underline-offset-4";
