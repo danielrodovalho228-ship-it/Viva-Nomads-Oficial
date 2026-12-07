@@ -21,12 +21,15 @@ async function amostrar(page: Page) {
     const vis = (e: Element) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== "hidden";
     let ultimo = "";
     const ver = () => {
-      const rota = [...document.querySelectorAll('[role="status"][aria-label="Carregando"]')].some(vis) ? 1 : 0;
+      const ag = [...document.querySelectorAll('[data-testid="auth-guard-carregando"]')].some(vis) ? 1 : 0;
+      const ld = [...document.querySelectorAll('[role="status"][aria-label="Carregando"]')].some((e) => vis(e) && !e.closest('[data-testid="auth-guard-carregando"]')) ? 1 : 0;
+      const casca = [...document.querySelectorAll('[data-testid="barra-lateral"], [data-testid="topo-celular"]')].some(vis) ? 1 : 0;
+      const rota = ag ? 2 : ld;
       const pulse = [...document.querySelectorAll(".animate-pulse")].filter(vis).length;
       const espCarr = [...document.querySelectorAll('[data-testid="espelho-carregando"]')].some(vis) ? 1 : 0;
       const papel = [...document.querySelectorAll('[data-testid="espelho-papel"]')].find(vis)?.getAttribute("data-papel") ?? "-";
       const h1 = (document.querySelector("main h1")?.textContent ?? "").trim().slice(0, 20);
-      const chave = `${location.pathname}|${rota}|${pulse}|${espCarr}|${papel}|${h1}`;
+      const chave = `${location.pathname}|${rota}|${pulse}|${espCarr}|${papel}|${h1}|${casca}`;
       if (chave === ultimo) return;
       ultimo = chave;
       try {
@@ -57,16 +60,17 @@ test.describe("SONDA E972 — /dashboard/conta em esqueleto", () => {
   });
 
   for (const largura of [1280, 390]) {
-    for (const c of [{ quem: "morador", conta: morador }, { quem: "dono", conta: dono }]) {
+    for (const c of [{ quem: "dono", conta: dono }]) {
       for (const entrada of ["/dashboard/conta", "/dashboard/conta/perfil"]) {
-        for (const cookie of ["com-vn-tela", "sem-vn-tela"]) {
+        for (const cookie of ["com-store", "sem-store"]) {
           const nome = `${largura}-${c.quem}-${entrada.replace(/\//g, "_")}-${cookie}`;
           test(nome, async ({ page, context }) => {
             await page.setViewportSize({ width: largura, height: 900 });
             await entrarNaPagina(page, c.conta.email, senha);
             await page.goto("/dashboard", { waitUntil: "load" });
             await page.waitForTimeout(800);
-            if (cookie === "sem-vn-tela") await context.clearCookies({ name: "vn-tela" });
+            // sem-store: a sessão segue nos cookies, mas o navegador não tem o usuário guardado (robô de ronda, perfil novo).
+            if (cookie === "sem-store") await page.evaluate(() => localStorage.removeItem("vivanomads-auth"));
             const temCookie = (await context.cookies()).find((k) => k.name === "vn-tela")?.value ?? "(nenhum)";
             await page.evaluate(() => sessionStorage.removeItem("__s972")).catch(() => {});
             await amostrar(page);
@@ -84,8 +88,8 @@ test.describe("SONDA E972 — /dashboard/conta em esqueleto", () => {
             await page.waitForTimeout(1500);
             const linhas: string[] = await page.evaluate(() => JSON.parse(sessionStorage.getItem("__s972") ?? "[]"));
             const pts = linhas.map((l) => {
-              const [t, path, rota, pulse, esp, papel, h1] = l.split("|");
-              return { t: Number(t) - ini, path, rota: rota === "1", pulse: Number(pulse), esp: esp === "1", papel, h1 };
+              const [t, path, rota, pulse, esp, papel, h1, casca] = l.split("|");
+              return { t: Number(t) - ini, path, ag: rota === "2", rota: rota === "1", pulse: Number(pulse), esp: esp === "1", papel, h1, casca: casca === "1" };
             });
             // Duração (ms) com o esqueleto da rota visível e com blocos cinzentos (pulse) visíveis.
             const dur = (f: (p: (typeof pts)[number]) => boolean) => {
@@ -99,6 +103,8 @@ test.describe("SONDA E972 — /dashboard/conta em esqueleto", () => {
               mudancas: pts.length,
               urls: [...new Set(pts.map((p) => p.path))],
               msEsqueletoRota: dur((p) => p.rota),
+              msAuthGuardPaginaInteira: dur((p) => p.ag),
+              msCascaVisivelComEsqueleto: dur((p) => (p.ag || p.rota) && p.casca),
               msComPulse: dur((p) => p.pulse > 0),
               maxPulse: Math.max(0, ...pts.map((p) => p.pulse)),
               amostrasEspelhoCarregando: pts.filter((p) => p.esp).length,
@@ -106,8 +112,9 @@ test.describe("SONDA E972 — /dashboard/conta em esqueleto", () => {
               primeiroPapelEm: pts.find((p) => p.papel !== "-")?.t ?? null,
             };
             console.log("SONDA-E972 " + JSON.stringify(resumo));
-            console.log("SONDA-E972-LINHA " + nome + " " + pts.map((p) => `${p.t}:${p.path.replace("/dashboard/conta", "C")}:r${+p.rota}:p${p.pulse}:e${+p.esp}:${p.papel}`).join(" "));
+            console.log("SONDA-E972-LINHA " + nome + " " + pts.map((p) => `${p.t}:${p.path.replace("/dashboard/conta", "C")}:ag${+p.ag}:r${+p.rota}:c${+p.casca}:p${p.pulse}:e${+p.esp}:${p.papel}`).join(" "));
             await test.info().attach("resumo", { body: JSON.stringify({ resumo, pts }, null, 1), contentType: "application/json" });
+            expect.soft(resumo.msAuthGuardPaginaInteira, `${nome}: ms com a PÁGINA INTEIRA em esqueleto (AuthGuard)`).toBe(0);
             expect.soft(resumo.msEsqueletoRota, `${nome}: ms com o esqueleto da ROTA (loading.tsx) visível`).toBe(0);
             expect.soft(resumo.amostrasEspelhoCarregando, `${nome}: amostras com espelho-carregando (critério da t1666)`).toBe(0);
           });
