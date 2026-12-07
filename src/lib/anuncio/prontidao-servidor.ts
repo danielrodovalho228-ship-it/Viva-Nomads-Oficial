@@ -156,7 +156,7 @@ export async function fatosDosImoveis(cliente: Cliente, ownerId: string, ids?: s
           if (!f || !draftData) return;
           f.qualificacaoOk = declaracoesDoRascunhoOk(draftData, f);
           // E556: todos os itens que o editor lê do estado vêm do draft_data, pela mesma função do editor.
-          mapa.set(p.id, fatosDoRascunho(draftData, f));
+          mapa.set(p.id, fatosDoRascunho(Object.fromEntries(Object.entries(draftData).filter(([k]) => k !== "internetMbps")), f));
         }),
     );
     for (const id of semRascunho) mapa.delete(id);
