@@ -240,7 +240,7 @@ export function EtapaOndeFica(p: {
             list="novo-bairros"
             autoComplete="off"
             name="vn-cadastro-a5"
-            className="input"
+            className="input" placeholder=" "
             data-testid="cadastro-bairro"
           />
           <LocationDatalist id="novo-bairros" />
@@ -279,7 +279,7 @@ export function EtapaOndeFica(p: {
             }}
             autoComplete="off"
             name="vn-cadastro-a6"
-            className="input"
+            className="input" placeholder=" "
             data-testid="cadastro-cidade"
           />
           <Erro msg={p.erros.cidade} />

@@ -6,7 +6,7 @@ que divergir.
 
 > **Regra de ouro (critério de aceite transversal):** a plataforma **nunca
 > movimenta dinheiro**. Aluguel e caução vão direto ao proprietário / conta
-> vinculada / emissor do cartão. Em qualquer tela onde apareça valor, deve ficar
+> vinculada. Em qualquer tela onde apareça valor, deve ficar
 > claro que a plataforma **registra e documenta — não captura**. Se alguma tela
 > sugerir o contrário, é **bug bloqueante**.
 
@@ -115,9 +115,9 @@ que divergir.
 3. Ajuste o **prazo total** (contrato-mãe).
    - **Esperado:** a prévia mostra os **blocos de 2 meses** (cada bloco ≤ 90
      dias), a **caução = 50%** por bloco e o **desembolso do 1º bloco**.
-4. Garantia = caução → escolha **à vista** e depois **parcelado**.
-   - **Esperado:** o texto deixa claro que o valor vai à **conta vinculada** (à
-     vista) ou ao **emissor do cartão** (parcelado) — **nunca** à plataforma.
+4. Garantia = caução → só **à vista** (a opção parcelada saiu no E1322).
+   - **Esperado:** não há "Parcelado"; o texto deixa claro que o valor vai à
+     **conta vinculada** — **nunca** à plataforma.
 5. Etapa contrato: confira a **comissão de fechamento**.
    - **Esperado:** cobrada **uma única vez** sobre 1 mês; o texto diz que renovar/
      estender blocos **não** gera nova comissão.

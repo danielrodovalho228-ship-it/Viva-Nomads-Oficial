@@ -435,9 +435,9 @@ export function BlocoNegociacao({
           {faixas.map((f, i) => (
             <li key={i} className="flex flex-wrap items-center gap-2 text-sm">
               <span>A partir de</span>
-              <input type="number" min={2} max={12} value={f.mesesMin} onChange={(e) => setFaixa(i, "mesesMin", Number(e.target.value))} className="input w-20" aria-label={`Meses da faixa ${i + 1}`} />
+              <input type="number" min={2} max={12} value={f.mesesMin} onChange={(e) => setFaixa(i, "mesesMin", Number(e.target.value))} className="input w-20" placeholder=" " aria-label={`Meses da faixa ${i + 1}`} />
               <span>meses:</span>
-              <input type="number" min={1} max={PCT_MAX} value={f.pct} onChange={(e) => setFaixa(i, "pct", Number(e.target.value))} className="input w-20" aria-label={`Desconto da faixa ${i + 1}`} />
+              <input type="number" min={1} max={PCT_MAX} value={f.pct} onChange={(e) => setFaixa(i, "pct", Number(e.target.value))} className="input w-20" placeholder=" " aria-label={`Desconto da faixa ${i + 1}`} />
               <span>%</span>
               {valorMensal > 0 && f.pct > 0 && <span className="text-xs text-muted">→ {formatBRL(Math.round(valorMensal * (1 - f.pct / 100)))}/mês</span>}
               <button type="button" onClick={() => onValor({ ...valor, descontos: faixas.filter((_, j) => j !== i) })} className="ml-auto rounded-lg p-1 text-muted hover:text-red-600" aria-label="Remover faixa">
