@@ -21,6 +21,8 @@ const RAIZ = join(import.meta.dirname, "..", "..");
 
 /** As variantes do termo, em texto para pessoas (as chaves gravadas, com "_", não casam). */
 export const TERMO_PARCELADA = /cau[cç][aã]o\s+parcelad|parcelad[ao]\s+no\s+cart|parcelar\s+a\s+cau|cau[cç][aã]o\s+em\s+\d+\s*x/i;
+/** Pista 3 (ORDEM-DUET-2131): o mesmo texto que fale da caução E de parcelas/vezes/cartão (outras palavras, mesma promessa). */
+export const CAUCAO_A_PRAZO = (l: string) => /cau[cç][aã]o(?!_)/i.test(l) && /(?<!_)parcel|em\s+(?:at[eé]\s+)?\d+\s*(?:x\b|vezes)|no\s+cart[aã]o|a\s+prazo/i.test(l);
 
 /** Textos literais entre aspas, crases ou dentro de JSX (">…<") de um ficheiro. */
 function literais(fonte: string): string[] {
@@ -47,7 +49,7 @@ test("P1 — procura global: nenhum texto de src/ nem de public/*.html diz a cau
   assert.ok(fontes.length > 500, "a procura passou pelos ficheiros");
   const achados: string[] = [];
   for (const f of fontes) {
-    for (const l of literais(readFileSync(f, "utf8"))) if (TERMO_PARCELADA.test(l)) achados.push(`${relative(RAIZ, f)}: ${l.slice(0, 90)}`);
+    for (const l of literais(readFileSync(f, "utf8"))) if (TERMO_PARCELADA.test(l) || CAUCAO_A_PRAZO(l)) achados.push(`${relative(RAIZ, f)}: ${l.slice(0, 90)}`);
   }
   assert.deepEqual(achados, []);
 });
@@ -57,6 +59,9 @@ test("P1b — a procura morde: cada variante casa, a chave gravada não", () => 
     assert.match(s, TERMO_PARCELADA, s);
   }
   assert.doesNotMatch("caucao_parcelada", TERMO_PARCELADA);
+  for (const s of ["Caução: à vista ou em até 12x no cartão", "caução em 10 vezes", "com parcelamento da caução", "caução parcelável", "Caução dividida em parcelas", "Caução em 6 parcelas", "caução a prazo", "Caução paga no cartão"]) assert.ok(CAUCAO_A_PRAZO(s), s);
+  assert.equal(CAUCAO_A_PRAZO("caucao_parcelada"), false, "a chave gravada não casa");
+  assert.equal(CAUCAO_A_PRAZO("Caução de até 3 vezes o valor mensal"), false, "o teto da caução não é parcelamento");
   assert.deepEqual(literais(`const a = "Caução parcelada"; <p>Caução parcelada</p>`).filter((l) => TERMO_PARCELADA.test(l)).length, 2);
 });
 
@@ -85,7 +90,7 @@ test("P6 — a documentação de QA não manda testar a caução parcelada (ORDE
   // Instruções que ressuscitariam a opção removida: escolher/alternar "Parcelado", "à vista x parcelado", a parcela da caução.
   const instrucao = /(escolh|altern)[^\n]{0,40}parcelad|vista\s+x\s+parcelad|valor da parcela|emissor(a)? do cart|\(parcelado\)/i;
   const docs = ["docs/PASSO-A-PASSO-GO-LIVE.md", "docs/PROMPT-QA-EXECUCAO.md", "docs/QA-Viva-Nomads.csv", "docs/qa-e2e-guide.md"];
-  const achados = docs.flatMap((d) => readFileSync(join(RAIZ, d), "utf8").split("\n").filter((l) => instrucao.test(l)).map((l) => `${d}: ${l.slice(0, 90)}`));
+  const achados = docs.flatMap((d) => readFileSync(join(RAIZ, d), "utf8").split("\n").filter((l) => instrucao.test(l) || TERMO_PARCELADA.test(l)).map((l) => `${d}: ${l.slice(0, 90)}`));
   assert.deepEqual(achados, []);
   for (const s of ["escolha **à vista** e depois **parcelado**", "alternar \"À vista\" e \"Parcelado\"", "Caução flexível à vista x parcelado"]) assert.match(s, instrucao, s);
 });
