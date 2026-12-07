@@ -24,8 +24,14 @@ const EXCECAO =
 test("a caixa de proporção fixa com aviso de estado declarado (role=status, com texto) não é foto vazia", () => {
   assert.ok(blocoFoto.length > 0 && blocoFoto.includes("const temMidia ="), "o bloco FOTO existe");
   assert.match(blocoFoto, EXCECAO);
-  // A exceção é uma via de "temMidia" — fica antes do push, não depois.
-  assert.ok(blocoFoto.search(EXCECAO) < blocoFoto.indexOf("if (!temMidia) foto.push("));
+  // A exceção é uma via de "temMidia": dentro da MESMA expressão (um só `;`, no fim), não instrução solta depois dela.
+  const expr = blocoFoto
+    .slice(blocoFoto.indexOf("const temMidia ="), blocoFoto.indexOf("if (!temMidia) foto.push("))
+    .split("\n").filter((l) => !/^\s*\/\//.test(l)).join("\n").trim();
+  assert.match(expr, EXCECAO);
+  assert.equal((expr.match(/;/g) ?? []).length, 1, "a expressão de temMidia termina num único `;`");
+  assert.ok(expr.endsWith(";"), "e o `;` é o último caractere");
+  assert.match(expr, /\|\|\s*\[el, \.\.\.Array\.from\(el\.querySelectorAll\("\[role='status'\]"\)\)\]/, "ligada por ||");
 });
 
 test("só o aviso com texto, na caixa ou dentro dela, livra a caixa — antepassado com role=status não conta", () => {
