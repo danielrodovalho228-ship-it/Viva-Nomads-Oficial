@@ -55,7 +55,12 @@ const admin = createClient(url, chave, { auth: { persistSession: false, autoRefr
 // E1271: os construtores vivem em personas.mjs (puros, recebem o cliente); aqui ficam ligados ao cliente do laboratório.
 const urlsDasFotos = () => urlsDasFotosCom(admin);
 const criarContrato = (...a) => criarContratoCom(admin, ...a);
-const criarImovel = (...a) => criarImovelCom(admin, ...a);
+// ORDEM-DUET-2123: id FIXO por número de imóvel, só no laboratório. A /buscar (relevância) e a t245 (03, 04 e 06)
+// desempatam pelo id; com ids sorteados, cada base semeada mostrava outros anúncios e a captura mudava entre o lab local
+// e o do GitHub. Os fixos começam por "0000" (antes de qualquer id sorteado, salvo 1 em 65 536) e por um número próprio
+// nos 6 primeiros caracteres (o código VN-XXXXXX de cada um continua único). O id do t2051 (00000000-…2051) segue o menor.
+const idFixoDoImovel = (i) => `0000${i.toString(16).padStart(2, "0")}00-0000-4000-8000-${String(i).padStart(12, "0")}`;
+const criarImovel = (ownerId, i, fotos, extra = {}) => criarImovelCom(admin, ownerId, i, fotos, { id: idFixoDoImovel(i), ...extra });
 const criarParceiro = (...a) => criarParceiroCom(admin, ...a);
 
 
