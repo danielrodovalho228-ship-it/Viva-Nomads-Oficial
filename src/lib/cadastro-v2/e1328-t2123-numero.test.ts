@@ -71,7 +71,7 @@ function numeroDoAssistente(draft: Record<string, unknown>) {
   return pendenciasParaPublicar(prontidaoAnuncio(fatosDoRascunho(formulario, base)));
 }
 
-// ORDEM-2166: com o aceite do termo da IA na lista dos dois lados (E1328, 06/12), os 64 × 29 de 05/12 são hoje 60 × 28.
+// ASSERÇÃO ALTERADA (E1356, ORDEM-DUET-2168) — ORDEM-2166: com o aceite do termo da IA na lista dos dois lados (E1328, 06/12), os 64 × 29 de 05/12 são hoje 60 × 28.
 test("t2123: o rascunho híbrido do laboratório dá 60 no cartão e 28 no assistente — os números da Pista 3 (05/12: 64 × 29)", () => {
   assert.equal(numeroDoCartao(DRAFT_HIBRIDO).pct, 60);
   assert.equal(numeroDoAssistente(DRAFT_HIBRIDO).pct, 28);
