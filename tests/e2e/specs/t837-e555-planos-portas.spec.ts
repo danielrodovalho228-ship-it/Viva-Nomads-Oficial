@@ -22,12 +22,12 @@ for (const largura of [390, 1280] as const) {
       if (largura === 390) {
         await page.getByTestId("topo-publico").getByRole("button", { name: /menu/i }).click();
         const lista = page.getByTestId("nav-menu-lista");
-        await expect(lista.getByRole("link")).toHaveText(["Imóveis", "Anunciar", "Empresas", "Parceiros", "Planos", "Fale com a Viva", "Entrar"]);
+        await expect(lista.getByRole("link")).toHaveText(["Imóveis", "Para proprietários", "Empresas", "Parceiros", "Planos", "Fale com a Viva", "Entrar"]);
         await expect(lista.getByRole("link", { name: "Planos", exact: true })).toHaveAttribute("href", "/planos");
         await page.screenshot({ path: `${SAIDA}/t837-menu-${largura}.png` });
       } else {
         const links = page.getByTestId("nav-links").getByRole("link");
-        await expect(links).toHaveText(["Imóveis", "Anunciar", "Empresas", "Parceiros", "Planos"]);
+        await expect(links).toHaveText(["Imóveis", "Para proprietários", "Empresas", "Parceiros", "Planos"]);
         await expect(page.getByTestId("nav-links").getByRole("link", { name: "Planos", exact: true })).toHaveAttribute("href", "/planos");
         await expect(page.getByTestId("nav-fale-com-a-viva")).toBeVisible();
         const topos = await links.evaluateAll((els) => els.map((e) => [Math.round(e.getBoundingClientRect().top), e.getClientRects().length]));
