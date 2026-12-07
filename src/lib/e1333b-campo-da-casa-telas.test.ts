@@ -129,7 +129,11 @@ function classeResolvida(txt: string, fonte: string): string {
   let cl = classe(txt) ?? "";
   if (cl.startsWith("{")) {
     // Os identificadores da expressão, fora dos textos e sem os nomes de função chamados (`cn(`).
-    const ids = new Set(cl.replace(/"[^"]*"|'[^']*'|`[^`]*`/g, " ").match(/\b[A-Za-z_$][\w$]*\b(?!\s*\()/g) ?? []);
+    // Pista 3 (fecho do 4407, I2): do texto em crase fica o que está DENTRO de `${…}` — `flex ${MOLDURA}` lê a MOLDURA.
+    const semTextos = cl
+      .replace(/`([^`]*)`/g, (_, t: string) => " " + [...t.matchAll(/\$\{([^}]*)\}/g)].map((m) => m[1]).join(" ") + " ")
+      .replace(/"[^"]*"|'[^']*'/g, " ");
+    const ids = new Set(semTextos.match(/\b[A-Za-z_$][\w$]*\b(?!\s*\()/g) ?? []);
     const importados = nomesImportados(fonte);
     for (const id of ids) {
       const def = fonte.match(new RegExp(`\\bconst\\s+${id.replace(/\$/g, "\\$")}\\s*(?::\\s*string\\s*)?=\\s*([^;\\n]+)`));
