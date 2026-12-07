@@ -158,7 +158,10 @@ async function varrerPaginaUmaVez(page: Page, respostasRuins: string[]): Promise
         [el, ...Array.from(el.querySelectorAll("*"))].some((n) => getComputedStyle(n).backgroundImage !== "none") ||
         // E1123 (ORDEM-DUET-532): o recurso desenhado da conta sem foto (ORDEM-386: as iniciais no círculo) é conteúdo —
         // só com texto dentro; o bloco esvaziado volta a ser "área de foto vazia".
-        Array.from(el.querySelectorAll("[data-recurso-sem-foto]")).some((n) => (n.textContent ?? "").trim().length > 0);
+        Array.from(el.querySelectorAll("[data-recurso-sem-foto]")).some((n) => (n.textContent ?? "").trim().length > 0) ||
+        // ORDEM-DUET-2136: um aviso de estado DECLARADO (role="status" com texto, na caixa ou dentro dela) não é espaço de
+        // foto por preencher — o quadro do mapa sem mapa-base (E1354) mostra só o aviso do E419. Antepassado não conta.
+        [el, ...Array.from(el.querySelectorAll("[role='status']"))].some((n) => n.matches("[role='status']") && (n.textContent ?? "").trim().length > 0);
       if (!temMidia) foto.push(`área de foto vazia (aspect-ratio ${cs.aspectRatio}): ${desc(el)}`);
     }
 

@@ -56,7 +56,8 @@ export function faixaForDays(dias: number): FaixaPrazo {
 // Onda 1 (Dra. Beatriz): o "título de capitalização" foi APOSENTADO — não é
 // mais oferecido. A chave 'titulo' permanece no TIPO e no banco só para não
 // quebrar histórico (imóveis antigos que já a tinham); ela apenas não aparece
-// no catálogo `GARANTIAS_FAIXA`, então não é mais selecionável no cadastro.
+// no catálogo `GARANTIAS_CADASTRO`, então não é mais selecionável no cadastro. A chave 'caucao_parcelada' fica no
+// mesmo regime (ORDEM-DUET-2124): só no tipo e no banco, sem texto próprio em nenhuma superfície.
 
 import { REGRA_CAUCAO } from "./caucao-regra.ts";
 
@@ -78,26 +79,6 @@ export const CAUCAO_FRASE =
  */
 export const CAUCAO_REGRA_PUBLICA = `A caução é de ${REGRA_CAUCAO}, paga em partes, no início de cada bloco do contrato, até chegar a esse teto. A devolução acontece no fim, depois da conferência de saída.`;
 
-export interface GarantiaDef {
-  key: GarantiaKey;
-  label: string;
-}
-
-export const GARANTIAS_FAIXA: GarantiaDef[] = [
-  { key: "caucao_avista", label: "Caução à vista" },
-  { key: "caucao_parcelada", label: "Caução parcelada" },
-  { key: "seguro_fianca", label: "Seguro-fiança" },
-];
-
-/**
- * Flag da UI PÚBLICA para a modalidade "caução parcelada" (B1 do E2E). Enquanto
- * a mecânica de pagamento da caução aguarda parecer jurídico, a interface
- * pública NÃO expõe "à vista / parcelada" como opções distintas — mostra só
- * "Caução". Religue com NEXT_PUBLIC_CAUCAO_PARCELADA_UI=on quando o jurídico
- * liberar. Os valores/enum do banco permanecem intactos.
- */
-export const CAUCAO_PARCELADA_UI = process.env.NEXT_PUBLIC_CAUCAO_PARCELADA_UI === "on";
-
 export interface GarantiaCadastro {
   key: GarantiaKey;
   label: string;
@@ -110,7 +91,7 @@ export interface GarantiaCadastro {
  * Garantias oferecidas no CADASTRO do anúncio (estados honestos — ADENDO
  * garantias). TODO(juridico): redação final da caução e do seguro.
  *  • Caução renomeada e explicada (depósito devolvível, poupança da caução).
- *  • "Caução parcelada" saiu (E1322): nenhuma cobrança a cumpre.
+ *  • A caução a prazo saiu (E1322): nenhuma cobrança a cumpre.
  *  • Seguro-fiança fora do cadastro (E110): o produto ainda não existe e um "Em breve" promete sem data; volta
  *    para cá quando existir.
  */
@@ -121,7 +102,7 @@ export const GARANTIAS_CADASTRO: GarantiaCadastro[] = [
     // E1110 (ORDEM-494): a regra da caução vem da frase-fonte (E1061/E1082) — toda antes da entrada, não "metade antes".
     microtext: `${CAUCAO_FRASE} ${CAUCAO_REGRA_PUBLICA}`,
   },
-  // E1322: a "Caução parcelada" saiu do cadastro (e da busca e dos alertas): o fechamento regista a forma
+  // E1322: a caução a prazo saiu do cadastro (e da busca e dos alertas): o fechamento regista a forma
   // (contrato_blocos.caucao_forma = 'preauth_cartao'), mas nenhuma cobrança parcelada nem pré-autorização a cumpre.
 ];
 
@@ -134,7 +115,8 @@ export const GARANTIAS_PUBLICAS: { key: string; label: string }[] = [
 /** Rótulo mesmo para chaves aposentadas (histórico), como 'titulo'. */
 const GARANTIA_LABELS: Record<string, string> = {
   caucao_avista: "Caução à vista",
-  caucao_parcelada: "Caução parcelada",
+  // ORDEM-DUET-2124: a chave gravada de antes (E1322) diz só "Caução" — nenhuma superfície promete o parcelamento.
+  caucao_parcelada: "Caução",
   titulo: "Título de capitalização",
   seguro_fianca: "Seguro-fiança",
 };
