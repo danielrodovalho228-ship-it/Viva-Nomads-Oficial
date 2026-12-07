@@ -370,6 +370,10 @@ test("K8 (ORDEM-DUET-2093) a K3 vê I1, I4, I6 e I11; a classe importada fica pr
   const livre = (html: string, nome: string) => assert.deepEqual(achar(html), [], `${nome}: não é caixa`);
   // I1: a classe vem de uma constante importada de outro ficheiro — não se lê, por isso fica proibida no caminho.
   caixa(num("<span className={MOLDURA}>", 'import { MOLDURA } from "@/lib/estilo/moldura";\n'), "I1 constante importada");
+  // Pista 3 (fecho do 4407, I2): a constante dentro do texto em crase (`flex ${MOLDURA}`), local ou importada.
+  caixa(num("<span className={`flex items-center gap-1 ${MOLDURA}`}>", 'const MOLDURA = "rounded-xl border border-sage-200";\n'), "I2 constante local no texto em crase");
+  caixa(num("<span className={`flex ${MOLDURA}`}>", 'import { MOLDURA } from "@/lib/estilo/moldura";\n'), "I2 constante importada no texto em crase");
+  livre(num("<span className={`flex items-center ${GAP}`}>", 'const GAP = "gap-1";\n'), "texto em crase sem moldura");
   caixa(num('<span className={cn(BASE, "flex")}>', 'import { cn } from "@/lib/utils";\nimport BASE from "./base";\n'), "importada dentro de cn()");
   livre(num('<span className={cn("flex items-center", "gap-1")}>', 'import { cn } from "@/lib/utils";\n'), "cn importado só com textos");
   // I4: fundo pintado com recuo, de cantos retos (decisão do gerente: conta como caixa).
