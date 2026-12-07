@@ -34,6 +34,7 @@ export function CascaConta({
   topoDireita,
   trilha,
   subtela,
+  provisoria,
 }: {
   ativo: SecaoConta;
   /** H1 de uma subtela da seção (ex.: "Senha e duas etapas" dentro de Privacidade); sem ele, o nome da seção. */
@@ -46,19 +47,27 @@ export function CascaConta({
   trilha?: boolean;
   /** Tela dentro de uma seção (ex.: Sair da Viva, em Privacidade): E176 — "← <seção>" no topo, em toda largura. */
   subtela?: boolean;
+  /**
+   * E972 (ORDEM-DUET-2169): a casca do carregamento (loading.tsx) — o mesmo desenho, mas só desenho: inert e aria-hidden,
+   * sem data-testid, sem data-conta-casca e sem H1. Enquanto a página chega pelo streaming ela convive com a casca real,
+   * e o leitor de tela, o clique e as specs só podem achar UMA Conta (no lab, com o piloto, eram duas).
+   */
+  provisoria?: boolean;
 }) {
   const atual = itemDaSecao(ativo);
+  const tid = (id: string) => (provisoria ? undefined : id);
+  const Titulo = provisoria ? "p" : "h1";
   const cabecalho = (
-    <header className={cn("min-w-0", topoDireita && "xl:hidden")} data-testid="conta-cabecalho">
+    <header className={cn("min-w-0", topoDireita && "xl:hidden")} data-testid={tid("conta-cabecalho")}>
       {/* E176 (parte 2): o padrão único de voltar nas filhas da Conta — "← <seção>" no topo, celular e computador. */}
       {subtela && <VoltarLista href={atual.href} rotulo={atual.rotulo} />}
       {trilha && (
-        <nav aria-label="Trilha" className="mb-1 hidden text-base text-muted lg:block" data-testid="conta-trilha">
+        <nav aria-label="Trilha" className="mb-1 hidden text-base text-muted lg:block" data-testid={tid("conta-trilha")}>
           <Link href="/dashboard/conta" className="hover:text-forest">
             Conta
           </Link>
           <span aria-hidden> › </span>
-          <span aria-current="page">{atual.rotulo}</span>
+          <span aria-current={provisoria ? undefined : "page"}>{atual.rotulo}</span>
         </nav>
       )}
       {/* Celular (mockups): a seta de voltar e o título na mesma linha, o título centralizado. */}
@@ -66,20 +75,22 @@ export function CascaConta({
         {/* E69: volta para onde a pessoa estava; aberta direto, para a Conta (ou a seção, numa subtela). Ter título
             próprio não faz da tela uma subtela ("Meus dados" é a seção Dados). */}
         {!subtela && <VoltarCelular padrao="/dashboard/conta" rotulo="Conta" className="absolute left-0" />}
-        <h1 className={cn(TITULO_TELA_CONTA, "px-12 text-center lg:px-0 lg:text-left")} data-testid="conta-h1">
+        <Titulo className={cn(TITULO_TELA_CONTA, "px-12 text-center lg:px-0 lg:text-left")} data-testid={tid("conta-h1")}>
           {titulo ?? atual.rotulo}
-        </h1>
+        </Titulo>
       </div>
       {subtitulo && <p className="mt-1 text-center text-sm text-muted lg:text-left">{subtitulo}</p>}
     </header>
   );
   return (
-    <div className={cn("grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start", CASCA_SOMBRA_CARTOES)} data-conta-casca data-secao={ativo}>
+    <div className={cn("grid gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:items-start", CASCA_SOMBRA_CARTOES)}
+      {...(provisoria ? { inert: true, "aria-hidden": true, "data-conta-casca-provisoria": true } : { "data-conta-casca": true, "data-secao": ativo })}
+    >
       {/* Conformidade (29/10): no computador quem rola é o <main> do painel, e o sticky já conta a partir do respiro
           dele (p-8) — então top-0: o menu nasce na linha do título, como nos mockups, e ao rolar para a 32 px do topo.
           Com top-24 ele nascia 96 px abaixo do título em toda tela longa e "pulava" de altura entre as seções (só
           Avaliações, curta, ficava no lugar). */}
-      <nav aria-label="Conta" className={cn("hidden rounded-xl bg-white p-3 lg:sticky lg:top-0 lg:block", SOMBRA_CARTAO_CONTA)} data-testid="conta-menu-lateral">
+      <nav aria-label="Conta" className={cn("hidden rounded-xl bg-white p-3 lg:sticky lg:top-0 lg:block", SOMBRA_CARTAO_CONTA)} data-testid={tid("conta-menu-lateral")}>
         <p className={cn("px-3 pb-2 pt-1", ROTULO_MENU_CONTA)}>Conta</p>
         <ul className="grid gap-1">
           {/* E493: a Ajuda não se repete aqui — a porta dela é o "Ajuda" do menu da Conta. */}
@@ -90,12 +101,12 @@ export function CascaConta({
               <li key={s.id}>
                 <Link
                   href={s.href}
-                  aria-current={on ? "page" : undefined}
+                  aria-current={on && !provisoria ? "page" : undefined}
                   className={cn(
                     "flex min-h-11 items-center gap-3 rounded-full px-4 text-sm transition-colors",
                     on ? "bg-forest font-semibold text-white" : "text-ink hover:bg-surface-2",
                   )}
-                  data-testid={`conta-menu-${s.id}`}
+                  data-testid={tid(`conta-menu-${s.id}`)}
                 >
                   <Icone className="h-5 w-5 shrink-0" aria-hidden /> {s.rotuloMenu ?? s.rotulo}
                 </Link>
@@ -108,7 +119,7 @@ export function CascaConta({
         {!topoDireita && <div className="mb-6">{cabecalho}</div>}
         {topoDireita && <div className="mb-6 xl:hidden">{cabecalho}</div>}
         {children}
-        <FechamentoConta />
+        {!provisoria && <FechamentoConta />}
       </div>
     </div>
   );

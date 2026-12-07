@@ -9,7 +9,9 @@ const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url
 
 test("toda tela da Conta (casca) e o menu terminam na linha institucional, sem vão no computador", () => {
   assert.equal(LINHA_FECHAMENTO_CONTA, "Viva Nomads · Uberlândia, MG");
-  assert.match(ler("src/components/account/casca-conta.tsx"), /\{children\}\s*<FechamentoConta \/>/);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2170, CURA-E972-casca-provisoria): a casca provisória do carregamento não desenha a linha de fecho; a real sim
+  // (o render em e972-casca-provisoria.render.test.ts prova conta-fechamento na real e a ausência na provisória).
+  assert.match(ler("src/components/account/casca-conta.tsx"), /\{children\}\s*\{!provisoria && <FechamentoConta \/>\}/);
   assert.match(ler("src/components/account/conta-menu.tsx"), /<FechamentoConta \/>/);
   const css = ler("src/app/globals.css");
   assert.match(css, /\[data-painel-main\]:has\(\[data-conta-casca\]\),\s*html:not\(\[data-app\]\) \[data-painel-main\]:has\(\[data-testid="conta-menu"\]\) \{\s*padding-bottom: 2rem;/);
