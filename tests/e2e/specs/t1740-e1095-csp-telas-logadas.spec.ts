@@ -174,6 +174,11 @@ test.describe("T1740 — E1095: a política aplicada não bloqueia nada nas tela
       await expect.poll(() => mapbox.pedidos, { timeout: 20_000, message: "o Mapbox pediu o estilo e o pedido saiu" }).toBeGreaterThan(0);
       await expect(p.locator(".mapboxgl-canvas").first()).toBeVisible({ timeout: 20_000 });
       motor = `Mapbox GL (${mapbox.pedidos} pedidos à Mapbox)`;
+    } else if ((await quadroDoMapa.getAttribute("data-mapa-base")) === "sem-chave") {
+      // E1354: sem a chave da CARTO o mapa Leaflet não é criado — só o aviso do E419.
+      await expect(p.getByTestId("mapa-indisponivel").first()).toBeVisible({ timeout: 20_000 });
+      await expect(quadroDoMapa.locator(".leaflet-container, .leaflet-control-container")).toHaveCount(0);
+      await expect(p.locator('[data-testid="mapa-imovel"].leaflet-container')).toHaveCount(0);
     } else {
       await expect(p.locator(".leaflet-container").first()).toBeVisible({ timeout: 20_000 });
       if ((await quadroDoMapa.getAttribute("data-mapa-base")) === "carto") {

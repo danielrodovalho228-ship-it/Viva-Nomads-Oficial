@@ -3612,6 +3612,12 @@
         "t7-fluxo-publico"
       ]
     },
+    "/api/saude": {
+      "personas": [
+        "publico"
+      ],
+      "specs": []
+    },
     "/api/imoveis/[id]/calendario": {
       "personas": [
         "proprietario"

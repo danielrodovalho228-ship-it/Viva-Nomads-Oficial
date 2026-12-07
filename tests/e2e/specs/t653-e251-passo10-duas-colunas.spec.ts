@@ -107,7 +107,7 @@ test.describe("T653 — E251: Passo 10 em duas colunas", () => {
     return p;
   }
 
-  test("1. 1280 px: lista e acordeão à esquerda; prévia fixa com os três preços e um Publicar travado com o motivo", async ({ browser }) => {
+  test("1. 1280 px: lista e acordeão à esquerda; prévia fixa com a caixa de preço da página e um Publicar travado com o motivo", async ({ browser }) => {
     const p = await abrir(1280, browser);
     const lista = p.getByTestId("passo10-coluna-lista");
     const previa = p.getByTestId("passo10-coluna-previa");
@@ -115,10 +115,13 @@ test.describe("T653 — E251: Passo 10 em duas colunas", () => {
     expect((await lista.boundingBox())!.x, "lista à esquerda").toBeLessThan((await previa.boundingBox())!.x);
     expect(await previa.evaluate((el) => getComputedStyle(el).position), "prévia fixa").toBe("sticky");
     await expect(p.getByTestId("previa-recolhida")).toBeHidden();
-    // Os três nomes fixos do preço.
-    await expect(p.getByTestId("previa-preco-mensal")).toContainText(/Mensal\s*R\$\s?3\.200/);
-    await expect(p.getByTestId("previa-preco-total-mes")).toContainText("Total por mês (com contas)");
-    await expect(p.getByTestId("previa-preco-estadia-minima")).toContainText(/Estadia mínima \(\d+ m(ês|eses)\)/);
+    // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): a prévia é a caixa de preço da página pública (CaixaDoTotal) —
+    // o /mês, a composição do mês (com o valor mensal) e o "Total por N meses (estadia mínima)". Antes: as três linhas
+    // Mensal · Total por mês (com contas) · Estadia mínima (N meses).
+    const precos = p.getByTestId("previa-precos");
+    await expect(precos.getByTestId("cartao-lateral-mes")).toContainText(/R\$\s?[\d.]+/);
+    await expect(precos.getByTestId("cartao-lateral-mes-composicao")).toContainText(/valor mensal R\$\s?3\.200/);
+    await expect(precos.getByTestId("cartao-lateral-estadia")).toContainText(/Total por \d+ m(ês|eses) \(estadia mínima\):/);
     // Um Publicar só, na coluna da prévia; o rodapé fica sem primário.
     await expect(p.getByTestId("publicar-anuncio")).toHaveCount(1);
     await expect(previa.getByTestId("publicar-anuncio")).toBeDisabled();
@@ -185,7 +188,8 @@ test.describe("T653 — E251: Passo 10 em duas colunas", () => {
     // A prévia abre com os três preços.
     await recolhida.click();
     await expect(p.getByTestId("revisao-cartao")).toBeVisible();
-    await expect(p.getByTestId("previa-preco-estadia-minima")).toContainText(/Estadia mínima \(\d+ m(ês|eses)\)/);
+    // Asserção alterada (4420 delta 2): o total da prévia é o da caixa da página pública.
+    await expect(p.getByTestId("previa-precos").getByTestId("cartao-lateral-estadia")).toContainText(/Total por \d+ m(ês|eses) \(estadia mínima\):/);
     await p.getByTestId("revisao-cartao").screenshot({ path: `${SAIDA}/t653-previa-aberta-390.png` });
     expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
     // E251 (b): no celular, o mesmo "Editar" por grupo.
@@ -224,14 +228,15 @@ test.describe("T653 — E251: Passo 10 em duas colunas", () => {
     await p.context().close();
   });
 
-  test("4. (d) Meus anúncios: 'Estadia mínima (2 meses): R$ X' no cartão, sem 'Total do contrato' (1280 e 390)", async ({ browser }) => {
+  test("4. (d) Meus anúncios: 'Total por 2 meses (estadia mínima): R$ X' no cartão, sem 'Total do contrato' (1280 e 390)", async ({ browser }) => {
     for (const w of [1280, 390]) {
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: w, height: w === 1280 ? 900 : 844 });
       await p.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
-      const preco = p.getByTestId("preco-contexto").filter({ hasText: /Estadia mínima \(2 meses\)/ });
+      // Asserção alterada (4420 delta 2, ORDEM-DUET-2006): o cartão do dono diz o total da página pública.
+      const preco = p.getByTestId("preco-contexto").filter({ hasText: /Total por 2 meses \(estadia mínima\)/ });
       await expect(preco).toHaveCount(1, { timeout: 30_000 });
-      await expect(preco).toContainText(/Estadia mínima \(2 meses\): R\$\s?[\d.]+/);
+      await expect(preco).toContainText(/Total por 2 meses \(estadia mínima\): R\$\s?[\d.]+/);
       await expect(p.getByText("Total do contrato")).toHaveCount(0);
       await preco.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t653-meus-anuncios-${w}.png` });

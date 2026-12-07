@@ -111,13 +111,19 @@ export function PropertyCard({
             com as contas dentro do total diz que está tudo incluído; com as contas medidas, que água, luz e gás ficam de fora;
             com contas fixas sem estimativa (E923), que não foram informadas (os textos moram em precos.ts, avisoCurtoDoTotal). */}
         <p className="flex flex-wrap items-center gap-x-1 text-sm tabular-nums text-muted" data-testid="cartao-total-linha">
-          <span data-testid="cartao-total-estadia">{m.totalEstadia.texto}</span>
+          <span data-testid="cartao-total-estadia">{m.totalCartao.texto}</span>
           {/* O aviso quebra de linha como um bloco ("· tudo incluído"), do mesmo jeito da linha-síntese: nunca partido no meio. */}
           <span className="inline-flex items-center gap-x-1">
             <span aria-hidden>·</span>
             <span data-testid="cartao-aviso">{m.aviso}</span>
           </span>
         </p>
+        {/* I3 (regra final): as limpezas únicas obrigatórias do anúncio, sem valor e fora do total (o valor fica na página). */}
+        {m.avisoLimpezas && (
+          <p className="text-xs text-muted" data-testid="cartao-limpezas-unicas">
+            {m.avisoLimpezas}
+          </p>
+        )}
 
         {/* Linha-síntese: cada item só com o dado; a linha some se não houver nenhum (src/lib/cartao-sintese.ts). */}
         {m.sintese.length > 0 && (
