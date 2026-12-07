@@ -55,7 +55,6 @@ export function useEnvioFotos(p: { fotos: PhotoItem[]; aoMudar: (f: PhotoItem[])
       setOriginais((o) => ({ ...o, ...r.originais }));
       setErro(erroDoEnvio(r.erro));
     } finally {
-      setEnviando(false);
       setConferindo(false);
       setProgresso(null);
       p.aoProgresso?.(null);
