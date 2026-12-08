@@ -86,7 +86,7 @@ export function SugestaoDescricao(p: SugestaoDescricaoProps) {
       )}
       {p.descricao && p.estado !== "carregando" && (
         <>
-          <p className="text-sm text-muted">Só entra no anúncio se você usar — e você pode editar depois.</p>
+          <p className="text-sm text-muted">Só entra no anúncio se você usar. Dá para editar depois.</p>
           <p className="text-sm text-ink" data-testid="sugestao-descricao">
             {p.descricao}
           </p>

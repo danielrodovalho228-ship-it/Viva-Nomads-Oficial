@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { buttonClasses } from "@/components/ui/button";
 import { Loader2, Search } from "lucide-react";
-import { buscarPorEndereco, podeBuscarEndereco, type OpcaoEndereco } from "@/lib/cep/buscar";
+import { TEXTO_CEP_SEM_REDE, buscarPorEndereco, podeBuscarEndereco, type OpcaoEndereco } from "@/lib/cep/buscar";
 
 const UFS = ["AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO"];
 
@@ -70,7 +70,7 @@ export function BuscaEndereco(p: { ufInicial: string; cidadeInicial: string; rua
         <div className="mt-2" role="status">
           {opcoes.length === 0 ? (
             <p className="text-xs text-muted" data-testid="busca-endereco-vazio">
-              {semRede ? "Não conseguimos buscar agora — preencha o endereço abaixo." : "Nada encontrado. Tente só o começo do nome da rua."}
+              {semRede ? TEXTO_CEP_SEM_REDE : "Nada encontrado. Tente só o começo do nome da rua."}
             </p>
           ) : (
             <ul className="divide-y divide-sage-200 rounded-lg border border-sage-200">

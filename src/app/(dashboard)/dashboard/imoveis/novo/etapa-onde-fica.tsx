@@ -21,7 +21,7 @@ import { DOC_AUTORIZACAO, exigeAutorizacao, TIPOS_DOC_GESTAO, type Operacao } fr
 import { LocationDatalist } from "@/lib/locations";
 import { CITIES } from "@/lib/constants";
 import { cn } from "@/lib/utils";
-import { buscarPorEndereco, digitosCep, formatarCep, mensagemCep, type OpcaoEndereco, type ResultadoCep } from "@/lib/cep/buscar";
+import { TEXTO_CEP_SEM_REDE, buscarPorEndereco, digitosCep, formatarCep, mensagemCep, type OpcaoEndereco, type ResultadoCep } from "@/lib/cep/buscar";
 import { digitadoPelaPessoa, type CampoEndereco } from "@/lib/cep/aplicar";
 import { Erro, Toggle } from "./campos";
 import { BuscaEndereco } from "./busca-endereco";
@@ -201,7 +201,7 @@ export function EtapaOndeFica(p: {
             <div className="mt-2" role="status" data-testid="busca-opcoes">
               {opcoes.lista.length === 0 ? (
                 <p className="text-sm text-muted" data-testid="busca-endereco-vazio">
-                  {opcoes.semRede ? "Não conseguimos buscar agora — preencha o endereço abaixo." : "Nada encontrado. Tente só o começo do nome da rua."}
+                  {opcoes.semRede ? TEXTO_CEP_SEM_REDE : "Nada encontrado. Tente só o começo do nome da rua."}
                 </p>
               ) : (
                 <ul className="divide-y divide-line rounded-lg border border-line bg-white">
@@ -235,7 +235,7 @@ export function EtapaOndeFica(p: {
                 <span role="status" data-testid="cep-resultado" data-tipo={r.tipo} className={cn("mt-2 flex items-start gap-2 text-sm", r.tipo === "rua" ? "text-forest" : "text-amber-900")}>
                   {r.tipo === "rua" ? <CheckCircle2 className="mt-px h-4 w-4 shrink-0" aria-hidden /> : <AlertTriangle className="mt-px h-4 w-4 shrink-0" aria-hidden />}
                   <span>
-                    {r.tipo === "nao_encontrado" ? <>Não encontramos esse CEP — {linkBuscar}</> : mensagemCep(r)}
+                    {r.tipo === "nao_encontrado" ? <>Não encontramos esse CEP. Tente {linkBuscar}.</> : mensagemCep(r)}
                     {(r.tipo === "cidade" || r.tipo === "faixa") && <> · {linkBuscar}</>}
                   </span>
                 </span>
