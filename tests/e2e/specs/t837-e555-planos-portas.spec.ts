@@ -16,18 +16,20 @@ for (const largura of [390, 1280] as const) {
   test.describe(`T837 — E555 (${largura}px)`, () => {
     test.use({ viewport: { width: largura, height: largura === 390 ? 844 : 900 } });
 
-    test("menu: Planos entre Parceiros e Fale com a Viva, para /planos", async ({ page }) => {
+    test("menu: Planos entre Para avaliadores e Fale com a Viva, para /planos", async ({ page }) => {
       test.skip(PRECOS_SUSPENSA, MOTIVO_PRECOS_SUSPENSA);
       await page.goto("/", { waitUntil: "load" });
       if (largura === 390) {
         await page.getByTestId("topo-publico").getByRole("button", { name: /menu/i }).click();
         const lista = page.getByTestId("nav-menu-lista");
-        await expect(lista.getByRole("link")).toHaveText(["Imóveis", "Para proprietários", "Empresas", "Parceiros", "Planos", "Fale com a Viva", "Entrar"]);
+        // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): "Parceiros" sai do menu público; entra "Para avaliadores".
+        await expect(lista.getByRole("link")).toHaveText(["Imóveis", "Para proprietários", "Empresas", "Para avaliadores", "Planos", "Fale com a Viva", "Entrar"]);
         await expect(lista.getByRole("link", { name: "Planos", exact: true })).toHaveAttribute("href", "/planos");
         await page.screenshot({ path: `${SAIDA}/t837-menu-${largura}.png` });
       } else {
         const links = page.getByTestId("nav-links").getByRole("link");
-        await expect(links).toHaveText(["Imóveis", "Para proprietários", "Empresas", "Parceiros", "Planos"]);
+        // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): "Parceiros" sai do menu público; entra "Para avaliadores".
+        await expect(links).toHaveText(["Imóveis", "Para proprietários", "Empresas", "Para avaliadores", "Planos"]);
         await expect(page.getByTestId("nav-links").getByRole("link", { name: "Planos", exact: true })).toHaveAttribute("href", "/planos");
         await expect(page.getByTestId("nav-fale-com-a-viva")).toBeVisible();
         const topos = await links.evaluateAll((els) => els.map((e) => [Math.round(e.getBoundingClientRect().top), e.getClientRects().length]));

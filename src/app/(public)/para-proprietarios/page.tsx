@@ -159,7 +159,7 @@ export default function ForLandlordsPage() {
               traço (vertical no celular, horizontal no computador), com o título e o texto de cada passo. */}
           <ol className="mx-auto mt-12 grid max-w-5xl gap-8 md:grid-cols-3 md:gap-12" data-testid="proprietarios-passos-linha">
             {[
-              { t: "Anuncie de graça", d: "Fotos, valor e regras da casa. A qualificação ajuda a ganhar o selo Pronto para Morar." },
+              { t: "Anuncie de graça", d: "Fotos, valor e regras da casa." },
               { t: "Converse e escolha", d: "Os interessados falam com você pela plataforma; telefone e e-mail nunca são trocados." },
               { t: "Feche com contrato", d: `Contrato digital de 30 a 180 dias, caução de ${REGRA_CAUCAO} e o valor mensal direto na sua conta.` },
             ].map((p, i) => (

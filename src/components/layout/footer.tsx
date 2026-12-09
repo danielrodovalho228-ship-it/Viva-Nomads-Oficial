@@ -32,12 +32,13 @@ export function Footer() {
 
         <FooterCol title="Plataforma">
           <FooterLink href="/buscar">Buscar imóveis</FooterLink>
-          {/* MS-1/PUBLICO-A: o que saiu do topo público (Publicar pedido, Como funciona, Preços, Parceiros) mora aqui. */}
+          {/* MS-1/PUBLICO-A: o que saiu do topo público (Publicar pedido, Como funciona, Preços) mora aqui. */}
           <FooterLink href="/pedidos/novo">Publicar pedido</FooterLink>
           <FooterLink href="/como-funciona">Como funciona</FooterLink>
           <FooterLink href="/para-proprietarios">Para proprietários</FooterLink>
           <FooterLink href="/empresas">Para empresas</FooterLink>
-          <FooterLink href="/parceiros">Parceiros</FooterLink>
+          {/* E1368 (Daniel, 09/12): os parceiros de serviços saem do site público; fica a entrada do avaliador. */}
+          <FooterLink href="/parceiros/avaliadores">Ser avaliador</FooterLink>
           {/* E555: o rodapé leva a /planos (a página de planos e taxas). */}
           {PRECOS_VISIVEL && <FooterLink href="/planos">Preços</FooterLink>}
           <FooterLink href="/seguranca">Sua segurança</FooterLink>
