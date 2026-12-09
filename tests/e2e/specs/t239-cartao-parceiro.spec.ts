@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { test, expect, type Browser, type Page, type APIRequestContext } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, cpfAleatorio, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { authFile } from "../fixtures/auth";
-import { SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
+import { MOTIVO_PORTAS_ESCONDIDAS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T239 — Cartão do parceiro (Prompt 31c), laboratório, 390 e 1280 px:
@@ -135,6 +135,7 @@ test.describe("T239 — cartão do parceiro (partnercard)", () => {
   });
 
   test("1. parceiro publicado gera o cartão no painel: dois formatos com o nome do negócio, baixar e compartilhar", async ({ browser, request }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
     test.setTimeout(150_000);
     for (const largura of [390, 1280]) {
       const page = await abrir(browser, parc.email, largura);
@@ -308,6 +309,7 @@ test.describe("T239 — cartão do parceiro (partnercard)", () => {
   });
 
   test("5. sem página publicada: botão desabilitado com o motivo", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
     for (const largura of [390, 1280]) {
       const page = await abrir(browser, rasc.email, largura);
       await page.goto("/dashboard/parceiro", { waitUntil: "domcontentloaded" });

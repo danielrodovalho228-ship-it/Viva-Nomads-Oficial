@@ -15,6 +15,7 @@ import {
   tornarContratoVigente,
 } from "../fixtures/laboratorio";
 import { CHAVES_CONFORTO, ITENS_CONFORTO } from "../../../src/config/conforto-minimo";
+import { SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T288 — Prompt 59-A: a exibição do padrão mínimo e do compromisso de manutenção, a 390 e 1280 px. Só no laboratório.
@@ -328,10 +329,11 @@ test.describe("T288 — Prompt 59-A: padrão mínimo e compromisso de manutenç�
         await expect(o.getByTestId("solucao-ordem")).toHaveAttribute("data-estado", estado, { timeout: 30_000 });
         await expect(o.getByTestId("solucao-estado")).toHaveText(esperado[estado]);
         await expect(o.getByTestId("solucao-ordem")).toContainText("Resolver até");
-        await expect(o.getByTestId("ordem-chamar-parceiro")).toHaveCount(estado === "vencido" ? 1 : 0);
+        // E1368 (portas internas): as portas para os serviços seguem a flag (fixtures/servicos-publicos.ts); escondidas, saem daqui.
+        await expect(o.getByTestId("ordem-chamar-parceiro")).toHaveCount(estado === "vencido" && !SERVICOS_ESCONDIDOS ? 1 : 0);
       }
       const vencido = donoPg.getByTestId("ordem-manutencao").filter({ hasText: ORDENS.vencido });
-      await expect(vencido.getByTestId("ordem-chamar-parceiro")).toHaveText("Chamar um parceiro de manutenção");
+      if (!SERVICOS_ESCONDIDOS) await expect(vencido.getByTestId("ordem-chamar-parceiro")).toHaveText("Chamar um parceiro de manutenção");
       await expect(vencido.getByTestId("prazo-ordem")).toContainText("Responder até");
       await semRolagemLateral(donoPg);
       await donoPg.screenshot({ path: `tests/laboratorio/saida/t288-5-chamados-dono-${w}.png`, fullPage: true });

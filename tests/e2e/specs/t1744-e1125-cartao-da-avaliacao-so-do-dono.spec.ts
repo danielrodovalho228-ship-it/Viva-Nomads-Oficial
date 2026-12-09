@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { codigoDoImovel } from "../../../src/lib/imovel-pagina";
 import { dataBRT } from "../../../src/lib/datas-brasilia";
+import { MOTIVO_PORTAS_ESCONDIDAS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T1744 — E1125 @E1125 (ORDEM-DUET-539, classe A): dois resíduos do E1104, um caso por ramo. Só contas de teste; cidade
@@ -93,6 +94,7 @@ test.describe("T1744 — E1125: o cartão 'Avaliação do imóvel' é só do pap
   });
 
   test("1. ramo do morador: nem a moradora pura nem a dona em modo morador veem o cartão; no modo proprietário ele aparece", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
     // A moradora pura.
     const m = await entrar(browser, moradora.email, senha);
     for (const w of LARGURAS) {

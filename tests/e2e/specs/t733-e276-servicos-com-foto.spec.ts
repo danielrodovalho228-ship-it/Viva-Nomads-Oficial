@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { MOTIVO_PORTAS_ESCONDIDAS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T733 — E276 (pedido do Daniel, 30/10), na HOME DO MORADOR, a 1280 e 390: a seção "Serviços" deixa de ser seis
@@ -39,6 +40,7 @@ test.describe("T733 — E276: serviços do painel do morador com foto", () => {
 
   for (const largura of [1280, 390] as const) {
     test(`${largura} px: 6 cartões com foto carregada, mesmo tamanho, grade par, destinos iguais`, async ({ browser }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
       const p = await entrar(browser, morador.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto("/dashboard", { waitUntil: "domcontentloaded" });

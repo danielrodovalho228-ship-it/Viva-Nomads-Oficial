@@ -3,6 +3,7 @@ import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, criarImov
 import { jpegComGps } from "../fixtures/exif";
 import { metadadoNoDeposito } from "../fixtures/exif-deposito";
 import { authFile } from "../fixtures/auth";
+import { MOTIVO_PORTAS_ESCONDIDAS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 // E1368 (i): as páginas de serviços seguem a flag; o laboratório constrói com ela ligada (laboratorio.yml, lab-critico.yml).
 const SERVICOS = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO === "on";
 
@@ -445,6 +446,7 @@ test.describe("T236 — parceiros: funil, ativação, página, busca e textos", 
   }
 
   test("portas: etapa de fotos do anúncio e a seção Serviços do painel levam à busca", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
     const page = await abrir(browser, dono.email, 390);
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
     // PROP-6 (#1349): no modo dono o Início é o do mockup; a seção Serviços passou para /dashboard/servicos, e a porta
