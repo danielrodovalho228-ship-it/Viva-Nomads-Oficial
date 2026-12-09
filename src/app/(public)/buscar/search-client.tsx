@@ -981,7 +981,7 @@ export function SearchClient({
           ) : (
             // EXCEÇÃO da regra de grade par (ordem 86dcb4db, B2; decidido pela coordenação):
             // ao lado do mapa a /buscar mantém 3 cards por linha em telas largas (aprovado na ordem ca0e7dad).
-            <div className="grid items-start gap-x-4 gap-y-8 sm:grid-cols-2 sm:gap-x-6 lg:gap-x-4 xl:grid-cols-3" data-testid="grade-resultados">
+            <div className="grid items-start gap-x-4 gap-y-8 sm:grid-cols-2 sm:gap-x-6 lg:gap-x-4 xl:grid-cols-3 [&>*:first-child]:col-span-2" data-testid="grade-resultados">
               {/* h2 (invisível) entre o h1 do topo e os h3 dos cards — sem pular nível. */}
               <h2 className="sr-only">Imóveis encontrados</h2>
               {results.map((p, i) => (
