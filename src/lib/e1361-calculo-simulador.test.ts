@@ -75,6 +75,9 @@ test("C4: as premissas de cada cenário dizem o que muda — ocupação, vazio e
   assert.match(o[0], /^Ocupação: 12 meses por ano \(2 a mais que o seu número\)$/);
   assert.match(c[1], /^Vazio entre contratos: ≈ 1,5 mês por troca$/);
   assert.match(o[1], /^Vazio entre contratos: nenhum$/);
+  // Pista 3: 2 meses é plural.
+  const dois = calcularImovel(com({ valorMensal: 3000, mesesOcupados: 10, prazoMedioMeses: 10 }), 0.12);
+  assert.match(premissasDoCenario(dois.cenarios[1], dois.cenarios[1])[1], /^Vazio entre contratos: ≈ 2(,0)? meses por troca$/);
   assert.match(c[2], /^Valor mensal: R\$\s?2\.700 \(10% abaixo do seu valor\)$/);
   assert.match(re[2], /^Valor mensal: R\$\s?3\.000 \(o seu valor\)$/);
   assert.match(o[2], /^Valor mensal: R\$\s?3\.300 \(10% acima do seu valor\)$/);
@@ -131,6 +134,18 @@ test("T1: a tabela acumulada ano a ano — mobiliado (menos o investimento) × t
   assert.equal(nunca.tabelaAcumulada.length, ANOS_MAX_TABELA);
   // Sem tradicional: sem tabela.
   assert.deepEqual(calcularImovel(com({ valorMensal: 3000, mesesOcupados: 10 }), 0.12).tabelaAcumulada, []);
+  // Pista 3: o teto declarado é 10 anos; o mínimo de 3 anos vale também quando a mobília se paga no 1.º ano.
+  assert.equal(ANOS_MAX_TABELA, 10, "teto da tabela: 10 anos");
+  const curto = calcularImovel(com({ ...e, reposicaoPct: 0, investimentoMobilia: 1000 }), 0.12);
+  assert.ok(curto.comparacao!.paybackMeses! <= 12, "caso de prova: paga-se no 1.º ano");
+  assert.equal(curto.tabelaAcumulada.length, 3, "mínimo de 3 anos");
+  // Pago exato (diferença 0 no fim do ano): esse ano já conta como pago e casa com o ponto em que a mobília se paga.
+  const e0 = com({ ...e, reposicaoPct: 0 });
+  const ganhoAno = calcularImovel(e0, 0.12).comparacao!.ganhoAdicionalAnual;
+  const exato = calcularImovel(com({ ...e0, investimentoMobilia: ganhoAno }), 0.12);
+  assert.equal(exato.tabelaAcumulada[0].diferenca, 0);
+  assert.equal(exato.tabelaAcumulada[0].sePagou, true, "diferença 0 = já se pagou");
+  assert.equal(exato.tabelaAcumulada.findIndex((l) => l.sePagou) + 1, exato.mobiliaSePaga!.ano);
 });
 
 test("T2: a saída da tabela acumulada no PDF", () => {
