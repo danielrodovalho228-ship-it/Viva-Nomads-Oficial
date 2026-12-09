@@ -6,6 +6,7 @@ import { rotuloCategoria } from "@/lib/parceiros/regras";
 import { ROTULO_GATILHO } from "@/lib/automacao/pedidos-do-evento";
 import type { DepoisDaSaida, SugestaoMorador } from "@/lib/automacao/estadia";
 import { BotaoPedidoAutomatico } from "./botao-pedido-automatico";
+import { servicosPublicosLigados } from "@/lib/flags";
 
 /** Dono (Prompt 38): o que a Viva pediu, ou vai pedir, para depois da saída do morador. */
 export function CartaoDepoisDaSaida({ dados, propertyId }: { dados: DepoisDaSaida; propertyId: string }) {
@@ -52,6 +53,8 @@ export function CartaoDepoisDaSaida({ dados, propertyId }: { dados: DepoisDaSaid
 
 /** Morador (Prompt 38): sugestão, nunca pedido em nome dele. Só nos 7 dias antes da entrada e da saída. */
 export function CartaoAjudaMudanca({ dados }: { dados: SugestaoMorador }) {
+  // E1368 (portas internas): o cartão só leva à página dos parceiros e à busca — escondidas pela flag, ele não aparece.
+  if (!servicosPublicosLigados()) return null;
   return (
     <Panel title="Precisa de ajuda com a mudança?" id="ajuda-mudanca" className="scroll-mt-24" data-testid="estadia-ajuda-mudanca" data-momento={dados.momento}>
       <p className="text-sm text-muted">

@@ -17,6 +17,7 @@ import { ANCORA_VIDEO_ASSISTENTE } from "@/lib/anuncio/prontidao";
 import type { EstadoIaFotos, FalhaIaFotos } from "./tipos";
 import { AVISO_NAO_IMOVEL, ROTULO_MOTIVO, conteudoPendente, podeSerPrincipal, type ConteudoFoto, type EstadoPassoFotos } from "@/lib/fotos/conteudo";
 import { avisoDaContagem } from "@/lib/fotos/contagem-passo";
+import { hrefDaPorta } from "@/lib/parceiros/portas-servicos";
 
 /** Mockup cadastro-imovel-02: a dica embaixo da galeria. */
 export const DICA_FOTOS = "Dica: use fotos com boa iluminação e ambiente organizado.";
@@ -89,6 +90,8 @@ export function EtapaFotos({
   /** E1357: o "Resolver" do vídeo no Passo 10 pede o grupo do vídeo aberto (a âncora #bloco-video só vale na chegada). */
   abrirVideo?: boolean;
 }) {
+  // E1368 (portas internas): null com a página dos fotógrafos escondida pela flag (o grupo "fotógrafo" sai).
+  const fotografos = hrefDaPorta(linkFotografos(cep, imovelId));
   // 65-B: "Para melhorar: Vídeo do imóvel" chega com #bloco-video: o grupo do vídeo abre e a tela vai até ele.
   const [abrirVideo, setAbrirVideo] = useState(false);
   useEffect(() => {
@@ -257,19 +260,24 @@ export function EtapaFotos({
               </div>
             ),
           },
-          {
-            id: "fotografo",
-            titulo: FOTOS.grupos.fotografo,
-            conteudo: (
-              // Prompt 31a: porta para os fotógrafos parceiros da cidade do imóvel (o CEP do cadastro vira a cidade).
-              <div className="pb-4 text-sm" data-testid="porta-fotografo">
-                <p className="text-muted">Veja os fotógrafos parceiros que atendem a cidade deste imóvel. As fotos vão direto para o anúncio.</p>
-                <a href={linkFotografos(cep, imovelId)} target="_blank" rel="noopener" className="alvo-toque mt-1 inline-block font-medium text-forest underline" data-testid="porta-fotografo-link">
-                  Ver fotógrafos na cidade do imóvel
-                </a>
-              </div>
-            ),
-          },
+          // E1368 (portas internas): a página dos fotógrafos escondida pela flag → o grupo não entra.
+          ...(fotografos
+            ? [
+                {
+                  id: "fotografo",
+                  titulo: FOTOS.grupos.fotografo,
+                  conteudo: (
+                    // Prompt 31a: porta para os fotógrafos parceiros da cidade do imóvel (o CEP do cadastro vira a cidade).
+                    <div className="pb-4 text-sm" data-testid="porta-fotografo">
+                      <p className="text-muted">Veja os fotógrafos parceiros que atendem a cidade deste imóvel. As fotos vão direto para o anúncio.</p>
+                      <a href={fotografos} target="_blank" rel="noopener" className="alvo-toque mt-1 inline-block font-medium text-forest underline" data-testid="porta-fotografo-link">
+                        Ver fotógrafos na cidade do imóvel
+                      </a>
+                    </div>
+                  ),
+                },
+              ]
+            : []),
           {
             id: "video",
             titulo: FOTOS.grupos.video,
