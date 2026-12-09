@@ -17,6 +17,13 @@ export type CategoriaVinculo = (typeof CATEGORIAS_VINCULO)[number];
  * lavanderia ou fotografia. Um vínculo antigo continua legível (e encerrável); só o convite novo fecha.
  */
 export const CATEGORIAS_CONVITE: readonly CategoriaVinculo[] = [];
+/**
+ * E1368 (decisão 2188): um vínculo só muda de modo ou de instruções na categoria que ainda se convida. Com a chave
+ * desligada (nenhuma categoria), o vínculo antigo só se encerra.
+ */
+export function vinculoEditavel(categoria: string, convite: readonly string[] = CATEGORIAS_CONVITE): boolean {
+  return convite.includes(categoria);
+}
 export type ModoVinculo = "confirmar" | "automatico";
 export type StatusVinculo = "pendente" | "ativo" | "recusado" | "encerrado";
 export type Gatilho = "saida_limpeza" | "saida_lavanderia" | "reparo_manutencao";

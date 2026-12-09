@@ -8,7 +8,7 @@ import { Chip } from "@/components/ui/chip";
 import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
 import { Panel } from "@/components/dashboard/primitives";
 import { atualizarVinculo, convidarParceiroFixo, encerrarVinculo, type OpcaoParceiro, type ParceirosDoImovel, type VinculoNaTela } from "@/lib/automacao/acoes";
-import { CATEGORIAS_CONVITE, CATEGORIAS_VINCULO, type CategoriaVinculo, type ModoVinculo } from "@/lib/automacao/pedidos-do-evento";
+import { CATEGORIAS_CONVITE, CATEGORIAS_VINCULO, vinculoEditavel, type CategoriaVinculo, type ModoVinculo } from "@/lib/automacao/pedidos-do-evento";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 
 const TITULO: Record<CategoriaVinculo, string> = { limpeza: "Limpeza", manutencao: "Manutenção", lavanderia: "Lavanderia", fotografia: "Fotografia" };
@@ -58,6 +58,8 @@ function Vinculado({ v }: { v: VinculoNaTela }) {
   const [instrucoes, setInstrucoes] = useState(v.instrucoes ?? "");
   const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
   const [pendente, iniciar] = useTransition();
+  // E1368 (decisão 2188): sem a chave dos parceiros de serviços, o vínculo só se encerra.
+  const editavel = vinculoEditavel(v.categoria);
   const salvar = () =>
     iniciar(async () => {
       const r = await semQuedaDeRede(atualizarVinculo(v.id, { modo, instrucoes }));
@@ -78,12 +80,20 @@ function Vinculado({ v }: { v: VinculoNaTela }) {
           {v.servico.titulo}: {precoServico(v.servico)}
         </p>
       )}
-      <EscolhaModo modo={modo} onChange={setModo} categoria={v.categoria} />
-      <Instrucoes valor={instrucoes} onChange={setInstrucoes} categoria={v.categoria} />
+      {editavel && (
+        <>
+          <EscolhaModo modo={modo} onChange={setModo} categoria={v.categoria} />
+          <Instrucoes valor={instrucoes} onChange={setInstrucoes} categoria={v.categoria} />
+        </>
+      )}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="button" variant="secondary" size="sm" onClick={salvar} disabled={pendente} data-testid={`salvar-vinculo-${v.categoria}`}>
-          Salvar
-        </Button>
+        {editavel && (
+          <>
+            <Button type="button" variant="secondary" size="sm" onClick={salvar} disabled={pendente} data-testid={`salvar-vinculo-${v.categoria}`}>
+              Salvar
+            </Button>
+          </>
+        )}
         <ConfirmarNaPagina
           aviso="Encerrar este parceiro fixo? Pedidos que esperam a sua confirmação são cancelados."
           confirmar="Encerrar"

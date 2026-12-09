@@ -14,7 +14,7 @@ import { rotuloCategoria } from "@/lib/parceiros/regras";
 import { evento, rota } from "@/lib/parceiros/pedido-servidor";
 import { automacaoDaEstadia, criarPedidoAutomatico, enviarAoParceiro } from "./servidor";
 import { textoConvite, textoResposta } from "./textos-vinculo";
-import { CATEGORIAS_CONVITE, CATEGORIAS_VINCULO, ROTULO_GATILHO, type CategoriaVinculo, type Gatilho, type ModoVinculo } from "./pedidos-do-evento";
+import { CATEGORIAS_CONVITE, CATEGORIAS_VINCULO, ROTULO_GATILHO, vinculoEditavel, type CategoriaVinculo, type Gatilho, type ModoVinculo } from "./pedidos-do-evento";
 
 /*
   Ações do Prompt 38 ("Viva rodando automático"): o dono convida o parceiro fixo do imóvel, troca o modo e as
@@ -218,6 +218,8 @@ export async function atualizarVinculo(vinculoId: string, e: { modo: string; ins
   if ("erro" in s) return { ok: false, erro: s.erro };
   const v = await carregarVinculo(s.admin, vinculoId);
   if (!v || v.properties?.owner_id !== s.userId || !["pendente", "ativo"].includes(v.status)) return { ok: false, erro: "Vínculo não encontrado." };
+  // E1368 (decisão 2188): sem a chave dos parceiros de serviços, o vínculo antigo só se encerra.
+  if (!vinculoEditavel(v.categoria)) return { ok: false, erro: "Este vínculo não aceita mudanças agora. Você pode encerrá-lo." };
   const m = validarModoInstrucoes(e.modo, e.instrucoes);
   if ("erro" in m) return { ok: false, erro: m.erro };
   const { error } = await s.admin.from("imovel_parceiros").update({ modo: m.modo, instrucoes: m.instrucoes }).eq("id", v.id).in("status", ["pendente", "ativo"]);
