@@ -35,7 +35,9 @@ export const EST = {
   pendencia: "flex items-start gap-3.5 rounded-[18px] border-[1.5px] border-[#f2a93b] bg-[#fdf6e3] px-5 py-[18px]",
   pendenciaTitulo: "text-[18px] font-extrabold text-[#17323f]",
   pendenciaTexto: "mt-[3px] text-[15.5px] leading-[1.55] text-[#17323f]",
-  botao: "mt-3 block rounded-[14px] bg-[#0f766e] px-[18px] py-3.5 text-center text-[17px] font-extrabold text-white no-underline hover:bg-[#0b5a54] lg:inline-block lg:px-[22px] lg:py-3",
+  /* .btn do mockup, com o ÚNICO desvio decidido pelo Gerente (09/12/2026): secundário da casa (contorno), porque o
+     primário da tela é o envio. Do mockup fica o lugar: cheio no telemóvel, em linha no computador. */
+  botaoPendencia: "mt-3 w-full lg:w-auto",
   /* .req, .req .check, .req p, .note */
   requisito: "flex items-start gap-3 py-[9px]",
   requisitoMarca: "mt-[1px] flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-[#e5f4e9]",

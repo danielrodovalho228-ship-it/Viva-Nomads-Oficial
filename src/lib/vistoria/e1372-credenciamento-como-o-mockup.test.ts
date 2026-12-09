@@ -73,7 +73,8 @@ test("E1372 medidas e cores: as do <style> do mockup", () => {
   tem("passoChip", "bg-[#fdf3e0]", "text-[#8a5a12]", "border-[#f0d9a8]", "text-[13.5px]", "font-bold", "rounded-full");
   tem("pendencia", "rounded-[18px]", "border-[1.5px]", "border-[#f2a93b]", "bg-[#fdf6e3]", "px-5", "py-[18px]");
   tem("pendenciaTitulo", "text-[18px]", "font-extrabold");
-  tem("botao", "bg-[#0f766e]", "hover:bg-[#0b5a54]", "text-[17px]", "font-extrabold", "rounded-[14px]", "block", "lg:inline-block");
+  // Único desvio ao mockup (Gerente, 09/12/2026): o botão da pendência é o secundário da casa; do mockup fica o lugar.
+  assert.equal(EST.botaoPendencia, "mt-3 w-full lg:w-auto");
   tem("requisito", "gap-3", "py-[9px]");
   tem("requisitoMarca", "h-[26px]", "w-[26px]", "rounded-full", "bg-[#e5f4e9]");
   tem("requisitoTexto", "text-[16.5px]");
@@ -134,7 +135,9 @@ test("E1372 pendência: aviso próprio, fora do formulário, com o botão para a
   assert.match(bloco, /<DesenhoAviso \/>/);
   assert.match(bloco, /<h3 className=\{EST\.pendenciaTitulo\}>\{PENDENCIA_IDENTIDADE\.titulo\}<\/h3>/);
   assert.match(bloco, /<p className=\{EST\.pendenciaTexto\}>\{PENDENCIA_IDENTIDADE\.texto\}<\/p>/);
-  assert.match(bloco, /<a href="\/dashboard\/verificacao" className=\{EST\.botao\}>\s*\{PENDENCIA_IDENTIDADE\.acao\}\s*<\/a>/);
+  // Um primário por tela (o envio): "Verificar a identidade" é o secundário (contorno) — o único desvio ao mockup.
+  assert.match(bloco, /<ButtonLink href="\/dashboard\/verificacao" variant="secondary" className=\{EST\.botaoPendencia\}>\s*\{PENDENCIA_IDENTIDADE\.acao\}\s*<\/ButtonLink>/);
+  assert.doesNotMatch(bloco, /bg-\[#0f766e\]|variant="primary"|<Button\b/);
   // O texto antigo, no meio do formulário, sai do pedido (o ramo do credenciado não está no mockup e fica como estava).
   assert.doesNotMatch(PEDIDO, /Pendência: verificar a sua identidade/);
 });

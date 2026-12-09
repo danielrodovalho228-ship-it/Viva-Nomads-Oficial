@@ -108,9 +108,10 @@ export default async function AvaliacaoParceiroPage() {
               <div className="min-w-0 flex-1">
                 <h3 className={EST.pendenciaTitulo}>{PENDENCIA_IDENTIDADE.titulo}</h3>
                 <p className={EST.pendenciaTexto}>{PENDENCIA_IDENTIDADE.texto}</p>
-                <a href="/dashboard/verificacao" className={EST.botao}>
+                {/* Único desvio ao mockup (Gerente, 09/12/2026): um primário por tela, o envio; o aviso âmbar já dá o destaque. */}
+                <ButtonLink href="/dashboard/verificacao" variant="secondary" className={EST.botaoPendencia}>
                   {PENDENCIA_IDENTIDADE.acao}
-                </a>
+                </ButtonLink>
               </div>
             </div>
           )}
