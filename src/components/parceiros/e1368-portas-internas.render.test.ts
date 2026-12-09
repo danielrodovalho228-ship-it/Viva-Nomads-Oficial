@@ -5,6 +5,7 @@
    • Estadia, "Precisa de ajuda com a mudança?": desligada → o cartão não aparece. Ligada → como hoje.
    • Guia de fotos: desligada → sem "Ver fotógrafos parceiros". Ligada → como hoje.
    • Estadia do dono, cartão "Depois da saída" (ORDEM-DUET-2192): desligada → sem o link "Parceiros do imóvel". Ligada → como hoje.
+   • O mesmo cartão (ORDEM-DUET-2195): desligada → não promete o pedido automático; diz que a limpeza fica com o dono. Ligada → como hoje.
   Roda: node --test src/components/parceiros/e1368-portas-internas.render.test.ts
 */
 import assert from "node:assert/strict";
@@ -110,5 +111,29 @@ test("R5 — Estadia do dono, cartão 'Depois da saída' (ORDEM-DUET-2192): desl
       assert.match(html, /href="\/dashboard\/imoveis\/imovel-1\/parceiros"/);
       assert.match(html, /data-testid="depois-da-saida-parceiros"/);
     }
+  });
+});
+
+test("R6 — Estadia do dono, cartão 'Depois da saída' (ORDEM-DUET-2195): desligada não promete o pedido automático; ligada como hoje", () => {
+  const vazio = { pedidos: [], fixos: [] };
+  const ativo = { pedidos: [], fixos: [{ categoria: "limpeza" as const, parceiro: "Lara Limpezas", status: "ativo", modo: "automatico" }] };
+  const convite = { pedidos: [], fixos: [{ categoria: "limpeza" as const, parceiro: "Lara Limpezas", status: "pendente", modo: "automatico" }] };
+  const PROMESSA = /5 dias antes|a Viva pede|o pedido sai|pede a limpeza/i;
+  for (const v of [undefined, "", "off"]) {
+    comFlag(v, () => {
+      for (const dados of [vazio, ativo, convite]) {
+        const html = renderToStaticMarkup(h(CartaoDepoisDaSaida, { dados, propertyId: "imovel-1" }));
+        assert.doesNotMatch(html, PROMESSA, `flag ${String(v)}`);
+        assert.match(html, /data-testid="depois-da-saida-manual"/);
+        assert.ok(html.includes("A limpeza depois da saída fica com você"), "a leitura manual");
+      }
+    });
+  }
+  comFlag("on", () => {
+    const html = (dados: object) => renderToStaticMarkup(h(CartaoDepoisDaSaida, { dados: dados as never, propertyId: "imovel-1" }));
+    assert.ok(html(ativo).includes("o pedido sai 5 dias antes da saída."));
+    assert.ok(html(convite).includes("aguardando o parceiro aceitar o convite."));
+    assert.ok(html(vazio).includes("Escolha um parceiro e a Viva pede a limpeza 5 dias antes de cada saída."));
+    for (const d of [vazio, ativo, convite]) assert.doesNotMatch(html(d), /depois-da-saida-manual/);
   });
 });
