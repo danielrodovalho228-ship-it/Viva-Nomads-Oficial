@@ -5,6 +5,7 @@ import { SITE_URL } from "@/lib/site";
 import { ArrowRight, Check } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { BrandImage } from "@/components/brand-image";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { PAGAMENTO_PARCEIROS_ATIVO, VISTORIA_ATIVA } from "@/lib/flags";
 import { textoComoEPagoNestaFase, textoTaxaServicoParceiros } from "@/config/taxa-servico-parceiros";
 import { ROTA_RECRUTAMENTO } from "@/lib/vistoria/entrada";
@@ -45,12 +46,13 @@ const REQUISITOS = [
   "Uma avaliação de teste, num imóvel de teste, revisada pela Viva antes da primeira avaliação real.",
 ] as const;
 
-// As fotos são as dos passos de /parceiros (acervo), uma por cartão e sem repetir, com o alt de lá.
+// E1370 (decisão do Daniel, 09/12): cada cartão com o seu desenho da Viva (a família da Central de Ajuda e de
+// /para-proprietarios), no lugar da foto do acervo; nenhum se repete. Os textos não mudam.
 const COMO = [
-  { t: "Independente", d: "O avaliador credenciado não trabalha para o dono nem para o morador. Confere o imóvel pelo checklist da Viva e emite o laudo.", foto: "/images/unicas/parceiros-passo-confere.webp", alt: "Conferência de documentos no computador" },
-  { t: "Escolhido pelo proprietário", d: "A Viva sugere os avaliadores da cidade e o proprietário escolhe. Você define o seu próprio valor e prazo. Quem tem relação com o dono ou o imóvel fica de fora.", foto: "/images/unicas/parceiros-passo-pedidos.webp", alt: "Conversa pelo celular" },
-  { t: "Laudo assinado por você", d: "Depois da visita, você emite e assina o laudo pelo modelo da Viva, que guarda o registro (número e hash). O prazo é o que você propôs.", foto: "/images/unicas/parceiros-passo-avaliado.webp", alt: "Quarto arrumado e limpo depois do serviço" },
-  { t: "Critérios públicos de qualidade", d: "Sem suspensão automática e sem descredenciamento por decisão da Viva: só critérios públicos e iguais para todos abrem uma revisão, com direito de resposta.", foto: "/images/unicas/parceiros-passo-cadastro.webp", alt: "Pessoa preenchendo o cadastro no notebook" },
+  { t: "Independente", d: "O avaliador credenciado não trabalha para o dono nem para o morador. Confere o imóvel pelo checklist da Viva e emite o laudo.", ilustracao: "checklist" },
+  { t: "Escolhido pelo proprietário", d: "A Viva sugere os avaliadores da cidade e o proprietário escolhe. Você define o seu próprio valor e prazo. Quem tem relação com o dono ou o imóvel fica de fora.", ilustracao: "escolha" },
+  { t: "Laudo assinado por você", d: "Depois da visita, você emite e assina o laudo pelo modelo da Viva, que guarda o registro (número e hash). O prazo é o que você propôs.", ilustracao: "contrato" },
+  { t: "Critérios públicos de qualidade", d: "Sem suspensão automática e sem descredenciamento por decisão da Viva: só critérios públicos e iguais para todos abrem uma revisão, com direito de resposta.", ilustracao: "criterios" },
 ] as const;
 
 /** E1291 (Z4): a linha de diagnóstico de uma cidade da tabela sem grafia no mapa de nomes — no registo, nunca no ecrã. */
@@ -90,9 +92,9 @@ export default async function AvaliadoresRecrutamentoPage() {
           <h2 id="h-como-avaliador" className="text-center font-title text-2xl font-semibold text-ink">Como funciona</h2>
           <ol className="mt-8 grid grid-cols-2 gap-3 sm:gap-6 lg:grid-cols-4" data-testid="recrutamento-como">
             {COMO.map((c) => (
-              <li key={c.t} className="overflow-hidden rounded-xl border border-line bg-white">
-                <BrandImage src={c.foto} alt={c.alt} rounded="rounded-none" sizes="(max-width: 1024px) 50vw, 25vw" className="aspect-[16/10] w-full" />
-                <div className="p-3 sm:p-4">
+              <li key={c.t} className="rounded-xl border border-line bg-white p-3 sm:p-4">
+                <IlustracaoViva nome={c.ilustracao} className="mx-auto h-18 w-24" />
+                <div className="mt-3">
                   <h3 className="font-title text-base font-semibold text-ink">{c.t}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted">{c.d}</p>
                 </div>

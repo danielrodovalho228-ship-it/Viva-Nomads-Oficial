@@ -98,7 +98,8 @@ test.describe("T314 — porta de entrada do avaliador (62-B3)", () => {
     await p.goto("/dashboard/parceiro/avaliacao", { waitUntil: "domcontentloaded" });
     const form = p.getByTestId("credenciamento-form");
     await expect(form.getByTestId("credenciamento-dados-parceiro")).toBeVisible();
-    await expect(form.getByTestId("credenciamento-pendencia")).toContainText("verificar a sua identidade");
+    // Asserção alterada (E1372 — Gerente 09/12/2026, tela IDÊNTICA ao mockup): a pendência saiu do formulário para um aviso próprio.
+    await expect(p.getByTestId("credenciamento-pendencia")).toContainText("Falta verificar a sua identidade");
     await form.getByLabel(/Nome público/).fill(nova.nome);
     await expect(form.getByTestId("credenciamento-so-cnpj")).toContainText("CPF não é aceito"); // E648
     await form.getByLabel("CNPJ", { exact: true }).fill(cnpjAleatorio());

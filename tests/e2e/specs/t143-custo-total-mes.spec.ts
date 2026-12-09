@@ -53,10 +53,13 @@ for (const id of ["ube-001", "ube-005"]) {
       await page.goto("/buscar?exemplos=1", { waitUntil: "domcontentloaded" });
       await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
       const cartao = page.locator(`a[href="/imoveis/${id}"]`).first();
-      // QA do Prompt 40: "R$ X/mês · R$ Y em N meses" (sem "total" solto); X continua sendo o total do mês da página.
-      await expect(cartao.getByTestId("cartao-total-mes")).toContainText("/mês");
-      await expect(cartao.getByTestId("cartao-total-mes")).not.toContainText("total");
-      expect(num(await cartao.getByTestId("cartao-preco-mes").innerText())).toBe(totalPagina);
+      // Asserção alterada (E1358, 07/12): o cartão mostra UM total, o da estadia ("R$ Y" + "por N meses"), da mesma função
+      // da página (totalDoCartao = total do mês × N). O "R$ X/mês" saiu do cartão: o total do mês da página × N = total do cartão
+      // (o cartão arredonda ao real).
+      await expect(cartao.getByTestId("cartao-total-mes")).toHaveCount(0);
+      const meses = Number((await cartao.getByTestId("cartao-preco-rotulo").innerText()).match(/por (\d+) m[eê]s/)?.[1] ?? NaN);
+      expect(meses).toBeGreaterThan(0);
+      expect(Math.abs(num(await cartao.getByTestId("cartao-preco-total").innerText()) - totalPagina * meses)).toBeLessThanOrEqual(1);
     });
   });
 }

@@ -7,9 +7,8 @@ import { CHAVE_ULTIMA_BUSCA, serializarUltimaBusca } from "@/lib/marcas/regra";
 import { CHAVE_VOLTAR_BUSCA, registroVoltarBusca } from "@/lib/imovel/voltar-busca";
 import { ChevronDown, ArrowRight, List, MapPin, Megaphone } from "lucide-react";
 import type { Property } from "@/lib/types";
-import { PropertyCard, PRIMEIRA_FILEIRA } from "@/components/property-card";
-import { BarraComparar } from "@/components/busca/barra-comparar";
-import { alternarSelecao } from "@/lib/busca/comparar";
+import { PropertyCard } from "@/components/property-card";
+import type { FiltrosDoCartao } from "@/lib/cartao-chips";
 import { usePaginaJaVista } from "@/components/busca/pagina-vista";
 import { cartoesDaFolha, rolagemAteOMapa } from "@/components/busca/folha-mapa";
 import { CartaoFolhaMapa } from "@/components/busca/cartao-folha-mapa";
@@ -145,8 +144,6 @@ export function SearchClient({
   // Folha de filtros (ordem 314f764e; Prompt 40): de baixo no celular, lateral no computador.
   const [painelAberto, setPainelAberto] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null); // hover: card ↔ pin (só destaque)
-  const [comparar, setComparar] = useState<string[]>([]); // ordem fdd61de0: até 3 imóveis marcados
-  const [avisoComparar, setAvisoComparar] = useState<string | null>(null);
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null); // pin clicado: card aberto no mapa
   // E1023: cartão aberto no mapa (clique ou prévia do hover) — o card da lista mantém o destaque enquanto ele está aberto.
   const [abertoMapaId, setAbertoMapaId] = useState<string | null>(null);
@@ -460,6 +457,18 @@ export function SearchClient({
       entrada: dataEntrada, datasFlexiveis, nivelMin, niveis,
     }),
     [maxPrice, minBedrooms, petsOnly, petPorte, homeOfficeOnly, readyToLiveOnly, comodidades, maxPeriod, typeFilter, garantia, invoiceOnly, operatedOnly, negociaOnly, silenciosoOnly, contasOnly, precoJustoOnly, internetMin, soInternetMedida, dataEntrada, datasFlexiveis, nivelMin, niveis]
+  );
+  // E1358: com o filtro especial ligado, o chip do mesmo nome acende no cartão.
+  const filtrosDoCartao: FiltrosDoCartao = useMemo(
+    () => ({
+      nota: invoiceOnly,
+      internet: internetMin > 0 || soInternetMedida,
+      silencioso: silenciosoOnly,
+      pets: petsOnly,
+      garagem: comodidades.includes("garagem"),
+      lavar: comodidades.includes("lavar"),
+    }),
+    [invoiceOnly, internetMin, soInternetMedida, silenciosoOnly, petsOnly, comodidades]
   );
 
   const { base, dist } = useMemo(() => {
@@ -898,8 +907,6 @@ export function SearchClient({
             comMapa era falso, a lista ocupava 100% e encolhia para 58% quando o mapa entrava (CLS 0,30 a 1280 px).
             O componente do mapa continua carregando só no computador (comMapa). */}
         <div data-testid="busca-lista" className={cn("min-w-0 lg:py-4", mapaInteiro ? "lg:hidden" : "lg:block lg:w-[58%]", mapaNoCelular && "hidden")}>
-          {/* E529: a faixa "Comparar (N)" é da página (acima da lista), nunca flutua sobre os cartões. */}
-          <BarraComparar ids={comparar} aviso={avisoComparar} onLimpar={() => { setComparar([]); setAvisoComparar(null); }} />
           {/* E1298: a leitura da ocupação falhou — a lista vem inteira, sem tirar os ocupados, e diz isso no topo. */}
           {ocupacaoNaoConferida(properties) && (
             <p className="mb-4 rounded-lg bg-sage-100 px-4 py-3 text-sm font-medium text-forest" role="status" data-testid="aviso-ocupacao-nao-conferida">
@@ -974,10 +981,10 @@ export function SearchClient({
           ) : (
             // EXCEÇÃO da regra de grade par (ordem 86dcb4db, B2; decidido pela coordenação):
             // ao lado do mapa a /buscar mantém 3 cards por linha em telas largas (aprovado na ordem ca0e7dad).
-            <div className="grid auto-rows-fr gap-x-4 gap-y-8 sm:grid-cols-2 sm:gap-x-6 lg:gap-x-4 xl:grid-cols-3" data-testid="grade-resultados">
+            <div className="grid items-start gap-x-4 gap-y-8 sm:grid-cols-2 sm:gap-x-6 lg:gap-x-4 xl:grid-cols-3" data-testid="grade-resultados">
               {/* h2 (invisível) entre o h1 do topo e os h3 dos cards — sem pular nível. */}
               <h2 className="sr-only">Imóveis encontrados</h2>
-              {results.map((p, indice) => (
+              {results.map((p, i) => (
                 <div
                   key={p.id}
                   data-testid="card-resultado"
@@ -986,17 +993,18 @@ export function SearchClient({
                   onMouseEnter={() => setActiveId(p.id)}
                   onMouseLeave={() => setActiveId(null)}
                   className={cn(
-                    "flex h-full flex-col rounded-xl transition-shadow",
+                    // E1358: min-w-0 — o título numa linha (truncate) não alarga o item da grade.
+                    "flex min-w-0 flex-col rounded-xl transition-shadow",
                     (activeId === p.id || selecionadoId === p.id || abertoMapaId === p.id) && "ring-2 ring-forest ring-offset-4"
                   )}
                 >
-                  <div className="min-h-0 flex-1">
-                    <PropertyCard
-                      property={p}
-                      periodMonths={maxPeriod > 0 ? Math.round(maxPeriod / 30) : undefined}
-                      prioridade={indice < PRIMEIRA_FILEIRA}
-                    />
-                  </div>
+                  {/* E1358: só o primeiro cartão carrega com prioridade; os outros, preguiçosos. */}
+                  <PropertyCard
+                    property={p}
+                    periodMonths={maxPeriod > 0 ? Math.round(maxPeriod / 30) : undefined}
+                    prioridade={i === 0}
+                    filtrosAtivos={filtrosDoCartao}
+                  />
                   {/* E1078: com o filtro de velocidade ligado, quem entra pela velocidade INFORMADA (sem medição) leva o rótulo. */}
                   {(internetMin > 0 || soInternetMedida) && velocidadeDoImovel(p, new Date())?.medida === false && (
                     <p className="mt-2 text-sm text-muted" data-testid="rotulo-nao-medida">
@@ -1013,20 +1021,6 @@ export function SearchClient({
                       </p>
                     ) : null;
                   })()}
-                  <label className="mt-2 flex min-h-11 cursor-pointer items-center gap-2 text-sm text-ink">
-                    <input
-                      type="checkbox"
-                      className="h-5 w-5 accent-forest"
-                      data-testid="marcar-comparar"
-                      checked={comparar.includes(p.id)}
-                      onChange={() => {
-                        const r = alternarSelecao(comparar, p.id);
-                        setComparar(r.ids);
-                        setAvisoComparar(r.aviso);
-                      }}
-                    />
-                    Comparar
-                  </label>
                 </div>
               ))}
             </div>
@@ -1050,12 +1044,10 @@ export function SearchClient({
                 <ChevronDown className={cn("h-4 w-4 shrink-0 motion-safe:transition-transform", verNaoMedidos && "rotate-180")} aria-hidden />
               </button>
               {verNaoMedidos && (
-                <div className="mt-6 grid auto-rows-fr gap-x-4 gap-y-8 sm:grid-cols-2 sm:gap-x-6 lg:gap-x-4 xl:grid-cols-3" data-testid="grade-nao-medidos">
+                <div className="mt-6 grid items-start gap-x-4 gap-y-8 sm:grid-cols-2 sm:gap-x-6 lg:gap-x-4 xl:grid-cols-3" data-testid="grade-nao-medidos">
                   {naoMedidos.map((p) => (
-                    <div key={p.id} data-testid="card-nao-medido" data-id={p.id} className="flex h-full flex-col">
-                      <div className="min-h-0 flex-1">
-                        <PropertyCard property={p} periodMonths={maxPeriod > 0 ? Math.round(maxPeriod / 30) : undefined} />
-                      </div>
+                    <div key={p.id} data-testid="card-nao-medido" data-id={p.id} className="flex min-w-0 flex-col">
+                      <PropertyCard property={p} periodMonths={maxPeriod > 0 ? Math.round(maxPeriod / 30) : undefined} filtrosAtivos={filtrosDoCartao} />
                       <p className="mt-2 text-sm text-muted" data-testid="rotulo-nao-medida">
                         {ROTULO_NAO_MEDIDA}
                       </p>

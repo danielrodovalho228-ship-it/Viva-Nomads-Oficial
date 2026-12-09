@@ -66,10 +66,12 @@ test.describe("T67 — Busca no celular", () => {
     await expect(cartoes).toHaveCount(n);
     const primeiro = cartoes.first();
     await expect(primeiro.locator("img").first()).toBeVisible();
-    await expect(primeiro).toContainText("/mês");
+    // Asserção alterada (E1358, 07/12): o cartão mostra o total único a negrito (sem "/mês") e quartos · banheiros
+    // numa linha só, à direita do total (cartao-quartos-banheiros, antes card-quartos).
+    await expect(primeiro.getByTestId("cartao-preco-total")).toContainText("R$");
     await expect(primeiro).toContainText(/\d+ quartos?/);
     await expect(primeiro).toContainText(/\d+ banheiros?/);
-    for (const q of await page.getByTestId("card-quartos").allInnerTexts()) expect(Number(q.match(/\d+/)?.[0])).toBeGreaterThanOrEqual(2);
+    for (const q of await page.getByTestId("cartao-quartos-banheiros").allInnerTexts()) expect(Number(q.match(/\d+/)?.[0])).toBeGreaterThanOrEqual(2);
     await page.screenshot({ path: "tests/laboratorio/saida/t67-lista-filtrada-390.png", fullPage: false });
   });
 

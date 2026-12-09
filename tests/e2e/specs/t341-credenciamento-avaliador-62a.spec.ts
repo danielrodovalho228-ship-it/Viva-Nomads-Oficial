@@ -111,11 +111,15 @@ test.describe("T341 — Prompt 62-A, Parte 1: telas da avaliação do imóvel", 
       await largura(p, w);
       await p.goto("/dashboard/parceiro/avaliacao", { waitUntil: "domcontentloaded" });
       const passos = p.getByTestId("credenciamento-passos");
-      await expect(passos.locator("li")).toHaveText([/1\. Identidade verificada/, /2\. Experiência comprovada/, /3\. Código de conduta aceito/, /4\. Relações declaradas/, /5\. Avaliação de teste revisada pela Viva/], { timeout: 30_000 });
+      // Asserção alterada (E1372 — Gerente 09/12/2026, tela IDÊNTICA ao mockup): o número do passo é um medalhão antes do
+      // título (antes: "1. Identidade verificada").
+      await expect(passos.locator("li")).toHaveText([/1\s*Identidade verificada/, /2\s*Experiência comprovada/, /3\s*Código de conduta aceito/, /4\s*Relações declaradas/, /5\s*Avaliação de teste revisada pela Viva/], { timeout: 30_000 });
       await expect(passos.locator('[data-feito="1"]')).toHaveCount(0);
       const form = p.getByTestId("credenciamento-form");
       await expect(form.getByTestId("credenciamento-dados-parceiro")).toBeVisible();
-      await expect(form.getByTestId("credenciamento-pendencia")).toContainText("verificar a sua identidade");
+      // Asserção alterada (E1372, mockup): a pendência saiu do formulário para um aviso próprio, com o botão.
+      await expect(p.getByTestId("credenciamento-pendencia")).toContainText("Falta verificar a sua identidade");
+      await expect(p.getByTestId("credenciamento-pendencia").getByRole("link", { name: "Verificar a identidade" })).toHaveAttribute("href", "/dashboard/verificacao");
       expect(await primariosNoMain(p), "um primário: o envio do pedido").toBe(1);
       await semRolagemLateral(p);
       await p.screenshot({ path: `${SAIDA}/t341-1-credenciamento-${w}.png`, fullPage: true });

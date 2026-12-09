@@ -5,6 +5,7 @@ import { PropertyCard, PRIMEIRA_FILEIRA } from "@/components/property-card";
 import { ButtonLink } from "@/components/ui/button";
 import { useFavoritos } from "@/lib/use-favoritos";
 import { SkeletonCartao } from "@/components/ui/skeleton";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 
 /** Lista pública de favoritos (guardados no navegador; logado, é a mesma do painel). */
 export function FavoritosLista() {
@@ -20,9 +21,11 @@ export function FavoritosLista() {
         )}
       </div>
       {ids.length === 0 ? (
-        <div className="mt-4 rounded-xl border border-line bg-white p-4" data-testid="favoritos-vazio">
-          <p className="text-ink">Nenhum favorito ainda. Toque no coração dos imóveis que gostar para guardá-los aqui.</p>
-          <ButtonLink href="/buscar" variant="primary" className="mt-3">
+        // E1370 (mockup amostras-ilustracoes-viva.html, amostra 2): o desenho dos favoritos em cima, o texto e o botão ao centro.
+        <div className="mt-4 flex flex-col items-center rounded-xl border border-line bg-white p-6 text-center" data-testid="favoritos-vazio">
+          <IlustracaoViva nome="favoritos" className="h-35 w-48" />
+          <p className="mt-4 text-ink">Nenhum favorito ainda. Toque no coração dos imóveis que gostar para guardá-los aqui.</p>
+          <ButtonLink href="/buscar" variant="primary" className="mt-4">
             Explorar imóveis
           </ButtonLink>
         </div>

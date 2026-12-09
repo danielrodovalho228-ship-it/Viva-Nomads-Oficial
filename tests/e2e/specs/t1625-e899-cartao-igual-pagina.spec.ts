@@ -8,6 +8,8 @@ import { limpezasUnicasDoAnuncio } from "../../../src/lib/cartao-modelo";
   saiu dele e fica na página do imóvel. Lei do E777: os dois números do cartão são os MESMOS da página, e a página mostra, perto
   do preço, as duas composições pelas funções que o cartão usava: composicaoDoMes(p) e a conta de estadiaDoImovel(p, N).
   Na busca, para o ube-001 (contas fixas) e para o ube-003 (contas medidas). Visitante; 390 e 1280 px.
+  E1358 (Daniel, 07/12): o cartão mostra UM número, o total da estadia ("R$ Y" + "por N meses"); o "R$ X/mês", o aviso curto e
+  o "+ limpezas" saíram do cartão e ficam na página. A lei do E777 segue: o total do cartão é o MESMO da página.
 */
 const sem = (s: string) => s.replace(/ /g, " ").replace(/\s+/g, " ").trim();
 const CASOS = [
@@ -33,24 +35,18 @@ test.describe("T1625 — E899: cartão = página", { tag: ["@E899", "@ao-vivo-se
         await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
         await page.goto("/buscar?exemplos=1", { waitUntil: "domcontentloaded" });
         const cartao = page.getByTestId("cartao-imovel").filter({ has: page.locator(`a[href="/imoveis/${caso.id}"]`) }).first();
-        await expect(cartao.getByTestId("cartao-preco-mes")).toBeVisible({ timeout: 40_000 });
+        await expect(cartao.getByTestId("cartao-preco-total")).toBeVisible({ timeout: 40_000 });
         await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
 
-        // O cartão: preço do mês, total da estadia e o aviso curto (nunca o do outro regime).
-        const precoMes = sem(await cartao.getByTestId("cartao-preco-mes").innerText());
-        const total = sem(await cartao.getByTestId("cartao-total-estadia").innerText());
-        const aviso = sem(await cartao.getByTestId("cartao-aviso").innerText());
-        expect(precoMes).toMatch(/^R\$ [\d.]+$/);
-        // Asserção alterada (I3, delta da Charlie, ORDEM-DUET-2001): o cartão diz "Total por N meses: R$ X [aprox.]" = total por mês × N.
-        expect(total).toMatch(/^Total por \d+ (mês|meses)( \(estadia mínima\))?: R\$\s?[\d.]+(,\d{2})?( aprox\.)?$/);
-        expect(aviso).toBe(caso.aviso);
+        // Asserção alterada (E1358, 07/12): o cartão mostra só o total da estadia ("R$ Y" + "por N meses[ aprox.]"); o preço do
+        // mês, a linha "Total por N meses…", o aviso curto e o "+ limpezas" ficam na página (conferidos abaixo). O cartão nunca
+        // traz o aviso do outro regime.
+        const totalCartao = reais(sem(await cartao.getByTestId("cartao-preco-total").innerText()));
+        const mesesCartao = Number(sem(await cartao.getByTestId("cartao-preco-rotulo").innerText()).match(/por (\d+) m[eê]s/)?.[1] ?? NaN);
+        for (const t of ["cartao-preco-mes", "cartao-total-estadia", "cartao-aviso", "cartao-limpezas-unicas"]) await expect(cartao.getByTestId(t)).toHaveCount(0);
         expect(sem(await cartao.innerText())).not.toContain(caso.proibido);
-        const { meses, valor } = totalI3(total);
-        expect(valor, "total do cartão = total por mês × duração").toBe(reais(precoMes) * meses);
-        // I3 (regra final): com limpezas únicas no anúncio (obrigatórias), o cartão diz "+ limpezas …", sem valor; sem elas, nada.
+        expect(sem(await cartao.innerText())).not.toMatch(/limpez/i);
         const limpezas = limpezasUnicasDoAnuncio(p);
-        if (limpezas) expect(sem(await cartao.getByTestId("cartao-limpezas-unicas").innerText())).toBe(limpezas.aviso);
-        else await expect(cartao.getByTestId("cartao-limpezas-unicas")).toHaveCount(0);
 
         // Abre o anúncio pelo próprio cartão (ele inteiro é um link).
         await cartao.getByTestId("cartao-titulo").click();
@@ -58,12 +54,17 @@ test.describe("T1625 — E899: cartão = página", { tag: ["@E899", "@ao-vivo-se
         const lateral = page.locator("#cartao-preco");
         await expect(lateral.getByTestId("cartao-lateral-mes")).toBeVisible({ timeout: 40_000 });
 
-        // Os MESMOS números.
-        expect(sem(await lateral.getByTestId("cartao-lateral-mes").innerText()), "preço do mês: cartão = página").toBe(precoMes);
-        // Asserção alterada (I3 regra final, ORDEM-DUET-2004): o total também é o MESMO — a página diz o "Total por N meses" do
-        // cartão (mensal × N); as limpezas únicas ficam numa linha à parte, fora do total, e o cartão só as anuncia, sem valor.
-        // Asserção alterada (4420 delta 3, t1603): o texto é o do cartão, exato, sem o separador "·". Antes: `· ${total}`.
-        expect(sem(await lateral.getByTestId("cartao-lateral-estadia").innerText()), "total: cartão = página").toBe(total);
+        const precoMes = sem(await lateral.getByTestId("cartao-lateral-mes").innerText());
+        const total = sem(await lateral.getByTestId("cartao-lateral-estadia").innerText());
+        expect(precoMes).toMatch(/^R\$ [\d.]+$/);
+        // Asserção alterada (I3, delta da Charlie, ORDEM-DUET-2001): a página diz "Total por N meses: R$ X [aprox.]" = total por mês × N.
+        expect(total).toMatch(/^Total por \d+ (mês|meses)( \(estadia mínima\))?: R\$\s?[\d.]+(,\d{2})?( aprox\.)?$/);
+        const { meses, valor } = totalI3(total);
+        expect(valor, "total da página = total por mês × duração").toBe(reais(precoMes) * meses);
+        // Asserção alterada (E1358, 07/12): o MESMO total no cartão e na página (mesma duração; o cartão arredonda ao real).
+        expect(mesesCartao, "duração: cartão = página").toBe(meses);
+        expect(Math.abs(totalCartao - valor), "total: cartão = página").toBeLessThanOrEqual(1);
+        // Asserção alterada (I3 regra final, ORDEM-DUET-2004): as limpezas únicas ficam numa linha à parte, fora do total.
         if (limpezas) expect(sem(await lateral.getByTestId("linha-limpezas-unicas").innerText())).toBe(sem(limpezas.linha));
         else await expect(lateral.getByTestId("linha-limpezas-unicas")).toHaveCount(0);
 

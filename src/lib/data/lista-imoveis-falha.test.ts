@@ -25,7 +25,16 @@ test("a tela Meus imóveis pede com exigir; o painel tem a tela de erro com 'Ten
   assert.match(erro, /Tentar de novo/);
   // A rota de API não passa exigir. O Início passa, mas a falha é pega ali mesmo (`ou("imoveis", …)`): vira o aviso "Não foi
   // possível ler agora: seus anúncios…" no topo, em vez de "0 anúncios" calado — e não derruba o painel inteiro.
-  assert.doesNotMatch(ler("src/app/api/properties/mine/route.ts"), /listMyProperties\(\{ exigir: true \}\)/);
+  // ASSERÇÃO ALTERADA (E1360, ORDEM-DUET-2172): antes `doesNotMatch(rota, /listMyProperties\(\{ exigir: true \}\)/)` na rota
+  // inteira. O clique "Usar dados do meu imóvel" do Simulador passou a pedir `?exigir=1` (a falha tem de aparecer, não virar
+  // lista vazia). O que se guarda continua: SEM o parâmetro (o useProperties das outras telas), a rota não exige; com ele,
+  // a exigência só existe dentro do ramo `exigir === "1"`, com try/catch que responde 500.
+  const rota = ler("src/app/api/properties/mine/route.ts");
+  const [ramoExigir, resto] = rota.split(/\n  \}\n  const properties = await listMyProperties\(\);/);
+  assert.ok(resto !== undefined, "sem o parâmetro, a rota chama listMyProperties() sem exigir");
+  assert.match(ramoExigir, /searchParams\.get\("exigir"\) === "1"/);
+  assert.match(ramoExigir, /try \{\s*const properties = await listMyProperties\(\{ exigir: true \}\);[\s\S]*\} catch[\s\S]*status: 500/);
+  assert.doesNotMatch(resto, /exigir/);
   assert.match(ler("src/app/(dashboard)/dashboard/inicio-dados.tsx"), /ou\("imoveis", listMyProperties\(\{ exigir: true \}\), \[\]\)/);
   // Ganhos: o enquadramento da reforma exige a leitura, mas a falha é pega ali mesmo (o cartão diz que não calculou) —
   // a tela de Ganhos não cai inteira.

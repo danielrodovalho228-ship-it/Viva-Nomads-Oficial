@@ -53,7 +53,10 @@ test("cartão da busca: carrossel de fotos rolável tem acesso por teclado (axe 
 });
 
 test("comparar na busca tem rótulo de 44 px; números da home e migalha da cidade com contraste", () => {
-  assert.match(readFileSync("src/app/(public)/buscar/search-client.tsx", "utf8"), /<label className="mt-2 flex min-h-11 [^"]*">\s*<input\s+type="checkbox"/);
+  // Asserção alterada (E1358, decisão do Daniel de 07/12: cartão da /buscar no padrão Furnished Finder): a caixa "Comparar" saiu do cartão; a entrada
+  // do /comparar na página do anúncio tem 44 px (min-h-11).
+  assert.doesNotMatch(readFileSync("src/app/(public)/buscar/search-client.tsx", "utf8"), /marcar-comparar/);
+  assert.match(readFileSync("src/components/property/comparar-no-anuncio.tsx", "utf8"), /className="inline-flex min-h-11 [^"]*"\s+data-testid="comparar-anuncio-marcar"/);
   assert.ok(!/tabular-nums text-line/.test(readFileSync("src/app/(public)/page.tsx", "utf8")));
   assert.ok(!/bg-champagne\/15 text-champagne-600/.test(readFileSync("src/app/(public)/como-funciona/page.tsx", "utf8")));
   assert.ok(!/text-white\/60/.test(readFileSync("src/app/(public)/cidades/[cidade]/page.tsx", "utf8")));

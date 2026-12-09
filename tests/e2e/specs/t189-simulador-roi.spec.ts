@@ -39,7 +39,26 @@ test.describe("T189 — simulador e ROI (prompt 15)", () => {
       const corpo = limpo(await page.locator("main").innerText());
       expect(corpo).not.toMatch(/2\.800–3\.400|~10 meses\/ano/);
 
-      // E294: começa vazio — nenhuma conta sem os números do dono.
+      // Asserção alterada (E1361, perna de desenho — Gerente 09/12/2026, mockup aprovado): abre com o exemplo preenchido
+      // e editável, com o aviso e a linha "o que esta conta não inclui"; o botão do exemplo só volta depois de limpar.
+      await expect(page.getByTestId("sim-exemplo-aviso")).toBeVisible();
+      await expect(page.getByTestId("sim-valor-mensal")).toHaveValue("4.320");
+      await expect(page.getByTestId("sim-liquida")).toBeVisible();
+      await expect(page.getByTestId("sim-nao-inclui")).toHaveText(/^O que esta conta não inclui: imposto de renda/);
+      await expect(page.getByTestId("sim-exemplo")).toHaveCount(0);
+      // E1361 (a2 — Gerente 09/12/2026): cada campo do exemplo tem o selo "do exemplo" até o dono o editar; o aviso só sai
+      // quando já não há valores do exemplo.
+      await expect(page.getByTestId("marca-do-exemplo-valorMensal")).toHaveText("do exemplo");
+      await expect(page.getByTestId("marca-do-exemplo-mesesOcupados")).toHaveText("do exemplo");
+      await page.getByTestId("sim-valor-mensal").fill("4000");
+      await expect(page.getByTestId("marca-do-exemplo-valorMensal")).toHaveCount(0);
+      await expect(page.getByTestId("marca-do-exemplo-mesesOcupados")).toBeVisible();
+      await expect(page.getByTestId("sim-exemplo-aviso")).toBeVisible();
+      // Limpar: sem os números, nenhuma conta; a linha do que não entra continua à vista.
+      await page.getByTestId("sim-limpar").click();
+      await expect(page.getByTestId("sim-exemplo-aviso")).toHaveCount(0);
+      await expect(page.getByTestId("sim-exemplo")).toHaveText("Voltar ao exemplo");
+      await expect(page.getByTestId("sim-nao-inclui")).toBeVisible();
       await expect(page.getByTestId("sim-vazio")).toBeVisible();
       await expect(page.getByTestId("sim-liquida")).toHaveCount(0);
       await digitar(page, "Valor mensal pretendido", 3000);
@@ -67,7 +86,9 @@ test.describe("T189 — simulador e ROI (prompt 15)", () => {
       await expect(page.getByTestId("sim-rentabilidade-imovel")).toContainText(`${pct.toFixed(1).replace(".", ",")}% ao ano`);
 
       // Cenários: 8 / 10 / 12 meses.
-      const linhas = page.getByTestId("sim-cenarios").locator("tbody tr");
+      // ASSERÇÃO ALTERADA (E1361, #4471): os cenários passaram de linhas de tabela a cartões (sim-cenario, com as premissas);
+      // as mesmas três contas, na mesma ordem e com o mesmo valor.
+      const linhas = page.getByTestId("sim-cenarios").getByTestId("sim-cenario");
       await expect(linhas).toHaveCount(3);
       await expect(linhas.nth(0)).toContainText("Conservador");
       await expect(linhas.nth(2)).toContainText(limpo(formatBRL(baseMobiliadoAno({ ...base, mesesOcupados: 12 }, 0.12).liquidaAnual)));
@@ -87,6 +108,10 @@ test.describe("T189 — simulador e ROI (prompt 15)", () => {
       await expect(page).toHaveURL(/\/dashboard\/simulador$/);
       const corpo = limpo(await page.locator("main").innerText());
       expect(corpo).not.toMatch(/\+40–70%|2–4 anos/);
+      // Asserção alterada (E1361, perna de desenho — cura da Pista 3, DUET-4839): a tela abre com o exemplo e os campos
+      // levam o selo "do exemplo"; o caso quer todos os números digitados do zero, por isso limpa antes de digitar.
+      await page.getByTestId("sim-limpar").click();
+      await expect(page.getByTestId("sim-vazio")).toBeVisible();
       await digitar(page, "Valor mensal pretendido", 3000);
       await digitar(page, "Contas de consumo — água, luz, internet (mês)", 400);
       await digitar(page, "Meses ocupados no ano (1 a 12)", 10);
@@ -123,11 +148,13 @@ test.describe("T189 — simulador e ROI (prompt 15)", () => {
       await page.getByLabel(/Rendimento anual se o investimento ficasse aplicado/).fill("10");
       await expect(page.getByTestId("roi-aplicacao")).toBeVisible();
 
-      await expect(page.getByTestId("sim-cenarios").locator("tbody tr")).toHaveCount(3);
+      // ASSERÇÃO ALTERADA (E1361, #4471): cartões em vez de linhas de tabela.
+      await expect(page.getByTestId("sim-cenarios").getByTestId("sim-cenario")).toHaveCount(3);
       await expect(page.getByTestId("roi-grafico")).toContainText("mobiliado × tradicional");
       const como = page.getByTestId("sim-como-calculamos");
       await como.locator("summary").click();
-      await expect(como).toContainText("Tudo sai dos números que você digitou");
+      // Asserção alterada (E1361, desenho — DUET-4839): o 1.º item do "Como calculamos" é o texto novo.
+      await expect(como).toContainText("Tudo sai dos números na tela");
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t189-roi-${largura}.png`, fullPage: true });
     });

@@ -46,7 +46,6 @@ export const LIGACOES_NOMEADAS: readonly { trecho: RegExp; href: string }[] = [
   { trecho: /(?<=")Pausar(?=")/, href: "/dashboard/pedidos" },
   { trecho: /(?<=")Marcar atendido(?=")/, href: "/dashboard/pedidos" },
   { trecho: /(?<=")Problema com isto\?(?=")/, href: "/dashboard/contratos" },
-  { trecho: /parceiro de manutenção/, href: "/dashboard/solicitacoes" },
 ];
 
 /** O primeiro nome de destino no texto (o mais à esquerda; empate: o mais longo). */

@@ -172,28 +172,38 @@ test.describe("T264 — Viva rodando automático (Prompt 38)", () => {
     await apagarContas([ids.dono, ids.morador, ids.limpa, ids.limpa2, ids.reparo]);
   });
 
-  test("1. dono vincula limpeza (automático) e manutenção (confirmar); os parceiros aceitam", async ({ browser }) => {
+  test("1. dono sem convite de serviço; vínculos antigos (limpeza automática, manutenção) aparecem e os parceiros aceitam", async ({ browser }) => {
     test.setTimeout(150_000);
     const d = await abrir(browser, dono.email);
     await d.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
-    await expect(d.getByTestId("parceiros-imovel-link").first()).toBeVisible();
+    // Asserção alterada (E1368, Gerente 09/12/2026): Meus imóveis já não leva aos parceiros do imóvel (página vazia no
+    // lançamento); a rota continua, para os vínculos antigos — o teste abre-a direto.
+    await expect(d.getByTestId("parceiros-imovel-link")).toHaveCount(0);
     await d.goto(`/dashboard/imoveis/${ids.imovel}/parceiros`, { waitUntil: "domcontentloaded" });
     await d.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     await expect(d.getByTestId("parceiros-do-imovel")).toBeVisible();
-    // Limpeza: Lara, automático, com instruções.
-    const cl = d.getByTestId("convidar-limpeza");
-    await cl.getByTestId("parceiro-limpeza").selectOption(ids.pLimpa!);
-    await expect(cl.getByTestId("servico-limpeza")).toContainText("a partir de R$");
-    await cl.getByTestId("modo-automatico-limpeza").click();
-    await cl.getByTestId("instrucoes-limpeza").fill("Trocar o enxoval; chave na portaria.");
-    await cl.getByTestId("convidar-limpeza-enviar").click();
+    // Asserção alterada (E1368, Gerente 09/12/2026): o dono já não convida parceiro de serviço nenhum por imóvel — no
+    // lançamento só há avaliadores, e avaliador não se convida por imóvel. Sem vínculo, a tela diz que não há parceiros e
+    // não mostra categoria nem convite. Os vínculos que já existam continuam (legíveis e encerráveis): a fixture cria-os
+    // direto (limpeza automática com instruções; manutenção a confirmar), para os passos seguintes seguirem cobertos.
+    await expect(d.getByTestId("parceiros-sem-vinculo")).toHaveText("Este imóvel não tem parceiros vinculados.");
+    for (const c of ["limpeza", "manutencao", "lavanderia", "fotografia"]) {
+      await expect(d.getByTestId(`categoria-${c}`)).toHaveCount(0);
+      await expect(d.getByTestId(`convidar-${c}`)).toHaveCount(0);
+    }
+    // O convite antigo levava o primeiro serviço do parceiro de limpeza (o seletor vinha com ele escolhido).
+    const { data: svLimpa } = await adm().from("parceiro_servicos").select("id").eq("parceiro_id", ids.pLimpa!).eq("categoria", "limpeza").single();
+    const { error: semConvite } = await adm()
+      .from("imovel_parceiros")
+      .insert([
+        { property_id: ids.imovel!, categoria: "limpeza", parceiro_id: ids.pLimpa!, servico_id: svLimpa!.id, modo: "automatico", instrucoes: "Trocar o enxoval; chave na portaria." },
+        { property_id: ids.imovel!, categoria: "manutencao", parceiro_id: ids.pReparo!, modo: "confirmar", instrucoes: null },
+      ]);
+    expect(semConvite).toBeNull();
+    await d.reload({ waitUntil: "domcontentloaded" });
     await expect(d.getByTestId("vinculo-limpeza")).toHaveAttribute("data-status", "pendente", { timeout: 20_000 });
-    // Manutenção: Rui, sempre "confirmar".
-    const cm = d.getByTestId("convidar-manutencao");
-    await cm.getByTestId("parceiro-manutencao").selectOption(ids.pReparo!);
-    await expect(cm).toContainText("Modo: pedir minha confirmação");
-    await cm.getByTestId("convidar-manutencao-enviar").click();
     await expect(d.getByTestId("vinculo-manutencao")).toHaveAttribute("data-status", "pendente", { timeout: 20_000 });
+    await expect(d.getByTestId("parceiros-sem-vinculo")).toHaveCount(0);
     await semRolagemLateral(d);
     await d.screenshot({ path: `${SAIDA}/t264-parceiros-do-imovel-1280.png`, fullPage: true });
     await d.setViewportSize({ width: 390, height: 844 });

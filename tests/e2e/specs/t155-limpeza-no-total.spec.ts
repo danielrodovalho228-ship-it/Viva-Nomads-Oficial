@@ -24,9 +24,13 @@ for (const largura of [390, 1280]) {
       await page.goto("/buscar?exemplos=1", { waitUntil: "domcontentloaded" });
       const cartao = page.locator('a[href="/imoveis/ube-002"]').first();
       await expect(cartao).toBeVisible();
-      // O total do mês (com a limpeza) é o "R$ X" de "R$ X/mês · R$ Y em N meses" (QA do Prompt 40).
-      await expect(cartao.getByTestId("cartao-preco-mes")).toContainText("3.130");
-      await expect(cartao.getByTestId("cartao-total-mes")).toContainText("/mês");
+      // Asserção alterada (E1358, 07/12): o cartão mostra só o total da estadia (total do mês com a limpeza × N), não o
+      // "R$ X/mês": 3.130 × N, com N do rótulo "por N meses".
+      await expect(cartao.getByTestId("cartao-total-mes")).toHaveCount(0);
+      const meses = Number((await cartao.getByTestId("cartao-preco-rotulo").innerText()).match(/por (\d+) m[eê]s/)?.[1] ?? NaN);
+      expect(meses).toBeGreaterThan(0);
+      const total = Number(((await cartao.getByTestId("cartao-preco-total").innerText()).match(/R\$\s?([\d.]+)/)?.[1] ?? "").replace(/\./g, ""));
+      expect(Math.abs(total - 3130 * meses)).toBeLessThanOrEqual(1);
     });
 
     test("ube-002 (exemplo): sem botão de pedir; a explicação aparece e o total 3.130 segue na página (E694)", async ({ page }) => {

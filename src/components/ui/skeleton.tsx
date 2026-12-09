@@ -11,7 +11,8 @@ export function Skeleton({ className }: { className?: string }) {
  */
 export function SkeletonCartao() {
   return (
-    <div aria-hidden className="flex flex-col gap-3" data-testid="skeleton-cartao">
+    // Pista 3 (E1358, mordida de 1384ffd4e): a mesma caixa do cartão novo (borda + p-3), ou a página salta ao chegarem os cartões.
+    <div aria-hidden className="flex flex-col gap-3 rounded-xl border border-line bg-white p-3" data-testid="skeleton-cartao">
       <Skeleton className="aspect-[4/3] w-full rounded-xl" />
       <div className="flex flex-col gap-2">
         <Skeleton className="h-4 w-3/4" />
