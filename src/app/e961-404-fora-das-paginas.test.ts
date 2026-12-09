@@ -34,15 +34,24 @@ test("E961: a vitrine da 404 é de cliente e busca os imóveis só quando aparec
 test("E961: enquanto busca, três cartões-fantasma na mesma grade (decisão do Gerente, ORDEM-DUET-069)", () => {
   assert.equal((vitrine.match(/<CartaoFantasma \/>/g) ?? []).length, 3, "três cartões-fantasma");
   // Asserção alterada (E1358, 07/12): as medidas do cartão de hoje: foto 4:3 e seis linhas de texto
-  // (20 + 20 + 23 + 20 + 28 + 26 px, com 4 px entre elas); fantasma e destaques reservam 161 px no texto.
+  // (20 + 20 + 23 + 20 + 28 + 26 px, com 4 px entre elas); fantasma e destaques reservam 179 px no texto
+  // (lab de 1384ffd4e, 09/12: com a caixa do cartão, o total quebra em 2 linhas a 390 e soma 18 px).
   const fantasma = vitrine.slice(vitrine.indexOf("function CartaoFantasma"), vitrine.indexOf("const GRADE"));
   assert.match(fantasma, /aspect-\[4\/3\] w-full rounded-xl/);
   assert.deepEqual([...fantasma.matchAll(/<Skeleton className="(h-[^ ]+) /g)].map((m) => m[1]), ["h-5", "h-5", "h-[23px]", "h-5", "h-7", "h-[26px]"]);
-  assert.match(fantasma, /flex min-h-\[161px\] flex-1 flex-col gap-1/);
+  assert.match(fantasma, /flex min-h-\[179px\] flex-1 flex-col gap-1/);
+  // Asserção nova (lab de 1384ffd4e, 09/12): o cartão ganhou caixa (borda + p-3) e a 404 saltou 19 px a 390.
+  // O fantasma usa a mesma caixa do cartão: borda, recuo e cantos lidos do próprio PropertyCard.
+  const cartao = readFileSync("src/components/property-card.tsx", "utf8");
+  const classesCartao = (cartao.match(/<div className="([^"]+)" data-testid="cartao-imovel">/) ?? [])[1] ?? "";
+  const caixa = classesCartao.split(" ").filter((c) => /^(rounded|border|p-|px-|py-)/.test(c));
+  const classesFantasma = (fantasma.match(/<div aria-hidden className="([^"]+)" data-testid="skeleton-cartao">/) ?? [])[1] ?? "";
+  assert.ok(caixa.length > 0, "a caixa do cartão foi lida");
+  for (const c of caixa) assert.ok(classesFantasma.split(" ").includes(c), `o fantasma tem ${c} como o cartão`);
   // Uma grade só (constante GRADE) para o esqueleto e para os cartões: mesmas colunas, mesmo espaçamento, sem salto.
   assert.match(vitrine, /<div className=\{GRADE\} data-testid="nao-encontrada-esqueleto">/);
   assert.match(vitrine, /<div className=\{`\$\{GRADE\} \$\{ALTURA_TEXTO\}`\} data-testid="nao-encontrada-destaques">/);
-  assert.match(vitrine, /const ALTURA_TEXTO = "\[&_\[data-testid=cartao-texto\]\]:min-h-\[161px\]";/);
+  assert.match(vitrine, /const ALTURA_TEXTO = "\[&_\[data-testid=cartao-texto\]\]:min-h-\[179px\]";/);
   // O título da seção já aparece no esqueleto (não entra depois, empurrando a página).
   assert.ok(vitrine.indexOf("Imóveis em destaque</h2>") < vitrine.indexOf("nao-encontrada-esqueleto"));
 });

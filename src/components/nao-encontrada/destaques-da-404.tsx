@@ -16,13 +16,15 @@ import { useProperties } from "@/lib/use-properties";
  * Cartão-fantasma com as medidas do PropertyCard de hoje (E1358, padrão FF): foto 4:3, 12 px, e as seis linhas do
  * texto (selo de exemplo, tipo · local, título, disponível, total, chips) com 4 px entre elas: 161 px de texto. O
  * cartão real varia com os dados (sem selo, sem data, sem chips…); por isso o fantasma e o texto de cada destaque
- * reservam os mesmos 161 px (ALTURA_TEXTO) e a página não salta quando os destaques chegam.
+ * reservam a mesma altura (ALTURA_TEXTO) e a página não salta quando os destaques chegam.
+ * Lab de 1384ffd4e (09/12): o cartão ganhou caixa (borda + p-3); o fantasma usa a mesma. Com ela, o total pode
+ * quebrar em 2 linhas (a 390 e a 768): a reserva passa a 179 px (161 + 18 da 2.ª linha do total).
  */
 function CartaoFantasma() {
   return (
-    <div aria-hidden className="flex h-full flex-col gap-3" data-testid="skeleton-cartao">
+    <div aria-hidden className="flex h-full flex-col gap-3 rounded-xl border border-line bg-white p-3" data-testid="skeleton-cartao">
       <Skeleton className="aspect-[4/3] w-full rounded-xl" />
-      <div className="flex min-h-[161px] flex-1 flex-col gap-1">
+      <div className="flex min-h-[179px] flex-1 flex-col gap-1">
         <Skeleton className="h-5 w-1/3" />
         <Skeleton className="h-5 w-1/2" />
         <Skeleton className="h-[23px] w-3/4" />
@@ -35,8 +37,8 @@ function CartaoFantasma() {
 }
 
 const GRADE = "grid gap-6 text-left sm:grid-cols-2 sm:max-lg:[&>:nth-child(3)]:hidden lg:grid-cols-3";
-/** O texto de cada cartão dos destaques ocupa pelo menos a altura do texto do cartão-fantasma (161 px). */
-const ALTURA_TEXTO = "[&_[data-testid=cartao-texto]]:min-h-[161px]";
+/** O texto de cada cartão dos destaques ocupa pelo menos a altura do texto do cartão-fantasma (179 px). */
+const ALTURA_TEXTO = "[&_[data-testid=cartao-texto]]:min-h-[179px]";
 
 export function DestaquesDa404() {
   const { properties, loading } = useProperties("/api/properties");
