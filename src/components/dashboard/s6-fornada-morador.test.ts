@@ -68,6 +68,9 @@ test("S6-4: compactos (sm, chip e pílulas de idioma) com extensão de toque de 
     assert.ok(cls.includes(c), `extensão sem ${c}`);
   }
   assert.ok(!cls.some((c) => /^after:(-?inset(-x)?-[1-9]|-?left-|-?right-|w-|min-w-)/.test(c)), "a extensão não pode crescer na largura");
+  // ORDEM-DUET-2173 (Pista 3): exatamente estas classes — nada que tire o clique (pointer-events-none), esconda (hidden),
+  // baixe a altura (h-10 depois do h-11) ou alargue por margem (-mx-*). A t2345 mede no lab; aqui a forma fica fechada.
+  assert.deepEqual([...cls].sort(), ["relative", "after:absolute", "after:inset-x-0", "after:top-1/2", "after:h-11", "after:-translate-y-1/2", "after:content-['']"].sort(), `extensão com classes a mais ou a menos: ${ext}`);
   // O aspeto não muda: 40 px à vista.
   assert.match(b, /sm: `h-10 px-4 text-sm \$\{EXTENSAO_TOQUE_COMPACTO\}`/);
   assert.match(b, /chip:\s*`h-10 rounded-full [^`]*\$\{EXTENSAO_TOQUE_COMPACTO\}`/);
