@@ -15,7 +15,8 @@ const DESTINOS = [
   ["Imóveis", "/buscar"],
   ["Para proprietários", "/para-proprietarios"],
   ["Empresas", "/empresas"],
-  ["Parceiros", "/parceiros"],
+  // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): "Parceiros" sai do menu público; entra "Para avaliadores".
+  ["Para avaliadores", "/parceiros/avaliadores"],
   ...comPrecos(["Planos", "/planos"]), // E555 (E563: só com a página de preços ligada)
   ["Fale com a Viva", "/ajuda/fale-com-a-viva"],
 ];
@@ -63,7 +64,10 @@ for (const largura of [390, 1280] as const) {
 
       await ser.click();
       await expect(page).toHaveURL(/\/parceiros#quero-ser-parceiro$/);
-      await expect(page.locator("footer").getByRole("link", { name: "Parceiros", exact: true })).toHaveAttribute("href", "/parceiros");
+      // Asserção alterada (E1368, decisão do Daniel 09/12): antes o rodapé mantinha "Parceiros" (→ /parceiros); agora não
+      // tem "Parceiros" e tem "Ser avaliador" (→ /parceiros/avaliadores). A página /parceiros segue a abrir (flag E1368, Code 2).
+      await expect(page.locator("footer").getByRole("link", { name: "Parceiros", exact: true })).toHaveCount(0);
+      await expect(page.locator("footer").getByRole("link", { name: "Ser avaliador", exact: true })).toHaveAttribute("href", "/parceiros/avaliadores");
 
       await page.goto("/parceiros/buscar", { waitUntil: "domcontentloaded" });
       const linha = page.getByTestId("buscar-seja-parceiro");

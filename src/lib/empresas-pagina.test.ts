@@ -48,7 +48,8 @@ test("E770/E771/E772: prazo e taxa explícitos, escopo do dinheiro nas duas pág
   assert.doesNotMatch(page, /Ainda não há prazo de resposta/);
   assert.match(page, /A taxa da Viva é do proprietário, por contrato fechado/); // TAXA_EMPRESAS (E770), no bloco e na FAQ
   assert.match(page, /pagamento da estadia vai direto ao proprietário/);
-  assert.match(page, /Serviços de parceiros \(limpeza, mudança\) são contratados à parte/);
+  // Asserção alterada (E1368, decisão do Daniel 09/12): a frase dos serviços de parceiros sai de /empresas.
+  assert.doesNotMatch(page, /Serviços de parceiros|limpeza, mudança/);
   assert.doesNotMatch(page, /em construção|Relatórios|relatórios/);
   assert.doesNotMatch(page, /fatura/i); // quem emite é o proprietário, e é RECIBO (FAQ "Como a empresa recebe o recibo?")
   const regras = ler("components/parceiros/regras-parceiros.tsx");

@@ -36,7 +36,8 @@ test('"3 passos": uma linha numerada sem caixas (sem borda, fundo de cartão nem
   // com a regra da caução da fonte única) — e o desenho: o título é {p.t} num h3, o texto é {p.d} num p.
   const passos = [...fluxo.matchAll(/\{ t: "([^"]+)", d: (?:"([^"]+)"|`([^`]+)`) \}/g)].map((m) => [m[1], m[2] ?? m[3]]);
   assert.deepEqual(passos, [
-    ["Anuncie de graça", "Fotos, valor e regras da casa. A qualificação ajuda a ganhar o selo Pronto para Morar."],
+    // Asserção alterada (fecho do C3 pelo coordenador, 08/12): o passo 1 deixa de mencionar o selo.
+    ["Anuncie de graça", "Fotos, valor e regras da casa."],
     ["Converse e escolha", "Os interessados falam com você pela plataforma; telefone e e-mail nunca são trocados."],
     ["Feche com contrato", "Contrato digital de 30 a 180 dias, caução de ${REGRA_CAUCAO} e o valor mensal direto na sua conta."],
   ]);

@@ -48,7 +48,10 @@ test.describe("T472 — E139/E140/E151: o Passo 8 fecha a conta", () => {
       await page.getByTestId("consumo-fixed").click(); // E193: cartão de escolha única (role=radio), não botão
       await page.getByTestId("cadastro-consumo").fill("150");
       await page.goto("/dashboard/imoveis/novo?etapa=revisao", { waitUntil: "domcontentloaded" });
-      await expect(page.getByTestId("revisao-sem-valor").first()).toHaveText("Valor mensal ainda não definido.", { timeout: 30_000 });
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, frente 3): a linha própria "Valor mensal ainda não definido." saiu da Revisão
+      // em 46a092085 ("Passo 10 — decisão de 06/12": a lista única, pendenciasParaPublicar). O valor em falta passa a ser
+      // o item "Preço mensal" do grupo "8. Preço" da lista do que falta — a mesma fonte do cartão e das etapas.
+      await expect(page.getByTestId("v2-revisao-falta").getByTestId("v2-revisao-passo-8").locator("ul > li").filter({ hasText: /^Preço mensal$/ })).toHaveCount(1, { timeout: 30_000 });
       await expect(page.getByTestId("revisao-total")).toHaveCount(0);
       await abrirPreco(page);
 
