@@ -32,7 +32,8 @@ test("nenhum transition-all nem 'transition: all' em src/", () => {
 
 test("o cartão de imóvel da busca anima só o anel de destaque (transition-shadow)", () => {
   const s = ler("app/(public)/buscar/search-client.tsx");
-  assert.match(s, /"flex h-full flex-col rounded-xl transition-shadow",\s*\n\s*\(activeId === p\.id \|\| selecionadoId === p\.id \|\| abertoMapaId === p\.id\) && "ring-2 ring-forest ring-offset-4"/);
+  // Asserção alterada (E1358, 07/12): o cartão não estica à altura da fila (sem h-full); a transição segue só a do anel.
+  assert.match(s, /"flex min-w-0 flex-col rounded-xl transition-shadow",\s*\n\s*\(activeId === p\.id \|\| selecionadoId === p\.id \|\| abertoMapaId === p\.id\) && "ring-2 ring-forest ring-offset-4"/);
 });
 
 test("escalaDaBarra: scaleX de 0 a 1, limitado, e nunca NaN", () => {

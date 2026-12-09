@@ -8,11 +8,10 @@ import { test, expect } from "@playwright/test";
   Visitante, só leitura: confere todos os cartões da /buscar, a 390 e a 1280 px.
 */
 test.use({ storageState: { cookies: [], origins: [] } });
-const ORDEM = ["verificado", "precoJusto", "pets", "negocia"];
 const NIVEIS = ["Essencial", "Conforto", "Premium"];
 
 for (const largura of [390, 1280] as const) {
-  test(`T2053 — E626 a ${largura} px: no máximo 2 pílulas, nível em palavra e símbolos na ordem @E626 @ao-vivo-seguro`, async ({ page }) => {
+  test(`T2053 — E626 a ${largura} px: só o nível em palavra sobre a foto (E1358) @E626 @ao-vivo-seguro`, async ({ page }) => {
     await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
     await page.goto("/buscar", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("card-resultado").first()).toBeVisible({ timeout: 30_000 });
@@ -24,30 +23,14 @@ for (const largura of [390, 1280] as const) {
       const faixa = c.getByTestId("selos-foto");
       if (!(await faixa.count())) continue;
       comSelos++;
+      // Asserção alterada (E1358, 07/12): sobre a foto do cartão da busca fica SÓ o nível (1 pílula, em palavra) e o
+      // coração; a pílula de símbolos saiu (pets vira chip de texto; preço justo, verificado e negociação ficam na página).
       const nivel = faixa.getByTestId("card-nivel");
-      const simbolos = faixa.getByTestId("selos-simbolos");
-      const pilulas = (await nivel.count()) + (await simbolos.count());
-      expect(pilulas, `${id}: pílulas`).toBeGreaterThanOrEqual(1);
-      expect(pilulas, `${id}: no máximo 2 pílulas`).toBeLessThanOrEqual(2);
-      expect(await faixa.getAttribute("data-pilulas"), `${id}: data-pilulas`).toBe(String(pilulas));
-      expect(await nivel.count(), `${id}: um nível só`).toBeLessThanOrEqual(1);
-      expect(await simbolos.count(), `${id}: uma pílula de símbolos só`).toBeLessThanOrEqual(1);
-      if (await nivel.count()) {
-        const t = (await nivel.innerText()).trim();
-        expect(NIVEIS, `${id}: nível "${t}"`).toContain(t);
-      }
-      if (await simbolos.count()) {
-        const itens = simbolos.locator("[data-selo]");
-        const ids = await itens.evaluateAll((es) => es.map((e) => e.getAttribute("data-selo")!));
-        expect(ids.length, `${id}: pílula de símbolos vazia`).toBeGreaterThan(0);
-        expect(ids, `${id}: ordem dos símbolos`).toEqual(ORDEM.filter((o) => ids.includes(o)));
-        for (const s of await itens.all()) {
-          const rotulo = await s.getAttribute("aria-label");
-          expect(rotulo && rotulo.trim().length > 0, `${id}: símbolo sem nome`).toBe(true);
-          expect(await s.getAttribute("title"), `${id}: title = aria-label`).toBe(rotulo);
-          expect((await s.innerText()).trim(), `${id}: símbolo só com ícone`).toBe("");
-        }
-      }
+      await expect(faixa.getByTestId("selos-simbolos"), `${id}: sem pílula de símbolos`).toHaveCount(0);
+      expect(await nivel.count(), `${id}: um nível só`).toBe(1);
+      expect(await faixa.getAttribute("data-pilulas"), `${id}: data-pilulas`).toBe("1");
+      const t = (await nivel.innerText()).trim();
+      expect(NIVEIS, `${id}: nível "${t}"`).toContain(t);
       await expect(faixa, `${id}: sem 'vistoriado' sobre a foto`).not.toContainText(/vistoriad/i);
     }
     test.info().annotations.push({ type: "cartões com selos", description: String(comSelos) });

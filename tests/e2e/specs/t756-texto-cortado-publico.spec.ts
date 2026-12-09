@@ -20,7 +20,9 @@ async function abrir(p: Page, rota: string) {
 /** Bairros espremidos: cortados embora não ocupem a linha inteira do cartão. */
 async function bairrosEspremidos(p: Page) {
   return p.evaluate(() =>
-    [...document.querySelectorAll<HTMLElement>('[data-testid="cartao-local"]')]
+    // Asserção alterada (E1358, 07/12): o bairro vai na linha "Tipo · Bairro, Cidade" (cartao-tipo-local), sozinha na
+    // linha — a marca de exemplo é a linha de cima; nada ao lado a espremer.
+    [...document.querySelectorAll<HTMLElement>('[data-testid="cartao-tipo-local"]')]
       .filter((h) => h.getBoundingClientRect().width > 0)
       .filter((h) => {
         const linha = h.parentElement!.getBoundingClientRect().width;
@@ -52,7 +54,7 @@ for (const largura of [390, 1280]) {
     test("cartões de imóvel (início e busca): o bairro não é espremido pelo selo ao lado", async ({ page }) => {
       for (const rota of ["/", "/buscar"]) {
         await abrir(page, rota);
-        if (rota === "/buscar") await expect(page.getByTestId("cartao-local").first()).toBeVisible();
+        if (rota === "/buscar") await expect(page.getByTestId("cartao-tipo-local").first()).toBeVisible();
         expect(await bairrosEspremidos(page), rota).toEqual([]);
       }
       await page.getByTestId("cartao-imovel").first().screenshot({ path: `${SAIDA}/t756-cartao-${largura}.png` });

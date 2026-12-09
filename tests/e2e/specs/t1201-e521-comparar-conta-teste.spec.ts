@@ -6,7 +6,7 @@ import { NO_LABORATORIO, apagarContas, adm, criarConta, criarImovelPronto, entra
   T1201 — E521 (reprova de 05/11, retestes-busca): "/comparar com 2 imóveis NUNCA renderiza a tabela".
   Causa: a busca mostra os anúncios de teste à conta de TESTE logada (E571), mas o /comparar lia a lista pública (sem
   eles) — os 2 marcados na busca não eram achados e a página caía em "Escolha de 2 a 3 imóveis".
-   1. conta de teste logada: marca 2 anúncios de teste na busca → Comparar (2) → a tabela abre com as 2 colunas e a
+   1. conta de teste logada: vê os 2 anúncios de teste na busca, marca cada um na página do anúncio (E1358) → Comparar (2) → a tabela abre com as 2 colunas e a
       1ª linha é o total por mês (a mesma base da busca), com o aluguel rotulado à parte;
    2. deslogado: a mesma URL não mostra os anúncios de teste (estado vazio, como antes).
   Laboratório; não é prova ao vivo no site.
@@ -38,17 +38,22 @@ test.describe("T1201 — /comparar abre a tabela para a conta de teste (mesma li
     await apagarContas(contas);
   });
 
-  test("1. conta de teste: marca 2 na busca → a tabela abre, com o total por mês na 1ª linha", async ({ browser }) => {
+  test("1. conta de teste: marca 2 nos anúncios → a tabela abre, com o total por mês na 1ª linha", async ({ browser }) => {
     const page = await entrar(browser, emails.teste, senha);
     await page.goto("/buscar?local=Uberl%C3%A2ndia", { waitUntil: "domcontentloaded" });
+    // Os 2 anúncios de teste aparecem na busca da conta de teste (E571), sem a caixa "Comparar" no cartão.
+    for (const id of imoveis) await expect(page.locator(`[data-testid="card-resultado"] a[href="/imoveis/${id}"]`).first()).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("marcar-comparar")).toHaveCount(0);
+    // Asserção alterada (E1358, 07/12): a seleção se faz na página de cada anúncio (CompararNoAnuncio).
     for (const id of imoveis) {
-      // O "Comparar" fica no mesmo bloco do cartão (fora do cartao-imovel): o bloco mais interno que tem os dois.
-      const bloco = page.locator("div", { has: page.locator(`a[href="/imoveis/${id}"]`) }).filter({ has: page.getByTestId("marcar-comparar") }).last();
-      await expect(bloco).toBeVisible({ timeout: 20_000 });
-      await bloco.getByTestId("marcar-comparar").check();
+      await page.goto(`/imoveis/${id}`, { waitUntil: "domcontentloaded" });
+      const marcar = page.getByTestId("comparar-anuncio-marcar");
+      await expect(marcar).toBeVisible({ timeout: 20_000 });
+      await marcar.click();
+      await expect(marcar).toHaveAttribute("aria-pressed", "true");
     }
-    await expect(page.getByTestId("comparar-abrir")).toContainText("Comparar (2)");
-    await page.getByTestId("comparar-abrir").click();
+    await expect(page.getByTestId("comparar-anuncio-abrir")).toContainText("Comparar (2)");
+    await page.getByTestId("comparar-anuncio-abrir").click();
     await expect(page).toHaveURL(/\/comparar\?comparar=/);
     await expect(page.getByTestId("comparar-tabela")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("comparar-vazio")).toHaveCount(0);

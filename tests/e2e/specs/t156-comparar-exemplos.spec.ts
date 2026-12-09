@@ -1,28 +1,50 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 
 /**
  * Ordem ebc51995 (P0) — Comparar com anúncios de exemplo (ube-001…): o /comparar descartava
  * ids que não eram UUID e mostrava só o estado vazio. Público, 390 e 1280 px.
- * Fluxo inteiro: /buscar → marcar 2 → barra acima das abas → tocar → tabela com os 2 → recarregar
- * → marcar 3 → 4º dá aviso → Limpar. Repetido com 2 imóveis reais (UUID) quando a busca tem.
+ * Asserção alterada (E1358, 07/12): a caixa "Comparar" e a barra saíram da /buscar; a seleção se faz na página do
+ * anúncio (CompararNoAnuncio, guardada no aparelho). Fluxo inteiro: /buscar → abrir 2 anúncios e marcar cada um →
+ * entrada visível e descoberta (nada fixo por cima) → "Comparar (2)" → tabela com os 2 → recarregar → 3º e 4º: o 4º
+ * dá aviso → desmarcar todos (o "Limpar" da barra saiu). Repetido com 2 imóveis reais (UUID) quando a busca tem.
  */
 const UUID_HREF = /\/imoveis\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Índices das marcas cujo cartão aponta para um imóvel; `real` filtra por UUID, senão pega os de exemplo (ube-NNN). */
-async function indicesPorTipo(page: Page, real: boolean): Promise<number[]> {
-  const hrefs = await page.getByTestId("marcar-comparar").evaluateAll((els) =>
-    els.map((el) => el.closest("label")?.parentElement?.querySelector('a[href^="/imoveis/"]')?.getAttribute("href") ?? ""),
-  );
-  return hrefs.flatMap((h, i) => ((real ? UUID_HREF.test(h) : /\/imoveis\/ube-\d{3}$/.test(h)) ? [i] : []));
+/** Links dos cartões da busca; `real` filtra por UUID, senão pega os de exemplo (ube-NNN). */
+async function hrefsDaBusca(page: Page): Promise<string[]> {
+  await page.goto("/buscar", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("card-resultado").first()).toBeVisible();
+  // Asserção alterada (E1358, 07/12): a busca não tem mais caixa nem barra de comparar.
+  await expect(page.getByTestId("marcar-comparar")).toHaveCount(0);
+  await expect(page.getByTestId("barra-comparar")).toHaveCount(0);
+  return page
+    .getByTestId("card-resultado")
+    .evaluateAll((cs) => cs.map((c) => c.querySelector('a[href^="/imoveis/"]')?.getAttribute("href") ?? "").filter(Boolean));
+}
+const doTipo = (hrefs: string[], real: boolean) => hrefs.filter((h) => (real ? UUID_HREF.test(h) : /\/imoveis\/ube-\d{3}$/.test(h)));
+
+/**
+ * Asserção alterada (E1358, 07/12): no lugar de "barra acima das abas", a entrada do comparativo, rolada ao meio da tela,
+ * fica descoberta — o centro acerta o próprio controle (nem barra fixa, nem abas, nem o Fale com a Viva por cima).
+ */
+async function entradaDescoberta(alvo: Locator) {
+  await alvo.evaluate((e) => e.scrollIntoView({ block: "center", behavior: "instant" }));
+  const livre = await alvo.evaluate((el) => {
+    const r = el.getBoundingClientRect();
+    const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+    return !!e && (e === el || el.contains(e)) ? "" : `${el.getAttribute("data-testid")} coberto por ${e?.tagName}.${e?.getAttribute("data-testid") ?? e?.className}`;
+  });
+  expect(livre, "a entrada do comparativo fica descoberta").toBe("");
 }
 
-async function barraAcimaDasAbas(page: Page, largura: number) {
-  if (largura >= 768) return;
-  const barra = await page.getByTestId("barra-comparar").locator("> div").boundingBox();
-  const nav = await page.getByRole("navigation", { name: "Navegação principal" }).boundingBox();
-  expect(barra).not.toBeNull();
-  expect(nav).not.toBeNull();
-  expect(barra!.y + barra!.height).toBeLessThanOrEqual(nav!.y - 8);
+/** Abre o anúncio e alterna "Adicionar à comparação"; devolve o botão. */
+async function alternarNoAnuncio(page: Page, href: string) {
+  await page.goto(href, { waitUntil: "domcontentloaded" });
+  const marcar = page.getByTestId("comparar-anuncio-marcar");
+  await expect(marcar).toBeVisible();
+  await entradaDescoberta(marcar);
+  await marcar.click();
+  return marcar;
 }
 
 for (const largura of [390, 1280]) {
@@ -44,19 +66,18 @@ for (const largura of [390, 1280]) {
     });
 
     for (const [rotulo, real] of [["2 de exemplo", false], ["2 imóveis reais (UUID)", true]] as const) {
-      test(`fluxo com ${rotulo}: /buscar → marcar → barra acima das abas → tabela → recarregar → 4º dá aviso → Limpar`, async ({ page }) => {
-        await page.goto("/buscar", { waitUntil: "domcontentloaded" });
-        const marcas = page.getByTestId("marcar-comparar");
-        await expect(marcas.first()).toBeVisible();
-        const idx = await indicesPorTipo(page, real);
+      test(`fluxo com ${rotulo}: anúncio → marcar → entrada descoberta → tabela → recarregar → 4º dá aviso → desmarcar`, async ({ page }) => {
+        const todos = await hrefsDaBusca(page);
+        const idx = doTipo(todos, real);
         test.skip(idx.length < 2, `menos de 2 imóveis ${real ? "reais" : "de exemplo"} na busca do ambiente`);
 
-        await marcas.nth(idx[0]).check();
-        await barraAcimaDasAbas(page, largura);
-        await marcas.nth(idx[1]).check();
-        await barraAcimaDasAbas(page, largura);
-        await expect(page.getByTestId("comparar-abrir")).toContainText("Comparar (2)");
-        await page.getByTestId("comparar-abrir").click();
+        const m1 = await alternarNoAnuncio(page, idx[0]);
+        await expect(m1).toHaveAttribute("aria-pressed", "true");
+        await alternarNoAnuncio(page, idx[1]);
+        const abrir = page.getByTestId("comparar-anuncio-abrir");
+        await expect(abrir).toContainText("Comparar (2)");
+        await entradaDescoberta(abrir);
+        await abrir.click();
 
         await expect(page).toHaveURL(/\/comparar\?comparar=[\w-]+,[\w-]+/);
         await expect(page.getByTestId("comparar-tabela")).toBeVisible();
@@ -65,22 +86,19 @@ for (const largura of [390, 1280]) {
         await expect(page.getByTestId("comparar-coluna")).toHaveCount(2);
         await page.screenshot({ path: `tests/laboratorio/saida/t156-comparar-${real ? "real" : "exemplo"}-${largura}.png`, fullPage: true });
 
-        await page.goBack({ waitUntil: "domcontentloaded" });
-        await expect(marcas.first()).toBeVisible();
-        const todos = await marcas.count();
-        test.skip(todos < 4, "menos de 4 imóveis na busca para testar o limite");
-        const marcados = new Set(idx.slice(0, 2));
-        // 3º: qualquer outro cartão; 4º: mais um, que deve ser recusado com aviso.
-        const outros = [...Array(todos).keys()].filter((i) => !marcados.has(i));
-        await marcas.nth(idx[0]).check();
-        await marcas.nth(idx[1]).check();
-        await marcas.nth(outros[0]).check();
-        await marcas.nth(outros[1]).check({ force: true }).catch(() => {});
-        await expect(page.getByTestId("comparar-aviso")).toContainText("até 3 imóveis");
-        await expect(marcas.nth(outros[1])).not.toBeChecked();
-        await page.getByTestId("comparar-limpar").click();
-        await expect(page.getByTestId("barra-comparar")).toHaveCount(0);
-        await expect(marcas.nth(idx[0])).not.toBeChecked();
+        // 3º: qualquer outro anúncio; 4º: mais um, que deve ser recusado com aviso.
+        const outros = todos.filter((h) => !idx.slice(0, 2).includes(h));
+        test.skip(outros.length < 2, "menos de 4 imóveis na busca para testar o limite");
+        await alternarNoAnuncio(page, outros[0]);
+        await expect(page.getByTestId("comparar-anuncio-abrir")).toContainText("Comparar (3)");
+        const m4 = await alternarNoAnuncio(page, outros[1]);
+        await expect(page.getByTestId("comparar-anuncio-aviso")).toContainText("até 3 imóveis");
+        await expect(m4).toHaveAttribute("aria-pressed", "false");
+        // Asserção alterada (E1358, 07/12): sem o "Limpar" da barra, desmarca-se em cada anúncio; com 1 só, sai o "Comparar".
+        for (const h of [outros[0], idx[1]]) await expect(await alternarNoAnuncio(page, h)).toHaveAttribute("aria-pressed", "false");
+        await expect(page.getByTestId("comparar-anuncio-abrir")).toHaveCount(0);
+        const ultimo = await alternarNoAnuncio(page, idx[0]);
+        await expect(ultimo).toHaveAttribute("aria-pressed", "false");
       });
     }
   });

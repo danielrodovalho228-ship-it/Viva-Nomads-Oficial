@@ -89,9 +89,10 @@ test("card: foto, preço por mês, quartos/banheiros por extenso, bairro e dispo
   assert.match(c, /modeloDoCartao\(property, periodMonths\)/);
   assert.match(ler("lib/cartao-modelo.ts"), /sintese: itensSintese\(p\)/);
   assert.match(ler("lib/cartao-sintese.ts"), /quartosTexto\(p\.bedrooms\)[\s\S]*banheirosTexto\(p\.bathrooms\)/);
-  assert.match(c, /\{linhaLocalizacao\(property\.neighborhood, property\.city, property\.state\)\}/); // E101
-  // Custo total do mês em destaque (ordem 1a555bfa), no formato do QA: "R$ X/mês · R$ Y em N meses".
-  assert.match(c, /<span className="text-sm text-ink">\/mês<\/span>/);
+  assert.match(c, /linhaLocalizacao\(property\.neighborhood, property\.city, property\.state\)/); // E101
+  // Asserção alterada (E1358, decisão do Daniel de 07/12: cartão da /buscar no padrão Furnished Finder): um total só, o de totalCartao, a negrito
+  // (sem o "R$ X/mês" do topo).
+  assert.match(c, /data-testid="cartao-preco-total">\s*\{formatBRL\(t\.valor\)\}/);
   const hoje = new Date("2026-10-14T12:00:00Z");
   assert.equal(disponivelAPartirDe("2026-11-15", hoje), "15/11/2026"); // E702: o ano sempre
   assert.equal(disponivelAPartirDe("2027-01-05", hoje), "05/01/2027");
