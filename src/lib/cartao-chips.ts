@@ -32,7 +32,8 @@ export type FiltrosDoCartao = Partial<Record<ChipCartaoId, boolean>>;
 export const TEXTO_CHIP = {
   nota: "Emite NF",
   internet: "Internet",
-  internetMedida: (mbps: number) => `Internet ${Math.round(mbps)} Mbps`,
+  // Decisão do Gerente (09/12): "Mb", como no mockup e na ESPECIFICACAO-E1358 ("Internet 300 Mb"). Número só medido.
+  internetMedida: (mbps: number) => `Internet ${Math.round(mbps)} Mb`,
   silencioso: "Silencioso",
   pets: "Aceita pets",
   garagem: "Garagem",

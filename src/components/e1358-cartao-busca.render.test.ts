@@ -73,7 +73,8 @@ test("chips: nunca um chip que o imóvel não tem; sempre com texto", () => {
 });
 
 test("chips: o número da internet SÓ quando a velocidade foi medida no imóvel", () => {
-  assert.match(textos(completo())[1], /312 Mbps/);
+  // Asserção alterada (decisão do Gerente, 09/12: "Mb", como no mockup e na ESPECIFICACAO-E1358 — "Internet 300 Mb").
+  assert.equal(textos(completo())[1], "Internet 312 Mb");
   const declarada = completo({ internetMedida: undefined, internetMbps: 300 });
   const t = textos(declarada)[ids(declarada).indexOf("internet")];
   assert.ok(t, "com velocidade declarada, o chip fica (sem número)");
@@ -205,6 +206,13 @@ test("filtros: Pets com interruptor rápido na fila; NF, internet e ruído em 'M
   const barra = ler("components/busca/barra-pilulas.tsx");
   assert.match(barra, /data-testid="pilula-pets"/);
   assert.match(barra, /petsOnly: !f\.petsOnly/);
+  // Decisão do Gerente (09/12), como na ESPECIFICACAO-E1358: o controlo é o interruptor "Pets" na fila dos filtros rápidos
+  // (botão de alternar, aria-pressed pelo Chip); o chip do cartão continua "Aceita pets" (só leitura).
+  const pets = barra.slice(barra.indexOf('data-testid="pilula-pets"'), barra.indexOf("</Chip>", barra.indexOf('data-testid="pilula-pets"')));
+  assert.match(pets, /<PawPrint className="h-4 w-4" aria-hidden \/> Pets\s*$/);
+  const ate = barra.slice(barra.indexOf('data-testid="pilulas-filtros"'), barra.indexOf('data-testid="pilula-pets"'));
+  assert.ok(ate.length > 0 && !ate.includes("</div>"), "o interruptor fica dentro da fila dos filtros rápidos");
+  assert.match(cartao(completo()), /data-chip="pets"[^>]*>[\s\S]*?Aceita pets<\/li>/);
   const folha = ler("components/busca/painel-filtros-celular.tsx");
   for (const t of ["faceta-nota", "faceta-silencioso", "faceta-internet-"]) assert.ok(folha.includes(t), t);
   const busca = ler("app/(public)/buscar/search-client.tsx");
@@ -216,8 +224,9 @@ test("filtros: Pets com interruptor rápido na fila; NF, internet e ruído em 'M
 test("textos aprovados pelo coordenador (08/12): chips com 'Garagem' no lugar de 'Vaga'", async () => {
   const { TEXTO_CHIP } = await import("../lib/cartao-chips.ts");
   assert.deepEqual(
+    // Asserção alterada (decisão do Gerente, 09/12): a internet medida em "Mb", como no mockup e na especificação.
     { nota: TEXTO_CHIP.nota, internet: TEXTO_CHIP.internet, medida: TEXTO_CHIP.internetMedida(312.4), silencioso: TEXTO_CHIP.silencioso, pets: TEXTO_CHIP.pets, garagem: TEXTO_CHIP.garagem, lavar: TEXTO_CHIP.lavar },
-    { nota: "Emite NF", internet: "Internet", medida: "Internet 312 Mbps", silencioso: "Silencioso", pets: "Aceita pets", garagem: "Garagem", lavar: "Lavanderia" },
+    { nota: "Emite NF", internet: "Internet", medida: "Internet 312 Mb", silencioso: "Silencioso", pets: "Aceita pets", garagem: "Garagem", lavar: "Lavanderia" },
   );
   const html = cartao(completo({ emiteNotaDono: false }));
   // Asserção alterada (Pista 3, conformidade com o mockup, 09/12): o chip leva o ícone antes do texto.
@@ -273,8 +282,26 @@ test("conformidade com o mockup: caixa branca, linha de tipo/local com ícone e 
   const chipsHtml = [...cartao(completo()).matchAll(/<li[^>]*data-chip="(\w+)"[^>]*>([\s\S]*?)<\/li>/g)];
   assert.equal(chipsHtml.length, 4);
   for (const [, id, dentro] of chipsHtml) {
-    if (id !== "pets") assert.match(dentro, new RegExp(`data-icone="${ICONE[id as keyof typeof ICONE]}"`), `chip ${id} sem ícone`);
+    // Pista 3 (mordida de 1384ffd4e): o chip de pets também leva o seu ícone (PawPrint), sem exceção.
+    assert.match(dentro, new RegExp(`data-icone="${ICONE[id as keyof typeof ICONE]}"`), `chip ${id} sem ícone`);
     assert.match(dentro.replace(/<[^>]+>/g, ""), /\S{3,}/, `chip ${id} sem texto`);
   }
   assert.match(cartao(completo({ emiteNotaDono: false, parkingSpots: 1 })), /data-chip="garagem"[^>]*>[\s\S]*?data-icone="Car"/);
+  // Pista 3 (mordida de 1384ffd4e): o ícone da casa é decorativo (aria-hidden); o chip apagado é cinza preenchido (mockup)
+  // e o chip aceso pelo filtro é verde (ESPECIFICACAO-E1358: "com o filtro ativo, o chip correspondente fica verde").
+  assert.match(local, /data-icone="House" aria-hidden="true"/);
+  const classeChip = (h: string, id: string) => h.match(new RegExp(`<li class="([^"]*)"[^>]*data-chip="${id}"`))?.[1]?.split(" ") ?? [];
+  const aceso = cartao(completo(), { filtrosAtivos: { pets: true } });
+  for (const c of ["bg-forest", "text-white"]) assert.ok(classeChip(aceso, "pets").includes(c), `chip aceso sem ${c}`);
+  for (const c of ["bg-surface-2", "text-ink"]) assert.ok(classeChip(aceso, "internet").includes(c), `chip apagado sem ${c}`);
+});
+
+// Pista 3 (mordida de 1384ffd4e, cura do Canal): o esqueleto dos favoritos tem a MESMA caixa do cartão (borda, recuo e
+// cantos lidos do próprio PropertyCard) — sem ela a página salta quando os cartões chegam.
+test("esqueleto do cartão (favoritos) com a caixa do cartão", () => {
+  const caixa = (ler("components/property-card.tsx").match(/<div className="([^"]+)" data-testid="cartao-imovel">/)?.[1] ?? "").split(" ").filter((c) => /^(rounded|border|p-|px-|py-|bg-white$)/.test(c));
+  assert.ok(caixa.length >= 4, `a caixa do cartão foi lida: ${caixa}`);
+  const esq = ler("components/ui/skeleton.tsx");
+  const classes = (esq.slice(esq.indexOf("export function SkeletonCartao")).match(/<div aria-hidden className="([^"]+)" data-testid="skeleton-cartao">/)?.[1] ?? "").split(" ");
+  for (const c of caixa) assert.ok(classes.includes(c), `o esqueleto não tem ${c} como o cartão`);
 });

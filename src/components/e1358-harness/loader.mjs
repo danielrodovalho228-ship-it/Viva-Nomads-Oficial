@@ -6,8 +6,8 @@ import ts from "typescript";
 
 const RAIZ = pr(dirname(fileURLToPath(import.meta.url)), "../../..");
 const H = `import { createElement as h } from "react";\n`;
-const ICONES = ["ImageOff", "ImageIcon", "Star", "ChevronLeft", "ChevronRight", "BadgeCheck", "Handshake", "Heart", "Scale", "BedDouble", "CarFront", "Laptop", "MapPin", "PawPrint", "Wallet", "Check", "CalendarDays", "Loader2", "CircleAlert", "Video", "CalendarCheck", "X"];
-const ICONES_VISTOS = ["House", "ReceiptText", "Wifi", "Moon", "Car", "WashingMachine"];
+const ICONES = ["ImageOff", "ImageIcon", "Star", "ChevronLeft", "ChevronRight", "BadgeCheck", "Handshake", "Heart", "Scale", "BedDouble", "CarFront", "Laptop", "MapPin", "Wallet", "Check", "CalendarDays", "Loader2", "CircleAlert", "Video", "CalendarCheck", "X"];
+const ICONES_VISTOS = ["House", "ReceiptText", "Wifi", "Moon", "Car", "WashingMachine", "PawPrint"];
 const STUBS = {
   "next/link": H + `export default ({ href, children, prefetch, ...p }) => h("a", { href, ...p }, children);`,
   "next/image": H + `export default ({ alt, src, sizes, priority, fetchPriority, loading }) => h("img", { alt, src: String(src), sizes, "data-priority": priority || fetchPriority === "high" ? "1" : undefined, loading });`,
