@@ -79,7 +79,7 @@ export default function SimuladorPage() {
     setLendoAnuncio(false);
     if (r.tipo === "preencher") preencherCom(r.anuncio);
     else if (r.tipo === "escolher") setEscolhaAnuncio(r.anuncios);
-    else if (r.tipo === "nenhum") setAvisoAnuncio({ texto: r.texto });
+    else if (r.tipo === "nenhum") setAvisoAnuncio(null);
     else if (r.tipo === "falha") setAvisoAnuncio({ texto: r.texto, diagnostico: r.diagnostico });
   }
 
