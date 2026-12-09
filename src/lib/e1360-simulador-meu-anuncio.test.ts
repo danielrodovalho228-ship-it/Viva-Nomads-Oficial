@@ -127,7 +127,14 @@ test("M1 — a matemática do simulador não muda: mesma entrada, mesma saída d
     tradicional: { valorMensal: 2000, mesesVazios: 1, taxaAdmPct: 10, intermediacaoACadaMeses: 12 },
   };
   const hoje = {"pronto":true,"rentabilidade":{"contratosPorAno":1.6666666666666667,"receitaBrutaAnual":32000,"custosAnuais":900,"comissaoAnual":3200,"reposicaoAnual":2000,"assinaturaAnual":0,"receitaLiquidaAnual":25900,"mediaMensal":2158,"rentabilidadeImovel":0.06475},"contratosPorAno":1.6666666666666667,"comparacao":{"premioMensal":1200,"premioPct":0.6,"netMobiliadoAnual":25900,"netVazioAnual":17350,"ganhoAdicionalAnual":8550,"paybackMeses":29,"roiAnual":0.4275,"custosMobiliadoAnual":2900,"acumulado":[{"ano":1,"mobiliado":5900,"vazio":17350},{"ano":2,"mobiliado":31800,"vazio":34700},{"ano":3,"mobiliado":57700,"vazio":52050}],"valorMinimoEmpate":2250,"ocupacaoMinimaEmpate":8,"versusAplicacaoAnual":null},"cenarios":[{"nome":"Conservador","mesesOcupados":8,"liquidaAnual":19240,"ganhoAdicionalAnual":1890},{"nome":"Realista","mesesOcupados":10,"liquidaAnual":25900,"ganhoAdicionalAnual":8550},{"nome":"Otimista","mesesOcupados":12,"liquidaAnual":32560,"ganhoAdicionalAnual":15210}]};
-  assert.deepEqual(JSON.parse(JSON.stringify(calcularImovel(e, 0.1))), hoje);
+  // ASSERÇÃO ALTERADA (E1361 × E1360, ORDEM-DUET-2176): antes `deepEqual(calcularImovel(e), hoje)` inteiro. O E1361 (#4471)
+  // ACRESCENTA campos à saída (payback por cenário, tabela acumulada, quando a mobília se paga); nenhum valor que já existia
+  // muda. A trava passa a conferir à letra cada campo da main e deixa os novos de fora (o E1361 trava os dele).
+  const soOsDaMain = (atual: unknown, base: unknown): unknown =>
+    Array.isArray(base) ? (atual as unknown[]).slice(0, Math.max(base.length, (atual as unknown[]).length)).map((x, i) => soOsDaMain(x, base[i]))
+    : base && typeof base === "object" ? Object.fromEntries(Object.keys(base).map((k) => [k, soOsDaMain((atual as Record<string, unknown>)?.[k], (base as Record<string, unknown>)[k])]))
+    : atual;
+  assert.deepEqual(soOsDaMain(JSON.parse(JSON.stringify(calcularImovel(e, 0.1))), hoje), hoje);
   // Preencher pelo anúncio dá a MESMA conta que digitar os mesmos números.
   const [a] = anunciosParaSimular([ativo]);
   const pelaFicha = preencherComAnuncio({ ...e, valorMensal: 0, condoIptu: 0, contas: 0 }, a).entrada;
