@@ -8,10 +8,11 @@ import { readFileSync } from "node:fs";
 
 const ler = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-test("#61: sitemap lista /guia-fotos e /parceiros/fotografos", () => {
+// Asserção alterada (E1368, decisão do Daniel 09/12): /parceiros/fotografos sai do sitemap público; /guia-fotos fica.
+test("#61: sitemap lista /guia-fotos (e já não /parceiros/fotografos)", () => {
   const s = ler("app/sitemap.ts");
   assert.match(s, /"\/guia-fotos"/);
-  assert.match(s, /"\/parceiros\/fotografos"/);
+  assert.doesNotMatch(s, /"\/parceiros\/fotografos"/);
 });
 
 test("#61: title <= 60 e description <= 160 nas páginas do pacote", () => {

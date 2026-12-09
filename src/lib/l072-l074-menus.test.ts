@@ -17,7 +17,8 @@ test("L-072: o topo público diz 'Para proprietários' (destino /para-proprietar
   const nav = ler("lib/constants.ts").match(/export const PUBLIC_NAV = comPortasDePrecos\(\[([\s\S]*?)\] as/)![1];
   assert.match(nav, /\{ href: "\/para-proprietarios", label: "Para proprietários" \}/);
   assert.doesNotMatch(nav, /label: "Anunciar"/);
-  assert.deepEqual([...nav.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]), ["Imóveis", "Para proprietários", "Empresas", "Parceiros", "Planos"]);
+  // Asserção alterada (E1368, decisão do Daniel 09/12): "Parceiros" sai do menu público; entra "Para avaliadores".
+  assert.deepEqual([...nav.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]), ["Imóveis", "Para proprietários", "Empresas", "Para avaliadores", "Planos"]);
 });
 
 test("L-072: o rodapé tem os dois links — 'Para proprietários' e 'Anunciar meu imóvel' (sem '(com login)')", () => {

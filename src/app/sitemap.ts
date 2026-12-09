@@ -25,8 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/como-funciona",
     "/para-proprietarios",
     "/empresas",
-    "/parceiros",
-    "/parceiros/fotografos",
+    // E1368 (Daniel, 09/12): os parceiros de serviços saem da lista pública; fica a entrada do avaliador.
     "/parceiros/avaliadores",
     "/guia-fotos",
     "/precos",
