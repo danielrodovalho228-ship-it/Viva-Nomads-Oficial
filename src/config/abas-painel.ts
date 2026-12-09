@@ -213,12 +213,14 @@ const MINHA_CONTA: ItemConta = { id: "conta", rotulo: "Minha conta", href: "/das
 // leva à Central de ajuda, aos termos e ao "Sair da conta". Antes o avatar ia para a Central pública (/ajuda).
 export const HREF_AJUDA_CONTA = "/dashboard/conta/ajuda";
 const AJUDA: ItemConta = { id: "ajuda", rotulo: "Ajuda", href: HREF_AJUDA_CONTA };
+/** E1371: o caminho para o painel do parceiro no menu da Conta (um padrão só, em todas as páginas). */
+export const PARCEIRO_CONTA: ItemConta = { id: "parceiro", rotulo: "Parceiro", href: "/dashboard/parceiro" };
 
 /**
  * O menu da Conta por papel (o mesmo no "Conta ▾" do computador e no avatar do celular). MENUS-5, item 3: as
  * Ferramentas saem daqui (viram os cartões do Início do dono com "Todas as ferramentas").
  */
-export function itensDaConta(papel: PapelAbas | null, p: { temImovel: boolean; admin?: boolean; pathname?: string }): ItemConta[] {
+export function itensDaConta(papel: PapelAbas | null, p: { temImovel: boolean; admin?: boolean; pathname?: string; parceiro?: boolean }): ItemConta[] {
   const itens: ItemConta[] = [MINHA_CONTA];
   if (papel === "proprietario") {
     itens.push({ id: "modo-morador", rotulo: "Modo morador", href: "/dashboard", acao: "modo-morador" });
@@ -227,6 +229,9 @@ export function itensDaConta(papel: PapelAbas | null, p: { temImovel: boolean; a
     // imóvel" nem Ferramentas) — a porta de anunciar é a do site público.
     itens.push({ id: "modo-proprietario", rotulo: "Modo proprietário", href: "/dashboard", acao: "modo-proprietario" });
   }
+  // E1371: a conta de parceiro aprovado tem SEMPRE o caminho para o painel dela, no mesmo lugar (logo antes de "Ajuda"), em
+  // todas as páginas e em todo papel. Antes ele dependia do papel que a página pedia: aparecia numa e sumia noutra.
+  if (p.parceiro) itens.push(PARCEIRO_CONTA);
   itens.push(AJUDA);
   // Só contas da equipe (fora dos 4 itens de morador/dono): é a única porta do painel para o /admin.
   if (p.admin) itens.push({ id: "admin", rotulo: "Painel admin", href: "/admin" });
