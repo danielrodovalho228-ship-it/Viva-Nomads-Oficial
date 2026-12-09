@@ -1,14 +1,13 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { BookOpenText, ChevronRight, FileText, MessageSquareText, ShieldCheck } from "lucide-react";
+import { BookOpenText, FileText, MessageSquareText, ShieldCheck } from "lucide-react";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { BannerTopo } from "@/components/institucional/banner-topo";
 import { ButtonLink } from "@/components/ui/button";
 import { PROMESSA_ATENDIMENTO } from "@/config/atendimento";
 import { HREF_FALE_COM_A_VIVA, destinoDoAtendimento } from "@/lib/ajuda/rotas";
 import { TEMAS_AJUDA, hrefDoTema, temaAjuda } from "@/lib/ajuda/temas";
-import { BRAND_BLUR } from "@/lib/media";
 import { SUPORTE_EMAIL } from "@/lib/site";
 import { RedesOficiais } from "@/components/layout/redes-oficiais";
 
@@ -26,7 +25,7 @@ const DOCUMENTOS = [
 
 /**
  * E84 — Central de ajuda (mockups ajuda-central-desktop/mobile): página inteira com a foto no topo, o cartão "Fale com a
- * Viva" (a promessa de atendimento aparece AQUI, uma vez), os quatro cartões de tema (cada um com foto e com a SUA
+ * Viva" (a promessa de atendimento aparece AQUI, uma vez), os quatro cartões de tema (cada um com o seu desenho — E1370 — e com a SUA
  * página, /ajuda/<tema>, onde ficam as perguntas — o hub não lista perguntas, QA de 29/10) e os documentos. O atendimento (chat, chamado, meus chamados) tem a sua página: /ajuda/fale-com-a-viva; os links antigos
  * com ?novo=1, ?chamado=… etc. continuam valendo e seguem para lá.
  */
@@ -52,9 +51,8 @@ export default async function AjudaPage({ searchParams }: { searchParams: Promis
       <div className="container-page relative z-10 -mt-12 pb-16">
         <div className="mx-auto grid max-w-5xl gap-12">
           <section className="flex flex-col gap-4 rounded-xl border border-line bg-white p-4 sm:flex-row sm:items-center sm:p-6" data-testid="ajuda-cartao-fale">
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-sage-100 text-forest" aria-hidden>
-              <MessageSquareText className="h-7 w-7" />
-            </span>
+            {/* E1370: o desenho da conversa (família das ilustrações da Viva) no lugar do ícone de linha. */}
+            <IlustracaoViva nome="conversa" className="h-18 w-24 shrink-0" />
             <div className="min-w-0 flex-1">
               <h2 className="font-title text-xl font-semibold text-ink">Fale com a Viva</h2>
               <p className="mt-1 text-sm text-muted" data-testid="ajuda-promessa">
@@ -70,34 +68,21 @@ export default async function AjudaPage({ searchParams }: { searchParams: Promis
             <h2 id="ajuda-temas-titulo" className="font-title text-xl font-semibold text-forest">
               Temas
             </h2>
-            <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+            {/* E1370 (mockup amostras-ilustracoes-viva.html, amostra 1): cartões ao centro, o desenho do tema em cima e o
+                nome por baixo; dois por linha no celular, quatro no computador. O resumo fica (é o que o tema cobre). */}
+            <ul className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
               {TEMAS_AJUDA.map((t) => (
                 <li key={t.id}>
                   <Link
                     href={hrefDoTema(t.id)}
                     data-testid={`ajuda-tema-${t.id}`}
-                    className="flex h-full items-center gap-4 rounded-xl border border-line bg-white p-4 transition-colors hover:border-forest"
+                    className="flex h-full flex-col items-center gap-2 rounded-xl border border-line bg-white p-3 text-center transition-colors hover:border-forest sm:p-4"
                   >
-                    <span className="relative h-20 w-20 shrink-0 overflow-hidden rounded-lg bg-sage-100">
-                      {/* E505: sizes = largura que a foto larga ocupa em object-cover (80 px × até 2,67) — com "80px" o
-                          navegador baixava a versão pequena e a esticava (borrada). O recorte por tema evita a miniatura cinza. */}
-                      <Image
-                        src={t.foto}
-                        alt={t.alt}
-                        fill
-                        sizes="216px"
-                        placeholder="blur"
-                        blurDataURL={BRAND_BLUR}
-                        className="object-cover"
-                        style={t.fotoPosicao ? { objectPosition: t.fotoPosicao } : undefined}
-                      />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      {/* Conformidade fina (01/11, mockup ajuda-central): título do tema em verde e um passo maior. */}
-                      <span className="block font-title text-xl font-semibold text-forest">{t.titulo}</span>
+                    <IlustracaoViva nome={t.ilustracao} className="h-18 w-24" />
+                    <span className="min-w-0">
+                      <span className="block font-title text-base font-semibold text-ink">{t.titulo}</span>
                       <span className="mt-1 block text-sm text-muted">{t.resumo}</span>
                     </span>
-                    <ChevronRight className="h-5 w-5 shrink-0 text-muted" aria-hidden />
                   </Link>
                 </li>
               ))}

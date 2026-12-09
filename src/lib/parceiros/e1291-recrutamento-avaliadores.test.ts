@@ -3,7 +3,7 @@
   O que se vê no ecrã com o banco falso está em e1291-recrutamento-avaliadores.render.test.ts; o ecrã real, na t1838.
    • R1  topo claro, sem BannerTopo (a E52 reescrita está em src/lib/vistoria/e52-hero-avaliadores.test.ts)
    • R2  "Como funciona": 4 cartões, título e descrição de hoje letra a letra, 2 colunas no celular e 4 no desktop, nunca 3
-   • R3  as fotos dos cartões existem, não se repetem e têm alt
+   • R3  os desenhos dos cartões (E1370: no lugar das fotos) não se repetem
    • R4  sem R$ nem número de preço na fonte; os preços vêm de tabelaPublicaDePrecos + quadrosPublicosDePreco
    • R7  os 5 requisitos de hoje, letra a letra, pela ordem
    • R11 a chave E563 (PRECOS_VISIVEL) não entra
@@ -14,7 +14,7 @@
   Roda: node --test src/lib/parceiros/e1291-recrutamento-avaliadores.test.ts
 */
 import assert from "node:assert/strict";
-import { existsSync, readFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
@@ -55,15 +55,14 @@ test("R2: 'Como funciona' com os 4 cartões de hoje, letra a letra, em 2 colunas
   assert.doesNotMatch(grelha, /grid-cols-3/, "os cartões nunca em 3 colunas");
 });
 
-test("R3: cada foto dos cartões existe em public/, nenhuma se repete e cada uma tem alt", () => {
+// Asserção alterada (E1370, decisão do Daniel de 09/12): os 4 cartões trocam a foto do acervo pelo desenho da Viva (a
+// família da Central de Ajuda); continuam 4 e sem repetir. Desenho decorativo: o título do cartão diz o que é.
+test("R3: cada cartão com o seu desenho da Viva, nenhum se repete", () => {
   const bloco = f.slice(f.indexOf("const COMO"), f.indexOf("] as const;", f.indexOf("const COMO")));
-  const fotos = [...bloco.matchAll(/foto: "([^"]+)"/g)].map((m) => m[1]);
-  const alts = [...bloco.matchAll(/alt: "([^"]+)"/g)].map((m) => m[1]);
-  assert.equal(fotos.length, 4);
-  assert.equal(new Set(fotos).size, 4, "sem repetir");
-  for (const ft of fotos) assert.ok(existsSync(`public${ft}`), ft);
-  assert.equal(alts.length, 4);
-  for (const a of alts) assert.ok(a.length >= 10, a);
+  const desenhos = [...bloco.matchAll(/ilustracao: "([^"]+)"/g)].map((m) => m[1]);
+  assert.equal(desenhos.length, 4);
+  assert.equal(new Set(desenhos).size, 4, "sem repetir");
+  assert.doesNotMatch(bloco, /foto: |alt: /);
 });
 
 test("R4: os preços vêm só da tabela — sem R$ nem número de preço na fonte da página", () => {
