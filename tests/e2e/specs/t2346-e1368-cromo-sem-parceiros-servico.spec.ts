@@ -11,7 +11,7 @@ import { test, expect, type Page } from "@playwright/test";
 */
 test.use({ storageState: { cookies: [], origins: [] } });
 
-const PAGINAS = ["/", "/para-proprietarios", "/buscar", "/empresas", "/como-funciona", "/ajuda", "/sobre", "/parceiros/avaliadores"];
+const PAGINAS = ["/", "/para-proprietarios", "/buscar", "/empresas", "/como-funciona", "/ajuda", "/ajuda/fale-com-a-viva", "/sobre", "/parceiros/avaliadores"];
 const AVALIADOR = "/parceiros/avaliadores";
 
 async function hrefsParceiros(page: Page, seletor: string) {

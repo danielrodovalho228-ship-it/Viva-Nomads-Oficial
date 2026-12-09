@@ -39,3 +39,27 @@ test("E1368 (c): a entrada do avaliador no cromo leva à página do avaliador, q
   assert.match(rodape, /<FooterLink href="\/parceiros\/avaliadores">Ser avaliador<\/FooterLink>/);
   assert.ok(ler("app/(public)/parceiros/avaliadores/page.tsx").length > 0);
 });
+
+// Extensão da ordem (Gerente, 09/12): os mesmos parceiros de serviços saem da ajuda "Fale com a Viva", de /empresas e
+// do sitemap. As páginas /parceiros que ainda abrem por URL directo são da flag do E1368 (Code 2), não desta trava.
+const SERVICOS = /parceiros de serviços|serviços? de parceiros|limpeza, mudança|oferecer um serviço|Conheça Parceiros/i;
+
+test("E1368 (d): Fale com a Viva aponta só para a entrada do avaliador, sem convite a oferecer serviços", () => {
+  const fale = ler("app/(public)/ajuda/fale-com-a-viva/page.tsx");
+  assert.deepEqual(destinosParceiros(fale), [AVALIADOR]);
+  assert.match(fale, /É avaliador de imóveis\?\{" "\}\s*<Link href="\/parceiros\/avaliadores"[^>]*data-testid="fale-avaliador"[^>]*>\s*Ser avaliador credenciado\s*<\/Link>/);
+  assert.doesNotMatch(fale, SERVICOS);
+});
+
+test("E1368 (e): /empresas não fala de serviços de parceiros nem aponta para eles", () => {
+  const empresas = ler("app/(public)/empresas/page.tsx");
+  assert.doesNotMatch(empresas, SERVICOS);
+  assert.deepEqual(destinosParceiros(empresas), []);
+  assert.match(empresas, /O pagamento da estadia vai direto ao proprietário; a\s+plataforma nunca toca nesse dinheiro\.\s*<\/p>/);
+});
+
+test("E1368 (f): o sitemap público não lista /parceiros nem /parceiros/fotografos; o avaliador fica", () => {
+  const mapa = ler("app/sitemap.ts");
+  const rotas = mapa.slice(mapa.indexOf("const staticRoutes = ["), mapa.indexOf("]", mapa.indexOf("const staticRoutes = [")));
+  assert.deepEqual(destinosParceiros(rotas), [AVALIADOR]);
+});

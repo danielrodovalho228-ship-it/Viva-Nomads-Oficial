@@ -31,5 +31,6 @@ test("rodapé: Publicar pedido, Como funciona, Preços e Ser avaliador", () => {
 });
 
 test("Fale com a Viva: Parceiros aparece dentro da página", () => {
-  assert.match(ler("app/(public)/ajuda/fale-com-a-viva/page.tsx"), /href="\/parceiros"[^>]*data-testid="fale-parceiros"/);
+  // Asserção alterada (E1368, decisão do Daniel 09/12): a ajuda aponta para a entrada do avaliador.
+  assert.match(ler("app/(public)/ajuda/fale-com-a-viva/page.tsx"), /href="\/parceiros\/avaliadores"[^>]*data-testid="fale-avaliador"/);
 });
