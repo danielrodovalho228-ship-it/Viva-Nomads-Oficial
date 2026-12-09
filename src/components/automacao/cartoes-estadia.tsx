@@ -33,6 +33,12 @@ export function CartaoDepoisDaSaida({ dados, propertyId }: { dados: DepoisDaSaid
             </li>
           ))}
         </ul>
+      ) : !servicosPublicosLigados() ? (
+        // E1368 (ORDEM-DUET-2195): com a flag desligada nenhum pedido automático dispara — o cartão não o promete.
+        // PROPOSTA DE TEXTO
+        <p className="text-sm text-ink" data-testid="depois-da-saida-manual">
+          A limpeza depois da saída fica com você: combine-a diretamente. A Viva não faz pedidos automáticos.
+        </p>
       ) : limpeza ? (
         <p className="text-sm text-ink" data-testid="depois-da-saida-fixo">
           {rotuloCategoria("limpeza")} com {limpeza.parceiro}: {limpeza.status === "ativo" ? "o pedido sai 5 dias antes da saída." : "aguardando o parceiro aceitar o convite."}
