@@ -151,6 +151,11 @@ test.describe("T434 — Cadastro 02: Fotos (cadastro-imovel-02)", () => {
       .update({ draft_data: { ...(data!.draft_data as Record<string, unknown>), photos: [], iaAnalisadas: [] } })
       .eq("id", ids.imovel!);
     if (error) throw error;
+    // ASSERÇÃO ALTERADA (4416, E1348): "sem foto" é o estado que o autosave grava — lista vazia no draft_data E nada em
+    // property_photos (sincronizarFotos apaga as linhas). Só o draft_data vazio, com as fotos ainda na tabela, é o
+    // rascunho antigo PARCIAL do E1348: as fotos voltam das colunas, de propósito.
+    const { error: semFotos } = await adm().from("property_photos").delete().eq("property_id", ids.imovel!);
+    if (semFotos) throw semFotos;
     const p = await abrir(390, browser);
     await expect(p.getByTestId("v2-foto-1")).toHaveCount(0);
     const adicionar = p.getByTestId("v2-fotos-adicionar");
