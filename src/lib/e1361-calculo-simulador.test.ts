@@ -198,8 +198,9 @@ test("E2: o exemplo nunca entra no anúncio — só a tela do simulador lê o ex
   const links = [...TELA.matchAll(/href=\{?["'`]([^"'`]+)["'`]/g)].map((m) => m[1]);
   assert.ok(links.includes("/dashboard/imoveis/novo"));
   assert.ok(links.every((h) => !h.includes("?")), `links sem parâmetros: ${links.join(", ")}`);
-  // A tela continua a começar vazia: o exemplo só entra por clique.
-  assert.match(TELA, /useState<EntradaImovel>\(entradaVazia\)/);
+  // Asserção alterada (E1361, perna de desenho — Gerente 09/12/2026, mockup aprovado): a tela abre com o exemplo
+  // preenchido e editável, com o aviso; antes começava vazia e o exemplo entrava por clique.
+  assert.match(TELA, /useState<EntradaImovel>\(entradaDoExemplo\)/);
 });
 
 test("S1: a tela mostra o botão do exemplo com o aviso, a variação do valor, as premissas, o ponto em que se paga e a tabela", () => {

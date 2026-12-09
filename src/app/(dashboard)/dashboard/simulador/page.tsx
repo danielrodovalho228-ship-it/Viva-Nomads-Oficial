@@ -9,10 +9,21 @@ import { MARCA_DO_ANUNCIO, campoDoAnuncio, lerMeusAnuncios, preencherComAnuncio,
 import { FAIXAS_COMISSAO_PADRAO, faixaPorImoveisAtivos, pctTexto, rotuloTaxaServico, taxaPublicaTexto } from "@/lib/cobranca/regra";
 import { faixaDoDono } from "@/lib/cobranca/faixa-do-dono";
 import { calcularImovel, entradaVazia, premissasDoCenario, type EntradaImovel, type TradicionalDigitado } from "@/lib/calculo-imovel";
-import { AVISO_EXEMPLO, entradaDoExemplo } from "@/lib/exemplo-simulador";
+import {
+  AVISO_EXEMPLO,
+  MARCA_DO_EXEMPLO,
+  O_QUE_NAO_INCLUI,
+  campoDoExemplo,
+  entradaDoExemplo,
+  marcadosDoExemplo,
+  restaExemplo,
+  semCamposDoAnuncio,
+  type CampoDoExemplo,
+  type ValoresDoExemplo,
+} from "@/lib/exemplo-simulador";
 import { COMPARE_RODAPE, RETORNO_AIRBNB_UBERLANDIA, canaisDaCalculadora } from "@/config/compare-precos";
 import { formatBRL, numBR } from "@/lib/utils";
-import { BarraValor, CobrancaToggle, ComoCalculamos, GraficoColunas, NumInput, ResultCard, SimDisclaimer, SimHero } from "@/components/simulador/ui";
+import { BarraValor, CobrancaToggle, ComoCalculamos, GraficoColunas, NumInput, ResultCard, SeloOrigem, SimDisclaimer, SimHero, type MarcaOrigem } from "@/components/simulador/ui";
 import { MAX_ALUGUEL_MENSAL, MAX_INVESTIMENTO } from "@/lib/campos-valor";
 import { buttonClasses } from "@/components/ui/button";
 
@@ -20,12 +31,14 @@ const PRAZOS = [2, 3, 4, 6];
 
 /**
  * E294 — o Simulador de rentabilidade e a Calculadora de ROI viraram UM cálculo só (lib/calculo-imovel.ts), com os
- * números que o dono digita ("a Viva só conecta", diretriz do Daniel de 31/10). Tudo começa vazio: nada de valor de
- * exemplo nem de padrão de mercado. Sem valor mensal e meses ocupados, não há resultado; sem o valor mensal do
- * contrato tradicional, não há comparação. /dashboard/roi-imovel leva para cá.
+ * números da tela ("a Viva só conecta", diretriz do Daniel de 31/10). E1361 (desenho, Gerente 09/12/2026): a tela abre
+ * com o exemplo preenchido e editável (mockup aprovado), com o aviso; o exemplo nunca entra no anúncio. "Limpar" esvazia:
+ * sem valor mensal e meses ocupados, não há resultado; sem o valor mensal do contrato tradicional, não há comparação.
+ * /dashboard/roi-imovel leva para cá.
  */
 const COMO_CALCULAMOS = [
-  "Tudo sai dos números que você digitou. Campo vazio vale zero; a Viva não preenche nenhum valor por você.",
+  // PROPOSTA DE TEXTO (E1361, desenho)
+  "Tudo sai dos números na tela. Ela abre com um exemplo: troque pelos números do seu imóvel. Campo vazio vale zero.",
   "Receita bruta do ano = valor mensal × meses ocupados.",
   "Taxa de serviço = taxa da sua faixa sobre o valor mensal × meses ocupados. Ela nunca incide sobre condomínio, IPTU ou contas cobrados à parte, nem sobre limpeza ou taxa pet.",
   "Condomínio + IPTU cobrados à parte: o morador paga junto com o valor mensal nos meses ocupados; você paga só nos meses vazios. Incluídos no valor mensal: você paga os 12 meses.",
@@ -43,16 +56,18 @@ const COMO_CALCULAMOS = [
 
 export default function SimuladorPage() {
   const [imoveisAtivos, setImoveisAtivos] = useState(1);
-  const [e, setE] = useState<EntradaImovel>(entradaVazia);
-  // E1361: o exemplo preenchido e editável. Só entra por clique, com o aviso; nunca sai desta tela (nem para o anúncio).
-  const [exemplo, setExemplo] = useState(false);
+  // E1361 (desenho): a tela abre com o exemplo preenchido e editável, com o aviso; nunca sai desta tela (nem para o anúncio).
+  const [e, setE] = useState<EntradaImovel>(entradaDoExemplo);
+  // E1361 (a2): cada campo que o exemplo preencheu leva "do exemplo" até ser editado; o aviso fica enquanto restar algum.
+  const [marcadosExemplo, setMarcadosExemplo] = useState<ValoresDoExemplo>(marcadosDoExemplo);
+  const exemplo = restaExemplo(e, marcadosExemplo);
   function usarExemplo() {
     setE(entradaDoExemplo());
-    setExemplo(true);
+    setMarcadosExemplo(marcadosDoExemplo());
   }
   function limpar() {
     setE(entradaVazia());
-    setExemplo(false);
+    setMarcadosExemplo({});
   }
   const muda = <K extends keyof EntradaImovel>(k: K) => (v: EntradaImovel[K]) => setE((x) => ({ ...x, [k]: v }));
   const mudaTrad = <K extends keyof TradicionalDigitado>(k: K) => (v: number) => setE((x) => ({ ...x, tradicional: { ...x.tradicional, [k]: v } }));
@@ -73,13 +88,18 @@ export default function SimuladorPage() {
   const [lendoAnuncio, setLendoAnuncio] = useState(false);
   const [avisoAnuncio, setAvisoAnuncio] = useState<{ texto: string; diagnostico?: string } | null>(null);
   const [escolhaAnuncio, setEscolhaAnuncio] = useState<AnuncioParaSimular[] | null>(null);
-  const marca = (campo: CampoDoAnuncio) => (campoDoAnuncio(e, marcados, campo) ? { texto: MARCA_DO_ANUNCIO, id: campo } : null);
+  // A origem à vista: "do seu anúncio" primeiro; senão, "do exemplo" (E1361 a2).
+  const marca = (campo: CampoDoAnuncio | CampoDoExemplo): MarcaOrigem | null => {
+    if ((campo === "valorMensal" || campo === "condoIptu" || campo === "contas") && campoDoAnuncio(e, marcados, campo)) return { texto: MARCA_DO_ANUNCIO, id: campo };
+    if (campo === "condoIptu" || campo === "contas") return null;
+    return campoDoExemplo(e, marcadosExemplo, campo) ? { texto: MARCA_DO_EXEMPLO, id: campo, origem: "exemplo" as const } : null;
+  };
 
   function preencherCom(anuncio: AnuncioParaSimular) {
     // Funcional: o clique espera a leitura; o que o dono digitou nesse meio-tempo nos outros campos fica.
     setE((x) => preencherComAnuncio(x, anuncio).entrada);
-    // E1361 × E1360: os dados do anúncio substituem o exemplo — o aviso do exemplo sai.
-    setExemplo(false);
+    // E1361 (a2) × E1360: o anúncio troca só os campos dele; os outros seguem "do exemplo" (e o aviso, enquanto houver).
+    setMarcadosExemplo((m) => semCamposDoAnuncio(m, anuncio.valores));
     setMarcados({ ...anuncio.valores });
     setEscolhaAnuncio(null);
     // PROPOSTA DE TEXTO
@@ -108,7 +128,8 @@ export default function SimuladorPage() {
       <SimHero
         icon={TrendingUp}
         titulo="Simule o seu imóvel com os seus números"
-        subtitulo="Digite os valores do seu imóvel. Nada vem preenchido: a conta usa só o que você informar, já descontada a taxa de serviço da sua faixa."
+        // PROPOSTA DE TEXTO (E1361, desenho)
+        subtitulo="Comece pelo exemplo preenchido e troque pelos números do seu imóvel. A conta já desconta a taxa de serviço da sua faixa."
         stats={[
           { label: "Taxa de serviço da sua faixa", valor: taxaTexto },
           { label: "Média mensal no bolso (sua simulação)", valor: calc.pronto ? formatBRL(res.mediaMensal) : "—" },
@@ -133,15 +154,17 @@ export default function SimuladorPage() {
               </button>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              {/* PROPOSTA DE TEXTO */}
-              <button
-                type="button"
-                onClick={usarExemplo}
-                data-testid="sim-exemplo"
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-sage-200 px-3 py-2 text-xs font-medium text-forest hover:border-sage"
-              >
-                Ver um exemplo preenchido
-              </button>
+              {/* E1361 (desenho): o exemplo já abre preenchido; o botão volta a ele depois de limpar. PROPOSTA DE TEXTO */}
+              {!exemplo && (
+                <button
+                  type="button"
+                  onClick={usarExemplo}
+                  data-testid="sim-exemplo"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-sage-200 px-3 py-2 text-xs font-medium text-forest hover:border-sage"
+                >
+                  Voltar ao exemplo
+                </button>
+              )}
               <button
                 type="button"
                 onClick={limpar}
@@ -196,9 +219,12 @@ export default function SimuladorPage() {
                 <NumInput label="Contas de consumo — água, luz, internet (mês)" value={e.contas} onChange={muda("contas")} step={50} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="sim-contas" marca={marca("contas")} />
                 <CobrancaToggle rotulo="Como as contas chegam ao morador" value={e.contasCobranca} onChange={muda("contasCobranca")} testid="cobranca-contas" />
               </div>
-              <NumInput label="Meses ocupados no ano (1 a 12)" value={e.mesesOcupados} onChange={(v) => muda("mesesOcupados")(Math.min(12, v))} step={1} max={12} vazioQuandoZero testid="sim-meses" />
+              <NumInput label="Meses ocupados no ano (1 a 12)" value={e.mesesOcupados} onChange={(v) => muda("mesesOcupados")(Math.min(12, v))} step={1} max={12} vazioQuandoZero testid="sim-meses" marca={marca("mesesOcupados")} />
               <div>
-                <p className="mb-1 text-sm font-medium text-ink">Prazo médio por contrato (opcional)</p>
+                <p className="mb-1 text-sm font-medium text-ink">
+                  Prazo médio por contrato (opcional)
+                  <SeloOrigem marca={marca("prazoMedioMeses")} />
+                </p>
                 <div className="flex flex-wrap gap-2" data-testid="sim-prazo">
                   {PRAZOS.map((m) => (
                     <button
@@ -215,12 +241,12 @@ export default function SimuladorPage() {
               </div>
               <div>
                 {/* PROPOSTA DE TEXTO */}
-                <NumInput label="Quanto o valor mensal pode variar nos cenários (%) — opcional" value={e.variacaoValorPct} onChange={(v) => muda("variacaoValorPct")(Math.min(100, v))} step={1} max={100} vazioQuandoZero testid="sim-variacao-valor" />
+                <NumInput label="Quanto o valor mensal pode variar nos cenários (%) — opcional" value={e.variacaoValorPct} onChange={(v) => muda("variacaoValorPct")(Math.min(100, v))} step={1} max={100} vazioQuandoZero testid="sim-variacao-valor" marca={marca("variacaoValorPct")} />
                 <p className="mt-1 text-xs text-muted">Deixe vazio para os cenários usarem só o seu valor mensal.</p>
               </div>
               <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0" data-testid="sim-reposicao">
-                <NumInput label="Investimento na mobília" value={e.investimentoMobilia} onChange={muda("investimentoMobilia")} step={1000} prefix="R$" max={MAX_INVESTIMENTO} vazioQuandoZero testid="sim-investimento" />
-                <NumInput label="Reposição e desgaste da mobília (% do investimento por ano)" value={e.reposicaoPct} onChange={muda("reposicaoPct")} step={1} max={100} vazioQuandoZero />
+                <NumInput label="Investimento na mobília" value={e.investimentoMobilia} onChange={muda("investimentoMobilia")} step={1000} prefix="R$" max={MAX_INVESTIMENTO} vazioQuandoZero testid="sim-investimento" marca={marca("investimentoMobilia")} />
+                <NumInput label="Reposição e desgaste da mobília (% do investimento por ano)" value={e.reposicaoPct} onChange={muda("reposicaoPct")} step={1} max={100} vazioQuandoZero marca={marca("reposicaoPct")} />
               </div>
               <p className="flex items-start gap-2 text-xs text-muted">
                 <Info className="mt-1 h-3.5 w-3.5 shrink-0" /> O investimento na mobília entra no payback e no ROI; deixe vazio se o imóvel já é mobiliado.
@@ -254,13 +280,13 @@ export default function SimuladorPage() {
             <h2 className="font-title text-lg font-semibold text-ink">Contrato tradicional (opcional, para comparar)</h2>
             <p className="mt-1 text-xs text-muted">Digite os números do contrato tradicional que você tem ou que a sua imobiliária ofereceu. Sem o valor mensal, não há comparação.</p>
             <div className="mt-4 space-y-4">
-              <NumInput label="Valor mensal do tradicional (sem mobília)" value={e.tradicional.valorMensal} onChange={mudaTrad("valorMensal")} step={100} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="roi-valor-tradicional" />
+              <NumInput label="Valor mensal do tradicional (sem mobília)" value={e.tradicional.valorMensal} onChange={mudaTrad("valorMensal")} step={100} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="roi-valor-tradicional" marca={marca("trad.valorMensal")} />
               <div className="grid grid-cols-2 gap-3 [&>*]:min-w-0">
-                <NumInput label="Meses vazios por ano" value={e.tradicional.mesesVazios} onChange={(v) => mudaTrad("mesesVazios")(Math.min(12, v))} step={1} max={12} vazioQuandoZero />
-                <NumInput label="Taxa de administração (%)" value={e.tradicional.taxaAdmPct} onChange={mudaTrad("taxaAdmPct")} step={1} max={100} vazioQuandoZero />
+                <NumInput label="Meses vazios por ano" value={e.tradicional.mesesVazios} onChange={(v) => mudaTrad("mesesVazios")(Math.min(12, v))} step={1} max={12} vazioQuandoZero marca={marca("trad.mesesVazios")} />
+                <NumInput label="Taxa de administração (%)" value={e.tradicional.taxaAdmPct} onChange={mudaTrad("taxaAdmPct")} step={1} max={100} vazioQuandoZero marca={marca("trad.taxaAdmPct")} />
               </div>
               <div>
-                <NumInput label="Taxa de contrato: 1 valor mensal a cada (meses)" value={e.tradicional.intermediacaoACadaMeses} onChange={mudaTrad("intermediacaoACadaMeses")} step={6} max={120} vazioQuandoZero />
+                <NumInput label="Taxa de contrato: 1 valor mensal a cada (meses)" value={e.tradicional.intermediacaoACadaMeses} onChange={mudaTrad("intermediacaoACadaMeses")} step={6} max={120} vazioQuandoZero marca={marca("trad.intermediacaoACadaMeses")} />
                 <p className="mt-1 text-xs text-muted">Deixe vazio se a sua imobiliária não cobra.</p>
               </div>
               <div>
@@ -272,7 +298,11 @@ export default function SimuladorPage() {
         </div>
 
         {/* Resultado */}
-        <div className="space-y-4">
+        <div className="space-y-4" data-testid="sim-resultado">
+          {/* E1361 (desenho): a linha pedida pelo Daniel, à vista com ou sem conta. */}
+          <p className="rounded-lg bg-surface-2 px-3 py-2 text-[13px] text-ink" data-testid="sim-nao-inclui">
+            {O_QUE_NAO_INCLUI}
+          </p>
           {!calc.pronto ? (
             <div className="rounded-xl border border-sage-200 bg-white p-4" data-testid="sim-vazio">
               <p className="font-title text-base font-semibold text-ink">Digite os seus números para ver a conta</p>
