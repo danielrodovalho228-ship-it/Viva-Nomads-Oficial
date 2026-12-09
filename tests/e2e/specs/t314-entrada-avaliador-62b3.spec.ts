@@ -1,6 +1,8 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+// E1368 (i): as páginas de serviços seguem a flag; o laboratório constrói com ela ligada (laboratorio.yml, lab-critico.yml).
+const SERVICOS = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO === "on";
 
 /**
  * T314 — Correção 62-B3: a porta de entrada do avaliador credenciado (laboratório; VISTORIA_ATIVA continua desligada:
@@ -61,7 +63,9 @@ test.describe("T314 — porta de entrada do avaliador (62-B3)", () => {
       const ctx = await browser.newContext({ viewport: { width: w, height: 900 } });
       const p = await ctx.newPage();
       await p.goto("/parceiros", { waitUntil: "domcontentloaded" });
-      await p.getByRole("link", { name: "Ser avaliador credenciado" }).click();
+      // E1368 (i): com a versão de serviços escondida (flag desligada), a porta /parceiros já é o recrutamento; com ela
+      // ligada, o bloco do avaliador leva lá.
+      if (SERVICOS) await p.getByRole("link", { name: "Ser avaliador credenciado" }).click();
       await expect(p).toHaveURL(/\/parceiros\/avaliadores$/);
       await expect(p.getByTestId("recrutamento-avaliador")).toBeVisible();
       // E52: o topo no padrão das institucionais — banner com foto, título e o Pedir credenciamento dentro dele.
