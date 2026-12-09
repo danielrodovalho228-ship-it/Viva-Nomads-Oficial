@@ -18,10 +18,12 @@ for (const largura of [390, 1280] as const) {
       await page.goto("/", { waitUntil: "load" });
       if (largura === 390) {
         await page.getByTestId("topo-publico").getByRole("button", { name: /menu/i }).click();
-        await expect(page.getByTestId("nav-menu-lista").getByRole("link")).toHaveText(["Imóveis", "Para proprietários", "Empresas", "Parceiros", "Fale com a Viva", "Entrar"]);
+        // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): "Parceiros" sai do menu público; entra "Para avaliadores".
+        await expect(page.getByTestId("nav-menu-lista").getByRole("link")).toHaveText(["Imóveis", "Para proprietários", "Empresas", "Para avaliadores", "Fale com a Viva", "Entrar"]);
         await page.screenshot({ path: `${SAIDA}/t860-menu-${largura}.png` });
       } else {
-        await expect(page.getByTestId("nav-links").getByRole("link")).toHaveText(["Imóveis", "Para proprietários", "Empresas", "Parceiros"]);
+        // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): "Parceiros" sai do menu público; entra "Para avaliadores".
+        await expect(page.getByTestId("nav-links").getByRole("link")).toHaveText(["Imóveis", "Para proprietários", "Empresas", "Para avaliadores"]);
         await expect(page.getByTestId("nav-fale-com-a-viva")).toBeVisible();
         await page.getByTestId("topo-publico").screenshot({ path: `${SAIDA}/t860-topo-${largura}.png` });
       }

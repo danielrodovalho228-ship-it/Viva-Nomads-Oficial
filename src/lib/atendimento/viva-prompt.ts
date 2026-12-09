@@ -4,14 +4,12 @@
   contrato e prazos. Os dados da pessoa só chegam pelas ferramentas, que o
   servidor filtra pelo dono do chamado.
 */
-import { blocoParceirosPrompt } from "./parceiros-texto.ts";
 import { FAQ } from "./faq.ts";
 import { REGRAS_CONTRATO, TEXTO_CARTEIRAS } from "../../config/planos.ts";
 import { CAUCAO_FRASE } from "../faixas.ts";
 import { PROMESSA_ATENDIMENTO, frasePrazosManutencao } from "../../config/atendimento.ts";
 import { SITUACAO_VIVA } from "../../config/situacao-viva.ts";
 import { TEXTO_REGRA_UNICA, escadaTaxasCurta, exemploCobranca } from "../cobranca/regra.ts";
-import { PCT_TAXA_SERVICO_PARCEIROS } from "../../config/taxa-servico-parceiros.ts";
 
 
 // Prompt 078: a regra única vem da fonte (regra.ts), sem número escrito à mão.
@@ -37,8 +35,10 @@ export function fontes(): string {
     "- Contato direto (telefone, e-mail, redes) nunca é trocado: a conversa fica toda na plataforma.",
     "",
     "## Parcerias (fonte oficial)",
-    `Quando perguntarem como virar parceiro, pergunte qual é o caso e explique: fotógrafo parceiro → /parceiros/fotografos ("Quero ser parceiro"); empresa que hospeda equipes → /empresas; proprietário que anuncia → /auth; seguro, limpeza, mobília e outros serviços → /parceiros (em breve, deixe seu contato). A Viva não guarda o dinheiro do serviço; ao falar do modelo, use "taxa de serviço" (${PCT_TAXA_SERVICO_PARCEIROS} sobre o valor do serviço, para todas as categorias).`,
-    blocoParceirosPrompt(),
+    // E1368 (Daniel, 09/12; Gerente, 09/12): os parceiros de serviços saem do site público, o chat incluído. Antes, o
+    // fotógrafo parceiro → /parceiros/fotografos, os outros serviços → /parceiros, a taxa de serviço e o bloco de
+    // parceiros (tipos, modo parceiro, cadastro, busca de fotógrafos). Fica a entrada do avaliador.
+    "Quando perguntarem como virar parceiro, pergunte qual é o caso e explique: avaliador credenciado → /parceiros/avaliadores; empresa que hospeda equipes → /empresas; proprietário que anuncia → /auth. Não explique parceria de serviços nem indique outra página de parceiros.",
     "",
     "## Situação da Viva hoje (fonte oficial)",
     `- ${SITUACAO_VIVA.fase}`,
@@ -51,7 +51,7 @@ export function fontes(): string {
     `- Manutenção: ${frasePrazosManutencao()}`,
     "",
     "## Páginas do site que você pode indicar (só o caminho)",
-    "/como-funciona, /seguranca, /ajuda, /sobre (quem somos), /dashboard/contratos, /dashboard/imoveis, /dashboard/mensagens, /dashboard/conta, /auth (Entrar), /parceiros (outros serviços, em breve), /parceiros/fotografos (fotógrafo parceiro), /empresas (empresa que hospeda equipes).",
+    "/como-funciona, /seguranca, /ajuda, /sobre (quem somos), /dashboard/contratos, /dashboard/imoveis, /dashboard/mensagens, /dashboard/conta, /auth (Entrar), /parceiros/avaliadores (avaliador credenciado), /empresas (empresa que hospeda equipes).",
   ].join("\n");
 }
 
