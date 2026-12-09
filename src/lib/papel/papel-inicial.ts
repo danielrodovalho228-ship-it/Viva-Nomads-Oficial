@@ -6,8 +6,11 @@ import { papelGravadoEfetivo } from "./papel-ativo.ts";
   do SERVIDOR o papel ativo lido ao montar (prop + contexto) e a usá-lo enquanto o navegador não conhece o papel. PURO.
 */
 
-/** O papel que o servidor leu ao montar o painel, com a conta de quem é. */
-export type PapelInicialServidor = { conta: string; parceiro: boolean };
+/**
+ * O papel que o servidor leu ao montar o painel, com a conta de quem é. E1359: `parceriaAtiva` = a parceria aprovada e não
+ * suspensa (lida para TODA conta) — a aprovação do 1º quadro enquanto a leitura do navegador não volta.
+ */
+export type PapelInicialServidor = { conta: string; parceiro: boolean; parceriaAtiva?: boolean };
 
 /**
  * No servidor: a conta abre como parceiro? A mesma regra do navegador — o papel gravado que vale (E668: "parceiro" só
