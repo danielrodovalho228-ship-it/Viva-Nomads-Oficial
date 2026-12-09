@@ -80,7 +80,7 @@ export default function SimuladorPage() {
     if (r.tipo === "preencher") preencherCom(r.anuncio);
     else if (r.tipo === "escolher") setEscolhaAnuncio(r.anuncios);
     else if (r.tipo === "nenhum") setAvisoAnuncio({ texto: r.texto });
-    else if (r.tipo === "falha") setAvisoAnuncio({ texto: r.texto, diagnostico: r.diagnostico });
+    else if (r.tipo === "falha") setAvisoAnuncio({ texto: r.texto });
   }
 
   const paybackTexto = !cmp || cmp.paybackMeses === null ? "—" : cmp.paybackMeses === 0 ? "Imediato" : `${cmp.paybackMeses} meses`;
