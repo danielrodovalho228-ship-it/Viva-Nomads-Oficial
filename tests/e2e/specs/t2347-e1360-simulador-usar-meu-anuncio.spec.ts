@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
-  T2343 — E1360 (ORDEM-DUET-2172, CLASSE A) @E1360 — sem @ao-vivo-seguro: precisa de sessão e do laboratório.
+  T2347 — E1360 (ORDEM-DUET-2172, CLASSE A) @E1360 — sem @ao-vivo-seguro: precisa de sessão e do laboratório.
   O botão "Usar dados do meu imóvel" do Simulador (/dashboard/simulador) não fazia nada na conta proprietario2, que tem
   um anúncio activo. Causa reproduzida aqui (caso "causa"): o clique lia o anúncio MAIS NOVO de qualquer status; um
   rascunho mais novo tem valor mensal 0 e nada vinha — sem mensagem. O "controle" (só o anúncio activo) mostra que, sem o
@@ -13,10 +13,10 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
 const senha = novaSenha();
 const sufixo = novoSufixo();
 const contas = {
-  controle: { email: `dono.t2343c.${sufixo}@lab.vivanomads.test`, nome: "Dora Controle", role: "owner" as const },
-  causa: { email: `dono.t2343a.${sufixo}@lab.vivanomads.test`, nome: "Dalva Causa", role: "owner" as const },
-  varios: { email: `dono.t2343b.${sufixo}@lab.vivanomads.test`, nome: "Dario Varios", role: "owner" as const },
-  nenhum: { email: `dono.t2343n.${sufixo}@lab.vivanomads.test`, nome: "Dina Nenhum", role: "owner" as const },
+  controle: { email: `dono.t2347c.${sufixo}@lab.vivanomads.test`, nome: "Dora Controle", role: "owner" as const },
+  causa: { email: `dono.t2347a.${sufixo}@lab.vivanomads.test`, nome: "Dalva Causa", role: "owner" as const },
+  varios: { email: `dono.t2347b.${sufixo}@lab.vivanomads.test`, nome: "Dario Varios", role: "owner" as const },
+  nenhum: { email: `dono.t2347n.${sufixo}@lab.vivanomads.test`, nome: "Dina Nenhum", role: "owner" as const },
 };
 const ids: Record<string, string> = {};
 
@@ -37,7 +37,7 @@ async function abrir(browser: import("@playwright/test").Browser, email: string)
 
 const mediaMensal = (p: Page) => p.getByText("Média mensal no bolso (sua simulação)").locator("..");
 
-test.describe("T2343 — E1360: 'Usar dados do meu imóvel' tem sempre um resultado visível @E1360", () => {
+test.describe("T2347 — E1360: 'Usar dados do meu imóvel' tem sempre um resultado visível @E1360", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (precisa de sessão e da chave de serviço).");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
   test.beforeAll(async () => {

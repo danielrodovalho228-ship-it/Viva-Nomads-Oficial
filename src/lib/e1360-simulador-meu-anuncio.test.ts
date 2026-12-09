@@ -1,6 +1,6 @@
 /*
   E1360 (ORDEM-DUET-2172, CLASSE A) — o botão "Usar dados do meu imóvel" do Simulador (/dashboard/simulador).
-  Causa (reproduzida no laboratório pela t2343): o clique lia `properties[0]`, o anúncio MAIS NOVO de qualquer status. Um
+  Causa (reproduzida no laboratório pela t2347): o clique lia `properties[0]`, o anúncio MAIS NOVO de qualquer status. Um
   rascunho mais novo tem monthly_price 0 (o assistente grava 0 enquanto o preço não foi digitado) e não tem condomínio
   nem contas: `Math.round(0) || x.valorMensal` devolvia o valor que já estava (vazio) e o clique não mudava nada, sem
   nenhuma mensagem. A falha da leitura também era engolida (`.catch(() => {})` no useProperties).
@@ -143,7 +143,7 @@ test("S1 — a tela: o botão não depende da lista já carregada, não lê prop
   assert.match(pagina, /lerMeusAnuncios\(/);
   assert.match(pagina, /resultadoDoClique\(/);
   for (const t of ["preencher", "escolher", "nenhum", "falha"]) assert.match(pagina, new RegExp(`"${t}"`), `trata ${t}`);
-  // Pista 3: o que a descrição promete e a t2343 não mede — o botão fica desabilitado durante a leitura, e o preenchimento
+  // Pista 3: o que a descrição promete e a t2347 não mede — o botão fica desabilitado durante a leitura, e o preenchimento
   // é funcional (o que o dono digitou nos outros campos enquanto a leitura corria fica).
   assert.match(pagina, /disabled=\{lendoAnuncio\}/);
   assert.match(pagina, /setE\(\(x\) => preencherComAnuncio\(x, anuncio\)\.entrada\)/);
@@ -178,4 +178,9 @@ test("N2 — conta apagada (E1349) fica fora: a leitura do simulador não devolv
   assert.match(leitor, /from\("profiles"\)\s*\.select\("apagada_em"\)\s*\.eq\("id", user\.id\)/);
   // Falha ao ler a marca não vira "conta viva": sobe como erro (a rota responde 500, o clique mostra a falha).
   assert.match(leitor, /if \(error\) throw new Error/);
+  // Pista 3: a marca lida é a que volta (não um null fixo); null só sem Supabase ou sem sessão — três saídas, nada mais.
+  assert.match(leitor, /if \(!supabase\) return null;/);
+  assert.match(leitor, /if \(!user\) return null;/);
+  assert.match(leitor, /return \(data as [^;]*\)\?\.apagada_em \?\? null;\s*\}\s*$/);
+  assert.equal((leitor.match(/\breturn\b/g) ?? []).length, 3, "só as três saídas: sem Supabase, sem sessão, a marca lida");
 });
