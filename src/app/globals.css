@@ -56,6 +56,21 @@
   --color-marca-verde-sobre-claro: #357a0e; /* "Nomads" do logótipo sobre fundo claro (contraste ≥ 4,5:1) */
   --color-selo-essencial-borda: #b8b8b8; /* borda da pílula do nível Essencial (estudo E626) */
 
+  /* E1370 (decisão do Gerente, 09/12): a paleta das amostras aprovadas (amostras-ilustracoes-viva.html), tal como está —
+     o teal dominante e os acentos azul, laranja e coral. Âmbito SÓ nos desenhos (src/components/ilustracoes): botões,
+     textos e chrome seguem nas cores da casa. Trava: src/lib/e1370-ilustracoes-viva.test.ts. */
+  --color-ilustra-teal: #0f766e;
+  --color-ilustra-teal-claro: #12907f;
+  --color-ilustra-tinta: #17323f;
+  --color-ilustra-azul: #1d6fb8;
+  --color-ilustra-azul-claro: #bcd9f5;
+  --color-ilustra-laranja: #f2a93b;
+  --color-ilustra-coral: #ef6f6c;
+  --color-ilustra-verde: #2fa84f;
+  --color-ilustra-chao: #e8e2d2;
+  --color-ilustra-papel: #fdfcf9;
+  --color-ilustra-linha: #9db4c0;
+
   /* Fontes — Inter para tudo (Atualização 18), variando só o peso */
   --font-title: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;

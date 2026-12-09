@@ -44,11 +44,20 @@ test.describe("T1633 — E923: contas fixas sem estimativa", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
 
     // 1) Sem estimativa: o cartão não promete "tudo incluído".
+    // Asserção alterada (E1358, 07/12): o aviso curto e o "R$ X/mês" saíram do cartão (o aviso fica na página,
+    // conferido abaixo); o cartão mostra o total da estadia = total do mês × N ("por N meses").
+    const totalDoCartao = async (c: import("@playwright/test").Locator) => {
+      const y = Number(sem(await c.getByTestId("cartao-preco-total").innerText()).replace(/[^\d]/g, ""));
+      const n = Number(sem(await c.getByTestId("cartao-preco-rotulo").innerText()).match(/por (\d+) m[eê]s/)?.[1] ?? NaN);
+      return { y, n };
+    };
     await page.goto("/dashboard/favoritos", { waitUntil: "domcontentloaded" });
     const cartao = page.getByTestId("cartao-imovel").first();
-    await expect(cartao.getByTestId("cartao-aviso")).toHaveText("água, luz e gás não informados", { timeout: 40_000 });
+    await expect(cartao.getByTestId("cartao-preco-total")).toBeVisible({ timeout: 40_000 });
+    await expect(cartao.getByTestId("cartao-aviso")).toHaveCount(0);
     expect(sem(await cartao.innerText())).not.toContain("tudo incluído");
-    expect(sem(await cartao.getByTestId("cartao-preco-mes").innerText())).toBe("R$ 3.200");
+    const antes = await totalDoCartao(cartao);
+    expect(Math.abs(antes.y - 3200 * antes.n)).toBeLessThanOrEqual(1);
 
     // A página diz o mesmo, perto do preço.
     await page.goto(`/imoveis/${ids.imovel}`, { waitUntil: "domcontentloaded" });
@@ -62,8 +71,13 @@ test.describe("T1633 — E923: contas fixas sem estimativa", () => {
     const { error } = await adm().from("properties").update({ utilities_estimate: 250 }).eq("id", ids.imovel!);
     if (error) throw error;
     await page.goto("/dashboard/favoritos", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("cartao-imovel").first().getByTestId("cartao-aviso")).toHaveText("tudo incluído", { timeout: 40_000 });
-    expect(sem(await page.getByTestId("cartao-imovel").first().getByTestId("cartao-preco-mes").innerText())).toBe("R$ 3.450");
+    // Asserção alterada (E1358, 07/12): sem aviso no cartão; o total sobe 250 por mês (3.450 × N). O "tudo incluído"
+    // é conferido na página.
+    await expect(page.getByTestId("cartao-imovel").first().getByTestId("cartao-preco-total")).toBeVisible({ timeout: 40_000 });
+    const depois = await totalDoCartao(page.getByTestId("cartao-imovel").first());
+    expect(Math.abs(depois.y - 3450 * depois.n)).toBeLessThanOrEqual(1);
+    await page.goto(`/imoveis/${ids.imovel}`, { waitUntil: "domcontentloaded" });
+    expect(sem(await page.locator("#cartao-preco").getByTestId("cartao-lateral-mes").innerText())).toBe("R$ 3.450");
     await page.context().close();
   });
 });

@@ -52,7 +52,9 @@ test("E1152 (varredura): a regra não está escrita à mão na validação — l
 
 test("E1152 (varredura): a nota da tela é a da fonte e sai quando a recusa do campo diz a mesma frase", () => {
   const pagina = ler("src/app/(dashboard)/dashboard/parceiro/avaliacao/page.tsx");
-  assert.match(pagina, /data-testid="credenciamento-so-cnpj" data-nota-do-campo="documento">\{MSG_SO_CNPJ\}<\/p>/);
+  // Asserção alterada (E1372 — Gerente 09/12/2026, tela IDÊNTICA ao mockup): a nota é a linha com o "i" do mockup; a frase
+  // continua a da fonte e é o único texto do bloco marcado (o desenho não tem texto), por isso a recusa ainda a esconde.
+  assert.match(pagina, /data-testid="credenciamento-so-cnpj" data-nota-do-campo="documento">\s*<DesenhoInfo \/>\s*<p className=\{EST\.linhaInfoTexto\}>\{MSG_SO_CNPJ\}<\/p>\s*<\/div>/);
   const form = ler("src/components/vistoria/form-acao.tsx");
   // Esconde só a nota do MESMO campo com a MESMA frase; a tentativa seguinte devolve-a.
   assert.match(form, /nota\.getAttribute\(NOTA_DO_CAMPO\) !== c\.campo \|\| nota\.textContent\?\.trim\(\) !== c\.mensagem\) return;/);

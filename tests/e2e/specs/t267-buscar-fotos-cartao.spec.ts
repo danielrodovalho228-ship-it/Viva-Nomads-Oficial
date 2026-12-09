@@ -15,17 +15,24 @@ for (const largura of [390, 1280] as const) {
     const cartoes = page.getByTestId("cartao-imovel");
     await expect(cartoes.first()).toBeVisible({ timeout: 25_000 });
 
+    // Asserção alterada (E1358, 07/12): com 3 fotos ou mais o cartão é um mosaico (1 grande + 2 pequenas, sem carrossel);
+    // com menos, o carrossel segue e põe na página só a foto visível e a próxima. Só o 1.º cartão pede com prioridade.
     const porCartao = await cartoes.evaluateAll((els) =>
       els.map((el) => ({
-        fotos: el.querySelectorAll('[data-fotos] img').length,
-        espacos: el.querySelectorAll("[data-foto-depois]").length,
+        mosaico: el.querySelectorAll('[data-testid="cartao-mosaico"] img').length,
+        temMosaico: !!el.querySelector('[data-testid="cartao-mosaico"]'),
+        fotos: el.querySelectorAll("[data-fotos] img").length,
         pontos: el.querySelectorAll('[data-testid="cartao-pontos"] span').length,
+        prioridade: el.querySelectorAll('img[fetchpriority="high"]').length,
       })),
     );
-    const comCarrossel = porCartao.filter((c) => c.pontos > 2);
-    expect(comCarrossel.length, "a busca do laboratório tem cartões com 3+ fotos").toBeGreaterThan(0);
-    for (const c of porCartao) expect(c.fotos).toBeLessThanOrEqual(2);
-    for (const c of comCarrossel) expect(c.fotos + c.espacos).toBe(c.pontos);
+    expect(porCartao.filter((c) => c.temMosaico).length, "a busca tem cartões com 3+ fotos (mosaico)").toBeGreaterThan(0);
+    for (const c of porCartao.filter((c) => c.temMosaico)) {
+      expect(c.mosaico, "mosaico com 3 fotos").toBe(3);
+      expect(c.pontos, "mosaico sem pontos de carrossel").toBe(0);
+    }
+    for (const c of porCartao.filter((c) => !c.temMosaico)) expect(c.fotos).toBeLessThanOrEqual(2);
+    expect(porCartao.map((c) => c.prioridade > 0), "só o 1.º cartão com prioridade").toEqual(porCartao.map((_, i) => i === 0));
 
     // Toda imagem que cruza a tela (sem rolar) termina de carregar.
     await expect
@@ -41,12 +48,6 @@ for (const largura of [390, 1280] as const) {
       )
       .toBe(0);
 
-    // Passar para a 2ª foto põe a 3ª na página.
-    const idx = porCartao.findIndex((c) => c.pontos > 2);
-    const fotos = cartoes.nth(idx).locator("[data-fotos]");
-    await fotos.scrollIntoViewIfNeeded();
-    await fotos.evaluate((el) => el.scrollTo({ left: el.clientWidth }));
-    await expect(fotos.locator("img")).toHaveCount(3);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   });
 }

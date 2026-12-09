@@ -23,14 +23,17 @@ test("E84: os 4 cartões de tema do mockup, e cada pergunta citada existe na FAQ
   // O hub não lista perguntas: toda pergunta da FAQ mora em pelo menos um tema (página própria).
   const nosTemas = new Set(TEMAS_AJUDA.flatMap((t) => t.perguntas));
   for (const p of FAQ) assert.ok(nosTemas.has(p.id), `sem tema: ${p.id}`);
-  // Todo cartão de tema tem foto do acervo, com descrição.
-  for (const t of TEMAS_AJUDA) assert.ok(t.foto.startsWith("/images/") && t.alt.length > 0, t.id);
+  // Asserção alterada (E1370, decisão do Daniel de 09/12): o cartão do tema troca a foto do acervo pelo desenho da Viva —
+  // todo tema tem o seu, sem repetir (a trava inteira está em src/lib/e1370-ilustracoes-viva.test.ts).
+  for (const t of TEMAS_AJUDA) assert.ok(t.ilustracao.length > 0, t.id);
+  assert.equal(new Set(TEMAS_AJUDA.map((t) => t.ilustracao)).size, TEMAS_AJUDA.length);
   assert.equal(perguntasDoTema(null).length, FAQ.length);
   assert.equal(temaAjuda("nao-existe"), null);
 });
 
 test("E84: os textos dos temas usam o vocabulário aprovado (o mockup falava de check-in, reserva e taxa de limpeza)", () => {
-  const texto = TEMAS_AJUDA.map((t) => `${t.titulo} ${t.resumo} ${t.alt}`).join(" ").toLowerCase();
+  // Asserção alterada (E1370): o tema não tem mais foto, nem o alt dela — ficam o título e o resumo.
+  const texto = TEMAS_AJUDA.map((t) => `${t.titulo} ${t.resumo}`).join(" ").toLowerCase();
   for (const proibida of ["temporada", "hóspede", "reserva", "check-in", "comissão", "inquilino", "aluguel", "limpeza", "whatsapp"]) {
     assert.ok(!texto.includes(proibida), proibida);
   }

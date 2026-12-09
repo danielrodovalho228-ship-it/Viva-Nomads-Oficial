@@ -189,7 +189,10 @@ async function varrerPaginaUmaVez(page: Page, respostasRuins: string[]): Promise
       if (!ehGrade || !visivel(el)) continue;
       const filhos = Array.from(el.children).filter((c) => visivel(c) && getComputedStyle(c).position !== "absolute");
       if (filhos.length < 3) continue;
-      const cartao = (c: Element) => !!c.querySelector("img") || Array.from(c.querySelectorAll("*")).some((n) => getComputedStyle(n).aspectRatio !== "auto");
+      // Pista 3 (E1358): cartão = foto E texto. Uma célula só de foto (o mosaico 1 grande + 2 pequenas do cartão, a galeria)
+      // não é cartão: o tamanho desigual ali é o desenho, não um defeito de grade.
+      const temTexto = (c: Element) => ((c as HTMLElement).innerText ?? c.textContent ?? "").trim().length > 0;
+      const cartao = (c: Element) => temTexto(c) && (!!c.querySelector("img") || Array.from(c.querySelectorAll("*")).some((n) => getComputedStyle(n).aspectRatio !== "auto"));
       if (!filhos.every(cartao) || new Set(filhos.map((c) => c.tagName)).size > 1) continue;
       // A grade estica o item (li) por padrão: mede a caixa do cartão, descendo pelos invólucros de filho único.
       const caixa = (c: Element) => {
@@ -210,11 +213,15 @@ async function varrerPaginaUmaVez(page: Page, respostasRuins: string[]): Promise
         else linhas.push([r]);
       }
       const problemas: string[] = [];
+      // E1358 (decisão do Daniel, 07/12): a grade da /buscar declara items-start — cada cartão fica com a própria altura
+      // (não estica à do mais alto da linha). Nessa grade a altura não se compara; largura e colunas seguem valendo.
+      // O Chromium 158 devolve "flow-start" para flex-start (nome novo da especificação).
+      const alturaLivre = /^(start|flex-start|flow-start)$/.test(cs.alignItems);
       for (const l of linhas) {
         if (l.length < 2) continue;
         const alt = l.map((r) => Math.round(r.height));
         const lar = l.map((r) => Math.round(r.width));
-        if (Math.max(...alt) - Math.min(...alt) > 4) problemas.push(`alturas ${alt.join("/")}px na mesma linha`);
+        if (!alturaLivre && Math.max(...alt) - Math.min(...alt) > 4) problemas.push(`alturas ${alt.join("/")}px na mesma linha`);
         if (Math.max(...lar) - Math.min(...lar) > 4) problemas.push(`larguras ${lar.join("/")}px na mesma linha`);
       }
       const colunas = linhas[0].map((r) => r.left);

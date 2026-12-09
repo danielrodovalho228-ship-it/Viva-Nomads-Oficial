@@ -30,7 +30,8 @@ test("proprietários (1): o parágrafo principal, à letra, com 25 palavras ou m
 
 test("proprietários (3–6): passo 1, custos, caução e 'trabalho chato', à letra", () => {
   // Asserção alterada (fecho do C3 pelo coordenador, 08/12): o passo 1 deixa de mencionar o selo.
-  assert.ok(prop.includes('d: "Fotos, valor e regras da casa." },'));
+  // Asserção alterada (E1370): o passo leva também o nome do seu desenho; o texto não muda.
+  assert.ok(prop.includes('d: "Fotos, valor e regras da casa.", ilustracao: "anunciar" as const },'));
   assert.doesNotMatch(prop, /oferecer limpezas/);
   assert.doesNotMatch(prop, /reduz os maiores custos/);
   assert.equal((prop.match(/<Benefit id=/g) ?? []).length, 4, "os quatro blocos de custos ficam");

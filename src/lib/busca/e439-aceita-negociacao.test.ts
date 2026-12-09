@@ -47,7 +47,9 @@ test("lista da /buscar carrega a negociação (best-effort) e o cartão mostra o
   assert.match(dados, /select\("id, negociacao"\)/);
   // E416 (05/11): "Aceita negociação" virou selo da foto (mesmo dado, mesmo test id).
   const cartao = ler("../../components/property-card.tsx");
-  assert.match(cartao, /negocia: !!property\.negociacao\?\.aceita/);
+  // Asserção alterada (E1358, decisão do Daniel de 07/12: cartão da /buscar no padrão Furnished Finder): sobre a foto só o nível e o coração; o
+  // "Aceita negociação" fica na página do imóvel (o selo saiu do cartão).
+  assert.doesNotMatch(cartao, /negocia: !!property\.negociacao/);
   assert.match(ler("../../components/property/selos-foto.tsx"), /negocia: "cartao-negocia"/);
   assert.match(ler("../cartao-selos-foto.ts"), /ROTULO_NEGOCIA = "Aceita negociação"/);
 });

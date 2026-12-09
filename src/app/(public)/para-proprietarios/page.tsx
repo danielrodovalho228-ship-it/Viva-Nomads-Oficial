@@ -5,6 +5,7 @@ import { Check, ArrowRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { BrandImage } from "@/components/brand-image";
 import { BannerTopo } from "@/components/institucional/banner-topo";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { FotoCartao } from "@/components/institucional/foto-cartao";
 import { CartoesValorProprietarios } from "@/components/institucional/cartoes-valor-proprietarios";
 import { FotoSoNoComputador } from "@/components/institucional/foto-so-no-computador";
@@ -155,23 +156,19 @@ export default function ForLandlordsPage() {
       <section className="bg-surface-2 section-y" data-testid="proprietarios-fluxo">
         <div className="container-page">
           <h2 className="text-center font-title text-2xl font-semibold text-ink">Do anúncio às chaves, em 3 passos</h2>
-          {/* H18 (auditoria Hallmark, 05/12; julgamento do Gerente): uma linha numerada sem caixas — os números ligados por um
-              traço (vertical no celular, horizontal no computador), com o título e o texto de cada passo. */}
+          {/* E1370 (decisão do Daniel, 09/12; mockup amostras-ilustracoes-viva.html, amostra 3): cada passo com o seu desenho
+              da Viva ao lado (em cima, no computador) e o número no título — no lugar do círculo numerado e do traço da H18.
+              O título e o texto de cada passo não mudam. */}
           <ol className="mx-auto mt-12 grid max-w-5xl gap-8 md:grid-cols-3 md:gap-12" data-testid="proprietarios-passos-linha">
             {[
-              { t: "Anuncie de graça", d: "Fotos, valor e regras da casa." },
-              { t: "Converse e escolha", d: "Os interessados falam com você pela plataforma; telefone e e-mail nunca são trocados." },
-              { t: "Feche com contrato", d: `Contrato digital de 30 a 180 dias, caução de ${REGRA_CAUCAO} e o valor mensal direto na sua conta.` },
+              { t: "Anuncie de graça", d: "Fotos, valor e regras da casa.", ilustracao: "anunciar" as const },
+              { t: "Converse e escolha", d: "Os interessados falam com você pela plataforma; telefone e e-mail nunca são trocados.", ilustracao: "conversa" as const },
+              { t: "Feche com contrato", d: `Contrato digital de 30 a 180 dias, caução de ${REGRA_CAUCAO} e o valor mensal direto na sua conta.`, ilustracao: "chaves" as const },
             ].map((p, i) => (
-              <li key={p.t} className="relative flex gap-4 md:flex-col">
-                {/* O traço até ao número seguinte (o último passo não tem): acaba no círculo 3. Vertical no celular (o
-                    intervalo da lista é gap-8), horizontal no computador (gap-12). */}
-                {i < 2 && (
-                  <span aria-hidden className="absolute left-4 top-8 -bottom-8 w-px bg-sage-200 md:left-8 md:-right-12 md:top-4 md:bottom-auto md:h-px md:w-auto" data-testid="proprietarios-passos-traco" />
-                )}
-                <span className="relative grid h-8 w-8 shrink-0 place-items-center rounded-full bg-forest text-sm font-semibold text-white">{i + 1}</span>
+              <li key={p.t} className="flex items-center gap-4 md:flex-col md:items-start">
+                <IlustracaoViva nome={p.ilustracao} className="h-17 w-22 shrink-0" />
                 <div>
-                  <h3 className="font-title text-lg font-semibold text-ink">{p.t}</h3>
+                  <h3 className="font-title text-lg font-semibold text-ink">{i + 1}. {p.t}</h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted">{p.d}</p>
                 </div>
               </li>

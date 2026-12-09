@@ -61,7 +61,8 @@ test.describe("T872 — E580: filtro Preço justo na /buscar", () => {
       await chip.click();
       await folha.getByTestId("aplicar-filtros").click();
       await expect(page).toHaveURL(/precojusto=1/);
-      await expect(page.getByTestId("selo-preco-justo")).toHaveCount(1);
+      // Asserção alterada (E1358, 07/12): o selo saiu da foto do cartão; o filtro deixa 1 cartão (o com selo).
+      await expect(page.getByTestId("cartao-imovel")).toHaveCount(1);
       await expect(page.locator("main")).toContainText(`Com Selo ${sufixo}`);
       await expect(page.locator("main")).not.toContainText(`Sem Selo ${sufixo}`);
       await page.screenshot({ path: `tests/laboratorio/saida/t872-preco-justo-${largura}.png`, fullPage: true });
