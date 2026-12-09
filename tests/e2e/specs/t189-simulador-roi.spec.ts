@@ -153,7 +153,8 @@ test.describe("T189 — simulador e ROI (prompt 15)", () => {
       await expect(page.getByTestId("roi-grafico")).toContainText("mobiliado × tradicional");
       const como = page.getByTestId("sim-como-calculamos");
       await como.locator("summary").click();
-      await expect(como).toContainText("Tudo sai dos números que você digitou");
+      // Asserção alterada (Pista 3, mordida de d577cb093): o texto novo do E1361 (desenho) — a tela abre com um exemplo.
+      await expect(como).toContainText("Tudo sai dos números na tela.");
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t189-roi-${largura}.png`, fullPage: true });
     });
