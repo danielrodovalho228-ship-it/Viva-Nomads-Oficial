@@ -67,7 +67,9 @@ test.describe("T189 — simulador e ROI (prompt 15)", () => {
       await expect(page.getByTestId("sim-rentabilidade-imovel")).toContainText(`${pct.toFixed(1).replace(".", ",")}% ao ano`);
 
       // Cenários: 8 / 10 / 12 meses.
-      const linhas = page.getByTestId("sim-cenarios").locator("tbody tr");
+      // ASSERÇÃO ALTERADA (E1361, #4471): os cenários passaram de linhas de tabela a cartões (sim-cenario, com as premissas);
+      // as mesmas três contas, na mesma ordem e com o mesmo valor.
+      const linhas = page.getByTestId("sim-cenarios").getByTestId("sim-cenario");
       await expect(linhas).toHaveCount(3);
       await expect(linhas.nth(0)).toContainText("Conservador");
       await expect(linhas.nth(2)).toContainText(limpo(formatBRL(baseMobiliadoAno({ ...base, mesesOcupados: 12 }, 0.12).liquidaAnual)));
@@ -123,7 +125,8 @@ test.describe("T189 — simulador e ROI (prompt 15)", () => {
       await page.getByLabel(/Rendimento anual se o investimento ficasse aplicado/).fill("10");
       await expect(page.getByTestId("roi-aplicacao")).toBeVisible();
 
-      await expect(page.getByTestId("sim-cenarios").locator("tbody tr")).toHaveCount(3);
+      // ASSERÇÃO ALTERADA (E1361, #4471): cartões em vez de linhas de tabela.
+      await expect(page.getByTestId("sim-cenarios").getByTestId("sim-cenario")).toHaveCount(3);
       await expect(page.getByTestId("roi-grafico")).toContainText("mobiliado × tradicional");
       const como = page.getByTestId("sim-como-calculamos");
       await como.locator("summary").click();

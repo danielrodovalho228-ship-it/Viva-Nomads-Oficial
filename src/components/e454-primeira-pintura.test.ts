@@ -17,7 +17,9 @@ test("E454: o cartão reserva a foto em 4:3 e repassa a prioridade só para a 1�
 });
 
 test("E454: a busca e as listas de cartões acima da dobra marcam a primeira fileira como prioridade", () => {
-  assert.match(ler("src/app/(public)/buscar/search-client.tsx"), /prioridade=\{indice < PRIMEIRA_FILEIRA\}/);
+  // Asserção alterada (E1358, decisão do Daniel de 07/12: cartão da /buscar no padrão Furnished Finder): na /buscar só o PRIMEIRO cartão carrega
+  // com prioridade; os outros ficam preguiçosos.
+  assert.match(ler("src/app/(public)/buscar/search-client.tsx"), /prioridade=\{i === 0\}/);
   assert.match(ler("src/app/(public)/page.tsx"), /prioridade=\{i < PRIMEIRA_FILEIRA\}/);
   assert.match(ler("src/components/cidades/bairro-pagina.tsx"), /prioridade=\{n < PRIMEIRA_FILEIRA\}/);
   assert.match(ler("src/app/(public)/proprietario/[id]/page.tsx"), /prioridade=\{n < PRIMEIRA_FILEIRA\}/);

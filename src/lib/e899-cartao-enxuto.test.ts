@@ -143,13 +143,14 @@ test("T3: o cartão desenha preço, total, aviso, especificações e disponibili
   const card = ler("src/components/property-card.tsx");
   assert.match(card, /modeloDoCartao\(property, periodMonths\)/);
   assert.doesNotMatch(card, /calcularTudoIncluido|rotuloPreco|estadiaNoCartao|itensSintese|resumoEmMeses|mesesDoCartao/, "as contas ficam na função pura, não no componente");
-  // Ordem fixa: local → título → preço → total (com o aviso) → especificações → disponível.
-  const ordem = ["cartao-local", "cartao-titulo", "cartao-preco-mes", "cartao-total-estadia", "cartao-aviso", "cartao-sintese", "cartao-disponivel"].map((id) => card.indexOf(`data-testid="${id}"`));
+  // Asserção alterada (E1358, decisão do Daniel de 07/12: cartão da /buscar no padrão Furnished Finder): tipo · local → título → disponível → total
+  // único (com quartos/banheiros à direita) → chips. Ordem completa em src/components/e1358-cartao-busca.render.test.ts.
+  const ordem = ["cartao-tipo-local", "cartao-titulo", "cartao-disponivel", "cartao-preco-total", "cartao-quartos-banheiros", "cartao-chips"].map((id) => card.indexOf(`data-testid="${id}"`));
   assert.ok(ordem.every((i, k) => i > 0 && (k === 0 || i > ordem[k - 1])), `ordem ${ordem}`);
-  // Local e título em no máximo 1 linha.
+  // Local e título em no máximo 1 linha (com reticências).
   const linha = (id: string) => card.split("\n").find((l) => l.includes(`data-testid="${id}"`)) ?? "";
-  assert.match(linha("cartao-local"), /\bline-clamp-1\b/);
-  assert.match(linha("cartao-titulo"), /\bline-clamp-1\b/);
+  assert.match(linha("cartao-tipo-local"), /\btruncate\b/);
+  assert.match(linha("cartao-titulo"), /\btruncate\b/);
 });
 
 test("E899: o rótulo duplicado saiu de cartao-preco.ts; o de precos.ts é o único", async () => {

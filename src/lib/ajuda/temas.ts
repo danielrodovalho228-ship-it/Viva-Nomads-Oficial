@@ -5,6 +5,7 @@
   aprovado). Puro.
 */
 import { FAQ } from "../atendimento/faq.ts";
+import type { NomeIlustracao } from "../ilustracoes/nomes.ts";
 
 export type IdTema = "morador" | "proprietarios" | "contratos" | "seguranca";
 
@@ -12,14 +13,11 @@ export interface TemaAjuda {
   id: IdTema;
   titulo: string;
   resumo: string;
-  /** Foto do acervo (public/images): todo cartão de tema tem foto (QA de 29/10). */
-  foto: string;
-  alt: string;
   /**
-   * E505: recorte da foto na miniatura quadrada (object-position). Sem ele, o centro. A foto de "Segurança e conta" é
-   * larguíssima (1600×600) e o centro caía na parte branca do cartão — a miniatura saía cinza.
+   * E1370 (decisão do Daniel, 09/12; mockup amostras-ilustracoes-viva.html): o desenho próprio da Viva do cartão do tema,
+   * no lugar da foto do acervo (E84/E505). Um por tema, sem repetir.
    */
-  fotoPosicao?: string;
+  ilustracao: NomeIlustracao;
   /** Perguntas do tema, na ordem em que aparecem. */
   perguntas: readonly string[];
 }
@@ -27,36 +25,31 @@ export interface TemaAjuda {
 export const TEMAS_AJUDA: readonly TemaAjuda[] = [
   {
     id: "morador",
+    ilustracao: "busca",
     titulo: "Para quem procura moradia",
     resumo: "Pedido de moradia, prazos e o que você paga",
-    foto: "/images/unicas/cf-renovacao.webp",
-    alt: "Pessoa chegando com a mala a um apartamento mobiliado",
     perguntas: ["inquilino-paga", "prazo", "cancelar-pedido", "contato"],
   },
   {
     id: "proprietarios",
+    ilustracao: "anunciar",
     titulo: "Para proprietários",
     // E1368 (resíduo, 09/12): sem "e parceiros" — no lançamento, a única parceria pública é a do avaliador, com o seu sítio.
     resumo: "Anunciar, taxa de serviço e publicação",
-    foto: "/images/home/home-proprietarios-chaves.webp",
-    alt: "Proprietário segurando as chaves na sala do imóvel",
     perguntas: ["custo-anunciar", "anuncio-nao-publica", "contratar-fotografo", "limpeza-estadia", "como-virar-parceiro", "como-ser-avaliador"],
   },
   {
     id: "contratos",
+    ilustracao: "contrato",
     titulo: "Contratos e pagamentos",
     resumo: "Caução, renovação e manutenção",
-    foto: "/images/unicas/proprietarios-contrato.webp",
-    alt: "Contrato sendo assinado no celular",
     perguntas: ["caucao", "renovar", "manutencao", "prazo"],
   },
   {
     id: "seguranca",
+    ilustracao: "seguranca",
     titulo: "Segurança e conta",
     resumo: "Pagamento por fora, conferir documento, código de acesso, senha e exclusão da conta",
-    foto: "/images/painel/painel-verificacao.webp",
-    fotoPosicao: "35% 50%",
-    alt: "Cartão e celular sobre a mesa",
     // E907: o artigo da exclusão da conta mora aqui. E887: e o de como conferir um documento.
     perguntas: ["golpe", "conferir-documento", "email-confirmacao", "senha", "contato", "excluir-conta"],
   },

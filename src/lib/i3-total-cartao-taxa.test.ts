@@ -108,7 +108,10 @@ test("T5 a taxa: a linha 'Taxa da Viva para você: R$ 0' fica na caixa de preço
 
 test("T6 o cartão escreve o total pelo modelo (totalCartao) e não fala de caução; a página tem a linha 'Caução: {REGRA}'", () => {
   const cartao = ler("src/components/property-card.tsx");
-  assert.match(cartao, /\{m\.totalCartao\.texto\}/);
+  // Asserção alterada (E1358, decisão do Daniel de 07/12: cartão da /buscar no padrão Furnished Finder): o cartão mostra o VALOR de totalCartao a
+  // negrito, uma vez só (sem a linha "Total por N meses…" repetida). A função do total não mudou.
+  assert.match(cartao, /const t = m\.totalCartao;/);
+  assert.match(cartao, /\{formatBRL\(t\.valor\)\}/);
   assert.doesNotMatch(cartao, /\{m\.totalEstadia\.texto\}/);
   assert.doesNotMatch(cartao, /cau[cç][aã]o/i);
   // Asserção alterada (I3 regra final, ORDEM-DUET-2004): a linha da caução leva o texto aprovado inteiro (i3-regra-final R4).
