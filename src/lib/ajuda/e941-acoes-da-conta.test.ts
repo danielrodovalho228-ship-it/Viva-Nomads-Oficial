@@ -16,10 +16,11 @@ const ACOES: { pergunta: RegExp; trecho: string; destino: string }[] = [
   { pergunta: /^Como cancelo um Pedido de Moradia/, trecho: "Pausar", destino: "/dashboard/pedidos" },
   { pergunta: /^Como cancelo um Pedido de Moradia/, trecho: "Marcar atendido", destino: "/dashboard/pedidos" },
   { pergunta: /^Algo quebrou no imóvel/, trecho: "Problema com isto?", destino: "/dashboard/contratos" },
-  { pergunta: /^Algo quebrou no imóvel/, trecho: "parceiro de manutenção", destino: "/dashboard/solicitacoes" },
 ];
+// Asserção alterada (E1368, resíduo de 09/12): a resposta da manutenção deixou de nomear o "parceiro de manutenção" (a Viva
+// não oferece parceiros de manutenção; a solução continua com o proprietário) — a 4.ª ação saiu da lista.
 
-test("E941 seguimento — as 4 ações nomeadas ligam, no próprio texto, a tela da conta onde estão (todos os perfis)", () => {
+test("E941 seguimento — as ações nomeadas ligam, no próprio texto, a tela da conta onde estão (todos os perfis)", () => {
   for (const a of ACOES) {
     const p = FAQ.find((q) => a.pergunta.test(q.pergunta));
     assert.ok(p, `a pergunta ${a.pergunta} existe`);
