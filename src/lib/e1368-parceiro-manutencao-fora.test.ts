@@ -7,7 +7,9 @@
     3. a ligação nomeada /parceiro de manutenção/ das remissões da Ajuda, que já não casava com nada;
     4. (Gerente, 09/12/2026, 2.ª decisão) o convite a um parceiro de manutenção por imóvel ("Parceiros do imóvel"): no
        lançamento não há parceiros de serviços. Sem painel de convite, sem busca de opções e sem o convite no servidor.
-       Um vínculo de manutenção que já exista continua visível só para o dono o encerrar.
+       Um vínculo de manutenção que já exista continua visível só para o dono o encerrar;
+    5. (Gerente, 09/12/2026, 3.ª decisão) o mesmo para limpeza, lavanderia e fotografia: no lançamento só há avaliadores,
+       e avaliador não se convida por imóvel. Nenhuma categoria se convida; sem vínculo, a tela diz que não há parceiros.
   Roda: node --test src/lib/e1368-parceiro-manutencao-fora.test.ts
 */
 import { test } from "node:test";
@@ -52,8 +54,8 @@ test("E1368 — nenhum texto do produto fala em \"parceiro(s) de manutenção\""
   assert.deepEqual(achados, []);
 });
 
-test("E1368 — o dono não convida parceiro de manutenção para o imóvel (tela, opções e servidor)", () => {
-  assert.deepEqual([...CATEGORIAS_CONVITE], ["limpeza", "lavanderia", "fotografia"]);
+test("E1368 — o dono não convida parceiro de serviço nenhum para o imóvel (tela, opções e servidor)", () => {
+  assert.deepEqual([...CATEGORIAS_CONVITE], []);
   assert.ok(CATEGORIAS_VINCULO.includes("manutencao"), "o vínculo antigo continua legível para ser encerrado");
   const tela = fonteSemComentarios(ler("components/automacao/parceiros-do-imovel.tsx"));
   assert.doesNotMatch(tela, /CATEGORIAS_VINCULO\.map/);
@@ -62,6 +64,14 @@ test("E1368 — o dono não convida parceiro de manutenção para o imóvel (tel
     /const mostradas = CATEGORIAS_VINCULO\.filter\(\(c\) => \(CATEGORIAS_CONVITE as readonly string\[\]\)\.includes\(c\) \|\| dados\.vinculos\.some\(\(x\) => x\.categoria === c\)\);/,
   );
   assert.match(tela, /\{mostradas\.map\(\(c\) => \{/);
+  // Sem vínculo nenhum, a tela não fica em branco.
+  assert.match(
+    tela,
+    /\{mostradas\.length === 0 && \(\s*<p className="[^"]*" data-testid="parceiros-sem-vinculo">\s*Este imóvel não tem parceiros vinculados\.\s*<\/p>\s*\)\}/,
+  );
+  const pagina = fonteSemComentarios(ler("app/(dashboard)/dashboard/imoveis/[id]/parceiros/page.tsx"));
+  assert.doesNotMatch(pagina, /Escolha quem cuida/);
+  assert.match(pagina, /Os parceiros já vinculados a este imóvel: o parceiro aceita cada pedido e o pagamento é direto com ele\./);
   const acoes = fonteSemComentarios(ler("lib/automacao/acoes.ts"));
   assert.match(acoes, /const faltam = CATEGORIAS_CONVITE\.filter\(/, "sem busca de parceiros de manutenção");
   const convidar = acoes.slice(acoes.indexOf("export async function convidarParceiroFixo"));
