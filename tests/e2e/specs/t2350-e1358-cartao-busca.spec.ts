@@ -89,7 +89,7 @@ test.describe("T2350 — E1358: cartão da /buscar (padrão Furnished Finder)", 
 
       // Cada cartão com a própria altura: a grade não estica (align-items: start) e o cartão não enche o item.
       const alinhamento = await page.getByTestId("grade-resultados").evaluate((g) => getComputedStyle(g).alignItems);
-      expect(alinhamento).toMatch(/^(start|flex-start)$/);
+      expect(alinhamento).toMatch(/^(start|flex-start|flow-start)$/); // Chromium 158: "flow-start"
       const folgas = await page.getByTestId("card-resultado").evaluateAll((itens) =>
         itens.map((it) => Math.round(it.getBoundingClientRect().height - (it.querySelector('[data-testid="cartao-imovel"]')?.getBoundingClientRect().height ?? 0))),
       );

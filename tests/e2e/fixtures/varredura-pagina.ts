@@ -191,6 +191,13 @@ async function varrerPaginaUmaVez(page: Page, respostasRuins: string[]): Promise
       if (filhos.length < 3) continue;
       const cartao = (c: Element) => !!c.querySelector("img") || Array.from(c.querySelectorAll("*")).some((n) => getComputedStyle(n).aspectRatio !== "auto");
       if (!filhos.every(cartao) || new Set(filhos.map((c) => c.tagName)).size > 1) continue;
+      // E1358 (lab de ac0547c16, 09/12): item que ocupa mais de uma coluna ou linha (span) faz da grade um mosaico de
+      // fotos, desigual de propósito — não é fila de cartões iguais.
+      const mosaico = filhos.some((c) => {
+        const s = getComputedStyle(c);
+        return [s.gridColumnStart, s.gridColumnEnd, s.gridRowStart, s.gridRowEnd].some((v) => /span ([2-9]|\d{2,})/.test(v));
+      });
+      if (mosaico) continue;
       // A grade estica o item (li) por padrão: mede a caixa do cartão, descendo pelos invólucros de filho único.
       const caixa = (c: Element) => {
         let n = c;
@@ -212,7 +219,8 @@ async function varrerPaginaUmaVez(page: Page, respostasRuins: string[]): Promise
       const problemas: string[] = [];
       // E1358 (decisão do Daniel, 07/12): a grade da /buscar declara items-start — cada cartão fica com a própria altura
       // (não estica à do mais alto da linha). Nessa grade a altura não se compara; largura e colunas seguem valendo.
-      const alturaLivre = cs.alignItems === "start" || cs.alignItems === "flex-start";
+      // O Chromium 158 devolve "flow-start" para flex-start (nome novo da especificação).
+      const alturaLivre = /^(start|flex-start|flow-start)$/.test(cs.alignItems);
       for (const l of linhas) {
         if (l.length < 2) continue;
         const alt = l.map((r) => Math.round(r.height));
