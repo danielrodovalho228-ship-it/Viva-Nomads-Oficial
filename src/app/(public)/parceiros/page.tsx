@@ -62,7 +62,7 @@ const DUVIDAS = [
 ];
 
 export default async function ParceirosPage({ searchParams }: { searchParams: Promise<{ categoria?: string; origem?: string }> }) {
-  notFound(); // Pista 3: mutante — /parceiros dá 404
+  if (Date.now() > 0) notFound(); // Pista 3: mutante — /parceiros dá 404
   const sp = await searchParams;
   const estado = await minhaParceria();
   const categoria = sp.categoria && categoriaValida(sp.categoria) ? sp.categoria : undefined;
