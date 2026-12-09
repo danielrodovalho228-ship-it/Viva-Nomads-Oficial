@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Search, Home } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
-import { NotFoundIllustration } from "@/components/illustrations";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 
 // Título próprio já no HTML inicial (o streaming do notFound() servia o padrão da home).
 // robots: null — fica só o noindex do Next, sem o "index, follow" da raiz.
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 export default function ImovelNotFound() {
   return (
     <div className="container-page flex flex-col items-center py-16 text-center">
-      <NotFoundIllustration />
+      <IlustracaoViva nome="caminho" className="h-36 w-48" />
       <h1 className="mt-8 font-title text-2xl font-semibold text-ink sm:text-[28px]">
         Página não encontrada
       </h1>

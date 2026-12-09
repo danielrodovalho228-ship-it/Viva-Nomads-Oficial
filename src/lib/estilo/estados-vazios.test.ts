@@ -2,7 +2,7 @@
   Guarda do Prompt 48 em src/ inteiro: carregamento com a geometria real e estado vazio com próximo passo.
     - nenhum spinner solto em área de conteúdo: Loader2 girando só dentro de botão ou ao lado de uma ação que a
       pessoa acabou de disparar (envio de foto, IA escrevendo) — carregar dados é esqueleto;
-    - todo <EmptyState> tem `action`; nenhum usa ilustração;
+    - todo <EmptyState> tem `action`; nenhum usa ilustração genérica (E1374: só os desenhos da família da Viva, por nome);
     - as rotas pesadas têm loading.tsx com o esqueleto delas;
     - as filas do admin vazias dizem "Nada pendente." com a data da última decisão.
   Roda: node --test src/lib/estilo/estados-vazios.test.ts
@@ -11,6 +11,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { NOMES_ILUSTRACAO } from "../ilustracoes/nomes.ts";
 
 const SRC = new URL("../../", import.meta.url).pathname;
 const ler = (p: string) => readFileSync(join(SRC, p), "utf8");
@@ -50,6 +51,17 @@ test("todo EmptyState tem um próximo passo e nenhum usa ilustração (src intei
   }
   assert.deepEqual(semAcao, [], "EmptyState sem action");
   assert.deepEqual(comIlustracao, [], "EmptyState com ilustração");
+  // Asserção alterada (E1374, 09/12): exceção aberta pelo Gerente para a família ilustrada da Viva (nos termos da dos
+  // Favoritos, E1370): `ilustracao` aceita só um nome da família, escrito à letra; nada de desenho genérico.
+  const familia = new Set(NOMES_ILUSTRACAO as readonly string[]);
+  const foraDaFamilia: string[] = [];
+  for (const f of TSX) {
+    for (const m of f.src.matchAll(/<EmptyState\b[\s\S]*?\/>(?=\s*[\n)}:])/g)) {
+      const il = m[0].match(/\bilustracao=(?:"([^"]*)"|\{)/);
+      if (il && !(il[1] && familia.has(il[1]))) foraDaFamilia.push(f.rel);
+    }
+  }
+  assert.deepEqual(foraDaFamilia, [], "EmptyState com ilustração fora da família da Viva");
   const prim = ler("components/dashboard/primitives.tsx");
   const bloco = prim.slice(prim.indexOf("export function EmptyState"), prim.indexOf("export function FilaVazia"));
   assert.match(bloco, /action: React\.ReactNode;/, "action obrigatório no tipo");

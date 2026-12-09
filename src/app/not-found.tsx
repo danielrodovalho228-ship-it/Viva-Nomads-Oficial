@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BuscaNaoEncontrada } from "@/components/layout/busca-nao-encontrada";
 import { SCRIPT_GUARDA_BUSCA_404 } from "@/lib/navegacao/busca-404";
-import { NotFoundIllustration } from "@/components/illustrations";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { DestaquesDa404 } from "@/components/nao-encontrada/destaques-da-404";
 import { Footer } from "@/components/layout/footer";
 import { Navbar } from "@/components/layout/navbar";
@@ -32,7 +32,8 @@ export default function NotFound() {
       <Navbar />
 
       <main id="conteudo" tabIndex={-1} className="container-page flex flex-1 flex-col items-center justify-center py-12 text-center outline-none">
-        <NotFoundIllustration />
+        {/* E1374 fornada 1: o desenho da família (a placa num caminho), no lugar do antigo. */}
+        <IlustracaoViva nome="caminho" className="h-36 w-48" />
         <p className="mt-8 font-title text-2xl font-semibold text-ink">404</p>
         <h1 className="mt-2 font-title text-2xl font-semibold text-ink">Página não encontrada</h1>
         <p className="mt-2 max-w-md text-muted">

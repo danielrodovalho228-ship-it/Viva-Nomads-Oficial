@@ -136,6 +136,29 @@ const DESENHOS: Record<NomeIlustracao, ReactNode> = {
       <path d="M78 52 h28 a14 9 0 0 1 -28 0 z" className={AZUL} />
     </>
   ),
+  // E1374 fornada 1: a placa de duas setas num caminho que acaba no pino — a página que não se encontrou (404).
+  caminho: (
+    <>
+      <ellipse cx={60} cy={82} rx={40} ry={5} className={CHAO} />
+      <path d="M20 80 C38 68 62 74 78 64 C88 58 92 52 98 48" fill="none" className={TRACO_LINHA} strokeWidth={4} strokeLinecap="round" strokeDasharray="1 9" />
+      <line x1={48} y1={20} x2={48} y2={80} className={TRACO_TINTA} strokeWidth={4} strokeLinecap="round" />
+      <path d="M32 18 H66 L74 25 L66 32 H32 a3 3 0 0 1 -3 -3 V21 a3 3 0 0 1 3 -3 Z" className={TEAL} />
+      <path d="M64 38 H30 L22 45 L30 52 H64 a3 3 0 0 0 3 -3 V41 a3 3 0 0 0 -3 -3 Z" className={LARANJA} />
+      <path d="M98 20 c-7 0 -12 5 -12 11 c0 8 12 18 12 18 s12 -10 12 -18 c0 -6 -5 -11 -12 -11 Z" className={CORAL} />
+      <circle cx={98} cy={31} r={4} className="fill-white" />
+    </>
+  ),
+  // E1374 fornada 1: a casa da família com o martelo encostado e o cone de obra — algo falhou e está a ser arrumado (erro).
+  reparo: (
+    <>
+      <ellipse cx={60} cy={82} rx={44} ry={5} className={CHAO} />
+      {casa(-16)}
+      <line x1={82} y1={80} x2={93} y2={52} className={TRACO_TINTA} strokeWidth={5} strokeLinecap="round" />
+      <rect x={85} y={43} width={20} height={9} rx={2} transform="rotate(22 95 47.5)" className={LARANJA} />
+      <path d="M98 80 L105 58 L112 80 Z" className={CORAL} />
+      <line x1={101} y1={70} x2={109} y2={70} className="stroke-white" strokeWidth={3} strokeLinecap="round" />
+    </>
+  ),
   favoritos: (
     <>
       <circle cx={160} cy={26} r={13} className={LARANJA} />
