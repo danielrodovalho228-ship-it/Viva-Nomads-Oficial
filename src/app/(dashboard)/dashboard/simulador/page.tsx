@@ -91,7 +91,7 @@ export default function SimuladorPage() {
   // A origem à vista: "do seu anúncio" primeiro; senão, "do exemplo" (E1361 a2).
   const marca = (campo: CampoDoAnuncio | CampoDoExemplo): MarcaOrigem | null => {
     if ((campo === "valorMensal" || campo === "condoIptu" || campo === "contas") && campoDoAnuncio(e, marcados, campo)) return { texto: MARCA_DO_ANUNCIO, id: campo };
-    if (campo === "condoIptu" || campo === "contas") return null;
+    if (campo === "condoIptu" || campo === "contas" || campo === "valorMensal") return null;
     return campoDoExemplo(e, marcadosExemplo, campo) ? { texto: MARCA_DO_EXEMPLO, id: campo, origem: "exemplo" as const } : null;
   };
 
