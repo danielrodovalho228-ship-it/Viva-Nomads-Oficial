@@ -4,6 +4,7 @@
   uma inclui. A Viva não oferece limpeza nem inclui no preço."
   Avaliador: avalia o imóvel ANTES de o anúncio ganhar o selo. A verificação do estado à entrada é entre morador e
   proprietário — nenhum texto diz que o avaliador verifica a entrada.
+  A trava varre TODAS as respostas da FAQ e os ficheiros da Ajuda, para a limpeza e para o avaliador (cura do Canal, 09/12/2026).
   Roda: node --test src/lib/e1365-limpeza-e-avaliador-textos.test.ts
 */
 import { test } from "node:test";
@@ -49,6 +50,21 @@ function textosDaAjuda(): { onde: string; texto: string }[] {
   andar(join(SRC, "lib/ajuda"));
   return out;
 }
+
+test("E1365 — nenhum texto da FAQ ou da Ajuda contradiz a definição da limpeza", () => {
+  // A trava varre todas as respostas da FAQ (todos os perfis) e os ficheiros da Ajuda, não só a pergunta da limpeza:
+  // nenhum texto põe a limpeza (ou faxina) como serviço da Viva nem dentro do preço.
+  const LIMPEZA = "(limpeza|limpezas|faxina|faxinas)";
+  const CONTRADIZ = [
+    new RegExp(`\\ba Viva (oferece|faz|cuida da|contrata|providencia|organiza|agenda|inclui)( a| uma)? ${LIMPEZA}`, "i"),
+    new RegExp(`${LIMPEZA}[^.]{0,80}\\b(oferecid[ao]s?|feitas?|contratadas?|organizadas?) pela Viva`, "i"),
+    new RegExp(`${LIMPEZA}[^.]{0,80}\\b(incluíd[ao]s?|inclusas?|embutid[ao]s?) no (preço|valor|aluguel|total)`, "i"),
+    new RegExp(`${LIMPEZA}[^.]{0,80}\\b(entra|entram) no (total|preço|valor)`, "i"),
+    new RegExp(`(valor|preço) do pacote[^.]{0,80}${LIMPEZA}|${LIMPEZA}[^.]{0,80}(valor|preço) do pacote`, "i"),
+  ];
+  const ruins = textosDaAjuda().filter(({ texto }) => CONTRADIZ.some((re) => re.test(texto)));
+  assert.deepEqual(ruins.map((r) => r.onde), []);
+});
 
 test("E1365 — nenhum texto da FAQ ou da Ajuda diz que o avaliador verifica a entrada", () => {
   const ruins = textosDaAjuda().filter(
