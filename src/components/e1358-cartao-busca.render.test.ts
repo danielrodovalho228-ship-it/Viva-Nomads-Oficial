@@ -121,7 +121,9 @@ test("marca de exemplo presente nos de exemplo, ausente nos reais", () => {
 
 test("tipo · local numa linha (o tipo pelo rótulo da casa)", () => {
   const html = cartao(completo());
-  assert.match(html, /data-testid="cartao-tipo-local"[^>]*>Apartamento · Santa Mônica, Uberlândia/);
+  // Asserção alterada (Pista 3, conformidade com o mockup e ESPECIFICACAO-E1358 item 3, 09/12): antes
+  // "Apartamento · Santa Mônica, Uberlândia - MG"; agora o ícone da casa e "Apartamento em Santa Mônica, Uberlândia - MG".
+  assert.match(html, /data-testid="cartao-tipo-local"[^>]*>(<svg[^>]*><\/svg>)?<span[^>]*>Apartamento em Santa Mônica, Uberlândia - MG<\/span>/);
 });
 
 test("preço: o total da função existente (totalDoCartao), a negrito, com quartos e banheiros à direita; caução fora", () => {
@@ -218,7 +220,8 @@ test("textos aprovados pelo coordenador (08/12): chips com 'Garagem' no lugar de
     { nota: "Emite NF", internet: "Internet", medida: "Internet 312 Mbps", silencioso: "Silencioso", pets: "Aceita pets", garagem: "Garagem", lavar: "Lavanderia" },
   );
   const html = cartao(completo({ emiteNotaDono: false }));
-  assert.match(html, /data-chip="garagem"[^>]*>Garagem</);
+  // Asserção alterada (Pista 3, conformidade com o mockup, 09/12): o chip leva o ícone antes do texto.
+  assert.match(html, /data-chip="garagem"[^>]*>(<svg[^>]*><\/svg>)?Garagem</);
   assert.doesNotMatch(html, />Vaga</);
 });
 
@@ -252,4 +255,26 @@ test("'aprox.': com qualquer parte estimada, o rótulo ganha ' aprox.'; sem nenh
     assert.equal(totalDoCartao(p, meses).aprox, false, "sem parte estimada, o total é exato");
     assert.equal(rotulo(cartao(p, { periodMonths: meses })), esperado);
   }
+});
+
+// Pista 3 (veredito de 09/12, passada de conformidade com busca-card-ff-mobile/desktop.webp e ESPECIFICACAO-E1358):
+// o cartão é uma caixa branca de cantos redondos (a borda da casa no lugar da sombra: Prompt 45 proíbe sombra em src/); a
+// linha de tipo/local leva o ícone da casa e lê "Apartamento em Santa Mônica, Uberlândia" (+ " - MG" da linhaLocalizacao,
+// E101); cada chip é ícone + texto (nunca texto sem ícone nem o contrário).
+test("conformidade com o mockup: caixa branca, linha de tipo/local com ícone e 'em', chips com ícone e texto", () => {
+  const html = cartao(completo({ emiteNotaDono: false }));
+  const caixa = html.match(/class="([^"]*)" data-testid="cartao-imovel"/)?.[1] ?? "";
+  for (const c of ["bg-white", "rounded-xl", "border", "border-line", "p-3"]) assert.ok(caixa.split(" ").includes(c), `caixa sem ${c}: ${caixa}`);
+  const local = html.slice(pos(html, "cartao-tipo-local"), html.indexOf("</p>", pos(html, "cartao-tipo-local")));
+  assert.match(local, /data-icone="House"/);
+  assert.match(local, />Apartamento em Santa Mônica, Uberlândia - MG</);
+  assert.doesNotMatch(local, /·/);
+  const ICONE = { nota: "ReceiptText", internet: "Wifi", silencioso: "Moon", pets: "PawPrint", garagem: "Car", lavar: "WashingMachine" };
+  const chipsHtml = [...cartao(completo()).matchAll(/<li[^>]*data-chip="(\w+)"[^>]*>([\s\S]*?)<\/li>/g)];
+  assert.equal(chipsHtml.length, 4);
+  for (const [, id, dentro] of chipsHtml) {
+    if (id !== "pets") assert.match(dentro, new RegExp(`data-icone="${ICONE[id as keyof typeof ICONE]}"`), `chip ${id} sem ícone`);
+    assert.match(dentro.replace(/<[^>]+>/g, ""), /\S{3,}/, `chip ${id} sem texto`);
+  }
+  assert.match(cartao(completo({ emiteNotaDono: false, parkingSpots: 1 })), /data-chip="garagem"[^>]*>[\s\S]*?data-icone="Car"/);
 });

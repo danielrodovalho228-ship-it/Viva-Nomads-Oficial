@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Car, House, Moon, PawPrint, ReceiptText, WashingMachine, Wifi } from "lucide-react";
 import type { Property } from "@/lib/types";
 import { cn, formatBRL } from "@/lib/utils";
 import { modeloDoCartao } from "@/lib/cartao-modelo";
@@ -13,6 +14,17 @@ import { SelosFoto } from "@/components/property/selos-foto";
 import { MarcaImovel } from "@/components/property/marca-imovel";
 import { FotosCartao, SetasFotos } from "@/components/property/fotos-cartao";
 import { linhaLocalizacao } from "@/lib/localizacao";
+import { type ChipCartaoId } from "@/lib/cartao-chips";
+
+/** Pista 3 (conformidade com o mockup): cada chip é ícone + texto. */
+const ICONE_CHIP: Record<ChipCartaoId, React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>> = {
+  nota: ReceiptText,
+  internet: Wifi,
+  silencioso: Moon,
+  pets: PawPrint,
+  garagem: Car,
+  lavar: WashingMachine,
+};
 
 const ehFoto = (src: unknown): src is string => typeof src === "string" && (/^https?:\/\//.test(src) || src.startsWith("/"));
 
@@ -67,9 +79,11 @@ export function PropertyCard({
   return (
     // E1358 (padrão Furnished Finder, cores da Viva). Ordem FIXA: fotos (mosaico) → "Anúncio de exemplo" (só nos de
     // exemplo) → tipo · local → título (1 linha) → "Livre a partir de" → total a negrito com quartos/banheiros à direita
-    // → chips de texto (até 4). Sem caixa, borda ou sombra; o cartão tem a própria altura (não estica à da fila).
+    // → chips de ícone + texto (até 4). Pista 3 (conformidade com busca-card-ff-mobile/desktop.webp): o cartão é uma caixa
+    // branca de cantos redondos, com a borda da casa no lugar da sombra do mockup (Prompt 45: sem sombra em src/); tem a
+    // própria altura (não estica à da fila).
     // O coração e as setas ficam FORA do <a> (botão dentro de link é HTML inválido): D12.
-    <div className="group relative min-w-0" data-testid="cartao-imovel">
+    <div className="group relative min-w-0 rounded-xl border border-line bg-white p-3" data-testid="cartao-imovel">
       <Link
         href={`/imoveis/${property.id}`}
         className="flex flex-col gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-4"
@@ -92,8 +106,9 @@ export function PropertyCard({
             </span>
           )}
 
-          <p className="truncate text-sm text-muted" data-testid="cartao-tipo-local">
-            {tipo ? `${tipo} · ${local}` : local}
+          <p className="flex min-w-0 items-center gap-2 truncate text-sm text-muted" data-testid="cartao-tipo-local">
+            <House className="h-4 w-4 shrink-0" aria-hidden />
+            <span className="truncate">{tipo && local ? `${tipo} em ${local}` : tipo || local}</span>
           </p>
 
           <h3 className="truncate font-title text-base font-semibold leading-snug text-ink" data-testid="cartao-titulo">
@@ -131,12 +146,16 @@ export function PropertyCard({
                 <li
                   key={c.id}
                   className={cn(
-                    "rounded-full border px-2 py-1 text-xs leading-4",
-                    c.ativo ? "border-forest bg-forest text-white" : "border-line bg-white text-ink",
+                    "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs leading-4",
+                    c.ativo ? "bg-forest text-white" : "bg-surface-2 text-ink",
                   )}
                   data-chip={c.id}
                   data-ativo={c.ativo ? "true" : "false"}
                 >
+                  {(() => {
+                    const Icone = ICONE_CHIP[c.id];
+                    return <Icone className="h-3.5 w-3.5 shrink-0" aria-hidden />;
+                  })()}
                   {c.texto}
                 </li>
               ))}
@@ -148,7 +167,7 @@ export function PropertyCard({
         </div>
       </Link>
       {!mosaico && fotos.length > 1 && <SetasFotos />}
-      <div className="absolute right-3 top-3 z-10">
+      <div className="absolute right-6 top-6 z-10">
         <FavoriteButton propertyId={property.id} />
       </div>
     </div>

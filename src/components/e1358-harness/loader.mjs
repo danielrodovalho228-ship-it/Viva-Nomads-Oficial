@@ -7,11 +7,13 @@ import ts from "typescript";
 const RAIZ = pr(dirname(fileURLToPath(import.meta.url)), "../../..");
 const H = `import { createElement as h } from "react";\n`;
 const ICONES = ["ImageOff", "ImageIcon", "Star", "ChevronLeft", "ChevronRight", "BadgeCheck", "Handshake", "Heart", "Scale", "BedDouble", "CarFront", "Laptop", "MapPin", "PawPrint", "Wallet", "Check", "CalendarDays", "Loader2", "CircleAlert", "Video", "CalendarCheck", "X"];
+const ICONES_VISTOS = ["House", "ReceiptText", "Wifi", "Moon", "Car", "WashingMachine"];
 const STUBS = {
   "next/link": H + `export default ({ href, children, prefetch, ...p }) => h("a", { href, ...p }, children);`,
   "next/image": H + `export default ({ alt, src, sizes, priority, fetchPriority, loading }) => h("img", { alt, src: String(src), sizes, "data-priority": priority || fetchPriority === "high" ? "1" : undefined, loading });`,
   "next/navigation": `export const useRouter = () => ({ refresh() {}, push() {} });`,
-  "lucide-react": ICONES.map((n) => `export const ${n} = () => null;`).join("\n"),
+  // Pista 3 (conformidade com o mockup): os ícones novos do cartão desenham-se com o nome, para a trava os ver.
+  "lucide-react": H + ICONES.map((n) => `export const ${n} = () => null;`).join("\n") + "\n" + ICONES_VISTOS.map((n) => `export const ${n} = (p) => h("svg", { "data-icone": "${n}", "aria-hidden": p["aria-hidden"] });`).join("\n"),
   "@/lib/store": `export const useAuthStore = (sel) => sel({ user: null });`,
   "@/lib/use-client-state": `export const useHoje = () => "2026-12-03";`,
   "@/lib/data/reservas-actions": `export const solicitarReserva = async () => ({ ok: true });`,

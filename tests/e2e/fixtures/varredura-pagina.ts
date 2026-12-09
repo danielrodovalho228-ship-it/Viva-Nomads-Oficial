@@ -189,15 +189,11 @@ async function varrerPaginaUmaVez(page: Page, respostasRuins: string[]): Promise
       if (!ehGrade || !visivel(el)) continue;
       const filhos = Array.from(el.children).filter((c) => visivel(c) && getComputedStyle(c).position !== "absolute");
       if (filhos.length < 3) continue;
-      const cartao = (c: Element) => !!c.querySelector("img") || Array.from(c.querySelectorAll("*")).some((n) => getComputedStyle(n).aspectRatio !== "auto");
+      // Pista 3 (E1358): cartão = foto E texto. Uma célula só de foto (o mosaico 1 grande + 2 pequenas do cartão, a galeria)
+      // não é cartão: o tamanho desigual ali é o desenho, não um defeito de grade.
+      const temTexto = (c: Element) => ((c as HTMLElement).innerText ?? c.textContent ?? "").trim().length > 0;
+      const cartao = (c: Element) => temTexto(c) && (!!c.querySelector("img") || Array.from(c.querySelectorAll("*")).some((n) => getComputedStyle(n).aspectRatio !== "auto"));
       if (!filhos.every(cartao) || new Set(filhos.map((c) => c.tagName)).size > 1) continue;
-      // E1358 (lab de ac0547c16, 09/12): item que ocupa mais de uma coluna ou linha (span) faz da grade um mosaico de
-      // fotos, desigual de propósito — não é fila de cartões iguais.
-      const mosaico = filhos.some((c) => {
-        const s = getComputedStyle(c);
-        return [s.gridColumnStart, s.gridColumnEnd, s.gridRowStart, s.gridRowEnd].some((v) => /span ([2-9]|\d{2,})/.test(v));
-      });
-      if (mosaico) continue;
       // A grade estica o item (li) por padrão: mede a caixa do cartão, descendo pelos invólucros de filho único.
       const caixa = (c: Element) => {
         let n = c;
