@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T759 — bloco parceiro do Muse (31/10): detalhe do parceiro, a 390 e a 1280.
@@ -38,6 +39,7 @@ test.describe("T759 — detalhe do parceiro: nome legível, capa, selo, seções
 
   for (const largura of [390, 1280]) {
     test(`${largura} px`, async ({ page }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await page.goto(`/parceiros/${slug}`, { waitUntil: "domcontentloaded" });
       await expect(page.getByTestId("pagina-parceiro")).toBeVisible({ timeout: 30_000 });

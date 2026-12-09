@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /**
  * Rodada da vigia 24/10 (Pista C): confirmação do merge no lab-crítico do bloco 18 (t353).
@@ -14,6 +15,7 @@ for (const w of [390, 1280]) {
     test.use({ viewport: { width: w, height: w === 1280 ? 900 : 844 } });
 
     test("Buscar vazio avisa, foca o CEP e não navega; digitar some o aviso", async ({ page }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       await page.goto("/parceiros/fotografos", { waitUntil: "domcontentloaded" });
       const busca = page.getByTestId("fotografos-busca");
       await expect(busca).toBeVisible();
@@ -33,6 +35,7 @@ for (const w of [390, 1280]) {
     });
 
     test("sem JavaScript (envio vazio pelo servidor) o mesmo aviso aparece", async ({ browser }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width: w, height: 900 } });
       const p = await ctx.newPage();
       await p.goto("/parceiros/fotografos?cep=&cidade=", { waitUntil: "domcontentloaded" });

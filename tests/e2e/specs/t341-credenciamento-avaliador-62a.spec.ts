@@ -1,6 +1,7 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T341 — Prompt 62-A, Parte 1, sobre o 62-B3: credenciamento (pedido único com os 5 passos e o estado), agenda do
@@ -101,8 +102,11 @@ test.describe("T341 — Prompt 62-A, Parte 1: telas da avaliação do imóvel", 
     const p = await entrar(browser, novo.email, senha);
     for (const w of LARGURAS) {
       await largura(pub, w);
-      await pub.goto("/parceiros", { waitUntil: "domcontentloaded" });
-      await expect(pub.getByRole("link", { name: "Ser avaliador credenciado" })).toBeVisible({ timeout: 30_000 });
+      // E1368 (i): a versão de serviços de /parceiros segue a flag (fixtures/servicos-publicos.ts); escondida, este trecho sai e o resto corre.
+      if (!SERVICOS_ESCONDIDOS) {
+        await pub.goto("/parceiros", { waitUntil: "domcontentloaded" });
+        await expect(pub.getByRole("link", { name: "Ser avaliador credenciado" })).toBeVisible({ timeout: 30_000 });
+      }
 
       await largura(p, w);
       await p.goto("/dashboard/parceiro/avaliacao", { waitUntil: "domcontentloaded" });

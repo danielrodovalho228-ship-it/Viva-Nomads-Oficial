@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { comPrecos } from "../fixtures/precos";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /**
  * T69 — ordem c67e818f: header e botões.
@@ -17,7 +18,7 @@ import { comPrecos } from "../fixtures/precos";
  *  altura. Continua semibold e verde-marca. Os outros botões de /auth e de todas as páginas seguem com 8 px.
  */
 const PRIMARIO = "rgb(28, 107, 58)";
-const PAGINAS = ["/", "/buscar", "/como-funciona", "/para-proprietarios", ...comPrecos("/precos"), "/empresas", "/parceiros", "/pedidos/novo", "/auth"];
+const PAGINAS = ["/", "/buscar", "/como-funciona", "/para-proprietarios", ...comPrecos("/precos"), "/empresas", ...comServicos("/parceiros"), "/pedidos/novo", "/auth"];
 
 async function medirHeader(page: Page) {
   return page.evaluate(() => {

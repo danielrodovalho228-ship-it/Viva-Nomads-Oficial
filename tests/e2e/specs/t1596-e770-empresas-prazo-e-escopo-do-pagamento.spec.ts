@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /**
  * T1596 — GUARDA DO E770/E771/E772 (#3586, merge na main em 09/11): /empresas publica o prazo de resposta (até 7 dias) e a taxa
@@ -31,6 +32,7 @@ for (const largura of [390, 1280]) {
     });
 
     test("/parceiros: a divisão vale só para os serviços de parceiros; a estadia vai direto ao proprietário", async ({ page }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       await page.goto("/parceiros", { waitUntil: "domcontentloaded" });
       const escopo = page.getByTestId("regras-escopo-pagamento");
       await expect(escopo).toBeAttached({ timeout: 30_000 });

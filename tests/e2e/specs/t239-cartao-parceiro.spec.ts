@@ -3,6 +3,7 @@ import sharp from "sharp";
 import { test, expect, type Browser, type Page, type APIRequestContext } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, cpfAleatorio, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { authFile } from "../fixtures/auth";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T239 — Cartão do parceiro (Prompt 31c), laboratório, 390 e 1280 px:
@@ -204,6 +205,7 @@ test.describe("T239 — cartão do parceiro (partnercard)", () => {
   });
 
   test("2. URL do QR abre a página do parceiro e conta qr_scans e ref_partner_views; assinatura adulterada não conta", async ({ browser, request }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     test.setTimeout(120_000);
     const r = await request.get(`/c/${curto}`, { maxRedirects: 0 });
     expect(r.status()).toBe(302);

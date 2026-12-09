@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /*
   T739 — varredura visual das páginas públicas de parceiros a 390 px (Muse, 30/10): em cada página, nenhum estouro
@@ -95,12 +96,14 @@ test.describe("T739 — varredura das páginas de parceiros a 390 px", () => {
   });
 
   const rotas: [string, () => string][] = [
-    ["parceiros", () => "/parceiros"],
-    ["buscar-todas", () => "/parceiros/buscar"],
-    ["buscar-montagem-vazia", () => "/parceiros/buscar?categoria=montagem&cidade=Uberl%C3%A2ndia&uf=MG"],
-    ["buscar-limpeza-cartao", () => "/parceiros/buscar?categoria=limpeza&cidade=Uberl%C3%A2ndia&uf=MG"],
-    ["parceiro-publico", () => `/parceiros/${slug}`],
-    ["fotografos", () => "/parceiros/fotografos"],
+    ...comServicos<[string, () => string]>(
+      ["parceiros", () => "/parceiros"],
+      ["buscar-todas", () => "/parceiros/buscar"],
+      ["buscar-montagem-vazia", () => "/parceiros/buscar?categoria=montagem&cidade=Uberl%C3%A2ndia&uf=MG"],
+      ["buscar-limpeza-cartao", () => "/parceiros/buscar?categoria=limpeza&cidade=Uberl%C3%A2ndia&uf=MG"],
+      ["parceiro-publico", () => `/parceiros/${slug}`],
+      ["fotografos", () => "/parceiros/fotografos"],
+    ),
     ["avaliadores", () => "/parceiros/avaliadores"],
     ["ativar", () => "/parceiros/ativar"],
   ];
