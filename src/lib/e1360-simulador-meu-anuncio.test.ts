@@ -62,6 +62,8 @@ test("L1 — lerMeusAnuncios: resposta 500, rede caída e corpo sem lista viram 
   const r500 = await lerMeusAnuncios(resp(500, { erro: "Não foi possível carregar os seus imóveis agora." }));
   assert.equal(r500.ok, false);
   assert.match(!r500.ok ? r500.diagnostico : "", /500/);
+  // Pista 3: o diagnóstico leva a mensagem do servidor (não só o status).
+  assert.match(!r500.ok ? r500.diagnostico : "", /HTTP 500 — Não foi possível carregar os seus imóveis agora\./);
   const rRede = await lerMeusAnuncios(async () => { throw new TypeError("Failed to fetch"); });
   assert.equal(rRede.ok, false);
   assert.match(!rRede.ok ? rRede.diagnostico : "", /Failed to fetch/);
@@ -93,6 +95,11 @@ test("V1 — valores preenchidos iguais aos do anúncio escolhido; só os campos
   assert.equal(p2.entrada.contas, 99);
   assert.equal(p2.marcados.contas, undefined);
   assert.equal(p2.entrada.valorMensal, 4100);
+  // Pista 3: o mesmo vale para o condomínio — anúncio com condomínio 0 não apaga o digitado nem marca o campo.
+  const [c] = anunciosParaSimular([{ ...ativo, id: "c3", condoFee: 0 }]);
+  const p3 = preencherComAnuncio({ ...base, condoIptu: 77 }, c);
+  assert.equal(p3.entrada.condoIptu, 77);
+  assert.equal(p3.marcados.condoIptu, undefined);
 });
 
 test("V2 — preenche com o anúncio ESCOLHIDO (não com o primeiro da lista)", () => {
@@ -135,6 +142,10 @@ test("S1 — a tela: o botão não depende da lista já carregada, não lê prop
   assert.match(pagina, /lerMeusAnuncios\(/);
   assert.match(pagina, /resultadoDoClique\(/);
   for (const t of ["preencher", "escolher", "nenhum", "falha"]) assert.match(pagina, new RegExp(`"${t}"`), `trata ${t}`);
+  // Pista 3: o que a descrição promete e a t2343 não mede — o botão fica desabilitado durante a leitura, e o preenchimento
+  // é funcional (o que o dono digitou nos outros campos enquanto a leitura corria fica).
+  assert.match(pagina, /disabled=\{lendoAnuncio\}/);
+  assert.match(pagina, /setE\(\(x\) => preencherComAnuncio\(x, anuncio\)\.entrada\)/);
   for (const id of ["sim-usar-anuncio", "sim-anuncio-aviso", "sim-anuncio-diagnostico", "sim-anuncio-escolha"]) assert.match(pagina, new RegExp(id));
 });
 
