@@ -273,8 +273,16 @@ test("conformidade com o mockup: caixa branca, linha de tipo/local com ícone e 
   const chipsHtml = [...cartao(completo()).matchAll(/<li[^>]*data-chip="(\w+)"[^>]*>([\s\S]*?)<\/li>/g)];
   assert.equal(chipsHtml.length, 4);
   for (const [, id, dentro] of chipsHtml) {
-    if (id !== "pets") assert.match(dentro, new RegExp(`data-icone="${ICONE[id as keyof typeof ICONE]}"`), `chip ${id} sem ícone`);
+    // Pista 3 (mordida de 1384ffd4e): o chip de pets também leva o seu ícone (PawPrint), sem exceção.
+    assert.match(dentro, new RegExp(`data-icone="${ICONE[id as keyof typeof ICONE]}"`), `chip ${id} sem ícone`);
     assert.match(dentro.replace(/<[^>]+>/g, ""), /\S{3,}/, `chip ${id} sem texto`);
   }
   assert.match(cartao(completo({ emiteNotaDono: false, parkingSpots: 1 })), /data-chip="garagem"[^>]*>[\s\S]*?data-icone="Car"/);
+  // Pista 3 (mordida de 1384ffd4e): o ícone da casa é decorativo (aria-hidden); o chip apagado é cinza preenchido (mockup)
+  // e o chip aceso pelo filtro é verde (ESPECIFICACAO-E1358: "com o filtro ativo, o chip correspondente fica verde").
+  assert.match(local, /data-icone="House" aria-hidden="true"/);
+  const classeChip = (h: string, id: string) => h.match(new RegExp(`<li class="([^"]*)"[^>]*data-chip="${id}"`))?.[1]?.split(" ") ?? [];
+  const aceso = cartao(completo(), { filtrosAtivos: { pets: true } });
+  for (const c of ["bg-forest", "text-white"]) assert.ok(classeChip(aceso, "pets").includes(c), `chip aceso sem ${c}`);
+  for (const c of ["bg-surface-2", "text-ink"]) assert.ok(classeChip(aceso, "internet").includes(c), `chip apagado sem ${c}`);
 });
