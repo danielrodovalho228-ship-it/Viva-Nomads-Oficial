@@ -22,7 +22,9 @@ for (const largura of [390, 1280]) {
       await expect(faq).toContainText("A equipe responde em até 7 dias");
       await expect(faq).toContainText("A taxa da Viva é do proprietário, por contrato fechado");
       await expect(corpo).toContainText("pagamento da estadia vai direto ao proprietário");
-      await expect(corpo).toContainText("Serviços de parceiros (limpeza, mudança) são contratados à parte");
+      // ASSERÇÃO ALTERADA (E1368, extensão 9ebc338ad4): /empresas deixou de anunciar os serviços de parceiros (limpeza,
+      // mudança); era toContainText("Serviços de parceiros (limpeza, mudança) são contratados à parte").
+      await expect(corpo).not.toContainText("Serviços de parceiros (limpeza, mudança)");
       const texto = await corpo.innerText();
       expect(texto, "nada 'em construção' anunciado").not.toMatch(/em constru[çc][ãa]o/i);
       expect(texto, "sem 'Relatórios' como produto").not.toMatch(/relat[óo]rios/i);
