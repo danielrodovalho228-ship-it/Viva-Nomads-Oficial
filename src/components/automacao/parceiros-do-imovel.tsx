@@ -8,7 +8,7 @@ import { Chip } from "@/components/ui/chip";
 import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
 import { Panel } from "@/components/dashboard/primitives";
 import { atualizarVinculo, convidarParceiroFixo, encerrarVinculo, type OpcaoParceiro, type ParceirosDoImovel, type VinculoNaTela } from "@/lib/automacao/acoes";
-import { CATEGORIAS_VINCULO, type CategoriaVinculo, type ModoVinculo } from "@/lib/automacao/pedidos-do-evento";
+import { CATEGORIAS_CONVITE, CATEGORIAS_VINCULO, type CategoriaVinculo, type ModoVinculo } from "@/lib/automacao/pedidos-do-evento";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 
 const TITULO: Record<CategoriaVinculo, string> = { limpeza: "Limpeza", manutencao: "Manutenção", lavanderia: "Lavanderia", fotografia: "Fotografia" };
@@ -187,9 +187,11 @@ function Convidar({ propertyId, categoria, opcoes, cidade }: { propertyId: strin
 
 /** "Parceiros do imóvel" (Prompt 38): o parceiro fixo por categoria, o modo e as instruções. */
 export function ParceirosDoImovelTela({ dados }: { dados: ParceirosDoImovel }) {
+  // E1368 (Gerente, 09/12/2026): sem convite de manutenção. A categoria só aparece se já houver vínculo, para o dono o encerrar.
+  const mostradas = CATEGORIAS_VINCULO.filter((c) => (CATEGORIAS_CONVITE as readonly string[]).includes(c) || dados.vinculos.some((x) => x.categoria === c));
   return (
     <div className="space-y-4" data-testid="parceiros-do-imovel">
-      {CATEGORIAS_VINCULO.map((c) => {
+      {mostradas.map((c) => {
         const v = dados.vinculos.find((x) => x.categoria === c);
         return (
           <Panel key={c} title={TITULO[c]} data-testid={`categoria-${c}`}>

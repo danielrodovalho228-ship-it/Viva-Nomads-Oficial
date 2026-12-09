@@ -168,7 +168,7 @@ test.describe("T264 — Viva rodando automático (Prompt 38)", () => {
     await apagarContas([ids.dono, ids.morador, ids.limpa, ids.limpa2, ids.reparo]);
   });
 
-  test("1. dono vincula limpeza (automático) e manutenção (confirmar); os parceiros aceitam", async ({ browser }) => {
+  test("1. dono vincula limpeza (automático); manutenção sem convite (vínculo antigo); os parceiros aceitam", async ({ browser }) => {
     test.setTimeout(150_000);
     const d = await abrir(browser, dono.email);
     await d.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
@@ -184,11 +184,16 @@ test.describe("T264 — Viva rodando automático (Prompt 38)", () => {
     await cl.getByTestId("instrucoes-limpeza").fill("Trocar o enxoval; chave na portaria.");
     await cl.getByTestId("convidar-limpeza-enviar").click();
     await expect(d.getByTestId("vinculo-limpeza")).toHaveAttribute("data-status", "pendente", { timeout: 20_000 });
-    // Manutenção: Rui, sempre "confirmar".
-    const cm = d.getByTestId("convidar-manutencao");
-    await cm.getByTestId("parceiro-manutencao").selectOption(ids.pReparo!);
-    await expect(cm).toContainText("Modo: pedir minha confirmação");
-    await cm.getByTestId("convidar-manutencao-enviar").click();
+    // Asserção alterada (E1368, Gerente 09/12/2026): o dono já não convida parceiro de manutenção — no lançamento não há
+    // parceiros de serviços. A tela não mostra a categoria sem vínculo. O vínculo de manutenção que já exista continua
+    // (legível e encerrável): a fixture cria-o direto, para os passos seguintes (o pedido de reparo) seguirem cobertos.
+    await expect(d.getByTestId("categoria-manutencao")).toHaveCount(0);
+    await expect(d.getByTestId("convidar-manutencao")).toHaveCount(0);
+    const { error: semConvite } = await adm()
+      .from("imovel_parceiros")
+      .insert({ property_id: ids.imovel!, categoria: "manutencao", parceiro_id: ids.pReparo!, modo: "confirmar", instrucoes: null });
+    expect(semConvite).toBeNull();
+    await d.reload({ waitUntil: "domcontentloaded" });
     await expect(d.getByTestId("vinculo-manutencao")).toHaveAttribute("data-status", "pendente", { timeout: 20_000 });
     await semRolagemLateral(d);
     await d.screenshot({ path: `${SAIDA}/t264-parceiros-do-imovel-1280.png`, fullPage: true });
