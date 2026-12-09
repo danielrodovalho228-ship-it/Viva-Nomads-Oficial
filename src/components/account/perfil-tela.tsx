@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, CheckCircle2, CircleDashed, Loader2, Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, EXTENSAO_TOQUE_COMPACTO } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { Panel } from "@/components/dashboard/primitives";
 import { SOMBRA_SO_CELULAR, SOMBRA_SO_COMPUTADOR } from "@/lib/conta/visual-mockup";
@@ -321,8 +321,8 @@ export function PerfilTela({ inicial, previaInicial }: { inicial?: PerfilInicial
                     onClick={() => setIdiomas(on ? idiomas.filter((x) => x !== i) : [...idiomas, i])}
                     className={
                       on
-                        ? "inline-flex min-h-10 items-center gap-1 rounded-full bg-forest px-4 text-sm font-semibold text-white"
-                        : "inline-flex min-h-10 items-center rounded-full border border-line bg-white px-4 text-sm text-ink hover:border-forest"
+                        ? `inline-flex min-h-10 items-center gap-1 rounded-full bg-forest px-4 text-sm font-semibold text-white ${EXTENSAO_TOQUE_COMPACTO}`
+                        : `inline-flex min-h-10 items-center rounded-full border border-line bg-white px-4 text-sm text-ink hover:border-forest ${EXTENSAO_TOQUE_COMPACTO}`
                     }
                   >
                     {on && <Check className="h-4 w-4" aria-hidden />} {i}

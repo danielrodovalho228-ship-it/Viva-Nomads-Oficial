@@ -245,7 +245,7 @@ function TenantView({
       {semContrato && (
         <Panel className="mb-6" data-testid="manutencao-sem-contrato">
           <p className="text-sm text-ink">{MSG_SEM_CONTRATO_MANUTENCAO}</p>
-          <Link href="/ajuda" className="mt-3 inline-block text-sm font-medium text-forest underline">
+          <Link href="/ajuda" className="area-de-toque-44 mt-3 inline-block text-sm font-medium text-forest underline">
             Ir para a Central de Ajuda
           </Link>
         </Panel>
