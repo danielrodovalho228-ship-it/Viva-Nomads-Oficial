@@ -8,7 +8,6 @@ import { PALAVRA_CONFIRMACAO, PRAZOS } from "../conta/apagar-conta.ts";
 import { comPortasDePrecos } from "../../config/precos-visivel.ts";
 import { frasePrazo, frasePrazosManutencao } from "../../config/atendimento.ts";
 import { TEXTO_REGRA_UNICA, escadaTaxasCurta, escadaTaxasTexto, exemploCobranca } from "../cobranca/regra.ts";
-import { PCT_PARCEIRO_RECEBE, PCT_TAXA_SERVICO_PARCEIROS } from "../../config/taxa-servico-parceiros.ts";
 
 /** E1111: o exemplo da cobrança, calculado pela regra. */
 const EXEMPLO = exemploCobranca();
@@ -16,15 +15,9 @@ import { DOSSIE_EM_PDF } from "../caucao/prazos.ts";
 import { ESPERA_REENVIO_S, TAMANHO_CODIGO, TEXTO_VALIDADE_CODIGO } from "../seguranca/codigo-acesso.ts";
 import { REGRA_CAUCAO } from "../caucao-regra.ts";
 import {
-  BUSCA_FOTOGRAFOS,
-  CADASTRO_PARCEIRO,
-  CONTATO_NO_ACEITE,
   CONTRATAR_FOTOGRAFO,
-  EMPRESAS_E_GESTORES,
-  MODOS_CONTA,
-  REGRAS_ENTREGA,
-  TAXA_PARCERIA_TEXTO,
-  TIPOS_PARCEIRO,
+  EMPRESAS_E_GESTORES_LANCAMENTO,
+  VIRAR_PARCEIRO_LANCAMENTO,
 } from "./parceiros-texto.ts";
 import { OBRIGATORIOS_ROTULOS } from "../anuncio/prontidao.ts";
 import { CONFERENCIA_PARTES, CONFERENCIA_VALIDADE, fraseConferenciaDevolve } from "../fiscal/conferir.ts";
@@ -71,8 +64,10 @@ export const FAQ: Pergunta[] = [
   {
     id: "como-virar-parceiro",
     pergunta: "Como posso virar parceiro da Viva?",
-    resposta: `${TIPOS_PARCEIRO} ${MODOS_CONTA} ${CADASTRO_PARCEIRO} ${EMPRESAS_E_GESTORES}`,
-    termos: ["parceiro", "parceria", "virar parceiro", "modo parceiro", "cadastro", "cnpj", "mei", "empresa", "gestor", "fotografo", "servico", "limpeza", "seguro", "mobilia"],
+    // E1368 (09/12): remete à entrada do avaliador; antes, tipos de serviço, modo parceiro e o pedido em /parceiros. Os
+    // termos dos serviços (fotografo, servico, limpeza, seguro, mobilia) saem junto: a resposta já não fala deles.
+    resposta: `${VIRAR_PARCEIRO_LANCAMENTO} ${EMPRESAS_E_GESTORES_LANCAMENTO}`,
+    termos: ["parceiro", "parceria", "virar parceiro", "modo parceiro", "cadastro", "cnpj", "mei", "empresa", "gestor"],
   },
   {
     // Correção 62-B3: a entrada do avaliador credenciado.
@@ -82,17 +77,13 @@ export const FAQ: Pergunta[] = [
       "O avaliador credenciado faz a avaliação do imóvel pelo checklist da Viva. É independente: a Viva sugere os avaliadores da cidade, o dono escolhe quem quer e o avaliador define o próprio valor e prazo. Para pedir o credenciamento, abra a página Seja avaliador credenciado (em Parceiros) e toque em Pedir credenciamento: é um só pedido, mesmo para quem ainda não é parceiro. A Viva pede a identidade verificada, CNPJ válido (CPF não é aceito), experiência comprovada, o aceite do código de conduta e uma avaliação de teste revisada antes da primeira real.",
     termos: ["avaliador", "avaliador credenciado", "credenciamento", "avaliacao de imovel", "avaliar imoveis", "laudo"],
   },
-  {
-    id: "taxa-parceria",
-    pergunta: "Taxa de serviço dos parceiros",
-    resposta: `${TAXA_PARCERIA_TEXTO} ${CONTATO_NO_ACEITE} ${REGRAS_ENTREGA}`,
-    termos: ["taxa de parceria", "taxa de servico", "taxa parceiro", PCT_TAXA_SERVICO_PARCEIROS, PCT_PARCEIRO_RECEBE, "fotos", "advertencia", "suspensao", "mensalidade", "dinheiro do servico", "contato", "aceite", "liberado", "entregar"],
-    links: comPortasDePrecos([LINK_PRECOS]),
-  },
+  // E1368 (Gerente, 09/12): saiu o artigo "Taxa de serviço dos parceiros" (taxa-parceria). Descrevia publicamente o
+  // modelo da parceria de serviços (10% sobre o serviço), que não existe no lançamento.
   {
     id: "contratar-fotografo",
     pergunta: "Contratar um fotógrafo para o meu imóvel",
-    resposta: `${CONTRATAR_FOTOGRAFO} ${BUSCA_FOTOGRAFOS}`,
+    // E1368 (09/12): sem a remissão a /parceiros/buscar e /parceiros/fotografos (fotografia é serviço, fora do lançamento).
+    resposta: CONTRATAR_FOTOGRAFO,
     termos: ["fotografo", "fotografos", "contratar fotografo", "fotos profissionais", "cep", "ensaio"],
   },
   {
