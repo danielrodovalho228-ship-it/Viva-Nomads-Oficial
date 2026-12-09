@@ -21,11 +21,12 @@ test.describe("T2341 — mapa da /buscar só monta quando pedido e visto", () =>
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
     await page.goto("/buscar", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("pilula-mapa")).toBeVisible({ timeout: 30_000 });
+    // Asserção alterada (E1373, 09/12): abaixo do lg o mapa abre pela pílula flutuante "Mapa | N imóveis"; a pílula Mapa da fila é só do computador.
+    await expect(page.getByTestId("pilula-mapa-flutuante")).toBeVisible({ timeout: 30_000 });
     await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     expect(await montados(page), "mapa montado com a vista fechada").toBe(0);
     expect(await motorCarregado(page), "motor do mapa carregado com a vista fechada").toBe(false);
-    await page.getByTestId("pilula-mapa").tap();
+    await page.getByTestId("pilula-mapa-flutuante").tap();
     await expect(page.locator(MAPA).first()).toBeAttached({ timeout: 30_000 });
     await ctx.close();
   });
@@ -34,7 +35,8 @@ test.describe("T2341 — mapa da /buscar só monta quando pedido e visto", () =>
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
     const page = await ctx.newPage();
     await page.goto("/buscar", { waitUntil: "domcontentloaded" });
-    await page.getByTestId("pilula-mapa").tap();
+    // Asserção alterada (E1373, 09/12): abaixo do lg o mapa abre pela pílula flutuante "Mapa | N imóveis"; a pílula Mapa da fila é só do computador.
+    await page.getByTestId("pilula-mapa-flutuante").tap();
     await expect(page.locator(MAPA).first()).toBeAttached({ timeout: 30_000 });
     await page.getByTestId("botao-lista-mapa").tap();
     await expect(page.locator(MAPA)).toHaveCount(0);

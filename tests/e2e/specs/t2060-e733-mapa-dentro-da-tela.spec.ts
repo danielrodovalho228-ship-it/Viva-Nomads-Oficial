@@ -46,7 +46,12 @@ for (const largura of LARGURAS) {
 
       await dentroDaTela(page, "pilula-mais", largura);
       await dentroDaTela(page, "pilula-ordenar", largura);
-      await dentroDaTela(page, "pilula-mapa", largura);
+      // Asserção alterada (E1373, 09/12): abaixo do lg o mapa abre pela pílula flutuante "Mapa | N imóveis"; a pílula Mapa da fila é só do computador.
+      if (largura >= 1024) await dentroDaTela(page, "pilula-mapa", largura);
+      else {
+        await expect(page.getByTestId("pilula-mapa")).toBeHidden();
+        await dentroDaTela(page, "pilula-mapa-flutuante", largura);
+      }
 
       const lateral = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(lateral, `/buscar rola ${lateral} px de lado a ${largura} px`).toBeLessThanOrEqual(0);

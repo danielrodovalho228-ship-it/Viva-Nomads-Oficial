@@ -8,7 +8,9 @@ import { test, expect, type Page } from "@playwright/test";
        pílula sai e o "Lista" entra no mesmo lugar; o "Lista" devolve a lista e a pílula. No fim da página a pílula não
        tapa o rodapé.
     2. 768 px: a mesma pílula (abaixo do lg o mapa não está ao lado da lista), sem tapar o rodapé.
-    3. 1280 px: sem a pílula (o mapa já está ao lado da lista).
+    3. 1280 px: sem a pílula (o mapa já está ao lado da lista); fica o botão Mapa da fila.
+    Em todas as larguras abaixo do lg, o botão Mapa da fila de filtros não aparece e a pílula é branca com contorno
+    (decisões do Gerente, 09/12).
     4. Busca vazia (?preco=300): sem a pílula.
 */
 const SAIDA = "tests/laboratorio/saida";
@@ -46,6 +48,12 @@ async function fimDaPaginaLivre(page: Page, largura: number) {
 async function conferirPilula(page: Page, largura: number) {
   const pilula = page.getByTestId("pilula-mapa-flutuante");
   await expect(pilula).toBeVisible();
+  // Gerente (09/12): abaixo do lg só a pílula leva ao mapa; o botão Mapa da fila de filtros fica no computador.
+  await expect(page.getByTestId("pilula-mapa"), `${largura}: sem o botão Mapa da fila`).toBeHidden();
+  // Branca com contorno (mockup busca-card).
+  const [fundo, borda] = await pilula.evaluate((e) => [getComputedStyle(e).backgroundColor, getComputedStyle(e).borderTopWidth]);
+  expect(fundo, `${largura}: pílula branca`).toBe("rgb(255, 255, 255)");
+  expect(borda, `${largura}: com contorno`).toBe("1px");
   const n = await numeroDaContagem(page);
   await expect(pilula).toHaveText(new RegExp(`^\\s*Mapa\\s*${n} ${n === 1 ? "imóvel" : "imóveis"}\\s*$`));
   await expect(pilula).toHaveAccessibleName(n === 1 ? "Ver o imóvel no mapa" : `Ver os ${n} imóveis no mapa`);
@@ -123,6 +131,7 @@ test.describe("T2352 — E1373: pílula flutuante Mapa | N imóveis", () => {
     await page.goto("/buscar", { waitUntil: "networkidle" });
     await expect(page.getByTestId("busca-lista")).toBeVisible();
     await expect(page.getByTestId("pilula-mapa-flutuante")).toBeHidden();
+    await expect(page.getByTestId("pilula-mapa"), "no computador fica o botão Mapa da fila").toBeVisible();
   });
 
   test("390 px, busca vazia: sem a pílula", async ({ page }) => {

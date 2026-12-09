@@ -53,12 +53,22 @@ test("E1373-3: a pílula renderizada — 'Mapa', divisória e 'N imóveis', com 
   assert.match(um, />1 imóvel</);
 });
 
-test("E1373-4: flutuante verde, fixa no lugar do 'Lista', só abaixo do lg", () => {
-  const c = classes(renderToStaticMarkup(h(PilulaMapaFlutuante, { n: 4, onAbrir: () => {} })));
-  for (const k of ["vn-lista-mapa", "fixed", "left-1/2", "-translate-x-1/2", "z-30", "bg-forest", "hover:bg-night", "rounded-full", "shadow-flutuante", "lg:hidden", "h-12", "whitespace-nowrap"]) {
+test("E1373-4: branca com contorno (mockup busca-card, decisão do Gerente 09/12), fixa no lugar do 'Lista', só abaixo do lg", () => {
+  const html = renderToStaticMarkup(h(PilulaMapaFlutuante, { n: 4, onAbrir: () => {} }));
+  const c = classes(html);
+  for (const k of ["vn-lista-mapa", "fixed", "left-1/2", "-translate-x-1/2", "z-30", "bg-white", "border", "border-line", "text-ink", "hover:border-ink", "rounded-full", "shadow-flutuante", "lg:hidden", "h-12", "whitespace-nowrap"]) {
     assert.ok(c.includes(k), `falta a classe ${k}: ${c.join(" ")}`);
   }
-  assert.ok(!c.includes("bg-ink"), "o fundo é o verde do 'Lista', não o preto da flutuante");
+  for (const k of ["bg-ink", "bg-forest", "text-white"]) assert.ok(!c.includes(k), `a pílula é branca, sem ${k}`);
+  assert.match(html, /data-testid="pilula-mapa-divisoria"[^>]*class="[^"]*\bbg-line\b/, "divisória no cinza do contorno");
+});
+
+test("E1373-7: abaixo do lg só a pílula flutuante leva ao mapa — o botão Mapa da fila de filtros fica no computador", () => {
+  const barra = fonteSemComentarios(readFileSync(new URL("./barra-pilulas.tsx", import.meta.url), "utf8"));
+  const i = barra.indexOf('data-testid="pilula-mapa"');
+  const chip = barra.slice(barra.lastIndexOf("<Chip", i), barra.indexOf(">", i));
+  const cls = chip.match(/className="([^"]+)"/)![1].split(/\s+/);
+  assert.ok(cls.includes("hidden") && cls.includes("lg:inline-flex"), cls.join(" "));
 });
 
 test("E1373-5: na busca, aparece pela regra e o toque abre a vista do mapa", () => {

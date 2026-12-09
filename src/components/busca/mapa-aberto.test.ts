@@ -133,7 +133,9 @@ test("F4-7: a pílula Mapa ativa fica preenchida de verde (mockups busca-mapa-*)
   const tag = barra.slice(barra.lastIndexOf("<Chip", i), barra.indexOf(">", i));
   const m = tag.match(/className="([^"]+)"/);
   assert.ok(m);
-  assert.deepEqual(classes(m[1]), classes("alvo-toque shrink-0 gap-2 whitespace-nowrap aria-pressed:border-forest aria-pressed:bg-forest"));
+  // Asserção alterada (E1373, 09/12): a pílula Mapa da fila só aparece no computador; no celular abre-se o mapa pela
+  // pílula flutuante "Mapa | N imóveis".
+  assert.deepEqual(classes(m[1]), classes("alvo-toque hidden shrink-0 gap-2 whitespace-nowrap aria-pressed:border-forest aria-pressed:bg-forest lg:inline-flex"));
 });
 
 test("F5-6: ao abrir a vista do mapa no celular, o mapa sobe para logo abaixo da faixa fixa dos filtros", () => {
