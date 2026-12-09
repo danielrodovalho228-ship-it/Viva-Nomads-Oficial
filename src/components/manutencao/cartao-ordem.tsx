@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Clock } from "lucide-react";
 import { Panel } from "@/components/dashboard/primitives";
-import { Button, ButtonLink } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   EXEMPLOS_MANUTENCAO,
   PRAZO_MANUTENCAO_H,
@@ -23,7 +23,6 @@ import {
   type MensagemOrdem,
 } from "@/lib/data/manutencao-actions";
 import { CONFIRMACAO_MORADOR_H, estadoSolucao, moradorPodeResponder, type OrdemSolucao } from "@/lib/manutencao-solucao";
-import { hrefPedirServico } from "@/lib/estadia/acoes";
 import { cn } from "@/lib/utils";
 
 /** Prazo do proprietário (critério 2): "Responder até <data/hora de Brasília>" + situação. */
@@ -239,20 +238,8 @@ export function CartaoOrdem({
         </span>
       </button>
 
-      {/* Prompt 59-A: prazo de solução vencido → o dono vê, sem abrir o cartão, o caminho para chamar um parceiro. */}
-      {papel === "proprietario" && !demo && o.propertyId && o.status !== "resolvido" && estadoSolucao(paraSolucao(o), new Date()).estado === "vencido" && (
-        <div className="mt-3">
-          <ButtonLink
-            href={`${hrefPedirServico("manutencao", { imovelId: o.propertyId, cidade: o.cidade ?? "" })}&descricao=${encodeURIComponent(o.description.slice(0, 500))}`}
-            variant="secondary"
-            size="sm"
-            data-testid="ordem-chamar-parceiro"
-          >
-            Chamar um parceiro de manutenção
-          </ButtonLink>
-        </div>
-      )}
-
+      {/* E1368 (Gerente, 09/12/2026): o botão de chamar terceiros na ordem vencida saiu — a manutenção é do
+          proprietário e a Viva não a terceiriza. */}
       {aberto && (
         <div className="mt-3 grid gap-4 border-t border-sage-100 pt-3 lg:grid-cols-2" data-testid="solicitacao-detalhe">
           <section>

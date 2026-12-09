@@ -46,7 +46,9 @@ test("E941 seguimento — cada destino existe e mostra a ação que a resposta n
   assert.match(pedidos, /Marcar atendido/);
   assert.match(ler("app/(dashboard)/dashboard/contratos/contratos-client.tsx"), /<ProblemaComIsto tipo="contrato"/);
   assert.match(ler("app/(dashboard)/dashboard/solicitacoes/page.tsx"), /<CartaoOrdem/);
-  assert.match(ler("components/manutencao/cartao-ordem.tsx"), /Chamar um parceiro de manutenção/);
+  // Asserção alterada (E1368, Gerente 09/12/2026): o botão "Chamar um parceiro de manutenção" saiu da ordem vencida (a
+  // manutenção é do proprietário; a Viva não oferece parceiros de manutenção) — a tela continua a mostrar a ordem.
+  assert.doesNotMatch(ler("components/manutencao/cartao-ordem.tsx"), /parceiro de manutenção/);
 });
 
 test("E941 seguimento — a rota da conta, sem sessão, volta à mesma tela depois de entrar (proxy com redirect)", () => {

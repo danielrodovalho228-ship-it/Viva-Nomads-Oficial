@@ -92,7 +92,9 @@ test("chamado: os 4 estados do prazo de solução e os botões de cada lado", ()
   assert.match(c, /Ainda não resolveu/);
   assert.doesNotMatch(c, />\s*Reabrir\s*</);
   assert.match(c, /data-testid="ordem-responder-ate"/);
-  assert.match(c, /papel === "proprietario"[\s\S]{0,200}=== "vencido"[\s\S]{0,600}Chamar um parceiro de manutenção/);
+  // Asserção alterada (E1368, Gerente 09/12/2026): a ordem vencida já não oferece "Chamar um parceiro de manutenção" ao
+  // proprietário — a manutenção é dele; a Viva não oferece parceiros de manutenção.
+  assert.doesNotMatch(c, /ordem-chamar-parceiro|parceiro de manutenção/);
 });
 
 test("um primário por tela: nada no cartão do chamado nem no bloco do imóvel usa o botão primário", () => {

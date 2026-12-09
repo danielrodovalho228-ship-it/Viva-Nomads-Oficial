@@ -37,7 +37,7 @@ export async function avisarPrazoManutencao(db: Db, ordemId: string, tipo: Aviso
   const textoDono: Record<AvisoSolucao, string> = {
     abertura: `há um pedido de manutenção em ${titulo}: ${ate}.`,
     antes_do_prazo: `o prazo da manutenção em ${titulo} está perto do fim: ${ate}.`,
-    vencido: `o prazo de solução da manutenção em ${titulo} venceu. Se precisar, chame um parceiro de manutenção pela ordem.`,
+    vencido: `o prazo de solução da manutenção em ${titulo} venceu. A solução continua com você; soluções fora do prazo repetidas tiram o selo do anúncio.`,
     reaberta: `o morador reabriu a manutenção em ${titulo}. O prazo original continua: ${s.texto}.`,
   };
   const { error } = await db.from("service_order_eventos").insert({ service_order_id: ordemId, papel: "sistema", tipo: "aviso", status_para: tipo, criado_em: agora.toISOString() });
@@ -57,7 +57,7 @@ export async function avisarPrazoManutencao(db: Db, ordemId: string, tipo: Aviso
       pushUrl: `/dashboard/solicitacoes?ordem=${ordemId}`,
       imovelId: o.property_id as string | null,
       body: (n) => `Olá${n ? " " + n : ""}, ${textoDono[tipo]}`,
-      ctaLabel: tipo === "vencido" ? "Ver a ordem e chamar um parceiro" : "Ver a ordem",
+      ctaLabel: "Ver a ordem",
       prazoHoje,
     }).catch(() => null);
   }

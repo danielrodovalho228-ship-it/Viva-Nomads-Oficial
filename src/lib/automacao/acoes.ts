@@ -14,7 +14,7 @@ import { rotuloCategoria } from "@/lib/parceiros/regras";
 import { evento, rota } from "@/lib/parceiros/pedido-servidor";
 import { automacaoDaEstadia, criarPedidoAutomatico, enviarAoParceiro } from "./servidor";
 import { textoConvite, textoResposta } from "./textos-vinculo";
-import { CATEGORIAS_VINCULO, ROTULO_GATILHO, type CategoriaVinculo, type Gatilho, type ModoVinculo } from "./pedidos-do-evento";
+import { CATEGORIAS_CONVITE, CATEGORIAS_VINCULO, ROTULO_GATILHO, vinculoEditavel, type CategoriaVinculo, type Gatilho, type ModoVinculo } from "./pedidos-do-evento";
 
 /*
   Ações do Prompt 38 ("Viva rodando automático"): o dono convida o parceiro fixo do imóvel, troca o modo e as
@@ -116,7 +116,8 @@ export async function parceirosDoImovel(propertyId: string): Promise<ParceirosDo
     }));
   // Opções por categoria: parceiros publicados que atendem a cidade do imóvel, com os serviços da categoria.
   const opcoes = {} as Record<CategoriaVinculo, OpcaoParceiro[]>;
-  const faltam = CATEGORIAS_VINCULO.filter((c) => !vinculos.some((v) => v.categoria === c));
+  // E1368: só as categorias de convite buscam opções (sem parceiros de manutenção).
+  const faltam = CATEGORIAS_CONVITE.filter((c) => !vinculos.some((v) => v.categoria === c));
   const listas = await Promise.all(faltam.map((c) => buscarParceiros({ categoria: c, cidade: im.city }).then((r) => r.lista)));
   const ids = [...new Set(listas.flat().map((p) => p.id))];
   const { data: sv } = ids.length
@@ -161,7 +162,8 @@ export async function convidarParceiroFixo(e: EntradaVinculo): Promise<Res<{ id:
   if ("erro" in s) return { ok: false, erro: s.erro };
   const im = await imovelDoDono(s.admin, e.propertyId, s.userId);
   if (!im) return { ok: false, erro: "Imóvel não encontrado." };
-  if (!(CATEGORIAS_VINCULO as readonly string[]).includes(e.categoria)) return { ok: false, erro: "Escolha a categoria." };
+  // E1368: o convite a parceiro de manutenção fechou também no servidor.
+  if (!(CATEGORIAS_CONVITE as readonly string[]).includes(e.categoria)) return { ok: false, erro: "Escolha a categoria." };
   const v = validarModoInstrucoes(e.modo, e.instrucoes);
   if ("erro" in v) return { ok: false, erro: v.erro };
   if (!UUID.test(e.parceiroId)) return { ok: false, erro: "Escolha o parceiro." };
@@ -216,6 +218,8 @@ export async function atualizarVinculo(vinculoId: string, e: { modo: string; ins
   if ("erro" in s) return { ok: false, erro: s.erro };
   const v = await carregarVinculo(s.admin, vinculoId);
   if (!v || v.properties?.owner_id !== s.userId || !["pendente", "ativo"].includes(v.status)) return { ok: false, erro: "Vínculo não encontrado." };
+  // E1368 (decisão 2188): sem a chave dos parceiros de serviços, o vínculo antigo só se encerra.
+  if (!vinculoEditavel(v.categoria)) return { ok: false, erro: "Este vínculo não aceita mudanças agora. Você pode encerrá-lo." };
   const m = validarModoInstrucoes(e.modo, e.instrucoes);
   if ("erro" in m) return { ok: false, erro: m.erro };
   const { error } = await s.admin.from("imovel_parceiros").update({ modo: m.modo, instrucoes: m.instrucoes }).eq("id", v.id).in("status", ["pendente", "ativo"]);
