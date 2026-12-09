@@ -19,7 +19,9 @@ export { TEXTO_REGRA_UNICA } from "../lib/cobranca/regra.ts";
  * "Quanto mais imóveis ativos, menor a taxa: 1–2 imóveis: 12% · … · 16–19 imóveis: 6%. Carteira a partir de 20
  * imóveis ou administradora de imóveis: fale com a Viva." Prompt 078 (16/11/2026): sem o Plano Gestor nem taxa abaixo da escada.
  */
-export const FRASE_ESCADA_TAXAS = `Quanto mais imóveis ativos, menor a taxa: ${escadaTaxasTexto()}. ${TEXTO_CARTEIRAS}`;
+/** E1340: a escada sozinha, sem a linha das carteiras — é o que Conta › Plano mostra dentro do aplicativo. */
+export const FRASE_ESCADA_SO_TAXAS = `Quanto mais imóveis ativos, menor a taxa: ${escadaTaxasTexto()}.`;
+export const FRASE_ESCADA_TAXAS = `${FRASE_ESCADA_SO_TAXAS} ${TEXTO_CARTEIRAS}`;
 
 /** Fragmento único sobre contato: entra em toda frase que fala de telefone, e-mail ou redes. */
 export const CONTATO_NUNCA_TROCADO = "telefone, e-mail e redes sociais nunca são trocados";

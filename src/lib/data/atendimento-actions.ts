@@ -1,5 +1,6 @@
 "use server";
 
+import { ehAppNoServidor } from "@/lib/modo-app-servidor";
 import { MSG_CONTRATOS_SEM_LEITURA } from "@/lib/atendimento/contratos-aviso";
 import { linhaQuemRespondeuHtml } from "@/lib/atendimento/quem-respondeu";
 import crypto from "node:crypto";
@@ -220,7 +221,8 @@ export async function abrirChamado(
       tipo,
       categoria: cat.key,
       prioridade,
-      canal: input.canal === "app" ? "app" : "site",
+      // ORDEM-DUET-1966: o canal "app" vem da regra única do modo app (lib/app-mode), não só do que o formulário diz.
+      canal: input.canal === "app" || (await ehAppNoServidor()) ? "app" : "site",
       assunto,
       contexto_tipo: contextoTipo,
       contexto_id: contextoId,

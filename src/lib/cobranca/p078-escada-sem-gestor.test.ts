@@ -93,7 +93,9 @@ test("078: os textos da escada saem da regra — 16–19 = 6%, 'até 6%', e a li
 
 test("078 (estático): as superfícies citam a escada e a linha de carteiras pela fonte única, sem número escrito à mão", () => {
   const usa: [string, RegExp][] = [
-    ["src/config/textos-regulados.ts", /escadaTaxasTexto\(\)\}\. \$\{TEXTO_CARTEIRAS\}/],
+    // E1340 (ORDEM-DUET-1962): antes /escadaTaxasTexto\(\)\}\. \$\{TEXTO_CARTEIRAS\}/ — a escada passa a ter nome próprio
+    // (FRASE_ESCADA_SO_TAXAS, a que o aplicativo mostra) e a frase do site junta-lhe a linha das carteiras: o texto é o mesmo.
+    ["src/config/textos-regulados.ts", /escadaTaxasTexto\(\)\}\.`;\s*export const FRASE_ESCADA_TAXAS = `\$\{FRASE_ESCADA_SO_TAXAS\} \$\{TEXTO_CARTEIRAS\}`;/],
     ["src/app/(public)/page.tsx", /\{TAXA_MAIOR_TEXTO\}[^\n]*\{TAXA_MENOR_TEXTO\}[^\n]*\{TEXTO_CARTEIRAS\}/],
     ["src/app/(public)/para-proprietarios/page.tsx", /\{INTRO_ESCADA_TAXAS\}[\s\S]*\{escadaTaxasItens\(\)\.map[\s\S]*\{TEXTO_CARTEIRAS\}/], // ASSERÇÃO ALTERADA (H12, ORDEM-DUET-1971): antes /\{FRASE_ESCADA_TAXAS\}/ — a escada virou lista
     ["src/app/(public)/como-funciona/page.tsx", /\{FRASE_ESCADA_TAXAS\}/],
@@ -104,7 +106,10 @@ test("078 (estático): as superfícies citam a escada e a linha de carteiras pel
     ["src/lib/atendimento/parceiros-texto.ts", /\$\{escadaTaxasCurta\(\)\}\)\. \$\{TEXTO_CARTEIRAS\}/],
     ["src/components/modelo-negocio/modelo-negocio.tsx", /\{TEXTO_CARTEIRAS\}/],
     ["src/components/financeiro/modelo-financeiro.tsx", /\{TEXTO_CARTEIRAS\}/],
-    ["src/components/account/plano-gestor-conta.tsx", /textoTaxaNaConta\(t\) : FRASE_ESCADA_TAXAS/],
+    // E1340 (ORDEM-DUET-1962): antes /textoTaxaNaConta\(t\) : FRASE_ESCADA_TAXAS/ na tela — o texto passa a sair de
+    // textoDoPlanoNaConta (gestor.ts), que no site devolve exatamente o mesmo e no aplicativo tira a linha das carteiras.
+    ["src/components/account/plano-gestor-conta.tsx", /textoDoPlanoNaConta\(t, app\)/],
+    ["src/lib/planos/gestor.ts", /const site = t \? textoTaxaNaConta\(t\) : FRASE_ESCADA_TAXAS;/],
   ];
   for (const [arquivo, re] of usa) {
     const fonte = ler(arquivo);

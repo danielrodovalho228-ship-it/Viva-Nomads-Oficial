@@ -16,6 +16,8 @@ import { linksDoCartaoServicos } from "@/lib/parceiros/cartao-servicos";
 import { TEXTO_CARTEIRAS } from "@/config/planos";
 import { PRECOS_VISIVEL } from "@/config/precos-visivel";
 import { linksDoCartaoGestores } from "@/lib/parceiros/tipos-parceria";
+import { PorModo } from "@/components/app/por-modo";
+import { linksParaOApp, textoParaOApp } from "@/lib/planos/app-sem-planos";
 import { PARCEIROS_HEROI_SUBTITULO, PARCEIROS_NUMERO_CONTATO } from "@/config/textos-regulados";
 
 export const metadata: Metadata = {
@@ -45,6 +47,10 @@ const CARDS = [
   { id: "seguros", titulo: "Seguros", selo: "Em breve", texto: "Seguros para imóveis mobiliados. Em breve: peça a parceria como \"Outro serviço\" e avisamos quando abrir.",
     links: [{ href: "/parceiros?categoria=outro#quero-ser-parceiro", rotulo: "Pedir parceria" }] },
 ];
+
+function LinksDoCartao({ links }: { links: { href: string; rotulo: string }[] }) {
+  return <>{links.map((l) => <Link key={l.href} href={l.href} className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-blue-700">{l.rotulo}</Link>)}</>;
+}
 
 const PASSOS = [
   { t: "Peça a parceria", d: "Com a sua conta: conte o que você faz e onde atende. Leva poucos minutos.", foto: "/images/unicas/parceiros-passo-cadastro.webp", alt: "Pessoa preenchendo o cadastro no notebook" },
@@ -123,13 +129,14 @@ export default async function ParceirosPage({ searchParams }: { searchParams: Pr
                     <h3 className="line-clamp-2 font-title text-lg font-semibold text-ink">{c.titulo}</h3>
                     <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${c.selo === "Aberto" ? "bg-sage-100 text-forest" : "bg-night/10 text-ink"}`}>{c.selo}</span>
                   </div>
-                  <p className="mt-2 flex-1 text-sm leading-relaxed text-muted">{c.texto}</p>
+                  <p className="mt-2 flex-1 text-sm leading-relaxed text-muted"><PorModo site={c.texto} app={textoParaOApp(c.texto)} /></p>
                   {/* E1033 (passo 3): cada link é uma caixa REAL de 44 px. Antes tinham 20 px com uma área invisível de 44 px, e
                       as duas linhas ficavam a 36 px: a área de um link invadia o da linha seguinte. O espaço vertical vem
                       agora da própria caixa (gap só na horizontal); as margens compensam a altura a mais, para o primeiro e
                       o último link ficarem onde estavam. Duas linhas passam de 36 para 44 px de distância. */}
                   <div className="-mb-3 mt-1 flex flex-wrap gap-x-4 text-sm font-semibold text-forest">
-                    {c.links.map((l) => <Link key={l.href} href={l.href} className="inline-flex min-h-11 items-center underline underline-offset-2 hover:text-blue-700">{l.rotulo}</Link>)}
+                    {/* ORDEM-DUET-1966: no app, o cartão Gestores fica sem a linha das carteiras e sem a porta das taxas/preços. */}
+                    <PorModo site={<LinksDoCartao links={c.links} />} app={<LinksDoCartao links={linksParaOApp(c.links)} />} />
                   </div>
                 </div>
               </li>

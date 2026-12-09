@@ -17,6 +17,14 @@ export function isAppUserAgent(ua: string | null | undefined): boolean {
 }
 
 /**
+ * ORDEM-DUET-1966: A REGRA ÚNICA do servidor para "este pedido vem do app" — o cookie vn_app=1 ou o user-agent do app.
+ * Usam-na o proxy e lib/modo-app-servidor (páginas, rotas e ações). No navegador, a mesma regra marca <html data-app>.
+ */
+export function ehPedidoDoApp(cookieApp: string | null | undefined, ua: string | null | undefined): boolean {
+  return cookieApp === "1" || isAppUserAgent(ua);
+}
+
+/**
  * Rotas de MARKETING que não existem no app: redirecionam para a aba inicial do
  * papel (inquilino → Buscar; proprietário → Painel; sem login → boas-vindas).
  */

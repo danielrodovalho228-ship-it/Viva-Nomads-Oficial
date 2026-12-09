@@ -1,5 +1,8 @@
 "use client";
 
+import { useModoApp } from "@/lib/use-native";
+import { PorModo } from "@/components/app/por-modo";
+import { linksDaAjuda, textoParaOApp } from "@/lib/planos/app-sem-planos";
 import { AVISO_CONTRATOS_INDISPONIVEIS } from "@/lib/atendimento/contratos-aviso";
 import { ROTULO_QUEM_RESPONDEU } from "@/lib/atendimento/quem-respondeu";
 import { estadoDoChamado, rotuloDoChamado } from "@/lib/atendimento/estado-chamado";
@@ -293,6 +296,9 @@ export function PerguntasDaCentral({ ids, titulo }: { ids?: readonly string[]; t
 function Perguntas({ perfil, ids, titulo }: { perfil: PerfilAjuda; ids?: readonly string[]; titulo: string }) {
   const [q, setQ] = useState("");
   const [aberta, setAberta] = useState<string | null>(null);
+  // ORDEM-DUET-1966: no app, as respostas e os links ficam sem planos/carteiras (o filtro único de lib/planos/app-sem-planos).
+  // Na dúvida (null), os links seguem o app (a resposta abre com um toque, já depois de montar).
+  const app = useModoApp();
   const resultado = useMemo(() => {
     const achadas = buscarFaq(q);
     if (!ids) return achadas;
@@ -336,8 +342,10 @@ function Perguntas({ perfil, ids, titulo }: { perfil: PerfilAjuda; ids?: readonl
               </button>
               {aberta === p.id && (
                 <div className="pb-3">
-                  <p className="text-sm leading-relaxed text-muted"><TextoComRemissoes texto={respostaPara(p, perfil)} nomeados /></p>
-                  {p.links?.map((l) => (
+                  <p className="text-sm leading-relaxed text-muted">
+                    <PorModo site={<TextoComRemissoes texto={respostaPara(p, perfil)} nomeados />} app={<TextoComRemissoes texto={textoParaOApp(respostaPara(p, perfil))} nomeados />} />
+                  </p>
+                  {linksDaAjuda(p.links, app).map((l) => (
                     <Link key={l.href} href={l.href} className="mt-2 inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-forest underline underline-offset-2" data-testid={`faq-link-${p.id}`}>
                       {l.rotulo} <ChevronRight className="h-4 w-4" aria-hidden />
                     </Link>
