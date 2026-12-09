@@ -144,8 +144,10 @@ const DESENHOS: Record<NomeIlustracao, ReactNode> = {
       <path d="M36 74 L95 22 L154 74" fill="none" className={TRACO} strokeWidth={8} strokeLinecap="round" strokeLinejoin="round" />
       <rect x={84} y={92} width={22} height={35} rx={4} className={AZUL} />
       <rect x={56} y={76} width={16} height={16} rx={3} className={AZUL_CLARO} />
-      <path d="M128 44 c-3 -8 -16 -9 -19 0 c-2 6 2 11 10 17 c8 -6 12 -11 9 -17 z" className={CORAL} />
-      <path d="M30 127 v-14 M24 118 c6 -1 9 -5 9 -10 c-6 1 -9 5 -9 10 z M36 118 c-6 -1 -9 -5 -9 -10 c6 1 9 5 9 10 z" fill="none" className="stroke-ilustra-verde" strokeWidth={4} strokeLinecap="round" />
+      {/* O coração e a planta no lugar e na cor das amostras; o contorno redesenhado para ler como coração e folhas. */}
+      <path d="M118 62 C106 54 103 47 107 42 C111 37 117 39 118 43 C119 39 125 37 129 42 C133 47 130 54 118 62 Z" className={CORAL} />
+      <path d="M30 127 v-16" fill="none" className="stroke-ilustra-verde" strokeWidth={4} strokeLinecap="round" />
+      <path d="M30 117 C24 117 20 113 20 107 C26 107 30 111 30 117 Z M30 113 C36 113 40 109 40 103 C34 103 30 107 30 113 Z" className={VERDE} />
     </>
   ),
 };
