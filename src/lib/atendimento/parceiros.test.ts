@@ -10,9 +10,12 @@ import { FAQ } from "./faq.ts";
 
 test("a Viva sabe explicar como virar parceiro, com os links certos", () => {
   const f = fontes();
-  for (const link of ["/parceiros/fotografos", "/empresas", "/auth", "/parceiros"]) {
+  // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): antes as fontes traziam /parceiros/fotografos e
+  // /parceiros (serviços); agora a entrada do avaliador, e nenhum dos dois.
+  for (const link of ["/parceiros/avaliadores", "/empresas", "/auth"]) {
     assert.ok(f.includes(link), `fontes sem ${link}`);
   }
+  assert.doesNotMatch(f, /\/parceiros\/fotografos|\/parceiros(?![\w/-])/);
   const p = FAQ.find((x) => x.id === "como-virar-parceiro");
   assert.ok(p, "FAQ sem a pergunta de parceiro");
   // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): antes /Fotografia/ e "Empresa que quer ser

@@ -12,6 +12,8 @@ import { readFileSync } from "node:fs";
 import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
 import { FAQ, respostaPara } from "./atendimento/faq.ts";
 import { DESTINOS_REMISSAO, pedacosComRemissoes } from "./ajuda/remissoes.ts";
+import { SYSTEM_VIVA } from "./atendimento/viva-prompt.ts";
+import { BUSCA_FOTOGRAFOS, CADASTRO_PARCEIRO, EMPRESAS_E_GESTORES, MODOS_CONTA, TIPOS_PARCEIRO } from "./atendimento/parceiros-texto.ts";
 
 const ler = (p: string) => fonteSemComentarios(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
 const constantes = ler("lib/constants.ts");
@@ -20,6 +22,8 @@ const navbar = ler("components/layout/navbar.tsx");
 const rodape = ler("components/layout/footer.tsx");
 
 const AVALIADOR = "/parceiros/avaliadores";
+/** No texto corrido não há aspas: qualquer /parceiros (e o seu complemento) que o leitor veja escrito. */
+const caminhosNoTexto = (t: string) => [...t.matchAll(/(?<![\w/])(\/parceiros(?:\/[\w-]+)*)/g)].map((m) => m[1]);
 /** Qualquer destino de /parceiros (a porta geral, a busca, fotógrafos, ativar, a página de um parceiro) menos o avaliador. */
 const destinosParceiros = (s: string) => [...s.matchAll(/["'`](\/parceiros(?:\/[^"'`#?]*)?)/g)].map((m) => m[1]);
 
@@ -72,8 +76,6 @@ test("E1368 (f): o sitemap público não lista /parceiros nem /parceiros/fotogra
 // perde a remissão a parceiros (fotografia é serviço, fora do lançamento).
 test("E1368 (g): as respostas do FAQ não remetem a parceiros de serviços; virar parceiro leva ao avaliador", () => {
   const resposta = (id: string) => respostaPara(FAQ.find((p) => p.id === id)!, "visitante");
-  // No texto corrido não há aspas: qualquer /parceiros (e o seu complemento) que o leitor veja escrito.
-  const caminhosNoTexto = (t: string) => [...t.matchAll(/(?<![\w/])(\/parceiros(?:\/[\w-]+)*)/g)].map((m) => m[1]);
   const remissoes = (t: string) => pedacosComRemissoes(t).filter((p) => p.href).map((p) => p.href);
   const fotografo = resposta("contratar-fotografo");
   assert.deepEqual(caminhosNoTexto(fotografo), []);
@@ -84,4 +86,17 @@ test("E1368 (g): as respostas do FAQ não remetem a parceiros de serviços; vira
   assert.doesNotMatch(`${fotografo} ${virar}`, SERVICOS);
   // Nenhuma outra resposta ou guia vira link para os serviços: das remissões a /parceiros, só a do avaliador.
   assert.deepEqual(DESTINOS_REMISSAO.filter((d) => d.startsWith("/parceiros")), [AVALIADOR]);
+});
+
+// Chat da Viva (Gerente, 09/12): é superfície pública e segue a mesma regra. O prompt deixa de explicar a parceria de
+// serviços e de indicar /parceiros e /parceiros/fotografos; a entrada do avaliador fica.
+test("E1368 (h): o chat da Viva não explica a parceria de serviços nem indica /parceiros além do avaliador", () => {
+  assert.deepEqual([...new Set(caminhosNoTexto(SYSTEM_VIVA))], [AVALIADOR]);
+  // A entrada do avaliador fica no próprio guia de parcerias do chat e na lista de páginas que ele pode indicar.
+  assert.match(SYSTEM_VIVA, /como virar parceiro[^\n]*avaliador credenciado → \/parceiros\/avaliadores/);
+  assert.match(SYSTEM_VIVA, /Páginas do site que você pode indicar[^\n]*\n[^\n]*\/parceiros\/avaliadores \(avaliador credenciado\)/);
+  for (const bloco of [TIPOS_PARCEIRO, MODOS_CONTA, CADASTRO_PARCEIRO, EMPRESAS_E_GESTORES, BUSCA_FOTOGRAFOS]) {
+    assert.ok(!SYSTEM_VIVA.includes(bloco), bloco.slice(0, 60));
+  }
+  assert.doesNotMatch(SYSTEM_VIVA, /fotógrafo parceiro|outros serviços|Seja parceiro|Quero ser parceiro|Categorias abertas/);
 });

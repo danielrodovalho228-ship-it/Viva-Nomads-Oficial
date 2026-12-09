@@ -50,12 +50,12 @@ for (const c of CASOS) {
 test("parceiros: o prompt da Viva traz tipos, modos, taxa de serviço de 10%, aceite e começo por Uberlândia", () => {
   // 078 (Daniel, 16/11/2026): antes os dois últimos eram /Plano Gestor/ e /12\/10\/8\/6%/ — o prompt traz a linha das carteiras e a
   // escada por extenso, lida da regra.
+  // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): o chat deixou de explicar a parceria de serviços;
+  // saem /Categorias abertas/, /Uma conta só/ e /Uberlândia \(MG\)/ (busca de fotógrafos), que agora NÃO podem aparecer.
+  assert.doesNotMatch(SYSTEM_VIVA, /Categorias abertas|Uma conta só|Uberlândia \(MG\)/);
   for (const re of [
-    /Categorias abertas/,
-    /Uma conta só/,
     /10% sobre o valor do serviço/,
     /contato direto do proprietário não é trocado/,
-    /Uberlândia \(MG\)/,
     /Carteira a partir de 20 imóveis ou administradora de imóveis: fale com a Viva\./,
     /a taxa de serviço cai com o volume \(1–2 = 12%, 3–5 = 10%, 6–15 = 8%, 16–19 = 6%\)/,
   ]) {
