@@ -16,6 +16,7 @@ import { linkOutroParceiro } from "./pedido.ts";
 import { montarNotificacao } from "../notifications/montar-email.ts";
 import { urlDoAviso } from "../notifications/avisos.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
+import { pedidosDoEvento, type ContratoDoEvento, type Vinculo } from "../automacao/pedidos-do-evento.ts";
 
 const FLAG = "NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO";
 function comFlag<T>(valor: string | undefined, f: () => T): T {
@@ -134,6 +135,22 @@ test("P7 — painel do parceiro: a aba 'Cartão para divulgar' (QR da página p�
   ];
   comFlag(undefined, () => assert.deepEqual(abasDoPainelParceiro(ABAS).map((a) => a.id), ["pagina"]));
   comFlag("on", () => assert.deepEqual(abasDoPainelParceiro(ABAS).map((a) => a.id), ["pagina", "cartao"]));
+});
+
+test("P8 — pedido automático de reparo (vínculo ativo de manutenção, ORDEM-DUET-2188): desligada não dispara; ligada, como hoje", () => {
+  const c: ContratoDoEvento = { id: "ct1", propertyId: "im1", saida: "2026-11-20", checkoutBefore: "11:00" };
+  const manut: Vinculo = { id: "v-m", categoria: "manutencao", parceiroId: "p1", servicoId: "s1", modo: "automatico", status: "ativo" };
+  const ev = { tipo: "conferencia_saida_fechada" as const, itensReparo: [{ comodo: "Banheiro", descricao: "Torneira pingando", fotos: [] }] };
+  for (const d of DESLIGADA) comFlag(d, () => assert.deepEqual(pedidosDoEvento(ev, [manut], c), [], `flag ${String(d)}`));
+  comFlag("on", () => {
+    const acoes = pedidosDoEvento(ev, [manut], c);
+    assert.equal(acoes.length, 1);
+    assert.equal(acoes[0].tipo, "criar");
+    assert.equal(acoes[0].tipo === "criar" && acoes[0].gatilho, "reparo_manutencao");
+  });
+  // O parâmetro explícito vence o ambiente (o servidor passa a leitura da flag uma vez).
+  comFlag("on", () => assert.deepEqual(pedidosDoEvento(ev, [manut], c, false), []));
+  comFlag(undefined, () => assert.equal(pedidosDoEvento(ev, [manut], c, true).length, 1));
 });
 
 /* ── Estático: as telas grandes (client components com ações de servidor) passam pela regra única ── */
