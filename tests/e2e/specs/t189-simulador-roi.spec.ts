@@ -108,6 +108,10 @@ test.describe("T189 — simulador e ROI (prompt 15)", () => {
       await expect(page).toHaveURL(/\/dashboard\/simulador$/);
       const corpo = limpo(await page.locator("main").innerText());
       expect(corpo).not.toMatch(/\+40–70%|2–4 anos/);
+      // Asserção alterada (E1361, perna de desenho — cura da Pista 3, DUET-4839): a tela abre com o exemplo e os campos
+      // levam o selo "do exemplo"; o caso quer todos os números digitados do zero, por isso limpa antes de digitar.
+      await page.getByTestId("sim-limpar").click();
+      await expect(page.getByTestId("sim-vazio")).toBeVisible();
       await digitar(page, "Valor mensal pretendido", 3000);
       await digitar(page, "Contas de consumo — água, luz, internet (mês)", 400);
       await digitar(page, "Meses ocupados no ano (1 a 12)", 10);
@@ -149,7 +153,8 @@ test.describe("T189 — simulador e ROI (prompt 15)", () => {
       await expect(page.getByTestId("roi-grafico")).toContainText("mobiliado × tradicional");
       const como = page.getByTestId("sim-como-calculamos");
       await como.locator("summary").click();
-      await expect(como).toContainText("Tudo sai dos números que você digitou");
+      // Asserção alterada (E1361, desenho — DUET-4839): o 1.º item do "Como calculamos" é o texto novo.
+      await expect(como).toContainText("Tudo sai dos números na tela");
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t189-roi-${largura}.png`, fullPage: true });
     });
