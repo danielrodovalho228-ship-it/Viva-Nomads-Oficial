@@ -14,7 +14,7 @@ export async function papelInicialDoServidor(): Promise<PapelInicialServidor | n
   const user = await usuarioExigido(supabase);
   if (!user) return null;
 
-  // E1363: a parceria é lida para TODA conta (junto com o perfil, sem somar espera): é a aprovação do 1º quadro da área do
+  // E1359: a parceria é lida para TODA conta (junto com o perfil, sem somar espera): é a aprovação do 1º quadro da área do
   // parceiro, que não depende do papel escolhido. A mesma leitura de ehParceiroAprovado: a linha nasce na aprovação; suspensa não conta.
   const [{ data: perfil, error: erroPerfil }, { count, error: erroParceria }] = await Promise.all([
     supabase.from("profiles").select("papel_ativo, papel_ativo_escolhido_em").eq("id", user.id).maybeSingle(),

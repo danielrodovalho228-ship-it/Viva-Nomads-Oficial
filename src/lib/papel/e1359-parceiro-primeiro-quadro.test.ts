@@ -1,5 +1,5 @@
 /*
-  E1363 (09/12, defeito ao vivo — família E972/E1359): conta proprietário + parceiro aprovado (o Paulo, proprietario2). O 1º quadro de
+  E1359 (09/12, defeito ao vivo — família E972): conta proprietário + parceiro aprovado (o Paulo, proprietario2). O 1º quadro de
   /dashboard/parceiro nascia com o topo de PROPRIETÁRIO e trocava para parceiro (3 de 4 entradas na ronda do Gerente; 7 de 7 entradas
   no laboratório para a conta com "parceiro" gravado sem o carimbo da escolha, e para a conta com papel activo proprietário).
   Causa: nesta página o topo só é de parceiro com a parceria APROVADA (papelDaRota). A aprovação é lida no navegador depois de montar
@@ -8,7 +8,7 @@
   valer como parceiro.
   Cura: o servidor lê SEMPRE a parceria activa e passa-a (parceriaAtiva) com a conta; enquanto a leitura do navegador não volta, a
   aprovação desta conta é a que o servidor leu. Igual com e sem PAINEL_SESSAO_SERVIDOR (não depende da sessão do servidor).
-  Roda: node --test src/lib/papel/e1363-parceiro-primeiro-quadro.test.ts
+  Roda: node --test src/lib/papel/e1359-parceiro-primeiro-quadro.test.ts
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";

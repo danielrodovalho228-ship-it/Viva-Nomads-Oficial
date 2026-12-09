@@ -10,7 +10,7 @@ export function parceiroAprovadoAgora(lido: boolean | null, preferenciaParceiro:
 }
 
 /**
- * E1363: a aprovação enquanto a leitura do navegador não volta. Antes valia só o papel guardado (E464) — e a conta parceira
+ * E1359: a aprovação enquanto a leitura do navegador não volta. Antes valia só o papel guardado (E464) — e a conta parceira
  * aprovada cujo papel efectivo não é "parceiro escolhido" (papel proprietário, ou "parceiro" gravado sem o carimbo do E668)
  * via o 1º quadro de /dashboard/parceiro com o topo de proprietário. Agora: a leitura do navegador, se já voltou; senão a
  * parceria que o SERVIDOR leu ao montar o painel para ESTA conta; senão (sem leitura, outra conta, leitura antiga) o papel

@@ -7,7 +7,7 @@ import { papelGravadoEfetivo } from "./papel-ativo.ts";
 */
 
 /**
- * O papel que o servidor leu ao montar o painel, com a conta de quem é. E1363: `parceriaAtiva` = a parceria aprovada e não
+ * O papel que o servidor leu ao montar o painel, com a conta de quem é. E1359: `parceriaAtiva` = a parceria aprovada e não
  * suspensa (lida para TODA conta) — a aprovação do 1º quadro enquanto a leitura do navegador não volta.
  */
 export type PapelInicialServidor = { conta: string; parceiro: boolean; parceriaAtiva?: boolean };

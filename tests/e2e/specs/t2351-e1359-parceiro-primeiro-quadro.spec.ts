@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
 
 /*
-  T2351 — E1363 (defeito ao vivo de 09/12, família E972/E1359): conta com os papéis de proprietário (um anúncio) e parceiro aprovado,
+  T2351 — E1359 (defeito ao vivo de 09/12, família E972): conta com os papéis de proprietário (um anúncio) e parceiro aprovado,
   papel ATIVO = parceiro (o caso do Paulo, proprietario2). Em /dashboard/parceiro, a SEQUÊNCIA REAL de entradas da prova do Gerente:
     1) entrada directa (aba nova), 2) recarregamento, 3) outro recarregamento, 4) vindo de /parceiros, 5) aba nova outra vez.
   Em CADA entrada, todo topo que apareceu desde o 1º quadro (topo do computador e barra/sino do celular) é o do parceiro — nunca passa

@@ -24,7 +24,7 @@ test("enquanto a leitura não volta, vale o papel guardado; a resposta vence qua
 
 test("a casca usa a regra e guarda a leitura por conta (outra conta no aparelho não herda)", () => {
   const h = ler("lib/use-papel-barra.ts");
-  // ASSERÇÃO ALTERADA (E1363): a leitura guardada por conta segue; a regra passa a ser parceiroAprovadoEnquantoLe (servidor desta conta, depois a preferência).
+  // ASSERÇÃO ALTERADA (E1359): a leitura guardada por conta segue; a regra passa a ser parceiroAprovadoEnquantoLe (servidor desta conta, depois a preferência).
   assert.match(h, /parceiroAprovadoEnquantoLe\(\{ lido: lido && lido\.id === userId \? lido\.ok : null, conta: userId, servidor, preferencia \}\)/);
   assert.match(h, /setLido\(\{ id: userId, ok: t \}\)/);
 });

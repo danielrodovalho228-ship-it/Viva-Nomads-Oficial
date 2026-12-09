@@ -30,7 +30,7 @@ test("t886: as duas portas do papel tiram a conta do store OU da sessão lida no
   assert.match(corpo("usePreferenciaParceiro"), /return preferenciaParceiroEfetiva\(\{ guardado, papelConhecido, conta, servidor \}\);/);
   const aprovado = corpo("useParceiroAprovado");
   assert.match(aprovado, /const preferencia = usePreferenciaParceiro\(\);/);
-  // ASSERÇÃO ALTERADA (E1363): a mesma promessa (sem conta = false; a leitura guardada só vale para a conta que a fez; até ela voltar,
+  // ASSERÇÃO ALTERADA (E1359): a mesma promessa (sem conta = false; a leitura guardada só vale para a conta que a fez; até ela voltar,
   // a preferência) passa por parceiroAprovadoEnquantoLe, que antes da preferência usa a parceria lida no servidor para esta conta.
   assert.match(aprovado, /return !!userId && parceiroAprovadoEnquantoLe\(\{ lido: lido && lido\.id === userId \? lido\.ok : null, conta: userId, servidor, preferencia \}\);/);
   assert.doesNotMatch(fonte, /useAuthStore\.getState\(\)/, "as portas não leem o store por fora do hook");
