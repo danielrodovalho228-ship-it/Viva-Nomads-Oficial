@@ -119,7 +119,7 @@ export function BarraPilulas(p: {
         {/* E1358: Pets com interruptor rápido (o mesmo ?pet=1 da folha; NF, internet e ruído seguem em "Mais filtros").
             Decisão do Gerente (09/12), como na especificação: o interruptor diz "Pets"; o chip do cartão segue "Aceita pets". */}
         <Chip
-          ativo={!!f.petsOnly}
+          ativo={false}
           onClick={() => p.aplicar({ ...f, petsOnly: !f.petsOnly })}
           data-testid="pilula-pets"
           className="alvo-toque shrink-0 gap-2 whitespace-nowrap"
