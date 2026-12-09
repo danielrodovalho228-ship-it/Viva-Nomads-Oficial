@@ -15,6 +15,7 @@ function destinos(): string[][] {
 
 // E563: a lista do código é a do E555 (com Planos); a chave PRECOS_VISIVEL tira o Planos enquanto a página estiver suspensa.
 // E555: o menu ganhou "Planos" (6 destinos) — a lista completa mora em e555-planos-portas.test.ts.
+// Asserção alterada (E1368, decisão do Daniel 09/12): "Parceiros" sai do menu público; entra a entrada do avaliador.
 test("menu público: os destinos do E458 seguem, nesta ordem", () => {
   assert.deepEqual(
     destinos(),
@@ -22,7 +23,7 @@ test("menu público: os destinos do E458 seguem, nesta ordem", () => {
       ["Imóveis", "/buscar"],
       ["Para proprietários", "/para-proprietarios"],
       ["Empresas", "/empresas"],
-      ["Parceiros", "/parceiros"],
+      ["Avaliadores", "/parceiros/avaliadores"],
       ["Planos", "/planos"],
       ["Fale com a Viva", "/ajuda/fale-com-a-viva"],
     ]

@@ -47,8 +47,9 @@ export const PUBLIC_NAV = comPortasDePrecos([
   // "Anunciar meu imóvel" fica para os botões que levam ao cadastro.
   { href: "/para-proprietarios", label: "Para proprietários" },
   { href: "/empresas", label: "Empresas" },
-  // E458 (Relay 58): "Parceiros" no menu público — a porta com os dois caminhos (encontrar / ser parceiro).
-  { href: "/parceiros", label: "Parceiros" },
+  // E1368 (Daniel, 09/12): os parceiros de serviços saem do site público; fica só a entrada do avaliador (antes, E458,
+  // "Parceiros" levava à porta geral /parceiros).
+  { href: "/parceiros/avaliadores", label: "Avaliadores" },
   // E555 (pacote Planos): "Planos" no menu público — /planos leva à página de planos e taxas (next.config → /precos).
   // E563: suspenso enquanto a chave PRECOS_VISIVEL estiver desligada (volta sozinho ao ligar).
   { href: "/planos", label: "Planos" },

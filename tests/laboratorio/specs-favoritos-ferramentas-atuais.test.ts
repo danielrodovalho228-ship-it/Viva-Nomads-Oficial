@@ -9,7 +9,8 @@ const spec = (f: string) => ler(`tests/e2e/specs/${f}`);
 
 test("t160: o topo público não tem Favoritos, então a spec não cobra o link", () => {
   const nav = ler("src/lib/constants.ts").match(/export const PUBLIC_NAV = comPortasDePrecos\(\[([\s\S]*?)\]/)?.[1] ?? "";
-  assert.deepEqual([...nav.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]), ["Imóveis", "Para proprietários", "Empresas", "Parceiros", "Planos"]);
+  // Asserção alterada (E1368, decisão do Daniel 09/12): "Parceiros" sai do cromo público; entra a entrada do avaliador.
+  assert.deepEqual([...nav.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]), ["Imóveis", "Para proprietários", "Empresas", "Avaliadores", "Planos"]);
   const t160 = spec("t160-favoritos-pagina.spec.ts");
   assert.doesNotMatch(t160, /const link = page\.getByRole\("link", \{ name: \/Favoritos\/ \}\)/);
   assert.match(t160, /getByRole\("link", \{ name: \/Favoritos\/ \}\)\)\.toHaveCount\(0\)/);

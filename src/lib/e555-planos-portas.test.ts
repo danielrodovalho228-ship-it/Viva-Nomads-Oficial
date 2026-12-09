@@ -26,7 +26,8 @@ test("E555: menu público com exatamente 6 destinos, nesta ordem", () => {
     ["Imóveis", "/buscar"],
     ["Para proprietários", "/para-proprietarios"],
     ["Empresas", "/empresas"],
-    ["Parceiros", "/parceiros"],
+    // Asserção alterada (E1368, decisão do Daniel 09/12): "Parceiros" sai; entra a entrada do avaliador.
+    ["Avaliadores", "/parceiros/avaliadores"],
     ["Planos", "/planos"],
     ["Fale com a Viva", "/ajuda/fale-com-a-viva"],
   ]);
