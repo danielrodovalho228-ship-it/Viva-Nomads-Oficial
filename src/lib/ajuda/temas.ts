@@ -39,7 +39,7 @@ export const TEMAS_AJUDA: readonly TemaAjuda[] = [
     resumo: "Anunciar, taxa de serviço, publicação e parceiros",
     foto: "/images/home/home-proprietarios-chaves.webp",
     alt: "Proprietário segurando as chaves na sala do imóvel",
-    perguntas: ["custo-anunciar", "anuncio-nao-publica", "contratar-fotografo", "limpeza-estadia", "como-virar-parceiro", "como-ser-avaliador", "taxa-parceria"],
+    perguntas: ["custo-anunciar", "anuncio-nao-publica", "contratar-fotografo", "limpeza-estadia", "como-virar-parceiro", "como-ser-avaliador"],
   },
   {
     id: "contratos",

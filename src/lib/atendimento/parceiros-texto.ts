@@ -1,6 +1,6 @@
 /*
-  Textos oficiais sobre PARCEIROS (ordem 7b7eaca9). FONTE ÚNICA para o chat da Viva
-  (viva-prompt.ts), a Central de Ajuda (faq.ts) e os testes. Puro (node --test).
+  Textos oficiais sobre PARCEIROS (ordem 7b7eaca9). FONTE ÚNICA para a Central de Ajuda (faq.ts) e os testes. Puro
+  (node --test). E1368 (09/12): o chat da Viva deixou de usar o bloco de parceiros (blocoParceirosPrompt saiu).
   Taxa: a taxa fixa por pedido (11/10) saiu no complemento do Prompt 29. Vale a taxa de serviço de 10%
   sobre o valor do serviço, para todas as categorias (texto único em config/taxa-servico-parceiros.ts).
 */
@@ -36,16 +36,13 @@ export const CONTRATAR_FOTOGRAFO =
 export const EMPRESAS_E_GESTORES =
   `Empresa que quer moradia para funcionários: /empresas. Empresa que quer ser parceira (mudança, limpeza, montagem, manutenção): peça a parceria em /parceiros. Proprietário que quer anunciar imóveis mobiliados: crie a conta em /auth. Gestor ou administradora de imóveis: não é parceria separada; a taxa de serviço cai com o volume (${escadaTaxasCurta()}). ${TEXTO_CARTEIRAS}`;
 
-/** Bloco para o prompt da Viva. */
-export function blocoParceirosPrompt(): string {
-  return [
-    TIPOS_PARCEIRO,
-    MODOS_CONTA,
-    CADASTRO_PARCEIRO,
-    TAXA_PARCERIA_TEXTO,
-    CONTATO_NO_ACEITE,
-    REGRAS_ENTREGA,
-    EMPRESAS_E_GESTORES,
-    BUSCA_FOTOGRAFOS,
-  ].join(" ");
-}
+/*
+  E1368 (Daniel, 09/12; Gerente, 09/12): no lançamento, a única parceria aberta ao público é a do avaliador. A resposta
+  "Como virar parceiro" da Ajuda remete à entrada do avaliador e não aos parceiros de serviços (/parceiros, fotógrafos,
+  mudança, limpeza). Requisitos do avaliador pelo artigo "Como ser avaliador credenciado".
+*/
+export const VIRAR_PARCEIRO_LANCAMENTO =
+  "No lançamento, a parceria aberta é a de avaliador credenciado: o pedido de credenciamento é feito em /parceiros/avaliadores, com a identidade verificada e CNPJ válido (o CPF não é aceito).";
+
+export const EMPRESAS_E_GESTORES_LANCAMENTO =
+  `Empresa que quer moradia para funcionários: /empresas. Proprietário que quer anunciar imóveis mobiliados: crie a conta em /auth. Gestor ou administradora de imóveis: não é parceria separada; a taxa de serviço cai com o volume (${escadaTaxasCurta()}). ${TEXTO_CARTEIRAS}`;

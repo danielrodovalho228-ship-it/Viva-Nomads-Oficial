@@ -270,12 +270,17 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       // ── Passo 7: Título e descrição ─────────────────────────────────────
       await noPasso(page, "descricao");
       // O título e a descrição saíram das Comodidades para este passo; seguem sugeridos pela IA ("Sugerido · confira").
-      await expect(page.getByTestId("ia-resumo")).toBeVisible();
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, frente 3): d34b6ce9c9 (Passo 7 no assistente real com o desenho aprovado)
+      // tirou o aviso "ia-resumo" do Passo 7 — a trava e1328-passo7.render.test.ts proíbe-o. O que veio das fotos segue
+      // marcado campo a campo ("Sugerido · confira", marca-sugerido ≥ 2 logo abaixo).
+      await expect(page.getByTestId("ia-resumo")).toHaveCount(0);
       const titulo = await page.getByTestId("cadastro-titulo").inputValue();
       expect(titulo.length).toBeGreaterThan(10);
       expect(titulo.length).toBeLessThanOrEqual(60);
-      expect(await page.getByTestId("etapa-descricao").getByTestId("marca-sugerido").count()).toBeGreaterThanOrEqual(2); // título e descrição
-      await camposDentroDoCartao(page, "etapa-descricao");
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, frente 3): d34b6ce9c9 tirou o invólucro "etapa-descricao"; o Passo 7 mora no
+      // v2-conteudo do assistente. As duas marcas "Sugerido" (título e descrição) e os campos dentro do cartão valem iguais.
+      expect(await page.getByTestId("v2-conteudo").getByTestId("marca-sugerido").count()).toBeGreaterThanOrEqual(2); // título e descrição
+      await camposDentroDoCartao(page, "v2-conteudo");
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t186-7-descricao-${largura}.png`, fullPage: true });
       await continuar.click();

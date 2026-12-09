@@ -68,7 +68,8 @@ test.describe("T69 — header e botões padronizados", () => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/", { waitUntil: "networkidle" });
     const header = page.locator("header").first();
-    await expect(header.getByTestId("nav-links").getByRole("link")).toHaveText(["Imóveis", "Para proprietários", "Empresas", "Parceiros", ...comPrecos("Planos")]);
+    // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): "Parceiros" sai do menu público; entra "Para avaliadores".
+    await expect(header.getByTestId("nav-links").getByRole("link")).toHaveText(["Imóveis", "Para proprietários", "Empresas", "Para avaliadores", ...comPrecos("Planos")]);
     await expect(header.getByTestId("nav-fale-com-a-viva")).toHaveText("Fale com a Viva");
     await expect(header.getByTestId("nav-entrar")).toHaveText("Entrar");
     await expect(header.getByRole("button", { name: "Mais" })).toHaveCount(0);

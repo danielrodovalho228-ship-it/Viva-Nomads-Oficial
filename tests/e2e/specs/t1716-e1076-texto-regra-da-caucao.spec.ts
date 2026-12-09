@@ -10,6 +10,8 @@ import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrar, no
    3. Painel do dono, página "Caução": "Como funciona a caução" diz a mesma regra.
   Em nenhuma das três aparece "de cada bloco" como regra. As procuras são pelo texto que a tela mostra.
   Capturas a 390 e a 1280 px. Laboratório; não é prova ao vivo no site.
+  Asserções alteradas pela ORDEM-DUET-2165 (caso 1): a nota da caução é a LINHA_CAUCAO do #4452 ("paga à vista, no início de
+  cada bloco. A devolução acontece no fim…"); o "direto ao proprietário" é cobrado na linha do topo do cartão (I3, #4420).
 */
 const SAIDA = "tests/laboratorio/saida";
 const REGRA = "50% do aluguel da estadia, no máximo 3 vezes o valor mensal";
@@ -46,7 +48,12 @@ test.describe("T1716 — E1076: o texto-regra da caução diz '50% do aluguel da
       await page.goto(`/imoveis/${ids.imovel}`, { waitUntil: "networkidle" });
       const linha = linhaCaucao(page);
       await expect(linha, `${largura} px: a nota diz a regra decidida`).toContainText(REGRA, { timeout: 20_000 });
-      await expect(linha).toContainText("Paga direto ao proprietário e devolvida no fim");
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, alinhamento à regra final do I3 — #4420 — e ao #4452, ORDEM-DUET-2139): antes
+      // "Paga direto ao proprietário e devolvida no fim" na nota; agora a nota é a LINHA_CAUCAO, que diz como se paga e quando
+      // volta, e o "direto ao proprietário" mora na linha do topo do cartão.
+      await expect(linha).toContainText("paga à vista, no início de cada bloco. A devolução acontece no fim, depois da conferência de saída.");
+      await expect(linha, "o 'em partes' do #4452 não volta").not.toContainText("em partes");
+      await expect(page.getByTestId("cartao-nao-segura").first()).toHaveText("A Viva não segura dinheiro: o valor vai direto ao proprietário.");
       await expect(linha, "a regra antiga saiu").not.toContainText(REGRA_ANTIGA);
       await linha.scrollIntoViewIfNeeded();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${largura} px: sem rolagem lateral`).toBeLessThanOrEqual(1);

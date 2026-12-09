@@ -206,7 +206,12 @@ test.describe("T280 — conta única e fluxos do Prompt 43", () => {
       await page.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=revisao`, { waitUntil: "domcontentloaded" });
       const revisar = page.getByTestId("etapa-revisar");
       await expect(revisar).toBeVisible({ timeout: 30_000 });
-      await expect(revisar.locator('[data-itens~="privacidade"]')).toHaveAttribute("data-ok", "0");
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, frente 3): a grelha com data-itens/data-ok saiu do Passo 10 em ee37763d73
+      // (Passo 10 real com a RevisaoVista) e 46a092085 (decisão de 06/12: a lista única de pendenciasParaPublicar). A
+      // privacidade pendente é agora o item ROTULO_FALTA_PRIVACIDADE no grupo do Passo 5 (Comodidades) da lista do que falta.
+      await expect(
+        revisar.getByTestId("v2-revisao-falta").getByTestId("v2-revisao-passo-5").locator("ul > li").filter({ hasText: /^Declaração de privacidade \(sem câmeras dentro do imóvel\)$/ }),
+      ).toHaveCount(1);
       await expect(page.getByTestId("publicar-anuncio")).toBeDisabled();
 
       // Nenhum campo salvo antes se perdeu: o rascunho no banco mantém tudo (só a etapa muda de ordem).
