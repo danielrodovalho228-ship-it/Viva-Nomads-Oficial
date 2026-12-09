@@ -49,7 +49,12 @@ test.describe("T719 — P0: pendência do rascunho abre o passo no assistente", 
     await expect(continuar).toBeVisible();
     const destinoPasso2 = new RegExp(`^/dashboard/imoveis/novo\\?draft=${ids.rascunho}&etapa=1$`);
     expect(await continuar.getAttribute("href"), "o rascunho sem fotos retoma na 1.ª etapa com pendência: o Passo 2 (Fotos)").toMatch(destinoPasso2);
-    for (const testid of ["cartao-titulo-link", "cartao-foto-link"]) {
+    // ASSERÇÃO ALTERADA (ORDEM-DUET-2170, item 6): o #4445 (t622, ORDEM-2038 §2) tirou a moldura da foto do rascunho sem
+    // fotos — já não há "cartao-foto-link" — e pôs no corpo a linha "Sem fotos ainda · Adicionar fotos". Antes: o título e a
+    // foto com o destino do Continuar. Agora: o título e o "Adicionar fotos" com esse mesmo destino, e nenhuma moldura vazia.
+    await expect(cartao.getByTestId("cartao-foto-link")).toHaveCount(0);
+    await expect(cartao.getByTestId("cartao-sem-fotos")).toHaveText(/^Sem fotos ainda · Adicionar fotos$/);
+    for (const testid of ["cartao-titulo-link", "cartao-adicionar-fotos"]) {
       expect(await cartao.getByTestId(testid).getAttribute("href"), `${testid}: o mesmo destino do Continuar (E510)`).toMatch(destinoPasso2);
     }
     for (const href of await cartao.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""))) {

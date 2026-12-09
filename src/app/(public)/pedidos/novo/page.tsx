@@ -874,7 +874,7 @@ function PedidoForm() {
           <AvisoAntigolpe variante="linha" antes={user ? null : "Ao publicar, você entra com um código enviado por e-mail."} />
           {user && (
             <p className="text-[13px]">
-              <Link href="/dashboard/pedidos" className="text-muted underline-offset-2 hover:text-ink hover:underline">
+              <Link href="/dashboard/pedidos" className="area-de-toque-44 text-muted underline-offset-2 hover:text-ink hover:underline">
                 Ver meus pedidos
               </Link>
             </p>

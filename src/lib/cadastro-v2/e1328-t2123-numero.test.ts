@@ -19,6 +19,7 @@ import { fatosDaLinha, prontidaoAnuncio, type FatosAnuncio, type LinhaAnuncio } 
 import { fatosDoRascunho } from "../anuncio/fatos-do-rascunho.ts";
 import { pendenciasParaPublicar } from "../anuncio/pendencias-para-publicar.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
+import { aceiteRestaurado } from "../anuncio/aceite-ia-rascunho.ts";
 
 const DESCRICAO = "Imóvel de teste do laboratório: mobiliado, com home office, internet e cozinha completa. Pronto para morar.";
 const FOTOS = Array.from({ length: 8 }, (_, i) => ({ id: `lab-${i}`, url: `https://lab.vivanomads.test/${i}.png`, name: "", path: `dono/${i}.png`, demo: false }));
@@ -39,9 +40,16 @@ const CHAVES_DO_ASSISTENTE = {
   ownershipType: null, availableFrom: "", utilitiesMode: null, utilitiesEstimate: 0, manualProximities: [],
 };
 
+/** ORDEM-2166: a base do aceite que o servidor dá ao rascunho antes do draft_data (lida da fonte no teste abaixo). */
+const BASE_DO_ACEITE_NO_CARTAO: Partial<FatosAnuncio> =
+  /f\.qualificacaoOk = declaracoesDoRascunhoOk\(draftData, f\);\s*f\.aceiteIaOk = false;\s*mapa\.set\(p\.id, fatosDoRascunho\(draftData, f\)\);/.test(
+    fonteSemComentarios(readFileSync(new URL("../anuncio/prontidao-servidor.ts", import.meta.url), "utf8")),
+  )
+    ? { aceiteIaOk: false }
+    : {};
 /** O cartão: fatosDosImoveis (colunas + tabelas) e, por cima, fatosDoRascunho(draft_data, f). */
 function numeroDoCartao(draft: Record<string, unknown>) {
-  const f: FatosAnuncio = { ...fatosDaLinha(LINHA, 8, "approved"), confortoFaltam: 0, tipoEntradaOk: true, internetOk: true, qualificacaoOk: false };
+  const f: FatosAnuncio = { ...fatosDaLinha(LINHA, 8, "approved"), confortoFaltam: 0, tipoEntradaOk: true, internetOk: true, qualificacaoOk: false, ...BASE_DO_ACEITE_NO_CARTAO };
   return pendenciasParaPublicar(prontidaoAnuncio(fatosDoRascunho(draft, f)));
 }
 /** O assistente: o formulário carregado do draft_data (aplicarDraft) e a chamada de novo/page.tsx (todas as chaves). */
@@ -57,13 +65,16 @@ function numeroDoAssistente(draft: Record<string, unknown>) {
   const base: FatosAnuncio = {
     enderecoOk: false, detalhesOk: false, periodoOk: false, fotos: 0, titulo: "", preco: 0, garantiaOk: false, sublocacaoOk: true, privacidadeOk: false, operacao: null,
     documento: "approved", descricao: "", selo: false, video: false, qualificacaoOk: false, tipoEntradaOk: false, internetOk: false, confortoFaltam: 0,
+    // E1328 (06/12): o assistente passa SEMPRE o aceite no anúncio novo (aceiteIaOk: editingId ? undefined : aceiteValido).
+    aceiteIaOk: aceiteRestaurado(draft.aceiteIa, s("title"), s("description")).marcado,
   };
   return pendenciasParaPublicar(prontidaoAnuncio(fatosDoRascunho(formulario, base)));
 }
 
-test("t2123: o rascunho híbrido do laboratório dá 64 no cartão e 29 no assistente — os números da Pista 3", () => {
-  assert.equal(numeroDoCartao(DRAFT_HIBRIDO).pct, 64);
-  assert.equal(numeroDoAssistente(DRAFT_HIBRIDO).pct, 29);
+// ASSERÇÃO ALTERADA (E1356, ORDEM-DUET-2168) — ORDEM-2166: com o aceite do termo da IA na lista dos dois lados (E1328, 06/12), os 64 × 29 de 05/12 são hoje 60 × 28.
+test("t2123: o rascunho híbrido do laboratório dá 60 no cartão e 28 no assistente — os números da Pista 3 (05/12: 64 × 29)", () => {
+  assert.equal(numeroDoCartao(DRAFT_HIBRIDO).pct, 60);
+  assert.equal(numeroDoAssistente(DRAFT_HIBRIDO).pct, 28);
 });
 
 test("t2123: onde medem coisas diferentes — as chaves que faltam no draft_data (o cartão lê a coluna; o assistente, o formulário vazio)", () => {
@@ -109,4 +120,24 @@ test("t2123: o assistente passa sempre essas chaves à função (a chamada de no
   assert.match(lab, /tipo_entrada: opts\.semTipoEntrada \? null : "porteiro",/);
   assert.match(lab, /internet_mbps: opts\.semInternet \? null : 300,/);
   assert.match(lab, /sem_cameras_interior: !opts\.semDeclaracaoCameras,/);
+});
+
+/*
+  ORDEM-DUET-2166 (Pista 3, 07/12): a ronda da noite (vigia 47772624522, 390 px) caiu com o cartão em 53 e o assistente
+  em 50 — o draft_data da spec (o rascunho de antes de 06/12) não tem a chave aceiteIa. O assistente conta SEMPRE o
+  aceite do termo da IA no anúncio novo (14 itens, 8 feitos = 50); o cartão só o contava com a chave no draft_data
+  (13 itens = 53). Rascunho que ainda vai publicar não publica sem o aceite: sem a chave, o item conta como por fazer.
+*/
+test("t2123 (ORDEM-2166): rascunho sem a chave aceiteIa — o cartão conta o aceite por fazer, como o assistente (era 53 × 50)", () => {
+  const draft = { ...DRAFT_HIBRIDO, ...CHAVES_DO_ASSISTENTE };
+  assert.ok(!("aceiteIa" in draft), "o rascunho da noite não tem a chave");
+  const c = numeroDoCartao(draft);
+  const a = numeroDoAssistente(draft);
+  assert.equal(a.pct, 50, "o assistente da noite: 50");
+  assert.equal(c.pct, a.pct, "o cartão lê o mesmo número (era 53)");
+  assert.equal(c.total, a.total);
+  assert.deepEqual(c.etapas.map((e) => e.faltam), a.etapas.map((e) => e.faltam));
+  assert.ok(c.prontidao.obrigatorios.some((i) => i.key === "aceite_ia" && !i.ok), "o aceite por fazer está na lista do cartão");
+  const confirmado = { ...draft, confirmados: ["preco", "garantia"] };
+  assert.equal(numeroDoCartao(confirmado).pct, numeroDoAssistente(confirmado).pct, "depois de confirmar (era 65 × 61)");
 });

@@ -62,7 +62,7 @@ test("sem rede nas duas → mensagem para preencher à mão", async () => {
   const { buscar } = simular({ [VIA("38400100")]: "rede", [BR("38400100")]: "rede" });
   const r = await buscarCep("38400100", buscar);
   assert.deepEqual(r, { tipo: "sem_rede" });
-  assert.equal(mensagemCep(r), "Não conseguimos buscar agora — preencha o endereço abaixo");
+  assert.equal(mensagemCep(r), "Não conseguimos buscar agora. Preencha o endereço abaixo.");
 });
 
 test("ViaCEP fora do ar e BrasilAPI responde 'não achou' → não encontrado (não é falta de rede)", async () => {

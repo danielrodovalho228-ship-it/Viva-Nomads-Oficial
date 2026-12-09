@@ -6,7 +6,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
 /*
   T262 — Prompt 41 (funcional, a 390 e 1280 px):
    1. página do imóvel: galeria em tela cheia no celular ("1/N", coração e compartilhar como ícones) e mosaico de 5
-      com "Ver todas as fotos" no computador; a ordem título → síntese → anfitrião → comodidades → mapa → avaliações;
+      com "Ver todas as fotos" no computador; a ordem título → síntese → anfitrião → mapa → comodidades → avaliações (E1355);
       sem "Onde você vai dormir" (as fotos ainda não têm o cômodo); rodapé fixo / cartão lateral com
       "R$ X/mês · R$ Y em N meses" (N = 1 → só "/mês"), "A Viva não segura dinheiro", UM primário "Solicitar"
       (abre a candidatura de sempre) e "Agendar visita" em texto terciário;
@@ -94,7 +94,8 @@ for (const largura of LARGURAS) {
       expect(await semRolagem(page)).toBeLessThanOrEqual(0);
     });
 
-    test("ordem: título → síntese → anfitrião → comodidades → mapa → avaliações; sem 'Onde você vai dormir'", async ({ page }) => {
+    // Asserção alterada (E1355, ORDEM-DUET-2167): o mapa sobe para logo a seguir à Visão geral, antes das comodidades.
+    test("ordem: título → síntese → anfitrião → mapa → comodidades → avaliações; sem 'Onde você vai dormir'", async ({ page }) => {
       await page.goto("/imoveis/ube-001", { waitUntil: "domcontentloaded" });
       // Desde o Prompt 48 a página abre no esqueleto (loading.tsx): mede só depois que o conteúdo real chegou.
       await expect(page.getByTestId("imovel-sintese")).toBeVisible({ timeout: 20_000 });
@@ -104,8 +105,8 @@ for (const largura of LARGURAS) {
         page.locator("h1").first(),
         page.getByTestId("imovel-sintese"),
         page.getByTestId("faixa-proprietario"),
-        page.locator("#comodidades"),
         page.locator("#localizacao"),
+        page.locator("#comodidades"),
         page.locator("#avaliacoes"),
       ]) {
         await expect(l).toBeAttached();

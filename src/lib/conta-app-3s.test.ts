@@ -29,7 +29,10 @@ test("cada item do menu tem ícone, título e descrição curta", () => {
 
 test("subtelas /dashboard/conta/[secao] têm o título da casca (um H1) e os endereços antigos continuam", () => {
   const casca = readFileSync(new URL("../components/account/casca-conta.tsx", import.meta.url), "utf8");
-  assert.match(casca, /<h1 [^>]*data-testid="conta-h1"/);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2170, CURA-E972-casca-provisoria): o título da casca é <Titulo>, H1 na casca real e <p> só na provisória do
+  // carregamento; o H1 real com data-testid="conta-h1" é provado no render (e972-casca-provisoria.render.test.ts).
+  assert.match(casca, /const Titulo = provisoria \? "p" : "h1";/);
+  assert.match(casca, /<Titulo [^>]*data-testid=\{tid\("conta-h1"\)\}/);
   // E69: o voltar do celular é o componente único (data-testid="conta-voltar" por padrão).
   assert.match(casca, /<VoltarCelular /);
   for (const s of ["avaliacoes", "papeis", "dados", "privacidade", "seguranca", "notificacoes", "pagamentos", "ajuda"]) {
