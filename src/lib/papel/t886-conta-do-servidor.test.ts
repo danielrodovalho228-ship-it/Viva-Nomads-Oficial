@@ -26,6 +26,12 @@ test("t886: as duas portas do papel tiram a conta do store OU da sessão lida no
     assert.match(corpo(nome), /useAuthStore\(\(s\) => s\.user\?\.id\) \?\? sessaoServidor\?\.usuario\?\.id|useContaDoQuadro\(\)/, `${nome}: a conta cai na sessão do servidor`);
   }
   assert.match(fonte, /useSessaoServidor\(\)/, "lê o contexto da sessão do servidor");
+  // ORDEM-DUET-2173 (Pista 3, mordida da própria trava): a conta do quadro é a que segue adiante — não basta calcular.
+  assert.match(corpo("usePreferenciaParceiro"), /return preferenciaParceiroEfetiva\(\{ guardado, papelConhecido, conta, servidor \}\);/);
+  const aprovado = corpo("useParceiroAprovado");
+  assert.match(aprovado, /const preferencia = usePreferenciaParceiro\(\);/);
+  assert.match(aprovado, /return !!userId && parceiroAprovadoAgora\(lido && lido\.id === userId \? lido\.ok : null, preferencia\);/);
+  assert.doesNotMatch(fonte, /useAuthStore\.getState\(\)/, "as portas não leem o store por fora do hook");
 });
 
 test("t886: no 1º quadro (store vazio), com a sessão do servidor, a conta parceiro nasce parceiro", () => {
