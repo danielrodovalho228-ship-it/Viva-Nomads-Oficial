@@ -103,6 +103,10 @@ test.describe("T2347 — E1360: 'Usar dados do meu imóvel' tem sempre um result
     await expect(p.getByTestId("sim-contas")).toHaveValue("");
     await expect(p.getByTestId("marca-do-anuncio-valorMensal")).toHaveText("do seu anúncio");
     await expect(p.getByTestId("marca-do-anuncio-contas")).toHaveCount(0);
+    // E1361 (a2 — Gerente 09/12/2026): o anúncio troca só os campos dele; os outros seguem "do exemplo", e o aviso também.
+    await expect(p.getByTestId("marca-do-exemplo-valorMensal")).toHaveCount(0);
+    await expect(p.getByTestId("marca-do-exemplo-investimentoMobilia")).toHaveText("do exemplo");
+    await expect(p.getByTestId("sim-exemplo-aviso")).toBeVisible();
     await expect(escolha).toHaveCount(0);
     await p.context().close();
   });

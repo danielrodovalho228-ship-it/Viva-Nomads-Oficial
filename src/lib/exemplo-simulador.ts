@@ -9,7 +9,7 @@
 */
 import { COMPARE_ALUGUEL, COMPARE_MESES } from "../config/compare-precos.ts";
 import { PADROES_TRADICIONAL } from "./simulador.ts";
-import type { EntradaImovel } from "./calculo-imovel.ts";
+import type { EntradaImovel, TradicionalDigitado } from "./calculo-imovel.ts";
 
 // PROPOSTA DE TEXTO
 export const AVISO_EXEMPLO = "Exemplo com números ilustrativos: mude qualquer um. Nada deste exemplo vai para o seu anúncio.";
@@ -42,4 +42,67 @@ export function entradaDoExemplo(): EntradaImovel {
     rendimentoPct: 0,
     variacaoValorPct: 10,
   };
+}
+
+/*
+  E1361 (a2) — Gerente, 09/12/2026: a origem de cada número fica à vista. Cada campo que o exemplo preencheu leva o selo
+  "do exemplo" enquanto tiver o número do exemplo (a mesma regra do "do seu anúncio", E1360); o aviso do exemplo só sai
+  quando não restar nenhum. O anúncio troca só os campos dele — os outros seguem "do exemplo" (nada se inventa).
+*/
+export const MARCA_DO_EXEMPLO = "do exemplo";
+
+export type CampoDoExemplo =
+  | "valorMensal"
+  | "mesesOcupados"
+  | "prazoMedioMeses"
+  | "variacaoValorPct"
+  | "investimentoMobilia"
+  | "reposicaoPct"
+  | "trad.valorMensal"
+  | "trad.mesesVazios"
+  | "trad.taxaAdmPct"
+  | "trad.intermediacaoACadaMeses";
+export type ValoresDoExemplo = Partial<Record<CampoDoExemplo, number>>;
+
+export const CAMPOS_DO_EXEMPLO: readonly CampoDoExemplo[] = [
+  "valorMensal",
+  "mesesOcupados",
+  "prazoMedioMeses",
+  "variacaoValorPct",
+  "investimentoMobilia",
+  "reposicaoPct",
+  "trad.valorMensal",
+  "trad.mesesVazios",
+  "trad.taxaAdmPct",
+  "trad.intermediacaoACadaMeses",
+];
+
+export function valorDoCampo(e: EntradaImovel, c: CampoDoExemplo): number {
+  if (c.startsWith("trad.")) return e.tradicional[c.slice(5) as keyof TradicionalDigitado];
+  return e[c as Exclude<CampoDoExemplo, `trad.${string}`>];
+}
+
+/** Os números com que a tela abre: só os campos que o exemplo preenche (valor acima de zero). */
+export function marcadosDoExemplo(): ValoresDoExemplo {
+  const ex = entradaDoExemplo();
+  const out: ValoresDoExemplo = {};
+  for (const c of CAMPOS_DO_EXEMPLO) if (valorDoCampo(ex, c) > 0) out[c] = valorDoCampo(ex, c);
+  return out;
+}
+
+/** O campo segue "do exemplo" enquanto o número for o do exemplo; editado, o selo sai. */
+export function campoDoExemplo(e: EntradaImovel, marcados: ValoresDoExemplo, c: CampoDoExemplo): boolean {
+  return marcados[c] !== undefined && valorDoCampo(e, c) === marcados[c];
+}
+
+/** O aviso do exemplo fica enquanto restar algum número do exemplo. */
+export function restaExemplo(e: EntradaImovel, marcados: ValoresDoExemplo): boolean {
+  return CAMPOS_DO_EXEMPLO.some((c) => campoDoExemplo(e, marcados, c));
+}
+
+/** "Usar dados do meu imóvel": os campos que o anúncio trouxe deixam de ser do exemplo; os outros seguem. */
+export function semCamposDoAnuncio(marcados: ValoresDoExemplo, doAnuncio: Partial<Record<string, number>>): ValoresDoExemplo {
+  const out: ValoresDoExemplo = { ...marcados };
+  for (const k of Object.keys(doAnuncio)) delete out[k as CampoDoExemplo];
+  return out;
 }

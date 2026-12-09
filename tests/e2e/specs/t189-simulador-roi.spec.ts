@@ -46,6 +46,14 @@ test.describe("T189 — simulador e ROI (prompt 15)", () => {
       await expect(page.getByTestId("sim-liquida")).toBeVisible();
       await expect(page.getByTestId("sim-nao-inclui")).toHaveText(/^O que esta conta não inclui: imposto de renda/);
       await expect(page.getByTestId("sim-exemplo")).toHaveCount(0);
+      // E1361 (a2 — Gerente 09/12/2026): cada campo do exemplo tem o selo "do exemplo" até o dono o editar; o aviso só sai
+      // quando já não há valores do exemplo.
+      await expect(page.getByTestId("marca-do-exemplo-valorMensal")).toHaveText("do exemplo");
+      await expect(page.getByTestId("marca-do-exemplo-mesesOcupados")).toHaveText("do exemplo");
+      await page.getByTestId("sim-valor-mensal").fill("4000");
+      await expect(page.getByTestId("marca-do-exemplo-valorMensal")).toHaveCount(0);
+      await expect(page.getByTestId("marca-do-exemplo-mesesOcupados")).toBeVisible();
+      await expect(page.getByTestId("sim-exemplo-aviso")).toBeVisible();
       // Limpar: sem os números, nenhuma conta; a linha do que não entra continua à vista.
       await page.getByTestId("sim-limpar").click();
       await expect(page.getByTestId("sim-exemplo-aviso")).toHaveCount(0);
