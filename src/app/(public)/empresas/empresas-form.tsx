@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Loader2, Check } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { Button } from "@/components/ui/button";
 import { TEXTO_PRAZO_EMPRESAS } from "@/config/prazos-canais";
 
@@ -42,7 +43,8 @@ export function EmpresasForm() {
   if (ok) {
     return (
       <div className="flex items-start gap-3 rounded-xl border border-sage-200 bg-sage-100 p-6">
-        <Check className="mt-1 h-5 w-5 shrink-0 text-forest" />
+        {/* E1374 fornada 2: o desenho da família (o envelope com o visto), no lugar do visto de linha. */}
+        <IlustracaoViva nome="confirmado" className="h-15 w-20 shrink-0" />
         <div>
           <p className="font-title font-semibold text-ink">Recebemos seu contato.</p>
           {/* E876: depois de enviar, o prazo do canal empresas (fonte única, o mesmo do bloco e da FAQ). */}

@@ -6,7 +6,8 @@
   cores da casa.
 */
 // E1374 fornada 1 (09/12): "caminho" (a placa num caminho, para as 404) e "reparo" (a casa com a chave, para os erros).
-export const NOMES_ILUSTRACAO = ["busca", "anunciar", "contrato", "seguranca", "conversa", "chaves", "checklist", "escolha", "criterios", "favoritos", "caminho", "reparo"] as const;
+// E1374 fornada 2 (09/12): "confirmado" (o envelope com o visto, para as confirmações).
+export const NOMES_ILUSTRACAO = ["busca", "anunciar", "contrato", "seguranca", "conversa", "chaves", "checklist", "escolha", "criterios", "favoritos", "caminho", "reparo", "confirmado"] as const;
 
 export type NomeIlustracao = (typeof NOMES_ILUSTRACAO)[number];
 

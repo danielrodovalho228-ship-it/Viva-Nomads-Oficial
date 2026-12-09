@@ -159,6 +159,19 @@ const DESENHOS: Record<NomeIlustracao, ReactNode> = {
       <line x1={101} y1={70} x2={109} y2={70} className="stroke-white" strokeWidth={3} strokeLinecap="round" />
     </>
   ),
+  // E1374 fornada 2: o envelope fechado com o visto verde — recebido, confirmado, enviado.
+  confirmado: (
+    <>
+      <ellipse cx={58} cy={82} rx={36} ry={5} className={CHAO} />
+      <rect x={24} y={30} width={62} height={44} rx={5} className={`${PAPEL} ${TRACO}`} strokeWidth={3} />
+      <path d="M26 33 L55 55 L84 33" fill="none" className={TRACO} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M26 72 L46 54 M84 72 L64 54" fill="none" className={TRACO_LINHA} strokeWidth={3} strokeLinecap="round" />
+      <circle cx={88} cy={30} r={14} className={VERDE} />
+      <path d="M81 30 l5 5 l9 -10" fill="none" className="stroke-white" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={16} cy={40} r={3} className={LARANJA} />
+      <circle cx={104} cy={58} r={3} className={CORAL} />
+    </>
+  ),
   favoritos: (
     <>
       <circle cx={160} cy={26} r={13} className={LARANJA} />
