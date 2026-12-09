@@ -77,7 +77,8 @@ test("E1158 (3): 'o proprietário escolhe… você define o seu valor e o seu pr
   assert.equal(ESCOLHA_E_TERMOS_AO_AVALIADOR, "o proprietário escolhe o avaliador de imóveis; você define o seu valor e o seu prazo.");
   assert.equal(ESCOLHA_E_TERMOS_AO_AVALIADOR_FRASE, "O proprietário escolhe o avaliador de imóveis; você define o seu valor e o seu prazo.");
   assert.match(PAGINA_DO_PARCEIRO, /Avaliador credenciado: \{ESCOLHA_E_TERMOS_AO_AVALIADOR\}/);
-  assert.match(AVALIADOR, /subtitle=\{`Credenciamento de avaliador: \$\{ESCOLHA_E_TERMOS_AO_AVALIADOR\}`\}/);
+  // Asserção alterada (E1372 — Gerente 09/12/2026, tela IDÊNTICA ao mockup): o subtítulo do mockup, com a mesma frase da fonte.
+  assert.match(AVALIADOR, /<p className=\{EST\.subtitulo\}>\{`Credenciamento de avaliador: \$\{ESCOLHA_E_TERMOS_AO_AVALIADOR\}`\}<\/p>/);
   assert.match(AVALIADOR, /ativo: `Você aparece na lista de avaliadores da sua cidade: \$\{ESCOLHA_E_TERMOS_AO_AVALIADOR\}`,/);
   assert.equal(CONVITE_SEJA_PARCEIRO.texto, `Credenciamento à parte: identidade, experiência, código de conduta, declaração de relações e uma avaliação de teste. ${ESCOLHA_E_TERMOS_AO_AVALIADOR_FRASE}`);
   for (const f of [PAGINA_DO_PARCEIRO, AVALIADOR, ler("src/lib/parceiros/convite-avaliacao.ts")]) assert.doesNotMatch(f, /define o seu valor e o seu prazo/, "a frase não está escrita à mão");
