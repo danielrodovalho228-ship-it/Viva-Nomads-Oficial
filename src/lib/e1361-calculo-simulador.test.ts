@@ -199,6 +199,8 @@ test("S1: a tela mostra o botão do exemplo com o aviso, a variação do valor, 
   assert.match(TELA, /testid="sim-variacao-valor"/);
   assert.match(TELA, /data-testid="sim-cenario-premissas"/);
   assert.match(TELA, /premissasDoCenario\(c, calc\.cenarios\[1\]\)/);
+  // As premissas desenham-se em cada cartão de cenário (não só no PDF).
+  assert.match(TELA, /data-testid="sim-cenario-premissas">\s*\{premissasDoCenario\(c, calc\.cenarios\[1\]\)\.map\(\(t\) => \(\s*<li key=\{t\}>\{t\}<\/li>/);
   assert.match(TELA, /data-testid="sim-mobilia-se-paga"/);
   assert.match(TELA, /calc\.mobiliaSePaga/);
   assert.match(TELA, /data-testid="sim-acumulado-tabela"/);
