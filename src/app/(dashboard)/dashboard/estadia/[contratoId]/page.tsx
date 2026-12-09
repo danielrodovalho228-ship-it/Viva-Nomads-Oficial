@@ -105,7 +105,7 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
           <p className="text-sm text-ink" data-testid="estadia-saida">{textoSaida(e.periodo)}</p>
           <p className="text-xs text-muted">Horário de Brasília.</p>
           {e.assinadoPorAmbos && (
-            <Link href={HREF_CONFIRMADA(e.id)} className="text-sm text-forest underline underline-offset-2" data-testid="estadia-ver-confirmacao">
+            <Link href={HREF_CONFIRMADA(e.id)} className="area-de-toque-44 text-sm text-forest underline underline-offset-2" data-testid="estadia-ver-confirmacao">
               Ver a confirmação da estadia
             </Link>
           )}

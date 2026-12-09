@@ -9,7 +9,8 @@ const ler = (rel: string) => readFileSync(new URL(`../../${rel}`, import.meta.ur
 test("links soltos medidos a 390 px usam a área de toque ampliada", () => {
   const casos: [string, RegExp][] = [
     ["app/(dashboard)/dashboard/visao-geral-client.tsx", /className="alvo-toque mt-4 inline-flex items-center gap-1 text-sm font-medium text-forest/],
-    ["app/(dashboard)/dashboard/visao-geral-client.tsx", /className="alvo-toque text-sm font-medium text-forest hover:underline" data-testid="inicio-recomendados-todos"/],
+    // S6-5 (asserção alterada, Superfície 6, 07/12): o "Ver todos" dos recomendados do Início saiu desta lista. Tem a
+    // área de 44 px com qualquer apontador (a 1280 media 20 px), cobrada em s6-fornada-morador.test.ts.
     ["components/precos/comparativo-precos.tsx", /<Link href="\/precos#compare" className="alvo-toque /],
     ["app/(public)/cidades/[cidade]/page.tsx", /<Link href="\/" className="alvo-toque /],
     ["app/(public)/cidades/[cidade]/[polo]/page.tsx", /<Link href="\/" className="alvo-toque /],

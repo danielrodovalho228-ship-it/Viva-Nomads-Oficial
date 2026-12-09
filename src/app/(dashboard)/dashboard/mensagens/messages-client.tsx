@@ -488,7 +488,7 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
                 </Link>
               )}
               {active.contratoId && (
-                <Link href={`/dashboard/estadia/${active.contratoId}`} className="text-xs font-semibold text-forest underline" data-testid="conversa-abrir-estadia">
+                <Link href={`/dashboard/estadia/${active.contratoId}`} className="inline-flex min-h-11 items-center text-xs font-semibold text-forest underline" data-testid="conversa-abrir-estadia">
                   Abrir a página da estadia
                 </Link>
               )}

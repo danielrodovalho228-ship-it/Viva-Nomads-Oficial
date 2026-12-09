@@ -102,7 +102,12 @@ test.describe("T207 — CEP fantasma, matrícula 400 e validade da identidade (p
       url.searchParams.set("etapa", "revisao");
       await page.goto(url.pathname + url.search, { waitUntil: "domcontentloaded" });
       await abrirSecoesPasso10(page, ["identidade"]); // E251: as seções são um acordeão
-      await expect(page.getByTestId("identidade-refazer")).toBeVisible({ timeout: 20_000 });
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, frente 3): desde ee37763d73 (Passo 10 real com a RevisaoVista e grupos
+      // fechados), o "Confirmar de novo" (EtapaIdentidade) mora no grupo fechado v2-grupo-identidade; abre-se o grupo
+      // como o dono abre e as mesmas duas asserções valem dentro dele.
+      const grupoIdentidade = page.getByTestId("v2-grupo-identidade");
+      await grupoIdentidade.locator("summary").click();
+      await expect(grupoIdentidade.getByTestId("identidade-refazer")).toBeVisible({ timeout: 20_000 });
       await expect(page.getByTestId("identidade-confirmar")).toHaveText(/Confirmar de novo/);
       await page.getByTestId("etapa-identidade").scrollIntoViewIfNeeded();
       await semRolagemLateral(page);

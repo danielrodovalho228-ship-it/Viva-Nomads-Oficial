@@ -116,8 +116,10 @@ test.describe("T474 — E161: assistente na largura do anúncio", () => {
     for (const passo of PASSOS) {
       await p.goto(`/dashboard/imoveis/novo?etapa=${passo}`, { waitUntil: "domcontentloaded" });
       await noPasso(p, passo, 30_000);
-      if (passo === "revisao") await expect(p.getByTestId("previa-tamanho-real-passo").getByTestId("previa-tamanho-real-abrir")).toBeVisible();
-      else await expect(p.getByTestId("previa-ver-passo").getByTestId("v2-ver-previa")).toBeVisible();
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, frente 3): ee37763d73 (Passo 10 real com a RevisaoVista) tirou o bloco próprio
+      // "previa-tamanho-real-passo" da revisão; como no protótipo (E1328, etapa D), a revisão tem o mesmo "Ver prévia" dos
+      // outros passos — e o "Ver no tamanho real" mora na folha dele (testado abaixo, a partir do Passo 1).
+      await expect(p.getByTestId("previa-ver-passo").getByTestId("v2-ver-previa")).toBeVisible();
       expect(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), passo).toBeLessThanOrEqual(1);
     }
     await p.goto("/dashboard/imoveis/novo?etapa=tipo", { waitUntil: "domcontentloaded" });

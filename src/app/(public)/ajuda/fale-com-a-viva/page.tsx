@@ -58,11 +58,12 @@ export default function FaleComAVivaPage() {
               <h2 className="flex items-center gap-2 font-title text-xl font-semibold text-forest">
                 <Mail className="h-6 w-6 text-forest" aria-hidden /> Outros assuntos
               </h2>
-              {/* MS-1/PUBLICO-A: Parceiros saiu do topo e aparece aqui. */}
+              {/* E1368 (Daniel, 09/12): sem parceiros de serviços no público; fica a entrada do avaliador (o texto é o da
+                  entrada em /parceiros, Correção 62-B3). */}
               <p className="mt-2 text-sm text-muted">
-                Quer oferecer um serviço aos moradores e proprietários?{" "}
-                <Link href="/parceiros" className="font-semibold text-forest underline" data-testid="fale-parceiros">
-                  Conheça Parceiros
+                É avaliador de imóveis?{" "}
+                <Link href="/parceiros/avaliadores" className="font-semibold text-forest underline" data-testid="fale-avaliador">
+                  Ser avaliador credenciado
                 </Link>
               </p>
               <p className="mt-3 text-sm text-muted">Imprensa ou outro assunto:</p>

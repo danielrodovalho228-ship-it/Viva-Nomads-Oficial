@@ -1,7 +1,7 @@
 // ORDEM-DUET-534 (Gerente, 22/11/2026): a última faixa PUBLICADA passa de "16 ou mais" / "16+" a "16–19" (a partir de 20, a linha de carteiras, sem percentual). As asserções deste arquivo que cobravam "16 ou mais" foram ajustadas por essa decisão; o cálculo não mudou.
 import { test, expect, type Page } from "@playwright/test";
 import { TEXTO_CARTEIRAS } from "../../../src/config/planos";
-import { FAIXAS_COMISSAO_PADRAO, escadaTaxasTexto, rotuloFaixaTaxa } from "../../../src/lib/cobranca/regra";
+import { FAIXAS_COMISSAO_PADRAO, INTRO_ESCADA_TAXAS, escadaTaxasItens, rotuloFaixaTaxa } from "../../../src/lib/cobranca/regra";
 import { achadosProibidos } from "../../../src/lib/frases-proibidas";
 import { MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA } from "../fixtures/precos";
 
@@ -49,7 +49,11 @@ async function gestorOuQuatroPorCento(page: Page): Promise<{ id: string; trecho:
 
 /** O que cada página mostra no lugar do "Plano Gestor: {GESTOR_TEXTO}". */
 const NO_LUGAR_DO_GESTOR: Record<string, string> = {
-  "/para-proprietarios": `Quanto mais imóveis ativos, menor a taxa: ${escadaTaxasTexto()}. ${TEXTO_CARTEIRAS}`,
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, alinhamento ao H12 #4402, decisão ORDEM-DUET-1971): antes
+  // `Quanto mais imóveis ativos, menor a taxa: ${escadaTaxasTexto()}. ${TEXTO_CARTEIRAS}` (a cadeia com " · "); agora a
+  // escada é uma lista, uma faixa por item. O texto do <main> com os espaços colapsados lê-a na mesma ordem e colada à
+  // abertura e à linha das carteiras.
+  "/para-proprietarios": `${INTRO_ESCADA_TAXAS} ${escadaTaxasItens().join(" ")} ${TEXTO_CARTEIRAS}`,
   "/parceiros": `Taxa menor por volume. ${TEXTO_CARTEIRAS}`,
 };
 

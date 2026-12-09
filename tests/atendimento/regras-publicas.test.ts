@@ -43,6 +43,8 @@ test("Ajuda: uma pergunta só sobre virar parceiro, coerente com /parceiros e /e
   assert.equal(parceiro.length, 1);
   assert.equal(parceiro[0].pergunta, "Como posso virar parceiro da Viva?");
   assert.match(parceiro[0].resposta, /quer moradia para funcionários: \/empresas/);
-  assert.match(parceiro[0].resposta, /quer ser parceira[^.]*\/parceiros/);
+  // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): antes "quer ser parceira … /parceiros" (serviços);
+  // agora a parceria aberta é a do avaliador, em /parceiros/avaliadores.
+  assert.match(parceiro[0].resposta, /parceria aberta é a de avaliador credenciado[^.]*\/parceiros\/avaliadores/);
   assert.doesNotMatch(parceiro[0].resposta, /apartamentos?|comiss[ãa]o|corretagem|intermedia[çc][ãa]o|aluguel|temporada|art\. 48/i);
 });
