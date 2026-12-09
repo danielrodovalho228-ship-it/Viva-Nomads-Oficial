@@ -52,13 +52,14 @@ test("S1: o servidor lê a parceria activa para TODA conta e devolve-a com a con
   const src = ler("src/lib/papel/papel-inicial-servidor.ts");
   assert.doesNotMatch(src, /return \{ conta: user\.id, parceiro: false \}/, "saída antecipada sem a parceria");
   assert.match(src, /from\("parceiros"\)\.select\("id", \{ count: "exact", head: true \}\)\.eq\("user_id", user\.id\)\.neq\("status", "suspenso"\)/);
-  assert.match(src, /parceriaAtiva(: parceriaAtiva)?[,\s}]/);
+  // O que se devolve leva a parceria (não só o papel).
+  assert.match(src, /return \{ conta: user\.id, parceiro: [^\n]*, parceriaAtiva(: [^}\n]+)? \};/);
 });
 
 test("S2: a casca usa a parceria do servidor enquanto a leitura do navegador não volta (useParceiroAprovado)", () => {
   const src = ler("src/lib/use-papel-barra.ts");
   const corpo = src.slice(src.indexOf("export function useParceiroAprovado"));
-  assert.match(corpo, /usePapelInicialServidor\(\)/);
-  assert.match(corpo, /parceiroAprovadoEnquantoLe\(\{/);
+  assert.match(corpo, /const servidor = usePapelInicialServidor\(\);/);
+  assert.match(corpo, /parceiroAprovadoEnquantoLe\(\{ lido: [^}]*, conta: userId, servidor, preferencia \}\)/);
   assert.doesNotMatch(corpo, /parceiroAprovadoAgora\(/);
 });
