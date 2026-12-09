@@ -80,7 +80,7 @@ export default function EmpresasPage() {
           <p>
             Imóveis mobiliados de 30 a 180 dias para mobilidade corporativa — prontos para morar, com
             contrato formal e a negociação toda pela plataforma. O pagamento da estadia vai direto ao proprietário; a
-            plataforma nunca toca nesse dinheiro. Serviços de parceiros (limpeza, mudança) são contratados à parte, com regra própria.
+            plataforma nunca toca nesse dinheiro.
           </p>
         }
       >

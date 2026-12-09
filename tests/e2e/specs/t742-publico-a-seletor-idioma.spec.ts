@@ -21,7 +21,8 @@ test.describe("T742 — PUBLICO-A: topo público e o globo PT/EN atrás da chave
       const topo = p.getByTestId("topo-publico");
       if (largura === 390) await topo.getByTestId("nav-menu").click();
       const area = largura === 390 ? topo.getByTestId("nav-menu-lista") : topo;
-      for (const nome of ["Imóveis", "Para proprietários", "Empresas", "Parceiros", "Fale com a Viva"]) await expect(area.getByRole("link", { name: nome, exact: true })).toBeVisible();
+      // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): "Parceiros" sai do menu público; entra "Para avaliadores".
+      for (const nome of ["Imóveis", "Para proprietários", "Empresas", "Para avaliadores", "Fale com a Viva"]) await expect(area.getByRole("link", { name: nome, exact: true })).toBeVisible();
       // L-072 (07/12): "Para proprietários" volta ao topo no lugar de "Anunciar" (mudança declarada); "Para parceiros" segue fora.
       for (const fora of ["Anunciar", "Para parceiros"]) await expect(area.getByRole("link", { name: fora, exact: true })).toHaveCount(0);
       await expect(area.getByRole("link", { name: "Entrar", exact: true })).toBeVisible();

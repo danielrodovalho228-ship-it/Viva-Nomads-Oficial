@@ -22,8 +22,10 @@ for (const largura of [390, 1280]) {
       }).toPass({ timeout: 30_000 });
       const lista = page.getByRole("list").filter({ has: perguntas });
       await expect(lista).toContainText("quer moradia para funcionários: /empresas");
-      await expect(lista).toContainText("quer ser parceira");
-      await expect(lista).toContainText("/parceiros");
+      // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): antes "quer ser parceira" e "/parceiros" (serviços);
+      // agora a resposta remete à entrada do avaliador e não convida empresas de serviços.
+      await expect(lista).toContainText("/parceiros/avaliadores");
+      await expect(lista).not.toContainText("quer ser parceira");
       const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       expect(sobra).toBeLessThanOrEqual(0);
     });

@@ -5,7 +5,7 @@ import { test, expect, type Page } from "@playwright/test";
  * (src/config/prazos-canais.ts / config/atendimento.ts), inteiro na tela e sem rolagem lateral. Sem login nem banco.
  *  - E770/E876 /empresas: bloco "Fale com a gente" com o prazo do canal empresas (7 dias) e a taxa; passos e FAQ iguais.
  *  - E854 /como-funciona: taxa do proprietário (escada) e a linha de dúvidas com o prazo do atendimento (24 h).
- *  - E860 /ajuda/proprietarios: "Como virar parceiro" com o prazo do canal parceiro (7 dias).
+ *  - E860 /ajuda/proprietarios: "Como virar parceiro" — desde o E1368 (09/12) remete ao avaliador, sem o prazo do canal parceiro.
  *  - E861 /ajuda/seguranca: golpe e código de acesso com o prazo do atendimento (24 h).
  *  - E878 /parceiros: o formulário de cadastro mostra o prazo do canal parceiro antes do botão de enviar.
  *  - E835: nenhuma dessas páginas promete outro prazo de resposta (2 dias úteis, 48 h, 3 dias…).
@@ -63,7 +63,10 @@ test.describe("T1628 — Família 1: um prazo por canal, a 390 px", () => {
     const main = page.locator("main").first();
     // As respostas abrem ao tocar na pergunta (acordeão da Central).
     await main.getByRole("button", { name: "Como posso virar parceiro da Viva?" }).click({ timeout: 30_000 });
-    await expect(main).toContainText(PRAZO_PARCERIA);
+    // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): a resposta deixou de descrever o pedido de parceria
+    // de serviços (com o prazo do canal parceiro) e remete à entrada do avaliador.
+    await expect(main).toContainText("/parceiros/avaliadores");
+    await expect(main).not.toContainText(PRAZO_PARCERIA);
     await semOutroPrazo(page, "/ajuda/proprietarios");
   });
 
