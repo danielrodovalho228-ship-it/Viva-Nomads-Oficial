@@ -460,7 +460,7 @@ export function PropertyDetail({
   ) : (
     <div className="flex flex-col gap-2">
       {exemplo ? (
-        <div data-testid="exemplo-sem-acoes" className="rounded-lg bg-sage-100 px-3 py-3 text-sm text-ink">
+        <div data-testid="exemplo-sem-acoes" className="text-sm text-ink">
           <p>
             Este anúncio é de exemplo, para você ver como a Viva funciona. Por isso aqui não dá para pedir para morar, enviar mensagem, agendar visita ou fazer visita por vídeo:
             nada seria enviado a ninguém. Nos anúncios reais, esses botões ficam neste lugar.
@@ -580,7 +580,8 @@ export function PropertyDetail({
         </>
       )}
       <AvisoPetCandidatura petsAllowed={property.petsAllowed} regras={property.petsRegras} exemplo={exemplo} />
-      <AvisoAntigolpe />
+      {/* H14: dentro do cartão do preço o aviso segue aviso (ícone e texto âmbar), sem caixa dentro da caixa. */}
+      <AvisoAntigolpe variante="aberta" />
       {sent.duvida && <p className="text-center text-xs text-sage">Mensagem enviada. O proprietário responde aqui na plataforma.</p>}
       {leadErro && <p className="text-center text-xs text-red-600">{leadErro}</p>}
       {selfNote && (
