@@ -112,7 +112,7 @@ export function PropertyCard({
               <strong className="font-title text-lg font-semibold text-forest" data-testid="cartao-preco-total">
                 {formatBRL(t.valor)}
               </strong>{" "}
-              {/* PROPOSTA DE TEXTO */}
+              {/* Texto aprovado pelo coordenador (08/12): "por 1 mês" / "por N meses" e " aprox." sempre que o total é aproximado. */}
               <span className="text-xs text-muted" data-testid="cartao-preco-rotulo">
                 {t.meses === 1 ? "por 1 mês" : `por ${t.meses} meses`}
                 {t.aprox ? " aprox." : ""}

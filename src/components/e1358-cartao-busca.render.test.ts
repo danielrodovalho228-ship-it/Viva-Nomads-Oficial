@@ -210,3 +210,46 @@ test("filtros: Pets com interruptor rápido na fila; NF, internet e ruído em 'M
   // O cartão recebe os filtros especiais ativos (para acender o chip).
   assert.match(busca, /filtrosAtivos=\{filtrosDoCartao\}/);
 });
+
+test("textos aprovados pelo coordenador (08/12): chips com 'Garagem' no lugar de 'Vaga'", async () => {
+  const { TEXTO_CHIP } = await import("../lib/cartao-chips.ts");
+  assert.deepEqual(
+    { nota: TEXTO_CHIP.nota, internet: TEXTO_CHIP.internet, medida: TEXTO_CHIP.internetMedida(312.4), silencioso: TEXTO_CHIP.silencioso, pets: TEXTO_CHIP.pets, garagem: TEXTO_CHIP.garagem, lavar: TEXTO_CHIP.lavar },
+    { nota: "Emite NF", internet: "Internet", medida: "Internet 312 Mbps", silencioso: "Silencioso", pets: "Aceita pets", garagem: "Garagem", lavar: "Lavanderia" },
+  );
+  const html = cartao(completo({ emiteNotaDono: false }));
+  assert.match(html, /data-chip="garagem"[^>]*>Garagem</);
+  assert.doesNotMatch(html, />Vaga</);
+});
+
+/**
+ * Decisão do coordenador (08/12): o " aprox." aparece SEMPRE que o total é aproximado, qualquer que seja a parte
+ * estimada. Um caso por parte estimada: as partes são as linhas `estimativa: true` do total do mês (precos.ts). Uma
+ * parte estimada nova sem caso aqui derruba a trava.
+ */
+const PARTES_ESTIMADAS: Record<string, Partial<Property>> = {
+  contas: { utilitiesMode: "fixed", utilitiesEstimate: 280 } as Partial<Property>,
+};
+const SEM_ESTIMATIVA = { utilitiesMode: "real", utilitiesEstimate: null } as unknown as Partial<Property>;
+const rotulo = (html: string) => html.match(/data-testid="cartao-preco-rotulo"[^>]*>([\s\S]*?)<\/span>/)?.[1].replace(/<!-- -->/g, "") ?? "";
+
+test("'aprox.': as partes estimadas do total são exatamente as que têm caso nesta trava", () => {
+  const fonte = ler("lib/precos.ts");
+  const chaves = [...fonte.matchAll(/chave: "([a-z_]+)"[^}]*estimativa: true/g)].map((m) => m[1]).sort();
+  assert.deepEqual(chaves, Object.keys(PARTES_ESTIMADAS).sort(), "parte estimada nova no total: acrescente o caso dela aqui");
+});
+
+test("'aprox.': com qualquer parte estimada, o rótulo ganha ' aprox.'; sem nenhuma, não ganha; singular 'por 1 mês'", () => {
+  for (const [parte, campos] of Object.entries(PARTES_ESTIMADAS)) {
+    for (const [meses, esperado] of [[1, "por 1 mês aprox."], [6, "por 6 meses aprox."]] as const) {
+      const p = completo({ ...SEM_ESTIMATIVA, condoFee: 0, limpezaEstadia: null, ...campos } as Partial<Property>);
+      assert.equal(totalDoCartao(p, meses).aprox, true, `${parte}: o total é aproximado`);
+      assert.equal(rotulo(cartao(p, { periodMonths: meses })), esperado, `${parte}, ${meses} mês(es)`);
+    }
+  }
+  for (const [meses, esperado] of [[1, "por 1 mês"], [6, "por 6 meses"]] as const) {
+    const p = completo({ ...SEM_ESTIMATIVA, condoFee: 450 } as Partial<Property>);
+    assert.equal(totalDoCartao(p, meses).aprox, false, "sem parte estimada, o total é exato");
+    assert.equal(rotulo(cartao(p, { periodMonths: meses })), esperado);
+  }
+});

@@ -6,9 +6,9 @@
                         só informada pelo dono → "Internet", sem número
    3. Silencioso      — SÓ quando o dado prova: ambienteSilencioso, a mesma regra do filtro ?silencioso=1
    4. Aceita pets     — petsAllowed
-   5. Vaga / Lavanderia — vaga de garagem; sem vaga, máquina de lavar (temComodidade, o mesmo do filtro de comodidades)
+   5. Garagem / Lavanderia — vaga de garagem; sem vaga, máquina de lavar (temComodidade, o mesmo do filtro de comodidades)
   Com o filtro especial ativo na busca, o chip correspondente acende (ativo).
-  Textos: PROPOSTA DE TEXTO (vão ao coordenador antes do merge).
+  Textos aprovados pelo coordenador em 08/12 ("Vaga" passou a "Garagem").
   Roda: node --test src/components/e1358-cartao-busca.render.test.ts
 */
 import { downloadMedido, velocidadeDoImovel, type ImovelComInternet } from "./busca/filtro-internet.ts";
@@ -28,14 +28,14 @@ export interface ChipCartao {
 /** Os filtros especiais ligados na busca (o chip do mesmo nome acende). */
 export type FiltrosDoCartao = Partial<Record<ChipCartaoId, boolean>>;
 
-/** PROPOSTA DE TEXTO. */
+/** Textos aprovados pelo coordenador (08/12). */
 export const TEXTO_CHIP = {
   nota: "Emite NF",
   internet: "Internet",
   internetMedida: (mbps: number) => `Internet ${Math.round(mbps)} Mbps`,
   silencioso: "Silencioso",
   pets: "Aceita pets",
-  garagem: "Vaga",
+  garagem: "Garagem",
   lavar: "Lavanderia",
 } as const;
 

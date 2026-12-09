@@ -37,7 +37,7 @@ function gravarSelecao(ids: string[]) {
 
 /**
  * E1358: a entrada do /comparar na página do anúncio. Junta este imóvel à comparação (até 3) e, com 2 ou mais,
- * leva ao comparativo. Textos: PROPOSTA DE TEXTO.
+ * leva ao comparativo. Textos aprovados pelo coordenador (08/12).
  */
 export function CompararNoAnuncio({ propertyId, className }: { propertyId: string; className?: string }) {
   // No servidor e na hidratação, nada marcado; depois, a seleção do aparelho.
