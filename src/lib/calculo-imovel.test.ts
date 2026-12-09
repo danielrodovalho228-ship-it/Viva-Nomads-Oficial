@@ -54,8 +54,11 @@ test("reposição, prazo e cenários vêm do dono: sem investimento, reposição
   assert.equal(r.cenarios[1].liquidaAnual, simularRentabilidade({ aluguelMensal: 3000, condoIptu: 0, contas: 0, mesesOcupados: 4, prazoMedioMeses: 1 }, 0.12, 0).receitaLiquidaAnual);
 });
 
-test("a tela: começa vazia, sem padrão de mercado nem valor de exemplo, e mostra a conta só com os números digitados", () => {
-  assert.match(TELA, /useState<EntradaImovel>\(entradaVazia\)/);
+// Asserção alterada (E1361, perna de desenho — Gerente 09/12/2026, mockup aprovado): a tela abre com o exemplo da casa
+// (entradaDoExemplo, com o aviso), não vazia; "Limpar" volta ao vazio. Padrão de mercado solto continua proibido.
+test("a tela: abre com o exemplo (e limpa para o vazio), sem padrão de mercado solto, e mostra a conta só com os números da tela", () => {
+  assert.match(TELA, /useState<EntradaImovel>\(entradaDoExemplo\)/);
+  assert.match(TELA, /setE\(entradaVazia\(\)\)/);
   assert.match(TELA, /calcularImovel\(e, faixa\.taxa\)/);
   assert.doesNotMatch(TELA, /PADROES_TRADICIONAL|useState\((3000|550|350|25000|1800|400|10)\)/);
   assert.match(TELA, /data-testid="sim-vazio"/);

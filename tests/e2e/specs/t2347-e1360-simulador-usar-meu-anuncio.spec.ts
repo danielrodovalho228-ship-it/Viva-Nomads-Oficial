@@ -94,7 +94,9 @@ test.describe("T2347 — E1360: 'Usar dados do meu imóvel' tem sempre um result
     await expect(escolha.getByTestId("sim-anuncio-opcao")).toHaveCount(2);
     await expect(escolha).toContainText("Loft Novo do Dario");
     await expect(escolha).toContainText("Apartamento Antigo do Dario");
-    await expect(p.getByTestId("sim-valor-mensal")).toHaveValue("");
+    // Asserção alterada (E1361, perna de desenho — Gerente 09/12/2026): a tela abre com o exemplo (R$ 4.320); até à
+    // escolha, o valor é o do exemplo (antes: vazio).
+    await expect(p.getByTestId("sim-valor-mensal")).toHaveValue("4.320");
     await escolha.getByRole("button", { name: /Apartamento Antigo do Dario/ }).click();
     await expect(p.getByTestId("sim-valor-mensal")).toHaveValue("2.700");
     await expect(p.getByTestId("sim-condo")).toHaveValue("380");
@@ -109,7 +111,9 @@ test.describe("T2347 — E1360: 'Usar dados do meu imóvel' tem sempre um result
     const p = await abrir(browser, contas.nenhum.email);
     await p.getByText("Usar dados do meu imóvel").click();
     await expect(p.getByTestId("sim-anuncio-aviso")).toHaveText("Você ainda não tem um anúncio com valor mensal. Preencha os números abaixo.");
-    await expect(p.getByTestId("sim-valor-mensal")).toHaveValue("");
+    // Asserção alterada (E1361, desenho): nada vem do anúncio — fica o exemplo com que a tela abre (antes: vazio).
+    await expect(p.getByTestId("sim-valor-mensal")).toHaveValue("4.320");
+    await expect(p.getByTestId("sim-exemplo-aviso")).toBeVisible();
     await expect(p.locator("[data-testid^=marca-do-anuncio-]")).toHaveCount(0);
     await p.context().close();
   });
@@ -120,7 +124,9 @@ test.describe("T2347 — E1360: 'Usar dados do meu imóvel' tem sempre um result
     await p.getByText("Usar dados do meu imóvel").click();
     await expect(p.getByTestId("sim-anuncio-aviso")).toHaveText("Não conseguimos ler o seu anúncio agora. Tente de novo ou preencha os números abaixo.");
     await expect(p.getByTestId("sim-anuncio-diagnostico")).toContainText("500");
-    await expect(p.getByTestId("sim-valor-mensal")).toHaveValue("");
+    // Asserção alterada (E1361, desenho): nada vem do anúncio — fica o exemplo com que a tela abre (antes: vazio).
+    await expect(p.getByTestId("sim-valor-mensal")).toHaveValue("4.320");
+    await expect(p.getByTestId("sim-exemplo-aviso")).toBeVisible();
     await p.context().close();
   });
 });

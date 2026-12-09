@@ -9,7 +9,7 @@ import { MARCA_DO_ANUNCIO, campoDoAnuncio, lerMeusAnuncios, preencherComAnuncio,
 import { FAIXAS_COMISSAO_PADRAO, faixaPorImoveisAtivos, pctTexto, rotuloTaxaServico, taxaPublicaTexto } from "@/lib/cobranca/regra";
 import { faixaDoDono } from "@/lib/cobranca/faixa-do-dono";
 import { calcularImovel, entradaVazia, premissasDoCenario, type EntradaImovel, type TradicionalDigitado } from "@/lib/calculo-imovel";
-import { AVISO_EXEMPLO, entradaDoExemplo } from "@/lib/exemplo-simulador";
+import { AVISO_EXEMPLO, O_QUE_NAO_INCLUI, entradaDoExemplo } from "@/lib/exemplo-simulador";
 import { COMPARE_RODAPE, RETORNO_AIRBNB_UBERLANDIA, canaisDaCalculadora } from "@/config/compare-precos";
 import { formatBRL, numBR } from "@/lib/utils";
 import { BarraValor, CobrancaToggle, ComoCalculamos, GraficoColunas, NumInput, ResultCard, SimDisclaimer, SimHero } from "@/components/simulador/ui";
@@ -20,12 +20,14 @@ const PRAZOS = [2, 3, 4, 6];
 
 /**
  * E294 — o Simulador de rentabilidade e a Calculadora de ROI viraram UM cálculo só (lib/calculo-imovel.ts), com os
- * números que o dono digita ("a Viva só conecta", diretriz do Daniel de 31/10). Tudo começa vazio: nada de valor de
- * exemplo nem de padrão de mercado. Sem valor mensal e meses ocupados, não há resultado; sem o valor mensal do
- * contrato tradicional, não há comparação. /dashboard/roi-imovel leva para cá.
+ * números da tela ("a Viva só conecta", diretriz do Daniel de 31/10). E1361 (desenho, Gerente 09/12/2026): a tela abre
+ * com o exemplo preenchido e editável (mockup aprovado), com o aviso; o exemplo nunca entra no anúncio. "Limpar" esvazia:
+ * sem valor mensal e meses ocupados, não há resultado; sem o valor mensal do contrato tradicional, não há comparação.
+ * /dashboard/roi-imovel leva para cá.
  */
 const COMO_CALCULAMOS = [
-  "Tudo sai dos números que você digitou. Campo vazio vale zero; a Viva não preenche nenhum valor por você.",
+  // PROPOSTA DE TEXTO (E1361, desenho)
+  "Tudo sai dos números na tela. Ela abre com um exemplo: troque pelos números do seu imóvel. Campo vazio vale zero.",
   "Receita bruta do ano = valor mensal × meses ocupados.",
   "Taxa de serviço = taxa da sua faixa sobre o valor mensal × meses ocupados. Ela nunca incide sobre condomínio, IPTU ou contas cobrados à parte, nem sobre limpeza ou taxa pet.",
   "Condomínio + IPTU cobrados à parte: o morador paga junto com o valor mensal nos meses ocupados; você paga só nos meses vazios. Incluídos no valor mensal: você paga os 12 meses.",
@@ -43,9 +45,9 @@ const COMO_CALCULAMOS = [
 
 export default function SimuladorPage() {
   const [imoveisAtivos, setImoveisAtivos] = useState(1);
-  const [e, setE] = useState<EntradaImovel>(entradaVazia);
-  // E1361: o exemplo preenchido e editável. Só entra por clique, com o aviso; nunca sai desta tela (nem para o anúncio).
-  const [exemplo, setExemplo] = useState(false);
+  // E1361 (desenho): a tela abre com o exemplo preenchido e editável, com o aviso; nunca sai desta tela (nem para o anúncio).
+  const [e, setE] = useState<EntradaImovel>(entradaDoExemplo);
+  const [exemplo, setExemplo] = useState(true);
   function usarExemplo() {
     setE(entradaDoExemplo());
     setExemplo(true);
@@ -108,7 +110,8 @@ export default function SimuladorPage() {
       <SimHero
         icon={TrendingUp}
         titulo="Simule o seu imóvel com os seus números"
-        subtitulo="Digite os valores do seu imóvel. Nada vem preenchido: a conta usa só o que você informar, já descontada a taxa de serviço da sua faixa."
+        // PROPOSTA DE TEXTO (E1361, desenho)
+        subtitulo="Comece pelo exemplo preenchido e troque pelos números do seu imóvel. A conta já desconta a taxa de serviço da sua faixa."
         stats={[
           { label: "Taxa de serviço da sua faixa", valor: taxaTexto },
           { label: "Média mensal no bolso (sua simulação)", valor: calc.pronto ? formatBRL(res.mediaMensal) : "—" },
@@ -133,15 +136,17 @@ export default function SimuladorPage() {
               </button>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              {/* PROPOSTA DE TEXTO */}
-              <button
-                type="button"
-                onClick={usarExemplo}
-                data-testid="sim-exemplo"
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-sage-200 px-3 py-2 text-xs font-medium text-forest hover:border-sage"
-              >
-                Ver um exemplo preenchido
-              </button>
+              {/* E1361 (desenho): o exemplo já abre preenchido; o botão volta a ele depois de limpar. PROPOSTA DE TEXTO */}
+              {!exemplo && (
+                <button
+                  type="button"
+                  onClick={usarExemplo}
+                  data-testid="sim-exemplo"
+                  className="inline-flex min-h-11 items-center gap-2 rounded-full border border-sage-200 px-3 py-2 text-xs font-medium text-forest hover:border-sage"
+                >
+                  Voltar ao exemplo
+                </button>
+              )}
               <button
                 type="button"
                 onClick={limpar}
@@ -272,7 +277,11 @@ export default function SimuladorPage() {
         </div>
 
         {/* Resultado */}
-        <div className="space-y-4">
+        <div className="space-y-4" data-testid="sim-resultado">
+          {/* E1361 (desenho): a linha pedida pelo Daniel, à vista com ou sem conta. */}
+          <p className="rounded-lg bg-surface-2 px-3 py-2 text-[13px] text-ink" data-testid="sim-nao-inclui">
+            {O_QUE_NAO_INCLUI}
+          </p>
           {!calc.pronto ? (
             <div className="rounded-xl border border-sage-200 bg-white p-4" data-testid="sim-vazio">
               <p className="font-title text-base font-semibold text-ink">Digite os seus números para ver a conta</p>

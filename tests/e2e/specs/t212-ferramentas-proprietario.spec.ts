@@ -83,6 +83,8 @@ test.describe("T212 — ferramentas do proprietário (prompt 27)", () => {
       const p = await comoDono(browser, largura);
       // Simulador com os números do Muse. E294: tudo começa vazio (sem número da Viva) — sem os números, não há conta.
       await abrir(p, "/dashboard/simulador");
+      // Asserção alterada (E1361, perna de desenho — Gerente 09/12/2026): abre com o exemplo; "Limpar" esvazia antes de digitar.
+      await p.getByTestId("sim-limpar").click();
       await expect(p.getByTestId("sim-vazio")).toBeVisible();
       await numero(p, "Valor mensal pretendido", 3000);
       await numero(p, "Contas de consumo — água, luz, internet (mês)", 400);

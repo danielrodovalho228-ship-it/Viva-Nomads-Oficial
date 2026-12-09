@@ -1,6 +1,6 @@
 /*
-  E1361 — o exemplo preenchido e editável do simulador do imóvel. Entra só por clique ("Ver um exemplo"), aparece com
-  o aviso de que é exemplo, e NUNCA entra no anúncio: só a tela do simulador lê este módulo (trava E2 em
+  E1361 — o exemplo preenchido e editável do simulador do imóvel. A tela ABRE com ele (perna de desenho, Gerente
+  09/12/2026, pelo mockup aprovado), com o aviso de que é exemplo, e ele NUNCA entra no anúncio: só a tela do simulador lê este módulo (trava E2 em
   e1361-calculo-simulador.test.ts) e a tela não leva números para fora.
   De onde vêm os números: o valor mensal e o prazo são os do contrato de exemplo que a casa já usa (compare-precos:
   R$ 4.320 por 3 meses); o tradicional é o padrão que a casa já usa (PADROES_TRADICIONAL: 1 mês vazio, 10% de
@@ -13,6 +13,11 @@ import type { EntradaImovel } from "./calculo-imovel.ts";
 
 // PROPOSTA DE TEXTO
 export const AVISO_EXEMPLO = "Exemplo com números ilustrativos: mude qualquer um. Nada deste exemplo vai para o seu anúncio.";
+
+// E1361 (desenho): a linha que o Daniel pediu, à vista no resultado. O rodapé "Estimativa ilustrativa" não a substitui.
+// PROPOSTA DE TEXTO — cada item é o que calcularImovel não conta (não há campo para ele).
+export const O_QUE_NAO_INCLUI =
+  "O que esta conta não inclui: imposto de renda sobre o aluguel, manutenção e reparos do imóvel (além da reposição da mobília), seguro, limpeza, valorização do imóvel e financiamento.";
 
 /** Uma cópia nova do exemplo a cada chamada: editar a simulação nunca muda o exemplo. */
 export function entradaDoExemplo(): EntradaImovel {

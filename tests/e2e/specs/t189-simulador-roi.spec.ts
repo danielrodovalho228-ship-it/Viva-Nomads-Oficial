@@ -39,7 +39,18 @@ test.describe("T189 — simulador e ROI (prompt 15)", () => {
       const corpo = limpo(await page.locator("main").innerText());
       expect(corpo).not.toMatch(/2\.800–3\.400|~10 meses\/ano/);
 
-      // E294: começa vazio — nenhuma conta sem os números do dono.
+      // Asserção alterada (E1361, perna de desenho — Gerente 09/12/2026, mockup aprovado): abre com o exemplo preenchido
+      // e editável, com o aviso e a linha "o que esta conta não inclui"; o botão do exemplo só volta depois de limpar.
+      await expect(page.getByTestId("sim-exemplo-aviso")).toBeVisible();
+      await expect(page.getByTestId("sim-valor-mensal")).toHaveValue("4.320");
+      await expect(page.getByTestId("sim-liquida")).toBeVisible();
+      await expect(page.getByTestId("sim-nao-inclui")).toHaveText(/^O que esta conta não inclui: imposto de renda/);
+      await expect(page.getByTestId("sim-exemplo")).toHaveCount(0);
+      // Limpar: sem os números, nenhuma conta; a linha do que não entra continua à vista.
+      await page.getByTestId("sim-limpar").click();
+      await expect(page.getByTestId("sim-exemplo-aviso")).toHaveCount(0);
+      await expect(page.getByTestId("sim-exemplo")).toHaveText("Voltar ao exemplo");
+      await expect(page.getByTestId("sim-nao-inclui")).toBeVisible();
       await expect(page.getByTestId("sim-vazio")).toBeVisible();
       await expect(page.getByTestId("sim-liquida")).toHaveCount(0);
       await digitar(page, "Valor mensal pretendido", 3000);
