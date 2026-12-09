@@ -64,7 +64,7 @@ export default function SimuladorPage() {
 
   function preencherCom(anuncio: AnuncioParaSimular) {
     // Funcional: o clique espera a leitura; o que o dono digitou nesse meio-tempo nos outros campos fica.
-    setE((x) => preencherComAnuncio(x, anuncio).entrada);
+    setE(preencherComAnuncio(e, anuncio).entrada);
     setMarcados({ ...anuncio.valores });
     setEscolhaAnuncio(null);
     // PROPOSTA DE TEXTO
