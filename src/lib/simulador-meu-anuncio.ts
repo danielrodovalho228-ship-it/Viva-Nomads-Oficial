@@ -62,6 +62,14 @@ export function anunciosParaSimular(properties: ImovelLido[]): AnuncioParaSimula
   return lista;
 }
 
+/**
+ * Nuance do coordenador (VISITA 2, 09/12): conta apagada (E1349, profiles.apagada_em) fica fora — nenhum anúncio dela vai
+ * para o simulador, nem os pausados que o E1349 deixa por terem contrato. Os anúncios apagados já não existem na tabela.
+ */
+export function anunciosDaConta<T>(properties: T[], apagadaEm: string | null): T[] {
+  return apagadaEm ? [] : properties;
+}
+
 export function resultadoDoClique(leitura: Leitura): ResultadoDoClique {
   if (!leitura.ok) return { tipo: "falha", texto: TEXTO_FALHA_LEITURA, diagnostico: leitura.diagnostico };
   const anuncios = anunciosParaSimular(leitura.properties);

@@ -172,7 +172,7 @@ test("N2 — conta apagada (E1349) fica fora: a leitura do simulador não devolv
   assert.deepEqual(anunciosDaConta([ativo, outro], "2026-12-09T10:00:00Z"), []);
   assert.deepEqual(anunciosDaConta([ativo, outro], null).map((p) => p.id), ["a1", "b2"]);
   // A rota do clique (exigir=1) passa a lista por essa regra, com a marca lida do perfil de quem lê.
-  assert.match(rota, /const \[properties, apagadaEm\] = await Promise\.all\(\[listMyProperties\(\{ exigir: true \}\), apagadaEmDoLeitor\(\)\]\);/);
+  assert.match(rota, /const properties = await listMyProperties\(\{ exigir: true \}\);\s*const apagadaEm = await apagadaEmDoLeitor\(\);/);
   assert.match(rota, /NextResponse\.json\(\{ properties: anunciosDaConta\(properties, apagadaEm\) \}\)/);
   const leitor = readFileSync(new URL("./data/conta-apagada.ts", import.meta.url), "utf8");
   assert.match(leitor, /from\("profiles"\)\s*\.select\("apagada_em"\)\s*\.eq\("id", user\.id\)/);
