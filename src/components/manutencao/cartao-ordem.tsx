@@ -212,8 +212,7 @@ export function CartaoOrdem({
   }
 
   // E1368 (portas internas, ORDEM-DUET-2183): a busca de parceiros escondida pela flag → sem o botão (nunca o 404).
-  const vencidaDoDono = papel === "proprietario" && !demo && !!o.propertyId && o.status !== "resolvido" && estadoSolucao(paraSolucao(o), new Date()).estado === "vencido";
-  const chamarParceiro = vencidaDoDono && o.propertyId ? hrefDaPorta(`${hrefPedirServico("manutencao", { imovelId: o.propertyId, cidade: o.cidade ?? "" })}&descricao=${encodeURIComponent(o.description.slice(0, 500))}`) : null;
+  const chamarParceiro = o.propertyId ? hrefDaPorta(`${hrefPedirServico("manutencao", { imovelId: o.propertyId, cidade: o.cidade ?? "" })}&descricao=${encodeURIComponent(o.description.slice(0, 500))}`) : null;
 
   return (
     <Panel data-testid="ordem-manutencao" data-status={o.status}>
@@ -245,7 +244,7 @@ export function CartaoOrdem({
       </button>
 
       {/* Prompt 59-A: prazo de solução vencido → o dono vê, sem abrir o cartão, o caminho para chamar um parceiro. */}
-      {chamarParceiro && (
+      {papel === "proprietario" && !demo && o.propertyId && o.status !== "resolvido" && estadoSolucao(paraSolucao(o), new Date()).estado === "vencido" && chamarParceiro && (
         <div className="mt-3">
           <ButtonLink
             href={chamarParceiro}
