@@ -8,7 +8,10 @@ const cartao = readFileSync(new URL("./property-card.tsx", import.meta.url), "ut
 const selos = readFileSync(new URL("./property/selos-foto.tsx", import.meta.url), "utf8");
 
 test("cartão do anúncio mostra a patinha só quando o imóvel aceita pet (ordem 022afabb, item 3)", () => {
-  assert.match(cartao, /pets: !!property\.petsAllowed/);
+  // Asserção alterada (E1358, decisão do Daniel de 07/12: cartão da /buscar no padrão Furnished Finder): sobre a foto só o nível e o coração; pets
+  // passa a chip de texto "Aceita pets" (src/lib/cartao-chips.ts), pelo mesmo campo.
+  assert.doesNotMatch(cartao, /pets: !!property\.petsAllowed/);
+  assert.match(readFileSync(new URL("../lib/cartao-chips.ts", import.meta.url), "utf8"), /if \(p\.petsAllowed === true\) lista\.push\(\{ id: "pets"/);
   assert.match(selos, /pets: PawPrint/);
 });
 

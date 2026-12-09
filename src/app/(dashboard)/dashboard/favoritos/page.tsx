@@ -36,7 +36,7 @@ export default function FavoritesPage() {
           ))}
         </div>
       ) : favorites.length === 0 ? (
-        <VazioOnboardingBloco vazio={VAZIOS_ONBOARDING.favoritos} />
+        <VazioOnboardingBloco vazio={VAZIOS_ONBOARDING.favoritos} ilustracao="favoritos" />
       ) : (
         <div className="grid auto-rows-fr gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-4">
           {favorites.map((p) => (

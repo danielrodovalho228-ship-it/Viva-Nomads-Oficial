@@ -229,7 +229,8 @@ test("adendo: as regras novas pegam o que devem", () => {
 });
 
 test("adendo: números tabulares no preço, na contagem do botão e no título da busca", () => {
-  assert.match(ler("components/property-card.tsx"), /<p className="tabular-nums" data-testid="cartao-total-mes">/);
+  // Asserção alterada (E1358, 07/12): o preço do cartão é o total único, num <p> com números tabulares.
+  assert.match(ler("components/property-card.tsx"), /<p className="tabular-nums">\s*<strong[^>]*data-testid="cartao-preco-total"/);
   assert.match(ler("components/property-card.tsx"), /tabular-nums text-muted" data-testid="cartao-disponivel"/);
   assert.match(ler("components/busca/painel-filtros-celular.tsx"), /px-4 tabular-nums sm:flex-none/);
   // E82-A: o h1 da busca é a linha da contagem, dentro do SearchClient.
@@ -306,14 +307,14 @@ test("cartão de anúncio: sem caixa (sem border nem shadow), foto 4:3 com raio 
   assert.doesNotMatch(link, /\bborder\b|\bborder-|shadow|bg-white/, "o <Link> do cartão não é uma caixa");
   assert.doesNotMatch(c, /\bshadow\b|shadow-/);
   assert.match(c, /className="relative aspect-\[4\/3\] overflow-hidden rounded-xl bg-surface-2" data-testid="cartao-foto"/);
-  // Ordem do adendo, com o E899 (Daniel, 13/11): foto → bairro + nota → título (1 linha; antes, 2) → preço do mês → total + aviso → síntese → disponibilidade.
-  const ordem = ["cartao-foto", "cartao-local", "cartao-titulo", "cartao-total-mes", "cartao-total-linha", "cartao-sintese", "cartao-disponivel"].map((id) => c.indexOf(`data-testid="${id}"`));
+  // Asserção alterada (E1358, decisão do Daniel de 07/12, padrão Furnished Finder): foto → "Anúncio de exemplo" (só nos
+  // de exemplo) → tipo · local → título (1 linha) → "Livre a partir de" → total único a negrito → chips. A trava completa
+  // da ordem, do preço e dos chips é src/components/e1358-cartao-busca.render.test.ts.
+  const ordem = ["cartao-foto", "cartao-selo-exemplo", "cartao-tipo-local", "cartao-titulo", "cartao-disponivel", "cartao-preco", "cartao-chips"].map((id) => c.indexOf(`data-testid="${id}"`));
   assert.ok(ordem.every((i, k) => i > 0 && (k === 0 || i > ordem[k - 1])), `ordem ${ordem}`);
-  assert.match(c, /text-base font-semibold[^"]*" data-testid="cartao-local"/); // cartão 16/600
-  assert.match(c, /className="line-clamp-1 [^"]*" data-testid="cartao-titulo"/);
-  assert.match(c, /<p className="tabular-nums" data-testid="cartao-total-mes">/);
-  assert.match(c, /text-lg font-semibold text-forest" data-testid="cartao-preco-mes">\s*\{m\.precoMes\}/);
-  assert.match(c, /<span className="text-sm text-ink">\/mês<\/span>/); // sem "total" solto (QA)
+  assert.match(c, /text-base font-semibold[^"]*" data-testid="cartao-titulo"/); // cartão 16/600
+  assert.match(c, /className="truncate [^"]*" data-testid="cartao-titulo"/);
+  assert.match(c, /text-lg font-semibold text-forest" data-testid="cartao-preco-total">\s*\{formatBRL\(t\.valor\)\}/);
   assert.doesNotMatch(c, /\/mês total/);
   // E899: as contas saíram do componente e moram em modeloDoCartao (a mesma fonte única; a apresentação mudou, a fonte não).
   assert.match(c, /const m = modeloDoCartao\(property, periodMonths\);/);
@@ -322,7 +323,7 @@ test("cartão de anúncio: sem caixa (sem border nem shadow), foto 4:3 com raio 
   assert.match(modelo, /const estadia = estadiaNoCartao\(p, preco\.meses\);/); // E756 (reprovado ao vivo em 11/11/2026, devolvido à Pista B; vigia 12/11: regra única de composição em todas as superfícies): o total vem de estadiaNoCartao (regra única, também com 1 mês) // E356: todo cartão tem a linha
   assert.match(modelo, /sintese: itensSintese\(p\)/);
   assert.doesNotMatch(c, /IdealPara/); // ordem congelada: "Ideal para" fica na página do imóvel
-  // Carrossel com pontos; E416 (05/11): os selos empilhados sobre a foto (antes: no máximo 1).
+  // Carrossel com pontos (menos de 3 fotos; com 3 ou mais, o mosaico do E1358); sobre a foto só o nível (E1358).
   assert.match(c, /<FotosCartao fotos=\{fotos\} alt=\{property\.title\} prioridade=\{prioridade\} \/>/);
   assert.match(ler("components/property/fotos-cartao.tsx"), /data-testid="cartao-pontos"/);
   assert.match(c, /<SelosFoto selos=\{selos\} \/>/);
@@ -555,9 +556,10 @@ test("Prompt 43: nenhum texto da lista proibida (\"Vamos começar\", \"Oops!\", 
 test("E356 → E899: o cartão mostra a linha da estadia em todo cartão, fechada pelo aviso curto", () => {
   const c = ler("components/property-card.tsx");
   assert.doesNotMatch(c, /cartao-total-rotulo|ROTULO_TOTAL_MES/);
-  // Asserção alterada (I3, delta da Charlie): o cartão escreve o total por mês × duração (totalCartao), não a estadia E756.
-  assert.match(c, /<span data-testid="cartao-total-estadia">\{m\.totalCartao\.texto\}<\/span>/);
-  assert.match(c, /<span data-testid="cartao-aviso">\{m\.aviso\}<\/span>/);
+  // Asserção alterada (E1358, 07/12): a linha repetida do total saiu; o cartão mostra UM total, o de totalCartao (I3), a
+  // negrito. O aviso curto fica na página do imóvel.
+  assert.match(c, /const t = m\.totalCartao;/);
+  assert.doesNotMatch(c, /cartao-total-estadia|cartao-aviso/);
   assert.match(ler("lib/cartao-modelo.ts"), /texto: resumoEmMeses\(preco\.total, preco\.meses\)/); // E756 (reprovado ao vivo em 11/11/2026, devolvido à Pista B; vigia 12/11: regra única de composição em todas as superfícies)
   assert.doesNotMatch(c, /\{preco\.estadia && \(\s*<span[^>]*cartao-total-estadia/);
 });

@@ -17,7 +17,8 @@ const conta = (s: string, re: RegExp) => (s.match(re) ?? []).length;
 
 test("C3 (a): o passo 1 de /para-proprietarios sem o selo; a lista dos três itens de 04/12 fica", () => {
   const prop = ler("app/(public)/para-proprietarios/page.tsx");
-  assert.ok(prop.includes('{ t: "Anuncie de graça", d: "Fotos, valor e regras da casa." },'));
+  // Asserção alterada (E1370): o passo leva também o nome do seu desenho; o título e o texto não mudam.
+  assert.ok(prop.includes('{ t: "Anuncie de graça", d: "Fotos, valor e regras da casa.", ilustracao: "anunciar" as const },'));
   assert.equal(conta(prop, /selo Pronto para Morar|Selo Pronto para Morar/g), 1, "o selo é dito uma vez na página");
   const lista = prop.slice(prop.indexOf("A plataforma cuida do trabalho chato"), prop.indexOf("].map((item)"));
   assert.deepEqual(

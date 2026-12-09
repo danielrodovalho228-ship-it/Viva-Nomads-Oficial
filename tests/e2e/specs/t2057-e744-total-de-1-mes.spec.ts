@@ -16,25 +16,29 @@ test.describe("T2057 — E744: o total do cartão lateral = o do cartão da busc
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/buscar", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("card-resultado").first()).toBeVisible({ timeout: 30_000 });
-    const amostra: { href: string; mes: string; estadia: string | null }[] = [];
+    // Asserção alterada (E1358, 07/12): o cartão da busca mostra só o total da estadia ("R$ Y" + "por N meses"; com 1 mês,
+    // "por 1 mês"), sem o "/mês" e sem a linha "Total por N meses…". A regra única segue: a página diz o MESMO total
+    // (mesma duração; o cartão arredonda ao real), e o total = /mês da página × N.
+    const amostra: { href: string; total: number; meses: number }[] = [];
+    const num = (x: string) => Number(x.replace(/^R\$\s?/, "").replace(/\./g, "").replace(",", "."));
     for (const c of (await page.getByTestId("card-resultado").all()).slice(0, 6)) {
       const href = await c.locator('a[href^="/imoveis/"]').first().getAttribute("href");
-      const mes = limpo(await c.getByTestId("cartao-total-mes").first().innerText()).replace(/\/mês$/, "");
-      const est = c.getByTestId("cartao-total-estadia");
-      amostra.push({ href: href!, mes, estadia: (await est.count()) ? limpo(await est.first().innerText()) : null });
+      await expect(c.getByTestId("cartao-total-mes")).toHaveCount(0);
+      await expect(c.getByTestId("cartao-total-estadia")).toHaveCount(0);
+      const total = num(limpo(await c.getByTestId("cartao-preco-total").first().innerText()));
+      const meses = Number(limpo(await c.getByTestId("cartao-preco-rotulo").first().innerText()).match(/por (\d+) m[eê]s/)?.[1] ?? NaN);
+      amostra.push({ href: href!, total, meses });
     }
     for (const a of amostra) {
       await page.goto(a.href, { waitUntil: "domcontentloaded" });
       await expect(page.getByTestId("cartao-lateral-mes").first()).toBeVisible({ timeout: 30_000 });
-      expect(limpo(await page.getByTestId("cartao-lateral-mes").first().innerText()), `${a.href}: /mês`).toBe(a.mes);
-      // Asserção alterada (I3, delta da Charlie, ORDEM-DUET-2001): o cartão diz "Total por N meses: R$ X [aprox.]" = total por mês × N.
-      // O total do cartão já não é o resumo da estadia da página (esse soma as limpezas únicas): é o /mês da página × N.
-      if (a.estadia) {
-        const i3 = /^Total por (\d+) (?:mês|meses)(?: \(estadia mínima\))?: R\$ ([\d.]+(?:,\d{2})?)(?: aprox\.)?$/.exec(a.estadia);
-        expect(i3, `${a.href}: total do cartão ${a.estadia}`).not.toBeNull();
-        const num = (x: string) => Number(x.replace(/\./g, "").replace(",", "."));
-        expect(num(i3![2]), `${a.href}: total do cartão = /mês × N`).toBe(num(a.mes.replace(/^R\$\s?/, "")) * Number(i3![1]));
-      }
+      const mes = num(limpo(await page.getByTestId("cartao-lateral-mes").first().innerText()).replace(/\/mês$/, ""));
+      const estadia = limpo(await page.getByTestId("cartao-lateral-estadia").first().innerText());
+      const i3 = /^Total por (\d+) (?:mês|meses)(?: \(estadia mínima\))?: R\$ ([\d.]+(?:,\d{2})?)(?: aprox\.)?$/.exec(estadia);
+      expect(i3, `${a.href}: total da página ${estadia}`).not.toBeNull();
+      expect(Number(i3![1]), `${a.href}: duração cartão = página`).toBe(a.meses);
+      expect(num(i3![2]), `${a.href}: total da página = /mês × N`).toBe(mes * a.meses);
+      expect(Math.abs(num(i3![2]) - a.total), `${a.href}: total cartão = página`).toBeLessThanOrEqual(1);
     }
   });
 });

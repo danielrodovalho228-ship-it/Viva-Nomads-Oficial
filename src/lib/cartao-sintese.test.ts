@@ -34,6 +34,9 @@ test("cartão usa a síntese e a mostra só com algum item", () => {
   const modelo = readFileSync(new URL("./cartao-modelo.ts", import.meta.url), "utf8");
   // E416 (05/11): o nível virou selo da foto; a linha mostra o resto da síntese.
   assert.match(modelo, /sintese: itensSintese\(p\)\.filter\(\(i\) => i\.chave !== "nivel"\),/);
-  assert.match(c, /\{m\.sintese\.length > 0 && \(/);
+  // Asserção alterada (E1358, decisão do Daniel de 07/12: cartão da /buscar no padrão Furnished Finder): da síntese, o cartão mostra só quartos e
+  // banheiros, à direita do total; a linha some quando não há nenhum dos dois.
+  assert.match(c, /m\.sintese\.filter\(\(i\) => i\.chave === "quartos" \|\| i\.chave === "banheiros"\)/);
+  assert.match(c, /\{quartosBanheiros\.length > 0 && \(/);
   assert.doesNotMatch(c, /<IdealPara/); // "Ideal para" foi para a página do imóvel
 });

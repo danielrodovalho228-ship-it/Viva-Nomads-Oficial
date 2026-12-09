@@ -57,8 +57,10 @@ test("t140 cobre 2560 px no elementFromPoint e o deslizar do lightbox a 390 px (
 test("t150 marca no máximo MAX_COMPARAR cartões: o 4º check não muda o estado (lab 3c9bd126)", () => {
   const t150 = spec("t150-comparar-acima-abas.spec.ts");
   assert.match(t150, /import \{ MAX_COMPARAR \} from/);
-  assert.match(t150, /Math\.min\(await marcas\.count\(\), MAX_COMPARAR\)/);
-  assert.doesNotMatch(t150, /Math\.min\(await marcas\.count\(\), \d+\)/);
+  // Asserção alterada (E1358, 07/12): a caixinha saiu da busca; a t150 marca anúncio a anúncio, limitada por MAX_COMPARAR
+  // (nunca um número escrito à mão).
+  assert.match(t150, /Math\.min\(hrefs\.length, MAX_COMPARAR\)/);
+  assert.doesNotMatch(t150, /Math\.min\([^)]*, \d+\)/);
 });
 
 test("t59 mede o último card do painel com poll, rolando ao fim a cada tentativa (instável no lab 3c9bd126)", () => {

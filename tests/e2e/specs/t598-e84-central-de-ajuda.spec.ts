@@ -4,7 +4,7 @@ import { test, expect, type Page } from "@playwright/test";
 /*
   T598 — E84: a Central de Ajuda nos mockups aprovados (ajuda-central, pagina-fale-com-a-viva, ajuda-termos,
   ajuda-privacidade). Cada destino com página própria; a promessa "em até 24 h" uma vez por página (antes, 4× na /ajuda).
-   1. /ajuda: foto no topo, cartão "Fale com a Viva", 4 cartões de tema COM FOTO que levam à página própria do tema
+   1. /ajuda: foto no topo, cartão "Fale com a Viva", 4 cartões de tema COM DESENHO (E1370; antes, foto) que levam à página própria do tema
       (/ajuda/<tema>, com as suas perguntas), documentos; o hub não lista perguntas (QA de 29/10); sem chat nem chamado.
    2. /ajuda/fale-com-a-viva: o chat e o chamado; links antigos (/ajuda?novo=1) chegam aqui.
    3. /termos e /privacidade: páginas próprias com índice e "Ficou alguma dúvida? Fale com a Viva."
@@ -23,7 +23,7 @@ for (const largura of [390, 1280] as const) {
   test.describe(`T598 — E84 a ${largura} px`, () => {
     test.use({ viewport: { width: largura, height: largura === 390 ? 844 : 900 } });
 
-    test("1. hub limpo: foto, Fale com a Viva, 4 temas com foto que levam à página própria; nenhuma pergunta no hub", async ({ page }) => {
+    test("1. hub limpo: foto, Fale com a Viva, 4 temas com desenho que levam à página própria; nenhuma pergunta no hub", async ({ page }) => {
       await page.goto("/ajuda", { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { level: 1 })).toHaveText("Central de ajuda", { timeout: 30_000 });
       await expect(page.getByTestId("banner-topo")).toBeVisible();
@@ -32,8 +32,9 @@ for (const largura of [390, 1280] as const) {
       for (const t of ["morador", "proprietarios", "contratos", "seguranca"]) {
         const cartao = page.getByTestId(`ajuda-tema-${t}`);
         await expect(cartao).toHaveAttribute("href", `/ajuda/${t}`);
-        // Todo cartão de tema com foto (o 4º antes era só o ícone).
-        await expect(cartao.locator("img")).toHaveCount(1);
+        // Asserção alterada (E1370, decisão do Daniel de 09/12): todo cartão de tema com o seu desenho da Viva, no lugar da foto.
+        await expect(cartao.locator("svg[data-ilustracao]")).toHaveCount(1);
+        await expect(cartao.locator("img")).toHaveCount(0);
       }
       // Hub limpo: nenhuma pergunta despejada, nenhum título em inglês.
       await expect(page.getByTestId("ajuda-perguntas")).toHaveCount(0);

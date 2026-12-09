@@ -10,18 +10,19 @@ for (const largura of [360, 390, 1280]) {
   test.describe(`T106 — Selo nos exemplos (${largura}px)`, () => {
     test.use({ viewport: { width: largura, height: 900 } });
 
-    test("cartão da busca e página do ube-001 mostram o selo; o selo não quebra linha", async ({ page }) => {
+    test("a página do ube-001 mostra o selo (o cartão da busca não, E1358); o selo não quebra linha", async ({ page }) => {
       await page.goto("/buscar?exemplos=1");
       const cartao = page.locator('a[href="/imoveis/ube-001"]').first();
       await expect(cartao).toBeVisible();
-      const seloCartao = cartao.getByTestId("selo-preco-justo");
-      await expect(seloCartao).toBeVisible();
-      const caixa = await seloCartao.boundingBox();
-      expect(caixa!.height).toBeLessThan(34); // uma linha só
+      // Asserção alterada (E1358, 07/12): sobre a foto do cartão fica só o nível e o coração; o selo "Preço justo" mora
+      // na página do imóvel (o critério E399-B não muda).
+      await expect(cartao.getByTestId("selo-preco-justo")).toHaveCount(0);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 
       await page.goto("/imoveis/ube-001");
-      await expect(page.getByTestId("selo-preco-justo").first()).toBeVisible();
+      const seloPagina = page.getByTestId("selo-preco-justo").first();
+      await expect(seloPagina).toBeVisible();
+      expect((await seloPagina.boundingBox())!.height).toBeLessThan(34); // uma linha só
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
     });
 
