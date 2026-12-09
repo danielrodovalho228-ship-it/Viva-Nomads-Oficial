@@ -148,7 +148,7 @@ export default function SimuladorPage() {
               </div>
             )}
             <div className="mt-4 space-y-4">
-              <NumInput label="Valor mensal pretendido" value={e.valorMensal} onChange={muda("valorMensal")} step={100} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="sim-valor-mensal" marca={marca("valorMensal")} />
+              <NumInput label="Valor mensal pretendido" value={e.valorMensal} onChange={muda("valorMensal")} step={100} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="sim-valor-mensal" />
               <div>
                 <NumInput label="Condomínio + IPTU (mês)" value={e.condoIptu} onChange={muda("condoIptu")} step={50} prefix="R$" max={MAX_ALUGUEL_MENSAL} vazioQuandoZero testid="sim-condo" marca={marca("condoIptu")} />
                 <CobrancaToggle rotulo="Como o condomínio + IPTU chega ao morador" value={e.condoCobranca} onChange={muda("condoCobranca")} testid="cobranca-condo" />
