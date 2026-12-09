@@ -21,15 +21,26 @@ const CASOS: { pergunta: string; artigo: string; resposta: RegExp[]; naoDiz?: Re
   {
     pergunta: "Como virar parceiro da Viva?",
     artigo: "como-virar-parceiro",
-    resposta: [/Fotografia/, /Uma conta só/, /CPF/, /CNPJ/, /\/empresas/, /Carteira a partir de 20 imóveis ou administradora de imóveis: fale com a Viva\./, /a taxa de serviço cai com o volume \(1–2 = 12%, 3–5 = 10%, 6–15 = 8%, 16–19 = 6%\)/],
+    // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): antes /Fotografia/ e /Uma conta só/ (serviços e
+    // modo parceiro); agora a resposta remete à entrada do avaliador.
+    resposta: [/\/parceiros\/avaliadores/, /CPF/, /CNPJ/, /\/empresas/, /Carteira a partir de 20 imóveis ou administradora de imóveis: fale com a Viva\./, /a taxa de serviço cai com o volume \(1–2 = 12%, 3–5 = 10%, 6–15 = 8%, 16–19 = 6%\)/],
     naoDiz: /Plano Gestor|(?<![\d,.])4\s?%/,
   },
-  { pergunta: "Como ativar o modo parceiro na minha conta?", artigo: "como-virar-parceiro", resposta: [/Quero ser parceiro/, /link para ativar a página/] },
-  { pergunta: "Qual é a taxa de parceria?", artigo: "taxa-parceria", resposta: [/10% sobre o valor do serviço/, /todas as categorias/, /90% vai direto para o parceiro/, /sem mensalidade/i] },
-  { pergunta: "A Viva fica com o dinheiro do serviço do fotógrafo?", artigo: "taxa-parceria", resposta: [/não guarda o dinheiro/] },
-  { pergunta: "Quando o parceiro vê o contato do proprietário?", artigo: "taxa-parceria", resposta: [/contato direto do proprietário não é trocado/, /aceita o pedido/] },
-  { pergunta: "Quero contratar um fotógrafo para o meu imóvel", artigo: "contratar-fotografo", resposta: [/Quer um fotógrafo profissional\?/, /Uberlândia \(MG\)/, /CEP/] },
+  // Asserção alterada (E1368, 09/12): antes [/Quero ser parceiro/, /link para ativar a página/] (o modo parceiro de serviços).
+  { pergunta: "Como ativar o modo parceiro na minha conta?", artigo: "como-virar-parceiro", resposta: [/\/parceiros\/avaliadores/] },
+  // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): saíram os três casos do artigo "taxa-parceria"
+  // ("Qual é a taxa de parceria?", "A Viva fica com o dinheiro do serviço do fotógrafo?", "Quando o parceiro vê o contato
+  // do proprietário?"): o artigo saiu da Central. O teste abaixo cobra que nenhuma resposta fala da taxa dos parceiros.
+  // Asserção alterada (E1368, 09/12): antes também /Uberlândia \(MG\)/ e /CEP/ (a busca em /parceiros/buscar e /parceiros/fotografos,
+  // que saiu da resposta: fotografia é serviço, fora do lançamento).
+  { pergunta: "Quero contratar um fotógrafo para o meu imóvel", artigo: "contratar-fotografo", resposta: [/Quer um fotógrafo profissional\?/], naoDiz: /\/parceiros/ },
 ];
+
+test("E1368: as perguntas sobre a taxa dos parceiros não acham resposta que descreva esse modelo", () => {
+  for (const q of ["Qual é a taxa de parceria?", "A Viva fica com o dinheiro do serviço do fotógrafo?", "Quando o parceiro vê o contato do proprietário?"]) {
+    for (const r of buscarFaq(q)) assert.doesNotMatch(r.resposta, /sobre o valor do serviço|vai direto para o parceiro/, `${q} → ${r.id}`);
+  }
+});
 
 for (const c of CASOS) {
   test(`parceiros: "${c.pergunta}" acha o artigo ${c.artigo}`, () => {
@@ -45,12 +56,13 @@ for (const c of CASOS) {
 test("parceiros: o prompt da Viva traz tipos, modos, taxa de serviço de 10%, aceite e começo por Uberlândia", () => {
   // 078 (Daniel, 16/11/2026): antes os dois últimos eram /Plano Gestor/ e /12\/10\/8\/6%/ — o prompt traz a linha das carteiras e a
   // escada por extenso, lida da regra.
+  // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): o chat deixou de explicar a parceria de serviços;
+  // saem /Categorias abertas/, /Uma conta só/ e /Uberlândia \(MG\)/ (busca de fotógrafos), que agora NÃO podem aparecer.
+  assert.doesNotMatch(SYSTEM_VIVA, /Categorias abertas|Uma conta só|Uberlândia \(MG\)/);
+  // Asserção alterada (E1368, Gerente 09/12): o artigo da taxa dos parceiros saiu; /10% sobre o valor do serviço/ e
+  // /contato direto do proprietário não é trocado/ (do parceiro) agora NÃO podem aparecer.
+  assert.doesNotMatch(SYSTEM_VIVA, /10% sobre o valor do serviço|contato direto do proprietário não é trocado/);
   for (const re of [
-    /Categorias abertas/,
-    /Uma conta só/,
-    /10% sobre o valor do serviço/,
-    /contato direto do proprietário não é trocado/,
-    /Uberlândia \(MG\)/,
     /Carteira a partir de 20 imóveis ou administradora de imóveis: fale com a Viva\./,
     /a taxa de serviço cai com o volume \(1–2 = 12%, 3–5 = 10%, 6–15 = 8%, 16–19 = 6%\)/,
   ]) {
@@ -65,9 +77,11 @@ test("parceiros: o prompt da Viva traz tipos, modos, taxa de serviço de 10%, ac
 });
 
 test("parceiros: os três artigos novos existem uma vez só e não prometem o que a Viva não faz", () => {
-  for (const id of ["como-virar-parceiro", "taxa-parceria", "contratar-fotografo"]) {
+  // Asserção alterada (E1368, Gerente 09/12): "taxa-parceria" saiu da Central; ficam os outros dois, e ele não existe.
+  assert.equal(FAQ.some((f) => f.id === "taxa-parceria"), false);
+  for (const id of ["como-virar-parceiro", "contratar-fotografo"]) {
     assert.equal(FAQ.filter((f) => f.id === id).length, 1, id);
   }
-  const todas = FAQ.filter((f) => ["como-virar-parceiro", "taxa-parceria", "contratar-fotografo"].includes(f.id)).map((f) => f.resposta).join(" ");
+  const todas = FAQ.filter((f) => ["como-virar-parceiro", "contratar-fotografo"].includes(f.id)).map((f) => f.resposta).join(" ");
   assert.doesNotMatch(todas, /garantimos|garantido|aceito onde o Airbnb/i);
 });

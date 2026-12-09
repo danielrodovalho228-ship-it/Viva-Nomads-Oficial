@@ -61,6 +61,7 @@ export function EtapaFotos({
   imovelId,
   sugestoes,
   sugestoesAbertas,
+  abrirVideo: abrirVideoPedido,
 }: {
   /** Rascunho já salvo: o pedido ao fotógrafo nasce ligado a este imóvel (Prompt 31b). */
   imovelId?: string | null;
@@ -85,6 +86,8 @@ export function EtapaFotos({
   sugestoes?: ReactNode;
   /** Há sugestões à espera: o grupo abre sozinho (sem elas, fica fechado; a análise corre na mesma). */
   sugestoesAbertas?: boolean;
+  /** E1357: o "Resolver" do vídeo no Passo 10 pede o grupo do vídeo aberto (a âncora #bloco-video só vale na chegada). */
+  abrirVideo?: boolean;
 }) {
   // 65-B: "Para melhorar: Vídeo do imóvel" chega com #bloco-video: o grupo do vídeo abre e a tela vai até ele.
   const [abrirVideo, setAbrirVideo] = useState(false);
@@ -271,7 +274,7 @@ export function EtapaFotos({
             id: "video",
             titulo: FOTOS.grupos.video,
             // E133 (c) / W-1: o vídeo sinalizado trava o "Continuar" — o grupo abre sozinho para o aviso ficar à vista.
-            aberto: abrirVideo || conteudoPendente(videoConteudo),
+            aberto: abrirVideo || !!abrirVideoPedido || conteudoPendente(videoConteudo),
             conteudo: (
               // 65-B: o vídeo nunca bloqueia avançar.
               <section id={ANCORA_VIDEO_ASSISTENTE} className="pb-4" data-testid="bloco-video">

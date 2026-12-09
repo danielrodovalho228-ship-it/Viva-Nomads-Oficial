@@ -523,9 +523,9 @@ function CartaoEstadias({ estadias: doServidor }: { estadias: EstadiaNaHome[] })
               {e.local && <span className="block text-sm text-muted" data-testid="home-estadia-local">{e.local}</span>}
               <span className="block text-sm text-muted">{e.topo}</span>
             </Link>
-            <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1" data-testid="home-estadia-acoes">
+            <div className="-mb-2 mt-1 flex flex-wrap gap-x-4" data-testid="home-estadia-acoes">
               {e.acoes.map((a) => (
-                <Link key={a.id} href={a.href} className="text-xs text-muted underline hover:text-ink">
+                <Link key={a.id} href={a.href} className="inline-flex min-h-11 items-center text-xs text-muted underline hover:text-ink">
                   {a.rotulo}
                 </Link>
               ))}
@@ -606,7 +606,7 @@ function TenantDashboard({
             <h2 id="recomendados-titulo" className="font-title text-xl font-semibold text-ink">
               Imóveis recomendados para você
             </h2>
-            <Link href="/buscar" className="alvo-toque text-sm font-medium text-forest hover:underline" data-testid="inicio-recomendados-todos">
+            <Link href="/buscar" className="area-de-toque-44 text-sm font-medium text-forest hover:underline" data-testid="inicio-recomendados-todos">
               Ver todos
             </Link>
           </div>

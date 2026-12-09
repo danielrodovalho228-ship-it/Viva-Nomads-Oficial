@@ -78,7 +78,7 @@ export function StatCard({
       <div className="flex items-center justify-between gap-2">
         {/* Varredura 31/10: a 390 o rótulo cortava ("Manutenções em abe…", "Receita mensal em vigên…"); vai em até 2
             linhas. */}
-        <span className="line-clamp-2 min-w-0 text-[11px] leading-tight text-muted sm:text-sm" data-testid="stat-rotulo">
+        <span className="line-clamp-2 min-w-0 text-xs leading-tight text-muted sm:text-sm" data-testid="stat-rotulo">
           {label}
         </span>
         <Icon className="h-4 w-4 shrink-0 text-sage sm:h-5 sm:w-5" />
@@ -87,7 +87,7 @@ export function StatCard({
         {value}
       </p>
       {hint && (
-        <p data-testid="stat-hint" className="mt-1 text-[11px] leading-snug text-muted sm:text-xs">
+        <p data-testid="stat-hint" className="mt-1 text-xs leading-snug text-muted">
           {hint}
         </p>
       )}
