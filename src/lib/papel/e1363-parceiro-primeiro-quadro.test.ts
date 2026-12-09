@@ -54,6 +54,10 @@ test("S1: o servidor lê a parceria activa para TODA conta e devolve-a com a con
   assert.match(src, /from\("parceiros"\)\.select\("id", \{ count: "exact", head: true \}\)\.eq\("user_id", user\.id\)\.neq\("status", "suspenso"\)/);
   // O que se devolve leva a parceria (não só o papel).
   assert.match(src, /return \{ conta: user\.id, parceiro: [^\n]*, parceriaAtiva(: [^}\n]+)? \};/);
+  // Pista 3: só uma linha de parceria aprovada conta (count > 0 — conta sem linha não nasce parceira), e a falha ao ler a
+  // parceria sobe como erro (não vira "não parceiro" calado no 1º quadro).
+  assert.match(src, /const parceriaAtiva = \(count \?\? 0\) > 0;/);
+  assert.match(src, /if \(erroPerfil \|\| erroParceria\) throw new Error/);
 });
 
 test("S2: a casca usa a parceria do servidor enquanto a leitura do navegador não volta (useParceiroAprovado)", () => {
