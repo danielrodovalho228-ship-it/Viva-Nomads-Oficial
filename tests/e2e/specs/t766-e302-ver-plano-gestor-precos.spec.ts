@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { TEXTO_CARTEIRAS } from "../../../src/config/planos";
-import { MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA } from "../fixtures/precos";
+import { GESTOR_ESTACIONADO, MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA } from "../fixtures/precos";
 
 /*
   T766 — E302 (resíduo de 01/11): em /precos havia, junto do "Falar sobre o Plano Gestor" (contato), a ação "Ver o Plano
@@ -20,7 +20,9 @@ for (const largura of [390, 1280] as const) {
     await page.goto("/precos", { waitUntil: "domcontentloaded" });
     const botoes = page.getByTestId("precos-botoes");
     // 078 (Daniel, 16/11/2026): o botão de contato era "Falar sobre o Plano Gestor".
-    await expect(botoes.getByTestId("plano-gestor-botao")).toHaveText("Falar com a Viva sobre carteiras");
+    // E1375: com o formulário das carteiras estacionado, o botão não existe.
+    if (GESTOR_ESTACIONADO) await expect(botoes.getByTestId("plano-gestor-botao")).toHaveCount(0);
+    else await expect(botoes.getByTestId("plano-gestor-botao")).toHaveText("Falar com a Viva sobre carteiras");
     // 078 (Daniel, 16/11/2026): o link "Ver o Plano Gestor" (href #plano-gestor) e a seção dele eram cobrados como
     // presentes; agora são cobrados como ausentes.
     await expect(page.getByTestId("precos-ver-plano-gestor")).toHaveCount(0);

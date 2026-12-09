@@ -1,7 +1,7 @@
 // ORDEM-DUET-534 (Gerente, 22/11/2026): a última faixa PUBLICADA passa de "16 ou mais" / "16+" a "16–19" (a partir de 20, a linha de carteiras, sem percentual). As asserções deste arquivo que cobravam "16 ou mais" foram ajustadas por essa decisão; o cálculo não mudou.
 import { test, expect, type Page } from "@playwright/test";
 import { FAIXAS_COMISSAO_PADRAO, rotuloFaixaTaxa } from "../../../src/lib/cobranca/regra";
-import { MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA } from "../fixtures/precos";
+import { GESTOR_ESTACIONADO, MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA } from "../fixtures/precos";
 import { CARTEIRAS_MINIMO_IMOVEIS, TEXTO_CARTEIRAS } from "../../../src/config/planos";
 
 /*
@@ -88,6 +88,9 @@ test.describe("T659 — E236/078: carteira a partir de 20 imóveis em todo texto
       expect(precos).toContain(TEXTO_CARTEIRAS);
       expect(precos).not.toMatch(/Plano Gestor/i);
       expect(await textoSemFaixas(page)).not.toMatch(GESTOR_COM_31);
+      // E1375: com o formulário das carteiras estacionado, o botão não existe (a linha das carteiras fica).
+      if (GESTOR_ESTACIONADO) await expect(page.getByTestId("plano-gestor-botao")).toHaveCount(0);
+      else {
       const botao = page.getByTestId("plano-gestor-botao").filter({ visible: true }).first();
       await expect(botao).toBeVisible({ timeout: 15_000 });
       await botao.click();
@@ -99,6 +102,7 @@ test.describe("T659 — E236/078: carteira a partir de 20 imóveis em todo texto
       await expect(janela).not.toContainText(/Plano Gestor/i);
       await expect(janela).not.toContainText(/\b31\b/);
       await page.keyboard.press("Escape");
+      }
 
       const termos = await textoDe(page, "/termos");
       expect(termos).not.toMatch(GESTOR_COM_31);
