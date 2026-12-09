@@ -62,8 +62,46 @@ test("E1365 — nenhum texto da FAQ ou da Ajuda contradiz a definição da limpe
     new RegExp(`${LIMPEZA}[^.]{0,80}\\b(entra|entram) no (total|preço|valor)`, "i"),
     new RegExp(`(valor|preço) do pacote[^.]{0,80}${LIMPEZA}|${LIMPEZA}[^.]{0,80}(valor|preço) do pacote`, "i"),
   ];
-  const ruins = textosDaAjuda().filter(({ texto }) => CONTRADIZ.some((re) => re.test(texto)));
+  const ruins = textosDaAjuda().filter(({ texto }) => CONTRADIZ.some((re) => re.test(texto)) || frases(texto).some(limpezaNoPreco));
   assert.deepEqual(ruins.map((r) => r.onde), []);
+});
+
+/** As frases de um texto (o ponto, a exclamação, a interrogação e a quebra de linha fecham a frase). */
+const frases = (t: string) => t.split(/[.!?\n]+/);
+const LIMPEZA_NA_FRASE = /\b(limpezas?|faxinas?)\b/i;
+const PRECO_NA_FRASE = /\b(preços?|valor(es)?|aluguel|aluguéis|total|mensalidade|diárias?)\b/i;
+const INCLUI = /\b(inclu[ií]\w*|inclusas?|inclusos?|entra|entram|embutid[ao]s?|cobre|cobrem)\b/gi;
+const NEGA_ANTES = /\b(não|nunca|nem|sem|jamais)\b[^,;:]{0,25}$/i;
+/**
+  Cura da sessão auxiliar (09/12/2026): a limpeza dita como incluída no preço, em qualquer forma ("O preço já inclui a
+  limpeza.", "limpeza inclusa no valor", "o total cobre a faxina"). Vale a frase que tem a limpeza, o preço e o verbo de
+  incluir — a menos que uma negação venha logo antes do verbo ("não inclui", "nunca inclui", "nem inclui").
+*/
+function limpezaNoPreco(frase: string): boolean {
+  if (!LIMPEZA_NA_FRASE.test(frase) || !PRECO_NA_FRASE.test(frase)) return false;
+  return [...frase.matchAll(INCLUI)].some((m) => !NEGA_ANTES.test(frase.slice(0, m.index)));
+}
+
+test("E1365 — a limpeza no preço: apanha as afirmações e deixa passar as negações verdadeiras", () => {
+  for (const f of [
+    "O preço já inclui a limpeza.",
+    "O valor mensal inclui faxina semanal.",
+    "Limpeza inclusa no preço.",
+    "A limpeza de saída está incluída no aluguel.",
+    "O total já cobre a limpeza de saída.",
+    "A faxina entra no valor da estadia.",
+    "A limpeza vem embutida no preço.",
+  ])
+    assert.ok(frases(f).some(limpezaNoPreco), f);
+  for (const f of [
+    "A Viva não oferece limpeza nem inclui no preço.",
+    "O preço não inclui a limpeza.",
+    "O preço nunca inclui a limpeza.",
+    "O valor do aluguel não inclui limpeza, que é do proprietário.",
+    "A limpeza é do proprietário. O preço inclui o mobiliário.",
+    "Taxa de serviço: o valor inclui só a intermediação.",
+  ])
+    assert.ok(!frases(f).some(limpezaNoPreco), f);
 });
 
 test("E1365 — nenhum texto da FAQ ou da Ajuda diz que o avaliador verifica a entrada", () => {
