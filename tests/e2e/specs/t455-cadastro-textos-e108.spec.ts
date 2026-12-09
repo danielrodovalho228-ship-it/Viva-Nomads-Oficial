@@ -74,7 +74,11 @@ test.describe("T455 — E108–E110: textos do assistente de cadastro", () => {
 
       // 4. Passo 9: a faixa de 30 a 90 dias com "morador".
       await irPara(page, "disponibilidade");
-      const aviso = page.getByText(/proprietário e morador combinam a saída/);
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, frente 3): desde 4e1955ffa8 (E1328 etapa D, Passo 9 do protótipo aprovado)
+      // as faixas são um grupo fechado (v2-grupo-faixas); abre-se o grupo e a mesma frase com "morador" fica à vista.
+      const grupoFaixas = page.getByTestId("v2-grupo-faixas");
+      await grupoFaixas.locator("summary").click();
+      const aviso = grupoFaixas.getByText(/proprietário e morador combinam a saída/);
       await expect(aviso).toBeVisible();
       await aviso.scrollIntoViewIfNeeded();
       await page.screenshot({ path: `${SAIDA}/t455-disponibilidade-${w}.png` });
