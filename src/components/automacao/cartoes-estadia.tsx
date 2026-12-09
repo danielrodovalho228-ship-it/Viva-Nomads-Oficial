@@ -42,11 +42,14 @@ export function CartaoDepoisDaSaida({ dados, propertyId }: { dados: DepoisDaSaid
           Sem limpeza fixa no imóvel. Escolha um parceiro e a Viva pede a limpeza 5 dias antes de cada saída.
         </p>
       )}
-      <div className="mt-3">
-        <ButtonLink href={`/dashboard/imoveis/${propertyId}/parceiros`} variant="secondary" size="sm" data-testid="depois-da-saida-parceiros">
-          Parceiros do imóvel
-        </ButtonLink>
-      </div>
+      {/* E1368 (ORDEM-DUET-2192): a porta para os parceiros do imóvel segue a flag, como as outras portas internas. */}
+      {servicosPublicosLigados() && (
+        <div className="mt-3">
+          <ButtonLink href={`/dashboard/imoveis/${propertyId}/parceiros`} variant="secondary" size="sm" data-testid="depois-da-saida-parceiros">
+            Parceiros do imóvel
+          </ButtonLink>
+        </div>
+      )}
     </Panel>
   );
 }
