@@ -7,11 +7,19 @@ import { test, expect, type Page } from "@playwright/test";
  * E82-A: a descrição vive numa folha ("Descrever o que procuro"), que fecha ao aplicar; limpar é o "Limpar filtros"
  * do estado vazio ou o "Limpar tudo" da folha de filtros.
  */
-const brl = (t: string) => Number((t.match(/R\$\s*([\d.]+)/)?.[1] ?? "0").replace(/\./g, ""));
 
+// Asserção alterada (E1358, 07/12): o cartão não mostra mais o "R$ X/mês"; mostra o total da estadia ("R$ Y" +
+// "por N meses"). O filtro de preço segue sobre o total do MÊS, que é Y / N (o cartão arredonda Y ao real).
 async function totaisDosCartoes(page: Page): Promise<number[]> {
-  const txt = await page.getByTestId("cartao-total-mes").allInnerTexts();
-  return txt.map(brl).filter((n) => n > 0);
+  return page.getByTestId("cartao-preco").evaluateAll((els) =>
+    els
+      .map((el) => {
+        const y = Number((el.querySelector('[data-testid="cartao-preco-total"]')?.textContent?.match(/R\$\s*([\d.]+)/)?.[1] ?? "0").replace(/\./g, ""));
+        const n = Number(el.querySelector('[data-testid="cartao-preco-rotulo"]')?.textContent?.match(/por (\d+) m[eê]s/)?.[1] ?? "0");
+        return n > 0 ? Math.floor(y / n) : 0;
+      })
+      .filter((v) => v > 0),
+  );
 }
 
 for (const largura of [390, 1280]) {

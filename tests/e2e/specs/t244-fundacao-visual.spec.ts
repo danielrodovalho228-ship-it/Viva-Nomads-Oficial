@@ -62,45 +62,42 @@ async function conferirCartao(cartao: Locator, onde: string) {
   const foto = await estilo(cartao.getByTestId("cartao-foto"));
   expect(foto.raio, `${onde}: foto com raio de 12 px`).toBe("12px");
   expect(Math.abs(foto.largura / foto.altura - 4 / 3), `${onde}: foto 4:3 (${foto.largura}×${foto.altura})`).toBeLessThan(0.03);
-  await expect(cartao.getByTestId("cartao-total-mes")).toContainText("/mês");
-  await expect(cartao.getByTestId("cartao-total-mes"), `${onde}: sem "total" solto`).not.toContainText("total");
+  // Asserção alterada (E1358, 07/12): o cartão no padrão Furnished Finder — um total único a negrito (sem "/mês"),
+  // quartos · banheiros à direita, chips de texto. O preço segue no verde de marca, em 600, e é o maior texto.
+  await expect(cartao.getByTestId("cartao-preco-total")).toContainText("R$");
+  await expect(cartao.getByTestId("cartao-preco-total")).not.toContainText("/mês");
   await expect(cartao.getByTestId("ideal-para"), `${onde}: "Ideal para" fora do cartão`).toHaveCount(0);
-  const preco = await estilo(cartao.getByTestId("cartao-total-mes").locator("span").first());
-  expect(preco.peso, `${onde}: valor mensal em 600`).toBe("600");
-  expect(preco.cor, `${onde}: valor mensal no verde de marca`).toBe(VERDE);
+  const preco = await estilo(cartao.getByTestId("cartao-preco-total"));
+  expect(preco.peso, `${onde}: total em 600`).toBe("600");
+  expect(preco.cor, `${onde}: total no verde de marca`).toBe(VERDE);
   // O preço é o maior texto do cartão.
   const tamanhos = await cartao.evaluate((el) => {
     const px = (s: string) => Number.parseFloat(s);
-    const preco = el.querySelector('[data-testid="cartao-total-mes"] span') as HTMLElement;
-    const outros = Array.from(el.querySelectorAll<HTMLElement>("h3, p, span")).filter((n) => !n.closest('[data-testid="cartao-total-mes"]') && !n.closest('[data-testid="selos-foto"]') && n.offsetParent !== null);
+    const preco = el.querySelector('[data-testid="cartao-preco-total"]') as HTMLElement;
+    const outros = Array.from(el.querySelectorAll<HTMLElement>("h3, p, span, li")).filter((n) => !n.closest('[data-testid="cartao-preco-total"]') && !n.contains(preco) && !n.closest('[data-testid="selos-foto"]') && n.offsetParent !== null);
     return { preco: px(getComputedStyle(preco).fontSize), maior: Math.max(...outros.map((n) => px(getComputedStyle(n).fontSize))) };
   });
   expect(tamanhos.preco, `${onde}: preço é o maior texto`).toBeGreaterThan(tamanhos.maior);
-  const titulo = await estilo(cartao.getByTestId("cartao-local"));
+  // Asserção alterada (E1358, 07/12): o título (h3) é o texto 16/600 do cartão; "tipo · local" fica em cinza de apoio.
+  const titulo = await estilo(cartao.getByTestId("cartao-titulo"));
   expect(titulo.peso).toBe("600");
-  const fonte = await cartao.getByTestId("cartao-local").evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
+  const fonte = await cartao.getByTestId("cartao-titulo").evaluate((el) => Number.parseFloat(getComputedStyle(el).fontSize));
   expect(fonte, `${onde}: cartão 16/600`).toBe(16);
-  // E626 (06/11): a pílula de símbolos é branca (a do nível tem a cor do nível); nenhuma sobre o coração.
-  const simbolos = cartao.getByTestId("selos-simbolos");
-  for (let i = 0; i < (await simbolos.count()); i++) expect((await estilo(simbolos.nth(i))).fundo, `${onde}: pílula de símbolos branca`).toBe(BRANCO);
-  // Adendo + E899 (Daniel, 13/11): ordem bairro + nota → título (1 linha; antes, até 2) → preço do mês → total + aviso → síntese →
-  // disponibilidade (de cima para baixo).
+  // Asserção alterada (E1358, 07/12): sobre a foto só o nível e o coração (sem pílula de símbolos).
+  await expect(cartao.getByTestId("selos-simbolos"), `${onde}: sem símbolos sobre a foto`).toHaveCount(0);
+  // Asserção alterada (E1358, 07/12): ordem (exemplo) → tipo · local → título → livre → total → chips, de cima para baixo.
   const ys: number[] = [];
-  for (const id of ["cartao-local", "cartao-titulo", "cartao-total-mes", "cartao-total-linha", "cartao-sintese", "cartao-disponivel"]) {
+  for (const id of ["cartao-selo-exemplo", "cartao-tipo-local", "cartao-titulo", "cartao-disponivel", "cartao-preco", "cartao-chips"]) {
     const el = cartao.getByTestId(id);
     if (await el.count()) ys.push((await el.boundingBox())!.y);
   }
   expect(ys, `${onde}: ordem do cartão`).toEqual([...ys].sort((a, b) => a - b));
   const linhasTitulo = await cartao.getByTestId("cartao-titulo").evaluate((el) => Math.round(el.getBoundingClientRect().height / Number.parseFloat(getComputedStyle(el).lineHeight)));
   expect(linhasTitulo, `${onde}: título em 1 linha (E899)`).toBe(1);
-  // E356: todo cartão mostra "R$ Y em N mês/meses" (com N = 1, "em 1 mês"). E899: o total tem linha própria (antes vinha depois
-  // de "/mês · ", na mesma linha do preço) e fecha com o aviso curto.
-  // Asserção alterada (I3, delta da Charlie, ORDEM-DUET-2001): o cartão diz "Total por N meses: R$ X [aprox.]" = total por mês × N.
-  await expect(cartao.getByTestId("cartao-total-estadia")).toHaveText(/^Total por \d+ (mês|meses)( \(estadia mínima\))?: R\$\s?[\d.]+(,\d{2})?( aprox\.)?$/);
-  // E923: contas fixas sem estimativa dizem "água, luz e gás não informados" (antes: "tudo incluído").
-  await expect(cartao.getByTestId("cartao-aviso")).toHaveText(/^(tudo incluído|água, luz e gás à parte|água, luz e gás não informados)$/);
-  await expect(cartao.getByTestId("cartao-sintese")).toContainText(/\d+ quartos?/);
-  expect((await estilo(cartao.getByTestId("cartao-titulo"))).cor, `${onde}: texto secundário #3F3F3F`).toBe(SECUNDARIO);
+  // Asserção alterada (E1358, 07/12): sem a linha repetida do total, o aviso e a síntese; quartos e banheiros à direita do total.
+  for (const id of ["cartao-total-estadia", "cartao-aviso", "cartao-sintese", "cartao-limpezas-unicas"]) await expect(cartao.getByTestId(id), `${onde}: ${id} saiu`).toHaveCount(0);
+  await expect(cartao.getByTestId("cartao-quartos-banheiros")).toContainText(/\d+ quartos?/);
+  expect((await estilo(cartao.getByTestId("cartao-tipo-local"))).cor, `${onde}: texto secundário #3F3F3F`).toBe(SECUNDARIO);
 }
 
 /** Primário: 52 px no celular, 56 px no computador, raio 8, fundo verde, texto branco, sem sombra. */
@@ -416,8 +413,16 @@ test.describe("T244 — Fundação visual (Prompt 40)", () => {
         const comPontos = cartoes.filter({ has: page.getByTestId("cartao-pontos") }).first();
         if (await comPontos.count()) {
           await expect(comPontos.getByTestId("cartao-pontos").locator('[data-ativo="1"]')).toHaveCount(1);
-          await comPontos.locator("[data-fotos]").evaluate((el) => el.scrollTo({ left: el.clientWidth, behavior: "instant" }));
-          await expect(comPontos.getByTestId("cartao-pontos").locator("span").nth(1)).toHaveAttribute("data-ativo", "1");
+          // Asserção alterada (E1358, 07/12): com o mosaico (3+ fotos), o 1.º cartão com carrossel é um de 2 fotos, mais abaixo
+          // na lista; o deslize repete até a hidratação ligar o carrossel (antes de hidratar, o onScroll não existe).
+          await comPontos.scrollIntoViewIfNeeded();
+          await expect(async () => {
+            await comPontos.locator("[data-fotos]").evaluate((el) => {
+              el.scrollTo({ left: 0, behavior: "instant" });
+              el.scrollTo({ left: el.clientWidth, behavior: "instant" });
+            });
+            await expect(comPontos.getByTestId("cartao-pontos").locator("span").nth(1)).toHaveAttribute("data-ativo", "1", { timeout: 1_000 });
+          }).toPass({ timeout: 15_000 });
           await comPontos.screenshot({ path: `${SAIDA}/t244-cartao-carrossel-${largura}.png` });
         } else {
           test.info().annotations.push({ type: "aviso", description: "nenhum cartão com mais de 1 foto nesta base" });

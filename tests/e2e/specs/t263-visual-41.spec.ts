@@ -49,7 +49,8 @@ function mascaras(raiz: Page | Locator): Locator[] {
     raiz.locator("time"),
     raiz.locator('[data-testid="cartao-disponivel"], [data-testid="cartao-nota"], [data-testid="marca-imovel"], [data-testid="aviso-testes"]'),
     raiz.locator('[data-testid="sinais-confianca"], [data-testid="barra-status"], #disponibilidade'),
-    raiz.locator('[data-testid="imoveis-parecidos"] [data-testid="cartao-local"], [data-testid="imoveis-parecidos"] [data-testid="cartao-titulo"], [data-testid="imoveis-parecidos"] [data-testid="cartao-total-mes"], [data-testid="imoveis-parecidos"] [data-testid="cartao-sintese"]'),
+    // Asserção alterada (E1358, 07/12): as linhas variáveis do cartão novo (tipo · local, título, total, quartos/banheiros, chips).
+    raiz.locator('[data-testid="imoveis-parecidos"] [data-testid="cartao-tipo-local"], [data-testid="imoveis-parecidos"] [data-testid="cartao-titulo"], [data-testid="imoveis-parecidos"] [data-testid="cartao-preco"], [data-testid="imoveis-parecidos"] [data-testid="cartao-chips"]'),
     // Contadores das abas (mensagens não lidas) e o nome/foto do cabeçalho.
     raiz.locator('nav [aria-label$="não lidas"], nav [aria-label$="novos"], [data-testid="papel-ativo"] span:first-child'),
     raiz.locator('[data-visual="muda"]'),

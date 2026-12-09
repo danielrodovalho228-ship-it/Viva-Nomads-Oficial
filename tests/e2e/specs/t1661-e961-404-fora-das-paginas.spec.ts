@@ -18,7 +18,8 @@ let id: string | undefined;
 const TOLERANCIA_DO_SALTO_PX = 8;
 
 /** O que marca a vitrine da 404 e um cartão de imóvel no HTML (texto desenhado ou dado embutido). */
-const MARCAS = ["nao-encontrada-destaques", "cartao-imovel", "cartao-preco-mes", "Imóveis em destaque"];
+// Asserção alterada (E1358, 07/12): o preço do cartão passou a ser "cartao-preco-total" ("cartao-preco-mes" saiu do cartão).
+const MARCAS = ["nao-encontrada-destaques", "cartao-imovel", "cartao-preco-total", "Imóveis em destaque"];
 
 test.describe("T1661 — E961: a 404 fora do HTML das outras páginas", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (banco local + chave de serviço).");
