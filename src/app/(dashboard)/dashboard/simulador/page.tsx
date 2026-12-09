@@ -109,7 +109,6 @@ export default function SimuladorPage() {
               <button
                 type="button"
                 onClick={usarMeuImovel}
-                disabled={lendoAnuncio}
                 aria-busy={lendoAnuncio}
                 data-testid="sim-usar-anuncio"
                 className="inline-flex items-center gap-2 rounded-full border border-sage-200 px-3 py-2 text-xs font-medium text-forest hover:border-sage disabled:opacity-60"
