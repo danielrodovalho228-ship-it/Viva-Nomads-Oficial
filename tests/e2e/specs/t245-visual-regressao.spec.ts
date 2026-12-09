@@ -114,11 +114,12 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", { tag: ["@proc
         // A marca vem logo antes da comparação: o teste corre inteiro, e qualquer falha anterior continua reprovando. É
         // estrita: no dia em que a imagem voltar a bater, o teste acusa "esperava falhar, passou" — aí a referência se
         // atualiza e esta marca sai, no PR da correção.
+        // E1370 (#4475): com a ilustração do estado vazio, a 390 px o rodapé fica abaixo da dobra e a linha do E990 já não
+        // entra na captura; a referência de 390 foi refeita no fluxo de linhas de base e a marca sai só dessa largura. A
+        // 1280 px o rodapé continua na captura sem a linha: a referência antiga fica até a decisão do coordenador.
         test.fail(
-          true,
-          largura === 1280
-            ? "E990 e E949 (Gerente, 16/11/2026): rodapé sem a linha 'Assistente Viva 24 h' e flutuante sobre o fim da frase; referência antiga mantida até as correções"
-            : "E990 (Gerente, 16/11/2026): rodapé sem a linha 'Assistente Viva 24 h'; referência antiga mantida até a decisão",
+          largura === 1280,
+          "E990 e E949 (Gerente, 16/11/2026): rodapé sem a linha 'Assistente Viva 24 h' e flutuante sobre o fim da frase; referência antiga mantida até as correções",
         );
         await print(page, `05-favoritos-vazio-${largura}`);
       });
