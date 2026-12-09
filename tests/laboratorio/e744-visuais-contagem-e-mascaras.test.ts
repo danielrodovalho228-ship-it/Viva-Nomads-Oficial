@@ -69,14 +69,14 @@ test("t271: os nomes usados nas máscaras existem no produto", () => {
   }
 });
 
-test("t245: a única marca de falha esperada é a da tela de favoritos vazia (E990 nas duas larguras; a 1280 px também o E949)", () => {
+test("t245: a única marca de falha esperada é a da tela de favoritos vazia a 1280 px (E990 e E949)", () => {
   const t245 = ler("tests/e2e/specs/t245-visual-regressao.spec.ts");
   const teste05 = t245.slice(t245.indexOf('test("05 /favoritos vazio"'), t245.indexOf('test("06 /favoritos com 2 imóveis"'));
   const teste06 = t245.slice(t245.indexOf('test("06 /favoritos com 2 imóveis"'), t245.indexOf('test("07 /cidades/uberlandia"'));
-  // 05: a 390 px só a linha do rodapé (E990); a 1280 px também o flutuante sobre a frase (E949).
-  assert.match(teste05, /test\.fail\(\s*true,/);
+  // 05: só a 1280 px (E990 e E949). E1370 (#4475): a 390 px, com a ilustração do estado vazio, o rodapé saiu da captura e
+  // a referência foi refeita no fluxo de linhas de base; a marca saiu dessa largura.
+  assert.match(teste05, /test\.fail\(\s*largura === 1280,/);
   assert.match(teste05, /"E990 e E949 \(Gerente, 16\/11\/2026\)/, "a 1280 px a tela mostra os dois");
-  assert.match(teste05, /"E990 \(Gerente, 16\/11\/2026\)/);
   // A marca vem depois de a página ficar pronta e imediatamente antes da comparação.
   assert.match(teste05, /await pronta\(page\);[\s\S]*test\.fail\([\s\S]*?\);\n\s+await print\(page, `05-favoritos-vazio-\$\{largura\}`\);/);
   // 06: sem marca. A do E994 (linha "Suporte" do rodapé em duas linhas a 1280 px) saiu por ordem do Gerente (ronda 04:19

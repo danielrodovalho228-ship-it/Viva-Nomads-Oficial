@@ -12,6 +12,19 @@ import { servicosPublicosLigados } from "../flags.ts";
 
 export const CATEGORIAS_VINCULO = ["limpeza", "manutencao", "lavanderia", "fotografia"] as const;
 export type CategoriaVinculo = (typeof CATEGORIAS_VINCULO)[number];
+/**
+ * E1368 (Gerente, 09/12/2026): as categorias em que o dono ainda pode CONVIDAR um parceiro fixo. Nenhuma: a manutenção é do
+ * proprietário, e no lançamento só há avaliadores (que não se convidam por imóvel), sem parceiros de limpeza,
+ * lavanderia ou fotografia. Um vínculo antigo continua legível (e encerrável); só o convite novo fecha.
+ */
+export const CATEGORIAS_CONVITE: readonly CategoriaVinculo[] = [];
+/**
+ * E1368 (decisão 2188): um vínculo só muda de modo ou de instruções na categoria que ainda se convida. Com a chave
+ * desligada (nenhuma categoria), o vínculo antigo só se encerra.
+ */
+export function vinculoEditavel(categoria: string, convite: readonly string[] = CATEGORIAS_CONVITE): boolean {
+  return convite.includes(categoria);
+}
 export type ModoVinculo = "confirmar" | "automatico";
 export type StatusVinculo = "pendente" | "ativo" | "recusado" | "encerrado";
 export type Gatilho = "saida_limpeza" | "saida_lavanderia" | "reparo_manutencao";

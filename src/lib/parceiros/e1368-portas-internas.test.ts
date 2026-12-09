@@ -208,11 +208,14 @@ test("S4 — pedido recusado (tela do pedido): 'Pedir a outro parceiro' só apar
   assert.match(t, /d\.linkOutroParceiro && \(/);
 });
 
-test("S5 — ordem de manutenção vencida: 'Chamar um parceiro de manutenção' só com a porta aberta", () => {
+test("S5 — ordem de manutenção vencida: o botão 'Chamar um parceiro de manutenção' não existe, com a flag ligada ou desligada", () => {
+  // ORDEM-DUET-2204 (junção com a main): a main tirou o botão de vez (a manutenção é do proprietário; a Viva não a
+  // terceiriza). O par não o repõe atrás da flag: nenhum estado da ordem leva à busca de parceiros de manutenção.
   const f = ler("src/components/manutencao/cartao-ordem.tsx");
-  assert.match(f, IMPORTA);
-  assert.match(f, /const chamarParceiro = [^;]*hrefDaPorta\(/);
-  assert.match(f, /chamarParceiro && \(/);
+  assert.doesNotMatch(f, /ordem-chamar-parceiro/);
+  assert.doesNotMatch(f, /parceiro de manutenção/i);
+  assert.doesNotMatch(f, /hrefPedirServico|hrefDaPorta|chamarParceiro/);
+  assert.doesNotMatch(f, /\/parceiros\/buscar|\/servicos\/pedir/);
 });
 
 test("S6 — Serviços (painel): 'Ver serviços' do vazio só quando há catálogo para mostrar", () => {

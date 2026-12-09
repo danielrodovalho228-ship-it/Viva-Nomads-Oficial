@@ -83,6 +83,8 @@ test.describe("T212 — ferramentas do proprietário (prompt 27)", () => {
       const p = await comoDono(browser, largura);
       // Simulador com os números do Muse. E294: tudo começa vazio (sem número da Viva) — sem os números, não há conta.
       await abrir(p, "/dashboard/simulador");
+      // Asserção alterada (E1361, perna de desenho — Gerente 09/12/2026): abre com o exemplo; "Limpar" esvazia antes de digitar.
+      await p.getByTestId("sim-limpar").click();
       await expect(p.getByTestId("sim-vazio")).toBeVisible();
       await numero(p, "Valor mensal pretendido", 3000);
       await numero(p, "Contas de consumo — água, luz, internet (mês)", 400);
@@ -91,8 +93,10 @@ test.describe("T212 — ferramentas do proprietário (prompt 27)", () => {
       await numero(p, "Reposição e desgaste da mobília (% do investimento por ano)", 10);
       await expect(p.getByTestId("sim-liquida")).toContainText("23.900");
       await expect(p.getByTestId("sim-taxa-rotulo")).toContainText("Taxa de serviço: 12% sobre o valor mensal × meses (R$ 3.000 × 10 = R$ 30.000) = R$ 3.600");
-      const cenSim = p.getByTestId("sim-cenarios").locator("tbody tr td:first-child");
-      await expect(cenSim).toHaveText(["Conservador", "Realista", "Otimista"]);
+      // Asserção alterada (E1361, #4471 — Gerente 09/12/2026): os cenários passaram de linhas de tabela a cartões (sim-cenario).
+      const cenSim = p.getByTestId("sim-cenarios").getByTestId("sim-cenario");
+      await expect(cenSim).toHaveCount(3);
+      for (const [i, nome] of ["Conservador", "Realista", "Otimista"].entries()) await expect(cenSim.nth(i)).toContainText(nome);
       expect(await p.locator("main").innerText()).not.toMatch(/quinto\s*andar/i);
       await semRolagemLateral(p);
       await p.screenshot({ path: `${SAIDA}/t212-simulador-${largura}.png`, fullPage: true });
@@ -108,7 +112,8 @@ test.describe("T212 — ferramentas do proprietário (prompt 27)", () => {
       expect(main).not.toMatch(/quinto\s*andar/i);
       await expect(p.getByTestId("roi-canal")).toHaveCount(3);
       await expect(p.getByTestId("roi-canais")).toContainText("Contrato tradicional (12+ meses)");
-      await expect(p.getByTestId("sim-cenarios").locator("thead")).toContainText("Ganho × tradicional");
+      // Asserção alterada (E1361, #4471): sem tabela, o ganho × tradicional aparece dentro de cada cartão de cenário.
+      await expect(p.getByTestId("sim-cenarios").getByTestId("sim-cenario").first()).toContainText("Ganho × tradicional");
 
       // Ano 1 do mobiliado: −R$ 1.100, barra com altura e abaixo do zero.
       const barra = p.locator('[data-testid="roi-acumulado-barra"][data-grupo="Ano 1"][data-serie="Mobiliado"]');

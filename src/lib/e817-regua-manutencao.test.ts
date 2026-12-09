@@ -36,6 +36,7 @@ test("anúncio e Ajuda leem a MESMA régua (nenhuma linha de prazo diverge)", ()
 test("quem resolve, como acionar e o atraso: só o que o código faz", () => {
   assert.match(COMO_ACIONAR_MANUTENCAO, /Quem resolve é o proprietário/);
   assert.match(COMO_ACIONAR_MANUTENCAO, /"Problema com isto\?"/);
-  assert.match(SE_O_PRAZO_VENCER, /você é avisado e pode chamar um parceiro de manutenção pela própria ordem/);
+  // Asserção alterada (E1368, resíduo de 09/12): sem parceiro de manutenção — a solução continua com o proprietário.
+  assert.match(SE_O_PRAZO_VENCER, /você é avisado e a solução continua com o proprietário/);
   assert.equal(SELO_MANUTENCAO.perdeCom, 3, "o selo cai com soluções fora do prazo repetidas (3 em 90 dias)");
 });

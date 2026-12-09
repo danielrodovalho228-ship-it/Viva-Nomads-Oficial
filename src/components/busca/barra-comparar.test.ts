@@ -21,9 +21,9 @@ test("E529: a barra Comparar é uma faixa normal da página (sem sticky, fixed, 
 
 test("E529: a busca a põe ACIMA da lista de resultados, sem respiro de rodapé", () => {
   const busca = ler("app/(public)/buscar/search-client.tsx");
-  const i = busca.indexOf("<BarraComparar");
-  const j = busca.indexOf('data-testid="grade-resultados"');
-  assert.ok(i > 0 && j > i, "a barra vem antes da grade de resultados");
+  // Asserção alterada (E1358, decisão do Daniel de 07/12: cartão da /buscar no padrão Furnished Finder): a caixa "Comparar" saiu do cartão e a barra
+  // saiu da busca; o /comparar entra pela página do anúncio (CompararNoAnuncio). Nada flutua sobre os cartões.
+  assert.doesNotMatch(busca, /<BarraComparar/);
   assert.doesNotMatch(busca, /comparar-respiro/);
 });
 

@@ -27,21 +27,24 @@ test('"3 passos": uma linha numerada sem caixas (sem borda, fundo de cartão nem
   const lista = fluxo.slice(fluxo.indexOf("<ol"), fluxo.indexOf("</ol>"));
   assert.match(lista, /<ol className="[^"]*"[^>]*data-testid="proprietarios-passos-linha"/);
   assert.doesNotMatch(lista, /\bborder\b(?!-)|border-line|bg-white|<BrandImage|overflow-hidden rounded-xl/, "um passo voltou a ser caixa");
-  // O traço que liga os números (vertical no celular, horizontal no computador) é feito por segmentos, de cada número
-  // até ao seguinte: o último passo não tem, por isso a linha acaba no círculo 3 (decisão do Gerente, 05/12).
-  assert.match(lista, /\{i < 2 && \(\s*<span aria-hidden className="absolute left-4 top-8 -bottom-8 w-px bg-sage-200 md:left-8 md:-right-12 md:top-4 md:bottom-auto md:h-px md:w-auto" data-testid="proprietarios-passos-traco" \/>/);
-  assert.equal((lista.match(/data-testid="proprietarios-passos-traco"/g) ?? []).length, 1, "um só traço, desenhado por passo");
-  assert.match(lista, /\{i \+ 1\}/);
+  // Asserção alterada (E1370, decisão do Daniel de 09/12; mockup amostras-ilustracoes-viva.html): o círculo numerado e o
+  // traço que ligava os números dão lugar ao desenho da Viva de cada passo; o número passa para o título ("1. …"). Continua
+  // sem caixas.
+  assert.doesNotMatch(lista, /data-testid="proprietarios-passos-traco"/);
+  assert.match(lista, /<IlustracaoViva nome=\{p\.ilustracao\}/);
+  assert.match(lista, /\{i \+ 1\}\. \{p\.t\}/);
   // J2/J6/J7 (mordida da Pista 3, 05/12): os três passos presos à letra, na ordem — o título e o texto de cada um (o 3.º
   // com a regra da caução da fonte única) — e o desenho: o título é {p.t} num h3, o texto é {p.d} num p.
-  const passos = [...fluxo.matchAll(/\{ t: "([^"]+)", d: (?:"([^"]+)"|`([^`]+)`) \}/g)].map((m) => [m[1], m[2] ?? m[3]]);
+  // Asserção alterada (E1370): cada passo leva também o nome do seu desenho (ilustracao), depois do texto.
+  const passos = [...fluxo.matchAll(/\{ t: "([^"]+)", d: (?:"([^"]+)"|`([^`]+)`), ilustracao: "[a-z]+" as const \}/g)].map((m) => [m[1], m[2] ?? m[3]]);
   assert.deepEqual(passos, [
     // Asserção alterada (fecho do C3 pelo coordenador, 08/12): o passo 1 deixa de mencionar o selo.
     ["Anuncie de graça", "Fotos, valor e regras da casa."],
     ["Converse e escolha", "Os interessados falam com você pela plataforma; telefone e e-mail nunca são trocados."],
     ["Feche com contrato", "Contrato digital de 30 a 180 dias, caução de ${REGRA_CAUCAO} e o valor mensal direto na sua conta."],
   ]);
-  assert.match(lista, /<h3 className="font-title text-lg font-semibold text-ink">\{p\.t\}<\/h3>/);
+  // Asserção alterada (E1370): o título leva o número do passo.
+  assert.match(lista, /<h3 className="font-title text-lg font-semibold text-ink">\{i \+ 1\}\. \{p\.t\}<\/h3>/);
   assert.match(lista, /<p className="mt-2 text-sm leading-relaxed text-muted">\{p\.d\}<\/p>/);
   assert.equal((lista.match(/<h3\b/g) ?? []).length, 1, "um só título por passo (o do map)");
 });

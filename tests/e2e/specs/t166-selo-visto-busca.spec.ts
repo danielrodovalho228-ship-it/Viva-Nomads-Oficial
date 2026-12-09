@@ -68,7 +68,8 @@ test.describe("T166 — Selo Visto na busca", () => {
         test.use({ storageState: { cookies: [], origins: [] }, viewport: { width: t.width, height: t.height } });
         test("nenhum cartão mostra selo", async ({ page }) => {
           await page.goto("/buscar");
-          await expect(page.getByTestId("cartao-total-mes").first()).toBeVisible({ timeout: 20_000 });
+          // Asserção alterada (E1358, 07/12): o cartão espera-se pelo total único (cartao-total-mes saiu).
+          await expect(page.getByTestId("cartao-preco-total").first()).toBeVisible({ timeout: 20_000 });
           await expect(page.getByTestId("marca-imovel")).toHaveCount(0);
         });
       });

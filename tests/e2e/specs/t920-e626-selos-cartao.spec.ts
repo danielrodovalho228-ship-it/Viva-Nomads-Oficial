@@ -69,21 +69,17 @@ test.describe("T920 — E626: selos do cartão (nível + símbolos)", () => {
       await p.goto(`/proprietario/${ids.dono}`, { waitUntil: "domcontentloaded" });
       const cartao = (t: string) => p.getByTestId("cartao-imovel").filter({ hasText: t }).first();
       await expect(cartao(T.todos)).toBeVisible({ timeout: 30_000 });
-      // Todos: 2 pílulas — o nível Conforto (verde-marca, texto branco) e os 3 símbolos, nesta ordem.
-      expect(await pilulasDe(cartao(T.todos))).toBe(2);
-      expect(await selosDe(cartao(T.todos))).toEqual(["precoJusto", "pets", "negocia"]);
+      // Asserção alterada (E1358, 07/12): no cartão (vitrine = PropertyCard da busca) sobre a foto fica SÓ o nível e o
+      // coração — 1 pílula, sem símbolos. O "Aceita pets" passa a chip de texto; preço justo e negociação ficam na página.
+      expect(await pilulasDe(cartao(T.todos))).toBe(1);
+      expect(await selosDe(cartao(T.todos))).toEqual([]);
+      await expect(cartao(T.todos).locator('[data-chip="pets"]')).toHaveText("Aceita pets");
       const nivelTodos = cartao(T.todos).getByTestId("card-nivel");
       await expect(nivelTodos).toHaveText("Conforto");
       expect(await nivelTodos.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe("rgb(28, 107, 58)");
       expect(await nivelTodos.evaluate((e) => getComputedStyle(e).color)).toBe("rgb(255, 255, 255)");
-      // Leitor de tela: cada símbolo tem nome (aria-label) e title com o texto completo.
-      const grupo = cartao(T.todos).getByTestId("selos-simbolos");
-      await expect(grupo).toHaveAttribute("aria-label", "Selos do anúncio");
-      for (const [id, nome] of [["selo-preco-justo", "Preço justo"], ["selo-pets", "Aceita pets"], ["cartao-negocia", "Aceita negociação"]] as const) {
-        const simbolo = grupo.getByTestId(id);
-        await expect(simbolo).toHaveAttribute("aria-label", nome);
-        await expect(simbolo).toHaveAttribute("title", nome);
-      }
+      // Asserção alterada (E1358, 07/12): sem a pílula de símbolos no cartão (o leitor de tela lê o chip de texto).
+      await expect(cartao(T.todos).getByTestId("selos-simbolos")).toHaveCount(0);
       expect(await nadaSobreOCoracao(cartao(T.todos)), "selo sobre o coração").toBe(0);
       // Cartão estreito (celular em 2 colunas, 169 px): nada sobre o coração.
       await cartao(T.todos).evaluate((el) => ((el as HTMLElement).style.width = "169px"));
@@ -103,7 +99,7 @@ test.describe("T920 — E626: selos do cartão (nível + símbolos)", () => {
       await cartao(T.nivel).screenshot({ path: `${SAIDA}/t920-vitrine-so-nivel-${w}.png` });
       await cartao(T.nenhum).screenshot({ path: `${SAIDA}/t920-vitrine-nenhum-${w}.png` });
 
-      // Meus anúncios: a mesma fileira sobre a foto (sem coração aqui).
+      // Meus anúncios: a fileira completa sobre a foto segue (SelosFoto direto, não o PropertyCard; fora do E1358).
       await p.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
       const meu = (id: string) => p.locator(`[data-testid="meu-anuncio"][data-imovel="${id}"]`);
       await expect(meu(ids.todos)).toBeVisible({ timeout: 30_000 });

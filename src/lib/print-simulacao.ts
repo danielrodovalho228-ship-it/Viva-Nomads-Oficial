@@ -20,6 +20,8 @@ export interface FolhaSimulacao {
   resultados: LinhaSimulacao[];
   /** Cenários de ocupação (Conservador / Realista / Otimista), opcional. */
   cenarios?: LinhaSimulacao[];
+  /** E1361: a tabela acumulada ano a ano (cabeçalho + linhas já formatadas), opcional. */
+  acumulado?: { cabecalho: string[]; linhas: string[][] };
 }
 
 export function imprimirSimulacao(o: FolhaSimulacao): void {
@@ -53,6 +55,9 @@ export function htmlSimulacao(o: FolhaSimulacao): string {
   table { width: 100%; border-collapse: collapse; }
   td { padding: 8px 0; border-bottom: 1px solid #e2e9e4; font-size: 14px; }
   td.v { text-align: right; font-weight: 700; }
+  table.acc th { text-align: right; font-size: 12px; color: #5c6a60; padding: 6px 0; border-bottom: 1px solid #e2e9e4; }
+  table.acc th:first-child, table.acc td:first-child { text-align: left; }
+  table.acc td { text-align: right; }
   .foot { margin-top: 28px; font-size: 11px; color: #8a968e; border-top: 1px solid #e2e9e4; padding-top: 12px; }
   @media print { body { padding: 24px; } }
 </style></head><body>
@@ -64,6 +69,7 @@ export function htmlSimulacao(o: FolhaSimulacao): string {
   <h2>Resultado estimado</h2>
   <table>${linhas(o.resultados)}</table>
   ${o.cenarios?.length ? `<h2>Cenários de ocupação</h2>\n  <table>${linhas(o.cenarios)}</table>` : ""}
+  ${o.acumulado?.linhas.length ? `<h2>Acumulado ano a ano</h2>\n  <table class="acc"><tr>${o.acumulado.cabecalho.map((c) => `<th>${escapeHtml(c)}</th>`).join("")}</tr>${o.acumulado.linhas.map((l) => `<tr>${l.map((c) => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`).join("")}</table>` : ""}
   <p class="foot">Estimativa ILUSTRATIVA — não é promessa de rentabilidade nem aconselhamento
   financeiro/tributário. A plataforma nunca movimenta o aluguel: o valor vai direto ao proprietário.</p>
   <script>window.onload = function(){ window.focus(); window.print(); };<\/script>

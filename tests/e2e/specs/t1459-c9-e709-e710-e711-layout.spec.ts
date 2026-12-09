@@ -18,20 +18,26 @@ test.describe("T1459 — C9, E709, E710, E711: layout público", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   for (const w of [1280, 390] as const) {
-    test(`C9 a ${w} px: nome do local no cartão sem corte em uma linha`, async ({ page }) => {
+    // Asserção alterada (E1358, 07/12): o local foi para a linha "Tipo · Bairro, Cidade", UMA linha com reticências
+    // (decisão do Daniel, padrão Furnished Finder) — o C9 (até 2 linhas) deixa de valer no cartão da busca. Fica a
+    // garantia de que a linha não vaza do cartão e corta com reticências, nunca no meio da caixa.
+    test(`C9 → E1358 a ${w} px: "tipo · local" numa linha com reticências, dentro do cartão`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
       await page.goto("/buscar", { waitUntil: "domcontentloaded" });
-      const locais = page.getByTestId("cartao-local");
+      const locais = page.getByTestId("cartao-tipo-local");
       await expect(locais.first()).toBeVisible({ timeout: 40_000 });
       const estilos = await locais.evaluateAll((els) =>
         els.slice(0, 12).map((e) => {
           const cs = getComputedStyle(e as HTMLElement);
-          return { espaco: cs.whiteSpace, clamp: cs.getPropertyValue("-webkit-line-clamp"), estouroX: (e as HTMLElement).scrollWidth - (e as HTMLElement).clientWidth };
+          const r = e.getBoundingClientRect();
+          const c = e.closest('[data-testid="cartao-imovel"]')!.getBoundingClientRect();
+          return { espaco: cs.whiteSpace, reticencias: cs.textOverflow, dentro: r.right <= c.right + 1 && r.left >= c.left - 1 };
         }),
       );
       for (const e of estilos) {
-        expect(e.espaco, "o nome pode quebrar de linha").not.toBe("nowrap");
-        expect(e.estouroX, "sem corte horizontal").toBeLessThanOrEqual(1);
+        expect(e.espaco, "uma linha").toBe("nowrap");
+        expect(e.reticencias, "corta com reticências").toBe("ellipsis");
+        expect(e.dentro, "dentro do cartão").toBe(true);
       }
       expect(await semEstouro(page)).toBeLessThanOrEqual(1);
     });
