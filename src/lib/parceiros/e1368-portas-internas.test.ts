@@ -153,6 +153,25 @@ test("P8 — pedido automático de reparo (vínculo ativo de manutenção, ORDEM
   comFlag(undefined, () => assert.equal(pedidosDoEvento(ev, [manut], c, true).length, 1));
 });
 
+test("P9 — nenhum pedido automático a parceiros de serviços (limpeza, lavanderia) nem sugestão ao morador com a flag desligada (ORDEM-DUET-2190)", () => {
+  const c: ContratoDoEvento = { id: "ct1", propertyId: "im1", saida: "2026-11-20", checkoutBefore: "11:00" };
+  const vinc: Vinculo[] = (["limpeza", "lavanderia", "manutencao"] as const).map((categoria) => ({ id: `v-${categoria}`, categoria, parceiroId: "p1", servicoId: "s1", modo: "automatico", status: "ativo" }));
+  const tipos = (ev: Parameters<typeof pedidosDoEvento>[0], v: Vinculo[], s?: boolean) => pedidosDoEvento(ev, v, c, s).map((a) => a.tipo);
+  for (const d of DESLIGADA)
+    comFlag(d, () => {
+      assert.deepEqual(tipos({ tipo: "saida_em_5_dias" }, vinc), [], `saída, flag ${String(d)}`);
+      assert.deepEqual(tipos({ tipo: "entrada_em_7_dias" }, vinc), [], "sugestão da entrada");
+      assert.deepEqual(tipos({ tipo: "saida_em_7_dias" }, vinc), [], "sugestão da saída");
+    });
+  comFlag("on", () => {
+    assert.deepEqual(tipos({ tipo: "saida_em_5_dias" }, vinc), ["criar", "criar"]);
+    assert.deepEqual(tipos({ tipo: "entrada_em_7_dias" }, vinc), ["sugerir_morador"]);
+    assert.deepEqual(tipos({ tipo: "saida_em_7_dias" }, vinc), ["sugerir_morador"]);
+  });
+  // Encerrar o que já existe não é disparo: o cancelamento do contrato encerrado segue nos dois estados.
+  for (const s of [false, true]) assert.deepEqual(tipos({ tipo: "contrato_encerrado" }, vinc, s), ["cancelar_automaticos"]);
+});
+
 /* ── Estático: as telas grandes (client components com ações de servidor) passam pela regra única ── */
 const ler = (p: string) => fonteSemComentarios(readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8"));
 const IMPORTA = /from "@\/lib\/parceiros\/portas-servicos"/;
