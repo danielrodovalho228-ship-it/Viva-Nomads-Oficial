@@ -112,6 +112,9 @@ async function novoParceiro(userId: string, o: { slug: string; nome: string; sta
 
 test.describe("T239 — cartão do parceiro (partnercard)", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (Supabase local + integrações simuladas).");
+  // E1368 (portas internas): com a flag dos serviços desligada, a aba "Cartão para divulgar" sai do painel. O teste 1
+  // não gera o cartão, e os testes 2–4 (URL do QR, ref, admin) ficam sem ele. A describe inteira segue a flag.
+  test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
   test.describe.configure({ mode: "serial" });
 
   test.beforeAll(async () => {
@@ -135,7 +138,6 @@ test.describe("T239 — cartão do parceiro (partnercard)", () => {
   });
 
   test("1. parceiro publicado gera o cartão no painel: dois formatos com o nome do negócio, baixar e compartilhar", async ({ browser, request }) => {
-    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
     test.setTimeout(150_000);
     for (const largura of [390, 1280]) {
       const page = await abrir(browser, parc.email, largura);
@@ -309,7 +311,6 @@ test.describe("T239 — cartão do parceiro (partnercard)", () => {
   });
 
   test("5. sem página publicada: botão desabilitado com o motivo", async ({ browser }) => {
-    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
     for (const largura of [390, 1280]) {
       const page = await abrir(browser, rasc.email, largura);
       await page.goto("/dashboard/parceiro", { waitUntil: "domcontentloaded" });
