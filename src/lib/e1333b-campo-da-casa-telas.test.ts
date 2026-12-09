@@ -120,7 +120,92 @@ function elementos(fonte: string): El[] {
 
 /** Caixa à volta: borda nos quatro lados, anel, contorno ou sombra (também ao passar o rato ou ao focar). `border-t`, a cor
     sozinha (`border-sage-200`, `ring-sage-200`), `outline-none` e `shadow-none` não são caixa. */
-const CAIXA = /(?:^|[\s"'`:])(?:border|border-\d+|ring|ring-\d+|ring-inset|outline|outline-(?:\d+|solid|dashed|dotted|double)|shadow|shadow-(?:sm|md|lg|xl|2xl|inner))(?=[\s"'`]|$)/;
+// ORDEM-DUET-2087 (H1/H2): também a largura arbitrária (`border-[1.5px]`, `ring-[2px]`, `outline-[3px]`, `shadow-[…]`),
+// salvo a largura zero e a sombra `none`.
+const CAIXA = /(?:^|[\s"'`:])(?:border|border-\d+|ring|ring-\d+|ring-inset|outline|outline-(?:\d+|solid|dashed|dotted|double)|shadow|shadow-(?:sm|md|lg|xl|2xl|inner)|(?:border|ring|outline|shadow)-\[(?!(?:0(?:px|rem|em)?|none)\])[^\]\s]+\])(?=[\s"'`]|$)/;
+
+/** A classe do elemento com as constantes do mesmo ficheiro expandidas (H6: `className={MOLDURA}`, `cn(BASE, …)`). */
+function classeResolvida(txt: string, fonte: string): string {
+  let cl = classe(txt) ?? "";
+  if (cl.startsWith("{")) {
+    // Os identificadores da expressão, fora dos textos e sem os nomes de função chamados (`cn(`).
+    // Pista 3 (fecho do 4407, I2): do texto em crase fica o que está DENTRO de `${…}` — `flex ${MOLDURA}` lê a MOLDURA.
+    const semTextos = cl
+      .replace(/`([^`]*)`/g, (_, t: string) => " " + [...t.matchAll(/\$\{([^}]*)\}/g)].map((m) => m[1]).join(" ") + " ")
+      .replace(/"[^"]*"|'[^']*'/g, " ");
+    const ids = new Set(semTextos.match(/\b[A-Za-z_$][\w$]*\b(?!\s*\()/g) ?? []);
+    const importados = nomesImportados(fonte);
+    for (const id of ids) {
+      const def = fonte.match(new RegExp(`\\bconst\\s+${id.replace(/\$/g, "\\$")}\\s*(?::\\s*string\\s*)?=\\s*([^;\\n]+)`));
+      if (def) cl += " " + def[1];
+      // ORDEM-DUET-2093 (I1): a constante importada de outro ficheiro não se lê daqui — fica proibida no caminho.
+      else if (importados.has(id)) cl += ' "classe-importada"';
+    }
+  }
+  return cl;
+}
+
+/** Os nomes locais que o ficheiro importa (`import X`, `import { A, B as C }`, `import * as N`). */
+function nomesImportados(fonte: string): Set<string> {
+  const nomes = new Set<string>();
+  for (const m of fonte.matchAll(/\bimport\s+(?:type\s+)?([^;'"]*?)\s+from\s+["'][^"']+["']/g)) {
+    const corpo = m[1];
+    const chaves = corpo.match(/\{([^}]*)\}/);
+    if (chaves) for (const parte of chaves[1].split(",")) { const n = parte.trim().split(/\s+as\s+/).pop()?.replace(/^type\s+/, "").trim(); if (n) nomes.add(n); }
+    const fora = corpo.replace(/\{[^}]*\}/, "");
+    for (const n of fora.match(/(?:\*\s+as\s+)?\b[A-Za-z_$][\w$]*\b/g) ?? []) nomes.add(n.replace(/^\*\s+as\s+/, ""));
+  }
+  return nomes;
+}
+
+/** As palavras da classe, sem os prefixos de variante (`hover:`, `focus:`…). */
+const semVariante = (cl: string) => palavras(cl).map((p) => p.replace(/^(?:[\w-]+:)+/, ""));
+/** Fundo pintado: `bg-*` que não é transparente nem de alfa zero. */
+const temFundo = (w: string[]) =>
+  w.some((p) => /^bg-/.test(p) && !/^bg-(?:transparent|none|inherit|opacity-.+|clip-.+|origin-.+|blend-.+|fixed|local|scroll|center|top|bottom|left|right|cover|contain|auto|repeat.*|no-repeat|gradient-.+)$/.test(p) && !/\/0$/.test(p));
+/** Cantos arredondados ou recuo (`p-*`, `px-*`… que não são zero): com um fundo, desenham a moldura (H8, I4). */
+const temCantosOuRecuo = (w: string[]) =>
+  w.some((p) => (/^rounded(?:-.+)?$/.test(p) && p !== "rounded-none") || (/^p[xytrblse]?-/.test(p) && !/^p[xytrblse]?-(?:0|\[0(?:px)?\])$/.test(p)));
+
+/** É caixa? A CAIXA, mais (H4) a borda nos quatro lados por eixo (`border-x` com `border-y`) ou lado a lado, (H8/I4) um
+    fundo que não é transparente com cantos ou recuo — o cartão pintado à volta do campo — e (I1) a classe importada. */
+function eCaixa(cl: string): boolean {
+  if (CAIXA.test(cl)) return true;
+  const w = semVariante(cl);
+  if (w.includes("classe-importada")) return true;
+  const tem = (lado: string) => w.some((p) => new RegExp(`^border-${lado}(?:-\\d+|-\\[[^\\]]+\\])?$`).test(p) && !/-\[0(?:px)?\]$|-0$/.test(p));
+  if ((tem("x") || (tem("l") && tem("r"))) && (tem("y") || (tem("t") && tem("b")))) return true;
+  return temFundo(w) && temCantosOuRecuo(w);
+}
+
+/** H10: estilo em linha com borda, contorno ou sombra (salvo `none`/0). `borderRadius` e `borderColor` sozinhos não são caixa. */
+function estiloCaixa(txt: string): boolean {
+  const s = txt.match(/\sstyle=\{\{([\s\S]*?)\}\}/);
+  if (!s) return false;
+  for (const m of s[1].matchAll(/\b(?:border(?:Top|Right|Bottom|Left|Width|Style)?|outline(?:Width|Style)?|boxShadow)\s*:\s*([^,}]+)/g)) {
+    if (!/^\s*["'`]?\s*(?:none|0(?:px)?)\s*["'`]?\s*$/.test(m[1])) return true;
+  }
+  return false;
+}
+
+/** I6: o estilo em linha do elemento pinta um fundo (não transparente) / tem cantos ou recuo. */
+function estiloDe(txt: string): string {
+  return txt.match(/\sstyle=\{\{([\s\S]*?)\}\}/)?.[1] ?? "";
+}
+const NULO = /^\s*["'`]?\s*(?:none|transparent|0(?:px)?|rgba\([^)]*,\s*0\s*\)|#(?:[0-9a-f]{3}0|[0-9a-f]{6}00))\s*["'`]?\s*$/i;
+const estiloFundo = (st: string) => [...st.matchAll(/\bbackground(?:Color)?\s*:\s*([^,}]+)/g)].some((m) => !NULO.test(m[1]));
+const estiloCantosOuRecuo = (st: string) => [...st.matchAll(/\b(?:borderRadius|padding(?:Top|Right|Bottom|Left|Inline|Block)?)\s*:\s*([^,}]+)/g)].some((m) => !NULO.test(m[1]));
+
+/** O elemento (a sua classe resolvida ou o estilo em linha) desenha uma caixa. O fundo e os cantos/recuo podem vir um
+    da classe e o outro do estilo (I6). */
+function desenhaCaixa(e: El, fonte: string): boolean {
+  const cl = classeResolvida(e.txt, fonte);
+  if (eCaixa(cl) || estiloCaixa(e.txt)) return true;
+  const w = semVariante(cl);
+  const st = estiloDe(e.txt);
+  return (temFundo(w) || estiloFundo(st)) && (temCantosOuRecuo(w) || estiloCantosOuRecuo(st));
+}
+
 /** O contentor do formulário: form, section ou fieldset, ou o primeiro antepassado com dois ou mais campos (o cartão do bloco). */
 const CONTENTOR = /^(?:form|section|fieldset)$/;
 
@@ -134,8 +219,23 @@ function caixasAVolta(fonte: string, nomes: readonly string[]): { campo: El; cai
     for (const a of antepassados) {
       const dentro = campos.filter((c) => c.ini > a.ini && c.ini < a.fim).length;
       if (CONTENTOR.test(a.nome) || dentro >= 2) break;
-      if (CAIXA.test(classe(a.txt) ?? "")) {
+      if (desenhaCaixa(a, fonte)) {
         achados.push({ campo, caixa: a });
+        break;
+      }
+      // H7b: um irmão ou primo absoluto e esticado (`inset-*`) dentro deste antepassado, que não contém o campo, desenha a
+      // moldura por cima dele (ele mesmo, ou o que está dentro dele).
+      const sobreposto = els.find((e) => {
+        if (!(e.ini > a.ini && e.ini < a.fim) || (e.ini <= campo.ini && e.fim > campo.ini)) return false;
+        const w = palavras(classeResolvida(e.txt, fonte)).map((p) => p.replace(/^(?:[\w-]+:)+/, ""));
+        // Esticado: `inset-*`, ou (I11) os quatro lados escritos à parte (`top-0 right-0 bottom-0 left-0`). Num canto, não.
+        const lado = (l: string) => w.some((p) => new RegExp(`^-?${l}-`).test(p));
+        const esticado = w.some((p) => /^-?inset(?:-[xy])?-/.test(p)) || (lado("top") && lado("bottom") && (lado("left") || lado("start")) && (lado("right") || lado("end")));
+        if (!w.includes("absolute") || !esticado) return false;
+        return els.some((x) => x.ini >= e.ini && x.ini < Math.max(e.fim, e.ini + 1) && desenhaCaixa(x, fonte));
+      });
+      if (sobreposto) {
+        achados.push({ campo, caixa: sobreposto });
         break;
       }
     }
@@ -222,4 +322,72 @@ test("K6 (ORDEM-DUET-1988) a K3 sobe aos antepassados até ao contentor do formu
   assert.deepEqual(achar('<div className="rounded-xl border p-4"><input className="input" placeholder=" " /><textarea className="input" placeholder=" " /></div>'), [], "dois campos = contentor");
   assert.deepEqual(achar('<form><div className="border-t border-sage-200 ring-sage-200 outline-none shadow-none"><input className="input" placeholder=" " /></div></form>'), [], "traço e cores");
   assert.deepEqual(achar('<form><div className={cn("relative", a < b && "mt-2")}><input className="input" placeholder=" " /></div></form>'), [], "comparação dentro de chaves não abre tag");
+});
+
+test("K7 (ORDEM-DUET-2078/2087) a K3 vê as caixas que fugiram à mordida da Pista 3: H1, H2, H4, H6, H8, H10 e H7b", () => {
+  const achar = (html: string) => caixasAVolta(html, CAMPOS);
+  // A forma do NumInput do simulador: o rótulo, o texto, e a span à volta do número.
+  const num = (span: string, antes = "") =>
+    `${antes}<label className="block"><span className="mb-1 block text-sm">Meses</span>${span}<input type="number" className="input" placeholder=" " /></span></label>`;
+  const caixa = (html: string, nome: string) => assert.equal(achar(html).length, 1, `${nome}: a caixa à volta não foi vista`);
+  const livre = (html: string, nome: string) => assert.deepEqual(achar(html), [], `${nome}: não é caixa`);
+  // H1/H2: largura arbitrária de borda, anel, contorno e sombra.
+  caixa(num('<span className="flex items-center gap-1 rounded-xl border-[1.5px] border-sage-200">'), "H1 border-[1.5px]");
+  caixa(num('<span className="flex items-center gap-1 rounded-xl ring-[2px] ring-sage-200">'), "H2 ring-[2px]");
+  caixa(num('<span className="flex items-center gap-1 outline-[3px]">'), "outline-[3px]");
+  caixa(num('<span className="flex items-center gap-1 shadow-[0_1px_2px_rgba(0,0,0,.2)]">'), "shadow-[…]");
+  livre(num('<span className="flex items-center gap-1 border-[0px] ring-[0] shadow-[none]">'), "largura 0 e sombra none");
+  // H4: borda nos quatro lados, por eixo ou lado a lado. Um traço solto continua a passar.
+  caixa(num('<span className="flex items-center gap-1 rounded-xl border-x border-y border-sage-200">'), "H4 border-x border-y");
+  caixa(num('<span className="flex items-center border-l border-r border-t-2 border-b">'), "os quatro lados");
+  livre(num('<span className="flex items-center border-t border-sage-200">'), "traço de cima");
+  livre(num('<span className="flex items-center border-x border-sage-200">'), "só os lados");
+  // H6: a classe numa constante do mesmo ficheiro.
+  caixa(num("<span className={MOLDURA}>", 'const MOLDURA = "flex items-center gap-1 rounded-xl border border-sage-200";\n'), "H6 constante");
+  caixa(num('<span className={cn(BASE, "x")}>', 'const BASE = "rounded-xl ring-1";\n'), "constante dentro de cn()");
+  livre(num("<span className={LINHA}>", 'const LINHA = "flex items-center gap-1";\n'), "constante sem caixa");
+  // H8: fundo com cantos (o campo dentro de um cartão pintado).
+  caixa(num('<span className="flex items-center gap-1 rounded-xl bg-sage-100 p-2">'), "H8 fundo com cantos");
+  livre(num('<span className="flex items-center gap-1 rounded-xl bg-transparent">'), "fundo transparente");
+  livre(num('<span className="flex items-center gap-1 bg-sage-100">'), "fundo sem cantos (faixa)");
+  // H10: estilo em linha com borda, contorno ou sombra.
+  caixa(num('<span className="flex items-center gap-1" style={{ border: "1px solid #cbd5c0", borderRadius: 12 }}>'), "H10 style border");
+  caixa(num('<span className="flex" style={{ boxShadow: "0 0 0 1px #000" }}>'), "style boxShadow");
+  caixa(num('<span className="flex" style={{ outline: "2px solid red" }}>'), "style outline");
+  livre(num('<span className="flex" style={{ gap: 4, borderRadius: 12 }}>'), "style sem borda (só o canto)");
+  livre(num('<span className="flex" style={{ border: "none", boxShadow: "none" }}>'), "style border none");
+  // H7b: a moldura desenhada por um irmão absoluto por cima do campo, dentro de um antepassado dele.
+  caixa(num('<span className="relative flex items-center gap-1"><span className="pointer-events-none absolute inset-0 rounded-xl border-2 border-line" />'), "H7b irmão absoluto");
+  caixa(
+    '<label className="block"><div className="relative"><div className="absolute -inset-1"><i className="block h-full ring-2" /></div><span><input className="input" placeholder=" " /></span></div></label>',
+    "primo absoluto (a moldura dentro do sobreposto)",
+  );
+  livre(num('<span className="relative flex items-center gap-1"><span className="absolute right-2 top-2 text-xs">un.</span>'), "irmão absoluto sem moldura (rótulo)");
+  livre(num('<span className="relative flex items-center gap-1"><span className="absolute inset-0 bg-white/0" />'), "sobreposto sem moldura");
+});
+
+test("K8 (ORDEM-DUET-2093) a K3 vê I1, I4, I6 e I11; a classe importada fica proibida; o fundo transparente e o absoluto num canto passam", () => {
+  const achar = (html: string) => caixasAVolta(html, CAMPOS);
+  const num = (span: string, antes = "") =>
+    `${antes}<label className="block"><span className="mb-1 block text-sm">Meses</span>${span}<input type="number" className="input" placeholder=" " /></span></label>`;
+  const caixa = (html: string, nome: string) => assert.equal(achar(html).length, 1, `${nome}: a caixa à volta não foi vista`);
+  const livre = (html: string, nome: string) => assert.deepEqual(achar(html), [], `${nome}: não é caixa`);
+  // I1: a classe vem de uma constante importada de outro ficheiro — não se lê, por isso fica proibida no caminho.
+  caixa(num("<span className={MOLDURA}>", 'import { MOLDURA } from "@/lib/estilo/moldura";\n'), "I1 constante importada");
+  // Pista 3 (fecho do 4407, I2): a constante dentro do texto em crase (`flex ${MOLDURA}`), local ou importada.
+  caixa(num("<span className={`flex items-center gap-1 ${MOLDURA}`}>", 'const MOLDURA = "rounded-xl border border-sage-200";\n'), "I2 constante local no texto em crase");
+  caixa(num("<span className={`flex ${MOLDURA}`}>", 'import { MOLDURA } from "@/lib/estilo/moldura";\n'), "I2 constante importada no texto em crase");
+  livre(num("<span className={`flex items-center ${GAP}`}>", 'const GAP = "gap-1";\n'), "texto em crase sem moldura");
+  caixa(num('<span className={cn(BASE, "flex")}>', 'import { cn } from "@/lib/utils";\nimport BASE from "./base";\n'), "importada dentro de cn()");
+  livre(num('<span className={cn("flex items-center", "gap-1")}>', 'import { cn } from "@/lib/utils";\n'), "cn importado só com textos");
+  // I4: fundo pintado com recuo, de cantos retos (decisão do gerente: conta como caixa).
+  caixa(num('<span className="flex items-center gap-1 bg-sage-100 px-3 py-2">'), "I4 fundo com recuo");
+  // I6: fundo com cantos ou recuo no estilo do próprio elemento.
+  caixa(num('<span className="flex" style={{ background: "#eef2ea", borderRadius: 12 }}>'), "I6 estilo fundo + canto");
+  caixa(num('<span className="flex" style={{ backgroundColor: "#eef2ea", padding: 8 }}>'), "estilo fundo + recuo");
+  livre(num('<span className="flex" style={{ background: "transparent", borderRadius: 12, padding: 8 }}>'), "estilo fundo transparente");
+  // I11: a moldura absoluta esticada pelos quatro lados a zero, em vez de inset-0.
+  caixa(num('<span className="relative flex"><span className="absolute top-0 right-0 bottom-0 left-0 rounded-xl border-2" />'), "I11 quatro lados a zero");
+  caixa(num('<span className="relative flex"><span className="absolute inset-x-0 inset-y-0 border" />'), "inset-x e inset-y");
+  livre(num('<span className="relative flex"><span className="absolute right-0 top-0 rounded-full border px-1 text-xs">novo</span>'), "absoluto num canto");
 });

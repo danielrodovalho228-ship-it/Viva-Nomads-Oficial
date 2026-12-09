@@ -1019,6 +1019,20 @@ export function PropertyDetail({
           {property.description && <SobreImovel descricao={property.description} />}
           </div>
 
+          {/* Mapa aproximado (endereço exato só após o aceite). E1355 (ORDEM-DUET-2167): sobe para logo a seguir à Visão geral. */}
+          <div id="localizacao" className="scroll-mt-36 space-y-12">
+            <LocationNearby property={property} />
+            <GoogleProximities property={property} />
+          </div>
+          <div id="disponibilidade" className="scroll-mt-36">
+            {avisoDataBusca && !selecao.entrada && (
+              <p role="status" className="mb-3 rounded-xl border border-amber-200 bg-white px-4 py-3 text-sm text-amber-800" data-testid="aviso-data-busca">
+                {avisoDataBusca}
+              </p>
+            )}
+            <CaminhoReserva />
+            <AvailabilityCalendar property={property} haReal={haReal} selecao={selecao} onSelecao={setSelecao} onDisponivelDesde={setDisponivelDesde} />
+          </div>
           {/* Comodidades (grade par, ícone por item) + regras da casa + o que é bom saber. */}
           <div id="comodidades" className="scroll-mt-36 space-y-12">
             <AmenitiesGrid property={property} />
@@ -1030,20 +1044,6 @@ export function PropertyDetail({
             <PadraoMinimoImovel confirmado={!!exibicao59?.confortoConfirmado} />
             <EstruturaInformada property={property} checklist={estrutura} />
             <PrivacidadeAcesso privacidade={property.privacidade} tipoEntrada={property.chegadaEPedido?.tipoEntrada} />
-          </div>
-          <div id="disponibilidade" className="scroll-mt-36">
-            {avisoDataBusca && !selecao.entrada && (
-              <p role="status" className="mb-3 rounded-xl border border-amber-200 bg-white px-4 py-3 text-sm text-amber-800" data-testid="aviso-data-busca">
-                {avisoDataBusca}
-              </p>
-            )}
-            <CaminhoReserva />
-            <AvailabilityCalendar property={property} haReal={haReal} selecao={selecao} onSelecao={setSelecao} onDisponivelDesde={setDisponivelDesde} />
-          </div>
-          {/* Mapa aproximado (endereço exato só após o aceite). */}
-          <div id="localizacao" className="scroll-mt-36 space-y-12">
-            <LocationNearby property={property} />
-            <GoogleProximities property={property} />
           </div>
           <div id="avaliacoes" className="scroll-mt-36">
             {avaliacoesExemplo.length > 0 ? <AvaliacoesExemplo avaliacoes={avaliacoesExemplo} /> : <Reviews property={property} />}

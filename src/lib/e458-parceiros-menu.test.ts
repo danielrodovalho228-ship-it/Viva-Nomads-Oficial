@@ -20,7 +20,7 @@ test("menu público: os destinos do E458 seguem, nesta ordem", () => {
     destinos(),
     [
       ["Imóveis", "/buscar"],
-      ["Anunciar", "/para-proprietarios"],
+      ["Para proprietários", "/para-proprietarios"],
       ["Empresas", "/empresas"],
       ["Parceiros", "/parceiros"],
       ["Planos", "/planos"],

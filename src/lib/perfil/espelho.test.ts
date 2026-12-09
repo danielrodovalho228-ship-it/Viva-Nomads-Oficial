@@ -85,7 +85,10 @@ test("Conta (A1): um H1 visível por largura (nome da seção), sem títulos num
   const conta = semComentarios(ler("src/app/(dashboard)/dashboard/conta/page.tsx"));
   const casca = ler("src/components/account/casca-conta.tsx");
   // Casca: um H1 no topo (some a partir de 1280 px quando o título vai para a coluna da direita) e o lateral.
-  assert.equal((casca.match(/<h1\b/g) ?? []).length, 2);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2170, CURA-E972-casca-provisoria): o H1 do topo é <Titulo> (h1 na casca real, <p> só na provisória do
+  // carregamento); continuam dois títulos de tela: o do topo e o lateral.
+  assert.equal((casca.match(/<h1\b|<Titulo\b/g) ?? []).length, 2);
+  assert.match(casca, /const Titulo = provisoria \? "p" : "h1";/);
   assert.match(casca, /topoDireita && "xl:hidden"/);
   assert.match(casca, /<header className="hidden xl:block" data-testid="conta-cabecalho-lateral">/);
   assert.doesNotMatch(conta, /<h1\b|<PageTitle/);

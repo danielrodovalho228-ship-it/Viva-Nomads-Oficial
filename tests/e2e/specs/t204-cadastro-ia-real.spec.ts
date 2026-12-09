@@ -142,7 +142,7 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
       await cep.pressSequentially("99999999");
       const r = page.getByTestId("cep-resultado");
       await expect(r).toHaveAttribute("data-tipo", "nao_encontrado");
-      await expect(r).toContainText("Não encontramos esse CEP — buscar pelo endereço");
+      await expect(r).toContainText("Não encontramos esse CEP. Tente buscar pelo endereço.");
       await expect(page.getByTestId("cep-buscar-endereco")).toBeVisible();
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t204-cep-nao-encontrado-${largura}.png`, fullPage: false });

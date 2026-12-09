@@ -1,5 +1,5 @@
 /*
-  MS-1/PUBLICO-A — topo público simples: Imóveis · Anunciar · Empresas + "Fale com a Viva" em texto + Entrar como único
+  MS-1/PUBLICO-A — topo público simples: Imóveis · Para proprietários (L-072; era "Anunciar") · Empresas + "Fale com a Viva" em texto + Entrar como único
   botão cheio. Publicar pedido, Como funciona, Preços e Parceiros saem do topo e moram no rodapé; Parceiros também
   aparece dentro do Fale com a Viva. Sem menu "Mais" no topo. O globo PT/EN (desenho de 24/10, pedido de 31/10) só
   aparece atrás da chave SELETOR_IDIOMA, desligada por padrão.
@@ -11,9 +11,9 @@ import { readFileSync } from "node:fs";
 
 const ler = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
-test("topo: só Imóveis · Anunciar · Empresas · Parceiros (E458) · Planos (E555); Fale com a Viva em texto; Entrar é o único botão cheio", () => {
+test("topo: só Imóveis · Para proprietários · Empresas · Parceiros (E458) · Planos (E555); Fale com a Viva em texto; Entrar é o único botão cheio", () => {
   const nav = ler("lib/constants.ts").match(/PUBLIC_NAV = comPortasDePrecos\(\[([\s\S]*?)\]/)![1];
-  assert.deepEqual([...nav.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]), ["Imóveis", "Anunciar", "Empresas", "Parceiros", "Planos"]);
+  assert.deepEqual([...nav.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]), ["Imóveis", "Para proprietários", "Empresas", "Parceiros", "Planos"]);
   const topo = ler("components/layout/navbar.tsx");
   assert.equal((topo.match(/variant="primary"/g) ?? []).length, 2, "Entrar no computador e no menu do celular");
   assert.match(topo, /data-testid="nav-fale-com-a-viva"/);

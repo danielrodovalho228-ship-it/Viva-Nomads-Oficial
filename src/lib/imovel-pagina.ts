@@ -13,10 +13,11 @@ export interface SecaoImovel {
 export function secoesDoImovel(p: { avaliacoes: number; temDono: boolean }): SecaoImovel[] {
   const s: SecaoImovel[] = [
     { id: "visao-geral", rotulo: "Visão geral" },
-    { id: "comodidades", rotulo: "Comodidades" },
-    { id: "disponibilidade", rotulo: "Disponibilidade" },
-    // Prompt 41: o mapa aproximado vem antes das avaliações; o cartão do proprietário fecha a página.
+    // E1355 (ORDEM-DUET-2167): a Localização sobe para logo a seguir à Visão geral; as Comodidades descem para o lugar
+    // dela. O cartão do proprietário continua a fechar a página.
     { id: "localizacao", rotulo: "Localização" },
+    { id: "disponibilidade", rotulo: "Disponibilidade" },
+    { id: "comodidades", rotulo: "Comodidades" },
     { id: "avaliacoes", rotulo: p.avaliacoes > 0 ? `Avaliações (${p.avaliacoes})` : "Avaliações" },
   ];
   if (p.temDono) s.push({ id: "proprietario", rotulo: "Proprietário" });

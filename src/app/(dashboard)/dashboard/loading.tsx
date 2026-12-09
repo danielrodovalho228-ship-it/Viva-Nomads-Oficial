@@ -2,6 +2,8 @@
 
 import { usePathname } from "next/navigation";
 import { SkeletonLista } from "@/components/ui/skeleton";
+import { CascaConta } from "@/components/account/casca-conta";
+import { secaoDaRota } from "@/lib/conta/secoes";
 import { InicioTopo, MarcadorSecaoInicio, InicioFixo } from "./visao-geral-client";
 
 /**
@@ -18,6 +20,21 @@ export default function Loading() {
         <InicioFixo />
       </div>
     );
+  }
+  return <CarregandoForaDoInicio />;
+}
+
+/**
+ * E972 (ORDEM-DUET-2163): na Conta, a regra do Início — com a sessão lida no servidor (PAINEL_SESSAO_SERVIDOR=piloto), o
+ * 1º quadro era o esqueleto, a tela toda, enquanto o Perfil espera o perfil e a prévia no servidor. Agora é a CASCA da
+ * seção (menu da Conta e título); o conteúdo chega pronto, sem cinza no meio. /dashboard/conta (o menu) não pinta nada.
+ */
+function CarregandoForaDoInicio() {
+  const caminho = usePathname() ?? "";
+  if (caminho.startsWith("/dashboard/conta")) {
+    if (caminho === "/dashboard/conta") return null;
+    const secao = secaoDaRota(caminho);
+    if (secao) return <CascaConta ativo={secao} topoDireita={secao === "perfil"} provisoria>{null}</CascaConta>;
   }
   return <SkeletonLista />;
 }
