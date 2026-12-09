@@ -4,6 +4,7 @@
      funciona"; o dono fica só com o cartão "Avaliação do imóvel"; o morador não vê o painel. Ligada → como hoje.
    • Estadia, "Precisa de ajuda com a mudança?": desligada → o cartão não aparece. Ligada → como hoje.
    • Guia de fotos: desligada → sem "Ver fotógrafos parceiros". Ligada → como hoje.
+   • Estadia do dono, cartão "Depois da saída" (ORDEM-DUET-2192): desligada → sem o link "Parceiros do imóvel". Ligada → como hoje.
   Roda: node --test src/components/parceiros/e1368-portas-internas.render.test.ts
 */
 import assert from "node:assert/strict";
@@ -14,7 +15,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 register("./e1368-render-harness/loader.mjs", import.meta.url);
 const { ServicosPainel } = await import("./servicos-painel.tsx");
-const { CartaoAjudaMudanca } = await import("../automacao/cartoes-estadia.tsx");
+const { CartaoAjudaMudanca, CartaoDepoisDaSaida } = await import("../automacao/cartoes-estadia.tsx");
 const { GuiaFotos } = await import("../fotos/guia-fotos.tsx");
 
 const FLAG = "NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO";
@@ -87,5 +88,27 @@ test("R4 — Guia de fotos: desligada sem 'Ver fotógrafos parceiros'; ligada co
   comFlag("on", () => {
     const html = renderToStaticMarkup(h(GuiaFotos, {}));
     assert.match(html, /href="\/parceiros\/fotografos"/);
+  });
+});
+
+test("R5 — Estadia do dono, cartão 'Depois da saída' (ORDEM-DUET-2192): desligada sem o link 'Parceiros do imóvel'; ligada como hoje", () => {
+  const vazio = { pedidos: [], fixos: [] };
+  const fixo = { pedidos: [], fixos: [{ categoria: "limpeza" as const, parceiro: "Lara Limpezas", status: "ativo", modo: "automatico" }] };
+  const LINK = /href="\/dashboard\/imoveis\/imovel-1\/parceiros"|depois-da-saida-parceiros|Parceiros do imóvel/;
+  for (const v of [undefined, "", "off"]) {
+    comFlag(v, () => {
+      for (const dados of [vazio, fixo]) {
+        const html = renderToStaticMarkup(h(CartaoDepoisDaSaida, { dados, propertyId: "imovel-1" }));
+        assert.doesNotMatch(html, LINK, `flag ${String(v)}`);
+        assert.ok(html.includes("Depois da saída"), "o cartão continua");
+      }
+    });
+  }
+  comFlag("on", () => {
+    for (const dados of [vazio, fixo]) {
+      const html = renderToStaticMarkup(h(CartaoDepoisDaSaida, { dados, propertyId: "imovel-1" }));
+      assert.match(html, /href="\/dashboard\/imoveis\/imovel-1\/parceiros"/);
+      assert.match(html, /data-testid="depois-da-saida-parceiros"/);
+    }
   });
 });
