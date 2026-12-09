@@ -13,7 +13,18 @@ import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
 import { FAQ, respostaPara } from "./atendimento/faq.ts";
 import { DESTINOS_REMISSAO, pedacosComRemissoes } from "./ajuda/remissoes.ts";
 import { SYSTEM_VIVA } from "./atendimento/viva-prompt.ts";
-import { BUSCA_FOTOGRAFOS, CADASTRO_PARCEIRO, EMPRESAS_E_GESTORES, MODOS_CONTA, TIPOS_PARCEIRO } from "./atendimento/parceiros-texto.ts";
+import {
+  BUSCA_FOTOGRAFOS,
+  CADASTRO_PARCEIRO,
+  CONTATO_NO_ACEITE,
+  EMPRESAS_E_GESTORES,
+  MODOS_CONTA,
+  REGRAS_ENTREGA,
+  TAXA_PARCERIA_TEXTO,
+  TIPOS_PARCEIRO,
+} from "./atendimento/parceiros-texto.ts";
+import { TEMAS_AJUDA } from "./ajuda/temas.ts";
+import { TEXTO_TAXA_SERVICO_PARCEIROS } from "../config/taxa-servico-parceiros.ts";
 
 const ler = (p: string) => fonteSemComentarios(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
 const constantes = ler("lib/constants.ts");
@@ -99,4 +110,21 @@ test("E1368 (h): o chat da Viva não explica a parceria de serviços nem indica 
     assert.ok(!SYSTEM_VIVA.includes(bloco), bloco.slice(0, 60));
   }
   assert.doesNotMatch(SYSTEM_VIVA, /fotógrafo parceiro|outros serviços|Seja parceiro|Quero ser parceiro|Categorias abertas/);
+});
+
+// Taxa dos parceiros (Gerente, 09/12): o artigo "Taxa de serviço dos parceiros" descrevia publicamente um modelo (10%
+// sobre o serviço) que não existe no lançamento. Sai da Central de Ajuda e do prompt do chat, sem excepção por não ter link.
+const TEMA_TAXA_PARCEIROS = /taxa de serviço dos parceiros|sobre o valor do serviço|vai direto para o parceiro|taxa de parceria/i;
+
+test("E1368 (i): o artigo e o tema da taxa dos parceiros saem da Central de Ajuda e do chat", () => {
+  assert.equal(FAQ.some((p) => p.id === "taxa-parceria"), false);
+  assert.equal(TEMAS_AJUDA.some((t) => t.perguntas.includes("taxa-parceria")), false);
+  for (const p of FAQ) {
+    const textos = [p.pergunta, p.resposta, ...Object.values(p.porPerfil ?? {}), ...p.termos];
+    for (const t of textos) assert.doesNotMatch(t ?? "", TEMA_TAXA_PARCEIROS, `${p.id}: ${t}`);
+  }
+  for (const bloco of [TAXA_PARCERIA_TEXTO, TEXTO_TAXA_SERVICO_PARCEIROS, CONTATO_NO_ACEITE, REGRAS_ENTREGA]) {
+    assert.ok(!SYSTEM_VIVA.includes(bloco), bloco.slice(0, 60));
+  }
+  assert.doesNotMatch(SYSTEM_VIVA, TEMA_TAXA_PARCEIROS);
 });
