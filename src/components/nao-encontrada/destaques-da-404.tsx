@@ -20,7 +20,8 @@ import { useProperties } from "@/lib/use-properties";
  */
 function CartaoFantasma() {
   return (
-    <div aria-hidden className="flex h-full flex-col gap-3" data-testid="skeleton-cartao">
+    // Pista 3 (E1358, mordida de 1384ffd4e): a mesma caixa do cartão novo (borda + p-3), ou a página salta ao chegarem os destaques.
+    <div aria-hidden className="flex h-full flex-col gap-3 rounded-xl border border-line bg-white p-3" data-testid="skeleton-cartao">
       <Skeleton className="aspect-[4/3] w-full rounded-xl" />
       <div className="flex min-h-[161px] flex-1 flex-col gap-1">
         <Skeleton className="h-5 w-1/3" />
