@@ -126,7 +126,7 @@ export default function SimuladorPage() {
                     <li key={a.id} data-testid="sim-anuncio-opcao">
                       <button
                         type="button"
-                        onClick={() => preencherCom(a)}
+                        onClick={() => preencherCom(escolhaAnuncio[0])}
                         className="flex min-h-11 w-full items-center justify-between gap-2 rounded-lg border border-sage-200 px-3 py-2 text-left text-sm text-ink hover:border-sage"
                       >
                         <span className="min-w-0 truncate">{a.titulo}</span>
