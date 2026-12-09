@@ -14,15 +14,15 @@ export async function papelInicialDoServidor(): Promise<PapelInicialServidor | n
   const user = await usuarioExigido(supabase);
   if (!user) return null;
 
-  const { data: perfil, error: erroPerfil } = await supabase.from("profiles").select("papel_ativo, papel_ativo_escolhido_em").eq("id", user.id).maybeSingle();
-  if (erroPerfil) throw new Error("Não foi possível ler o papel agora.");
+  // E1363: a parceria é lida para TODA conta (junto com o perfil, sem somar espera): é a aprovação do 1º quadro da área do
+  // parceiro, que não depende do papel escolhido. A mesma leitura de ehParceiroAprovado: a linha nasce na aprovação; suspensa não conta.
+  const [{ data: perfil, error: erroPerfil }, { count, error: erroParceria }] = await Promise.all([
+    supabase.from("profiles").select("papel_ativo, papel_ativo_escolhido_em").eq("id", user.id).maybeSingle(),
+    supabase.from("parceiros").select("id", { count: "exact", head: true }).eq("user_id", user.id).neq("status", "suspenso"),
+  ]);
+  if (erroPerfil || erroParceria) throw new Error("Não foi possível ler o papel agora.");
   const papelAtivo = (perfil as { papel_ativo?: string | null } | null)?.papel_ativo ?? null;
   const escolhidoEm = (perfil as { papel_ativo_escolhido_em?: string | null } | null)?.papel_ativo_escolhido_em ?? null;
-  // Só pergunta pela parceria quando o papel gravado pode valer como parceiro: a maioria das contas para aqui.
-  if (!parceiroInicialDoServidor({ papelAtivo, escolhidoEm, parceriaAtiva: true })) return { conta: user.id, parceiro: false };
-
-  // A mesma leitura de ehParceiroAprovado: a linha em parceiros nasce na aprovação; suspensa não conta.
-  const { count, error: erroParceria } = await supabase.from("parceiros").select("id", { count: "exact", head: true }).eq("user_id", user.id).neq("status", "suspenso");
-  if (erroParceria) throw new Error("Não foi possível ler o papel agora.");
-  return { conta: user.id, parceiro: parceiroInicialDoServidor({ papelAtivo, escolhidoEm, parceriaAtiva: (count ?? 0) > 0 }) };
+  const parceriaAtiva = (count ?? 0) > 0;
+  return { conta: user.id, parceiro: parceiroInicialDoServidor({ papelAtivo, escolhidoEm, parceriaAtiva }), parceriaAtiva };
 }

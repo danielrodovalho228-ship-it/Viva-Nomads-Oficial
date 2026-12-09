@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { useAuthStore } from "@/lib/store";
 import { lerParceiroAprovado } from "@/lib/sessao/leituras-da-casca";
-import { parceiroAprovadoAgora } from "@/lib/papel/aprovado-enquanto-le";
+import { parceiroAprovadoEnquantoLe } from "@/lib/papel/aprovado-enquanto-le";
 import { preferenciaParceiroEfetiva } from "@/lib/papel/papel-inicial";
 import { usePapelInicialServidor } from "@/components/papel/papel-inicial-contexto";
 import { useSessaoServidor } from "@/components/auth/sessao-servidor-contexto";
@@ -29,12 +29,14 @@ export function usePreferenciaParceiro(): boolean {
 /**
  * A conta tem a parceria aprovada? (só com sessão; sem sessão, false sem chamar o servidor). E464: enquanto a leitura
  * não volta, vale o papel guardado (parceiroAprovadoAgora) — o cabeçalho não nasce como dono e troca para parceiro. A
- * leitura fica guardada com a conta que a fez (outra conta neste aparelho não herda).
+ * leitura fica guardada com a conta que a fez (outra conta neste aparelho não herda). E1363: antes do papel guardado, vale a
+ * parceria que o servidor leu ao montar o painel para esta conta (parceiroAprovadoEnquantoLe).
  */
 export function useParceiroAprovado(): boolean {
   const sessaoServidor = useSessaoServidor(); // ORDEM-DUET-2169 (t886): a mesma conta do quadro da porta de cima
   const userId = useAuthStore((s) => s.user?.id) ?? sessaoServidor?.usuario?.id;
   const preferencia = usePreferenciaParceiro();
+  const servidor = usePapelInicialServidor(); // E1363: a parceria que o servidor leu ao montar o painel
   const [lido, setLido] = useState<{ id: string; ok: boolean } | null>(null);
   useEffect(() => {
     if (!userId) return;
@@ -47,5 +49,6 @@ export function useParceiroAprovado(): boolean {
       vivo = false;
     };
   }, [userId]);
-  return !!userId && parceiroAprovadoAgora(lido && lido.id === userId ? lido.ok : null, preferencia);
+  // E1363: até a leitura voltar, vale a parceria lida no servidor para esta conta (o 1º quadro da área do parceiro nasce parceiro).
+  return !!userId && parceiroAprovadoEnquantoLe({ lido: lido && lido.id === userId ? lido.ok : null, conta: userId, servidor, preferencia });
 }
