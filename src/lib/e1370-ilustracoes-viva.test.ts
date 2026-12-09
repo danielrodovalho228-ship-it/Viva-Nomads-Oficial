@@ -1,6 +1,7 @@
 /*
   E1370 (decisão do Daniel, 09/12; mockup amostras-ilustracoes-viva.html, aprovado): ilustrações PRÓPRIAS da Viva, em
-  SVG, nas cores da casa, sem sombra. Três aplicações:
+  SVG, com a paleta das amostras aprovadas (teal dominante e acentos azul, laranja e coral — decisão do Gerente de 09/12:
+  ganha o mockup aprovado; os tokens ilustra-* só valem nos desenhos), sem sombra. Três aplicações:
     1. Central de Ajuda — cada cartão de tema com o seu desenho (e o cartão "Fale com a Viva");
     2. estados vazios — Favoritos primeiro (a página pública e a do painel);
     3. passos "Como funciona" de /para-proprietarios e /parceiros/avaliadores (a mesma família).
@@ -9,9 +10,10 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
 import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
-import { NOMES_ILUSTRACAO, PALETA_ILUSTRACAO } from "./ilustracoes/nomes.ts";
+import { CORES_ILUSTRACAO, NOMES_ILUSTRACAO, PALETA_ILUSTRACAO } from "./ilustracoes/nomes.ts";
 import { TEMAS_AJUDA } from "./ajuda/temas.ts";
 
 const ler = (p: string) => fonteSemComentarios(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
@@ -23,7 +25,44 @@ const trecho = (fonte: string, de: string, ate: string) => {
   return fonte.slice(i, f);
 };
 
-test("E1370 desenhos: um SVG por nome, decorativo, só com as cores da Viva e sem sombra, filtro nem gradiente", () => {
+test("E1370 paleta (decisão do Gerente, 09/12): os tokens do mockup aprovado, com âmbito só nas ilustrações", () => {
+  // As cores exatas das amostras: o teal dominante e os acentos azul, laranja e coral.
+  assert.deepEqual(CORES_ILUSTRACAO, {
+    "ilustra-teal": "#0f766e",
+    "ilustra-teal-claro": "#12907f",
+    "ilustra-tinta": "#17323f",
+    "ilustra-azul": "#1d6fb8",
+    "ilustra-azul-claro": "#bcd9f5",
+    "ilustra-laranja": "#f2a93b",
+    "ilustra-coral": "#ef6f6c",
+    "ilustra-verde": "#2fa84f",
+    "ilustra-chao": "#e8e2d2",
+    "ilustra-papel": "#fdfcf9",
+    "ilustra-linha": "#9db4c0",
+  });
+  const css = readFileSync(new URL("../app/globals.css", import.meta.url), "utf8");
+  const tema = css.slice(css.indexOf("@theme"), css.indexOf("\n}", css.indexOf("@theme")));
+  for (const [nome, hex] of Object.entries(CORES_ILUSTRACAO)) assert.match(tema, new RegExp(`--color-${nome}: ${hex};`), nome);
+  // Âmbito: nenhum arquivo de src/ fora dos desenhos (e da paleta deles, em lib/ilustracoes/nomes.ts) usa um token ilustra-* (botões, textos e chrome seguem nas cores da casa).
+  const SRC = new URL("../", import.meta.url).pathname;
+  const fora: string[] = [];
+  const andar = (dir: string): void => {
+    for (const n of readdirSync(join(SRC, dir))) {
+      const rel = join(dir, n);
+      if (statSync(join(SRC, rel)).isDirectory()) andar(rel);
+      else if (/\.(tsx?|css)$/.test(n) && !n.endsWith(".test.ts") && !["components/ilustracoes/ilustracao-viva.tsx", "lib/ilustracoes/nomes.ts", "app/globals.css"].includes(rel) && /ilustra-/.test(readFileSync(join(SRC, rel), "utf8"))) fora.push(rel);
+    }
+  };
+  andar(".");
+  assert.deepEqual(fora, [], "token das ilustrações fora dos desenhos");
+  // O teal domina: a casa, o escudo e a prancheta são teal; cada desenho tem o chão.
+  const f = ler("components/ilustracoes/ilustracao-viva.tsx");
+  assert.match(f, /const TRACO = "stroke-ilustra-teal";/);
+  assert.match(f, /const CHAO = "fill-ilustra-chao";/);
+  for (const nome of NOMES_ILUSTRACAO) assert.match(trecho(f, `\n  ${nome}: (`, "\n  ),"), /className=\{CHAO\}/, `${nome} sem chão`);
+});
+
+test("E1370 desenhos: um SVG por nome, decorativo, só com a paleta do mockup e sem sombra, filtro nem gradiente", () => {
   const f = ler("components/ilustracoes/ilustracao-viva.tsx");
   for (const nome of NOMES_ILUSTRACAO) assert.match(f, new RegExp(`\\n  ${nome}: \\(`), `falta o desenho "${nome}"`);
   const desenhados = [...f.matchAll(/\n  ([a-z]+): \(/g)].map((m) => m[1]);
@@ -35,7 +74,7 @@ test("E1370 desenhos: um SVG por nome, decorativo, só com as cores da Viva e se
   assert.doesNotMatch(f, /\b(?:fill|stroke)="(?!none")[^"]*"/, "cor no atributo em vez do token");
   const classes = [...f.matchAll(/\b((?:fill|stroke)-[a-z0-9-]+)/g)].map((m) => m[1]).filter((c) => !/^stroke-(?:linecap|linejoin|width)/.test(c));
   assert.ok(classes.length > 0);
-  for (const c of classes) assert.ok(PALETA_ILUSTRACAO.includes(c), `cor fora da paleta da Viva: ${c}`);
+  for (const c of classes) assert.ok(PALETA_ILUSTRACAO.includes(c), `cor fora da paleta do mockup: ${c}`);
   // Sem sombra (Prompt 45), sem filtro, sem gradiente, sem texto desenhado.
   assert.doesNotMatch(f, /shadow|filter|Gradient|gradient|<text\b|opacity/i);
 });
