@@ -81,7 +81,7 @@ export const NOTA_CAUCAO_DEVOLUCAO = "Paga direto ao proprietário e devolvida n
 export const NOTA_CAUCAO = `${REGRA_CAUCAO} no contrato. ${NOTA_CAUCAO_DEVOLUCAO}`;
 
 /** I3 (delta da Charlie): a linha separada da caução na página do anúncio. A caução NUNCA entra em total nenhum. */
-export const LINHA_CAUCAO = `Caução: ${REGRA_CAUCAO}, paga à vista, no início de cada bloco. A devolução acontece no fim, depois da conferência de saída.`;
+export const LINHA_CAUCAO = `Caução: ${REGRA_CAUCAO}, paga em partes, no início de cada bloco. A devolução acontece no fim, depois da conferência de saída.`;
 
 const positivo = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
 
