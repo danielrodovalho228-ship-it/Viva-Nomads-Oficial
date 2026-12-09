@@ -64,7 +64,9 @@ test("o chip existe no grupo Contrato do painel, com a faceta e o mesmo nome do 
 });
 
 test("o card e o filtro leem o mesmo campo: Property.precoJusto (coluna sem a chave, motor com a chave, exemplo calculado)", () => {
-  assert.match(ler("src/components/property-card.tsx"), /precoJusto: !!property\.precoJusto/);
+  // Asserção alterada (E1358, decisão do Daniel de 07/12: cartão da /buscar no padrão Furnished Finder): sobre a foto só o nível e o coração; o
+  // selo do preço justo fica na página do imóvel. O filtro segue no mesmo campo.
+  assert.doesNotMatch(ler("src/components/property-card.tsx"), /precoJusto: !!property\.precoJusto/);
   const dados = ler("src/lib/data/properties.ts");
   assert.match(dados, /p\.precoJusto = r\?\.preco_justo === true;/);
   assert.match(dados, /p\.precoJusto = decidirSelo\(entrada, agora\)\.selo;/);

@@ -107,7 +107,9 @@ test("R3 o aviso do cartão só com limpezas obrigatórias (as do anúncio), sem
   assert.equal(modeloDoCartao(SO_ENTRADA, 3).avisoLimpezas, "+ limpeza de entrada");
   assert.equal(modeloDoCartao(SEM_LIMPEZAS, 3).avisoLimpezas, null);
   const cartao = ler("src/components/property-card.tsx");
-  assert.match(cartao, /\{m\.avisoLimpezas && \(\s*<[a-z]+[^>]*data-testid="cartao-limpezas-unicas"[^>]*>\s*\{m\.avisoLimpezas\}/);
+  // Asserção alterada (E1358, decisão do Daniel de 07/12: cartão da /buscar no padrão Furnished Finder): a linha "+ limpezas" saiu do cartão; o
+  // aviso segue no modelo (e na página do imóvel). A função não mudou.
+  assert.doesNotMatch(cartao, /cartao-limpezas-unicas|avisoLimpezas/);
   for (const p of [COMPLETO, SO_ENTRADA, SO_SAIDA]) assert.doesNotMatch(modeloDoCartao(p, 3).avisoLimpezas ?? "", /R\$|\d/, "o aviso não leva valor");
   // O total do cartão continua sem as limpezas.
   assert.equal(modeloDoCartao(COMPLETO, 3).totalCartao.valor, MENSAL * 3);

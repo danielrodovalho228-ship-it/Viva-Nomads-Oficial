@@ -32,7 +32,7 @@ function mascaras(page: Page): Locator[] {
     page.locator("img, video, canvas, svg image"),
     page.locator('[data-testid="busca-mapa"], [data-testid="mapa-busca"], .leaflet-container, .mapboxgl-map'),
     page.locator("time"),
-    page.locator('[data-testid="titulo-busca"], [data-testid="cartao-disponivel"], [data-testid="cartao-nota"], [data-testid="atalho-total"]'),
+    page.locator('[data-testid="titulo-busca"], [data-testid="cartao-disponivel"], [data-testid="cartao-nota"], [data-testid="atalho-total"], [data-testid="cartao-chips"]'),
     page.locator('[data-testid="marca-imovel"], [data-testid="aviso-testes"]'),
     page.locator('[data-visual="muda"]'),
   ];
@@ -158,7 +158,7 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", { tag: ["@proc
         test.skip((await bloco.count()) === 0, "Sem parecidos nesta base.");
         // Quais parecidos entram, quantos e em que ordem muda a cada base semeada (e com isso a altura do bloco).
         // Para ficar determinística, a tela compara só o PRIMEIRO cartão do bloco, com o conteúdo do anúncio
-        // trocado por um texto fixo de mesma estrutura (bairro + nota, título, preço, síntese): o que se compara
+        // trocado por um texto fixo de mesma estrutura (E1358: tipo · local, título, total, quartos/banheiros, chips): o que se compara
         // é a FORMA do cartão (foto 4:3 com raio 12, coração, linhas, tipografia e espaçamento), não os dados.
         const cartao = bloco.getByTestId("cartao-imovel").first();
         await cartao.scrollIntoViewIfNeeded();
@@ -168,15 +168,16 @@ test.describe("T245 — Regressão visual (adendo do Prompt 40)", { tag: ["@proc
             const n = por(id);
             if (n) n.textContent = t;
           };
-          texto("cartao-local", "Centro, Uberlândia");
-          const nota = por("cartao-local")?.nextElementSibling as HTMLElement | null;
-          if (nota) nota.textContent = "Novo na plataforma";
+          // Asserção alterada (E1358, 07/12): o texto fixo segue a estrutura nova (tipo · local, título, total, quartos e
+          // banheiros, chips). A base 09-imoveis-parecidos-*.png precisa ser refeita no PR (a forma do cartão mudou).
+          texto("cartao-tipo-local", "Apartamento · Centro, Uberlândia");
           texto("cartao-titulo", "Imóvel mobiliado de exemplo");
-          texto("cartao-preco-mes", "R$ 3.000");
-          // E899: o total da estadia tem linha própria, fechada pelo aviso curto (antes: um trecho da linha do preço).
-          por("cartao-total-linha")?.remove();
-          const sintese = por("cartao-sintese");
-          if (sintese) sintese.textContent = "1 quarto · 1 banheiro · 40 m² · mobiliado";
+          texto("cartao-preco-total", "R$ 9.000");
+          texto("cartao-preco-rotulo", "por 3 meses");
+          texto("cartao-quartos-banheiros", "1 quarto · 1 banheiro");
+          const chips = por("cartao-chips");
+          if (chips) chips.innerHTML = '<li class="rounded-full border px-2 py-1 text-xs leading-4 border-line bg-white text-ink">Aceita pets</li>';
+          por("cartao-selo-exemplo")?.remove();
           por("cartao-disponivel")?.remove();
           el.querySelector('[data-testid="ideal-para"]')?.remove();
           const selos = por("selos-foto");

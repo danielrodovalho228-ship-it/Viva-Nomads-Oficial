@@ -1,164 +1,175 @@
 import Link from "next/link";
-import { Star } from "lucide-react";
+import { Car, House, Moon, PawPrint, ReceiptText, WashingMachine, Wifi } from "lucide-react";
 import type { Property } from "@/lib/types";
-import { numBR } from "@/lib/utils";
+import { cn, formatBRL } from "@/lib/utils";
 import { modeloDoCartao } from "@/lib/cartao-modelo";
+import { chipsDoCartao, type FiltrosDoCartao } from "@/lib/cartao-chips";
+import { propertyTypeLabel } from "@/lib/amenities";
 import { isExemplo } from "@/lib/demo-listing";
 import { PhotoPlaceholder } from "@/components/ui/photo-placeholder";
+import { BrandImage } from "@/components/brand-image";
 import { FavoriteButton } from "@/components/favorite-button";
 import { selosDaFoto } from "@/lib/cartao-selos-foto";
 import { SelosFoto } from "@/components/property/selos-foto";
 import { MarcaImovel } from "@/components/property/marca-imovel";
 import { FotosCartao, SetasFotos } from "@/components/property/fotos-cartao";
 import { linhaLocalizacao } from "@/lib/localizacao";
+import { type ChipCartaoId } from "@/lib/cartao-chips";
+
+/** Pista 3 (conformidade com o mockup): cada chip é ícone + texto. */
+const ICONE_CHIP: Record<ChipCartaoId, React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>> = {
+  nota: ReceiptText,
+  internet: Wifi,
+  silencioso: Moon,
+  pets: PawPrint,
+  garagem: Car,
+  lavar: WashingMachine,
+};
 
 const ehFoto = (src: unknown): src is string => typeof src === "string" && (/^https?:\/\//.test(src) || src.startsWith("/"));
 
-/** E454: quantos cartões formam a primeira fileira (4 colunas no computador; 2 no celular): as fotos deles carregam com prioridade. */
+/** E454: quantos cartões formam a primeira fileira (4 colunas no computador; 2 no celular). */
 export const PRIMEIRA_FILEIRA = 4;
+
+/** E1358: com 3 fotos ou mais, mosaico 1 grande + 2 pequenas; com menos, a foto única ou o carrossel. */
+export const MIN_FOTOS_MOSAICO = 3;
+
+// Tamanhos por largura: a grande ocupa 2/3 do cartão; as pequenas, 1/3.
+const SIZES_GRANDE = "(max-width: 640px) 66vw, (max-width: 1024px) 33vw, 20vw";
+const SIZES_PEQUENA = "(max-width: 640px) 33vw, (max-width: 1024px) 17vw, 10vw";
+
+function Mosaico({ fotos, alt, prioridade }: { fotos: string[]; alt: string; prioridade: boolean }) {
+  return (
+    <div className="grid h-full w-full grid-cols-3 grid-rows-2 gap-1" data-testid="cartao-mosaico">
+      <BrandImage src={fotos[0]} alt={alt} rounded="rounded-none" treat={false} sizes={SIZES_GRANDE} priority={prioridade} className="col-span-2 row-span-2 h-full w-full" />
+      <BrandImage src={fotos[1]} alt={`${alt} — foto 2`} rounded="rounded-none" treat={false} sizes={SIZES_PEQUENA} className="h-full w-full" />
+      <BrandImage src={fotos[2]} alt={`${alt} — foto 3`} rounded="rounded-none" treat={false} sizes={SIZES_PEQUENA} className="h-full w-full" />
+    </div>
+  );
+}
 
 export function PropertyCard({
   property,
   periodMonths,
   prioridade = false,
+  filtrosAtivos,
 }: {
   property: Property;
-  /** Quando a busca tem período selecionado, mostra o total estimado do período. */
+  /** Quando a busca tem período selecionado, o total é o do período. */
   periodMonths?: number;
-  /** E454: cartão da primeira fileira: a foto principal carrega já e com prioridade alta (sem retângulo cinza na primeira pintura). */
+  /** E454: só o primeiro cartão da busca: a foto principal carrega já e com prioridade alta. */
   prioridade?: boolean;
+  /** E1358: os filtros especiais ligados na busca — o chip do mesmo nome acende. */
+  filtrosAtivos?: FiltrosDoCartao;
 }) {
   const fotos = property.photos.filter(ehFoto);
+  const mosaico = fotos.length >= MIN_FOTOS_MOSAICO;
   const exemplo = isExemplo(property);
-  // E899 (Daniel, 13/11): o cartão mostra só o essencial e desenha preço, total, aviso, especificações e disponibilidade SÓ a
-  // partir de modeloDoCartao (src/lib/cartao-modelo.ts) — a mesma fonte única da página do imóvel e do pino do mapa (lei do E777).
-  // A composição do mês e a conta da estadia ficam na página do imóvel, a um toque.
+  // Preço, disponibilidade e especificações SÓ de modeloDoCartao (fonte única, E777/E899). O total é o de
+  // totalDoCartao (PR #4420), sem cálculo novo aqui.
   const m = modeloDoCartao(property, periodMonths);
-  // E416 (05/11): todos os selos do imóvel, empilhados sobre a foto (antes: no máximo 1, e nenhum de nível).
-  const selos = selosDaFoto({
-    // E1107: sem selo de identidade no cartão (E899: só o essencial). A identidade fica na página, no bloco do dono, pela fonte.
-    precoJusto: !!property.precoJusto,
-    pets: !!property.petsAllowed,
-    nivel: property.nivel,
-    nivelVistoriado: property.nivelVistoriado,
-    negocia: !!property.negociacao?.aceita,
-  });
+  const t = m.totalCartao;
+  const quartosBanheiros = m.sintese.filter((i) => i.chave === "quartos" || i.chave === "banheiros").map((i) => i.texto);
+  const chips = chipsDoCartao(property, filtrosAtivos);
+  // E1358: sobre a foto SÓ o nível e o coração.
+  const selos = selosDaFoto({ nivel: property.nivel, nivelVistoriado: property.nivelVistoriado });
+  const tipo = property.propertyType ? propertyTypeLabel(property.propertyType) : null;
+  const local = linhaLocalizacao(property.neighborhood, property.city, property.state);
 
   return (
-    // Prompt 40 + adendo + QA do Muse: cartão SEM caixa, borda ou sombra. Ordem FIXA (E899): foto 4:3 (raio 12,
-    // carrossel com pontos, coração no canto) → bairro + nota (1 linha) → título (1 linha) → "R$ X/mês" →
-    // "R$ Y em N meses · aviso curto" → quartos · banheiros · m² · mobiliado → "Disponível a partir de [data]".
-    // Selos empilhados sobre a foto (E416). "Ideal para" e a composição do valor ficam na página do imóvel.
-    // Nada clicável nem expansível aqui dentro: o cartão inteiro é um link.
-    // O coração e as setas ficam FORA do <a> (botão dentro de link é HTML inválido): ordem 826719b1, D12.
-    <div className="group relative h-full" data-testid="cartao-imovel">
-    <Link
-      href={`/imoveis/${property.id}`}
-      className="flex h-full flex-col gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-4"
-    >
-      <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-2" data-testid="cartao-foto">
-        {fotos.length > 0 ? (
-          <FotosCartao fotos={fotos} alt={property.title} prioridade={prioridade} />
-        ) : (
-          <PhotoPlaceholder label={property.photos[0]} className="h-full w-full" />
-        )}
-        {/* E416: todos os selos, em fileira no canto superior esquerdo (quebra linha; nunca sobre o coração). */}
-        <SelosFoto selos={selos} />
-      </div>
-
-      <div className="flex flex-1 flex-col gap-1" data-testid="cartao-texto">
-        {/* Varredura visual 31/10: o selo ao lado do bairro ("Anúncio de exemplo") espremia o bairro a "San…" no cartão
-            de 2 colunas do celular. Com flex-wrap, o selo desce para a linha de baixo quando os dois não cabem, e o
-            bairro só trunca se for maior que a linha inteira. */}
-        <div className="flex flex-wrap items-start justify-between gap-x-2" data-testid="cartao-local-linha">
-          {/* Bairro (com a cidade) + nota. Cartão 16/600. E899: no máximo 1 linha. */}
-          <h3 className="min-w-0 max-w-full line-clamp-1 font-title text-base font-semibold leading-snug text-ink" data-testid="cartao-local">
-            {linhaLocalizacao(property.neighborhood, property.city, property.state)}
-          </h3>
-          {exemplo ? null : property.reviewCount > 0 ? (
-            <span className="inline-flex shrink-0 items-center gap-1 text-sm tabular-nums text-ink" data-testid="cartao-nota">
-              <Star className="h-3.5 w-3.5 fill-ink text-ink" aria-hidden />
-              {numBR(property.rating, 1)}
-              <span className="text-apoio text-sm">({property.reviewCount})</span>
-            </span>
+    // E1358 (padrão Furnished Finder, cores da Viva). Ordem FIXA: fotos (mosaico) → "Anúncio de exemplo" (só nos de
+    // exemplo) → tipo · local → título (1 linha) → "Livre a partir de" → total a negrito com quartos/banheiros à direita
+    // → chips de ícone + texto (até 4). Pista 3 (conformidade com busca-card-ff-mobile/desktop.webp): o cartão é uma caixa
+    // branca de cantos redondos, com a borda da casa no lugar da sombra do mockup (Prompt 45: sem sombra em src/); tem a
+    // própria altura (não estica à da fila).
+    // O coração e as setas ficam FORA do <a> (botão dentro de link é HTML inválido): D12.
+    <div className="group relative min-w-0 rounded-xl border border-line bg-white p-3" data-testid="cartao-imovel">
+      <Link
+        href={`/imoveis/${property.id}`}
+        className="flex flex-col gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-4"
+      >
+        <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-2" data-testid="cartao-foto">
+          {mosaico ? (
+            <Mosaico fotos={fotos} alt={property.title} prioridade={prioridade} />
+          ) : fotos.length > 0 ? (
+            <FotosCartao fotos={fotos} alt={property.title} prioridade={prioridade} />
           ) : (
-            // Sem avaliação REAL no banco: nada de estrela inventada — texto honesto.
-            <span className="shrink-0 text-xs text-apoio">Novo na plataforma</span>
+            <PhotoPlaceholder label={property.photos[0]} className="h-full w-full" />
           )}
+          <SelosFoto selos={selos} />
         </div>
 
-        {/* E726: o selo do exemplo tem UMA posição só — sempre na linha de baixo, à esquerda, em todos os cartões (antes ia à direita ou
-            quebrava para baixo conforme a largura do cartão e o nome do bairro). Exemplo nunca mostra nota (seria fictícia). */}
-        {exemplo && (
-          <span className="text-xs leading-6 text-apoio" data-testid="cartao-selo-exemplo">
-            Anúncio de exemplo
-          </span>
-        )}
+        <div className="flex flex-col gap-1" data-testid="cartao-texto">
+          {exemplo && (
+            <span className="text-xs leading-5 text-apoio" data-testid="cartao-selo-exemplo">
+              Anúncio de exemplo
+            </span>
+          )}
 
-        <p className="line-clamp-1 text-sm text-muted" data-testid="cartao-titulo">
-          {property.title}
-        </p>
-
-        {/* Total do mês (ordem 1a555bfa: valor mensal + condomínio + consumo fixo, o mesmo do pino do mapa);
-            o preço é o maior texto (18/600, verde). */}
-        <p className="tabular-nums" data-testid="cartao-total-mes">
-          <span className="font-title text-lg font-semibold text-forest" data-testid="cartao-preco-mes">
-            {m.precoMes}
-          </span>
-          <span className="text-sm text-ink">/mês</span>
-        </p>
-        {/* E356 + E899: todo cartão mostra o total da estadia (com 1 mês, "R$ X em 1 mês") e fecha a linha com o aviso curto:
-            com as contas dentro do total diz que está tudo incluído; com as contas medidas, que água, luz e gás ficam de fora;
-            com contas fixas sem estimativa (E923), que não foram informadas (os textos moram em precos.ts, avisoCurtoDoTotal). */}
-        <p className="flex flex-wrap items-center gap-x-1 text-sm tabular-nums text-muted" data-testid="cartao-total-linha">
-          <span data-testid="cartao-total-estadia">{m.totalCartao.texto}</span>
-          {/* O aviso quebra de linha como um bloco ("· tudo incluído"), do mesmo jeito da linha-síntese: nunca partido no meio. */}
-          <span className="inline-flex items-center gap-x-1">
-            <span aria-hidden>·</span>
-            <span data-testid="cartao-aviso">{m.aviso}</span>
-          </span>
-        </p>
-        {/* I3 (regra final): as limpezas únicas obrigatórias do anúncio, sem valor e fora do total (o valor fica na página). */}
-        {m.avisoLimpezas && (
-          <p className="text-xs text-muted" data-testid="cartao-limpezas-unicas">
-            {m.avisoLimpezas}
+          <p className="flex min-w-0 items-center gap-2 truncate text-sm text-muted" data-testid="cartao-tipo-local">
+            <House className="h-4 w-4 shrink-0" aria-hidden />
+            <span className="truncate">{tipo && local ? `${tipo} em ${local}` : tipo || local}</span>
           </p>
-        )}
 
-        {/* Linha-síntese: cada item só com o dado; a linha some se não houver nenhum (src/lib/cartao-sintese.ts). */}
-        {m.sintese.length > 0 && (
-          <p className="flex flex-wrap items-center gap-x-1 text-sm text-muted" data-testid="cartao-sintese">
-            {m.sintese.map((item, i) => (
-              <span key={item.chave} className="inline-flex items-center gap-x-1">
-                {i > 0 && <span aria-hidden>·</span>}
-                <span
-                  className={item.chave === "area" ? "tabular-nums" : undefined}
-                  data-testid={item.chave === "quartos" ? "card-quartos" : undefined}
-                >
-                  {item.texto}
-                </span>
+          <h3 className="truncate font-title text-base font-semibold leading-snug text-ink" data-testid="cartao-titulo">
+            {property.title}
+          </h3>
+
+          {m.disponivel && (
+            <p className="text-sm tabular-nums text-muted" data-testid="cartao-disponivel">
+              {m.disponivel}
+            </p>
+          )}
+
+          {/* Total e quartos/banheiros lado a lado; no cartão estreito, quartos/banheiros descem inteiros (sem cruzar). */}
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2" data-testid="cartao-preco">
+            <p className="tabular-nums">
+              <strong className="font-title text-lg font-semibold text-forest" data-testid="cartao-preco-total">
+                {formatBRL(t.valor)}
+              </strong>{" "}
+              {/* Texto aprovado pelo coordenador (08/12): "por 1 mês" / "por N meses" e " aprox." sempre que o total é aproximado. */}
+              <span className="text-xs text-muted" data-testid="cartao-preco-rotulo">
+                {t.meses === 1 ? "por 1 mês" : `por ${t.meses} meses`}
+                {t.aprox ? " aprox." : ""}
               </span>
-            ))}
-          </p>
-        )}
+            </p>
+            {quartosBanheiros.length > 0 && (
+              <span className="shrink-0 text-sm text-muted" data-testid="cartao-quartos-banheiros">
+                {quartosBanheiros.join(" · ")}
+              </span>
+            )}
+          </div>
 
-        {/* Data de available_from (a agenda de bloqueios não vem na lista: ver "funcional pendente" do PR). */}
-        {m.disponivel && (
-          <p className="text-sm tabular-nums text-muted" data-testid="cartao-disponivel">
-            {m.disponivel}
-          </p>
-        )}
+          {chips.length > 0 && (
+            <ul className="mt-1 flex flex-wrap gap-2" data-testid="cartao-chips">
+              {chips.map((c) => (
+                <li
+                  key={c.id}
+                  className={cn(
+                    "inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs leading-4",
+                    c.ativo ? "bg-forest text-white" : "bg-surface-2 text-ink",
+                  )}
+                  data-chip={c.id}
+                  data-ativo={c.ativo ? "true" : "false"}
+                >
+                  {(() => {
+                    const Icone = ICONE_CHIP[c.id];
+                    return <Icone className="h-3.5 w-3.5 shrink-0" aria-hidden />;
+                  })()}
+                  {c.texto}
+                </li>
+              ))}
+            </ul>
+          )}
 
-        {/* E643: estado do usuário logado ("Visto" / "Você já contatou") no texto do cartão, fora da foto (que guarda só as 2 pílulas do E626). */}
-        <MarcaImovel propertyId={property.id} />
-
-        {/* E439 → E416: o "Aceita negociação" virou selo da foto (properties.negociacao, o mesmo dado do anúncio). */}
+          {/* E643: "Visto" / "Você já contatou" (usuário logado), fora da foto. */}
+          <MarcaImovel propertyId={property.id} />
+        </div>
+      </Link>
+      {!mosaico && fotos.length > 1 && <SetasFotos />}
+      <div className="absolute right-6 top-6 z-10">
+        <FavoriteButton propertyId={property.id} />
       </div>
-    </Link>
-    {fotos.length > 1 && <SetasFotos />}
-    <div className="absolute right-3 top-3 z-10">
-      <FavoriteButton propertyId={property.id} />
-    </div>
     </div>
   );
 }
