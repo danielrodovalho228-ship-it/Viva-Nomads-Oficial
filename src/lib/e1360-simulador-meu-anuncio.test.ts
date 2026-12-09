@@ -15,6 +15,7 @@ import {
   MARCA_DO_ANUNCIO,
   TEXTO_FALHA_LEITURA,
   TEXTO_SEM_ANUNCIO,
+  anunciosDaConta,
   anunciosParaSimular,
   campoDoAnuncio,
   lerMeusAnuncios,
@@ -153,4 +154,28 @@ test("S2 — a rota aceita exigir=1 e responde 500 com o erro quando a leitura f
   assert.match(rota, /exigir/);
   assert.match(rota, /listMyProperties\(\{ exigir: true \}\)/);
   assert.match(rota, /status: 500/);
+});
+
+// Nuance aprovada pelo coordenador (VISITA 2, 09/12): "qualquer estado, com valor mensal > 0"; contas e anúncios apagados
+// (E1349) ficam fora; com mais de um imóvel com valor, o simulador pergunta qual — não escolhe sozinho.
+test("N1 — qualquer estado com valor mensal > 0 entra (rascunho, ativo, pausado); dois ou mais → pergunta, nunca escolhe", () => {
+  const pausado: ImovelLido = { id: "p3", title: "Pausado", status: "paused", monthlyPrice: 2500 };
+  const rascunhoComPreco: ImovelLido = { id: "r4", title: "Rascunho com preço", status: "draft", monthlyPrice: 1900 };
+  assert.deepEqual(anunciosParaSimular([pausado, rascunhoSemPreco, rascunhoComPreco]).map((a) => a.id), ["p3", "r4"]);
+  const r = resultadoDoClique({ ok: true, properties: [pausado, rascunhoComPreco] });
+  assert.equal(r.tipo, "escolher", "dois com valor: pergunta");
+  assert.equal(resultadoDoClique({ ok: true, properties: [pausado] }).tipo, "preencher");
+});
+
+test("N2 — conta apagada (E1349) fica fora: a leitura do simulador não devolve anúncio nenhum", () => {
+  // Regra pura: com a marca de conta apagada, nenhum anúncio vai para o simulador (nem os pausados que ficam por contrato).
+  assert.deepEqual(anunciosDaConta([ativo, outro], "2026-12-09T10:00:00Z"), []);
+  assert.deepEqual(anunciosDaConta([ativo, outro], null).map((p) => p.id), ["a1", "b2"]);
+  // A rota do clique (exigir=1) passa a lista por essa regra, com a marca lida do perfil de quem lê.
+  assert.match(rota, /const \[properties, apagadaEm\] = await Promise\.all\(\[listMyProperties\(\{ exigir: true \}\), apagadaEmDoLeitor\(\)\]\);/);
+  assert.match(rota, /NextResponse\.json\(\{ properties: anunciosDaConta\(properties, apagadaEm\) \}\)/);
+  const leitor = readFileSync(new URL("./data/conta-apagada.ts", import.meta.url), "utf8");
+  assert.match(leitor, /from\("profiles"\)\s*\.select\("apagada_em"\)\s*\.eq\("id", user\.id\)/);
+  // Falha ao ler a marca não vira "conta viva": sobe como erro (a rota responde 500, o clique mostra a falha).
+  assert.match(leitor, /if \(error\) throw new Error/);
 });
