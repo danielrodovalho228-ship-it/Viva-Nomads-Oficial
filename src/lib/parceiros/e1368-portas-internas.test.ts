@@ -208,11 +208,9 @@ test("S4 — pedido recusado (tela do pedido): 'Pedir a outro parceiro' só apar
   assert.match(t, /d\.linkOutroParceiro && \(/);
 });
 
-test("S5 — ordem de manutenção vencida: 'Chamar um parceiro de manutenção' só com a porta aberta", () => {
+test("S5 — ordem de manutenção vencida: o botão de chamar parceiro não existe (E1368, a manutenção é do proprietário)", () => {
   const f = ler("src/components/manutencao/cartao-ordem.tsx");
-  assert.match(f, IMPORTA);
-  assert.match(f, /const chamarParceiro = [^;]*hrefDaPorta\(/);
-  assert.match(f, /chamarParceiro && \(/);
+  assert.doesNotMatch(f, /ordem-chamar-parceiro|Chamar um parceiro de manutenção|hrefDaPorta\(/);
 });
 
 test("S6 — Serviços (painel): 'Ver serviços' do vazio só quando há catálogo para mostrar", () => {
