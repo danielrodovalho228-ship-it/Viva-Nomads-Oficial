@@ -108,6 +108,10 @@ test.describe("T189 — simulador e ROI (prompt 15)", () => {
       await expect(page).toHaveURL(/\/dashboard\/simulador$/);
       const corpo = limpo(await page.locator("main").innerText());
       expect(corpo).not.toMatch(/\+40–70%|2–4 anos/);
+      // Pista 3 (mordida de d577cb093): a tela abre com o exemplo (E1361, desenho) — o selo "do exemplo" entra no nome do
+      // campo e os números do exemplo somariam à conta. Este caso digita tudo do zero: limpa primeiro.
+      await page.getByTestId("sim-limpar").click();
+      await expect(page.getByTestId("sim-exemplo-aviso")).toHaveCount(0);
       await digitar(page, "Valor mensal pretendido", 3000);
       await digitar(page, "Contas de consumo — água, luz, internet (mês)", 400);
       await digitar(page, "Meses ocupados no ano (1 a 12)", 10);
