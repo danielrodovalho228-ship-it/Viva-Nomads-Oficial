@@ -10,6 +10,8 @@
        Um vínculo de manutenção que já exista continua visível só para o dono o encerrar;
     5. (Gerente, 09/12/2026, 3.ª decisão) o mesmo para limpeza, lavanderia e fotografia: no lançamento só há avaliadores,
        e avaliador não se convida por imóvel. Nenhuma categoria se convida; sem vínculo, a tela diz que não há parceiros.
+    6. (Gerente, 09/12/2026, 4.ª decisão) os links "Parceiros" de Meus imóveis e do editor do anúncio escondem-se: um link
+       para uma página vazia é um beco. Voltam com os convites, quando os parceiros de serviços voltarem (a flag).
   Roda: node --test src/lib/e1368-parceiro-manutencao-fora.test.ts
 */
 import { test } from "node:test";
@@ -76,4 +78,12 @@ test("E1368 — o dono não convida parceiro de serviço nenhum para o imóvel (
   assert.match(acoes, /const faltam = CATEGORIAS_CONVITE\.filter\(/, "sem busca de parceiros de manutenção");
   const convidar = acoes.slice(acoes.indexOf("export async function convidarParceiroFixo"));
   assert.match(convidar.slice(0, 900), /if \(!\(CATEGORIAS_CONVITE as readonly string\[\]\)\.includes\(e\.categoria\)\) return \{ ok: false, erro: "Escolha a categoria\." \};/);
+});
+
+test("E1368 — Meus imóveis e o editor do anúncio não levam mais a \"Parceiros do imóvel\"", () => {
+  for (const f of ["app/(dashboard)/dashboard/imoveis/imoveis-client.tsx", "app/(dashboard)/dashboard/imoveis/[id]/editar/page.tsx"]) {
+    const t = fonteSemComentarios(ler(f));
+    assert.doesNotMatch(t, /\/parceiros`/, `${f}: sem link para /dashboard/imoveis/[id]/parceiros`);
+    assert.doesNotMatch(t, /parceiros-imovel-(link|editor)|>\s*Parceiros( do imóvel)?\s*</, f);
+  }
 });

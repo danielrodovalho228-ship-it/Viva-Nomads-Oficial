@@ -172,7 +172,9 @@ test.describe("T264 — Viva rodando automático (Prompt 38)", () => {
     test.setTimeout(150_000);
     const d = await abrir(browser, dono.email);
     await d.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
-    await expect(d.getByTestId("parceiros-imovel-link").first()).toBeVisible();
+    // Asserção alterada (E1368, Gerente 09/12/2026): Meus imóveis já não leva aos parceiros do imóvel (página vazia no
+    // lançamento); a rota continua, para os vínculos antigos — o teste abre-a direto.
+    await expect(d.getByTestId("parceiros-imovel-link")).toHaveCount(0);
     await d.goto(`/dashboard/imoveis/${ids.imovel}/parceiros`, { waitUntil: "domcontentloaded" });
     await d.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     await expect(d.getByTestId("parceiros-do-imovel")).toBeVisible();

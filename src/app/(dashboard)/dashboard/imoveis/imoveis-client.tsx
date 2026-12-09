@@ -453,12 +453,8 @@ export function MyPropertiesClient({
                             Desempenho
                           </ButtonLink>
                         )}
-                        {/* Parceiros do imóvel (Prompt 38): limpeza, manutenção, lavanderia e fotografia fixas. */}
-                        {p.status !== "draft" && (
-                          <ButtonLink href={`/dashboard/imoveis/${p.id}/parceiros`} variant="outline" size="sm" data-testid="parceiros-imovel-link">
-                            Parceiros
-                          </ButtonLink>
-                        )}
+                        {/* E1368 (Gerente, 09/12/2026): o link para os parceiros do imóvel saiu — no lançamento não há
+                            parceiros de serviços por imóvel, e a página ficava vazia. Volta com os convites (com a chave de ligar). */}
                         {/* Qualificação é POR IMÓVEL: cada rascunho qualifica o seu. E196: "Qualificação" abre as MESMAS 5 telas
                             do assistente (no rascunho) e é o único caminho — os requisitos e o documento ficam no "Antes de
                             publicar" da Revisão (Passo 10); a antiga página longa (/qualificar) foi absorvida. */}
