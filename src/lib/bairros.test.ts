@@ -76,7 +76,7 @@ test("textos do bairro: sem termos proibidos e sem preço inventado", () => {
 test("FAQ de bairro sem anúncio não afirma oferta; com anúncio mantém a resposta atual", () => {
   const vazio = perguntasDoBairro("Martins", "Uberlândia", null, 0);
   assert.match(vazio[0].a, /Ainda não há imóveis mobiliados publicados em Martins/);
-  assert.doesNotMatch(vazio.map((f) => f.a).join(" "), /^Sim\.|Os imóveis do Viva Nomads em Martins/);
+  assert.doesNotMatch(vazio.map((f) => f.a).join(" "), /^Sim\.|Os imóveis da Viva Nomads em Martins/);
   assert.match(vazio[1].a, /Ainda não há anúncios/);
   assert.match(perguntasDoBairro("Centro", "Uberlândia", null, 2)[0].a, /^Sim\./);
   assert.match(perguntasDoBairro("Centro", "Uberlândia", null)[0].a, /^Sim\./);

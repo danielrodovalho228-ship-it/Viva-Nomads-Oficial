@@ -13,18 +13,19 @@ import {
 } from "@/config/exemplo-proprietarios";
 import type { Property } from "@/lib/types";
 import { classeGradeImoveis } from "@/lib/proprietario/grade-imoveis";
+import { contagemDeImoveis } from "@/lib/vitrine/so-exemplos";
 
 const MESES = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
 
 /** /proprietario/exemplo-N (prompt 9): mesmo layout da página real, com dados ILUSTRATIVOS sempre marcados. */
-export function PerfilExemplo({ p }: { p: ProprietarioExemplo }) {
+export function PerfilExemplo({ p, soExemplos }: { p: ProprietarioExemplo; soExemplos: boolean }) {
   const imoveis = p.imoveis.map((id) => getPropertyById(id)).filter(Boolean) as Property[];
   const avaliacoes = avaliacoesDoProprietarioExemplo(p);
   const media = avaliacoes.reduce((s, a) => s + a.nota, 0) / (avaliacoes.length || 1);
   const fatos = [
     { icone: MapPin, texto: p.cidade },
     { icone: Clock, texto: tempoNaVivaLabel(p.desde, hojeBR()) },
-    { icone: Building2, texto: `${imoveis.length} imóveis na Viva` },
+    { icone: Building2, texto: `${contagemDeImoveis(imoveis.length, soExemplos)} na Viva` },
     { icone: UserRound, texto: `${p.estadiasConcluidas} estadias concluídas` },
     { icone: Clock, texto: respostaExemploLabel(p.respostaHoras) },
     { icone: Languages, texto: `Fala ${p.idiomas.join(", ")}` },

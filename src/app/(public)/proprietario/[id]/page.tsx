@@ -11,6 +11,7 @@ import { PropertyCard, PRIMEIRA_FILEIRA } from "@/components/property-card";
 import { buttonClasses } from "@/components/ui/button";
 import { dataBR } from "@/lib/utils";
 import { proprietarioExemploPorId } from "@/config/exemplo-proprietarios";
+import { lerVitrineSoDeExemplos } from "@/lib/data/vitrine";
 import { PerfilExemplo } from "./perfil-exemplo";
 import { SeloLinkedin } from "@/components/confianca/selo-linkedin";
 import { ehSeloLinkedin } from "@/lib/linkedin/textos";
@@ -44,7 +45,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function ProprietarioPage({ params }: Params) {
   const { id } = await params;
   const ex = proprietarioExemploPorId(id);
-  if (ex) return <PerfilExemplo p={ex} />;
+  // E1350: a contagem do perfil de exemplo leva "de exemplo" enquanto não há imóvel real publicado (condição única).
+  if (ex) return <PerfilExemplo p={ex} soExemplos={await lerVitrineSoDeExemplos()} />;
   const perfil = await getPerfilProprietario(id);
   if (!perfil) notFound();
   // E427: quem já tem o aceite com este proprietário vê o nome completo (o mesmo da visita e de Mensagens); o resto, o
