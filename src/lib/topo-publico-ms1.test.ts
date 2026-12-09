@@ -14,7 +14,7 @@ const ler = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "ut
 test("topo: só Imóveis · Para proprietários · Empresas · Parceiros (E458) · Planos (E555); Fale com a Viva em texto; Entrar é o único botão cheio", () => {
   const nav = ler("lib/constants.ts").match(/PUBLIC_NAV = comPortasDePrecos\(\[([\s\S]*?)\]/)![1];
   // Asserção alterada (E1368, decisão do Daniel 09/12): "Parceiros" sai do cromo público; entra a entrada do avaliador.
-  assert.deepEqual([...nav.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]), ["Imóveis", "Para proprietários", "Empresas", "Avaliadores", "Planos"]);
+  assert.deepEqual([...nav.matchAll(/label: "([^"]+)"/g)].map((m) => m[1]), ["Imóveis", "Para proprietários", "Empresas", "Para avaliadores", "Planos"]);
   const topo = ler("components/layout/navbar.tsx");
   assert.equal((topo.match(/variant="primary"/g) ?? []).length, 2, "Entrar no computador e no menu do celular");
   assert.match(topo, /data-testid="nav-fale-com-a-viva"/);

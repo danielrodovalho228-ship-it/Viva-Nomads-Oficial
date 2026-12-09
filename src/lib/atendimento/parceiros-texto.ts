@@ -36,6 +36,17 @@ export const CONTRATAR_FOTOGRAFO =
 export const EMPRESAS_E_GESTORES =
   `Empresa que quer moradia para funcionários: /empresas. Empresa que quer ser parceira (mudança, limpeza, montagem, manutenção): peça a parceria em /parceiros. Proprietário que quer anunciar imóveis mobiliados: crie a conta em /auth. Gestor ou administradora de imóveis: não é parceria separada; a taxa de serviço cai com o volume (${escadaTaxasCurta()}). ${TEXTO_CARTEIRAS}`;
 
+/*
+  E1368 (Daniel, 09/12; Gerente, 09/12): no lançamento, a única parceria aberta ao público é a do avaliador. A resposta
+  "Como virar parceiro" da Ajuda remete à entrada do avaliador e não aos parceiros de serviços (/parceiros, fotógrafos,
+  mudança, limpeza). Requisitos do avaliador pelo artigo "Como ser avaliador credenciado".
+*/
+export const VIRAR_PARCEIRO_LANCAMENTO =
+  "No lançamento, a parceria aberta é a de avaliador credenciado: o pedido de credenciamento é feito em /parceiros/avaliadores, com a identidade verificada e CNPJ válido (o CPF não é aceito).";
+
+export const EMPRESAS_E_GESTORES_LANCAMENTO =
+  `Empresa que quer moradia para funcionários: /empresas. Proprietário que quer anunciar imóveis mobiliados: crie a conta em /auth. Gestor ou administradora de imóveis: não é parceria separada; a taxa de serviço cai com o volume (${escadaTaxasCurta()}). ${TEXTO_CARTEIRAS}`;
+
 /** Bloco para o prompt da Viva. */
 export function blocoParceirosPrompt(): string {
   return [

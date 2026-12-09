@@ -10,6 +10,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
+import { FAQ, respostaPara } from "./atendimento/faq.ts";
+import { DESTINOS_REMISSAO, pedacosComRemissoes } from "./ajuda/remissoes.ts";
 
 const ler = (p: string) => fonteSemComentarios(readFileSync(new URL(`../${p}`, import.meta.url), "utf8"));
 const constantes = ler("lib/constants.ts");
@@ -35,7 +37,8 @@ test("E1368 (b): o rodapé não tem 'Parceiros' nem destino de serviços; tem a 
 });
 
 test("E1368 (c): a entrada do avaliador no cromo leva à página do avaliador, que existe", () => {
-  assert.match(nav, /\{ href: "\/parceiros\/avaliadores", label: "Avaliadores" \}/);
+  // Rótulo (Gerente, 09/12): "Para avaliadores" no menu, no padrão de "Para proprietários"; "Ser avaliador" no rodapé.
+  assert.match(nav, /\{ href: "\/parceiros\/avaliadores", label: "Para avaliadores" \}/);
   assert.match(rodape, /<FooterLink href="\/parceiros\/avaliadores">Ser avaliador<\/FooterLink>/);
   assert.ok(ler("app/(public)/parceiros/avaliadores/page.tsx").length > 0);
 });
@@ -62,4 +65,23 @@ test("E1368 (f): o sitemap público não lista /parceiros nem /parceiros/fotogra
   const mapa = ler("app/sitemap.ts");
   const rotas = mapa.slice(mapa.indexOf("const staticRoutes = ["), mapa.indexOf("]", mapa.indexOf("const staticRoutes = [")));
   assert.deepEqual(destinosParceiros(rotas), [AVALIADOR]);
+});
+
+// Remissões do FAQ (Gerente, 09/12): as respostas "contratar fotógrafo" e "como virar parceiro" deixam de remeter a
+// /parceiros/buscar, /parceiros/fotografos e /parceiros. Virar parceiro remete à entrada do avaliador; o fotógrafo
+// perde a remissão a parceiros (fotografia é serviço, fora do lançamento).
+test("E1368 (g): as respostas do FAQ não remetem a parceiros de serviços; virar parceiro leva ao avaliador", () => {
+  const resposta = (id: string) => respostaPara(FAQ.find((p) => p.id === id)!, "visitante");
+  // No texto corrido não há aspas: qualquer /parceiros (e o seu complemento) que o leitor veja escrito.
+  const caminhosNoTexto = (t: string) => [...t.matchAll(/(?<![\w/])(\/parceiros(?:\/[\w-]+)*)/g)].map((m) => m[1]);
+  const remissoes = (t: string) => pedacosComRemissoes(t).filter((p) => p.href).map((p) => p.href);
+  const fotografo = resposta("contratar-fotografo");
+  assert.deepEqual(caminhosNoTexto(fotografo), []);
+  assert.deepEqual(remissoes(fotografo).filter((h) => h!.startsWith("/parceiros")), []);
+  const virar = resposta("como-virar-parceiro");
+  assert.deepEqual(caminhosNoTexto(virar), [AVALIADOR]);
+  assert.deepEqual(remissoes(virar).filter((h) => h!.startsWith("/parceiros")), [AVALIADOR]);
+  assert.doesNotMatch(`${fotografo} ${virar}`, SERVICOS);
+  // Nenhuma outra resposta ou guia vira link para os serviços: das remissões a /parceiros, só a do avaliador.
+  assert.deepEqual(DESTINOS_REMISSAO.filter((d) => d.startsWith("/parceiros")), [AVALIADOR]);
 });

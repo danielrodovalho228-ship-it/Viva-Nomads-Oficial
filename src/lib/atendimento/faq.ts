@@ -16,15 +16,12 @@ import { DOSSIE_EM_PDF } from "../caucao/prazos.ts";
 import { ESPERA_REENVIO_S, TAMANHO_CODIGO, TEXTO_VALIDADE_CODIGO } from "../seguranca/codigo-acesso.ts";
 import { REGRA_CAUCAO } from "../caucao-regra.ts";
 import {
-  BUSCA_FOTOGRAFOS,
-  CADASTRO_PARCEIRO,
   CONTATO_NO_ACEITE,
   CONTRATAR_FOTOGRAFO,
-  EMPRESAS_E_GESTORES,
-  MODOS_CONTA,
+  EMPRESAS_E_GESTORES_LANCAMENTO,
   REGRAS_ENTREGA,
   TAXA_PARCERIA_TEXTO,
-  TIPOS_PARCEIRO,
+  VIRAR_PARCEIRO_LANCAMENTO,
 } from "./parceiros-texto.ts";
 import { OBRIGATORIOS_ROTULOS } from "../anuncio/prontidao.ts";
 import { CONFERENCIA_PARTES, CONFERENCIA_VALIDADE, fraseConferenciaDevolve } from "../fiscal/conferir.ts";
@@ -71,8 +68,10 @@ export const FAQ: Pergunta[] = [
   {
     id: "como-virar-parceiro",
     pergunta: "Como posso virar parceiro da Viva?",
-    resposta: `${TIPOS_PARCEIRO} ${MODOS_CONTA} ${CADASTRO_PARCEIRO} ${EMPRESAS_E_GESTORES}`,
-    termos: ["parceiro", "parceria", "virar parceiro", "modo parceiro", "cadastro", "cnpj", "mei", "empresa", "gestor", "fotografo", "servico", "limpeza", "seguro", "mobilia"],
+    // E1368 (09/12): remete à entrada do avaliador; antes, tipos de serviço, modo parceiro e o pedido em /parceiros. Os
+    // termos dos serviços (fotografo, servico, limpeza, seguro, mobilia) saem junto: a resposta já não fala deles.
+    resposta: `${VIRAR_PARCEIRO_LANCAMENTO} ${EMPRESAS_E_GESTORES_LANCAMENTO}`,
+    termos: ["parceiro", "parceria", "virar parceiro", "modo parceiro", "cadastro", "cnpj", "mei", "empresa", "gestor"],
   },
   {
     // Correção 62-B3: a entrada do avaliador credenciado.
@@ -92,7 +91,8 @@ export const FAQ: Pergunta[] = [
   {
     id: "contratar-fotografo",
     pergunta: "Contratar um fotógrafo para o meu imóvel",
-    resposta: `${CONTRATAR_FOTOGRAFO} ${BUSCA_FOTOGRAFOS}`,
+    // E1368 (09/12): sem a remissão a /parceiros/buscar e /parceiros/fotografos (fotografia é serviço, fora do lançamento).
+    resposta: CONTRATAR_FOTOGRAFO,
     termos: ["fotografo", "fotografos", "contratar fotografo", "fotos profissionais", "cep", "ensaio"],
   },
   {

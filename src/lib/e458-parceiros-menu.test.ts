@@ -23,7 +23,7 @@ test("menu público: os destinos do E458 seguem, nesta ordem", () => {
       ["Imóveis", "/buscar"],
       ["Para proprietários", "/para-proprietarios"],
       ["Empresas", "/empresas"],
-      ["Avaliadores", "/parceiros/avaliadores"],
+      ["Para avaliadores", "/parceiros/avaliadores"],
       ["Planos", "/planos"],
       ["Fale com a Viva", "/ajuda/fale-com-a-viva"],
     ]

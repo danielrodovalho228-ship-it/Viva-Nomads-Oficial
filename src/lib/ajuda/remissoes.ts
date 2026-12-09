@@ -2,9 +2,11 @@
   E906: as remissões internas das respostas da Ajuda e dos guias viram links. Só os destinos VIVOS da lista entram; /precos
   (suspensa, E563) e qualquer outro caminho ficam como texto. PURO: a tela desenha os pedaços (TextoComRemissoes).
 */
-export const DESTINOS_REMISSAO = ["/parceiros/buscar", "/parceiros/fotografos", "/parceiros", "/empresas", "/auth", "/seguranca"] as const;
+// E1368 (Gerente, 09/12): os parceiros de serviços saem do site público; das remissões a /parceiros fica só a entrada do
+// avaliador (antes: /parceiros/buscar, /parceiros/fotografos e /parceiros).
+export const DESTINOS_REMISSAO = ["/parceiros/avaliadores", "/empresas", "/auth", "/seguranca"] as const;
 
-// Os mais longos primeiro (para /parceiros/buscar não virar /parceiros + texto); depois do caminho, nada que o continue.
+// Os mais longos primeiro (um caminho não vira o prefixo dele + texto); depois do caminho, nada que o continue.
 const RE = new RegExp(`(${[...DESTINOS_REMISSAO].sort((a, b) => b.length - a.length).map((d) => d.replace(/\//g, "\\/")).join("|")})(?![\\w/-])`, "g");
 
 export interface PedacoRemissao {

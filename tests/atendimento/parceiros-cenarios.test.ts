@@ -21,14 +21,19 @@ const CASOS: { pergunta: string; artigo: string; resposta: RegExp[]; naoDiz?: Re
   {
     pergunta: "Como virar parceiro da Viva?",
     artigo: "como-virar-parceiro",
-    resposta: [/Fotografia/, /Uma conta só/, /CPF/, /CNPJ/, /\/empresas/, /Carteira a partir de 20 imóveis ou administradora de imóveis: fale com a Viva\./, /a taxa de serviço cai com o volume \(1–2 = 12%, 3–5 = 10%, 6–15 = 8%, 16–19 = 6%\)/],
+    // Asserção alterada (E1368, decisão do Daniel 09/12; Gerente 09/12): antes /Fotografia/ e /Uma conta só/ (serviços e
+    // modo parceiro); agora a resposta remete à entrada do avaliador.
+    resposta: [/\/parceiros\/avaliadores/, /CPF/, /CNPJ/, /\/empresas/, /Carteira a partir de 20 imóveis ou administradora de imóveis: fale com a Viva\./, /a taxa de serviço cai com o volume \(1–2 = 12%, 3–5 = 10%, 6–15 = 8%, 16–19 = 6%\)/],
     naoDiz: /Plano Gestor|(?<![\d,.])4\s?%/,
   },
-  { pergunta: "Como ativar o modo parceiro na minha conta?", artigo: "como-virar-parceiro", resposta: [/Quero ser parceiro/, /link para ativar a página/] },
+  // Asserção alterada (E1368, 09/12): antes [/Quero ser parceiro/, /link para ativar a página/] (o modo parceiro de serviços).
+  { pergunta: "Como ativar o modo parceiro na minha conta?", artigo: "como-virar-parceiro", resposta: [/\/parceiros\/avaliadores/] },
   { pergunta: "Qual é a taxa de parceria?", artigo: "taxa-parceria", resposta: [/10% sobre o valor do serviço/, /todas as categorias/, /90% vai direto para o parceiro/, /sem mensalidade/i] },
   { pergunta: "A Viva fica com o dinheiro do serviço do fotógrafo?", artigo: "taxa-parceria", resposta: [/não guarda o dinheiro/] },
   { pergunta: "Quando o parceiro vê o contato do proprietário?", artigo: "taxa-parceria", resposta: [/contato direto do proprietário não é trocado/, /aceita o pedido/] },
-  { pergunta: "Quero contratar um fotógrafo para o meu imóvel", artigo: "contratar-fotografo", resposta: [/Quer um fotógrafo profissional\?/, /Uberlândia \(MG\)/, /CEP/] },
+  // Asserção alterada (E1368, 09/12): antes também /Uberlândia \(MG\)/ e /CEP/ (a busca em /parceiros/buscar e /parceiros/fotografos,
+  // que saiu da resposta: fotografia é serviço, fora do lançamento).
+  { pergunta: "Quero contratar um fotógrafo para o meu imóvel", artigo: "contratar-fotografo", resposta: [/Quer um fotógrafo profissional\?/], naoDiz: /\/parceiros/ },
 ];
 
 for (const c of CASOS) {
