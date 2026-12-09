@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+// E1368 (i): as páginas de serviços seguem a flag; o laboratório constrói com ela ligada (laboratorio.yml, lab-critico.yml).
+const SERVICOS = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO === "on";
 
 /*
   T1459 — quatro merges da Pista A, já na main, que mexem no layout público. Visitante, sem estouro horizontal.
@@ -50,6 +52,7 @@ test.describe("T1459 — C9, E709, E710, E711: layout público", () => {
     });
 
     test(`E711 a ${w} px: /parceiros sem o "Seja parceiro" duplicado, com a porta "Quero ser parceiro"`, async ({ page }) => {
+      test.skip(!SERVICOS, "E1368: versão de serviços escondida por flag (NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO≠on); o estado escondido é da t2352");
       await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
       const r = await page.goto("/parceiros", { waitUntil: "domcontentloaded" });
       expect(r?.status() ?? 0).toBeLessThan(400);
