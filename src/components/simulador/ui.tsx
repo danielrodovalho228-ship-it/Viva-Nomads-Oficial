@@ -59,6 +59,7 @@ export function NumInput({
   max,
   vazioQuandoZero = false,
   testid,
+  marca,
 }: {
   label: string;
   value: number;
@@ -70,11 +71,20 @@ export function NumInput({
   /** E294: o campo começa (e fica) vazio enquanto o valor é 0 — nenhum número aparece que o dono não digitou. */
   vazioQuandoZero?: boolean;
   testid?: string;
+  /** E1360: o número veio de fora (ex.: "do seu anúncio") — a marca aparece ao lado do rótulo; `id` dá o testid. */
+  marca?: { texto: string; id: string } | null;
 }) {
   const [passou, setPassou] = useState(false);
   return (
     <label className="block">
-      <span className="mb-1 block text-sm font-medium text-ink">{label}</span>
+      <span className="mb-1 block text-sm font-medium text-ink">
+        {label}
+        {marca && (
+          <span data-testid={`marca-do-anuncio-${marca.id}`} className="ml-2 inline-block rounded-full bg-sage-100 px-2 py-1 text-xs font-medium text-forest">
+            {marca.texto}
+          </span>
+        )}
+      </span>
       {prefix === "R$" ? (
           // Dinheiro: texto no formato brasileiro ("3.300"), pela fonte única lerReais (complemento do prompt 27, parte B).
           // E1333 (ORDEM-DUET-1977): o campo da casa (classe input por omissão), com o seu "R$"; sem caixa à volta.
