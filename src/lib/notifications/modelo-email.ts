@@ -45,6 +45,14 @@ export function rodapeOpcionalHtml(cfg: RodapeOpcional = RODAPE_OPCIONAL): strin
   return `<p class="vn-mut" style="margin:10px 0 0;font-size:12px;line-height:1.6;color:#6b7280;">${partes.join("<br>")}</p>`;
 }
 
+/**
+ * ORDEM-DUET-2249: a célula do conteúdo PARTE PALAVRAS LONGAS. Um código, um endereço ou um nome de variável sem
+ * ponto de quebra alargava a tabela além da tela do celular (t206, alerta_vigia_validade a 390 px). overflow-wrap:
+ * anywhere entra na largura mínima da tabela (break-word não entra); word-break:break-word cobre os clientes que não
+ * conhecem "anywhere". Trava: e2249-emails-partem-palavras-longas.test.ts.
+ */
+export const QUEBRA_PALAVRAS_LONGAS = "overflow-wrap:anywhere;word-break:break-word;";
+
 const ESTILO = `<style>
   :root { color-scheme: light dark; supported-color-schemes: light dark; }
   @media (prefers-color-scheme: dark) {
@@ -100,7 +108,7 @@ export function layoutEmail(
         </tr></table>
       </td></tr>
       ${hero}
-      <tr><td style="padding:32px;">${inner}</td></tr>
+      <tr><td style="padding:32px;${QUEBRA_PALAVRAS_LONGAS}">${inner}</td></tr>
       <tr><td class="vn-rod" style="padding:20px 32px;background:#f8fafc;border-top:1px solid #eef2f1;">
         <p class="vn-mut" style="margin:0;font-size:12px;line-height:1.6;color:#6b7280;">Precisa de ajuda? <a href="${site}/ajuda" style="color:#0A4FD6;">Central de Ajuda</a> · <a href="${site}" style="color:#0A4FD6;">vivanomads.com.br</a> · <a href="${site}/dashboard/notificacoes" style="color:#0A4FD6;">Gerenciar avisos</a></p>
         <p class="vn-mut" style="margin:8px 0 0;font-size:12px;line-height:1.6;color:#9ca3af;">Viva Nomads — imóveis mobiliados para estadias de 30 a 180 dias.<br>Se você não solicitou este e-mail, pode ignorá-lo com segurança.</p>
