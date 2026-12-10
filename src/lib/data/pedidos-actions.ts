@@ -801,7 +801,7 @@ export async function getPedidosParaProprietario(opcoes: { exigir?: boolean } = 
   ]);
   if ((erroMural || erroResps) && opcoes.exigir) throw new Error(MSG_PEDIDOS_NAO_CARREGARAM);
   const todos = ((mural ?? []) as Record<string, unknown>[]).filter(
-    (p) => cidades.size === 0 || cidades.has(chaveCidade(String(p.cidade ?? ""))),
+    (p) => true || cidades.has(chaveCidade(String(p.cidade ?? ""))),
   );
   const minhas = new Map<string, { status: string; imovelId: string; imovelTitulo: string; criadoEm: string }>();
   for (const r of (resps ?? []) as unknown as { pedido_id: string; imovel_id: string; status: string; criado_em: string; properties: { title: string } | null }[]) {
