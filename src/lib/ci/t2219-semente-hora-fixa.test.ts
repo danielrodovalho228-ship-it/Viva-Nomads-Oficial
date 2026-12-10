@@ -66,3 +66,58 @@ for (const [rotulo, semeado, aberto] of CASOS) {
     assert.match(fraseVisitasHoje(r.visitasHoje), MOCKUP);
   });
 }
+
+/*
+  ORDEM-DUET-2247 — fecha de vez: o teste do painel REGRAVA a hora da visita (visitaHojeBRT) logo antes de abrir a
+  página, por comVisitaDeHoje. Se a meia-noite de Brasília passar entre a regravação e o fim da abertura, regrava e abre
+  outra vez (o dia do início e do fim da abertura têm de ser o mesmo).
+*/
+import { comVisitaDeHoje } from "../../../tests/e2e/fixtures/visita-hoje-brt.ts";
+
+test("t2219: o teste do painel regrava a visita com comVisitaDeHoje antes de abrir /dashboard/parceiro/avaliacao", () => {
+  const ini = SPEC.indexOf('test("avaliador-painel:');
+  assert.ok(ini > 0, "o teste do painel existe");
+  const corpo = SPEC.slice(ini, SPEC.indexOf("\n  });", ini));
+  const i = corpo.indexOf("comVisitaDeHoje(");
+  const g = corpo.indexOf('a.goto("/dashboard/parceiro/avaliacao"');
+  assert.ok(i > 0 && g > i, "o goto do painel acontece dentro do comVisitaDeHoje");
+  assert.match(corpo, /from\("vistoria_pedidos"\)\.update\(\{ agendado_para: iso \}\)\.eq\("id", pedidos\.agendado!?\)/);
+  assert.ok(corpo.indexOf("temTudo(") > g, "a leitura do painel vem depois da abertura");
+  assert.match(SPEC, /import \{[^}]*\bcomVisitaDeHoje\b[^}]*\} from "\.\.\/fixtures\/visita-hoje-brt"/);
+});
+
+/** Corre comVisitaDeHoje com um relógio simulado e o painel real: `abrir` renderiza no instante do relógio. */
+async function painelAberto(semeadoEm: string, relogios: string[]): Promise<{ frase: string; aberturas: number }> {
+  const pedidos = pedidosDoBeforeAll(new Date(semeadoEm));
+  const fila = relogios.map((x) => new Date(x));
+  let ultimo = fila[0];
+  const relogio = () => { ultimo = fila.length > 1 ? fila.shift()! : fila[0]; return ultimo; };
+  let frase = ""; let aberturas = 0;
+  await comVisitaDeHoje(
+    async (iso) => { pedidos[1] = { ...pedidos[1], agendado_para: iso }; },
+    async () => { aberturas++; frase = fraseVisitasHoje(resumoDoPainel(pedidos, 0, relogio()).visitasHoje); },
+    relogio,
+  );
+  return { frase, aberturas };
+}
+
+// [rótulo, semeado em, relógios lidos em ordem: antes da regravação, na renderização, no fim da abertura, ...]
+const CASOS_2247: [string, string, string[], number][] = [
+  ["semente 23h59, painel 00h00 (o caso que ainda falhava)", "2026-12-10T02:59:00Z", ["2026-12-10T03:00:00Z", "2026-12-10T03:00:01Z", "2026-12-10T03:00:02Z"], 1],
+  ["semente 23h59, painel 00h05", "2026-12-10T02:59:00Z", ["2026-12-10T03:05:00Z", "2026-12-10T03:05:01Z", "2026-12-10T03:05:02Z"], 1],
+  ["semente 23h50, painel 01h59", "2026-12-10T02:50:00Z", ["2026-12-10T04:59:00Z", "2026-12-10T04:59:01Z", "2026-12-10T04:59:02Z"], 1],
+  ["meia-noite DURANTE a abertura: regrava e abre de novo", "2026-12-10T02:58:00Z", ["2026-12-10T02:59:59Z", "2026-12-10T03:00:00Z", "2026-12-10T03:00:01Z", "2026-12-10T03:00:02Z", "2026-12-10T03:00:03Z", "2026-12-10T03:00:04Z"], 2],
+  ["semente 11h00, painel 11h03", "2026-12-10T14:00:00Z", ["2026-12-10T14:03:00Z", "2026-12-10T14:03:01Z", "2026-12-10T14:03:02Z"], 1],
+];
+for (const [rotulo, semeado, relogios, aberturas] of CASOS_2247) {
+  test(`painel com a visita regravada — ${rotulo}: "Você tem 1 visita hoje"`, async () => {
+    const r = await painelAberto(semeado, relogios);
+    assert.match(r.frase, MOCKUP);
+    assert.equal(r.aberturas, aberturas);
+  });
+}
+
+test("comVisitaDeHoje desiste (erro) se a meia-noite passar nas duas aberturas — nunca devolve um painel de outro dia", async () => {
+  const dias = ["2026-12-10T02:59:59Z", "2026-12-10T03:00:01Z", "2026-12-11T02:59:59Z", "2026-12-11T03:00:01Z"].map((x) => new Date(x));
+  await assert.rejects(comVisitaDeHoje(async () => {}, async () => {}, () => dias.shift()!), /meia-noite/);
+});

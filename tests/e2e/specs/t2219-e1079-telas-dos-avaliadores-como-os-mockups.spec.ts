@@ -2,7 +2,7 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { ITENS_CHECKLIST } from "../../../src/config/checklist-avaliacao";
-import { visitaHojeBRT } from "../fixtures/visita-hoje-brt";
+import { comVisitaDeHoje, visitaHojeBRT } from "../fixtures/visita-hoje-brt";
 
 /*
   T2219 — E1079, trava (c) (ORDEM-DUET-385/393/397): as telas novas dos avaliadores têm os componentes dos mockups
@@ -219,9 +219,19 @@ test.describe("T2219 — E1079 (c): as telas dos avaliadores têm os componentes
   // sistema; o 4.º cartão é o do estado do credenciamento. Esta spec não o cobra.
   test("avaliador-painel: Olá, Avaliador, Ver pedidos, Pedidos · Agenda · Recebidos · Credenciamento", async ({ browser }) => {
     const a = await abrir(browser, avaliador.email);
-    await a.goto("/dashboard/parceiro/avaliacao", { waitUntil: "domcontentloaded" });
-    // O painel chega em partes: espera a saudação antes de ler o texto (a 1.ª tentativa lia cedo demais — corrida 45033611381).
-    await expect(a.getByText(/Olá, Rui!/)).toBeVisible({ timeout: 30_000 });
+    // ORDEM-DUET-2247: a hora da visita é regravada (hoje às 15h00 de Brasília) logo antes de abrir o painel; se a
+    // meia-noite de Brasília passar durante a abertura, regrava e abre de novo. O "hoje" do painel é sempre o da visita.
+    await comVisitaDeHoje(
+      async (iso) => {
+        const { error: eV } = await adm().from("vistoria_pedidos").update({ agendado_para: iso }).eq("id", pedidos.agendado!);
+        if (eV) throw eV;
+      },
+      async () => {
+        await a.goto("/dashboard/parceiro/avaliacao", { waitUntil: "domcontentloaded" });
+        // O painel chega em partes: espera a saudação antes de ler o texto (a 1.ª tentativa lia cedo demais — corrida 45033611381).
+        await expect(a.getByText(/Olá, Rui!/)).toBeVisible({ timeout: 30_000 });
+      },
+    );
     await temTudo(a, "avaliador-painel", [/Olá, Rui!/, /Você tem \d+ visitas? hoje/, "Avaliador", "Ver pedidos", "Pedidos", "Agenda", "Recebidos", "Credenciamento"]);
     await a.context().close();
   });

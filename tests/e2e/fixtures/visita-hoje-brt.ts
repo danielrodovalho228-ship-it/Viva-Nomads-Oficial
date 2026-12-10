@@ -14,3 +14,22 @@ export function visitaHojeBRT(agora: Date = new Date()): string {
   if (!t) throw new RangeError("visitaHojeBRT: data inválida");
   return t.toISOString();
 }
+
+/**
+ * ORDEM-DUET-2247: regrava a hora da visita (hoje às 15h00 de Brasília) LOGO ANTES de abrir a tela e confere que o dia
+ * de Brasília é o mesmo no início e no fim da abertura — a renderização ficou entre os dois, logo viu a visita "hoje".
+ * Se a meia-noite passou no meio, regrava e abre outra vez (uma vez só: duas meias-noites seguidas é relógio avariado).
+ */
+export async function comVisitaDeHoje(
+  regravar: (iso: string) => Promise<void>,
+  abrir: () => Promise<void>,
+  relogio: () => Date = () => new Date(),
+): Promise<void> {
+  for (let tentativa = 0; tentativa < 2; tentativa++) {
+    const antes = relogio();
+    await regravar(visitaHojeBRT(antes));
+    await abrir();
+    if (hojeEmBrasilia(relogio()) === hojeEmBrasilia(antes)) return;
+  }
+  throw new Error("comVisitaDeHoje: a meia-noite de Brasília passou durante as duas aberturas da tela");
+}
