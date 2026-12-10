@@ -18,7 +18,7 @@ const H = 3_600_000;
 export { SILENCIO } from "../notifications/silencio.ts";
 export const DIAS_RASCUNHO = 3;
 export const HORAS_VERIFICACAO = 24;
-/** A promessa pública a uma pessoa (PROMESSA_ATENDIMENTO, src/config/atendimento.ts). */
+/** O prazo de uma pessoa da equipe (PROMESSA_HUMANA_H, src/config/atendimento.ts). */
 export const HORAS_PROMESSA_ATENDIMENTO = PROMESSA_HUMANA_H;
 
 

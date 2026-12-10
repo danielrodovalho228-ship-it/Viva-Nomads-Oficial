@@ -17,7 +17,8 @@ test("E68: a tela da Verificação escreve 'em breve' uma vez só (no estado em 
 });
 
 test("E71: contato em destaque com a frase do atendimento; descrições das linhas; Sair dentro do cartão", () => {
-  assert.equal(CONTATO_LINHA, "Assistente Viva 24 h · resposta de uma pessoa em até 24 h");
+  // ASSERÇÃO ALTERADA (E1385, ORDEM-DUET-2258): sem o "24 h" de atendimento.
+  assert.equal(CONTATO_LINHA, "O Assistente Viva responde a qualquer hora. Quando o seu caso precisa de uma pessoa da equipe, mostramos o prazo de resposta.");
   assert.equal(CONTATO_AJUDA.rotulo, "Fale com a Viva");
   assert.deepEqual(
     LINHAS_AJUDA.map((l) => l.descricao),

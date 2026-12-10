@@ -10,7 +10,8 @@ test("a taxa do proprietário vem da escada única (FRASE_ESCADA_TAXAS), como em
   assert.match(pagina, /data-testid="cf-taxa-proprietario"[\s\S]{0,300}\{FRASE_ESCADA_TAXAS\}/);
 });
 
-test("a linha de dúvidas leva à Fale com a Viva com o prazo do atendimento (PROMESSA_ATENDIMENTO)", () => {
-  assert.match(pagina, /data-testid="cf-prazo-resposta"[\s\S]{0,300}PROMESSA_ATENDIMENTO/);
+test("a linha de dúvidas leva à Fale com a Viva com a frase do assistente (TEXTO_ASSISTENTE_AJUDA)", () => {
+  // ASSERÇÃO ALTERADA (E1385, ORDEM-DUET-2261): como funciona diz o mesmo texto da Ajuda, sem "24 h".
+  assert.match(pagina, /data-testid="cf-prazo-resposta"[\s\S]{0,300}TEXTO_ASSISTENTE_AJUDA/);
   assert.match(pagina, /href="\/ajuda\/fale-com-a-viva"/);
 });
