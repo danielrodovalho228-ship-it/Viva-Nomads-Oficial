@@ -16,6 +16,9 @@ import { comServicos } from "../fixtures/servicos-publicos";
  *  Exceção declarada (ORDEM-DUET-1832, decisão do coordenador; mockup aprovado do E1311): em /auth, e só aí, o
  *  "Continuar" da tela de entrada (data-testid="entrada-continuar") é uma pílula — cantos de pelo menos metade da
  *  altura. Continua semibold e verde-marca. Os outros botões de /auth e de todas as páginas seguem com 8 px.
+ *  Exceção declarada (E1373, decisão do Gerente 10/12): em /buscar, e só aí, a pílula flutuante do mapa
+ *  (data-testid="pilula-mapa-flutuante", só abaixo de 1024 px) é pílula — cantos de pelo menos metade da altura —,
+ *  branca, semibold e com contorno. Nenhum outro botão entra nesta exceção; a regra dos 8 px segue para o resto.
  */
 const PRIMARIO = "rgb(28, 107, 58)";
 const PAGINAS = ["/", "/buscar", "/como-funciona", "/para-proprietarios", ...comPrecos("/precos"), "/empresas", ...comServicos("/parceiros"), "/pedidos/novo", "/auth"];
@@ -110,7 +113,7 @@ test.describe("T69 — header e botões padronizados", () => {
         const menu = page.getByRole("button", { name: "Abrir menu" }).locator("visible=true");
         if (largura < 1024 && (await menu.count())) await menu.first().click({ timeout: 5_000 });
         const r = await page.evaluate(() => {
-          const out: { txt: string; prob?: string; estilo?: string; pilula?: string }[] = [];
+          const out: { txt: string; prob?: string; estilo?: string; pilula?: string; pilulaMapa?: string }[] = [];
           for (const el of Array.from(document.querySelectorAll<HTMLElement>("[data-cta]"))) {
             const b = el.getBoundingClientRect();
             if (!b.width || !b.height || getComputedStyle(el).visibility === "hidden") continue;
@@ -122,6 +125,11 @@ test.describe("T69 — header e botões padronizados", () => {
             if (estoura) out.push({ txt, prob: `estoura (sw=${el.scrollWidth} cw=${el.clientWidth} l=${Math.round(b.left)} r=${Math.round(b.right)})` });
             if (location.pathname === "/auth" && el.dataset.testid === "entrada-continuar") {
               out.push({ txt, pilula: `${cs.backgroundColor}|${cs.borderTopLeftRadius}|${cs.fontWeight}|${b.height}` });
+              continue;
+            }
+            // Exceção nomeada E1373 (Gerente 10/12): só a pílula do mapa, só em /buscar.
+            if (location.pathname === "/buscar" && el.dataset.testid === "pilula-mapa-flutuante") {
+              out.push({ txt, pilulaMapa: `${cs.backgroundColor}|${cs.borderTopLeftRadius}|${cs.fontWeight}|${b.height}|${cs.borderTopWidth}` });
               continue;
             }
             out.push({ txt, estilo: `${cs.backgroundColor}|${cs.borderTopLeftRadius}|${cs.fontWeight}` });
@@ -145,6 +153,17 @@ test.describe("T69 — header e botões padronizados", () => {
           expect(parseFloat(raio), `Continuar em pílula: ${e}`).toBeGreaterThanOrEqual(parseFloat(altura) / 2);
           expect(peso, e).toBe("600");
           expect(bg, e).toBe(PRIMARIO);
+        }
+        // A exceção da pílula do mapa (E1373, Gerente 10/12): só em /buscar abaixo de 1024 px; pílula branca, semibold, com contorno.
+        const pilulasMapa = r.filter((x) => x.pilulaMapa).map((x) => x.pilulaMapa!);
+        if (rota !== "/buscar" || largura >= 1024) expect(pilulasMapa, "a exceção da pílula do mapa só vale em /buscar abaixo de 1024 px").toEqual([]);
+        expect(pilulasMapa.length, "uma pílula do mapa, no máximo").toBeLessThanOrEqual(1);
+        for (const e of pilulasMapa) {
+          const [bg, raio, peso, altura, contorno] = e.split("|");
+          expect(parseFloat(raio), `pílula do mapa em pílula: ${e}`).toBeGreaterThanOrEqual(parseFloat(altura) / 2);
+          expect(peso, e).toBe("600");
+          expect(bg, e).toBe("rgb(255, 255, 255)");
+          expect(parseFloat(contorno), `pílula do mapa com contorno: ${e}`).toBeGreaterThan(0);
         }
       });
     }

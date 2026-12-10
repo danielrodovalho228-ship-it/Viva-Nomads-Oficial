@@ -13,6 +13,8 @@ import { usePaginaJaVista } from "@/components/busca/pagina-vista";
 import { cartoesDaFolha, rolagemAteOMapa } from "@/components/busca/folha-mapa";
 import { CartaoFolhaMapa } from "@/components/busca/cartao-folha-mapa";
 import { useAlturaMapaInteiro } from "@/components/busca/mapa-inteiro";
+import { PilulaMapaFlutuante } from "@/components/busca/pilula-mapa-flutuante";
+import { mostraPilulaMapa } from "@/lib/busca/pilula-mapa";
 // O mapa (Mapbox com chave; senão Leaflet + CARTO) só carrega no navegador e só quando a vista do mapa está aberta
 // (computador: coluna do mapa; celular: a pílula "Mapa").
 const SearchMapDinamico = dynamic(
@@ -1132,6 +1134,11 @@ export function SearchClient({
               ))}
             </ul>
           </section>
+        )}
+        {/* E1373 (especificação aprovada do E1358): com a lista à vista, a pílula "Mapa | N imóveis" flutua no lugar do
+            "Lista" e abre a vista do mapa. */}
+        {mostraPilulaMapa({ n: results.length, mapaNoCelular }) && (
+          <PilulaMapaFlutuante n={results.length} onAbrir={() => setMapaNoCelular(true)} />
         )}
         {mapaNoCelular && (
           // Acima da barra de abas do celular (vn-lista-mapa parte de --altura-abas).
