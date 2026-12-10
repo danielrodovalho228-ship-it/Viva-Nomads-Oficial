@@ -6,9 +6,13 @@ const src = readFileSync(new URL("../../app/(dashboard)/dashboard/visao-geral-cl
 const inicio = src.slice(src.indexOf("function TenantDashboard"), src.indexOf("function DraftPendingCard"));
 
 test("morador-inicio: 'Peça na Viva' com os textos aprovados, sem botão cheio a mais", () => {
-  assert.match(inicio, /PECA_NA_VIVA\.titulo/);
-  assert.match(inicio, /PECA_NA_VIVA\.principal\.href\} variant="outline"/);
-  assert.match(inicio, /PECA_NA_VIVA\.secundario\.href\} variant="outline"/);
+  // Asserção alterada (E1391, 10/12): a Peça na Viva do morador saiu do TenantDashboard para a porta do topo
+  // (PecaNaVivaMorador, montada por InicioPorta) — os mesmos textos e o mesmo contorno; no TenantDashboard já não há.
+  const peca = src.slice(src.indexOf("export function PecaNaVivaMorador"), src.indexOf("export function InicioFixo"));
+  assert.match(peca, /PECA_NA_VIVA\.titulo/);
+  assert.match(peca, /PECA_NA_VIVA\.principal\.href\} variant="outline"/);
+  assert.match(peca, /PECA_NA_VIVA\.secundario\.href\} variant="outline"/);
+  assert.doesNotMatch(inicio, /PECA_NA_VIVA/);
 });
 
 test("morador-inicio: recomendados com o cartão da busca, em grade par (2/4), 4 imóveis", () => {

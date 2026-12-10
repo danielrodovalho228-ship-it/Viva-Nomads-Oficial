@@ -1,5 +1,5 @@
 import { InicioDados } from "./inicio-dados";
-import { InicioTopo, InicioFixo } from "./visao-geral-client";
+import { InicioTopo, InicioPorta, InicioFixo } from "./visao-geral-client";
 import { RodapeInicio } from "@/components/dashboard/rodape-inicio";
 
 /**
@@ -14,6 +14,8 @@ export default function DashboardPage() {
   return (
     <div data-testid="inicio-secoes">
       <InicioTopo />
+      {/* E1391: a porta "Publicar pedido de moradia" (Peça na Viva) no 1º ecrã, antes de tudo o que cresce. */}
+      <InicioPorta />
       <InicioDados />
       <InicioFixo />
       {/* E503: o Início fecha com um rodapé curto, em vez de terminar num vão sem nada. */}
