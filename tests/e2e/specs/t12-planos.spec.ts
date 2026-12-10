@@ -58,7 +58,11 @@ test.describe("T12 — Escada de planos @criticos", () => {
       await expect(page.getByTestId("faixa-gestor-detalhe")).toHaveCount(0);
 
       const corpo = (await page.locator("body").innerText()) ?? "";
-      expect(corpo).not.toMatch(/Recomendado para você|Gratuito|Essencial|Profissional|mensalidade/i);
+      // Pista 3 (ORDEM-DUET-2214/2215/2216): desde o E1361 (o simulador abre com o exemplo), o comparativo de canais aparece
+      // logo e a linha da Viva diz a regra aprovada "… cobrado do proprietário. Sem mensalidade." (src/config/compare-precos.ts).
+      // Só essa frase exacta é aceite, uma vez; qualquer outra menção a mensalidade (oferta, "sem mensalidade no 1.º mês…",
+      // "sem mensalidade até…", "Sem mensalidade." solta noutro sítio) e qualquer nome de plano continuam proibidos.
+      expect(corpo.replace(/cobrado do proprietário\. Sem mensalidade\.(?=\s|$)/, "")).not.toMatch(/Recomendado para você|Gratuito|Essencial|Profissional|mensalidade/i);
       expect(corpo).not.toMatch(/Plano Gestor/i); // 078 (Daniel, 16/11/2026): o simulador não nomeia mais o Plano Gestor.
     });
   });
