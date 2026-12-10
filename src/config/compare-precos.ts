@@ -48,7 +48,7 @@ export const LINHAS_COMPARE: readonly LinhaCompare[] = [
   {
     id: "viva",
     nome: "Viva Nomads",
-    regra: "12% sobre o valor total do contrato fechado (menor com mais imóveis), cobrado do proprietário. Sem mensalidade.",
+    regra: "12% sobre o valor total do contrato fechado (menor com mais imóveis), cobrado do proprietário. Sem mensalidade no primeiro mês, depois R$ 49.",
     pct: Math.round(TAXA_COMISSAO_PADRAO * 1000) / 1000,
     fonte: { nome: "Página de preços da Viva Nomads", url: "/precos" },
     conferidoEm: "2026-10-10",
