@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { buttonClasses } from "@/components/ui/button";
 import { hrefComparar, MIN_COMPARAR } from "@/lib/busca/comparar";
+import { useSelecaoComparar } from "@/components/busca/selecao-comparar";
 
 /**
  * Barra "Comparar (N)" da busca (ordem fdd61de0). Só aparece com algo marcado.
@@ -48,4 +49,13 @@ export function BarraComparar({ ids, aviso, onLimpar }: { ids: string[]; aviso: 
       </div>
     </div>
   );
+}
+
+/**
+ * E1389: a faixa da página, ligada à seleção partilhada do aparelho — fica ACIMA da lista em todas as superfícies do
+ * cartão novo; "Limpar" desmarca tudo. Sem nada marcado, não aparece.
+ */
+export function BarraCompararDaPagina() {
+  const comparar = useSelecaoComparar();
+  return <BarraComparar ids={comparar.ids} aviso={comparar.aviso} onLimpar={comparar.limpar} />;
 }

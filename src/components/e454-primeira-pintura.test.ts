@@ -11,9 +11,10 @@ test("E454: o cartão reserva a foto em 4:3 e repassa a prioridade só para a 1�
   const card = ler("src/components/property-card.tsx");
   assert.match(card, /relative aspect-\[4\/3\] overflow-hidden rounded-xl bg-surface-2" data-testid="cartao-foto"/);
   assert.match(card, /export const PRIMEIRA_FILEIRA = 4;/);
-  assert.match(card, /<FotosCartao fotos=\{fotos\} alt=\{property\.title\} prioridade=\{prioridade\} \/>/);
-  const fotos = ler("src/components/property/fotos-cartao.tsx");
-  assert.match(fotos, /priority=\{prioridade && i === 0\}/);
+  // Asserção alterada (E1358 reaberto, 09/12): o carrossel saiu do cartão (decisão do Daniel: o cartão novo para todos);
+  // a prioridade vai ao Mosaico, que a põe só na 1.ª foto (a prova renderizada é a E1358-T4).
+  assert.match(card, /<Mosaico fotos=\{fotos\} alt=\{property\.title\} prioridade=\{prioridade\} \/>/);
+  assert.equal(card.split("priority={prioridade}").length - 1, 1, "só a 1.ª foto do mosaico");
 });
 
 test("E454: a busca e as listas de cartões acima da dobra marcam a primeira fileira como prioridade", () => {
