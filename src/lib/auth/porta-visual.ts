@@ -30,6 +30,20 @@ export const CARTAO_FORMULARIO_PORTA = "rounded-xl border border-line bg-white p
 export const FUNDO_FORMULARIO_PORTA_COMPUTADOR = "lg:bg-white";
 
 /**
+ * E1383 (Daniel, 10/12): abaixo do lg, a família de entrada deixava de centrar na vertical e ancora em cima, como o
+ * mockup aprovado do código (MOCKUP-E1311-login-02-codigo-mobile). O vão de cima é o acolchoamento + no máximo a sobra
+ * que leva o logo a LOGO_TOPO_ENTRADA; o resto da folga vai para baixo (ESPACO_BASE_ENTRADA). Sem folga (o passo do
+ * e-mail que enche a tela, E1314), os dois vãos ficam em 0 e nada muda. No computador (lg), os vãos somem e a coluna
+ * volta a centrar.
+ */
+export const LOGO_TOPO_ENTRADA = 56;
+/** /auth: py-2 (8 px) abaixo do sm → até +48; sm:p-12 (48 px) do sm ao lg → até +8. */
+export const ESPACO_TOPO_PORTA = "max-h-12 grow sm:max-h-2 lg:hidden";
+/** /auth/reset e /auth/pronto: p-6 (24 px) → até +32. */
+export const ESPACO_TOPO_TELA_SIMPLES = "max-h-8 grow lg:hidden";
+export const ESPACO_BASE_ENTRADA = "grow lg:hidden";
+
+/**
  * E1311 (ORDEM-DUET-1775/1787) — a foto da porta: a sala do acervo, sem pessoas (public/media/README.md: "interior amplo
  * sem pessoas"). No computador, a metade esquerda; no telemóvel, um cartão arredondado só no passo do e-mail.
  */

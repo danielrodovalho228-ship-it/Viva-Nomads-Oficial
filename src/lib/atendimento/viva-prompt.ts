@@ -7,7 +7,7 @@
 import { FAQ } from "./faq.ts";
 import { REGRAS_CONTRATO, TEXTO_CARTEIRAS } from "../../config/planos.ts";
 import { CAUCAO_FRASE } from "../faixas.ts";
-import { PROMESSA_ATENDIMENTO, frasePrazosManutencao } from "../../config/atendimento.ts";
+import { INSTRUCAO_DISPONIBILIDADE, PRAZO_PESSOA, frasePrazosManutencao } from "../../config/atendimento.ts";
 import { SITUACAO_VIVA } from "../../config/situacao-viva.ts";
 import { TEXTO_REGRA_UNICA, escadaTaxasCurta, exemploCobranca } from "../cobranca/regra.ts";
 
@@ -19,7 +19,7 @@ const EXEMPLO = exemploCobranca();
 
 export function fontes(): string {
   const faq = FAQ.map((p) => `- [faq:${p.id}] ${p.pergunta}\n  ${p.resposta}${p.porPerfil?.com_contrato ? `\n  (Para quem tem contrato ativo: ${p.porPerfil.com_contrato})` : ""}`).join("\n");
-  const prazos = `Prazo de uma pessoa da equipe: até 24 h para qualquer caso; casos urgentes (golpe, segurança, emergência) têm prioridade máxima e a equipe é avisada na hora. Não cite prazo menor que 24 h.`;
+  const prazos = `Prazo de uma pessoa da equipe: até ${PRAZO_PESSOA} para qualquer caso; casos urgentes (golpe, segurança, emergência) têm prioridade máxima e a equipe é avisada na hora. Não cite prazo menor que ${PRAZO_PESSOA}.`;
   return [
     "## Perguntas frequentes (fonte oficial)",
     faq,
@@ -46,7 +46,7 @@ export function fontes(): string {
     `- ${SITUACAO_VIVA.semInformacao}`,
     "",
     "## Prazos de atendimento (os ÚNICOS que você pode citar)",
-    `${PROMESSA_ATENDIMENTO}. Não prometa resposta humana fora destes prazos nem "na hora".`,
+    `${INSTRUCAO_DISPONIBILIDADE} Não prometa resposta humana fora destes prazos nem "na hora".`,
     prazos,
     `- Manutenção: ${frasePrazosManutencao()}`,
     "",

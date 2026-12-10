@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { CalendarCheck } from "lucide-react";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
 import { ValorDiretoAoProprietario } from "@/components/contexto/cabecalho-contexto";
 import { ButtonLink } from "@/components/ui/button";
@@ -42,7 +41,7 @@ export default async function VisitasPage({ searchParams }: { searchParams: Prom
       {dono && <ValorDiretoAoProprietario className="-mt-2 mb-4 text-sm text-muted" />}
       {visitas.length === 0 ? (
         <EmptyState
-          icon={CalendarCheck}
+          ilustracao="agenda"
           title="Nenhuma visita ainda"
           text={
             dono

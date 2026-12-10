@@ -5,7 +5,7 @@ import { BannerTopo } from "@/components/institucional/banner-topo";
 import { CentralAjuda } from "@/components/ajuda/central-ajuda";
 import { VivaChatBloco } from "@/components/ajuda/viva-chat";
 import { RedesOficiais } from "@/components/layout/redes-oficiais";
-import { PROMESSA_ATENDIMENTO } from "@/config/atendimento";
+import { TEXTO_ASSISTENTE_AJUDA } from "@/config/atendimento";
 import { SUPORTE_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -26,7 +26,7 @@ export default function FaleComAVivaPage() {
         foto="/images/unicas/prop-passo-converse.webp"
         alt="Pessoa escrevendo uma mensagem pelo celular no sofá"
         titulo="Fale com a Viva"
-        subtitulo={<p data-testid="fale-promessa">{PROMESSA_ATENDIMENTO}.</p>}
+        subtitulo={<p data-testid="fale-promessa">{TEXTO_ASSISTENTE_AJUDA}</p>}
         posicaoFoto="50% 45%"
         coluna="max-w-6xl"
       />

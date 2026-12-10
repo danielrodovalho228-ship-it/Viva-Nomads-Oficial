@@ -51,6 +51,15 @@ export function textoLimpezaEstadia(l: LimpezaEstadia): string {
   return `${qtd}${inclui} — ${valor}`;
 }
 
+/** E1378 (coordenador, 10/12/2026): o começo fixo da linha da limpeza no anúncio e na proposta. */
+export const INICIO_LINHA_LIMPEZA = "Limpeza durante a estadia, feita pelo proprietário — ";
+
+/** A linha da limpeza do anúncio e da proposta (E1378): o começo fixo e o resto de textoLimpezaEstadia. */
+export function linhaLimpezaEstadia(l: LimpezaEstadia): string {
+  return `${INICIO_LINHA_LIMPEZA}${textoLimpezaEstadia(l)}`;
+}
+
+/** A linha do resumo do contrato. NÃO mudar (E1378): contratos assinados geram este texto de dados congelados. */
 export function linhaLimpezaResumo(l: LimpezaEstadia): string {
   return `Limpeza durante a estadia — ${textoLimpezaEstadia(l)}`;
 }

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { ClipboardCheck } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, PageTitle, Panel } from "@/components/dashboard/primitives";
 import { portaDaAvaliacao } from "@/lib/vistoria/servico-avaliacao";
@@ -54,7 +53,7 @@ export default async function PortaDaAvaliacaoPage() {
       {estado === "a_chegar" && (
         <Panel data-testid="porta-a-chegar">
           <EmptyState
-            icon={ClipboardCheck}
+            ilustracao="checklist"
             title={aChegar.titulo}
             text={aChegar.texto}
             action={
@@ -68,7 +67,7 @@ export default async function PortaDaAvaliacaoPage() {
       {estado === "sem_imovel" && (
         <Panel data-testid="porta-sem-imovel">
           <EmptyState
-            icon={ClipboardCheck}
+            ilustracao="anunciar"
             title={TITULO_SEM_IMOVEL}
             text={TEXTO_SEM_IMOVEL}
             action={

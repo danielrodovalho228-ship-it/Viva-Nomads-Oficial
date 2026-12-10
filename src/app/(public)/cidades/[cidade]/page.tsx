@@ -22,6 +22,7 @@ import { MapPin } from "lucide-react";
 import { faqPageCidade, perguntasCidade } from "@/lib/seo/anuncio-cidade";
 import { MUNICIPIOS } from "@/lib/municipios";
 import { municipiosDoSlug, nomeSemOperacao } from "@/lib/indice-cidades";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 
 // F9: dados frescos (revalidatePath nas ações + rede de segurança de 60 s).
 export const revalidate = 60;
@@ -149,7 +150,9 @@ export default async function CityLandingPage({ params }: Params) {
           </div>
         ) : (
           <div className="mt-8 rounded-xl border border-dashed border-line p-12 text-center">
-            <p className="text-muted">
+            {/* E1374 fornada 3: o desenho da família no vazio da cidade. */}
+            <IlustracaoViva nome="cidade" className="mx-auto h-24 w-32" />
+            <p className="mt-4 text-muted">
               Ainda não há imóveis publicados em {name}. É proprietário aqui?
             </p>
             <ButtonLink href="/dashboard/imoveis/novo" variant="primary" className="mt-4">
@@ -278,6 +281,8 @@ function CidadeSemOperacao({ nome, ufs }: { nome: string; ufs: string[] }) {
         </Link>{" "}
         / <span className="text-ink">{nome}</span>
       </nav>
+      {/* E1374 fornada 3: o desenho da família na cidade onde a Viva ainda não opera. */}
+      <IlustracaoViva nome="cidade" className="mt-6 h-24 w-32" />
       <h1 className="mt-4 font-title text-2xl font-semibold text-ink md:text-[28px]">Ainda não operamos em {nome}</h1>
       <p className="mt-2 max-w-2xl text-muted" data-testid="cidade-sem-operacao-texto">
         A Viva Nomads ainda não tem imóveis em {nome}

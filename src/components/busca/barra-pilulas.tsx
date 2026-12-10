@@ -6,7 +6,8 @@ import { Chip } from "@/components/ui/chip";
 import { CampoData } from "@/components/ui/campo-data";
 import { OPCOES_ESTADIA, OPCOES_PRECO, OPCOES_TIPO, type FiltrosPainel } from "@/lib/busca/painel-filtros";
 import { ROTULO_PILULA, valorDaPilula, type IdPilula } from "@/lib/busca/pilulas";
-import { facetaUnica } from "@/lib/busca/facetas";
+import { algumaEmCinza, facetaUnica } from "@/lib/busca/facetas";
+import { ExplicacaoCinza } from "./explicacao-cinza";
 import { NIVEIS, ROTULO_NIVEL, type Nivel } from "@/config/niveis";
 import { grupoNivel } from "@/lib/busca/filtro-nivel";
 import { ROTULO_DATAS_FLEXIVEIS } from "@/lib/busca/datas-flexiveis";
@@ -88,8 +89,17 @@ export function BarraPilulas(p: {
       </Chip>
     );
   };
-  const opcao = (key: string, ativo: boolean, n: number | null, desabilitado: boolean, onClick: () => void, rotulo: string, testId: string) => (
-    <Chip key={key} ativo={ativo} disabled={desabilitado} onClick={onClick} data-testid={testId} data-n={n ?? undefined} className="alvo-toque disabled:cursor-not-allowed disabled:opacity-50">
+  const opcao = (key: string, ativo: boolean, n: number | null, desabilitado: boolean, onClick: () => void, rotulo: string, testId: string, descritoPor?: string) => (
+    <Chip
+      key={key}
+      ativo={ativo}
+      disabled={desabilitado}
+      aria-describedby={desabilitado ? descritoPor : undefined}
+      onClick={onClick}
+      data-testid={testId}
+      data-n={n ?? undefined}
+      className="alvo-toque disabled:cursor-not-allowed disabled:opacity-50"
+    >
       {rotulo}
       {n !== null && (
         <span aria-hidden="true" className="tabular-nums opacity-70" data-testid={`${testId}-n`}>
@@ -99,6 +109,18 @@ export function BarraPilulas(p: {
       )}
     </Chip>
   );
+
+  // E1384: o grupo com opção em cinza mostra, logo abaixo, a linha que explica o cinza; cada opção desativada a cita.
+  const grupoOpcoes = (nome: string, itens: ItemOpcao[]) => {
+    const id = `opcoes-cinza-${nome}`;
+    const cinza = algumaEmCinza(itens);
+    return (
+      <div data-testid={`grupo-opcoes-${nome}`}>
+        <div className="flex flex-wrap gap-2">{itens.map((i) => opcao(i.key, i.ativo, i.n, i.desabilitado, i.onClick, i.rotulo, i.testId, cinza ? id : undefined))}</div>
+        {cinza && <ExplicacaoCinza id={id} />}
+      </div>
+    );
+  };
 
   return (
     <div ref={caixa} className="relative" data-testid="busca-controles">
@@ -133,12 +155,13 @@ export function BarraPilulas(p: {
           {p.nMaisFiltros > 0 && <span className="tabular-nums">({p.nMaisFiltros})</span>}
         </Chip>
         {pilula("ordenar")}
-        {/* F4/F5 (mockups busca-mapa-*, decisão do Gerente 06/12): a pílula Mapa ativa fica preenchida de VERDE nesta tela. */}
+        {/* F4/F5 (mockups busca-mapa-*, decisão do Gerente 06/12): a pílula Mapa ativa fica preenchida de VERDE nesta tela.
+            E1373 (Gerente, 09/12): só no computador; abaixo do lg o mapa abre pela pílula flutuante "Mapa | N imóveis". */}
         <Chip
           ativo={p.mapa}
           onClick={p.onMapa}
           data-testid="pilula-mapa"
-          className="alvo-toque shrink-0 gap-2 whitespace-nowrap aria-pressed:border-forest aria-pressed:bg-forest"
+          className="alvo-toque hidden shrink-0 gap-2 whitespace-nowrap aria-pressed:border-forest aria-pressed:bg-forest lg:inline-flex"
         >
           <IconeMapa className="h-4 w-4" aria-hidden /> Mapa
         </Chip>
@@ -175,42 +198,51 @@ export function BarraPilulas(p: {
                   no endereço e a mesma conta de ocupação do E1298 (estadiaConferida → passaBloqueios). */}
               <div>
                 <p className="text-sm font-semibold text-ink">Por quanto tempo?</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {OPCOES_ESTADIA.map((o) => {
-                    const fc = facetaUnica(p.contar, f, "periodo", o.valor);
-                    return opcao(String(o.valor), f.periodo === o.valor, fc.n, fc.desabilitado, () => alterna("periodo", o.valor, 0), o.rotulo, `pilula-datas-estadia-${o.valor}`);
-                  })}
+                <div className="mt-2">
+                  {grupoOpcoes(
+                    "estadia",
+                    OPCOES_ESTADIA.map((o) => {
+                      const fc = facetaUnica(p.contar, f, "periodo", o.valor);
+                      return { key: String(o.valor), ativo: f.periodo === o.valor, n: fc.n, desabilitado: fc.desabilitado, onClick: () => alterna("periodo", o.valor, 0), rotulo: o.rotulo, testId: `pilula-datas-estadia-${o.valor}` };
+                    }),
+                  )}
                 </div>
               </div>
               {p.painelMoradores}
             </div>
           )}
           {aberto === "local" && <div className="space-y-4">{p.painelLocal}</div>}
-          {aberto === "tipo" && (
-            <div className="flex flex-wrap gap-2">
-              {OPCOES_TIPO.map((o) => {
+          {aberto === "tipo" &&
+            grupoOpcoes(
+              "tipo",
+              OPCOES_TIPO.map((o) => {
                 const fc = facetaUnica(p.contar, f, "tipo", o.valor);
-                return opcao(o.valor, f.tipo === o.valor, fc.n, fc.desabilitado, () => alterna("tipo", o.valor, ""), o.rotulo, `pilula-tipo-${o.valor}`);
-              })}
-            </div>
-          )}
-          {aberto === "preco" && (
-            <div className="flex flex-wrap gap-2">
-              {OPCOES_PRECO.map((o) => {
+                return { key: o.valor, ativo: f.tipo === o.valor, n: fc.n, desabilitado: fc.desabilitado, onClick: () => alterna("tipo", o.valor, ""), rotulo: o.rotulo, testId: `pilula-tipo-${o.valor}` };
+              }),
+            )}
+          {aberto === "preco" &&
+            grupoOpcoes(
+              "preco",
+              OPCOES_PRECO.map((o) => {
                 const fc = facetaUnica(p.contar, f, "maxPrice", o.valor);
-                return opcao(String(o.valor), f.maxPrice === o.valor, fc.n, fc.desabilitado, () => alterna("maxPrice", o.valor, 0), o.rotulo, `pilula-preco-${o.valor}`);
-              })}
-            </div>
-          )}
+                return { key: String(o.valor), ativo: f.maxPrice === o.valor, n: fc.n, desabilitado: fc.desabilitado, onClick: () => alterna("maxPrice", o.valor, 0), rotulo: o.rotulo, testId: `pilula-preco-${o.valor}` };
+              }),
+            )}
           {/* E105: o nível mora só aqui (saiu da folha "Mais filtros"). E452: só abre com o que escolher — as 3 opções com o
               contador do resultado atual (zero = desabilitada, como Tipo e Preço); sem nível no resultado a pílula nem aparece. */}
-          {aberto === "nivel" && (
-            <div className="flex flex-wrap gap-2">
-              {NIVEIS.map((v) =>
-                opcao(v, f.nivelMin === v, porNivel[v], nivel.desabilitado[v], () => p.aplicar({ ...f, nivelMin: f.nivelMin === v ? "" : v }), v === "premium" ? ROTULO_NIVEL[v] : `${ROTULO_NIVEL[v]} ou acima`, `pilula-nivel-${v}`),
-              )}
-            </div>
-          )}
+          {aberto === "nivel" &&
+            grupoOpcoes(
+              "nivel",
+              NIVEIS.map((v) => ({
+                key: v,
+                ativo: f.nivelMin === v,
+                n: porNivel[v],
+                desabilitado: nivel.desabilitado[v],
+                onClick: () => p.aplicar({ ...f, nivelMin: f.nivelMin === v ? "" : v }),
+                rotulo: v === "premium" ? ROTULO_NIVEL[v] : `${ROTULO_NIVEL[v]} ou acima`,
+                testId: `pilula-nivel-${v}`,
+              })),
+            )}
           {aberto === "ordenar" && (
             <div className="flex flex-col gap-1" role="radiogroup" aria-label="Ordenar resultados">
               {p.opcoesOrdem.map(([v, r]) => (
@@ -241,3 +273,6 @@ export function BarraPilulas(p: {
     </div>
   );
 }
+
+/** E1384: uma opção de um grupo das pílulas (Datas, Tipo, Preço, Nível). */
+type ItemOpcao = { key: string; ativo: boolean; n: number | null; desabilitado: boolean; onClick: () => void; rotulo: string; testId: string };

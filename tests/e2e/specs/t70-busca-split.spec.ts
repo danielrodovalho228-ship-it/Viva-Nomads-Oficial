@@ -6,7 +6,8 @@ import { test, expect, type Page } from "@playwright/test";
  *  1. Largura total: lista ~55–60% com 3 cards por linha; mapa ~40–45% encostado
  *     na borda direita, fixo e na altura visível; filtros numa faixa de uma linha.
  *  2. Um pin de preço por imóvel. Hover no card destaca o pin; hover no pin destaca
- *     (pin + card) e — E442 — abre o cartão do imóvel (o mesmo do clique).
+ *     (pin + card) e — E442 — abre o cartão do imóvel (o mesmo do clique); com o rato parado, o cartão fica
+ *     nesse imóvel mesmo quando o mapa se desloca debaixo dele (E1382).
  *  3. Clique no pin abre o card ancorado no mapa (foto, título, cidade, preço/mês,
  *     quartos/banheiros), sem sair da página; o × fecha.
  *  4. Celular (390 px): layout atual, sem mapa.
@@ -100,6 +101,19 @@ test.describe("T70 — busca split-screen no computador", () => {
     await expect(page.locator(`[data-testid="card-resultado"][data-id="${idPin}"]`)).toHaveAttribute("data-destaque", "1");
     // E442: o hover no preço abre o cartão do imóvel (antes: só destaque e a etiqueta nativa).
     await expect(page.getByTestId("card-pin-mapa"), "hover no preço abre o cartão").toHaveAttribute("data-id", idPin);
+    // E1382: rato parado num pin = o cartão DESSE imóvel, estável. O autoPan do cartão mexe o mapa (e o pin) debaixo do
+    // rato parado; antes da cura o cartão fechava e abria o do pin vizinho. Amostra a cada quadro durante 1 s (4× a
+    // espera de fechar, 250 ms): o cartão nunca fecha nem troca.
+    const vistos = await page.evaluate(async () => {
+      const ids = new Set<string>();
+      const fim = performance.now() + 1000;
+      while (performance.now() < fim) {
+        ids.add(document.querySelector('[data-testid="card-pin-mapa"]')?.getAttribute("data-id") ?? "(fechado)");
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+      return [...ids];
+    });
+    expect(vistos, "E1382: com o rato parado, o cartão fica no mesmo imóvel").toEqual([idPin]);
     // E1023 (decisão do Gerente): com o cartão do imóvel aberto no mapa, o card da lista MANTÉM o destaque — também
     // quando o mouse sai do preço e entra no cartão (antes o destaque vinha só do hover do pin e caía aqui).
     await page.getByTestId("card-pin-mapa").hover();

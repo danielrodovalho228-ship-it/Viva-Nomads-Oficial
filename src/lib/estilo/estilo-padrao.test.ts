@@ -281,6 +281,8 @@ test("sombra: shadow-flutuante em TUDO o que flutua e em nada mais (adendo)", ()
     "components/app/links-do-app.tsx", // diálogo sobre a página (Prompt 45)
     "components/busca/barra-pilulas.tsx", // painel pequeno de cada pílula da busca (E82-A)
     "components/busca/card-pin-mapa.tsx", // cartão aberto sobre o mapa
+    // Asserção alterada (E1373, 09/12): a pílula "Mapa | N imóveis" flutua sobre a lista da /buscar no celular.
+    "components/busca/pilula-mapa-flutuante.tsx",
     "components/city-autocomplete.tsx", // menu suspenso de sugestões
     "components/estadia/acoes-estadia.tsx", // botão flutuante "cogumelo" (Prompt 41)
     "components/layout/mobile-tab-bar.tsx", // barra inferior do celular/app (Prompt 41)

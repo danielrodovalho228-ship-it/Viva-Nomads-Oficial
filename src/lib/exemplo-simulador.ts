@@ -12,12 +12,16 @@ import { PADROES_TRADICIONAL } from "./simulador.ts";
 import type { EntradaImovel, TradicionalDigitado } from "./calculo-imovel.ts";
 
 // PROPOSTA DE TEXTO
-export const AVISO_EXEMPLO = "Exemplo com números ilustrativos: mude qualquer um. Nada deste exemplo vai para o seu anúncio.";
+// E1376 (10/12): "um exemplo", a fórmula da casa (a mesma do teaser público); saiu "números ilustrativos".
+export const AVISO_EXEMPLO = "Este é um exemplo: mude qualquer número. Nada do exemplo vai para o seu anúncio.";
 
 // E1361 (desenho): a linha que o Daniel pediu, à vista no resultado. O rodapé "Estimativa ilustrativa" não a substitui.
-// PROPOSTA DE TEXTO — cada item é o que calcularImovel não conta (não há campo para ele).
+// Cada item é o que calcularImovel não conta (não há campo para ele).
+// APROVADO (coordenador, 10/12, ORDEM-DUET-2253): só a linha do imposto, "imposto de renda sobre o que você recebe
+// pelo imóvel" (saiu "sobre o aluguel": vocabulário da casa, t118).
+// PROPOSTA DE TEXTO — as outras linhas do parágrafo, por aprovar.
 export const O_QUE_NAO_INCLUI =
-  "O que esta conta não inclui: imposto de renda sobre o aluguel, manutenção e reparos do imóvel (além da reposição da mobília), seguro, limpeza, valorização do imóvel e financiamento.";
+  "O que esta conta não inclui: imposto de renda sobre o que você recebe pelo imóvel, manutenção e reparos do imóvel (além da reposição da mobília), seguro, limpeza, valorização do imóvel e financiamento.";
 
 /** Uma cópia nova do exemplo a cada chamada: editar a simulação nunca muda o exemplo. */
 export function entradaDoExemplo(): EntradaImovel {

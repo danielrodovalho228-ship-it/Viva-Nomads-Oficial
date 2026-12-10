@@ -31,7 +31,17 @@ import { provedoresSociais } from "@/lib/auth/provedores-sociais";
 import { chaveFalhas, exigeCaptchaPorFalhas, lerFalhas, segundosRestantes } from "@/lib/seguranca/tentativas-login";
 import { destinoDepoisDaEntrada, motivoDaEntradaComDestino } from "@/lib/auth/entrada";
 import { avisarSessaoVencida } from "@/lib/auth/sessao-vencida";
-import { CARTAO_FORMULARIO_PORTA, FOTO_DA_PORTA, FUNDO_FORMULARIO_PORTA, FUNDO_FORMULARIO_PORTA_COMPUTADOR, PRIMARIO_PORTA, VEU_BASE_PORTA, VEU_TOPO_PORTA } from "@/lib/auth/porta-visual";
+import {
+  CARTAO_FORMULARIO_PORTA,
+  ESPACO_BASE_ENTRADA,
+  ESPACO_TOPO_PORTA,
+  FOTO_DA_PORTA,
+  FUNDO_FORMULARIO_PORTA,
+  FUNDO_FORMULARIO_PORTA_COMPUTADOR,
+  PRIMARIO_PORTA,
+  VEU_BASE_PORTA,
+  VEU_TOPO_PORTA,
+} from "@/lib/auth/porta-visual";
 
 /**
  * Prompt 49 — entrada única: "entrada" (e-mail + código; entra E cria conta) é a tela padrão. "senha" é o
@@ -437,7 +447,9 @@ export default function AuthPage() {
       </div>
 
       {/* Formulário: no telemóvel, fundo clean com o formulário num cartão; no computador, branco liso sem cartão (V1-M2). */}
-      <div className={`flex min-w-0 items-center justify-center px-4 py-2 sm:p-12 ${FUNDO_FORMULARIO_PORTA} ${FUNDO_FORMULARIO_PORTA_COMPUTADOR}`} data-testid="porta-formulario">
+      <div className={`flex min-w-0 flex-col items-center px-4 py-2 sm:p-12 lg:justify-center ${FUNDO_FORMULARIO_PORTA} ${FUNDO_FORMULARIO_PORTA_COMPUTADOR}`} data-testid="porta-formulario">
+        {/* E1383: ancorado em cima abaixo do lg, como o mockup do código (o vão de cima tem teto; o resto vai para baixo). */}
+        <div aria-hidden className={ESPACO_TOPO_PORTA} />
         <div className="w-full max-w-md">
           <div className="mb-1 flex justify-center lg:hidden">
             <Logo href="/" />
@@ -590,6 +602,7 @@ export default function AuthPage() {
           )}
           </div>
         </div>
+        <div aria-hidden className={ESPACO_BASE_ENTRADA} />
       </div>
     </div>
   );

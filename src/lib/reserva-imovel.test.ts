@@ -83,7 +83,8 @@ test("solicitação: com pacote de limpeza, o total do mês soma 2.400 + 350 + 2
   const r = resumoSolicitacao({ monthlyPrice: 2400, hoje: "2026-10-16", limpezaEstadia: { porMes: 2, inclui: "", valorMes: 180 }, totalMensal: total });
   assert.equal(total, 3130);
   assert.equal(r.linhas.find((l) => l.rotulo === "Total por mês (com contas)")!.valor, formatBRL(3130));
-  assert.ok(r.linhas.some((l) => l.rotulo === "Limpeza durante a estadia"));
+  // Asserção alterada (E1378, 10/12): o rótulo curto "Limpeza"; a linha começa "Limpeza durante a estadia, feita pelo proprietário — ".
+  assert.ok(r.linhas.some((l) => l.rotulo === "Limpeza" && l.valor.startsWith("Limpeza durante a estadia, feita pelo proprietário — ")));
   assert.equal(resumoSolicitacao({ monthlyPrice: 2400, hoje: "2026-10-16" }).linhas.some((l) => l.rotulo === "Total por mês (com contas)"), false);
 });
 
@@ -105,9 +106,10 @@ test("pacote de limpeza (ordem 4c74ac38): linha própria na proposta e no cartã
   assert.ok(!linhasDeTaxas(base).some((x) => x.chave === "limpeza"));
 
   const r = resumoSolicitacao({ monthlyPrice: 2500, hoje: "2026-10-16", limpezaEstadia: pacote });
-  const linha = r.linhas.find((x) => x.rotulo === "Limpeza durante a estadia");
-  assert.match(linha!.valor, /2 limpezas por mês/);
-  assert.ok(!resumoSolicitacao({ monthlyPrice: 2500, hoje: "2026-10-16" }).linhas.some((x) => x.rotulo === "Limpeza durante a estadia"));
+  // Asserção alterada (E1378, 10/12): o rótulo curto "Limpeza"; o valor começa "Limpeza durante a estadia, feita pelo proprietário — ".
+  const linha = r.linhas.find((x) => x.rotulo === "Limpeza");
+  assert.match(linha!.valor, /^Limpeza durante a estadia, feita pelo proprietário — 2 limpezas por mês/);
+  assert.ok(!resumoSolicitacao({ monthlyPrice: 2500, hoje: "2026-10-16" }).linhas.some((x) => x.rotulo === "Limpeza"));
 });
 
 test("pacote pago: linha da proposta traz o valor e o resumo mostra o total por mês (ordem 87aabd61)", () => {

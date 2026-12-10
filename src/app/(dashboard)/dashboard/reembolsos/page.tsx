@@ -68,7 +68,7 @@ function ReembolsoReal() {
         subtitle={SUBTITULO_DA_TELA_REAL}
       />
       <EmptyState
-        icon={FileCheck2}
+        ilustracao="seguranca"
         title="A devolução da caução fica no contrato"
         text={
           CAUCAO_PRAZOS_ATIVA

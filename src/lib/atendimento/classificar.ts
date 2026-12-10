@@ -4,6 +4,7 @@
   ao imóvel) e o mapa das categorias do formulário. Sem imports de servidor.
 */
 import type { Prioridade, UrgenciaManutencao } from "../../config/atendimento.ts";
+import { CARTEIRAS_MINIMO_IMOVEIS } from "../../config/planos.ts";
 
 export type TipoChamado = "suporte" | "manutencao" | "seguranca";
 
@@ -119,6 +120,8 @@ export interface CategoriaDef {
   interna?: boolean;
   /** Só aparece quando o chamado vem do "Problema com isto?" deste contexto (ex.: a página do parceiro). */
   soContexto?: "parceiro" | "perfil";
+  /** Só aparece quando a pessoa chega pelo link que a pede (?categoria=…, config/plano-gestor-publico). */
+  soPorLink?: boolean;
 }
 
 export const CATEGORIAS: CategoriaDef[] = [
@@ -137,6 +140,9 @@ export const CATEGORIAS: CategoriaDef[] = [
   { key: "nota_parceiro", rotulo: "Não emitiu a nota fiscal declarada", tipo: "suporte", prioridade: "p3", soContexto: "parceiro" },
   // FOTO-PERFIL-B: denúncia da foto de uma pessoa (contexto 'perfil'); a foto volta para a fila de revisão.
   { key: "foto_perfil", rotulo: "Foto de perfil inadequada", tipo: "suporte", prioridade: "p3", soContexto: "perfil" },
+  // E1375 (ORDEM-DUET-2202): o sensor de procura das carteiras grandes — o "fale com a Viva" da linha das carteiras abre o
+  // chamado já nesta categoria. A contagem é a dos chamados "carteira"; fica registado só o contacto.
+  { key: "carteira", rotulo: `Carteira de ${CARTEIRAS_MINIMO_IMOVEIS} imóveis ou mais`, tipo: "suporte", prioridade: "p3", soPorLink: true },
   // Só a triagem automática (pelo texto) usa estas:
   { key: "caucao", rotulo: "Caução", tipo: "suporte", prioridade: "p2", interna: true },
   { key: "imovel", rotulo: "Problema no imóvel", tipo: "suporte", prioridade: "p2", interna: true },

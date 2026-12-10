@@ -622,7 +622,7 @@ function TenantDashboard({
       {(demo ? false : favoritosProntos && favoritos.length === 0) && (
         <div className="mt-6">
           <EmptyState
-            icon={Heart}
+            ilustracao="favoritos"
             title="Salve seus favoritos"
             text="Conforme você navega, salve os imóveis que mais gostou para comparar depois."
             action={

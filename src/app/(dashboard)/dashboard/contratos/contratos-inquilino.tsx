@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { HREF_CONTRATO_DA_ESTADIA } from "@/lib/estadia/estadia";
-import { FileSignature } from "lucide-react";
 import { Panel, EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import type { ContratoInquilinoView } from "@/lib/data/contratos-actions";
@@ -15,7 +14,7 @@ export function ContratosInquilino({ contratos }: { contratos: ContratoInquilino
   if (contratos.length === 0) {
     return (
       <EmptyState
-        icon={FileSignature}
+        ilustracao="contrato"
         title="Nenhum contrato ainda"
         text="Quando uma candidatura sua for aceita e o proprietário gerar o contrato, ele aparece aqui para você assinar."
         action={

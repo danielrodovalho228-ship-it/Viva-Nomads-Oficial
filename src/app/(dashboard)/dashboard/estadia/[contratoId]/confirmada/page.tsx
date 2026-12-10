@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { PageTitle, Panel } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { carregarEstadia } from "@/lib/data/estadia";
 import { HREF_ESTADIA, textoEntrada, textoSaida } from "@/lib/estadia/estadia";
 import { TEXTO_CONFIRMADA, TITULO_CONFIRMADA, proximosPassos } from "@/lib/estadia/confirmacao";
@@ -32,9 +33,14 @@ export default async function EstadiaConfirmadaPage({ params }: { params: Promis
     <div className="space-y-4" data-testid="estadia-confirmada">
       <PageTitle title={TITULO_CONFIRMADA} subtitle={`Contrato ${e.numero}`} />
       <Panel className="space-y-4">
-        {e.imovel.foto && (
+        {/* E1374 fornada 7: com foto, a foto do anúncio; sem foto, as chaves da família no lugar do vazio. */}
+        {e.imovel.foto ? (
           // eslint-disable-next-line @next/next/no-img-element -- foto do anúncio, já reduzida no envio
           <img src={e.imovel.foto} alt={`Foto de ${e.imovel.titulo}`} className="aspect-[16/9] w-full rounded-xl object-cover" data-testid="confirmada-foto" />
+        ) : (
+          <div className="rounded-xl bg-surface-2 py-6" data-testid="confirmada-desenho">
+            <IlustracaoViva nome="chaves" className="mx-auto h-35 w-48" />
+          </div>
         )}
         <div className="space-y-1">
           <h2 className="font-title text-xl font-semibold text-ink" data-testid="confirmada-imovel">

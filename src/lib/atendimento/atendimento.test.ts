@@ -176,9 +176,12 @@ test("FAQ pagamento por fora: sem falar da poupança da caução", () => {
   assert.match(g.resposta, /prioridade máxima/);
 });
 
-test("promessa pública: Viva 24 h e pessoa em até 24 h — nunca a janela 7h–22h", async () => {
-  const { PROMESSA_ATENDIMENTO } = await import("../../config/atendimento.ts");
-  assert.equal(PROMESSA_ATENDIMENTO, "Assistente Viva 24 h · resposta de uma pessoa em até 24 h");
+test("prazo de uma pessoa em até 24 h (pela fonte) e sem '24 h' de disponibilidade — nunca a janela 7h–22h", async () => {
+  // ASSERÇÃO ALTERADA (E1385, ORDEM-DUET-2261): a PROMESSA_ATENDIMENTO ("Assistente Viva 24 h · …") saiu; fica o prazo
+  // de uma pessoa, interpolado da fonte (PRAZO_PESSOA = PROMESSA_HUMANA_H).
+  const at = await import("../../config/atendimento.ts");
+  assert.equal("PROMESSA_ATENDIMENTO" in at, false);
+  assert.equal(at.PRAZO_PESSOA, "24 h");
   for (const p of FAQ) assert.doesNotMatch(p.resposta, /7h às 22h/, p.id);
   assert.doesNotMatch(mensagemPrazo("p2"), /Nosso horário de atendimento/);
 });

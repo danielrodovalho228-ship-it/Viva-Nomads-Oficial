@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
-import { MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA } from "../fixtures/precos";
+import { GESTOR_ESTACIONADO, MOTIVO_GESTOR_ESTACIONADO, MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA } from "../fixtures/precos";
+import { problemasDeVocabularioPrecos } from "../fixtures/vocabulario-precos";
 
 /*
   T185 — /precos revisão 3S (prompt 13), a 390, 768 e 1280 px.
@@ -7,6 +8,9 @@ import { MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA } from "../fixtures/precos";
   2. O formulário de contato das carteiras abre numa janela à parte e fecha (Esc e botão).
   3. Nenhuma grade de caixas com número ímpar.
   4. Sem "inquilino", "locação", "aluguel" nem "comissão" no texto da página.
+     Exceção nomeada (E1380, decisão do coordenador de 10/12, saída A): a frase da caução, lida de REGRA_CAUCAO, uma vez
+     (a caução calcula-se sobre o aluguel). Uma 2.ª ocorrência ou outro "aluguel" na página reprovam
+     (tests/e2e/fixtures/vocabulario-precos.ts).
   5. Faixas de taxa no celular em cartões, sem rolagem lateral.
   6. Todo percentual de concorrente com link de fonte; QuintoAndar fora; Booking.com sem número.
   Asserções alteradas pelo prompt 078 (Daniel, 16/11/2026): o botão secundário e a janela deixaram de ser do "Plano
@@ -27,11 +31,15 @@ for (const largura of [390, 768, 1280]) {
     await page.setViewportSize({ width: largura, height: 900 });
     await page.goto("/precos", { waitUntil: "domcontentloaded" });
 
+    // E1375: com o formulário das carteiras estacionado, o botão dele não existe (nada para cruzar com o "Anunciar").
+    if (GESTOR_ESTACIONADO) await expect(page.getByTestId("plano-gestor-botao")).toHaveCount(0);
+    else {
     const [a, g] = await caixas(page);
     const cruzam = a.x < g.x + g.width && g.x < a.x + a.width && a.y < g.y + g.height && g.y < a.y + a.height;
     expect(cruzam, "botões se cruzam").toBe(false);
     const distancia = Math.max(g.x - (a.x + a.width), a.x - (g.x + g.width), g.y - (a.y + a.height), a.y - (g.y + g.height));
     expect(distancia).toBeGreaterThanOrEqual(12);
+    }
     await page.screenshot({ path: `${SAIDA}/t185-botoes-${largura}.png`, fullPage: false });
 
     for (const id of ["precos-destaques", "comparativo-linhas", "precos-incluido", "precos-opcionais"]) {
@@ -41,7 +49,8 @@ for (const largura of [390, 768, 1280]) {
     }
 
     const texto = await page.locator("main").innerText();
-    expect(texto).not.toMatch(/inquilin|loca[çc][ãa]o|aluguel|comiss[ãa]o/i);
+    // ASSERÇÃO ALTERADA (ORDEM-DUET-2253, E1380): a mesma lista de termos, com a exceção da frase da caução uma vez.
+    expect(problemasDeVocabularioPrecos(texto), "vocabulário de /precos").toEqual([]);
     expect(texto).not.toMatch(/QuintoAndar/);
 
     const compare = page.getByTestId("comparativo-linhas");
@@ -66,6 +75,7 @@ for (const largura of [390, 768, 1280]) {
 // 078 (Daniel, 16/11/2026): o título era "T185 — Plano Gestor abre numa janela à parte e fecha (390 e 1280)".
 test("T185 — o contato das carteiras (antes Plano Gestor) abre numa janela à parte e fecha (390 e 1280)", async ({ page }) => {
   test.skip(PRECOS_SUSPENSA, MOTIVO_PRECOS_SUSPENSA);
+  test.skip(GESTOR_ESTACIONADO, MOTIVO_GESTOR_ESTACIONADO);
   for (const largura of [390, 1280]) {
     await page.setViewportSize({ width: largura, height: 900 });
     await page.goto("/precos", { waitUntil: "domcontentloaded" });

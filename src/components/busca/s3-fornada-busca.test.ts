@@ -34,9 +34,10 @@ test("S3-1: as pílulas da barra (Datas…Nível, Ordenar) têm área de toque d
 test("S3-2: Mais filtros e Mapa têm área de toque de 44 px", () => {
   assert.deepEqual(classesDoElemento(barra, 'data-testid="pilula-mais"', "<Chip"), classes("alvo-toque shrink-0 gap-2 whitespace-nowrap"), "pilula-mais");
   // F4/F5 (06/12): a pílula Mapa ativa é verde (mockups busca-mapa-*); a área de toque é a mesma.
+  // Asserção alterada (E1373, 09/12): a pílula Mapa da fila só aparece no computador (hidden … lg:inline-flex).
   assert.deepEqual(
     classesDoElemento(barra, 'data-testid="pilula-mapa"', "<Chip"),
-    classes("alvo-toque shrink-0 gap-2 whitespace-nowrap aria-pressed:border-forest aria-pressed:bg-forest"),
+    classes("alvo-toque hidden shrink-0 gap-2 whitespace-nowrap aria-pressed:border-forest aria-pressed:bg-forest lg:inline-flex"),
     "pilula-mapa"
   );
 });

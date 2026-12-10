@@ -40,7 +40,8 @@ import { PapelAtivo, SeloEquipe } from "@/components/layout/papel-ativo";
 import { papelDaBarra } from "@/lib/nav-mobile";
 import { useParceiroAprovado, usePreferenciaParceiro } from "@/lib/use-papel-barra";
 import { MenuConta, Sino, SubabasPainel, TopoPainel, prefixoPapel } from "@/components/layout/topo-dono";
-import { abasDoPapelPainel, itensDaConta, itensDaEquipe, type ItemConta } from "@/config/abas-painel";
+import { abasDoPapelPainel, itensDaEquipe, type ItemConta } from "@/config/abas-painel";
+import { contaDaCasca } from "@/lib/conta/menu-conta-casca";
 import { cn } from "@/lib/utils";
 import { useContadoresIniciais } from "@/components/painel/contadores-iniciais";
 import { esperaRetentativaContadores } from "@/lib/painel/retentativa-contadores";
@@ -327,10 +328,11 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   // MENUS-5 / MORADOR-NAV: fora do /admin, TODO papel navega pelas abas da fonte única (config/abas-painel.ts) — no
   // computador, abas no topo + sino + "Conta ▾" (sem barra lateral); no celular, a barra de baixo + o avatar do topo,
   // que abre a mesma Conta. Nada do dono no modo morador e vice-versa (E167). A barra lateral fica só no /admin.
-  const papelTopo = naAreaAdmin ? null : papelAtivo;
+  // E1371: o papel do topo e o menu da Conta saem de uma rotina só (lib/conta/menu-conta-casca), que põe o caminho para o
+  // painel do parceiro em todas as páginas das contas de parceiro aprovado.
+  const { papelTopo, itensConta } = contaDaCasca({ admin: display.role === "admin", modo: mode === "owner" ? "owner" : "tenant", parceiroAprovado, preferenciaParceiro, pathname, temImovel });
   const comContrato = estadiaAtiva || contratosParaAssinar > 0;
   const abasTopo = abasDoPapelPainel(papelTopo, { comContrato });
-  const itensConta = itensDaConta(papelTopo, { temImovel, admin: display.role === "admin", pathname });
   const aoAcaoConta = (acao: NonNullable<ItemConta["acao"]>) => {
     if (acao === "sair") handleSignOut();
     else void irParaModo(acao === "modo-morador" ? "tenant" : "owner");

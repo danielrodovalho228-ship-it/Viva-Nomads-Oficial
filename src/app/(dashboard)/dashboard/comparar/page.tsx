@@ -5,7 +5,7 @@ import { PrecoComContexto } from "@/components/preco/preco-com-contexto";
 import { mesesDoCartao } from "@/lib/cartao-preco";
 
 import Link from "next/link";
-import { GitCompare, Check, Minus, Award } from "lucide-react";
+import { Check, Minus, Award } from "lucide-react";
 import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { FavoritosTabs } from "@/components/dashboard/favoritos-tabs";
@@ -26,7 +26,7 @@ export default function ComparePage() {
         <PageTitle title="Comparar imóveis" />
         <FavoritosTabs />
         <EmptyState
-          icon={GitCompare}
+          ilustracao="criterios"
           title="Favorite ao menos 2 imóveis"
           text="Adicione imóveis aos favoritos para compará-los lado a lado: preço, área, recursos de trabalho e compatibilidade."
           action={

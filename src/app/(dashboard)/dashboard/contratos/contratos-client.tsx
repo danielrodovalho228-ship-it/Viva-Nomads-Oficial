@@ -226,7 +226,7 @@ export function ContratosClient({
       </p>
 
       {contratos.length === 0 ? (
-        <EmptyState
+        <EmptyState ilustracao="contrato"
           title="Nenhum contrato ainda"
           text="Seu primeiro fechamento aparece aqui — o contrato, os blocos e o registro dos recebimentos."
           action={

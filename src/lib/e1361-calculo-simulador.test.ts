@@ -19,6 +19,8 @@ import { htmlSimulacao } from "./print-simulacao.ts";
 
 const RAIZ = new URL("../", import.meta.url).pathname;
 const TELA = readFileSync(new URL("../app/(dashboard)/dashboard/simulador/page.tsx", import.meta.url), "utf8");
+// E1362 (compartilhamento): a folha do PDF passou da tela para a lib (a mesma folha do link compartilhado).
+const FOLHA = readFileSync(new URL("./simulador-compartilhar.ts", import.meta.url), "utf8");
 const com = (p: Partial<EntradaImovel>): EntradaImovel => ({ ...entradaVazia(), ...p, tradicional: { ...entradaVazia().tradicional, ...(p.tradicional ?? {}) } });
 const TRAD = { valorMensal: 1800, mesesVazios: 1, taxaAdmPct: 10, intermediacaoACadaMeses: 30 };
 
@@ -221,7 +223,14 @@ test("S1: a tela mostra o botão do exemplo com o aviso, a variação do valor, 
   assert.match(TELA, /calc\.mobiliaSePaga/);
   assert.match(TELA, /data-testid="sim-acumulado-tabela"/);
   assert.match(TELA, /calc\.tabelaAcumulada\.map/);
-  assert.match(TELA, /acumulado: calc\.tabelaAcumulada\.length/);
+  // Asserção alterada (E1362, 10/12): a folha do PDF (com o acumulado) é montada na lib, a mesma do link compartilhado.
+  assert.match(FOLHA, /acumulado: calc\.tabelaAcumulada\.length/);
+  assert.match(TELA, /imprimirSimulacao\(folha\)/);
   // O PDF do exemplo diz que é exemplo.
-  assert.match(TELA, /titulo: exemplo \? "Simulação de exemplo" : "Simulação do imóvel"/);
+  // Asserção alterada (E1362, 10/12): o título sai da folha montada na lib; a tela passa o `exemplo` para ela.
+  assert.match(FOLHA, /titulo: exemplo \? TITULO_EXEMPLO : TITULO_IMOVEL/);
+  assert.match(FOLHA, /export const TITULO_EXEMPLO = "Simulação de exemplo";/);
+  assert.match(FOLHA, /export const TITULO_IMOVEL = "Simulação do imóvel";/);
+  // Asserção alterada (E1362, 10/12): a folha leva também o CDI usado (ponto 5 do Gerente).
+  assert.match(TELA, /folhaDaSimulacao\(e, imoveisAtivos, exemplo, cdiDaFolha\)/);
 });

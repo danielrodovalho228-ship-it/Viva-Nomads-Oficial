@@ -17,7 +17,8 @@ test("o painel do Nível renderiza as 3 opções com contador (E452: a pílula s
   const s = pilulas();
   const bloco = s.slice(s.indexOf('aberto === "nivel"'), s.indexOf('aberto === "ordenar"'));
   assert.doesNotMatch(bloco, /nivel\.visivel \?/, "as opções não ficam atrás do 'visivel'");
-  assert.match(bloco, /NIVEIS\.map\(\(v\) =>\s*opcao\(v, f\.nivelMin === v, porNivel\[v\], nivel\.desabilitado\[v\]/);
+  // Asserção alterada (E1384, 10/12): as opções passam por grupoOpcoes (a linha que explica o cinza); a mesma contagem e o mesmo desabilitado.
+  assert.match(bloco, /NIVEIS\.map\(\(v\) => \(\{\s*key: v,\s*ativo: f\.nivelMin === v,\s*n: porNivel\[v\],\s*desabilitado: nivel\.desabilitado\[v\],/);
 });
 
 test("contadores: com nível, aplicáveis; zero = desabilitado (a escolhida nunca trava)", () => {
