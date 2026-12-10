@@ -555,6 +555,8 @@ async function getPropertySemCache(id: string): Promise<Property | undefined> {
     // Página pública: coordenada aproximada no servidor (a exata só no painel do dono).
     const base = comCoordenadaAproximada(rowToProperty(data as unknown as PropertyRow));
     await attachPrecoJusto(supabase, [base]);
+    // Pista 3 (ORDEM-DUET-2302): o alerta da busca salva e o resumo semanal leem o anúncio por aqui (filtro "?acess=").
+    await attachAcessibilidade(supabase, [base]);
     base.ownerId = base.ownerId ?? (data as { owner_id?: string }).owner_id ?? undefined;
     await attachNotaDono([base]); // E574: o motivo de denúncia "Não emitiu a nota fiscal declarada" só com a declaração
     return enrichProperty(supabase, base, (data as { owner_id?: string }).owner_id ?? null);

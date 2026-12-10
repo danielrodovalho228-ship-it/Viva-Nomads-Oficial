@@ -94,3 +94,18 @@ test("Q9: a busca salva guarda os parâmetros novos (mesma busca = mesmo texto)"
   assert.match(normalizarBusca("?studio=1"), /studio=1/);
   assert.match(normalizarBusca("?quartos=2&exato=1"), /exato=1/);
 });
+
+// Pista 3 (ORDEM-DUET-2302): o filtro só vale se a acessibilidade CHEGA ao imóvel. Na lista (listProperties) já chegava,
+// mas sem trava (o mutante que a tira passava); e no imóvel avulso (getProperty) não chegava — é por ele que o alerta da
+// busca salva (avisarBuscasDoImovel) e o resumo semanal leem o anúncio, então "?acess=" nunca avisava ninguém.
+test("Q10: a acessibilidade do proprietário chega à lista E ao imóvel avulso (o alerta lê por aí)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const fonte = readFileSync(new URL("../data/properties.ts", import.meta.url), "utf8");
+  const corpo = (nome: string) => {
+    const i = fonte.indexOf(`function ${nome}(`);
+    assert.ok(i >= 0, nome);
+    return fonte.slice(i, fonte.indexOf("\n}\n", i));
+  };
+  assert.match(corpo("listProperties"), /await attachAcessibilidade\(supabase, mapped\);/);
+  assert.match(corpo("getPropertySemCache"), /await attachAcessibilidade\(supabase, \[base\]\);/);
+});
