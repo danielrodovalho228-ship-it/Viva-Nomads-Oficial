@@ -65,12 +65,17 @@ test("C1: a pílula 'Comparar' fica SOBRE a foto, canto inferior esquerdo, fora 
 });
 
 test("C2: marcada = cheia na cor da Viva, com visto, 'A comparar'; a pílula liga/desliga ESTE anúncio", () => {
-  assert.match(ler("components/property-card.tsx"), /<div className="pointer-events-none absolute inset-x-3 top-3 z-10" data-testid="cartao-comparar-area">\s*<div className="relative w-full pb-\[75%\]">\s*<PilulaCompararFoto propertyId=\{property\.id\} \/>\s*<\/div>\s*<\/div>\s*<\/div>\s*\);\s*\}\s*$/);
+  // Asserção alterada (E1389, 10/12 — veredito da Pista 3): a camada da foto é um @container; num cartão estreito (abaixo de
+  // 18rem) a pílula fica compacta e, marcada, mostra só o visto ("A comparar" para o leitor de ecrã), para nunca chegar ao
+  // centro do cartão; a partir de 18rem, "A comparar" à vista.
+  assert.match(ler("components/property-card.tsx"), /<div className="pointer-events-none absolute inset-x-3 top-3 z-10 @container" data-testid="cartao-comparar-area">\s*<div className="relative w-full pb-\[75%\]">\s*<PilulaCompararFoto propertyId=\{property\.id\} \/>\s*<\/div>\s*<\/div>\s*<\/div>\s*\);\s*\}\s*$/);
   const fonte = ler("components/busca/pilula-comparar-foto.tsx");
   assert.match(fonte, /const comparar = useSelecaoComparar\(\);\s*const marcado = comparar\.ids\.includes\(propertyId\);/);
   assert.match(fonte, /aria-pressed=\{marcado\}\s*onClick=\{\(\) => comparar\.alternar\(propertyId\)\}/);
   assert.match(fonte, /marcado \? "border-forest bg-forest text-white" : "border-white\/70 bg-white\/90 text-ink"/);
-  assert.match(fonte, /\{marcado && <Check className="h-3\.5 w-3\.5 shrink-0" aria-hidden \/>\}\s*\{marcado \? "A comparar" : "Comparar"\}/);
+  assert.match(fonte, /\{marcado && <Check className="h-3\.5 w-3\.5 shrink-0" aria-hidden \/>\}\s*\{marcado \? <span className="sr-only @2xs:not-sr-only">A comparar<\/span> : "Comparar"\}/);
+  assert.match(fonte, /"inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs font-semibold leading-4 @2xs:px-3"/, "compacta abaixo de 18rem");
+  assert.match(fonte, /absolute bottom-0 left-0 flex min-h-11 min-w-11 items-center pl-2 /, "sem folga à direita do alvo");
 });
 
 test("C3: seleção partilhada — marcar, desmarcar, limite de 3 com aviso, Limpar; a mesma chave do anúncio", () => {

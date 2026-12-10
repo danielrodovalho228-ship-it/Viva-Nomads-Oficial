@@ -52,6 +52,17 @@ for (const largura of [1280, 390] as const) {
       await caixa(0).click();
       await expect(caixa(0)).toHaveAttribute("aria-pressed", "true");
       await expect(caixa(0)).toHaveText("A comparar");
+      // Decisão do Gerente (10/12, veredito da Pista 3): no canto inferior esquerdo, a pílula (marcada ou não) NUNCA chega
+      // ao centro do cartão — nem o alvo de toque. A 1280 o cartão tem ~194 px e o centro do link é onde se clica nele.
+      const passaDoCentro = await page.evaluate(() =>
+        [...document.querySelectorAll('[data-testid="cartao-imovel"]')].flatMap((c) => {
+          const a = c.querySelector(":scope > a")!.getBoundingClientRect();
+          const b = c.querySelector('[data-testid="marcar-comparar"]')!.getBoundingClientRect();
+          const meio = a.left + a.width / 2;
+          return b.right >= meio - 4 ? [`${c.closest("[data-id]")?.getAttribute("data-id") ?? "?"}: alvo até ${Math.round(b.right - a.left)} px, centro a ${Math.round(meio - a.left)} px (${c.querySelector('[data-testid="marcar-comparar"]')!.getAttribute("aria-pressed")})`] : [];
+        }),
+      );
+      expect(passaDoCentro, "a pílula Comparar não chega ao centro do cartão").toEqual([]);
       const barra = page.getByTestId("barra-comparar");
       await expect(barra).toBeVisible();
       await expect(barra).toContainText("Marque mais 1 para comparar");

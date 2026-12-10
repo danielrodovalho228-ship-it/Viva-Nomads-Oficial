@@ -69,6 +69,11 @@ async function medirCartoes(page: Page, ordem: string[]) {
         if (pilula.left < areaFoto.left || pilula.right > areaFoto.right || pilula.top < areaFoto.top || pilula.bottom > areaFoto.bottom) achados.push(`${id}: pílula Comparar fora da foto`);
         if (nivel && cruza(pilula, nivel)) achados.push(`${id}: pílula Comparar cruza o nível`);
         if (coracao && cruza(pilula, coracao)) achados.push(`${id}: pílula Comparar cruza o coração`);
+        // Decisão do Gerente (10/12, veredito da Pista 3): canto inferior esquerdo, e nem o alvo de toque chega ao centro.
+        const alvo = c.querySelector('[data-testid="marcar-comparar"]')!.getBoundingClientRect();
+        const link = c.querySelector(":scope > a")!.getBoundingClientRect();
+        if (alvo.right >= link.left + link.width / 2 - 4) achados.push(`${id}: pílula Comparar chega ao centro do cartão`);
+        if (pilula.left - areaFoto.left > areaFoto.width / 3 || areaFoto.bottom - pilula.bottom > areaFoto.height / 4) achados.push(`${id}: pílula Comparar fora do canto inferior esquerdo`);
       }
       if (c.querySelector('[data-testid="cartao-texto"] [data-testid="marcar-comparar"]')) achados.push(`${id}: Comparar no corpo do cartão`);
     });
