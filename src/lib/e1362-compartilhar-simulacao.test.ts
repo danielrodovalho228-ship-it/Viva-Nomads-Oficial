@@ -252,3 +252,27 @@ test("C12: revogar — o dono lista e apaga os seus links; só o seu; o revogado
   assert.match(b, /onClick=\{\(\) => revogar\(l\.href\)\}[\s\S]*?data-testid="sim-link-revogar"/);
   assert.match(b, /await lerLinks\(\);/);
 });
+
+/*
+  Cura da Pista 3 (mordida do #4497). Sobreviviam: o limite morto (`false && !(await consumirLimite(…))`), o limite DEPOIS
+  do insert (o 31.º pedido grava a linha e só então responde 429: a tabela cresce sem teto), o limite a 3000, a página a
+  mostrar a folha crua do banco quando folhaGuardada a recusa, o GET sem o teto de 50 e o rollback sem tirar o registo
+  da migração (a Action julgaria a 0387 aplicada e não a refaria). A C13 cobra cada um.
+*/
+test("C13: o limite vem antes do insert e a 30/h; a página só mostra a folha que passou em folhaGuardada; GET com teto; rollback completo", () => {
+  const r = ler(ROTA);
+  assert.match(r, /\nconst LIMITE_HORA = 30;\n/);
+  const post = r.slice(r.indexOf("export async function POST("), r.indexOf("export async function GET("));
+  const limite =
+    'if (!(await consumirLimite(`simulacao-compartilhar:${user.id}`, LIMITE_HORA, HORA))) {\n    return NextResponse.json({ error: "Você criou muitos links seguidos. Tente de novo daqui a pouco." }, { status: 429 });\n  }';
+  const i = post.indexOf(limite);
+  assert.ok(i > 0, "o limite, sem condição a mais, antes de gravar");
+  assert.match(post.slice(post.lastIndexOf("\n", i), i), /^\n\s*$/, "o if do limite começa a linha");
+  assert.ok(i < post.indexOf(".insert("), "o limite vem antes do insert");
+  assert.equal((post.match(/consumirLimite\(/g) ?? []).length, 1);
+  assert.match(r, /\.order\("criado_em", \{ ascending: false \}\)\s*\.limit\(50\);/);
+  const p = ler(PAGINA);
+  assert.match(p, /const folha = folhaGuardada\(data\.folha\);\s*return folha \? \{ folha, criadoEm: data\.criado_em as string \} : null;/);
+  assert.equal((p.match(/data\.folha/g) ?? []).length, 1, "a folha do banco só passa por folhaGuardada");
+  assert.match(lerCru(ROLLBACK), /\ndelete from supabase_migrations\.schema_migrations where version = '20261210000387';\ncommit;\n?$/);
+});
