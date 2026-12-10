@@ -49,16 +49,22 @@ test("O3: a linha da explicação é visível (não sr-only, não title) e tem o
   assert.match(e, /<p id=\{id\} className="mt-2 text-sm text-muted" data-testid="opcoes-cinza-explicacao">/);
 });
 
-test("O4: pílulas (Datas, Tipo, Preço, Nível) — grupo com opção em cinza mostra a linha; a opção desativada a cita", () => {
+// Asserção alterada (E1390, 10/12): na barra à FF só a duração (painel das datas) tem opções na barra; Tipo, Preço e
+// Nível moram na folha "Filtros", pelo Grupo (O5), e Quartos/Banheiros nas barras segmentadas (O6). A regra continua.
+test("O4: barra (duração no painel das datas) — grupo com opção em cinza mostra a linha; a opção desativada a cita", () => {
   const s = ler(PILULAS);
-  assert.match(s, /const grupoOpcoes = \(nome: string, itens: ItemOpcao\[\]\) => \{/);
-  assert.match(s, /const cinza = algumaEmCinza\(itens\);/);
-  assert.match(s, /\{cinza && <ExplicacaoCinza id=\{id\} \/>\}/);
-  assert.match(s, /aria-describedby=\{desabilitado \? descritoPor : undefined\}/);
-  assert.match(s, /opcao\(i\.key, i\.ativo, i\.n, i\.desabilitado, i\.onClick, i\.rotulo, i\.testId, cinza \? id : undefined\)/);
-  for (const g of ["estadia", "tipo", "preco", "nivel"]) assert.match(s, new RegExp(`grupoOpcoes\\(\\s*"${g}",`), g);
+  assert.match(s, /const temCinza = algumaEmCinza\(cinzaEstadia\.map\(\(x\) => x\.fc\)\);/);
+  assert.match(s, /\{temCinza && <ExplicacaoCinza id=\{idCinza\} \/>\}/);
+  assert.match(s, /aria-describedby=\{fc\.desabilitado && temCinza \? idCinza : undefined\}/);
   // nenhuma opção desativada fora de um grupo com explicação
-  assert.equal((s.match(/disabled=\{/g) ?? []).length, 1, "um só sítio desativa opções nas pílulas: o opcao()");
+  assert.equal((s.match(/disabled=\{/g) ?? []).length, 1, "um só sítio desativa opções na barra: a duração");
+});
+
+test("O6: barras de Quartos e Banheiros — com opção em cinza, a linha aparece e a opção a cita", () => {
+  const s = ler("src/components/busca/folha-quartos.tsx");
+  assert.match(s, /const cinza = algumaEmCinza\(itens\.map\(\(i\) => i\.f\)\);/);
+  assert.match(s, /\{cinza && <ExplicacaoCinza id=\{id\} \/>\}/);
+  assert.match(s, /aria-describedby=\{s\.f\.desabilitado && cinza \? id : undefined\}/);
 });
 
 test("O5: folha de filtros (Quartos, Do seu jeito, Porte, Internet, Contrato, Comodidades) — idem, pelo Grupo", () => {
@@ -72,4 +78,26 @@ test("O5: folha de filtros (Quartos, Do seu jeito, Porte, Internet, Contrato, Co
   // todo ChipFaceta mora dentro de um <Grupo> (senão a opção desativada ficaria sem explicação)
   const fora = s.replace(/<Grupo\b[\s\S]*?<\/Grupo>/g, "");
   assert.doesNotMatch(fora.replace(/function ChipFaceta[\s\S]*$/, ""), /<ChipFaceta\b/, "ChipFaceta fora de um Grupo");
+});
+
+// Pista 3 (ORDEM-DUET-2302): na folha nova, as caixas rápidas do topo (Contas incluídas, Aceita pets) desativavam em 0
+// SEM a linha que explica o cinza — a t2368 ficou vermelha no laboratório ("faceta-contas cita a explicação": null).
+// A regra vale para TODA opção que desativa na folha: cita a linha do seu grupo, e mora dentro de um <Grupo>.
+test("O7: folha de filtros — toda opção que desativa cita a explicação; as caixas rápidas moram num Grupo", () => {
+  const s = ler(PAINEL);
+  const desativa = (s.match(/disabled=\{f\.desabilitado\}/g) ?? []).length;
+  const cita = (s.match(/aria-describedby=\{f\.desabilitado \? descritoPor : undefined\}/g) ?? []).length;
+  assert.ok(desativa >= 3, `opções que desativam: ${desativa}`);
+  assert.equal(cita, desativa, "cada opção que desativa cita a linha do grupo (aria-describedby)");
+  const fora = s.replace(/<Grupo\b[\s\S]*?<\/Grupo>/g, "").replace(/function ChipFaceta[\s\S]*$/, "");
+  assert.doesNotMatch(fora, /<CaixaRapida\b/, "CaixaRapida fora de um Grupo (sem a linha que explica o cinza)");
+  assert.match(s, /<Grupo titulo="Filtros rápidos" escondido testId="caixas-rapidas" grade>/);
+});
+
+// Pista 3 (ORDEM-DUET-2302): o "Número exato" desativa quando o número escolhido daria 0 — e ficava sem explicação.
+test("O8: 'Número exato' em cinza mostra a linha e a cita", () => {
+  const s = ler("src/components/busca/folha-quartos.tsx");
+  const caixa = s.slice(s.indexOf("function CaixaExato("));
+  assert.match(caixa, /aria-describedby=\{f\.desabilitado \? id : undefined\}/);
+  assert.match(caixa, /\{f\.desabilitado && <ExplicacaoCinza id=\{id\} \/>\}/);
 });

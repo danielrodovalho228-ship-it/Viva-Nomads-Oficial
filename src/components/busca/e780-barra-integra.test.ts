@@ -5,8 +5,10 @@ import { readFileSync } from "node:fs";
 /*
   E780 REABERTO (print do Daniel, 14/11 09:48): a 390 px o primeiro chip da barra de filtros da /buscar saía cortado na
   borda esquerda e a barra de rolagem aparecia sob os chips. A fileira rolava de lado e invadia a margem da página
-  (-mx-4 px-4). Regra: no celular a fileira de filtros QUEBRA LINHA — sem rolagem lateral, sem barra, sem invadir a margem.
-  Do tablet para cima segue uma linha só. Prova de tela: tests/e2e/specs/t1627-e780-barra-filtros-integra.spec.ts.
+  (-mx-4 px-4). Regra: no celular nada rola de lado, sem barra, sem invadir a margem. Prova de tela:
+  tests/e2e/specs/t1627-e780-barra-filtros-integra.spec.ts.
+  Asserção alterada (E1390, 10/12): a barra à FF tem o cartão da barra e a linha de controles (de fora a fora); a regra
+  vale para os dois.
 */
 const fonte = readFileSync("src/components/busca/barra-pilulas.tsx", "utf8");
 const classes = (id: string) => {
@@ -14,26 +16,28 @@ const classes = (id: string) => {
   const tag = fonte.slice(fonte.lastIndexOf("<div", i), i);
   return tag.match(/className="([^"]+)"/)![1].split(/\s+/);
 };
+const PROIBIDAS = ["overflow-x-auto", "overflow-x-scroll", "overflow-auto"];
 
-test("no celular a fileira de filtros quebra linha e não rola de lado", () => {
-  const c = classes("pilulas-filtros");
-  assert.ok(c.includes("flex-wrap"), `flex-wrap ausente: ${c.join(" ")}`);
-  for (const proibida of ["overflow-x-auto", "overflow-x-scroll", "overflow-auto", "flex-nowrap"]) {
-    assert.ok(!c.includes(proibida), `"${proibida}" sem prefixo faz a fileira rolar de lado no celular`);
+test("no celular a barra e a linha de controles não rolam de lado", () => {
+  for (const id of ["barra-busca", "linha-controles"]) {
+    const c = classes(id);
+    for (const proibida of PROIBIDAS) assert.ok(!c.includes(proibida), `${id}: "${proibida}" faz rolar de lado no celular`);
   }
 });
 
-test("a fileira de filtros não invade a margem da página (o 1º chip não encosta na borda)", () => {
-  const c = classes("pilulas-filtros");
-  assert.ok(!c.some((x) => /^-mx-/.test(x)), `margem negativa no celular: ${c.join(" ")}`);
+test("nem a barra nem a linha de controles invadem a margem da página", () => {
+  for (const id of ["barra-busca", "linha-controles"]) assert.ok(!classes(id).some((x) => /^-mx-/.test(x)), id);
 });
 
-test("do tablet para cima continua uma linha só", () => {
-  const c = classes("pilulas-filtros");
-  assert.ok(c.includes("sm:flex-nowrap") && c.includes("sm:flex-1"), c.join(" "));
+test("as duas vão de fora a fora no celular (w-full), e só do computador para cima encolhem", () => {
+  for (const id of ["barra-busca", "linha-controles"]) {
+    const c = classes(id);
+    assert.ok(c.includes("w-full"), `${id} sem w-full`);
+    assert.ok(!c.some((x) => /^(max-w-|w-\[)/.test(x)), `${id} estreita no celular: ${c.join(" ")}`);
+  }
 });
 
-test("o grupo de ações também não rola de lado (quebra linha)", () => {
-  const c = classes("pilulas-acoes");
-  assert.ok(c.includes("flex-wrap") && !c.some((x) => /^overflow-x-/.test(x)), c.join(" "));
+test("a linha de controles não quebra em duas: Quartos e banheiros encolhe e trunca", () => {
+  const c = classes("linha-controles");
+  assert.ok(c.includes("flex") && c.includes("items-center") && !c.includes("flex-wrap"), c.join(" "));
 });

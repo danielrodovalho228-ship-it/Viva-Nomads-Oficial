@@ -1,179 +1,199 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUpDown, Award, CalendarDays, Home, Map as IconeMapa, MapPin, PawPrint, SlidersHorizontal, Wallet } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, ChevronDown, Map as IconeMapa, SlidersHorizontal } from "lucide-react";
 import { Chip } from "@/components/ui/chip";
 import { CampoData } from "@/components/ui/campo-data";
-import { OPCOES_ESTADIA, OPCOES_PRECO, OPCOES_TIPO, type FiltrosPainel } from "@/lib/busca/painel-filtros";
-import { ROTULO_PILULA, valorDaPilula, type IdPilula } from "@/lib/busca/pilulas";
+import { OPCOES_ESTADIA, valorQuartos, type FiltrosPainel } from "@/lib/busca/painel-filtros";
+import { valorDaPilula } from "@/lib/busca/pilulas";
 import { algumaEmCinza, facetaUnica } from "@/lib/busca/facetas";
 import { ExplicacaoCinza } from "./explicacao-cinza";
-import { NIVEIS, ROTULO_NIVEL, type Nivel } from "@/config/niveis";
-import { grupoNivel } from "@/lib/busca/filtro-nivel";
+import { SalvarBusca } from "./salvar-busca";
 import { ROTULO_DATAS_FLEXIVEIS } from "@/lib/busca/datas-flexiveis";
 import { cn } from "@/lib/utils";
 
-const ROTULO = ROTULO_PILULA;
-const ICONE: Record<IdPilula, React.ComponentType<{ className?: string }>> = { datas: CalendarDays, local: MapPin, tipo: Home, preco: Wallet, nivel: Award, ordenar: ArrowUpDown };
+// E1390: o valor da pílula "Quartos e banheiros" mora em painel-filtros.ts (testável sem o React); reexportado aqui.
+export { valorQuartos };
 
 /**
- * E82-A + E91 + E95 (mockup BUSCA-CARD): UMA linha de controles — Datas · Local · Tipo · Preço · Nível · Mais filtros ·
- * Ordenar · Mapa. Pílulas de contorno; a ativa fica preenchida e mostra o valor. Cada pílula abre um painel pequeno logo
- * abaixo da linha (no celular a linha rola de lado). As opções e as contagens são as da folha (FILTROS-B); a escolha vale
- * na hora, pela mesma função da folha. "Mais filtros" abre a folha; "Mapa" alterna lista e mapa.
+ * E1390 (busca à FF; decisão do Daniel, 10/12): a barra de busca da /buscar e a linha de controles.
+ *   - Barra: cartão branco (a sombra da casa), de fora a fora no celular — seta de voltar; a cidade em negrito; a linha
+ *     de resumo "Adicionar datas • Até R$ X" (as datas moram aqui: tocar abre o painel com o local, a entrada, a duração
+ *     e os moradores); o ícone de filtros à direita, que abre a folha "Filtros" (Preço, Tipo, Nível e Ordenar moram lá).
+ *   - Linha de controles, também de fora a fora: "Quartos e banheiros ▾" (abre a folha dedicada), "Pets" com interruptor
+ *     (o mesmo ?pet=1 da folha) e o botão redondo da busca guardada. No computador, a pílula Mapa (E1373) fica ao lado.
+ * O painel da barra abre NO FLUXO, logo abaixo (E526): empurra a contagem e os cartões em vez de cobri-los.
  */
 export function BarraPilulas(p: {
   filtros: FiltrosPainel;
   contar: (f: FiltrosPainel) => number;
   aplicar: (f: FiltrosPainel) => void;
-  /** Conteúdo do painel Local (cidade/bairro, "Perto de", meio e tempo) — vem da busca. */
+  /** Conteúdo do Local (cidade/bairro, "Perto de", meio e tempo) — vem da busca. */
   painelLocal: React.ReactNode;
   local: string;
   perto: string | null;
   /** E921: tempo máximo até o destino (0 = só ordena). */
   ateMin?: number;
-  /** Moradores (adultos + crianças): o seletor vive no painel Datas. */
+  /** Moradores (adultos + crianças): o seletor vive no painel das datas. */
   painelMoradores: React.ReactNode;
   nMaisFiltros: number;
   onMaisFiltros: () => void;
-  ordem: string;
-  opcoesOrdem: [string, string][];
-  onOrdem: (v: string) => void;
+  /** E1390: abre a folha "Quartos e banheiros". */
+  onQuartos: () => void;
+  /** E1390: a busca guardada (botão redondo) — muda quando os filtros mudam. */
+  versaoBusca: string;
+  mostrarSalvar: boolean;
   mapa: boolean;
   onMapa: () => void;
 }) {
-  const [abertoRaw, setAberto] = useState<IdPilula | null>(null);
+  const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
+  const botaoAbrir = useRef<HTMLButtonElement>(null);
+  // O "Fechar" mora no fim do painel alto: ao fechar, o foco volta à barra e ela volta à vista — sem isto, a página
+  // ficava no meio da lista (achado do E1390, 10/12).
+  const fecharPainel = () => {
+    setAberto(false);
+    requestAnimationFrame(() => {
+      const b = botaoAbrir.current;
+      if (!b) return;
+      b.focus({ preventScroll: true });
+      // A barra volta para logo abaixo do cabeçalho preso (o <header> do site, ou o scroll-padding-top do app). Sem
+      // animação: o painel some de uma vez, e a rolagem suave a meio deixava a barra tapada pelo cabeçalho.
+      const caixaTopo = caixa.current?.getBoundingClientRect().top ?? 0;
+      const presos = [...document.querySelectorAll("header")].filter((h) => /sticky|fixed/.test(getComputedStyle(h).position));
+      const cabecalho = Math.max(0, ...presos.map((h) => h.getBoundingClientRect().bottom));
+      const folga = Math.max(cabecalho, parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 8;
+      if (caixaTopo < folga) window.scrollTo({ top: Math.max(0, window.scrollY + caixaTopo - folga), behavior: "instant" });
+    });
+  };
   useEffect(() => {
-    if (!abertoRaw) return;
+    if (!aberto) return;
     const fora = (e: MouseEvent) => {
       const alvo = e.target as Node;
       if (!alvo.isConnected || caixa.current?.contains(alvo)) return;
       if (alvo instanceof Element && alvo.closest("[data-folha], [role='listbox'], [role='option']")) return;
-      setAberto(null);
+      setAberto(false);
     };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAberto(null);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && fecharPainel();
     document.addEventListener("click", fora);
     document.addEventListener("keydown", esc);
     return () => {
       document.removeEventListener("click", fora);
       document.removeEventListener("keydown", esc);
     };
-  }, [abertoRaw]);
+  }, [aberto]);
 
   const f = p.filtros;
-  const rotuloOrdem = p.opcoesOrdem.find(([v]) => v === p.ordem)?.[1] ?? null;
-  const valor = (id: IdPilula) => valorDaPilula(id, f, { local: p.local, perto: p.perto, ateMin: p.ateMin, ordem: p.ordem === "relevance" ? null : rotuloOrdem });
-  const alterna = <K extends "maxPrice" | "tipo" | "periodo">(k: K, v: FiltrosPainel[K], vazio: FiltrosPainel[K]) => p.aplicar({ ...f, [k]: f[k] === v ? vazio : v });
-  const porNivel = Object.fromEntries(NIVEIS.map((v) => [v, p.contar({ ...f, nivelMin: v })])) as Record<Nivel, number>;
-  const nivel = grupoNivel(porNivel, f.nivelMin ?? "");
-  // E452: painel do Nível aberto numa busca que ficou sem nível (filtros mudaram) fecha — nunca um painel sem opções.
-  const aberto = abertoRaw === "nivel" && !nivel.visivel ? null : abertoRaw;
-
-  const pilula = (id: IdPilula) => {
-    const v = valor(id);
-    const Icone = ICONE[id];
-    return (
-      <Chip
-        key={id}
-        ativo={!!v}
-        aria-expanded={aberto === id}
-        aria-haspopup="true"
-        onClick={() => setAberto((a) => (a === id ? null : id))}
-        data-testid={`pilula-${id}`}
-        data-valor={v ?? ""}
-        className={cn("alvo-toque shrink-0 gap-2 whitespace-nowrap", aberto === id && !v && "border-ink")}
-      >
-        <Icone className="h-4 w-4" aria-hidden />
-        <span className="max-w-[12rem] truncate">{v ?? ROTULO[id]}</span>
-      </Chip>
-    );
-  };
-  const opcao = (key: string, ativo: boolean, n: number | null, desabilitado: boolean, onClick: () => void, rotulo: string, testId: string, descritoPor?: string) => (
-    <Chip
-      key={key}
-      ativo={ativo}
-      disabled={desabilitado}
-      aria-describedby={desabilitado ? descritoPor : undefined}
-      onClick={onClick}
-      data-testid={testId}
-      data-n={n ?? undefined}
-      className="alvo-toque disabled:cursor-not-allowed disabled:opacity-50"
-    >
-      {rotulo}
-      {n !== null && (
-        <span aria-hidden="true" className="tabular-nums opacity-70" data-testid={`${testId}-n`}>
-          {" "}
-          · {n}
-        </span>
-      )}
-    </Chip>
-  );
-
-  // E1384: o grupo com opção em cinza mostra, logo abaixo, a linha que explica o cinza; cada opção desativada a cita.
-  const grupoOpcoes = (nome: string, itens: ItemOpcao[]) => {
-    const id = `opcoes-cinza-${nome}`;
-    const cinza = algumaEmCinza(itens);
-    return (
-      <div data-testid={`grupo-opcoes-${nome}`}>
-        <div className="flex flex-wrap gap-2">{itens.map((i) => opcao(i.key, i.ativo, i.n, i.desabilitado, i.onClick, i.rotulo, i.testId, cinza ? id : undefined))}</div>
-        {cinza && <ExplicacaoCinza id={id} />}
-      </div>
-    );
-  };
+  const extra = { local: p.local, perto: p.perto, ateMin: p.ateMin };
+  const local = valorDaPilula("local", f, extra);
+  const datas = valorDaPilula("datas", f, extra);
+  const preco = valorDaPilula("preco", f, extra);
+  const quartos = valorQuartos(f);
+  const cinzaEstadia = OPCOES_ESTADIA.map((o) => ({ o, fc: facetaUnica(p.contar, f, "periodo", o.valor) }));
+  const idCinza = "opcoes-cinza-estadia";
+  const temCinza = algumaEmCinza(cinzaEstadia.map((x) => x.fc));
 
   return (
-    <div ref={caixa} className="relative" data-testid="busca-controles">
-      {/* E710: no celular as três AÇÕES (Mais filtros · Ordenar · Mapa) ficam numa linha própria, sempre à vista; só os
-          filtros (Datas · Local · Tipo · Preço · Nível) vêm na linha de cima, quebrando linha se preciso (E780). Do tablet para
-          cima é uma linha só. */}
-      <div role="toolbar" aria-label="Filtros da busca" className="flex flex-col gap-2 pb-1 sm:flex-row sm:items-center" data-testid="linha-pilulas">
-        {/* E780 reaberto (print do Daniel, 14/11): no celular a fileira NÃO rola de lado — rolava sob a margem (-mx-4), cortava o
-            primeiro chip na borda e mostrava a barra de rolagem. Os chips quebram linha, inteiros desde o primeiro, sem barra.
-            Do tablet para cima segue uma linha só, como antes. */}
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:flex-1 sm:flex-nowrap sm:overflow-x-auto sm:py-1" data-testid="pilulas-filtros">
-        {pilula("datas")}
-        {pilula("local")}
-        {pilula("tipo")}
-        {pilula("preco")}
-        {/* E452: filtro que não filtra não se mostra — a pílula só existe quando há nível para escolher (ou um já escolhido). */}
-        {nivel.visivel && pilula("nivel")}
-        {/* E1358: Pets com interruptor rápido (o mesmo ?pet=1 da folha; NF, internet e ruído seguem em "Mais filtros").
-            Decisão do Gerente (09/12), como na especificação: o interruptor diz "Pets"; o chip do cartão segue "Aceita pets". */}
-        <Chip
-          ativo={!!f.petsOnly}
-          onClick={() => p.aplicar({ ...f, petsOnly: !f.petsOnly })}
-          data-testid="pilula-pets"
-          className="alvo-toque shrink-0 gap-2 whitespace-nowrap"
-        >
-          <PawPrint className="h-4 w-4" aria-hidden /> Pets
-        </Chip>
+    <div ref={caixa} className="relative w-full" data-testid="busca-controles">
+      <div className="flex w-full flex-col gap-3 lg:flex-row lg:items-center" data-testid="linha-pilulas">
+        <div className="flex w-full items-center gap-1 rounded-xl bg-white p-1 shadow-flutuante lg:w-[32rem] lg:shrink-0" data-testid="barra-busca">
+          <Link
+            href="/"
+            aria-label="Voltar"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink hover:bg-surface-2"
+            data-testid="barra-voltar"
+          >
+            <ArrowLeft className="h-5 w-5" aria-hidden />
+          </Link>
+          <button
+            type="button"
+            aria-expanded={aberto}
+            aria-haspopup="dialog"
+            ref={botaoAbrir}
+            onClick={() => setAberto((a) => !a)}
+            className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center rounded-lg px-1 text-left"
+            data-testid="barra-abrir"
+          >
+            <span className="w-full truncate text-base font-semibold text-ink" data-testid="barra-local" data-valor={local ?? ""}>
+              {local ?? "Onde você quer morar?"}
+            </span>
+            <span className="w-full truncate text-sm text-muted" data-testid="barra-resumo">
+              {datas ?? "Adicionar datas"}
+              {" • "}
+              {preco ?? "Adicionar preço"}
+            </span>
+          </button>
+          <button
+            type="button"
+            onClick={p.onMaisFiltros}
+            aria-haspopup="dialog"
+            aria-label={p.nMaisFiltros > 0 ? `Filtros (${p.nMaisFiltros} ${p.nMaisFiltros === 1 ? "ligado" : "ligados"})` : "Filtros"}
+            className={cn("relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-ink", p.nMaisFiltros > 0 ? "border-ink" : "border-line hover:border-ink")}
+            data-testid="pilula-mais"
+            data-n={p.nMaisFiltros}
+          >
+            <SlidersHorizontal className="h-5 w-5" aria-hidden />
+            {p.nMaisFiltros > 0 && (
+              <span aria-hidden className="absolute -right-1 -top-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-forest px-1 text-xs font-semibold tabular-nums text-white">
+                {p.nMaisFiltros}
+              </span>
+            )}
+          </button>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-2 sm:shrink-0" data-testid="pilulas-acoes">
-        <Chip ativo={p.nMaisFiltros > 0} onClick={p.onMaisFiltros} aria-haspopup="dialog" data-testid="pilula-mais" className="alvo-toque shrink-0 gap-2 whitespace-nowrap">
-          <SlidersHorizontal className="h-4 w-4" aria-hidden /> Mais filtros
-          {p.nMaisFiltros > 0 && <span className="tabular-nums">({p.nMaisFiltros})</span>}
-        </Chip>
-        {pilula("ordenar")}
-        {/* F4/F5 (mockups busca-mapa-*, decisão do Gerente 06/12): a pílula Mapa ativa fica preenchida de VERDE nesta tela.
-            E1373 (Gerente, 09/12): só no computador; abaixo do lg o mapa abre pela pílula flutuante "Mapa | N imóveis". */}
-        <Chip
-          ativo={p.mapa}
-          onClick={p.onMapa}
-          data-testid="pilula-mapa"
-          className="alvo-toque hidden shrink-0 gap-2 whitespace-nowrap aria-pressed:border-forest aria-pressed:bg-forest lg:inline-flex"
-        >
-          <IconeMapa className="h-4 w-4" aria-hidden /> Mapa
-        </Chip>
+
+        <div className="flex w-full items-center gap-2 lg:w-auto lg:flex-1" data-testid="linha-controles">
+          <Chip
+            ativo={!!quartos}
+            onClick={p.onQuartos}
+            aria-haspopup="dialog"
+            className="alvo-toque min-w-0 flex-1 justify-between gap-2 whitespace-nowrap px-3 lg:flex-none lg:px-4"
+            data-testid="pilula-quartos"
+            data-valor={quartos ?? ""}
+          >
+            <span className="min-w-0 truncate">{quartos ?? "Quartos e banheiros"}</span>
+            <ChevronDown className="h-4 w-4 shrink-0" aria-hidden />
+          </Chip>
+          {/* E1358: Pets com interruptor (o mesmo ?pet=1 da folha). Decisão do Gerente (09/12): o interruptor diz "Pets";
+              o chip do cartão segue "Aceita pets". */}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={!!f.petsOnly}
+            onClick={() => p.aplicar({ ...f, petsOnly: !f.petsOnly, petPorte: f.petsOnly ? "" : f.petPorte })}
+            className={cn("alvo-toque inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3 text-sm font-semibold text-ink lg:gap-3 lg:px-4", f.petsOnly ? "border-ink" : "border-line hover:border-ink")}
+            data-testid="pilula-pets"
+          >
+            Pets
+            <span aria-hidden className={cn("relative inline-flex h-6 w-10 shrink-0 rounded-full transition-colors", f.petsOnly ? "bg-forest" : "bg-line")}>
+              <span className={cn("absolute left-1 top-1 h-4 w-4 rounded-full bg-white motion-safe:transition-transform", f.petsOnly && "translate-x-4")} />
+            </span>
+          </button>
+          {p.mostrarSalvar && <SalvarBusca redondo versao={p.versaoBusca} />}
+          {/* F4/F5 + E1373: a pílula Mapa só no computador; abaixo do lg o mapa abre pela pílula flutuante. */}
+          <Chip
+            ativo={p.mapa}
+            onClick={p.onMapa}
+            data-testid="pilula-mapa"
+            className="alvo-toque hidden shrink-0 gap-2 whitespace-nowrap aria-pressed:border-forest aria-pressed:bg-forest lg:inline-flex"
+          >
+            <IconeMapa className="h-4 w-4" aria-hidden /> Mapa
+          </Chip>
         </div>
       </div>
 
       {aberto && (
-        // E526 (D12): o painel abre NO FLUXO, logo abaixo da linha de pílulas — empurra o título e os cartões em vez de
-        // ficar por cima deles (antes: absolute z-40, cobria "N imóveis em …" e os primeiros cartões).
-        <div className="mt-2 max-h-[calc(100dvh-13rem)] overflow-y-auto rounded-xl border border-line bg-white p-4 shadow-flutuante sm:w-[28rem] lg:max-h-none lg:overflow-visible" data-testid={`painel-pilula-${aberto}`} role="dialog" aria-label={ROTULO[aberto]}>
-          {aberto === "datas" && (
-            <div className="space-y-4">
+        <div
+          className="mt-2 max-h-[calc(100dvh-13rem)] overflow-y-auto rounded-xl border border-line bg-white p-4 shadow-flutuante sm:w-[28rem] lg:max-h-none lg:overflow-visible"
+          data-testid="painel-pilula-busca"
+          role="dialog"
+          aria-label="Local e datas"
+        >
+          <div className="space-y-6">
+            <div className="space-y-4" data-testid="painel-pilula-local">
+              {p.painelLocal}
+            </div>
+            <div className="space-y-4 border-t border-line pt-6" data-testid="painel-pilula-datas">
               <label className="block text-sm font-semibold text-ink">
                 Entrada a partir de
                 {/* E136: o campo de data do site (no computador, o calendário em pt-BR; no celular, o do aparelho). */}
@@ -193,78 +213,37 @@ export function BarraPilulas(p: {
                   {ROTULO_DATAS_FLEXIVEIS}
                 </label>
               )}
-              {/* I1 (opção (a) do coordenador): a busca pede o período inteiro — a entrada e por quanto tempo. A duração mora SÓ
-                  aqui (saiu da folha "Mais filtros", regra E105 de um sítio só). O mesmo estado (f.periodo), o mesmo ?periodo=
-                  no endereço e a mesma conta de ocupação do E1298 (estadiaConferida → passaBloqueios). */}
-              <div>
+              {/* I1: a busca pede o período inteiro — a entrada e por quanto tempo (o mesmo ?periodo= e a mesma conta de
+                  ocupação do E1298). */}
+              <div data-testid="grupo-opcoes-estadia">
                 <p className="text-sm font-semibold text-ink">Por quanto tempo?</p>
-                <div className="mt-2">
-                  {grupoOpcoes(
-                    "estadia",
-                    OPCOES_ESTADIA.map((o) => {
-                      const fc = facetaUnica(p.contar, f, "periodo", o.valor);
-                      return { key: String(o.valor), ativo: f.periodo === o.valor, n: fc.n, desabilitado: fc.desabilitado, onClick: () => alterna("periodo", o.valor, 0), rotulo: o.rotulo, testId: `pilula-datas-estadia-${o.valor}` };
-                    }),
-                  )}
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {cinzaEstadia.map(({ o, fc }) => (
+                    <Chip
+                      key={o.valor}
+                      ativo={f.periodo === o.valor}
+                      disabled={fc.desabilitado}
+                      aria-describedby={fc.desabilitado && temCinza ? idCinza : undefined}
+                      onClick={() => p.aplicar({ ...f, periodo: f.periodo === o.valor ? 0 : o.valor })}
+                      data-testid={`pilula-datas-estadia-${o.valor}`}
+                      data-n={fc.n}
+                      className="alvo-toque disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {o.rotulo}
+                      <span aria-hidden="true" className="tabular-nums opacity-70" data-testid={`pilula-datas-estadia-${o.valor}-n`}>
+                        {" "}
+                        · {fc.n}
+                      </span>
+                    </Chip>
+                  ))}
                 </div>
+                {temCinza && <ExplicacaoCinza id={idCinza} />}
               </div>
               {p.painelMoradores}
             </div>
-          )}
-          {aberto === "local" && <div className="space-y-4">{p.painelLocal}</div>}
-          {aberto === "tipo" &&
-            grupoOpcoes(
-              "tipo",
-              OPCOES_TIPO.map((o) => {
-                const fc = facetaUnica(p.contar, f, "tipo", o.valor);
-                return { key: o.valor, ativo: f.tipo === o.valor, n: fc.n, desabilitado: fc.desabilitado, onClick: () => alterna("tipo", o.valor, ""), rotulo: o.rotulo, testId: `pilula-tipo-${o.valor}` };
-              }),
-            )}
-          {aberto === "preco" &&
-            grupoOpcoes(
-              "preco",
-              OPCOES_PRECO.map((o) => {
-                const fc = facetaUnica(p.contar, f, "maxPrice", o.valor);
-                return { key: String(o.valor), ativo: f.maxPrice === o.valor, n: fc.n, desabilitado: fc.desabilitado, onClick: () => alterna("maxPrice", o.valor, 0), rotulo: o.rotulo, testId: `pilula-preco-${o.valor}` };
-              }),
-            )}
-          {/* E105: o nível mora só aqui (saiu da folha "Mais filtros"). E452: só abre com o que escolher — as 3 opções com o
-              contador do resultado atual (zero = desabilitada, como Tipo e Preço); sem nível no resultado a pílula nem aparece. */}
-          {aberto === "nivel" &&
-            grupoOpcoes(
-              "nivel",
-              NIVEIS.map((v) => ({
-                key: v,
-                ativo: f.nivelMin === v,
-                n: porNivel[v],
-                desabilitado: nivel.desabilitado[v],
-                onClick: () => p.aplicar({ ...f, nivelMin: f.nivelMin === v ? "" : v }),
-                rotulo: v === "premium" ? ROTULO_NIVEL[v] : `${ROTULO_NIVEL[v]} ou acima`,
-                testId: `pilula-nivel-${v}`,
-              })),
-            )}
-          {aberto === "ordenar" && (
-            <div className="flex flex-col gap-1" role="radiogroup" aria-label="Ordenar resultados">
-              {p.opcoesOrdem.map(([v, r]) => (
-                <button
-                  key={v}
-                  type="button"
-                  role="radio"
-                  aria-checked={p.ordem === v}
-                  onClick={() => {
-                    p.onOrdem(v);
-                    setAberto(null);
-                  }}
-                  className={cn("flex min-h-11 items-center rounded-lg px-3 text-left text-sm", p.ordem === v ? "bg-surface-2 font-semibold text-ink" : "text-ink hover:bg-surface-2")}
-                  data-testid={`pilula-ordem-${v}`}
-                >
-                  {r}
-                </button>
-              ))}
-            </div>
-          )}
+          </div>
           <div className="mt-4 flex justify-end">
-            <button type="button" onClick={() => setAberto(null)} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4" data-testid="painel-pilula-fechar">
+            <button type="button" onClick={fecharPainel} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4" data-testid="painel-pilula-fechar">
               Fechar
             </button>
           </div>
@@ -273,6 +252,3 @@ export function BarraPilulas(p: {
     </div>
   );
 }
-
-/** E1384: uma opção de um grupo das pílulas (Datas, Tipo, Preço, Nível). */
-type ItemOpcao = { key: string; ativo: boolean; n: number | null; desabilitado: boolean; onClick: () => void; rotulo: string; testId: string };

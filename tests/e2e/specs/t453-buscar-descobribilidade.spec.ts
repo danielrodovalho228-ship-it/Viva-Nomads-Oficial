@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { abrirLocalEDatas } from "../fixtures/busca-folha";
 
 /**
  * T453 — E106 (descobribilidade na /buscar), no uso real do Daniel:
@@ -46,8 +47,10 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
 
     test("2. o tempo de trajeto à vista em 1 clique (pílula Local), desabilitado até o destino", async ({ page }) => {
       await page.goto("/buscar?local=Uberl%C3%A2ndia", { waitUntil: "domcontentloaded" });
+      // Asserção alterada (E1390, 10/12): a pílula Local virou a linha de resumo da barra (barra-abrir), que abre num clique
+      // o painel único de local e datas (a seção painel-pilula-local dentro de painel-pilula-busca).
       await expect(async () => {
-        await page.getByTestId("pilula-local").click({ timeout: 5_000 });
+        await abrirLocalEDatas(page);
         await expect(page.getByTestId("painel-pilula-local")).toBeVisible({ timeout: 5_000 });
       }).toPass({ timeout: 60_000 });
       const painel = page.getByTestId("painel-pilula-local");

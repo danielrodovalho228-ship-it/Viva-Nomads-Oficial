@@ -38,7 +38,8 @@ async function abrirFolha(page: Page) {
 /** E105: o painel da pílula "Datas" (entrada e "datas flexíveis" moram só lá). */
 async function abrirDatas(page: Page) {
   await expect(async () => {
-    await page.getByTestId("pilula-datas").click({ timeout: 5_000 });
+    // Asserção alterada (E1390, 10/12): local e datas abrem pela linha de resumo da barra (barra-abrir); o valor lê-se em barra-resumo.
+    await page.getByTestId("barra-abrir").click({ timeout: 5_000 });
     await expect(page.getByTestId("painel-pilula-datas")).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 30_000 });
   return page.getByTestId("painel-pilula-datas");
@@ -75,7 +76,8 @@ test.describe("T285 — busca com datas flexíveis", () => {
     // E105: a data (e a flexibilidade) mora só na pílula "Datas" — saiu da folha "Mais filtros".
     const painel = await abrirDatas(page);
     await expect(painel.getByTestId("pilula-datas-entrada")).toHaveValue(dataBR(ENTRADA));
-    await expect(page.getByTestId("pilula-datas")).toContainText(`Entrada ${ENTRADA.split("-").reverse().slice(0, 2).join("/")}`);
+    // Asserção alterada (E1390, 10/12): local e datas abrem pela linha de resumo da barra (barra-abrir); o valor lê-se em barra-resumo.
+    await expect(page.getByTestId("barra-resumo")).toContainText(`Entrada ${ENTRADA.split("-").reverse().slice(0, 2).join("/")}`);
     const folha = await abrirFolha(page);
     await expect(folha.getByTestId("painel-datas")).toHaveCount(0);
   });

@@ -27,11 +27,14 @@ for (const largura of [390, 1280] as const) {
       })),
     );
     expect(porCartao.filter((c) => c.temMosaico).length, "a busca tem cartões com 3+ fotos (mosaico)").toBeGreaterThan(0);
-    for (const c of porCartao.filter((c) => c.temMosaico)) {
-      expect(c.mosaico, "mosaico com 3 fotos").toBe(3);
-      expect(c.pontos, "mosaico sem pontos de carrossel").toBe(0);
+    // Asserção alterada (E1358 reaberto, 09/12): decisão do Daniel — o mosaico vale para todos (1, 2 ou 3 fotos, nunca mais
+    // de 3 na página) e o carrossel saiu do cartão.
+    for (const c of porCartao) {
+      expect(c.temMosaico, "todo cartão com foto é mosaico").toBe(true);
+      expect(c.mosaico).toBeGreaterThanOrEqual(1);
+      expect(c.mosaico).toBeLessThanOrEqual(3);
+      expect(c.fotos + c.pontos, "sem carrossel").toBe(0);
     }
-    for (const c of porCartao.filter((c) => !c.temMosaico)) expect(c.fotos).toBeLessThanOrEqual(2);
     expect(porCartao.map((c) => c.prioridade > 0), "só o 1.º cartão com prioridade").toEqual(porCartao.map((_, i) => i === 0));
 
     // Toda imagem que cruza a tela (sem rolar) termina de carregar.

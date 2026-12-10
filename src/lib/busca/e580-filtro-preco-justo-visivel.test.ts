@@ -55,9 +55,11 @@ test("o filtro não depende mais da chave em lugar nenhum (painel e /buscar)", (
   assert.match(busca, /setPrecoJustoOnly\(f\.precoJustoOnly \?\? false\);/);
 });
 
-test("o chip existe no grupo Contrato do painel, com a faceta e o mesmo nome do selo", () => {
+// Asserção alterada (E1390, 10/12): na folha à FF o "Preço justo" é uma caixa da seção "Só na Viva" (decisão do Daniel:
+// Nível + Emite nota fiscal, Preço justo e Aceita negociação), com a mesma faceta e o mesmo nome do selo.
+test("o filtro existe na seção Só na Viva da folha, com a faceta e o mesmo nome do selo", () => {
   const folha = ler("src/components/busca/painel-filtros-celular.tsx");
-  const contrato = folha.slice(folha.indexOf('<Grupo titulo="Contrato"'), folha.indexOf('<Grupo titulo="Comodidades"'));
+  const contrato = folha.slice(folha.indexOf('titulo="Só na Viva"'), folha.indexOf('titulo="Ordenar"'));
   assert.match(contrato, /facetaInterruptor\(contar, rascunho, "precoJustoOnly"\)/);
   assert.match(contrato, /testId="faceta-selo-preco-justo"/);
   assert.match(contrato, /Preço justo/);

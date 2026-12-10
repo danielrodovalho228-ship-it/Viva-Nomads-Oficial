@@ -10,6 +10,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { FavoritosTabs } from "@/components/dashboard/favoritos-tabs";
 import { useFavoritos } from "@/lib/use-favoritos";
 import { SkeletonCartao } from "@/components/ui/skeleton";
+import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 
 export default function FavoritesPage() {
   const { favoritos: favorites, ids, loading } = useFavoritos();
@@ -29,6 +30,8 @@ export default function FavoritesPage() {
       />
       <FavoritosTabs />
 
+      {/* E1389: a faixa "Comparar (N)" acima da lista (E529), faixa normal da página. */}
+      <BarraCompararDaPagina />
       {loading && favorites.length === 0 && ids.length > 0 ? (
         <div className="grid auto-rows-fr gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true" data-testid="favoritos-carregando">
           {ids.map((id) => (

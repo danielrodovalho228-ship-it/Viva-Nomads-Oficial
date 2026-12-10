@@ -13,7 +13,8 @@ test.describe("T395 — E79: km até o destino no cartão e na página do imóve
   test("local pessoal: km no cartão e na página do imóvel", async ({ page }) => {
     await page.goto("/buscar", { waitUntil: "domcontentloaded" });
     // E82-A: o campo "Perto de…" mora no painel da pílula Local.
-    await page.getByTestId("pilula-local").click();
+    // Asserção alterada (E1390, 10/12): local e datas abrem pela linha de resumo da barra (barra-abrir); o valor lê-se em barra-resumo.
+    await page.getByTestId("barra-abrir").click();
     const campo = page.getByTestId("painel-pilula-local").getByTestId("campo-destino");
     await campo.getByTestId("outro-local-texto").fill("Hospital do Lab E79");
     await campo.getByTestId("outro-local-buscar").click();

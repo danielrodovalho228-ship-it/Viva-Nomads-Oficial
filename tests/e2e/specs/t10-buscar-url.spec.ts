@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { abrirSecao } from "../fixtures/busca-folha";
 
 /**
  * FILTROS-1 (E43): "Pronto para Morar" mora só na folha de filtros. E82-A: a folha abre pela pílula "Mais filtros" da
@@ -13,6 +14,8 @@ async function abrirFolha(page: Page) {
 
 async function ligarProntoPelaFolha(page: Page) {
   const folha = await abrirFolha(page);
+  // Asserção alterada (E1390, 10/12): "Pronto para Morar" mora na seção "Só na Viva" (fechada ao abrir a folha).
+  await abrirSecao(page, "so-na-viva");
   await folha.getByTestId("faceta-pronto").click({ timeout: 10_000 });
   await folha.getByTestId("aplicar-filtros").click({ timeout: 10_000 });
   await expect(folha).toBeHidden({ timeout: 10_000 });
@@ -21,7 +24,9 @@ async function ligarProntoPelaFolha(page: Page) {
 /** E82-A: sem chips de filtro ativo na página — o filtro ligado aparece marcado (aria-pressed) na folha. */
 async function esperarProntoLigadoNaFolha(page: Page) {
   const folha = await abrirFolha(page);
-  await expect(folha.getByTestId("faceta-pronto")).toHaveAttribute("aria-pressed", "true");
+  await abrirSecao(page, "so-na-viva");
+  // Asserção alterada (E1390, 10/12): "Pronto para Morar" virou caixa de marcar (marcada, não aria-pressed), na seção "Só na Viva".
+  await expect(folha.getByTestId("faceta-pronto")).toBeChecked();
 }
 
 /**
@@ -60,7 +65,8 @@ test.describe("T10 — Busca compartilhável (URL) @criticos", () => {
     await page.goto("/buscar?pronto=1&preco=3500", { waitUntil: "domcontentloaded" });
     await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     // E82-A: o preço aparece como valor da pílula "Preço"; "Pronto para Morar", marcado na folha.
-    await expect(page.getByTestId("pilula-preco")).toHaveAttribute("data-valor", "Até R$ 3.500");
+    // Asserção alterada (E1390, 10/12): a pílula "Preço" saiu da barra; o valor aparece na linha de resumo (barra-resumo).
+    await expect(page.getByTestId("barra-resumo")).toHaveText(/• Até R\$ 3\.500$/);
     await esperarProntoLigadoNaFolha(page);
     // O parâmetro do preço continua na URL (não foi apagado pelo sync no mount).
     expect(page.url()).toMatch(/preco=3500/);

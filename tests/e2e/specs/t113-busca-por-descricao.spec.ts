@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { opcaoDaFolha } from "../fixtures/busca-folha";
 
 /**
  * L-43 (vigia, 24/10): o painel e a /buscar não assentam em "networkidle" (t183, L-40); espera até 10 s e segue para o elemento.
@@ -26,17 +27,23 @@ test.describe("T113 — Busca por descrição", () => {
     await expect(page).toHaveURL(/quartos=2/);
     await expect(page).toHaveURL(/pet=1/);
     await expect(page).toHaveURL(/preco=2500/);
-    await expect(page.getByTestId("pilula-preco")).toHaveAttribute("data-valor", "Até R$ 2.500");
-    await expect(page.getByTestId("pilula-mais")).toContainText(/\(\d+\)/);
+    // Asserção alterada (E1390, 10/12): a pílula "Preço" saiu da barra; o valor aparece na linha de resumo (barra-resumo).
+    await expect(page.getByTestId("barra-resumo")).toHaveText(/• Até R\$ 2\.500$/);
+    // Asserção alterada (E1390, 10/12): o botão Filtros mostra a contagem no selo (data-n), não mais "(N)" no texto.
+    await expect(page.getByTestId("pilula-mais")).toHaveAttribute("data-n", /^[1-9]\d*$/);
     // FILTROS-2: Wi-Fi é garantia do padrão mínimo, não filtro — a frase o cita, mas não vira filtro.
     await expect(page).not.toHaveURL(/comod=[^&]*wifi/);
 
-    // Tirar um filtro tira só aquele: o preço sai pela própria pílula (vale na hora, mesmo com a lista vazia — a folha
-    // não aplica um conjunto que continua sem resultado).
-    await page.getByTestId("pilula-preco").click();
-    await page.getByTestId("painel-pilula-preco").getByTestId("pilula-preco-2500").click();
+    // Tirar um filtro tira só aquele.
+    // Asserção alterada (E1390, 10/12): a pílula "Preço" saiu da barra — o preço sai pela seção Preço da folha "Filtros"
+    // (tocar de novo desliga) e vale no "Mostrar N imóveis".
+    await (await opcaoDaFolha(page, "faceta-preco-2500")).click();
+    await expect(page.getByTestId("faceta-preco-2500")).toHaveAttribute("aria-pressed", "false");
+    await page.getByTestId("aplicar-filtros").click();
+    await expect(page.getByTestId("painel-filtros")).toBeHidden();
     await expect(page).not.toHaveURL(/preco=2500/);
-    await expect(page.getByTestId("pilula-preco")).toHaveAttribute("data-valor", "");
+    // Asserção alterada (E1390, 10/12): sem preço, a linha de resumo volta a "Adicionar preço".
+    await expect(page.getByTestId("barra-resumo")).toHaveText(/• Adicionar preço$/);
     await expect(page).toHaveURL(/quartos=2/);
     await expect(page).toHaveURL(/pet=1/);
     await page.keyboard.press("Escape");

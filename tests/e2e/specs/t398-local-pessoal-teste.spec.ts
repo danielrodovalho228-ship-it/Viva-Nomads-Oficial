@@ -26,7 +26,8 @@ const VISITANTE = "Anúncio de teste da equipe Viva — não é um imóvel dispo
 
 /** E82-A/E105: o campo do destino mora no painel da pílula Local da /buscar (como na t390). */
 async function abrirLocal(page: Page) {
-  await page.getByTestId("pilula-local").click();
+  // Asserção alterada (E1390, 10/12): local e datas abrem pela linha de resumo da barra (barra-abrir); o valor lê-se em barra-resumo.
+  await page.getByTestId("barra-abrir").click();
   await expect(page.getByTestId("painel-pilula-local")).toBeVisible({ timeout: 20_000 });
   return page.getByTestId("painel-pilula-local").getByTestId("campo-destino");
 }

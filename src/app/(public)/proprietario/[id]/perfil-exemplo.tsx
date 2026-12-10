@@ -13,6 +13,7 @@ import {
 } from "@/config/exemplo-proprietarios";
 import type { Property } from "@/lib/types";
 import { classeGradeImoveis } from "@/lib/proprietario/grade-imoveis";
+import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 
 const MESES = ["jan.", "fev.", "mar.", "abr.", "mai.", "jun.", "jul.", "ago.", "set.", "out.", "nov.", "dez."];
 
@@ -80,6 +81,8 @@ export function PerfilExemplo({ p }: { p: ProprietarioExemplo }) {
         <h2 id="imoveis-proprietario" className="font-title text-2xl font-semibold text-ink">
           Imóveis de {p.nome}
         </h2>
+        {/* E1389: a faixa "Comparar (N)" acima da lista (E529), faixa normal da página. */}
+        <BarraCompararDaPagina />
         <div className={`mt-4 ${classeGradeImoveis(imoveis.length)}`}>
           {imoveis.map((im) => (
             <PropertyCard key={im.id} property={im} />

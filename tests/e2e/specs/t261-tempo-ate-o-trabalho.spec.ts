@@ -207,7 +207,8 @@ test.describe("T261 — Tempo até o trabalho (Prompt 37)", () => {
       // E82-A: o aviso mora no painel da pílula Local (com o "Perto de…"); fecha antes de ler os cartões.
       // O clique antes da hidratação da barra não abre o painel (lab completo de 59b8652d): tenta de novo até abrir.
       await expect(async () => {
-        if (!(await page.getByTestId("painel-pilula-local").isVisible())) await page.getByTestId("pilula-local").click();
+        // Asserção alterada (E1390, 10/12): local e datas abrem pela linha de resumo da barra (barra-abrir); o valor lê-se em barra-resumo.
+        if (!(await page.getByTestId("painel-pilula-local").isVisible())) await page.getByTestId("barra-abrir").click();
         await expect(page.getByTestId("painel-pilula-local")).toBeVisible({ timeout: 2_000 });
       }).toPass({ timeout: 20_000 });
       await expect(page.getByTestId("painel-pilula-local").getByTestId("tempo-indisponivel")).toBeVisible({ timeout: 20_000 });

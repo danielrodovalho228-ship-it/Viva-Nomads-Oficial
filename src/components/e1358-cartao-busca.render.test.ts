@@ -4,7 +4,8 @@
   regra pura dos chips (src/lib/cartao-chips.ts):
    • ordem: fotos → marca "Anúncio de exemplo" (só nos de exemplo, 1.ª linha de texto) → tipo · local → título (1 linha)
      → "Livre a partir de" (E1306) → total a negrito com quartos/banheiros à direita → chips;
-   • fotos: mosaico 1 grande + 2 com 3 fotos ou mais; menos de 3, foto única/carrossel; sobre a foto SÓ o nível e o coração;
+   • fotos: mosaico 1 grande + 2 com 3 fotos ou mais; com 2, 1 grande + 1 ao lado; com 1, a foto única — sem carrossel em
+     nenhum caso (E1358 reaberto, 09/12; a trava dos três casos é e1358-cartao-todos); sobre a foto SÓ o nível e o coração;
    • chips: no máximo 4, nesta ordem — Emite NF → Internet (número SÓ medido no imóvel) → Silencioso (SÓ com o dado, a
      regra do filtro) → Aceita pets → vaga ou lavanderia; nunca um que o imóvel não tem; aceso com o filtro ativo;
    • preço: o da função existente do PR #4420 (totalDoCartao), sem cálculo novo; caução nunca entra;
@@ -149,13 +150,17 @@ test("preço: o total da função existente (totalDoCartao), a negrito, com quar
 
 test("fora do cartão: total repetido, '+ limpezas' e a caixa Comparar", () => {
   const html = cartao(completo(), { periodMonths: 3 });
-  for (const t of ["cartao-total-linha", "cartao-total-estadia", "cartao-limpezas-unicas", "cartao-aviso", "marcar-comparar"]) assert.equal(pos(html, t), -1, t);
+  for (const t of ["cartao-total-linha", "cartao-total-estadia", "cartao-limpezas-unicas", "cartao-aviso"]) assert.equal(pos(html, t), -1, t);
+  // Asserção alterada (E1389, 10/12 — decisão do Gerente sobre os mockups aprovados pelo Daniel): o "Comparar" voltou como
+  // pílula SOBRE a foto (camada da foto, fora do link); nada dele no corpo de texto do cartão.
+  assert.ok(pos(html, "marcar-comparar") > html.lastIndexOf("</a>"), "a pílula Comparar fora do link");
+  assert.ok(pos(html, "cartao-comparar-area") > html.lastIndexOf("</a>"), "na camada da foto");
   assert.doesNotMatch(html, /limpez/i);
   assert.equal(html.split(formatBRL(totalDoCartao(completo(), 3).valor)).length - 1, 1, "o total aparece uma vez só");
   assert.doesNotMatch(ler("app/(public)/buscar/search-client.tsx"), /marcar-comparar/);
 });
 
-test("fotos: mosaico 1 grande + 2 com 3 fotos ou mais; com menos, foto única/carrossel; sobre a foto só nível e coração", () => {
+test("fotos: mosaico 1 grande + 2 com 3 fotos ou mais; com 2, o mosaico de 2; sobre a foto só nível e coração", () => {
   const p = completo({ nivel: "conforto" } as Partial<Property>);
   const html = cartao(p);
   assert.ok(pos(html, "cartao-mosaico") >= 0);
@@ -164,8 +169,13 @@ test("fotos: mosaico 1 grande + 2 com 3 fotos ou mais; com menos, foto única/ca
   assert.ok(pos(html, "card-nivel") >= 0, "o nível sobre a foto");
   for (const t of ["selos-simbolos", "selo-pets", "selo-preco-justo", "cartao-negocia"]) assert.equal(pos(html, t), -1, `${t} sobre a foto`);
   assert.ok(pos(html, "favorito") >= 0, "o coração");
+  // Asserção alterada (E1389, 10/12 — decisão do Gerente): sobre a foto o nível, o coração e a pílula Comparar; mais nada.
+  const camadas = [...html.matchAll(/class="[^"]*\babsolute\b[^"]*" data-testid="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(camadas.filter((t) => t !== "selos-foto").sort(), ["cartao-comparar-area", "marcar-comparar"], "camadas sobre a foto além dos selos (a área e a pílula)");
   const dois = cartao(completo({ photos: p.photos.slice(0, 2) }));
-  assert.equal(pos(dois, "cartao-mosaico"), -1);
+  // Asserção alterada (E1358 reaberto, 09/12): decisão directa do Daniel — o cartão novo vale para todos; com 2 fotos é o
+  // mosaico de 2 (1 grande + 1 ao lado), não o carrossel.
+  assert.match(dois, /data-testid="cartao-mosaico" data-fotos-mosaico="2"/);
   assert.ok(pos(dois, "cartao-foto") >= 0);
 });
 
@@ -206,12 +216,17 @@ test("filtros: Pets com interruptor rápido na fila; NF, internet e ruído em 'M
   const barra = ler("components/busca/barra-pilulas.tsx");
   assert.match(barra, /data-testid="pilula-pets"/);
   assert.match(barra, /petsOnly: !f\.petsOnly/);
-  // Decisão do Gerente (09/12), como na ESPECIFICACAO-E1358: o controlo é o interruptor "Pets" na fila dos filtros rápidos
-  // (botão de alternar, aria-pressed pelo Chip); o chip do cartão continua "Aceita pets" (só leitura).
-  const pets = barra.slice(barra.indexOf('data-testid="pilula-pets"'), barra.indexOf("</Chip>", barra.indexOf('data-testid="pilula-pets"')));
-  assert.match(pets, /<PawPrint className="h-4 w-4" aria-hidden \/> Pets\s*$/);
-  const ate = barra.slice(barra.indexOf('data-testid="pilulas-filtros"'), barra.indexOf('data-testid="pilula-pets"'));
-  assert.ok(ate.length > 0 && !ate.includes("</div>"), "o interruptor fica dentro da fila dos filtros rápidos");
+  // Decisão do Gerente (09/12), como na ESPECIFICACAO-E1358: o controlo é o interruptor "Pets" na fila dos filtros rápidos;
+  // o chip do cartão continua "Aceita pets" (só leitura).
+  // Asserção alterada (E1390, 10/12): na barra à FF o "Pets" é um interruptor de verdade (role="switch", aria-checked) na
+  // linha de controles, entre "Quartos e banheiros" e a busca guardada.
+  const iPets = barra.indexOf('data-testid="pilula-pets"');
+  const pets = barra.slice(barra.lastIndexOf("<button", iPets), barra.indexOf("</button>", iPets));
+  assert.match(pets, /role="switch"/);
+  assert.match(pets, /aria-checked=\{!!f\.petsOnly\}/);
+  assert.match(pets, />\s*Pets\s*</);
+  const ate = barra.slice(barra.indexOf('data-testid="linha-controles"'), iPets);
+  assert.ok(ate.length > 0 && ate.includes('data-testid="pilula-quartos"'), "o interruptor fica na linha de controles, depois de Quartos e banheiros");
   assert.match(cartao(completo()), /data-chip="pets"[^>]*>[\s\S]*?Aceita pets<\/li>/);
   const folha = ler("components/busca/painel-filtros-celular.tsx");
   for (const t of ["faceta-nota", "faceta-silencioso", "faceta-internet-"]) assert.ok(folha.includes(t), t);

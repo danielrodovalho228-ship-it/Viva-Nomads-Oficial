@@ -60,7 +60,22 @@ async function medirCartoes(page: Page, ordem: string[]) {
       const nivel = c.querySelector('[data-testid="card-nivel"]')?.getBoundingClientRect();
       const coracao = c.querySelector('[data-testid="coracao"]')?.getBoundingClientRect();
       if (nivel && coracao && cruza(nivel, coracao)) achados.push(`${id}: nível cruza o coração`);
-      if (c.querySelector('[data-testid="marcar-comparar"]')) achados.push(`${id}: caixa Comparar no cartão`);
+      // Asserção alterada (E1389, 10/12 — decisão do Gerente): a pílula Comparar vive SOBRE a foto (excepção nomeada à regra
+      // "só o nível e o coração"), sem cruzar o nível nem o coração, e nunca no corpo de texto do cartão.
+      const pilula = c.querySelector('[data-testid="pilula-comparar"]')?.getBoundingClientRect();
+      const areaFoto = foto?.getBoundingClientRect();
+      if (!pilula || !areaFoto) achados.push(`${id}: sem a pílula Comparar`);
+      else {
+        if (pilula.left < areaFoto.left || pilula.right > areaFoto.right || pilula.top < areaFoto.top || pilula.bottom > areaFoto.bottom) achados.push(`${id}: pílula Comparar fora da foto`);
+        if (nivel && cruza(pilula, nivel)) achados.push(`${id}: pílula Comparar cruza o nível`);
+        if (coracao && cruza(pilula, coracao)) achados.push(`${id}: pílula Comparar cruza o coração`);
+        // Decisão do Gerente (10/12, veredito da Pista 3): canto inferior esquerdo, e nem o alvo de toque chega ao centro.
+        const alvo = c.querySelector('[data-testid="marcar-comparar"]')!.getBoundingClientRect();
+        const link = c.querySelector(":scope > a")!.getBoundingClientRect();
+        if (alvo.right >= link.left + link.width / 2 - 4) achados.push(`${id}: pílula Comparar chega ao centro do cartão`);
+        if (pilula.left - areaFoto.left > areaFoto.width / 3 || areaFoto.bottom - pilula.bottom > areaFoto.height / 4) achados.push(`${id}: pílula Comparar fora do canto inferior esquerdo`);
+      }
+      if (c.querySelector('[data-testid="cartao-texto"] [data-testid="marcar-comparar"]')) achados.push(`${id}: Comparar no corpo do cartão`);
     });
     return achados;
   }, ordem);
@@ -80,7 +95,9 @@ test.describe("T2350 — E1358: cartão da /buscar (padrão Furnished Finder)", 
 
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), "estouro lateral").toBeLessThanOrEqual(0);
       expect(await medirCartoes(page, ORDEM)).toEqual([]);
-      await expect(page.getByTestId("marcar-comparar")).toHaveCount(0);
+      // Asserção alterada (E1389, 10/12): a pílula "Comparar" volta, uma por cartão, sobre a foto (a varredura acima confere
+      // o sítio); sem nada marcado, a faixa não aparece.
+      await expect(page.getByTestId("marcar-comparar")).toHaveCount(await page.getByTestId("cartao-imovel").count());
       await expect(page.getByTestId("barra-comparar")).toHaveCount(0);
 
       // Toque ≥ 44: o coração do 1.º cartão e a pílula de Pets.
@@ -105,7 +122,8 @@ test.describe("T2350 — E1358: cartão da /buscar (padrão Furnished Finder)", 
   test("390 px: com ?pet=1 o chip 'Aceita pets' acende em todos os cartões; a pílula Pets fica ligada", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/buscar?pet=1", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("pilula-pets")).toHaveAttribute("aria-pressed", "true");
+    // Asserção alterada (E1390, 10/12): a pílula Pets virou interruptor (role=switch): ligada = aria-checked, não aria-pressed.
+    await expect(page.getByTestId("pilula-pets")).toHaveAttribute("aria-checked", "true");
     // A massa do laboratório pode não ter imóvel que aceite pets: aí a busca assenta vazia (e o chip aceso fica
     // provado no teste de renderização). Com cartões, todos levam o chip 'Aceita pets' aceso.
     const estadosDosCartoes = () =>

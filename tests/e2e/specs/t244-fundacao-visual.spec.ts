@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Locator, type APIRequestContext } from "@playwright/test";
+import { abrirSecao } from "../fixtures/busca-folha";
 
 /*
   T244 — Prompt 40, fundação visual (Estudo 1), público, 390 e 1280 px. Matriz do QA do Muse, um print por linha:
@@ -172,7 +173,10 @@ test.describe("T244 — Fundação visual (Prompt 40)", () => {
         // E82-A: no lugar da barra de busca, a linha única de pílulas (em pill) — a mesma em toda largura.
         const barra = page.getByTestId("linha-pilulas");
         await expect(barra).toBeVisible();
-        expect(Number.parseFloat((await estilo(page.getByTestId("pilula-local"))).raio), "pílula em pill").toBeGreaterThanOrEqual(20);
+        // Asserção alterada (E1390, 10/12): a pílula Local virou a barra-cartão (barra-busca); a pílula em pill da linha é a
+        // "Quartos e banheiros" (o mesmo Chip), e o botão Filtros é redondo.
+        expect(Number.parseFloat((await estilo(page.getByTestId("pilula-quartos"))).raio), "pílula em pill").toBeGreaterThanOrEqual(20);
+        expect(Number.parseFloat((await estilo(page.getByTestId("pilula-mais"))).raio), "botão Filtros redondo").toBeGreaterThanOrEqual(20);
         await barra.screenshot({ path: `${SAIDA}/t244-buscar-barra-${largura}.png` });
 
         const cartoes = page.getByTestId("cartao-imovel");
@@ -191,7 +195,10 @@ test.describe("T244 — Fundação visual (Prompt 40)", () => {
           expect(Math.round(caixa.height)).toBe(altura(largura));
           expect(caixa.width).toBeLessThanOrEqual(460);
         }
-        const chip = folha.getByRole("button", { name: "Aceita pets", exact: true });
+        // Asserção alterada (E1390, 10/12): "Aceita pets" virou caixa rápida (cartão, não chip); o chip da folha agora mora
+        // nas seções em sanfona (fechadas ao abrir) — confere o 1º chip de preço com imóvel, na seção Preço.
+        await abrirSecao(page, "preco");
+        const chip = folha.locator('button[data-testid^="faceta-preco-"]:not([disabled])').first();
         const antes = await estilo(chip);
         expect(Number.parseFloat(antes.raio), "chip em pill").toBeGreaterThanOrEqual(20);
         expect(antes.borda).toBe("1px");
@@ -214,7 +221,9 @@ test.describe("T244 — Fundação visual (Prompt 40)", () => {
         for (const proibido of ["Ambos", "Indiferente", "Tanto faz", "Qualquer"]) await expect(folha.getByRole("button", { name: proibido, exact: true })).toHaveCount(0);
         await page.screenshot({ path: `${SAIDA}/t244-buscar-folha-${largura}.png` });
         // I1: a Estadia saiu da folha (mora na pílula Datas); o print dos chips passa a ser o grupo "Quartos".
-        await folha.getByText("Quartos", { exact: true }).locator("xpath=..").screenshot({ path: `${SAIDA}/t244-buscar-chips-${largura}.png` });
+        // Asserção alterada (E1390, 10/12): Quartos mora na seção em sanfona (fechada ao abrir): abre e fotografa a barra.
+        await abrirSecao(page, "quartos");
+        await folha.getByTestId("barra-quartos").screenshot({ path: `${SAIDA}/t244-buscar-chips-${largura}.png` });
         await semRolagemLateral(page);
       });
 
@@ -230,10 +239,11 @@ test.describe("T244 — Fundação visual (Prompt 40)", () => {
         await expect(aplicar).toHaveAttribute("data-total", String(total));
         // Uma escolha que filtra de verdade (0 < n), tentando da mais seletiva para a menos.
         let n = 0;
-        const quartos = folha.locator("fieldset", { hasText: "Quartos" });
-        for (const rotulo of ["3+", "2+", "1+"]) {
+        // Asserção alterada (E1390, 10/12): Quartos é a barra segmentada (rádios faceta-quartos-N) na seção em sanfona.
+        await abrirSecao(page, "quartos");
+        for (const v of [3, 2, 1]) {
           // E131 (#1332): a opção sem imóvel nesta base vem desabilitada (data-n="0"); pula para a próxima.
-          const opcao = quartos.getByRole("button", { name: rotulo, exact: true });
+          const opcao = folha.getByTestId(`faceta-quartos-${v}`);
           if (await opcao.isDisabled()) continue;
           await opcao.click();
           n = Number(await aplicar.getAttribute("data-total"));
@@ -248,9 +258,12 @@ test.describe("T244 — Fundação visual (Prompt 40)", () => {
         await expect(page).toHaveURL(/quartos=\d/);
 
         folha = await abrirFolha(page);
-        expect(await folha.locator('[aria-pressed="true"]').count()).toBeGreaterThan(0);
+        // Asserção alterada (E1390, 10/12): a escolha de quartos é rádio (aria-checked) na seção Quartos, fechada ao abrir.
+        await abrirSecao(page, "quartos");
+        expect(await folha.locator('[aria-pressed="true"], [aria-checked="true"]').count()).toBeGreaterThan(0);
         await folha.getByTestId("limpar-tudo").click();
-        await expect(folha.locator('[aria-pressed="true"]'), "Limpar tudo desliga todos os chips").toHaveCount(0);
+        // Asserção alterada (E1390, 10/12): conta também os rádios (aria-checked) e as caixas marcadas.
+        await expect(folha.locator('[aria-pressed="true"], [aria-checked="true"], input[type="checkbox"]:checked'), "Limpar tudo desliga todos os chips").toHaveCount(0);
         await expect(folha.getByTestId("aplicar-filtros"), "Limpar tudo volta ao total").toHaveAttribute("data-total", String(total));
         await page.screenshot({ path: `${SAIDA}/t244-buscar-limpar-tudo-${largura}.png` });
         await folha.getByTestId("aplicar-filtros").click();
@@ -415,7 +428,9 @@ test.describe("T244 — Fundação visual (Prompt 40)", () => {
         await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
         const cartoes = page.getByTestId("cartao-imovel");
         await expect(cartoes.first()).toBeVisible();
-        // Carrossel: o cartão com mais de 1 foto mostra os pontos (o 1º aceso) e desliza.
+        // Asserção alterada (E1358 reaberto, 09/12): decisão do Daniel — o cartão da busca não tem mais carrossel (mosaico
+        // para todos); nenhum cartão mostra pontos. O ramo abaixo fica só para outras listas que ainda os tenham.
+        await expect(page.getByTestId("cartao-pontos")).toHaveCount(0);
         const comPontos = cartoes.filter({ has: page.getByTestId("cartao-pontos") }).first();
         if (await comPontos.count()) {
           await expect(comPontos.getByTestId("cartao-pontos").locator('[data-ativo="1"]')).toHaveCount(1);
@@ -443,14 +458,16 @@ test.describe("T244 — Fundação visual (Prompt 40)", () => {
         expect(apoioGrande, "cinza de apoio só em miúdo").toEqual([]);
         // Sombra: o cartão, a barra de busca e os chips não têm; o que flutua tem.
         expect((await estilo(cartoes.first().locator("a").first())).sombra).toBe("none");
-        expect((await estilo(page.getByTestId("pilula-preco"))).sombra, "pílula sem sombra").toBe("none");
+        // Asserção alterada (E1390, 10/12): a pílula Preço saiu da linha (mora na folha Filtros); a pílula da linha é a "Quartos e banheiros".
+        expect((await estilo(page.getByTestId("pilula-quartos"))).sombra, "pílula sem sombra").toBe("none");
         // E95: o flutuante "Fale com a Viva" não aparece na /buscar.
         await expect(page.getByTestId("fale-com-a-viva")).toBeHidden();
         // E82-A: o painel da pílula flutua sob a linha (no lugar da faixa de filtros presa da busca compacta).
-        await page.getByTestId("pilula-preco").click();
-        expect((await estilo(page.getByTestId("painel-pilula-preco"))).sombra, "painel da pílula flutua").not.toBe("none");
+        // Asserção alterada (E1390, 10/12): o painel da barra é um só (local e datas), aberto pela linha de resumo (barra-abrir).
+        await page.getByTestId("barra-abrir").click();
+        expect((await estilo(page.getByTestId("painel-pilula-busca"))).sombra, "painel da pílula flutua").not.toBe("none");
         await page.keyboard.press("Escape");
-        await expect(page.getByTestId("painel-pilula-preco")).toHaveCount(0);
+        await expect(page.getByTestId("painel-pilula-busca")).toHaveCount(0);
         if (largura >= 1024) {
           const pino = page.getByTestId("pin-mapa").first();
           if (await pino.isVisible().catch(() => false)) expect((await estilo(pino)).sombra, "botão do mapa").not.toBe("none");

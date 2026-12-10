@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { abrirTodasAsSecoes } from "../fixtures/busca-folha";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /**
@@ -29,7 +30,8 @@ async function abrirFolha(page: Page, url: string) {
     await page.getByTestId("pilula-mais").click({ timeout: 5_000 });
     await expect(page.getByTestId("painel-filtros")).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 60_000 });
-  return page.getByTestId("painel-filtros");
+  // Asserção alterada (E1390, 10/12): as seções da folha "Filtros" abrem fechadas; abrem-se todas para ver a folha inteira.
+  return abrirTodasAsSecoes(page);
 }
 const n = async (page: Page, testId: string) => Number(await page.getByTestId(testId).getAttribute("data-n"));
 const total = async (page: Page) => Number(await page.getByTestId("aplicar-filtros").getAttribute("data-total"));
@@ -75,26 +77,18 @@ test.describe("T350 — FILTROS-1: filtros honestos na /buscar", () => {
     test(`facetas com contagem, zero desabilitado e aplicar = chip — ${largura} px`, async ({ page }) => {
       test.setTimeout(150_000);
       await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
-      // E105: Preço e Tipo moram só nas pílulas da linha de cima — as contagens honestas aparecem lá.
-      await page.goto(`/buscar?local=${encodeURIComponent(CIDADE)}`, { waitUntil: "domcontentloaded" });
-      await expect(async () => {
-        await page.getByTestId("pilula-preco").click({ timeout: 5_000 });
-        await expect(page.getByTestId("painel-pilula-preco")).toBeVisible({ timeout: 5_000 });
-      }).toPass({ timeout: 60_000 });
-      // E20: "Até R$ 2.500" compara o total (A = 2.300 + 300 de condomínio fica fora).
-      await expect.poll(() => n(page, "pilula-preco-2500"), { timeout: 30_000 }).toBe(2);
-      expect(await n(page, "pilula-preco-3500")).toBe(3);
-      await page.getByTestId("pilula-tipo").click();
-      // E42: tipos com contagem; os de 0 ficam desabilitados.
-      expect(await n(page, "pilula-tipo-studio")).toBe(1);
-      expect(await n(page, "pilula-tipo-apartamento")).toBe(2);
-      await expect(page.getByTestId("pilula-tipo-loft")).toBeDisabled();
-      await expect(page.getByTestId("pilula-tipo-loft-n")).toHaveText("· 0");
-      await page.keyboard.press("Escape");
+      // E105 → E1390 (10/12): Preço e Tipo voltaram à folha "Filtros", cada um na sua seção — as contagens honestas estão lá.
+      // Asserção alterada (E1390, 10/12): pilula-preco-*/pilula-tipo-* → faceta-preco-*/faceta-tipo-* da folha.
       const folha = await abrirFolha(page, `/buscar?local=${encodeURIComponent(CIDADE)}`);
       await expect.poll(() => total(page), { timeout: 30_000 }).toBe(3);
-      await expect(folha.getByTestId("faceta-tipo-apartamento")).toHaveCount(0);
-      await expect(folha.getByTestId("faceta-preco-2500")).toHaveCount(0);
+      // E20: "Até R$ 2.500" compara o total (A = 2.300 + 300 de condomínio fica fora).
+      await expect.poll(() => n(page, "faceta-preco-2500"), { timeout: 30_000 }).toBe(2);
+      expect(await n(page, "faceta-preco-3500")).toBe(3);
+      // E42: tipos com contagem; os de 0 ficam desabilitados.
+      expect(await n(page, "faceta-tipo-studio")).toBe(1);
+      expect(await n(page, "faceta-tipo-apartamento")).toBe(2);
+      await expect(page.getByTestId("faceta-tipo-loft")).toBeDisabled();
+      await expect(page.getByTestId("faceta-tipo-loft-n")).toHaveText("· 0");
 
       // FILTROS-2: Wi-Fi e Cozinha equipada são garantia do padrão mínimo — linha no lugar do chip; E (em adequação) não conta.
       await expect(page.getByTestId("painel-garantia-minima")).toHaveText("Padrão mínimo Viva em todos os imóveis: internet Wi-Fi, cozinha equipada e mais 10 itens.");

@@ -19,6 +19,10 @@ const CHAVES = [
   "internet", "medida",
   // Prompt 55 B2: datas flexíveis.
   "flex",
+  // E1390: banheiros, Studio, "Número exato" e acessibilidade.
+  "banheiros", "studio", "exato", "acess",
+  // Pista 3 (ORDEM-DUET-2302): o "Número exato" dos Banheiros, à parte do dos Quartos (mockup aprovado).
+  "exatob",
 ] as const;
 
 export const LIMITE_BUSCAS_SALVAS = 20;

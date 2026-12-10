@@ -26,13 +26,20 @@ function classesDoElemento(fonte: string, marca: string, abertura: string) {
   return classes(m[1] ?? m[2]);
 }
 
-test("S3-1: as pílulas da barra (Datas…Nível, Ordenar) têm área de toque de 44 px", () => {
-  const pilula = barra.slice(barra.indexOf("const pilula"), barra.indexOf("const opcao"));
-  assert.deepEqual(classesDoElemento(pilula, "data-testid={`pilula-${id}`}", "<Chip"), classes("alvo-toque shrink-0 gap-2 whitespace-nowrap"));
+// Asserção alterada (E1390, 10/12): a barra à FF trocou as pílulas Datas…Ordenar pela linha de resumo (um botão de 44 px)
+// e pelo ícone de filtros (44 × 44); Tipo, Preço, Nível e Ordenar moram na folha "Filtros" (S3-5). A regra continua: todo
+// controle da barra e da linha de controles tem 44 px de área de toque.
+test("S3-1: a linha de resumo da barra (local e datas) tem 44 px de altura", () => {
+  assert.ok(classesDoElemento(barra, 'data-testid="barra-abrir"', "<button").includes("min-h-11"));
+  assert.ok(classesDoElemento(barra, 'data-testid="barra-voltar"', "<Link").includes("h-11"));
 });
 
-test("S3-2: Mais filtros e Mapa têm área de toque de 44 px", () => {
-  assert.deepEqual(classesDoElemento(barra, 'data-testid="pilula-mais"', "<Chip"), classes("alvo-toque shrink-0 gap-2 whitespace-nowrap"), "pilula-mais");
+test("S3-2: ícone de filtros, Quartos e banheiros, Pets e Mapa têm área de toque de 44 px", () => {
+  const mais = classesDoElemento(barra, 'data-testid="pilula-mais"', "<button");
+  assert.ok(mais.includes("h-11") && mais.includes("w-11"), "pilula-mais");
+  assert.ok(classesDoElemento(barra, 'data-testid="pilula-quartos"', "<Chip").includes("alvo-toque"), "pilula-quartos");
+  const pets = classesDoElemento(barra, 'data-testid="pilula-pets"', "<button");
+  assert.ok(pets.includes("alvo-toque") && pets.includes("min-h-11"), "pilula-pets");
   // F4/F5 (06/12): a pílula Mapa ativa é verde (mockups busca-mapa-*); a área de toque é a mesma.
   // Asserção alterada (E1373, 09/12): a pílula Mapa da fila só aparece no computador (hidden … lg:inline-flex).
   assert.deepEqual(
@@ -42,16 +49,15 @@ test("S3-2: Mais filtros e Mapa têm área de toque de 44 px", () => {
   );
 });
 
-test("S3-3: a fileira de filtros do tablet para cima deixa 4 px em cima e embaixo (a área de toque não é cortada pela rolagem)", () => {
-  assert.deepEqual(
-    classesDoElemento(barra, 'data-testid="pilulas-filtros"', "<div"),
-    classes("flex min-w-0 flex-wrap items-center gap-2 sm:flex-1 sm:flex-nowrap sm:overflow-x-auto sm:py-1"),
-  );
+test("S3-3: a linha de controles não rola (nenhuma área de toque cortada pela rolagem)", () => {
+  assert.ok(!classesDoElemento(barra, 'data-testid="linha-controles"', "<div").some((c) => /overflow/.test(c)));
 });
 
-test("S3-4: as opções dos painéis (período, tipo, preço, nível) têm área de toque de 44 px", () => {
-  const opcao = barra.slice(barra.indexOf("const opcao"), barra.indexOf("return (", barra.indexOf("const opcao")));
-  assert.deepEqual(classesDoElemento(opcao, "data-testid={testId}", "<Chip"), classes("alvo-toque disabled:cursor-not-allowed disabled:opacity-50"));
+test("S3-4: as opções do painel das datas (duração) e as barras de quartos têm área de toque de 44 px", () => {
+  const estadia = barra.slice(barra.indexOf("cinzaEstadia.map"));
+  assert.deepEqual(classesDoElemento(estadia, "data-testid={`pilula-datas-estadia-${o.valor}`}", "<Chip"), classes("alvo-toque disabled:cursor-not-allowed disabled:opacity-50"));
+  const quartos = ler("src/components/busca/folha-quartos.tsx");
+  assert.match(quartos, /"min-h-11 min-w-0 flex-1 border-l/);
 });
 
 test("S3-5: as opções da folha Mais filtros têm área de toque de 44 px", () => {

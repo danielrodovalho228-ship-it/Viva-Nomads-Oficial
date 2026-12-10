@@ -11,10 +11,12 @@ import { test, expect, type Page } from "@playwright/test";
 test.use({ storageState: { cookies: [], origins: [] } });
 
 const LARGURAS = [320, 360, 390, 1280];
+// Asserção alterada (E1390, 10/12): o "Mais filtros" virou o botão redondo "Filtros" (só ícone + selo): o contador mora
+// no data-n e no nome acessível ("Filtros (N ligados)"), não mais no texto.
 const ESTADOS = [
-  { nome: "sem filtro", query: "", rotulo: /^Mais filtros$/ },
-  { nome: "1 filtro", query: "&pet=1", rotulo: /^Mais filtros \(1\)$/ },
-  { nome: "2 filtros", query: "&pet=1&garantia=caucao", rotulo: /^Mais filtros \(2\)$/ },
+  { nome: "sem filtro", query: "", n: "0", rotulo: /^Filtros$/ },
+  { nome: "1 filtro", query: "&pet=1", n: "1", rotulo: /^Filtros \(1 ligado\)$/ },
+  { nome: "2 filtros", query: "&pet=1&garantia=caucao", n: "2", rotulo: /^Filtros \(2 ligados\)$/ },
 ];
 
 async function dentroDaTela(page: Page, testId: string, largura: number) {
@@ -42,10 +44,15 @@ for (const largura of LARGURAS) {
       const mais = page.getByTestId("pilula-mais").first();
       await expect(mais).toBeVisible({ timeout: 30_000 });
       // O contador vem da URL lida no cliente: espera o rótulo do estado.
-      await expect.poll(async () => (await mais.innerText()).replace(/\s+/g, " ").trim(), { timeout: 30_000 }).toMatch(estado.rotulo);
+      // Asserção alterada (E1390, 10/12): o contador do botão redondo "Filtros" é o data-n e o aria-label (sem texto visível).
+      await expect(mais).toHaveAttribute("data-n", estado.n, { timeout: 30_000 });
+      await expect(mais).toHaveAttribute("aria-label", estado.rotulo);
 
       await dentroDaTela(page, "pilula-mais", largura);
-      await dentroDaTela(page, "pilula-ordenar", largura);
+      // Asserção alterada (E1390, 10/12): o "Ordenar" saiu da fila (mora na folha Filtros); os vizinhos do contador na
+      // fila agora são a pílula "Quartos e banheiros" e o interruptor Pets — dentro da tela e tocáveis.
+      await dentroDaTela(page, "pilula-quartos", largura);
+      await dentroDaTela(page, "pilula-pets", largura);
       // Asserção alterada (E1373, 09/12): abaixo do lg o mapa abre pela pílula flutuante "Mapa | N imóveis"; a pílula Mapa da fila é só do computador.
       if (largura >= 1024) await dentroDaTela(page, "pilula-mapa", largura);
       else {

@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { adm } from "../fixtures/laboratorio";
 import { apagarMassaFiltrosBusca, criarMassaFiltrosBusca, type MassaFiltros } from "../fixtures/massa-filtros-busca";
+import { abrirLocalEDatas, abrirSecao, opcaoDaFolha } from "../fixtures/busca-folha";
 
 // Frente 3 (busca): desde o E131 os exemplos saem das contagens quando há anúncio real; no laboratório, um anúncio real
 // cobre os atalhos e chips que este spec toca (fixtures/massa-filtros-busca.ts). Fora do laboratório, nada muda.
@@ -26,9 +27,12 @@ test.afterAll(async () => {
  *  altura passou a ser a do conteúdo de cada cartão (o desenho aprovado não estica o cartão à altura da fila).
  *  E82-A + E91: a busca compacta saiu do cabeçalho. No lugar, UMA linha de pílulas (a mesma em toda largura) com o
  *  painel de cada pílula logo abaixo dela, e a linha da contagem "N imóveis em <cidade>" + Salvar busca + Descrever.
+ *  E1390 (busca à FF, 10/12): a linha de pílulas virou a barra (voltar · local e resumo · Filtros) e a linha de
+ *  controles (Quartos e banheiros · Pets · Salvar busca redondo · Mapa). Local e datas abrem num painel só, pela linha de
+ *  resumo; Preço, Tipo, Nível e Ordenar moram na folha "Filtros".
  */
 const semRolagem = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-/** Campo de cidade/bairro no painel da pílula Local (o texto de exemplo muda com ou sem o Mapbox). */
+/** Campo de cidade/bairro no painel de local e datas da barra (E1390; antes, o da pílula Local) (o texto de exemplo muda com ou sem o Mapbox). */
 const campoLocal = (page: Page) => page.getByTestId("painel-pilula-local").getByPlaceholder(/^(Cidade ou bairro|Endereço, bairro ou cidade)$/);
 
 test.describe("T71 — topo da /buscar", () => {
@@ -45,7 +49,8 @@ test.describe("T71 — topo da /buscar", () => {
     await expect(page.getByTestId("busca-compacta")).toHaveCount(0);
     const linha = page.getByTestId("linha-pilulas");
     await expect(linha).toBeVisible();
-    await expect(page.getByTestId("pilula-local")).toHaveAttribute("data-valor", "Uberlândia");
+    // Asserção alterada (E1390, 10/12): a cidade aparece na barra (a pílula Local saiu).
+    await expect(page.getByTestId("barra-local")).toHaveAttribute("data-valor", "Uberlândia");
     const lBox = (await linha.boundingBox())!;
     expect(lBox.y, "pílulas abaixo do cabeçalho").toBeGreaterThanOrEqual(hBox.y + hBox.height);
     expect(lBox.y - (hBox.y + hBox.height), "pílulas coladas ao cabeçalho").toBeLessThanOrEqual(40);
@@ -59,10 +64,11 @@ test.describe("T71 — topo da /buscar", () => {
     expect(h1Box.y - (lBox.y + lBox.height), "contagem colada às pílulas").toBeLessThanOrEqual(40);
 
     // Clicar numa pílula abre o painel dela logo abaixo da linha; "Fechar" fecha.
-    const preco = page.getByTestId("pilula-preco");
+    // Asserção alterada (E1390, 10/12): a pílula Preço saiu; a linha de resumo da barra abre o painel de local e datas.
+    const preco = page.getByTestId("barra-abrir");
     await preco.click();
     await expect(preco).toHaveAttribute("aria-expanded", "true");
-    const painel = page.getByTestId("painel-pilula-preco");
+    const painel = page.getByTestId("painel-pilula-busca");
     await expect(painel).toBeVisible();
     const pBox = (await painel.boundingBox())!;
     expect(pBox.y, "painel abaixo da linha de pílulas").toBeGreaterThanOrEqual(lBox.y + lBox.height);
@@ -77,9 +83,17 @@ test.describe("T71 — topo da /buscar", () => {
     await expect(salvar).toHaveText(/Salvar busca/);
     const tBox = (await total.boundingBox())!;
     const sBox = (await salvar.boundingBox())!;
-    expect(Math.abs(sBox.y + sBox.height / 2 - (tBox.y + tBox.height / 2)), "Salvar busca na linha da contagem").toBeLessThanOrEqual(12);
-    expect(Math.abs(tBox.y + tBox.height / 2 - (h1Box.y + h1Box.height / 2)), "complemento na linha da contagem").toBeLessThanOrEqual(12);
-    expect(tBox.x).toBeGreaterThan(h1Box.x);
+    // Asserção alterada (E1390, 10/12): fechar o painel alto devolve a barra para baixo do cabeçalho (a página pode ter
+    // rolado); a contagem mede-se de novo, no mesmo estado de rolagem do complemento.
+    const h1Depois = (await h1.boundingBox())!;
+    // Asserção alterada (E1390, 10/12): o "Salvar busca" virou o botão redondo da linha de controles (um lugar só) — no
+    // computador, na mesma linha da barra; a linha da contagem não o repete.
+    await expect(page.getByTestId("linha-controles").getByTestId("salvar-busca")).toBeVisible();
+    await expect(page.getByTestId("linha-contagem").getByTestId("salvar-busca")).toHaveCount(0);
+    const bBox = (await page.getByTestId("barra-busca").boundingBox())!;
+    expect(Math.abs(sBox.y + sBox.height / 2 - (bBox.y + bBox.height / 2)), "Salvar busca na linha da barra").toBeLessThanOrEqual(12);
+    expect(Math.abs(tBox.y + tBox.height / 2 - (h1Depois.y + h1Depois.height / 2)), "complemento na linha da contagem").toBeLessThanOrEqual(12);
+    expect(tBox.x).toBeGreaterThan(h1Depois.x);
     await expect(page.getByTestId("linha-contagem").getByTestId("abrir-descrever")).toBeVisible();
     expect(await semRolagem(page)).toBeLessThanOrEqual(1);
     await page.screenshot({ path: "tests/laboratorio/saida/t71-topo-1440.png" });
@@ -182,8 +196,8 @@ test.describe("T71 — topo da /buscar", () => {
     expect(naCidade).toBeLessThanOrEqual(todos);
 
     // FILTROS-1 (E43): "Pronto para Morar" fica só na folha de filtros; E82-A: a folha abre por "Mais filtros".
-    await page.getByTestId("pilula-mais").click();
-    await page.getByTestId("faceta-pronto").click();
+    // Asserção alterada (E1390, 10/12): "Pronto para Morar" é caixa de marcar na seção "Só na Viva" (fechada ao abrir).
+    await (await opcaoDaFolha(page, "faceta-pronto")).click();
     await page.getByTestId("aplicar-filtros").click();
     // E91: a contagem não diz mais o filtro ("Pronto para Morar" saiu do título).
     await expect(titulo).toHaveText(/^(\d+ imóve(l|is) em Uberlândia|Nenhum imóvel com estes filtros)$/);
@@ -199,7 +213,8 @@ test.describe("T71 — topo da /buscar", () => {
     await expect(titulo).toHaveText(/^\d+ imóve(l|is)( em .+)?$/);
 
     // E82-A: a cidade se digita no painel da pílula Local.
-    await page.getByTestId("pilula-local").click();
+    // Asserção alterada (E1390, 10/12): o painel do local abre pela linha de resumo da barra.
+    await abrirLocalEDatas(page);
     await campoLocal(page).fill("Uberlândia");
     await expect(titulo).toHaveText(/^\d+ imóve(l|is) em Uberlândia$/);
     const naCidade = await contar(page);
@@ -240,7 +255,9 @@ test.describe("T71 — Limpar filtros com o painel aberto (ordem 65116a07)", () 
 
     await page.getByTestId("pilula-mais").click();
     const folha = page.getByRole("dialog", { name: "Filtros" });
-    await expect(folha.getByTestId("faceta-pronto")).toHaveAttribute("aria-pressed", "true");
+    // Asserção alterada (E1390, 10/12): "Pronto para Morar" é caixa de marcar na seção "Só na Viva" (fechada ao abrir).
+    await abrirSecao(page, "so-na-viva");
+    await expect(folha.getByTestId("faceta-pronto")).toBeChecked();
     const limpar = folha.getByTestId("limpar-tudo");
     await expect(limpar).toBeVisible();
     expect(await naFrente(limpar), "Limpar tudo da folha por cima de tudo").toBe(true);
@@ -250,14 +267,18 @@ test.describe("T71 — Limpar filtros com o painel aberto (ordem 65116a07)", () 
     await expect(page).not.toHaveURL(/pronto=1/);
 
     // Pílula: tocar de novo na opção escolhida desliga o filtro.
-    await page.getByTestId("pilula-preco").click();
-    const painelPreco = page.getByTestId("painel-pilula-preco");
-    await painelPreco.locator('[data-testid^="pilula-preco-"]:not([disabled])').first().click();
+    // Asserção alterada (E1390, 10/12): o Preço mora na seção Preço da folha "Filtros" (vale no "Mostrar N imóveis") e o
+    // valor aparece na linha de resumo da barra; tocar de novo no preço escolhido o desliga.
+    const painelPreco = await abrirSecao(page, "preco");
+    await painelPreco.locator('button[data-testid^="faceta-preco-"]:not([disabled])').first().click();
+    await page.getByTestId("aplicar-filtros").click();
     await expect(page).toHaveURL(/preco=\d+/);
-    await expect(page.getByTestId("pilula-preco")).not.toHaveAttribute("data-valor", "");
-    await painelPreco.locator('[data-testid^="pilula-preco-"][aria-pressed="true"]').click();
+    await expect(page.getByTestId("barra-resumo")).not.toContainText("Adicionar preço");
+    await abrirSecao(page, "preco");
+    await painelPreco.locator('button[data-testid^="faceta-preco-"][aria-pressed="true"]').click();
+    await page.getByTestId("aplicar-filtros").click();
     await expect(page).not.toHaveURL(/preco=/);
-    await expect(page.getByTestId("pilula-preco")).toHaveAttribute("data-valor", "");
+    await expect(page.getByTestId("barra-resumo")).toContainText("Adicionar preço");
   });
 
   test("celular: painel de filtros aberto mostra 'Limpar' clicável por cima de tudo", async ({ page }) => {
@@ -273,6 +294,7 @@ test.describe("T71 — Limpar filtros com o painel aberto (ordem 65116a07)", () 
     await limpar.click();
     await painel.getByTestId("aplicar-filtros").click();
     await expect(page).not.toHaveURL(/pet=1/);
-    await expect(page.getByTestId("pilula-mais")).not.toContainText("(");
+    // Asserção alterada (E1390, 10/12): o "(N)" virou o selo numérico do botão Filtros — sem filtro, data-n 0.
+    await expect(page.getByTestId("pilula-mais")).toHaveAttribute("data-n", "0");
   });
 });

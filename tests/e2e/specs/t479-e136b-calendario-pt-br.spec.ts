@@ -121,7 +121,8 @@ test.describe("T479 — E136: o calendário das datas é do site e sempre em pt-
   test("filtro de datas da busca: o mesmo calendário em pt-BR", async ({ page }) => {
     await page.goto("/buscar", { waitUntil: "domcontentloaded" });
     await expect(async () => {
-      await page.getByTestId("pilula-datas").click({ timeout: 5_000 });
+      // Asserção alterada (E1390, 10/12): local e datas abrem pela linha de resumo da barra (barra-abrir); o valor lê-se em barra-resumo.
+      await page.getByTestId("barra-abrir").click({ timeout: 5_000 });
       await expect(page.getByTestId("painel-pilula-datas")).toBeVisible({ timeout: 5_000 });
     }).toPass({ timeout: 30_000 });
     const pop = await conferePopup(page, "pilula-datas-entrada");

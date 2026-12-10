@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { opcaoDaFolha } from "../fixtures/busca-folha";
 
 /**
  * T7 — FLUXO PÚBLICO (anônimo) + robots.txt/sitemap corretos.
@@ -20,9 +21,11 @@ test.describe("T7 — Fluxo público", () => {
     // E82-A: sem chips nem "Limpar filtros" na página — o orçamento vira o valor da pílula "Preço" e
     // `pronto=1` ("Pronto para Morar") aparece marcado na folha de filtros.
     await page.goto("/buscar?pronto=1&orcamento=3500", { waitUntil: "networkidle" });
-    await expect(page.getByTestId("pilula-preco")).toHaveAttribute("data-valor", "Até R$ 3.500");
-    await page.getByTestId("pilula-mais").click();
-    await expect(page.getByRole("dialog", { name: "Filtros" }).getByTestId("faceta-pronto")).toHaveAttribute("aria-pressed", "true");
+    // Asserção alterada (E1390, 10/12): a pílula Preço saiu — o orçamento aparece na linha de resumo da barra.
+    await expect(page.getByTestId("barra-resumo")).toContainText("Até R$ 3.500");
+    // Asserção alterada (E1390, 10/12): "Pronto para Morar" é caixa de marcar na seção "Só na Viva" (fechada ao abrir).
+    await opcaoDaFolha(page, "faceta-pronto");
+    await expect(page.getByRole("dialog", { name: "Filtros" }).getByTestId("faceta-pronto")).toBeChecked();
   });
 
   test("página de imóvel exibe preço e (quando houver) selo Pronto para Morar", async ({ page }) => {
