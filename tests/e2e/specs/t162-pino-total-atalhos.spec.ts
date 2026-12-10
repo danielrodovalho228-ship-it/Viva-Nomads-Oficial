@@ -93,8 +93,12 @@ for (const largura of [390, 1280]) {
           const foto = c.querySelector('[data-testid="cartao-foto"]');
           if (!foto) return void out.push(`cartão ${i}: sem foto`);
           const f = foto.getBoundingClientRect();
-          // Camada da imagem (o mosaico ou o marcador sem foto) e os três permitidos: nível, coração e pílula Comparar.
-          const camada = [...foto.children].filter((e) => e.getAttribute("data-testid") !== "selos-foto");
+          // Camada da imagem: o filho da foto que a cobre INTEIRA (o mosaico ou o marcador sem foto) — um selo novo posto
+          // dentro da foto não a cobre e é apanhado. E os três permitidos: nível, coração e pílula Comparar.
+          const camada = [...foto.children].filter((e) => {
+            const r = e.getBoundingClientRect();
+            return e.getAttribute("data-testid") !== "selos-foto" && r.width >= f.width - 1 && r.height >= f.height - 1;
+          });
           const permitidos = [
             ...camada,
             c.querySelector('[data-testid="card-nivel"]'),
