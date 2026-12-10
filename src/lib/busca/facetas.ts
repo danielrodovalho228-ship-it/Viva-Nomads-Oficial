@@ -19,6 +19,18 @@ export interface Faceta {
   desabilitado: boolean;
 }
 
+/**
+ * E1384: a explicação VISÍVEL das opções em cinza, logo abaixo do grupo (no celular não há hover), e citada por cada opção
+ * desativada (aria-describedby). O critério acima é a combinação — a opção SOMADA aos outros filtros escolhidos dá 0 —,
+ * por isso o texto fala dos filtros e não da cidade.
+ */
+export const TEXTO_OPCOES_CINZA = "Opções em cinza: nenhum imóvel com isso nos filtros que você escolheu.";
+
+/** O grupo tem alguma opção em cinza? (A escolhida com 0 continua clicável e não conta.) */
+export function algumaEmCinza(fs: readonly Pick<Faceta, "desabilitado">[]): boolean {
+  return fs.some((f) => f.desabilitado);
+}
+
 /** Contagem 0 desabilita, menos a opção já ligada (senão não dá para desligar). */
 export function faceta(n: number, ativo: boolean): Faceta {
   return { n, desabilitado: n === 0 && !ativo };
