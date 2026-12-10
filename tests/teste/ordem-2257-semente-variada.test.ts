@@ -10,7 +10,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ELENCO, IMOVEIS_DA_SEMENTE } from "../../scripts/teste/elenco.mjs";
 import { semear, portoSupabase } from "../../scripts/teste/semear.mjs";
-import { FILTROS_PAINEL_VAZIOS, passaNoPainel, type FiltrosPainel } from "../../src/lib/busca/painel-filtros.ts";
+import { FILTROS_PAINEL_VAZIOS, passaNoPainel, tipoCanonico, type FiltrosPainel } from "../../src/lib/busca/painel-filtros.ts";
+import { imoveisDoBairro, slugBairro } from "../../src/lib/bairros.ts";
 
 type Linha = Record<string, unknown>;
 
@@ -112,4 +113,22 @@ test("o dono do imóvel variado é a proprietario2 do elenco (ORDEM-DUET-2260), 
   assert.equal(novos[0].contratoCom, undefined);
   assert.equal(IMOVEIS_DA_SEMENTE.filter((i) => i.contratoCom).length, 2);
   assert.ok(novos[0].titulo.startsWith("[semente] "), "chave natural [semente] (idempotente)");
+});
+
+// Cura da Pista 3 (ORDEM-DUET-2269), reescrita a partir da descrição: sobreviviam os mutantes "sem bairro" e "sem tipo"
+// (o Imóvel 5 voltava a ser um Studio de 3 quartos no Centro e o filtro Tipo ficava com uma só opção). Pelo filtro real
+// da /buscar (passaNoPainel, tipo) e pelo filtro real de bairro (imoveisDoBairro, que lê o address como neighborhood),
+// o imóvel variado tem um tipo e um bairro que só ele tem na semente.
+test("o imóvel variado tem um tipo e um bairro próprios — pelo filtro real da busca (cura da Pista 3)", async () => {
+  const linhas = await semearECapturar();
+  const [v] = linhas.filter((l) => passa(l, { comodidades: ["garagem"], minBedrooms: 2, maxPrice: 2500 }));
+  assert.ok(v, "o imóvel variado existe");
+  const tipo = tipoCanonico(String(v.property_type));
+  assert.deepEqual(linhas.filter((l) => passa(l, { tipo })).map((l) => l.id), [v.id], `o tipo ${tipo} é só dele`);
+  const tipos = new Set(linhas.map((l) => tipoCanonico(String(l.property_type))));
+  assert.ok(tipos.size >= 2, "o filtro Tipo tem pelo menos duas opções na semente");
+  const comBairro = linhas.map((l) => ({ id: String(l.id), neighborhood: String(l.address ?? "") }));
+  const slug = slugBairro(String(v.address));
+  assert.notEqual(slug, "centro", "o bairro não é o Centro dos outros");
+  assert.deepEqual(imoveisDoBairro(slug, comBairro, () => false).map((l) => l.id), [v.id], `o bairro ${slug} é só dele`);
 });
