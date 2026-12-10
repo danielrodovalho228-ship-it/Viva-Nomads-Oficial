@@ -34,7 +34,11 @@ test("t263 01: o botão fixo não é mascarado e a comparação não afrouxa", (
   const mascaras = T263.slice(T263.indexOf("function mascaras("), T263.indexOf("async function pronta("));
   assert.doesNotMatch(mascaras, /vn-viva-flut|Fale com a Viva|position:\s*fixed/, "o botão continua na imagem");
   assert.match(T263, /toHaveScreenshot\(`01-imovel-inteiro-\$\{largura\}\.png`, \{ fullPage: true, mask: mascaras\(page\), maxDiffPixelRatio: 0\.02 \}\);/);
-  // A pronta() roda antes da marca E990: uma falha da conferência do topo é falha de verdade, nunca "falha esperada".
+  // A pronta() roda antes da comparação e, enquanto existir a marca E990, antes dela: uma falha da conferência do topo é
+  // falha de verdade, nunca "falha esperada". Pista 3: o #4509 (E990 decidido) tira a marca; a trava vale com e sem ela.
   const t01 = T263.slice(T263.indexOf('test("01 página do imóvel inteira'), T263.indexOf("01-imovel-inteiro-${largura}.png"));
-  assert.ok(t01.indexOf("await pronta(page);") < t01.indexOf("test.fail(true"), "pronta() antes do test.fail");
+  const pronta01 = t01.indexOf("await pronta(page);");
+  const marca = t01.indexOf("test.fail(");
+  assert.ok(pronta01 > 0 && pronta01 < t01.indexOf("toHaveScreenshot("), "pronta() antes da comparação");
+  assert.ok(marca === -1 || pronta01 < marca, "pronta() antes do test.fail");
 });
