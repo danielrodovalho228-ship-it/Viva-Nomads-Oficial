@@ -55,7 +55,8 @@ for (const largura of [390, 1280] as const) {
       const id = `${largura} "${m.titulo}"`;
       expect(m.carrossel, `${id}: sem carrossel, pontos ou setas`).toBe(0);
       expect(m.rola, `${id}: nada rola de lado`).toBe(false);
-      expect(m.nivel, `${id}: nível sobre a foto`).toBe(true);
+      // O nível é dado do anúncio (os exemplos têm; um anúncio real pode não ter).
+      if (dosExemplos.includes(m)) expect(m.nivel, `${id}: nível sobre a foto`).toBe(true);
       expect(m.coracao, `${id}: coração`).toBe(true);
       if (dosExemplos.includes(m)) expect(m.primeiraLinha, `${id}: "Anúncio de exemplo" na 1.ª linha`).toBe("cartao-selo-exemplo");
       expect(m.precos, `${id}: um preço total`).toBe(1);
