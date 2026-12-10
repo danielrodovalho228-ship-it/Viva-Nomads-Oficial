@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /*
-  T2359 — E1374, fornada 3: os vazios públicos com o desenho da família da Viva. Visitante, 390 e 1280.
+  T2361 — E1374, fornada 3: os vazios públicos com o desenho da família da Viva. Visitante, 390 e 1280.
     • /buscar sem resultado (/buscar?local=Manaus): um só desenho, "busca", 128×96, antes do título; os próximos passos ficam;
     • cidade onde a Viva ainda não opera (/cidades/sao-paulo): "cidade", antes do título;
     • bairro curado sem imóvel (/cidades/uberlandia/martins): "cidade", centrado, antes da frase;
@@ -46,7 +46,7 @@ async function conferir(page: Page, id: string, nome: string, depois: string, ce
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${id}: sem rolagem lateral`).toBeLessThanOrEqual(1);
 }
 
-test.describe("T2359 — E1374 fornada 3: vazios públicos com o desenho da família", () => {
+test.describe("T2361 — E1374 fornada 3: vazios públicos com o desenho da família", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
   for (const largura of [390, 1280] as const) {
     for (const [id, url, nome, depois, centrado] of VAZIOS) {
@@ -59,7 +59,7 @@ test.describe("T2359 — E1374 fornada 3: vazios públicos com o desenho da fam�
           await expect(page.getByTestId("busca-vazia-ampliar").or(page.getByTestId("busca-vazia-limpar"))).toBeVisible();
         }
         await page.locator(`svg[data-ilustracao="${nome}"]`).scrollIntoViewIfNeeded();
-        await page.screenshot({ path: `tests/laboratorio/saida/t2359-${id}-${largura}.png` });
+        await page.screenshot({ path: `tests/laboratorio/saida/t2361-${id}-${largura}.png` });
       });
     }
     test(`${largura} px — controlo: a cidade com imóveis não mostra desenho`, async ({ page }) => {
