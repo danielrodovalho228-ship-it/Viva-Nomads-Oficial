@@ -127,3 +127,83 @@ test("F6-5: as mensagens — a caixa sem conversa nenhuma ('conversa') e a caixa
   const i = a.indexOf('data-testid="avisos-caixa-vazia"');
   assert.ok(i > 0 && a.indexOf('<IlustracaoViva nome="avisos"', i) > i, "o desenho fica dentro da caixa vazia");
 });
+
+/*
+  Cura da Pista 3 (mordida do #4494). Sobreviviam: o EmptyState ou o bloco de onboarding morto ({false && …}), um ícone de
+  linha ao lado do desenho nas mensagens e nos avisos, a frase do vazio de filtro trocada, e os três desenhos novos
+  esvaziados até ao chão (a trava da E1370 só vê o chão, a paleta e a falta de sombra). F6-6 recusa condição constante ou
+  invólucro escondido à volta de cada vazio; F6-7 cobra o bloco inteiro das mensagens e dos avisos; F6-8 cobra as peças de
+  cada desenho novo.
+*/
+const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+const CONSTANTE = /(?:^|[{(]|&&|\|\||[?:])\s*(?:false|true|0|1|null|undefined|""|'')\s*(?:&&|\|\||\?(?:\s*null\s*:)?)\s*\(?\s*$/;
+
+test("F6-6: nenhum vazio do painel vive atrás de uma condição constante ou de um invólucro escondido", () => {
+  const alvos: [string, RegExp][] = [
+    ...VAZIOS.map(([f, titulo]): [string, RegExp] => [f, new RegExp(`<EmptyState\\b(?:(?!/>)[\\s\\S])*?${titulo.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`)]),
+    ["app/(dashboard)/dashboard/leads/leads-client.tsx", /<VazioOnboardingBloco vazio=\{VAZIOS_ONBOARDING\.interessados\}/],
+    ["app/(dashboard)/dashboard/pedidos/pedidos-client.tsx", /<VazioOnboardingBloco vazio=\{VAZIOS_ONBOARDING\.pedidosMorador\}/],
+    ["components/parceiros/pedidos-do-parceiro.tsx", /<VazioOnboardingBloco vazio=\{VAZIOS_ONBOARDING\.pedidosParceiro\}/],
+  ];
+  for (const [f, re] of alvos) {
+    const s = ler(f);
+    const m = s.match(re);
+    assert.ok(m?.index !== undefined, `${f}: ${re}`);
+    const antes = s.slice(Math.max(0, m.index - 160), m.index);
+    assert.doesNotMatch(antes, CONSTANTE, `${f}: condição constante à volta do vazio`);
+    assert.doesNotMatch(antes.slice(-80), /\bhidden\b|sr-only|invisible/, `${f}: invólucro escondido`);
+  }
+  for (const k of ["{false && ", "{0 && (", "{true ? null : ", "{null || "]) assert.match(k, CONSTANTE, k);
+  for (const k of ["{lista.length === 0 ? (", "{hoje && (", ") : vazio ? (", "{n > 1 && ("]) assert.doesNotMatch(k, CONSTANTE, k);
+});
+
+test("F6-7: as mensagens e os avisos — o bloco vazio inteiro, sem ícone ao lado nem frase trocada", () => {
+  const m = ler("app/(dashboard)/dashboard/mensagens/messages-client.tsx");
+  const i = m.indexOf('<div className="flex flex-col items-center rounded-xl border border-line bg-white p-6 text-center sm:p-8" data-testid="mensagens-vazio">');
+  assert.ok(i > 0);
+  assert.equal(
+    norm(m.slice(i, m.indexOf("</p>", i) + 4)),
+    norm(`<div className="flex flex-col items-center rounded-xl border border-line bg-white p-6 text-center sm:p-8" data-testid="mensagens-vazio">
+      <IlustracaoViva nome="conversa" className="h-24 w-32" />
+      <h2 className="mt-4 font-title text-lg font-semibold text-ink">{TITULO_MENSAGENS_VAZIO}</h2>
+      <p className="mt-2 max-w-md text-sm text-muted" data-testid="mensagens-vazio-texto"> {TEXTO_MENSAGENS_VAZIO} </p>`),
+  );
+  assert.doesNotMatch(m.slice(m.lastIndexOf("{", i - 1) - 200, i), CONSTANTE, "mensagens: condição constante");
+  const a = ler("components/account/lista-avisos.tsx");
+  const j = a.indexOf(") : visiveis.length === 0 ? (");
+  assert.ok(j > 0);
+  assert.equal(
+    norm(a.slice(j, a.indexOf("</div>", j) + 6)),
+    norm(`) : visiveis.length === 0 ? (
+      <div className={\`px-4 py-4 text-sm text-muted \${filtro === "todos" ? "flex flex-col items-center py-6 text-center" : ""}\`} data-testid="avisos-caixa-vazia">
+      {filtro === "todos" && <IlustracaoViva nome="avisos" className="h-24 w-32" />}
+      <p className={filtro === "todos" ? "mt-4" : ""}>{filtro === "todos" ? "Nenhum aviso por enquanto." : "Nenhum aviso com esta prioridade."}</p>
+      </div>`),
+  );
+});
+
+test("F6-8: os desenhos novos têm as suas peças (o calendário, a caixa de ferramentas, o sino)", () => {
+  const f = ler("components/ilustracoes/ilustracao-viva.tsx");
+  const trecho = (nome: string) => { const i = f.indexOf(`\n  ${nome}: (`); assert.ok(i > 0, nome); return f.slice(i, f.indexOf("\n  ),", i)); };
+  const pecas: Record<string, string[]> = {
+    agenda: [
+      "<rect x={26} y={18} width={64} height={58} rx={6} className={`${PAPEL} ${TRACO_TINTA}`} strokeWidth={3} />",
+      '<path d="M27.5 34 V24 a4.5 4.5 0 0 1 4.5 -4.5 H84 a4.5 4.5 0 0 1 4.5 4.5 V34 Z" className={TEAL} />',
+      "<rect x={49} y={55} width={9} height={7} rx={2} className={CORAL} />",
+      "<circle cx={92} cy={64} r={13} className={VERDE} />",
+      '<path d="M85 64 l5 5 l9 -10" fill="none" className="stroke-white"',
+    ],
+    manutencao: [
+      '<path d="M46 40 V32 a4 4 0 0 1 4 -4 H70 a4 4 0 0 1 4 4 V40" fill="none" className={TRACO_TINTA}',
+      "<rect x={24} y={40} width={72} height={38} rx={6} className={LARANJA} />",
+      "<line x1={30} y1={24} x2={62} y2={10} className={TRACO} strokeWidth={6}",
+      '<path d="M66 4 a8 8 0 1 0 4 12 l-5 -2 l-1 -5 Z" className={TEAL} />',
+    ],
+    avisos: [
+      '<path d="M60 14 c-14 0 -22 10 -22 24 v14 l-8 10 h60 l-8 -10 v-14 c0 -14 -8 -24 -22 -24 Z" className={TEAL} />',
+      "<circle cx={60} cy={70} r={7} className={LARANJA} />",
+      '<path d="M24 30 c-4 6 -4 14 0 20 M96 30 c4 6 4 14 0 20" fill="none" className={TRACO_LINHA}',
+    ],
+  };
+  for (const [nome, ps] of Object.entries(pecas)) { const d = trecho(nome); for (const p of ps) assert.ok(d.includes(p), `${nome}: ${p}`); }
+});
