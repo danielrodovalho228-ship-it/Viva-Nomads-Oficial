@@ -22,6 +22,12 @@ export const ASSISTENTE_HORAS = 24;
 // Nota do Gerente (Família 1): a frase inteira sai das constantes, sem número escrito à mão.
 export const PROMESSA_ATENDIMENTO = `Assistente Viva ${ASSISTENTE_HORAS} h · resposta de uma pessoa em até ${PROMESSA_HUMANA_H} h`;
 
+/**
+ * E990 (decidido pelo coordenador, 10/12, ORDEM-DUET-2253): a linha do rodapé é só "Assistente Viva", sem "24 h" — lia-se
+ * como promessa de suporte 24 h, e quem resolve não está às 3 h da manhã; o aviso de emergência continua a ser a via.
+ */
+export const RODAPE_ASSISTENTE = "Assistente Viva";
+
 const HORA_MS = 3_600_000;
 
 /**
