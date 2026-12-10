@@ -2,6 +2,7 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { ITENS_CHECKLIST } from "../../../src/config/checklist-avaliacao";
+import { visitaHojeBRT } from "../fixtures/visita-hoje-brt";
 
 /*
   T2219 — E1079, trava (c) (ORDEM-DUET-385/393/397): as telas novas dos avaliadores têm os componentes dos mockups
@@ -120,10 +121,13 @@ test.describe("T2219 — E1079 (c): as telas dos avaliadores têm os componentes
     await adm().from("vistoria_precos").insert(Object.entries(PRECO).map(([porte, valor]) => ({ cidade: CIDADE, porte, valor })));
     // Um imóvel por estado (um pedido aberto por imóvel).
     const horas = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+    // ORDEM-DUET-2246: a visita "agendado" fica HOJE às 15h00 de Brasília (visitaHojeBRT), não "agora − 2 h". O painel
+    // conta "Você tem N visitas hoje" pelo dia de Brasília; com a hora relativa, a corrida entre 00h00 e 02h00 de
+    // Brasília punha a visita no dia anterior (fatia 8 do #4481, ORDEM-DUET-2245).
     const extra: Record<Estado, Record<string, unknown>> = {
       pedido: { status: "pedido" },
       designado: { status: "designado", avaliador_id: cred.id, designado_em: horas(-1), escolhido_em: horas(-1) },
-      agendado: { status: "agendado", avaliador_id: cred.id, designado_em: horas(-30), agendado_para: horas(-2), proposta_aceita_em: horas(-28) },
+      agendado: { status: "agendado", avaliador_id: cred.id, designado_em: horas(-30), agendado_para: visitaHojeBRT(), proposta_aceita_em: horas(-28) },
       realizada: { status: "realizada", avaliador_id: cred.id, designado_em: horas(-50), agendado_para: horas(-3), proposta_aceita_em: horas(-48), visita_concluida_em: horas(-1) },
     };
     for (const e of ["pedido", "designado", "agendado", "realizada"] as const) {
