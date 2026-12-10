@@ -77,3 +77,52 @@ test("F4-5: numa fileira, cada cartão com um desenho diferente", () => {
   const nomes = [...html.matchAll(/data-ilustracao="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(new Set(nomes).size, nomes.length);
 });
+
+/*
+  Cura da Pista 3 (mordida do #4492): as travas F4-3 e F4-4 achavam a etiqueta do desenho em qualquer ponto do arquivo, e
+  sobreviviam o desenho morto ({false && …}), escondido (num invólucro "hidden"), sem os quadradinhos, ou com um ícone de
+  linha ao lado (Wallet, ShieldCheck). F4-6 e F4-7 cobram o bloco inteiro de cada tela, sem comentários e com os espaços
+  normalizados; F4-8 cobra o próprio desenho "dinheiro" (a nota, as três moedas e a seta), que a trava da E1370 só vê pelo
+  chão, pela paleta e pela falta de sombra.
+*/
+const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+
+test("F4-6: /empresas — o bloco dos quadradinhos é exatamente desenho + texto, logo depois da lista", () => {
+  const s = ler("app/(public)/empresas/page.tsx");
+  const abre = '<div className="mt-6 grid grid-cols-3 gap-3 text-center">';
+  const ini = s.indexOf(abre);
+  assert.ok(ini > 0 && s.indexOf(abre, ini + 1) === -1, "um só bloco de quadradinhos");
+  assert.ok(s.slice(0, ini).trimEnd().endsWith("</ul>"), "o bloco vem logo depois da lista, sem condição à volta");
+  const fim = s.indexOf("))}", ini);
+  assert.equal(
+    norm(s.slice(ini, fim + 3)),
+    norm(`${abre} {([ { nome: "chaves", t: "Imóveis mobiliados" }, { nome: "contrato", t: "Contrato formal" },
+      { nome: "conversa", t: "Tudo pela plataforma" }, ] as const).map(({ nome, t }) => (
+      <div key={t} className="rounded-xl bg-surface-2 p-3"> <IlustracaoViva nome={nome} className="mx-auto h-12 w-16" />
+      <p className="mt-2 text-xs font-medium text-ink">{t}</p> </div> ))}`),
+  );
+});
+
+test("F4-7: /como-funciona — o cartão da Caução abre com o desenho e logo o título, sem condição nem ícone", () => {
+  const s = ler("app/(public)/como-funciona/page.tsx");
+  const abre = '<div className="mt-8 grid gap-6">';
+  const ini = s.indexOf(abre);
+  assert.ok(ini > 0);
+  const fim = s.indexOf("</h3>", ini);
+  assert.equal(
+    norm(s.slice(ini, fim + 5)),
+    norm(`${abre} <div className="rounded-xl border border-sage-200 bg-white p-6">
+      <IlustracaoViva nome="seguranca" className="h-15 w-20" />
+      <h3 className="mt-4 font-title text-lg font-semibold text-ink">Caução (depósito devolvível)</h3>`),
+  );
+});
+
+test("F4-8: o desenho 'dinheiro' tem a nota, as três moedas e a seta de receber", () => {
+  const f = ler("components/ilustracoes/ilustracao-viva.tsx");
+  const i = f.indexOf("\n  dinheiro: (");
+  const d = f.slice(i, f.indexOf("\n  ),", i));
+  assert.ok(i > 0);
+  assert.equal((d.match(/<rect x=\{14\} y=\{30\} width=\{62\} height=\{38\} rx=\{5\} className=\{TEAL\} \/>/g) ?? []).length, 1, "a nota");
+  assert.equal((d.match(/<ellipse cx=\{92\} cy=\{\d+\} rx=\{14\} ry=\{5\} className=\{`\$\{LARANJA\} \$\{TRACO_TINTA\}`\}/g) ?? []).length, 3, "as três moedas");
+  assert.match(d, /<circle cx=\{96\} cy=\{24\} r=\{12\} className=\{VERDE\} \/>\s*<path d="M96 17 v13 M90 25 l6 6 l6 -6"[^>]*className="stroke-white"/, "a seta de receber");
+});
