@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { GESTOR_ESTACIONADO, MOTIVO_GESTOR_ESTACIONADO, MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA } from "../fixtures/precos";
+import { problemasDeVocabularioPrecos } from "../fixtures/vocabulario-precos";
 
 /*
   T185 — /precos revisão 3S (prompt 13), a 390, 768 e 1280 px.
@@ -7,6 +8,9 @@ import { GESTOR_ESTACIONADO, MOTIVO_GESTOR_ESTACIONADO, MOTIVO_PRECOS_SUSPENSA, 
   2. O formulário de contato das carteiras abre numa janela à parte e fecha (Esc e botão).
   3. Nenhuma grade de caixas com número ímpar.
   4. Sem "inquilino", "locação", "aluguel" nem "comissão" no texto da página.
+     Exceção nomeada (E1380, decisão do coordenador de 10/12, saída A): a frase da caução, lida de REGRA_CAUCAO, uma vez
+     (a caução calcula-se sobre o aluguel). Uma 2.ª ocorrência ou outro "aluguel" na página reprovam
+     (tests/e2e/fixtures/vocabulario-precos.ts).
   5. Faixas de taxa no celular em cartões, sem rolagem lateral.
   6. Todo percentual de concorrente com link de fonte; QuintoAndar fora; Booking.com sem número.
   Asserções alteradas pelo prompt 078 (Daniel, 16/11/2026): o botão secundário e a janela deixaram de ser do "Plano
@@ -45,7 +49,8 @@ for (const largura of [390, 768, 1280]) {
     }
 
     const texto = await page.locator("main").innerText();
-    expect(texto).not.toMatch(/inquilin|loca[çc][ãa]o|aluguel|comiss[ãa]o/i);
+    // ASSERÇÃO ALTERADA (ORDEM-DUET-2253, E1380): a mesma lista de termos, com a exceção da frase da caução uma vez.
+    expect(problemasDeVocabularioPrecos(texto), "vocabulário de /precos").toEqual([]);
     expect(texto).not.toMatch(/QuintoAndar/);
 
     const compare = page.getByTestId("comparativo-linhas");
