@@ -22,6 +22,8 @@ test.afterAll(async () => {
  *  5. Logado: salva, aparece em Buscas salvas, e o coração remove.
  *  6. Celular e 1024 px adaptam sem rolagem lateral.
  *  Ordem eac7e3a1: sem faixa branca entre o cabeçalho e o conteúdo; cards da grade todos do mesmo tamanho.
+ *  ASSERÇÃO ALTERADA (ORDEM-DUET-2249, decisão do E1358 de 07/12): os cards têm a mesma LARGURA e a mesma FOTO; a
+ *  altura passou a ser a do conteúdo de cada cartão (o desenho aprovado não estica o cartão à altura da fila).
  *  E82-A + E91: a busca compacta saiu do cabeçalho. No lugar, UMA linha de pílulas (a mesma em toda largura) com o
  *  painel de cada pílula logo abaixo dela, e a linha da contagem "N imóveis em <cidade>" + Salvar busca + Descrever.
  */
@@ -140,7 +142,10 @@ test.describe("T71 — topo da /buscar", () => {
   });
 
   for (const [largura, altura] of [[1440, 900], [1280, 800], [1024, 800], [390, 844]] as const) {
-    test(`7. cards da grade todos do mesmo tamanho a ${largura}px`, async ({ page }) => {
+    // ASSERÇÃO ALTERADA (ORDEM-DUET-2249): era "todos do mesmo tamanho" (largura E altura). Pela decisão do E1358 (07/12,
+    // 00185eb28: "o cartão não estica à altura da fila"), a grade é items-start e cada cartão tem a altura do próprio
+    // conteúdo (selo de exemplo, "Livre a partir de", chips). Ficam a largura do cartão e o tamanho da foto, iguais.
+    test(`7. cards da grade com a mesma largura e a mesma foto a ${largura}px (E1358: a altura é do conteúdo)`, async ({ page }) => {
       test.setTimeout(120_000); // carga da /buscar com mapa no servidor frio do laboratório (45 s não bastava)
       await page.setViewportSize({ width: largura, height: altura });
       await page.goto("/buscar", { waitUntil: "networkidle" });
@@ -154,9 +159,8 @@ test.describe("T71 — topo da /buscar", () => {
           return { w: Math.round(r.width), h: Math.round(r.height), iw: Math.round(img?.width ?? 0), ih: Math.round(img?.height ?? 0) };
         })
       );
-      const unicos = (k: "w" | "h" | "iw" | "ih") => new Set(caixas.map((c) => c[k])).size;
+      const unicos = (k: "w" | "iw" | "ih") => new Set(caixas.map((c) => c[k])).size;
       expect(unicos("w"), `larguras ${JSON.stringify(caixas)}`).toBe(1);
-      expect(unicos("h"), `alturas ${JSON.stringify(caixas)}`).toBe(1);
       expect(unicos("iw"), "largura da foto").toBe(1);
       expect(unicos("ih"), "altura da foto").toBe(1);
     });
