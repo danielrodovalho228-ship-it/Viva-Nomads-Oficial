@@ -120,13 +120,21 @@ export function marcaCta(variant: Variant = "primary"): "primary" | "" | undefin
   return variant === "primary" || variant === "accent" || variant === "gold" ? "primary" : "";
 }
 
+/**
+ * E1394: as variantes em pílula (busca, chip, flutuante) levam `data-pilula=""`. A marca vem da variante, não de quem
+ * chama; serve à varredura dos botões padrão (t244, item 8), que confere o raio 8 só nos botões de raio 8.
+ */
+export function marcaPilula(variant: Variant = "primary"): "" | undefined {
+  return PILL.has(variant) ? "" : undefined;
+}
+
 export function Button({
   variant = "primary",
   size = "md",
   className,
   ...props
 }: CommonProps & React.ButtonHTMLAttributes<HTMLButtonElement>) {
-  return <button className={buttonClasses({ variant, size, className })} data-cta={marcaCta(variant)} {...props} />;
+  return <button className={buttonClasses({ variant, size, className })} data-cta={marcaCta(variant)} data-pilula={marcaPilula(variant)} {...props} />;
 }
 
 export function ButtonLink({
@@ -136,5 +144,5 @@ export function ButtonLink({
   href,
   ...props
 }: CommonProps & { href: string } & React.AnchorHTMLAttributes<HTMLAnchorElement>) {
-  return <Link href={href} className={buttonClasses({ variant, size, className })} data-cta={marcaCta(variant)} {...props} />;
+  return <Link href={href} className={buttonClasses({ variant, size, className })} data-cta={marcaCta(variant)} data-pilula={marcaPilula(variant)} {...props} />;
 }
