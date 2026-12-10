@@ -101,11 +101,14 @@ test("os 4 imóveis que já existiam seguem iguais (Centro, R$ 3.200, 1 quarto, 
   }
 });
 
-test("o dono do imóvel variado é um proprietário do elenco, e o imóvel não ganha contrato (os contratos seguem 2)", () => {
+test("o dono do imóvel variado é a proprietario2 do elenco (ORDEM-DUET-2260), e o imóvel não ganha contrato (os contratos seguem 2)", () => {
   const novos = IMOVEIS_DA_SEMENTE.filter((i) => "campos" in i && i.campos);
   assert.equal(novos.length, 1);
   const dono = ELENCO.find((c) => c.email === novos[0].dono);
   assert.equal(dono?.marcas.role, "owner");
+  // ORDEM-DUET-2260: o dono é a proprietario2 (a conta das jornadas do Zeus, ORDEM-Z-038), com is_teste.
+  assert.equal(novos[0].dono, "proprietario2@vivanomads.com.br");
+  assert.equal(dono?.marcas.is_teste, true);
   assert.equal(novos[0].contratoCom, undefined);
   assert.equal(IMOVEIS_DA_SEMENTE.filter((i) => i.contratoCom).length, 2);
   assert.ok(novos[0].titulo.startsWith("[semente] "), "chave natural [semente] (idempotente)");

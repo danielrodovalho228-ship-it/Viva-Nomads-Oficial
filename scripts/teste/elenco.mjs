@@ -6,12 +6,19 @@
     equipe      a conta da equipe que decide: admin, SEM nenhuma marca de QA, sem qa_entradas, alertas ligados, TOTP;
     qa          a conta de QA com as marcas de produção: admin, qa_admin, is_teste;
     observador  a conta que lê as caixas de teste: qa_leitor (que só vale com is_teste, 0246).
+  ORDEM-DUET-2260 (ORDEM-Z-038), uma quinta família:
+    combinada   a conta de proprietário combinada para as jornadas do Zeus, proprietario2@vivanomads.com.br, com
+                is_teste. É a ÚNICA fora do domínio de testes: entra pela lista de exceções (e-mail exacto, com motivo,
+                scripts/teste/excecoes-de-dominio.json), nunca por uma regra de domínio.
 */
 import { PERSONAS } from "../lab/personas.mjs";
 import { mesmoAnfitriao, normalizarAnfitriao } from "./guarda-anfitriao.mjs";
 
 export const DOMINIO_TESTE = "teste.vivanomads.test";
-export const FAMILIAS = ["personas", "equipe", "qa", "observador"];
+export const FAMILIAS = ["personas", "equipe", "qa", "observador", "combinada"];
+
+/** ORDEM-DUET-2260: a conta de proprietário das jornadas do Zeus (ORDEM-Z-038), a mesma que se usa em produção. */
+export const PROPRIETARIO2 = "proprietario2@vivanomads.com.br";
 
 const normalizar = (email) => String(email ?? "").trim().toLowerCase();
 
@@ -38,6 +45,7 @@ export const ELENCO = [
   },
   { familia: "qa", chave: "QA_ADMIN", email: `qa.admin@${DOMINIO_TESTE}`, nome: "QA Admin", marcas: { role: "admin", qa_admin: true, qa_leitor: false, is_teste: true } },
   { familia: "observador", chave: "QA_LEITOR", email: `qa.leitor@${DOMINIO_TESTE}`, nome: "QA Leitor", marcas: { role: "tenant", qa_leitor: true, is_teste: true } },
+  { familia: "combinada", chave: "PROPRIETARIO2", email: PROPRIETARIO2, nome: "Proprietário 2", marcas: { role: "owner", is_teste: true } },
 ];
 
 /**
@@ -53,9 +61,10 @@ export const IMOVEIS_DA_SEMENTE = [
   { titulo: "[semente] Imóvel 3 — Paulo Profissional", dono: `paulo.profissional@${DOMINIO_TESTE}` },
   // ORDEM-DUET-2257 (RELATORIO-Z-037): os outros são todos Centro, R$ 3.200, 1 quarto — Garagem, Quartos 2+/3+ e "Até
   // R$ 2.500" ficavam desactivados na busca de Uberlândia. Este junta os três ramos (3 quartos passa em 2+ e em 3+).
+  // ORDEM-DUET-2260: o dono é o proprietario2, a conta das jornadas do Zeus.
   {
-    titulo: "[semente] Imóvel 5 — Paulo Profissional (3 quartos, garagem)",
-    dono: `paulo.profissional@${DOMINIO_TESTE}`,
+    titulo: "[semente] Imóvel 5 — Proprietário 2 (3 quartos, garagem)",
+    dono: PROPRIETARIO2,
     campos: { property_type: "Apartamento", address: "Santa Mônica", bedrooms: 3, bathrooms: 2, area_m2: 85, max_guests: 5, parking_spots: 1, monthly_price: 2400 },
   },
 ];
