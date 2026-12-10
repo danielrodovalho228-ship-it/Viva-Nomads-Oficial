@@ -7,7 +7,7 @@ import { AlertTriangle, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EVENTOS_CONTADORES, INTERVALO_CONTADORES_MS } from "@/lib/painel/contadores";
 import type { PrioridadeAviso } from "@/lib/notifications/avisos";
-import { COR_PRIORIDADE, ROTA_AVISOS, ROTULO_PRIORIDADE, VER_TODAS, acaoDaFaixa, destinoDoAviso, rotuloContagem, type AvisoTela } from "@/lib/notifications/sino";
+import { COR_PRIORIDADE, ROTA_AVISOS, ROTULO_PRIORIDADE, VER_TODAS, seloDePrioridadeVisivel, acaoDaFaixa, destinoDoAviso, rotuloContagem, type AvisoTela } from "@/lib/notifications/sino";
 
 /*
   E444 itens 3 e 4 — o sino dos topos (computador e celular) e a faixa de crítico. Uma leitura só para os dois sinos e a
@@ -160,6 +160,8 @@ export function MarcaLeitura({ lido }: { lido: boolean }) {
 }
 
 export function SeloPrioridade({ prioridade }: { prioridade: PrioridadeAviso }) {
+  // E1391 (D7): a prioridade normal não ganha etiqueta (era o "Normal" interno à vista de quem lê).
+  if (!seloDePrioridadeVisivel(prioridade)) return null;
   return (
     <span className={cn("inline-flex shrink-0 items-center rounded-full px-2 py-1 text-[11px] font-semibold", COR_PRIORIDADE[prioridade])} data-testid="aviso-prioridade" data-prioridade={prioridade}>
       {ROTULO_PRIORIDADE[prioridade]}
