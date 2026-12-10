@@ -185,6 +185,7 @@ export function PropertyCard({
       <div className="pointer-events-none absolute inset-x-3 top-3 z-10 @container" data-testid="cartao-comparar-area">
         <div className="relative w-full pb-[75%]">
           <PilulaCompararFoto propertyId={property.id} />
+          <span className="absolute right-2 top-1/2 rounded-full bg-white px-2 py-1 text-xs" data-testid="intruso-fora">Oferta</span>
         </div>
       </div>
     </div>
