@@ -50,6 +50,13 @@ test("todo EmptyState tem um próximo passo e nenhum usa ilustração (src intei
     }
   }
   assert.deepEqual(semAcao, [], "EmptyState sem action");
+  // Pista 3 (E1374, mutante D6): o "Em construção" mora em primitives.tsx, fora da varredura acima,
+  // e action={null} passaria nela. Aqui ele tem de levar um botão de verdade.
+  {
+    const prim = ler("components/dashboard/primitives.tsx");
+    const em = prim.slice(prim.indexOf("export function EmConstrucao"), prim.indexOf("export function PageTitle"));
+    assert.match(em, /<EmptyState\b[\s\S]*?\baction=\{<ButtonLink\b/, "EmConstrucao: o EmptyState leva um ButtonLink como próximo passo");
+  }
   assert.deepEqual(comIlustracao, [], "EmptyState com ilustração");
   // Asserção alterada (E1374, 09/12): exceção aberta pelo Gerente para a família ilustrada da Viva (nos termos da dos
   // Favoritos, E1370): `ilustracao` aceita só um nome da família, escrito à letra; nada de desenho genérico.
