@@ -318,13 +318,11 @@ function SearchMapbox({
       el.dataset.id = p.id;
       el.textContent = rotuloPreco({ mensal: precoDeBusca(p) }).valor;
       // E442: o hover no preço abre o cartão (prévia); sair fecha com folga para chegar ao cartão.
-      el.addEventListener("mouseenter", (e) => {
-        if (previaRef.current.ratoParado(e)) return; // E1382
+      el.addEventListener("mouseenter", () => {
         onHoverRef.current(p.id);
-        previaRef.current.entrarPin(p.id, e);
+        previaRef.current.entrarPin(p.id);
       });
-      el.addEventListener("mouseleave", (e) => {
-        if (previaRef.current.ratoParado(e)) return; // E1382
+      el.addEventListener("mouseleave", () => {
         onHoverRef.current(null);
         previaRef.current.sair();
       });
@@ -667,13 +665,11 @@ function SearchMapLeaflet({ properties, activeId, onHover, selectedId = null, on
       const marker = L.marker([p.lat, p.lng], { icon, riseOnHover: true, alt: p.title }).addTo(map);
       const el = marker.getElement()!.firstElementChild as HTMLElement;
       // E442: o hover no preço abre o cartão (prévia); sair fecha com folga para chegar ao cartão.
-      el.addEventListener("mouseenter", (e) => {
-        if (previaRef.current.ratoParado(e)) return; // E1382
+      el.addEventListener("mouseenter", () => {
         onHoverRef.current(p.id);
-        previaRef.current.entrarPin(p.id, e);
+        previaRef.current.entrarPin(p.id);
       });
-      el.addEventListener("mouseleave", (e) => {
-        if (previaRef.current.ratoParado(e)) return; // E1382
+      el.addEventListener("mouseleave", () => {
         onHoverRef.current(null);
         previaRef.current.sair();
       });
