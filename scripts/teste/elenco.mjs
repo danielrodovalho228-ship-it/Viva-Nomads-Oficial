@@ -44,13 +44,20 @@ export const ELENCO = [
  * Os imóveis e os contratos da semente: a chave natural é o título "[semente] …"; só se criam se faltarem. O contrato do
  * Imóvel 1 começou a 20/11 (entrada passada); o do Imóvel 4 (ORDEM-DUET 1576) tem a entrada 10 dias à frente, para o
  * dono ainda o poder assinar (as provas que precisam de blocos, pagamento e recibo).
- * @type {{ titulo: string, dono: string, contratoCom?: string, inicioEmDias?: number }[]}
+ * @type {{ titulo: string, dono: string, contratoCom?: string, inicioEmDias?: number, campos?: Record<string, unknown> }[]}
  */
 export const IMOVEIS_DA_SEMENTE = [
   { titulo: "[semente] Imóvel 1 — Paulo Essencial", dono: `paulo.essencial@${DOMINIO_TESTE}`, contratoCom: `ana.souza@${DOMINIO_TESTE}` },
   { titulo: "[semente] Imóvel 4 — Paulo Essencial (entrada futura)", dono: `paulo.essencial@${DOMINIO_TESTE}`, contratoCom: `ana.souza@${DOMINIO_TESTE}`, inicioEmDias: 10 },
   { titulo: "[semente] Imóvel 2 — Paulo Gratuito", dono: `paulo.gratuito@${DOMINIO_TESTE}` },
   { titulo: "[semente] Imóvel 3 — Paulo Profissional", dono: `paulo.profissional@${DOMINIO_TESTE}` },
+  // ORDEM-DUET-2257 (RELATORIO-Z-037): os outros são todos Centro, R$ 3.200, 1 quarto — Garagem, Quartos 2+/3+ e "Até
+  // R$ 2.500" ficavam desactivados na busca de Uberlândia. Este junta os três ramos (3 quartos passa em 2+ e em 3+).
+  {
+    titulo: "[semente] Imóvel 5 — Paulo Profissional (3 quartos, garagem)",
+    dono: `paulo.profissional@${DOMINIO_TESTE}`,
+    campos: { property_type: "Apartamento", address: "Santa Mônica", bedrooms: 3, bathrooms: 2, area_m2: 85, max_guests: 5, parking_spots: 1, monthly_price: 2400 },
+  },
 ];
 
 /** D7 apertada (N = 0): as contas fora do domínio de testes que não estão nas exceções (e-mail exacto, com motivo). */
