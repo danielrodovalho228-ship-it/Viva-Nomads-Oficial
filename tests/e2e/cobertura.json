@@ -3064,6 +3064,14 @@
         "t1453-varredura-bloco519"
       ]
     },
+    "/simulacoes/[token]": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2366-e1362-compartilhar-simulacao"
+      ]
+    },
     "/sobre": {
       "personas": [
         "publico"
@@ -3799,6 +3807,14 @@
       ],
       "specs": [
         "t299-recibos-notas-39b1"
+      ]
+    },
+    "/api/simulacoes/compartilhar": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t2366-e1362-compartilhar-simulacao"
       ]
     },
     "/api/tempos": {

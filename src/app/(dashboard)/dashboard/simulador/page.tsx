@@ -9,6 +9,8 @@ import { MARCA_DO_ANUNCIO, campoDoAnuncio, lerMeusAnuncios, preencherComAnuncio,
 import { FAIXAS_COMISSAO_PADRAO, faixaPorImoveisAtivos, pctTexto, rotuloTaxaServico, taxaPublicaTexto } from "@/lib/cobranca/regra";
 import { faixaDoDono } from "@/lib/cobranca/faixa-do-dono";
 import { calcularImovel, entradaVazia, premissasDoCenario, type EntradaImovel, type TradicionalDigitado } from "@/lib/calculo-imovel";
+import { folhaDaSimulacao, textoPayback, textoRoi } from "@/lib/simulador-compartilhar";
+import { CompartilharSimulacao } from "@/components/simulador/compartilhar-simulacao";
 import {
   AVISO_EXEMPLO,
   MARCA_DO_EXEMPLO,
@@ -125,8 +127,10 @@ export default function SimuladorPage() {
     else if (r.tipo === "falha") setAvisoAnuncio({ texto: r.texto, diagnostico: r.diagnostico });
   }
 
-  const paybackTexto = !cmp || cmp.paybackMeses === null ? "—" : cmp.paybackMeses === 0 ? "Imediato" : `${cmp.paybackMeses} meses`;
-  const roiTexto = !cmp || cmp.roiAnual === null ? "—" : `${Math.round(cmp.roiAnual * 100)}%`;
+  const paybackTexto = textoPayback(cmp);
+  const roiTexto = textoRoi(cmp);
+  // E1362: a folha da simulação, a MESMA no PDF e no link compartilhado (lá, o servidor recalcula a partir da entrada).
+  const folha = useMemo(() => folhaDaSimulacao(e, imoveisAtivos, exemplo), [e, imoveisAtivos, exemplo]);
 
   return (
     <>
@@ -511,55 +515,17 @@ export default function SimuladorPage() {
                 </p>
               )}
 
-              <button
-                type="button"
-                onClick={() =>
-                  imprimirSimulacao({
-                    titulo: exemplo ? "Simulação de exemplo" : "Simulação do imóvel",
-                    subtitulo: rotuloTaxaServico(faixa.taxa, e.valorMensal, Math.min(12, e.mesesOcupados), res.comissaoAnual),
-                    entradas: [
-                      { label: "Valor mensal pretendido", valor: formatBRL(e.valorMensal) },
-                      { label: "Condomínio + IPTU (mês)", valor: `${formatBRL(e.condoIptu)} · ${e.condoCobranca === "aparte" ? "cobrado à parte" : "incluído"}` },
-                      { label: "Contas de consumo (mês)", valor: `${formatBRL(e.contas)} · ${e.contasCobranca === "aparte" ? "cobradas à parte" : "incluídas"}` },
-                      { label: "Meses ocupados no ano", valor: String(e.mesesOcupados) },
-                      { label: "Reposição e desgaste da mobília", valor: `${numBR(e.reposicaoPct, 1)}% de ${formatBRL(e.investimentoMobilia)} por ano` },
-                      ...(cmp
-                        ? [
-                            {
-                              label: "Tradicional: valor mensal · meses vazios · administração · taxa de contrato",
-                              valor: `${formatBRL(e.tradicional.valorMensal)} · ${e.tradicional.mesesVazios} · ${numBR(e.tradicional.taxaAdmPct, 1)}% · ${e.tradicional.intermediacaoACadaMeses > 0 ? `1 a cada ${e.tradicional.intermediacaoACadaMeses} meses` : "não cobra"}`,
-                            },
-                          ]
-                        : []),
-                    ],
-                    resultados: [
-                      { label: "Receita bruta / ano", valor: formatBRL(res.receitaBrutaAnual) },
-                      { label: "Custos / ano", valor: `− ${formatBRL(res.custosAnuais)}` },
-                      { label: `Taxa de serviço (${taxaTexto} por contrato)`, valor: `− ${formatBRL(res.comissaoAnual)}` },
-                      { label: "Reposição e desgaste da mobília / ano", valor: `− ${formatBRL(res.reposicaoAnual)}` },
-                      { label: "Receita líquida / ano", valor: formatBRL(res.receitaLiquidaAnual) },
-                      { label: "Média mensal no bolso", valor: `${formatBRL(res.mediaMensal)}/mês` },
-                      ...(cmp
-                        ? [
-                            { label: "Ganho líquido adicional / ano (× tradicional)", valor: formatBRL(cmp.ganhoAdicionalAnual) },
-                            { label: "Payback do investimento", valor: paybackTexto },
-                            { label: "ROI anual", valor: roiTexto },
-                          ]
-                        : []),
-                    ],
-                    cenarios: calc.cenarios.map((c) => ({ label: `${c.nome} — ${premissasDoCenario(c, calc.cenarios[1]).join(" · ")}`, valor: `${formatBRL(c.liquidaAnual)}/ano` })),
-                    acumulado: calc.tabelaAcumulada.length
-                      ? {
-                          cabecalho: ["Ano", "Mobiliado", "Tradicional", "Diferença"],
-                          linhas: calc.tabelaAcumulada.map((l) => [`Ano ${l.ano}`, formatBRL(l.mobiliado), formatBRL(l.tradicional), `${l.diferenca >= 0 ? "+ " : "− "}${formatBRL(Math.abs(l.diferenca))}`]),
-                        }
-                      : undefined,
-                  })
-                }
-                className="inline-flex items-center gap-2 rounded-xl border border-sage-200 px-4 py-3 text-sm font-medium text-forest hover:border-sage"
-              >
-                <Download className="h-4 w-4" /> Baixar PDF
-              </button>
+              <div className="flex flex-wrap items-start gap-3">
+                <button
+                  type="button"
+                  onClick={() => folha && imprimirSimulacao(folha)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sage-200 px-4 py-3 text-sm font-medium text-forest hover:border-sage"
+                >
+                  <Download className="h-4 w-4" /> Baixar PDF
+                </button>
+                {/* E1362 (perna do compartilhamento): o link só de leitura, com copiar e WhatsApp. */}
+                <CompartilharSimulacao entrada={e} imoveisAtivos={imoveisAtivos} exemplo={exemplo} />
+              </div>
             </>
           )}
         </div>
