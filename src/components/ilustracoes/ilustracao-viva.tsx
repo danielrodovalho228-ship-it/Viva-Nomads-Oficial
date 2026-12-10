@@ -196,6 +196,23 @@ const DESENHOS: Record<NomeIlustracao, ReactNode> = {
       <circle cx={108} cy={40} r={3} className={LARANJA} />
     </>
   ),
+  // E1374 fornada 4: a nota teal, a pilha de moedas e a seta verde de receber — o dinheiro chega direto à conta.
+  dinheiro: (
+    <>
+      <ellipse cx={60} cy={82} rx={42} ry={5} className={CHAO} />
+      <rect x={14} y={30} width={62} height={38} rx={5} className={TEAL} />
+      <rect x={20} y={36} width={50} height={26} rx={3} fill="none" className="stroke-ilustra-teal-claro" strokeWidth={3} />
+      <circle cx={45} cy={49} r={8} className={TEAL_CLARO} />
+      <circle cx={27} cy={49} r={2.5} className="fill-white" />
+      <circle cx={63} cy={49} r={2.5} className="fill-white" />
+      <ellipse cx={92} cy={74} rx={14} ry={5} className={`${LARANJA} ${TRACO_TINTA}`} strokeWidth={2.5} />
+      <ellipse cx={92} cy={66} rx={14} ry={5} className={`${LARANJA} ${TRACO_TINTA}`} strokeWidth={2.5} />
+      <ellipse cx={92} cy={58} rx={14} ry={5} className={`${LARANJA} ${TRACO_TINTA}`} strokeWidth={2.5} />
+      <circle cx={96} cy={24} r={12} className={VERDE} />
+      <path d="M96 17 v13 M90 25 l6 6 l6 -6" fill="none" className="stroke-white" strokeWidth={3.5} strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={10} cy={22} r={3} className={CORAL} />
+    </>
+  ),
   favoritos: (
     <>
       <circle cx={160} cy={26} r={13} className={LARANJA} />
