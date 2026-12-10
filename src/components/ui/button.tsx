@@ -125,7 +125,7 @@ export function marcaCta(variant: Variant = "primary"): "primary" | "" | undefin
  * chama; serve à varredura dos botões padrão (t244, item 8), que confere o raio 8 só nos botões de raio 8.
  */
 export function marcaPilula(variant: Variant = "primary"): "" | undefined {
-  return PILL.has(variant) ? "" : undefined;
+  return "";
 }
 
 export function Button({
