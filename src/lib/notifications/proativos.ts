@@ -131,7 +131,7 @@ export function botaoFinal(evento: EventoProativo, n: number): { rotulo: string;
 export const CAMINHO_PROATIVO: Record<EventoProativo, string> = {
   pedido_imovel_novo: "/dashboard/pedidos",
   saved_search_match: "/dashboard/buscas",
-  pedido_compativel: "/dashboard/pedidos-cidade",
+  pedido_compativel: "/dashboard",
   pedido_resumo: "/dashboard/pedidos-cidade",
   pedido_expirando: "/dashboard/pedidos",
 };
