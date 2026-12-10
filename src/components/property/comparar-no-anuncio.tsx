@@ -2,38 +2,16 @@
 
 import Link from "next/link";
 import { useState, useSyncExternalStore } from "react";
+import {
+  assinarComparar as assinar,
+  CHAVE_SELECAO_COMPARAR,
+  gravarSelecaoComparar as gravarSelecao,
+  lerBrutoComparar as lerBruto,
+} from "@/components/busca/selecao-comparar";
 import { alternarSelecao, hrefComparar, idsDeComparar, MIN_COMPARAR } from "@/lib/busca/comparar";
 
-/** A seleção do comparativo, guardada no aparelho (a caixa "Comparar" saiu do cartão da busca no E1358). */
-export const CHAVE_COMPARAR = "vivanomads-comparar";
-
-const EVENTO = "vivanomads-comparar";
-
-function lerBruto(): string {
-  try {
-    return window.localStorage.getItem(CHAVE_COMPARAR) ?? "";
-  } catch {
-    return "";
-  }
-}
-
-function assinar(aviso: () => void) {
-  window.addEventListener("storage", aviso);
-  window.addEventListener(EVENTO, aviso);
-  return () => {
-    window.removeEventListener("storage", aviso);
-    window.removeEventListener(EVENTO, aviso);
-  };
-}
-
-function gravarSelecao(ids: string[]) {
-  try {
-    window.localStorage.setItem(CHAVE_COMPARAR, ids.join(","));
-  } catch {
-    /* sem armazenamento: não guarda */
-  }
-  window.dispatchEvent(new Event(EVENTO));
-}
+/** A seleção do comparativo, guardada no aparelho — E1389: a mesma da caixa "Comparar" dos cartões (selecao-comparar). */
+export const CHAVE_COMPARAR = CHAVE_SELECAO_COMPARAR;
 
 /**
  * E1358: a entrada do /comparar na página do anúncio. Junta este imóvel à comparação (até 3) e, com 2 ou mais,

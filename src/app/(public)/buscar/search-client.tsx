@@ -76,6 +76,7 @@ import { guardarDestinoDaBusca } from "@/lib/busca/destino-sessao";
 import { destinoDaUrl, destinoNaUrl, type EstadoDestino } from "@/lib/busca/destino-busca";
 import { foraDoTempoPelaReta, type ModoRota } from "@/lib/rotas/tempo";
 import { sincronizarUrlDaBusca } from "@/lib/navegacao/url-da-busca";
+import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 
 // Filtro de garantia exibido na busca pública: caução unificada + seguro-fiança. E1322: a caução parcelada saiu (o
@@ -910,6 +911,8 @@ export function SearchClient({
             comMapa era falso, a lista ocupava 100% e encolhia para 58% quando o mapa entrava (CLS 0,30 a 1280 px).
             O componente do mapa continua carregando só no computador (comMapa). */}
         <div data-testid="busca-lista" className={cn("min-w-0 lg:py-4", mapaInteiro ? "lg:hidden" : "lg:block lg:w-[58%]", mapaNoCelular && "hidden")}>
+          {/* E1389: a faixa "Comparar (N)" acima da lista (E529), faixa normal da página. */}
+          <BarraCompararDaPagina />
           {/* E1298: a leitura da ocupação falhou — a lista vem inteira, sem tirar os ocupados, e diz isso no topo. */}
           {ocupacaoNaoConferida(properties) && (
             <p className="mb-4 rounded-lg bg-sage-100 px-4 py-3 text-sm font-medium text-forest" role="status" data-testid="aviso-ocupacao-nao-conferida">

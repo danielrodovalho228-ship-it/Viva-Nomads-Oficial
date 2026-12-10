@@ -11,6 +11,7 @@ import { PropertyCard } from "@/components/property-card";
 import { PropertyMap } from "@/components/property-map-lazy";
 import { buttonClasses } from "@/components/ui/button";
 import { poloDoDestino } from "@/lib/polos";
+import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 
 export const revalidate = 300;
@@ -90,6 +91,8 @@ export default async function PertoDePage({ params }: Params) {
               />
             </div>
             <p className="mt-2 text-xs text-muted">Áreas aproximadas: o endereço exato é liberado após o aceite da candidatura.</p>
+            {/* E1389: a faixa "Comparar (N)" acima da lista (E529), faixa normal da página. */}
+            <BarraCompararDaPagina />
             <div className="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3" data-testid="perto-de-anuncios">
               {imoveis.map((i) => (
                 <div key={i.id} className="flex h-full flex-col" data-testid="perto-de-cartao">
