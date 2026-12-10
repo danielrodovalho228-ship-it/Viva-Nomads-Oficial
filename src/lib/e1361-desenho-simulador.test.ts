@@ -46,9 +46,10 @@ test("E1361 (a): a tela abre com o exemplo preenchido, editável e com o aviso",
 });
 
 test("E1361 (b): a linha 'o que esta conta não inclui' fica à vista no topo do resultado, com ou sem conta", () => {
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2253, redação do coordenador de 10/12): a linha do imposto.
   assert.equal(
     O_QUE_NAO_INCLUI,
-    "O que esta conta não inclui: imposto de renda sobre o aluguel, manutenção e reparos do imóvel (além da reposição da mobília), seguro, limpeza, valorização do imóvel e financiamento.",
+    "O que esta conta não inclui: imposto de renda sobre o que você recebe pelo imóvel, manutenção e reparos do imóvel (além da reposição da mobília), seguro, limpeza, valorização do imóvel e financiamento.",
   );
   assert.match(TELA, /<p [^>]*data-testid="sim-nao-inclui">\s*\{O_QUE_NAO_INCLUI\}\s*<\/p>/);
   const resultado = TELA.indexOf('className="space-y-4" data-testid="sim-resultado"');
