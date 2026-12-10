@@ -216,3 +216,17 @@ test("C5: o protótipo vive no laboratório do repositório (ChatViva escondido,
   assert.deepEqual(e.specs, ["t2370-f1-vistoria-guiada-capturas", "t2371-f1-vistoria-guiada-fidelidade"]);
   for (const s of e.specs) assert.ok(existsSync(join(RAIZ, "tests/e2e/specs", `${s}.spec.ts`)), s);
 });
+
+test("C6 (Pista 3): a t2370 só regera as capturas a pedido — numa corrida normal não escreve, e a t2371 compara com as do repositório", () => {
+  // Sem esta guarda, o laboratório corre a t2370 antes da t2371 no mesmo runner: as capturas são regravadas a partir da
+  // rota e a t2371 compara a rota consigo mesma (passa com qualquer mudança). A guarda vem antes de qualquer escrita.
+  const s = fonteSemComentarios(ler("tests/e2e/specs/t2370-f1-vistoria-guiada-capturas.spec.ts"));
+  const guarda = s.indexOf('test.skip(process.env.GERAR_CAPTURAS_F1 !== "1"');
+  assert.ok(guarda >= 0, "a t2370 salta sem GERAR_CAPTURAS_F1=1");
+  for (const escrita of ["mkdirSync(", "writeFileSync(", "screenshot({ path"]) {
+    const i = s.indexOf(escrita, s.indexOf("import { PASTA_CAPTURAS"));
+    assert.ok(i < 0 || i > guarda, `${escrita} só depois da guarda`);
+  }
+  // A t2371 nunca escreve na pasta das capturas.
+  assert.doesNotMatch(fonteSemComentarios(ler("tests/e2e/specs/t2371-f1-vistoria-guiada-fidelidade.spec.ts")), /writeFileSync|mkdirSync|screenshot\(\{ path/);
+});

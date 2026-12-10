@@ -8,11 +8,14 @@ import { PASTA_CAPTURAS, capturasDoPrototipo } from "../../../src/lib/prototipos
   referência que o Code 4 usa para construir a F1 (trava de fidelidade, 0,5%; t2371). Com cada imagem, o texto visível
   da página (.txt), que a t2371 compara exato.
   A rota só existe fora da produção (404 em produção). Página inteira, deslogada, sem animações.
-  Regerar: TESTES_BASE_URL=… npx playwright test tests/e2e/specs/t2370-f1-vistoria-guiada-capturas.spec.ts --project=chromium --trace off
+  Só escreve a pedido (Pista 3): numa corrida normal salta, para a t2371 comparar com as capturas do repositório e não
+  com as que acabaram de ser gravadas no mesmo runner.
+  Regerar: GERAR_CAPTURAS_F1=1 TESTES_BASE_URL=… npx playwright test tests/e2e/specs/t2370-f1-vistoria-guiada-capturas.spec.ts --project=chromium --trace off
 */
 test.use({ storageState: { cookies: [], origins: [] } });
+test.skip(process.env.GERAR_CAPTURAS_F1 !== "1", "só regera com GERAR_CAPTURAS_F1=1 (a t2371 compara com as capturas do repositório)");
 
-mkdirSync(PASTA_CAPTURAS, { recursive: true });
+test.beforeAll(() => mkdirSync(PASTA_CAPTURAS, { recursive: true }));
 
 for (const c of capturasDoPrototipo()) {
   test(`t2370: ${c.arquivo}`, async ({ page }) => {
