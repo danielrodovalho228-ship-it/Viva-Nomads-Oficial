@@ -49,6 +49,20 @@ for (const g of [
   });
 }
 
+test("folha própria — Limpar de Banheiros não mexe na caixa de Quartos", async ({ page }) => {
+  // Pista 3 (ORDEM-DUET-2306): a outra direcção — sem ela, um Limpar de Banheiros que zerasse também o Número exato de
+  // Quartos passava a t2374 inteira (mutante no laboratório, run 48658046116).
+  await abrirFolhaQuartos(page);
+  await page.getByTestId("faceta-quartos-1").click();
+  await page.getByTestId("faceta-exato").check();
+  await page.getByTestId("faceta-banheiros-1").click();
+  await page.getByTestId("faceta-exato-banheiros").check();
+  await page.getByTestId("limpar-banheiros").click();
+  await expect(page.getByTestId("faceta-exato-banheiros")).not.toBeChecked();
+  await expect(page.getByTestId("faceta-quartos-1")).toHaveAttribute("aria-checked", "true");
+  await expect(page.getByTestId("faceta-exato")).toBeChecked();
+});
+
 test("folha própria — Limpar de uma secção não mexe na caixa da outra", async ({ page }) => {
   await abrirFolhaQuartos(page);
   await page.getByTestId("faceta-quartos-1").click();
