@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Locator, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T735 — E277 (mockup aprovado em 30/10), busca de parceiros, a 1280 e 390, como visitante:
@@ -25,6 +26,7 @@ async function visitante(browser: Browser, largura: number): Promise<Page> {
 }
 
 test.describe("T735 — E277: busca de parceiros com fotos", () => {
+  test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 120_000 });
   test.use({ actionTimeout: 15_000, navigationTimeout: 30_000 });

@@ -13,6 +13,7 @@ import { SITE_URL } from "@/lib/site";
 import { descricaoBairro } from "@/lib/seo/meta-descricao";
 import type { Property } from "@/lib/types";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 
 type Cidade = (typeof CITIES)[number];
 export interface BairroDados {
@@ -120,7 +121,9 @@ export function BairroPagina({ cidade, bairro, vizinhos = [], totalCidade = 0 }:
 
         {total === 0 ? (
           <div className="mt-12 rounded-xl border border-dashed border-sage-200 p-8 text-center" data-testid="bairro-vazio">
-            <p className="font-semibold text-ink">Ainda não há imóveis mobiliados publicados no {bairro.nome}</p>
+            {/* E1374 fornada 3: o desenho da família no vazio do bairro. */}
+            <IlustracaoViva nome="cidade" className="mx-auto h-24 w-32" />
+            <p className="mt-4 font-semibold text-ink">Ainda não há imóveis mobiliados publicados no {bairro.nome}</p>
             <p className="mx-auto mt-2 max-w-xl text-sm text-muted">
               Salve esta busca e avisamos quando o primeiro imóvel for publicado.
             </p>

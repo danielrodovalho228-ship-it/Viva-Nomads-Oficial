@@ -14,6 +14,7 @@ import { useAuthStore } from "@/lib/store";
 import { FAQ, buscarFaq, respostaPara, type PerfilAjuda } from "@/lib/atendimento/faq";
 import { TextoComRemissoes } from "@/components/ajuda/texto-com-remissoes";
 import { avisoEmergencia, CATEGORIAS, detectarEmergencia } from "@/lib/atendimento/classificar";
+import { CATEGORIA_CARTEIRA, MENSAGEM_CARTEIRA, categoriaDaUrl } from "@/config/plano-gestor-publico";
 import { HREF_FALE_COM_A_VIVA } from "@/lib/ajuda/rotas";
 import { ASSUNTO_CHAMADO_DO_CHAT, CHAVE_CONVERSA_CHAT, EVENTO_FALAR_COM_PESSOA, mensagemDoChamado, type MsgChat } from "@/lib/atendimento/viva-chat-texto";
 import { esperaResposta, podeMarcarResolvido } from "@/lib/atendimento/acolhimento";
@@ -65,6 +66,8 @@ export function CentralAjuda({ canal }: { canal: "site" | "app" }) {
   const [conversa, setConversa] = useState<MsgChat[] | null>(null);
   // Ordem 521c5af7 (S3): "Algo deu errado? Fale com a Viva" chega com o código do pedido de serviço.
   const [codigoServico, setCodigoServico] = useState<string | null>(null);
+  // E1375 (sensor das carteiras): a categoria que o link pediu (?categoria=carteira) — o chamado novo já abre nela.
+  const [categoriaDoLink, setCategoriaDoLink] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [pessoaLink, setPessoaLink] = useState<{ c: string; s: string } | null>(null);
   const [lista, setLista] = useState<ChamadoLista[] | null>(null);
@@ -110,6 +113,11 @@ export function CentralAjuda({ canal }: { canal: "site" | "app" }) {
     const servico = (p.get("servico") ?? "").toUpperCase();
     if (/^SV-[0-9A-F]{8}$/.test(servico)) {
       setCodigoServico(servico);
+      setAba("novo");
+    }
+    const doLink = categoriaDaUrl(p.get("categoria"));
+    if (doLink) {
+      setCategoriaDoLink(doLink);
       setAba("novo");
     }
     const chamado = p.get("chamado");
@@ -181,6 +189,7 @@ export function CentralAjuda({ canal }: { canal: "site" | "app" }) {
           contexto={contexto}
           conversa={conversa}
           codigoServico={codigoServico}
+          categoriaDoLink={categoriaDoLink}
           logado={!!user}
           emailConta={user?.email ?? null}
           contratos={contratos}
@@ -188,11 +197,13 @@ export function CentralAjuda({ canal }: { canal: "site" | "app" }) {
           onTentarContratos={carregarContratos}
           onCancelar={() => {
             setContexto(null);
+            setCategoriaDoLink(null);
             setConversa(null);
             setAba("inicio");
           }}
           onAberto={(n) => {
             setContexto(null);
+            setCategoriaDoLink(null);
             if (conversa) {
               setConversa(null);
               try {
@@ -358,6 +369,7 @@ function NovoChamado({
   contexto,
   conversa = null,
   codigoServico,
+  categoriaDoLink = null,
   logado,
   emailConta,
   contratos,
@@ -370,6 +382,7 @@ function NovoChamado({
   contexto: { tipo: string; id: string } | null;
   conversa?: MsgChat[] | null;
   codigoServico: string | null;
+  categoriaDoLink?: string | null;
   logado: boolean;
   emailConta?: string | null;
   contratos: { id: string; titulo: string }[];
@@ -378,8 +391,8 @@ function NovoChamado({
   onCancelar: () => void;
   onAberto: (numero: string) => void;
 }) {
-  const [cat, setCat] = useState(contexto?.tipo === "contrato" ? "contrato" : contexto?.tipo === "anuncio" ? "anuncio" : contexto?.tipo === "parceiro" ? "nota_parceiro" : contexto?.tipo === "perfil" ? "foto_perfil" : "duvida");
-  const [mensagem, setMensagem] = useState(codigoServico ? `Sobre o pedido de serviço ${codigoServico}: ` : "");
+  const [cat, setCat] = useState(contexto?.tipo === "contrato" ? "contrato" : contexto?.tipo === "anuncio" ? "anuncio" : contexto?.tipo === "parceiro" ? "nota_parceiro" : contexto?.tipo === "perfil" ? "foto_perfil" : (categoriaDoLink ?? "duvida"));
+  const [mensagem, setMensagem] = useState(codigoServico ? `Sobre o pedido de serviço ${codigoServico}: ` : categoriaDoLink === CATEGORIA_CARTEIRA ? MENSAGEM_CARTEIRA : "");
   const [nome, setNome] = useState("");
   const [email, setEmail] = useState("");
   const [telefone, setTelefone] = useState("");
@@ -389,7 +402,7 @@ function NovoChamado({
   const [enviando, setEnviando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
 
-  const categorias = CATEGORIAS.filter((c) => !c.interna && (!c.exigeContrato || contratos.length > 0) && (!c.soContexto || c.soContexto === contexto?.tipo));
+  const categorias = CATEGORIAS.filter((c) => !c.interna && (!c.exigeContrato || contratos.length > 0) && (!c.soContexto || c.soContexto === contexto?.tipo) && (!c.soPorLink || c.key === categoriaDoLink));
   const manutencao = cat === "manutencao";
   const comConversa = !!conversa && conversa.length > 0;
   const camera = cat === "camera";

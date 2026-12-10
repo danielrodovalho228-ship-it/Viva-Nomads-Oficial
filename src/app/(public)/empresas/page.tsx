@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Building2, ArrowRight, ShieldCheck, Home, MessageSquare, Check } from "lucide-react";
+import { Building2, ArrowRight, Check } from "lucide-react";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { ButtonLink } from "@/components/ui/button";
 import { BrandImage } from "@/components/brand-image";
 import { BannerTopo } from "@/components/institucional/banner-topo";
@@ -148,13 +149,14 @@ export default function EmpresasPage() {
               ))}
             </ul>
             <div className="mt-6 grid grid-cols-3 gap-3 text-center">
-              {[
-                { Icon: Home, t: "Imóveis mobiliados" },
-                { Icon: ShieldCheck, t: "Contrato formal" },
-                { Icon: MessageSquare, t: "Tudo pela plataforma" },
-              ].map(({ Icon, t }) => (
+              {/* E1374 fornada 4 (10/12): o desenho da família da Viva no lugar do ícone de linha. */}
+              {([
+                { nome: "chaves", t: "Imóveis mobiliados" },
+                { nome: "contrato", t: "Contrato formal" },
+                { nome: "conversa", t: "Tudo pela plataforma" },
+              ] as const).map(({ nome, t }) => (
                 <div key={t} className="rounded-xl bg-surface-2 p-3">
-                  <Icon className="mx-auto h-5 w-5 text-forest" aria-hidden />
+                  <IlustracaoViva nome={nome} className="mx-auto h-12 w-16" />
                   <p className="mt-2 text-xs font-medium text-ink">{t}</p>
                 </div>
               ))}

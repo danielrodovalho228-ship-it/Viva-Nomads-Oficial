@@ -6,6 +6,7 @@ import { NO_LABORATORIO } from "../fixtures/laboratorio";
 import { TAMANHOS, abrirComoConta, lerMassa, temContaVarredura, type ChaveConta, type Massa } from "../fixtures/varredura";
 import { caminhoEsperado } from "../fixtures/destino-da-conta";
 import { CLASSES, escutarImagens, varrerPagina, type Classe } from "../fixtures/varredura-pagina";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /*
   T353 — VARREDURA DA PÁGINA INTEIRA, BLOCO 18 (Pista C, 24/10). O mesmo protocolo da t306 (seis classes: imagem
@@ -28,8 +29,8 @@ const TELAS: Tela[] = [
   // Públicas primeiro.
   { conta: "VISITANTE", papel: "visitante", rota: () => "/auth", nome: "Porta do auth (#1228)" },
   { conta: "VISITANTE", papel: "visitante", rota: () => "/auth/reset", nome: "Nova senha (#1228)" },
-  { conta: "VISITANTE", papel: "visitante", rota: () => "/parceiros/fotografos", nome: "Fotógrafos" },
-  {
+  ...comServicos<Tela>({ conta: "VISITANTE", papel: "visitante", rota: () => "/parceiros/fotografos", nome: "Fotógrafos" }),
+  ...comServicos<Tela>({
     conta: "VISITANTE",
     papel: "visitante",
     rota: () => "/parceiros/fotografos",
@@ -39,7 +40,7 @@ const TELAS: Tela[] = [
       await busca.getByRole("button", { name: "Buscar" }).click({ timeout: 20_000 });
       await expect(page.getByTestId("fotografos-busca-vazia")).toBeVisible({ timeout: 10_000 });
     },
-  },
+  }),
   // Logadas.
   { conta: "INQUILINA", papel: "inquilina", rota: () => "/dashboard/conta/perfil", nome: "Perfil" },
   { conta: "DONO17", papel: "proprietário", rota: () => "/dashboard/conta/perfil", nome: "Perfil" },

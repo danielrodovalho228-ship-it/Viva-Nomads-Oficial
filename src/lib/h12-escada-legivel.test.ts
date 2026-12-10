@@ -43,9 +43,10 @@ test("H3 a página de proprietários: abertura, lista das faixas, linha das cart
   assert.match(bloco, /Sem mensalidade/);
   assert.doesNotMatch(PP, /FRASE_ESCADA_TAXAS|escadaTaxasTexto/, "a cadeia com pontos médios sai da página");
   assert.doesNotMatch(bloco, /·/);
-  // Ordem: abertura → lista → carteiras → Sem mensalidade.
+  // Asserção alterada (E1375, 10/12): condição do coordenador ao #4489 — a linha das carteiras fecha o bloco.
+  // Ordem: abertura → lista → Sem mensalidade → carteiras.
   const [a, l, c, s] = ["{INTRO_ESCADA_TAXAS}", "anunciar-taxa-faixas", "{TEXTO_CARTEIRAS}", "Sem mensalidade"].map((x) => bloco.indexOf(x));
-  assert.ok(a < l && l < c && c < s, "abertura, lista, carteiras, Sem mensalidade");
+  assert.ok(a < l && l < s && s < c, "abertura, lista, Sem mensalidade, carteiras");
 });
 
 test("H4 as outras superfícies seguem com a frase única (só a página de proprietários muda)", () => {
@@ -65,8 +66,10 @@ test("H5 (Y4) 'Sem mensalidade.' no ramo vivo: com a bandeira dos preços DESLIG
   // no ramo da bandeira ligada, e o ramo vivo podia ficar vazio.
   const m = bloco.match(/\{PRECOS_VISIVEL \? \(([\s\S]*?)\) : \(([\s\S]*?)\)\}/);
   assert.ok(m, "o bloco escolhe pela bandeira PRECOS_VISIVEL");
-  assert.equal(m[2].trim(), '"Sem mensalidade."', "bandeira desligada: exatamente \"Sem mensalidade.\"");
-  assert.match(m[1], /Sem mensalidade —/, "bandeira ligada: a mesma frase, com a ligação para os preços");
+  // Asserção alterada (E1375, 10/12): a frase passa a ser a do coordenador (condição ao #4489).
+  const FRASE = "Sem mensalidade: o cadastro é grátis e a taxa só é cobrada quando você aluga.";
+  assert.equal(m[2].trim(), JSON.stringify(FRASE), "bandeira desligada: exatamente a frase do coordenador");
+  assert.ok(m[1].includes(FRASE), "bandeira ligada: a mesma frase, com a ligação para os preços");
   assert.match(m[1], /href="\/precos"/);
 });
 

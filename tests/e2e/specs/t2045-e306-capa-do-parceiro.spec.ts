@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+// E1368 (i): as páginas de serviços seguem a flag; o laboratório constrói com ela ligada (laboratorio.yml, lab-critico.yml).
+const SERVICOS = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO === "on";
 
 /*
   T2045 — E306 (Pista 3, cobertura do mapa das 142; aprovado na ORDEM-DUET-073) @E306 @ao-vivo-seguro
@@ -13,6 +15,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 test.describe("T2045 — E306: a capa do cartão do parceiro = a da página dele @E306 @ao-vivo-seguro", () => {
   test("até 3 parceiros da busca: mesma capa no cartão e na página; capa de galeria = 1ª foto da galeria", async ({ page }) => {
+    test.skip(!SERVICOS, "E1368: versão de serviços escondida por flag (NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO≠on); o estado escondido é da t2352");
     test.setTimeout(120_000);
     await page.goto("/parceiros/buscar", { waitUntil: "domcontentloaded" });
     const cartoes = page.getByTestId("cartao-parceiro");

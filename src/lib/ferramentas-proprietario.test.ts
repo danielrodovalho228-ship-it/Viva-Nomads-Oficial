@@ -11,6 +11,8 @@ import { htmlSimulacao } from "./print-simulacao.ts";
 
 const ler = (rel: string) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const SIM = ler("../app/(dashboard)/dashboard/simulador/page.tsx");
+// E1362 (compartilhamento): a folha do PDF do simulador passou para a lib (a mesma folha do link compartilhado).
+const FOLHA_SIM = ler("./simulador-compartilhar.ts");
 // E294: a Calculadora de ROI virou parte do Simulador (um cálculo só); o endereço antigo só redireciona.
 const ROI = SIM;
 
@@ -66,7 +68,8 @@ test("p27 item 3 — cenários Conservador / Realista / Otimista nas duas telas 
   for (const tela of [SIM, ROI]) {
     assert.doesNotMatch(tela, /Pessimista|"Esperado"/);
     assert.match(tela, /c\.nome === "Realista"/);
-    assert.match(tela, /cenarios: calc\.cenarios\.map/);
+    // Asserção alterada (E1362, 10/12): no simulador, os cenários do PDF saem da folha montada na lib.
+    assert.match(tela === SIM ? FOLHA_SIM : tela, /cenarios: calc\.cenarios\.map/);
   }
   const html = htmlSimulacao({ titulo: "t", entradas: [], resultados: [], cenarios: cenariosOcupacao(10).map((c) => ({ label: c.nome, valor: "x" })) });
   assert.match(html, /Cenários de ocupação/);

@@ -148,7 +148,7 @@ export function PedidosClient({
       )}
 
       {visiveis.length === 0 ? (
-        <VazioOnboardingBloco vazio={VAZIOS_ONBOARDING.pedidosMorador} />
+        <VazioOnboardingBloco vazio={VAZIOS_ONBOARDING.pedidosMorador} ilustracao="cidade" />
       ) : (
         <div className="space-y-4">
           {visiveis.map((p) => {

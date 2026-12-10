@@ -19,6 +19,7 @@ import { dominioDoSelo, ehSeloVinculo } from "@/lib/vinculo/textos";
 import { ProblemaComIsto } from "@/components/ajuda/problema-com-isto";
 import { classeGradeImoveis } from "@/lib/proprietario/grade-imoveis";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -139,7 +140,11 @@ export default async function ProprietarioPage({ params }: Params) {
         {/* E1389: a faixa "Comparar (N)" acima da lista (E529), faixa normal da página. */}
         <BarraCompararDaPagina />
         {imoveis.length === 0 ? (
-          <p className="mt-3 text-muted">Nenhum imóvel ativo no momento.</p>
+          // E1374 fornada 3: o desenho da família ("cidade", o mais neutro) no perfil sem imóvel ativo.
+          <div data-testid="proprietario-sem-imoveis">
+            <IlustracaoViva nome="cidade" className="mt-3 h-24 w-32" />
+            <p className="mt-4 text-muted">Nenhum imóvel ativo no momento.</p>
+          </div>
         ) : (
           <div className={`mt-4 ${classeGradeImoveis(imoveis.length)}`}>
             {imoveis.map((im, n) => (

@@ -1,6 +1,7 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, fotosReais, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { prepararRascunho } from "../fixtures/rascunho-cadastro";
+import { abrirTamanhoReal } from "../fixtures/ver-tamanho-real";
 
 /*
   T707 — E262 (PR #1599), o que a T702 não cobre, nas duas larguras (1280 e 390):
@@ -135,7 +136,8 @@ test.describe("T707 — E262: galeria navegando e na prévia, destaques com os n
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: largura, height: altura(largura) });
       await abrirRevisao(p, ids.previa[largura]);
-      await p.locator('[data-testid="previa-tamanho-real-abrir"]:visible').first().click();
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2251): a 390 o link mora na folha do "Ver prévia" (ee37763d7); a fixture abre-a antes.
+      await abrirTamanhoReal(p, largura);
       const previa = p.getByTestId("previa-tamanho-real");
       await expect(previa).toBeVisible();
       const tile0 = quadro(previa, 0);
@@ -160,7 +162,8 @@ test.describe("T707 — E262: galeria navegando e na prévia, destaques com os n
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: largura, height: altura(largura) });
       await abrirRevisao(p, id);
-      await p.locator('[data-testid="previa-tamanho-real-abrir"]:visible').first().click();
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2251): a 390 o link mora na folha do "Ver prévia" (ee37763d7); a fixture abre-a antes.
+      await abrirTamanhoReal(p, largura);
       const previa = p.getByTestId("previa-tamanho-real");
       const dest = previa.getByTestId("destaques-imovel");
       await expect(dest).toBeVisible({ timeout: 15_000 });

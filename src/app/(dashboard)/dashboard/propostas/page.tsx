@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { FileText } from "lucide-react";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
 import { StatusChip } from "@/components/propostas/status-chip";
 import { listarPropostas } from "@/lib/data/propostas-actions";
@@ -20,7 +19,7 @@ export default async function PropostasPage() {
       <PageTitle title="Propostas" subtitle="As propostas que os proprietários enviaram para você. Responda antes de vencer." />
       {recebidas.length === 0 ? (
         <EmptyState
-          icon={FileText}
+          ilustracao="contrato"
           title="Nenhuma proposta por enquanto"
           text="Quando um proprietário enviar uma proposta para a sua candidatura, ela aparece aqui e você recebe um aviso."
           action={

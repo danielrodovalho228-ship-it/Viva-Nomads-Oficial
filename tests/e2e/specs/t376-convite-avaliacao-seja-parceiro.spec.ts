@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T376 — Prompt 62-A, Parte 1, item 1: em "Seja parceiro" (/parceiros), o convite "Avaliação de imóveis" explica que é
@@ -18,6 +19,7 @@ test.describe("T376 — 62-A item 1: convite da avaliação em Seja parceiro", (
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   for (const w of [390, 1280]) {
     test(`a ${w} px: o convite aparece no formulário e leva ao credenciamento`, async ({ browser }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       const pub = await (await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 } })).newPage();
       await pub.goto("/parceiros", { waitUntil: "domcontentloaded" });
       const convite = pub.getByTestId("sp-convite-avaliacao");

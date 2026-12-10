@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { randomBytes } from "node:crypto";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T775 — E339 (01/11): a faixa do parceiro de teste diz a verdade conforme quem vê.
@@ -47,6 +48,7 @@ test.describe("T775 — E339: faixa do parceiro de teste", () => {
 
   for (const largura of [390, 1280]) {
     test(`conta de teste, dono e visitante (${largura})`, async ({ browser }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       // Conta de teste (não dona): o vê na busca — e a faixa diz isso.
       const p = await entrar(browser, qa.email, senha);
       await p.setViewportSize({ width: largura, height: 900 });

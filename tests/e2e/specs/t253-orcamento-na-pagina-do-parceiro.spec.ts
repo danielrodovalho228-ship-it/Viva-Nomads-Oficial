@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
  * T253 — "Solicitar orçamento" vivo na página pública do parceiro (QA do Muse no 31b, 21/10).
@@ -41,6 +42,7 @@ test.describe("T253 — Solicitar orçamento na página pública do parceiro", (
 
   for (const largura of [390, 1280]) {
     test(`botão ativo, sem o texto antigo, leva à entrada (${largura} px)`, async ({ page }, info) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       test.skip(info.project.name !== "chromium", "só no projeto do site (chromium)");
       await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       const r = await page.goto(`/parceiros/${slug}`, { waitUntil: "domcontentloaded" });

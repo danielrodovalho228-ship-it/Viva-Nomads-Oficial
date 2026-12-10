@@ -6,7 +6,7 @@ import { test, expect, type Page } from "@playwright/test";
        (pílula preenchida, lista fora, mapa na largura da página e até o fim da janela, "Voltar à lista" e zoom à vista);
        o pin abre o cartão do seu imóvel; "Voltar à lista" volta ao lado a lado sem remontar o mapa.
     2. F4 (1024 e 1440 px): a tela inteira sem rolagem lateral e com "Voltar à lista" e zoom dentro da janela.
-    3. F5 (390 px, toque): a pílula troca a lista pelo mapa em cima e a folha de cartões por baixo; cada pin da vista
+    3. F5 (390 px, toque): a pílula flutuante "Mapa | N imóveis" (E1373) troca a lista pelo mapa em cima e a folha de cartões por baixo; cada pin da vista
        inicial destaca-se e põe o seu imóvel no topo da folha, sem cartão sobre o mapa; "Lista" (≥ 44 px, acima da barra
        de abas) volta à lista.
     4. F5 (768 px): a mesma vista do mapa com a folha, sem rolagem lateral.
@@ -118,13 +118,14 @@ test.describe("T2342 — F5: mapa em cima e folha de cartões no celular", () =>
     const page = await ctx.newPage();
     await page.goto("/buscar", { waitUntil: "networkidle" });
     await expect(page.getByTestId("folha-mapa")).toHaveCount(0);
-    await page.getByTestId("pilula-mapa").tap();
-    await expect(page.getByTestId("pilula-mapa")).toHaveAttribute("aria-pressed", "true");
+    // Asserção alterada (E1373, 09/12): abaixo do lg o mapa abre pela pílula flutuante "Mapa | N imóveis"; a pílula Mapa da fila é só do computador.
+    await expect(page.getByTestId("pilula-mapa")).toBeHidden();
+    await page.getByTestId("pilula-mapa-flutuante").tap();
+    await expect(page.getByTestId("pilula-mapa-flutuante")).toHaveCount(0);
     await expect(page.getByTestId("busca-lista")).toBeHidden();
     await expect(page.getByTestId("folha-mapa")).toBeVisible();
     await expect(page.locator(MAPA).first()).toBeAttached({ timeout: 30_000 });
     await expect(page.getByTestId("pin-mapa").first()).toBeAttached({ timeout: 20_000 });
-    await pilulaMapaVerde(page);
 
     // O mapa vem antes da folha, e a folha começa logo abaixo dele.
     const mapa = (await page.getByTestId("busca-mapa").boundingBox())!;
@@ -170,7 +171,7 @@ test.describe("T2342 — F5: mapa em cima e folha de cartões no celular", () =>
     await expect(page.getByTestId("busca-lista")).toBeVisible();
     await expect(page.getByTestId("folha-mapa")).toHaveCount(0);
     await expect(page.getByTestId("botao-lista-mapa")).toHaveCount(0);
-    await expect(page.getByTestId("pilula-mapa")).toHaveAttribute("aria-pressed", "false");
+    await expect(page.getByTestId("pilula-mapa-flutuante")).toBeVisible();
     await ctx.close();
   });
 
@@ -178,7 +179,8 @@ test.describe("T2342 — F5: mapa em cima e folha de cartões no celular", () =>
     const ctx = await browser.newContext({ viewport: { width: 768, height: 1024 }, hasTouch: true });
     const page = await ctx.newPage();
     await page.goto("/buscar", { waitUntil: "networkidle" });
-    await page.getByTestId("pilula-mapa").tap();
+    // Asserção alterada (E1373, 09/12): abaixo do lg o mapa abre pela pílula flutuante "Mapa | N imóveis"; a pílula Mapa da fila é só do computador.
+    await page.getByTestId("pilula-mapa-flutuante").tap();
     await expect(page.getByTestId("folha-mapa")).toBeVisible();
     await expect(page.locator(MAPA).first()).toBeAttached({ timeout: 30_000 });
     await expect(page.getByTestId("cartao-folha-mapa").first()).toBeVisible();

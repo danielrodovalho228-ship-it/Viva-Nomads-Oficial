@@ -12,6 +12,7 @@ import { PropertyMap } from "@/components/property-map-lazy";
 import { buttonClasses } from "@/components/ui/button";
 import { poloDoDestino } from "@/lib/polos";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 
 export const revalidate = 300;
 
@@ -110,7 +111,9 @@ export default async function PertoDePage({ params }: Params) {
           </>
         ) : (
           <div className="rounded-xl border border-dashed border-sage-200 p-8 text-center" data-testid="perto-de-vazio">
-            <p className="font-title text-lg font-semibold text-ink">Ainda não há imóvel publicado {perto}.</p>
+            {/* E1374 fornada 3: o desenho da família no vazio de "perto de". */}
+            <IlustracaoViva nome="cidade" className="mx-auto h-24 w-32" />
+            <p className="mt-4 font-title text-lg font-semibold text-ink">Ainda não há imóvel publicado {perto}.</p>
             <p className="mt-2 text-sm text-muted">
               Publique um pedido de moradia: os proprietários de {d.cidade} veem o que você precisa e falam com você pela plataforma.
             </p>

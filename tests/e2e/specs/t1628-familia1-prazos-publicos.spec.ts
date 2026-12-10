@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /**
  * T1628 — FAMÍLIA 1 (prazos públicos), guarda a 390 px: cada superfície mostra o prazo do SEU canal, igual à fonte única
@@ -53,7 +54,9 @@ test.describe("T1628 — Família 1: um prazo por canal, a 390 px", () => {
     await inteiro(page, "cf-taxa-proprietario", "/como-funciona");
     await expect(page.getByTestId("cf-taxa-proprietario")).toContainText("Quanto mais imóveis ativos, menor a taxa");
     await inteiro(page, "cf-prazo-resposta", "/como-funciona");
-    await expect(page.getByTestId("cf-prazo-resposta")).toContainText(`resposta de uma pessoa ${PRAZO_SUPORTE}`);
+    // ASSERÇÃO ALTERADA (E1385, ORDEM-DUET-2261): como funciona diz o mesmo texto da Ajuda (sem "24 h" de disponibilidade).
+    await expect(page.getByTestId("cf-prazo-resposta")).toContainText("O Assistente Viva responde a qualquer hora. Quando o seu caso precisa de uma pessoa da equipe, mostramos o prazo de resposta.");
+    await expect(page.getByTestId("cf-prazo-resposta")).not.toContainText("24 h");
     await expect(page.getByTestId("cf-prazo-resposta").getByRole("link", { name: "Fale com a Viva" })).toHaveAttribute("href", "/ajuda/fale-com-a-viva");
     await semOutroPrazo(page, "/como-funciona");
   });
@@ -81,6 +84,7 @@ test.describe("T1628 — Família 1: um prazo por canal, a 390 px", () => {
   });
 
   test("E878 /parceiros: o cadastro mostra o prazo do canal parceiro antes do botão de enviar", async ({ page }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     await abrir(page, "/parceiros");
     await inteiro(page, "seja-parceiro-prazo", "/parceiros");
     await expect(page.getByTestId("seja-parceiro-prazo")).toContainText(PRAZO_PARCERIA);

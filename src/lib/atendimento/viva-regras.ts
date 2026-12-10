@@ -13,6 +13,7 @@
 */
 import { detectarEmergencia, detectarRiscoP1 } from "./classificar.ts";
 import { guardContactInfo } from "../messages/contact-guard.ts";
+import { PRAZO_PESSOA } from "../../config/atendimento.ts";
 
 export function normalizar(t: string): string {
   return t
@@ -152,9 +153,8 @@ export const RESPOSTA_PESSOA = "Pronto, passei seu chamado para uma pessoa da eq
 export const RESPOSTA_APROVACAO =
   "Esse pedido precisa ser analisado por uma pessoa da equipe. Já juntei as informações do seu caso e encaminhei.";
 
-/** Aviso do sistema na abertura, quando a Viva vai responder. */
-export const AVISO_VIVA =
-  "Recebemos. A Viva, nossa assistente virtual, responde aqui em instantes. Se preferir, é só pedir para falar com uma pessoa da equipe (resposta em até 24 h).";
+/** Aviso do sistema na abertura, quando a Viva vai responder. E1385: o prazo de uma pessoa interpolado da fonte. */
+export const AVISO_VIVA = `Recebemos. A Viva, nossa assistente virtual, responde aqui em instantes. Se preferir, é só pedir para falar com uma pessoa da equipe, que responde em até ${PRAZO_PESSOA}.`;
 
 export const RESPOSTA_FALHA = "Vou passar seu chamado para uma pessoa da equipe, que continua daqui.";
 

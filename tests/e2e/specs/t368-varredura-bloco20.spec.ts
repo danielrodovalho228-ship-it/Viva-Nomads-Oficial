@@ -7,6 +7,7 @@ import { NO_LABORATORIO, adm } from "../fixtures/laboratorio";
 import { TAMANHOS, abrirComoConta, cliqueResponde, lerMassa, temContaVarredura, type ChaveConta, type Massa } from "../fixtures/varredura";
 import { CLASSES, escutarImagens, varrerPagina, type Classe } from "../fixtures/varredura-pagina";
 import { comPrecos } from "../fixtures/precos";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /*
   T368 — VARREDURA DA PÁGINA INTEIRA, BLOCO 20 (Pista C, 24/10). O protocolo da t354 (seis classes, página toda rolada,
@@ -54,19 +55,19 @@ const PUBLICAS: [string, string][] = [
   ["/como-funciona", "Como funciona"],
   ["/empresas", "Empresas"],
   ...comPrecos(["/precos", "Preços"] as [string, string]),
-  ["/parceiros/buscar", "Parceiros — buscar"],
+  ...comServicos<[string, string]>(["/parceiros/buscar", "Parceiros — buscar"]),
   ["/guias", "Guias"],
   ["/guia-fotos", "Guia de fotos"],
   ["/pedidos/novo", "Novo pedido (visitante)"],
 ];
 const TELAS: Tela[] = [
   ...PUBLICAS.map(([rota, nome]): Tela => ({ conta: "VISITANTE", papel: "visitante", rota: () => rota, nome })),
-  {
+  ...comServicos<Tela>({
     conta: "VISITANTE",
     papel: "visitante",
     nome: "Página pública do parceiro",
     rota: async (m) => `/parceiros/${(await adm().from("parceiros").select("slug").eq("id", m.parceiro).single()).data!.slug as string}`,
-  },
+  }),
   { conta: "INQUILINA", papel: "inquilina", nome: "Pedido de serviço (cliente)", rota: async (m, l) => `/dashboard/servicos/pedidos/${await pedidoNovo(m, l)}` },
   { conta: "PARCEIRO", papel: "parceiro", nome: "Pedido de serviço (parceiro)", rota: async (m, l) => `/dashboard/servicos/pedidos/${await pedidoNovo(m, l)}` },
   { conta: "ADMIN", papel: "admin", nome: "Pedido de serviço (admin)", rota: async (m, l) => `/admin/parceiros/pedidos/${await pedidoNovo(m, l)}` },

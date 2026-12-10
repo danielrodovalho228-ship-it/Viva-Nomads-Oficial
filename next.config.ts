@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import { foraDeProducaoNaVercel } from "./src/lib/integracoes.ts";
+import { chavePlanoGestor, destinoPlanoGestor } from "./src/config/plano-gestor-publico.ts";
 
 // Laboratório de testes: o modo simulado (nada sai para a rede) NUNCA pode ir
 // para produção. Com a chave ligada num build de produção da Vercel, o build falha.
@@ -132,6 +133,8 @@ const nextConfig: NextConfig = {
   async redirects() {
     // E563: a mesma chave de src/config/precos-visivel.ts (página de preços suspensa enquanto não for "1").
     const precosVisivel = process.env.NEXT_PUBLIC_PRECOS_VISIVEL === "1";
+    // E1375: a chave do plano gestor (config/plano-gestor-publico.ts; desligada sem a variável).
+    const planoGestor = chavePlanoGestor(process.env.NEXT_PUBLIC_PLANO_GESTOR_PUBLICO);
     return [
       // E595/E596 (ordem do Daniel, 05/11): /decisao e /socios defendiam o modelo revogado e foram eliminadas. O acesso
       // direto vai para a área interna válida (/modelodenegocio, ainda atrás da porta dos sócios) — nunca o conteúdo velho.
@@ -163,6 +166,10 @@ const nextConfig: NextConfig = {
       // E563: com a página de preços suspensa (chave desligada), /planos vai para a home e SEM 308 — um redirect
       // permanente ficaria no cache do navegador e seguiria escondendo a página depois de religada.
       { source: "/planos", destination: precosVisivel ? "/precos" : "/", permanent: precosVisivel },
+      // E1375: o endereço do plano gestor nunca dá 404. Desligado, vai à página do proprietário; sem 308, para não ficar no
+      // cache do navegador depois de religado.
+      { source: "/plano-gestor", destination: destinoPlanoGestor({ gestor: planoGestor, precos: precosVisivel }), permanent: false },
+      { source: "/plano-gestor/:path*", destination: destinoPlanoGestor({ gestor: planoGestor, precos: precosVisivel }), permanent: false },
       // Link curto de bairro (só Uberlândia tem bairros curados): vai para a página da cidade.
       { source: "/bairros/:bairro", destination: "/cidades/uberlandia/:bairro", permanent: true },
       // Link antigo/intuitivo: quem procura "anunciar" cai na página do proprietário (301).

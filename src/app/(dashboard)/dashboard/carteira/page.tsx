@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Building2 } from "lucide-react";
 import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { imoveisAtivosDoDono } from "@/lib/data/menu-actions";
 import { isSupabaseConfigured } from "@/lib/env";
@@ -26,7 +25,7 @@ export default async function PortfolioPage() {
         <PageTitle title="Análise da carteira" />
         <div data-testid="carteira-fechada">
           <EmptyState
-            icon={Building2}
+            ilustracao="cidade"
             title={`Abre com ${MIN_IMOVEIS_ANALISE_CARTEIRA} imóveis ativos`}
             text={`Você tem ${ativos} ${ativos === 1 ? "imóvel ativo" : "imóveis ativos"}. Com mais ${faltam}, a análise da carteira — ocupação, receita e vencimentos de todos juntos — aparece aqui. Sem custo extra.`}
             action={

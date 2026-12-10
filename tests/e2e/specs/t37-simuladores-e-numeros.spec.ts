@@ -5,7 +5,7 @@ import { resumoContrato } from "../../../src/lib/contrato-blocos";
 import { simularRentabilidade } from "../../../src/lib/simulador";
 import { formatBRL } from "../../../src/lib/utils";
 import { FAIXAS_COMISSAO_PADRAO, comissaoSobreContrato, taxaPublicaTexto } from "../../../src/lib/cobranca/regra";
-import { MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA } from "../fixtures/precos";
+import { GESTOR_ESTACIONADO, MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA } from "../fixtures/precos";
 
 /**
  * T37 — SIMULADORES E NÚMEROS (laboratório e preview). Tudo o que a tela mostra
@@ -83,6 +83,9 @@ test.describe("T37 — /precos (visitante)", () => {
     }
     // O contato das carteiras é um botão que abre a janela (t185); não há bloco de formulário fixo na página.
     // O clique antes da hidratação não abre a janela: repete o toque até o formulário aparecer.
+    // E1375: com o formulário das carteiras estacionado, o botão não existe.
+    if (GESTOR_ESTACIONADO) await expect(page.getByTestId("plano-gestor-botao")).toHaveCount(0);
+    else {
     await expect(async () => {
       await page.getByTestId("plano-gestor-botao").click();
       await expect(page.getByTestId("plano-gestor-form")).toBeVisible({ timeout: 3_000 });
@@ -92,6 +95,7 @@ test.describe("T37 — /precos (visitante)", () => {
     await expect(page.getByTestId("plano-gestor-form")).toContainText(`Para carteira a partir de ${CARTEIRAS_MINIMO_IMOVEIS} imóveis ou administradora de imóveis. Conte sobre a sua carteira e o time da Viva fala com você.`);
     await expect(page.getByTestId("plano-gestor-form")).not.toContainText(/Plano Gestor|\d\s?%/i);
     await page.keyboard.press("Escape");
+    }
     const corpo = limpo(await page.locator("body").innerText());
     expect(corpo).toContain("Sem mensalidade");
     expect(corpo).toMatch(/Caução/);

@@ -5,7 +5,7 @@ import { BookOpenText, FileText, MessageSquareText, ShieldCheck } from "lucide-r
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { BannerTopo } from "@/components/institucional/banner-topo";
 import { ButtonLink } from "@/components/ui/button";
-import { PROMESSA_ATENDIMENTO } from "@/config/atendimento";
+import { TEXTO_ASSISTENTE_AJUDA } from "@/config/atendimento";
 import { HREF_FALE_COM_A_VIVA, destinoDoAtendimento } from "@/lib/ajuda/rotas";
 import { TEMAS_AJUDA, hrefDoTema, temaAjuda } from "@/lib/ajuda/temas";
 import { SUPORTE_EMAIL } from "@/lib/site";
@@ -56,7 +56,8 @@ export default async function AjudaPage({ searchParams }: { searchParams: Promis
             <div className="min-w-0 flex-1">
               <h2 className="font-title text-xl font-semibold text-ink">Fale com a Viva</h2>
               <p className="mt-1 text-sm text-muted" data-testid="ajuda-promessa">
-                {PROMESSA_ATENDIMENTO}
+                {/* E1385: sem o "24 h" de atendimento; o prazo de uma pessoa aparece no chamado (esperaResposta). */}
+                {TEXTO_ASSISTENTE_AJUDA}
               </p>
             </div>
             <ButtonLink href={HREF_FALE_COM_A_VIVA} data-testid="ajuda-ir-fale">

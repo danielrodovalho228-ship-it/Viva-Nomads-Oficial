@@ -15,8 +15,10 @@ const leaflet = mapa.slice(mapa.indexOf("function SearchMapLeaflet"));
 for (const [nome, m] of [["Mapbox", mapbox], ["Leaflet", leaflet]] as const) {
   test(`${nome}: o hover no preço abre a prévia e o cartão aberto é o do clique OU o da prévia`, () => {
     assert.match(m, /const previa = usePreviaNoHover\(\);/);
-    assert.match(m, /addEventListener\("mouseenter", \(\) => \{\s*onHoverRef\.current\(p\.id\);\s*previaRef\.current\.entrarPin\(p\.id\);/);
-    assert.match(m, /addEventListener\("mouseleave", \(\) => \{\s*onHoverRef\.current\(null\);\s*previaRef\.current\.sair\(\);/);
+    // ASSERÇÃO ALTERADA (E1382, ORDEM-DUET-2255): o listener recebe o evento e ignora-o com o rato parado (o mapa
+    // mexeu-se, não a pessoa) antes de destacar e abrir; o resto do caminho do E442 segue igual.
+    assert.match(m, /addEventListener\("mouseenter", \(e\) => \{\s*if \(previaRef\.current\.ratoParado\(e\)\) return; \/\/ E1382\s*onHoverRef\.current\(p\.id\);\s*previaRef\.current\.entrarPin\(p\.id, e\);/);
+    assert.match(m, /addEventListener\("mouseleave", \(e\) => \{\s*if \(previaRef\.current\.ratoParado\(e\)\) return; \/\/ E1382\s*onHoverRef\.current\(null\);\s*previaRef\.current\.sair\(\);/);
     // F5 (06/12): no celular (semCartao) não abre cartão sobre o mapa — o imóvel vai para a folha de cartões.
     assert.match(m, /const abertoId = semCartao \? null : \(selectedId \?\? previa\.id\);/);
     assert.match(m, /\}, \[abertoId, sig, popupEl\]\);/);

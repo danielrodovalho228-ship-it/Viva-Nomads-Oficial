@@ -171,7 +171,8 @@ test("E42: tipos sem imóvel mostram '· 0', ficam desativados e não somem; o j
   assert.match(painel, /disabled=\{n === 0 && extras === 0\}/);
   // E105: os tipos moram só na pílula "Tipo", com a contagem "· n" e desabilitados em 0.
   assert.doesNotMatch(painel, /OPCOES_TIPO/);
-  assert.match(ler("components/busca/barra-pilulas.tsx"), /OPCOES_TIPO\.map\(\(o\) => \{\s+const fc = facetaUnica\(p\.contar, f, "tipo", o\.valor\);\s+return opcao\(o\.valor, f\.tipo === o\.valor, fc\.n, fc\.desabilitado/);
+  // Asserção alterada (E1384, 10/12): as opções passam por grupoOpcoes (a linha que explica o cinza); a mesma contagem e o mesmo desabilitado.
+  assert.match(ler("components/busca/barra-pilulas.tsx"), /OPCOES_TIPO\.map\(\(o\) => \{\s+const fc = facetaUnica\(p\.contar, f, "tipo", o\.valor\);\s+return \{ key: o\.valor, ativo: f\.tipo === o\.valor, n: fc\.n, desabilitado: fc\.desabilitado/);
 });
 
 test("E43 (6): seguro-fiança é um filtro só — seguroOnly saiu do painel; ?seguro=1 (URL e buscas salvas) vira garantia", () => {

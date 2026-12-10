@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /**
  * T1590 — GUARDA DO E729 (#3503, merge na main em 09/11): no formulário "Seja parceiro" (/parceiros), a exigência de cada
@@ -11,6 +12,7 @@ for (const largura of [390, 1280]) {
     test.use({ viewport: { width: largura, height: 900 } });
 
     test("fotografia e mudança dizem o que pedem; as outras categorias não; nada marcado ainda", async ({ page }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       await page.goto("/parceiros", { waitUntil: "domcontentloaded" });
       const grade = page.getByTestId("sp-categorias");
       await expect(grade).toBeVisible({ timeout: 30_000 });

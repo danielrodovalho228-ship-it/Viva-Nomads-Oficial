@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { CalendarDays } from "lucide-react";
 import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import Link from "next/link";
@@ -32,7 +31,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
         <PageTitle title="Agenda" subtitle={TEXTOS_AGENDA_MORADOR.subtitulo(ROTULO_FUSO)} />
         <div data-testid="agenda-morador">
           <EmptyState
-            icon={CalendarDays}
+            ilustracao="agenda"
             title={TEXTOS_AGENDA_MORADOR.vazioTitulo}
             text={TEXTOS_AGENDA_MORADOR.vazioTexto}
             action={
@@ -61,7 +60,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
       )}
       {imoveis.length === 0 ? (
         <EmptyState
-          icon={CalendarDays}
+          ilustracao="anunciar"
           title="Nenhum imóvel ainda"
           text="Quando você anunciar, as visitas e as estadias de todos os imóveis aparecem aqui num calendário só."
           action={
