@@ -44,6 +44,7 @@ jobs:
       LAB_ROTAS_URL: http://127.0.0.1:3998
       TESTES_BASE_URL: http://localhost:3123
       NEXT_PUBLIC_PRECOS_VISIVEL: "1"
+      NEXT_PUBLIC_PLANO_GESTOR_PUBLICO: "1"
     steps:
       - uses: actions/checkout@v4
         with:
