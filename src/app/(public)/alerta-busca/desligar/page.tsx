@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { conferirDesligarAlerta } from "@/lib/busca/alerta-busca";
 import { desligarAlertaPorLink } from "./acao";
 
@@ -14,9 +15,13 @@ export default async function DesligarAlertaPage({ searchParams }: { searchParam
     <div className="mx-auto w-full max-w-xl px-4 py-12">
       <h1 className="text-2xl font-semibold text-ink">Desligar alerta de busca</h1>
       {ok === "1" ? (
-        <p className="mt-4 text-muted" data-testid="alerta-desligado">
+        <div data-testid="alerta-desligado-bloco">
+          {/* E1374 fornada 2: o desenho da família (a casa com a lupa) na confirmação. */}
+          <IlustracaoViva nome="busca" className="mt-4 h-24 w-32" />
+          <p className="mt-4 text-muted" data-testid="alerta-desligado">
           Pronto: você não recebe mais avisos desta busca. Ela continua salva em <Link href="/dashboard/buscas" className="font-medium text-forest underline">Buscas salvas</Link>, onde você pode religar o alerta quando quiser.
-        </p>
+          </p>
+        </div>
       ) : valido ? (
         <form action={desligarAlertaPorLink} className="mt-4 grid gap-4">
           <p className="text-muted">Você deixa de receber e-mails de novos imóveis desta busca. As outras buscas não mudam.</p>
