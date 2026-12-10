@@ -117,7 +117,7 @@ test.describe("T2366 — E1362: compartilhar a simulação", () => {
     await page.goto("/dashboard/simulador", { waitUntil: "networkidle" });
     await page.getByTestId("roi-rendimento").fill("10");
     const naTela = page.getByTestId("roi-aplicacao");
-    await expect(naTela).toContainText("Contra a aplicação a 10% ao ano");
+    await expect(naTela).toContainText("Contra a aplicação a 10,0% ao ano");
     const valorNaTela = (await naTela.locator("strong").innerText()).replace(/\s+/g, " ").trim();
     const fimNaTela = (await naTela.innerText()).replace(/\s+/g, " ").trim().split(valorNaTela)[1].trim();
     await page.getByTestId("sim-compartilhar").click();
@@ -130,7 +130,7 @@ test.describe("T2366 — E1362: compartilhar a simulação", () => {
     try {
       const v = await anon.newPage();
       expect((await v.goto(link2, { waitUntil: "networkidle" }))?.status()).toBe(200);
-      const linha = v.getByTestId("simulacao-resultados").locator("div", { hasText: "Contra a aplicação a 10% ao ano" });
+      const linha = v.getByTestId("simulacao-resultados").locator("div", { hasText: "Contra a aplicação a 10,0% ao ano" });
       await expect(linha).toHaveCount(1);
       expect((await linha.locator("dd").innerText()).replace(/\s+/g, " ").trim()).toBe(`${valorNaTela} ${fimNaTela}`);
 
