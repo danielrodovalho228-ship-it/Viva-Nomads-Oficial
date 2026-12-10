@@ -10,7 +10,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ELENCO, IMOVEIS_DA_SEMENTE } from "../../scripts/teste/elenco.mjs";
 import { semear, portoSupabase } from "../../scripts/teste/semear.mjs";
-import { FILTROS_PAINEL_VAZIOS, passaNoPainel, type FiltrosPainel } from "../../src/lib/busca/painel-filtros.ts";
+import { FILTROS_PAINEL_VAZIOS, passaNoPainel, tipoCanonico, type FiltrosPainel } from "../../src/lib/busca/painel-filtros.ts";
 
 type Linha = Record<string, unknown>;
 
@@ -89,6 +89,13 @@ test("um mesmo imóvel junta garagem, 2–3 quartos e preço diferente de R$ 3.2
   assert.ok(Number(v.parking_spots) >= 1, "pelo menos 1 vaga");
   assert.equal(v.status, "active", "publicado (aparece na busca)");
   assert.equal(v.city, "Uberlândia");
+  // Cura dos mutantes N10/N11 (Pista 3): sem o tipo e o bairro próprios, o imóvel novo voltava a "Studio" no "Centro" —
+  // um Studio de 3 quartos, e o filtro Tipo seguia só com uma opção acesa. Pelo filtro REAL: o tipo dele acende uma
+  // opção que nenhum dos antigos acende.
+  const tipo = tipoCanonico(String(v.property_type));
+  assert.notEqual(tipo, tipoCanonico("Studio"), "tipo diferente de Studio");
+  assert.deepEqual(linhas.filter((l) => passa(l, { tipo })).map((l) => l.id), [v.id], "o Tipo dele só tem este imóvel");
+  assert.notEqual(v.address, "Centro", "bairro diferente do Centro");
 });
 
 test("os 4 imóveis que já existiam seguem iguais (Centro, R$ 3.200, 1 quarto, sem vaga) — os 5 actuais podem ficar", async () => {
