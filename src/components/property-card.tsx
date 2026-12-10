@@ -109,6 +109,7 @@ export function PropertyCard({
             <PhotoPlaceholder label={property.photos[0]} className="h-full w-full" />
           )}
           <SelosFoto selos={selos} />
+          <span className="absolute bottom-3 right-3 rounded-full bg-white px-2 py-1 text-xs" data-testid="intruso">Novo</span>
         </div>
 
         <div className="flex flex-col gap-1" data-testid="cartao-texto">
