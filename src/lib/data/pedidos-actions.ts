@@ -557,7 +557,7 @@ export async function aceitarResposta(respostaId: string): Promise<ActionResult>
     "Aceitei sua resposta ao meu pedido de moradia. Podemos conversar por aqui?"
   ).text;
   await supabase
-    .from("messages")
+    .from("messages_mutante")
     .insert({
       conversation_id: conversationId,
       sender_id: user.id,
