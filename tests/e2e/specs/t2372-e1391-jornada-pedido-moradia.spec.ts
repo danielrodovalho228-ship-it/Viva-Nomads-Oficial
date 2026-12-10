@@ -2,7 +2,7 @@ import { test, expect, type Page, type Browser } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
-  T2370 — E1391 (ORDEM-DUET-2283), a perna da automação da revisão do pedido de moradia: a jornada de ponta a ponta,
+  T2372 — E1391 (ORDEM-DUET-2283), a perna da automação da revisão do pedido de moradia: a jornada de ponta a ponta,
   pelas telas reais, dos dois lados. Contas próprias do laboratório (como a t232), um dono compatível em Uberlândia e
   um dono noutra cidade (Patos de Minas), para provar que o aviso e o mural vão só a quem combina.
     1. o morador publica o pedido pelo formulário e depois edita-o (o banco guarda a edição);
@@ -20,18 +20,18 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
 const SAIDA = "tests/laboratorio/saida";
 const senha = novaSenha();
 const sufixo = novoSufixo();
-const dono = { email: `dono.t2370.${sufixo}@lab.vivanomads.test`, nome: "Heitor Jornada Prado", role: "owner" as const };
-const donoLonge = { email: `longe.t2370.${sufixo}@lab.vivanomads.test`, nome: "Iara Jornada Campos", role: "owner" as const };
-const morador = { email: `mor.t2370.${sufixo}@lab.vivanomads.test`, nome: "Júlia Jornada Ramos", role: "tenant" as const };
+const dono = { email: `dono.t2372.${sufixo}@lab.vivanomads.test`, nome: "Heitor Jornada Prado", role: "owner" as const };
+const donoLonge = { email: `longe.t2372.${sufixo}@lab.vivanomads.test`, nome: "Iara Jornada Campos", role: "owner" as const };
+const morador = { email: `mor.t2372.${sufixo}@lab.vivanomads.test`, nome: "Júlia Jornada Ramos", role: "tenant" as const };
 const ids: Record<string, string | undefined> = {};
 const dia = (n: number) => new Date(Date.now() - 3 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10);
 const ENTRADA = dia(20);
-const TITULO = `Studio Jornada T2370 ${sufixo}`;
+const TITULO = `Studio Jornada T2372 ${sufixo}`;
 const RESPOSTA_DONO = `O studio está livre na sua data. ${sufixo}`;
 
 const cartaoDono = (p: Page, pedidoId: string) => p.locator(`[data-testid="pedido-dono-cartao"][data-pedido="${pedidoId}"]`);
 
-test.describe("T2370 — E1391: a jornada do pedido de moradia, de ponta a ponta", () => {
+test.describe("T2372 — E1391: a jornada do pedido de moradia, de ponta a ponta", () => {
   test.describe.configure({ mode: "serial", timeout: 240_000 });
   test.skip(!NO_LABORATORIO, "Só no laboratório (banco local + chave de serviço).");
 
@@ -45,7 +45,7 @@ test.describe("T2370 — E1391: a jornada do pedido de moradia, de ponta a ponta
     ids.longe = await criarConta(donoLonge, senha);
     ids.morador = await criarConta(morador, senha);
     ids.imovel = await criarImovelPronto(ids.dono, TITULO, { ativo: true, preco: 3200 });
-    ids.imovelLonge = await criarImovelPronto(ids.longe, `Loft Longe T2370 ${sufixo}`, { ativo: true, preco: 2800 });
+    ids.imovelLonge = await criarImovelPronto(ids.longe, `Loft Longe T2372 ${sufixo}`, { ativo: true, preco: 2800 });
     await adm().from("properties").update({ city: "Patos de Minas", address: "Centro" }).eq("id", ids.imovelLonge);
     pMorador = await entrar(browser, morador.email, senha);
     pDono = await entrar(browser, dono.email, senha);
@@ -64,7 +64,7 @@ test.describe("T2370 — E1391: a jornada do pedido de moradia, de ponta a ponta
     await p.getByTestId("pedido-motivo").selectOption("trabalho_remoto");
     await p.getByRole("button", { name: "Publicar pedido" }).click();
     await expect(p.getByRole("heading", { name: "Pedido publicado" })).toBeVisible({ timeout: 30_000 });
-    await p.screenshot({ path: `${SAIDA}/t2370-1-publicado.png`, fullPage: true });
+    await p.screenshot({ path: `${SAIDA}/t2372-1-publicado.png`, fullPage: true });
 
     const { data: pedido } = await adm().from("pedidos_moradia").select("id, status, cidade, uf, orcamento_mensal").eq("inquilino_id", ids.morador!).single();
     ids.pedido = pedido!.id as string;
@@ -94,7 +94,7 @@ test.describe("T2370 — E1391: a jornada do pedido de moradia, de ponta a ponta
     await expect(cartao).toBeVisible({ timeout: 30_000 });
     await expect(cartao.getByTestId("pedido-nome")).toHaveText("Inquilino(a)");
     await expect(cartao).not.toContainText(morador.email);
-    await pDono.screenshot({ path: `${SAIDA}/t2370-2-mural-dono.png`, fullPage: true });
+    await pDono.screenshot({ path: `${SAIDA}/t2372-2-mural-dono.png`, fullPage: true });
 
     await pLonge.goto("/dashboard/pedidos-cidade", { waitUntil: "domcontentloaded" });
     await expect(pLonge.getByTestId("abas-pedidos-dono")).toBeVisible({ timeout: 30_000 });
@@ -125,7 +125,7 @@ test.describe("T2370 — E1391: a jornada do pedido de moradia, de ponta a ponta
     await topo.getByTestId("sino-dono-celular").click();
     const aviso = topo.getByTestId("sino-dono-celular-painel").getByTestId("sino-aviso").filter({ hasText: "Pedido de moradia compatível com o seu imóvel" });
     await expect(aviso).toHaveCount(1);
-    await pDono.screenshot({ path: `${SAIDA}/t2370-3-sino.png`, fullPage: true });
+    await pDono.screenshot({ path: `${SAIDA}/t2372-3-sino.png`, fullPage: true });
   });
 
   test("4. o dono abre o pedido a partir do aviso (o sino e o link do e-mail)", async () => {
@@ -139,7 +139,7 @@ test.describe("T2370 — E1391: a jornada do pedido de moradia, de ponta a ponta
     const cartao = cartaoDono(pDono, ids.pedido!);
     await expect(cartao.getByTestId("oferta-form")).toBeVisible({ timeout: 30_000 });
     await expect(cartao.getByTestId("oferta-imovel")).toHaveValue(ids.imovel!);
-    await pDono.screenshot({ path: `${SAIDA}/t2370-4-aberto-do-aviso.png`, fullPage: true });
+    await pDono.screenshot({ path: `${SAIDA}/t2372-4-aberto-do-aviso.png`, fullPage: true });
   });
 
   test("5. o dono oferece, o morador aceita e a conversa fica criada entre os dois", async () => {
@@ -178,12 +178,12 @@ test.describe("T2370 — E1391: a jornada do pedido de moradia, de ponta a ponta
     const mensagens = await conversaDe();
     expect(mensagens[1].sender_id).toBe(ids.dono);
     expect(new Set(mensagens.map((m) => m.conversation_id)).size, "as duas mensagens na MESMA conversa").toBe(1);
-    await pDono.screenshot({ path: `${SAIDA}/t2370-5-conversa-dono.png`, fullPage: true });
+    await pDono.screenshot({ path: `${SAIDA}/t2372-5-conversa-dono.png`, fullPage: true });
 
     // O morador lê a resposta na mesma conversa.
     await pMorador.goto("/dashboard/mensagens", { waitUntil: "domcontentloaded" });
     await pMorador.getByRole("button", { name: new RegExp(TITULO) }).first().click();
     await expect(pMorador.getByText(RESPOSTA_DONO).last()).toBeVisible({ timeout: 30_000 });
-    await pMorador.screenshot({ path: `${SAIDA}/t2370-5-conversa-morador.png`, fullPage: true });
+    await pMorador.screenshot({ path: `${SAIDA}/t2372-5-conversa-morador.png`, fullPage: true });
   });
 });
