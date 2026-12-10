@@ -15,6 +15,7 @@ import * as contaAjuda from "../conta/ajuda.ts";
 /** As constantes que as superfícies usam, com o valor real. */
 const atendimento: Record<string, unknown> = { ...atendimentoConfig, ...contaAjuda };
 import { JANELA_24H, vinteQuatroHDeAtendimento } from "./vinte-quatro-h.ts";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 const TEXTO_AJUDA = "O Assistente Viva responde a qualquer hora. Quando o seu caso precisa de uma pessoa da equipe, mostramos o prazo de resposta.";
 
@@ -47,11 +48,10 @@ test("cerca: a sessão de 24 h (E1319/E1320) e o aviso das 24 h (E1283) não sã
 
 /** O texto visível do elemento com o data-testid, com cada {CONSTANTE} trocada pelo valor real do atendimento. */
 function textoReal(arquivo: string, testid: string): string {
-  const fonte = readFileSync(new URL(`../../${arquivo}`, import.meta.url), "utf8");
+  const fonte = fonteSemComentarios(readFileSync(new URL(`../../${arquivo}`, import.meta.url), "utf8")); // o comentário não se vê
   const m = fonte.match(new RegExp(`data-testid="${testid}"[^>]*>([\\s\\S]*?)</p>`));
   assert.ok(m, `${arquivo}: sem o elemento ${testid}`);
   const resolvido = m[1]
-    .replace(/\{\/\*[\s\S]*?\*\/\}/g, "") // comentário JSX: não se vê
     .replace(/\{"\s*"\}/g, " ")
     .replace(/<[^>]+>/g, "")
     .replace(/\{([A-Z_][A-Z0-9_]*)\}/g, (_, nome: string) => {
