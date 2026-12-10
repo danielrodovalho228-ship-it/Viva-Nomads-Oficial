@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { randomBytes } from "node:crypto";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
+import { SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T777 — E341 (01/11): sem capa própria, a página pública do parceiro usa a 1ª foto da galeria (E306) — e o editor
@@ -60,10 +61,13 @@ test.describe("T777 — E341: a capa que vale, no editor do parceiro", () => {
       await page.screenshot({ path: `tests/laboratorio/saida/t777-editor-${largura}.png` });
 
       // A página pública usa a mesma foto.
-      await page.goto(`/parceiros/${slug}`, { waitUntil: "domcontentloaded" });
-      const capa = page.getByTestId("parceiro-capa");
-      await expect(capa).toHaveAttribute("data-origem", "galeria", { timeout: 30_000 });
-      await expect(capa.locator("img").first()).toHaveAttribute("src", /\/galeria-t777-0\.webp$/);
+      // E1368 (i): a versão de serviços de /parceiros segue a flag (fixtures/servicos-publicos.ts); escondida, este trecho sai e o resto corre.
+      if (!SERVICOS_ESCONDIDOS) {
+        await page.goto(`/parceiros/${slug}`, { waitUntil: "domcontentloaded" });
+        const capa = page.getByTestId("parceiro-capa");
+        await expect(capa).toHaveAttribute("data-origem", "galeria", { timeout: 30_000 });
+        await expect(capa.locator("img").first()).toHaveAttribute("src", /\/galeria-t777-0\.webp$/);
+      }
       await page.context().close();
     });
   }

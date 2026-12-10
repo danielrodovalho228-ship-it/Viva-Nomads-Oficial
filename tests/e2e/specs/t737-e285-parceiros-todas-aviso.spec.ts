@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Locator, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T737 — E285 (conferência do Muse contra a folha aprovada, Tela 2, 30/10), busca de parceiros como visitante, a 1280 e
@@ -44,6 +45,7 @@ test.describe("T737 — E285: busca de parceiros — Todas com foto e selos; vaz
 
   for (const largura of [1280, 390] as const) {
     test(`(1)(2) ${largura} px: Todas com foto no topo e selos; cartão com "Aprovado pela Viva"`, async ({ browser }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       const p = await visitante(browser, largura);
       await p.goto("/parceiros/buscar", { waitUntil: "domcontentloaded" });
       const topo = p.getByTestId("topo-todas");
@@ -65,6 +67,7 @@ test.describe("T737 — E285: busca de parceiros — Todas com foto e selos; vaz
 
   for (const largura of [1280, 390] as const) {
     test(`(3) ${largura} px: vazio com "Quero ser avisado" ao lado de "Indique um profissional"`, async ({ browser }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       const p = await visitante(browser, largura);
       // Com cidade: o aviso de sempre (visitante: entrar e voltar).
       await p.goto("/parceiros/buscar?categoria=montagem&cidade=Uberl%C3%A2ndia&uf=MG", { waitUntil: "domcontentloaded" });

@@ -2,6 +2,7 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, adm, apagarContas, cpfAleatorio, criarConta, entrar, lerSaida, liberarLimiteChamados, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { authFile } from "../fixtures/auth";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T441 — FISCAL-PARCEIRO-B (E24), laboratório (390 e 1280 px):
@@ -91,6 +92,7 @@ test.describe("T441 — FISCAL-PARCEIRO-B: nota fiscal do parceiro PJ", () => {
   });
 
   test("1. cadastro PJ: a pergunta da nota é obrigatória; PF não vê a pergunta e grava null", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     const page = await abrir(browser, pj.email, 390);
     await page.goto("/parceiros#quero-ser-parceiro", { waitUntil: "domcontentloaded" });
     const form = page.getByTestId("seja-parceiro-form");
@@ -175,6 +177,7 @@ test.describe("T441 — FISCAL-PARCEIRO-B: nota fiscal do parceiro PJ", () => {
   });
 
   test("4. busca: 'Emite nota fiscal' com contagem — só quem declarou Sim", async ({ page }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`/parceiros/buscar?cidade=${encodeURIComponent(cidade)}`, { waitUntil: "domcontentloaded" });
     const res = page.getByTestId("busca-parceiros-resultado");
@@ -191,6 +194,7 @@ test.describe("T441 — FISCAL-PARCEIRO-B: nota fiscal do parceiro PJ", () => {
   });
 
   test("5. denúncia procedente tira o selo, grava o motivo e avisa o parceiro uma vez", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     await liberarLimiteChamados();
     const page = await abrir(browser, cliente.email, 390);
     // PF não tem o "Problema com isto?" de nota; PJ com Sim tem.

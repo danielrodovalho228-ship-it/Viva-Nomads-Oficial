@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /**
  * T1645 — re-provas (ORDEM-DUET-019/020), sem login, a 390 px (guarda visual) e a 1280 px:
@@ -42,6 +43,7 @@ for (const largura of [390, 1280]) {
     });
 
     test("E915: categoria inexistente avisa e não arma o 'Quero ser avisado'", async ({ page }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       await page.goto("/parceiros/buscar?categoria=piscina&cidade=Cidade%20Sem%20Parceiro%20E915&uf=MG", { waitUntil: "domcontentloaded" });
       await expect(page.getByTestId("busca-parceiros-categoria-inexistente")).toContainText('A categoria "piscina" não existe');
       await expect(page.getByTestId("busca-parceiros-vazia")).toBeVisible();

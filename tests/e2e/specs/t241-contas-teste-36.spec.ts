@@ -2,6 +2,7 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, cpfAleatorio, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, pdf } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T241 — Prompt 36 (390 e 1280 px), laboratório:
@@ -123,6 +124,7 @@ test.describe("T241 — contas de teste pelo admin, titular, selo da fila e chec
   for (const largura of LARGURAS) {
     const marcar = largura === 390; // 390 marca; 1280 desmarca
     test(`2. ${largura} px — admin ${marcar ? "marca" : "desmarca"} a conta de teste; o parceiro ${marcar ? "some da" : "volta para a"} busca`, async ({ browser, page }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       test.setTimeout(120_000);
       semDialogo(page);
       await page.setViewportSize({ width: largura, height: altura(largura) });

@@ -1,13 +1,14 @@
 import { test, expect } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /*
   T902 — E467 (PC11): o rodapé das páginas públicas oferece "Entrar ou cadastrar" só para quem NÃO está logado — com a
   sessão (cabeçalho "Meu painel"), o link some; "Meu painel" segue no rodapé. Página pública do parceiro e a home.
   390 e 1280.
 */
-const ROTAS = ["/parceiros", "/"];
+const ROTAS = [...comServicos("/parceiros"), "/"];
 
 for (const w of [1280, 390] as const) {
   test.describe(`T902 — E467 a ${w} px`, () => {

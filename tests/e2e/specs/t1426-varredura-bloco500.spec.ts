@@ -4,6 +4,7 @@ import { NO_LABORATORIO } from "../fixtures/laboratorio";
 import { authFile } from "../fixtures/auth";
 import { TAMANHOS, abrirComoConta, escutarErros, lerMassa, temContaVarredura, type ChaveConta, type Massa } from "../fixtures/varredura";
 import { CLASSES, escutarImagens, varrerPagina, type Classe } from "../fixtures/varredura-pagina";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /*
   T1426 — VARREDURA DA PÁGINA INTEIRA, BLOCO 500 (Pista C, 05/11), 16ª volta do ciclo (repete o grupo do bloco 483, t1405; antes, os blocos 466, 449 e 432). O protocolo do bloco 21 (t385):
@@ -30,7 +31,7 @@ const TELAS: Tela[] = [
   { conta: "VISITANTE", papel: "visitante", nome: "Privacidade", rota: () => "/privacidade" },
   { conta: "VISITANTE", papel: "visitante", nome: "Segurança", rota: () => "/seguranca" },
   { conta: "VISITANTE", papel: "visitante", nome: "Termos", rota: () => "/termos" },
-  { conta: "VISITANTE", papel: "visitante", nome: "Buscar parceiros", rota: () => "/parceiros/buscar" },
+  ...comServicos({ conta: "VISITANTE", papel: "visitante", nome: "Buscar parceiros", rota: () => "/parceiros/buscar" }),
   { conta: "VISITANTE", papel: "visitante", nome: "Comparar", rota: () => "/comparar" },
   { conta: "ADMIN", papel: "admin", nome: "Atendimento", rota: () => "/admin/atendimento" },
   { conta: "ADMIN", papel: "admin", nome: "Candidaturas", rota: () => "/admin/candidaturas" },

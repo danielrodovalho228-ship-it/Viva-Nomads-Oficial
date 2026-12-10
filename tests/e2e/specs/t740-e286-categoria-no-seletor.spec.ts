@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T740 — E286 (conferência do Muse, 30/10), busca de parceiros como visitante, a 1280 e 390: o menu "Categoria" do
@@ -15,6 +16,7 @@ test.describe("T740 — E286: o seletor de Categoria reflete a categoria da URL"
 
   for (const largura of [1280, 390] as const) {
     test(`${largura} px: direto pela URL e pela faixa de categorias`, async ({ browser }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       const ctx = await browser.newContext({ viewport: { width: largura, height: largura === 390 ? 844 : 900 } });
       const p = await ctx.newPage();
       const seletor = p.locator("#bp-categoria");
