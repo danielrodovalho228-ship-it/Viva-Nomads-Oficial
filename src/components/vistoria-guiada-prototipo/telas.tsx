@@ -82,7 +82,7 @@ export function Tela1() {
               <div><dt className="text-sm text-apoio">Cômodos</dt><dd className="mt-1 text-base font-semibold text-ink">8</dd></div>
               <div><dt className="text-sm text-apoio">Tempo estimado</dt><dd className="mt-1 text-base font-semibold text-ink">cerca de 35 min</dd></div>
               <div><dt className="text-sm text-apoio">Itens do inventário</dt><dd className="mt-1 text-base font-semibold text-ink">{TOTAL_ITENS}</dd></div>
-              <div><dt className="text-sm text-apoio">Dentro do raio do endereço</dt><dd className="mt-1 flex items-center gap-1 text-base font-semibold text-forest"><MapPin className="h-4 w-4" aria-hidden />Sim</dd></div>
+              <div><dt className="text-sm text-apoio">Dentro do raio do endereço</dt><dd className="mt-1 flex items-center gap-1 text-base font-semibold text-red-700"><MapPin className="h-4 w-4" aria-hidden />Sim</dd></div>
             </dl>
           </section>
           <section className="flex gap-4 rounded-xl border border-line bg-white p-4">
