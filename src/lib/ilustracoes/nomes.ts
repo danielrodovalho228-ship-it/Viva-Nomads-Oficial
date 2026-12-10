@@ -5,7 +5,8 @@
   mockup). Cada cor é um token ilustra-* em globals.css, com âmbito SÓ nos desenhos: botões, textos e chrome seguem nas
   cores da casa.
 */
-export const NOMES_ILUSTRACAO = ["busca", "anunciar", "contrato", "seguranca", "conversa", "chaves", "checklist", "escolha", "criterios", "favoritos"] as const;
+// E1374 fornada 1 (09/12): "caminho" (a placa num caminho, para as 404) e "reparo" (a casa com a chave, para os erros).
+export const NOMES_ILUSTRACAO = ["busca", "anunciar", "contrato", "seguranca", "conversa", "chaves", "checklist", "escolha", "criterios", "favoritos", "caminho", "reparo"] as const;
 
 export type NomeIlustracao = (typeof NOMES_ILUSTRACAO)[number];
 
