@@ -9,6 +9,10 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenh
     • um VISITANTE sem sessão abre o link a 390 e 1280: a marca da Viva, o retrato (a receita líquida é a mesma do
       simulador), o PDF, o convite para simular também; nada da conta de quem simulou; sem rolagem lateral;
     • a rota: sem sessão → 401; uma "folha" mandada pelo navegador é ignorada (o servidor recalcula);
+    • decisão do Gerente (10/12, ponto 5): com um rendimento digitado, o retrato leva a mesma linha "Contra a aplicação a
+      X% ao ano" que o dono viu no ecrã;
+    • decisão do Gerente (10/12, ponto 2): o dono revoga um link já enviado na lista "Seus links compartilhados"; o link
+      revogado dá 404 e o outro continua a abrir;
     • conta apagada → o link deixa de abrir (404); token inválido → 404.
   A forma da folha, a entrada e a tabela fechada são cobradas pela trava src/lib/e1362-compartilhar-simulacao.test.ts.
 */
@@ -105,6 +109,47 @@ test.describe("T2366 — E1362: compartilhar a simulação", () => {
     expect(folha.resultados.find((x) => x.label === "Receita bruta / ano")?.valor).toMatch(/^R\$\s40\.000$/); // formatBRL: reais inteiros
     const ruim = await page.request.post("/api/simulacoes/compartilhar", { data: { entrada: { ...entrada, valorMensal: -1 }, imoveisAtivos: 1 } });
     expect(ruim.status()).toBe(400);
+  });
+
+  test("a linha da comparação vai no retrato como no ecrã; revogar um link → 404, o outro segue", async ({ browser, page }) => {
+    await page.setViewportSize({ width: 390, height: 900 });
+    await entrarNaPagina(page, dono.email, senha);
+    await page.goto("/dashboard/simulador", { waitUntil: "networkidle" });
+    await page.getByTestId("roi-rendimento").fill("10");
+    const naTela = page.getByTestId("roi-aplicacao");
+    await expect(naTela).toContainText("Contra a aplicação a 10% ao ano");
+    const valorNaTela = (await naTela.locator("strong").innerText()).replace(/\s+/g, " ").trim();
+    const fimNaTela = (await naTela.innerText()).replace(/\s+/g, " ").trim().split(valorNaTela)[1].trim();
+    await page.getByTestId("sim-compartilhar").click();
+    const l = page.getByTestId("sim-compartilhar-link");
+    await expect(l).toBeVisible({ timeout: 20_000 });
+    const link2 = (await l.innerText()).trim();
+    expect(link2).not.toBe(link);
+
+    const anon = await browser.newContext({ viewport: { width: 390, height: 900 } });
+    try {
+      const v = await anon.newPage();
+      expect((await v.goto(link2, { waitUntil: "networkidle" }))?.status()).toBe(200);
+      const linha = v.getByTestId("simulacao-resultados").locator("div", { hasText: "Contra a aplicação a 10% ao ano" });
+      await expect(linha).toHaveCount(1);
+      expect((await linha.locator("dd").innerText()).replace(/\s+/g, " ").trim()).toBe(`${valorNaTela} ${fimNaTela}`);
+
+      const lista = page.getByTestId("sim-links-lista");
+      await expect(lista).toBeVisible();
+      const path2 = new URL(link2).pathname;
+      const item = lista.locator(`[data-testid="sim-link-item"][data-href="${path2}"]`);
+      await expect(item).toHaveCount(1);
+      await expect(lista.locator(`[data-testid="sim-link-item"][data-href="${new URL(link).pathname}"]`)).toHaveCount(1);
+      await item.getByTestId("sim-link-revogar").click();
+      await expect(item).toHaveCount(0, { timeout: 20_000 });
+      expect((await v.goto(link2))?.status(), "o revogado responde como inexistente").toBe(404);
+      expect((await v.goto(link))?.status(), "o outro link continua").toBe(200);
+      const deOutro = await anon.request.delete("/api/simulacoes/compartilhar", { data: { token: new URL(link).pathname.split("/").pop() } });
+      expect(deOutro.status(), "sem sessão não revoga").toBe(401);
+    } finally {
+      await anon.close();
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
   });
 
   test("conta apagada → o link deixa de abrir; token inválido → 404", async ({ page }) => {

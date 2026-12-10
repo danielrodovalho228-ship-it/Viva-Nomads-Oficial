@@ -10,6 +10,7 @@ import { FAIXAS_COMISSAO_PADRAO, faixaPorImoveisAtivos, rotuloTaxaServico, taxaP
 import { MAX_ALUGUEL_MENSAL, MAX_INVESTIMENTO } from "./campos-valor.ts";
 import { formatBRL, numBR } from "./utils.ts";
 import type { FolhaSimulacao, LinhaSimulacao } from "./print-simulacao.ts";
+import type { Indice } from "./indices/bcb.ts";
 
 /** Os dois títulos possíveis da folha (o do exemplo e o do imóvel). */
 export const TITULO_EXEMPLO = "Simulação de exemplo";
@@ -26,11 +27,38 @@ export function textoRoi(cmp: ResultadoImovel["comparacao"]): string {
   return !cmp || cmp.roiAnual === null ? "—" : `${Math.round(cmp.roiAnual * 100)}%`;
 }
 
+/** O CDI que o dono usou na conta (a data da série e o valor como o Banco Central publica). */
+export type CdiDaConta = { data: string; valorTexto: string };
+
+/**
+ * Decisão do Gerente (10/12, ponto 5): o retrato mostra a linha da comparação com a aplicação quando a simulação a usou,
+ * com o MESMO texto da tela — "Contra o CDI de <data> (<valor>% ao ano, Banco Central)" ou "Contra a aplicação a X% ao
+ * ano" — e o PDF acompanha. Sem comparação com o tradicional ou sem rendimento, não há linha.
+ */
+export function linhaDaAplicacao(e: EntradaImovel, cmp: ResultadoImovel["comparacao"], cdi: CdiDaConta | null): LinhaSimulacao | null {
+  if (!cmp || cmp.versusAplicacaoAnual === null) return null;
+  const v = cmp.versusAplicacaoAnual;
+  return {
+    label: cdi ? `Contra o CDI de ${cdi.data} (${cdi.valorTexto}% ao ano, Banco Central)` : `Contra a aplicação a ${numBR(e.rendimentoPct, 1)}% ao ano`,
+    valor: `${v >= 0 ? "+ " : "− "}${formatBRL(Math.abs(v))}/ano ${v >= 0 ? "a favor do mobiliado" : "a favor da aplicação"}`,
+  };
+}
+
+/**
+ * O CDI que o navegador diz ter usado só vale se bater com o CDI que o SERVIDOR leu do Banco Central (data e valor) e com
+ * o rendimento da conta. Senão, a linha diz "aplicação a X%" — o mesmo número, sem pôr o nome do Banco Central nele.
+ */
+export function cdiConfirmado(pedido: unknown, doServidor: Indice | undefined, rendimentoPct: number): CdiDaConta | null {
+  const p = pedido as Partial<CdiDaConta> | null;
+  if (!p || typeof p.data !== "string" || typeof p.valorTexto !== "string" || !doServidor || doServidor.chave !== "cdi") return null;
+  return p.data === doServidor.data && p.valorTexto === doServidor.valorTexto && doServidor.valor === rendimentoPct ? { data: doServidor.data, valorTexto: doServidor.valorTexto } : null;
+}
+
 /**
  * A folha da simulação (a do PDF e a do link): só números e textos da conta, nada da pessoa. Sem conta pronta (sem valor
  * mensal ou meses ocupados), não há folha.
  */
-export function folhaDaSimulacao(e: EntradaImovel, imoveisAtivos: number, exemplo: boolean): FolhaSimulacao | null {
+export function folhaDaSimulacao(e: EntradaImovel, imoveisAtivos: number, exemplo: boolean, cdi: CdiDaConta | null = null): FolhaSimulacao | null {
   const faixa = faixaPorImoveisAtivos(imoveisAtivos);
   const calc = calcularImovel(e, faixa.taxa);
   if (!calc.pronto) return null;
@@ -69,6 +97,7 @@ export function folhaDaSimulacao(e: EntradaImovel, imoveisAtivos: number, exempl
             { label: "ROI anual", valor: textoRoi(cmp) },
           ]
         : []),
+      ...[linhaDaAplicacao(e, cmp, cdi)].filter((l): l is LinhaSimulacao => l !== null),
     ],
     cenarios: calc.cenarios.map((c) => ({ label: `${c.nome} — ${premissasDoCenario(c, calc.cenarios[1]).join(" · ")}`, valor: `${formatBRL(c.liquidaAnual)}/ano` })),
     acumulado: calc.tabelaAcumulada.length

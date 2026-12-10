@@ -8,6 +8,9 @@
   nunca é aceita); a entrada só passa campo a campo, nos limites da tela; o token tem 128 bits; a página pública não lê
   nem mostra nada da conta e some quando a conta é apagada; a tabela é fechada (só o servidor); o simulador usa a mesma
   folha no PDF e no link.
+  Decisões do Gerente (10/12): (2) o dono revoga um link já enviado, e o revogado responde como inexistente; (5) o retrato
+  (e o PDF) leva a linha da comparação como o dono a viu ("Contra o CDI…" só com o CDI conferido no servidor, ou "Contra a
+  aplicação a X%").
   Roda: node --test src/lib/e1362-compartilhar-simulacao.test.ts
 */
 import { test } from "node:test";
@@ -29,8 +32,11 @@ import {
   hrefDaSimulacao,
   imoveisAtivosDoPedido,
   linkWhatsappDaSimulacao,
+  cdiConfirmado,
+  linhaDaAplicacao,
   novoToken,
 } from "./simulador-compartilhar.ts";
+import { calcularImovel } from "./calculo-imovel.ts";
 
 const RAIZ = new URL("../../", import.meta.url).pathname;
 const ler = (p: string) => fonteSemComentarios(readFileSync(join(RAIZ, p), "utf8"));
@@ -121,8 +127,12 @@ test("C6: a rota de compartilhar — com sessão, com limite, recalcula no servi
   assert.match(r, /consumirLimite\(`simulacao-compartilhar:\$\{user\.id\}`/);
   assert.match(r, /entradaDoPedido\(body\.entrada\)/);
   assert.match(r, /imoveisAtivosDoPedido\(body\.imoveisAtivos\)/);
-  assert.match(r, /const folha = folhaDaSimulacao\(entrada, imoveisAtivos, body\.exemplo === true\);/);
-  assert.match(r, /const body = \(await request\.json\(\)\.catch\(\(\) => \(\{\}\)\)\) as \{ entrada\?: unknown; imoveisAtivos\?: unknown; exemplo\?: unknown \};/);
+  // Asserção alterada (E1362, 10/12): a folha leva o CDI conferido no servidor (ponto 5 do Gerente).
+  assert.match(r, /const folha = folhaDaSimulacao\(entrada, imoveisAtivos, body\.exemplo === true, cdi\);/);
+  // Asserção alterada (E1362, 10/12): o pedido traz também o CDI usado (data e valor), nunca a folha.
+  assert.match(r, /const body = \(await request\.json\(\)\.catch\(\(\) => \(\{\}\)\)\) as \{ entrada\?: unknown; imoveisAtivos\?: unknown; exemplo\?: unknown; cdi\?: unknown \};/);
+  assert.match(r, /const cdiDoServidor = body\.cdi \? \(await lerIndices\(leitorHttp, memoriaDoProcesso\)\)\.indices\.find\(\(i\) => i\.chave === "cdi"\) : undefined;/);
+  assert.match(r, /const cdi = cdiConfirmado\(body\.cdi, cdiDoServidor, entrada\.rendimentoPct\);/);
   assert.doesNotMatch(r, /\.folha\b|\["folha"\]/, "a folha pronta do navegador nunca entra");
   assert.match(r, /\.from\("simulacoes_compartilhadas"\)\s*\.insert\(\{ token, folha, autor_id: user\.id \}\)/);
   assert.match(r, /novoToken\(randomBytes\)/);
@@ -149,14 +159,18 @@ test("C7: a página pública — sem login, só a folha e a data, some com a con
 
 test("C8: o simulador — a mesma folha no PDF e no link; compartilhar com copiar e WhatsApp", () => {
   const s = ler(SIMULADOR);
-  assert.match(s, /const folha = useMemo\(\(\) => folhaDaSimulacao\(e, imoveisAtivos, exemplo\), \[e, imoveisAtivos, exemplo\]\);/);
+  // Asserção alterada (E1362, 10/12): a folha leva o CDI que o dono usou (ponto 5 do Gerente).
+  assert.match(s, /const cdiDaFolha = useMemo\(\(\) => \(cdiDaConta \? \{ data: cdiDaConta\.data, valorTexto: cdiDaConta\.valorTexto \} : null\), \[cdiDaConta\]\);/);
+  assert.match(s, /const folha = useMemo\(\(\) => folhaDaSimulacao\(e, imoveisAtivos, exemplo, cdiDaFolha\), \[e, imoveisAtivos, exemplo, cdiDaFolha\]\);/);
   assert.match(s, /onClick=\{\(\) => folha && imprimirSimulacao\(folha\)\}/);
-  assert.match(s, /<CompartilharSimulacao entrada=\{e\} imoveisAtivos=\{imoveisAtivos\} exemplo=\{exemplo\} \/>/);
+  // Asserção alterada (E1362, 10/12): o botão manda também o CDI usado.
+  assert.match(s, /<CompartilharSimulacao entrada=\{e\} imoveisAtivos=\{imoveisAtivos\} exemplo=\{exemplo\} cdi=\{cdiDaFolha\} \/>/);
   assert.doesNotMatch(s, /imprimirSimulacao\(\{/, "a folha não se monta de novo na tela");
   assert.ok(existsSync(join(RAIZ, BOTOES)), BOTOES);
   const b = ler(BOTOES);
   assert.match(b, /fetch\("\/api\/simulacoes\/compartilhar", \{\s*method: "POST"/);
-  assert.match(b, /JSON\.stringify\(\{ entrada, imoveisAtivos, exemplo \}\)/);
+  // Asserção alterada (E1362, 10/12): o pedido leva o CDI usado.
+  assert.match(b, /JSON\.stringify\(\{ entrada, imoveisAtivos, exemplo, cdi \}\)/);
   assert.match(b, /data-testid="sim-compartilhar"/);
   assert.match(b, /data-testid="sim-compartilhar-link"/);
   assert.match(b, /data-testid="sim-compartilhar-copiar"/);
@@ -183,4 +197,58 @@ test("C9: a migração — tabela fechada (só o servidor), token único, autor 
   assert.match(a, /\ncommit;\n?$/);
   assert.match(a, /insert into supabase_migrations\.schema_migrations \(version, name\)\nselect '20261210000387', '0387_simulacoes_compartilhadas_e1362'\nwhere not exists \(select 1 from supabase_migrations\.schema_migrations where version = '20261210000387'\);/);
   assert.match(lerCru(ROLLBACK), /drop table if exists public\.simulacoes_compartilhadas;/);
+});
+
+const comRendimento = (pct: number) => ({ ...entradaDoExemplo(), rendimentoPct: pct });
+const CDI = { data: "09/12/2026", valorTexto: "14,90" };
+
+test("C10: a linha da comparação vai no retrato como o dono a viu — aplicação a X% ou CDI; sem rendimento, sem linha", () => {
+  const e = comRendimento(14.9);
+  const cmp = calcularImovel(e, 0.1).comparacao;
+  assert.ok(cmp && cmp.versusAplicacaoAnual !== null);
+  const v = cmp.versusAplicacaoAnual!;
+  const sem = folhaDaSimulacao(e, 1, false)!;
+  const ultima = sem.resultados.at(-1)!;
+  assert.equal(ultima.label, "Contra a aplicação a 14,9% ao ano");
+  assert.match(ultima.valor, /^[+−] R\$\s[\d.]+\/ano a favor (do mobiliado|da aplicação)$/);
+  assert.ok(ultima.valor.startsWith(v >= 0 ? "+ " : "− "), ultima.valor);
+  assert.equal(sem.resultados.length, folhaDaSimulacao(entradaDoExemplo(), 1, false)!.resultados.length + 1);
+  const com = folhaDaSimulacao(e, 1, false, CDI)!;
+  assert.equal(com.resultados.at(-1)!.label, "Contra o CDI de 09/12/2026 (14,90% ao ano, Banco Central)");
+  assert.equal(com.resultados.at(-1)!.valor, ultima.valor);
+  assert.deepEqual(folhaGuardada(JSON.parse(JSON.stringify(com))), com, "a linha sobrevive à folha guardada");
+  assert.equal(linhaDaAplicacao(entradaDoExemplo(), calcularImovel(entradaDoExemplo(), 0.1).comparacao, CDI), null);
+  assert.equal(linhaDaAplicacao(e, null, null), null);
+  assert.ok(!folhaDaSimulacao(entradaDoExemplo(), 1, false)!.resultados.some((l) => /^Contra /.test(l.label)));
+});
+
+test("C11: o CDI do navegador só vale se bater com o do servidor (data, valor) e com o rendimento da conta", () => {
+  const servidor = { chave: "cdi", valor: 14.9, valorTexto: "14,90", data: "09/12/2026", deMemoria: false } as unknown as Parameters<typeof cdiConfirmado>[1];
+  assert.deepEqual(cdiConfirmado(CDI, servidor, 14.9), CDI);
+  assert.deepEqual(Object.keys(cdiConfirmado({ ...CDI, extra: "x" }, servidor, 14.9)!).sort(), ["data", "valorTexto"]);
+  assert.equal(cdiConfirmado(CDI, servidor, 12), null, "rendimento digitado");
+  assert.equal(cdiConfirmado({ ...CDI, data: "01/01/2020" }, servidor, 14.9), null);
+  assert.equal(cdiConfirmado({ ...CDI, valorTexto: "99,00" }, servidor, 14.9), null);
+  assert.equal(cdiConfirmado(CDI, undefined, 14.9), null, "sem leitura do Banco Central");
+  assert.equal(cdiConfirmado(CDI, { ...servidor!, chave: "ipca" } as typeof servidor, 14.9), null);
+  assert.equal(cdiConfirmado(null, servidor, 14.9), null);
+  assert.equal(cdiConfirmado({ data: 1, valorTexto: "14,90" }, servidor, 14.9), null);
+});
+
+test("C12: revogar — o dono lista e apaga os seus links; só o seu; o revogado some da tabela (a página dá 404)", () => {
+  const r = ler(ROTA);
+  assert.match(r, /export async function GET\(\)/);
+  assert.match(r, /\.select\("token, criado_em, titulo:folha->>titulo"\)\s*\.eq\("autor_id", q\.user\.id\)/);
+  assert.match(r, /export async function DELETE\(request: Request\)/);
+  assert.match(r, /typeof body\.token === "string" && TOKEN_RE\.test\(body\.token\)/);
+  assert.match(r, /\.from\("simulacoes_compartilhadas"\)\s*\.delete\(\)\s*\.eq\("token", token\)\s*\.eq\("autor_id", q\.user\.id\)/);
+  assert.match(r, /if \(!data\?\.length\) return NextResponse\.json\(\{ error: "Link não encontrado\." \}, \{ status: 404 \}\);/);
+  assert.equal((r.match(/if \("erro" in q\) return q\.erro;/g) ?? []).length, 3, "as três pedem sessão");
+  assert.match(r, /if \(!user\) return \{ erro: NextResponse\.json\(\{ error: "Entre na sua conta para compartilhar a simulação\." \}, \{ status: 401 \}\) \}/);
+  const b = ler(BOTOES);
+  assert.match(b, /method: "DELETE"[\s\S]*?JSON\.stringify\(\{ token \}\)/);
+  assert.match(b, /data-testid="sim-links-lista"/);
+  assert.match(b, /data-testid="sim-link-item" data-href=\{l\.href\}/);
+  assert.match(b, /onClick=\{\(\) => revogar\(l\.href\)\}[\s\S]*?data-testid="sim-link-revogar"/);
+  assert.match(b, /await lerLinks\(\);/);
 });

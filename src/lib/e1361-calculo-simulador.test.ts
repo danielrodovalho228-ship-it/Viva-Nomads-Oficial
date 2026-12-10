@@ -231,5 +231,6 @@ test("S1: a tela mostra o botão do exemplo com o aviso, a variação do valor, 
   assert.match(FOLHA, /titulo: exemplo \? TITULO_EXEMPLO : TITULO_IMOVEL/);
   assert.match(FOLHA, /export const TITULO_EXEMPLO = "Simulação de exemplo";/);
   assert.match(FOLHA, /export const TITULO_IMOVEL = "Simulação do imóvel";/);
-  assert.match(TELA, /folhaDaSimulacao\(e, imoveisAtivos, exemplo\)/);
+  // Asserção alterada (E1362, 10/12): a folha leva também o CDI usado (ponto 5 do Gerente).
+  assert.match(TELA, /folhaDaSimulacao\(e, imoveisAtivos, exemplo, cdiDaFolha\)/);
 });

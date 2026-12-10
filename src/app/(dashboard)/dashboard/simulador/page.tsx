@@ -130,7 +130,9 @@ export default function SimuladorPage() {
   const paybackTexto = textoPayback(cmp);
   const roiTexto = textoRoi(cmp);
   // E1362: a folha da simulação, a MESMA no PDF e no link compartilhado (lá, o servidor recalcula a partir da entrada).
-  const folha = useMemo(() => folhaDaSimulacao(e, imoveisAtivos, exemplo), [e, imoveisAtivos, exemplo]);
+  // Decisão do Gerente (10/12, ponto 5): a folha leva a linha da comparação como o dono a viu (CDI ou aplicação a X%).
+  const cdiDaFolha = useMemo(() => (cdiDaConta ? { data: cdiDaConta.data, valorTexto: cdiDaConta.valorTexto } : null), [cdiDaConta]);
+  const folha = useMemo(() => folhaDaSimulacao(e, imoveisAtivos, exemplo, cdiDaFolha), [e, imoveisAtivos, exemplo, cdiDaFolha]);
 
   return (
     <>
@@ -524,7 +526,7 @@ export default function SimuladorPage() {
                   <Download className="h-4 w-4" /> Baixar PDF
                 </button>
                 {/* E1362 (perna do compartilhamento): o link só de leitura, com copiar e WhatsApp. */}
-                <CompartilharSimulacao entrada={e} imoveisAtivos={imoveisAtivos} exemplo={exemplo} />
+                <CompartilharSimulacao entrada={e} imoveisAtivos={imoveisAtivos} exemplo={exemplo} cdi={cdiDaFolha} />
               </div>
             </>
           )}
