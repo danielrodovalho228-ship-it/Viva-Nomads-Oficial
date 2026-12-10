@@ -34,7 +34,7 @@ export function PilulaCompararFoto({ propertyId }: { propertyId: string }) {
         data-testid="pilula-comparar"
       >
         {marcado && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden />}
-        {marcado ? <span className="sr-only @2xs:not-sr-only">A comparar</span> : "Comparar"}
+        {marcado ? "A comparar" : "Comparar"}
       </span>
     </button>
   );
