@@ -7,7 +7,7 @@ import { cidadeDosMeusServicos, meusPedidosDeServico } from "@/lib/parceiros/ped
 import { proximoPasso, rotuloStatus } from "@/lib/parceiros/pedido";
 import { rotuloCategoria } from "@/lib/parceiros/regras";
 import { MEUS_PEDIDOS_VAZIO, notaPagamentoServicos } from "@/lib/servicos-morador";
-import { PAGAMENTO_PARCEIROS_ATIVO } from "@/lib/flags";
+import { PAGAMENTO_PARCEIROS_ATIVO, servicosPublicosLigados } from "@/lib/flags";
 import { dataHoraBRT } from "@/lib/datas-brasilia";
 import { avaliacaoNaGrade } from "@/lib/vistoria/servico-avaliacao";
 
@@ -27,6 +27,9 @@ const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", curren
  */
 export default async function ServicosPage() {
   const [cidade, pedidos, avaliacao] = await Promise.all([cidadeDosMeusServicos(), meusPedidosDeServico({ exigir: true }), avaliacaoNaGrade()]);
+  // E1368 (portas internas): com os serviços públicos escondidos pela flag, o catálogo só existe se houver a Avaliação
+  // do imóvel (dono); sem catálogo, o vazio de "Meus pedidos" não aponta para ele.
+  const temCatalogo = servicosPublicosLigados() || !!avaliacao;
   return (
     <>
       <PageTitle title="Serviços" subtitle={notaPagamentoServicos(PAGAMENTO_PARCEIROS_ATIVO)} />
@@ -36,7 +39,7 @@ export default async function ServicosPage() {
       </div>
       <Panel title="Meus pedidos" className="mt-6" data-testid="servicos-pedidos">
         {pedidos.length === 0 ? (
-          <EmptyState ilustracao="manutencao" title="Nenhum pedido ainda" text={MEUS_PEDIDOS_VAZIO} action={<ButtonLink href="#catalogo" variant="secondary" size="sm" data-testid="servicos-ver-catalogo">Ver serviços</ButtonLink>} />
+          <EmptyState ilustracao="manutencao" title="Nenhum pedido ainda" text={MEUS_PEDIDOS_VAZIO} action={temCatalogo ? <ButtonLink href="#catalogo" variant="secondary" size="sm" data-testid="servicos-ver-catalogo">Ver serviços</ButtonLink> : undefined} />
         ) : (
           <ul className="divide-y divide-line" data-testid="servicos-pedidos-lista">
             {pedidos.map((p) => (

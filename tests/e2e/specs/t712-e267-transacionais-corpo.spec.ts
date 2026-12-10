@@ -2,6 +2,7 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createWriteStream, existsSync } from "node:fs";
 import { NO_LABORATORIO, adm, apagarContas, cpfAleatorio, criarConta, criarImovelPronto, criarLead, entrar, lerSaida, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T712 — E267 (#1600): os transacionais de ESTADIA e de SERVIÇO nomeiam no corpo a pessoa ("Olá <primeiro nome>"), o
@@ -343,16 +344,20 @@ test.describe("T712 — E267: transacionais de estadia e de serviço nomeiam a p
 
     const semLimpeza = await emailDo(ids.dono, "saida_sem_parceiro", "F1");
     regua(semLimpeza.corpo, "Dora", "F1", [`o morador sai de ${tituloDe("F1")} em ${dataBR(saida)} e o imóvel não tem limpeza fixa.`, `Saída: ${dataBR(saida)}`]);
-    const sugSaida = await emailDo(ids.duda, "sugestao_parceiros_morador", "F1");
-    regua(sugSaida.corpo, "Duda", "F1", [`separamos parceiros da cidade para a sua saída de ${tituloDe("F1")} em ${dataBR(saida)}.`, `Saída: ${dataBR(saida)}`]);
-    const sugEntrada = await emailDo(ids.eva, "sugestao_parceiros_morador", "F2");
-    regua(sugEntrada.corpo, "Eva", "F2", [`separamos parceiros da cidade para a sua entrada em ${tituloDe("F2")} em ${dataBR(entrada)}.`, `Entrada: ${dataBR(entrada)}`]);
+    // E1368 (ORDEM-DUET-2190): a sugestão de parceiros ao morador segue a flag dos serviços; desligada, não sai.
+    if (!SERVICOS_ESCONDIDOS) {
+      const sugSaida = await emailDo(ids.duda, "sugestao_parceiros_morador", "F1");
+      regua(sugSaida.corpo, "Duda", "F1", [`separamos parceiros da cidade para a sua saída de ${tituloDe("F1")} em ${dataBR(saida)}.`, `Saída: ${dataBR(saida)}`]);
+      const sugEntrada = await emailDo(ids.eva, "sugestao_parceiros_morador", "F2");
+      regua(sugEntrada.corpo, "Eva", "F2", [`separamos parceiros da cidade para a sua entrada em ${tituloDe("F2")} em ${dataBR(entrada)}.`, `Entrada: ${dataBR(entrada)}`]);
+    }
 
     // Uma vez por chave: rodar de novo não repete nenhum dos três.
     await rodarCron();
     await new Promise((r) => setTimeout(r, 3_000));
     expect((await caixa(ids.dono, "saida_sem_parceiro")).filter((m) => m.corpo.includes(tituloDe("F1")))).toHaveLength(1);
-    expect(await caixa(ids.duda, "sugestao_parceiros_morador")).toHaveLength(1);
-    expect(await caixa(ids.eva, "sugestao_parceiros_morador")).toHaveLength(1);
+    // ASSERÇÃO ALTERADA (E1368, ORDEM-DUET-2190): era toHaveLength(1) nos dois; desligada, a sugestão não sai (0).
+    expect(await caixa(ids.duda, "sugestao_parceiros_morador")).toHaveLength(SERVICOS_ESCONDIDOS ? 0 : 1);
+    expect(await caixa(ids.eva, "sugestao_parceiros_morador")).toHaveLength(SERVICOS_ESCONDIDOS ? 0 : 1);
   });
 });

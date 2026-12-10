@@ -12,6 +12,7 @@ import { blocoParceiroHtml, heroDoDestaque, linhasTextoDoDestaque, type Destaque
 import { blocoDados, rodapeTexto } from "./modelo-email.ts";
 import { textoEmail } from "./texto-seguro.ts";
 import { escaparHtml } from "../escapar-html.ts";
+import { portaParaServicoEscondido } from "../parceiros/portas-servicos.ts";
 import { VALIDADE_CODIGO_ASSINATURA_MS } from "../contrato-codigo.ts";
 import { VALIDADE_CODIGO_EMAIL_MS } from "../seguranca/codigos-recuperacao.ts";
 import { VALIDADE_CODIGO_MIN as VALIDADE_VINCULO_MIN } from "../vinculo/codigo.ts";
@@ -63,7 +64,9 @@ export function montarNotificacao(p: {
   // tela EXATA do evento (a mesma do push) — nunca a home. Com o app instalado, o link abre o app.
   // E441: os links do bloco da pessoa (foto e nome, data-morador-email) não contam — o botão do evento continua.
   const detalhesComLink = (p.detailsHtml ?? "").replace(/<table[^>]*data-morador-email[\s\S]*?<\/table>/gi, "");
-  const cta = /<a\s/i.test(detalhesComLink) ? undefined : { label: p.ctaLabel ?? base.cta, url: `${p.siteUrl}${urlInterna(p.pushUrl, base.path)}` };
+  // E1368 (portas internas): o botão que levaria a uma página de serviços escondida pela flag não vai (e-mail sem o link).
+  const destino = urlInterna(p.pushUrl, base.path);
+  const cta = /<a\s/i.test(detalhesComLink) || portaParaServicoEscondido(destino) ? undefined : { label: p.ctaLabel ?? base.cta, url: `${p.siteUrl}${destino}` };
   return {
     evento: p.event,
     assunto: comMarca(titulo),

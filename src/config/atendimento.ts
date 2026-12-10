@@ -38,6 +38,12 @@ export const RODAPE_EMAIL_ATENDIMENTO = "Dúvidas? Fale com a Viva pela Central 
 /** Instrução ao modelo da Viva (chat e respostas aos chamados): nunca a disponibilidade de 24 horas. */
 export const INSTRUCAO_DISPONIBILIDADE = `Nunca diga que o atendimento é 24 horas. Diga que você responde a qualquer hora; quando o caso precisar de uma pessoa da equipe, informe o prazo que o sistema mostra: uma pessoa responde em até ${PRAZO_PESSOA}.`;
 
+/**
+ * E990 (decidido pelo coordenador, 10/12, ORDEM-DUET-2253): a linha do rodapé é só "Assistente Viva", sem "24 h" — lia-se
+ * como promessa de suporte 24 h, e quem resolve não está às 3 h da manhã; o aviso de emergência continua a ser a via.
+ */
+export const RODAPE_ASSISTENTE = "Assistente Viva";
+
 const HORA_MS = 3_600_000;
 
 /**

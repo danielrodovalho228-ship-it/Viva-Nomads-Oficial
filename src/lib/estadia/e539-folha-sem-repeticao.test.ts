@@ -10,6 +10,10 @@ import assert from "node:assert/strict";
 import { acoesDaEstadia, mensagemDaEstadia, type ContratoDaEstadia } from "./acoes.ts";
 import { HREF_ESTADIA, type FaseEstadia } from "./estadia.ts";
 
+// E1368 (portas internas): este teste descreve a versão com os serviços públicos LIGADOS (como hoje); o estado
+// desligado é da trava src/lib/parceiros/e1368-portas-internas.test.ts.
+process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO = "on";
+
 const ID = "11111111-2222-4333-8444-555555555555";
 const base: ContratoDaEstadia = { id: ID, fase: "antes", conversaId: "conv-1", imovelId: "66666666-7777-4888-8999-aaaaaaaaaaaa", cidade: "Uberlândia", instrucoesLiberadas: false };
 

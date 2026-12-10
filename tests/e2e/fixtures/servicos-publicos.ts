@@ -16,3 +16,12 @@ export const MOTIVO_SERVICOS_ESCONDIDOS =
 export function comServicos<const T>(...itens: T[]): T[] {
   return SERVICOS_ESCONDIDOS ? [] : itens;
 }
+
+/**
+ * E1368 — portas internas (ORDEM-DUET-2182/2183): com a flag desligada, as portas de dentro do produto para essas páginas
+ * também somem (Serviços do painel, "Pedir limpeza/manutenção" da estadia, cartão da mudança, fotógrafo do anúncio, "Ver a
+ * página" e cartão com QR do parceiro, "Chamar um parceiro", e-mails sem o link). O estado escondido das portas é provado
+ * pela trava src/lib/parceiros/e1368-portas-internas.test.ts e pelo render src/components/parceiros/e1368-portas-internas.render.test.ts.
+ */
+export const MOTIVO_PORTAS_ESCONDIDAS =
+  "E1368: portas internas para os serviços escondidas por flag (NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO≠on); o estado escondido é da trava e1368-portas-internas";

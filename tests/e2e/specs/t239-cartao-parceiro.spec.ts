@@ -3,7 +3,7 @@ import sharp from "sharp";
 import { test, expect, type Browser, type Page, type APIRequestContext } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, cpfAleatorio, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { authFile } from "../fixtures/auth";
-import { SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
+import { MOTIVO_PORTAS_ESCONDIDAS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T239 — Cartão do parceiro (Prompt 31c), laboratório, 390 e 1280 px:
@@ -112,6 +112,9 @@ async function novoParceiro(userId: string, o: { slug: string; nome: string; sta
 
 test.describe("T239 — cartão do parceiro (partnercard)", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (Supabase local + integrações simuladas).");
+  // E1368 (portas internas): com a flag dos serviços desligada, a aba "Cartão para divulgar" sai do painel. O teste 1
+  // não gera o cartão, e os testes 2–4 (URL do QR, ref, admin) ficam sem ele. A describe inteira segue a flag.
+  test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
   test.describe.configure({ mode: "serial" });
 
   test.beforeAll(async () => {

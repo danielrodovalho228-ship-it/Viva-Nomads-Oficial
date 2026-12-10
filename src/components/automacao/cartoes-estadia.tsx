@@ -6,6 +6,7 @@ import { rotuloCategoria } from "@/lib/parceiros/regras";
 import { ROTULO_GATILHO } from "@/lib/automacao/pedidos-do-evento";
 import type { DepoisDaSaida, SugestaoMorador } from "@/lib/automacao/estadia";
 import { BotaoPedidoAutomatico } from "./botao-pedido-automatico";
+import { servicosPublicosLigados } from "@/lib/flags";
 
 /** Dono (Prompt 38): o que a Viva pediu, ou vai pedir, para depois da saída do morador. */
 export function CartaoDepoisDaSaida({ dados, propertyId }: { dados: DepoisDaSaida; propertyId: string }) {
@@ -32,6 +33,12 @@ export function CartaoDepoisDaSaida({ dados, propertyId }: { dados: DepoisDaSaid
             </li>
           ))}
         </ul>
+      ) : !servicosPublicosLigados() ? (
+        // E1368 (ORDEM-DUET-2195): com a flag desligada nenhum pedido automático dispara — o cartão não o promete.
+        // PROPOSTA DE TEXTO
+        <p className="text-sm text-ink" data-testid="depois-da-saida-manual">
+          A limpeza depois da saída fica com você: combine-a diretamente. A Viva não faz pedidos automáticos.
+        </p>
       ) : limpeza ? (
         <p className="text-sm text-ink" data-testid="depois-da-saida-fixo">
           {rotuloCategoria("limpeza")} com {limpeza.parceiro}: {limpeza.status === "ativo" ? "o pedido sai 5 dias antes da saída." : "aguardando o parceiro aceitar o convite."}
@@ -41,17 +48,22 @@ export function CartaoDepoisDaSaida({ dados, propertyId }: { dados: DepoisDaSaid
           Sem limpeza fixa no imóvel. Escolha um parceiro e a Viva pede a limpeza 5 dias antes de cada saída.
         </p>
       )}
-      <div className="mt-3">
-        <ButtonLink href={`/dashboard/imoveis/${propertyId}/parceiros`} variant="secondary" size="sm" data-testid="depois-da-saida-parceiros">
-          Parceiros do imóvel
-        </ButtonLink>
-      </div>
+      {/* E1368 (ORDEM-DUET-2192): a porta para os parceiros do imóvel segue a flag, como as outras portas internas. */}
+      {servicosPublicosLigados() && (
+        <div className="mt-3">
+          <ButtonLink href={`/dashboard/imoveis/${propertyId}/parceiros`} variant="secondary" size="sm" data-testid="depois-da-saida-parceiros">
+            Parceiros do imóvel
+          </ButtonLink>
+        </div>
+      )}
     </Panel>
   );
 }
 
 /** Morador (Prompt 38): sugestão, nunca pedido em nome dele. Só nos 7 dias antes da entrada e da saída. */
 export function CartaoAjudaMudanca({ dados }: { dados: SugestaoMorador }) {
+  // E1368 (portas internas): o cartão só leva à página dos parceiros e à busca — escondidas pela flag, ele não aparece.
+  if (!servicosPublicosLigados()) return null;
   return (
     <Panel title="Precisa de ajuda com a mudança?" id="ajuda-mudanca" className="scroll-mt-24" data-testid="estadia-ajuda-mudanca" data-momento={dados.momento}>
       <p className="text-sm text-muted">

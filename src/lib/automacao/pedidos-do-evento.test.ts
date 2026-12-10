@@ -14,6 +14,9 @@ import {
   type Vinculo,
 } from "./pedidos-do-evento.ts";
 import { conteudoFechamento, type EstadoParaFechar } from "../fiscal/fechamento.ts";
+// E1368 (portas internas): este teste descreve a versão com os serviços públicos LIGADOS (como hoje); o estado
+// desligado é da trava src/lib/parceiros/e1368-portas-internas.test.ts.
+process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO = "on";
 
 const C: ContratoDoEvento = { id: "ct1", propertyId: "im1", saida: "2026-11-20", checkoutBefore: "11:00" };
 const v = (o: Partial<Vinculo>): Vinculo => ({ id: "v-" + (o.categoria ?? "limpeza"), categoria: "limpeza", parceiroId: "p1", servicoId: "s1", modo: "confirmar", status: "ativo", ...o });

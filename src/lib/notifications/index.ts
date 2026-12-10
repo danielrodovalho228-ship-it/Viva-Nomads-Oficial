@@ -4,6 +4,7 @@ import { processarPush } from "./push-servidor";
 import { eventoTemCentral, textoDaDecisao, type DadosDaDecisao } from "./regra-push";
 import { SITE_URL } from "@/lib/site";
 import { montarNotificacao, urlInterna } from "./montar-email";
+import { hrefDaPorta } from "@/lib/parceiros/portas-servicos";
 import { primeiroNome } from "@/lib/display-name";
 import { textoEmail, textoPlano } from "./texto-seguro";
 import { TEMPLATES, type NotificationEvent } from "./eventos-email";
@@ -202,7 +203,8 @@ export async function notify(params: {
           title: tpl.subject,
           // Sem nome nem contato; com a decisão, o texto dela (valor só para quem é parte).
           body: (params.decisao && textoDaDecisao(params.event, params.decisao, new Date())) || tpl.body(),
-          url: urlInterna(params.pushUrl),
+          // E1368 (portas internas): o push nunca abre uma página de serviços escondida pela flag (cai no painel).
+          url: urlInterna(hrefDaPorta(params.pushUrl) ?? undefined),
           prazoHoje: params.prazoHoje,
           conversationId: params.conversationId,
           remetenteNome: params.remetenteNome,

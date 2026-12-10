@@ -5,6 +5,7 @@ import { Panel } from "@/components/dashboard/primitives";
 import { CATEGORIAS_CATALOGO } from "@/lib/parceiros/regras";
 import { fotoDaCategoria } from "@/config/fotos-categorias-parceiro";
 import { BRAND_BLUR } from "@/lib/media";
+import { servicosPublicosLigados } from "@/lib/flags";
 
 /** E276 (mockup aprovado em 30/10): os 3 passos do pedido de serviço, o mesmo caminho de sempre. */
 export const COMO_FUNCIONA_SERVICOS = [
@@ -30,17 +31,25 @@ const ROTULO_NO_CARTAO: Partial<Record<string, string>> = { manutencao: "Reparos
  * de TODO dono (a porta de descoberta); o morador não o recebe. Quem decide, e para onde ele leva, é avaliacaoNaGrade.
  * E1080 (DUET-1561): a foto da categoria "vistoria" (escolhida pelo Daniel), no mesmo tema dos outros cartões.
  */
+/**
+ * E1368 (portas internas): com os serviços públicos escondidos pela flag, os cartões de categoria (que levam à busca),
+ * a frase e o "Como funciona" saem. O dono fica só com a Avaliação do imóvel; sem ela (morador), o painel não aparece.
+ */
 export function ServicosPainel({ cidade, avaliacao }: { cidade?: string | null; avaliacao?: { href: string } | null }) {
+  const servicos = servicosPublicosLigados();
+  if (!servicos && !avaliacao) return null;
   const q = (categoria: string) => `/parceiros/buscar?${new URLSearchParams({ categoria, ...(cidade ? { cidade } : {}) }).toString()}`;
-  const lista = CATEGORIAS_CATALOGO.filter((c) => c.valor !== "outro");
+  const lista = servicos ? CATEGORIAS_CATALOGO.filter((c) => c.valor !== "outro") : [];
   const fotoAvaliacao = fotoDaCategoria("vistoria")!;
   return (
     <Panel title="Serviços" className="mt-6" data-testid="painel-servicos-parceiros">
+      {servicos && (
       <p className="flex items-center gap-2 text-sm text-muted">
         {/* E405 (02/11): a frase é UM texto só — em nós separados, leitores de texto liam "Vivaem Uberlândia". */}
         <Wrench className="h-4 w-4 shrink-0" aria-hidden /> <span>{`Parceiros aprovados pela Viva${cidade ? ` em ${cidade}` : ""}. Você combina tudo pelas mensagens da Viva.`}</span>
       </p>
-      <ul className="mt-4 grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4" data-testid="servicos-grade">
+      )}
+      <ul className={`${servicos ? "mt-4 " : ""}grid auto-rows-fr grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4`} data-testid="servicos-grade">
         {lista.map((c) => {
           const foto = fotoDaCategoria(c.valor);
           return (
@@ -97,6 +106,7 @@ export function ServicosPainel({ cidade, avaliacao }: { cidade?: string | null; 
           </li>
         )}
       </ul>
+      {servicos && (
       <div className="mt-6 border-t border-line pt-4" data-testid="servicos-como-funciona">
         <h3 className="text-sm font-semibold text-ink">Como funciona</h3>
         <ol className="mt-3 grid gap-3 sm:grid-cols-3 sm:gap-4">
@@ -113,6 +123,7 @@ export function ServicosPainel({ cidade, avaliacao }: { cidade?: string | null; 
           ))}
         </ol>
       </div>
+      )}
     </Panel>
   );
 }

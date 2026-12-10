@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
+import { MOTIVO_PORTAS_ESCONDIDAS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T885 — E461: no cartão "Imóveis fixos" do painel do parceiro, "Abrir minha página" levava ao próprio painel. Agora:
@@ -42,6 +43,7 @@ test.describe("T885 — 'Abrir minha página' do parceiro", () => {
 
   for (const w of [1280, 390] as const) {
     test(`a ${w} px: publicada → página pública; rascunho → editor`, async ({ browser }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
       // 1) Publicada: abre /parceiros/<slug> numa aba nova.
       const c1 = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
       const p1 = await entrarNaPagina(await c1.newPage(), pub.email, senha);

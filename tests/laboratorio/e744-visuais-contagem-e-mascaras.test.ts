@@ -11,6 +11,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { acoesDaEstadia, type ContratoDaEstadia } from "../../src/lib/estadia/acoes.ts";
+// E1368 (portas internas): a contagem é a da versão com os serviços públicos LIGADOS (como hoje); o estado
+// desligado é da trava src/lib/parceiros/e1368-portas-internas.test.ts.
+process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO = "on";
 
 const RAIZ = new URL("../../", import.meta.url).pathname;
 const ler = (p: string) => readFileSync(RAIZ + p, "utf8");
@@ -66,16 +69,14 @@ test("t271: os nomes usados nas máscaras existem no produto", () => {
   }
 });
 
-test("t245: a única marca de falha esperada é a da tela de favoritos vazia a 1280 px (E990 e E949)", () => {
+test("t245: nenhuma marca de falha esperada (E990 decidido, ORDEM-DUET-2253)", () => {
   const t245 = ler("tests/e2e/specs/t245-visual-regressao.spec.ts");
   const teste05 = t245.slice(t245.indexOf('test("05 /favoritos vazio"'), t245.indexOf('test("06 /favoritos com 2 imóveis"'));
   const teste06 = t245.slice(t245.indexOf('test("06 /favoritos com 2 imóveis"'), t245.indexOf('test("07 /cidades/uberlandia"'));
-  // 05: só a 1280 px (E990 e E949). E1370 (#4475): a 390 px, com a ilustração do estado vazio, o rodapé saiu da captura e
-  // a referência foi refeita no fluxo de linhas de base; a marca saiu dessa largura.
-  assert.match(teste05, /test\.fail\(\s*largura === 1280,/);
-  assert.match(teste05, /"E990 e E949 \(Gerente, 16\/11\/2026\)/, "a 1280 px a tela mostra os dois");
-  // A marca vem depois de a página ficar pronta e imediatamente antes da comparação.
-  assert.match(teste05, /await pronta\(page\);[\s\S]*test\.fail\([\s\S]*?\);\n\s+await print\(page, `05-favoritos-vazio-\$\{largura\}`\);/);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2253): o E990 foi decidido (rodapé com "Assistente Viva", coordenador 10/12); a
+  // referência da 05 a 1280 foi regravada e a marca (E990 e E949) saiu. A tela é comparada nas duas larguras.
+  assert.doesNotMatch(teste05, /test\.fail\(/);
+  assert.match(teste05, /await pronta\(page\);\n(\s+\/\/[^\n]*\n)*\s+await print\(page, `05-favoritos-vazio-\$\{largura\}`\);/);
   // 06: sem marca. A do E994 (linha "Suporte" do rodapé em duas linhas a 1280 px) saiu por ordem do Gerente (ronda 04:19
   // de 17/11/2026): a correção entrou na main com o #3951, e a tela volta a ser comparada com a referência nas duas larguras.
   assert.doesNotMatch(teste06, /test\.fail\(/);
@@ -83,7 +84,7 @@ test("t245: a única marca de falha esperada é a da tela de favoritos vazia a 1
   // O E994 não é mais citado em marca nenhuma do t245.
   assert.doesNotMatch(t245, /E994/);
   // Nenhuma outra tela do t245 é falha esperada, e nenhuma é pulada por causa dos defeitos.
-  assert.equal((t245.match(/test\.fail\(/g) ?? []).length, 1);
+  assert.equal((t245.match(/test\.fail\(/g) ?? []).length, 0);
   assert.doesNotMatch(t245, /test\.(skip|fixme)\([^)]*E99[0-9]/);
 });
 
@@ -97,12 +98,13 @@ test("t271: só os dois painéis de listas vivas do Início do admin têm altura
   assert.equal((t271.match(/ESTILO_DOS_PAINEIS_VIVOS/g) ?? []).length, 2, "definido uma vez e usado uma vez");
 });
 
-test("t263 e t271: a página do imóvel inteira é falha esperada do E990; Admin › Usuários deixou de ser (E991 corrigido no #3922)", () => {
+test("t263 e t271: nenhuma falha esperada — E990 decidido (ORDEM-DUET-2253); E991 corrigido no #3922", () => {
   const t263 = ler("tests/e2e/specs/t263-visual-41.spec.ts");
   const t271 = ler("tests/e2e/specs/t271-admin-visual.spec.ts");
-  // E990: a página do imóvel inteira (as duas larguras passam pelo mesmo teste). Estrita, com o item e a data, logo antes da comparação.
-  assert.match(t263, /test\.fail\(true, "E990 \(Gerente, 16\/11\/2026\)[^"]*"\);\n\s+await expect\(page\)\.toHaveScreenshot\(`01-imovel-inteiro-\$\{largura\}\.png`/);
-  assert.equal((t263.match(/test\.fail\(/g) ?? []).length, 1);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2253): o E990 foi decidido (rodapé com "Assistente Viva", coordenador 10/12); a
+  // referência da página do imóvel inteira foi regravada nas duas larguras e a marca saiu.
+  assert.match(t263, /await pronta\(page\);\n(\s+\/\/[^\n]*\n)*\s+await expect\(page\)\.toHaveScreenshot\(`01-imovel-inteiro-\$\{largura\}\.png`/);
+  assert.equal((t263.match(/test\.fail\(/g) ?? []).length, 0);
   // E991: a correção entrou na main (#3922). Decisão do Gerente (16/11/2026): a marca sai e a tela passa SEM ela.
   assert.equal((t271.match(/test\.fail\(/g) ?? []).length, 0, "nenhuma tela do admin é falha esperada");
   assert.doesNotMatch(t271, /FALHA ESPERADA/);

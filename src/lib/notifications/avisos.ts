@@ -9,6 +9,7 @@
 */
 import type { NotificationEvent } from "./eventos-email.ts";
 import { numeroPublicoContrato } from "../contrato-ref.ts";
+import { portaParaServicoEscondido } from "../parceiros/portas-servicos.ts";
 
 export type PrioridadeAviso = "critico" | "urgente" | "normal";
 export type PapelAviso = "dono" | "morador" | "parceiro" | "avaliador" | "admin";
@@ -183,10 +184,11 @@ export function duplicatasDoPendente(linhas: readonly { id: string; criado_em: s
   return { manter, apagar: linhas.filter((l) => l.id !== manter).map((l) => l.id) };
 }
 
-/** Destino do aviso: só caminho interno ("/rota"), nunca URL externa. */
+/** Destino do aviso: só caminho interno ("/rota"), nunca URL externa. E1368: nunca uma página de serviços escondida
+ *  pela flag (o aviso grava sem link). */
 export function urlDoAviso(u: string | null | undefined): string | null {
   const s = String(u ?? "");
-  return s[0] === "/" && s[1] !== "/" && s[1] !== "\\" && s.length <= 300 ? s : null;
+  return s[0] === "/" && s[1] !== "/" && s[1] !== "\\" && s.length <= 300 && !portaParaServicoEscondido(s) ? s : null;
 }
 
 /** Ordem para a maior prioridade pendente. */
