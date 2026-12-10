@@ -3,6 +3,7 @@ import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { ButtonLink } from "@/components/ui/button";
 import { VoltarParaApp } from "@/components/app/voltar-para-app";
 import { safeInternalPath } from "@/lib/safe-redirect";
+import { ESPACO_BASE_ENTRADA, ESPACO_TOPO_TELA_SIMPLES } from "@/lib/auth/porta-visual";
 
 export const metadata = { title: "E-mail confirmado", robots: { index: false } };
 
@@ -14,7 +15,9 @@ export default async function ProntoPage({ searchParams }: { searchParams: Promi
   const { next } = await searchParams;
   const destino = safeInternalPath(next);
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
+    <div className="flex min-h-screen flex-col items-center p-6 lg:justify-center">
+      {/* E1383: a família de entrada ancora em cima abaixo do lg (o logo a 56 px do topo). */}
+      <div aria-hidden className={ESPACO_TOPO_TELA_SIMPLES} />
       <div className="w-full max-w-md text-center">
         <Logo href="/" />
         {/* E1374 fornada 2: o desenho da família (o envelope com o visto), no lugar do visto de linha. */}
@@ -28,6 +31,7 @@ export default async function ProntoPage({ searchParams }: { searchParams: Promi
           </ButtonLink>
         </div>
       </div>
+      <div aria-hidden className={ESPACO_BASE_ENTRADA} />
     </div>
   );
 }

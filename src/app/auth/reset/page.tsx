@@ -14,6 +14,7 @@ import { friendlyAuthError, MIN_PASSWORD } from "@/lib/auth-errors";
 import { elevarParaAal2 } from "@/lib/seguranca/elevar-aal2";
 import { useCelularNoNavegador, VoltarParaApp } from "@/components/app/voltar-para-app";
 import { SkeletonLinhas } from "@/components/ui/skeleton";
+import { ESPACO_BASE_ENTRADA, ESPACO_TOPO_TELA_SIMPLES } from "@/lib/auth/porta-visual";
 
 type Phase = "checking" | "ready" | "invalid" | "done";
 
@@ -137,7 +138,9 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
+    <div className="flex min-h-screen flex-col items-center p-6 lg:justify-center">
+      {/* E1383: a família de entrada ancora em cima abaixo do lg (o logo a 56 px do topo). */}
+      <div aria-hidden className={ESPACO_TOPO_TELA_SIMPLES} />
       <div className="w-full max-w-md">
         <Logo href="/" />
 
@@ -235,6 +238,7 @@ export default function ResetPasswordPage() {
           </>
         )}
       </div>
+      <div aria-hidden className={ESPACO_BASE_ENTRADA} />
     </div>
   );
 }
