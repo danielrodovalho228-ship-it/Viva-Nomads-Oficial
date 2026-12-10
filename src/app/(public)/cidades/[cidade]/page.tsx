@@ -22,6 +22,7 @@ import { MapPin } from "lucide-react";
 import { faqPageCidade, perguntasCidade } from "@/lib/seo/anuncio-cidade";
 import { MUNICIPIOS } from "@/lib/municipios";
 import { municipiosDoSlug, nomeSemOperacao } from "@/lib/indice-cidades";
+import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 
 // F9: dados frescos (revalidatePath nas ações + rede de segurança de 60 s).
@@ -142,6 +143,8 @@ export default async function CityLandingPage({ params }: Params) {
           </ButtonLink>
         </div>
 
+        {/* E1389: a faixa "Comparar (N)" acima da lista (E529), faixa normal da página. */}
+        <BarraCompararDaPagina />
         {properties.length > 0 ? (
           <div className="mt-8 grid auto-rows-fr gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-4" data-testid="cidade-imoveis">
             {properties.map((p) => (

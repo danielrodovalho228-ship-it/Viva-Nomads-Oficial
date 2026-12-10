@@ -18,6 +18,7 @@ import { SeloVinculo } from "@/components/confianca/selo-vinculo";
 import { dominioDoSelo, ehSeloVinculo } from "@/lib/vinculo/textos";
 import { ProblemaComIsto } from "@/components/ajuda/problema-com-isto";
 import { classeGradeImoveis } from "@/lib/proprietario/grade-imoveis";
+import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 
 type Params = { params: Promise<{ id: string }> };
@@ -136,6 +137,8 @@ export default async function ProprietarioPage({ params }: Params) {
         <h2 id="imoveis-proprietario" className="font-title text-2xl font-semibold text-ink">
           Imóveis de {p.nome}
         </h2>
+        {/* E1389: a faixa "Comparar (N)" acima da lista (E529), faixa normal da página. */}
+        <BarraCompararDaPagina />
         {imoveis.length === 0 ? (
           // E1374 fornada 3: o desenho da família ("cidade", o mais neutro) no perfil sem imóvel ativo.
           <div data-testid="proprietario-sem-imoveis">

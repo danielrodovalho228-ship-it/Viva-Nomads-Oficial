@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { TOKEN_RE, folhaGuardada } from "@/lib/simulador-compartilhar";
+import { MessageCircle } from "lucide-react";
+import { SITE_URL } from "@/lib/site";
+import { TOKEN_RE, folhaGuardada, hrefDaSimulacao, linkWhatsappDaPaginaPublica } from "@/lib/simulador-compartilhar";
 import type { FolhaSimulacao, LinhaSimulacao } from "@/lib/print-simulacao";
 import { buttonClasses } from "@/components/ui/button";
 import { SimDisclaimer } from "@/components/simulador/ui";
@@ -109,8 +111,18 @@ export default async function SimulacaoCompartilhadaPage({ params }: { params: P
         ) : null}
       </div>
 
-      <div className="mt-6">
+      {/* E1392: o WhatsApp também aqui, para QUALQUER visitante (com ou sem sessão), com o link desta página. */}
+      <div className="mt-6 flex flex-wrap items-start gap-2">
         <BaixarPdfDaFolha folha={folha} />
+        <a
+          data-testid="simulacao-whatsapp"
+          href={linkWhatsappDaPaginaPublica(`${SITE_URL}${hrefDaSimulacao(token)}`)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sage-200 px-4 py-3 text-sm font-medium text-forest hover:border-sage"
+        >
+          <MessageCircle className="h-4 w-4" aria-hidden /> Enviar pelo WhatsApp
+        </a>
       </div>
 
       <SimDisclaimer />
