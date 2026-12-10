@@ -2,7 +2,7 @@
 
 import { useMemo } from "react";
 import Link from "next/link";
-import { ShieldCheck, ChevronRight } from "lucide-react";
+import { ChevronRight } from "lucide-react";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
 import { useDemoMode, DemoBadge } from "@/lib/demo/demo-mode";
 import { useExemplos } from "@/lib/demo/usar-exemplos";
@@ -37,7 +37,7 @@ export function GarantiasClient({ contratos, temContratoDeMorador = false }: { c
 
       {linhas.length === 0 ? (
         <EmptyState
-          icon={ShieldCheck}
+          ilustracao="seguranca"
           title="Nenhuma caução ainda"
           text={
             temContratoDeMorador && !demoOn

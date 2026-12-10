@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/button";
 import Link from "next/link";
-import { ClipboardList } from "lucide-react";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
 import { ServicosPainel } from "@/components/parceiros/servicos-painel";
 import { cidadeDosMeusServicos, meusPedidosDeServico } from "@/lib/parceiros/pedido-actions";
@@ -37,7 +36,7 @@ export default async function ServicosPage() {
       </div>
       <Panel title="Meus pedidos" className="mt-6" data-testid="servicos-pedidos">
         {pedidos.length === 0 ? (
-          <EmptyState icon={ClipboardList} title="Nenhum pedido ainda" text={MEUS_PEDIDOS_VAZIO} action={<ButtonLink href="#catalogo" variant="secondary" size="sm" data-testid="servicos-ver-catalogo">Ver serviços</ButtonLink>} />
+          <EmptyState ilustracao="manutencao" title="Nenhum pedido ainda" text={MEUS_PEDIDOS_VAZIO} action={<ButtonLink href="#catalogo" variant="secondary" size="sm" data-testid="servicos-ver-catalogo">Ver serviços</ButtonLink>} />
         ) : (
           <ul className="divide-y divide-line" data-testid="servicos-pedidos-lista">
             {pedidos.map((p) => (
