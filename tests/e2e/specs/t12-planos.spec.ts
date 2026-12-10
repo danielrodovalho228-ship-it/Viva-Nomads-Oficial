@@ -1,6 +1,7 @@
 // ORDEM-DUET-534 (Gerente, 22/11/2026): a última faixa PUBLICADA passa de "16 ou mais" / "16+" a "16–19" (a partir de 20, a linha de carteiras, sem percentual). As asserções deste arquivo que cobravam "16 ou mais" foram ajustadas por essa decisão; o cálculo não mudou.
 import { test, expect } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
+import { violacaoDePlano } from "../fixtures/sem-planos";
 
 /**
  * T12 — ESCADA DE PLANOS (@criticos)
@@ -58,8 +59,9 @@ test.describe("T12 — Escada de planos @criticos", () => {
       await expect(page.getByTestId("faixa-gestor-detalhe")).toHaveCount(0);
 
       const corpo = (await page.locator("body").innerText()) ?? "";
-      expect(corpo).not.toMatch(/Recomendado para você|Gratuito|Essencial|Profissional|mensalidade/i);
-      expect(corpo).not.toMatch(/Plano Gestor/i); // 078 (Daniel, 16/11/2026): o simulador não nomeia mais o Plano Gestor.
+      // ORDEM-DUET-2215: nomes de planos e oferta com mensalidade reprovam; só a negação aprovada "Sem mensalidade." (o bloco
+      // dos canais, que o E1361 faz aparecer ao carregar) passa. 078 (Daniel, 16/11/2026): nem o Plano Gestor é nomeado.
+      expect(violacaoDePlano(corpo)).toBeNull();
     });
   });
 });
