@@ -37,9 +37,10 @@ const DESCONHECIDA_1 = /Velocidade desconhecida:\s*1\s+im[oó]vel\b/i;
 
 async function abrirFolha(page: Page) {
   await page.getByTestId("pilula-mais").click();
-  return page.getByRole("dialog", { name: "Filtros" });
   // Asserção alterada (E1390, 10/12): as seções da folha "Filtros" abrem fechadas; abrem-se todas para ver a folha inteira.
+  // Pista 3 (ORDEM-DUET-2302): esta linha estava DEPOIS do return (nunca corria) — a t2215 caía no laboratório.
   await abrirTodasAsSecoes(page);
+  return page.getByRole("dialog", { name: "Filtros" });
 }
 
 test.describe("T2215 — E1078 (a): o filtro de velocidade usa a medida ou, sem medição, a informada @E1078", () => {

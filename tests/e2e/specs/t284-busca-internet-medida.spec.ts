@@ -27,9 +27,10 @@ const cards = (page: Page) => page.getByTestId("grade-resultados").getByTestId("
 // E82-A: a folha abre pela pílula "Mais filtros" da linha única.
 async function abrirFolha(page: Page) {
   await page.getByTestId("pilula-mais").click();
-  return page.getByRole("dialog", { name: "Filtros" });
   // Asserção alterada (E1390, 10/12): as seções da folha "Filtros" abrem fechadas; abrem-se todas para ver a folha inteira.
+  // Pista 3 (ORDEM-DUET-2302): esta linha estava DEPOIS do return (nunca corria) — a t284 caía no laboratório.
   await abrirTodasAsSecoes(page);
+  return page.getByRole("dialog", { name: "Filtros" });
 }
 
 test.describe("T284 — busca por internet medida", () => {

@@ -59,7 +59,9 @@ test.describe("T872 — E580: filtro Preço justo na /buscar", () => {
       const chip = folha.getByTestId("faceta-selo-preco-justo");
       await expect(chip).toBeVisible();
       // Asserção alterada (E1390, 10/12): o Preço justo é caixa de marcar; o texto está no rótulo (label) que a contém.
-      await expect(folha.locator("label", { has: chip })).toContainText("Preço justo");
+      // Pista 3 (ORDEM-DUET-2302): o `has` é procurado DENTRO do label; com `chip` (que começa na folha) nunca achava
+      // nada — caía no laboratório. O localizador interno parte da página.
+      await expect(folha.locator("label", { has: page.getByTestId("faceta-selo-preco-justo") })).toContainText("Preço justo");
       await expect(chip).toHaveAttribute("data-n", "1");
       await expect(chip).toBeEnabled();
       await chip.click();
