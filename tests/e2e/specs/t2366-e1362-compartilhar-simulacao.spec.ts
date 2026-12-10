@@ -7,7 +7,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenh
     • o dono, no /dashboard/simulador (o exemplo já preenchido), clica em "Compartilhar simulação": aparece o link, o
       "Copiar link" e o "Enviar pelo WhatsApp" (wa.me com o link, sem telefone);
     • um VISITANTE sem sessão abre o link a 390 e 1280: a marca da Viva, o retrato (a receita líquida é a mesma do
-      simulador), o PDF, o convite para simular também; nada da conta de quem simulou; sem rolagem lateral;
+      simulador), o PDF, o "Enviar pelo WhatsApp" com o link desta página (E1392), o convite para simular também; nada da conta de quem simulou; sem rolagem lateral;
     • a rota: sem sessão → 401; uma "folha" mandada pelo navegador é ignorada (o servidor recalcula);
     • decisão do Gerente (10/12, ponto 5): com um rendimento digitado, o retrato leva a mesma linha "Contra a aplicação a
       X% ao ano" que o dono viu no ecrã;
@@ -71,6 +71,15 @@ test.describe("T2366 — E1362: compartilhar a simulação", () => {
         await expect(liquida).toHaveText(liquidaNoSimulador);
         await expect(page.getByTestId("simulacao-cenarios")).toBeVisible();
         await expect(page.getByTestId("simulacao-pdf")).toBeVisible();
+        // E1392 (ORDEM-DUET-2290): o visitante SEM sessão também tem o "Enviar pelo WhatsApp", com o link desta página.
+        const waVisitante = page.getByTestId("simulacao-whatsapp");
+        await expect(waVisitante).toBeVisible();
+        await expect(waVisitante).toHaveText(/Enviar pelo WhatsApp/);
+        const hrefWa = (await waVisitante.getAttribute("href"))!;
+        expect(hrefWa).toMatch(/^https:\/\/wa\.me\/\?text=/);
+        const textoWa = decodeURIComponent(hrefWa.split("text=")[1]);
+        expect(new URL(textoWa.slice(textoWa.indexOf("http"))).pathname, "o link desta página").toBe(new URL(link).pathname);
+        expect(textoWa).not.toContain("meu imóvel");
         await expect(page.getByTestId("simulacao-convite").getByRole("link")).toHaveAttribute("href", "/dashboard/simulador");
         const corpo = await page.locator("body").innerText();
         expect(corpo, "nada da conta").not.toContain(dono.nome);
