@@ -199,3 +199,23 @@ test("I7 — a rota /api/indices lê o Banco Central, nunca quebra e guarda o ú
     g.fetch = fetchOriginal;
   }
 });
+
+test("I8 — Pista 3: rótulo das mensais por mês de referência; IGP-M das ÚLTIMAS 12; a marca do CDI sai quando o rendimento muda", async () => {
+  // Mensal: "referência mm/aaaa", nunca "dado de 01/mm/aaaa" (o 1.º dia do mês não é a data do dado). Mutante C5.
+  const { indices } = await lerIndices(leitorDe(respostasBase()), {});
+  const p = indices.find((i) => i.chave === "ipca")!;
+  assert.match(rotuloIndice(p), /referência 11\/2026/);
+  assert.doesNotMatch(rotuloIndice(p), /dado de/);
+  assert.match(rotuloIndice(indices.find((i) => i.chave === "cdi")!), /dado de 09\/12\/2026/);
+  // IGP-M: com um ponto a mais à frente (13), contam só as 12 últimas, e o método diz de onde a onde. Mutantes C2/C11.
+  const treze = [{ data: "01/12/2025", valor: "9.00" }, ...IGPM_12];
+  const g = (await lerIndices(leitorDe({ ...respostasBase(), 189: treze }), {})).indices.find((i) => i.chave === "igpm")!;
+  const so12 = (await lerIndices(leitorDe(respostasBase()), {})).indices.find((i) => i.chave === "igpm")!;
+  assert.equal(g.valor, so12.valor, "o ponto 13 (9%) ficou de fora");
+  assert.match(g.metodo!, /de 01\/2026 a 12\/2026/);
+  // Simulador: a frase "Contra o CDI de …" só vale enquanto o rendimento é o valor do CDI clicado. Mutante C12.
+  const sim = fonteSemComentarios(ler("src/app/(dashboard)/dashboard/simulador/page.tsx"));
+  assert.match(sim, /const cdiDaConta = cdiUsado && cdiUsado\.valor === e\.rendimentoPct \? cdiUsado : null;/);
+  assert.match(sim, /cdiDaConta \?/);
+  assert.doesNotMatch(sim, /cdiUsado \? \(/);
+});
