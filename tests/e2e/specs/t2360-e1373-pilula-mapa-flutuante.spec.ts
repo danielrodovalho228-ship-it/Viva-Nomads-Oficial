@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /*
-  T2352 — E1373: a pílula flutuante "Mapa | N imóveis" da /buscar no celular (especificação aprovada do E1358). Visitante.
+  T2360 — E1373: a pílula flutuante "Mapa | N imóveis" da /buscar no celular (especificação aprovada do E1358). Visitante.
     1. 390 e 360 px (toque): com a lista à vista, a pílula flutua no centro, acima da barra de abas, com "Mapa" e o MESMO
        número da linha da contagem; ≥ 44 px de toque, inteira na janela, sem cruzar a barra de abas nem o "Fale com a
        Viva", sem rolagem lateral; continua à vista depois de rolar; o toque abre a vista do mapa (mapa + folha), a
@@ -28,7 +28,11 @@ async function numeroDaContagem(page: Page) {
 
 /** No fim da página (rodapé à vista), a pílula não tapa nenhum texto nem link: o rodapé ganha a folga dela. */
 async function fimDaPaginaLivre(page: Page, largura: number) {
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  // Pista 3 (mordida de 0c233a960): com base de dados a página ainda cresce depois do 1.º salto (no laboratório, a
+  // 768 px, parava ~275 px acima do fim e a pílula ficava sobre cartões a meio da página). Rola até o fim ficar estável.
+  await expect
+    .poll(async () => page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight); return Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 1; }), { timeout: 15_000 })
+    .toBe(true);
   await expect(page.getByTestId("pilula-mapa-flutuante")).toBeVisible();
   const cobertos = await page.evaluate(() => {
     const pil = document.querySelector('[data-testid="pilula-mapa-flutuante"]')!.getBoundingClientRect();
@@ -78,7 +82,7 @@ async function conferirPilula(page: Page, largura: number) {
   return { n, caixa: p };
 }
 
-test.describe("T2352 — E1373: pílula flutuante Mapa | N imóveis", () => {
+test.describe("T2360 — E1373: pílula flutuante Mapa | N imóveis", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
   for (const largura of [390, 360] as const) {
@@ -89,7 +93,7 @@ test.describe("T2352 — E1373: pílula flutuante Mapa | N imóveis", () => {
       await page.goto("/buscar", { waitUntil: "networkidle" });
       await expect(page.getByTestId("busca-lista")).toBeVisible();
       const { caixa: antes } = await conferirPilula(page, largura);
-      await page.screenshot({ path: `${SAIDA}/t2352-pilula-${largura}.png` });
+      await page.screenshot({ path: `${SAIDA}/t2360-pilula-${largura}.png` });
 
       // Flutua: continua no mesmo lugar depois de rolar a lista.
       await page.mouse.wheel(0, 900);
@@ -108,7 +112,7 @@ test.describe("T2352 — E1373: pílula flutuante Mapa | N imóveis", () => {
       await expect(lista).toBeVisible();
       const l = (await lista.boundingBox())!;
       expect(Math.round(l.y + l.height), `${largura}: o "Lista" no mesmo lugar (fundo)`).toBe(Math.round(antes.y + antes.height));
-      await page.screenshot({ path: `${SAIDA}/t2352-mapa-aberto-${largura}.png` });
+      await page.screenshot({ path: `${SAIDA}/t2360-mapa-aberto-${largura}.png` });
 
       await lista.tap();
       await expect(page.getByTestId("busca-lista")).toBeVisible();
@@ -123,7 +127,7 @@ test.describe("T2352 — E1373: pílula flutuante Mapa | N imóveis", () => {
     await page.goto("/buscar", { waitUntil: "networkidle" });
     await conferirPilula(page, 768);
     await fimDaPaginaLivre(page, 768);
-    await page.screenshot({ path: `${SAIDA}/t2352-pilula-768.png` });
+    await page.screenshot({ path: `${SAIDA}/t2360-pilula-768.png` });
   });
 
   test("1280 px: sem a pílula (o mapa já está ao lado da lista)", async ({ page }) => {
