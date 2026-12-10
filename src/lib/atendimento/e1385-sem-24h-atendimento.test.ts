@@ -183,3 +183,21 @@ test("chamado aberto: 'responde em até {prazo}', com o prazo interpolado (frase
   assert.equal((cfg.match(/responde em até \$\{PRAZO_PESSOA\}\./g) ?? []).length, 3, "frasePrazo p1, p3 e a instrução");
   assert.match(fonteDe("lib/atendimento/viva-regras.ts"), /que responde em até \$\{PRAZO_PESSOA\}\.`;/);
 });
+
+// Cura dos mutantes U1/U2 (Pista 3): "Prazo de uma pessoa da equipe: até 24 h" escrito à mão no viva-prompt passava — a
+// janela do detector não tem palavra do atendimento nesse trecho. Nos ficheiros dos sítios, NENHUM "24 h"/"24 horas" fica
+// escrito à mão (o prazo sai de PRAZO_PESSOA); as exceções são a proibição pedida e o prazo da manutenção "Média".
+const EXCECOES_24H: Record<string, string[]> = {
+  "components/ajuda/central-ajuda.tsx": ['<option value="media">Média — atrapalha o dia a dia (24 h)</option>'],
+};
+test("nenhum '24 h'/'24 horas' escrito à mão nos ficheiros dos sítios (o prazo só por PRAZO_PESSOA)", () => {
+  for (const a of ARQUIVOS) {
+    let sem = fonteDe(a).split(PROIBICAO).join(" ");
+    for (const e of EXCECOES_24H[a] ?? []) {
+      assert.equal(sem.split(e).length - 1, 1, `${a}: a exceção "${e}" existe uma vez`);
+      sem = sem.split(e).join(" ");
+    }
+    assert.deepEqual([...sem.matchAll(/(?<!\d)24\s?h(?:oras)?\b/gi)].map((m) => sem.slice(Math.max(0, m.index - 40), m.index + 8)), [], a);
+  }
+  assert.equal((fonteDe("lib/atendimento/viva-prompt.ts").match(/\$\{PRAZO_PESSOA\}/g) ?? []).length, 2, "os dois prazos do viva-prompt interpolados");
+});
