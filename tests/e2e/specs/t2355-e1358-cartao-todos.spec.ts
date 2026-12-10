@@ -17,7 +17,10 @@ for (const largura of [390, 1280] as const) {
     await page.goto("/buscar?exemplos=1", { waitUntil: "domcontentloaded" });
     const cartoes = page.getByTestId("grade-resultados").getByTestId("cartao-imovel");
     await expect(cartoes.first()).toBeVisible({ timeout: 25_000 });
-    await expect(cartoes).toHaveCount(15);
+    // Pista 3 (mordida de b3b0fb3db): com base de dados (laboratório, produção com anúncios reais) a busca mostra os
+    // anúncios reais além dos 15 exemplos — conta-se os exemplos à parte e mede-se TODOS os cartões.
+    const exemplos = cartoes.filter({ has: page.getByTestId("cartao-selo-exemplo") });
+    await expect(exemplos).toHaveCount(15, { timeout: 25_000 });
     if (largura === 1280) await cartoes.nth(3).hover(); // as setas antigas apareciam ao passar o rato
 
     const medidas = await cartoes.evaluateAll((els) =>
@@ -41,22 +44,30 @@ for (const largura of [390, 1280] as const) {
       }),
     );
 
-    const deDuas = medidas.filter((m) => m.n === "2");
-    expect(deDuas.length, "os 8 exemplos de 2 fotos").toBe(8);
-    expect(medidas.filter((m) => m.n === "3").length, "os 7 exemplos de 3+ fotos").toBe(7);
+    const dosExemplos = medidas.filter((m) => m.primeiraLinha === "cartao-selo-exemplo");
+    expect(dosExemplos.length, "os 15 exemplos").toBe(15);
+    expect(dosExemplos.filter((m) => m.n === "2").length, "os 8 exemplos de 2 fotos").toBe(8);
+    expect(dosExemplos.filter((m) => m.n === "3").length, "os 7 exemplos de 3+ fotos").toBe(7);
+    // Cartão sem foto (marcador) não tem mosaico; todos os outros têm.
+    const temFoto = await cartoes.evaluateAll((els) => els.map((el) => !!el.querySelector('[data-testid="cartao-foto"] img')));
+    medidas.forEach((m, i) => expect(m.n === null, `${largura} "${m.titulo}": com foto ⇔ mosaico`).toBe(!temFoto[i]));
     for (const m of medidas) {
       const id = `${largura} "${m.titulo}"`;
       expect(m.carrossel, `${id}: sem carrossel, pontos ou setas`).toBe(0);
       expect(m.rola, `${id}: nada rola de lado`).toBe(false);
       expect(m.nivel, `${id}: nível sobre a foto`).toBe(true);
       expect(m.coracao, `${id}: coração`).toBe(true);
-      expect(m.primeiraLinha, `${id}: "Anúncio de exemplo" na 1.ª linha`).toBe("cartao-selo-exemplo");
+      if (dosExemplos.includes(m)) expect(m.primeiraLinha, `${id}: "Anúncio de exemplo" na 1.ª linha`).toBe("cartao-selo-exemplo");
       expect(m.precos, `${id}: um preço total`).toBe(1);
       expect(m.textoTodo, `${id}: sem Comparar nem limpezas`).not.toMatch(/Comparar|limpez/i);
+      if (m.n === null) continue;
       const [g, ...resto] = m.telhas;
       expect(g.w / m.area.w, `${id}: a grande com 2/3 da largura`).toBeGreaterThan(0.6);
       expect(g.h, `${id}: a grande na altura toda`).toBeGreaterThan(m.area.h - 2);
-      if (m.n === "2") {
+      if (m.n === "1") {
+        expect(resto.length, `${id}: 1 foto, uma telha`).toBe(0);
+        expect(g.w, `${id}: a foto única na largura toda`).toBeGreaterThan(m.area.w - 2);
+      } else if (m.n === "2") {
         expect(resto.length).toBe(1);
         expect(resto[0].x, `${id}: a 2.ª ao lado da grande`).toBeGreaterThan(g.x + g.w - 1);
         expect(resto[0].h, `${id}: a 2.ª na altura toda`).toBeGreaterThan(m.area.h - 2);

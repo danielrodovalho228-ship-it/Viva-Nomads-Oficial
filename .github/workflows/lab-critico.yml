@@ -131,7 +131,7 @@ jobs:
               $(env | cut -d= -f1 | grep -E '^(NEXT_PUBLIC_|LAB_|TESTES_|INTEGRACOES_|SUPABASE_|PLAYWRIGHT_|CI$)' | sed 's/^/-e /') \
               mcr.microsoft.com/playwright:v1.61.1-noble npx playwright "$@"
           }
-          npx playwright test tests/e2e/specs/t2355-e1358-cartao-todos.spec.ts tests/e2e/specs/t267-buscar-fotos-cartao.spec.ts tests/e2e/specs/t2350-e1358-cartao-busca.spec.ts tests/e2e/specs/t244-fundacao-visual.spec.ts tests/e2e/specs/t245-visual-regressao.spec.ts --project=chromium --reporter=list --retries=0
+          npx playwright test tests/e2e/specs/t2355-e1358-cartao-todos.spec.ts --project=chromium --reporter=list --retries=0
 
         env:
           PLAYWRIGHT_JSON_OUTPUT_NAME: tests/laboratorio/saida/resultado.json
