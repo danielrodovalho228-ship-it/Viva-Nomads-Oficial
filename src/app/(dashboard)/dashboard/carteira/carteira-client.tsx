@@ -28,7 +28,7 @@ export function CarteiraClient({ itens }: { itens: ItemCarteira[] }) {
       <>
         <PageTitle title="Análise da carteira" subtitle="Ocupação, valor mensal e vencimentos de todos os seus imóveis ativos." />
         <EmptyState
-          icon={Building2}
+          ilustracao="anunciar"
           title="Sua carteira está vazia"
           text="Quando você tiver imóveis ativos, a visão consolidada — ocupação, valor mensal e vencimentos — aparece aqui." action={<ButtonLink href="/dashboard/imoveis/novo" variant="secondary" size="sm">Anunciar um imóvel</ButtonLink>} />
       </>

@@ -213,6 +213,51 @@ const DESENHOS: Record<NomeIlustracao, ReactNode> = {
       <circle cx={10} cy={22} r={3} className={CORAL} />
     </>
   ),
+  // E1374 fornada 6: o calendário de argolas com o dia marcado e o visto verde — visitas e horários combinados.
+  agenda: (
+    <>
+      <ellipse cx={60} cy={82} rx={36} ry={5} className={CHAO} />
+      <rect x={26} y={18} width={64} height={58} rx={6} className={`${PAPEL} ${TRACO_TINTA}`} strokeWidth={3} />
+      <path d="M27.5 34 V24 a4.5 4.5 0 0 1 4.5 -4.5 H84 a4.5 4.5 0 0 1 4.5 4.5 V34 Z" className={TEAL} />
+      <rect x={40} y={11} width={6} height={14} rx={3} className={TINTA} />
+      <rect x={70} y={11} width={6} height={14} rx={3} className={TINTA} />
+      <rect x={35} y={42} width={9} height={7} rx={2} className={AZUL_CLARO} />
+      <rect x={49} y={42} width={9} height={7} rx={2} className={AZUL_CLARO} />
+      <rect x={63} y={42} width={9} height={7} rx={2} className={AZUL_CLARO} />
+      <rect x={35} y={55} width={9} height={7} rx={2} className={AZUL_CLARO} />
+      <rect x={49} y={55} width={9} height={7} rx={2} className={CORAL} />
+      <rect x={35} y={66} width={9} height={5} rx={2} className={AZUL_CLARO} />
+      <circle cx={92} cy={64} r={13} className={VERDE} />
+      <path d="M85 64 l5 5 l9 -10" fill="none" className="stroke-white" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round" />
+    </>
+  ),
+  // E1374 fornada 6: a caixa de ferramentas laranja com a chave teal por cima — pedidos de manutenção e de serviço.
+  manutencao: (
+    <>
+      <ellipse cx={60} cy={82} rx={40} ry={5} className={CHAO} />
+      <path d="M46 40 V32 a4 4 0 0 1 4 -4 H70 a4 4 0 0 1 4 4 V40" fill="none" className={TRACO_TINTA} strokeWidth={4} strokeLinecap="round" />
+      <rect x={24} y={40} width={72} height={38} rx={6} className={LARANJA} />
+      <rect x={24} y={52} width={72} height={6} className="fill-ilustra-tinta" />
+      <rect x={54} y={49} width={12} height={12} rx={3} className={`${PAPEL} ${TRACO_TINTA}`} strokeWidth={2.5} />
+      <line x1={30} y1={24} x2={62} y2={10} className={TRACO} strokeWidth={6} strokeLinecap="round" />
+      <path d="M66 4 a8 8 0 1 0 4 12 l-5 -2 l-1 -5 Z" className={TEAL} />
+      <circle cx={104} cy={30} r={4} className={CORAL} />
+      <circle cx={14} cy={36} r={3} className={VERDE} />
+    </>
+  ),
+  // E1374 fornada 6: o sino teal com o badalo laranja, as ondas do toque e o ponto coral — os avisos.
+  avisos: (
+    <>
+      <ellipse cx={60} cy={82} rx={30} ry={5} className={CHAO} />
+      <path d="M60 14 c-14 0 -22 10 -22 24 v14 l-8 10 h60 l-8 -10 v-14 c0 -14 -8 -24 -22 -24 Z" className={TEAL} />
+      <path d="M60 22 c-9 0 -14 7 -14 16 v12" fill="none" className="stroke-ilustra-teal-claro" strokeWidth={4} strokeLinecap="round" />
+      <rect x={56} y={7} width={8} height={9} rx={4} className={TINTA} />
+      <circle cx={60} cy={70} r={7} className={LARANJA} />
+      <path d="M24 30 c-4 6 -4 14 0 20 M96 30 c4 6 4 14 0 20" fill="none" className={TRACO_LINHA} strokeWidth={4} strokeLinecap="round" />
+      <circle cx={80} cy={20} r={9} className={CORAL} />
+      <circle cx={80} cy={20} r={3} className="fill-white" />
+    </>
+  ),
   favoritos: (
     <>
       <circle cx={160} cy={26} r={13} className={LARANJA} />

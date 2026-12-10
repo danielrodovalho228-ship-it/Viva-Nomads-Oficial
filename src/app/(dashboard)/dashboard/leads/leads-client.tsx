@@ -158,7 +158,7 @@ export function LeadsClient({ leads: realLeads, pendencia = null }: { leads: Lea
       )}
 
       {leads.length === 0 ? (
-        <VazioOnboardingBloco vazio={VAZIOS_ONBOARDING.interessados} />
+        <VazioOnboardingBloco vazio={VAZIOS_ONBOARDING.interessados} ilustracao="conversa" />
       ) : (
         <>
           <p className="mb-3 flex items-center gap-2 text-xs text-muted">

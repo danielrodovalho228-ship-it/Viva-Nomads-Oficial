@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Download, FileText } from "lucide-react";
+import { Download } from "lucide-react";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink, Button } from "@/components/ui/button";
 import { brl, dataBR } from "@/lib/fiscal/documento";
@@ -74,7 +74,7 @@ export default async function RecibosPage({ searchParams }: { searchParams: Prom
         <Panel title={`Documentos de ${rotuloMes(mes)}`} data-testid="recibos-lista">
           {lista.length === 0 ? (
             <EmptyState
-              icon={FileText}
+              ilustracao="dinheiro"
               title="Nenhum documento neste mês"
               text="O recibo sai quando o morador confirma o pagamento em Contratos & blocos."
               action={<ButtonLink href="/dashboard/contratos" variant="secondary" size="sm">Ver contratos</ButtonLink>}
