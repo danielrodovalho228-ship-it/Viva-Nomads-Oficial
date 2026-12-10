@@ -7,7 +7,8 @@
 */
 // E1374 fornada 1 (09/12): "caminho" (a placa num caminho, para as 404) e "reparo" (a casa com a chave, para os erros).
 // E1374 fornada 2 (09/12): "confirmado" (o envelope com o visto, para as confirmações).
-export const NOMES_ILUSTRACAO = ["busca", "anunciar", "contrato", "seguranca", "conversa", "chaves", "checklist", "escolha", "criterios", "favoritos", "caminho", "reparo", "confirmado"] as const;
+// E1374 fornada 3 (10/12): "cidade" (os prédios, a casa e o alfinete, para os vazios de lugar).
+export const NOMES_ILUSTRACAO = ["busca", "anunciar", "contrato", "seguranca", "conversa", "chaves", "checklist", "escolha", "criterios", "favoritos", "caminho", "reparo", "confirmado", "cidade"] as const;
 
 export type NomeIlustracao = (typeof NOMES_ILUSTRACAO)[number];
 
