@@ -336,7 +336,7 @@ export async function editarPedido(pedidoId: string, input: PedidoInput): Promis
   const { data: anterior } = await supabase.from("pedidos_moradia").select(COLUNAS_PEDIDO_EMAIL).eq("id", pedidoId).eq("inquilino_id", user.id).maybeSingle();
   const { data, error } = await supabase
     .from("pedidos_moradia")
-    .update({ ...colunasDoPedido(input, val.v), destino })
+    .update({ destino })
     .eq("id", pedidoId)
     .eq("inquilino_id", user.id)
     .in("status", ["ativo", "pausado"])
