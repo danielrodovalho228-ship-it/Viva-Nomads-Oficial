@@ -28,7 +28,7 @@ Cômodos
 Tempo estimado
 cerca de 35 min
 Itens do inventário
-49
+50
 Dentro do raio do endereço
 Sim
 
