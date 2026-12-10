@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Children, createContext, isValidElement, useContext, useId, useState } from "react";
 import {
   FILTROS_PAINEL_VAZIOS,
   OPCOES_PORTE_PET,
@@ -25,6 +25,7 @@ import {
 import { buttonClasses } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Chip } from "@/components/ui/chip";
+import { ExplicacaoCinza } from "./explicacao-cinza";
 import { ROTULO_FILTRO_NOTA_LOCACAO } from "@/lib/fiscal/nota-locacao";
 
 /**
@@ -265,19 +266,42 @@ function ChipFaceta({
   title?: string;
   children: React.ReactNode;
 }) {
+  // E1384: desativada, a opção cita a linha de explicação do seu grupo.
+  const descritoPor = useContext(ExplicacaoGrupo);
   return (
-    <Chip ativo={ativo} disabled={f.desabilitado} onClick={onClick} title={title} data-testid={testId} data-n={f.n} className="alvo-toque disabled:cursor-not-allowed disabled:opacity-50">
+    <Chip
+      ativo={ativo}
+      disabled={f.desabilitado}
+      aria-describedby={f.desabilitado ? descritoPor : undefined}
+      onClick={onClick}
+      title={title}
+      data-testid={testId}
+      data-n={f.n}
+      className="alvo-toque disabled:cursor-not-allowed disabled:opacity-50"
+    >
       {/* O nome acessível continua sendo o rótulo; o total ao vivo é anunciado pelo status do rodapé. */}
       {children} <span aria-hidden="true" className="tabular-nums opacity-70" data-testid={`${testId}-n`}>· {f.n}</span>
     </Chip>
   );
 }
 
+/** E1384: o id da linha "Opções em cinza…" do grupo (só existe quando o grupo tem opção desativada). */
+const ExplicacaoGrupo = createContext<string | undefined>(undefined);
+
+/**
+ * E1384: o grupo com alguma opção em cinza mostra, logo abaixo das opções, a linha visível que explica o cinza (no celular
+ * não há hover); as opções desativadas a citam por aria-describedby.
+ */
 function Grupo({ titulo, testId, children }: { titulo: string; testId?: string; children: React.ReactNode }) {
+  const id = useId();
+  const cinza = Children.toArray(children).some((c) => isValidElement<{ f?: Faceta }>(c) && !!c.props.f?.desabilitado);
   return (
     <fieldset data-testid={testId}>
       <legend className="mb-3 text-base font-semibold text-ink">{titulo}</legend>
-      <div className="flex flex-wrap gap-2">{children}</div>
+      <ExplicacaoGrupo.Provider value={cinza ? id : undefined}>
+        <div className="flex flex-wrap gap-2">{children}</div>
+      </ExplicacaoGrupo.Provider>
+      {cinza && <ExplicacaoCinza id={id} />}
     </fieldset>
   );
 }
