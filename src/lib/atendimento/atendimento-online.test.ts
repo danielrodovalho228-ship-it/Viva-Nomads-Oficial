@@ -67,7 +67,11 @@ test("chat: responde com as fontes oficiais e se apresenta como assistente virtu
   assert.match(enviados[0].system, /assistente virtual da Viva Nomads/);
   assert.match(enviados[0].system, /Fontes oficiais/);
   assert.match(enviados[0].system, /Nunca peça CPF, RG, documentos, senha/);
-  assert.match(enviados[0].system, /Assistente Viva 24 h · resposta de uma pessoa em até 24 h/);
+  // ASSERÇÃO ALTERADA (E1385, ORDEM-DUET-2261): no lugar da promessa "Assistente Viva 24 h", a instrução de nunca dizer
+  // que o atendimento é 24 horas, com o prazo de uma pessoa interpolado da fonte.
+  assert.match(enviados[0].system, /Nunca diga que o atendimento é 24 horas\. Diga que você responde a qualquer hora/);
+  assert.match(enviados[0].system, /uma pessoa responde em até 24 h\./);
+  assert.doesNotMatch(enviados[0].system, /Assistente Viva 24 h/);
   assert.doesNotMatch(SYSTEM_VIVA_CHAT, /7h às 22h/);
 });
 

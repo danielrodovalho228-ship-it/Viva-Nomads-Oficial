@@ -6,7 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { LifeBuoy, Loader2, MessageCircle, Send, UserRound, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CHAVE_CONVERSA_CHAT, EVENTO_FALAR_COM_PESSOA, HREF_CHAMADO_DO_CHAT, SAUDACAO_CHAT, type MsgChat } from "@/lib/atendimento/viva-chat-texto";
-import { PROMESSA_ATENDIMENTO } from "@/config/atendimento";
+import { CABECALHO_CHAT } from "@/config/atendimento";
 import { HREF_FALE_COM_A_VIVA } from "@/lib/ajuda/rotas";
 import { ehCampoDeFormulario, flutuanteLevaAPagina, flutuanteVisivel } from "@/lib/atendimento/flutuante-visivel";
 import { ehArraste, gravarPosicao, grudarNaBorda, lerPosicao, limitarBaixo, posicaoDuranteArraste, type Posicao, type Tamanho, type Tela } from "@/lib/atendimento/flutuante-arrastavel";
@@ -263,7 +263,10 @@ function PainelChat({ onFechar, altura, semPromessa, entregarPessoa }: { onFecha
         </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm font-semibold">Viva</p>
-          <p className="text-xs text-white/80">Assistente virtual da Viva Nomads{semPromessa ? "" : ` · ${PROMESSA_ATENDIMENTO.split(" · ")[1]}`}</p>
+          <p className="text-xs text-white/80" data-testid="chat-cabecalho">
+            {/* E1385: sem "24 h"; na Fale com a Viva (semPromessa) a frase do assistente já está no topo da página. */}
+            {semPromessa ? "Assistente virtual da Viva Nomads" : CABECALHO_CHAT}
+          </p>
         </div>
         {onFechar && (
           <button type="button" onClick={onFechar} aria-label="Fechar o chat" className="rounded-full p-1 text-white/80 hover:bg-white/10">

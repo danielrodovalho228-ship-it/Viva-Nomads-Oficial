@@ -24,7 +24,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { paginaInstitucional } from "@/lib/seo/estruturados";
 import { SITE_URL } from "@/lib/site";
 import Link from "next/link";
-import { PROMESSA_ATENDIMENTO } from "@/config/atendimento";
+import { TEXTO_ASSISTENTE_AJUDA } from "@/config/atendimento";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/como-funciona" },
@@ -123,7 +123,7 @@ export default function HowItWorksPage() {
           <Link href="/ajuda/fale-com-a-viva" className="font-medium text-forest underline underline-offset-4">
             Fale com a Viva
           </Link>{" "}
-          · {PROMESSA_ATENDIMENTO}
+          · {TEXTO_ASSISTENTE_AJUDA}
         </p>
       </section>
       </div>

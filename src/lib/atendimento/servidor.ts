@@ -7,9 +7,9 @@ import { assuntoChamado, assuntoManutencao } from "@/lib/notifications/assuntos"
 import { corpoChamado, corpoManutencaoNova } from "@/lib/notifications/corpo-e267-restante";
 import { anuncioParaPausarPorCamera, type ContratoParaCamera } from "@/lib/atendimento/camera-anuncio";
 import { textoEmail } from "@/lib/notifications/texto-seguro";
-import { SITE_URL, SUPORTE_EMAIL } from "@/lib/site";
+import { SITE_URL } from "@/lib/site";
 import { linkDoChamado } from "@/lib/ajuda/rotas";
-import { PRAZOS, PROMESSA_ATENDIMENTO, PRAZO_MANUTENCAO_H, prazoManutencao, type Prioridade, type UrgenciaManutencao } from "@/config/atendimento";
+import { PRAZOS, RODAPE_EMAIL_ATENDIMENTO, PRAZO_MANUTENCAO_H, prazoManutencao, type Prioridade, type UrgenciaManutencao } from "@/config/atendimento";
 import { guardContactInfo } from "@/lib/messages/contact-guard";
 import { urgenciaManutencao } from "@/lib/atendimento/classificar";
 import { situacaoLimite } from "@/lib/limites";
@@ -130,7 +130,7 @@ export async function avisarUsuario(
     pushUrl: "/ajuda",
     subject: assuntoChamado(evento, c.numero_publico),
     detailsText: `Chamado ${c.numero_publico}: ${linkChamado(c)}`,
-    detailsHtml: `<p style="margin:12px 0 0;color:#334155;">Chamado <strong>${numero}</strong> · ${textoEmail(c.assunto, 140)}</p>${extraHtml}${notas}<p style="margin:16px 0 0;"><a href="${linkChamado(c)}" style="color:#1c6b3a;font-weight:600;">${c.usuario_id ? "Acompanhar o chamado" : "Abrir a Central de Ajuda"}</a></p><p style="margin:12px 0 0;color:#64748b;font-size:13px;">Dúvidas: ${SUPORTE_EMAIL}. ${PROMESSA_ATENDIMENTO}.</p>`,
+    detailsHtml: `<p style="margin:12px 0 0;color:#334155;">Chamado <strong>${numero}</strong> · ${textoEmail(c.assunto, 140)}</p>${extraHtml}${notas}<p style="margin:16px 0 0;"><a href="${linkChamado(c)}" style="color:#1c6b3a;font-weight:600;">${c.usuario_id ? "Acompanhar o chamado" : "Abrir a Central de Ajuda"}</a></p><p style="margin:12px 0 0;color:#64748b;font-size:13px;">${RODAPE_EMAIL_ATENDIMENTO}</p>`,
   }).catch(() => null);
 }
 

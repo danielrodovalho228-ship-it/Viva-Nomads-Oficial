@@ -4,7 +4,7 @@
  * antes ou depois, sem distinguir maiúsculas. "sessão de 24 h" e "aviso das 24 h" não são atendimento e não se apanham.
  */
 export const JANELA_24H = 60;
-export const PALAVRAS_DE_ATENDIMENTO = ["assistente", "atendimento", "suporte", "falar com"] as const;
+export const PALAVRAS_DE_ATENDIMENTO = ["assistente", "atendimento", "suporte", "chat", "responde", "falar com"] as const;
 
 export function vinteQuatroHDeAtendimento(texto: string): string[] {
   const minusculo = texto.toLowerCase();
