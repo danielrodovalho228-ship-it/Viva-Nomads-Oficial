@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T770 — E306 (01/11): na busca de parceiros, o cartão de quem não enviou capa mostra uma foto DO PRÓPRIO parceiro — a
@@ -50,6 +51,7 @@ test.describe("T770 — E306: capa do cartão com a foto do parceiro", () => {
 
   for (const largura of [390, 1280]) {
     test(`${largura} px`, async ({ page }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await page.goto("/parceiros/buscar?categoria=limpeza&cidade=Uberl%C3%A2ndia&uf=MG", { waitUntil: "domcontentloaded" });
       const comGaleria = page.locator(`[data-testid="cartao-parceiro"][data-slug="${slugGaleria}"]`);

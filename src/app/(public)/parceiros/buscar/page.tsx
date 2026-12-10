@@ -17,6 +17,7 @@ import { BannerTopo } from "@/components/institucional/banner-topo";
 import { FaixaCategorias } from "@/components/parceiros/faixa-categorias";
 import { SelosConfianca } from "@/components/parceiros/selos-confianca";
 import { fotoDaCategoria } from "@/config/fotos-categorias-parceiro";
+import { exigirServicosPublicos } from "@/lib/parceiros/servicos-publicos";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/parceiros/buscar" },
@@ -30,6 +31,7 @@ const UFS = Object.keys(MUNICIPIOS).sort();
 const campo = "mt-1 h-11 w-full rounded-lg border border-sage-200 bg-white px-3 py-2 text-base text-ink";
 
 export default async function BuscarParceirosPage({ searchParams }: { searchParams: Promise<{ categoria?: string; cidade?: string; uf?: string; cep?: string; avisar?: string; imovel?: string; descricao?: string; nota?: string }> }) {
+  exigirServicosPublicos("buscar");
   const sp = await searchParams;
   const categoria = sp.categoria && categoriaValida(sp.categoria) ? sp.categoria : "";
   // E915: categoria fora do catálogo (ex.: ?categoria=piscina) não cai calada em "Todas": a página avisa que ela não

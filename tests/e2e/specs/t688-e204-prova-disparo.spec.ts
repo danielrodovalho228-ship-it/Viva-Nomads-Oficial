@@ -1,5 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T688 — PROVA DO DISPARO do E204 (e-mails de orçamento de parceiro), no mesmo caminho do roteiro ao vivo
@@ -76,6 +77,7 @@ test.describe("T688 — E204: prova do disparo dos 3 e-mails de orçamento (marc
   });
 
   test("os 3 e-mails saem no marco certo, só para quem deve, com serviço, imóvel, data, valor e pedido", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     test.setTimeout(240_000);
     const partes = [ids.dono!, ids.foto!];
     const imovel = `${TITULO} · Centro, Uberlândia`;

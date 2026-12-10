@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T2233 — E1150 (ORDEM-DUET-641): em /parceiros, a regra "só CNPJ" aparece UMA vez @E1150
@@ -13,6 +14,7 @@ test.describe("T2233 — E1150: a regra do CNPJ aparece uma vez só @E1150", () 
 
   for (const largura of [390, 1280]) {
     test(`${largura}px: sem erro a nota; com CPF só a recusa`, async ({ browser }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       const ctx = await browser.newContext({ viewport: { width: largura, height: 900 } });
       const page = await ctx.newPage();
       await page.goto("/parceiros?seja=1#quero-ser-parceiro", { waitUntil: "domcontentloaded" });
@@ -38,6 +40,7 @@ test.describe("T2233 — E1150: a regra do CNPJ aparece uma vez só @E1150", () 
 test.describe("T2233 — E1150: outro erro do documento não esconde a nota @E1150", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test("1280px: CNPJ com dígito errado → recusa própria, e a nota do CNPJ continua", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await ctx.newPage();
     await page.goto("/parceiros?seja=1#quero-ser-parceiro", { waitUntil: "domcontentloaded" });

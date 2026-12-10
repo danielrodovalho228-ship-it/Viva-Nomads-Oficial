@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+// E1368 (i): as páginas de serviços seguem a flag; o laboratório constrói com ela ligada (laboratorio.yml, lab-critico.yml).
+const SERVICOS = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO === "on";
 
 /*
   T2055 — E902 (Pista 3; autorizado pelo Gerente em 16/11) @E902 @ao-vivo-seguro
@@ -10,6 +12,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 test.describe("T2055 — E902: Ver os passos do credenciamento abre a página pública @E902 @ao-vivo-seguro", () => {
   test("o link aponta para /parceiros/avaliadores e abre sem login", async ({ page }) => {
+    test.skip(!SERVICOS, "E1368: versão de serviços escondida por flag (NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO≠on); o estado escondido é da t2352");
     await page.goto("/parceiros", { waitUntil: "domcontentloaded" });
     const convite = page.getByTestId("sp-convite-avaliacao");
     await expect(convite).toBeAttached({ timeout: 30_000 });

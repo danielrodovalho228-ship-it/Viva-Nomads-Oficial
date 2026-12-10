@@ -15,6 +15,7 @@ import { destinoDaCategoria } from "@/lib/parceiros/rotas-categoria";
 import { FAIXA_PARCEIRO_TESTE_DONO, FAIXA_PARCEIRO_TESTE_EQUIPE, FAIXA_PARCEIRO_TESTE_VISITANTE, REDES, rotuloCategoria, textoPreco } from "@/lib/parceiros/regras";
 import { documentoDoServico } from "@/lib/parceiros/fiscal";
 import { ProblemaComIsto } from "@/components/ajuda/problema-com-isto";
+import { exigirServicosPublicos } from "@/lib/parceiros/servicos-publicos";
 
 /*
   Página pública do parceiro (Prompt 31a, item 5): banner, foto, nome, categorias, cidades, descrição, serviços,
@@ -28,6 +29,7 @@ type Params = { params: Promise<{ slug: string }>; searchParams?: Promise<{ imov
 export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  exigirServicosPublicos("parceiro");
   const { slug } = await params;
   const d = await parceiroPorSlug(slug);
   if (!d) return { title: "Parceiro não encontrado", robots: { index: false } };
@@ -41,6 +43,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 }
 
 export default async function ParceiroPage({ params, searchParams }: Params) {
+  exigirServicosPublicos("parceiro");
   const { slug } = await params;
   const sp = (await searchParams) ?? {};
   const d = await parceiroPorSlug(slug);

@@ -14,6 +14,7 @@ import { buscarParceiros, lerParceiroGeralServidor } from "@/lib/data/parceiros-
 import { CartaoParceiro } from "@/components/parceiros/cartao-parceiro";
 import { RegrasParceiros } from "@/components/parceiros/regras-parceiros";
 import { CONTATO_PELA_VIVA, mostrarParceiroGeral } from "@/lib/parceiros/regras";
+import { exigirServicosPublicos } from "@/lib/parceiros/servicos-publicos";
 
 /*
   Prompt 31a, item 6: /parceiros/fotografos é a busca de parceiros filtrada em fotografia (lê a view pública
@@ -27,6 +28,7 @@ export const metadata: Metadata = {
 };
 
 export default async function FotografosPage({ searchParams }: { searchParams: Promise<{ cep?: string; cidade?: string; uf?: string; avisar?: string; imovel?: string }> }) {
+  exigirServicosPublicos("fotografos");
   const sp = await searchParams;
   const supabase = await createClient();
 
