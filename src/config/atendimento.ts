@@ -110,9 +110,12 @@ export function linhasReguaManutencao(): { prioridade: UrgenciaManutencao; texto
 /** Quem resolve e como o morador aciona (o canal real: o contrato e a área de manutenção do painel). */
 export const COMO_ACIONAR_MANUTENCAO = 'Quem resolve é o proprietário; com o contrato ativo, o pedido é aberto pelo próprio contrato ("Problema com isto?")';
 
-/** O que acontece se o prazo de solução vencer (avisos do 59-B e o selo do anúncio). */
+/**
+ * O que acontece se o prazo de solução vencer (avisos do 59-B e o selo do anúncio). E1368 (resíduo, 09/12): a Viva não
+ * oferece parceiros de manutenção — a solução continua com o proprietário (sem "chamar um parceiro pela própria ordem").
+ */
 export const SE_O_PRAZO_VENCER =
-  "Se o prazo de solução vencer, você é avisado e pode chamar um parceiro de manutenção pela própria ordem; soluções fora do prazo repetidas tiram o selo do anúncio";
+  "Se o prazo de solução vencer, você é avisado e a solução continua com o proprietário; soluções fora do prazo repetidas tiram o selo do anúncio";
 
 /**
  * Frase da Central de Ajuda (e do atendimento): a mesma régua do anúncio, lida das constantes acima. O COMO abrir o

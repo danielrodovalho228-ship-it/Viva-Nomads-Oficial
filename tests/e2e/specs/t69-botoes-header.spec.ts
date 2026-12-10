@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { comPrecos } from "../fixtures/precos";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /**
  * T69 — ordem c67e818f: header e botões.
@@ -20,7 +21,7 @@ import { comPrecos } from "../fixtures/precos";
  *  cantos de pelo menos metade da altura, semibold, fundo branco. (Pista 3, ORDEM-DUET-2225: a t69 reprovava-a a 390/768.)
  */
 const PRIMARIO = "rgb(28, 107, 58)";
-const PAGINAS = ["/", "/buscar", "/como-funciona", "/para-proprietarios", ...comPrecos("/precos"), "/empresas", "/parceiros", "/pedidos/novo", "/auth"];
+const PAGINAS = ["/", "/buscar", "/como-funciona", "/para-proprietarios", ...comPrecos("/precos"), "/empresas", ...comServicos("/parceiros"), "/pedidos/novo", "/auth"];
 
 async function medirHeader(page: Page) {
   return page.evaluate(() => {

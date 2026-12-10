@@ -3,6 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { FAIXAS_COMISSAO_PADRAO, rotuloFaixaTaxa } from "../../../src/lib/cobranca/regra";
 import { MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA } from "../fixtures/precos";
 import { CARTEIRAS_MINIMO_IMOVEIS, TEXTO_CARTEIRAS } from "../../../src/config/planos";
+import { SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T659 — E236 (#1524): o Plano Gestor começava em 20 imóveis em todo texto público — antes, várias telas diziam 31.
@@ -57,13 +58,16 @@ test.describe("T659 — E236/078: carteira a partir de 20 imóveis em todo texto
       test.skip(PRECOS_SUSPENSA, MOTIVO_PRECOS_SUSPENSA);
       await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
 
-      const parceiros = await textoDe(page, "/parceiros");
-      // 078 (Daniel, 16/11/2026): antes `toContain("Plano Gestor: " + GESTOR_TEXTO)` (E564, parte A); agora a linha de
-      // carteiras é cobrada como presente e o Plano Gestor como ausente.
-      expect(parceiros).toContain(`Taxa menor por volume. ${TEXTO_CARTEIRAS}`);
-      expect(parceiros).not.toMatch(/Plano Gestor/i);
-      expect(parceiros).not.toMatch(CARTEIRA_SEM_O_MINIMO);
-      expect(parceiros).not.toMatch(GESTOR_COM_31);
+      // E1368 (i): a versão de serviços de /parceiros segue a flag (fixtures/servicos-publicos.ts); escondida, este trecho sai e o resto corre.
+      if (!SERVICOS_ESCONDIDOS) {
+        const parceiros = await textoDe(page, "/parceiros");
+        // 078 (Daniel, 16/11/2026): antes `toContain("Plano Gestor: " + GESTOR_TEXTO)` (E564, parte A); agora a linha de
+        // carteiras é cobrada como presente e o Plano Gestor como ausente.
+        expect(parceiros).toContain(`Taxa menor por volume. ${TEXTO_CARTEIRAS}`);
+        expect(parceiros).not.toMatch(/Plano Gestor/i);
+        expect(parceiros).not.toMatch(CARTEIRA_SEM_O_MINIMO);
+        expect(parceiros).not.toMatch(GESTOR_COM_31);
+      }
 
       // /modelodenegocio é dos sócios: entra pela porta /acesso-socios com o código do laboratório (sem ele, pula só esta tela).
       const codigo = process.env.SOCIOS_ACCESS_CODE;

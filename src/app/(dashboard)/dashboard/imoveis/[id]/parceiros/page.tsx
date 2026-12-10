@@ -20,8 +20,9 @@ export default async function ParceirosDoImovelPage({ params }: { params: Promis
       <h1 className="mt-3 font-title text-2xl font-semibold text-ink">Parceiros do imóvel</h1>
       {dados ? (
         <>
+          {/* E1368 (Gerente, 09/12/2026): sem convite novo, a frase deixa de pedir que o dono escolha um parceiro. */}
           <p className="mt-1 max-w-2xl text-sm text-muted">
-            {dados.imovel.titulo}. Escolha quem cuida do imóvel entre uma estadia e outra. A Viva só conecta: o parceiro aceita cada pedido e o pagamento é direto com ele.
+            {dados.imovel.titulo}. Os parceiros já vinculados a este imóvel: o parceiro aceita cada pedido e o pagamento é direto com ele.
           </p>
           <div className="mt-6">
             <ParceirosDoImovelTela dados={dados} />

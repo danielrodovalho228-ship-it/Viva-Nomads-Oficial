@@ -2,6 +2,7 @@ import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { TAXA_PARCERIA_TEXTO } from "../../../src/lib/atendimento/parceiros-texto";
 import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, adm, apagarContas, criarConta, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /**
  * T44 — PARCEIROS (laboratório, ordem 225d0648; refeito no Prompt 31a).
@@ -47,6 +48,7 @@ test.describe("T44 — Parceiros", () => {
   });
 
   test("/parceiros: 'Seja parceiro' pede conta com e-mail confirmado", async ({ page }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     await page.goto("/parceiros?categoria=mudanca#quero-ser-parceiro", { waitUntil: "networkidle" });
     await expect(page.getByTestId("seja-parceiro-precisa-conta")).toBeVisible();
     await expect(page.getByTestId("sp-cat-mudanca")).toBeChecked(); // categoria vinda do cartão
@@ -57,6 +59,7 @@ test.describe("T44 — Parceiros", () => {
 
   for (const largura of [390, 1280]) {
     test(`prompt 14: 6 cartões com foto carregada, grade ${largura === 1280 ? "3 + 3" : "em 1 coluna"} e sem rolagem lateral (${largura}px)`, async ({ page }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       await page.setViewportSize({ width: largura, height: 900 });
       await page.goto("/parceiros", { waitUntil: "networkidle" });
       const lista = page.getByTestId("parceiros-tipos");
@@ -80,6 +83,7 @@ test.describe("T44 — Parceiros", () => {
   }
 
   test("busca por cidade: só publicados da cidade buscada", async ({ page }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     await page.goto("/parceiros/fotografos?cidade=Uberl%C3%A2ndia&uf=MG", { waitUntil: "networkidle" });
     await expect(page.getByText(contas.udi.nome)).toBeVisible();
     await expect(page.getByText(contas.belem.nome)).toHaveCount(0);

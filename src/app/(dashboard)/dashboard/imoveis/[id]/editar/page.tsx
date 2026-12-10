@@ -102,13 +102,8 @@ export default async function EditarImovelPage({
           </Link>
         </p>
       )}
-      {!demo && (
-        <p className="mb-3 text-sm">
-          <Link href={`/dashboard/imoveis/${id}/parceiros`} className="text-ink underline underline-offset-4" data-testid="parceiros-imovel-editor">
-            Parceiros do imóvel
-          </Link>
-        </p>
-      )}
+      {/* E1368 (Gerente, 09/12/2026): o link para os parceiros do imóvel saiu (página vazia no lançamento). Volta com os
+          convites, quando os parceiros de serviços voltarem (com a chave de ligar). */}
       <EditarImovelClient property={property} demo={demo} fatos={fatos} enderecoExatoInicial={enderecoExato} instrucaoSaidaInicial={instrucaoSaida} rascunhoDasRespostas={rascunhoDasRespostas} rascunhoIlegivel={rascunhoIlegivel} />
     </>
   );

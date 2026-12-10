@@ -1,5 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { comPrecos } from "../fixtures/precos";
+// E1368 (i): as páginas de serviços seguem a flag; o laboratório constrói com ela ligada (laboratorio.yml, lab-critico.yml).
+const SERVICOS = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO === "on";
 
 /*
   T831 — E458 (Relay 58, spec do coordenador validada em 02/11): "Parceiros" no menu público e a porta com dois caminhos.
@@ -45,6 +47,7 @@ for (const largura of [390, 1280] as const) {
     });
 
     test("/parceiros: os dois caminhos no topo, com os destinos certos; a busca aponta de volta", async ({ page }) => {
+      test.skip(!SERVICOS, "E1368: versão de serviços escondida por flag (NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO≠on); o estado escondido é da t2352");
       await page.goto("/parceiros", { waitUntil: "domcontentloaded" });
       const porta = page.getByTestId("parceiros-porta");
       const encontrar = porta.getByRole("link", { name: "Encontrar um parceiro" });

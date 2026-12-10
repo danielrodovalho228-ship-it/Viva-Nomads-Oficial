@@ -4,6 +4,7 @@ import { authFile } from "../fixtures/auth";
 import { NO_LABORATORIO } from "../fixtures/laboratorio";
 import { TAMANHOS, abrirComoConta, cliqueResponde, lerMassa, temContaVarredura, type ChaveConta, type Massa } from "../fixtures/varredura";
 import { CLASSES, escutarImagens, varrerPagina, type Classe } from "../fixtures/varredura-pagina";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /*
   T560 — VARREDURA DA PÁGINA INTEIRA, BLOCO 44 (Pista C, 26/10). O protocolo do bloco 21 (t385): seis classes, página toda
@@ -24,9 +25,9 @@ interface Tela {
 }
 
 const TELAS: Tela[] = [
-  { conta: "VISITANTE", papel: "visitante", nome: "Busca de parceiros por categoria (E187, destino de /parceiros/limpeza)", rota: () => "/parceiros/buscar?categoria=limpeza" },
+  ...comServicos({ conta: "VISITANTE", papel: "visitante", nome: "Busca de parceiros por categoria (E187, destino de /parceiros/limpeza)", rota: () => "/parceiros/buscar?categoria=limpeza" }),
   // Sem clique: como /parceiros (blocos 27 e 43), o primário abre o pedido de parceria (efeito fora da tela).
-  { conta: "VISITANTE", papel: "visitante", nome: "Fotógrafos (E187, destino de /parceiros/fotografia)", rota: () => "/parceiros/fotografos", clicar: false },
+  ...comServicos({ conta: "VISITANTE", papel: "visitante", nome: "Fotógrafos (E187, destino de /parceiros/fotografia)", rota: () => "/parceiros/fotografos", clicar: false }),
   { conta: "INQUILINA", papel: "morador", nome: "Estadia › Contrato, estadias com nome (E182)", rota: () => "/dashboard/contratos" },
   { conta: "DONO17", papel: "proprietário", nome: "Contratos do dono, estadias com nome (E182)", rota: () => "/dashboard/contratos" },
   { conta: "INQUILINA", papel: "morador", nome: "Conta › Perfil com o cartão Por que estou na cidade (#1413)", rota: () => "/dashboard/conta/perfil", clicar: false },

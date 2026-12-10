@@ -38,6 +38,10 @@ const LINK_PRECOS = { rotulo: "Ver os preços e a taxa de serviço", href: "/pre
 const LINK_SEGURANCA = { rotulo: "Como a Viva protege você", href: "/seguranca" };
 
 /** Quem está lendo a Central de Ajuda. */
+/** E1365 — definição validada pelo coordenador (Gerente, 09/12/2026). Não mudar sem nova validação. */
+export const LIMPEZA_DO_PROPRIETARIO =
+  "A limpeza é do proprietário. Ele define se há limpeza de entrada e de saída, ou durante a estadia, e o que cada uma inclui. A Viva não oferece limpeza nem inclui no preço.";
+
 export type PerfilAjuda = "visitante" | "sem_contrato" | "com_contrato";
 
 // Prazos e exemplos da manutenção: fonte única em config/atendimento.ts (o seletor do formulário usa os mesmos).
@@ -70,11 +74,12 @@ export const FAQ: Pergunta[] = [
     termos: ["parceiro", "parceria", "virar parceiro", "modo parceiro", "cadastro", "cnpj", "mei", "empresa", "gestor"],
   },
   {
-    // Correção 62-B3: a entrada do avaliador credenciado.
+    // Correção 62-B3: a entrada do avaliador credenciado. E1365 (Gerente, 09/12/2026): avalia ANTES de o anúncio ganhar o
+    // selo; a verificação do estado à entrada é entre morador e proprietário, não do avaliador.
     id: "como-ser-avaliador",
     pergunta: "Como ser avaliador credenciado",
     resposta:
-      "O avaliador credenciado faz a avaliação do imóvel pelo checklist da Viva. É independente: a Viva sugere os avaliadores da cidade, o dono escolhe quem quer e o avaliador define o próprio valor e prazo. Para pedir o credenciamento, abra a página Seja avaliador credenciado (em Parceiros) e toque em Pedir credenciamento: é um só pedido, mesmo para quem ainda não é parceiro. A Viva pede a identidade verificada, CNPJ válido (CPF não é aceito), experiência comprovada, o aceite do código de conduta e uma avaliação de teste revisada antes da primeira real.",
+      "O avaliador credenciado avalia o imóvel pelo checklist da Viva antes de o anúncio ganhar o selo. É independente: a Viva sugere os avaliadores da cidade, o dono escolhe quem quer e o avaliador define o próprio valor e prazo. Para pedir o credenciamento, abra a página Seja avaliador credenciado (em Parceiros) e toque em Pedir credenciamento: é um só pedido, mesmo para quem ainda não é parceiro. A Viva pede a identidade verificada, CNPJ válido (CPF não é aceito), experiência comprovada, o aceite do código de conduta e uma avaliação de teste revisada antes da primeira real.",
     termos: ["avaliador", "avaliador credenciado", "credenciamento", "avaliacao de imovel", "avaliar imoveis", "laudo"],
   },
   // E1368 (Gerente, 09/12): saiu o artigo "Taxa de serviço dos parceiros" (taxa-parceria). Descrevia publicamente o
@@ -116,11 +121,12 @@ export const FAQ: Pergunta[] = [
     termos: ["publicar", "anuncio", "documento", "analise", "fotos", "travado"],
   },
   {
+    // E1365 (Gerente, 09/12/2026): a definição validada pelo coordenador abre a resposta. Saiu o valor do pacote no total
+    // por mês: a Viva não oferece limpeza nem a inclui no preço.
     id: "limpeza-estadia",
-    pergunta: "Posso oferecer limpezas durante a estadia?",
-    resposta:
-      "Sim, é opcional. No editor do anúncio você escolhe quantas limpezas por mês (1, 2 ou 4), o que cada uma inclui e o valor do pacote por mês. Se houver valor, ele entra no total por mês que o morador vê no anúncio, na busca e no contrato; com valor zero, aparece como incluída no valor mensal.",
-    termos: ["limpeza", "faxina", "durante a estadia", "pacote", "total por mes"],
+    pergunta: "Quem cuida da limpeza do imóvel?",
+    resposta: `${LIMPEZA_DO_PROPRIETARIO} No editor do anúncio, em Limpeza durante a estadia, você escolhe quantas limpezas por mês (1, 2 ou 4) e o que cada uma inclui.`,
+    termos: ["limpeza", "faxina", "durante a estadia", "limpeza de entrada", "limpeza de saida"],
   },
   {
     id: "email-confirmacao",

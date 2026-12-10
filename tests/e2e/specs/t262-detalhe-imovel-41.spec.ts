@@ -2,6 +2,7 @@ import { test, expect, type Page, type Browser } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, liberarLimiteLogin, liberarLimiteLoginIp, novaSenha, novoSufixo, tornarContratoVigente, cnpjAleatorio } from "../fixtures/laboratorio";
+import { SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T262 — Prompt 41 (funcional, a 390 e 1280 px):
@@ -599,10 +600,13 @@ test.describe("T262 — cogumelo na página da estadia (laboratório)", () => {
           // Antes da liberação o morador vê só o aviso na página, e o item não aparece no cogumelo.
           await expect(page.getByTestId("instrucoes-bloqueadas")).toContainText(/^Liberadas em \d{2}\/\d{2}\/\d{4}\.$/);
           // "Pedir limpeza" abre a busca de parceiros na categoria, levando o imóvel até o "Solicitar orçamento".
-          await folha.getByRole("link", { name: "Pedir limpeza", exact: true }).click();
-          await expect(page).toHaveURL(/\/parceiros\/buscar\?categoria=limpeza/);
-          await expect(page.locator("#bp-categoria")).toHaveValue("limpeza");
-          await expect(page.locator('input[type="hidden"][name="imovel"]')).toHaveValue(ids.imovel!);
+          // E1368 (i): a busca de parceiros segue a flag (fixtures/servicos-publicos.ts); escondida, o clique levaria ao 404.
+          if (!SERVICOS_ESCONDIDOS) {
+            await folha.getByRole("link", { name: "Pedir limpeza", exact: true }).click();
+            await expect(page).toHaveURL(/\/parceiros\/buscar\?categoria=limpeza/);
+            await expect(page.locator("#bp-categoria")).toHaveValue("limpeza");
+            await expect(page.locator('input[type="hidden"][name="imovel"]')).toHaveValue(ids.imovel!);
+          }
         }
         await page.screenshot({ path: `tests/laboratorio/saida/t259-cogumelo-estadia-${quem === "morador" ? `morador-${fase}` : "dono"}-${largura}.png` });
         await page.context().close();

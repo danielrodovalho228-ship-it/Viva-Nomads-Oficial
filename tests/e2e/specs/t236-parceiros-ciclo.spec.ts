@@ -3,6 +3,8 @@ import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, criarImov
 import { jpegComGps } from "../fixtures/exif";
 import { metadadoNoDeposito } from "../fixtures/exif-deposito";
 import { authFile } from "../fixtures/auth";
+// E1368 (i): as páginas de serviços seguem a flag; o laboratório constrói com ela ligada (laboratorio.yml, lab-critico.yml).
+const SERVICOS = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO === "on";
 
 /*
   T236 — Parceiros, ciclo 31a (390 e 1280 px), laboratório:
@@ -112,6 +114,8 @@ async function linkDoEmail(email: string): Promise<string> {
 
 test.describe("T236 — parceiros: funil, ativação, página, busca e textos", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (Supabase local + integrações simuladas).");
+  // E1368 (i): o ciclo começa na porta de serviços (/parceiros, Seja parceiro) e acaba na página pública do parceiro.
+  test.skip(!SERVICOS, "E1368: versão de serviços escondida por flag (NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO≠on); o estado escondido é da t2352");
   test.describe.configure({ mode: "serial" });
 
   test.beforeAll(async () => {

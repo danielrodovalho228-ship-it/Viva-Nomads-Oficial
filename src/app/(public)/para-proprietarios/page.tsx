@@ -20,7 +20,7 @@ import { CITIES } from "@/lib/constants";
 import { TAXA_MAIOR_TEXTO } from "@/lib/cobranca/regra";
 import { INTRO_ESCADA_TAXAS, escadaTaxasItens } from "@/lib/cobranca/regra";
 import { TEXTO_CARTEIRAS } from "@/config/planos";
-import { BOTAO_SIMULADOR_PUBLICO, NOTA_SIMULADOR_NA_CONTA } from "@/lib/simulador-na-conta";
+import { BOTAO_SIMULADOR_PUBLICO, NOTA_SIMULADOR_NA_CONTA, TEASER_SIMULADOR } from "@/lib/simulador-na-conta";
 import { PRECOS_VISIVEL } from "@/config/precos-visivel";
 import { AVISO_APROVACAO, PUBLICAMOS_PARA_VOCE_TEXTO } from "@/lib/ajuda-publicacao/ajuda";
 
@@ -135,7 +135,7 @@ export default function ForLandlordsPage() {
           <div className="flex flex-col gap-4 rounded-xl bg-forest p-6 text-white sm:flex-row sm:items-center sm:justify-between" data-testid="proprietarios-simulador">
             <div>
               <h2 className="font-title text-lg font-semibold sm:text-2xl">Simulador de rentabilidade</h2>
-              <p className="mt-1 text-base text-white/85">Estime quanto o seu imóvel pode render por mês com os números que você digitar. A Viva não preenche valor nenhum por você.</p>
+              <p className="mt-1 text-base text-white/85">{TEASER_SIMULADOR}</p>
               {/* E903: o simulador fica na conta; o visitante sabe disso antes do clique (antes: caía no login sem aviso). */}
               <p className="mt-1 text-sm text-white/85" data-testid="proprietarios-simulador-conta">{NOTA_SIMULADOR_NA_CONTA}</p>
             </div>

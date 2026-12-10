@@ -4,6 +4,7 @@ import { NO_LABORATORIO } from "../fixtures/laboratorio";
 import { authFile } from "../fixtures/auth";
 import { TAMANHOS, abrirComoConta, escutarErros, lerMassa, temContaVarredura, type ChaveConta, type Massa } from "../fixtures/varredura";
 import { CLASSES, escutarImagens, varrerPagina, type Classe } from "../fixtures/varredura-pagina";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /*
   T1449 — VARREDURA DA PÁGINA INTEIRA, BLOCO 515 (Pista C, 05/11), 16ª volta do ciclo (repete o grupo do bloco 498, t1424; antes, os blocos 481, 464 e 447). O protocolo do bloco 21 (t385):
@@ -29,10 +30,10 @@ const TELAS: Tela[] = [
   { conta: "ADMIN", papel: "admin", nome: "Visão geral", rota: () => "/admin" },
   { conta: "ADMIN", papel: "admin", nome: "Eventos", rota: () => "/admin/eventos" },
   { conta: "ADMIN", papel: "admin", nome: "Funil", rota: () => "/admin/funil" },
-  { conta: "VISITANTE", papel: "visitante", nome: "Parceiros", rota: () => "/parceiros" },
+  ...comServicos({ conta: "VISITANTE", papel: "visitante", nome: "Parceiros", rota: () => "/parceiros" }),
   { conta: "VISITANTE", papel: "visitante", nome: "Ativar parceiro", rota: () => "/parceiros/ativar" },
   { conta: "VISITANTE", papel: "visitante", nome: "Avaliadores", rota: () => "/parceiros/avaliadores" },
-  { conta: "VISITANTE", papel: "visitante", nome: "Fotógrafos", rota: () => "/parceiros/fotografos" },
+  ...comServicos({ conta: "VISITANTE", papel: "visitante", nome: "Fotógrafos", rota: () => "/parceiros/fotografos" }),
 ];
 
 /** Achados já registrados como defeito de produto (L-*) ou que são o desenho pedido: ficam anotados e não derrubam o teste. */

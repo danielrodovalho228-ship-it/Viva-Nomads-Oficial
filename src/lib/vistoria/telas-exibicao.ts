@@ -103,6 +103,41 @@ export const PASSOS_CREDENCIAMENTO = [
 ] as const;
 export type ChavePasso = (typeof PASSOS_CREDENCIAMENTO)[number]["chave"];
 
+/*
+  E1372 (mockup credenciamento-avaliador-mockup.html, aprovado pelo Daniel; ordem: a tela IDÊNTICA ao mockup): os textos
+  novos do mockup. Os do passo 1 (identidade) seguem o complemento de sempre (complementoPassoIdentidade).
+*/
+/** A frase de apoio sob cada passo (o passo da identidade leva o complemento, não uma frase). */
+export const APOIO_PASSO: Record<Exclude<ChavePasso, "identidade">, string> = {
+  experiencia: "A sua trajetória em avaliações, contada e confirmada.",
+  conduta: "As regras de quem avalia em nome da confiança da Viva.",
+  relacoes: "Transparência sobre ligações com proprietários e imóveis.",
+  teste: "Uma primeira avaliação, revista pela nossa equipe.",
+};
+/** O topo da tela do pedido: a casa com o selo e a frase que diz que o selo é uma conquista. */
+export const TOPO_CREDENCIAMENTO = {
+  titulo: "5 passos e você está dentro",
+  texto: "Quem avalia com o selo da Viva ganha a confiança de quem anuncia.",
+  /** No computador, para quem ainda não é parceiro (no telemóvel, a mesma ideia fica na nota do formulário). */
+  pedidoSo: "O credenciamento é um pedido só: os seus dados de parceiro e os do credenciamento vão juntos, e a Viva aprova os dois de uma vez.",
+} as const;
+/** O aviso da pendência, fora do formulário. */
+export const PENDENCIA_IDENTIDADE = {
+  titulo: "Falta verificar a sua identidade",
+  texto: "Você pode mandar o pedido e fazer a avaliação de teste agora; a ativação espera a verificação.",
+  acao: "Verificar a identidade",
+} as const;
+/** "Para pedir, você precisa de:" — a lista com marcas (o forte em negrito, o resto a seguir). */
+export const REQUISITOS_CREDENCIAMENTO: readonly { forte: string; resto?: string }[] = [
+  { forte: "Identidade verificada" },
+  { forte: "CNPJ válido", resto: " — CPF não é aceito" },
+  { forte: "Experiência comprovada" },
+  { forte: "Uma avaliação de teste", resto: " revisada pela Viva, antes da primeira real" },
+];
+/** A nota do pedido único (quem ainda não é parceiro) e a de quem já é. */
+export const NOTA_PEDIDO_UNICO = { forte: "Um só pedido:", resto: " os dados de parceiro e os do credenciamento vão juntos, e a Viva aprova os dois de uma vez." } as const;
+export const NOTA_JA_PARCEIRO = "Você já é parceiro: mande só os dados do credenciamento.";
+
 export const ESTADO_CREDENCIAMENTO: Record<StatusCredenciamento, string> = {
   solicitado: "Em análise",
   em_teste: "Em teste",

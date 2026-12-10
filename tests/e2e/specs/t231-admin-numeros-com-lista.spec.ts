@@ -3,6 +3,7 @@ import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, liberarLimiteLogin, liberarLimiteLoginIp, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { chaveCidade } from "../../../src/lib/cidades";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T231 — Complemento do Prompt 29 (reteste do #891), 390 e 1280 px:
@@ -233,6 +234,7 @@ test.describe("T231 — admin: todo número com lista, financeiro com uma base",
   }
 
   test("taxa de serviço dos parceiros (10%) e avise-me sem login que grava na volta", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     for (const largura of [1280, 390]) {
       const ctx = await browser.newContext({ storageState: { cookies: [], origins: [] }, viewport: { width: largura, height: largura === 390 ? 844 : 900 } });
       const page = await ctx.newPage();
