@@ -101,3 +101,41 @@ test("F7-5: fronteiras do E1370 — nenhum desenho no anúncio, na busca, nos me
   assert.ok(NOMES_ILUSTRACAO.includes("confirmado") && NOMES_ILUSTRACAO.includes("chaves"));
   assert.equal(NOMES_ILUSTRACAO.length, 18, "fornada 7 sem desenho novo");
 });
+
+/*
+  Cura da Pista 3 (mordida do #4495). Sobreviviam um ícone de linha logo a seguir ao desenho do laudo aprovado (a F7-1 só
+  olhava a ternária) e a confirmação "Qualificação salva" morta ({false && saved && (…)}). F7-6 cobra o trecho inteiro de
+  cada confirmação, da abertura do painel/caixa até ao texto, sem comentários e com os espaços normalizados.
+*/
+const norm = (s: string) => s.replace(/\s+/g, " ").trim();
+const trechoEntre = (s: string, de: string, ate: string) => {
+  const i = s.indexOf(de);
+  assert.ok(i >= 0, de);
+  const j = s.indexOf(ate, i);
+  assert.ok(j > i, ate);
+  return norm(s.slice(i, j + ate.length));
+};
+
+test("F7-6: cada confirmação, da abertura ao texto, sem ícone a mais nem condição a mais", () => {
+  assert.equal(
+    trechoEntre(funcao(ler(VERIFICACAO), "TesteFlow"), '<Panel data-testid="verificacao-teste-laudo">', '<div className="min-w-0">'),
+    norm(`<Panel data-testid="verificacao-teste-laudo"> <div className="flex flex-wrap items-center gap-3">
+      {laudo.ok ? ( <IlustracaoViva nome="confirmado" className="h-15 w-20 shrink-0" /> ) : (
+      <span className="grid h-12 w-12 place-items-center rounded-full bg-champagne text-forest"> <BadgeCheck className="h-7 w-7" /> </span> )}
+      <div className="min-w-0">`),
+  );
+  const q = ler(QUALIFICAR);
+  const iq = q.indexOf('data-testid="qualificacao-salva"');
+  assert.equal(
+    norm(q.slice(q.lastIndexOf("{", q.lastIndexOf("<div", iq)), q.indexOf("Qualificação salva", iq))),
+    norm(`{saved && ( <div className="mt-6 flex items-center gap-2 rounded-xl border border-sage bg-sage-100 px-4 py-3 text-sm font-medium text-forest" data-testid="qualificacao-salva">
+      {emPainel ? <CheckCircle2 className="h-5 w-5" /> : <IlustracaoViva nome="confirmado" className="h-12 w-16 shrink-0" />}`),
+  );
+  assert.equal(
+    trechoEntre(ler(CONFIRMADA), '<Panel className="space-y-4">', '<div className="space-y-1">'),
+    norm(`<Panel className="space-y-4"> {e.imovel.foto ? (
+      <img src={e.imovel.foto} alt={\`Foto de \${e.imovel.titulo}\`} className="aspect-[16/9] w-full rounded-xl object-cover" data-testid="confirmada-foto" />
+      ) : ( <div className="rounded-xl bg-surface-2 py-6" data-testid="confirmada-desenho">
+      <IlustracaoViva nome="chaves" className="mx-auto h-35 w-48" /> </div> )} <div className="space-y-1">`),
+  );
+});
