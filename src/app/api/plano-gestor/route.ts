@@ -4,6 +4,7 @@ import { consumirLimite, ipHash, HORA } from "@/lib/limites";
 import { SUPORTE_EMAIL } from "@/lib/site";
 import { CARTEIRAS_MINIMO_IMOVEIS } from "@/config/planos";
 import { escaparHtml, validarLeadGestor } from "@/lib/cobranca/plano-gestor-lead";
+import { HREF_FALE_COM_A_VIVA_GERAL, planoGestorPublico } from "@/config/plano-gestor-publico";
 
 export const dynamic = "force-dynamic";
 
@@ -13,6 +14,11 @@ export const dynamic = "force-dynamic";
  * o endereço da rota ficou o mesmo. Nada é gravado no banco. Rota pública: valida e limita por IP.
  */
 export async function POST(request: Request) {
+  // E1375 (ORDEM-DUET-2205): com o plano gestor estacionado (flag desligada), a rota recusa o envio antes de tudo — nada é
+  // validado nem enviado. O contacto das carteiras é o canal geral (Fale com a Viva).
+  if (!planoGestorPublico()) {
+    return NextResponse.json({ error: `Este formulário não está disponível. Fale com a Viva em ${HREF_FALE_COM_A_VIVA_GERAL}.` }, { status: 404 });
+  }
   const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
   const v = validarLeadGestor(body);
   if (!v.ok) return NextResponse.json({ error: v.error }, { status: 400 });
