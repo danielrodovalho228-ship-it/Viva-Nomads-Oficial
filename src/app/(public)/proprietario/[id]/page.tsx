@@ -18,6 +18,7 @@ import { SeloVinculo } from "@/components/confianca/selo-vinculo";
 import { dominioDoSelo, ehSeloVinculo } from "@/lib/vinculo/textos";
 import { ProblemaComIsto } from "@/components/ajuda/problema-com-isto";
 import { classeGradeImoveis } from "@/lib/proprietario/grade-imoveis";
+import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -135,6 +136,8 @@ export default async function ProprietarioPage({ params }: Params) {
         <h2 id="imoveis-proprietario" className="font-title text-2xl font-semibold text-ink">
           Imóveis de {p.nome}
         </h2>
+        {/* E1389: a faixa "Comparar (N)" acima da lista (E529), faixa normal da página. */}
+        <BarraCompararDaPagina />
         {imoveis.length === 0 ? (
           <p className="mt-3 text-muted">Nenhum imóvel ativo no momento.</p>
         ) : (

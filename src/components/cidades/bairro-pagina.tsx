@@ -12,6 +12,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { SITE_URL } from "@/lib/site";
 import { descricaoBairro } from "@/lib/seo/meta-descricao";
 import type { Property } from "@/lib/types";
+import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 
 type Cidade = (typeof CITIES)[number];
 export interface BairroDados {
@@ -150,6 +151,8 @@ export function BairroPagina({ cidade, bairro, vizinhos = [], totalCidade = 0 }:
             <h2 className="mt-12 font-title text-2xl font-semibold text-ink">
               {total} {total === 1 ? "anúncio" : "anúncios"} em {bairro.nome}
             </h2>
+            {/* E1389: a faixa "Comparar (N)" acima da lista (E529), faixa normal da página. */}
+            <BarraCompararDaPagina />
             <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-testid="bairro-anuncios">
               {bairro.imoveis.map((i, n) => (
                 <PropertyCard key={i.id} property={i} prioridade={n < PRIMEIRA_FILEIRA} />

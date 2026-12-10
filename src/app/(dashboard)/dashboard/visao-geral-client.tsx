@@ -59,6 +59,7 @@ import { PECA_NA_VIVA, type BlocoPrincipalDono } from "@/lib/painel/inicio-dono"
 import type { CartaoHoje } from "@/lib/painel/hoje-dono";
 import { useFavoritos } from "@/lib/use-favoritos";
 import { valorContador } from "@/lib/painel/sem-leitura";
+import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 
 /** Card de pendência "Anúncio em andamento" — o rascunho mais recente, lido no servidor (page.tsx). */
 export type RascunhoPendente = { id: string; pct: number; pronto: boolean; faltam: string[]; checklist: ChecklistAnuncio | null };
@@ -610,6 +611,8 @@ function TenantDashboard({
               Ver todos
             </Link>
           </div>
+          {/* E1389: a faixa "Comparar (N)" acima da lista (E529), faixa normal da página. */}
+          <BarraCompararDaPagina />
           <div className="mt-4 grid auto-rows-fr grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 lg:grid-cols-4">
             {recommended.map((p) => (
               <PropertyCard key={p.id} property={p} />

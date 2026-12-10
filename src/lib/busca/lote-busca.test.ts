@@ -71,7 +71,9 @@ test("#544b148a (E529): sem respiro de rodapé — a barra do comparador é faix
   assert.doesNotMatch(cli, /comparar-respiro/);
   // Asserção alterada (E1358, decisão do Daniel de 07/12: cartão da /buscar no padrão Furnished Finder): a barra saiu da busca (o /comparar entra
   // pela página do anúncio). Nada flutua sobre os cartões.
-  assert.doesNotMatch(cli, /<BarraComparar/);
+  // Asserção alterada (E1389, 10/12): a faixa volta acima da lista (achado do Daniel no uso real), uma só e sem respiro.
+  assert.equal(cli.split("<BarraCompararDaPagina />").length, 2);
+  assert.doesNotMatch(cli, /<BarraComparar\b(?!DaPagina)/);
 });
 
 test("#544b148a D1: pino = cartão para todos os imóveis de exemplo (inclui os 4 casos medidos)", async () => {

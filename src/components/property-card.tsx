@@ -12,6 +12,7 @@ import { FavoriteButton } from "@/components/favorite-button";
 import { selosDaFoto } from "@/lib/cartao-selos-foto";
 import { SelosFoto } from "@/components/property/selos-foto";
 import { MarcaImovel } from "@/components/property/marca-imovel";
+import { PilulaCompararFoto } from "@/components/busca/pilula-comparar-foto";
 import { linhaLocalizacao } from "@/lib/localizacao";
 import { type ChipCartaoId } from "@/lib/cartao-chips";
 
@@ -83,7 +84,7 @@ export function PropertyCard({
   const t = m.totalCartao;
   const quartosBanheiros = m.sintese.filter((i) => i.chave === "quartos" || i.chave === "banheiros").map((i) => i.texto);
   const chips = chipsDoCartao(property, filtrosAtivos);
-  // E1358: sobre a foto SÓ o nível e o coração.
+  // E1358: sobre a foto SÓ o nível e o coração — e a pílula Comparar (excepção nomeada E1389, decisão do Gerente de 10/12).
   const selos = selosDaFoto({ nivel: property.nivel, nivelVistoriado: property.nivelVistoriado });
   const tipo = property.propertyType ? propertyTypeLabel(property.propertyType) : null;
   const local = linhaLocalizacao(property.neighborhood, property.city, property.state);
@@ -95,6 +96,7 @@ export function PropertyCard({
     // branca de cantos redondos, com a borda da casa no lugar da sombra do mockup (Prompt 45: sem sombra em src/); tem a
     // própria altura (não estica à da fila).
     // O coração fica FORA do <a> (botão dentro de link é HTML inválido): D12.
+    // E1389 (decisão do Gerente, 10/12): a pílula "Comparar" sobre a foto, canto inferior esquerdo — fora do <a>, como o coração.
     <div className="group relative min-w-0 rounded-xl border border-line bg-white p-3" data-testid="cartao-imovel">
       <Link
         href={`/imoveis/${property.id}`}
@@ -178,6 +180,12 @@ export function PropertyCard({
       </Link>
       <div className="absolute right-6 top-6 z-10">
         <FavoriteButton propertyId={property.id} />
+      </div>
+      {/* A altura da foto (4:3) vem do pb-[75%], não de aspect-ratio: a varredura lê "aspect-ratio 4/3 sem imagem" como foto vazia. */}
+      <div className="pointer-events-none absolute inset-x-3 top-3 z-10" data-testid="cartao-comparar-area">
+        <div className="relative w-full pb-[75%]">
+          <PilulaCompararFoto propertyId={property.id} />
+        </div>
       </div>
     </div>
   );

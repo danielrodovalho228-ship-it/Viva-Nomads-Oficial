@@ -150,7 +150,11 @@ test("preço: o total da função existente (totalDoCartao), a negrito, com quar
 
 test("fora do cartão: total repetido, '+ limpezas' e a caixa Comparar", () => {
   const html = cartao(completo(), { periodMonths: 3 });
-  for (const t of ["cartao-total-linha", "cartao-total-estadia", "cartao-limpezas-unicas", "cartao-aviso", "marcar-comparar"]) assert.equal(pos(html, t), -1, t);
+  for (const t of ["cartao-total-linha", "cartao-total-estadia", "cartao-limpezas-unicas", "cartao-aviso"]) assert.equal(pos(html, t), -1, t);
+  // Asserção alterada (E1389, 10/12 — decisão do Gerente sobre os mockups aprovados pelo Daniel): o "Comparar" voltou como
+  // pílula SOBRE a foto (camada da foto, fora do link); nada dele no corpo de texto do cartão.
+  assert.ok(pos(html, "marcar-comparar") > html.lastIndexOf("</a>"), "a pílula Comparar fora do link");
+  assert.ok(pos(html, "cartao-comparar-area") > html.lastIndexOf("</a>"), "na camada da foto");
   assert.doesNotMatch(html, /limpez/i);
   assert.equal(html.split(formatBRL(totalDoCartao(completo(), 3).valor)).length - 1, 1, "o total aparece uma vez só");
   assert.doesNotMatch(ler("app/(public)/buscar/search-client.tsx"), /marcar-comparar/);
@@ -165,6 +169,9 @@ test("fotos: mosaico 1 grande + 2 com 3 fotos ou mais; com 2, o mosaico de 2; so
   assert.ok(pos(html, "card-nivel") >= 0, "o nível sobre a foto");
   for (const t of ["selos-simbolos", "selo-pets", "selo-preco-justo", "cartao-negocia"]) assert.equal(pos(html, t), -1, `${t} sobre a foto`);
   assert.ok(pos(html, "favorito") >= 0, "o coração");
+  // Asserção alterada (E1389, 10/12 — decisão do Gerente): sobre a foto o nível, o coração e a pílula Comparar; mais nada.
+  const camadas = [...html.matchAll(/class="[^"]*\babsolute\b[^"]*" data-testid="([^"]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(camadas.filter((t) => t !== "selos-foto").sort(), ["cartao-comparar-area", "marcar-comparar"], "camadas sobre a foto além dos selos (a área e a pílula)");
   const dois = cartao(completo({ photos: p.photos.slice(0, 2) }));
   // Asserção alterada (E1358 reaberto, 09/12): decisão directa do Daniel — o cartão novo vale para todos; com 2 fotos é o
   // mosaico de 2 (1 grande + 1 ao lado), não o carrossel.

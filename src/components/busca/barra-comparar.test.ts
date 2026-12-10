@@ -23,7 +23,10 @@ test("E529: a busca a põe ACIMA da lista de resultados, sem respiro de rodapé"
   const busca = ler("app/(public)/buscar/search-client.tsx");
   // Asserção alterada (E1358, decisão do Daniel de 07/12: cartão da /buscar no padrão Furnished Finder): a caixa "Comparar" saiu do cartão e a barra
   // saiu da busca; o /comparar entra pela página do anúncio (CompararNoAnuncio). Nada flutua sobre os cartões.
-  assert.doesNotMatch(busca, /<BarraComparar/);
+  // Asserção alterada (E1389, 10/12): achado do Daniel no uso real — a caixa volta a cada cartão e a faixa volta ACIMA da
+  // lista (a mesma BarraComparar, ligada à seleção partilhada); continua faixa normal da página.
+  assert.equal(busca.split("<BarraCompararDaPagina />").length, 2);
+  assert.ok(busca.indexOf("<BarraCompararDaPagina />") < busca.indexOf('data-testid="grade-resultados"'));
   assert.doesNotMatch(busca, /comparar-respiro/);
 });
 

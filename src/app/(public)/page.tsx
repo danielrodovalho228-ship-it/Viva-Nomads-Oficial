@@ -40,6 +40,7 @@ import { PRECOS_VISIVEL } from "@/config/precos-visivel";
 import { TEXTO_CARTEIRAS } from "@/config/planos";
 import { TAXA_MAIOR_TEXTO, TAXA_MENOR_TEXTO } from "@/lib/cobranca/regra";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
+import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 
 
 const PERSONA_PHOTOS: Record<string, string> = {
@@ -326,6 +327,8 @@ export default async function HomePage() {
               Ver todos os imóveis <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
+          {/* E1389: a faixa "Comparar (N)" acima da lista (E529), faixa normal da página. */}
+          <BarraCompararDaPagina />
           {featured.length > 0 ? (
             <div className="mt-6 md:mt-8 grid grid-cols-2 gap-x-3 gap-y-6 sm:gap-x-6 sm:gap-y-8 lg:grid-cols-4" data-testid="destaques-home">
               {featured.map((p, i) => (

@@ -60,7 +60,17 @@ async function medirCartoes(page: Page, ordem: string[]) {
       const nivel = c.querySelector('[data-testid="card-nivel"]')?.getBoundingClientRect();
       const coracao = c.querySelector('[data-testid="coracao"]')?.getBoundingClientRect();
       if (nivel && coracao && cruza(nivel, coracao)) achados.push(`${id}: nível cruza o coração`);
-      if (c.querySelector('[data-testid="marcar-comparar"]')) achados.push(`${id}: caixa Comparar no cartão`);
+      // Asserção alterada (E1389, 10/12 — decisão do Gerente): a pílula Comparar vive SOBRE a foto (excepção nomeada à regra
+      // "só o nível e o coração"), sem cruzar o nível nem o coração, e nunca no corpo de texto do cartão.
+      const pilula = c.querySelector('[data-testid="pilula-comparar"]')?.getBoundingClientRect();
+      const areaFoto = foto?.getBoundingClientRect();
+      if (!pilula || !areaFoto) achados.push(`${id}: sem a pílula Comparar`);
+      else {
+        if (pilula.left < areaFoto.left || pilula.right > areaFoto.right || pilula.top < areaFoto.top || pilula.bottom > areaFoto.bottom) achados.push(`${id}: pílula Comparar fora da foto`);
+        if (nivel && cruza(pilula, nivel)) achados.push(`${id}: pílula Comparar cruza o nível`);
+        if (coracao && cruza(pilula, coracao)) achados.push(`${id}: pílula Comparar cruza o coração`);
+      }
+      if (c.querySelector('[data-testid="cartao-texto"] [data-testid="marcar-comparar"]')) achados.push(`${id}: Comparar no corpo do cartão`);
     });
     return achados;
   }, ordem);
@@ -80,7 +90,9 @@ test.describe("T2350 — E1358: cartão da /buscar (padrão Furnished Finder)", 
 
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), "estouro lateral").toBeLessThanOrEqual(0);
       expect(await medirCartoes(page, ORDEM)).toEqual([]);
-      await expect(page.getByTestId("marcar-comparar")).toHaveCount(0);
+      // Asserção alterada (E1389, 10/12): a pílula "Comparar" volta, uma por cartão, sobre a foto (a varredura acima confere
+      // o sítio); sem nada marcado, a faixa não aparece.
+      await expect(page.getByTestId("marcar-comparar")).toHaveCount(await page.getByTestId("cartao-imovel").count());
       await expect(page.getByTestId("barra-comparar")).toHaveCount(0);
 
       // Toque ≥ 44: o coração do 1.º cartão e a pílula de Pets.

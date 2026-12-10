@@ -42,7 +42,8 @@ for (const largura of [390, 1280] as const) {
           coracao: !!el.querySelector('[data-testid="favorito"], button[aria-pressed]'),
           primeiraLinha: el.querySelector('[data-testid="cartao-texto"]')?.firstElementChild?.getAttribute("data-testid"),
           precos: el.querySelectorAll('[data-testid="cartao-preco-total"]').length,
-          textoTodo: el.textContent ?? "",
+          // Asserção alterada (E1389, 10/12 — decisão do Gerente): a pílula Comparar vive sobre a foto; o texto conferido é o do link.
+          textoTodo: el.querySelector("a")?.textContent ?? "",
         };
       }),
     );

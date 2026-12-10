@@ -15,6 +15,7 @@ import { baseDaVitrine } from "@/lib/busca/contagem-vitrine";
 import { BairroPagina, metadadosDoBairro, type BairroDados } from "@/components/cidades/bairro-pagina";
 import { descricaoPolo } from "@/lib/seo/meta-descricao";
 import { destinosAtivos } from "@/lib/data/tempos";
+import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 
 export const revalidate = 60;
 
@@ -129,6 +130,8 @@ export default async function PoloPage({ params }: Params) {
         <h2 className="font-title text-2xl font-semibold text-ink">
           {imoveis.length === 0 ? "Em breve, imóveis nesta região" : `${imoveis.length} ${imoveis.length === 1 ? "anúncio" : "anúncios"} nesta região`}
         </h2>
+        {/* E1389: a faixa "Comparar (N)" acima da lista (E529), faixa normal da página. */}
+        <BarraCompararDaPagina />
         {imoveis.length > 0 ? (
           <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-3" data-testid="polo-anuncios">
             {imoveis.map((i) => (
