@@ -216,6 +216,7 @@ test("S5 — ordem de manutenção vencida: o botão 'Chamar um parceiro de manu
   assert.doesNotMatch(f, /parceiro de manutenção/i);
   assert.doesNotMatch(f, /hrefPedirServico|hrefDaPorta|chamarParceiro/);
   assert.doesNotMatch(f, /\/parceiros\/buscar|\/servicos\/pedir/);
+  assert.doesNotMatch(f, /\/dashboard\/servicos|Ver serviços/i); // ORDEM-DUET-2209: nem a porta para a área de Serviços do painel
 });
 
 test("S6 — Serviços (painel): 'Ver serviços' do vazio só quando há catálogo para mostrar", () => {
