@@ -95,6 +95,9 @@ test.describe("T67 — Busca no celular", () => {
     await page.goto("/buscar", { waitUntil: "networkidle" });
     await page.getByTestId("pilula-mais").click();
     const painel = page.getByRole("dialog", { name: "Filtros" });
+    // Pista 3 (ORDEM-DUET-2302): na folha do E1390 as opções moram em seções fechadas ao abrir (fora delas só as duas
+    // caixas rápidas, que no catálogo do laboratório podem estar ambas em cinza) — abre-se as seções antes de procurar.
+    await abrirTodasAsSecoes(page);
     // Qualquer faceta com imóvel serve para o rascunho (as de contagem 0 ficam desabilitadas).
     const faceta = painel.locator('button[data-testid^="faceta-"]:not([disabled])').first();
     await expect(faceta).toBeVisible();
