@@ -31,6 +31,9 @@ for (const largura of [390, 1280] as const) {
         return {
           titulo: el.querySelector('[data-testid="cartao-titulo"]')?.textContent ?? "",
           n: mosaico?.dataset.fotosMosaico ?? null,
+          // Pista 3 (lab-critico de 1e7e77caf): a foto lê-se na MESMA fotografia do DOM que o mosaico. Com duas leituras, um
+          // anúncio real criado ou apagado no meio (a t2157 corre em paralelo) desalinhava os índices e dava falso vermelho.
+          temFoto: !!el.querySelector('[data-testid="cartao-foto"] img'),
           area: { w: area.width, h: area.height },
           telhas: telhas.map((r) => ({ x: r.left - area.left, y: r.top - area.top, w: r.width, h: r.height })),
           carrossel: el.querySelectorAll('[data-fotos], [data-testid="cartao-pontos"], [aria-label="Próxima foto"], [aria-label="Foto anterior"]').length,
@@ -49,8 +52,7 @@ for (const largura of [390, 1280] as const) {
     expect(dosExemplos.filter((m) => m.n === "2").length, "os 8 exemplos de 2 fotos").toBe(8);
     expect(dosExemplos.filter((m) => m.n === "3").length, "os 7 exemplos de 3+ fotos").toBe(7);
     // Cartão sem foto (marcador) não tem mosaico; todos os outros têm.
-    const temFoto = await cartoes.evaluateAll((els) => els.map((el) => !!el.querySelector('[data-testid="cartao-foto"] img')));
-    medidas.forEach((m, i) => expect(m.n === null, `${largura} "${m.titulo}": com foto ⇔ mosaico`).toBe(!temFoto[i]));
+    for (const m of medidas) expect(m.n === null, `${largura} "${m.titulo}": com foto ⇔ mosaico`).toBe(!m.temFoto);
     for (const m of medidas) {
       const id = `${largura} "${m.titulo}"`;
       expect(m.carrossel, `${id}: sem carrossel, pontos ou setas`).toBe(0);
