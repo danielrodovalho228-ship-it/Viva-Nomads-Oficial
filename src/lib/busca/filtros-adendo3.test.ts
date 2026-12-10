@@ -170,6 +170,8 @@ test("E42: tipos sem imóvel mostram '· 0', ficam desativados e não somem; o j
   assert.match(painel, /data-testid="limpar-tudo"/);
   // Asserção alterada (Pista 3, ORDEM-DUET-2302): de uma lista com imóveis, nunca para a vazia; já vazia, aplicar é livre
   // (tirar SÓ um filtro com a lista vazia — t113 — depois que o preço saiu da pílula no E1390).
+  // Decisão do Gerente (10/12, E1390): o E15 cede na saída da lista vazia — o "Mostrar" segue desabilitado quando aplicar
+  // levaria de uma lista com imóveis a uma vazia; com a lista JÁ vazia, aplicar é livre (sair do zero sem "Limpar tudo").
   assert.match(painel, /const nAplicado = contar\(inicial\);/);
   assert.match(painel, /disabled=\{n === 0 && extras === 0 && nAplicado > 0\}/);
   // Asserção alterada (E1390, 10/12): os tipos moram só na seção "Tipo de imóvel" da folha (saíram da pílula, barra à
