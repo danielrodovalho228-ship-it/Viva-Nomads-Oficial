@@ -34,6 +34,10 @@ export function BarrasQuartosBanheiros({ r, contar, muda, limpar = false, exatoB
     const ativo = r.minBathrooms === o.valor;
     return { chave: String(o.valor), rotulo: rotB(o.valor, o.rotulo), ativo, f: faceta(contar({ ...r, minBathrooms: o.valor }), ativo), testId: `faceta-banheiros-${o.valor}`, onClick: () => muda({ minBathrooms: ativo ? 0 : o.valor }) };
   });
+  // E1396 (prova ao vivo do Gerente, 10/12): o "Limpar" de cada secção limpa também a SUA caixa "Número exato" — antes
+  // ficava marcada sozinha (estado órfão); e só a caixa marcada já é algo a limpar.
+  const limparQuartos = () => muda({ studioOnly: false, minBedrooms: 0, numeroExato: false });
+  const limparBanheiros = () => muda({ minBathrooms: 0, exatoBanheiros: false });
   const fExato = faceta(contar({ ...r, numeroExato: true }), exato);
   const fExatoB = faceta(contar({ ...r, exatoBanheiros: true }), exatoB);
   return (
@@ -43,13 +47,13 @@ export function BarrasQuartosBanheiros({ r, contar, muda, limpar = false, exatoB
           titulo="Quartos"
           nome="quartos"
           itens={quartos}
-          onLimpar={limpar ? () => muda({ studioOnly: false, minBedrooms: 0 }) : undefined}
-          algoEscolhido={!!r.studioOnly || !!r.minBedrooms}
+          onLimpar={limpar ? limparQuartos : undefined}
+          algoEscolhido={!!r.studioOnly || !!r.minBedrooms || exato}
         />
         <CaixaExato f={fExato} ativo={exato} onClick={() => muda({ numeroExato: !exato })} testId="faceta-exato" />
       </div>
       <div>
-        <BarraSegmentada titulo="Banheiros" nome="banheiros" itens={banheiros} onLimpar={limpar ? () => muda({ minBathrooms: 0 }) : undefined} algoEscolhido={!!r.minBathrooms} />
+        <BarraSegmentada titulo="Banheiros" nome="banheiros" itens={banheiros} onLimpar={limpar ? limparBanheiros : undefined} algoEscolhido={!!r.minBathrooms || exatoB} />
         {exatoBanheiros && (
           <CaixaExato f={fExatoB} ativo={exatoB} onClick={() => muda({ exatoBanheiros: !exatoB })} testId="faceta-exato-banheiros" />
         )}
