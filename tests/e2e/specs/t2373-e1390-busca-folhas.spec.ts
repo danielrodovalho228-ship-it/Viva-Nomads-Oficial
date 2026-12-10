@@ -1,14 +1,14 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /*
-  T2372 — E1390 (busca à FF; decisão do Daniel, 10/12): a barra de busca da /buscar, a linha de controles e as duas
+  T2373 — E1390 (busca à FF; decisão do Daniel, 10/12): a barra de busca da /buscar, a linha de controles e as duas
   folhas de filtros, com a regra de enquadramento de LARGURA CHEIA no celular. Visitante.
     1. Varredura a 390 e 360 px: a barra (cartão branco) e a linha de controles vão de fora a fora — só a margem pequena
        (16 px) de cada lado, nada de coluna estreita centrada; o cartão do imóvel e a foto ocupam a largura do conteúdo;
        sem rolagem lateral; todo controle da barra com 44 px de toque.
     2. Sequência do mockup (mockup-buscar-filtros-sequencia): (1) a busca; (2) a folha "Quartos e banheiros"; (3) a folha
        "Filtros" com as seções fechadas; (4) a mesma folha com uma seção aberta (a cascata). Capturas em
-       tests/laboratorio/saida/t2372-*.png.
+       tests/laboratorio/saida/t2373-*.png.
     3. Comportamento: o interruptor Pets liga ?pet=1; a folha dedicada aplica ?quartos= e ?banheiros=; a ordem das seções.
     4. 1280 px: a barra e a linha de controles ficam numa linha; a pílula Mapa aparece.
 */
@@ -60,7 +60,7 @@ for (const largura of [390, 360] as const) {
     // O texto da barra: a cidade em negrito e a linha de resumo.
     await expect(page.getByTestId("barra-resumo")).toHaveText(/^Adicionar datas • /);
     expect(Number(await page.getByTestId("barra-local").evaluate((e) => getComputedStyle(e).fontWeight))).toBeGreaterThanOrEqual(600);
-    if (largura === 390) await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2372-1-busca-390.png` });
+    if (largura === 390) await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2373-1-busca-390.png` });
   });
 }
 
@@ -79,7 +79,7 @@ test("390 px — sequência do mockup: folha Quartos e banheiros, folha Filtros 
   const s1 = await caixa(page, "faceta-studio");
   const s6 = await caixa(page, "faceta-quartos-5");
   expect(Math.round(s6.x + s6.width - s1.x)).toBeGreaterThanOrEqual(Math.round(barra.width) - 2);
-  await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2372-2-quartos-390.png` });
+  await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2373-2-quartos-390.png` });
   await page.getByTestId("faceta-quartos-1").click();
   await expect(page.getByTestId("faceta-quartos-1")).toHaveAttribute("aria-checked", "true");
   await page.getByTestId("faceta-banheiros-1").click();
@@ -99,7 +99,7 @@ test("390 px — sequência do mockup: folha Quartos e banheiros, folha Filtros 
   const abertas = await folha.locator('[data-testid$="-abrir"][aria-expanded="true"]').count();
   expect(abertas, "nenhuma seção aberta ao abrir").toBe(0);
   await expect(page.getByTestId("aplicar-filtros")).toHaveText(/^Mostrar \d+ imóve(l|is)$/);
-  await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2372-3-filtros-390.png` });
+  await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2373-3-filtros-390.png` });
 
   // (4) A cascata: Comodidades aberta, caixas de marcar em duas colunas.
   await page.getByTestId("secao-comodidades-abrir").click();
@@ -108,7 +108,7 @@ test("390 px — sequência do mockup: folha Quartos e banheiros, folha Filtros 
   const lavar = await caixa(page, "faceta-comodidade-lavar");
   expect(Math.abs(garagem.y - lavar.y), "duas colunas: a 1ª linha lado a lado").toBeLessThan(4);
   expect(lavar.x).toBeGreaterThan(garagem.x + 100);
-  await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2372-4-filtros-cascata-390.png` });
+  await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2373-4-filtros-cascata-390.png` });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
@@ -170,7 +170,7 @@ test("1280 px — barra e linha de controles numa linha só; a pílula Mapa apar
   const l = await caixa(page, "linha-controles");
   expect(Math.abs(b.y + b.height / 2 - (l.y + l.height / 2))).toBeLessThan(8);
   await expect(page.getByTestId("pilula-mapa")).toBeVisible();
-  await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2372-5-busca-1280.png` });
+  await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2373-5-busca-1280.png` });
 });
 
 test("1440 px — fechar o painel de Local e datas devolve a página ao topo (a barra à vista, com o foco)", async ({ page }) => {
