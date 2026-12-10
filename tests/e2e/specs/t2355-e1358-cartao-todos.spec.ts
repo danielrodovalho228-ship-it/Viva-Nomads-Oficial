@@ -33,7 +33,7 @@ for (const largura of [390, 1280] as const) {
           n: mosaico?.dataset.fotosMosaico ?? null,
           // Pista 3 (lab-critico de 1e7e77caf): a foto lê-se na MESMA fotografia do DOM que o mosaico. Com duas leituras, um
           // anúncio real criado ou apagado no meio (a t2157 corre em paralelo) desalinhava os índices e dava falso vermelho.
-          temFoto: !!el.querySelector('[data-testid="cartao-foto"] img'),
+          temFoto: !!el.querySelector('[data-testid="cartao-foto"] img, [data-testid="cartao-foto"] [data-foto-estado="falhou"]'),
           area: { w: area.width, h: area.height },
           telhas: telhas.map((r) => ({ x: r.left - area.left, y: r.top - area.top, w: r.width, h: r.height })),
           carrossel: el.querySelectorAll('[data-fotos], [data-testid="cartao-pontos"], [aria-label="Próxima foto"], [aria-label="Foto anterior"]').length,
