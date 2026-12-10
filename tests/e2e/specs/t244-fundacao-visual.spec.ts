@@ -409,7 +409,9 @@ test.describe("T244 — Fundação visual (Prompt 40)", () => {
         await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
         const cartoes = page.getByTestId("cartao-imovel");
         await expect(cartoes.first()).toBeVisible();
-        // Carrossel: o cartão com mais de 1 foto mostra os pontos (o 1º aceso) e desliza.
+        // Asserção alterada (E1358 reaberto, 09/12): decisão do Daniel — o cartão da busca não tem mais carrossel (mosaico
+        // para todos); nenhum cartão mostra pontos. O ramo abaixo fica só para outras listas que ainda os tenham.
+        await expect(page.getByTestId("cartao-pontos")).toHaveCount(0);
         const comPontos = cartoes.filter({ has: page.getByTestId("cartao-pontos") }).first();
         if (await comPontos.count()) {
           await expect(comPontos.getByTestId("cartao-pontos").locator('[data-ativo="1"]')).toHaveCount(1);

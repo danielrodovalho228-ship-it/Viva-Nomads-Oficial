@@ -46,10 +46,11 @@ test("/parceiros: o título 'Dúvidas' fica fora da <dl> (axe definition-list)",
   assert.ok(dl.length > 0 && !/<h3/.test(dl));
 });
 
-test("cartão da busca: carrossel de fotos rolável tem acesso por teclado (axe scrollable-region-focusable)", () => {
-  const s = readFileSync("src/components/property/fotos-cartao.tsx", "utf8");
-  assert.match(s, /tabIndex: 0/);
-  assert.match(s, /"aria-label"/);
+test("cartão da busca: sem região rolável nas fotos (axe scrollable-region-focusable)", () => {
+  // Asserção alterada (E1358 reaberto, 09/12): o carrossel rolável saiu do cartão (decisão do Daniel: mosaico para todos);
+  // sem faixa que rola, não há região rolável a precisar de foco por teclado.
+  const s = readFileSync("src/components/property-card.tsx", "utf8");
+  assert.doesNotMatch(s, /overflow-x-auto|snap-x/);
 });
 
 test("comparar na busca tem rótulo de 44 px; números da home e migalha da cidade com contraste", () => {

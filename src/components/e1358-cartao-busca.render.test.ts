@@ -4,7 +4,8 @@
   regra pura dos chips (src/lib/cartao-chips.ts):
    • ordem: fotos → marca "Anúncio de exemplo" (só nos de exemplo, 1.ª linha de texto) → tipo · local → título (1 linha)
      → "Livre a partir de" (E1306) → total a negrito com quartos/banheiros à direita → chips;
-   • fotos: mosaico 1 grande + 2 com 3 fotos ou mais; menos de 3, foto única/carrossel; sobre a foto SÓ o nível e o coração;
+   • fotos: mosaico 1 grande + 2 com 3 fotos ou mais; com 2, 1 grande + 1 ao lado; com 1, a foto única — sem carrossel em
+     nenhum caso (E1358 reaberto, 09/12; a trava dos três casos é e1358-cartao-todos); sobre a foto SÓ o nível e o coração;
    • chips: no máximo 4, nesta ordem — Emite NF → Internet (número SÓ medido no imóvel) → Silencioso (SÓ com o dado, a
      regra do filtro) → Aceita pets → vaga ou lavanderia; nunca um que o imóvel não tem; aceso com o filtro ativo;
    • preço: o da função existente do PR #4420 (totalDoCartao), sem cálculo novo; caução nunca entra;
@@ -155,7 +156,7 @@ test("fora do cartão: total repetido, '+ limpezas' e a caixa Comparar", () => {
   assert.doesNotMatch(ler("app/(public)/buscar/search-client.tsx"), /marcar-comparar/);
 });
 
-test("fotos: mosaico 1 grande + 2 com 3 fotos ou mais; com menos, foto única/carrossel; sobre a foto só nível e coração", () => {
+test("fotos: mosaico 1 grande + 2 com 3 fotos ou mais; com 2, o mosaico de 2; sobre a foto só nível e coração", () => {
   const p = completo({ nivel: "conforto" } as Partial<Property>);
   const html = cartao(p);
   assert.ok(pos(html, "cartao-mosaico") >= 0);
@@ -165,7 +166,9 @@ test("fotos: mosaico 1 grande + 2 com 3 fotos ou mais; com menos, foto única/ca
   for (const t of ["selos-simbolos", "selo-pets", "selo-preco-justo", "cartao-negocia"]) assert.equal(pos(html, t), -1, `${t} sobre a foto`);
   assert.ok(pos(html, "favorito") >= 0, "o coração");
   const dois = cartao(completo({ photos: p.photos.slice(0, 2) }));
-  assert.equal(pos(dois, "cartao-mosaico"), -1);
+  // Asserção alterada (E1358 reaberto, 09/12): decisão directa do Daniel — o cartão novo vale para todos; com 2 fotos é o
+  // mosaico de 2 (1 grande + 1 ao lado), não o carrossel.
+  assert.match(dois, /data-testid="cartao-mosaico" data-fotos-mosaico="2"/);
   assert.ok(pos(dois, "cartao-foto") >= 0);
 });
 

@@ -59,7 +59,6 @@ export const ALCANCE = [
   "app/(dashboard)/dashboard/favoritos",
   "app/(public)/cidades/[cidade]/page.tsx",
   "components/property/imoveis-parecidos.tsx",
-  "components/property/fotos-cartao.tsx",
   // Rodapé global (QA do Prompt 40: títulos de coluna sem caixa alta)
   "components/layout/footer.tsx",
   // Prompt 41: página do imóvel, barra inferior por papel, "um primário por tela", cogumelo — todo arquivo tocado.
@@ -323,9 +322,10 @@ test("cartão de anúncio: sem caixa (sem border nem shadow), foto 4:3 com raio 
   assert.match(modelo, /const estadia = estadiaNoCartao\(p, preco\.meses\);/); // E756 (reprovado ao vivo em 11/11/2026, devolvido à Pista B; vigia 12/11: regra única de composição em todas as superfícies): o total vem de estadiaNoCartao (regra única, também com 1 mês) // E356: todo cartão tem a linha
   assert.match(modelo, /sintese: itensSintese\(p\)/);
   assert.doesNotMatch(c, /IdealPara/); // ordem congelada: "Ideal para" fica na página do imóvel
-  // Carrossel com pontos (menos de 3 fotos; com 3 ou mais, o mosaico do E1358); sobre a foto só o nível (E1358).
-  assert.match(c, /<FotosCartao fotos=\{fotos\} alt=\{property\.title\} prioridade=\{prioridade\} \/>/);
-  assert.match(ler("components/property/fotos-cartao.tsx"), /data-testid="cartao-pontos"/);
+  // Asserção alterada (E1358 reaberto, 09/12): decisão do Daniel — o mosaico vale para todos os anúncios; o carrossel com
+  // pontos saiu do cartão (e o seu ficheiro, components/property/fotos-cartao.tsx, saiu da lista acima). Sobre a foto só o nível.
+  assert.match(c, /<Mosaico fotos=\{fotos\} alt=\{property\.title\} prioridade=\{prioridade\} \/>/);
+  assert.doesNotMatch(c, /cartao-pontos|FotosCartao/);
   assert.match(c, /<SelosFoto selos=\{selos\} \/>/);
 });
 

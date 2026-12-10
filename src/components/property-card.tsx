@@ -12,7 +12,6 @@ import { FavoriteButton } from "@/components/favorite-button";
 import { selosDaFoto } from "@/lib/cartao-selos-foto";
 import { SelosFoto } from "@/components/property/selos-foto";
 import { MarcaImovel } from "@/components/property/marca-imovel";
-import { FotosCartao, SetasFotos } from "@/components/property/fotos-cartao";
 import { linhaLocalizacao } from "@/lib/localizacao";
 import { type ChipCartaoId } from "@/lib/cartao-chips";
 
@@ -31,19 +30,33 @@ const ehFoto = (src: unknown): src is string => typeof src === "string" && (/^ht
 /** E454: quantos cartões formam a primeira fileira (4 colunas no computador; 2 no celular). */
 export const PRIMEIRA_FILEIRA = 4;
 
-/** E1358: com 3 fotos ou mais, mosaico 1 grande + 2 pequenas; com menos, a foto única ou o carrossel. */
-export const MIN_FOTOS_MOSAICO = 3;
-
-// Tamanhos por largura: a grande ocupa 2/3 do cartão; as pequenas, 1/3.
+// Tamanhos por largura: a foto única ocupa o cartão todo; a grande, 2/3; as pequenas, 1/3.
+const SIZES_UNICA = "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 30vw";
 const SIZES_GRANDE = "(max-width: 640px) 66vw, (max-width: 1024px) 33vw, 20vw";
 const SIZES_PEQUENA = "(max-width: 640px) 33vw, (max-width: 1024px) 17vw, 10vw";
 
+/**
+ * E1358 reaberto (decisão do Daniel, 09/12): o cartão novo vale para TODOS os anúncios — sem carrossel, setas nem pontos.
+ * 3 fotos ou mais → 1 grande + 2 pequenas empilhadas; 2 fotos → 1 grande + 1 ao lado, na altura toda; 1 foto → a área toda.
+ */
 function Mosaico({ fotos, alt, prioridade }: { fotos: string[]; alt: string; prioridade: boolean }) {
+  const n = Math.min(fotos.length, 3);
+  const comum = { rounded: "rounded-none", treat: false } as const;
   return (
-    <div className="grid h-full w-full grid-cols-3 grid-rows-2 gap-1" data-testid="cartao-mosaico">
-      <BrandImage src={fotos[0]} alt={alt} rounded="rounded-none" treat={false} sizes={SIZES_GRANDE} priority={prioridade} className="col-span-2 row-span-2 h-full w-full" />
-      <BrandImage src={fotos[1]} alt={`${alt} — foto 2`} rounded="rounded-none" treat={false} sizes={SIZES_PEQUENA} className="h-full w-full" />
-      <BrandImage src={fotos[2]} alt={`${alt} — foto 3`} rounded="rounded-none" treat={false} sizes={SIZES_PEQUENA} className="h-full w-full" />
+    <div className="grid h-full w-full grid-cols-3 grid-rows-2 gap-1" data-testid="cartao-mosaico" data-fotos-mosaico={n}>
+      <BrandImage
+        src={fotos[0]}
+        alt={alt}
+        {...comum}
+        sizes={n === 1 ? SIZES_UNICA : SIZES_GRANDE}
+        priority={prioridade}
+        className={n === 1 ? "col-span-3 row-span-2 h-full w-full" : "col-span-2 row-span-2 h-full w-full"}
+      />
+      {n === 2 && <BrandImage src={fotos[1]} alt={`${alt} — foto 2`} {...comum} sizes={SIZES_PEQUENA} className="row-span-2 h-full w-full" />}
+      {n === 3 &&
+        fotos.slice(1, 3).map((src, i) => (
+          <BrandImage key={`${src}-${i}`} src={src} alt={`${alt} — foto ${i + 2}`} {...comum} sizes={SIZES_PEQUENA} className="h-full w-full" />
+        ))}
     </div>
   );
 }
@@ -63,7 +76,6 @@ export function PropertyCard({
   filtrosAtivos?: FiltrosDoCartao;
 }) {
   const fotos = property.photos.filter(ehFoto);
-  const mosaico = fotos.length >= MIN_FOTOS_MOSAICO;
   const exemplo = isExemplo(property);
   // Preço, disponibilidade e especificações SÓ de modeloDoCartao (fonte única, E777/E899). O total é o de
   // totalDoCartao (PR #4420), sem cálculo novo aqui.
@@ -82,17 +94,15 @@ export function PropertyCard({
     // → chips de ícone + texto (até 4). Pista 3 (conformidade com busca-card-ff-mobile/desktop.webp): o cartão é uma caixa
     // branca de cantos redondos, com a borda da casa no lugar da sombra do mockup (Prompt 45: sem sombra em src/); tem a
     // própria altura (não estica à da fila).
-    // O coração e as setas ficam FORA do <a> (botão dentro de link é HTML inválido): D12.
+    // O coração fica FORA do <a> (botão dentro de link é HTML inválido): D12.
     <div className="group relative min-w-0 rounded-xl border border-line bg-white p-3" data-testid="cartao-imovel">
       <Link
         href={`/imoveis/${property.id}`}
         className="flex flex-col gap-3 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-4"
       >
         <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-surface-2" data-testid="cartao-foto">
-          {mosaico ? (
+          {fotos.length > 0 ? (
             <Mosaico fotos={fotos} alt={property.title} prioridade={prioridade} />
-          ) : fotos.length > 0 ? (
-            <FotosCartao fotos={fotos} alt={property.title} prioridade={prioridade} />
           ) : (
             <PhotoPlaceholder label={property.photos[0]} className="h-full w-full" />
           )}
@@ -166,7 +176,6 @@ export function PropertyCard({
           <MarcaImovel propertyId={property.id} />
         </div>
       </Link>
-      {!mosaico && fotos.length > 1 && <SetasFotos />}
       <div className="absolute right-6 top-6 z-10">
         <FavoriteButton propertyId={property.id} />
       </div>

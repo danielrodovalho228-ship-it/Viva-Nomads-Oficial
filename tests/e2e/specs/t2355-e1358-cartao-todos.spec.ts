@@ -1,0 +1,71 @@
+import { test, expect } from "@playwright/test";
+
+/*
+  T2355 — E1358 reaberto (decisão directa do Daniel, 09/12): o cartão novo em TODOS os anúncios da /buscar, seja qual
+  for o número de fotos. Visitante, 390 e 1280, sobre os 15 anúncios de exemplo (8 deles com 2 fotos).
+    • todo cartão com foto é o mosaico; nenhum tem faixa que rola, pontos ou setas (nem ao passar o rato);
+    • com 2 fotos: 1 grande (2/3) + 1 ao lado, as duas na altura toda da área da foto;
+    • com 3+: 1 grande + 2 pequenas empilhadas;
+    • continua: nível e coração sobre a foto, "Anúncio de exemplo" como 1.ª linha de texto, um preço total verde;
+      sem "Comparar" e sem linha de limpezas no cartão.
+*/
+test.use({ storageState: { cookies: [], origins: [] } });
+
+for (const largura of [390, 1280] as const) {
+  test(`${largura} px — /buscar: o cartão novo nos 15 exemplos, os de 2 fotos incluídos`, async ({ page }) => {
+    await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
+    await page.goto("/buscar?exemplos=1", { waitUntil: "domcontentloaded" });
+    const cartoes = page.getByTestId("grade-resultados").getByTestId("cartao-imovel");
+    await expect(cartoes.first()).toBeVisible({ timeout: 25_000 });
+    await expect(cartoes).toHaveCount(15);
+    if (largura === 1280) await cartoes.nth(3).hover(); // as setas antigas apareciam ao passar o rato
+
+    const medidas = await cartoes.evaluateAll((els) =>
+      els.map((el) => {
+        const area = el.querySelector('[data-testid="cartao-foto"]')!.getBoundingClientRect();
+        const mosaico = el.querySelector<HTMLElement>('[data-testid="cartao-mosaico"]');
+        const telhas = mosaico ? [...mosaico.children].map((c) => c.getBoundingClientRect()) : [];
+        return {
+          titulo: el.querySelector('[data-testid="cartao-titulo"]')?.textContent ?? "",
+          n: mosaico?.dataset.fotosMosaico ?? null,
+          area: { w: area.width, h: area.height },
+          telhas: telhas.map((r) => ({ x: r.left - area.left, y: r.top - area.top, w: r.width, h: r.height })),
+          carrossel: el.querySelectorAll('[data-fotos], [data-testid="cartao-pontos"], [aria-label="Próxima foto"], [aria-label="Foto anterior"]').length,
+          rola: [...el.querySelectorAll<HTMLElement>("*")].some((x) => /auto|scroll/.test(getComputedStyle(x).overflowX)),
+          nivel: !!el.querySelector('[data-testid="card-nivel"]'),
+          coracao: !!el.querySelector('[data-testid="favorito"], button[aria-pressed]'),
+          primeiraLinha: el.querySelector('[data-testid="cartao-texto"]')?.firstElementChild?.getAttribute("data-testid"),
+          precos: el.querySelectorAll('[data-testid="cartao-preco-total"]').length,
+          textoTodo: el.textContent ?? "",
+        };
+      }),
+    );
+
+    const deDuas = medidas.filter((m) => m.n === "2");
+    expect(deDuas.length, "os 8 exemplos de 2 fotos").toBe(8);
+    expect(medidas.filter((m) => m.n === "3").length, "os 7 exemplos de 3+ fotos").toBe(7);
+    for (const m of medidas) {
+      const id = `${largura} "${m.titulo}"`;
+      expect(m.carrossel, `${id}: sem carrossel, pontos ou setas`).toBe(0);
+      expect(m.rola, `${id}: nada rola de lado`).toBe(false);
+      expect(m.nivel, `${id}: nível sobre a foto`).toBe(true);
+      expect(m.coracao, `${id}: coração`).toBe(true);
+      expect(m.primeiraLinha, `${id}: "Anúncio de exemplo" na 1.ª linha`).toBe("cartao-selo-exemplo");
+      expect(m.precos, `${id}: um preço total`).toBe(1);
+      expect(m.textoTodo, `${id}: sem Comparar nem limpezas`).not.toMatch(/Comparar|limpez/i);
+      const [g, ...resto] = m.telhas;
+      expect(g.w / m.area.w, `${id}: a grande com 2/3 da largura`).toBeGreaterThan(0.6);
+      expect(g.h, `${id}: a grande na altura toda`).toBeGreaterThan(m.area.h - 2);
+      if (m.n === "2") {
+        expect(resto.length).toBe(1);
+        expect(resto[0].x, `${id}: a 2.ª ao lado da grande`).toBeGreaterThan(g.x + g.w - 1);
+        expect(resto[0].h, `${id}: a 2.ª na altura toda`).toBeGreaterThan(m.area.h - 2);
+      } else {
+        expect(resto.length).toBe(2);
+        expect(resto[1].y, `${id}: as pequenas empilhadas`).toBeGreaterThan(resto[0].y + resto[0].h - 1);
+      }
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+    await page.screenshot({ path: `tests/laboratorio/saida/t2355-buscar-${largura}.png`, fullPage: false });
+  });
+}
