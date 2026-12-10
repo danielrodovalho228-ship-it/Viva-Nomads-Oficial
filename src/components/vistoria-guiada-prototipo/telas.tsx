@@ -16,7 +16,7 @@ import {
   BOTAO_CONTINUAR_VISITA, CAIXA_ROTEIRO_VISITA, CAPA_VISITA, CARTAO_ROTEIRO_SOBRE_A_CAPA, CARTAO_ROTEIRO_VISITA, MINIATURA_VISITA, SOMBRA_CARTAO_AVALIADORES, TITULO_ROTEIRO_VISITA, VAGA_FOTO_VISITA,
 } from "@/lib/conta/visual-mockup";
 import {
-  ACHADOS, ACHADOS_FINAIS, COMODOS, CONFERENCIA, CONTRATO, FOTO, ITENS, OBRIGATORIAS, RESUMO_FINAL, SUGESTOES,
+  ACHADOS, ACHADOS_FINAIS, COMODOS, CONFERENCIA, CONTRATO, FOTO, ITENS, OBRIGATORIAS, RESUMO_FINAL, SUGESTOES, TOTAL_ITENS,
 } from "@/lib/prototipos/vistoria-guiada/fixtures";
 import { ANALISE_DA_VIVA, LEITURA_AUTOMATICA, MOMENTO, PRAZO_CONFERENCIA } from "@/lib/prototipos/vistoria-guiada/textos";
 import { cn } from "@/lib/utils";
@@ -81,7 +81,7 @@ export function Tela1() {
             <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
               <div><dt className="text-sm text-apoio">Cômodos</dt><dd className="mt-1 text-base font-semibold text-ink">8</dd></div>
               <div><dt className="text-sm text-apoio">Tempo estimado</dt><dd className="mt-1 text-base font-semibold text-ink">cerca de 35 min</dd></div>
-              <div><dt className="text-sm text-apoio">Itens do inventário</dt><dd className="mt-1 text-base font-semibold text-ink">49</dd></div>
+              <div><dt className="text-sm text-apoio">Itens do inventário</dt><dd className="mt-1 text-base font-semibold text-ink">{TOTAL_ITENS}</dd></div>
               <div><dt className="text-sm text-apoio">Dentro do raio do endereço</dt><dd className="mt-1 flex items-center gap-1 text-base font-semibold text-forest"><MapPin className="h-4 w-4" aria-hidden />Sim</dd></div>
             </dl>
           </section>
@@ -130,7 +130,7 @@ export function Tela2() {
               <div><dt className="text-sm text-apoio">Fotos</dt><dd className="font-semibold text-ink">17 de 52</dd></div>
               <div><dt className="text-sm text-apoio">Faltam</dt><dd className="font-semibold text-ink">cerca de 24 min</dd></div>
               <div><dt className="text-sm text-apoio">Vídeo do percurso</dt><dd className="font-semibold text-ink">4 min 12 s</dd></div>
-              <div><dt className="text-sm text-apoio">Itens marcados</dt><dd className="font-semibold text-ink">17 de 49</dd></div>
+              <div><dt className="text-sm text-apoio">Itens marcados</dt><dd className="font-semibold text-ink">17 de {TOTAL_ITENS}</dd></div>
             </dl>
           </section>
           <p className="flex items-start gap-2 rounded-xl bg-white px-4 py-3 text-sm text-muted"><Lock className="mt-1 h-4 w-4 shrink-0 text-sage" aria-hidden />O progresso fica guardado neste aparelho e na sua conta. Pode parar e voltar depois.</p>
@@ -385,7 +385,7 @@ export function Tela7() {
   const armario = CONFERENCIA.find((c) => c.item === "Armário sob a pia");
   return (
     <>
-      <PageTitle title="Itens em divergência" subtitle="2 de 49 itens · o resto do registro já está aceito" />
+      <PageTitle title="Itens em divergência" subtitle={`2 de ${TOTAL_ITENS} itens · o resto do registro já está aceito`} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_340px] lg:items-start">
         <div className="grid min-w-0 gap-4">
           <section className={CARTAO}>

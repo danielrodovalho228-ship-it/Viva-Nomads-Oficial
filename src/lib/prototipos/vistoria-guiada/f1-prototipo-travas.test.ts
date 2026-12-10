@@ -12,6 +12,7 @@
   C3 (tela 1) o momento (Selo, Check-in, Check-out) é só indicador, vem do contrato, sem botões;
   C4 (telas 5 e 6) a leitura automática descreve a aparência, nunca a causa; as notas das partes ficam com as palavras delas;
   C5 o protótipo vive no laboratório do repositório (rota fora da produção, ChatViva escondido, mapa de cobertura).
+  C7 (Pista 3) o total de itens é um só: a lista da tela 2 soma o mesmo que as telas 1, 3, 7 e 8 dizem.
   Roda: node --test src/lib/prototipos/vistoria-guiada/f1-prototipo-travas.test.ts
 */
 import { test } from "node:test";
@@ -229,4 +230,16 @@ test("C6 (Pista 3): a t2370 só regera as capturas a pedido — numa corrida nor
   }
   // A t2371 nunca escreve na pasta das capturas.
   assert.doesNotMatch(fonteSemComentarios(ler("tests/e2e/specs/t2371-f1-vistoria-guiada-fidelidade.spec.ts")), /writeFileSync|mkdirSync|screenshot\(\{ path/);
+});
+
+test("C7 (Pista 3): o total de itens é coerente — a lista da tela 2 soma o que as telas 1, 3, 7 e 8 dizem", async () => {
+  const f = await import("./fixtures.ts");
+  const soma = f.COMODOS.reduce((t, c) => t + Number(/(\d+) itens$/.exec(c.itens)![1]), 0);
+  assert.equal(f.TOTAL_ITENS, soma, "TOTAL_ITENS é a soma do roteiro");
+  assert.equal(f.RESUMO_FINAL.find((r) => r.k === "Itens")!.v, String(soma), "resumo da tela 8");
+  assert.equal(f.ACHADOS_FINAIS.reduce((t, a) => t + a.v, 0), soma, "os achados finais somam o total");
+  // As telas não escrevem o total à mão: leem TOTAL_ITENS.
+  const telas = fonteSemComentarios(ler("src/components/vistoria-guiada-prototipo/telas.tsx")).replace(/origin-\[[^\]]*\]/g, "");
+  assert.doesNotMatch(telas, /(?<![-\w[.])(49|50)(?![\w%\]])/, "nenhum total escrito à mão nas telas");
+  assert.ok((telas.match(/TOTAL_ITENS/g) ?? []).length >= 4, "telas 1, 3 e 7 leem TOTAL_ITENS");
 });

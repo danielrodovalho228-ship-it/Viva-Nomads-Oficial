@@ -154,16 +154,19 @@ export const CONFERENCIA: ItemDaConferencia[] = [
   { item: "Filtro do exaustor", leitura: "Falta · observado", recorte: "scale-[2.6] origin-[12%_26%]", estado: "aberto" },
 ];
 
+/** O total de itens do inventário: a soma do roteiro da tela 2 (Pista 3: um só número em todas as telas). */
+export const TOTAL_ITENS = COMODOS.reduce((t, c) => t + Number(/(\d+) itens$/.exec(c.itens)![1]), 0);
+
 /** Tela 8: o resumo e os achados do registro final. */
 export const RESUMO_FINAL = [
   { k: "Cômodos", v: "8" },
   { k: "Fotos", v: "52" },
   { k: "Vídeo do percurso", v: "11 min" },
-  { k: "Itens", v: "49" },
+  { k: "Itens", v: String(TOTAL_ITENS) },
 ] as const;
 
 export const ACHADOS_FINAIS: { k: Achado; v: number }[] = [
-  { k: "OK", v: 41 },
+  { k: "OK", v: 42 },
   { k: "Desgaste normal", v: 4 },
   { k: "Sujeira", v: 1 },
   { k: "Dano", v: 1 },
