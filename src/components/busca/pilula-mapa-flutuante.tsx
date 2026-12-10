@@ -13,7 +13,7 @@ export function PilulaMapaFlutuante({ n, onAbrir }: { n: number; onAbrir: () => 
   return (
     <Button
       type="button"
-      variant="busca"
+      variant="flutuante"
       onClick={onAbrir}
       aria-label={rotuloPilulaMapa(n)}
       className="vn-lista-mapa fixed left-1/2 z-30 -translate-x-1/2 gap-2 whitespace-nowrap font-semibold shadow-flutuante lg:hidden"
