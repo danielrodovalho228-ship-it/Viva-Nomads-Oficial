@@ -52,7 +52,7 @@ function Mosaico({ fotos, alt, prioridade }: { fotos: string[]; alt: string; pri
         priority={prioridade}
         className={n === 1 ? "col-span-3 row-span-2 h-full w-full" : "col-span-2 row-span-2 h-full w-full"}
       />
-      {n === 2 && <BrandImage src={fotos[1]} alt={`${alt} — foto 2`} {...comum} sizes={SIZES_PEQUENA} className="row-span-2 h-full w-full" />}
+      {n === 2 && <BrandImage src={fotos[1]} alt={`${alt} — foto 2`} {...comum} sizes={SIZES_PEQUENA} className="h-full w-full" />}
       {n === 3 &&
         fotos.slice(1, 3).map((src, i) => (
           <BrandImage key={`${src}-${i}`} src={src} alt={`${alt} — foto ${i + 2}`} {...comum} sizes={SIZES_PEQUENA} className="h-full w-full" />
