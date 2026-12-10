@@ -48,6 +48,14 @@ for (const largura of [390, 1280] as const) {
       }),
     );
 
+    const sonda = await cartoes.evaluateAll((els) => els.filter((el) => !el.querySelector('[data-testid="cartao-foto"] img')).map((el) => ({
+      titulo: el.querySelector('[data-testid="cartao-titulo"]')?.textContent,
+      estados: [...el.querySelectorAll("[data-foto-estado]")].map((x) => x.getAttribute("data-foto-estado")),
+      indisponivel: el.querySelectorAll('[data-testid="foto-indisponivel"]').length,
+      mosaico: el.querySelector('[data-testid="cartao-mosaico"]')?.getAttribute("data-fotos-mosaico") ?? null,
+      html: el.querySelector('[data-testid="cartao-foto"]')?.innerHTML.slice(0, 600),
+    })));
+    console.log(`SONDA2288 ${largura} ` + JSON.stringify(sonda));
     const dosExemplos = medidas.filter((m) => m.primeiraLinha === "cartao-selo-exemplo");
     expect(dosExemplos.length, "os 15 exemplos").toBe(15);
     expect(dosExemplos.filter((m) => m.n === "2").length, "os 8 exemplos de 2 fotos").toBe(8);
