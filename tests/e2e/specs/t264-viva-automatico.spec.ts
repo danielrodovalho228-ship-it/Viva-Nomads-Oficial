@@ -4,6 +4,7 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, lerSaida, novaSenha, novoSufixo, pngDeTeste, cnpjAleatorio } from "../fixtures/laboratorio";
+import { MOTIVO_PORTAS_ESCONDIDAS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /**
  * L-43 (vigia, 24/10): o painel não assenta em "networkidle" (t183, L-40); espera até 10 s e segue para o elemento.
@@ -113,6 +114,9 @@ async function codigoDaCaixa(usuarioId: string, depoisDe: string): Promise<strin
 test.describe("T264 — Viva rodando automático (Prompt 38)", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.skip(!hasAccount("admin"), "Sem a conta admin de teste: a automação do dia é rodada pelo admin.");
+  // E1368 (ORDEM-DUET-2190): com a flag dos serviços desligada, nenhum pedido automático nem sugestão ao morador
+  // dispara. A prova desse estado é a trava src/lib/parceiros/e1368-portas-internas.test.ts (P8, P9).
+  test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
   test.describe.configure({ mode: "serial" });
   test.use({ actionTimeout: 15_000, navigationTimeout: 30_000 });
 
@@ -275,6 +279,7 @@ test.describe("T264 — Viva rodando automático (Prompt 38)", () => {
   });
 
   test("6. morador vê a sugestão de mudança 7 dias antes da saída (só sugestão)", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
     test.setTimeout(90_000);
     const { data: env } = await adm().from("automacoes_envios").select("chave").eq("usuario_id", ids.morador!).like("chave", "sugestao_parceiros_morador:%");
     expect(env).toHaveLength(1);

@@ -11,6 +11,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { acoesDaEstadia, type ContratoDaEstadia } from "../../src/lib/estadia/acoes.ts";
+// E1368 (portas internas): a contagem é a da versão com os serviços públicos LIGADOS (como hoje); o estado
+// desligado é da trava src/lib/parceiros/e1368-portas-internas.test.ts.
+process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO = "on";
 
 const RAIZ = new URL("../../", import.meta.url).pathname;
 const ler = (p: string) => readFileSync(RAIZ + p, "utf8");

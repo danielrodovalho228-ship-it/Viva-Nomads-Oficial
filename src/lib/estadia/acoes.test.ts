@@ -10,6 +10,10 @@ import { join } from "node:path";
 import { PROIBIDAS_NO_COGUMELO, acoesDaEstadia, encerrarDaEstadia, hrefPedirServico, mensagemDaEstadia, type ContratoDaEstadia } from "./acoes.ts";
 import { fonteSemComentarios as semComentarios } from "../fonte-sem-comentarios.ts";
 
+// E1368 (portas internas): este teste descreve a versão com os serviços públicos LIGADOS (como hoje); o estado
+// desligado é da trava src/lib/parceiros/e1368-portas-internas.test.ts.
+process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO = "on";
+
 const SRC = new URL("../../", import.meta.url).pathname;
 const ler = (p: string) => readFileSync(join(SRC, p), "utf8");
 

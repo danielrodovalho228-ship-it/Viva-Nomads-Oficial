@@ -2,7 +2,7 @@ import { test, expect, type Page, type Browser } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, liberarLimiteLogin, liberarLimiteLoginIp, novaSenha, novoSufixo, tornarContratoVigente, cnpjAleatorio } from "../fixtures/laboratorio";
-import { SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
+import { SERVICOS_ESCONDIDOS, comServicos } from "../fixtures/servicos-publicos";
 
 /*
   T262 — Prompt 41 (funcional, a 390 e 1280 px):
@@ -478,9 +478,10 @@ test.describe("T262 — cogumelo na página da estadia (laboratório)", () => {
 
   const ITENS = {
     // E539 (iv): "Falar com…" (o "Mensagem" do cartão) e "Ver instruções de chegada" (painel da página) saíram da folha.
-    moradorAntes: ["Ver o contrato", "Propor alteração de datas", "Pedir limpeza", "Pedir manutenção"],
-    moradorDepois: ["Ver o contrato", "Propor alteração de datas", "Pedir limpeza", "Pedir manutenção"],
-    proprietario: ["Ver o contrato", "Propor alteração de datas", "Pedir limpeza", "Pedir manutenção", "Ver no calendário"],
+    // E1368 (portas internas): as portas para os serviços seguem a flag (fixtures/servicos-publicos.ts); escondidas, saem daqui.
+    moradorAntes: ["Ver o contrato", "Propor alteração de datas", ...comServicos("Pedir limpeza", "Pedir manutenção")],
+    moradorDepois: ["Ver o contrato", "Propor alteração de datas", ...comServicos("Pedir limpeza", "Pedir manutenção")],
+    proprietario: ["Ver o contrato", "Propor alteração de datas", ...comServicos("Pedir limpeza", "Pedir manutenção"), "Ver no calendário"],
   };
 
   test.beforeAll(async () => {
@@ -585,8 +586,10 @@ test.describe("T262 — cogumelo na página da estadia (laboratório)", () => {
         const href = (rotulo: string) => folha.getByRole("link", { name: rotulo, exact: true }).getAttribute("href");
         expect(await href("Ver o contrato")).toBe(quem === "morador" ? `/dashboard/estadia/${ids.contrato}/contrato` : `/dashboard/contratos/${ids.contrato}`);
         expect(await href("Propor alteração de datas")).toBe(`/dashboard/estadia/${ids.contrato}/alteracao`);
-        expect(await href("Pedir limpeza")).toBe(`/parceiros/buscar?categoria=limpeza&cidade=Uberl%C3%A2ndia&imovel=${ids.imovel}`);
-        expect(await href("Pedir manutenção")).toBe(`/parceiros/buscar?categoria=manutencao&cidade=Uberl%C3%A2ndia&imovel=${ids.imovel}`);
+        if (!SERVICOS_ESCONDIDOS) {
+          expect(await href("Pedir limpeza")).toBe(`/parceiros/buscar?categoria=limpeza&cidade=Uberl%C3%A2ndia&imovel=${ids.imovel}`);
+          expect(await href("Pedir manutenção")).toBe(`/parceiros/buscar?categoria=manutencao&cidade=Uberl%C3%A2ndia&imovel=${ids.imovel}`);
+        }
         if (quem === "proprietário") expect(await href("Ver no calendário")).toBe("/dashboard/agenda");
         // E539 (iv): nada da folha repete o que a página já mostra.
         await expect(folha.getByRole("link", { name: /^Falar com o|^Ver instruções de chegada$/ })).toHaveCount(0);

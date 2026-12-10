@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
+import { SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T903 — E469 (PC13), acabamento do painel do parceiro, 390 e 1280, sessão real:
@@ -71,16 +72,19 @@ test.describe("T903 — E469: acabamento do painel do parceiro", () => {
       await p.getByTestId("parceiro-galeria-lista").scrollIntoViewIfNeeded();
       await p.screenshot({ path: `tests/laboratorio/saida/t903-galeria-${w}.png` });
 
-      // 3) Cartão para divulgar: as duas prévias chegam à imagem inteira.
-      await p.getByTestId("parceiro-aba-cartao").click();
-      await p.getByTestId("parceiro-gerar-cartao").click();
-      const previas = p.getByTestId("cartao-previas").locator("[data-imagem-fase]");
-      await expect(previas).toHaveCount(2, { timeout: 45_000 });
-      for (const i of [0, 1]) await expect(previas.nth(i)).toHaveAttribute("data-imagem-fase", "pronta", { timeout: 45_000 });
-      await expect(p.getByTestId("cartao-previas").getByText("Gerando a prévia…")).toHaveCount(0);
-      expect(await p.getByTestId("cartao-previa").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1080);
-      await p.getByTestId("cartao-previas").scrollIntoViewIfNeeded();
-      await p.screenshot({ path: `tests/laboratorio/saida/t903-cartao-${w}.png` });
+      // E1368 (portas internas): as portas para os serviços seguem a flag (fixtures/servicos-publicos.ts); escondidas, saem daqui.
+      if (!SERVICOS_ESCONDIDOS) {
+        // 3) Cartão para divulgar: as duas prévias chegam à imagem inteira.
+        await p.getByTestId("parceiro-aba-cartao").click();
+        await p.getByTestId("parceiro-gerar-cartao").click();
+        const previas = p.getByTestId("cartao-previas").locator("[data-imagem-fase]");
+        await expect(previas).toHaveCount(2, { timeout: 45_000 });
+        for (const i of [0, 1]) await expect(previas.nth(i)).toHaveAttribute("data-imagem-fase", "pronta", { timeout: 45_000 });
+        await expect(p.getByTestId("cartao-previas").getByText("Gerando a prévia…")).toHaveCount(0);
+        expect(await p.getByTestId("cartao-previa").evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1080);
+        await p.getByTestId("cartao-previas").scrollIntoViewIfNeeded();
+        await p.screenshot({ path: `tests/laboratorio/saida/t903-cartao-${w}.png` });
+      }
       expect(await p.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
       await ctx.close();
     });

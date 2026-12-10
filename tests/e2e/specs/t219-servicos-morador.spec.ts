@@ -1,6 +1,7 @@
 // Portão pós-#1509/#1512 (Pista C, 29/10): E228 (links da auditoria) e botões do observador da QA; roda no lab-crítico deste PR.
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { MOTIVO_PORTAS_ESCONDIDAS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /**
  * T219 — Serviços do morador e do dono (ordem 521c5af7; desde o Prompt 31b, a fusão com os parceiros). 390 e 1280 px.
@@ -51,6 +52,7 @@ test.describe("T219 — Serviços: categorias de parceiros e Meus pedidos", () =
 
   for (const largura of [390, 1280]) {
     test(`a ${largura}px: categorias de parceiros na cidade, nota fixa e Meus pedidos vazio; sem catálogo antigo`, async ({ browser }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
       test.setTimeout(120_000);
       const page = await entrar(browser, inq.email, senha);
       await page.setViewportSize({ width: largura, height: largura > 500 ? 900 : 844 });

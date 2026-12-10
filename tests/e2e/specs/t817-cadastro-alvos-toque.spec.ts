@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { areaDeToque } from "../fixtures/area-toque";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { noPasso } from "../fixtures/cadastro";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /*
   T817 — varredura 02/11 (Pista A): no cadastro do anúncio, num aparelho de toque (390 e 768 px), os controles pequenos
@@ -35,7 +36,8 @@ test.describe("T817 — cadastro: alvos de toque de 44 px", () => {
         ["detalhes", '[data-testid="contador"] button'],
         ["detalhes", '[data-testid="contador-miolo"]'],
         ["regras", '[data-testid$="-toggle"][role="switch"]'],
-        ["fotos", '[data-testid="porta-fotografo-link"]'],
+        // E1368 (portas internas): as portas para os serviços seguem a flag (fixtures/servicos-publicos.ts); escondidas, saem daqui.
+        ...comServicos<[string, string]>(["fotos", '[data-testid="porta-fotografo-link"]']),
         ["preco", '[data-testid="adicionar-faixa"]'],
         // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o motivo que se toca é o
         // v2-publicar-motivo, só no telemóvel (<640 px, logo acima do rodapé); a partir de 640 px o motivo é texto no

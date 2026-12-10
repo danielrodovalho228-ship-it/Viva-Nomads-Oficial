@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { MOTIVO_PORTAS_ESCONDIDAS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T736 — E284 (conferência do Muse contra a folha aprovada, Tela 1, 30/10), a 1280 e 390: a seção "Serviços" aparece
@@ -31,6 +32,7 @@ test.describe("T736 — E284: Serviços na home de todo morador", () => {
 
   for (const largura of [1280, 390] as const) {
     test(`${largura} px: morador sem cidade e sem estadia vê os Serviços depois de "Salve seus favoritos"`, async ({ browser }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
       const p = await entrar(browser, morador.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
@@ -59,6 +61,7 @@ test.describe("T736 — E284: Serviços na home de todo morador", () => {
   }
 
   test("quem também é dono, no modo morador, vê a seção uma vez só", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
     await adm().from("profiles").update({ preferred_mode: "tenant", papel_ativo: "morador" }).eq("id", ids.dono!);
     const p = await entrar(browser, dono.email, senha);
     await p.goto("/dashboard", { waitUntil: "domcontentloaded" });

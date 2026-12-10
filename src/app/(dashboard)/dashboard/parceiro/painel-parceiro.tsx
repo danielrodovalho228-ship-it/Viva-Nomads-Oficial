@@ -11,6 +11,7 @@ import { CartaoCompartilhar } from "@/components/cartoes/cartao-compartilhar";
 import { meuCartaoDoParceiro } from "@/lib/data/cartoes-actions";
 import type { PacoteDeCompartilhar } from "@/lib/data/cartoes-servidor";
 import { reaisParaCampo } from "@/lib/reais";
+import { abasDoPainelParceiro, hrefDaPorta } from "@/lib/parceiros/portas-servicos";
 import { PERGUNTA_NOTA, TEXTO_NOTA_DO_SERVICO } from "@/lib/parceiros/fiscal";
 import { LINK_DOCUMENTO } from "@/lib/documento-pessoa";
 import { avisoCapaNoEditor, capaDoParceiro } from "@/lib/parceiros/apresentacao";
@@ -75,6 +76,8 @@ export function PainelParceiroCliente({ inicial, pagamentoAtivo }: { inicial: Pa
   }
 
   const suspenso = p.status === "suspenso";
+  // E1368 (portas internas): com a página pública escondida pela flag, nem "Ver a página" nem o cartão com QR.
+  const verPagina = hrefDaPorta(`/parceiros/${p.slug}`);
 
   return (
     <div className="space-y-4" data-testid="painel-parceiro" data-status={p.status}>
@@ -96,9 +99,11 @@ export function PainelParceiroCliente({ inicial, pagamentoAtivo }: { inicial: Pa
           <div className="flex flex-wrap gap-2">
             {p.status === "publicado" && (
               <>
-                <ButtonLink href={`/parceiros/${p.slug}`} variant="secondary" size="sm" target="_blank" data-testid="parceiro-ver-pagina">
-                  <ExternalLink className="h-4 w-4" aria-hidden /> Ver a página
-                </ButtonLink>
+                {verPagina && (
+                  <ButtonLink href={verPagina} variant="secondary" size="sm" target="_blank" data-testid="parceiro-ver-pagina">
+                    <ExternalLink className="h-4 w-4" aria-hidden /> Ver a página
+                  </ButtonLink>
+                )}
                 <ConfirmarNaPagina aviso="Pausar a página? Ela sai do ar e da busca até você publicar de novo." confirmar="Pausar" onConfirmar={() => rodar(pausarPagina, "Página pausada.")} disabled={pendente} size="sm" testid="parceiro-pausar">
                   Pausar
                 </ConfirmarNaPagina>
@@ -163,7 +168,7 @@ export function PainelParceiroCliente({ inicial, pagamentoAtivo }: { inicial: Pa
 
       {/* E461: "Abrir minha página" (Imóveis fixos) leva aqui quando a página ainda não está no ar. */}
       <div id="editor-pagina" role="tablist" aria-label="Seções do painel de parceiro" className="grid scroll-mt-24 grid-cols-2 gap-2 sm:grid-cols-5">
-        {ABAS.map((a) => (
+        {abasDoPainelParceiro(ABAS).map((a) => (
           <button
             key={a.id}
             type="button"
