@@ -13,6 +13,7 @@
   C4 (telas 5 e 6) a leitura automática descreve a aparência, nunca a causa; as notas das partes ficam com as palavras delas;
   C5 o protótipo vive no laboratório do repositório (rota fora da produção, ChatViva escondido, mapa de cobertura).
   C7 (Pista 3) o total de itens é um só: a lista da tela 2 soma o mesmo que as telas 1, 3, 7 e 8 dizem.
+  C8 (Pista 3) as capturas refazem-se no laboratório (linhas-de-base.yml, so_capturas_f1), não na máquina de quem constrói.
   Roda: node --test src/lib/prototipos/vistoria-guiada/f1-prototipo-travas.test.ts
 */
 import { test } from "node:test";
@@ -242,4 +243,14 @@ test("C7 (Pista 3): o total de itens é coerente — a lista da tela 2 soma o qu
   const telas = fonteSemComentarios(ler("src/components/vistoria-guiada-prototipo/telas.tsx")).replace(/origin-\[[^\]]*\]/g, "");
   assert.doesNotMatch(telas, /(?<![-\w[.])(49|50)(?![\w%\]])/, "nenhum total escrito à mão nas telas");
   assert.ok((telas.match(/TOTAL_ITENS/g) ?? []).length >= 4, "telas 1, 3 e 7 leem TOTAL_ITENS");
+});
+
+test("C8 (Pista 3): as 16 capturas refazem-se no laboratório, pela rotina das linhas de base, e saem para revisão", () => {
+  const wf = ler(".github/workflows/linhas-de-base.yml");
+  assert.match(wf, /so_capturas_f1:/, "o disparo manual tem a opção das capturas da F1");
+  const passo = wf.slice(wf.indexOf("- name: Refazer as capturas do protótipo F1"), wf.indexOf("- name: Listar o que mudou"));
+  assert.match(passo, /npx playwright test t2370-f1-vistoria-guiada-capturas/);
+  assert.match(passo, /GERAR_CAPTURAS_F1: "1"/);
+  assert.match(passo, /mcr\.microsoft\.com\/playwright:/, "na imagem oficial do Playwright, como as imagens-base");
+  assert.match(wf, /git ls-files -m -o --exclude-standard tests\/e2e\/visual docs\/capturas\/f1-vistoria-guiada/, "as capturas entram na evidência");
 });
