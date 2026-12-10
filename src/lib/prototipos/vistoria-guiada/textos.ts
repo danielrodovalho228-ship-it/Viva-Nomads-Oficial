@@ -10,7 +10,7 @@
 export const ANALISE_DA_VIVA = {
   passo: "Análise da Viva",
   preparo: "A comparação das fotos dos dois lados foi preparada pelo assistente de IA da Viva.",
-  decisao: "Quem decide o estado do item é uma pessoa da equipe da Viva.",
+  decisao: "Quem decide o estado do item é a equipe da Viva.",
   falar: "Falar com a equipe",
 } as const;
 
