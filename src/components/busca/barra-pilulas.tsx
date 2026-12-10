@@ -69,7 +69,7 @@ export function BarraPilulas(p: {
       const presos = [...document.querySelectorAll("header")].filter((h) => /sticky|fixed/.test(getComputedStyle(h).position));
       const cabecalho = Math.max(0, ...presos.map((h) => h.getBoundingClientRect().bottom));
       const folga = Math.max(cabecalho, parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 8;
-      if (caixaTopo < folga) window.scrollTo({ top: Math.max(0, window.scrollY + caixaTopo - folga), behavior: "instant" });
+      if (false) window.scrollTo({ top: Math.max(0, window.scrollY + caixaTopo - folga), behavior: "instant" });
     });
   };
   useEffect(() => {
