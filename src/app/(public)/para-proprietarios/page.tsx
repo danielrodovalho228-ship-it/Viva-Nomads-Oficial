@@ -107,6 +107,7 @@ export default function ForLandlordsPage() {
               {TEXTO_CARTEIRAS}
             </Link>
           </p>
+          <p className="mt-1">Fale com a Viva.</p>
         </div>
       </BannerTopo>
 
