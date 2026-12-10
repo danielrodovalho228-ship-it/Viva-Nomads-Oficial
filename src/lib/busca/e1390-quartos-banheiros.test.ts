@@ -39,8 +39,10 @@ test("Q3: Número exato — quartos e banheiros iguais ao escolhido, nem mais ne
   assert.equal(passa({ bedrooms: 3 }, { minBedrooms: 2 }), true);
   assert.equal(passa({ bedrooms: 3 }, { minBedrooms: 2, numeroExato: true }), false);
   assert.equal(passa({ bedrooms: 2 }, { minBedrooms: 2, numeroExato: true }), true);
-  assert.equal(passa({ bathrooms: 2 }, { minBathrooms: 1, numeroExato: true }), false);
-  assert.equal(passa({ bathrooms: 1 }, { minBathrooms: 1, numeroExato: true }), true);
+  // Asserção alterada (Pista 3, ORDEM-DUET-2302): no mockup aprovado os Banheiros têm o seu próprio "Número exato"
+  // (exatoBanheiros, ?exatob=1); o dos Quartos já não mexe neles (Q11).
+  assert.equal(passa({ bathrooms: 2 }, { minBathrooms: 1, exatoBanheiros: true }), false);
+  assert.equal(passa({ bathrooms: 1 }, { minBathrooms: 1, exatoBanheiros: true }), true);
   // "Número exato" sozinho não filtra nada (nem conta como filtro ligado).
   assert.equal(passa({ bedrooms: 4 }, { numeroExato: true }), true);
   assert.equal(contarFiltrosPainel({ ...FILTROS_PAINEL_VAZIOS, numeroExato: true }), 0);
@@ -72,8 +74,9 @@ test("Q6: contagem e resumo contam os filtros novos", () => {
 
 test("Q7: a URL — ?quartos=1..5, ?studio=1, ?banheiros=1..5, ?exato=1, ?acess=a,b; lixo é ignorado", () => {
   const sp = new URLSearchParams("quartos=5&banheiros=3&exato=1");
-  assert.deepEqual(quartosBanheirosDaUrl(sp), { minBedrooms: 5, studioOnly: false, minBathrooms: 3, numeroExato: true });
-  assert.deepEqual(quartosBanheirosDaUrl(new URLSearchParams("quartos=9&banheiros=0&studio=1")), { minBedrooms: 0, studioOnly: true, minBathrooms: 0, numeroExato: false });
+  // Asserção alterada (Pista 3, ORDEM-DUET-2302): a leitura traz também o "Número exato" dos Banheiros (?exatob=1).
+  assert.deepEqual(quartosBanheirosDaUrl(sp), { minBedrooms: 5, studioOnly: false, minBathrooms: 3, numeroExato: true, exatoBanheiros: false });
+  assert.deepEqual(quartosBanheirosDaUrl(new URLSearchParams("quartos=9&banheiros=0&studio=1")), { minBedrooms: 0, studioOnly: true, minBathrooms: 0, numeroExato: false, exatoBanheiros: false });
   // Na ordem da folha, sem a chave inventada.
   assert.deepEqual(acessibilidadeDaUrl("portas80cm,inventado,elevadorOuTerreo"), ["elevadorOuTerreo", "portas80cm"]);
   assert.deepEqual(acessibilidadeDaUrl(null), []);
@@ -108,4 +111,26 @@ test("Q10: a acessibilidade do proprietário chega à lista E ao imóvel avulso 
   };
   assert.match(corpo("listProperties"), /await attachAcessibilidade\(supabase, mapped\);/);
   assert.match(corpo("getPropertySemCache"), /await attachAcessibilidade\(supabase, \[base\]\);/);
+});
+
+// Pista 3 (ORDEM-DUET-2302): no mockup aprovado cada grupo tem o seu "Número exato" — o dos Quartos (?exato=1) e o dos
+// Banheiros (?exatob=1) —, independentes. E a pílula mostra o número sem o "+" quando é exato (o mutante que punha "+"
+// sempre passava na suíte).
+test("Q11: 'Número exato' por grupo — quartos e banheiros independentes; a pílula e o resumo sem o '+'", async () => {
+  assert.equal(passa({ bedrooms: 3 }, { minBedrooms: 3, numeroExato: true }), true);
+  assert.equal(passa({ bathrooms: 2 }, { minBathrooms: 1, numeroExato: true }), true, "o exato dos Quartos não mexe nos Banheiros");
+  assert.equal(passa({ bathrooms: 2 }, { minBathrooms: 1, exatoBanheiros: true }), false);
+  assert.equal(passa({ bathrooms: 1 }, { minBathrooms: 1, exatoBanheiros: true }), true);
+  assert.equal(passa({ bedrooms: 3 }, { minBedrooms: 2, exatoBanheiros: true }), true, "o exato dos Banheiros não mexe nos Quartos");
+  assert.deepEqual(quartosBanheirosDaUrl(new URLSearchParams("banheiros=2&exatob=1")), { minBedrooms: 0, studioOnly: false, minBathrooms: 2, numeroExato: false, exatoBanheiros: true });
+  assert.equal(contarFiltrosPainel({ ...FILTROS_PAINEL_VAZIOS, exatoBanheiros: true }), 0);
+  const r = resumoFiltros({ ...FILTROS_PAINEL_VAZIOS, minBedrooms: 2, minBathrooms: 1, numeroExato: true });
+  assert.match(r, /2 quartos/);
+  assert.match(r, /1\+ banheiro/);
+  const { valorQuartos } = await import("./painel-filtros.ts");
+  assert.equal(valorQuartos({ ...FILTROS_PAINEL_VAZIOS, minBedrooms: 2, minBathrooms: 1 }), "2+ quartos · 1+ banh.");
+  assert.equal(valorQuartos({ ...FILTROS_PAINEL_VAZIOS, minBedrooms: 2, minBathrooms: 1, numeroExato: true }), "2 quartos · 1+ banh.");
+  assert.equal(valorQuartos({ ...FILTROS_PAINEL_VAZIOS, minBedrooms: 2, minBathrooms: 1, exatoBanheiros: true }), "2+ quartos · 1 banh.");
+  assert.equal(imovelBateComBusca("banheiros=1&exatob=1", { ...base, id: "x", city: "Uberlândia", bathrooms: 2 } as unknown as Parameters<typeof imovelBateComBusca>[1]), false);
+  assert.match(normalizarBusca("?banheiros=2&exatob=1"), /exatob=1/);
 });

@@ -171,3 +171,19 @@ test("L1: largura cheia no celular — a faixa de cima não estreita nem centra 
   assert.ok(!/(^|\s)(max-w-(?!none)|mx-auto)/.test(topo.replace(/\blg:[^\s"]+/g, "")), "faixa de cima estreita/centrada no celular");
   assert.match(BUSCA, /<FolhaQuartos\b/);
 });
+
+// Pista 3 (ORDEM-DUET-2302), conformidade com os mockups aprovados (Canal: MOCKUP-E1390-sequencia-aprovada.html, passos
+// 2 e 4, e MOCKUP-E1390-filtros-aprovado.html): "Número exato" mora LOGO ABAIXO da barra de Quartos; na folha dedicada,
+// os Banheiros têm o seu próprio "Número exato" abaixo da barra deles; "Limpar" por grupo nas DUAS folhas; as barras
+// segmentadas são pílulas (border-radius 999px no mockup).
+test("Q3: 'Número exato' abaixo de cada barra (o dos Banheiros só na folha dedicada); Limpar nas duas; barra em pílula", () => {
+  const iQ = QUARTOS.indexOf('nome="quartos"');
+  const iEQ = QUARTOS.indexOf('testId="faceta-exato"');
+  const iB = QUARTOS.indexOf('nome="banheiros"');
+  const iEB = QUARTOS.indexOf('testId="faceta-exato-banheiros"');
+  assert.ok(iQ > 0 && iEQ > iQ && iB > iEQ && iEB > iB, `ordem: barra Quartos → Número exato → barra Banheiros → Número exato (${iQ}, ${iEQ}, ${iB}, ${iEB})`);
+  assert.match(QUARTOS, /\{exatoBanheiros && \(/, "o 'Número exato' dos Banheiros é opcional (a folha Filtros não o mostra)");
+  assert.match(QUARTOS, /<BarrasQuartosBanheiros r=\{r\} contar=\{contar\} muda=\{[^}]*\}[^/]*limpar exatoBanheiros \/>/);
+  assert.match(FOLHA, /<BarrasQuartosBanheiros r=\{rascunho\} contar=\{contar\} muda=\{[^}]*\}\)+\} limpar \/>/);
+  assert.match(QUARTOS, /role="radiogroup"[^>]*className="flex w-full overflow-hidden rounded-full border border-line"/);
+});

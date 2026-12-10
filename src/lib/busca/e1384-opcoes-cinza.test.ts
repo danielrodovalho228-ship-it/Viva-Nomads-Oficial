@@ -93,3 +93,11 @@ test("O7: folha de filtros — toda opção que desativa cita a explicação; as
   assert.doesNotMatch(fora, /<CaixaRapida\b/, "CaixaRapida fora de um Grupo (sem a linha que explica o cinza)");
   assert.match(s, /<Grupo titulo="Filtros rápidos" escondido testId="caixas-rapidas" grade>/);
 });
+
+// Pista 3 (ORDEM-DUET-2302): o "Número exato" desativa quando o número escolhido daria 0 — e ficava sem explicação.
+test("O8: 'Número exato' em cinza mostra a linha e a cita", () => {
+  const s = ler("src/components/busca/folha-quartos.tsx");
+  const caixa = s.slice(s.indexOf("function CaixaExato("));
+  assert.match(caixa, /aria-describedby=\{f\.desabilitado \? id : undefined\}/);
+  assert.match(caixa, /\{f\.desabilitado && <ExplicacaoCinza id=\{id\} \/>\}/);
+});

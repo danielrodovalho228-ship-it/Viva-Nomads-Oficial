@@ -28,8 +28,10 @@ export interface FiltrosPainel {
   minBathrooms?: number;
   /** E1390: "Studio" na barra de quartos (`?studio=1`) — sem quarto separado ou do tipo Studio / kitnet. */
   studioOnly?: boolean;
-  /** E1390: "Número exato" (`?exato=1`): quartos e banheiros IGUAIS ao escolhido (sozinho não filtra). */
+  /** E1390: "Número exato" dos Quartos (`?exato=1`): quartos IGUAIS ao escolhido (sozinho não filtra). */
   numeroExato?: boolean;
+  /** E1390 (mockup aprovado, Pista 3): o "Número exato" dos Banheiros (`?exatob=1`), independente do dos Quartos. */
+  exatoBanheiros?: boolean;
   /** E1390: itens de acessibilidade informados pelo proprietário (`?acess=`); precisa ter todos. */
   acessibilidade?: ItemChecklist[];
   petsOnly: boolean;
@@ -89,6 +91,7 @@ export const FILTROS_PAINEL_VAZIOS: FiltrosPainel = {
   minBathrooms: 0,
   studioOnly: false,
   numeroExato: false,
+  exatoBanheiros: false,
   acessibilidade: [],
   petsOnly: false,
   petPorte: "",
@@ -130,14 +133,24 @@ export const OPCOES_QUARTOS: { valor: number; rotulo: string }[] = [1, 2, 3, 4, 
 export const OPCOES_BANHEIROS: { valor: number; rotulo: string }[] = [1, 2, 3, 4, 5].map((valor) => ({ valor, rotulo: `${valor}+` }));
 const NUMEROS_VALIDOS = new Set([1, 2, 3, 4, 5]);
 
-/** E1390: `?quartos=1..5`, `?studio=1`, `?banheiros=1..5`, `?exato=1` (a /buscar e o alerta leem por aqui). */
-export function quartosBanheirosDaUrl(sp: URLSearchParams): Pick<FiltrosPainel, "minBedrooms"> & Required<Pick<FiltrosPainel, "studioOnly" | "minBathrooms" | "numeroExato">> {
+/** E1390: `?quartos=1..5`, `?studio=1`, `?banheiros=1..5`, `?exato=1`, `?exatob=1` (a /buscar e o alerta leem por aqui). */
+export function quartosBanheirosDaUrl(sp: URLSearchParams): Pick<FiltrosPainel, "minBedrooms"> & Required<Pick<FiltrosPainel, "studioOnly" | "minBathrooms" | "numeroExato" | "exatoBanheiros">> {
   const n = (k: string) => {
     const v = Number(sp.get(k));
     return NUMEROS_VALIDOS.has(v) ? v : 0;
   };
   const studioOnly = sp.get("studio") === "1";
-  return { minBedrooms: studioOnly ? 0 : n("quartos"), studioOnly, minBathrooms: n("banheiros"), numeroExato: sp.get("exato") === "1" };
+  return { minBedrooms: studioOnly ? 0 : n("quartos"), studioOnly, minBathrooms: n("banheiros"), numeroExato: sp.get("exato") === "1", exatoBanheiros: sp.get("exatob") === "1" };
+}
+
+/**
+ * E1390: o que a pílula "Quartos e banheiros" mostra quando há escolha ("2+ quartos · 1+ banh."); null = o rótulo. Sem o
+ * "+" no grupo com "Número exato" (cada grupo tem o seu, no mockup aprovado).
+ */
+export function valorQuartos(f: FiltrosPainel): string | null {
+  const q = f.studioOnly ? "Studio" : f.minBedrooms ? `${f.minBedrooms}${f.numeroExato ? "" : "+"} ${f.minBedrooms === 1 ? "quarto" : "quartos"}` : null;
+  const b = f.minBathrooms ? `${f.minBathrooms}${f.exatoBanheiros ? "" : "+"} banh.` : null;
+  return [q, b].filter(Boolean).join(" · ") || null;
 }
 
 /** E1390: quantidade (quartos ou banheiros) que passa — "a partir de" ou, com "Número exato", igual. */
@@ -278,7 +291,7 @@ export function passaNoPainel(p: ImovelFiltravel, f: FiltrosPainel, agora: Date 
   if (f.maxPrice && precoDeBusca(p) > f.maxPrice) return false;
   if (f.studioOnly && !(p.bedrooms === 0 || tipoCanonico(p.propertyType ?? "") === "studio")) return false;
   if (!f.studioOnly && !passaQuantidade(p.bedrooms, f.minBedrooms, f.numeroExato)) return false;
-  if (!passaQuantidade(p.bathrooms, f.minBathrooms, f.numeroExato)) return false;
+  if (!passaQuantidade(p.bathrooms, f.minBathrooms, f.exatoBanheiros)) return false;
   if (!passaAcessibilidade(p, f.acessibilidade)) return false;
   if (f.petsOnly && !p.petsAllowed) return false;
   if (f.petsOnly && f.petPorte && !aceitaPorte(p.petsAllowed, p.petsRegras, f.petPorte)) return false;
@@ -382,10 +395,11 @@ export function rotuloMostrar(n: number): string {
 export function resumoFiltros(f: FiltrosPainel): string {
   const partes: string[] = [];
   if (f.maxPrice) partes.push(OPCOES_PRECO.find((o) => o.valor === f.maxPrice)?.rotulo ?? `Até R$ ${f.maxPrice}`);
-  const mais = f.numeroExato ? "" : "+";
+  const maisQ = f.numeroExato ? "" : "+";
+  const maisB = f.exatoBanheiros ? "" : "+";
   if (f.studioOnly) partes.push("Studio");
-  else if (f.minBedrooms) partes.push(`${f.minBedrooms}${mais} ${f.minBedrooms === 1 ? "quarto" : "quartos"}`);
-  if (f.minBathrooms) partes.push(`${f.minBathrooms}${mais} ${f.minBathrooms === 1 ? "banheiro" : "banheiros"}`);
+  else if (f.minBedrooms) partes.push(`${f.minBedrooms}${maisQ} ${f.minBedrooms === 1 ? "quarto" : "quartos"}`);
+  if (f.minBathrooms) partes.push(`${f.minBathrooms}${maisB} ${f.minBathrooms === 1 ? "banheiro" : "banheiros"}`);
   for (const a of f.acessibilidade ?? []) partes.push(ROTULO_ACESSIBILIDADE[a]);
   if (f.periodo) partes.push(OPCOES_ESTADIA.find((o) => o.valor === f.periodo)?.rotulo ?? "Estadia");
   if (f.entrada && f.datasFlexiveis) partes.push("Datas flexíveis");

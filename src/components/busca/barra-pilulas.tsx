@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowLeft, ChevronDown, Map as IconeMapa, SlidersHorizontal } from "lucide-react";
 import { Chip } from "@/components/ui/chip";
 import { CampoData } from "@/components/ui/campo-data";
-import { OPCOES_ESTADIA, type FiltrosPainel } from "@/lib/busca/painel-filtros";
+import { OPCOES_ESTADIA, valorQuartos, type FiltrosPainel } from "@/lib/busca/painel-filtros";
 import { valorDaPilula } from "@/lib/busca/pilulas";
 import { algumaEmCinza, facetaUnica } from "@/lib/busca/facetas";
 import { ExplicacaoCinza } from "./explicacao-cinza";
@@ -13,13 +13,8 @@ import { SalvarBusca } from "./salvar-busca";
 import { ROTULO_DATAS_FLEXIVEIS } from "@/lib/busca/datas-flexiveis";
 import { cn } from "@/lib/utils";
 
-/** E1390: o que a pílula "Quartos e banheiros" mostra quando há escolha ("2+ quartos · 1+ banh."); null = o rótulo. */
-export function valorQuartos(f: FiltrosPainel): string | null {
-  const mais = f.numeroExato ? "" : "+";
-  const q = f.studioOnly ? "Studio" : f.minBedrooms ? `${f.minBedrooms}${mais} ${f.minBedrooms === 1 ? "quarto" : "quartos"}` : null;
-  const b = f.minBathrooms ? `${f.minBathrooms}${mais} banh.` : null;
-  return [q, b].filter(Boolean).join(" · ") || null;
-}
+// E1390: o valor da pílula "Quartos e banheiros" mora em painel-filtros.ts (testável sem o React); reexportado aqui.
+export { valorQuartos };
 
 /**
  * E1390 (busca à FF; decisão do Daniel, 10/12): a barra de busca da /buscar e a linha de controles.

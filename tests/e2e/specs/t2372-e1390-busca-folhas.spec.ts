@@ -112,6 +112,45 @@ test("390 px — sequência do mockup: folha Quartos e banheiros, folha Filtros 
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
+// Pista 3 (ORDEM-DUET-2302): conformidade com os mockups aprovados (Canal: MOCKUP-E1390-sequencia-aprovada.html, passos 2 e
+// 4; MOCKUP-E1390-filtros-aprovado.html). "Número exato" logo abaixo de CADA barra na folha dedicada (o dos Banheiros é
+// independente, ?exatob=1); as barras são pílulas; na folha Filtros, "Limpar" por grupo e só o "Número exato" dos Quartos.
+test("390 px — mockup: 'Número exato' abaixo de cada barra, independentes; barras em pílula; Limpar por grupo nas duas folhas", async ({ page }) => {
+  await abrirBusca(page, 390);
+  await page.getByTestId("pilula-quartos").click();
+  const folhaQ = page.getByTestId("folha-quartos");
+  await expect(folhaQ).toBeVisible();
+  const bq = await caixa(page, "barra-quartos");
+  const eq = await caixa(page, "faceta-exato");
+  const bb = await caixa(page, "barra-banheiros");
+  const eb = await caixa(page, "faceta-exato-banheiros");
+  expect(eq.y, "Número exato dos Quartos abaixo da barra dos Quartos").toBeGreaterThanOrEqual(bq.y + bq.height - 1);
+  expect(bb.y, "a barra dos Banheiros vem depois do Número exato dos Quartos").toBeGreaterThanOrEqual(eq.y + eq.height - 1);
+  expect(eb.y, "Número exato dos Banheiros abaixo da barra dos Banheiros").toBeGreaterThanOrEqual(bb.y + bb.height - 1);
+  const raio = await folhaQ.getByTestId("barra-quartos").getByRole("radiogroup").evaluate((e) => parseFloat(getComputedStyle(e).borderTopLeftRadius));
+  expect(raio, "barra segmentada em pílula").toBeGreaterThanOrEqual(20);
+  // O exato dos Banheiros não liga o dos Quartos, e vai à URL como ?exatob=1.
+  await page.getByTestId("faceta-banheiros-1").click();
+  await expect(page.getByTestId("faceta-exato-banheiros")).toBeEnabled();
+  await page.getByTestId("faceta-exato-banheiros").check();
+  await expect(page.getByTestId("faceta-exato")).not.toBeChecked();
+  await expect(page.getByTestId("faceta-banheiros-1")).toHaveText("1");
+  await expect(page.getByTestId("faceta-quartos-1")).toHaveText("1+");
+  await page.getByTestId("aplicar-quartos").click();
+  await expect(folhaQ).toBeHidden();
+  await expect(page).toHaveURL(/[?&]exatob=1/);
+  await expect(page).not.toHaveURL(/[?&]exato=1/);
+  await expect(page.getByTestId("pilula-quartos")).toHaveAttribute("data-valor", "1 banh.");
+  // Folha Filtros: Limpar por grupo; só o Número exato dos Quartos.
+  await page.getByTestId("pilula-mais").click();
+  await page.getByTestId("secao-quartos-abrir").click();
+  const corpo = page.getByTestId("secao-quartos-corpo");
+  await expect(corpo.getByTestId("limpar-quartos")).toBeVisible();
+  await expect(corpo.getByTestId("limpar-banheiros")).toBeVisible();
+  await expect(corpo.getByTestId("faceta-exato")).toBeVisible();
+  await expect(corpo.getByTestId("faceta-exato-banheiros")).toHaveCount(0);
+});
+
 test("390 px — Pets: o interruptor liga e desliga o mesmo ?pet=1 da folha", async ({ page }) => {
   await abrirBusca(page, 390);
   const pets = page.getByTestId("pilula-pets");

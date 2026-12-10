@@ -17,9 +17,12 @@ type Muda = (parcial: Partial<FiltrosPainel>) => void;
  * escolhida desliga (sem "Qualquer"). A opção que daria 0 imóveis com os outros filtros fica em cinza (E42) e o grupo
  * mostra a linha que explica o cinza (E1384); o total ao vivo fica no botão do rodapé.
  */
-export function BarrasQuartosBanheiros({ r, contar, muda, limpar = false }: { r: FiltrosPainel; contar: Contar; muda: Muda; limpar?: boolean }) {
+export function BarrasQuartosBanheiros({ r, contar, muda, limpar = false, exatoBanheiros = false }: { r: FiltrosPainel; contar: Contar; muda: Muda; limpar?: boolean; exatoBanheiros?: boolean }) {
+  // Mockup aprovado (Pista 3, ORDEM-DUET-2302): cada grupo tem o seu "Número exato", logo abaixo da sua barra.
   const exato = !!r.numeroExato;
+  const exatoB = !!r.exatoBanheiros;
   const rot = (v: number, rotulo: string) => (exato ? String(v) : rotulo);
+  const rotB = (v: number, rotulo: string) => (exatoB ? String(v) : rotulo);
   const quartos: Segmento[] = [
     { chave: "studio", rotulo: "Studio", ativo: !!r.studioOnly, f: faceta(contar({ ...r, studioOnly: true, minBedrooms: 0 }), !!r.studioOnly), testId: "faceta-studio", onClick: () => muda({ studioOnly: !r.studioOnly, minBedrooms: 0 }) },
     ...OPCOES_QUARTOS.map((o) => {
@@ -29,31 +32,51 @@ export function BarrasQuartosBanheiros({ r, contar, muda, limpar = false }: { r:
   ];
   const banheiros: Segmento[] = OPCOES_BANHEIROS.map((o) => {
     const ativo = r.minBathrooms === o.valor;
-    return { chave: String(o.valor), rotulo: rot(o.valor, o.rotulo), ativo, f: faceta(contar({ ...r, minBathrooms: o.valor }), ativo), testId: `faceta-banheiros-${o.valor}`, onClick: () => muda({ minBathrooms: ativo ? 0 : o.valor }) };
+    return { chave: String(o.valor), rotulo: rotB(o.valor, o.rotulo), ativo, f: faceta(contar({ ...r, minBathrooms: o.valor }), ativo), testId: `faceta-banheiros-${o.valor}`, onClick: () => muda({ minBathrooms: ativo ? 0 : o.valor }) };
   });
   const fExato = faceta(contar({ ...r, numeroExato: true }), exato);
+  const fExatoB = faceta(contar({ ...r, exatoBanheiros: true }), exatoB);
   return (
     <div className="space-y-6">
-      <BarraSegmentada
-        titulo="Quartos"
-        nome="quartos"
-        itens={quartos}
-        onLimpar={limpar ? () => muda({ studioOnly: false, minBedrooms: 0 }) : undefined}
-        algoEscolhido={!!r.studioOnly || !!r.minBedrooms}
-      />
-      <BarraSegmentada titulo="Banheiros" nome="banheiros" itens={banheiros} onLimpar={limpar ? () => muda({ minBathrooms: 0 }) : undefined} algoEscolhido={!!r.minBathrooms} />
-      <label className="flex min-h-11 items-center gap-3 text-sm text-ink">
+      <div>
+        <BarraSegmentada
+          titulo="Quartos"
+          nome="quartos"
+          itens={quartos}
+          onLimpar={limpar ? () => muda({ studioOnly: false, minBedrooms: 0 }) : undefined}
+          algoEscolhido={!!r.studioOnly || !!r.minBedrooms}
+        />
+        <CaixaExato f={fExato} ativo={exato} onClick={() => muda({ numeroExato: !exato })} testId="faceta-exato" />
+      </div>
+      <div>
+        <BarraSegmentada titulo="Banheiros" nome="banheiros" itens={banheiros} onLimpar={limpar ? () => muda({ minBathrooms: 0 }) : undefined} algoEscolhido={!!r.minBathrooms} />
+        {exatoBanheiros && (
+          <CaixaExato f={fExatoB} ativo={exatoB} onClick={() => muda({ exatoBanheiros: !exatoB })} testId="faceta-exato-banheiros" />
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** "Número exato" de um grupo; em cinza (o número escolhido, exato, daria 0) mostra e cita a linha do E1384. */
+function CaixaExato({ f, ativo, onClick, testId }: { f: Faceta; ativo: boolean; onClick: () => void; testId: string }) {
+  const id = useId();
+  return (
+    <div className="mt-3">
+      <label className={cn("flex min-h-11 items-center gap-3 text-sm text-ink", f.desabilitado && "cursor-not-allowed opacity-50")}>
         <input
           type="checkbox"
           className="h-5 w-5 accent-forest"
-          checked={exato}
-          disabled={fExato.desabilitado}
-          onChange={() => muda({ numeroExato: !exato })}
-          data-testid="faceta-exato"
-          data-n={fExato.n}
+          checked={ativo}
+          disabled={f.desabilitado}
+          aria-describedby={f.desabilitado ? id : undefined}
+          onChange={onClick}
+          data-testid={testId}
+          data-n={f.n}
         />
         Número exato
       </label>
+      {f.desabilitado && <ExplicacaoCinza id={id} />}
     </div>
   );
 }
@@ -81,7 +104,7 @@ function BarraSegmentada({ titulo, nome, itens, onLimpar, algoEscolhido }: { tit
           </button>
         )}
       </div>
-      <div role="radiogroup" aria-labelledby={`${id}-titulo`} className="flex w-full overflow-hidden rounded-lg border border-line">
+      <div role="radiogroup" aria-labelledby={`${id}-titulo`} className="flex w-full overflow-hidden rounded-full border border-line">
         {itens.map((s) => (
           <button
             key={s.chave}
@@ -132,7 +155,7 @@ export function FolhaQuartos({ inicial, contar, onAplicar, onFechar }: { inicial
         </div>
       }
     >
-      <BarrasQuartosBanheiros r={r} contar={contar} muda={(p) => setR((x) => ({ ...x, ...p }))} limpar />
+      <BarrasQuartosBanheiros r={r} contar={contar} muda={(p) => setR((x) => ({ ...x, ...p }))} limpar exatoBanheiros />
     </BottomSheet>
   );
 }

@@ -114,7 +114,7 @@ export function SearchClient({
   const [maxPrice, setMaxPrice] = useState(0);
   const [minBedrooms, setMinBedrooms] = useState(0);
   // E1390: banheiros, Studio e "Número exato" (folha Quartos e banheiros) e a acessibilidade informada.
-  const [quartosExtra, setQuartosExtra] = useState({ minBathrooms: 0, studioOnly: false, numeroExato: false });
+  const [quartosExtra, setQuartosExtra] = useState({ minBathrooms: 0, studioOnly: false, numeroExato: false, exatoBanheiros: false });
   const [acessibilidade, setAcessibilidade] = useState<ItemChecklist[]>([]);
   // Hóspedes (Onda 1): adultos + crianças → filtra pela capacidade do imóvel.
   const [adults, setAdults] = useState(1);
@@ -226,7 +226,7 @@ export function SearchClient({
     // E1390: quartos 1+ a 5+ (ou Studio), banheiros, "Número exato" e acessibilidade — a MESMA leitura do alerta.
     const qb = quartosBanheirosDaUrl(sp);
     if (qb.minBedrooms) setMinBedrooms(qb.minBedrooms);
-    setQuartosExtra({ minBathrooms: qb.minBathrooms, studioOnly: qb.studioOnly, numeroExato: qb.numeroExato });
+    setQuartosExtra({ minBathrooms: qb.minBathrooms, studioOnly: qb.studioOnly, numeroExato: qb.numeroExato, exatoBanheiros: qb.exatoBanheiros });
     setAcessibilidade(acessibilidadeDaUrl(sp.get("acess")));
     if (num("adultos") >= 1) setAdults(Math.min(16, num("adultos")));
     if (num("criancas") >= 1) setChildren(Math.min(10, num("criancas")));
@@ -319,7 +319,9 @@ export function SearchClient({
     put("quartos", minBedrooms > 0, String(minBedrooms));
     put("studio", quartosExtra.studioOnly, "1");
     put("banheiros", quartosExtra.minBathrooms > 0, String(quartosExtra.minBathrooms));
-    put("exato", quartosExtra.numeroExato && (minBedrooms > 0 || quartosExtra.minBathrooms > 0), "1");
+    // Pista 3 (ORDEM-DUET-2302): cada grupo com o seu "Número exato" (mockup aprovado); só vai à URL com o número escolhido.
+    put("exato", quartosExtra.numeroExato && minBedrooms > 0, "1");
+    put("exatob", quartosExtra.exatoBanheiros && quartosExtra.minBathrooms > 0, "1");
     put("acess", acessibilidade.length > 0, acessibilidade.join(","));
     put("adultos", adults > 1, String(adults));
     put("criancas", children > 0, String(children));
@@ -436,7 +438,7 @@ export function SearchClient({
     setRadiusKm(DEFAULT_RADIUS_KM);
     setMaxPrice(0);
     setMinBedrooms(0);
-    setQuartosExtra({ minBathrooms: 0, studioOnly: false, numeroExato: false });
+    setQuartosExtra({ minBathrooms: 0, studioOnly: false, numeroExato: false, exatoBanheiros: false });
     setAcessibilidade([]);
     setAdults(1);
     setChildren(0);
@@ -646,7 +648,7 @@ export function SearchClient({
   function ampliarBusca() {
     setMaxPrice(0);
     setMinBedrooms(0);
-    setQuartosExtra({ minBathrooms: 0, studioOnly: false, numeroExato: false });
+    setQuartosExtra({ minBathrooms: 0, studioOnly: false, numeroExato: false, exatoBanheiros: false });
     setAcessibilidade([]);
     setAdults(1);
     setChildren(0);
@@ -714,13 +716,13 @@ export function SearchClient({
     locationQuery, geoCenter?.lat, geoCenter?.lng, radiusKm, maxPrice, minBedrooms, adults, children, maxPeriod, sort, typeFilter,
     faixa, dataEntrada, garantia, petsOnly, petPorte, furnishedOnly, readyToLiveOnly, homeOfficeOnly, workLocatedOnly, invoiceOnly, operatedOnly, negociaOnly, silenciosoOnly, contasOnly, precoJustoOnly, comodidades.join(","),
     internetMin, soInternetMedida, datasFlexiveis, nivelMin, niveis.join(","),
-    quartosExtra.minBathrooms, quartosExtra.studioOnly, quartosExtra.numeroExato, acessibilidade.join(","),
+    quartosExtra.minBathrooms, quartosExtra.studioOnly, quartosExtra.numeroExato, quartosExtra.exatoBanheiros, acessibilidade.join(","),
   ].join("|");
   // E589: define os filtros da busca a partir da folha (sem fechar nada) — o "Mostrar N" e o "Limpar tudo" usam a mesma.
   function definirFiltrosDoPainel(f: FiltrosPainel) {
     setMaxPrice(f.maxPrice);
     setMinBedrooms(f.studioOnly ? 0 : f.minBedrooms);
-    setQuartosExtra({ minBathrooms: f.minBathrooms ?? 0, studioOnly: !!f.studioOnly, numeroExato: !!f.numeroExato });
+    setQuartosExtra({ minBathrooms: f.minBathrooms ?? 0, studioOnly: !!f.studioOnly, numeroExato: !!f.numeroExato, exatoBanheiros: !!f.exatoBanheiros });
     setAcessibilidade(f.acessibilidade ?? []);
     setPetsOnly(f.petsOnly);
     setPetPorte(f.petsOnly ? f.petPorte : "");

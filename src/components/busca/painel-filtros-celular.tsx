@@ -218,7 +218,8 @@ export function FolhaFiltros({
           </Secao>
 
           <Secao {...secao("quartos")} titulo="Quartos e banheiros" ativos={(rascunho.minBedrooms || rascunho.studioOnly ? 1 : 0) + (rascunho.minBathrooms ? 1 : 0)}>
-            <BarrasQuartosBanheiros r={rascunho} contar={contar} muda={(p) => setRascunho((x) => ({ ...x, ...p }))} />
+            {/* Mockup aprovado: "Limpar" por grupo também aqui; o "Número exato" dos Banheiros só na folha dedicada. */}
+            <BarrasQuartosBanheiros r={rascunho} contar={contar} muda={(p) => setRascunho((x) => ({ ...x, ...p }))} limpar />
           </Secao>
 
           <Secao {...secao("comodidades")} titulo="Comodidades" ativos={rascunho.comodidades.length + [rascunho.homeOfficeOnly, rascunho.silenciosoOnly, rascunho.internetMin > 0].filter(Boolean).length}>
