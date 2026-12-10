@@ -164,7 +164,8 @@ export function linkWhatsappDaSimulacao(urlAbsoluta: string): string {
 
 /**
  * E1392: o botão do WhatsApp da página PÚBLICA (/simulacoes/[token]), para qualquer visitante, com ou sem sessão. Quem
- * reencaminha não é o dono, por isso a frase não diz "meu imóvel". PROPOSTA DE TEXTO (E1392). Só o link, sem telefone.
+ * reencaminha não é o dono, por isso a frase não diz "meu imóvel". Texto final, aprovado pelo Gerente (ORDEM-DUET-2292,
+ * 10/12/2026). Só o link, sem telefone.
  */
 export function linkWhatsappDaPaginaPublica(urlAbsoluta: string): string {
   return `https://wa.me/?text=${encodeURIComponent(`Veja esta simulação de imóvel na Viva Nomads: ${urlAbsoluta}`)}`;

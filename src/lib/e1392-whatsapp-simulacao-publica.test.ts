@@ -48,7 +48,8 @@ test("W3 — o link do WhatsApp da página pública: wa.me, sem telefone, só co
   const texto = decodeURIComponent(w.split("text=")[1]);
   assert.ok(texto.endsWith(url), "a mensagem leva o link da página");
   assert.doesNotMatch(texto, /meu imóvel/, "quem reencaminha não é o dono");
-  assert.match(texto, /Viva Nomads/);
+  // A frase aprovada pelo Gerente (ORDEM-DUET-2292, 10/12/2026), à letra, seguida do endereço completo da página.
+  assert.equal(texto, `Veja esta simulação de imóvel na Viva Nomads: ${url}`);
   // o botão do painel do dono continua como era (E1362)
   assert.equal(
     decodeURIComponent(linkWhatsappDaSimulacao(url).split("text=")[1]),
