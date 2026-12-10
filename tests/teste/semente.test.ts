@@ -115,6 +115,9 @@ test("P2.2 — as cinco famílias e as marcas exactas", () => {
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2260): a quinta família, "combinada" (a proprietario2 das jornadas do Zeus).
   assert.deepEqual([...FAMILIAS].sort(), ["combinada", "equipe", "observador", "personas", "qa"].sort());
   assert.deepEqual(ELENCO.find((c) => c.email === "proprietario2@vivanomads.com.br")!.marcas, { role: "owner", is_teste: true });
+  // ORDEM-DUET-2268: a conta do Zeus, morador comum (tenant, sem nenhuma marca de QA nem de equipe), na mesma família.
+  const zeus = ELENCO.find((c) => c.email === "zeus@vivanomads.com.br");
+  assert.deepEqual(zeus && { familia: zeus.familia, marcas: zeus.marcas }, { familia: "combinada", marcas: { role: "tenant", is_teste: true } });
   const por = (e: string) => ELENCO.find((c) => c.email === e)! as { marcas: Record<string, unknown>; totp?: boolean };
   assert.deepEqual(por("equipe.decide@teste.vivanomads.test").marcas, { role: "admin", qa_admin: false, qa_leitor: false, is_teste: false, recebe_alertas_operacionais: true });
   assert.equal(por("equipe.decide@teste.vivanomads.test").totp, true);
@@ -162,11 +165,13 @@ test("S9 — uma conta fora de @teste.vivanomads.test, não listada: recusa, nom
   assert.deepEqual(contasForaDoDominio(["a@gmail.com"], [{ email: "A@gmail.com ", motivo: "x" }]), [], "a exceção compara normalizada");
 });
 
-test("S9 — o ficheiro de exceções: só a proprietario2 (ORDEM-DUET-2260), e-mail exacto com motivo", () => {
-  // ASSERÇÃO ALTERADA (ORDEM-DUET-2260): nascia vazio; a única exceção é a conta combinada das jornadas do Zeus.
+test("S9 — o ficheiro de exceções: só a proprietario2 (ORDEM-DUET-2260) e o zeus@ (ORDEM-DUET-2268), e-mail exacto com motivo", () => {
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2260 e 2268): nascia vazio; as únicas exceções são as duas contas combinadas das
+  // jornadas do Zeus (a de proprietário e a de morador).
   const x = JSON.parse(readFileSync("scripts/teste/excecoes-de-dominio.json", "utf8"));
-  assert.deepEqual(x.map((e: { email: string }) => e.email), ["proprietario2@vivanomads.com.br"]);
+  assert.deepEqual(x.map((e: { email: string }) => e.email), ["proprietario2@vivanomads.com.br", "zeus@vivanomads.com.br"]);
   assert.match(x[0].motivo, /ORDEM-DUET-2260/);
+  assert.match(x[1].motivo, /ORDEM-DUET-2268/);
 });
 
 test("S4 — a conta da equipe com qualquer marca de QA (ou uma linha em qa_entradas, ou sem TOTP): a semente falha", async () => {
@@ -442,5 +447,24 @@ test("D7 (ORDEM-DUET-2260) — a proprietario2 só passa pela exceção: sem a l
   assert.ok(b.contas.some((c) => c.email === "proprietario2@vivanomads.com.br"), "a semente cria a proprietario2");
   const antes = b.escritas.length;
   await assert.rejects(semear({ porto: b.porto, senha: SENHA, excecoes: [] }), (e: Error) => /proprietario2@vivanomads\.com\.br/.test(e.message));
+  assert.equal(b.escritas.length, antes, "nada escrito");
+});
+
+test("D7 (ORDEM-DUET-2268) — o zeus@ entra como morador de teste e só pela sua exceção: sem ela, a segunda corrida recusa-o, sem escrever", async () => {
+  const b = bancoFalso();
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
+  const conta = b.contas.find((c) => c.email === "zeus@vivanomads.com.br");
+  assert.ok(conta, "a semente cria o zeus@");
+  const perfil = (await b.porto.lerPerfis(["zeus@vivanomads.com.br"]))[0] as Record<string, unknown>;
+  assert.equal(perfil.role, "tenant");
+  assert.equal(perfil.is_teste, true);
+  assert.notEqual(perfil.qa_admin, true);
+  assert.notEqual(perfil.qa_leitor, true);
+  const antes = b.escritas.length;
+  const soProprietario2 = EXCECOES.filter((x) => x.email !== "zeus@vivanomads.com.br");
+  await assert.rejects(
+    semear({ porto: b.porto, senha: SENHA, excecoes: soProprietario2 }),
+    (e: Error) => /zeus@vivanomads\.com\.br/.test(e.message) && !/proprietario2/.test(e.message),
+  );
   assert.equal(b.escritas.length, antes, "nada escrito");
 });

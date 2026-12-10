@@ -7,9 +7,10 @@
     qa          a conta de QA com as marcas de produção: admin, qa_admin, is_teste;
     observador  a conta que lê as caixas de teste: qa_leitor (que só vale com is_teste, 0246).
   ORDEM-DUET-2260 (ORDEM-Z-038), uma quinta família:
-    combinada   a conta de proprietário combinada para as jornadas do Zeus, proprietario2@vivanomads.com.br, com
-                is_teste. É a ÚNICA fora do domínio de testes: entra pela lista de exceções (e-mail exacto, com motivo,
-                scripts/teste/excecoes-de-dominio.json), nunca por uma regra de domínio.
+    combinada   as contas combinadas para as jornadas do Zeus, com is_teste: a de proprietário,
+                proprietario2@vivanomads.com.br, e (ORDEM-DUET-2268) a de morador comum, zeus@vivanomads.com.br (tenant,
+                sem marca de QA nem de equipe). São as ÚNICAS fora do domínio de testes: cada uma entra pela lista de
+                exceções (e-mail exacto, com motivo, scripts/teste/excecoes-de-dominio.json), nunca por uma regra de domínio.
 */
 import { PERSONAS } from "../lab/personas.mjs";
 import { mesmoAnfitriao, normalizarAnfitriao } from "./guarda-anfitriao.mjs";
@@ -19,6 +20,8 @@ export const FAMILIAS = ["personas", "equipe", "qa", "observador", "combinada"];
 
 /** ORDEM-DUET-2260: a conta de proprietário das jornadas do Zeus (ORDEM-Z-038), a mesma que se usa em produção. */
 export const PROPRIETARIO2 = "proprietario2@vivanomads.com.br";
+/** ORDEM-DUET-2268: a conta de morador comum das jornadas do Zeus (ORDEM-Z-038). */
+export const ZEUS_MORADOR = "zeus@vivanomads.com.br";
 
 const normalizar = (email) => String(email ?? "").trim().toLowerCase();
 
@@ -46,6 +49,7 @@ export const ELENCO = [
   { familia: "qa", chave: "QA_ADMIN", email: `qa.admin@${DOMINIO_TESTE}`, nome: "QA Admin", marcas: { role: "admin", qa_admin: true, qa_leitor: false, is_teste: true } },
   { familia: "observador", chave: "QA_LEITOR", email: `qa.leitor@${DOMINIO_TESTE}`, nome: "QA Leitor", marcas: { role: "tenant", qa_leitor: true, is_teste: true } },
   { familia: "combinada", chave: "PROPRIETARIO2", email: PROPRIETARIO2, nome: "Proprietário 2", marcas: { role: "owner", is_teste: true } },
+  { familia: "combinada", chave: "ZEUS_MORADOR", email: ZEUS_MORADOR, nome: "Zeus Morador", marcas: { role: "tenant", is_teste: true } },
 ];
 
 /**
