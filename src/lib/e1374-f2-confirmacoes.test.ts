@@ -65,3 +65,17 @@ test("F2-4: o alerta desligado só mostra o desenho com o pronto (ok=1)", () => 
 test("F2-5: o plano gestor fica fora desta fornada (E1375)", () => {
   assert.doesNotMatch(ler("components/precos/plano-gestor-form.tsx"), /IlustracaoViva/);
 });
+
+test("F2-6: nenhum ícone de linha (lucide) volta ao lado do desenho, em nenhuma confirmação", () => {
+  // Pista 3 (mutantes N4–N6): o F2-2 só olhava o ícone que saiu; um CheckCircle2/ShieldCheck novo ao lado do desenho passava.
+  for (const [f, [nome, cls, texto]] of Object.entries(CONFIRMACOES)) {
+    const s = ler(f);
+    const lucide = [...s.matchAll(/import\s*\{([^}]*)\}\s*from\s*"lucide-react"/g)].flatMap((m) =>
+      m[1].split(",").map((x) => x.trim().split(/\s+as\s+/).pop()!).filter(Boolean),
+    );
+    const i = s.indexOf(`<IlustracaoViva nome="${nome}" className="${cls}" />`);
+    const j = s.indexOf(texto, i);
+    const trecho = s.slice(Math.max(0, i - 300), j + texto.length);
+    for (const icone of lucide) assert.doesNotMatch(trecho, new RegExp(`<${icone}\\b`), `${f}: o ícone ${icone} ao lado do desenho`);
+  }
+});
