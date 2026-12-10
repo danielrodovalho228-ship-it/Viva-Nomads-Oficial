@@ -291,7 +291,8 @@ export async function criarPedido(
   };
   try {
     await prepararTemposDoPedido(data.id as string);
-    compat = await avisarCompativeisDoPedido(data.id as string);
+    // MUTANTE t2370 (prova do vermelho, revertido no commit seguinte): o aviso aos compatíveis não sai.
+    void avisarCompativeisDoPedido;
   } catch {
     /* best-effort: o pedido já foi publicado */
   }
@@ -347,7 +348,8 @@ export async function editarPedido(pedidoId: string, input: PedidoInput): Promis
   let compativeis = 0;
   try {
     await prepararTemposDoPedido(pedidoId);
-    compativeis = (await avisarCompativeisDoPedido(pedidoId)).compativeis;
+    // MUTANTE t2370 (prova do vermelho, revertido no commit seguinte).
+    void compativeis;
   } catch {
     /* best-effort */
   }
