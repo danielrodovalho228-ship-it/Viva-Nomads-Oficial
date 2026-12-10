@@ -25,6 +25,15 @@ test("o rodapé mostra a linha logo abaixo do Suporte, lida da constante", () =>
   assert.match(RODAPE, /<p className="[^"]*" data-testid="rodape-assistente">\s*\{RODAPE_ASSISTENTE\}\s*<\/p>/);
 });
 
+test("a linha é visível: classe exata, irmã do Suporte e das redes, sem condição nem invólucro", () => {
+  // Cura do mutante R2 (Pista 3): a regex acima aceita qualquer classe, até "hidden" ou "sr-only".
+  assert.match(
+    RODAPE,
+    /\{SUPORTE_EMAIL\}\s*<\/a>\s*<\/p>\s*(?:\{\/\*[^}]*\*\/\}\s*)?<p className="mt-1 text-xs text-white\/50" data-testid="rodape-assistente">\s*\{RODAPE_ASSISTENTE\}\s*<\/p>\s*(?:\{\/\*[^}]*\*\/\}\s*)?<RedesOficiais /,
+  );
+  assert.equal(RODAPE.split('data-testid="rodape-assistente"').length, 2, "uma linha só");
+});
+
 test("nenhum '24 h' no rodapé (nem a promessa inteira)", () => {
   assert.doesNotMatch(RODAPE, /24\s?h\b/);
   assert.doesNotMatch(RODAPE, /PROMESSA_ATENDIMENTO|ASSISTENTE_HORAS/);
