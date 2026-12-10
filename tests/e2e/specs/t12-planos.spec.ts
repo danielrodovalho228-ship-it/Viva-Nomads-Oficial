@@ -58,7 +58,9 @@ test.describe("T12 — Escada de planos @criticos", () => {
       await expect(page.getByTestId("faixa-gestor-detalhe")).toHaveCount(0);
 
       const corpo = (await page.locator("body").innerText()) ?? "";
-      expect(corpo).not.toMatch(/Recomendado para você|Gratuito|Essencial|Profissional|mensalidade/i);
+      // Pista 3 (ORDEM-DUET-2214): desde o E1361 (o simulador abre com o exemplo), o comparativo de canais aparece logo e a
+      // linha da Viva diz "Sem mensalidade." — a regra certa, não uma mensalidade. A trava continua a proibir qualquer outra.
+      expect(corpo.replace(/\bSem mensalidade\b/gi, "")).not.toMatch(/Recomendado para você|Gratuito|Essencial|Profissional|mensalidade/i);
       expect(corpo).not.toMatch(/Plano Gestor/i); // 078 (Daniel, 16/11/2026): o simulador não nomeia mais o Plano Gestor.
     });
   });
