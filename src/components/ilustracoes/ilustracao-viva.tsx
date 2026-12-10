@@ -172,6 +172,30 @@ const DESENHOS: Record<NomeIlustracao, ReactNode> = {
       <circle cx={104} cy={58} r={3} className={CORAL} />
     </>
   ),
+  // E1374 fornada 3: os prédios da cidade, a casa da família e o alfinete coral — ainda não há imóvel neste lugar.
+  cidade: (
+    <>
+      <ellipse cx={60} cy={82} rx={46} ry={5} className={CHAO} />
+      <rect x={14} y={36} width={24} height={46} rx={3} className={`${PAPEL} ${TRACO}`} strokeWidth={3} />
+      <rect x={20} y={44} width={5} height={6} rx={1} className={AZUL_CLARO} />
+      <rect x={28} y={44} width={5} height={6} rx={1} className={AZUL_CLARO} />
+      <rect x={20} y={56} width={5} height={6} rx={1} className={AZUL_CLARO} />
+      <rect x={28} y={56} width={5} height={6} rx={1} className={AZUL_CLARO} />
+      <rect x={42} y={20} width={26} height={62} rx={3} className={TEAL} />
+      <rect x={48} y={28} width={5} height={6} rx={1} className={TEAL_CLARO} />
+      <rect x={57} y={28} width={5} height={6} rx={1} className={TEAL_CLARO} />
+      <rect x={48} y={40} width={5} height={6} rx={1} className={TEAL_CLARO} />
+      <rect x={57} y={40} width={5} height={6} rx={1} className={TEAL_CLARO} />
+      <rect x={48} y={52} width={5} height={6} rx={1} className={TEAL_CLARO} />
+      <rect x={57} y={52} width={5} height={6} rx={1} className={TEAL_CLARO} />
+      <path d="M74 60 L88 48 L102 60 V79 a3 3 0 0 1 -3 3 H77 a3 3 0 0 1 -3 -3 Z" className={`${PAPEL} ${TRACO}`} strokeWidth={3} />
+      <path d="M70 62 L88 46 L106 62" fill="none" className={TRACO} strokeWidth={5} strokeLinecap="round" strokeLinejoin="round" />
+      <rect x={84} y={68} width={8} height={14} rx={2} className={AZUL} />
+      <path d="M88 8 c-6 0 -10 4 -10 9 c0 7 10 15 10 15 s10 -8 10 -15 c0 -5 -4 -9 -10 -9 Z" className={CORAL} />
+      <circle cx={88} cy={17} r={3.5} className="fill-white" />
+      <circle cx={108} cy={40} r={3} className={LARANJA} />
+    </>
+  ),
   favoritos: (
     <>
       <circle cx={160} cy={26} r={13} className={LARANJA} />

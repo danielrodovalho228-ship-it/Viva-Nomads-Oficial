@@ -74,6 +74,7 @@ import { guardarDestinoDaBusca } from "@/lib/busca/destino-sessao";
 import { destinoDaUrl, destinoNaUrl, type EstadoDestino } from "@/lib/busca/destino-busca";
 import { foraDoTempoPelaReta, type ModoRota } from "@/lib/rotas/tempo";
 import { sincronizarUrlDaBusca } from "@/lib/navegacao/url-da-busca";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 
 // Filtro de garantia exibido na busca pública: caução unificada + seguro-fiança. E1322: a caução parcelada saiu (o
 // fechamento regista a forma, mas nenhuma cobrança a cumpre) — já não há flag que a religue. ORDEM-DUET-1866: o
@@ -930,8 +931,10 @@ export function SearchClient({
             </div>
           ) : results.length === 0 ? (
             // Prompt 48: busca sem resultado diz o que aconteceu e dá os três próximos passos — pedido de moradia,
-            // limpar filtros (ou ampliar a busca) e criar alerta. Sem ilustração genérica.
+            // limpar filtros (ou ampliar a busca) e criar alerta. Sem ilustração genérica: E1374 fornada 3 (exceção do Gerente,
+            // 09/12) — só o desenho da família da Viva ("busca"), por cima da frase.
             <div className="flex flex-col items-start rounded-xl border border-line bg-white p-6 sm:p-8" data-testid="busca-vazia">
+              <IlustracaoViva nome="busca" className="h-24 w-32" />
               {/* E695: "ainda não chegou" só quando o lugar tem ZERO imóveis; havendo imóveis que a data/os filtros excluíram,
                   a mensagem é de data/filtro (com a próxima disponibilidade), e o convite de cidade não aparece. */}
               {situacaoVazia.tipo === "sem_disponibilidade" ? (
