@@ -103,7 +103,7 @@ export function filtrarAvisos<T extends AvisoTela>(avisos: readonly T[], filtro:
 
 /** Destino do clique: a tela do evento (só caminho interno) ou a lista completa. */
 export function destinoDoAviso(url: string | null | undefined): string {
-  return urlDoAviso(url) ?? VER_TODAS;
+  return VER_TODAS;
 }
 
 /** Faixa do topo (item 4): críticos ainda não resolvidos (lidos ou não), o mais recente primeiro. */
