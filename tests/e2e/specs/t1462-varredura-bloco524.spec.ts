@@ -3,6 +3,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, novoSufixo } from "../fixtures/laboratorio";
 import { TAMANHOS, abrirComoConta, escutarErros, lerMassa, temContaVarredura, type ChaveConta, type Massa } from "../fixtures/varredura";
 import { CLASSES, escutarImagens, varrerPagina, type Classe } from "../fixtures/varredura-pagina";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /*
   T1462 — VARREDURA DA PÁGINA INTEIRA, BLOCO 524 (Pista C, 08/11), 16ª volta do ciclo (repete o grupo do bloco 507, t1440; antes, os blocos 490, 473, 456 e 439). O protocolo do bloco 21 (t385):
@@ -39,7 +40,7 @@ const TELAS: Tela[] = [
   { conta: "VISITANTE", papel: "visitante", nome: "Polo: HC-UFU Umuarama", rota: () => "/cidades/uberlandia/hc-ufu-umuarama" },
   { conta: "VISITANTE", papel: "visitante", nome: "Imóveis perto de um destino", rota: () => `/imoveis-perto-de/${destino}` },
   { conta: "VISITANTE", papel: "visitante", nome: "Perfil público do proprietário", rota: (m) => `/proprietario/${m.ids.DONO17}` },
-  { conta: "VISITANTE", papel: "visitante", nome: "Página do parceiro", rota: () => `/parceiros/${slugParceiro}` },
+  ...comServicos({ conta: "VISITANTE", papel: "visitante", nome: "Página do parceiro", rota: () => `/parceiros/${slugParceiro}` }),
   { conta: "VISITANTE", papel: "visitante", nome: "Novo pedido de moradia", rota: () => "/pedidos/novo" },
 ];
 

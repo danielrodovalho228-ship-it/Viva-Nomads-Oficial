@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { comPrecos } from "../fixtures/precos";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /**
  * T169 — Taxa de serviço dos parceiros e CORS das páginas (ordens 39cc7c00, a4a13765 e a regra nova do Prompt 29).
@@ -18,7 +19,7 @@ const TAMANHOS = [
   { nome: "1280 px", width: 1280, height: 800 },
 ];
 
-for (const rota of ["/parceiros", "/parceiros/fotografos"]) {
+for (const rota of comServicos("/parceiros", "/parceiros/fotografos")) {
   for (const t of TAMANHOS) {
     test(`${rota} mostra a taxa única de 10% a ${t.nome}`, async ({ page }) => {
       await page.setViewportSize({ width: t.width, height: t.height });

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T2232 — E1145 (ORDEM-DUET-632): em /parceiros, a recusa de contacto aparece UMA vez, junto do campo @E1145
@@ -26,6 +27,7 @@ test.describe("T2232 — E1145: a recusa de contacto aparece uma vez só, junto 
 
   for (const largura of [390, 1280]) {
     test(`${largura}px: telefone na descrição → a frase uma vez, no campo da descrição`, async ({ browser }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       const page = await entrar(browser, candidata.email, senha);
       await page.setViewportSize({ width: largura, height: 900 });
       await page.goto("/parceiros#quero-ser-parceiro", { waitUntil: "domcontentloaded" });

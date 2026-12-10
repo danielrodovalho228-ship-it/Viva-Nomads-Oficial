@@ -4,6 +4,7 @@ import { hasAccount } from "../fixtures/accounts";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
 import { jpegComGps } from "../fixtures/exif";
 import { metadadoNoDeposito } from "../fixtures/exif-deposito";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /**
  * T250 — Contratação de parceiros (Prompt 31b), 390 e 1280 px, só no laboratório.
@@ -140,6 +141,7 @@ test.describe("T250 — Contratação de parceiros (31b)", () => {
   });
 
   test("roteiro principal: pedido pelo passo de fotos → orçamento → aceite → horário → simular → entrega → anúncio → concluir → avaliações", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     test.setTimeout(300_000);
     // 1) Dono: a porta do passo de fotos leva aos fotógrafos da cidade com o imóvel junto; daí ao parceiro e ao pedido.
     const d = await abrir(browser, dono.email);
@@ -285,6 +287,7 @@ test.describe("T250 — Contratação de parceiros (31b)", () => {
   });
 
   test("teto: o 4º pedido aberto na mesma categoria é bloqueado com o texto", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     test.setTimeout(120_000);
     for (let i = 0; i < 3; i++) {
       await adm().from("parceiro_pedidos").insert({ codigo: `VN-SV-T250${sufixo.slice(0, 3).toUpperCase()}${i}`, parceiro_id: ids.parceiroLimpa, cliente_id: ids.morador, categoria: "limpeza", descricao: "Limpeza de laboratório", status: i === 0 ? "orcado" : "solicitado" });
@@ -301,6 +304,7 @@ test.describe("T250 — Contratação de parceiros (31b)", () => {
   });
 
   test("o morador pede limpeza por /dashboard/servicos; o parceiro recusa com motivo", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     test.setTimeout(150_000);
     const m = await abrir(browser, morador.email, 1280);
     await m.goto("/dashboard/servicos", { waitUntil: "domcontentloaded" });
@@ -339,6 +343,7 @@ test.describe("T250 — Contratação de parceiros (31b)", () => {
   });
 
   test("pedido vindo do cartão do parceiro grava a ref; o admin vê +1 em 'Pedidos vindos de cartão' (390 e 1280 px)", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     test.setTimeout(180_000);
     const vindosDeCartao = async (largura: number): Promise<number | null> => {
       if (!hasAccount("admin")) return null;

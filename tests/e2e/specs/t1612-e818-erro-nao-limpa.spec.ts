@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T1612 — E818 (relato do Rogério, 12/11): no cadastro de vistoriador o CNPJ foi dado como inválido e o formulário voltou
@@ -52,6 +53,7 @@ test.describe("T1612 — E818 erro de validação não limpa o formulário e apo
 
   for (const categoria of ["limpeza", "fotografia", "mudanca", "manutencao", "outro"]) {
     test(`parceiro (${categoria}): CNPJ inválido mantém os campos, marca o CNPJ em vermelho e foca nele`, async ({ browser }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       const page = await conta(browser);
       await page.goto("/parceiros#quero-ser-parceiro", { waitUntil: "domcontentloaded" });
       const form = page.getByTestId("seja-parceiro-form");

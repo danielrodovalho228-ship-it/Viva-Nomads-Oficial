@@ -4,6 +4,8 @@ import { TEXTO_CARTEIRAS } from "../../../src/config/planos";
 import { FAIXAS_COMISSAO_PADRAO, INTRO_ESCADA_TAXAS, escadaTaxasItens, rotuloFaixaTaxa } from "../../../src/lib/cobranca/regra";
 import { achadosProibidos } from "../../../src/lib/frases-proibidas";
 import { MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA } from "../fixtures/precos";
+// E1368 (i): as páginas de serviços seguem a flag; o laboratório constrói com ela ligada (laboratorio.yml, lab-critico.yml).
+const SERVICOS = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO === "on";
 
 /*
   T861 — E564 (parte A, decisão do Daniel, 04/11/2026): o Plano Gestor nas telas era um texto só, "4% para carteiras de
@@ -65,6 +67,7 @@ for (const largura of [1280, 390] as const) {
     for (const rota of ["/para-proprietarios", "/parceiros"]) {
       // 078 (Daniel, 16/11/2026): o título era `${rota}: "Plano Gestor: ${GESTOR_TEXTO}", sem texto antigo nem fase 2`.
       test(`${rota}: a linha de carteiras no lugar do Plano Gestor, sem 4%, sem texto antigo nem fase 2`, async ({ page }) => {
+        test.skip(rota === "/parceiros" && !SERVICOS, "E1368: versão de serviços escondida por flag (NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO≠on); o estado escondido é da t2352");
         const t = await texto(page, rota);
         // 078 (Daniel, 16/11/2026): antes `toContain("Plano Gestor: " + GESTOR_TEXTO)`; agora a escada nova e a linha de
         // carteiras são cobradas como presentes, e o Gestor e os 4% como ausentes.
