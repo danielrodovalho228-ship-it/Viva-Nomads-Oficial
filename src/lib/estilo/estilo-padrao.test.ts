@@ -445,9 +445,11 @@ test('filtros: nunca "Qualquer", "Ambos", "Indiferente" ou "Tanto faz" como opç
     ["Apartamento", "Studio / kitnet", "Loft", "Cobertura", "Casa", "Casa de condomínio", "Flat / apart-hotel", "Quarto privativo", "Chácara/Sítio"],
   );
   assert.ok(!OPCOES_TIPO.some((o) => /fazenda|rancho/i.test(o.valor + o.rotulo)));
-  // E105: o tipo mora só na pílula "Tipo".
-  assert.doesNotMatch(folha, /<Grupo titulo="Tipo de imóvel"/);
-  assert.match(folha, /<div className="flex flex-wrap gap-2">\{children\}<\/div>/);
+  // Asserção alterada (E1390, 10/12): o tipo mora só na seção "Tipo de imóvel" da folha (saiu da pílula, barra à FF);
+  // os chips quebram linha (flex-wrap) e as caixas de marcar ficam em duas colunas (grade).
+  assert.match(folha, /<Grupo titulo="Tipo de imóvel" escondido testId="painel-tipo">/);
+  assert.doesNotMatch(ler("components/busca/barra-pilulas.tsx"), /OPCOES_TIPO/);
+  assert.match(folha, /<div className=\{grade \? "grid grid-cols-2 gap-x-4" : "flex flex-wrap gap-2"\}>\{children\}<\/div>/);
 });
 
 test("folha de filtros: chip de opção = pill; campo e botão = 8 px; Limpar tudo = botão de contorno (E105)", () => {

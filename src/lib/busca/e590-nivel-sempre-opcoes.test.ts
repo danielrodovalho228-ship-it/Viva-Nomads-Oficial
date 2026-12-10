@@ -14,11 +14,15 @@ import { grupoNivel } from "./filtro-nivel.ts";
 const pilulas = () => readFileSync(new URL("../../components/busca/barra-pilulas.tsx", import.meta.url), "utf8");
 
 test("o painel do Nível renderiza as 3 opções com contador (E452: a pílula só aparece quando há nível, ver e452-nivel-so-com-opcoes.test.ts)", () => {
-  const s = pilulas();
-  const bloco = s.slice(s.indexOf('aberto === "nivel"'), s.indexOf('aberto === "ordenar"'));
+  // Asserção alterada (E1390, 10/12): o Nível mora na seção "Só na Viva" da folha "Filtros" (saiu da barra); as 3 opções,
+  // com a mesma contagem e o mesmo desabilitado.
+  const s = readFileSync(new URL("../../components/busca/painel-filtros-celular.tsx", import.meta.url), "utf8");
+  const bloco = s.slice(s.indexOf('<Grupo titulo="Nível"'), s.indexOf("</Grupo>", s.indexOf('<Grupo titulo="Nível"')));
   assert.doesNotMatch(bloco, /nivel\.visivel \?/, "as opções não ficam atrás do 'visivel'");
-  // Asserção alterada (E1384, 10/12): as opções passam por grupoOpcoes (a linha que explica o cinza); a mesma contagem e o mesmo desabilitado.
-  assert.match(bloco, /NIVEIS\.map\(\(v\) => \(\{\s*key: v,\s*ativo: f\.nivelMin === v,\s*n: porNivel\[v\],\s*desabilitado: nivel\.desabilitado\[v\],/);
+  assert.match(bloco, /NIVEIS\.map\(\(v\) => \(/);
+  assert.match(bloco, /f=\{\{ n: porNivel\[v\], desabilitado: nivel\.desabilitado\[v\] \}\}/);
+  assert.match(bloco, /ativo=\{rascunho\.nivelMin === v\}/);
+  assert.ok(pilulas().length > 0);
 });
 
 test("contadores: com nível, aplicáveis; zero = desabilitado (a escolhida nunca trava)", () => {

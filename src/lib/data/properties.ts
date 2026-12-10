@@ -23,6 +23,7 @@ import { signAvatarPath } from "@/lib/data/avatar-url";
 import { donoEhDeTeste, ehAnuncioDeTeste, semAnunciosDeContaTeste, semAnunciosDeTeste } from "@/lib/data/anuncio-teste";
 import { comCoordenadaAproximada } from "@/lib/data/coordenada-aproximada";
 import { ROTULOS_FILTRAVEIS, chavesFiltroDe } from "@/lib/busca/filtro-comodidades";
+import { validarChecklistEstrutura } from "@/lib/selos-estrutura";
 import { normalizarRegrasPets } from "@/lib/anuncio/pets-regras";
 import { normalizarRegrasCasa } from "@/lib/anuncio/regras-casa";
 import { normalizarDetalhes } from "@/lib/anuncio/detalhes-anuncio";
@@ -452,6 +453,7 @@ export async function listProperties(opcoes: { incluirTeste?: boolean } = {}): P
     await attachCoverPhotos(supabase, mapped); // capa real para os cards (best-effort)
     await attachReviewAggregates(supabase, mapped); // nota/contagem REAL (fonte única)
     await attachComodidadesFiltro(supabase, mapped); // Wi-Fi/cozinha/garagem/lavar, para os filtros da busca (best-effort)
+    await attachAcessibilidade(supabase, mapped); // E1390: acessibilidade informada pelo dono, para o filtro da busca (best-effort)
     await attachPrecoJusto(supabase, mapped); // selo Preço justo (0130; best-effort)
     await attachPetsRegras(supabase, mapped); // porte máximo de pet, para o filtro da busca (0119; best-effort)
     await attachInternet(supabase, mapped); // internet informada e medida, para o filtro da busca (Prompt 57 fase 2; best-effort)
@@ -666,6 +668,25 @@ async function attachComodidadesFiltro(supabase: SupabaseLike, list: Property[])
     for (const p of list) p.comodidadesFiltro = chavesFiltroDe(rotulos.get(p.id) ?? []);
   } catch {
     /* sem a tabela, o filtro só enxerga o que o imóvel já traz */
+  }
+}
+
+/**
+ * E1390: itens de acessibilidade que o PROPRIETÁRIO marcou (imovel_estrutura, 0228) — uma consulta só para a lista. A
+ * RLS da 0228 já limita a leitura a anúncio ativo. Sem a tabela ou sem linha: sem a informação (não passa no filtro).
+ */
+async function attachAcessibilidade(supabase: SupabaseLike, list: Property[]): Promise<void> {
+  if (list.length === 0) return;
+  try {
+    const { data } = await supabase.from("imovel_estrutura").select("property_id, checklist").in("property_id", list.map((p) => p.id));
+    const porId = new Map<string, string[]>();
+    for (const r of (data as { property_id: string; checklist: unknown }[] | null) ?? []) {
+      const v = validarChecklistEstrutura(r.checklist);
+      if (v.ok) porId.set(r.property_id, Object.entries(v.checklist).filter(([, sim]) => sim === true).map(([k]) => k));
+    }
+    for (const p of list) p.acessibilidade = porId.get(p.id) ?? [];
+  } catch {
+    /* sem a tabela, ninguém passa no filtro de acessibilidade */
   }
 }
 

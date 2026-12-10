@@ -18,10 +18,20 @@ import { filtroInternetLigado, informadaNaoMedida, passaInternet, rotuloFiltroIn
 import { calcularTudoIncluido, type CamposTotalMes } from "../precos.ts";
 import type { LimpezaEstadia } from "../anuncio/limpeza-estadia.ts";
 import { ROTULO_CONTAS_INCLUIDAS, ROTULO_SILENCIOSO, ambienteSilencioso, contasIncluidas, type ImovelSilencio } from "./filtros-pacote1.ts";
+import { ROTULO_ACESSIBILIDADE, passaAcessibilidade } from "./filtro-acessibilidade.ts";
+import type { ItemChecklist } from "../selos-estrutura.ts";
 
 export interface FiltrosPainel {
   maxPrice: number; // 0 = qualquer
   minBedrooms: number; // 0 = qualquer
+  /** E1390: banheiros a partir de N (`?banheiros=`); 0 = qualquer. */
+  minBathrooms?: number;
+  /** E1390: "Studio" na barra de quartos (`?studio=1`) — sem quarto separado ou do tipo Studio / kitnet. */
+  studioOnly?: boolean;
+  /** E1390: "Número exato" (`?exato=1`): quartos e banheiros IGUAIS ao escolhido (sozinho não filtra). */
+  numeroExato?: boolean;
+  /** E1390: itens de acessibilidade informados pelo proprietário (`?acess=`); precisa ter todos. */
+  acessibilidade?: ItemChecklist[];
   petsOnly: boolean;
   /** Porte do pet ("" = qualquer); só vale com "Aceita pets" ligado. */
   petPorte: PortePet | "";
@@ -76,6 +86,10 @@ export interface FiltrosPainel {
 export const FILTROS_PAINEL_VAZIOS: FiltrosPainel = {
   maxPrice: 0,
   minBedrooms: 0,
+  minBathrooms: 0,
+  studioOnly: false,
+  numeroExato: false,
+  acessibilidade: [],
   petsOnly: false,
   petPorte: "",
   homeOfficeOnly: false,
@@ -111,11 +125,27 @@ export const OPCOES_PRECO: { valor: number; rotulo: string }[] = [
   { valor: 5000, rotulo: "Até R$ 5.000" },
 ];
 
-export const OPCOES_QUARTOS: { valor: number; rotulo: string }[] = [
-  { valor: 1, rotulo: "1+" },
-  { valor: 2, rotulo: "2+" },
-  { valor: 3, rotulo: "3+" },
-];
+/** E1390: as barras da folha (FF) — Quartos (Studio, 1+ a 5+) e Banheiros (1+ a 5+). */
+export const OPCOES_QUARTOS: { valor: number; rotulo: string }[] = [1, 2, 3, 4, 5].map((valor) => ({ valor, rotulo: `${valor}+` }));
+export const OPCOES_BANHEIROS: { valor: number; rotulo: string }[] = [1, 2, 3, 4, 5].map((valor) => ({ valor, rotulo: `${valor}+` }));
+const NUMEROS_VALIDOS = new Set([1, 2, 3, 4, 5]);
+
+/** E1390: `?quartos=1..5`, `?studio=1`, `?banheiros=1..5`, `?exato=1` (a /buscar e o alerta leem por aqui). */
+export function quartosBanheirosDaUrl(sp: URLSearchParams): Pick<FiltrosPainel, "minBedrooms"> & Required<Pick<FiltrosPainel, "studioOnly" | "minBathrooms" | "numeroExato">> {
+  const n = (k: string) => {
+    const v = Number(sp.get(k));
+    return NUMEROS_VALIDOS.has(v) ? v : 0;
+  };
+  const studioOnly = sp.get("studio") === "1";
+  return { minBedrooms: studioOnly ? 0 : n("quartos"), studioOnly, minBathrooms: n("banheiros"), numeroExato: sp.get("exato") === "1" };
+}
+
+/** E1390: quantidade (quartos ou banheiros) que passa — "a partir de" ou, com "Número exato", igual. */
+function passaQuantidade(tem: number | undefined, pedido: number | undefined, exato: boolean | undefined): boolean {
+  if (!pedido) return true;
+  const t = tem ?? 0;
+  return exato ? t === pedido : t >= pedido;
+}
 
 /** Estadia (os mesmos valores do `?periodo=` da URL). */
 export const OPCOES_ESTADIA: { valor: number; rotulo: string }[] = [
@@ -158,6 +188,10 @@ type ImovelFiltravel = ImovelComInternet & ImovelSilencio & {
   utilitiesEstimate?: number;
   limpezaEstadia?: LimpezaEstadia | null;
   bedrooms: number;
+  /** E1390: banheiros do anúncio (sem o dado = 0, não passa num filtro de banheiros). */
+  bathrooms?: number;
+  /** E1390: itens de acessibilidade marcados pelo proprietário (imovel_estrutura). */
+  acessibilidade?: string[];
   petsAllowed?: boolean;
   petsRegras?: RegrasPets | null;
   tagHomeOffice: boolean;
@@ -242,7 +276,10 @@ export function precoDeBusca(p: {
 /** O imóvel passa nos filtros do painel? `agora` só pesa na validade da medição de internet. */
 export function passaNoPainel(p: ImovelFiltravel, f: FiltrosPainel, agora: Date = new Date()): boolean {
   if (f.maxPrice && precoDeBusca(p) > f.maxPrice) return false;
-  if (f.minBedrooms && p.bedrooms < f.minBedrooms) return false;
+  if (f.studioOnly && !(p.bedrooms === 0 || tipoCanonico(p.propertyType ?? "") === "studio")) return false;
+  if (!f.studioOnly && !passaQuantidade(p.bedrooms, f.minBedrooms, f.numeroExato)) return false;
+  if (!passaQuantidade(p.bathrooms, f.minBathrooms, f.numeroExato)) return false;
+  if (!passaAcessibilidade(p, f.acessibilidade)) return false;
   if (f.petsOnly && !p.petsAllowed) return false;
   if (f.petsOnly && f.petPorte && !aceitaPorte(p.petsAllowed, p.petsRegras, f.petPorte)) return false;
   if (f.homeOfficeOnly && !p.tagHomeOffice) return false;
@@ -316,7 +353,9 @@ export function seguroDaUrlLegada(garantia: string | null | undefined, seguro: s
 export function contarFiltrosPainel(f: FiltrosPainel): number {
   return (
     (f.maxPrice ? 1 : 0) +
-    (f.minBedrooms ? 1 : 0) +
+    (f.minBedrooms || f.studioOnly ? 1 : 0) +
+    (f.minBathrooms ? 1 : 0) +
+    (f.acessibilidade?.length ?? 0) +
     (f.periodo ? 1 : 0) +
     (f.tipo ? 1 : 0) +
     // Seguro-fiança conta 1, venha da garantia ou do apelido legado seguroOnly.
@@ -343,7 +382,11 @@ export function rotuloMostrar(n: number): string {
 export function resumoFiltros(f: FiltrosPainel): string {
   const partes: string[] = [];
   if (f.maxPrice) partes.push(OPCOES_PRECO.find((o) => o.valor === f.maxPrice)?.rotulo ?? `Até R$ ${f.maxPrice}`);
-  if (f.minBedrooms) partes.push(`${f.minBedrooms}+ ${f.minBedrooms === 1 ? "quarto" : "quartos"}`);
+  const mais = f.numeroExato ? "" : "+";
+  if (f.studioOnly) partes.push("Studio");
+  else if (f.minBedrooms) partes.push(`${f.minBedrooms}${mais} ${f.minBedrooms === 1 ? "quarto" : "quartos"}`);
+  if (f.minBathrooms) partes.push(`${f.minBathrooms}${mais} ${f.minBathrooms === 1 ? "banheiro" : "banheiros"}`);
+  for (const a of f.acessibilidade ?? []) partes.push(ROTULO_ACESSIBILIDADE[a]);
   if (f.periodo) partes.push(OPCOES_ESTADIA.find((o) => o.valor === f.periodo)?.rotulo ?? "Estadia");
   if (f.entrada && f.datasFlexiveis) partes.push("Datas flexíveis");
   if (f.tipo) partes.push(OPCOES_TIPO.find((o) => o.valor === f.tipo)?.rotulo ?? f.tipo);

@@ -1,0 +1,138 @@
+"use client";
+
+import { useId, useState } from "react";
+import { OPCOES_BANHEIROS, OPCOES_QUARTOS, rotuloMostrar, type FiltrosPainel } from "@/lib/busca/painel-filtros";
+import { algumaEmCinza, faceta, type Faceta } from "@/lib/busca/facetas";
+import { buttonClasses } from "@/components/ui/button";
+import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { ExplicacaoCinza } from "./explicacao-cinza";
+import { cn } from "@/lib/utils";
+
+type Contar = (f: FiltrosPainel) => number;
+type Muda = (parcial: Partial<FiltrosPainel>) => void;
+
+/**
+ * E1390 (busca à FF): as barras segmentadas de Quartos (Studio, 1+ a 5+) e Banheiros (1+ a 5+) e a caixa "Número exato".
+ * UM componente para as duas folhas — a dedicada (pílula "Quartos e banheiros") e a seção da folha "Filtros". Tocar na
+ * escolhida desliga (sem "Qualquer"). A opção que daria 0 imóveis com os outros filtros fica em cinza (E42) e o grupo
+ * mostra a linha que explica o cinza (E1384); o total ao vivo fica no botão do rodapé.
+ */
+export function BarrasQuartosBanheiros({ r, contar, muda, limpar = false }: { r: FiltrosPainel; contar: Contar; muda: Muda; limpar?: boolean }) {
+  const exato = !!r.numeroExato;
+  const rot = (v: number, rotulo: string) => (exato ? String(v) : rotulo);
+  const quartos: Segmento[] = [
+    { chave: "studio", rotulo: "Studio", ativo: !!r.studioOnly, f: faceta(contar({ ...r, studioOnly: true, minBedrooms: 0 }), !!r.studioOnly), testId: "faceta-studio", onClick: () => muda({ studioOnly: !r.studioOnly, minBedrooms: 0 }) },
+    ...OPCOES_QUARTOS.map((o) => {
+      const ativo = !r.studioOnly && r.minBedrooms === o.valor;
+      return { chave: String(o.valor), rotulo: rot(o.valor, o.rotulo), ativo, f: faceta(contar({ ...r, studioOnly: false, minBedrooms: o.valor }), ativo), testId: `faceta-quartos-${o.valor}`, onClick: () => muda({ studioOnly: false, minBedrooms: ativo ? 0 : o.valor }) };
+    }),
+  ];
+  const banheiros: Segmento[] = OPCOES_BANHEIROS.map((o) => {
+    const ativo = r.minBathrooms === o.valor;
+    return { chave: String(o.valor), rotulo: rot(o.valor, o.rotulo), ativo, f: faceta(contar({ ...r, minBathrooms: o.valor }), ativo), testId: `faceta-banheiros-${o.valor}`, onClick: () => muda({ minBathrooms: ativo ? 0 : o.valor }) };
+  });
+  const fExato = faceta(contar({ ...r, numeroExato: true }), exato);
+  return (
+    <div className="space-y-6">
+      <BarraSegmentada
+        titulo="Quartos"
+        nome="quartos"
+        itens={quartos}
+        onLimpar={limpar ? () => muda({ studioOnly: false, minBedrooms: 0 }) : undefined}
+        algoEscolhido={!!r.studioOnly || !!r.minBedrooms}
+      />
+      <BarraSegmentada titulo="Banheiros" nome="banheiros" itens={banheiros} onLimpar={limpar ? () => muda({ minBathrooms: 0 }) : undefined} algoEscolhido={!!r.minBathrooms} />
+      <label className="flex min-h-11 items-center gap-3 text-sm text-ink">
+        <input
+          type="checkbox"
+          className="h-5 w-5 accent-forest"
+          checked={exato}
+          disabled={fExato.desabilitado}
+          onChange={() => muda({ numeroExato: !exato })}
+          data-testid="faceta-exato"
+          data-n={fExato.n}
+        />
+        Número exato
+      </label>
+    </div>
+  );
+}
+
+type Segmento = { chave: string; rotulo: string; ativo: boolean; f: Faceta; testId: string; onClick: () => void };
+
+function BarraSegmentada({ titulo, nome, itens, onLimpar, algoEscolhido }: { titulo: string; nome: string; itens: Segmento[]; onLimpar?: () => void; algoEscolhido: boolean }) {
+  const id = useId();
+  const cinza = algumaEmCinza(itens.map((i) => i.f));
+  return (
+    <div data-testid={`barra-${nome}`}>
+      <div className="mb-3 flex items-center justify-between gap-4">
+        <p className="text-base font-semibold text-ink" id={`${id}-titulo`}>
+          {titulo}
+        </p>
+        {onLimpar && (
+          <button
+            type="button"
+            onClick={onLimpar}
+            disabled={!algoEscolhido}
+            className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4 disabled:text-muted disabled:no-underline"
+            data-testid={`limpar-${nome}`}
+          >
+            Limpar
+          </button>
+        )}
+      </div>
+      <div role="radiogroup" aria-labelledby={`${id}-titulo`} className="flex w-full overflow-hidden rounded-lg border border-line">
+        {itens.map((s) => (
+          <button
+            key={s.chave}
+            type="button"
+            role="radio"
+            aria-checked={s.ativo}
+            disabled={s.f.desabilitado}
+            aria-describedby={s.f.desabilitado && cinza ? id : undefined}
+            onClick={s.onClick}
+            data-testid={s.testId}
+            data-n={s.f.n}
+            className={cn(
+              "min-h-11 min-w-0 flex-1 border-l border-line px-1 text-sm text-ink first:border-l-0 disabled:cursor-not-allowed disabled:opacity-50",
+              s.ativo ? "bg-ink font-semibold text-white" : "bg-white hover:bg-surface-2",
+            )}
+          >
+            {s.rotulo}
+          </button>
+        ))}
+      </div>
+      {cinza && <ExplicacaoCinza id={id} />}
+    </div>
+  );
+}
+
+/**
+ * E1390: a folha dedicada da pílula "Quartos e banheiros" — edita um rascunho e aplica no "Aplicar" (a contagem ao vivo
+ * fica no botão, a MESMA função da lista).
+ */
+export function FolhaQuartos({ inicial, contar, onAplicar, onFechar }: { inicial: FiltrosPainel; contar: Contar; onAplicar: (f: FiltrosPainel) => void; onFechar: () => void }) {
+  const [r, setR] = useState<FiltrosPainel>(inicial);
+  const n = contar(r);
+  return (
+    <BottomSheet
+      open
+      onClose={onFechar}
+      title="Quartos e banheiros"
+      lateral
+      testId="folha-quartos"
+      footer={
+        <div className="flex items-center gap-3">
+          <button type="button" onClick={() => onAplicar(r)} disabled={n === 0} data-testid="aplicar-quartos" data-total={n} className={buttonClasses({ className: "min-w-0 flex-1 px-4" })}>
+            Aplicar
+          </button>
+          <span className="sr-only" role="status" aria-live="polite">
+            {rotuloMostrar(n)}
+          </span>
+        </div>
+      }
+    >
+      <BarrasQuartosBanheiros r={r} contar={contar} muda={(p) => setR((x) => ({ ...x, ...p }))} limpar />
+    </BottomSheet>
+  );
+}

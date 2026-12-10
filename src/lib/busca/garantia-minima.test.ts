@@ -37,7 +37,9 @@ test("Wi-Fi e Cozinha equipada saem da folha (itens do mínimo); Garagem e Máqu
   for (const item of Object.values(COMODIDADE_DO_MINIMO)) assert.ok(chaves.has(item as never), item);
   assert.match(folha, /COMODIDADES_FILTRAVEIS\.map/);
   assert.doesNotMatch(folha, /COMODIDADES_FILTRO\.map/);
-  for (const c of COMPOSICAO) assert.ok(folha.includes(c.testId), `${c.chip} (${c.porque})`);
+  // Asserção alterada (E1390, 10/12): Quartos vem das barras compartilhadas (folha-quartos.tsx), que a folha usa.
+  const quartos = readFileSync(new URL("../../components/busca/folha-quartos.tsx", import.meta.url), "utf8");
+  for (const c of COMPOSICAO) assert.ok(folha.includes(c.testId) || (quartos.includes(c.testId) && folha.includes("<BarrasQuartosBanheiros")), `${c.chip} (${c.porque})`);
 });
 
 test("a linha de garantia aparece na folha, curta, com a contagem real da lista", () => {

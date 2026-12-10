@@ -116,8 +116,9 @@ test("busca: Nível Essencial / Conforto / Premium na pílula (E105: saiu da fol
   assert.equal(rotuloFiltroNivel("premium"), "Nível Premium");
   assert.equal(rotuloFiltroNivel(""), null);
   assert.match(resumoFiltros({ ...FILTROS_PAINEL_VAZIOS, nivelMin: "essencial" }), /Nível Essencial ou acima/);
-  const pilulas = ler("components/busca/barra-pilulas.tsx");
-  assert.match(pilulas, /p\.contar\(\{ \.\.\.f, nivelMin: v \}\)/, "cada chip conta ao vivo com os outros filtros");
+  // Asserção alterada (E1390, 10/12): o Nível mora na seção "Só na Viva" da folha (saiu da pílula, barra à FF).
+  const folha = ler("components/busca/painel-filtros-celular.tsx");
+  assert.match(folha, /contar\(\{ \.\.\.rascunho, nivelMin: v \}\)/, "cada chip conta ao vivo com os outros filtros");
   assert.match(ler("app/(public)/buscar/search-client.tsx"), /setNivelMin\(f\.nivelMin \?\? ""\)/);
 });
 

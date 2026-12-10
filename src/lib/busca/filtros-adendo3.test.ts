@@ -169,10 +169,10 @@ test("E42: tipos sem imóvel mostram '· 0', ficam desativados e não somem; o j
   const painel = ler("components/busca/painel-filtros-celular.tsx");
   assert.match(painel, /data-testid="limpar-tudo"/);
   assert.match(painel, /disabled=\{n === 0 && extras === 0\}/);
-  // E105: os tipos moram só na pílula "Tipo", com a contagem "· n" e desabilitados em 0.
-  assert.doesNotMatch(painel, /OPCOES_TIPO/);
-  // Asserção alterada (E1384, 10/12): as opções passam por grupoOpcoes (a linha que explica o cinza); a mesma contagem e o mesmo desabilitado.
-  assert.match(ler("components/busca/barra-pilulas.tsx"), /OPCOES_TIPO\.map\(\(o\) => \{\s+const fc = facetaUnica\(p\.contar, f, "tipo", o\.valor\);\s+return \{ key: o\.valor, ativo: f\.tipo === o\.valor, n: fc\.n, desabilitado: fc\.desabilitado/);
+  // Asserção alterada (E1390, 10/12): os tipos moram só na seção "Tipo de imóvel" da folha (saíram da pílula, barra à
+  // FF), com a contagem "· n" e desabilitados em 0 (ChipFaceta).
+  assert.doesNotMatch(ler("components/busca/barra-pilulas.tsx"), /OPCOES_TIPO/);
+  assert.match(painel, /OPCOES_TIPO\.map\(\(o\) => \(\s*<ChipFaceta key=\{o\.valor\} f=\{facetaUnica\(contar, rascunho, "tipo", o\.valor\)\} ativo=\{rascunho\.tipo === o\.valor\}/);
 });
 
 test("E43 (6): seguro-fiança é um filtro só — seguroOnly saiu do painel; ?seguro=1 (URL e buscas salvas) vira garantia", () => {

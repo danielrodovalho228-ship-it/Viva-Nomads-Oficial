@@ -42,7 +42,8 @@ test("atalhos por categoria usam filtros que a /buscar realmente lê da URL", as
     preco: /num\("preco"\)/,
     pet: /on\("pet"\)/,
     homeoffice: /on\("homeoffice"\)/,
-    quartos: /num\("quartos"\)/,
+    // Asserção alterada (E1390, 10/12): quartos (1+ a 5+, ou Studio) e banheiros são lidos por quartosBanheirosDaUrl.
+    quartos: /quartosBanheirosDaUrl\(sp\)/,
     local: /sp\.get\("local"\)/,
     comod: /sp\.get\("comod"\)/,
   };
@@ -54,7 +55,8 @@ test("atalhos por categoria usam filtros que a /buscar realmente lê da URL", as
   }
   // Valores aceitos pela /buscar (a busca ignora outros).
   assert.match(busca, /orc >= 300 && orc <= 50000/); // faixa aceita (a busca por descrição pode citar 2.000)
-  assert.match(busca, /\[1, 2, 3\]\.includes\(num\("quartos"\)\)/);
+  // Asserção alterada (E1390, 10/12): quartos de 1+ a 5+ (o "3+ quartos" do atalho continua valendo).
+  assert.match(readFileSync(new URL("./busca/painel-filtros.ts", import.meta.url), "utf8"), /const NUMEROS_VALIDOS = new Set\(\[1, 2, 3, 4, 5\]\)/);
 });
 
 test("identidade Viva Nomads: nenhum texto ou marca da referência", () => {

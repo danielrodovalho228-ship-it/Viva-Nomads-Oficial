@@ -19,6 +19,8 @@ const CHAVES = [
   "internet", "medida",
   // Prompt 55 B2: datas flexíveis.
   "flex",
+  // E1390: banheiros, Studio, "Número exato" e acessibilidade.
+  "banheiros", "studio", "exato", "acess",
 ] as const;
 
 export const LIMITE_BUSCAS_SALVAS = 20;
