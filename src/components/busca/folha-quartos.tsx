@@ -37,7 +37,7 @@ export function BarrasQuartosBanheiros({ r, contar, muda, limpar = false, exatoB
   // E1396 (prova ao vivo do Gerente, 10/12): o "Limpar" de cada secção limpa também a SUA caixa "Número exato" — antes
   // ficava marcada sozinha (estado órfão); e só a caixa marcada já é algo a limpar.
   const limparQuartos = () => muda({ studioOnly: false, minBedrooms: 0, numeroExato: false });
-  const limparBanheiros = () => muda({ minBathrooms: 0, exatoBanheiros: false });
+  const limparBanheiros = () => muda({ minBathrooms: 0, exatoBanheiros: false, numeroExato: false });
   const fExato = faceta(contar({ ...r, numeroExato: true }), exato);
   const fExatoB = faceta(contar({ ...r, exatoBanheiros: true }), exatoB);
   return (
