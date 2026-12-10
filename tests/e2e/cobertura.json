@@ -3546,6 +3546,14 @@
         "t261-tempo-ate-o-trabalho"
       ]
     },
+    "/api/indices": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t2358-e1362-cdi-do-banco-central"
+      ]
+    },
     "/api/documentos/[id]": {
       "personas": [
         "inquilino",
