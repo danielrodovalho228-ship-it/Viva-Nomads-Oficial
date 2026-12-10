@@ -168,7 +168,10 @@ test("E42: tipos sem imóvel mostram '· 0', ficam desativados e não somem; o j
   // O rodapé (E15): "Limpar tudo" sempre existe e o botão de aplicar nunca abre lista vazia.
   const painel = ler("components/busca/painel-filtros-celular.tsx");
   assert.match(painel, /data-testid="limpar-tudo"/);
-  assert.match(painel, /disabled=\{n === 0 && extras === 0\}/);
+  // Asserção alterada (Pista 3, ORDEM-DUET-2302): de uma lista com imóveis, nunca para a vazia; já vazia, aplicar é livre
+  // (tirar SÓ um filtro com a lista vazia — t113 — depois que o preço saiu da pílula no E1390).
+  assert.match(painel, /const nAplicado = contar\(inicial\);/);
+  assert.match(painel, /disabled=\{n === 0 && extras === 0 && nAplicado > 0\}/);
   // Asserção alterada (E1390, 10/12): os tipos moram só na seção "Tipo de imóvel" da folha (saíram da pílula, barra à
   // FF), com a contagem "· n" e desabilitados em 0 (ChipFaceta).
   assert.doesNotMatch(ler("components/busca/barra-pilulas.tsx"), /OPCOES_TIPO/);

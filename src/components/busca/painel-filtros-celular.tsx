@@ -98,6 +98,8 @@ export function FolhaFiltros({
 }) {
   const [rascunho, setRascunho] = useState<FiltrosPainel>(inicial);
   const n = contar(rascunho);
+  // Pista 3 (ORDEM-DUET-2302): o total da busca que vale agora (a que a folha recebeu).
+  const nAplicado = contar(inicial);
   const extras = contarNaoMedidos ? contarNaoMedidos(rascunho) : 0;
   // Adendo 3 (E40): a seção só existe com medição na busca; aí as três faixas, cada uma com a contagem.
   const medidaVisivel = secaoInternetVisivel(medicoes);
@@ -144,7 +146,9 @@ export function FolhaFiltros({
           <button
             type="button"
             onClick={() => onAplicar(rascunho)}
-            disabled={n === 0 && extras === 0}
+            // Pista 3 (ORDEM-DUET-2302): a folha nunca LEVA de uma lista com imóveis a uma vazia (E15); já na lista vazia,
+            // aplicar não piora nada — e é o único jeito de tirar SÓ um filtro (o preço saiu da pílula no E1390; t113).
+            disabled={n === 0 && extras === 0 && nAplicado > 0}
             data-testid="aplicar-filtros"
             data-total={n}
             data-nao-medidos={extras}
