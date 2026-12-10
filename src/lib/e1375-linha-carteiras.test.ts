@@ -6,6 +6,9 @@
       /api/plano-gestor, PlanoGestorForm);
     • E1376: o aviso do simulador deixa "números ilustrativos" e diz "um exemplo", a fórmula da casa (o teaser público
       já diz "O simulador abre com um exemplo").
+    • condição do coordenador ao #4489 (10/12): no bloco da taxa, a ordem é a escada de taxas, depois a frase da
+      mensalidade ("Sem mensalidade: o cadastro é grátis e a taxa só é cobrada quando você aluga.") e a linha das
+      carteiras POR ÚLTIMO; nenhum parágrafo depois dela fala de mensalidade.
   Roda: node --test src/lib/e1375-linha-carteiras.test.ts
 */
 import { test } from "node:test";
@@ -42,6 +45,25 @@ test("E1375-3: a ordem da faixa da taxa segue: abertura → faixas → carteiras
   const bloco = PP.slice(i, PP.indexOf("</BannerTopo>", i));
   const [a, l, c] = ["{INTRO_ESCADA_TAXAS}", "anunciar-taxa-faixas", 'data-testid="anunciar-carteiras"'].map((x) => bloco.indexOf(x));
   assert.ok(a >= 0 && a < l && l < c, "abertura, faixas, carteiras");
+});
+
+const FRASE_MENSALIDADE = "Sem mensalidade: o cadastro é grátis e a taxa só é cobrada quando você aluga.";
+
+test("E1375-4: a linha das carteiras é o último parágrafo do bloco da taxa, depois da frase da mensalidade", () => {
+  const i = PP.indexOf('data-testid="anunciar-taxa"');
+  const bloco = PP.slice(i, PP.indexOf("</BannerTopo>", i));
+  const fim = bloco.indexOf("</div>");
+  const dentro = bloco.slice(0, fim);
+  const c = dentro.indexOf('data-testid="anunciar-carteiras"');
+  assert.ok(c > 0, "a linha das carteiras está no bloco");
+  const depois = dentro.slice(dentro.indexOf("</p>", c) + 4);
+  assert.equal(depois.trim(), "", "nada depois da linha das carteiras no bloco");
+  const antes = dentro.slice(0, c);
+  const [l, m] = [antes.indexOf("anunciar-taxa-faixas"), antes.indexOf(FRASE_MENSALIDADE)];
+  assert.ok(l >= 0 && m > l, "escada, depois a frase da mensalidade, depois as carteiras");
+  // A frase, à letra, nos dois ramos da bandeira dos preços; e nenhuma outra menção a mensalidade fora dela.
+  assert.equal(dentro.split(FRASE_MENSALIDADE).length - 1, 2);
+  assert.equal((dentro.match(/mensalidade/gi) ?? []).length, 2);
 });
 
 test("E1376: o aviso do simulador diz 'um exemplo' (sem 'ilustrativo'), como o teaser público", () => {
