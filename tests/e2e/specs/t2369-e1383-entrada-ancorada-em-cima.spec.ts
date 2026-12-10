@@ -13,6 +13,8 @@ const TOPO = 56;
 async function abrir(page: Page, url: string, codigo = false) {
   await page.route("**/api/auth/codigo", (r) => r.fulfill({ status: 200, contentType: "application/json", body: '{"ok":true}' }));
   await page.goto(url, { waitUntil: "networkidle" });
+  // Com Supabase, /auth/reset sem link passa ~2 s em "a validar" (esqueleto, sem título) antes do estado final.
+  await expect(page.locator("main h1:visible").first()).toBeVisible({ timeout: 15_000 });
   if (codigo) {
     await page.locator("#entrada-email").fill("voce@exemplo.com");
     await page.locator("form").first().evaluate((f) => (f as HTMLFormElement).requestSubmit());
