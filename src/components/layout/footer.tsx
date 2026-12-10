@@ -7,6 +7,7 @@ import { RedesOficiais } from "@/components/layout/redes-oficiais";
 import { PRECOS_VISIVEL } from "@/config/precos-visivel";
 import { EntrarNoRodape } from "@/components/layout/entrar-no-rodape";
 import { HREF_FALE_COM_A_VIVA } from "@/lib/ajuda/rotas";
+import { RODAPE_ASSISTENTE } from "@/config/atendimento";
 
 export function Footer() {
   return (
@@ -25,6 +26,10 @@ export function Footer() {
             <a href={`mailto:${SUPORTE_EMAIL}`} className="font-semibold text-white/80 hover:text-white">
               {SUPORTE_EMAIL}
             </a>
+          </p>
+          {/* E990 (coordenador, 10/12, ORDEM-DUET-2253): a linha da assistente volta, só "Assistente Viva" (sem prazo em horas). */}
+          <p className="mt-1 text-xs text-white/50" data-testid="rodape-assistente">
+            {RODAPE_ASSISTENTE}
           </p>
           {/* Redes oficiais (src/config/redes.ts — Prompt 35A, item 4). */}
           <RedesOficiais className="mt-4" linkClassName="text-white/70 transition-colors hover:text-white" />
