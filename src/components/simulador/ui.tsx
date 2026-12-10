@@ -49,6 +49,19 @@ export function SimHero({
   );
 }
 
+/** De onde veio o número: "do seu anúncio" (E1360) ou "do exemplo" (E1361 a2). */
+export type MarcaOrigem = { texto: string; id: string; origem?: "anuncio" | "exemplo" };
+
+/** O selo de origem ao lado do rótulo do campo. */
+export function SeloOrigem({ marca }: { marca?: MarcaOrigem | null }) {
+  if (!marca) return null;
+  return (
+    <span data-testid={`marca-${marca.origem === "exemplo" ? "do-exemplo" : "do-anuncio"}-${marca.id}`} className="ml-2 inline-block rounded-full bg-sage-100 px-2 py-1 text-xs font-medium text-forest">
+      {marca.texto}
+    </span>
+  );
+}
+
 /** Input numérico com prefixo (R$) e passo. */
 export function NumInput({
   label,
@@ -71,19 +84,16 @@ export function NumInput({
   /** E294: o campo começa (e fica) vazio enquanto o valor é 0 — nenhum número aparece que o dono não digitou. */
   vazioQuandoZero?: boolean;
   testid?: string;
-  /** E1360: o número veio de fora (ex.: "do seu anúncio") — a marca aparece ao lado do rótulo; `id` dá o testid. */
-  marca?: { texto: string; id: string } | null;
+  /** E1360: o número veio de fora (ex.: "do seu anúncio") — a marca aparece ao lado do rótulo; `id` dá o testid.
+   *  E1361 (a2): `origem` "exemplo" para o selo "do exemplo" (testid marca-do-exemplo-<id>). */
+  marca?: MarcaOrigem | null;
 }) {
   const [passou, setPassou] = useState(false);
   return (
     <label className="block">
       <span className="mb-1 block text-sm font-medium text-ink">
         {label}
-        {marca && (
-          <span data-testid={`marca-do-anuncio-${marca.id}`} className="ml-2 inline-block rounded-full bg-sage-100 px-2 py-1 text-xs font-medium text-forest">
-            {marca.texto}
-          </span>
-        )}
+        <SeloOrigem marca={marca} />
       </span>
       {prefix === "R$" ? (
           // Dinheiro: texto no formato brasileiro ("3.300"), pela fonte única lerReais (complemento do prompt 27, parte B).

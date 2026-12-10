@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA, comPrecos } from "../fixtures/precos";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /**
  * T72 — ordem 5a4b9146: páginas institucionais.
@@ -10,7 +11,7 @@ import { MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA, comPrecos } from "../fixtures/
  *  5. Comparações com outras plataformas continuam na página.
  *  6. Sem rolagem lateral a 390 e 1280 px; prints.
  */
-const PAGINAS = ["/para-proprietarios", "/empresas", ...comPrecos("/precos"), "/como-funciona", "/parceiros"];
+const PAGINAS = ["/para-proprietarios", "/empresas", ...comPrecos("/precos"), "/como-funciona", ...comServicos("/parceiros")];
 const semRolagem = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 test.describe("T72 — páginas institucionais", () => {

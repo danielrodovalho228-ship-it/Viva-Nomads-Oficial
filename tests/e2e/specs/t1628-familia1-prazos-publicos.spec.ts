@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /**
  * T1628 — FAMÍLIA 1 (prazos públicos), guarda a 390 px: cada superfície mostra o prazo do SEU canal, igual à fonte única
@@ -81,6 +82,7 @@ test.describe("T1628 — Família 1: um prazo por canal, a 390 px", () => {
   });
 
   test("E878 /parceiros: o cadastro mostra o prazo do canal parceiro antes do botão de enviar", async ({ page }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     await abrir(page, "/parceiros");
     await inteiro(page, "seja-parceiro-prazo", "/parceiros");
     await expect(page.getByTestId("seja-parceiro-prazo")).toContainText(PRAZO_PARCERIA);

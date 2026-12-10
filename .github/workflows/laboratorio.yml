@@ -34,6 +34,9 @@ concurrency:
 env:
     NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:54321
     NEXT_PUBLIC_SITE_URL: http://localhost:3123
+    # E1368 (i): a versão de serviços das páginas de parceiros fica escondida por omissão; o laboratório liga-a para que
+    # os specs dela continuem a provar o código guardado (pronto a voltar). O estado escondido é provado pela t2352.
+    NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO: "on"
     INTEGRACOES_SIMULADAS: "on"
     LAB_OUTBOX: ${{ github.workspace }}/tests/laboratorio/saida/envios-simulados.jsonl
     # Resend falso (scripts/lab/resend-falso.mjs): confere o formato do e-mail e devolve um id; nada sai para a rede.

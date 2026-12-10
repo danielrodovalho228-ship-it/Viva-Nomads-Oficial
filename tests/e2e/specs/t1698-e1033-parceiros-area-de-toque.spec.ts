@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { areaDeToque } from "../fixtures/area-toque";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T1698 — E1033, passo 3, família "parceiros": os links de /parceiros e de /parceiros/buscar têm a área de toque REAL de
@@ -10,6 +11,7 @@ import { areaDeToque } from "../fixtures/area-toque";
 for (const largura of [390, 1280] as const) {
   const toque = largura === 390;
   test.describe(`T1698 — parceiros: área de toque 44×44 (${largura} px, ${toque ? "toque" : "rato"})`, () => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     test.use({ viewport: { width: largura, height: toque ? 844 : 900 }, hasTouch: toque, isMobile: toque, storageState: { cookies: [], origins: [] } });
 
     test("/parceiros: os links dos cartões, o do avaliador e o do credenciamento", async ({ page }) => {

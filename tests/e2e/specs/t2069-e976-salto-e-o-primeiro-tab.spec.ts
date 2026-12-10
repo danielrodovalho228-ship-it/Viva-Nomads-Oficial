@@ -1,4 +1,6 @@
 import { test, expect } from "@playwright/test";
+// E1368 (i): as páginas de serviços seguem a flag; o laboratório constrói com ela ligada (laboratorio.yml, lab-critico.yml).
+const SERVICOS = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO === "on";
 
 /*
   T2069 — E976 (Pista 3; autorizado pelo Gerente na ronda 03:20Z; família do E949) @E976 @ao-vivo-seguro
@@ -12,6 +14,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 for (const rota of ["/parceiros", "/"]) {
   for (const largura of [390, 1280]) {
     test(`T2069 — E976: em ${rota} a ${largura} px o primeiro Tab cai no salto para o conteúdo @E976 @ao-vivo-seguro`, async ({ page }) => {
+      test.skip(rota === "/parceiros" && !SERVICOS, "E1368: versão de serviços escondida por flag (NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO≠on); o estado escondido é da t2352");
       await page.setViewportSize({ width: largura, height: 800 });
       const r = await page.goto(rota, { waitUntil: "domcontentloaded" });
       expect(r?.status()).toBe(200);

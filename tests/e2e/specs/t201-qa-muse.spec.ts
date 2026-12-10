@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T201 — QA do Muse (18/10), 390 e 1280 px:
@@ -25,6 +26,7 @@ test.describe("T201 — QA do Muse", () => {
 
   for (const largura of LARGURAS) {
     test(`${largura}px — fotógrafos: busca vazia tem saída (avise-me) e CEP não encontrado explica`, async ({ page }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       await page.setViewportSize({ width: largura, height: 900 });
       await page.goto("/parceiros/fotografos?cidade=Araguari", { waitUntil: "domcontentloaded" });
       const vazio = page.getByTestId("fotografos-vazio");
@@ -69,6 +71,7 @@ test.describe("T201 — QA do Muse", () => {
     test.skip(!hasAccount("proprietario"), "conta de proprietário do laboratório não configurada");
     test.use({ storageState: authFile("proprietario") });
     test("390px — fotógrafos: logado pede para ser avisado e o aviso fica gravado por cidade", async ({ page }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       test.skip(!NO_LABORATORIO, "grava no banco: só no laboratório");
       await page.setViewportSize({ width: 390, height: 900 });
       await page.goto("/parceiros/fotografos?cidade=Araguari", { waitUntil: "domcontentloaded" });

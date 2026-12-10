@@ -1,5 +1,6 @@
 import { test, expect, type Locator } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T2230 — E1112 (ORDEM-DUET-561, linha foco Parceiros; trava de TELA que faltava) @E1112 — só no laboratório.
@@ -128,6 +129,7 @@ test.describe("T2230 — E1112: a página do parceiro e o pedido de parceria rec
   });
 
   test("2. a página pública continua sem o contacto", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
     await page.goto(`/parceiros/${slug}`, { waitUntil: "domcontentloaded" });

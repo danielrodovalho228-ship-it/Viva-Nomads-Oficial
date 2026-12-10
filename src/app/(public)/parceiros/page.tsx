@@ -17,6 +17,7 @@ import { TEXTO_CARTEIRAS } from "@/config/planos";
 import { PRECOS_VISIVEL } from "@/config/precos-visivel";
 import { linksDoCartaoGestores } from "@/lib/parceiros/tipos-parceria";
 import { PARCEIROS_HEROI_SUBTITULO, PARCEIROS_NUMERO_CONTATO } from "@/config/textos-regulados";
+import { exigirServicosPublicos } from "@/lib/parceiros/servicos-publicos";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/parceiros" },
@@ -61,6 +62,7 @@ const DUVIDAS = [
 ];
 
 export default async function ParceirosPage({ searchParams }: { searchParams: Promise<{ categoria?: string; origem?: string }> }) {
+  exigirServicosPublicos("porta");
   const sp = await searchParams;
   const estado = await minhaParceria();
   const categoria = sp.categoria && categoriaValida(sp.categoria) ? sp.categoria : undefined;

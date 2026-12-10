@@ -203,6 +203,9 @@ test("Prompt 45: src inteiro sem sombra, raio, espaço, peso, caixa alta espaça
       // Telas da Conta: o set de mockups aprovado vale sobre a regra da casa (decisão de 24/10, ordem do Daniel de
       // 23/10 20:53). Os estilos de exceção ficam todos neste arquivo; o resto das telas segue a guarda.
       if (f === "lib/conta/visual-mockup.ts") continue;
+      // Asserção alterada (E1372 — ordem do Gerente, 09/12/2026: a tela do credenciamento do avaliador IDÊNTICA ao mockup
+      // aprovado pelo Daniel). Mesmo regime da Conta: as exceções desta tela ficam todas neste arquivo.
+      if (f === "lib/vistoria/credenciamento-estilo.ts") continue;
       const t = ler(f);
       for (const v of [...violacoesEstilo(t), ...violacoesAdendo(t, { heroAte40: HEROS.has(f) })]) achados.push(`${f}:${v.linha} ${v.tipo} ${v.classe}`);
     }

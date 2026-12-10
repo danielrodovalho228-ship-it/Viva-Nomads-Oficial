@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { SeletorArquivo } from "@/components/ui/seletor-arquivo";
-import { CheckCircle2, Circle } from "lucide-react";
+import { Check } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CampoDataHoraFormulario } from "@/components/ui/campo-data";
@@ -8,6 +8,8 @@ import { PageTitle, Panel } from "@/components/dashboard/primitives";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { FormAcao } from "@/components/vistoria/form-acao";
 import { PainelAvaliador } from "@/components/avaliadores/painel";
+import { DesenhoAviso, DesenhoInfo, DesenhoMarca, DesenhoPasso, DesenhoTopoCredenciamento, FUNDO_PASSO } from "@/components/avaliadores/credenciamento-desenhos";
+import { EST } from "@/lib/vistoria/credenciamento-estilo";
 import { IdentificacaoDoImovel } from "@/components/avaliadores/identificacao-do-imovel";
 import { fotosDePerfil } from "@/lib/vistoria/fotos-servidor";
 import { resumoDoPainel } from "@/lib/vistoria/painel-avaliador";
@@ -15,7 +17,7 @@ import { PAGAMENTO_PARCEIROS_ATIVO } from "@/lib/flags";
 import { textoTaxaServicoAoParceiro } from "@/config/taxa-servico-parceiros";
 import { brl } from "@/lib/fiscal/documento";
 import { dataBRT } from "@/lib/datas-brasilia";
-import { ESCOLHA_E_TERMOS_AO_AVALIADOR, ESTADO_CREDENCIAMENTO, PASSOS_CREDENCIAMENTO, complementoPassoIdentidade, passosCumpridos, quandoVisitaComFuso, visitaNaSemana } from "@/lib/vistoria/telas-exibicao";
+import { APOIO_PASSO, ESCOLHA_E_TERMOS_AO_AVALIADOR, ESTADO_CREDENCIAMENTO, NOTA_JA_PARCEIRO, NOTA_PEDIDO_UNICO, PASSOS_CREDENCIAMENTO, PENDENCIA_IDENTIDADE, REQUISITOS_CREDENCIAMENTO, TOPO_CREDENCIAMENTO, complementoPassoIdentidade, passosCumpridos, quandoVisitaComFuso, visitaNaSemana } from "@/lib/vistoria/telas-exibicao";
 import { CONFIRMACAO_DO_ACEITE, ROTULO_PROPOSTA_DESCARTADA, ROTULO_PROPOSTA_EXPIRADA, aceitoSemDataDeVisita, precisaDoAceiteDoDono, relogioDoPedido, rotuloSemResposta, textoDasAvaliacoesNaoLidas, textoDoHistoricoVazio, textoDoPrazoDeAceite, textoDoPrazoDeResposta } from "@/lib/vistoria/relogio-do-pedido";
 import { etapaDoPedido, identificacaoDoImovel, regiaoDoItemEncerrado, resumoDoValorNaLista, textoDaPropostaEnviada } from "@/lib/vistoria/pedido-avaliador";
 import { TEXTO_RECUSA_PARA_O_AVALIADOR, concordanciaRecusada } from "@/lib/vistoria/concordancia";
@@ -82,52 +84,113 @@ export default async function AvaliacaoParceiroPage() {
   if (!cred) {
     return (
       <>
-        <PageTitle title="Avaliação de imóveis" subtitle={`Credenciamento de avaliador: ${ESCOLHA_E_TERMOS_AO_AVALIADOR}`} />
-        <PassosCredenciamento status={null} identidade={identidade} teste={teste} />
-        <Panel title="Pedir credenciamento" data-testid="credenciamento-form">
-          <p className="text-sm text-muted">
-            Precisa da identidade verificada, CNPJ válido (CPF não é aceito), experiência comprovada e uma avaliação de teste revisada pela Viva antes da primeira real.
-            {parc ? " Você já é parceiro: mande só os dados do credenciamento." : " Um só pedido: os dados de parceiro e os do credenciamento vão juntos, e a Viva aprova os dois de uma vez."}
-          </p>
-          {pendencias.length > 0 && (
-            <p className="mt-2 text-sm text-ink" data-testid="credenciamento-pendencia">
-              Pendência: verificar a sua identidade. Você pode mandar o pedido e fazer a avaliação de teste agora; a ativação espera a verificação.{" "}
-              <a href="/dashboard/verificacao" className="underline underline-offset-4">Verificar a identidade</a>
-            </p>
-          )}
-          <FormAcao acao={pedirCredenciamento} className="mt-4 grid gap-3">
-            {!parc && (
-              <fieldset className="grid gap-3 rounded-lg border border-sage-200 p-3" data-testid="credenciamento-dados-parceiro">
-                <legend className="px-1 text-sm font-semibold text-ink">Seus dados de parceiro</legend>
-                <label className="text-sm">Nome público (o seu ou o da empresa)<input name="nome" required className={campo} /></label>
-                <input type="hidden" name="tipoPessoa" value="pj" />
-                {/* E1152: quando a recusa do documento é a própria regra (o CPF), o formulário esconde esta nota — a frase fica
-                    uma vez só, junto do campo. Outro erro do documento tem frase própria, e a nota fica. */}
-                <p className="text-sm text-muted" data-testid="credenciamento-so-cnpj" data-nota-do-campo="documento">{MSG_SO_CNPJ}</p>
-                <label className="text-sm">CNPJ<input name="documento" inputMode="numeric" required className={campo} /></label>
-              </fieldset>
-            )}
-            <label className="text-sm">Cidade onde vai avaliar<input name="cidade" required className={campo} /></label>
-            <label className="text-sm">Portfólio ou referência (link https)<input name="experienciaLink" type="url" className={campo} /></label>
-            <div className="grid gap-1 text-sm"><p>Ou envie um arquivo (PDF ou imagem)</p><SeletorArquivo name="experienciaArquivo" accept="application/pdf,image/*" ariaLabel="Ou envie um arquivo (PDF ou imagem)" /></div>
-            <label className="text-sm">
-              Relações com proprietários ou imóveis (e-mails dos proprietários e links dos anúncios com quem você tem vínculo pessoal ou comercial)
-              <textarea name="relacoes" rows={3} className={campo} />
-            </label>
-            <div className="rounded-lg border border-sage-200 p-3 text-sm">
-              <p className="font-semibold text-ink">Código de conduta da avaliação (versão {CODIGO_CONDUTA.versao})</p>
-              <ul className="mt-1 list-disc pl-4 text-muted">
-                {CODIGO_CONDUTA.itens.map((t) => (
-                  <li key={t}>{t}</li>
-                ))}
-              </ul>
-              <label className="mt-2 flex items-start gap-2">
-                <input type="checkbox" name="aceiteConduta" className="mt-1 h-4 w-4 accent-forest" /> Li e aceito o código de conduta.
-              </label>
+        {/* E1372: o pedido IDÊNTICO ao mockup aprovado. Uma só árvore, na ordem do telemóvel (topo → passos → pendência → pedido);
+            no computador, a pendência sobe para logo depois do topo e os passos e o pedido ficam lado a lado. */}
+        <h1 className={EST.titulo}>Avaliação de imóveis</h1>
+        <p className={EST.subtitulo}>{`Credenciamento de avaliador: ${ESCOLHA_E_TERMOS_AO_AVALIADOR}`}</p>
+        <div className={EST.grade}>
+          <div data-testid="credenciamento-topo" className={`${EST.topo} lg:col-span-2`}>
+            <DesenhoTopoCredenciamento className={EST.topoDesenho} />
+            <div>
+              <p className={EST.topoTitulo}>{TOPO_CREDENCIAMENTO.titulo}</p>
+              <p className={EST.topoTexto}>
+                {TOPO_CREDENCIAMENTO.texto}
+                {!parc && <span className="hidden lg:inline"> {TOPO_CREDENCIAMENTO.pedidoSo}</span>}
+              </p>
             </div>
-            <Button type="submit" size="sm" data-testid="credenciamento-enviar">Pedir credenciamento</Button>
-          </FormAcao>
-        </Panel>
+          </div>
+          <PassosCredenciamento status={null} identidade={identidade} teste={teste} className="lg:order-3" />
+          {pendencias.length > 0 && (
+            <div role="status" data-testid="credenciamento-pendencia" className={`${EST.pendencia} lg:order-2 lg:col-span-2`}>
+              <span className="shrink-0">
+                <DesenhoAviso />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h3 className={EST.pendenciaTitulo}>{PENDENCIA_IDENTIDADE.titulo}</h3>
+                <p className={EST.pendenciaTexto}>{PENDENCIA_IDENTIDADE.texto}</p>
+                {/* Único desvio ao mockup (Gerente, 09/12/2026): um primário por tela, o envio; o aviso âmbar já dá o destaque. */}
+                <ButtonLink href="/dashboard/verificacao" variant="secondary" className={EST.botaoPendencia}>
+                  {PENDENCIA_IDENTIDADE.acao}
+                </ButtonLink>
+              </div>
+            </div>
+          )}
+          <section data-testid="credenciamento-form" className={`${EST.cartao} lg:order-4`}>
+            <h2 className={EST.cartaoTitulo}>Pedir credenciamento</h2>
+            <p className={EST.cartaoSub}>Para pedir, você precisa de:</p>
+            <ul>
+              {REQUISITOS_CREDENCIAMENTO.map((r) => (
+                <li key={r.forte} className={EST.requisito}>
+                  <span className={EST.requisitoMarca}>
+                    <DesenhoMarca />
+                  </span>
+                  <p className={EST.requisitoTexto}>
+                    <b>{r.forte}</b>
+                    {r.resto}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            {parc ? (
+              <p className={EST.nota}>{NOTA_JA_PARCEIRO}</p>
+            ) : (
+              <p className={`${EST.nota} lg:hidden`}>
+                <b>{NOTA_PEDIDO_UNICO.forte}</b>
+                {NOTA_PEDIDO_UNICO.resto}
+              </p>
+            )}
+            <FormAcao acao={pedirCredenciamento} className="grid">
+              {!parc && (
+                <fieldset className={EST.dadosParceiro} data-testid="credenciamento-dados-parceiro">
+                  <legend className={EST.cartaoTitulo}>Seus dados de parceiro</legend>
+                  <label className={EST.rotulo}>
+                    Nome público (o seu ou o da empresa)
+                    <input name="nome" required className={EST.campo} />
+                  </label>
+                  <input type="hidden" name="tipoPessoa" value="pj" />
+                  {/* E1152: quando a recusa do documento é a própria regra (o CPF), o formulário esconde esta nota — a frase fica
+                      uma vez só, junto do campo. Outro erro do documento tem frase própria, e a nota fica. */}
+                  <div className={EST.linhaInfo} data-testid="credenciamento-so-cnpj" data-nota-do-campo="documento">
+                    <DesenhoInfo />
+                    <p className={EST.linhaInfoTexto}>{MSG_SO_CNPJ}</p>
+                  </div>
+                  <label className={EST.rotulo}>
+                    CNPJ
+                    <input name="documento" inputMode="numeric" required className={EST.campo} />
+                  </label>
+                </fieldset>
+              )}
+              <label className={EST.rotulo}>
+                Cidade onde vai avaliar
+                <input name="cidade" required className={EST.campo} />
+              </label>
+              <label className={EST.rotulo}>
+                Portfólio ou referência (link https)
+                <input name="experienciaLink" type="url" className={EST.campo} />
+              </label>
+              <div className="grid gap-2">
+                <p className={EST.rotulo}>Ou envie um arquivo (PDF ou imagem)</p>
+                <SeletorArquivo name="experienciaArquivo" accept="application/pdf,image/*" ariaLabel="Ou envie um arquivo (PDF ou imagem)" />
+              </div>
+              <label className={EST.rotulo}>
+                Relações com proprietários ou imóveis (e-mails dos proprietários e links dos anúncios com quem você tem vínculo pessoal ou comercial)
+                <textarea name="relacoes" rows={3} className={EST.campo} />
+              </label>
+              <div className={`${EST.nota} mt-4`}>
+                <p className={EST.condutaTitulo}>Código de conduta da avaliação (versão {CODIGO_CONDUTA.versao})</p>
+                <ul className="mt-1 list-disc pl-4 text-[#5b7183]">
+                  {CODIGO_CONDUTA.itens.map((t) => (
+                    <li key={t}>{t}</li>
+                  ))}
+                </ul>
+                <label className="mt-2 flex items-start gap-2">
+                  <input type="checkbox" name="aceiteConduta" className="mt-1 h-4 w-4 accent-forest" /> Li e aceito o código de conduta.
+                </label>
+              </div>
+              <Button type="submit" className="mt-4" data-testid="credenciamento-enviar">Pedir credenciamento</Button>
+            </FormAcao>
+          </section>
+        </div>
       </>
     );
   }
@@ -314,22 +377,31 @@ function ListaPassos({ status, identidade, teste }: { status: StatusCredenciamen
   const feitos = passosCumpridos({ status, identidadeVerificada: identidade === "confirmada", testeConcluido: teste.concluido });
   const complementoIdentidade = complementoPassoIdentidade(identidade);
   return (
-    <ol className="mt-3 grid gap-2 text-sm sm:grid-cols-5" data-testid="credenciamento-passos">
+    <ol className="grid" data-testid="credenciamento-passos">
       {PASSOS_CREDENCIAMENTO.map((p, i) => {
         const ok = feitos[p.chave];
         const marcado = p.chave === "teste" && status === "em_teste" && teste.marcado;
+        // E1372: a linha do mockup (desenho no quadrado de cor, número em medalhão, frase de apoio). O estado de cada
+        // passo fica: data-feito, e o medalhão leva a marca no lugar do número quando o passo está feito.
         return (
-          <li key={p.chave} className="flex items-start gap-2 sm:flex-col sm:gap-1" data-testid={`passo-${p.chave}`} data-feito={ok ? "1" : "0"}>
-            {ok ? <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-forest" aria-hidden /> : <Circle className={`mt-1 h-4 w-4 shrink-0 ${marcado ? "fill-forest text-forest" : "text-line"}`} aria-hidden />}
-            <span className={ok || marcado ? "text-ink" : "text-muted"}>
-              {i + 1}. {p.rotulo}
-              {marcado ? " (marcada)" : ""}
-              {p.chave === "identidade" && complementoIdentidade && (
-                <span className="block text-xs text-muted" data-testid="passo-identidade-quando">
-                  {complementoIdentidade}
-                </span>
-              )}
+          <li key={p.chave} className={EST.passo} data-testid={`passo-${p.chave}`} data-feito={ok ? "1" : "0"}>
+            <span className={`${EST.passoIcone} ${FUNDO_PASSO[p.chave]}`}>
+              <DesenhoPasso chave={p.chave} />
             </span>
+            <div className="min-w-0">
+              <h3 className={EST.passoTitulo}>
+                <span className={EST.passoNumero}>{ok ? <Check className="h-4 w-4" aria-label="feito" /> : i + 1}</span>
+                {p.rotulo}
+                {marcado ? " (marcada)" : ""}
+              </h3>
+              {p.chave === "identidade"
+                ? complementoIdentidade && (
+                    <span className={EST.passoChip} data-testid="passo-identidade-quando">
+                      {complementoIdentidade}
+                    </span>
+                  )
+                : <p className={EST.passoApoio}>{APOIO_PASSO[p.chave]}</p>}
+            </div>
           </li>
         );
       })}
@@ -337,11 +409,13 @@ function ListaPassos({ status, identidade, teste }: { status: StatusCredenciamen
   );
 }
 
-function PassosCredenciamento({ status, identidade, teste }: { status: StatusCredenciamento | null; identidade: ChaveIdentidade; teste: EstadoTeste }) {
+function PassosCredenciamento({ status, identidade, teste, className }: { status: StatusCredenciamento | null; identidade: ChaveIdentidade; teste: EstadoTeste; className?: string }) {
+  // E1372: o cartão dos passos do mockup, nos dois ramos (pedido e credenciado).
   return (
-    <Panel title="Os passos do credenciamento" className="mb-6">
+    <section className={`${EST.cartao} ${className ?? ""}`}>
+      <h2 className={EST.cartaoTitulo}>Os passos do credenciamento</h2>
       <ListaPassos status={status} identidade={identidade} teste={teste} />
-    </Panel>
+    </section>
   );
 }
 

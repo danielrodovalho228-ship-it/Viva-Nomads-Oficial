@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /*
   T904 — E450: a porta do dono no cabeçalho público ("Para proprietários" desde o L-072, 07/12; era "Anunciar") não joga o dono direto no login. De Início, Buscar e Parceiros, o
@@ -11,7 +12,7 @@ for (const largura of [1280, 390] as const) {
   test.describe(`T904 — Para proprietários no topo a ${largura} px`, () => {
     test.use({ viewport: { width: largura, height: largura === 390 ? 844 : 900 } });
 
-    for (const origem of ["/", "/buscar", "/parceiros"]) {
+    for (const origem of ["/", "/buscar", ...comServicos("/parceiros")]) {
       test(`de ${origem}: "Para proprietários" abre /para-proprietarios, sem login`, async ({ page }) => {
         test.setTimeout(120_000);
         await page.goto(origem, { waitUntil: "domcontentloaded" });

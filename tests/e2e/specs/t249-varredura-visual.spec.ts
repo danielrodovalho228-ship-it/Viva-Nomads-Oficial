@@ -6,6 +6,7 @@ import {
   TAMANHOS, abrirComoConta, abrirRota, cliqueResponde, controlesCobertos, escutarErros, imagensAcimaDaDobra, lerMassa, medirTela, temContaVarredura,
   type ChaveConta, type Criterio, type Massa, type Tamanho,
 } from "../fixtures/varredura";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /*
   T249 — VARREDURA VISUAL AUTOMÁTICA: portão permanente antes da entrega (ordem do Muse, 21/10; seção 8 do plano).
@@ -52,7 +53,7 @@ const TELAS: Tela[] = [
   // Telas tocadas pelos PRs de 21–22/10 (#997, #998, #1006, #1010–#1014): entram na varredura permanente.
   { conta: null, rota: () => "/cidades/uberlandia", nome: "Cidade" },
   { conta: null, rota: () => "/como-funciona", nome: "Como funciona" },
-  { conta: null, rota: () => "/parceiros", nome: "Parceiros" },
+  ...comServicos({ conta: null, rota: () => "/parceiros", nome: "Parceiros" }),
   { conta: null, rota: () => "/auth", nome: "Entrar" },
   { conta: null, rota: () => "/pedidos/novo", nome: "Pedido de moradia" },
   { conta: "DONO17", rota: () => "/dashboard/ferramentas", nome: "Ferramentas do dono" },

@@ -130,7 +130,9 @@ test.describe("T37 — Simulador do painel (proprietário)", () => {
     const corpo = limpo(await page.locator("body").innerText());
     expect(corpo).not.toMatch(/Gratuito|Essencial|Profissional|Simular no plano|Assinatura \/ ano/);
     const entrada = { aluguelMensal: 3000, condoIptu: 550, contas: 350, mesesOcupados: 10, prazoMedioMeses: 4 };
-    // E294: o simulador começa vazio (sem número da Viva); o dono digita os números.
+    // Asserção alterada (E1361, perna de desenho — Gerente 09/12/2026): o simulador abre com o exemplo; "Limpar" esvazia
+    // e o dono digita os números (antes: começava vazio).
+    await page.getByTestId("sim-limpar").click();
     await expect(page.getByTestId("sim-vazio")).toBeVisible();
     await page.getByTestId("sim-valor-mensal").fill("3000");
     await page.getByRole("textbox", { name: /^Condomínio \+ IPTU \(mês\)/ }).fill("550");

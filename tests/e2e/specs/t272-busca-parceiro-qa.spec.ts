@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /**
  * T272 — Defeito de produção (QA 22/10): a busca de parceiros não achava o parceiro publicado de fotografia em
@@ -38,6 +39,7 @@ test.describe("T272 — parceiro publicado de fotografia em Uberlândia/MG apare
   });
 
   test("conta de teste acha o parceiro de teste por categoria + cidade (formulário e /parceiros/fotografos); o público não", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     test.setTimeout(120_000);
     const cartao = `[data-testid="cartao-parceiro"][data-slug="${slug}"]`;
 
@@ -61,6 +63,7 @@ test.describe("T272 — parceiro publicado de fotografia em Uberlândia/MG apare
   });
 
   test("busca vazia: a frase sai inteira, com os espaços", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
     const ctx = await browser.newContext();
     const v = await ctx.newPage();
     await v.goto("/parceiros/buscar?categoria=fotografia&cidade=Monte%20Carmelo&uf=MG", { waitUntil: "domcontentloaded" });

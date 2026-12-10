@@ -34,7 +34,8 @@ export const TEMAS_AJUDA: readonly TemaAjuda[] = [
     id: "proprietarios",
     ilustracao: "anunciar",
     titulo: "Para proprietários",
-    resumo: "Anunciar, taxa de serviço, publicação e parceiros",
+    // E1368 (resíduo, 09/12): sem "e parceiros" — no lançamento, a única parceria pública é a do avaliador, com o seu sítio.
+    resumo: "Anunciar, taxa de serviço e publicação",
     perguntas: ["custo-anunciar", "anuncio-nao-publica", "contratar-fotografo", "limpeza-estadia", "como-virar-parceiro", "como-ser-avaliador"],
   },
   {

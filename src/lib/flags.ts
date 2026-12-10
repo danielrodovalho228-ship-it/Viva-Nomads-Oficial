@@ -224,3 +224,12 @@ export type OndaPainelSessaoServidor = "off" | "piloto";
 export function ondaPainelSessaoServidor(valor: string | undefined = process.env.PAINEL_SESSAO_SERVIDOR): OndaPainelSessaoServidor {
   return valor === "piloto" ? "piloto" : "off";
 }
+
+/**
+ * E1368 (i) — ORDEM-DUET-2175: a versão de SERVIÇOS das páginas públicas de parceiros (/parceiros, /parceiros/buscar,
+ * /parceiros/fotografos, /parceiros/[slug]) fica escondida por omissão; a de AVALIADOR (/parceiros/avaliadores) é sempre
+ * pública. Só "on" liga. Nada foi apagado: ligar a variável na Vercel e refazer o deploy traz as páginas de volta.
+ */
+export function servicosPublicosLigados(valor: string | undefined = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO): boolean {
+  return valor === "on";
+}

@@ -5,6 +5,7 @@ import { authFile } from "../fixtures/auth";
 import { NO_LABORATORIO, adm } from "../fixtures/laboratorio";
 import { TAMANHOS, abrirComoConta, cliqueResponde, lerMassa, temContaVarredura, type ChaveConta, type Massa } from "../fixtures/varredura";
 import { CLASSES, escutarImagens, varrerPagina, type Classe } from "../fixtures/varredura-pagina";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /*
   T408 — VARREDURA DA PÁGINA INTEIRA, BLOCO 27 (Pista C, 24/10). O protocolo do bloco 21 (t385): seis classes, página toda
@@ -41,9 +42,9 @@ const TELAS: Tela[] = [
   { conta: "VISITANTE", papel: "visitante", nome: "Perfil público do dono (#1305)", rota: (m) => `/proprietario/${m.ids.DONO17}` },
   // Sem o clique: o primário do main é o envio do pedido de parceria (grava ou manda o visitante ao login); no lab-crítico
   // do #1308 o clique travou até o teto de 180 s nas duas tentativas.
-  { conta: "VISITANTE", papel: "visitante", nome: "Parceiros, seja parceiro (#1302)", rota: () => "/parceiros", clicar: false },
-  { conta: "VISITANTE", papel: "visitante", nome: "Página do parceiro (#1302)", rota: async (m) => `/parceiros/${await slugParceiro(m)}` },
-  { conta: "VISITANTE", papel: "visitante", nome: "Buscar parceiros (#1302)", rota: () => "/parceiros/buscar" },
+  ...comServicos<Tela>({ conta: "VISITANTE", papel: "visitante", nome: "Parceiros, seja parceiro (#1302)", rota: () => "/parceiros", clicar: false }),
+  ...comServicos<Tela>({ conta: "VISITANTE", papel: "visitante", nome: "Página do parceiro (#1302)", rota: async (m) => `/parceiros/${await slugParceiro(m)}` }),
+  ...comServicos<Tela>({ conta: "VISITANTE", papel: "visitante", nome: "Buscar parceiros (#1302)", rota: () => "/parceiros/buscar" }),
   { conta: "PARCEIRO", papel: "parceiro", nome: "Painel do parceiro, nota fiscal (#1302)", rota: () => "/dashboard/parceiro", clicar: false },
   { conta: "VISITANTE", papel: "visitante", nome: "Central de ajuda (#1302, #1305)", rota: () => "/ajuda" },
 ];

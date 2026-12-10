@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { comPrecos } from "../fixtures/precos";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /**
  * T208 — Adendo ao prompt 26 (correção do Daniel, 18/10): a Nômade Drive NÃO EXISTE MAIS. Nenhuma tela pode citá-la
@@ -34,7 +35,7 @@ test.describe("T208 — nenhuma menção à Nômade Drive", () => {
   }
 
   test("páginas públicas e de parceiros sem a menção", async ({ page }) => {
-    for (const rota of ["/", "/parceiros", ...comPrecos("/precos"), "/como-funciona", "/para-proprietarios", "/modelodenegocio"]) {
+    for (const rota of ["/", ...comServicos("/parceiros"), ...comPrecos("/precos"), "/como-funciona", "/para-proprietarios", "/modelodenegocio"]) {
       const r = await page.goto(rota, { waitUntil: "domcontentloaded" });
       if (r && r.status() >= 400) continue;
       expect(await page.content(), rota).not.toMatch(NOME);
