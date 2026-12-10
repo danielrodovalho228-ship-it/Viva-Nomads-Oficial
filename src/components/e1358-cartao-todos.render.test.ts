@@ -103,3 +103,19 @@ test("E1358-T6: o carrossel do cartão deixa de existir no código", () => {
   assert.doesNotMatch(card, /FotosCartao|SetasFotos|fotos-cartao|MIN_FOTOS_MOSAICO/);
   assert.ok(!existsSync(new URL("./property/fotos-cartao.tsx", import.meta.url)), "o componente do carrossel sai");
 });
+
+/*
+  Pista 3 (mordida de b3b0fb3db): dois mutantes sobreviviam — a foto única carregada no tamanho da grande (2/3: fica
+  desfocada no cartão todo) e as fotos do mosaico com cantos e com o véu escuro do tratamento. Esta trava fecha os dois.
+*/
+test("E1358-T7: tamanho certo de cada foto e mosaico sem cantos nem véu, em 1, 2 e 3 fotos", () => {
+  const SIZES = { unica: "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 30vw", grande: "(max-width: 640px) 66vw, (max-width: 1024px) 33vw, 20vw", pequena: "(max-width: 640px) 33vw, (max-width: 1024px) 17vw, 10vw" };
+  const esperado: Record<number, string[]> = { 1: [SIZES.unica], 2: [SIZES.grande, SIZES.pequena], 3: [SIZES.grande, SIZES.pequena, SIZES.pequena] };
+  for (const n of [1, 2, 3]) {
+    const trecho = fotosDe(cartao(comFotos(n)));
+    const fotos = imgs(trecho);
+    assert.deepEqual(fotos.map((f) => /sizes="([^"]*)"/.exec(f)?.[1]), esperado[n], `${n} foto(s): sizes`);
+    for (const f of fotos) assert.match(f, /^<div class="[^"]*\brounded-none\b/, `${n} foto(s): sem cantos dentro do mosaico`);
+    assert.ok(!trecho.includes("bg-night/20"), `${n} foto(s): sem o véu do tratamento`);
+  }
+});
