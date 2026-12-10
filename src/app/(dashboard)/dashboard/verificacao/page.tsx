@@ -33,6 +33,7 @@ import { NOTA_VERIFICACAO_TESTE, ramoVerificacao } from "@/lib/contas-de-teste";
 import { validadeDoLaudo } from "@/lib/caf/validade";
 import { FalarComAViva } from "@/components/ajuda/falar-com-a-viva";
 import { VoltarCelular } from "@/components/ui/voltar-celular";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 
 /**
  * Estados futuros da verificação (preparados; a integração real entra depois):
@@ -248,9 +249,14 @@ function TesteFlow({ copy, perfil, inicial, onStatus }: { copy: VerifyCopy; perf
         <>
           <Panel data-testid="verificacao-teste-laudo">
             <div className="flex flex-wrap items-center gap-3">
-              <span className="grid h-12 w-12 place-items-center rounded-full bg-champagne text-forest">
-                <BadgeCheck className="h-7 w-7" />
-              </span>
+              {/* E1374 fornada 7: o laudo aprovado é uma confirmação — o desenho da família; o que não passou segue com o ícone. */}
+              {laudo.ok ? (
+                <IlustracaoViva nome="confirmado" className="h-15 w-20 shrink-0" />
+              ) : (
+                <span className="grid h-12 w-12 place-items-center rounded-full bg-champagne text-forest">
+                  <BadgeCheck className="h-7 w-7" />
+                </span>
+              )}
               <div className="min-w-0">
                 <h2 className="font-title text-lg font-semibold text-ink">{laudo.ok ? copy.badge : "Verificação simulada"}</h2>
                 <p className="text-sm font-semibold text-amber-800" data-testid="verificacao-teste-rotulo">
