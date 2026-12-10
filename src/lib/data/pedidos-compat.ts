@@ -152,7 +152,7 @@ async function avisarDono(admin: Admin, pedido: PedidoResumo, par: ParCompat): P
   if (error) return error.code === "23505" ? "ja_avisado" : "nenhum";
 
   // Sino na hora: push (quando o app está instalado) e a lista de Notificações (lida de pedido_avisos).
-  await notify({ event: "pedido_compativel", userId: par.dono_id, pushUrl: "/dashboard/pedidos-cidade" }).catch(() => null);
+  await notify({ event: "pedido_compativel", userId: par.dono_id, pushUrl: "/dashboard" }).catch(() => null);
   if (canal === "resumo") {
     await enfileirarProativo(admin, { usuarioId: par.dono_id, evento: "pedido_compativel", refId: pedido.id, extra: { imovel_id: par.imovel_id } });
     await despacharProativos(admin, par.dono_id);
