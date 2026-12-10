@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { ArrowRight, FileText, Landmark, MapPin, MapPinned, type LucideIcon } from "lucide-react";
+import { ArrowRight } from "lucide-react";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
+import type { NomeIlustracao } from "@/lib/ilustracoes/nomes";
 
 /*
   H17 (decisão do Gerente, 05/12, seguindo o mockup publico-proprietarios de 24/10): a fileira de 4 cartões de valor de
@@ -7,14 +9,16 @@ import { ArrowRight, FileText, Landmark, MapPin, MapPinned, type LucideIcon } fr
   que segue o comportamento real (pedir visita não exige candidatura; o endereço exato aparece com a candidatura aceita ou
   com uma visita presencial confirmada). O cartão da identidade do mockup NÃO entra (corte do coordenador, 04/12).
   O cartão dos pedidos mantém a porta do E718 (/dashboard/pedidos-cidade) e a marca proprietarios-pedidos-cidade (t1770).
+  E1374 fornada 4 (ordem do Daniel, 10/12): o ícone de linha na bolinha (o pin, o documento, o banco, o alfinete) deu lugar
+  ao desenho da família da Viva (E1370), um diferente por cartão.
 */
-export const CARTOES_VALOR: { id: string; icone: LucideIcon; titulo: string; texto: string }[] = [
-  { id: "pedidos", icone: MapPin, titulo: "Pedidos de moradia da sua cidade chegam até você", texto: "Receba solicitações compatíveis perto do seu imóvel" },
-  { id: "contrato", icone: FileText, titulo: "Contrato digital e recibos automáticos", texto: "Assine e envie tudo digitalmente, sem burocracia" },
-  { id: "recebe", icone: Landmark, titulo: "Você recebe direto, sem a Viva segurar o pagamento", texto: "Transferência direto para sua conta, de forma segura" },
+export const CARTOES_VALOR: { id: string; desenho: NomeIlustracao; titulo: string; texto: string }[] = [
+  { id: "pedidos", desenho: "cidade", titulo: "Pedidos de moradia da sua cidade chegam até você", texto: "Receba solicitações compatíveis perto do seu imóvel" },
+  { id: "contrato", desenho: "contrato", titulo: "Contrato digital e recibos automáticos", texto: "Assine e envie tudo digitalmente, sem burocracia" },
+  { id: "recebe", desenho: "dinheiro", titulo: "Você recebe direto, sem a Viva segurar o pagamento", texto: "Transferência direto para sua conta, de forma segura" },
   {
     id: "endereco",
-    icone: MapPinned,
+    desenho: "seguranca",
     titulo: "Endereço protegido",
     texto: "O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial.",
   },
@@ -24,16 +28,13 @@ export function CartoesValorProprietarios() {
   return (
     <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4" data-testid="proprietarios-cartoes-valor">
       {CARTOES_VALOR.map((c) => {
-        const Icone = c.icone;
         return (
           <li
             key={c.id}
             className="flex gap-4 rounded-xl border border-line bg-white p-6 sm:flex-col"
             data-testid={c.id === "pedidos" ? "proprietarios-pedidos-cidade" : `proprietarios-valor-${c.id}`}
           >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sage-100 text-forest">
-              <Icone className="h-5 w-5" aria-hidden />
-            </span>
+            <IlustracaoViva nome={c.desenho} className="h-15 w-20 shrink-0" />
             <div className="flex flex-1 flex-col">
               <h2 className="font-title text-lg font-semibold text-forest">{c.titulo}</h2>
               <p className="mt-1 text-base text-muted">{c.texto}</p>
