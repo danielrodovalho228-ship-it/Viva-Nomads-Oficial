@@ -148,7 +148,7 @@ export function Tela3() {
       <PageTitle title="Cozinha" subtitle="Cômodo 3 de 8 · fotos obrigatórias e vídeo do percurso" action={<Estado tipo="curso">Em curso</Estado>} />
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-[1.2fr_1fr] lg:items-start">
         <div className="min-w-0">
-          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-night sm:aspect-[4/3]">
+          <div className="relative aspect-[3/4] w-full overflow-hidden rounded-xl bg-forest sm:aspect-[4/3]">
             <Foto src={FOTO.cozinha} recorte="scale-150 origin-[92%_45%]" className="brightness-[0.72]" />
             {/* moldura de enquadramento */}
             <div className="pointer-events-none absolute inset-x-8 inset-y-12 rounded-lg border-2 border-white/80 sm:inset-x-16" />
