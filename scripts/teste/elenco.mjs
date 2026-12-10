@@ -6,12 +6,22 @@
     equipe      a conta da equipe que decide: admin, SEM nenhuma marca de QA, sem qa_entradas, alertas ligados, TOTP;
     qa          a conta de QA com as marcas de produção: admin, qa_admin, is_teste;
     observador  a conta que lê as caixas de teste: qa_leitor (que só vale com is_teste, 0246).
+  ORDEM-DUET-2260 (ORDEM-Z-038), uma quinta família:
+    combinada   as contas combinadas para as jornadas do Zeus, com is_teste: a de proprietário,
+                proprietario2@vivanomads.com.br, e (ORDEM-DUET-2268) a de morador comum, zeus@vivanomads.com.br (tenant,
+                sem marca de QA nem de equipe). São as ÚNICAS fora do domínio de testes: cada uma entra pela lista de
+                exceções (e-mail exacto, com motivo, scripts/teste/excecoes-de-dominio.json), nunca por uma regra de domínio.
 */
 import { PERSONAS } from "../lab/personas.mjs";
 import { mesmoAnfitriao, normalizarAnfitriao } from "./guarda-anfitriao.mjs";
 
 export const DOMINIO_TESTE = "teste.vivanomads.test";
-export const FAMILIAS = ["personas", "equipe", "qa", "observador"];
+export const FAMILIAS = ["personas", "equipe", "qa", "observador", "combinada"];
+
+/** ORDEM-DUET-2260: a conta de proprietário das jornadas do Zeus (ORDEM-Z-038), a mesma que se usa em produção. */
+export const PROPRIETARIO2 = "proprietario2@vivanomads.com.br";
+/** ORDEM-DUET-2268: a conta de morador comum das jornadas do Zeus (ORDEM-Z-038). */
+export const ZEUS_MORADOR = "zeus@vivanomads.com.br";
 
 const normalizar = (email) => String(email ?? "").trim().toLowerCase();
 
@@ -38,19 +48,29 @@ export const ELENCO = [
   },
   { familia: "qa", chave: "QA_ADMIN", email: `qa.admin@${DOMINIO_TESTE}`, nome: "QA Admin", marcas: { role: "admin", qa_admin: true, qa_leitor: false, is_teste: true } },
   { familia: "observador", chave: "QA_LEITOR", email: `qa.leitor@${DOMINIO_TESTE}`, nome: "QA Leitor", marcas: { role: "tenant", qa_leitor: true, is_teste: true } },
+  { familia: "combinada", chave: "PROPRIETARIO2", email: PROPRIETARIO2, nome: "Proprietário 2", marcas: { role: "owner", is_teste: true } },
+  { familia: "combinada", chave: "ZEUS_MORADOR", email: ZEUS_MORADOR, nome: "Zeus Morador", marcas: { role: "tenant", is_teste: true } },
 ];
 
 /**
  * Os imóveis e os contratos da semente: a chave natural é o título "[semente] …"; só se criam se faltarem. O contrato do
  * Imóvel 1 começou a 20/11 (entrada passada); o do Imóvel 4 (ORDEM-DUET 1576) tem a entrada 10 dias à frente, para o
  * dono ainda o poder assinar (as provas que precisam de blocos, pagamento e recibo).
- * @type {{ titulo: string, dono: string, contratoCom?: string, inicioEmDias?: number }[]}
+ * @type {{ titulo: string, dono: string, contratoCom?: string, inicioEmDias?: number, campos?: Record<string, unknown> }[]}
  */
 export const IMOVEIS_DA_SEMENTE = [
   { titulo: "[semente] Imóvel 1 — Paulo Essencial", dono: `paulo.essencial@${DOMINIO_TESTE}`, contratoCom: `ana.souza@${DOMINIO_TESTE}` },
   { titulo: "[semente] Imóvel 4 — Paulo Essencial (entrada futura)", dono: `paulo.essencial@${DOMINIO_TESTE}`, contratoCom: `ana.souza@${DOMINIO_TESTE}`, inicioEmDias: 10 },
   { titulo: "[semente] Imóvel 2 — Paulo Gratuito", dono: `paulo.gratuito@${DOMINIO_TESTE}` },
   { titulo: "[semente] Imóvel 3 — Paulo Profissional", dono: `paulo.profissional@${DOMINIO_TESTE}` },
+  // ORDEM-DUET-2257 (RELATORIO-Z-037): os outros são todos Centro, R$ 3.200, 1 quarto — Garagem, Quartos 2+/3+ e "Até
+  // R$ 2.500" ficavam desactivados na busca de Uberlândia. Este junta os três ramos (3 quartos passa em 2+ e em 3+).
+  // ORDEM-DUET-2260: o dono é o proprietario2, a conta das jornadas do Zeus.
+  {
+    titulo: "[semente] Imóvel 5 — Proprietário 2 (3 quartos, garagem)",
+    dono: PROPRIETARIO2,
+    campos: { property_type: "Apartamento", address: "Santa Mônica", bedrooms: 3, bathrooms: 2, area_m2: 85, max_guests: 5, parking_spots: 1, monthly_price: 2400 },
+  },
 ];
 
 /** D7 apertada (N = 0): as contas fora do domínio de testes que não estão nas exceções (e-mail exacto, com motivo). */

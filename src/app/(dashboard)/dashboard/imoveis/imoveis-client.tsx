@@ -142,7 +142,7 @@ export function MyPropertiesClient({
       </div>
 
       {properties.length === 0 ? (
-        <EmptyState
+        <EmptyState ilustracao="anunciar"
           title="Você ainda não tem imóveis"
           text="Comece pelas fotos do seu imóvel: o resto do cadastro vem depois."
           action={

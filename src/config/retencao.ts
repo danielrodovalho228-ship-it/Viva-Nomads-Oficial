@@ -70,6 +70,9 @@ export const INVENTARIO: ItemInventario[] = [
   i("avatars", "bucket:avatars", "foto de perfil", "mostrar quem é a pessoa", CONTA),
   // FOTO-PERFIL-B (E13): a fila de revisão guarda o caminho da foto e o motivo da remoção (lista fechada).
   i("fotos_perfil_revisao", "public.fotos_perfil_revisao", "caminho da foto de perfil enviada, situação da revisão e motivo da remoção", "conferir que a foto é o rosto do titular adulto", CONTA),
+  // E1362 (compartilhamento da simulação): o link só de leitura. A folha não tem dado da pessoa; o autor liga o link à
+  // conta só para ele deixar de abrir quando a conta é apagada (a página confere profiles.apagada_em).
+  i("simulacoes_compartilhadas", "public.simulacoes_compartilhadas", "token do link, a folha da simulação (números do imóvel, sem dado da pessoa) e o autor", "a pessoa compartilhar a simulação com quem quiser", CONTA, "nada na página pública; com a conta apagada, o link deixa de abrir"),
   i("tenant_verifications", "public.tenant_verifications", "veredito da identidade (CAF: semáforo, confere nome/CPF)", "confiança", CONTA, "só o veredito; a Viva não grava imagem de documento nem selfie"),
   i("messages", "public.messages", "mensagens do chat", "conversa entre as partes", DISPUTA),
   // E445 item 5: foto ou PDF enviado no chat (bucket privado; só as partes abrem, por URL assinada de 10 min).
@@ -237,6 +240,7 @@ export const JSONB_PROPRIO: Record<string, string> = {
   "avaliadores_credenciamento.criterios_decisao": "critérios do momento da decisão automática do sistema sobre o avaliador (só nossos: sim/não por critério e a fonte real ou simulada, sem dado pessoal)",
   "parceiro_avaliacoes.notas_categorias": "notas que a pessoa deu em cada critério do serviço",
   "chamado_mensagens.anexos": "caminhos dos anexos do chamado (arquivo no bucket inventariado)",
+  "simulacoes_compartilhadas.folha": "a folha da simulação calculada pelo servidor a partir dos números digitados (rótulos fixos e valores; nada da pessoa) (E1362)",
   "chaves_plataforma.valor": "valor de configuração da plataforma",
   "contas_apagadas.contagens": "contagens do que a conta apagada tinha (E1349): só números, sem dado pessoal",
   "contas_apagadas.arquivos_pendentes":

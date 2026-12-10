@@ -19,7 +19,7 @@ import {
   Car, Trees } from "lucide-react";
 import type { Property } from "@/lib/types";
 import { linhaPetsPublica } from "@/lib/anuncio/pets-regras";
-import { textoLimpezaEstadia } from "@/lib/anuncio/limpeza-estadia";
+import { linhaLimpezaEstadia } from "@/lib/anuncio/limpeza-estadia";
 import { linhasRegrasCasa } from "@/lib/anuncio/regras-casa";
 import { linhasDetalhes, type ChaveGrupoDetalhe } from "@/lib/anuncio/detalhes-anuncio";
 import { FORMA_PAGAMENTO_DONO_ATIVA } from "@/lib/flags";
@@ -60,8 +60,9 @@ export function StayRules({ property }: { property: Property }) {
   // E259 (9): o "Aceita crianças" do Passo 6 também aparece nas regras da estadia.
   if (property.childrenAllowed !== undefined)
     rows.push({ icon: Baby, label: "Crianças", value: property.childrenAllowed ? "Aceita crianças" : "Não aceita crianças" });
+  // E1378: a linha da limpeza começa "Limpeza durante a estadia, feita pelo proprietário — " (o rótulo curto não a repete).
   if (property.limpezaEstadia)
-    rows.push({ icon: Sparkles, label: "Limpeza durante a estadia", value: textoLimpezaEstadia(property.limpezaEstadia) });
+    rows.push({ icon: Sparkles, label: "Limpeza", value: linhaLimpezaEstadia(property.limpezaEstadia) });
   // CAMPOS-1: o fumo estruturado (com "só na área externa") tem precedência sobre o sim/não antigo.
   const fumo = linhasRegrasCasa(property.regrasCasa).find((l) => l.chave === "fumo");
   if (fumo) rows.push({ icon: Cigarette, label: "Fumante", value: fumo.texto });

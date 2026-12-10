@@ -17,5 +17,6 @@ test("leitura do anúncio é à parte (sem a migração a página abre igual)", 
 
 test("editor e página do anúncio usam o pacote", () => {
   assert.match(f("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx"), /<LimpezaEstadiaCampos/);
-  assert.match(f("src/components/property/stay-rules.tsx"), /textoLimpezaEstadia\(property\.limpezaEstadia\)/);
+  // Asserção alterada (E1378, 10/12): a página monta a linha com o começo fixo, por linhaLimpezaEstadia.
+  assert.match(f("src/components/property/stay-rules.tsx"), /linhaLimpezaEstadia\(property\.limpezaEstadia\)/);
 });

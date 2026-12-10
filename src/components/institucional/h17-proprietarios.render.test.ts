@@ -24,6 +24,11 @@ const { FotoSoNoComputador } = await import("./foto-so-no-computador.tsx");
 
 const fileira = renderToStaticMarkup(h(CartoesValorProprietarios));
 const cartoes = fileira.split("<li ").slice(1).map((c) => "<li " + c);
+// Asserção alterada (E1374, 10/12): o ícone de linha deu lugar ao desenho da família (E1370), que é decorativo
+// (aria-hidden="true", como o ícone já era) e tem classes de cor nos traços. O H4 olha o cartão sem o desenho; o H4b vê
+// a classe do desenho (a etiqueta <svg>), não as dos traços. A trava da fornada 4 (e1374-f4-cartoes-secao) cobra o desenho.
+const semDesenho = (c: string) => c.replace(/<svg\b[^>]*data-ilustracao="[^"]*"[^>]*>[\s\S]*?<\/svg>/g, "");
+const soEtiquetaDoDesenho = (c: string) => c.replace(/(<svg\b[^>]*data-ilustracao="[^"]*"[^>]*>)[\s\S]*?<\/svg>/g, "$1</svg>");
 const ESCONDE = /(?:^|\s)(sr-only|hidden|invisible|opacity-0|text-transparent|h-0|w-0|max-h-0|max-w-0|size-0|scale-0|collapse)(?=\s|$)/;
 const ESPERADOS = [
   ["Pedidos de moradia da sua cidade chegam até você", "Receba solicitações compatíveis perto do seu imóvel"],
@@ -38,8 +43,8 @@ test("H4: o título e o texto de cada cartão são renderizados e mostrados (nad
     assert.ok(cartoes[i].includes(`<h2 class="font-title text-lg font-semibold text-forest">${titulo}</h2>`), `título do cartão ${i + 1}`);
     assert.ok(cartoes[i].includes(`<p class="mt-1 text-base text-muted">${texto}</p>`), `texto do cartão ${i + 1}`);
   });
-  for (const m of fileira.matchAll(/class="([^"]*)"/g)) assert.doesNotMatch(m[1], ESCONDE, `classe que esconde: ${m[1]}`);
-  assert.doesNotMatch(fileira, /\shidden(?:=|\s|>)|aria-hidden="true"|display:\s*none|visibility:\s*hidden/);
+  for (const m of semDesenho(fileira).matchAll(/class="([^"]*)"/g)) assert.doesNotMatch(m[1], ESCONDE, `classe que esconde: ${m[1]}`);
+  assert.doesNotMatch(semDesenho(fileira), /\shidden(?:=|\s|>)|aria-hidden="true"|display:\s*none|visibility:\s*hidden/);
 });
 
 test("H16: o título mostrado é o título, nunca o identificador do cartão", () => {
@@ -74,17 +79,17 @@ const LIMITA_ALTURA = /(?:^|\s)(?:[\w-]+:)*(?:h-(?:px|0\.5|1|1\.5|2|\[[^\]]*\])|
 test("H4b: nenhum elemento do cartão limita a altura ou corta o texto (classes exatas de cada um)", () => {
   assert.equal(cartoes.length, 4);
   cartoes.forEach((c, i) => {
-    const classes = [...c.matchAll(/class="([^"]*)"/g)].map((m) => m[1]);
+    const classes = [...soEtiquetaDoDesenho(c).matchAll(/class="([^"]*)"/g)].map((m) => m[1]);
     const esperadas = [
       "flex gap-4 rounded-xl border border-line bg-white p-6 sm:flex-col",
-      "grid h-10 w-10 shrink-0 place-items-center rounded-full bg-sage-100 text-forest",
+      "h-15 w-20 shrink-0", // Asserção alterada (E1374, 10/12): era a bolinha do ícone de linha.
       "flex flex-1 flex-col",
       "font-title text-lg font-semibold text-forest",
       "mt-1 text-base text-muted",
       ...(i === 0 ? ["alvo-toque mt-auto inline-flex items-center gap-1 pt-3 font-medium text-forest underline-offset-2 hover:underline"] : []),
     ];
     assert.deepEqual(classes, esperadas, `cartão ${i + 1}: as classes de cada elemento`);
-    for (const k of classes.filter((x) => !x.startsWith("grid h-10 w-10"))) assert.doesNotMatch(k, LIMITA_ALTURA, `cartão ${i + 1}: classe que limita a altura: ${k}`);
+    for (const k of classes.filter((x) => !x.startsWith("h-15 w-20") /* Asserção alterada (E1374, 10/12) */)) assert.doesNotMatch(k, LIMITA_ALTURA, `cartão ${i + 1}: classe que limita a altura: ${k}`);
     assert.doesNotMatch(c, /style="/, `cartão ${i + 1}: sem estilo em linha`);
   });
   for (const k of ["h-px overflow-hidden", "max-h-px", "h-[1px]", "line-clamp-1", "truncate", "text-[0px]", "md:h-px", "overflow-clip", "[height:1px]"]) assert.match(` ${k} `, LIMITA_ALTURA, k);

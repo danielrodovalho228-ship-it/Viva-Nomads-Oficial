@@ -38,6 +38,7 @@ import type { ModoRota } from "@/lib/rotas/tempo";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { PRE_LANCAMENTO } from "@/lib/flags";
 import { avisoPedidoPreLancamento } from "@/lib/pedidos/pre-lancamento";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 
 /** I4: em pré-lançamento, o pedido avisa que ainda há poucos proprietários (a chave é a mesma do aviso do site). */
 const avisoPreLancamento = avisoPedidoPreLancamento(PRE_LANCAMENTO);
@@ -444,7 +445,9 @@ function PedidoForm() {
     const n = resultado.compativeis;
     return (
       <div role="status" aria-live="polite">
-        <h2 className="font-title text-2xl font-semibold text-ink">Pedido publicado</h2>
+        {/* E1374 fornada 2: o desenho da família (o envelope com o visto). */}
+        <IlustracaoViva nome="confirmado" className="h-24 w-32" />
+        <h2 className="mt-4 font-title text-2xl font-semibold text-ink">Pedido publicado</h2>
         {!resultado.chegaAosDonos && (
           <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="pedido-falta-confirmar">
             <strong>{tituloFaltaConfirmar(resultado.falta.length ? resultado.falta : ["e-mail"])}</strong> {avisoConfirmacao(smsLigado)}{" "}

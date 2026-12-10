@@ -45,7 +45,7 @@ export async function semear({ porto, senha, excecoes, log = () => undefined }) 
 
   for (const im of IMOVEIS_DA_SEMENTE) {
     let pid = await porto.acharImovel(im.titulo);
-    if (!pid) pid = await porto.criarImovel(ids[im.dono], im.titulo);
+    if (!pid) pid = await porto.criarImovel(ids[im.dono], im.titulo, im.campos);
     if (im.contratoCom) {
       const existente = await porto.acharContrato(pid);
       const contrato = existente ?? (await porto.criarContrato(pid, ids[im.contratoCom], { inicioEmDias: im.inicioEmDias }));
@@ -159,9 +159,10 @@ export async function portoSupabase({ url, chaveServico, chaveAnon, senha, saida
       falha("achar imóvel", error);
       return data?.id ?? null;
     },
-    async criarImovel(ownerId, titulo) {
+    // ORDEM-DUET-2257: `campos` sobrepõe-se ao padrão do laboratório (Centro, R$ 3.200, 1 quarto) — a variedade da busca.
+    async criarImovel(ownerId, titulo, campos = {}) {
       fotos ??= await personas.urlsDasFotos(admin);
-      return personas.criarImovel(admin, ownerId, n++, fotos, { title: titulo });
+      return personas.criarImovel(admin, ownerId, n++, fotos, { ...campos, title: titulo });
     },
     async acharContrato(propertyId) {
       // E1283 (ORDEM-DUET 1587, lote 63): o contrato cancelado fica como histórico e não conta — sem um vivo, a semente

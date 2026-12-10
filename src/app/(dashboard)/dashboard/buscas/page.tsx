@@ -28,7 +28,7 @@ export default async function SavedSearchesPage() {
       />
       {vazio ? (
         <EmptyState
-          icon={Search}
+          ilustracao="busca"
           title="Nenhuma busca salva ainda"
           text="Na busca, toque em “Salvar busca” (o coração ao lado da contagem) para guardar os filtros e voltar a eles depois."
           action={

@@ -71,7 +71,7 @@ export function PainelAvaliacoes({
           {paraAvaliar.length === 0 ? (
             <div className="mt-3">
               <EmptyState
-                icon={Star}
+                ilustracao="checklist"
                 title="Nada para avaliar agora"
                 text="Quando uma estadia termina, você tem 14 dias para avaliar a outra parte."
                 action={
@@ -164,7 +164,7 @@ export function PainelAvaliacoes({
         <div className="mt-6" data-testid="painel-feitas" aria-label="Feitas" role="region">
           {feitas.length === 0 ? (
             <div className="mt-3">
-              <EmptyState icon={Star} title="Você ainda não avaliou ninguém" text="As avaliações que você enviar aparecem aqui, com o estado de cada uma."
+              <EmptyState ilustracao="confirmado" title="Você ainda não avaliou ninguém" text="As avaliações que você enviar aparecem aqui, com o estado de cada uma."
                 action={
                   <ButtonLink href={`${ROTA}?aba=para-avaliar`} variant="secondary" size="sm">
                     Ver o que falta avaliar

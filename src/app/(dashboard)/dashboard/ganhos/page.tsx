@@ -35,7 +35,7 @@ export default async function GanhosPage() {
       )}
       {g.linhas.length === 0 ? (
         <EmptyState
-          icon={Wallet}
+          ilustracao="dinheiro"
           title="Nenhum contrato em vigência ainda"
           text="Quando um morador assinar e o 1º pagamento for registrado, o valor mensal do contrato aparece aqui."
           action={<ButtonLink href="/dashboard/imoveis" variant="secondary" size="sm">Ver meus anúncios</ButtonLink>}
