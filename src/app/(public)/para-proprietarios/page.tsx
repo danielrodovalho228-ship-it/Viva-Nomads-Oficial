@@ -91,9 +91,7 @@ export default function ForLandlordsPage() {
             {PRECOS_VISIVEL ? (
               <>
                 Sem mensalidade: o cadastro é grátis e a taxa só é cobrada quando você aluga.{" "}
-                <Link href="/precos" className="font-medium text-green-300 underline-offset-2 hover:underline">
-                  Ver os preços
-                </Link>
+
               </>
             ) : (
               "Sem mensalidade: o cadastro é grátis e a taxa só é cobrada quando você aluga."
