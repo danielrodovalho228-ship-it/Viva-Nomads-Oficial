@@ -53,7 +53,7 @@ export function BarrasQuartosBanheiros({ r, contar, muda, limpar = false, exatoB
         <CaixaExato f={fExato} ativo={exato} onClick={() => muda({ numeroExato: !exato })} testId="faceta-exato" />
       </div>
       <div>
-        <BarraSegmentada titulo="Banheiros" nome="banheiros" itens={banheiros} onLimpar={limpar ? limparBanheiros : undefined} algoEscolhido={!!r.minBathrooms || exatoB} />
+        <BarraSegmentada titulo="Banheiros" nome="banheiros" itens={banheiros} onLimpar={limpar ? limparBanheiros : undefined} algoEscolhido={!!r.minBathrooms} />
         {exatoBanheiros && (
           <CaixaExato f={fExatoB} ativo={exatoB} onClick={() => muda({ exatoBanheiros: !exatoB })} testId="faceta-exato-banheiros" />
         )}
