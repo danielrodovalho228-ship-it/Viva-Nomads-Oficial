@@ -23,7 +23,7 @@ export function PilulaCompararFoto({ propertyId }: { propertyId: string }) {
       type="button"
       aria-pressed={marcado}
       onClick={() => comparar.alternar(propertyId)}
-      className="pointer-events-auto absolute bottom-0 left-0 flex min-h-11 min-w-11 items-center pl-2 outline-none focus-visible:ring-2 focus-visible:ring-forest"
+      className="pointer-events-auto absolute bottom-0 right-0 flex min-h-11 min-w-11 items-center pl-2 outline-none focus-visible:ring-2 focus-visible:ring-forest"
       data-testid="marcar-comparar"
     >
       <span
