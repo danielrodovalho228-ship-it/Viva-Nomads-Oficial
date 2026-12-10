@@ -3,6 +3,7 @@
 import { PropertyCard } from "@/components/property-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useProperties } from "@/lib/use-properties";
+import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 
 /**
  * E961 — "Imóveis em destaque" da página 404, no cliente.
@@ -48,6 +49,8 @@ export function DestaquesDa404() {
     <section className="mt-12 w-full" aria-label="Imóveis em destaque" aria-busy={loading} data-testid="nao-encontrada-vitrine" data-estado={loading ? "carregando" : "pronto"}>
       <h2 className="mb-4 font-title text-lg font-semibold text-ink">Imóveis em destaque</h2>
       {/* Grade par: em 2 colunas (tablet) aparecem 2 destaques — um 3º esticado viraria uma foto enorme; em 1 e 3 colunas, os três. */}
+      {/* E1389: a faixa "Comparar (N)" acima da lista (E529), faixa normal da página. */}
+      <BarraCompararDaPagina />
       {loading ? (
         // Esqueleto (decisão do Gerente, ORDEM-DUET-069): três cartões-fantasma na mesma grade, para a página não saltar
         // quando os destaques chegam.

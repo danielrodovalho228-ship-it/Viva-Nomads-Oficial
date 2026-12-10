@@ -2723,6 +2723,15 @@
         "t2278-e1342-abas-fixas-anuncio"
       ]
     },
+    "/laboratorio/prototipos/vistoria-guiada/[tela]": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2370-f1-vistoria-guiada-capturas",
+        "t2371-f1-vistoria-guiada-fidelidade"
+      ]
+    },
     "/modelodenegocio": {
       "personas": [
         "socio"
