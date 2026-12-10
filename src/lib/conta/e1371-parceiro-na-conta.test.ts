@@ -11,6 +11,7 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { contaDaCasca } from "./menu-conta-casca.ts";
 
 const TELAS = [
@@ -27,16 +28,18 @@ const TELAS = [
 ];
 
 const combinacoes = () => {
-  const lista: { modo: "owner" | "tenant"; preferenciaParceiro: boolean; temImovel: boolean; pathname: string }[] = [];
-  for (const modo of ["owner", "tenant"] as const)
-    for (const preferenciaParceiro of [true, false])
-      for (const temImovel of [true, false]) for (const pathname of TELAS) lista.push({ modo, preferenciaParceiro, temImovel, pathname });
+  // Pista 3 (mutante A12): a conta da equipe também pode ter parceria aprovada — "em todo papel" inclui o admin.
+  const lista: { admin: boolean; modo: "owner" | "tenant"; preferenciaParceiro: boolean; temImovel: boolean; pathname: string }[] = [];
+  for (const admin of [false, true])
+    for (const modo of ["owner", "tenant"] as const)
+      for (const preferenciaParceiro of [true, false])
+        for (const temImovel of [true, false]) for (const pathname of TELAS) lista.push({ admin, modo, preferenciaParceiro, temImovel, pathname });
   return lista;
 };
 
 test("E1371 — parceiro aprovado: o item 'Parceiro' está em todas as telas, um só, para /dashboard/parceiro, logo antes de 'Ajuda'", () => {
   for (const c of combinacoes()) {
-    const { itensConta } = contaDaCasca({ admin: false, parceiroAprovado: true, ...c });
+    const { itensConta } = contaDaCasca({ parceiroAprovado: true, ...c });
     const onde = JSON.stringify(c);
     const parceiro = itensConta.filter((i) => i.rotulo === "Parceiro");
     assert.equal(parceiro.length, 1, `um item 'Parceiro' em ${onde}: ${itensConta.map((i) => i.rotulo).join(" · ")}`);
@@ -63,7 +66,7 @@ test("E1371 — o padrão é único: numa mesma conta, o item é igual em todas 
 
 test("E1371 — sem parceria aprovada, nada de 'Parceiro' no menu da Conta", () => {
   for (const c of combinacoes()) {
-    const { itensConta } = contaDaCasca({ admin: false, parceiroAprovado: false, ...c });
+    const { itensConta } = contaDaCasca({ parceiroAprovado: false, ...c });
     assert.ok(!itensConta.some((i) => i.rotulo === "Parceiro" || i.href === "/dashboard/parceiro"), JSON.stringify(c));
   }
 });
@@ -81,4 +84,12 @@ test("E1371 — o papel do topo sai da mesma rotina (a casca não calcula dois p
   assert.equal(contaDaCasca({ admin: true, parceiroAprovado: true, modo: "owner", temImovel: true, pathname: "/admin" }).papelTopo, null);
   // Como na casca de antes (naAreaAdmin): no /admin nunca há papel no topo, seja quem for.
   assert.equal(contaDaCasca({ admin: false, parceiroAprovado: true, modo: "owner", temImovel: true, pathname: "/admin/parceiros" }).papelTopo, null);
+});
+
+test("E1371 — a casca passa à rotina a parceria aprovada tal como a lê, e usa os itens que ela devolve (Pista 3, mutantes A7/A11)", () => {
+  const casca = readFileSync(new URL("../../components/layout/dashboard-shell.tsx", import.meta.url), "utf8");
+  const chamada = casca.match(/const \{ papelTopo, itensConta \} = contaDaCasca\(\{([^}]*)\}\)/);
+  assert.ok(chamada, "a casca chama contaDaCasca e fica com papelTopo e itensConta");
+  assert.match(chamada[1], /(^|[\s,])parceiroAprovado\s*,/, "parceiroAprovado vai tal como sai de useParceiroAprovado (sem valor fixo)");
+  assert.doesNotMatch(casca, /itensDaConta\(/, "o menu da Conta não é recalculado fora da rotina");
 });
