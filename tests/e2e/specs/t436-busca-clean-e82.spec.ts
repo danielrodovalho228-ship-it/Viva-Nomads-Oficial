@@ -3,14 +3,16 @@ import { test, expect, type Page } from "@playwright/test";
 /**
  * T436 — E82-A + E91 + E95 (mockup BUSCA-CARD): /buscar clean, contra o print do Daniel no celular.
  *  1. Acima da lista, SÓ a linha da contagem ("N imóveis em X") com "Salvar busca" e "Descrever o que procuro".
- *  2. UMA linha de controles: Datas · Local · Tipo · Preço · Nível · Mais filtros · Ordenar · Mapa.
- *  3. Local ÚNICO: o cartão "Onde você vai trabalhar ou estudar?" sai da página e mora no painel da pílula Local.
+ *  2. E1390 (busca à FF, 10/12): a barra (voltar · local e resumo · Filtros) e a linha de controles (Quartos e
+ *     banheiros · Pets · guardar busca); no computador, tudo numa linha só, com o Mapa no fim.
+ *  3. Local ÚNICO: o cartão "Onde você vai trabalhar ou estudar?" sai da página e mora no painel da barra (local e datas).
  *  4. "Descreva o lugar ideal" sai do topo e vira folha; nada de "Aplicar nos filtros" na página.
  *  5. A bolha "Fale com a Viva" não aparece na /buscar (não cobre conteúdo).
  *  6. Sem resultado: "Nenhum imóvel com estes filtros" e as saídas do vazio.
  *  Em 390 e 1280 px, com prints.
  */
-const ORDEM = ["pilula-datas", "pilula-local", "pilula-tipo", "pilula-preco", "pilula-nivel", "pilula-mais", "pilula-ordenar", "pilula-mapa"];
+// Asserção alterada (E1390, 10/12): a barra única e a linha de controles no lugar das pílulas Datas/Local/Tipo/Preço/Nível/Ordenar.
+const ORDEM = ["barra-voltar", "barra-abrir", "pilula-mais", "pilula-quartos", "pilula-pets", "salvar-busca", "pilula-mapa"];
 const semRolagem = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
@@ -24,24 +26,23 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       await page.goto("/buscar?local=Uberl%C3%A2ndia", { waitUntil: "networkidle" });
       const linha = page.getByTestId("linha-pilulas");
       await expect(linha).toBeVisible();
-      // E710: as pílulas moram em dois grupos (pilulas-filtros e pilulas-acoes); a ordem vale na ordem do documento.
-      // Asserção alterada (E1373, 09/12): abaixo do lg o mapa abre pela pílula flutuante "Mapa | N imóveis"; a pílula Mapa da fila é só do computador.
+      // Asserção alterada (E1390, 10/12): a ordem vale na ordem do documento — barra (voltar, local e resumo, Filtros) e
+      // linha de controles (Quartos e banheiros, Pets, guardar busca); abaixo do lg o Mapa é a pílula flutuante (E1373).
       const ordem = largura >= 1024 ? ORDEM : ORDEM.filter((i) => i !== "pilula-mapa");
       if (largura < 1024) await expect(page.getByTestId("pilula-mapa")).toBeHidden();
       const pilulas = linha.locator(ordem.map((i) => `[data-testid="${i}"]`).join(","));
       const ids = await pilulas.evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
-      // E452: a pílula Nível só existe quando algum anúncio do resultado tem nível; a ordem das demais não muda.
-      expect(ids).toEqual(ids.includes("pilula-nivel") ? ordem : ordem.filter((i) => i !== "pilula-nivel"));
-      // Do tablet para cima é uma linha só. No celular (E710) as três ações ficam numa linha própria, sempre à vista, e
-      // (E780 reaberto, 14/11) os filtros quebram linha em vez de rolar de lado: duas linhas ou mais, as ações por último.
-      const ys = await pilulas.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().top)));
-      if (largura >= 640) expect(new Set(ys).size, `tops ${ys}`).toBe(1);
+      expect(ids).toEqual(ordem);
+      // No computador, uma linha só (os centros alinhados); no celular, duas: a barra em cima, os controles embaixo.
+      const meios = await pilulas.evaluateAll((els) => els.map((e) => { const r = e.getBoundingClientRect(); return Math.round(r.top + r.height / 2); }));
+      if (largura >= 1024) expect(Math.max(...meios) - Math.min(...meios), `centros ${meios}`).toBeLessThanOrEqual(4);
       else {
-        expect(new Set(ys).size, `tops ${ys}`).toBeGreaterThanOrEqual(2);
-        // Asserção alterada (E1373, 09/12): no celular as ações da fila são duas (Mais filtros e Ordenar).
-        expect(ys.slice(-2).every((y) => y === ys[ys.length - 1] && y > Math.max(...ys.slice(0, -2))), `ações em linha própria (tops ${ys})`).toBe(true);
+        const barra = meios.slice(0, 3), controles = meios.slice(3);
+        expect(Math.max(...barra) - Math.min(...barra), `barra ${barra}`).toBeLessThanOrEqual(4);
+        expect(Math.max(...controles) - Math.min(...controles), `controles ${controles}`).toBeLessThanOrEqual(4);
+        expect(Math.min(...controles), "controles abaixo da barra").toBeGreaterThan(Math.max(...barra));
       }
-      await expect(page.getByTestId("pilula-local")).toHaveAttribute("data-valor", "Uberlândia");
+      await expect(page.getByTestId("barra-local")).toHaveAttribute("data-valor", "Uberlândia");
 
       const contagem = page.getByTestId("titulo-busca");
       await expect(contagem).toHaveText(/^\d+ imóve(l|is) em Uberlândia$/);
@@ -61,27 +62,35 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       await page.screenshot({ path: `tests/laboratorio/saida/t436-topo-${largura}.png` });
     });
 
-    test("2. a pílula abre o painel logo abaixo da linha; a escolha vale na hora e a pílula mostra o valor", async ({ page }) => {
+    // Asserção alterada (E1390, 10/12): o preço saiu da barra — escolhe-se na seção Preço da folha "Filtros" e o valor
+    // aparece na linha de resumo da barra; a barra abre o painel de local e datas logo abaixo dela.
+    test("2. a barra abre o painel logo abaixo; o preço escolhido na folha aparece no resumo da barra", async ({ page }) => {
       await page.goto("/buscar?local=Uberl%C3%A2ndia", { waitUntil: "networkidle" });
-      await page.getByTestId("pilula-preco").click();
-      const painel = page.getByTestId("painel-pilula-preco");
+      await page.getByTestId("barra-abrir").click();
+      const painel = page.getByTestId("painel-pilula-busca");
       await expect(painel).toBeVisible();
-      const linhaBox = (await page.getByTestId("linha-pilulas").boundingBox())!;
-      expect((await painel.boundingBox())!.y).toBeGreaterThanOrEqual(linhaBox.y + linhaBox.height);
-      await page.screenshot({ path: `tests/laboratorio/saida/t436-painel-preco-${largura}.png` });
-      const opcao = painel.locator('button[data-testid^="pilula-preco-"]:not([disabled])').last(); // E105: o "· N" da opção também tem testid
+      const barraBox = (await page.getByTestId("barra-busca").boundingBox())!;
+      expect((await painel.boundingBox())!.y).toBeGreaterThanOrEqual(barraBox.y + barraBox.height);
+      await page.screenshot({ path: `tests/laboratorio/saida/t436-painel-busca-${largura}.png` });
+      await page.getByTestId("painel-pilula-fechar").click();
+      await expect(painel).toBeHidden();
+
+      await page.getByTestId("pilula-mais").click();
+      await page.getByTestId("secao-preco-abrir").click();
+      const opcao = page.getByTestId("secao-preco-corpo").locator('button[data-testid^="faceta-preco-"]:not([disabled])').last();
       const rotulo = (await opcao.innerText()).split("·")[0].trim();
       await opcao.click();
-      await expect(page.getByTestId("pilula-preco")).toHaveAttribute("data-valor", rotulo);
-      await page.keyboard.press("Escape");
-      await expect(painel).toBeHidden();
+      await page.getByTestId("aplicar-filtros").click();
+      await expect(page.getByTestId("painel-filtros")).toBeHidden();
       await expect(page).toHaveURL(/preco=/);
+      await expect(page.getByTestId("barra-resumo")).toContainText(rotulo.replace(/^Até /, ""));
     });
 
     test("3. Local único: 'Perto de' mora no painel da pílula Local", async ({ page }) => {
       await page.goto("/buscar?local=Uberl%C3%A2ndia", { waitUntil: "networkidle" });
       await expect(page.getByTestId("campo-destino")).toHaveCount(0);
-      await page.getByTestId("pilula-local").click();
+      // Asserção alterada (E1390, 10/12): o painel do local abre pela linha de resumo da barra.
+      await page.getByTestId("barra-abrir").click();
       const painel = page.getByTestId("painel-pilula-local");
       await expect(painel.getByTestId("campo-destino")).toBeVisible();
       await expect(page.getByTestId("campo-destino")).toHaveCount(1);

@@ -122,7 +122,8 @@ test.describe("T2350 — E1358: cartão da /buscar (padrão Furnished Finder)", 
   test("390 px: com ?pet=1 o chip 'Aceita pets' acende em todos os cartões; a pílula Pets fica ligada", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/buscar?pet=1", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("pilula-pets")).toHaveAttribute("aria-pressed", "true");
+    // Asserção alterada (E1390, 10/12): a pílula Pets virou interruptor (role=switch): ligada = aria-checked, não aria-pressed.
+    await expect(page.getByTestId("pilula-pets")).toHaveAttribute("aria-checked", "true");
     // A massa do laboratório pode não ter imóvel que aceite pets: aí a busca assenta vazia (e o chip aceso fica
     // provado no teste de renderização). Com cartões, todos levam o chip 'Aceita pets' aceso.
     const estadosDosCartoes = () =>

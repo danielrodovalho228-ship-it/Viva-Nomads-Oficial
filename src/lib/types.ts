@@ -138,6 +138,8 @@ export interface Property {
   amenities: string[];
   /** Chaves de filtro da busca (wifi/cozinha/garagem/lavar) — lista pública carrega só estas (ordem 583d2e71). */
   comodidadesFiltro?: string[];
+  /** E1390: itens de acessibilidade marcados pelo proprietário (imovel_estrutura), para o filtro da busca. */
+  acessibilidade?: string[];
   workFeatures: string[];
   internetTier?: InternetTier; // qualidade da internet por categoria de uso (rodada 20)
   nearbyWorkspaces: Workspace[];

@@ -9,7 +9,8 @@
   (região aproximada), como na página pública.
 */
 import { normalizarBusca } from "./buscas-salvas.ts";
-import { FILTROS_PAINEL_VAZIOS, aceitaGarantia, passaNoPainel } from "./painel-filtros.ts";
+import { FILTROS_PAINEL_VAZIOS, aceitaGarantia, passaNoPainel, quartosBanheirosDaUrl } from "./painel-filtros.ts";
+import { acessibilidadeDaUrl } from "./filtro-acessibilidade.ts";
 import { comodidadesDaUrl } from "./filtro-comodidades.ts";
 import { filtroInternetDaUrl } from "./filtro-internet.ts";
 import { datasFlexiveisDaUrl } from "./datas-flexiveis.ts";
@@ -25,6 +26,9 @@ export interface ImovelParaAlerta {
   propertyType: string;
   monthlyPrice: number;
   bedrooms: number;
+  /** E1390: banheiros e acessibilidade informada (os filtros novos da folha). */
+  bathrooms?: number;
+  acessibilidade?: string[];
   minPeriodDays: number;
   /** Duração máxima (max_period_days); sem ela, não há teto. */
   maxPeriodDays?: number | null;
@@ -86,13 +90,14 @@ export function imovelBateComBusca(parametros: string, p: ImovelParaAlerta, minu
   }
 
   const orc = num("orcamento") || num("preco");
-  const quartos = num("quartos");
   const porte = sp.get("porte");
   const perMap: Record<number, number> = { 30: 60, 60: 60, 90: 120, 120: 120, 180: 180 };
   const painel = {
     ...FILTROS_PAINEL_VAZIOS,
     maxPrice: orc >= 300 && orc <= 50000 ? orc : 0,
-    minBedrooms: [1, 2, 3].includes(quartos) ? quartos : 0,
+    // E1390: quartos (1+ a 5+ ou Studio), banheiros, "Número exato" e acessibilidade — a MESMA leitura da /buscar.
+    ...quartosBanheirosDaUrl(sp),
+    acessibilidade: acessibilidadeDaUrl(sp.get("acess")),
     petsOnly: on("pet"),
     petPorte: (on("pet") && (porte === "P" || porte === "M" || porte === "G") ? porte : "") as PortePet | "",
     homeOfficeOnly: on("homeoffice"),

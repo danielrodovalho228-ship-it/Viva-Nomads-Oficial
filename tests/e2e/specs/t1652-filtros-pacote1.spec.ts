@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { opcaoDaFolha } from "../fixtures/busca-folha";
 
 /*
   T1652 — E954, filtros pacote 1 na folha "Mais filtros" da /buscar: "Ambiente silencioso" (?silencioso=1), "Contas incluídas"
@@ -12,10 +13,12 @@ import { test, expect, type Page } from "@playwright/test";
 */
 const SAIDA = "tests/laboratorio/saida";
 
+// E1390 (10/12): "Contas incluídas" é caixa rápida do topo da folha (botão, aria-pressed); "Ambiente silencioso" e
+// "Ar-condicionado" são caixas de marcar (checkbox) da seção Comodidades, fechada ao abrir — `caixa` diz qual é qual.
 const CHIPS = [
-  { nome: "Ambiente silencioso", testId: "faceta-silencioso", param: "silencioso=1", re: /[?&]silencioso=1(&|$)/ },
-  { nome: "Contas incluídas", testId: "faceta-contas", param: "contas=1", re: /[?&]contas=1(&|$)/ },
-  { nome: "Ar-condicionado", testId: "faceta-comodidade-ar", param: "comod=ar", re: /[?&]comod=ar(&|$)/ },
+  { nome: "Ambiente silencioso", testId: "faceta-silencioso", param: "silencioso=1", re: /[?&]silencioso=1(&|$)/, caixa: true },
+  { nome: "Contas incluídas", testId: "faceta-contas", param: "contas=1", re: /[?&]contas=1(&|$)/, caixa: false },
+  { nome: "Ar-condicionado", testId: "faceta-comodidade-ar", param: "comod=ar", re: /[?&]comod=ar(&|$)/, caixa: true },
 ] as const;
 
 async function abrirFolha(page: Page, url: string) {
@@ -36,9 +39,11 @@ test.describe("T1652 — Filtros pacote 1 na /buscar (silencioso, contas incluí
       test(`a ${largura} px: "${c.nome}" — o número do chip = os cartões; a URL vai e volta`, async ({ page }) => {
         await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
         const folha = await abrirFolha(page, "/buscar");
-        const chip = folha.getByTestId(c.testId);
+        // Asserção alterada (E1390, 10/12): a opção mora numa seção em sanfona (fechada ao abrir) — abre-se a seção antes.
+        const chip = await opcaoDaFolha(page, c.testId);
         await expect(chip).toBeVisible();
-        await expect(chip).toContainText(c.nome);
+        // Asserção alterada (E1390, 10/12): na caixa de marcar o nome está no <label> que a envolve, não no <input>.
+        await expect(c.caixa ? chip.locator("xpath=ancestor::label[1]") : chip).toContainText(c.nome);
         const n = Number(await chip.getAttribute("data-n"));
         expect(Number.isInteger(n) && n >= 0, `data-n de ${c.testId}`).toBe(true);
         await chip.scrollIntoViewIfNeeded();
@@ -61,8 +66,11 @@ test.describe("T1652 — Filtros pacote 1 na /buscar (silencioso, contas incluí
         await page.reload({ waitUntil: "domcontentloaded" });
         await expect(page).toHaveURL(c.re);
         const folha2 = await abrirFolha(page, page.url());
-        const chip2 = folha2.getByTestId(c.testId);
-        await expect(chip2).toHaveAttribute("aria-pressed", "true");
+        // Asserção alterada (E1390, 10/12): a folha reabre com as seções fechadas; abre-se a da opção.
+        const chip2 = await opcaoDaFolha(page, c.testId);
+        // Asserção alterada (E1390, 10/12): a caixa de marcar diz "ligada" por checked (a caixa rápida segue com aria-pressed).
+        if (c.caixa) await expect(chip2).toBeChecked();
+        else await expect(chip2).toHaveAttribute("aria-pressed", "true");
         await expect(chip2).toBeEnabled();
         await chip2.click();
         await folha2.getByTestId("aplicar-filtros").click();

@@ -216,12 +216,17 @@ test("filtros: Pets com interruptor rápido na fila; NF, internet e ruído em 'M
   const barra = ler("components/busca/barra-pilulas.tsx");
   assert.match(barra, /data-testid="pilula-pets"/);
   assert.match(barra, /petsOnly: !f\.petsOnly/);
-  // Decisão do Gerente (09/12), como na ESPECIFICACAO-E1358: o controlo é o interruptor "Pets" na fila dos filtros rápidos
-  // (botão de alternar, aria-pressed pelo Chip); o chip do cartão continua "Aceita pets" (só leitura).
-  const pets = barra.slice(barra.indexOf('data-testid="pilula-pets"'), barra.indexOf("</Chip>", barra.indexOf('data-testid="pilula-pets"')));
-  assert.match(pets, /<PawPrint className="h-4 w-4" aria-hidden \/> Pets\s*$/);
-  const ate = barra.slice(barra.indexOf('data-testid="pilulas-filtros"'), barra.indexOf('data-testid="pilula-pets"'));
-  assert.ok(ate.length > 0 && !ate.includes("</div>"), "o interruptor fica dentro da fila dos filtros rápidos");
+  // Decisão do Gerente (09/12), como na ESPECIFICACAO-E1358: o controlo é o interruptor "Pets" na fila dos filtros rápidos;
+  // o chip do cartão continua "Aceita pets" (só leitura).
+  // Asserção alterada (E1390, 10/12): na barra à FF o "Pets" é um interruptor de verdade (role="switch", aria-checked) na
+  // linha de controles, entre "Quartos e banheiros" e a busca guardada.
+  const iPets = barra.indexOf('data-testid="pilula-pets"');
+  const pets = barra.slice(barra.lastIndexOf("<button", iPets), barra.indexOf("</button>", iPets));
+  assert.match(pets, /role="switch"/);
+  assert.match(pets, /aria-checked=\{!!f\.petsOnly\}/);
+  assert.match(pets, />\s*Pets\s*</);
+  const ate = barra.slice(barra.indexOf('data-testid="linha-controles"'), iPets);
+  assert.ok(ate.length > 0 && ate.includes('data-testid="pilula-quartos"'), "o interruptor fica na linha de controles, depois de Quartos e banheiros");
   assert.match(cartao(completo()), /data-chip="pets"[^>]*>[\s\S]*?Aceita pets<\/li>/);
   const folha = ler("components/busca/painel-filtros-celular.tsx");
   for (const t of ["faceta-nota", "faceta-silencioso", "faceta-internet-"]) assert.ok(folha.includes(t), t);

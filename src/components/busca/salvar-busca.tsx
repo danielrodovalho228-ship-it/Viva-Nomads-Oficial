@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Heart } from "lucide-react";
+import { Heart, Search } from "lucide-react";
 import { alternarBuscaSalva, buscaEstaSalva, definirAlertaBusca } from "@/lib/data/buscas-salvas-actions";
 import { HREF_NOTIFICACOES, ROTULO_LIGAR_NOTIFICACOES, ROTULO_NAO_AVISAR, avisoAoSalvar, textoDoAviso, type AvisoSalvarBusca } from "@/lib/busca/aviso-salvar-busca";
 import { cn } from "@/lib/utils";
@@ -36,8 +36,11 @@ function guardarBuscasDoAparelho(lista: string[]): boolean {
  * `versao` muda quando os filtros mudam (reconsulta se a busca já está salva).
  * Adendo ao E82-A: a frase depois de salvar diz se o aviso por e-mail está ligado ("Não me avisar" desliga o desta
  * busca; com os avisos da conta desligados, leva a Notificações). O mesmo componente serve o "Criar alerta desta busca".
+ *
+ * E1390 (busca à FF): `redondo` é o botão redondo da linha de controles — coração com lupa, alvo de 44 px; o rótulo
+ * ("Salvar busca" / "Busca salva") fica para o leitor de tela e a frase de depois de salvar aparece logo abaixo.
  */
-export function SalvarBusca({ versao, className, qs, rotulo = "Salvar busca", rotuloSalva = "Busca salva" }: { versao: string; className?: string; qs?: string; rotulo?: string; rotuloSalva?: string }) {
+export function SalvarBusca({ versao, className, qs, rotulo = "Salvar busca", rotuloSalva = "Busca salva", redondo = false }: { versao: string; className?: string; qs?: string; rotulo?: string; rotuloSalva?: string; redondo?: boolean }) {
   const router = useRouter();
   const [salva, setSalva] = useState<boolean | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -100,20 +103,41 @@ export function SalvarBusca({ versao, className, qs, rotulo = "Salvar busca", ro
   }
 
   return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
-      <button
-        type="button"
-        onClick={() => void alternar()}
-        disabled={ocupado}
-        aria-pressed={!!salva}
-        data-testid="salvar-busca"
-        className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold text-ink underline underline-offset-4 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest disabled:opacity-60"
-      >
-        <Heart className={cn("h-4 w-4", salva && "fill-forest text-forest")} aria-hidden />
-        {salva ? rotuloSalva : rotulo}
-      </button>
+    <span className={cn(redondo ? "relative inline-flex shrink-0" : "inline-flex items-center gap-2", className)} data-testid={redondo ? "salvar-busca-redondo" : undefined}>
+      {redondo ? (
+        <button
+          type="button"
+          onClick={() => void alternar()}
+          disabled={ocupado}
+          aria-pressed={!!salva}
+          data-testid="salvar-busca"
+          className={cn(
+            "relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest disabled:opacity-60",
+            salva ? "border-forest bg-sage-100" : "border-line bg-white hover:border-ink",
+          )}
+        >
+          <Heart className={cn("h-5 w-5", salva && "fill-forest text-forest")} aria-hidden />
+          <Search className="absolute bottom-2 right-2 h-3 w-3 rounded-full bg-white" strokeWidth={3} aria-hidden />
+          <span className="sr-only">{salva ? rotuloSalva : rotulo}</span>
+        </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => void alternar()}
+          disabled={ocupado}
+          aria-pressed={!!salva}
+          data-testid="salvar-busca"
+          className="inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-2 py-2 text-sm font-semibold text-ink underline underline-offset-4 transition-colors hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest disabled:opacity-60"
+        >
+          <Heart className={cn("h-4 w-4", salva && "fill-forest text-forest")} aria-hidden />
+          {salva ? rotuloSalva : rotulo}
+        </button>
+      )}
       {aviso && (
-        <span role="status" className="inline-flex flex-wrap items-center gap-x-2 text-xs text-muted" data-testid="salvar-busca-aviso" data-tipo={aviso.tipo}>
+        <span role="status" className={cn("inline-flex flex-wrap items-center gap-x-2 text-xs text-muted", redondo && "absolute right-0 top-full z-10 mt-2 w-64 rounded-lg border border-line bg-white p-3")}
+          data-testid="salvar-busca-aviso"
+          data-tipo={aviso.tipo}
+        >
           {textoDoAviso(aviso)}
           {aviso.tipo === "com_email" && (
             <button

@@ -8,7 +8,9 @@ import { test, expect, type Page } from "@playwright/test";
 async function abrirDatas(page: Page) {
   const painel = page.getByTestId("painel-pilula-datas");
   await expect(async () => {
-    if (!(await painel.isVisible())) await page.getByTestId("pilula-datas").click({ timeout: 5_000 });
+    // Asserção alterada (E1390, 10/12): a pílula Datas saiu; a linha de resumo da barra (barra-abrir) abre o painel de
+    // local e datas, com a seção painel-pilula-datas (os mesmos chips de estadia).
+    if (!(await painel.isVisible())) await page.getByTestId("barra-abrir").click({ timeout: 5_000 });
     await expect(painel).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
   return painel;
@@ -27,9 +29,11 @@ test("390 px: a duração escolhe-se na pílula Datas e filtra; a folha não tem
   await habilitada.scrollIntoViewIfNeeded();
   await habilitada.click();
   await expect(page).toHaveURL(new RegExp(`[?&]periodo=${v}(&|$)`), { timeout: 15_000 });
-  await expect(page.getByTestId("pilula-datas")).toHaveAttribute("data-valor", /meses$/, { timeout: 15_000 });
+  // Asserção alterada (E1390, 10/12): a duração aparece na linha de resumo da barra ("1–2 meses • …"), não mais na pílula.
+  await expect(page.getByTestId("barra-resumo")).toHaveText(/meses • /, { timeout: 15_000 });
   await page.reload({ waitUntil: "domcontentloaded" });
-  await expect(page.getByTestId("pilula-datas")).toHaveAttribute("data-valor", /meses$/, { timeout: 30_000 });
+  // Asserção alterada (E1390, 10/12): idem, depois de recarregar — a linha de resumo segue com a duração.
+  await expect(page.getByTestId("barra-resumo")).toHaveText(/meses • /, { timeout: 30_000 });
   await expect(page.locator('[data-testid^="faceta-estadia-"]')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });

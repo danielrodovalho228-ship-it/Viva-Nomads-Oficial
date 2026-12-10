@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { apagarMassaFiltrosBusca, criarMassaFiltrosBusca, type MassaFiltros } from "../fixtures/massa-filtros-busca";
+import { abrirSecao } from "../fixtures/busca-folha";
 
 // Frente 3 (busca): desde o E131 os exemplos saem das contagens quando há anúncio real; no laboratório, um anúncio real
 // cobre os atalhos e chips que este spec toca (fixtures/massa-filtros-busca.ts). Fora do laboratório, nada muda.
@@ -15,6 +16,7 @@ test.afterAll(async () => {
  * T78 — ordem 583d2e71: filtros de estadia longa na /buscar. Dois filtros combinados vão para a URL e a
  * lista só diminui; imóvel sem a informação não aparece. FILTROS-2: Wi-Fi e cozinha equipada saíram dos
  * chips (são do padrão mínimo, garantidos em todos) — ficam garagem e máquina de lavar, mais a linha de garantia.
+ * E1390 (busca à FF, 10/12): as comodidades moram na seção "Comodidades" da folha (fechada ao abrir), como caixas de marcar.
  */
 test.describe("T78 — Filtros de estadia longa", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -29,7 +31,9 @@ test.describe("T78 — Filtros de estadia longa", () => {
     const aplicar = async (nome: string) => {
       await page.getByTestId("pilula-mais").click();
       const folha = page.getByRole("dialog", { name: "Filtros" });
-      await folha.getByRole("button", { name: nome, exact: true }).click();
+      // Asserção alterada (E1390, 10/12): a comodidade é caixa de marcar na seção "Comodidades" (fechada ao abrir).
+      await abrirSecao(page, "comodidades");
+      await folha.getByRole("checkbox", { name: nome, exact: true }).check();
       const botao = folha.getByTestId("aplicar-filtros");
       test.skip(await botao.isDisabled(), `Sem imóvel com ${nome} nesta base.`);
       await botao.click();
@@ -50,16 +54,20 @@ test.describe("T78 — Filtros de estadia longa", () => {
       await page.goto("/buscar", { waitUntil: "networkidle" });
       await page.getByTestId("pilula-mais").click();
       const painel = page.getByRole("dialog", { name: "Filtros" });
+      // Asserção alterada (E1390, 10/12): as comodidades moram na seção "Comodidades" (fechada ao abrir), como caixas de
+      // marcar (antes, chips/botões).
+      await abrirSecao(page, "comodidades");
       const bloco = painel.getByTestId("painel-comodidades");
       for (const nome of ["Garagem", "Máquina de lavar"]) {
-        await expect(bloco.getByRole("button", { name: nome, exact: true })).toBeVisible();
+        await expect(bloco.getByRole("checkbox", { name: nome, exact: true })).toBeVisible();
       }
       for (const nome of ["Wi-Fi", "Cozinha equipada"]) {
+        await expect(bloco.getByRole("checkbox", { name: nome, exact: true })).toHaveCount(0);
         await expect(bloco.getByRole("button", { name: nome, exact: true })).toHaveCount(0);
       }
       await expect(painel.getByTestId("painel-garantia-minima")).toBeVisible();
-      await bloco.getByRole("button", { name: "Garagem", exact: true }).click();
-      await bloco.getByRole("button", { name: "Máquina de lavar", exact: true }).click();
+      await bloco.getByRole("checkbox", { name: "Garagem", exact: true }).check();
+      await bloco.getByRole("checkbox", { name: "Máquina de lavar", exact: true }).check();
       await painel.screenshot({ path: `tests/laboratorio/saida/t78-painel-comodidades-${largura}.png` });
       const aplicar = painel.getByTestId("aplicar-filtros");
       if (await aplicar.isEnabled()) {

@@ -20,17 +20,20 @@ test("grupoNivel: visível com algum nível no resultado ou um nível escolhido;
   assert.equal(grupoNivel({ essencial: 0, conforto: 0, premium: 0 }, "premium").visivel, true);
 });
 
-test("a barra só desenha a pílula Nível quando o grupo é visível, e o painel nunca é só texto", () => {
-  const s = pilulas();
-  assert.match(s, /\{nivel\.visivel && pilula\("nivel"\)\}/);
+// Asserção alterada (E1390, 10/12): o Nível saiu da barra e mora na seção "Só na Viva" da folha "Filtros"; a regra é a
+// mesma — o grupo só aparece com nível para escolher (ou um já escolhido), nunca vira texto solto.
+const folha = () => readFileSync(new URL("../../components/busca/painel-filtros-celular.tsx", import.meta.url), "utf8");
+
+test("a folha só desenha o grupo Nível quando ele é visível, e nunca é só texto", () => {
+  const s = folha();
+  assert.match(s, /\{nivel\.visivel && \(\s*<Grupo titulo="Nível" testId="painel-nivel">/);
   assert.doesNotMatch(s, /painel-nivel-vazio|TEXTO_SEM_NIVEIS/, "sem nota explicativa no lugar das opções");
-  // Painel aberto de uma busca que ficou sem nível (filtros mudaram): fecha, não vira painel vazio.
-  assert.match(s, /abertoRaw === "nivel" && !nivel\.visivel \? null : abertoRaw/);
+  assert.doesNotMatch(pilulas(), /pilula\("nivel"\)/, "a barra não tem mais a pílula Nível");
 });
 
 test("as 3 opções seguem com contador (zero desabilitado)", () => {
-  const s = pilulas();
-  const bloco = s.slice(s.indexOf('aberto === "nivel" &&'), s.indexOf('aberto === "ordenar"'));
-  // Asserção alterada (E1384, 10/12): as opções passam por grupoOpcoes (a linha que explica o cinza); a mesma contagem e o mesmo desabilitado.
-  assert.match(bloco, /NIVEIS\.map\(\(v\) => \(\{\s*key: v,\s*ativo: f\.nivelMin === v,\s*n: porNivel\[v\],\s*desabilitado: nivel\.desabilitado\[v\],/);
+  const s = folha();
+  const bloco = s.slice(s.indexOf('<Grupo titulo="Nível"'), s.indexOf("</Grupo>", s.indexOf('<Grupo titulo="Nível"')));
+  assert.match(bloco, /f=\{\{ n: porNivel\[v\], desabilitado: nivel\.desabilitado\[v\] \}\}/);
+  assert.match(s, /const porNivel = Object\.fromEntries\(NIVEIS\.map\(\(v\) => \[v, contar\(\{ \.\.\.rascunho, nivelMin: v \}\)\]\)\)/);
 });

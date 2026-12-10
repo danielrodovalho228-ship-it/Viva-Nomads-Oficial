@@ -52,7 +52,10 @@ import { FolhaFiltros } from "@/components/busca/painel-filtros-celular";
 import { medicoesDaBusca, secaoInternetVisivel, velocidadesDaBusca } from "@/lib/busca/facetas";
 import { cumpreGarantiaMinima } from "@/lib/busca/garantia-minima";
 import { comodidadesDaUrl, comodidadesValidas, type ComodidadeFiltro } from "@/lib/busca/filtro-comodidades";
-import { FILTROS_PAINEL_VAZIOS, desconhecidosDoPainel, naoMedidosDoPainel, passaNoPainel, precoDeBusca, seguroDaUrlLegada, type FiltrosPainel } from "@/lib/busca/painel-filtros";
+import { FILTROS_PAINEL_VAZIOS, contarFiltrosPainel, desconhecidosDoPainel, naoMedidosDoPainel, passaNoPainel, precoDeBusca, quartosBanheirosDaUrl, seguroDaUrlLegada, type FiltrosPainel } from "@/lib/busca/painel-filtros";
+import { acessibilidadeDaUrl } from "@/lib/busca/filtro-acessibilidade";
+import type { ItemChecklist } from "@/lib/selos-estrutura";
+import { FolhaQuartos } from "@/components/busca/folha-quartos";
 import { datasFlexiveisDaUrl } from "@/lib/busca/datas-flexiveis";
 import { AVISO_OCUPACAO_NAO_CONFERIDA, ocupacaoNaoConferida } from "@/lib/busca/ocupacao-busca";
 import { avisoNivelSemResultado, filtroNivelDaUrl, filtroNivelNaUrl, niveisDaUrl, niveisNaUrl } from "@/lib/busca/filtro-nivel";
@@ -111,6 +114,9 @@ export function SearchClient({
   const [radiusKm, setRadiusKm] = useState(DEFAULT_RADIUS_KM);
   const [maxPrice, setMaxPrice] = useState(0);
   const [minBedrooms, setMinBedrooms] = useState(0);
+  // E1390: banheiros, Studio e "Número exato" (folha Quartos e banheiros) e a acessibilidade informada.
+  const [quartosExtra, setQuartosExtra] = useState({ minBathrooms: 0, studioOnly: false, numeroExato: false, exatoBanheiros: false });
+  const [acessibilidade, setAcessibilidade] = useState<ItemChecklist[]>([]);
   // Hóspedes (Onda 1): adultos + crianças → filtra pela capacidade do imóvel.
   const [adults, setAdults] = useState(1);
   const [children, setChildren] = useState(0);
@@ -147,6 +153,8 @@ export function SearchClient({
   const [precoJustoOnly, setPrecoJustoOnly] = useState(false);
   // Folha de filtros (ordem 314f764e; Prompt 40): de baixo no celular, lateral no computador.
   const [painelAberto, setPainelAberto] = useState(false);
+  // E1390: a folha dedicada da pílula "Quartos e banheiros".
+  const [quartosAberto, setQuartosAberto] = useState(false);
   const [activeId, setActiveId] = useState<string | null>(null); // hover: card ↔ pin (só destaque)
   const [selecionadoId, setSelecionadoId] = useState<string | null>(null); // pin clicado: card aberto no mapa
   // E1023: cartão aberto no mapa (clique ou prévia do hover) — o card da lista mantém o destaque enquanto ele está aberto.
@@ -216,7 +224,11 @@ export function SearchClient({
     // Preço: aceita `orcamento` (busca do hero) OU `preco` (sync interno) — A3.
     const orc = num("orcamento") || num("preco");
     if (orc >= 300 && orc <= 50000) setMaxPrice(orc);
-    if ([1, 2, 3].includes(num("quartos"))) setMinBedrooms(num("quartos"));
+    // E1390: quartos 1+ a 5+ (ou Studio), banheiros, "Número exato" e acessibilidade — a MESMA leitura do alerta.
+    const qb = quartosBanheirosDaUrl(sp);
+    if (qb.minBedrooms) setMinBedrooms(qb.minBedrooms);
+    setQuartosExtra({ minBathrooms: qb.minBathrooms, studioOnly: qb.studioOnly, numeroExato: qb.numeroExato, exatoBanheiros: qb.exatoBanheiros });
+    setAcessibilidade(acessibilidadeDaUrl(sp.get("acess")));
     if (num("adultos") >= 1) setAdults(Math.min(16, num("adultos")));
     if (num("criancas") >= 1) setChildren(Math.min(10, num("criancas")));
     // Período: novos valores (60/120/180 = 1–2/3–4/5–6 meses) + legado do hero
@@ -306,6 +318,12 @@ export function SearchClient({
     const put = (k: string, on: boolean, v: string) => (on ? params.set(k, v) : params.delete(k));
     put("preco", maxPrice > 0, String(maxPrice));
     put("quartos", minBedrooms > 0, String(minBedrooms));
+    put("studio", quartosExtra.studioOnly, "1");
+    put("banheiros", quartosExtra.minBathrooms > 0, String(quartosExtra.minBathrooms));
+    // Pista 3 (ORDEM-DUET-2302): cada grupo com o seu "Número exato" (mockup aprovado); só vai à URL com o número escolhido.
+    put("exato", quartosExtra.numeroExato && minBedrooms > 0, "1");
+    put("exatob", quartosExtra.exatoBanheiros && quartosExtra.minBathrooms > 0, "1");
+    put("acess", acessibilidade.length > 0, acessibilidade.join(","));
     put("adultos", adults > 1, String(adults));
     put("criancas", children > 0, String(children));
     put("periodo", maxPeriod > 0, String(maxPeriod));
@@ -341,7 +359,7 @@ export function SearchClient({
     locationQuery, geoCenter, radiusKm, maxPrice, minBedrooms, adults, children, maxPeriod, sort,
     typeFilter, faixa, dataEntrada, garantia, petsOnly, petPorte, furnishedOnly,
     readyToLiveOnly, homeOfficeOnly, workLocatedOnly, invoiceOnly, operatedOnly, negociaOnly, silenciosoOnly, contasOnly, precoJustoOnly, comodidades, estadoDestino,
-    internetMin, soInternetMedida, datasFlexiveis, nivelMin, niveis,
+    internetMin, soInternetMedida, datasFlexiveis, nivelMin, niveis, quartosExtra, acessibilidade,
   ]);
 
   // Prompt 37: sem destino na URL, o "Meu local de trabalho" salvo na conta vira o padrão (só para quem está logado;
@@ -421,6 +439,8 @@ export function SearchClient({
     setRadiusKm(DEFAULT_RADIUS_KM);
     setMaxPrice(0);
     setMinBedrooms(0);
+    setQuartosExtra({ minBathrooms: 0, studioOnly: false, numeroExato: false, exatoBanheiros: false });
+    setAcessibilidade([]);
     setAdults(1);
     setChildren(0);
     setMaxPeriod(0);
@@ -459,8 +479,10 @@ export function SearchClient({
       contasOnly,
       internetMin, soInternetMedida,
       entrada: dataEntrada, datasFlexiveis, nivelMin, niveis,
+      ...quartosExtra,
+      acessibilidade,
     }),
-    [maxPrice, minBedrooms, petsOnly, petPorte, homeOfficeOnly, readyToLiveOnly, comodidades, maxPeriod, typeFilter, garantia, invoiceOnly, operatedOnly, negociaOnly, silenciosoOnly, contasOnly, precoJustoOnly, internetMin, soInternetMedida, dataEntrada, datasFlexiveis, nivelMin, niveis]
+    [quartosExtra, acessibilidade, maxPrice, minBedrooms, petsOnly, petPorte, homeOfficeOnly, readyToLiveOnly, comodidades, maxPeriod, typeFilter, garantia, invoiceOnly, operatedOnly, negociaOnly, silenciosoOnly, contasOnly, precoJustoOnly, internetMin, soInternetMedida, dataEntrada, datasFlexiveis, nivelMin, niveis]
   );
   // E1358: com o filtro especial ligado, o chip do mesmo nome acende no cartão.
   const filtrosDoCartao: FiltrosDoCartao = useMemo(
@@ -584,7 +606,9 @@ export function SearchClient({
 
   const activeCount =
     (maxPrice ? 1 : 0) +
-    (minBedrooms ? 1 : 0) +
+    (minBedrooms || quartosExtra.studioOnly ? 1 : 0) +
+    (quartosExtra.minBathrooms ? 1 : 0) +
+    acessibilidade.length +
     (adults > 1 || children > 0 ? 1 : 0) +
     (maxPeriod ? 1 : 0) +
     (typeFilter ? 1 : 0) +
@@ -603,17 +627,9 @@ export function SearchClient({
     ).length +
     comodidades.length;
 
-  // Filtros que vivem só na folha (fora da faixa do computador), para o contador do botão "Mais filtros". E82-A: sem a
-  // fileira de chips ativos, Pronto para Morar (só na folha) também acende a pílula. I1: a Estadia saiu da folha (mora na
-  // pílula Datas, que acende com ela) e não conta aqui.
-  const secundariosAtivos =
-    // E105: Tipo, Preço e Nível têm pílula própria e não entram aqui (só o que mora na folha conta).
-    (garantia ? 1 : 0) +
-    (minBedrooms ? 1 : 0) +
-    (internetMin || soInternetMedida ? 1 : 0) +
-    (niveis.length ? 1 : 0) + // E573: o grupo "Nível" mora na folha
-    [readyToLiveOnly, homeOfficeOnly, petsOnly, invoiceOnly, operatedOnly, negociaOnly, silenciosoOnly, contasOnly, precoJustoOnly].filter(Boolean).length +
-    comodidades.length;
+  // E1390: o número no ícone de filtros da barra — tudo o que mora na folha "Filtros" (a duração e as datas flexíveis
+  // moram na linha de resumo da barra e não contam aqui).
+  const secundariosAtivos = contarFiltrosPainel(filtrosPainel) - (filtrosPainel.periodo ? 1 : 0) - (filtrosPainel.entrada && filtrosPainel.datasFlexiveis ? 1 : 0);
 
   // Link do Pedido de Moradia com os parâmetros da busca já preenchidos (Fase 4).
   const pedidoHref = useMemo(() => {
@@ -633,6 +649,8 @@ export function SearchClient({
   function ampliarBusca() {
     setMaxPrice(0);
     setMinBedrooms(0);
+    setQuartosExtra({ minBathrooms: 0, studioOnly: false, numeroExato: false, exatoBanheiros: false });
+    setAcessibilidade([]);
     setAdults(1);
     setChildren(0);
     setMaxPeriod(0);
@@ -699,11 +717,14 @@ export function SearchClient({
     locationQuery, geoCenter?.lat, geoCenter?.lng, radiusKm, maxPrice, minBedrooms, adults, children, maxPeriod, sort, typeFilter,
     faixa, dataEntrada, garantia, petsOnly, petPorte, furnishedOnly, readyToLiveOnly, homeOfficeOnly, workLocatedOnly, invoiceOnly, operatedOnly, negociaOnly, silenciosoOnly, contasOnly, precoJustoOnly, comodidades.join(","),
     internetMin, soInternetMedida, datasFlexiveis, nivelMin, niveis.join(","),
+    quartosExtra.minBathrooms, quartosExtra.studioOnly, quartosExtra.numeroExato, quartosExtra.exatoBanheiros, acessibilidade.join(","),
   ].join("|");
   // E589: define os filtros da busca a partir da folha (sem fechar nada) — o "Mostrar N" e o "Limpar tudo" usam a mesma.
   function definirFiltrosDoPainel(f: FiltrosPainel) {
     setMaxPrice(f.maxPrice);
-    setMinBedrooms(f.minBedrooms);
+    setMinBedrooms(f.studioOnly ? 0 : f.minBedrooms);
+    setQuartosExtra({ minBathrooms: f.minBathrooms ?? 0, studioOnly: !!f.studioOnly, numeroExato: !!f.numeroExato, exatoBanheiros: !!f.exatoBanheiros });
+    setAcessibilidade(f.acessibilidade ?? []);
     setPetsOnly(f.petsOnly);
     setPetPorte(f.petsOnly ? f.petPorte : "");
     setHomeOfficeOnly(f.homeOfficeOnly);
@@ -731,6 +752,7 @@ export function SearchClient({
   function aplicarPainel(f: FiltrosPainel) {
     definirFiltrosDoPainel(f);
     setPainelAberto(false);
+    setQuartosAberto(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -751,7 +773,9 @@ export function SearchClient({
           a contagem rola por baixo dela. Antes tudo rolava e o cabeçalho fixo cobria a metade de cima dos chips. No computador
           (lg+) a faixa segue no fluxo. */}
       <div className="sticky top-18 z-30 bg-white lg:static" data-testid="busca-topo-fixo" data-barra-fixa>
-      <div className="container-page mt-2 lg:max-w-none lg:px-0 lg:pt-4">
+      {/* E1390 (decisão do Daniel, 10/12): no celular a barra e a linha de controles vão de fora a fora — só a margem
+          pequena (16 px, a do FF); nada de coluna estreita centrada. */}
+      <div className="container-page mt-2 max-sm:px-4 lg:max-w-none lg:px-0 lg:pt-4">
         <BarraPilulas
           filtros={filtrosPainel}
           contar={contarComPainel}
@@ -812,16 +836,16 @@ export function SearchClient({
           }
           nMaisFiltros={secundariosAtivos}
           onMaisFiltros={() => setPainelAberto(true)}
-          ordem={sort}
-          opcoesOrdem={opcoesOrdem("Mais recentes")}
-          onOrdem={(v) => setSort(v as typeof sort)}
+          onQuartos={() => setQuartosAberto(true)}
+          versaoBusca={versaoBusca}
+          mostrarSalvar={results.length > 0}
           mapa={comMapa ? mapaInteiro : mapaNoCelular}
           onMapa={() => (comMapa ? setMapaInteiro((v) => !v) : setMapaNoCelular((v) => !v))}
         />
       </div>
       </div>
 
-      <div className="container-page lg:max-w-none lg:px-0">
+      <div className="container-page max-sm:px-4 lg:max-w-none lg:px-0">
         {/* A linha da contagem (E91): "15 imóveis em Uberlândia · R$ 0 de taxa para você" + Salvar busca + Descrever +
             Publicar pedido (E106). */}
         <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1" data-testid="linha-contagem">
@@ -847,7 +871,7 @@ export function SearchClient({
           )}
           {/* As duas ações ficam juntas (no celular, uma linha só abaixo da contagem). */}
           <div className="flex flex-wrap items-center gap-x-4">
-            {results.length > 0 && <SalvarBusca versao={versaoBusca} />}
+            {/* E1390: o "Salvar busca" virou o botão redondo da linha de controles (um lugar só). */}
             <button type="button" onClick={() => setDescreverAberto(true)} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4 hover:text-forest" data-testid="abrir-descrever">
               Descrever o que procuro
             </button>
@@ -888,6 +912,9 @@ export function SearchClient({
           garantias={GARANTIAS_FILTRO}
           medicoes={medicoes}
           velocidades={velocidades}
+          ordem={sort}
+          opcoesOrdem={opcoesOrdem("Mais recentes")}
+          onOrdem={(v) => setSort(v as typeof sort)}
           topo={
             // E82-A: o 1º bloco da folha é a descrição, recolhida numa linha (tocar abre o campo).
             <button
@@ -905,8 +932,18 @@ export function SearchClient({
         />
       )}
 
+      {quartosAberto && (
+        <FolhaQuartos
+          key={JSON.stringify(filtrosPainel)}
+          inicial={filtrosPainel}
+          contar={contarComPainel}
+          onAplicar={aplicarPainel}
+          onFechar={() => setQuartosAberto(false)}
+        />
+      )}
+
       {/* Frente 3 (t70): sem a faixa do "Fale com a Viva" (C1b) — a /buscar não mostra o botão (E95) e o mapa termina na margem de 24 px (E659). */}
-      <div data-sem-faixa-flutuante className="container-page mt-4 lg:flex lg:max-w-none lg:items-start lg:gap-6 lg:px-0">
+      <div data-sem-faixa-flutuante className="container-page mt-4 lg:flex lg:max-w-none lg:items-start lg:gap-6 lg:px-0 max-sm:px-4">
         {/* Estabilidade (02/11): a coluna do mapa é reservada pelo CSS (lg:), não pelo matchMedia — antes, no 1º desenho
             comMapa era falso, a lista ocupava 100% e encolhia para 58% quando o mapa entrava (CLS 0,30 a 1280 px).
             O componente do mapa continua carregando só no computador (comMapa). */}

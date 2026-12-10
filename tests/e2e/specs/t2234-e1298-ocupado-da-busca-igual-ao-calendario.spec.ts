@@ -27,7 +27,8 @@ async function naBusca(page: Page, imovel: string, entrada: string): Promise<boo
   await expect(page.getByTestId("busca-lista")).toBeVisible({ timeout: 30_000 });
   // A /buscar lê a entrada da URL depois de montar (useEffect): antes disso a lista vem sem o filtro de datas. A pílula
   // "Datas" fica premida no mesmo desenho em que o filtro passa a valer — só então se conta.
-  await expect(page.getByTestId("pilula-datas")).toHaveAttribute("aria-pressed", "true", { timeout: 30_000 });
+  // Asserção alterada (E1390, 10/12): local e datas abrem pela linha de resumo da barra (barra-abrir); o valor lê-se em barra-resumo.
+  await expect(page.getByTestId("barra-resumo")).toContainText(/Entrada \d{2}\/\d{2}/, { timeout: 30_000 });
   return (await page.locator(`[data-testid="card-resultado"][data-id="${imovel}"]`).count()) > 0;
 }
 

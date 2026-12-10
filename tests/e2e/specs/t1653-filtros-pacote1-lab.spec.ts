@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
+import { abrirTodasAsSecoes } from "../fixtures/busca-folha";
 /*
   T1653 — Filtros pacote 1, prova com massa (SÓ laboratório; a parte que vale em qualquer ambiente é o t1652). Numa cidade
   única, quatro anúncios:
@@ -24,6 +25,8 @@ async function abrirFolha(page: Page, url: string) {
     await page.goto(url, { waitUntil: "domcontentloaded" });
     await page.getByTestId("pilula-mais").click({ timeout: 5_000 });
     await expect(page.getByTestId("painel-filtros")).toBeVisible({ timeout: 5_000 });
+    // Asserção alterada (E1390, 10/12): as seções da folha "Filtros" abrem fechadas; abrem-se todas para ver a folha inteira.
+    await abrirTodasAsSecoes(page);
   }).toPass({ timeout: 60_000 });
   return page.getByTestId("painel-filtros");
 }

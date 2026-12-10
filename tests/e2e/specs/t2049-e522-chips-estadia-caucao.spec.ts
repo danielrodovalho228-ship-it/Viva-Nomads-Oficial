@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { opcaoDaFolha } from "../fixtures/busca-folha";
 
 /*
   T2049 — E522 (Pista 3, cobertura do mapa das 142; autorizado pelo Gerente em 15/11) @E522 @ao-vivo-seguro
@@ -28,7 +29,8 @@ for (const chip of [{ testid: "faceta-garantia-caucao", param: "garantia=caucao"
     await page.goto("/buscar", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("card-resultado").first()).toBeVisible({ timeout: 30_000 });
     const folha = await abrirFolha(page);
-    const alvo = folha.getByTestId(chip.testid);
+    // Asserção alterada (E1390, 10/12): o Contrato › Caução mora na seção "Só na Viva", fechada ao abrir — abre-se antes.
+    const alvo = await opcaoDaFolha(page, chip.testid);
     await expect(alvo).toBeVisible();
     const n = Number(await alvo.getAttribute("data-n"));
     expect(Number.isInteger(n)).toBe(true);
@@ -51,7 +53,9 @@ for (const chip of [{ testid: "faceta-garantia-caucao", param: "garantia=caucao"
 async function abrirDatas(page: Page) {
   const painel = page.getByTestId("painel-pilula-datas");
   await expect(async () => {
-    if (!(await painel.isVisible())) await page.getByTestId("pilula-datas").click({ timeout: 5_000 });
+    // Asserção alterada (E1390, 10/12): a pílula Datas saiu; a linha de resumo da barra (barra-abrir) abre o painel de
+    // local e datas, com a seção painel-pilula-datas (os mesmos chips de estadia).
+    if (!(await painel.isVisible())) await page.getByTestId("barra-abrir").click({ timeout: 5_000 });
     await expect(painel).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 30_000 });
   return painel;
@@ -77,6 +81,7 @@ for (const v of [60, 120, 180]) {
     // Recarregando o endereço, o filtro continua valendo e a pílula diz a duração.
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("card-resultado")).toHaveCount(n, { timeout: 30_000 });
-    await expect(page.getByTestId("pilula-datas")).toHaveAttribute("data-valor", /meses$/);
+    // Asserção alterada (E1390, 10/12): a duração aparece na linha de resumo da barra ("1–2 meses • …"), não mais na pílula.
+    await expect(page.getByTestId("barra-resumo")).toHaveText(/meses • /);
   });
 }

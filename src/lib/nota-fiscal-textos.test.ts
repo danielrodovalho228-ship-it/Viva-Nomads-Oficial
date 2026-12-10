@@ -24,7 +24,8 @@ test("busca: filtro 'Emite nota fiscal' pela declaração do dono PJ/MEI (E574),
   assert.match(s, /if \(on\("nota"\)\) setInvoiceOnly\(true\);/);
   assert.doesNotMatch(s, /SELO_NF_UI/);
   const folha = ler("components/busca/painel-filtros-celular.tsx");
-  assert.match(folha, /<ChipFaceta f=\{facetaInterruptor\(contar, rascunho, "notaOnly"\)\} ativo=\{rascunho\.notaOnly\}/);
+  // Asserção alterada (E1390, 10/12): na folha à FF o filtro é uma caixa de marcar da seção "Só na Viva" (mesma faceta).
+  assert.match(folha, /<Caixa f=\{facetaInterruptor\(contar, rascunho, "notaOnly"\)\} ativo=\{rascunho\.notaOnly\}/);
   assert.match(folha, /\{ROTULO_FILTRO_NOTA_LOCACAO\}/);
   assert.doesNotMatch(folha, /comNotaFiscal/);
 });

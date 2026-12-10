@@ -15,14 +15,15 @@ const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), 
 const busca = ler("app/(public)/buscar/search-client.tsx");
 const barra = ler("components/busca/barra-pilulas.tsx");
 
-test("uma linha de controles na ordem do mockup: Datas · Local · Tipo · Preço · Nível · Mais filtros · Ordenar · Mapa", () => {
+// Asserção alterada (E1390, 10/12): a barra à FF substitui a linha de pílulas — cartão da barra (voltar · cidade e
+// resumo · filtros) e linha de controles (Quartos e banheiros · Pets · busca guardada · Mapa no computador). Tipo,
+// Preço, Nível e Ordenar moram na folha "Filtros". UMA barra para celular e computador, como antes; a ordem antiga
+// das pílulas segue só no módulo de rótulos (ORDEM_PILULAS).
+test("uma barra e uma linha de controles, na ordem da FF", () => {
   assert.deepEqual([...ORDEM_PILULAS], ["datas", "local", "tipo", "preco", "nivel", "mais", "ordenar", "mapa"]);
-  const linha = barra.slice(barra.indexOf(`role="toolbar"`), barra.indexOf("{aberto && ("));
-  const ordem = [...linha.matchAll(/pilula\("(\w+)"\)|data-testid="pilula-(mais|mapa)"/g)].map((m) => m[1] ?? m[2]);
-  assert.deepEqual(ordem, [...ORDEM_PILULAS]);
-  assert.match(linha, /role="toolbar"/);
-  // E780 reaberto (14/11): no celular os filtros quebram linha (sem rolagem lateral); do tablet para cima, uma linha só.
-  assert.match(linha, /flex-wrap[^"]*sm:flex-nowrap/, "no celular os filtros quebram linha; do tablet para cima, uma linha");
+  const ordem = [...barra.matchAll(/data-testid="(barra-voltar|barra-local|barra-resumo|pilula-mais|pilula-quartos|pilula-pets|pilula-mapa)"/g)].map((m) => m[1]);
+  assert.deepEqual(ordem, ["barra-voltar", "barra-local", "barra-resumo", "pilula-mais", "pilula-quartos", "pilula-pets", "pilula-mapa"]);
+  assert.ok(barra.indexOf("<SalvarBusca") > barra.indexOf('data-testid="pilula-pets"') && barra.indexOf("<SalvarBusca") < barra.indexOf('data-testid="pilula-mapa"'));
   assert.equal((busca.match(/<BarraPilulas/g) ?? []).length, 1);
 });
 
@@ -50,7 +51,8 @@ test("E91: a linha da contagem substitui o título grande", () => {
   assert.equal(contagemDaBusca({ n: 0, local: "Uberlândia" }), "Nenhum imóvel com estes filtros");
   const linha = busca.slice(busca.indexOf('data-testid="linha-contagem"'), busca.indexOf("{descreverAberto && ("));
   assert.match(linha, /<h1 className="text-base font-semibold tabular-nums text-ink" data-testid="titulo-busca">/);
-  assert.match(linha, /<SalvarBusca versao=\{versaoBusca\} \/>/);
+  // Asserção alterada (E1390, 10/12): o "Salvar busca" saiu da linha da contagem para o botão redondo da barra.
+  assert.doesNotMatch(linha, /<SalvarBusca versao=\{versaoBusca\} \/>/);
   assert.match(linha, /data-testid="abrir-descrever"[^>]*>\s*Descrever o que procuro/);
   assert.doesNotMatch(busca, /<TituloBusca|BannerBusca|text-3xl/);
   assert.doesNotMatch(ler("app/(public)/buscar/page.tsx"), /TituloBusca|<Banner/);
@@ -79,29 +81,28 @@ test("E82-A: a folha de filtros recomeça com os filtros da URL, mesmo aberta an
 });
 
 test("E82-A: 'Mais filtros' conta os filtros que só existem na folha (Pronto para Morar inclusive)", () => {
-  const conta = busca.slice(busca.indexOf("const secundariosAtivos"), busca.indexOf("comodidades.length;", busca.indexOf("const secundariosAtivos")));
   // ASSERÇÃO ALTERADA (I1, opção (a) do coordenador): a Estadia saiu da folha para a pílula Datas — deixa de contar aqui.
-  assert.doesNotMatch(conta, /maxPeriod/);
-  assert.match(conta, /readyToLiveOnly/);
+  // Asserção alterada (E1390, 10/12): o número do ícone de filtros é contarFiltrosPainel (tudo o que mora na folha,
+  // Pronto para Morar inclusive) menos a duração e as datas flexíveis, que moram na linha de resumo da barra.
+  const conta = busca.slice(busca.indexOf("const secundariosAtivos"), busca.indexOf(";", busca.indexOf("const secundariosAtivos")));
+  assert.match(conta, /contarFiltrosPainel\(filtrosPainel\) - \(filtrosPainel\.periodo \? 1 : 0\) - \(filtrosPainel\.entrada && filtrosPainel\.datasFlexiveis \? 1 : 0\)/);
+  assert.match(ler("lib/busca/painel-filtros.ts"), /f\.readyToLiveOnly/);
 });
 
-test("E105: cada filtro num lugar só — Preço, Tipo, Nível e as datas (entrada e duração) nas pílulas; o resto no 'Mais filtros'", () => {
+// Asserção alterada (E1390, 10/12): a regra do E105 continua — cada filtro num lugar só —, com os lugares da barra à FF:
+// a duração e a entrada na linha de resumo da barra (painel das datas); Preço, Tipo, Nível, Quartos, Comodidades,
+// Acessibilidade, Só na Viva e Ordenar na folha "Filtros"; nada disso repetido na barra.
+test("E105: cada filtro num lugar só — datas na linha de resumo da barra; Preço, Tipo, Nível e o resto na folha", () => {
   const folha = ler("components/busca/painel-filtros-celular.tsx");
   const semComentario = fonteSemComentarios(folha);
-  // ASSERÇÃO ALTERADA (I1, opção (a) do coordenador, 03/12): a duração da estadia passou da folha para a pílula Datas.
-  // A regra do E105 continua — um sítio só —, agora com o sítio novo: SÓ na pílula Datas, nunca na folha.
-  for (const fora of [/Preço por mês/, /Tipo de imóvel/, /Nível a partir de/, /Entrada em/, /OPCOES_PRECO|OPCOES_TIPO|NIVEIS/, /OPCOES_ESTADIA/, /titulo="Estadia"/, /"periodo", o\.valor/]) assert.doesNotMatch(semComentario, fora, String(fora));
-  for (const fica of ["Quartos", "Do seu jeito", "Contrato", "Comodidades"]) assert.match(folha, new RegExp(`titulo="${fica}"`), fica);
-  // A duração mora só na pílula Datas: uma lista de opções, dentro do painel "datas".
+  for (const fora of [/Entrada em/, /OPCOES_ESTADIA/, /titulo="Estadia"/, /"periodo", o\.valor/]) assert.doesNotMatch(semComentario, fora, String(fora));
+  for (const fica of ["Preço", "Tipo de imóvel", "Quartos e banheiros", "Comodidades", "Acessibilidade", "Só na Viva", "Ordenar", "Contrato"]) assert.match(folha, new RegExp(`titulo="${fica}"`), fica);
   const barraSem = fonteSemComentarios(barra);
   assert.equal((barraSem.match(/OPCOES_ESTADIA\.map/g) ?? []).length, 1);
-  const datas = barraSem.slice(barraSem.indexOf('aberto === "datas"'), barraSem.indexOf('aberto === "local"'));
-  assert.match(datas, /OPCOES_ESTADIA\.map/);
+  const datas = barraSem.slice(barraSem.indexOf('data-testid="painel-pilula-datas"'));
+  assert.ok(barraSem.indexOf("OPCOES_ESTADIA.map") >= 0 && datas.includes("cinzaEstadia.map"));
   assert.doesNotMatch(fonteSemComentarios(busca), /OPCOES_ESTADIA/);
-  for (const id of ["tipo", "preco", "nivel"]) assert.match(barra, new RegExp(`aberto === "${id}"`), id);
-  // "Mais filtros (N)" conta só o que mora na folha.
-  const conta = busca.slice(busca.indexOf("const secundariosAtivos"), busca.indexOf("comodidades.length;", busca.indexOf("const secundariosAtivos")));
-  assert.doesNotMatch(conta, /typeFilter|maxPrice|nivelMin/);
+  for (const fora of [/OPCOES_PRECO|OPCOES_TIPO|NIVEIS\b/, /pilula\("(tipo|preco|nivel|ordenar)"\)/]) assert.doesNotMatch(barraSem, fora, String(fora));
 });
 
 test("E105: 'Limpar tudo' é botão de contorno, ao lado do 'Mostrar N imóveis'", () => {

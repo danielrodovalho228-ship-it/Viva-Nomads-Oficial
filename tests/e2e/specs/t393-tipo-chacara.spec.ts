@@ -1,6 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { abrirSecao } from "../fixtures/busca-folha";
 
 /*
   T393 — TIPO-CHACARA-B: tipo "Chácara/Sítio". Só no laboratório.
@@ -40,14 +41,15 @@ test.describe("T393 — TIPO-CHACARA-B: Chácara/Sítio", () => {
   });
 
   test("1. busca: o tipo no filtro (com contagem) e na URL", async ({ page }) => {
-    // E105: o tipo mora só na pílula "Tipo" da linha de cima.
+    // Asserção alterada (E1390, 10/12): o tipo mora na seção "Tipo de imóvel" da folha "Filtros" (saiu da barra).
     await page.goto(`/buscar?local=${encodeURIComponent(CIDADE)}`, { waitUntil: "domcontentloaded" });
     await expect(async () => {
-      await page.getByTestId("pilula-tipo").click({ timeout: 5_000 });
-      await expect(page.getByTestId("painel-pilula-tipo")).toBeVisible({ timeout: 5_000 });
+      await page.getByTestId("pilula-mais").click({ timeout: 5_000 });
+      await expect(page.getByTestId("painel-filtros")).toBeVisible({ timeout: 5_000 });
     }).toPass({ timeout: 60_000 });
-    await expect(page.getByTestId("pilula-tipo-chacara")).toContainText("Chácara/Sítio");
-    await expect.poll(async () => Number(await page.getByTestId("pilula-tipo-chacara").getAttribute("data-n")), { timeout: 30_000 }).toBe(1);
+    await abrirSecao(page, "tipo");
+    await expect(page.getByTestId("faceta-tipo-chacara")).toContainText("Chácara/Sítio");
+    await expect.poll(async () => Number(await page.getByTestId("faceta-tipo-chacara").getAttribute("data-n")), { timeout: 30_000 }).toBe(1);
     await page.goto(`/buscar?local=${encodeURIComponent(CIDADE)}&tipo=chacara`, { waitUntil: "domcontentloaded" });
     await expect(page.getByText(`Chácara Ativa ${sufixo}`).first()).toBeVisible({ timeout: 30_000 });
     // Na página do anúncio: a linha do tipo e nada de andar.

@@ -4,8 +4,8 @@ import { NO_LABORATORIO, apagarContas, adm, criarConta, criarImovelPronto, novaS
 /*
   T2368 — E1384: na /buscar, a opção em cinza (desativada porque daria 0 imóveis com os filtros escolhidos) vem com a
   explicação VISÍVEL logo abaixo do seu grupo e citada por aria-describedby. Só no laboratório (precisa de imóvel).
-  Fixture própria: um Studio de 1 quarto numa cidade só do teste — então, na pílula Tipo, todos os outros tipos ficam
-  em cinza, e na folha "Mais filtros" os Quartos 2+ e 3+ também.
+  Fixture própria: um Studio de 1 quarto numa cidade só do teste — então, na seção Tipo da folha "Filtros", todos os
+  outros tipos ficam em cinza, e na seção (e na folha) Quartos e banheiros os Quartos 2+ e 3+ também (E1390).
   Regra conferida em cada grupo aberto, a 390 e 1280:
     • toda opção desativada cita (aria-describedby) um elemento VISÍVEL com o texto da combinação;
     • toda linha de explicação visível é citada por alguma opção desativada (sem explicação solta);
@@ -54,30 +54,39 @@ test.describe("T2368 — E1384: opções em cinza explicadas na /buscar", () => 
   for (const largura of [390, 1280] as const) {
     test(`${largura} px — Tipo e Quartos: a opção em cinza tem a linha visível que a explica`, async ({ page }) => {
       await page.setViewportSize({ width: largura, height: 900 });
+      // Asserção alterada (E1390, 10/12): o Tipo e os Quartos saíram da barra; moram em seções da folha "Filtros"
+      // (fechadas ao abrir), e os Quartos também na folha dedicada da pílula "Quartos e banheiros".
       await expect(async () => {
         await page.goto(`/buscar?local=${encodeURIComponent(CIDADE)}`, { waitUntil: "domcontentloaded" });
-        await page.getByTestId("pilula-tipo").click({ timeout: 5_000 });
-        await expect(page.getByTestId("grupo-opcoes-tipo")).toBeVisible({ timeout: 5_000 });
+        await page.getByTestId("pilula-mais").click({ timeout: 5_000 });
+        await expect(page.getByTestId("painel-filtros")).toBeVisible({ timeout: 5_000 });
       }).toPass({ timeout: 60_000 });
-      const tipo = page.getByTestId("grupo-opcoes-tipo");
-      await expect(page.getByTestId("pilula-tipo-studio")).toBeEnabled();
-      expect(await page.getByTestId("pilula-tipo-studio").getAttribute("aria-describedby")).toBeNull();
-      await expect(page.getByTestId("pilula-tipo-casa")).toBeDisabled();
+      const folha = page.getByTestId("painel-filtros");
+      await page.getByTestId("secao-tipo-abrir").click();
+      const tipo = page.getByTestId("secao-tipo-corpo");
+      await expect(page.getByTestId("faceta-tipo-studio")).toBeEnabled();
+      expect(await page.getByTestId("faceta-tipo-studio").getAttribute("aria-describedby")).toBeNull();
+      await expect(page.getByTestId("faceta-tipo-casa")).toBeDisabled();
       await confereCinza(page, tipo);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
       await page.screenshot({ path: `tests/laboratorio/saida/t2368-tipo-${largura}.png` });
 
-      await page.keyboard.press("Escape");
-      await page.getByTestId("pilula-mais").click();
-      const folha = page.getByTestId("painel-filtros");
-      await expect(folha).toBeVisible();
+      await page.getByTestId("secao-quartos-abrir").click();
       await expect(page.getByTestId("faceta-quartos-1")).toBeEnabled();
       await expect(page.getByTestId("faceta-quartos-2")).toBeDisabled();
       await expect(page.getByTestId("faceta-quartos-3")).toBeDisabled();
-      const quartos = folha.locator("fieldset", { has: page.getByTestId("faceta-quartos-2") });
-      await confereCinza(page, quartos);
+      await confereCinza(page, page.getByTestId("secao-quartos-corpo").getByTestId("barra-quartos"));
       await confereCinza(page, folha);
       await page.screenshot({ path: `tests/laboratorio/saida/t2368-folha-${largura}.png` });
+
+      // A folha dedicada de Quartos e banheiros segue a mesma regra.
+      await page.keyboard.press("Escape");
+      await expect(folha).toBeHidden();
+      await page.getByTestId("pilula-quartos").click();
+      const folhaQ = page.getByTestId("folha-quartos");
+      await expect(folhaQ).toBeVisible();
+      await expect(folhaQ.getByTestId("faceta-quartos-2")).toBeDisabled();
+      await confereCinza(page, folhaQ.getByTestId("barra-quartos"));
     });
   }
 });

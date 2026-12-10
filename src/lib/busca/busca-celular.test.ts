@@ -62,8 +62,12 @@ test("busca usa UMA regra para a lista e para a contagem do painel", () => {
   assert.doesNotMatch(s, /data-testid="busca-celular"|BuscaCompacta|createPortal/);
   // O destino vive no painel da pílula Local; "Salvar busca" fica só na linha da contagem (e no vazio, como alerta).
   assert.match(s, /painelLocal=\{[\s\S]*?<LocationSearch[\s\S]*?<CampoDestino[\s\S]*?\}\s*painelMoradores=/);
+  // Asserção alterada (E1390, 10/12): o "Salvar busca" virou o botão redondo da linha de controles (barra à FF) e saiu
+  // da linha da contagem — um lugar só.
   const linha = s.slice(s.indexOf('data-testid="linha-contagem"'), s.indexOf('data-testid="abrir-descrever"'));
-  assert.match(linha, /<SalvarBusca versao=\{versaoBusca\} \/>/);
+  assert.doesNotMatch(linha, /<SalvarBusca\b/);
+  assert.match(s, /versaoBusca=\{versaoBusca\}\s*mostrarSalvar=\{results\.length > 0\}/);
+  assert.match(ler("components/busca/barra-pilulas.tsx"), /\{p\.mostrarSalvar && <SalvarBusca redondo versao=\{p\.versaoBusca\} \/>\}/);
 });
 
 test("painel: rascunho só vale ao aplicar; diálogo acessível; Esc fecha", () => {

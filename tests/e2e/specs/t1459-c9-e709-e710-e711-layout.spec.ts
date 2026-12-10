@@ -45,8 +45,10 @@ test.describe("T1459 — C9, E709, E710, E711: layout público", () => {
     test(`E710 a ${w} px: ações da busca ${w === 390 ? "em linha própria" : "na mesma linha dos filtros"}`, async ({ page }) => {
       await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
       await page.goto("/buscar", { waitUntil: "domcontentloaded" });
-      const filtros = page.getByTestId("pilulas-filtros");
-      const acoes = page.getByTestId("pilulas-acoes");
+      // Asserção alterada (E1390, 10/12): a fileira de pílulas (pilulas-filtros/pilulas-acoes) saiu; a barra de busca
+      // (barra-busca) faz o papel da faixa de filtros e a linha de controles (Quartos · Pets · Salvar · Mapa) o das ações.
+      const filtros = page.getByTestId("barra-busca");
+      const acoes = page.getByTestId("linha-controles");
       await expect(acoes).toBeVisible({ timeout: 40_000 });
       const f = await filtros.boundingBox();
       const a = await acoes.boundingBox();

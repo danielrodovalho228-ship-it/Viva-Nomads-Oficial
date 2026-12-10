@@ -18,12 +18,13 @@ const barra = readFileSync(new URL("../../components/busca/barra-pilulas.tsx", i
 const f = { ...FILTROS_PAINEL_VAZIOS };
 
 test("o painel Datas pede a duração, com as opções e o estado do filtro Estadia (f.periodo)", () => {
-  const datas = barra.slice(barra.indexOf('aberto === "datas"'), barra.indexOf('aberto === "local"'));
+  // Asserção alterada (E1390, 10/12): na barra à FF o painel das datas abre pela linha de resumo (painel-pilula-datas);
+  // a duração é a mesma — as opções de OPCOES_ESTADIA, a faceta e o estado f.periodo (tocar de novo desliga).
+  const datas = barra.slice(barra.indexOf('data-testid="painel-pilula-datas"'));
   assert.match(datas, /Por quanto tempo\?/);
-  assert.match(datas, /OPCOES_ESTADIA\.map/);
-  assert.match(datas, /facetaUnica\(p\.contar, f, "periodo", o\.valor\)/);
+  assert.match(barra, /OPCOES_ESTADIA\.map\(\(o\) => \(\{ o, fc: facetaUnica\(p\.contar, f, "periodo", o\.valor\) \}\)\)/);
   assert.match(datas, /`pilula-datas-estadia-\$\{o\.valor\}`/);
-  assert.match(datas, /alterna\("periodo", o\.valor, 0\)/);
+  assert.match(datas, /periodo: f\.periodo === o\.valor \? 0 : o\.valor/);
 });
 
 test("a pílula Datas diz o período inteiro: entrada e duração, ou só uma das duas", () => {
@@ -40,8 +41,9 @@ test("(1) um sítio só: a duração saiu da folha 'Mais filtros' e não conta n
   const folha = readFileSync(new URL("../../components/busca/painel-filtros-celular.tsx", import.meta.url), "utf8");
   assert.doesNotMatch(folha, /titulo="Estadia"|OPCOES_ESTADIA|faceta-estadia-/);
   const busca = readFileSync(new URL("../../app/(public)/buscar/search-client.tsx", import.meta.url), "utf8");
-  const conta = busca.slice(busca.indexOf("const secundariosAtivos"), busca.indexOf("comodidades.length;", busca.indexOf("const secundariosAtivos")));
-  assert.doesNotMatch(conta, /maxPeriod/);
+  // Asserção alterada (E1390, 10/12): o número do ícone de filtros tira a duração (mora na linha de resumo da barra).
+  const conta = busca.slice(busca.indexOf("const secundariosAtivos"), busca.indexOf(";", busca.indexOf("const secundariosAtivos")));
+  assert.match(conta, /- \(filtrosPainel\.periodo \? 1 : 0\)/);
 });
 
 test("(3) os links não quebram: o ?periodo= de um link de hoje é lido e escrito como antes", () => {

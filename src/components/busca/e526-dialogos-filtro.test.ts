@@ -5,9 +5,11 @@ import { readFileSync } from "node:fs";
 
 const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 
-test("o painel das pílulas (Datas, Local, Tipo, Preço, Nível, Ordenar) abre no fluxo da página, não por cima", () => {
+test("o painel da barra (Local e Datas) abre no fluxo da página, não por cima", () => {
   const src = ler("components/busca/barra-pilulas.tsx");
-  const painel = src.match(/<div className="([^"]+)" data-testid=\{`painel-pilula-\$\{aberto\}`\}/)?.[1] ?? "";
+  // Asserção alterada (E1390, 10/12): a barra à FF tem UM painel (local e datas), aberto pela linha de resumo; Tipo,
+  // Preço, Nível e Ordenar foram para a folha "Filtros". A regra (no fluxo, nunca por cima) continua.
+  const painel = src.match(/<div\s+className="([^"]+)"\s+data-testid="painel-pilula-busca"/)?.[1] ?? "";
   assert.ok(painel, "painel encontrado");
   assert.doesNotMatch(painel, /\babsolute\b/, "antes: absolute z-40 por cima do título e dos primeiros cartões");
   assert.doesNotMatch(painel, /\bz-40\b/);

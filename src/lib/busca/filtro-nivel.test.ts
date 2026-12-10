@@ -40,12 +40,11 @@ test("NIVEL-BUSCA-A: a folha e a busca usam as regras (sem link na linha; 'Ver t
   const { readFileSync } = await import("node:fs");
   const folha = readFileSync("src/components/busca/painel-filtros-celular.tsx", "utf8");
   const busca = readFileSync("src/app/(public)/buscar/search-client.tsx", "utf8");
-  // E105: o nível mora só na pílula "Nível" (saiu da folha "Mais filtros").
-  assert.doesNotMatch(folha, /painel-nivel|filtro-nivel-/);
+  // Asserção alterada (E1390, 10/12): o nível mora só na seção "Só na Viva" da folha (saiu da pílula, barra à FF), com a
+  // mesma contagem e o mesmo desabilitado; E452: o grupo só existe quando há nível para escolher (ou um já escolhido).
   const pilulas = readFileSync("src/components/busca/barra-pilulas.tsx", "utf8");
-  // Asserção alterada (E1384, 10/12): as opções passam por grupoOpcoes (a linha que explica o cinza); a mesma contagem e o mesmo desabilitado.
-  assert.match(pilulas, /ativo: f\.nivelMin === v,\s*n: porNivel\[v\],\s*desabilitado: nivel\.desabilitado\[v\],/);
-  // E452: a pílula só existe quando há nível para escolher (ou um já escolhido); sem nota explicativa.
-  assert.match(pilulas, /\{nivel\.visivel && pilula\("nivel"\)\}/);
+  assert.doesNotMatch(pilulas, /pilula\("nivel"\)|pilula-nivel-/);
+  assert.match(folha, /f=\{\{ n: porNivel\[v\], desabilitado: nivel\.desabilitado\[v\] \}\}/);
+  assert.match(folha, /\{nivel\.visivel && \(/);
   assert.match(busca, /data-testid="busca-vazia-nivel"[\s\S]*\{avisoNivelSemResultado\(nivelMin\)\}[\s\S]*onClick=\{\(\) => setNivelMin\(""\)\}[\s\S]*Ver todos/);
 });
