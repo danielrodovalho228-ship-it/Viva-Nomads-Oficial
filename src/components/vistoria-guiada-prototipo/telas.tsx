@@ -125,7 +125,7 @@ export function Tela2() {
           <section className={CARTAO}>
             <p className={ROTULO}>Progresso</p>
             <p className="mt-1 font-title text-2xl font-semibold text-ink">2 de 8 cômodos</p>
-            <div className="mt-3 h-2 overflow-hidden rounded-full bg-divisor"><div className="h-full w-[31%] rounded-full bg-forest" /></div>
+            <div className="mt-3 h-2 overflow-hidden rounded-full bg-divisor"><div className="h-full w-[61%] rounded-full bg-forest" /></div>
             <dl className="mt-4 grid grid-cols-2 gap-3 text-sm">
               <div><dt className="text-sm text-apoio">Fotos</dt><dd className="font-semibold text-ink">17 de 52</dd></div>
               <div><dt className="text-sm text-apoio">Faltam</dt><dd className="font-semibold text-ink">cerca de 24 min</dd></div>
