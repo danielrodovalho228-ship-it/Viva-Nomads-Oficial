@@ -30,7 +30,7 @@ import { buttonClasses } from "@/components/ui/button";
 // "/buscar" (E95, confirmado pelo Gerente na ORDEM-DUET-030 depois da main vermelha de c950ec8): no computador o botão
 // cobre a área dos filtros ("Mais filtros", t10/F3) e a varredura a 390 px prova cobertura (t274); a ajuda da busca fica
 // como link no fim da lista.
-export const ESCONDER = ["/buscar", "/ajuda/fale-com-a-viva", "/admin", "/auth", "/dashboard/conta/ajuda", "/dashboard/imoveis/novo", "/dashboard/fechamento", "/dashboard/conta/seguranca", "/dashboard/conta/privacidade", "/app/boas-vindas", "/dashboard/mensagens", "/dashboard/conta/perfil", "/laboratorio/prototipos/cadastro"];
+export const ESCONDER = ["/buscar", "/ajuda/fale-com-a-viva", "/admin", "/auth", "/dashboard/conta/ajuda", "/dashboard/imoveis/novo", "/dashboard/fechamento", "/dashboard/conta/seguranca", "/dashboard/conta/privacidade", "/app/boas-vindas", "/dashboard/mensagens", "/dashboard/conta/perfil", "/laboratorio/prototipos/cadastro", "/laboratorio/prototipos/vistoria-guiada"];
 const CHAVE = CHAVE_CONVERSA_CHAT;
 
 function carregar(): MsgChat[] {

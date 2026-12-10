@@ -10,6 +10,14 @@ name: Linhas de base visuais (gerar para revisão)
 # Roda à mão (workflow_dispatch) ou num PR que mexa neste arquivo (para poder gerar antes de ir para a main).
 on:
   workflow_dispatch:
+    inputs:
+      so_capturas_f1:
+        # F1 vistoria guiada (Pista 3, 10/12): as 16 capturas do protótipo (t2370) também saem daqui, no ambiente do
+        # laboratório, para a t2371 comparar contra referências independentes da corrida que a verifica. Ligado, salta
+        # as imagens-base dos 3 specs e refaz só as capturas da F1.
+        description: "Refazer só as capturas do protótipo F1 (t2370)"
+        type: boolean
+        default: false
   pull_request:
     paths:
       - ".github/workflows/linhas-de-base.yml"
@@ -114,6 +122,7 @@ jobs:
       - name: Refazer as imagens-base (t245, t263, t271)
         # --update-snapshots reescreve TODAS as imagens dos 3 specs e nunca reprova por diferença de imagem;
         # erro de outra natureza (elemento não achado, timeout) continua aparecendo na saída.
+        if: ${{ !inputs.so_capturas_f1 }}
         continue-on-error: true
         run: |
           # E1040: só `npx playwright …` corre na imagem oficial, com a rede do runner e como o utilizador do runner (os
@@ -130,17 +139,36 @@ jobs:
         env:
           TESTES_BASE_URL: http://localhost:3123
 
+      - name: Refazer as capturas do protótipo F1 (t2370, só a pedido)
+        # A t2370 só escreve com GERAR_CAPTURAS_F1=1 (cura da Pista 3): na suíte normal salta e a t2371 compara com as
+        # capturas do repositório. Aqui é o pedido: grava as 16 em docs/capturas/f1-vistoria-guiada, na mesma imagem.
+        if: ${{ inputs.so_capturas_f1 }}
+        continue-on-error: true
+        run: |
+          npx() {
+            if [ "${1:-}" != playwright ]; then command npx "$@"; return; fi
+            shift
+            docker run --rm --network host --ipc host --user "$(id -u):$(id -g)" -e HOME=/tmp \
+              -v "$PWD:$PWD" -w "$PWD" \
+              $(env | cut -d= -f1 | grep -E '^(NEXT_PUBLIC_|LAB_|TESTES_|INTEGRACOES_|SUPABASE_|PLAYWRIGHT_|GERAR_CAPTURAS_F1$|CI$)' | sed 's/^/-e /') \
+              mcr.microsoft.com/playwright:v1.61.1-noble npx playwright "$@"
+          }
+          npx playwright test t2370-f1-vistoria-guiada-capturas --project=chromium --trace off --reporter=list > tests/laboratorio/saida/linhas-de-base.txt 2>&1
+        env:
+          TESTES_BASE_URL: http://localhost:3123
+          GERAR_CAPTURAS_F1: "1"
+
       - name: Listar o que mudou em relação ao que está no repositório
         if: ${{ !cancelled() }}
         run: |
-          git add -N tests/e2e/visual
+          git add -N tests/e2e/visual docs/capturas/f1-vistoria-guiada
           {
             echo "## Imagens-base refeitas"
             echo
-            git diff --stat -- tests/e2e/visual | tail -n 80
+            git diff --stat -- tests/e2e/visual docs/capturas/f1-vistoria-guiada | tail -n 80
           } | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p linhas-de-base
-          git ls-files -m -o --exclude-standard tests/e2e/visual | xargs -r -I{} cp --parents {} linhas-de-base/
+          git ls-files -m -o --exclude-standard tests/e2e/visual docs/capturas/f1-vistoria-guiada | xargs -r -I{} cp --parents {} linhas-de-base/
 
       - name: Guardar as imagens para revisão
         if: ${{ !cancelled() }}
