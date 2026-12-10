@@ -38,9 +38,9 @@ const LINK_PRECOS = { rotulo: "Ver os preços e a taxa de serviço", href: "/pre
 const LINK_SEGURANCA = { rotulo: "Como a Viva protege você", href: "/seguranca" };
 
 /** Quem está lendo a Central de Ajuda. */
-/** E1365 — definição validada pelo coordenador (Gerente, 09/12/2026). Não mudar sem nova validação. */
+/** E1365/E1378 — definição validada pelo coordenador (corrigida a 10/12/2026), à letra. Não mudar sem nova validação. */
 export const LIMPEZA_DO_PROPRIETARIO =
-  "A limpeza é do proprietário. Ele define se há limpeza de entrada e de saída, ou durante a estadia, e o que cada uma inclui. A Viva não oferece limpeza nem inclui no preço.";
+  "A limpeza é do proprietário. Ele define se há limpeza de entrada e de saída ou durante a estadia, o que cada uma inclui e quanto custa: à parte ou já dentro do valor mensal. Tudo aparece no anúncio antes de você pedir para morar. A Viva não faz limpeza.";
 
 export type PerfilAjuda = "visitante" | "sem_contrato" | "com_contrato";
 
@@ -121,8 +121,8 @@ export const FAQ: Pergunta[] = [
     termos: ["publicar", "anuncio", "documento", "analise", "fotos", "travado"],
   },
   {
-    // E1365 (Gerente, 09/12/2026): a definição validada pelo coordenador abre a resposta. Saiu o valor do pacote no total
-    // por mês: a Viva não oferece limpeza nem a inclui no preço.
+    // E1365 (Gerente, 09/12/2026) e E1378 (10/12/2026): a definição validada pelo coordenador abre a resposta. A Viva não
+    // faz limpeza; o dono decide se a cobra à parte ou já dentro do valor mensal.
     id: "limpeza-estadia",
     pergunta: "Quem cuida da limpeza do imóvel?",
     resposta: `${LIMPEZA_DO_PROPRIETARIO} No editor do anúncio, em Limpeza durante a estadia, você escolhe quantas limpezas por mês (1, 2 ou 4) e o que cada uma inclui.`,
