@@ -102,7 +102,7 @@ test.describe("T2366 — E1362: compartilhar a simulação", () => {
     const folha = data!.folha as { titulo: string; resultados: { label: string; valor: string }[] };
     expect(folha.titulo).toBe("Simulação do imóvel");
     expect(JSON.stringify(folha)).not.toContain("9.999.999");
-    expect(folha.resultados.find((x) => x.label === "Receita bruta / ano")?.valor).toMatch(/40\.000,00/);
+    expect(folha.resultados.find((x) => x.label === "Receita bruta / ano")?.valor).toMatch(/^R\$\s40\.000$/); // formatBRL: reais inteiros
     const ruim = await page.request.post("/api/simulacoes/compartilhar", { data: { entrada: { ...entrada, valorMensal: -1 }, imoveisAtivos: 1 } });
     expect(ruim.status()).toBe(400);
   });
