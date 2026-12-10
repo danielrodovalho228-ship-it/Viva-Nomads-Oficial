@@ -60,6 +60,8 @@ test("P4 — trocar a negação por uma oferta disfarçada reprova", () => {
     "Sem mensalidade nos 3 primeiros meses, depois R$ 49.",
     "Sem mensalidade até 2 imóveis; acima disso, mensalidade de R$ 29.",
     "Sem mensalidade*",
+    "Sem mensalidade.*", // Pista 3 (mutante S2): a nota colada ao ponto não é a frase aprovada
+    "Sem mensalidade.¹",
     "Sem mensalidade, só R$ 9,90 de manutenção mensal da assinatura.",
     "Com mensalidade.",
     "Mensalidade zero.",
