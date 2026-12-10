@@ -102,7 +102,7 @@ function BarraSegmentada({ titulo, nome, itens, onLimpar, algoEscolhido }: { tit
           </button>
         ))}
       </div>
-      {cinza && <ExplicacaoCinza id={id} />}
+      {null}
     </div>
   );
 }
