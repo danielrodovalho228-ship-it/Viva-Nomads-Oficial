@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { opcaoDaFolha } from "../fixtures/busca-folha";
 
 /*
   T2050 — E579 (Pista 3, cobertura do mapa das 142; autorizado pelo Gerente em 15/11) @E579 @ao-vivo-seguro
@@ -24,12 +25,14 @@ test.describe("T2050 — E579: o filtro Emite nota fiscal encontra os anúncios 
     await page.goto("/buscar", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("card-resultado").first()).toBeVisible({ timeout: 30_000 });
     const folha = await abrirFolha(page);
-    const chip = folha.getByTestId("faceta-nota");
+    // Asserção alterada (E1390, 10/12): "Emite nota fiscal" mora na seção "Só na Viva", fechada ao abrir — abre-se antes.
+    const chip = await opcaoDaFolha(page, "faceta-nota");
     await expect(chip).toBeVisible();
     const n = Number(await chip.getAttribute("data-n"));
     test.skip(n === 0, "Nenhum anúncio de dono declarante neste alvo: a regra só se prova com um (o laboratório semeia no -lab).");
     await chip.click();
-    await expect(chip).toHaveAttribute("aria-pressed", "true");
+    // Asserção alterada (E1390, 10/12): a opção virou caixa de marcar (checkbox): ligada = checked, não aria-pressed.
+    await expect(chip).toBeChecked();
     await expect(folha.getByTestId("aplicar-filtros")).toHaveAttribute("data-total", String(n));
     await folha.getByTestId("aplicar-filtros").click();
     await expect(page).toHaveURL(/[?&]nota=1(&|$)/);

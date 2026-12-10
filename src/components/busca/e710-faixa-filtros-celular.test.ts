@@ -19,7 +19,8 @@ test("o ícone de filtros fica no cartão da barra, sempre à vista; a ordenaç�
 
 // Asserção alterada (E1390, 10/12): do computador (lg) para cima, a barra e a linha de controles ficam lado a lado.
 test("do computador para cima a barra e a linha de controles ficam numa linha (lg:flex-row)", () => {
-  assert.match(fonte, /<div className="flex w-full flex-col gap-3 lg:flex-row lg:items-center">/);
+  // Asserção alterada (E1390, 10/12): a linha ganhou data-testid="linha-pilulas" (as E2E medem-na); as classes são as mesmas.
+  assert.match(fonte, /<div className="flex w-full flex-col gap-3 lg:flex-row lg:items-center" data-testid="linha-pilulas">/);
 });
 
 // Lab t106 (360 px): as ações não podem estourar a tela. Asserção alterada (E1390, 10/12): a linha de controles estica

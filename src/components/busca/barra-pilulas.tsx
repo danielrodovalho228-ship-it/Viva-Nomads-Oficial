@@ -54,6 +54,24 @@ export function BarraPilulas(p: {
 }) {
   const [aberto, setAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
+  const botaoAbrir = useRef<HTMLButtonElement>(null);
+  // O "Fechar" mora no fim do painel alto: ao fechar, o foco volta à barra e ela volta à vista — sem isto, a página
+  // ficava no meio da lista (achado do E1390, 10/12).
+  const fecharPainel = () => {
+    setAberto(false);
+    requestAnimationFrame(() => {
+      const b = botaoAbrir.current;
+      if (!b) return;
+      b.focus({ preventScroll: true });
+      // A barra volta para logo abaixo do cabeçalho preso (o <header> do site, ou o scroll-padding-top do app). Sem
+      // animação: o painel some de uma vez, e a rolagem suave a meio deixava a barra tapada pelo cabeçalho.
+      const caixaTopo = caixa.current?.getBoundingClientRect().top ?? 0;
+      const presos = [...document.querySelectorAll("header")].filter((h) => /sticky|fixed/.test(getComputedStyle(h).position));
+      const cabecalho = Math.max(0, ...presos.map((h) => h.getBoundingClientRect().bottom));
+      const folga = Math.max(cabecalho, parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 8;
+      if (caixaTopo < folga) window.scrollTo({ top: Math.max(0, window.scrollY + caixaTopo - folga), behavior: "instant" });
+    });
+  };
   useEffect(() => {
     if (!aberto) return;
     const fora = (e: MouseEvent) => {
@@ -62,7 +80,7 @@ export function BarraPilulas(p: {
       if (alvo instanceof Element && alvo.closest("[data-folha], [role='listbox'], [role='option']")) return;
       setAberto(false);
     };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setAberto(false);
+    const esc = (e: KeyboardEvent) => e.key === "Escape" && fecharPainel();
     document.addEventListener("click", fora);
     document.addEventListener("keydown", esc);
     return () => {
@@ -97,6 +115,7 @@ export function BarraPilulas(p: {
             type="button"
             aria-expanded={aberto}
             aria-haspopup="dialog"
+            ref={botaoAbrir}
             onClick={() => setAberto((a) => !a)}
             className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center rounded-lg px-1 text-left"
             data-testid="barra-abrir"
@@ -114,7 +133,7 @@ export function BarraPilulas(p: {
             type="button"
             onClick={p.onMaisFiltros}
             aria-haspopup="dialog"
-            aria-label={p.nMaisFiltros > 0 ? `Filtros (${p.nMaisFiltros} ligados)` : "Filtros"}
+            aria-label={p.nMaisFiltros > 0 ? `Filtros (${p.nMaisFiltros} ${p.nMaisFiltros === 1 ? "ligado" : "ligados"})` : "Filtros"}
             className={cn("relative inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-ink", p.nMaisFiltros > 0 ? "border-ink" : "border-line hover:border-ink")}
             data-testid="pilula-mais"
             data-n={p.nMaisFiltros}
@@ -229,7 +248,7 @@ export function BarraPilulas(p: {
             </div>
           </div>
           <div className="mt-4 flex justify-end">
-            <button type="button" onClick={() => setAberto(false)} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4" data-testid="painel-pilula-fechar">
+            <button type="button" onClick={fecharPainel} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4" data-testid="painel-pilula-fechar">
               Fechar
             </button>
           </div>

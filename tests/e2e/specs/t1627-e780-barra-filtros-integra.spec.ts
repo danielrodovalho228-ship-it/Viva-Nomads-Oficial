@@ -13,9 +13,11 @@ const LARGURA = 390;
 const ENDERECOS = ["/buscar?exemplos=1", "/buscar?exemplos=1&tipo=apartamento&maxPrice=3000&ordem=price_asc"];
 
 type Caixa = { id: string; x: number; y: number; w: number; h: number };
+// Asserção alterada (E1390, 10/12): a barra virou o cartão de busca (barra-*) + a linha de controles (pilula-* e o botão
+// redondo salvar-busca); conferem-se todos os controles à vista (a pílula Mapa é só do computador: escondida a 390 px).
 const caixas = (p: Page) =>
-  p.locator('[data-testid="linha-pilulas"] [data-testid^="pilula-"]').evaluateAll((els) =>
-    els.map((e) => {
+  p.locator('[data-testid="linha-pilulas"] :is([data-testid^="pilula-"], [data-testid^="barra-"], [data-testid="salvar-busca"])').evaluateAll((els) =>
+    els.filter((e) => e.getBoundingClientRect().width > 0).map((e) => {
       const r = e.getBoundingClientRect();
       return { id: e.getAttribute("data-testid")!, x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) };
     })
@@ -25,13 +27,15 @@ const alturaBarra = (p: Page) => p.getByTestId("linha-pilulas").evaluate((e) => 
 
 async function conferirIntegra(p: Page, onde: string) {
   const lista: Caixa[] = await caixas(p);
+  // Asserção alterada (E1390, 10/12): conta os controles da barra nova (voltar, resumo, filtros, quartos, pets…).
   expect(lista.length, `${onde}: chips na barra`).toBeGreaterThanOrEqual(7);
   for (const c of lista) {
     expect(c.x, `${onde}: ${c.id} começa dentro da margem da página (x=${c.x})`).toBeGreaterThanOrEqual(16);
     expect(c.x + c.w, `${onde}: ${c.id} termina dentro da margem da página (fim=${c.x + c.w})`).toBeLessThanOrEqual(LARGURA - 16);
     expect(c.w, `${onde}: ${c.id} tem largura`).toBeGreaterThan(30);
   }
-  const fileiras = await p.locator('[data-testid="pilulas-filtros"], [data-testid="pilulas-acoes"]').evaluateAll((els) =>
+  // Asserção alterada (E1390, 10/12): as fileiras agora são a barra de busca e a linha de controles.
+  const fileiras = await p.locator('[data-testid="barra-busca"], [data-testid="linha-controles"]').evaluateAll((els) =>
     els.map((e) => {
       const el = e as HTMLElement;
       const cs = getComputedStyle(el);
@@ -52,7 +56,8 @@ test.describe("T1627 — E780 reaberto: barra de filtros íntegra a 390 px", () 
     test(`390 px ${url}: chips inteiros, sem rolagem lateral nem barra, sem deslocamento`, async ({ page }) => {
       await page.setViewportSize({ width: LARGURA, height: 844 });
       await page.goto(url, { waitUntil: "domcontentloaded" });
-      await expect(page.getByTestId("pilula-datas")).toBeVisible({ timeout: 30_000 });
+      // Asserção alterada (E1390, 10/12): a pílula Datas saiu; as datas moram na linha de resumo da barra (barra-abrir).
+      await expect(page.getByTestId("barra-abrir")).toBeVisible({ timeout: 30_000 });
       const aoAbrir = await conferirIntegra(page, "ao abrir");
       const alturaAoAbrir = await alturaBarra(page);
 

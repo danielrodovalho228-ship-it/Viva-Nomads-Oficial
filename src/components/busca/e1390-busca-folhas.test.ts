@@ -61,6 +61,18 @@ test("B3: as datas moram no painel da linha de resumo (entrada, flexíveis, esta
   assert.ok(BARRA.includes("painelLocal"));
 });
 
+test("B4: fechar o painel devolve o foco à barra e a traz à vista; o nome do botão Filtros concorda (1 ligado)", () => {
+  // Achado do E1390 (10/12): o "Fechar" mora no fim do painel alto; sem isto, a página ficava a ~587 px, no meio da lista.
+  assert.match(tag(BARRA, "painel-pilula-fechar"), /onClick=\{fecharPainel\}/);
+  assert.match(BARRA, /function fecharPainel\b|const fecharPainel\b/);
+  assert.match(BARRA, /window\.scrollTo\(\{ top: [^}]*behavior: "instant" \}\)/);
+  assert.match(BARRA, /scrollPaddingTop/);
+  assert.match(BARRA, /if \(caixaTopo < folga\) window\.scrollTo/, "só rola quando a barra está tapada ou acima da tela");
+  assert.match(BARRA, /\.focus\(/);
+  assert.doesNotMatch(BARRA, /\$\{p\.nMaisFiltros\} ligados\)`/, "\"1 ligados\" não concorda");
+  assert.match(BARRA, /nMaisFiltros === 1 \? "ligado" : "ligados"/);
+});
+
 test("C1: a linha de controles — Quartos e banheiros ▾, Pets com interruptor e o botão redondo da busca guardada", () => {
   const linha = tag(BARRA, "linha-controles");
   assert.match(linha, /\bw-full\b/);
@@ -88,7 +100,7 @@ test("C2: Preço, Tipo, Nível e Ordenar saem da barra (moram na folha 'Filtros'
 const SECOES = ["Preço", "Tipo de imóvel", "Quartos e banheiros", "Comodidades", "Acessibilidade", "Só na Viva", "Ordenar"];
 
 test("F1: a folha 'Filtros' — caixas rápidas e as sete seções em sanfona, nesta ordem", () => {
-  const pos = SECOES.map((s) => FOLHA.indexOf(`titulo="${s}"`));
+  const pos = SECOES.map((s) => FOLHA.search(new RegExp(`<Secao\\b[^>]*titulo="${s}"`)));
   pos.forEach((p, i) => assert.ok(p >= 0, `falta a seção ${SECOES[i]}`));
   for (let i = 1; i < pos.length; i++) assert.ok(pos[i - 1] < pos[i], `${SECOES[i - 1]} antes de ${SECOES[i]}`);
   const caixas = FOLHA.indexOf('data-testid="caixas-rapidas"');
@@ -121,6 +133,7 @@ test("F4: Comodidades em caixas de marcar, duas colunas; a linha das opções em
 test("F5: rodapé — 'Mostrar N imóveis' cheio (primário) e 'Limpar tudo' de contorno", () => {
   assert.match(tag(FOLHA, "limpar-tudo") + FOLHA.slice(FOLHA.indexOf('data-testid="limpar-tudo"'), FOLHA.indexOf('data-testid="limpar-tudo"') + 200), /variant: "secondary"/);
   assert.match(FOLHA, /rotuloMostrar\(n\)/);
+  assert.match(FOLHA, />\s*Limpar tudo\s*</);
 });
 
 test("F6: Só na Viva — Nível e as caixas Emite nota fiscal, Preço justo e Aceita negociação", () => {

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { abrirLocalEDatas, abrirSecao, abrirTodasAsSecoes } from "../fixtures/busca-folha";
 
 /**
  * T452 — E105 (regra E50, cada conteúdo num lugar só), no print do Daniel no celular:
@@ -11,8 +12,11 @@ import { test, expect, type Page } from "@playwright/test";
  *  Reconferência pedida pelo Muse (31/10): rodada no lab-crítico sobre a main atual (capturas locais em docs/capturas/e105).
  */
 const SAIDA = "tests/laboratorio/saida";
-const FORA_DA_FOLHA = ["Preço por mês", "Tipo de imóvel", "Nível a partir de", "Entrada em"];
-const NA_FOLHA = ["Quartos", "Do seu jeito", "Contrato", "Comodidades"];
+// Asserção alterada (E1390, 10/12): Preço, Tipo e Nível agora moram SÓ na folha (saíram da barra; a regra E50 de um lugar
+// só segue — ver o teste 2). Fora da folha fica o que mora na barra: a entrada e a duração da estadia. "Do seu jeito"
+// virou a seção "Só na Viva"; as seções abrem em sanfona.
+const FORA_DA_FOLHA = ["Nível a partir de", "Entrada em", "Entrada a partir de", "Por quanto tempo?"];
+const NA_FOLHA = ["Quartos", "Só na Viva", "Contrato", "Comodidades"];
 // E1193 (ORDEM-DUET-868): a entrada é sempre 30 dias à frente do agora — a data gravada (01/12/2026) deixava de ser
 // futura e o caso "com uma data na URL" deixava de exercer a entrada futura.
 const ENTRADA_FUTURA = new Date(Date.now() + 30 * 86_400_000).toISOString().slice(0, 10);
@@ -40,11 +44,20 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       const totalSemData = Number(await semData.getByTestId("aplicar-filtros").getAttribute("data-total"));
       // Com uma data na URL: antes, a folha repetia a entrada ("Entrada em …") e a flexibilidade.
       const folha = await abrirFolha(page, `/buscar?local=Uberl%C3%A2ndia&entrada=${ENTRADA_FUTURA}`);
+      // Asserção alterada (E1390, 10/12): as seções vêm fechadas — abre todas para ver a folha inteira, como antes.
+      await abrirTodasAsSecoes(page);
       for (const t of NA_FOLHA) await expect(folha.getByText(t, { exact: true }).first(), t).toBeVisible();
       for (const t of FORA_DA_FOLHA) await expect(folha.getByText(t), t).toHaveCount(0);
-      for (const id of ["faceta-preco-2500", "faceta-tipo-apartamento", "filtro-nivel-conforto", "painel-tipo", "painel-nivel", "painel-datas", "painel-estadia", "faceta-estadia-120"]) {
+      // Asserção alterada (E1390, 10/12): preço, tipo e nível passaram a morar na folha; a duplicata proibida agora é a
+      // data/estadia (moram na barra) e qualquer pílula de preço/tipo/nível que tenha sobrado na barra.
+      for (const id of ["filtro-nivel-conforto", "painel-datas", "painel-estadia", "faceta-estadia-120"]) {
         await expect(folha.getByTestId(id), id).toHaveCount(0);
       }
+      for (const id of ["pilula-preco", "pilula-tipo", "pilula-nivel", "pilula-datas"]) await expect(page.getByTestId(id), id).toHaveCount(0);
+      for (const id of ["faceta-preco-2500", "faceta-tipo-apartamento", "painel-tipo"]) await expect(page.getByTestId(id), `${id} uma vez só`).toHaveCount(1);
+      // Fecha de novo as seções (o print e a régua do rodapé são da folha como abre).
+      const abertas = folha.locator('[data-testid^="secao-"][data-testid$="-abrir"][aria-expanded="true"]');
+      for (let n = await abertas.count(); n > 0; n = await abertas.count()) await abertas.first().click();
 
       const limpar = folha.getByTestId("limpar-tudo");
       const mostrar = folha.getByTestId("aplicar-filtros");
@@ -63,35 +76,36 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
 
       // Zera o rascunho: escolher Quartos e limpar volta o "Mostrar N" ao total da busca sem filtros (nem a data).
       // Uma faceta com imóvel (as de contagem 0 ficam desabilitadas).
-      await folha.locator('button[data-testid^="faceta-"]:not([disabled])').first().click();
+      // Asserção alterada (E1390, 10/12): Quartos mora na seção em sanfona (barra segmentada); abre a seção e escolhe ali.
+      await abrirSecao(page, "quartos");
+      await folha.locator('button[data-testid^="faceta-quartos-"]:not([disabled])').first().click();
+      await expect(folha.locator('button[data-testid^="faceta-quartos-"][aria-checked="true"]')).toHaveCount(1);
       await limpar.click();
       await expect(mostrar).toHaveAttribute("data-total", String(totalSemData));
     });
 
-    test("2. preço, tipo e nível seguem nas pílulas (com contagem); a pílula Datas com a duração da estadia", async ({ page }) => {
-      await page.goto("/buscar?local=Uberl%C3%A2ndia", { waitUntil: "domcontentloaded" });
+    // Asserção alterada (E1390, 10/12): preço, tipo e nível saíram das pílulas para as seções da folha "Filtros" (nenhuma
+    // opção se perdeu, com a contagem); a duração da estadia segue no painel de datas da barra (barra-abrir).
+    test("2. preço, tipo e nível seguem na folha Filtros (com contagem); o painel de datas com a duração da estadia", async ({ page }) => {
+      await abrirFolha(page, "/buscar?local=Uberl%C3%A2ndia");
       const casos = [
-        ["pilula-preco", "painel-pilula-preco", "pilula-preco-3500"],
-        ["pilula-tipo", "painel-pilula-tipo", "pilula-tipo-apartamento"],
-        ["pilula-nivel", "painel-pilula-nivel", null],
+        ["preco", "painel-preco", "faceta-preco-3500"],
+        ["tipo", "painel-tipo", "faceta-tipo-apartamento"],
+        ["so-na-viva", "painel-nivel", null],
       ] as const;
-      for (const [pilula, painel, opcao] of casos) {
-        // E452: sem nível no resultado a pílula "Nível" não existe; com nível, abre com opções selecionáveis.
-        if (pilula === "pilula-nivel") {
-          await expect(page.getByTestId("pilula-preco")).toBeVisible();
-          if ((await page.getByTestId("pilula-nivel").count()) === 0) continue;
-        }
-        await expect(async () => {
-          await page.getByTestId(pilula).click({ timeout: 5_000 });
-          await expect(page.getByTestId(painel)).toBeVisible({ timeout: 5_000 });
-        }).toPass({ timeout: 60_000 });
-        if (opcao) await expect(page.getByTestId(opcao)).toHaveAttribute("data-n", /^\d+$/);
-        else await expect(page.getByTestId(painel).locator('button[data-testid^="pilula-nivel-"]:not([disabled])').first()).toBeVisible();
-        await page.screenshot({ path: `${SAIDA}/t452-${pilula}-${largura}.png`, fullPage: false });
-        await page.keyboard.press("Escape");
-        await expect(page.getByTestId(painel)).toHaveCount(0);
+      for (const [secao, painel, opcao] of casos) {
+        const corpo = await abrirSecao(page, secao);
+        // E452: sem nível no resultado o grupo "Nível" não existe; com nível, abre com opções selecionáveis.
+        if (secao === "so-na-viva" && (await corpo.getByTestId(painel).count()) === 0) continue;
+        await expect(corpo.getByTestId(painel)).toBeVisible();
+        if (opcao) await expect(corpo.getByTestId(opcao)).toHaveAttribute("data-n", /^\d+$/);
+        else await expect(corpo.getByTestId(painel).locator('button[data-testid^="faceta-nivel-"]:not([disabled])').first()).toBeVisible();
+        await page.screenshot({ path: `${SAIDA}/t452-${secao}-${largura}.png`, fullPage: false });
       }
-      await page.getByTestId("pilula-datas").click();
+      await page.keyboard.press("Escape");
+      await expect(page.getByTestId("painel-filtros")).toHaveCount(0);
+      // Asserção alterada (E1390, 10/12): a pílula Datas virou a linha de resumo da barra, que abre o painel de local e datas.
+      await abrirLocalEDatas(page);
       const datas = page.getByTestId("painel-pilula-datas");
       await expect(datas.getByTestId("pilula-datas-entrada")).toBeVisible();
       // I1: a duração mora aqui (e só aqui), com a contagem de cada opção.

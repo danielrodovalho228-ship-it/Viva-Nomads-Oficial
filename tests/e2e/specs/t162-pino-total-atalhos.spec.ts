@@ -59,14 +59,21 @@ for (const largura of [390, 1280]) {
     test("parâmetro desconhecido é ignorado, sem chip fantasma", async ({ page }) => {
       await page.goto("/buscar?parametro_que_nao_existe=1", { waitUntil: "networkidle" });
       // E82-A: sem chips de filtro ativo — nenhuma pílula com valor e "Mais filtros" sem "(N)".
-      // E452: a pílula "Nível" só existe quando o resultado tem algum nível; ausente = sem chip, o que também está certo.
-      for (const id of ["datas", "local", "tipo", "preco", "nivel", "ordenar"]) {
-        const pilula = page.getByTestId(`pilula-${id}`);
-        if (id === "nivel" && (await pilula.count()) === 0) continue;
-        await expect(pilula).toHaveAttribute("data-valor", "");
-      }
-      await expect(page.getByTestId("pilula-mais")).not.toContainText("(");
+      // Asserção alterada (E1390, 10/12): as pílulas Datas/Local/Tipo/Preço/Nível/Ordenar viraram a barra (local e linha
+      // de resumo) e as seções da folha "Filtros". Sem chip fantasma = barra sem local, resumo "Adicionar datas •
+      // Adicionar preço", Quartos e Pets desligados e o selo do botão Filtros com data-n "0".
+      await expect(page.getByTestId("barra-local")).toHaveAttribute("data-valor", "");
+      await expect(page.getByTestId("barra-resumo")).toHaveText("Adicionar datas • Adicionar preço");
+      await expect(page.getByTestId("pilula-quartos")).toHaveAttribute("data-valor", "");
+      await expect(page.getByTestId("pilula-pets")).toHaveAttribute("aria-checked", "false");
+      await expect(page.getByTestId("pilula-mais")).toHaveAttribute("data-n", "0");
       await expect(page.getByTestId("card-resultado").first()).toBeVisible();
+      // Asserção alterada (E1390, 10/12): na folha, nenhuma seção (Preço, Tipo, Só na Viva com o Nível, Ordenar…) com
+      // "(N)" ligado no título.
+      await page.getByTestId("pilula-mais").click();
+      const secoes = page.getByTestId("painel-filtros").locator('[data-testid^="secao-"][data-testid$="-abrir"]');
+      await expect(secoes.first()).toBeVisible();
+      for (const t of await secoes.allInnerTexts()) expect(t, `seção "${t}" sem filtro ligado`).not.toMatch(/\(\d+\)/);
     });
 
     test("com itens marcados, nenhuma caixinha de comparar fica sob a barra fixa", async ({ page }) => {

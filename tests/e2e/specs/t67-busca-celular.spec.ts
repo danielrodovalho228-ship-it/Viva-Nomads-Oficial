@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { abrirTodasAsSecoes, opcaoDaFolha } from "../fixtures/busca-folha";
 
 /**
  * T67 — ordem 314f764e (prints 02, 03, 04): busca no celular.
@@ -9,6 +10,8 @@ import { test, expect } from "@playwright/test";
  * 360/390 px sem rolagem lateral.
  * E82-A: o topo é a mesma linha de pílulas em toda largura (sem bloco só do celular); "Mais filtros" abre a folha e
  * mostra "(N)" com filtros da folha ligados; o preço aparece como valor da pílula "Preço".
+ * E1390 (busca à FF, 10/12): o topo é a barra (voltar · local e resumo · Filtros) e a linha de controles; o botão
+ * Filtros mostra o número de filtros ligados no selo (data-n); Preço, Tipo e Nível moram na folha "Filtros".
  */
 test.describe("T67 — Busca no celular", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
@@ -19,7 +22,9 @@ test.describe("T67 — Busca no celular", () => {
       await page.goto("/buscar", { waitUntil: "networkidle" });
       const topo = page.getByTestId("linha-pilulas");
       await expect(topo).toBeVisible();
-      await expect(topo.getByTestId("pilula-local")).toBeVisible();
+      // Asserção alterada (E1390, 10/12): a busca por local é a linha de resumo da barra (a pílula Local saiu).
+      await expect(topo.getByTestId("barra-abrir")).toBeVisible();
+      await expect(topo.getByTestId("barra-local")).toBeVisible();
       await expect(topo.getByTestId("pilula-mais")).toBeVisible();
       await expect(page.getByTestId("titulo-busca")).toContainText(/\d+ imóve(l|is)/);
       const sobra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -36,16 +41,23 @@ test.describe("T67 — Busca no celular", () => {
     await page.getByTestId("pilula-mais").click();
     const painel = page.getByRole("dialog", { name: "Filtros" });
     await expect(painel).toBeVisible();
+    // Asserção alterada (E1390, 10/12): as seções abrem em sanfona (fechadas ao abrir) — abre-se todas para ver a folha inteira.
+    await abrirTodasAsSecoes(page);
     for (const t of ["Quartos", "Aceita pets", "Para trabalhar de casa"]) await expect(painel).toContainText(t);
-    // E105: Preço, Tipo e Nível moram só nas pílulas de cima (um lugar só).
+    // E105: cada conteúdo num lugar só.
+    // Asserção alterada (E1390, 10/12): Preço, Tipo e Nível saíram das pílulas de cima e moram SÓ na folha — a folha tem
+    // as seções e a barra não tem mais as pílulas.
+    for (const t of ["Preço", "Tipo de imóvel"]) await expect(painel.getByRole("button", { name: t, exact: true })).toBeVisible();
+    for (const id of ["pilula-preco", "pilula-tipo", "pilula-nivel"]) await expect(page.getByTestId(id)).toHaveCount(0);
     // E1778 (asserção alterada): pelo I1 (PR 4334, opção (a) do coordenador, 03/12) a duração mora só na pílula Datas;
     // o grupo "Estadia" saiu da folha. Antes esta folha exigia "Estadia".
-    for (const t of ["Preço por mês", "Tipo de imóvel", "Nível a partir de", "Estadia"]) await expect(painel).not.toContainText(t);
+    for (const t of ["Estadia"]) await expect(painel).not.toContainText(t);
     await expect(painel.getByTestId("aplicar-filtros")).toHaveText(`Mostrar ${totalAntes} ${totalAntes === 1 ? "imóvel" : "imóveis"}`);
     await painel.screenshot({ path: "tests/laboratorio/saida/t67-painel-390.png" });
 
     // Faceta sem imóvel fica desabilitada (contagem 0): sem imóvel com 2+ quartos nesta base, não há o que filtrar.
-    const doisMais = painel.locator("fieldset", { hasText: "Quartos" }).getByRole("button", { name: "2+", exact: true });
+    // Asserção alterada (E1390, 10/12): os quartos são a barra segmentada da seção "Quartos e banheiros" (rádio 2+).
+    const doisMais = painel.getByTestId("faceta-quartos-2");
     test.skip(await doisMais.isDisabled(), "Sem imóvel com 2+ quartos nesta base.");
     await doisMais.click();
     const rotulo = await painel.getByTestId("aplicar-filtros").innerText();
@@ -56,8 +68,11 @@ test.describe("T67 — Busca no celular", () => {
     await expect(painel).toHaveCount(0);
     await expect(page.getByTestId("titulo-busca")).toContainText(`${n} ${n === 1 ? "imóvel" : "imóveis"}`);
     // E105: o preço não está mais nesta folha (só na pílula "Preço"); os quartos contam no "(N)" de "Mais filtros".
-    await expect(page.getByTestId("pilula-preco")).toHaveAttribute("data-valor", "");
-    await expect(page.getByTestId("pilula-mais")).toContainText("(1)");
+    // Asserção alterada (E1390, 10/12): o preço aparece na linha de resumo da barra (vazio = "Adicionar preço"); o "(N)"
+    // virou o selo numérico do botão Filtros (data-n).
+    await expect(page.getByTestId("barra-resumo")).toContainText("Adicionar preço");
+    await expect(page.getByTestId("pilula-mais")).toHaveAttribute("data-n", "1");
+    await expect(page.getByTestId("pilula-mais")).toContainText("1");
     await expect(page).toHaveURL(/quartos=2/);
     await expect(page).not.toHaveURL(/preco=/);
 
@@ -87,8 +102,10 @@ test.describe("T67 — Busca no celular", () => {
     await expect(faceta).toHaveAttribute("aria-pressed", "true");
     await page.keyboard.press("Escape");
     await expect(painel).toHaveCount(0);
-    await expect(page.getByTestId("pilula-mais")).not.toContainText("(");
-    await expect(page.getByTestId("pilula-mais")).toHaveAttribute("aria-pressed", "false");
+    // Asserção alterada (E1390, 10/12): o botão Filtros não tem mais "(N)" nem aria-pressed — sem filtro ligado, o selo
+    // some (data-n 0) e o nome é só "Filtros".
+    await expect(page.getByTestId("pilula-mais")).toHaveAttribute("data-n", "0");
+    await expect(page.getByTestId("pilula-mais")).toHaveAccessibleName("Filtros");
     await expect(page).toHaveURL(/\/buscar$/);
   });
 
@@ -96,19 +113,22 @@ test.describe("T67 — Busca no celular", () => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/buscar?pet=1", { waitUntil: "networkidle" });
     // E82-A: sem resumo de filtros no topo — "Mais filtros (1)" e o chip ligado na folha.
-    await expect(page.getByTestId("pilula-mais")).toContainText("(1)");
+    // Asserção alterada (E1390, 10/12): o "(1)" virou o selo numérico do botão Filtros.
+    await expect(page.getByTestId("pilula-mais")).toHaveAttribute("data-n", "1");
+    await expect(page.getByTestId("pilula-mais")).toContainText("1");
     await page.getByTestId("pilula-mais").click();
     await expect(page.getByRole("dialog", { name: "Filtros" }).getByRole("button", { name: "Aceita pets", exact: true })).toHaveAttribute("aria-pressed", "true");
   });
 
+  // Asserção alterada (E1390, 10/12): o Preço saiu da linha — mora na seção Preço da folha "Filtros", com as mesmas faixas.
   test("1280 px: a mesma linha de pílulas; Preço abre o painel com as faixas", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/buscar", { waitUntil: "networkidle" });
     // E82-A: sem bloco só do celular nem busca compacta no cabeçalho — a mesma linha em toda largura.
     await expect(page.getByTestId("linha-pilulas")).toBeVisible();
-    await page.getByTestId("pilula-preco").click();
-    const painel = page.getByTestId("painel-pilula-preco");
-    await expect(painel).toBeVisible();
-    await expect(painel.getByTestId("pilula-preco-5000")).toContainText("Até R$ 5.000");
+    // Asserção alterada (E1390, 10/12): a faixa mora na seção Preço da folha "Filtros" (faceta-preco-*).
+    const faixa = await opcaoDaFolha(page, "faceta-preco-5000");
+    await expect(page.getByTestId("secao-preco-corpo")).toBeVisible();
+    await expect(faixa).toContainText("Até R$ 5.000");
   });
 });

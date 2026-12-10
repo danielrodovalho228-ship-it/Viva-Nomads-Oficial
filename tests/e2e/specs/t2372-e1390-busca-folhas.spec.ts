@@ -133,3 +133,19 @@ test("1280 px — barra e linha de controles numa linha só; a pílula Mapa apar
   await expect(page.getByTestId("pilula-mapa")).toBeVisible();
   await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2372-5-busca-1280.png` });
 });
+
+test("1440 px — fechar o painel de Local e datas devolve a página ao topo (a barra à vista, com o foco)", async ({ page }) => {
+  // Achado do E1390 (10/12): o "Fechar" fica no fim do painel alto; fechar deixava a página ~587 px abaixo, no meio da lista.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/buscar", { waitUntil: "domcontentloaded" });
+  await expect(page.getByTestId("cartao-imovel").first()).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId("barra-abrir").click();
+  await page.getByTestId("painel-pilula-fechar").click();
+  await expect(page.getByTestId("painel-pilula-busca")).toHaveCount(0);
+  await expect(page.getByTestId("barra-abrir")).toBeFocused();
+  await expect(page.getByTestId("barra-abrir")).toBeInViewport({ ratio: 1 });
+  // e não fica tapada pelo cabeçalho preso do site.
+  const cab = (await page.locator("header").first().boundingBox())!;
+  const barra = (await page.getByTestId("barra-busca").boundingBox())!;
+  expect(barra.y, "a barra abaixo do cabeçalho").toBeGreaterThanOrEqual(cab.y + cab.height);
+});

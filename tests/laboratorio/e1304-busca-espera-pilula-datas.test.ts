@@ -13,7 +13,9 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 
 const PASTA = "tests/e2e/specs";
-const ESPERA = /await expect\(page\.getByTestId\("pilula-datas"\)\)\.toHaveAttribute\("aria-pressed", "true"/;
+// Asserção alterada (E1390, 10/12): a pílula "Datas" saiu; a data de entrada aparece na linha de resumo da barra
+// (barra-resumo), lida dos MESMOS filtros no mesmo desenho em que o filtro passa a valer.
+const ESPERA = /await expect\(page\.getByTestId\("barra-resumo"\)\)\.toContainText\(\/Entrada /;
 
 /** Corpo da função `naBusca` (da assinatura até a chave que a fecha no início da linha). */
 function corpoNaBusca(src: string): string | null {
