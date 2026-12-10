@@ -12,7 +12,8 @@ import { PADROES_TRADICIONAL } from "./simulador.ts";
 import type { EntradaImovel, TradicionalDigitado } from "./calculo-imovel.ts";
 
 // PROPOSTA DE TEXTO
-export const AVISO_EXEMPLO = "Exemplo com números ilustrativos: mude qualquer um. Nada deste exemplo vai para o seu anúncio.";
+// E1376 (10/12): "um exemplo", a fórmula da casa (a mesma do teaser público); saiu "números ilustrativos".
+export const AVISO_EXEMPLO = "Este é um exemplo: mude qualquer número. Nada do exemplo vai para o seu anúncio.";
 
 // E1361 (desenho): a linha que o Daniel pediu, à vista no resultado. O rodapé "Estimativa ilustrativa" não a substitui.
 // PROPOSTA DE TEXTO — cada item é o que calcularImovel não conta (não há campo para ele).
