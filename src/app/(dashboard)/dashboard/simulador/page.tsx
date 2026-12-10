@@ -26,6 +26,8 @@ import { formatBRL, numBR } from "@/lib/utils";
 import { BarraValor, CobrancaToggle, ComoCalculamos, GraficoColunas, NumInput, ResultCard, SeloOrigem, SimDisclaimer, SimHero, type MarcaOrigem } from "@/components/simulador/ui";
 import { MAX_ALUGUEL_MENSAL, MAX_INVESTIMENTO } from "@/lib/campos-valor";
 import { buttonClasses } from "@/components/ui/button";
+import { IndicesReferencia } from "@/components/simulador/indices-referencia";
+import type { Indice } from "@/lib/indices/bcb";
 
 const PRAZOS = [2, 3, 4, 6];
 
@@ -47,6 +49,8 @@ const COMO_CALCULAMOS = [
   "Receita líquida = receita bruta − custos − taxa de serviço − reposição da mobília. A média mensal é a líquida do ano dividida por 12.",
   "Rentabilidade sobre o imóvel = receita líquida do ano ÷ valor do imóvel (só aparece se você informar o valor).",
   "Contrato tradicional (só com o valor mensal dele digitado): valor mensal × (12 − meses vazios) × (1 − taxa de administração) − 1 valor mensal a cada N meses de contrato (taxa de contrato) − condomínio/IPTU nos meses vazios. Os números são os que você digitou: confira com a sua imobiliária.",
+  // PROPOSTA DE TEXTO (E1362)
+  "Aplicação: o rendimento que você digitar, ou o CDI do Banco Central (série 4389, com a data dela) se você clicar em \"Usar o CDI\". O IPCA e o IGP-M aparecem só como referência, com a data e a fonte.",
   "Ganho adicional = líquido do mobiliado − líquido do tradicional, no mesmo ano. Payback = investimento ÷ ganho adicional por mês. ROI anual = ganho adicional ÷ investimento.",
   "Ponto de equilíbrio: o menor valor mensal mobiliado (com a sua ocupação) e a menor ocupação (com o seu valor) que empatam com o tradicional, sem contar o investimento inicial.",
   "Cenários: a mesma conta com 2 meses ocupados a menos e 2 a mais que o seu número, entre 1 e 12 meses. O valor mensal varia para baixo e para cima só pela porcentagem que você informar (vazio = não varia).",
@@ -69,6 +73,9 @@ export default function SimuladorPage() {
     setE(entradaVazia());
     setMarcadosExemplo({});
   }
+  // E1362: o CDI que o dono escolheu usar (com a data da série); some quando o rendimento é digitado ou limpo.
+  const [cdiUsado, setCdiUsado] = useState<Indice | null>(null);
+  const cdiDaConta = cdiUsado && cdiUsado.valor === e.rendimentoPct ? cdiUsado : null;
   const muda = <K extends keyof EntradaImovel>(k: K) => (v: EntradaImovel[K]) => setE((x) => ({ ...x, [k]: v }));
   const mudaTrad = <K extends keyof TradicionalDigitado>(k: K) => (v: number) => setE((x) => ({ ...x, tradicional: { ...x.tradicional, [k]: v } }));
 
@@ -290,8 +297,26 @@ export default function SimuladorPage() {
                 <p className="mt-1 text-xs text-muted">Deixe vazio se a sua imobiliária não cobra.</p>
               </div>
               <div>
-                <NumInput label="Rendimento anual se o investimento ficasse aplicado (%) — opcional" value={e.rendimentoPct} onChange={muda("rendimentoPct")} step={1} max={100} vazioQuandoZero />
+                <NumInput
+                  label="Rendimento anual se o investimento ficasse aplicado (%) — opcional"
+                  value={e.rendimentoPct}
+                  onChange={(v) => {
+                    setCdiUsado(null);
+                    muda("rendimentoPct")(v);
+                  }}
+                  step={1}
+                  max={100}
+                  vazioQuandoZero
+                  testid="roi-rendimento"
+                />
                 <p className="mt-1 text-xs text-muted">Deixe vazio para não comparar com uma aplicação.</p>
+                {/* E1362: o CDI real do Banco Central, com a data da série; só entra na conta pelo clique do dono. */}
+                <IndicesReferencia
+                  onUsarCdi={(cdi) => {
+                    setCdiUsado(cdi);
+                    muda("rendimentoPct")(cdi.valor);
+                  }}
+                />
               </div>
             </div>
           </div>
@@ -408,7 +433,11 @@ export default function SimuladorPage() {
                       </li>
                       {cmp.versusAplicacaoAnual !== null && (
                         <li data-testid="roi-aplicacao">
-                          Contra a aplicação a {numBR(e.rendimentoPct, 1)}% ao ano:{" "}
+                          {cdiDaConta ? (
+                            <>Contra o CDI de {cdiDaConta.data} ({cdiDaConta.valorTexto}% ao ano, Banco Central):{" "}</>
+                          ) : (
+                            <>Contra a aplicação a {numBR(e.rendimentoPct, 1)}% ao ano:{" "}</>
+                          )}
                           <strong>
                             {cmp.versusAplicacaoAnual >= 0 ? "+ " : "− "}
                             {formatBRL(Math.abs(cmp.versusAplicacaoAnual))}/ano
