@@ -62,3 +62,16 @@ export async function abrirLocalEDatas(page: Page) {
   await expect(painel).toBeVisible();
   return painel;
 }
+
+/**
+  Abre TODAS as seções da folha "Filtros" (as que estão fechadas; nenhuma fecha). Para os specs antigos que conferem
+  opções de várias seções de uma vez: as seções abrem independentes, e abrir todas mostra a folha inteira, como antes.
+*/
+export async function abrirTodasAsSecoes(page: Page) {
+  // Quem chama já abriu a folha (pilula-mais); aqui só se espera por ela — clicar de novo arriscaria fechá-la.
+  const folha = page.getByTestId("painel-filtros");
+  await expect(folha).toBeVisible();
+  const fechadas = folha.locator('[data-testid^="secao-"][data-testid$="-abrir"][aria-expanded="false"]');
+  for (let n = await fechadas.count(); n > 0; n = await fechadas.count()) await fechadas.first().click();
+  return folha;
+}

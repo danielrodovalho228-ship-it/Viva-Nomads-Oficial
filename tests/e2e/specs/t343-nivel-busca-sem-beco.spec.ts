@@ -28,13 +28,15 @@ async function abrirFolha(page: Page) {
   return folha;
 }
 
-/** E105: abre o painel da pílula "Nível" (o único lugar do filtro de nível). */
+/** E105 → E1390 (10/12): o nível mora na seção "Só na Viva" da folha "Filtros" (a pílula "Nível" saiu da barra). */
 async function abrirNivel(page: Page) {
+  // Asserção alterada (E1390, 10/12): folha "Filtros" → seção "Só na Viva" → grupo Nível.
   await expect(async () => {
-    await page.getByTestId("pilula-nivel").click({ timeout: 5_000 });
-    await expect(page.getByTestId("painel-pilula-nivel")).toBeVisible({ timeout: 5_000 });
+    await page.getByTestId("pilula-mais").click({ timeout: 5_000 });
+    await page.getByTestId("secao-so-na-viva-abrir").click({ timeout: 5_000 });
+    await expect(page.getByTestId("painel-nivel")).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 30_000 });
-  return page.getByTestId("painel-pilula-nivel");
+  return page.getByTestId("painel-nivel");
 }
 
 test.describe("T343 — nível na busca sem beco sem saída", () => {
@@ -74,14 +76,14 @@ test.describe("T343 — nível na busca sem beco sem saída", () => {
       }).toPass({ timeout: 90_000 });
       await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
 
-      // E105: o nível mora só na pílula "Nível" (saiu da folha "Mais filtros").
+      // E105 → E1390: o nível mora na seção "Só na Viva" da folha "Filtros".
       const grupo = await abrirNivel(page);
-      await expect(grupo.getByTestId("pilula-nivel-essencial-n")).toHaveText("· 2");
-      await expect(grupo.getByTestId("pilula-nivel-conforto-n")).toHaveText("· 1");
-      await expect(grupo.getByTestId("pilula-nivel-premium-n")).toHaveText("· 0");
-      await expect(grupo.getByTestId("pilula-nivel-premium")).toBeDisabled();
-      await expect(grupo.getByTestId("pilula-nivel-essencial")).toBeEnabled();
-      await expect(grupo.getByTestId("pilula-nivel-conforto")).toBeEnabled();
+      await expect(grupo.getByTestId("faceta-nivel-essencial-n")).toHaveText("· 2");
+      await expect(grupo.getByTestId("faceta-nivel-conforto-n")).toHaveText("· 1");
+      await expect(grupo.getByTestId("faceta-nivel-premium-n")).toHaveText("· 0");
+      await expect(grupo.getByTestId("faceta-nivel-premium")).toBeDisabled();
+      await expect(grupo.getByTestId("faceta-nivel-essencial")).toBeEnabled();
+      await expect(grupo.getByTestId("faceta-nivel-conforto")).toBeEnabled();
       await page.screenshot({ path: `${SAIDA}/t343-folha-nivel-${w}.png` });
       await page.keyboard.press("Escape");
 
@@ -91,12 +93,16 @@ test.describe("T343 — nível na busca sem beco sem saída", () => {
         await expect(cards(page)).toHaveCount(1, { timeout: 5_000 });
       }).toPass({ timeout: 60_000 });
       await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => undefined);
-      // E452: nenhum anúncio do resultado tem nível → a pílula "Nível" não aparece (filtro que não filtra não se mostra;
-      // nada de painel só com texto e "Fechar").
+      // E452: nenhum anúncio do resultado tem nível → o grupo Nível não aparece (filtro que não filtra não se mostra;
+      // nada de painel só com texto e "Fechar"). Asserção alterada (E1390, 10/12): o grupo mora na seção "Só na Viva".
       await expect(page.getByTestId("linha-pilulas")).toBeVisible();
+      await page.getByTestId("pilula-mais").click();
+      await page.getByTestId("secao-so-na-viva-abrir").click();
+      await expect(page.getByTestId("secao-so-na-viva-corpo")).toBeVisible();
+      await expect(page.getByTestId("painel-nivel")).toHaveCount(0);
       await expect(page.getByTestId("pilula-nivel")).toHaveCount(0);
-      await expect(page.getByTestId("painel-pilula-nivel")).toHaveCount(0);
       await page.screenshot({ path: `${SAIDA}/t343-sem-pilula-nivel-${w}.png` });
+      await page.keyboard.press("Escape");
 
       // ?nivel=premium zera a busca: aviso próprio e "Ver todos" tira só o nível.
       await page.goto(busca(BAIRRO, "&nivel=premium"), { waitUntil: "domcontentloaded" });

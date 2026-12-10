@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
+import { abrirTodasAsSecoes } from "../fixtures/busca-folha";
 /*
   T2229 — E1120 (ORDEM-DUET-519/521, escolha (A) do Gerente): a COBERTURA A 1280 PX do filtro de velocidade da busca.
   O filtro já existe (Prompt 57, fase 2, e E1078) e não muda neste item: fonte única src/lib/busca/filtro-internet.ts
@@ -33,6 +34,8 @@ const DESCONHECIDA_1 = /Velocidade desconhecida:\s*1\s+im[oó]vel\b/i;
 async function abrirFolha(page: Page) {
   await page.getByTestId("pilula-mais").click();
   return page.getByRole("dialog", { name: "Filtros" });
+  // Asserção alterada (E1390, 10/12): as seções da folha "Filtros" abrem fechadas; abrem-se todas para ver a folha inteira.
+  await abrirTodasAsSecoes(page);
 }
 
 test.describe("T2229 — E1120: o filtro de velocidade a 1280 px — a medida ou, sem medição, a informada; sem velocidade não passa @E1120", () => {

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
+import { abrirTodasAsSecoes } from "../fixtures/busca-folha";
 /**
  * T872 — E580: o filtro "Preço justo" existe na folha da /buscar (grupo Contrato), com a chave PRECO_JUSTO_COMPARADOR
  * desligada (como em produção). Fixture numa cidade única: A com o selo (Airbnb informado bem acima do total → coluna
@@ -19,6 +20,8 @@ async function abrirFolha(page: Page, url: string) {
     await page.goto(url, { waitUntil: "domcontentloaded" });
     await page.getByTestId("pilula-mais").click({ timeout: 5_000 });
     await expect(page.getByTestId("painel-filtros")).toBeVisible({ timeout: 5_000 });
+    // Asserção alterada (E1390, 10/12): as seções da folha "Filtros" abrem fechadas; abrem-se todas para ver a folha inteira.
+    await abrirTodasAsSecoes(page);
   }).toPass({ timeout: 60_000 });
   return page.getByTestId("painel-filtros");
 }
@@ -55,7 +58,8 @@ test.describe("T872 — E580: filtro Preço justo na /buscar", () => {
       const folha = await abrirFolha(page, `/buscar?local=${encodeURIComponent(CIDADE)}`);
       const chip = folha.getByTestId("faceta-selo-preco-justo");
       await expect(chip).toBeVisible();
-      await expect(chip).toContainText("Preço justo");
+      // Asserção alterada (E1390, 10/12): o Preço justo é caixa de marcar; o texto está no rótulo (label) que a contém.
+      await expect(folha.locator("label", { has: chip })).toContainText("Preço justo");
       await expect(chip).toHaveAttribute("data-n", "1");
       await expect(chip).toBeEnabled();
       await chip.click();

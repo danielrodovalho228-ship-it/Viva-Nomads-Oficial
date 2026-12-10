@@ -143,17 +143,20 @@ test.describe("T296 — Adendo 59.1, Parte A: níveis na tela", () => {
       await semRolagemLateral(page);
       await page.screenshot({ path: `tests/laboratorio/saida/t296-1-cartoes-${w}.png` });
 
-      // E105: o nível mora só na pílula "Nível" da linha de cima (saiu da folha "Mais filtros"); a escolha vale na hora.
-      await page.getByTestId("pilula-nivel").click();
-      const grupo = page.getByTestId("painel-pilula-nivel");
+      // E105 → E1390 (10/12): o nível mora na seção "Só na Viva" da folha "Filtros"; a escolha vale no "Mostrar N imóveis".
+      // Asserção alterada (E1390, 10/12): pílula "Nível" → folha "Filtros", seção "Só na Viva".
+      await page.getByTestId("pilula-mais").click();
+      await page.getByTestId("secao-so-na-viva-abrir").click();
+      const grupo = page.getByTestId("painel-nivel");
       await expect(grupo).toBeVisible();
-      const n = async (v: string) => Number(await grupo.getByTestId(`pilula-nivel-${v}`).getAttribute("data-n"));
+      const n = async (v: string) => Number(await grupo.getByTestId(`faceta-nivel-${v}`).getAttribute("data-n"));
       const [ne, nc, np] = [await n("essencial"), await n("conforto"), await n("premium")];
       expect(ne).toBeGreaterThanOrEqual(nc);
       expect(nc).toBeGreaterThanOrEqual(np);
       expect(np).toBeGreaterThanOrEqual(1);
       await grupo.screenshot({ path: `tests/laboratorio/saida/t296-1-folha-nivel-${w}.png` });
-      await grupo.getByTestId("pilula-nivel-premium").click();
+      await grupo.getByTestId("faceta-nivel-premium").click();
+      await page.getByTestId("aplicar-filtros").click();
       await expect(page).toHaveURL(/nivel=premium/);
       await expect(page.getByTestId("cartao-titulo").filter({ hasText: T.p }).first()).toBeVisible({ timeout: 30_000 });
       await expect(page.getByTestId("cartao-titulo").filter({ hasText: T.c })).toHaveCount(0);

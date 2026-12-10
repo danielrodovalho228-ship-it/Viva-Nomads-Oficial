@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { abrirTodasAsSecoes } from "../fixtures/busca-folha";
 
 /**
  * T409 — ADENDO 3 AO FILTROS-B (E39–E43), na MASSA VARIADA do laboratório (cidade única do teste; a base pública só tem
@@ -30,7 +31,8 @@ async function abrirFolha(page: Page, url: string) {
     await page.getByTestId("pilula-mais").click({ timeout: 5_000 });
     await expect(page.getByTestId("painel-filtros")).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 60_000 });
-  return page.getByTestId("painel-filtros");
+  // Asserção alterada (E1390, 10/12): as seções da folha abrem fechadas; abrem-se todas para ver a folha inteira.
+  return abrirTodasAsSecoes(page);
 }
 const n = async (page: Page, testId: string) => Number(await page.getByTestId(testId).getAttribute("data-n"));
 const total = async (page: Page) => Number(await page.getByTestId("aplicar-filtros").getAttribute("data-total"));
@@ -97,15 +99,17 @@ test.describe("T409 — Adendo 3 ao FILTROS-B: auditoria dos filtros (E39–E43)
     await expect(page.locator(`[data-testid="card-resultado"][data-id="${ids.b}"]`)).toHaveCount(0);
     // E42 na pílula "Tipo" (E105: o único lugar do tipo): os de 0 com "· 0" e desativados; Apartamento (A e D, ambos com
     // caução) conta 2.
-    await page.getByTestId("pilula-tipo").click();
+    // Asserção alterada (E1390, 10/12): o Tipo mora na seção "Tipo de imóvel" da folha "Filtros".
+    await abrirFolha(page, page.url());
     for (const tipo of ["loft", "cobertura", "casa_condominio", "flat", "quarto", "chacara"]) {
-      await expect(page.getByTestId(`pilula-tipo-${tipo}`), tipo).toBeDisabled();
-      await expect(page.getByTestId(`pilula-tipo-${tipo}-n`), tipo).toHaveText("· 0");
+      await expect(page.getByTestId(`faceta-tipo-${tipo}`), tipo).toBeDisabled();
+      await expect(page.getByTestId(`faceta-tipo-${tipo}-n`), tipo).toHaveText("· 0");
     }
-    expect(await n(page, "pilula-tipo-apartamento")).toBe(2);
+    expect(await n(page, "faceta-tipo-apartamento")).toBe(2);
     await page.keyboard.press("Escape");
-    // I1: a Estadia mora só na pílula Datas — as mesmas contagens, sobre a lista com caução (A, C e D).
-    await page.getByTestId("pilula-datas").click();
+    // I1: a Estadia mora só no painel de datas — as mesmas contagens, sobre a lista com caução (A, C e D).
+    // Asserção alterada (E1390, 10/12): o painel abre pela linha de resumo da barra (barra-abrir).
+    await page.getByTestId("barra-abrir").click();
     expect(await n(page, "pilula-datas-estadia-60")).toBe(2); // C (mínimo 120) fora
     expect(await n(page, "pilula-datas-estadia-120")).toBe(2); // D (máximo 60) fora
     expect(await n(page, "pilula-datas-estadia-180")).toBe(2);
@@ -139,9 +143,10 @@ test.describe("T409 — Adendo 3 ao FILTROS-B: auditoria dos filtros (E39–E43)
     await expect(cartoes(page)).toHaveCount(1, { timeout: 20_000 });
     // E82-A: sem a fileira de chips ativos — a pílula "Mais filtros" fica ativa; tirar pela folha (o mesmo estado) volta
     // a lista inteira e a URL perde o ?pronto.
-    await expect(page.getByTestId("pilula-mais")).toHaveAttribute("aria-pressed", "true");
+    // Asserção alterada (E1390, 10/12): o botão Filtros mostra a contagem (data-n) e "Pronto para Morar" é caixa de marcar.
+    await expect(page.getByTestId("pilula-mais")).toHaveAttribute("data-n", "1");
     const folha = await abrirFolha(page, page.url());
-    await expect(folha.getByTestId("faceta-pronto")).toHaveAttribute("aria-pressed", "true");
+    await expect(folha.getByTestId("faceta-pronto")).toBeChecked();
     await folha.getByTestId("faceta-pronto").click();
     await page.getByTestId("aplicar-filtros").click();
     await expect(page).not.toHaveURL(/pronto=1/);

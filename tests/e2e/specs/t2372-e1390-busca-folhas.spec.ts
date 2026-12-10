@@ -46,6 +46,11 @@ for (const largura of [390, 360] as const) {
     expect(Math.round(q.x)).toBe(MARGEM);
     expect(Math.round(salvar.x + salvar.width)).toBe(largura - MARGEM);
     expect(pets.x).toBeGreaterThan(q.x + q.width);
+    // A partir de 390 o rótulo "Quartos e banheiros" cabe inteiro (sem reticências); a 360 pode encurtar.
+    if (largura >= 390) {
+      const corte = await page.getByTestId("pilula-quartos").locator("span").first().evaluate((e) => e.scrollWidth - e.clientWidth);
+      expect(corte, "rótulo Quartos e banheiros inteiro").toBeLessThanOrEqual(0);
+    }
     // Toque de 44 px.
     for (const id of ["barra-voltar", "barra-abrir", "pilula-mais", "pilula-pets", "salvar-busca"]) {
       const b = await caixa(page, id);
@@ -55,7 +60,7 @@ for (const largura of [390, 360] as const) {
     // O texto da barra: a cidade em negrito e a linha de resumo.
     await expect(page.getByTestId("barra-resumo")).toHaveText(/^Adicionar datas • /);
     expect(Number(await page.getByTestId("barra-local").evaluate((e) => getComputedStyle(e).fontWeight))).toBeGreaterThanOrEqual(600);
-    if (largura === 390) await page.screenshot({ path: `${SAIDA}/t2372-1-busca-390.png` });
+    if (largura === 390) await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2372-1-busca-390.png` });
   });
 }
 
@@ -74,7 +79,7 @@ test("390 px — sequência do mockup: folha Quartos e banheiros, folha Filtros 
   const s1 = await caixa(page, "faceta-studio");
   const s6 = await caixa(page, "faceta-quartos-5");
   expect(Math.round(s6.x + s6.width - s1.x)).toBeGreaterThanOrEqual(Math.round(barra.width) - 2);
-  await page.screenshot({ path: `${SAIDA}/t2372-2-quartos-390.png` });
+  await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2372-2-quartos-390.png` });
   await page.getByTestId("faceta-quartos-1").click();
   await expect(page.getByTestId("faceta-quartos-1")).toHaveAttribute("aria-checked", "true");
   await page.getByTestId("faceta-banheiros-1").click();
@@ -94,7 +99,7 @@ test("390 px — sequência do mockup: folha Quartos e banheiros, folha Filtros 
   const abertas = await folha.locator('[data-testid$="-abrir"][aria-expanded="true"]').count();
   expect(abertas, "nenhuma seção aberta ao abrir").toBe(0);
   await expect(page.getByTestId("aplicar-filtros")).toHaveText(/^Mostrar \d+ imóve(l|is)$/);
-  await page.screenshot({ path: `${SAIDA}/t2372-3-filtros-390.png` });
+  await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2372-3-filtros-390.png` });
 
   // (4) A cascata: Comodidades aberta, caixas de marcar em duas colunas.
   await page.getByTestId("secao-comodidades-abrir").click();
@@ -103,7 +108,7 @@ test("390 px — sequência do mockup: folha Quartos e banheiros, folha Filtros 
   const lavar = await caixa(page, "faceta-comodidade-lavar");
   expect(Math.abs(garagem.y - lavar.y), "duas colunas: a 1ª linha lado a lado").toBeLessThan(4);
   expect(lavar.x).toBeGreaterThan(garagem.x + 100);
-  await page.screenshot({ path: `${SAIDA}/t2372-4-filtros-cascata-390.png` });
+  await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2372-4-filtros-cascata-390.png` });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
 });
 
@@ -126,5 +131,5 @@ test("1280 px — barra e linha de controles numa linha só; a pílula Mapa apar
   const l = await caixa(page, "linha-controles");
   expect(Math.abs(b.y + b.height / 2 - (l.y + l.height / 2))).toBeLessThan(8);
   await expect(page.getByTestId("pilula-mapa")).toBeVisible();
-  await page.screenshot({ path: `${SAIDA}/t2372-5-busca-1280.png` });
+  await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2372-5-busca-1280.png` });
 });

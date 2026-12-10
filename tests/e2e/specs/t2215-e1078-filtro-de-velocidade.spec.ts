@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
+import { abrirTodasAsSecoes } from "../fixtures/busca-folha";
 /*
   T2215 — E1078, decisão (a) do Gerente (ORDEM-DUET-382): o filtro passa a ser de VELOCIDADE. Só no laboratório.
   TRAVA EM RASCUNHO: nasce vermelha na main de hoje (o filtro só aceita internet MEDIDA) e fica verde quando a construção
@@ -37,6 +38,8 @@ const DESCONHECIDA_1 = /Velocidade desconhecida:\s*1\s+im[oó]vel\b/i;
 async function abrirFolha(page: Page) {
   await page.getByTestId("pilula-mais").click();
   return page.getByRole("dialog", { name: "Filtros" });
+  // Asserção alterada (E1390, 10/12): as seções da folha "Filtros" abrem fechadas; abrem-se todas para ver a folha inteira.
+  await abrirTodasAsSecoes(page);
 }
 
 test.describe("T2215 — E1078 (a): o filtro de velocidade usa a medida ou, sem medição, a informada @E1078", () => {

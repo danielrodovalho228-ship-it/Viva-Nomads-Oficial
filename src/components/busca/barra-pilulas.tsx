@@ -83,7 +83,7 @@ export function BarraPilulas(p: {
 
   return (
     <div ref={caixa} className="relative w-full" data-testid="busca-controles">
-      <div className="flex w-full flex-col gap-3 lg:flex-row lg:items-center">
+      <div className="flex w-full flex-col gap-3 lg:flex-row lg:items-center" data-testid="linha-pilulas">
         <div className="flex w-full items-center gap-1 rounded-xl bg-white p-1 shadow-flutuante lg:w-[32rem] lg:shrink-0" data-testid="barra-busca">
           <Link
             href="/"
@@ -133,7 +133,7 @@ export function BarraPilulas(p: {
             ativo={!!quartos}
             onClick={p.onQuartos}
             aria-haspopup="dialog"
-            className="alvo-toque min-w-0 flex-1 justify-between gap-2 whitespace-nowrap lg:flex-none"
+            className="alvo-toque min-w-0 flex-1 justify-between gap-2 whitespace-nowrap px-3 lg:flex-none lg:px-4"
             data-testid="pilula-quartos"
             data-valor={quartos ?? ""}
           >
@@ -147,7 +147,7 @@ export function BarraPilulas(p: {
             role="switch"
             aria-checked={!!f.petsOnly}
             onClick={() => p.aplicar({ ...f, petsOnly: !f.petsOnly, petPorte: f.petsOnly ? "" : f.petPorte })}
-            className={cn("alvo-toque inline-flex min-h-11 shrink-0 items-center gap-3 rounded-full border px-4 text-sm font-semibold text-ink", f.petsOnly ? "border-ink" : "border-line hover:border-ink")}
+            className={cn("alvo-toque inline-flex min-h-11 shrink-0 items-center gap-2 rounded-full border px-3 text-sm font-semibold text-ink lg:gap-3 lg:px-4", f.petsOnly ? "border-ink" : "border-line hover:border-ink")}
             data-testid="pilula-pets"
           >
             Pets

@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
+import { abrirTodasAsSecoes } from "../fixtures/busca-folha";
 /*
   T2085 (laboratório; antes t2050-lab) — E579 @E579 (sem @ao-vivo-seguro: cria conta e anúncio pela chave de serviço). O caso que dava
   SEMPRE 0: um dono PJ que declarou emitir nota, com anúncio ativo → o chip "Emite nota fiscal" conta ≥ 1 e, aplicado,
@@ -15,6 +16,8 @@ async function abrirFolha(page: Page) {
   await expect(async () => {
     if (!(await folha.isVisible())) await page.getByTestId("pilula-mais").click({ timeout: 5_000 });
     await expect(folha).toBeVisible({ timeout: 2_000 });
+    // Asserção alterada (E1390, 10/12): as seções da folha "Filtros" abrem fechadas; abrem-se todas para ver a folha inteira.
+    await abrirTodasAsSecoes(page);
   }).toPass({ timeout: 30_000 });
   return folha;
 }
