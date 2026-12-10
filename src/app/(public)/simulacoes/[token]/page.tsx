@@ -119,7 +119,7 @@ export default async function SimulacaoCompartilhadaPage({ params }: { params: P
           href={linkWhatsappDaPaginaPublica(`${SITE_URL}${hrefDaSimulacao(token)}`)}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sage-200 px-4 py-3 text-sm font-medium text-forest hover:border-sage"
+          className="hidden min-h-11 items-center gap-2 rounded-xl border border-sage-200 px-4 py-3 text-sm font-medium text-forest hover:border-sage"
         >
           <MessageCircle className="h-4 w-4" aria-hidden /> Enviar pelo WhatsApp
         </a>
