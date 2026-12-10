@@ -85,7 +85,7 @@ const sizes: Record<Size, string> = {
 };
 
 const base =
-  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-lg font-semibold leading-none tracking-tight disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2 motion-safe:active:translate-y-px [&_svg]:shrink-0";
+  "inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-[6px] font-semibold leading-none tracking-tight disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-forest focus-visible:ring-offset-2 motion-safe:active:translate-y-px [&_svg]:shrink-0";
 /**
  * A transição de cor da base (E1341: só com o movimento permitido). À parte porque a junção de classes (twMerge) só tira
  * a versão sem prefixo quando a variante ou quem chama pede "transition-none" — a com motion-safe: e a duração ficavam,
