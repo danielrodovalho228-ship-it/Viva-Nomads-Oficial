@@ -79,3 +79,17 @@ test("O5: folha de filtros (Quartos, Do seu jeito, Porte, Internet, Contrato, Co
   const fora = s.replace(/<Grupo\b[\s\S]*?<\/Grupo>/g, "");
   assert.doesNotMatch(fora.replace(/function ChipFaceta[\s\S]*$/, ""), /<ChipFaceta\b/, "ChipFaceta fora de um Grupo");
 });
+
+// Pista 3 (ORDEM-DUET-2302): na folha nova, as caixas rápidas do topo (Contas incluídas, Aceita pets) desativavam em 0
+// SEM a linha que explica o cinza — a t2368 ficou vermelha no laboratório ("faceta-contas cita a explicação": null).
+// A regra vale para TODA opção que desativa na folha: cita a linha do seu grupo, e mora dentro de um <Grupo>.
+test("O7: folha de filtros — toda opção que desativa cita a explicação; as caixas rápidas moram num Grupo", () => {
+  const s = ler(PAINEL);
+  const desativa = (s.match(/disabled=\{f\.desabilitado\}/g) ?? []).length;
+  const cita = (s.match(/aria-describedby=\{f\.desabilitado \? descritoPor : undefined\}/g) ?? []).length;
+  assert.ok(desativa >= 3, `opções que desativam: ${desativa}`);
+  assert.equal(cita, desativa, "cada opção que desativa cita a linha do grupo (aria-describedby)");
+  const fora = s.replace(/<Grupo\b[\s\S]*?<\/Grupo>/g, "").replace(/function ChipFaceta[\s\S]*$/, "");
+  assert.doesNotMatch(fora, /<CaixaRapida\b/, "CaixaRapida fora de um Grupo (sem a linha que explica o cinza)");
+  assert.match(s, /<Grupo titulo="Filtros rápidos" escondido testId="caixas-rapidas" grade>/);
+});

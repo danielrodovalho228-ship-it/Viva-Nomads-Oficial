@@ -162,7 +162,8 @@ export function FolhaFiltros({
       <div className="space-y-6">
         {topo}
         {/* E1390: as caixas rápidas do topo (FF). O porte do pet mora dentro de "Aceita pets". */}
-        <div className="grid grid-cols-2 gap-3" data-testid="caixas-rapidas">
+        {/* Pista 3 (ORDEM-DUET-2302): num Grupo, para a caixa em cinza ter a linha que a explica (E1384). */}
+        <Grupo titulo="Filtros rápidos" escondido testId="caixas-rapidas" grade>
           <CaixaRapida
             f={facetaInterruptor(contar, rascunho, "contasOnly")}
             ativo={!!rascunho.contasOnly}
@@ -182,7 +183,7 @@ export function FolhaFiltros({
           >
             Aceita pets
           </CaixaRapida>
-        </div>
+        </Grupo>
         {rascunho.petsOnly && (
           <div data-testid="painel-porte-pet">
             <Grupo titulo="Porte do pet">
@@ -460,11 +461,13 @@ function Caixa({ f, ativo, onClick, testId, title, children }: { f: Faceta; ativ
 
 /** E1390: as caixas rápidas do topo da folha (Contas incluídas, Aceita pets) — botão de alternar, com a contagem. */
 function CaixaRapida({ f, ativo, onClick, testId, title, icone, children }: { f: Faceta; ativo: boolean; onClick: () => void; testId: string; title?: string; icone: React.ReactNode; children: React.ReactNode }) {
+  const descritoPor = useContext(ExplicacaoGrupo);
   return (
     <button
       type="button"
       aria-pressed={ativo}
       disabled={f.desabilitado}
+      aria-describedby={f.desabilitado ? descritoPor : undefined}
       onClick={onClick}
       title={title}
       data-testid={testId}

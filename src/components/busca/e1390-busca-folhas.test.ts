@@ -103,7 +103,9 @@ test("F1: a folha 'Filtros' — caixas rápidas e as sete seções em sanfona, n
   const pos = SECOES.map((s) => FOLHA.search(new RegExp(`<Secao\\b[^>]*titulo="${s}"`)));
   pos.forEach((p, i) => assert.ok(p >= 0, `falta a seção ${SECOES[i]}`));
   for (let i = 1; i < pos.length; i++) assert.ok(pos[i - 1] < pos[i], `${SECOES[i - 1]} antes de ${SECOES[i]}`);
-  const caixas = FOLHA.indexOf('data-testid="caixas-rapidas"');
+  // Asserção alterada (Pista 3, ORDEM-DUET-2302): as caixas rápidas passaram a morar num <Grupo> (a linha do cinza do
+  // E1384); o data-testid vem pelo testId do Grupo.
+  const caixas = FOLHA.indexOf('testId="caixas-rapidas"');
   assert.ok(caixas >= 0 && caixas < pos[0], "caixas rápidas antes das seções");
   assert.ok(FOLHA.indexOf('testId="faceta-contas"') > caixas && FOLHA.indexOf('testId="faceta-pets"') > caixas);
 });
