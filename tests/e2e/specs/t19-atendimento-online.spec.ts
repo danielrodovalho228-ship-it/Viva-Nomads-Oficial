@@ -103,7 +103,9 @@ test.describe("T19 — Logado @criticos", () => {
 
   test("abre chamado pelo bloco da /ajuda e acompanha pelo link", async ({ page }) => {
     await page.goto("/ajuda/fale-com-a-viva", { waitUntil: "networkidle" });
-    await expect(page.locator("body")).toContainText("Assistente Viva 24 h · resposta de uma pessoa em até 24 h");
+    // ASSERÇÃO ALTERADA (E1385, ORDEM-DUET-2258): a frase do assistente sem o "24 h" de atendimento.
+    await expect(page.getByTestId("fale-promessa")).toHaveText("O Assistente Viva responde a qualquer hora. Quando o seu caso precisa de uma pessoa da equipe, mostramos o prazo de resposta.");
+    await expect(page.locator("body")).not.toContainText("Assistente Viva 24 h");
     await expect(page.locator("body")).not.toContainText(/7h às 22h|Atendimento humano/);
     await expect(page.getByRole("link", { name: /^(contato|suporte)@vivanomads\.com\.br$/ }).first()).toBeVisible();
     const bloco = page.getByTestId("viva-chat-bloco");

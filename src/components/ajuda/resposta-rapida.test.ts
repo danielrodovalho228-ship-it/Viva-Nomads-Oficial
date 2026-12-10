@@ -13,7 +13,8 @@ test("Falar com a Viva: terciário, com a promessa única, no fim das telas de d
   const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
   const comp = ler("components/ajuda/falar-com-a-viva.tsx");
   assert.match(comp, /data-testid="falar-com-a-viva"/);
-  assert.match(comp, /PROMESSA_ATENDIMENTO/);
+  // ASSERÇÃO ALTERADA (E1385, ORDEM-DUET-2258): o botão fica só "Falar com a Viva" — sem a promessa de 24 h ao lado.
+  assert.doesNotMatch(comp, /PROMESSA_ATENDIMENTO/);
   for (const tela of [
     "app/(dashboard)/dashboard/propostas/[id]/page.tsx",
     "app/(dashboard)/dashboard/contratos/[id]/page.tsx",

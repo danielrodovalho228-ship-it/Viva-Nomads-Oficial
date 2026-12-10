@@ -22,6 +22,14 @@ export const ASSISTENTE_HORAS = 24;
 // Nota do Gerente (Família 1): a frase inteira sai das constantes, sem número escrito à mão.
 export const PROMESSA_ATENDIMENTO = `Assistente Viva ${ASSISTENTE_HORAS} h · resposta de uma pessoa em até ${PROMESSA_HUMANA_H} h`;
 
+/**
+ * E1385 (ORDEM-DUET-2258, decisão do coordenador): na ajuda, onde o assistente é explicado, o "24 h" de atendimento
+ * sai (lia-se como promessa, a mesma lógica do rodapé). O prazo de uma pessoa é o que o esperaResposta já mostra no
+ * chamado — nenhum número aqui. Trava: src/lib/atendimento/e1385-sem-24h-atendimento.test.ts.
+ */
+export const TEXTO_ASSISTENTE_AJUDA =
+  "O Assistente Viva responde a qualquer hora. Quando o seu caso precisa de uma pessoa da equipe, mostramos o prazo de resposta.";
+
 const HORA_MS = 3_600_000;
 
 /**

@@ -46,7 +46,8 @@ test.describe("T375 — CONTA-A A8: Ajuda (perfil-08)", () => {
       await expect(p.locator("h1:visible")).toHaveText("Ajuda");
       // E71: "Fale com a Viva" é o cartão em destaque (foto carregando + a frase do atendimento), primeiro na tela.
       const contato = p.getByTestId("ajuda-contato");
-      await expect(contato).toContainText("Assistente Viva 24 h · resposta de uma pessoa em até 24 h");
+      // ASSERÇÃO ALTERADA (E1385, ORDEM-DUET-2258): a frase do assistente sem o "24 h" de atendimento.
+      await expect(contato).toContainText("O Assistente Viva responde a qualquer hora. Quando o seu caso precisa de uma pessoa da equipe, mostramos o prazo de resposta.");
       const foto = contato.getByTestId("cartao-foto").locator("img");
       await expect.poll(() => foto.evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0), { timeout: 15_000 }).toBe(true);
       const links = p.getByTestId("tela-ajuda").locator('a[data-testid^="ajuda-link-"]');
