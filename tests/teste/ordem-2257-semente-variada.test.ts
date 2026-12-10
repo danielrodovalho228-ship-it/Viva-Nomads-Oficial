@@ -108,7 +108,7 @@ test("o dono do imóvel variado é a proprietario2 do elenco (ORDEM-DUET-2260), 
   assert.equal(dono?.marcas.role, "owner");
   // ORDEM-DUET-2260: o dono é a proprietario2 (a conta das jornadas do Zeus, ORDEM-Z-038), com is_teste.
   assert.equal(novos[0].dono, "proprietario2@vivanomads.com.br");
-  assert.equal(dono?.marcas.is_teste, true);
+  assert.equal((dono?.marcas as { is_teste?: boolean } | undefined)?.is_teste, true);
   assert.equal(novos[0].contratoCom, undefined);
   assert.equal(IMOVEIS_DA_SEMENTE.filter((i) => i.contratoCom).length, 2);
   assert.ok(novos[0].titulo.startsWith("[semente] "), "chave natural [semente] (idempotente)");

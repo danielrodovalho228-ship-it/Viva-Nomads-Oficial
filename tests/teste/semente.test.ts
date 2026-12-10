@@ -108,7 +108,7 @@ test("P2.3 — o domínio único: as 13 personas do laboratório com a mesma par
   // proprietario2, família "combinada") — e cada exceção é uma conta do elenco com is_teste.
   const excecoes = JSON.parse(readFileSync("scripts/teste/excecoes-de-dominio.json", "utf8")).map((x: { email: string }) => x.email);
   assert.deepEqual(ELENCO.filter((c) => !c.email.endsWith(`@${DOMINIO_TESTE}`)).map((c) => c.email), excecoes);
-  for (const e of excecoes) assert.equal(ELENCO.find((c) => c.email === e)?.marcas.is_teste, true, e);
+  for (const e of excecoes) assert.equal((ELENCO.find((c) => c.email === e)?.marcas as { is_teste?: boolean } | undefined)?.is_teste, true, e);
 });
 
 test("P2.2 — as cinco famílias e as marcas exactas", () => {
