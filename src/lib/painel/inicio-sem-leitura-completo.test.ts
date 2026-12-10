@@ -32,7 +32,9 @@ test("a página lê as três com exigir e as manda para o aviso (nenhuma vira ze
 test("dadosDasDecisoes: com exigir, consulta que falha ou exceção LANÇA; sem exigir, mantém VAZIO", () => {
   const f = ler("src/lib/data/painel-decisoes.ts");
   assert.match(f, /export async function dadosDasDecisoes\(opcoes: \{ exigir\?: boolean \} = \{\}\)/);
-  assert.match(f, /if \(opcoes\.exigir\) \{\n\s+const falhou = \[cDono, cMorador, vDono, vMorador, ordens, leads, adequacao, pDono, pMorador, fotosRec\]/);
+  // Asserção alterada (E1391, 10/12): a leitura das ofertas recebidas (D2) entra na mesma lista; a dos pedidos
+  // compatíveis (D1) lança por si (pedidosNovosCompativeis com exigir).
+  assert.match(f, /if \(opcoes\.exigir\) \{\n\s+const falhou = \[cDono, cMorador, vDono, vMorador, ordens, leads, adequacao, pDono, pMorador, fotosRec, ofertas\]/);
   assert.match(f, /catch \(e\) \{\n\s+if \(opcoes\.exigir\) throw e;\n\s+return VAZIO;/);
   assert.match(f, /export const VAZIO/);
 });

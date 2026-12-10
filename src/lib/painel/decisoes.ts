@@ -9,7 +9,10 @@
     • manutenção → prazoDaOrdem (prazo do proprietário; "vencido" = atrasada);
     • estadia  → decisoesDaEstadia (card do Prompt 32, a mesma lista da folha do 41);
     • candidatura nova → leads.status "new" (a mesma de Interessados);
-    • documento reprovado → item "documento" da prontidão do rascunho (fonte única do anúncio).
+    • documento reprovado → item "documento" da prontidão do rascunho (fonte única do anúncio);
+    • pedido compatível (E1391) → pedidosNovosCompativeis (a mesma regra do sino do dono: avisado, ativo, sem resposta
+      dele, não ignorado);
+    • oferta de pedido (E1391) → ofertaAguardaMorador (a mesma condição do "Aceitar para conversa" de Meus pedidos).
   Cada linha é um LINK para a tela onde a decisão é tomada — nunca se decide aqui.
   Ordem: prazo mais próximo primeiro (vencidos no topo); sem prazo depois; empate pela prioridade do tipo.
   Roda: node --test src/lib/painel/decisoes.test.ts
@@ -27,6 +30,7 @@ import { textoVencimento } from "../propostas/regras.ts";
 import { HREF_CONTRATO_DA_ESTADIA } from "../estadia/estadia.ts";
 import type { DecisaoEstadia } from "../estadia/estadia.ts";
 import type { Prontidao } from "../anuncio/prontidao.ts";
+import { ofertaAguardaMorador } from "../pedidos/pedidos.ts";
 
 /** E176 (papel persiste): as visitas do dono abrem o lado do dono; a aba "Visitas" do morador mostra só as dele. */
 export const HREF_VISITAS_DONO = "/dashboard/visitas?de=dono";
@@ -39,7 +43,9 @@ export type TipoDecisao =
   | "visita"
   | "documento"
   | "candidatura"
-  | "conforto";
+  | "conforto"
+  | "pedido"
+  | "oferta";
 
 /** Prioridade do tipo no empate (menor = antes). */
 export const PRIORIDADE_TIPO: Record<TipoDecisao, number> = {
@@ -51,6 +57,8 @@ export const PRIORIDADE_TIPO: Record<TipoDecisao, number> = {
   documento: 5,
   candidatura: 6,
   conforto: 3,
+  pedido: 6,
+  oferta: 6,
 };
 
 export interface Decisao {
@@ -137,6 +145,19 @@ export interface CandidaturaParaDecisao {
   status: string;
 }
 
+/** E1391 (D1): pedidos compatíveis novos do dono — o resultado de pedidosNovosCompativeis (a regra do sino). */
+export interface PedidosCompativeisParaDecisao {
+  total: number;
+  recentes: { id: string; cidade: string; criadoEm: string }[];
+}
+
+/** E1391 (D2): uma oferta recebida num pedido do morador (respostas_pedido). */
+export interface OfertaPedidoParaDecisao {
+  id: string;
+  imovel: string | null;
+  status: string;
+}
+
 export interface RascunhoParaDecisao {
   id: string;
   titulo: string;
@@ -158,6 +179,10 @@ export interface DadosDecisoes {
   fotosNivelRecusadas?: { propertyId: string; imovel: string | null; chave: string; motivo: string | null; status?: string | null }[];
   /** Adendo 59.1, Parte A: o nível caiu por pendência aberta ("não confere" na entrada) — o que corrigir para voltar. */
   quedasNivel?: { propertyId: string; imovel: string | null; de: Nivel; para: Nivel; itens: string[]; contratoId: string | null; prazoAte: string | null }[];
+  /** E1391 (D1): pedidos de moradia compatíveis à espera do dono. */
+  pedidosCompativeis?: PedidosCompativeisParaDecisao | null;
+  /** E1391 (D2): ofertas recebidas nos pedidos do morador. */
+  ofertasPedido?: OfertaPedidoParaDecisao[];
 }
 
 const rotuloConforto = (chave: string) => rotuloItem(chave);
@@ -356,12 +381,43 @@ export function decisoesDoProprietario(d: DadosDecisoes, agora: Date = new Date(
     });
   }
 
+  // E1391 (D1): pedidos compatíveis novos — uma linha só (com o número quando são vários), para o mural.
+  const pc = d.pedidosCompativeis;
+  if (pc && pc.total > 0) {
+    const cidade = pc.recentes[0]?.cidade?.trim();
+    out.push({
+      id: "pedidos-compativeis",
+      tipo: "pedido",
+      texto:
+        pc.total === 1
+          ? `Pedido de moradia compatível com o seu imóvel${cidade ? ` em ${cidade}` : ""}`
+          : `${pc.total} pedidos de moradia compatíveis com os seus imóveis`,
+      href: "/dashboard/pedidos-cidade",
+      prazo: null,
+      prazoTexto: null,
+      atrasada: false,
+    });
+  }
+
   return ordenarDecisoes(out);
 }
 
 /** Decisões do MORADOR (a Visão geral no modo inquilino). */
 export function decisoesDoMorador(d: DadosDecisoes, agora: Date = new Date()): Decisao[] {
   const out: Decisao[] = [...contratos(d, "inquilino"), ...propostas(d, "tenant", agora), ...estadias(d)];
+  // E1391 (D2): cada oferta recebida que ainda espera aceite ou recusa.
+  for (const o of d.ofertasPedido ?? []) {
+    if (!ofertaAguardaMorador(o.status)) continue;
+    out.push({
+      id: `oferta-${o.id}`,
+      tipo: "oferta",
+      texto: `Oferta de ${(o.imovel ?? "").trim() || "um imóvel"} para o seu pedido de moradia`,
+      href: "/dashboard/pedidos",
+      prazo: null,
+      prazoTexto: null,
+      atrasada: false,
+    });
+  }
   // Prompt 59: o dono marcou um item do padrão mínimo como corrigido — confirme ou reabra em 48 h.
   for (const p of d.pendenciasMorador ?? []) {
     if (p.status !== "corrigida" || p.confirmadaEm || !p.corrigidaEm) continue;

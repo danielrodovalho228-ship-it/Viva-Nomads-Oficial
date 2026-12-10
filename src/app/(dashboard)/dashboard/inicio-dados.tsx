@@ -191,12 +191,22 @@ export async function InicioDados() {
       pendenciasDono: dados.pendenciasDono,
       fotosNivelRecusadas: dados.fotosNivelRecusadas,
       quedasNivel: dados.quedasNivel,
+      // E1391 (D1): o pedido compatível à espera do dono.
+      pedidosCompativeis: dados.pedidosCompativeis,
       rascunho: draft ? { id: draft.id, titulo: draft.title, prontidao: draft.prontidao } : null,
     },
     agora,
   );
   const decisoesMorador = decisoesDoMorador(
-    { propostas, contratos: dados.contratosMorador, visitas: dados.visitasMorador, estadias: estadiasDe("inquilino"), pendenciasMorador: dados.pendenciasMorador },
+    {
+      propostas,
+      contratos: dados.contratosMorador,
+      visitas: dados.visitasMorador,
+      estadias: estadiasDe("inquilino"),
+      pendenciasMorador: dados.pendenciasMorador,
+      // E1391 (D2): a oferta recebida no pedido, à espera de aceite ou recusa.
+      ofertasPedido: dados.ofertasPedido,
+    },
     agora,
   );
 

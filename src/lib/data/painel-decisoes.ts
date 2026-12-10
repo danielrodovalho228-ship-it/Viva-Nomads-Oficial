@@ -12,12 +12,15 @@ import type {
   ManutencaoParaDecisao,
   PendenciaParaDecisao,
   DadosDecisoes,
+  OfertaPedidoParaDecisao,
+  PedidosCompativeisParaDecisao,
   VisitaParaDecisao,
 } from "@/lib/painel/decisoes";
 import { itensFaltantes } from "@/lib/conforto/regras";
 import { CHAVE_RUIDO_CONFERENCIA, ehChaveNivel } from "@/config/niveis";
 import { entradaDoNivel } from "@/lib/niveis/servidor";
 import { quedaPorPendencia } from "@/lib/niveis/exibicao";
+import { pedidosNovosCompativeis } from "@/lib/data/pedidos-actions";
 
 /**
  * Dados das decisões da Visão geral (Prompt 42, item 1) que a página ainda não lia — numa sessão só, em paralelo, só
@@ -39,11 +42,16 @@ export interface DadosDecisoesDoServidor {
   pendenciasMorador: PendenciaParaDecisao[];
   fotosNivelRecusadas: NonNullable<DadosDecisoes["fotosNivelRecusadas"]>;
   quedasNivel: NonNullable<DadosDecisoes["quedasNivel"]>;
+  /** E1391 (D1): a regra do sino do dono (pedidosNovosCompativeis). */
+  pedidosCompativeis: PedidosCompativeisParaDecisao;
+  /** E1391 (D2): as ofertas recebidas nos pedidos do morador. */
+  ofertasPedido: OfertaPedidoParaDecisao[];
 }
 
 export const VAZIO: DadosDecisoesDoServidor = {
   contratosDono: [], contratosMorador: [], visitasDono: [], visitasMorador: [], manutencoes: [], candidaturas: [],
   confortoPrazos: [], pendenciasDono: [], pendenciasMorador: [], fotosNivelRecusadas: [], quedasNivel: [],
+  pedidosCompativeis: { total: 0, recentes: [] }, ofertasPedido: [],
 };
 
 type LinhaPendencia = { id: string; contrato_id: string; chave: string; status: string; prazo_ate: string; corrigida_em: string | null; confirmada_em: string | null; properties: Titulo };
@@ -101,7 +109,7 @@ export async function dadosDasDecisoes(opcoes: { exigir?: boolean } = {}): Promi
     const admin = createAdminClient();
     const nada = Promise.resolve({ data: [] as unknown[] });
 
-    const [cDono, cMorador, vDono, vMorador, ordens, leads, adequacao, pDono, pMorador, fotosRec] = await Promise.all([
+    const [cDono, cMorador, vDono, vMorador, ordens, leads, adequacao, pDono, pMorador, fotosRec, ofertas, pedidosCompativeis] = await Promise.all([
       // Contratos dos imóveis do dono (a RLS deixa as partes lerem) — só os vigentes podem esperar assinatura.
       supabase
         .from("contratos")
@@ -131,10 +139,20 @@ export async function dadosDasDecisoes(opcoes: { exigir?: boolean } = {}): Promi
       supabase.from("conforto_pendencias").select(`${COLUNAS_PENDENCIA}, contratos!inner(tenant_id)`).eq("contratos.tenant_id", user.id).eq("status", "corrigida").is("confirmada_em", null).limit(50),
       // Adendo 59.1: fotos de nível recusadas (a RLS mostra ao dono os itens dos próprios imóveis).
       supabase.from("nivel_itens").select("property_id, chave, motivo_recusa, properties!inner(title, owner_id, status)").eq("properties.owner_id", user.id).eq("foto_status", "recusada").eq("declarado", true).limit(50),
+      // E1391 (D2): ofertas recebidas nos pedidos do morador (a RLS mostra ao inquilino as respostas dos pedidos dele), os
+      // mesmos pedidos de Meus pedidos (todos menos os excluídos).
+      supabase
+        .from("respostas_pedido")
+        .select("id, status, properties(title), pedidos_moradia!inner(inquilino_id, status)")
+        .eq("pedidos_moradia.inquilino_id", user.id)
+        .neq("pedidos_moradia.status", "excluido")
+        .limit(50),
+      // E1391 (D1): a regra do sino do dono (avisado, ativo, sem resposta dele, não ignorado).
+      pedidosNovosCompativeis({ exigir: opcoes.exigir }),
     ]);
     // Com `exigir`, uma consulta que falhou é erro, não lista vazia.
     if (opcoes.exigir) {
-      const falhou = [cDono, cMorador, vDono, vMorador, ordens, leads, adequacao, pDono, pMorador, fotosRec].some((r) => !!(r as { error?: unknown } | null)?.error);
+      const falhou = [cDono, cMorador, vDono, vMorador, ordens, leads, adequacao, pDono, pMorador, fotosRec, ofertas].some((r) => !!(r as { error?: unknown } | null)?.error);
       if (falhou) throw new Error("Não foi possível ler as decisões agora.");
     }
     // Declarações dos imóveis com prazo de adequação (consulta à parte: as duas tabelas só se ligam pelo imóvel).
@@ -150,6 +168,12 @@ export async function dadosDasDecisoes(opcoes: { exigir?: boolean } = {}): Promi
 
     return {
       quedasNivel,
+      pedidosCompativeis,
+      ofertasPedido: ((ofertas.data ?? []) as unknown as { id: string; status: string; properties: Titulo }[]).map((o) => ({
+        id: o.id,
+        imovel: titulo(o.properties) || null,
+        status: o.status,
+      })),
       contratosDono: ((cDono.data ?? []) as LinhaContrato[]).map(contrato),
       contratosMorador: ((cMorador.data ?? []) as LinhaContrato[]).map(contrato),
       visitasDono: ((vDono.data ?? []) as unknown as LinhaVisita[]).map(visita).filter((v): v is VisitaParaDecisao => !!v),
