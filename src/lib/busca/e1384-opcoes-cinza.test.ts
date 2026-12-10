@@ -44,6 +44,9 @@ test("O3: a linha da explicação é visível (não sr-only, não title) e tem o
   assert.match(e, /export function ExplicacaoCinza\(\{ id \}: \{ id: string \}\)/);
   assert.match(e, /<p id=\{id\} className="[^"]*text-sm text-muted[^"]*" data-testid="opcoes-cinza-explicacao">\s*\{TEXTO_OPCOES_CINZA\}\s*<\/p>/);
   assert.doesNotMatch(e, /sr-only|hidden|title=|aria-hidden/);
+  // Cura dos mutantes G2/G3 (Pista 3): "opacity-0" ou "invisible" a mais passavam na regex acima (e o toBeVisible do
+  // Playwright dá opacity 0 como visível). A classe da linha é exata.
+  assert.match(e, /<p id=\{id\} className="mt-2 text-sm text-muted" data-testid="opcoes-cinza-explicacao">/);
 });
 
 test("O4: pílulas (Datas, Tipo, Preço, Nível) — grupo com opção em cinza mostra a linha; a opção desativada a cita", () => {
