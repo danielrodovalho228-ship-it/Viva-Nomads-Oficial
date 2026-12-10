@@ -96,7 +96,7 @@ export default function ForLandlordsPage() {
                 </Link>
               </>
             ) : (
-              "Sem mensalidade: o cadastro é grátis e a taxa só é cobrada quando você aluga."
+              "Sem mensalidade."
             )}
           </p>
           {/* E1375 (coordenador, 10/12): a linha das carteiras fica NUA, num parágrafo só seu; a frase leva ao canal geral de
