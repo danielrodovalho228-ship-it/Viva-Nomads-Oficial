@@ -40,8 +40,9 @@ test.describe("T100 — Comparar imóveis", () => {
   test("marcar 2 → comparar → ver os valores; 4º dá aviso", async ({ page, request }) => {
     const ok = await anunciosQueAbrem(page, request);
     test.skip(ok.length < 2, "menos de 2 imóveis que abrem na busca do ambiente");
-    // Asserção alterada (E1358, 07/12): na busca não há mais caixa nem barra de comparar.
-    await expect(page.getByTestId("marcar-comparar")).toHaveCount(0);
+    // Asserção alterada (E1389, 10/12): a caixa "Comparar" voltou a cada cartão da busca (o comportamento na busca é da
+    // T844); aqui segue a entrada pela página do anúncio, que partilha a mesma seleção. Sem nada marcado, sem faixa.
+    await expect(page.getByTestId("card-resultado").first().getByTestId("marcar-comparar")).toBeVisible();
     await expect(page.getByTestId("barra-comparar")).toHaveCount(0);
 
     const m1 = await marcarNoAnuncio(page, ok[0]);

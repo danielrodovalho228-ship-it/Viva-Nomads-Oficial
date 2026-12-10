@@ -6,6 +6,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { useFavoritos } from "@/lib/use-favoritos";
 import { SkeletonCartao } from "@/components/ui/skeleton";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
+import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 
 /** Lista pública de favoritos (guardados no navegador; logado, é a mesma do painel). */
 export function FavoritosLista() {
@@ -20,6 +21,8 @@ export function FavoritosLista() {
           </ButtonLink>
         )}
       </div>
+      {/* E1389: a faixa "Comparar (N)" acima da lista (E529), faixa normal da página. */}
+      <BarraCompararDaPagina />
       {ids.length === 0 ? (
         // E1370 (mockup amostras-ilustracoes-viva.html, amostra 2): o desenho dos favoritos em cima, o texto e o botão ao centro.
         <div className="mt-4 flex flex-col items-center rounded-xl border border-line bg-white p-6 text-center" data-testid="favoritos-vazio">
