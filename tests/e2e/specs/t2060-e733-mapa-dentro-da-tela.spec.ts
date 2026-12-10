@@ -50,7 +50,12 @@ for (const largura of LARGURAS) {
       if (largura >= 1024) await dentroDaTela(page, "pilula-mapa", largura);
       else {
         await expect(page.getByTestId("pilula-mapa")).toBeHidden();
-        await dentroDaTela(page, "pilula-mapa-flutuante", largura);
+        // Pista 3 (mordida de 0c233a960): sem imóveis ("Nenhum imóvel com estes filtros", como no laboratório com
+        // pet=1) a pílula não existe (E1373: só com pelo menos 1 imóvel); com imóveis, fica dentro da tela.
+        await expect(page.getByTestId("titulo-busca")).toBeVisible({ timeout: 30_000 });
+        const vazia = /^Nenhum imóvel/.test((await page.getByTestId("titulo-busca").innerText()).trim());
+        if (vazia) await expect(page.getByTestId("pilula-mapa-flutuante")).toHaveCount(0);
+        else await dentroDaTela(page, "pilula-mapa-flutuante", largura);
       }
 
       const lateral = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

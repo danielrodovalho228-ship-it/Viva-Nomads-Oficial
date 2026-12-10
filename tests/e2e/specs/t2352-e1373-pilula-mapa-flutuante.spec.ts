@@ -28,7 +28,11 @@ async function numeroDaContagem(page: Page) {
 
 /** No fim da página (rodapé à vista), a pílula não tapa nenhum texto nem link: o rodapé ganha a folga dela. */
 async function fimDaPaginaLivre(page: Page, largura: number) {
-  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  // Pista 3 (mordida de 0c233a960): com base de dados a página ainda cresce depois do 1.º salto (no laboratório, a
+  // 768 px, parava ~275 px acima do fim e a pílula ficava sobre cartões a meio da página). Rola até o fim ficar estável.
+  await expect
+    .poll(async () => page.evaluate(() => { window.scrollTo(0, document.documentElement.scrollHeight); return Math.ceil(scrollY + innerHeight) >= document.documentElement.scrollHeight - 1; }), { timeout: 15_000 })
+    .toBe(true);
   await expect(page.getByTestId("pilula-mapa-flutuante")).toBeVisible();
   const cobertos = await page.evaluate(() => {
     const pil = document.querySelector('[data-testid="pilula-mapa-flutuante"]')!.getBoundingClientRect();
