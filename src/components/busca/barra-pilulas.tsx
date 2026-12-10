@@ -62,7 +62,7 @@ export function BarraPilulas(p: {
     requestAnimationFrame(() => {
       const b = botaoAbrir.current;
       if (!b) return;
-      b.focus({ preventScroll: true });
+      // MUTANTE MF: sem foco
       // A barra volta para logo abaixo do cabeçalho preso (o <header> do site, ou o scroll-padding-top do app). Sem
       // animação: o painel some de uma vez, e a rolagem suave a meio deixava a barra tapada pelo cabeçalho.
       const caixaTopo = caixa.current?.getBoundingClientRect().top ?? 0;
