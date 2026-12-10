@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { dataBRT } from "@/lib/datas-brasilia";
 import { HREF_CONTRATO_DA_ESTADIA } from "@/lib/estadia/estadia";
 import Link from "next/link";
-import { FileSignature, MessageSquare } from "lucide-react";
+import { MessageSquare } from "lucide-react";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { listMinhasCandidaturas, type MinhaCandidatura } from "@/lib/data/leads-actions";
@@ -47,7 +47,7 @@ export default async function CandidaturasPage() {
 
       {candidaturas.length === 0 ? (
         <EmptyState
-          icon={FileSignature}
+          ilustracao="escolha"
           title="Você ainda não se candidatou"
           text="Quando você se candidatar a um imóvel, o acompanhamento aparece aqui — enviada, em análise e a resposta do proprietário."
           action={

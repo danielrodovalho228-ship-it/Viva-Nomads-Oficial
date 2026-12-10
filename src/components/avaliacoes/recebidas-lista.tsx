@@ -66,7 +66,7 @@ export function AvaliacoesRecebidasLista({
           {res.avaliacoes.length === 0 ? (
             <div className="mt-4">
               <EmptyState
-                icon={Star}
+                ilustracao="criterios"
                 title="Nenhuma avaliação publicada ainda"
                 text="Quando uma estadia termina, as duas partes avaliam. A avaliação aparece aqui depois de publicada."
                 action={

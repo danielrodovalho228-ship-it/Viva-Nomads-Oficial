@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { FILTROS_AVISOS, filtrarAvisos, ordemCronologica, type AvisoTela, type FiltroAvisos } from "@/lib/notifications/sino";
@@ -67,9 +68,11 @@ export function ListaAvisos({ avisos, falhou, filtroInicial }: { avisos: AvisoTe
           Não foi possível carregar os avisos agora. Recarregue a página em instantes.
         </p>
       ) : visiveis.length === 0 ? (
-        <p className="px-4 py-4 text-sm text-muted" data-testid="avisos-caixa-vazia">
-          {filtro === "todos" ? "Nenhum aviso por enquanto." : "Nenhum aviso com esta prioridade."}
-        </p>
+        // E1374 fornada 6 (10/12): a caixa vazia de verdade ("todos") ganha o sino da família; o vazio de filtro fica só com a frase.
+        <div className={`px-4 py-4 text-sm text-muted ${filtro === "todos" ? "flex flex-col items-center py-6 text-center" : ""}`} data-testid="avisos-caixa-vazia">
+          {filtro === "todos" && <IlustracaoViva nome="avisos" className="h-24 w-32" />}
+          <p className={filtro === "todos" ? "mt-4" : ""}>{filtro === "todos" ? "Nenhum aviso por enquanto." : "Nenhum aviso com esta prioridade."}</p>
+        </div>
       ) : (
         <ul className="divide-y divide-line">
           {visiveis.map((a) => {

@@ -113,7 +113,8 @@ test.describe("T402 — Conta leva 2: E68, E69, E70, E71, E75, E76", () => {
       const p = await abrir(browser, w, "/dashboard/conta/ajuda");
       await p.getByTestId("tela-ajuda").waitFor({ timeout: 20_000 });
       await fotoCarregou(p, "ajuda-contato");
-      await expect(p.getByTestId("ajuda-contato-linha")).toHaveText("Assistente Viva 24 h · resposta de uma pessoa em até 24 h");
+      // ASSERÇÃO ALTERADA (E1385, ORDEM-DUET-2258): a frase do assistente sem o "24 h" de atendimento.
+      await expect(p.getByTestId("ajuda-contato-linha")).toHaveText("O Assistente Viva responde a qualquer hora. Quando o seu caso precisa de uma pessoa da equipe, mostramos o prazo de resposta.");
       await expect(p.getByTestId("ajuda-link-fale")).toBeVisible();
       await expect(p.getByTestId("ajuda-desc-central")).toHaveText("Guias e respostas rápidas");
       await expect(p.getByTestId("ajuda-desc-termos")).toHaveText("As regras da plataforma");

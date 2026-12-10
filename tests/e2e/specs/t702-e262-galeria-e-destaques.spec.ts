@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, fotosReais, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { prepararRascunho } from "../fixtures/rascunho-cadastro";
+import { abrirTamanhoReal } from "../fixtures/ver-tamanho-real";
 
 /*
   T702 — E262 (reprova do E259 no QA, 30/10), nas duas larguras (1280 e 390):
@@ -87,7 +88,8 @@ test.describe("T702 — E262: galeria na abertura fria e destaques da prévia ×
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=revisao`, { waitUntil: "domcontentloaded" });
       await p.getByTestId("etapa-revisar").waitFor({ timeout: 30_000 });
-      await p.locator('[data-testid="previa-tamanho-real-abrir"]:visible').first().click();
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2251): a 390 o link mora na folha do "Ver prévia" (ee37763d7); a fixture abre-a antes.
+      await abrirTamanhoReal(p, largura);
       const previa = p.getByTestId("previa-tamanho-real");
       await expect(previa.getByTestId("destaques-imovel")).toBeVisible({ timeout: 15_000 });
       const naPrevia = await textos(p, '[data-testid="previa-tamanho-real"]');

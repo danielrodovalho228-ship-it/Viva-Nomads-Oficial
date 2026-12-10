@@ -3,6 +3,7 @@ import { test, expect, type Browser } from "@playwright/test";
 import { spawn, type ChildProcess } from "node:child_process";
 import { createWriteStream, existsSync } from "node:fs";
 import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { MOTIVO_PORTAS_ESCONDIDAS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T597 — E213-B: limpeza automática da saída (Prompt 38) × renovação dentro da janela do D-5. A remarcação vem do
@@ -227,6 +228,8 @@ async function rodarCron() {
 
 test.describe("T597 — E213-B: limpeza D-5 × renovação dentro da janela", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
+  // E1368 (ORDEM-DUET-2190): com a flag dos serviços desligada, o pedido automático de limpeza não dispara (trava P9).
+  test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
   test.describe.configure({ mode: "serial", timeout: 300_000 });
   test.use({ actionTimeout: 15_000, navigationTimeout: 30_000 });
 

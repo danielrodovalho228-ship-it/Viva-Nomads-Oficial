@@ -13,6 +13,7 @@
   instruções de chegada são um painel da própria página.
 */
 import { HREF_ESTADIA, HREF_CONTRATO_DA_ESTADIA, acoesDaEstadia as fileiraDaEstadia, type FaseEstadia, type PapelEstadia } from "./estadia.ts";
+import { servicosPublicosLigados } from "../flags.ts";
 
 export type { PapelEstadia };
 
@@ -68,7 +69,7 @@ export function encerrarDaEstadia(papel: PapelEstadia, c: ContratoDaEstadia): { 
 }
 
 /** Os itens do cogumelo "Ações desta estadia", na ordem da folha. */
-export function acoesDaEstadia(papel: PapelEstadia, c: ContratoDaEstadia): AcaoEstadia[] {
+export function acoesDaEstadia(papel: PapelEstadia, c: ContratoDaEstadia, servicos: boolean = servicosPublicosLigados()): AcaoEstadia[] {
   const pode = permitidas(papel, c);
   const vigente = c.fase !== "encerrada";
   const base = HREF_ESTADIA(c.id);
@@ -76,7 +77,9 @@ export function acoesDaEstadia(papel: PapelEstadia, c: ContratoDaEstadia): AcaoE
   // na própria página): a folha só leva o que a página não mostra.
   const out: AcaoEstadia[] = [{ chave: "contrato", rotulo: "Ver o contrato", href: hrefContrato(papel, c.id) }];
   if (pode.has("propor_alteracao")) out.push({ chave: "alteracao", rotulo: "Propor alteração de datas", href: `${base}/alteracao` });
-  if (vigente) {
+  // E1368 (portas internas): "Pedir limpeza" e "Pedir manutenção" levam à busca de parceiros — com os serviços
+  // públicos escondidos pela flag, as duas saem da folha (nunca um link para o 404).
+  if (vigente && servicos) {
     out.push({ chave: "limpeza", rotulo: "Pedir limpeza", href: hrefPedirServico("limpeza", c) });
     out.push({ chave: "manutencao", rotulo: "Pedir manutenção", href: hrefPedirServico("manutencao", c) });
   }

@@ -67,7 +67,8 @@ test("'Conferência de entrada' saiu do menu", () => {
 
 test("MENUS-5: fora do /admin, todo papel navega pelo topo (sem barra lateral); a barra lateral só na equipe", () => {
   const s = readFileSync("src/components/layout/dashboard-shell.tsx", "utf8");
-  assert.match(s, /const papelTopo = naAreaAdmin \? null : papelAtivo;/);
+  // E1371: o papel do topo sai de contaDaCasca (no /admin, null — a trava e1371-parceiro-na-conta.test.ts executa a rotina).
+  assert.match(s, /const \{ papelTopo, itensConta \} = contaDaCasca\(/);
   assert.match(s, /\{!papelTopo && <aside [^>]*data-testid="barra-lateral">/);
   assert.match(s, /<TopoPainel papel=\{papelTopo\}/);
   assert.match(s, /<SubabasPainel papel=\{papelTopo\}/);

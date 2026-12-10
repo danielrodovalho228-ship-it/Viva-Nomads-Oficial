@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { ArrowUpRight, HardHat } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
+import type { NomeIlustracao } from "@/lib/ilustracoes/nomes";
 
 /**
  * Placeholder padrão "Em construção" — SEMPRE dentro da casca do dashboard.
@@ -24,7 +26,7 @@ export function EmConstrucao({
     <>
       <PageTitle title={title} subtitle="Em construção" />
       <EmptyState
-        icon={HardHat}
+        ilustracao="reparo"
         title="Em construção"
         text={text} action={<ButtonLink href="/dashboard" variant="secondary" size="sm">Voltar ao Início</ButtonLink>} />
     </>
@@ -134,27 +136,35 @@ export function Panel({
  * Estado vazio (Prompt 48): uma frase do que acontece aqui e o PRÓXIMO PASSO (obrigatório). Sem ilustração genérica
  * de "nada aqui" — no máximo o ícone pequeno da área, em cinza. Fila do admin vazia usa <FilaVazia> (com a data da
  * última decisão).
+ * Exceção (E1374, Gerente 09/12, nos termos da dos Favoritos da E1370): com `ilustracao`, um desenho da família da
+ * Viva em cima e tudo ao centro, no lugar do ícone. Só nomes da família (NomeIlustracao); nada de desenho genérico.
  */
 export function EmptyState({
   icon: Icon,
+  ilustracao,
   title,
   text,
   action,
 }: {
   icon?: React.ComponentType<{ className?: string }>;
+  ilustracao?: NomeIlustracao;
   title: string;
   text: string;
   action: React.ReactNode;
 }) {
   return (
     <div data-testid="estado-vazio" className="rounded-xl border border-line bg-white p-6 sm:p-8">
-      <div className="flex items-start gap-3">
-        {Icon && (
-          <span data-testid="estado-vazio-icone" className="mt-1 shrink-0 text-muted" aria-hidden>
-            <Icon className="h-5 w-5" />
-          </span>
+      <div className={ilustracao ? "flex flex-col items-center text-center" : "flex items-start gap-3"}>
+        {ilustracao ? (
+          <IlustracaoViva nome={ilustracao} className="h-24 w-32" />
+        ) : (
+          Icon && (
+            <span data-testid="estado-vazio-icone" className="mt-1 shrink-0 text-muted" aria-hidden>
+              <Icon className="h-5 w-5" />
+            </span>
+          )
         )}
-        <div className="min-w-0">
+        <div className={ilustracao ? "mt-4 flex min-w-0 flex-col items-center" : "min-w-0"}>
           {/* Varredura 01/11: h2 — o estado vazio vem logo abaixo do h1 da tela (antes h3 pulava um nível). */}
           <h2 className="font-title text-base font-semibold text-ink">{title}</h2>
           <p className="mt-1 max-w-md text-sm text-muted">{text}</p>

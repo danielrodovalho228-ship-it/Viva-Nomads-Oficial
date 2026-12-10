@@ -86,6 +86,9 @@ function bancoFalso(inicial: string[] = []) {
 }
 
 const SENHA = "uma-senha-de-teste-com-16+";
+/** ASSERÇÃO ALTERADA (ORDEM-DUET-2260): as corridas usam a lista de exceções REAL, como a linha de comando (antes, []
+ *  — que valia por a lista nascer vazia). Sem ela a segunda corrida recusaria a proprietario2 (teste "D7" abaixo). */
+const EXCECOES: { email: string; motivo: string }[] = JSON.parse(readFileSync("scripts/teste/excecoes-de-dominio.json", "utf8"));
 const instantaneo = (b: ReturnType<typeof bancoFalso>) =>
   JSON.stringify({
     contas: b.contas.map((c) => c.email).sort(),
@@ -101,11 +104,28 @@ test("P2.3 — o domínio único: as 13 personas do laboratório com a mesma par
   const personas = ELENCO.filter((c) => c.familia === "personas");
   assert.equal(personas.length, 13);
   assert.deepEqual(personas.map((c) => c.email), PERSONAS.map((p: { email: string }) => paraDominioDeTestes(p.email)));
-  assert.ok(ELENCO.every((c) => c.email.endsWith(`@${DOMINIO_TESTE}`)));
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2260 e 2273): toda conta do elenco fora do domínio de testes está na lista de
+  // exceções e tem is_teste; as exceções que NÃO são do elenco são só as contas que já viviam no banco de testes
+  // (ORDEM-DUET-2273) — a semente não as cria nem as toca.
+  const excecoes: { email: string; motivo: string }[] = JSON.parse(readFileSync("scripts/teste/excecoes-de-dominio.json", "utf8"));
+  const emails = excecoes.map((x) => x.email);
+  const foraDoElenco = ELENCO.filter((c) => !c.email.endsWith(`@${DOMINIO_TESTE}`));
+  for (const c of foraDoElenco) {
+    assert.ok(emails.includes(c.email), `${c.email}: do elenco, fora do domínio e fora das exceções`);
+    assert.equal((c.marcas as { is_teste?: boolean }).is_teste, true, c.email);
+  }
+  const alheias = excecoes.filter((x) => !ELENCO.some((c) => c.email === x.email));
+  assert.equal(alheias.length, 6);
+  for (const x of alheias) assert.match(x.motivo, /^ORDEM-DUET-2273: /, x.email);
 });
 
-test("P2.2 — as quatro famílias e as marcas exactas", () => {
-  assert.deepEqual([...FAMILIAS].sort(), ["equipe", "observador", "personas", "qa"].sort());
+test("P2.2 — as cinco famílias e as marcas exactas", () => {
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2260): a quinta família, "combinada" (a proprietario2 das jornadas do Zeus).
+  assert.deepEqual([...FAMILIAS].sort(), ["combinada", "equipe", "observador", "personas", "qa"].sort());
+  assert.deepEqual(ELENCO.find((c) => c.email === "proprietario2@vivanomads.com.br")!.marcas, { role: "owner", is_teste: true });
+  // ORDEM-DUET-2268: a conta do Zeus, morador comum (tenant, sem nenhuma marca de QA nem de equipe), na mesma família.
+  const zeus = ELENCO.find((c) => c.email === "zeus@vivanomads.com.br");
+  assert.deepEqual(zeus && { familia: zeus.familia, marcas: zeus.marcas }, { familia: "combinada", marcas: { role: "tenant", is_teste: true } });
   const por = (e: string) => ELENCO.find((c) => c.email === e)! as { marcas: Record<string, unknown>; totp?: boolean };
   assert.deepEqual(por("equipe.decide@teste.vivanomads.test").marcas, { role: "admin", qa_admin: false, qa_leitor: false, is_teste: false, recebe_alertas_operacionais: true });
   assert.equal(por("equipe.decide@teste.vivanomads.test").totp, true);
@@ -115,11 +135,11 @@ test("P2.2 — as quatro famílias e as marcas exactas", () => {
 
 test("S3 — a semente corrida duas vezes: o mesmo estado; nada apagado nem duplicado", async () => {
   const b = bancoFalso();
-  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
   const depois1 = instantaneo(b);
   const contas1 = b.contas.length;
   const antesDaSegunda = b.escritas.length;
-  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
   assert.equal(instantaneo(b), depois1);
   assert.equal(b.contas.length, contas1);
   assert.equal(b.contas.length, ELENCO.length);
@@ -136,7 +156,7 @@ test("S3 — a semente corrida duas vezes: o mesmo estado; nada apagado nem dupl
 
 test("S3 — uma conta que já existe (criada à mão) é actualizada, não recriada", async () => {
   const b = bancoFalso(["ana.lima@teste.vivanomads.test"]);
-  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
   assert.equal(b.contas.filter((c) => c.email === "ana.lima@teste.vivanomads.test").length, 1);
   assert.equal(b.contas.find((c) => c.email === "ana.lima@teste.vivanomads.test")!.id, "u0");
   assert.ok(b.escritas.includes("atualizarConta u0"));
@@ -144,7 +164,7 @@ test("S3 — uma conta que já existe (criada à mão) é actualizada, não recr
 
 test("S9 — uma conta fora de @teste.vivanomads.test, não listada: recusa, nomeando-a, SEM escrever nada (N = 0)", async () => {
   const b = bancoFalso(["alguem@gmail.com", "ana.lima@teste.vivanomads.test"]);
-  await assert.rejects(semear({ porto: b.porto, senha: SENHA, excecoes: [] }), (e: Error) => /alguem@gmail\.com/.test(e.message));
+  await assert.rejects(semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES }), (e: Error) => /alguem@gmail\.com/.test(e.message) && !/proprietario2/.test(e.message));
   assert.deepEqual(b.escritas, []);
   // Listada nas exceções (o e-mail exacto, com motivo): passa.
   await semear({ porto: b.porto, senha: SENHA, excecoes: [{ email: "alguem@gmail.com", motivo: "teste" }] });
@@ -153,14 +173,32 @@ test("S9 — uma conta fora de @teste.vivanomads.test, não listada: recusa, nom
   assert.deepEqual(contasForaDoDominio(["a@gmail.com"], [{ email: "A@gmail.com ", motivo: "x" }]), [], "a exceção compara normalizada");
 });
 
-test("S9 — o ficheiro de exceções nasce vazio", () => {
-  assert.deepEqual(JSON.parse(readFileSync("scripts/teste/excecoes-de-dominio.json", "utf8")), []);
+test("S9 — o ficheiro de exceções: as 2 contas combinadas (2260, 2268) e as 6 contas que já viviam no banco de testes (2273), e-mail exacto com motivo", () => {
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2273): às duas contas combinadas das jornadas do Zeus juntam-se as 6 contas
+  // legítimas do ambiente de teste que a corrida de 10/12 encontrou (decisão do Gerente: nada se apaga). O endereço da
+  // conta pessoal só vive no ficheiro: aqui confere-se pelo motivo.
+  const x: { email: string; motivo: string }[] = JSON.parse(readFileSync("scripts/teste/excecoes-de-dominio.json", "utf8"));
+  assert.equal(x.length, 8);
+  assert.deepEqual(x.slice(0, 2).map((e) => e.email), ["proprietario2@vivanomads.com.br", "zeus@vivanomads.com.br"]);
+  assert.match(x[0].motivo, /ORDEM-DUET-2260/);
+  assert.match(x[1].motivo, /ORDEM-DUET-2268/);
+  const motivo = (e: string) => x.find((y) => y.email === e)?.motivo;
+  for (const e of ["proprietario1@vivanomads.com.br", "inquilino1@vivanomads.com.br"])
+    assert.equal(motivo(e), "ORDEM-DUET-2273: conta de teste provada do elenco — QA do Gerente", e);
+  for (const e of ["lotus-ocupado@vivanomads.com.br", "lotus-importa@vivanomads.com.br", "lotus-semfotos@vivanomads.com.br"])
+    assert.equal(motivo(e), "ORDEM-DUET-2273: conta das rondas da Lótus, executora de QA", e);
+  const pessoal = x.filter((y) => y.motivo === "ORDEM-DUET-2273: conta pessoal do Daniel no ambiente de teste");
+  assert.equal(pessoal.length, 1);
+  assert.match(pessoal[0].email, /^[^@\s]+@gmail\.com$/, "e-mail exacto, sem curinga");
+  // Cada exceção é um e-mail exacto (minúsculas, sem espaços, sem curinga) e aparece uma só vez.
+  for (const y of x) assert.match(y.email, /^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]+$/, y.email);
+  assert.equal(new Set(x.map((y) => y.email)).size, x.length);
 });
 
 test("S4 — a conta da equipe com qualquer marca de QA (ou uma linha em qa_entradas, ou sem TOTP): a semente falha", async () => {
   for (const estraga of [{ qa_admin: true }, { qa_leitor: true }, { is_teste: true }, { role: "tenant" }, { recebe_alertas_operacionais: false }]) {
     const b = bancoFalso();
-    await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+    await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
     const equipe = b.contas.find((c) => c.email === "equipe.decide@teste.vivanomads.test")!;
     b.perfis.set(equipe.id, { ...b.perfis.get(equipe.id)!, ...estraga });
     const perfis = await b.porto.lerPerfis(ELENCO.map((c) => c.email));
@@ -168,7 +206,7 @@ test("S4 — a conta da equipe com qualquer marca de QA (ou uma linha em qa_entr
     assert.ok(erros.some((m) => m.includes("equipe.decide")), `${JSON.stringify(estraga)}: ${erros.join("; ")}`);
   }
   const b = bancoFalso();
-  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
   const perfis = await b.porto.lerPerfis(ELENCO.map((c) => c.email));
   assert.deepEqual(conferirElenco({ perfis, qaEntradas: { "equipe.decide@teste.vivanomads.test": 0 }, totp: { "equipe.decide@teste.vivanomads.test": true } }), []);
   assert.ok(conferirElenco({ perfis, qaEntradas: { "equipe.decide@teste.vivanomads.test": 1 }, totp: { "equipe.decide@teste.vivanomads.test": true } }).some((m) => /qa_entradas/.test(m)));
@@ -180,7 +218,7 @@ test("S4 — a semente falha (não só a função) quando uma marca da equipe fi
   // O banco "ignora" a escrita das marcas da equipe (como uma política que a reverte): a conferência apanha.
   const gravar = b.porto.gravarPerfil;
   b.porto.gravarPerfil = async (id, marcas) => (marcas.role === "admin" && marcas.qa_admin === false ? gravar(id, { ...marcas, is_teste: true }) : gravar(id, marcas));
-  await assert.rejects(semear({ porto: b.porto, senha: SENHA, excecoes: [] }), /equipe\.decide/);
+  await assert.rejects(semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES }), /equipe\.decide/);
 });
 
 test("S5 — o elenco sem uma das quatro famílias: a semente falha", () => {
@@ -236,8 +274,8 @@ test("F-S4 — uma marca ausente nunca conta como certa (nem a que devia ser fal
 
 test("P3.4 — a semente cria a caixa simulada (o bucket privado lab-caixa) uma vez só", async () => {
   const b = bancoFalso();
-  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
-  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
   assert.deepEqual([...b.buckets], ["lab-caixa"]);
   assert.equal(b.escritas.filter((e) => e === "criarCaixa").length, 1);
 });
@@ -289,7 +327,7 @@ test("o segundo contrato da semente: Paulo Essencial (dono) e Ana Souza (morador
   assert.equal(original.inicioEmDias ?? -10, -10, "o contrato existente não muda");
   const b = bancoFalso();
   const linhas: string[] = [];
-  await semear({ porto: b.porto, senha: SENHA, excecoes: [], log: (s) => linhas.push(s) });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES, log: (s) => linhas.push(s) });
   const pid = b.imoveis.find((i) => i.title === futuro[0].titulo)!.id;
   assert.equal(b.contratos.find((c) => c.property_id === pid)!.inicioEmDias, 10, "a semente pede a entrada futura ao criar");
   assert.ok(linhas.some((l) => l.includes(futuro[0].titulo) && /VN-CT-[0-9A-F]{8}/.test(l)), "a semente diz o número do contrato novo");
@@ -319,7 +357,7 @@ test("criarContrato (personas): por omissão a entrada fica 10 dias atrás; com 
 // enquanto ele estiver por assinar; o contrato do Imóvel 1 nunca é escrito.
 test("R3 — a segunda corrida renova as datas do contrato de entrada futura (por assinar) e nunca escreve no do Imóvel 1", async () => {
   const b = bancoFalso();
-  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
   const futuro = IMOVEIS_DA_SEMENTE.find((i) => (i.inicioEmDias ?? -10) > 0)!;
   const pidF = b.imoveis.find((i) => i.title === futuro.titulo)!.id;
   const pid1 = b.imoveis.find((i) => i.title === "[semente] Imóvel 1 — Paulo Essencial")!.id;
@@ -328,7 +366,7 @@ test("R3 — a segunda corrida renova as datas do contrato de entrada futura (po
   cF.inicioEmDias = -3; // a janela passou desde a primeira corrida
   const antes = b.escritas.length;
   const linhas: string[] = [];
-  await semear({ porto: b.porto, senha: SENHA, excecoes: [], log: (s) => linhas.push(s) });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES, log: (s) => linhas.push(s) });
   const segunda = b.escritas.slice(antes);
   assert.deepEqual(segunda.filter((e) => e.startsWith("renovarContrato")), [`renovarContrato ${cF.id}`]);
   assert.equal(cF.inicioEmDias, 10, "a entrada volta a ficar 10 dias à frente");
@@ -338,14 +376,14 @@ test("R3 — a segunda corrida renova as datas do contrato de entrada futura (po
 
 test("R3 — um contrato de entrada futura já assinado não é renovado (a semente diz que as datas ficam)", async () => {
   const b = bancoFalso();
-  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
   const futuro = IMOVEIS_DA_SEMENTE.find((i) => (i.inicioEmDias ?? -10) > 0)!;
   const cF = b.contratos.find((c) => c.property_id === b.imoveis.find((i) => i.title === futuro.titulo)!.id)!;
   cF.assinado = true;
   cF.inicioEmDias = -3;
   const antes = b.escritas.length;
   const linhas: string[] = [];
-  await semear({ porto: b.porto, senha: SENHA, excecoes: [], log: (s) => linhas.push(s) });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES, log: (s) => linhas.push(s) });
   assert.ok(!b.escritas.slice(antes).some((e) => e.startsWith("renovarContrato")));
   assert.equal(cF.inicioEmDias, -3);
   assert.ok(linhas.some((l) => l.includes(futuro.titulo) && /assinado/.test(l)), linhas.join("\n"));
@@ -378,14 +416,14 @@ test("R3 — renovarContrato (personas): uma chamada à função remarcar_bloco_
 // E1283 (ORDEM-DUET 1587, lote 63): a semente ignora o contrato cancelado e recria um vivo; o cancelado fica intocado.
 test("D1 — com o contrato da semente cancelado, a semente cria um novo contrato vivo; o cancelado fica intocado", async () => {
   const b = bancoFalso();
-  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
   const futuro = IMOVEIS_DA_SEMENTE.find((i) => (i.inicioEmDias ?? -10) > 0)!;
   const pid = b.imoveis.find((i) => i.title === futuro.titulo)!.id;
   const morto = b.contratos.find((c) => c.property_id === pid)!;
   morto.status = "cancelado";
   morto.inicioEmDias = -3;
   const antes = JSON.stringify(morto);
-  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
   const doImovel = b.contratos.filter((c) => c.property_id === pid);
   assert.equal(doImovel.length, 2);
   assert.equal(JSON.stringify(morto), antes, "o cancelado fica intocado");
@@ -395,12 +433,12 @@ test("D1 — com o contrato da semente cancelado, a semente cria um novo contrat
 
 test("D2 — correr a semente duas vezes depois do cancelamento não cria dois contratos vivos", async () => {
   const b = bancoFalso();
-  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
   const futuro = IMOVEIS_DA_SEMENTE.find((i) => (i.inicioEmDias ?? -10) > 0)!;
   const pid = b.imoveis.find((i) => i.title === futuro.titulo)!.id;
   b.contratos.find((c) => c.property_id === pid)!.status = "cancelado";
-  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
-  await semear({ porto: b.porto, senha: SENHA, excecoes: [] });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
   assert.equal(b.contratos.filter((c) => c.property_id === pid && c.status !== "cancelado").length, 1);
 });
 
@@ -422,4 +460,50 @@ test("D3 — o porto real procura só os contratos não cancelados (status=neq.c
   } finally {
     globalThis.fetch = antes;
   }
+});
+
+test("D7 (ORDEM-DUET-2260) — a proprietario2 só passa pela exceção: sem a lista, a segunda corrida recusa, nomeando-a, sem escrever", async () => {
+  const b = bancoFalso();
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
+  assert.ok(b.contas.some((c) => c.email === "proprietario2@vivanomads.com.br"), "a semente cria a proprietario2");
+  const antes = b.escritas.length;
+  await assert.rejects(semear({ porto: b.porto, senha: SENHA, excecoes: [] }), (e: Error) => /proprietario2@vivanomads\.com\.br/.test(e.message));
+  assert.equal(b.escritas.length, antes, "nada escrito");
+});
+
+test("D7 (ORDEM-DUET-2268) — o zeus@ entra como morador de teste e só pela sua exceção: sem ela, a segunda corrida recusa-o, sem escrever", async () => {
+  const b = bancoFalso();
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
+  const conta = b.contas.find((c) => c.email === "zeus@vivanomads.com.br");
+  assert.ok(conta, "a semente cria o zeus@");
+  const perfil = (await b.porto.lerPerfis(["zeus@vivanomads.com.br"]))[0] as Record<string, unknown>;
+  assert.equal(perfil.role, "tenant");
+  assert.equal(perfil.is_teste, true);
+  assert.notEqual(perfil.qa_admin, true);
+  assert.notEqual(perfil.qa_leitor, true);
+  const antes = b.escritas.length;
+  const soProprietario2 = EXCECOES.filter((x) => x.email !== "zeus@vivanomads.com.br");
+  await assert.rejects(
+    semear({ porto: b.porto, senha: SENHA, excecoes: soProprietario2 }),
+    (e: Error) => /zeus@vivanomads\.com\.br/.test(e.message) && !/proprietario2/.test(e.message),
+  );
+  assert.equal(b.escritas.length, antes, "nada escrito");
+});
+
+test("ORDEM-DUET-2273 — com as 6 contas que já viviam no banco de testes, a semente corre e não as toca; uma conta inventada fora da lista ainda recusa tudo", async () => {
+  const alheias = EXCECOES.filter((x) => !ELENCO.some((c) => c.email === x.email)).map((x) => x.email);
+  assert.equal(alheias.length, 6);
+  // A corrida de 10/12: o banco já tinha as 6. Com a lista real, passa; as 6 não são criadas nem actualizadas.
+  const b = bancoFalso(alheias);
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
+  const idsAlheias = alheias.map((_, i) => `u${i}`);
+  assert.deepEqual(b.escritas.filter((w) => idsAlheias.some((id) => w.endsWith(` ${id}`))), [], "nenhuma escrita nas 6 contas");
+  assert.equal(b.contas.length, alheias.length + ELENCO.length);
+  // A guarda continua a morder: uma conta inventada fora do domínio e fora da lista recusa a corrida inteira.
+  const c = bancoFalso([...alheias, "inventada@vivanomads.com.br"]);
+  await assert.rejects(
+    semear({ porto: c.porto, senha: SENHA, excecoes: EXCECOES }),
+    (e: Error) => /há 1 conta\(s\).*inventada@vivanomads\.com\.br — nada foi escrito/.test(e.message),
+  );
+  assert.deepEqual(c.escritas, [], "nada escrito");
 });

@@ -16,6 +16,7 @@ import { BairroPagina, metadadosDoBairro, type BairroDados } from "@/components/
 import { descricaoPolo } from "@/lib/seo/meta-descricao";
 import { destinosAtivos } from "@/lib/data/tempos";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 
 export const revalidate = 60;
 
@@ -140,7 +141,9 @@ export default async function PoloPage({ params }: Params) {
           </div>
         ) : (
           <div className="mt-8 rounded-xl border border-dashed border-sage-200 p-8 text-center">
-            <p className="text-muted">Ainda não há imóveis publicados perto de {p.referencia}.</p>
+            {/* E1374 fornada 3: o desenho da família no vazio do polo. */}
+            <IlustracaoViva nome="cidade" className="mx-auto h-24 w-32" />
+            <p className="mt-4 text-muted">Ainda não há imóveis publicados perto de {p.referencia}.</p>
             <ButtonLink href={`/cidades/${cidade}`} variant="outline" className="mt-4">
               Ver todos os imóveis em {c.name}
             </ButtonLink>

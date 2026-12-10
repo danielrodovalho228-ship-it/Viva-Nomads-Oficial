@@ -59,6 +59,13 @@ function mascaras(raiz: Page | Locator): Locator[] {
 
 async function pronta(page: Page) {
   await page.evaluate(() => document.fonts.ready);
+  // ORDEM-DUET-2242/2243: o <html> tem `scroll-smooth` (src/app/layout.tsx), e o scrollTo(0, 0) animado nem sempre assentava
+  // antes da captura (rolagem residual de 0, 3 ou 8 px entre corridas). Na captura da página inteira, o elemento fixo — o
+  // "Fale com a Viva" — descia esses mesmos pixels. A rolagem passa a ser instantânea e o topo é confirmado antes da captura;
+  // o botão continua na imagem, sem máscara.
+  await page.evaluate(() => {
+    document.documentElement.style.scrollBehavior = "auto";
+  });
   // Desce a página aos poucos para os blocos tardios (avaliações, parecidos) carregarem antes da captura inteira.
   await page.evaluate(async () => {
     for (let y = 0; y < document.body.scrollHeight; y += window.innerHeight) {
@@ -69,6 +76,10 @@ async function pronta(page: Page) {
   });
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.waitForTimeout(800);
+  // Topo confirmado: sem isto a captura não sai (falha aqui, antes da comparação — nunca vira "falha esperada").
+  await expect
+    .poll(() => page.evaluate(() => window.scrollY), { message: "a página volta ao topo (rolagem = 0) antes da captura", timeout: 5_000 })
+    .toBe(0);
 }
 
 async function entrarComo(browser: Browser, email: string, senha: string, largura: number, app: boolean): Promise<Page> {
@@ -105,12 +116,8 @@ test.describe("T263 — Regressão visual do Prompt 41", () => {
         await page.addInitScript(() => localStorage.removeItem("vn:ultima-busca"));
         await page.goto("/imoveis/ube-001", { waitUntil: "networkidle" });
         await pronta(page);
-        // FALHA ESPERADA — E990 (julgamento do Gerente, 16/11/2026): a linha "Assistente Viva 24 h · resposta de uma pessoa
-        // em até 24 h" sumiu do rodapé sem decisão. Esta tela mostra o rodapé, por isso fica com a referência ANTIGA até o
-        // coordenador decidir restaurar ou remover a linha. A marca vem logo antes da comparação: o teste corre inteiro, e
-        // qualquer falha anterior (carregar, ficar pronta) continua reprovando. É estrita: no dia em que a imagem voltar a
-        // bater, o teste acusa "esperava falhar, passou" — aí a referência se atualiza e esta marca sai, no PR da correção.
-        test.fail(true, "E990 (Gerente, 16/11/2026): rodapé sem a linha 'Assistente Viva 24 h'; referência antiga mantida até a decisão");
+        // E990 decidido (coordenador, 10/12, ORDEM-DUET-2253): o rodapé tem a linha "Assistente Viva" (sem "24 h"). A
+        // referência foi regravada no fluxo de linhas de base, nas duas larguras, e a marca de falha esperada saiu.
         await expect(page).toHaveScreenshot(`01-imovel-inteiro-${largura}.png`, { fullPage: true, mask: mascaras(page), maxDiffPixelRatio: 0.02 });
       });
     });

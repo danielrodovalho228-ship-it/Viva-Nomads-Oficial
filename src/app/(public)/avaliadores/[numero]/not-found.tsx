@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BuscaNaoEncontrada } from "@/components/layout/busca-nao-encontrada";
 import { SCRIPT_GUARDA_BUSCA_404 } from "@/lib/navegacao/busca-404";
-import { NotFoundIllustration } from "@/components/illustrations";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { DestaquesDa404 } from "@/components/nao-encontrada/destaques-da-404";
 
 // robots: null — fica só o noindex do Next, sem o "index, follow" da raiz (como na 404 do site).
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
 export default function AvaliadorNaoEncontrado() {
   return (
     <div className="container-page flex flex-col items-center py-12 text-center" data-testid="avaliador-nao-encontrado">
-      <NotFoundIllustration />
+      <IlustracaoViva nome="caminho" className="h-36 w-48" />
       <p className="mt-8 font-title text-2xl font-semibold text-ink">404</p>
       <h1 className="mt-2 font-title text-2xl font-semibold text-ink">Página não encontrada</h1>
       <p className="mt-2 max-w-md text-muted">

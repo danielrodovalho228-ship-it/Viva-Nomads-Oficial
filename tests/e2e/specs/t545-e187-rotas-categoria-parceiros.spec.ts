@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T545 — E187: /parceiros/<categoria> não cai mais no 404. Limpeza, montagem e mudança abrem a busca de parceiros já
@@ -8,6 +9,7 @@ import { test, expect } from "@playwright/test";
 const SAIDA = "tests/laboratorio/saida";
 
 test.describe("T545 — E187: rotas de categoria de parceiros", () => {
+  test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
   for (const [rota, categoria] of [["limpeza", "limpeza"], ["montagem", "montagem"], ["mudancas", "mudanca"]] as const) {
     test(`/parceiros/${rota} → busca filtrada em ${categoria}`, async ({ page }) => {
       await page.setViewportSize({ width: 390, height: 844 });

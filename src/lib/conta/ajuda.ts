@@ -1,8 +1,12 @@
 /*
   A8 — Conta › Ajuda (mockup perfil-08): os quatro atalhos, na ordem do desenho, e o rodapé. Puro.
 */
-/** E71: a frase do cartão de contato — o assistente responde na hora; uma pessoa, em até 24 h (a promessa pública). */
-export const CONTATO_LINHA = "Assistente Viva 24 h · resposta de uma pessoa em até 24 h";
+import { TEXTO_ASSISTENTE_AJUDA } from "../../config/atendimento.ts";
+/**
+ * E71: a frase do cartão de contato. E1385 (ORDEM-DUET-2258): a mesma frase da ajuda pública, sem o "24 h" de
+ * atendimento — o prazo de uma pessoa aparece no chamado (esperaResposta).
+ */
+export const CONTATO_LINHA = TEXTO_ASSISTENTE_AJUDA;
 
 export interface LinkAjuda {
   id: "central" | "fale" | "termos" | "privacidade";

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { Handshake } from "lucide-react";
 import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { useDashDemo } from "@/lib/demo/demo-mode";
@@ -84,7 +83,7 @@ export function ClosingClient({ realCtx, fechos = null }: { realCtx: FechamentoC
       <>
         <PageTitle title="Fechamento" subtitle="O fechamento começa quando você aceita um candidato — ele herda o imóvel, as partes e os valores da candidatura." />
         <EmptyState
-          icon={Handshake}
+          ilustracao="contrato"
           title={TEXTOS_FECHOS.semPorFecharTitulo}
           text={TEXTOS_FECHOS.semPorFecharTexto}
           action={
@@ -103,7 +102,7 @@ export function ClosingClient({ realCtx, fechos = null }: { realCtx: FechamentoC
         subtitle="O fechamento começa quando você aceita um candidato — ele herda o imóvel, as partes e os valores da candidatura."
       />
       <EmptyState
-        icon={Handshake}
+        ilustracao="escolha"
         title="Nenhuma candidatura aceita ainda"
         text="Aceite um interessado em Interessados para iniciar o fechamento. Cada contrato nasce de uma candidatura aceita — nada de dados de exemplo."
         action={

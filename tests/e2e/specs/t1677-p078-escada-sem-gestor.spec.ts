@@ -4,6 +4,8 @@ import { CARTEIRAS_MINIMO_IMOVEIS, TEXTO_CARTEIRAS } from "../../../src/config/p
 import { FAIXAS_COMISSAO_PADRAO, INTRO_ESCADA_TAXAS, TAXA_MENOR_TEXTO, escadaTaxasCurta, escadaTaxasItens, escadaTaxasTexto, rotuloFaixaTaxa } from "../../../src/lib/cobranca/regra";
 import { achadosProibidos } from "../../../src/lib/frases-proibidas";
 import { MOTIVO_PRECOS_SUSPENSA } from "../fixtures/precos";
+// E1368 (i): as páginas de serviços seguem a flag; o laboratório constrói com ela ligada (laboratorio.yml, lab-critico.yml).
+const SERVICOS = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO === "on";
 
 /*
   T1677 — prompt 078 (decisão do Daniel, 16/11/2026): lançar SEM o Plano Gestor público de 4%.
@@ -122,6 +124,7 @@ for (const largura of [390, 1280] as const) {
     }
 
     test('/parceiros: o cartão "Gestores e administradoras" traz a linha de carteiras e "Ver as taxas"; sem Plano Gestor nem 4%', async ({ page }) => {
+      test.skip(!SERVICOS, "E1368: versão de serviços escondida por flag (NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO≠on); o estado escondido é da t2352");
       await abrir(page, "/parceiros");
       const cartao = page.getByTestId("parceiros-tipos").locator(":scope > li").filter({ hasText: "Gestores e administradoras" });
       await expect(cartao).toHaveCount(1);

@@ -64,8 +64,12 @@ test("E84: links antigos do atendimento (?novo=1, ?chamado=…, e-mails) seguem 
 test("E84: a promessa de atendimento aparece UMA vez por página (antes, 4× na /ajuda)", () => {
   const hub = ler("app/(public)/ajuda/page.tsx");
   const fale = ler("app/(public)/ajuda/fale-com-a-viva/page.tsx");
-  assert.equal(conta(hub, "{PROMESSA_ATENDIMENTO}"), 1);
-  assert.equal(conta(fale, "{PROMESSA_ATENDIMENTO}"), 1);
+  // ASSERÇÃO ALTERADA (E1385, ORDEM-DUET-2258): a frase do assistente sem "24 h" (TEXTO_ASSISTENTE_AJUDA) no lugar da
+  // promessa, UMA vez por página como antes; a promessa antiga já não aparece nestas duas páginas.
+  assert.equal(conta(hub, "{TEXTO_ASSISTENTE_AJUDA}"), 1);
+  assert.equal(conta(fale, "{TEXTO_ASSISTENTE_AJUDA}"), 1);
+  assert.equal(conta(hub, "PROMESSA_ATENDIMENTO"), 0);
+  assert.equal(conta(fale, "PROMESSA_ATENDIMENTO"), 0);
   // O rodapé do site não repete a frase (estaria 2× na /ajuda e na Fale com a Viva).
   assert.equal(conta(ler("components/layout/footer.tsx"), "PROMESSA_ATENDIMENTO"), 0);
   // O atendimento e o bloco do chat não repetem a frase na mesma página.

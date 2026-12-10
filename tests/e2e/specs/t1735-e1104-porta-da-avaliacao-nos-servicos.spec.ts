@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { MOTIVO_PORTAS_ESCONDIDAS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T1735 — E1104 @E1104 (ORDEM-DUET-470, classe A): a porta da avaliação estava escondida de quem quer começar. O cartão
@@ -184,6 +185,7 @@ test.describe("T1735 — E1104: o cartão 'Avaliação do imóvel' é a porta de
   });
 
   test("5. morador: não vê o cartão; a porta, pelo endereço, devolve-o aos Serviços", async ({ browser }) => {
+    test.skip(SERVICOS_ESCONDIDOS, MOTIVO_PORTAS_ESCONDIDAS);
     const m = await entrar(browser, morador.email, senha);
     await largura(m, 390);
     await m.goto("/dashboard/servicos", { waitUntil: "domcontentloaded" });

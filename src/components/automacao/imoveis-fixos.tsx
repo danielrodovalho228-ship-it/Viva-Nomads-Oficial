@@ -1,4 +1,3 @@
-import { Building2 } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { EmptyState, Panel } from "@/components/dashboard/primitives";
 import { meusImoveisFixos } from "@/lib/automacao/acoes";
@@ -22,7 +21,7 @@ export async function ImoveisFixos({ pagina = null }: { pagina?: { status: strin
           Não foi possível carregar os seus imóveis fixos agora. Atualize a página em instantes.
         </p>
       ) : lista.length === 0 ? (
-        <EmptyState icon={Building2} title="Nenhum imóvel fixo" text="Quando um proprietário convidar você como parceiro fixo de um imóvel, o convite aparece aqui." action={
+        <EmptyState ilustracao="anunciar" title="Nenhum imóvel fixo" text="Quando um proprietário convidar você como parceiro fixo de um imóvel, o convite aparece aqui." action={
             <ButtonLink href={destino.href} variant="secondary" size="sm" target={destino.novaAba ? "_blank" : undefined} rel={destino.novaAba ? "noopener" : undefined} data-testid="imoveis-fixos-minha-pagina">
               Abrir minha página
             </ButtonLink>

@@ -10,6 +10,7 @@ import { Panel } from "@/components/dashboard/primitives";
 import { atualizarVinculo, convidarParceiroFixo, encerrarVinculo, type OpcaoParceiro, type ParceirosDoImovel, type VinculoNaTela } from "@/lib/automacao/acoes";
 import { CATEGORIAS_CONVITE, CATEGORIAS_VINCULO, vinculoEditavel, type CategoriaVinculo, type ModoVinculo } from "@/lib/automacao/pedidos-do-evento";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
+import { hrefDaPorta } from "@/lib/parceiros/portas-servicos";
 
 const TITULO: Record<CategoriaVinculo, string> = { limpeza: "Limpeza", manutencao: "Manutenção", lavanderia: "Lavanderia", fotografia: "Fotografia" };
 const QUANDO: Record<CategoriaVinculo, string> = {
@@ -66,12 +67,18 @@ function Vinculado({ v }: { v: VinculoNaTela }) {
       setMsg(r.ok ? { ok: true, texto: "Salvo." } : { ok: false, texto: r.erro });
       if (r.ok) router.refresh();
     });
+  // E1368 (portas internas): com a página do parceiro escondida pela flag, o nome fica sem link.
+  const paginaDoParceiro = hrefDaPorta(`/parceiros/${v.parceiro.slug}`);
   return (
     <div className="space-y-3" data-testid={`vinculo-${v.categoria}`} data-status={v.status}>
       <p className="text-sm text-ink">
-        <Link href={`/parceiros/${v.parceiro.slug}`} className="font-semibold underline underline-offset-4">
-          {v.parceiro.nome}
-        </Link>
+        {paginaDoParceiro ? (
+          <Link href={paginaDoParceiro} className="font-semibold underline underline-offset-4">
+            {v.parceiro.nome}
+          </Link>
+        ) : (
+          <span className="font-semibold">{v.parceiro.nome}</span>
+        )}
         {" · "}
         <span data-testid={`vinculo-${v.categoria}-estado`}>{v.status === "ativo" ? "Ativo" : "Aguardando o parceiro aceitar"}</span>
       </p>
@@ -131,12 +138,16 @@ function Convidar({ propertyId, categoria, opcoes, cidade }: { propertyId: strin
   const [erro, setErro] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
   if (!opcoes.length) {
+    // E1368 (portas internas): a busca escondida pela flag → a frase fica, sem "Ver parceiros".
+    const busca = hrefDaPorta(`/parceiros/buscar?categoria=${categoria}`);
     return (
       <p className="text-sm text-muted" data-testid={`sem-opcoes-${categoria}`}>
         {`Nenhum parceiro de ${TITULO[categoria].toLowerCase()} atende ${cidade ?? "a cidade do imóvel"} ainda. `}
-        <Link href={`/parceiros/buscar?categoria=${categoria}`} className="text-ink underline underline-offset-4">
-          Ver parceiros
-        </Link>
+        {busca && (
+          <Link href={busca} className="text-ink underline underline-offset-4">
+            Ver parceiros
+          </Link>
+        )}
       </p>
     );
   }

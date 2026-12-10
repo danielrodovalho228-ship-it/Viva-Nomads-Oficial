@@ -8,6 +8,7 @@
 import { horarioNaAgenda, HORARIOS_MAX, type BloqueioAgenda, type JanelaAgenda } from "../parceiros/pedido.ts";
 import { saidaPeloFim } from "../texto-do-periodo.ts";
 import { instanteBRT } from "../datas-brasilia.ts";
+import { servicosPublicosLigados } from "../flags.ts";
 
 export const CATEGORIAS_VINCULO = ["limpeza", "manutencao", "lavanderia", "fotografia"] as const;
 export type CategoriaVinculo = (typeof CATEGORIAS_VINCULO)[number];
@@ -149,15 +150,21 @@ function descricaoReparo(itens: ItemReparo[], instrucoes?: string | null): strin
 
 const ativo = (vinculos: Vinculo[], cat: CategoriaVinculo) => vinculos.find((v) => v.categoria === cat && v.status === "ativo") ?? null;
 
-/** O que um evento da estadia gera. Só vínculo ATIVO dispara; morador só recebe sugestão. */
-export function pedidosDoEvento(evento: Evento, vinculos: Vinculo[], c: ContratoDoEvento): Acao[] {
+/**
+ * O que um evento da estadia gera. Só vínculo ATIVO dispara; morador só recebe sugestão.
+ * E1368 (ORDEM-DUET-2188/2190): os pedidos automáticos e a sugestão ao morador são portas dos serviços de parceiros
+ * e seguem a flag NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO. Com ela desligada, nenhum pedido automático dispara, de
+ * nenhuma categoria (limpeza, lavanderia, reparo), e a sugestão ao morador não sai. Atualizar ou cancelar o que já
+ * existe não é disparo e continua.
+ */
+export function pedidosDoEvento(evento: Evento, vinculos: Vinculo[], c: ContratoDoEvento, servicos: boolean = servicosPublicosLigados()): Acao[] {
   switch (evento.tipo) {
     case "saida_em_5_dias": {
       const j = janelaDaLimpeza(c);
       const acoes: Acao[] = [];
       for (const [cat, gatilho] of [["limpeza", "saida_limpeza"], ["lavanderia", "saida_lavanderia"]] as const) {
         const v = ativo(vinculos, cat);
-        if (!v) continue;
+        if (!servicos || !v) continue;
         acoes.push({
           tipo: "criar",
           categoria: cat,
@@ -176,7 +183,7 @@ export function pedidosDoEvento(evento: Evento, vinculos: Vinculo[], c: Contrato
     }
     case "conferencia_saida_fechada": {
       const v = ativo(vinculos, "manutencao");
-      if (!v || evento.itensReparo.length === 0) return [];
+      if (!servicos || !v || evento.itensReparo.length === 0) return [];
       // Manutenção: sempre "confirmar" (o custo varia), mesmo com o vínculo em automático.
       return [
         {
@@ -207,9 +214,9 @@ export function pedidosDoEvento(evento: Evento, vinculos: Vinculo[], c: Contrato
     case "contrato_encerrado":
       return [{ tipo: "cancelar_automaticos", contratoId: c.id }];
     case "entrada_em_7_dias":
-      return [{ tipo: "sugerir_morador", momento: "entrada", categorias: ["mudanca", "limpeza"] }];
+      return servicos ? [{ tipo: "sugerir_morador", momento: "entrada", categorias: ["mudanca", "limpeza"] }] : [];
     case "saida_em_7_dias":
-      return [{ tipo: "sugerir_morador", momento: "saida", categorias: ["mudanca"] }];
+      return servicos ? [{ tipo: "sugerir_morador", momento: "saida", categorias: ["mudanca"] }] : [];
   }
 }
 

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, cpfAleatorio, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T826 — E430 (D-V12): /parceiros sem rolagem lateral para quem já tem pedido de parceria (e-mail longo na frase
@@ -11,6 +12,7 @@ const pessoa = { email: `parceiro.fotografo.longo.t826.${sufixo}@varredura.lab.v
 const ids: Record<string, string> = {};
 
 test.describe("T826 — E430: /parceiros sem rolagem lateral com pedido pendente", () => {
+  test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 120_000 });
   test.beforeAll(async () => {

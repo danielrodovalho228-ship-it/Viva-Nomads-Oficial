@@ -11,7 +11,7 @@
  */
 import { textoValorPet } from "./anuncio/pets-regras.ts";
 import type { RegrasPets } from "./anuncio/pets-regras.ts";
-import { textoLimpezaEstadia, type LimpezaEstadia } from "./anuncio/limpeza-estadia.ts";
+import { linhaLimpezaEstadia, type LimpezaEstadia } from "./anuncio/limpeza-estadia.ts";
 import { codigoDoImovel } from "./imovel-pagina.ts";
 import { isMotivo, motivoLabel } from "./pedidos/pedidos.ts";
 import { formatBRL } from "./utils.ts";
@@ -108,7 +108,7 @@ export function linhasDeTaxas(p: EntradaTaxas, diasEscolhidos?: number | null): 
     const pago = p.limpezaEstadia.valorMes > 0;
     l.push({
       chave: "limpeza",
-      rotulo: `Limpeza durante a estadia: ${textoLimpezaEstadia(p.limpezaEstadia)}`,
+      rotulo: linhaLimpezaEstadia(p.limpezaEstadia), // E1378: o começo fixo "Limpeza durante a estadia, feita pelo proprietário — ".
       ...(pago ? { valor: formatBRL(p.limpezaEstadia.valorMes), nota: "Entra no total por mês." } : {}),
     });
   }
@@ -273,7 +273,8 @@ export function resumoSolicitacao(e: {
       { rotulo: ROTULO_MENSAL, valor: formatBRL(e.monthlyPrice) },
       // E584: cada parcela do mês com linha própria, como no painel do anúncio (antes só implícitas no total por mês).
       ...(e.parcelasMes ?? []).map((p) => ({ rotulo: p.rotulo, valor: formatBRL(p.valor), revisar: true as const })),
-      ...(e.limpezaEstadia ? [{ rotulo: "Limpeza durante a estadia", valor: textoLimpezaEstadia(e.limpezaEstadia) }] : []),
+      // E1378: a linha da limpeza começa "Limpeza durante a estadia, feita pelo proprietário — " (o rótulo curto não a repete).
+      ...(e.limpezaEstadia ? [{ rotulo: "Limpeza", valor: linhaLimpezaEstadia(e.limpezaEstadia) }] : []),
       ...(typeof e.totalMensal === "number" ? [{ rotulo: ROTULO_TOTAL_MES, valor: formatBRL(e.totalMensal) }] : []),
       // E584: o que se paga uma vez só (antes só dentro da "Conta do total").
       ...(e.pagamentosUnicos ?? []).map((p) => ({ rotulo: p.rotulo, valor: formatBRL(p.valor), revisar: true as const })),

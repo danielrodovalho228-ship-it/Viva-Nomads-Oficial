@@ -4,6 +4,8 @@ import { TEXTO_CARTEIRAS } from "../../../src/config/planos";
 import { FAIXAS_COMISSAO_PADRAO, INTRO_ESCADA_TAXAS, escadaTaxasItens, rotuloFaixaTaxa } from "../../../src/lib/cobranca/regra";
 import { achadosProibidos } from "../../../src/lib/frases-proibidas";
 import { MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA } from "../fixtures/precos";
+// E1368 (i): as páginas de serviços seguem a flag; o laboratório constrói com ela ligada (laboratorio.yml, lab-critico.yml).
+const SERVICOS = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO === "on";
 
 /*
   T861 — E564 (parte A, decisão do Daniel, 04/11/2026): o Plano Gestor nas telas era um texto só, "4% para carteiras de
@@ -47,13 +49,20 @@ async function gestorOuQuatroPorCento(page: Page): Promise<{ id: string; trecho:
   return achadosProibidos(await page.locator("main").first().innerText()).filter((a) => REGRAS_078.includes(a.id));
 }
 
+/** E1375 (condição do coordenador ao #4489, 10/12): a frase da mensalidade, entre a escada e a linha das carteiras. */
+const FRASE_MENSALIDADE = "Sem mensalidade: o cadastro é grátis e a taxa só é cobrada quando você aluga.";
+
 /** O que cada página mostra no lugar do "Plano Gestor: {GESTOR_TEXTO}". */
 const NO_LUGAR_DO_GESTOR: Record<string, string> = {
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, alinhamento ao H12 #4402, decisão ORDEM-DUET-1971): antes
   // `Quanto mais imóveis ativos, menor a taxa: ${escadaTaxasTexto()}. ${TEXTO_CARTEIRAS}` (a cadeia com " · "); agora a
   // escada é uma lista, uma faixa por item. O texto do <main> com os espaços colapsados lê-a na mesma ordem e colada à
   // abertura e à linha das carteiras.
-  "/para-proprietarios": `${INTRO_ESCADA_TAXAS} ${escadaTaxasItens().join(" ")} ${TEXTO_CARTEIRAS}`,
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2238; decisão do E1375, condição do coordenador ao #4489, 10/12): antes
+  // `${INTRO_ESCADA_TAXAS} ${escadaTaxasItens().join(" ")} ${TEXTO_CARTEIRAS}` (a escada colada à linha das carteiras);
+  // agora o bloco aprovado é escada → frase da mensalidade → linha das carteiras, que fecha o bloco como link. Com a
+  // chave dos preços ligada, a frase leva o link "Ver os preços" logo a seguir (page.tsx, ramo PRECOS_VISIVEL).
+  "/para-proprietarios": `${INTRO_ESCADA_TAXAS} ${escadaTaxasItens().join(" ")} ${FRASE_MENSALIDADE}${PRECOS_SUSPENSA ? "" : " Ver os preços"} ${TEXTO_CARTEIRAS}`,
   "/parceiros": `Taxa menor por volume. ${TEXTO_CARTEIRAS}`,
 };
 
@@ -65,10 +74,17 @@ for (const largura of [1280, 390] as const) {
     for (const rota of ["/para-proprietarios", "/parceiros"]) {
       // 078 (Daniel, 16/11/2026): o título era `${rota}: "Plano Gestor: ${GESTOR_TEXTO}", sem texto antigo nem fase 2`.
       test(`${rota}: a linha de carteiras no lugar do Plano Gestor, sem 4%, sem texto antigo nem fase 2`, async ({ page }) => {
+        test.skip(rota === "/parceiros" && !SERVICOS, "E1368: versão de serviços escondida por flag (NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO≠on); o estado escondido é da t2352");
         const t = await texto(page, rota);
         // 078 (Daniel, 16/11/2026): antes `toContain("Plano Gestor: " + GESTOR_TEXTO)`; agora a escada nova e a linha de
         // carteiras são cobradas como presentes, e o Gestor e os 4% como ausentes.
         expect(t).toContain(NO_LUGAR_DO_GESTOR[rota]);
+        if (rota === "/para-proprietarios") {
+          // ORDEM-DUET-2238 (E1375, condição do coordenador ao #4489): a linha das carteiras fecha o bloco da taxa, como link.
+          const carteiras = page.getByTestId("anunciar-taxa").locator(":scope > p").last();
+          await expect(carteiras).toHaveAttribute("data-testid", "anunciar-carteiras");
+          await expect(carteiras.getByRole("link")).toHaveText(TEXTO_CARTEIRAS);
+        }
         expect(await gestorOuQuatroPorCento(page), `${rota}: Plano Gestor ou 4% na tela`).toEqual([]);
         for (const r of [...ANTIGOS, ...FASE_2]) expect(t, String(r)).not.toMatch(r);
       });

@@ -4,6 +4,7 @@ import { authFile } from "../fixtures/auth";
 import { NO_LABORATORIO } from "../fixtures/laboratorio";
 import { TAMANHOS, abrirComoConta, cliqueResponde, lerMassa, temContaVarredura, type ChaveConta, type Massa } from "../fixtures/varredura";
 import { CLASSES, escutarImagens, varrerPagina, type Classe } from "../fixtures/varredura-pagina";
+import { comServicos } from "../fixtures/servicos-publicos";
 
 /*
   T559 — VARREDURA DA PÁGINA INTEIRA, BLOCO 43 (Pista C, 26/10). O protocolo do bloco 21 (t385): seis classes, página toda
@@ -28,7 +29,7 @@ const TELAS: Tela[] = [
   { conta: "VISITANTE", papel: "visitante", nome: "Para proprietários (E166, fundo clean)", rota: () => "/para-proprietarios" },
   { conta: "VISITANTE", papel: "visitante", nome: "Empresas (E166, fundo clean)", rota: () => "/empresas" },
   // Sem clique, como no bloco 27 (t408): o primário de /parceiros abre o pedido de parceria (efeito fora da tela).
-  { conta: "VISITANTE", papel: "visitante", nome: "Parceiros (E166, fundo clean)", rota: () => "/parceiros", clicar: false },
+  ...comServicos({ conta: "VISITANTE", papel: "visitante", nome: "Parceiros (E166, fundo clean)", rota: () => "/parceiros", clicar: false }),
   { conta: "INQUILINA", papel: "morador", nome: "Aba Pedidos (MENUS-5)", rota: () => "/dashboard/pedidos" },
   { conta: "INQUILINA", papel: "morador", nome: "Pedidos › Propostas (MENUS-5)", rota: () => "/dashboard/propostas" },
   { conta: "DONO17", papel: "proprietário", nome: "Início do dono, abas (MENUS-5)", rota: () => "/dashboard" },

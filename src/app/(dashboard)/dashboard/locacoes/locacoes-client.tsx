@@ -5,7 +5,7 @@ import { contaConfirmada, soDaConta } from "@/lib/sessao/lista-da-conta";
 import { useMemo } from "react";
 import Link from "next/link";
 import { HREF_ESTADIA, HREF_CONTRATO_DA_ESTADIA } from "@/lib/estadia/estadia";
-import { Home, CircleDollarSign } from "lucide-react";
+import { CircleDollarSign } from "lucide-react";
 import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
@@ -89,7 +89,7 @@ export function LocacoesClient({
 
       {locacoes.length === 0 ? (
         <EmptyState
-          icon={Home}
+          ilustracao="chaves"
           title="Você ainda não tem estadias"
           text="Quando você fechar uma estadia, ela aparece aqui, e você poderá avaliar o proprietário ao final. Comece buscando um imóvel mobiliado."
           action={

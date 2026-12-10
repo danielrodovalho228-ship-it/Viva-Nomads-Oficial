@@ -1,6 +1,7 @@
 "use client";
 
 import { marcarConversaAberta } from "@/lib/data/conversa-aberta-actions";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { FichaPetCandidatura } from "@/components/pets/ficha-pet-candidatura";
 import { SeloLinkedin } from "@/components/confianca/selo-linkedin";
 import { SeloVinculo } from "@/components/confianca/selo-vinculo";
@@ -326,13 +327,15 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
     return (
       <>
         <PageTitle title="Mensagens" />
-        {/* Prompt 48: sem ilustração; diz como a conversa funciona e o próximo passo. */}
-        <div className="rounded-xl border border-line bg-white p-6 sm:p-8" data-testid="mensagens-vazio">
-          <h2 className="font-title text-lg font-semibold text-ink">{TITULO_MENSAGENS_VAZIO}</h2>
+        {/* Prompt 48: diz como a conversa funciona e o próximo passo. E1374 fornada 6 (10/12): com o desenho da família da
+            Viva em cima e tudo ao centro, como o EmptyState com `ilustracao`. */}
+        <div className="flex flex-col items-center rounded-xl border border-line bg-white p-6 text-center sm:p-8" data-testid="mensagens-vazio">
+          <IlustracaoViva nome="conversa" className="h-24 w-32" />
+          <h2 className="mt-4 font-title text-lg font-semibold text-ink">{TITULO_MENSAGENS_VAZIO}</h2>
           <p className="mt-2 max-w-md text-sm text-muted" data-testid="mensagens-vazio-texto">
             {TEXTO_MENSAGENS_VAZIO}
           </p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-3">
             <ButtonLink href="/buscar" variant="secondary" size="sm">
               Buscar imóveis
             </ButtonLink>

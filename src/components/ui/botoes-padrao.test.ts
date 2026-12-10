@@ -79,6 +79,10 @@ test("botões não recolorem o primário por className (só ações de excluir p
     const s = readFileSync(f, "utf8");
     for (const m of s.matchAll(/<(Button|ButtonLink)\b[^>]*?className="([^"]*)"/g)) {
       if (/\bbg-red-/.test(m[2])) continue; // ação de excluir (vermelha)
+      // Asserção alterada (E1373, 09/12): o "Lista" flutuante da vista do mapa no celular (classe vn-lista-mapa) é verde
+      // por decisão do Gerente (F5, 06/12). Só escapava daqui porque o regex parava no "=>" do onClick; a exceção agora é
+      // explícita e só vale para ele (a pílula "Mapa | N imóveis" no mesmo lugar é a variante busca, sem recolorir).
+      if (/(^|\s)vn-lista-mapa(\s|$)/.test(m[2]) && m[2].split(/\s+/).filter((c) => /^(hover:)?(bg|text|border)-/.test(c)).join(" ") === "bg-forest hover:bg-night") continue;
       const extra = m[2].split(/\s+/).filter((c) => /^(hover:)?(bg|text|border)-(?!red)/.test(c) && !/^text-(left|center|right)$/.test(c));
       if (extra.length) achados.push(`${f.replace(SRC, "")}: ${extra.join(" ")}`);
     }

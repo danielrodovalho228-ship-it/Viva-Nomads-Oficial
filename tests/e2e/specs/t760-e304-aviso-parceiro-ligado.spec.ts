@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T760 — E304 (vigia 31/10): no estado vazio da busca de parceiros, o "Quero ser avisado" fica LIGADO com cidade OU
@@ -26,6 +27,7 @@ test.describe("T760 — E304: aviso de parceiro sempre com botão ligado", () =>
 
   for (const largura of [390, 1280] as const) {
     test(`${largura} px`, async ({ browser }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       const p = await entrar(browser, morador.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
 

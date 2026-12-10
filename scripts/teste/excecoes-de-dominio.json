@@ -1,1 +1,34 @@
-[]
+[
+  {
+    "email": "proprietario2@vivanomads.com.br",
+    "motivo": "ORDEM-DUET-2260 (ORDEM-Z-038): a conta de proprietário combinada para as jornadas do Zeus no ambiente de testes, com is_teste; família 'combinada' do elenco."
+  },
+  {
+    "email": "zeus@vivanomads.com.br",
+    "motivo": "ORDEM-DUET-2268 (ORDEM-Z-038): a conta de morador comum combinada para as jornadas do Zeus no ambiente de testes, com is_teste; família 'combinada' do elenco."
+  },
+  {
+    "email": "proprietario1@vivanomads.com.br",
+    "motivo": "ORDEM-DUET-2273: conta de teste provada do elenco — QA do Gerente"
+  },
+  {
+    "email": "inquilino1@vivanomads.com.br",
+    "motivo": "ORDEM-DUET-2273: conta de teste provada do elenco — QA do Gerente"
+  },
+  {
+    "email": "lotus-ocupado@vivanomads.com.br",
+    "motivo": "ORDEM-DUET-2273: conta das rondas da Lótus, executora de QA"
+  },
+  {
+    "email": "lotus-importa@vivanomads.com.br",
+    "motivo": "ORDEM-DUET-2273: conta das rondas da Lótus, executora de QA"
+  },
+  {
+    "email": "lotus-semfotos@vivanomads.com.br",
+    "motivo": "ORDEM-DUET-2273: conta das rondas da Lótus, executora de QA"
+  },
+  {
+    "email": "dtrodovalho40@gmail.com",
+    "motivo": "ORDEM-DUET-2273: conta pessoal do Daniel no ambiente de teste"
+  }
+]

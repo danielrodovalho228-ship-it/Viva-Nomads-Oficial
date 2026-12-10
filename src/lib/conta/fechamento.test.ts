@@ -19,7 +19,8 @@ test("toda tela da Conta (casca) e o menu terminam na linha institucional, sem v
 
 test("E71: Ajuda com o contato em destaque (foto + frase), descrições nas linhas, Sair dentro do cartão e links nos artigos", async () => {
   const a = await import("./ajuda.ts");
-  assert.equal(a.CONTATO_LINHA, "Assistente Viva 24 h · resposta de uma pessoa em até 24 h");
+  // ASSERÇÃO ALTERADA (E1385, ORDEM-DUET-2258): sem o "24 h" de atendimento.
+  assert.equal(a.CONTATO_LINHA, "O Assistente Viva responde a qualquer hora. Quando o seu caso precisa de uma pessoa da equipe, mostramos o prazo de resposta.");
   assert.deepEqual(a.LINHAS_AJUDA.map((l) => [l.id, l.descricao]), [
     ["central", "Guias e respostas rápidas"],
     ["termos", "As regras da plataforma"],

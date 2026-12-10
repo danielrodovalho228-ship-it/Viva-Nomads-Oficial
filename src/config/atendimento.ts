@@ -3,24 +3,46 @@
   de servidor): o cálculo de prazo recebe "agora" por parâmetro (relógio
   injetável — testes e o simulador). Em produção, sempre a hora real.
 
-  Prazos em horas corridas (a Viva atende 24 h; a equipe, em até 24 h).
+  Prazos em horas corridas. E1385: o assistente responde a qualquer hora (sem "24 h" de disponibilidade); o prazo de uma
+  pessoa da equipe sai sempre de PROMESSA_HUMANA_H, interpolado.
 */
 
 export type Prioridade = "p1" | "p2" | "p3" | "p4";
 export type UrgenciaManutencao = "urgente" | "media" | "baixa";
 
 /**
- * Promessa pública do atendimento (decisão do Daniel, out/2026): a Viva responde
- * 24 h e uma pessoa em até 24 h. Não prometer janela humana que não se cumpre.
+ * Horas em que uma pessoa da equipe responde ao chamado (decisão do Daniel, out/2026). Família 1: o prazo do canal
+ * suporte. É a FONTE do prazo que se mostra: toda frase que o diz interpola-o (PRAZO_PESSOA), nunca à mão.
  */
-/** Horas da promessa pública a uma pessoa (a mesma frase de PROMESSA_ATENDIMENTO). Família 1: o prazo do canal suporte. */
 export const PROMESSA_HUMANA_H = 24;
 
-/** Horas por dia em que a Assistente Viva atende (o "24 h" da primeira metade da promessa). */
-export const ASSISTENTE_HORAS = 24;
+/** O {prazo} das frases do atendimento ("responde em até {prazo}"), sempre desta fonte. */
+export const PRAZO_PESSOA = `${PROMESSA_HUMANA_H} h`;
 
-// Nota do Gerente (Família 1): a frase inteira sai das constantes, sem número escrito à mão.
-export const PROMESSA_ATENDIMENTO = `Assistente Viva ${ASSISTENTE_HORAS} h · resposta de uma pessoa em até ${PROMESSA_HUMANA_H} h`;
+/*
+  E1385 (ORDEM-DUET-2258 e 2261, decisões do coordenador, mensagens 127 e 128): o "24 h" de DISPONIBILIDADE saiu de todos
+  os sítios — lia-se como promessa de atendimento. Saíram a PROMESSA_ATENDIMENTO ("Assistente Viva 24 h · resposta de
+  uma pessoa em até 24 h") e as horas do assistente. Os textos por sítio estão abaixo; o prazo de uma pessoa só aparece
+  interpolado (PRAZO_PESSOA). Trava: src/lib/atendimento/e1385-sem-24h-atendimento.test.ts.
+*/
+/** Ajuda (/ajuda, Fale com a Viva, Conta › Ajuda) e Como funciona: onde o assistente é explicado. */
+export const TEXTO_ASSISTENTE_AJUDA =
+  "O Assistente Viva responde a qualquer hora. Quando o seu caso precisa de uma pessoa da equipe, mostramos o prazo de resposta.";
+
+/** Cabeçalho do chat da Viva. */
+export const CABECALHO_CHAT = "Assistente Viva · responde a qualquer hora";
+
+/** Rodapé dos e-mails do atendimento. */
+export const RODAPE_EMAIL_ATENDIMENTO = "Dúvidas? Fale com a Viva pela Central de Ajuda.";
+
+/** Instrução ao modelo da Viva (chat e respostas aos chamados): nunca a disponibilidade de 24 horas. */
+export const INSTRUCAO_DISPONIBILIDADE = `Nunca diga que o atendimento é 24 horas. Diga que você responde a qualquer hora; quando o caso precisar de uma pessoa da equipe, informe o prazo que o sistema mostra: uma pessoa responde em até ${PRAZO_PESSOA}.`;
+
+/**
+ * E990 (decidido pelo coordenador, 10/12, ORDEM-DUET-2253): a linha do rodapé é só "Assistente Viva", sem "24 h" — lia-se
+ * como promessa de suporte 24 h, e quem resolve não está às 3 h da manhã; o aviso de emergência continua a ser a via.
+ */
+export const RODAPE_ASSISTENTE = "Assistente Viva";
 
 const HORA_MS = 3_600_000;
 
@@ -34,7 +56,7 @@ export function prazoPrometido(criadoEm: Date): Date {
 
 /**
  * Prazos INTERNOS por prioridade (meta da equipe), em horas corridas — a
- * promessa pública é uma só (PROMESSA_ATENDIMENTO). P1 avisa o Daniel na hora.
+ * prazo que a pessoa vê é um só (PRAZO_PESSOA). P1 avisa o Daniel na hora.
  */
 export const PRAZOS: Record<Prioridade, { primeiraResposta: number; resolucao: number; rotulo: string }> = {
   p1: { primeiraResposta: 4, resolucao: 24, rotulo: "Urgente" },
@@ -133,8 +155,8 @@ export function mensagemPrazo(prioridade: Prioridade): string {
 /** Só o prazo (sem o "Recebemos."), para compor com outras frases. */
 export function frasePrazo(prioridade: Prioridade): string {
   return prioridade === "p1"
-    ? `Seu caso tem prioridade máxima: a equipe já foi avisada e uma pessoa responde em até ${PROMESSA_HUMANA_H} h.`
-    : `Uma pessoa da equipe responde em até ${PROMESSA_HUMANA_H} h.`;
+    ? `Seu caso tem prioridade máxima: a equipe já foi avisada e uma pessoa responde em até ${PRAZO_PESSOA}.`
+    : `Uma pessoa da equipe responde em até ${PRAZO_PESSOA}.`;
 }
 
 /**

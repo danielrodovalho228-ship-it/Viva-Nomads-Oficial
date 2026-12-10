@@ -118,7 +118,8 @@ export function PedidoParceiroTela({ d, pagamentoAtivo }: { d: DetalhePedido; pa
             </p>
           )}
           {/* L2-B item 17: recusado → o cliente pede a outro parceiro da mesma categoria. */}
-          {cliente && d.status === "recusado" && (
+          {/* E1368 (portas internas): sem link com a busca escondida pela flag. */}
+          {cliente && d.status === "recusado" && d.linkOutroParceiro && (
             <ButtonLink href={d.linkOutroParceiro} variant="secondary" size="sm" className="mt-3" data-testid="pedido-outro-parceiro">
               Pedir a outro parceiro
             </ButtonLink>

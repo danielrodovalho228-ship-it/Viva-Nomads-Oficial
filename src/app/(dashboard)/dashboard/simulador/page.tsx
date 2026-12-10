@@ -9,6 +9,8 @@ import { MARCA_DO_ANUNCIO, campoDoAnuncio, lerMeusAnuncios, preencherComAnuncio,
 import { FAIXAS_COMISSAO_PADRAO, faixaPorImoveisAtivos, pctTexto, rotuloTaxaServico, taxaPublicaTexto } from "@/lib/cobranca/regra";
 import { faixaDoDono } from "@/lib/cobranca/faixa-do-dono";
 import { calcularImovel, entradaVazia, premissasDoCenario, type EntradaImovel, type TradicionalDigitado } from "@/lib/calculo-imovel";
+import { folhaDaSimulacao, textoPayback, textoRoi } from "@/lib/simulador-compartilhar";
+import { CompartilharSimulacao } from "@/components/simulador/compartilhar-simulacao";
 import {
   AVISO_EXEMPLO,
   MARCA_DO_EXEMPLO,
@@ -26,6 +28,8 @@ import { formatBRL, numBR } from "@/lib/utils";
 import { BarraValor, CobrancaToggle, ComoCalculamos, GraficoColunas, NumInput, ResultCard, SeloOrigem, SimDisclaimer, SimHero, type MarcaOrigem } from "@/components/simulador/ui";
 import { MAX_ALUGUEL_MENSAL, MAX_INVESTIMENTO } from "@/lib/campos-valor";
 import { buttonClasses } from "@/components/ui/button";
+import { IndicesReferencia } from "@/components/simulador/indices-referencia";
+import type { Indice } from "@/lib/indices/bcb";
 
 const PRAZOS = [2, 3, 4, 6];
 
@@ -47,6 +51,8 @@ const COMO_CALCULAMOS = [
   "Receita líquida = receita bruta − custos − taxa de serviço − reposição da mobília. A média mensal é a líquida do ano dividida por 12.",
   "Rentabilidade sobre o imóvel = receita líquida do ano ÷ valor do imóvel (só aparece se você informar o valor).",
   "Contrato tradicional (só com o valor mensal dele digitado): valor mensal × (12 − meses vazios) × (1 − taxa de administração) − 1 valor mensal a cada N meses de contrato (taxa de contrato) − condomínio/IPTU nos meses vazios. Os números são os que você digitou: confira com a sua imobiliária.",
+  // PROPOSTA DE TEXTO (E1362)
+  "Aplicação: o rendimento que você digitar, ou o CDI do Banco Central (série 4389, com a data dela) se você clicar em \"Usar o CDI\". O IPCA e o IGP-M aparecem só como referência, com a data e a fonte.",
   "Ganho adicional = líquido do mobiliado − líquido do tradicional, no mesmo ano. Payback = investimento ÷ ganho adicional por mês. ROI anual = ganho adicional ÷ investimento.",
   "Ponto de equilíbrio: o menor valor mensal mobiliado (com a sua ocupação) e a menor ocupação (com o seu valor) que empatam com o tradicional, sem contar o investimento inicial.",
   "Cenários: a mesma conta com 2 meses ocupados a menos e 2 a mais que o seu número, entre 1 e 12 meses. O valor mensal varia para baixo e para cima só pela porcentagem que você informar (vazio = não varia).",
@@ -69,6 +75,9 @@ export default function SimuladorPage() {
     setE(entradaVazia());
     setMarcadosExemplo({});
   }
+  // E1362: o CDI que o dono escolheu usar (com a data da série); some quando o rendimento é digitado ou limpo.
+  const [cdiUsado, setCdiUsado] = useState<Indice | null>(null);
+  const cdiDaConta = cdiUsado && cdiUsado.valor === e.rendimentoPct ? cdiUsado : null;
   const muda = <K extends keyof EntradaImovel>(k: K) => (v: EntradaImovel[K]) => setE((x) => ({ ...x, [k]: v }));
   const mudaTrad = <K extends keyof TradicionalDigitado>(k: K) => (v: number) => setE((x) => ({ ...x, tradicional: { ...x.tradicional, [k]: v } }));
 
@@ -118,8 +127,12 @@ export default function SimuladorPage() {
     else if (r.tipo === "falha") setAvisoAnuncio({ texto: r.texto, diagnostico: r.diagnostico });
   }
 
-  const paybackTexto = !cmp || cmp.paybackMeses === null ? "—" : cmp.paybackMeses === 0 ? "Imediato" : `${cmp.paybackMeses} meses`;
-  const roiTexto = !cmp || cmp.roiAnual === null ? "—" : `${Math.round(cmp.roiAnual * 100)}%`;
+  const paybackTexto = textoPayback(cmp);
+  const roiTexto = textoRoi(cmp);
+  // E1362: a folha da simulação, a MESMA no PDF e no link compartilhado (lá, o servidor recalcula a partir da entrada).
+  // Decisão do Gerente (10/12, ponto 5): a folha leva a linha da comparação como o dono a viu (CDI ou aplicação a X%).
+  const cdiDaFolha = useMemo(() => (cdiDaConta ? { data: cdiDaConta.data, valorTexto: cdiDaConta.valorTexto } : null), [cdiDaConta]);
+  const folha = useMemo(() => folhaDaSimulacao(e, imoveisAtivos, exemplo, cdiDaFolha), [e, imoveisAtivos, exemplo, cdiDaFolha]);
 
   return (
     <>
@@ -290,8 +303,26 @@ export default function SimuladorPage() {
                 <p className="mt-1 text-xs text-muted">Deixe vazio se a sua imobiliária não cobra.</p>
               </div>
               <div>
-                <NumInput label="Rendimento anual se o investimento ficasse aplicado (%) — opcional" value={e.rendimentoPct} onChange={muda("rendimentoPct")} step={1} max={100} vazioQuandoZero />
+                <NumInput
+                  label="Rendimento anual se o investimento ficasse aplicado (%) — opcional"
+                  value={e.rendimentoPct}
+                  onChange={(v) => {
+                    setCdiUsado(null);
+                    muda("rendimentoPct")(v);
+                  }}
+                  step={1}
+                  max={100}
+                  vazioQuandoZero
+                  testid="roi-rendimento"
+                />
                 <p className="mt-1 text-xs text-muted">Deixe vazio para não comparar com uma aplicação.</p>
+                {/* E1362: o CDI real do Banco Central, com a data da série; só entra na conta pelo clique do dono. */}
+                <IndicesReferencia
+                  onUsarCdi={(cdi) => {
+                    setCdiUsado(cdi);
+                    muda("rendimentoPct")(cdi.valor);
+                  }}
+                />
               </div>
             </div>
           </div>
@@ -408,7 +439,11 @@ export default function SimuladorPage() {
                       </li>
                       {cmp.versusAplicacaoAnual !== null && (
                         <li data-testid="roi-aplicacao">
-                          Contra a aplicação a {numBR(e.rendimentoPct, 1)}% ao ano:{" "}
+                          {cdiDaConta ? (
+                            <>Contra o CDI de {cdiDaConta.data} ({cdiDaConta.valorTexto}% ao ano, Banco Central):{" "}</>
+                          ) : (
+                            <>Contra a aplicação a {numBR(e.rendimentoPct, 1)}% ao ano:{" "}</>
+                          )}
                           <strong>
                             {cmp.versusAplicacaoAnual >= 0 ? "+ " : "− "}
                             {formatBRL(Math.abs(cmp.versusAplicacaoAnual))}/ano
@@ -482,55 +517,17 @@ export default function SimuladorPage() {
                 </p>
               )}
 
-              <button
-                type="button"
-                onClick={() =>
-                  imprimirSimulacao({
-                    titulo: exemplo ? "Simulação de exemplo" : "Simulação do imóvel",
-                    subtitulo: rotuloTaxaServico(faixa.taxa, e.valorMensal, Math.min(12, e.mesesOcupados), res.comissaoAnual),
-                    entradas: [
-                      { label: "Valor mensal pretendido", valor: formatBRL(e.valorMensal) },
-                      { label: "Condomínio + IPTU (mês)", valor: `${formatBRL(e.condoIptu)} · ${e.condoCobranca === "aparte" ? "cobrado à parte" : "incluído"}` },
-                      { label: "Contas de consumo (mês)", valor: `${formatBRL(e.contas)} · ${e.contasCobranca === "aparte" ? "cobradas à parte" : "incluídas"}` },
-                      { label: "Meses ocupados no ano", valor: String(e.mesesOcupados) },
-                      { label: "Reposição e desgaste da mobília", valor: `${numBR(e.reposicaoPct, 1)}% de ${formatBRL(e.investimentoMobilia)} por ano` },
-                      ...(cmp
-                        ? [
-                            {
-                              label: "Tradicional: valor mensal · meses vazios · administração · taxa de contrato",
-                              valor: `${formatBRL(e.tradicional.valorMensal)} · ${e.tradicional.mesesVazios} · ${numBR(e.tradicional.taxaAdmPct, 1)}% · ${e.tradicional.intermediacaoACadaMeses > 0 ? `1 a cada ${e.tradicional.intermediacaoACadaMeses} meses` : "não cobra"}`,
-                            },
-                          ]
-                        : []),
-                    ],
-                    resultados: [
-                      { label: "Receita bruta / ano", valor: formatBRL(res.receitaBrutaAnual) },
-                      { label: "Custos / ano", valor: `− ${formatBRL(res.custosAnuais)}` },
-                      { label: `Taxa de serviço (${taxaTexto} por contrato)`, valor: `− ${formatBRL(res.comissaoAnual)}` },
-                      { label: "Reposição e desgaste da mobília / ano", valor: `− ${formatBRL(res.reposicaoAnual)}` },
-                      { label: "Receita líquida / ano", valor: formatBRL(res.receitaLiquidaAnual) },
-                      { label: "Média mensal no bolso", valor: `${formatBRL(res.mediaMensal)}/mês` },
-                      ...(cmp
-                        ? [
-                            { label: "Ganho líquido adicional / ano (× tradicional)", valor: formatBRL(cmp.ganhoAdicionalAnual) },
-                            { label: "Payback do investimento", valor: paybackTexto },
-                            { label: "ROI anual", valor: roiTexto },
-                          ]
-                        : []),
-                    ],
-                    cenarios: calc.cenarios.map((c) => ({ label: `${c.nome} — ${premissasDoCenario(c, calc.cenarios[1]).join(" · ")}`, valor: `${formatBRL(c.liquidaAnual)}/ano` })),
-                    acumulado: calc.tabelaAcumulada.length
-                      ? {
-                          cabecalho: ["Ano", "Mobiliado", "Tradicional", "Diferença"],
-                          linhas: calc.tabelaAcumulada.map((l) => [`Ano ${l.ano}`, formatBRL(l.mobiliado), formatBRL(l.tradicional), `${l.diferenca >= 0 ? "+ " : "− "}${formatBRL(Math.abs(l.diferenca))}`]),
-                        }
-                      : undefined,
-                  })
-                }
-                className="inline-flex items-center gap-2 rounded-xl border border-sage-200 px-4 py-3 text-sm font-medium text-forest hover:border-sage"
-              >
-                <Download className="h-4 w-4" /> Baixar PDF
-              </button>
+              <div className="flex flex-wrap items-start gap-3">
+                <button
+                  type="button"
+                  onClick={() => folha && imprimirSimulacao(folha)}
+                  className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-sage-200 px-4 py-3 text-sm font-medium text-forest hover:border-sage"
+                >
+                  <Download className="h-4 w-4" /> Baixar PDF
+                </button>
+                {/* E1362 (perna do compartilhamento): o link só de leitura, com copiar e WhatsApp. */}
+                <CompartilharSimulacao entrada={e} imoveisAtivos={imoveisAtivos} exemplo={exemplo} cdi={cdiDaFolha} />
+              </div>
             </>
           )}
         </div>

@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Lock, Loader2, CheckCircle2, AlertTriangle } from "lucide-react";
+import { Lock, Loader2, AlertTriangle } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { PRIMARIO_PORTA } from "@/lib/auth/porta-visual";
 import { PasswordInput } from "@/components/ui/password-input";
@@ -13,6 +14,7 @@ import { friendlyAuthError, MIN_PASSWORD } from "@/lib/auth-errors";
 import { elevarParaAal2 } from "@/lib/seguranca/elevar-aal2";
 import { useCelularNoNavegador, VoltarParaApp } from "@/components/app/voltar-para-app";
 import { SkeletonLinhas } from "@/components/ui/skeleton";
+import { ESPACO_BASE_ENTRADA, ESPACO_TOPO_TELA_SIMPLES } from "@/lib/auth/porta-visual";
 
 type Phase = "checking" | "ready" | "invalid" | "done";
 
@@ -136,7 +138,9 @@ export default function ResetPasswordPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
+    <div className="flex min-h-screen flex-col items-center p-6 lg:justify-center">
+      {/* E1383: a família de entrada ancora em cima abaixo do lg (o logo a 56 px do topo). */}
+      <div aria-hidden className={ESPACO_TOPO_TELA_SIMPLES} />
       <div className="w-full max-w-md">
         <Logo href="/" />
 
@@ -164,9 +168,8 @@ export default function ResetPasswordPage() {
 
         {phase === "done" && (
           <div className="mt-12 text-center">
-            <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-sage-100">
-              <CheckCircle2 className="h-7 w-7 text-forest" />
-            </div>
+            {/* E1374 fornada 2: o desenho da família (o escudo com o visto). */}
+            <IlustracaoViva nome="seguranca" className="mx-auto h-24 w-32" />
             <h1 className="mt-4 font-title text-2xl font-semibold text-ink">Pronto! Senha redefinida</h1>
             <p className="mt-2 text-sm text-muted">
               {celular ? "Você já pode entrar com a nova senha, no app ou no site." : "Tudo certo! Você já pode entrar com a nova senha. Redirecionando…"}
@@ -235,6 +238,7 @@ export default function ResetPasswordPage() {
           </>
         )}
       </div>
+      <div aria-hidden className={ESPACO_BASE_ENTRADA} />
     </div>
   );
 }

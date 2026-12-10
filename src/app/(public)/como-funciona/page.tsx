@@ -13,6 +13,7 @@ import {
   Award,
 } from "lucide-react";
 import { PHOTOS } from "@/lib/media";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { BannerTopo } from "@/components/institucional/banner-topo";
 import { ButtonLink } from "@/components/ui/button";
 import { StepImage } from "@/components/step-image";
@@ -24,7 +25,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { paginaInstitucional } from "@/lib/seo/estruturados";
 import { SITE_URL } from "@/lib/site";
 import Link from "next/link";
-import { PROMESSA_ATENDIMENTO } from "@/config/atendimento";
+import { TEXTO_ASSISTENTE_AJUDA } from "@/config/atendimento";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/como-funciona" },
@@ -123,7 +124,7 @@ export default function HowItWorksPage() {
           <Link href="/ajuda/fale-com-a-viva" className="font-medium text-forest underline underline-offset-4">
             Fale com a Viva
           </Link>{" "}
-          · {PROMESSA_ATENDIMENTO}
+          · {TEXTO_ASSISTENTE_AJUDA}
         </p>
       </section>
       </div>
@@ -146,9 +147,8 @@ function GarantiasInquilino() {
       </p>
       <div className="mt-8 grid gap-6">
         <div className="rounded-xl border border-sage-200 bg-white p-6">
-          <div className="grid h-11 w-11 place-items-center rounded-xl bg-forest text-white">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
+          {/* E1374 fornada 4 (10/12): o desenho da família da Viva no lugar do ícone de linha. */}
+          <IlustracaoViva nome="seguranca" className="h-15 w-20" />
           <h3 className="mt-4 font-title text-lg font-semibold text-ink">Caução (depósito devolvível)</h3>
           <dl className="mt-3 space-y-3 text-sm">
             <div>

@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { CalendarDays } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Panel, EmptyState } from "@/components/dashboard/primitives";
 import { VazioOnboardingBloco } from "@/components/onboarding/vazio-onboarding";
@@ -44,7 +43,7 @@ export async function PedidosDoParceiro({ pagamentoAtivo }: { pagamentoAtivo: bo
     <div className="mb-6 grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
       <Panel id="pedidos" title="Pedidos" className="scroll-mt-24" data-testid="parceiro-pedidos">
         {pedidos.length === 0 ? (
-          <VazioOnboardingBloco vazio={VAZIOS_ONBOARDING.pedidosParceiro} />
+          <VazioOnboardingBloco vazio={VAZIOS_ONBOARDING.pedidosParceiro} ilustracao="manutencao" />
         ) : (
           <ul className="divide-y divide-line">
             {pedidos.map((p) => (
@@ -80,7 +79,7 @@ export async function PedidosDoParceiro({ pagamentoAtivo }: { pagamentoAtivo: bo
           {agenda.length === 0 ? (
             <>
               {hoje && <AgendaCalendario hoje={hoje} itens={[]} />}
-              <EmptyState icon={CalendarDays} title="Nenhum horário combinado" text="Quando um horário for confirmado num pedido, ele aparece aqui." action={<ButtonLink href="/dashboard/parceiro#pedidos" variant="secondary" size="sm">Ver pedidos</ButtonLink>} />
+              <EmptyState ilustracao="agenda" title="Nenhum horário combinado" text="Quando um horário for confirmado num pedido, ele aparece aqui." action={<ButtonLink href="/dashboard/parceiro#pedidos" variant="secondary" size="sm">Ver pedidos</ButtonLink>} />
             </>
           ) : (
             hoje && (

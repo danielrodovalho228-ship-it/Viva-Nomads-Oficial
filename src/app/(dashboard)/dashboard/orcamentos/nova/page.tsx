@@ -11,7 +11,7 @@ export default async function NovaPropostaPage({ searchParams }: { searchParams:
     return (
       <>
         <PageTitle title="Nova proposta" />
-        <EmptyState
+        <EmptyState ilustracao="conversa"
           title="Escolha um interessado"
           text="A proposta sempre nasce de um interessado real. Abra Orçamentos e use Nova proposta, ou o botão Enviar proposta em Interessados."
           action={

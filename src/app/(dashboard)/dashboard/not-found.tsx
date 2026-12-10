@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ButtonLink } from "@/components/ui/button";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 
 export const metadata: Metadata = { title: "Página não encontrada", robots: null };
 
@@ -13,7 +14,9 @@ export const metadata: Metadata = { title: "Página não encontrada", robots: nu
 export default function NaoEncontradoNoPainel() {
   return (
     <div data-testid="painel-nao-encontrado" className="rounded-xl border border-sage-200 bg-white p-4 text-center sm:p-6">
-      <h1 className="font-title text-lg font-semibold text-ink">Página não encontrada</h1>
+      {/* E1374 fornada 1: o desenho da família (a placa num caminho). */}
+      <IlustracaoViva nome="caminho" className="mx-auto h-24 w-32" />
+      <h1 className="mt-4 font-title text-lg font-semibold text-ink">Página não encontrada</h1>
       <p className="mx-auto mt-2 max-w-md text-sm text-muted">
         Este endereço não existe mais ou não é desta conta. Estadias, propostas, visitas e pedidos abrem só para quem faz parte deles.
       </p>

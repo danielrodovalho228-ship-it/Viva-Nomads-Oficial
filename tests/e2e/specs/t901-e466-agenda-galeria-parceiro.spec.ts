@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
+import { MOTIVO_SERVICOS_ESCONDIDOS, SERVICOS_ESCONDIDOS } from "../fixtures/servicos-publicos";
 
 /*
   T901 — E466 (PC10):
@@ -45,6 +46,7 @@ test.describe("T901 — E466: agenda navegável e galeria ampliável", () => {
 
   for (const w of [1280, 390] as const) {
     test(`a ${w} px: galeria pública amplia; agenda navega e filtra por dia`, async ({ browser }) => {
+      test.skip(SERVICOS_ESCONDIDOS, MOTIVO_SERVICOS_ESCONDIDOS);
       const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390, hasTouch: w === 390 });
 
       // (ii) Galeria pública: a foto abre ampliada; próxima; Esc fecha.

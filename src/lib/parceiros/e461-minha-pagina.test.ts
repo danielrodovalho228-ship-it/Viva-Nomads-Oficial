@@ -9,6 +9,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { destinoMinhaPagina } from "./minha-pagina.ts";
 
+// E1368 (portas internas): este teste descreve a versão com os serviços públicos LIGADOS (como hoje); o estado
+// desligado é da trava src/lib/parceiros/e1368-portas-internas.test.ts.
+process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO = "on";
+
 const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 
 test("publicada → página pública em outra aba; senão → editor no painel", () => {

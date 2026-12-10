@@ -9,6 +9,7 @@ import { FAIXAS_COMISSAO_PADRAO, TAXA_COMISSAO_PADRAO, TEXTO_REGRA_UNICA, DESCRI
 import { TEXTO_CARTEIRAS } from "@/config/planos";
 import { DESTAQUES_PRECOS, FRASES_REGRA, INCLUIDO_CONTRATO, OPCIONAIS_PRECOS, SUBTITULO_OPCIONAIS } from "@/lib/precos-pagina";
 import { PlanoGestorForm } from "@/components/precos/plano-gestor-form";
+import { planoGestorPublico } from "@/config/plano-gestor-publico";
 import { ComparativoPrecos } from "@/components/precos/comparativo-precos";
 import { SimuladorBolso } from "@/components/precos/simulador-bolso";
 import { ButtonLink } from "@/components/ui/button";
@@ -125,7 +126,8 @@ export default function PricingPage() {
             <ButtonLink href="/dashboard/imoveis/novo" variant="primary" size="lg">
               Anunciar meu imóvel
             </ButtonLink>
-            <PlanoGestorForm />
+            {/* E1375: o formulário das carteiras está estacionado atrás da chave de config/plano-gestor-publico.ts. */}
+            {planoGestorPublico() && <PlanoGestorForm />}
           </div>
         </div>
 

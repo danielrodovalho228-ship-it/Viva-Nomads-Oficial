@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Check, ImageIcon, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DICAS_FOTO, PARES_EXEMPLO, ROTA_FOTOGRAFOS } from "@/lib/fotos/guia";
+import { hrefDaPorta } from "@/lib/parceiros/portas-servicos";
 
 function Exemplo({ src, ambiente, bom }: { src: string; ambiente: string; bom: boolean }) {
   const [falhou, setFalhou] = useState(false);
@@ -43,6 +44,7 @@ function Exemplo({ src, ambiente, bom }: { src: string; ambiente: string; bom: b
  * entram como h2, para a hierarquia de títulos não pular um nível.
  */
 export function GuiaFotos({ comCta = true, nivelTitulo = 3 }: { comCta?: boolean; nivelTitulo?: 2 | 3 }) {
+  const fotografos = hrefDaPorta(ROTA_FOTOGRAFOS);
   const Titulo = nivelTitulo === 2 ? "h2" : "h3";
   return (
     <div className="space-y-6">
@@ -61,10 +63,11 @@ export function GuiaFotos({ comCta = true, nivelTitulo = 3 }: { comCta?: boolean
           {DICAS_FOTO.map((d) => <li key={d}>{d}</li>)}
         </ol>
       </section>
-      {comCta && (
+      {/* E1368 (portas internas): a página dos fotógrafos escondida pela flag → sem a linha. */}
+      {comCta && fotografos && (
         <p className="text-sm">
           Prefere um profissional?{" "}
-          <a href={ROTA_FOTOGRAFOS} className="font-medium text-forest underline">Ver fotógrafos parceiros</a>
+          <a href={fotografos} className="font-medium text-forest underline">Ver fotógrafos parceiros</a>
         </p>
       )}
     </div>

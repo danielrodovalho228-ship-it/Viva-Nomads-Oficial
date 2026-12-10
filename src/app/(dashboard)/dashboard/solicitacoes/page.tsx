@@ -128,7 +128,7 @@ function OwnerView({
 
       {sorted.length === 0 ? (
         <EmptyState
-          icon={Wrench}
+          ilustracao="manutencao"
           title="Nenhuma solicitação ainda"
           text="Quando um morador abrir uma ordem de manutenção em um dos seus imóveis, ela aparece aqui — por prioridade e com o prazo para responder." action={<ButtonLink href="/dashboard/imoveis" variant="secondary" size="sm">Ver meus imóveis</ButtonLink>} />
       ) : (

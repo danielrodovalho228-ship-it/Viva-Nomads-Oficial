@@ -4,7 +4,8 @@ import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { fotoDaCategoria } from "@/config/fotos-categorias-parceiro";
-import { CheckCircle2, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { CATEGORIAS_CATALOGO, PRAZO_RESPOSTA_PARCERIA, TEXTO_PRAZO_PARCERIA, CIDADES_MAX, EXIGENCIA_DA_CATEGORIA, DESCRICAO_MAX, MSG_SO_CNPJ, categoriasComDaUrl, rotuloCategoria, validarDocumentoParceiro, validarSolicitacao, type CampoSolicitacao } from "@/lib/parceiros/regras";
 import { enviarSolicitacao, type MinhaParceria } from "@/lib/parceiros/solicitacao-actions";
@@ -156,7 +157,8 @@ export function SejaParceiroForm({ estado, origem = "site", categoriaInicial }: 
   if (enviado || (sol && sol.status !== "aguardando_email" && ["pendente", "aprovada"].includes(sol.status))) {
     return (
       <div className="flex gap-3" role="status" data-testid="seja-parceiro-recebido">
-        <CheckCircle2 className="mt-1 h-6 w-6 shrink-0 text-forest" aria-hidden />
+        {/* E1374 fornada 2: o desenho da família (o envelope com o visto), no lugar do visto de linha. */}
+        <IlustracaoViva nome="confirmado" className="h-15 w-20 shrink-0" />
         <div>
           <p className="font-semibold text-ink">{enviado ? STATUS_TEXTO.pendente : STATUS_TEXTO[sol!.status]}</p>
           {/* E430 (D-V12): o e-mail da conta é uma "palavra" longa sem espaço — a 390 px alargava o cartão e a página rolava

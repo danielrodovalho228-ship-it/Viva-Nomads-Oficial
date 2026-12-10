@@ -44,6 +44,7 @@ import {
   type AcaoPedido,
   type PapelNoPedido,
 } from "./pedido";
+import { hrefDaPorta } from "./portas-servicos";
 
 /*
   Contratação de parceiros (Prompt 31b). Toda escrita de status, valores e pagamento passa por aqui e grava com o
@@ -714,8 +715,8 @@ export interface DetalhePedido {
   entregas: { id: string; legenda: string | null }[];
   temDocumento: boolean;
   motivoRecusa: string | null;
-  /** "Pedir a outro parceiro" (recusado): a busca na mesma categoria. */
-  linkOutroParceiro: string;
+  /** "Pedir a outro parceiro" (recusado): a busca na mesma categoria. E1368: null com a busca escondida pela flag. */
+  linkOutroParceiro: string | null;
   mensagens: { id: string; minha: boolean; texto: string; em: string }[];
   minhaAvaliacao: { nota: number; status: string } | null;
   /** E679-B: só a nota do cliente sobre o parceiro (ao parceiro). A do parceiro sobre o cliente NUNCA chega ao cliente. */
@@ -805,7 +806,7 @@ export async function detalheDoPedido(pedidoId: string): Promise<DetalhePedido |
     entregas: ((ent.data ?? []) as { id: string; legenda: string | null }[]).map((e) => ({ id: e.id, legenda: e.legenda })),
     temDocumento: !!p.documento_parceiro_path,
     motivoRecusa: p.motivo_recusa,
-    linkOutroParceiro: linkOutroParceiro(p.categoria),
+    linkOutroParceiro: hrefDaPorta(linkOutroParceiro(p.categoria)),
     mensagens: ((msgs.data ?? []) as { id: string; sender_id: string; body: string; created_at: string }[]).map((m) => ({ id: m.id, minha: m.sender_id === userId, texto: m.body, em: m.created_at })),
     minhaAvaliacao: minha ? { nota: minha.nota, status: minha.status } : null,
     avaliacaoDoOutro: outra ? { nota: outra.nota, texto: outra.texto } : null,
