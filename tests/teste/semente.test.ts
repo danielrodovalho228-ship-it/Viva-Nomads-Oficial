@@ -104,11 +104,19 @@ test("P2.3 — o domínio único: as 13 personas do laboratório com a mesma par
   const personas = ELENCO.filter((c) => c.familia === "personas");
   assert.equal(personas.length, 13);
   assert.deepEqual(personas.map((c) => c.email), PERSONAS.map((p: { email: string }) => paraDominioDeTestes(p.email)));
-  // ASSERÇÃO ALTERADA (ORDEM-DUET-2260): todas no domínio de testes, salvo as da lista de exceções (hoje só a
-  // proprietario2, família "combinada") — e cada exceção é uma conta do elenco com is_teste.
-  const excecoes = JSON.parse(readFileSync("scripts/teste/excecoes-de-dominio.json", "utf8")).map((x: { email: string }) => x.email);
-  assert.deepEqual(ELENCO.filter((c) => !c.email.endsWith(`@${DOMINIO_TESTE}`)).map((c) => c.email), excecoes);
-  for (const e of excecoes) assert.equal((ELENCO.find((c) => c.email === e)?.marcas as { is_teste?: boolean } | undefined)?.is_teste, true, e);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2260 e 2273): toda conta do elenco fora do domínio de testes está na lista de
+  // exceções e tem is_teste; as exceções que NÃO são do elenco são só as contas que já viviam no banco de testes
+  // (ORDEM-DUET-2273) — a semente não as cria nem as toca.
+  const excecoes: { email: string; motivo: string }[] = JSON.parse(readFileSync("scripts/teste/excecoes-de-dominio.json", "utf8"));
+  const emails = excecoes.map((x) => x.email);
+  const foraDoElenco = ELENCO.filter((c) => !c.email.endsWith(`@${DOMINIO_TESTE}`));
+  for (const c of foraDoElenco) {
+    assert.ok(emails.includes(c.email), `${c.email}: do elenco, fora do domínio e fora das exceções`);
+    assert.equal((c.marcas as { is_teste?: boolean }).is_teste, true, c.email);
+  }
+  const alheias = excecoes.filter((x) => !ELENCO.some((c) => c.email === x.email));
+  assert.equal(alheias.length, 6);
+  for (const x of alheias) assert.match(x.motivo, /^ORDEM-DUET-2273: /, x.email);
 });
 
 test("P2.2 — as cinco famílias e as marcas exactas", () => {
@@ -165,13 +173,26 @@ test("S9 — uma conta fora de @teste.vivanomads.test, não listada: recusa, nom
   assert.deepEqual(contasForaDoDominio(["a@gmail.com"], [{ email: "A@gmail.com ", motivo: "x" }]), [], "a exceção compara normalizada");
 });
 
-test("S9 — o ficheiro de exceções: só a proprietario2 (ORDEM-DUET-2260) e o zeus@ (ORDEM-DUET-2268), e-mail exacto com motivo", () => {
-  // ASSERÇÃO ALTERADA (ORDEM-DUET-2260 e 2268): nascia vazio; as únicas exceções são as duas contas combinadas das
-  // jornadas do Zeus (a de proprietário e a de morador).
-  const x = JSON.parse(readFileSync("scripts/teste/excecoes-de-dominio.json", "utf8"));
-  assert.deepEqual(x.map((e: { email: string }) => e.email), ["proprietario2@vivanomads.com.br", "zeus@vivanomads.com.br"]);
+test("S9 — o ficheiro de exceções: as 2 contas combinadas (2260, 2268) e as 6 contas que já viviam no banco de testes (2273), e-mail exacto com motivo", () => {
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2273): às duas contas combinadas das jornadas do Zeus juntam-se as 6 contas
+  // legítimas do ambiente de teste que a corrida de 10/12 encontrou (decisão do Gerente: nada se apaga). O endereço da
+  // conta pessoal só vive no ficheiro: aqui confere-se pelo motivo.
+  const x: { email: string; motivo: string }[] = JSON.parse(readFileSync("scripts/teste/excecoes-de-dominio.json", "utf8"));
+  assert.equal(x.length, 8);
+  assert.deepEqual(x.slice(0, 2).map((e) => e.email), ["proprietario2@vivanomads.com.br", "zeus@vivanomads.com.br"]);
   assert.match(x[0].motivo, /ORDEM-DUET-2260/);
   assert.match(x[1].motivo, /ORDEM-DUET-2268/);
+  const motivo = (e: string) => x.find((y) => y.email === e)?.motivo;
+  for (const e of ["proprietario1@vivanomads.com.br", "inquilino1@vivanomads.com.br"])
+    assert.equal(motivo(e), "ORDEM-DUET-2273: conta de teste provada do elenco — QA do Gerente", e);
+  for (const e of ["lotus-ocupado@vivanomads.com.br", "lotus-importa@vivanomads.com.br", "lotus-semfotos@vivanomads.com.br"])
+    assert.equal(motivo(e), "ORDEM-DUET-2273: conta das rondas da Lótus, executora de QA", e);
+  const pessoal = x.filter((y) => y.motivo === "ORDEM-DUET-2273: conta pessoal do Daniel no ambiente de teste");
+  assert.equal(pessoal.length, 1);
+  assert.match(pessoal[0].email, /^[^@\s]+@gmail\.com$/, "e-mail exacto, sem curinga");
+  // Cada exceção é um e-mail exacto (minúsculas, sem espaços, sem curinga) e aparece uma só vez.
+  for (const y of x) assert.match(y.email, /^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]+$/, y.email);
+  assert.equal(new Set(x.map((y) => y.email)).size, x.length);
 });
 
 test("S4 — a conta da equipe com qualquer marca de QA (ou uma linha em qa_entradas, ou sem TOTP): a semente falha", async () => {
@@ -467,4 +488,22 @@ test("D7 (ORDEM-DUET-2268) — o zeus@ entra como morador de teste e só pela su
     (e: Error) => /zeus@vivanomads\.com\.br/.test(e.message) && !/proprietario2/.test(e.message),
   );
   assert.equal(b.escritas.length, antes, "nada escrito");
+});
+
+test("ORDEM-DUET-2273 — com as 6 contas que já viviam no banco de testes, a semente corre e não as toca; uma conta inventada fora da lista ainda recusa tudo", async () => {
+  const alheias = EXCECOES.filter((x) => !ELENCO.some((c) => c.email === x.email)).map((x) => x.email);
+  assert.equal(alheias.length, 6);
+  // A corrida de 10/12: o banco já tinha as 6. Com a lista real, passa; as 6 não são criadas nem actualizadas.
+  const b = bancoFalso(alheias);
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
+  const idsAlheias = alheias.map((_, i) => `u${i}`);
+  assert.deepEqual(b.escritas.filter((w) => idsAlheias.some((id) => w.endsWith(` ${id}`))), [], "nenhuma escrita nas 6 contas");
+  assert.equal(b.contas.length, alheias.length + ELENCO.length);
+  // A guarda continua a morder: uma conta inventada fora do domínio e fora da lista recusa a corrida inteira.
+  const c = bancoFalso([...alheias, "inventada@vivanomads.com.br"]);
+  await assert.rejects(
+    semear({ porto: c.porto, senha: SENHA, excecoes: EXCECOES }),
+    (e: Error) => /há 1 conta\(s\).*inventada@vivanomads\.com\.br — nada foi escrito/.test(e.message),
+  );
+  assert.deepEqual(c.escritas, [], "nada escrito");
 });

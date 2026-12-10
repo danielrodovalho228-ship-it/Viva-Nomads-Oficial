@@ -9,8 +9,10 @@
   ORDEM-DUET-2260 (ORDEM-Z-038), uma quinta família:
     combinada   as contas combinadas para as jornadas do Zeus, com is_teste: a de proprietário,
                 proprietario2@vivanomads.com.br, e (ORDEM-DUET-2268) a de morador comum, zeus@vivanomads.com.br (tenant,
-                sem marca de QA nem de equipe). São as ÚNICAS fora do domínio de testes: cada uma entra pela lista de
-                exceções (e-mail exacto, com motivo, scripts/teste/excecoes-de-dominio.json), nunca por uma regra de domínio.
+                sem marca de QA nem de equipe). São as únicas do ELENCO fora do domínio de testes: cada uma entra pela
+                lista de exceções (e-mail exacto, com motivo, scripts/teste/excecoes-de-dominio.json), nunca por uma
+                regra de domínio. A mesma lista guarda (ORDEM-DUET-2273) as contas legítimas que já viviam no banco de
+                testes fora do domínio; a semente não as cria nem as toca, só deixa de recusar a corrida por causa delas.
 */
 import { PERSONAS } from "../lab/personas.mjs";
 import { mesmoAnfitriao, normalizarAnfitriao } from "./guarda-anfitriao.mjs";
