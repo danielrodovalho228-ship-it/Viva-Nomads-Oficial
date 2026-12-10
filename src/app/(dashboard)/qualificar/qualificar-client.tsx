@@ -20,6 +20,7 @@ import {
   Users,
   Coffee,
 } from "lucide-react";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import Image from "next/image";
 import { validarArquivoDoc } from "@/lib/upload-limits";
 import {
@@ -752,8 +753,9 @@ export default function QualificationChecklistPage({
 
       {/* Confirmação de salvamento (item 4B) */}
       {saved && (
-        <div className="mt-6 flex items-center gap-2 rounded-xl border border-sage bg-sage-100 px-4 py-3 text-sm font-medium text-forest">
-          <CheckCircle2 className="h-5 w-5" />
+        <div className="mt-6 flex items-center gap-2 rounded-xl border border-sage bg-sage-100 px-4 py-3 text-sm font-medium text-forest" data-testid="qualificacao-salva">
+          {/* E1374 fornada 7: na página, o desenho da família; dentro do assistente de cadastro (fora do E1370), o ícone. */}
+          {emPainel ? <CheckCircle2 className="h-5 w-5" /> : <IlustracaoViva nome="confirmado" className="h-12 w-16 shrink-0" />}
           Qualificação salva — selo e etiquetas registrados e prontos para o anúncio.
         </div>
       )}
