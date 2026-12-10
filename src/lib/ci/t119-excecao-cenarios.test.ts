@@ -12,8 +12,9 @@ test("a exceção cita a decisão do Daniel no E1361 e a ordem", () => {
   assert.match(T119, /Exceção nomeada \(ORDEM-DUET-2252\): E1361, decisão do Daniel \(07\/12\)/);
 });
 
-test("a exceção só vale em /dashboard/simulador", () => {
-  assert.match(PRED, /rotaAtual === "\/dashboard\/simulador"/);
+test("a exceção só vale na página /dashboard/simulador de facto mostrada (o roi-imovel redireciona para lá)", () => {
+  assert.match(T119, /const paginaAtual = location\.pathname;/);
+  assert.match(PRED, /paginaAtual === "\/dashboard\/simulador"/);
 });
 
 test("só a lista filha direta da secção sim-cenarios, com exatamente 3 cartões sim-cenario", () => {
@@ -32,6 +33,6 @@ test("a exceção só isenta 3 colunas; qualquer outra grade ímpar segue reprov
 });
 
 test("a exceção é medida: a 1440 no simulador a grade dos cenários aparece isenta, uma vez", () => {
-  assert.match(T119, /if \(rota === "\/dashboard\/simulador" && largura === 1440\) expect\(isentas, [^)]*\)\.toBe\(1\);/);
+  assert.match(T119, /if \(pagina === "\/dashboard\/simulador" && largura === 1440\) expect\(isentas, [^)]*\)\.toBe\(1\);/);
   assert.match(T119, /else expect\(isentas, [^)]*\)\.toBe\(0\);/);
 });

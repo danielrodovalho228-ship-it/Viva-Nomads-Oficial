@@ -7,7 +7,7 @@ import { authFile } from "../fixtures/auth";
   número par de colunas. Desktop (1440) e mobile (390).
 
   Exceção nomeada (ORDEM-DUET-2252): E1361, decisão do Daniel (07/12): "a página passa a mostrar a conta em 3 cenários".
-  Em /dashboard/simulador, e só aí, a grade dos Cenários (a lista direta da secção data-testid="sim-cenarios", com os 3
+  Na página /dashboard/simulador (o caminho de facto mostrado; /dashboard/roi-imovel leva para lá, E294), e só aí, a grade dos Cenários (a lista direta da secção data-testid="sim-cenarios", com os 3
   cartões sim-cenario Conservador, Realista e Otimista, nesta ordem) pode ter 3 colunas. Nenhuma outra grade entra nesta
   exceção; a regra par segue para o resto (como a exceção da pílula do mapa na t69).
 */
@@ -23,10 +23,12 @@ async function conferirTitulo(page: Page, rota: string, largura: number) {
   expect(sobra, `${rota}: rolagem horizontal`).toBeLessThanOrEqual(1);
   // Grades do conteúdo: 1 coluna (empilhado) ou número par de colunas — nunca 3, 5…
   // (campos de formulário ficam de fora: são linhas de inputs, não grades de cards).
-  const { impares, isentas } = await page.locator("main").first().evaluate((main, rotaAtual) => {
+  const { impares, isentas, pagina } = await page.locator("main").first().evaluate((main) => {
+    // A página de facto mostrada (como a exceção da pílula na t69): /dashboard/roi-imovel redireciona para o simulador.
+    const paginaAtual = location.pathname;
     // Exceção nomeada (ORDEM-DUET-2252, E1361): só a grade dos 3 cenários do simulador.
     const ehGradeDosCenarios = (el: HTMLElement) =>
-      rotaAtual === "/dashboard/simulador" &&
+      paginaAtual === "/dashboard/simulador" &&
       el.tagName === "UL" &&
       el.parentElement?.dataset.testid === "sim-cenarios" &&
       el.children.length === 3 &&
@@ -40,11 +42,12 @@ async function conferirTitulo(page: Page, rota: string, largura: number) {
     return {
       impares: grades.filter((g) => g.cols > 1 && g.cols % 2 === 1 && !(g.cenarios && g.cols === 3)),
       isentas: grades.filter((g) => g.cenarios && g.cols === 3).length,
+      pagina: paginaAtual,
     };
-  }, rota);
+  });
   expect(impares, `${rota}: grade com colunas ímpares`).toEqual([]);
   // A exceção é medida onde vale (o simulador abre com o exemplo, logo com os cenários) e não aparece em mais lado nenhum.
-  if (rota === "/dashboard/simulador" && largura === 1440) expect(isentas, `${rota}: a grade dos 3 cenários foi medida`).toBe(1);
+  if (pagina === "/dashboard/simulador" && largura === 1440) expect(isentas, `${rota}: a grade dos 3 cenários foi medida`).toBe(1);
   else expect(isentas, `${rota}: a exceção dos cenários não vale aqui`).toBe(0);
 }
 
