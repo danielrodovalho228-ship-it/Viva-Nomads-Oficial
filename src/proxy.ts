@@ -214,7 +214,7 @@ async function proteger(request: NextRequest): Promise<NextResponse> {
   // a entrada com o aviso das 24 h e o destino guardado. Os cookies que o cliente do servidor apagou vão na resposta.
   if (isProtected && !user && recusaPorTempoNoAuth(erroDoUsuario)) {
     const alvo = saidaPorTempo({ protegida: true, pathname, search: request.nextUrl.search }).navegar!;
-    return comCookies(NextResponse.redirect(new URL(alvo, request.url)));
+    return NextResponse.redirect(new URL(alvo, request.url));
   }
 
   // Sem sessão em rota protegida → login (guardando o destino pretendido).
