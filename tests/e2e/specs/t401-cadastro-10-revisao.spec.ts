@@ -209,7 +209,8 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o aceite entrou na lista (Passo
     // 10); o motivo ao lado do botão (rodapé, no computador) conta os itens e já não nomeia o aceite à parte.
     const motivo = p.getByTestId("v2-publicar-motivo-rodape");
-    await expect(motivo).toHaveText("Falta 1 item antes de publicar");
+    // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
+    await expect(motivo).toHaveText("Resolva o item acima para publicar.");
     await expect(p.getByTestId("v2-revisao-passo-10")).toContainText("Aceite do termo da IA");
     await aceitarTermoIaSePreciso(p);
     await expect(publicar).toBeEnabled({ timeout: 10_000 });

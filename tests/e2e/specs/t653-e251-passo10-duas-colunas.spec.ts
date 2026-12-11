@@ -132,7 +132,8 @@ test.describe("T653 — E251: Passo 10 em duas colunas", () => {
     await expect(rodape.getByTestId("publicar-anuncio")).toBeDisabled();
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o aceite do termo da IA é item da
     // lista (Passo 10); o motivo conta os itens e já não o nomeia à parte. Travado: o motivo em UMA linha.
-    await expect(rodape.getByTestId("v2-publicar-motivo-rodape")).toHaveText("Falta 1 item antes de publicar");
+    // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
+    await expect(rodape.getByTestId("v2-publicar-motivo-rodape")).toHaveText("Resolva o item acima para publicar.");
     await expect(lista.getByTestId("v2-revisao-passo-10")).toContainText("Aceite do termo da IA");
     expect(await umaLinha(p, "v2-publicar-motivo-rodape"), "motivo em uma linha").toBe(true);
     await p.evaluate(() => window.scrollTo(0, 0));
@@ -195,7 +196,8 @@ test.describe("T653 — E251: Passo 10 em duas colunas", () => {
     // acima do rodapé (v2-publicar-motivo) e conta os itens — o aceite é item da lista (Passo 10).
     const motivo = p.getByTestId("v2-publicar-motivo");
     await expect(motivo).toBeVisible();
-    await expect(motivo).toHaveText("Falta 1 item antes de publicar");
+    // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
+    await expect(motivo).toHaveText("Resolva o item acima para publicar.");
     await expect(p.getByTestId("v2-publicar-motivo-rodape")).toBeHidden();
     expect(await umaLinha(p, "v2-publicar-motivo"), "motivo em uma linha").toBe(true);
     await p.screenshot({ path: `${SAIDA}/t653-revisao-390.png`, fullPage: true });

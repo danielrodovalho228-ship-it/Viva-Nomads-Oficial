@@ -74,7 +74,8 @@ test.describe("T706 — E271: Passo 10 sem pendência repetida; alt neutro no Pa
       // O motivo só conta (os itens do Passo 10 entram no número), sem nomear. No computador no rodapé; no telemóvel
       // (<640 px) logo acima dele.
       const motivo = p.getByTestId(largura < 640 ? "v2-publicar-motivo" : "v2-publicar-motivo-rodape");
-      await expect(motivo).toHaveText(/^Faltam? (\d+) ite(m|ns) antes de publicar$/);
+      // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
+      await expect(motivo).toHaveText(/^Resolva (?:o item|os (\d+) itens) acima para publicar\.$/);
       const n = Number((await motivo.innerText()).match(/\d+/)![0]);
       expect(n, "o número do motivo = itens da lista").toBe(await lista.locator('[data-testid^="v2-revisao-passo-"] li').count());
       expect(n).toBeGreaterThanOrEqual(2);

@@ -9,7 +9,7 @@ import { ROTULO_FALTA_CONFORTO } from "../../../src/lib/anuncio/prontidao";
    (a) Passo 9: janela de 24 dias com mínimo de 30 e "Continuar" → o aviso aparece só junto das datas (`janela-curta`,
        com a explicação e a saída); o resumo "Para continuar, falta:" do topo não o repete. O Continuar segue recusando.
    (b) Passo 10: a lista do que falta (E1328: v2-revisao-falta) é a única fonte das pendências. Saem o "Falta confirmar: …" e o "Falta resolver:
-       …"; o motivo do "Publicar anúncio" vira uma frase curta ("Faltam N itens antes de publicar" — E271), sem repetir
+       …"; o motivo do "Publicar anúncio" vira uma frase curta ("Resolva os N itens acima para publicar." — E271, texto do v2), sem repetir
        os itens, e tocar nele (telemóvel) desce até a lista.
   Nas duas larguras (1280 e 390).
 */
