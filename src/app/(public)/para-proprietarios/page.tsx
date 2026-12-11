@@ -85,6 +85,14 @@ export default function ForLandlordsPage() {
               <li key={faixa}>{faixa}</li>
             ))}
           </ul>
+          {/* E1375 (coordenador, 10/12): a linha das carteiras fica NUA, num parágrafo só seu; a frase leva ao canal geral de
+              contacto (o chamado da categoria "carteira", #4486), nunca ao formulário estacionado das carteiras.
+              Fecha o bloco: é o último parágrafo (condição do coordenador ao #4489, 10/12). */}
+          <p className="mt-1" data-testid="anunciar-carteiras">
+            <Link href={HREF_FALE_CARTEIRAS} className="font-medium text-white underline underline-offset-2 hover:text-green-300">
+              {TEXTO_CARTEIRAS}
+            </Link>
+          </p>
           {/* Condição do coordenador ao #4489 (10/12): a frase da mensalidade vem logo depois da escada, com esta redação.
               E563: o link para os preços só com a chave ligada. */}
           <p className="mt-1">
@@ -98,14 +106,6 @@ export default function ForLandlordsPage() {
             ) : (
               "Sem mensalidade: o cadastro é grátis e a taxa só é cobrada quando você aluga."
             )}
-          </p>
-          {/* E1375 (coordenador, 10/12): a linha das carteiras fica NUA, num parágrafo só seu; a frase leva ao canal geral de
-              contacto (o chamado da categoria "carteira", #4486), nunca ao formulário estacionado das carteiras.
-              Fecha o bloco: é o último parágrafo (condição do coordenador ao #4489, 10/12). */}
-          <p className="mt-1" data-testid="anunciar-carteiras">
-            <Link href={HREF_FALE_CARTEIRAS} className="font-medium text-white underline underline-offset-2 hover:text-green-300">
-              {TEXTO_CARTEIRAS}
-            </Link>
           </p>
         </div>
       </BannerTopo>

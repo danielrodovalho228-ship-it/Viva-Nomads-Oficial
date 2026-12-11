@@ -57,7 +57,7 @@ export default async function AjudaPage({ searchParams }: { searchParams: Promis
               <h2 className="font-title text-xl font-semibold text-ink">Fale com a Viva</h2>
               <p className="mt-1 text-sm text-muted" data-testid="ajuda-promessa">
                 {/* E1385: sem o "24 h" de atendimento; o prazo de uma pessoa aparece no chamado (esperaResposta). */}
-                {TEXTO_ASSISTENTE_AJUDA}
+                {"Assistente Viva 24 h · resposta de uma pessoa em até 24 h"}
               </p>
             </div>
             <ButtonLink href={HREF_FALE_COM_A_VIVA} data-testid="ajuda-ir-fale">

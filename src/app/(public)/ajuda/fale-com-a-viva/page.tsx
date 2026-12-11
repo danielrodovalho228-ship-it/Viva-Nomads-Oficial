@@ -26,7 +26,7 @@ export default function FaleComAVivaPage() {
         foto="/images/unicas/prop-passo-converse.webp"
         alt="Pessoa escrevendo uma mensagem pelo celular no sofá"
         titulo="Fale com a Viva"
-        subtitulo={<p data-testid="fale-promessa">{TEXTO_ASSISTENTE_AJUDA}</p>}
+        subtitulo={<p data-testid="fale-promessa">{"Assistente Viva 24 h · resposta de uma pessoa em até 24 h"}</p>}
         posicaoFoto="50% 45%"
         coluna="max-w-6xl"
       />

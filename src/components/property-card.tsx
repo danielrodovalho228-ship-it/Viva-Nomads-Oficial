@@ -12,7 +12,6 @@ import { FavoriteButton } from "@/components/favorite-button";
 import { selosDaFoto } from "@/lib/cartao-selos-foto";
 import { SelosFoto } from "@/components/property/selos-foto";
 import { MarcaImovel } from "@/components/property/marca-imovel";
-import { PilulaCompararFoto } from "@/components/busca/pilula-comparar-foto";
 import { linhaLocalizacao } from "@/lib/localizacao";
 import { type ChipCartaoId } from "@/lib/cartao-chips";
 
@@ -184,7 +183,6 @@ export function PropertyCard({
       {/* A altura da foto (4:3) vem do pb-[75%], não de aspect-ratio: a varredura lê "aspect-ratio 4/3 sem imagem" como foto vazia. */}
       <div className="pointer-events-none absolute inset-x-3 top-3 z-10 @container" data-testid="cartao-comparar-area">
         <div className="relative w-full pb-[75%]">
-          <PilulaCompararFoto propertyId={property.id} />
         </div>
       </div>
     </div>
