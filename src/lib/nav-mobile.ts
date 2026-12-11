@@ -13,6 +13,7 @@ import {
   LogIn,
   UserRound,
 } from "lucide-react";
+import { itemDaSecao } from "./conta/secoes.ts";
 import { abasDoPapelPainel, type AbaPainel, type ContextoAbas, type IconeAba } from "../config/abas-painel.ts";
 
 /**
@@ -157,11 +158,11 @@ const TITULOS_APP: [RegExp, string][] = [
   [/^\/dashboard\/visitas/, "Visitas por vídeo"],
   [/^\/dashboard\/pedidos-cidade/, "Pedidos na cidade"],
   [/^\/dashboard\/pedidos/, "Meus pedidos"],
-  [/^\/dashboard\/conta\/perfil/, "Perfil"],
-  [/^\/dashboard\/conta\/seguranca/, "Senha e segurança"],
-  [/^\/dashboard\/conta\/notificacoes/, "Notificações"],
-  [/^\/dashboard\/notificacoes/, "Notificações"],
-  [/^\/dashboard\/conta\/ajuda/, "Ajuda e contato"],
+  [/^\/dashboard\/conta\/perfil/, itemDaSecao("perfil").rotulo],
+  [/^\/dashboard\/conta\/seguranca/, itemDaSecao("seguranca").rotulo],
+  [/^\/dashboard\/conta\/notificacoes/, itemDaSecao("notificacoes").rotulo],
+  [/^\/dashboard\/notificacoes/, itemDaSecao("notificacoes").rotulo],
+  [/^\/dashboard\/conta\/ajuda/, itemDaSecao("ajuda").rotulo],
   [/^\/dashboard\/conta\/excluir/, "Excluir conta"],
   [/^\/dashboard\/conta/, "Conta"],
   [/^\/dashboard\/verificacao/, "Verificação"],

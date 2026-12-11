@@ -5,7 +5,7 @@ import { VoltarCelular } from "@/components/ui/voltar-celular";
 import { VoltarLista } from "@/components/ui/voltar-lista";
 import { LINHA_FECHAMENTO_CONTA } from "@/lib/conta/secoes";
 import { Bell, CircleHelp, CreditCard, FileText, Shield, ShieldCheck, Star, UserRound, Users } from "lucide-react";
-import { SECOES_MENU_CONTA, itemDaSecao, type ItemSecao, type SecaoConta } from "@/lib/conta/secoes";
+import { SECOES_COM_NOME_NO_APP, SECOES_MENU_CONTA, itemDaSecao, type ItemSecao, type SecaoConta } from "@/lib/conta/secoes";
 import { cn } from "@/lib/utils";
 import { CASCA_SOMBRA_CARTOES, ROTULO_MENU_CONTA, SOMBRA_CARTAO_CONTA, TITULO_TELA_CONTA } from "@/lib/conta/visual-mockup";
 
@@ -55,6 +55,8 @@ export function CascaConta({
   provisoria?: boolean;
 }) {
   const atual = itemDaSecao(ativo);
+  // E1424: no app o cabeçalho de cima já diz o nome da seção; a linha "‹ Conta + título" repetiria o nome e o voltar.
+  const repeteNoApp = !subtela && !provisoria && !titulo && SECOES_COM_NOME_NO_APP.includes(ativo);
   const tid = (id: string) => (provisoria ? undefined : id);
   const Titulo = provisoria ? "p" : "h1";
   const cabecalho = (
@@ -71,7 +73,7 @@ export function CascaConta({
         </nav>
       )}
       {/* Celular (mockups): a seta de voltar e o título na mesma linha, o título centralizado. */}
-      <div className="relative flex min-h-11 items-center justify-center lg:justify-start">
+      <div className="relative flex min-h-11 items-center justify-center lg:justify-start" data-conta-repete-no-app={repeteNoApp ? "" : undefined}>
         {/* E69: volta para onde a pessoa estava; aberta direto, para a Conta (ou a seção, numa subtela). Ter título
             próprio não faz da tela uma subtela ("Meus dados" é a seção Dados). */}
         {!subtela && <VoltarCelular padrao="/dashboard/conta" rotulo="Conta" className="absolute left-0" />}
