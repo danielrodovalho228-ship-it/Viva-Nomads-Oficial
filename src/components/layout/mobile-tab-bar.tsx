@@ -6,7 +6,9 @@ import { usePathname } from "next/navigation";
 import { useAuthStore } from "@/lib/store";
 import { useModoAtual, useSessaoServidor, useUsuarioAtual } from "@/components/auth/sessao-servidor-contexto";
 import { useIsNative } from "@/lib/use-native";
-import { isFlowRoute, abasDoPapel, papelDaBarra, type MobileTab, type PapelBarra } from "@/lib/nav-mobile";
+import { isFlowRoute, abasDoPapel, abasDaBarraWeb, papelDaBarra, rotuloDaAba, type MobileTab, type PapelBarra } from "@/lib/nav-mobile";
+import { useAvisos } from "@/components/painel/sino-avisos";
+import { rotuloContagem } from "@/lib/notifications/sino";
 import { useParceiroAprovado, usePreferenciaParceiro } from "@/lib/use-papel-barra";
 import { ROTA_CONTADORES, normalizarContadores } from "@/lib/painel/contadores";
 import { cn } from "@/lib/utils";
@@ -57,6 +59,8 @@ export function MobileTabBar({
   const papel = papelDaBarra({ admin: user?.role === "admin", modo, parceiroAprovado, preferenciaParceiro, pathname });
   const tabs = abasDoPapel(papel, { comContrato: contrato });
   if (!papel || tabs.length === 0) return null;
+  // E1404: no site, sem a barra do topo no celular, a 6.ª aba é a entrada da conta (Entrar / Conta com o selo dos avisos).
+  const tabsWeb = abasDaBarraWeb(papel, { comContrato: contrato }, !!user);
 
   function isActive(tab: MobileTab): boolean {
     const [rota, ancora] = tab.href.split("#");
@@ -71,7 +75,7 @@ export function MobileTabBar({
     return pathname.startsWith(rota + "/");
   }
 
-  function barra(papelAtivo: PapelBarra, className: string, label: string) {
+  function barra(papelAtivo: PapelBarra, lista: MobileTab[], className: string, label: string) {
     const activeColor = papelAtivo === "proprietario" ? "#7a4a12" : "var(--color-forest)";
     return (
       <nav
@@ -80,8 +84,8 @@ export function MobileTabBar({
         className={cn("fixed inset-x-0 bottom-0 z-40 border-t border-line bg-surface shadow-flutuante print:hidden", className)}
         style={{ paddingBottom: "env(safe-area-inset-bottom, 0px)" }}
       >
-        <ul className="grid" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
-          {tabs.map((tab) => {
+        <ul className="grid" style={{ gridTemplateColumns: `repeat(${lista.length}, minmax(0, 1fr))` }}>
+          {lista.map((tab) => {
             const Icon = tab.icon;
             const active = isActive(tab);
             const href = tab.authRequired && !user ? (tab.hrefSemLogin ?? `/auth?redirect=${encodeURIComponent(tab.href)}`) : tab.href;
@@ -98,6 +102,7 @@ export function MobileTabBar({
                 >
                   <span className="relative">
                     <Icon className="h-5 w-5" />
+                    {tab.badge === "avisos" && <SeloAvisos />}
                     {count > 0 && (
                       <span
                         className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-champagne px-1 text-[11px] leading-none font-semibold tabular-nums text-forest"
@@ -111,7 +116,7 @@ export function MobileTabBar({
                       "Interessados" mede 68,7 px: abaixo de 390 px sai a folga lateral (a 375 px, com a folga, sobravam só
                       67 px e o rótulo era cortado); só abaixo de 360 px, onde a coluna tem 64 px, o espaçamento fica mais
                       justo. O nome aprovado fica (E85). */}
-                  <span className="block w-full truncate px-1 text-center max-[389px]:px-0 max-[359px]:tracking-tighter">{tab.label}</span>
+                  <span className="block w-full truncate px-1 text-center max-[389px]:px-0 max-[359px]:tracking-tighter">{rotuloDaAba(tab, lista.length)}</span>
                 </Link>
               </li>
             );
@@ -124,10 +129,28 @@ export function MobileTabBar({
   return (
     <>
       {/* Site no celular (navegador): some no desktop. */}
-      {barra(papel, cn("web-only", native ? "" : "md:hidden"), "Navegação principal")}
-      {/* Dentro do app: as mesmas 5 abas, em qualquer largura (CSS .vn-tabbar). */}
-      {barra(papel, "vn-tabbar hidden", "Abas do app")}
+      {barra(papel, tabsWeb, cn("web-only", native ? "" : "md:hidden"), "Navegação principal")}
+      {/* Dentro do app: as abas do papel, em qualquer largura (CSS .vn-tabbar); a Conta mora no cabeçalho do app. */}
+      {barra(papel, tabs, "vn-tabbar hidden", "Abas do app")}
     </>
+  );
+}
+
+/**
+ * E1404: o selo da aba Conta — o número de avisos não lidos do antigo sino do topo (a mesma leitura e o mesmo "9+"). Só
+ * existe com sessão (a aba Conta só aparece com sessão), por isso a leitura dos avisos não corre para o visitante.
+ */
+function SeloAvisos() {
+  const rotulo = rotuloContagem(useAvisos().naoLidas);
+  if (!rotulo) return null;
+  return (
+    <span
+      className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-champagne px-1 text-[11px] leading-none font-semibold tabular-nums text-forest"
+      aria-label={`${rotulo} avisos não lidos`}
+      data-testid="aba-conta-contagem"
+    >
+      {rotulo}
+    </span>
   );
 }
 

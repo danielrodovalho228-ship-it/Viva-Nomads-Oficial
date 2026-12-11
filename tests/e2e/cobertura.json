@@ -5050,6 +5050,13 @@
         "t85-conferencia-entrada-saida"
       ]
     },
+    "src/lib/data/conferencia-actions.ts#registrarEntregaDasChaves": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "src/lib/data/conferencia-actions.ts#registrarItemConferencia": {
       "personas": [
         "inquilino",

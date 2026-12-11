@@ -24,6 +24,7 @@ const dono = { email: `dono.t489.${sufixo}@lab.vivanomads.test`, nome: "Dora Men
 const morador = { email: `morador.t489.${sufixo}@lab.vivanomads.test`, nome: "Mara Menus", role: "tenant" as const };
 const ids: Record<string, string> = {};
 const MORADOR_5 = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"];
+const MORADOR_BAIXO = ["Início", "Buscar", "Pedidos", "Chat", "Estadia", "Conta"]; // E1404: 6 abas, nomes curtos
 
 // A troca de modo salva e recarrega o painel (E190): a leitura da barra no meio da recarga volta vazia e o poll tenta de novo.
 const barra = (p: Page) => p.getByRole("navigation", { name: "Navegação principal" });
@@ -55,9 +56,12 @@ test.describe("T489 — E176-IMPL: menus conforme a especificação aprovada", (
         await p.getByTestId("conta-morador").click();
         await expect(p.getByTestId("menu-conta-morador").getByRole("menuitem")).toHaveText(["Minha conta", "Ajuda", "Sair"]);
       } else {
-        await expect.poll(async () => (await barra(p).locator("a").allInnerTexts().catch(() => [] as string[])).map((t) => t.trim()), { timeout: 30_000 }).toEqual(MORADOR_5);
-        await p.getByTestId("topo-celular").getByTestId("conta-morador-celular").click();
-        await expect(p.getByTestId("menu-conta-morador-celular").getByRole("menuitem")).toHaveText(["Minha conta", "Ajuda", "Sair"]);
+        // Asserção alterada (E1404, 11/12): no celular o topo saiu; a barra de baixo tem a 6ª aba (Conta, com nome curto
+        // "Chat" ao lado) e a tela Conta absorveu o menu do avatar — para o morador puro, os Atalhos são só "Ajuda".
+        await expect.poll(async () => (await barra(p).locator("a").allInnerTexts().catch(() => [] as string[])).map((t) => t.replace(/\d+\+?/g, "").trim()), { timeout: 30_000 }).toEqual(MORADOR_BAIXO);
+        await barra(p).getByRole("link", { name: /Conta$/ }).click();
+        await expect(p.getByTestId("conta-menu").locator('[data-grupo="atalhos"] a')).toHaveText([/^Ajuda/], { timeout: 30_000 });
+        await expect(p.getByTestId("conta-menu").getByRole("button", { name: /Sair/ })).toBeVisible();
       }
       await expect(p.getByText("Sair", { exact: true })).toHaveCount(1);
       await p.screenshot({ path: `${SAIDA}/t489-avatar-morador-${largura}.png` });
@@ -97,30 +101,31 @@ test.describe("T489 — E176-IMPL: menus conforme a especificação aprovada", (
     await p.context().close();
   });
 
-  test("390 px — papel persiste: o dono em modo morador vai à /buscar e volta pelo 'Meu painel' ainda morador", async ({ browser }) => {
+  // Asserção alterada (E1404, 11/12): no celular o topo saiu (o do painel e o público). A troca de modo mora nos Atalhos da
+  // tela Conta e a volta ao painel a partir da /buscar é o "Início" da barra de baixo (o antigo "Meu painel" do ☰).
+  test("390 px — papel persiste: o dono em modo morador vai à /buscar e volta pelo Início da barra de baixo ainda morador", async ({ browser }) => {
     const p = await entrar(browser, dono.email, senha);
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    await p.getByTestId("topo-celular").getByTestId("conta-dono-celular").click({ timeout: 30_000 });
-    await p.getByTestId("menu-conta-dono-celular").getByRole("menuitem", { name: "Modo morador" }).click();
-    await expect.poll(async () => (await barra(p).locator("a").allInnerTexts().catch(() => [] as string[])).map((t) => t.trim()), { timeout: 30_000 }).toEqual(MORADOR_5);
+    const rotulos = async () => (await barra(p).locator("a").allInnerTexts().catch(() => [] as string[])).map((t) => t.replace(/\d+\+?/g, "").trim());
+    await barra(p).getByRole("link", { name: /Conta$/ }).click({ timeout: 30_000 });
+    await p.getByTestId("conta-menu").getByRole("button", { name: /Modo morador/ }).click();
+    await expect.poll(rotulos, { timeout: 30_000 }).toEqual(MORADOR_BAIXO);
     await p.goto("/buscar", { waitUntil: "networkidle" });
-    // O cabeçalho público fica na /buscar (logo, links e conta).
-    await expect(p.getByTestId("topo-publico")).toBeVisible({ timeout: 30_000 });
-    // A /buscar acerta a própria URL logo depois de abrir (e o menu fecha junto): abre e toca de novo até ir.
-    await expect(async () => {
-      if (!(await p.getByTestId("nav-menu-lista").isVisible())) await p.getByTestId("nav-menu").click();
-      await p.getByTestId("nav-menu-lista").getByTestId("nav-meu-painel").click({ timeout: 3_000 });
-      await expect(p).toHaveURL(/\/dashboard$/, { timeout: 5_000 });
-    }).toPass({ timeout: 40_000 });
-    await expect.poll(async () => (await barra(p).locator("a").allInnerTexts().catch(() => [] as string[])).map((t) => t.trim()), { timeout: 30_000 }).toEqual(MORADOR_5);
+    await expect(p.getByTestId("topo-publico")).toBeHidden({ timeout: 30_000 });
+    await expect.poll(rotulos, { timeout: 30_000 }).toEqual(MORADOR_BAIXO);
+    await barra(p).getByRole("link", { name: "Início" }).click();
+    await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
+    await expect.poll(rotulos, { timeout: 30_000 }).toEqual(MORADOR_BAIXO);
     await p.screenshot({ path: `${SAIDA}/t489-papel-persiste-390.png` });
     await p.context().close();
   });
 
-  for (const largura of [1280, 390] as const) {
+  // Asserção alterada (E1404, 11/12): sem topo público no celular (< 768 px), o ☰ vive do tablet para cima; a 390 os
+  // mesmos destinos moram no rodapé e o Entrar na barra de baixo (T2389). Antes: 390 px.
+  for (const largura of [1280, 768] as const) {
     test(`${largura} px — topo público: Imóveis · Anunciar · Empresas + Fale com a Viva + Entrar; /buscar mantém o cabeçalho; /auth com saída`, async ({ page }) => {
-      await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
+      await page.setViewportSize({ width: largura, height: largura === 768 ? 1024 : 900 });
       await page.goto("/buscar", { waitUntil: "domcontentloaded" });
       const topo = page.getByTestId("topo-publico");
       await expect(topo).toBeVisible({ timeout: 30_000 });

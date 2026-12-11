@@ -46,13 +46,16 @@ test.describe("T81 — quem nunca anunciou", () => {
     await page.screenshot({ path: "tests/laboratorio/saida/t79-menu-sem-imovel-1440.png" });
   });
 
-  test("celular: barra de baixo do morador e Conta no avatar (sem gaveta)", async ({ page }) => {
+  // Asserção alterada (E1404, 11/12): no celular o avatar do topo saiu; a Conta é a 6ª aba da barra de baixo e abre a tela Conta.
+  test("celular: barra de baixo do morador e Conta na aba (sem gaveta)", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("navigation", { name: "Navegação principal" }).locator("a").first()).toHaveText("Início", { timeout: 30_000 });
+    const barra = page.getByRole("navigation", { name: "Navegação principal" });
+    await expect(barra.locator("a").first()).toHaveText("Início", { timeout: 30_000 });
     await expect(page.getByRole("button", { name: "Abrir menu" })).toHaveCount(0);
-    await page.getByTestId("topo-celular").getByTestId("conta-morador-celular").click();
-    await expect(page.getByTestId("menu-conta-morador-celular")).toContainText("Minha conta");
+    await barra.getByRole("link", { name: /Conta$/ }).click();
+    await expect(page).toHaveURL(/\/dashboard\/conta$/, { timeout: 30_000 });
+    await expect(page.getByTestId("conta-menu")).toBeVisible();
     await page.screenshot({ path: "tests/laboratorio/saida/t79-menu-390.png" });
   });
 });

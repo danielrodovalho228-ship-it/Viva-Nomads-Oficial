@@ -15,6 +15,8 @@ for (const largura of [390, 1280] as const) {
     test.skip(!PRECOS_SUSPENSA, "a página de preços está ligada: quem cobre as portas é o t837 (E555)");
 
     test("menu com 5 destinos, sem Planos", async ({ page }) => {
+      // Asserção alterada (E1404, 11/12): sem a barra do topo no celular (< 768 px), o menu ☰ vive do tablet (768–1023 px) para cima; a 390 px os mesmos destinos moram no rodapé e o Entrar na barra de baixo (T2389).
+      if (largura === 390) await page.setViewportSize({ width: 768, height: 900 });
       await page.goto("/", { waitUntil: "load" });
       if (largura === 390) {
         await page.getByTestId("topo-publico").getByRole("button", { name: /menu/i }).click();
@@ -28,7 +30,7 @@ for (const largura of [390, 1280] as const) {
         await page.getByTestId("topo-publico").screenshot({ path: `${SAIDA}/t860-topo-${largura}.png` });
       }
       await expect(page.locator('header a[href="/planos"], header a[href^="/precos"]')).toHaveCount(0);
-      expect(await semRolagemLateral(page, largura)).toBeLessThanOrEqual(1);
+      expect(await semRolagemLateral(page, page.viewportSize()!.width)).toBeLessThanOrEqual(1);
     });
 
     test("home sem o cartão 'Planos e taxas' e rodapé sem 'Preços'", async ({ page }) => {

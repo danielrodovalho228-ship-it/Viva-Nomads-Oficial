@@ -91,10 +91,12 @@ test.describe("T375 — CONTA-A A8: Ajuda (perfil-08)", () => {
   test("2. o Sair do menu da Conta, na Ajuda, encerra a sessão", async ({ browser }) => {
     const p = await como(browser, 390);
     await p.goto("/dashboard/conta/ajuda", { waitUntil: "domcontentloaded" });
-    const avatar = p.getByTestId("topo-celular").locator('[data-testid^="conta-"][data-testid$="-celular"]').first();
-    await expect(avatar).toBeVisible({ timeout: 30_000 });
-    await avatar.click();
-    await p.getByRole("menuitem", { name: "Sair" }).click();
+    // Asserção alterada (E1404, 11/12): o avatar do topo saiu no celular; a aba Conta abre a tela Conta, que absorveu o
+    // menu do avatar, com o Sair no fim.
+    const conta = p.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: /Conta$/ });
+    await expect(conta).toBeVisible({ timeout: 30_000 });
+    await conta.click();
+    await p.getByTestId("conta-menu").getByRole("button", { name: /Sair/ }).click();
     // O "Sair" do menu da Conta encerra a sessão e sai do painel (vai para "/"; o guarda pode levar a /auth).
     await p.waitForURL((u) => !u.pathname.startsWith("/dashboard"), { timeout: 30_000 });
     await p.goto("/dashboard/conta/ajuda", { waitUntil: "domcontentloaded" });

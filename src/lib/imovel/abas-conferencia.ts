@@ -1,8 +1,9 @@
 /*
   E1402 (Pista 3, 11/12) — a conferência das abas do anúncio (E781) não luta com a rolagem de quem usa a página. PURO.
   Depois do toque na aba, a página confere de novo (de 350 em 350 ms) se a seção continua logo abaixo das abas — para o
-  layout que muda ao carregar. A rolagem da aba é suave (html scroll-smooth): enquanto desliza, a página está no caminho
-  entre onde estava (`de`) e o alvo. Fora desse caminho, foi a pessoa que rolou: a conferência para.
+  layout que muda ao carregar. A rolagem da aba é instantânea (window.scrollTo com behavior "instant", que passa por cima do
+  html scroll-smooth): a página não desliza, fica logo no alvo, e a aba guarda `de` = `alvo` = esse ponto. Fora dele (com
+  2 px de folga), a página saiu de lá por outra origem — a pessoa rolou: a conferência para.
 */
 export interface Deixada {
   de: number;

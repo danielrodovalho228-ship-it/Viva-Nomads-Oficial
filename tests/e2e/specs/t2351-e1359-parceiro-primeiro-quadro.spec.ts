@@ -56,10 +56,11 @@ test.describe("T2351 — /dashboard/parceiro nasce parceiro em todas as entradas
     await apagarContas(CASOS.map((c) => ids[`pessoa-${c.chave}`]).filter(Boolean));
   });
 
-  for (const [i, c] of CASOS.entries()) for (const w of [1280, 390] as const) {
+  // Asserção alterada (E1404, 11/12): no celular (< 768 px) o painel não tem barra do topo — o topo do painel (sino, avatar) vive do tablet (768 px) para cima; a 390 px a Conta é a aba da barra de baixo (T2389). Antes: 390 px.
+  for (const [i, c] of CASOS.entries()) for (const w of [1280, 768] as const) {
     const pessoa = pessoas[i];
     test(`caso ${c.chave} (papel ${c.papel}${c.carimbo ? "" : " sem carimbo"}), a ${w} px: directa, 2 recarregamentos, vindo de /parceiros e aba nova — topo de parceiro desde o 1º quadro`, async ({ browser }) => {
-      const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
+      const ctx = await browser.newContext({ viewport: { width: w, height: w === 768 ? 844 : 900 }, isMobile: w === 768 });
       // Desde o 1º quadro de CADA carga: os papéis que o topo (computador), o topo do celular e a barra de baixo mostraram.
       await ctx.addInitScript(() => {
         const g = window as unknown as Janela;

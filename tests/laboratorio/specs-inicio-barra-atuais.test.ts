@@ -8,10 +8,13 @@ import { blocoPrincipalDono } from "../../src/lib/painel/inicio-dono.ts";
 // dono novo) esperavam telas anteriores ao MENUS-5/PROP-6. Este teste prende as specs ao código atual.
 const ler = (f: string) => readFileSync(`tests/e2e/specs/${f}`, "utf8");
 
-test("t262: o avatar da Conta é procurado dentro do topo do celular (o desktop tem outro com o mesmo testid)", () => {
+// Asserção alterada (E1404, 11/12): o avatar do topo saiu do celular; a t262 procura a Conta na 6ª aba da barra de baixo
+// (dentro da navegação principal, que o desktop não mostra) e nunca o avatar do topo.
+test("t262: a Conta é procurada na aba da barra de baixo (o avatar do topo saiu do celular)", () => {
   const spec = ler("t262-detalhe-imovel-41.spec.ts");
-  assert.doesNotMatch(spec, /page\.getByTestId\("conta-(morador|dono|parceiro)-celular"\)/);
-  for (const p of ["morador", "dono", "parceiro"]) assert.ok(spec.includes(`getByTestId("topo-celular").getByTestId("conta-${p}-celular")`), p);
+  assert.doesNotMatch(spec, /conta-(morador|dono|parceiro)-celular/);
+  assert.ok(spec.includes(`page.locator('nav[aria-label="Navegação principal"]').getByRole("link", { name: /Conta$/ })`));
+  assert.ok((spec.match(/expect\(abaConta\(page\)\)\.toHaveAttribute\("href", "\/dashboard\/conta"\)/g) ?? []).length >= 4);
 });
 
 test("t265: a barra do visitante tem tantas abas quanto o morador sem contrato", () => {

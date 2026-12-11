@@ -30,6 +30,8 @@ for (const largura of [390, 1280]) {
     });
 
     test("o topo público não tem link Favoritos (E176, PUBLICO-A); a página abre pelo endereço, sem 404", async ({ page }) => {
+      // Asserção alterada (E1404, 11/12): sem a barra do topo no celular (< 768 px), o menu ☰ vive do tablet (768–1023 px) para cima; a 390 px os mesmos destinos moram no rodapé e o Entrar na barra de baixo (T2389).
+      if (largura === 390) await page.setViewportSize({ width: 768, height: 900 });
       await page.goto("/buscar", { waitUntil: "networkidle" });
       // PUBLICO-A: o topo é Imóveis · Para proprietários (L-072) · Empresas; no celular os mesmos links ficam no menu do cabeçalho.
       if (largura === 390) await page.getByRole("button", { name: "Abrir menu" }).click();

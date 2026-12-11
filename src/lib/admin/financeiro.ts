@@ -263,7 +263,7 @@ export function csvFinanceiro(f: Financeiro, inicio: string, fim: string, cidade
     ["ARPU (R$/mês)", f.arpu],
     ["LTV", f.ltv],
     ["Recebido: assinaturas", f.recebidoAssinatura],
-    ["Recebido: comissões", f.recebidoComissao],
+    ["Recebido: taxas de serviço", f.recebidoComissao],
     ["Recebido: total", f.recebidoTotal],
     ["Taxa de serviço gerada (soma das taxas gravadas)", f.comissaoGerada],
     ["Taxa de serviço a receber", f.comissaoAReceber],

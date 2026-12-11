@@ -18,9 +18,11 @@ async function hrefsParceiros(page: Page, seletor: string) {
   return page.locator(`${seletor} a[href^="/parceiros"]`).evaluateAll((as) => as.map((a) => new URL((a as HTMLAnchorElement).href).pathname));
 }
 
-for (const largura of [390, 1280] as const) {
+// Asserção alterada (E1404, 11/12): sem a barra do topo no celular (< 768 px), o menu ☰ vive do tablet (768–1023 px) para cima; a 390 px os mesmos destinos moram no rodapé e o Entrar na barra de baixo (T2389).
+// Antes: [390, 1280].
+for (const largura of [768, 1280] as const) {
   test.describe(`${largura} px`, () => {
-    test.use({ viewport: { width: largura, height: largura === 390 ? 844 : 900 } });
+    test.use({ viewport: { width: largura, height: largura === 768 ? 844 : 900 } });
 
     for (const caminho of PAGINAS) {
       test(`E1368 ${caminho}: sem parceiros de serviços no cromo; a entrada do avaliador fica`, async ({ page }) => {
@@ -28,14 +30,14 @@ for (const largura of [390, 1280] as const) {
         await expect(page.locator("footer.vn-rodape")).toBeAttached({ timeout: 20_000 });
 
         // Cabeçalho: no celular o menu abre; no computador os links estão à vista.
-        if (largura === 390) {
+        if (largura === 768) {
           // O clique só abre o menu depois de a página ficar interativa: repete até abrir (sem fechar se já abriu).
           await expect(async () => {
             if (!(await page.getByTestId("nav-menu-lista").isVisible())) await page.getByTestId("nav-menu").click();
             await expect(page.getByTestId("nav-menu-lista")).toBeVisible({ timeout: 2_000 });
           }).toPass({ timeout: 20_000 });
         }
-        const topo = largura === 390 ? '[data-testid="nav-menu-lista"]' : '[data-testid="nav-links"]';
+        const topo = largura === 768 ? '[data-testid="nav-menu-lista"]' : '[data-testid="nav-links"]';
         expect(await hrefsParceiros(page, topo), "cabeçalho").toEqual([AVALIADOR]);
         await expect(page.locator(topo).getByRole("link", { name: "Parceiros", exact: true })).toHaveCount(0);
 

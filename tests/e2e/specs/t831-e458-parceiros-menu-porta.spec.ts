@@ -39,6 +39,8 @@ for (const largura of [390, 1280] as const) {
     test.use({ viewport: { width: largura, height: largura === 390 ? 844 : 900 } });
 
     test("menu público: exatamente os 5 destinos, na ordem", async ({ page }) => {
+      // Asserção alterada (E1404, 11/12): sem a barra do topo no celular (< 768 px), o menu ☰ vive do tablet (768–1023 px) para cima; a 390 px os mesmos destinos moram no rodapé e o Entrar na barra de baixo (T2389).
+      if (largura === 390) await page.setViewportSize({ width: 768, height: 900 });
       await page.goto("/", { waitUntil: "domcontentloaded" });
       const links = await linksDoMenu(page, largura);
       await expect(links).toHaveText(DESTINOS.map((d) => d[0]));

@@ -39,6 +39,26 @@ test.describe("T745 — E185: Ajuda com um destino, Sair uma vez, Notificações
       const p = await entrar(browser, morador.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+      if (largura === 390) {
+        // Asserção alterada (E1404, 11/12): no celular o topo (avatar e sino) saiu. A aba Conta abre a tela Conta, que
+        // absorveu o menu do avatar: "Ajuda" (um destino, a Ajuda da Conta) nos Atalhos, "Sair" uma vez no fim e
+        // "Notificações" um link só (a página única). Na Ajuda não há Sair próprio; o sino virou a contagem da aba Conta.
+        await p.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: /Conta$/ }).click();
+        await expect(p).toHaveURL(/\/dashboard\/conta$/, { timeout: 30_000 });
+        const conta = p.getByTestId("conta-menu");
+        await expect(conta.locator('[data-grupo="atalhos"] a')).toHaveText([/^Ajuda/]);
+        await expect(conta.getByRole("link", { name: /^Ajuda/ })).toHaveAttribute("href", "/dashboard/conta/ajuda");
+        await expect(p.getByText(/^Sair( da conta)?$/).filter({ visible: true })).toHaveCount(1);
+        await expect(p.locator('a[href="/dashboard/notificacoes"]').filter({ visible: true })).toHaveCount(1);
+        await conta.getByRole("link", { name: /^Ajuda/ }).click();
+        await expect(p).toHaveURL(/\/dashboard\/conta\/ajuda/, { timeout: 30_000 });
+        await expect(p.getByTestId("tela-ajuda")).toBeVisible();
+        await expect(p.getByTestId("ajuda-sair")).toHaveCount(0);
+        await expect(p.getByText(/^Sair( da conta)?$/).filter({ visible: true })).toHaveCount(0);
+        await p.screenshot({ path: `${SAIDA}/t745-ajuda-avatar-${largura}.png` });
+        await p.context().close();
+        return;
+      }
 
       // Fora da Ajuda: os itens do D2, com "Sair"; o "Ajuda" leva à Ajuda da Conta.
       let menu = await abrirAvatar(p, largura);
