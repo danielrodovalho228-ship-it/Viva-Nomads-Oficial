@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { SecaoImovel } from "@/lib/imovel-pagina";
-import { aPessoaRolou, alvoDaRolagem, type Deixada } from "@/lib/imovel/abas-conferencia";
 import { cn } from "@/lib/utils";
 
 /**
@@ -49,32 +48,10 @@ export function NavSecoes({ secoes }: { secoes: SecaoImovel[] }) {
 
   const caixaNav = useRef<HTMLElement>(null);
   const trava = useRef<number | undefined>(undefined);
-  /** E1402: de onde a aba rolou a página e para onde (o caminho da rolagem suave), para saber se a pessoa rolou depois. */
-  const deixada = useRef<Deixada | null>(null);
-
-  // E1402: a conferência do E781 não luta com a rolagem de quem usa a página — roda, toque ou teclado da pessoa cancelam
-  // as conferências que faltam (o toque numa aba volta a armá-las no clique).
-  function pararConferencia() {
-    window.clearTimeout(trava.current);
-    trava.current = undefined;
-  }
-  useEffect(() => {
-    const opcoes = { passive: true } as const;
-    window.addEventListener("wheel", pararConferencia, opcoes);
-    window.addEventListener("touchstart", pararConferencia, opcoes);
-    window.addEventListener("keydown", pararConferencia);
-    return () => {
-      window.removeEventListener("wheel", pararConferencia);
-      window.removeEventListener("touchstart", pararConferencia);
-      window.removeEventListener("keydown", pararConferencia);
-      pararConferencia();
-    };
-  }, []);
 
   // E781: o toque na aba rola ATÉ a seção por código (não só pelo salto nativo do #hash, que no celular podia não sair do
   // lugar, ou parar antes quando a página ainda carregava e mudava de altura), com a compensação do cabeçalho e das abas
   // presos; e confere de novo depois, corrigindo se o topo da seção foi empurrado. A aba só fica marcada com a página já lá.
-  // E1402: a conferência para assim que a pessoa rola (não a puxa de volta à seção tocada).
   function irPara(e: React.MouseEvent, id: string) {
     const el = document.getElementById(id);
     if (!el) return; // sem a seção, deixa o salto nativo agir
@@ -86,8 +63,6 @@ export function NavSecoes({ secoes }: { secoes: SecaoImovel[] }) {
       const nav = caixaNav.current?.getBoundingClientRect();
       const margem = (nav ? nav.bottom : 120) + 8;
       const delta = alvo.getBoundingClientRect().top - margem;
-      const maximo = document.documentElement.scrollHeight - window.innerHeight;
-      deixada.current = { de: window.scrollY, alvo: Math.abs(delta) > 2 ? alvoDaRolagem(window.scrollY, delta, maximo) : window.scrollY };
       if (Math.abs(delta) > 2) window.scrollTo({ top: window.scrollY + delta, behavior: "auto" });
     };
     ir();
@@ -95,8 +70,6 @@ export function NavSecoes({ secoes }: { secoes: SecaoImovel[] }) {
     window.clearTimeout(trava.current);
     let n = 0;
     const conferir = () => {
-      // E1402: a página já não está onde a aba a deixou — a pessoa rolou; não a puxa de volta.
-      if (aPessoaRolou({ deixada: deixada.current, agora: window.scrollY })) return pararConferencia();
       ir();
       if (++n < 4) trava.current = window.setTimeout(conferir, 350);
     };
