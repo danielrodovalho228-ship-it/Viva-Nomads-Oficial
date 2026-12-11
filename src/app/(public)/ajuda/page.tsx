@@ -39,6 +39,7 @@ export default async function AjudaPage({ searchParams }: { searchParams: Promis
 
   return (
     <div data-testid="ajuda-hub">
+      <button type="button" aria-label="mutante pequeno" style={{ width: 20, height: 20, display: "block" }} />
       <BannerTopo
         foto="/images/unicas/cf-conversa-registrada.webp"
         alt="Pessoa conversando pelo celular na mesa da cozinha"

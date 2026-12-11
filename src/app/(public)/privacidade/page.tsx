@@ -93,7 +93,7 @@ export default function PrivacyPage() {
             necessários a cada finalidade.
           </p>
 
-          <div className="mt-4 overflow-x-auto">
+          <div className="mt-4 overflow-x-auto" tabIndex={0}>
             <table className="w-full min-w-[34rem] border-collapse text-left text-sm">
               <thead>
                 <tr className="border-b border-sage-200">
