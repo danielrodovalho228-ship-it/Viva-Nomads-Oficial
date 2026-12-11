@@ -59,7 +59,7 @@ export function PreviaAnuncio(p: {
       {p.tamanhoReal}
       <p className="mt-4 text-lg font-semibold text-ink" data-testid="previa-titulo">
         {titulo.pendente ? (
-          <span className="font-normal text-muted" data-testid="previa-titulo-pendente">
+          <span className="font-normal italic text-muted" data-testid="previa-titulo-pendente">
             {titulo.texto}
           </span>
         ) : (
