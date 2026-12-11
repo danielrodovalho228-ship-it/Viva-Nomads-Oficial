@@ -11,7 +11,8 @@ import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, apagarContas, criarConta, ent
    B1  a pessoa entra, fecha a página e volta "no dia seguinte" à Minha conta (sessão e fator com 25 horas, o token de
        acesso já vencido, como acontece de facto): vai à entrada com o aviso das 24 h e o destino guardado, sem cookie
        da sessão; entra de novo e volta à Minha conta.
-   B2  o mesmo dia seguinte, mas a uma página pública (a inicial): segue nela como visitante, sem ir à entrada.
+   B2  o mesmo dia seguinte, mas a uma página pública que passa pelo portão do proxy (/pedidos/novo; a inicial é de
+       marketing e nem consulta o Auth): segue nela como visitante, sem ir à entrada.
   O relógio: o banco (auth.sessions e auth.mfa_amr_claims recuados 25 horas) e o expires_at do cookie no passado (o
   cliente do servidor tem de renovar, como quem volta depois de 1 hora). A saída com a aba aberta (o vigia de 24 h)
   já está provada no T2266 (S3, a mesma Minha conta). Só no laboratório (banco local).
@@ -22,6 +23,8 @@ const conta = { email: `sessao.t2377.${sufixo}@lab.vivanomads.test`, nome: "Rita
 const ids: (string | undefined)[] = [];
 const AVISO = "Sua sessão de 24h expirou. Entre novamente para continuar.";
 const MINHA_CONTA = "/dashboard/conta/perfil?aba=dados";
+// Pública e fora do marketing: passa pelo getUser do proxy (E1315: /pedidos/novo não é protegida).
+const PUBLICA = "/pedidos/novo";
 const PREFIXO = "base64-";
 
 const claims = (token: string) => JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
@@ -147,8 +150,8 @@ test.describe("T2377 — Minha conta: a sessão de 24 horas vence no Auth e, que
 
   // Pista 3 (mordida da ORDEM-2319): a saída das 24 h é só das áreas protegidas. Quem volta no dia seguinte a uma página
   // pública segue nela como visitante (o mesmo do E1320), sem ser levado à entrada. Sem este caso, o portão novo do
-  // proxy podia perder o "isProtected" e mandar a página inicial para /auth?expired=1 sem nenhuma trava ficar vermelha.
-  test("B2: volta no dia seguinte a uma página pública → segue nela como visitante, sem ir à entrada", async ({ browser }) => {
+  // proxy podia perder o "isProtected" e mandar uma página pública para /auth?expired=1 sem nenhuma trava ficar vermelha.
+  test("B2: volta no dia seguinte a uma página pública (o formulário do pedido) → segue nela como visitante, sem ir à entrada", async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await ctx.newPage();
     await entrarNaPagina(page, conta.email, senha);
@@ -160,11 +163,11 @@ test.describe("T2377 — Minha conta: a sessão de 24 horas vence no Auth e, que
     await envelhecer(sessionId, true);
 
     const volta = await ctx.newPage();
-    const resposta = await volta.goto("/", { waitUntil: "domcontentloaded" });
-    expect(resposta?.status(), "a página inicial responde").toBeLessThan(400);
+    const resposta = await volta.goto(PUBLICA, { waitUntil: "domcontentloaded" });
+    expect(resposta?.status(), "a página pública responde").toBeLessThan(400);
     await volta.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     const url = new URL(volta.url());
-    expect(url.pathname, "segue na página pública").toBe("/");
+    expect(url.pathname, "segue na página pública").toBe(PUBLICA);
     expect(url.searchParams.get("expired"), "sem a entrada das 24 h").toBeNull();
     await ctx.close();
   });
