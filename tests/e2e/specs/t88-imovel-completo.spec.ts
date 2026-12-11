@@ -103,6 +103,45 @@ test.describe("T88 — Página do imóvel completa", () => {
     expect(await semRolagem(page)).toBeLessThanOrEqual(1);
   });
 
+  // E1402 (Pista 3, 11/12): depois do toque na aba, a conferência do E781 voltava a rolar até a seção 4 vezes, de 350 em
+  // 350 ms, e puxava de volta quem rolava logo a seguir. A página não luta com a rolagem de quem a usa.
+  test("E1402: clica em Avaliações e rola logo a seguir — a página fica onde a pessoa a pôs", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto(`/imoveis/${ids.imovel}`, { waitUntil: "networkidle" });
+    const nav = page.getByTestId("nav-secoes");
+    const y = () => page.evaluate(() => Math.round(window.scrollY));
+
+    // a) Com a roda do rato, logo depois do toque.
+    await nav.getByRole("link", { name: /^Avaliações/ }).click();
+    await expect(page.getByTestId("avaliacoes-vazio")).toBeInViewport();
+    const naSecao = await y();
+    // Para cima (Avaliações fica perto do fim da página: para baixo pode não haver por onde rolar).
+    await page.mouse.move(700, 600);
+    await page.mouse.wheel(0, -900);
+    await page.waitForTimeout(150);
+    const ondeParou = await y();
+    expect(ondeParou, "a roda rolou a página").toBeLessThan(naSecao - 400);
+    await page.waitForTimeout(1_800); // mais que as 4 conferências (4 × 350 ms)
+    expect(Math.abs((await y()) - ondeParou), "a página não puxa de volta para Avaliações").toBeLessThanOrEqual(2);
+
+    // b) Rolando até a Localização logo depois do toque (como o passo do teste do computador, sem a pausa da captura).
+    await nav.getByRole("link", { name: /^Avaliações/ }).click();
+    await expect(nav.getByRole("link", { name: /^Avaliações/ })).toHaveAttribute("aria-current", "true");
+    await page.locator("#localizacao").evaluate((el) => el.scrollIntoView({ block: "start" }));
+    const naLocalizacao = await y();
+    await page.waitForTimeout(1_800);
+    expect(Math.abs((await y()) - naLocalizacao), "continua na Localização").toBeLessThanOrEqual(2);
+    await expect(nav.getByRole("link", { name: "Localização" })).toHaveAttribute("aria-current", "true");
+
+    // c) O que o E781 garante continua: tocar na aba, sem rolar, leva e deixa a seção logo abaixo das abas presas.
+    await nav.getByRole("link", { name: /^Avaliações/ }).click();
+    await page.waitForTimeout(1_800);
+    const topo = await page.locator("#avaliacoes").evaluate((el) => Math.round(el.getBoundingClientRect().top));
+    const base = await nav.evaluate((el) => Math.round(el.getBoundingClientRect().bottom));
+    expect(Math.abs(topo - (base + 8)), "seção logo abaixo das abas").toBeLessThanOrEqual(3);
+    await expect(nav.getByRole("link", { name: /^Avaliações/ })).toHaveAttribute("aria-current", "true");
+  });
+
   for (const largura of [360, 390]) {
     test(`${largura} px: abas roláveis, todas as seções e barra fixa com status`, async ({ page }) => {
       await page.setViewportSize({ width: largura, height: 844 });
