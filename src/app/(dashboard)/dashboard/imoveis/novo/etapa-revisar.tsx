@@ -270,7 +270,7 @@ export function EtapaRevisar(p: {
       <RevisaoVista
         topo={seuImovel}
         depois={depoisVista}
-        frase={fraseDePublicar({ podePublicar: p.motivoTravado === null && impede.length === 0, naoBloqueiam: depois.length })}
+        frase={fraseDePublicar({ podePublicar: impede.length === 0, naoBloqueiam: depois.length })}
         erro={p.publishError}
         grupos={grupos}
         total={impede.length}
