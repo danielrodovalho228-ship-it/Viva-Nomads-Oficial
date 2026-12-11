@@ -186,8 +186,7 @@ export function valorDoOrcamento(f: Pick<FiltrosPainel, "maxPrice" | "minPrice">
   const max = f.maxPrice || 0;
   const min = f.minPrice || 0;
   if (!max && !min) return "";
-  const o = OPCOES_ORCAMENTO.find((x) => x.maxPrice === max && x.minPrice === min);
-  if (o) return o.valor;
+  // Os valores das opções seguem o mesmo formato ("min-5000", "max-2500"): a opção igual sai daqui sem procurar.
   if (min && max) return `faixa-${min}-${max}`;
   return min ? `min-${min}` : `max-${max}`;
 }
