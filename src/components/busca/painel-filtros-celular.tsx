@@ -130,7 +130,7 @@ export function FolhaFiltros({
       footer={
         // E1395 (MOCKUP-E1390): o rodapé empilhado do mockup — "Mostrar N imóveis" (cheio) por cima, "Limpar tudo"
         // (contorno) por baixo, os dois a toda a largura.
-        <div className="flex flex-col gap-3">
+        <div className="flex items-center justify-end gap-3">
           <button
             type="button"
             onClick={() => onAplicar(rascunho)}
