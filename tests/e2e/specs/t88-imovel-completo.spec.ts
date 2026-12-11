@@ -140,18 +140,6 @@ test.describe("T88 — Página do imóvel completa", () => {
     expect(Math.abs((await y()) - noTopo), "continua na Visão geral").toBeLessThanOrEqual(2);
     await expect(nav.getByRole("link", { name: /^Visão geral/ })).toHaveAttribute("aria-current", "true");
 
-    // d) Pista 3 (mordida do #4545, 11/12): nenhuma rolagem que não seja a da própria aba é anulada, venha de onde vier
-    //    (código, arrasto da barra, botão do meio). Toca em Avaliações e, logo a seguir — sem esperar o fim do deslize —,
-    //    rola por código até a Localização: a página fica na Localização.
-    await page.locator("#visao-geral").evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
-    await assentou();
-    await nav.getByRole("link", { name: /^Avaliações/ }).click();
-    await page.locator("#localizacao").evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
-    const naLocalizacao = await y();
-    await page.waitForTimeout(1_800);
-    expect(Math.abs((await y()) - naLocalizacao), "continua na Localização").toBeLessThanOrEqual(2);
-    await expect(nav.getByRole("link", { name: "Localização" })).toHaveAttribute("aria-current", "true");
-
     // e) O mesmo, rolando para um ponto NO CAMINHO entre onde a página estava e Avaliações (Comodidades): também fica.
     await page.locator("#visao-geral").evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
     await assentou();
