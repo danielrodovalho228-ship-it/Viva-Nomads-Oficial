@@ -169,3 +169,18 @@ test("E1420 (c) — endereço de produção: nada muda (com ou sem o Google, com
   assert.deepEqual(recusaGoogle({ VERCEL_ENV: "preview", ...GOOGLE, NEXT_PUBLIC_SUPABASE_URL: `https://${PROD_HOST}` }), [], "uma prévia normal");
   assert.deepEqual(recusaGoogle({ VERCEL_ENV: "production", ...GOOGLE }), [], "produção sem NEXT_PUBLIC_SITE_URL (o ápice)");
 });
+
+// Pista 3 (mordida do #4559, E1420): só "on" liga o Google — a chave com outro valor num projeto de fora não é
+// recusada pela O1; e o caso (b) inteiro, sem filtro: a O1 dá UMA recusa, ao lado da V2 que já existia.
+test("E1420 (Pista 3) — só a chave \"on\" conta: \"off\" ou vazia num projeto de fora não acende a O1", () => {
+  for (const v of ["off", "", "ON", "1", "true"]) {
+    assert.deepEqual(recusaGoogle({ ...teste, NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO: v, NEXT_PUBLIC_SUPABASE_URL: `https://${PROD_HOST}` }), [], JSON.stringify(v));
+  }
+});
+
+test("E1420 (Pista 3) — (b) sem filtro: a lista inteira é a V2 de antes e uma recusa do Google, nada mais", () => {
+  const sem = recusasDoBuild({ ...teste, NEXT_PUBLIC_SUPABASE_URL: `https://${PROD_HOST}` });
+  const com = recusasDoBuild({ ...teste, ...GOOGLE, NEXT_PUBLIC_SUPABASE_URL: `https://${PROD_HOST}` });
+  assert.equal(com.length, sem.length + 1);
+  assert.deepEqual(com.filter((m) => !sem.includes(m)), ["o site de testes com o login do Google ligado num projeto Supabase que não é o de testes (no site de testes, o Google só abre com o projeto de testes)."]);
+});
