@@ -231,7 +231,7 @@ export function EtapaPreco(p: {
         <label htmlFor="taxa-preparacao" className="text-sm font-semibold text-ink">
           Taxa de preparação (R$, única)
         </label>
-        <CampoReais semPrefixo centavos id="taxa-preparacao" value={p.prepFee || null} onChange={(v) => p.setPrepFee(v ?? 0)} placeholder="450" className={cn(CLASSE_CAMPO_V2, "border-line")} />
+        <CampoReais semPrefixo centavos id="taxa-preparacao" value={p.prepFee || null} onChange={() => p.setPrepFee(0)} placeholder="450" className={cn(CLASSE_CAMPO_V2, "border-line")} />
         <p className="mt-2 text-sm text-muted">Limpeza profunda antes da entrada, cobrada uma única vez.</p>
       </div>
       {SELO_NF_UI && (
