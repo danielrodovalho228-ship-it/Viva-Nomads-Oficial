@@ -201,7 +201,7 @@ export function EtapaRevisar(p: {
         <div>
           <div className="flex items-center justify-between gap-3">
             <p className="text-xl font-semibold text-ink" data-testid="revisao-tipo" data-tipo={p.tipo}>
-              {p.tipo ? propertyTypeLabel(p.tipo) : "Tipo por escolher"}
+              {p.tipo || "Tipo por escolher"}
             </p>
             <button
               type="button"
