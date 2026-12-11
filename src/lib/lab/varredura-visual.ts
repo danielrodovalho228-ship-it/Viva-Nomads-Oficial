@@ -51,7 +51,17 @@ export type ExcecaoVisual = {
  * As exceções, cada uma com o motivo. Pendente = achado do lote, com a pista dona da cura (ordem 2390/2391: a busca é
  * da Code 1, o resto do site da Code 4). Curou? O teste cai pela folga e a entrada sai.
  */
-export const EXCECOES_VISUAIS: readonly ExcecaoVisual[] = [];
+export const EXCECOES_VISUAIS: readonly ExcecaoVisual[] = [
+  {
+    pagina: "privacidade",
+    checagem: "axe",
+    alvo: "^scrollable-region-focusable$",
+    larguras: [390],
+    motivo: "Lote 1 (ordem 2391): a tabela da Política de Privacidade rola de lado no celular (div.overflow-x-auto) e não recebe o foco do teclado — quem não usa o toque não lê as colunas da direita (axe, sério).",
+    tipo: "pendente",
+    pista: "Code 4",
+  },
+];
 
 export type MedidaCorte = {
   cortaFora: boolean;

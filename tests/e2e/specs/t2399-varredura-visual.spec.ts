@@ -70,14 +70,29 @@ async function medir(page: Page): Promise<Bruto> {
         };
         return { alvo: nome(e), m };
       });
-    const controles = [...document.querySelectorAll("a[href], button, input:not([type=hidden]), select, textarea, [role=button]")].filter(vis);
+    // O que está só para o leitor de tela (sr-only: 1 px, recortado) não é alvo de toque nem pode ficar "tapado":
+    // o "Pular para o conteúdo principal" do layout público aparece só com o foco do teclado.
+    const soLeitor = (e: Element) => {
+      const r = e.getBoundingClientRect();
+      const s = getComputedStyle(e);
+      return r.width <= 1 || r.height <= 1 || (s.clip && s.clip !== "auto") || (s.clipPath && s.clipPath !== "none");
+    };
+    const controles = [...document.querySelectorAll("a[href], button, input:not([type=hidden]), select, textarea, [role=button]")].filter(vis).filter((e) => !soLeitor(e));
     const alvos = controles
       .filter((e) => e.tagName !== "A")
       .map((e) => {
         const r = e.getBoundingClientRect();
         const tipo = e.getAttribute("type");
         const rot = (tipo === "checkbox" || tipo === "radio") && e.closest("label") ? e.closest("label")!.getBoundingClientRect() : r;
-        return { alvo: nome(e), largura: rot.width, altura: rot.height };
+        // A área de toque da casa pode crescer por um ::after absoluto com inset negativo (area-de-toque-44, campo de
+        // data): conta o que o dedo acerta, não só a caixa desenhada.
+        const d = getComputedStyle(e, "::after");
+        const px = (v: string) => (Number.isFinite(parseFloat(v)) ? parseFloat(v) : 0);
+        const extra = d.content && d.content !== "none" && d.position === "absolute";
+        // O valor resolvido de width/height de um ::after absoluto é o usado, em px (vale para inset e para max(100%, 44px)).
+        const largura = extra ? Math.max(rot.width, px(d.width)) : rot.width;
+        const altura = extra ? Math.max(rot.height, px(d.height)) : rot.height;
+        return { alvo: nome(e), largura, altura };
       });
     const tapados: string[] = [];
     for (const e of controles.slice(0, 160)) {
