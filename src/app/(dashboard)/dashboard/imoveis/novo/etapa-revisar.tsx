@@ -101,7 +101,7 @@ export function EtapaRevisar(p: {
   // O primeiro "Resolver" de cada passo (1 a 9) guarda o nome de antes (conferencia-resolver-<passo>): leva ao mesmo lugar.
   const grupos = p.pendencias.etapas
     .map((e) => ({ e, itens: impede.filter((i) => etapaDoItemProntidao(i.key).n === e.n) }))
-    .filter((g) => g.itens.length > 0)
+    .map((g) => ({ ...g, itens: g.itens.slice(0, 1) })).filter((g) => g.itens.length > 0)
     .map(({ e, itens }) => ({
       n: e.n,
       nome: e.titulo,
