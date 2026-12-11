@@ -240,12 +240,14 @@ test("A9 as ligações: a assinatura congela pelo aceite; o fecho e o contrato l
     const s = fonte(f);
     assert.match(s, /acordada \? acordada\.valorMensal : await aluguelSemProposta\(admin, lead\.id as string, Number\(imovel\??\.monthly_price\)\)/, f);
   }
-  // O aceite da candidatura guarda a cópia ANTES de mudar o estado — sem a cópia, não aceita.
+  // ASSERÇÃO ALTERADA (#4563, achado A1 da Pista 3): a cópia grava-se DEPOIS de a candidatura mudar para aceite (antes:
+  // antes). Sem a cópia, não aceita: o aceite desfaz-se e a acção recusa. O comportamento está em
+  // src/lib/data/a1-aceite-copia-velha.test.ts.
   const leads = fonte("src/lib/data/leads-actions.ts");
   const guarda = leads.indexOf("guardarCopiaDoAceite(admin, leadId, lead.property_id");
   const muda = leads.indexOf('status: "accepted"');
-  assert.ok(guarda > 0 && guarda < muda, "a cópia grava-se antes do aceite");
-  assert.match(leads.slice(guarda - 80, guarda + 200), /if \(!\(await guardarCopiaDoAceite[\s\S]*?return \{ ok: false/);
+  assert.ok(muda > 0 && guarda > muda, "a cópia grava-se depois da mudança para aceite");
+  assert.match(leads.slice(guarda - 80, guarda + 900), /if \(!\(await guardarCopiaDoAceite[\s\S]*?status: "new"[\s\S]*?return \{ ok: false/);
 });
 
 test("A9b o editor: a página conta as aceites por assinar e o cliente mostra o aviso pela regra", () => {
