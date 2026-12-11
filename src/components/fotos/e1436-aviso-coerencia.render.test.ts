@@ -68,6 +68,13 @@ test("L2 — publicar: o misturado sem confirmação é recusado com a explicaç
   assert.ok(i < a.indexOf("const semAceite = await exigirAceiteIa(supabase, id, input.aceiteIa, user.id);"));
   assert.ok(i > a.indexOf("await sincronizarFotos(supabase, id, user.id, input.photoUrls ?? []);"), "julga o conjunto já gravado do pedido");
   assert.match(a, /if \(misturadas\) return \{ ok: false, id, error: `\$\{misturadas\} Suas alterações foram salvas\.` \};/);
+  // Decisão do Daniel (dúvida 3): a trava vale também ao guardar um anúncio já publicado. Fica direto no bloco do
+  // publicar (asDraft === false), com profundidade 1 — nunca dentro do `if (antes?.status !== "active")` do aceite da IA.
+  const bloco = a.lastIndexOf("if (input.asDraft === false) {", i);
+  assert.ok(bloco > 0, "a trava está no bloco do publicar");
+  const entre = a.slice(a.indexOf("{", bloco) + 1, i);
+  const profundidade = (entre.match(/\{/g) ?? []).length - (entre.match(/\}/g) ?? []).length;
+  assert.equal(profundidade, 0, "a trava não fica dentro de nenhum if do bloco do publicar (vale para o anúncio ativo)");
   const s = ler("src/lib/fotos/coerencia-servidor.ts");
   assert.match(s, /recusaCoerencia\(await lerCoerenciaGravada\(admin, propertyId, impressaoDoConjunto\(caminhos\.slice\(0, COERENCIA_MAX_FOTOS\)\)\)\)/);
   assert.match(s, /\.from\("property_photos"\)\.select\("url"\)\.eq\("property_id", propertyId\)\.order\("sort_order"\)/);
