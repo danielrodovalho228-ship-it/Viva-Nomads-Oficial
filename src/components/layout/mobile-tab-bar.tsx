@@ -102,7 +102,7 @@ export function MobileTabBar({
                 >
                   <span className="relative">
                     <Icon className="h-5 w-5" />
-                    {tab.badge === "avisos" && <SeloAvisos />}
+                    {null}
                     {count > 0 && (
                       <span
                         className="absolute -right-2 -top-2 grid h-4 min-w-4 place-items-center rounded-full bg-champagne px-1 text-[11px] leading-none font-semibold tabular-nums text-forest"
