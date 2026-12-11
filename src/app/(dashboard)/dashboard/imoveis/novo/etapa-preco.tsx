@@ -185,7 +185,7 @@ export function EtapaPreco(p: {
         <p className="text-sm font-semibold text-muted">Prévia do que o morador vê no anúncio</p>
         {/* L2-A item 24 e E139: o mesmo cálculo da busca e do cartão (calcularTudoIncluido), com a conta aberta. */}
         <p className="mt-1 font-title text-2xl font-semibold text-forest" data-testid="cadastro-tudo-incluido">
-          {formatBRL(mes.total)}
+          {formatBRL(aluguel)}
           <span className="text-sm font-normal text-muted">/mês tudo incluído</span>
         </p>
         {mes.temExtras && (
