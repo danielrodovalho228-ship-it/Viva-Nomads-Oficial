@@ -370,7 +370,6 @@ export function EtapaPreco(p: {
             value={p.monthlyPrice === "" ? null : Number(p.monthlyPrice)}
             onChange={(v) => {
               p.setMonthlyPrice(v == null ? "" : String(v));
-              p.tirarSugestao("preco");
             }}
             placeholder="3.200"
             className={cn(CLASSE_CAMPO_V2, p.erros.preco ? "border-red-700" : "border-line")}
