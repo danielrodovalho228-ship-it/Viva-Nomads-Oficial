@@ -4,7 +4,7 @@ import postgres from "postgres";
 import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, apagarContas, criarConta, entrarNaPagina, liberarLimiteLogin, liberarLimiteLoginIp, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
-  T2377 — ORDEM-DUET-2312 (linha Minha conta): a prova EXECUTADA da sessão de 24 horas no laboratório, com o limite do
+  T2379 (era T2377; renumerada pela Pista 3: o PR 4529 também traz uma t2377 e a junção falha a trava "nenhum número de spec E2E (t100+) se repete") — ORDEM-DUET-2312 (linha Minha conta): a prova EXECUTADA da sessão de 24 horas no laboratório, com o limite do
   próprio Auth (o timebox de 24 h, ligado em produção e no banco de testes) e com o que a pessoa vê quando volta.
    A0  controlo: uma sessão fresca renova no Auth;
    A1  o Auth recusa renovar uma sessão aberta há 25 horas (código session_expired) — o limite está ligado;
@@ -19,7 +19,7 @@ import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, apagarContas, criarConta, ent
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
-const conta = { email: `sessao.t2377.${sufixo}@lab.vivanomads.test`, nome: "Rita Sessao Dia Seguinte", role: "tenant" as const };
+const conta = { email: `sessao.t2379.${sufixo}@lab.vivanomads.test`, nome: "Rita Sessao Dia Seguinte", role: "tenant" as const };
 const ids: (string | undefined)[] = [];
 const AVISO = "Sua sessão de 24h expirou. Entre novamente para continuar.";
 const MINHA_CONTA = "/dashboard/conta/perfil?aba=dados";
@@ -81,7 +81,7 @@ async function tokenDeAcessoVencido(ctx: BrowserContext): Promise<string> {
   return claims(sessao.access_token).session_id as string;
 }
 
-test.describe("T2377 — Minha conta: a sessão de 24 horas vence no Auth e, quem volta, vê a entrada com o aviso", () => {
+test.describe("T2379 — Minha conta: a sessão de 24 horas vence no Auth e, quem volta, vê a entrada com o aviso", () => {
   test.skip(!NO_LABORATORIO || !process.env.LAB_DB_URL, "Só no laboratório (banco local).");
   test.describe.configure({ mode: "serial", timeout: 150_000 });
 
