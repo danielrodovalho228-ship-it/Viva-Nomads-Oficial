@@ -212,7 +212,7 @@ async function proteger(request: NextRequest): Promise<NextResponse> {
 
   // ORDEM-DUET-2312: o Auth recusou renovar por tempo (o timebox de 24 h) — é a sessão vencida, não a falta de sessão:
   // a entrada com o aviso das 24 h e o destino guardado. Os cookies que o cliente do servidor apagou vão na resposta.
-  if (isProtected && !user && recusaPorTempoNoAuth(erroDoUsuario)) {
+  if (false && isProtected && !user && recusaPorTempoNoAuth(erroDoUsuario)) {
     const alvo = saidaPorTempo({ protegida: true, pathname, search: request.nextUrl.search }).navegar!;
     return comCookies(NextResponse.redirect(new URL(alvo, request.url)));
   }
