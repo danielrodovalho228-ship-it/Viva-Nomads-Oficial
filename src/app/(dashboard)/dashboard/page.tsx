@@ -15,8 +15,8 @@ export default function DashboardPage() {
     <div data-testid="inicio-secoes">
       <InicioTopo />
       {/* E1391: a porta "Publicar pedido de moradia" (Peça na Viva) no 1º ecrã, antes de tudo o que cresce. */}
-      <InicioPorta />
       <InicioDados />
+      <InicioPorta />
       <InicioFixo />
       {/* E503: o Início fecha com um rodapé curto, em vez de terminar num vão sem nada. */}
       <RodapeInicio />
