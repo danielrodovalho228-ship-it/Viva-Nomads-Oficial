@@ -4,6 +4,17 @@ import { bloqueantes, type ViolacaoAxe } from "../../../src/lib/lab/axe-regras";
 import { ALVO_MINIMO_PX } from "../../../src/lib/lab/alvos-toque";
 import { areaDeToque } from "../fixtures/area-toque";
 import { LARGURAS_VARREDURA, PAGINAS_VARREDURA, conferirAchados, descreverAchados, textoCortado, type Achado, type MedidaCorte } from "../../../src/lib/lab/varredura-visual";
+import { recursoFicticioDoLab } from "../../../src/lib/varredura-texto";
+import { pngDeTeste } from "../fixtures/laboratorio";
+
+/*
+  Foto fictícia do laboratório: specs que correm ao mesmo tempo (a t2157 na mesma corrida do lab-critico) publicam
+  anúncios com fotos em https://lab.vivanomads.test/…, host que não existe e que o Next recusa (400 em /_next/image);
+  o cartão cai em "Foto indisponível". Não é defeito do site (mesma exceção da t48, recursoFicticioDoLab). Aqui a
+  foto fictícia recebe um PNG de verdade — a checagem segue estrita para toda foto de host real.
+*/
+const PNG_FICTICIO = pngDeTeste(0, 64, 48);
+const fotoFicticiaDoLab = (u: URL) => u.hostname === "lab.vivanomads.test" || recursoFicticioDoLab(u.href);
 
 /*
   T2399 — varredura visual (ordem 2391, Pista 3) @varredura-visual. Superfícies 1–4: o visitante (página inicial e as
@@ -52,6 +63,10 @@ async function medir(page: Page): Promise<Bruto> {
     }
     window.scrollTo(0, 0);
     await new Promise((r) => setTimeout(r, 800));
+    // A foto do cartão ainda a baixar (já pedida na rolagem) não é "cartão sem foto": espera até 10 s que nenhuma
+    // esteja em "carregando". Foto presa em "carregando" depois disso continua achado.
+    for (let t = 0; t < 40 && document.querySelector("[data-testid=cartao-foto] [data-foto-estado=carregando]"); t++)
+      await new Promise((r) => setTimeout(r, 250));
     const W = window.innerWidth;
     // html e body têm overflow-x: clip (globals.css): a página nunca rola de lado, o excesso some cortado. Por isso a
     // medida é o elemento que passa da borda da janela sem um ancestral que role ou corte (carrossel com overflow-x
@@ -167,6 +182,7 @@ for (const largura of LARGURAS_VARREDURA) {
       test(`${pagina.superficie} · ${pagina.nome}`, async ({ page }, info) => {
         test.skip(info.project.name !== "chromium", "só no projeto do site (chromium)");
         test.setTimeout(180_000);
+        await page.route(fotoFicticiaDoLab, (r) => r.fulfill({ status: 200, contentType: "image/png", body: PNG_FICTICIO }));
         if (pagina.nome === "anuncio") {
           await page.goto("/buscar", { waitUntil: "domcontentloaded" });
           const link = page.locator("[data-testid=card-resultado] a[href^='/imoveis/']").first();
