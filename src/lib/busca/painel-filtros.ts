@@ -23,6 +23,8 @@ import type { ItemChecklist } from "../selos-estrutura.ts";
 
 export interface FiltrosPainel {
   maxPrice: number; // 0 = qualquer
+  /** E1395 (mockup aprovado do E1390): o "5.000+" — total por mês A PARTIR de N (`?precomin=`); 0 = qualquer. */
+  minPrice?: number;
   minBedrooms: number; // 0 = qualquer
   /** E1390: banheiros a partir de N (`?banheiros=`); 0 = qualquer. */
   minBathrooms?: number;
@@ -127,6 +129,24 @@ export const OPCOES_PRECO: { valor: number; rotulo: string }[] = [
   { valor: 3500, rotulo: "Até R$ 3.500" },
   { valor: 5000, rotulo: "Até R$ 5.000" },
 ];
+
+/**
+ * E1395 (MOCKUP-E1390, passo 4): a barra segmentada do Preço — "Até 2.500 | 3.500 | 5.000 | 5.000+". Os três primeiros são o
+ * teto (`maxPrice`, os mesmos valores de OPCOES_PRECO); o último é o mínimo de 5 mil (`minPrice`). Um exclui o outro.
+ */
+export const PRECO_MINIMO_TOPO = 5000;
+export const SEGMENTOS_PRECO: { rotulo: string; max?: number; min?: number }[] = [
+  { rotulo: "Até 2.500", max: 2500 },
+  { rotulo: "3.500", max: 3500 },
+  { rotulo: "5.000", max: 5000 },
+  { rotulo: "5.000+", min: PRECO_MINIMO_TOPO },
+];
+/** O rótulo do preço escolhido, na pílula e no resumo: o teto ("Até R$ 3.500") ou o mínimo ("R$ 5.000+"). */
+export function rotuloPrecoEscolhido(f: Pick<FiltrosPainel, "maxPrice" | "minPrice">): string | null {
+  if (f.minPrice) return `R$ ${f.minPrice.toLocaleString("pt-BR")}+`;
+  if (f.maxPrice) return OPCOES_PRECO.find((o) => o.valor === f.maxPrice)?.rotulo ?? `Até R$ ${f.maxPrice.toLocaleString("pt-BR")}`;
+  return null;
+}
 
 /** E1390: as barras da folha (FF) — Quartos (Studio, 1+ a 5+) e Banheiros (1+ a 5+). */
 export const OPCOES_QUARTOS: { valor: number; rotulo: string }[] = [1, 2, 3, 4, 5].map((valor) => ({ valor, rotulo: `${valor}+` }));
@@ -289,6 +309,7 @@ export function precoDeBusca(p: {
 /** O imóvel passa nos filtros do painel? `agora` só pesa na validade da medição de internet. */
 export function passaNoPainel(p: ImovelFiltravel, f: FiltrosPainel, agora: Date = new Date()): boolean {
   if (f.maxPrice && precoDeBusca(p) > f.maxPrice) return false;
+  if (f.minPrice && precoDeBusca(p) < f.minPrice) return false;
   if (f.studioOnly && !(p.bedrooms === 0 || tipoCanonico(p.propertyType ?? "") === "studio")) return false;
   if (!f.studioOnly && !passaQuantidade(p.bedrooms, f.minBedrooms, f.numeroExato)) return false;
   if (!passaQuantidade(p.bathrooms, f.minBathrooms, f.exatoBanheiros)) return false;
@@ -365,7 +386,7 @@ export function seguroDaUrlLegada(garantia: string | null | undefined, seguro: s
 /** Quantos filtros do painel estão ligados (o número no botão "Filtros"). */
 export function contarFiltrosPainel(f: FiltrosPainel): number {
   return (
-    (f.maxPrice ? 1 : 0) +
+    (f.maxPrice || f.minPrice ? 1 : 0) +
     (f.minBedrooms || f.studioOnly ? 1 : 0) +
     (f.minBathrooms ? 1 : 0) +
     (f.acessibilidade?.length ?? 0) +
@@ -394,7 +415,8 @@ export function rotuloMostrar(n: number): string {
 /** Resumo curto da busca no topo do celular: "Até R$ 3.500 · 2+ quartos · Aceita pets". */
 export function resumoFiltros(f: FiltrosPainel): string {
   const partes: string[] = [];
-  if (f.maxPrice) partes.push(OPCOES_PRECO.find((o) => o.valor === f.maxPrice)?.rotulo ?? `Até R$ ${f.maxPrice}`);
+  const preco = rotuloPrecoEscolhido(f);
+  if (preco) partes.push(preco);
   const maisQ = f.numeroExato ? "" : "+";
   const maisB = f.exatoBanheiros ? "" : "+";
   if (f.studioOnly) partes.push("Studio");

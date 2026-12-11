@@ -97,7 +97,7 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       await page.screenshot({ path: `tests/laboratorio/saida/t436-painel-local-${largura}.png` });
     });
 
-    test("4. 'Descrever o que procuro' abre a folha; 'Mais filtros' abre a folha com a descrição recolhida no topo", async ({ page }) => {
+    test("4. 'Descrever o que procuro' abre a folha; 'Mais filtros' abre a folha SEM repetir a descrição", async ({ page }) => {
       await page.goto("/buscar?local=Uberl%C3%A2ndia", { waitUntil: "networkidle" });
       await page.getByTestId("abrir-descrever").click();
       const folha = page.getByTestId("folha-descrever");
@@ -109,9 +109,14 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       await page.getByTestId("pilula-mais").click();
       const filtros = page.getByRole("dialog", { name: "Filtros" });
       await expect(filtros).toBeVisible();
-      await expect(filtros.getByTestId("folha-descreva")).toBeVisible();
+      // Asserção alterada (E1395, 11/12): o mockup aprovado do E1390 não tem a descrição no topo da folha Filtros — ela ficava duplicada
+      // (folha e página). A folha não a repete; a porta é a da página, que abre a folha "Descrever o que procuro".
+      await expect(filtros.getByTestId("folha-descreva")).toHaveCount(0);
+      await expect(filtros.getByText("Descreva com suas palavras")).toHaveCount(0);
       await page.screenshot({ path: `tests/laboratorio/saida/t436-folha-filtros-${largura}.png` });
-      await filtros.getByTestId("folha-descreva").click();
+      await page.keyboard.press("Escape");
+      await expect(filtros).toBeHidden();
+      await page.getByTestId("abrir-descrever").click();
       await expect(page.getByTestId("folha-descrever")).toBeVisible();
     });
 

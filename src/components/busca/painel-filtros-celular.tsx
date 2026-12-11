@@ -5,7 +5,7 @@ import { ChevronDown, PawPrint, Receipt } from "lucide-react";
 import {
   FILTROS_PAINEL_VAZIOS,
   OPCOES_PORTE_PET,
-  OPCOES_PRECO,
+  SEGMENTOS_PRECO,
   OPCOES_TIPO,
   rotuloMostrar,
   type FiltrosPainel,
@@ -33,7 +33,7 @@ import { buttonClasses } from "@/components/ui/button";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Chip } from "@/components/ui/chip";
 import { ExplicacaoCinza } from "./explicacao-cinza";
-import { BarrasQuartosBanheiros } from "./folha-quartos";
+import { BarraSegmentada, BarrasQuartosBanheiros, type Segmento } from "./folha-quartos";
 import { ROTULO_FILTRO_NOTA_LOCACAO } from "@/lib/fiscal/nota-locacao";
 import { cn } from "@/lib/utils";
 
@@ -55,7 +55,7 @@ import { cn } from "@/lib/utils";
  *   - campo (número, seleção, data) = 8 px (rounded-lg);
  *   - caixa de marcar (E1390) para as listas de duas colunas e caixa rápida de 12 px (rounded-xl);
  *   - botão "Mostrar N imóveis" = 8 px (primário de buttonClasses);
- *   - "Limpar tudo" = botão de contorno (secundário), ao lado do "Mostrar N imóveis".
+ *   - "Limpar tudo" = botão de contorno (secundário), por baixo do "Mostrar N imóveis" (E1395, rodapé empilhado do mockup).
  */
 export function FolhaFiltros({
   inicial,
@@ -67,7 +67,6 @@ export function FolhaFiltros({
   garantias,
   medicoes = [],
   velocidades,
-  topo,
   ordem,
   opcoesOrdem = [],
   onOrdem,
@@ -89,8 +88,6 @@ export function FolhaFiltros({
   medicoes?: number[];
   /** E1078: as velocidades da busca (a medida, ou a informada sem medição) — a base da seção "Velocidade". */
   velocidades?: number[];
-  /** E82-A: o 1º bloco da folha (a descrição, recolhida numa linha). */
-  topo?: React.ReactNode;
   /** E1390: a ordenação mora na última seção (vale na hora; não muda a contagem). */
   ordem?: string;
   opcoesOrdem?: [string, string][];
@@ -131,18 +128,9 @@ export function FolhaFiltros({
       lateral
       testId="painel-filtros"
       footer={
-        <div className="flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={() => {
-              setRascunho(FILTROS_PAINEL_VAZIOS);
-              onLimpar?.();
-            }}
-            data-testid="limpar-tudo"
-            className={buttonClasses({ variant: "secondary", className: "shrink-0 px-4 sm:px-6" })}
-          >
-            Limpar tudo
-          </button>
+        // E1395 (MOCKUP-E1390): o rodapé empilhado do mockup — "Mostrar N imóveis" (cheio) por cima, "Limpar tudo"
+        // (contorno) por baixo, os dois a toda a largura.
+        <div className="flex flex-col gap-3">
           <button
             type="button"
             onClick={() => onAplicar(rascunho)}
@@ -152,9 +140,20 @@ export function FolhaFiltros({
             data-testid="aplicar-filtros"
             data-total={n}
             data-nao-medidos={extras}
-            className={buttonClasses({ className: "min-w-0 flex-1 px-4 tabular-nums sm:flex-none sm:px-6" })}
+            className={buttonClasses({ className: "w-full px-4 tabular-nums sm:px-6" })}
           >
             {n === 0 && extras > 0 ? rotuloVerNaoMedidos(extras) : <>{rotuloMostrar(n)}</>}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setRascunho(FILTROS_PAINEL_VAZIOS);
+              onLimpar?.();
+            }}
+            data-testid="limpar-tudo"
+            className={buttonClasses({ variant: "secondary", className: "w-full px-4 sm:px-6" })}
+          >
+            Limpar tudo
           </button>
           {/* E6: a contagem nunca muda em silêncio — o leitor de tela ouve o novo total a cada escolha. */}
           <span className="sr-only" role="status" aria-live="polite" data-testid="painel-total-anuncio">
@@ -164,7 +163,6 @@ export function FolhaFiltros({
       }
     >
       <div className="space-y-6">
-        {topo}
         {/* E1390: as caixas rápidas do topo (FF). O porte do pet mora dentro de "Aceita pets". */}
         {/* Pista 3 (ORDEM-DUET-2302): num Grupo, para a caixa em cinza ter a linha que a explica (E1384). */}
         <Grupo titulo="Filtros rápidos" escondido testId="caixas-rapidas" grade>
@@ -201,14 +199,30 @@ export function FolhaFiltros({
         )}
 
         <div className="border-t border-line">
-          <Secao {...secao("preco")} titulo="Preço" ativos={rascunho.maxPrice ? 1 : 0}>
-            <Grupo titulo="Total por mês, até" testId="painel-preco">
-              {OPCOES_PRECO.map((o) => (
-                <ChipFaceta key={o.valor} f={facetaUnica(contar, rascunho, "maxPrice", o.valor)} ativo={rascunho.maxPrice === o.valor} onClick={() => alterna("maxPrice", o.valor)} testId={`faceta-preco-${o.valor}`}>
-                  {o.rotulo}
-                </ChipFaceta>
-              ))}
-            </Grupo>
+          <Secao {...secao("preco")} titulo="Preço" ativos={rascunho.maxPrice || rascunho.minPrice ? 1 : 0}>
+            {/* E1395 (MOCKUP-E1390, passo 4): a barra segmentada do mockup — três tetos e o mínimo "5.000+". Tocar no
+                escolhido desliga; um exclui o outro. O cinza (0 imóveis com os outros filtros) é o mesmo da barra de Quartos. */}
+            <div data-testid="painel-preco">
+              <BarraSegmentada
+                titulo="Total por mês"
+                nome="preco"
+                tituloEscondido
+                algoEscolhido={!!rascunho.maxPrice || !!rascunho.minPrice}
+                itens={SEGMENTOS_PRECO.map((o): Segmento => {
+                  const max = o.max ?? 0;
+                  const min = o.min ?? 0;
+                  const ativo = (rascunho.maxPrice ?? 0) === max && (rascunho.minPrice ?? 0) === min;
+                  return {
+                    chave: o.rotulo,
+                    rotulo: o.rotulo,
+                    ativo,
+                    f: faceta(contar({ ...rascunho, maxPrice: max, minPrice: min }), ativo),
+                    testId: min ? `faceta-preco-min-${min}` : `faceta-preco-${max}`,
+                    onClick: () => setRascunho((x) => (ativo ? { ...x, maxPrice: 0, minPrice: 0 } : { ...x, maxPrice: max, minPrice: min })),
+                  };
+                })}
+              />
+            </div>
           </Secao>
 
           <Secao {...secao("tipo")} titulo="Tipo de imóvel" ativos={rascunho.tipo ? 1 : 0}>
