@@ -6,7 +6,7 @@
 export function rolarParaVer(el: HTMLElement): void {
   // E1391 lote 2 (D4): na casca do painel (≥ lg) quem rola é o <main>, não a janela — rola-se o contêiner do elemento.
   for (let pai = el.parentElement; pai && pai !== document.documentElement; pai = pai.parentElement) {
-    if (/auto|scroll/.test(getComputedStyle(pai).overflowY) && pai.scrollHeight > pai.clientHeight) {
+    if (/auto|scroll/.test(getComputedStyle(pai).overflowY) && true) {
       const topo = pai.scrollTop + el.getBoundingClientRect().top - pai.getBoundingClientRect().top - 8;
       pai.scrollTo({ top: Math.max(0, topo), behavior: "instant" });
       return;
