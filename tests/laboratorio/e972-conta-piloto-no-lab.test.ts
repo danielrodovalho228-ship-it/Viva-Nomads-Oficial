@@ -49,3 +49,16 @@ test("corre toda noite e no disparo manual, e falha vermelho se algum teste falh
   assert.match(yml, /\n {2}workflow_dispatch:/);
   assert.match(yml, /--fail-on-flaky-tests/);
 });
+
+test("ORDEM-DUET-2344: cria a massa da varredura antes das specs (a t1617/t1618 com DONO17 e INQUILINA não saltam à noite)", () => {
+  const iSeed = yml.indexOf("node scripts/lab/seed-lab.mjs");
+  const iMassa = yml.indexOf("node scripts/lab/massa-varredura.mjs");
+  const iSpecs = yml.indexOf('npx playwright test "${SPECS[@]}"');
+  assert.ok(iMassa > 0, "o passo da massa da varredura existe (é ele que grava TESTES_VARREDURA_* no GITHUB_ENV)");
+  assert.ok(iSeed > 0 && iMassa > iSeed && iSpecs > iMassa, "a massa vem depois das personas e antes das specs");
+  // A massa só chega ao Playwright se o -e do docker deixar passar TESTES_*.
+  assert.match(yml, /grep -E '\^\(NEXT_PUBLIC_\|LAB_\|TESTES_\|/);
+  // As duas specs que usam a massa estão na lista.
+  assert.ok(lista.specs.some((s) => s.startsWith("t1617-")));
+  assert.ok(lista.specs.some((s) => s.startsWith("t1618-")));
+});

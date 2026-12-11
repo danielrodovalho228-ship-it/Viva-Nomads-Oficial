@@ -43,10 +43,18 @@ async function entrarNaLargura(page: Page, t: Tela) {
   await expect.poll(() => cookieDaTela(page), { message: "a casca grava a largura da tela", timeout: 20_000 }).toBe(t.tela);
 }
 
-/** Troca o cookie da largura (mesmo domínio e caminho do que a casca grava) ou o apaga. */
+/**
+ * Troca o cookie da largura (mesmo domínio e caminho do que a casca grava) ou o apaga.
+ * ORDEM-DUET-2344: antes, sai do painel (about:blank). Com o painel aberto, a casca (GravarLarguraDaTela) pode montar de
+ * novo depois da espera do entrarNaLargura e regravar a largura certa por cima do valor forçado — é o produto a
+ * corrigir o cookie, não um defeito, mas deixava o teste instável (3 noites vermelhas: gravou "larga", leu "estreita").
+ * Fora do painel nada regrava: o próximo goto chega ao proxy com o cookie desatualizado, que é o caso que se cobra.
+ */
 async function forcarCookieDaTela(page: Page, valor: "larga" | "estreita" | null) {
+  const dominio = new URL(page.url()).hostname;
+  await page.goto("about:blank");
   await page.context().clearCookies({ name: COOKIE_TELA });
-  if (valor) await page.context().addCookies([{ name: COOKIE_TELA, value: valor, domain: new URL(page.url()).hostname, path: "/" }]);
+  if (valor) await page.context().addCookies([{ name: COOKIE_TELA, value: valor, domain: dominio, path: "/" }]);
   expect(await cookieDaTela(page), "o cookie ficou como o teste pediu").toBe(valor ?? undefined);
 }
 

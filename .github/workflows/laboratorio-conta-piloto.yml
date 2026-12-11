@@ -83,6 +83,11 @@ jobs:
       - name: Criar as personas e os imóveis de teste
         run: node scripts/lab/seed-lab.mjs
 
+      - name: Criar a massa da varredura visual (contas DONO17, INQUILINA…)
+        # ORDEM-DUET-2344: o mesmo passo do lab-critico. Grava TESTES_VARREDURA_*_EMAIL/_SENHA no GITHUB_ENV; sem ele a
+        # t1617 e a t1618 saltavam 8 casos toda noite ("conta da massa ausente"). Se falhar, o job fica vermelho.
+        run: node scripts/lab/massa-varredura.mjs
+
       - name: Build do site (modo simulado)
         run: npm run build
 
