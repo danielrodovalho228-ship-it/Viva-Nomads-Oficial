@@ -37,9 +37,10 @@ for (const modo of ["site", "app"] as const) {
       const r = await page.evaluate((s) => {
         const abas = document.querySelector('[data-testid="nav-secoes"]')!.getBoundingClientRect();
         const t = document.getElementById(s)!.querySelector("h2, h3") ?? document.getElementById(s)!;
-        return { abasFundo: abas.bottom, titulo: t.getBoundingClientRect().top };
+        return { abasFundo: abas.bottom, abasTopo: abas.top, titulo: t.getBoundingClientRect().top, sec: document.getElementById(s)!.getBoundingClientRect().top, y: scrollY, hash: location.hash };
       }, id);
-      expect(r.titulo, `${id}: o título fica abaixo das abas`).toBeGreaterThanOrEqual(r.abasFundo);
+      console.log("DIAG", modo, id, JSON.stringify(r), JSON.stringify(m));
+      expect.soft(r.titulo, `${id}: o título fica abaixo das abas`).toBeGreaterThanOrEqual(r.abasFundo);
     }
   });
 }
