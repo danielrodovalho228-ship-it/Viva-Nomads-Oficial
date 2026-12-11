@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { X } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { DemoBanner } from "@/lib/demo/demo-mode";
 
@@ -23,27 +22,31 @@ export const TEXTO_RASCUNHO_SALVO = "Seu rascunho fica salvo.";
 export function MolduraAssistente({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-screen w-full flex-col bg-surface-2" data-testid="moldura-assistente">
-      <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-2 border-b border-line bg-white px-4 sm:px-8 print:hidden">
-        <Logo href={null} className="min-w-0 shrink" />
-        <nav aria-label="Assistente" className="flex items-center gap-1 sm:gap-2">
-          <Link
-            href="/ajuda"
-            target="_blank"
-            rel="noopener"
-            className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-1 text-sm font-medium text-ink underline underline-offset-4 hover:text-forest sm:px-3"
-            data-testid="assistente-ajuda"
-          >
-            Precisa de ajuda?
-          </Link>
-          <Link
-            href={HREF_SAIR_ASSISTENTE}
-            title={TEXTO_RASCUNHO_SALVO}
-            className="inline-flex min-h-11 items-center gap-1 whitespace-nowrap rounded-lg px-1 text-sm font-semibold text-ink hover:bg-surface-2 sm:gap-2 sm:px-3"
-            data-testid="assistente-sair"
-          >
-            <X className="h-5 w-5" aria-hidden /> Sair
-          </Link>
-        </nav>
+      {/* Cadastro v2 (ronda de conformidade, lote 1): o conteúdo do topo no contentor do protótipo aprovado
+          (components/cadastro-v2/moldura.tsx): o logótipo alinha com o formulário e o "Sair" com a prévia. */}
+      <header className="sticky top-0 z-30 border-b border-line bg-white print:hidden">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-8">
+          <Logo href={null} className="min-w-0 shrink" />
+          <nav aria-label="Assistente" className="flex items-center gap-1 sm:gap-2">
+            <Link
+              href="/ajuda"
+              target="_blank"
+              rel="noopener"
+              className="inline-flex min-h-11 items-center whitespace-nowrap rounded-lg px-1 text-sm font-medium text-ink underline underline-offset-4 hover:text-forest sm:px-3"
+              data-testid="assistente-ajuda"
+            >
+              Precisa de ajuda?
+            </Link>
+            <Link
+              href={HREF_SAIR_ASSISTENTE}
+              title={TEXTO_RASCUNHO_SALVO}
+              className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-ink hover:text-forest"
+              data-testid="assistente-sair"
+            >
+              Sair
+            </Link>
+          </nav>
+        </div>
       </header>
       <DemoBanner />
       {/* O rodapé do fluxo fica preso no fim da tela: o foco e a rolagem até um campo param acima dele. E678: e o cabeçalho
