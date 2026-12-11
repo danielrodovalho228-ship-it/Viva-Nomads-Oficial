@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { bloqueantes } from "../../../src/lib/lab/axe-regras";
+import { bloqueantes, type ViolacaoAxe } from "../../../src/lib/lab/axe-regras";
 import { ALVO_MINIMO_PX } from "../../../src/lib/lab/alvos-toque";
 import { LARGURAS_VARREDURA, PAGINAS_VARREDURA, conferirAchados, descreverAchados, textoCortado, type Achado, type MedidaCorte } from "../../../src/lib/lab/varredura-visual";
 
@@ -99,7 +99,7 @@ async function medir(page: Page): Promise<Bruto> {
   }, ALVO_MINIMO_PX);
 }
 
-function achadosDe(b: Bruto, largura: number, axe: { id: string; impact?: string | null; nodes: { target: unknown[] }[] }[]): Achado[] {
+function achadosDe(b: Bruto, largura: number, axe: ViolacaoAxe[]): Achado[] {
   const a: Achado[] = [];
   if (b.lateral > 1) a.push({ checagem: "rolagem-lateral", alvo: "página", detalhe: `${b.lateral} px a mais que a janela` });
   for (const q of b.quebradas) a.push({ checagem: "imagem-quebrada", alvo: q.split(" src=")[0], detalhe: q });
@@ -134,7 +134,7 @@ for (const largura of LARGURAS_VARREDURA) {
         await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
         const bruto = await medir(page);
         const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-        const achados = achadosDe(bruto, largura, violations);
+        const achados = achadosDe(bruto, largura, violations as ViolacaoAxe[]);
         console.log(`VARREDURA ${pagina.nome} ${largura} ${new URL(page.url()).pathname} ${JSON.stringify(achados)}`);
         await info.attach(`${pagina.nome}-${largura}.jpg`, { body: await page.screenshot({ fullPage: true, type: "jpeg", quality: 50 }), contentType: "image/jpeg" });
         const c = conferirAchados(achados, pagina.nome, largura);
