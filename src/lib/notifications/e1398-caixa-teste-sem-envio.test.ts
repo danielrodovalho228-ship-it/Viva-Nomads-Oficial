@@ -122,3 +122,22 @@ test("E1398 C3: conta real, sem serviço de envio → nada é gravado (pelo id e
     definirGuardaCaixaTeste(null);
   }
 });
+
+// Pista 3 (mordida da ORDEM-2319): o envio não tentado leva à caixa também a versão HTML (E435), sem links com token.
+// Sem este caso, tirar o `html` de paraCaixaTeste (o mutante M6) passava a suíte inteira: a caixa da conta de teste
+// mostrava só o texto do código de assinatura, sem o e-mail desenhado.
+test("E1398 C4: conta de teste, sem serviço de envio → a caixa guarda também o HTML (sem links com token)", async () => {
+  const { cliente, gravadas } = clienteFalso([TESTE]);
+  definirGuardaCaixaTeste((p) => guardarNaCaixaTeste(cliente, p));
+  try {
+    await semServicoDeEnvio(async () => {
+      await sendEmail({ to: TESTE.email, subject: "Seu código para assinar", html: '<p>Código: <b>123456</b></p><a href="https://vivanomads.com.br/auth/confirm?token_hash=abc123">Entrar</a>', evento: "contract_signature_code", usuarioId: TESTE.id });
+      assert.equal(gravadas.length, 1);
+      const html = String(gravadas[0].html ?? "");
+      assert.match(html, /<b>123456<\/b>/, "a versão HTML vai para a caixa");
+      assert.doesNotMatch(html, /token_hash=abc123/, "sem o link com token");
+    });
+  } finally {
+    definirGuardaCaixaTeste(null);
+  }
+});
