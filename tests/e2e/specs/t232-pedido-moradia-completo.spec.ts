@@ -163,7 +163,8 @@ test.describe("T232 — pedido de moradia completo", () => {
     await expect(cartao.getByTestId("pedido-faixa")).toHaveText("R$ 2.500 a R$ 4.000");
     await cartao.getByTestId("oferecer-imovel").click();
     await expect(cartao.getByTestId("oferta-form")).toBeVisible();
-    await cartao.getByTestId("oferta-imovel").selectOption(ids.imovel!);
+    // Asserção alterada (E1391 D8, 11/12): o imóvel da oferta escolhe-se em cartões de rádio, não num <select>.
+    await cartao.getByTestId(`oferta-imovel-${ids.imovel}`).check();
     await cartao.getByTestId("oferta-enviar").click();
     await expect(pDono.locator(`[data-testid="pedido-dono-cartao"][data-pedido="${ids.pedido}"]`)).toHaveCount(0, { timeout: 20_000 });
     await abrirAba(pDono, "respondidos");
@@ -293,6 +294,9 @@ test.describe("T232 — pedido de moradia completo", () => {
     // MENUS-5 (#1392): sem menu lateral; a porta no painel é a aba Pedidos, com "Novo pedido" (→ /pedidos/novo).
     await inquilino.getByTestId("aba-morador-pedidos").click();
     await expect(inquilino).toHaveURL(/\/dashboard\/pedidos$/, { timeout: 20_000 });
-    await expect(inquilino.locator('main a[href="/pedidos/novo"]', { hasText: "Novo pedido" }).first()).toBeVisible({ timeout: 20_000 });
+    // Asserção alterada (E1391 D9, 11/12): o pedido deste inquilino foi excluído no passo 4 — com a lista vazia, a aba
+    // Pedidos tem UMA porta para o pedido novo (a do bloco vazio), não o "Novo pedido" do título repetindo a mesma ação.
+    await expect(inquilino.getByRole("heading", { name: "Meus pedidos de moradia" })).toBeVisible({ timeout: 20_000 });
+    await expect(inquilino.getByRole("main").locator('a[href*="pedidos/novo"]:visible')).toHaveCount(1, { timeout: 20_000 });
   });
 });

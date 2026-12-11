@@ -130,10 +130,13 @@ export function PedidosClient({
       <PageTitle
         title="Meus pedidos de moradia"
         subtitle="Publique o que precisa e receba respostas dos proprietários — tudo pela plataforma."
+        // E1391 D9: com a lista vazia, a porta do pedido novo é a do bloco vazio — uma só, não duas com nomes diferentes.
         action={
-          <ButtonLink href="/pedidos/novo" variant="gold">
-            <Plus className="h-4 w-4" /> Novo pedido
-          </ButtonLink>
+          visiveis.length > 0 ? (
+            <ButtonLink href="/dashboard/pedidos/novo" variant="gold">
+              <Plus className="h-4 w-4" /> Novo pedido
+            </ButtonLink>
+          ) : undefined
         }
       />
 
@@ -205,49 +208,52 @@ export function PedidosClient({
                       {p.status === "expirado" ? `Expirou em ${dataPedidoBR(p.expira_em)}` : `Fica no ar até o fim do dia ${dataPedidoPorExtenso(p.expira_em)}`}
                     </p>
                   </div>
-                  {/* Ações do pedido */}
-                  {p.status === "expirado" && (
-                    // Renovar com um clique: mais 30 dias (nunca antes da entrada) e volta para os proprietários.
-                    <Button variant="secondary" size="sm" onClick={() => run(`renew-${p.id}`, () => renovarPedido(p.id))} disabled={busy === `renew-${p.id}`} data-testid="pedido-renovar">
-                      <Play className="h-4 w-4" /> Renovar pedido
-                    </Button>
-                  )}
-                  {(p.status === "ativo" || p.status === "pausado") && (
-                    <div className="flex flex-wrap gap-2">
-                      <Button
-                        variant="ghost"
-                        onClick={() =>
-                          run(`pause-${p.id}`, () => pausarPedido(p.id, p.status === "ativo"))
-                        }
-                        disabled={busy === `pause-${p.id}`}
-                      >
-                        {p.status === "ativo" ? (
-                          <>
-                            <Pause className="h-4 w-4" /> Pausar
-                          </>
-                        ) : (
-                          <>
-                            <Play className="h-4 w-4" /> Reativar
-                          </>
-                        )}
+                  {/* Ações do pedido. E1391 D10: todas numa fileira só, que quebra como texto (antes Excluir ficava sozinho noutro
+                      contentor, numa grelha irregular). */}
+                  <div className="flex w-full flex-wrap gap-2" data-testid="pedido-acoes">
+                    {p.status === "expirado" && (
+                      // Renovar com um clique: mais 30 dias (nunca antes da entrada) e volta para os proprietários.
+                      <Button variant="secondary" size="sm" onClick={() => run(`renew-${p.id}`, () => renovarPedido(p.id))} disabled={busy === `renew-${p.id}`} data-testid="pedido-renovar">
+                        <Play className="h-4 w-4" /> Renovar pedido
                       </Button>
-                      <Button
-                        variant="ghost"
-                        onClick={() => run(`done-${p.id}`, () => marcarAtendido(p.id))}
-                        disabled={busy === `done-${p.id}`}
-                      >
-                        <Check className="h-4 w-4" /> Marcar atendido
+                    )}
+                    {(p.status === "ativo" || p.status === "pausado") && (
+                      <>
+                        <Button
+                          variant="ghost"
+                          onClick={() =>
+                            run(`pause-${p.id}`, () => pausarPedido(p.id, p.status === "ativo"))
+                          }
+                          disabled={busy === `pause-${p.id}`}
+                        >
+                          {p.status === "ativo" ? (
+                            <>
+                              <Pause className="h-4 w-4" /> Pausar
+                            </>
+                          ) : (
+                            <>
+                              <Play className="h-4 w-4" /> Reativar
+                            </>
+                          )}
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          onClick={() => run(`done-${p.id}`, () => marcarAtendido(p.id))}
+                          disabled={busy === `done-${p.id}`}
+                        >
+                          <Check className="h-4 w-4" /> Marcar atendido
+                        </Button>
+                        <Link href={`/dashboard/pedidos/novo?editar=${p.id}`} className={buttonClasses({ variant: "ghost" })} data-testid="pedido-editar">
+                          <Pencil className="h-4 w-4" /> Editar
+                        </Link>
+                      </>
+                    )}
+                    {p.status !== "removido_admin" && (
+                      <Button variant="ghost" onClick={() => setConfirmarExcluir(p.id)} data-testid="pedido-excluir">
+                        <Trash2 className="h-4 w-4" /> Excluir
                       </Button>
-                      <Link href={`/pedidos/novo?editar=${p.id}`} className={buttonClasses({ variant: "ghost" })} data-testid="pedido-editar">
-                        <Pencil className="h-4 w-4" /> Editar
-                      </Link>
-                    </div>
-                  )}
-                  {p.status !== "removido_admin" && (
-                    <Button variant="ghost" onClick={() => setConfirmarExcluir(p.id)} data-testid="pedido-excluir">
-                      <Trash2 className="h-4 w-4" /> Excluir
-                    </Button>
-                  )}
+                    )}
+                  </div>
                 </div>
                 {confirmarExcluir === p.id && (
                   <div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800" data-testid="pedido-excluir-confirmacao">

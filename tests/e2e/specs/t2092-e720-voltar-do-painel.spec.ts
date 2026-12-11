@@ -13,8 +13,10 @@ const sufixo = novoSufixo();
 const dono = { email: `dono.t2092.${sufixo}@lab.vivanomads.test`, nome: "Davi Voltar", role: "owner" as const };
 const ids: Record<string, string> = {};
 
-const COM = ["/dashboard/imoveis", "/dashboard/visitas", "/dashboard/contratos", "/dashboard/pedidos"];
-const SEM = ["/dashboard", "/dashboard/conta/perfil", "/dashboard/notificacoes"];
+// Asserção alterada (E1391, 11/12): "/dashboard/pedidos" passa de COM para SEM — aba do pedido de moradia, a fileira de
+// subabas logo acima já é a navegação (D13).
+const COM = ["/dashboard/imoveis", "/dashboard/visitas", "/dashboard/contratos"];
+const SEM = ["/dashboard", "/dashboard/conta/perfil", "/dashboard/notificacoes", "/dashboard/pedidos"];
 
 test.describe("T2092 — E720: o Voltar do painel nas telas internas sem voltar próprio @E720", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (precisa de sessão e da chave de serviço).");
