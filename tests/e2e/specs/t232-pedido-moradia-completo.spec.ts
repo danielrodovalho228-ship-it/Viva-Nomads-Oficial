@@ -294,6 +294,7 @@ test.describe("T232 — pedido de moradia completo", () => {
     // MENUS-5 (#1392): sem menu lateral; a porta no painel é a aba Pedidos, com "Novo pedido" (→ /pedidos/novo).
     await inquilino.getByTestId("aba-morador-pedidos").click();
     await expect(inquilino).toHaveURL(/\/dashboard\/pedidos$/, { timeout: 20_000 });
-    await expect(inquilino.locator('main a[href="/pedidos/novo"]', { hasText: "Novo pedido" }).first()).toBeVisible({ timeout: 20_000 });
+    // Asserção alterada (E1391 D4/D9, 11/12): com sessão, o pedido novo abre na casca do painel (/dashboard/pedidos/novo).
+    await expect(inquilino.locator('main a[href="/dashboard/pedidos/novo"]', { hasText: "Novo pedido" }).first()).toBeVisible({ timeout: 20_000 });
   });
 });

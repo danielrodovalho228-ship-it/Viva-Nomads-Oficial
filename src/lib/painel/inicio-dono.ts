@@ -155,6 +155,12 @@ export const PECA_NA_VIVA = {
   secundario: { rotulo: "Pedir um serviço", href: "/dashboard/servicos" },
 } as const;
 
+/** E1391 (D6): a Peça na Viva do morador fica com a ação dele — publicar o pedido de moradia. Mesmo título e texto. */
+export const PECA_NA_VIVA_MORADOR = {
+  ...PECA_NA_VIVA,
+  principal: { rotulo: "Publicar pedido de moradia", href: "/pedidos/novo" },
+} as const;
+
 export const ATALHOS_INICIO_DONO = [
   { id: "agenda", rotulo: "Agenda", texto: "Veja visitas e manutenções", href: "/dashboard/agenda" },
   { id: "simulador", rotulo: "Simulador do imóvel", texto: "Rentabilidade e retorno com os seus números", href: "/dashboard/simulador" },

@@ -145,3 +145,15 @@ test("E494: a tela desenha o passo sem link como estado (sem seta), e o resto co
   assert.match(tela, /p\.href \? \(/);
   assert.match(tela, /data-testid="inicio-dono-passo-atual"/);
 });
+
+test("E1391 D6: a Peça na Viva do morador segue com a ação dele (Publicar pedido de moradia), separada da do dono", async () => {
+  const mod = await import("./inicio-dono.ts");
+  const m = (mod as Record<string, unknown>).PECA_NA_VIVA_MORADOR as typeof PECA_NA_VIVA | undefined;
+  assert.ok(m, "falta PECA_NA_VIVA_MORADOR");
+  assert.equal(m.principal.rotulo, "Publicar pedido de moradia");
+  assert.equal(m.principal.href, "/pedidos/novo");
+  assert.equal(m.secundario.href, "/dashboard/servicos");
+  const v = readFileSync("src/app/(dashboard)/dashboard/visao-geral-client.tsx", "utf8");
+  const corpo = v.slice(v.indexOf("export function PecaNaVivaMorador"));
+  assert.match(corpo.slice(0, 1500), /PECA_NA_VIVA_MORADOR\.principal\.href/);
+});
