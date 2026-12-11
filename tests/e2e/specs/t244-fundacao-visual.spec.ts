@@ -197,8 +197,10 @@ test.describe("T244 — Fundação visual (Prompt 40)", () => {
         }
         // Asserção alterada (E1390, 10/12): "Aceita pets" virou caixa rápida (cartão, não chip); o chip da folha agora mora
         // nas seções em sanfona (fechadas ao abrir) — confere o 1º chip de preço com imóvel, na seção Preço.
-        await abrirSecao(page, "preco");
-        const chip = folha.locator('button[data-testid^="faceta-preco-"]:not([disabled])').first();
+        // Asserção alterada (E1395, 11/12): o Preço virou a barra segmentada do mockup do E1390 (sem chips); o chip com contorno da folha
+        // confere-se no 1º tipo de imóvel com imóvel, na seção Tipo de imóvel (o mesmo ChipFaceta).
+        await abrirSecao(page, "tipo");
+        const chip = folha.locator('button[data-testid^="faceta-tipo-"]:not([disabled])').first();
         const antes = await estilo(chip);
         expect(Number.parseFloat(antes.raio), "chip em pill").toBeGreaterThanOrEqual(20);
         expect(antes.borda).toBe("1px");

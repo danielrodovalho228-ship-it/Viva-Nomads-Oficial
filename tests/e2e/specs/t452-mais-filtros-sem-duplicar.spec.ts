@@ -69,9 +69,12 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       const l = (await limpar.boundingBox())!;
       const m = (await mostrar.boundingBox())!;
       expect(Math.abs(l.height - m.height), "mesma altura do primário").toBeLessThanOrEqual(2);
-      expect(Math.abs(l.y + l.height / 2 - (m.y + m.height / 2)), "na mesma linha").toBeLessThanOrEqual(2);
-      expect(l.x + l.width, "à esquerda do Mostrar N").toBeLessThanOrEqual(m.x + 1);
-      expect(m.x - (l.x + l.width), "lado a lado").toBeLessThanOrEqual(24);
+      // Asserção alterada (E1395, 11/12): o rodapé do mockup aprovado do E1390 empilha — "Mostrar N" por cima, "Limpar tudo" logo por
+      // baixo, os dois com a mesma largura (antes: lado a lado, Limpar à esquerda).
+      expect(m.y + m.height, "Mostrar N por cima").toBeLessThanOrEqual(l.y + 1);
+      expect(l.y - (m.y + m.height), "logo por baixo").toBeLessThanOrEqual(24);
+      expect(Math.abs(l.x - m.x), "alinhados").toBeLessThanOrEqual(1);
+      expect(Math.abs(l.width - m.width), "mesma largura").toBeLessThanOrEqual(1);
       await page.screenshot({ path: `${SAIDA}/t452-mais-filtros-${largura}.png`, fullPage: false });
 
       // Zera o rascunho: escolher Quartos e limpar volta o "Mostrar N" ao total da busca sem filtros (nem a data).

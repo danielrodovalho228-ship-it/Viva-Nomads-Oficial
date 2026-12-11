@@ -102,7 +102,9 @@ test.describe("T67 — Busca no celular", () => {
     const faceta = painel.locator('button[data-testid^="faceta-"]:not([disabled])').first();
     await expect(faceta).toBeVisible();
     await faceta.click();
-    await expect(faceta).toHaveAttribute("aria-pressed", "true");
+    // Asserção alterada (E1395, 11/12): a 1ª faceta é agora um segmento do Preço (rádio do mockup do E1390) — escolhido = aria-checked;
+    // os chips seguem com aria-pressed.
+    await expect.poll(() => faceta.evaluate((e) => e.getAttribute("aria-pressed") ?? e.getAttribute("aria-checked"))).toBe("true");
     await page.keyboard.press("Escape");
     await expect(painel).toHaveCount(0);
     // Asserção alterada (E1390, 10/12): o botão Filtros não tem mais "(N)" nem aria-pressed — sem filtro ligado, o selo
@@ -132,6 +134,8 @@ test.describe("T67 — Busca no celular", () => {
     // Asserção alterada (E1390, 10/12): a faixa mora na seção Preço da folha "Filtros" (faceta-preco-*).
     const faixa = await opcaoDaFolha(page, "faceta-preco-5000");
     await expect(page.getByTestId("secao-preco-corpo")).toBeVisible();
-    await expect(faixa).toContainText("Até R$ 5.000");
+    // Asserção alterada (E1395, 11/12): o segmento do mockup do E1390 diz só "5.000" (o 1º diz "Até 2.500"; o último é "5.000+").
+    await expect(faixa).toHaveText("5.000");
+    await expect(page.getByTestId("faceta-preco-2500")).toHaveText("Até 2.500");
   });
 });

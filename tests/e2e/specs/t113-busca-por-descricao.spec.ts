@@ -38,7 +38,8 @@ test.describe("T113 — Busca por descrição", () => {
     // Asserção alterada (E1390, 10/12): a pílula "Preço" saiu da barra — o preço sai pela seção Preço da folha "Filtros"
     // (tocar de novo desliga) e vale no "Mostrar N imóveis".
     await (await opcaoDaFolha(page, "faceta-preco-2500")).click();
-    await expect(page.getByTestId("faceta-preco-2500")).toHaveAttribute("aria-pressed", "false");
+    // Asserção alterada (E1395, 11/12): o Preço é a barra segmentada do mockup (rádios) — desligado = aria-checked "false".
+    await expect(page.getByTestId("faceta-preco-2500")).toHaveAttribute("aria-checked", "false");
     await page.getByTestId("aplicar-filtros").click();
     await expect(page.getByTestId("painel-filtros")).toBeHidden();
     await expect(page).not.toHaveURL(/preco=2500/);

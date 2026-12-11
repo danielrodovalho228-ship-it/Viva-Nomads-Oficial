@@ -1,10 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
 import { abrirFolhaFiltros, abrirSecao } from "../fixtures/busca-folha";
+import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
   T2382 — E1395: os resíduos de conformidade da busca contra o mockup aprovado do E1390 (MOCKUP-E1390, passo 4). Visitante.
     1. Preço: a barra segmentada "Até 2.500 | 3.500 | 5.000 | 5.000+"; o "5.000+" leva ?precomin=5000 e a lista só tem
-       imóveis de 5 mil ou mais por mês.
+       imóveis de 5 mil ou mais por mês. No laboratório, com um imóvel próprio de R$ 5.600 (a base comum não tem nenhum
+       de 5 mil ou mais, e aí o "5.000+" fica em cinza, como manda o E42).
     2. Rodapé da folha Filtros: "Mostrar N imóveis" por cima, "Limpar tudo" por baixo, os dois com a mesma largura toda.
     3. Ordenar: Relevância, Menor preço, Maior preço, Mais recentes.
     4. "Descreva com suas palavras" não aparece na folha Filtros; a porta da página ("Descrever o que procuro") fica.
@@ -16,11 +18,24 @@ async function abrirBusca(page: Page, largura: number, q = "") {
   await expect(page.getByTestId("barra-busca")).toBeVisible();
   await expect(page.getByTestId("cartao-imovel").first()).toBeVisible({ timeout: 20_000 });
 }
+const sufixo = novoSufixo();
+const dono = { email: `dono.e1395.${sufixo}@lab.vivanomads.test`, nome: "Caio Caro", role: "owner" as const };
+let donoId: string | undefined;
+test.beforeAll(async () => {
+  if (!NO_LABORATORIO) return;
+  donoId = await criarConta(dono, novaSenha());
+  await criarImovelPronto(donoId, `Casa ampla t2382 ${sufixo}`, { ativo: true, preco: 5600 });
+});
+test.afterAll(async () => {
+  if (donoId) await apagarContas([donoId]);
+});
+
 const reais = (t: string) => Number(t.replace(/[^\d,]/g, "").split(",")[0]);
 
 for (const largura of [390, 1280] as const) {
   test.describe(`T2382 — E1395 a ${largura} px`, () => {
     test("1. Preço segmentado com o mínimo 5.000+", async ({ page }) => {
+      test.skip(!NO_LABORATORIO, "Precisa de um imóvel de 5 mil ou mais (laboratório).");
       await abrirBusca(page, largura);
       const corpo = await abrirSecao(page, "preco");
       const barra = corpo.getByTestId("barra-preco");
@@ -30,7 +45,9 @@ for (const largura of [390, 1280] as const) {
       await page.getByTestId("aplicar-filtros").click();
       await expect(page).toHaveURL(/[?&]precomin=5000\b/);
       await expect(page).not.toHaveURL(/[?&]preco=/);
+      await expect(page.getByTestId("cartao-imovel").first()).toBeVisible({ timeout: 20_000 });
       const precos = await page.getByTestId("cartao-preco-total").allTextContents();
+      expect(precos.length).toBeGreaterThan(0);
       for (const p of precos) expect(reais(p), p).toBeGreaterThanOrEqual(5000);
     });
 
