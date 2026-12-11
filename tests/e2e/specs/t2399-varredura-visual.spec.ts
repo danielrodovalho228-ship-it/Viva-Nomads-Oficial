@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { bloqueantes, type ViolacaoAxe } from "../../../src/lib/lab/axe-regras";
 import { ALVO_MINIMO_PX } from "../../../src/lib/lab/alvos-toque";
+import { areaDeToque } from "../fixtures/area-toque";
 import { LARGURAS_VARREDURA, PAGINAS_VARREDURA, conferirAchados, descreverAchados, textoCortado, type Achado, type MedidaCorte } from "../../../src/lib/lab/varredura-visual";
 
 /*
@@ -21,7 +22,7 @@ type Bruto = {
   semFoto: string[];
   tapados: string[];
   cortes: { alvo: string; m: MedidaCorte }[];
-  alvos: { alvo: string; largura: number; altura: number }[];
+  alvos: { alvo: string; indice: number; largura: number; altura: number }[];
 };
 
 async function medir(page: Page): Promise<Bruto> {
@@ -113,15 +114,15 @@ async function medir(page: Page): Promise<Bruto> {
         const r = e.getBoundingClientRect();
         const tipo = e.getAttribute("type");
         const rot = (tipo === "checkbox" || tipo === "radio") && e.closest("label") ? e.closest("label")!.getBoundingClientRect() : r;
-        // A área de toque da casa pode crescer por um ::after absoluto com inset negativo (area-de-toque-44, campo de
-        // data): conta o que o dedo acerta, não só a caixa desenhada.
-        const d = getComputedStyle(e, "::after");
-        const px = (v: string) => (Number.isFinite(parseFloat(v)) ? parseFloat(v) : 0);
-        const extra = d.content && d.content !== "none" && d.position === "absolute";
-        // O valor resolvido de width/height de um ::after absoluto é o usado, em px (vale para inset e para max(100%, 44px)).
-        const largura = extra ? Math.max(rot.width, px(d.width)) : rot.width;
-        const altura = extra ? Math.max(rot.height, px(d.height)) : rot.height;
-        return { alvo: nome(e), largura, altura };
+        return { e, alvo: nome(e), largura: rot.width, altura: rot.height };
+      })
+      // Caixa desenhada abaixo da regra da casa: candidato. O veredito é da área de toque REAL (E1033, helper
+      // areaDeToque no teste), porque a área da casa pode crescer por um ::after com inset negativo.
+      .filter((x) => x.altura < ALVO - 1 && x.largura < ALVO * 3)
+      .slice(0, 40)
+      .map((x, i) => {
+        x.e.setAttribute("data-varredura-alvo", String(i));
+        return { alvo: x.alvo, indice: i, largura: x.largura, altura: x.altura };
       });
     const tapados: string[] = [];
     for (const e of controles.slice(0, 160)) {
@@ -138,12 +139,11 @@ async function medir(page: Page): Promise<Bruto> {
       tapados.push(`${nome(e)} sob ${nome(t)}`);
     }
     window.scrollTo(0, 0);
-    void ALVO;
     return { lateral, vazamento, quebradas, semFoto, tapados, cortes, alvos };
   }, ALVO_MINIMO_PX);
 }
 
-function achadosDe(b: Bruto, largura: number, axe: ViolacaoAxe[]): Achado[] {
+function achadosDe(b: Bruto, largura: number, axe: ViolacaoAxe[], pequenos: { alvo: string; detalhe: string }[]): Achado[] {
   const a: Achado[] = [];
   if (b.lateral > 1) a.push({ checagem: "rolagem-lateral", alvo: "página", detalhe: `${b.lateral} px a mais que a janela` });
   for (const v of b.vazamento) a.push({ checagem: "rolagem-lateral", alvo: v.replace(/ -?\d+\.\.-?\d+$/, ""), detalhe: `passa da borda da janela (${largura} px): ${v}` });
@@ -151,9 +151,7 @@ function achadosDe(b: Bruto, largura: number, axe: ViolacaoAxe[]): Achado[] {
   for (const s of b.semFoto) a.push({ checagem: "cartao-sem-foto", alvo: s, detalhe: "o cartão abre sem foto carregada" });
   for (const t of [...new Set(b.tapados)]) a.push({ checagem: "sobreposto", alvo: t.split(" sob ")[0], detalhe: t });
   for (const c of b.cortes) if (textoCortado(c.m)) a.push({ checagem: "texto-cortado", alvo: c.alvo, detalhe: `${c.m.largura}x${c.m.altura} mostra ${c.m.scrollLargura}x${c.m.scrollAltura}` });
-  if (largura <= 400) {
-    for (const x of b.alvos) if (x.altura < ALVO_MINIMO_PX - 1 && x.largura < ALVO_MINIMO_PX * 3) a.push({ checagem: "alvo-pequeno", alvo: x.alvo, detalhe: `${Math.round(x.largura)}x${Math.round(x.altura)}` });
-  }
+  if (largura <= 400) for (const x of pequenos) a.push({ checagem: "alvo-pequeno", alvo: x.alvo, detalhe: x.detalhe });
   for (const v of bloqueantes(axe)) a.push({ checagem: "axe", alvo: v.id, detalhe: `${v.impact} em ${v.nodes.length}: ${v.nodes.slice(0, 3).map((n) => n.target.map(String).join(" ")).join(" | ")}` });
   // Um achado por alvo e checagem (o mesmo botão repetido na lista conta uma vez).
   const vistos = new Set<string>();
@@ -162,7 +160,8 @@ function achadosDe(b: Bruto, largura: number, axe: ViolacaoAxe[]): Achado[] {
 
 for (const largura of LARGURAS_VARREDURA) {
   test.describe(`T2399 — varredura visual a ${largura} px @varredura-visual`, () => {
-    test.use({ viewport: { width: largura, height: largura === 390 ? 844 : largura === 768 ? 1024 : 900 } });
+    // A 390, tela de toque (como a t813): a classe de alvo de toque da casa só vale em tela de toque.
+    test.use({ viewport: { width: largura, height: largura === 390 ? 844 : largura === 768 ? 1024 : 900 }, hasTouch: largura === 390, isMobile: largura === 390 });
 
     for (const pagina of PAGINAS_VARREDURA) {
       test(`${pagina.superficie} · ${pagina.nome}`, async ({ page }, info) => {
@@ -179,7 +178,13 @@ for (const largura of LARGURAS_VARREDURA) {
         await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
         const bruto = await medir(page);
         const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
-        const achados = achadosDe(bruto, largura, violations as ViolacaoAxe[]);
+        const pequenos: { alvo: string; detalhe: string }[] = [];
+        if (largura <= 400)
+          for (const x of bruto.alvos) {
+            const area = await areaDeToque(page.locator(`[data-varredura-alvo="${x.indice}"]`).first());
+            if (!area.ok) pequenos.push({ alvo: x.alvo, detalhe: `${Math.round(x.largura)}x${Math.round(x.altura)}; fora da área 44×44: ${area.faltam.join("; ")}` });
+          }
+        const achados = achadosDe(bruto, largura, violations as ViolacaoAxe[], pequenos);
         console.log(`VARREDURA ${pagina.nome} ${largura} ${new URL(page.url()).pathname} ${JSON.stringify(achados)}`);
         await info.attach(`${pagina.nome}-${largura}.jpg`, { body: await page.screenshot({ fullPage: true, type: "jpeg", quality: 50 }), contentType: "image/jpeg" });
         const c = conferirAchados(achados, pagina.nome, largura);
