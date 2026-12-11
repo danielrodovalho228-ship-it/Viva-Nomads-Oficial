@@ -90,5 +90,10 @@ test("E1405-6: a faixa presa da busca marca data-presa e ganha a borda de baixo 
   assert.match(tag, /border-b lg:border-b-0/, "a borda tem sempre a mesma espessura: prender não empurra a lista 1 px");
   assert.match(tag, /faixaPresa \? "border-line" : "border-transparent"/);
   assert.doesNotMatch(tag, /shadow/, "sem sombra: a única da casa é a do botão flutuante");
+  const efeito = busca.slice(busca.indexOf("const faixaRef"), busca.indexOf("}, []);", busca.indexOf("const faixaRef")));
+  assert.match(efeito, /window\.addEventListener\("scroll", agendar, \{ passive: true \}\)/, "a faixa mede-se na rolagem");
+  assert.match(efeito, /window\.addEventListener\("resize", agendar\)/);
+  assert.match(efeito, /window\.removeEventListener\("scroll", agendar\)/);
+  assert.match(efeito, /requestAnimationFrame\(medir\)/);
   assert.match(busca, /setFaixaPresa\(faixaEstaPresa\(\{ rolagem: window\.scrollY, topo: el\.getBoundingClientRect\(\)\.top, topoPreso: parseFloat\(getComputedStyle\(el\)\.top\) \}\)\)/);
 });
