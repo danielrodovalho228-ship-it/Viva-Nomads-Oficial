@@ -125,7 +125,7 @@ export function EtapaPreco(p: {
       <label htmlFor="condominio" className="text-sm font-semibold text-ink">
         Condomínio (R$/mês)
       </label>
-      <CampoReais semPrefixo centavos id="condominio" value={p.condoFee === "" ? null : Number(p.condoFee)} onChange={(v) => p.setCondoFee(v == null ? "" : String(v))} placeholder="0" className={cn(CLASSE_CAMPO_V2, "border-line")} testid="cadastro-condominio" />
+      <CampoReais semPrefixo centavos id="condo" value={p.condoFee === "" ? null : Number(p.condoFee)} onChange={(v) => p.setCondoFee(v == null ? "" : String(v))} placeholder="0" className={cn(CLASSE_CAMPO_V2, "border-line")} testid="cadastro-condominio" />
       <p className="mt-2 text-sm text-muted">{condo > 0 ? `${formatBRL(condo)}/mês` : "Deixe 0 se não houver."}</p>
     </div>
   );
