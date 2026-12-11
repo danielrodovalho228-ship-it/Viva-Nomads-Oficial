@@ -70,13 +70,13 @@ export function ContaMenu() {
       itens: SECOES_MENU_CONTA.map((s) => ({ href: s.href, label: s.rotuloMenu ?? s.rotulo, descricao: s.descricao, icon: ICONES_SECAO[s.icone], selo: s.id === "notificacoes" })),
     },
     // E1404: o que vivia no menu do avatar (troca de modo, Parceiro, Ajuda, Painel admin), antes do Sair.
-    { titulo: null, id: "atalhos", itens: atalhos },
     {
       // NAV-A: a Conta é só a PESSOA. Avisos (sino do topo), Verificação, Ferramentas, Indicações, Painel Admin e Equipe
       // moram na barra verde de trabalho; Termos e Privacidade, na Ajuda. Sair fecha a lista.
       titulo: null,
       itens: [{ onClick: sair, label: "Sair", descricao: "Encerrar a sessão neste aparelho.", icon: LogOut, tom: "perigo" }],
     },
+    { titulo: null, id: "atalhos", itens: atalhos },
   ];
 
   return (
