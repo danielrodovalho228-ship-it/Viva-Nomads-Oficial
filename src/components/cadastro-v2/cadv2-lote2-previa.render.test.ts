@@ -74,3 +74,18 @@ test("Lote 2: FICAM (decisões #6 e #7) o 'Ver no tamanho real', o 'Faltam N ite
   assert.match(html, /data-testid="previa-pct">70%</);
   assert.match(html, /data-testid="previa-estado"/);
 });
+
+// Decisões do Gerente sobre as Dúvidas do #4537 (11/12).
+test("Lote 2 (decisão 1): a função que montava o 'Resumo' foi apagada — código morto de uma linha removida não fica", () => {
+  assert.doesNotMatch(ler("lib/anuncio/assistente-telas.ts"), /resumoDisponibilidadePrevia/);
+});
+
+test("Lote 2 (decisão 2): o nome acessível da prévia é o do protótipo — cartão e coluna lateral", () => {
+  const nomeCartao = classeDoPrototipo(/<section className="[^"]+" aria-label="([^"]+)" data-testid="v2-previa">/);
+  const nomeColuna = ler("components/cadastro-v2/moldura.tsx").match(/<aside className="hidden lg:block" aria-label="([^"]+)">/)?.[1];
+  assert.equal(nomeCartao, "Prévia do anúncio");
+  assert.equal(nomeColuna, "Prévia do anúncio ao vivo");
+  assert.match(desenhar(), new RegExp(`^<section class="[^"]+" aria-label="${nomeCartao}" data-testid="previa-anuncio">`));
+  assert.match(PAGINA, new RegExp(`<aside className="hidden lg:block" aria-label="${nomeColuna}" data-testid="novo-resumo">`));
+  assert.doesNotMatch(PAGINA + ler("app/(dashboard)/dashboard/imoveis/novo/previa-anuncio.tsx"), /aria-label="Visualização do anúncio"/);
+});
