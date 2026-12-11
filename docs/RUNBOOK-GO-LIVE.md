@@ -134,6 +134,23 @@ confirmação precisa **chegar**).
 - [ ] Teste real: criar conta com um e-mail seu e confirmar que o link chega e
       ativa a conta.
 
+### Regra de senha (D3 — ORDEM-DUET-2375)
+
+**Mínimo decidido pelo coordenador (11/12/2026):** senha com **8 caracteres** ou mais e **proteção contra senhas
+vazadas LIGADA** (Authentication → Policies / Sign In → *Leaked password protection*).
+
+| Definição (Supabase de produção) | Decidido | Em vigor |
+|---|---|---|
+| Comprimento mínimo da senha | 8 | **por confirmar** |
+| Proteção contra senhas vazadas | ligada | **por confirmar** |
+
+- A leitura não está feita: as definições públicas do Auth (`/auth/v1/settings`) não trazem a regra de senha, e a
+  regra só se lê no painel (Authentication) ou pela API de gestão, que pedem acesso de administrador do projeto.
+- O `supabase/config.toml` do repositório diz `minimum_password_length = 6`, mas vale só para o Supabase local do
+  laboratório; não prova a produção.
+- **Se o que estiver em vigor for diferente do decidido, não se muda daqui:** é escrita de configuração em produção e
+  volta ao Gerente registada.
+
 ---
 
 ## 3. Ambiente — **Vercel → Project → Settings → Environment Variables**
