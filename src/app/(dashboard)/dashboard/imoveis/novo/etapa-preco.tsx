@@ -362,7 +362,7 @@ export function EtapaPreco(p: {
       campo={{
         id: "preco",
         rotulo: "Valor mensal (sem condomínio e contas)",
-        juntoRotulo: <MarcaSugerido ativo={p.sugerido("preco")} />,
+        
         controlo: (
           <CampoReais
             semPrefixo
