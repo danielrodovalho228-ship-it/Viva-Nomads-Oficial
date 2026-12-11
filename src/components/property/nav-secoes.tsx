@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { SecaoImovel } from "@/lib/imovel-pagina";
-import { aPessoaRolou, type Deixada } from "@/lib/imovel/abas-conferencia";
+import { aPessoaRolou, alvoDaRolagem, type Deixada } from "@/lib/imovel/abas-conferencia";
 import { cn } from "@/lib/utils";
 
 /**
@@ -86,11 +86,9 @@ export function NavSecoes({ secoes }: { secoes: SecaoImovel[] }) {
       const nav = caixaNav.current?.getBoundingClientRect();
       const margem = (nav ? nav.bottom : 120) + 8;
       const delta = alvo.getBoundingClientRect().top - margem;
-      // E1402 (Pista 3): rolagem INSTANTÂNEA. Com o html scroll-smooth, "auto" virava um deslize do navegador que seguia
-      // até a seção por cima de qualquer outra rolagem feita no meio (código, arrasto da barra, botão do meio). Sem
-      // deslize, a página fica num ponto só, e qualquer rolagem que a tire de lá é de outra origem e não é desfeita.
-      if (Math.abs(delta) > 2) window.scrollTo({ top: window.scrollY + delta, behavior: "instant" });
-      deixada.current = { de: window.scrollY, alvo: window.scrollY };
+      const maximo = document.documentElement.scrollHeight - window.innerHeight;
+      deixada.current = { de: window.scrollY, alvo: Math.abs(delta) > 2 ? alvoDaRolagem(window.scrollY, delta, maximo) : window.scrollY };
+      if (Math.abs(delta) > 2) window.scrollTo({ top: window.scrollY + delta, behavior: "auto" });
     };
     ir();
     history.replaceState(null, "", `#${id}`);
