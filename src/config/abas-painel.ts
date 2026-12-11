@@ -93,7 +93,7 @@ export const ABAS_MORADOR: readonly AbaPainel[] = [
     ativoEm: ["/dashboard/estadia"],
     subabas: [
       { id: "estadia", rotulo: "Minha estadia", href: "/dashboard/locacoes", ativoEm: ["/dashboard/estadia"] },
-      { id: "contrato", rotulo: "Contrato", href: "/dashboard/contratos" },
+      { id: "contrato", rotulo: "Contratos", href: "/dashboard/contratos" },
       { id: "solicitacoes", rotulo: "Solicitações", href: "/dashboard/solicitacoes" },
       { id: "servicos", rotulo: "Serviços", href: "/dashboard/servicos" },
     ],

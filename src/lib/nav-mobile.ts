@@ -13,7 +13,7 @@ import {
   LogIn,
   UserRound,
 } from "lucide-react";
-import { abasDoPapelPainel, type AbaPainel, type ContextoAbas, type IconeAba } from "../config/abas-painel.ts";
+import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO, abasDoPapelPainel, type AbaPainel, type ContextoAbas, type IconeAba } from "../config/abas-painel.ts";
 
 /**
  * Abas da BARRA INFERIOR. MENUS-5: saem da MESMA lista das abas do topo do computador (config/abas-painel.ts) —
@@ -148,15 +148,15 @@ const TITULOS_APP: [RegExp, string][] = [
   [/^\/dashboard\/?$/, "Painel"],
   [/^\/dashboard\/imoveis\/novo/, "Anunciar imóvel"],
   [/^\/dashboard\/imoveis\/[^/]+\/editar/, "Editar anúncio"],
-  [/^\/dashboard\/imoveis/, "Imóveis"],
+  [/^\/dashboard\/imoveis/, "Anúncios"],
   [/^\/dashboard\/leads/, "Interessados"],
   [/^\/dashboard\/mensagens/, "Mensagens"],
   [/^\/(dashboard\/)?favoritos/, "Favoritos"],
   [/^\/dashboard\/comparar/, "Comparar"],
   [/^\/dashboard\/candidaturas/, "Candidaturas"],
-  [/^\/dashboard\/visitas/, "Visitas por vídeo"],
+  [/^\/dashboard\/visitas/, "Visitas"],
   [/^\/dashboard\/pedidos-cidade/, "Pedidos na cidade"],
-  [/^\/dashboard\/pedidos/, "Meus pedidos"],
+  [/^\/dashboard\/pedidos/, "Pedidos de moradia"],
   [/^\/dashboard\/conta\/perfil/, "Perfil"],
   [/^\/dashboard\/conta\/seguranca/, "Senha e segurança"],
   [/^\/dashboard\/conta\/notificacoes/, "Notificações"],
@@ -171,7 +171,13 @@ const TITULOS_APP: [RegExp, string][] = [
   [/^\/dashboard\/fechamento/, "Fechamento"],
   [/^\/dashboard\/contratos/, "Contratos"],
   [/^\/dashboard\/locacoes/, "Minha estadia"],
-  [/^\/dashboard\/solicitacoes/, "Chamados"],
+  [/^\/dashboard\/solicitacoes/, "Solicitações"],
+  [/^\/dashboard\/servicos/, "Serviços"],
+  [/^\/dashboard\/buscas/, "Buscas salvas"],
+  [/^\/dashboard\/propostas/, "Propostas"],
+  [/^\/dashboard\/ganhos/, "Ganhos"],
+  [/^\/dashboard\/garantias/, "Caução"],
+  [/^\/dashboard\/recibos/, "Recibos e notas"],
   [/^\/dashboard\/orcamentos/, "Orçamentos"],
   [/^\/admin\/documentos/, "Documentos"],
   [/^\/admin\/atendimento/, "Atendimento"],
@@ -195,9 +201,12 @@ export function tituloDaTelaApp(pathname: string): string {
   return "Viva Nomads";
 }
 
-/** Abas principais do app (sem botão Voltar no cabeçalho); o painel /admin também é raiz. */
+/** Abas e subabas do app (sem botão Voltar no cabeçalho — E1421: subaba também é destino); o painel /admin também é raiz. */
 export function ehAbaRaizApp(pathname: string): boolean {
-  return pathname === "/admin" || [...MORADOR_TABS, ...PROPRIETARIO_TABS, ...PARCEIRO_TABS].some((t) => t.href.split("#")[0] === pathname);
+  const p = pathname.replace(/\/+$/, "") || "/";
+  if (p === "/admin") return true;
+  const hrefs = [...ABAS_MORADOR, ...ABAS_PROPRIETARIO, ...ABAS_PARCEIRO].flatMap((a) => [a.href, ...(a.subabas ?? []).map((s) => s.href)]);
+  return hrefs.some((h) => h.split(/[?#]/)[0] === p);
 }
 
 /** Telas /admin/* (exceto o painel): o Voltar do app leva sempre ao painel /admin, não ao histórico. */
