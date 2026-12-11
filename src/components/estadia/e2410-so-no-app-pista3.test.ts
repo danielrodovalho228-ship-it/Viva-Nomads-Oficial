@@ -1,11 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { fonteSemComentarios } from "../../lib/fonte-sem-comentarios.ts";
 
 /* Vistoria guiada (ponte do site) — mordida da Pista 3: o pedido só se desenha DENTRO do app (sobreviventes V8, V9, V12). */
-const fonte = readFileSync(new URL("./abrir-vistoria-no-app.tsx", import.meta.url), "utf8")
-  .replace(/\/\*[\s\S]*?\*\//g, "")
-  .replace(/^\s*\/\/.*$/gm, "");
+const fonte = fonteSemComentarios(readFileSync(new URL("./abrir-vistoria-no-app.tsx", import.meta.url), "utf8"));
 
 test("P3-1 — fora do app (sem <html data-app=\"1\"> ou sem a casca com postMessage) nada aparece", () => {
   assert.match(fonte, /const \[noApp, setNoApp\] = useState\(false\);/, "nasce fora do app");
