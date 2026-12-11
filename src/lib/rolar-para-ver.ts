@@ -8,7 +8,7 @@ export function rolarParaVer(el: HTMLElement): void {
   for (let pai = el.parentElement; pai && pai !== document.documentElement; pai = pai.parentElement) {
     if (/auto|scroll/.test(getComputedStyle(pai).overflowY) && pai.scrollHeight > pai.clientHeight) {
       const topo = pai.scrollTop + el.getBoundingClientRect().top - pai.getBoundingClientRect().top - 8;
-      pai.scrollTo({ top: Math.max(0, topo), behavior: "instant" });
+      pai.scrollTo({ top: Math.max(0, topo + 150), behavior: "instant" });
       return;
     }
   }
