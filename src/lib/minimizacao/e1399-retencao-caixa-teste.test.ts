@@ -157,3 +157,26 @@ test("R4: modo simulado (chave desligada) — a caixa só é contada; nada sai",
   assert.equal(rel?.real, false);
   assert.equal(rel?.vencidos_teste, 1);
 });
+
+// Pista 3 (mordida da ORDEM-2324): se o banco recusa apagar, a entrada fica, o livro NÃO a regista como apagada e a
+// rotina conta a falha. Sem este caso, engolir o erro do delete do coletor (o mutante W11) passava a trava: o livro de
+// eliminações diria "apagado" de uma linha que continua na caixa.
+test("R5: o banco recusa apagar a entrada → ela fica, o livro não a dá como apagada e a falha é contada", async () => {
+  const tabelas = cenario();
+  const banco = bancoFalso(tabelas);
+  const deOrigem = banco.from;
+  banco.from = (nome: string) => {
+    const q = deOrigem(nome);
+    if (nome !== "emails_teste") return q;
+    const apagar = q.delete;
+    q.delete = () => {
+      apagar();
+      return { eq: () => Promise.resolve({ data: null, error: { message: "recusado pelo banco" } }) } as never;
+    };
+    return q;
+  };
+  const r = await rodarEliminacao(banco as never, AGORA, false);
+  assert.deepEqual(tabelas.emails_teste.map((l) => l.id), ["e8", "e1"], "nada saiu da caixa");
+  assert.deepEqual((tabelas.eliminacoes_registro ?? []).filter((l) => l.tipo === "emails_teste"), [], "o livro não regista o que não saiu");
+  assert.ok(r.falhas >= 1, "a falha é contada");
+});
