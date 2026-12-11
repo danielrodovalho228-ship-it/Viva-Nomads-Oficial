@@ -38,7 +38,8 @@ for (const altura of [844, 667]) {
       await expect(page.locator(CARTAO).first()).toBeVisible({ timeout: 30_000 });
       await page.waitForTimeout(800);
       const medidas: string[] = [];
-      for (const y of [0, 60, 150, 300, 450, 700]) {
+      // De 50 em 50 px, como a Pista 3 mediu (ordens 2384/2385): na carga e ao rolar até o cartão sair por cima.
+      for (let y = 0; y <= 700; y += 50) {
         await page.evaluate((v) => window.scrollTo(0, v), y);
         await page.waitForTimeout(400);
         const c = await caixa(page, CARTAO);
@@ -46,6 +47,9 @@ for (const altura of [844, 667]) {
         const sobre = c && p ? cruza(c, p) : 0;
         medidas.push(`y=${y}: cartão ${c ? `${Math.round(c.top)}–${Math.round(c.bottom)}` : "—"}, pílula ${p ? `${Math.round(p.top)}–${Math.round(p.bottom)}` : "escondida"}, por cima ${Math.round(sobre)} px`);
         expect(sobre, medidas.join("\n")).toBe(0);
+        // E1404 + E1405: no celular, em cima, só a faixa presa passa por cima do cartão — o topo público não existe a 390.
+        const topo = await caixa(page, '[data-testid="topo-publico"]');
+        expect(c && topo ? cruza(c, topo) : 0, `y=${y}: o topo público não tapa o cartão no celular`).toBe(0);
       }
       // Depois de o primeiro cartão passar, a porta do mapa está à vista (a pílula não some de vez).
       const c = (await page.locator(CARTAO).first().boundingBox())!;
