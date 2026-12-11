@@ -45,7 +45,7 @@ export function PreviaAnuncio(p: {
   const local = localPrevia(p.bairro, p.cidade, p.uf);
   const chips = [p.tipo ? propertyTypeLabel(p.tipo) : null, p.mobiliado ? "Mobiliado" : null, p.pets ? "Pet-friendly" : null].filter(Boolean) as string[];
   return (
-    <section className="rounded-xl border border-line bg-white p-4" aria-label="Visualização do anúncio" data-testid="previa-anuncio">
+    <section className="rounded-xl border border-line bg-white p-4" aria-label="Prévia do anúncio" data-testid="previa-anuncio">
       <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-surface-2">
         {p.foto ? (
           // eslint-disable-next-line @next/next/no-img-element -- foto do próprio dono (URL do armazenamento ou blob local)

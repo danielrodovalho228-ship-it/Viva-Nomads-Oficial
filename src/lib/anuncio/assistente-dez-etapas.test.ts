@@ -170,7 +170,7 @@ test("E258 (a)(c): o aviso do 'por perto' e a regra de gravar de cada bloco do P
   assert.match(readFileSync("src/components/anuncio/estrutura-acessibilidade.tsx", "utf8"), /COMO_SALVA_ESTRUTURA = "Cada toque salva na hora\."/);
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a lista do desenho aprovado só tem o que falta — sem as linhas dos
   // passos feitos, onde moravam as notas ("Disponível a partir de …", o aviso do CEP). O aviso do "por perto" segue no
-  // Passo 5 (acima); a nota da disponibilidade fica na prévia (resumoDisponibilidadePrevia, no Passo 9).
+  // Passo 5 (acima); a nota da disponibilidade ficava na prévia do Passo 9 (saiu no Cadastro v2, Lote 2).
   const pagina = readFileSync("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx", "utf8");
   assert.doesNotMatch(pagina, /contextoConferencia=/);
   // Asserção alterada (cadastro v2 Lote 2, 11/12): a linha "Resumo: …" saiu da prévia (decisão #8 do Gerente: não é conteúdo do anúncio).

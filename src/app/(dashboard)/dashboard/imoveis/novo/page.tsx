@@ -2911,7 +2911,7 @@ export default function NewPropertyPage() {
         </div>
 
         {/* E1328 (etapa D, Passo 10): a prévia lateral fica também na revisão, como nas capturas aprovadas a 1440. */}
-        <aside className="hidden lg:block" aria-label="Visualização do anúncio" data-testid="novo-resumo">
+        <aside className="hidden lg:block" aria-label="Prévia do anúncio ao vivo" data-testid="novo-resumo">
           <div className="sticky top-24">{previa}</div>
         </aside>
       </div>
