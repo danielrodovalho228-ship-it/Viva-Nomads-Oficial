@@ -1976,7 +1976,8 @@
         "t1402-varredura-bloco480",
         "t1423-varredura-bloco497",
         "t1448-varredura-bloco514",
-        "t2281-e1328-moldura-fidelidade"
+        "t2281-e1328-moldura-fidelidade",
+        "t2431-e1431-analise-nao-prende"
       ]
     },
     "/dashboard/indicacoes": {
@@ -3248,7 +3249,8 @@
         "admin"
       ],
       "specs": [
-        "t204-cadastro-ia-real"
+        "t204-cadastro-ia-real",
+        "t2431-e1431-analise-nao-prende"
       ]
     },
     "/api/ai/status": {
