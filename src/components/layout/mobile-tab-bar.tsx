@@ -129,7 +129,7 @@ export function MobileTabBar({
   return (
     <>
       {/* Site no celular (navegador): some no desktop. */}
-      {barra(papel, tabsWeb, cn("web-only", native ? "" : "md:hidden"), "Navegação principal")}
+      {barra(papel, tabs, cn("web-only", native ? "" : "md:hidden"), "Navegação principal")}
       {/* Dentro do app: as abas do papel, em qualquer largura (CSS .vn-tabbar); a Conta mora no cabeçalho do app. */}
       {barra(papel, tabs, "vn-tabbar hidden", "Abas do app")}
     </>
