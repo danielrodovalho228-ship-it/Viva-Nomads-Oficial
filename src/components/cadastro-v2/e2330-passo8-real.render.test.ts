@@ -260,3 +260,40 @@ test("T6. o protótipo segue com os textos aprovados, sem nada do real", () => {
   assert.match(html, /data-testid="v2-caucao"/);
   assert.doesNotMatch(html, /cadastro-preco|consumo-fixed|v2-garantia|v2-preco-previa/);
 });
+
+// Pista 3 (mordida ao #4535): o T5 prendia só parte dos "set". Estes mutantes do Passo 8 passavam pela trava, pela suíte
+// e pelas 12 specs do laboratório que leem o passo: a taxa de preparação gravada a 0, a marca de "sugerido" que não sai
+// ao editar (preço e consumo), a marca do preço que some, a sugestão de R$ 0, a prévia com aluguel 0, o aria-describedby
+// do valor e o rótulo do condomínio desligado do campo.
+test("T7. o resto dos 'set' e das ligações do Passo 8 fica como era", () => {
+  const tirados: string[] = [];
+  const { html, espiao, chamadas } = ecra({ tirarSugestao: (k: string) => tirados.push(k) });
+  // A taxa de preparação grava o valor escrito (e 0 quando se apaga). O campo não tem testid (o espião só guarda o 1.º
+  // CampoReais), por isso lê-se a fonte: o campo com id="taxa-preparacao" chama setPrepFee com o valor.
+  const FONTE = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/etapa-preco.tsx", import.meta.url), "utf8");
+  assert.match(FONTE, /<CampoReais semPrefixo centavos id="taxa-preparacao" value=\{p\.prepFee \|\| null\} onChange=\{\(v\) => p\.setPrepFee\(v \?\? 0\)\}/);
+  // Escrever o valor ou a estimativa tira a marca de "sugerido" (a pessoa decidiu).
+  (espiao.get("cadastro-preco")?.onChange as (v: number | null) => void)(3500);
+  (espiao.get("cadastro-consumo")?.onChange as (v: number | null) => void)(210);
+  assert.deepEqual(tirados, ["preco", "consumo"]);
+  assert.deepEqual(chamadas.at(-1), ["utilitiesEstimate", 210]);
+  // Cada rótulo está ligado ao seu campo (for = id).
+  for (const [id, testid] of [["preco", "cadastro-preco"], ["condominio", "cadastro-condominio"], ["consumo", "cadastro-consumo"]]) {
+    assert.match(html, new RegExp(`<label for="${id}"`), `rótulo de ${id}`);
+    assert.match(abertura(html, testid), new RegExp(`\\bid="${id}"`), `${testid} com id=${id}`);
+  }
+  assert.match(html, /<input[^>]*id="taxa-preparacao"/);
+  // O valor diz onde está a ajuda: a sugestão, ou o erro quando há erro.
+  assert.match(abertura(html, "cadastro-preco"), /aria-describedby="preco-sugestao"/);
+  assert.match(abertura(ecra({ erros: { preco: "Informe o valor mensal." } }).html, "cadastro-preco"), /aria-describedby="preco-erro"/);
+  // A marca de "sugerido" do preço aparece quando o valor veio da sugestão.
+  const marcado = ecra({ sugerido: (k: string) => k === "preco" }).html;
+  const rotulo = marcado.slice(marcado.indexOf('<label for="preco"'), marcado.indexOf("</label>", marcado.indexOf('<label for="preco"')));
+  assert.notEqual(rotulo, ecra().html.slice(ecra().html.indexOf('<label for="preco"'), ecra().html.indexOf("</label>", ecra().html.indexOf('<label for="preco"'))), "a marca entra no rótulo do valor");
+  // Sem sugestão útil (0), nem linha nem botão; sem valor, nem prévia.
+  assert.doesNotMatch(ecra({ sugestaoPreco: 0 }).html, /preco-regiao|usar-sugestao-preco/);
+  assert.doesNotMatch(ecra({ monthlyPrice: "" }).html, /v2-preco-previa|cadastro-tudo-incluido/);
+  // A prévia diz que o morador paga direto ao dono.
+  const previa = html.slice(html.indexOf('data-testid="v2-preco-previa"'), html.indexOf('data-testid="v2-garantia"'));
+  assert.ok(previa.replace(/<[^>]+>/g, "").includes("O morador paga direto a você."), "a frase na prévia");
+});
