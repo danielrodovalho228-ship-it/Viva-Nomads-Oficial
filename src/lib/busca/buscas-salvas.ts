@@ -8,7 +8,7 @@ import { comodidadesDaUrl } from "./filtro-comodidades.ts";
 
 /** Parâmetros da /buscar que definem a busca (o resto da URL é ignorado). */
 const CHAVES = [
-  "local", "lat", "lng", "r", "preco", "orcamento", "quartos", "adultos", "criancas", "periodo",
+  "local", "lat", "lng", "r", "preco", "precomin", "orcamento", "quartos", "adultos", "criancas", "periodo",
   "tipo", "faixa", "entrada", "garantia", "pet", "mobiliado", "pronto", "homeoffice", "localizado",
   "nota", "gestor", "ordem",
   // Comodidades que ainda filtram (garagem, máquina de lavar); "wifi" e "cozinha" antigas saem (Adendo 3, E39).
@@ -78,6 +78,8 @@ export function resumoDaBusca(qs: string, nomeDoDestino?: (slug: string) => stri
   partes.push(sp.get("local") || "Todas as cidades");
   const preco = Number(sp.get("preco") || sp.get("orcamento"));
   if (preco > 0) partes.push(`até ${brl(preco)}`);
+  const precoMin = Number(sp.get("precomin"));
+  if (precoMin > 0) partes.push(`a partir de ${brl(precoMin)}`);
   const q = Number(sp.get("quartos"));
   if (q > 0) partes.push(`${q}+ ${q === 1 ? "quarto" : "quartos"}`);
   const hosp = Number(sp.get("adultos") || 1) + Number(sp.get("criancas") || 0);

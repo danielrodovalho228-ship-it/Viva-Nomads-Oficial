@@ -231,7 +231,8 @@ test("adendo: números tabulares no preço, na contagem do botão e no título d
   // Asserção alterada (E1358, 07/12): o preço do cartão é o total único, num <p> com números tabulares.
   assert.match(ler("components/property-card.tsx"), /<p className="tabular-nums">\s*<strong[^>]*data-testid="cartao-preco-total"/);
   assert.match(ler("components/property-card.tsx"), /tabular-nums text-muted" data-testid="cartao-disponivel"/);
-  assert.match(ler("components/busca/painel-filtros-celular.tsx"), /px-4 tabular-nums sm:flex-none/);
+  // Asserção alterada (E1395, 11/12): o botão do rodapé empilhado ocupa a largura toda; os números seguem tabulares.
+  assert.match(ler("components/busca/painel-filtros-celular.tsx"), /w-full px-4 tabular-nums/);
   // E82-A: o h1 da busca é a linha da contagem, dentro do SearchClient.
   assert.match(ler("app/(public)/buscar/search-client.tsx"), /font-semibold tabular-nums text-ink" data-testid="titulo-busca"/);
 });

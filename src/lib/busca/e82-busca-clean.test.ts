@@ -67,8 +67,11 @@ test("E82-A: 'Onde você vai trabalhar ou estudar?' e a caixa 'Descreva o lugar 
   assert.equal((busca.match(/<DescricaoBusca /g) ?? []).length, 1);
   assert.match(busca, /<BottomSheet open onClose=\{\(\) => setDescreverAberto\(false\)\} title="Descrever o que procuro"[^>]*testId="folha-descrever">\s*<DescricaoBusca key=\{reinicioDescricao\}/);
   assert.doesNotMatch(busca, /Aplicar nos filtros/);
-  // Na folha de filtros, o 1º bloco é a descrição recolhida numa linha.
-  assert.match(busca, /topo=\{[\s\S]*?data-testid="folha-descreva"/);
+  // Asserção alterada (E1395, 11/12): o mockup aprovado do E1390 não tem a descrição no topo da folha Filtros — ela ficava
+  // duplicada (folha e página). Fica uma porta só, a linha "Descrever o que procuro" sob o título da página.
+  assert.doesNotMatch(busca, /data-testid="folha-descreva"/);
+  assert.equal((busca.match(/setDescreverAberto\(true\)/g) ?? []).length, 1);
+  assert.match(busca, /onClick=\{\(\) => setDescreverAberto\(true\)\}[^>]*data-testid="abrir-descrever"/);
 });
 
 test("E95: a bolha 'Fale com a Viva' não cobre a busca; a ajuda fica como link no fim", () => {
@@ -111,10 +114,12 @@ test("E105: cada filtro num lugar só — datas na linha de resumo da barra; Pre
   for (const fora of [/OPCOES_ESTADIA|OPCOES_PRECO|OPCOES_TIPO|NIVEIS\b/, /pilula\("(tipo|preco|nivel|ordenar)"\)/]) assert.doesNotMatch(barraSem, fora, String(fora));
 });
 
-test("E105: 'Limpar tudo' é botão de contorno, ao lado do 'Mostrar N imóveis'", () => {
+test("E105: 'Limpar tudo' é botão de contorno, por baixo do 'Mostrar N imóveis'", () => {
   const folha = ler("components/busca/painel-filtros-celular.tsx");
   assert.match(folha, /data-testid="limpar-tudo"\s+className=\{buttonClasses\(\{ variant: "secondary"/);
-  assert.match(folha, /<div className="flex items-center justify-end gap-3">\s*<button[\s\S]*?Limpar tudo[\s\S]*?data-testid="aplicar-filtros"/);
+  // Asserção alterada (E1395, 11/12): o rodapé do mockup aprovado do E1390 empilha — "Mostrar N imóveis" por cima,
+  // "Limpar tudo" por baixo (antes: lado a lado, Limpar à esquerda).
+  assert.match(folha, /<div className="flex flex-col gap-3">\s*<button[\s\S]*?data-testid="aplicar-filtros"[\s\S]*?data-testid="limpar-tudo"[\s\S]*?Limpar tudo/);
 });
 
 test("E106: 'Publicar pedido' na linha da contagem, como texto secundário (o cartão do fim da lista fica)", () => {

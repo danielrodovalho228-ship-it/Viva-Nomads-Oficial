@@ -24,9 +24,11 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
     for (const pilula of ["tipo", "preco"]) {
       const corpo = await abrirSecao(page, pilula);
       // A contagem de cada opção vem no texto ("Studio / kitnet · 5").
+      // Asserção alterada (E1395, 11/12): o Preço é a barra segmentada do mockup do E1390 — a contagem de cada segmento vem em data-n (a
+      // mesma de Quartos), não no texto.
       const ns = await corpo
         .locator(`button[data-testid^="faceta-${pilula}-"]`)
-        .evaluateAll((els) => els.map((e) => (e.textContent ?? "").match(/·\s*(\d+)/)?.[1]).filter((x): x is string => !!x).map(Number));
+        .evaluateAll((els) => els.map((e) => (e.textContent ?? "").match(/·\s*(\d+)/)?.[1] ?? (e as HTMLElement).dataset.n).filter((x): x is string => !!x).map(Number));
       expect(ns.length, `${pilula}: opções com contagem`).toBeGreaterThan(0);
       for (const n of ns) expect(n, `${pilula}: nenhuma opção conta mais que a lista sem filtro (${total})`).toBeLessThanOrEqual(total);
     }

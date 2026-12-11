@@ -277,7 +277,8 @@ test.describe("T71 — Limpar filtros com o painel aberto (ordem 65116a07)", () 
     // Asserção alterada (E1397, 11/12): o resumo da barra segue o app real — "·" entre as partes e "Adicionar orçamento".
     await expect(page.getByTestId("barra-resumo")).not.toContainText("Adicionar orçamento");
     await abrirSecao(page, "preco");
-    await painelPreco.locator('button[data-testid^="faceta-preco-"][aria-pressed="true"]').click();
+    // Asserção alterada (E1395, 11/12): o Preço é a barra segmentada do mockup do E1390 (rádios) — o escolhido tem aria-checked.
+    await painelPreco.locator('button[data-testid^="faceta-preco-"][aria-checked="true"]').click();
     await page.getByTestId("aplicar-filtros").click();
     await expect(page).not.toHaveURL(/preco=/);
     // Asserção alterada (E1397, 11/12): o resumo da barra segue o app real — "·" entre as partes e "Adicionar orçamento".
