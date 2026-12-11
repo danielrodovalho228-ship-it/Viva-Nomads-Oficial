@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 
 /*
-  T2391 — E1405 (achado do Daniel no uso real; "antes" da Pista 3, ordem 2384): na /buscar do celular, a pílula flutuante
+  T2393 — E1405 (renumerada de T2391 por decisão do Gerente, 11/12: o 2391 fica com o #4549) (achado do Daniel no uso real; "antes" da Pista 3, ordem 2384): na /buscar do celular, a pílula flutuante
   "Mapa | N imóveis" tapava o primeiro cartão logo na carga (48 px em produção a 390 × 844, por cima do preço) e, ao rolar,
   o cartão passava por baixo da faixa presa sem nenhuma borda — a barra parecia flutuar em cima dele.
   Depois:
@@ -30,7 +30,7 @@ const PILULA = '[data-testid="pilula-mapa-flutuante"]';
 const CARTAO = '[data-testid="card-resultado"]';
 
 for (const altura of [844, 667]) {
-  test.describe(`T2391 — E1405 a 390 × ${altura}`, () => {
+  test.describe(`T2393 — E1405 a 390 × ${altura}`, () => {
     test.use({ viewport: { width: 390, height: altura }, isMobile: true, hasTouch: true });
 
     test("a pílula do mapa nunca fica por cima do primeiro cartão; aparece assim que o cartão passa", async ({ page }) => {
@@ -56,7 +56,7 @@ for (const altura of [844, 667]) {
       await page.evaluate((v) => window.scrollBy(0, v), c.y + c.height);
       await expect(page.locator(PILULA)).toBeVisible();
       await expect(page.locator(PILULA)).toHaveAttribute("data-escondida", "0");
-      console.log(`T2391 390×${altura}\n${medidas.join("\n")}`);
+      console.log(`T2393 390×${altura}\n${medidas.join("\n")}`);
     });
 
     test("a faixa presa tem borda quando o cartão passa por baixo dela", async ({ page }) => {
@@ -95,7 +95,7 @@ for (const altura of [844, 667]) {
   });
 }
 
-test.describe("T2391 — E1405 a 1280", () => {
+test.describe("T2393 — E1405 a 1280", () => {
   test.use({ viewport: { width: 1280, height: 900 } });
   test("no computador nada flutua por cima do primeiro cartão", async ({ page }) => {
     await page.goto("/buscar", { waitUntil: "domcontentloaded" });
