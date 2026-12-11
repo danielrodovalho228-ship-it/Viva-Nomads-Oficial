@@ -51,13 +51,16 @@ test("O3: a linha da explicação é visível (não sr-only, não title) e tem o
 
 // Asserção alterada (E1390, 10/12): na barra à FF só a duração (painel das datas) tem opções na barra; Tipo, Preço e
 // Nível moram na folha "Filtros", pelo Grupo (O5), e Quartos/Banheiros nas barras segmentadas (O6). A regra continua.
-test("O4: barra (duração no painel das datas) — grupo com opção em cinza mostra a linha; a opção desativada a cita", () => {
-  const s = ler(PILULAS);
+// Asserção alterada (E1397, 11/12): a duração saiu do painel da barra para a folha "Buscar" (folha-busca.tsx). A regra é a
+// mesma; ali os botões − e + dos Moradores também desativam (nos limites), por isso conta-se só o desativar das opções.
+test("O4: folha Buscar (duração em \"Quando?\") — grupo com opção em cinza mostra a linha; a opção desativada a cita", () => {
+  assert.doesNotMatch(ler(PILULAS), /disabled=\{/);
+  const s = ler("src/components/busca/folha-busca.tsx");
   assert.match(s, /const temCinza = algumaEmCinza\(cinzaEstadia\.map\(\(x\) => x\.fc\)\);/);
   assert.match(s, /\{temCinza && <ExplicacaoCinza id=\{idCinza\} \/>\}/);
   assert.match(s, /aria-describedby=\{fc\.desabilitado && temCinza \? idCinza : undefined\}/);
   // nenhuma opção desativada fora de um grupo com explicação
-  assert.equal((s.match(/disabled=\{/g) ?? []).length, 1, "um só sítio desativa opções na barra: a duração");
+  assert.equal((s.match(/disabled=\{fc\./g) ?? []).length, 1, "um só sítio desativa opções na folha: a duração");
 });
 
 test("O6: barras de Quartos e Banheiros — com opção em cinza, a linha aparece e a opção a cita", () => {

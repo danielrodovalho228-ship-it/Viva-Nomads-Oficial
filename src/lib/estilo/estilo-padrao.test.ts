@@ -279,7 +279,10 @@ test("sombra: shadow-flutuante em TUDO o que flutua e em nada mais (adendo)", ()
     "components/admin/motivo-dialog.tsx", // diálogo sobre a página (Prompt 45)
     "components/ajuda/viva-chat.tsx", // botão flutuante e a janela do chat
     "components/app/links-do-app.tsx", // diálogo sobre a página (Prompt 45)
-    "components/busca/barra-pilulas.tsx", // painel pequeno de cada pílula da busca (E82-A)
+    // Asserção alterada (E1397, 11/12): o painel das pílulas saiu; fica a barra da busca, que flutua sobre a página
+    // (E1390), e entra a lista de sugestões de cidade (menu suspenso) do campo novo da home e da folha "Buscar".
+    "components/busca/barra-pilulas.tsx", // a barra da busca que flutua no topo da /buscar (E1390)
+    "components/busca/campo-cidade.tsx", // menu suspenso de sugestões de cidade (E1397)
     "components/busca/card-pin-mapa.tsx", // cartão aberto sobre o mapa
     // Asserção alterada (E1373, 09/12): a pílula "Mapa | N imóveis" flutua sobre a lista da /buscar no celular.
     "components/busca/pilula-mapa-flutuante.tsx",
@@ -464,10 +467,13 @@ test("folha de filtros: chip de opção = pill; campo e botão = 8 px; Limpar tu
   // Campos da faixa de filtros da /buscar (seleção, data, moradores, raio): 8 px.
   const busca = ler("app/(public)/buscar/search-client.tsx");
   // E82-A: a linha de pílulas (chips = pill) e, nos painéis, campos de 8 px (data e raio).
+  // Asserção alterada (E1397, 11/12): a data saiu do painel da barra para a folha "Buscar", com o mesmo campo de 8 px.
   const pilulas = ler("components/busca/barra-pilulas.tsx");
   assert.match(pilulas, /<Chip/);
-  assert.match(pilulas, /<CampoData[\s\S]{0,400}rounded-lg border border-line/); // data (E136: o campo do site, calendário em pt-BR)
-  assert.match(busca, /aria-label="Raio de busca" className="h-11 rounded-lg border border-line/); // raio
+  assert.match(ler("components/busca/folha-busca.tsx"), /<CampoData[\s\S]{0,400}rounded-lg border border-line/); // data (E136: o campo do site, calendário em pt-BR)
+  // Asserção alterada (E1397, 11/12): o seletor "Raio de busca" vivia no painel Local, com a pergunta do destino, que o
+  // E1397 elimina por ordem expressa; a regra dos 8 px fica para os campos que restam (a data, acima).
+  assert.doesNotMatch(busca, /aria-label="Raio de busca"/);
 });
 
 test('/buscar: o campo "Descreva o lugar ideal" é pill como a busca do cabeçalho', () => {

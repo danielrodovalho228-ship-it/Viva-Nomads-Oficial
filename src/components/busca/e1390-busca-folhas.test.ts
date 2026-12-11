@@ -23,6 +23,7 @@ const ler = (p: string) => fonteSemComentarios(readFileSync(join(RAIZ, p), "utf8
 const BARRA = ler("src/components/busca/barra-pilulas.tsx");
 const FOLHA = ler("src/components/busca/painel-filtros-celular.tsx");
 const QUARTOS = ler("src/components/busca/folha-quartos.tsx");
+const FOLHA_BUSCA = ler("src/components/busca/folha-busca.tsx");
 const SALVAR = ler("src/components/busca/salvar-busca.tsx");
 const BUSCA = ler("src/app/(public)/buscar/search-client.tsx");
 
@@ -39,12 +40,13 @@ test("B1: a barra é um cartão branco de largura cheia com a sombra da casa", (
   for (const c of ["w-full", "bg-white", "rounded-xl", "shadow-flutuante"]) assert.match(t, new RegExp(`\\b${c}\\b`), `barra sem ${c}`);
 });
 
-test("B2: seta de voltar, cidade em negrito, linha 'Adicionar datas • Até R$ X' e ícone de filtros à direita", () => {
+// Asserção alterada (E1397, 11/12): o resumo à FF é "Adicionar datas · Adicionar orçamento" (o "·" no lugar do "•").
+test("B2: seta de voltar, cidade em negrito, linha 'Adicionar datas · Adicionar orçamento' e ícone de filtros à direita", () => {
   assert.match(tag(BARRA, "barra-voltar"), /aria-label="Voltar"/);
   assert.match(BARRA, /<ArrowLeft\b/);
   assert.match(tag(BARRA, "barra-local"), /font-semibold/);
   assert.match(BARRA, /"Adicionar datas"/);
-  assert.match(BARRA, / • /);
+  assert.match(BARRA, / · \$\{preco \?\? "Adicionar orçamento"\}/);
   const filtros = tag(BARRA, "pilula-mais");
   assert.match(filtros, /aria-label=/);
   assert.match(BARRA, /<SlidersHorizontal\b/);
@@ -55,20 +57,17 @@ test("B2: seta de voltar, cidade em negrito, linha 'Adicionar datas • Até R$ 
   assert.ok(iv < il && il < im, "ordem da barra: voltar, cidade, filtros");
 });
 
-test("B3: as datas moram no painel da linha de resumo (entrada, flexíveis, estadia e moradores)", () => {
-  for (const id of ["pilula-datas-entrada", "pilula-datas-flexiveis", "pilula-datas-estadia-"]) assert.ok(BARRA.includes(id), `falta ${id}`);
-  assert.ok(BARRA.includes("painelMoradores"));
-  assert.ok(BARRA.includes("painelLocal"));
+// Asserção alterada (E1397, 11/12): as datas, a estadia e os moradores moram na folha "Buscar" (FolhaBusca), que a barra abre.
+test("B3: as datas moram na folha que a linha de resumo abre (entrada, flexíveis, estadia e moradores)", () => {
+  for (const id of ["pilula-datas-entrada", "pilula-datas-flexiveis", "pilula-datas-estadia-", "pilula-datas-moradores"]) assert.ok(FOLHA_BUSCA.includes(id), `falta ${id}`);
+  assert.match(BARRA, /<FolhaBusca\b/);
 });
 
-test("B4: fechar o painel devolve o foco à barra e a traz à vista; o nome do botão Filtros concorda (1 ligado)", () => {
-  // Achado do E1390 (10/12): o "Fechar" mora no fim do painel alto; sem isto, a página ficava a ~587 px, no meio da lista.
-  assert.match(tag(BARRA, "painel-pilula-fechar"), /onClick=\{fecharPainel\}/);
-  assert.match(BARRA, /function fecharPainel\b|const fecharPainel\b/);
-  assert.match(BARRA, /window\.scrollTo\(\{ top: [^}]*behavior: "instant" \}\)/);
-  assert.match(BARRA, /scrollPaddingTop/);
-  assert.match(BARRA, /if \(caixaTopo < folga\) window\.scrollTo/, "só rola quando a barra está tapada ou acima da tela");
-  assert.match(BARRA, /\.focus\(/);
+// Asserção alterada (E1397, 11/12): o painel no fluxo virou a folha "Buscar" (por cima, na BottomSheet) — a página não rola
+// ao fechar, e a BottomSheet devolve o foco a quem a abriu (E734); a folha fecha pelo X, pelo Esc ou pelo "Buscar".
+test("B4: fechar a folha devolve o foco à barra; o nome do botão Filtros concorda (1 ligado)", () => {
+  assert.match(FOLHA_BUSCA, /<BottomSheet\b[\s\S]*?onClose=\{onFechar\}/);
+  assert.match(ler("src/components/ui/bottom-sheet.tsx"), /abridor\.focus\(\)/);
   assert.doesNotMatch(BARRA, /\$\{p\.nMaisFiltros\} ligados\)`/, "\"1 ligados\" não concorda");
   assert.match(BARRA, /nMaisFiltros === 1 \? "ligado" : "ligados"/);
 });

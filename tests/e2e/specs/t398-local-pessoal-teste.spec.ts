@@ -1,10 +1,10 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, definirPlano, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
   T398 — E94-B e E93. Só no laboratório (OSM simulado; rotas-falso em LAB_ROTAS_URL).
-   1. E94 rótulo e nome: o local guardado sem número da casa e sem pontuação pendurada; com "Como chamar este lugar", o
-      nome aparece no lugar do rótulo; o lápis troca o nome depois (grant de rótulo e uso da 0240).
+   1. E94 rótulo: o destino (desde o E1397, só pela URL) vai sem número da casa e sem pontuação pendurada; a busca não
+      guarda local pessoal (o "Outro local", o nome e o lápis saíram com a tela antiga, decisão do Daniel de 11/12).
    2. E94 precisão: o ponto do local vai com 3 casas na URL e é o que o tempo (rotas-falso) recebe.
    3. E93: anúncio de teste aberto pelo link — quem não é o dono vê a faixa e o "Solicitar" desativado com o mesmo texto
       (390 e 1280); o dono vê a página normal, com a faixa discreta.
@@ -24,14 +24,6 @@ const ids: { pessoa?: string; dono?: string; teste?: string; perto?: string } = 
 const DESTINO = { lat: -18.9437, lng: -48.3521 };
 const VISITANTE = "Anúncio de teste da equipe Viva — não é um imóvel disponível";
 
-/** E82-A/E105: o campo do destino mora no painel da pílula Local da /buscar (como na t390). */
-async function abrirLocal(page: Page) {
-  // Asserção alterada (E1390, 10/12): local e datas abrem pela linha de resumo da barra (barra-abrir); o valor lê-se em barra-resumo.
-  await page.getByTestId("barra-abrir").click();
-  await expect(page.getByTestId("painel-pilula-local")).toBeVisible({ timeout: 20_000 });
-  return page.getByTestId("painel-pilula-local").getByTestId("campo-destino");
-}
-
 test.describe("T398 — E94-B (local pessoal) e E93 (anúncio de teste pelo link)", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (banco local + chave de serviço).");
   test.describe.configure({ mode: "serial", timeout: 150_000 });
@@ -50,36 +42,22 @@ test.describe("T398 — E94-B (local pessoal) e E93 (anúncio de teste pelo link
     await apagarContas([ids.pessoa, ids.dono]);
   });
 
-  test("1. rótulo sem número nem pontuação pendurada; nome opcional no lugar do rótulo; o lápis troca o nome", async ({ browser }) => {
+  // Asserção alterada (E1397, 11/12 — decisão do Daniel: a entrada da busca segue os prints do Furnished Finder; a tela
+  // antiga do destino, com o "Outro local", o nome e o lápis, saiu). A regra E94 que sobra é a do rótulo: o destino que
+  // chega pela URL perde o número e a pontuação pendurada; e a busca já não guarda local pessoal nenhum.
+  test("1. rótulo sem número nem pontuação pendurada (destino pela URL); a busca não guarda local pessoal", async ({ browser }) => {
     const page = await entrar(browser, pessoa.email, senha);
-    await page.goto("/buscar", { waitUntil: "domcontentloaded" });
-    const campo = await abrirLocal(page);
-    await expect(campo.getByTestId("outro-local-privacidade")).toHaveText("Guardamos o lugar sem o número da casa, por privacidade.", { timeout: 20_000 });
-    // Com nome.
-    await campo.getByTestId("outro-local-texto").fill(`Av. João Naves de Ávila, 1331 — Santa Mônica ${sufixo}, Uberlândia`);
-    await campo.getByTestId("outro-local-nome").fill("Trabalho");
-    await campo.getByTestId("outro-local-buscar").click();
-    await expect(campo.getByTestId("destino-digitado")).toHaveText("Trabalho", { timeout: 20_000 });
-    // Sem nome: o rótulo limpo.
-    await campo.getByRole("button", { name: "Tirar o endereço" }).click();
-    await campo.getByTestId("outro-local-texto").fill(`Rua Tito Teixeira nº 45, Santa Mônica ${sufixo}`);
-    await campo.getByTestId("outro-local-buscar").click();
-    await expect(campo.getByTestId("destino-digitado")).toHaveText(`Rua Tito Teixeira, Santa Mônica ${sufixo}`, { timeout: 20_000 });
-    await expect
-      .poll(async () => ((await adm().from("destinos_pessoais").select("rotulo").eq("user_id", ids.pessoa!)).data ?? []).map((r) => r.rotulo).sort(), { timeout: 20_000 })
-      .toEqual([`Rua Tito Teixeira, Santa Mônica ${sufixo}`, "Trabalho"]);
-
-    // O lápis dá nome ao local guardado.
-    await page.goto("/buscar", { waitUntil: "domcontentloaded" });
-    await abrirLocal(page);
-    const rua = page.getByTestId("destino-pessoal-item").filter({ hasText: "Rua Tito Teixeira" });
-    await rua.getByTestId("destino-pessoal-renomear").click({ timeout: 20_000 });
-    await page.getByTestId("destino-pessoal-nome").fill("Cargill");
-    await page.getByTestId("destino-pessoal-nome-salvar").click();
-    await expect(page.getByTestId("destinos-pessoais").getByTestId("destino-pessoal").filter({ hasText: "Cargill" })).toBeVisible({ timeout: 20_000 });
-    const { data } = await adm().from("destinos_pessoais").select("rotulo").eq("user_id", ids.pessoa!);
-    expect((data ?? []).map((r) => r.rotulo).sort()).toEqual(["Cargill", "Trabalho"]);
-    for (const r of data ?? []) expect(r.rotulo).not.toMatch(/1331|45|—\s*$|,\s*$/);
+    await page.goto(`/buscar?local=Uberl%C3%A2ndia&dlat=${DESTINO.lat}&dlng=${DESTINO.lng}&drot=${encodeURIComponent("Rua Tito Teixeira nº 45, Santa Mônica,")}&modo=carro`, { waitUntil: "domcontentloaded" });
+    await expect.poll(() => new URL(page.url()).searchParams.get("drot"), { timeout: 20_000 }).toBe("Rua Tito Teixeira, Santa Mônica");
+    const card = page.locator(`[data-testid="card-resultado"][data-id="${ids.perto}"]`);
+    await expect(card.getByTestId("tempo-cartao")).toContainText(/até Rua Tito Teixeira, Santa Mônica$/, { timeout: 30_000 });
+    await expect(card.getByTestId("tempo-cartao")).not.toContainText(/45|nº/);
+    // A folha "Buscar": só a cidade, sem a tela antiga do destino.
+    await page.getByTestId("barra-abrir").click();
+    const folha = page.getByRole("dialog", { name: "Buscar" });
+    await expect(folha.getByRole("combobox", { name: "Para onde você vai?" })).toHaveValue("Uberlândia, MG");
+    for (const id of ["campo-destino", "outro-local-texto", "outro-local-privacidade", "destinos-pessoais", "destino-pessoal-renomear"]) await expect(page.getByTestId(id), id).toHaveCount(0);
+    expect((await adm().from("destinos_pessoais").select("rotulo").eq("user_id", ids.pessoa!)).data ?? []).toEqual([]);
     await page.screenshot({ path: "tests/laboratorio/saida/t398-1-nome-390.png", fullPage: true });
     await page.context().close();
   });

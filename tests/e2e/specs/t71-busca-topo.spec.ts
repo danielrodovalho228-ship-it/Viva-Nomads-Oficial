@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
 import { adm } from "../fixtures/laboratorio";
 import { apagarMassaFiltrosBusca, criarMassaFiltrosBusca, type MassaFiltros } from "../fixtures/massa-filtros-busca";
-import { abrirLocalEDatas, abrirSecao, opcaoDaFolha } from "../fixtures/busca-folha";
+import { abrirLocalEDatas, abrirSecao, buscarNaFolha, opcaoDaFolha } from "../fixtures/busca-folha";
 
 // Frente 3 (busca): desde o E131 os exemplos saem das contagens quando há anúncio real; no laboratório, um anúncio real
 // cobre os atalhos e chips que este spec toca (fixtures/massa-filtros-busca.ts). Fora do laboratório, nada muda.
@@ -33,7 +33,8 @@ test.afterAll(async () => {
  */
 const semRolagem = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 /** Campo de cidade/bairro no painel de local e datas da barra (E1390; antes, o da pílula Local) (o texto de exemplo muda com ou sem o Mapbox). */
-const campoLocal = (page: Page) => page.getByTestId("painel-pilula-local").getByPlaceholder(/^(Cidade ou bairro|Endereço, bairro ou cidade)$/);
+// Asserção alterada (E1397, 11/12): o campo da cidade é "Para onde você vai?" da folha "Buscar".
+const campoLocal = (page: Page) => page.getByTestId("folha-busca").getByRole("combobox", { name: "Para onde você vai?" });
 
 test.describe("T71 — topo da /buscar", () => {
   test("1–3. computador: topo limpo, pílulas numa linha, título e contagem + Salvar busca", async ({ page }) => {
@@ -68,12 +69,12 @@ test.describe("T71 — topo da /buscar", () => {
     const preco = page.getByTestId("barra-abrir");
     await preco.click();
     await expect(preco).toHaveAttribute("aria-expanded", "true");
-    const painel = page.getByTestId("painel-pilula-busca");
+    // Asserção alterada (E1397, 11/12): a barra abre a folha "Buscar" (à FF, painel lateral no computador, com X), não
+    // um painel preso abaixo da linha.
+    const painel = page.getByRole("dialog", { name: "Buscar" });
     await expect(painel).toBeVisible();
-    const pBox = (await painel.boundingBox())!;
-    expect(pBox.y, "painel abaixo da linha de pílulas").toBeGreaterThanOrEqual(lBox.y + lBox.height);
     await page.screenshot({ path: "tests/laboratorio/saida/t71-filtros-abertos-1440.png" });
-    await page.getByTestId("painel-pilula-fechar").click();
+    await painel.getByRole("button", { name: "Fechar" }).click();
     await expect(painel).toHaveCount(0);
 
     // A linha da contagem: "· R$ 0 de taxa para você" + Salvar busca + "Descrever o que procuro", na mesma linha.
@@ -214,14 +215,14 @@ test.describe("T71 — topo da /buscar", () => {
 
     // E82-A: a cidade se digita no painel da pílula Local.
     // Asserção alterada (E1390, 10/12): o painel do local abre pela linha de resumo da barra.
+    // Asserção alterada (E1397, 11/12): a cidade digita-se em "Para onde você vai?" da folha "Buscar"; toca-se a sugestão
+    // e vale no botão "Buscar" (a folha fecha).
     await abrirLocalEDatas(page);
-    await campoLocal(page).fill("Uberlândia");
+    await campoLocal(page).fill("Uberl");
+    await page.getByRole("listbox", { name: "Cidades" }).getByRole("option", { name: "Uberlândia, MG" }).click();
+    await buscarNaFolha(page);
     await expect(titulo).toHaveText(/^\d+ imóve(l|is) em Uberlândia$/);
     const naCidade = await contar(page);
-    // Esc fecha a lista de sugestões e, depois, o painel (o "Fechar" pode ficar sob as sugestões).
-    await page.keyboard.press("Escape");
-    if (await page.getByTestId("painel-pilula-local").isVisible()) await page.keyboard.press("Escape");
-    await expect(page.getByTestId("painel-pilula-local")).toHaveCount(0);
 
     await page.getByTestId("pilula-mais").click();
     const painel = page.getByRole("dialog", { name: "Filtros" });
@@ -273,13 +274,15 @@ test.describe("T71 — Limpar filtros com o painel aberto (ordem 65116a07)", () 
     await painelPreco.locator('button[data-testid^="faceta-preco-"]:not([disabled])').first().click();
     await page.getByTestId("aplicar-filtros").click();
     await expect(page).toHaveURL(/preco=\d+/);
-    await expect(page.getByTestId("barra-resumo")).not.toContainText("Adicionar preço");
+    // Asserção alterada (E1397, 11/12): o resumo da barra segue o app real — "·" entre as partes e "Adicionar orçamento".
+    await expect(page.getByTestId("barra-resumo")).not.toContainText("Adicionar orçamento");
     await abrirSecao(page, "preco");
     // Asserção alterada (E1395, 11/12): o Preço é a barra segmentada do mockup do E1390 (rádios) — o escolhido tem aria-checked.
     await painelPreco.locator('button[data-testid^="faceta-preco-"][aria-checked="true"]').click();
     await page.getByTestId("aplicar-filtros").click();
     await expect(page).not.toHaveURL(/preco=/);
-    await expect(page.getByTestId("barra-resumo")).toContainText("Adicionar preço");
+    // Asserção alterada (E1397, 11/12): o resumo da barra segue o app real — "·" entre as partes e "Adicionar orçamento".
+    await expect(page.getByTestId("barra-resumo")).toContainText("Adicionar orçamento");
   });
 
   test("celular: painel de filtros aberto mostra 'Limpar' clicável por cima de tudo", async ({ page }) => {

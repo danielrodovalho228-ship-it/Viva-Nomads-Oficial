@@ -6,9 +6,11 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoS
 /*
   T390 — DESTINO-PESSOAL-B: "Outro local" pessoal na busca. Só no laboratório (OSM simulado: nada sai para a rede;
   endereço com "inexistente" não é achado).
-   1. Sem login: o servidor acha o local; ele vai só na URL (rótulo sem número) e nada é guardado.
-   2. Endereço inválido: "Não achamos este endereço." + "Não achei meu local" → pedido (nome + cidade) na fila do admin.
-   3. Logada: o local fica guardado só para ela e volta como "Seus locais"; E81: o × apaga na hora (o ativo cai).
+   E1397 (11/12, decisão do Daniel): a entrada da busca segue os prints do Furnished Finder — a tela antiga do destino
+   ("Outro local", "Não achei meu local", "Seus locais") saiu. 1–3 leem a entrada nova; 4 (admin) não é da entrada.
+   1. Sem login: a folha "Buscar" só sugere a cidade; um endereço digitado não vira destino nem é guardado.
+   2. Cidade não servida: sem sugestão; a busca leva o texto e nenhum pedido "Não achei" nasce.
+   3. Logada: nada de "Seus locais" nem gravação; um destino pela URL continua a valer.
    4. Admin: vê só o agregado — a região com 5 pessoas aparece, a com 4 não; nenhum rótulo pessoal na tela;
       "Promover a âncora" leva o centro da região ao cadastro; o pedido "Não achei" é resolvido na mesma tela.
 */
@@ -22,12 +24,25 @@ const LUGAR = `Clínica Lab ${sufixo}`;
 const CINCO = { lat: -18.905, lng: -48.272 };
 const QUATRO = { lat: -18.951, lng: -48.301 };
 
-/** E82-A: o campo "Perto de…" mora no painel da pílula Local. */
-async function abrirLocal(page: Page) {
-  // Asserção alterada (E1390, 10/12): local e datas abrem pela linha de resumo da barra (barra-abrir); o valor lê-se em barra-resumo.
-  await page.getByTestId("barra-abrir").click();
-  await expect(page.getByTestId("painel-pilula-local")).toBeVisible();
-  return page.getByTestId("painel-pilula-local").getByTestId("campo-destino");
+/**
+  Asserção alterada (E1397, 11/12 — decisão do Daniel: a entrada da busca segue os prints do Furnished Finder e a tela
+  antiga "Onde você vai trabalhar ou estudar?" com os pontos sai). A barra abre a folha "Buscar"; o lugar é a cidade em
+  "Para onde você vai?" (combobox com a lista "Cidades"). Não há campo de "Outro local" pessoal na busca.
+*/
+async function abrirBusca(page: Page) {
+  await expect(async () => {
+    await page.getByTestId("barra-abrir").click({ timeout: 5_000 });
+    await expect(page.getByRole("dialog", { name: "Buscar" })).toBeVisible({ timeout: 5_000 });
+  }).toPass({ timeout: 30_000 });
+  const folha = page.getByRole("dialog", { name: "Buscar" });
+  return { folha, cidade: folha.getByRole("combobox", { name: "Para onde você vai?" }) };
+}
+/** Nada da tela antiga do destino na folha nem na página. */
+async function semTelaAntiga(page: Page) {
+  for (const id of ["campo-destino", "outro-local-texto", "destino-digitado", "nao-achei-abrir", "destinos-pessoais", "destino-pessoal", "painel-pilula-local"]) {
+    await expect(page.getByTestId(id), id).toHaveCount(0);
+  }
+  await expect(page.getByText(/Onde você vai trabalhar ou estudar/)).toHaveCount(0);
 }
 
 const semRolagemLateral = async (page: Page) =>
@@ -46,65 +61,61 @@ test.describe("T390 — DESTINO-PESSOAL-B: Outro local pessoal", () => {
     await apagarContas(ids);
   });
 
-  test("1. sem login: o local vai só na URL e nada é guardado", async ({ browser }) => {
+  // Asserção alterada (E1397, 11/12 — decisão do Daniel, entrada à FF): sem a tela antiga, um endereço digitado não vira
+  // destino: a folha só sugere a cidade servida; nada vai para a URL como ponto e nada é guardado.
+  test("1. sem login: a folha Buscar só sugere a cidade; um endereço digitado não vira destino e nada é guardado", async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await ctx.newPage();
     const antes = (await adm().from("destinos_pessoais").select("id", { count: "exact", head: true })).count ?? 0;
     await page.goto("/buscar", { waitUntil: "domcontentloaded" });
-    const campo = await abrirLocal(page);
-    await campo.getByTestId("outro-local-texto").fill(`Hospital do Lab ${sufixo}, 123`);
-    await campo.getByTestId("outro-local-buscar").click();
-    await expect(campo.getByTestId("destino-digitado")).toContainText("Hospital do Lab", { timeout: 20_000 });
-    await expect(campo.getByTestId("destino-digitado")).not.toContainText("123");
-    // E94: o ponto vai com 3 casas (~110 m), a mesma precisão guardada para quem está logado.
-    await expect(page).toHaveURL(/dlat=-?\d+\.\d{3}&dlng=-?\d+\.\d{3}/);
+    const { folha, cidade } = await abrirBusca(page);
+    await semTelaAntiga(page);
+    await cidade.fill(`Hospital do Lab ${sufixo}, 123`);
+    await expect(page.getByRole("listbox", { name: "Cidades" }).getByRole("option")).toHaveCount(0);
+    await cidade.fill("uber");
+    await expect(page.getByRole("listbox", { name: "Cidades" }).getByRole("option")).toHaveText(["Uberlândia, MG"]);
+    await page.getByRole("option", { name: "Uberlândia, MG" }).click();
+    await folha.getByRole("button", { name: "Buscar", exact: true }).click();
+    await expect(page).toHaveURL(/[?&]local=Uberl%C3%A2ndia(&|$)/);
+    await expect(page).not.toHaveURL(/dlat=|dlng=|drot=/);
+    await expect(page.getByTestId("barra-local")).toHaveText("Uberlândia, MG");
     expect((await adm().from("destinos_pessoais").select("id", { count: "exact", head: true })).count ?? 0).toBe(antes);
     await semRolagemLateral(page);
     await page.screenshot({ path: "tests/laboratorio/saida/t390-1-outro-local-390.png", fullPage: true });
     await ctx.close();
   });
 
-  test("2. endereço inválido: 'Não achamos este endereço.' e o pedido 'Não achei meu local'", async ({ browser }) => {
+  // Asserção alterada (E1397, 11/12 — decisão do Daniel, entrada à FF): o "Não achei meu local" morava na tela antiga e
+  // saiu com ela. Uma cidade que a Viva não serve não tem sugestão; buscá-la pela lupa leva o texto como local e não
+  // abre pedido nenhum.
+  test("2. cidade não servida: sem sugestão, a busca leva o texto e nenhum pedido 'Não achei' nasce", async ({ browser }) => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
     const page = await ctx.newPage();
     await page.goto("/buscar", { waitUntil: "domcontentloaded" });
-    const campo = await abrirLocal(page);
-    await campo.getByTestId("outro-local-texto").fill("Rua Inexistente 999");
-    await campo.getByTestId("outro-local-buscar").click();
-    await expect(campo.getByTestId("outro-local-erro")).toHaveText("Não achamos este endereço.", { timeout: 20_000 });
-    await campo.getByTestId("nao-achei-abrir").click();
-    await expect(campo.getByTestId("nao-achei-abrir")).toHaveCount(0);
-    await campo.getByTestId("nao-achei-nome").fill(LUGAR);
-    await campo.getByTestId("nao-achei-cidade").fill("Uberlândia");
-    await campo.getByTestId("nao-achei-enviar").click();
-    await expect(campo.getByTestId("nao-achei-msg")).toContainText("Pedido enviado", { timeout: 20_000 });
-    const { data } = await adm().from("destinos_nao_achados").select("nome, cidade, resolvido_em").eq("nome", LUGAR);
-    expect(data).toEqual([{ nome: LUGAR, cidade: "Uberlândia", resolvido_em: null }]);
+    const { folha, cidade } = await abrirBusca(page);
+    await semTelaAntiga(page);
+    await cidade.fill(LUGAR);
+    await expect(page.getByRole("listbox", { name: "Cidades" }).getByRole("option")).toHaveCount(0);
+    await folha.getByRole("button", { name: "Buscar", exact: true }).click();
+    await expect.poll(() => new URL(page.url()).searchParams.get("local")).toBe(LUGAR);
+    await expect(page.getByTestId("barra-local")).toHaveText(LUGAR);
+    const { data } = await adm().from("destinos_nao_achados").select("nome").eq("nome", LUGAR);
+    expect(data).toEqual([]);
     await page.screenshot({ path: "tests/laboratorio/saida/t390-2-nao-achei-1280.png", fullPage: true });
     await ctx.close();
   });
 
-  test("3. logada: o local fica só com ela e volta como 'Seus locais'", async ({ browser }) => {
+  // Asserção alterada (E1397, 11/12 — decisão do Daniel, entrada à FF): logada, a busca também não guarda nem mostra
+  // "Seus locais"; um destino que chega pela URL (link antigo) continua a valer e a barra segue com a cidade.
+  test("3. logada: nenhum local pessoal na busca; um destino pela URL continua a valer", async ({ browser }) => {
     const page = await entrar(browser, contas[0].email, senha);
-    await page.goto("/buscar", { waitUntil: "domcontentloaded" });
-    const campo = await abrirLocal(page);
-    await campo.getByTestId("outro-local-texto").fill(`Trabalho da Pessoa ${sufixo}`);
-    await campo.getByTestId("outro-local-buscar").click();
-    await expect(campo.getByTestId("destino-digitado")).toBeVisible({ timeout: 20_000 });
-    await expect.poll(async () => (await adm().from("destinos_pessoais").select("rotulo").eq("user_id", ids[0])).data?.length ?? 0, { timeout: 20_000 }).toBe(1);
-    await page.goto("/buscar", { waitUntil: "domcontentloaded" });
-    await abrirLocal(page);
-    await expect(page.getByTestId("destinos-pessoais").getByTestId("destino-pessoal")).toContainText(`Trabalho da Pessoa ${sufixo}`, { timeout: 20_000 });
-    await page.getByTestId("destino-pessoal").first().click();
-    await expect(page).toHaveURL(/dlat=/);
-    // E81: apagar o local ativo — some na hora, a busca volta para qualquer lugar e a linha sai do banco.
-    await page.getByTestId("destino-pessoal-apagar").first().click();
-    await expect(page.getByTestId("destino-pessoal")).toHaveCount(0);
-    await expect(page).not.toHaveURL(/dlat=/);
-    await expect.poll(async () => (await adm().from("destinos_pessoais").select("id").eq("user_id", ids[0])).data?.length ?? -1, { timeout: 20_000 }).toBe(0);
-    await page.reload({ waitUntil: "domcontentloaded" });
-    await expect(await abrirLocal(page)).toBeVisible();
-    await expect(page.getByTestId("destinos-pessoais")).toHaveCount(0);
+    await page.goto(`/buscar?local=Uberl%C3%A2ndia&dlat=${CINCO.lat}&dlng=${CINCO.lng}&drot=${encodeURIComponent(`Trabalho da Pessoa ${sufixo}`)}&modo=carro`, { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("tempo-cartao").first()).toContainText(`Trabalho da Pessoa ${sufixo}`, { timeout: 30_000 });
+    await expect(page.getByTestId("barra-local")).toHaveText("Uberlândia, MG");
+    await abrirBusca(page);
+    await semTelaAntiga(page);
+    await page.keyboard.press("Escape");
+    expect((await adm().from("destinos_pessoais").select("id").eq("user_id", ids[0])).data ?? []).toEqual([]);
     await page.context().close();
   });
 
@@ -118,6 +129,9 @@ test.describe("T390 — DESTINO-PESSOAL-B: Outro local pessoal", () => {
         ...ids.slice(0, 4).map((user_id) => ({ user_id, rotulo: SEGREDO, lat: QUATRO.lat, lng: QUATRO.lng, usado_em: agora })),
       ]);
     expect(error).toBeNull();
+    // Separado da entrada (E1397, 11/12): o pedido "Não achei" já não nasce na busca (teste 2); o admin lê-o do banco.
+    const { error: ePedido } = await adm().from("destinos_nao_achados").insert({ nome: LUGAR, cidade: "Uberlândia" });
+    expect(ePedido).toBeNull();
     const ctx = await browser.newContext({ storageState: authFile("admin"), viewport: { width: 1280, height: 900 } });
     const page = await ctx.newPage();
     await page.goto("/admin/destinos", { waitUntil: "domcontentloaded" });

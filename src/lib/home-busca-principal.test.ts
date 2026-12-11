@@ -13,7 +13,8 @@ test("hero: uma busca só, rotulada 'Para onde você vai?', que leva à /buscar?
   const busca = ler("components/home/busca-principal.tsx");
   assert.match(busca, /Para onde você vai\?/);
   assert.match(busca, /htmlFor="busca-principal-local"/);
-  assert.match(busca, /inputId="busca-principal-local"/);
+  // Asserção alterada (E1397, 11/12): o campo da home é o CampoCidade (sugestão de cidade à FF), que recebe o id por `id`.
+  assert.match(busca, /<CampoCidade\s+id="busca-principal-local"/);
   assert.match(busca, /`\/buscar\?\$\{new URLSearchParams\(\{ local: q \}\)\.toString\(\)\}`/);
   // Nada de período / pessoas / orçamento no hero: ficam nos filtros da /buscar.
   assert.doesNotMatch(busca, /<select|GuestsField|Orçamento\/mês/);

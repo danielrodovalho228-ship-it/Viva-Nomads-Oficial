@@ -171,5 +171,7 @@ test("E42: todos os grupos da folha mostram contagem e desabilitam em 0 (fonte)"
   assert.match(readFileSync(new URL("../../components/busca/folha-quartos.tsx", import.meta.url), "utf8"), /disabled=\{s\.f\.desabilitado\}/);
   // I1: a Estadia mora só na pílula Datas, com a mesma contagem e o mesmo desabilitado em 0.
   assert.ok(!folha.includes("faceta-estadia-"), "a Estadia saiu da folha");
-  assert.match(pilulas, /facetaUnica\(p\.contar, f, "periodo", o\.valor\)[\s\S]*?fc\.desabilitado/);
+  // Asserção alterada (E1397, 11/12): a duração saiu do painel da barra para "Quando?" da folha "Buscar".
+  const folhaBusca = readFileSync(new URL("../../components/busca/folha-busca.tsx", import.meta.url), "utf8");
+  assert.match(folhaBusca, /facetaUnica\(contar, f, "periodo", o\.valor\)[\s\S]*?fc\.desabilitado/);
 });

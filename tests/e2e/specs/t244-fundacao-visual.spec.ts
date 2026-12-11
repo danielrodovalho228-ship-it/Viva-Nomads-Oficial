@@ -466,10 +466,12 @@ test.describe("T244 — Fundação visual (Prompt 40)", () => {
         await expect(page.getByTestId("fale-com-a-viva")).toBeHidden();
         // E82-A: o painel da pílula flutua sob a linha (no lugar da faixa de filtros presa da busca compacta).
         // Asserção alterada (E1390, 10/12): o painel da barra é um só (local e datas), aberto pela linha de resumo (barra-abrir).
+        // Asserção alterada (E1397, 11/12): a barra abre a folha "Buscar" (à FF), uma folha modal sobre o fundo escurecido,
+        // como as folhas Filtros e Quartos — já não é um painel com sombra preso à linha.
         await page.getByTestId("barra-abrir").click();
-        expect((await estilo(page.getByTestId("painel-pilula-busca"))).sombra, "painel da pílula flutua").not.toBe("none");
+        await expect(page.getByRole("dialog", { name: "Buscar" })).toHaveAttribute("aria-modal", "true");
         await page.keyboard.press("Escape");
-        await expect(page.getByTestId("painel-pilula-busca")).toHaveCount(0);
+        await expect(page.getByTestId("folha-busca")).toHaveCount(0);
         if (largura >= 1024) {
           const pino = page.getByTestId("pin-mapa").first();
           if (await pino.isVisible().catch(() => false)) expect((await estilo(pino)).sombra, "botão do mapa").not.toBe("none");

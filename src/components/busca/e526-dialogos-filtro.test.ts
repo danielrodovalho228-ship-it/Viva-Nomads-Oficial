@@ -5,19 +5,19 @@ import { readFileSync } from "node:fs";
 
 const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 
-test("o painel da barra (Local e Datas) abre no fluxo da página, não por cima", () => {
+// Asserção alterada (E1397, 11/12): à FF, tocar na barra abre a folha "Buscar" (uma BottomSheet, por cima de tudo com o fundo
+// escurecido) — já não há painel solto a pintar por cima da contagem e dos cartões. A regra (nada de painel absoluto a
+// tapar a página) continua; o painel no fluxo deixou de existir.
+test("a barra abre a folha Buscar (BottomSheet), não um painel solto por cima da página", () => {
   const src = ler("components/busca/barra-pilulas.tsx");
-  // Asserção alterada (E1390, 10/12): a barra à FF tem UM painel (local e datas), aberto pela linha de resumo; Tipo,
-  // Preço, Nível e Ordenar foram para a folha "Filtros". A regra (no fluxo, nunca por cima) continua.
-  const painel = src.match(/<div\s+className="([^"]+)"\s+data-testid="painel-pilula-busca"/)?.[1] ?? "";
-  assert.ok(painel, "painel encontrado");
-  assert.doesNotMatch(painel, /\babsolute\b/, "antes: absolute z-40 por cima do título e dos primeiros cartões");
-  assert.doesNotMatch(painel, /\bz-40\b/);
-  assert.match(painel, /\bmt-2\b/);
+  assert.match(src, /<FolhaBusca\b/);
+  assert.doesNotMatch(src, /data-testid="painel-pilula-busca"/);
+  assert.match(ler("components/busca/folha-busca.tsx"), /<BottomSheet\b/);
 });
 
-test("no painel Datas, o calendário abre em linha (o painel cresce) — antes pintava por cima do próprio painel", () => {
-  const src = ler("components/busca/barra-pilulas.tsx");
+// Asserção alterada (E1397, 11/12): o campo da entrada mora na folha "Buscar" (folha-busca.tsx); a regra é a mesma.
+test("na folha Buscar, o calendário abre em linha (a folha cresce) — antes pintava por cima do próprio painel", () => {
+  const src = ler("components/busca/folha-busca.tsx");
   assert.match(src, /<CampoData[\s\S]*?calendarioEmLinha[\s\S]*?data-testid="pilula-datas-entrada"/);
   const campo = ler("components/ui/campo-data.tsx");
   assert.match(campo, /calendarioEmLinha/);

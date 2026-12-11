@@ -58,7 +58,8 @@ for (const largura of [390, 360] as const) {
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
     // O texto da barra: a cidade em negrito e a linha de resumo.
-    await expect(page.getByTestId("barra-resumo")).toHaveText(/^Adicionar datas • /);
+    // Asserção alterada (E1397, 11/12): o resumo da barra segue o app real — "·" entre as partes e "Adicionar orçamento".
+    await expect(page.getByTestId("barra-resumo")).toHaveText(/^Adicionar datas · /);
     expect(Number(await page.getByTestId("barra-local").evaluate((e) => getComputedStyle(e).fontWeight))).toBeGreaterThanOrEqual(600);
     if (largura === 390) await page.screenshot({ animations: "disabled", path: `${SAIDA}/t2373-1-busca-390.png` });
   });
@@ -179,8 +180,10 @@ test("1440 px — fechar o painel de Local e datas devolve a página ao topo (a 
   await page.goto("/buscar", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("cartao-imovel").first()).toBeVisible({ timeout: 20_000 });
   await page.getByTestId("barra-abrir").click();
-  await page.getByTestId("painel-pilula-fechar").click();
-  await expect(page.getByTestId("painel-pilula-busca")).toHaveCount(0);
+  // Asserção alterada (E1397, 11/12): o painel virou a folha "Buscar" (folha-busca), fechada pelo X ("Fechar"); a regra
+  // (a página volta ao topo, a barra à vista e com o foco) é a mesma.
+  await page.getByTestId("folha-busca").getByRole("button", { name: "Fechar" }).click();
+  await expect(page.getByTestId("folha-busca")).toHaveCount(0);
   await expect(page.getByTestId("barra-abrir")).toBeFocused();
   await expect(page.getByTestId("barra-abrir")).toBeInViewport({ ratio: 1 });
   // e não fica tapada pelo cabeçalho preso do site.

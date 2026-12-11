@@ -66,13 +66,12 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
     // aparece na linha de resumo da barra; a barra abre o painel de local e datas logo abaixo dela.
     test("2. a barra abre o painel logo abaixo; o preço escolhido na folha aparece no resumo da barra", async ({ page }) => {
       await page.goto("/buscar?local=Uberl%C3%A2ndia", { waitUntil: "networkidle" });
+      // Asserção alterada (E1397, 11/12): a barra abre a folha "Buscar" (à FF, modal, com X) em vez do painel logo abaixo.
       await page.getByTestId("barra-abrir").click();
-      const painel = page.getByTestId("painel-pilula-busca");
+      const painel = page.getByRole("dialog", { name: "Buscar" });
       await expect(painel).toBeVisible();
-      const barraBox = (await page.getByTestId("barra-busca").boundingBox())!;
-      expect((await painel.boundingBox())!.y).toBeGreaterThanOrEqual(barraBox.y + barraBox.height);
       await page.screenshot({ path: `tests/laboratorio/saida/t436-painel-busca-${largura}.png` });
-      await page.getByTestId("painel-pilula-fechar").click();
+      await painel.getByRole("button", { name: "Fechar" }).click();
       await expect(painel).toBeHidden();
 
       await page.getByTestId("pilula-mais").click();
@@ -86,14 +85,15 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       await expect(page.getByTestId("barra-resumo")).toContainText(rotulo.replace(/^Até /, ""));
     });
 
-    test("3. Local único: 'Perto de' mora no painel da pílula Local", async ({ page }) => {
+    // Asserção alterada (E1397, 11/12): por ordem expressa do E1397, o "Perto de" (a pergunta e os pontos) sai; o local é
+    // um só — a cidade em "Para onde você vai?" da folha "Buscar".
+    test("3. Local único: a cidade em 'Para onde você vai?' da folha Buscar; o 'Perto de' saiu", async ({ page }) => {
       await page.goto("/buscar?local=Uberl%C3%A2ndia", { waitUntil: "networkidle" });
       await expect(page.getByTestId("campo-destino")).toHaveCount(0);
-      // Asserção alterada (E1390, 10/12): o painel do local abre pela linha de resumo da barra.
       await page.getByTestId("barra-abrir").click();
-      const painel = page.getByTestId("painel-pilula-local");
-      await expect(painel.getByTestId("campo-destino")).toBeVisible();
-      await expect(page.getByTestId("campo-destino")).toHaveCount(1);
+      const painel = page.getByRole("dialog", { name: "Buscar" });
+      await expect(painel.getByRole("combobox", { name: "Para onde você vai?" })).toHaveValue("Uberlândia, MG");
+      await expect(page.getByTestId("campo-destino")).toHaveCount(0);
       await page.screenshot({ path: `tests/laboratorio/saida/t436-painel-local-${largura}.png` });
     });
 

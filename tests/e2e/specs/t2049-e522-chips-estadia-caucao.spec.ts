@@ -75,6 +75,8 @@ for (const v of [60, 120, 180]) {
     await expect(alvo).toHaveAttribute("aria-pressed", "false");
     await alvo.click();
     await expect(alvo).toHaveAttribute("aria-pressed", "true");
+    // Asserção alterada (E1397, 11/12): a folha "Buscar" edita um rascunho; a duração vale no botão "Buscar" (à FF).
+    await page.getByTestId("folha-busca-buscar").click();
     await expect(page).toHaveURL(new RegExp(`[?&]periodo=${v}(&|$)`));
     await expect(page.getByTestId("card-resultado")).toHaveCount(n, { timeout: 15_000 });
     await expect(page.getByTestId("titulo-busca")).toContainText(String(n));
@@ -82,6 +84,7 @@ for (const v of [60, 120, 180]) {
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("card-resultado")).toHaveCount(n, { timeout: 30_000 });
     // Asserção alterada (E1390, 10/12): a duração aparece na linha de resumo da barra ("1–2 meses • …"), não mais na pílula.
-    await expect(page.getByTestId("barra-resumo")).toHaveText(/meses • /);
+    // Asserção alterada (E1397, 11/12): o resumo da barra separa as partes com "·", como no app real.
+    await expect(page.getByTestId("barra-resumo")).toHaveText(/meses · /);
   });
 }

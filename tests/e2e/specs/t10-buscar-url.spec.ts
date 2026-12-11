@@ -66,7 +66,8 @@ test.describe("T10 — Busca compartilhável (URL) @criticos", () => {
     await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     // E82-A: o preço aparece como valor da pílula "Preço"; "Pronto para Morar", marcado na folha.
     // Asserção alterada (E1390, 10/12): a pílula "Preço" saiu da barra; o valor aparece na linha de resumo (barra-resumo).
-    await expect(page.getByTestId("barra-resumo")).toHaveText(/• Até R\$ 3\.500$/);
+    // Asserção alterada (E1397, 11/12): o resumo da barra segue o app real — "·" entre as partes e "Adicionar orçamento".
+    await expect(page.getByTestId("barra-resumo")).toHaveText(/· Até R\$ 3\.500$/);
     await esperarProntoLigadoNaFolha(page);
     // O parâmetro do preço continua na URL (não foi apagado pelo sync no mount).
     expect(page.url()).toMatch(/preco=3500/);

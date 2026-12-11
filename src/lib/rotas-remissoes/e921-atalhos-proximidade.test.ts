@@ -37,9 +37,13 @@ test("pílula do destino: sem tempo máximo ordena ('Por tempo até'); com tempo
   assert.equal(valorDaPilula("local", f, { local: "Uberlândia" }), "Uberlândia");
 });
 
-test("a busca passa o tempo máximo do destino para a pílula", () => {
+// Asserção alterada (E1397, 11/12): por ordem expressa do E1397, a barra mostra só a cidade ("Uberlândia, MG") em cima e
+// o resumo embaixo, como no app real; o "Até N min de …" saiu da barra. O tempo máximo do destino continua a filtrar a
+// lista quando chega pela URL (?destino=…&ate=…) — é o que se prende aqui.
+test("o tempo máximo do destino (URL) continua a filtrar a busca; a barra mostra só a cidade", () => {
   const busca = readFileSync("src/app/(public)/buscar/search-client.tsx", "utf8");
-  assert.match(busca, /ateMin=\{estadoDestino\.ate\}/);
+  assert.match(busca, /estadoDestino\.ate/);
   const barra = readFileSync("src/components/busca/barra-pilulas.tsx", "utf8");
-  assert.match(barra, /ateMin: p\.ateMin/);
+  assert.doesNotMatch(barra, /ateMin/);
+  assert.match(barra, /rotuloDaCidade\(p\.local\)/);
 });
