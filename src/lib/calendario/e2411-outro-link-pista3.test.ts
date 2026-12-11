@@ -1,10 +1,11 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 
 /* E2411 — mordida da Pista 3 (sobreviventes C10 e C18). */
 const ler = (p: string) =>
-  readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  fonteSemComentarios(readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8"));
 
 test("P3-1 — gerar outro devolve o link da versão NOVA, a que a função do banco acabou de subir", () => {
   const a = ler("src/lib/data/blocks-actions.ts");
