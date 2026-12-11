@@ -49,7 +49,7 @@ export function NavSecoes({ secoes }: { secoes: SecaoImovel[] }) {
 
   const caixaNav = useRef<HTMLElement>(null);
   const trava = useRef<number | undefined>(undefined);
-  /** E1402: de onde a aba rolou a página e para onde (o caminho da rolagem suave), para saber se a pessoa rolou depois. */
+  /** E1402: onde a aba deixou a página (a rolagem é instantânea: partida e alvo são o mesmo ponto), para saber se a pessoa rolou depois. */
   const deixada = useRef<Deixada | null>(null);
 
   // E1402: a conferência do E781 não luta com a rolagem de quem usa a página — roda, toque ou teclado da pessoa cancelam
