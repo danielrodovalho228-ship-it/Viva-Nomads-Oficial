@@ -11,7 +11,7 @@ Extracção literal do código do site, feita sobre a `main` em `d230ad4ec`. Nen
 - `→ texto de constante ou função: NOME` quer dizer que a tela mostra ali um texto definido numa constante ou função. O texto aparece no bloco com esse nome, no mesmo ficheiro ou num dos módulos listados a seguir.
 - As mensagens do servidor são os erros que as telas mostram quando uma acção é recusada.
 
-## As quatro telas
+## As telas
 
 | Tela | Onde aparece no site | Ficheiros principais |
 |---|---|---|
@@ -19,6 +19,7 @@ Extracção literal do código do site, feita sobre a `main` em `d230ad4ec`. Nen
 | Acerto de saída | Contratos & blocos (proprietário) | `src/components/caucao/parecer-dono.tsx`, `src/components/caucao/descontos-dono.tsx`, `src/components/documentos/documentos-contrato.tsx` |
 | Contestação | Conferência (as duas partes); Minhas locações (morador); disputa (as duas partes) | `src/components/contrato/conferencia-contrato.tsx`, `src/components/caucao/descontos-morador.tsx`, `src/components/documentos/documentos-contrato.tsx`, `src/components/caucao/disputa-caucao.tsx` |
 | Termo de devolução | PDF que sai quando a devolução da caução é confirmada | `src/lib/fiscal/documento.ts` |
+| Encerrar o contrato (saída antecipada) | Minha estadia → Encerrar contrato | `src/app/(dashboard)/dashboard/estadia/[contratoId]/encerrar/encerrar-tela.tsx` |
 
 ## 1. Conferência de saída
 
@@ -1384,3 +1385,89 @@ Em `conteudoDocumento`, as linhas 198 a 210 são o cabeçalho e o rodapé comuns
 - L385: `` ${d.locador.nome} declara ter devolvido a ${d.locatario.nome} o total de ${brl(total)} referente à caução do contrato ${d.contratoRef}, ${desc > 0 ? `com descontos de ${brl(desc)}` : "sem descontos"}. ``
 - L387: `O locatário confirmou o recebimento na plataforma. ${fecho}`
 
+## 5. Encerrar o contrato (saída antecipada)
+
+Página `/dashboard/estadia/[contratoId]/encerrar`. Tem dois passos: o motivo, e depois "O que acontece" com a confirmação na própria página.
+
+### 5.1 Entrada pela página da estadia
+
+#### `src/lib/estadia/acoes.ts`
+
+**`encerrarDaEstadia`** (linha 67)
+
+- L68: `Encerrar contrato`
+
+#### `src/lib/estadia/estadia.ts`
+
+**`acoesDaEstadia`** (linha 280), só a acção de encerrar
+
+- L286: `Encerrar contrato`
+
+### 5.2 Tela
+
+#### `src/app/(dashboard)/dashboard/estadia/[contratoId]/encerrar/page.tsx`
+
+**`metadata`** (linha 9)
+
+- L9: `Encerrar contrato`
+
+**`EncerrarPage`** (linha 18)
+
+- L25: `Minha estadia`
+- L26: `Encerrar contrato`
+- L26: `${e.imovel.titulo} · Contrato ${e.numero}`
+- L28: `Este contrato já está encerrado.`
+- L30: `Já existe um pedido de encerramento. A Viva está conduzindo com vocês.`
+
+#### `src/app/(dashboard)/dashboard/estadia/[contratoId]/encerrar/encerrar-tela.tsx`
+
+**`EncerrarTela`** (linha 15)
+
+- L27: `Por que encerrar?`
+- L35: `Conte em poucas palavras`
+- L39: `Continuar`
+- L45: `O que acontece`
+- L49: → texto de constante ou função: TEXTO_REGRAS_DESLIGADAS
+- L53: `Confirmar o pedido de encerramento? A outra parte e a Viva são avisadas.`
+- L54: `Confirmar pedido`
+- L67: `Pedir encerramento`
+- L70: `Voltar`
+
+#### `src/components/ui/confirmar-na-pagina.tsx`
+
+**`ConfirmarNaPagina`** (linha 12)
+
+- L14: `Confirmar`
+- L68: `Aguarde…`
+- L71: `Cancelar`
+
+### 5.3 Textos dos módulos que a tela usa
+
+#### `src/lib/estadia/encerramento.ts`
+
+**`MOTIVOS_ENCERRAMENTO`** (linha 11)
+
+- L12: `Mudança de planos do morador`
+- L13: `Imóvel indisponível (proprietário)`
+- L14: `Problema no imóvel`
+- L15: `Acordo entre as partes`
+- L16: `Outro`
+
+**`TEXTO_REGRAS_DESLIGADAS`** (linha 21)
+
+- L22: `As regras de encerramento estão sendo finalizadas. Ao confirmar, a Viva recebe o pedido e conduz o encerramento com vocês.`
+
+**`validarPedidoEncerramento`** (linha 37)
+
+- L39: `Escolha um motivo.`
+- L41: `Conte em poucas palavras o motivo.`
+
+### 5.4 Mensagens do servidor que a tela mostra
+
+#### `src/lib/data/estadia-actions.ts`
+
+**`pedirEncerramento`** (linha 622)
+
+- L625: `Este contrato já está encerrado.`
+- L635: `Já existe um pedido de encerramento aberto para este contrato.`
+- L635: `Não foi possível registrar o pedido.`
