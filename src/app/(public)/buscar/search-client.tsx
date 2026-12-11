@@ -756,7 +756,7 @@ export function SearchClient({
   return (
     // Computador (lg+, ordem ca0e7dad): largura total; a linha de pílulas, a contagem e a lista (~58%, 3 cards por
     // linha) + mapa fixo (~42%).
-    <div className="flex flex-col pb-4 pt-2 sm:pb-6 lg:px-6 lg:py-0" data-testid="busca">
+    <div className="flex flex-col pb-4 pt-3 sm:pb-6 lg:px-6 lg:py-0" data-testid="busca">
       {/* E82-A + E91 + E95 (mockup BUSCA-CARD): UMA linha de controles e, acima da lista, SÓ a linha da contagem com
           "Salvar busca" e "Descrever o que procuro". Nada de título grande, banner, caixa de destino ou de descrição na
           página: o destino vive no painel da pílula Local; a descrição, numa folha. */}
@@ -767,7 +767,7 @@ export function SearchClient({
       {/* E1390 (decisão do Daniel, 10/12): no celular a barra e a linha de controles vão de fora a fora — só a margem
           pequena (16 px, a do FF); nada de coluna estreita centrada. */}
       {/* E1397 (à FF): a barra encosta no cabeçalho — só 8 px de ar (antes 24 a 32 px vazios). */}
-      <div className="container-page max-sm:px-4 lg:max-w-none lg:px-0 lg:pt-2">
+      <div className="container-page max-sm:px-4 lg:max-w-none lg:px-0 lg:pt-3">
         <BarraPilulas
           filtros={filtrosPainel}
           contar={contarComPainel}
