@@ -8,7 +8,7 @@ Extracção literal do código do site, feita sobre a `main` em `d230ad4ec`. Nen
 - `- L123:` é a linha do texto no ficheiro.
 - `` `texto` `` é o texto tal e qual está no código. Nos textos com `${…}`, o que está entre `${` e `}` é um valor que a tela preenche (datas, valores, nomes).
 - «…» é uma frase inteira da tela, montada de texto e valores. O que está entre `{` e `}` é o valor, tal e qual está escrito no código; `{…}` marca um ícone ou um elemento interno.
-- `→ texto de constante ou função: NOME` quer dizer que a tela mostra ali um texto que vive noutro ficheiro. Esse texto aparece mais abaixo, no bloco do módulo.
+- `→ texto de constante ou função: NOME` quer dizer que a tela mostra ali um texto definido numa constante ou função. O texto aparece no bloco com esse nome, no mesmo ficheiro ou num dos módulos listados a seguir.
 - As mensagens do servidor são os erros que as telas mostram quando uma acção é recusada.
 
 ## As quatro telas
