@@ -29,7 +29,9 @@ test("guia: título, links internos e JSON-LD Article sem JavaScript", async ({ 
   await page.goto("/guias/o-que-e-a-caucao");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Caução");
   await expect(page.getByRole("link", { name: /Buscar imóveis mobiliados/ })).toHaveAttribute("href", "/buscar");
-  await expect(page.getByRole("link", { name: /Anunciar o meu imóvel/ })).toHaveAttribute("href", "/para-proprietarios");
+  // Asserção alterada (E1363, lote institucional da superfície 10): o link chama-se "Para proprietários", como no menu do topo.
+  await expect(page.getByTestId("guia-cta-anunciar")).toHaveText("Para proprietários");
+  await expect(page.getByTestId("guia-cta-anunciar")).toHaveAttribute("href", "/para-proprietarios");
 });
 
 test("guia inexistente dá 404 e o sitemap traz os 7 guias", async ({ request }) => {
