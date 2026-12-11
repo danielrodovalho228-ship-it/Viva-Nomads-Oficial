@@ -227,7 +227,6 @@ export function EtapaRevisar(p: {
                   role="radio"
                   aria-checked={p.tipo === t.value}
                   onClick={() => {
-                    p.onTipo(t.value);
                     setEscolhendoTipo(false);
                   }}
                   className={cn(
