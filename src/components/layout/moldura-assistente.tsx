@@ -25,7 +25,7 @@ export function MolduraAssistente({ children }: { children: React.ReactNode }) {
       {/* Cadastro v2 (ronda de conformidade, lote 1): o conteúdo do topo no contentor do protótipo aprovado
           (components/cadastro-v2/moldura.tsx): o logótipo alinha com o formulário e o "Sair" com a prévia. */}
       <header className="sticky top-0 z-30 border-b border-line bg-white print:hidden">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:px-8">
+        <div className="mx-auto flex h-16 max-w-6xl max-w-7xl items-center justify-between gap-2 px-4 sm:px-8">
           <Logo href={null} className="min-w-0 shrink" />
           <nav aria-label="Assistente" className="flex items-center gap-1 sm:gap-2">
             <Link
