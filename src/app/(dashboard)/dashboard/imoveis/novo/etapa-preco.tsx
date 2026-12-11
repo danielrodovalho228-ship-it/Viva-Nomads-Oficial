@@ -114,7 +114,7 @@ export function EtapaPreco(p: {
   const janelaCurta = erroJanelaDisponivel(p.availableFrom, p.availableUntil, p.minPeriod);
   const escolhasGarantia = escolhasDeGarantiaNoCadastro();
   const vePreco = p.parte !== "disponibilidade";
-  const temSugestaoPreco = p.sugestaoPreco != null && p.sugestaoPreco > 0;
+  const temSugestaoPreco = p.sugestaoPreco != null;
   const veDisponibilidade = p.parte !== "preco";
   // ORDEM-DUET-2330 (Cadastro v2, divergência #10): o Passo 8 na moldura e no padrão visual do v2 aprovado, com a vista
   // partilhada com o protótipo (PrecoVista) — SÓ DESENHO. Os textos, as contas, o simulador, a taxa e os "set" são os de
