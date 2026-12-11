@@ -44,12 +44,22 @@ test.describe("T2378 — E1397: a entrada da busca à FF", () => {
     test(`(2) /buscar a ${w}: a barra encostada ao cabeçalho, com a cidade, o resumo, a seta e os filtros`, async ({ page: p }) => {
       await p.setViewportSize({ width: w, height: altura(w) });
       await irParaBusca(p);
-      const folga = await p.getByTestId("barra-busca").evaluate((barra) => {
-        // O fundo do cabeçalho do site (logótipo + menu): o <header> mais baixo no topo da página.
-        const topo = Math.max(...[...document.querySelectorAll("header")].map((h) => h.getBoundingClientRect()).filter((r) => r.height > 0 && r.top < 200).map((r) => r.bottom));
+      // ASSERÇÃO ALTERADA (ORDEM-DUET-2395, decisão E1404 do Daniel, 11/12, t2389): no celular (abaixo de 768 px) a barra
+      // do topo sai e, na Busca, a faixa encosta no topo da janela; no tablet e no computador o topo fica. Antes, a 390, a
+      // conta procurava um <header> visível que o E1404 tirou: o máximo de uma lista vazia dava -Infinity e a folga
+      // Infinity. Agora cada largura diz primeiro se o topo existe e mede a folga até ao fundo dele, ou até ao topo da
+      // janela quando ele não existe; nunca mede contra uma lista vazia.
+      const semTopo = w < 768;
+      if (semTopo) await expect(p.getByTestId("topo-publico")).toBeHidden();
+      else await expect(p.getByTestId("topo-publico")).toBeVisible();
+      const folga = await p.getByTestId("barra-busca").evaluate((barra, semTopo) => {
+        // O fundo do cabeçalho do site (logótipo + menu): o <header> mais baixo no topo da página; sem topo, a janela (0).
+        const fundos = [...document.querySelectorAll("header")].map((h) => h.getBoundingClientRect()).filter((r) => r.height > 0 && r.top < 200).map((r) => r.bottom);
+        if (!semTopo && fundos.length === 0) throw new Error("o topo devia existir nesta largura e não há <header> visível");
+        const topo = semTopo ? 0 : Math.max(...fundos);
         return barra.getBoundingClientRect().top - topo;
-      });
-      expect(folga, "espaço vazio entre o cabeçalho e a barra").toBeLessThanOrEqual(8);
+      }, semTopo);
+      expect(folga, semTopo ? "espaço vazio entre o topo da janela e a barra" : "espaço vazio entre o cabeçalho e a barra").toBeLessThanOrEqual(8);
       expect(folga).toBeGreaterThanOrEqual(0);
       await expect(p.getByTestId("barra-local")).toHaveText("Uberlândia, MG");
       await expect(p.getByTestId("barra-resumo")).toHaveText("Adicionar datas · Adicionar orçamento");
