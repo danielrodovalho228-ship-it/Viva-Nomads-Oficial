@@ -25,8 +25,11 @@ for (const modo of ["site", "app"] as const) {
     await page.goto("/imoveis/ube-001", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("nav-secoes")).toBeVisible();
     // Rola até à localização: as abas ficam presas.
-    await page.evaluate(() => window.scrollTo(0, document.getElementById("localizacao")!.getBoundingClientRect().top + scrollY - 300));
-    await page.waitForTimeout(400);
+    // Instantânea e assente antes do toque: com o html scroll-smooth, um scrollTo sem `behavior` desliza e, a 400 ms, ainda
+    // andava; o resto do deslize movia a página uns 8 px depois do salto da aba, e a conferência do E1402 lia isso (bem)
+    // como rolagem de outra origem e não corrigia — 1 falha em 4 (ORDEM-DUET-2383, Pista 3).
+    await page.evaluate(() => window.scrollTo({ top: document.getElementById("localizacao")!.getBoundingClientRect().top + scrollY - 300, behavior: "instant" }));
+    await expect.poll(async () => { const a = await page.evaluate(() => scrollY); await page.waitForTimeout(150); return (await page.evaluate(() => scrollY)) - a; }).toBe(0);
     const m = await medir(page);
     // Sem faixa entre o cabeçalho e as abas (no máximo a sobreposição de 1 px da borda).
     expect(m.abasTopo - m.topoFundo, `faixa entre o cabeçalho (${m.topoFundo}) e as abas (${m.abasTopo})`).toBeLessThanOrEqual(0);
