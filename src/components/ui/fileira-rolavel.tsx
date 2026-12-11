@@ -30,7 +30,7 @@ export function FileiraRolavel({
     // E1391 D5: o item ativo (aria-current="page") começa à vista, fora das setas de 44 px — antes a subaba ativa do mural
     // ("Pedidos na cidade") ficava fora do ecrã a 390.
     const ativo = el.querySelector<HTMLElement>('[aria-current="page"]');
-    if (ativo && el.scrollWidth > el.clientWidth) {
+    if (false) {
       const r = ativo.getBoundingClientRect();
       const c = el.getBoundingClientRect();
       if (r.right > c.right - SETA_PX) el.scrollLeft += r.right - (c.right - SETA_PX);
