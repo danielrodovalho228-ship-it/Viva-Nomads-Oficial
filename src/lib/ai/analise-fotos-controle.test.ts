@@ -248,3 +248,38 @@ test("C8 — os textos das falhas são os de sempre (MENSAGEM_FALHA_IA), sem pux
   assert.deepEqual(TEXTOS_FALHA_ANALISE, MENSAGEM_FALHA_IA);
   assert.doesNotMatch(readFileSync("src/lib/ai/analise-fotos-controle.ts", "utf8"), /@anthropic-ai|from "\.\/falha-ia/);
 });
+
+// Mutantes do controle (Pista 3, #4569): três sobreviveram na 1.ª rodada. M7 e M9 ganham uma trava cada; M5 é equivalente
+// (desligar() chama sempre cancelar(), que muda a vez: "minha !== vez" já cala a resposta de depois de sair).
+test("C9 — a falha sem texto mostra o texto do motivo (o de MENSAGEM_FALHA_IA), nunca uma linha vazia", async () => {
+  const { TEXTOS_FALHA_ANALISE } = await import("./analise-fotos-controle.ts");
+  const a = analisador();
+  const e = ecra();
+  const c = criarControleAnalise({ ...e.ligacoes, analisar: a.analisar });
+  c.pedir(fotos(8), LIBERADA);
+  a.chamadas[0].resolver({ ok: false, motivo: "limite" });
+  await esperar();
+  assert.deepEqual(e.t.falha, { motivo: "limite", texto: TEXTOS_FALHA_ANALISE.limite });
+  const e2 = ecra();
+  criarControleAnalise({ ...e2.ligacoes, analisar: analisador().analisar }).pedir(fotos(8), { liberada: true, ligada: false });
+  assert.deepEqual(e2.t.falha, { motivo: "desligada", texto: TEXTOS_FALHA_ANALISE.desligada });
+});
+
+test("C10 — \"Tentar de novo\" com as fotos abaixo do mínimo não analisa: cancela a em curso e o ecrã sai de \"analisando\"", async () => {
+  const a = analisador();
+  const e = ecra();
+  const c = criarControleAnalise({ ...e.ligacoes, analisar: a.analisar });
+  c.pedir(fotos(8), LIBERADA);
+  c.tentarDeNovo(fotos(5), { liberada: false, ligada: true });
+  assert.equal(a.chamadas.length, 1, "nenhuma análise nova abaixo do mínimo");
+  assert.equal(a.chamadas[0].sinal.aborted, true, "a em curso é cancelada");
+  assert.equal(e.t.estado, "parada");
+});
+
+test("C11 — o E2E t2431 usa os mesmos tempo máximo e texto do controlo (literais, para correr também sobre o código antigo)", () => {
+  const spec = readFileSync(new URL("../../../tests/e2e/specs/t2431-e1431-analise-nao-prende.spec.ts", import.meta.url), "utf8");
+  assert.match(spec, new RegExp(`const TEMPO_MAX_ANALISE_MS = ${String(TEMPO_MAX_ANALISE_MS).replace(/\B(?=(\d{3})+$)/g, "_")};`));
+  assert.ok(spec.includes(`const TEXTO_ANALISE_DEMOROU = "${TEXTO_ANALISE_DEMOROU}";`));
+  assert.doesNotMatch(spec, /from "[^"]*analise-fotos-controle"/, "a spec não importa o controlo novo");
+  assert.match(spec, /return new Promise<void>\(\(\) => \{\}\); \/\/ nunca responde/, "o caso 3 retém a análise para sempre");
+});
