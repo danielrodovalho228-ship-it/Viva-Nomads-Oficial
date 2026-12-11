@@ -13,7 +13,8 @@ const tag = (arquivo: string, testid: string): string => {
   return fonte.slice(ini, i);
 };
 
-test("Início do dono: 'Publicar pedido de moradia' não é primário", () => {
+// Asserção alterada (E1391, 11/12): o botão do testid inicio-dono-pedido passou a "Ver pedidos de moradia" (D6); a regra é a mesma.
+test("Início do dono: 'Ver pedidos de moradia' não é primário", () => {
   assert.match(tag("src/components/painel/inicio-dono.tsx", "inicio-dono-pedido"), /variant="outline"/);
 });
 

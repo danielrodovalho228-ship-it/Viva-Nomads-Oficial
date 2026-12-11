@@ -187,7 +187,8 @@ export const INVENTARIO: ItemInventario[] = [
   i("push_tokens", "public.push_tokens", "token do aparelho", "aviso no app", CONTA),
   i("qa_entradas", "public.qa_entradas", "conta de teste e hash do IP (QA-LOGIN-B)", "auditoria da entrada da QA", { prazoDias: null, gatilho: "sem_gatilho_automatico", modo: "apagar", base: "pendente", fase: 2 }),
   i("limites_uso", "public.limites_uso", "chave com uid ou hash do IP", "limite de uso", { prazoDias: null, gatilho: "sem_gatilho_automatico", modo: "apagar", base: "pendente", fase: 2 }),
-  i("emails_teste", "public.emails_teste", "e-mails das contas de teste", "o QA ler os e-mails enviados", { prazoDias: null, gatilho: "sem_gatilho_automatico", modo: "apagar", base: "pendente", fase: 2 }),
+  // E1399 (ORDEM-DUET-2323, decisão do Gerente): 7 dias desde a criação; a rotina diária apaga (só contas de teste têm esta caixa).
+  i("emails_teste", "public.emails_teste", "e-mails das contas de teste", "o QA ler os e-mails enviados", { prazoDias: 7, gatilho: "criacao", modo: "apagar", base: "proposta", fase: 1 }, "nada"),
   i("pedidos_ajuda_publicacao", "public.pedidos_ajuda_publicacao", "observação do dono", "ajuda para publicar", CONTA),
   // E293 P7: itens que estavam fora do inventário, e o prazo de 90 dias † do registro técnico da IA (fase 2: por ora só
   // o relatório simulado conta o que sairia; apagar de verdade espera a decisão de ligar a fase 2).

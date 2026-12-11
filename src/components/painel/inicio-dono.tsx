@@ -16,8 +16,8 @@ export const ROTULO_ESTADO_PASSO = { feito: "Concluído", agora: "Em andamento",
 const ICONE = { agenda: CalendarDays, simulador: ChartNoAxesColumnIncreasing, recibos: ReceiptText } as const;
 
 /**
- * PROP-6 — Início do dono (mockup painel-proprietario): faixa de alerta · bloco principal · "Peça na Viva" · três
- * atalhos. As regras estão em lib/painel/inicio-dono.ts. Sem foto do anúncio, o bloco principal fica sem foto.
+ * PROP-6 — Início do dono (mockup painel-proprietario): faixa de alerta · bloco principal · três
+ * atalhos; a "Peça na Viva" é a porta do topo (E1391, InicioDonoPeca). As regras estão em lib/painel/inicio-dono.ts. Sem foto do anúncio, o bloco principal fica sem foto.
  */
 export function InicioDono({
   alerta,
@@ -122,27 +122,12 @@ export function InicioDono({
 }
 
 /**
- * E797: as partes FIXAS do Início do dono (Peça na Viva e Ferramentas) — não dependem de leitura, então pintam no 1º
- * quadro, fora do bloco de dados que chega pelo fluxo (page.tsx monta este componente fora do Suspense).
+ * E797: as partes FIXAS do Início do dono — não dependem de leitura, então pintam no 1º quadro, fora do bloco de dados
+ * que chega pelo fluxo. Aqui, as Ferramentas; a "Peça na Viva" é a porta do topo (InicioDonoPeca, logo abaixo).
  */
 export function InicioDonoFixo() {
   return (
     <div className="mt-6 space-y-6" data-testid="inicio-dono-fixo">
-      <section className="flex flex-col gap-4 rounded-lg border border-line bg-white p-4 sm:p-6 lg:flex-row lg:items-center" data-testid="inicio-dono-peca">
-        <div className="min-w-0 lg:flex-1">
-          <h2 className="font-title text-xl font-semibold text-ink">{PECA_NA_VIVA.titulo}</h2>
-          <p className="mt-1 text-sm text-muted">{PECA_NA_VIVA.texto}</p>
-        </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
-          <ButtonLink href={PECA_NA_VIVA.principal.href} variant="outline" data-testid="inicio-dono-pedido">
-            {PECA_NA_VIVA.principal.rotulo}
-          </ButtonLink>
-          <ButtonLink href={PECA_NA_VIVA.secundario.href} variant="outline" data-testid="inicio-dono-servico">
-            {PECA_NA_VIVA.secundario.rotulo}
-          </ButtonLink>
-        </div>
-      </section>
-
       <section aria-labelledby="inicio-dono-ferramentas">
         <h2 id="inicio-dono-ferramentas" className="mb-3 font-title text-lg font-semibold text-ink lg:sr-only">
           Ferramentas
@@ -176,6 +161,31 @@ export function InicioDonoFixo() {
         </Link>
       </section>
     </div>
+  );
+}
+
+/**
+ * E1391 (a porta): a regra do Daniel — a porta do pedido de moradia sempre visível no ecrã principal. A "Peça na Viva" do
+ * dono deixou o fim do Início (descia abaixo da dobra com os primeiros passos, as decisões e o convite da foto) e é a
+ * porta do topo, logo abaixo da saudação (InicioPorta, no 1º quadro). Para o dono a porta é o mural (D6: "Ver pedidos de
+ * moradia"); "Publicar pedido de moradia" é do morador.
+ */
+export function InicioDonoPeca() {
+  return (
+    <section className="flex flex-col gap-4 rounded-lg border border-line bg-white p-4 sm:p-6 lg:flex-row lg:items-center" data-testid="inicio-dono-peca">
+      <div className="min-w-0 lg:flex-1">
+        <h2 className="font-title text-xl font-semibold text-ink">{PECA_NA_VIVA.titulo}</h2>
+        <p className="mt-1 text-sm text-muted">{PECA_NA_VIVA.texto}</p>
+      </div>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <ButtonLink href={PECA_NA_VIVA.principal.href} variant="outline" data-testid="inicio-dono-pedido">
+          {PECA_NA_VIVA.principal.rotulo}
+        </ButtonLink>
+        <ButtonLink href={PECA_NA_VIVA.secundario.href} variant="outline" data-testid="inicio-dono-servico">
+          {PECA_NA_VIVA.secundario.rotulo}
+        </ButtonLink>
+      </div>
+    </section>
   );
 }
 

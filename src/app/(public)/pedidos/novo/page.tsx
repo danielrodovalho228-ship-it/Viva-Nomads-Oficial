@@ -1,7 +1,8 @@
 "use client";
 
 import { urlEntrada } from "@/lib/auth/entrada";
-import { Suspense, useEffect, useId, useState } from "react";
+import { rolarParaVer } from "@/lib/rolar-para-ver";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Megaphone, ShieldCheck, Info, Loader2, Minus, Plus, Check, PawPrint, Baby, X } from "lucide-react";
@@ -61,39 +62,55 @@ const PASSOS = [
  */
 export default function NovoPedidoPage() {
   return (
-    <div className="bg-white lg:grid lg:grid-cols-[45%_55%]">
-      <aside
-        className="relative flex h-[200px] items-end overflow-hidden bg-forest text-white lg:sticky lg:top-[4.5rem] lg:h-[calc(100vh-4.5rem)] lg:items-center"
-        data-testid="pedido-lateral"
-      >
-        <div aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url(/media/pedido-lateral.webp)" }} />
-        <div
-          aria-hidden
-          className="absolute inset-0 bg-forest/80"
-        />
-        <div className="relative z-10 p-4 sm:p-8 lg:max-w-md lg:p-8">
-          <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/20">
-            <Megaphone className="h-3.5 w-3.5" aria-hidden /> Pedido de moradia
-          </span>
-          <h1 className="mt-3 font-title text-2xl font-semibold leading-tight lg:mt-4 lg:text-[28px]">Deixe os imóveis virem até você</h1>
-          <div className="hidden lg:block">
-            <p className="mt-3 text-lg text-white/85">
-              Em vez de procurar um a um, diga o que você precisa. Os proprietários da cidade veem seu pedido e respondem
-              com os imóveis que combinam — de graça, pela plataforma.
-            </p>
-            <ol className="mt-8 space-y-3 border-t border-white/15 pt-6" data-testid="pedido-passos">
-              {PASSOS.map((p, i) => (
-                <li key={p} className="flex items-center gap-3 text-sm text-white/90">
-                  <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-champagne text-xs font-semibold text-night">
-                    {i + 1}
-                  </span>
-                  {p}
-                </li>
-              ))}
-            </ol>
+    <Suspense fallback={<CascaPedido editando={false} />}>
+      <CascaComBusca />
+    </Suspense>
+  );
+}
+
+/** E1391 D11: a edição (?editar=) não repete o herói de marketing — a casca lê a query. */
+function CascaComBusca() {
+  const sp = useSearchParams();
+  return <CascaPedido editando={Boolean(sp.get("editar"))} />;
+}
+
+function CascaPedido({ editando }: { editando: boolean }) {
+  return (
+    <div className={cn("bg-white", !editando && "lg:grid lg:grid-cols-[45%_55%]")}>
+      {!editando && (
+        <aside
+          className="relative flex h-[200px] items-end overflow-hidden bg-forest text-white lg:sticky lg:top-[4.5rem] lg:h-[calc(100vh-4.5rem)] lg:items-center"
+          data-testid="pedido-lateral"
+        >
+          <div aria-hidden className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url(/media/pedido-lateral.webp)" }} />
+          <div
+            aria-hidden
+            className="absolute inset-0 bg-forest/80"
+          />
+          <div className="relative z-10 p-4 sm:p-8 lg:max-w-md lg:p-8">
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white ring-1 ring-white/20">
+              <Megaphone className="h-3.5 w-3.5" aria-hidden /> Pedido de moradia
+            </span>
+            <h1 className="mt-3 font-title text-2xl font-semibold leading-tight lg:mt-4 lg:text-[28px]">Deixe os imóveis virem até você</h1>
+            <div className="hidden lg:block">
+              <p className="mt-3 text-lg text-white/85">
+                Em vez de procurar um a um, diga o que você precisa. Os proprietários da cidade veem seu pedido e respondem
+                com os imóveis que combinam — de graça, pela plataforma.
+              </p>
+              <ol className="mt-8 space-y-3 border-t border-white/15 pt-6" data-testid="pedido-passos">
+                {PASSOS.map((p, i) => (
+                  <li key={p} className="flex items-center gap-3 text-sm text-white/90">
+                    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-champagne text-xs font-semibold text-night">
+                      {i + 1}
+                    </span>
+                    {p}
+                  </li>
+                ))}
+              </ol>
+            </div>
           </div>
-        </div>
-      </aside>
+        </aside>
+      )}
 
       <div className="min-w-0 px-4 pb-12 pt-6 sm:px-8 lg:pb-16 lg:pl-16 lg:pr-12 lg:pt-12">
         <div className="w-full max-w-[600px]">
@@ -210,6 +227,15 @@ function PedidoForm() {
     chegaAosDonos: boolean;
     falta: ("e-mail" | "telefone")[];
   } | null>(null);
+  // E1391 (D3): ao publicar, o formulário longo dá lugar à confirmação curta — a vista vai para ela (antes ficava no
+  // rodapé) e o foco vai para o título, para o leitor de tela o anunciar.
+  const confirmacao = useRef<HTMLDivElement>(null);
+  const tituloConfirmacao = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!resultado || !confirmacao.current) return;
+    rolarParaVer(confirmacao.current);
+    tituloConfirmacao.current?.focus({ preventScroll: true });
+  }, [resultado]);
   // Contador ao vivo (ordem 8dca1437): a resposta guarda a chave dos campos que a geraram,
   // então só vale enquanto os campos não mudam (sem precisar zerar estado dentro do effect).
   const [contagem, setContagem] = useState<{ chave: string; r: ResultadoContador } | null>(null);
@@ -444,10 +470,12 @@ function PedidoForm() {
   if (resultado) {
     const n = resultado.compativeis;
     return (
-      <div role="status" aria-live="polite">
+      <div role="status" aria-live="polite" ref={confirmacao} data-testid="pedido-confirmacao">
         {/* E1374 fornada 2: o desenho da família (o envelope com o visto). */}
         <IlustracaoViva nome="confirmado" className="h-24 w-32" />
-        <h2 className="mt-4 font-title text-2xl font-semibold text-ink">Pedido publicado</h2>
+        <h2 ref={tituloConfirmacao} tabIndex={-1} className="mt-4 font-title text-2xl font-semibold text-ink outline-none">
+          Pedido publicado
+        </h2>
         {!resultado.chegaAosDonos && (
           <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="pedido-falta-confirmar">
             <strong>{tituloFaltaConfirmar(resultado.falta.length ? resultado.falta : ["e-mail"])}</strong> {avisoConfirmacao(smsLigado)}{" "}
@@ -537,7 +565,8 @@ function PedidoForm() {
         {editarId ? "As mudanças valem na hora para os proprietários da cidade." : "Os proprietários da cidade veem seu pedido e respondem pela plataforma."}
       </p>
       {/* I4: o aviso de pré-lançamento fica na coluna do formulário, visível em todas as larguras (o painel lateral esconde o texto no celular). */}
-      {avisoPreLancamento && (
+      {/* E1391 D11: na edição o aviso de pré-lançamento não se repete (a pessoa já publicou e já o leu). */}
+      {avisoPreLancamento && !editarId && (
         <p className="mt-3 flex gap-2 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-ink" data-testid="pedido-aviso-pre-lancamento">
           <Info className="mt-1 h-4 w-4 shrink-0 text-forest" aria-hidden />
           <span>{avisoPreLancamento}</span>

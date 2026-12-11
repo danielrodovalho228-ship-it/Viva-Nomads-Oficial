@@ -37,7 +37,9 @@ test.describe("T761 — Início do morador conforme o mockup", () => {
       const inicio = p.getByTestId("inicio-so-morador");
       await expect(inicio).toBeVisible({ timeout: 30_000 });
 
-      const peca = inicio.getByTestId("inicio-morador-peca");
+      // Asserção alterada (E1391, 10/12): a Peça na Viva é a porta do topo do Início (InicioPorta), fora do bloco do
+      // morador — procura-se na página, com os mesmos textos e destinos.
+      const peca = p.getByTestId("inicio-porta").getByTestId("inicio-morador-peca");
       await expect(peca).toContainText("Peça na Viva");
       await expect(peca.getByTestId("inicio-morador-pedido")).toHaveAttribute("href", "/pedidos/novo");
       await expect(peca.getByTestId("inicio-morador-servico")).toHaveAttribute("href", "/dashboard/servicos");

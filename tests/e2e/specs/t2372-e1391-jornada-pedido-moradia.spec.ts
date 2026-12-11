@@ -138,7 +138,10 @@ test.describe("T2372 — E1391: a jornada do pedido de moradia, de ponta a ponta
     await pDono.goto(`/dashboard/pedidos-cidade?pedido=${ids.pedido}&imovel=${ids.imovel}`, { waitUntil: "domcontentloaded" });
     const cartao = cartaoDono(pDono, ids.pedido!);
     await expect(cartao.getByTestId("oferta-form")).toBeVisible({ timeout: 30_000 });
-    await expect(cartao.getByTestId("oferta-imovel")).toHaveValue(ids.imovel!);
+    // Asserção alterada (E1391 D8, 11/12): o imóvel da oferta escolhe-se em cartões de rádio (nome e preço inteiros); o
+    // escolhido lê-se no data-valor do grupo e no rádio marcado.
+    await expect(cartao.getByTestId("oferta-imovel")).toHaveAttribute("data-valor", ids.imovel!);
+    await expect(cartao.getByTestId(`oferta-imovel-${ids.imovel}`)).toBeChecked();
     await pDono.screenshot({ path: `${SAIDA}/t2372-4-aberto-do-aviso.png`, fullPage: true });
   });
 

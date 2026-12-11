@@ -28,7 +28,7 @@ import {
   Video,
   Wrench,
   ChevronRight,
-  Wallet, BedDouble } from "lucide-react";
+  Wallet, BedDouble, Megaphone } from "lucide-react";
 import { primeiroNomeExibicao } from "@/lib/roles";
 import { StatCard, Panel, EmptyState, PageTitle } from "@/components/dashboard/primitives";
 import { ConviteFotoPerfil } from "@/components/account/convite-foto-perfil";
@@ -53,9 +53,9 @@ import { ReadyToLiveBadge } from "@/components/ui/badge";
 import { ServicosPainel } from "@/components/parceiros/servicos-painel";
 import type { EstadiaNaHome } from "@/lib/data/estadia";
 import { useViewMode } from "@/lib/roles";
-import { InicioDono, InicioDonoFixo } from "@/components/painel/inicio-dono";
+import { InicioDono, InicioDonoFixo, InicioDonoPeca } from "@/components/painel/inicio-dono";
 import { textoDoTopo } from "@/lib/painel/inicio-secoes";
-import { PECA_NA_VIVA, type BlocoPrincipalDono } from "@/lib/painel/inicio-dono";
+import { PECA_NA_VIVA_MORADOR, type BlocoPrincipalDono } from "@/lib/painel/inicio-dono";
 import type { CartaoHoje } from "@/lib/painel/hoje-dono";
 import { useFavoritos } from "@/lib/use-favoritos";
 import { valorContador } from "@/lib/painel/sem-leitura";
@@ -457,6 +457,9 @@ const ICONE_DECISAO: Record<TipoDecisao, React.ComponentType<{ className?: strin
   visita: Video,
   documento: FileX,
   candidatura: Users,
+  // E1391: o pedido compatível (dono) e a oferta recebida (morador) — a marca do pedido de moradia.
+  pedido: Megaphone,
+  oferta: Home,
 };
 
 /**
@@ -567,24 +570,7 @@ function TenantDashboard({
   void name;
   return (
     <>
-      {/* Conformidade morador-inicio: o "Peça na Viva" do mockup (os textos e destinos aprovados do Início do dono). */}
-      {!ehDono && (
-        <section className="mb-6 flex flex-col gap-4 rounded-lg border border-line bg-white p-4 sm:p-6 lg:flex-row lg:items-center" data-testid="inicio-morador-peca">
-          <div className="min-w-0 lg:flex-1">
-            <h2 className="font-title text-xl font-semibold text-ink">{PECA_NA_VIVA.titulo}</h2>
-            <p className="mt-1 text-sm text-muted">{PECA_NA_VIVA.texto}</p>
-          </div>
-          <div className="flex flex-col gap-3 sm:flex-row">
-            <ButtonLink href={PECA_NA_VIVA.principal.href} variant="outline" data-testid="inicio-morador-pedido">
-              {PECA_NA_VIVA.principal.rotulo}
-            </ButtonLink>
-            <ButtonLink href={PECA_NA_VIVA.secundario.href} variant="outline" data-testid="inicio-morador-servico">
-              {PECA_NA_VIVA.secundario.rotulo}
-            </ButtonLink>
-          </div>
-        </section>
-      )}
-
+      {/* E1391 (a porta): a "Peça na Viva" do morador é a porta do topo do Início (InicioPorta, no 1º quadro). */}
       {/* KPIs de acesso rápido: 2×2 no mobile, 4 em linha no desktop. Candidaturas
           é o lar do acompanhamento (envio → resposta) — sem novo item no menu. */}
       <div className={cn("grid grid-cols-2 gap-3 sm:gap-4", !ehDono && "sm:grid-cols-4")} data-testid="inicio-morador-kpis">
@@ -789,7 +775,43 @@ export function MarcadorSecaoInicio() {
   );
 }
 
-/** As partes fixas do Início: no modo dono, Peça na Viva e Ferramentas (as do morador ficam no bloco dele). */
+/**
+ * E1391 (a porta): a regra do Daniel — "Publicar pedido de moradia" sempre visível no ecrã principal. A "Peça na Viva" é
+ * a porta do topo dos dois inícios, logo abaixo da saudação e antes do bloco de dados: pinta no 1º quadro e nada que
+ * cresce (primeiros passos, decisões, convite da foto) a empurra para baixo da dobra. Na demonstração, como antes, não há.
+ */
+export function InicioPorta() {
+  const { mode } = useViewMode();
+  const demo = useDashDemo();
+  if (demo) return null;
+  return (
+    <div className="mb-6" data-testid="inicio-porta">
+      {mode === "owner" ? <InicioDonoPeca /> : <PecaNaVivaMorador />}
+    </div>
+  );
+}
+
+/** Conformidade morador-inicio: o "Peça na Viva" do mockup (os textos e destinos aprovados do Início do dono). */
+export function PecaNaVivaMorador() {
+  return (
+    <section className="flex flex-col gap-4 rounded-lg border border-line bg-white p-4 sm:p-6 lg:flex-row lg:items-center" data-testid="inicio-morador-peca">
+      <div className="min-w-0 lg:flex-1">
+        <h2 className="font-title text-xl font-semibold text-ink">{PECA_NA_VIVA_MORADOR.titulo}</h2>
+        <p className="mt-1 text-sm text-muted">{PECA_NA_VIVA_MORADOR.texto}</p>
+      </div>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <ButtonLink href={PECA_NA_VIVA_MORADOR.principal.href} variant="outline" data-testid="inicio-morador-pedido">
+          {PECA_NA_VIVA_MORADOR.principal.rotulo}
+        </ButtonLink>
+        <ButtonLink href={PECA_NA_VIVA_MORADOR.secundario.href} variant="outline" data-testid="inicio-morador-servico">
+          {PECA_NA_VIVA_MORADOR.secundario.rotulo}
+        </ButtonLink>
+      </div>
+    </section>
+  );
+}
+
+/** As partes fixas do Início: no modo dono, as Ferramentas (a Peça na Viva é a porta do topo, InicioPorta). */
 export function InicioFixo() {
   const { mode } = useViewMode();
   const demo = useDashDemo();

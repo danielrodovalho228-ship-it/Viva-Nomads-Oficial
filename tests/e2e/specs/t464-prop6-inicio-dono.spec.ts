@@ -55,7 +55,8 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       await expect(page.getByTestId("inicio-dono-botao")).toContainText("Continuar de onde parou");
       await expect(page.getByTestId("inicio-dono-passos").locator("li").first()).toBeVisible();
       await expect(page.getByTestId("inicio-dono-foto")).toBeVisible();
-      await expect(page.getByTestId("inicio-dono-pedido")).toHaveText("Publicar pedido de moradia");
+      // Asserção alterada (E1391, 11/12): a porta do proprietário é o mural (D6).
+      await expect(page.getByTestId("inicio-dono-pedido")).toHaveText("Ver pedidos de moradia");
       await expect(page.getByTestId("inicio-dono-servico")).toHaveText("Pedir um serviço");
       await expect(page.getByTestId("inicio-dono-atalhos").locator("li")).toHaveCount(3);
       await expect(page.getByText("Para encontrar seu imóvel")).toHaveCount(0);

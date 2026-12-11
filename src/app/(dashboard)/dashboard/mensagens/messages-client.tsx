@@ -27,7 +27,8 @@ import { ROTA_ENVIAR_ANEXO, podeAnexar, tipoNaTela, validarAnexoNaTela } from "@
 import { AnexoNaMensagem, BotaoAnexar, PreviaAnexo, semLocalizacao } from "@/components/mensagens/anexo-conversa";
 import { useDemoMode, DemoBadge } from "@/lib/demo/demo-mode";
 import { useExemplos } from "@/lib/demo/usar-exemplos";
-import { FILTROS, PRAZOS_ADIAR, adiarAte, contarPorFiltro, filtrarConversas, separarAdiadas, estaAdiada, type Filtro, type PrazoAdiar } from "@/lib/mensagens-filtros";
+import { useViewMode } from "@/lib/roles";
+import { filtrosVisiveis, PRAZOS_ADIAR, adiarAte, contarPorFiltro, filtrarConversas, separarAdiadas, estaAdiada, type Filtro, type PrazoAdiar } from "@/lib/mensagens-filtros";
 import { adiarConversa, retomarConversa } from "@/lib/data/conversa-adiar-actions";
 import { cn } from "@/lib/utils";
 import { CartaoVisita } from "@/components/visitas/cartao-visita";
@@ -126,6 +127,8 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
   // E721: conversa adiada sai de "Todas" e dos chips de papel e fica em "Adiadas" (até o prazo ou até a outra parte escrever).
   const { ativas, adiadas } = separarAdiadas(conversations);
   const contagem = contarPorFiltro(ativas);
+  // E1391 (D12): no modo morador, sem conversa de proprietário, o chip "Como proprietário" não aparece.
+  const { mode: modoDaCaixa } = useViewMode();
   const visiveis = filtro === "adiadas" ? adiadas : filtrarConversas(ativas, filtro);
   // A conversa aberta acompanha o chip: se ela saiu do filtro, abre a primeira que sobrou. E168: filtro sem conversa =
   // painel da direita vazio (nunca a conversa de outro filtro).
@@ -354,7 +357,7 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
       <AvisoAntigolpe className="mb-3" />
       {/* E248: os filtros que não cabem no celular ("Como mor…") ganham o "›" na borda — dá para ver que há mais. */}
       <FileiraRolavel role="group" aria-label="Filtrar conversas" classeExterna="mb-3" className="flex gap-2 pb-1">
-        {FILTROS.map((f) => (
+        {filtrosVisiveis(modoDaCaixa, contagem, filtro).map((f) => (
           <button
             key={f.id}
             type="button"

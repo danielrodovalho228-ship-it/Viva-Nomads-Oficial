@@ -1,9 +1,10 @@
 import { Search, Bell } from "lucide-react";
-import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
+import { PageTitle, Panel } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { isSupabaseConfigured } from "@/lib/env";
 import { listarBuscasSalvas } from "@/lib/data/buscas-salvas-actions";
 import { ListaBuscasSalvas } from "@/components/busca/lista-buscas-salvas";
+import { VazioBuscasSalvas } from "@/components/busca/vazio-buscas-salvas";
 
 const SAMPLE_SAVED = [
   { query: "Uberlândia · até R$ 3.500 · 2 quartos · Pronto para Morar", count: 4 },
@@ -27,16 +28,7 @@ export default async function SavedSearchesPage() {
         }
       />
       {vazio ? (
-        <EmptyState
-          ilustracao="busca"
-          title="Nenhuma busca salva ainda"
-          text="Na busca, toque em “Salvar busca” (o coração ao lado da contagem) para guardar os filtros e voltar a eles depois."
-          action={
-            <ButtonLink href="/buscar" variant="gold">
-              <Search className="h-4 w-4" /> Buscar imóveis
-            </ButtonLink>
-          }
-        />
+        <VazioBuscasSalvas />
       ) : reais ? (
         <ListaBuscasSalvas inicial={reais} />
       ) : (

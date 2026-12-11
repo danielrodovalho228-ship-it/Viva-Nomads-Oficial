@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Bell, BellOff, Heart, Trash2 } from "lucide-react";
 import { Panel } from "@/components/dashboard/primitives";
+import { VazioBuscasSalvas } from "@/components/busca/vazio-buscas-salvas";
 import { apagarBuscaSalva, definirAlertaBusca, type BuscaSalva } from "@/lib/data/buscas-salvas-actions";
 
 /** Buscas salvas da pessoa (ordem d15ef6bf): abrir de novo ou apagar. */
@@ -25,6 +26,8 @@ export function ListaBuscasSalvas({ inicial }: { inicial: BuscaSalva[] }) {
     setBuscas((l) => l.map((x) => (x.id === b.id ? { ...x, alertaAtivo: r.ativo } : x)));
   }
 
+  // E1393: apagou a última — o vazio com o desenho, sem esperar a página ser redesenhada pelo servidor.
+  if (buscas.length === 0) return <VazioBuscasSalvas />;
   return (
     <div className="grid gap-3" data-testid="buscas-salvas">
       {erro && (

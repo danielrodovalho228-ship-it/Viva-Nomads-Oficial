@@ -18,6 +18,19 @@ export const FILTROS: { id: Filtro; rotulo: string }[] = [
   { id: "suporte", rotulo: "Falar com a Viva" },
 ];
 
+/**
+ * E1391 (D12): os chips que a caixa mostra. No modo morador, "Como proprietário" sem nenhuma conversa não aparece (a conta
+ * só mora; o chip vazio sugeria um papel que ela não exerce). Escolhido, ele fica (não some debaixo do dedo). O resto,
+ * e o modo proprietário, ficam como estavam.
+ */
+export function filtrosVisiveis(
+  modo: "tenant" | "owner",
+  contagem: Record<Filtro, number>,
+  ativo: Filtro | "adiadas"
+): { id: Filtro; rotulo: string }[] {
+  return FILTROS.filter((f) => !(f.id === "proprietario" && modo === "tenant" && contagem.proprietario === 0 && ativo !== "proprietario"));
+}
+
 export function papelDaConversa(
   c: { propertyId?: string; donoDoImovelId?: string; pedidoParceiroId?: string | null },
   userId: string
