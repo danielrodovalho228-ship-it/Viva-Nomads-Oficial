@@ -40,8 +40,6 @@ function MapaCarregandoModulo() {
 import { cn, distanceKm, hojeBR } from "@/lib/utils";
 import { situacaoBuscaVazia } from "@/lib/busca-vazia";
 import { comTotalMes } from "@/lib/precos";
-import { LocationSearch } from "@/components/location-search";
-import type { GeoSuggestion } from "@/lib/integrations/geocoding";
 import { PROPERTY_TYPES } from "@/lib/amenities";
 import { registrarEvento } from "@/lib/eventos/registrar";
 import { ConviteCidade } from "@/components/cidades/convite-cidade";
@@ -71,7 +69,7 @@ import { baseDaVitrine } from "@/lib/busca/contagem-vitrine";
 import { contarNaBase, exemplosForcadosNaUrl, mostrarCartaoPedido, soHaExemplos, TEXTO_CARTAO_PEDIDO, TEXTO_VITRINE_SO_EXEMPLOS } from "@/lib/busca/exemplos-e-pedido";
 import { DescricaoBusca } from "@/components/busca/descricao-busca";
 import type { ChaveChip, FiltrosDescricao } from "@/lib/busca/descricao-filtros";
-import { CampoDestino, type DestinoChip } from "@/components/busca/campo-destino";
+import type { DestinoChip } from "@/components/busca/campo-destino";
 import { useTempos } from "@/components/busca/use-tempos";
 import { comparaRelevancia, desempatePorId } from "@/lib/busca/ordem-estavel";
 import { distanciaAte, ordenarPorDestino, pontoDoDestino, textoDoCartao } from "@/lib/busca/distancia-destino";
@@ -194,12 +192,7 @@ export function SearchClient({
   const [sort, setSort] = useState<"relevance" | "trabalho" | "recent" | "price-asc" | "price-desc">("relevance");
   // Prompt 37: onde a pessoa vai trabalhar ou estudar (destino cadastrado ou endereço), meio e "até N min".
   const [estadoDestino, setEstadoDestino] = useState<EstadoDestino>({ destino: null, modo: "carro", ate: 0 });
-  const escolherDestino = (e: EstadoDestino) => {
-    setEstadoDestino(e);
-    // Com destino, a ordem padrão vira "Mais perto do trabalho"; sem, volta à relevância.
-    if (e.destino && sort === "relevance") setSort("trabalho");
-    if (!e.destino && sort === "trabalho") setSort("relevance");
-  };
+  // E1397: a escolha do destino na tela da cidade saiu (ELIMINAÇÃO EXPRESSA); o destino ainda chega pela URL (?destino=).
 
   // Pula a 1ª execução do efeito de sync (no mount, com estado ainda vazio):
   // como os setState da restauração são assíncronos, deixar o sync rodar no
@@ -756,16 +749,14 @@ export function SearchClient({
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // E82-A: o nome do destino na pílula Local ("Perto de HC-UFU") e a cidade da linha da contagem.
-  const dest = estadoDestino.destino;
-  const nomeDoDestino = !dest ? null : "slug" in dest ? (destinos.find((d) => d.slug === dest.slug)?.nome ?? null) : dest.rot;
+  // A cidade da linha da contagem.
   const cidadesDaLista = [...new Set(properties.map((p) => p.city).filter(Boolean))];
   const cidadeDaLista = cidadesDaLista.length === 1 ? cidadesDaLista[0] : "";
 
   return (
     // Computador (lg+, ordem ca0e7dad): largura total; a linha de pílulas, a contagem e a lista (~58%, 3 cards por
     // linha) + mapa fixo (~42%).
-    <div className="flex flex-col py-4 sm:py-6 lg:px-6 lg:py-0" data-testid="busca">
+    <div className="flex flex-col pb-4 pt-2 sm:pb-6 lg:px-6 lg:py-0" data-testid="busca">
       {/* E82-A + E91 + E95 (mockup BUSCA-CARD): UMA linha de controles e, acima da lista, SÓ a linha da contagem com
           "Salvar busca" e "Descrever o que procuro". Nada de título grande, banner, caixa de destino ou de descrição na
           página: o destino vive no painel da pílula Local; a descrição, numa folha. */}
@@ -775,65 +766,24 @@ export function SearchClient({
       <div className="sticky top-18 z-30 bg-white lg:static" data-testid="busca-topo-fixo" data-barra-fixa>
       {/* E1390 (decisão do Daniel, 10/12): no celular a barra e a linha de controles vão de fora a fora — só a margem
           pequena (16 px, a do FF); nada de coluna estreita centrada. */}
-      <div className="container-page mt-2 max-sm:px-4 lg:max-w-none lg:px-0 lg:pt-4">
+      {/* E1397 (à FF): a barra encosta no cabeçalho — só 8 px de ar (antes 24 a 32 px vazios). */}
+      <div className="container-page max-sm:px-4 lg:max-w-none lg:px-0 lg:pt-2">
         <BarraPilulas
           filtros={filtrosPainel}
           contar={contarComPainel}
           aplicar={aplicarPainel}
           local={locationQuery}
-          perto={nomeDoDestino}
-          ateMin={estadoDestino.ate}
-          painelLocal={
-            <>
-              <div>
-                <p className="mb-2 text-sm font-semibold text-ink">Cidade ou bairro</p>
-                <LocationSearch
-                  value={locationQuery}
-                  onChange={(text) => {
-                    setLocationQuery(text);
-                    setGeoCenter(null);
-                  }}
-                  onSelect={(s: GeoSuggestion) => {
-                    setLocationQuery(s.label);
-                    setGeoCenter({ lat: s.lat, lng: s.lng });
-                  }}
-                />
-                {geoCenter && (
-                  <label className="mt-2 inline-flex items-center gap-2 text-sm text-ink">
-                    Raio
-                    <select value={String(radiusKm)} onChange={(e) => setRadiusKm(Number(e.target.value))} aria-label="Raio de busca" className="h-11 rounded-lg border border-line bg-white px-3 text-sm text-ink">
-                      {[5, 10, 20].map((km) => (
-                        <option key={km} value={km}>
-                          {km} km
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                )}
-              </div>
-              {/* DESTINO-PESSOAL-B: o "Outro local" é achado pelo servidor, então o campo aparece sempre. */}
-              <CampoDestino
-                destinos={destinos}
-                modos={modos}
-                valor={estadoDestino}
-                onChange={escolherDestino}
-                cidade={chaveCidade(locationQuery) ? (properties.find((p) => p.city && chaveCidade(locationQuery).includes(chaveCidade(p.city)))?.city ?? null) : null}
-              />
-              {estadoDestino.destino && tempoEmLinhaReta && (
-                <p className="text-sm text-muted" data-testid="tempo-indisponivel">
-                  Tempo de deslocamento indisponível agora: mostramos a distância em linha reta.
-                </p>
-              )}
-            </>
-          }
-          painelMoradores={
-            <fieldset data-testid="pilula-datas-moradores">
-              <legend className="mb-2 text-sm font-semibold text-ink">{"Moradores"}</legend>
-              <Stepper label="Adultos" hint="13 anos ou mais" value={adults} min={1} max={16} onChange={setAdults} />
-              <div className="my-3 h-px bg-divisor" />
-              <Stepper label="Crianças" hint="até 12 anos" value={children} min={0} max={10} onChange={setChildren} />
-            </fieldset>
-          }
+          moradores={{ adultos: adults, criancas: children }}
+          onBuscar={(b) => {
+            // E1397: o "Buscar" da folha aplica a cidade, os moradores e os filtros de uma vez.
+            if (b.local !== locationQuery) {
+              setLocationQuery(b.local);
+              setGeoCenter(null);
+            }
+            setAdults(b.adultos);
+            setChildren(b.criancas);
+            aplicarPainel(b.filtros);
+          }}
           nMaisFiltros={secundariosAtivos}
           onMaisFiltros={() => setPainelAberto(true)}
           onQuartos={() => setQuartosAberto(true)}
@@ -1200,52 +1150,4 @@ export function SearchClient({
   );
 }
 
-
-
-
-function Stepper({
-  label,
-  hint,
-  value,
-  min,
-  max,
-  onChange,
-}: {
-  label: string;
-  hint: string;
-  value: number;
-  min: number;
-  max: number;
-  onChange: (n: number) => void;
-}) {
-  return (
-    <div className="flex items-center justify-between gap-4">
-      <div>
-        <p className="text-sm font-medium text-ink">{label}</p>
-        <p className="text-xs text-muted">{hint}</p>
-      </div>
-      <div className="flex items-center gap-3">
-        <button
-          type="button"
-          aria-label={`Menos ${label.toLowerCase()}`}
-          disabled={value <= min}
-          onClick={() => onChange(Math.max(min, value - 1))}
-          className="alvo-toque grid h-8 w-8 place-items-center rounded-lg border border-line text-lg leading-none text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          −
-        </button>
-        <span className="w-5 text-center text-sm font-semibold tabular-nums">{value}</span>
-        <button
-          type="button"
-          aria-label={`Mais ${label.toLowerCase()}`}
-          disabled={value >= max}
-          onClick={() => onChange(Math.min(max, value + 1))}
-          className="alvo-toque grid h-8 w-8 place-items-center rounded-lg border border-line text-lg leading-none text-ink transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40"
-        >
-          +
-        </button>
-      </div>
-    </div>
-  );
-}
 

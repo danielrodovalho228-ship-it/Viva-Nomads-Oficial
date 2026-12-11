@@ -53,8 +53,10 @@ test("S3-3: a linha de controles não rola (nenhuma área de toque cortada pela 
   assert.ok(!classesDoElemento(barra, 'data-testid="linha-controles"', "<div").some((c) => /overflow/.test(c)));
 });
 
-test("S3-4: as opções do painel das datas (duração) e as barras de quartos têm área de toque de 44 px", () => {
-  const estadia = barra.slice(barra.indexOf("cinzaEstadia.map"));
+// Asserção alterada (E1397, 11/12): as opções da duração moram na folha "Buscar" (folha-busca.tsx); mesmas classes.
+test("S3-4: as opções da duração (folha Buscar) e as barras de quartos têm área de toque de 44 px", () => {
+  const folhaBusca = ler("src/components/busca/folha-busca.tsx");
+  const estadia = folhaBusca.slice(folhaBusca.indexOf("cinzaEstadia.map"));
   assert.deepEqual(classesDoElemento(estadia, "data-testid={`pilula-datas-estadia-${o.valor}`}", "<Chip"), classes("alvo-toque disabled:cursor-not-allowed disabled:opacity-50"));
   const quartos = ler("src/components/busca/folha-quartos.tsx");
   assert.match(quartos, /"min-h-11 min-w-0 flex-1 border-l/);
@@ -65,8 +67,10 @@ test("S3-5: as opções da folha Mais filtros têm área de toque de 44 px", () 
   assert.deepEqual(classesDoElemento(chip, "data-testid={testId}", "<Chip"), classes("alvo-toque disabled:cursor-not-allowed disabled:opacity-50"));
 });
 
+// Asserção alterada (E1397, 11/12): o Stepper mudou-se da search-client para a folha "Buscar" (folha-busca.tsx).
 test("S3-6: os botões − e + de Moradores têm área de toque de 44 px (desenho de 32 px igual)", () => {
-  const stepper = busca.slice(busca.indexOf("function Stepper"));
+  const folhaBusca = ler("src/components/busca/folha-busca.tsx");
+  const stepper = folhaBusca.slice(folhaBusca.indexOf("function Stepper"));
   const botoes = [...stepper.matchAll(/<button[\s\S]*?className="([^"]+)"/g)].slice(0, 2).map((m) => classes(m[1]));
   assert.equal(botoes.length, 2);
   const esperado = classes(

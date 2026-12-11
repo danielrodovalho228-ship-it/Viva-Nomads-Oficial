@@ -14,12 +14,14 @@ test("E884: Esc fecha as sugestões abertas; com elas fechadas, Esc não faz nad
   assert.equal(abertoAposTecla("ArrowDown", false), false);
 });
 
-test("E884: o CityAutocomplete (usado pela busca da home) liga o onKeyDown do campo à regra", () => {
-  const src = readFileSync(new URL("../../components/city-autocomplete.tsx", import.meta.url), "utf8");
+// Asserção alterada (E1397, 11/12): a busca da home passou do CityAutocomplete para o CampoCidade (sugestão de cidade à
+// FF); a regra do Esc é a mesma e o campo novo liga-se a ela.
+test("E884: o CampoCidade (usado pela busca da home) liga o onKeyDown do campo à regra", () => {
+  const src = readFileSync(new URL("../../components/busca/campo-cidade.tsx", import.meta.url), "utf8");
   const home = readFileSync(new URL("../../components/home/busca-principal.tsx", import.meta.url), "utf8");
-  assert.match(home, /<CityAutocomplete/);
+  assert.match(home, /<CampoCidade/);
   assert.match(src, /import \{ abertoAposTecla \} from "@\/lib\/busca\/sugestoes-teclado"/);
   const input = src.slice(src.indexOf("<input"), src.indexOf("/>", src.indexOf("<input")));
   assert.match(input, /onKeyDown=\{/);
-  assert.match(input, /abertoAposTecla\(e\.key, open\)/);
+  assert.match(input, /abertoAposTecla\(e\.key, a\)/);
 });
