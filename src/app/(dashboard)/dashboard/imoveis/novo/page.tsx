@@ -1,5 +1,6 @@
 "use client";
 
+import { erroLimitesEstadia } from "@/lib/anuncio/estadia-limites";
 import { novoDoStatus, statusDepoisDoEnvio, type NovoEnvio } from "@/lib/documento/vigente";
 import { formDeRegras, type RegrasPetsForm } from "@/components/anuncio/pets-regras-campos";
 import { fichaCompleta, fichaVazia, normalizarFicha, type FichaDentro } from "@/lib/ficha-dentro/ficha-dentro";
@@ -949,6 +950,13 @@ export default function NewPropertyPage() {
     }
     if (maxDays && maxDays < minDays) {
       setPublishError("A duração máxima não pode ser menor que a mínima. Ajuste os prazos.");
+      return;
+    }
+    // Estadia de 30 a 180 dias (decisão do Daniel, 11/12): um rascunho antigo com outro prazo volta à Disponibilidade.
+    const erroPrazo = erroLimitesEstadia(minPeriod, maxPeriod);
+    if (erroPrazo) {
+      setPublishError(erroPrazo);
+      irPara(ETAPA.disponibilidade);
       return;
     }
     if (!asDraft && !aceiteValido) {

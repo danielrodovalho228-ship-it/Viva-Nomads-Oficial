@@ -1,5 +1,6 @@
 "use server";
 
+import { erroLimitesEstadia } from "@/lib/anuncio/estadia-limites";
 import { FORMA_PAGAMENTO_DONO_ATIVA } from "@/lib/flags";
 import { FORMA_CAUCAO_DO_FECHAMENTO } from "@/lib/caucao";
 import { DIAS_POR_MES } from "@/lib/contrato-blocos";
@@ -815,6 +816,9 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
   // E137: janela de datas menor que a duração mínima = imóvel impossível de alugar.
   const janelaCurta = erroJanelaDisponivel(input.availableFrom, input.availableUntil, input.minPeriodDays);
   if (janelaCurta) return { ok: false, error: janelaCurta };
+  // Estadia de 30 a 180 dias (decisão do Daniel, 11/12): trava da plataforma, em dias corridos.
+  const erroPrazo = erroLimitesEstadia(input.minPeriodDays, input.maxPeriodDays);
+  if (erroPrazo) return { ok: false, error: erroPrazo };
   // E263-A: as condições de pets (todas opcionais) são validadas aqui; a tela só repete os limites.
   const erroPets = input.petsAllowed ? erroRegrasPets(input.petsRegras) : null;
   if (erroPets) return { ok: false, error: erroPets };
@@ -1122,6 +1126,9 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
   // E137: janela de datas menor que a duração mínima = imóvel impossível de alugar.
   const janelaCurta = erroJanelaDisponivel(input.availableFrom, input.availableUntil, input.minPeriodDays);
   if (janelaCurta) return { ok: false, error: janelaCurta };
+  // Estadia de 30 a 180 dias (decisão do Daniel, 11/12): trava da plataforma, em dias corridos.
+  const erroPrazo = erroLimitesEstadia(input.minPeriodDays, input.maxPeriodDays);
+  if (erroPrazo) return { ok: false, error: erroPrazo };
   // E263-A: as condições de pets (todas opcionais) são validadas aqui; a tela só repete os limites.
   const erroPets = input.petsAllowed ? erroRegrasPets(input.petsRegras) : null;
   if (erroPets) return { ok: false, error: erroPets };

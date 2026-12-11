@@ -62,6 +62,7 @@ import { meuAceiteTermoIa } from "@/lib/data/termo-ia-actions";
 import { carregarLimitesNegociacao, gravarVideoArquivo, salvarLimitesNegociacao, updateProperty, type PropertyInput } from "@/lib/data/actions";
 import type { Property } from "@/lib/types";
 import { MSG_DISPONIVEL_ATE_ANTES, periodoDisponivelValido } from "@/lib/anuncio/periodo-disponivel";
+import { ESTADIA_MAX_DIAS, ESTADIA_MIN_DIAS, ROTULO_MAXIMA, ROTULO_MINIMA, TEXTO_LIMITES_ESTADIA, erroLimitesEstadia } from "@/lib/anuncio/estadia-limites";
 import { AvisosConsistenciaTitulo } from "@/components/anuncio/avisos-titulo";
 import { formatBRL, cn } from "@/lib/utils";
 import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
@@ -356,6 +357,13 @@ export function EditarImovelClient({
       setSavingSection(null);
       return false;
     }
+    // Estadia de 30 a 180 dias (decisão do Daniel, 11/12): trava da plataforma; o servidor repete a regra.
+    const erroPrazo = erroLimitesEstadia(minPeriod, maxPeriod);
+    if (erroPrazo) {
+      setErro(erroPrazo);
+      setSavingSection(null);
+      return false;
+    }
     const res = await semQuedaDeRede(updateProperty(property.id, buildInput(asDraft)));
     // O limite PRIVADO vai à parte (tabela só do dono), nunca no anúncio.
     if (res.ok && key === "negociacao") {
@@ -615,10 +623,13 @@ export function EditarImovelClient({
           </div>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <label className="text-sm">
-              <span className="mb-1 block font-medium text-ink">Estadia mínima (dias)</span>
+              <span className="mb-1 block font-medium text-ink">{ROTULO_MINIMA}</span>
               <input
                 type="number"
-                min={1}
+                min={ESTADIA_MIN_DIAS}
+                max={ESTADIA_MAX_DIAS}
+                step={1}
+                data-testid="editor-estadia-minima"
                 value={minPeriod}
                 onChange={(e) => setMinPeriod(e.target.value)}
                 placeholder=" "
@@ -626,10 +637,13 @@ export function EditarImovelClient({
               />
             </label>
             <label className="text-sm">
-              <span className="mb-1 block font-medium text-ink">Estadia máxima (dias)</span>
+              <span className="mb-1 block font-medium text-ink">{ROTULO_MAXIMA}</span>
               <input
                 type="number"
-                min={Number(minPeriod) || 1}
+                min={Math.max(ESTADIA_MIN_DIAS, Number(minPeriod) || ESTADIA_MIN_DIAS)}
+                max={ESTADIA_MAX_DIAS}
+                step={1}
+                data-testid="editor-estadia-maxima"
                 value={maxPeriod}
                 onChange={(e) => setMaxPeriod(e.target.value)}
                 placeholder=" "
@@ -637,6 +651,7 @@ export function EditarImovelClient({
               />
             </label>
           </div>
+          <p className="mt-2 text-xs text-muted" data-testid="editor-limites-estadia">{TEXTO_LIMITES_ESTADIA}</p>
 
           {/* Datas bloqueadas (o dono fecha períodos) — salva sozinho. */}
           <div className="mt-6 border-t border-sage-200 pt-4">

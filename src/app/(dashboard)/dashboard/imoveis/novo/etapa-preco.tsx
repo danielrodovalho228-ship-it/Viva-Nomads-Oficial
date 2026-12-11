@@ -1,5 +1,6 @@
 "use client";
 
+import { TEXTO_LIMITES_ESTADIA } from "@/lib/anuncio/estadia-limites";
 import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
 import { useEffect, useState } from "react";
 import { BlockCalendar } from "@/components/property/block-calendar";
@@ -310,6 +311,8 @@ export function EtapaPreco(p: {
                         ))}
                       </div>
                     </fieldset>
+                    {/* Decisão do Daniel (11/12): 30 a 180 dias, trava da plataforma, em dias corridos. */}
+                    <p className="mt-3 text-xs text-muted" data-testid="limites-estadia">{TEXTO_LIMITES_ESTADIA}</p>
                   </div>
                 ),
               },
