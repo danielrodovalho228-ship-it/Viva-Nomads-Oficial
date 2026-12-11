@@ -98,14 +98,18 @@ test("T7 a página decide o estado pela fonte única e passa-o ao Passo 8", () =
 
 test("T8 o Passo 8 desenha a linha honesta sem botão, e o número com o botão", () => {
   const preco = ler(`${NOVO}/etapa-preco.tsx`);
-  const linha = preco.match(/\{p\.semParecidos && \(([\s\S]*?)\)\}/);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2330, Passo 8 no desenho v2): a linha honesta passou a ser o outro ramo da sugestão na
+  // PrecoVista (`: p.semParecidos ? (...) : null`), não um `{p.semParecidos && (...)}` à parte; o que se mede é o mesmo.
+  const linha = preco.match(/: p\.semParecidos \? \(([\s\S]*?)\) : null/);
   assert.ok(linha, "o Passo 8 tem o ramo da linha honesta");
   assert.match(linha![1], /data-testid="preco-sem-parecidos"/);
   assert.match(linha![1], /\{TEXTO_SEM_PARECIDOS\}/);
   assert.doesNotMatch(linha![1], /<button|onClick|usar-sugestao|sugestaoPreco|formatBRL/, "a linha honesta não tem botão nem número");
   // o ramo do número segue como no E1322
-  assert.match(preco, /data-testid="preco-regiao"/);
-  assert.match(preco, /onClick=\{\(\) => p\.setMonthlyPrice\(String\(p\.sugestaoPreco\)\)\}/);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2330): o testid passa pela LinhaSugestao (testid="preco-regiao" → data-testid).
+  assert.match(preco, /\btestid="preco-regiao"/);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2330): o botão é o da LinhaSugestao do v2 (aoUsar), com o mesmo "set".
+  assert.match(preco, /aoUsar=\{\(\) => p\.setMonthlyPrice\(String\(p\.sugestaoPreco\)\)\}/);
   assert.match(preco, /semParecidos: boolean;/);
 });
 

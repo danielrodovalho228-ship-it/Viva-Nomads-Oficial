@@ -8,6 +8,7 @@
   pendência; "Não" bloqueia) + o aceite do termo da IA. Aqui só se decide o que a tela diz.
 */
 import { IDENTIDADE_OPCIONAL } from "../identidade/situacao.ts";
+import { REVISAO } from "../prototipos/cadastro/textos.ts";
 import type { ItemProntidao } from "./prontidao.ts";
 import type { DeclaracoesPasso10 } from "./requisitos-passo10.ts";
 import { TEXTO_HABITAVEL, TEXTO_IPTU } from "./requisitos-passo10.ts";
@@ -135,7 +136,7 @@ const FORA_DA_LISTA = { aceite: "o aceite do termo da IA", declaracoes: "as decl
 /**
  * E260 (b) + E271: o motivo do "Publicar anúncio" travado, em UMA linha, sem repetir os itens. Cada pendência aparece
  * uma vez na tela — as dos Passos 1 a 9 na lista de conferência, as do Passo 10 (documento, quem opera, declarações)
- * na sua seção — e o motivo só conta ("Faltam 3 itens antes de publicar"). Nomeia só o que nenhuma das duas mostra: o
+ * na sua seção — e o motivo só conta ("Resolva os 3 itens acima para publicar."). Nomeia só o que nenhuma das duas mostra: o
  * aceite do termo da IA (e as declarações, quando ficam fora da prontidão). null quando nada falta.
  */
 export function motivoPublicarTravado(p: { faltamNaLista: number; aceitouIa: boolean; declaracoesForaDaLista?: boolean }): string | null {
@@ -145,8 +146,12 @@ export function motivoPublicarTravado(p: { faltamNaLista: number; aceitouIa: boo
   const n = p.faltamNaLista;
   if (n === 0) return fora.length ? `Falta: ${fora.map((f) => f.replace(/^(o|as) /, "")).join(" e ")}` : null;
   // E271: N conta a lista de conferência (Passos 1 a 9) e as seções do Passo 10, cada pendência uma vez.
-  const lista = n === 1 ? "Falta 1 item antes de publicar" : `Faltam ${n} itens antes de publicar`;
-  return fora.length ? `${lista} e ${fora.join(" e ")}` : lista;
+  // Cadastro v2 (ronda de conformidade, lote 2): o texto do protótipo aprovado (REVISAO.publicarMotivo), e o que fica
+  // fora da lista entra na mesma frase ("Resolva os 2 itens acima e o aceite do termo da IA para publicar.").
+  if (!fora.length) return REVISAO.publicarMotivo(n);
+  const partes = [n === 1 ? "o item acima" : `os ${n} itens acima`, ...fora];
+  const juntas = `${partes.slice(0, -1).join(", ")} e ${partes[partes.length - 1]}`;
+  return `Resolva ${juntas} para publicar.`;
 }
 
 /** E1050/E1054: a linha da caução no cadastro — o valor e o rótulo que a página do imóvel vai mostrar. */

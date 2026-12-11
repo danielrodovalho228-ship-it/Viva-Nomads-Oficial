@@ -140,7 +140,8 @@ test.describe("T665 — bloco 65: Passo 10 (E251 → E1328) — blocos à vista,
       // "Publicar anúncio" (v2-publicar-motivo-rodape, só texto) no computador; o motivo que se toca (v2-publicar-motivo)
       // é só do telemóvel (<640 px), logo acima do rodapé. No computador a Revisão inteira já está à vista.
       const motivo = p.getByTestId(telemovel ? "v2-publicar-motivo" : "v2-publicar-motivo-rodape");
-      await expect(motivo).toHaveText("Falta 1 item antes de publicar");
+      // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
+      await expect(motivo).toHaveText("Resolva o item acima para publicar.");
       await expect(p.getByTestId(telemovel ? "v2-publicar-motivo-rodape" : "v2-publicar-motivo")).toBeHidden();
       if (telemovel) {
         await p.evaluate(() => window.scrollTo(0, 0));
@@ -152,7 +153,8 @@ test.describe("T665 — bloco 65: Passo 10 (E251 → E1328) — blocos à vista,
       // fica no grupo do Passo 10 (sem "Resolver": resolve-se nas declarações, nesta mesma página).
       await aceitarTermoIaSePreciso(p);
       await decl.getByTestId("convencao-no").click();
-      await expect(motivo).toHaveText("Falta 1 item antes de publicar");
+      // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
+      await expect(motivo).toHaveText("Resolva o item acima para publicar.");
       await expect(titulo).toHaveText("Falta 1 item para publicar");
       await expect(lista.getByTestId("v2-revisao-passo-1")).toHaveCount(0);
       await expect(lista.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(1);

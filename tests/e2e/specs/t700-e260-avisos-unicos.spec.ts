@@ -9,7 +9,7 @@ import { ROTULO_FALTA_CONFORTO } from "../../../src/lib/anuncio/prontidao";
    (a) Passo 9: janela de 24 dias com mínimo de 30 e "Continuar" → o aviso aparece só junto das datas (`janela-curta`,
        com a explicação e a saída); o resumo "Para continuar, falta:" do topo não o repete. O Continuar segue recusando.
    (b) Passo 10: a lista do que falta (E1328: v2-revisao-falta) é a única fonte das pendências. Saem o "Falta confirmar: …" e o "Falta resolver:
-       …"; o motivo do "Publicar anúncio" vira uma frase curta ("Faltam N itens antes de publicar" — E271), sem repetir
+       …"; o motivo do "Publicar anúncio" vira uma frase curta ("Resolva os N itens acima para publicar." — E271, texto do v2), sem repetir
        os itens, e tocar nele (telemóvel) desce até a lista.
   Nas duas larguras (1280 e 390).
 */
@@ -87,8 +87,9 @@ test.describe("T700 — E260: avisos únicos nos Passos 9 e 10", () => {
       // (rodapé); no telemóvel (<640 px) logo acima do rodapé.
       const telemovel = largura < 640;
       const motivo = p.getByTestId(telemovel ? "v2-publicar-motivo" : "v2-publicar-motivo-rodape");
-      await expect(motivo).toHaveText(/^Faltam? (\d+) ite(m|ns) antes de publicar$/);
-      const n = Number((await motivo.innerText()).match(/\d+/)![0]);
+      // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
+      await expect(motivo).toHaveText(/^Resolva (?:o item|os (\d+) itens) acima para publicar\.$/);
+      const n = Number((await motivo.innerText()).match(/\d+/)?.[0] ?? 1); // "Resolva o item acima…" = 1
       const itensNaLista = await lista.locator('[data-testid^="v2-revisao-passo-"] li').count();
       expect(n, "o número do motivo = itens da lista (Passos 1 a 10)").toBe(itensNaLista);
       await expect(p.locator("#falta-titulo")).toHaveText(n === 1 ? "Falta 1 item para publicar" : `Faltam ${n} itens para publicar`);

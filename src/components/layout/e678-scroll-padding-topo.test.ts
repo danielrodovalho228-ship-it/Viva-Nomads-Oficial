@@ -9,7 +9,9 @@ const css = readFileSync(new URL("../../app/globals.css", import.meta.url), "utf
 const fotos = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/etapa-fotos.tsx", import.meta.url), "utf8");
 
 test("assistente: respiro de topo maior que o cabeçalho preso (h-16 = 4rem)", () => {
-  assert.match(moldura, /<header className="sticky top-0 z-30 flex h-16 /);
+  // Asserção alterada (cadastro v2 lote 1, 11/12): o topo segue o protótipo aprovado — o <header> preso é a faixa de ponta a
+  // ponta e a altura (h-16) passa para o contentor de dentro (max-w-6xl). O cabeçalho preso continua com 4rem.
+  assert.match(moldura, /<header className="sticky top-0 z-30 [^"]*">\s*<div className="mx-auto flex h-16 /);
   const m = moldura.match(/html\{scroll-padding-top:(\d+(?:\.\d+)?)rem;scroll-padding-bottom:8rem\}/);
   assert.ok(m, "respiro de topo e de baixo juntos");
   assert.ok(Number(m[1]) > 4, "maior que os 4rem do cabeçalho");

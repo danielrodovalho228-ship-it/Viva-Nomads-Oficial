@@ -85,14 +85,15 @@ function CaixaExato({ f, ativo, onClick, testId }: { f: Faceta; ativo: boolean; 
   );
 }
 
-type Segmento = { chave: string; rotulo: string; ativo: boolean; f: Faceta; testId: string; onClick: () => void };
+export type Segmento = { chave: string; rotulo: string; ativo: boolean; f: Faceta; testId: string; onClick: () => void };
 
-function BarraSegmentada({ titulo, nome, itens, onLimpar, algoEscolhido }: { titulo: string; nome: string; itens: Segmento[]; onLimpar?: () => void; algoEscolhido: boolean }) {
+/** A barra segmentada da busca (Quartos, Banheiros e, no E1395, o Preço); `tituloEscondido` quando a seção já o diz. */
+export function BarraSegmentada({ titulo, nome, itens, onLimpar, algoEscolhido, tituloEscondido = false }: { titulo: string; nome: string; itens: Segmento[]; onLimpar?: () => void; algoEscolhido: boolean; tituloEscondido?: boolean }) {
   const id = useId();
   const cinza = algumaEmCinza(itens.map((i) => i.f));
   return (
     <div data-testid={`barra-${nome}`}>
-      <div className="mb-3 flex items-center justify-between gap-4">
+      <div className={tituloEscondido ? "sr-only" : "mb-3 flex items-center justify-between gap-4"}>
         <p className="text-base font-semibold text-ink" id={`${id}-titulo`}>
           {titulo}
         </p>

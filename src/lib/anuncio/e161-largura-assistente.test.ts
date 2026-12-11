@@ -21,12 +21,21 @@ test("E161: a moldura do assistente tem a mesma largura máxima e as mesmas marg
     assert.ok(imovel.includes(c), `página do imóvel: ${c}`);
     assert.ok(assistente.includes(c), `assistente: ${c}`);
   }
-  assert.doesNotMatch(MOLDURA, /max-w-6xl/, "sem a coluna estreita antiga");
+  // Asserção alterada (cadastro v2 lote 1, 11/12): o topo do site usa o contentor do protótipo aprovado (max-w-6xl,
+  // components/cadastro-v2/moldura.tsx); a coluna estreita antiga continua proibida no CONTEÚDO (o main da moldura).
+  assert.ok(!assistente.includes("max-w-6xl"), "sem a coluna estreita antiga no conteúdo");
+  // Pista 3 (mordida ao #4534): a coluna estreita só pode morar no topo. Um max-w-6xl à volta do {children}, dentro do
+  // <main>, voltava a estreitar o conteúdo (a Qualificação) e passava pela asserção acima, que só lê a linha do <main>.
+  const estreitas = MOLDURA.split("\n").filter((l) => /\bmax-w-6xl\b/.test(l) && !/^\s*(\/\/|\{\/\*|\*)/.test(l));
+  assert.equal(estreitas.length, 1, `max-w-6xl só numa linha da moldura (tem: ${estreitas.map((l) => l.trim()).join(" | ")})`);
+  const topo = MOLDURA.slice(MOLDURA.indexOf("<header"), MOLDURA.indexOf("</header>"));
+  assert.ok(topo.includes(estreitas[0].trim()), "e essa linha é o contentor do topo, dentro do <header>");
 });
 
 // E1328 (Cadastro v2, etapa C), mudança declarada: os passos do assistente seguem a régua das capturas aprovadas do
-// protótipo (max-w-6xl: 68 rem de conteúdo + 22 rem de prévia), não mais a da página do imóvel. A moldura (topo
-// "Precisa de ajuda?"/"Sair") e a Qualificação seguem na régua de 1536 px.
+// protótipo (max-w-6xl: 68 rem de conteúdo + 22 rem de prévia), não mais a da página do imóvel. O conteúdo da moldura e a
+// Qualificação seguem na régua de 1536 px; o topo do site ("Precisa de ajuda?"/"Sair") passou ao contentor do protótipo
+// (cadastro v2, lote 1, 11/12).
 test("E161: a grade da página do imóvel segue; o assistente usa a régua das capturas aprovadas (E1328)", () => {
   const grade = /lg:grid-cols-\[minmax\(0,1fr\)_22rem\] xl:grid-cols-\[minmax\(0,1fr\)_26rem\] xl:gap-12/;
   assert.match(IMOVEL, grade);

@@ -25,17 +25,17 @@ function Opcoes({ marcadas, alternar }: { marcadas: Intencao[]; alternar: (i: In
             aria-pressed={ativa}
             data-testid={`intencao-${i}`}
             onClick={() => alternar(i)}
-            className={`flex min-h-14 items-center justify-between gap-3 rounded-xl border-2 px-4 py-3 text-left transition-colors ${
-              ativa ? "border-forest bg-sage-100" : "border-sage-200 hover:border-sage"
+            // Cadastro v2, Lote 4 (11/12): a linha de escolha do v2 (Passo 1, Tipo) — canto lg, borda simples, fundo branco;
+            // marcada com a borda e o contorno verdes e o visto.
+            className={`flex min-h-14 items-center justify-between gap-3 rounded-lg border bg-white px-4 py-3 text-left transition-colors ${
+              ativa ? "border-forest outline outline-forest" : "border-line hover:border-ink"
             }`}
           >
             <span>
-              <span className="block font-title text-base font-semibold text-ink">{ROTULO_INTENCAO[i]}</span>
+              <span className="block text-base font-semibold text-ink">{ROTULO_INTENCAO[i]}</span>
               <span className="block text-xs text-muted">{DICA[i]}</span>
             </span>
-            <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full border ${ativa ? "border-forest bg-forest text-white" : "border-sage-200"}`} aria-hidden>
-              {ativa && <Check className="h-4 w-4" />}
-            </span>
+            {ativa && <Check className="h-5 w-5 shrink-0 text-forest" aria-hidden />}
           </button>
         );
       })}
@@ -70,7 +70,7 @@ export function EscolhaIntencaoEntrada({ destino }: { destino: string }) {
 
   return (
     <div data-testid="tela-intencao">
-      <h1 className="font-title text-2xl font-semibold text-ink">O que você quer fazer na Viva?</h1>
+      <h1 className="text-2xl font-semibold text-ink">O que você quer fazer na Viva?</h1>
       <p className="mt-2 text-sm text-muted">Pode marcar mais de um. Muda só o que aparece primeiro no seu painel; dá para trocar depois no Perfil.</p>
       <div className="mt-6">
         <Opcoes marcadas={marcadas} alternar={alternar} />
@@ -137,7 +137,7 @@ export function MinhaIntencao() {
         // C6 (Conta): as três opções já ocupam o lugar enquanto a escolha salva chega — sem ícone girando e sem pulo.
         <div className="mt-4 grid gap-3" aria-busy="true" data-testid="minha-intencao-carregando">
           {[0, 1, 2].map((n) => (
-            <span key={n} className="block h-14 rounded-xl border-2 border-sage-200 bg-surface-2" aria-hidden />
+            <span key={n} className="block h-14 rounded-lg border border-line bg-surface-2" aria-hidden />
           ))}
         </div>
       ) : falhouLeitura ? (

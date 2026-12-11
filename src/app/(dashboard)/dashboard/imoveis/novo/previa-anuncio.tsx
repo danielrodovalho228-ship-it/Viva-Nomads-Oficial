@@ -1,17 +1,19 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { Eye, ImageIcon, MapPin } from "lucide-react";
+import { ImageIcon, MapPin } from "lucide-react";
 import { propertyTypeLabel } from "@/lib/amenities";
 import { linhaPrevia, localPrevia, tituloDaPrevia } from "@/lib/anuncio/assistente-telas";
-import { SOMBRA_CARTAO_CADASTRO } from "@/lib/conta/visual-mockup";
 import { textoFaltamItens } from "@/lib/anuncio/cartao-rascunho";
-import { cn } from "@/lib/utils";
 
 /**
  * "Visualização do anúncio · Ao vivo" (todas as telas dos mockups cadastro-imovel-01..10, no computador): o cartão do
  * anúncio montando enquanto o dono preenche — foto principal, título (ou "Apartamento no Santa Mônica"), quartos e área,
  * os chips (tipo, mobiliado, pets) e o lugar. Sem foto ainda: o espaço dela, sem imagem de exemplo.
+ * Cadastro v2 (ronda de conformidade, Lote 2, decisões do Gerente de 11/12): a pele do protótipo aprovado
+ * (components/cadastro-v2/previa-anuncio.tsx) — sem o cabeçalho "Visualização do anúncio · Ao vivo", só borda, p-4,
+ * título text-lg e etiquetas em contorno; sem a linha "Resumo: …" do Passo 9. Ficam o "Ver no tamanho real", o
+ * "Faltam N itens · %" e o estado (funções e informação de completude, decisões #6 e #7).
  */
 export function PreviaAnuncio(p: {
   foto: string | null;
@@ -27,8 +29,6 @@ export function PreviaAnuncio(p: {
   publicado: boolean;
   /** E242: o "Ver no tamanho real", embaixo da foto. */
   tamanhoReal?: ReactNode;
-  /** Mockup 09 (01/11): o resumo da disponibilidade no fim do cartão (só no Passo 9). */
-  resumo?: string | null;
   /**
    * E1328 (etapa C) / t2123: o quanto falta para publicar — o MESMO número do cartão de Meus imóveis, da mesma função
    * (pendenciasParaPublicar) e com o mesmo texto (textoFaltamItens). null = anúncio publicado (a edição não o diz).
@@ -45,27 +45,21 @@ export function PreviaAnuncio(p: {
   const local = localPrevia(p.bairro, p.cidade, p.uf);
   const chips = [p.tipo ? propertyTypeLabel(p.tipo) : null, p.mobiliado ? "Mobiliado" : null, p.pets ? "Pet-friendly" : null].filter(Boolean) as string[];
   return (
-    <section className={cn("rounded-xl bg-white p-6", SOMBRA_CARTAO_CADASTRO)} aria-label="Visualização do anúncio" data-testid="previa-anuncio">
-      <p className="flex items-center gap-2 text-sm font-semibold text-ink">
-        Visualização do anúncio
-        <span className="inline-flex items-center gap-1 rounded-full bg-sage-100 px-2 py-1 text-xs font-semibold text-forest">
-          <Eye className="h-3.5 w-3.5" aria-hidden /> Ao vivo
-        </span>
-      </p>
-      <div className="relative mt-4 aspect-[4/3] overflow-hidden rounded-lg bg-surface-2">
+    <section className="rounded-xl border border-line bg-white p-4" aria-label="Prévia do anúncio" data-testid="previa-anuncio">
+      <div className="relative aspect-[4/3] overflow-hidden rounded-lg bg-surface-2">
         {p.foto ? (
           // eslint-disable-next-line @next/next/no-img-element -- foto do próprio dono (URL do armazenamento ou blob local)
           <img src={p.foto} alt="Foto principal do anúncio" className="h-full w-full object-cover" data-testid="previa-foto" />
         ) : (
           <span className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted" data-testid="previa-sem-foto">
-            <ImageIcon className="h-8 w-8" aria-hidden />A foto principal aparece aqui
+            <ImageIcon className="h-6 w-6" aria-hidden />A foto principal aparece aqui
           </span>
         )}
       </div>
       {p.tamanhoReal}
-      <p className="mt-4 font-title text-xl font-semibold text-ink" data-testid="previa-titulo">
+      <p className="mt-4 text-lg font-semibold text-ink" data-testid="previa-titulo">
         {titulo.pendente ? (
-          <span className="font-normal italic text-muted" data-testid="previa-titulo-pendente">
+          <span className="font-normal text-muted" data-testid="previa-titulo-pendente">
             {titulo.texto}
           </span>
         ) : (
@@ -85,7 +79,7 @@ export function PreviaAnuncio(p: {
       {chips.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-2" data-testid="previa-chips">
           {chips.map((c) => (
-            <li key={c} className="rounded-full bg-sage-100 px-3 py-1 text-sm font-medium text-forest">
+            <li key={c} className="rounded-full border border-line px-2 py-1 text-sm text-ink">
               {c}
             </li>
           ))}
@@ -94,11 +88,6 @@ export function PreviaAnuncio(p: {
       {local && (
         <p className="mt-3 flex items-center gap-2 text-sm text-ink" data-testid="previa-local">
           <MapPin className="h-4 w-4 shrink-0 text-forest" aria-hidden /> {local}
-        </p>
-      )}
-      {p.resumo && (
-        <p className="mt-3 text-sm text-ink" data-testid="previa-resumo">
-          {p.resumo}
         </p>
       )}
       {p.pronto && (

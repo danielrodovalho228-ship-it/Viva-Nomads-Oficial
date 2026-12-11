@@ -10,12 +10,12 @@ import { ROTULO_FALTA_CONFORTO } from "../../../src/lib/anuncio/prontidao";
   pronto, menos o padrão mínimo de conforto e as datas), da mesma conta; 1280 primeiro, depois 390.
    1. Passo 9 → 10: janela de 24 dias com mínimo de 30 → "Continuar" recusa (o aviso só junto das datas); a data final
       corrigida para 38 dias tira o aviso na hora e o "Continuar" leva ao Passo 10, onde a Disponibilidade não entra na
-      lista do que falta e o motivo do "Publicar anúncio" conta as pendências ("Falta 1 item antes de publicar" — texto
+      lista do que falta e o motivo do "Publicar anúncio" conta as pendências ("Resolva o item acima para publicar." — texto
       do E271, #1605; E1328: o aceite do termo da IA, enquanto o dono nunca aceitou, é mais um item da lista). As datas
       ficam no rascunho do banco (draft_data).
    2. Ida e volta: o Passo 9 reaberto em outra sessão lê as datas do banco (sem aviso). Pela lista, "Resolver" de
       Comodidades → "Confirmo todos" grava os 12 itens (conforto_declaracoes); o Passo 10 reaberto lê do banco: lista sem
-      pendência do Passo 5 e o motivo muda — 1280: "Falta 1 item antes de publicar" (o aceite, no "Antes de publicar"); 390: nenhum motivo,
+      pendência do Passo 5 e o motivo muda — 1280: "Resolva o item acima para publicar." (o aceite, no "Antes de publicar"); 390: nenhum motivo,
       porque o aceite dado ao publicar em 1280 ficou gravado (termo_ia_aceites) e a caixa vira "Você já aceitou…".
       Publicar grava o anúncio ativo com as datas do Passo 9 (available_from / available_until).
    3. A página pública do anúncio publicado mostra "Disponível a partir de dd/mm/aaaa" (a data do Passo 9).
@@ -164,7 +164,8 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
       await expect(p.locator("#falta-titulo")).toHaveText(comAceite ? "Faltam 2 itens para publicar" : "Falta 1 item para publicar");
       // O motivo: no rodapé, ao lado do "Publicar anúncio" (computador); logo acima do rodapé (telemóvel, <640 px).
       const motivo = p.getByTestId(w < 640 ? "v2-publicar-motivo" : "v2-publicar-motivo-rodape");
-      await expect(motivo).toHaveText(comAceite ? "Faltam 2 itens antes de publicar" : "Falta 1 item antes de publicar", { timeout: 20_000 });
+      // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
+      await expect(motivo).toHaveText(comAceite ? "Resolva os 2 itens acima para publicar." : "Resolva o item acima para publicar.", { timeout: 20_000 });
       await expect(p.getByTestId("publicar-anuncio")).toBeDisabled();
       await motivo.evaluate((el) => el.scrollIntoView({ block: "center" }));
       await p.screenshot({ path: `${SAIDA}/t699-1-passo10-singular-${w}.png` });
@@ -207,7 +208,8 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
         await expect(lista.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(1);
         await expect(lista.getByTestId("v2-revisao-passo-10")).toContainText("Aceite do termo da IA");
         await expect(p.locator("#falta-titulo")).toHaveText("Falta 1 item para publicar");
-        await expect(motivo).toHaveText("Falta 1 item antes de publicar", { timeout: 20_000 });
+        // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
+        await expect(motivo).toHaveText("Resolva o item acima para publicar.", { timeout: 20_000 });
         // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): no computador o motivo é texto no
         // rodapé (o motivo que se toca é só do telemóvel); o aceite mora no "Antes de publicar", na própria página.
         const aceite = p.getByTestId("v2-revisao-antes").getByTestId("aceite-ia");
