@@ -80,19 +80,32 @@ const ARQUIVO_POR_PAPEL: Partial<Record<Papel, Record<string, string>>> = {
   proprietario: { "/dashboard/contratos": "contratos/contratos-client.tsx" },
 };
 
-/** O primeiro título (PageTitle) depois da marca da seção (ex.: a seção do morador em contratos/page.tsx). */
-function tituloDaSecao(arquivo: string, testid: string): string[] {
+/**
+ * Contratos: a seção do morador (contratos/page.tsx) diz "Contrato"; mas quem está no papel de dono e ainda não tem
+ * imóvel também vê essa seção — aí o título é o da aba do dono ("Contratos"), o mesmo do cabeçalho do app.
+ */
+const TITULO_DA_SECAO_DO_MORADOR = /const tituloInquilino = !temImovel && modoInicial === "owner" \? "([^"]+)" : "([^"]+)";/;
+function tituloDoMoradorEmContratos(arquivo: string): string[] {
   const fonte = readFileSync(arquivo, "utf8");
-  const m = fonte.slice(fonte.indexOf(`data-testid="${testid}"`)).match(/<PageTitle\s+title="([^"]*)"/);
-  return m ? [m[1]] : [];
+  const m = fonte.match(TITULO_DA_SECAO_DO_MORADOR);
+  if (!m || !/data-testid="secao-contratos-inquilino">\s*<PageTitle title=\{tituloInquilino\}/.test(fonte)) return [];
+  return [m[2]];
 }
+
+test("E1421: dono sem imóvel em /dashboard/contratos vê a lista do morador com o nome da aba do dono", () => {
+  const fonte = readFileSync(PAGINAS + "contratos/page.tsx", "utf8");
+  const m = fonte.match(TITULO_DA_SECAO_DO_MORADOR);
+  assert.ok(m, "o título da seção do morador escolhe pelo papel em uso");
+  assert.equal(m[1], tituloDaTelaApp("/dashboard/contratos", ABAS_PROPRIETARIO));
+  assert.equal(m[2], tituloDaTelaApp("/dashboard/contratos", ABAS_MORADOR));
+});
 
 test("E1421: o título da página diz o nome da aba do papel", () => {
   for (const { caminho, nome, papel } of telasDeAba().filter((t) => t.caminho.startsWith("/dashboard/"))) {
     const arquivo = ARQUIVO_POR_PAPEL[papel]?.[caminho] ?? ARQUIVO_DO_TITULO[caminho];
     assert.ok(arquivo, `sem arquivo de título para ${caminho}`);
     // Contratos: a página do servidor tem a seção do morador; a do dono mora no contratos-client.
-    const titulos = caminho === "/dashboard/contratos" && papel === "morador" ? tituloDaSecao(PAGINAS + arquivo, "secao-contratos-inquilino") : titulosDaPagina(PAGINAS + arquivo);
+    const titulos = caminho === "/dashboard/contratos" && papel === "morador" ? tituloDoMoradorEmContratos(PAGINAS + arquivo) : titulosDaPagina(PAGINAS + arquivo);
     assert.ok(titulos.length > 0, `sem PageTitle em ${arquivo}`);
     for (const t of titulos) assert.equal(t, nome, `${papel} ${arquivo}`);
   }

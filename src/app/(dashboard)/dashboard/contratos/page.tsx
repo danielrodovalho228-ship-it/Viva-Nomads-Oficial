@@ -38,9 +38,12 @@ export default async function ContratosPage() {
     ? await Promise.all([documentosDosContratos(ids), estadosConferenciaEntradaDaPessoa(ids), pareceresDosContratos(ids), descontosDosContratos(ids, "dono"), disputasDosContratos(ids, "dono"), devolucaoNosItensDosContratos(ids, "dono")])
     : [{}, new Map(), {}, {}, {}, {}];
   const conferenciaPendente = contratoComConferenciaPendente(contratos, conferencias);
+  // E1421: o título é o nome da aba do papel. Quem está no papel de dono e ainda não tem imóvel vê esta lista do
+  // morador (ContratosPorModo) — com o nome da aba do dono, o mesmo do cabeçalho do app.
+  const tituloInquilino = !temImovel && modoInicial === "owner" ? "Contratos" : "Contrato";
   const inquilino = (
     <section className="mb-8" data-testid="secao-contratos-inquilino">
-      <PageTitle title="Contrato" subtitle="Seus contratos de locação: assine aqui na plataforma e acompanhe a situação de cada um." />
+      <PageTitle title={tituloInquilino} subtitle="Seus contratos de locação: assine aqui na plataforma e acompanhe a situação de cada um." />
       <ContratosInquilino contratos={doInquilino} />
     </section>
   );
