@@ -14,7 +14,7 @@ import { cartoesDaFolha, rolagemAteOMapa } from "@/components/busca/folha-mapa";
 import { CartaoFolhaMapa } from "@/components/busca/cartao-folha-mapa";
 import { useAlturaMapaInteiro } from "@/components/busca/mapa-inteiro";
 import { PilulaMapaFlutuante } from "@/components/busca/pilula-mapa-flutuante";
-import { mostraPilulaMapa } from "@/lib/busca/pilula-mapa";
+import { faixaEstaPresa, mostraPilulaMapa } from "@/lib/busca/pilula-mapa";
 // O mapa (Mapbox com chave; senão Leaflet + CARTO) só carrega no navegador e só quando a vista do mapa está aberta
 // (computador: coluna do mapa; celular: a pílula "Mapa").
 const SearchMapDinamico = dynamic(
@@ -166,6 +166,29 @@ export function SearchClient({
   const [mapaInteiro, setMapaInteiro] = useState(false);
   // F5 (mockup busca-mapa-mobile): no celular a pílula troca a lista pelo mapa (metade de cima) e a folha de cartões.
   const [mapaNoCelular, setMapaNoCelular] = useState(false);
+  // E1405: a faixa presa (E780) ganha a borda de baixo só quando está presa — o cartão passa por baixo de uma barra.
+  const faixaRef = useRef<HTMLDivElement>(null);
+  const [faixaPresa, setFaixaPresa] = useState(false);
+  useEffect(() => {
+    let quadro = 0;
+    const medir = () => {
+      quadro = 0;
+      const el = faixaRef.current;
+      if (!el) return;
+      setFaixaPresa(faixaEstaPresa({ rolagem: window.scrollY, topo: el.getBoundingClientRect().top, topoPreso: parseFloat(getComputedStyle(el).top) }));
+    };
+    const agendar = () => {
+      if (!quadro) quadro = requestAnimationFrame(medir);
+    };
+    medir();
+    window.addEventListener("scroll", agendar, { passive: true });
+    window.addEventListener("resize", agendar);
+    return () => {
+      window.removeEventListener("scroll", agendar);
+      window.removeEventListener("resize", agendar);
+      if (quadro) cancelAnimationFrame(quadro);
+    };
+  }, []);
   // F4: a tela inteira vai do topo do mapa até o fim da janela (o "Voltar à lista" sempre à vista).
   const [refMapaInteiro, alturaMapaInteiro] = useAlturaMapaInteiro(comMapa && mapaInteiro);
   // F5: ao abrir a vista do mapa no celular, o mapa sobe para logo abaixo da faixa fixa dos filtros (mapa em cima, o
@@ -778,7 +801,15 @@ export function SearchClient({
           a contagem rola por baixo dela. Antes tudo rolava e o cabeçalho fixo cobria a metade de cima dos chips. No computador
           (lg+) a faixa segue no fluxo. */}
       {/* E1404: no celular não há barra do topo — a faixa encosta no topo (top 0); no tablet, abaixo do topo público (72 px). */}
-      <div className="sticky top-0 z-30 bg-white md:top-18 lg:static" data-testid="busca-topo-fixo" data-barra-fixa>
+      {/* E1405: presa, a faixa mostra a borda de baixo (cinza do contorno); solta, a mesma borda é transparente — prender não
+          empurra a lista. Sem sombra: a única da casa é a do botão flutuante. */}
+      <div
+        ref={faixaRef}
+        className={cn("sticky top-0 z-30 bg-white md:top-18 lg:static border-b lg:border-b-0", faixaPresa ? "border-line" : "border-transparent")}
+        data-testid="busca-topo-fixo"
+        data-barra-fixa
+        data-presa={faixaPresa ? "1" : "0"}
+      >
       {/* E1390 (decisão do Daniel, 10/12): no celular a barra e a linha de controles vão de fora a fora — só a margem
           pequena (16 px, a do FF); nada de coluna estreita centrada. */}
       {/* E1397 (à FF): a barra encosta no cabeçalho — só 8 px de ar (antes 24 a 32 px vazios). */}
