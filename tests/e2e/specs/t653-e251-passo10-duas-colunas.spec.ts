@@ -237,7 +237,8 @@ test.describe("T653 — E251: Passo 10 em duas colunas", () => {
     // E260 (b): o motivo aponta para a lista (sem repetir o item); a lista diz qual é.
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): sem estado por seção
     // (data-estado) — as declarações são item da lista, no grupo do Passo 10.
-    await expect(motivo).toHaveText(/^Faltam? \d+ ite(m|ns) antes de publicar$/);
+    // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
+    await expect(motivo).toHaveText(/^Resolva (?:o item|os \d+ itens) acima para publicar\.$/);
     await expect(motivo).not.toContainText("Declarações");
     await expect(falta.getByTestId("v2-revisao-passo-10")).toContainText("Declarações do imóvel (IPTU, água, luz e gás)");
     await p.screenshot({ path: `${SAIDA}/t653-convencao-nao-1280.png` });
@@ -251,7 +252,8 @@ test.describe("T653 — E251: Passo 10 em duas colunas", () => {
     await p.reload({ waitUntil: "domcontentloaded" });
     await p.getByTestId("etapa-revisar").waitFor({ timeout: 30_000 });
     await expect(publicar).toBeDisabled({ timeout: 20_000 });
-    await expect(motivo).toHaveText(/^Faltam? \d+ ite(m|ns) antes de publicar$/);
+    // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
+    await expect(motivo).toHaveText(/^Resolva (?:o item|os \d+ itens) acima para publicar\.$/);
     // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): sem data-itens/data-ok — o padrão
     // mínimo é um item do grupo do Passo 5 (Comodidades), com o "Resolver" que leva ao passo.
     const comodidades = falta.getByTestId("v2-revisao-passo-5");

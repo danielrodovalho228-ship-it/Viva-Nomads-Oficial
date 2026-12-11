@@ -87,8 +87,9 @@ test.describe("T700 — E260: avisos únicos nos Passos 9 e 10", () => {
       // (rodapé); no telemóvel (<640 px) logo acima do rodapé.
       const telemovel = largura < 640;
       const motivo = p.getByTestId(telemovel ? "v2-publicar-motivo" : "v2-publicar-motivo-rodape");
-      await expect(motivo).toHaveText(/^Faltam? (\d+) ite(m|ns) antes de publicar$/);
-      const n = Number((await motivo.innerText()).match(/\d+/)![0]);
+      // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
+      await expect(motivo).toHaveText(/^Resolva (?:o item|os (\d+) itens) acima para publicar\.$/);
+      const n = Number((await motivo.innerText()).match(/\d+/)?.[0] ?? 1); // "Resolva o item acima…" = 1
       const itensNaLista = await lista.locator('[data-testid^="v2-revisao-passo-"] li').count();
       expect(n, "o número do motivo = itens da lista (Passos 1 a 10)").toBe(itensNaLista);
       await expect(p.locator("#falta-titulo")).toHaveText(n === 1 ? "Falta 1 item para publicar" : `Faltam ${n} itens para publicar`);
