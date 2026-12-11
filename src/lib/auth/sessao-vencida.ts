@@ -56,6 +56,15 @@ export function sessaoVencida(claims: ClaimsDaSessao, usuario: UsuarioDaSessao, 
   return passouDoLimite(inicio, agora);
 }
 
+/**
+ * ORDEM-DUET-2312 — o limite de 24 h do próprio Auth (timebox): quem volta depois de o token de acesso vencer pede uma
+ * renovação, e o Auth recusa-a com o código session_expired. Para a regra única, é a mesma sessão vencida: numa área
+ * protegida, a entrada com o aviso e o destino guardado (não a entrada simples).
+ */
+export function recusaPorTempoNoAuth(erro: { code?: unknown } | null | undefined): boolean {
+  return erro?.code === "session_expired";
+}
+
 export type SaidaPorTempo = { navegar: string | null; atualizar: boolean; marcar: boolean };
 
 export function saidaPorTempo({ protegida, pathname, search }: { protegida: boolean; pathname: string; search: string }): SaidaPorTempo {
