@@ -31,7 +31,8 @@ test("o número da Revisão é o número de itens do cartão (a mesma prontidão
   const passos = c.itens.filter((i) => !i.ok).length;
   assert.ok(doCartao > passos, `o caso do defeito: ${doCartao} itens em ${passos} passos`);
   assert.equal(faltamNaConferencia(c), doCartao);
-  assert.equal(motivoPublicarTravado({ faltamNaLista: faltamNaConferencia(c), aceitouIa: true }), `Faltam ${doCartao} itens antes de publicar`);
+  // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
+  assert.equal(motivoPublicarTravado({ faltamNaLista: faltamNaConferencia(c), aceitouIa: true }), `Resolva os ${doCartao} itens acima para publicar.`);
 });
 
 test("o número é a soma dos itens que a lista mostra (\"Falta: …\" de cada passo + pendências do Passo 10)", () => {

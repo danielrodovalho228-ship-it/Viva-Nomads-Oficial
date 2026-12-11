@@ -152,7 +152,8 @@ test.describe("T400 — E102-B: chácara/sítio sem internet", () => {
     await expect(page.getByTestId("v2-revisao-falta")).not.toContainText("Velocidade da internet");
     // E260: o motivo do botão (no computador, no rodapé) aponta para a lista (que já diz o porquê), sem repetir o item.
     const motivo = page.getByTestId("v2-publicar-motivo-rodape");
-    await expect(motivo).toContainText("antes de publicar", { timeout: 20_000 });
+    // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
+    await expect(motivo).toContainText("acima para publicar", { timeout: 20_000 });
     await expect(motivo).not.toContainText("Internet");
     await expect(page.getByTestId("publicar-falta")).toHaveCount(0);
     await expect(page.locator('[data-testid="publicar-anuncio"]:visible')).toBeDisabled();

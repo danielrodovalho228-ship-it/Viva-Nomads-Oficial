@@ -4,7 +4,7 @@
   2. Detalhes: "−" e "+" dos contadores — 36 px.
   3. Fotos: "Ver fotógrafos na cidade do imóvel" — 20 px.
   4. Preço: "Adicionar faixa de desconto" — 20 px.
-  5. Revisão: "Faltam N itens antes de publicar" (abre o que falta) — 20 px.
+  5. Revisão: "Resolva os N itens acima para publicar." (abre o que falta) — 20 px.
   Todos ganham alvo de 44 px no toque (.alvo-toque), sem mudar o desenho.
   Roda: npm test
 */
