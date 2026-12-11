@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ArrowLeft, ChevronDown, Map as IconeMapa, SlidersHorizontal } from "lucide-react";
 import { Chip } from "@/components/ui/chip";
@@ -135,18 +136,21 @@ export function BarraPilulas(p: {
         </div>
       </div>
 
-      {aberto && (
-        <FolhaBusca
-          inicial={{ local: p.local, filtros: f, adultos: p.moradores.adultos, criancas: p.moradores.criancas }}
-          contar={p.contar}
-          versaoBusca={p.versaoBusca}
-          onFechar={() => setAberto(false)}
-          onBuscar={(b) => {
-            setAberto(false);
-            p.onBuscar(b);
-          }}
-        />
-      )}
+      {/* Portal: a faixa fixa da /buscar (sticky, z-30) empilha à parte; dentro dela a folha ficava sob a barra de abas. */}
+      {aberto &&
+        createPortal(
+          <FolhaBusca
+            inicial={{ local: p.local, filtros: f, adultos: p.moradores.adultos, criancas: p.moradores.criancas }}
+            contar={p.contar}
+            versaoBusca={p.versaoBusca}
+            onFechar={() => setAberto(false)}
+            onBuscar={(b) => {
+              setAberto(false);
+              p.onBuscar(b);
+            }}
+          />,
+          document.body,
+        )}
     </div>
   );
 }

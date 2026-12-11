@@ -19,3 +19,13 @@ test("o rótulo da barra leva a UF; a /buscar recebe o nome", () => {
   assert.equal(localDaBusca("Uberlândia, MG"), "Uberlândia");
   assert.equal(localDaBusca(" Centro "), "Centro");
 });
+
+// E1397 (achado no lab, 11/12): a barra mora na faixa fixa da /buscar (sticky, z-30), que cria o seu próprio empilhamento;
+// a folha "Buscar" aberta dali ficava por baixo da barra de abas do celular (z-40), que tapava o "Limpar". A folha sai da
+// faixa por um portal para o <body>, como os outros flutuantes da casa.
+test("a folha Buscar abre num portal no <body>, fora da faixa fixa da /buscar", async () => {
+  const { readFileSync } = await import("node:fs");
+  const barra = readFileSync(new URL("../../components/busca/barra-pilulas.tsx", import.meta.url), "utf8");
+  assert.match(barra, /import \{ createPortal \} from "react-dom";/);
+  assert.match(barra, /aberto &&\s*createPortal\(\s*<FolhaBusca\b[\s\S]*?\/>,\s*document\.body,?\s*\)/);
+});
