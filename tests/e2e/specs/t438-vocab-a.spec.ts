@@ -44,9 +44,20 @@ for (const [largura, altura] of [[390, 844], [1280, 900]] as const) {
       // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, alinhamento ao H12 #4402, decisão ORDEM-DUET-1971): a escada passou de uma
       // cadeia com pontos médios ("1–2 imóveis: 12% · … · 16–19 imóveis: 6%. {carteiras}") a uma lista, uma faixa por
       // item. Os mesmos números, na mesma ordem, colados à abertura e à linha das carteiras; e a lista tem as 4 faixas.
-      expect(texto.replace(/\s+/g, " ")).toContain(
-        `Quanto mais imóveis ativos, menor a taxa: 1–2 imóveis: 12% 3–5 imóveis: 10% 6–15 imóveis: 8% 16–19 imóveis: 6% ${TEXTO_CARTEIRAS}`,
+      // ASSERÇÃO ALTERADA (E1375, condição do coordenador ao #4489, 10/12 — commit 5e188dfd8): as carteiras FECHAM o bloco da
+      // taxa. A ordem é a escada, a frase da mensalidade (com o "Ver os preços" só quando a chave dos preços está ligada) e a
+      // linha das carteiras por último. Os mesmos números e a mesma frase das carteiras, colados, na ordem decidida.
+      const esc = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      expect(texto.replace(/\s+/g, " ")).toMatch(
+        new RegExp(
+          esc("Quanto mais imóveis ativos, menor a taxa: 1–2 imóveis: 12% 3–5 imóveis: 10% 6–15 imóveis: 8% 16–19 imóveis: 6% ") +
+            esc("Sem mensalidade: o cadastro é grátis e a taxa só é cobrada quando você aluga.") +
+            "(?: Ver os preços)? " +
+            esc(TEXTO_CARTEIRAS),
+        ),
       );
+      // E a linha das carteiras é o último parágrafo do bloco da taxa.
+      expect(await page.getByTestId("anunciar-taxa").evaluate((b) => b.lastElementChild?.getAttribute("data-testid"))).toBe("anunciar-carteiras");
       await expect(page.getByTestId("anunciar-taxa-faixas").locator("li")).toHaveText([
         "1–2 imóveis: 12%",
         "3–5 imóveis: 10%",

@@ -1,3 +1,4 @@
+import { TEXTO_ASSISTENTE_AJUDA } from "../../../src/config/atendimento";
 import { test, expect, type Page } from "@playwright/test";
 
 // Regressão dos merges #1472–#1479 (Pista C, 29/10): a suíte completa estoura o tempo antes de chegar aqui; roda no portão do PR.
@@ -43,7 +44,10 @@ for (const largura of [390, 1280] as const) {
       await expect(page.getByTestId("atendimento-abrir")).toHaveCount(0);
       await expect(page.getByTestId("ajuda-doc-termos")).toHaveAttribute("href", "/termos");
       await expect(page.getByTestId("ajuda-doc-privacidade")).toHaveAttribute("href", "/privacidade");
-      expect(await vezes(page, "em até 24 h")).toBe(1);
+      // Asserção alterada (E1385, decisões do coordenador msgs 127/128, PR #4513): o "24 h" de atendimento saiu da ajuda —
+      // lia-se como promessa. No lugar, a frase do assistente (TEXTO_ASSISTENTE_AJUDA) uma vez por página, e nenhum "24 h".
+      expect(await vezes(page, TEXTO_ASSISTENTE_AJUDA)).toBe(1);
+      expect(await vezes(page, "24 h")).toBe(0);
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t598-hub-${largura}.png`, fullPage: true });
 
@@ -80,7 +84,10 @@ for (const largura of [390, 1280] as const) {
       await expect(page.getByTestId("atendimento-abrir")).toBeVisible();
       await expect(page.getByTestId("fale-ir-central")).toHaveAttribute("href", "/ajuda");
       await expect(page.getByTestId("fale-com-a-viva-raiz")).toHaveCount(0);
-      expect(await vezes(page, "em até 24 h")).toBe(1);
+      // Asserção alterada (E1385, decisões do coordenador msgs 127/128, PR #4513): o "24 h" de atendimento saiu da ajuda —
+      // lia-se como promessa. No lugar, a frase do assistente (TEXTO_ASSISTENTE_AJUDA) uma vez por página, e nenhum "24 h".
+      expect(await vezes(page, TEXTO_ASSISTENTE_AJUDA)).toBe(1);
+      expect(await vezes(page, "24 h")).toBe(0);
       await semRolagemLateral(page);
       await page.screenshot({ path: `${SAIDA}/t598-fale-${largura}.png`, fullPage: true });
 
