@@ -321,7 +321,6 @@ function TenantView({
         {mine.length === 0 ? (
           // E1393: o vazio do morador com o desenho da família (o mesmo "manutencao" do vazio do dono), antes da frase.
           <Panel className="text-center text-sm text-muted" data-testid="solicitacoes-vazio-morador">
-            <IlustracaoViva nome="manutencao" className="mx-auto h-24 w-32" />
             <p className="mt-4">Você ainda não abriu nenhuma solicitação.</p>
           </Panel>
         ) : (
