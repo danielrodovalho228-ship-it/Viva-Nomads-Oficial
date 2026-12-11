@@ -9,6 +9,7 @@ import { OPCOES_ESTADIA, OPCOES_PRECO, type FiltrosPainel } from "@/lib/busca/pa
 import { algumaEmCinza, facetaUnica } from "@/lib/busca/facetas";
 import { ROTULO_DATAS_FLEXIVEIS } from "@/lib/busca/datas-flexiveis";
 import { localDaBusca, rotuloDaCidade } from "@/lib/busca/cidades-da-busca";
+import { cidadeQuandoUrlMuda } from "@/lib/busca/cidade-da-folha";
 import { CampoCidade } from "./campo-cidade";
 import { ExplicacaoCinza } from "./explicacao-cinza";
 import { SalvarBusca } from "./salvar-busca";
@@ -42,6 +43,18 @@ export function FolhaBusca({
   versaoBusca: string;
 }) {
   const [cidade, setCidade] = useState(rotuloDaCidade(inicial.local) ?? "");
+  // E1397 (cura do Gerente, 11/12): a /buscar lê a URL depois da hidratação; se a folha abriu antes, a cidade que chega
+  // depois entra no campo — enquanto a pessoa não tiver escrito nada nele (o que ela escreveu não é apagado).
+  const [mexeu, setMexeu] = useState(false);
+  const [localVisto, setLocalVisto] = useState(inicial.local);
+  if (inicial.local !== localVisto) {
+    setLocalVisto(inicial.local);
+    setCidade(cidadeQuandoUrlMuda({ atual: cidade, mexeu, urlNova: inicial.local }));
+  }
+  const escrever = (v: string) => {
+    setMexeu(true);
+    setCidade(v);
+  };
   const [f, setF] = useState<FiltrosPainel>(inicial.filtros);
   const [adultos, setAdultos] = useState(inicial.adultos);
   const [criancas, setCriancas] = useState(inicial.criancas);
@@ -83,7 +96,7 @@ export function FolhaBusca({
           <label htmlFor={`${id}-cidade`} className={titulo}>
             Para onde você vai?
           </label>
-          <CampoCidade id={`${id}-cidade`} value={cidade} onChange={setCidade} onEscolher={setCidade} className="h-12 rounded-lg border border-line bg-white px-4 focus-within:border-ink" />
+          <CampoCidade id={`${id}-cidade`} value={cidade} onChange={escrever} onEscolher={escrever} className="h-12 rounded-lg border border-line bg-white px-4 focus-within:border-ink" />
         </div>
 
         <fieldset className="space-y-4" data-testid="painel-pilula-datas">
