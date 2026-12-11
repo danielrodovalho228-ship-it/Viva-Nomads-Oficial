@@ -112,16 +112,17 @@ export function PropertyCard({
         </div>
 
         <div className="flex flex-col gap-1" data-testid="cartao-texto">
-          {exemplo && (
-            <span className="text-xs leading-5 text-apoio" data-testid="cartao-selo-exemplo">
-              Anúncio de exemplo
-            </span>
-          )}
 
           <p className="flex min-w-0 items-center gap-2 truncate text-sm text-muted" data-testid="cartao-tipo-local">
             <House className="h-4 w-4 shrink-0" aria-hidden />
             <span className="truncate">{tipo && local ? `${tipo} em ${local}` : tipo || local}</span>
           </p>
+
+          {exemplo && (
+            <span className="text-xs leading-5 text-apoio" data-testid="cartao-selo-exemplo">
+              Anúncio de exemplo
+            </span>
+          )}
 
           <h3 className="truncate font-title text-base font-semibold leading-snug text-ink" data-testid="cartao-titulo">
             {property.title}
