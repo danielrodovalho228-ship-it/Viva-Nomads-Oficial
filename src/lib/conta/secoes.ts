@@ -115,3 +115,10 @@ export function destinoDaContaNoComputador(destinoAncora: string | null): string
 }
 
 export const itemDaSecao = (id: SecaoConta): ItemSecao => SECOES_CONTA.find((s) => s.id === id)!;
+
+/**
+ * E1424 (ordem 2397): as seções cujo nome o cabeçalho do app já diz, igual ao título. Nelas, no app, a linha
+ * "‹ Conta + título" da casca repetiria o nome e o voltar — fica só para o leitor de tela. As outras (Como você usa a
+ * Viva, Meus dados, Privacidade, Pagamentos, Avaliações) têm o cabeçalho "Conta" e não repetem nada.
+ */
+export const SECOES_COM_NOME_NO_APP: readonly SecaoConta[] = ["perfil", "seguranca", "notificacoes", "ajuda"];
