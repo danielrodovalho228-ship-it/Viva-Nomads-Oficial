@@ -1,0 +1,180 @@
+/*
+  E1427 — as travas do menu único (ordem do Gerente, 11/12, com a aprovação do Daniel; desenho v3.1 do coordenador):
+  1. UMA lista para o celular e o computador: o mesmo painel, a mesma função, nenhum menu à parte no computador;
+  2. nenhum destino em dois sítios do menu (em todas as pessoas do ensaio e em todas as combinações de papéis);
+  3. nenhum item para os serviços escondidos do E1368 nem para o plano gestor do E1375;
+  4. as capturas de referência existem (390 e 1280), para a fidelidade de 0,5% (t2401);
+  e o que o desenho fixa: a forma da faixa (sino · nome · foto · ≡ à direita), o painel pela direita, sem "Ver como",
+  a Conta dentro do menu e fora da barra, 5 abas de trabalho por papel, o visitante sem barra, a equipe só com a porta,
+  os nomes da fonte única (abas e Conta) e cada destino com página de verdade. Rota do protótipo: 404 em produção.
+  Roda: node --test src/lib/menu-unico/e1427-menu-unico-travas.test.ts
+*/
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { ENTRAR_VISITANTE, FAIXA, FORA_DO_MENU, MENU_VISITANTE, destinosDoMenu, menuUnico, type ContaDoMenu } from "./menu-unico.ts";
+import { ABAS_MORADOR, ABAS_PARCEIRO, ABAS_PROPRIETARIO } from "../../config/abas-painel.ts";
+import { SECOES_CONTA } from "../conta/secoes.ts";
+import { portaParaServicoEscondido } from "../parceiros/portas-servicos.ts";
+import { PASTA_CAPTURAS, PESSOAS, capturasDoPrototipo } from "../prototipos/menu-unico/fixtures.ts";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
+import { violacoesEstilo } from "../estilo/regras-estilo.ts";
+import { emProducaoVercel } from "../test-guard.ts";
+
+const RAIZ = new URL("../../../", import.meta.url).pathname;
+const ler = (p: string) => readFileSync(join(RAIZ, p), "utf8");
+const CASCA = "src/components/menu-unico/casca-menu-unico.tsx";
+const PAGINA = "src/app/laboratorio/prototipos/menu-unico/[pessoa]/page.tsx";
+
+/** Todas as combinações de papéis (com e sem estadia, com e sem carteira e indicações). */
+function contas(): ContaDoMenu[] {
+  const lista: ContaDoMenu[] = [];
+  for (let m = 0; m < 64; m++) {
+    const b = (k: number) => !!(m & (1 << k));
+    lista.push({ morador: true, proprietario: b(0), avaliador: b(1), equipe: b(2), estadiaAtiva: b(3), imoveisAtivos: b(4) ? 5 : 0, indicacoes: b(5) });
+  }
+  return lista;
+}
+
+test("1. uma lista só: o celular e o computador abrem o MESMO painel, da mesma função", () => {
+  const casca = fonteSemComentarios(ler(CASCA));
+  assert.equal(casca.match(/data-testid="mu-painel"/g)?.length, 1, "um painel só");
+  assert.equal(casca.match(/data-testid="mu-abrir-menu"/g)?.length, 1, "um ≡ só");
+  // O painel não se esconde nem muda de lado por largura (sem lg:hidden / lg:block / lg:left / lg:static no painel).
+  const painel = casca.slice(casca.indexOf('id="mu-painel"'), casca.indexOf('data-testid="mu-painel"'));
+  assert.doesNotMatch(painel, /\b(?:lg|md|xl):(?:hidden|block|flex|static|relative|left-|inset-x)/);
+  assert.match(painel, /fixed inset-y-0 right-0/, "entra pela direita");
+  // Nenhuma coluna fixa no computador: nada de <aside> nem de barra lateral na casca.
+  assert.doesNotMatch(casca, /<aside\b|barra-lateral|lg:grid-cols-\[/);
+  // A página monta o menu da função real, uma vez.
+  const pagina = fonteSemComentarios(ler(PAGINA));
+  assert.equal(pagina.match(/menuUnico\(/g)?.length, 1);
+});
+
+test("2. nenhum destino em dois sítios do menu (todas as combinações de papéis)", () => {
+  for (const c of contas()) {
+    const d = destinosDoMenu(menuUnico(c));
+    const repetidos = d.filter((h, i) => d.indexOf(h) !== i);
+    assert.deepEqual(repetidos, [], JSON.stringify(c));
+  }
+  const v = MENU_VISITANTE.map((i) => i.href);
+  assert.equal(new Set(v).size, v.length, "visitante");
+  assert.ok(!v.includes(ENTRAR_VISITANTE.href), "Entrar é o botão de baixo, não um item");
+});
+
+test("3. nada do E1368 (serviços de parceiros escondidos) nem do E1375 (plano gestor)", () => {
+  const todos = [...contas().flatMap((c) => destinosDoMenu(menuUnico(c))), ...MENU_VISITANTE.map((i) => i.href!)];
+  for (const h of todos) {
+    assert.equal(portaParaServicoEscondido(h, false), false, `E1368: ${h}`);
+    for (const re of FORA_DO_MENU) assert.doesNotMatch(h, re, h);
+  }
+  assert.ok(!todos.includes("/dashboard/servicos"));
+  const fonte = fonteSemComentarios(ler("src/lib/menu-unico/menu-unico.ts")).replace(/export const FORA_DO_MENU[^\n]*\n/, "");
+  assert.doesNotMatch(fonte, /plano-gestor|\/precos|assinatura|\/parceiros\/(?!avaliadores)/);
+});
+
+test("4. as capturas de referência existem: 5 pessoas × fechado/aberto × 390/1280 (com o texto visível)", () => {
+  const esperadas = capturasDoPrototipo();
+  assert.equal(esperadas.length, 20);
+  assert.deepEqual([...new Set(esperadas.map((c) => c.largura))], [390, 1280]);
+  const faltam = esperadas.flatMap((c) => [c.arquivo, c.arquivo.replace(/\.png$/, ".txt")]).filter((n) => !existsSync(join(RAIZ, PASTA_CAPTURAS, n)));
+  assert.deepEqual(faltam, []);
+});
+
+test("forma do v3.1: faixa sino · nome · foto · ≡ (≡ no fim, à direita); a foto vai ao Perfil e não abre o menu; X no topo do painel", () => {
+  const casca = fonteSemComentarios(ler(CASCA));
+  const faixa = casca.slice(casca.indexOf('data-testid="mu-faixa"'), casca.indexOf("</header>"));
+  const pos = ["mu-sino", "mu-titulo", "mu-foto", "mu-abrir-menu"].map((id) => faixa.indexOf(`data-testid="${id}"`));
+  assert.ok(pos.every((p) => p > 0), pos.join());
+  assert.deepEqual([...pos].sort((a, b) => a - b), pos, "ordem: sino, nome, foto, ≡");
+  const foto = faixa.slice(faixa.lastIndexOf("<button", pos[2]), pos[2]);
+  assert.match(foto, /ir\(\{ rotulo: "Perfil"/);
+  assert.doesNotMatch(foto, /setAberto/);
+  assert.match(casca, /aria-label="Fechar o menu"/);
+  assert.match(casca, /className="h-11 |h-11 items-center/, "faixa de 44 px no celular");
+  // Sem "Ver como": nada de troca de modo no menu.
+  assert.doesNotMatch(casca + fonteSemComentarios(ler("src/lib/menu-unico/menu-unico.ts")), /Ver como|modo-morador|modo-proprietario/);
+});
+
+test("a Conta mora no menu (com Notificações e Avaliações) e fica fora da barra; 5 abas por papel; visitante sem barra", () => {
+  for (const c of contas()) {
+    const m = menuUnico(c);
+    const conta = m.pessoal.find((i) => i.id === "conta")!;
+    assert.deepEqual(conta.filhos!.map((f) => f.href).sort(), SECOES_CONTA.filter((s) => s.id !== "ajuda").map((s) => s.href).sort());
+    assert.ok(conta.filhos!.some((f) => f.href === "/dashboard/notificacoes") && conta.filhos!.some((f) => f.href === "/dashboard/avaliacoes"));
+    // Notificações e Avaliações só dentro da Conta.
+    for (const i of m.trabalho) for (const h of i.filhos?.map((f) => f.href) ?? [i.href]) assert.ok(!["/dashboard/notificacoes", "/dashboard/avaliacoes"].includes(h!), h);
+    // Sem "Ver como": quem é morador e proprietário vê os dois grupos.
+    if (c.proprietario) assert.ok(m.trabalho.some((i) => i.id === "moradia") && m.trabalho.some((i) => i.id === "imoveis"));
+  }
+  for (const abas of [ABAS_MORADOR, ABAS_PROPRIETARIO, ABAS_PARCEIRO]) {
+    assert.equal(abas.length, 5);
+    assert.ok(!abas.some((a) => /conta/i.test(a.id) || a.href.startsWith("/dashboard/conta")));
+  }
+  const pagina = fonteSemComentarios(ler(PAGINA));
+  assert.match(pagina, /pessoa=\{p\.conta \?/, "sem conta, a casca não recebe pessoa (sem barra)");
+  assert.match(fonteSemComentarios(ler(CASCA)), /const barra = papel \? ABAS_POR_PAPEL\[papel\] : \[\];/);
+});
+
+test("a equipe vê só a porta \"Área da equipe\" (/admin); nada da barra do admin entra no menu", () => {
+  const com = destinosDoMenu(menuUnico({ ...PESSOAS.equipe.conta! }));
+  assert.deepEqual(com.filter((h) => h.startsWith("/admin")), ["/admin"]);
+  for (const c of contas().filter((x) => !x.equipe)) assert.ok(!destinosDoMenu(menuUnico(c)).some((h) => h.startsWith("/admin")));
+});
+
+test("os nomes vêm da fonte única (abas do painel e seções da Conta) e cada destino tem página", () => {
+  const nomes = new Map<string, string>();
+  for (const a of [...ABAS_MORADOR, ...ABAS_PROPRIETARIO, ...ABAS_PARCEIRO]) for (const i of [a, ...(a.subabas ?? [])]) nomes.set(i.href, nomes.get(i.href) ?? i.rotulo);
+  for (const s of SECOES_CONTA) nomes.set(s.href, s.rotulo);
+  nomes.set("/buscar", "Buscar");
+  const m = menuUnico({ morador: true, proprietario: true, avaliador: true, equipe: true, estadiaAtiva: true, imoveisAtivos: 9, indicacoes: true });
+  for (const i of [...m.trabalho, ...m.pessoal]) {
+    for (const f of i.filhos ?? []) {
+      // Duas subabas com o mesmo href (Interessados/Contratos/Visitas do dono) usam o nome da subaba.
+      const subs = [...ABAS_MORADOR, ...ABAS_PROPRIETARIO, ...ABAS_PARCEIRO].flatMap((a) => [a, ...(a.subabas ?? [])]).filter((x) => x.href === f.href).map((x) => x.rotulo);
+      if (subs.length || SECOES_CONTA.some((s) => s.href === f.href)) assert.ok(subs.includes(f.rotulo) || nomes.get(f.href) === f.rotulo, `${f.href}: "${f.rotulo}" ≠ ${JSON.stringify(subs)}`);
+    }
+  }
+  // Nada dos nomes antigos que o E1421 aposentou.
+  const fonte = ler("src/lib/menu-unico/menu-unico.ts");
+  assert.doesNotMatch(fonte, /"Visitas por vídeo"|"Contratos & blocos"|"Meus pedidos"|"Chamados"|"Contratos e blocos"/);
+  // Cada destino tem uma página (src/app/**/page.tsx).
+  const paginas = new Set<string>();
+  const varrer = (d: string) => {
+    for (const n of readdirSync(join(RAIZ, d))) {
+      const p = `${d}/${n}`;
+      if (statSync(join(RAIZ, p)).isDirectory()) varrer(p);
+      else if (n === "page.tsx") paginas.add("/" + d.replace(/^src\/app\/?/, "").split("/").filter((s) => !/^\(.*\)$/.test(s)).join("/"));
+    }
+  };
+  varrer("src/app");
+  const todos = [...destinosDoMenu(m), ...MENU_VISITANTE.map((i) => i.href!), m.perfil, FAIXA.sino, ENTRAR_VISITANTE.href];
+  for (const h of todos) {
+    const c = h.split(/[?#]/)[0];
+    const existe = paginas.has(c) || [...paginas].some((p) => p.includes("[") && new RegExp(`^${p.replace(/\[[^\]]+\]/g, "[^/]+")}$`).test(c));
+    assert.ok(existe, `sem página: ${h}`);
+  }
+});
+
+test("a rota do protótipo dá 404 em produção e não é indexada; as réguas da casa valem na casca", () => {
+  const s = ler(PAGINA);
+  assert.match(s.slice(s.indexOf("export default async function")).slice(0, 400), /if \(emProducaoVercel\(\)\) notFound\(\);/);
+  assert.match(s, /robots: \{ index: false, follow: false \}/);
+  const antes = process.env.VERCEL_ENV;
+  try {
+    process.env.VERCEL_ENV = "production";
+    assert.equal(emProducaoVercel(), true);
+  } finally {
+    if (antes === undefined) delete process.env.VERCEL_ENV;
+    else process.env.VERCEL_ENV = antes;
+  }
+  const achados: string[] = [];
+  for (const f of [CASCA, PAGINA]) {
+    const fonte = fonteSemComentarios(ler(f));
+    if (/\bstyle=\{/.test(fonte)) achados.push(`${f}: style inline`);
+    for (const m of fonte.matchAll(/#[0-9a-fA-F]{3,8}\b|\brgba?\(/g)) achados.push(`${f}: cor à mão ${m[0]}`);
+    for (const v of violacoesEstilo(fonte)) achados.push(`${f}:${v.linha} ${v.tipo} ${v.classe}`);
+  }
+  assert.deepEqual(achados, []);
+});

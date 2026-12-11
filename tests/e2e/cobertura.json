@@ -3162,6 +3162,16 @@
         "t2269-e1328-prototipo-cadastro-capturas",
         "t2281-e1328-moldura-fidelidade"
       ]
+    },
+    "/laboratorio/prototipos/menu-unico/[pessoa]": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2400-e1427-menu-unico-capturas",
+        "t2401-e1427-menu-unico-fidelidade",
+        "t2402-e1427-menu-unico-uso"
+      ]
     }
   },
   "rotas": {
