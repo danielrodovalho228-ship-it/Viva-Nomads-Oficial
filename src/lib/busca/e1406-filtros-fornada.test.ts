@@ -88,7 +88,7 @@ test("M8: o nome da cidade nos títulos vem da lista oficial", () => {
 const doLocal = [{ availableFrom: "2027-02-01" }, { availableFrom: null }];
 
 test("E1411: sem data escolhida, a mensagem não fala de data", () => {
-  const s = situacaoBuscaVazia({ local: "uberlandia", imoveisNoLocal: doLocal, hoje: "2026-12-11", temData: false, temFiltros: true });
+  const s = situacaoBuscaVazia({ local: "Uberlândia", imoveisNoLocal: doLocal, hoje: "2026-12-11", temData: false, temFiltros: true });
   assert.equal(s.tipo, "sem_disponibilidade");
   if (s.tipo !== "sem_disponibilidade") return;
   assert.doesNotMatch(`${s.titulo} ${s.detalhe}`, /data|disponível a partir/i);
@@ -131,4 +131,74 @@ test("E1413: 'Menor preço' usa o mesmo número que o cartão mostra (o total do
   assert.ok(precoDeOrdem(b, undefined) < precoDeOrdem(a, undefined), "sem duração, o cartão de b mostra menos: b vem primeiro");
   assert.equal(precoDeOrdem(a, 2), totalDoCartao(a, 2).valor, "com a duração da busca, o total dessa duração");
   assert.ok(precoDeOrdem(a, 2) < precoDeOrdem(b, 2));
+});
+
+test("M8: a cidade atendida da busca é a mesma de CITIES (a lista oficial)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { CIDADES_DA_BUSCA } = await import("./cidades-da-busca.ts");
+  const constantes = readFileSync(new URL("../constants.ts", import.meta.url), "utf8");
+  const cities = [...constantes.matchAll(/\{ slug: "([a-z-]+)", name: "([^"]+)", state: "([A-Z]{2})" \}/g)].map((m) => ({ nome: m[2], uf: m[3] }));
+  assert.ok(cities.length > 0, "CITIES lida de constants.ts");
+  assert.deepEqual([...CIDADES_DA_BUSCA], cities);
+});
+
+// ——— A ligação no ecrã (fonte): as regras acima são as que a /buscar e as folhas usam. ———
+const lerFonte = async (rel: string) => (await import("node:fs")).readFileSync(new URL(rel, import.meta.url), "utf8");
+const semComentarios = (s: string) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+
+test("ecrã E1406/E1410/M8/E1411/E1413: a /buscar usa as regras puras", async () => {
+  const b = semComentarios(await lerFonte("../../app/(public)/buscar/search-client.tsx"));
+  assert.match(b, /const preco = precoDaUrl\(sp\);\s*if \(preco\.maxPrice\) setMaxPrice\(preco\.maxPrice\);\s*if \(preco\.minPrice\) setMinPrice\(preco\.minPrice\);/, "E1406");
+  assert.doesNotMatch(b, /num\("precomin"\)/, "E1406: nenhuma leitura paralela do mínimo");
+  assert.match(b, /\} else if \(!localCasaImovel\(locationQuery, p\)\) \{/, "E1410");
+  assert.doesNotMatch(b, /\.toLowerCase\(\)\.includes\(loc\)/, "E1410: a comparação crua saiu");
+  assert.match(b, /nomeDoLocalNoTitulo\(locationQuery, MUNICIPIOS\)/, "M8");
+  assert.match(b, /contagemDaBusca\(\{ n: results\.length, local: localDoTitulo \|\| cidadeDaLista \}\)/, "M8: a contagem");
+  assert.match(b, /`Ainda não temos imóvel para essa busca em \$\{localDoTitulo\}\.`/, "M8: o título do estado vazio");
+  assert.doesNotMatch(b, /em \$\{locationQuery/, "M8: nenhum título com o texto cru");
+  assert.match(b, /situacaoBuscaVazia\(\{ local: localDoTitulo, imoveisNoLocal: baseVisivel, hoje: hojeBR\(\), temData: !!dataEntrada, temFiltros: temFiltrosDaFolha \}\)/, "E1411");
+  assert.match(b, /const temFiltrosDaFolha = contarFiltrosPainel\(\{ \.\.\.filtrosPainel, entrada: "", datasFlexiveis: false \}\) > 0;/, "E1411: a data não conta como filtro");
+  assert.match(b, /const mesesDoCartao = maxPeriod > 0 \? Math\.round\(maxPeriod \/ 30\) : undefined;/, "E1413");
+  assert.match(b, /sort === "price-asc"\) list = \[\.\.\.list\]\.sort\(\(a, b\) => precoDeOrdem\(a, mesesDoCartao\) - precoDeOrdem\(b, mesesDoCartao\)/, "E1413: menor preço");
+  assert.match(b, /sort === "price-desc"\) list = \[\.\.\.list\]\.sort\(\(a, b\) => precoDeOrdem\(b, mesesDoCartao\) - precoDeOrdem\(a, mesesDoCartao\)/, "E1413: maior preço");
+  assert.equal((b.match(/periodMonths=\{mesesDoCartao\}/g) ?? []).length, 3, "E1413: os cartões usam a mesma duração da ordem");
+});
+
+test("ecrã E1408/E1409: os dois 'Limpar' limpam tudo pela mesma fonte", async () => {
+  const b = semComentarios(await lerFonte("../../app/(public)/buscar/search-client.tsx"));
+  const fora = b.slice(b.indexOf("function limparForaDaFolha()"), b.indexOf("function clearFilters()"));
+  for (const s of ["setAdults(1)", "setChildren(0)", 'setFaixa("")', "setFurnishedOnly(false)", "setWorkLocatedOnly(false)"]) assert.ok(fora.includes(s), `fora da folha: ${s}`);
+  const limpar = b.slice(b.indexOf("function clearFilters()"), b.indexOf("const filtrosPainel"));
+  for (const s of ["definirFiltrosDoPainel(FILTROS_PAINEL_VAZIOS)", "limparForaDaFolha()", 'setLocationQuery("")', "setGeoCenter(null)", 'setSort("relevance")', "setReinicioDescricao("]) assert.ok(limpar.includes(s), `E1408: ${s}`);
+  assert.match(b, /onLimpar=\{\(\) => \{\s*definirFiltrosDoPainel\(FILTROS_PAINEL_VAZIOS\);\s*limparForaDaFolha\(\);\s*\}\}/, "E1409");
+  // A fonte única zera os que o clearFilters de antes esquecia.
+  const def = b.slice(b.indexOf("function definirFiltrosDoPainel("), b.indexOf("function aplicarPainel("));
+  for (const s of ["setMinPrice(f.minPrice ?? 0)", "setSilenciosoOnly(f.silenciosoOnly ?? false)", "setContasOnly(f.contasOnly ?? false)"]) assert.ok(def.includes(s), s);
+});
+
+test("ecrã E1407: a folha Buscar escreve o mesmo estado de preço, com as opções da folha Filtros", async () => {
+  const f = semComentarios(await lerFonte("../../components/busca/folha-busca.tsx"));
+  assert.match(f, /value=\{valorDoOrcamento\(f\)\} onChange=\{\(e\) => muda\(orcamentoDoValor\(e\.target\.value\)\)\}/);
+  assert.match(f, /<option value="">Qualquer orçamento<\/option>/);
+  assert.match(f, /\{valorDoOrcamento\(f\)\.startsWith\("faixa-"\) && <option value=\{valorDoOrcamento\(f\)\}>\{rotuloPrecoEscolhido\(f\)\}<\/option>\}/);
+  assert.match(f, /\{OPCOES_ORCAMENTO\.map\(\(o\) => \(/);
+  assert.doesNotMatch(f, /OPCOES_PRECO/);
+  assert.match(f, /periodo: 0, maxPrice: 0, minPrice: 0 \}/, "o Limpar da folha leva o mínimo");
+});
+
+test("ecrã M9/E1412: o 'exato' só com número escolhido, diz 'Exatamente {n}', nas duas folhas", async () => {
+  const q = semComentarios(await lerFonte("../../components/busca/folha-quartos.tsx"));
+  assert.match(q, /const nQuartos = r\.studioOnly \? 0 : r\.minBedrooms;/);
+  assert.match(q, /const nBanheiros = r\.minBathrooms \?\? 0;/);
+  assert.match(q, /\{nQuartos > 0 && <CaixaExato n=\{nQuartos\}/);
+  assert.match(q, /\{nBanheiros > 0 && \(\s*<CaixaExato n=\{nBanheiros\}/);
+  assert.match(q, /<span data-testid=\{rotuloTestId\}>Exatamente \{n\}<\/span>/);
+  assert.doesNotMatch(q, /Número exato\s*<\/label>/);
+  // Desmarcar o número (ou passar a Studio) desliga o exato — nada ligado às escondidas.
+  assert.match(q, /muda\(\{ studioOnly: !r\.studioOnly, minBedrooms: 0, numeroExato: false \}\)/);
+  assert.match(q, /minBedrooms: ativo \? 0 : o\.valor, \.\.\.\(ativo \? \{ numeroExato: false \} : \{\}\)/);
+  assert.match(q, /minBathrooms: ativo \? 0 : o\.valor, \.\.\.\(ativo \? \{ exatoBanheiros: false \} : \{\}\)/);
+  assert.doesNotMatch(q, /exatoBanheiros = false/, "E1412: nenhuma prop esconde o exato dos banheiros na folha Filtros");
+  const folha = semComentarios(await lerFonte("../../components/busca/painel-filtros-celular.tsx"));
+  assert.match(folha, /<BarrasQuartosBanheiros r=\{rascunho\}/);
 });

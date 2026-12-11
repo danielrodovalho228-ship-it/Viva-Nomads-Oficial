@@ -44,13 +44,15 @@ import { PROPERTY_TYPES } from "@/lib/amenities";
 import { registrarEvento } from "@/lib/eventos/registrar";
 import { ConviteCidade } from "@/components/cidades/convite-cidade";
 import { chaveCidade } from "@/lib/cidades";
+import { localCasaImovel, nomeDoLocalNoTitulo } from "@/lib/busca/cidades-da-busca";
+import { MUNICIPIOS } from "@/lib/municipios";
 import { FAIXAS } from "@/lib/faixas";
 import { garantiasDoFiltroPublico } from "@/lib/anuncio/nada-nasce-decidido";
 import { FolhaFiltros } from "@/components/busca/painel-filtros-celular";
 import { medicoesDaBusca, secaoInternetVisivel, velocidadesDaBusca } from "@/lib/busca/facetas";
 import { cumpreGarantiaMinima } from "@/lib/busca/garantia-minima";
 import { comodidadesDaUrl, comodidadesValidas, type ComodidadeFiltro } from "@/lib/busca/filtro-comodidades";
-import { FILTROS_PAINEL_VAZIOS, contarFiltrosPainel, desconhecidosDoPainel, naoMedidosDoPainel, passaNoPainel, precoDeBusca, quartosBanheirosDaUrl, seguroDaUrlLegada, type FiltrosPainel } from "@/lib/busca/painel-filtros";
+import { FILTROS_PAINEL_VAZIOS, contarFiltrosPainel, desconhecidosDoPainel, naoMedidosDoPainel, passaNoPainel, precoDaUrl, precoDeOrdem, quartosBanheirosDaUrl, seguroDaUrlLegada, type FiltrosPainel } from "@/lib/busca/painel-filtros";
 import { acessibilidadeDaUrl } from "@/lib/busca/filtro-acessibilidade";
 import type { ItemChecklist } from "@/lib/selos-estrutura";
 import { FolhaQuartos } from "@/components/busca/folha-quartos";
@@ -217,10 +219,10 @@ export function SearchClient({
     }
     const num = (k: string) => Number(sp.get(k)) || 0;
     // Preço: aceita `orcamento` (busca do hero) OU `preco` (sync interno) — A3.
-    const orc = num("orcamento") || num("preco");
-    if (orc >= 300 && orc <= 50000) setMaxPrice(orc);
-    const minimo = num("precomin");
-    if (minimo >= 300 && minimo <= 50000 && !(orc >= 300 && orc <= 50000)) setMinPrice(minimo);
+    // E1406 (ordem 2404): mínimo e máximo juntos voltam os dois do URL (antes o teto apagava o mínimo).
+    const preco = precoDaUrl(sp);
+    if (preco.maxPrice) setMaxPrice(preco.maxPrice);
+    if (preco.minPrice) setMinPrice(preco.minPrice);
     // E1390: quartos 1+ a 5+ (ou Studio), banheiros, "Número exato" e acessibilidade — a MESMA leitura do alerta.
     const qb = quartosBanheirosDaUrl(sp);
     if (qb.minBedrooms) setMinBedrooms(qb.minBedrooms);
@@ -430,37 +432,22 @@ export function SearchClient({
   // Muda a cada "Limpar filtros": remonta a busca por descrição (campo e chips) — ordem 826719b1, D5.
   const [reinicioDescricao, setReinicioDescricao] = useState(0);
   // Zera todos os filtros (usado no estado vazio para o usuário recomeçar).
+  // E1408 (ordem 2404): "Limpar filtros" limpa TUDO — a folha inteira pela mesma fonte do "Limpar tudo" (antes ficavam o
+  // preço mínimo, "Ambiente silencioso" e "Contas incluídas"), mais o que vive fora da folha.
+  function limparForaDaFolha() {
+    setAdults(1);
+    setChildren(0);
+    setFaixa("");
+    setFurnishedOnly(false);
+    setWorkLocatedOnly(false);
+  }
   function clearFilters() {
     setReinicioDescricao((n) => n + 1);
     setLocationQuery("");
     setGeoCenter(null);
     setRadiusKm(DEFAULT_RADIUS_KM);
-    setMaxPrice(0);
-    setMinBedrooms(0);
-    setQuartosExtra({ minBathrooms: 0, studioOnly: false, numeroExato: false, exatoBanheiros: false });
-    setAcessibilidade([]);
-    setAdults(1);
-    setChildren(0);
-    setMaxPeriod(0);
-    setTypeFilter("");
-    setFaixa("");
-    setDataEntrada("");
-    setGarantia("");
-    setPetsOnly(false); setPetPorte("");
-    setFurnishedOnly(false);
-    setReadyToLiveOnly(false);
-    setHomeOfficeOnly(false);
-    setWorkLocatedOnly(false);
-    setInvoiceOnly(false);
-    setOperatedOnly(false);
-    setNegociaOnly(false);
-    setPrecoJustoOnly(false);
-    setComodidades([]);
-    setInternetMin(0);
-    setSoInternetMedida(false);
-    setNivelMin("");
-    setNiveis([]);
-    setDatasFlexiveis(false);
+    definirFiltrosDoPainel(FILTROS_PAINEL_VAZIOS);
+    limparForaDaFolha();
     setEstadoDestino({ destino: null, modo: "carro", ate: 0 });
     setSort("relevance");
   }
@@ -496,7 +483,6 @@ export function SearchClient({
   );
 
   const { base, dist } = useMemo(() => {
-    const loc = locationQuery.trim().toLowerCase();
     // Distância calculada UMA vez por imóvel quando há endereço — reusada no
     // filtro por raio e na ordenação por proximidade (evita recomputar o
     // haversine N + ~2·N·log N vezes a cada digitação).
@@ -509,7 +495,8 @@ export function SearchClient({
       // Com endereço geocodificado, filtra por raio; senão, por nome (bairro/cidade).
       if (dist) {
         if (dist.get(p.id)! > radiusKm) return false;
-      } else if (loc && !`${p.neighborhood} ${p.city}`.toLowerCase().includes(loc)) {
+      } else if (!localCasaImovel(locationQuery, p)) {
+        // E1410 (ordem 2404): com ou sem acento e em qualquer caixa (antes "uberlandia" zerava a lista).
         return false;
       }
       // Hóspedes: só exclui quando a capacidade É conhecida e menor que o total
@@ -530,7 +517,14 @@ export function SearchClient({
   // folha). Assim nenhuma pílula ou faceta conta mais imóveis do que a lista sem filtro mostra.
   const baseVisivel = useMemo(() => baseDaVitrine(base, (p) => isExemplo(p.id), exemplosForcados), [base, exemplosForcados]);
   // E695: o que existe no lugar digitado ANTES da data e dos filtros decide se "a Viva ainda não chegou" é verdade.
-  const situacaoVazia = useMemo(() => situacaoBuscaVazia({ local: locationQuery, imoveisNoLocal: baseVisivel, hoje: hojeBR() }), [locationQuery, baseVisivel]);
+  // M8 (ordem 2404): o nome do lugar nos títulos vem da lista oficial (CITIES; fora dela, o IBGE), nunca como foi digitado.
+  const localDoTitulo = useMemo(() => nomeDoLocalNoTitulo(locationQuery, MUNICIPIOS), [locationQuery]);
+  // E1411 (ordem 2404): a mensagem só fala da data quando há data, e de filtros quando há filtros da folha.
+  const temFiltrosDaFolha = contarFiltrosPainel({ ...filtrosPainel, entrada: "", datasFlexiveis: false }) > 0;
+  const situacaoVazia = useMemo(
+    () => situacaoBuscaVazia({ local: localDoTitulo, imoveisNoLocal: baseVisivel, hoje: hojeBR(), temData: !!dataEntrada, temFiltros: temFiltrosDaFolha }),
+    [localDoTitulo, baseVisivel, dataEntrada, temFiltrosDaFolha]
+  );
   const contarComPainel = useCallback((f: FiltrosPainel) => contarNaBase(baseVisivel, (p) => passaNoPainel(p, f)), [baseVisivel]);
   // Prompt 57, fase 2: os de internet informada, mas não medida (só com o filtro de internet ligado). Exemplo não entra.
   const contarNaoMedidos = useCallback((f: FiltrosPainel) => naoMedidosDoPainel(base, f).filter((p) => !isExemplo(p.id)).length, [base]);
@@ -552,11 +546,14 @@ export function SearchClient({
   // E1078: os que ficam de fora por não ter velocidade nenhuma (nem medida nem informada) — só a contagem, no fim da lista.
   const desconhecidos = useMemo(() => desconhecidosDoPainel(base, filtrosPainel).filter((p) => !isExemplo(p.id)).length, [base, filtrosPainel]);
 
+  // A duração dos cartões (E1413): a mesma no cartão e na ordem por preço.
+  const mesesDoCartao = maxPeriod > 0 ? Math.round(maxPeriod / 30) : undefined;
   const semTempo = useMemo(() => {
     // Prompt 30, item 6 (com imóvel real na busca, os exemplos saem) já vale na baseVisivel — a mesma das contagens.
     let list = baseVisivel.filter((p) => passaNoPainel(p, filtrosPainel));
-    if (sort === "price-asc") list = [...list].sort((a, b) => precoDeBusca(a) - precoDeBusca(b) || desempatePorId(a, b));
-    else if (sort === "price-desc") list = [...list].sort((a, b) => precoDeBusca(b) - precoDeBusca(a) || desempatePorId(a, b));
+    // E1413 (ordem 2404): ordena pelo MESMO número que o cartão mostra (o total do cartão), não pelo mensal.
+    if (sort === "price-asc") list = [...list].sort((a, b) => precoDeOrdem(a, mesesDoCartao) - precoDeOrdem(b, mesesDoCartao) || desempatePorId(a, b));
+    else if (sort === "price-desc") list = [...list].sort((a, b) => precoDeOrdem(b, mesesDoCartao) - precoDeOrdem(a, mesesDoCartao) || desempatePorId(a, b));
     // Adicionados recentemente: mais novos (data de cadastro) primeiro.
     else if (sort === "recent")
       list = [...list].sort(
@@ -569,7 +566,7 @@ export function SearchClient({
       // E810: a ordem de relevância pela função pura (mesma lista, mesma ordem, em qualquer carregamento).
       list = [...list].sort(comparaRelevancia);
     return list;
-  }, [baseVisivel, dist, filtrosPainel, sort]);
+  }, [baseVisivel, dist, filtrosPainel, sort, mesesDoCartao]);
 
   // Prompt 37: tempos até o destino (do servidor, arredondados). O filtro "até N min" só vale com tempo de rota — sem
   // provedor, tudo fica "em linha reta" e ninguém some; a ordem "Mais perto do trabalho" usa as faixas de minutos.
@@ -817,7 +814,7 @@ export function SearchClient({
           <h1 className="text-base font-semibold tabular-nums text-ink" data-testid="titulo-busca">
             {/* Conformidade fina (01/11, mockup busca-card): o lugar em verde, o resto em tinta (o texto é o mesmo). */}
             {(() => {
-              const texto = contagemDaBusca({ n: results.length, local: locationQuery.trim() || cidadeDaLista });
+              const texto = contagemDaBusca({ n: results.length, local: localDoTitulo || cidadeDaLista });
               const i = texto.lastIndexOf(" em ");
               return i < 0 ? texto : (
                 <>
@@ -872,7 +869,11 @@ export function SearchClient({
           contar={contarComPainel}
           contarNaoMedidos={contarNaoMedidos}
           onAplicar={aplicarPainel}
-          onLimpar={() => definirFiltrosDoPainel(FILTROS_PAINEL_VAZIOS)}
+          onLimpar={() => {
+            // E1409 (ordem 2404): "Limpar tudo" é tudo — também Moradores e o que vive fora da folha.
+            definirFiltrosDoPainel(FILTROS_PAINEL_VAZIOS);
+            limparForaDaFolha();
+          }}
           onFechar={() => setPainelAberto(false)}
           garantias={GARANTIAS_FILTRO}
           medicoes={medicoes}
@@ -938,8 +939,8 @@ export function SearchClient({
               ) : (
                 <>
                   <p className="font-title text-lg font-semibold text-ink" data-testid="busca-vazia-titulo">
-                    {locationQuery.trim()
-                      ? `Ainda não temos imóvel para essa busca em ${locationQuery.trim()}.`
+                    {localDoTitulo
+                      ? `Ainda não temos imóvel para essa busca em ${localDoTitulo}.`
                       : "Ainda não há imóveis para esta busca"}
                   </p>
                   <ConviteCidade texto={locationQuery} />
@@ -997,7 +998,7 @@ export function SearchClient({
                   {/* E1358: só o primeiro cartão carrega com prioridade; os outros, preguiçosos. */}
                   <PropertyCard
                     property={p}
-                    periodMonths={maxPeriod > 0 ? Math.round(maxPeriod / 30) : undefined}
+                    periodMonths={mesesDoCartao}
                     prioridade={i === 0}
                     filtrosAtivos={filtrosDoCartao}
                   />
@@ -1043,7 +1044,7 @@ export function SearchClient({
                 <div className="mt-6 grid items-start gap-x-4 gap-y-8 sm:grid-cols-2 sm:gap-x-6 lg:gap-x-4 xl:grid-cols-3" data-testid="grade-nao-medidos">
                   {naoMedidos.map((p) => (
                     <div key={p.id} data-testid="card-nao-medido" data-id={p.id} className="flex min-w-0 flex-col">
-                      <PropertyCard property={p} periodMonths={maxPeriod > 0 ? Math.round(maxPeriod / 30) : undefined} filtrosAtivos={filtrosDoCartao} />
+                      <PropertyCard property={p} periodMonths={mesesDoCartao} filtrosAtivos={filtrosDoCartao} />
                       <p className="mt-2 text-sm text-muted" data-testid="rotulo-nao-medida">
                         {ROTULO_NAO_MEDIDA}
                       </p>
@@ -1123,7 +1124,7 @@ export function SearchClient({
             <ul className="flex flex-col gap-6">
               {cartoesDaFolha(results, selecionadoId).map((p) => (
                 <li key={p.id} data-testid="cartao-folha-mapa" data-id={p.id}>
-                  <CartaoFolhaMapa property={p} periodMonths={maxPeriod > 0 ? Math.round(maxPeriod / 30) : undefined} />
+                  <CartaoFolhaMapa property={p} periodMonths={mesesDoCartao} />
                 </li>
               ))}
             </ul>
