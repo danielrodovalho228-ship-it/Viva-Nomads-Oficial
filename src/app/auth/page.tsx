@@ -27,7 +27,7 @@ import { LoginPorCodigo } from "@/components/auth/login-por-codigo";
 import { MSG_RECUPERACAO_CODIGO_ENVIADO, MSG_RECUPERACAO_ENVIADA } from "@/lib/seguranca/codigo-acesso";
 import { CHAVE_CODIGO_TELA, guardarCodigoTela } from "@/lib/auth/recuperar-codigo";
 import { BlocoSocial } from "@/components/auth/bloco-social";
-import { provedoresSociais } from "@/lib/auth/provedores-sociais";
+import { pedidoOAuthDaWeb, provedorLigado, provedoresSociais } from "@/lib/auth/provedores-sociais";
 import { chaveFalhas, exigeCaptchaPorFalhas, lerFalhas, segundosRestantes } from "@/lib/seguranca/tentativas-login";
 import { destinoDepoisDaEntrada, motivoDaEntradaComDestino } from "@/lib/auth/entrada";
 import { avisarSessaoVencida } from "@/lib/auth/sessao-vencida";
@@ -207,14 +207,14 @@ export default function AuthPage() {
    * sistema e devolve ?code por vivanomads://auth/callback (ordem 1f65c73d).
    */
   async function handleSocial(provedor: "google" | "apple") {
-    if (provedor === "google" ? !LOGIN_GOOGLE_ATIVO : !LOGIN_APPLE_ATIVO) return;
+    if (!provedorLigado(provedor, { google: LOGIN_GOOGLE_ATIVO, apple: LOGIN_APPLE_ATIVO })) return;
     const supabase = createClient();
     if (!supabase) {
       setError("Login social requer Supabase configurado.");
       return;
     }
     if (!noApp) {
-      await supabase.auth.signInWithOAuth({ provider: provedor, options: { redirectTo: enderecoDaVoltaSocial(SITE_URL, new URLSearchParams(window.location.search).get("redirect")) } });
+      await supabase.auth.signInWithOAuth(pedidoOAuthDaWeb(provedor, enderecoDaVoltaSocial(SITE_URL, new URLSearchParams(window.location.search).get("redirect"))));
       return;
     }
     // Ramo do aplicativo: DESLIGADO até à fase do app (ORDEM-DUET-1766, dúvida 1). No app não há botão social
