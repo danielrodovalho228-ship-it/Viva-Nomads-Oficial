@@ -109,9 +109,16 @@ test.describe("T2398 — ordem 2397 item 3: a inicial do admin leva a todas as s
   });
 
   test("app a 390 px — sem o ☰, a inicial lista as seções", async ({ browser }, info) => {
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 7) Mobile VivaNomadsApp/1.0 (expo)" });
+    // A entrada (senha + código de 2 etapas) é feita no navegador: no app, a tela do código é "só do site" e o aviso
+    // "Esta parte fica no site" fica por cima dela. A sessão já com as 2 etapas passa para o app.
+    const site = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    const pSite = await site.newPage();
+    await entrarAdmin(pSite);
+    await abrirInicial(pSite);
+    const estado = await site.storageState();
+    await site.close();
+    const ctx = await browser.newContext({ storageState: estado, viewport: { width: 390, height: 844 }, userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 7) Mobile VivaNomadsApp/1.0 (expo)" });
     const page = await ctx.newPage();
-    await entrarAdmin(page);
     await abrirInicial(page);
     await expect(page.locator("html")).toHaveAttribute("data-app", "1");
     await expect(page.getByTestId("admin-abrir-menu")).toBeHidden();
