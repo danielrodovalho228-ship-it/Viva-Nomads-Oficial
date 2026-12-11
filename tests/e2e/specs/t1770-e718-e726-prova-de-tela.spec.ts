@@ -6,8 +6,11 @@ import { test, expect, type Page } from "@playwright/test";
    - E718: /para-proprietarios mostra os três blocos do mockup publico-proprietarios — "Pedidos de moradia da sua cidade
      chegam até você" (→ /dashboard/pedidos-cidade), "Publicamos para você" (→ /dashboard/imoveis/novo) e o "Simulador de
      rentabilidade" (→ /dashboard/simulador), sem nenhum valor de exemplo no simulador (E294).
-   - E726: o selo "Anúncio de exemplo" tem uma posição só em todos os cartões da busca — abaixo da linha do bairro, alinhado
-     à esquerda dela (antes ia à direita ou quebrava para baixo conforme a largura e o nome do bairro).
+   - E726: o selo "Anúncio de exemplo" tem uma posição só em todos os cartões da busca, alinhado à esquerda da linha do
+     bairro (antes ia à direita ou quebrava para baixo conforme a largura e o nome do bairro).
+     Asserção alterada (E1358, decisão do Daniel de 07/12; ORDEM-DUET-2353): no cartão novo a ordem é FIXA — fotos →
+     "Anúncio de exemplo" → tipo · local → título —, por isso o selo fica ACIMA da linha do bairro (cartao-tipo-local), não
+     abaixo. A posição única e o alinhamento à esquerda continuam cobrados com a mesma folga.
   Visitante; sem massa própria (a página é pública e os anúncios de exemplo são do produto).
 */
 const LARGURAS = [390, 1280] as const;
@@ -52,7 +55,7 @@ test.describe("T1770 — E718 e E726: a prova de tela", () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), "sem rolagem lateral").toBeLessThanOrEqual(1);
     });
 
-    test(`E726 a ${w} px: o selo "Anúncio de exemplo" fica abaixo do bairro, à esquerda, na mesma posição em todos os cartões`, async ({ page }) => {
+    test(`E726 a ${w} px: o selo "Anúncio de exemplo" fica acima do bairro, à esquerda, na mesma posição em todos os cartões`, async ({ page }) => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width: w, height: altura(w) });
       await page.goto("/buscar?exemplos=1", { waitUntil: "domcontentloaded" });
@@ -62,17 +65,18 @@ test.describe("T1770 — E718 e E726: a prova de tela", () => {
       const n = await comSelo.count();
       expect(n, "pelo menos dois cartões de exemplo para comparar a posição").toBeGreaterThanOrEqual(2);
 
-      const medidas: { dx: number; abaixo: number; esquerda: number }[] = [];
+      // Asserção alterada (E1358, 07/12): a linha do bairro do cartão novo é cartao-tipo-local; o selo vem antes dela.
+      const medidas: { dx: number; acima: number; esquerda: number }[] = [];
       for (let i = 0; i < Math.min(n, 6); i++) {
         const cartao = comSelo.nth(i);
         await cartao.scrollIntoViewIfNeeded();
-        const linha = (await cartao.getByTestId("cartao-local-linha").boundingBox())!;
+        const linha = (await cartao.getByTestId("cartao-tipo-local").boundingBox())!;
         const selo = (await cartao.getByTestId("cartao-selo-exemplo").boundingBox())!;
-        medidas.push({ dx: Math.round(selo.x - linha.x), abaixo: Math.round(selo.y - (linha.y + linha.height)), esquerda: Math.round(selo.x - linha.x) });
+        medidas.push({ dx: Math.round(selo.x - linha.x), acima: Math.round(linha.y - (selo.y + selo.height)), esquerda: Math.round(selo.x - linha.x) });
       }
       console.log(`T1770|E726|${w}|${JSON.stringify(medidas)}`);
       for (const [i, m] of medidas.entries()) {
-        expect(m.abaixo, `cartão ${i + 1}: o selo começa abaixo da linha do bairro`).toBeGreaterThanOrEqual(-1);
+        expect(m.acima, `cartão ${i + 1}: o selo termina acima da linha do bairro (E1358, 07/12)`).toBeGreaterThanOrEqual(-1);
         expect(Math.abs(m.esquerda), `cartão ${i + 1}: o selo alinha à esquerda com a linha do bairro`).toBeLessThanOrEqual(2);
       }
       expect(new Set(medidas.map((m) => m.dx)).size, "a mesma posição horizontal em todos os cartões").toBe(1);
