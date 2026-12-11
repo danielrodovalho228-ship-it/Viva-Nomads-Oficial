@@ -13,17 +13,22 @@
                 lista de exceções (e-mail exacto, com motivo, scripts/teste/excecoes-de-dominio.json), nunca por uma
                 regra de domínio. A mesma lista guarda (ORDEM-DUET-2273) as contas legítimas que já viviam no banco de
                 testes fora do domínio; a semente não as cria nem as toca, só deixa de recusar a corrida por causa delas.
+  ORDEM-DUET-2362 (decisão do Daniel, 11/12: não se gasta a conta da Lótus), uma sexta família:
+    prova       a conta dedicada à prova de apagar a conta: morador, is_teste, sem marca de equipe nem de QA/leitor. A
+                prova apaga-a; a semente seguinte recria-a vazia (sem pendências), com a senha do elenco.
 */
 import { PERSONAS } from "../lab/personas.mjs";
 import { mesmoAnfitriao, normalizarAnfitriao } from "./guarda-anfitriao.mjs";
 
 export const DOMINIO_TESTE = "teste.vivanomads.test";
-export const FAMILIAS = ["personas", "equipe", "qa", "observador", "combinada"];
+export const FAMILIAS = ["personas", "equipe", "qa", "observador", "combinada", "prova"];
 
 /** ORDEM-DUET-2260: a conta de proprietário das jornadas do Zeus (ORDEM-Z-038), a mesma que se usa em produção. */
 export const PROPRIETARIO2 = "proprietario2@vivanomads.com.br";
 /** ORDEM-DUET-2268: a conta de morador comum das jornadas do Zeus (ORDEM-Z-038). */
 export const ZEUS_MORADOR = "zeus@vivanomads.com.br";
+/** ORDEM-DUET-2362: a conta dedicada à prova de apagar a conta (a prova gasta-a; a semente recria-a). */
+export const CONTA_PROVA_APAGAR = `prova.apagar.conta@${DOMINIO_TESTE}`;
 
 const normalizar = (email) => String(email ?? "").trim().toLowerCase();
 
@@ -52,6 +57,13 @@ export const ELENCO = [
   { familia: "observador", chave: "QA_LEITOR", email: `qa.leitor@${DOMINIO_TESTE}`, nome: "QA Leitor", marcas: { role: "tenant", qa_leitor: true, is_teste: true } },
   { familia: "combinada", chave: "PROPRIETARIO2", email: PROPRIETARIO2, nome: "Proprietário 2", marcas: { role: "owner", is_teste: true } },
   { familia: "combinada", chave: "ZEUS_MORADOR", email: ZEUS_MORADOR, nome: "Zeus Morador", marcas: { role: "tenant", is_teste: true } },
+  {
+    familia: "prova",
+    chave: "PROVA_APAGAR",
+    email: CONTA_PROVA_APAGAR,
+    nome: "Prova Apagar Conta",
+    marcas: { role: "tenant", is_teste: true, qa_admin: false, qa_leitor: false, recebe_alertas_operacionais: false },
+  },
 ];
 
 /**

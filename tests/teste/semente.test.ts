@@ -12,7 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { DOMINIO_TESTE, ELENCO, FAMILIAS, paraDominioDeTestes, conferirElenco, contasForaDoDominio, travaDaSemente, IMOVEIS_DA_SEMENTE } from "../../scripts/teste/elenco.mjs";
+import { CONTA_PROVA_APAGAR, DOMINIO_TESTE, ELENCO, FAMILIAS, paraDominioDeTestes, conferirElenco, contasForaDoDominio, travaDaSemente, IMOVEIS_DA_SEMENTE } from "../../scripts/teste/elenco.mjs";
 import { semear } from "../../scripts/teste/semear.mjs";
 import { PERSONAS, criarContrato as criarContratoDaPersona, renovarContrato as renovarContratoDaPersona } from "../../scripts/lab/personas.mjs";
 
@@ -121,7 +121,8 @@ test("P2.3 — o domínio único: as 13 personas do laboratório com a mesma par
 
 test("P2.2 — as cinco famílias e as marcas exactas", () => {
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2260): a quinta família, "combinada" (a proprietario2 das jornadas do Zeus).
-  assert.deepEqual([...FAMILIAS].sort(), ["combinada", "equipe", "observador", "personas", "qa"].sort());
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2362): a sexta família, "prova" (a conta dedicada à prova de apagar a conta).
+  assert.deepEqual([...FAMILIAS].sort(), ["combinada", "equipe", "observador", "personas", "prova", "qa"].sort());
   assert.deepEqual(ELENCO.find((c) => c.email === "proprietario2@vivanomads.com.br")!.marcas, { role: "owner", is_teste: true });
   // ORDEM-DUET-2268: a conta do Zeus, morador comum (tenant, sem nenhuma marca de QA nem de equipe), na mesma família.
   const zeus = ELENCO.find((c) => c.email === "zeus@vivanomads.com.br");
@@ -506,4 +507,63 @@ test("ORDEM-DUET-2273 — com as 6 contas que já viviam no banco de testes, a s
     (e: Error) => /há 1 conta\(s\).*inventada@vivanomads\.com\.br — nada foi escrito/.test(e.message),
   );
   assert.deepEqual(c.escritas, [], "nada escrito");
+});
+
+/*
+  ORDEM-DUET-2362 — a conta dedicada à prova de apagar a conta entra no elenco (decisão do Daniel, 11/12: não se gasta a
+  conta da Lótus). O endereço fica legível no código (CONTA_PROVA_APAGAR) e a semente recria-a depois de apagada:
+    A1 o endereço exacto, no domínio de testes, numa família própria ("prova"), uma só vez no elenco;
+    A2 as marcas exactas: morador, com a marca de teste, sem marca de equipe nem de QA/leitor, sem alertas;
+    A3 no domínio, não precisa da lista de exceções (e não está nela);
+    A4 a semente cria-a quando falta (a prova apagou-a) com a senha do elenco e o nome que diz o que ela é, e na segunda
+       corrida só actualiza (nada duplicado);
+    A5 a conferência do fim apanha a conta em falta ou com qualquer marca errada.
+*/
+test("A1 — ORDEM-DUET-2362: a conta da prova de apagar no elenco, endereço exacto, família própria, uma só vez", () => {
+  assert.equal(CONTA_PROVA_APAGAR, "prova.apagar.conta@teste.vivanomads.test");
+  const c = ELENCO.filter((x) => x.email === CONTA_PROVA_APAGAR);
+  assert.equal(c.length, 1);
+  assert.equal(c[0].familia, "prova");
+  assert.equal(c[0].nome, "Prova Apagar Conta");
+  assert.equal(ELENCO.filter((x) => x.familia === "prova").length, 1, "a família tem só esta conta");
+  assert.equal((c[0] as { totp?: boolean }).totp, undefined, "sem TOTP");
+});
+
+test("A2 — ORDEM-DUET-2362: as marcas exactas (morador, teste, sem equipe nem QA/leitor, sem alertas)", () => {
+  const c = ELENCO.find((x) => x.email === CONTA_PROVA_APAGAR)!;
+  assert.deepEqual(c.marcas, { role: "tenant", is_teste: true, qa_admin: false, qa_leitor: false, recebe_alertas_operacionais: false });
+});
+
+test("A3 — ORDEM-DUET-2362: no domínio de testes, fora da lista de exceções", () => {
+  assert.deepEqual(contasForaDoDominio([CONTA_PROVA_APAGAR], []), []);
+  assert.ok(!EXCECOES.some((x) => x.email === CONTA_PROVA_APAGAR));
+});
+
+test("A4 — ORDEM-DUET-2362: a semente recria a conta apagada (senha do elenco, nome, marcas) e não a duplica", async () => {
+  const b = bancoFalso();
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
+  const conta = b.contas.filter((x) => x.email === CONTA_PROVA_APAGAR);
+  assert.equal(conta.length, 1);
+  assert.equal(conta[0].senha, SENHA);
+  const perfil = b.perfis.get(conta[0].id)!;
+  assert.deepEqual(
+    { full_name: perfil.full_name, role: perfil.role, is_teste: perfil.is_teste, qa_admin: perfil.qa_admin, qa_leitor: perfil.qa_leitor, alertas: perfil.recebe_alertas_operacionais },
+    { full_name: "Prova Apagar Conta", role: "tenant", is_teste: true, qa_admin: false, qa_leitor: false, alertas: false },
+  );
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
+  assert.equal(b.contas.filter((x) => x.email === CONTA_PROVA_APAGAR).length, 1, "segunda corrida: nada duplicado");
+  assert.ok(b.escritas.includes(`atualizarConta ${conta[0].id}`), "segunda corrida: só actualiza a senha");
+  assert.ok(!b.totp.has(conta[0].id), "sem TOTP");
+});
+
+test("A5 — ORDEM-DUET-2362: a conferência apanha a conta em falta e cada marca errada", () => {
+  const certos = ELENCO.map((c) => ({ email: c.email, ...c.marcas }));
+  assert.deepEqual(conferirElenco({ perfis: certos, qaEntradas: {}, totp: { "equipe.decide@teste.vivanomads.test": true } }), []);
+  const sem = certos.filter((p) => p.email !== CONTA_PROVA_APAGAR);
+  assert.ok(conferirElenco({ perfis: sem, qaEntradas: {}, totp: { "equipe.decide@teste.vivanomads.test": true } }).some((m) => m.includes(CONTA_PROVA_APAGAR) && m.includes("prova")));
+  for (const [marca, errado] of [["role", "owner"], ["is_teste", false], ["qa_admin", true], ["qa_leitor", true], ["recebe_alertas_operacionais", true]] as const) {
+    const perfis = certos.map((p) => (p.email === CONTA_PROVA_APAGAR ? { ...p, [marca]: errado } : p));
+    const erros = conferirElenco({ perfis, qaEntradas: {}, totp: { "equipe.decide@teste.vivanomads.test": true } });
+    assert.ok(erros.some((m) => m.startsWith(`${CONTA_PROVA_APAGAR}: ${marca}`)), `${marca}: ${erros.join("; ")}`);
+  }
 });
