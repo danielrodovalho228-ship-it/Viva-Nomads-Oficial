@@ -114,7 +114,10 @@ export async function portoSupabase({ url, chaveServico, chaveAnon, senha, saida
         const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
         falha("listar contas", error);
         const us = data?.users ?? [];
-        todas.push(...us.map((u) => ({ id: u.id, email: u.email ?? "" })));
+        // ORDEM-DUET-2387: a conta já apagada no Auth (deleted_at; a prova de apagar a conta, ORDEM-DUET-2362, deixa-a assim,
+        // com o e-mail trocado por um valor aleatório) não é uma conta viva: não entra na guarda D7 nem na procura por
+        // e-mail. Uma conta VIVA fora do domínio e fora das exceções continua a ser recusada.
+        todas.push(...us.filter((u) => !u.deleted_at).map((u) => ({ id: u.id, email: u.email ?? "" })));
         if (us.length < 1000) return todas;
       }
     },

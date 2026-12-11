@@ -13,7 +13,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CONTA_PROVA_APAGAR, DOMINIO_TESTE, ELENCO, FAMILIAS, paraDominioDeTestes, conferirElenco, contasForaDoDominio, travaDaSemente, IMOVEIS_DA_SEMENTE } from "../../scripts/teste/elenco.mjs";
-import { semear } from "../../scripts/teste/semear.mjs";
+import { semear, portoSupabase } from "../../scripts/teste/semear.mjs";
 import { PERSONAS, criarContrato as criarContratoDaPersona, renovarContrato as renovarContratoDaPersona } from "../../scripts/lab/personas.mjs";
 
 type Conta = { id: string; email: string; senha?: string; meta?: Record<string, unknown> };
@@ -621,4 +621,33 @@ test("2387 — o porto real escreve na qualification_checklists só sem um aprov
   assert.match(fn, /if \(\(data \?\? \[\]\)\.length\) return false;/);
   assert.match(fn, /\.insert\(\{ property_id: propertyId, owner_id: ownerId, document_status: "approved", document_reviewed_at: new Date\(\)\.toISOString\(\) \}\)/);
   assert.doesNotMatch(fn, /\.(update|delete|upsert)\(/, "nunca altera nem apaga");
+});
+
+// ORDEM-DUET-2387: a corrida de 11/12 (48846598404) parou na D7 com a conta gasta pela prova de apagar a conta — apagada
+// no Auth (deleted_at) e com o e-mail trocado por um valor aleatório. O porto REAL (fetch falso) não a lista; uma conta
+// viva fora do domínio continua listada (e a D7 recusa-a).
+test("2387 — listarContas do porto real ignora só a conta apagada no Auth (deleted_at)", async () => {
+  const antes = globalThis.fetch;
+  globalThis.fetch = (async (url: string | URL | Request) => {
+    const u = new URL(String(url instanceof Request ? url.url : url));
+    if (u.pathname.endsWith("/auth/v1/admin/users")) {
+      const users = [
+        { id: "a1", email: "ana.lima@teste.vivanomads.test", aud: "authenticated" },
+        { id: "a2", email: "z40gffAleatorio_semDominio", aud: "authenticated", deleted_at: "2026-12-11T15:20:58Z" },
+        { id: "a3", email: "viva@gmail.com", aud: "authenticated" },
+        { id: "a4", email: "apagada@gmail.com", aud: "authenticated", deleted_at: "2026-12-11T15:20:58Z" },
+        { id: "a5", phone: "5534999999999", aud: "authenticated" },
+      ];
+      return new Response(JSON.stringify({ users, aud: "authenticated" }), { status: 200, headers: { "content-type": "application/json", "x-total-count": "3" } });
+    }
+    return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  try {
+    const real = await portoSupabase({ url: "http://semente.invalid", chaveServico: "servico", chaveAnon: "anon", senha: "x" });
+    const contas = await real.listarContas();
+    assert.deepEqual(contas, [{ id: "a1", email: "ana.lima@teste.vivanomads.test" }, { id: "a3", email: "viva@gmail.com" }, { id: "a5", email: "" }]);
+    assert.deepEqual(contasForaDoDominio(contas.map((c: { email: string }) => c.email), EXCECOES), ["viva@gmail.com", ""], "as vivas fora do domínio (mesmo sem e-mail) continuam recusadas");
+  } finally {
+    globalThis.fetch = antes;
+  }
 });
