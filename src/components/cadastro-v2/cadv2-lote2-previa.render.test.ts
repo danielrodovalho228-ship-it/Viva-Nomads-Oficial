@@ -89,3 +89,13 @@ test("Lote 2 (decisão 2): o nome acessível da prévia é o do protótipo — c
   assert.match(PAGINA, new RegExp(`<aside className="hidden lg:block" aria-label="${nomeColuna}" data-testid="novo-resumo">`));
   assert.doesNotMatch(PAGINA + ler("app/(dashboard)/dashboard/imoveis/novo/previa-anuncio.tsx"), /aria-label="Visualização do anúncio"/);
 });
+
+// Pista 3 (mordida ao #4537): o lugar da foto vazia também tem a pele do protótipo — o ícone passou de h-8 a h-6 neste
+// lote e nada o prendia (a t2384 mede o cartão, não o ícone; um h-8 de volta passava pela suíte inteira).
+test("Lote 2 #5: sem foto, o ícone do lugar da foto tem o tamanho do protótipo", () => {
+  const icone = classeDoPrototipo(/<ImageIcon className="([^"]+)" aria-hidden \/>A foto principal aparece aqui/);
+  const real = ler("app/(dashboard)/dashboard/imoveis/novo/previa-anuncio.tsx").match(/<ImageIcon className="([^"]+)" aria-hidden \/>A foto principal aparece aqui/)?.[1];
+  assert.equal(real, icone, "o ícone do lugar da foto = o do protótipo");
+  const html = desenhar();
+  assert.match(html, /data-testid="previa-sem-foto"><svg[^>]*class="[^"]*\bh-6 w-6\b/);
+});
