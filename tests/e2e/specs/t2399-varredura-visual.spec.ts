@@ -1,0 +1,145 @@
+import { test, expect, type Page } from "@playwright/test";
+import AxeBuilder from "@axe-core/playwright";
+import { bloqueantes } from "../../../src/lib/lab/axe-regras";
+import { ALVO_MINIMO_PX } from "../../../src/lib/lab/alvos-toque";
+import { LARGURAS_VARREDURA, PAGINAS_VARREDURA, conferirAchados, descreverAchados, textoCortado, type Achado, type MedidaCorte } from "../../../src/lib/lab/varredura-visual";
+
+/*
+  T2399 — varredura visual (ordem 2391, Pista 3) @varredura-visual. Superfícies 1–4: o visitante (página inicial e as
+  institucionais), a busca e o anúncio, a 390, 768 e 1280 px, deslogado. Em cada tela: imagem quebrada, cartão sem foto,
+  controle tapado por outro elemento (rolado até o meio da tela, o toque no centro dele não chega nele), texto cortado
+  sem reticências, rolagem lateral, alvo de toque < 44 px (a 390) e axe sério ou crítico. Os achados conhecidos estão
+  em src/lib/lab/varredura-visual.ts (EXCECOES_VISUAIS), cada um com o motivo e a pista; achado novo cai, exceção que
+  deixou de acontecer também cai. A guarda não fecha item visual sozinha (E780): cada tela anexa a captura.
+*/
+test.use({ storageState: { cookies: [], origins: [] } });
+
+type Bruto = {
+  lateral: number;
+  quebradas: string[];
+  semFoto: string[];
+  tapados: string[];
+  cortes: { alvo: string; m: MedidaCorte }[];
+  alvos: { alvo: string; largura: number; altura: number }[];
+};
+
+async function medir(page: Page): Promise<Bruto> {
+  return page.evaluate(async (ALVO) => {
+    const quadro = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const vis = (e: Element) => {
+      const b = e.getBoundingClientRect();
+      const s = getComputedStyle(e);
+      return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0 && !e.closest("[aria-hidden=true], [inert]");
+    };
+    const texto = (e: Element) => ((e as HTMLElement).innerText || e.getAttribute("aria-label") || (e as HTMLImageElement).alt || "").trim().replace(/\s+/g, " ").slice(0, 40);
+    const nome = (e: Element) => {
+      const h = e as HTMLElement;
+      const t = h.dataset.testid ? `[data-testid=${h.dataset.testid}]` : h.id ? `#${h.id}` : "";
+      const x = texto(e);
+      return `${e.tagName.toLowerCase()}${t}${x ? ` "${x}"` : ""}`;
+    };
+    // Rola até o fim e volta: as imagens preguiçosas carregam.
+    for (let y = 0; y < document.documentElement.scrollHeight; y += Math.round(window.innerHeight * 0.8)) {
+      window.scrollTo(0, y);
+      await new Promise((r) => setTimeout(r, 150));
+    }
+    window.scrollTo(0, 0);
+    await new Promise((r) => setTimeout(r, 800));
+    const W = window.innerWidth;
+    const lateral = Math.max(0, document.documentElement.scrollWidth - W);
+    const quebradas = [...document.querySelectorAll("img")].filter((i) => i.complete && i.naturalWidth === 0 && vis(i)).map((i) => `${nome(i)} src=${(i.currentSrc || i.src).split("?")[0].slice(-60)}`);
+    const semFoto = [...document.querySelectorAll("[data-testid=cartao-foto]")]
+      .filter(vis)
+      .filter((f) => ![...f.querySelectorAll("img")].some((i) => i.complete && i.naturalWidth > 0))
+      .map((f) => nome(f.closest("[data-testid=cartao-imovel]") ?? f));
+    const cortes = [...document.querySelectorAll("h1,h2,h3,h4,h5,p,a,button,span,label,li,dt,dd,strong,small")]
+      .filter(vis)
+      .filter((e) => e.children.length === 0 && (e.textContent || "").trim().length > 0)
+      .map((e) => {
+        const s = getComputedStyle(e);
+        const h = e as HTMLElement;
+        const m = {
+          cortaFora: [s.overflow, s.overflowX, s.overflowY].some((o) => o === "hidden" || o === "clip"),
+          reticencias: s.textOverflow === "ellipsis",
+          limiteLinhas: !!s.webkitLineClamp && s.webkitLineClamp !== "none",
+          largura: h.clientWidth,
+          altura: h.clientHeight,
+          scrollLargura: h.scrollWidth,
+          scrollAltura: h.scrollHeight,
+          clipado: (s.clip && s.clip !== "auto") || (s.clipPath && s.clipPath !== "none") ? true : false,
+        };
+        return { alvo: nome(e), m };
+      });
+    const controles = [...document.querySelectorAll("a[href], button, input:not([type=hidden]), select, textarea, [role=button]")].filter(vis);
+    const alvos = controles
+      .filter((e) => e.tagName !== "A")
+      .map((e) => {
+        const r = e.getBoundingClientRect();
+        const tipo = e.getAttribute("type");
+        const rot = (tipo === "checkbox" || tipo === "radio") && e.closest("label") ? e.closest("label")!.getBoundingClientRect() : r;
+        return { alvo: nome(e), largura: rot.width, altura: rot.height };
+      });
+    const tapados: string[] = [];
+    for (const e of controles.slice(0, 160)) {
+      const r0 = e.getBoundingClientRect();
+      if (r0.height > window.innerHeight * 0.6 || r0.width < 2 || r0.height < 2) continue;
+      e.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" as ScrollBehavior });
+      await quadro();
+      const r = e.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      if (x < 0 || y < 0 || x > W || y > window.innerHeight) continue;
+      const t = document.elementFromPoint(x, y);
+      if (!t || t === e || e.contains(t) || t.contains(e) || e.closest("label")?.contains(t)) continue;
+      tapados.push(`${nome(e)} sob ${nome(t)}`);
+    }
+    window.scrollTo(0, 0);
+    void ALVO;
+    return { lateral, quebradas, semFoto, tapados, cortes, alvos };
+  }, ALVO_MINIMO_PX);
+}
+
+function achadosDe(b: Bruto, largura: number, axe: { id: string; impact?: string | null; nodes: { target: unknown[] }[] }[]): Achado[] {
+  const a: Achado[] = [];
+  if (b.lateral > 1) a.push({ checagem: "rolagem-lateral", alvo: "página", detalhe: `${b.lateral} px a mais que a janela` });
+  for (const q of b.quebradas) a.push({ checagem: "imagem-quebrada", alvo: q.split(" src=")[0], detalhe: q });
+  for (const s of b.semFoto) a.push({ checagem: "cartao-sem-foto", alvo: s, detalhe: "o cartão abre sem foto carregada" });
+  for (const t of [...new Set(b.tapados)]) a.push({ checagem: "sobreposto", alvo: t.split(" sob ")[0], detalhe: t });
+  for (const c of b.cortes) if (textoCortado(c.m)) a.push({ checagem: "texto-cortado", alvo: c.alvo, detalhe: `${c.m.largura}x${c.m.altura} mostra ${c.m.scrollLargura}x${c.m.scrollAltura}` });
+  if (largura <= 400) {
+    for (const x of b.alvos) if (x.altura < ALVO_MINIMO_PX - 1 && x.largura < ALVO_MINIMO_PX * 3) a.push({ checagem: "alvo-pequeno", alvo: x.alvo, detalhe: `${Math.round(x.largura)}x${Math.round(x.altura)}` });
+  }
+  for (const v of bloqueantes(axe)) a.push({ checagem: "axe", alvo: v.id, detalhe: `${v.impact} em ${v.nodes.length}: ${v.nodes.slice(0, 3).map((n) => n.target.map(String).join(" ")).join(" | ")}` });
+  // Um achado por alvo e checagem (o mesmo botão repetido na lista conta uma vez).
+  const vistos = new Set<string>();
+  return a.filter((x) => (vistos.has(`${x.checagem}|${x.alvo}`) ? false : (vistos.add(`${x.checagem}|${x.alvo}`), true)));
+}
+
+for (const largura of LARGURAS_VARREDURA) {
+  test.describe(`T2399 — varredura visual a ${largura} px @varredura-visual`, () => {
+    test.use({ viewport: { width: largura, height: largura === 390 ? 844 : largura === 768 ? 1024 : 900 } });
+
+    for (const pagina of PAGINAS_VARREDURA) {
+      test(`${pagina.superficie} · ${pagina.nome}`, async ({ page }, info) => {
+        test.skip(info.project.name !== "chromium", "só no projeto do site (chromium)");
+        test.setTimeout(180_000);
+        if (pagina.nome === "anuncio") {
+          await page.goto("/buscar", { waitUntil: "domcontentloaded" });
+          const link = page.locator("[data-testid=card-resultado] a[href^='/imoveis/']").first();
+          await expect(link, "a busca tem um anúncio para abrir").toBeVisible({ timeout: 30_000 });
+          await page.goto((await link.getAttribute("href"))!, { waitUntil: "domcontentloaded" });
+        } else {
+          await page.goto(pagina.rota, { waitUntil: "domcontentloaded" });
+        }
+        await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
+        const bruto = await medir(page);
+        const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+        const achados = achadosDe(bruto, largura, violations);
+        console.log(`VARREDURA ${pagina.nome} ${largura} ${new URL(page.url()).pathname} ${JSON.stringify(achados)}`);
+        await info.attach(`${pagina.nome}-${largura}.jpg`, { body: await page.screenshot({ fullPage: true, type: "jpeg", quality: 50 }), contentType: "image/jpeg" });
+        const c = conferirAchados(achados, pagina.nome, largura);
+        expect(descreverAchados(c), `${pagina.nome} @${largura}`).toBe("");
+      });
+    }
+  });
+}
