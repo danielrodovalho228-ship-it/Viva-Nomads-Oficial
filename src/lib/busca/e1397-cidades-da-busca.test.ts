@@ -29,3 +29,9 @@ test("a folha Buscar abre num portal no <body>, fora da faixa fixa da /buscar", 
   assert.match(barra, /import \{ createPortal \} from "react-dom";/);
   assert.match(barra, /aberto &&\s*createPortal\(\s*<FolhaBusca\b[\s\S]*?\/>,\s*document\.body,?\s*\)/);
 });
+
+// Mordida da Pista 3 (#4527): a regra diz "começa (ou contém)"; sem um caso do meio da palavra, trocar `includes` por
+// `startsWith` passava. Quem digita o fim do nome ("landia") também vê a cidade.
+test("a sugestão aparece também para um pedaço do meio do nome", () => {
+  for (const q of ["landia", "lândia", "dia, mg"]) assert.deepEqual(sugestoesDeCidade(q), ["Uberlândia, MG"], q);
+});
