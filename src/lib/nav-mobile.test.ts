@@ -123,7 +123,9 @@ test("a barra decide o papel pela regra única (admin sem barra) e flutua com a 
   assert.match(f, /papelDaBarra\(\{ admin: user\?\.role === "admin"/);
   assert.match(f, /if \(!papel \|\| tabs\.length === 0\) return null;/);
   assert.match(f, /shadow-flutuante/);
-  assert.match(f, /gridTemplateColumns: `repeat\(\$\{tabs\.length\}, minmax\(0, 1fr\)\)`/);
+  // Asserção alterada (E1404, 11/12): a barra desenha a lista que recebe (no site, as do papel + Entrar/Conta; no app, as do
+  // papel). Antes: repeat\(\$\{tabs\.length\}, ...\).
+  assert.match(f, /gridTemplateColumns: `repeat\(\$\{lista\.length\}, minmax\(0, 1fr\)\)`/);
 });
 
 test("Central no app: botão Ativar notificações e atalhos visíveis só no app", () => {

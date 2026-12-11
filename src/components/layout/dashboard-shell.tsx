@@ -37,7 +37,8 @@ import { MenuCascata } from "@/components/layout/menu-cascata";
 import { ANUNCIAR, destinoForaDoPapel, menuDoPainel } from "@/config/menu-painel";
 import { barraAdminPara, MINHA_CONTA_ADMIN } from "@/config/menu-admin";
 import { PapelAtivo, SeloEquipe } from "@/components/layout/papel-ativo";
-import { papelDaBarra } from "@/lib/nav-mobile";
+import { isFlowRoute, papelDaBarra } from "@/lib/nav-mobile";
+import { ProvedorContaDaCasca } from "@/components/account/conta-da-casca";
 import { useParceiroAprovado, usePreferenciaParceiro } from "@/lib/use-papel-barra";
 import { MenuConta, Sino, SubabasPainel, TopoPainel, prefixoPapel } from "@/components/layout/topo-dono";
 import { abasDoPapelPainel, itensDaEquipe, type ItemConta } from "@/config/abas-painel";
@@ -332,6 +333,9 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   // painel do parceiro em todas as páginas das contas de parceiro aprovado.
   const { papelTopo, itensConta } = contaDaCasca({ admin: display.role === "admin", modo: mode === "owner" ? "owner" : "tenant", parceiroAprovado, preferenciaParceiro, pathname, temImovel });
   const comContrato = estadiaAtiva || contratosParaAssinar > 0;
+  // E1404 (Daniel, 11/12): no celular o topo do painel sai — a barra de baixo leva a Conta (com o selo dos avisos). Fica no
+  // /admin (sem barra de baixo; o ☰ é a única navegação) e nas telas de fluxo (sem barra de baixo, o topo é a volta).
+  const semTopoNoCelular = !!papelTopo && !isFlowRoute(pathname);
   const abasTopo = abasDoPapelPainel(papelTopo, { comContrato });
   const aoAcaoConta = (acao: NonNullable<ItemConta["acao"]>) => {
     if (acao === "sair") handleSignOut();
@@ -429,7 +433,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
         {papelTopo && (
           <TopoPainel papel={papelTopo} abas={abasTopo} pathname={pathname} nome={nomeAvatar} foto={fotoNav} itensConta={itensConta} onAcao={aoAcaoConta} />
         )}
-        <div className={cn("web-only flex h-16 items-center justify-between gap-2 border-b border-sage-200 bg-white px-4 sm:px-8 lg:h-12 lg:justify-end print:hidden", papelTopo && "lg:hidden")} data-testid="topo-celular">
+        <div className={cn("web-only flex h-16 items-center justify-between gap-2 border-b border-sage-200 bg-white px-4 sm:px-8 lg:h-12 lg:justify-end print:hidden", papelTopo && "lg:hidden", semTopoNoCelular && "max-md:hidden")} data-testid="topo-celular">
           {/* E1046: `min-h-11` dá os 44 px à própria âncora (eram 32); o símbolo e o nome ficam centrados nela, e a barra
               tem 64 px, por isso o desenho não muda. É o mesmo conserto do E960 no logo do site público. */}
           <Logo prefetch={false} className="min-h-11 lg:hidden" />
@@ -473,7 +477,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
           {papelTopo && <FaixaCritico pathname={pathname} />}
           {/* E720: o "← Voltar" padrão de toda tela interna (menos as que já têm o próprio). */}
           <VoltarPainel />
-          {children}
+          {/* E1404: a tela Conta mostra os atalhos do avatar (modo, Parceiro, Ajuda, Painel admin) — os mesmos da casca. */}
+          <ProvedorContaDaCasca value={{ itens: itensConta, onAcao: aoAcaoConta }}>{children}</ProvedorContaDaCasca>
           {/* Espaço para a barra inferior não cobrir o conteúdo (só mobile). */}
           <div className="vn-tabbar-spacer h-20 md:hidden print:hidden" aria-hidden />
         </main>

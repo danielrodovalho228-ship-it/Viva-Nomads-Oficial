@@ -19,6 +19,12 @@ const outro = { email: `outro.t672.${sufixo}@lab.vivanomads.test`, nome: "Otávi
 const ids: Record<string, string> = {};
 
 const BARRA_DONO = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
+// Asserção alterada (E1404, 11/12): no celular o topo saiu. A barra de baixo tem a 6ª aba (Conta) e os nomes curtos; o
+// menu do avatar mora nos Atalhos da tela Conta (troca de modo e Ajuda; "Minha conta" é a própria tela; o Sair, no fim).
+const BARRA_DONO_CELULAR = ["Início", "Anúncios", "Interesse", "Contratos", "Chat", "Conta"];
+const barraDoDono = (largura: number) => (largura < 768 ? BARRA_DONO_CELULAR : BARRA_DONO);
+const menuEsperado = (largura: number, modo: "Modo morador" | "Modo proprietário") =>
+  largura < 768 ? [modo, "Ajuda"] : ["Minha conta", modo, "Ajuda", "Sair"];
 const COMUNS = ["/dashboard/mensagens", "/dashboard/conta", "/dashboard/notificacoes", "/dashboard"];
 
 type Papel = "proprietario" | "morador";
@@ -44,6 +50,13 @@ async function rotulosDaBarra(p: Page, largura: number, papel: Papel): Promise<s
 
 /** Abre o menu do avatar do papel atual e devolve os rótulos dos itens. */
 async function abrirMenu(p: Page, largura: number, papel: Papel): Promise<string[]> {
+  if (largura < 768) {
+    // E1404: a aba Conta abre a tela Conta; os itens do antigo menu do avatar ficam no grupo "Atalhos".
+    await p.locator(`nav[data-papel="${papel}"]`).filter({ visible: true }).first().getByRole("link", { name: /Conta$/ }).click();
+    const atalhos = p.getByTestId("conta-menu").locator('[data-grupo="atalhos"]');
+    await expect(atalhos).toBeVisible({ timeout: 20_000 });
+    return atalhos.locator("a, button").evaluateAll((els) => els.map((e) => ((e as HTMLElement).innerText || "").split("\n")[0].trim()));
+  }
   const id = largura >= 1024 ? `conta-${px(papel)}` : `conta-${px(papel)}-celular`;
   const botao = largura >= 1024 ? p.getByTestId(id) : p.getByTestId("topo-celular").getByTestId(id);
   await expect(botao).toBeVisible({ timeout: 20_000 });
@@ -55,7 +68,8 @@ async function abrirMenu(p: Page, largura: number, papel: Papel): Promise<string
 
 async function trocarPara(p: Page, largura: number, de: Papel, para: Papel) {
   const id = largura >= 1024 ? `conta-${px(de)}` : `conta-${px(de)}-celular`;
-  await p.getByTestId(`${id}-${para === "morador" ? "modo-morador" : "modo-proprietario"}`).click();
+  if (largura < 768) await p.getByTestId("conta-menu").getByRole("button", { name: para === "morador" ? /Modo morador/ : /Modo proprietário/ }).click();
+  else await p.getByTestId(`${id}-${para === "morador" ? "modo-morador" : "modo-proprietario"}`).click();
   await expect.poll(() => papelNaTela(p, largura), { message: `@${largura}: um clique troca para ${para}`, timeout: 30_000 }).toBe(para);
   // E fica: a guarda de rota não desfaz a troca.
   await p.waitForTimeout(2_000);
@@ -116,9 +130,9 @@ test.describe("T672 — E190: troca de modo em um clique, barras certas e papel 
       await expect.poll(() => papelNaTela(p, largura), { timeout: 30_000 }).toBe("proprietario");
 
       // Barra do dono, exata.
-      expect(await rotulosDaBarra(p, largura, "proprietario"), `@${largura}: barra do proprietário`).toEqual(BARRA_DONO);
+      expect(await rotulosDaBarra(p, largura, "proprietario"), `@${largura}: barra do proprietário`).toEqual(barraDoDono(largura));
       // Menu do avatar do dono.
-      expect(await abrirMenu(p, largura, "proprietario"), `@${largura}: menu do avatar (dono)`).toEqual(["Minha conta", "Modo morador", "Ajuda", "Sair"]);
+      expect(await abrirMenu(p, largura, "proprietario"), `@${largura}: menu do avatar (dono)`).toEqual(menuEsperado(largura, "Modo morador"));
       await p.screenshot({ path: `${SAIDA}/t672-menu-dono-${largura}.png` });
 
       // Um clique → morador, com "Estadia" e nada do dono.
@@ -126,13 +140,13 @@ test.describe("T672 — E190: troca de modo em um clique, barras certas e papel 
       const barraMorador = await rotulosDaBarra(p, largura, "morador");
       console.log(`t672|${largura}|barra-morador|${JSON.stringify(barraMorador)}`);
       expect(barraMorador, `@${largura}: barra do morador com Estadia`).toContain("Estadia");
-      for (const r of ["Anúncios", "Interessados"]) expect(barraMorador, `@${largura}: nada do dono na barra do morador`).not.toContain(r);
+      for (const r of ["Anúncios", "Interessados", "Interesse"]) expect(barraMorador, `@${largura}: nada do dono na barra do morador`).not.toContain(r);
       await navegarSemMudarPapel(p, largura, "morador");
 
       // Menu do morador e um clique → proprietário.
-      expect(await abrirMenu(p, largura, "morador"), `@${largura}: menu do avatar (morador)`).toEqual(["Minha conta", "Modo proprietário", "Ajuda", "Sair"]);
+      expect(await abrirMenu(p, largura, "morador"), `@${largura}: menu do avatar (morador)`).toEqual(menuEsperado(largura, "Modo proprietário"));
       await trocarPara(p, largura, "morador", "proprietario");
-      expect(await rotulosDaBarra(p, largura, "proprietario"), `@${largura}: barra do proprietário depois de voltar`).toEqual(BARRA_DONO);
+      expect(await rotulosDaBarra(p, largura, "proprietario"), `@${largura}: barra do proprietário depois de voltar`).toEqual(barraDoDono(largura));
       await navegarSemMudarPapel(p, largura, "proprietario");
       await p.screenshot({ path: `${SAIDA}/t672-volta-dono-${largura}.png` });
       await p.context().close();

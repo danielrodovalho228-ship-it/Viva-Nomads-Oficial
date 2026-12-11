@@ -39,10 +39,10 @@ const lidoEm = async (id: string) => ((await adm().from("avisos").select("lido_e
 
 // No celular o topo do app (AppHeader) também tem uma cópia escondida do sino: tudo pelo topo visível.
 function topo(p: Page, largura: number) {
-  return largura === 390 ? p.getByTestId("topo-celular") : p.getByTestId("topo-morador");
+  return largura === 768 ? p.getByTestId("topo-celular") : p.getByTestId("topo-morador");
 }
 function sino(p: Page, largura: number) {
-  return topo(p, largura).getByTestId(largura === 390 ? "sino-morador-celular" : "sino-morador");
+  return topo(p, largura).getByTestId(largura === 768 ? "sino-morador-celular" : "sino-morador");
 }
 
 test.describe("T830 — E444: sino com prioridade e faixa de crítico", () => {
@@ -57,12 +57,13 @@ test.describe("T830 — E444: sino com prioridade e faixa de crítico", () => {
     await apagarContas([ids.morador]);
   });
 
-  for (const largura of [390, 1280] as const) {
+  // Asserção alterada (E1404, 11/12): o topo do painel (com o sino) saiu do celular; a 390 os avisos são a contagem na aba Conta e a página Notificações. O sino lê-se a 768, onde o topo segue.
+  for (const largura of [768, 1280] as const) {
     test(`${largura} px`, async ({ browser }) => {
       await semearAvisos();
       const p = await entrar(browser, morador.email, senha);
-      await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
-      const px = largura === 390 ? "morador-celular" : "morador";
+      await p.setViewportSize({ width: largura, height: largura === 768 ? 844 : 900 });
+      const px = largura === 768 ? "morador-celular" : "morador";
       await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
 
       // 3a. Número "9+" na cor da maior prioridade (crítico).

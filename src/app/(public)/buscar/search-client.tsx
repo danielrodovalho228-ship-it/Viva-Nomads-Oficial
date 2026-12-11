@@ -777,7 +777,8 @@ export function SearchClient({
       {/* E780: no celular a faixa de filtros (chips + Mais filtros · Ordenar · Mapa) fica PRESA logo abaixo do cabeçalho, inteira, e
           a contagem rola por baixo dela. Antes tudo rolava e o cabeçalho fixo cobria a metade de cima dos chips. No computador
           (lg+) a faixa segue no fluxo. */}
-      <div className="sticky top-18 z-30 bg-white lg:static" data-testid="busca-topo-fixo" data-barra-fixa>
+      {/* E1404: no celular não há barra do topo — a faixa encosta no topo (top 0); no tablet, abaixo do topo público (72 px). */}
+      <div className="sticky top-0 z-30 bg-white md:top-18 lg:static" data-testid="busca-topo-fixo" data-barra-fixa>
       {/* E1390 (decisão do Daniel, 10/12): no celular a barra e a linha de controles vão de fora a fora — só a margem
           pequena (16 px, a do FF); nada de coluna estreita centrada. */}
       {/* E1397 (à FF): a barra encosta no cabeçalho — só 8 px de ar (antes 24 a 32 px vazios). */}

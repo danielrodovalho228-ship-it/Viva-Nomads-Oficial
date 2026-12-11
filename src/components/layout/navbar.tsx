@@ -42,6 +42,8 @@ function MeuPainel({ nome, foto, onClick, className }: { nome: string; foto: str
  * Cabeçalho público — E176 (PUBLICO-A, mockups aprovados): Imóveis · Para proprietários (L-072) · Empresas + "Fale com a Viva" em texto
  * + Entrar (logado: "Meu painel"). Fundo clean, verde da marca. O cabeçalho NÃO some na /buscar: logo, links e conta
  * ficam (como no Furnished Finder). Abaixo de 1024 px, o mesmo conteúdo no menu hambúrguer.
+ * E1404 (Daniel, 11/12): no CELULAR (< 768 px) o cabeçalho sai — a página abre direto no conteúdo. Entrar/Conta é a 6.ª aba
+ * da barra de baixo; os links moram no rodapé; a marca, no rodapé e nos ecrãs de entrada. No tablet e no computador, fica.
  */
 export function Navbar() {
   const [open, setOpen] = useState(false);
@@ -80,7 +82,7 @@ export function Navbar() {
   }, []);
 
   return (
-    <header className={cn("sticky top-0 z-40 border-b bg-white transition-shadow", scrolled ? "border-line shadow-flutuante" : "border-transparent")} data-testid="topo-publico">
+    <header className={cn("sticky top-0 z-40 max-md:hidden border-b bg-white transition-shadow", scrolled ? "border-line shadow-flutuante" : "border-transparent")} data-testid="topo-publico">
       <nav className="flex h-18 w-full items-center gap-8 px-4 py-3 sm:px-8 2xl:gap-12 2xl:px-12">
         {/* E960: alvo de 44 px no toque (o logo mede 32 px); o cabeçalho próprio da 404 tinha, e o E916 trouxe a 404 para cá.
             Devolução de 19/11: o `alvo-toque` só estende a área em tela de toque (um ::after) e o retângulo da âncora

@@ -29,11 +29,14 @@ test.describe("T562 — E190: Modo proprietário em 1 toque", () => {
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await p.goto("/dashboard/favoritos", { waitUntil: "domcontentloaded" });
-      const id = largura === 390 ? "conta-morador-celular" : "conta-morador";
-      const botao = largura === 390 ? p.getByTestId("topo-celular").getByTestId(id) : p.getByTestId(id);
+      // Asserção alterada (E1404, 11/12): no celular o avatar do topo saiu; a aba Conta abre a tela Conta, onde o
+      // "Modo proprietário" é um toque (nos Atalhos).
+      const id = "conta-morador";
+      const botao = largura === 390 ? p.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: /Conta$/ }) : p.getByTestId(id);
       await expect(botao).toBeVisible({ timeout: 30_000 });
       await botao.click();
-      await p.getByTestId(`${id}-modo-proprietario`).click();
+      if (largura === 390) await p.getByTestId("conta-menu").getByRole("button", { name: /Modo proprietário/ }).click();
+      else await p.getByTestId(`${id}-modo-proprietario`).click();
       await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
       const abasDono = largura === 390 ? p.getByRole("navigation", { name: "Navegação principal" }) : p.getByTestId("abas-dono");
       await expect(abasDono.locator("a").filter({ hasText: "Anúncios" })).toHaveCount(1, { timeout: 30_000 });

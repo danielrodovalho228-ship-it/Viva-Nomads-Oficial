@@ -22,6 +22,10 @@ test.describe("T2389 — E1404 sem a barra do topo no celular", () => {
     // Nenhum rótulo cortado com 6 abas.
     const cortados = await barra(page).locator("a > span:last-child").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
     expect(cortados).toEqual([]);
+    // Nada sem casa: os destinos do antigo menu ☰ estão no rodapé (Planos só com a chave de preços).
+    const rodape = page.locator("footer");
+    for (const [nome, href] of [["Buscar imóveis", "/buscar"], ["Para proprietários", "/para-proprietarios"], ["Para empresas", "/empresas"], ["Ser avaliador", "/parceiros/avaliadores"], ["Fale com a Viva", "/ajuda/fale-com-a-viva"]] as const)
+      await expect(rodape.getByRole("link", { name: nome, exact: true }), nome).toHaveAttribute("href", href);
     // A busca vem antes do título no herói.
     const busca = await page.getByTestId("busca-principal").boundingBox();
     const h1 = await page.locator("h1").first().boundingBox();
@@ -63,7 +67,7 @@ test.describe("T2389 — E1404 sem a barra do topo no celular", () => {
         await page.goto("/dashboard");
         await expect(page.getByTestId("topo-celular")).toBeHidden();
         for (const r of c.curtos) await expect(barra(page).getByText(r, { exact: true })).toBeVisible();
-        const conta = barra(page).getByRole("link", { name: /^Conta/ });
+        const conta = barra(page).getByRole("link", { name: /Conta$/ });
         await expect(conta).toHaveAttribute("href", "/dashboard/conta");
         await conta.click();
         await expect(page).toHaveURL(/\/dashboard\/conta$/);

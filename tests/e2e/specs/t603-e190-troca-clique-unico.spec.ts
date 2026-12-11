@@ -37,11 +37,14 @@ async function esperarPapel(p: Page, largura: number, papel: Papel) {
 
 /** UM clique: abre a Conta e toca no item de troca. */
 async function trocarUmClique(p: Page, largura: number, de: Papel, item: "modo-proprietario" | "modo-morador") {
-  const id = largura === 390 ? `conta-${de}-celular` : `conta-${de}`;
-  const botao = largura === 390 ? p.getByTestId("topo-celular").getByTestId(id) : p.getByTestId(id);
+  // Asserção alterada (E1404, 11/12): no celular o avatar do topo saiu; a aba Conta abre a tela Conta, onde a troca de
+  // modo é um clique (nos Atalhos).
+  const id = `conta-${de}`;
+  const botao = largura === 390 ? p.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: /Conta$/ }) : p.getByTestId(id);
   await expect(botao).toBeVisible({ timeout: 30_000 });
   await botao.click();
-  await p.getByTestId(`${id}-${item}`).click();
+  if (largura === 390) await p.getByTestId("conta-menu").getByRole("button", { name: item === "modo-morador" ? /Modo morador/ : /Modo proprietário/ }).click();
+  else await p.getByTestId(`${id}-${item}`).click();
   await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
 }
 

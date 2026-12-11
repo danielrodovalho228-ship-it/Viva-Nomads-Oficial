@@ -10,6 +10,8 @@ import {
   CalendarDays,
   Users,
   FileSignature,
+  LogIn,
+  UserRound,
 } from "lucide-react";
 import { abasDoPapelPainel, type AbaPainel, type ContextoAbas, type IconeAba } from "../config/abas-painel.ts";
 
@@ -29,7 +31,7 @@ export interface MobileTab {
   /** Sem sessão, a aba leva aqui em vez do login (ex.: Início do visitante = a home). */
   hrefSemLogin?: string;
   /** Chave de contador (badge). Preenchido pela casca quando houver dado. */
-  badge?: "mensagens" | "interessados" | "equipe";
+  badge?: "mensagens" | "interessados" | "equipe" | "avisos";
   /** Rótulo curto quando a barra tem mais de 5 abas (ex.: admin com "Equipe"), para não encavalar. */
   curto?: string;
   /** Prefixos que também deixam a aba ativa (ex.: as subabas). */
@@ -72,6 +74,7 @@ function paraBarra(a: AbaPainel): MobileTab {
     authRequired: a.authRequired,
     hrefSemLogin: a.hrefSemLogin,
     badge: a.badge,
+    curto: a.curto,
     descricao: a.descricao,
     ativoEm: [...(a.ativoEm ?? []), ...(a.subabas ?? []).flatMap((s) => [s.href, ...(s.ativoEm ?? [])])].filter((h) => h !== a.href),
   };
@@ -105,6 +108,34 @@ export function papelDaBarra(p: {
   pathname?: string;
 }): PapelBarra | null {
   return papelAtivo({ admin: p.admin, modo: p.modo, parceiroEscolhido: !!p.preferenciaParceiro, parceiroAprovado: p.parceiroAprovado, pathname: p.pathname });
+}
+
+/**
+ * E1404 (Daniel, 11/12): sem a barra do topo no celular, a entrada da conta vira a 6.ª aba da barra de baixo do SITE —
+ * "Entrar" sem sessão; "Conta" com sessão, com o selo de contagem dos avisos (o número do antigo sino). As telas que moram
+ * na Conta (Notificações, Avaliações) também a acendem. O app tem o seu cabeçalho com a Conta: lá a barra fica com 5.
+ */
+export function abaDaConta(logado: boolean): MobileTab {
+  if (!logado) return { href: "/auth", label: "Entrar", icon: LogIn, descricao: "Entrar ou criar conta" };
+  return {
+    href: "/dashboard/conta",
+    label: "Conta",
+    icon: UserRound,
+    badge: "avisos",
+    // Sem `descricao`: o nome acessível vem do conteúdo — o selo ("3 avisos não lidos") e o rótulo "Conta".
+    ativoEm: ["/dashboard/notificacoes", "/dashboard/avaliacoes"],
+  };
+}
+
+/** As abas da barra do site no celular: as do papel + Entrar/Conta (E1404). */
+export function abasDaBarraWeb(papel: PapelBarra | null, ctx: ContextoAbas | undefined, logado: boolean): MobileTab[] {
+  const abas = abasDoPapel(papel, ctx);
+  return abas.length ? [...abas, abaDaConta(logado)] : [];
+}
+
+/** O rótulo na barra: com mais de 5 abas, o nome curto ("Chat", "Interesse"); o título da tela não muda (E1404). */
+export function rotuloDaAba(tab: Pick<MobileTab, "label" | "curto">, total: number): string {
+  return total > 5 && tab.curto ? tab.curto : tab.label;
 }
 
 /** Abas do papel (admin: nenhuma). */

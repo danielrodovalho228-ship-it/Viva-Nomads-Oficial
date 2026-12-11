@@ -21,8 +21,12 @@ test("menu da Conta no celular: um H1 só ('Conta'), sem capa de foto (A1; Promp
 test("cada item do menu tem ícone, título e descrição curta", () => {
   const itens = menu.match(/\{\s*(?:href|onClick):[^}]*\}/g) ?? [];
   // NAV-A: as oito seções (SECOES_CONTA, cada uma com descrição) e Sair; o trabalho mora na barra verde.
-  assert.equal(itens.length, 2, `esperava as seções e o Sair, achei ${itens.length}`);
-  for (const it of itens) assert.match(it, /descricao: (?:"|s\.descricao)/, `item sem descrição: ${it}`);
+  // Asserção alterada (E1404, 11/12): sem a barra do topo no celular, os atalhos do avatar (troca de modo, Parceiro, Ajuda,
+  // Painel admin) moram na Conta — mais dois moldes de item (o da ação e o do link), com a descrição do ATALHO (a.descricao).
+  // Antes: 2 itens e /descricao: (?:"|s\.descricao)/.
+  assert.equal(itens.length, 4, `esperava as seções, os atalhos (ação e link) e o Sair, achei ${itens.length}`);
+  for (const it of itens) assert.match(it, /descricao: (?:"|s\.descricao|a\.descricao)/, `item sem descrição: ${it}`);
+  for (const d of menu.match(/"[a-z-]+": \{ icon: \w+, descricao: "[^"]+" \}/g) ?? []) assert.match(d, /descricao: "/, d);
   for (const d of readFileSync(new URL("./conta/secoes.ts", import.meta.url), "utf8").match(/\{ id: "[^}]*\}/g) ?? []) assert.match(d, /descricao: "/, d);
   assert.match(menu, /\{it\.descricao &&/);
 });

@@ -49,8 +49,8 @@ for (const largura of [360, 390]) {
       await expect(flut).toBeHidden();
       await nadaTampa(page);
       await page.evaluate(() => window.scrollTo(0, 0));
-      await page.getByTestId("nav-menu").click();
-      await expect(page.getByTestId("nav-menu-lista").getByRole("link", { name: "Fale com a Viva" })).toHaveAttribute("href", "/ajuda/fale-com-a-viva");
+      // Asserção alterada (E1404, 11/12): sem a barra do topo no celular, o caminho do Fale com a Viva é o rodapé (antes: o menu ☰ do topo).
+      await expect(page.locator("footer").getByRole("link", { name: "Fale com a Viva", exact: true })).toHaveAttribute("href", "/ajuda/fale-com-a-viva");
       // E931 (regra final, ORDEM-DUET-030): a /ajuda tem o flutuante (no celular ele segue oculto, como em todas as
       // telas, E246). E95: na /buscar ele não aparece (cobre os filtros e os cartões); a ajuda fica como link no fim.
       await page.goto("/ajuda", { waitUntil: "networkidle" });

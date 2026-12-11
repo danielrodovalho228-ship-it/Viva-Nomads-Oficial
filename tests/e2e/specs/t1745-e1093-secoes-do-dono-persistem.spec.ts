@@ -44,7 +44,8 @@ async function conferirInicioDeDona(page: Page, w: number, quando: string) {
   await expect(page.getByTestId("inicio-sem-leitura"), `${quando}: sem aviso de leitura falhada`).toHaveCount(0);
   await expect(page.getByTestId("inicio-so-morador"), `${quando}: não é o Início do morador`).toHaveCount(0);
   const barra = barraDoDono(page, w);
-  for (const aba of ["Anúncios", "Interessados", "Contratos"]) await expect(barra.locator("a").filter({ hasText: aba }), `${quando}: aba ${aba}`).toHaveCount(1);
+  // Asserção alterada (E1404, 11/12): a 390 a barra de baixo tem 6 abas (a Conta) e usa o nome curto "Interesse".
+  for (const aba of ["Anúncios", w === 390 ? "Interesse" : "Interessados", "Contratos"]) await expect(barra.locator("a").filter({ hasText: aba }), `${quando}: aba ${aba}`).toHaveCount(1);
 }
 
 async function conferirCartaoDaAvaliacao(page: Page, quando: string) {
@@ -100,12 +101,15 @@ test.describe("T1745 — E1093: as secções do painel do dono continuam lá dep
   test("2. 'não li' não é 'não tem': com a rota do menu sem conseguir ler os imóveis, a dona em modo morador continua com 'Modo proprietário', e a leitura repete-se", async ({ browser }) => {
     await gravarModo(ids.dona, "tenant");
     const p = await entrar(browser, dona.email, senha);
-    for (const w of LARGURAS) {
+    for (const w0 of LARGURAS) {
+      // Asserção alterada (E1404, 11/12): o avatar do topo (com a troca de modo) saiu do celular; a 390 a troca mora nos
+      // Atalhos da tela Conta. O menu do avatar do celular lê-se a 768, onde o topo segue.
+      const w = w0 === 390 ? 768 : w0;
       await largura(p, w);
       await p.unroute(ROTA);
       await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
-      const id = w === 390 ? "conta-morador-celular" : "conta-morador";
-      const botao = w === 390 ? p.getByTestId("topo-celular").getByTestId(id) : p.getByTestId(id);
+      const id = w === 768 ? "conta-morador-celular" : "conta-morador";
+      const botao = w === 768 ? p.getByTestId("topo-celular").getByTestId(id) : p.getByTestId(id);
       const modoProprietario = p.getByTestId(`${id}-modo-proprietario`);
       const abrirConta = async () => {
         if (!(await p.getByTestId(`menu-${id}`).isVisible())) await botao.click();

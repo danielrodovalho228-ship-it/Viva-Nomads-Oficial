@@ -10,7 +10,9 @@ test("a faixa de filtros fica num contêiner sticky abaixo do cabeçalho (top-18
   const i = busca.indexOf('data-testid="busca-topo-fixo"');
   assert.ok(i > 0);
   const tag = busca.slice(busca.lastIndexOf("<div", i), i);
-  assert.match(tag, /sticky top-18 z-30 bg-white lg:static/);
+  // Asserção alterada (E1404, 11/12): no celular não há barra do topo — a faixa encosta no topo (top-0) e fica abaixo do
+  // topo público (top-18) do tablet em diante. Antes: /sticky top-18 z-30 bg-white lg:static/.
+  assert.match(tag, /sticky top-0 z-30 bg-white md:top-18 lg:static/);
   const dentro = busca.slice(i, busca.indexOf('data-testid="linha-contagem"'));
   assert.match(dentro, /<BarraPilulas/);
 });

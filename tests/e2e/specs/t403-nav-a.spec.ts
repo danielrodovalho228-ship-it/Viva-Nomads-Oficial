@@ -65,20 +65,30 @@ test.describe("T403 — NAV-A: Conta só a pessoa; trabalho na barra verde", () 
         const p = await abrir(browser, email, w, w === 390 ? "/dashboard/conta" : "/dashboard/conta/dados");
         const lista = w === 390 ? p.getByTestId("conta-menu") : p.getByTestId("conta-menu-lateral");
         await lista.waitFor({ timeout: 20_000 });
-        const rotulos = (await lista.locator("a").allInnerTexts()).map((t) => t.split("\n")[0].trim()).filter(Boolean);
+        // Asserção alterada (E1404, 11/12): a 390 a tela Conta absorveu o menu do avatar (que saiu com o topo) num grupo
+        // próprio, "Atalhos" (Modo, Parceiro, Ajuda e, só para a equipa, Painel admin). A lista da pessoa conta-se fora dele.
+        const daPessoa = w === 390 ? lista.locator('[data-testid="conta-grupo"]:not([data-grupo="atalhos"])') : lista;
+        const rotulos = (await daPessoa.locator("a").allInnerTexts()).map((t) => t.split("\n")[0].trim()).filter(Boolean);
         expect(rotulos, quem).toEqual(CONTA);
+        if (w === 390) {
+          const atalhos = (await lista.locator('[data-grupo="atalhos"] a').allInnerTexts()).map((t) => t.split("\n")[0].trim());
+          expect(atalhos, `${quem}: atalhos`).toEqual(quem === "admin" ? ["Ajuda", "Painel admin"] : ["Ajuda"]);
+        }
         if (w === 390) await expect(lista.getByRole("button", { name: /Sair/ })).toBeVisible();
-        for (const fora of FORA_DA_CONTA) await expect(lista.getByText(fora, { exact: true }), `${quem}: ${fora}`).toHaveCount(0);
+        for (const fora of FORA_DA_CONTA) await expect(daPessoa.getByText(fora, { exact: true }), `${quem}: ${fora}`).toHaveCount(0);
         await semRolagemLateral(p);
         if (quem === "morador") await p.screenshot({ path: `${SAIDA}/t403-conta-depois-${w}.png`, fullPage: w === 390 });
         await p.context().close();
       }
     });
 
-    test(`2. a ${w} px: a navegação (topo e Conta) de morador, dono e admin`, async ({ browser }) => {
+    // Asserção alterada (E1404, 11/12): o topo do painel saiu do celular (a 390 o sino é a contagem na aba Conta e o
+    // Painel admin está nos Atalhos da tela Conta, conferidos no caso 1); o topo do celular segue a 768.
+    const largura = w === 390 ? 768 : w;
+    test(`2. a ${largura} px: a navegação (topo e Conta) de morador, dono e admin`, async ({ browser }) => {
       for (const [quem, email] of [["morador", morador.email], ["dono", dono.email], ["admin", admin.email]] as const) {
-        const p = await abrir(browser, email, w, "/dashboard");
-        const barra = await navegacao(p, w);
+        const p = await abrir(browser, email, largura, "/dashboard");
+        const barra = await navegacao(p, largura);
         // E176: o avatar é curto (Minha conta · Modo · Ajuda · Sair); as verificações moram na Conta ("Segurança e
         // verificações"). Na navegação fica o sino, que leva às Notificações (página única).
         // E444: o sino é um botão que abre o painel de avisos ("Ver todas" leva às Notificações) — não um link.
@@ -94,7 +104,7 @@ test.describe("T403 — NAV-A: Conta só a pessoa; trabalho na barra verde", () 
           expect(doAdmin, quem).toEqual([0, 0]);
         }
         await semRolagemLateral(p);
-        await p.screenshot({ path: `${SAIDA}/t403-barra-${quem}-${w}.png` });
+        await p.screenshot({ path: `${SAIDA}/t403-barra-${quem}-${largura}.png` });
         await p.context().close();
       }
     });
