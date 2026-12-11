@@ -14,6 +14,8 @@ test("a página no caminho da rolagem da aba (deslizando, ou já no alvo): a con
   assert.equal(aPessoaRolou({ deixada, agora: 4576 }), false, "no alvo");
   assert.equal(aPessoaRolou({ deixada, agora: 2300 }), false, "a meio do deslize suave");
   assert.equal(aPessoaRolou({ deixada, agora: 4578 }), false, "2 px de arredondamento não contam");
+  // Pista 3 (re-mordida do #4545): a folga é de 2 px para os DOIS lados — 2 px aquém da partida também é arredondamento.
+  assert.equal(aPessoaRolou({ deixada: { de: 4576, alvo: 4576 }, agora: 4574 }), false, "2 px aquém não contam");
   assert.equal(aPessoaRolou({ deixada: null, agora: 900 }), false, "sem toque na aba, nada a conferir");
 });
 
