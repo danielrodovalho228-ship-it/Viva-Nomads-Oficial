@@ -374,7 +374,7 @@ export function EtapaPreco(p: {
             }}
             placeholder="3.200"
             className={cn(CLASSE_CAMPO_V2, p.erros.preco ? "border-red-700" : "border-line")}
-            ariaDescribedBy={p.erros.preco ? "preco-erro" : temSugestaoPreco ? "preco-sugestao" : undefined}
+            ariaDescribedBy={undefined}
             testid="cadastro-preco"
           />
         ),
