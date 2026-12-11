@@ -18,6 +18,12 @@ on:
         description: "Refazer só as capturas do protótipo F1 (t2370)"
         type: boolean
         default: false
+      so_capturas_e1427:
+        # E1427 menu único (11/12): as 20 capturas do protótipo (t2400) no ambiente do laboratório, referência da t2401 e
+        # da construção da casca. Ligado, salta as imagens-base dos 3 specs e refaz só estas capturas.
+        description: "Refazer só as capturas do protótipo do menu único E1427 (t2400)"
+        type: boolean
+        default: false
   pull_request:
     paths:
       - ".github/workflows/linhas-de-base.yml"
@@ -122,7 +128,7 @@ jobs:
       - name: Refazer as imagens-base (t245, t263, t271)
         # --update-snapshots reescreve TODAS as imagens dos 3 specs e nunca reprova por diferença de imagem;
         # erro de outra natureza (elemento não achado, timeout) continua aparecendo na saída.
-        if: ${{ !inputs.so_capturas_f1 }}
+        if: ${{ !inputs.so_capturas_f1 && !inputs.so_capturas_e1427 }}
         continue-on-error: true
         run: |
           # E1040: só `npx playwright …` corre na imagem oficial, com a rede do runner e como o utilizador do runner (os
@@ -158,17 +164,36 @@ jobs:
           TESTES_BASE_URL: http://localhost:3123
           GERAR_CAPTURAS_F1: "1"
 
+      - name: Refazer as capturas do protótipo do menu único E1427 (t2400, só a pedido)
+        # A t2400 só escreve com GERAR_CAPTURAS_E1427=1: na suíte normal salta e a t2401 compara com as capturas do
+        # repositório. Aqui é o pedido: grava as 20 em docs/capturas/e1427-menu-unico, na mesma imagem do laboratório.
+        if: ${{ inputs.so_capturas_e1427 }}
+        continue-on-error: true
+        run: |
+          npx() {
+            if [ "${1:-}" != playwright ]; then command npx "$@"; return; fi
+            shift
+            docker run --rm --network host --ipc host --user "$(id -u):$(id -g)" -e HOME=/tmp \
+              -v "$PWD:$PWD" -w "$PWD" \
+              $(env | cut -d= -f1 | grep -E '^(NEXT_PUBLIC_|LAB_|TESTES_|INTEGRACOES_|SUPABASE_|PLAYWRIGHT_|GERAR_CAPTURAS_E1427$|CI$)' | sed 's/^/-e /') \
+              mcr.microsoft.com/playwright:v1.61.1-noble npx playwright "$@"
+          }
+          npx playwright test t2400-e1427-menu-unico-capturas --project=chromium --trace off --reporter=list > tests/laboratorio/saida/linhas-de-base.txt 2>&1
+        env:
+          TESTES_BASE_URL: http://localhost:3123
+          GERAR_CAPTURAS_E1427: "1"
+
       - name: Listar o que mudou em relação ao que está no repositório
         if: ${{ !cancelled() }}
         run: |
-          git add -N tests/e2e/visual docs/capturas/f1-vistoria-guiada
+          git add -N tests/e2e/visual docs/capturas/f1-vistoria-guiada docs/capturas/e1427-menu-unico
           {
             echo "## Imagens-base refeitas"
             echo
-            git diff --stat -- tests/e2e/visual docs/capturas/f1-vistoria-guiada | tail -n 80
+            git diff --stat -- tests/e2e/visual docs/capturas/f1-vistoria-guiada docs/capturas/e1427-menu-unico | tail -n 80
           } | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p linhas-de-base
-          git ls-files -m -o --exclude-standard tests/e2e/visual docs/capturas/f1-vistoria-guiada | xargs -r -I{} cp --parents {} linhas-de-base/
+          git ls-files -m -o --exclude-standard tests/e2e/visual docs/capturas/f1-vistoria-guiada docs/capturas/e1427-menu-unico | xargs -r -I{} cp --parents {} linhas-de-base/
 
       - name: Guardar as imagens para revisão
         if: ${{ !cancelled() }}
