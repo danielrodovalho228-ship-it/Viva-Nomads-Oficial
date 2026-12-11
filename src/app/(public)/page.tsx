@@ -71,6 +71,8 @@ export default async function HomePage() {
   return (
     <>
       <JsonLd dados={organizacao(SITE_URL)} />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/mutante-nao-existe.png" alt="mutante" width={40} height={40} />
       {/* ───────── HERO (ordem bab1b2aa): foto em largura cheia + UMA busca ───────── */}
       <section className="relative overflow-hidden bg-night text-white" data-testid="hero-home">
         {/* Fundo: poster = LCP; vídeo só em desktop sem reduced-motion. */}
