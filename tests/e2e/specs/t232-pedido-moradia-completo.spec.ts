@@ -163,7 +163,8 @@ test.describe("T232 — pedido de moradia completo", () => {
     await expect(cartao.getByTestId("pedido-faixa")).toHaveText("R$ 2.500 a R$ 4.000");
     await cartao.getByTestId("oferecer-imovel").click();
     await expect(cartao.getByTestId("oferta-form")).toBeVisible();
-    await cartao.getByTestId("oferta-imovel").selectOption(ids.imovel!);
+    // Asserção alterada (E1391 D8, 11/12): o imóvel da oferta escolhe-se em cartões de rádio, não num <select>.
+    await cartao.getByTestId(`oferta-imovel-${ids.imovel}`).check();
     await cartao.getByTestId("oferta-enviar").click();
     await expect(pDono.locator(`[data-testid="pedido-dono-cartao"][data-pedido="${ids.pedido}"]`)).toHaveCount(0, { timeout: 20_000 });
     await abrirAba(pDono, "respondidos");

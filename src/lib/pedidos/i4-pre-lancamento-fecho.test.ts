@@ -26,14 +26,16 @@ test("I4 fecho (A3/A9): a chave entra uma vez e o aviso só abre com o valor del
   assert.equal(pagina.split("avisoPreLancamento").length - 1, 3, "a constante: declarada, na condição e no texto");
 });
 
+// Asserção alterada (E1391 D11, 11/12): a edição do pedido (?editar=) não repete o aviso — a pessoa já publicou e já o
+// leu; o bloco continua letra a letra, aberto só pela chave e fechado só na edição.
 test("I4 fecho (A3/A5/A6/A7/A9): o bloco do aviso é este, letra a letra — nada que o esconda ou o abra sem a chave", () => {
-  const ini = pagina.indexOf("      {avisoPreLancamento && (\n");
+  const ini = pagina.indexOf("      {avisoPreLancamento && !editarId && (\n");
   assert.ok(ini > 0, "a condição abre com o valor da chave");
   const fim = pagina.indexOf("      )}\n", ini);
   assert.equal(
     pagina.slice(ini, fim + "      )}\n".length),
     [
-      "      {avisoPreLancamento && (",
+      "      {avisoPreLancamento && !editarId && (",
       '        <p className="mt-3 flex gap-2 rounded-xl border border-line bg-surface-2 px-4 py-3 text-sm text-ink" data-testid="pedido-aviso-pre-lancamento">',
       '          <Info className="mt-1 h-4 w-4 shrink-0 text-forest" aria-hidden />',
       "          <span>{avisoPreLancamento}</span>",

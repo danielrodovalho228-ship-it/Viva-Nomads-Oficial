@@ -10,6 +10,9 @@ import { cn } from "@/lib/utils";
  * degradê (padrão visual do produto) — que rola a fileira. Sem sobra (computador), nada aparece e nada muda.
  * `classeExterna` posiciona o conjunto (margens); `className` e o resto vão para a fileira em si.
  */
+/** Largura de cada seta "‹ ›" da fileira (h-11 w-11). */
+const SETA_PX = 44;
+
 export function FileiraRolavel({
   as: Tag = "div",
   classeExterna,
@@ -24,6 +27,16 @@ export function FileiraRolavel({
     const el = ref.current;
     if (!el) return;
     const medir = () => setSobra({ esq: el.scrollLeft > 1, dir: el.scrollLeft + el.clientWidth < el.scrollWidth - 1 });
+    // E1391 D5: o item ativo (aria-current="page") começa à vista, fora das setas de 44 px — antes a subaba ativa do mural
+    // ("Pedidos na cidade") ficava fora do ecrã a 390.
+    const ativo = el.querySelector<HTMLElement>('[aria-current="page"]');
+    if (ativo && el.scrollWidth > el.clientWidth) {
+      const r = ativo.getBoundingClientRect();
+      const c = el.getBoundingClientRect();
+      if (r.right > c.right - SETA_PX) el.scrollLeft += r.right - (c.right - SETA_PX);
+      const r2 = ativo.getBoundingClientRect();
+      if (r2.left < c.left + SETA_PX && el.scrollLeft > 0) el.scrollLeft -= c.left + SETA_PX - r2.left;
+    }
     medir();
     el.addEventListener("scroll", medir, { passive: true });
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(medir);

@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { pedidoNovoNoPainel } from "./rota-protegida.ts";
+import { pedidoNovoNoPainel } from "./pedido-novo-no-painel.ts";
 
 test("D4: logado, /pedidos/novo vai para o painel com a mesma query; o visitante fica", () => {
   assert.equal(pedidoNovoNoPainel("/pedidos/novo", "", true), "/dashboard/pedidos/novo");
