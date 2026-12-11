@@ -1,6 +1,7 @@
 "use client";
 
 import { CampoReais } from "@/components/ui/campo-reais";
+import { CamposPrazo } from "@/components/anuncio/campos-prazo";
 import { LimpezaEstadiaCampos, formDeLimpeza, type LimpezaEstadiaForm } from "@/components/anuncio/limpeza-estadia-campos";
 import { RegrasCasaCampos, estadosConvivencia, formDeRegrasCasa, payloadDeRegrasCasa, type RegrasCasaForm } from "@/components/anuncio/regras-casa-campos";
 import { OPCOES_FUMO } from "@/lib/anuncio/regras-casa";
@@ -613,29 +614,10 @@ export function EditarImovelClient({
               <DateFieldBR value={availableUntil} onChange={setAvailableUntil} ariaLabel="Disponível até (opcional)" className="input min-w-0" />
             </label>
           </div>
-          <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <label className="text-sm">
-              <span className="mb-1 block font-medium text-ink">Estadia mínima (dias)</span>
-              <input
-                type="number"
-                min={1}
-                value={minPeriod}
-                onChange={(e) => setMinPeriod(e.target.value)}
-                placeholder=" "
-                className="input"
-              />
-            </label>
-            <label className="text-sm">
-              <span className="mb-1 block font-medium text-ink">Estadia máxima (dias)</span>
-              <input
-                type="number"
-                min={Number(minPeriod) || 1}
-                value={maxPeriod}
-                onChange={(e) => setMaxPeriod(e.target.value)}
-                placeholder=" "
-                className="input"
-              />
-            </label>
+          {/* E2408: os mesmos cartões do assistente (antes, campos numéricos livres: 7 ou 365 passavam). Só 30 a 180 dias;
+              o servidor confere de novo (erroPrazoDoAnuncio). */}
+          <div className="mt-4">
+            <CamposPrazo minPeriod={minPeriod} setMinPeriod={setMinPeriod} maxPeriod={maxPeriod} setMaxPeriod={setMaxPeriod} />
           </div>
 
           {/* Datas bloqueadas (o dono fecha períodos) — salva sozinho. */}
