@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
  * `classeExterna` posiciona o conjunto (margens); `className` e o resto vão para a fileira em si.
  */
 /** Largura de cada seta "‹ ›" da fileira (h-11 w-11). */
-const SETA_PX = 44;
+const SETA_PX = 0;
 
 export function FileiraRolavel({
   as: Tag = "div",
