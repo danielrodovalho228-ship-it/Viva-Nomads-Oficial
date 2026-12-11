@@ -165,7 +165,10 @@ test("E42: todos os grupos da folha mostram contagem e desabilitam em 0 (fonte)"
   const pilulas = readFileSync(new URL("../../components/busca/barra-pilulas.tsx", import.meta.url), "utf8");
   for (const t of ["pilula-tipo-", "pilula-preco-", "pilula-nivel-"]) assert.ok(!pilulas.includes(t), `${t} saiu da barra`);
   assert.match(folha, /facetaUnica\(contar, rascunho, "tipo", o\.valor\)/);
-  assert.match(folha, /facetaUnica\(contar, rascunho, "maxPrice", o\.valor\)/);
+  // Asserção alterada (E1395, 11/12): o Preço virou a barra segmentada do mockup (três tetos e o mínimo "5.000+"); cada
+  // segmento conta a busca com ELE escolhido e desabilita em 0, como a barra de Quartos.
+  assert.match(folha, /f: faceta\(contar\(\{ \.\.\.rascunho, maxPrice: max, minPrice: min \}\), ativo\)/);
+  assert.match(readFileSync(new URL("../../components/busca/folha-quartos.tsx", import.meta.url), "utf8"), /disabled=\{s\.f\.desabilitado\}/);
   // I1: a Estadia mora só na pílula Datas, com a mesma contagem e o mesmo desabilitado em 0.
   assert.ok(!folha.includes("faceta-estadia-"), "a Estadia saiu da folha");
   assert.match(pilulas, /facetaUnica\(p\.contar, f, "periodo", o\.valor\)[\s\S]*?fc\.desabilitado/);

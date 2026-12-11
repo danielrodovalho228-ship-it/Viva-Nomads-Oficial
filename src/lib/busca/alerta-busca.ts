@@ -95,6 +95,8 @@ export function imovelBateComBusca(parametros: string, p: ImovelParaAlerta, minu
   const painel = {
     ...FILTROS_PAINEL_VAZIOS,
     maxPrice: orc >= 300 && orc <= 50000 ? orc : 0,
+    // E1395: o "5.000+" da /buscar (`?precomin=`) — a MESMA leitura; com teto, o teto vence.
+    minPrice: !(orc >= 300 && orc <= 50000) && num("precomin") >= 300 && num("precomin") <= 50000 ? num("precomin") : 0,
     // E1390: quartos (1+ a 5+ ou Studio), banheiros, "Número exato" e acessibilidade — a MESMA leitura da /buscar.
     ...quartosBanheirosDaUrl(sp),
     acessibilidade: acessibilidadeDaUrl(sp.get("acess")),

@@ -113,6 +113,8 @@ export function SearchClient({
   // Raio (km) ao redor do endereço buscado — ajustável quando há endereço.
   const [radiusKm, setRadiusKm] = useState(DEFAULT_RADIUS_KM);
   const [maxPrice, setMaxPrice] = useState(0);
+  // E1395: o "5.000+" do preço segmentado (mockup do E1390) — o mínimo do total por mês; 0 = qualquer.
+  const [minPrice, setMinPrice] = useState(0);
   const [minBedrooms, setMinBedrooms] = useState(0);
   // E1390: banheiros, Studio e "Número exato" (folha Quartos e banheiros) e a acessibilidade informada.
   const [quartosExtra, setQuartosExtra] = useState({ minBathrooms: 0, studioOnly: false, numeroExato: false, exatoBanheiros: false });
@@ -224,6 +226,8 @@ export function SearchClient({
     // Preço: aceita `orcamento` (busca do hero) OU `preco` (sync interno) — A3.
     const orc = num("orcamento") || num("preco");
     if (orc >= 300 && orc <= 50000) setMaxPrice(orc);
+    const minimo = num("precomin");
+    if (minimo >= 300 && minimo <= 50000 && !(orc >= 300 && orc <= 50000)) setMinPrice(minimo);
     // E1390: quartos 1+ a 5+ (ou Studio), banheiros, "Número exato" e acessibilidade — a MESMA leitura do alerta.
     const qb = quartosBanheirosDaUrl(sp);
     if (qb.minBedrooms) setMinBedrooms(qb.minBedrooms);
@@ -317,6 +321,7 @@ export function SearchClient({
     }
     const put = (k: string, on: boolean, v: string) => (on ? params.set(k, v) : params.delete(k));
     put("preco", maxPrice > 0, String(maxPrice));
+    put("precomin", minPrice > 0, String(minPrice));
     put("quartos", minBedrooms > 0, String(minBedrooms));
     put("studio", quartosExtra.studioOnly, "1");
     put("banheiros", quartosExtra.minBathrooms > 0, String(quartosExtra.minBathrooms));
@@ -356,7 +361,7 @@ export function SearchClient({
     // E1047: só com a URL diferente — cada replaceState vira um "restore" do router, que descarta o toque num card em curso.
     sincronizarUrlDaBusca(qs ? `${window.location.pathname}?${qs}` : window.location.pathname);
   }, [
-    locationQuery, geoCenter, radiusKm, maxPrice, minBedrooms, adults, children, maxPeriod, sort,
+    locationQuery, geoCenter, radiusKm, maxPrice, minPrice, minBedrooms, adults, children, maxPeriod, sort,
     typeFilter, faixa, dataEntrada, garantia, petsOnly, petPorte, furnishedOnly,
     readyToLiveOnly, homeOfficeOnly, workLocatedOnly, invoiceOnly, operatedOnly, negociaOnly, silenciosoOnly, contasOnly, precoJustoOnly, comodidades, estadoDestino,
     internetMin, soInternetMedida, datasFlexiveis, nivelMin, niveis, quartosExtra, acessibilidade,
@@ -471,7 +476,7 @@ export function SearchClient({
   // comodidades): a MESMA regra para a lista e para a contagem "Mostrar N imóveis".
   const filtrosPainel: FiltrosPainel = useMemo(
     () => ({
-      maxPrice, minBedrooms, petsOnly, petPorte, homeOfficeOnly, readyToLiveOnly, comodidades,
+      maxPrice, minPrice, minBedrooms, petsOnly, petPorte, homeOfficeOnly, readyToLiveOnly, comodidades,
       periodo: maxPeriod, tipo: typeFilter, garantia, notaOnly: invoiceOnly, gestorOnly: operatedOnly,
       negociaOnly,
       precoJustoOnly,
@@ -482,7 +487,7 @@ export function SearchClient({
       ...quartosExtra,
       acessibilidade,
     }),
-    [quartosExtra, acessibilidade, maxPrice, minBedrooms, petsOnly, petPorte, homeOfficeOnly, readyToLiveOnly, comodidades, maxPeriod, typeFilter, garantia, invoiceOnly, operatedOnly, negociaOnly, silenciosoOnly, contasOnly, precoJustoOnly, internetMin, soInternetMedida, dataEntrada, datasFlexiveis, nivelMin, niveis]
+    [quartosExtra, acessibilidade, maxPrice, minPrice, minBedrooms, petsOnly, petPorte, homeOfficeOnly, readyToLiveOnly, comodidades, maxPeriod, typeFilter, garantia, invoiceOnly, operatedOnly, negociaOnly, silenciosoOnly, contasOnly, precoJustoOnly, internetMin, soInternetMedida, dataEntrada, datasFlexiveis, nivelMin, niveis]
   );
   // E1358: com o filtro especial ligado, o chip do mesmo nome acende no cartão.
   const filtrosDoCartao: FiltrosDoCartao = useMemo(
@@ -598,14 +603,15 @@ export function SearchClient({
   }, [semTempo, estadoDestino, tempos, tempoEmLinhaReta, sort, alvoDestino]);
   const opcoesOrdem = (recentes: string): [string, string][] => [
     ...(estadoDestino.destino ? ([["trabalho", "Mais perto do trabalho"]] as [string, string][]) : []),
+    // E1395: a ordem do mockup aprovado (MOCKUP-E1390, passo 4) — Relevância, Menor preço, Maior preço, Mais recentes.
     ["relevance", "Relevância"],
-    ["recent", recentes],
     ["price-asc", "Menor preço"],
     ["price-desc", "Maior preço"],
+    ["recent", recentes],
   ];
 
   const activeCount =
-    (maxPrice ? 1 : 0) +
+    (maxPrice || minPrice ? 1 : 0) +
     (minBedrooms || quartosExtra.studioOnly ? 1 : 0) +
     (quartosExtra.minBathrooms ? 1 : 0) +
     acessibilidade.length +
@@ -648,6 +654,7 @@ export function SearchClient({
   // "Ampliar a busca": afrouxa os filtros secundários, mantém a cidade e a data.
   function ampliarBusca() {
     setMaxPrice(0);
+    setMinPrice(0);
     setMinBedrooms(0);
     setQuartosExtra({ minBathrooms: 0, studioOnly: false, numeroExato: false, exatoBanheiros: false });
     setAcessibilidade([]);
@@ -679,7 +686,10 @@ export function SearchClient({
   );
   // Só mexe no que a descrição citou; o resto dos filtros fica como a pessoa deixou.
   function aplicarDescricao(f: FiltrosDescricao) {
-    if (f.maxPrice) setMaxPrice(f.maxPrice);
+    if (f.maxPrice) {
+      setMaxPrice(f.maxPrice);
+      setMinPrice(0);
+    }
     if (f.minBedrooms) setMinBedrooms(f.minBedrooms);
     if (f.petsOnly) {
       setPetsOnly(true);
@@ -698,7 +708,10 @@ export function SearchClient({
     if (chave === "local") {
       setLocationQuery("");
       setGeoCenter(null);
-    } else if (chave === "maxPrice") setMaxPrice(0);
+    } else if (chave === "maxPrice") {
+      setMaxPrice(0);
+      setMinPrice(0);
+    }
     else if (chave === "minBedrooms") setMinBedrooms(0);
     else if (chave === "petsOnly") {
       setPetsOnly(false);
@@ -714,7 +727,7 @@ export function SearchClient({
 
   // Muda sempre que um filtro muda: o "Salvar busca" reconsulta se a busca atual já está salva.
   const versaoBusca = [
-    locationQuery, geoCenter?.lat, geoCenter?.lng, radiusKm, maxPrice, minBedrooms, adults, children, maxPeriod, sort, typeFilter,
+    locationQuery, geoCenter?.lat, geoCenter?.lng, radiusKm, maxPrice, minPrice, minBedrooms, adults, children, maxPeriod, sort, typeFilter,
     faixa, dataEntrada, garantia, petsOnly, petPorte, furnishedOnly, readyToLiveOnly, homeOfficeOnly, workLocatedOnly, invoiceOnly, operatedOnly, negociaOnly, silenciosoOnly, contasOnly, precoJustoOnly, comodidades.join(","),
     internetMin, soInternetMedida, datasFlexiveis, nivelMin, niveis.join(","),
     quartosExtra.minBathrooms, quartosExtra.studioOnly, quartosExtra.numeroExato, quartosExtra.exatoBanheiros, acessibilidade.join(","),
@@ -722,6 +735,7 @@ export function SearchClient({
   // E589: define os filtros da busca a partir da folha (sem fechar nada) — o "Mostrar N" e o "Limpar tudo" usam a mesma.
   function definirFiltrosDoPainel(f: FiltrosPainel) {
     setMaxPrice(f.maxPrice);
+    setMinPrice(f.minPrice ?? 0);
     setMinBedrooms(f.studioOnly ? 0 : f.minBedrooms);
     setQuartosExtra({ minBathrooms: f.minBathrooms ?? 0, studioOnly: !!f.studioOnly, numeroExato: !!f.numeroExato, exatoBanheiros: !!f.exatoBanheiros });
     setAcessibilidade(f.acessibilidade ?? []);
@@ -915,20 +929,6 @@ export function SearchClient({
           ordem={sort}
           opcoesOrdem={opcoesOrdem("Mais recentes")}
           onOrdem={(v) => setSort(v as typeof sort)}
-          topo={
-            // E82-A: o 1º bloco da folha é a descrição, recolhida numa linha (tocar abre o campo).
-            <button
-              type="button"
-              onClick={() => {
-                setPainelAberto(false);
-                setDescreverAberto(true);
-              }}
-              className="flex min-h-11 w-full items-center justify-between rounded-lg border border-line px-4 text-left text-sm font-semibold text-ink hover:border-ink"
-              data-testid="folha-descreva"
-            >
-              Descreva com suas palavras <ArrowRight className="h-4 w-4" aria-hidden />
-            </button>
-          }
         />
       )}
 

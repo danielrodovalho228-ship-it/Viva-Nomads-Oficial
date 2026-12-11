@@ -1,4 +1,4 @@
-import { OPCOES_ESTADIA, OPCOES_PRECO, OPCOES_TIPO, type FiltrosPainel } from "./painel-filtros.ts";
+import { OPCOES_ESTADIA, OPCOES_TIPO, rotuloPrecoEscolhido, type FiltrosPainel } from "./painel-filtros.ts";
 import { ROTULO_NIVEL } from "../../config/niveis.ts";
 
 export type IdPilula = "datas" | "local" | "tipo" | "preco" | "nivel" | "ordenar";
@@ -19,7 +19,7 @@ export function valorDaPilula(id: IdPilula, f: FiltrosPainel, extra: { local?: s
   // E921: o destino sozinho só ORDENA a lista (por tempo até lá); com "até N min" ele filtra. O rótulo diz qual dos dois.
   if (id === "local") return extra.perto ? (extra.ateMin ? `Até ${extra.ateMin} min de ${extra.perto}` : `Por tempo até ${extra.perto}`) : extra.local?.trim() || null;
   if (id === "tipo") return OPCOES_TIPO.find((o) => o.valor === f.tipo)?.rotulo ?? null;
-  if (id === "preco") return OPCOES_PRECO.find((o) => o.valor === f.maxPrice)?.rotulo ?? (f.maxPrice ? `Até R$ ${f.maxPrice.toLocaleString("pt-BR")}` : null);
+  if (id === "preco") return rotuloPrecoEscolhido(f);
   if (id === "nivel") return f.nivelMin ? (f.nivelMin === "premium" ? ROTULO_NIVEL.premium : `${ROTULO_NIVEL[f.nivelMin]}+`) : null;
   return extra.ordem ?? null;
 }
