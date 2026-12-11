@@ -93,6 +93,8 @@ export interface ProvaDa0389 {
     eventos: number;
     repetir: boolean;
     eventosAposRepetir: number;
+    /** Pista 3 (ORDEM-2396, item 2): o evento contrato_concluido leva a mesma data e hora do contrato. */
+    eventoComHora: boolean;
     pendMoradorFinal: Pend;
     pendDonoFinal: Pend;
   };
@@ -101,6 +103,8 @@ export interface ProvaDa0389 {
   naoConclui: Record<string, string>;
   seguroFianca: string;
   emAcertoCaucaoAberta: Pend;
+  /** Pista 3 (ORDEM-2396): a devolução por confirmar conta fora do acerto também (o ramo da 0385 que a 0389 reescreve). */
+  acertoAbertoForaDoAcerto: Pend;
   falhaNaoDerruba: { taxa: string; contrato: string; erro: string | null };
   reaplicar: { erro: string | null; registos: number; statusZ: string };
   rollback: { erro: string | null; statusZ: string; eventos: number; pendMoradorZ: Pend; funcoes: number; colunas: number; registos: number };
@@ -221,6 +225,10 @@ async function osCasos(db: postgres.Sql, sql0385: string, mig: string, apl: stri
   await db`insert into public.caucao_acertos (contrato_id, status) values (${aberta.contrato}, 'devolvida_integral')`;
   await db`insert into public.caucao_acertos (contrato_id, status, created_at) values (${aberta.contrato}, 'aguardando_confirmacao', now() + interval '1 minute')`;
 
+  // Pista 3 (ORDEM-2396): um contrato já concluído com uma devolução por confirmar — só o ramo do acerto aberto o apanha.
+  const foraDoAcerto = await contrato(db, 800, { status: "concluido" });
+  await db`insert into public.caucao_acertos (contrato_id, status) values (${foraDoAcerto.contrato}, 'aguardando_confirmacao')`;
+
   const falha = await contrato(db, 700);
   await quasePronto(db, falha, "taxa");
 
@@ -236,6 +244,9 @@ async function osCasos(db: postgres.Sql, sql0385: string, mig: string, apl: stri
   const statusAposPagar = await statusDe(db, z.contrato);
   const concluidoEmPreenchido = (await db`select concluido_em is not null as ok from public.contratos where id = ${z.contrato}`)[0].ok as boolean;
   const eventos = Number((await db`select count(*)::int as n from public.contrato_eventos where contrato_id = ${z.contrato} and tipo = 'contrato_concluido'`)[0].n);
+  const eventoComHora = (await db`select (e.dados ->> 'concluido_em')::timestamptz = c.concluido_em as ok
+    from public.contrato_eventos e join public.contratos c on c.id = e.contrato_id
+    where e.contrato_id = ${z.contrato} and e.tipo = 'contrato_concluido'`)[0]?.ok === true;
   const repetir = (await db`select public.concluir_contrato_se_pronto(${z.contrato}::uuid) as r`)[0].r as boolean;
   const eventosAposRepetir = Number((await db`select count(*)::int as n from public.contrato_eventos where contrato_id = ${z.contrato} and tipo = 'contrato_concluido'`)[0].n);
   await db`update public.chamados set status = 'resolvido' where id = ${chamadoZ}`;
@@ -280,10 +291,11 @@ async function osCasos(db: postgres.Sql, sql0385: string, mig: string, apl: stri
   };
 
   const z_ = {
-    statusAposMigracao, pendMoradorAposMigracao, statusAposPagar, concluidoEmPreenchido, eventos, repetir, eventosAposRepetir,
+    statusAposMigracao, pendMoradorAposMigracao, statusAposPagar, concluidoEmPreenchido, eventos, repetir, eventosAposRepetir, eventoComHora,
     pendMoradorFinal: await pend(db, z.morador), pendDonoFinal: await pend(db, z.dono),
   };
   const emAcertoCaucaoAberta = await pend(db, aberta.morador);
+  const acertoAbertoForaDoAcerto = await pend(db, foraDoAcerto.morador);
 
   const rbErro = await erroDe(() => db.unsafe(rb));
   const rollback = {
@@ -296,7 +308,7 @@ async function osCasos(db: postgres.Sql, sql0385: string, mig: string, apl: stri
     registos: Number((await db`select count(*)::int as n from supabase_migrations.schema_migrations where name = '0389_fecho_do_contrato_e1419'`)[0].n),
   };
 
-  return { antes, z: z_, negativaB, ultimoEvento, naoConclui, seguroFianca, emAcertoCaucaoAberta, falhaNaoDerruba, reaplicar, rollback };
+  return { antes, z: z_, negativaB, ultimoEvento, naoConclui, seguroFianca, emAcertoCaucaoAberta, acertoAbertoForaDoAcerto, falhaNaoDerruba, reaplicar, rollback };
 }
 
 const tipos = (p: Pend) => p.map((x) => x.tipo).sort().join(",");
@@ -313,6 +325,7 @@ export function falhasDa0389(p: ProvaDa0389): string[] {
   se(p.z.concluidoEmPreenchido, "a conclusão fica com data e hora (concluido_em)");
   se(p.z.eventos === 1, `a conclusão regista UM evento contrato_concluido (deu ${p.z.eventos})`);
   se(p.z.repetir === false && p.z.eventosAposRepetir === 1, "repetir não muda nada (sem segundo evento)");
+  se(p.z.eventoComHora, "o evento contrato_concluido leva a data e hora da conclusão (dados.concluido_em = contratos.concluido_em)");
   se(p.z.pendMoradorFinal.length === 0, `positiva: resolvido o chamado, o apagar passa para o morador (deu ${tipos(p.z.pendMoradorFinal)})`);
   se(p.z.pendDonoFinal.length === 0, `positiva: o apagar passa para o dono — a reserva "contrato" não é cobrança (deu ${tipos(p.z.pendDonoFinal)})`);
   se(p.negativaB.antes === "encerrado_em_acerto", `negativa B: sem a confirmação do morador não conclui (ficou ${p.negativaB.antes})`);
@@ -323,6 +336,7 @@ export function falhasDa0389(p: ProvaDa0389): string[] {
   }
   for (const [k, v] of Object.entries(p.naoConclui)) se(v === "encerrado_em_acerto", `não conclui com ${k} (ficou ${v})`);
   se(p.seguroFianca === "concluido", `o seguro-fiança conclui sem acerto de caução (ficou ${p.seguroFianca})`);
+  se(tipos(p.acertoAbertoForaDoAcerto) === "caucao", `fora do acerto, a devolução por confirmar continua pendência de caução (deu ${tipos(p.acertoAbertoForaDoAcerto)})`);
   se(tipos(p.emAcertoCaucaoAberta) === "caucao", `em acerto com a caução por confirmar, a caução continua pendência (deu ${tipos(p.emAcertoCaucaoAberta)})`);
   se(p.falhaNaoDerruba.erro === null && p.falhaNaoDerruba.taxa === "pago", `uma falha do fecho não derruba a escrita de origem (erro ${p.falhaNaoDerruba.erro}; taxa ${p.falhaNaoDerruba.taxa})`);
   se(p.falhaNaoDerruba.contrato === "encerrado_em_acerto", `com o fecho a falhar, o contrato fica em acerto (ficou ${p.falhaNaoDerruba.contrato})`);
