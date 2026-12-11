@@ -5,6 +5,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenh
   T2381 — E1393: os dois vazios do painel que ficaram sem desenho na fornada 6 do E1374. Só no laboratório.
   Morador novo, a 390 e 1280:
     • Solicitações vazia: o desenho "manutencao", um só, à vista, 128×96, antes da frase, sem o ícone de linha;
+    • Buscas salvas: sem nenhuma busca guardada, o vazio da página tem o desenho "busca" (Pista 3, os dois ramos);
     • Buscas salvas: com UMA busca salva, apagá-la deixa o vazio com o desenho "busca" (antes a lista ficava em branco).
 */
 const senha = novaSenha();
@@ -42,6 +43,18 @@ test.describe("T2381 — E1393: Buscas salvas e Solicitações vazias com o dese
       await page.goto("/dashboard/solicitacoes", { waitUntil: "networkidle" });
       await desenhoDoVazio(page, "manutencao", /Você ainda não abriu nenhuma solicitação/);
       await page.screenshot({ path: `tests/laboratorio/saida/t2381-solicitacoes-${largura}.png` });
+    });
+
+    // Pista 3 (mordida da ORDEM-2322): o OUTRO ramo do vazio das buscas salvas — a conta que nunca guardou nenhuma
+    // (o vazio vem da página, no servidor). O Gerente registou "só ícone de linha" num dos dois ramos; os dois ficam presos.
+    test(`${largura} px — Buscas salvas sem nenhuma busca guardada`, async ({ page }) => {
+      await page.setViewportSize({ width: largura, height: 900 });
+      await entrarNaPagina(page, morador.email, senha);
+      await adm().from("buscas_salvas").delete().eq("usuario_id", id!);
+      await page.goto("/dashboard/buscas", { waitUntil: "networkidle" });
+      await expect(page.getByTestId("busca-salva-item")).toHaveCount(0);
+      await desenhoDoVazio(page, "busca", /Nenhuma busca salva ainda/);
+      await page.screenshot({ path: `tests/laboratorio/saida/t2381-buscas-nenhuma-${largura}.png` });
     });
 
     test(`${largura} px — Buscas salvas depois de apagar a última`, async ({ page }) => {
