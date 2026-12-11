@@ -7,25 +7,34 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { aPessoaRolou } from "../../lib/imovel/abas-conferencia.ts";
+import { aPessoaRolou, alvoDaRolagem } from "../../lib/imovel/abas-conferencia.ts";
 
-test("a página onde a aba a deixou: a conferência segue", () => {
-  assert.equal(aPessoaRolou({ deixadaEm: 4576, agora: 4576 }), false);
-  assert.equal(aPessoaRolou({ deixadaEm: 4576, agora: 4578 }), false, "2 px de arredondamento não contam");
+test("a página no caminho da rolagem da aba (deslizando, ou já no alvo): a conferência segue", () => {
+  const deixada = { de: 0, alvo: 4576 };
+  assert.equal(aPessoaRolou({ deixada, agora: 4576 }), false, "no alvo");
+  assert.equal(aPessoaRolou({ deixada, agora: 2300 }), false, "a meio do deslize suave");
+  assert.equal(aPessoaRolou({ deixada, agora: 4578 }), false, "2 px de arredondamento não contam");
+  assert.equal(aPessoaRolou({ deixada: null, agora: 900 }), false, "sem toque na aba, nada a conferir");
 });
 
-test("a página saiu de onde a aba a deixou (para cima ou para baixo): a pessoa rolou, a conferência para", () => {
-  assert.equal(aPessoaRolou({ deixadaEm: 4576, agora: 3676 }), true);
-  assert.equal(aPessoaRolou({ deixadaEm: 4576, agora: 5000 }), true);
-  assert.equal(aPessoaRolou({ deixadaEm: 4576, agora: 4580 }), true);
+test("a página fora do caminho (para lá do alvo ou para trás de onde estava): a pessoa rolou, a conferência para", () => {
+  assert.equal(aPessoaRolou({ deixada: { de: 4576, alvo: 4576 }, agora: 3676 }), true);
+  assert.equal(aPessoaRolou({ deixada: { de: 0, alvo: 4576 }, agora: 6000 }), true);
+  assert.equal(aPessoaRolou({ deixada: { de: 4000, alvo: 4576 }, agora: 3990 }), true);
+});
+
+test("o alvo fica dentro do que a página deixa rolar", () => {
+  assert.equal(alvoDaRolagem(100, 500, 9000), 600);
+  assert.equal(alvoDaRolagem(8800, 900, 9000), 9000);
+  assert.equal(alvoDaRolagem(100, -500, 9000), 0);
 });
 
 const f = readFileSync(new URL("./nav-secoes.tsx", import.meta.url), "utf8");
-test("a conferência confere a regra antes de rolar e guarda onde deixou a página", () => {
+test("a conferência confere a regra antes de rolar e guarda o caminho da rolagem", () => {
   const conferir = f.slice(f.indexOf("const conferir = () =>"), f.indexOf("trava.current = window.setTimeout(conferir, 350);\n  }"));
-  assert.match(conferir, /aPessoaRolou\(\{ deixadaEm: deixada\.current, agora: window\.scrollY \}\)/);
+  assert.match(conferir, /aPessoaRolou\(\{ deixada: deixada\.current, agora: window\.scrollY \}\)/);
   assert.ok(conferir.indexOf("aPessoaRolou") < conferir.indexOf("ir()"), "confere antes de rolar de novo");
-  assert.match(f, /deixada\.current = window\.scrollY/);
+  assert.match(f, /deixada\.current = \{ de: window\.scrollY, alvo:/);
 });
 
 test("roda, toque e teclado da pessoa cancelam as conferências que faltam", () => {

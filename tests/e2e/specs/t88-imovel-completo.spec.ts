@@ -110,10 +110,14 @@ test.describe("T88 — Página do imóvel completa", () => {
     await page.goto(`/imoveis/${ids.imovel}`, { waitUntil: "networkidle" });
     const nav = page.getByTestId("nav-secoes");
     const y = () => page.evaluate(() => Math.round(window.scrollY));
+    // A rolagem da aba é suave (html scroll-smooth): espera o deslize acabar antes de medir onde a aba deixou a página.
+    const assentou = () =>
+      expect.poll(() => page.evaluate(async () => { const a = scrollY; await new Promise((r) => setTimeout(r, 120)); return Math.abs(scrollY - a); }), { timeout: 5_000 }).toBe(0);
 
     // a) Com a roda do rato, logo depois do toque.
     await nav.getByRole("link", { name: /^Avaliações/ }).click();
     await expect(page.getByTestId("avaliacoes-vazio")).toBeInViewport();
+    await assentou();
     const naSecao = await y();
     // Para cima (Avaliações fica perto do fim da página: para baixo pode não haver por onde rolar).
     await page.mouse.move(700, 600);
@@ -124,14 +128,16 @@ test.describe("T88 — Página do imóvel completa", () => {
     await page.waitForTimeout(1_800); // mais que as 4 conferências (4 × 350 ms)
     expect(Math.abs((await y()) - ondeParou), "a página não puxa de volta para Avaliações").toBeLessThanOrEqual(2);
 
-    // b) Rolando até a Localização logo depois do toque (como o passo do teste do computador, sem a pausa da captura).
+    // b) Rolando por código logo depois do toque (como o passo do teste do computador, sem a pausa da captura): depois
+    //    do deslize da aba e antes de acabarem as conferências, a página vai para o topo do anúncio e fica lá.
     await nav.getByRole("link", { name: /^Avaliações/ }).click();
     await expect(nav.getByRole("link", { name: /^Avaliações/ })).toHaveAttribute("aria-current", "true");
-    await page.locator("#localizacao").evaluate((el) => el.scrollIntoView({ block: "start" }));
-    const naLocalizacao = await y();
+    await assentou();
+    await page.locator("#visao-geral").evaluate((el) => el.scrollIntoView({ block: "start", behavior: "instant" }));
+    const noTopo = await y();
     await page.waitForTimeout(1_800);
-    expect(Math.abs((await y()) - naLocalizacao), "continua na Localização").toBeLessThanOrEqual(2);
-    await expect(nav.getByRole("link", { name: "Localização" })).toHaveAttribute("aria-current", "true");
+    expect(Math.abs((await y()) - noTopo), "continua na Visão geral").toBeLessThanOrEqual(2);
+    await expect(nav.getByRole("link", { name: /^Visão geral/ })).toHaveAttribute("aria-current", "true");
 
     // c) O que o E781 garante continua: tocar na aba, sem rolar, leva e deixa a seção logo abaixo das abas presas.
     await nav.getByRole("link", { name: /^Avaliações/ }).click();
