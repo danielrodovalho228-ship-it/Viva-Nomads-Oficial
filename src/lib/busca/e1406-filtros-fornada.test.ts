@@ -15,6 +15,7 @@ import { FILTROS_PAINEL_VAZIOS, OPCOES_ORCAMENTO, orcamentoDoValor, precoDaUrl, 
 import { localCasaImovel, nomeDoLocalNoTitulo } from "./cidades-da-busca.ts";
 import { situacaoBuscaVazia } from "../busca-vazia.ts";
 import { totalDoCartao } from "../cartao-modelo.ts";
+import { fonteSemComentarios as semComentarios } from "../fonte-sem-comentarios.ts";
 
 const sp = (q: string) => new URLSearchParams(q);
 
@@ -144,7 +145,6 @@ test("M8: a cidade atendida da busca é a mesma de CITIES (a lista oficial)", as
 
 // ——— A ligação no ecrã (fonte): as regras acima são as que a /buscar e as folhas usam. ———
 const lerFonte = async (rel: string) => (await import("node:fs")).readFileSync(new URL(rel, import.meta.url), "utf8");
-const semComentarios = (s: string) => s.replace(/\{\/\*[\s\S]*?\*\/\}/g, "").replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
 
 test("ecrã E1406/E1410/M8/E1411/E1413: a /buscar usa as regras puras", async () => {
   const b = semComentarios(await lerFonte("../../app/(public)/buscar/search-client.tsx"));
