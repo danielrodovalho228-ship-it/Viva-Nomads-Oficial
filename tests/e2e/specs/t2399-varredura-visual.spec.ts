@@ -97,7 +97,13 @@ async function medir(page: Page): Promise<Bruto> {
     const semFoto = [...document.querySelectorAll("[data-testid=cartao-foto]")]
       .filter(vis)
       .filter((f) => ![...f.querySelectorAll("img")].some((i) => i.complete && i.naturalWidth > 0))
-      .map((f) => nome(f.closest("[data-testid=cartao-imovel]") ?? f));
+      .map((f) => {
+        const imgs = [...f.querySelectorAll("img")].map((i) => `${i.complete ? "c" : "-"}${i.naturalWidth}:${(i.currentSrc || i.src).slice(0, 160)}`);
+        const est = [...f.querySelectorAll("[data-foto-estado]")].map((x) => x.getAttribute("data-foto-estado")).join(",");
+        const r = f.getBoundingClientRect();
+        console.log(`DIAG semFoto ${nome(f.closest("[data-testid=cartao-imovel]") ?? f)} estado=${est} caixa=${Math.round(r.left)},${Math.round(r.top + window.scrollY)} ${Math.round(r.width)}x${Math.round(r.height)} imgs=${JSON.stringify(imgs)}`);
+        return nome(f.closest("[data-testid=cartao-imovel]") ?? f);
+      });
     const cortes = [...document.querySelectorAll("h1,h2,h3,h4,h5,p,a,button,span,label,li,dt,dd,strong,small")]
       .filter(vis)
       .filter((e) => e.children.length === 0 && (e.textContent || "").trim().length > 0)
@@ -192,6 +198,9 @@ for (const largura of LARGURAS_VARREDURA) {
           await page.goto(pagina.rota, { waitUntil: "domcontentloaded" });
         }
         await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
+        page.on("console", (m) => { if (m.text().startsWith("DIAG")) console.log(m.text()); });
+        page.on("requestfailed", (r) => { if (/image|storage|\.(png|jpe?g|webp)/.test(r.url())) console.log(`DIAG falhou ${r.url().slice(0, 200)} ${r.failure()?.errorText}`); });
+        page.on("response", (r) => { if (r.status() >= 400 && /image|storage/.test(r.url())) console.log(`DIAG ${r.status()} ${r.url().slice(0, 200)}`); });
         const bruto = await medir(page);
         const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
         const pequenos: { alvo: string; detalhe: string }[] = [];
