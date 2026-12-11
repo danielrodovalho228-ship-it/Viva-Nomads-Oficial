@@ -269,7 +269,6 @@ export function EtapaRevisar(p: {
     <div data-testid="etapa-revisar">
       <RevisaoVista
         topo={seuImovel}
-        depois={depoisVista}
         frase={fraseDePublicar({ podePublicar: p.motivoTravado === null && impede.length === 0, naoBloqueiam: depois.length })}
         erro={p.publishError}
         grupos={grupos}
