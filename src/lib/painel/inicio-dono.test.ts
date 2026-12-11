@@ -45,7 +45,8 @@ test("sem rascunho: a decisão vira 'Próximo passo'; sem nada, o caminho real; 
 });
 
 test("Peça na Viva (um botão cheio) e os três atalhos do mockup", () => {
-  assert.equal(PECA_NA_VIVA.principal.rotulo, "Publicar pedido de moradia");
+  // Asserção alterada (E1391, 11/12): o proprietário recebe a porta do mural, não a ação do morador (D6).
+  assert.equal(PECA_NA_VIVA.principal.rotulo, "Ver pedidos de moradia");
   assert.equal(PECA_NA_VIVA.secundario.rotulo, "Pedir um serviço");
   assert.deepEqual(ATALHOS_INICIO_DONO.map((a) => a.rotulo), ["Agenda", "Simulador do imóvel", "Recibos e notas"]);
   const c = readFileSync("src/components/painel/inicio-dono.tsx", "utf8");

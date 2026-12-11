@@ -23,6 +23,8 @@ const contas = {
   autorPedido: { email: `mora.t2376.${sufixo}@lab.vivanomads.test`, nome: "Téo Porta Autor", role: "tenant" as const },
 };
 const ids: Record<string, string | undefined> = {};
+/** E1391 (D6): para o proprietário, a porta do pedido de moradia é o mural. */
+const PORTA_DONO = "Ver pedidos de moradia";
 const dia = (n: number) => new Date(Date.now() - 3 * 3_600_000 + n * 86_400_000).toISOString().slice(0, 10);
 
 async function pedidoDe(inquilinoId: string): Promise<string> {
@@ -40,7 +42,7 @@ async function pedidoDe(inquilinoId: string): Promise<string> {
  * só depois de o Início mostrar o estado pedido (`estado`): sob carga, uma leitura que passa do limite do Início sai como
  * "não li" e o estado não aparece — recarrega e tenta de novo, em vez de medir outro estado.
  */
-async function portaNoPrimeiroEcra(p: Page, largura: number, estado: (p: Page) => Promise<void>) {
+async function portaNoPrimeiroEcra(p: Page, largura: number, estado: (p: Page) => Promise<void>, nomeDaPorta = "Publicar pedido de moradia") {
   await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 800 });
   await expect(async () => {
     await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
@@ -49,7 +51,7 @@ async function portaNoPrimeiroEcra(p: Page, largura: number, estado: (p: Page) =
   }).toPass({ timeout: 150_000 });
   await p.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
   await p.evaluate(() => window.scrollTo(0, 0));
-  const porta = p.getByRole("main").getByRole("link", { name: "Publicar pedido de moradia" });
+  const porta = p.getByRole("main").getByRole("link", { name: nomeDaPorta });
   await expect(porta).toBeVisible();
   const medida = await porta.evaluate((el) => {
     const caixa = el.getBoundingClientRect();
@@ -118,14 +120,16 @@ test.describe("T2376 — E1391: a porta Publicar pedido no primeiro ecrã do In�
       await portaNoPrimeiroEcra(paginas.donoNovo, largura, async (p) => {
         await expect(p.getByTestId("inicio-dono-passos")).toBeVisible(curto);
         await expect(p.getByTestId("convite-foto-perfil")).toBeVisible(curto);
-      });
+        // Asserção alterada (E1391, 11/12): a porta do proprietário é o mural, "Ver pedidos de moradia" (D6).
+      }, PORTA_DONO);
     });
 
     test(`proprietário com pedido compatível à espera (decisão + convite da foto), a ${largura}`, async () => {
       await portaNoPrimeiroEcra(paginas.donoDecide, largura, async (p) => {
         await expect(p.getByTestId("inicio-dono-principal")).toContainText("Pedido de moradia compatível com o seu imóvel", curto);
         await expect(p.getByTestId("convite-foto-perfil")).toBeVisible(curto);
-      });
+        // Asserção alterada (E1391, 11/12): a porta do proprietário é o mural, "Ver pedidos de moradia" (D6).
+      }, PORTA_DONO);
     });
   }
 });
