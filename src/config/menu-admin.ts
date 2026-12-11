@@ -124,3 +124,23 @@ export function rotuloDoAdmin(href: string): string {
 export function tituloDoAdmin(href: string): string {
   return `${rotuloDoAdmin(href)} — Admin`;
 }
+
+/** Uma seção da página inicial do admin: o título do grupo e as páginas dele (rótulo e endereço da barra). */
+export interface SecaoInicialAdmin {
+  id: string;
+  titulo: string;
+  itens: { id: string; rotulo: string; href: string }[];
+}
+
+/**
+ * Ordem 2397, item 3: a página inicial do admin lista TODAS as seções de gestão — abaixo do computador não há barra
+ * lateral (no app nem o ☰), e a inicial era um beco. Sai da mesma barra (barraAdminPara), menos a própria Visão geral;
+ * as folhas soltas do topo (Pendências) viram um grupo com o nome delas.
+ */
+export function secoesDaInicialAdmin(o: { observadorQa: boolean }): SecaoInicialAdmin[] {
+  const item = (i: ItemMenu) => ({ id: i.id, rotulo: i.rotulo, href: i.href! });
+  return barraAdminPara(o).flatMap((i): SecaoInicialAdmin[] => {
+    if (i.filhos) return [{ id: i.id, titulo: i.rotulo, itens: i.filhos.map(item) }];
+    return i.href && i.href !== "/admin" ? [{ id: i.id, titulo: i.rotulo, itens: [item(i)] }] : [];
+  });
+}
