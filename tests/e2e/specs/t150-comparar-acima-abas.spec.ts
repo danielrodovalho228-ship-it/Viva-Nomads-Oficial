@@ -24,7 +24,13 @@ async function caixaAVista(page: Page, testid: string): Promise<Caixa> {
 async function anunciosDaBusca(page: Page): Promise<string[]> {
   await page.goto("/buscar", { waitUntil: "domcontentloaded" });
   await expect(page.getByTestId("card-resultado").first()).toBeVisible();
-  await expect(page.getByTestId("marcar-comparar")).toHaveCount(0);
+  // Asserção alterada (E1389, decisão do Gerente 10/12, PR #4487): o "Comparar" voltou ao cartão da busca — uma pílula
+  // sobre a foto em CADA cartão (pilula-comparar-foto.tsx). Sem nada marcado, a faixa "Comparar (N)" não aparece.
+  await expect(page.getByTestId("card-resultado").first().getByTestId("marcar-comparar")).toBeVisible();
+  const semPilula = await page
+    .getByTestId("card-resultado")
+    .evaluateAll((cs) => cs.filter((c) => !c.querySelector('[data-testid="marcar-comparar"][aria-pressed="false"]')).length);
+  expect(semPilula, "todo cartão da busca tem a pílula Comparar, desmarcada").toBe(0);
   await expect(page.getByTestId("barra-comparar")).toHaveCount(0);
   return page.getByTestId("card-resultado").evaluateAll((cs) => cs.map((c) => c.querySelector('a[href^="/imoveis/"]')?.getAttribute("href") ?? "").filter(Boolean));
 }

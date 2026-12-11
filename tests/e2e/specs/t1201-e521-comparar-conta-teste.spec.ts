@@ -41,9 +41,15 @@ test.describe("T1201 — /comparar abre a tabela para a conta de teste (mesma li
   test("1. conta de teste: marca 2 nos anúncios → a tabela abre, com o total por mês na 1ª linha", async ({ browser }) => {
     const page = await entrar(browser, emails.teste, senha);
     await page.goto("/buscar?local=Uberl%C3%A2ndia", { waitUntil: "domcontentloaded" });
-    // Os 2 anúncios de teste aparecem na busca da conta de teste (E571), sem a caixa "Comparar" no cartão.
+    // Os 2 anúncios de teste aparecem na busca da conta de teste (E571).
     for (const id of imoveis) await expect(page.locator(`[data-testid="card-resultado"] a[href="/imoveis/${id}"]`).first()).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByTestId("marcar-comparar")).toHaveCount(0);
+    // Asserção alterada (E1389, decisão do Gerente 10/12, PR #4487): o "Comparar" voltou ao cartão — cada um dos 2 cartões
+    // de teste tem a pílula sobre a foto, ainda desmarcada.
+    for (const id of imoveis) {
+      const cartao = page.getByTestId("card-resultado").filter({ has: page.locator(`a[href="/imoveis/${id}"]`) }).first();
+      await expect(cartao.getByTestId("marcar-comparar")).toBeVisible();
+      await expect(cartao.getByTestId("marcar-comparar")).toHaveAttribute("aria-pressed", "false");
+    }
     // Asserção alterada (E1358, 07/12): a seleção se faz na página de cada anúncio (CompararNoAnuncio).
     for (const id of imoveis) {
       await page.goto(`/imoveis/${id}`, { waitUntil: "domcontentloaded" });
