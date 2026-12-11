@@ -35,6 +35,7 @@ test("E1424: no app a linha repetida fica só para leitor de tela, e o \"‹ Con
   const css = ler("src/app/globals.css");
   const regra = css.match(/html\[data-app\] \[data-conta-repete-no-app\] \{([^}]*)\}/);
   assert.ok(regra, "regra do app para a linha repetida");
-  for (const p of ["position: absolute", "width: 1px", "height: 1px", "overflow: hidden"]) assert.ok(regra![1].includes(p), p);
+  // min-height: 0 — a linha tem min-h-11 (44 px), que venceria o height: 1px.
+  for (const p of ["position: absolute", "width: 1px", "height: 1px", "min-height: 0", "overflow: hidden"]) assert.ok(regra![1].includes(p), p);
   assert.match(css, /html\[data-app\] \[data-conta-repete-no-app\] \[data-testid="conta-voltar"\] \{ display: none; \}/);
 });

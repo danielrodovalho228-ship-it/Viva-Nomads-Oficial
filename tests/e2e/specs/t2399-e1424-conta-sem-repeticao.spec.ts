@@ -65,7 +65,12 @@ test.describe("T2399 — E1424: Conta sem repetições, um nome uma vez @E1424",
         await expect(cabecalho.locator("p").first(), `${rota}: o cabeçalho do app diz "${nome}"`).toHaveText(nome);
         await expect(cabecalho.getByRole("button", { name: "Voltar" }), `${rota}: um voltar só, o do cabeçalho`).toHaveCount(1);
         await expect(p.getByTestId("conta-voltar"), `${rota}: sem o "‹ Conta" repetido`).toBeHidden();
-        const caixa = await titulo(p, nome).first().boundingBox();
+        // A linha "‹ Conta + título" inteira fica fora da vista (1 px, recortada) e guarda o H1 para o leitor de tela.
+        // Mede-se a linha: a caixa do H1 lá dentro não conta o recorte do pai.
+        const linha = p.locator("[data-conta-repete-no-app]");
+        await expect(linha, `${rota}: uma linha só da Conta`).toHaveCount(1);
+        await expect(linha.getByRole("heading", { level: 1, name: nome, exact: true }), `${rota}: o H1 mora na linha escondida`).toHaveCount(1);
+        const caixa = await linha.boundingBox();
         expect(caixa && caixa.width <= 1 && caixa.height <= 1, `${rota}: o título não se repete debaixo do cabeçalho`).toBe(true);
         await info.attach(`${papel}-app-390-${rota.replace(/[/?=]+/g, "-")}.png`, { body: await p.screenshot(), contentType: "image/png" });
       }
