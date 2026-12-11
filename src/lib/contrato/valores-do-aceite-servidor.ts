@@ -52,7 +52,8 @@ export async function lerValoresDoAceite(db: Db, c: { lead_id?: string | null; p
   if (c.proposta_id) {
     const { data: p, error } = await db.from("propostas").select("versao_atual").eq("id", c.proposta_id).maybeSingle();
     if (error || !p) throw new ValoresDoAceiteIlegiveis(`propostas: ${error?.message ?? "não encontrada"}`);
-    // A versão ATUAL é a aceite: o aceite só passa com a versão atual, e depois dele não há versão nova.
+    // A versão ATUAL é a aceita: o aceite só passa com a versão atual e a proposta em aberto, e a contraproposta só avança
+    // a versão com a proposta ainda em aberto (o mesmo update condicional) — depois do aceite, a versão atual não muda.
     const { data: v, error: erroV } = await db
       .from("proposta_versoes")
       .select("condominio, consumo, limpezas_mes, valor_limpeza")

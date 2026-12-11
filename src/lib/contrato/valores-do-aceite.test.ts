@@ -195,7 +195,8 @@ test("puras: a versão, a cópia do anúncio e a cópia lida", () => {
 });
 
 test("A8 o aviso do editor: o texto exacto, só quando um valor muda e há aceites por assinar", async () => {
-  assert.equal(TEXTO_AVISO_ACEITES, "Esta mudança vale para novos pedidos. As propostas já aceites mantêm os valores combinados.");
+  // ASSERÇÃO ALTERADA (coordenador, leitura do #4563): o texto em português do Brasil — "aceitas", não "aceites".
+  assert.equal(TEXTO_AVISO_ACEITES, "Esta mudança vale para novos pedidos. As propostas já aceitas mantêm os valores combinados.");
   const antes = { monthlyPrice: "2400", condoFee: "350", limpeza: { porMes: 2, inclui: "x", valorMes: 180 } };
   assert.equal(avisoDosAceites(1, antes, { ...antes }), false);
   assert.equal(avisoDosAceites(1, antes, { ...antes, monthlyPrice: "2500" }), true);
@@ -260,4 +261,37 @@ test("A9b o editor: a página conta as aceites por assinar e o cliente mostra o 
   assert.match(cliente, /avisoNaLimpeza = avisoDosAceites\(aceitesPorAssinar, valoresGravados, \{ \.\.\.valoresGravados, limpeza \}\)/);
   assert.match(cliente, /tudo incluído[\s\S]{0,120}\{avisoNoPreco && notaAceites\}/);
   assert.match(cliente, /<LimpezaEstadiaCampos value=\{limpeza\} onChange=\{setLimpeza\} \/>\s*\{avisoNaLimpeza && notaAceites\}/);
+});
+
+const ler = (p: string) => fonteSemComentarios(readFileSync(`src/${p}`, "utf8"));
+
+/*
+  Leitura do #4563 pelo coordenador.
+  C1 — o "consumo" da proposta é o valor combinado que o contrato cobra todo mês: entra no total mensal da versão
+       (calcularTotais) e no total do contrato de que saem os pagamentos (contasDoContrato). Do anúncio, só nasce
+       preenchido com o consumo FIXO (no regime medido, 0). Congelar condomínio + consumo é congelar o que se cobra.
+  C2 — depois do aceite a versão atual não muda: a contraproposta só avança a versão com a proposta em aberto e na
+       versão que respondeu (o mesmo update condicional do aceite); se perder a corrida, apaga a versão que gravou.
+*/
+test("C1 — o consumo congelado é o mesmo que o total da proposta cobra; do anúncio, só o consumo fixo", async () => {
+  const termos = { valorBase: 3000, descontoPct: 0, descontoValor: 0, motivoDesconto: null, descontoEstadiaPct: 0, meses: 3, dias: 90, dataEntrada: "2027-01-10", condominio: 400, consumo: 250, limpezasMes: 0, valorLimpeza: 0, taxaPet: 0, limpezaUnica: 0 };
+  const tot = calcularTotais(termos as TermosProposta);
+  const congelado = valoresDaVersao({ condominio: 400, consumo: 250, limpezas_mes: 0, valor_limpeza: 0 });
+  assert.equal(tot.totalMensal, tot.valorMensal + congelado.outrosCustosMes, "total por mês da proposta = aluguel + o que congela");
+  const pag = ler("lib/pagamento-componentes.ts");
+  assert.match(pag, /totalContratoDaProposta: e\.comProposta \? e\.preco\.totalContrato : null/, "os pagamentos saem do total do contrato da proposta");
+  const precos = ler("lib/precos.ts");
+  assert.match(precos, /consumo: inc\.consumoFixo,/, "a proposta nasce com o consumo fixo do anúncio");
+});
+
+test("C2 — a contraproposta só avança a versão com a proposta em aberto; perdeu a corrida, apaga a versão que gravou", () => {
+  const acoes = ler("lib/data/propostas-actions.ts");
+  assert.match(
+    acoes,
+    /\.update\(\{ status: "contraproposta", versao_atual: versao, [^}]*\}\)\s*\.eq\("id", p\.id\)\s*\.eq\("versao_atual", p\.versao_atual\)\s*\.in\("status", \["enviada", "vista", "contraproposta"\]\)\s*\.select\("id"\)\s*\.maybeSingle\(\);\s*if \(!avancou\) \{\s*await s\.admin\.from\("proposta_versoes"\)\.delete\(\)\.eq\("proposta_id", p\.id\)\.eq\("versao", versao\);\s*return \{ ok: false, error: "A proposta mudou enquanto você respondia\. Abra de novo\." \};\s*\}\s*await registrarVersaoDaProposta/,
+  );
+  // E o aceite: só com a versão atual e a proposta em aberto (taxa-matriz 13).
+  assert.match(acoes, /\.eq\("id", p\.id\)\s*\.eq\("versao_atual", v\.versao\)\s*\.in\("status", \["enviada", "vista", "contraproposta"\]\)/);
+  // Nenhum outro sítio muda a versão atual de uma proposta.
+  assert.equal((acoes.match(/versao_atual: (?!number)/g) ?? []).length, 2, "só a criação (1) e a contraproposta");
 });

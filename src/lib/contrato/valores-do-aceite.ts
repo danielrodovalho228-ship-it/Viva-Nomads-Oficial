@@ -10,7 +10,7 @@
 import { MAX_TEXTO_LIMPEZA, MAX_VALOR_LIMPEZA, normalizarLimpezaEstadia, type LimpezaEstadia } from "../anuncio/limpeza-estadia.ts";
 
 /** O aviso do editor do anúncio quando há propostas aceites por assinar (texto do coordenador, 11/12/2026). */
-export const TEXTO_AVISO_ACEITES = "Esta mudança vale para novos pedidos. As propostas já aceites mantêm os valores combinados.";
+export const TEXTO_AVISO_ACEITES = "Esta mudança vale para novos pedidos. As propostas já aceitas mantêm os valores combinados.";
 
 /** Limpezas por mês que uma proposta pode trazer (validarTermos: no máximo 8). */
 export const MAX_LIMPEZAS_PROPOSTA = 8;
