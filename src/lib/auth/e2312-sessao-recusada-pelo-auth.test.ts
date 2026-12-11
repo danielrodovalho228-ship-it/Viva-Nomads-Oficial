@@ -25,7 +25,7 @@ test("R2: qualquer outra falha (ou nenhuma) não é sessão vencida", () => {
 test("R3: o proxy lê o erro do getUser e, numa rota protegida, manda a recusa por tempo para a saída das 24 h", () => {
   const proxy = fonteSemComentarios(readFileSync(new URL("../../proxy.ts", import.meta.url), "utf8"));
   assert.match(proxy, /recusaPorTempoNoAuth\(\s*erroDoUsuario\s*\)/, "o proxy consulta a recusa por tempo");
-  const bloco = proxy.slice(proxy.indexOf("if (isProtected && !user)"));
+  const bloco = proxy.slice(proxy.indexOf("const isProtected"));
   assert.ok(bloco.length > 0, "o portão das rotas protegidas existe");
   const portao = bloco.slice(0, bloco.indexOf('redirectUrl.pathname = "/auth"'));
   assert.match(portao, /recusaPorTempoNoAuth\(\s*erroDoUsuario\s*\)[\s\S]*saidaPorTempo\(\s*\{\s*protegida:\s*true/, "antes da entrada simples, a saída das 24 h");

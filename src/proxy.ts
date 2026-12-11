@@ -210,14 +210,15 @@ async function proteger(request: NextRequest): Promise<NextResponse> {
   // exige auth.uid() e a RLS é a trava real). E1315: a lista vive em rotaProtegida.
   const isProtected = rotaProtegida(pathname);
 
+  // ORDEM-DUET-2312: o Auth recusou renovar por tempo (o timebox de 24 h) — é a sessão vencida, não a falta de sessão:
+  // a entrada com o aviso das 24 h e o destino guardado. Os cookies que o cliente do servidor apagou vão na resposta.
+  if (isProtected && !user && recusaPorTempoNoAuth(erroDoUsuario)) {
+    const alvo = saidaPorTempo({ protegida: true, pathname, search: request.nextUrl.search }).navegar!;
+    return comCookies(NextResponse.redirect(new URL(alvo, request.url)));
+  }
+
   // Sem sessão em rota protegida → login (guardando o destino pretendido).
   if (isProtected && !user) {
-    // ORDEM-DUET-2312: o Auth recusou renovar por tempo (o timebox de 24 h) — é a sessão vencida, não a falta de sessão:
-    // a entrada com o aviso das 24 h e o destino guardado. Os cookies que o cliente do servidor apagou vão na resposta.
-    if (recusaPorTempoNoAuth(erroDoUsuario)) {
-      const alvo = saidaPorTempo({ protegida: true, pathname, search: request.nextUrl.search }).navegar!;
-      return comCookies(NextResponse.redirect(new URL(alvo, request.url)));
-    }
     const redirectUrl = request.nextUrl.clone();
     redirectUrl.pathname = "/auth";
     redirectUrl.search = "";
