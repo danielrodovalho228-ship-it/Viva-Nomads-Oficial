@@ -14,8 +14,10 @@ const pedido: RascunhoPedido = {
   pets: false,
   criancas: false,
 };
+// ASSERÇÃO ALTERADA (E1415, 11/12): o imóvel de base passa de R$ 3.100 a R$ 3.000 — o orçamento corta a 100% (antes
+// R$ 3.100 combinava pelos 10% de tolerância), e os outros casos precisam de um imóvel que passe no orçamento.
 const imovel: ImovelDaCidade = {
-  total: 3100,
+  total: 3000,
   minDias: 30,
   maxDias: 180,
   maxHospedes: 3,
@@ -31,9 +33,10 @@ test("saída do pedido: entrada + prazo×30 − 1 (mesma conta do banco)", () =>
   assert.equal(saidaDoPedido("2026-11-01", 4), "2027-02-28");
 });
 
-test("combina quando passa em todas as regras (preço até +10%)", () => {
+// ASSERÇÃO ALTERADA (E1415): até 100% do orçamento (antes até +10%).
+test("combina quando passa em todas as regras (preço até o orçamento)", () => {
   assert.equal(avaliarImovel(pedido, imovel).combina, true);
-  assert.equal(avaliarImovel(pedido, { ...imovel, total: 3301 }).ok.orcamento, false);
+  assert.equal(avaliarImovel(pedido, { ...imovel, total: 3001 }).ok.orcamento, false);
 });
 
 test("regras do banco: vagas nulas, prazo fora, pet e criança, faixa, ocupado", () => {
@@ -64,7 +67,8 @@ test("zero com dica: o campo que mais imóveis libera, com o valor concreto do o
     { ...imovel, total: 3300 },
   ]);
   assert.equal(r.combinam, 0);
-  assert.equal(r.dica, "Com orçamento de R$ 2.850 por mês, 2 imóveis combinariam.");
+  // ASSERÇÃO ALTERADA (E1415): o orçamento sugerido é o total do mais barato (antes ÷ 1,10: R$ 2.850).
+  assert.equal(r.dica, "Com orçamento de R$ 3.100 por mês, 2 imóveis combinariam.");
 });
 
 test("zero com dica de pet quando só o pet impede", () => {
