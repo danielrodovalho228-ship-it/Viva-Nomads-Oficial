@@ -28,12 +28,14 @@ test("390 px: a duração escolhe-se na pílula Datas e filtra; a folha não tem
   const v = id.split("-").pop();
   await habilitada.scrollIntoViewIfNeeded();
   await habilitada.click();
+  // Asserção alterada (E1397, 11/12): a folha "Buscar" edita um rascunho; a duração vale no botão "Buscar" (à FF).
+  await page.getByTestId("folha-busca-buscar").click();
   await expect(page).toHaveURL(new RegExp(`[?&]periodo=${v}(&|$)`), { timeout: 15_000 });
   // Asserção alterada (E1390, 10/12): a duração aparece na linha de resumo da barra ("1–2 meses • …"), não mais na pílula.
-  await expect(page.getByTestId("barra-resumo")).toHaveText(/meses • /, { timeout: 15_000 });
+  await expect(page.getByTestId("barra-resumo")).toHaveText(/meses · /, { timeout: 15_000 }); // Asserção alterada (E1397, 11/12): o resumo da barra separa as partes com "·", como no app real.
   await page.reload({ waitUntil: "domcontentloaded" });
   // Asserção alterada (E1390, 10/12): idem, depois de recarregar — a linha de resumo segue com a duração.
-  await expect(page.getByTestId("barra-resumo")).toHaveText(/meses • /, { timeout: 30_000 });
+  await expect(page.getByTestId("barra-resumo")).toHaveText(/meses · /, { timeout: 30_000 }); // Asserção alterada (E1397, 11/12): o resumo da barra separa as partes com "·", como no app real.
   await expect(page.locator('[data-testid^="faceta-estadia-"]')).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
 });

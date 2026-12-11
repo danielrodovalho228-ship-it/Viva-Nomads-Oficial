@@ -41,7 +41,8 @@ test("E136 — o campo do computador abre o calendário do site, e o cadastro, a
   assert.match(campo, /<CalendarioBR/);
   assert.match(campo, /if \(!toque\)/);
   assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/campos.tsx"), /<CampoDataTexto/);
-  assert.match(ler("components/busca/barra-pilulas.tsx"), /<CampoData\b/);
+  // Asserção alterada (E1397, 11/12): a data de entrada da busca mora em "Quando?" da folha "Buscar".
+  assert.match(ler("components/busca/folha-busca.tsx"), /<CampoData\b/);
   assert.match(ler("app/(dashboard)/dashboard/parceiro/painel-parceiro.tsx"), /<CampoData\b/);
   assert.match(ler("app/(public)/pedidos/novo/page.tsx"), /<CampoData\b/);
   const cal = ler("components/ui/calendario-br.tsx");

@@ -44,7 +44,8 @@ test("#142 (ajuste do Moacir): 'Até as', busca com Moradores e calendário sem 
   assert.doesNotMatch(ler("components/property/stay-rules.tsx"), /Até às/);
   const busca = ler("app/(public)/buscar/search-client.tsx");
   assert.doesNotMatch(busca, /aria-label="Hóspedes"|"hóspedes"|`\$\{total\} hóspedes`|: "Hóspedes"/);
-  assert.match(busca, /"Moradores"/);
+  // Asserção alterada (E1397, 11/12): o contador de moradores mudou-se para a folha "Buscar"; a palavra é a mesma.
+  assert.match(ler("components/busca/folha-busca.tsx"), />Moradores</);
   const cal = ler("components/property/availability-calendar.tsx");
   assert.doesNotMatch(cal, /solicitação de\s+reserva|reservá-lo/);
 });

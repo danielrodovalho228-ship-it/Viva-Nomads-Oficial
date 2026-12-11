@@ -1,16 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { ArrowLeft, ChevronDown, Map as IconeMapa, SlidersHorizontal } from "lucide-react";
 import { Chip } from "@/components/ui/chip";
-import { CampoData } from "@/components/ui/campo-data";
-import { OPCOES_ESTADIA, valorQuartos, type FiltrosPainel } from "@/lib/busca/painel-filtros";
+import { valorQuartos, type FiltrosPainel } from "@/lib/busca/painel-filtros";
 import { valorDaPilula } from "@/lib/busca/pilulas";
-import { algumaEmCinza, facetaUnica } from "@/lib/busca/facetas";
-import { ExplicacaoCinza } from "./explicacao-cinza";
+import { rotuloDaCidade } from "@/lib/busca/cidades-da-busca";
 import { SalvarBusca } from "./salvar-busca";
-import { ROTULO_DATAS_FLEXIVEIS } from "@/lib/busca/datas-flexiveis";
+import { FolhaBusca, type BuscaDaFolha } from "./folha-busca";
 import { cn } from "@/lib/utils";
 
 // E1390: o valor da pílula "Quartos e banheiros" mora em painel-filtros.ts (testável sem o React); reexportado aqui.
@@ -19,24 +18,23 @@ export { valorQuartos };
 /**
  * E1390 (busca à FF; decisão do Daniel, 10/12): a barra de busca da /buscar e a linha de controles.
  *   - Barra: cartão branco (a sombra da casa), de fora a fora no celular — seta de voltar; a cidade em negrito; a linha
- *     de resumo "Adicionar datas • Até R$ X" (as datas moram aqui: tocar abre o painel com o local, a entrada, a duração
- *     e os moradores); o ícone de filtros à direita, que abre a folha "Filtros" (Preço, Tipo, Nível e Ordenar moram lá).
+ *     de resumo; o ícone de filtros à direita, que abre a folha "Filtros" (Preço, Tipo, Nível e Ordenar moram lá).
+ *     E1397 (à FF, referencia-ff-busca-resultado/-folha): a barra encosta no cabeçalho; em cima a cidade com a UF
+ *     ("Uberlândia, MG"), embaixo "Adicionar datas · Adicionar orçamento" (ou o escolhido); tocar abre a folha "Buscar"
+ *     (FolhaBusca) — a cidade, "Quando?", "Orçamento mensal" e os moradores, com "Buscar", "Salvar busca" e "Limpar".
  *   - Linha de controles, também de fora a fora: "Quartos e banheiros ▾" (abre a folha dedicada), "Pets" com interruptor
  *     (o mesmo ?pet=1 da folha) e o botão redondo da busca guardada. No computador, a pílula Mapa (E1373) fica ao lado.
- * O painel da barra abre NO FLUXO, logo abaixo (E526): empurra a contagem e os cartões em vez de cobri-los.
+ * E1397: o painel no fluxo (E526) e a pergunta "Onde você vai trabalhar ou estudar?" saíram — a folha "Buscar" ficou no lugar.
  */
 export function BarraPilulas(p: {
   filtros: FiltrosPainel;
   contar: (f: FiltrosPainel) => number;
   aplicar: (f: FiltrosPainel) => void;
-  /** Conteúdo do Local (cidade/bairro, "Perto de", meio e tempo) — vem da busca. */
-  painelLocal: React.ReactNode;
   local: string;
-  perto: string | null;
-  /** E921: tempo máximo até o destino (0 = só ordena). */
-  ateMin?: number;
-  /** Moradores (adultos + crianças): o seletor vive no painel das datas. */
-  painelMoradores: React.ReactNode;
+  /** E1397: os moradores (o seletor vive na folha "Buscar"). */
+  moradores: { adultos: number; criancas: number };
+  /** E1397: o "Buscar" da folha — a cidade, os filtros e os moradores de uma vez. */
+  onBuscar: (b: BuscaDaFolha) => void;
   nMaisFiltros: number;
   onMaisFiltros: () => void;
   /** E1390: abre a folha "Quartos e banheiros". */
@@ -48,54 +46,13 @@ export function BarraPilulas(p: {
   onMapa: () => void;
 }) {
   const [aberto, setAberto] = useState(false);
-  const caixa = useRef<HTMLDivElement>(null);
-  const botaoAbrir = useRef<HTMLButtonElement>(null);
-  // O "Fechar" mora no fim do painel alto: ao fechar, o foco volta à barra e ela volta à vista — sem isto, a página
-  // ficava no meio da lista (achado do E1390, 10/12).
-  const fecharPainel = () => {
-    setAberto(false);
-    requestAnimationFrame(() => {
-      const b = botaoAbrir.current;
-      if (!b) return;
-      b.focus({ preventScroll: true });
-      // A barra volta para logo abaixo do cabeçalho preso (o <header> do site, ou o scroll-padding-top do app). Sem
-      // animação: o painel some de uma vez, e a rolagem suave a meio deixava a barra tapada pelo cabeçalho.
-      const caixaTopo = caixa.current?.getBoundingClientRect().top ?? 0;
-      const presos = [...document.querySelectorAll("header")].filter((h) => /sticky|fixed/.test(getComputedStyle(h).position));
-      const cabecalho = Math.max(0, ...presos.map((h) => h.getBoundingClientRect().bottom));
-      const folga = Math.max(cabecalho, parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop) || 0) + 8;
-      if (caixaTopo < folga) window.scrollTo({ top: Math.max(0, window.scrollY + caixaTopo - folga), behavior: "instant" });
-    });
-  };
-  useEffect(() => {
-    if (!aberto) return;
-    const fora = (e: MouseEvent) => {
-      const alvo = e.target as Node;
-      if (!alvo.isConnected || caixa.current?.contains(alvo)) return;
-      if (alvo instanceof Element && alvo.closest("[data-folha], [role='listbox'], [role='option']")) return;
-      setAberto(false);
-    };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && fecharPainel();
-    document.addEventListener("click", fora);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("click", fora);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [aberto]);
-
   const f = p.filtros;
-  const extra = { local: p.local, perto: p.perto, ateMin: p.ateMin };
-  const local = valorDaPilula("local", f, extra);
-  const datas = valorDaPilula("datas", f, extra);
-  const preco = valorDaPilula("preco", f, extra);
+  const datas = valorDaPilula("datas", f, {});
+  const preco = valorDaPilula("preco", f, {});
   const quartos = valorQuartos(f);
-  const cinzaEstadia = OPCOES_ESTADIA.map((o) => ({ o, fc: facetaUnica(p.contar, f, "periodo", o.valor) }));
-  const idCinza = "opcoes-cinza-estadia";
-  const temCinza = algumaEmCinza(cinzaEstadia.map((x) => x.fc));
 
   return (
-    <div ref={caixa} className="relative w-full" data-testid="busca-controles">
+    <div className="relative w-full" data-testid="busca-controles">
       <div className="flex w-full flex-col gap-3 lg:flex-row lg:items-center" data-testid="linha-pilulas">
         <div className="flex w-full items-center gap-1 rounded-xl bg-white p-1 shadow-flutuante lg:w-[32rem] lg:shrink-0" data-testid="barra-busca">
           <Link
@@ -110,18 +67,15 @@ export function BarraPilulas(p: {
             type="button"
             aria-expanded={aberto}
             aria-haspopup="dialog"
-            ref={botaoAbrir}
-            onClick={() => setAberto((a) => !a)}
+            onClick={() => setAberto(true)}
             className="flex min-h-11 min-w-0 flex-1 flex-col items-start justify-center rounded-lg px-1 text-left"
             data-testid="barra-abrir"
           >
-            <span className="w-full truncate text-base font-semibold text-ink" data-testid="barra-local" data-valor={local ?? ""}>
-              {local ?? "Onde você quer morar?"}
+            <span className="w-full truncate text-base font-semibold text-ink" data-testid="barra-local" data-valor={p.local.trim()}>
+              {rotuloDaCidade(p.local) ?? "Para onde você vai?"}
             </span>
             <span className="w-full truncate text-sm text-muted" data-testid="barra-resumo">
-              {datas ?? "Adicionar datas"}
-              {" • "}
-              {preco ?? "Adicionar preço"}
+              {`${datas ?? "Adicionar datas"} · ${preco ?? "Adicionar orçamento"}`}
             </span>
           </button>
           <button
@@ -182,73 +136,21 @@ export function BarraPilulas(p: {
         </div>
       </div>
 
-      {aberto && (
-        <div
-          className="mt-2 max-h-[calc(100dvh-13rem)] overflow-y-auto rounded-xl border border-line bg-white p-4 shadow-flutuante sm:w-[28rem] lg:max-h-none lg:overflow-visible"
-          data-testid="painel-pilula-busca"
-          role="dialog"
-          aria-label="Local e datas"
-        >
-          <div className="space-y-6">
-            <div className="space-y-4" data-testid="painel-pilula-local">
-              {p.painelLocal}
-            </div>
-            <div className="space-y-4 border-t border-line pt-6" data-testid="painel-pilula-datas">
-              <label className="block text-sm font-semibold text-ink">
-                Entrada a partir de
-                {/* E136: o campo de data do site (no computador, o calendário em pt-BR; no celular, o do aparelho). */}
-                <span className="mt-2 block">
-                  <CampoData
-                    calendarioEmLinha
-                    value={f.entrada}
-                    onChange={(e) => p.aplicar({ ...f, entrada: e.target.value, datasFlexiveis: e.target.value ? f.datasFlexiveis : false })}
-                    className="block h-11 w-full rounded-lg border border-line bg-white px-4 text-sm font-normal text-ink outline-none focus:border-ink"
-                    data-testid="pilula-datas-entrada"
-                  />
-                </span>
-              </label>
-              {f.entrada && (
-                <label className="flex min-h-11 items-center gap-2 text-sm text-ink">
-                  <input type="checkbox" className="h-5 w-5 accent-forest" checked={f.datasFlexiveis} onChange={(e) => p.aplicar({ ...f, datasFlexiveis: e.target.checked })} data-testid="pilula-datas-flexiveis" />
-                  {ROTULO_DATAS_FLEXIVEIS}
-                </label>
-              )}
-              {/* I1: a busca pede o período inteiro — a entrada e por quanto tempo (o mesmo ?periodo= e a mesma conta de
-                  ocupação do E1298). */}
-              <div data-testid="grupo-opcoes-estadia">
-                <p className="text-sm font-semibold text-ink">Por quanto tempo?</p>
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {cinzaEstadia.map(({ o, fc }) => (
-                    <Chip
-                      key={o.valor}
-                      ativo={f.periodo === o.valor}
-                      disabled={fc.desabilitado}
-                      aria-describedby={fc.desabilitado && temCinza ? idCinza : undefined}
-                      onClick={() => p.aplicar({ ...f, periodo: f.periodo === o.valor ? 0 : o.valor })}
-                      data-testid={`pilula-datas-estadia-${o.valor}`}
-                      data-n={fc.n}
-                      className="alvo-toque disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {o.rotulo}
-                      <span aria-hidden="true" className="tabular-nums opacity-70" data-testid={`pilula-datas-estadia-${o.valor}-n`}>
-                        {" "}
-                        · {fc.n}
-                      </span>
-                    </Chip>
-                  ))}
-                </div>
-                {temCinza && <ExplicacaoCinza id={idCinza} />}
-              </div>
-              {p.painelMoradores}
-            </div>
-          </div>
-          <div className="mt-4 flex justify-end">
-            <button type="button" onClick={fecharPainel} className="inline-flex min-h-11 items-center text-sm font-semibold text-ink underline underline-offset-4" data-testid="painel-pilula-fechar">
-              Fechar
-            </button>
-          </div>
-        </div>
-      )}
+      {/* Portal: a faixa fixa da /buscar (sticky, z-30) empilha à parte; dentro dela a folha ficava sob a barra de abas. */}
+      {aberto &&
+        createPortal(
+          <FolhaBusca
+            inicial={{ local: p.local, filtros: f, adultos: p.moradores.adultos, criancas: p.moradores.criancas }}
+            contar={p.contar}
+            versaoBusca={p.versaoBusca}
+            onFechar={() => setAberto(false)}
+            onBuscar={(b) => {
+              setAberto(false);
+              p.onBuscar(b);
+            }}
+          />,
+          document.body,
+        )}
     </div>
   );
 }

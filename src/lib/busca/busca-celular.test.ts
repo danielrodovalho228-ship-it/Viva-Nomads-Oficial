@@ -60,8 +60,10 @@ test("busca usa UMA regra para a lista e para a contagem do painel", () => {
   // E82-A: UMA linha de controles para celular e computador (sem bloco só do celular nem busca compacta no cabeçalho).
   assert.equal((s.match(/<BarraPilulas/g) ?? []).length, 1);
   assert.doesNotMatch(s, /data-testid="busca-celular"|BuscaCompacta|createPortal/);
-  // O destino vive no painel da pílula Local; "Salvar busca" fica só na linha da contagem (e no vazio, como alerta).
-  assert.match(s, /painelLocal=\{[\s\S]*?<LocationSearch[\s\S]*?<CampoDestino[\s\S]*?\}\s*painelMoradores=/);
+  // Asserção alterada (E1397, 11/12): o painel da pílula Local saiu; a cidade escolhe-se na folha "Buscar" (barra →
+  // FolhaBusca → onBuscar), e o destino continua a chegar só pela URL (?destino=). Um lugar só, como antes.
+  assert.doesNotMatch(s, /painelLocal=|<LocationSearch|<CampoDestino/);
+  assert.match(s, /onBuscar=\{/);
   // Asserção alterada (E1390, 10/12): o "Salvar busca" virou o botão redondo da linha de controles (barra à FF) e saiu
   // da linha da contagem — um lugar só.
   const linha = s.slice(s.indexOf('data-testid="linha-contagem"'), s.indexOf('data-testid="abrir-descrever"'));

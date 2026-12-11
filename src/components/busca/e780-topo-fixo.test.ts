@@ -20,6 +20,11 @@ test("a linha da contagem NÃO está dentro do trecho preso (rola por baixo)", (
   assert.doesNotMatch(preso, /linha-contagem/);
 });
 
-test("o painel aberto numa faixa presa não passa da tela: altura máxima com rolagem no celular", () => {
-  assert.match(barra, /max-h-\[calc\(100dvh-13rem\)\] overflow-y-auto/);
+// Asserção alterada (E1397, 11/12): o painel da faixa presa virou a folha "Buscar" (BottomSheet): altura máxima de 88dvh e o
+// miolo rola — a mesma regra (não passa da tela), noutro lugar.
+test("a folha aberta pela faixa presa não passa da tela: altura máxima com rolagem no celular", () => {
+  assert.match(barra, /<FolhaBusca\b/);
+  const folha = readFileSync(new URL("../ui/bottom-sheet.tsx", import.meta.url), "utf8");
+  assert.match(folha, /max-h-\[88dvh\]/);
+  assert.match(folha, /min-h-0 flex-1 overflow-y-auto/);
 });

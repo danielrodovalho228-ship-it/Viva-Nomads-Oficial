@@ -37,7 +37,11 @@ test.describe("T2156 — E884: Esc fecha as sugestões da busca da home @E884", 
       const texto = await campo.inputValue();
 
       await page.keyboard.press("Escape");
-      await expect(lista, "Esc fecha a lista de sugestões").toHaveCount(0);
+      // Asserção alterada (E1397, 11/12 — decisão do Daniel: a busca da home é o campo de cidade à FF, o CampoCidade). A
+      // lista "Cidades" fica no DOM com `hidden` (o combobox aponta para ela por aria-controls); fechar é deixar de se ver
+      // e o combobox dizer aria-expanded="false".
+      await expect(lista.filter({ visible: true }), "Esc fecha a lista de sugestões").toHaveCount(0);
+      await expect(campo, "o combobox diz que a lista fechou").toHaveAttribute("aria-expanded", "false");
       await expect(campo, "o campo continua com o foco").toBeFocused();
       await expect(campo, "o Esc não apaga nem escolhe nada").toHaveValue(texto);
     });

@@ -59,9 +59,10 @@ test("E91: a linha da contagem substitui o título grande", () => {
 });
 
 test("E82-A: 'Onde você vai trabalhar ou estudar?' e a caixa 'Descreva o lugar ideal' saem da página", () => {
-  // O destino vive só no painel da pílula Local.
-  assert.equal((busca.match(/<CampoDestino/g) ?? []).length, 1);
-  assert.match(busca, /painelLocal=\{[\s\S]*?<CampoDestino/);
+  // Asserção alterada (E1397, 11/12): por ordem expressa do E1397, a pergunta e os pontos (UFU campus, Portal) saem de
+  // vez — nem página nem painel; a busca escolhe a cidade na folha "Buscar". O destino só chega pela URL.
+  assert.doesNotMatch(fonteSemComentarios(busca), /<CampoDestino|painelLocal=|Onde você vai trabalhar ou estudar/);
+  assert.doesNotMatch(fonteSemComentarios(barra), /Onde você vai trabalhar ou estudar|<CampoDestino/);
   // A descrição só abre numa folha; nada de botão "Aplicar nos filtros" solto na página.
   assert.equal((busca.match(/<DescricaoBusca /g) ?? []).length, 1);
   assert.match(busca, /<BottomSheet open onClose=\{\(\) => setDescreverAberto\(false\)\} title="Descrever o que procuro"[^>]*testId="folha-descrever">\s*<DescricaoBusca key=\{reinicioDescricao\}/);
@@ -97,12 +98,17 @@ test("E105: cada filtro num lugar só — datas na linha de resumo da barra; Pre
   const semComentario = fonteSemComentarios(folha);
   for (const fora of [/Entrada em/, /OPCOES_ESTADIA/, /titulo="Estadia"/, /"periodo", o\.valor/]) assert.doesNotMatch(semComentario, fora, String(fora));
   for (const fica of ["Preço", "Tipo de imóvel", "Quartos e banheiros", "Comodidades", "Acessibilidade", "Só na Viva", "Ordenar", "Contrato"]) assert.match(folha, new RegExp(`titulo="${fica}"`), fica);
+  // Asserção alterada (E1397, 11/12): a duração e a entrada moram agora em "Quando?" da folha "Buscar" (folha-busca.tsx);
+  // a barra só mostra o resumo. O "Orçamento mensal" da folha Buscar é ordem expressa do E1397 (estrutura do FF) e
+  // escreve o MESMO filtro de preço da folha Filtros (maxPrice) — não é um segundo filtro.
   const barraSem = fonteSemComentarios(barra);
-  assert.equal((barraSem.match(/OPCOES_ESTADIA\.map/g) ?? []).length, 1);
-  const datas = barraSem.slice(barraSem.indexOf('data-testid="painel-pilula-datas"'));
-  assert.ok(barraSem.indexOf("OPCOES_ESTADIA.map") >= 0 && datas.includes("cinzaEstadia.map"));
+  const buscaSem = fonteSemComentarios(ler("components/busca/folha-busca.tsx"));
+  assert.equal((buscaSem.match(/OPCOES_ESTADIA\.map/g) ?? []).length, 1);
+  const datas = buscaSem.slice(buscaSem.indexOf('data-testid="painel-pilula-datas"'));
+  assert.ok(datas.includes("cinzaEstadia.map"));
+  assert.match(buscaSem, /muda\(\{ maxPrice: Number\(e\.target\.value\) \}\)/);
   assert.doesNotMatch(fonteSemComentarios(busca), /OPCOES_ESTADIA/);
-  for (const fora of [/OPCOES_PRECO|OPCOES_TIPO|NIVEIS\b/, /pilula\("(tipo|preco|nivel|ordenar)"\)/]) assert.doesNotMatch(barraSem, fora, String(fora));
+  for (const fora of [/OPCOES_ESTADIA|OPCOES_PRECO|OPCOES_TIPO|NIVEIS\b/, /pilula\("(tipo|preco|nivel|ordenar)"\)/]) assert.doesNotMatch(barraSem, fora, String(fora));
 });
 
 test("E105: 'Limpar tudo' é botão de contorno, ao lado do 'Mostrar N imóveis'", () => {

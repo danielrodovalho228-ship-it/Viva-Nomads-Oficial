@@ -45,31 +45,20 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       await expect(page).toHaveURL(/\/pedidos\/novo\?.*cidade=Uberl/);
     });
 
-    test("2. o tempo de trajeto à vista em 1 clique (pílula Local), desabilitado até o destino", async ({ page }) => {
+    // Asserção alterada (E1397, 11/12): por ordem expressa do E1397 (a entrada da busca igual ao app real), a pergunta do
+    // destino, os pontos e o "Tempo máximo até o trabalho" saem da busca: a folha "Buscar" tem só cidade, datas, orçamento
+    // e moradores. O destino e o tempo continuam a valer quando chegam pela URL (links antigos e partilhados).
+    test("2. a folha Buscar abre em 1 clique pela barra, só com cidade, datas, orçamento e moradores (sem o destino)", async ({ page }) => {
       await page.goto("/buscar?local=Uberl%C3%A2ndia", { waitUntil: "domcontentloaded" });
-      // Asserção alterada (E1390, 10/12): a pílula Local virou a linha de resumo da barra (barra-abrir), que abre num clique
-      // o painel único de local e datas (a seção painel-pilula-local dentro de painel-pilula-busca).
       await expect(async () => {
         await abrirLocalEDatas(page);
-        await expect(page.getByTestId("painel-pilula-local")).toBeVisible({ timeout: 5_000 });
       }).toPass({ timeout: 60_000 });
-      const painel = page.getByTestId("painel-pilula-local");
-      const ate = painel.getByTestId("destino-ate");
-      await expect(ate).toBeVisible();
-      await expect(ate).toBeDisabled();
-      await expect(painel.getByTestId("destino-ate-espera")).toContainText("Tempo máximo até o trabalho");
-      await expect(ate.locator("option")).toHaveText(["escolha um destino"]);
-      await expect(painel.getByTestId("destino-ate-dica")).toBeVisible();
-      await ate.scrollIntoViewIfNeeded();
+      const folha = page.getByRole("dialog", { name: "Buscar" });
+      await expect(folha.getByRole("combobox", { name: "Para onde você vai?" })).toHaveValue("Uberlândia, MG");
+      await expect(folha.getByRole("group", { name: "Quando?" })).toBeVisible();
+      await expect(folha.getByRole("combobox", { name: "Orçamento mensal" })).toBeVisible();
+      for (const id of ["painel-pilula-local", "destino-ate", "destinos-chips", "campo-destino"]) await expect(page.getByTestId(id), id).toHaveCount(0);
       await page.screenshot({ path: `${SAIDA}/t453-local-tempo-${largura}.png`, fullPage: false });
-      // Escolhido um destino, o mesmo seletor libera os minutos.
-      const chip = painel.getByTestId("destinos-chips").locator("button").first();
-      if (await chip.count()) {
-        await chip.click();
-        await expect(painel.getByTestId("destino-ate")).toBeEnabled({ timeout: 15_000 });
-        await expect(painel.getByTestId("destino-opcoes")).toBeVisible();
-        await page.screenshot({ path: `${SAIDA}/t453-local-tempo-destino-${largura}.png`, fullPage: false });
-      }
     });
   });
 }

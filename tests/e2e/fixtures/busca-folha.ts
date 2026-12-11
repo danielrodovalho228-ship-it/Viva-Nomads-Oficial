@@ -2,8 +2,8 @@ import { expect, type Page } from "@playwright/test";
 
 /*
   E1390 (busca à FF, 10/12): caminhos da /buscar para os specs.
-    - Local e datas: a linha de resumo da barra (barra-abrir) abre UM painel (painel-pilula-busca) com as seções
-      painel-pilula-local e painel-pilula-datas (os campos pilula-datas-* seguem com os mesmos testids).
+    - Local e datas: a linha de resumo da barra (barra-abrir) abre a folha "Buscar" (folha-busca, E1397), com a seção
+      painel-pilula-datas (os campos pilula-datas-* seguem com os mesmos testids); aplica-se no "Buscar".
     - Preço, Tipo, Nível e Ordenar saíram da barra: moram na folha "Filtros" (pilula-mais), em seções em sanfona,
       fechadas ao abrir. As opções da folha valem no "Mostrar N imóveis" (aplicar-filtros); a ordenação vale na hora.
     - Quartos e banheiros: a pílula pilula-quartos abre a folha dedicada (folha-quartos, botão aplicar-quartos).
@@ -55,12 +55,23 @@ export async function escolherNaFolha(page: Page, ...testIds: string[]) {
   await expect(page.getByTestId("painel-filtros")).toBeHidden();
 }
 
-/** Abre o painel de local e datas da barra (a linha de resumo). */
+/**
+  Abre a folha "Buscar" pela barra (a linha de resumo).
+  Asserção alterada (E1397, 11/12): o painel de local e datas da barra virou a folha "Buscar" (folha-busca, à FF), com
+  "Para onde você vai?", "Quando?" (painel-pilula-datas, mesmos campos pilula-datas-*), "Orçamento mensal" e Moradores.
+  A folha edita um rascunho: o escolhido só vale no botão "Buscar" (buscarNaFolha).
+*/
 export async function abrirLocalEDatas(page: Page) {
-  const painel = page.getByTestId("painel-pilula-busca");
-  if (!(await painel.isVisible())) await page.getByTestId("barra-abrir").click();
-  await expect(painel).toBeVisible();
-  return painel;
+  const folha = page.getByTestId("folha-busca");
+  if (!(await folha.isVisible())) await page.getByTestId("barra-abrir").click();
+  await expect(folha).toBeVisible();
+  return folha;
+}
+
+/** E1397: aplica o rascunho da folha "Buscar" (botão "Buscar"); a folha fecha. */
+export async function buscarNaFolha(page: Page) {
+  await page.getByTestId("folha-busca-buscar").click();
+  await expect(page.getByTestId("folha-busca")).toHaveCount(0);
 }
 
 /**

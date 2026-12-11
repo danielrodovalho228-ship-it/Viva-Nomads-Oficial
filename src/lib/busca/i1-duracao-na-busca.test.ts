@@ -20,9 +20,11 @@ const f = { ...FILTROS_PAINEL_VAZIOS };
 test("o painel Datas pede a duração, com as opções e o estado do filtro Estadia (f.periodo)", () => {
   // Asserção alterada (E1390, 10/12): na barra à FF o painel das datas abre pela linha de resumo (painel-pilula-datas);
   // a duração é a mesma — as opções de OPCOES_ESTADIA, a faceta e o estado f.periodo (tocar de novo desliga).
-  const datas = barra.slice(barra.indexOf('data-testid="painel-pilula-datas"'));
+  // Asserção alterada (E1397, 11/12): a duração mora em "Quando?" da folha "Buscar" (folha-busca.tsx), aberta pela barra.
+  const folhaBusca = readFileSync(new URL("../../components/busca/folha-busca.tsx", import.meta.url), "utf8");
+  const datas = folhaBusca.slice(folhaBusca.indexOf('data-testid="painel-pilula-datas"'));
   assert.match(datas, /Por quanto tempo\?/);
-  assert.match(barra, /OPCOES_ESTADIA\.map\(\(o\) => \(\{ o, fc: facetaUnica\(p\.contar, f, "periodo", o\.valor\) \}\)\)/);
+  assert.match(folhaBusca, /OPCOES_ESTADIA\.map\(\(o\) => \(\{ o, fc: facetaUnica\(contar, f, "periodo", o\.valor\) \}\)\)/);
   assert.match(datas, /`pilula-datas-estadia-\$\{o\.valor\}`/);
   assert.match(datas, /periodo: f\.periodo === o\.valor \? 0 : o\.valor/);
 });

@@ -28,7 +28,8 @@ test.describe("T113 — Busca por descrição", () => {
     await expect(page).toHaveURL(/pet=1/);
     await expect(page).toHaveURL(/preco=2500/);
     // Asserção alterada (E1390, 10/12): a pílula "Preço" saiu da barra; o valor aparece na linha de resumo (barra-resumo).
-    await expect(page.getByTestId("barra-resumo")).toHaveText(/• Até R\$ 2\.500$/);
+    // Asserção alterada (E1397, 11/12): o resumo da barra segue o app real — "·" entre as partes e "Adicionar orçamento".
+    await expect(page.getByTestId("barra-resumo")).toHaveText(/· Até R\$ 2\.500$/);
     // Asserção alterada (E1390, 10/12): o botão Filtros mostra a contagem no selo (data-n), não mais "(N)" no texto.
     await expect(page.getByTestId("pilula-mais")).toHaveAttribute("data-n", /^[1-9]\d*$/);
     // FILTROS-2: Wi-Fi é garantia do padrão mínimo, não filtro — a frase o cita, mas não vira filtro.
@@ -43,7 +44,8 @@ test.describe("T113 — Busca por descrição", () => {
     await expect(page.getByTestId("painel-filtros")).toBeHidden();
     await expect(page).not.toHaveURL(/preco=2500/);
     // Asserção alterada (E1390, 10/12): sem preço, a linha de resumo volta a "Adicionar preço".
-    await expect(page.getByTestId("barra-resumo")).toHaveText(/• Adicionar preço$/);
+    // Asserção alterada (E1397, 11/12): o resumo da barra segue o app real — "·" entre as partes e "Adicionar orçamento".
+    await expect(page.getByTestId("barra-resumo")).toHaveText(/· Adicionar orçamento$/);
     await expect(page).toHaveURL(/quartos=2/);
     await expect(page).toHaveURL(/pet=1/);
     await page.keyboard.press("Escape");
