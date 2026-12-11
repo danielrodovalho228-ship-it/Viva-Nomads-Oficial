@@ -21,6 +21,10 @@ test("a página fora do caminho (para lá do alvo ou para trás de onde estava):
   assert.equal(aPessoaRolou({ deixada: { de: 4576, alvo: 4576 }, agora: 3676 }), true);
   assert.equal(aPessoaRolou({ deixada: { de: 0, alvo: 4576 }, agora: 6000 }), true);
   assert.equal(aPessoaRolou({ deixada: { de: 4000, alvo: 4576 }, agora: 3990 }), true);
+  // Pista 3 (mordida do #4545): a folga é só a do arredondamento (2 px) — 3 px além do alvo, ou aquém da partida, já é a pessoa.
+  assert.equal(aPessoaRolou({ deixada: { de: 4576, alvo: 4576 }, agora: 4579 }), true);
+  assert.equal(aPessoaRolou({ deixada: { de: 4576, alvo: 4576 }, agora: 4573 }), true);
+  assert.equal(aPessoaRolou({ deixada: { de: 0, alvo: 4576 }, agora: 4579 }), true);
 });
 
 test("o alvo fica dentro do que a página deixa rolar", () => {
