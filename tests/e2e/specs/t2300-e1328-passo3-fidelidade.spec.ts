@@ -136,7 +136,7 @@ test.describe("t2300 — E1328 etapa D: o Passo 3 do assistente real igual às c
         if (texto !== proto.texto) falhas.push(`${estado} a ${largura}: o texto difere\n— real:\n${texto}\n— aprovado:\n${proto.texto}`);
         // Os valores dos campos (o texto da zona não os lê): os do desenho.
         const valores = await conteudo.locator("input").evaluateAll((is) => is.map((i) => (i as HTMLInputElement).value));
-        const esperados = estado === "meio" ? ["Rua Rio Grande do Norte, 1200", "38408-100", "Rua Rio Grande do Norte", "1200", "Apto 302", "Santa Mônica", "Uberlândia (MG)"] : ["", "", "", "", "", "", ""];
+        const esperados = estado === "meio" ? ["Rua Rio Grande do Norte, 1200", "Rua Rio Grande do Norte", "1200", "Apto 302", "38408-100", "Santa Mônica", "Uberlândia", "MG"] : ["", "", "", "", "", "", "", ""];
         if (JSON.stringify(valores) !== JSON.stringify(esperados)) falhas.push(`${estado} a ${largura}: os campos dizem ${JSON.stringify(valores)}, no desenho ${JSON.stringify(esperados)}`);
         // L3 e L3b (W-1, como na t2295): depois do conteúdo do passo, só a lista fechada, na sequência do protótipo.
         const depois = await depoisDoConteudo(page, '[data-testid="novo-coluna-form"]');

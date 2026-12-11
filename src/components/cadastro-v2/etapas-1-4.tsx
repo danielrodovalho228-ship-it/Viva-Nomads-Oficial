@@ -5,7 +5,7 @@ import { TIPOS_ENSAIO, type Estado } from "@/lib/prototipos/cadastro/fixtures";
 import { COMODIDADES, ESTADO_IDENTIDADE, FOTOS, TIPO } from "@/lib/prototipos/cadastro/textos";
 import { FotosVista } from "./etapa-fotos";
 import { TipoVista } from "./etapa-tipo";
-import { EnderecoVista } from "./etapa-endereco";
+import { EnderecoVista, VistaPublicaEndereco } from "./etapa-endereco";
 import { DetalhesVista } from "./etapa-detalhes";
 import { GruposFechados } from "./etapa-comodidades";
 import { useRascunhoVivo } from "./rascunho-vivo";
@@ -54,6 +54,7 @@ export function EtapaEndereco({ erro }: Props) {
   const { r } = useRascunhoVivo();
   const e = r.endereco;
   return (
+    <>
     <EnderecoVista
       valores={{
         busca: e.cep ? `${e.rua}, ${e.numero}` : "",
@@ -62,12 +63,15 @@ export function EtapaEndereco({ erro }: Props) {
         numero: erro ? "" : e.numero,
         complemento: e.complemento,
         bairro: e.bairro,
-        cidade: e.cidade ? `${e.cidade} (${e.uf})` : "",
+        cidade: e.cidade,
+        estado: e.uf,
       }}
       erros={{ numero: erro }}
       atributos={{ cep: { inputMode: "numeric" }, numero: { inputMode: "numeric" } }}
       comPino={!!e.rua}
     />
+    <VistaPublicaEndereco bairro={e.bairro} cidade={e.cidade} uf={e.uf} />
+    </>
   );
 }
 

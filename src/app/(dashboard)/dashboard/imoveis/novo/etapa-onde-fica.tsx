@@ -1,7 +1,6 @@
 "use client";
 
 import type { NovoEnvio } from "@/lib/documento/vigente";
-import { cidadeNoCampo } from "@/lib/cadastro-v2/cidade-no-campo";
 import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
 import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -26,7 +25,7 @@ import { digitadoPelaPessoa, type CampoEndereco } from "@/lib/cep/aplicar";
 import { Erro, Toggle } from "./campos";
 import { BuscaEndereco } from "./busca-endereco";
 import type { DeclaracoesPasso10 } from "@/lib/anuncio/requisitos-passo10";
-import { EnderecoVista } from "@/components/cadastro-v2/etapa-endereco";
+import { EnderecoVista, VistaPublicaEndereco } from "@/components/cadastro-v2/etapa-endereco";
 import { geocodeForSave } from "@/lib/integrations/geocoding";
 import type { InfoMatricula } from "@/components/anuncio/matricula-resultado";
 import type { PreenchimentoMatricula } from "@/lib/documento/conferencia-matricula";
@@ -85,6 +84,8 @@ export function EtapaOndeFica(p: {
   city: string;
   setCity: (v: string) => void;
   uf: string;
+  /** E1432: o Estado é campo próprio (a sigla, duas letras). */
+  setUf: (v: string) => void;
   daMatricula?: Set<string>;
   /** Endereço da matrícula quando é diferente do CEP: o dono escolhe qual vale. */
   enderecoMatricula?: PreenchimentoMatricula["endereco"] | null;
@@ -104,8 +105,6 @@ export function EtapaOndeFica(p: {
   const [achadas, setAchadas] = useState<{ para: string; lista: OpcaoEndereco[]; semRede: boolean } | null>(null);
   const ruaDaBusca = busca !== null && !ehSoCep(busca) && busca.trim().length >= 3 ? busca : null;
   const opcoes = ruaDaBusca !== null && achadas?.para === ruaDaBusca ? achadas : null;
-  // A cidade mostra a UF junto ("Uberlândia (MG)", como no desenho) — menos enquanto a pessoa a escreve.
-  const [naCidade, setNaCidade] = useState(false);
   const digitosDoCep = p.cep.replace(/\D/g, "").length;
   const r = p.cepResultado;
   const podeBuscarPeloEndereco = r?.tipo === "nao_encontrado" || r?.tipo === "cidade" || r?.tipo === "faixa";
@@ -160,7 +159,8 @@ export function EtapaOndeFica(p: {
           numero: p.numero,
           complemento: p.complemento,
           bairro: p.neighborhood,
-          cidade: cidadeNoCampo(p.city, p.uf, naCidade),
+          cidade: p.city,
+          estado: p.uf,
         }}
         aoMudar={(campo, valor, ev) => {
           if (campo === "busca") {
@@ -183,7 +183,7 @@ export function EtapaOndeFica(p: {
           } else if (campo === "cidade") {
             if (digitadoPelaPessoa(ev.nativeEvent)) p.marcarDigitado("cidade");
             p.setCity(valor);
-          }
+          } else if (campo === "estado") p.setUf(valor.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase());
         }}
         erros={{ cep: p.erros.cep, rua: p.erros.rua, numero: p.erros.numero, bairro: p.erros.bairro, cidade: p.erros.cidade }}
         atributos={{
@@ -194,7 +194,8 @@ export function EtapaOndeFica(p: {
           numero: { "data-testid": "cadastro-numero", name: "vn-cadastro-a3", autoComplete: "off", inputMode: "text" },
           complemento: { "data-testid": "cadastro-complemento", name: "vn-cadastro-a4", autoComplete: "off" },
           bairro: { "data-testid": "cadastro-bairro", name: "vn-cadastro-a5", autoComplete: "off", list: "novo-bairros" },
-          cidade: { "data-testid": "cadastro-cidade", name: "vn-cadastro-a6", autoComplete: "off", onFocus: () => setNaCidade(true), onBlur: () => setNaCidade(false) },
+          cidade: { "data-testid": "cadastro-cidade", name: "vn-cadastro-a6", autoComplete: "off" },
+          estado: { "data-testid": "cadastro-estado", name: "vn-cadastro-a7", autoComplete: "off" },
         }}
         junto={{
           busca: opcoes ? (
@@ -322,6 +323,7 @@ export function EtapaOndeFica(p: {
         mapa={temRuaECidade && pontoDoPino ? <MapaMarcarPonto ponto={pontoDoPino} centro={pontoDoPino} onMarcar={(pt) => p.setPino(pt)} className="z-0 h-full w-full bg-surface-3" testid="endereco-mapa" /> : null}
         comPino={!!p.street.trim()}
       />
+      <VistaPublicaEndereco bairro={p.neighborhood} cidade={p.city} uf={p.uf} />
     </div>
   );
 }

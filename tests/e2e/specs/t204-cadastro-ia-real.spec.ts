@@ -127,7 +127,7 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
       await expect(page.getByTestId("cadastro-rua")).toHaveValue("Avenida João Naves de Ávila");
       await expect(page.getByTestId("cadastro-bairro")).toHaveValue("Santa Mônica");
       // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
-      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia (MG)");
+      await expect(page.getByTestId("cadastro-cidade")).toHaveValue("Uberlândia");
       await page.screenshot({ path: `${SAIDA}/t204-cep-autofill-${largura}.png`, fullPage: false });
 
       // O que a pessoa DIGITOU fica (mesmo trocando o CEP).

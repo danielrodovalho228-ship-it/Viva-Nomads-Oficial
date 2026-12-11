@@ -2460,6 +2460,7 @@ export default function NewPropertyPage() {
                 city={city}
                 setCity={setCity}
                 uf={uf}
+                setUf={setUf}
                 daMatricula={daMatricula}
                 enderecoMatricula={enderecoMatricula}
                 onEnderecoMatricula={usarEnderecoMatricula}
