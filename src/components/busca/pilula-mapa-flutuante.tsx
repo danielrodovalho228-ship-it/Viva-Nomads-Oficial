@@ -30,7 +30,6 @@ export function PilulaMapaFlutuante({ n, onAbrir }: { n: number; onAbrir: () => 
     const agendar = () => {
       if (!quadro) quadro = requestAnimationFrame(medir);
     };
-    medir();
     window.addEventListener("scroll", agendar, { passive: true });
     window.addEventListener("resize", agendar);
     return () => {
