@@ -30,3 +30,13 @@ test("R3: o proxy lê o erro do getUser e, numa rota protegida, manda a recusa p
   const portao = bloco.slice(0, bloco.indexOf('redirectUrl.pathname = "/auth"'));
   assert.match(portao, /recusaPorTempoNoAuth\(\s*erroDoUsuario\s*\)[\s\S]*saidaPorTempo\(\s*\{\s*protegida:\s*true/, "antes da entrada simples, a saída das 24 h");
 });
+
+test("R4: a recusa por tempo só leva à entrada numa rota protegida e sem usuário (página pública segue como visitante)", () => {
+  const proxy = fonteSemComentarios(readFileSync(new URL("../../proxy.ts", import.meta.url), "utf8"));
+  const condicoes = [...proxy.matchAll(/if\s*\(([^{]*recusaPorTempoNoAuth\(\s*erroDoUsuario\s*\)[^{]*)\)\s*\{/g)].map((m) => m[1]);
+  assert.equal(condicoes.length, 1, "um só portão consulta a recusa por tempo");
+  const partes = condicoes[0].split("&&").map((p) => p.trim());
+  assert.ok(partes.includes("isProtected"), `o portão exige a rota protegida: ${condicoes[0]}`);
+  assert.ok(partes.includes("!user"), `o portão exige a falta de usuário: ${condicoes[0]}`);
+  assert.ok(!/\|\|/.test(condicoes[0]), `o portão não abre por outra via: ${condicoes[0]}`);
+});

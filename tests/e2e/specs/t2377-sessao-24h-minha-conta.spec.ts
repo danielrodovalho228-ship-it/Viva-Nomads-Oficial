@@ -11,6 +11,7 @@ import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, apagarContas, criarConta, ent
    B1  a pessoa entra, fecha a página e volta "no dia seguinte" à Minha conta (sessão e fator com 25 horas, o token de
        acesso já vencido, como acontece de facto): vai à entrada com o aviso das 24 h e o destino guardado, sem cookie
        da sessão; entra de novo e volta à Minha conta.
+   B2  o mesmo dia seguinte, mas a uma página pública (a inicial): segue nela como visitante, sem ir à entrada.
   O relógio: o banco (auth.sessions e auth.mfa_amr_claims recuados 25 horas) e o expires_at do cookie no passado (o
   cliente do servidor tem de renovar, como quem volta depois de 1 hora). A saída com a aba aberta (o vigia de 24 h)
   já está provada no T2266 (S3, a mesma Minha conta). Só no laboratório (banco local).
@@ -141,6 +142,30 @@ test.describe("T2377 — Minha conta: a sessão de 24 horas vence no Auth e, que
     }).toPass({ timeout: 50_000 });
     await expect(volta, "volta à Minha conta").toHaveURL(/\/dashboard\/conta\/perfil\?aba=dados/, { timeout: 15_000 });
     expect((await cookiesDaSessao(ctx)).length, "sessão nova aberta").toBeGreaterThan(0);
+    await ctx.close();
+  });
+
+  // Pista 3 (mordida da ORDEM-2319): a saída das 24 h é só das áreas protegidas. Quem volta no dia seguinte a uma página
+  // pública segue nela como visitante (o mesmo do E1320), sem ser levado à entrada. Sem este caso, o portão novo do
+  // proxy podia perder o "isProtected" e mandar a página inicial para /auth?expired=1 sem nenhuma trava ficar vermelha.
+  test("B2: volta no dia seguinte a uma página pública → segue nela como visitante, sem ir à entrada", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+    const page = await ctx.newPage();
+    await entrarNaPagina(page, conta.email, senha);
+    await page.goto(MINHA_CONTA, { waitUntil: "domcontentloaded" });
+    await expect(page, "com a sessão viva, a Minha conta abre").toHaveURL(/\/dashboard\/conta\/perfil/);
+    await page.close();
+
+    const sessionId = await tokenDeAcessoVencido(ctx);
+    await envelhecer(sessionId, true);
+
+    const volta = await ctx.newPage();
+    const resposta = await volta.goto("/", { waitUntil: "domcontentloaded" });
+    expect(resposta?.status(), "a página inicial responde").toBeLessThan(400);
+    await volta.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
+    const url = new URL(volta.url());
+    expect(url.pathname, "segue na página pública").toBe("/");
+    expect(url.searchParams.get("expired"), "sem a entrada das 24 h").toBeNull();
     await ctx.close();
   });
 });
