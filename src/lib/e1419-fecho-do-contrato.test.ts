@@ -5,7 +5,7 @@
      e ela não a lê).
    - O termo com a devolução total diz "Sem descontos" (a lista vazia de encargos do DEV é desenho, não erro).
    - Vocabulário: o que o utilizador vê diz "taxa de serviço", não "comissão".
-  A transição do contrato (0389) é provada executada em tests/e2e/fixtures/prova-0389.ts (spec t2391).
+  A transição do contrato (0389) é provada executada em tests/e2e/fixtures/prova-0389.ts (spec t2392).
   Roda: node --test src/lib/e1419-fecho-do-contrato.test.ts
 */
 import { test } from "node:test";

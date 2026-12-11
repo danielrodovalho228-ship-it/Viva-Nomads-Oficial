@@ -4,7 +4,7 @@ import { provarA0389, falhasDa0389 } from "../fixtures/prova-0389";
 import { NO_LABORATORIO } from "../fixtures/laboratorio";
 
 /*
-  T2390 — 0389 @E1419 (ORDEM-DUET-2386; regra da casa: a trava que afirma comportamento é EXECUTADA num banco
+  T2392 — 0389 @E1419 (ORDEM-DUET-2386; regra da casa: a trava que afirma comportamento é EXECUTADA num banco
   descartável). A própria 0389, o aplicar e o rollback de produção, TAL COMO ESTÃO, sobre a pendencias_para_apagar_conta
   da 0385 tirada do ficheiro (tests/e2e/fixtures/prova-0389.ts): a jornada do Z-058 (negativa A e positiva), a
   negativa B, o último evento seja ele qual for, repetir sem efeito, as recusas, a falha que não derruba a escrita, o
@@ -13,7 +13,7 @@ import { NO_LABORATORIO } from "../fixtures/laboratorio";
 const DB = process.env.LAB_DB_URL ?? "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 const ler = (f: string) => readFileSync(f, "utf8");
 
-test.describe("T2390 — 0389 executada: o fecho do contrato @E1419", () => {
+test.describe("T2392 — 0389 executada: o fecho do contrato @E1419", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ timeout: 120_000 });
 
