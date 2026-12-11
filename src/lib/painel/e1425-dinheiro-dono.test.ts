@@ -269,10 +269,10 @@ test("o cartão mora no Início do dono (não num ecrã novo nem na Conta), lido
   const dados = ler("app/(dashboard)/dashboard/inicio-dados.tsx");
   assert.match(dados, /lerCartaoDoDinheiro\(\)/);
   assert.match(dados, /imoveisDono\.length\s*\?\s*comLimite\(lerCartaoDoDinheiro\(\)/);
-  assert.match(dados, /estado: "sem_leitura"/, "a falha vira 'sem leitura', nunca 'vazio'");
+  assert.match(dados, /\.catch\(\(\): CartaoDoDinheiro => \(\{ estado: "sem_leitura" \}\)\)/, "a falha vira 'sem leitura', nunca 'vazio'");
   const inicio = ler("components/painel/inicio-dono.tsx");
   assert.match(inicio, /<CartaoDinheiro cartao=\{dinheiro\} \/>/);
   const visao = ler("app/(dashboard)/dashboard/visao-geral-client.tsx");
   assert.match(visao, /dinheiro=\{inicioDono\.dinheiro\}/);
-  assert.match(dados, /hoje,\s*dinheiro,\s*\};/, "o cartão lido segue para o Início do dono");
+  assert.match(dados, /hoje,\s*dinheiro,/, "o cartão lido segue para o Início do dono");
 });
