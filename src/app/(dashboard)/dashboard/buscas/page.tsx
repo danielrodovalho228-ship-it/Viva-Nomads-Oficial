@@ -1,5 +1,5 @@
 import { Search, Bell } from "lucide-react";
-import { PageTitle, Panel } from "@/components/dashboard/primitives";
+import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { isSupabaseConfigured } from "@/lib/env";
 import { listarBuscasSalvas } from "@/lib/data/buscas-salvas-actions";
@@ -28,7 +28,7 @@ export default async function SavedSearchesPage() {
         }
       />
       {vazio ? (
-        <VazioBuscasSalvas />
+        <EmptyState icon={Search} title="Nenhuma busca salva ainda" text="x" action={null} />
       ) : reais ? (
         <ListaBuscasSalvas inicial={reais} />
       ) : (
