@@ -651,3 +651,72 @@ test("2387 — listarContas do porto real ignora só a conta apagada no Auth (de
     globalThis.fetch = antes;
   }
 });
+
+// Pista 3 (mordida do #4557, ORDEM-DUET-2387): o porto REAL, com fetch falso, nos três caminhos — já aprovado (não
+// escreve, devolve false), sem aprovado (escreve uma vez, devolve true) e a escrita recusada pelo banco (a semente PARA:
+// um erro engolido deixaria o imóvel sem documento com a semente a dizer que correu bem).
+async function portoComDocumentos(aprovados: unknown[], erroNaEscrita?: string) {
+  const escritas: { metodo: string; corpo: unknown }[] = [];
+  const antes = globalThis.fetch;
+  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    const u = new URL(String(url instanceof Request ? url.url : url));
+    const metodo = (init?.method ?? (url instanceof Request ? url.method : "GET")).toUpperCase();
+    if (u.pathname.endsWith("/rest/v1/qualification_checklists")) {
+      if (metodo === "GET") {
+        assert.equal(u.searchParams.get("property_id"), "eq.p1");
+        assert.equal(u.searchParams.get("document_status"), "eq.approved");
+        return new Response(JSON.stringify(aprovados), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      escritas.push({ metodo, corpo: JSON.parse(String(init?.body ?? "null")) });
+      if (erroNaEscrita) return new Response(JSON.stringify({ message: erroNaEscrita, code: "42501" }), { status: 403, headers: { "content-type": "application/json" } });
+      return new Response(null, { status: 201 });
+    }
+    return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  const real = await portoSupabase({ url: "http://semente.invalid", chaveServico: "servico", chaveAnon: "anon", senha: "x" });
+  return { real, escritas, repor: () => (globalThis.fetch = antes) };
+}
+
+test("2387 (Pista 3) — porto real: com um aprovado não escreve e devolve false", async () => {
+  const p = await portoComDocumentos([{ id: "q1" }]);
+  try {
+    assert.equal(await p.real.garantirDocumentoAprovado("p1", "dono1"), false);
+    assert.deepEqual(p.escritas, []);
+  } finally {
+    p.repor();
+  }
+});
+
+test("2387 (Pista 3) — porto real: sem aprovado escreve UMA linha aprovada do dono e devolve true", async () => {
+  const p = await portoComDocumentos([]);
+  try {
+    assert.equal(await p.real.garantirDocumentoAprovado("p1", "dono1"), true);
+    assert.equal(p.escritas.length, 1);
+    assert.equal(p.escritas[0].metodo, "POST");
+    const linha = p.escritas[0].corpo as Record<string, unknown>;
+    assert.equal(linha.property_id, "p1");
+    assert.equal(linha.owner_id, "dono1");
+    assert.equal(linha.document_status, "approved");
+  } finally {
+    p.repor();
+  }
+});
+
+test("2387 (Pista 3) — porto real: a escrita recusada pelo banco para a semente (nunca engolida)", async () => {
+  const p = await portoComDocumentos([], "permissão negada");
+  try {
+    await assert.rejects(() => p.real.garantirDocumentoAprovado("p1", "dono1"), /aprovar documento do imóvel: permissão negada/);
+  } finally {
+    p.repor();
+  }
+});
+
+test("2387 (Pista 3) — o log de documento aprovado sai só para o imóvel que ganhou o documento", async () => {
+  const b = bancoFalso();
+  const primeira: string[] = [];
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES, log: (s) => primeira.push(s) });
+  assert.equal(primeira.filter((s) => s.startsWith("✓ documento aprovado:")).length, IMOVEIS_DA_SEMENTE.length);
+  const segunda: string[] = [];
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES, log: (s) => segunda.push(s) });
+  assert.deepEqual(segunda.filter((s) => s.startsWith("✓ documento aprovado:")), [], "na segunda corrida nada foi escrito: nada se anuncia");
+});
