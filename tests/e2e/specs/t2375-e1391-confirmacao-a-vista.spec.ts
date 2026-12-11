@@ -41,20 +41,30 @@ test.describe("T2375 — E1391: a confirmação do pedido publicado fica à vist
 });
 
 /**
- * Mordida da Pista 3 (#4525): a confirmação INTEIRA (o desenho em cima e o título) começa abaixo do cabeçalho pegajoso —
+ * Mordida da Pista 3 (#4525): a confirmação INTEIRA (o desenho em cima e o título) começa abaixo do que tapa o topo —
  * medir só o título deixava passar a vista colada ao topo (o desenho de 96 px tapado e o título ainda a 112 px).
+ * O que tapa o topo: o cabeçalho pegajoso (página pública) ou, na casca do painel (E1391 D4, ≥ lg), o topo do contêiner
+ * que rola (o <main>). Uma das duas referências tem de existir, senão a medida não prova nada.
  */
 async function confirmacaoAbaixoDoCabecalho(p: import("@playwright/test").Page) {
   const titulo = p.getByRole("heading", { name: "Pedido publicado" });
   await expect(titulo).toBeInViewport({ ratio: 1 });
   const m = await p.getByTestId("pedido-confirmacao").evaluate((el) => {
     const h = Array.from(document.querySelectorAll("header")).find((e) => ["sticky", "fixed"].includes(getComputedStyle(e).position) && e.getBoundingClientRect().height > 0);
+    let contentor: number | null = null;
+    for (let pai = el.parentElement; pai && pai !== document.documentElement; pai = pai.parentElement) {
+      if (/auto|scroll/.test(getComputedStyle(pai).overflowY) && pai.scrollHeight > pai.clientHeight) {
+        contentor = Math.max(0, pai.getBoundingClientRect().top);
+        break;
+      }
+    }
     const t = el.querySelector("h2")!.getBoundingClientRect().top;
-    return { caixa: el.getBoundingClientRect().top, titulo: t, cabecalho: h ? h.getBoundingClientRect().bottom : 0 };
+    const cabecalho = h ? h.getBoundingClientRect().bottom : 0;
+    return { caixa: el.getBoundingClientRect().top, titulo: t, cabecalho, contentor, topo: Math.max(cabecalho, contentor ?? 0) };
   });
-  expect(m.cabecalho, `há cabeçalho pegajoso (${JSON.stringify(m)})`).toBeGreaterThan(0);
-  expect(m.caixa, `a confirmação começa abaixo do cabeçalho (${JSON.stringify(m)})`).toBeGreaterThanOrEqual(m.cabecalho);
-  expect(m.titulo).toBeGreaterThanOrEqual(m.cabecalho);
+  expect(m.cabecalho > 0 || m.contentor !== null, `há cabeçalho pegajoso ou contêiner que rola (${JSON.stringify(m)})`).toBe(true);
+  expect(m.caixa, `a confirmação começa abaixo do que tapa o topo (${JSON.stringify(m)})`).toBeGreaterThanOrEqual(m.topo);
+  expect(m.titulo).toBeGreaterThanOrEqual(m.topo);
 }
 
 // Mordida da Pista 3 (#4525): o D3 fala da confirmação E dos anúncios compatíveis — com eles a página é longa (24 no lab).
