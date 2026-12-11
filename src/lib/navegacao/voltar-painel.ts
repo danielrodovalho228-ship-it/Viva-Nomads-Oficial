@@ -11,6 +11,8 @@ const PREFIXOS_COM_VOLTAR_PROPRIO = ["/dashboard/conta", "/dashboard/notificacoe
 /** Listas cujas telas de detalhe (um nível abaixo) trazem o "← lista" próprio (E176). */
 const LISTAS_COM_DETALHE_PROPRIO = ["/dashboard/estadia", "/dashboard/visitas", "/dashboard/contratos", "/dashboard/leads"];
 /** Telas de fluxo ou edição com o "Voltar" próprio no rodapé ou no topo. */
+/** E1391 (D13): abas do pedido de moradia — a fileira de subabas fica logo acima e já é a navegação; o voltar repetia. */
+const ABAS_DO_PEDIDO = ["/dashboard/pedidos-cidade", "/dashboard/pedidos"];
 const TELAS_COM_VOLTAR_PROPRIO = [/^\/dashboard\/imoveis\/novo$/, /^\/dashboard\/imoveis\/[^/]+\/editar$/, /^\/dashboard\/parceiro\/avaliacao\/[^/]+$/, /^\/dashboard\/avaliacoes$/];
 
 export function painelMostraVoltar(pathname: string): boolean {
@@ -21,5 +23,6 @@ export function painelMostraVoltar(pathname: string): boolean {
   if (PREFIXOS_COM_VOLTAR_PROPRIO.some((x) => p === x || p.startsWith(x + "/"))) return false;
   if (LISTAS_COM_DETALHE_PROPRIO.some((x) => p.startsWith(x + "/"))) return false;
   if (TELAS_COM_VOLTAR_PROPRIO.some((r) => r.test(p))) return false;
+  if (ABAS_DO_PEDIDO.includes(p)) return false;
   return true;
 }
