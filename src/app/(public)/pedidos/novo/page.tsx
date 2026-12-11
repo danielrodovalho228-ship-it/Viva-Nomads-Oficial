@@ -1,7 +1,8 @@
 "use client";
 
 import { urlEntrada } from "@/lib/auth/entrada";
-import { Suspense, useEffect, useId, useState } from "react";
+import { rolarParaVer } from "@/lib/rolar-para-ver";
+import { Suspense, useEffect, useId, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Megaphone, ShieldCheck, Info, Loader2, Minus, Plus, Check, PawPrint, Baby, X } from "lucide-react";
@@ -210,6 +211,15 @@ function PedidoForm() {
     chegaAosDonos: boolean;
     falta: ("e-mail" | "telefone")[];
   } | null>(null);
+  // E1391 (D3): ao publicar, o formulário longo dá lugar à confirmação curta — a vista vai para ela (antes ficava no
+  // rodapé) e o foco vai para o título, para o leitor de tela o anunciar.
+  const confirmacao = useRef<HTMLDivElement>(null);
+  const tituloConfirmacao = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!resultado || !confirmacao.current) return;
+    rolarParaVer(confirmacao.current);
+    tituloConfirmacao.current?.focus({ preventScroll: true });
+  }, [resultado]);
   // Contador ao vivo (ordem 8dca1437): a resposta guarda a chave dos campos que a geraram,
   // então só vale enquanto os campos não mudam (sem precisar zerar estado dentro do effect).
   const [contagem, setContagem] = useState<{ chave: string; r: ResultadoContador } | null>(null);
@@ -444,10 +454,12 @@ function PedidoForm() {
   if (resultado) {
     const n = resultado.compativeis;
     return (
-      <div role="status" aria-live="polite">
+      <div role="status" aria-live="polite" ref={confirmacao} data-testid="pedido-confirmacao">
         {/* E1374 fornada 2: o desenho da família (o envelope com o visto). */}
         <IlustracaoViva nome="confirmado" className="h-24 w-32" />
-        <h2 className="mt-4 font-title text-2xl font-semibold text-ink">Pedido publicado</h2>
+        <h2 ref={tituloConfirmacao} tabIndex={-1} className="mt-4 font-title text-2xl font-semibold text-ink outline-none">
+          Pedido publicado
+        </h2>
         {!resultado.chegaAosDonos && (
           <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="pedido-falta-confirmar">
             <strong>{tituloFaltaConfirmar(resultado.falta.length ? resultado.falta : ["e-mail"])}</strong> {avisoConfirmacao(smsLigado)}{" "}
