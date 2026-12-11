@@ -771,6 +771,7 @@ export function SearchClient({
     // Computador (lg+, ordem ca0e7dad): largura total; a linha de pílulas, a contagem e a lista (~58%, 3 cards por
     // linha) + mapa fixo (~42%).
     <div className="flex flex-col pb-4 pt-2 sm:pb-6 lg:px-6 lg:py-0" data-testid="busca">
+      <div style={{ position: "fixed", top: 0, left: 0, right: 0, height: 60, zIndex: 60, background: "#fff" }} data-testid="mutante-tampa" />
       {/* E82-A + E91 + E95 (mockup BUSCA-CARD): UMA linha de controles e, acima da lista, SÓ a linha da contagem com
           "Salvar busca" e "Descrever o que procuro". Nada de título grande, banner, caixa de destino ou de descrição na
           página: o destino vive no painel da pílula Local; a descrição, numa folha. */}
