@@ -60,5 +60,24 @@ for (const [largura, altura] of [[390, 844], [1280, 800]] as const) {
       for (const id of ["painel-pilula-local", "destino-ate", "destinos-chips", "campo-destino"]) await expect(page.getByTestId(id), id).toHaveCount(0);
       await page.screenshot({ path: `${SAIDA}/t453-local-tempo-${largura}.png`, fullPage: false });
     });
+
+    // E1397 (cura do Gerente, 11/12): o contrário do teste 2. A folha acompanha a cidade da URL que chega depois de abrir,
+    // mas, se a pessoa já escreveu no campo, a cidade da URL NÃO escreve por cima do que ela escreveu.
+    test("3. o que a pessoa escreveu na folha não é apagado pela cidade da URL que chega depois", async ({ page }) => {
+      const folha = page.getByRole("dialog", { name: "Buscar" });
+      const campo = folha.getByRole("combobox", { name: "Para onde você vai?" });
+      // Só vale se a folha abrir ANTES de a página ler a URL (campo ainda vazio): tenta até apanhar essa janela.
+      await expect(async () => {
+        await page.goto("/buscar?local=Uberl%C3%A2ndia", { waitUntil: "domcontentloaded" });
+        await page.getByTestId("barra-abrir").click({ timeout: 5_000 });
+        expect(await campo.inputValue({ timeout: 5_000 }), "a folha abriu antes de a URL ser lida").toBe("");
+        await campo.fill("Belo");
+      }).toPass({ timeout: 90_000 });
+      // A URL chega (a barra, por trás da folha, passa a dizer Uberlândia)…
+      await expect(page.getByTestId("barra-local")).toHaveAttribute("data-valor", "Uberlândia", { timeout: 30_000 });
+      await page.waitForTimeout(500);
+      // …e o campo continua com o que a pessoa escreveu.
+      await expect(campo).toHaveValue("Belo");
+    });
   });
 }
