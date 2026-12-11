@@ -4,8 +4,9 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoS
 /*
   T2397 — E1421 (ordem 2397) @E1421 — sem @ao-vivo-seguro: precisa de sessão e do laboratório.
   Tela de aba é destino: nenhuma mostra o "← Voltar" do painel (que levava ao /dashboard, a volta em círculo) e, no app,
-  o cabeçalho não tem a seta. O nome é um só: o H1 da página é o nome da aba (Minha estadia, Contratos, Solicitações,
-  Serviços…) e, no app, o cabeçalho diz o mesmo. Morador e proprietário, a 390, 768 e 1280 px, com a captura de cada tela.
+  o cabeçalho não tem a seta. O nome é um só: o H1 da página é o nome da aba do papel (Minha estadia, Contrato,
+  Solicitações, Serviços… — mockup e1421-cabecalhos-estadia) e, no app, o cabeçalho diz o mesmo e a página não repete o
+  título (o H1 fica só para o leitor de tela). Morador e proprietário, a 390, 768 e 1280 px, com a captura de cada tela.
   O unitário e1421-abas-sem-voltar-nomes-iguais.test.ts fixa a regra em todas as abas; esta spec prova na tela.
 */
 const senha = novaSenha();
@@ -19,7 +20,7 @@ const ids: Record<string, string> = {};
 const TELAS: Record<keyof typeof contas, [string, string][]> = {
   morador: [
     ["/dashboard/locacoes", "Minha estadia"],
-    ["/dashboard/contratos", "Contratos"],
+    ["/dashboard/contratos", "Contrato"],
     ["/dashboard/solicitacoes", "Solicitações"],
     ["/dashboard/servicos", "Serviços"],
     ["/dashboard/pedidos", "Pedidos de moradia"],
@@ -94,6 +95,9 @@ test.describe("T2397 — E1421: tela de aba sem voltar, um nome só @E1421", () 
         const cabecalho = p.locator("header.app-only-flex").first();
         await expect(cabecalho, `${rota}: o cabeçalho do app diz "${nome}"`).toContainText(nome);
         await expect(cabecalho.getByRole("button", { name: "Voltar" }), `${rota}: sem a seta no cabeçalho`).toHaveCount(0);
+        // A página abre direto no conteúdo: o H1 fica para o leitor de tela, fora da vista (mockup e1421).
+        const caixa = await p.getByRole("heading", { level: 1, name: nome, exact: true }).boundingBox();
+        expect(caixa && caixa.width <= 1 && caixa.height <= 1, `${rota}: o título não se repete debaixo do cabeçalho`).toBe(true);
         await expect(p.getByTestId("voltar-painel"), `${rota}: sem o "← Voltar" do painel`).toHaveCount(0);
         await info.attach(`${papel}-app-390-${rota.replace(/[/?=]+/g, "-")}.png`, { body: await p.screenshot(), contentType: "image/png" });
       }

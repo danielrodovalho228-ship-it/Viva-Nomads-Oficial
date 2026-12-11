@@ -40,7 +40,7 @@ export default async function ContratosPage() {
   const conferenciaPendente = contratoComConferenciaPendente(contratos, conferencias);
   const inquilino = (
     <section className="mb-8" data-testid="secao-contratos-inquilino">
-      <PageTitle title="Contratos" subtitle="Seus contratos de locação: assine aqui na plataforma e acompanhe a situação de cada um." />
+      <PageTitle title="Contrato" subtitle="Seus contratos de locação: assine aqui na plataforma e acompanhe a situação de cada um." />
       <ContratosInquilino contratos={doInquilino} />
     </section>
   );

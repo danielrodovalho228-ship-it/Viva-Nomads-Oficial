@@ -51,8 +51,7 @@ test("a aba certa acende nas subrotas", () => {
   assert.equal(abaAtivaPainel(m, "/dashboard/propostas/123")?.rotulo, "Pedidos");
   assert.equal(abaAtivaPainel(m, "/dashboard/solicitacoes")?.rotulo, "Estadia");
   assert.equal(abaAtivaPainel(m, "/dashboard/estadia/abc")?.rotulo, "Estadia");
-  // Asserção alterada (E1421, ordem 2397): a subaba do morador diz "Contratos", o nome do cabeçalho e do título.
-  assert.equal(subabaAtivaPainel(m, "/dashboard/contratos/abc")?.rotulo, "Contratos");
+  assert.equal(subabaAtivaPainel(m, "/dashboard/contratos/abc")?.rotulo, "Contrato");
   assert.equal(abaAtivaPainel(m, "/dashboard")?.rotulo, "Início");
   const d = abasDoPapelPainel("proprietario");
   assert.equal(abaAtivaPainel(d, "/dashboard/garantias")?.rotulo, "Contratos");

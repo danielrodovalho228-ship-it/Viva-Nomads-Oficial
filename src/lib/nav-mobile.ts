@@ -196,7 +196,15 @@ const TITULOS_APP: [RegExp, string][] = [
   [/^\/privacidade/, "Privacidade"],
 ];
 
-export function tituloDaTelaApp(pathname: string): string {
+/**
+ * O título do cabeçalho curto. E1421 (mockup e1421-cabecalhos-estadia): numa tela de aba, o nome é o da aba (ou subaba)
+ * DO PAPEL de quem está nela — o mesmo endereço pode ter nomes diferentes por papel (/dashboard/contratos: "Contrato"
+ * para o morador, "Contratos" para o dono). Sem as abas do papel, vale a lista por endereço.
+ */
+export function tituloDaTelaApp(pathname: string, abas?: readonly AbaPainel[]): string {
+  const p = pathname.replace(/\/+$/, "") || "/";
+  const daAba = (abas ?? []).flatMap((a) => (a.subabas?.length ? a.subabas : [a])).find((i) => !i.href.includes("#") && i.href.split("?")[0] === p);
+  if (daAba && p !== "/dashboard") return daAba.rotulo;
   for (const [re, t] of TITULOS_APP) if (re.test(pathname)) return t;
   return "Viva Nomads";
 }
