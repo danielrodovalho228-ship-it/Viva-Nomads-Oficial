@@ -89,7 +89,7 @@ export function NavSecoes({ secoes }: { secoes: SecaoImovel[] }) {
       // E1402 (Pista 3): rolagem INSTANTÂNEA. Com o html scroll-smooth, "auto" virava um deslize do navegador que seguia
       // até a seção por cima de qualquer outra rolagem feita no meio (código, arrasto da barra, botão do meio). Sem
       // deslize, a página fica num ponto só, e qualquer rolagem que a tire de lá é de outra origem e não é desfeita.
-      if (Math.abs(delta) > 2) window.scrollTo({ top: window.scrollY + delta, behavior: "instant" });
+      if (Math.abs(delta) > 2) window.scrollTo({ top: window.scrollY + delta, behavior: "auto" });
       deixada.current = { de: window.scrollY, alvo: window.scrollY };
     };
     ir();
