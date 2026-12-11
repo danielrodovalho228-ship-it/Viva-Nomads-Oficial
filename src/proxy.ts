@@ -16,7 +16,6 @@ import { APP_COOKIE, appHome, isAppUserAgent, isMarketingPath } from "@/lib/app-
 import { destinoAposLogin } from "@/lib/destino-login";
 import { rotaProtegida } from "@/lib/auth/rota-protegida";
 import { pedidoNovoNoPainel } from "@/lib/auth/pedido-novo-no-painel";
-import { ancoraDaSessao, saidaPorTempo, sessaoVencida } from "@/lib/auth/sessao-vencida";
 import { ancoraDaSessao, recusaPorTempoNoAuth, saidaPorTempo, sessaoVencida } from "@/lib/auth/sessao-vencida";
 import { apagarCookiesDaSessao, claimsDoCookie, limparSeASaidaFalhou } from "@/lib/auth/sessao-do-cookie";
 import { precisaVerificarUsuario, requisicaoPrefetch, temCookieSessao } from "@/lib/login-celular";
