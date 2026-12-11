@@ -173,5 +173,6 @@ test("E258 (a)(c): o aviso do 'por perto' e a regra de gravar de cada bloco do P
   // Passo 5 (acima); a nota da disponibilidade fica na prévia (resumoDisponibilidadePrevia, no Passo 9).
   const pagina = readFileSync("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx", "utf8");
   assert.doesNotMatch(pagina, /contextoConferencia=/);
-  assert.match(pagina, /resumo=\{step === ETAPA\.disponibilidade \? resumoDisponibilidadePrevia\(availableFrom, minPeriod, hojeBR\(\)\) : null\}/);
+  // Asserção alterada (cadastro v2 Lote 2, 11/12): a linha "Resumo: …" saiu da prévia (decisão #8 do Gerente: não é conteúdo do anúncio).
+  assert.doesNotMatch(pagina, /resumo=\{|resumoDisponibilidadePrevia/);
 });

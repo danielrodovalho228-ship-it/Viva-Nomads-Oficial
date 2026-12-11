@@ -32,7 +32,8 @@ test("E630: a prévia lateral e o cartão da Revisão leem a MESMA regra e marca
 });
 
 test("E630: o <p> do título segue com a mesma estrutura (guarda do E242: logo depois do 'tamanho real')", () => {
-  assert.match(PREVIA, /<\/div>\n\s*\{p\.tamanhoReal\}\n\s*<p className="mt-4 font-title[^"]*" data-testid="previa-titulo">/);
+  // Asserção alterada (cadastro v2 Lote 2, 11/12): o título com a classe do protótipo (text-lg, sem font-title); a estrutura é a mesma.
+  assert.match(PREVIA, /<\/div>\n\s*\{p\.tamanhoReal\}\n\s*<p className="mt-4 text-lg font-semibold text-ink" data-testid="previa-titulo">/);
 });
 
 test("E630: nenhum outro lugar do assistente chama a função antiga", () => {

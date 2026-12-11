@@ -12,9 +12,10 @@ test("resumo da disponibilidade (mesma regra de data da página do imóvel)", ()
   assert.equal(resumoDisponibilidadePrevia("2026-11-12", "", "2026-11-01"), "Resumo: Disponível a partir de 12/11");
 });
 
-test("o resumo só entra na prévia do Passo 9", () => {
+// Asserção alterada (cadastro v2 Lote 2, 11/12): decisão #8 do Gerente — a linha "Resumo: …" sai da prévia (não é conteúdo do anúncio), em todos os passos.
+test("o resumo já não entra na prévia (nem no Passo 9)", () => {
   const pagina = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
-  assert.match(pagina, /resumo=\{step === ETAPA\.disponibilidade \? resumoDisponibilidadePrevia\(availableFrom, minPeriod, hojeBR\(\)\) : null\}/);
+  assert.doesNotMatch(pagina, /resumo=\{|resumoDisponibilidadePrevia/);
   const previa = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/previa-anuncio.tsx", import.meta.url), "utf8");
-  assert.match(previa, /\{p\.resumo && \(\n\s*<p className="mt-3 text-sm text-ink" data-testid="previa-resumo">/);
+  assert.doesNotMatch(previa, /p\.resumo|previa-resumo/);
 });

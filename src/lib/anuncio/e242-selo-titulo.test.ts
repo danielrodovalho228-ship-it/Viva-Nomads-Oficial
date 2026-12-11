@@ -43,7 +43,8 @@ test("E242/E1328: a coluna do formulário abre no título — sem selo, link ou 
 
 test("E242: 'Ver no tamanho real' no cartão da prévia, embaixo da foto (computador), e no fim do passo (celular)", () => {
   // Cartão lateral: logo depois do bloco da foto, antes do título do cartão.
-  assert.match(PREVIA, /<\/div>\n\s*\{p\.tamanhoReal\}\n\s*<p className="mt-4 font-title[^"]*" data-testid="previa-titulo">/);
+  // Asserção alterada (cadastro v2 Lote 2, 11/12): o título com a classe do protótipo (text-lg, sem font-title); a estrutura é a mesma.
+  assert.match(PREVIA, /<\/div>\n\s*\{p\.tamanhoReal\}\n\s*<p className="mt-4 text-lg font-semibold text-ink" data-testid="previa-titulo">/);
   // MUDANÇA DECLARADA (E1328, etapa C e etapa D — Passo 10): no celular, o botão mora na folha do "Ver prévia" (a
   // mesma prévia), um bloco só, depois do conteúdo do passo e escondido no computador; o cartão da Revisão (agora no
   // grupo fechado "Como fica o anúncio") não repete o botão.
