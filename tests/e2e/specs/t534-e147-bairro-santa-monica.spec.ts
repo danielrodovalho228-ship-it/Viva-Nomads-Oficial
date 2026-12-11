@@ -69,7 +69,8 @@ test.describe("T534 — E147: bairro Santa Mônica pelo CEP, nunca o estado", ()
 
       // Sai para o Passo 4 e volta.
       await page.getByTestId("cadastro-continuar").click();
-      await noPasso(page, "detalhes", 20_000);
+      // Asserção alterada (E1436 fatia 1, 11/12): depois do Endereço vem agora o passo das Fotos (antes, os Detalhes).
+      await noPasso(page, "fotos", 20_000);
       await page.getByTestId("cadastro-voltar").click();
       await noPasso(page, "endereco", 20_000);
       await expect(bairro).toHaveValue("Santa Mônica");

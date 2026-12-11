@@ -97,7 +97,8 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
   for (const w of [390, 1280]) {
     test(`1. a ${w} px: endereço completo, mapa do bairro e etiquetas`, async ({ browser }) => {
       const p = await abrir(w, browser);
-      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^3 de 10 · /);
+      // Asserção alterada (E1436 fatia 1, 11/12): o topo diz "Etapa N de 10 · nome" (mockup e1436) e a ordem é a nova: o Endereço é a Etapa 2.
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 2 de 10 · /);
       await expect(p.locator("h1")).toHaveCount(1);
       await expect(p.locator("h1")).toHaveText("Onde fica o imóvel?");
       await expect(p.getByTestId("passo-titulo").locator("xpath=following-sibling::p[1]")).toHaveText("O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial.");
@@ -164,9 +165,10 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
       // em acordeão — "Quem opera o imóvel?" e o documento do imóvel ficam sempre à vista na Revisão; verificar a
       // identidade é o grupo fechado "Verificar a identidade" (opcional), que se abre no <summary>.
       const url = new URL(p.url());
-      url.searchParams.set("etapa", "revisao");
+      // Asserção alterada (E1436 fatia 1, 11/12): o que saiu do Passo 3 (quem opera, o documento e verificar a identidade) mora agora na etapa 9, Documentos e confiança, e não na Revisão.
+      url.searchParams.set("etapa", "documentos");
       await p.goto(url.pathname + url.search, { waitUntil: "domcontentloaded" });
-      const antes = p.getByTestId("etapa-revisar");
+      const antes = p.getByTestId("etapa-documentos");
       await expect(antes).toBeVisible({ timeout: 30_000 });
       await abrirSecoesPasso10(p);
       await expect(antes.getByTestId("v2-revisao-operacao")).toContainText("Quem opera o imóvel?");
@@ -176,7 +178,8 @@ test.describe("T435 — Cadastro 03: Endereço (cadastro-imovel-03)", () => {
       await grupoIdentidade.locator(":scope > summary").click();
       await expect(grupoIdentidade).toHaveAttribute("open", "");
       await expect(grupoIdentidade.getByTestId("etapa-identidade")).toBeVisible();
-      await antes.getByTestId("v2-revisao-antes").scrollIntoViewIfNeeded();
+      // Asserção alterada (E1436 fatia 1, 11/12): o bloco da etapa 9 é v2-documentos (o "Antes de publicar" da Revisão ficou só com o aceite).
+      await antes.getByTestId("v2-documentos").scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t435-e104-antes-de-publicar-${w}.png`, fullPage: false });
       await p.context().close();
     });

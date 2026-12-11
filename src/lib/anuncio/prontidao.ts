@@ -267,10 +267,10 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
     { key: "preco", label: OBRIGATORIOS_ROTULOS[6], ok: f.preco > 0, etapa: ETAPA.preco },
     // E1322: a caução é a regra (gravada pelo servidor), não uma escolha — o item fica cumprido sempre.
     { key: "garantia", label: OBRIGATORIOS_ROTULOS[7], ok: true, etapa: ETAPA.preco },
-    { key: "documento", label: OBRIGATORIOS_ROTULOS[8], ok: f.documento === "approved", etapa: ETAPA.revisao, detalhe: f.documento === "approved" ? undefined : DOC_DETALHE[f.documento] },
+    { key: "documento", label: OBRIGATORIOS_ROTULOS[8], ok: f.documento === "approved", etapa: ETAPA.documentos, detalhe: f.documento === "approved" ? undefined : DOC_DETALHE[f.documento] },
   ];
   if (f.qualificacaoOk !== undefined) {
-    obrigatorios.push({ key: "qualificacao", label: ROTULO_QUALIFICACAO, ok: f.qualificacaoOk, etapa: ETAPA.revisao, detalhe: f.qualificacaoOk ? undefined : "um toque cada, no “Antes de publicar”" });
+    obrigatorios.push({ key: "qualificacao", label: ROTULO_QUALIFICACAO, ok: f.qualificacaoOk, etapa: ETAPA.documentos, detalhe: f.qualificacaoOk ? undefined : "um toque cada, na etapa Documentos e confiança" });
   }
   if (f.aceiteIaOk !== undefined) {
     obrigatorios.push({ key: "aceite_ia", label: ROTULO_FALTA_ACEITE_IA, ok: f.aceiteIaOk, etapa: ETAPA.revisao });
@@ -292,7 +292,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
   }
   if (!f.sublocacaoOk) {
     const label = f.operacao === "managed" ? ROTULO_FALTA_AUTORIZACAO.managed : ROTULO_FALTA_AUTORIZACAO.subleased;
-    obrigatorios.push({ key: "sublocacao", label, ok: false, etapa: ETAPA.revisao });
+    obrigatorios.push({ key: "sublocacao", label, ok: false, etapa: ETAPA.documentos });
   }
   if (!f.privacidadeOk) {
     obrigatorios.push({ key: "privacidade", label: ROTULO_FALTA_PRIVACIDADE, ok: false, etapa: ETAPA.comodidades });
@@ -307,7 +307,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
   // E633: a matrícula atualizada entra como OBRIGATÓRIA só com a chave ligada; senão é um opcional (nunca bloqueia).
   const matriculaObrigatoriaAgora = f.matriculaEnviada !== undefined && f.matriculaObrigatoria === true;
   if (matriculaObrigatoriaAgora) {
-    obrigatorios.push({ key: "matricula_atualizada", label: ROTULO_MATRICULA_ATUALIZADA, ok: f.matriculaEnviada === true, etapa: ETAPA.revisao, detalhe: f.matriculaEnviada ? undefined : DETALHE_MATRICULA_OBRIGATORIA });
+    obrigatorios.push({ key: "matricula_atualizada", label: ROTULO_MATRICULA_ATUALIZADA, ok: f.matriculaEnviada === true, etapa: ETAPA.documentos, detalhe: f.matriculaEnviada ? undefined : DETALHE_MATRICULA_OBRIGATORIA });
   }
   if (f.disponibilidadeOk === false) {
     obrigatorios.push({ key: "disponibilidade", label: ROTULO_FALTA_DISPONIBILIDADE, ok: false, etapa: ETAPA.disponibilidade, detalhe: DETALHE_FALTA_DISPONIBILIDADE });
@@ -316,7 +316,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
     obrigatorios.push({ key: "consumo", label: ROTULO_FALTA_CONSUMO, ok: false, etapa: ETAPA.preco });
   }
   if (f.operacaoRespondida === false) {
-    obrigatorios.push({ key: "operacao", label: ROTULO_FALTA_OPERACAO, ok: false, etapa: ETAPA.revisao });
+    obrigatorios.push({ key: "operacao", label: ROTULO_FALTA_OPERACAO, ok: false, etapa: ETAPA.documentos });
   }
   if (f.caucaoDevolucaoPendente) {
     obrigatorios.push({ key: "caucao_pendente", label: ROTULO_CAUCAO_PENDENTE, ok: false, etapa: ETAPA.revisao, detalhe: DETALHE_CAUCAO_PENDENTE });
@@ -327,7 +327,7 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
     { key: "video", label: "Vídeo do imóvel", ok: f.video, etapa: ETAPA.fotos },
   ];
   if (f.matriculaEnviada !== undefined && !matriculaObrigatoriaAgora) {
-    opcionais.push({ key: "matricula_atualizada", label: ROTULO_MATRICULA_ATUALIZADA, ok: f.matriculaEnviada, etapa: ETAPA.revisao, detalhe: f.matriculaEnviada ? undefined : DETALHE_MATRICULA_FALTA });
+    opcionais.push({ key: "matricula_atualizada", label: ROTULO_MATRICULA_ATUALIZADA, ok: f.matriculaEnviada, etapa: ETAPA.documentos, detalhe: f.matriculaEnviada ? undefined : DETALHE_MATRICULA_FALTA });
   }
   if (f.proximidadesSemEndereco !== undefined && f.proximidadesSemEndereco > 0) {
     const n = f.proximidadesSemEndereco;

@@ -17,7 +17,8 @@ register("./render-harness/loader.mjs", import.meta.url);
 register("./render-harness/espiao-jsx.mjs", import.meta.url);
 
 type Props = Record<string, unknown>;
-const { AceiteDaRevisao, RevisaoVista } = await import("./etapa-revisao.tsx");
+// Asserção alterada (E1436 fatia 1, 11/12): as declarações são a peça DeclaracoesBloco, a mesma da etapa 9.
+const { AceiteDaRevisao, DeclaracoesBloco } = await import("./etapa-revisao.tsx");
 const { prontidaoAnuncio, fatosDaLinha } = await import("../../lib/anuncio/prontidao.ts");
 const { ETAPA } = await import("../../lib/anuncio/etapas-ids.ts");
 
@@ -66,9 +67,9 @@ test("R17: a caixa de cada declaração desmarca — na vista e na fiação do r
   // A vista: o onChange de cada caixa manda o checked do evento (false desmarca).
   const recebido: [string, boolean][] = [];
   const declaracoes = ["iptu", "habitavel"].map((chave) => ({ chave, rotulo: chave, marcada: true, aoMudar: (m: boolean) => recebido.push([chave, m]) }));
-  const arvore = (RevisaoVista as (p: Props) => ReactElement)({
-    erro: null, grupos: [], total: 0, identidade: { titulo: "", texto: "" }, operacoes: [], operacao: null, aoOperacao: () => {},
-    declaracoes, antes: { documento: null, aceite: null },
+  // Asserção alterada (E1436 fatia 1, 11/12): as declarações são a peça DeclaracoesBloco, a mesma da etapa 9 e da revisão do protótipo.
+  const arvore = (DeclaracoesBloco as (p: Props) => ReactElement)({
+    identidade: { titulo: "", texto: "" }, operacoes: [], operacao: null, aoOperacao: () => {}, declaracoes,
   });
   const caixas = elementos(arvore).filter((e) => e.type === "input" && (e.props as Props).type === "checkbox");
   assert.equal(caixas.length, 2, "uma caixa por declaração");
@@ -79,8 +80,10 @@ test("R17: a caixa de cada declaração desmarca — na vista e na fiação do r
   assert.deepEqual(recebido, [["iptu", false], ["habitavel", false]]);
 
   // O real (etapa-revisar.tsx): o valor de cada caixa vai tal qual à sua chave das declarações, e o aceite vai ao setter.
+  // Asserção alterada (E1436 fatia 1, 11/12): as declarações moram na etapa Documentos e confiança (Passo 9); o aceite segue na revisão.
   const REAL = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx", import.meta.url), "utf8");
-  assert.match(REAL, /\{ chave: "iptu", rotulo: TEXTO_IPTU, marcada: p\.declaracoes\.iptuOk, aoMudar: \(m\) => p\.setDeclaracoes\(\{ \.\.\.p\.declaracoes, iptuOk: m \}\) \}/);
-  assert.match(REAL, /\{ chave: "habitavel", rotulo: TEXTO_HABITAVEL, marcada: p\.declaracoes\.habitavel, aoMudar: \(m\) => p\.setDeclaracoes\(\{ \.\.\.p\.declaracoes, habitavel: m \}\) \}/);
+  const DOCS = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/etapa-documentos.tsx", import.meta.url), "utf8");
+  assert.match(DOCS, /\{ chave: "iptu", rotulo: TEXTO_IPTU, marcada: p\.declaracoes\.iptuOk, aoMudar: \(m\) => p\.setDeclaracoes\(\{ \.\.\.p\.declaracoes, iptuOk: m \}\) \}/);
+  assert.match(DOCS, /\{ chave: "habitavel", rotulo: TEXTO_HABITAVEL, marcada: p\.declaracoes\.habitavel, aoMudar: \(m\) => p\.setDeclaracoes\(\{ \.\.\.p\.declaracoes, habitavel: m \}\) \}/);
   assert.match(REAL, /<AceiteDaRevisao\s+texto=\{TERMO_IA_TEXTO\}\s+marcado=\{p\.aceitouIa\}\s+aoMudar=\{p\.setAceitouIa\}/);
 });

@@ -151,7 +151,9 @@ test("decisão de 06/12: o protótipo desenha o que a função única devolve (d
   for (const e of ESTADOS) {
     const r = rascunhoDoEstado(e);
     const real = pendenciasParaPublicar(prontidaoAnuncio(fatosDoEnsaio(r)));
-    assert.deepEqual(pendenciasDoEnsaio(r), Object.fromEntries(real.etapas.filter((x) => x.faltam.length).map((x) => [x.n, x.faltam])), e);
+    // Asserção alterada (E1436 fatia 1, 11/12): as frases são as da função única; o número do passo é o do protótipo (a ordem do real mudou).
+    const doProto = Object.values(pendenciasDoEnsaio(r)).flat().sort();
+    assert.deepEqual(doProto, real.etapas.flatMap((x) => x.faltam).sort(), e);
     assert.equal(totalDePendencias(pendenciasDoEnsaio(r)), real.total, e);
   }
   const p10 = pendenciasDoEnsaio(rascunhoDoEstado("pendencias"))[10];

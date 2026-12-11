@@ -56,6 +56,8 @@ test("erroDoEnvio: o motivo real na forma do protótipo; sem motivo, nada", () =
 test("o título do Passo 2 no assistente real é a pergunta do protótipo aprovado (uma fonte só para o h1)", async () => {
   const { TELAS_ASSISTENTE } = await import("../anuncio/assistente-telas.ts");
   const { PERGUNTA } = await import("../prototipos/cadastro/textos.ts");
-  assert.equal(TELAS_ASSISTENTE[1].rotulo, "Fotos");
-  assert.equal(TELAS_ASSISTENTE[1].titulo, PERGUNTA[2]);
+  // Asserção alterada (E1436 fatia 1, 11/12): as fotos são o Passo 3 e o título é o do mockup e1436.
+  assert.equal(TELAS_ASSISTENTE[2].rotulo, "Fotos");
+  assert.equal(TELAS_ASSISTENTE[2].titulo, "As fotos do imóvel");
+  assert.equal(PERGUNTA[2], "Fotos do imóvel", "o protótipo v2 fica com a sua pergunta");
 });

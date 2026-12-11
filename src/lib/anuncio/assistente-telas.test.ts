@@ -15,7 +15,8 @@ test("10 telas com o título dos mockups, na ordem do mapa de dados", () => {
   assert.equal(TELAS_ASSISTENTE.length, 10);
   assert.deepEqual(
     TELAS_ASSISTENTE.map((t) => t.titulo),
-    ["Que tipo de imóvel você vai anunciar?", "Fotos do imóvel", "Onde fica o imóvel?", "Detalhes do imóvel", "O que o imóvel oferece?", "Regras da casa", "Título e descrição do anúncio", "Quanto custa por mês?", "Disponibilidade", "Revise e publique"],
+    // Asserção alterada (E1436 fatia 1, 11/12): os títulos e a ordem dos mockups e1436-cadastro-completo.
+    ["Que tipo de imóvel é?", "Onde fica o imóvel?", "As fotos do imóvel", "Detalhes e comodidades", "Regras da casa", "Preço e custos", "Disponibilidade", "Título e descrição", "Documentos e confiança", "Revise e publique"],
   );
   assert.equal(ETAPAS_ASSISTENTE.length, TELAS_ASSISTENTE.length);
 });
@@ -23,8 +24,11 @@ test("10 telas com o título dos mockups, na ordem do mapa de dados", () => {
 test("vocabulário da casa: sem hóspede, viajante, reserva, check-in, temporada nem comissão", () => {
   const textos = TELAS_ASSISTENTE.map((t) => `${t.rotulo} ${t.titulo} ${t.subtitulo}`).join(" ") + TIPOS_ASSISTENTE.map((t) => `${t.rotulo} ${t.alt}`).join(" ");
   assert.doesNotMatch(textos, /hósped|viajante|reserva|check-in|temporada|comiss/i);
-  // E1328 (etapa C), mudança declarada: o Passo 3 diz quando o endereço exato aparece (a frase do coordenador).
-  assert.match(TELAS_ASSISTENTE[2].subtitulo, /^O endereço exato só aparece depois que você aceita a candidatura/);
+  // Asserção alterada (E1436 fatia 1, 11/12): o endereço é o Passo 2 e o porquê é o do mockup; a frase do endereço exato muda de lugar, não sai.
+  // E1328 (etapa C), mudança declarada: o passo do endereço diz quando o endereço exato aparece (a frase do coordenador).
+  // O porquê do cabeçalho passa a ser o do mockup; a frase fica no topo do bloco do endereço (Passo 2).
+  assert.equal(TELAS_ASSISTENTE[1].subtitulo, "Conferimos a cidade logo no começo, para você não perder tempo se a Viva ainda não chegou lá.");
+  assert.match(readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8"), /data-testid="endereco-exato-protegido"[^>]*>\{FRASE_ENDERECO_EXATO\}<\/p>/);
 });
 
 test("'Passo X de 10' e a barra de progresso", () => {
@@ -45,8 +49,9 @@ test("01-b (E87): os 9 tipos num array só, na ordem pedida — nenhum tipo do c
   }
 });
 
-test("E102-A: subtítulo do Passo 9 sem 'aluguel'", () => {
-  assert.equal(TELAS_ASSISTENTE[8].subtitulo, "Escolha a partir de quando o imóvel está disponível e as datas que ficam fechadas.");
+// Asserção alterada (E1436 fatia 1, 11/12): a Disponibilidade é o Passo 7 e o porquê é o do mockup.
+test("E102-A: subtítulo da Disponibilidade sem 'aluguel'", () => {
+  assert.equal(TELAS_ASSISTENTE[6].subtitulo, "Diga a partir de quando o imóvel recebe e os dias que já estão ocupados.");
   assert.doesNotMatch(TELAS_ASSISTENTE.map((t) => `${t.titulo} ${t.subtitulo}`).join(" "), /alugu/i);
 });
 

@@ -30,8 +30,10 @@ const blocoPasso3 = () => {
 };
 
 test("o cabeçalho do desenho (pergunta e ajuda); o passo dentro de v2-conteudo; sem o cartão branco nem a legenda do asterisco", () => {
-  assert.match(PAGINA, /\) : step === ETAPA\.endereco \? \(\s*(\/\/[^\n]*\n\s*)*<CabecalhoPasso pergunta=\{PERGUNTA\[3\]\} ajuda=\{AJUDA\[3\]\} testidPergunta="passo-titulo" \/>/);
-  assert.match(blocoPasso3(), /^\{step === ETAPA\.endereco && \(\s*<div data-testid="v2-conteudo">\s*<EtapaOndeFica/);
+  // Asserção alterada (E1436 fatia 1, 11/12): um cabeçalho só para as 10 etapas, o do mockup e1436 (título e porquê de ETAPAS_E1436); PERGUNTA/AJUDA ficam no protótipo.
+  assert.match(PAGINA, /<CabecalhoPasso\s+subtitulo=\{step === ETAPA\.detalhes \? COMODIDADES\.parte\(parteComodidades\) : null\}\s+pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}\s+ajuda=\{ETAPAS_E1436\[pos\]\.porque\}\s+testidPergunta="passo-titulo"/);
+  // Asserção alterada (E1436 fatia 1, 11/12): a frase do endereço exato (antes a ajuda do cabeçalho) abre o bloco do endereço.
+  assert.match(blocoPasso3(), /^\{step === ETAPA\.endereco && \(\s*<div data-testid="v2-conteudo">[^<]*<p data-testid="endereco-exato-protegido"[^>]*>\{FRASE_ENDERECO_EXATO\}<\/p>\s*<EtapaOndeFica/);
   assert.doesNotMatch(PAGINA, /step === ETAPA\.endereco && "rounded-xl border border-line bg-white/, "sem o cartão branco do E104");
   // MUDANÇA DECLARADA (E1328, etapa D, Passo 4): o desenho aprovado do Passo 4 também não tem a legenda do asterisco.
   assert.doesNotMatch(PAGINA, /<LegendaObrigatorio/, "sem a legenda do asterisco (Passos 3 e 4)");

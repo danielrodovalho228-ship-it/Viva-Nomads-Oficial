@@ -74,7 +74,8 @@ test.describe("T682 — E258: a conferência explica o opcional vazio; o Passo 5
       // (estrutura) são grupos fechados da 5.3; abre-se cada grupo antes de olhar o bloco (como na t685). O texto do
       // aviso e a regra de gravar não mudam.
       const perto = await abrirGrupoComodidades(p, "perto");
-      await expect(perto.getByTestId("proximidades-aguardando")).toContainText("quando o endereço tiver CEP e rua (Passo 3). O CEP não segura a publicação", { timeout: 30_000 });
+      // Asserção alterada (E1436 fatia 1, 11/12): nova ordem dos passos.
+      await expect(perto.getByTestId("proximidades-aguardando")).toContainText("quando o endereço tiver CEP e rua (Passo 2). O CEP não segura a publicação", { timeout: 30_000 });
       await abrirGrupoComodidades(p, "nivel");
       await abrirGrupoComodidades(p, "acessibilidade");
       for (const b of ["bloco-nivel-ruido-toggle", "bloco-nivel-extras-toggle", "bloco-estrutura-toggle"]) {

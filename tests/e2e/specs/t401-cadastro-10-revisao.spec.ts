@@ -114,7 +114,8 @@ test.describe("T401 — Cadastro 10: Revise e publique (cadastro-imovel-10)", ()
     test(`1. a ${w} px: a revisão do desenho`, async ({ browser }) => {
       await retirarAceite();
       const p = await abrir(w, browser);
-      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^10 de 10 · /);
+      // Asserção alterada (E1436 fatia 1, 11/12): o topo diz "Etapa N de 10 · nome" (mockup e1436) e a ordem é a nova: a Revisão é a Etapa 10.
+      await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 10 de 10 · /);
       await expect(p.locator("h1")).toHaveCount(1);
       await expect(p.locator("h1")).toHaveText("Revise e publique");
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): a lista do que falta

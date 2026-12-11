@@ -1,7 +1,7 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Browser } from "@playwright/test";
 import { NO_LABORATORIO, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { abrirNoEndereco, irParaAntesDePublicar } from "../fixtures/cadastro";
+import { abrirNoEndereco, irParaAntesDePublicar, noPasso } from "../fixtures/cadastro";
 
 /*
   T457 — E112 (reprova ao vivo do E104): na Revisão (Passo 10), o aviso "Documento do imóvel ainda não enviado" dizia
@@ -46,13 +46,21 @@ test.describe("T457 — E112: o documento do imóvel se envia na própria Revis�
       await page.getByTestId("cadastro-numero").fill("102");
       await page.waitForTimeout(2_500);
       await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
+      // Asserção alterada (E1436 fatia 1, 11/12): o documento é agora da etapa 9 (Documentos e confiança): a lista do que falta, na Revisão, mostra-o no grupo da etapa 9, e o envio faz-se na etapa 9.
+      {
+        const url = new URL(page.url());
+        url.searchParams.set("etapa", "revisao");
+        await page.goto(url.pathname + url.search, { waitUntil: "domcontentloaded" });
+        await noPasso(page, "revisao");
+        await expect(page.getByTestId("v2-revisao-passo-9")).toContainText("Documento do imóvel aprovado (ainda não enviado)");
+      }
       await irParaAntesDePublicar(page);
 
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): sem acordeão nem estado por
       // seção (data-estado, a linha "Ainda não enviado" da seção) — o documento é um item da lista do que falta
       // (pendenciasParaPublicar), no grupo do Passo 10, e resolve-se no bloco "Antes de publicar" (revisao-documento).
-      await expect(page.getByTestId("v2-revisao-passo-10")).toContainText("Documento do imóvel aprovado (ainda não enviado)");
-      const secao = page.getByTestId("v2-revisao-antes").getByTestId("revisao-documento");
+      // Asserção alterada (E1436 fatia 1, 11/12): o grupo da lista foi conferido acima na Revisão; o cartão do envio mora na etapa 9 (etapa-documentos), não no bloco "Antes de publicar".
+      const secao = page.getByTestId("etapa-documentos").getByTestId("revisao-documento");
       await expect(secao).toBeVisible();
       await expect(secao.getByTestId("documento-estado")).toHaveCount(0);
       const botao = secao.getByTestId("documento-enviar");
@@ -65,8 +73,9 @@ test.describe("T457 — E112: o documento do imóvel se envia na própria Revis�
 
       const [escolha] = await Promise.all([page.waitForEvent("filechooser", { timeout: 5_000 }), botao.click()]);
       expect(escolha).toBeTruthy();
-      // Continua no Passo 10, com o cartão do envio à vista.
-      await expect(page.getByTestId("v2-topo-texto")).toHaveText(/^10 de 10 · /);
+      // Asserção alterada (E1436 fatia 1, 11/12): o envio fica na etapa 9 (Documentos e confiança); o topo diz "Etapa N de 10 · nome".
+      // Continua na etapa 9, com o cartão do envio à vista.
+      await expect(page.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 9 de 10 · /);
       await expect(page.getByTestId("documento-vinculo")).toBeInViewport();
       await page.screenshot({ path: `${SAIDA}/t457-revisao-envio-${largura}.png` });
       await page.context().close();
@@ -89,9 +98,10 @@ test.describe("T457 — E112: o documento do imóvel se envia na própria Revis�
       await expect(page.getByTestId("estado-salvamento")).toHaveText(/^Guardado/, { timeout: 15_000 }); // E1328 (etapa C), mudança declarada: "Salvo às" → "Guardado há N s" (rodapé)
       await irParaAntesDePublicar(page);
       // E1328 (etapa D — Passo 10): o documento mora no bloco "Antes de publicar" (revisao-documento), sempre à vista.
-      const botao = page.getByTestId("v2-revisao-antes").getByTestId("revisao-documento").getByTestId("documento-enviar");
+      // Asserção alterada (E1436 fatia 1, 11/12): o documento mora na etapa 9 e o Endereço é a Etapa 2 na ordem nova (antes, Revisão e Passo 3).
+      const botao = page.getByTestId("etapa-documentos").getByTestId("revisao-documento").getByTestId("documento-enviar");
       await botao.click();
-      await expect(page.getByTestId("v2-topo-texto")).toHaveText(/^3 de 10 · /, { timeout: 10_000 });
+      await expect(page.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 2 de 10 · /, { timeout: 10_000 });
       await expect(page.getByTestId("cadastro-numero")).toBeFocused({ timeout: 10_000 });
       await page.context().close();
     });

@@ -50,7 +50,8 @@ test.describe("T808 — E429: bairro com nome de estado não trava o cadastro", 
       await expect(page.getByTestId("aviso-bairro")).toHaveCount(0);
       await page.screenshot({ path: `tests/laboratorio/saida/t808-minas-gerais-${w}.png` });
       await page.getByTestId("cadastro-continuar").click();
-      await noPasso(page, "detalhes", 20_000);
+      // Asserção alterada (E1436 fatia 1, 11/12): depois do Endereço vem agora o passo das Fotos (antes, os Detalhes).
+      await noPasso(page, "fotos", 20_000);
       await expect(page.getByText(/é um estado, não um bairro/)).toHaveCount(0);
       await page.context().close();
     });
@@ -63,7 +64,8 @@ test.describe("T808 — E429: bairro com nome de estado não trava o cadastro", 
       await preencherEAvancar(page, "38408-100", "2121");
       await expect(page.getByTestId("cadastro-bairro")).toHaveValue("Santa Mônica");
       await page.getByTestId("cadastro-continuar").click();
-      await noPasso(page, "detalhes", 20_000);
+      // Asserção alterada (E1436 fatia 1, 11/12): depois do Endereço vem agora o passo das Fotos (antes, os Detalhes).
+      await noPasso(page, "fotos", 20_000);
       await page.context().close();
     });
 
@@ -79,7 +81,8 @@ test.describe("T808 — E429: bairro com nome de estado não trava o cadastro", 
       await expect(page.getByTestId("aviso-bairro").or(page.getByText(/O CEP indica/))).toBeVisible({ timeout: 10_000 });
       await page.screenshot({ path: `tests/laboratorio/saida/t808-divergente-${w}.png` });
       await page.getByTestId("cadastro-continuar").click();
-      await noPasso(page, "detalhes", 20_000);
+      // Asserção alterada (E1436 fatia 1, 11/12): depois do Endereço vem agora o passo das Fotos (antes, os Detalhes).
+      await noPasso(page, "fotos", 20_000);
       await page.context().close();
     });
   }

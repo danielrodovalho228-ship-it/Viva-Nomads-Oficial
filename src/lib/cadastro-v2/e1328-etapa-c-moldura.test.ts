@@ -43,7 +43,9 @@ test("textos da moldura: a barra do topo e o 'Guardado há' (segundos, minutos, 
 test("a frase nova do endereço no Passo 3, no protótipo e no assistente real (sem 'fechar contrato')", () => {
   assert.equal(FRASE_ENDERECO_EXATO, "O endereço exato só aparece depois que você aceita a candidatura ou confirma uma visita presencial.");
   assert.equal(AJUDA[3], FRASE_ENDERECO_EXATO);
-  assert.equal(TELAS_ASSISTENTE[2].subtitulo, FRASE_ENDERECO_EXATO);
+  // Asserção alterada (E1436 fatia 1, 11/12): no real, o endereço é o Passo 2 com o porquê do mockup; a frase fica no topo do bloco do endereço.
+  assert.match(ler(NOVO), /data-testid="endereco-exato-protegido"[^>]*>\{FRASE_ENDERECO_EXATO\}<\/p>/);
+  assert.notEqual(TELAS_ASSISTENTE[1].subtitulo, TELAS_ASSISTENTE[2].subtitulo);
   assert.doesNotMatch(AJUDA[3], /fechar contrato/);
 });
 
@@ -68,7 +70,8 @@ test("barra do topo: 'N de 10 · Nome', os 10 passos, âmbar onde falta (W-2), �
   const s = ler(TOPO);
   assert.match(s, /aria-label="Passos do cadastro"/);
   assert.match(s, /data-testid="v2-topo"/);
-  assert.match(s, /\{passoDoTopo\(p\.n, p\.passos\.length, atual\.nome\)\}/);
+  // Asserção alterada (E1436 fatia 1, 11/12): o real passa o texto "Etapa N de 10 · Nome" do mockup; o protótipo segue com passoDoTopo.
+  assert.match(s, /\{p\.texto \?\? passoDoTopo\(p\.n, p\.passos\.length, atual\.nome\)\}/);
   assert.match(s, /data-falta=\{falta \? "1" : undefined\}/);
   assert.match(s, /"aria-current": ehAtual \? \("step" as const\) : undefined/);
   assert.match(s, /border-amber-300 bg-amber-50 text-amber-900/);
@@ -87,7 +90,8 @@ test("rodapé: Voltar e 'Guardado' à esquerda, um só primário à direita, a b
   assert.match(s, /data-testid=\{ids\.guardado\}/);
   assert.equal((s.match(/data-testid=\{ids\.voltar\}/g) ?? []).length, 2, "o Voltar, link ou botão");
   assert.match(s, /mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 sm:px-8/);
-  assert.match(s, /aria-hidden className="h-32"/, "o espaçador reserva o lugar do rodapé");
+  // Asserção alterada (E1436 fatia 1, 11/12): com a faixa "Guardado automaticamente" o rodapé cresce.
+  assert.match(s, /aria-hidden className=\{p\.faixa \? "h-40" : "h-32"\}/, "o espaçador reserva o lugar do rodapé (e da faixa)");
   assert.doesNotMatch(s, /style=\{/);
 });
 

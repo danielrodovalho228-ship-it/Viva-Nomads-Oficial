@@ -14,9 +14,14 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 register("./render-harness/loader.mjs", import.meta.url);
 
-const { AceiteDaRevisao, RevisaoVista } = await import("./etapa-revisao.tsx");
+// Asserção alterada (E1436 fatia 1, 11/12): a RevisaoVista recebe a identidade, quem opera e as declarações em `documentos` (as mesmas peças da etapa 9, DocumentosVista); o protótipo do v2 dá-as. O desenho e a ordem são os de antes.
+const { AceiteDaRevisao, RevisaoVista: Vista, OperacaoBloco, DeclaracoesBloco } = await import("./etapa-revisao.tsx");
 const { REVISAO, ESTADO_IDENTIDADE, TEXTO_IDENTIDADE } = await import("../../lib/prototipos/cadastro/textos.ts");
 const { OPERACOES } = await import("../../lib/anuncio/operacao.ts");
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const RevisaoVista = (p: any) =>
+  Vista({ ...p, documentos: { identidade: p.identidade, operacoes: p.operacoes, operacao: p.operacao, aoOperacao: p.aoOperacao, juntoOperacao: p.juntoOperacao, declaracoes: p.declaracoes, juntoDeclaracoes: p.juntoDeclaracoes } });
 
 const nada = () => {};
 const base = {
@@ -118,11 +123,13 @@ test("o aceite do 'Antes de publicar': nasce por marcar (W-3), o toque chama que
 
 test("os cliques: cada operação e cada declaração chamam o seu handler", () => {
   const chamadas: string[] = [];
-  const arvore = RevisaoVista({
+  // Asserção alterada (E1436 fatia 1, 11/12): os blocos são peças próprias (OperacaoBloco, DeclaracoesBloco), as mesmas da etapa 9.
+  const docs = {
     ...base,
     aoOperacao: (v: string) => chamadas.push(`op:${v}`),
     declaracoes: base.declaracoes.map((d) => ({ ...d, aoMudar: (v: boolean) => chamadas.push(`${d.chave}:${v}`) })),
-  });
+  };
+  const arvore = [OperacaoBloco(docs), DeclaracoesBloco(docs)];
   for (const l of achar(arvore, (e) => typeof e.props?.aoEscolher === "function" && e.props?.nome === "operacao")) (l.props.aoEscolher as () => void)();
   for (const c of achar(arvore, (e) => e.type === "input" && e.props?.type === "checkbox")) (c.props.onChange as (ev: unknown) => void)({ target: { checked: true } });
   assert.deepEqual(chamadas, ["op:own", "op:subleased", "op:managed", "iptu:true", "consumo:true"]);

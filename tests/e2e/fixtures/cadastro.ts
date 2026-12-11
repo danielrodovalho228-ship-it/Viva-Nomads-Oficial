@@ -5,21 +5,20 @@ import { expect, type Page } from "@playwright/test";
   src/lib/anuncio/etapas-ids.ts. Copiado de TELAS_ASSISTENTE (src/lib/anuncio/assistente-telas.ts) de propósito: se o
   texto da tela mudar sem querer, o teste avisa.
 */
+// Asserção alterada (E1436 fatia 1, 11/12): a ordem nova dos 10 passos e o título de cada um são os do mockup
+// e1436-cadastro-completo (ETAPAS_E1436). Detalhes e comodidades são o mesmo passo (o 4): "comodidades" fica como nome
+// das partes 2 e 3 desse passo, para os specs que andam por elas. A etapa 9, Documentos e confiança, é nova.
 export const TITULO_PASSO = {
-  // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): a pergunta do protótipo aprovado.
-  tipo: "Que tipo de imóvel você vai anunciar?",
-  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): a pergunta do protótipo aprovado.
-  fotos: "Fotos do imóvel",
+  tipo: "Que tipo de imóvel é?",
   endereco: "Onde fica o imóvel?",
-  // MUDANÇA DECLARADA (E1328, etapa D — Passo 4): a pergunta do protótipo aprovado.
-  detalhes: "Como é o imóvel?",
-  comodidades: "O que o imóvel oferece?",
+  fotos: "As fotos do imóvel",
+  detalhes: "Detalhes e comodidades",
+  comodidades: "Detalhes e comodidades",
   regras: "Regras da casa",
-  // MUDANÇA DECLARADA (E1328, etapa D — Passo 7): a pergunta do protótipo aprovado.
+  preco: "Preço e custos",
+  disponibilidade: "Disponibilidade",
   descricao: "Título e descrição",
-  preco: "Quanto custa por mês?",
-  // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a pergunta do protótipo aprovado.
-  disponibilidade: "A partir de quando o imóvel está livre?",
+  documentos: "Documentos e confiança",
   revisao: "Revise e publique",
 } as const;
 export type PassoCadastro = keyof typeof TITULO_PASSO;
@@ -29,7 +28,9 @@ export const TITULO_PADRAO_LAB = "Apartamento mobiliado de teste do laboratório
 export const DESCRICAO_PADRAO_LAB = "Imóvel mobiliado de teste do laboratório, com cozinha equipada, roupa de cama e internet para trabalhar de casa.";
 
 /** Posição (1 a 10) de cada passo, para conferir "Passo X de 10". */
-export const NUMERO_PASSO: Record<PassoCadastro, number> = Object.fromEntries(Object.keys(TITULO_PASSO).map((k, i) => [k, i + 1])) as Record<PassoCadastro, number>;
+export const NUMERO_PASSO: Record<PassoCadastro, number> = {
+  tipo: 1, endereco: 2, fotos: 3, detalhes: 4, comodidades: 4, regras: 5, preco: 6, disponibilidade: 7, descricao: 8, documentos: 9, revisao: 10,
+};
 
 const ORDEM_PASSOS = Object.keys(TITULO_PASSO) as PassoCadastro[];
 
@@ -61,7 +62,8 @@ export async function subirFotosMinimas(page: Page, timeout = 60_000) {
 /** Espera o assistente mostrar o passo: o H1 do passo e o "Passo X de 10" do topo. */
 export async function noPasso(page: Page, passo: PassoCadastro, timeout = 20_000) {
   await expect(page.getByTestId("passo-titulo")).toHaveText(TITULO_PASSO[passo], { timeout });
-  await expect(page.getByTestId("v2-topo-texto")).toHaveText(new RegExp(`^${NUMERO_PASSO[passo]} de 10 · `));
+  // Asserção alterada (E1436 fatia 1, 11/12): a barra diz "Etapa N de 10 · Nome", como no mockup e1436.
+  await expect(page.getByTestId("v2-topo-texto")).toHaveText(new RegExp(`^Etapa ${NUMERO_PASSO[passo]} de 10 · `));
 }
 
 /**
@@ -86,6 +88,9 @@ export async function continuarAte(page: Page, de: PassoCadastro, ate: PassoCada
     if (atual === "tipo" && !(await page.locator('[data-testid^="v2-tipo-"] input:checked').count())) await page.getByTestId("v2-tipo-apartamento").click();
     // E1328 (etapa D): o Passo 5 tem três partes, cada uma com o seu "Continuar"; só o da 3.ª deixa o passo.
     if (atual === "comodidades") await naParteComodidades(page, 3);
+    // E1436 (fatia 1): as fotos vêm depois do endereço; quem passa por elas sem as 8 do mínimo sobe-as (como fazia o
+    // caminho Tipo → Fotos → Endereço), para o anúncio poder publicar no fim do caminho.
+    if (atual === "fotos" && !/^8 de 8/.test((await page.getByTestId("v2-fotos-contador").textContent().catch(() => "")) ?? "")) await subirFotosMinimas(page);
     atual = passo;
     await page.getByTestId("cadastro-continuar").click();
     await noPasso(page, passo);
@@ -93,16 +98,14 @@ export async function continuarAte(page: Page, de: PassoCadastro, ate: PassoCada
 }
 
 /**
- * Anúncio NOVO, do passo Tipo até o Endereço pelo "Continuar": Tipo (escolhe Apartamento) → Fotos (E133: exige as 8 fotos do
- * mínimo) → Endereço. Nos 6 passos o endereço era o 1º passo; agora vem depois das fotos.
+ * Anúncio NOVO, do passo Tipo até o Endereço pelo "Continuar". Asserção alterada (E1436 fatia 1, 11/12): o endereço é o
+ * Passo 2, logo depois do Tipo (antes vinha depois das fotos); as fotos sobem quando o caminho passar por elas
+ * (continuarAte).
  */
 export async function doTipoAoEndereco(page: Page) {
   await noPasso(page, "tipo");
   // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
   await page.getByTestId("v2-tipo-apartamento").click();
-  await page.getByTestId("cadastro-continuar").click();
-  await noPasso(page, "fotos");
-  await subirFotosMinimas(page);
   await page.getByTestId("cadastro-continuar").click();
   await noPasso(page, "endereco");
 }
@@ -136,14 +139,15 @@ export async function abrirNoEndereco(page: Page, timeout = 20_000) {
  * documento e o aceite) ficam sempre à vista. Devolve a Revisão inteira.
  */
 export async function irParaAntesDePublicar(page: Page, timeout = 30_000) {
+  // Asserção alterada (E1436 fatia 1, 11/12): quem opera, a identidade, o documento do imóvel e as declarações saem da
+  // Revisão para a etapa 9, Documentos e confiança. Reabre o mesmo rascunho nessa etapa e devolve-a.
   await expect(page).toHaveURL(/draft=/, { timeout });
   const url = new URL(page.url());
-  url.searchParams.set("etapa", "revisao");
+  url.searchParams.set("etapa", "documentos");
   await page.goto(url.pathname + url.search, { waitUntil: "domcontentloaded" });
-  await noPasso(page, "revisao", timeout);
-  await expect(page.getByTestId("v2-revisao-antes")).toBeVisible({ timeout });
+  await noPasso(page, "documentos", timeout);
   await abrirSecoesPasso10(page);
-  return page.getByTestId("etapa-revisar");
+  return page.getByTestId("etapa-documentos");
 }
 
 export type SecaoPasso10 = "operacao" | "identidade" | "documento" | "declaracoes";

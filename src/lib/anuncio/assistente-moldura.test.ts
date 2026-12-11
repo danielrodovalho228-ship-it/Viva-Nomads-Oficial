@@ -49,7 +49,8 @@ test("sem 'Fale com a Viva' flutuante no assistente (a ajuda é o link do topo)"
 // "N de 10 · Nome" sobe para a barra do topo. A Qualificação segue no RodapeAssistente (E194).
 const rodapeV2 = ler("components/cadastro-v2/rodape-cadastro.tsx");
 test("rodapé do fluxo: barra do passo, Voltar (passos 2–10) e um só primário (Continuar; Publicar anúncio no 10)", () => {
-  assert.match(pagina, /<RodapeCadastro\s+n=\{pos \+ 1\}\s+total=\{ORDEM_ETAPAS\.length\}\s+voltar=\{pos > 0 \? \{ onClick: voltarEtapa \} : null\}/);
+  // Asserção alterada (E1436 fatia 1, 11/12): como no mockup e1436, a revisão (Passo 10) não tem Voltar.
+  assert.match(pagina, /<RodapeCadastro\s+n=\{pos \+ 1\}\s+total=\{ORDEM_ETAPAS\.length\}\s+(\/\/[^\n]*\n\s*)*voltar=\{pos > 0 && pos < ULTIMA_ETAPA \? \{ onClick: voltarEtapa \} : null\}/);
   const prim = pagina.slice(pagina.indexOf("<RodapeCadastro"), pagina.indexOf("{/* E193:"));
   // E135: o Continuar reflete o passo (data-pendente quando falta algo) e continua dizendo o que falta ao clicar.
   assert.match(prim, /pos < ULTIMA_ETAPA \? \(\s*<Button[\s\S]*?onClick=\{avancarEtapa\}[\s\S]*?data-pendente=\{faltaNoPasso\.length > 0 \? "1" : undefined\}[\s\S]*?data-testid="cadastro-continuar"/);
@@ -61,7 +62,8 @@ test("rodapé do fluxo: barra do passo, Voltar (passos 2–10) e um só primári
   assert.match(rodapeV2, /role="progressbar" aria-label="Progresso do cadastro"/);
   assert.match(rodapeV2, /vn-rodape-fluxo fixed inset-x-0/, "fixo na largura toda");
   assert.match(ler("app/globals.css"), /\.vn-rodape-fluxo \{\s*bottom: 0;/, "encosta no fim da tela (E107: sem barra de fotos)");
-  assert.match(rodapeV2, /aria-hidden className="h-32" data-testid="assistente-rodape-espaco"/, "o espaçador reserva o lugar do rodapé");
+  // Asserção alterada (E1436 fatia 1, 11/12): com a faixa "Guardado automaticamente" o espaçador cresce.
+  assert.match(rodapeV2, /aria-hidden className=\{p\.faixa \? "h-40" : "h-32"\} data-testid="assistente-rodape-espaco"/, "o espaçador reserva o lugar do rodapé");
   assert.doesNotMatch(pagina, /Cancelar e voltar|<CabecalhoPassos/);
   assert.match(rodape, /\{p\.texto \?\? textoPasso\(p\.pos, p\.total\)\}/, "a Qualificação segue com o seu rodapé");
 });

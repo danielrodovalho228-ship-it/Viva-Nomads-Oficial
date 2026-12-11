@@ -261,7 +261,8 @@ test.describe("T653 — E251: Passo 10 em duas colunas", () => {
     await p.screenshot({ path: `${SAIDA}/t653-sem-essencial-1280.png` });
     // 5. O que falta leva ao passo dele (antes, E251 b: o "Editar" do grupo feito levava ao Passo 8).
     await comodidades.getByTestId("conferencia-resolver-comodidades").click();
-    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^5 de 10 · /, { timeout: 15_000 });
+    // Asserção alterada (E1436 fatia 1, 11/12): o topo diz "Etapa N de 10 · nome" (mockup e1436) e a ordem é a nova: Detalhes e comodidades são a Etapa 4.
+    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 4 de 10 · /, { timeout: 15_000 });
     await p.context().close();
   });
 

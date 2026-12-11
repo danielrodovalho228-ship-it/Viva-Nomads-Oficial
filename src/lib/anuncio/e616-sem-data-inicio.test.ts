@@ -12,6 +12,7 @@ import { NOTA_SEM_DATA_INICIO } from "./assistente-dez-etapas.ts";
 
 test("E616: a nota da Revisão diz que a data não foi informada e o que o anúncio mostra", () => {
   assert.match(NOTA_SEM_DATA_INICIO, /^Data de início não informada/);
-  assert.match(NOTA_SEM_DATA_INICIO, /Passo 9/);
+  // Asserção alterada (E1436 fatia 1, 11/12): a Disponibilidade é o Passo 7.
+  assert.match(NOTA_SEM_DATA_INICIO, /Passo 7\.$/);
   assert.doesNotMatch(NOTA_SEM_DATA_INICIO, /^Disponível agora/);
 });
