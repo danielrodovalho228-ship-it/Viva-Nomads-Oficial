@@ -2,6 +2,9 @@
 
 import { ROTULO_FALTA_CHACARA, linhasChacaraRevisao, type DadosChacara } from "@/lib/anuncio/chacara";
 import { useState, type ReactNode } from "react";
+import { TEXTO_CAUCAO_CADASTRO } from "@/lib/anuncio/nada-nasce-decidido";
+import { BASE_DA_TAXA } from "@/lib/cobranca/bolso";
+import { formatBRL } from "@/lib/utils";
 import Link from "next/link";
 import { Check } from "lucide-react";
 import { fraseDaPendencia, type ItemProntidao } from "@/lib/anuncio/prontidao";
@@ -10,6 +13,7 @@ import { propertyTypeLabel } from "@/lib/amenities";
 import {
   ROTULO_ALTERAR,
   SALVAR_E_SAIR,
+  TITULO_CAUCAO_TAXA,
   TIPOS_DA_REVISAO,
   TITULO_SEU_IMOVEL,
   fraseDePublicar,
@@ -64,6 +68,8 @@ export function EtapaRevisar(p: {
   onAlterar: (l: LinhaDoImovel) => void;
   /** A convenção ficou em "Não sei" (num tipo em condomínio): "confirmar a convenção" entra em "Pode melhorar depois". */
   convencaoNaoSei: boolean;
+  /** Pacote 2 (11/12): a caução calculada do 1.º bloco (caucaoDoAnuncio, a mesma do Preço e da página); null sem preço. */
+  caucao: { valor: number; rotulo: string } | null;
   /** E1322: null = quem opera ainda não foi respondido. */
   operacao: Operacao | null;
   setOperacao: (v: Operacao) => void;
@@ -95,7 +101,7 @@ export function EtapaRevisar(p: {
   const { situacao, recarregar } = useEstadoIdentidade();
   const chaveIdentidade = situacao?.situacao ?? null;
   const [escolhendoTipo, setEscolhendoTipo] = useState(false);
-  const { impede, depois } = listasDaRevisao(p.pendencias.prontidao, { convencaoNaoSei: p.convencaoNaoSei });
+  const { impede, alcance, depois } = listasDaRevisao(p.pendencias.prontidao, { convencaoNaoSei: p.convencaoNaoSei });
 
   // Etapa 10 (coordenador, 11/12): uma só lista, agrupada pelo passo, com um "Resolver" por item para a etapa dele.
   // O primeiro "Resolver" de cada passo (1 a 9) guarda o nome de antes (conferencia-resolver-<passo>): leva ao mesmo lugar.
@@ -265,10 +271,47 @@ export function EtapaRevisar(p: {
     </section>
   );
 
+  // Pacote 2 (11/12): a caução e a base da taxa, lidas das fontes (REGRA_CAUCAO e a conta da taxa), nunca à mão.
+  const caucaoTaxa = (
+    <section aria-labelledby="caucao-taxa-titulo" className="grid gap-1 text-sm" data-testid="revisao-caucao-taxa">
+      <h2 id="caucao-taxa-titulo" className="text-base font-semibold text-ink">
+        {TITULO_CAUCAO_TAXA}
+      </h2>
+      <p className="text-ink">{TEXTO_CAUCAO_CADASTRO}</p>
+      {p.caucao && (
+        <p className="flex items-baseline justify-between gap-3" data-testid="revisao-caucao-valor">
+          <span className="text-muted">{p.caucao.rotulo}</span>
+          <span className="font-semibold text-ink">{formatBRL(p.caucao.valor)}</span>
+        </p>
+      )}
+      <p className="text-muted" data-testid="revisao-base-taxa">{BASE_DA_TAXA}</p>
+    </section>
+  );
+
   return (
     <div data-testid="etapa-revisar">
       <RevisaoVista
-        topo={seuImovel}
+        topo={
+          <>
+            {seuImovel}
+            {caucaoTaxa}
+          </>
+        }
+        alcance={alcance.map((i) => ({
+          chave: i.key,
+          texto: fraseDaPendencia(i),
+          resolver: (
+            <button
+              type="button"
+              onClick={() => p.onResolver(i)}
+              className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-forest underline underline-offset-4"
+              data-testid={`revisao-resolver-${i.key}`}
+              data-resolver={i.key}
+            >
+              {REVISAO.resolver}
+            </button>
+          ),
+        }))}
         depois={depoisVista}
         frase={fraseDePublicar({ podePublicar: p.motivoTravado === null && impede.length === 0, naoBloqueiam: depois.length })}
         erro={p.publishError}

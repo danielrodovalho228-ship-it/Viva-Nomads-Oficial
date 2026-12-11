@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { REVISAO } from "@/lib/prototipos/cadastro/textos";
-import { TITULO_PODE_MELHORAR } from "@/lib/anuncio/revisao-etapa10";
+import { TITULO_ALCANCE_LIMITADO, TITULO_PODE_MELHORAR } from "@/lib/anuncio/revisao-etapa10";
 import { LinhaEscolha } from "./campos";
 import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
 
@@ -61,6 +61,8 @@ export function RevisaoVista(p: {
    * os itens vêm de quem chama (nenhum deles está na lista do que impede). Vazio ou ausente = a secção não aparece.
    */
   depois?: readonly { chave: string; conteudo: ReactNode }[];
+  /** Pacote 2 (11/12): o grupo do meio — falta, mas publica com alcance limitado; cada item com o seu "Resolver". */
+  alcance?: readonly { chave: string; texto: string; resolver: ReactNode | null }[];
   /** A frase de publicar com pendências que não bloqueiam (fraseDePublicar); null = nada. */
   frase?: string | null;
   /** O bloco "O seu imóvel", no topo (no real). */
@@ -107,6 +109,21 @@ export function RevisaoVista(p: {
           </p>
         )}
       </section>
+      {p.alcance && p.alcance.length > 0 && (
+        <section aria-labelledby="alcance-titulo" data-testid="v2-revisao-alcance">
+          <h2 id="alcance-titulo" className="text-base font-semibold text-ink">
+            {TITULO_ALCANCE_LIMITADO}
+          </h2>
+          <ul className="mt-2 divide-y divide-line rounded-lg border border-line bg-white text-sm text-muted">
+            {p.alcance.map((i) => (
+              <li key={i.chave} className="flex min-h-11 items-center justify-between gap-4 px-4">
+                <span>{i.texto}</span>
+                {i.resolver}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {p.depois && p.depois.length > 0 && (
         <section aria-labelledby="depois-titulo" data-testid="v2-revisao-depois">
           <h3 id="depois-titulo" className="text-sm font-semibold text-muted">

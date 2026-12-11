@@ -18,6 +18,15 @@ export const TITULO_SEU_IMOVEL = "O seu imóvel";
 export const ROTULO_ALTERAR = "Alterar";
 export const TITULO_PODE_MELHORAR = "Pode melhorar depois (não impede publicar)";
 export const SALVAR_E_SAIR = "Salvar e sair";
+/** Pacote 2 (11/12): o grupo do meio da revisão — publica, mas com alcance limitado. */
+export const TITULO_ALCANCE_LIMITADO = "Publica, mas com alcance limitado";
+/**
+ * As chaves que publicam mas limitam o alcance. VAZIO HOJE: o documento aprovado é exigido para publicar (servidor e banco,
+ * 0056) e os avisos de pedidos saem a cada publicação. Quando a regra mudar, a chave entra aqui e muda de grupo sozinha.
+ */
+export const ITENS_QUE_LIMITAM_ALCANCE: ReadonlySet<string> = new Set<string>();
+/** O título da secção da caução e da taxa na revisão. */
+export const TITULO_CAUCAO_TAXA = "Caução e taxa";
 export const FRASE_PUBLICAR_COM_PENDENCIAS = "Você pode publicar agora. O anúncio entra no ar e você conclui o que falta quando puder.";
 /** O item 4: a consequência verdadeira do "Não sei" (a regra de hoje: publica; nada confere a convenção depois). */
 export const TEXTO_CONVENCAO_NAO_SEI =
@@ -97,8 +106,10 @@ export function linhasDoImovel(f: {
 }
 
 export interface ListasDaRevisao {
-  /** O que impede publicar (os obrigatórios que faltam), cada chave uma vez. */
+  /** O que impede publicar (os obrigatórios que faltam, o padrão mínimo incluído), cada chave uma vez. */
   impede: ItemProntidao[];
+  /** O que falta mas deixa publicar com alcance limitado (ITENS_QUE_LIMITAM_ALCANCE). */
+  alcance: ItemProntidao[];
   /** O que pode melhorar depois (não impede publicar): fora do "impede", cada chave uma vez. */
   depois: ItemProntidao[];
 }
@@ -108,13 +119,15 @@ export interface ListasDaRevisao {
  * exemplo, é obrigatória ou opcional conforme o caso: fica só onde impede); nenhuma chave repetida (o documento uma vez).
  * Com a convenção em "Não sei", "confirmar a convenção" entra em "depois" (a regra deixa publicar).
  */
-export function listasDaRevisao(p: Prontidao, o: { convencaoNaoSei?: boolean } = {}): ListasDaRevisao {
+export function listasDaRevisao(p: Prontidao, o: { convencaoNaoSei?: boolean; limitamAlcance?: Iterable<string> } = {}): ListasDaRevisao {
+  const limitam = new Set(o.limitamAlcance ?? ITENS_QUE_LIMITAM_ALCANCE);
   const vistas = new Set<string>();
   const impede: ItemProntidao[] = [];
+  const alcance: ItemProntidao[] = [];
   for (const i of p.obrigatorios) {
     if (i.ok || vistas.has(i.key)) continue;
     vistas.add(i.key);
-    impede.push(i);
+    (limitam.has(i.key) ? alcance : impede).push(i);
   }
   const depois: ItemProntidao[] = [];
   for (const i of p.opcionais) {
@@ -123,7 +136,7 @@ export function listasDaRevisao(p: Prontidao, o: { convencaoNaoSei?: boolean } =
     depois.push(i);
   }
   if (o.convencaoNaoSei && !vistas.has("convencao")) depois.push({ key: "convencao", label: ROTULO_CONFIRMAR_CONVENCAO, ok: false, etapa: ETAPA.revisao });
-  return { impede, depois };
+  return { impede, alcance, depois };
 }
 
 /**

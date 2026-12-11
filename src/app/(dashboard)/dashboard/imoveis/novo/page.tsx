@@ -145,7 +145,7 @@ import { comodidadesComMobiliado } from "@/lib/anuncio/mobiliado-fonte-unica";
 import { avisoTipoDasFotos, linhasDoImovel, totalDeCamas } from "@/lib/anuncio/revisao-etapa10";
 import { PreviaAnuncio } from "./previa-anuncio";
 import { BotaoTamanhoReal } from "./previa-tamanho-real";
-import { motivoPublicarTravado, secaoDoItem, type SecaoAntesDePublicar } from "@/lib/anuncio/passo10-colunas";
+import { caucaoDoAnuncio, motivoPublicarTravado, secaoDoItem, type SecaoAntesDePublicar } from "@/lib/anuncio/passo10-colunas";
 import { TELAS_ASSISTENTE } from "@/lib/anuncio/assistente-telas";
 import { TITULO_PASSO_CADASTRO } from "@/lib/conta/visual-mockup";
 
@@ -2843,6 +2843,7 @@ export default function NewPropertyPage() {
                   dados={linhasDoImovel({ bairro: neighborhood, cidade: city, quartos: bedrooms, camas: totalDeCamas(fichaDentro), banheiros: bathrooms, pessoas: maxGuests, mobiliado: furnished })}
                   onAlterar={(l) => irPara(l.etapa, l.parte)}
                   convencaoNaoSei={tipoEmCondominio(propertyType) && declaracoes.convencao === "unknown"}
+                  caucao={caucaoDoAnuncio(Number(monthlyPrice) || 0, Number(minPeriod) || 30)}
                   operacao={ownershipType}
                   setOperacao={setOwnershipType}
                   documentoOperacao={

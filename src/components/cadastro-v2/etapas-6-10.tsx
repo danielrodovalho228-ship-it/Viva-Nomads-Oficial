@@ -5,7 +5,7 @@ import { useState } from "react";
 import { CampoReais } from "@/components/ui/campo-reais";
 import { SimuladorBolso } from "@/components/precos/simulador-bolso";
 import { TAXA_COMISSAO_PADRAO } from "@/lib/cobranca/regra";
-import { REGRA_CAUCAO } from "@/lib/caucao-regra";
+import { TEXTO_CAUCAO_CADASTRO } from "@/lib/anuncio/nada-nasce-decidido";
 import { cn, formatBRL } from "@/lib/utils";
 import { DECLARACOES_ENSAIO, ENTRADAS_ENSAIO, ETAPAS, SUGESTAO_PRECO_ENSAIO, rotaDoPrototipo, totalDePendencias, type Estado } from "@/lib/prototipos/cadastro/fixtures";
 import { COMODIDADES, DISPONIBILIDADE, ESTADO_IDENTIDADE, PRECO, REVISAO, TEXTO_IDENTIDADE, TITULO } from "@/lib/prototipos/cadastro/textos";
@@ -111,7 +111,7 @@ export function EtapaPreco({ erro }: Props) {
       ]}
       caucao={
         <p className="text-sm text-ink" data-testid="v2-caucao">
-          {PRECO.caucao(REGRA_CAUCAO)}
+          {TEXTO_CAUCAO_CADASTRO}
         </p>
       }
       simulador={

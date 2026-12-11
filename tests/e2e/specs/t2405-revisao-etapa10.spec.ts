@@ -5,6 +5,8 @@ import { abrirPasso, prepararRascunho } from "../fixtures/rascunho-cadastro";
 import { PROPERTY_TYPES } from "../../../src/lib/amenities";
 import { FRASE_PUBLICAR_COM_PENDENCIAS, SALVAR_E_SAIR, TEXTO_CONVENCAO_NAO_SEI, TITULO_PODE_MELHORAR, TITULO_SEU_IMOVEL } from "../../../src/lib/anuncio/revisao-etapa10";
 import { REVISAO } from "../../../src/lib/prototipos/cadastro/textos";
+import { TEXTO_CAUCAO_CADASTRO } from "../../../src/lib/anuncio/nada-nasce-decidido";
+import { BASE_DA_TAXA } from "../../../src/lib/cobranca/bolso";
 
 /*
   t2405 — Etapa 10 do cadastro (Revisão), pacote de defeitos do coordenador (11/12), no ecrã real, a 390 e a 1280:
@@ -15,6 +17,8 @@ import { REVISAO } from "../../../src/lib/prototipos/cadastro/textos";
      item nas duas.
   3. A frase partida ("Publica com pendência…") não existe; 4. o "Não sei" diz a consequência verdadeira;
   5. um só botão de guardar, "Salvar e sair"; o rodapé continua "Publicar anúncio".
+  6. (coordenador, 11/12) "Caução e taxa": a caução lida de REGRA_CAUCAO (com a cláusula por bloco) e a base da taxa escrita;
+     o grupo do alcance limitado não aparece vazio (hoje o documento impede publicar; o rascunho do teste já o tem).
   Só no laboratório (o assistente pede login).
 */
 const SAIDA = "tests/laboratorio/saida/t2405";
@@ -103,6 +107,11 @@ for (const largura of [390, 1280] as const) {
     const textosFalta = await falta.locator("li li span").allInnerTexts();
     for (const d of itensDepois) expect(textosFalta, `"${d}" nas duas listas`).not.toContain(d);
     expect(new Set(itensFalta).size).toBe(itensFalta.length);
+    // 6: caução e taxa lidas das constantes; o grupo do alcance limitado, vazio hoje (o documento impede publicar), não aparece.
+    const ct = page.getByTestId("revisao-caucao-taxa");
+    await expect(ct).toContainText(TEXTO_CAUCAO_CADASTRO);
+    await expect(ct.getByTestId("revisao-base-taxa")).toHaveText(BASE_DA_TAXA);
+    await expect(page.getByTestId("v2-revisao-alcance")).toHaveCount(0);
     // 3: com pendências que impedem, a frase nova não aparece (a regra não deixa publicar).
     await expect(page.getByText(FRASE_PUBLICAR_COM_PENDENCIAS)).toHaveCount(0);
 

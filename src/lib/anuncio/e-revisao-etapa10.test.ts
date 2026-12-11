@@ -180,3 +180,49 @@ test("5: um só botão de guardar, 'Salvar e sair'; o principal continua 'Public
   assert.equal((revisar.match(/SALVAR_E_SAIR/g) ?? []).length >= 1, true);
   assert.match(pagina, /"Publicar anúncio"/);
 });
+
+// ── Pacote 2 do coordenador (11/12): caução e taxa ditas pela fonte; a revisão em três grupos ──
+
+test("P2: a caução no cadastro lê-se da constante (com o 'por bloco'), nunca de texto à mão", async () => {
+  const { REGRA_CAUCAO, REGRA_CAUCAO_POR_BLOCO } = await import("../caucao-regra.ts");
+  const { TEXTO_CAUCAO_CADASTRO } = await import("./nada-nasce-decidido.ts");
+  assert.equal(TEXTO_CAUCAO_CADASTRO, `Caução: ${REGRA_CAUCAO}; ${REGRA_CAUCAO_POR_BLOCO}.`);
+  assert.match(REGRA_CAUCAO_POR_BLOCO, /cada bloco do contrato/);
+  // Quem desenha a caução no cadastro (Preço, revisão e o protótipo) não escreve percentagem nem teto à mão.
+  for (const f of [`${NOVO}/etapa-preco.tsx`, REVISAR, "src/components/cadastro-v2/etapas-6-10.tsx"]) {
+    const s = ler(f);
+    assert.doesNotMatch(s, /cau[çc][ãa]o[^\n]{0,80}(\d+\s*%|metade|3 vezes|três meses)/i, `${f}: caução escrita à mão`);
+  }
+  assert.match(ler("src/components/cadastro-v2/etapas-6-10.tsx"), /\{TEXTO_CAUCAO_CADASTRO\}/, "o protótipo diz o mesmo texto");
+  assert.match(ler(REVISAR), /\{TEXTO_CAUCAO_CADASTRO\}/);
+});
+
+test("P2: a base da taxa vem escrita (aluguel × meses, sem condomínio, contas nem limpeza) e é verdade na conta", async () => {
+  const { BASE_DA_TAXA } = await import("../cobranca/bolso.ts");
+  const { comissaoSobreContrato } = await import("../cobranca/regra.ts");
+  assert.equal(BASE_DA_TAXA, "A taxa da Viva é calculada sobre o aluguel vezes os meses do contrato, sem condomínio, contas nem limpeza.");
+  // A conta só recebe o aluguel e os meses: 3.000 × 4 × 12% = 1.440.
+  assert.equal(comissaoSobreContrato(3000, 4, 0.12), 1440);
+  assert.match(ler("src/components/precos/simulador-bolso.tsx"), /\{BASE_DA_TAXA\}/, "no Preço (real e protótipo)");
+  assert.match(ler(REVISAR), /\{BASE_DA_TAXA\}/, "e na revisão");
+  assert.match(ler(REVISAR), /data-testid="revisao-caucao-taxa"/);
+});
+
+test("P2: a revisão em três grupos — o que bloqueia (com o padrão mínimo), o que limita o alcance, o que fica para depois", () => {
+  const p = prontidaoAnuncio({ ...completo(), documento: "none", confortoFaltam: 3, video: false, selo: false } as FatosAnuncio);
+  const l = R.listasDaRevisao(p);
+  assert.ok(l.impede.some((i) => i.key === "conforto"), "o padrão mínimo está no que bloqueia");
+  // A regra de hoje (servidor e banco, 0056): sem o documento aprovado não se publica — fica no que bloqueia.
+  assert.ok(l.impede.some((i) => i.key === "documento"));
+  assert.deepEqual(l.alcance, []);
+  assert.equal(R.TITULO_ALCANCE_LIMITADO, "Publica, mas com alcance limitado");
+  // O grupo do meio recebe as chaves de ITENS_QUE_LIMITAM_ALCANCE (vazio hoje), sem repetir nos outros dois.
+  const com = R.listasDaRevisao(p, { limitamAlcance: ["documento"] });
+  assert.deepEqual(com.alcance.map((i) => i.key), ["documento"]);
+  assert.ok(!com.impede.some((i) => i.key === "documento"));
+  assert.deepEqual([...R.ITENS_QUE_LIMITAM_ALCANCE], []);
+  const vista = ler(VISTA);
+  assert.match(vista, /data-testid="v2-revisao-alcance"/);
+  assert.match(vista, /TITULO_ALCANCE_LIMITADO/);
+  assert.match(ler(REVISAR), /alcance=\{/);
+});
