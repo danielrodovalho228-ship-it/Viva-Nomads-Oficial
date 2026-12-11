@@ -567,3 +567,12 @@ test("A5 — ORDEM-DUET-2362: a conferência apanha a conta em falta e cada marc
     assert.ok(erros.some((m) => m.startsWith(`${CONTA_PROVA_APAGAR}: ${marca}`)), `${marca}: ${erros.join("; ")}`);
   }
 });
+
+test("A6 — Pista 3 (mordida do #4547): a semente não dá pendência nenhuma à conta da prova (nem imóvel, nem contrato)", () => {
+  // O formulário de apagar recusa com anúncios ou contratos: se a semente desse um imóvel ou um contrato a esta conta, a
+  // prova de apagar SEM pendências deixava de ser possível depois de cada corrida da semente.
+  for (const im of IMOVEIS_DA_SEMENTE) {
+    assert.notEqual(im.dono, CONTA_PROVA_APAGAR, `${im.titulo}: dono`);
+    assert.notEqual(im.contratoCom, CONTA_PROVA_APAGAR, `${im.titulo}: contrato`);
+  }
+});
