@@ -15,7 +15,7 @@ import { COOKIE_ADMIN_ATIVO, LIMITE_OCIOSO_ADMIN_MS, sessaoAdminOciosa } from "@
 import { APP_COOKIE, appHome, isAppUserAgent, isMarketingPath } from "@/lib/app-mode";
 import { destinoAposLogin } from "@/lib/destino-login";
 import { rotaProtegida } from "@/lib/auth/rota-protegida";
-import { ancoraDaSessao, saidaPorTempo, sessaoVencida } from "@/lib/auth/sessao-vencida";
+import { ancoraDaSessao, recusaPorTempoNoAuth, saidaPorTempo, sessaoVencida } from "@/lib/auth/sessao-vencida";
 import { apagarCookiesDaSessao, claimsDoCookie, limparSeASaidaFalhou } from "@/lib/auth/sessao-do-cookie";
 import { precisaVerificarUsuario, requisicaoPrefetch, temCookieSessao } from "@/lib/login-celular";
 import { CABECALHO_TRAFEGO, COOKIE_TRAFEGO, VALOR_E2E, ehTrafegoE2e } from "@/lib/eventos/trafego";
@@ -181,11 +181,13 @@ async function proteger(request: NextRequest): Promise<NextResponse> {
     return new NextResponse(null, { status: 204 });
   }
 
+  const lidoUsuario = !precisaVerificarUsuario(request.cookies.getAll())
+    ? { data: { user: null }, error: null }
+    : await supabase.auth.getUser();
   let {
     data: { user },
-  } = !precisaVerificarUsuario(request.cookies.getAll())
-    ? { data: { user: null } }
-    : await supabase.auth.getUser();
+  } = lidoUsuario;
+  const erroDoUsuario = lidoUsuario.error;
 
   // E1320: a sessão com 24 horas ou mais (âncora: o primeiro fator do amr do token) é, para o servidor, inexistente.
   // Os cookies saem na própria resposta; numa área protegida a pessoa vai à entrada com o destino guardado (o mesmo
@@ -207,6 +209,13 @@ async function proteger(request: NextRequest): Promise<NextResponse> {
   // formulário sem logar e só precisa de sessão para PUBLICAR (o server action
   // exige auth.uid() e a RLS é a trava real). E1315: a lista vive em rotaProtegida.
   const isProtected = rotaProtegida(pathname);
+
+  // ORDEM-DUET-2312: o Auth recusou renovar por tempo (o timebox de 24 h) — é a sessão vencida, não a falta de sessão:
+  // a entrada com o aviso das 24 h e o destino guardado. Os cookies que o cliente do servidor apagou vão na resposta.
+  if (isProtected && !user && recusaPorTempoNoAuth(erroDoUsuario)) {
+    const alvo = saidaPorTempo({ protegida: true, pathname, search: request.nextUrl.search }).navegar!;
+    return comCookies(NextResponse.redirect(new URL(alvo, request.url)));
+  }
 
   // Sem sessão em rota protegida → login (guardando o destino pretendido).
   if (isProtected && !user) {
