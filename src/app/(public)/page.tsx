@@ -82,7 +82,8 @@ export default async function HomePage() {
           <p className="mt-3 text-base font-medium text-white/85 sm:text-lg">
             {PROMESSA_ESTADIA} · sem taxa para o morador
           </p>
-          <div className="mt-8 w-full max-w-xl">
+          {/* E1404: no celular (sem barra do topo) a busca é a primeira coisa da página; do tablet para cima, depois do título. */}
+          <div className="order-first mb-6 w-full max-w-xl md:order-none md:mb-0 md:mt-8">
             <BuscaPrincipal />
           </div>
           {/* Prompt 30, item 6: a porta do pedido de moradia na home. */}

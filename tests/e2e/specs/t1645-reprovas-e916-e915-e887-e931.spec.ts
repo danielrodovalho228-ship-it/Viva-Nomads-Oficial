@@ -24,8 +24,15 @@ for (const largura of [390, 1280]) {
       const r = await page.goto("/pagina-que-nao-existe-e916", { waitUntil: "networkidle" });
       expect(r?.status()).toBe(404);
       const topo = page.getByTestId("topo-publico");
-      await expect(topo).toBeVisible();
-      if (largura >= 1024) {
+      // Asserção alterada (E1404, 11/12): no celular a 404 não tem barra do topo — a navegação é a barra de baixo, com o
+      // Entrar (antes: o topo e o menu ☰ com o Entrar, a 390 px).
+      if (largura < 768) {
+        await expect(topo).toBeHidden();
+        await expect(page.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Entrar" })).toBeVisible();
+      } else await expect(topo).toBeVisible();
+      if (largura < 768) {
+        // (sem topo: nada a abrir)
+      } else if (largura >= 1024) {
         await expect(page.getByTestId("nav-links")).toBeVisible();
         await expect(page.getByTestId("nav-entrar")).toBeVisible();
       } else {

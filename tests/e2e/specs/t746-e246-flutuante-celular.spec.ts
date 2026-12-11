@@ -39,8 +39,8 @@ test.describe("T746 — E246: sem flutuante no celular; desktop intacto", () => 
         await page.goto("/parceiros/fotografos", { waitUntil: "domcontentloaded" });
         await page.screenshot({ path: `${SAIDA}/t746-fotografos-390.png` });
       }
-      await page.getByTestId("nav-menu").click();
-      await expect(page.getByTestId("nav-menu-lista").getByRole("link", { name: "Fale com a Viva" })).toHaveAttribute("href", "/ajuda/fale-com-a-viva");
+      // Asserção alterada (E1404, 11/12): sem a barra do topo no celular, o caminho do Fale com a Viva é o rodapé (antes: o menu ☰ do topo).
+      await expect(page.locator("footer").getByRole("link", { name: "Fale com a Viva", exact: true })).toHaveAttribute("href", "/ajuda/fale-com-a-viva");
     });
   });
 

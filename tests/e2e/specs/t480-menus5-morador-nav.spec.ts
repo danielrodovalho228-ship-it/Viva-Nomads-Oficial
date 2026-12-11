@@ -18,11 +18,16 @@ const ids: Record<string, string> = {};
 
 const MORADOR_5 = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"];
 const DONO_5 = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
+// Asserção alterada (E1404, 11/12): no celular a barra de baixo ganhou a 6ª aba (Conta, no lugar do avatar do topo, que
+// saiu) e, com mais de cinco abas, os nomes curtos ("Chat", "Interesse"). O topo do computador segue com as 5 de sempre.
+const MORADOR_BAIXO = ["Início", "Buscar", "Pedidos", "Chat", "Estadia", "Conta"];
+const DONO_BAIXO = ["Início", "Anúncios", "Interesse", "Contratos", "Chat", "Conta"];
 
 const barraDeBaixo = (p: Page) => p.getByRole("navigation", { name: "Navegação principal" });
 
 async function rotulosDaBarra(p: Page): Promise<string[]> {
-  return (await barraDeBaixo(p).locator("a").allInnerTexts()).map((t) => t.trim());
+  // E1404: a aba Conta pode trazer a contagem de avisos (um número) junto ao nome — fica de fora do nome.
+  return (await barraDeBaixo(p).locator("a").allInnerTexts()).map((t) => t.replace(/\d+\+?/g, "").trim());
 }
 
 test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem nada do dono", () => {
@@ -87,28 +92,30 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
   });
 
   for (const w of [390, 360] as const) {
-    test(`morador com contrato, ${w} px: a mesma lista na barra de baixo (sem "Perfil"); Conta no avatar de 44 px`, async ({ browser }) => {
+    test(`morador com contrato, ${w} px: a mesma lista na barra de baixo (sem "Perfil"); Conta na aba de 44 px`, async ({ browser }) => {
       const p = await entrar(browser, morador.email, senha);
       await p.setViewportSize({ width: w, height: 844 });
       await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
-      await expect.poll(() => rotulosDaBarra(p), { timeout: 30_000 }).toEqual(MORADOR_5);
+      await expect.poll(() => rotulosDaBarra(p), { timeout: 30_000 }).toEqual(MORADOR_BAIXO); // Asserção alterada (E1404, 11/12)
       // "Estadia" cabe sem cortar (o "Minha estadia" cortava a 390/360 px — MENUS-5, item 4).
       const cortado = await barraDeBaixo(p)
         .locator("a", { hasText: "Estadia" })
         .locator("span.truncate")
         .evaluate((el) => el.scrollWidth > el.clientWidth);
       expect(cortado, `"Estadia" cortado a ${w} px`).toBe(false);
-      const avatar = p.getByTestId("topo-celular").getByTestId("conta-morador-celular");
+      // Asserção alterada (E1404, 11/12): o avatar do topo saiu no celular; a Conta é a 6ª aba da barra de baixo e abre
+      // a tela Conta, que absorveu o menu do avatar (Ajuda nos Atalhos).
+      const avatar = barraDeBaixo(p).getByRole("link", { name: /Conta$/ });
       const caixa = (await avatar.boundingBox())!;
       expect(caixa.width).toBeGreaterThanOrEqual(44);
       expect(caixa.height).toBeGreaterThanOrEqual(44);
       await expect(p.getByRole("button", { name: "Abrir menu" })).toHaveCount(0);
       await p.screenshot({ path: `${SAIDA}/t480-morador-inicio-${w}.png` });
       await avatar.click();
-      const menu = p.getByTestId("menu-conta-morador-celular");
+      await expect(p).toHaveURL(/\/dashboard\/conta$/);
+      const menu = p.getByTestId("conta-menu");
       await expect(menu).toBeVisible();
-      await expect(menu).toContainText("Minha conta");
-      await expect(menu).toContainText("Ajuda");
+      await expect(menu.locator('[data-grupo="atalhos"]')).toContainText("Ajuda");
       await p.screenshot({ path: `${SAIDA}/t480-morador-conta-${w}.png` });
       await p.context().close();
     });
@@ -121,7 +128,7 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
     await expect(p.getByTestId("abas-morador").locator("a")).toHaveText(MORADOR_5, { timeout: 30_000 });
     await p.screenshot({ path: `${SAIDA}/t480-sem-contrato-1280.png` });
     await p.setViewportSize({ width: 390, height: 844 });
-    await expect.poll(() => rotulosDaBarra(p), { timeout: 30_000 }).toEqual(MORADOR_5);
+    await expect.poll(() => rotulosDaBarra(p), { timeout: 30_000 }).toEqual(MORADOR_BAIXO); // Asserção alterada (E1404, 11/12)
     await p.screenshot({ path: `${SAIDA}/t480-sem-contrato-390.png` });
     await p.context().close();
   });
@@ -141,12 +148,13 @@ test.describe("T480 — MENUS-5: abas por papel, Conta no avatar, morador sem na
 
     await p.setViewportSize({ width: 390, height: 844 });
     await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    await expect.poll(() => rotulosDaBarra(p), { timeout: 30_000 }).toEqual(DONO_5);
+    await expect.poll(() => rotulosDaBarra(p), { timeout: 30_000 }).toEqual(DONO_BAIXO); // Asserção alterada (E1404, 11/12)
     await p.screenshot({ path: `${SAIDA}/t480-dono-390.png` });
 
-    // Modo morador pela Conta (avatar): o Início é só do morador.
-    await p.getByTestId("topo-celular").getByTestId("conta-dono-celular").click();
-    await p.getByTestId("conta-dono-celular-modo-morador").click();
+    // Modo morador pela Conta: o Início é só do morador.
+    // Asserção alterada (E1404, 11/12): no celular o avatar do topo saiu; o "Modo morador" mora nos Atalhos da tela Conta.
+    await barraDeBaixo(p).getByRole("link", { name: /Conta$/ }).click();
+    await p.getByTestId("conta-menu").getByRole("button", { name: /Modo morador/ }).click();
     await expect(p.getByTestId("inicio-so-morador")).toBeVisible({ timeout: 30_000 });
     await expect(p.getByTestId("inicio-proprietario")).toHaveCount(0);
     await expect(p.getByText("Como proprietário")).toHaveCount(0);

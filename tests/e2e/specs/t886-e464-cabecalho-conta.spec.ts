@@ -39,9 +39,10 @@ test.describe("T886 — cabeçalho estável nas páginas de Conta", () => {
     await apagarContas([ids.pessoa]);
   });
 
-  for (const w of [1280, 390] as const) {
+  // Asserção alterada (E1404, 11/12): no celular (< 768 px) o painel não tem barra do topo — o topo do painel (sino, avatar) vive do tablet (768 px) para cima; a 390 px a Conta é a aba da barra de baixo (T2389). Antes: 390 px.
+  for (const w of [1280, 768] as const) {
     test(`a ${w} px: telas da Conta com o mesmo cabeçalho de parceiro e o sino`, async ({ browser }) => {
-      const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
+      const ctx = await browser.newContext({ viewport: { width: w, height: w === 768 ? 844 : 900 }, isMobile: w === 768 });
       // Registra, desde o 1º quadro de cada carga, os papéis que o cabeçalho mostrou (topo do computador e sino do celular).
       await ctx.addInitScript(() => {
         const g = window as unknown as { __papeis: string[] };
@@ -62,8 +63,8 @@ test.describe("T886 — cabeçalho estável nas páginas de Conta", () => {
         const vistos = [...new Set(await p.evaluate(() => (window as unknown as { __papeis: string[] }).__papeis))];
         expect(vistos.filter((v) => !v.endsWith("parceiro") && !v.endsWith("parceiro-celular")), `${rota}: cabeçalho de outro papel`).toEqual([]);
         // Menu Conta: abre pelo avatar e anota os itens.
-        const id = w === 390 ? "conta-parceiro-celular" : "conta-parceiro";
-        const botao = w === 390 ? p.getByTestId("topo-celular").getByTestId(id) : p.getByTestId(id);
+        const id = w === 768 ? "conta-parceiro-celular" : "conta-parceiro";
+        const botao = w === 768 ? p.getByTestId("topo-celular").getByTestId(id) : p.getByTestId(id);
         await botao.click();
         menus.push(await p.getByTestId(`menu-${id}`).getByRole("menuitem").allInnerTexts());
         await p.keyboard.press("Escape");

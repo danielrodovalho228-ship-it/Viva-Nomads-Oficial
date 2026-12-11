@@ -187,11 +187,19 @@ for (const largura of LARGURAS) {
 const NOMES_MORADOR = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"]; // E176 (D1): "Estadia" sempre, com ou sem contrato
 const NOMES_PROPRIETARIO = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
 const NOMES_PARCEIRO = ["Início", "Pedidos", "Agenda", "Ganhos", "Mensagens"];
+// Asserção alterada (E1404, 11/12): no site, a barra de baixo ganhou a 6ª aba (Conta, no lugar do avatar do topo, que
+// saiu no celular) e, com mais de cinco abas, os nomes curtos ("Chat", "Interesse"). A barra do app segue com as 5 de sempre.
+const CURTO: Record<string, string> = { Mensagens: "Chat", Interessados: "Interesse" };
+const comConta = (nomes: string[]) => [...nomes.map((n) => CURTO[n] ?? n), "Conta"];
+const WEB_MORADOR = comConta(NOMES_MORADOR);
+const WEB_PROPRIETARIO = comConta(NOMES_PROPRIETARIO);
+const abaConta = (page: Page) => page.locator('nav[aria-label="Navegação principal"]').getByRole("link", { name: /Conta$/ });
 
 async function abas(page: Page): Promise<{ nome: string; href: string | null }[]> {
   const barra = page.locator('nav[aria-label="Navegação principal"]');
   await expect(barra).toBeVisible();
-  return barra.getByRole("link").evaluateAll((els) => els.map((e) => ({ nome: (e.textContent ?? "").trim(), href: e.getAttribute("href") })));
+  // E1404: a aba Conta pode trazer a contagem de avisos (um número) junto ao nome — fica de fora do nome.
+  return barra.getByRole("link").evaluateAll((els) => els.map((e) => ({ nome: (e.textContent ?? "").replace(/\d+\+?/g, "").trim(), href: e.getAttribute("href") })));
 }
 
 test.describe("T262 — barra inferior por papel (390 px)", () => {
@@ -210,11 +218,13 @@ test.describe("T262 — barra inferior por papel (390 px)", () => {
           { nome: "Início", href: "/dashboard" },
           { nome: "Buscar", href: "/buscar" },
           { nome: "Pedidos", href: "/dashboard/pedidos" },
-          { nome: "Mensagens", href: "/dashboard/mensagens" },
+          { nome: "Chat", href: "/dashboard/mensagens" }, // Asserção alterada (E1404, 11/12): nome curto com 6 abas
           { nome: "Estadia", href: "/dashboard/locacoes" },
+          { nome: "Conta", href: "/dashboard/conta" }, // Asserção alterada (E1404, 11/12): a Conta na barra de baixo
         ]);
       }).toPass({ timeout: 20_000 });
-      await expect(page.getByTestId("topo-celular").getByTestId("conta-morador-celular")).toBeVisible();
+      // Asserção alterada (E1404, 11/12): o avatar do topo saiu no celular; a Conta é a 6ª aba.
+      await expect(abaConta(page)).toHaveAttribute("href", "/dashboard/conta");
       const sombra = await page.locator('nav[aria-label="Navegação principal"]').evaluate((el) => getComputedStyle(el).boxShadow);
       expect(sombraVisivel(sombra)).toBe(SOMBRA_FLUTUANTE);
       expect(await semRolagem(page)).toBeLessThanOrEqual(0);
@@ -227,11 +237,12 @@ test.describe("T262 — barra inferior por papel (390 px)", () => {
     test("Início · Anúncios · Interessados · Contratos · Mensagens; a Conta no avatar do topo", async ({ page }) => {
       await page.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
       await expect(async () => {
-        expect((await abas(page)).map((a) => a.nome)).toEqual(NOMES_PROPRIETARIO);
+        expect((await abas(page)).map((a) => a.nome)).toEqual(WEB_PROPRIETARIO); // Asserção alterada (E1404, 11/12)
       }).toPass({ timeout: 20_000 });
       const contratos = page.locator('nav[aria-label="Navegação principal"]').getByRole("link", { name: "Contratos" });
       await expect(contratos).toHaveAttribute("href", "/dashboard/contratos");
-      await expect(page.getByTestId("topo-celular").getByTestId("conta-dono-celular")).toBeVisible();
+      // Asserção alterada (E1404, 11/12): o avatar do topo saiu no celular; a Conta é a 6ª aba.
+      await expect(abaConta(page)).toHaveAttribute("href", "/dashboard/conta");
     });
   });
 
@@ -247,8 +258,9 @@ test.describe("T262 — barra inferior por papel (390 px)", () => {
       await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
       const barra = page.locator('nav[aria-label="Navegação principal"]');
       await expect(barra).toBeVisible({ timeout: 20_000 });
-      await expect(barra.getByRole("link")).toHaveCount(5);
-      await expect(page.locator('[data-testid="conta-dono-celular"], [data-testid="conta-morador-celular"]').locator("visible=true").first()).toBeVisible();
+      // Asserção alterada (E1404, 11/12): 5 abas do modo + a Conta (que substitui o avatar do topo no celular).
+      await expect(barra.getByRole("link")).toHaveCount(6);
+      await expect(abaConta(page)).toHaveAttribute("href", "/dashboard/conta");
     });
   });
 
@@ -285,14 +297,16 @@ test.describe("T262 — barra inferior por papel (390 px)", () => {
           { nome: "Pedidos", href: "/dashboard/parceiro#pedidos" },
           { nome: "Agenda", href: "/dashboard/parceiro#agenda" },
           { nome: "Ganhos", href: "/dashboard/parceiro#ganhos" },
-          { nome: "Mensagens", href: "/dashboard/mensagens" },
+          { nome: "Chat", href: "/dashboard/mensagens" }, // Asserção alterada (E1404, 11/12): nome curto com 6 abas
+          { nome: "Conta", href: "/dashboard/conta" }, // Asserção alterada (E1404, 11/12): a Conta na barra de baixo
         ]);
       }).toPass({ timeout: 25_000 });
       for (const id of ["inicio", "pedidos", "agenda", "ganhos"]) await expect(page.locator(`#${id}`)).toHaveCount(1);
-      await expect(page.getByTestId("topo-celular").getByTestId("conta-parceiro-celular")).toBeVisible();
+      // Asserção alterada (E1404, 11/12): o avatar do topo saiu no celular; a Conta é a 6ª aba.
+      await expect(abaConta(page)).toHaveAttribute("href", "/dashboard/conta");
       // Fora do painel do parceiro (sem a preferência ligada no Perfil), a barra volta ao modo da conta.
       await page.goto("/dashboard/favoritos", { waitUntil: "domcontentloaded" });
-      await expect(async () => expect((await abas(page)).map((a) => a.nome)).toEqual(NOMES_MORADOR)).toPass({ timeout: 20_000 });
+      await expect(async () => expect((await abas(page)).map((a) => a.nome)).toEqual(WEB_MORADOR)).toPass({ timeout: 20_000 }); // Asserção alterada (E1404, 11/12)
       await page.context().close();
     });
 
@@ -301,7 +315,7 @@ test.describe("T262 — barra inferior por papel (390 px)", () => {
       await adm().from("parceiro_solicitacoes").insert({ user_id: ids.pedido, email: pedido.email, nome: pedido.nome }).then(() => undefined, () => undefined);
       const page = await entrar(browser, pedido.email, senha);
       await page.goto("/dashboard/parceiro", { waitUntil: "domcontentloaded" });
-      await expect(async () => expect((await abas(page)).map((a) => a.nome)).toEqual(NOMES_MORADOR)).toPass({ timeout: 20_000 });
+      await expect(async () => expect((await abas(page)).map((a) => a.nome)).toEqual(WEB_MORADOR)).toPass({ timeout: 20_000 }); // Asserção alterada (E1404, 11/12)
       await page.context().close();
     });
 

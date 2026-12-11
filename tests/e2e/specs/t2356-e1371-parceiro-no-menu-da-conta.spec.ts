@@ -33,15 +33,16 @@ test.describe("T2356 — E1371: o caminho para o painel do parceiro está sempre
     await apagarContas([ids.pessoa]);
   });
 
-  for (const w of [1280, 390] as const) {
+  // Asserção alterada (E1404, 11/12): no celular (< 768 px) o painel não tem barra do topo — o topo do painel (sino, avatar) vive do tablet (768 px) para cima; a 390 px a Conta é a aba da barra de baixo (T2389). Antes: 390 px.
+  for (const w of [1280, 768] as const) {
     test(`a ${w} px: "Parceiro" no menu da Conta em todas as páginas, no mesmo lugar`, async ({ browser }) => {
-      const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
+      const ctx = await browser.newContext({ viewport: { width: w, height: w === 768 ? 844 : 900 }, isMobile: w === 768 });
       const p = await entrarNaPagina(await ctx.newPage(), pessoa.email, senha);
       const papeis = new Set<string>();
       for (const rota of TELAS) {
         await p.goto(rota, { waitUntil: "domcontentloaded" });
         // O avatar do topo (qualquer papel): conta-dono, conta-morador ou conta-parceiro (no celular, com "-celular").
-        const sel = w === 390 ? '[data-testid="topo-celular"] [data-testid^="conta-"][data-testid$="-celular"][aria-haspopup="menu"]' : '[data-testid^="conta-"][aria-haspopup="menu"]:not([data-testid$="-celular"])';
+        const sel = w === 768 ? '[data-testid="topo-celular"] [data-testid^="conta-"][data-testid$="-celular"][aria-haspopup="menu"]' : '[data-testid^="conta-"][aria-haspopup="menu"]:not([data-testid$="-celular"])';
         const botao = p.locator(sel).locator("visible=true").first();
         await expect(botao, `${rota}: avatar da Conta`).toBeVisible({ timeout: 20_000 });
         await p.waitForTimeout(1500); // a leitura da parceria volta: o item não pode aparecer nem sumir depois dela
@@ -59,7 +60,7 @@ test.describe("T2356 — E1371: o caminho para o painel do parceiro está sempre
       expect(papeis.size, [...papeis].join(", ")).toBeGreaterThan(1);
       // O toque leva ao painel do parceiro.
       await p.goto("/dashboard/favoritos", { waitUntil: "domcontentloaded" });
-      const sel = w === 390 ? '[data-testid="topo-celular"] [data-testid^="conta-"][data-testid$="-celular"][aria-haspopup="menu"]' : '[data-testid^="conta-"][aria-haspopup="menu"]:not([data-testid$="-celular"])';
+      const sel = w === 768 ? '[data-testid="topo-celular"] [data-testid^="conta-"][data-testid$="-celular"][aria-haspopup="menu"]' : '[data-testid^="conta-"][aria-haspopup="menu"]:not([data-testid$="-celular"])';
       const botao = p.locator(sel).locator("visible=true").first();
       await botao.click();
       await p.getByTestId(`menu-${(await botao.getAttribute("data-testid"))!}`).getByRole("menuitem", { name: "Parceiro", exact: true }).click();

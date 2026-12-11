@@ -16,7 +16,9 @@ import { fonteSemComentarios } from "../../lib/fonte-sem-comentarios.ts";
 const barra = fonteSemComentarios(readFileSync(new URL("./mobile-tab-bar.tsx", import.meta.url), "utf8"));
 
 test("o rótulo do separador fica a 11 px em todas as larguras (sem a descida a 10 px abaixo de 375)", () => {
-  assert.match(barra, /<span className="block w-full truncate px-1 text-center max-\[389px\]:px-0 max-\[359px\]:tracking-tighter">\{tab\.label\}<\/span>/);
+  // Asserção alterada (E1404, 11/12): o rótulo passa por rotuloDaAba (com 6 abas, os nomes curtos "Chat" e "Interesse");
+  // a classe — 11 px em todas as larguras — é a mesma. Antes: ...tracking-tighter">\{tab\.label\}<\/span>.
+  assert.match(barra, /<span className="block w-full truncate px-1 text-center max-\[389px\]:px-0 max-\[359px\]:tracking-tighter">\{rotuloDaAba\(tab, lista\.length\)\}<\/span>/);
   assert.match(barra, /min-h-14 min-w-0 flex-col items-center justify-center gap-1 py-2 text-\[11px\] font-semibold/);
 });
 

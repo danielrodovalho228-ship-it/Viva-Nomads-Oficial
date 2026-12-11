@@ -345,6 +345,13 @@ html[data-app] {
 :root {
   --topo-fixo: 4.5rem;
 }
+/* E1404 (Daniel, 11/12): no celular o site não tem barra do topo — as barras presas (abas da ficha do imóvel) encostam no
+   topo. O modo app mantém a medida do AppHeader (html[data-app] pesa mais que :root). */
+@media (max-width: 767.98px) {
+  :root {
+    --topo-fixo: 0rem;
+  }
+}
 html[data-app] .web-only {
   display: none !important;
 }

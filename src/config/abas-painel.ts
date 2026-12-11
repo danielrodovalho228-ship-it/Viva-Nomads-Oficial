@@ -30,6 +30,8 @@ export interface AbaPainel extends ItemAba {
   badge?: "mensagens" | "interessados";
   /** Nome acessível mais completo que o rótulo. */
   descricao?: string;
+  /** E1404 (Daniel, 11/12): o nome curto na barra de baixo quando ela tem mais de 5 abas (a 390 px, 65 px por aba). */
+  curto?: string;
 }
 
 export type PapelAbas = "morador" | "proprietario" | "parceiro";
@@ -47,7 +49,7 @@ export interface ContextoAbas {
 export const HREF_LOGO_PAINEL = "/";
 
 const INICIO: AbaPainel = { id: "inicio", rotulo: "Início", href: "/dashboard", icone: "inicio", authRequired: true, hrefSemLogin: "/" };
-const MENSAGENS: AbaPainel = { id: "mensagens", rotulo: "Mensagens", href: "/dashboard/mensagens", icone: "mensagens", authRequired: true, badge: "mensagens" };
+const MENSAGENS: AbaPainel = { id: "mensagens", rotulo: "Mensagens", curto: "Chat", href: "/dashboard/mensagens", icone: "mensagens", authRequired: true, badge: "mensagens" };
 
 /**
  * MENUS-5, item 4: "Minha estadia" não coube na barra de baixo a 390/360 px (laboratório menus-a: o rótulo cortava),
@@ -107,6 +109,7 @@ export const ABAS_PROPRIETARIO: readonly AbaPainel[] = [
   {
     id: "interessados",
     rotulo: "Interessados",
+    curto: "Interesse",
     href: "/dashboard/leads",
     icone: "interessados",
     authRequired: true,
