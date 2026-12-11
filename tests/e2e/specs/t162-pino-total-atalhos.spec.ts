@@ -63,7 +63,8 @@ for (const largura of [390, 1280]) {
       // de resumo) e as seções da folha "Filtros". Sem chip fantasma = barra sem local, resumo "Adicionar datas •
       // Adicionar preço", Quartos e Pets desligados e o selo do botão Filtros com data-n "0".
       await expect(page.getByTestId("barra-local")).toHaveAttribute("data-valor", "");
-      await expect(page.getByTestId("barra-resumo")).toHaveText("Adicionar datas • Adicionar preço");
+      // Asserção alterada (E1397, 11/12): o resumo da barra segue o app real — "·" entre as partes e "Adicionar orçamento".
+      await expect(page.getByTestId("barra-resumo")).toHaveText("Adicionar datas · Adicionar orçamento");
       await expect(page.getByTestId("pilula-quartos")).toHaveAttribute("data-valor", "");
       await expect(page.getByTestId("pilula-pets")).toHaveAttribute("aria-checked", "false");
       await expect(page.getByTestId("pilula-mais")).toHaveAttribute("data-n", "0");

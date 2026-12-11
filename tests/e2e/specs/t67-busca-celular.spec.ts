@@ -70,7 +70,8 @@ test.describe("T67 — Busca no celular", () => {
     // E105: o preço não está mais nesta folha (só na pílula "Preço"); os quartos contam no "(N)" de "Mais filtros".
     // Asserção alterada (E1390, 10/12): o preço aparece na linha de resumo da barra (vazio = "Adicionar preço"); o "(N)"
     // virou o selo numérico do botão Filtros (data-n).
-    await expect(page.getByTestId("barra-resumo")).toContainText("Adicionar preço");
+    // Asserção alterada (E1397, 11/12): o resumo da barra segue o app real — "·" entre as partes e "Adicionar orçamento".
+    await expect(page.getByTestId("barra-resumo")).toContainText("Adicionar orçamento");
     await expect(page.getByTestId("pilula-mais")).toHaveAttribute("data-n", "1");
     await expect(page.getByTestId("pilula-mais")).toContainText("1");
     await expect(page).toHaveURL(/quartos=2/);

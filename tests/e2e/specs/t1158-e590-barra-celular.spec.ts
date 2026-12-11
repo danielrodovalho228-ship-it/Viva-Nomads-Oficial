@@ -31,11 +31,13 @@ async function abrirDatas(page: Page) {
   await expect(async () => {
     await page.goto(URL_BUSCA, { waitUntil: "domcontentloaded" });
     await page.getByTestId("barra-abrir").tap({ timeout: 5_000 });
-    await expect(page.getByTestId("painel-pilula-busca")).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByTestId("folha-busca")).toBeVisible({ timeout: 5_000 });
   }).toPass({ timeout: 60_000 });
-  const painel = page.getByTestId("painel-pilula-busca");
+  // Asserção alterada (E1397, 11/12): a barra abre a folha "Buscar" (folha-busca); "Quando?" e Moradores são seções
+  // irmãs dentro dela, por isso devolve-se a folha inteira.
+  const painel = page.getByTestId("folha-busca");
   await dentroDaTela(page, painel, "datas");
-  return painel.getByTestId("painel-pilula-datas");
+  return painel;
 }
 
 // Asserção alterada (E1390, 10/12): Tipo, Preço, Nível e Ordenar moram em seções da folha "Filtros" (pilula-mais),
@@ -82,7 +84,8 @@ test("celular: Datas, Tipo, Preço, Nível e Ordenar abrem dentro da tela e apli
     await aplicarPorToque(page);
     await expect(page).toHaveURL(new RegExp(param));
     // Asserção alterada (E1390, 10/12): o valor aparece na barra — o preço na linha de resumo; o tipo no selo do botão Filtros.
-    if (secao === "preco") await expect(page.getByTestId("barra-resumo")).not.toContainText("Adicionar preço");
+    // Asserção alterada (E1397, 11/12): o resumo da barra segue o app real — "·" entre as partes e "Adicionar orçamento".
+    if (secao === "preco") await expect(page.getByTestId("barra-resumo")).not.toContainText("Adicionar orçamento");
     else await expect(page.getByTestId("pilula-mais")).toHaveAttribute("data-n", "1");
   }
 

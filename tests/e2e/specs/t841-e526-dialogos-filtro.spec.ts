@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect } from "@playwright/test";
 import { abrirSecao } from "../fixtures/busca-folha";
 
 /*
@@ -8,18 +8,9 @@ import { abrirSecao } from "../fixtures/busca-folha";
   próprio painel). 1280 e 390.
   E1390 (busca à FF, 10/12): Datas e Local viraram UM painel (painel-pilula-busca), aberto pela linha de resumo da barra;
   o Ordenar saiu da linha e mora na última seção da folha "Filtros" (não há mais painel de Ordenar na página).
+  E1397 (11/12): o painel virou a folha "Buscar" (modal, à FF); o que se prende é o calendário dentro dela.
 */
 const SAIDA = "tests/laboratorio/saida";
-
-const medir = (page: Page, id: string) =>
-  page.evaluate((id) => {
-    const caixa = (e: Element | null | undefined) => e?.getBoundingClientRect() ?? null;
-    const sobre = (a: DOMRect | null, b: DOMRect | null) => !!a && !!b && !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
-    const painel = caixa(document.querySelector(`[data-testid="painel-pilula-${id}"]`));
-    const titulo = [...document.querySelectorAll("main h1, main h2")].find((h) => h.getBoundingClientRect().height > 0 && !h.closest("[role=dialog]"));
-    const cartoes = [...document.querySelectorAll('main a[href^="/imoveis/"]')].filter((a) => !a.closest("[role=dialog]") && a.getBoundingClientRect().height > 0).slice(0, 3);
-    return { cobreTitulo: sobre(painel, caixa(titulo)), cobreCartoes: cartoes.filter((c) => sobre(painel, caixa(c))).length };
-  }, id);
 
 for (const largura of [1280, 390] as const) {
   test.describe(`T841 — E526 (${largura}px)`, () => {
@@ -28,16 +19,16 @@ for (const largura of [1280, 390] as const) {
     test("Datas, Local e Ordenar não cobrem o título nem os cartões; o calendário não tampa o painel", async ({ page }) => {
       await page.goto("/buscar", { waitUntil: "networkidle" });
       await page.addStyleTag({ content: "html { scroll-behavior: auto !important; }" });
-      // Asserção alterada (E1390, 10/12): Datas e Local são um painel só (painel-pilula-busca), aberto pela barra.
-      for (const id of ["busca"]) {
+      // Asserção alterada (E1397, 11/12): a barra abre a folha "Buscar" (à FF) — uma folha modal com X, como a dos Filtros,
+      // não mais um painel no fluxo que empurra a página; a regra "não tapa o que se usa" vale dentro dela: o calendário
+      // de "Quando?" abre em linha e não tapa nenhum controle da seção.
+      {
         await page.getByTestId("barra-abrir").click();
-        const painel = page.getByTestId(`painel-pilula-${id}`);
+        const painel = page.getByRole("dialog", { name: "Buscar" });
         await expect(painel).toBeVisible();
-        expect(await medir(page, id), id).toEqual({ cobreTitulo: false, cobreCartoes: 0 });
-        expect(await painel.evaluate((e) => getComputedStyle(e).position), `${id}: no fluxo`).toBe("static");
-
+        await expect(painel).toHaveAttribute("aria-modal", "true");
         // Asserção alterada (E1390, 10/12): as datas são a seção painel-pilula-datas do painel da barra.
-        if (id === "busca" && largura >= 1024) {
+        if (largura >= 1024) {
           await page.getByTestId("pilula-datas-entrada-calendario").click();
           const cal = page.getByTestId("pilula-datas-entrada-calendario-popup");
           await expect(cal).toBeVisible();
@@ -55,13 +46,10 @@ for (const largura of [1280, 390] as const) {
               .map((e) => e.getAttribute("aria-label") || e.textContent?.trim() || e.tagName);
           });
           expect(tampados, "controles do painel por baixo do calendário").toEqual([]);
-          await expect(page.getByTestId("painel-pilula-fechar")).toBeInViewport({ ratio: 0.5 }).catch(async () => {
-            await page.getByTestId("painel-pilula-fechar").scrollIntoViewIfNeeded();
-          });
           await page.getByTestId("painel-pilula-datas").screenshot({ path: `${SAIDA}/t841-datas-calendario-${largura}.png` });
           await cal.getByTestId("pilula-datas-entrada-calendario-popup-hoje").click().catch(() => page.keyboard.press("Escape"));
         }
-        await page.getByTestId("painel-pilula-fechar").click();
+        await painel.getByRole("button", { name: "Fechar" }).click();
         await expect(painel).toHaveCount(0);
       }
       // Asserção alterada (E1390, 10/12): o Ordenar mora na seção "Ordenar" da folha "Filtros" — nenhum painel de Ordenar

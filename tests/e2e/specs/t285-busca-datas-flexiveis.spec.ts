@@ -78,6 +78,9 @@ test.describe("T285 — busca com datas flexíveis", () => {
     await expect(painel.getByTestId("pilula-datas-entrada")).toHaveValue(dataBR(ENTRADA));
     // Asserção alterada (E1390, 10/12): local e datas abrem pela linha de resumo da barra (barra-abrir); o valor lê-se em barra-resumo.
     await expect(page.getByTestId("barra-resumo")).toContainText(`Entrada ${ENTRADA.split("-").reverse().slice(0, 2).join("/")}`);
+    // Asserção alterada (E1397, 11/12): as datas moram na folha "Buscar" (modal, à FF); fecha-se pelo X antes de abrir a
+    // folha "Filtros".
+    await page.getByRole("dialog", { name: "Buscar" }).getByRole("button", { name: "Fechar" }).click();
     const folha = await abrirFolha(page);
     await expect(folha.getByTestId("painel-datas")).toHaveCount(0);
   });
@@ -89,6 +92,8 @@ test.describe("T285 — busca com datas flexíveis", () => {
     const painel = await abrirDatas(page);
     await painel.getByTestId("pilula-datas-flexiveis").check();
     await painel.screenshot({ path: "tests/laboratorio/saida/t285-folha-datas-390.png" });
+    // Asserção alterada (E1397, 11/12): a folha "Buscar" edita um rascunho; a flexibilidade vale no botão "Buscar".
+    await page.getByTestId("folha-busca-buscar").click();
     await expect(page).toHaveURL(/flex=1/);
     await expect(cards(page)).toHaveCount(2);
     await expect(page.locator(`[data-testid="card-resultado"][data-id="${ids.d20}"]`)).toHaveCount(0);

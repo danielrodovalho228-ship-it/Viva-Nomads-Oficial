@@ -42,7 +42,8 @@ for (const largura of [390, 1280]) {
       await expect(folha).toHaveCount(0);
       await expect(page).toHaveURL(/preco=2500/);
       // Asserção alterada (E1390, 10/12): a pílula "Preço" saiu da barra; o valor aparece na linha de resumo (barra-resumo).
-      await expect(page.getByTestId("barra-resumo")).toHaveText(/• Até R\$ 2\.500$/);
+      // Asserção alterada (E1397, 11/12): o resumo da barra segue o app real — "·" entre as partes e "Adicionar orçamento".
+      await expect(page.getByTestId("barra-resumo")).toHaveText(/· Até R\$ 2\.500$/);
       // Sem resultado: o "Limpar filtros" do estado vazio; com resultado: "Limpar tudo" da folha de filtros.
       const vazia = page.getByTestId("busca-vazia-limpar");
       if (await vazia.isVisible()) await vazia.click();
@@ -54,7 +55,8 @@ for (const largura of [390, 1280]) {
       }
       await expect(page).not.toHaveURL(/preco=/);
       // Asserção alterada (E1390, 10/12): sem preço, a linha de resumo volta a "Adicionar preço".
-      await expect(page.getByTestId("barra-resumo")).toHaveText(/• Adicionar preço$/);
+      // Asserção alterada (E1397, 11/12): o resumo da barra segue o app real — "·" entre as partes e "Adicionar orçamento".
+      await expect(page.getByTestId("barra-resumo")).toHaveText(/· Adicionar orçamento$/);
       // Reaberta, a descrição volta vazia e sem chips.
       await page.getByTestId("abrir-descrever").click();
       await expect(folha.getByTestId("descricao-chips")).toHaveCount(0);
