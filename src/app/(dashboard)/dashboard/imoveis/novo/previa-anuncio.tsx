@@ -52,7 +52,7 @@ export function PreviaAnuncio(p: {
           <img src={p.foto} alt="Foto principal do anúncio" className="h-full w-full object-cover" data-testid="previa-foto" />
         ) : (
           <span className="flex h-full flex-col items-center justify-center gap-2 text-sm text-muted" data-testid="previa-sem-foto">
-            <ImageIcon className="h-6 w-6" aria-hidden />A foto principal aparece aqui
+            <ImageIcon className="h-8 w-8" aria-hidden />A foto principal aparece aqui
           </span>
         )}
       </div>
