@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Plus, Clock, CheckCircle2, Wrench, AlertTriangle } from "lucide-react";
 import { PageTitle, Panel, StatCard, EmptyState } from "@/components/dashboard/primitives";
+import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { ResponsiveOwnerBadge } from "@/components/ui/badge";
 import { ServiceOrderNotice } from "@/components/legal-notice";
@@ -318,7 +319,11 @@ function TenantView({
 
       <div className="grid gap-3">
         {mine.length === 0 ? (
-          <Panel className="text-center text-sm text-muted">Você ainda não abriu nenhuma solicitação.</Panel>
+          // E1393: o vazio do morador com o desenho da família (o mesmo "manutencao" do vazio do dono), antes da frase.
+          <Panel className="text-center text-sm text-muted" data-testid="solicitacoes-vazio-morador">
+            <IlustracaoViva nome="manutencao" className="mx-auto h-24 w-32" />
+            <p className="mt-4">Você ainda não abriu nenhuma solicitação.</p>
+          </Panel>
         ) : (
           sortByPriority(mine).map((o) => (
             <CartaoOrdem
