@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { painelMostraVoltar } from "./voltar-painel.ts";
 
 test("E720: telas internas sem voltar próprio mostram o voltar do painel", () => {
-  for (const p of ["/dashboard/pedidos", "/dashboard/imoveis", "/dashboard/imoveis/x/desempenho", "/dashboard/orcamentos/nova", "/dashboard/visitas", "/dashboard/contratos", "/dashboard/mensagens/", "/dashboard/conta"]) {
+  // Asserção alterada (E1391, 11/12): "/dashboard/pedidos" saiu da lista — é aba do pedido de moradia, sem o voltar (D13).
+  for (const p of ["/dashboard/imoveis", "/dashboard/imoveis/x/desempenho", "/dashboard/orcamentos/nova", "/dashboard/visitas", "/dashboard/contratos", "/dashboard/mensagens/", "/dashboard/conta"]) {
     assert.equal(painelMostraVoltar(p), true, p);
   }
 });

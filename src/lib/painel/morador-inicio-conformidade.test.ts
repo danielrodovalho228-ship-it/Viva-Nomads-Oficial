@@ -9,9 +9,11 @@ test("morador-inicio: 'Peça na Viva' com os textos aprovados, sem botão cheio 
   // Asserção alterada (E1391, 10/12): a Peça na Viva do morador saiu do TenantDashboard para a porta do topo
   // (PecaNaVivaMorador, montada por InicioPorta) — os mesmos textos e o mesmo contorno; no TenantDashboard já não há.
   const peca = src.slice(src.indexOf("export function PecaNaVivaMorador"), src.indexOf("export function InicioFixo"));
-  assert.match(peca, /PECA_NA_VIVA\.titulo/);
-  assert.match(peca, /PECA_NA_VIVA\.principal\.href\} variant="outline"/);
-  assert.match(peca, /PECA_NA_VIVA\.secundario\.href\} variant="outline"/);
+  // Asserção alterada (E1391 D6, 11/12): o morador tem a sua própria Peça na Viva (PECA_NA_VIVA_MORADOR), separada da
+  // do dono, que passou a levar ao mural — os mesmos textos do morador e o mesmo contorno.
+  assert.match(peca, /PECA_NA_VIVA_MORADOR\.titulo/);
+  assert.match(peca, /PECA_NA_VIVA_MORADOR\.principal\.href\} variant="outline"/);
+  assert.match(peca, /PECA_NA_VIVA_MORADOR\.secundario\.href\} variant="outline"/);
   assert.doesNotMatch(inicio, /PECA_NA_VIVA/);
 });
 

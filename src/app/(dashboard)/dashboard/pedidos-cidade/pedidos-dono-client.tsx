@@ -62,8 +62,10 @@ export function PedidosDonoClient({ pedidos, myProperties }: { pedidos: PedidoPa
         subtitle="Quem procura casa conta o que precisa. Ofereça um imóvel seu — a conversa acontece pela plataforma."
       />
 
-      <div className="mb-4 flex max-w-full overflow-x-auto" role="tablist" aria-label="Pedidos" data-testid="abas-pedidos-dono">
-        <div className="inline-flex rounded-full bg-surface-2 p-1 text-sm">
+      {/* E1391 D5: as três abas cabem inteiras a 390 (antes rolavam e o "Ignorados" saía cortado): largura cheia, cada uma
+          com a sua parte, e o rótulo quebra em vez de sair da caixa. */}
+      <div className="mb-4 flex" role="tablist" aria-label="Pedidos" data-testid="abas-pedidos-dono">
+        <div className="flex w-full gap-1 rounded-xl bg-surface-2 p-1 text-sm sm:w-auto">
           {ABAS_DONO.map((a) => (
             <button
               key={a.chave}
@@ -72,7 +74,7 @@ export function PedidosDonoClient({ pedidos, myProperties }: { pedidos: PedidoPa
               aria-selected={aba === a.chave}
               onClick={() => setAba(a.chave)}
               data-testid={`aba-${a.chave}`}
-              className={cn("whitespace-nowrap rounded-full px-3 py-2 font-medium transition-colors sm:px-4", aba === a.chave ? "bg-forest text-white" : "text-muted")}
+              className={cn("min-h-11 min-w-0 flex-1 rounded-lg px-2 py-2 text-center font-medium leading-tight transition-colors sm:flex-none sm:px-4", aba === a.chave ? "bg-forest text-white" : "text-muted")}
             >
               {a.rotulo} (<span data-testid={`aba-${a.chave}-total`}>{contagem(a.chave)}</span>)
             </button>
@@ -251,16 +253,28 @@ function OfertaForm({ pedidoId, opcoes, onCancel, onDone }: { pedidoId: string; 
   const contatoNoTexto = mensagem.length > 0 && contemContato(mensagem);
   return (
     <div className="space-y-3 rounded-xl border border-sage-200 p-3" data-testid="oferta-form">
-      <label className="block text-sm">
-        <span className="mb-1 block font-medium text-ink">Imóvel</span>
-        <select value={imovelId} onChange={(e) => setImovelId(e.target.value)} className="w-full rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-sage" data-testid="oferta-imovel">
+      {/* E1391 D8: o imóvel escolhe-se em cartões (rádio), com o nome e o preço inteiros — o <select> fechado cortava os dois
+          a 390. O escolhido lê-se no data-valor do grupo. */}
+      <fieldset className="text-sm" data-testid="oferta-imovel" data-valor={imovelId}>
+        <legend className="mb-1 block font-medium text-ink">Imóvel</legend>
+        <div className="space-y-2">
           {opcoes.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.title} · {rotuloPreco({ mensal: m.monthlyPrice }).mes}
-            </option>
+            <label
+              key={m.id}
+              className={cn(
+                "flex min-h-11 cursor-pointer items-start gap-3 rounded-lg border px-3 py-2",
+                imovelId === m.id ? "border-forest bg-sage-100" : "border-line"
+              )}
+            >
+              <input type="radio" name={`oferta-imovel-${pedidoId}`} value={m.id} checked={imovelId === m.id} onChange={() => setImovelId(m.id)} className="mt-1 accent-forest" data-testid={`oferta-imovel-${m.id}`} />
+              <span className="min-w-0 flex-1">
+                <span className="block break-words font-medium text-ink">{m.title}</span>
+                <span className="block text-muted">{rotuloPreco({ mensal: m.monthlyPrice }).mes}</span>
+              </span>
+            </label>
           ))}
-        </select>
-      </label>
+        </div>
+      </fieldset>
       <label className="block text-sm">
         <span className="mb-1 block font-medium text-ink">Mensagem</span>
         <textarea rows={3} value={mensagem} onChange={(e) => setMensagem(e.target.value.slice(0, 600))} className={cn("w-full rounded-lg border px-3 py-2 text-sm outline-none focus:border-sage", contatoNoTexto ? "border-red-300" : "border-line")} />

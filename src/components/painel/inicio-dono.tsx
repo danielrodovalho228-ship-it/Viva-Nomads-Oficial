@@ -165,9 +165,10 @@ export function InicioDonoFixo() {
 }
 
 /**
- * E1391 (a porta): a regra do Daniel — "Publicar pedido de moradia" sempre visível no ecrã principal. A "Peça na Viva" do
+ * E1391 (a porta): a regra do Daniel — a porta do pedido de moradia sempre visível no ecrã principal. A "Peça na Viva" do
  * dono deixou o fim do Início (descia abaixo da dobra com os primeiros passos, as decisões e o convite da foto) e é a
- * porta do topo, logo abaixo da saudação (InicioPorta, no 1º quadro). Os mesmos textos, destinos e testids de sempre.
+ * porta do topo, logo abaixo da saudação (InicioPorta, no 1º quadro). Para o dono a porta é o mural (D6: "Ver pedidos de
+ * moradia"); "Publicar pedido de moradia" é do morador.
  */
 export function InicioDonoPeca() {
   return (

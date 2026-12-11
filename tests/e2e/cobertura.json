@@ -2249,6 +2249,17 @@
         "t1450-varredura-bloco516"
       ]
     },
+    "/dashboard/pedidos/novo": {
+      "personas": [
+        "inquilino",
+        "proprietario",
+        "admin"
+      ],
+      "specs": [
+        "t2377-e1391-lote2-telas-do-pedido",
+        "t183-telas-logadas-390"
+      ]
+    },
     "/dashboard/pedidos-cidade": {
       "personas": [
         "inquilino",

@@ -3,7 +3,9 @@
     • Faixa de alerta: a pendência MAIS urgente, uma só, com seta.
     • Bloco principal: "Continue seu anúncio" (com rascunho) ou "Próximo passo" (a decisão que espera o dono) ou, sem
       nada pendente, o caminho real (anunciar o 1º imóvel / ver os anúncios).
-    • "Peça na Viva": Publicar pedido de moradia (cheio) e Pedir um serviço (contorno).
+    • "Peça na Viva": Ver pedidos de moradia (a porta do mural; E1391 D6 — "Publicar pedido de moradia" é do morador) e
+      Pedir um serviço, os dois em contorno. Sem imagem de mockup destas telas, vale o contorno atual dos dois inícios,
+      que o teste do morador já prende (E1391, dúvida do PROP-6 decidida).
     • Três atalhos: Agenda, Simulador de rentabilidade, Recibos e notas.
   A foto do bloco principal é a capa do anúncio. Sem anúncio (ou sem foto), o bloco fica sem foto: a imagem padrão
   aprovada ainda não foi identificada, e nenhuma foto é inventada.
@@ -148,8 +150,15 @@ function blocoSemLeitura(linha: string, foto: string | null): BlocoPrincipalDono
 export const PECA_NA_VIVA = {
   titulo: "Peça na Viva",
   texto: "O diferencial da Viva: peça e a rede responde.",
-  principal: { rotulo: "Publicar pedido de moradia", href: "/pedidos/novo" },
+  // E1391 (D6): a porta do proprietário para o pedido de moradia é o mural ("Pedidos na cidade"), não a ação do morador.
+  principal: { rotulo: "Ver pedidos de moradia", href: "/dashboard/pedidos-cidade" },
   secundario: { rotulo: "Pedir um serviço", href: "/dashboard/servicos" },
+} as const;
+
+/** E1391 (D6): a Peça na Viva do morador fica com a ação dele — publicar o pedido de moradia. Mesmo título e texto. */
+export const PECA_NA_VIVA_MORADOR = {
+  ...PECA_NA_VIVA,
+  principal: { rotulo: "Publicar pedido de moradia", href: "/pedidos/novo" },
 } as const;
 
 export const ATALHOS_INICIO_DONO = [

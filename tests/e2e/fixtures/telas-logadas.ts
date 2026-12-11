@@ -37,6 +37,7 @@ export const TELAS_PAINEL = [
   "/dashboard/orcamentos",
   "/dashboard/orcamentos/nova",
   "/dashboard/pedidos",
+  "/dashboard/pedidos/novo",
   "/dashboard/pedidos-cidade",
   "/dashboard/propostas",
   "/dashboard/recibos",

@@ -45,7 +45,8 @@ test("sem rascunho: a decisão vira 'Próximo passo'; sem nada, o caminho real; 
 });
 
 test("Peça na Viva (um botão cheio) e os três atalhos do mockup", () => {
-  assert.equal(PECA_NA_VIVA.principal.rotulo, "Publicar pedido de moradia");
+  // Asserção alterada (E1391, 11/12): o proprietário recebe a porta do mural, não a ação do morador (D6).
+  assert.equal(PECA_NA_VIVA.principal.rotulo, "Ver pedidos de moradia");
   assert.equal(PECA_NA_VIVA.secundario.rotulo, "Pedir um serviço");
   assert.deepEqual(ATALHOS_INICIO_DONO.map((a) => a.rotulo), ["Agenda", "Simulador do imóvel", "Recibos e notas"]);
   const c = readFileSync("src/components/painel/inicio-dono.tsx", "utf8");
@@ -143,4 +144,16 @@ test("E494: a tela desenha o passo sem link como estado (sem seta), e o resto co
   const tela = readFileSync(new URL("../../components/painel/inicio-dono.tsx", import.meta.url), "utf8");
   assert.match(tela, /p\.href \? \(/);
   assert.match(tela, /data-testid="inicio-dono-passo-atual"/);
+});
+
+test("E1391 D6: a Peça na Viva do morador segue com a ação dele (Publicar pedido de moradia), separada da do dono", async () => {
+  const mod = await import("./inicio-dono.ts");
+  const m = (mod as Record<string, unknown>).PECA_NA_VIVA_MORADOR as typeof PECA_NA_VIVA | undefined;
+  assert.ok(m, "falta PECA_NA_VIVA_MORADOR");
+  assert.equal(m.principal.rotulo, "Publicar pedido de moradia");
+  assert.equal(m.principal.href, "/pedidos/novo");
+  assert.equal(m.secundario.href, "/dashboard/servicos");
+  const v = readFileSync("src/app/(dashboard)/dashboard/visao-geral-client.tsx", "utf8");
+  const corpo = v.slice(v.indexOf("export function PecaNaVivaMorador"));
+  assert.match(corpo.slice(0, 1500), /PECA_NA_VIVA_MORADOR\.principal\.href/);
 });

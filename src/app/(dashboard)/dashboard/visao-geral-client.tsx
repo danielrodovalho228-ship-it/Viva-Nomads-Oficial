@@ -55,7 +55,7 @@ import type { EstadiaNaHome } from "@/lib/data/estadia";
 import { useViewMode } from "@/lib/roles";
 import { InicioDono, InicioDonoFixo, InicioDonoPeca } from "@/components/painel/inicio-dono";
 import { textoDoTopo } from "@/lib/painel/inicio-secoes";
-import { PECA_NA_VIVA, type BlocoPrincipalDono } from "@/lib/painel/inicio-dono";
+import { PECA_NA_VIVA_MORADOR, type BlocoPrincipalDono } from "@/lib/painel/inicio-dono";
 import type { CartaoHoje } from "@/lib/painel/hoje-dono";
 import { useFavoritos } from "@/lib/use-favoritos";
 import { valorContador } from "@/lib/painel/sem-leitura";
@@ -796,15 +796,15 @@ export function PecaNaVivaMorador() {
   return (
     <section className="flex flex-col gap-4 rounded-lg border border-line bg-white p-4 sm:p-6 lg:flex-row lg:items-center" data-testid="inicio-morador-peca">
       <div className="min-w-0 lg:flex-1">
-        <h2 className="font-title text-xl font-semibold text-ink">{PECA_NA_VIVA.titulo}</h2>
-        <p className="mt-1 text-sm text-muted">{PECA_NA_VIVA.texto}</p>
+        <h2 className="font-title text-xl font-semibold text-ink">{PECA_NA_VIVA_MORADOR.titulo}</h2>
+        <p className="mt-1 text-sm text-muted">{PECA_NA_VIVA_MORADOR.texto}</p>
       </div>
       <div className="flex flex-col gap-3 sm:flex-row">
-        <ButtonLink href={PECA_NA_VIVA.principal.href} variant="outline" data-testid="inicio-morador-pedido">
-          {PECA_NA_VIVA.principal.rotulo}
+        <ButtonLink href={PECA_NA_VIVA_MORADOR.principal.href} variant="outline" data-testid="inicio-morador-pedido">
+          {PECA_NA_VIVA_MORADOR.principal.rotulo}
         </ButtonLink>
-        <ButtonLink href={PECA_NA_VIVA.secundario.href} variant="outline" data-testid="inicio-morador-servico">
-          {PECA_NA_VIVA.secundario.rotulo}
+        <ButtonLink href={PECA_NA_VIVA_MORADOR.secundario.href} variant="outline" data-testid="inicio-morador-servico">
+          {PECA_NA_VIVA_MORADOR.secundario.rotulo}
         </ButtonLink>
       </div>
     </section>
