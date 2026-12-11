@@ -2841,7 +2841,7 @@ export default function NewPropertyPage() {
                   onTipo={escolherTipo}
                   avisoTipo={avisoTipoDasFotos(propertyType, tipoDasFotos)}
                   dados={linhasDoImovel({ bairro: neighborhood, cidade: city, quartos: bedrooms, camas: totalDeCamas(fichaDentro), banheiros: bathrooms, pessoas: maxGuests, mobiliado: furnished })}
-                  onAlterar={(l) => irPara(l.etapa, l.parte)}
+                  onAlterar={(l) => irPara(l.etapa)}
                   convencaoNaoSei={tipoEmCondominio(propertyType) && declaracoes.convencao === "unknown"}
                   operacao={ownershipType}
                   setOperacao={setOwnershipType}

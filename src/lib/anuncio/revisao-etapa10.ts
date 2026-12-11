@@ -89,10 +89,10 @@ export function linhasDoImovel(f: {
   return [
     { chave: "endereco", rotulo: "Endereço", valor: lugar || POR_PREENCHER, etapa: ETAPA.endereco },
     { chave: "quartos", rotulo: "Quartos", valor: n(f.quartos), etapa: ETAPA.detalhes },
-    { chave: "camas", rotulo: "Camas", valor: f.camas > 0 ? String(f.camas) : POR_PREENCHER, etapa: ETAPA.comodidades, parte: 1 },
+    { chave: "camas", rotulo: "Camas", valor: f.camas > 0 ? String(f.camas) : POR_PREENCHER, etapa: ETAPA.comodidades, parte: 3 },
     { chave: "banheiros", rotulo: "Banheiros", valor: n(f.banheiros), etapa: ETAPA.detalhes },
     { chave: "pessoas", rotulo: "Pessoas", valor: n(f.pessoas), etapa: ETAPA.detalhes },
-    { chave: "mobiliado", rotulo: "Mobiliado", valor: f.mobiliado ? "Sim" : "Não", etapa: ETAPA.comodidades, parte: 3 },
+    { chave: "mobiliado", rotulo: "Mobiliado", valor: f.mobiliado ? "Sim" : "Não", etapa: ETAPA.comodidades, parte: 1 },
   ];
 }
 
