@@ -101,6 +101,15 @@ export function ladoContratos(modo: string, temLadoDono: boolean): LadoContratos
   return modo === "owner" && temLadoDono ? "dono" : "morador";
 }
 
+/**
+ * E1421: o título da lista do morador é o nome da aba do papel em uso — "Contrato" (subaba do morador). Quem está no
+ * papel de dono e ainda não tem imóvel também vê esta lista (E167): aí é "Contratos", o nome da aba do dono, igual à
+ * subaba e ao cabeçalho.
+ */
+export function tituloDoLadoMorador(modo: string): "Contrato" | "Contratos" {
+  return modo === "owner" ? "Contratos" : "Contrato";
+}
+
 /** Aviso no modo dono para quem também é morador: os dados do outro papel não entram aqui. */
 export const AVISO_CONTRATOS_DE_MORADOR = "Seus contratos como morador ficam no modo morador.";
 export const AVISO_CAUCAO_DE_MORADOR = "A caução que você paga como morador fica em Contratos, no modo morador.";

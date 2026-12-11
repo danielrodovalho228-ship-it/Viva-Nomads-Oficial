@@ -49,7 +49,9 @@ export function PageTitle({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3 sm:mb-8 sm:gap-4">
       <div className="min-w-0">
-        <h1 className="font-title text-2xl font-semibold text-ink sm:text-[28px]">{title}</h1>
+        <h1 className="font-title text-2xl font-semibold text-ink sm:text-[28px]" data-titulo-pagina>
+          {title}
+        </h1>
         {subtitle && <p className="mt-1 text-sm text-muted sm:text-base">{subtitle}</p>}
       </div>
       {action}
