@@ -75,7 +75,7 @@ export function BarraPilulas(p: {
               {rotuloDaCidade(p.local) ?? "Para onde você vai?"}
             </span>
             <span className="w-full truncate text-sm text-muted" data-testid="barra-resumo">
-              {`${datas ?? "Adicionar datas"} · ${preco ?? "Adicionar orçamento"}`}
+              {`${datas ?? "Adicionar datas"} • ${preco ?? "Adicionar orçamento"}`}
             </span>
           </button>
           <button
