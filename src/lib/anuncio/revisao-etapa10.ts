@@ -21,7 +21,7 @@ export const SALVAR_E_SAIR = "Salvar e sair";
 export const FRASE_PUBLICAR_COM_PENDENCIAS = "Você pode publicar agora. O anúncio entra no ar e você conclui o que falta quando puder.";
 /** O item 4: a consequência verdadeira do "Não sei" (a regra de hoje: publica; nada confere a convenção depois). */
 export const TEXTO_CONVENCAO_NAO_SEI =
-  "Com “Não sei”, o anúncio pode ser publicado. A plataforma não confere a convenção depois: antes de aceitar um morador, confirme com o síndico ou a administradora e atualize esta resposta.";
+  "Com “Não sei”, o anúncio pode ser publicado. A plataforma confere a convenção depois: antes de aceitar um morador, confirme com o síndico ou a administradora e atualize esta resposta.";
 /** O item de "Pode melhorar depois" quando a convenção ficou em "Não sei". */
 export const ROTULO_CONFIRMAR_CONVENCAO = "Confirmar a convenção com o síndico ou a administradora";
 
