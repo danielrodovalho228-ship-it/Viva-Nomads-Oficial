@@ -98,6 +98,8 @@ const IMOVEIS: Record<string, Record<string, unknown>> = {
   base_100: { monthly_price: 3000, condo_fee: 300, utilities_mode: "fixed", utilities_estimate: 200 }, // 3.500 = 100%
   orc_105: { monthly_price: 3675 }, // 105%
   orc_115: { monthly_price: 4025 }, // 115%: fora
+  // Pista 3 (mordida do #4549): 109% ainda é 'quase' — sem ele, encolher o quase para 107% sobrevivia.
+  orc_109: { monthly_price: 3815 }, // 109%: quase
   limpeza_conta: { monthly_price: 3400, limpeza_estadia: { porMes: 2, inclui: "", valorMes: 200 } }, // 3.600 → quase
   caucao_nao_conta: { monthly_price: 3500, deposit_amount: 7000, prep_fee: 400, checkout_cleaning_fee: 300 },
   outra_cidade: { city: "Uberaba" },
@@ -106,6 +108,8 @@ const IMOVEIS: Record<string, Record<string, unknown>> = {
   bloqueio_importado: {},
   contrato_ativo: {},
   contrato_cancelado: {},
+  // Pista 3: contrato que começa NO DIA DA SAÍDA ocupa (fins inclusivos, '[]') — sem ele, '[)' sobrevivia.
+  contrato_na_saida: {},
   bloqueio_fora: {},
   dois_quartos: { bedrooms: 2 },
   documento_nao: {},
@@ -175,6 +179,7 @@ async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): 
   await db`insert into public.property_blocks (property_id, inicio, fim, origem) values (${ids.bloqueio_fora}, '2027-04-02', '2027-04-30', null)`;
   await db`insert into public.contratos (property_id, status, periodo) values (${ids.contrato_ativo}, 'ativo', daterange('2027-01-15', '2027-02-02', '[)'))`;
   await db`insert into public.contratos (property_id, status, periodo) values (${ids.contrato_cancelado}, 'cancelado', daterange('2027-02-01', '2027-03-01', '[)'))`;
+  await db`insert into public.contratos (property_id, status, periodo) values (${ids.contrato_na_saida}, 'ativo', daterange(${SAIDA}, '2027-05-01', '[)'))`;
   // Os pedidos.
   const ped = (id: string, inquilino: string, extra: Record<string, unknown> = {}) => ({
     id, inquilino_id: inquilino, status: "ativo", expira_em: "2099-01-01", cidade: "Uberlândia", uf: "MG",
@@ -223,7 +228,7 @@ async function osCasos(db: postgres.Sql, mig: string, apl: string, rb: string): 
   }
 
   // Os dois lados: a ocupação (imovel_ocupado_entre × lerOcupacao do E1298, com as linhas lidas de volta do banco).
-  const casosOcup = ["bloqueio_dono", "bloqueio_importado", "contrato_ativo", "contrato_cancelado", "bloqueio_fora", "base_100"];
+  const casosOcup = ["bloqueio_dono", "bloqueio_importado", "contrato_ativo", "contrato_cancelado", "bloqueio_fora", "base_100", "contrato_na_saida"];
   const blocos = await db`select property_id::text, inicio::text, fim::text, origem from public.property_blocks`;
   const contratos = await db`select property_id::text, periodo::text, status from public.contratos`;
   const falso = (linhas: Record<string, unknown>[]) => ({
@@ -274,12 +279,13 @@ export function falhasDa0388(p: ProvaDa0388): string[] {
   const s = p.principal;
   espera(s.base_100 === "compativel", `orçamento: 100% é compatível (${s.base_100})`);
   espera(s.orc_105 === "quase", `orçamento: 105% é 'quase' — no mural, sem aviso (${s.orc_105})`);
+  espera(s.orc_109 === "quase", `orçamento: 109% ainda é 'quase' (o quase vai até 110%) (${s.orc_109})`);
   espera(s.orc_115 !== "compativel" && s.orc_115 !== "quase", `orçamento: 115% não avisa nem é quase (${s.orc_115})`);
   espera(s.limpeza_conta === "quase", `total do cartão: a limpeza durante a estadia conta (${s.limpeza_conta})`);
   espera(s.caucao_nao_conta === "compativel", `total do cartão: caução e limpezas avulsas não contam (${s.caucao_nao_conta})`);
   espera(s.outra_cidade === null, `cidade: outra cidade não aparece (${s.outra_cidade})`);
   espera(s.pausado === null, `publicado: o pausado não aparece (${s.pausado})`);
-  for (const r of ["bloqueio_dono", "bloqueio_importado", "contrato_ativo"]) espera(s[r] !== "compativel", `período: ${r} tira o compatível (${s[r]})`);
+  for (const r of ["bloqueio_dono", "bloqueio_importado", "contrato_ativo", "contrato_na_saida"]) espera(s[r] !== "compativel", `período: ${r} tira o compatível (${s[r]})`);
   for (const r of ["contrato_cancelado", "bloqueio_fora"]) espera(s[r] === "compativel", `período: ${r} não tira (${s[r]})`);
   espera(s.dois_quartos !== "compativel" && s.dois_quartos !== null, `opcional: 3 quartos pedidos tiram o de 2 (${s.dois_quartos})`);
   espera(s.documento_nao === null, `documento: sem documento aprovado não aparece (${s.documento_nao})`);
@@ -294,7 +300,7 @@ export function falhasDa0388(p: ProvaDa0388): string[] {
   for (const x of p.prazos) espera(x.banco === x.site, `duração, banco = site: ${x.nome} (${x.banco} × ${x.site})`);
   espera(p.prazos.length >= 6, "duração: os casos correram");
   for (const x of p.ocupacao) espera(x.banco === x.site, `ocupação, banco = E1298: ${x.nome} (${x.banco} × ${x.site})`);
-  espera(p.ocupacao.filter((x) => x.site).length === 3, "ocupação: três dos seis estão ocupados");
+  espera(p.ocupacao.filter((x) => x.site).length === 4, "ocupação: quatro dos sete estão ocupados");
   espera(p.reaplicar.erro === null && p.reaplicar.registos === 1 && p.reaplicar.principalIgual, `reaplicar: sem erro, um registo, nada muda (${JSON.stringify(p.reaplicar)})`);
   espera(p.rollback.erro === null && p.rollback.cento_e_cinco === "compativel" && p.rollback.funcoesNovas === 0, `rollback: a 0285 volta e as funções novas saem (${JSON.stringify(p.rollback)})`);
   return f;

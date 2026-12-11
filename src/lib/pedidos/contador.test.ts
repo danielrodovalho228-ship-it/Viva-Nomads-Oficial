@@ -52,6 +52,15 @@ test("regras do banco: vagas nulas, prazo fora, pet e criança, faixa, ocupado",
   assert.equal(avaliarImovel(pedido, { ...imovel, disponivelAte: "2026-10-31" }).ok.entrada, false);
 });
 
+// Pista 3 (mordida do #4549): o imóvel tem de estar livre ATÉ A SAÍDA, como no banco (available_until ≥ saída). Sem
+// isto, voltar a comparar com a entrada sobrevivia: livre só até ao meio da estadia "combinava".
+test("E1415: disponível até antes da saída não combina; até à saída, sim (available_until ≥ saída, como o banco)", () => {
+  const saida = saidaDoPedido(pedido.dataInicio, pedido.prazoMeses); // 2027-02-28
+  assert.equal(avaliarImovel(pedido, { ...imovel, disponivelAte: "2026-12-15" }).ok.entrada, false, "livre só até ao meio da estadia");
+  assert.equal(avaliarImovel(pedido, { ...imovel, disponivelAte: "2027-02-27" }).ok.entrada, false, "um dia antes da saída");
+  assert.equal(avaliarImovel(pedido, { ...imovel, disponivelAte: saida }).ok.entrada, true, "no dia da saída");
+});
+
 test("conta os que combinam e não dá dica quando há resultado", () => {
   const r = contarCompativeis(pedido, [imovel, { ...imovel, total: 9000 }]);
   assert.deepEqual(r, { combinam: 1, naCidade: 2, dica: null });

@@ -18,6 +18,8 @@ const { avisarCompativeisDoPedido, avisarPedidosDoImovel } = await import("./ped
 
 type Linha = Record<string, unknown>;
 const g = globalThis as unknown as { __e1415Admin?: unknown; __e1415Notify?: Linha[]; __e1415Fila?: Linha[] };
+/** Pista 3: a leitura das preferências dos donos (notif_categorias_desligadas) falha. */
+let falharPreferencias = false;
 
 const PEDIDO = "a0000000-0000-4000-8000-000000000001";
 const MORADOR = "a0000000-0000-4000-8000-000000000002";
@@ -62,6 +64,7 @@ function falsoAdmin() {
         return { error: null };
       },
       then: (ok: (x: unknown) => unknown) => {
+        if (falharPreferencias && tabela === "profiles" && colunas?.includes("notif_categorias_desligadas")) return ok({ data: null, error: { message: "falha de leitura" } });
         if (modo === "atualizar") for (const r of rows) Object.assign(r, valores);
         return ok({ data: rows.map(projetar), error: null });
       },
@@ -90,6 +93,7 @@ beforeEach(() => {
     telefone_verificacao: [],
   };
   pares = [];
+  falharPreferencias = false;
   g.__e1415Admin = falsoAdmin();
   g.__e1415Notify = [];
   g.__e1415Fila = [];
@@ -151,4 +155,19 @@ test("S5 (2374). imóvel publicado: o aviso ao dono lista todos os imóveis dele
   await avisarPedidosDoImovel("novo");
   assert.equal(sinos(DONO).length, 1);
   assert.equal(sinos(DONO)[0].textoAviso, "Combina com “Antigo” e “Novo”");
+});
+
+test("S6 (Pista 3). sem as preferências dos donos lidas, ninguém é avisado agora (falha fechada) e não fica linha", async () => {
+  // Quem desligou os avisos de pedidos não pode receber um porque a leitura falhou; sem linha em pedido_avisos, um
+  // próximo disparo pode avisar. Sem isto, ignorar o erro da leitura (falha aberta) sobrevivia.
+  tabelas.profiles[0].notif_categorias_desligadas = ["sugestoes"];
+  falharPreferencias = true;
+  pares = [par("x", DONO, "X", 70), par("y", OUTRO, "Y", 70)];
+  tabelas.properties = [imovel("x", 3000), imovel("y", 3000)];
+  await avisarCompativeisDoPedido(PEDIDO);
+  for (const d of [DONO, OUTRO]) {
+    assert.equal(sinos(d).length, 0, `${d}: sem sino`);
+    assert.equal(avisos(d).length, 0, `${d}: sem linha`);
+    assert.equal(fila(d).length, 0, `${d}: sem e-mail na fila`);
+  }
 });
