@@ -131,7 +131,8 @@ test.describe("T665 — bloco 65: Passo 10 (E251 → E1328) — blocos à vista,
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o aceite do termo da IA é item da
       // lista (Passo 10), então o motivo só conta ("Falta 1 item…") em vez de nomeá-lo; o item está na lista, sem "Resolver".
       const titulo = p.locator("#falta-titulo");
-      await expect(titulo).toHaveText("Falta 1 item para publicar");
+      // Asserção alterada (etapa 10, 11/12): o título da lista é "Para publicar, falta: N".
+      await expect(titulo).toHaveText("Para publicar, falta: 1");
       const lista = p.getByTestId("v2-revisao-falta");
       await expect(lista.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(1);
       await expect(lista.getByTestId("v2-revisao-passo-10")).toContainText("Aceite do termo da IA");
@@ -155,7 +156,8 @@ test.describe("T665 — bloco 65: Passo 10 (E251 → E1328) — blocos à vista,
       await decl.getByTestId("convencao-no").click();
       // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
       await expect(motivo).toHaveText("Resolva o item acima para publicar.");
-      await expect(titulo).toHaveText("Falta 1 item para publicar");
+      // Asserção alterada (etapa 10, 11/12): o título da lista é "Para publicar, falta: N".
+      await expect(titulo).toHaveText("Para publicar, falta: 1");
       await expect(lista.getByTestId("v2-revisao-passo-1")).toHaveCount(0);
       await expect(lista.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(1);
       await expect(lista.getByTestId("v2-revisao-passo-10")).toContainText("Declarações do imóvel");

@@ -171,13 +171,16 @@ export function EtapaRevisao({ estado, erro, pendencias }: Props & { pendencias:
         n: e.n,
         // Decisão de 06/12: o nome do grupo é o da função única (o mesmo do real), como as frases.
         nome: ETAPAS_ASSISTENTE[e.n - 1].titulo,
-        itens: pendencias[e.n],
-        resolver:
-          e.n !== 10 ? (
-            <Link href={rotaDoPrototipo(e.n, estado)} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-forest underline underline-offset-4" data-testid={`v2-resolver-${e.n}`}>
-              {REVISAO.resolver}
-            </Link>
-          ) : null,
+        // Etapa 10 (coordenador, 11/12): um "Resolver" por item, para a etapa dele.
+        itens: pendencias[e.n].map((texto, k) => ({
+          texto,
+          resolver:
+            e.n !== 10 ? (
+              <Link href={rotaDoPrototipo(e.n, estado)} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-forest underline underline-offset-4" data-testid={k === 0 ? `v2-resolver-${e.n}` : `v2-resolver-${e.n}-${k}`}>
+                {REVISAO.resolver}
+              </Link>
+            ) : null,
+        })),
       }))}
       total={total}
       identidade={{ titulo: ESTADO_IDENTIDADE[r.identidade], texto: TEXTO_IDENTIDADE }}
@@ -210,7 +213,8 @@ export function EtapaRevisao({ estado, erro, pendencias }: Props & { pendencias:
     />
   );
   const noRascunho = <p className="pb-4 text-sm text-muted">{COMODIDADES.grupoNoRascunho}</p>;
-  const opcionais = (["identidade", "melhorar", ...(r.tipo === "chacara" ? (["chacara"] as const) : []), "foto"] as const).map((id) => ({ id, titulo: REVISAO.grupos[id], conteudo: noRascunho }));
+  // Etapa 10 (coordenador, 11/12): o "Para melhorar" saiu dos grupos fechados para "Pode melhorar depois", junto da lista.
+  const opcionais = (["identidade", ...(r.tipo === "chacara" ? (["chacara"] as const) : []), "foto"] as const).map((id) => ({ id, titulo: REVISAO.grupos[id], conteudo: noRascunho }));
   return (
     <>
       {vista}

@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { REVISAO } from "@/lib/prototipos/cadastro/textos";
+import { TITULO_PODE_MELHORAR } from "@/lib/anuncio/revisao-etapa10";
 import { LinhaEscolha } from "./campos";
 import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
 
@@ -9,10 +10,11 @@ export interface GrupoDaRevisao {
   /** O passo (1..10). */
   n: number;
   nome: string;
-  /** O que falta neste passo, já nas palavras de quem chama. */
-  itens: readonly string[];
-  /** O "Resolver" (ligação no protótipo, botão no real); null no próprio Passo 10. */
-  resolver: ReactNode | null;
+  /**
+   * O que falta neste passo, já nas palavras de quem chama. Etapa 10 (coordenador, 11/12): um "Resolver" por item
+   * (ligação no protótipo, botão no real), que abre a etapa certa; null quando não há para onde ir.
+   */
+  itens: readonly { texto: string; resolver: ReactNode | null }[];
 }
 
 export interface DeclaracaoDaRevisao {
@@ -54,6 +56,15 @@ export function RevisaoVista(p: {
   antes: { documento: ReactNode; aceite: ReactNode };
   /** O que vem depois do "Antes de publicar" (no real, os termos e o "Salvar sem publicar" da edição). */
   junto?: ReactNode;
+  /**
+   * Etapa 10 (coordenador, 11/12): "Pode melhorar depois (não impede publicar)", separada da lista e com outro peso;
+   * os itens vêm de quem chama (nenhum deles está na lista do que impede). Vazio ou ausente = a secção não aparece.
+   */
+  depois?: readonly { chave: string; conteudo: ReactNode }[];
+  /** A frase de publicar com pendências que não bloqueiam (fraseDePublicar); null = nada. */
+  frase?: string | null;
+  /** O bloco "O seu imóvel", no topo (no real). */
+  topo?: ReactNode;
   /** No telemóvel, o motivo do "Publicar anúncio" travado, logo acima do rodapé; null quando nada falta. */
   motivo?: string | null;
   /** No real, tocar no motivo leva ao que falta (E260): o mesmo desenho, num botão. */
@@ -61,6 +72,7 @@ export function RevisaoVista(p: {
 }) {
   return (
     <div className="grid gap-8">
+      {p.topo}
       {p.erro && (
         <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-4 text-sm font-semibold text-red-700" data-testid="v2-erro">
           {p.erro}
@@ -73,23 +85,40 @@ export function RevisaoVista(p: {
         {p.grupos.length > 0 && (
           <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-white">
             {p.grupos.map((g) => (
-              <li key={g.n} className="flex items-start justify-between gap-4 px-4 py-3" data-testid={`v2-revisao-passo-${g.n}`}>
-                <div>
-                  <p className="text-sm font-semibold text-ink">
-                    {g.n}. {g.nome}
-                  </p>
-                  <ul className="mt-1 text-sm text-muted">
-                    {g.itens.map((i) => (
-                      <li key={i}>{i}</li>
-                    ))}
-                  </ul>
-                </div>
-                {g.resolver}
+              <li key={g.n} className="px-4 py-3" data-testid={`v2-revisao-passo-${g.n}`}>
+                <p className="text-sm font-semibold text-ink">
+                  {g.n}. {g.nome}
+                </p>
+                <ul className="mt-1 text-sm text-muted">
+                  {g.itens.map((i) => (
+                    <li key={i.texto} className="flex min-h-11 items-center justify-between gap-4">
+                      <span>{i.texto}</span>
+                      {i.resolver}
+                    </li>
+                  ))}
+                </ul>
               </li>
             ))}
           </ul>
         )}
+        {p.frase && (
+          <p className="mt-3 text-sm text-ink" data-testid="v2-revisao-frase">
+            {p.frase}
+          </p>
+        )}
       </section>
+      {p.depois && p.depois.length > 0 && (
+        <section aria-labelledby="depois-titulo" data-testid="v2-revisao-depois">
+          <h3 id="depois-titulo" className="text-sm font-semibold text-muted">
+            {TITULO_PODE_MELHORAR}
+          </h3>
+          <ul className="mt-2 space-y-1 text-sm text-muted" data-testid="prontidao-opcionais">
+            {p.depois.map((d) => (
+              <li key={d.chave}>{d.conteudo}</li>
+            ))}
+          </ul>
+        </section>
+      )}
       <section aria-labelledby="identidade-titulo" data-testid="v2-identidade-revisao">
         <h2 id="identidade-titulo" className="text-lg font-semibold text-ink">
           {p.identidade.titulo}

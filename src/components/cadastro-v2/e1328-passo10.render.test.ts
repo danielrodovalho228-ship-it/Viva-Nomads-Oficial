@@ -22,8 +22,9 @@ const nada = () => {};
 const base = {
   erro: null,
   grupos: [
-    { n: 2, nome: "Fotos", itens: ["Mais 3 fotos (mínimo 8)"], resolver: h("a", { href: "#2" }, "Resolver") },
-    { n: 10, nome: "Revisão", itens: ["Quem opera o imóvel", "3 declarações"], resolver: null },
+    // Asserção alterada (etapa 10: um "Resolver" por item, 11/12): o Resolver passou do grupo para cada item.
+    { n: 2, nome: "Fotos", itens: [{ texto: "Mais 3 fotos (mínimo 8)", resolver: h("a", { href: "#2" }, "Resolver") }] },
+    { n: 10, nome: "Revisão", itens: [{ texto: "Quem opera o imóvel", resolver: null }, { texto: "3 declarações", resolver: null }] },
   ],
   total: 3,
   identidade: { titulo: ESTADO_IDENTIDADE.nao_enviada, texto: TEXTO_IDENTIDADE },
@@ -45,11 +46,12 @@ function achar(no: ReactNode, pred: (e: ReactElement<Record<string, unknown>>) =
   return [...(pred(e) ? [e] : []), ...achar(e.props?.children as ReactNode, pred)];
 }
 
-test("a lista: 'Faltam N itens para publicar', um grupo por passo com os itens e o 'Resolver' de quem chama", () => {
+test("a lista: 'Para publicar, falta: N', um grupo por passo com os itens e um 'Resolver' por item, de quem chama", () => {
   const html = renderToStaticMarkup(h(RevisaoVista, base));
-  assert.match(html, /<h2 id="falta-titulo" class="text-lg font-semibold text-ink">Faltam 3 itens para publicar<\/h2>/);
-  assert.match(html, /<p class="text-sm font-semibold text-ink">2. Fotos<\/p><ul class="mt-1 text-sm text-muted"><li>Mais 3 fotos \(mínimo 8\)<\/li><\/ul><\/div><a href="#2">Resolver<\/a>/);
-  assert.match(html, /10. Revisão<\/p><ul class="mt-1 text-sm text-muted"><li>Quem opera o imóvel<\/li><li>3 declarações<\/li><\/ul><\/div><\/li>/, "sem 'Resolver' no próprio passo");
+  // Asserção alterada (etapa 10, 11/12): o título é "Para publicar, falta: N" e o "Resolver" fica em cada item.
+  assert.match(html, /<h2 id="falta-titulo" class="text-lg font-semibold text-ink">Para publicar, falta: 3<\/h2>/);
+  assert.match(html, /<p class="text-sm font-semibold text-ink">2. Fotos<\/p><ul class="mt-1 text-sm text-muted"><li class="flex min-h-11 items-center justify-between gap-4"><span>Mais 3 fotos \(mínimo 8\)<\/span><a href="#2">Resolver<\/a><\/li><\/ul>/);
+  assert.match(html, /10. Revisão<\/p><ul class="mt-1 text-sm text-muted"><li class="[^"]*"><span>Quem opera o imóvel<\/span><\/li><li class="[^"]*"><span>3 declarações<\/span><\/li><\/ul><\/li>/, "sem 'Resolver' quando quem chama não dá");
 });
 
 test("nada a resolver: o título diz que está pronto e não há lista nem motivo", () => {
@@ -64,7 +66,8 @@ test("E557: nada na lista mas a publicação travada (o aceite, as declarações
   assert.match(html, /<h2 id="falta-titulo" class="text-lg font-semibold text-ink">Falta: aceite do texto gerado<\/h2>/);
   assert.doesNotMatch(html, /Tudo pronto para publicar/);
   // Com itens na lista, a conta manda (o que fica fora dela vai no motivo).
-  assert.match(renderToStaticMarkup(h(RevisaoVista, { ...base, travado: "x" })), />Faltam 3 itens para publicar<\/h2>/);
+  // Asserção alterada (etapa 10, 11/12): "Para publicar, falta: N".
+  assert.match(renderToStaticMarkup(h(RevisaoVista, { ...base, travado: "x" })), />Para publicar, falta: 3<\/h2>/);
 });
 
 test("W-3: 'Quem opera o imóvel?' sem nada escolhido de início; escolhido, só ele marcado", () => {

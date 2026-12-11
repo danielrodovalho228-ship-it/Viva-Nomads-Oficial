@@ -211,9 +211,10 @@ test.describe("T321 — vídeo do anúncio alcançável pelo dono (65-B)", () =>
     // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, frente 3): desde ee37763d73 (Passo 10 real com a RevisaoVista e grupos
     // fechados), o "Para melhorar" é um grupo fechado (<details> v2-grupo-melhorar). O caminho continua o mesmo: abrir o
     // grupo e seguir o link do vídeo — a asserção de visibilidade e o destino ficam iguais.
-    const grupoMelhorar = p.getByTestId("v2-grupo-melhorar");
+    // Asserção alterada (etapa 10, 11/12): o "Para melhorar" saiu dos grupos fechados para "Pode melhorar depois (não
+    // impede publicar)", à vista logo abaixo da lista do que falta (v2-revisao-depois); o link do vídeo e o destino iguais.
+    const grupoMelhorar = p.getByTestId("v2-revisao-depois");
     await expect(grupoMelhorar).toBeAttached({ timeout: 30_000 });
-    await grupoMelhorar.locator("summary").click();
     const link = grupoMelhorar.getByTestId("prontidao-opcionais").getByTestId("melhorar-video");
     await expect(link).toBeVisible({ timeout: 30_000 });
     await link.click();

@@ -49,8 +49,11 @@ test("tela: o data-faltam da lista conta os itens dela pela mesma função do mo
   // pendenciasParaPublicar por passo — o Passo 10 incluído — e o título conta-os (pendencias.total); o motivo conta os
   // mesmos (faltamNaConferencia = os obrigatórios por dar = pendencias.total). Sem o atributo data-faltam.
   const s = ler("app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx");
-  assert.match(s, /itens: e\.faltam/);
-  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx"), /total=\{pendencias\.total\}/);
+  // Asserção alterada (etapa 10: um "Resolver" por item, da mesma fonte, 11/12): os itens de cada passo saem da prontidão de
+  // pendenciasParaPublicar (listasDaRevisao, sem repetidos) e o título conta-os.
+  assert.match(s, /impede\.filter\(\(i\) => etapaDoItemProntidao\(i\.key\)\.n === e\.n\)/);
+  assert.match(s, /total=\{impede\.length\}/);
+  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/page.tsx"), /pendencias=\{pendencias\}/);
   const p = prontidaoAnuncio({ ...RASCUNHO, documento: "none" });
   const pend = pendenciasParaPublicar(p);
   assert.equal(pend.total, pend.etapas.reduce((n, e) => n + e.faltam.length, 0));

@@ -1,11 +1,21 @@
 "use client";
 
 import { ROTULO_FALTA_CHACARA, linhasChacaraRevisao, type DadosChacara } from "@/lib/anuncio/chacara";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Check } from "lucide-react";
-import type { ItemProntidao } from "@/lib/anuncio/prontidao";
-import type { EtapaComPendencias } from "@/lib/anuncio/pendencias-para-publicar";
+import { fraseDaPendencia, type ItemProntidao } from "@/lib/anuncio/prontidao";
+import type { PendenciasParaPublicar } from "@/lib/anuncio/pendencias-para-publicar";
+import { propertyTypeLabel } from "@/lib/amenities";
+import {
+  ROTULO_ALTERAR,
+  SALVAR_E_SAIR,
+  TIPOS_DA_REVISAO,
+  TITULO_SEU_IMOVEL,
+  fraseDePublicar,
+  listasDaRevisao,
+  type LinhaDoImovel,
+} from "@/lib/anuncio/revisao-etapa10";
 import { Button } from "@/components/ui/button";
 import { TERMO_IA_TEXTO, textoTermoJaAceito } from "@/lib/anuncio/termo-ia";
 import { etapaDoItemProntidao } from "@/lib/anuncio/assistente-dez-etapas";
@@ -24,26 +34,36 @@ import { VerificarIdentidade } from "./etapa-onde-fica";
 
 /**
  * Passo 10 — Revise e publique. E1328 (etapa D): a Revisão do protótipo aprovado, com a mesma vista (RevisaoVista):
- *  • "Faltam N itens para publicar", um grupo por passo com o "Resolver" (o que falta vem de pendenciasParaPublicar,
- *    a mesma conta do "Para publicar, falta:" de cada passo, E1323);
+ *  • etapa 10 (coordenador, 11/12): no topo, "O seu imóvel" (o tipo com "Alterar" e os dados de base); depois
+ *    "Para publicar, falta: N", agrupado por passo, com um "Resolver" por item (de pendenciasParaPublicar, a mesma conta
+ *    do "Para publicar, falta:" de cada passo, E1323) e, separada, "Pode melhorar depois (não impede publicar)";
  *  • a situação da identidade (opcional), "Quem opera o imóvel?" e as declarações, nada escolhido de início (W-3);
  *  • W-1: o que trava a publicação fica junto do bloco — o documento da operação (junto de "Quem opera") e a
  *    convenção (dentro das declarações);
  *  • decisão de 06/12: o documento do imóvel e o aceite são itens da lista e resolvem-se no "Antes de publicar",
  *    depois das declarações; a prévia lateral (computador) é a prévia inteira — não há outra dentro da página;
- *  • os opcionais em grupos fechados: verificar a identidade, para melhorar, os dados da chácara e a foto de perfil.
+ *  • os opcionais em grupos fechados: verificar a identidade, os dados da chácara e a foto de perfil.
  * O "Publicar anúncio" mora no rodapé, em todas as larguras, com o motivo ao lado (computador) ou logo acima (telemóvel).
  * As regras de publicar não mudam (prontidão + isEligible + aceite).
  */
 export function EtapaRevisar(p: {
-  /** O que falta, por etapa (pendenciasParaPublicar). */
-  pendencias: readonly EtapaComPendencias[];
-  total: number;
-  completude: ItemProntidao[];
-  /** "Resolver" de cada passo pendente: leva ao primeiro item que falta nele. */
+  /**
+   * Etapa 10 (coordenador, 11/12): o que falta vem da fonte única (pendenciasParaPublicar) — a lista do que impede
+   * publicar e, separada, o que pode melhorar depois (os opcionais da mesma prontidão), sem item nas duas.
+   */
+  pendencias: PendenciasParaPublicar;
+  /** "Resolver" de cada item: leva à etapa dele (no próprio Passo 10, ao bloco). 65-B: o vídeo, ao bloco do vídeo. */
   onResolver: (item: ItemProntidao) => void;
-  /** Opcionais que faltam (65-B: o vídeo leva ao bloco de vídeo do passo Fotos pelo onResolver). */
-  melhorar: ItemProntidao[];
+  /** "O seu imóvel": o tipo gravado e o mesmo escolher do Passo 1 (mudar o tipo não apaga nada). */
+  tipo: string;
+  onTipo: (v: string) => void;
+  /** O aviso quando as fotos parecem de outro tipo (avisoTipoDasFotos); null = nada. */
+  avisoTipo: string | null;
+  /** Os dados de base (linhasDoImovel), cada um com o "Alterar" para a etapa onde está. */
+  dados: readonly LinhaDoImovel[];
+  onAlterar: (l: LinhaDoImovel) => void;
+  /** A convenção ficou em "Não sei" (num tipo em condomínio): "confirmar a convenção" entra em "Pode melhorar depois". */
+  convencaoNaoSei: boolean;
   /** E1322: null = quem opera ainda não foi respondido. */
   operacao: Operacao | null;
   setOperacao: (v: Operacao) => void;
@@ -74,28 +94,32 @@ export function EtapaRevisar(p: {
   // E748: a situação da identidade vem de uma fonte só (a mesma do Passo 1, IdentidadeOpcional).
   const { situacao, recarregar } = useEstadoIdentidade();
   const chaveIdentidade = situacao?.situacao ?? null;
-  const primeiroPendente = (n: number) => p.completude.find((i) => !i.ok && etapaDoItemProntidao(i.key).n === n);
+  const [escolhendoTipo, setEscolhendoTipo] = useState(false);
+  const { impede, depois } = listasDaRevisao(p.pendencias.prontidao, { convencaoNaoSei: p.convencaoNaoSei });
 
-  const grupos = p.pendencias
-    .filter((e) => e.faltam.length > 0)
-    .map((e) => {
-      const pendente = e.n !== 10 ? primeiroPendente(e.n) : undefined;
-      return {
-        n: e.n,
-        nome: e.titulo,
-        itens: e.faltam,
-        resolver: pendente ? (
+  // Etapa 10 (coordenador, 11/12): uma só lista, agrupada pelo passo, com um "Resolver" por item para a etapa dele.
+  // O primeiro "Resolver" de cada passo (1 a 9) guarda o nome de antes (conferencia-resolver-<passo>): leva ao mesmo lugar.
+  const grupos = p.pendencias.etapas
+    .map((e) => ({ e, itens: impede.filter((i) => etapaDoItemProntidao(i.key).n === e.n) }))
+    .filter((g) => g.itens.length > 0)
+    .map(({ e, itens }) => ({
+      n: e.n,
+      nome: e.titulo,
+      itens: itens.map((i, k) => ({
+        texto: fraseDaPendencia(i),
+        resolver: (
           <button
             type="button"
-            onClick={() => p.onResolver(pendente)}
+            onClick={() => p.onResolver(i)}
             className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-forest underline underline-offset-4"
-            data-testid={`conferencia-resolver-${e.id}`}
+            data-testid={e.n !== 10 && k === 0 ? `conferencia-resolver-${e.id}` : `revisao-resolver-${i.key}`}
+            data-resolver={i.key}
           >
             {REVISAO.resolver}
           </button>
-        ) : null,
-      };
-    });
+        ),
+      })),
+    }));
 
   // E1328 (decisão de 06/12): o documento e o aceite são itens da lista e resolvem-se no "Antes de publicar".
   const aceite = (
@@ -110,12 +134,10 @@ export function EtapaRevisar(p: {
   // Depois do "Antes de publicar": o "Salvar sem publicar" da edição e os termos.
   const junto = (
     <div className="grid gap-4" data-testid="revisao-junto">
-      {/* O rascunho salva sozinho: sem "Salvar como rascunho". Na edição de um anúncio, salvar sem publicar continua. */}
-      {p.editingId && (
-        <Button variant="outline" onClick={() => p.publish(true)} disabled={p.publishing} className="justify-self-start">
-          Salvar sem publicar
-        </Button>
-      )}
+      {/* Etapa 10 (coordenador, 11/12): um só botão de guardar, no rascunho e na edição; guarda sem mudar a publicação e sai. */}
+      <Button variant="outline" onClick={() => p.publish(true)} disabled={p.publishing} className="justify-self-start" data-testid="revisao-salvar-e-sair">
+        {SALVAR_E_SAIR}
+      </Button>
       <p className="text-sm text-muted" data-testid="revisao-termos">
         Ao publicar, você concorda com os{" "}
         <Link href="/termos" className="underline underline-offset-2">
@@ -132,29 +154,6 @@ export function EtapaRevisar(p: {
 
   const opcionais: GrupoFechado[] = [
     { id: "identidade", titulo: REVISAO.grupos.identidade, conteudo: <div className="pb-4"><VerificarIdentidade onConfirmada={() => void recarregar()} /></div> },
-    ...(p.melhorar.length > 0
-      ? [
-          {
-            id: "melhorar",
-            titulo: REVISAO.grupos.melhorar,
-            conteudo: (
-              <ul className="space-y-1 pb-4 text-sm text-muted" data-testid="prontidao-opcionais">
-                {p.melhorar.map((o) => (
-                  <li key={o.key}>
-                    {o.key === "video" ? (
-                      <button type="button" onClick={() => p.onResolver(o)} className="font-medium text-forest underline" data-testid="melhorar-video">
-                        {o.label}
-                      </button>
-                    ) : (
-                      o.label
-                    )}
-                  </li>
-                ))}
-              </ul>
-            ),
-          },
-        ]
-      : []),
     ...(p.chacara
       ? [
           {
@@ -180,12 +179,101 @@ export function EtapaRevisar(p: {
     ...(!p.editingId ? [{ id: "foto", titulo: REVISAO.grupos.foto, conteudo: <div className="pb-4"><ConviteFotoCandidatura texto={CONVITE_FOTO_ANUNCIO_TEXTO} testId="convite-foto-anuncio" /></div> }] : []),
   ];
 
+  // "Pode melhorar depois": o vídeo leva ao bloco dele (65-B); os outros são para ler.
+  const depoisVista = depois.map((o) => ({
+    chave: o.key,
+    conteudo:
+      o.key === "video" ? (
+        <button type="button" onClick={() => p.onResolver(o)} className="font-medium text-forest underline" data-testid="melhorar-video">
+          {o.label}
+        </button>
+      ) : (
+        <span data-testid={`revisao-depois-${o.key}`}>{o.label}</span>
+      ),
+  }));
+
+  const seuImovel = (
+    <section aria-labelledby="seu-imovel-titulo" className="rounded-lg border border-line bg-white p-4" data-testid="revisao-seu-imovel">
+      <h2 id="seu-imovel-titulo" className="text-lg font-semibold text-ink">
+        {TITULO_SEU_IMOVEL}
+      </h2>
+      <div className="mt-3 grid gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <div>
+          <div className="flex items-center justify-between gap-3">
+            <p className="text-xl font-semibold text-ink" data-testid="revisao-tipo" data-tipo={p.tipo}>
+              {p.tipo ? propertyTypeLabel(p.tipo) : "Tipo por escolher"}
+            </p>
+            <button
+              type="button"
+              onClick={() => setEscolhendoTipo((v) => !v)}
+              aria-expanded={escolhendoTipo}
+              className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-forest underline underline-offset-4"
+              data-testid="revisao-tipo-alterar"
+            >
+              {ROTULO_ALTERAR}
+            </button>
+          </div>
+          {p.avisoTipo && (
+            <p role="status" className="mt-2 rounded-lg bg-surface-2 px-3 py-2 text-sm text-ink" data-testid="revisao-aviso-tipo">
+              {p.avisoTipo}
+            </p>
+          )}
+          {escolhendoTipo && (
+            <div className="mt-3 grid gap-2" role="radiogroup" aria-label="Tipo do imóvel" data-testid="revisao-tipos">
+              {TIPOS_DA_REVISAO.map((t) => (
+                <button
+                  key={t.value}
+                  type="button"
+                  role="radio"
+                  aria-checked={p.tipo === t.value}
+                  onClick={() => {
+                    p.onTipo(t.value);
+                    setEscolhendoTipo(false);
+                  }}
+                  className={cn(
+                    "min-h-11 rounded-lg border px-3 text-left text-sm",
+                    p.tipo === t.value ? "border-forest bg-forest/5 font-semibold text-ink" : "border-line text-ink",
+                  )}
+                  data-testid={`revisao-tipo-opcao-${t.value}`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+        <dl className="grid grid-cols-1 divide-y divide-line sm:grid-cols-2 sm:divide-y-0 sm:gap-x-6">
+          {p.dados.map((l) => (
+            <div key={l.chave} className="flex min-h-11 items-center justify-between gap-3" data-testid={`revisao-dado-${l.chave}`}>
+              <div className="min-w-0">
+                <dt className="text-xs text-muted">{l.rotulo}</dt>
+                <dd className="truncate text-sm font-medium text-ink">{l.valor}</dd>
+              </div>
+              <button
+                type="button"
+                onClick={() => p.onAlterar(l)}
+                className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-forest underline underline-offset-4"
+                data-testid={`revisao-alterar-${l.chave}`}
+                aria-label={`${ROTULO_ALTERAR}: ${l.rotulo}`}
+              >
+                {ROTULO_ALTERAR}
+              </button>
+            </div>
+          ))}
+        </dl>
+      </div>
+    </section>
+  );
+
   return (
     <div data-testid="etapa-revisar">
       <RevisaoVista
+        topo={seuImovel}
+        depois={depoisVista}
+        frase={fraseDePublicar({ podePublicar: p.motivoTravado === null && impede.length === 0, naoBloqueiam: depois.length })}
         erro={p.publishError}
         grupos={grupos}
-        total={p.total}
+        total={impede.length}
         // E557: "Tudo pronto" só com o "Publicar anúncio" de fato liberado (a mesma regra do botão).
         travado={p.motivoTravado}
         identidade={{

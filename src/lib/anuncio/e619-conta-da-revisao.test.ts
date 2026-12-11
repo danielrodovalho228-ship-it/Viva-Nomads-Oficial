@@ -40,9 +40,12 @@ test("E619: a Revisão mostra a conta logo abaixo do título da lista", () => {
   // (o Passo 10 incluído: quem opera, o documento, as declarações), e o título conta esses mesmos itens — o N fecha à
   // primeira leitura sem a linha da conta. O aceite fora da lista vai no motivo do botão travado (e no título, E557).
   const tela = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx", import.meta.url), "utf8");
-  assert.match(tela, /itens: e\.faltam/);
+  // Asserção alterada (etapa 10: um "Resolver" por item, 11/12): cada item vem da prontidão de pendenciasParaPublicar.
+  assert.match(tela, /impede\.filter\(\(i\) => etapaDoItemProntidao\(i\.key\)\.n === e\.n\)/);
   const pagina = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
-  assert.match(pagina, /pendencias=\{pendencias\.etapas\}\s*total=\{pendencias\.total\}/);
+  // Asserção alterada (etapa 10, 11/12): a revisão recebe pendenciasParaPublicar inteira e conta o que mostra.
+  assert.match(pagina, /pendencias=\{pendencias\}/);
+  assert.match(tela, /total=\{impede\.length\}/);
   const p = pendenciasParaPublicar(prontidaoAnuncio(fatos));
   assert.equal(p.total, p.etapas.reduce((n, e) => n + e.faltam.length, 0), "o título conta as linhas da lista");
   assert.equal(p.total, faltamNaConferencia(conferenciaAssistente(prontidaoAnuncio(fatos))), "o mesmo N do motivo");

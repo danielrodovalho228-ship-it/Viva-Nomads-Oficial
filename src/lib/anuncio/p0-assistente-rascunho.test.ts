@@ -89,7 +89,8 @@ test("Passo 10: Editar e Resolver ficam DENTRO do assistente (vão ao passo, nun
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a lista do desenho aprovado só tem os passos com pendência, cada um
   // com "Resolver" (leva ao primeiro item que falta nele, pelo resolverItem da página); os passos feitos voltam-se pela
   // barra do topo. Nada sai do assistente.
-  assert.match(revisar, /onClick=\{\(\) => p\.onResolver\(pendente\)\}/);
+  // Asserção alterada (etapa 10: um "Resolver" por item, para a etapa certa, 11/12).
+  assert.match(revisar, /onClick=\{\(\) => p\.onResolver\(i\)\}/);
   assert.doesNotMatch(revisar, /\/editar/);
   const pagina = ler("src/app/(dashboard)/dashboard/imoveis/novo/page.tsx");
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 5 em três partes, E1325): no Passo 5 o Resolver diz também a parte do item

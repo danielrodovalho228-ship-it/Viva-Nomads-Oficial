@@ -24,7 +24,7 @@ Sair
 10
 . Revisão
 Revise e publique
-Faltam 16 itens para publicar
+Para publicar, falta: 16
 
 2. Fotos
 
@@ -44,8 +44,11 @@ Resolver
 5. Comodidades
 
 Velocidade da internet (em Mbps, ao lado do padrão mínimo)
+Resolver
 O que tem dentro (falta 1 item)
+Resolver
 Declaração de privacidade (sem câmeras dentro do imóvel)
+Resolver
 Padrão mínimo da Viva confirmado (faltam 12 itens)
 Resolver
 
@@ -57,6 +60,7 @@ Resolver
 7. Título e descrição
 
 Título do anúncio
+Resolver
 Mais 60 caracteres na descrição (mínimo de 60)
 Resolver
 
@@ -128,7 +132,6 @@ Seu CPF aparece sempre mascarado. Só a equipe de verificação vê o arquivo, e
 
 Revisei as informações. Sei que a inteligência artificial pode errar e que sou responsável pelo que está no anúncio.
 Verificar a identidade
-Para melhorar
 Foto de perfil
 A foto principal aparece aqui
 
