@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LogOut } from "lucide-react";
 import { Logo } from "@/components/ui/logo";
 import { DemoBanner } from "@/lib/demo/demo-mode";
 
@@ -43,7 +44,7 @@ export function MolduraAssistente({ children }: { children: React.ReactNode }) {
               className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-ink hover:text-forest"
               data-testid="assistente-sair"
             >
-              Sair
+              <LogOut className="h-5 w-5" aria-hidden /> Sair
             </Link>
           </nav>
         </div>
