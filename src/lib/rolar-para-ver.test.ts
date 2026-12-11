@@ -38,3 +38,17 @@ test("sem contêiner rolável, rola a janela até logo abaixo do cabeçalho pres
   rolarParaVer(alvo as unknown as HTMLElement);
   assert.equal(janela.rolou, 500 - 300 - 72);
 });
+
+// Pista 3 (mordida da ORDEM-2320): só conta o contêiner que ROLA de facto na vertical. Um antepassado com overflow-x
+// auto (fileira rolável, tabela larga) tem overflow-y calculado "auto" sem nada para rolar: rolá-lo não mostra o
+// elemento e a janela ficava parada. Sem este caso, tirar "pai.scrollHeight > pai.clientHeight" passava tudo.
+test("antepassado com overflow auto mas sem nada para rolar na vertical não conta: rola a janela", () => {
+  const cab = no(null, { position: "sticky" }, 0);
+  cab.getBoundingClientRect = () => ({ top: 0, bottom: 64 });
+  const { janela, raiz } = ambiente([cab]);
+  const fileira = no(raiz, { overflowY: "auto" }, -300, { scrollHeight: 120, clientHeight: 120, scrollTop: 0 });
+  const alvo = no(fileira, {}, -300);
+  rolarParaVer(alvo as unknown as HTMLElement);
+  assert.equal(fileira.rolou, undefined, "a fileira não é rolada");
+  assert.equal(janela.rolou, 500 - 300 - 72, "a janela leva o elemento para baixo do cabeçalho");
+});
