@@ -82,7 +82,7 @@ export function LocacoesClient({
   return (
     <>
       <PageTitle
-        title="Minha estadia"
+        title="Minhas estadias"
         subtitle="Suas estadias, em andamento e encerradas, e a avaliação do proprietário."
         action={demoOn ? <DemoBadge /> : undefined}
       />

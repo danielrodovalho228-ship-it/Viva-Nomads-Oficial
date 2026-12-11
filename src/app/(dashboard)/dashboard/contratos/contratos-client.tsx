@@ -207,7 +207,7 @@ export function ContratosClient({
   return (
     <>
       <PageTitle
-        title="Contratos"
+        title="Contratos & blocos"
         subtitle="Acompanhe cada contrato, seus blocos e registre os recebimentos."
         action={demoOn ? <DemoBadge /> : undefined}
       />

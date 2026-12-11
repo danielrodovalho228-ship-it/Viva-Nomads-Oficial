@@ -107,7 +107,7 @@ function OwnerView({
   return (
     <>
       <PageTitle
-        title="Solicitações"
+        title="Solicitações de manutenção"
         subtitle="Ordens dos seus imóveis, por prioridade, com o prazo para responder."
         action={metrics.responsive ? <ResponsiveOwnerBadge /> : undefined}
       />
@@ -216,7 +216,7 @@ function TenantView({
   return (
     <>
       <PageTitle
-        title="Solicitações"
+        title="Minhas solicitações"
         subtitle="Abra e acompanhe chamados de manutenção do seu imóvel."
         action={
           // E485: desligado, o botão diz por quê — a linha logo abaixo e o aria-describedby (leitor de tela).

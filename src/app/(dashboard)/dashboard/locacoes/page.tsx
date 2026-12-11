@@ -7,7 +7,7 @@ import { descontosDosContratos } from "@/lib/data/descontos-dados";
 import { disputasDosContratos } from "@/lib/data/disputa-dados";
 import { devolucaoNosItensDosContratos } from "@/lib/data/devolucao-itens-dados";
 
-export const metadata = { title: "Minha estadia" };
+export const metadata = { title: "Minhas estadias" };
 
 export default async function LocacoesPage() {
   // Prompt 28: Locações = as ativas e as encerradas; o contrato aguardando assinatura fica em Contratos.

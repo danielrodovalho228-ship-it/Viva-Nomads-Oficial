@@ -1,5 +1,3 @@
-import { ABAS_MORADOR, ABAS_PROPRIETARIO } from "../../config/abas-painel.ts";
-
 /*
   E720 — "← Voltar" em TODAS as telas internas do painel. Puro (node --test).
   O painel (casca do /dashboard) mostra o mesmo "← Voltar" no topo de toda tela interna, exceto onde já existe um
@@ -13,17 +11,8 @@ const PREFIXOS_COM_VOLTAR_PROPRIO = ["/dashboard/conta", "/dashboard/notificacoe
 /** Listas cujas telas de detalhe (um nível abaixo) trazem o "← lista" próprio (E176). */
 const LISTAS_COM_DETALHE_PROPRIO = ["/dashboard/estadia", "/dashboard/visitas", "/dashboard/contratos", "/dashboard/leads"];
 /** Telas de fluxo ou edição com o "Voltar" próprio no rodapé ou no topo. */
-/** E1391 (D13): começou nas abas do pedido de moradia — a fileira de subabas fica logo acima e já é a navegação. */
-/** E1421 (ordem 2397): a regra vale para TODA tela de aba ou subaba — é destino, não passo de fluxo; o voltar ao
-    /dashboard lia como volta em círculo. Sai da fonte única das abas (config/abas-painel.ts). */
-export const TELAS_DE_ABA: readonly string[] = [
-  ...new Set(
-    [...ABAS_MORADOR, ...ABAS_PROPRIETARIO]
-      .flatMap((a) => [a, ...(a.subabas ?? [])])
-      .map((i) => i.href.split(/[?#]/)[0])
-      .filter((h) => h.startsWith("/dashboard/")),
-  ),
-];
+/** E1391 (D13): abas do pedido de moradia — a fileira de subabas fica logo acima e já é a navegação; o voltar repetia. */
+const ABAS_DO_PEDIDO = ["/dashboard/pedidos-cidade", "/dashboard/pedidos"];
 const TELAS_COM_VOLTAR_PROPRIO = [/^\/dashboard\/imoveis\/novo$/, /^\/dashboard\/imoveis\/[^/]+\/editar$/, /^\/dashboard\/parceiro\/avaliacao\/[^/]+$/, /^\/dashboard\/avaliacoes$/];
 
 export function painelMostraVoltar(pathname: string): boolean {
@@ -34,6 +23,6 @@ export function painelMostraVoltar(pathname: string): boolean {
   if (PREFIXOS_COM_VOLTAR_PROPRIO.some((x) => p === x || p.startsWith(x + "/"))) return false;
   if (LISTAS_COM_DETALHE_PROPRIO.some((x) => p.startsWith(x + "/"))) return false;
   if (TELAS_COM_VOLTAR_PROPRIO.some((r) => r.test(p))) return false;
-  if (TELAS_DE_ABA.includes(p)) return false;
+  if (ABAS_DO_PEDIDO.includes(p)) return false;
   return true;
 }

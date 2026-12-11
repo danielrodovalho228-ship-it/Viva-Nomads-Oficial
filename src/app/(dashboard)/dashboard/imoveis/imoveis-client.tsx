@@ -121,7 +121,7 @@ export function MyPropertiesClient({
   return (
     <>
       <PageTitle
-        title="Anúncios"
+        title="Meus imóveis"
         subtitle="Gerencie seus anúncios e o status de publicação."
         action={
           <div className="flex items-center gap-2">
