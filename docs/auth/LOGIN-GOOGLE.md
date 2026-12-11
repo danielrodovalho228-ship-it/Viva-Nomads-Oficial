@@ -1,10 +1,13 @@
-# Ativar o login com Google (quando for lançar)
+# Login com Google — **ligado em produção**
 
-Hoje o botão "Continuar com Google" fica **escondido** (flag
-`NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO`, desligada). O provedor Google não está ativado
-no Supabase — com o botão visível, quem clicava caía num erro técnico
-("Unsupported provider: provider is not enabled"). Siga estes passos para ligar.
-Leva uns 30 minutos.
+**Estado (11/12/2026, ORDEM-DUET-2375):** a entrada com Google está **ligada em produção**. Confirmado pelos dois
+pontos legíveis: a chave `NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO` existe no alvo de produção da Vercel e o fornecedor Google
+está ligado no Supabase de produção (definições públicas do Auth, `external.google = true`).
+
+- **Site de testes:** o botão fica desligado de propósito. A guarda E1271 (`recusasDoBuild` em `next.config.ts`)
+  recusa o build do site de testes com `NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO=on`.
+- **Os passos abaixo** ficam como referência para refazer a configuração (cliente OAuth novo, troca de segredo,
+  projeto novo). Não é preciso corrê-los para ligar o que já está ligado.
 
 ## 1. Google Cloud — tela de consentimento OAuth
 1. https://console.cloud.google.com → crie (ou escolha) o projeto **Viva Nomads**.
@@ -49,7 +52,7 @@ Leva uns 30 minutos.
   a página tentar abrir `accounts.google.com`. Para o iPhone ganhar Google, é preciso
   antes implementar Sign in with Apple.
 
-## 6. Ligar o botão
+## 6. Ligar o botão (já feito em produção)
 Vercel → projeto → Settings → Environment Variables → `NEXT_PUBLIC_LOGIN_GOOGLE_ATIVO = on`
 (Production) → novo deploy. Teste: `/auth` → "Continuar com Google" → volta logado.
 
