@@ -57,6 +57,10 @@ Junto a cada cama: mesa de cabeceira ou apoio, luz de leitura e tomada ao alcanc
 
 Não foi possível guardar a última alteração. Tente de novo.
 
+O imóvel está mobiliado?*
+(obrigatório para publicar)
+Sim
+Ainda não, vou mobiliar
 Velocidade da internet*
 (obrigatório para publicar)
 Mbps
