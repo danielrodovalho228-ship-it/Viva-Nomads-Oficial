@@ -16,6 +16,7 @@ test.use({ storageState: { cookies: [], origins: [] } });
 
 type Bruto = {
   lateral: number;
+  vazamento: string[];
   quebradas: string[];
   semFoto: string[];
   tapados: string[];
@@ -29,6 +30,11 @@ async function medir(page: Page): Promise<Bruto> {
     const vis = (e: Element) => {
       const b = e.getBoundingClientRect();
       const s = getComputedStyle(e);
+      // Conteúdo de um <details> fechado (o "Índice" recolhido dos Termos e da Privacidade abaixo de lg) não é
+      // desenhado: tem caixa, mas o dedo não chega nele. checkVisibility() cobre o content-visibility do Chrome.
+      const fechado = e.closest("details:not([open])");
+      if (fechado && !e.closest("summary")) return false;
+      if (typeof (e as HTMLElement).checkVisibility === "function" && !(e as HTMLElement).checkVisibility()) return false;
       return b.width > 0 && b.height > 0 && s.visibility !== "hidden" && s.display !== "none" && Number(s.opacity) > 0 && !e.closest("[aria-hidden=true], [inert]");
     };
     const texto = (e: Element) => ((e as HTMLElement).innerText || e.getAttribute("aria-label") || (e as HTMLImageElement).alt || "").trim().replace(/\s+/g, " ").slice(0, 40);
@@ -46,7 +52,31 @@ async function medir(page: Page): Promise<Bruto> {
     window.scrollTo(0, 0);
     await new Promise((r) => setTimeout(r, 800));
     const W = window.innerWidth;
+    // html e body têm overflow-x: clip (globals.css): a página nunca rola de lado, o excesso some cortado. Por isso a
+    // medida é o elemento que passa da borda da janela sem um ancestral que role ou corte (carrossel com overflow-x
+    // auto não conta); só o mais de fora entra.
+    const rolaOuCorta = (e: Element) => {
+      for (let p = e.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement) {
+        const st = getComputedStyle(p);
+        // Gaveta fixa fora da tela (menu do celular) também não é rolagem lateral.
+        if (st.overflowX !== "visible" || st.position === "fixed") return true;
+      }
+      return false;
+    };
+    const vazados = [...document.body.querySelectorAll("*")].filter((e) => {
+      const r = e.getBoundingClientRect();
+      if (r.width < 2 || r.height < 2 || (r.right <= W + 1 && r.left >= -1)) return false;
+      if (getComputedStyle(e).position === "fixed") return false;
+      return vis(e) && !rolaOuCorta(e);
+    });
     const lateral = Math.max(0, document.documentElement.scrollWidth - W);
+    const vazamento = vazados
+      .filter((e) => !vazados.includes(e.parentElement as Element))
+      .slice(0, 5)
+      .map((e) => {
+        const r = e.getBoundingClientRect();
+        return `${nome(e)} ${Math.round(r.left)}..${Math.round(r.right)}`;
+      });
     const quebradas = [...document.querySelectorAll("img")].filter((i) => i.complete && i.naturalWidth === 0 && vis(i)).map((i) => `${nome(i)} src=${(i.currentSrc || i.src).split("?")[0].slice(-60)}`);
     const semFoto = [...document.querySelectorAll("[data-testid=cartao-foto]")]
       .filter(vis)
@@ -70,8 +100,7 @@ async function medir(page: Page): Promise<Bruto> {
         };
         return { alvo: nome(e), m };
       });
-    // O que está só para o leitor de tela (sr-only: 1 px, recortado) não é alvo de toque nem pode ficar "tapado":
-    // o "Pular para o conteúdo principal" do layout público aparece só com o foco do teclado.
+    // O que está só para o leitor de tela (sr-only: 1 px, recortado) não é alvo de toque nem pode ficar "tapado".
     const soLeitor = (e: Element) => {
       const r = e.getBoundingClientRect();
       const s = getComputedStyle(e);
@@ -110,13 +139,14 @@ async function medir(page: Page): Promise<Bruto> {
     }
     window.scrollTo(0, 0);
     void ALVO;
-    return { lateral, quebradas, semFoto, tapados, cortes, alvos };
+    return { lateral, vazamento, quebradas, semFoto, tapados, cortes, alvos };
   }, ALVO_MINIMO_PX);
 }
 
 function achadosDe(b: Bruto, largura: number, axe: ViolacaoAxe[]): Achado[] {
   const a: Achado[] = [];
   if (b.lateral > 1) a.push({ checagem: "rolagem-lateral", alvo: "página", detalhe: `${b.lateral} px a mais que a janela` });
+  for (const v of b.vazamento) a.push({ checagem: "rolagem-lateral", alvo: v.replace(/ -?\d+\.\.-?\d+$/, ""), detalhe: `passa da borda da janela (${largura} px): ${v}` });
   for (const q of b.quebradas) a.push({ checagem: "imagem-quebrada", alvo: q.split(" src=")[0], detalhe: q });
   for (const s of b.semFoto) a.push({ checagem: "cartao-sem-foto", alvo: s, detalhe: "o cartão abre sem foto carregada" });
   for (const t of [...new Set(b.tapados)]) a.push({ checagem: "sobreposto", alvo: t.split(" sob ")[0], detalhe: t });
