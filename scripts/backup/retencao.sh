@@ -17,25 +17,59 @@ grep -qx "$DUMP" "$TRAB/lista_diario.txt" || {
   exit 1
 }
 node "$RAIZ/scripts/backup/retencao.ts" "$HOJE" "$TRAB" >"$TRAB/plano.txt"
-copiados=0 apagados=0 purgados=0
+copiados=0 apagados=0 purgados=0 falhas=0 copia_falhou=0
+
+# E2412: o motivo curto de uma recusa do Drive, lido do log PRIVADO só na parte que a ação escreveu: o código HTTP e a
+# palavra do motivo ("403 insufficientFilePermissions"). Nunca o resto da linha (tem o caminho cifrado e a mensagem).
+motivo_api() {
+  local m
+  m="$(tail -c +"$(($1 + 1))" "$RLOG" 2>/dev/null | sed -nE 's/.*Error ([0-9]{3}): .*, ([A-Za-z]+)[[:space:]]*$/\1 \2/p' | tail -n 1)"
+  if [ -n "$m" ]; then printf '; Drive: %s' "$m"; else printf '; sem motivo da API no log'; fi
+}
+
+# E2412: corre uma ação do plano. Se falhar, diz no log QUAL (texto fixo + data, nada de nome de usuário), o código
+# do rclone e o motivo da API, e devolve 1 — sem derrubar a etapa: as outras ações correm e a falha conta no fim.
+# Antes, o `set -e` saía na primeira ação com erro e o log da Action só tinha "exit code 1".
+executar() {
+  local rotulo="$1" antes codigo=0
+  shift
+  antes="$(stat -c %s "$RLOG" 2>/dev/null || echo 0)"
+  rc "$@" || codigo=$?
+  [ "$codigo" = 0 ] && return 0
+  echo "::error::Retenção: $rotulo falhou (rclone saiu com o código $codigo$(motivo_api "$antes"))."
+  falhas=$((falhas + 1))
+  return 1
+}
+
 while read -r acao a b c; do
   case "$acao" in
     copiar)
-      rc copyto "$DESTINO/banco/$a/$b" "$DESTINO/banco/$c/$b"
-      copiados=$((copiados + 1))
+      if executar "copiar ${b:0:10} para $c" copyto "$DESTINO/banco/$a/$b" "$DESTINO/banco/$c/$b"; then
+        copiados=$((copiados + 1))
+      else
+        copia_falhou=1
+      fi
       ;;
     apagar)
-      rc deletefile "$DESTINO/banco/$a/$b"
-      apagados=$((apagados + 1))
+      # O plano copia antes de apagar. Se uma cópia para semanal/mensal falhou, nenhuma cópia do banco sai hoje: a que
+      # devia ter sido copiada pode ser a única.
+      [ "$copia_falhou" = 0 ] || continue
+      if executar "apagar ${b:0:10} de $a" deletefile "$DESTINO/banco/$a/$b"; then apagados=$((apagados + 1)); fi
       ;;
     purgar-removidos)
-      rc purge "$DESTINO/storage/removidos/$a/"
-      purgados=$((purgados + 1))
+      if executar "purgar-removidos $a" purge "$DESTINO/storage/removidos/$a/"; then purgados=$((purgados + 1)); fi
       ;;
     apagar-manifesto)
-      rc deletefile "$DESTINO/manifestos/$a"
-      apagados=$((apagados + 1))
+      if executar "apagar-manifesto ${a:0:10}" deletefile "$DESTINO/manifestos/$a"; then apagados=$((apagados + 1)); fi
       ;;
   esac
 done <"$TRAB/plano.txt"
-echo "  retenção: $copiados cópia(s) para semanal/mensal, $apagados arquivo(s) podado(s), $purgados pasta(s) de removidos podada(s)"
+[ "$copia_falhou" = 0 ] || echo "  remoções de cópias do banco adiadas: uma cópia para semanal/mensal falhou."
+if [ "$falhas" = 0 ]; then
+  echo "  retenção: $copiados cópia(s) para semanal/mensal, $apagados arquivo(s) podado(s), $purgados pasta(s) de removidos podada(s)"
+else
+  echo "  retenção: $copiados cópia(s) para semanal/mensal, $apagados arquivo(s) podado(s), $purgados pasta(s) de removidos podada(s), $falhas ação(ões) com falha"
+  # A cópia de hoje já está no Drive; a etapa continua a falhar para o alarme não se calar, agora com o motivo acima.
+  echo "::error::Retenção incompleta: $falhas ação(ões) falharam (acima)."
+  exit 1
+fi
