@@ -93,12 +93,12 @@ export default async function PertoDePage({ params }: Params) {
             <p className="mt-2 text-xs text-muted">Áreas aproximadas: o endereço exato é liberado após o aceite da candidatura.</p>
             {/* E1389: a faixa "Comparar (N)" acima da lista (E529), faixa normal da página. */}
             <BarraCompararDaPagina />
-            <div className="mt-8 grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3" data-testid="perto-de-anuncios">
+            {/* E1401: a grade segue o cartão novo como a /buscar (E1358): items-start (cada cartão com a própria altura) e o
+                item min-w-0 (o título numa linha não alarga o item além da margem). */}
+            <div className="mt-8 grid items-start gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3" data-testid="perto-de-anuncios">
               {imoveis.map((i) => (
-                <div key={i.id} className="flex h-full flex-col" data-testid="perto-de-cartao">
-                  <div className="min-h-0 flex-1">
-                    <PropertyCard property={i} />
-                  </div>
+                <div key={i.id} className="flex min-w-0 flex-col" data-testid="perto-de-cartao">
+                  <PropertyCard property={i} />
                   {tempo.get(i.id) && <p className="mt-2 text-sm font-medium text-ink" data-testid="tempo-cartao">{tempo.get(i.id)!.texto}</p>}
                 </div>
               ))}
