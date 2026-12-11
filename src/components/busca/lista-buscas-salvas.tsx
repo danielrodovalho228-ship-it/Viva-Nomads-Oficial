@@ -27,7 +27,6 @@ export function ListaBuscasSalvas({ inicial }: { inicial: BuscaSalva[] }) {
   }
 
   // E1393: apagou a última — o vazio com o desenho, sem esperar a página ser redesenhada pelo servidor.
-  if (buscas.length === 0) return <VazioBuscasSalvas />;
   return (
     <div className="grid gap-3" data-testid="buscas-salvas">
       {erro && (
