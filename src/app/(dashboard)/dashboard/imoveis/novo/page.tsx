@@ -2320,9 +2320,6 @@ export default function NewPropertyPage() {
           ) : step === ETAPA.descricao ? (
             // E1328 (etapa D, Passo 7): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
             <CabecalhoPasso pergunta={PERGUNTA[7]} ajuda={AJUDA[7]} testidPergunta="passo-titulo" />
-          ) : step === ETAPA.preco ? (
-            // ORDEM-DUET-2330 (Passo 8): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
-            <CabecalhoPasso pergunta={PERGUNTA[8]} ajuda={AJUDA[8]} testidPergunta="passo-titulo" />
           ) : step === ETAPA.fotos ? (
             // E1328 (etapa D, Passo 2): o cabeçalho do protótipo aprovado — a pergunta e a linha de ajuda.
             <CabecalhoPasso pergunta={PERGUNTA[2]} ajuda={AJUDA[2]} testidPergunta="passo-titulo" />
@@ -2771,8 +2768,7 @@ export default function NewPropertyPage() {
 
             {(step === ETAPA.preco || step === ETAPA.disponibilidade) && (
               // E1328 (etapa D, Passo 9): a Disponibilidade inteira é a do protótipo, com as mesmas peças; a t2297 compara-a toda.
-              // ORDEM-DUET-2330 (Passo 8): o Preço também mora no contentor do v2 (PrecoVista, a vista do protótipo).
-              <div data-testid="v2-conteudo">
+              <div data-testid={step === ETAPA.disponibilidade ? "v2-conteudo" : undefined}>
               <EtapaPreco
                 parte={step === ETAPA.preco ? "preco" : "disponibilidade"}
                 imovelId={imovelId}

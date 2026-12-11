@@ -9,6 +9,7 @@ import { REGRA_CAUCAO } from "@/lib/caucao-regra";
 import { cn, formatBRL } from "@/lib/utils";
 import { DECLARACOES_ENSAIO, ENTRADAS_ENSAIO, ETAPAS, SUGESTAO_PRECO_ENSAIO, rotaDoPrototipo, totalDePendencias, type Estado } from "@/lib/prototipos/cadastro/fixtures";
 import { COMODIDADES, DISPONIBILIDADE, ESTADO_IDENTIDADE, PRECO, REVISAO, TEXTO_IDENTIDADE, TITULO } from "@/lib/prototipos/cadastro/textos";
+import { ErroCampo } from "./campos";
 import { RegrasVista } from "./etapa-regras";
 import { TituloVista } from "./etapa-titulo";
 import { useRascunhoVivo } from "./rascunho-vivo";
@@ -23,7 +24,6 @@ import { tipoEmCondominio } from "@/lib/amenities";
 import type { DeclaracoesPasso10 } from "@/lib/anuncio/requisitos-passo10";
 import { ConvencaoDoCondominio } from "@/app/(dashboard)/dashboard/imoveis/novo/declaracoes-passo10";
 import { GruposFechados } from "./etapa-comodidades";
-import { LinhaSugestao, PrecoVista } from "./etapa-preco";
 
 type Props = { estado: Estado; erro: string | null };
 
@@ -66,60 +66,50 @@ export function EtapaTitulo({ erro }: Props) {
 export function EtapaPreco({ erro }: Props) {
   const { r, mudar } = useRascunhoVivo();
   const preco = erro ? 0 : r.preco;
-  // ORDEM-DUET-2330: a vista partilhada com o real (PrecoVista); o que o protótipo desenha é o mesmo de antes.
   return (
-    <PrecoVista
-      campo={{
-        id: "preco",
-        rotulo: PRECO.campo,
-        controlo: (
-          <CampoReais
-            semPrefixo
-            id="preco"
-            value={preco}
-            onChange={(v) => mudar({ preco: v ?? null })}
-            className={cn("mt-2 h-12 w-full rounded-lg border bg-white px-3 text-base text-ink", erro ? "border-red-700" : "border-line")}
-            ariaDescribedBy={erro ? "preco-erro" : "preco-sugestao"}
-            testid="v2-preco"
-          />
-        ),
-        erro,
-        sugestao: (
-          <LinhaSugestao
-            id="preco-sugestao"
-            testid="v2-preco-sugestao"
-            texto={PRECO.sugestao(formatBRL(SUGESTAO_PRECO_ENSAIO))}
-            rotulo={PRECO.usar}
-            aoUsar={() => mudar({ preco: SUGESTAO_PRECO_ENSAIO })}
-            testidBotao="v2-usar-sugestao"
-          />
-        ),
-      }}
-      grelha={[
-        <div key="condominio">
+    <div className="grid gap-6">
+      <div>
+        <label htmlFor="preco" className="text-sm font-semibold text-ink">
+          {PRECO.campo}
+        </label>
+        <CampoReais
+          semPrefixo
+          id="preco"
+          value={preco}
+          onChange={(v) => mudar({ preco: v ?? null })}
+          className={cn("mt-2 h-12 w-full rounded-lg border bg-white px-3 text-base text-ink", erro ? "border-red-700" : "border-line")}
+          ariaDescribedBy={erro ? "preco-erro" : "preco-sugestao"}
+          testid="v2-preco"
+        />
+        {erro && <ErroCampo id="preco-erro">{erro}</ErroCampo>}
+        <p id="preco-sugestao" className="mt-2 flex flex-wrap items-center gap-x-3 text-sm text-muted" data-testid="v2-preco-sugestao">
+          {PRECO.sugestao(formatBRL(SUGESTAO_PRECO_ENSAIO))}
+          <button type="button" onClick={() => mudar({ preco: SUGESTAO_PRECO_ENSAIO })} className="inline-flex min-h-11 items-center font-semibold text-forest underline underline-offset-4 active:text-forest-700" data-testid="v2-usar-sugestao">
+            {PRECO.usar}
+          </button>
+        </p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
           <label htmlFor="condominio" className="text-sm font-semibold text-ink">
             {PRECO.condominio}
           </label>
           <CampoReais semPrefixo id="condominio" value={r.condominio || null} onChange={(v) => mudar({ condominio: v ?? 0 })} className="mt-2 h-12 w-full rounded-lg border border-line bg-white px-3 text-base text-ink" />
-        </div>,
-        <div key="contas">
+        </div>
+        <div>
           <label htmlFor="contas" className="text-sm font-semibold text-ink">
             {PRECO.contas}
           </label>
           <CampoReais semPrefixo id="contas" value={r.contas || null} onChange={(v) => mudar({ contas: v ?? 0 })} className="mt-2 h-12 w-full rounded-lg border border-line bg-white px-3 text-base text-ink" />
-        </div>,
-      ]}
-      caucao={
-        <p className="text-sm text-ink" data-testid="v2-caucao">
-          {PRECO.caucao(REGRA_CAUCAO)}
-        </p>
-      }
-      simulador={
-        preco ? (
-          <SimuladorBolso compacto valorMensal={preco} campos={{ monthlyPrice: preco, condoFee: r.condominio, utilitiesMode: "fixed", utilitiesEstimate: r.contas }} taxa={TAXA_COMISSAO_PADRAO} />
-        ) : null
-      }
-    />
+        </div>
+      </div>
+      <p className="text-sm text-ink" data-testid="v2-caucao">
+        {PRECO.caucao(REGRA_CAUCAO)}
+      </p>
+      {preco ? (
+        <SimuladorBolso compacto valorMensal={preco} campos={{ monthlyPrice: preco, condoFee: r.condominio, utilitiesMode: "fixed", utilitiesEstimate: r.contas }} taxa={TAXA_COMISSAO_PADRAO} />
+      ) : null}
+    </div>
   );
 }
 

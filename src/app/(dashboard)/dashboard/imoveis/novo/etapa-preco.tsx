@@ -27,13 +27,11 @@ import { cn, formatBRL, hojeBR } from "@/lib/utils";
 import { calcularTudoIncluido, parcelasDoMes, type CamposTotalMes } from "@/lib/precos";
 import { MESES_EXEMPLO } from "@/config/planos";
 import { caucaoDoAnuncio } from "@/lib/anuncio/passo10-colunas";
-import { CampoDataUnico, Labeled, MarcaSugerido, Toggle } from "./campos";
+import { CampoDataUnico, Erro, Labeled, MarcaSugerido, Toggle } from "./campos";
 import type { CampoSugerido } from "./tipos";
 import { DisponibilidadeVista } from "@/components/cadastro-v2/etapa-disponibilidade";
 import { GruposFechados } from "@/components/cadastro-v2/etapa-comodidades";
 import { DISPONIBILIDADE } from "@/lib/prototipos/cadastro/textos";
-import { CLASSE_CAMPO_V2, LinhaSugestao, PrecoVista } from "@/components/cadastro-v2/etapa-preco";
-import { LinhaEscolha } from "@/components/cadastro-v2/campos";
 
 /**
  * Etapa 4 — Preço e disponibilidade (prompt 10): valor mensal com o preço sugerido (mediana de imóveis parecidos
@@ -114,142 +112,131 @@ export function EtapaPreco(p: {
   const janelaCurta = erroJanelaDisponivel(p.availableFrom, p.availableUntil, p.minPeriod);
   const escolhasGarantia = escolhasDeGarantiaNoCadastro();
   const vePreco = p.parte !== "disponibilidade";
-  const temSugestaoPreco = p.sugestaoPreco != null && p.sugestaoPreco > 0;
   const veDisponibilidade = p.parte !== "preco";
-  // ORDEM-DUET-2330 (Cadastro v2, divergência #10): o Passo 8 na moldura e no padrão visual do v2 aprovado, com a vista
-  // partilhada com o protótipo (PrecoVista) — SÓ DESENHO. Os textos, as contas, o simulador, a taxa e os "set" são os de
-  // sempre; mudam o contentor (a grade de 6), a tipografia (rótulos text-sm, sem text-xs), os campos (h-12, rounded-lg),
-  // o erro do v2, a sugestão em link, o consumo em linhas de rádio e os cartões (brancos, com a borda do v2).
-  const condominio = (
-    <div key="condominio">
-      <label htmlFor="condominio" className="text-sm font-semibold text-ink">
-        Condomínio (R$/mês)
-      </label>
-      <CampoReais semPrefixo centavos id="condominio" value={p.condoFee === "" ? null : Number(p.condoFee)} onChange={(v) => p.setCondoFee(v == null ? "" : String(v))} placeholder="0" className={cn(CLASSE_CAMPO_V2, "border-line")} testid="cadastro-condominio" />
-      <p className="mt-2 text-sm text-muted">{condo > 0 ? `${formatBRL(condo)}/mês` : "Deixe 0 se não houver."}</p>
-    </div>
-  );
-  const consumo = (
-    <fieldset key="consumo" data-testid="v2-consumo">
-      <legend className="text-sm font-semibold text-ink">
-        Despesas de consumo (água, luz, gás)
-        <MarcaSugerido ativo={p.sugerido("consumo") && p.utilitiesMode === "fixed"} />
-      </legend>
-      <div className="mt-2 grid gap-2">
-        {(["fixed", "real"] as const).map((m) => (
-          <LinhaEscolha key={m} nome="consumo" valor={m} escolhido={p.utilitiesMode === m} aoEscolher={() => p.setUtilitiesMode(m)} testid={`consumo-${m}`}>
-            {m === "fixed" ? "Valor fixo estimado" : "Consumo real"}
-          </LinhaEscolha>
-        ))}
-      </div>
-      {p.utilitiesMode === "fixed" ? (
-        <div className="mt-3">
-          <p className="text-sm text-muted">
-            Estimativa pelo número de quartos; ajuste pelas suas contas. O morador paga um valor fixo por mês junto do
-            valor mensal; se o consumo real passar cerca de 20% da estimativa, há cláusula de ajuste com comprovante.
-          </p>
-          <label htmlFor="consumo" className="mt-3 block text-sm font-semibold text-ink">
-            Estimativa (R$/mês)
-          </label>
-          <CampoReais
-            semPrefixo
-            centavos
-            id="consumo"
-            value={p.utilitiesEstimate || null}
-            onChange={(v) => {
-              p.setUtilitiesEstimate(v ?? 0);
-              p.tirarSugestao("consumo");
-            }}
-            placeholder="200"
-            className={cn(CLASSE_CAMPO_V2, "border-line")}
-            testid="cadastro-consumo"
-          />
-          {p.sugestaoConsumo != null && p.sugestaoConsumo > 0 && (
-            <LinhaSugestao
-              testid="consumo-sugestao"
-              texto={textoSugestaoConsumo(Number(p.bedrooms) || 1, formatBRL(p.sugestaoConsumo))}
-              rotulo={ROTULO_USAR_SUGESTAO}
-              aoUsar={() => p.setUtilitiesEstimate(p.sugestaoConsumo as number)}
-              testidBotao="usar-sugestao-consumo"
-            />
+  return (
+    // E1328 (Passo 9): a Disponibilidade é a do protótipo (vista e grupos, sem o espaçamento entre blocos do Passo 8).
+    <div className={p.parte === "disponibilidade" ? undefined : "space-y-4"} data-testid={p.parte === "disponibilidade" ? "etapa-disponibilidade" : "etapa-preco"}>
+      {vePreco && (
+        <>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 [&>*]:min-w-0">
+            <Labeled label="Valor mensal (sem condomínio e contas)" sugerido={p.sugerido("preco")}>
+              <CampoReais
+                semPrefixo
+                value={p.monthlyPrice === "" ? null : Number(p.monthlyPrice)}
+                onChange={(v) => {
+                  p.setMonthlyPrice(v == null ? "" : String(v));
+                  p.tirarSugestao("preco");
+                }}
+                placeholder="3.200"
+                testid="cadastro-preco"
+              />
+              {p.sugestaoPreco != null && p.sugestaoPreco > 0 && (
+                <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted" data-testid="preco-regiao">
+                  {textoSugestaoPreco(formatBRL(p.sugestaoPreco))}
+                  <button
+                    type="button"
+                    className="rounded-lg border border-sage-200 px-2 py-1 font-semibold text-forest hover:bg-sage-100"
+                    onClick={() => p.setMonthlyPrice(String(p.sugestaoPreco))}
+                    data-testid="usar-sugestao-preco"
+                  >
+                    {ROTULO_USAR_SUGESTAO}
+                  </button>
+                </span>
+              )}
+              {p.semParecidos && (
+                <span className="mt-1 block text-xs text-muted" data-testid="preco-sem-parecidos">
+                  {TEXTO_SEM_PARECIDOS}
+                </span>
+              )}
+              <Erro msg={p.erros.preco} />
+            </Labeled>
+            <Labeled label="Condomínio (R$/mês)">
+              <CampoReais semPrefixo centavos value={p.condoFee === "" ? null : Number(p.condoFee)} onChange={(v) => p.setCondoFee(v == null ? "" : String(v))} placeholder="0" testid="cadastro-condominio" />
+              <span className="mt-1 block text-xs text-muted">{condo > 0 ? `${formatBRL(condo)}/mês` : "Deixe 0 se não houver."}</span>
+            </Labeled>
+          </div>
+
+          <div className="rounded-xl border border-sage-200 p-4">
+            <p className="text-sm font-medium text-ink">
+              Despesas de consumo (água, luz, gás)
+              <MarcaSugerido ativo={p.sugerido("consumo") && p.utilitiesMode === "fixed"} />
+            </p>
+            <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Despesas de consumo">
+              {(["fixed", "real"] as const).map((m) => (
+                <CartaoEscolha key={m} on={p.utilitiesMode === m} onClick={() => p.setUtilitiesMode(m)} rotulo={m === "fixed" ? "Valor fixo estimado" : "Consumo real"} testid={`consumo-${m}`} />
+              ))}
+            </div>
+            {p.utilitiesMode === "fixed" ? (
+              <div className="mt-3">
+                <p className="mb-2 text-xs text-muted">
+                  Estimativa pelo número de quartos; ajuste pelas suas contas. O morador paga um valor fixo por mês junto do
+                  valor mensal; se o consumo real passar cerca de 20% da estimativa, há cláusula de ajuste com comprovante.
+                </p>
+                <Labeled label="Estimativa (R$/mês)">
+                  <CampoReais
+                    semPrefixo
+                    centavos
+                    value={p.utilitiesEstimate || null}
+                    onChange={(v) => {
+                      p.setUtilitiesEstimate(v ?? 0);
+                      p.tirarSugestao("consumo");
+                    }}
+                    placeholder="200"
+                    testid="cadastro-consumo"
+                  />
+                  {p.sugestaoConsumo != null && p.sugestaoConsumo > 0 && (
+                    <span className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted" data-testid="consumo-sugestao">
+                      {textoSugestaoConsumo(Number(p.bedrooms) || 1, formatBRL(p.sugestaoConsumo))}
+                      <button
+                        type="button"
+                        className="rounded-lg border border-sage-200 px-2 py-1 font-semibold text-forest hover:bg-sage-100"
+                        onClick={() => p.setUtilitiesEstimate(p.sugestaoConsumo as number)}
+                        data-testid="usar-sugestao-consumo"
+                      >
+                        {ROTULO_USAR_SUGESTAO}
+                      </button>
+                    </span>
+                  )}
+                </Labeled>
+              </div>
+            ) : p.utilitiesMode === "real" ? (
+              <p className="mt-3 text-xs text-muted">O morador paga água, luz e gás pelo consumo real, pelo valor das faturas.</p>
+            ) : null}
+          </div>
+
+          {aluguel > 0 && (
+            <div className="rounded-xl border border-sage-200 bg-sage-100/50 p-4">
+              <p className="text-xs font-semibold text-muted">Prévia do que o morador vê no anúncio</p>
+              {/* L2-A item 24 e E139: o mesmo cálculo da busca e do cartão (calcularTudoIncluido), com a conta aberta. */}
+              <p className="mt-1 font-title text-2xl font-semibold text-forest" data-testid="cadastro-tudo-incluido">
+                {formatBRL(mes.total)}
+                <span className="text-sm font-normal text-muted">/mês tudo incluído</span>
+              </p>
+              {mes.temExtras && (
+                <p className="mt-1 text-xs text-ink" data-testid="previa-conta">
+                  {parcelasDoMes(mes)}
+                </p>
+              )}
+              <p className="mt-2 flex items-start gap-2 text-xs text-muted">
+                <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-sage" />
+                <span>O morador paga direto a você.</span>
+              </p>
+            </div>
           )}
-        </div>
-      ) : p.utilitiesMode === "real" ? (
-        <p className="mt-3 text-sm text-muted">O morador paga água, luz e gás pelo consumo real, pelo valor das faturas.</p>
-      ) : null}
-    </fieldset>
-  );
-  const previa =
-    aluguel > 0 ? (
-      <div className="rounded-lg border border-line bg-white p-4" data-testid="v2-preco-previa">
-        <p className="text-sm font-semibold text-muted">Prévia do que o morador vê no anúncio</p>
-        {/* L2-A item 24 e E139: o mesmo cálculo da busca e do cartão (calcularTudoIncluido), com a conta aberta. */}
-        <p className="mt-1 font-title text-2xl font-semibold text-forest" data-testid="cadastro-tudo-incluido">
-          {formatBRL(mes.total)}
-          <span className="text-sm font-normal text-muted">/mês tudo incluído</span>
-        </p>
-        {mes.temExtras && (
-          <p className="mt-1 text-sm text-ink" data-testid="previa-conta">
-            {parcelasDoMes(mes)}
-          </p>
-        )}
-        <p className="mt-2 flex items-start gap-2 text-sm text-muted">
-          <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-sage" />
-          <span>O morador paga direto a você.</span>
-        </p>
-      </div>
-    ) : null;
-  const garantia = (
-    <div className="rounded-lg border border-line bg-white p-4" data-testid="v2-garantia">
-      <p className="text-sm font-semibold text-ink">Garantia</p>
-      {/* E1322: a caução é a regra fixa (E1225), dita como informação — não é escolha nem botão. */}
-      <p className="mt-2 text-sm text-ink" data-testid="preco-caucao-regra">
-        {TEXTO_CAUCAO_CADASTRO}
-      </p>
-      <p className="mt-1 text-sm text-muted">A caução em dinheiro vai para uma conta poupança, como manda a lei — a plataforma não tem acesso.</p>
-      {/* E1054: o valor calculado da caução, a mesma conta e o mesmo rótulo da revisão (E1050). */}
-      {caucao != null && (
-        <p className="mt-2 flex items-baseline justify-between gap-3 text-sm" data-testid="preco-caucao-valor">
-          <span className="text-muted">{caucao.rotulo}</span>
-          <span className="font-semibold text-ink">{formatBRL(caucao.valor)}</span>
-        </p>
+          {/* E139/E151: o simulador explica a taxa da faixa, com os meses que o dono escolhe. E292-bis ("a Viva só conecta"):
+              saiu o comparativo do Airbnb (a taxa dele e o "preço sugerido" de equivalência eram conta da Viva). */}
+          <SimuladorBolso compacto valorMensal={aluguel} mesesIniciais={mesesExemplo} onMeses={setMesesExemplo} campos={campos} taxa={taxa} />
+          {/* E399-C: o link do anúncio no Airbnb (só com a chave; o servidor guarda só o número do anúncio). */}
+          {PRECO_JUSTO_COMPARADOR && p.imovelId && <CampoLinkAirbnb imovelId={p.imovelId} />}
+
+        </>
       )}
-      {/* O seguro-fiança é escolha real só com a flag do garantidor ligada (E1317); nasce sem marca. */}
-      {escolhasGarantia.length > 0 && (
-        <div className="mt-3 grid gap-3 sm:grid-cols-2">
-          {escolhasGarantia.map((g) => (
-            <CartaoEscolha papel="pressed" on={!!p.garantias[g.key]} key={g.key} onClick={() => p.setGarantias((s) => ({ ...s, [g.key]: !s[g.key] }))} rotulo={`Aceito ${g.label}`} />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-  const resto = (
-    <>
-      <BlocoNegociacao valor={p.negociacao} onValor={p.setNegociacao} limites={p.limites} onLimites={p.setLimites} valorMensal={aluguel} />
-      <div>
-        <label htmlFor="taxa-preparacao" className="text-sm font-semibold text-ink">
-          Taxa de preparação (R$, única)
-        </label>
-        <CampoReais semPrefixo centavos id="taxa-preparacao" value={p.prepFee || null} onChange={(v) => p.setPrepFee(v ?? 0)} placeholder="450" className={cn(CLASSE_CAMPO_V2, "border-line")} />
-        <p className="mt-2 text-sm text-muted">Limpeza profunda antes da entrada, cobrada uma única vez.</p>
-      </div>
-      {SELO_NF_UI && (
-        <Toggle
-          checked={p.issuesInvoice}
-          onChange={() => p.setIssuesInvoice((v) => !v)}
-          label="Este imóvel emite Nota Fiscal do valor mensal"
-          hint="Decisivo para o público corporativo (reembolso pela empresa)."
-        />
-      )}
-    </>
-  );
-  // E1328 (etapa D, Passo 9): o passo é o do protótipo aprovado, com a mesma peça (DisponibilidadeVista) — "Já está
-  // livre" ou "Escolher a data" (o calendário em linha), nada escolhido de início (W-3, E1322). W-1: a janela curta
-  // (E137, trava o Continuar) fica junto do calendário; o resto é opcional e mora em grupos fechados, que abrem
-  // sozinhos quando a janela curta aponta para eles.
-  const disponibilidade = veDisponibilidade ? (
-    <>
+      {veDisponibilidade && (
+        // E1328 (etapa D, Passo 9): o passo é o do protótipo aprovado, com a mesma peça (DisponibilidadeVista) — "Já está
+        // livre" ou "Escolher a data" (o calendário em linha), nada escolhido de início (W-3, E1322). W-1: a janela curta
+        // (E137, trava o Continuar) fica junto do calendário; o resto é opcional e mora em grupos fechados, que abrem
+        // sozinhos quando a janela curta aponta para eles.
+        <>
           <DisponibilidadeVista
             modo={modoDisp}
             data={modoDisp === "data" ? p.availableFrom : ""}
@@ -348,71 +335,53 @@ export function EtapaPreco(p: {
               },
             ]}
           />
-    </>
-  ) : null;
-  if (!vePreco) {
-    return (
-      // E1328 (Passo 9): a Disponibilidade é a do protótipo (vista e grupos).
-      <div data-testid="etapa-disponibilidade">{disponibilidade}</div>
-    );
-  }
-  return (
-    <PrecoVista
-      testid="etapa-preco"
-      campo={{
-        id: "preco",
-        rotulo: "Valor mensal (sem condomínio e contas)",
-        juntoRotulo: <MarcaSugerido ativo={p.sugerido("preco")} />,
-        controlo: (
-          <CampoReais
-            semPrefixo
-            id="preco"
-            value={p.monthlyPrice === "" ? null : Number(p.monthlyPrice)}
-            onChange={(v) => {
-              p.setMonthlyPrice(v == null ? "" : String(v));
-              p.tirarSugestao("preco");
-            }}
-            placeholder="3.200"
-            className={cn(CLASSE_CAMPO_V2, p.erros.preco ? "border-red-700" : "border-line")}
-            ariaDescribedBy={p.erros.preco ? "preco-erro" : temSugestaoPreco ? "preco-sugestao" : undefined}
-            testid="cadastro-preco"
-          />
-        ),
-        erro: p.erros.preco ?? null,
-        sugestao: temSugestaoPreco ? (
-          <LinhaSugestao
-            id="preco-sugestao"
-            testid="preco-regiao"
-            texto={textoSugestaoPreco(formatBRL(p.sugestaoPreco as number))}
-            rotulo={ROTULO_USAR_SUGESTAO}
-            aoUsar={() => p.setMonthlyPrice(String(p.sugestaoPreco))}
-            testidBotao="usar-sugestao-preco"
-          />
-        ) : p.semParecidos ? (
-          <p className="mt-2 text-sm text-muted" data-testid="preco-sem-parecidos">
-            {TEXTO_SEM_PARECIDOS}
-          </p>
-        ) : null,
-      }}
-      grelha={[condominio, consumo]}
-      depoisDaGrelha={previa}
-      caucao={garantia}
-      simulador={
-        <>
-          {/* E139/E151: o simulador explica a taxa da faixa, com os meses que o dono escolhe. E292-bis ("a Viva só conecta"):
-              saiu o comparativo do Airbnb (a taxa dele e o "preço sugerido" de equivalência eram conta da Viva). */}
-          <SimuladorBolso compacto valorMensal={aluguel} mesesIniciais={mesesExemplo} onMeses={setMesesExemplo} campos={campos} taxa={taxa} />
-          {/* E399-C: o link do anúncio no Airbnb (só com a chave; o servidor guarda só o número do anúncio). */}
-          {PRECO_JUSTO_COMPARADOR && p.imovelId && <CampoLinkAirbnb imovelId={p.imovelId} />}
         </>
-      }
-      depois={
+      )}
+      {vePreco && (
         <>
-          {/* Sem parte (tudo junto): a disponibilidade entre o preço e a negociação, como sempre. */}
-          {disponibilidade}
-          {resto}
+          <BlocoNegociacao valor={p.negociacao} onValor={p.setNegociacao} limites={p.limites} onLimites={p.setLimites} valorMensal={aluguel} />
+
+          <Labeled label="Taxa de preparação (R$, única)">
+            <CampoReais semPrefixo centavos value={p.prepFee || null} onChange={(v) => p.setPrepFee(v ?? 0)} placeholder="450" />
+            <span className="mt-1 block text-xs text-muted">Limpeza profunda antes da entrada, cobrada uma única vez.</span>
+          </Labeled>
+
+          {SELO_NF_UI && (
+            <Toggle
+              checked={p.issuesInvoice}
+              onChange={() => p.setIssuesInvoice((v) => !v)}
+              label="Este imóvel emite Nota Fiscal do valor mensal"
+              hint="Decisivo para o público corporativo (reembolso pela empresa)."
+            />
+          )}
+
+          <div>
+            <p className="mb-2 text-sm font-medium text-ink">Garantia</p>
+            {/* E1322: a caução é a regra fixa (E1225), dita como informação — não é escolha nem botão. */}
+            <p className="text-sm text-ink" data-testid="preco-caucao-regra">
+              {TEXTO_CAUCAO_CADASTRO}
+            </p>
+            <p className="mt-1 text-xs text-muted">
+              A caução em dinheiro vai para uma conta poupança, como manda a lei — a plataforma não tem acesso.
+            </p>
+            {/* E1054: o valor calculado da caução, a mesma conta e o mesmo rótulo da revisão (E1050). */}
+            {caucao != null && (
+              <p className="mt-1 flex items-baseline justify-between gap-3 text-sm" data-testid="preco-caucao-valor">
+                <span className="text-muted">{caucao.rotulo}</span>
+                <span className="font-semibold text-ink">{formatBRL(caucao.valor)}</span>
+              </p>
+            )}
+            {/* O seguro-fiança é escolha real só com a flag do garantidor ligada (E1317); nasce sem marca. */}
+            {escolhasGarantia.length > 0 && (
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {escolhasGarantia.map((g) => (
+                  <CartaoEscolha papel="pressed" on={!!p.garantias[g.key]} key={g.key} onClick={() => p.setGarantias((s) => ({ ...s, [g.key]: !s[g.key] }))} rotulo={`Aceito ${g.label}`} />
+                ))}
+              </div>
+            )}
+          </div>
         </>
-      }
-    />
+      )}
+    </div>
   );
 }
