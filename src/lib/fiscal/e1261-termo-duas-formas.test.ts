@@ -111,11 +111,13 @@ test("D20: a devolução única que fecha a caução é o termo final; sem desco
   assert.match(com, /o total de R\$ 700,00 referente à caução do contrato VN-CT-2026-000042, com descontos de R\$ 300,00\./);
   assert.match(com, /Este termo encerra a caução deste contrato\./);
   const sem = texto(base({ valor: 1000, termoDosItens: { devolvidoAntes: 0, valorDevido: 1000, origem: null } }));
-  assert.match(sem, /Descontos: R\$ 0,00/);
+  // ASSERÇÃO ALTERADA (E1419, ORDEM-DUET-2386): a devolução total diz "Sem descontos" no quadro (antes "R$ 0,00").
+  assert.match(sem, /Descontos: Sem descontos/);
   assert.doesNotMatch(sem, /Descontos (aceitos|definidos)/, "sem a linha da origem");
   // Mesmo com a origem dada (o acordo pela caução inteira), sem descontos não há linha da origem.
   const semComOrigem = texto(base({ valor: 1000, termoDosItens: { devolvidoAntes: 0, valorDevido: 1000, origem: "acordo" } }));
-  assert.match(semComOrigem, /Descontos: R\$ 0,00/);
+  // ASSERÇÃO ALTERADA (E1419, ORDEM-DUET-2386): idem, "Sem descontos" (antes "R$ 0,00").
+  assert.match(semComOrigem, /Descontos: Sem descontos/);
   assert.doesNotMatch(semComOrigem, /Descontos definidos/);
   assert.match(sem, /o total de R\$ 1\.000,00 referente à caução do contrato VN-CT-2026-000042, sem descontos\./);
 });
