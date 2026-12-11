@@ -180,7 +180,7 @@ export function EtapaPreco(p: {
     </fieldset>
   );
   const previa =
-    aluguel > 0 ? (
+    aluguel >= 0 ? (
       <div className="rounded-lg border border-line bg-white p-4" data-testid="v2-preco-previa">
         <p className="text-sm font-semibold text-muted">Prévia do que o morador vê no anúncio</p>
         {/* L2-A item 24 e E139: o mesmo cálculo da busca e do cartão (calcularTudoIncluido), com a conta aberta. */}
