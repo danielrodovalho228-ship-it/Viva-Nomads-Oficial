@@ -128,7 +128,7 @@ export function PedidosClient({
   return (
     <div>
       <PageTitle
-        title="Meus pedidos de moradia"
+        title="Pedidos de moradia"
         subtitle="Publique o que precisa e receba respostas dos proprietários — tudo pela plataforma."
         // E1391 D9: com a lista vazia, a porta do pedido novo é a do bloco vazio — uma só, não duas com nomes diferentes.
         action={

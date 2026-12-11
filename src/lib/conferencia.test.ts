@@ -178,7 +178,8 @@ test("migração 0110: tabelas, RLS só leitura para as partes e imutabilidade n
 test("ações do servidor: só as partes do contrato agem, foto só da própria pasta, sem 'vistoria'", () => {
   const src = readFileSync("src/lib/data/conferencia-actions.ts", "utf8");
   assert.match(src, /^"use server";/);
-  assert.equal((src.match(/await parteDoContrato\(/g) ?? []).length, 7); // E669: + retirarLaudoConferencia
+  // ASSERÇÃO ALTERADA (E1419, ORDEM-DUET-2386): 7 → 8, + registrarEntregaDasChaves (também só as partes).
+  assert.equal((src.match(/await parteDoContrato\(/g) ?? []).length, 8); // E669: + retirarLaudoConferencia; E1419: + registrarEntregaDasChaves
   assert.match(src, /tenant_id === user\.id \? "inquilino" : donoId === user\.id \? "proprietario" : null/);
   assert.match(src, /startsWith\(`\$\{ctx\.uid\}\/`\)/);
   assert.match(src, /consumirLimite\(/);

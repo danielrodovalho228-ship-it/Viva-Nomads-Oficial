@@ -8,6 +8,7 @@ import {
   anexarLaudoConferencia,
   retirarLaudoConferencia,
   enviarFotoConferencia,
+  registrarEntregaDasChaves,
   registrarItemConferencia,
   responderConferencia,
   type ConferenciaView,
@@ -37,6 +38,8 @@ import { SecaoConfortoEntrada } from "@/components/conforto/secao-conforto-entra
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { TEXTO_FOTOS_PROTEGIDAS } from "@/lib/protecao/visualizacao";
 import { TEXTO_FOTO_ENTRADA, TEXTO_FOTO_SAIDA, TEXTO_ITEM_SEM_FOTO } from "@/lib/caucao/parecer";
+import { AJUDA_CHAVES, ROTULO_CHAVES } from "@/lib/estadia/chaves";
+import { CampoData } from "@/components/ui/campo-data";
 
 const ROTULO_TIPO: Record<TipoConferencia, string> = { entrada: "Conferência de entrada", saida: "Conferência de saída" };
 const ROTULO_PARTE = { proprietario: "Proprietário", inquilino: "Inquilino" } as const;
@@ -217,6 +220,10 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
           Registre fotos e itens por cômodo {textoPrazoConferencia(dados.prazoSaidaEm)} (48 h depois da saída).
         </p>
       )}
+      {/* E1419 (ORDEM-DUET-2386): a data da entrega das chaves — opcional, na conferência de saída já aberta; aparece no termo; não é condição de concluir. */}
+      {tipo === "saida" && parte && conf && (
+        <DataDasChaves contratoId={contratoId} valor={conf?.chavesEntreguesEm ?? null} travada={travada} />
+      )}
 
       {/* Prompt 59: seção "Padrão mínimo" (o morador confere cada item na entrada; entra no hash de fechamento). */}
       {tipo === "entrada" && <SecaoConfortoEntrada contratoId={contratoId} parte={parte} travada={travada} respondidas={conf?.conforto ?? []} adicionais={dados.confortoAdicionais ?? []} />}
@@ -395,5 +402,51 @@ function Bloco({ contratoId, tipo, dados, conf }: { contratoId: string; tipo: Ti
         </p>
       )}
     </section>
+  );
+}
+
+/** E1419: o campo da data da entrega das chaves (saída). Fechada a conferência, só mostra a data. */
+function DataDasChaves({ contratoId, valor, travada }: { contratoId: string; valor: string | null; travada: boolean }) {
+  const router = useRouter();
+  const [data, setData] = useState(valor ?? "");
+  const [ocupado, setOcupado] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; texto: string } | null>(null);
+  if (travada) {
+    return valor ? (
+      <p className="mt-3 text-sm text-ink" data-testid="conferencia-chaves-data">
+        {ROTULO_CHAVES}: {valor.split("-").reverse().join("/")}
+      </p>
+    ) : null;
+  }
+  const salvar = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setOcupado(true);
+    setMsg(null);
+    try {
+      const r = await semQuedaDeRede(registrarEntregaDasChaves({ contratoId, data: data || null }));
+      setMsg(r.ok ? { ok: true, texto: "Data salva." } : { ok: false, texto: r.error });
+      if (r.ok) router.refresh();
+    } catch {
+      setMsg({ ok: false, texto: "Não foi possível salvar a data agora. Tente de novo." });
+    } finally {
+      setOcupado(false);
+    }
+  };
+  return (
+    <form onSubmit={salvar} className="mt-3 flex flex-wrap items-end gap-2" data-testid="conferencia-chaves">
+      <label className="flex flex-col gap-1 text-sm text-ink">
+        {ROTULO_CHAVES}
+        <CampoData value={data} onChange={(e) => setData(e.target.value)} aria-label={ROTULO_CHAVES} className="rounded-lg border border-line p-2 text-sm" data-testid="conferencia-chaves-input" />
+      </label>
+      <Button type="submit" variant="outline" disabled={ocupado} data-testid="conferencia-chaves-salvar">
+        Salvar data
+      </Button>
+      <p className="w-full text-xs text-muted">{AJUDA_CHAVES}</p>
+      {msg && (
+        <p role={msg.ok ? "status" : "alert"} className={`w-full text-sm ${msg.ok ? "text-forest" : "text-red-700"}`} data-testid="conferencia-chaves-msg">
+          {msg.texto}
+        </p>
+      )}
+    </form>
   );
 }

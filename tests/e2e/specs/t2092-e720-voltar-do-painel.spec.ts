@@ -15,8 +15,10 @@ const ids: Record<string, string> = {};
 
 // Asserção alterada (E1391, 11/12): "/dashboard/pedidos" passa de COM para SEM — aba do pedido de moradia, a fileira de
 // subabas logo acima já é a navegação (D13).
-const COM = ["/dashboard/imoveis", "/dashboard/visitas", "/dashboard/contratos"];
-const SEM = ["/dashboard", "/dashboard/conta/perfil", "/dashboard/notificacoes", "/dashboard/pedidos"];
+// Asserção alterada (E1421, ordem 2397): Anúncios, Visitas e Contratos são telas de aba — destino, sem o Voltar (passam
+// de COM para SEM). O Voltar do painel fica nas telas internas que não são aba (Ferramentas, Respostas rápidas).
+const COM = ["/dashboard/ferramentas", "/dashboard/respostas-rapidas"];
+const SEM = ["/dashboard", "/dashboard/conta/perfil", "/dashboard/notificacoes", "/dashboard/pedidos", "/dashboard/imoveis", "/dashboard/visitas", "/dashboard/contratos"];
 
 test.describe("T2092 — E720: o Voltar do painel nas telas internas sem voltar próprio @E720", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (precisa de sessão e da chave de serviço).");
@@ -47,7 +49,7 @@ test.describe("T2092 — E720: o Voltar do painel nas telas internas sem voltar 
         await expect(p.getByTestId("voltar-painel"), `${rota}: sem o Voltar do painel (não duplica)`).toHaveCount(0);
       }
       // Aberto direto, o Voltar leva ao início do painel.
-      await p.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
+      await p.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
       await p.getByTestId("voltar-painel").click();
       await p.waitForURL(/\/dashboard\/?$/, { timeout: 20_000 });
       await p.context().close();
