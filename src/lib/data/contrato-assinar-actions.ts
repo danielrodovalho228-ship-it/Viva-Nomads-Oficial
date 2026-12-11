@@ -36,6 +36,8 @@ import {
 } from "@/lib/contrato-assinar";
 import { qtdPetsCongelada } from "@/lib/anuncio/pets-regras";
 import { normalizarLimpezaEstadia } from "@/lib/anuncio/limpeza-estadia";
+import { extrasParaCongelar, type FonteDosExtras } from "@/lib/contrato/valores-do-aceite-servidor";
+import type { ExtrasDoAceite } from "@/lib/contrato/valores-do-aceite";
 import { motivoFaltamInstrucoes } from "@/lib/checkin";
 import { instrucoesPreenchidas } from "@/lib/checkin-servidor";
 import { nomeCompleto } from "@/lib/perfil/perfil-publico";
@@ -106,9 +108,12 @@ interface LinhaContrato {
   properties: { title?: string; address?: string | null; city?: string | null; owner_id?: string; pets_regras?: unknown } | null;
   pets_regras_congeladas?: unknown;
   property_id?: string;
-  /** Pacote de limpeza do anúncio agora (0144; só vale antes da 1ª assinatura). */
+  /** ORDEM-2403, adendo: a candidatura e a proposta do contrato (os valores fixam-se na aceitação). */
+  lead_id?: string | null;
+  proposta_id?: string | null;
+  /** Pacote de limpeza do aceite (antes da 1ª assinatura; contrato anterior à regra: o do anúncio agora). */
   limpeza_viva?: unknown;
-  /** Condomínio + contas fixas do anúncio agora (só vale antes da 1ª assinatura). */
+  /** Condomínio + contas fixas do aceite (antes da 1ª assinatura; contrato anterior à regra: os do anúncio agora). */
   outros_custos_vivos?: number;
   /** Pets do inquilino agora (só vale antes da 1ª assinatura; depois vale o congelado). */
   qtd_pets_vivos?: number;
@@ -119,7 +124,7 @@ interface LinhaContrato {
 // E197: as colunas do estado (status, assinaturas e pagamentos com anulado_em) são as de COLUNAS_ESTADO_CONTRATO —
 // sem anulado_em, um pagamento anulado contava como 1º pagamento no detalhe e não na lista.
 const COLUNAS =
-  "id, tenant_id, status, periodo, aluguel_mensal, prazo_total_dias, qtd_ocupantes, created_at, assinado_proprietario_em, assinado_inquilino_em, pets_regras_congeladas, property_id, properties(title, address, city, owner_id, pets_regras), contrato_blocos(inicio, fim, status), pagamentos_bloco(tipo, confirmado_pelo_inquilino, anulado_em)";
+  "id, tenant_id, status, periodo, aluguel_mensal, prazo_total_dias, qtd_ocupantes, created_at, assinado_proprietario_em, assinado_inquilino_em, pets_regras_congeladas, property_id, lead_id, proposta_id, properties(title, address, city, owner_id, pets_regras), contrato_blocos(inicio, fim, status), pagamentos_bloco(tipo, confirmado_pelo_inquilino, anulado_em)";
 
 function objetoOuVazio(v: unknown): Record<string, unknown> {
   return v && typeof v === "object" && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
@@ -149,8 +154,30 @@ async function contarPetsDoInquilino(tenantId: string, estrito = false): Promise
 async function completarPets(c: LinhaContrato, estrito = false): Promise<void> {
   if (!c.assinado_proprietario_em && !c.assinado_inquilino_em) {
     c.qtd_pets_vivos = await contarPetsDoInquilino(c.tenant_id, estrito);
-    c.limpeza_viva = await lerLimpezaViva(c.property_id, estrito);
-    c.outros_custos_vivos = await lerOutrosCustosVivos(c.property_id, estrito);
+    // ORDEM-2403, adendo: o que se lê antes da 1ª assinatura são os valores ACEITES — o que se lê é o que se assina.
+    const extras = await extrasDoContrato(c, estrito);
+    c.limpeza_viva = extras.limpezaEstadia;
+    c.outros_custos_vivos = extras.outrosCustosMes;
+  }
+}
+
+/**
+ * ORDEM-2403, adendo (classe B; coordenador, 11/12/2026): os extras fixam-se na ACEITAÇÃO — os da versão aceite da
+ * proposta, ou os da cópia do anúncio guardada no aceite da candidatura (0390). Sem nenhum dos dois (contrato anterior
+ * à regra), os do anúncio agora, como antes. Estrito (o caminho que assina): a falha lança; na tela, falha = 0, como antes.
+ */
+async function extrasDoContrato(c: LinhaContrato, estrito: boolean): Promise<ExtrasDoAceite & { fonte: FonteDosExtras }> {
+  const doAnuncio = async () => ({
+    outrosCustosMes: await lerOutrosCustosVivos(c.property_id, estrito),
+    limpezaEstadia: normalizarLimpezaEstadia(await lerLimpezaViva(c.property_id, estrito)),
+  });
+  const admin = createAdminClient();
+  try {
+    if (!admin) throw new LeituraDaAssinaturaFalhou("sem cliente");
+    return await extrasParaCongelar(admin, { lead_id: c.lead_id ?? null, proposta_id: c.proposta_id ?? null }, doAnuncio);
+  } catch (e) {
+    if (estrito) throw e instanceof LeituraDaAssinaturaFalhou ? e : new LeituraDaAssinaturaFalhou("valores do aceite");
+    return { fonte: "anuncio", outrosCustosMes: 0, limpezaEstadia: null };
   }
 }
 
@@ -432,14 +459,17 @@ async function prepararParaAssinar(admin: AdminAssinatura, contratoId: string): 
   // Primeira assinatura: congela as regras de pets do anúncio no contrato (uma vez só), para a outra parte
   // assinar o mesmo resumo/hash mesmo que o dono mude o anúncio depois.
   if (c && !c.assinado_proprietario_em && !c.assinado_inquilino_em && c.pets_regras_congeladas == null) {
+    // ORDEM-2403, adendo: congela os extras ACEITES (proposta aceite ou cópia do aceite), não os do anúncio do dia.
+    const extras = await extrasDoContrato(c, true);
     const { error: erroCongela } = await admin
       .from("contratos")
       .update({
         pets_regras_congeladas: {
           ...(objetoOuVazio(c.properties?.pets_regras)),
           qtdPetsCandidatura: await contarPetsDoInquilino(c.tenant_id, true),
-          limpezaEstadia: normalizarLimpezaEstadia(await lerLimpezaViva(c.property_id, true)),
-          outrosCustosMes: await lerOutrosCustosVivos(c.property_id, true),
+          limpezaEstadia: extras.limpezaEstadia,
+          outrosCustosMes: extras.outrosCustosMes,
+          valoresDe: extras.fonte,
         },
       })
       .eq("id", c.id)
@@ -451,10 +481,10 @@ async function prepararParaAssinar(admin: AdminAssinatura, contratoId: string): 
   // Pacote de limpeza (0144): congelado junto, também em contrato ainda não assinado que já tinha as regras de pets congeladas
   // antes desta regra; a chave limpezaEstadia presente (mesmo null) marca "já congelado".
   if (c && !c.assinado_proprietario_em && !c.assinado_inquilino_em && c.pets_regras_congeladas != null && !("limpezaEstadia" in objetoOuVazio(c.pets_regras_congeladas))) {
-    const pacote = normalizarLimpezaEstadia(await lerLimpezaViva(c.property_id, true));
+    const extras = await extrasDoContrato(c, true);
     const { error: erroPacote } = await admin
       .from("contratos")
-      .update({ pets_regras_congeladas: { ...objetoOuVazio(c.pets_regras_congeladas), limpezaEstadia: pacote, outrosCustosMes: await lerOutrosCustosVivos(c.property_id, true) } })
+      .update({ pets_regras_congeladas: { ...objetoOuVazio(c.pets_regras_congeladas), limpezaEstadia: extras.limpezaEstadia, outrosCustosMes: extras.outrosCustosMes, valoresDe: extras.fonte } })
       .eq("id", c.id)
       .is("assinado_proprietario_em", null)
       .is("assinado_inquilino_em", null);

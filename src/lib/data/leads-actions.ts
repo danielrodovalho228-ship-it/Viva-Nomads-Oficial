@@ -26,6 +26,7 @@ import { docsInquilinoCompletos } from "@/lib/data/documentos-inquilino-servidor
 import { MSG_DOCS_INQUILINO } from "@/lib/documentos-inquilino";
 import { PROPOSTA_FORA_DO_FECHAMENTO, preAceiteExpiradoDoLead, propostaDoFechamentoDoLead, type TermosDoAcordo } from "@/lib/data/propostas-servidor";
 import { taxaDoLeadDoDono, type TaxaDoLead } from "@/lib/data/taxa-dono-servidor";
+import { guardarCopiaDoAceite } from "@/lib/contrato/valores-do-aceite-servidor";
 import { conflitoNoImovel, MSG_DATAS_SEM_CONFERIR } from "@/lib/data/periodo-servidor";
 import { periodoDaEstadia } from "@/lib/contrato-periodo";
 import { estadosIdentidade } from "@/lib/identidade/estado-servidor";
@@ -97,6 +98,11 @@ export async function aceitarCandidatura(leadId: string): Promise<ActionResult> 
   const t = await taxaDoDonoAgora(admin, user.id).catch(() => null);
   if (!t) return { ok: false, error: MSG_TAXA_SEM_LEITURA };
   const comissao = t.taxa;
+  // ORDEM-2403, adendo (classe B; coordenador, 11/12/2026): os valores fixam-se na ACEITAÇÃO. Sem proposta, guarda-se
+  // aqui a cópia do anúncio (aluguel, condomínio, contas fixas e limpeza) — é ela que o contrato leva e a 1.ª assinatura
+  // congela, mesmo que o dono edite o anúncio depois. Sem a cópia gravada, não aceita.
+  if (!(await guardarCopiaDoAceite(admin, leadId, lead.property_id as string)))
+    return { ok: false, error: "Não foi possível guardar os valores do aceite agora. Tente de novo." };
 
   const { data: aceitou, error: uErr } = await admin
     .from("leads")
