@@ -4,7 +4,7 @@
   quando der 0, aponta qual campo afrouxar. Módulo PURO (sem imports).
 
   Espelha a regra do banco `compatibilidade_pedidos` (0064/0065): mesma cidade,
-  vagas ≥ ocupantes, total ≤ orçamento × 1,10, prazo dentro de [mín, máx],
+  vagas ≥ ocupantes, total ≤ orçamento (E1415: a 100%; o total é o do cartão), prazo dentro de [mín, máx] (a cópia de cabeNoPrazo),
   livre e disponível na entrada, pet/criança aceitos, faixa aceita. A regra
   OFICIAL (a que avisa os donos) segue no banco; aqui é só a estimativa da tela.
 */
@@ -67,11 +67,14 @@ export function avaliarImovel(p: RascunhoPedido, im: ImovelDaCidade): Avaliacao 
   const faixa = dias < 90 ? "temporada" : "media_estadia";
   const ok: Record<Regra, boolean> = {
     ocupantes: im.maxHospedes != null && im.maxHospedes >= p.ocupantes,
-    orcamento: im.total <= p.orcamento * 1.1,
+    orcamento: im.total <= p.orcamento,
+    // A regra da duração é cabeNoPrazo (src/lib/pedidos/prazo.ts); o contador fica puro (E1116) e a cópia é travada
+    // contra ela em e1415-aviso-pedido.test.ts (A6), com os mínimos e máximos padrão já aplicados pela leitura.
     prazo: dias >= im.minDias && dias <= im.maxDias,
     entrada:
       !im.ocupadoNoPeriodo &&
-      (im.disponivelAte == null || im.disponivelAte >= p.dataInicio) &&
+      // E1415: livre ATÉ a saída, como o banco (available_until ≥ saída).
+      (im.disponivelAte == null || im.disponivelAte >= saidaDoPedido(p.dataInicio, p.prazoMeses)) &&
       (im.disponivelDesde == null || im.disponivelDesde <= p.dataInicio),
     pet: !p.pets || im.aceitaPets,
     criancas: !p.criancas || im.aceitaCriancas,
@@ -92,7 +95,7 @@ function textoDica(regra: Regra, so: ImovelDaCidade[], p: RascunhoPedido): strin
   switch (regra) {
     case "orcamento": {
       const menor = Math.min(...so.map((i) => i.total));
-      const sugerido = Math.ceil(menor / 1.1 / 50) * 50;
+      const sugerido = Math.ceil(menor / 50) * 50;
       return `Com orçamento de ${brl(sugerido)} por mês, ${imoveis(n)} ${combinariam(n)}.`;
     }
     case "entrada":
