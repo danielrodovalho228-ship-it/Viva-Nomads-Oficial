@@ -519,7 +519,9 @@ test("E4f3: as escritas ao banco no criar do anúncio são exatamente as de hoje
   ]);
 });
 
-test("E4f3: as escritas ao banco no atualizar do anúncio são exatamente as de hoje (lista fechada, 39 linhas)", () => {
+// ASSERÇÃO ALTERADA (E1436): mais uma linha com await no atualizar — a LEITURA do veredito da coerência das fotos
+// (recusaDeCoerenciaDoAnuncio, antes do aceite da IA). Não escreve no banco; a lista passa de 39 para 40 linhas.
+test("E4f3: as escritas ao banco no atualizar do anúncio são exatamente as de hoje (lista fechada, 40 linhas)", () => {
   assert.deepEqual(escritasAoBanco("updateProperty"), [
     "const supabase = await createClient();",
     "if (!supabase) return { ok: true, demo: true };",
@@ -554,6 +556,7 @@ test("E4f3: as escritas ao banco no atualizar do anúncio são exatamente as de 
     "const fechada = await cidadeFechada(supabase, user.id, input.city);",
     "const leitura = antes?.status === \"draft\" ? await lerRascunhoDoDonoComErro(supabase, id) : { rascunho: null, erro: null };",
     "const falta = await faltaParaPublicar(supabase, user.id, id);",
+    "const misturadas = await recusaDeCoerenciaDoAnuncio(createAdminClient(), id, user.id);",
     "const semAceite = await exigirAceiteIa(supabase, id, input.aceiteIa, user.id);",
     "const cepDoRascunho = await cepDoRascunhoDoImovel(supabase, id);",
     "const { error: pubErr } = await supabase",

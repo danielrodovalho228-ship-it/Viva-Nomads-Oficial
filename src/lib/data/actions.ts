@@ -36,6 +36,7 @@ import { textoEmail, textoPlano } from "@/lib/notifications/texto-seguro";
 import { corpoMensagemNova } from "@/lib/notifications/corpo-e267-restante";
 import { registrarIntencaoDeAnunciar } from "@/lib/data/intencao-servidor";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { recusaDeCoerenciaDoAnuncio } from "@/lib/fotos/coerencia-servidor";
 import { registrarAtivacao } from "@/lib/ativacao/servidor";
 import type { EligibilityState, QualityState } from "@/lib/qualification";
 import {
@@ -1392,6 +1393,10 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
     if (semRespostas) return { ok: false, id, error: `${semRespostas} Suas alterações foram salvas.` };
     const falta = await faltaParaPublicar(supabase, user.id, id);
     if (falta) return { ok: false, id, error: `${falta} Suas alterações foram salvas.` };
+    // E1436: o conjunto de fotos julgado misturado (fotos_coerencia) só publica com a confirmação do dono de que são do
+    // mesmo imóvel; a recusa nomeia as fotos e diz o que fazer. Sem veredito, coerente ou confirmado: segue.
+    const misturadas = await recusaDeCoerenciaDoAnuncio(createAdminClient(), id, user.id);
+    if (misturadas) return { ok: false, id, error: `${misturadas} Suas alterações foram salvas.` };
     if (antes?.status !== "active") {
       const semAceite = await exigirAceiteIa(supabase, id, input.aceiteIa, user.id);
       if (semAceite) return { ok: false, id, error: `${semAceite} Suas alterações foram salvas.` };

@@ -5299,6 +5299,18 @@
         "t87-denunciar-mensagem"
       ]
     },
+    "src/lib/data/coerencia-actions.ts#conferirCoerenciaFotos": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "src/lib/data/coerencia-actions.ts#confirmarFotosDoMesmoImovel": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": []
+    },
     "src/lib/data/deteccao-actions.ts#analisarFotosDoAnuncio": {
       "personas": [
         "proprietario"
