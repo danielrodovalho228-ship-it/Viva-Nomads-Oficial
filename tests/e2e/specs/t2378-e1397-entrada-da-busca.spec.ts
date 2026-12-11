@@ -84,7 +84,8 @@ test.describe("T2378 — E1397: a entrada da busca à FF", () => {
       await expect(folha.getByRole("combobox", { name: "Para onde você vai?" })).toHaveValue("Uberlândia, MG");
       await expect(folha.getByRole("group", { name: "Quando?" })).toBeVisible();
       await expect(folha.getByLabel("Entrada a partir de")).toBeVisible();
-      await expect(folha.getByText("Por quanto tempo?")).toBeVisible();
+      // ASSERÇÃO ALTERADA (E1415 / M10, ORDEM-DUET-2376): o rótulo novo do grupo da duração.
+      await expect(folha.getByText("Quanto tempo você quer ficar?")).toBeVisible();
       await expect(folha.getByRole("combobox", { name: "Orçamento mensal" })).toBeVisible();
       await expect(folha.getByRole("group", { name: "Moradores" })).toBeVisible();
       await expect(folha.getByRole("button", { name: "Buscar", exact: true })).toBeVisible();

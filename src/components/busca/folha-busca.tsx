@@ -122,7 +122,7 @@ export function FolhaBusca({
           )}
           {/* I1: a entrada e por quanto tempo (o mesmo ?periodo= e a mesma conta de ocupação do E1298). */}
           <div data-testid="grupo-opcoes-estadia">
-            <p className="text-sm font-semibold text-ink">Por quanto tempo?</p>
+            <p className="text-sm font-semibold text-ink">Quanto tempo você quer ficar?</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {cinzaEstadia.map(({ o, fc }) => (
                 <Chip
