@@ -76,6 +76,22 @@ for (const altura of [844, 667]) {
       expect(solta.w, "a mesma espessura solta: prender não empurra a lista").toBe("1px");
       expect(solta.cor, "solta, a borda não se vê").toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
     });
+
+    // Pista 3 (ordem 2400): a borda também tem de nascer certa. Recarregada a página já rolada (o navegador devolve a
+    // rolagem), a faixa está presa desde a primeira pintura — sem esperar o primeiro gesto de rolar.
+    test("recarregada já rolada, a faixa nasce presa e com a borda", async ({ page }) => {
+      await page.goto("/buscar", { waitUntil: "domcontentloaded" });
+      await expect(page.locator(CARTAO).first()).toBeVisible({ timeout: 30_000 });
+      await page.evaluate(() => window.scrollTo(0, 300));
+      await expect(page.getByTestId("busca-topo-fixo")).toHaveAttribute("data-presa", "1");
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await expect(page.locator(CARTAO).first()).toBeVisible({ timeout: 30_000 });
+      await expect.poll(() => page.evaluate(() => window.scrollY), { message: "o navegador devolveu a rolagem" }).toBeGreaterThan(0);
+      const faixa = page.getByTestId("busca-topo-fixo");
+      await expect(faixa, "sem rolar de novo, a faixa já está presa").toHaveAttribute("data-presa", "1");
+      const cor = await faixa.evaluate((el) => getComputedStyle(el).borderBottomColor);
+      expect(cor, "e a borda já se vê").not.toMatch(/rgba\(0, 0, 0, 0\)|transparent/);
+    });
   });
 }
 
