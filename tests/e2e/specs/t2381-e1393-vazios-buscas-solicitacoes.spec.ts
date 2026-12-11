@@ -17,10 +17,16 @@ async function desenhoDoVazio(page: Page, nome: string, frase: RegExp) {
   await expect(desenho, `o desenho "${nome}"`).toHaveCount(1, { timeout: 20_000 });
   await expect(desenho).toBeVisible();
   expect(await page.locator("main svg[data-ilustracao]").count(), "um desenho só").toBe(1);
-  const c = (await desenho.boundingBox())!;
-  expect([Math.round(c.width), Math.round(c.height)]).toEqual([128, 96]);
-  const texto = (await page.getByRole("main").getByText(frase).first().boundingBox())!;
-  expect(c.y + c.height, "o desenho antes da frase").toBeLessThanOrEqual(texto.y);
+  // Pista 3: depois de apagar a última, o vazio da lista é trocado pelo da página quando o servidor a redesenha — a medida
+  // repete até o nó ficar estável (antes, um boundingBox() de um nó já solto vinha null e a trava tropeçava).
+  await expect
+    .poll(async () => {
+      const c = await desenho.boundingBox();
+      const texto = await page.getByRole("main").getByText(frase).first().boundingBox();
+      if (!c || !texto) return "a medir";
+      return { tamanho: [Math.round(c.width), Math.round(c.height)], antesDaFrase: c.y + c.height <= texto.y };
+    }, { message: "o desenho 128×96 antes da frase", timeout: 15_000 })
+    .toEqual({ tamanho: [128, 96], antesDaFrase: true });
   await expect(page.getByTestId("estado-vazio-icone"), "sem o ícone de linha").toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
 }
