@@ -217,7 +217,6 @@ function PedidoForm() {
   const tituloConfirmacao = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     if (!resultado || !confirmacao.current) return;
-    rolarParaVer(confirmacao.current);
     tituloConfirmacao.current?.focus({ preventScroll: true });
   }, [resultado]);
   // Contador ao vivo (ordem 8dca1437): a resposta guarda a chave dos campos que a geraram,
