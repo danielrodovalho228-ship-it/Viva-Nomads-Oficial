@@ -118,7 +118,8 @@ test.describe("T-TRAV-B — Pedido: identidade não vaza antes do aceite @critic
     });
 
     await pageDono.goto("/dashboard/pedidos-cidade", { waitUntil: "networkidle" });
-    await expect(pageDono.getByRole("heading", { name: /Pedidos de moradia/i })).toBeVisible();
+    // Asserção alterada (E1421, ordem 2397): o título é o nome da aba ("Pedidos na cidade").
+    await expect(pageDono.getByRole("heading", { level: 1, name: "Pedidos na cidade", exact: true })).toBeVisible();
     // Deixa o RSC/streaming assentar antes de inspecionar o fio.
     await pageDono.waitForTimeout(1500);
 
@@ -238,7 +239,8 @@ test.describe("T-TRAV-C — Candidatura sem verificação = confirmação + nudg
   test("acompanhamento em /dashboard/candidaturas usa vocabulário digno (nunca 'recusada')", async ({ browser }) => {
     const page = await entrar(browser, m.inq.email, senha);
     await page.goto("/dashboard/candidaturas", { waitUntil: "domcontentloaded" });
-    await expect(page.getByRole("heading", { name: /Minhas candidaturas/i })).toBeVisible({ timeout: 30_000 });
+    // Asserção alterada (E1421, ordem 2397): o título é o nome da aba ("Candidaturas").
+    await expect(page.getByRole("heading", { level: 1, name: "Candidaturas", exact: true })).toBeVisible({ timeout: 30_000 });
     // A candidatura do caso anterior está na lista (senão a ausência abaixo não prova nada).
     await expect(page.locator("main").getByText(`Studio da travessia C ${m.sufixo}`).first()).toBeVisible({ timeout: 20_000 });
     // A página sobrevive ao reload (estado no servidor, não no cliente).

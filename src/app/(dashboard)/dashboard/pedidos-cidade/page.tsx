@@ -4,7 +4,7 @@ import { getPedidosParaProprietario } from "@/lib/data/pedidos-actions";
 import { PedidosDonoClient } from "./pedidos-dono-client";
 
 export const metadata: Metadata = {
-  title: "Pedidos de moradia",
+  title: "Pedidos na cidade",
   robots: { index: false, follow: false },
 };
 
