@@ -47,11 +47,14 @@ test("E1406: ?precomin e ?preco juntos sobrevivem à carga e ao recarregar", asy
 });
 
 test("E1407: o 5.000+ da folha Filtros aparece na folha Buscar; um teto na folha Buscar troca-o nas duas", async ({ page }) => {
-  await abrir(page, `?local=${CIDADE}`);
-  await abrirFiltros(page, "preco");
-  await page.getByTestId("faceta-preco-min-5000").click();
-  await page.getByTestId("aplicar-filtros").click();
+  // O 5.000+ entra pelo URL — o mesmo estado que a barra do Preço da folha Filtros escreve. Clicar na faceta não serve:
+  // sem imóvel de R$ 5.000+ (o laboratório e os exemplos), ela fica em cinza (E42) e o clique não passa.
+  await abrir(page, `?local=${CIDADE}&precomin=5000`);
   await expect.poll(() => params(page).get("precomin")).toBe("5000");
+  await abrirFiltros(page, "preco");
+  await expect(page.getByTestId("faceta-preco-min-5000"), "a folha Filtros mostra o 5.000+").toHaveAttribute("aria-checked", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("aplicar-filtros")).toHaveCount(0);
   await page.getByTestId("barra-abrir").click();
   const orc = page.getByTestId("folha-busca-orcamento");
   await expect(orc.locator("option:checked")).toHaveText("R$ 5.000+");
@@ -118,15 +121,16 @@ test("E1412 + M9: na folha Filtros, o 'Número exato' de quartos e de banheiros 
   const corpo = page.getByTestId("secao-quartos-corpo");
   await expect(corpo.getByTestId("faceta-exato"), "M9: escondido antes de escolher").toHaveCount(0);
   await expect(corpo.getByTestId("faceta-exato-banheiros")).toHaveCount(0);
-  await corpo.getByTestId("faceta-quartos-2").click();
+  // O número tem de ter estoque (os outros ficam em cinza): 1 quarto e 1 banheiro existem no laboratório e nos exemplos.
+  await corpo.getByTestId("faceta-quartos-1").click();
   await expect(corpo.getByTestId("faceta-exato")).toBeVisible();
-  await expect(corpo.getByTestId("rotulo-exato")).toHaveText("Exatamente 2");
+  await expect(corpo.getByTestId("rotulo-exato")).toHaveText("Exatamente 1");
   await corpo.getByTestId("faceta-banheiros-1").click();
   await expect(corpo.getByTestId("faceta-exato-banheiros"), "E1412: também na folha Filtros").toBeVisible();
   await expect(corpo.getByTestId("rotulo-exato-banheiros")).toHaveText("Exatamente 1");
   // Desmarcar o número tira o "exato" junto (não fica ligado às escondidas).
   await corpo.getByTestId("faceta-exato").check();
-  await corpo.getByTestId("faceta-quartos-2").click();
+  await corpo.getByTestId("faceta-quartos-1").click();
   await expect(corpo.getByTestId("faceta-exato")).toHaveCount(0);
   await page.getByTestId("aplicar-filtros").click();
   await expect.poll(() => params(page).has("exato")).toBe(false);
@@ -137,8 +141,8 @@ test("M9: na folha dedicada Quartos e banheiros, a mesma regra", async ({ page }
   await page.getByTestId("pilula-quartos").click();
   const folha = page.getByTestId("folha-quartos");
   await expect(folha.getByTestId("faceta-exato")).toHaveCount(0);
-  await folha.getByTestId("faceta-quartos-3").click();
-  await expect(folha.getByTestId("rotulo-exato")).toHaveText("Exatamente 3");
+  await folha.getByTestId("faceta-quartos-1").click();
+  await expect(folha.getByTestId("rotulo-exato")).toHaveText("Exatamente 1");
 });
 
 for (const largura of [390, 1280]) {
