@@ -222,7 +222,6 @@ export function SearchClient({
     // E1406 (ordem 2404): mínimo e máximo juntos voltam os dois do URL (antes o teto apagava o mínimo).
     const preco = precoDaUrl(sp);
     if (preco.maxPrice) setMaxPrice(preco.maxPrice);
-    if (preco.minPrice) setMinPrice(preco.minPrice);
     // E1390: quartos 1+ a 5+ (ou Studio), banheiros, "Número exato" e acessibilidade — a MESMA leitura do alerta.
     const qb = quartosBanheirosDaUrl(sp);
     if (qb.minBedrooms) setMinBedrooms(qb.minBedrooms);
@@ -447,7 +446,6 @@ export function SearchClient({
     setGeoCenter(null);
     setRadiusKm(DEFAULT_RADIUS_KM);
     definirFiltrosDoPainel(FILTROS_PAINEL_VAZIOS);
-    limparForaDaFolha();
     setEstadoDestino({ destino: null, modo: "carro", ate: 0 });
     setSort("relevance");
   }
