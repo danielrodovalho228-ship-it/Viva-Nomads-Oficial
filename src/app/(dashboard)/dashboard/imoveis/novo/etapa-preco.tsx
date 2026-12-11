@@ -158,7 +158,6 @@ export function EtapaPreco(p: {
             value={p.utilitiesEstimate || null}
             onChange={(v) => {
               p.setUtilitiesEstimate(v ?? 0);
-              p.tirarSugestao("consumo");
             }}
             placeholder="200"
             className={cn(CLASSE_CAMPO_V2, "border-line")}
