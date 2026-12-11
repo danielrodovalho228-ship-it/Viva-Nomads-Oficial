@@ -183,6 +183,7 @@ for (const largura of LARGURAS_VARREDURA) {
         test.skip(info.project.name !== "chromium", "só no projeto do site (chromium)");
         test.setTimeout(180_000);
         await page.route(fotoFicticiaDoLab, (r) => r.fulfill({ status: 200, contentType: "image/png", body: PNG_FICTICIO }));
+        await page.route((u) => u.pathname === "/_next/image" && !fotoFicticiaDoLab(u), (r) => r.abort()); // MUTANTE: foto real quebrada
         if (pagina.nome === "anuncio") {
           await page.goto("/buscar", { waitUntil: "domcontentloaded" });
           const link = page.locator("[data-testid=card-resultado] a[href^='/imoveis/']").first();
