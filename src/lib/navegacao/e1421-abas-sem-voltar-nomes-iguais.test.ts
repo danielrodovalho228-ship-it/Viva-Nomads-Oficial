@@ -10,6 +10,7 @@ import { readFileSync } from "node:fs";
 import { ABAS_MORADOR, ABAS_PROPRIETARIO } from "../../config/abas-painel.ts";
 import { ehAbaRaizApp, tituloDaTelaApp } from "../nav-mobile.ts";
 import { painelMostraVoltar } from "./voltar-painel.ts";
+import { tituloDoLadoMorador } from "../contratos/area-dono.ts";
 
 type Papel = "morador" | "proprietario";
 const ABAS: Record<Papel, typeof ABAS_MORADOR> = { morador: ABAS_MORADOR, proprietario: ABAS_PROPRIETARIO };
@@ -81,31 +82,30 @@ const ARQUIVO_POR_PAPEL: Partial<Record<Papel, Record<string, string>>> = {
 };
 
 /**
- * Contratos: a seção do morador (contratos/page.tsx) diz "Contrato"; mas quem está no papel de dono e ainda não tem
- * imóvel também vê essa seção — aí o título é o da aba do dono ("Contratos"), o mesmo do cabeçalho do app.
+ * Contratos: a seção do morador diz "Contrato"; mas quem está no papel de dono e ainda não tem imóvel também vê essa
+ * seção (E167) — aí o título é o da aba do dono ("Contratos"), o mesmo da subaba e do cabeçalho. Quem escolhe é o
+ * ContratosPorModo, pelo papel em uso — o mesmo que escolhe o lado.
  */
-const TITULO_DA_SECAO_DO_MORADOR = /const tituloInquilino = !temImovel && modoInicial === "owner" \? "([^"]+)" : "([^"]+)";/;
-function tituloDoMoradorEmContratos(arquivo: string): string[] {
-  const fonte = readFileSync(arquivo, "utf8");
-  const m = fonte.match(TITULO_DA_SECAO_DO_MORADOR);
-  if (!m || !/data-testid="secao-contratos-inquilino">\s*<PageTitle title=\{tituloInquilino\}/.test(fonte)) return [];
-  return [m[2]];
+const POR_MODO = PAGINAS + "contratos/contratos-por-modo.tsx";
+function tituloDoMoradorEmContratos(): string[] {
+  const fonte = readFileSync(POR_MODO, "utf8");
+  return /data-testid="secao-contratos-inquilino">\s*<PageTitle title=\{tituloDoLadoMorador\(mode\)\}/.test(fonte) ? [tituloDoLadoMorador("tenant")] : [];
 }
 
 test("E1421: dono sem imóvel em /dashboard/contratos vê a lista do morador com o nome da aba do dono", () => {
-  const fonte = readFileSync(PAGINAS + "contratos/page.tsx", "utf8");
-  const m = fonte.match(TITULO_DA_SECAO_DO_MORADOR);
-  assert.ok(m, "o título da seção do morador escolhe pelo papel em uso");
-  assert.equal(m[1], tituloDaTelaApp("/dashboard/contratos", ABAS_PROPRIETARIO));
-  assert.equal(m[2], tituloDaTelaApp("/dashboard/contratos", ABAS_MORADOR));
+  assert.equal(tituloDoLadoMorador("owner"), tituloDaTelaApp("/dashboard/contratos", ABAS_PROPRIETARIO));
+  assert.equal(tituloDoLadoMorador("tenant"), tituloDaTelaApp("/dashboard/contratos", ABAS_MORADOR));
+  // O título decide no mesmo sítio e pelo mesmo modo que o lado — nunca pelo modo do servidor só.
+  assert.match(readFileSync(POR_MODO, "utf8"), /<PageTitle title=\{tituloDoLadoMorador\(mode\)\}/);
+  assert.doesNotMatch(readFileSync(PAGINAS + "contratos/page.tsx", "utf8"), /<PageTitle/);
 });
 
 test("E1421: o título da página diz o nome da aba do papel", () => {
   for (const { caminho, nome, papel } of telasDeAba().filter((t) => t.caminho.startsWith("/dashboard/"))) {
     const arquivo = ARQUIVO_POR_PAPEL[papel]?.[caminho] ?? ARQUIVO_DO_TITULO[caminho];
     assert.ok(arquivo, `sem arquivo de título para ${caminho}`);
-    // Contratos: a página do servidor tem a seção do morador; a do dono mora no contratos-client.
-    const titulos = caminho === "/dashboard/contratos" && papel === "morador" ? tituloDoMoradorEmContratos(PAGINAS + arquivo) : titulosDaPagina(PAGINAS + arquivo);
+    // Contratos: a seção do morador mora no contratos-por-modo; a do dono no contratos-client.
+    const titulos = caminho === "/dashboard/contratos" && papel === "morador" ? tituloDoMoradorEmContratos() : titulosDaPagina(PAGINAS + arquivo);
     assert.ok(titulos.length > 0, `sem PageTitle em ${arquivo}`);
     for (const t of titulos) assert.equal(t, nome, `${papel} ${arquivo}`);
   }
