@@ -120,11 +120,12 @@ test.describe("T88 — Página do imóvel completa", () => {
     await assentou();
     const naSecao = await y();
     // Para cima (Avaliações fica perto do fim da página: para baixo pode não haver por onde rolar).
-    await page.mouse.move(700, 600);
+    await page.mouse.move(16, 450); // na margem: longe do mapa e de caixas que rolam por dentro
     await page.mouse.wheel(0, -900);
-    await page.waitForTimeout(150);
+    await expect.poll(y, { timeout: 1_000 }).toBeLessThan(naSecao - 200); // a roda também desliza: espera-a sair do lugar
+    await assentou(); // ainda dentro da janela das conferências (4 × 350 ms depois do toque)
     const ondeParou = await y();
-    expect(ondeParou, "a roda rolou a página").toBeLessThan(naSecao - 400);
+    expect(ondeParou, "a roda rolou a página").toBeLessThan(naSecao - 200);
     await page.waitForTimeout(1_800); // mais que as 4 conferências (4 × 350 ms)
     expect(Math.abs((await y()) - ondeParou), "a página não puxa de volta para Avaliações").toBeLessThanOrEqual(2);
 

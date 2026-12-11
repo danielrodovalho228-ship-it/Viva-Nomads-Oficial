@@ -38,7 +38,14 @@ test("a conferência confere a regra antes de rolar e guarda o caminho da rolage
   const conferir = f.slice(f.indexOf("const conferir = () =>"), f.indexOf("trava.current = window.setTimeout(conferir, 350);\n  }"));
   assert.match(conferir, /aPessoaRolou\(\{ deixada: deixada\.current, agora: window\.scrollY \}\)/);
   assert.ok(conferir.indexOf("aPessoaRolou") < conferir.indexOf("ir()"), "confere antes de rolar de novo");
-  assert.match(f, /deixada\.current = \{ de: window\.scrollY, alvo:/);
+  assert.match(f, /deixada\.current = \{ de: window\.scrollY, alvo: window\.scrollY \}/);
+});
+
+test("Pista 3: a rolagem da aba é instantânea e a página é guardada DEPOIS de rolar (sem deslize que anule outra rolagem)", () => {
+  const ir = f.slice(f.indexOf("const ir = () =>"), f.indexOf("    ir();\n"));
+  assert.match(ir, /behavior: "instant"/);
+  assert.doesNotMatch(ir, /behavior: "(auto|smooth)"/);
+  assert.ok(ir.indexOf("window.scrollTo(") < ir.indexOf("deixada.current ="), "guarda onde ficou depois de rolar");
 });
 
 test("roda, toque e teclado da pessoa cancelam as conferências que faltam", () => {
