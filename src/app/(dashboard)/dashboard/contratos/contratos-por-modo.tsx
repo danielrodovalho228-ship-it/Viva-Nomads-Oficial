@@ -37,7 +37,7 @@ export function ContratosPorModo({
       <div data-testid="contratos-modo-morador">
         {/* E1421: o título é o da aba do papel em uso — "Contratos" para o dono sem imóvel, que também cai aqui. */}
         <section className="mb-8" data-testid="secao-contratos-inquilino">
-          <PageTitle title={tituloDoLadoMorador(mode)} subtitle={subtituloInquilino} />
+          <PageTitle title={"Contrato"} subtitle={subtituloInquilino} />
           {inquilino}
         </section>
       </div>
