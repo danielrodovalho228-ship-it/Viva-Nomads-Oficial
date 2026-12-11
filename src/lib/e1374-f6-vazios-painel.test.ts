@@ -42,7 +42,8 @@ const VAZIOS: [string, string, string][] = [
   ["app/(dashboard)/dashboard/servicos/avaliacao/page.tsx", "TITULO_SEM_IMOVEL", "anunciar"],
   ["app/(dashboard)/dashboard/servicos/page.tsx", '"Nenhum pedido ainda"', "manutencao"],
   ["app/(dashboard)/dashboard/visao-geral-client.tsx", '"Salve seus favoritos"', "favoritos"],
-  ["app/(dashboard)/dashboard/buscas/page.tsx", '"Nenhuma busca salva ainda"', "busca"],
+  // Asserção alterada (E1393, 11/12): o vazio das buscas salvas passou a um componente só (página e lista).
+  ["components/busca/vazio-buscas-salvas.tsx", '"Nenhuma busca salva ainda"', "busca"],
   ["app/(dashboard)/dashboard/garantias/garantias-client.tsx", '"Nenhuma caução ainda"', "seguranca"],
   ["app/(dashboard)/dashboard/visitas/page.tsx", '"Nenhuma visita ainda"', "agenda"],
   ["app/(dashboard)/dashboard/solicitacoes/page.tsx", '"Nenhuma solicitação ainda"', "manutencao"],
