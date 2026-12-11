@@ -119,8 +119,13 @@ test.describe("t2388 — ORDEM-DUET-2330: o Passo 8 real no desenho do Cadastro 
       await expect(page.getByTestId("consumo-real").locator('input[type="radio"]')).toHaveCount(1);
 
       // 4. A grelha: lado a lado no computador; um por baixo do outro no telemóvel.
-      const cond = await caixa(page.locator('label[for="condominio"]'));
-      const cons = await caixa(page.locator('[data-testid="v2-consumo"] > legend'));
+      // As duas células da grelha (não os rótulos: o <label> é inline e a <legend> é bloco, e as caixas delas começam a
+      // alturas diferentes dentro da mesma linha).
+      const celulas = page.getByTestId("v2-preco-grelha").locator(":scope > *");
+      await expect(celulas).toHaveCount(2);
+      await expect(celulas.nth(1)).toHaveAttribute("data-testid", "v2-consumo");
+      const cond = await caixa(celulas.nth(0));
+      const cons = await caixa(celulas.nth(1));
       if (largura >= 640) {
         expect(Math.abs(cond.y - cons.y), "condomínio e consumo na mesma linha").toBeLessThan(2);
         expect(cons.x, "o consumo à direita").toBeGreaterThan(cond.x + cond.width);
