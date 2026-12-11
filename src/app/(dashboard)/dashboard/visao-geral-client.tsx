@@ -801,7 +801,7 @@ export function PecaNaVivaMorador() {
       </div>
       <div className="flex flex-col gap-3 sm:flex-row">
         <ButtonLink href={PECA_NA_VIVA_MORADOR.principal.href} variant="outline" data-testid="inicio-morador-pedido">
-          {PECA_NA_VIVA_MORADOR.principal.rotulo}
+          {"Ver pedidos de moradia"}
         </ButtonLink>
         <ButtonLink href={PECA_NA_VIVA_MORADOR.secundario.href} variant="outline" data-testid="inicio-morador-servico">
           {PECA_NA_VIVA_MORADOR.secundario.rotulo}
