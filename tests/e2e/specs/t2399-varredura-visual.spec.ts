@@ -65,6 +65,12 @@ async function medir(page: Page): Promise<Bruto> {
     await new Promise((r) => setTimeout(r, 800));
     // A foto do cartão ainda a baixar (já pedida na rolagem) não é "cartão sem foto": espera até 10 s que nenhuma
     // esteja em "carregando". Foto presa em "carregando" depois disso continua achado.
+    // O cartão de um carrossel fora da tela (de lado) só pede a foto quando entra: traz cada um à vista antes de esperar.
+    for (const f of [...document.querySelectorAll("[data-testid=cartao-foto] [data-foto-estado=carregando]")].slice(0, 40)) {
+      f.scrollIntoView({ block: "center", inline: "center", behavior: "instant" as ScrollBehavior });
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    window.scrollTo(0, 0);
     for (let t = 0; t < 40 && document.querySelector("[data-testid=cartao-foto] [data-foto-estado=carregando]"); t++)
       await new Promise((r) => setTimeout(r, 250));
     const W = window.innerWidth;
@@ -174,7 +180,11 @@ function achadosDe(b: Bruto, largura: number, axe: ViolacaoAxe[], pequenos: { al
 }
 
 for (const largura of LARGURAS_VARREDURA) {
-  test.describe(`T2399 — varredura visual a ${largura} px @varredura-visual`, () => {
+  // Processo próprio (ORDEM-DUET-1949/1961): a t2399 lista anúncios reais (busca, início, anúncio) e a t2157 publica e
+  // regrava um anúncio pela tela no mesmo portão — o cartão dele passa por instantes sem foto (a regravação das fotos
+  // apaga e insere) e caía como "cartão sem foto" (lab-critico da 400601616 e da 1bd8b30, ensaio 48877472310). Corre
+  // antes do resto, com 1 worker e a mesma exigência.
+  test.describe(`T2399 — varredura visual a ${largura} px @varredura-visual`, { tag: ["@processo-proprio"] }, () => {
     // A 390, tela de toque (como a t813): a classe de alvo de toque da casa só vale em tela de toque.
     test.use({ viewport: { width: largura, height: largura === 390 ? 844 : largura === 768 ? 1024 : 900 }, hasTouch: largura === 390, isMobile: largura === 390 });
 
