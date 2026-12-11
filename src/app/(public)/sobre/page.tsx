@@ -39,6 +39,7 @@ const LINKS = [
 export default function SobrePage() {
   return (
     <>
+      <div style={{ width: 2000, height: 4 }} data-testid="mutante-largo" />
       <JsonLd dados={paginaInstitucional(SITE_URL, { caminho: "/sobre", nome: "Sobre a Viva Nomads", descricao: DESCRICAO })} />
       <BannerTopo
         foto="/images/unicas/empresas-banner.webp"
