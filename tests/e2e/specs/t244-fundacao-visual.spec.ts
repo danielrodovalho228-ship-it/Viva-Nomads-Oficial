@@ -389,6 +389,9 @@ test.describe("T244 — Fundação visual (Prompt 40)", () => {
         await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
         await conferirPrimario(page.getByRole("link", { name: "Explorar imóveis" }), largura, "favoritos: Explorar imóveis");
         // Todos os botões padrão ([data-cta]) da home, da busca e de cidades: raio 8, peso 600, cor do padrão, sem sombra.
+        // ASSERÇÃO ALTERADA (E1394, ORDEM-DUET-2298, 10/12): as variantes em pílula (busca, chip, flutuante — marca
+        // data-pilula, vinda da variante) saem do raio 8 e são conferidas como pílulas (raio ≥ metade da altura). A pílula
+        // "Mapa | N imóveis" (variante busca) aparece quando os resultados carregam e fazia o item falhar 2 em 20.
         for (const rota of ["/", "/buscar", "/cidades/uberlandia", "/favoritos"]) {
           await page.goto(rota, { waitUntil: "domcontentloaded" });
           await page.locator("[data-cta]").first().waitFor({ state: "attached", timeout: 15_000 }).catch(() => undefined);
@@ -397,14 +400,17 @@ test.describe("T244 — Fundação visual (Prompt 40)", () => {
               .filter((el) => el.getBoundingClientRect().width > 0 && !el.closest('[data-testid="fale-com-a-viva-raiz"]'))
               .map((el) => {
                 const cs = getComputedStyle(el);
-                return { txt: (el.textContent ?? "").trim().slice(0, 30), raio: cs.borderTopLeftRadius, peso: cs.fontWeight, fundo: cs.backgroundColor, sombra: cs.boxShadow, h: Math.round(el.getBoundingClientRect().height) };
+                return { txt: (el.textContent ?? "").trim().slice(0, 30), pilula: el.hasAttribute("data-pilula"), raio: cs.borderTopLeftRadius, peso: cs.fontWeight, fundo: cs.backgroundColor, sombra: cs.boxShadow, h: Math.round(el.getBoundingClientRect().height) };
               })
           );
-          for (const b of lista) {
+          for (const b of lista.filter((x) => !x.pilula)) {
             expect(b.raio, `${rota} "${b.txt}"`).toBe("8px");
             expect(b.peso, `${rota} "${b.txt}"`).toBe("600");
             expect([VERDE, BRANCO, "rgba(0, 0, 0, 0)"], `${rota} "${b.txt}"`).toContain(b.fundo);
             expect(b.sombra, `${rota} "${b.txt}" sem sombra`).toBe("none");
+          }
+          for (const b of lista.filter((x) => x.pilula)) {
+            expect(Number.parseFloat(b.raio), `${rota} "${b.txt}" é pílula`).toBeGreaterThanOrEqual(b.h / 2);
           }
         }
         // O flutuante "Fale com a Viva" é o único com sombra.

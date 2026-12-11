@@ -108,11 +108,13 @@ test("1. sendEmail para conta de teste → 1 linha; conta real → 0; anexo só 
       assert.match(gravadas[1].corpo, /\[link com token removido\]/);
     });
 
-    // recusa do Resend ou modo simulado: não grava (só o que saiu de verdade)
+    // ASSERÇÃO ALTERADA (E1398, ORDEM-DUET-2318, decisão do Gerente sobre a 2315): antes "modo simulado: não grava (só
+    // o que saiu de verdade)". Agora o envio que nem é tentado (sem serviço de envio) grava na caixa da conta de teste —
+    // o site de testes não tem serviço de envio e a caixa ficava vazia. Conta real continua sem nada (e1398, C3).
     process.env.INTEGRACOES_SIMULADAS = "on";
     const antes = gravadas.length;
     await sendEmail({ to: TESTE.email, subject: "Simulado", html: "<p>x</p>" });
-    assert.equal(gravadas.length, antes);
+    assert.equal(gravadas.length, antes + 1);
     delete process.env.INTEGRACOES_SIMULADAS;
   } finally {
     definirGuardaCaixaTeste(null);
@@ -125,7 +127,10 @@ test("1. um e-mail de notify() grava exatamente 1 linha (a gravação é só a d
   assert.equal((n.match(/await sendEmail\(/g) ?? []).length, 1);
   assert.match(n, /evento: params\.event,\s*usuarioId: params\.userId,/);
   const e = ler("src/lib/notifications/email.ts");
-  assert.equal((e.match(/await capturarNaCaixaTeste\(/g) ?? []).length, 1, "uma captura por envio aceito");
+  // ASSERÇÃO ALTERADA (E1398): antes 1 captura ("uma captura por envio aceito"). Agora 2 — a do envio aceito e a do envio
+  // não tentado (sem serviço de envio), esta só quando não há Resend falso; cada envio passa por uma só.
+  assert.equal((e.match(/await capturarNaCaixaTeste\(/g) ?? []).length, 2, "uma captura por envio aceito + uma no envio não tentado");
+  assert.match(e, /if \(!resendFalso\) \{[^}]*await capturarNaCaixaTeste\(paraCaixaTeste\(params, rem\.from\)\);\s*return \{ demo: true \};/, "o envio não tentado guarda e devolve demo");
   const corpo = e.slice(e.indexOf("if (res.ok) {"), e.indexOf("return { demo: false, id: data.id };"));
   assert.match(corpo, /if \(!data\.id\)[\s\S]*await capturarNaCaixaTeste\(/, "só depois do id do Resend");
 });

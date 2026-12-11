@@ -104,7 +104,13 @@ export async function sendEmail(params: {
       .replace(/<a\b[^>]*\bhref="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi, (_m, href: string, rotulo: string) => `${rotulo} (${href}) `)
       .replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim().slice(0, 4000);
     await registrarSimulado("email", { para: params.to, de: rem.from, assunto: params.subject, anexos: params.attachments?.length ?? 0, imagem: params.imagem ?? null, corpo });
-    if (!resendFalso) return { demo: true };
+    if (!resendFalso) {
+      // E1398 (ORDEM-DUET-2318): o envio externo nem é tentado (serviço não configurado, como no site de testes) — a
+      // conta de teste recebe na mesma o e-mail na caixa de teste dela (Conta › Ajuda), senão o código de assinatura
+      // (15 minutos) não chegava a ninguém. A regra é a única de sempre: só conta is_teste; conta real nada grava.
+      await capturarNaCaixaTeste(paraCaixaTeste(params, rem.from));
+      return { demo: true };
+    }
   }
 
   const corpo = JSON.stringify({
@@ -141,18 +147,7 @@ export async function sendEmail(params: {
       // Caixa de e-mails de teste (complemento do #880): TODO e-mail aceito passa por aqui, então a captura é uma só,
       // para qualquer remetente (notify, recibo, comprovante, termo, código de assinatura, conta…). Só conta is_teste;
       // conta real nunca é gravada. Do anexo vai só o nome do arquivo, nunca o conteúdo.
-      await capturarNaCaixaTeste({
-        evento: params.evento?.trim() || EVENTO_PADRAO_CAIXA,
-        assunto: params.subject,
-        texto: params.text ?? textoDoHtml(params.html),
-        para: params.to,
-        remetente: rem.from,
-        imagem: params.imagem,
-        usuarioId: params.usuarioId,
-        anexos: params.attachments?.map((a) => a.filename),
-        // E435: a versão HTML também vai para a caixa (sem links com token de acesso).
-        html: params.html,
-      });
+      await capturarNaCaixaTeste(paraCaixaTeste(params, rem.from));
       return { demo: false, id: data.id };
     }
     if (res.status === 429 && tentativa < 3) {
@@ -169,6 +164,25 @@ export async function sendEmail(params: {
 export const EVENTO_PADRAO_CAIXA = "email";
 
 const textoDoHtml = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+
+/** O que vai para a caixa de teste, igual nos dois caminhos (envio aceite; envio não tentado). Do anexo, só o nome. */
+function paraCaixaTeste(
+  params: { evento?: string; subject: string; text?: string; html: string; to: string; imagem?: string; usuarioId?: string; attachments?: { filename: string }[] },
+  remetente: string,
+): EmailParaCaixa {
+  return {
+    evento: params.evento?.trim() || EVENTO_PADRAO_CAIXA,
+    assunto: params.subject,
+    texto: params.text ?? textoDoHtml(params.html),
+    para: params.to,
+    remetente,
+    imagem: params.imagem,
+    usuarioId: params.usuarioId,
+    anexos: params.attachments?.map((a) => a.filename),
+    // E435: a versão HTML também vai para a caixa (sem links com token de acesso).
+    html: params.html,
+  };
+}
 
 type GuardaCaixa = (p: EmailParaCaixa) => Promise<boolean>;
 let guardaDeTeste: GuardaCaixa | null = null;

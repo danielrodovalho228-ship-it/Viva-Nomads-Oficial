@@ -111,6 +111,19 @@ const COLETORES: Record<string, Coletor> = {
       if (error) throw new Error(error.message);
     },
   },
+  // E1399 (ORDEM-DUET-2323): a caixa de e-mails de teste guarda cada entrada 7 dias desde a criação. Só contas de teste
+  // têm esta caixa (0136, E1398): toda linha conta como de teste no relatório; nenhuma outra tabela é tocada.
+  emails_teste: {
+    async candidatos(admin) {
+      const r = await admin.from("emails_teste").select("id, criado_em").lt("criado_em", corte("emails_teste")).limit(1000);
+      const linhas = lerOuFalhar(r, "emails_teste") as { id: string; criado_em: string }[];
+      return linhas.map((l) => ({ ref: l.id, desde: l.criado_em, teste: true }));
+    },
+    async eliminar(admin, c) {
+      const { error } = await admin.from("emails_teste").delete().eq("id", c.ref);
+      if (error) throw new Error(error.message);
+    },
+  },
   // E293 P7: registro técnico da IA, 90 dias † desde a criação. Fase 2: o relatório só conta (não apaga) até a fase 2.
   ia_chamadas: {
     async candidatos(admin) {

@@ -9,7 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { decisoesDoMorador, decisoesDoProprietario, juntarDecisoes, tituloDecisoes, type DadosDecisoes } from "./decisoes.ts";
+import { PRIORIDADE_TIPO, decisoesDoMorador, decisoesDoProprietario, juntarDecisoes, tituloDecisoes, type DadosDecisoes } from "./decisoes.ts";
 import { blocoPrincipalDono } from "./inicio-dono.ts";
 import { ofertaAguardaMorador } from "../pedidos/pedidos.ts";
 import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
@@ -81,4 +81,34 @@ test("D1/D2: o servidor lê os pedidos compatíveis e as ofertas, e o Início pa
   const inicio = ler("../../app/(dashboard)/dashboard/inicio-dados.tsx");
   assert.match(inicio, /pedidosCompativeis: dados\.pedidosCompativeis/);
   assert.match(inicio, /ofertasPedido: dados\.ofertasPedido/);
+});
+
+// Mordida da Pista 3 (#4525): o Início lê os pedidos compatíveis com `exigir` e conta que a leitura que falha LANÇA
+// (E1093: "não li", nunca "Tudo em dia"). Sem esta guarda, tirar qualquer dos dois `throw` passava a suíte inteira.
+test("D1: com exigir, a leitura dos pedidos compatíveis que falha lança (avisos e as três leituras seguintes)", () => {
+  const f = ler("../data/pedidos-actions.ts");
+  const corpo = f.slice(f.indexOf("export async function pedidosNovosCompativeis"), f.indexOf("return { total: novos.length"));
+  assert.match(corpo, /pedidosNovosCompativeis\(opcoes: \{ exigir\?: boolean \} = \{\}\)/);
+  assert.match(corpo, /const \{ data: avisos, error: erroAvisos \} = await admin\.from\("pedido_avisos"\)/);
+  assert.match(corpo, /if \(erroAvisos && opcoes\.exigir\) throw new Error\(MSG_PEDIDOS_NAO_CARREGARAM\);/);
+  assert.match(corpo, /\[\{ data: ativos, error: e1 \}, \{ data: resps, error: e2 \}, \{ data: ign, error: e3 \}\]/);
+  assert.match(corpo, /if \(\(e1 \|\| e2 \|\| e3\) && opcoes\.exigir\) throw new Error\(MSG_PEDIDOS_NAO_CARREGARAM\);/);
+  assert.ok(corpo.indexOf("if (erroAvisos && opcoes.exigir)") < corpo.indexOf("if (!ids.length) return"), "a falha dos avisos lança antes de virar lista vazia");
+});
+
+// Mordida da Pista 3 (#4525): o número vem do total (a regra do sino), não da amostra `recentes` (no máximo 5).
+test("D1: com mais de cinco pedidos compatíveis, o número é o total, não o tamanho da amostra", () => {
+  const recentes = [1, 2, 3, 4, 5].map((i) => ({ id: `p${i}`, cidade: "Uberlândia", criadoEm: "2026-12-10T10:00:00Z" }));
+  const d = decisoesDoProprietario({ pedidosCompativeis: { total: 7, recentes } } as DadosDecisoes, agora);
+  assert.equal(d[0].texto, "7 pedidos de moradia compatíveis com os seus imóveis");
+});
+
+test("D2: a oferta de um imóvel sem título diz 'um imóvel', nunca 'Oferta de  para'", () => {
+  const d = decisoesDoMorador({ ofertasPedido: [{ id: "r9", imovel: null, status: "enviada" }, { id: "r8", imovel: "  ", status: "vista" }] } as DadosDecisoes, agora);
+  assert.deepEqual(d.map((x) => x.texto), ["Oferta de um imóvel para o seu pedido de moradia", "Oferta de um imóvel para o seu pedido de moradia"]);
+});
+
+test("D1/D2: as decisões novas têm a prioridade 6 no empate (a da candidatura), como declarado no PR", () => {
+  assert.equal(PRIORIDADE_TIPO.pedido, 6);
+  assert.equal(PRIORIDADE_TIPO.oferta, 6);
 });

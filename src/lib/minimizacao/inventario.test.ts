@@ -65,7 +65,8 @@ test("inventário: cada item tem finalidade e gatilho; real só na fase 1 com ba
     if (x.base === "pendente") assert.equal(eliminaDeVerdade(x), false, `${x.id}: prazo pendente nunca apaga de verdade`);
   }
   const reais = INVENTARIO.filter(eliminaDeVerdade).map((x) => x.id).sort();
-  assert.deepEqual(reais, ["inquilino-docs/recusado", "matricula/arquivo", "property-photos", "qualificacao/documento"]);
+  // ASSERÇÃO ALTERADA (E1399, ORDEM-DUET-2323, decisão do Gerente): entra "emails_teste" (7 dias desde a criação, fase 1).
+  assert.deepEqual(reais, ["emails_teste", "inquilino-docs/recusado", "matricula/arquivo", "property-photos", "qualificacao/documento"]);
 });
 
 test("SEM_DADO_PESSOAL não esconde tabela que está no inventário", () => {
