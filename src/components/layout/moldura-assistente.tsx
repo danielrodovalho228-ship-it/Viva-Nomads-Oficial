@@ -40,7 +40,7 @@ export function MolduraAssistente({ children }: { children: React.ReactNode }) {
             <Link
               href={HREF_SAIR_ASSISTENTE}
               title={TEXTO_RASCUNHO_SALVO}
-              className="inline-flex min-h-11 items-center whitespace-nowrap text-sm font-semibold text-ink hover:text-forest"
+              className="inline-flex min-h-11 items-center whitespace-nowrap px-3 text-sm font-semibold text-ink hover:text-forest"
               data-testid="assistente-sair"
             >
               Sair
