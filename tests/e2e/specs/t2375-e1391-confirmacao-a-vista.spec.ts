@@ -44,7 +44,7 @@ test.describe("T2375 — E1391: a confirmação do pedido publicado fica à vist
  * Mordida da Pista 3 (#4525): a confirmação INTEIRA (o desenho em cima e o título) começa abaixo do que tapa o topo —
  * medir só o título deixava passar a vista colada ao topo (o desenho de 96 px tapado e o título ainda a 112 px).
  * O que tapa o topo: o cabeçalho pegajoso (página pública) ou, na casca do painel (E1391 D4, ≥ lg), o topo do contêiner
- * que rola (o <main>). Uma das duas referências tem de existir, senão a medida não prova nada.
+ * que rola (o <main>); no painel a 390 nada fica preso no topo.
  */
 async function confirmacaoAbaixoDoCabecalho(p: import("@playwright/test").Page) {
   const titulo = p.getByRole("heading", { name: "Pedido publicado" });
@@ -62,7 +62,11 @@ async function confirmacaoAbaixoDoCabecalho(p: import("@playwright/test").Page) 
     const cabecalho = h ? h.getBoundingClientRect().bottom : 0;
     return { caixa: el.getBoundingClientRect().top, titulo: t, cabecalho, contentor, topo: Math.max(cabecalho, contentor ?? 0) };
   });
-  expect(m.cabecalho > 0 || m.contentor !== null, `há cabeçalho pegajoso ou contêiner que rola (${JSON.stringify(m)})`).toBe(true);
+  // Na página pública há sempre o cabeçalho pegajoso (sem ele a medida não provaria nada). Na casca do painel (E1391 D4)
+  // a 390 nada fica preso no topo (a referência é 0) e a ≥ lg quem rola é o <main> (a referência é o topo dele).
+  const noPainel = new URL(p.url()).pathname.startsWith("/dashboard");
+  if (!noPainel) expect(m.cabecalho, `há cabeçalho pegajoso na página pública (${JSON.stringify(m)})`).toBeGreaterThan(0);
+  else if ((p.viewportSize()?.width ?? 0) >= 1024) expect(m.contentor, `no painel a ≥ lg rola o <main> (${JSON.stringify(m)})`).not.toBeNull();
   expect(m.caixa, `a confirmação começa abaixo do que tapa o topo (${JSON.stringify(m)})`).toBeGreaterThanOrEqual(m.topo);
   expect(m.titulo).toBeGreaterThanOrEqual(m.topo);
 }
