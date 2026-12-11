@@ -23,12 +23,23 @@ export async function lerCoerenciaGravada(admin: Admin, propertyId: string, impr
   return { veredito: { misturado: d.misturado, suspeitas: d.suspeitas ?? [] }, confirmadoEm: d.confirmado_em };
 }
 
-/** A recusa de publicar (com a explicação) ou null. */
+/**
+ * A recusa para um conjunto de endereços de fotos (a explicação) ou null. Julga pela mesma impressão da conferência:
+ * os caminhos da galeria do dono, pela ordem, até COERENCIA_MAX_FOTOS.
+ * #4572 (mordida da Pista 3): serve para julgar as fotos PEDIDAS antes de qualquer uma ser gravada — num anúncio
+ * ativo, property_photos é público, e a recusa tem de chegar antes de as fotos ficarem visíveis.
+ */
+export async function recusaDeCoerenciaDasFotos(admin: Admin | null, propertyId: string, ownerId: string, urls: readonly string[]): Promise<string | null> {
+  if (!admin) return null;
+  const caminhos = urls.map((u) => caminhoDaGaleria(u, ownerId)).filter((x): x is string => !!x);
+  if (caminhos.length < COERENCIA_MIN_FOTOS) return null;
+  return recusaCoerencia(await lerCoerenciaGravada(admin, propertyId, impressaoDoConjunto(caminhos.slice(0, COERENCIA_MAX_FOTOS))));
+}
+
+/** A recusa de publicar (com a explicação) ou null, pelas fotos GRAVADAS do anúncio (property_photos). */
 export async function recusaDeCoerenciaDoAnuncio(admin: Admin | null, propertyId: string, ownerId: string): Promise<string | null> {
   if (!admin) return null;
   const { data, error } = await admin.from("property_photos").select("url").eq("property_id", propertyId).order("sort_order");
   if (error) return null;
-  const caminhos = ((data ?? []) as { url: string }[]).map((f) => caminhoDaGaleria(f.url, ownerId)).filter((x): x is string => !!x);
-  if (caminhos.length < COERENCIA_MIN_FOTOS) return null;
-  return recusaCoerencia(await lerCoerenciaGravada(admin, propertyId, impressaoDoConjunto(caminhos.slice(0, COERENCIA_MAX_FOTOS))));
+  return recusaDeCoerenciaDasFotos(admin, propertyId, ownerId, ((data ?? []) as { url: string }[]).map((f) => f.url));
 }
