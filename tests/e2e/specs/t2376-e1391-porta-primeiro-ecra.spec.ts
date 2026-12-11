@@ -35,11 +35,18 @@ async function pedidoDe(inquilinoId: string): Promise<string> {
   return data!.id as string;
 }
 
-/** A posição do botão da porta no primeiro ecrã: cabe inteiro entre o cabeçalho e a barra de baixo (ou o fundo). */
-async function portaNoPrimeiroEcra(p: Page, largura: number) {
+/**
+ * A posição do botão da porta no primeiro ecrã: cabe inteiro entre o cabeçalho e a barra de baixo (ou o fundo). Mede-se
+ * só depois de o Início mostrar o estado pedido (`estado`): sob carga, uma leitura que passa do limite do Início sai como
+ * "não li" e o estado não aparece — recarrega e tenta de novo, em vez de medir outro estado.
+ */
+async function portaNoPrimeiroEcra(p: Page, largura: number, estado: (p: Page) => Promise<void>) {
   await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 800 });
-  await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
-  await expect(p.getByTestId("inicio-secao-carregando")).toHaveCount(0, { timeout: 45_000 });
+  await expect(async () => {
+    await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(p.getByTestId("inicio-secao-carregando")).toHaveCount(0, { timeout: 45_000 });
+    await estado(p);
+  }).toPass({ timeout: 150_000 });
   await p.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
   await p.evaluate(() => window.scrollTo(0, 0));
   const porta = p.getByRole("main").getByRole("link", { name: "Publicar pedido de moradia" });
@@ -64,8 +71,8 @@ async function portaNoPrimeiroEcra(p: Page, largura: number) {
 }
 
 test.describe("T2376 — E1391: a porta Publicar pedido no primeiro ecrã do Início", () => {
-  // Cada estado conta por si (uma falha não salta os outros); um processo só, pelas contas do beforeAll.
-  test.describe.configure({ mode: "default", timeout: 240_000 });
+  // Um processo só, pelas contas do beforeAll (com vários, cada um criaria as suas).
+  test.describe.configure({ mode: "serial", timeout: 240_000 });
   test.skip(!NO_LABORATORIO, "Só no laboratório (banco local + chave de serviço).");
 
   const paginas: Record<string, Page> = {};
@@ -91,27 +98,34 @@ test.describe("T2376 — E1391: a porta Publicar pedido no primeiro ecrã do In�
     await apagarContas([ids.donoNovo, ids.donoDecide, ids.moradorNovo, ids.moradorDecide, ids.autorPedido]);
   });
 
+  const curto = { timeout: 5_000 };
   for (const largura of [390, 1280]) {
     test(`morador recém-chegado (primeiros passos + convite da foto), a ${largura}`, async () => {
-      const p = paginas.moradorNovo;
-      await portaNoPrimeiroEcra(p, largura);
-      await expect(p.getByText("Para encontrar seu imóvel")).toBeVisible();
+      await portaNoPrimeiroEcra(paginas.moradorNovo, largura, async (p) => {
+        await expect(p.getByText("Para encontrar seu imóvel")).toBeVisible(curto);
+        await expect(p.getByTestId("convite-foto-perfil")).toBeVisible(curto);
+      });
     });
 
     test(`morador com duas ofertas à espera (decisões + convite da foto), a ${largura}`, async () => {
-      const p = paginas.moradorDecide;
-      await portaNoPrimeiroEcra(p, largura);
-      await expect(p.getByTestId("lista-decisoes")).toContainText("para o seu pedido de moradia");
+      await portaNoPrimeiroEcra(paginas.moradorDecide, largura, async (p) => {
+        await expect(p.getByTestId("lista-decisoes").getByText("para o seu pedido de moradia")).toHaveCount(2, curto);
+        await expect(p.getByTestId("convite-foto-perfil")).toBeVisible(curto);
+      });
     });
 
     test(`proprietário recém-chegado (primeiros passos no bloco + convite da foto), a ${largura}`, async () => {
-      await portaNoPrimeiroEcra(paginas.donoNovo, largura);
+      await portaNoPrimeiroEcra(paginas.donoNovo, largura, async (p) => {
+        await expect(p.getByTestId("inicio-dono-passos")).toBeVisible(curto);
+        await expect(p.getByTestId("convite-foto-perfil")).toBeVisible(curto);
+      });
     });
 
     test(`proprietário com pedido compatível à espera (decisão + convite da foto), a ${largura}`, async () => {
-      const p = paginas.donoDecide;
-      await portaNoPrimeiroEcra(p, largura);
-      await expect(p.getByText("Pedido de moradia compatível com o seu imóvel")).toBeVisible();
+      await portaNoPrimeiroEcra(paginas.donoDecide, largura, async (p) => {
+        await expect(p.getByTestId("inicio-dono-principal")).toContainText("Pedido de moradia compatível com o seu imóvel", curto);
+        await expect(p.getByTestId("convite-foto-perfil")).toBeVisible(curto);
+      });
     });
   }
 });
