@@ -111,7 +111,7 @@ export function ContaMenu() {
                     {/* Varredura 31/10: a 390 a descrição cortava ("O que disseram de você depois de cada …"); vai em até 2 linhas. */}
                     {it.descricao && <span className="line-clamp-2 text-xs text-muted" data-testid="conta-item-descricao">{it.descricao}</span>}
                   </span>
-                  {it.selo && <SeloNotificacoes />}
+                  {null}
                   <ChevronRight className="h-4 w-4 shrink-0 text-muted" />
                 </>
               );
