@@ -14,7 +14,7 @@ import {
 import { COOKIE_ADMIN_ATIVO, LIMITE_OCIOSO_ADMIN_MS, sessaoAdminOciosa } from "@/lib/admin/sessao-ociosa";
 import { APP_COOKIE, appHome, isAppUserAgent, isMarketingPath } from "@/lib/app-mode";
 import { destinoAposLogin } from "@/lib/destino-login";
-import { rotaProtegida } from "@/lib/auth/rota-protegida";
+import { pedidoNovoNoPainel, rotaProtegida } from "@/lib/auth/rota-protegida";
 import { ancoraDaSessao, saidaPorTempo, sessaoVencida } from "@/lib/auth/sessao-vencida";
 import { apagarCookiesDaSessao, claimsDoCookie, limparSeASaidaFalhou } from "@/lib/auth/sessao-do-cookie";
 import { precisaVerificarUsuario, requisicaoPrefetch, temCookieSessao } from "@/lib/login-celular";
@@ -218,6 +218,10 @@ async function proteger(request: NextRequest): Promise<NextResponse> {
     if (pathname.startsWith("/dashboard/imoveis/novo") || pathname.startsWith("/qualificar")) redirectUrl.searchParams.set("motivo", "anunciar");
     return comCookies(NextResponse.redirect(redirectUrl));
   }
+
+  // E1391 D4: com sessão, o pedido novo (e a edição) abre na casca do painel, não na pública.
+  const pedidoNoPainel = pedidoNovoNoPainel(pathname, request.nextUrl.search, !!user);
+  if (pedidoNoPainel) return comCookies(NextResponse.redirect(new URL(pedidoNoPainel, request.url)));
 
   // E1003: seção da Conta que não existe responde o 404 do resto do site (o mesmo padrão do 404 do admin, abaixo). Antes
   // respondia 200 com a tela "não encontrada": a página só descobria depois de a resposta ter começado. Só para quem
