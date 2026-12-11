@@ -226,7 +226,7 @@ export function EtapaPreco(p: {
   );
   const resto = (
     <>
-      <BlocoNegociacao valor={p.negociacao} onValor={p.setNegociacao} limites={p.limites} onLimites={p.setLimites} valorMensal={aluguel} />
+      {null}
       <div>
         <label htmlFor="taxa-preparacao" className="text-sm font-semibold text-ink">
           Taxa de preparação (R$, única)
