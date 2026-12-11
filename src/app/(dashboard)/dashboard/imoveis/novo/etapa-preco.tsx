@@ -195,7 +195,7 @@ export function EtapaPreco(p: {
         )}
         <p className="mt-2 flex items-start gap-2 text-sm text-muted">
           <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-sage" />
-          <span>O morador paga direto a você.</span>
+          <span></span>
         </p>
       </div>
     ) : null;
