@@ -25,6 +25,7 @@ export const MOTIVO_FOTO_FICTICIA = "foto fictícia semeada por outra spec (lab.
 export const TAMANHOS = [
   { nome: "1280", width: 1280, height: 900 },
   { nome: "390", width: 390, height: 844 },
+  { nome: "768", width: 768, height: 1024 },
 ] as const;
 export type Tamanho = (typeof TAMANHOS)[number]["nome"];
 export type Criterio = "a-imagens" | "b-cobertura" | "c-overflow" | "d-console" | "f-resposta";
