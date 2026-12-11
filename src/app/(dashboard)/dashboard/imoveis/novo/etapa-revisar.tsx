@@ -135,9 +135,9 @@ export function EtapaRevisar(p: {
   const junto = (
     <div className="grid gap-4" data-testid="revisao-junto">
       {/* Etapa 10 (coordenador, 11/12): um só botão de guardar, no rascunho e na edição; guarda sem mudar a publicação e sai. */}
-      <Button variant="outline" onClick={() => p.publish(true)} disabled={p.publishing} className="justify-self-start" data-testid="revisao-salvar-e-sair">
+      {p.editingId && (<Button variant="outline" onClick={() => p.publish(true)} disabled={p.publishing} className="justify-self-start" data-testid="revisao-salvar-e-sair">
         {SALVAR_E_SAIR}
-      </Button>
+      </Button>)}
       <p className="text-sm text-muted" data-testid="revisao-termos">
         Ao publicar, você concorda com os{" "}
         <Link href="/termos" className="underline underline-offset-2">
