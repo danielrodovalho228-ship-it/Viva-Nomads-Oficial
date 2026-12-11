@@ -14,3 +14,25 @@ export function rotuloPilulaMapa(n: number): string {
 export function mostraPilulaMapa({ n, mapaNoCelular }: { n: number; mapaNoCelular: boolean }): boolean {
   return n > 0 && !mapaNoCelular;
 }
+
+type Faixa = { top: number; bottom: number };
+
+/**
+ * E1405 (achado do Daniel no uso real): a pílula flutuante não pode ficar por cima do primeiro cartão da lista. Na carga, a
+ * 390 × 844 em produção, ela tapava 48 px do cartão (a linha do preço). Tapa quando as faixas verticais se cruzam (encostar
+ * borda com borda não conta); sem cartão não há o que tapar.
+ */
+export function pilulaTapaCartao(cartao: Faixa | null, pilula: Faixa): boolean {
+  if (!cartao) return false;
+  return cartao.top < pilula.bottom && cartao.bottom > pilula.top;
+}
+
+/**
+ * E1405: a faixa de filtros (E780, sticky) está PRESA quando a página já rolou e o topo dela encostou no topo de prender
+ * (0 no celular, 72 px no tablet). No computador ela segue no fluxo (lg:static → top "auto" → NaN): nunca presa.
+ */
+export function faixaEstaPresa({ rolagem, topo, topoPreso }: { rolagem: number; topo: number; topoPreso: number }): boolean {
+  if (rolagem <= 0) return false;
+  // Com topoPreso NaN (computador) a comparação dá sempre falso.
+  return topo <= topoPreso + 0.5;
+}

@@ -17,6 +17,7 @@ import { estadiaConferida } from "./ocupacao-busca.ts";
 import { filtroInternetLigado, informadaNaoMedida, passaInternet, rotuloFiltroInternet, velocidadeDesconhecida, type ImovelComInternet } from "./filtro-internet.ts";
 import { calcularTudoIncluido, type CamposTotalMes } from "../precos.ts";
 import { totalDoCartao } from "../cartao-modelo.ts";
+import { cabeNoPrazo } from "../pedidos/prazo.ts";
 import type { LimpezaEstadia } from "../anuncio/limpeza-estadia.ts";
 import { ROTULO_CONTAS_INCLUIDAS, ROTULO_SILENCIOSO, ambienteSilencioso, contasIncluidas, type ImovelSilencio } from "./filtros-pacote1.ts";
 import { ROTULO_ACESSIBILIDADE, passaAcessibilidade } from "./filtro-acessibilidade.ts";
@@ -250,12 +251,14 @@ export function tipoCanonico(pt: string): string {
   return m?.value ?? low;
 }
 
-/** A estadia escolhida cabe no anúncio? Mínimo do anúncio ≤ fim da faixa e máximo (se houver) ≥ início da faixa. */
-export function cabeNaEstadia(p: { minPeriodDays?: number; maxPeriodDays?: number | null }, periodo: number): boolean {
+/**
+ * "Quanto tempo você quer ficar?" (M10, ORDEM-DUET-2376): o anúncio aparece se o mínimo dele for ≤ X e o máximo ≥ X —
+ * a MESMA regra do emparelhamento dos pedidos (cabeNoPrazo; r5 de compatibilidade_pedidos). Antes, o máximo tinha uma
+ * folga de 30 dias (um anúncio de até 90 dias aparecia para 3–4 meses).
+ */
+export function cabeNaEstadia(p: { minPeriodDays?: number | null; maxPeriodDays?: number | null }, periodo: number): boolean {
   if (!periodo) return true;
-  if ((p.minPeriodDays ?? 0) > periodo) return false;
-  if (p.maxPeriodDays && p.maxPeriodDays < periodo - 30) return false;
-  return true;
+  return cabeNoPrazo({ minDias: p.minPeriodDays, maxDias: p.maxPeriodDays }, periodo);
 }
 
 type ImovelFiltravel = ImovelComInternet & ImovelSilencio & {

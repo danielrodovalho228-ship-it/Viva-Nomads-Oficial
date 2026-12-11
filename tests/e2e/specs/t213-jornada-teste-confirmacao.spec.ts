@@ -152,7 +152,8 @@ test.describe("T213 — Nova jornada de teste com confirmação na página (aden
       await t.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await abrir(t, "/dashboard/locacoes");
       expect(new URL(t.url()).pathname).toBe("/dashboard/locacoes");
-      await expect(t.getByRole("heading", { name: "Minhas estadias" })).toBeVisible();
+      // Asserção alterada (E1421, ordem 2397): o título é o nome da aba ("Minha estadia").
+      await expect(t.getByRole("heading", { level: 1, name: "Minha estadia", exact: true })).toBeVisible();
       await semRolagemLateral(t);
       await t.context().close();
     });

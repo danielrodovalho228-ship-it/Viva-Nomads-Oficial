@@ -364,6 +364,19 @@ html[data-app] .app-only-flex {
 .app-only-flex {
   display: none !important;
 }
+/* E1421 (mockup e1421-cabecalhos-estadia): no app, numa tela de aba, o cabeçalho de cima já diz o nome — a página abre
+   direto no conteúdo, sem repetir o título. O H1 fica para o leitor de tela (fora da vista, não fora da árvore). */
+html[data-app] main[data-tela-aba] h1[data-titulo-pagina] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 /* A barra inferior do app aparece em qualquer largura dentro do app. */
 html[data-app] .vn-tabbar {
   display: block !important;

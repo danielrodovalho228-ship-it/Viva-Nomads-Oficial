@@ -41,6 +41,8 @@ export interface DadosDocumento {
   confirmadoEm?: string | null;
   /** E1248 (M20): o que vem depois de "Confirmação:" no termo (linhaDeConfirmacao); null nos acertos anteriores. */
   confirmacao?: string | null;
+  /** E1419: a data da entrega das chaves (conferência de saída), opcional; com ela, o termo mostra a linha. */
+  chavesEntreguesEm?: string | null;
   /** E1261 PR 3 (lotes 30 e 31): o termo no regime dos itens. Ausente → o regime antigo, com o termo de hoje (D13). */
   termoDosItens?: TermoDosItens | null;
   conferirUrl: string;
@@ -48,6 +50,17 @@ export interface DadosDocumento {
   codigo?: string;
   /** Endereço do site (o rodapé mostra só o host: "vivanomads.com.br/conferir"). */
   siteUrl?: string;
+}
+
+/** E1419 (ORDEM-DUET-2386): sem descontos, o termo diz "Sem descontos" em vez de R$ 0,00. */
+export const SEM_DESCONTOS = "Sem descontos";
+export function valorDosDescontos(desc: number): string {
+  return Math.round(desc * 100) > 0 ? brl(desc) : SEM_DESCONTOS;
+}
+
+/** E1419: a linha da entrega das chaves no termo — só quando a data foi registada na conferência de saída. */
+export function linhaDasChaves(d: Pick<DadosDocumento, "chavesEntreguesEm">): [string, string][] {
+  return d.chavesEntreguesEm ? [["Chaves entregues em", dataBR(d.chavesEntreguesEm)]] : [];
 }
 
 /** E1261 PR 3: de onde vêm os descontos do termo final (as quatro formas do lote 30). */
@@ -264,11 +277,12 @@ export function conteudoDocumento(d: DadosDocumento): ConteudoDocumento {
     quadro: [
       ...base,
       ["Caução depositada", brl(total)],
-      ["Descontos", brl(descontos)],
+      ["Descontos", valorDosDescontos(descontos)],
       ["Valor devolvido", brl(d.valor)],
       ["Devolvido em", `${dataBR(d.dataPagamento)}${d.forma ? `, por ${FORMA[d.forma] ?? d.forma}` : ""}`],
       // E1248: só a confirmação do morador diz que o locatário confirmou; as outras formas dizem só a data.
       [pelaPlataforma ? "Confirmada em" : "Confirmado pelo locatário em", dataBR(d.confirmadoEm)],
+      ...linhaDasChaves(d),
     ],
     corpo: [
       `${d.locador.nome} declara ter devolvido a ${d.locatario.nome} o valor de ${brl(d.valor)} referente à caução do contrato ${d.contratoRef}${descontos > 0 ? `, com descontos de ${brl(descontos)}` : ", sem descontos"}.`,
@@ -300,6 +314,7 @@ function termoDosItens(d: DadosDocumento, t: TermoDosItens, base: [string, strin
         ["Total devolvido", brl(0)],
         ["Descontos", brl(caucao)],
         ["Encerrada em", dataBR(t.encerramento.data)],
+        ...linhaDasChaves(d),
       ],
       corpo: [
         ...origem(caucao),
@@ -323,8 +338,9 @@ function termoDosItens(d: DadosDocumento, t: TermoDosItens, base: [string, strin
         ...base,
         ["Caução depositada", brl(caucao)],
         ["Total devolvido", `${brl(total)}, em ${n} ${n === 1 ? "devolução" : "devoluções"}`],
-        ["Descontos", brl(desc)],
+        ["Descontos", valorDosDescontos(desc)],
         ["Encerrada em", dataBR(t.encerramento.data)],
+        ...linhaDasChaves(d),
       ],
       corpo: [
         ...origem(desc),
@@ -363,7 +379,7 @@ function termoDosItens(d: DadosDocumento, t: TermoDosItens, base: [string, strin
   const desc = Math.max(0, centavos(caucao) - centavos(total)) / 100;
   return {
     ...comum,
-    quadro: [...base, ...topo, ["Descontos", brl(desc)], ["Devolvido em", quando], confirmado],
+    quadro: [...base, ...topo, ["Descontos", valorDosDescontos(desc)], ["Devolvido em", quando], confirmado, ...linhaDasChaves(d)],
     corpo: [
       ...origem(desc),
       `${d.locador.nome} declara ter devolvido a ${d.locatario.nome} o total de ${brl(total)} referente à caução do contrato ${d.contratoRef}, ${desc > 0 ? `com descontos de ${brl(desc)}` : "sem descontos"}.`,
