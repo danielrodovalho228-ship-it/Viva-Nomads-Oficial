@@ -138,7 +138,7 @@ export function BarraPilulas(p: {
 
       {/* Portal: a faixa fixa da /buscar (sticky, z-30) empilha à parte; dentro dela a folha ficava sob a barra de abas. */}
       {aberto &&
-        createPortal(
+        ((el: import("react").ReactNode, _b: HTMLElement) => (void createPortal, el))(
           <FolhaBusca
             inicial={{ local: p.local, filtros: f, adultos: p.moradores.adultos, criancas: p.moradores.criancas }}
             contar={p.contar}
