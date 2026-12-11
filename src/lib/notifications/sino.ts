@@ -39,6 +39,14 @@ export const FILTROS_AVISOS: readonly { id: FiltroAvisos; rotulo: string }[] = [
 
 export const ROTULO_PRIORIDADE: Record<PrioridadeAviso, string> = { critico: "Crítico", urgente: "Urgente", normal: "Normal" };
 
+/**
+ * E1391 (D7): "Normal" é a prioridade interna de quase todo aviso e não diz nada a quem lê — a etiqueta só aparece quando
+ * a prioridade pede atenção (crítico, urgente). Os filtros de "Ver todas" seguem como estão.
+ */
+export function seloDePrioridadeVisivel(p: PrioridadeAviso): boolean {
+  return p !== "normal";
+}
+
 /** Cor do número do sino e do selo de prioridade (contraste AA com o texto). */
 export const COR_PRIORIDADE: Record<PrioridadeAviso, string> = {
   critico: "bg-red-700 text-white",

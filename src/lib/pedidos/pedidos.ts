@@ -75,6 +75,14 @@ export const RESPOSTA_STATUS_LABEL: Record<string, string> = {
   recusada: "Recusada",
 };
 
+/**
+ * E1391 (D2): a oferta recebida ainda espera o morador (aceitar para conversa ou recusar). Regra única: o botão de Meus
+ * pedidos e a decisão do Início usam esta mesma função.
+ */
+export function ofertaAguardaMorador(status: string): boolean {
+  return status !== "aceita_para_conversa" && status !== "recusada";
+}
+
 /** Máximo de pedidos ATIVOS por inquilino (anti-abuso). */
 export const MAX_PEDIDOS_ATIVOS = 2;
 

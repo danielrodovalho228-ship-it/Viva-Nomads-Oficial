@@ -19,6 +19,7 @@ import { statusHumano } from "@/lib/status-humano";
 import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import {
   motivoLabel,
+  ofertaAguardaMorador,
   PEDIDO_STATUS_LABEL,
   RESPOSTA_STATUS_LABEL,
 } from "@/lib/pedidos/pedidos";
@@ -339,7 +340,7 @@ export function PedidosClient({
                           </div>
 
                           {/* Ações da resposta */}
-                          {r.status !== "aceita_para_conversa" && r.status !== "recusada" && (
+                          {ofertaAguardaMorador(r.status) && (
                             <div className="mt-3 flex flex-wrap gap-2">
                               <Button variant="secondary"
                                 onClick={() =>

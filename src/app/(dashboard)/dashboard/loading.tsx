@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { SkeletonLista } from "@/components/ui/skeleton";
 import { CascaConta } from "@/components/account/casca-conta";
 import { secaoDaRota } from "@/lib/conta/secoes";
-import { InicioTopo, MarcadorSecaoInicio, InicioFixo } from "./visao-geral-client";
+import { InicioTopo, InicioPorta, MarcadorSecaoInicio, InicioFixo } from "./visao-geral-client";
 
 /**
  * Carregando qualquer tela do painel: esqueleto, não tela branca.
@@ -16,6 +16,7 @@ export default function Loading() {
     return (
       <div data-testid="inicio-secoes">
         <InicioTopo />
+        <InicioPorta />
         <MarcadorSecaoInicio />
         <InicioFixo />
       </div>
