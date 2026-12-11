@@ -113,7 +113,7 @@ export function PropertyCard({
 
         <div className="flex flex-col gap-1" data-testid="cartao-texto">
           {exemplo && (
-            <span className="text-xs leading-5 text-apoio" data-testid="cartao-selo-exemplo">
+            <span className="ml-3 text-xs leading-5 text-apoio" data-testid="cartao-selo-exemplo">
               Anúncio de exemplo
             </span>
           )}
