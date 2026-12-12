@@ -35,14 +35,12 @@ export const TEXTO_SEM_PARECIDOS = "Ainda não há imóveis parecidos suficiente
 export const textoSugestaoConsumo = (quartos: number, valor: string) =>
   `Sugestão para imóveis com ${quartos} ${quartos === 1 ? "quarto" : "quartos"}: ${valor} por mês.`;
 
-/**
- * O tipo que a leitura das fotos sugere só entra no tipo VAZIO (W-3: o cadastro nasce sem tipo). Um tipo já escolhido
- * — também "Apartamento" — é do dono e fica. Devolve o tipo a aplicar, ou null.
- */
-export function tipoSugeridoParaAplicar(atual: string, sugerido: string | undefined, validos: readonly string[]): string | null {
-  if (atual || !sugerido || !validos.includes(sugerido)) return null;
-  return sugerido;
-}
+/*
+  E1435 (classe B; regra do coordenador): o tipo do imóvel só nasce da escolha do dono no Passo 1, ou da correcção dele.
+  A análise das fotos nunca escreve o tipo — a regra W-3 antiga, que preenchia o tipo vazio pela foto
+  (tipoSugeridoParaAplicar), saiu. O rascunho gravado por ela (o tipo com a marca "sugerido") abre sem tipo:
+  respostasAoAbrirRascunho devolve limparTipo, e a prontidão mostra o Passo 1 pendente (fatos-do-rascunho.ts).
+*/
 
 export const PERGUNTA_DISPONIBILIDADE = "A partir de quando o imóvel está livre?";
 export const OPCAO_JA_LIVRE = "Já está livre";
@@ -109,8 +107,10 @@ export interface RespostasAoAbrir {
   operacao: Operacao | null;
   /** O modo do consumo (ORDEM-DUET-1866, delta 2): null = por responder. */
   modoConsumo: "fixed" | "real" | null;
-  /** As marcas de "sugerido" sem as do preço e do consumo (passaram a sugestão). */
+  /** As marcas de "sugerido" sem as do preço, do consumo e do tipo (passaram a sugestão, ou a vazio). */
   sugeridos: string[];
+  /** E1435: o tipo gravado só como sugestão da análise volta vazio, para o dono escolher no Passo 1. */
+  limparTipo: boolean;
 }
 
 /** O que um RASCUNHO (nunca publicado) traz como resposta. */
@@ -127,7 +127,8 @@ export function respostasAoAbrirRascunho(d: Record<string, unknown>): RespostasA
     sugestaoConsumo: limparConsumo && consumo > 0 ? consumo : null,
     operacao: d.operacaoRespondida === true && operacaoValida(d.ownershipType) ? d.ownershipType : null,
     modoConsumo: modoConsumoDoRascunho(d, limparConsumo, consumo),
-    sugeridos: sugeridos.filter((s) => s !== "preco" && s !== "consumo"),
+    sugeridos: sugeridos.filter((s) => s !== "preco" && s !== "consumo" && s !== "tipo"),
+    limparTipo: sugeridos.includes("tipo"),
   };
 }
 
