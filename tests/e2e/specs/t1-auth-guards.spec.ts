@@ -25,7 +25,10 @@ test.describe("T1 — Autenticação e guards", () => {
   test("/pedidos/novo é público (formulário visível sem login)", async ({ page }) => {
     await page.goto("/pedidos/novo");
     await expect(page).toHaveURL(/\/pedidos\/novo/);
-    await expect(page.getByRole("button", { name: /Publicar pedido/i })).toBeVisible();
+    // Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): o formulário abre no começo,
+    // com "Começar o pedido"; a publicação está no fim dos passos.
+    await expect(page.getByTestId("pedido-formulario")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Começar o pedido" })).toBeVisible();
   });
 
   test("/auth mostra o formulário de login", async ({ page }) => {

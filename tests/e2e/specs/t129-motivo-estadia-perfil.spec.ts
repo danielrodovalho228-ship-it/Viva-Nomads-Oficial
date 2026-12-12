@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { irAoPassoDoPedido } from "../fixtures/pedido";
 import { createClient } from "@supabase/supabase-js";
 import { authFile } from "../fixtures/auth";
 import { account, hasAccount } from "../fixtures/accounts";
@@ -40,8 +41,19 @@ test.describe("T129 — Motivo da estadia no perfil", () => {
       expect((await adm().from("profiles").update({ motivo_estadia: novo }).eq("id", propria.id)).error).toBeNull();
       await page.goto("/pedidos/novo", { waitUntil: "domcontentloaded" });
       await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
-      // Prompt 12: o motivo é um select nativo, pré-preenchido com o do perfil.
-      await expect(page.getByTestId("pedido-motivo")).toHaveValue(novo);
+      // Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): os motivos são botões (até 3) no
+      // passo 3; o do perfil entra pré-escolhido, como o 1.º, e a partilha continua desligada.
+      await irAoPassoDoPedido(page, 1);
+      await page.getByTestId("pedido-cidade").fill("uberl");
+      await page.getByRole("listbox", { name: "Cidades" }).getByRole("option", { name: "Uberlândia – MG" }).click();
+      await page.getByTestId("pedido-data").fill("2099-01-10");
+      await irAoPassoDoPedido(page, 2);
+      await page.getByTestId("pedido-orcamento").fill("2500");
+      await irAoPassoDoPedido(page, 3);
+      await expect(page.getByTestId(`pedido-motivo-${novo}`)).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByTestId(`pedido-motivo-${novo}`)).toHaveAttribute("data-ordem", "1");
+      await expect(page.getByTestId("pedido-motivos").locator('button[aria-pressed="true"]')).toHaveCount(1);
+      await expect(page.getByTestId("pedido-partilhar")).toHaveAttribute("aria-checked", "false");
       if (page !== padrao) await page.context().close();
     });
   }

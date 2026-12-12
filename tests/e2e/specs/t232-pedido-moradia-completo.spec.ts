@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Browser } from "@playwright/test";
+import { abrirMaisDetalhes, escolherMotivosERever, irAoPassoDoPedido } from "../fixtures/pedido";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { NO_LABORATORIO, TELEFONE_LAB, adm, apagarContas, criarConta, criarImovelPronto, entrar, lerSaida, novaSenha, novoSufixo } from "../fixtures/laboratorio";
@@ -91,19 +92,24 @@ test.describe("T232 — pedido de moradia completo", () => {
   test("1. chave desligada: o inquilino publica com os campos novos e o dono compatível vê em Novos, com selos e sino", async () => {
     const page = inquilino;
     await page.goto(`/pedidos/novo?cidade=Uberl%C3%A2ndia&uf=MG&inicio=${ENTRADA}&meses=3&orcamento=3500`, { waitUntil: "domcontentloaded" });
+    // Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): os mesmos campos, cada um no seu
+    // passo (bairros e validade no 1; quartos e o mínimo no 2, este em "Mais detalhes"; o aviso do e-mail na revisão).
+    await irAoPassoDoPedido(page, 1);
     await expect(page.getByTestId("pedido-cidade")).toHaveAttribute("data-cidade-escolhida", "1");
-    // Desligada: o aviso não pede o telefone.
-    await expect(page.getByTestId("pedido-aviso-confirmacao")).toContainText("e-mail confirmado");
-    await expect(page.getByTestId("pedido-aviso-confirmacao")).not.toContainText(/telefone/i);
     await expect(page.getByTestId("pedido-validade")).toContainText("30 dias depois de publicar e nunca antes da data de entrada");
-    await page.getByTestId("pedido-motivo").selectOption("trabalho_remoto");
-    await page.getByTestId("pedido-orcamento-min").fill("2500");
     await page.getByTestId("pedido-bairro").fill("Centro");
     await page.getByTestId("pedido-bairro-adicionar").click();
     await expect(page.getByTestId("pedido-bairros")).toContainText("Centro");
+    await irAoPassoDoPedido(page, 2);
     await page.getByTestId("pedido-quartos-1").click();
+    await abrirMaisDetalhes(page);
+    await page.getByTestId("pedido-orcamento-min").fill("2500");
     await nasDuasLarguras(page, "formulario");
-    await page.getByRole("button", { name: "Publicar pedido" }).click();
+    await escolherMotivosERever(page, ["trabalho_remoto"]);
+    // Desligada: o aviso não pede o telefone.
+    await expect(page.getByTestId("pedido-aviso-confirmacao")).toContainText("e-mail confirmado");
+    await expect(page.getByTestId("pedido-aviso-confirmacao")).not.toContainText(/telefone/i);
+    await page.getByTestId("pedido-publicar").click();
     await expect(page.getByRole("heading", { name: "Pedido publicado" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("pedido-falta-confirmar")).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText(/confirm\w* (o |seu )?(e-mail e )?telefone/i);

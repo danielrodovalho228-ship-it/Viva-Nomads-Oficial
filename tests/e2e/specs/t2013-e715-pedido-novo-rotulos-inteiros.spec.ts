@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { abrirMaisDetalhes, irAoPassoDoPedido } from "../fixtures/pedido";
 
 /*
   T2013 — E715 (Pista 3, testes dos itens "sem spec"). Comportamento decidido:
@@ -17,8 +18,12 @@ test.use({ storageState: { cookies: [], origins: [] } });
 test.describe("T2013 — /pedidos/novo a 390 px @E715 @ao-vivo-seguro", () => {
   test("todo rótulo de botão de escolha aparece inteiro, sem '…'", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.goto("/pedidos/novo", { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { name: "Publique seu pedido" })).toBeVisible();
+    // Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): as três grades estão no passo 2
+    // (quartos à vista; necessidades e internet em "Mais detalhes").
+    await page.goto("/pedidos/novo?cidade=Uberl%C3%A2ndia&uf=MG&inicio=2099-01-10&meses=3&orcamento=2500", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: "Pedir uma moradia" })).toBeVisible();
+    await irAoPassoDoPedido(page, 2);
+    await abrirMaisDetalhes(page);
 
     const grupos = ["pedido-quartos", "pedido-necessidades", "pedido-internet"];
     for (const g of grupos) await expect(page.getByTestId(g)).toBeVisible();

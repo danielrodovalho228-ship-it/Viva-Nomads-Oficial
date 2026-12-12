@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { irAoPassoDoPedido } from "../fixtures/pedido";
 import { conversationId } from "../../../src/lib/messages/conversation-id";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, gravarMensagem, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
@@ -25,7 +26,10 @@ test("home: cada atalho mostra o total real de imóveis e nenhum aparece com 0",
 
 test("pedido de moradia mostra o aviso antigolpe com link para /seguranca", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/pedidos/novo", { waitUntil: "domcontentloaded" });
+  // Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): o aviso fica sob o botão de publicar,
+  // na revisão.
+  await page.goto("/pedidos/novo?cidade=Uberl%C3%A2ndia&uf=MG&inicio=2099-01-10&meses=3&orcamento=2500", { waitUntil: "domcontentloaded" });
+  await irAoPassoDoPedido(page, 4);
   const aviso = page.getByTestId("aviso-antigolpe");
   await expect(aviso).toContainText("nunca pede PIX");
   await expect(aviso.getByRole("link")).toHaveAttribute("href", "/seguranca");

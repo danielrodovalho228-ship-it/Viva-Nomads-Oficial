@@ -1,4 +1,5 @@
 import { test, expect, type Page, type Browser } from "@playwright/test";
+import { escolherMotivosERever, irAoPassoDoPedido } from "../fixtures/pedido";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
@@ -60,9 +61,11 @@ test.describe("T2372 — E1391: a jornada do pedido de moradia, de ponta a ponta
   test("1. o morador publica o pedido pelo formulário e edita-o", async () => {
     const p = pMorador;
     await p.goto(`/pedidos/novo?cidade=Uberl%C3%A2ndia&uf=MG&inicio=${ENTRADA}&meses=3&orcamento=3500`, { waitUntil: "domcontentloaded" });
+    // Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): os passos até à revisão.
+    await irAoPassoDoPedido(p, 1);
     await expect(p.getByTestId("pedido-cidade")).toHaveAttribute("data-cidade-escolhida", "1");
-    await p.getByTestId("pedido-motivo").selectOption("trabalho_remoto");
-    await p.getByRole("button", { name: "Publicar pedido" }).click();
+    await escolherMotivosERever(p, ["trabalho_remoto"]);
+    await p.getByTestId("pedido-publicar").click();
     await expect(p.getByRole("heading", { name: "Pedido publicado" })).toBeVisible({ timeout: 30_000 });
     await p.screenshot({ path: `${SAIDA}/t2372-1-publicado.png`, fullPage: true });
 
@@ -75,10 +78,18 @@ test.describe("T2372 — E1391: a jornada do pedido de moradia, de ponta a ponta
     const meu = p.locator(`[data-testid="meu-pedido"][data-pedido="${ids.pedido}"]`);
     await expect(meu).toBeVisible();
     await meu.getByTestId("pedido-editar").click();
-    await expect(p.getByRole("heading", { name: "Editar seu pedido" })).toBeVisible();
+    // Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): a edição abre no passo 1, com
+    // "Editar seu pedido" por cima do título; o orçamento está no passo 2 e "Salvar alterações" na revisão.
+    await expect(p.getByText("Editar seu pedido", { exact: true })).toBeVisible();
+    await expect(p.getByTestId("pedido-formulario")).toHaveAttribute("data-passo", "1");
     await expect(p.getByText("Carregando o pedido…")).toHaveCount(0, { timeout: 45_000 });
+    await irAoPassoDoPedido(p, 2);
     await expect(p.getByTestId("pedido-orcamento")).toHaveValue("3.500", { timeout: 20_000 });
     await p.getByTestId("pedido-orcamento").fill("3800");
+    await irAoPassoDoPedido(p, 3);
+    // O motivo escolhido ao publicar volta escolhido na edição.
+    await expect(p.getByTestId("pedido-motivo-trabalho_remoto")).toHaveAttribute("aria-pressed", "true");
+    await irAoPassoDoPedido(p, 4);
     await p.getByRole("button", { name: "Salvar alterações" }).click();
     await p.waitForURL(/\/dashboard\/pedidos\?editado=1/, { timeout: 30_000 });
     await expect(p.getByTestId("pedidos-aviso")).toContainText("Pedido atualizado");

@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { abrirMaisDetalhes, irAoPassoDoPedido } from "../fixtures/pedido";
 
 /*
   Rodada da vigia 24/10 (Pista C): confirmação no lab-crítico do L-57 corrigido no #1284 (campo "Outro local" com 48 px).
@@ -8,6 +9,9 @@ import { test, expect, type Page } from "@playwright/test";
   390:  faixa de 200 px com o título; sem rolagem lateral; cidade com autocomplete grava cidade + UF; contador de
         pessoas −/+; R$ com máscara de milhar; contador "0/500" da apresentação; publicar sem login leva ao login
         por código voltando para o pedido; texto legal no rodapé com "Como a Viva funciona".
+  Asserções alteradas (E1418 F1, mockup pedido-moradia aprovado a 12/12/2026): o formulário passou a ter passos — o
+  começo ("Pedir uma moradia"), 1 Onde e quando, 2 Quanto e quem vai (o resto em "Mais detalhes"), 3 Os motivos (até 3,
+  em botões), 4 Rever e publicar. Cada asserção de antes vale no passo onde o campo agora está, com a mesma força.
 */
 const SAIDA = "tests/laboratorio/saida";
 
@@ -26,9 +30,9 @@ async function alturasDosCampos(page: Page): Promise<number[]> {
 test("1280px — imagem à esquerda, formulário no topo à direita, sem cartão centralizado", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto("/pedidos/novo", { waitUntil: "networkidle" });
-  const titulo = page.getByRole("heading", { name: "Publique seu pedido" });
+  const titulo = page.getByRole("heading", { name: "Pedir uma moradia" });
   await expect(titulo).toBeVisible();
-  await expect(page.getByText("Os proprietários da cidade veem seu pedido e respondem pela plataforma.")).toBeVisible();
+  await expect(page.getByText("Diga o que procura. Os proprietários com casas que combinam recebem o seu pedido.")).toBeVisible();
 
   const header = (await page.locator("header:visible").first().boundingBox())!;
   const t = (await titulo.boundingBox())!;
@@ -49,14 +53,26 @@ test("1280px — imagem à esquerda, formulário no topo à direita, sem cartão
   expect(caixa.sombra).toBe("none");
   expect(caixa.borda).toBe("0px");
 
-  // Os grupos, nessa ordem (Prompt 30: "O imóvel" com quartos e necessidades; "Valor e motivo" com a faixa de valor).
-  const grupos = await page.locator("form legend").allInnerTexts();
-  expect(grupos.map((g) => g.trim().toUpperCase())).toEqual(["ONDE E QUANDO", "TRABALHO OU ESTUDO", "QUEM VAI MORAR", "O IMÓVEL", "VALOR E MOTIVO"]);
-
-  const alturas = await alturasDosCampos(page);
-  expect(alturas.length).toBeGreaterThanOrEqual(7);
-  expect(new Set(alturas), `alturas ${alturas.join(",")}`).toEqual(new Set([48]));
-  const botao = (await page.getByRole("button", { name: "Publicar pedido" }).boundingBox())!;
+  // Os grupos de cada passo, nessa ordem; todos os campos com 48 px.
+  await irAoPassoDoPedido(page, 1);
+  expect((await page.locator("form legend").allInnerTexts()).map((g) => g.trim().toUpperCase())).toEqual(["ONDE E QUANDO"]);
+  const alturas1 = await alturasDosCampos(page);
+  expect(new Set(alturas1), `alturas ${alturas1.join(",")}`).toEqual(new Set([48]));
+  await page.getByTestId("pedido-cidade").fill("uberl");
+  await page.getByRole("listbox", { name: "Cidades" }).getByRole("option", { name: "Uberlândia – MG" }).click();
+  await page.getByTestId("pedido-data").fill("2027-03-01");
+  await irAoPassoDoPedido(page, 2);
+  expect((await page.locator("form legend").allInnerTexts()).map((g) => g.trim().toUpperCase())).toEqual(["QUANTO", "QUEM VAI MORAR"]);
+  await abrirMaisDetalhes(page);
+  const alturas2 = await alturasDosCampos(page);
+  expect(alturas2.length).toBeGreaterThanOrEqual(7);
+  expect(new Set(alturas2), `alturas ${alturas2.join(",")}`).toEqual(new Set([48]));
+  await page.getByTestId("pedido-orcamento").fill("3500");
+  await irAoPassoDoPedido(page, 3);
+  const alturas3 = await alturasDosCampos(page);
+  expect(new Set(alturas3), `alturas ${alturas3.join(",")}`).toEqual(new Set([48]));
+  await irAoPassoDoPedido(page, 4);
+  const botao = (await page.getByTestId("pedido-publicar").boundingBox())!;
   expect(Math.round(botao.height)).toBe(52);
   await semRolagemLateral(page);
   await page.screenshot({ path: `${SAIDA}/t188-pedido-novo-1280.png`, fullPage: false });
@@ -66,7 +82,7 @@ test("1920px — print da tela larga: imagem 45% e formulário no topo, sem vão
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto("/pedidos/novo", { waitUntil: "networkidle" });
   const header = (await page.locator("header:visible").first().boundingBox())!;
-  const t = (await page.getByRole("heading", { name: "Publique seu pedido" }).boundingBox())!;
+  const t = (await page.getByRole("heading", { name: "Pedir uma moradia" }).boundingBox())!;
   expect(t.y - (header.y + header.height)).toBeLessThanOrEqual(120);
   const lateral = (await page.getByTestId("pedido-lateral").boundingBox())!;
   expect(lateral.width / 1920).toBeGreaterThan(0.42);
@@ -83,6 +99,7 @@ test("390px — faixa de 200 px, autocomplete de cidade, pessoas, R$, contador e
   await expect(page.getByTestId("pedido-lateral").getByRole("heading", { name: "Deixe os imóveis virem até você" })).toBeVisible();
   await semRolagemLateral(page);
   await page.screenshot({ path: `${SAIDA}/t188-pedido-novo-390.png`, fullPage: true });
+  await irAoPassoDoPedido(page, 1);
 
   // Cidade: digitar sem acento, escolher na lista → grava "Cidade – UF".
   const cidade = page.getByTestId("pedido-cidade");
@@ -94,6 +111,13 @@ test("390px — faixa de 200 px, autocomplete de cidade, pessoas, R$, contador e
   await expect(cidade).toHaveValue("Uberlândia – MG");
   await expect(cidade).toHaveAttribute("data-cidade-escolhida", "1");
   await expect(lista).toHaveCount(0);
+
+  await expect(page.getByTestId("pedido-data")).toHaveAttribute("placeholder", "dd/mm/aaaa");
+  await page.getByTestId("pedido-data").fill("2027-03-01");
+  await expect(page.getByTestId("pedido-data")).toHaveValue("01/03/2027");
+  const alturas1 = await alturasDosCampos(page);
+  expect(new Set(alturas1), `alturas ${alturas1.join(",")}`).toEqual(new Set([48]));
+  await irAoPassoDoPedido(page, 2);
 
   // Pessoas: −/+ (mínimo 1).
   const pessoas = page.getByRole("spinbutton", { name: "Quantas pessoas vão morar" });
@@ -111,21 +135,21 @@ test("390px — faixa de 200 px, autocomplete de cidade, pessoas, R$, contador e
   const orcamento = page.getByTestId("pedido-orcamento");
   await orcamento.fill("3500");
   await expect(orcamento).toHaveValue("3.500");
-  await expect(page.getByText("Valor mensal total que cabe no seu bolso.")).toBeVisible();
+  await expect(page.getByText("É o total do mês: aluguel, condomínio e contas fixas. Os proprietários só veem o total.")).toBeVisible();
 
-  // Motivo: select nativo começando em "Selecione".
-  await expect(page.getByTestId("pedido-motivo").locator("option").first()).toHaveText("Selecione");
-
-  // Apresentação com contador.
+  // Apresentação com contador (em "Mais detalhes").
+  await abrirMaisDetalhes(page);
   await expect(page.getByTestId("pedido-apresentacao-contador")).toHaveText("0/500");
   await page.getByPlaceholder(/Conte um pouco do seu perfil/i).fill("Analista em projeto de seis meses.");
   await expect(page.getByTestId("pedido-apresentacao-contador")).toHaveText("34/500");
-
-  await expect(page.getByTestId("pedido-data")).toHaveAttribute("placeholder", "dd/mm/aaaa");
-  await page.getByTestId("pedido-data").fill("2027-03-01");
-  await expect(page.getByTestId("pedido-data")).toHaveValue("01/03/2027");
   const alturas = await alturasDosCampos(page);
   expect(new Set(alturas), `alturas ${alturas.join(",")}`).toEqual(new Set([48]));
+
+  // Motivos: botões, nenhum escolhido de início; a partilha vem desligada.
+  await irAoPassoDoPedido(page, 3);
+  await expect(page.getByTestId("pedido-motivos").locator('button[aria-pressed="true"]')).toHaveCount(0);
+  await expect(page.getByTestId("pedido-partilhar")).toHaveAttribute("aria-checked", "false");
+  await irAoPassoDoPedido(page, 4);
 
   // Rodapé: aviso numa linha só sob o botão + texto legal com "Como a Viva funciona".
   const aviso = page.getByTestId("aviso-antigolpe");
@@ -136,11 +160,11 @@ test("390px — faixa de 200 px, autocomplete de cidade, pessoas, R$, contador e
   await expect(legal).toContainText("A Viva Nomads conecta e documenta; não é locadora, fiadora nem intermediária de pagamento.");
   await expect(legal.getByRole("link", { name: "Como a Viva funciona" })).toHaveAttribute("href", "/como-funciona");
   await semRolagemLateral(page);
-  await page.getByRole("button", { name: "Publicar pedido" }).scrollIntoViewIfNeeded();
+  await page.getByTestId("pedido-publicar").scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${SAIDA}/t188-rodape-390.png`, fullPage: false });
 
   // Publicar sem login → entrada única com o porquê (Prompt 49), voltando para o pedido com o que foi preenchido.
-  await page.getByRole("button", { name: "Publicar pedido" }).click();
+  await page.getByTestId("pedido-publicar").click();
   await page.waitForURL(/\/auth\?motivo=pedido&redirect=/, { timeout: 15_000 });
   await expect(page.getByTestId("entrada-motivo")).toHaveText("Para enviar seu pedido, entre com seu e-mail.");
   const destino = new URL(page.url()).searchParams.get("redirect")!;
@@ -155,16 +179,22 @@ test("390px — faixa de 200 px, autocomplete de cidade, pessoas, R$, contador e
 
   // Voltando pelo link do redirect, cidade e valor vêm preenchidos.
   await page.goto(destino, { waitUntil: "networkidle" });
+  await irAoPassoDoPedido(page, 1);
   await expect(page.getByTestId("pedido-cidade")).toHaveValue("Uberlândia – MG");
+  await irAoPassoDoPedido(page, 2);
   await expect(page.getByTestId("pedido-orcamento")).toHaveValue("3.500");
 });
 
 test("390px — cidade digitada sem escolher na lista não publica", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/pedidos/novo", { waitUntil: "networkidle" });
+  await irAoPassoDoPedido(page, 1);
   await page.getByTestId("pedido-cidade").fill("Bom Jesus");
   await page.getByTestId("pedido-cidade").blur();
-  await page.getByRole("button", { name: "Publicar pedido" }).click();
+  await page.getByTestId("pedido-data").fill("2027-03-01");
+  // Bom Jesus existe em vários estados: sem escolher na lista, o passo não avança (nunca se adivinha o estado).
+  await page.getByTestId("pedido-continuar").click();
   await expect(page.getByTestId("pedido-erro")).toHaveText(/Escolha a cidade na lista de sugestões/);
+  await expect(page.getByTestId("pedido-formulario")).toHaveAttribute("data-passo", "1");
   await expect(page).toHaveURL(/\/pedidos\/novo/);
 });

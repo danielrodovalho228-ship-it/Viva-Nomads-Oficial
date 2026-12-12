@@ -34,6 +34,7 @@ test("pedido novo lê a última busca (nº de pessoas) e o último motivo, e gua
   const d = src("src/app/(public)/pedidos/novo/page.tsx");
   assert.match(d, /ultimaBuscaParaPedido\(/);
   assert.match(d, /ultimoMotivoParaPedido\(/);
-  assert.match(d, /setItem\(CHAVE_ULTIMO_MOTIVO, motivo\)/);
+  // Asserção alterada (E1418 F1): até 3 motivos; guarda-se o primeiro (o mais importante), quando há.
+  assert.match(d, /if \(escolha\.motivos\[0\]\) window\.localStorage\.setItem\(CHAVE_ULTIMO_MOTIVO, escolha\.motivos\[0\]\)/);
   assert.match(src("src/app/(public)/buscar/search-client.tsx"), /pessoas: adults \+ children/);
 });

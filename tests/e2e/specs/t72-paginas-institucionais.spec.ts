@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { abrirMaisDetalhes, irAoPassoDoPedido } from "../fixtures/pedido";
 import { MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA, comPrecos } from "../fixtures/precos";
 import { comServicos } from "../fixtures/servicos-publicos";
 
@@ -66,8 +67,12 @@ test.describe("T72 — páginas institucionais", () => {
 
   test("4. /pedidos/novo: caixas do formulário com a mesma altura", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 });
-    await page.goto("/pedidos/novo", { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { name: "Publique seu pedido" })).toBeVisible();
+    // Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): as caixas estão nos passos 1 e 2;
+    // mede-se o passo 2, com "Mais detalhes" aberto (o que tem mais caixas), com a mesma regra dos 48 px.
+    await page.goto("/pedidos/novo?cidade=Uberl%C3%A2ndia&uf=MG&inicio=2099-01-10&meses=3&orcamento=2500", { waitUntil: "networkidle" });
+    await expect(page.getByRole("heading", { name: "Pedir uma moradia" })).toBeVisible();
+    await irAoPassoDoPedido(page, 2);
+    await abrirMaisDetalhes(page);
     const alturas = await page
       .locator("form input:not([type=checkbox]):not([type=hidden]), form select, form button[aria-pressed], form [data-testid=pedido-pessoas]")
       .evaluateAll((els) => els.filter((e) => (e as HTMLElement).offsetParent !== null).map((e) => Math.round(e.getBoundingClientRect().height)));

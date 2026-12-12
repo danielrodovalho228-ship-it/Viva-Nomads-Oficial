@@ -1,4 +1,5 @@
 import { test, expect, type Browser } from "@playwright/test";
+import { escolherMotivosERever, irAoPassoDoPedido } from "../fixtures/pedido";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
@@ -27,10 +28,12 @@ test.describe("T2375 — E1391: a confirmação do pedido publicado fica à vist
       const p = await entrar(browser, conta.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 800 });
       await p.goto(`/pedidos/novo?cidade=Uberl%C3%A2ndia&uf=MG&inicio=${dia(20)}&meses=3&orcamento=3500`, { waitUntil: "domcontentloaded" });
+      // Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): passa-se pelos passos até à
+      // revisão; o botão de publicar fica no fim dela.
+      await irAoPassoDoPedido(p, 1);
       await expect(p.getByTestId("pedido-cidade")).toHaveAttribute("data-cidade-escolhida", "1");
-      await p.getByTestId("pedido-motivo").selectOption("trabalho_remoto");
-      // O botão fica no fim do formulário longo: quem publica está lá em baixo.
-      await p.getByRole("button", { name: "Publicar pedido" }).click();
+      await escolherMotivosERever(p, ["trabalho_remoto"]);
+      await p.getByTestId("pedido-publicar").click();
       const titulo = p.getByRole("heading", { name: "Pedido publicado" });
       await expect(titulo).toBeAttached({ timeout: 30_000 });
       await expect(titulo).toBeInViewport({ ratio: 1 });
@@ -93,9 +96,11 @@ test.describe("T2375 — E1391: com anúncios compatíveis, a confirmação e a 
       const p = await entrar(browser, conta.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 800 });
       await p.goto(`/pedidos/novo?cidade=Uberl%C3%A2ndia&uf=MG&inicio=${dia(20)}&meses=3&orcamento=3500`, { waitUntil: "domcontentloaded" });
+      // Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): os passos até à revisão.
+      await irAoPassoDoPedido(p, 1);
       await expect(p.getByTestId("pedido-cidade")).toHaveAttribute("data-cidade-escolhida", "1");
-      await p.getByTestId("pedido-motivo").selectOption("trabalho_remoto");
-      await p.getByRole("button", { name: "Publicar pedido" }).click();
+      await escolherMotivosERever(p, ["trabalho_remoto"]);
+      await p.getByTestId("pedido-publicar").click();
       await expect(p.getByRole("heading", { name: "Pedido publicado" })).toBeAttached({ timeout: 30_000 });
       await confirmacaoAbaixoDoCabecalho(p);
       await expect(p.getByTestId("pedido-confirmacao").getByText(/imóve(l|is) compatíve(l|is) agora/)).toBeInViewport({ ratio: 1 });

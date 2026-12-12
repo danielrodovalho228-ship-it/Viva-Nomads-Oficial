@@ -57,7 +57,9 @@ type Pedido = {
   orcamento_mensal: number;
   orcamento_min?: number | null;
   qtd_ocupantes: number;
-  motivo: string;
+  motivo: string | null;
+  /** E1418 F1: os motivos da própria pessoa (até 3), pela ordem de importância. */
+  motivos?: string[] | null;
   apresentacao: string | null;
   status: string;
   expira_em: string;
@@ -177,7 +179,8 @@ export function PedidosClient({
                   <div>
                     <div className="flex items-center gap-2">
                       <h3 className="font-title text-lg font-semibold text-ink">
-                        {motivoLabel(p.motivo)}
+                        {/* E1418 F1: a pessoa vê o seu 1.º motivo, partilhado ou não (só ela lê a lista). */}
+                        {motivoLabel(p.motivos?.[0] ?? p.motivo ?? "") || "Pedido de moradia"}
                       </h3>
                       <span
                         className={cn(

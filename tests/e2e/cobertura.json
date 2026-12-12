@@ -4156,6 +4156,14 @@
       ],
       "specs": []
     },
+    "src/lib/cidades-liberadas/actions.ts#listarCidadesAtivas": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2447-e1418-f1-pedido-em-passos"
+      ]
+    },
     "src/lib/cidades-liberadas/actions.ts#registrarInteresseCidade": {
       "personas": [
         "inquilino",

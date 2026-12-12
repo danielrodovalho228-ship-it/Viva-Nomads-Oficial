@@ -1,5 +1,6 @@
 // Portão pós-#1500 (Pista C, 29/10): o E193 (#1496) trocou listas e caixas por pílulas e cartões no assistente e no editor; roda no lab-crítico deste PR.
 import { test, expect, type Locator, type Page } from "@playwright/test";
+import { irAoPassoDoPedido } from "../fixtures/pedido";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 import { noPasso } from "../fixtures/cadastro";
 
@@ -111,6 +112,8 @@ test.describe("T479 — E136: o calendário das datas é do site e sempre em pt-
 
   test("pedido de moradia: o mesmo calendário em pt-BR", async ({ page }) => {
     await page.goto("/pedidos/novo", { waitUntil: "domcontentloaded" });
+    // Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): a data de entrada está no passo 1.
+    await irAoPassoDoPedido(page, 1);
     const pop = await conferePopup(page, "pedido-data");
     await page.screenshot({ path: `${SAIDA}/t479-pedido-1280.png` });
     await pop.getByRole("button", { name: "Próximo mês" }).click();

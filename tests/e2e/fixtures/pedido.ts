@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 /**
  * Helpers do Pedido de Moradia (T5 e T11) — criação e LIMPEZA idempotente.
@@ -33,9 +33,47 @@ interface PreencherOpts {
   orcamento?: string;
 }
 
-/** Preenche o formulário /pedidos/novo (sem publicar). */
+/**
+ * E1418 F1 (mockup pedido-moradia aprovado a 12/12/2026): o formulário passou a ter passos — 0 o começo, 1 onde e
+ * quando, 2 quanto e quem vai, 3 os motivos, 4 rever e publicar. Leva a página até ao passo `alvo`, carregando em
+ * "Começar o pedido", "Continuar" e "Rever o pedido". Se um passo não avança (falta um obrigatório), falha com o erro
+ * que a tela mostrou.
+ */
+export async function irAoPassoDoPedido(page: Page, alvo: 1 | 2 | 3 | 4): Promise<void> {
+  const form = page.getByTestId("pedido-formulario");
+  // Até a página hidratar, a casca de espera (Suspense) também desenha o formulário: espera-se que fique um só.
+  await expect(form).toHaveCount(1, { timeout: 30_000 });
+  await expect(form).toHaveAttribute("data-passo", /\d/, { timeout: 30_000 });
+  const passo = async () => Number(await form.getAttribute("data-passo"));
+  for (let i = 0; i < 6; i++) {
+    const p = await passo();
+    if (p >= alvo) return;
+    const botao = p === 0 ? "pedido-comecar" : p === 3 ? "pedido-rever" : "pedido-continuar";
+    try {
+      // Com domcontentloaded, o primeiro clique pode chegar antes da hidratação: repete-se até o passo mudar. Antes de
+      // cada clique confere-se o passo, para nunca saltar dois.
+      await expect(async () => {
+        if ((await passo()) === p) await page.getByTestId(botao).click({ timeout: 2_000 });
+        expect(await passo()).toBe(p + 1);
+      }).toPass({ timeout: 30_000, intervals: [500, 1_000, 2_000] });
+    } catch (e) {
+      const aviso = await page.getByTestId("pedido-erro").first().innerText().catch(() => "");
+      throw new Error(`O passo ${p} do pedido não avançou${aviso ? `: ${aviso}` : ""} (${String(e).slice(0, 120)})`);
+    }
+  }
+}
+
+/** E1418 F1: no passo 2, abre "Mais detalhes (opcional)" (o mínimo, as necessidades, a internet, o destino, a apresentação). */
+export async function abrirMaisDetalhes(page: Page): Promise<void> {
+  const d = page.getByTestId("pedido-mais-detalhes");
+  if ((await d.getAttribute("open")) === null) await d.locator("summary").click();
+  await expect(d).toHaveAttribute("open", "");
+}
+
+/** Preenche o formulário /pedidos/novo, passo a passo, e pára na revisão (sem publicar). */
 export async function preencherPedido(page: Page, opts: PreencherOpts): Promise<void> {
   await page.goto("/pedidos/novo", { waitUntil: "networkidle" });
+  await irAoPassoDoPedido(page, 1);
   // Prompt 12: um campo só de cidade com autocomplete; escolher na lista grava cidade + UF.
   const uf = opts.uf ?? "MG";
   const cidade = opts.cidade ?? "Uberlândia";
@@ -43,15 +81,24 @@ export async function preencherPedido(page: Page, opts: PreencherOpts): Promise<
   await page.getByPlaceholder("Comece a digitar a cidade").fill(cidade.slice(0, 5));
   await page.getByRole("listbox", { name: "Cidades" }).getByRole("option", { name: `${cidade} – ${uf}` }).click();
   await page.getByTestId("pedido-data").fill(dataIsoDaqui(7));
+  await irAoPassoDoPedido(page, 2);
   await page.getByTestId("pedido-orcamento").fill(opts.orcamento ?? "3200");
-  // Motivo: select nativo ("Selecione" + a lista); pega a primeira opção da lista.
-  await page.getByTestId("pedido-motivo").selectOption({ index: 1 });
+  await abrirMaisDetalhes(page);
   await page.getByPlaceholder(/Conte um pouco do seu perfil/i).fill(opts.apresentacao);
+  // A apresentação com contacto (T5) trava aqui, no passo 2: o "Continuar" mostra o aviso e quem chama confere-o.
+  await page.getByTestId("pedido-continuar").click();
+  const form = page.getByTestId("pedido-formulario");
+  await expect(page.getByTestId("pedido-erro").or(form.and(page.locator('[data-passo="3"]')))).toBeVisible({ timeout: 10_000 });
+  if ((await form.getAttribute("data-passo")) !== "3") return;
+  // Os motivos (até 3): o primeiro da lista, como o select pegava antes.
+  await page.getByTestId("pedido-motivos").getByRole("button").first().click();
+  await irAoPassoDoPedido(page, 4);
 }
 
 /** Publica (formulário já preenchido) e vai para "Meus pedidos". */
 export async function publicarPreenchido(page: Page): Promise<void> {
-  await page.getByRole("button", { name: /Publicar pedido/i }).click();
+  await irAoPassoDoPedido(page, 4);
+  await page.getByTestId("pedido-publicar").click();
   try {
     await page.getByRole("heading", { name: "Pedido publicado" }).waitFor({ timeout: 20_000 });
   } catch (e) {
@@ -72,4 +119,12 @@ export async function encerrarPedido(page: Page, marcador: string): Promise<void
   if ((await btn.count()) === 0) return;
   await btn.first().click();
   await page.waitForTimeout(1500);
+}
+
+/** E1418 F1: no passo 3, escolhe os motivos pela ordem dada (até 3) e, se pedido, liga a partilha. Vai para a revisão. */
+export async function escolherMotivosERever(page: Page, motivos: string[], partilhar = false): Promise<void> {
+  await irAoPassoDoPedido(page, 3);
+  for (const m of motivos) await page.getByTestId(`pedido-motivo-${m}`).click();
+  if (partilhar) await page.getByTestId("pedido-partilhar").click();
+  await irAoPassoDoPedido(page, 4);
 }

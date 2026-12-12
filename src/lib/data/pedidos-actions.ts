@@ -21,12 +21,12 @@ import { despacharProativos, enfileirarProativo } from "@/lib/notifications/proa
 import {
   contemContato,
   detectarContato,
-  isMotivo,
   CONTATO_AVISO,
   MAX_PEDIDOS_ATIVOS,
   PRAZO_MAX_MESES,
 } from "@/lib/pedidos/pedidos";
 import { cidadeOficial } from "@/lib/municipios";
+import { motivoParaOsDonos, validarMotivos, type MotivosValidos } from "@/lib/pedidos/motivos-pedido";
 import { APRESENTACAO_MAX } from "@/lib/pedidos/formulario";
 import { chaveCidade } from "@/lib/cidades";
 import { erroBancoPT } from "@/lib/erros-banco";
@@ -125,7 +125,11 @@ export interface PedidoInput {
   prazoMeses: number;
   orcamentoMensal: number;
   qtdOcupantes: number;
-  motivo: string;
+  /** E1418 F1: até 3 motivos, pela ordem de importância (opcionais), a partilha (desligada por omissão) e a autorização
+   * expressa do motivo de saúde. */
+  motivos?: string[];
+  partilharMotivos?: boolean;
+  autorizoSaude?: boolean;
   apresentacao?: string;
   /** O pedido inclui pet / crianças (só compatível com anúncio que aceita). */
   pets?: boolean;
@@ -146,6 +150,7 @@ type CamposValidados = {
   cidade: string;
   uf: string;
   campos: CamposNovosValidos;
+  motivos: MotivosValidos;
 };
 
 /** Validação do SERVIDOR, a mesma para publicar e editar. */
@@ -158,14 +163,15 @@ function validarPedido(input: PedidoInput): { ok: true; v: CamposValidados } | {
     return { ok: false, error: `Prazo deve ser entre 1 e ${PRAZO_MAX_MESES} meses (30 a 180 dias).` };
   if (!(input.orcamentoMensal > 0)) return { ok: false, error: "Informe o valor mensal máximo." };
   if (!(input.qtdOcupantes >= 1)) return { ok: false, error: "Informe o número de ocupantes." };
-  if (!isMotivo(input.motivo)) return { ok: false, error: "Selecione um motivo válido." };
+  const motivos = validarMotivos({ motivos: input.motivos, partilhar: input.partilharMotivos, autorizoSaude: input.autorizoSaude });
+  if (!motivos.ok) return { ok: false, error: motivos.erro };
   if (input.apresentacao && contemContato(input.apresentacao)) return { ok: false, error: CONTATO_AVISO };
   if ((input.apresentacao ?? "").length > APRESENTACAO_MAX)
     return { ok: false, error: `A apresentação tem até ${APRESENTACAO_MAX} caracteres.` };
   if ((input.bairros ?? []).some((b) => contemContato(b))) return { ok: false, error: CONTATO_AVISO };
   const c = validarCamposNovos(input, { orcamentoMax: input.orcamentoMensal, pets: !!input.pets });
   if (!c.ok) return { ok: false, error: c.erro };
-  return { ok: true, v: { cidade: oficial.cidade, uf: oficial.uf, campos: c.valor } };
+  return { ok: true, v: { cidade: oficial.cidade, uf: oficial.uf, campos: c.valor, motivos: motivos.v } };
 }
 
 /** Colunas gravadas a partir do formulário (publicar e editar). */
@@ -178,7 +184,11 @@ function colunasDoPedido(input: PedidoInput, v: CamposValidados) {
     orcamento_mensal: input.orcamentoMensal,
     orcamento_min: v.campos.orcamentoMin,
     qtd_ocupantes: Math.round(input.qtdOcupantes),
-    motivo: input.motivo,
+    // E1418 F1: a escolha inteira fica em `motivos` (só a pessoa lê); `motivo`, o que o mural lê, só o partilhado.
+    motivos: v.motivos.motivos,
+    motivos_partilhados: v.motivos.partilhar,
+    saude_autorizada_em: v.motivos.saudeAutorizada ? new Date().toISOString() : null,
+    motivo: motivoParaOsDonos(v.motivos),
     apresentacao: input.apresentacao?.trim() || null,
     pets: !!input.pets,
     porte_pet: v.campos.portePet,

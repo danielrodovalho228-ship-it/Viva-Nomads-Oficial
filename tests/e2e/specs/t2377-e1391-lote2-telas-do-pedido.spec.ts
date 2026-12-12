@@ -104,7 +104,8 @@ test.describe("T2377 — E1391 lote 2: as telas do pedido de moradia", () => {
     // A edição também (o link "Editar" de Meus pedidos).
     const q = paginas.moradorPedido;
     await abrir(q, `/pedidos/novo?editar=${ids.pedido}`, async (pg) => {
-      await expect(pg.getByRole("heading", { name: "Editar seu pedido" })).toBeVisible({ timeout: 30_000 });
+      // Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): "Editar seu pedido" fica por cima do título do passo.
+      await expect(pg.getByText("Editar seu pedido", { exact: true })).toBeVisible({ timeout: 30_000 });
     });
     await expect(q).toHaveURL(new RegExp(`/dashboard/pedidos/novo\\?editar=${ids.pedido}`));
     await expect(q.getByTestId("aviso-testes")).toHaveCount(0);
@@ -206,7 +207,8 @@ test.describe("T2377 — E1391 lote 2: as telas do pedido de moradia", () => {
       await expect(pg.getByTestId("pedido-editar")).toBeVisible({ timeout: 30_000 });
     });
     await p.getByTestId("pedido-editar").click();
-    await expect(p.getByRole("heading", { name: "Editar seu pedido" })).toBeVisible({ timeout: 30_000 });
+    // Asserção alterada (E1418 F1, formulário em passos aprovado a 12/12/2026): "Editar seu pedido" fica por cima do título do passo.
+    await expect(p.getByText("Editar seu pedido", { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(p.getByTestId("pedido-lateral")).toHaveCount(0);
     await expect(p.getByTestId("pedido-aviso-pre-lancamento")).toHaveCount(0);
     await expect(p.getByText("Deixe os imóveis virem até você")).toHaveCount(0);
