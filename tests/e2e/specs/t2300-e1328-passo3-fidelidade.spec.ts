@@ -128,7 +128,9 @@ test.describe("t2300 — E1328 etapa D: o Passo 3 do assistente real igual às c
         await page.evaluate(() => document.fonts.ready);
         // O rodapé fixo sai da frente (a t2281 compara-o); o indicador do Next também.
         // Os controlos do mapa do real (zoom e atribuição do Leaflet) moram na zona tapada do mapa: saem também do texto.
-        const estilo = await page.addStyleTag({ content: `[data-testid="assistente-rodape"],[data-testid="v2-mapa"] .leaflet-control-container{visibility:hidden !important} ${ESCONDER}` });
+        // E1432: com o passo mais comprido, o topo pegajoso (sticky) do assistente descia sobre a linha de ajuda na captura de
+        // página inteira (lab-critico 48900239679). Fica no lugar dele no fluxo (static ocupa o mesmo espaço; a t2281 compara-o).
+        const estilo = await page.addStyleTag({ content: `[data-testid="assistente-rodape"],[data-testid="v2-mapa"] .leaflet-control-container{visibility:hidden !important} header:has([data-testid="assistente-ajuda"]){position:static !important} ${ESCONDER}` });
         await page.evaluate(() => window.scrollTo(0, 0));
         const pergunta = page.getByTestId("passo-titulo");
         const conteudo = page.getByTestId("v2-conteudo");
