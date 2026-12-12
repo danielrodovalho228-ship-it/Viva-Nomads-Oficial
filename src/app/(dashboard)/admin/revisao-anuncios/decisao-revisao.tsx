@@ -17,7 +17,6 @@ export function DecisaoRevisao({ propertyId, documentoAprovado }: { propertyId: 
   const [devolvendo, setDevolvendo] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [erro, setErro] = useState<string | null>(null);
-  const [feito, setFeito] = useState<string | null>(null);
   const [pendente, iniciar] = useTransition();
 
   function aprovar() {
@@ -25,8 +24,8 @@ export function DecisaoRevisao({ propertyId, documentoAprovado }: { propertyId: 
     iniciar(async () => {
       const r = await semQuedaDeRede(aprovarAnuncioNaCentral(propertyId));
       if (!r.ok) return setErro(r.erro);
-      setFeito("Aprovado: o anúncio está no ar.");
-      router.refresh();
+      // A ficha aprovada sai da fila: a confirmação vem no endereço e a página abre a próxima.
+      router.replace("/admin/revisao-anuncios?feito=aprovado");
     });
   }
 
@@ -37,17 +36,8 @@ export function DecisaoRevisao({ propertyId, documentoAprovado }: { propertyId: 
     iniciar(async () => {
       const r = await semQuedaDeRede(devolverAnuncioNaCentral(propertyId, v.motivo));
       if (!r.ok) return setErro(r.erro);
-      setFeito("Devolvido: o dono vê o motivo no anúncio dele.");
-      router.refresh();
+      router.replace("/admin/revisao-anuncios?feito=devolvido");
     });
-  }
-
-  if (feito) {
-    return (
-      <p role="status" data-testid="revisao-feito" className="mt-4 rounded-lg bg-sage-100 px-3 py-2 text-sm text-forest">
-        {feito}
-      </p>
-    );
   }
 
   return (
