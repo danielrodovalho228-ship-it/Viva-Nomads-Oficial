@@ -78,7 +78,9 @@ test("E7 (2): o contrato lê do lead a taxa congelada no aceite", async () => {
 test("E7 (3): o contrato usa a taxa congelada (não a do plano de hoje) e o aluguel acordado, de 30 a 180 dias", () => {
   const src = ler("src/lib/data/actions.ts");
   const reg = src.slice(src.indexOf("export async function registrarContrato("));
-  assert.match(reg, /const aluguel = acordada \? acordada\.valorMensal : Number\(imovel\?\.monthly_price\);/);
+  // ASSERÇÃO ALTERADA (ORDEM-2403, adendo: os valores fixam-se na aceitação): sem proposta, o aluguel é o da cópia
+  // guardada no aceite da candidatura (0390); sem cópia (anterior à regra), o do anúncio.
+  assert.match(reg, /aluguel = acordada \? acordada\.valorMensal : await aluguelSemProposta\(admin, lead\.id as string, Number\(imovel\?\.monthly_price\)\);/);
   // E1141 (guarda 2): a congelada da proposta acordada (taxa_congelada); sem ela, a do aceite gravada na candidatura.
   assert.match(reg, /const rate = taxaDoContrato\(taxaDaEstadia\(acordada\?\.taxa, taxaLead\?\.acceptedCommissionRate\), taxaLead\?\.acceptedPlan \?\? null\);/);
   assert.match(reg, /resumoContratoEmDias\(diasExatos, aluguel, rate, tamanho\)/);

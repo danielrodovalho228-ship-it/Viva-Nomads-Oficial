@@ -12,6 +12,9 @@ const DUBLES = {
   "@/lib/erros-banco": `export const erroBancoPT = (e) => String(e?.message ?? e);`,
   "@/lib/calendario/ical": `export const segredoCalendario = () => "x"; export const urlExportacaoCalendario = () => "x";`,
   "@/lib/site": `export const SITE_URL = "https://exemplo.test";`,
+  // E2411: a versão do link de exportação e o limite do "gerar outro link" (fora do que este fecho mede).
+  "@/lib/calendario/exportacao-servidor": `export const versaoDoLinkCalendario = async () => 0;`,
+  "@/lib/limites": `export const consumirLimite = async () => true; export const HORA = 3600;`,
 };
 
 export async function resolve(spec, ctx, next) {

@@ -23,6 +23,15 @@ test("pega as frases de marca proibidas (ordem 21708cca, parte D)", () => {
   assert.deepEqual(achadosNoTexto("Imóveis mobiliados para morar. Apartamentos mobiliados", { termos: false }), []);
 });
 
+test("pega o particípio de Portugal \"aceites\" (leitura do #4563); o substantivo do pt-BR fica", () => {
+  for (const t of ["As propostas já aceites mantêm os valores combinados.", "propostas aceites", "Os termos foram aceites.", "ja aceites"]) {
+    assert.ok(achadosNoTexto(t).some((a) => a.startsWith('termo proibido "aceites"')), t);
+  }
+  for (const t of ["As propostas já aceitas mantêm os valores combinados.", "dois aceites quase simultâneos", "vários pré-aceites para as mesmas datas", "Orçamentos, aceites e entregas."]) {
+    assert.deepEqual(achadosNoTexto(t), [], t);
+  }
+});
+
 test("pega status cru, data ISO, UUID e undefined/NaN", () => {
   assert.equal(achadosNoTexto("Situação: pendente_aceite").length, 1);
   assert.equal(achadosNoTexto("aguardando_assinatura e em_andamento").length, 2);

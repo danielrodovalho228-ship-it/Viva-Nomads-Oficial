@@ -1,6 +1,7 @@
 "use client";
 
 import { CartaoEscolha } from "@/components/anuncio/escolha-assistente";
+import { CamposPrazo } from "@/components/anuncio/campos-prazo";
 import { useEffect, useState } from "react";
 import { BlockCalendar } from "@/components/property/block-calendar";
 import { erroJanelaDisponivel } from "@/lib/anuncio/periodo-disponivel";
@@ -293,23 +294,8 @@ export function EtapaPreco(p: {
                 aberto: !!janelaCurta,
                 conteudo: (
                   <div className="pb-4">
-                    {/* E193: escolha única em cartões (antes, listas suspensas). */}
-                    <fieldset>
-                      <legend className="text-sm font-medium text-ink">Duração mínima</legend>
-                      <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4" role="radiogroup" aria-label="Duração mínima">
-                        {["30", "60", "90", "180"].map((d) => (
-                          <CartaoEscolha key={d} on={p.minPeriod === d} onClick={() => p.setMinPeriod(d)} rotulo={`${d} dias`} testid={`duracao-minima-${d}`} />
-                        ))}
-                      </div>
-                    </fieldset>
-                    <fieldset className="mt-3">
-                      <legend className="text-sm font-medium text-ink">Duração máxima</legend>
-                      <div className="mt-2 grid grid-cols-2 gap-2" role="radiogroup" aria-label="Duração máxima">
-                        {["90", "180"].map((d) => (
-                          <CartaoEscolha key={d} on={p.maxPeriod === d} onClick={() => p.setMaxPeriod(d)} rotulo={`${d} dias`} testid={`duracao-maxima-${d}`} />
-                        ))}
-                      </div>
-                    </fieldset>
+                    {/* E193: escolha única em cartões (antes, listas suspensas). E2408: os mesmos do editor, só 30 a 180 dias. */}
+                    <CamposPrazo minPeriod={p.minPeriod} setMinPeriod={p.setMinPeriod} maxPeriod={p.maxPeriod} setMaxPeriod={p.setMaxPeriod} />
                   </div>
                 ),
               },
