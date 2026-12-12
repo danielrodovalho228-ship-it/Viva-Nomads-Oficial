@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { createClient } from "@supabase/supabase-js";
 import { MIN_FOTOS, OBRIGATORIOS_ROTULOS } from "../../../src/lib/anuncio/prontidao";
 import { iaFotosLiberada, mensagemFaltamFotosIa } from "../../../src/lib/ai/fotos-prompt";
-import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, publicarPeloEditor, statusDoImovel } from "../fixtures/laboratorio";
+import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, publicarPeloEditor, statusDoImovel, aprovarPelaCentral } from "../fixtures/laboratorio";
 
 /**
  * T45 — REGRA DAS 8 FOTOS (laboratório, ordem 225d0648). Anúncio só publica com 8 fotos, por TRÊS caminhos:
@@ -88,7 +88,9 @@ test.describe("T45 — Regra das 8 fotos", () => {
     expect(error).toBeNull();
     const page = await entrar(browser, dono.email, senha);
     await publicarPeloEditor(page, ids.imovel!);
-    await expect(page.getByTestId("prontidao")).toHaveText("Anúncio publicado", { timeout: 20_000 });
+    // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+    await expect(page.getByTestId("prontidao")).toHaveText("Enviado para revisão", { timeout: 20_000 });
+    await aprovarPelaCentral(ids.imovel!);
     expect(await statusDoImovel(ids.imovel!)).toBe("active");
     await page.context().close();
   });
