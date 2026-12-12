@@ -5813,6 +5813,13 @@
       ],
       "specs": []
     },
+    "src/lib/data/lembrete-assinatura-actions.ts#lembrarAssinatura": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "src/lib/data/locacoes-selo.ts#getSelosDasLocacoes": {
       "personas": [
         "inquilino"
