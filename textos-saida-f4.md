@@ -1471,3 +1471,97 @@ Página `/dashboard/estadia/[contratoId]/encerrar`. Tem dois passos: o motivo, e
 - L625: `Este contrato já está encerrado.`
 - L635: `Já existe um pedido de encerramento aberto para este contrato.`
 - L635: `Não foi possível registrar o pedido.`
+
+#### `src/lib/data/estadia.ts`
+
+**`MSG_ESTADIA_NAO_CARREGOU`** (linha 78)
+
+- L78: `Não foi possível carregar a estadia agora. Tente de novo.`
+
+**`contextoDaEstadia`** (linha 80): a sessão e o papel no contrato, conferidos por `pedirEncerramento` antes de tudo (`estadia-actions.ts`, L623)
+
+- L81: `Contrato não encontrado.`
+- L84: `Serviço indisponível.`
+- L88: `Entre para continuar.`
+- L90: → texto de constante ou função: MSG_ESTADIA_NAO_CARREGOU
+- L92: `Contrato não encontrado.`
+- L94: `Contrato não encontrado.`
+
+### 5.5 Quando a conexão cai ao confirmar
+
+`EncerrarTela` chama `pedirEncerramento` dentro de `semQuedaDeRede`, sem frase própria (L59). Se a chamada nem chega ao servidor, a tela mostra, no mesmo sítio do erro do servidor (L75–L78), uma destas frases:
+
+#### `src/lib/erro-de-rede.ts`
+
+**`MSG_SEM_CONEXAO`** (linha 12): a conexão caiu
+
+- L12: `A conexão caiu. Confira a internet e tente de novo.`
+
+**`MSG_ACAO_FALHOU`** (linha 43): outra falha sem motivo vindo do servidor (a frase padrão de `semQuedaDeRede`)
+
+- L43: `Não foi possível concluir agora. Tente de novo.`
+
+### 5.6 Depois do pedido: a página da estadia
+
+Confirmado o pedido, a tela volta para a página da estadia (`HREF_ESTADIA`, L61), que passa a mostrar o painel do pedido às duas partes. A entrada "Encerrar contrato" (5.1) deixa de levar ao formulário: a página de encerrar mostra então a frase de L30 da 5.2.
+
+#### `src/app/(dashboard)/dashboard/estadia/[contratoId]/page.tsx`
+
+**`EstadiaPage`**, só o painel do pedido de encerramento (linha 143)
+
+- L144: `Pedido de encerramento`
+- L146: «{ROTULO_STATUS_ENCERRAMENTO[e.encerramento.status] ?? "Pedido recebido"} · {rotuloMotivo(e.encerramento.motivo)}»
+- L148: `A Viva conduz o encerramento com vocês. Nenhum valor foi calculado pela plataforma.`
+
+#### `src/lib/estadia/encerramento.ts`
+
+**`ROTULO_STATUS_ENCERRAMENTO`** (linha 24)
+
+- L25: `Pedido recebido`
+- L26: `A Viva está conduzindo`
+- L27: `Concluído`
+- L29: `Sem efeito` (só na Central da equipe; as partes não o veem)
+- L30: `Arquivado` (só na Central da equipe; as partes não o veem)
+
+**`rotuloMotivo`** (linha 33): o motivo escrito com os rótulos de `MOTIVOS_ENCERRAMENTO` (5.3)
+
+- L34: `Outro` (motivo desconhecido)
+
+### 5.7 Quando a página não abre
+
+A página chama `notFound()` com um endereço que não é de contrato, ou com um contrato que não existe ou não é desta conta (L20 e L22 da 5.2). Se a leitura do contrato falhar, a página cai no erro do painel (`carregarEstadia` lança `MSG_ESTADIA_NAO_CARREGOU`).
+
+#### `src/components/ui/voltar-lista.tsx`
+
+**`VoltarLista`** (linha 9), o link do topo da 5.2 (L25)
+
+- L16: «← {rotulo}»
+
+#### `src/app/(dashboard)/dashboard/not-found.tsx`
+
+**`metadata`** (linha 5)
+
+- L5: `Página não encontrada`
+
+**`NaoEncontradoNoPainel`** (linha 14)
+
+- L19: `Página não encontrada`
+- L21: `Este endereço não existe mais ou não é desta conta. Estadias, propostas, visitas e pedidos abrem só para quem faz parte deles.`
+- L24: `Voltar ao painel`
+- L26: `Falar com a Viva`
+
+#### `src/app/(dashboard)/dashboard/error.tsx`
+
+**`ErroDoPainel`** (linha 12)
+
+- L18: `Não conseguimos abrir esta tela`
+- L19: `Foi só um tropeço. Tente de novo; se continuar, volte ao início do painel.`
+- L22: `Tentar de novo`
+- L25: `Voltar ao painel`
+- L28: → texto de constante ou função: CodigoDoErro
+
+#### `src/components/ui/codigo-do-erro.tsx`
+
+**`CodigoDoErro`** (linha 4)
+
+- L9: «Código para a equipe: {codigo}»
