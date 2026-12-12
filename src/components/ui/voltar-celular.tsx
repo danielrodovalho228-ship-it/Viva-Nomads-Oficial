@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { marcarNavInterna, veioDeDentroDoSite } from "@/lib/navegacao/voltar";
+import { paginaDeFerramenta } from "@/config/ferramentas-dono";
 
 /**
  * E69 (QA 24/10): o "voltar" das subtelas da Conta no celular. Volta para ONDE A PESSOA ESTAVA (o histórico do
@@ -14,6 +15,9 @@ import { marcarNavInterna, veioDeDentroDoSite } from "@/lib/navegacao/voltar";
  */
 export function VoltarCelular({ padrao, rotulo, className, testId = "conta-voltar" }: { padrao: string; rotulo: string; className?: string; testId?: string }) {
   const router = useRouter();
+  const pathname = usePathname() ?? "";
+  // E1472 (2): dentro das ferramentas o único voltar é o do topo (para Todas as ferramentas), nunca o da área de origem.
+  if (paginaDeFerramenta(pathname)) return null;
   return (
     <Link
       href={padrao}

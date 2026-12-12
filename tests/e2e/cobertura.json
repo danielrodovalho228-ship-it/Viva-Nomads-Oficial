@@ -3198,6 +3198,150 @@
       "specs": [
         "t2460-e1470-f1-chamados-estadia"
       ]
+    },
+    "/dashboard/ferramentas/agenda-e-calendario": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
+    "/dashboard/ferramentas/contratos-e-blocos": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
+    "/dashboard/ferramentas/desempenho-do-anuncio": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
+    "/dashboard/ferramentas/fechamento": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
+    "/dashboard/ferramentas/ganhos": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
+    "/dashboard/ferramentas/garantia-locaticia": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
+    "/dashboard/ferramentas/importar-calendario": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
+    "/dashboard/ferramentas/mensagens-programadas": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
+    "/dashboard/ferramentas/orcamentos": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
+    "/dashboard/ferramentas/preco-justo": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
+    "/dashboard/ferramentas/recibos-e-documentos": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
+    "/dashboard/ferramentas/respostas-rapidas": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
+    "/dashboard/ferramentas/resumo-do-mes": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
+    "/dashboard/ferramentas/seguro-incendio": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
+    "/dashboard/ferramentas/solicitacoes-de-manutencao": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
+    },
+    "/dashboard/ferramentas/verificacao-de-identidade": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": [
+        "t120-ferramentas",
+        "t183-telas-logadas-390"
+      ]
     }
   },
   "rotas": {

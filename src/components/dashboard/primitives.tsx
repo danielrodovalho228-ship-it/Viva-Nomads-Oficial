@@ -4,6 +4,7 @@ import { ArrowUpRight } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
 import type { NomeIlustracao } from "@/lib/ilustracoes/nomes";
+import { FinalidadeDaPagina, NomeDaPagina } from "./nome-da-pagina";
 
 /**
  * Placeholder padrão "Em construção" — SEMPRE dentro da casca do dashboard.
@@ -49,10 +50,11 @@ export function PageTitle({
   return (
     <div className="mb-6 flex flex-wrap items-end justify-between gap-3 sm:mb-8 sm:gap-4">
       <div className="min-w-0">
+        {/* E1472 (3): nas ferramentas, o nome do cartão e a finalidade dele (a fonte única, pelo caminho). */}
         <h1 className="font-title text-2xl font-semibold text-ink sm:text-[28px]" data-titulo-pagina>
-          {title}
+          <NomeDaPagina padrao={title} />
         </h1>
-        {subtitle && <p className="mt-1 text-sm text-muted sm:text-base">{subtitle}</p>}
+        <FinalidadeDaPagina padrao={subtitle} />
       </div>
       {action}
     </div>

@@ -36,11 +36,14 @@ export function SeusFechamentos({
   foraDoTeto,
   atual,
   naoEncontrado,
+  base = "/dashboard/fechamento",
 }: {
   linhas: LinhaDoFecho[];
   foraDoTeto: number;
   atual: string | null;
   naoEncontrado: boolean;
+  /** E1472 (7): o caminho desta tela (o Fechamento das ferramentas abre o detalhe no mesmo caminho). */
+  base?: string;
 }) {
   return (
     <Panel title={TEXTOS_FECHOS.titulo} className="mb-4" data-testid="seus-fechamentos">
@@ -92,7 +95,7 @@ export function SeusFechamentos({
                     {TEXTOS_FECHOS.abertoAgora}
                   </span>
                 ) : (
-                  <Link href={l.acao.href} data-testid="fecho-acao" data-acao={l.acao.tipo} className="inline-flex min-h-11 items-center text-sm font-semibold text-forest underline">
+                  <Link href={l.acao.href.replace(/^\/dashboard\/fechamento(?=[?#]|$)/, base)} data-testid="fecho-acao" data-acao={l.acao.tipo} className="inline-flex min-h-11 items-center text-sm font-semibold text-forest underline">
                     {l.acao.tipo === "assistente" ? TEXTOS_FECHOS.abrir : l.acao.tipo === "contrato" ? TEXTOS_FECHOS.verContrato : TEXTOS_FECHOS.verOrcamento}
                   </Link>
                 )}

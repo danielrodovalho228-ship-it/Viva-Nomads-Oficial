@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { vistaDoFechamento } from "@/lib/fechamento/vista";
 import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { ButtonLink } from "@/components/ui/button";
 import { useDashDemo } from "@/lib/demo/demo-mode";
@@ -46,34 +48,38 @@ export interface FechosDaPagina {
   temAceitas: boolean;
 }
 
-export function ClosingClient({ realCtx, fechos = null }: { realCtx: FechamentoContexto | null; fechos?: FechosDaPagina | null }) {
+export function ClosingClient({ realCtx, fechos = null, pedido = false }: { realCtx: FechamentoContexto | null; fechos?: FechosDaPagina | null; pedido?: boolean }) {
   const demo = useDashDemo();
+  const pathname = usePathname() ?? "/dashboard/fechamento";
 
   // R11: a demonstração do admin fica como está — o exemplo fixo, sem lista.
   if (demo) return <ClosingFlow ctx={SAMPLE_CTX} demo />;
 
-  // R5: com um fecho só, a tela fica como antes, sem lista; com dois ou mais (ou um `?c=` que não é do dono), a lista
-  // aparece por cima do assistente.
-  const lista =
-    fechos && fechos.linhas.length > 0 && (fechos.linhas.length > 1 || fechos.naoEncontrado || !realCtx) ? (
-      <SeusFechamentos linhas={fechos.linhas} foraDoTeto={fechos.foraDoTeto} atual={fechos.atual} naoEncontrado={fechos.naoEncontrado} />
-    ) : null;
+  // E1472 (7): lista OU detalhe, nunca empilhados (antes a lista ficava por cima do assistente). O `?c=` pedido abre o
+  // detalhe; sem ele, com dois fechamentos ou mais, a lista; com um só, o detalhe.
+  const linhas = fechos?.linhas.length ?? 0;
+  const vista = vistaDoFechamento({ pedido, linhas, naoEncontrado: fechos?.naoEncontrado ?? false, temContexto: Boolean(realCtx) });
 
-  if (realCtx)
+  if (vista === "detalhe" && realCtx)
     return (
       <>
-        {lista}
+        {linhas > 1 && (
+          <Link href={pathname} className="mb-3 inline-flex min-h-11 items-center text-sm font-semibold text-forest underline underline-offset-4" data-testid="fechamento-ver-lista">
+            Ver todos os fechamentos
+          </Link>
+        )}
         {/* E1201: uma instância por estadia (candidatura + proposta). "Abrir fechamento" na lista navega no cliente
             para a mesma página; sem a key, o estado do fecho anterior (a data de início, que vai ao contrato, o prazo,
             os ocupantes, o passo, o "gerado"…) atravessava para o novo. */}
         <ClosingFlow key={`${realCtx.leadId}:${realCtx.proposta?.id ?? ""}`} ctx={realCtx} demo={false} />
       </>
     );
-  if (lista)
+  if (vista === "lista" && fechos)
     return (
       <>
         <PageTitle title="Fechamento" subtitle="Os seus fechamentos, do que espera por você ao que já está fechado." />
-        {lista}
+        {/* Só a lista: nenhuma linha está "aberta agora" (o assistente não está na tela), e o link fica no mesmo caminho. */}
+        <SeusFechamentos linhas={fechos.linhas} foraDoTeto={fechos.foraDoTeto} atual={null} naoEncontrado={fechos.naoEncontrado} base={pathname} />
       </>
     );
 

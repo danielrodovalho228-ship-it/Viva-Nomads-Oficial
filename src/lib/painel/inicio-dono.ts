@@ -168,5 +168,5 @@ export const PECA_NA_VIVA_MORADOR = {
 // Ganhos, e a porta "Todas as ferramentas" (o mesmo caminho do menu e da página).
 export const ATALHOS_INICIO_DONO = ATALHOS_DO_INICIO.map((id) => {
   const f = FERRAMENTAS_DONO.find((x) => x.id === id)!;
-  return { id, rotulo: f.rotulo, texto: f.texto, href: f.href! };
+  return { id, rotulo: f.rotulo, texto: f.texto, href: f.href };
 });

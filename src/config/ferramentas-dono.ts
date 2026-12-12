@@ -47,8 +47,11 @@ export interface FerramentaDoDono {
   texto: string;
   /** A descrição da página "Todas as ferramentas". */
   descricao: string;
-  /** Sem href: ainda não abre (o seguro incêndio, em estruturação). */
-  href?: string;
+  /**
+   * E1472 (1): a página e a URL próprias da ferramenta. As que moravam em telas de outras áreas (Contratos, Interessados,
+   * Estadia, Conta) abrem em /dashboard/ferramentas/<nome>, com o Voltar e o título das ferramentas.
+   */
+  href: string;
   grupo: GrupoFerramenta;
   /** Só as três de decidir funcionam sem casa (tela 11); as outras nascem com a primeira casa. */
   soComCasa: boolean;
@@ -115,7 +118,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     rotulo: "Preço Justo",
     texto: "O selo de cada casa e a validade",
     descricao: "O selo de cada casa e a validade.",
-    href: "/dashboard/comparar-casas#preco-justo",
+    href: "/dashboard/ferramentas/preco-justo",
     grupo: "analise",
     soComCasa: true,
   }),
@@ -123,8 +126,8 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     id: "desempenho",
     rotulo: "Desempenho do anúncio",
     texto: "Visitas, interessados e a nota",
-    descricao: "Visitas, interessados e a nota de qualidade de cada anúncio, em Meus imóveis.",
-    href: "/dashboard/imoveis#desempenho",
+    descricao: "Visitas, interessados e a nota de qualidade de cada anúncio, nos últimos 30 dias.",
+    href: "/dashboard/ferramentas/desempenho-do-anuncio",
     grupo: "analise",
     soComCasa: true,
   }),
@@ -134,7 +137,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     rotulo: "Orçamentos",
     texto: "Propostas numeradas para os interessados",
     descricao: "Monte e envie propostas numeradas para os interessados.",
-    href: "/dashboard/orcamentos",
+    href: "/dashboard/ferramentas/orcamentos",
     grupo: "fechamento",
     soComCasa: true,
   }),
@@ -143,7 +146,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     rotulo: "Fechamento",
     texto: "Do aceite ao contrato, num fluxo só",
     descricao: "Verificação, garantia, entrega e contrato, num fluxo só.",
-    href: "/dashboard/fechamento",
+    href: "/dashboard/ferramentas/fechamento",
     grupo: "fechamento",
     soComCasa: true,
   }),
@@ -152,7 +155,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     rotulo: "Contratos e blocos",
     texto: "Os blocos e os recebimentos",
     descricao: "Acompanhe os blocos e registre os recebimentos que você declara.",
-    href: "/dashboard/contratos",
+    href: "/dashboard/ferramentas/contratos-e-blocos",
     grupo: "fechamento",
     soComCasa: true,
   }),
@@ -161,7 +164,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     rotulo: "Recibos e documentos",
     texto: "Emissão e histórico de comprovantes",
     descricao: "O recibo de cada pagamento, o resumo do mês e o informe do ano.",
-    href: "/dashboard/recibos",
+    href: "/dashboard/ferramentas/recibos-e-documentos",
     grupo: "fechamento",
     soComCasa: true,
   }),
@@ -170,7 +173,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     rotulo: "Agenda e calendário",
     texto: "Veja visitas e manutenções",
     descricao: "Visitas, entradas, saídas e datas bloqueadas de todos os imóveis num calendário só.",
-    href: "/dashboard/agenda",
+    href: "/dashboard/ferramentas/agenda-e-calendario",
     grupo: "fechamento",
     soComCasa: true,
   }),
@@ -180,7 +183,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     rotulo: "Garantia locatícia",
     texto: "A garantia de cada contrato",
     descricao: "A caução da estadia e o seguro-fiança: o que guarda cada contrato.",
-    href: "/dashboard/garantias",
+    href: "/dashboard/ferramentas/garantia-locaticia",
     grupo: "protecao",
     soComCasa: true,
   }),
@@ -189,7 +192,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     rotulo: "Verificação de identidade",
     texto: "Documento e prova de vida",
     descricao: "Documento e prova de vida para fechar com quem é quem diz ser.",
-    href: "/dashboard/verificacao",
+    href: "/dashboard/ferramentas/verificacao-de-identidade",
     grupo: "protecao",
     soComCasa: true,
   }),
@@ -198,7 +201,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     rotulo: "Solicitações de manutenção",
     texto: "Os chamados das suas casas",
     descricao: "Problema reportado com foto, resposta e solução, tudo no histórico do contrato.",
-    href: "/dashboard/solicitacoes",
+    href: "/dashboard/ferramentas/solicitacoes-de-manutencao",
     grupo: "protecao",
     soComCasa: true,
   }),
@@ -207,6 +210,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     rotulo: "Seguro incêndio",
     texto: "Via parceiro, em estruturação",
     descricao: "Proteção contra incêndio do imóvel. Via parceiro, em estruturação.",
+    href: "/dashboard/ferramentas/seguro-incendio",
     grupo: "protecao",
     soComCasa: true,
     status: "Em estruturação",
@@ -217,7 +221,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     rotulo: "Ganhos",
     texto: "O valor mensal dos seus contratos",
     descricao: "O valor do mês por contrato, a taxa de serviço de cada um e o que vem a seguir.",
-    href: "/dashboard/ganhos",
+    href: "/dashboard/ferramentas/ganhos",
     grupo: "operar",
     soComCasa: true,
   }),
@@ -226,7 +230,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     rotulo: "Resumo do mês",
     texto: "O mês fechado e o ano",
     descricao: "O mês fechado, o gráfico do ano e o relatório para o seu contador.",
-    href: "/dashboard/recibos#resumo",
+    href: "/dashboard/ferramentas/resumo-do-mes",
     grupo: "operar",
     soComCasa: true,
   }),
@@ -235,7 +239,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     rotulo: "Respostas rápidas",
     texto: "Respostas salvas para a conversa",
     descricao: `Até ${LIMITE_RESPOSTAS} respostas salvas para usar na conversa com 1 toque. A mensagem do seu anúncio vem primeiro.`,
-    href: "/dashboard/respostas-rapidas",
+    href: "/dashboard/ferramentas/respostas-rapidas",
     grupo: "operar",
     soComCasa: true,
   }),
@@ -244,7 +248,7 @@ export const FERRAMENTAS_DONO: readonly FerramentaDoDono[] = [
     rotulo: "Mensagens programadas",
     texto: "As mensagens de cada estadia",
     descricao: "Em cada estadia: 7 dias antes da entrada, no dia da entrada e no dia da saída. Nada sai entre 22h e 7h.",
-    href: "/dashboard/contratos#mensagens-programadas",
+    href: "/dashboard/ferramentas/mensagens-programadas",
     grupo: "operar",
     soComCasa: true,
   }),
@@ -260,3 +264,41 @@ export const ATALHOS_DO_INICIO = ["simulador", "ganhos", "agenda", "recibos"] as
 
 /** Tela 11 (sem casas): o bloco do dia a dia. */
 export const SEM_CASA_DIA = "Ganhos, agenda, recibos e o resumo do mês aparecem aqui quando a primeira casa entrar no ar.";
+
+/*
+  E1472 (ordem do Gerente de 12/12/2026): o padrão único dos fluxos das ferramentas. Cada ferramenta tem página e URL
+  próprias; dentro delas o Voltar vai sempre a Todas as ferramentas (e o desta, ao Início), o título é o nome do cartão
+  e o topo acende o Início, sem a subnavegação de outra área. As regras moram aqui, puras, e a casca as lê.
+*/
+export const HREF_FERRAMENTAS = "/dashboard/ferramentas";
+
+/** E1472 (1): importar o calendário do Airbnb/Booking tem a página dele (antes caía em Meus imóveis). */
+export const IMPORTAR_CALENDARIO = {
+  id: "importar-calendario",
+  rotulo: "Importar calendário",
+  descricao: "Traga as datas ocupadas do Airbnb ou do Booking para o calendário de cada casa.",
+  href: "/dashboard/ferramentas/importar-calendario",
+} as const;
+
+const PAGINAS: readonly { href: string; rotulo: string; descricao: string }[] = [...FERRAMENTAS_DONO, IMPORTAR_CALENDARIO];
+const semBarra = (p: string) => p.split(/[?#]/)[0].replace(/\/+$/, "") || "/";
+
+/** A página de uma ferramenta (ou o índice Todas as ferramentas): é aqui que o cabeçalho fica estável. */
+export function paginaDeFerramenta(pathname: string): boolean {
+  const p = semBarra(pathname);
+  return p === HREF_FERRAMENTAS || p.startsWith(`${HREF_FERRAMENTAS}/`) || PAGINAS.some((f) => f.href === p);
+}
+
+/** E1472 (2): para onde vai o Voltar do topo — o índice volta ao Início; cada ferramenta, ao índice; fora, null. */
+export function voltarDaFerramenta(pathname: string): string | null {
+  const p = semBarra(pathname);
+  if (p === HREF_FERRAMENTAS) return "/dashboard";
+  return paginaDeFerramenta(p) ? HREF_FERRAMENTAS : null;
+}
+
+/** E1472 (3): o título (o nome do cartão, à letra) e a frase de finalidade da página da ferramenta; fora, null. */
+export function cabecalhoDaFerramenta(pathname: string): { titulo: string; finalidade: string } | null {
+  const p = semBarra(pathname);
+  const f = PAGINAS.find((x) => x.href === p);
+  return f ? { titulo: f.rotulo, finalidade: f.descricao } : null;
+}

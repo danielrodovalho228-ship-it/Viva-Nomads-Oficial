@@ -47,7 +47,7 @@ import { contaDaCasca } from "@/lib/conta/menu-conta-casca";
 import { cn } from "@/lib/utils";
 import { useContadoresIniciais } from "@/components/painel/contadores-iniciais";
 import { esperaRetentativaContadores } from "@/lib/painel/retentativa-contadores";
-import { FaixaCritico } from "@/components/painel/sino-avisos";
+import { FaixaCritico, esquecerAvisos } from "@/components/painel/sino-avisos";
 import { useSomDeMensagemNova } from "@/components/painel/som-mensagem";
 import { GravarLarguraDaTela } from "@/components/account/largura-e-ancora";
 
@@ -278,6 +278,8 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   }, [admin, setDemoOn]);
 
   async function handleSignOut() {
+    // E1472 (6): o estado guardado dos avisos é desta conta — sai com ela.
+    esquecerAvisos();
     // Celular compartilhado: apaga o token de push DESTE aparelho antes de sair,
     // senão o próximo usuário receberia as notificações desta conta. Best-effort.
     try {

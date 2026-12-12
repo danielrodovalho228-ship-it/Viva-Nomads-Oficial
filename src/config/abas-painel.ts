@@ -9,6 +9,7 @@
  *  • Parceiro: Início · Pedidos · Agenda · Ganhos · Mensagens (as seções do painel do parceiro, até o PARCEIRO-A).
  */
 import { rotaAtiva } from "./menu-painel.ts";
+import { paginaDeFerramenta } from "./ferramentas-dono.ts";
 
 export type IconeAba = "inicio" | "buscar" | "pedidos" | "mensagens" | "estadia" | "anuncios" | "interessados" | "contratos" | "agenda" | "ganhos";
 
@@ -168,6 +169,9 @@ function acende(item: ItemAba, pathname: string): boolean {
 
 /** A aba acesa nesta rota (a aba ou qualquer subaba dela); fora delas, nenhuma. */
 export function abaAtivaPainel(abas: readonly AbaPainel[], pathname: string, secao: string | null = null): AbaPainel | null {
+  // E1472 (4): dentro de Ferramentas o cabeçalho fica estável — o Início aceso (as ferramentas nascem dele) e nenhuma
+  // subaba de outra área, mesmo quando a ferramenta mostra o conteúdo de uma tela de Contratos ou de Interessados.
+  if (paginaDeFerramenta(pathname)) return abas.find((a) => a.id === "inicio") ?? null;
   for (const aba of abas) {
     if (acende(aba, pathname) || (aba.subabas ?? []).some((s) => acende(s, pathname))) return aba;
   }

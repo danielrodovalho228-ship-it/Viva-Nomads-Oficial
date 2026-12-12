@@ -65,7 +65,8 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       // Asserção alterada (E1471 F5): com as 20 ferramentas, o Início mostra 4 atalhos curtos (Ganhos dentro) e o link
       // "Todas as ferramentas".
       await expect(page.getByTestId("inicio-dono-atalhos").locator("li")).toHaveCount(4);
-      await expect(page.getByTestId("inicio-dono-atalho-ganhos")).toHaveAttribute("href", "/dashboard/ganhos");
+      // Asserção alterada (E1472, ponto 1): os Ganhos das ferramentas abrem na URL própria, dentro de Ferramentas.
+      await expect(page.getByTestId("inicio-dono-atalho-ganhos")).toHaveAttribute("href", "/dashboard/ferramentas/ganhos");
       await expect(page.getByText("Para encontrar seu imóvel")).toHaveCount(0);
       // E218-A: com rascunho, os passos são os do rascunho; nenhum guia à parte (um guia só na tela).
       await expect(page.locator('[data-testid="checklist-ativacao"]')).toHaveCount(0);

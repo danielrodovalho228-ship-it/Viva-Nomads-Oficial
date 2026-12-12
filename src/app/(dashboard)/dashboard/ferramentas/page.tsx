@@ -30,7 +30,7 @@ import { FOTOS_FERRAMENTAS } from "@/components/dashboard/capas";
 import { BRAND_BLUR } from "@/lib/media";
 import { PREVIAS_FOTOS } from "@/lib/previas-fotos";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
-import { FERRAMENTAS_DONO, GRUPOS_FERRAMENTAS, ferramentasVisiveis, SEM_CASA_DIA, type FerramentaDoDono, type GrupoFerramenta } from "@/config/ferramentas-dono";
+import { FERRAMENTAS_DONO, GRUPOS_FERRAMENTAS, IMPORTAR_CALENDARIO, ferramentasVisiveis, SEM_CASA_DIA, type FerramentaDoDono, type GrupoFerramenta } from "@/config/ferramentas-dono";
 import { ButtonLink } from "@/components/ui/button";
 import { listMyProperties } from "@/lib/data/properties";
 import { casasParaComparar } from "@/lib/ferramentas/comparar";
@@ -219,8 +219,8 @@ export default async function FerramentasPage() {
           );
         })}
 
-        {/* Prompt 53: importar o calendário do Airbnb/Booking fica no calendário de cada imóvel (editor). */}
-        <Link href="/dashboard/imoveis" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-forest underline underline-offset-4" data-testid="atalho-importar-calendario">
+        {/* E1472 (1): importar o calendário do Airbnb/Booking tem a página dele (antes caía em Meus imóveis). */}
+        <Link href={IMPORTAR_CALENDARIO.href} className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-forest underline underline-offset-4" data-testid="atalho-importar-calendario">
           Importar calendário do Airbnb ou Booking
           <ArrowRight className="h-4 w-4" />
         </Link>

@@ -25,7 +25,8 @@ for (const largura of [1440, 390]) {
     await page.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
     const grupos = page.getByTestId("ferramentas-grupo");
     await expect(grupos).toHaveCount(4);
-    await expect(grupos.nth(3).locator('a[href="/dashboard/ganhos"]')).toBeVisible();
+    // Asserção alterada (E1472, ponto 1): os Ganhos das ferramentas na URL própria.
+    await expect(grupos.nth(3).locator('a[href="/dashboard/ferramentas/ganhos"]')).toBeVisible();
     for (let i = 0; i < 4; i++) {
       const g = grupos.nth(i);
       // Para operar (o 4.º) não tem foto: a linha dos quatro cartões.
@@ -59,7 +60,8 @@ test("Ferramentas: cada card com link abre uma tela do painel", async ({ page })
   // ASSERÇÃO ALTERADA (E1471 F2): 14 links (os 15 cartões menos o que está em estruturação); a F2 tinha deixado os 12 da F1.
   // ASSERÇÃO ALTERADA (E1471 F4): 15 (entra o Comparar casas).
   // ASSERÇÃO ALTERADA (E1471 F5): 19 (as 20 menos o seguro incêndio, em estruturação).
-  expect(hrefs.length).toBe(19);
+  // ASSERÇÃO ALTERADA (E1472, ponto 1): 20 — o seguro incêndio ganha a página dele (com o estado em estruturação).
+  expect(hrefs.length).toBe(20);
   for (const href of hrefs) {
     // Âncora na mesma página (ex.: contratos → #conferencia) não gera resposta nova.
     const res = await page.goto(href, { waitUntil: "domcontentloaded" });
@@ -67,5 +69,9 @@ test("Ferramentas: cada card com link abre uma tela do painel", async ({ page })
     expect(new URL(page.url()).pathname, href).toBe(href.split("#")[0]);
     // PROP-1 (#1337): no computador o dono não tem barra lateral — a casca é o topo com abas (topo-dono).
     await expect(page.locator('aside nav:visible, [data-testid="topo-dono"]:visible').first(), href).toBeVisible();
+    // E1472 (2)(3)(4): o Voltar real para Todas as ferramentas, acima do título; o título é o nome do cartão; o topo
+    // acende o Início e nenhuma subaba de outra área aparece.
+    await expect(page.getByTestId("voltar-ferramentas"), href).toHaveAttribute("href", "/dashboard/ferramentas");
+    await expect(page.locator('[data-testid^="subabas-"]'), href).toHaveCount(0);
   }
 });

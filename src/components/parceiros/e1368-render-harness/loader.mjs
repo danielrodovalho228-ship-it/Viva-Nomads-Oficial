@@ -14,6 +14,8 @@ const STUBS = {
   "next/link": H + `export default function Link({ href, children, prefetch, ...r }) { return h("a", { href, ...r }, children); }`,
   "next/image": H + `export default function Image({ src, alt, fill, placeholder, blurDataURL, priority, sizes, ...r }) { return h("img", { src: typeof src === "string" ? src : src.src, alt, ...r }); }`,
   "lucide-react": H + ICONES.map((n) => `export const ${n} = ${ICONE};`).join("\n"),
+  // E1472: o PageTitle lê o nome da ferramenta pelo caminho (usePathname); fora do roteador, sem caminho (o padrão).
+  "next/navigation": `export function usePathname() { return null; }`,
   "@/components/automacao/botao-pedido-automatico": H + `export function BotaoPedidoAutomatico(p) { return h("button", { type: "button" }, p.acao); }`,
 };
 

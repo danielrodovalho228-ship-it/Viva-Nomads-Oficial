@@ -1,4 +1,5 @@
 import { ABAS_MORADOR, ABAS_PROPRIETARIO } from "../../config/abas-painel.ts";
+import { voltarDaFerramenta } from "../../config/ferramentas-dono.ts";
 
 /*
   E720 — "← Voltar" em TODAS as telas internas do painel. Puro (node --test).
@@ -31,6 +32,8 @@ export function painelMostraVoltar(pathname: string): boolean {
   if (!p.startsWith("/dashboard/")) return false; // inclui "/dashboard" (início) e "/admin"
   if (p === "/dashboard/conta") return true; // o menu da Conta (celular) não tinha voltar
   if (p === "/dashboard/qa" || p.startsWith("/dashboard/qa/")) return false; // páginas internas de teste
+  // E1472 (2): toda página de ferramenta (e o índice) tem o Voltar, para a página que anuncia (não o histórico).
+  if (voltarDaFerramenta(p)) return true;
   if (PREFIXOS_COM_VOLTAR_PROPRIO.some((x) => p === x || p.startsWith(x + "/"))) return false;
   if (LISTAS_COM_DETALHE_PROPRIO.some((x) => p.startsWith(x + "/"))) return false;
   if (TELAS_COM_VOLTAR_PROPRIO.some((r) => r.test(p))) return false;

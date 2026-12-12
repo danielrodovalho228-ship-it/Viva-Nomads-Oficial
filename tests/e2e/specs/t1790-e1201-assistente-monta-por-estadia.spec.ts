@@ -121,15 +121,19 @@ test.describe("T1790 — E1201: o assistente monta o estado de cada estadia @E12
 
   test("abrir por omissão a mais recente, clicar na anterior: o campo e o contrato gerado são os DELA", async ({ browser }) => {
     const page = await noFechamento(browser);
-    // Por omissão abre a mais recente: o campo mostra a data dela.
+    // Asserção alterada (E1472, ponto 7): lista OU detalhe, nunca empilhados — sem `?c=`, com dois ou mais, a lista (nenhuma
+    // linha "aberta"); "Abrir fechamento" abre o detalhe, sem a lista por cima, com "Ver todos os fechamentos".
+    // Abre a mais recente pela lista: o campo mostra a data dela.
+    await page.locator(`[data-testid="fecho-linha"][data-chave="A:${ids.recente}"]`).getByTestId("fecho-acao").click();
     await expect(page.getByTestId("inicio-estadia")).toHaveValue(dataBR(RECENTE.entrada), { timeout: 30_000 });
 
-    // Navegação no cliente para a estadia anterior, pela lista.
+    // De volta à lista e, no cliente, para a estadia anterior.
+    await page.getByTestId("fechamento-ver-lista").click();
     const acao = page.locator(`[data-testid="fecho-linha"][data-chave="A:${ids.anterior}"]`).getByTestId("fecho-acao");
-    await expect(acao).toHaveAttribute("href", `/dashboard/fechamento?c=${ids.lead}&p=${ids.anterior}`);
+    await expect(acao).toHaveAttribute("href", `/dashboard/fechamento?c=${ids.lead}&p=${ids.anterior}`, { timeout: 30_000 });
     await acao.click();
     await page.waitForURL((u) => u.searchParams.get("p") === ids.anterior, { timeout: 30_000 });
-    await expect(page.locator(`[data-testid="fecho-linha"][data-chave="A:${ids.anterior}"]`)).toHaveAttribute("data-atual", "sim", { timeout: 30_000 });
+    await expect(page.getByTestId("seus-fechamentos")).toHaveCount(0, { timeout: 30_000 });
     await expect(page.getByTestId("inicio-estadia"), "a data de início é a da estadia anterior, não a do fecho aberto antes").toHaveValue(dataBR(ANTERIOR.entrada), { timeout: 30_000 });
     await page.screenshot({ path: `${SAIDA}/t1790-assistente-da-anterior-1280.png`, fullPage: true });
 

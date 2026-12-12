@@ -61,6 +61,7 @@ import {
   CLAUSULAS_PLACEHOLDER,
 } from "@/lib/modelos-contrato";
 import { hojeBR, dataBR, formatBRL, cn } from "@/lib/utils";
+import { porqueDoPassoFechado } from "@/lib/fechamento/vista";
 import { textoBaseDeCalculo } from "@/lib/base-de-calculo";
 import { validarInicioEstadia } from "@/lib/inicio-estadia";
 import { ocupantesIniciais } from "@/lib/candidaturas/ocupantes";
@@ -495,12 +496,16 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
           <div className="mb-6 flex items-center gap-2 overflow-x-auto pb-2 sm:flex-wrap sm:overflow-visible sm:pb-0">
         {STEPS.map((s, i) => {
           const reachable = i <= maxReached || (i === PASSO_RESUMO && RESUMO_ACESSIVEL);
+          // E1472 (7): o passo desativado diz o porquê (o passo que falta concluir antes dele).
+          const porque = reachable ? null : porqueDoPassoFechado(i, maxReached, STEPS);
           return (
             <button
               key={s}
               type="button"
               onClick={() => goToStep(i)}
               disabled={!reachable}
+              title={porque ?? undefined}
+              aria-describedby={porque ? `passo-porque-${i}` : undefined}
               className={cn(
                 "flex items-center gap-2 rounded-full px-3 py-2 text-sm whitespace-nowrap transition-colors",
                 i === step
@@ -514,10 +519,21 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
             >
               {i < step ? <Check className="h-4 w-4" /> : <span>{i + 1}</span>}
               {s}
+              {porque && (
+                <span id={`passo-porque-${i}`} className="sr-only">
+                  {porque}
+                </span>
+              )}
             </button>
           );
         })}
       </div>
+      {/* E1472 (7): à vista, o porquê dos passos ainda fechados (o próximo que abre e o que falta para ele). */}
+      {maxReached + 1 < STEPS.length && !(maxReached + 1 === PASSO_RESUMO && RESUMO_ACESSIVEL) && (
+        <p className="-mt-4 mb-6 text-xs text-muted" data-testid="fechamento-passo-porque">
+          {porqueDoPassoFechado(maxReached + 1, maxReached, STEPS)}
+        </p>
+      )}
 
       <Panel>
         {/* ── 8.1 CANDIDATURA + VERIFICAÇÃO CAF ── */}

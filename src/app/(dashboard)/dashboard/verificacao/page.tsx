@@ -29,6 +29,7 @@ import { useViewMode } from "@/lib/roles";
 import { useDashDemo, DemoBadge } from "@/lib/demo/demo-mode";
 import { cn } from "@/lib/utils";
 import { comoEmBreve, type EstadoIdentidade } from "@/lib/identidade/estado";
+import { passosDaVerificacao, type PassoDaVerificacao } from "@/lib/identidade/passos";
 import { NOTA_VERIFICACAO_TESTE, ramoVerificacao } from "@/lib/contas-de-teste";
 import { validadeDoLaudo } from "@/lib/caf/validade";
 import { FalarComAViva } from "@/components/ajuda/falar-com-a-viva";
@@ -116,6 +117,47 @@ export default function VerificationPage() {
   );
 }
 
+/** Sem estado de identidade na resposta: a conta real sem laudo (o caminho de hoje, "em breve"). */
+const IDENTIDADE_SEM_LAUDO = { estado: "em_breve", validoAte: null, vencidaEm: null, acao: null } as const;
+
+const SELO_DO_PASSO: Record<PassoDaVerificacao["estado"], { texto: string; tom: string }> = {
+  feito: { texto: "Feito", tom: "bg-green-50 text-green-900" },
+  a_fazer: { texto: "A fazer", tom: "bg-amber-50 text-amber-900" },
+  indisponivel: { texto: "Sem leitura", tom: "bg-surface-2 text-ink" },
+};
+
+/** E1472 (8): os passos da verificação — estado à vista e, no que falta, a ação que o resolve. */
+function PassosDaVerificacao({ passos }: { passos: PassoDaVerificacao[] }) {
+  return (
+    <Panel>
+      <ol className="divide-y divide-line" data-testid="verificacao-passos">
+        {passos.map((p, i) => (
+          <li key={p.id} className="flex flex-wrap items-center gap-3 py-3 first:pt-0 last:pb-0" data-testid="verificacao-passo" data-estado={p.estado}>
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-sage-100 text-sm font-semibold text-forest" aria-hidden>
+              {p.estado === "feito" ? <Check className="h-4 w-4" /> : i + 1}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-ink">{p.rotulo}</span>
+              <span className="block text-sm text-muted">{p.detalhe}</span>
+            </span>
+            <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", SELO_DO_PASSO[p.estado].tom)}>{SELO_DO_PASSO[p.estado].texto}</span>
+            {p.acao &&
+              (p.acao.tipo === "tentar" ? (
+                <Button variant="secondary" size="sm" onClick={() => window.location.reload()} data-testid="verificacao-passo-acao">
+                  {p.acao.texto}
+                </Button>
+              ) : (
+                <a href="#verificacao-acao" className="inline-flex min-h-11 items-center text-sm font-semibold text-forest underline underline-offset-4" data-testid="verificacao-passo-acao">
+                  {p.acao.texto}
+                </a>
+              ))}
+          </li>
+        ))}
+      </ol>
+    </Panel>
+  );
+}
+
 type StatusCaf = { teste: boolean; feita: boolean; ok: boolean; validoAte: string | null; identidade: EstadoIdentidade | null };
 
 /** A linha do estado da identidade: o texto vem SEMPRE da fonte única (complemento do prompt 23). */
@@ -166,6 +208,8 @@ function VerificacaoDaConta({ copy, perfil }: { copy: VerifyCopy; perfil: "tenan
   }
   return (
     <div className="space-y-4">
+      {/* E1472 (8): os passos, cada um com o estado e a ação (o que não está feito leva ao botão que o resolve). */}
+      <PassosDaVerificacao passos={passosDaVerificacao(erro ? null : (status?.identidade ?? IDENTIDADE_SEM_LAUDO))} />
       {/* E68: na conta real o "em breve" aparece uma vez só, no cartão abaixo (a faixa repetia o mesmo aviso). */}
       {status?.identidade && status.identidade.estado !== "em_breve" && <LinhaIdentidade id={status.identidade} />}
       {ramo === "teste" && status ? (
@@ -234,7 +278,7 @@ function TesteFlow({ copy, perfil, inicial, onStatus }: { copy: VerifyCopy; perf
             </div>
           )}
           {reprov?.acao !== "analise_humana" && (
-            <Button variant="gold" className="mt-6" onClick={verificar} disabled={carregando} data-testid="verificacao-teste-verificar">
+            <Button id="verificacao-acao" variant="gold" className="mt-6 scroll-mt-24" onClick={verificar} disabled={carregando} data-testid="verificacao-teste-verificar">
               {carregando && <Loader2 className="h-4 w-4 motion-safe:animate-spin" />}
               {carregando ? "Verificando..." : reprov ? "Tentar de novo agora" : "Fazer a verificação simulada"}
             </Button>
@@ -337,7 +381,7 @@ function RealNaoVerificado({ copy, perfil }: { copy: VerifyCopy; perfil: "tenant
           </ul>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div id="verificacao-acao" className="mt-4 flex scroll-mt-24 flex-wrap items-center gap-3">
           {avisar ? (
             <span className="inline-flex items-center gap-2 rounded-full bg-sage-100 px-4 py-2 text-sm font-medium text-forest">
               <Check className="h-4 w-4" /> Avisaremos você assim que abrir.

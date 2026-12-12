@@ -39,11 +39,12 @@ test("Q2 cada ferramenta abre uma tela que existe; o seguro incêndio fica sem l
     if (!f.href) continue;
     assert.ok(existsSync(`src/app/(dashboard)${caminho(f.href)}/page.tsx`), `tela existe: ${f.href}`);
   }
+  // ASSERÇÃO ALTERADA (E1472, ponto 1): o seguro incêndio ganha a sua página, com o estado em estruturação; os Ganhos
+  // abrem na URL própria dentro de Ferramentas.
   const seguro = FERRAMENTAS_DONO.find((f) => f.id === "seguro-incendio")!;
-  assert.equal(seguro.href, undefined);
+  assert.equal(seguro.href, "/dashboard/ferramentas/seguro-incendio");
   assert.equal(seguro.status, "Em estruturação");
-  assert.deepEqual(FERRAMENTAS_DONO.filter((f) => !f.href).map((f) => f.id), ["seguro-incendio"]);
-  const ganhos = FERRAMENTAS_DONO.filter((f) => f.href === "/dashboard/ganhos");
+  const ganhos = FERRAMENTAS_DONO.filter((f) => f.href === "/dashboard/ferramentas/ganhos");
   assert.equal(ganhos.length, 1);
   assert.equal(ganhos[0].grupo, "operar");
 });
@@ -69,7 +70,8 @@ test("Q5 o menu: nenhuma ferramenta escondida (cada tela das 20 está no menu) e
   assert.equal(new Set(hrefs).size, hrefs.length, "nenhum link repetido no menu");
   const grupo = menuDoPainel(DONO).find((i) => i.id === "ferramentas")!;
   assert.equal(grupo.filhos![0].href, "/dashboard/ferramentas");
-  assert.ok(grupo.filhos!.some((f) => f.href === "/dashboard/ganhos"));
+  // ASSERÇÃO ALTERADA (E1472, ponto 1): os Ganhos das ferramentas na URL própria.
+  assert.ok(grupo.filhos!.some((f) => f.href === "/dashboard/ferramentas/ganhos"));
 });
 
 test("Q6 a página: os quatro grupos da fonte, a frase de que nada fica escondido, e a tela 11 sem casas", () => {

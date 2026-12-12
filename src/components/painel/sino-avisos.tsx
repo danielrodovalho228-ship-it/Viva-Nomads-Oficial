@@ -7,21 +7,14 @@ import { AlertTriangle, Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { EVENTOS_CONTADORES, INTERVALO_CONTADORES_MS } from "@/lib/painel/contadores";
 import type { PrioridadeAviso } from "@/lib/notifications/avisos";
-import { COR_PRIORIDADE, ROTA_AVISOS, ROTULO_PRIORIDADE, VER_TODAS, seloDePrioridadeVisivel, acaoDaFaixa, criticosDoModo, destinoDoAviso, rotuloContagem, type AvisoTela } from "@/lib/notifications/sino";
+import { COR_PRIORIDADE, ROTA_AVISOS, ROTULO_PRIORIDADE, VER_TODAS, seloDePrioridadeVisivel, acaoDaFaixa, criticosDoModo, destinoDoAviso, rotuloContagem, avisosGuardados, guardarAvisos, CHAVE_AVISOS_GUARDADOS, type AvisoTela, type EstadoAvisosTela } from "@/lib/notifications/sino";
 
 /*
   E444 itens 3 e 4 — o sino dos topos (computador e celular) e a faixa de crítico. Uma leitura só para os dois sinos e a
   faixa (loja do módulo): ao montar, ao voltar o foco, a cada minuto com a aba visível, ao abrir o sino e quando uma tela
   avisa (EVENTOS_CONTADORES). Clique no aviso: marca lido (POST, keepalive) e leva à tela do evento.
 */
-interface EstadoAvisos {
-  naoLidas: number;
-  maiorPrioridade: PrioridadeAviso | null;
-  recentes: AvisoTela[];
-  criticos: AvisoTela[];
-  falhou: boolean;
-  lido: boolean;
-}
+type EstadoAvisos = EstadoAvisosTela;
 
 const INICIAL: EstadoAvisos = { naoLidas: 0, maiorPrioridade: null, recentes: [], criticos: [], falhou: false, lido: false };
 let estado = INICIAL;
@@ -33,6 +26,24 @@ let pararGlobal = () => {};
 
 function publicar(novo: EstadoAvisos) {
   estado = novo;
+  // E1472 (6): o estado lido abre a próxima carga (sem o selo e a faixa piscarem enquanto a leitura nova não chega).
+  try {
+    const cru = guardarAvisos(novo, Date.now());
+    if (cru) sessionStorage.setItem(CHAVE_AVISOS_GUARDADOS, cru);
+  } catch {
+    /* sem armazenamento: só não guarda */
+  }
+  for (const o of ouvintes) o();
+}
+
+/** E1472 (6): ao sair da conta, o estado guardado vai embora (o da próxima pessoa nunca é o desta). */
+export function esquecerAvisos() {
+  try {
+    sessionStorage.removeItem(CHAVE_AVISOS_GUARDADOS);
+  } catch {
+    /* sem armazenamento */
+  }
+  estado = INICIAL;
   for (const o of ouvintes) o();
 }
 
@@ -64,6 +75,21 @@ export function lerAvisos(): Promise<void> {
 function assinar(o: () => void) {
   ouvintes.add(o);
   if (ouvintes.size === 1) {
+    // E1472 (6): na carga nova, o último estado lido (se ainda vale) já aparece; a leitura confirma ou corrige.
+    if (!estado.lido) {
+      let guardado: EstadoAvisos | null = null;
+      try {
+        guardado = avisosGuardados(sessionStorage.getItem(CHAVE_AVISOS_GUARDADOS), Date.now());
+      } catch {
+        guardado = null;
+      }
+      if (guardado) {
+        estado = guardado;
+        queueMicrotask(() => {
+          for (const x of ouvintes) x();
+        });
+      }
+    }
     void lerAvisos();
     let ultima = 0;
     const ler = () => {
@@ -196,7 +222,8 @@ export function SinoAvisos({ px }: { px: string }) {
       document.removeEventListener("keydown", esc);
     };
   }, [aberto]);
-  const rotulo = rotuloContagem(s.naoLidas);
+  // E1472 (6): o selo sai só do estado lido (da leitura ou da última carga), nunca do estado de partida.
+  const rotulo = s.lido ? rotuloContagem(s.naoLidas) : null;
   const cor = COR_PRIORIDADE[s.maiorPrioridade ?? "normal"];
   return (
     <div className="relative" ref={caixa}>
@@ -304,6 +331,8 @@ export function SinoAvisos({ px }: { px: string }) {
 export function FaixaCritico({ pathname, modo }: { pathname: string; modo: "owner" | "tenant" }) {
   const s = useAvisos();
   const router = useRouter();
+  // E1472 (6): a faixa só com o estado lido — nunca aparece e some entre cargas.
+  if (!s.lido) return null;
   const criticos = criticosDoModo(s.criticos, modo);
   const c = criticos[0];
   if (!c) return null;

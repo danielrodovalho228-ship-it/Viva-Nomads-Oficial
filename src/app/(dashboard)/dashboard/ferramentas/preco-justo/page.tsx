@@ -1,0 +1,77 @@
+import type { Metadata } from "next";
+import { PageTitle, Panel, EmptyState } from "@/components/dashboard/primitives";
+import { ButtonLink } from "@/components/ui/button";
+import { PrecoJustoBadge } from "@/components/ui/badge";
+import { listMyProperties } from "@/lib/data/properties";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { PRECO_JUSTO_COMPARADOR } from "@/lib/flags";
+import { entradasPrecoJusto } from "@/lib/comparador-airbnb/painel-dono";
+import { casasParaComparar, precoJustoDaCasa, SEM_CASAS } from "@/lib/ferramentas/comparar";
+import { PRECO_JUSTO_DESLIGADO } from "@/lib/ferramentas/paginas";
+import type { EntradaSelo } from "@/lib/comparador-airbnb/comparacao";
+
+export const metadata: Metadata = { title: "Preço Justo", robots: { index: false, follow: false } };
+export const dynamic = "force-dynamic";
+
+/**
+ * E1472 (1): o Preço Justo tem a página dele (antes era uma âncora em Comparar casas): o selo de cada casa, com a
+ * validade, lido do mesmo motor (comparador-airbnb). Chave desligada: diz que a comparação ainda não está ligada.
+ */
+export default async function PrecoJustoPage() {
+  const casas = casasParaComparar(await listMyProperties({ exigir: true }));
+  const agora = new Date();
+  let entradas: Map<string, EntradaSelo> | null = null;
+  let falhou = false;
+  const admin = PRECO_JUSTO_COMPARADOR && casas.length ? createAdminClient() : null;
+  if (admin) {
+    try {
+      entradas = await entradasPrecoJusto(admin, casas.map((c) => c.id));
+    } catch {
+      falhou = true;
+    }
+  }
+  return (
+    <div data-testid="preco-justo">
+      <PageTitle title="Preço Justo" />
+      {casas.length === 0 ? (
+        <EmptyState
+          ilustracao="anunciar"
+          title={SEM_CASAS.titulo}
+          text={SEM_CASAS.texto}
+          action={
+            <ButtonLink href="/dashboard/imoveis/novo" variant="primary">
+              {SEM_CASAS.acao}
+            </ButtonLink>
+          }
+        />
+      ) : !PRECO_JUSTO_COMPARADOR ? (
+        <Panel>
+          <p className="text-sm text-muted" data-testid="preco-justo-desligado">
+            {PRECO_JUSTO_DESLIGADO}
+          </p>
+        </Panel>
+      ) : falhou ? (
+        <Panel>
+          <p className="text-sm text-muted" role="status" data-testid="preco-justo-indisponivel">
+            Não conseguimos ler o Preço Justo das suas casas agora. Tente de novo em instantes.
+          </p>
+        </Panel>
+      ) : (
+        <ul className="divide-y divide-line rounded-xl border border-sage-200 bg-white" data-testid="preco-justo-casas">
+          {casas.map((c) => {
+            const pj = precoJustoDaCasa(entradas?.get(c.id) ?? null, agora);
+            return (
+              <li key={c.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3" data-testid="preco-justo-casa" data-estado={pj.estado}>
+                <span className="min-w-0">
+                  <span className="block text-sm font-semibold text-ink">{c.title}</span>
+                  <span className="block text-xs text-muted">{pj.texto}</span>
+                </span>
+                {pj.selo && <PrecoJustoBadge />}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}

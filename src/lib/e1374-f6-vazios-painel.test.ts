@@ -56,6 +56,11 @@ const VAZIOS: [string, string, string][] = [
   ["app/(dashboard)/dashboard/contratos/contratos-inquilino.tsx", '"Nenhum contrato ainda"', "contrato"],
   // ASSERÇÃO ALTERADA (E1471 F4): o estado sem casas da ferramenta Comparar casas.
   ["app/(dashboard)/dashboard/comparar-casas/page.tsx", "SEM_CASAS.titulo", "anunciar"],
+  // ASSERÇÃO ALTERADA (E1472): as páginas próprias das ferramentas trazem os estados vazios delas, com o desenho.
+  ["app/(dashboard)/dashboard/ferramentas/preco-justo/page.tsx", "SEM_CASAS.titulo", "anunciar"],
+  ["app/(dashboard)/dashboard/ferramentas/desempenho-do-anuncio/page.tsx", "SEM_CASAS.titulo", "anunciar"],
+  ["app/(dashboard)/dashboard/ferramentas/importar-calendario/page.tsx", "SEM_CASAS.titulo", "agenda"],
+  ["app/(dashboard)/dashboard/ferramentas/mensagens-programadas/page.tsx", '"Nenhuma estadia ainda"', "contrato"],
 ];
 
 /**
