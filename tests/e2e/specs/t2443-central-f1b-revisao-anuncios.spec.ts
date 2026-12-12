@@ -155,6 +155,8 @@ test.describe("T2443 — Central, fatia 1b: a revisão de anúncios @central-f1b
     await page.screenshot({ path: `${SAIDA}/t2443-central-sem-motivo-390.png`, fullPage: true });
     await ficha.getByTestId("revisao-motivo-campo").fill(MOTIVO);
     await ficha.getByTestId("revisao-confirmar-devolver").click();
+    // A ficha devolvida sai da fila e a página abre a próxima (ou a fila vazia): a confirmação vem do endereço e fica.
+    await expect(page).toHaveURL(/\/admin\/revisao-anuncios\?feito=devolvido$/, { timeout: 20_000 });
     await expect(page.getByTestId("revisao-feito")).toHaveText("Devolvido: o dono vê o motivo no anúncio dele.");
     await expect.poll(async () => await revisoes(ids.imovel!), { timeout: 20_000 }).toEqual([{ estado: "devolvido", motivo: MOTIVO, decidido_por: ids.admin }]);
     expect(await statusDoImovel(ids.imovel!)).toBe("draft");
@@ -185,7 +187,10 @@ test.describe("T2443 — Central, fatia 1b: a revisão de anúncios @central-f1b
     await expect(ficha.getByTestId("revisao-titulo")).toContainText(TITULO);
     await page.screenshot({ path: `${SAIDA}/t2443-central-ficha-1280.png`, fullPage: true });
     await ficha.getByTestId("revisao-aprovar").click();
+    await expect(page).toHaveURL(/\/admin\/revisao-anuncios\?feito=aprovado$/, { timeout: 20_000 });
     await expect(page.getByTestId("revisao-feito")).toHaveText("Aprovado: o anúncio está no ar.");
+    // A fila andou: o anúncio aprovado já não está na ficha; o outro deste dono, com o documento por rever, abre a seguir.
+    await expect(page.getByTestId("revisao-ficha").getByTestId("revisao-titulo")).not.toContainText(TITULO);
     await expect.poll(() => statusDoImovel(ids.imovel!), { timeout: 20_000 }).toBe("active");
     expect((await revisoes(ids.imovel!)).map((r) => r.estado)).toEqual(["devolvido", "aprovado"]);
     expect((await registoDe(ids.imovel!)).map((r) => r.acao)).toEqual(["anuncio_devolvido", "anuncio_aprovado"]);
