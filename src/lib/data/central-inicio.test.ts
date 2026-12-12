@@ -23,13 +23,15 @@ test("as contagens do dia: as filas reais, sem teste nem equipe", () => {
   assert.match(SERV, /\.from\("conforto_pendencias"\)\s*\.select\("contestada_em, aberta_em, properties!inner\(owner_id\)"\)\s*\.eq\("status", "contestada"\)/);
   assert.match(SERV, /credenciamentosADecidir\(admin, fora\)/);
   // Uma conta fora: as de teste e as da equipe (admin).
-  assert.match(SERV, /export async function contasForaDoNumero\(admin: Admin\): Promise<Set<string>>/);
-  assert.match(SERV, /idsContasTeste\(admin\)/);
+  // As contas de teste chegam lidas da página (uma leitura só); a equipe junta-se a elas.
+  assert.match(SERV, /export async function contasForaDoNumero\(admin: Admin, teste: ReadonlySet<string>\): Promise<Set<string>>/);
+  assert.doesNotMatch(SERV, /idsContasTeste\(/);
   assert.match(SERV, /\.from\("profiles"\)\.select\("id"\)\.eq\("role", "admin"\)/);
   assert.match(SERV, /separarContasDeTeste\(/);
 });
 
 test("o /admin abre com \"O dia, de relance\"", () => {
+  assert.match(PAGINA, /contasForaDoNumero\(admin, teste\)/);
   assert.match(PAGINA, /contagensDoDia\(admin, fora\)/);
   const i = PAGINA.indexOf('data-testid="central-dia"');
   const t = PAGINA.indexOf('data-testid="admin-numeros"');
