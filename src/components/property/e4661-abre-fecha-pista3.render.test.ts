@@ -71,7 +71,7 @@ test("P3-P1 perto: com 7 linhas o botão aparece, e o resumo diz o que está atr
 
 test("P3-M1 Tem: com 7 comodidades o botão aparece e a 7.ª está na lista completa", () => {
   const sete = ["Wi-Fi", "Mesa de trabalho", "Cozinha equipada", "Geladeira", "Micro-ondas", "Ar-condicionado", "Smart TV"];
-  const html = r(AmenitiesGrid, { property: com({ amenities: sete, amenitiesAusentes: undefined }) });
+  const html = r(AmenitiesGrid, { property: com({ amenities: sete }) });
   assert.match(html, /data-testid="comodidades-ver-todas"/);
   assert.match(html.slice(html.indexOf('data-testid="comodidades-lista-completa"')), /Smart TV/);
 });
