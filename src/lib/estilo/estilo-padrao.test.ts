@@ -357,7 +357,9 @@ test("imóveis parecidos usam o mesmo cartão e grade par", () => {
   const b = ler("components/property/imoveis-parecidos.tsx");
   assert.match(b, /<PropertyCard key=\{p\.id\} property=\{p\} \/>/);
   assert.match(b, /grid-cols-2[^"]*lg:grid-cols-4/);
-  assert.match(ler("app/(public)/imoveis/[id]/property-detail.tsx"), /<ImoveisParecidos imoveis=\{similar\} \/>/);
+  // Asserção alterada (E1454 fatia 1, 12/12): o bloco leva o título "Outros imóveis em {cidade}" (outrosImoveis); o cartão
+  // e a grade são os mesmos.
+  assert.match(ler("app/(public)/imoveis/[id]/property-detail.tsx"), /<ImoveisParecidos imoveis=\{similar\} titulo=\{tituloOutros\} \/>/);
   assert.match(ler("app/(public)/imoveis/[id]/page.tsx"), /outros\.slice\(0, quantosDestaques\(outros\.length\)\)/);
 });
 

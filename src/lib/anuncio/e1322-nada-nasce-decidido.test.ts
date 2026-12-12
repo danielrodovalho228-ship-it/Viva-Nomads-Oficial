@@ -237,7 +237,9 @@ test("E3 o servidor escreve garantias_aceitas e accepts_insurance pela regra, e 
 
 test("E4 o selo do seguro, a busca e os alertas: o selo pede a flag; a parcelada sai do filtro e dos alertas", () => {
   assert.match(ler("src/app/(public)/imoveis/[id]/property-detail.tsx"), /seloSeguroVisivel\(property\.acceptsInsurance\) && <InsuranceBadge \/>/);
-  assert.match(ler("src/components/property/stay-rules.tsx"), /seloSeguroVisivel\(property\.acceptsInsurance\)/);
+  // Asserção alterada (E1454 fatia 1, 12/12): o "Aceita Seguro-Fiança." mudou-se, com a caução, para o 1º tema do Bom saber
+  // ("Caução e pagamento"); continua a pedir a mesma flag.
+  assert.match(ler("src/lib/anuncio/resumos-imovel.ts"), /seloSeguroVisivel\(p\.acceptsInsurance\)/);
   const busca = ler("src/app/(public)/buscar/search-client.tsx");
   assert.doesNotMatch(busca, /CAUCAO_PARCELADA_UI/);
   assert.doesNotMatch(busca, /GARANTIAS_FAIXA/);

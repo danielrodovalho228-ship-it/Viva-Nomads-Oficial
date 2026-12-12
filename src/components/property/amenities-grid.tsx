@@ -8,6 +8,7 @@ import { LIMITE_PRINCIPAIS, agruparComodidades, comodidadesPrincipais } from "@/
 import { comodidadesQueNaoTem } from "@/lib/anuncio/nao-tem";
 import { NOTA_ESTRUTURA_CONDOMINIO, blocosDeComodidades } from "@/lib/anuncio/comodidades-blocos";
 import { CLASSE_ICONE_LISTA, TRACO_ICONE_LISTA, iconeDaComodidade } from "@/lib/anuncio/comodidades-icones";
+import { iconeTemDoAnuncio } from "@/components/property/icones-anuncio";
 
 /**
  * E313 (devolução 31/10): o número de itens de uma categoria pode ser ímpar (ex.: "Cozinha" com 5 de verdade) — a grade
@@ -16,10 +17,11 @@ import { CLASSE_ICONE_LISTA, TRACO_ICONE_LISTA, iconeDaComodidade } from "@/lib/
  */
 const ITEM_DA_GRADE = "flex items-center gap-3 text-sm justify-start";
 
+/** E1454 fatia 1: no "Tem" desta página, os ícones novos do mockup aprovado (iconeTemDoAnuncio); os outros seguem. */
 function ItemComodidade({ item }: { item: string }) {
   return (
     <li className={`${ITEM_DA_GRADE} text-ink`} data-testid="comodidade-item">
-      {createElement(iconeDaComodidade(item), { className: CLASSE_ICONE_LISTA, strokeWidth: TRACO_ICONE_LISTA, "aria-hidden": true })} {item}
+      {createElement(iconeTemDoAnuncio(item), { className: CLASSE_ICONE_LISTA, strokeWidth: TRACO_ICONE_LISTA, "aria-hidden": true })} {item}
     </li>
   );
 }

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /**
@@ -32,13 +32,20 @@ async function ligarRegra(d: Page, id: string) {
   if ((await d.getByTestId(`bloco-${id}`).getAttribute("data-ligado")) !== "sim") await d.getByTestId(`bloco-${id}-toggle`).click();
   await expect(d.getByTestId(`bloco-${id}-conteudo`)).toBeVisible();
 }
-/** Asserções alteradas (E1351): as regras da casa ficam abertas na linha "Regras da casa" do Bom saber, sem janela. */
+/**
+ * Asserções alteradas (E1454 fatia 1, 12/12): as regras da casa saíram do Bom saber e vivem só no bloco único "Regras da
+ * estadia" (mockup aprovado), cada uma com rótulo curto e valor ("Silêncio" · "Das 22h às 8h"). Antes (E1351): a linha
+ * "Regras da casa" do Bom saber.
+ */
 async function abrirFolhaRegras(page: Page) {
-  const linha = page.getByTestId("bom-saber-regras");
-  await expect(linha).toBeVisible({ timeout: 30_000 });
+  const bloco = page.getByTestId("regras-da-estadia");
+  await expect(bloco).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("bom-saber-regras")).toHaveCount(0);
   await expect(page.getByRole("dialog")).toHaveCount(0);
-  return linha;
+  return bloco;
 }
+/** O valor de uma regra do bloco único (sem o rótulo). */
+const valor = (bloco: Locator, chave: string) => bloco.getByTestId(`regra-casa-${chave}`).getByTestId("regra-valor");
 const regrasNoBanco = async () => (await adm().from("properties").select("regras_casa, smoking_allowed").eq("id", ids.imovel!).single()).data;
 
 test.describe("T356 — CAMPOS-1: regras da casa estruturadas", () => {
@@ -88,21 +95,18 @@ test.describe("T356 — CAMPOS-1: regras da casa estruturadas", () => {
       test.setTimeout(120_000);
       await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await page.goto(`/imoveis/${ids.imovel}`, { waitUntil: "domcontentloaded" });
-      // E1351: sem resumo curto ("Até 3 pessoas · sem pets"); a linha mostra logo a lista inteira.
-      await expect(page.getByTestId("regras-casa-lista")).toBeVisible({ timeout: 30_000 });
+      // Asserção alterada (E1454 fatia 1, 12/12): o bloco único traz a duração, as regras da casa e os horários; cada regra
+      // definida aparece com rótulo e valor. A capacidade segue só no topo (H16).
       const janela = await abrirFolhaRegras(page);
       const lista = janela.getByTestId("regras-casa-lista");
-      // E259 (10): a folha também diz se aceita crianças. MUDANÇA DECLARADA (Superfície 4, H16): a capacidade
-      // ("Até 3 pessoas") fica só na linha-síntese do topo — a folha passa de 7 para 6 linhas.
-      await expect(lista.locator("li")).toHaveCount(6);
-      await expect(janela.getByTestId("regra-casa-criancas")).toHaveText(/^(Aceita crianças|Sem crianças)$/);
+      for (const c of ["duracao", "pets", "silencio", "fumo", "festas", "visitas"]) await expect(janela.getByTestId(`regra-casa-${c}`)).toHaveCount(1);
       await expect(janela.getByTestId("regra-casa-pessoas")).toHaveCount(0);
       await expect(page.getByText("Até 3 pessoas", { exact: false })).toHaveCount(1); // H16: uma só, no topo
-      await expect(janela.getByTestId("regra-casa-pets")).toHaveText("Sem pets");
-      await expect(janela.getByTestId("regra-casa-silencio")).toHaveText("Silêncio das 22h às 8h");
-      await expect(janela.getByTestId("regra-casa-fumo")).toHaveText("Não fuma dentro de casa · só na área externa");
-      await expect(janela.getByTestId("regra-casa-festas")).toHaveText("Festas não são permitidas");
-      await expect(janela.getByTestId("regra-casa-visitas")).toHaveText("Visitas até às 22h · não podem pernoitar");
+      await expect(valor(janela, "pets")).toHaveText("Não aceita");
+      await expect(valor(janela, "silencio")).toHaveText("Das 22h às 8h");
+      await expect(valor(janela, "fumo")).toHaveText("Não fuma dentro de casa · só na área externa");
+      await expect(valor(janela, "festas")).toHaveText("Festas não são permitidas");
+      await expect(valor(janela, "visitas")).toHaveText("Visitas até às 22h · não podem pernoitar");
       for (const li of await lista.locator("li").all()) await expect(li.locator("svg")).toHaveCount(1);
       await expect(janela).not.toContainText(/não informad|não definid/i);
       await semRolagemLateral(page);
@@ -148,9 +152,11 @@ test.describe("T356 — CAMPOS-1: regras da casa estruturadas", () => {
     await expect(async () => {
       await p.goto(`/imoveis/${ids.imovel}`, { waitUntil: "domcontentloaded" });
       const janela = await abrirFolhaRegras(p);
-      const lista = janela.getByTestId("regras-casa-lista");
-      await expect(lista.locator("li").last()).toHaveAttribute("data-testid", "regra-casa-outras", { timeout: 3_000 });
-      await expect(janela.getByTestId("regra-casa-outras")).toHaveText("Tirar os sapatos na sala");
+      // Asserção alterada (E1454 fatia 1, 12/12): no bloco único, "Outras regras" fecha as regras da casa (logo depois das
+      // visitas); entrada, saída e os detalhes vêm a seguir, como antes nas Regras da estadia.
+      const chaves = await janela.locator('[data-testid^="regra-casa-"]').evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
+      expect(chaves.indexOf("regra-casa-outras")).toBe(chaves.indexOf("regra-casa-visitas") + 1);
+      await expect(valor(janela, "outras")).toHaveText("Tirar os sapatos na sala", { timeout: 3_000 });
       await expect(janela.getByTestId("regra-casa-outras").locator("svg")).toHaveCount(1);
     }).toPass({ timeout: 60_000 });
     await semRolagemLateral(p);

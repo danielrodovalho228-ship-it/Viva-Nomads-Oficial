@@ -27,19 +27,24 @@ const desenhar = (C: unknown, x: Record<string, unknown>) => renderToStaticMarku
 test("H16 (a): as Regras da estadia já não repetem a capacidade (sem a linha Moradores)", () => {
   const html = desenhar(StayRules, { maxGuests: 5, childrenAllowed: true });
   assert.doesNotMatch(html, /Moradores|Até 5 pessoas/);
-  assert.match(html, /Aceita crianças/); // o resto da secção continua
+  // Asserção alterada (E1454 fatia 1, 12/12): no bloco único o valor vem com rótulo curto ("Crianças: Aceita"), como no mockup.
+  assert.match(html, /Crianças<\/span><span[^>]*>Aceita</); // o resto da secção continua
 });
 
-test("H16 (b): o Bom saber > Regras da casa já não repete a capacidade; as outras regras ficam", () => {
-  const html = desenhar(BomSaber, { maxGuests: 5, petsAllowed: false });
-  assert.doesNotMatch(html, /regra-casa-pessoas|Até 5 pessoas/i);
-  assert.match(html, /data-testid="regra-casa-pets"/);
+// Asserção alterada (E1454 fatia 1, 12/12): as regras da casa saíram do Bom saber (vivem só em "Regras da estadia"). A capacidade
+// continua sem se repetir em nenhum dos dois; as outras regras ficam, agora no bloco único.
+test("H16 (b): nem o Bom saber nem as Regras da estadia repetem a capacidade; as outras regras ficam", () => {
+  const bom = desenhar(BomSaber, { maxGuests: 5, petsAllowed: false });
+  assert.doesNotMatch(bom, /regra-casa-|Até 5 pessoas/i);
+  const regras = desenhar(StayRules, { maxGuests: 5, petsAllowed: false });
+  assert.doesNotMatch(regras, /regra-casa-pessoas|Até 5 pessoas/i);
+  assert.match(regras, /data-testid="regra-casa-pets"/);
 });
 
-test("H16 (c): só com a capacidade definida, o Bom saber não a mostra pela porta do detalhe", () => {
+test("H16 (c): só com a capacidade definida, o Bom saber não a mostra nem cai no 'Sem regras informadas ainda'", () => {
   const html = desenhar(BomSaber, { maxGuests: 5 });
-  assert.doesNotMatch(html, /até 5 pessoas/i);
-  assert.match(html, /data-testid="bom-saber-regras"/);
+  assert.doesNotMatch(html, /até 5 pessoas|Sem regras informadas ainda|bom-saber-regras/i);
+  assert.match(html, /data-testid="bom-saber-caucao"/);
 });
 
 test("H16 (d): a ocorrência que fica é a da linha-síntese do topo — uma só na página", () => {

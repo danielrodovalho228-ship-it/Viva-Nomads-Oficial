@@ -8,7 +8,7 @@ import ts from "typescript";
 const RAIZ = pr(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const ICONES = [
   "Award", "Baby", "Ban", "ChevronRight", "Cigarette", "Home", "ListChecks", "LogIn", "LogOut", "Moon", "PartyPopper",
-  "PawPrint", "ShieldCheck", "UserPlus", "Users", "Wrench", "X",
+  "PawPrint", "ShieldCheck", "UserPlus", "Users", "Wallet", "Wrench", "X", // E1454 fatia 1: "Wallet" (Caução e pagamento).
 ];
 const STUBS = { "lucide-react": ICONES.map((n) => `export const ${n} = () => null;`).join("\n") };
 

@@ -32,7 +32,8 @@ test("#141: seguro incêndio sai de 'Você fica protegido por' e anúncio não d
   assert.doesNotMatch(bloco, /title: "Seguro incêndio"/);
   assert.doesNotMatch(bloco, /Obrigatório por lei/);
   assert.match(bloco, /Em breve: seguro incêndio via parceiro/);
-  const anuncio = ler("src/components/property/stay-rules.tsx");
+  // Asserção alterada (E1454 fatia 1, 12/12): o texto da caução e do pagamento mudou-se para o Bom saber (resumos-imovel.ts).
+  const anuncio = ler("src/lib/anuncio/resumos-imovel.ts");
   assert.doesNotMatch(anuncio, /conecta,\s+verifica/);
   assert.match(anuncio, /confere a documentação do imóvel e registra a negociação, mas nunca recebe o dinheiro/);
 });

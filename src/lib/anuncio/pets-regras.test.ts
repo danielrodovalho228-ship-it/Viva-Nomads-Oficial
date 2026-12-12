@@ -69,7 +69,9 @@ test("ligações: servidor valida ao gravar, anúncio mostra, migração é idem
   const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
   assert.match(ler("src/lib/data/actions.ts"), /normalizarRegrasPets\(input\.petsRegras\)/);
   // E263-A: a página mostra "Aceita pets" e as condições numa linha só.
-  assert.match(ler("src/components/property/stay-rules.tsx"), /linhaPetsPublica\(true, property\.petsRegras\)/);
+  // Asserção alterada (E1454 fatia 1, 12/12): no bloco único o rótulo é "Pets" e o valor começa por "Aceita", com as mesmas
+  // condições (linhaPetsPublica).
+  assert.match(ler("src/lib/anuncio/regras-estadia.ts"), /linhaPetsPublica\(true, p\.petsRegras\)\.replace\(\/\^Aceita pets\/, "Aceita"\)/);
   const sql = ler("supabase/producao/aplicar-0119.sql");
   assert.match(sql, /add column if not exists pets_regras/);
   assert.match(sql, /^begin;/m);

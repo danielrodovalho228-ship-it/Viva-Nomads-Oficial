@@ -55,7 +55,8 @@ test.describe("T692 — E259 (9)(10): destaques, crianças e a primeira pintura 
       await expect(dest).toContainText("500 Mbps informados");
       await expect(dest).toContainText("Ar-condicionado");
       await expect(dest).not.toContainText("vaga de garagem");
-      await expect(p.locator("body")).toContainText("Aceita crianças");
+      // Asserção alterada (E1454 fatia 1, 12/12): no bloco único das Regras da estadia, rótulo curto e valor ("Crianças" · "Aceita").
+      await expect(p.getByTestId("regra-casa-criancas").getByTestId("regra-valor")).toHaveText("Aceita");
       // (10) a primeira foto da galeria vem com prioridade (next/image priority → fetchpriority="high", sem lazy).
       // A primeira foto carrega de verdade (não fica em "Foto indisponível") e só então se olha a prioridade dela.
       await expect(p.getByTestId("galeria-tile-0").locator("[data-foto-estado]").first()).toHaveAttribute("data-foto-estado", "pronta", { timeout: 20_000 });

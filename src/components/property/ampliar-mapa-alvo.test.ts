@@ -14,7 +14,9 @@ test("'Ampliar mapa' tem altura mínima de 44 px", () => {
 
 test("sem base de mapa, 'Ampliar mapa' não é renderizado (o aviso do E419 o cobria)", async () => {
   assert.match(src, /const semBase = mapaSemBase\(\);/);
-  assert.match(src, /\{!semBase && \(/);
+  // Asserção alterada (E1454 fatia 1, 12/12): sem base, a página desenha o MAPA DA ZONA (mockup) no lugar do quadro; o
+  // "Ampliar mapa" só existe no ramo do mapa real.
+  assert.match(src, /\{semBase \? \(\s*<MapaZona[\s\S]*?\) : \([\s\S]*?data-testid="ampliar-mapa"/);
   const { mapaSemBase } = await import("../../lib/mapa-base.ts");
   assert.equal(mapaSemBase(undefined, null), true);
   assert.equal(mapaSemBase(undefined, "https://tiles"), false);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useHoje } from "@/lib/use-client-state";
 import Link from "next/link";
 import { CalendarDays, Check, Loader2, CircleAlert } from "lucide-react";
@@ -74,6 +74,7 @@ export function AvailabilityCalendar({
   onSelecao,
   onDisponivelDesde,
   haReal,
+  aposTitulo,
 }: {
   property: Property;
   selecao: SelecaoEstadia;
@@ -82,6 +83,8 @@ export function AvailabilityCalendar({
   onDisponivelDesde?: (iso: string | null) => void;
   /** E1294: há imóvel real publicado? Sem nenhum, o exemplo explica sem oferecer "Ver imóveis reais". */
   haReal: boolean;
+  /** E1454 fatia 1: o que a página põe logo debaixo do título (a frase "Disponível a partir de …"). */
+  aposTitulo?: ReactNode;
 }) {
   const user = useAuthStore((s) => s.user);
   const today = useHoje();
@@ -185,6 +188,7 @@ export function AvailabilityCalendar({
       <h2 id="disp-title" className="flex items-center gap-2 font-title text-2xl font-semibold text-ink">
         <CalendarDays className="h-6 w-6 text-forest" /> Disponibilidade
       </h2>
+      {aposTitulo}
       <p className="mt-2 text-ink/90">
         {from ? (
           <>
