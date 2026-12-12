@@ -778,3 +778,13 @@ O texto "O pagamento é feito dentro da Viva" do mockup dos Ganhos é pendência
 | `ferramentas-proprietario-{celular,desktop}` | — | #4662, #4665 | Por rever (ronda 4) |
 
 O padrão comum: as telas reaproveitam o cartão antigo da manutenção (`CartaoOrdem`) em vez das telas aprovadas. Faltam as pílulas de categoria, o seletor Normal/Urgente, as linhas compactas com título, a conversa em balões, os estados vazio e antes da entrada com acção, e os dois painéis no computador. A varredura a 390 e a 1280 não encontrou estouro nem imagens partidas. A 390, o ícone do relógio dos prazos cai numa linha própria.
+
+## Pista 4 — ronda 4 (12/12): ferramentas do proprietário (mockups em `052c8193`)
+
+| Mockup | Telas | PR | Estado |
+|---|---|---|---|
+| `ferramentas-proprietario-celular` / `-desktop` | 1 · d1 (Todas as ferramentas) | #4662 (F1) | Não conforme |
+| `ferramentas-proprietario-celular` / `-desktop` | 2, 3, 4 · d2, d3 (simulador, mobília, impostos) | #4665 (F2) | Não conforme |
+| `ferramentas-proprietario-celular` / `-desktop` | 5–11 · d4, d5 | sem PR revisto | Por rever |
+
+O F1 tem os dois grupos certos, mas usa cartões altos com fotografias de banco; faltam Resumo do mês, Comparar e Preço Justo, e os nomes divergem. No F2, o mockup abre com o resultado calculado das casas e poucos campos; o real abre com o formulário e põe o resultado no fim (o simulador tem 7 956 px a 390). A varredura a 390 e a 1280 está limpa.
