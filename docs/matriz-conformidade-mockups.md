@@ -766,3 +766,15 @@ O texto "O pagamento é feito dentro da Viva" do mockup dos Ganhos é pendência
 **Menu único (#4618, cabeça `0774e9e8`, assumida como a correcção da Code 7):** conforme na forma contra o mockup de 11/12. Faixa de 44/56 px, barra de 61 px só no celular, painel pela direita (384 px a 1280), cartão "Ver perfil", grupos, Conta/Ajuda, Sair a vermelho, verde `#1C6B3A` igual ao mockup. Ficam por verificar com uma conta de teste: o nome e as iniciais, os contadores e os grupos do proprietário (dependem de `temImovel`). O mockup do menu, de 11/12, está no verde antigo; quando o token mudar para `#0B5136`, o menu acompanha.
 
 **Estadia (E1470: #4663, #4664, #4667) e ferramentas (E1471: #4662, #4665):** não revistas. Os mockups `chamados-estadia-{celular,desktop}.html` e `ferramentas-proprietario-{celular,desktop}.html` não estão em nenhum ramo do `origin`; o `mockups` acaba no `135ee7f8`.
+
+### Ronda 3, perna da Estadia (mockups em `052c8193`)
+
+| Mockup | Telas | PR | Estado |
+|---|---|---|---|
+| `chamados-estadia-celular` | 1–5, 10, 16, 17 | #4663 (F1) | Não conforme |
+| `chamados-estadia-celular` | 6, 15 · desktop d4 | #4664 (F2) | Não conforme |
+| `chamados-estadia-celular` | 8, 9, 11–14 · desktop d5 | #4667 (F3) | Não conforme |
+| `chamados-estadia-desktop` | d1, d2 (lista + conversa ao lado) | #4663 | Não conforme |
+| `ferramentas-proprietario-{celular,desktop}` | — | #4662, #4665 | Por rever (ronda 4) |
+
+O padrão comum: as telas reaproveitam o cartão antigo da manutenção (`CartaoOrdem`) em vez das telas aprovadas. Faltam as pílulas de categoria, o seletor Normal/Urgente, as linhas compactas com título, a conversa em balões, os estados vazio e antes da entrada com acção, e os dois painéis no computador. A varredura a 390 e a 1280 não encontrou estouro nem imagens partidas. A 390, o ícone do relógio dos prazos cai numa linha própria.
