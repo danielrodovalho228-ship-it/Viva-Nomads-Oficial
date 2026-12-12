@@ -100,14 +100,16 @@ export async function publicarPreenchido(page: Page): Promise<void> {
   await irAoPassoDoPedido(page, 4);
   await page.getByTestId("pedido-publicar").click();
   try {
-    await page.getByRole("heading", { name: "Pedido publicado" }).waitFor({ timeout: 20_000 });
+    await page.getByRole("heading", { name: "Pedido no ar" }).waitFor({ timeout: 20_000 });
   } catch (e) {
     // Mostra o erro que a tela exibiu (limite de pedidos, validação…).
     const aviso = await page.getByTestId("pedido-erro").first().innerText().catch(() => "");
     throw new Error(`Pedido não publicado${aviso ? `: ${aviso}` : ""} (${String(e).slice(0, 120)})`);
   }
-  await page.getByRole("button", { name: "Ver meus pedidos" }).click();
-  await page.waitForURL(/\/dashboard\/pedidos/, { timeout: 20_000 });
+  // E1418 F2: "Pedido no ar" leva a "O meu pedido"; o resto da suíte segue na lista (Os meus pedidos).
+  await page.getByRole("button", { name: "Ver o meu pedido" }).click();
+  await page.waitForURL(/\/dashboard\/pedidos\/[0-9a-f-]{36}/, { timeout: 20_000 });
+  await page.goto("/dashboard/pedidos", { waitUntil: "domcontentloaded" });
 }
 
 /** Encerra (Marca atendido) o pedido que contém o marcador. Best-effort. */

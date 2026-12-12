@@ -110,7 +110,7 @@ test.describe("T232 — pedido de moradia completo", () => {
     await expect(page.getByTestId("pedido-aviso-confirmacao")).toContainText("e-mail confirmado");
     await expect(page.getByTestId("pedido-aviso-confirmacao")).not.toContainText(/telefone/i);
     await page.getByTestId("pedido-publicar").click();
-    await expect(page.getByRole("heading", { name: "Pedido publicado" })).toBeVisible({ timeout: 30_000 });
+    await expect(page.getByRole("heading", { name: "Pedido no ar" })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByTestId("pedido-falta-confirmar")).toHaveCount(0);
     await expect(page.locator("main")).not.toContainText(/confirm\w* (o |seu )?(e-mail e )?telefone/i);
 

@@ -66,7 +66,7 @@ test.describe("T2372 — E1391: a jornada do pedido de moradia, de ponta a ponta
     await expect(p.getByTestId("pedido-cidade")).toHaveAttribute("data-cidade-escolhida", "1");
     await escolherMotivosERever(p, ["trabalho_remoto"]);
     await p.getByTestId("pedido-publicar").click();
-    await expect(p.getByRole("heading", { name: "Pedido publicado" })).toBeVisible({ timeout: 30_000 });
+    await expect(p.getByRole("heading", { name: "Pedido no ar" })).toBeVisible({ timeout: 30_000 });
     await p.screenshot({ path: `${SAIDA}/t2372-1-publicado.png`, fullPage: true });
 
     const { data: pedido } = await adm().from("pedidos_moradia").select("id, status, cidade, uf, orcamento_mensal").eq("inquilino_id", ids.morador!).single();

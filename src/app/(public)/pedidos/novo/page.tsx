@@ -12,6 +12,7 @@ import { CampoData } from "@/components/ui/campo-data";
 import { CampoReais } from "@/components/ui/campo-reais";
 import { MOTIVOS, isMotivo, contemContato, CONTATO_AVISO, MAX_PEDIDOS_ATIVOS, PRAZO_MAX_MESES, type MotivoPedido } from "@/lib/pedidos/pedidos";
 import { ESCOLHA_VAZIA, MOTIVOS_POR_PEDIDO, MOTIVO_SAUDE, PREFIRO_NAO_DIZER, alternarMotivo, escolhaCheia, pedeAutorizacaoDeSaude, textoMotivosNaRevisao, type EscolhaMotivos } from "@/lib/pedidos/motivos-pedido";
+import { TEXTO_AVISOS_PUBLICADO, TEXTO_O_QUE_ACONTECE, resumoDoPedido } from "@/lib/pedidos/vida-pedido";
 import { PASSO_COMECO, PASSO_REVER, TOTAL_PASSOS, ativasPrimeiro, avisoSemTravar, cidadeComEstado, dataPorExtenso, erroDoPasso, periodoCurto, quemVaiTexto, saidaDoPedido } from "@/lib/pedidos/passos-pedido";
 import { listarCidadesAtivas } from "@/lib/cidades-liberadas/actions";
 import { BAIRROS_MAX, NECESSIDADES, PORTES_PET_PEDIDO, QUALQUER_BAIRRO, QUARTOS_OPCOES, dataPedidoBR, expiraEmPedido, limparBairro, TEXTO_TOLERANCIA_TETO } from "@/lib/pedidos/campos";
@@ -76,6 +77,11 @@ export default function NovoPedidoPage() {
       <CascaComBusca />
     </Suspense>
   );
+}
+
+/** E1418 F2: "10/12 a 10/04 · 4 meses" (a mesma regra de "O meu pedido"). */
+function periodoNoAr(dataInicio: string, prazoMeses: number): string {
+  return dataInicio ? resumoDoPedido({ cidade: "", data_inicio: dataInicio, prazo_meses: prazoMeses, orcamento_mensal: 0, qtd_ocupantes: 1 }).periodo : "";
 }
 
 /** E1391 D11: a edição (?editar=) não repete o herói de marketing — a casca lê a query. */
@@ -229,9 +235,13 @@ function PedidoForm() {
   const [portePet, setPortePet] = useState<string>("");
   // Editar (Prompt 30, item 4): /pedidos/novo?editar=<id> carrega o pedido e salva com editarPedido.
   const editarId = sp.get("editar");
+  // E1418 F2: "Pedir de novo" (?de=<id>) abre um pedido NOVO com os dados de um pedido meu (o expirado); com rever=1 vai
+  // direto à revisão, sem rever=1 começa nas datas. Publica com criarPedido (o pedido de origem não muda).
+  const deId = editarId ? null : sp.get("de");
+  const fonteId = editarId ?? deId;
   // E1418 F1: o formulário em passos (o começo, onde e quando, quanto e quem vai, os motivos, rever). A edição começa no passo 1.
-  const [passo, setPasso] = useState(editarId ? 1 : PASSO_COMECO);
-  const [maisDetalhesAberto, setMaisDetalhesAberto] = useState(Boolean(editarId));
+  const [passo, setPasso] = useState(editarId ? 1 : deId ? (sp.get("rever") === "1" ? PASSO_REVER : 1) : PASSO_COMECO);
+  const [maisDetalhesAberto, setMaisDetalhesAberto] = useState(Boolean(fonteId));
   const [ativas, setAtivas] = useState<{ cidade: string; uf: string }[]>([]);
   const tituloPasso = useRef<HTMLHeadingElement>(null);
   const passoMudou = useRef(false);
@@ -251,11 +261,13 @@ function PedidoForm() {
       vivo = false;
     };
   }, []);
-  const [carregando, setCarregando] = useState(Boolean(editarId));
+  const [carregando, setCarregando] = useState(Boolean(fonteId));
   // Os textos acompanham a chave SMS_ATIVO (desligada: nunca pedimos o telefone para os donos verem).
   const [smsLigado, setSmsLigado] = useState(false);
   // Depois de publicar: quantos imóveis combinam AGORA (regra do banco).
   const [resultado, setResultado] = useState<{
+    /** E1418 F2: o pedido publicado (o "Ver o meu pedido"). */
+    id?: string | null;
     compativeis: number;
     sugestao: string | null;
     imoveis: ImovelCompativel[];
@@ -308,14 +320,14 @@ function PedidoForm() {
   }, []);
 
   useEffect(() => {
-    if (!editarId) return;
+    if (!fonteId) return;
     let vivo = true;
-    getMeuPedido(editarId)
+    getMeuPedido(fonteId)
       .then((p) => {
         if (!vivo) return;
         setCarregando(false);
         if (!p) {
-          setErro("Este pedido não pode mais ser editado.");
+          setErro(editarId ? "Este pedido não pode mais ser editado." : "Não foi possível abrir o pedido anterior. Preencha um pedido novo.");
           return;
         }
         const c = String(p.cidade ?? "");
@@ -349,7 +361,7 @@ function PedidoForm() {
     return () => {
       vivo = false;
     };
-  }, [editarId, tentativa]);
+  }, [fonteId, editarId, tentativa]);
 
   useEffect(() => {
     let vivo = true;
@@ -527,6 +539,7 @@ function PedidoForm() {
         /* localStorage bloqueado: segue sem guardar */
       }
       setResultado({
+        id: res.id ?? null,
         compativeis: res.compativeis ?? 0,
         sugestao: res.sugestao ?? null,
         imoveis: res.imoveis ?? [],
@@ -546,8 +559,20 @@ function PedidoForm() {
         {/* E1374 fornada 2: o desenho da família (o envelope com o visto). */}
         <IlustracaoViva nome="confirmado" className="h-24 w-32" />
         <h2 ref={tituloConfirmacao} tabIndex={-1} className="mt-4 font-title text-2xl font-semibold text-ink outline-none">
-          Pedido publicado
+          Pedido no ar
         </h2>
+        {/* E1418 F2 (mockup, tela 6): o resumo, o estado no mural e o modelo de avisos E1415 (não se redecide). */}
+        <p className="mt-1 text-sm text-muted" data-testid="pedido-no-ar-resumo">
+          {cidade} · {periodoNoAr(dataInicio, prazoMeses)} · até {formatBRL(orcamentoNum)}.
+        </p>
+        <p className="mt-3 inline-flex rounded-full border border-line bg-white px-3 py-1 text-xs font-semibold text-ink" data-testid="pedido-no-ar-estado">
+          Ativo · no mural dos proprietários
+        </p>
+        {resultado.chegaAosDonos && (
+          <p className="mt-3 text-sm text-ink" data-testid="pedido-no-ar-avisos">
+            {TEXTO_AVISOS_PUBLICADO}
+          </p>
+        )}
         {!resultado.chegaAosDonos && (
           <p className="mt-3 rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900" data-testid="pedido-falta-confirmar">
             <strong>{tituloFaltaConfirmar(resultado.falta.length ? resultado.falta : ["e-mail"])}</strong> {avisoConfirmacao(smsLigado)}{" "}
@@ -595,21 +620,27 @@ function PedidoForm() {
             ))}
           </ul>
         )}
+        <div className="mt-4 rounded-xl border border-line bg-white px-4 py-3" data-testid="pedido-no-ar-depois">
+          <p className="text-sm font-semibold text-ink">O que acontece agora</p>
+          <p className="mt-1 text-sm text-ink">{TEXTO_O_QUE_ACONTECE}</p>
+        </div>
         <div className="mt-4 flex flex-wrap items-center justify-end gap-3">
           <Link
             href={`/buscar?${new URLSearchParams({ local: cidade }).toString()}`}
             className="text-sm font-medium text-forest underline"
             data-testid="pedido-ver-mapa"
           >
-            Ver {cidade} no mapa
+            Procurar casas enquanto espera
           </Link>
-          <Button onClick={() => router.push("/dashboard/pedidos")}>Ver meus pedidos</Button>
+          <Button onClick={() => router.push(resultado.id ? `/dashboard/pedidos/${resultado.id}` : "/dashboard/pedidos")} data-testid="pedido-ver-o-meu">
+            Ver o meu pedido
+          </Button>
         </div>
       </div>
     );
   }
 
-  if (editarId && leituraFalhou) {
+  if (fonteId && leituraFalhou) {
     return (
       <div className="rounded-xl border border-line p-4" role="alert" data-testid="pedido-leitura-falha">
         <p className="text-sm text-ink">Não foi possível abrir o seu pedido agora. Nada foi alterado.</p>
@@ -630,7 +661,7 @@ function PedidoForm() {
   }
 
   const camposObrigatorios = { cidadeEscolhida: Boolean(cidade && uf), dataInicio, orcamento: orcamentoNum };
-  const primeiroPasso = editarId ? 1 : PASSO_COMECO;
+  const primeiroPasso = fonteId ? 1 : PASSO_COMECO;
   const saida = saidaDoPedido(dataInicio, prazoMeses);
   const aviso = avisoSemTravar(contagemAtual ? contagemAtual.combinam : null, cidade);
   const pedeSaude = pedeAutorizacaoDeSaude(escolha.motivos, partilhar);
