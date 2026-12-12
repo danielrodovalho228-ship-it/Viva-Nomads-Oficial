@@ -4,6 +4,7 @@
   As entradas levam às telas que já existem; "Pessoas da equipe e permissões" (fatia 3) e "Investigações e rasto"
   (fatia 4) entram com as suas fatias.
 */
+import { diaBRT } from "../datas-brasilia.ts";
 import { esperaHa } from "./revisao-anuncio.ts";
 
 export const TEXTO_DIA = "As filas e os alertas, por urgência.";
@@ -11,10 +12,12 @@ export const TEXTO_DIA = "As filas e os alertas, por urgência.";
 const DIAS = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
 const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
 
-/** "Sexta, 12 de dezembro", no calendário de Brasília (UTC−3, sem horário de verão). */
+/** "Sexta, 11 de dezembro", no calendário de Brasília. */
 export function diaDeHoje(agora: Date): string {
-  const brt = new Date(agora.getTime() - 3 * 3_600_000);
-  return `${DIAS[brt.getUTCDay()]}, ${brt.getUTCDate()} de ${MESES[brt.getUTCMonth()]}`;
+  // O dia pelo fuso de verdade (diaBRT), nunca a subtracção fixa de −3 h (E1165).
+  const [ano, mes, dia] = (diaBRT(agora) ?? "1970-01-01").split("-").map(Number);
+  const d = new Date(Date.UTC(ano, mes - 1, dia));
+  return `${DIAS[d.getUTCDay()]}, ${dia} de ${MESES[mes - 1]}`;
 }
 
 export type ChaveResumo = "revisao" | "documentos" | "fale" | "contestacoes";
