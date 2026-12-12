@@ -88,6 +88,7 @@ test("a Saúde: o contexto, os alertas abertos, a nota; o formulário só para q
 test("o Início: os alertas abertos da Central, com o link para a Saúde e alertas", () => {
   const p = ler("../../app/(dashboard)/admin/page.tsx");
   assert.match(p, /contarAlertasAbertos\(admin\)/);
-  assert.match(p, /textoDoAlerta\(abertos\)/);
+  assert.match(p, /\{textoDoAlerta\(abertos\) && \(/);
+  assert.doesNotMatch(p, /textoDoAlerta\(alertas\)/, "a linha do Início segue os alertas abertos, não o backup vermelho");
   assert.match(p, /href="\/admin\/sistema#alertas"/);
 });

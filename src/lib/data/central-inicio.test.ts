@@ -43,7 +43,8 @@ test("o /admin abre com \"O dia, de relance\"", () => {
   assert.match(PAGINA, /RESUMO_DO_DIA\.map\(/);
   assert.match(PAGINA, /data-testid=\{`central-resumo-\$\{k\}`\}/);
   assert.match(PAGINA, /data-testid="central-alerta"/);
-  assert.match(PAGINA, /href="\/admin\/sistema#backup"[^>]*>\s*Ver em Saúde e alertas/);
+  // ASSERÇÃO ALTERADA (fatia 4a): a linha leva à secção dos alertas da Saúde (0403). Antes: /admin/sistema#backup.
+  assert.match(PAGINA, /href="\/admin\/sistema#alertas"[^>]*>\s*Ver em Saúde e alertas/);
   assert.match(PAGINA, /ENTRADAS_CENTRAL\.map\(/);
   assert.match(PAGINA, /data-testid=\{`central-entrada-\$\{e\.chave\}`\}/);
 });
