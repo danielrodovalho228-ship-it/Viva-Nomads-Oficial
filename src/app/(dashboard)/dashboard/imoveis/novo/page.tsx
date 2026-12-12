@@ -2614,7 +2614,6 @@ export default function NewPropertyPage() {
                       mostrarFaltasFicha={mostrarFaltasFicha}
                       mobiliado={furnished}
                       aoMobiliado={(v) => {
-                        editouRef.current = true;
                         setFurnished(v);
                       }}
                     />
