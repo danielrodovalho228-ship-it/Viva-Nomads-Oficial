@@ -11,6 +11,10 @@
     R4  o aviso "não desfeito" de OUTRA candidatura não cala esta; R5  um de há mais de 24 horas também não;
     R6/R9  a leitura do filtro falha ou rebenta: grava-se na mesma; R7  depois de um "não desfeito", o "desfeito"
         grava-se; R8  um aviso de outro assunto não cala este.
+  Os mutantes que os testes do PR deixavam vivos (mordida): R10 o corpo do alerta não passa de 1000 caracteres;
+  R11 candidatura que não se lê (linha ausente) é momento "ilegível", não "ausente"; R12 a leitura dos contratos que
+  falha não desfaz; R13 a candidatura que já não está aceite não se desfaz; R14 o desfazer que rebenta conta como
+  não desfeito.
   Corre as acções REAIS pelo harness do PR (./p8-harness/loader.mjs).
   Roda: node --test src/lib/contrato/e4606-alerta-repetido-pista3.test.ts
 */
@@ -23,6 +27,7 @@ register("./p8-harness/loader.mjs", import.meta.url);
 const { registrarContrato } = await import("../data/actions.ts");
 const { carregarFechamento } = await import("../data/fechamento-servidor.ts");
 const { ASSUNTO_ALERTA_ACEITE_SEM_COPIA, corpoDoAlertaAceiteSemCopia } = await import("./aceite-sem-copia.ts");
+const { AceiteSemCopia, aluguelSemProposta, tratarAceiteSemCopia } = await import("./valores-do-aceite-servidor.ts");
 
 const DONO = "11111111-0000-4000-8000-000000000001";
 const MORADOR = "22222222-0000-4000-8000-000000000002";
@@ -134,4 +139,42 @@ test("R9 a leitura do filtro rebenta (excepção): o aviso grava-se na mesma", a
   });
   await clique();
   assert.equal(avisos().length, 2);
+});
+
+test("R10 o corpo do alerta fica em 1000 caracteres, mesmo com um erro comprido", () => {
+  const c = corpoDoAlertaAceiteSemCopia(LEAD, DEPOIS_DA_MARCA, "x".repeat(3000), false);
+  assert.equal(c.length, 1000);
+  assert.ok(c.startsWith(`A candidatura ${LEAD} `));
+});
+
+test("R11 a candidatura que não se lê (sem linha) é momento ilegível (undefined), não ausente", async () => {
+  montar({ leads: [] });
+  await assert.rejects(aluguelSemProposta(B.admin, LEAD, 3000), (e: unknown) => e instanceof AceiteSemCopia && e.aceitoEm === undefined);
+  montar({ leads: [{ id: LEAD, owner_id: DONO, status: "accepted", accepted_at: null }] });
+  await assert.rejects(aluguelSemProposta(B.admin, LEAD, 3000), (e: unknown) => e instanceof AceiteSemCopia && e.aceitoEm === null);
+});
+
+test("R12 a leitura dos contratos falha: não se desfaz às cegas", async () => {
+  montar();
+  B.falhas.add("contratos:select");
+  await tratarAceiteSemCopia(B.admin, LEAD, new AceiteSemCopia(DEPOIS_DA_MARCA, "x"));
+  assert.equal(B.banco.leads[0].status, "accepted");
+  assert.match(String(avisos()[0].corpo), /NÃO foi desfeita/);
+});
+
+test("R13 a candidatura que já não está aceite (mesmo accepted_at) não se desfaz", async () => {
+  montar();
+  B.banco.leads[0].status = "rejected";
+  await tratarAceiteSemCopia(B.admin, LEAD, new AceiteSemCopia(DEPOIS_DA_MARCA, "x"));
+  assert.equal(B.banco.leads[0].status, "rejected");
+  assert.equal(B.banco.leads[0].accepted_at, DEPOIS_DA_MARCA);
+});
+
+test("R14 o desfazer que rebenta conta como não desfeito", async () => {
+  montar();
+  B.antesDe("leads", "update", () => {
+    throw new Error("rebentou");
+  });
+  await tratarAceiteSemCopia(B.admin, LEAD, new AceiteSemCopia(DEPOIS_DA_MARCA, "x"));
+  assert.match(String(avisos()[0].corpo), /NÃO foi desfeita/);
 });
