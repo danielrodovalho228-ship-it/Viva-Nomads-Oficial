@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { dadosDaConclusao } from "@/lib/data/fechamento-conclusao";
 import { taxaDoContrato } from "@/config/planos";
 import { DIAS_POR_MES } from "@/lib/contrato-blocos";
 import { documentoParaContrato } from "@/lib/documento-pessoa";
@@ -179,7 +180,8 @@ export async function reservarFechamento(leadId: string, tipo: "comissao" | "con
   return !error;
 }
 
-export async function concluirFechamento(leadId: string, tipo: "comissao" | "contrato", propostaId: string | null, externoId: string | null) {
+/** Ponto 7a (0393): a cobrança da taxa grava também o VALOR cobrado (origem "criacao"); o contrato não leva valor. */
+export async function concluirFechamento(leadId: string, tipo: "comissao" | "contrato", propostaId: string | null, externoId: string | null, valor?: number | null) {
   const admin = createAdminClient();
   if (!admin) return;
   if (externoId === null) {
@@ -187,7 +189,7 @@ export async function concluirFechamento(leadId: string, tipo: "comissao" | "con
     await daChave(admin.from("cobrancas_fechamento").delete().eq("lead_id", leadId).eq("tipo", tipo), propostaId);
     return;
   }
-  await daChave(admin.from("cobrancas_fechamento").update({ externo_id: externoId }).eq("lead_id", leadId).eq("tipo", tipo), propostaId);
+  await daChave(admin.from("cobrancas_fechamento").update(dadosDaConclusao(tipo, externoId, valor)).eq("lead_id", leadId).eq("tipo", tipo), propostaId);
 }
 
 /**
