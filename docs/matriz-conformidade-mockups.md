@@ -760,3 +760,9 @@ Sem revisão visual (precisam de sessão de teste ou de laboratório): Proposta,
 O texto "O pagamento é feito dentro da Viva" do mockup dos Ganhos é pendência conhecida (decisão 3).
 
 **Mockups pedidos que não estão no repositório.** `chamados-estadia-celular/desktop.html` e `ferramentas-proprietario-celular/desktop.html` não estão em nenhum ramo de `origin`. A sessão da Pista 4 não alcança o computador do Daniel, por isso não entraram em `docs/mockups`.
+
+## Pista 4 — ronda 3 (12/12)
+
+**Menu único (#4618, cabeça `0774e9e8`, assumida como a correcção da Code 7):** conforme na forma contra o mockup de 11/12. Faixa de 44/56 px, barra de 61 px só no celular, painel pela direita (384 px a 1280), cartão "Ver perfil", grupos, Conta/Ajuda, Sair a vermelho, verde `#1C6B3A` igual ao mockup. Ficam por verificar com uma conta de teste: o nome e as iniciais, os contadores e os grupos do proprietário (dependem de `temImovel`). O mockup do menu, de 11/12, está no verde antigo; quando o token mudar para `#0B5136`, o menu acompanha.
+
+**Estadia (E1470: #4663, #4664, #4667) e ferramentas (E1471: #4662, #4665):** não revistas. Os mockups `chamados-estadia-{celular,desktop}.html` e `ferramentas-proprietario-{celular,desktop}.html` não estão em nenhum ramo do `origin`; o `mockups` acaba no `135ee7f8`.
