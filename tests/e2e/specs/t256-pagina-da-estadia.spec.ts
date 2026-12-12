@@ -196,6 +196,16 @@ test.describe("T256 — Página da estadia (Prompt 32)", () => {
     const cartaoMorador = m.locator(`[data-testid="home-estadia"][data-contrato="${ids.contrato}"]`);
     await expect(m.locator(`[data-testid="decisao"][data-decisao="estadia-${ids.contrato}-preencher_ocupantes"]`)).toBeVisible();
     await expect(cartaoMorador.getByTestId("home-estadia-acoes")).toContainText("Pedir limpeza/manutenção");
+    // E1467, fatia 3 (12/12): antes da entrada, o Início do morador mostra a estadia a chegar — a contagem, o 1º
+    // pagamento (ainda não registrado), a caução do contrato e a conferência de entrada; e abre a estadia.
+    const aChegar = m.locator(`[data-testid="inicio-estadia-a-chegar"][data-contrato="${ids.contrato}"]`);
+    await expect(aChegar.getByTestId("a-chegar-titulo")).toHaveText(/^A sua estadia começa em \d+ dias$/);
+    await expect(aChegar.getByTestId("a-chegar-contrato")).toContainText("assinado pelas duas partes");
+    await expect(aChegar.getByTestId("a-chegar-entrada")).toHaveAttribute("data-feito", "nao");
+    await expect(aChegar.getByTestId("a-chegar-entrada")).toContainText("1º pagamento");
+    await expect(aChegar.getByTestId("a-chegar-caucao")).toContainText("3.000,00");
+    await expect(aChegar.getByTestId("a-chegar-conferencia")).toContainText("Conferência de entrada");
+    await expect(aChegar.getByTestId("a-chegar-abrir")).toHaveAttribute("href", `/dashboard/estadia/${ids.contrato}`);
     await m.context().close();
   });
 

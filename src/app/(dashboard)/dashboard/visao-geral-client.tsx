@@ -152,6 +152,8 @@ export function VisaoGeral({
         <div className="mb-6" data-testid="inicio-porta">
           <PecaNaVivaMorador />
         </div>
+        {/* E1467, fatia 3: a estadia a chegar — a contagem, a entrada paga, a caução e a conferência de entrada. */}
+        <CartaoEstadiaAChegar estadias={estadiasDoModo(estadias, "tenant")} />
         {blocosMorador.map((c) => <ChecklistAtivacaoBloco key={c.papel} checklist={c} />)}
         {/* E1468: no modo morador, só as estadias em que a pessoa é a moradora (as de dono ficam no modo dono). */}
         <CartaoEstadias estadias={estadiasDoModo(estadias, "tenant")} />
@@ -556,6 +558,41 @@ function CartaoDecisao({ decisoes }: { decisoes: (Decisao | DecisaoDoPapel)[] })
  * As estadias em vigor (Prompt 32): o topo de cada uma e a lista "Ações desta estadia" (a mesma da folha do 41). O que
  * a pessoa decide nelas entra na lista de decisões acima (Prompt 42) — aqui não se repete.
  */
+/**
+ * E1467, fatia 3 (painéis, 12/12): o cartão da estadia a chegar no Início do morador. Tudo vem do checklist do contrato
+ * (a mesma fonte da página da estadia); a caução diz o que o contrato diz (paga direto ao proprietário).
+ */
+function CartaoEstadiaAChegar({ estadias: doServidor }: { estadias: EstadiaNaHome[] }) {
+  const contaDoNavegador = useAuthStore((s) => contaConfirmada(s));
+  const e = soDaConta(doServidor, contaDoNavegador).find((x) => x.aChegar);
+  const c = e?.aChegar;
+  if (!e || !c) return null;
+  return (
+    <section className="mb-6 rounded-xl border border-sage-200 bg-white p-4" data-testid="inicio-estadia-a-chegar" data-contrato={e.contratoId}>
+      <h2 className="font-title text-lg font-semibold text-ink" data-testid="a-chegar-titulo">{c.titulo}</h2>
+      <p className="mt-1 text-sm text-ink">
+        <span className="font-medium">{e.imovel}</span> · {c.quando}
+      </p>
+      <p className="text-xs text-muted" data-testid="a-chegar-contrato">{c.contrato}</p>
+      <dl className="mt-3 divide-y divide-sage-200" data-testid="a-chegar-linhas">
+        {c.linhas.map((l) => (
+          <div key={l.id} className="flex flex-wrap items-baseline justify-between gap-x-3 py-2" data-testid={`a-chegar-${l.id}`} data-feito={l.feito ? "sim" : "nao"}>
+            <dt className="text-sm font-medium text-ink">{l.rotulo}</dt>
+            <dd className="text-right text-sm text-muted">
+              {l.valor && <span className="font-semibold text-ink tabular-nums">{l.valor}</span>}
+              {l.valor && " · "}
+              {l.detalhe}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      <Link href={`/dashboard/estadia/${e.contratoId}`} className={cn(buttonClasses({ variant: "secondary", size: "sm" }), "mt-3")} data-testid="a-chegar-abrir">
+        Abrir a estadia
+      </Link>
+    </section>
+  );
+}
+
 function CartaoEstadias({ estadias: doServidor }: { estadias: EstadiaNaHome[] }) {
   // E680: a lista é da conta para quem o servidor a montou; só aparece com a conta CONFIRMADA no navegador (a persistida pode ser a anterior).
   const contaDoNavegador = useAuthStore((s) => contaConfirmada(s));
