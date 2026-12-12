@@ -33,11 +33,13 @@ async function topoEBarra(browser: import("@playwright/test").Browser, email: st
   const topo = p.getByTestId(testidAbas);
   await expect(topo).toBeVisible({ timeout: 30_000 });
   const noTopo = (await topo.locator("a").allInnerTexts()).map(primeiraLinha);
+  const hrefsTopo = await topo.locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
   await p.setViewportSize({ width: 390, height: 844 });
   await expect(barraDeBaixo(p).locator("a").first()).toBeVisible({ timeout: 15_000 });
   const naBarra = (await barraDeBaixo(p).locator("a").allInnerTexts()).map(primeiraLinha);
+  const hrefsBarra = await barraDeBaixo(p).locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href") ?? ""));
   await p.context().close();
-  return { noTopo, naBarra };
+  return { noTopo, naBarra, hrefsTopo, hrefsBarra };
 }
 
 test.describe("T542 — MENUS-5 / E85: 5 destinos, fonte única e um nome por destino", () => {
@@ -62,10 +64,16 @@ test.describe("T542 — MENUS-5 / E85: 5 destinos, fonte única e um nome por de
     };
     test.info().annotations.push({ type: "menus", description: JSON.stringify(menus) });
     console.log(`t542 menus ${JSON.stringify(menus)}`);
-    for (const [papel, { noTopo, naBarra }] of Object.entries(menus)) {
+    // Asserção alterada (barra decidida — E1404, 11/12, e E1461, 12/12): no celular a barra de baixo é a lista do topo
+    // (fonte única, os mesmos destinos na mesma ordem) + a "Conta" no fim; com 6 abas, os nomes curtos "Chat" e
+    // "Interesse" (o título da tela não muda). A fonte única confere-se pelos destinos; os nomes, pelos curtos decididos.
+    // Antes: a barra de baixo era a mesma lista de nomes do topo.
+    const CURTOS: Record<string, string> = { Mensagens: "Chat", Interessados: "Interesse" };
+    for (const [papel, { noTopo, naBarra, hrefsTopo, hrefsBarra }] of Object.entries(menus)) {
       expect(noTopo.length, `${papel}: abas do topo ${JSON.stringify(noTopo)}`).toBeGreaterThan(0);
       expect(noTopo.length, `${papel}: abas do topo ${JSON.stringify(noTopo)}`).toBeLessThanOrEqual(5);
-      expect(naBarra, `${papel}: a barra de baixo é a mesma lista do topo (fonte única)`).toEqual(noTopo);
+      expect(hrefsBarra, `${papel}: a barra de baixo é a lista do topo + Conta (fonte única)`).toEqual([...hrefsTopo, "/dashboard/conta"]);
+      expect(naBarra.map((t) => t.replace(/\d+\+?/g, "").trim()), `${papel}: os nomes da barra de baixo`).toEqual([...noTopo.map((t) => CURTOS[t] ?? t), "Conta"]);
     }
   });
 

@@ -74,7 +74,11 @@ test.describe("T459 — PROP-1: navegação do dono", () => {
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
     await expect(page.locator("nav[data-papel]").filter({ visible: true })).toHaveCount(1, { timeout: 30_000 });
     await expect(page.getByTestId("topo-dono")).toBeHidden();
-    await expect(page.locator("nav[data-papel]").filter({ visible: true }).locator("a")).toHaveText(["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"]);
+    // Asserção alterada (barra decidida — E1404, 11/12; E1461, 12/12): as 5 abas do dono + "Conta"; com 6, os nomes curtos.
+    // A contagem dos avisos na Conta (um número) fica de fora do nome.
+    await expect
+      .poll(async () => (await page.locator("nav[data-papel]").filter({ visible: true }).locator("a").allInnerTexts()).map((t) => t.replace(/\d+\+?/g, "").trim()))
+      .toEqual(["Início", "Anúncios", "Interesse", "Contratos", "Chat", "Conta"]);
     // MENUS-5: no celular as subabas também aparecem (é o caminho para Caução, Recibos, Propostas…).
     await page.goto("/dashboard/garantias", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("subabas-dono").filter({ visible: true })).toHaveCount(1, { timeout: 30_000 });

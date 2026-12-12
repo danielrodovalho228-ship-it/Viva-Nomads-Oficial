@@ -308,7 +308,10 @@ test.describe("T626 — varredura da página inteira, bloco 60 (Hoje do dono e c
           mkdirSync(SAIDA, { recursive: true });
           await barra.screenshot({ path: `${SAIDA}/menus5-${quem.papel}-${largura}.png` });
           expect.soft(m.length, `${quem.nome} @${largura}: abas na barra`).toBeGreaterThanOrEqual(4);
-          expect.soft(m.length, `${quem.nome} @${largura}: no máximo 5 abas (MENUS-5)`).toBeLessThanOrEqual(5);
+          // Asserção alterada (barra decidida — E1404, 11/12, e E1461, 12/12): as até 5 abas do papel (MENUS-5) + a "Conta" no
+          // fim, sempre a última. Antes: no máximo 5. As réguas de rótulo inteiro e colunas iguais valem com as 6.
+          expect.soft(m.length, `${quem.nome} @${largura}: no máximo 5 abas do papel + Conta (MENUS-5, E1404)`).toBeLessThanOrEqual(6);
+          expect.soft(m[m.length - 1]?.rotulo.replace(/\d+\+?/g, "").trim(), `${quem.nome} @${largura}: a Conta é a última (E1404)`).toBe("Conta");
           expect.soft(m.filter((i) => i.foraDaColuna).map((i) => i.rotulo), `${quem.nome} @${largura}: rótulos fora da própria coluna`).toEqual([]);
           const larguras = m.map((i) => i.largura);
           expect.soft(Math.max(...larguras) - Math.min(...larguras), `${quem.nome} @${largura}: colunas de larguras diferentes (uma aperta a vizinha)`).toBeLessThanOrEqual(1);
