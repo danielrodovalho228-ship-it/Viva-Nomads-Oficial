@@ -5,16 +5,10 @@ import { useState } from "react";
 import { Plus, X } from "lucide-react";
 import type { Proximity, ProximityCategory } from "@/lib/types";
 import { buttonClasses } from "@/components/ui/button";
-import { manualSemEndereco, textoDistancia } from "@/lib/anuncio/proximidades";
+import { ORDEM_CATEGORIAS_PAGINA as ORDEM_CATEGORIAS, ROTULO_CATEGORIA, manualSemEndereco, textoDistancia } from "@/lib/anuncio/proximidades";
 
-const CATS: { value: ProximityCategory; label: string }[] = [
-  { value: "saude", label: "Saúde" },
-  { value: "educacao", label: "Educação" },
-  { value: "trabalho", label: "Trabalho" },
-  { value: "mercado", label: "Mercado" },
-  { value: "transporte", label: "Transporte" },
-];
-
+// E1434: as categorias e os rótulos do mockup, da fonte única (src/lib/proximidades/osm.ts).
+const CATS: { value: ProximityCategory; label: string }[] = ORDEM_CATEGORIAS.map((c) => ({ value: c, label: ROTULO_CATEGORIA[c] }));
 const CAT_LABEL: Record<string, string> = Object.fromEntries(CATS.map((c) => [c.value, c.label]));
 const campo = "rounded-xl border border-sage-200 bg-white px-3 py-3 text-sm outline-none focus:border-sage";
 export const NAO_ACHAMOS_ENDERECO = "Não achamos este endereço.";
@@ -103,6 +97,8 @@ export function ManualProximities({
                 <span className="line-clamp-1 flex-1 text-ink">
                   {p.name}
                   {p.distanciaM != null ? <span className="text-muted"> · {textoDistancia(p.distanciaM)}</span> : null}
+                  {/* E1434 (Tela 2): o lugar adicionado entra marcado como indicado pelo dono. */}
+                  <span className="text-muted" data-testid="proximidade-indicado"> · indicado por você</span>
                 </span>
                 <button type="button" onClick={() => onChange(value.filter((_, j) => j !== i))} aria-label="Remover" className="rounded-full p-1 text-muted hover:bg-surface-2 hover:text-red-600">
                   <X className="h-4 w-4" />

@@ -5,12 +5,22 @@
     arredondada ("a 600 m", "a 1,4 km"). Nunca minuto estimado por fórmula, nunca minuto digitado pelo dono.
   • Não aparecem: o que o dono marcou "não mostrar" e o manual antigo só com a "Distância" em texto (sem endereço nem
     distância calculada) — esse vira pendência na prontidão até o dono informar o endereço.
-  • Até 3 por categoria, os mais próximos primeiro, na ordem Saúde, Educação, Trabalho, Mercado, Transporte.
+  • Até 3 por categoria, os mais próximos primeiro, na ordem do mockup do E1434 (Saúde, Educação, Mercado, Comer e beber,
+    Corpo e bem-estar, Trabalho e serviços, Transporte, Lazer) — a MESMA do cadastro (osm.ts, ORDEM_CATEGORIAS).
+  • E1434: a categoria de um lugar com tipo conhecido sai do tipo (a academia gravada como "saude" antes do E1434 aparece
+    em Corpo e bem-estar); manual sem tipo fica na categoria escolhida; categoria desconhecida não aparece.
 */
 import type { Property, Proximity, ProximityCategory } from "../types";
+import { ORDEM_CATEGORIAS, categoriaDoTipo, ehCategoria } from "../proximidades/osm.ts";
 
 export const MAX_POR_CATEGORIA_PAGINA = 3;
-export const ORDEM_CATEGORIAS_PAGINA: readonly ProximityCategory[] = ["saude", "educacao", "trabalho", "mercado", "transporte"];
+export const ORDEM_CATEGORIAS_PAGINA: readonly ProximityCategory[] = ORDEM_CATEGORIAS;
+export { ROTULO_CATEGORIA } from "../proximidades/osm.ts";
+
+/** A categoria em que o lugar aparece: a do tipo, se conhecido; senão a gravada, se for uma das de agora; senão null. */
+export function categoriaDoLugar(p: Pick<Proximity, "category" | "tipo">): ProximityCategory | null {
+  return categoriaDoTipo(p.tipo) ?? (ehCategoria(p.category) ? p.category : null);
+}
 
 /** "a 600 m" (até 1 km, de 100 em 100 m, mínimo 100 m); "a 1,4 km" acima (uma casa decimal; "a 2 km" sem ",0"). */
 export function textoDistancia(metros: number): string {
@@ -49,8 +59,9 @@ export function proximidadesVisiveis(lista: Proximity[]): ItemPerto[] {
   for (const p of lista) {
     if (p.oculto || !p.name?.trim()) continue;
     const texto = textoProximidade(p);
-    if (!texto) continue;
-    itens.push({ categoria: p.category, tipo: p.tipo ?? null, nome: p.name.trim(), texto, distanciaM: p.distanciaM ?? Number.POSITIVE_INFINITY });
+    const categoria = categoriaDoLugar(p);
+    if (!texto || !categoria) continue;
+    itens.push({ categoria, tipo: p.tipo ?? null, nome: p.name.trim(), texto, distanciaM: p.distanciaM ?? Number.POSITIVE_INFINITY });
   }
   return ORDEM_CATEGORIAS_PAGINA.flatMap((c) =>
     itens
@@ -83,8 +94,10 @@ export const SERVICOS: readonly { tipo: TipoServico; rotulo: string; frase: stri
 const FARMACIA = /farm[aá]cia|drogaria|drogasil|droga raia|pague menos|panvel|ultrafarma/i;
 
 export function tipoServico(p: { categoria: ProximityCategory; tipo: string | null; nome: string }): TipoServico | null {
-  if (p.tipo === "onibus" || p.categoria === "transporte") return "onibus";
-  if (p.tipo === "mercado" || p.categoria === "mercado") return "mercado";
+  // E1434: o terminal (Transporte) não é "ponto de ônibus" e a padaria (Mercado) não é "mercado": a categoria só decide
+  // para o lugar sem tipo (manual).
+  if (p.tipo === "onibus" || (!p.tipo && p.categoria === "transporte")) return "onibus";
+  if (p.tipo === "mercado" || (!p.tipo && p.categoria === "mercado")) return "mercado";
   if (p.tipo === "farmacia" || (p.categoria === "saude" && !p.tipo && FARMACIA.test(p.nome))) return "farmacia";
   return null;
 }
@@ -102,6 +115,11 @@ export function servicosPorPerto(visiveis: ItemPerto[]): { tipo: TipoServico; ro
     out.push({ tipo: s.tipo, rotulo: s.rotulo, texto: `${s.frase}: ${perto.texto}` });
   }
   return out;
+}
+
+/** E1434 (Tela 3): os filtros da página — as categorias que têm lugar na lista visível, na ordem fixa ("Tudo" à parte). */
+export function categoriasPresentes(visiveis: readonly ItemPerto[]): ProximityCategory[] {
+  return ORDEM_CATEGORIAS_PAGINA.filter((c) => visiveis.some((i) => i.categoria === c));
 }
 
 /** E145: a busca automática não respondeu (endereço sem ponto, limite do dia, falha de rede) — não é "não há lugares". */
