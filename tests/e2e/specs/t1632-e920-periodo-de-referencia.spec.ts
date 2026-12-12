@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { abrirAbreFecha } from "../fixtures/abre-fecha";
 import { SAMPLE_PROPERTIES } from "../../../src/lib/properties";
 import { modeloDoCartao } from "../../../src/lib/cartao-modelo";
 import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
@@ -120,6 +121,9 @@ test.describe("T1632 — E920: o período só muda quando a pessoa escolhe as da
       const referencia = vistos[0];
 
       // Ação explícita: entrada e saída no calendário (60 dias).
+      // Asserção alterada (E1454 fatia 2/4, 12/12): dois meses ficam à vista; os outros abrem em "Ver mais meses" (60 dias
+      // cruzam para o 3.º mês). Abre-se antes de escolher, como faria a pessoa.
+      await abrirAbreFecha(page.getByTestId("calendario-mais-meses"));
       const livres = page.locator('#disponibilidade button[data-estado-dia="disponivel"]');
       await expect(livres.first()).toBeVisible({ timeout: 20_000 });
       const todos = await livres.evaluateAll((els) => els.map((e) => e.getAttribute("data-dia") ?? ""));

@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /** E136: no computador o campo de data mostra dd/mm/aaaa (o calendário é o do site, em pt-BR). */
 const dataBR = (iso: string) => iso.split("-").reverse().join("/");
@@ -17,14 +17,16 @@ const SAIDA = "tests/laboratorio/saida";
 // E694 (resíduo): o anúncio de exemplo não oferece mais "Pedir para morar"; o fluxo de candidatura é de anúncio REAL, criado aqui.
 const senhaDono = novaSenha();
 const dono = { email: `dono.t357.${novoSufixo()}@lab.vivanomads.test`, nome: "Dora Candidatura", role: "owner" as const };
-const ids: { dono?: string; imovel?: string } = {};
+const inq = { email: `inq.t357.${novoSufixo()}@lab.vivanomads.test`, nome: "Ines Candidatura", role: "tenant" as const };
+const ids: { dono?: string; inq?: string; imovel?: string } = {};
 test.beforeAll(async () => {
   if (!NO_LABORATORIO) return;
   ids.dono = await criarConta(dono, senhaDono);
+  ids.inq = await criarConta(inq, senhaDono);
   ids.imovel = await criarImovelPronto(ids.dono, "Studio candidatura t357", { ativo: true, preco: 2800 });
 });
 test.afterAll(async () => {
-  if (NO_LABORATORIO) await apagarContas([ids.dono]);
+  if (NO_LABORATORIO) await apagarContas([ids.dono, ids.inq]);
 });
 
 const maisDias = (iso: string, n: number) => {
@@ -57,6 +59,9 @@ for (const [nome, largura, altura] of [["1280", 1280, 900], ["390", 390, 844]] a
     test("datas do calendário chegam preenchidas ao Solicitar; alterar no diálogo recalcula o total e volta à caixa", async ({ page }) => {
       test.setTimeout(90_000);
       await page.setViewportSize({ width: largura, height: altura });
+      // Asserção alterada (E1454 fatia 4, 12/12): sem sessão, os dias do calendário ficam atrás do login (a isca); a pessoa
+      // entra antes de escolher as datas no calendário. O que se confere (calendário → Solicitar) não muda.
+      await entrarNaPagina(page, inq.email, senhaDono);
       await page.goto(`/imoveis/${ids.imovel}`, { waitUntil: "networkidle" });
 
       const { entrada, saida } = await escolherNoCalendario(page, 30);

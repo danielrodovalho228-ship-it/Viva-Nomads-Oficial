@@ -52,6 +52,8 @@ test.describe("T2402 — E1454 fatia 3: perto por motivo", () => {
   });
 
   const nomes = (p: Page, grupo: string) => p.getByTestId(grupo).getByTestId("perto-linha-nome").allTextContents();
+  // E1454 fatia 4: sem sessão, a partir da 3.ª categoria do mapa os grupos seguem atrás do login (sufixo "-fechado").
+  const nomesTodos = async (p: Page, grupo: string) => [...(await nomes(p, grupo)), ...(await nomes(p, `${grupo}-fechado`))];
 
   async function escolher(p: Page, motivos: string[], saude?: boolean) {
     await abrirAbreFecha(p.getByTestId("motivo-do-perto-botao"));
@@ -75,15 +77,19 @@ test.describe("T2402 — E1454 fatia 3: perto por motivo", () => {
       await escolher(page, ["mudanca_familiar"]);
       await expect(page.getByTestId("motivo-guardado")).toBeVisible();
       await expect(linha).toContainText("Motivo da estadia: Mudança familiar");
-      expect(await nomes(page, "perto-motivo-grupo")).toEqual(["Supermercado Bom Preço (lab)", "Escola Estadual (lab)", "Hospital Santa Clara (lab)"]);
-      expect(await nomes(page, "perto-tambem-grupo")).toEqual(["Parada de ônibus"]);
+      // Asserção alterada (E1454 fatia 4, 12/12): sem sessão, só as duas primeiras categorias ficam abertas (a isca); a
+      // ordem do motivo é a mesma, contando o que está atrás do login.
+      expect(await nomes(page, "perto-motivo-grupo")).toEqual(["Supermercado Bom Preço (lab)", "Escola Estadual (lab)"]);
+      expect(await nomesTodos(page, "perto-motivo-grupo")).toEqual(["Supermercado Bom Preço (lab)", "Escola Estadual (lab)", "Hospital Santa Clara (lab)"]);
+      expect(await nomesTodos(page, "perto-tambem-grupo")).toEqual(["Parada de ônibus"]);
       await expect(page.getByTestId("perto-motivo-grupo").getByTestId("proximidade-texto").first()).toHaveText("a 300 m");
       await page.locator('section[aria-labelledby="localizacao-title"]').screenshot({ path: `${SAIDA}/t2402-familia-${w}.png` });
 
       // Fica neste aparelho: sobrevive ao recarregar.
       await page.reload({ waitUntil: "domcontentloaded" });
       await expect(linha).toContainText("Motivo da estadia: Mudança familiar", { timeout: 30_000 });
-      expect(await nomes(page, "perto-motivo-grupo")).toEqual(["Supermercado Bom Preço (lab)", "Escola Estadual (lab)", "Hospital Santa Clara (lab)"]);
+      // Asserção alterada (E1454 fatia 4, 12/12): conta também o que está atrás do login.
+      expect(await nomesTodos(page, "perto-motivo-grupo")).toEqual(["Supermercado Bom Preço (lab)", "Escola Estadual (lab)", "Hospital Santa Clara (lab)"]);
 
       // Saúde: a autorização aparece desmarcada; sem ela, nada se guarda e o bloco não muda.
       await abrirAbreFecha(linha);
@@ -98,7 +104,8 @@ test.describe("T2402 — E1454 fatia 3: perto por motivo", () => {
       await cx.check();
       await page.getByTestId("motivo-guardar").click();
       await expect(linha).toContainText("Motivo da estadia: Tratamento de saúde");
-      expect(await nomes(page, "perto-motivo-grupo")).toEqual(["Parada de ônibus", "Farmácia do Centro (lab)", "Supermercado Bom Preço (lab)", "Hospital Santa Clara (lab)"]);
+      // Asserção alterada (E1454 fatia 4, 12/12): conta também o que está atrás do login.
+      expect(await nomesTodos(page, "perto-motivo-grupo")).toEqual(["Parada de ônibus", "Farmácia do Centro (lab)", "Supermercado Bom Preço (lab)", "Hospital Santa Clara (lab)"]);
       await page.locator('section[aria-labelledby="localizacao-title"]').screenshot({ path: `${SAIDA}/t2402-saude-${w}.png` });
 
       // "Prefiro não dizer": o bloco de sempre, por categoria.
