@@ -1,0 +1,237 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viva Nomads - Os chamados da estadia, computador (mockup)</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#dfe5e1;color:#1c2b26;padding:26px 14px 50px}
+h1{font-size:20px;text-align:center;color:#14342a}
+.sub{max-width:920px;margin:8px auto 22px;text-align:center;color:#40534b;font-size:13.5px;line-height:1.55}
+.desk{max-width:1060px;margin:0 auto 30px;background:#f6f7f6;border-radius:20px;overflow:hidden;box-shadow:0 12px 32px rgba(10,40,30,.20)}
+.hd{display:flex;align-items:center;gap:12px;padding:12px 22px;border-bottom:1px solid #e4eae6;background:#fff}
+.logo{display:flex;align-items:center;gap:7px;font-size:20px;font-weight:800}
+.logo .viva{color:#1b5fc1}.logo .nom{color:#3d8b37}
+.nav{display:flex;gap:18px;margin-left:26px;font-size:14px;font-weight:700;color:#40534b}
+.nav .on{color:#0b5136}
+.bell{margin-left:auto;position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center}
+.bell .n{position:absolute;top:0;right:0;background:#c0392b;color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:1px 5px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#5b6b8c;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.body{display:flex;gap:0}
+.side{width:300px;flex:none;border-right:1px solid #e4eae6;background:#fff;padding:18px 14px}
+.main{flex:1;padding:20px 24px 26px}
+.ttl{font-size:24px;font-weight:800}
+.ctx{font-size:14px;color:#40534b;margin-top:4px;line-height:1.45}
+.pill{display:inline-block;border:1.6px dashed #9db3a8;color:#33523f;font-size:12.5px;font-weight:700;border-radius:999px;padding:5px 12px;margin-top:10px}
+.card{background:#fff;border-radius:16px;box-shadow:0 2px 10px rgba(20,50,40,.06);padding:16px;margin-top:14px}
+.sec{font-size:16.5px;font-weight:800;margin-bottom:8px}
+.txt{font-size:14px;line-height:1.55;color:#33523f}
+.no{font-size:12.5px;color:#6b7d74;line-height:1.5;margin-top:6px}
+.cta{display:inline-block;text-align:center;background:#0b5136;color:#fff;font-weight:800;font-size:15.5px;border-radius:13px;padding:13px 22px;margin-top:14px}
+.cta.o{background:#fff;color:#0b5136;border:1.6px solid #0b5136}
+.cta.w{background:#a03a28;color:#fff}
+.btns{display:flex;gap:9px;margin-top:12px}
+.btns .cta{margin-top:0}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{font-size:13.5px;font-weight:700;border:1.6px solid #cfd9d3;border-radius:999px;padding:8px 13px;color:#33523f;background:#fff}
+.chips span.on{background:#0b5136;color:#fff;border-color:#0b5136}
+.seg{display:flex;gap:8px;max-width:340px}
+.seg span{flex:1;text-align:center;font-size:13.5px;font-weight:700;border:1.6px solid #cfd9d3;border-radius:999px;padding:8px 0;color:#33523f}
+.seg span.on{background:#1c2b26;color:#fff;border-color:#1c2b26}
+.field{border:1px solid #cfd9d3;border-radius:12px;padding:12px 13px;color:#8aa094;font-size:14px;min-height:58px;background:#fff}
+.msg{max-width:70%;border-radius:14px;padding:10px 13px;font-size:14px;line-height:1.45;margin-top:10px}
+.msg.me{background:#0b5136;color:#fff;margin-left:auto;border-bottom-right-radius:4px}
+.msg.he{background:#fff;color:#1c2b26;border:1px solid #e4eae6;border-bottom-left-radius:4px}
+.msg .wh{font-size:11px;opacity:.75;display:block;margin-top:4px}
+.sysmsg{text-align:center;font-size:12px;color:#6b7d74;margin-top:12px;line-height:1.5}
+.ticket{display:flex;gap:12px;align-items:flex-start;background:#fff;border:1px solid #e4eae6;border-radius:14px;padding:12px 14px;margin-top:10px}
+.ticket.sel{border-color:#0b5136;background:#f0f7f2}
+.ticket .ic{width:38px;height:38px;border-radius:11px;background:#e2f2e6;display:flex;align-items:center;justify-content:center;flex:none}
+.ticket .ic.u{background:#fbe9e4}
+.ticket b{font-size:14.5px}
+.ticket p{font-size:12.5px;color:#40534b;line-height:1.4;margin-top:2px}
+.ticket .st2{margin-left:auto;font-size:11px;font-weight:800;border-radius:999px;padding:4px 10px;background:#fdf3e0;color:#8a6410;white-space:nowrap}
+.ticket .st2.r{background:#eef2f7;color:#33526e}
+.stepnum{max-width:1060px;margin:0 auto 10px;display:flex;align-items:center;gap:10px}
+.stepnum .n{width:34px;height:34px;border-radius:50%;background:#0b5136;color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center}
+.stepnum b{font-size:16px;color:#14342a}
+.stepnum .who{margin-left:auto;font-size:11px;font-weight:800;border-radius:999px;padding:4px 10px;background:#e2f2e6;color:#177245}
+.stepnum .who.p{background:#e8eef7;color:#1b5fc1}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px 16px}
+.stats .lab{font-size:12.5px;color:#6b7d74}
+.stats .val{font-size:16px;font-weight:800;margin-top:2px}
+.fotos{display:flex;gap:9px;max-width:420px}
+.foto{flex:1}
+.foto .im{height:84px;border-radius:10px}
+.foto p{text-align:center;font-size:12px;color:#6b7d74;margin-top:4px}
+.foot{max-width:920px;margin:0 auto;text-align:center;color:#40534b;font-size:12.5px;line-height:1.6}
+</style></head><body>
+<h1>Os chamados da estadia, no computador</h1>
+<p class="sub">As mesmas telas dos chamados em versão larga: abrir o chamado, a lista ao lado da conversa, e as Solicitações do proprietário. Regras iguais às do celular: número, estado e prazo por gravidade, com a equipe a entrar quando o prazo passa.</p>
+
+<div class="stepnum"><span class="n">1</span><b>Abrir chamado</b><span class="who">MORADORA</span></div>
+<div class="desk">
+<div class="hd"><span class="logo"><svg width="24" height="24" viewBox="0 0 32 32"><defs><linearGradient id="d1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#d1)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span> <span class="nom">Nomads</span></span></span><span class="nav"><span>Início</span><span>Buscar</span><span>Pedidos</span><span>Mensagens</span><span class="on">Estadia</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="main">
+<p class="ttl">Abrir chamado</p>
+<p class="ctx">Casa 3 quartos no Tibery · contrato VN-2611-0087. O Paulo recebe na hora e responde aqui dentro.</p>
+<div class="card">
+<p class="sec">O que é?</p>
+<div class="chips"><span class="on">Água e encanamento</span><span>Luz e elétrica</span><span>Eletrodomésticos</span><span>Chaves e acesso</span><span>Limpeza</span><span>Internet</span><span>Outro</span></div>
+<p class="sec" style="margin-top:16px">É urgente?</p>
+<div class="seg"><span class="on">Normal</span><span>Urgente</span></div>
+<p class="no">Normal: primeira resposta em até 24 horas. Urgente: em até 4 horas, com aviso também por WhatsApp.</p>
+<p class="sec" style="margin-top:16px">O que aconteceu?</p>
+<div class="field">A torneira da cozinha está a pingar desde ontem à noite. Já pus um balde por baixo.</div>
+<p class="sec" style="margin-top:16px">Fotos</p>
+<div class="fotos">
+<div class="foto"><div class="im" style="background:linear-gradient(140deg,#b9cfc4,#7fa893)"></div><p>A torneira</p></div>
+<div class="foto"><div class="im" style="background:linear-gradient(140deg,#d8e2dc,#a9beb2)"></div><p>Por baixo</p></div>
+<div class="foto"><div class="im" style="background:#eef2f0;display:flex;align-items:center;justify-content:center;color:#177245;font-weight:800;font-size:22px">+</div><p>Adicionar</p></div>
+</div>
+</div>
+<a class="cta">Enviar chamado</a>
+</div>
+</div>
+
+<div class="stepnum"><span class="n">2</span><b>Os meus chamados, com a conversa ao lado</b><span class="who">MORADORA</span></div>
+<div class="desk">
+<div class="hd"><span class="logo"><svg width="24" height="24" viewBox="0 0 32 32"><defs><linearGradient id="d2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#d2)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span> <span class="nom">Nomads</span></span></span><span class="nav"><span>Início</span><span>Buscar</span><span>Pedidos</span><span>Mensagens</span><span class="on">Estadia</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div>
+<div class="body">
+<div class="side">
+<p class="sec">Os meus chamados</p>
+<div class="ticket sel">
+<span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg></span>
+<div><b>Torneira da cozinha a pingar</b><p>CH-0142 · hoje, 9:12</p></div>
+<span class="st2">Em atendimento</span>
+</div>
+<div class="ticket">
+<span class="ic u"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a03a28" stroke-width="2"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></span>
+<div><b>Fiquei sem luz na sala</b><p>CH-0139 · 11/12 · urgente</p></div>
+<span class="st2 r">Resolvido</span>
+</div>
+<div class="ticket">
+<span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
+<div><b>A campainha não toca</b><p>CH-0136 · 10/12</p></div>
+<span class="st2 r">Resolvido</span>
+</div>
+<a class="cta" style="display:block">Abrir novo chamado</a>
+</div>
+<div class="main">
+<p class="ttl" style="font-size:21px">Torneira da cozinha a pingar</p>
+<p class="ctx">Chamado CH-0142 · Água e encanamento</p>
+<span class="pill">Em atendimento · o encanador vem amanhã, 9h às 11h</span>
+<div class="msg me">A torneira da cozinha está a pingar desde ontem à noite. Já pus um balde por baixo.<span class="wh">Você · hoje, 9:12 · com 2 fotos</span></div>
+<div class="msg he">Obrigado por avisar, Marina. Falei com o encanador: ele passa amanhã entre as 9h e as 11h. Preciso que esteja alguém em casa.<span class="wh">Paulo · hoje, 9:32</span></div>
+<div class="msg me">Estou em casa nesse horário.<span class="wh">Você · hoje, 9:40</span></div>
+<p class="sysmsg">O Paulo marcou o chamado como Em atendimento. Quando o conserto estiver feito, ele marca como resolvido e você confirma.</p>
+<div class="field" style="min-height:48px;margin-top:12px">Escreva aqui…</div>
+<div class="btns"><a class="cta o">Ficou resolvido</a><a class="cta">Enviar</a></div>
+</div>
+</div>
+</div>
+
+<div class="stepnum"><span class="n">3</span><b>Solicitações, no computador do proprietário</b><span class="who p">PROPRIETÁRIO</span></div>
+<div class="desk">
+<div class="hd"><span class="logo"><svg width="24" height="24" viewBox="0 0 32 32"><defs><linearGradient id="d3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#d3)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span> <span class="nom">Nomads</span></span></span><span class="nav"><span>Início</span><span>Buscar</span><span>Pedidos</span><span>Mensagens</span><span class="on">Estadia</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="n">1</span></span><span class="avatar" style="background:#1b5fc1">PM</span></div>
+<div class="body">
+<div class="side">
+<p class="sec">Solicitações</p>
+<div class="ticket">
+<span class="ic u"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a03a28" stroke-width="2"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></span>
+<div><b>Ficou sem água no banheiro</b><p>Marina · CH-0147 · urgente</p></div>
+<span class="st2" style="background:#fbe9e4;color:#a03a28">Até 13:41</span>
+</div>
+<div class="ticket sel">
+<span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg></span>
+<div><b>Torneira da cozinha a pingar</b><p>Marina · CH-0142 · hoje, 9:12</p></div>
+<span class="st2">Em atendimento</span>
+</div>
+<div class="ticket">
+<span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
+<div><b>A campainha não toca</b><p>Marina · CH-0136 · 10/12</p></div>
+<span class="st2 r">Resolvido</span>
+</div>
+<p class="no" style="margin-top:12px">Muitas casas com chamados ao mesmo tempo: a lista ordena pelo prazo mais curto, e os urgentes ficam no topo.</p>
+</div>
+<div class="main">
+<p class="ttl" style="font-size:21px">Torneira da cozinha a pingar</p>
+<p class="ctx">Chamado CH-0142 · Marina Costa · Casa 3 quartos no Tibery · contrato VN-2611-0087</p>
+<span class="pill">Em atendimento · encanador amanhã, 9h às 11h</span>
+<div class="card">
+<div class="stats">
+<div><p class="lab">Aberto</p><p class="val">Hoje, 9:12</p></div>
+<div><p class="lab">Primeira resposta</p><p class="val">20 minutos</p></div>
+<div><p class="lab">Categoria</p><p class="val">Água e encanamento</p></div>
+<div><p class="lab">Gravidade</p><p class="val">Normal</p></div>
+</div>
+</div>
+<div class="msg he">A torneira da cozinha está a pingar desde ontem à noite. Já pus um balde por baixo.<span class="wh">Marina · hoje, 9:12 · com 2 fotos</span></div>
+<div class="msg me">Falei com o encanador: ele passa amanhã entre as 9h e as 11h.<span class="wh">Você · hoje, 9:32</span></div>
+<div class="field" style="min-height:48px;margin-top:12px">Escreva aqui…</div>
+<div class="btns"><a class="cta">Enviar</a><a class="cta o">Propor horário</a><a class="cta o">Marcar resolvido</a></div>
+<p class="no">Sem resposta dentro do prazo, a equipe da Viva entra no chamado para ajudar os dois lados.</p>
+</div>
+</div>
+</div>
+
+<div class="stepnum"><span class="n">4</span><b>Muitas casas: a fila por prazo, no computador</b><span class="who p">PROPRIETÁRIO</span></div>
+<div class="desk">
+<div class="hd"><span class="logo"><svg width="24" height="24" viewBox="0 0 32 32"><defs><linearGradient id="d4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#d4)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span> <span class="nom">Nomads</span></span></span><span class="nav"><span>Início</span><span>Buscar</span><span>Pedidos</span><span>Mensagens</span><span class="on">Estadia</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="n">4</span></span><span class="avatar" style="background:#1b5fc1">PM</span></div>
+<div class="body">
+<div class="side" style="width:340px">
+<p class="sec">Solicitações · 4 abertos</p>
+<div class="chips" style="margin-bottom:6px"><span class="on">Todas</span><span>Tibery</span><span>Centro</span><span>Santa Mônica</span></div>
+<div class="ticket">
+<span class="ic u"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a03a28" stroke-width="2"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></span>
+<div><b>Ficou sem água no banheiro</b><p>Marina · Casa Tibery · CH-0147 · urgente</p></div>
+<span class="st2" style="background:#fbe9e4;color:#a03a28">Até 13:41</span>
+</div>
+<div class="ticket">
+<span class="ic u"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a03a28" stroke-width="2"><path d="M13 2 4.5 13.5H11L9.5 22 19 10h-6.5L13 2z"/></svg></span>
+<div><b>O portão não abre</b><p>João · Apto Centro · CH-0146 · urgente</p></div>
+<span class="st2" style="background:#fbe9e4;color:#a03a28">Até 15:02</span>
+</div>
+<div class="ticket sel">
+<span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg></span>
+<div><b>Torneira da cozinha a pingar</b><p>Marina · Casa Tibery · CH-0142</p></div>
+<span class="st2">Em atendimento</span>
+</div>
+<div class="ticket">
+<span class="ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></span>
+<div><b>A luz do corredor pisca</b><p>Ana · Casa Santa Mônica · CH-0144</p></div>
+<span class="st2">Aberto</span>
+</div>
+<p class="no" style="margin-top:12px">A fila ordena pelo prazo mais curto. O seu tempo médio de primeira resposta nesta semana: 3 horas.</p>
+</div>
+<div class="main">
+<p class="ttl" style="font-size:21px">Torneira da cozinha a pingar</p>
+<p class="ctx">Chamado CH-0142 · Marina Costa · Casa 3 quartos no Tibery</p>
+<span class="pill">Em atendimento · encanador amanhã, 9h às 11h</span>
+<div class="card">
+<p class="sec">Quem paga o conserto</p>
+<p class="txt">Desgaste e defeito da casa: proprietário. Dano causado por quem mora: entra no acerto da saída, só com o que as vistorias provarem. Nada se cobra dentro do chamado.</p>
+</div>
+<div class="msg he">A torneira da cozinha está a pingar desde ontem à noite.<span class="wh">Marina · hoje, 9:12 · com 2 fotos</span></div>
+<div class="msg me">Falei com o encanador: ele passa amanhã entre as 9h e as 11h.<span class="wh">Você · hoje, 9:32</span></div>
+<div class="field" style="min-height:48px;margin-top:12px">Escreva aqui…</div>
+<div class="btns"><a class="cta">Enviar</a><a class="cta o">Pedir ajuda à Viva</a><a class="cta o">Marcar resolvido</a></div>
+</div>
+</div>
+</div>
+
+<div class="stepnum"><span class="n">5</span><b>A equipe dentro do chamado, no computador</b><span class="who">OS DOIS LADOS</span></div>
+<div class="desk">
+<div class="hd"><span class="logo"><svg width="24" height="24" viewBox="0 0 32 32"><defs><linearGradient id="d5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#d5)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span> <span class="nom">Nomads</span></span></span><span class="nav"><span>Início</span><span>Buscar</span><span>Pedidos</span><span>Mensagens</span><span class="on">Estadia</span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="n">3</span></span><span class="avatar">MC</span></div>
+<div class="main">
+<p class="ttl" style="font-size:21px">O chuveiro não esquenta</p>
+<p class="ctx">Chamado CH-0145 · Luz e elétrica · Casa 3 quartos no Tibery · contrato VN-2611-0087</p>
+<span class="pill" style="border-color:#d9b64a;color:#8a6410">A equipe da Viva está neste chamado</span>
+<div class="msg me">O chuveiro parou de esquentar ontem de manhã. O disjuntor está normal.<span class="wh">Você · ontem, 8:03</span></div>
+<p class="sysmsg">O prazo de resposta passou. A Marina pediu ajuda e a equipe da Viva entrou neste chamado hoje, 10:15.</p>
+<div class="msg he" style="border-color:#e5cf8f;background:#fdf8ea">Marina e Paulo, sou a Carla, da equipe da Viva. Falei com o Paulo por telefone: o eletricista dele vai hoje entre as 14h e as 16h. Paulo, confirme aqui quando ele chegar. Marina, avise aqui se ficar resolvido.<span class="wh">Carla · equipe da Viva · hoje, 10:15</span></div>
+<div class="msg he">Confirmo, ele chega às 14h. Desculpem a demora.<span class="wh">Paulo · hoje, 10:22</span></div>
+<p class="sysmsg">A equipe acompanha este chamado até estar resolvido. Na Central, este é o mesmo chamado do detalhe E1098.</p>
+<div class="field" style="min-height:48px;margin-top:12px">Escreva aqui…</div>
+<div class="btns"><a class="cta">Enviar</a><a class="cta o">Ficou resolvido</a></div>
+</div>
+</div>
+
+<p class="foot">Conjunto integrado aos mockups já criados: entrada pela Estadia (fluxo completo da estadia, passo 13) e pela conversa da estadia das Mensagens (tela 7); avisos pelas Notificações da jornada; a equipe acompanha pela Central (detalhe do chamado, E1098). Prazos: urgente até 4 horas, normal até 24 horas. Estados: Aberto, Em atendimento, Resolvido com confirmação da moradora e reabertura em até 7 dias.</p>
+</body></html>

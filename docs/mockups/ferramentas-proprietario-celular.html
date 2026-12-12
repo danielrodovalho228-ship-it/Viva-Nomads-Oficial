@@ -1,0 +1,523 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Viva Nomads - As ferramentas do proprietário (mockup)</title><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#dfe5e1;color:#1c2b26;padding:26px 14px 50px}
+h1{font-size:20px;text-align:center;color:#14342a}
+.sub{max-width:880px;margin:8px auto 22px;text-align:center;color:#40534b;font-size:13.5px;line-height:1.55}
+.cols{display:flex;flex-wrap:wrap;gap:26px;justify-content:center;align-items:flex-start}
+.col{width:390px}
+.stepnum{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.stepnum .n{width:34px;height:34px;border-radius:50%;background:#0b5136;color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;flex:none}
+.stepnum b{font-size:16px;color:#14342a}
+.stepnum .who{margin-left:auto;font-size:11px;font-weight:800;border-radius:999px;padding:4px 10px;background:#e8eef7;color:#1b5fc1;white-space:nowrap}
+.ph{background:#f6f7f6;border-radius:26px;overflow:hidden;box-shadow:0 12px 32px rgba(10,40,30,.20);display:flex;flex-direction:column}
+.st{display:flex;justify-content:space-between;padding:10px 18px 2px;font-size:12px;font-weight:700}
+.hd{display:flex;align-items:center;gap:10px;padding:10px 16px 12px;border-bottom:1px solid #e4eae6;background:#fff}
+.logo{display:flex;align-items:center;gap:7px;font-size:19px;font-weight:800}
+.logo .viva{color:#1b5fc1}.logo .nom{color:#3d8b37}
+.bell{margin-left:auto;position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center}
+.bell .n{position:absolute;top:0;right:0;background:#c0392b;color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:1px 5px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#1b5fc1;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.main{padding:16px 16px 20px;flex:1}
+.back{color:#177245;font-weight:700;font-size:14.5px;margin-bottom:10px}
+.ttl{font-size:22px;font-weight:800;line-height:1.2}
+.ctx{font-size:14px;color:#40534b;margin-top:5px;line-height:1.45}
+.pill{display:inline-block;border:1.6px dashed #9db3a8;color:#33523f;font-size:12.5px;font-weight:700;border-radius:999px;padding:5px 12px;margin-top:10px}
+.card{background:#fff;border-radius:16px;box-shadow:0 2px 10px rgba(20,50,40,.06);padding:16px;margin-top:14px}
+.sec{font-size:16.5px;font-weight:800;margin-bottom:8px}
+.txt{font-size:14px;line-height:1.55;color:#33523f}
+.no{font-size:12.5px;color:#6b7d74;line-height:1.5;margin-top:6px}
+.cta{display:block;text-align:center;background:#0b5136;color:#fff;font-weight:800;font-size:16.5px;border-radius:14px;padding:15px;margin-top:14px}
+.cta.o{background:#fff;color:#0b5136;border:1.6px solid #0b5136}
+.note{text-align:center;font-size:12.5px;color:#6b7d74;margin-top:10px;line-height:1.5}
+.rule{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #edf1ee;font-size:14.5px}
+.rule:last-of-type{border-bottom:none}
+.btns{display:flex;gap:9px;margin-top:12px}
+.btns .cta{flex:1;margin-top:0;font-size:15px;padding:13px}
+.tool{display:flex;gap:12px;align-items:flex-start;background:#fff;border-radius:16px;box-shadow:0 2px 10px rgba(20,50,40,.06);padding:14px 16px;margin-top:12px}
+.tool .ic{width:44px;height:44px;border-radius:12px;background:#e2f2e6;display:flex;align-items:center;justify-content:center;flex:none}
+.tool b{font-size:15.5px}
+.tool p{font-size:13px;color:#40534b;line-height:1.45;margin-top:2px}
+.tool .go{margin-left:auto;color:#177245;font-weight:800;font-size:18px;flex:none}
+.field{border:1px solid #cfd9d3;border-radius:12px;padding:12px 13px;background:#fff;margin-top:8px}
+.field .lab{font-size:12.5px;color:#6b7d74}
+.field .val{font-size:17px;font-weight:800;margin-top:2px}
+.seg{display:flex;gap:8px}
+.seg span{flex:1;text-align:center;font-size:13.5px;font-weight:700;border:1.6px solid #cfd9d3;border-radius:999px;padding:8px 0;color:#33523f}
+.seg span.on{background:#1c2b26;color:#fff;border-color:#1c2b26}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:12px 16px}
+.stats .lab{font-size:12.5px;color:#6b7d74}
+.stats .val{font-size:16.5px;font-weight:800;margin-top:2px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+th,td{padding:9px 6px;border-bottom:1px solid #edf1ee;text-align:left}
+th{color:#6b7d74;font-size:12px}
+td b{font-size:14.5px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:8px}
+.cal div{aspect-ratio:1;border-radius:9px;background:#fff;border:1px solid #e4eae6;display:flex;align-items:center;justify-content:center;font-size:12.5px;font-weight:700;color:#40534b;position:relative}
+.cal div.ev{background:#e2f2e6;color:#0b5136;border-color:#bcd8c6}
+.cal div.occ{background:#eef2f7;color:#33526e}
+.cal div .dot{position:absolute;bottom:4px;width:5px;height:5px;border-radius:50%;background:#c0392b}
+.tabs{display:flex;background:#fff;border-top:1px solid #e4eae6;padding:8px 4px 12px}
+.tabs div{flex:1;text-align:center;font-size:11px;color:#6b7d74;font-weight:600}
+.tabs div.on{color:#0b5136}
+.tabs svg{display:block;margin:0 auto 3px}
+.foot{max-width:880px;margin:26px auto 0;text-align:center;color:#40534b;font-size:12.5px;line-height:1.6}
+</style></head><body>
+<h1>As ferramentas do proprietário: decidir e trabalhar</h1>
+<p class="sub">A página Todas as ferramentas do proprietário, com cada ferramenta por dentro, no padrão aprovado. Dois grupos: as de decidir, antes e durante o anúncio (simulador de rentabilidade, calculadora de retorno da mobília, impostos PF e PJ), e as do dia a dia (ganhos, agenda e calendário, recibos e documentos, resumo do mês). Todas chegam pelo mesmo caminho: o cartão Ferramentas no Início, o grupo Ferramentas do menu único e esta página. Os Ganhos vivem aqui também, sempre pelo mesmo caminho. Dados de exemplo: Paulo Mendes, 3 casas ativas em Uberlândia, faixa de taxa de 10%.</p>
+<div class="cols">
+
+<div class="col">
+<div class="stepnum"><span class="n">1</span><b>Todas as ferramentas</b><span class="who">PROPRIETÁRIO</span></div>
+<div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><svg width="24" height="24" viewBox="0 0 32 32"><defs><linearGradient id="f1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#f1)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span> <span class="nom">Nomads</span></span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="n">1</span></span><span class="avatar">PM</span></div>
+<div class="main">
+<p class="back">← Voltar</p>
+<p class="ttl">Ferramentas</p>
+<p class="ctx">Tudo o que o ajuda a decidir e a cuidar das suas casas, num sítio só.</p>
+<p class="sec" style="margin-top:16px">Para decidir</p>
+<div class="tool"><span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span><div><b>Simulador de rentabilidade</b><p>Quanto a sua casa rende por mês e por ano na Viva, já com a taxa separada.</p></div><span class="go">›</span></div>
+<div class="tool"><span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><path d="M3 17a9 9 0 1 0 9-9"/><path d="M12 12 19 5"/><circle cx="12" cy="12" r="1.6"/></svg></span><div><b>Retorno da mobília</b><p>Quanto custa mobiliar e em quantos meses o aluguel paga a mobília.</p></div><span class="go">›</span></div>
+<div class="tool"><span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><path d="M4 3h13a3 3 0 0 1 3 3v15l-3-2-2.5 2L12 19l-2.5 2L7 19l-3 2z"/><path d="M8 8h8M8 12h5"/></svg></span><div><b>Impostos: PF ou PJ?</b><p>A mesma renda como pessoa física e como empresa, lado a lado, em estimativa.</p></div><span class="go">›</span></div>
+<p class="sec" style="margin-top:18px">Para o dia a dia</p>
+<div class="tool"><span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M15 9.2c-.6-1-1.7-1.4-3-1.4-1.7 0-3 .9-3 2.2 0 3 6 1.7 6 4.2 0 1.3-1.3 2.2-3 2.2-1.3 0-2.4-.5-3-1.5"/></svg></span><div><b>Ganhos</b><p>O dinheiro do mês por casa, a taxa separada e o que vem a seguir. Este mês: R$ 9.840.</p></div><span class="go">›</span></div>
+<div class="tool"><span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><div><b>Agenda e calendário</b><p>Visitas, entradas e saídas das suas casas, e a ligação com o seu calendário.</p></div><span class="go">›</span></div>
+<div class="tool"><span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h6"/></svg></span><div><b>Recibos e documentos</b><p>O recibo de cada pagamento, os contratos e os seus dados fiscais.</p></div><span class="go">›</span></div>
+<div class="tool"><span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><path d="M4 19V5M4 15c3-2 6 2 9 0s5-1 7 0V5c-2-1-4-2-7 0s-6-2-9 0"/></svg></span><div><b>Resumo do mês</b><p>O mês fechado: o que entrou, a taxa, as cauções guardadas e o relatório do ano.</p></div><span class="go">›</span></div>
+<div class="tool"><span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><path d="M4 20v-6M10 20V6M16 20v-9M22 20H2"/></svg></span><div><b>Comparar as minhas casas</b><p>Qual casa rende mais, qual fica mais tempo vazia, e onde ganha em mexer.</p></div><span class="go">›</span></div>
+<div class="tool"><span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><path d="M12 2 4 6v6c0 5 3.4 8.4 8 10 4.6-1.6 8-5 8-10V6z"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg></span><div><b>Preço Justo</b><p>O selo de cada casa e a validade. Uma casa está sem selo.</p></div><span class="go">›</span></div>
+<p class="note">Nenhuma ferramenta fica escondida: o que está aqui está também no menu, no grupo Ferramentas.</p>
+</div>
+<div class="tabs">
+<div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Início</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Pedidos</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Estadia</div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="stepnum"><span class="n">2</span><b>Simulador de rentabilidade</b><span class="who">PROPRIETÁRIO</span></div>
+<div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><svg width="24" height="24" viewBox="0 0 32 32"><defs><linearGradient id="f2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#f2)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span> <span class="nom">Nomads</span></span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="n">1</span></span><span class="avatar">PM</span></div>
+<div class="main">
+<p class="back">← Voltar</p>
+<p class="ttl">Simulador de rentabilidade</p>
+<p class="ctx">Os números da Casa Tibery, com a taxa da Viva separada. Mexa nos valores e veja na hora.</p>
+<div class="field"><p class="lab">Aluguel por mês</p><p class="val">R$ 3.600</p></div>
+<div class="field"><p class="lab">Meses ocupados por ano</p><p class="val">10 meses</p></div>
+<div class="field"><p class="lab">Custos seus por mês (condomínio, contas)</p><p class="val">R$ 500</p></div>
+<div class="card">
+<div class="stats">
+<div><p class="lab">Recebe por ano</p><p class="val">R$ 36.000</p></div>
+<div><p class="lab">Taxa da Viva (10%)</p><p class="val">R$ 3.600</p></div>
+<div><p class="lab">Custos do ano</p><p class="val">R$ 5.000</p></div>
+<div><p class="lab">Sobra para si</p><p class="val" style="color:#0b5136">R$ 27.400</p></div>
+</div>
+<p class="no">A taxa é cobrada uma vez por contrato, sobre o aluguel do período, e sai da sua parte. Quem mora nunca paga a taxa. Com 3 casas ativas, a sua faixa é 10%: com 1 ou 2 casas seria 12%, e a faixa desce até 6%.</p>
+</div>
+<div class="card">
+<p class="sec">O ano, mês a mês</p>
+<div style="display:flex;align-items:flex-end;gap:5px;height:104px;margin-top:6px">
+<div style="flex:1;height:88%;background:#3d8b37;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:82%;background:#3d8b37;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:91%;background:#3d8b37;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:16%;background:#dfe5e1;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:86%;background:#3d8b37;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:94%;background:#3d8b37;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:100%;background:#0b5136;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:90%;background:#3d8b37;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:80%;background:#3d8b37;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:16%;background:#dfe5e1;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:84%;background:#3d8b37;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:89%;background:#3d8b37;border-radius:5px 5px 0 0"></div>
+</div>
+<div style="display:flex;gap:5px;font-size:10.5px;color:#6b7d74;text-align:center;margin-top:4px"><span style="flex:1">J</span><span style="flex:1">F</span><span style="flex:1">M</span><span style="flex:1">A</span><span style="flex:1">M</span><span style="flex:1">J</span><span style="flex:1">J</span><span style="flex:1">A</span><span style="flex:1">S</span><span style="flex:1">O</span><span style="flex:1">N</span><span style="flex:1">D</span></div>
+<p class="no">Cada barra é o que entra nesse mês, já sem a taxa. Os meses claros são os vazios entre estadias: é neles que a conta perde.</p>
+</div>
+<div class="card">
+<p class="sec">E a casa parada?</p>
+<p class="txt">Sem alugar, a casa custa os mesmos R$ 500 por mês e rende zero. Na Viva, o mesmo ano rende R$ 27.400 limpos.</p>
+</div>
+<a class="cta">Anunciar esta casa</a>
+<p class="note">Simulação com os seus números. Não é promessa de ocupação: é a conta, à vista.</p>
+</div>
+<div class="tabs">
+<div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Início</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Pedidos</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Estadia</div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="stepnum"><span class="n">3</span><b>Retorno da mobília</b><span class="who">PROPRIETÁRIO</span></div>
+<div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><svg width="24" height="24" viewBox="0 0 32 32"><defs><linearGradient id="f3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#f3)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span> <span class="nom">Nomads</span></span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="n">1</span></span><span class="avatar">PM</span></div>
+<div class="main">
+<p class="back">← Voltar</p>
+<p class="ttl">Retorno da mobília</p>
+<p class="ctx">A mesma conta que aparece no cadastro do imóvel, no passo da mobília. Aqui pode refazê-la quando quiser.</p>
+<div class="card">
+<p class="sec">A que nível quer chegar?</p>
+<div class="seg"><span>Essencial</span><span class="on">Conforto</span><span>Premium</span></div>
+<p class="no">O nível muda o preço que a casa alcança e o que a mobília custa. O Essencial é o mínimo para anunciar.</p>
+</div>
+<div class="field"><p class="lab">Custo estimado da mobília (Conforto)</p><p class="val">R$ 18.500</p></div>
+<div class="field"><p class="lab">Aluguel a mais por mês, face ao Essencial</p><p class="val">R$ 450</p></div>
+<div class="card">
+<div class="stats">
+<div><p class="lab">A mobília paga-se em</p><p class="val" style="color:#0b5136">14 meses</p></div>
+<div><p class="lab">Em 3 anos, a mais</p><p class="val">R$ 16.200</p></div>
+</div>
+<p class="no">Conta simples: o custo dividido pelo aluguel a mais de cada mês, sem contar a ocupação maior que o nível costuma trazer.</p>
+</div>
+<div class="card">
+<p class="sec">Quando a mobília se paga</p>
+<div style="display:flex;align-items:flex-end;gap:6px;height:104px;margin-top:6px;border-bottom:2px dashed #c0392b;position:relative">
+<div style="flex:1;height:14%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:27%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:41%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:54%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:68%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:81%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:95%;background:#0b5136;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:100%;background:#3d8b37;border-radius:5px 5px 0 0"></div>
+</div>
+<div style="display:flex;gap:6px;font-size:10.5px;color:#6b7d74;text-align:center;margin-top:4px"><span style="flex:1">2</span><span style="flex:1">4</span><span style="flex:1">6</span><span style="flex:1">8</span><span style="flex:1">10</span><span style="flex:1">12</span><span style="flex:1"><b style="color:#0b5136">14</b></span><span style="flex:1">16</span></div>
+<p class="no">Cada barra é o aluguel a mais acumulado, mês a mês. A linha vermelha é o custo da mobília, R$ 18.500: a barra escura, no mês 14, é quando ela se paga. Daí para a frente é ganho.</p>
+</div>
+<a class="cta">Usar no meu anúncio</a>
+<a class="cta o">Ver o guia de mobília</a>
+</div>
+<div class="tabs">
+<div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Início</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Pedidos</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Estadia</div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="stepnum"><span class="n">4</span><b>Impostos: PF ou PJ?</b><span class="who">PROPRIETÁRIO</span></div>
+<div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><svg width="24" height="24" viewBox="0 0 32 32"><defs><linearGradient id="f4" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#f4)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span> <span class="nom">Nomads</span></span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="n">1</span></span><span class="avatar">PM</span></div>
+<div class="main">
+<p class="back">← Voltar</p>
+<p class="ttl">Impostos: PF ou PJ?</p>
+<p class="ctx">A sua renda de aluguel das 3 casas, R$ 9.840 por mês, nos dois caminhos. Valores de exemplo, em estimativa.</p>
+<div class="card">
+<table>
+<tr><th></th><th>Como PF</th><th>Como PJ</th></tr>
+<tr><td>Imposto do mês</td><td><b>R$ 2.480</b></td><td><b>R$ 1.180</b></td></tr>
+<tr><td>Como se paga</td><td>Carnê-leão, todo o mês</td><td>Guia da empresa, todo o mês</td></tr>
+<tr><td>Contador</td><td>Não precisa</td><td>Precisa, cerca de R$ 400/mês</td></tr>
+<tr><td>Sobra no ano</td><td><b>R$ 88.300</b></td><td><b>R$ 99.100</b></td></tr>
+</table>
+<p class="no">A conta da PJ usa o regime presumido e já tira o custo do contador. Cada caso muda com o resto da sua renda e com a cidade: confirme com o seu contador antes de decidir.</p>
+</div>
+<div class="card">
+<p class="sec">A diferença, em barras</p>
+<p class="no" style="margin-top:0">Sobra no ano como PF</p>
+<div style="height:20px;background:#dfe5e1;border-radius:7px;margin-top:4px"><div style="width:82%;height:100%;background:#8aa094;border-radius:7px"></div></div>
+<p style="font-size:13px;font-weight:800;margin-top:3px">R$ 88.300</p>
+<p class="no">Sobra no ano como PJ</p>
+<div style="height:20px;background:#dfe5e1;border-radius:7px;margin-top:4px"><div style="width:92%;height:100%;background:#0b5136;border-radius:7px"></div></div>
+<p style="font-size:13px;font-weight:800;margin-top:3px">R$ 99.100 <span style="color:#177245">· R$ 10.800 a mais no ano</span></p>
+</div>
+<div class="card">
+<p class="sec">O que a Viva lhe dá para isso</p>
+<p class="txt">Os recibos de cada pagamento e o relatório do ano saem prontos em Recibos e documentos, para si e para o seu contador, seja PF ou PJ.</p>
+</div>
+<a class="cta o">Ver recibos e documentos</a>
+<p class="note">Estimativa para decidir, não é aconselhamento fiscal.</p>
+</div>
+<div class="tabs">
+<div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Início</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Pedidos</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Estadia</div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="stepnum"><span class="n">5</span><b>Ganhos</b><span class="who">PROPRIETÁRIO</span></div>
+<div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><svg width="24" height="24" viewBox="0 0 32 32"><defs><linearGradient id="f5" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#f5)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span> <span class="nom">Nomads</span></span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="n">1</span></span><span class="avatar">PM</span></div>
+<div class="main">
+<p class="back">← Voltar</p>
+<p class="ttl">Ganhos</p>
+<p class="ctx">Dezembro, nas 3 casas. O pagamento entra na Viva e a sua parte é separada na hora, já sem a taxa.</p>
+<span class="pill">Este mês: R$ 9.840 seus</span>
+<div class="card">
+<div class="rule"><span>Casa Tibery · Marina</span><b>R$ 3.690</b></div>
+<div class="rule"><span>Apto Centro · João</span><b>R$ 2.880</b></div>
+<div class="rule"><span>Casa Santa Mônica · Ana</span><b>R$ 3.270</b></div>
+<div class="rule"><span>Taxa da Viva (10%, já separada)</span><b>R$ 1.093</b></div>
+<div class="rule"><span>Cauções guardadas na Viva</span><b>R$ 10.900</b></div>
+</div>
+<div class="card">
+<p class="sec">Os últimos 6 meses</p>
+<div style="display:flex;align-items:flex-end;gap:8px;height:104px;margin-top:6px">
+<div style="flex:1;height:74%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:78%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:84%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:92%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:88%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:88%;background:#0b5136;border-radius:5px 5px 0 0"></div>
+</div>
+<div style="display:flex;gap:8px;font-size:11px;color:#6b7d74;text-align:center;margin-top:4px"><span style="flex:1">Jul</span><span style="flex:1">Ago</span><span style="flex:1">Set</span><span style="flex:1">Out</span><span style="flex:1">Nov</span><span style="flex:1"><b style="color:#0b5136">Dez</b></span></div>
+<p class="no">A sua parte em cada mês, já sem a taxa. Dezembro é o mês a decorrer.</p>
+</div>
+<div class="card">
+<p class="sec">A seguir</p>
+<p class="txt">Dia 10/01 entra a parcela da Casa Tibery: R$ 3.690 seus, com o recibo junto. As cauções voltam a cada morador no check-out, depois da conferência de saída.</p>
+</div>
+<a class="cta o">Ver o resumo do mês</a>
+<p class="note">Os Ganhos chegam por aqui, pelo Início e pelo menu, sempre pelo mesmo caminho.</p>
+</div>
+<div class="tabs">
+<div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Início</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Pedidos</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Estadia</div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="stepnum"><span class="n">6</span><b>Agenda e calendário</b><span class="who">PROPRIETÁRIO</span></div>
+<div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><svg width="24" height="24" viewBox="0 0 32 32"><defs><linearGradient id="f6" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#f6)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span> <span class="nom">Nomads</span></span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="n">1</span></span><span class="avatar">PM</span></div>
+<div class="main">
+<p class="back">← Voltar</p>
+<p class="ttl">Agenda</p>
+<p class="ctx">Dezembro. Verde: visitas e vistorias. Azul: dias ocupados. Ponto vermelho: precisa da sua decisão.</p>
+<div class="cal">
+<div>8</div><div>9</div><div class="ev">10</div><div>11</div><div class="ev">12</div><div>13</div><div>14</div>
+<div class="occ">15</div><div class="occ">16</div><div class="occ">17</div><div class="ev">18<span class="dot"></span></div><div class="occ">19</div><div class="occ">20</div><div class="occ">21</div>
+<div class="occ">22</div><div class="occ">23</div><div class="occ">24</div><div class="occ">25</div><div class="occ">26</div><div class="occ">27</div><div class="occ">28</div>
+</div>
+<div class="card">
+<p class="sec">Esta semana</p>
+<div class="rule"><span>Hoje · Vistoria de entrada, Casa Tibery</span><b>Feita</b></div>
+<div class="rule"><span>Sex 12 · Visita do Lucas, Apto Centro</span><b>15h</b></div>
+<div class="rule"><span>Qui 18 · Decidir a proposta da Ana</span><b style="color:#a03a28">Até 18h</b></div>
+</div>
+<div class="card">
+<p class="sec">O seu calendário, ligado</p>
+<p class="txt">A Viva lê o seu calendário de fora de hora em hora e bloqueia os dias ocupados. Se gerar um link novo, o antigo deixa de funcionar: a tela avisa antes de gerar.</p>
+<a class="cta o">Gerir a ligação</a>
+</div>
+</div>
+<div class="tabs">
+<div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Início</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Pedidos</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Estadia</div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="stepnum"><span class="n">7</span><b>Recibos e documentos</b><span class="who">PROPRIETÁRIO</span></div>
+<div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><svg width="24" height="24" viewBox="0 0 32 32"><defs><linearGradient id="f7" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#f7)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span> <span class="nom">Nomads</span></span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="n">1</span></span><span class="avatar">PM</span></div>
+<div class="main">
+<p class="back">← Voltar</p>
+<p class="ttl">Recibos e documentos</p>
+<p class="ctx">Cada pagamento confirmado gera o recibo de aluguel na hora, com os dados fiscais da sua conta. Um por pagamento, guardado aqui e enviado aos dois lados.</p>
+<div class="card">
+<div class="rule"><span>Recibo · Casa Tibery, entrada</span><b>Baixar</b></div>
+<div class="rule"><span>Recibo · Apto Centro, entrada</span><b>Baixar</b></div>
+<div class="rule"><span>Contrato VN-2611-0087, assinado</span><b>Baixar</b></div>
+<div class="rule"><span>Contrato VN-2611-0091, assinado</span><b>Baixar</b></div>
+<div class="rule"><span>Relatório do ano de 2026</span><b>Em janeiro</b></div>
+</div>
+<div class="card">
+<p class="sec">Os seus dados fiscais</p>
+<p class="txt">Paulo Mendes · CPF terminado em 214 · Uberlândia, MG. São estes dados que saem em cada recibo. Se tiver empresa, pode juntar o documento do seu contador: é opcional e nada fica pendente por isso.</p>
+<a class="cta o">Gerir os dados fiscais</a>
+</div>
+<p class="note">Aluguel não é serviço: não há nota fiscal de aluguel, nem para CPF nem para CNPJ. Nota só existe onde há serviço, como a vistoria do avaliador.</p>
+</div>
+<div class="tabs">
+<div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Início</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Pedidos</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Estadia</div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="stepnum"><span class="n">8</span><b>Resumo do mês</b><span class="who">PROPRIETÁRIO</span></div>
+<div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><svg width="24" height="24" viewBox="0 0 32 32"><defs><linearGradient id="f8" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#f8)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span> <span class="nom">Nomads</span></span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="n">1</span></span><span class="avatar">PM</span></div>
+<div class="main">
+<p class="back">← Voltar</p>
+<p class="ttl">Resumo do mês</p>
+<p class="ctx">Novembro fechado, nas 3 casas. É daqui que sai o relatório do ano para o seu contador.</p>
+<div class="card">
+<div class="stats">
+<div><p class="lab">Entrou no mês</p><p class="val">R$ 10.933</p></div>
+<div><p class="lab">A sua parte</p><p class="val" style="color:#0b5136">R$ 9.840</p></div>
+<div><p class="lab">Taxa da Viva</p><p class="val">R$ 1.093</p></div>
+<div><p class="lab">Noites ocupadas</p><p class="val">86 de 90</p></div>
+</div>
+</div>
+<div class="card">
+<div class="rule"><span>Cauções guardadas no fim do mês</span><b>R$ 10.900</b></div>
+<div class="rule"><span>Cauções devolvidas no mês</span><b>R$ 3.600</b></div>
+<div class="rule"><span>Chamados resolvidos dentro do prazo</span><b>5 de 5</b></div>
+<div class="rule"><span>Tempo médio de resposta</span><b>3 horas</b></div>
+</div>
+<div class="card">
+<p class="sec">O ano até aqui</p>
+<div style="display:flex;align-items:flex-end;gap:5px;height:96px;margin-top:6px">
+<div style="flex:1;height:52%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:58%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:63%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:60%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:70%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:76%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:74%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:78%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:84%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:92%;background:#bcd8c6;border-radius:5px 5px 0 0"></div>
+<div style="flex:1;height:88%;background:#0b5136;border-radius:5px 5px 0 0"></div>
+</div>
+<div style="display:flex;gap:5px;font-size:10.5px;color:#6b7d74;text-align:center;margin-top:4px"><span style="flex:1">J</span><span style="flex:1">F</span><span style="flex:1">M</span><span style="flex:1">A</span><span style="flex:1">M</span><span style="flex:1">J</span><span style="flex:1">J</span><span style="flex:1">A</span><span style="flex:1">S</span><span style="flex:1">O</span><span style="flex:1"><b style="color:#0b5136">N</b></span></div>
+<p class="no">A sua parte mês a mês. É este gráfico, com os números, que vai no relatório do ano.</p>
+</div>
+<a class="cta o">Descarregar o mês (PDF)</a>
+<p class="note">Contratos já fechados não entram outra vez: cada mês conta só o que foi pago nele.</p>
+</div>
+<div class="tabs">
+<div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Início</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Pedidos</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Estadia</div>
+</div>
+</div>
+</div>
+
+
+<div class="col">
+<div class="stepnum"><span class="n">9</span><b>Comparar as minhas casas</b><span class="who">PROPRIETÁRIO</span></div>
+<div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><svg width="24" height="24" viewBox="0 0 32 32"><defs><linearGradient id="f9" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#f9)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span> <span class="nom">Nomads</span></span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="n">1</span></span><span class="avatar">PM</span></div>
+<div class="main">
+<p class="back">← Voltar</p>
+<p class="ttl">As minhas casas, lado a lado</p>
+<p class="ctx">A sua parte por mês em cada casa, nos últimos 6 meses.</p>
+<div class="card">
+<p class="no" style="margin-top:0">Casa Tibery · Conforto</p>
+<div style="height:20px;background:#dfe5e1;border-radius:7px;margin-top:4px"><div style="width:92%;height:100%;background:#0b5136;border-radius:7px"></div></div>
+<p style="font-size:13px;font-weight:800;margin-top:3px">R$ 3.690 por mês · ocupada 96%</p>
+<p class="no">Apto Centro · Essencial</p>
+<div style="height:20px;background:#dfe5e1;border-radius:7px;margin-top:4px"><div style="width:72%;height:100%;background:#3d8b37;border-radius:7px"></div></div>
+<p style="font-size:13px;font-weight:800;margin-top:3px">R$ 2.880 por mês · ocupada 81%</p>
+<p class="no">Casa Santa Mônica · Conforto</p>
+<div style="height:20px;background:#dfe5e1;border-radius:7px;margin-top:4px"><div style="width:82%;height:100%;background:#3d8b37;border-radius:7px"></div></div>
+<p style="font-size:13px;font-weight:800;margin-top:3px">R$ 3.270 por mês · ocupada 88%</p>
+</div>
+<div class="card">
+<p class="sec">Onde ganha mais</p>
+<p class="txt">O Apto Centro rende menos por mês e fica mais tempo vazio. Subir o Centro do Essencial para o Conforto custa cerca de R$ 9.800 em mobília e, pela conta do retorno, paga-se em 16 meses.</p>
+<a class="cta o">Ver o retorno da mobília</a>
+</div>
+<p class="note">Só as suas casas, com os seus números. Nada de médias de outras pessoas.</p>
+</div>
+<div class="tabs">
+<div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Início</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Pedidos</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Estadia</div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="stepnum"><span class="n">10</span><b>O Preço Justo das minhas casas</b><span class="who">PROPRIETÁRIO</span></div>
+<div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><svg width="24" height="24" viewBox="0 0 32 32"><defs><linearGradient id="f10" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#f10)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span> <span class="nom">Nomads</span></span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg><span class="n">1</span></span><span class="avatar">PM</span></div>
+<div class="main">
+<p class="back">← Voltar</p>
+<p class="ttl">Preço Justo</p>
+<p class="ctx">O selo de cada casa, com a validade. O selo só existe enquanto a Viva for a mais barata para a mesma casa e o mesmo período.</p>
+<div class="card">
+<div class="rule"><span>Casa Tibery</span><b style="color:#177245">Selo ativo</b></div>
+<p class="no">Válido até 28/12. Aos 23 dias a Viva avisa-o para renovar a comparação.</p>
+<div class="rule"><span>Apto Centro</span><b style="color:#8a6410">Sem selo</b></div>
+<p class="no">A comparação desta casa nunca foi feita. Faça a cotação de 30 noites e envie a captura para a Viva conferir.</p>
+<div class="rule"><span>Casa Santa Mônica</span><b style="color:#177245">Selo ativo</b></div>
+<p class="no">Válido até 09/01.</p>
+</div>
+<a class="cta">Fazer a comparação do Centro</a>
+<p class="note">Se outra plataforma ficar mais barata, o selo cai na hora. É isso que o torna de confiança.</p>
+</div>
+<div class="tabs">
+<div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Início</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Pedidos</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Estadia</div>
+</div>
+</div>
+</div>
+
+<div class="col">
+<div class="stepnum"><span class="n">11</span><b>Ferramentas sem casas ainda</b><span class="who">PROPRIETÁRIO</span></div>
+<div class="ph">
+<div class="st"><span>9:41</span><span>5G ▰▰▰</span></div>
+<div class="hd"><span class="logo"><svg width="24" height="24" viewBox="0 0 32 32"><defs><linearGradient id="f11" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#f11)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span> <span class="nom">Nomads</span></span></span><span class="bell"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#33523f" stroke-width="2"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg></span><span class="avatar">PM</span></div>
+<div class="main">
+<p class="back">← Voltar</p>
+<p class="ttl">Ferramentas</p>
+<p class="ctx">Ainda não tem casas ativas. As ferramentas de decidir já funcionam; as do dia a dia nascem com a primeira casa.</p>
+<p class="sec" style="margin-top:16px">Para decidir, já</p>
+<div class="tool"><span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></span><div><b>Simulador de rentabilidade</b><p>Faça a conta com os valores da casa que quer anunciar.</p></div><span class="go">›</span></div>
+<div class="tool"><span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><path d="M3 17a9 9 0 1 0 9-9"/><path d="M12 12 19 5"/><circle cx="12" cy="12" r="1.6"/></svg></span><div><b>Retorno da mobília</b><p>Veja se vale a pena mobiliar antes de anunciar.</p></div><span class="go">›</span></div>
+<div class="tool"><span class="ic"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="#177245" stroke-width="2"><path d="M4 3h13a3 3 0 0 1 3 3v15l-3-2-2.5 2L12 19l-2.5 2L7 19l-3 2z"/><path d="M8 8h8M8 12h5"/></svg></span><div><b>Impostos: PF ou PJ?</b><p>A estimativa com a renda que espera receber.</p></div><span class="go">›</span></div>
+<p class="sec" style="margin-top:18px">Para o dia a dia</p>
+<div class="card" style="text-align:center;padding:22px 16px">
+<p class="txt">Ganhos, agenda, recibos e o resumo do mês aparecem aqui quando a primeira casa entrar no ar.</p>
+<a class="cta">Anunciar a minha casa</a>
+</div>
+</div>
+<div class="tabs">
+<div class="on"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>Início</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Buscar</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Pedidos</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-8 8H4l2.3-2.9A8 8 0 1 1 21 12z"/></svg>Mensagens</div>
+<div><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Estadia</div>
+</div>
+</div>
+</div>
+</div>
+<p class="foot">Integração com os conjuntos já criados: as ferramentas abrem do cartão Ferramentas no Início do proprietário (painéis da área logada, E1467) e do grupo Ferramentas do menu único (E1427). Os Ganhos vivem aqui e no Início, sempre pelo mesmo caminho. O retorno da mobília é a mesma conta do passo 4 do cadastro (E1436). Os recibos seguem o documento fiscal decidido (E1460): recibo de aluguel para todos, um por pagamento, com a limpeza de preparo em linha própria. A agenda mostra a ligação do calendário com o aviso do link novo (o antigo deixa de funcionar). A camada de impostos segue a versão decidida: a estimativa PF e PJ; a camada IBS e CBS do simulador fica estacionada até a linha Estadia fechar e a Dra. Beatriz responder.</p>
+</body></html>
