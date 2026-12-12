@@ -60,7 +60,9 @@ test.describe("T2454 — Central, fatia 4e: investigações e rasto @central-f4e
     const caso = page.getByTestId("rasto-caso");
     await expect(caso).toHaveAttribute("data-contrato-id", contratoId, { timeout: 30_000 });
     await expect(caso).toContainText(`Contrato ${ref(contratoId)}, a linha do tempo`);
-    await expect(caso.getByTestId("rasto-evento").first().getByTestId("rasto-evento-titulo")).toHaveText("Contrato criado");
+    // A ordem entre "criado" e "assinado" depende dos instantes de cada contrato (no lab, a semente assina no
+    // mesmo instante em que cria); o que se exige é que o nascimento do contrato esteja na linha.
+    await expect(caso.getByTestId("rasto-evento-titulo").filter({ hasText: /^Contrato criado$/ })).toHaveCount(1);
     // Ver também é um acto: a consulta entrou no registo antes de a linha ser lida, e aparece nela.
     expect(await contar("caso_consultado", contratoId)).toBe(consultasAntes + 1);
     await expect(caso.locator('[data-testid="rasto-evento"][data-da-equipe="sim"]').filter({ hasText: "Caso aberto pela equipe" }).last()).toBeVisible();
