@@ -73,7 +73,7 @@ export default async function GanhosPage() {
                     </span>
                   </span>
                   <span className="font-semibold tabular-nums text-ink">{formatBRL(l.valorMensal)}/mês</span>
-                  {/* E1467, fatia 3: a taxa gravada no contrato (regra do dia do aceite), da parte do proprietário. */}
+                  {/* E1467, fatia 3: a taxa gravada no contrato (regra do dia do aceite), com o momento público da cobrança. */}
                   {linhaDaTaxa(l.taxa) && (
                     <span className="basis-full text-xs text-muted" data-testid="ganhos-taxa">
                       {linhaDaTaxa(l.taxa)}

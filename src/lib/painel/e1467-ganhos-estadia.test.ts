@@ -84,10 +84,14 @@ test("K4: o Início do morador mostra o cartão da estadia a chegar, depois da d
   assert.match(s, /href=\{`\/dashboard\/estadia\/\$\{e\.contratoId\}`\}[^>]*data-testid="a-chegar-abrir"/);
 });
 
-test("K5: Ganhos lê os valores do aceite — o valor mensal do contrato e a taxa gravada nele, da parte do dono", async () => {
+test("K5: Ganhos lê os valores do aceite — o valor mensal do contrato e a taxa gravada nele, com o momento público da cobrança", async () => {
   const { linhaDaTaxa, mesDeGanhos, SUBTITULO_GANHOS } = await ganhos();
   assert.equal(mesDeGanhos("2026-12-12"), "Dezembro");
-  assert.equal(linhaDaTaxa({ valor: 1536, percentual: 0.12 }), "Taxa de serviço do contrato: R$ 1.536 (12% sobre o valor mensal × meses), da sua parte.");
+  // Correcção de texto do Gerente (12/12, veredito da Pista 3 ao #4613): sem o final "da sua parte"; o momento da taxa é o
+  // texto público que o código já publica (MOMENTO_DA_TAXA_PUBLICO).
+  assert.equal(linhaDaTaxa({ valor: 1536, percentual: 0.12 }), "Taxa de serviço do contrato: R$ 1.536 (12% sobre o valor mensal × meses), cobrada uma vez, no fechamento do contrato.");
+  assert.doesNotMatch(linhaDaTaxa({ valor: 1536, percentual: 0.12 }) ?? "", /da sua parte/);
+  assert.match(fonte("src/lib/painel/ganhos.ts"), /\$\{MOMENTO_DA_TAXA_PUBLICO\}/);
   assert.equal(linhaDaTaxa(null), null);
   assert.equal(linhaDaTaxa({ valor: 0, percentual: 0.12 }), null);
   const p = fonte(GANHOS);
