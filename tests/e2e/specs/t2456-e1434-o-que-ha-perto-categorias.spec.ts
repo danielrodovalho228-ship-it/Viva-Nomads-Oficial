@@ -3,7 +3,7 @@ import { test, expect, type Route } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
-  T2442 — E1434 (mockup aprovado pelo Daniel em 11/12/2026: e1434-o-que-ha-perto-categorias.html) @E1434. A 390 e 1280:
+  T2456 — E1434 (mockup aprovado pelo Daniel em 11/12/2026: e1434-o-que-ha-perto-categorias.html) @E1434. A 390 e 1280:
    1. Cadastro (Telas 1 e 2): "O que há perto" com as categorias do mockup, na ordem — Saúde, Educação, Mercado, Comer e
       beber, Corpo e bem-estar, Trabalho e serviços, Transporte, Lazer; cada lugar com a distância e o interruptor; o
       desligado diz "desligado, não aparece"; Lazer sem nada: "Nada achado nesta categoria." com "Adicionar um lugar";
@@ -33,7 +33,7 @@ const ACHADOS = [
 const ORDEM = ["saude", "educacao", "mercado", "comer_beber", "bem_estar", "trabalho", "transporte", "lazer"];
 const ROTULOS = ["Saúde", "Educação", "Mercado", "Comer e beber", "Corpo e bem-estar", "Trabalho e serviços", "Transporte", "Lazer"];
 
-test.describe("T2442 — E1434: O que há perto, mais categorias @E1434", () => {
+test.describe("T2456 — E1434: O que há perto, mais categorias @E1434", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
   test.use({ actionTimeout: 15_000, navigationTimeout: 30_000 });
