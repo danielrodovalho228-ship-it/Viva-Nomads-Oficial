@@ -4,9 +4,10 @@ import { PageTitle, EmptyState } from "@/components/dashboard/primitives";
 import { MontagemProposta } from "./montagem-proposta";
 
 /** Montagem da proposta (prompt 17): sempre a partir de um interessado real (?interessado=…), pré-preenchida do anúncio. */
-export default async function NovaPropostaPage({ searchParams }: { searchParams: Promise<{ interessado?: string }> }) {
-  const { interessado } = await searchParams;
-  const dados = interessado ? await dadosNovaProposta(interessado) : null;
+export default async function NovaPropostaPage({ searchParams }: { searchParams: Promise<{ interessado?: string; de?: string }> }) {
+  const { interessado, de } = await searchParams;
+  // Proposta e contrato, fatia 1 (tela 12): `de` = a proposta expirada que se reenvia (a montagem abre com os valores dela).
+  const dados = interessado ? await dadosNovaProposta(interessado, de ?? null) : null;
   if (!dados) {
     return (
       <>

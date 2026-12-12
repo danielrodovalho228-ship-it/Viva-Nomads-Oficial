@@ -20,6 +20,7 @@ import type { NotificationEvent } from "@/lib/notifications/eventos-email";
 import { detalhes, propostaAceitaDono, propostaAceitaMorador, propostaRecusada } from "@/lib/notifications/emails-e205b";
 import { guardContactInfo } from "@/lib/messages/contact-guard";
 import { conversationId as idConversa } from "@/lib/messages/conversation-id";
+import { urlDaConversa } from "@/lib/notifications/url-conversa";
 import { nomeNaProposta } from "@/lib/perfil/perfil-publico";
 import { planoDoProprietario } from "@/lib/data/plano-efetivo";
 import { temDocumento } from "@/lib/data/documento-servidor";
@@ -496,13 +497,29 @@ export interface DadosMontagem {
   taxa: number;
   /** E582: o documento do dono está completo? Sem ele, o formulário mostra a trava ao lado do botão. */
   documentoOk: boolean;
+  /** Proposta e contrato, fatia 1 (tela 1): o pedido do interessado, de onde a proposta nasce (null = sem período pedido). */
+  pedido: { inicio: string | null; fim: string | null; ocupantes: number | null };
+}
+
+/**
+ * Os termos da versão vigente de uma proposta EXPIRADA deste interessado e deste dono (null = não é uma). Falha de leitura
+ * LANÇA (error.tsx), como a do interessado (achado 112): nunca abre com outros valores calados.
+ */
+async function termosDaPropostaExpirada(admin: Admin, o: { propostaId: string; leadId: string; donoId: string }): Promise<TermosProposta | null> {
+  if (!/^[0-9a-f-]{36}$/i.test(o.propostaId)) return null;
+  const { data: p, error } = await admin.from("propostas").select("id, versao_atual").eq("id", o.propostaId).eq("lead_id", o.leadId).eq("owner_id", o.donoId).eq("status", "expirada").maybeSingle();
+  if (error) throw new Error("Não foi possível ler a proposta expirada.");
+  if (!p) return null;
+  const { data: v, error: erroV } = await admin.from("proposta_versoes").select(COLUNAS_VERSAO).eq("proposta_id", p.id).eq("versao", p.versao_atual).maybeSingle();
+  if (erroV) throw new Error("Não foi possível ler a proposta expirada.");
+  return v ? termosDaLinha(v as LinhaVersao) : null;
 }
 
 /** Valores do anúncio para abrir a montagem preenchida (só o dono do interessado). */
-export async function dadosNovaProposta(leadId: string): Promise<DadosMontagem | null> {
+export async function dadosNovaProposta(leadId: string, de?: string | null): Promise<DadosMontagem | null> {
   const s = await sessao();
   if (!s) return null;
-  const { data: lead, error: erroLead } = await s.admin.from("leads").select("id, owner_id, tenant_id, property_id, status, inicio_desejado, fim_desejado").eq("id", leadId).maybeSingle();
+  const { data: lead, error: erroLead } = await s.admin.from("leads").select("id, owner_id, tenant_id, property_id, status, inicio_desejado, fim_desejado, qtd_ocupantes").eq("id", leadId).maybeSingle();
   // Achado 112: a falha LANÇA (error.tsx) — nunca "Escolha um interessado" quando o interessado existe.
   if (erroLead) throw new Error("Não foi possível ler o interessado.");
   if (!lead || lead.owner_id !== s.user.id || !["new", "accepted"].includes(lead.status as string)) return null;
@@ -514,15 +531,20 @@ export async function dadosNovaProposta(leadId: string): Promise<DadosMontagem |
   const desejada = (lead.inicio_desejado as string | null) ?? null;
   const entrada = desejada && desejada > hojeBR() ? desejada : amanha;
   const aceito = lead.status === "accepted";
+  // Proposta e contrato, fatia 1 (tela 12): reenviar a proposta EXPIRADA abre a montagem com os valores dela (o dono
+  // pode ajustar; o envio valida tudo de novo). Só a proposta expirada deste interessado e deste dono; sem ela, o anúncio.
+  const daExpirada = de ? await termosDaPropostaExpirada(s.admin, { propostaId: de, leadId, donoId: s.user.id }) : null;
+  const termosDoAnuncioAgora = termosDoAnuncio(im, diasDaMontagem(desejada, (lead.fim_desejado as string | null) ?? null, lim), entrada, neg, await taxaPetDaProposta(s.admin, im, lead.tenant_id as string));
   return {
     leadId,
     interessado: nomeNaProposta({ quemVe: "owner", nomeCompleto: aceito ? await nomeDe(s.admin, lead.tenant_id as string) : null, aceito }),
     imovel: { id: im.id, titulo: im.title },
-    termos: termosDoAnuncio(im, diasDaMontagem(desejada, (lead.fim_desejado as string | null) ?? null, lim), entrada, neg, await taxaPetDaProposta(s.admin, im, lead.tenant_id as string)),
+    termos: daExpirada ? { ...daExpirada, dataEntrada: daExpirada.dataEntrada > hojeBR() ? daExpirada.dataEntrada : entrada } : termosDoAnuncioAgora,
     limites: lim,
     negociacao: neg,
     taxa: (await taxaDoDonoAgora(s.admin, s.user.id)).taxa,
     documentoOk: await temDocumento(s.admin, s.user.id),
+    pedido: { inicio: desejada, fim: (lead.fim_desejado as string | null) ?? null, ocupantes: (lead.qtd_ocupantes as number | null) ?? null },
   };
 }
 
@@ -731,6 +753,8 @@ export interface PropostaView {
   fechamentoUrl: string | null;
   /** E647: a preferência do dono no anúncio (null = sem escolha ou chave desligada). Só para a tela montar as opções. */
   escolhaPagamento: EscolhaPagamento | null;
+  /** Proposta e contrato, fatia 1: a conversa das duas partes deste imóvel (a mesma das Mensagens, onde o cartão chega). */
+  conversaUrl?: string | null;
 }
 
 export interface PropostaResumo {
@@ -949,6 +973,7 @@ export async function lerProposta(id: string): Promise<PropostaView | null> {
     taxa,
     fechamentoUrl: papel === "owner" && ["aceita", "em_contrato"].includes(p.status) ? `/dashboard/fechamento?c=${p.lead_id}` : null,
     escolhaPagamento: FORMA_PAGAMENTO_DONO_ATIVA ? normalizarEscolha(im?.detalhes_anuncio?.pagamento) : null,
+    conversaUrl: urlDaConversa(idConversa(p.tenant_id, p.owner_id, p.property_id)),
   };
 }
 

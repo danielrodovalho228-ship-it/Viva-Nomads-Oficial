@@ -13,7 +13,8 @@ const contrato = ler("src/lib/data/actions.ts");
 const reg = contrato.slice(contrato.indexOf("export async function registrarContrato"), contrato.indexOf("const LEAD_LIMITE_HORA"));
 
 test("a montagem abre com os dias da candidatura (entrada → saída), dentro do prazo do anúncio", () => {
-  assert.match(acoes, /select\("id, owner_id, tenant_id, property_id, status, inicio_desejado, fim_desejado"\)/);
+  // Asserção alterada (Proposta e contrato, fatia 1): o select também lê qtd_ocupantes (o cartão do pedido, tela 1).
+  assert.match(acoes, /select\("id, owner_id, tenant_id, property_id, status, inicio_desejado, fim_desejado, qtd_ocupantes"\)/);
   assert.match(acoes, /termosDoAnuncio\(im, diasDaMontagem\(desejada, \(lead\.fim_desejado as string \| null\) \?\? null, lim\)/);
   const fn = acoes.slice(acoes.indexOf("function diasDaMontagem("), acoes.indexOf("export interface EntradaProposta"));
   assert.match(fn, /periodoDaCandidatura\(entrada, saida\)/);
