@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, entrarNaPagina } from "../fixtures/laboratorio";
+import { abrirConta, barraDeBaixo, faixa, painelDoMenu, sinoDaFaixa } from "../fixtures/menu-unico";
 
 /*
   T2389 — E1404 (Daniel, 11/12): no celular a barra do topo sai; a página abre direto no conteúdo. A 6.ª aba da barra de baixo
@@ -9,6 +10,9 @@ import { NO_LABORATORIO, entrarNaPagina } from "../fixtures/laboratorio";
   antes do E1404 (logo e ☰ no público; logo, sino e avatar no painel). A barra de baixo fica como o E1404 a deixou (6 abas,
   Chat, Entrar/Conta). As asserções da ausência do topo a 390 passam a afirmar a presença; a busca volta a vir depois do
   título; a faixa da Busca prende-se abaixo do topo.
+  Asserção alterada (E1427, menu único, Daniel 11/12): COM SESSÃO a barra de baixo fica só com os 5 botões de trabalho,
+  com os nomes inteiros, sem a aba Conta. SEM SESSÃO nada muda (E1461, 12/12: 6 abas, "Chat" e "Entrar"). Com sessão, o topo do painel é a faixa do menu único (sino · foto · ≡) em
+  todas as larguras, e a Conta (Ajuda, Notificações, Como você usa a Viva) mora no ≡.
 */
 
 const barra = (page: Page) => page.locator("nav[aria-label='Navegação principal']");
@@ -21,6 +25,8 @@ test.describe("T2389 — E1404 a barra de baixo; E1461 o topo de volta no celula
     await expect(topo).toBeVisible();
     await expect(topo.locator("a[data-logo]").first()).toBeVisible();
     await expect(topo.getByRole("button", { name: /menu/i }).first()).toBeVisible();
+    // E1427 (menu único) não muda o visitante: pelo E1461 (Daniel 12/12, mais recente) a barra de baixo sem sessão fica
+    // como estava — 6 abas, "Chat" e "Entrar".
     const entrar = barra(page).getByRole("link", { name: "Entrar" });
     await expect(entrar).toBeVisible();
     await expect(entrar).toHaveAttribute("href", "/auth");
@@ -67,34 +73,38 @@ test.describe("T2389 — E1404 a barra de baixo; E1461 o topo de volta no celula
 
   test.describe("com sessão (laboratório)", () => {
     test.skip(!NO_LABORATORIO, "Só no laboratório (banco local + chave de serviço).");
+    // Asserção alterada (E1427, menu único, Daniel 11/12): antes, os nomes curtos ("Interesse", "Chat") com a 6.ª aba Conta.
+    // Agora a barra tem os 5 botões de trabalho do papel, com os nomes inteiros.
     const CONTAS = [
-      { nome: "DONO17", email: process.env.TESTES_VARREDURA_DONO17_EMAIL, senha: process.env.TESTES_VARREDURA_DONO17_SENHA, curtos: ["Interesse", "Chat"] },
-      { nome: "INQUILINA", email: process.env.TESTES_VARREDURA_INQUILINA_EMAIL, senha: process.env.TESTES_VARREDURA_INQUILINA_SENHA, curtos: ["Chat"] },
+      { nome: "DONO17", email: process.env.TESTES_VARREDURA_DONO17_EMAIL, senha: process.env.TESTES_VARREDURA_DONO17_SENHA, abas: ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"] },
+      { nome: "INQUILINA", email: process.env.TESTES_VARREDURA_INQUILINA_EMAIL, senha: process.env.TESTES_VARREDURA_INQUILINA_SENHA, abas: ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"] },
     ];
     for (const c of CONTAS) {
-      test(`${c.nome} a 390: o topo no painel (E1461), aba Conta; a Conta tem Ajuda e Notificações`, async ({ page }) => {
+      test(`${c.nome} a 390: a faixa no painel (E1427), sem aba Conta; a Conta (no ≡) tem Ajuda, Notificações e a troca de papel`, async ({ page }) => {
         test.skip(!c.email || !c.senha, "conta da massa ausente");
         await page.setViewportSize({ width: 390, height: 844 });
         await entrarNaPagina(page, c.email!, c.senha!);
         await page.goto("/dashboard");
-        const topo = page.getByTestId("topo-celular");
-        await expect(topo).toBeVisible();
-        await expect(topo.locator("a[data-logo]").first()).toBeVisible();
-        await expect(topo.locator('button[aria-label^="Notificações"]')).toBeVisible();
-        for (const r of c.curtos) await expect(barra(page).getByText(r, { exact: true })).toBeVisible();
-        const conta = barra(page).getByRole("link", { name: /Conta$/ });
-        await expect(conta).toHaveAttribute("href", "/dashboard/conta");
-        await conta.click();
-        await expect(page).toHaveURL(/\/dashboard\/conta$/);
-        await expect(conta).toHaveAttribute("aria-current", "page");
-        const menu = page.getByTestId("conta-menu");
-        await expect(menu.getByRole("link", { name: /Ajuda/ })).toBeVisible();
-        await expect(menu.getByRole("link", { name: /Notificações/ })).toBeVisible();
-        if (c.nome === "DONO17") await expect(menu.getByRole("button", { name: /Modo morador/ })).toBeVisible();
-        // No /dashboard do site, no computador, o topo do painel fica.
+        // Asserção alterada (E1427, menu único, Daniel 11/12): antes, o topo do painel (topo-celular: logo, sino e avatar,
+        // reposto pelo E1461). Com sessão, fora do /admin, o topo é a faixa do menu único, com o sino; o topo da equipe some.
+        await expect(faixa(page)).toBeVisible();
+        await expect(sinoDaFaixa(page)).toBeVisible();
+        await expect(faixa(page).getByTestId("mu-foto")).toBeVisible();
+        await expect(page.getByTestId("topo-celular")).toHaveCount(0);
+        await expect(barraDeBaixo(page).locator("[data-rotulo]")).toHaveText(c.abas);
+        // Asserção alterada (E1427): antes, a aba Conta (/dashboard/conta, acesa na Conta) com o menu da Conta na tela.
+        // Agora não há aba Conta; a Conta é um grupo do ≡ com os mesmos destinos (Ajuda é item próprio do ≡).
+        await expect(barra(page).getByRole("link", { name: /Conta$/ })).toHaveCount(0);
+        const conta = await abrirConta(page);
+        await expect(conta.locator('[data-href="/dashboard/notificacoes"]')).toBeVisible();
+        await expect(conta.locator('[data-href="/dashboard/conta/papeis"]')).toBeVisible();
+        await expect(painelDoMenu(page).locator('[data-href="/dashboard/conta/ajuda"]')).toBeVisible();
+        await page.keyboard.press("Escape");
+        // No /dashboard do site, no computador, a mesma faixa (56 px) — o topo de abas saiu (E1427).
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto("/dashboard");
-        await expect(page.locator("[data-testid^='topo-']").filter({ hasNot: page.getByTestId("topo-celular") }).first()).toBeVisible();
+        await expect(faixa(page)).toBeVisible();
+        await expect(page.locator("[data-testid='topo-dono'], [data-testid='topo-morador']")).toHaveCount(0);
       });
     }
   });

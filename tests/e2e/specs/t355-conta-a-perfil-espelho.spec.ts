@@ -1,6 +1,7 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { abrirMenu, fotoDaFaixa, painelDoMenu } from "../fixtures/menu-unico";
 
 /**
  * L-43 (vigia, 24/10): a Conta e o atendimento não assentam em "networkidle"; espera até 10 s e segue para o elemento.
@@ -67,7 +68,8 @@ test.describe("T355 — CONTA-A Perfil: topo, foto, espelho", () => {
       await expect(topo).not.toContainText("?");
       // O selo do cabeçalho também mostra a silhueta (não o "P"/"M" do papel, nem "?").
       // E176/E783: o chip papel-ativo saiu do painel; o selo do cabeçalho é o botão da Conta (conta-<px>).
-      await expect(p.locator('[data-testid^="conta-"] [data-rosto="silhueta"]').first()).toBeAttached();
+      // Asserção alterada (E1427, menu único, Daniel 11/12): o botão da Conta saiu do cabeçalho; o selo é a bolinha da faixa.
+      await expect(fotoDaFaixa(p).locator('[data-rosto="silhueta"]')).toBeAttached();
       await semRolagemLateral(p);
       await p.screenshot({ path: `${SAIDA}/t355-sem-nome-${w}.png` });
       await p.context().close();
@@ -125,17 +127,19 @@ test.describe("T355 — CONTA-A Perfil: topo, foto, espelho", () => {
     await expect(p.getByTestId("perfil-falta")).not.toContainText("Foto de perfil", { timeout: 15_000 });
     const caminho = (await adm().from("profiles").select("avatar_url").eq("id", ids.dono).single()).data?.avatar_url as string;
     expect(caminho).toBe(`${ids.dono}/avatar.webp`);
-    // Fora da Conta, o cabeçalho mostra a foto nova: o avatar do topo do celular (voltou com o E1461, 12/12).
+    // Asserção alterada (E1427, menu único, Daniel 11/12): antes, o avatar do topo do celular (E1461) e o caminho pela aba
+    // Conta da barra de baixo (E1404). Agora a foto nova aparece na bolinha da faixa e no cartão da pessoa no topo do ≡; a
+    // aba Conta saiu. A foto da faixa NÃO abre o menu: leva ao Perfil, onde o avatar mostra a foto nova.
     await p.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    await expect(p.getByTestId("topo-celular").locator('[data-testid^="conta-"] img').first()).toBeAttached({ timeout: 20_000 });
-    // Barra decidida (E1404, 11/12; Pista 3, triagem da ordem 664): o caminho da foto no celular é também a aba Conta da
-    // barra de baixo → a tela Conta → Perfil, onde o avatar mostra a foto nova.
-    const abaConta = p.locator('nav[aria-label="Navegação principal"]').getByRole("link", { name: /Conta$/ });
-    await expect(abaConta).toHaveAttribute("href", "/dashboard/conta");
-    await abaConta.click();
-    await expect(p).toHaveURL(/\/dashboard\/conta$/, { timeout: 30_000 });
-    await p.getByTestId("conta-menu").locator('a[href="/dashboard/conta/perfil"]').click();
+    await expect(fotoDaFaixa(p).locator("img")).toBeAttached({ timeout: 20_000 });
+    await expect(p.locator('nav[aria-label="Navegação principal"]').getByRole("link", { name: /Conta$/ })).toHaveCount(0);
+    const painel = await abrirMenu(p);
+    await expect(painel.getByTestId("mu-cartao-perfil").locator("img")).toBeAttached({ timeout: 20_000 });
+    await p.keyboard.press("Escape");
+    await expect(painelDoMenu(p)).toBeHidden();
+    await fotoDaFaixa(p).click();
     await expect(p).toHaveURL(/\/dashboard\/conta\/perfil$/, { timeout: 30_000 });
+    await expect(painelDoMenu(p)).toBeHidden();
     await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
     await expect(p.getByTestId("topo-conta").locator("img")).toHaveCount(1);
     // Perfil público do proprietário (tem anúncio): a foto aparece.
