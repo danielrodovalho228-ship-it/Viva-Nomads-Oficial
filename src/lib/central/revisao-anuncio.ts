@@ -68,3 +68,12 @@ export function validarDevolucao(motivo: string | null | undefined): Devolucao {
   if (m.length > MOTIVO_MAX) return { ok: false, erro: `O motivo cabe em ${MOTIVO_MAX} caracteres.` };
   return { ok: true, motivo: m };
 }
+
+/** A confirmação da decisão, lida do endereço (?feito=): a ficha decidida sai da fila, e a frase não pode sair com ela. */
+const FEITO: Record<string, string> = {
+  aprovado: "Aprovado: o anúncio está no ar.",
+  devolvido: "Devolvido: o dono vê o motivo no anúncio dele.",
+};
+export function fraseDoFeito(param: string | string[] | undefined): string | null {
+  return typeof param === "string" && Object.hasOwn(FEITO, param) ? FEITO[param] : null;
+}

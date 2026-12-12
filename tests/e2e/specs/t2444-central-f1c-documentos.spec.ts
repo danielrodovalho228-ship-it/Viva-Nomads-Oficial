@@ -197,6 +197,8 @@ test.describe("T2444 — Central, fatia 1c: documentos por rever @central-f1c", 
     await expect(ficha.getByTestId("revisao-aprovar")).toBeEnabled();
     await page.screenshot({ path: `${SAIDA}/t2444-central-revisao-final-1280.png`, fullPage: true });
     await ficha.getByTestId("revisao-aprovar").click();
+    // A ficha aprovada sai da fila e a página abre a próxima: a confirmação vem do endereço (1b) e fica.
+    await expect(page).toHaveURL(/\/admin\/revisao-anuncios\?feito=aprovado$/, { timeout: 20_000 });
     await expect(page.getByTestId("revisao-feito")).toHaveText("Aprovado: o anúncio está no ar.");
     await expect.poll(() => statusDoImovel(ids.imovel!), { timeout: 20_000 }).toBe("active");
     await page.context().close();
