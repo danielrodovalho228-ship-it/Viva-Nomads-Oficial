@@ -65,21 +65,19 @@ export type GarantiaKey = "caucao_avista" | "caucao_parcelada" | "titulo" | "seg
 
 /**
  * Frase ÚNICA da caução em todo o site (nome: só "Caução", sem a marca — a
- * plataforma guarda a caução, mas não a garante; ver CDC). Mudar aqui muda em todo lugar.
- * Decisão do Daniel, 11/12/2026: a caução é paga DENTRO da Viva, que a guarda durante toda a estadia e a devolve no
- * fim, depois da conferência de saída, com desconto só do que essa conferência provar. A mecânica da custódia (conta,
- * prazos) ainda não está decidida: nenhum texto público a descreve. TODO(juridico): redação validada com a Dra. Beatriz.
+ * plataforma não guarda nem garante o dinheiro; ver CDC). Mudar aqui muda em
+ * todo lugar. TODO(juridico): redação validada com a Dra. Beatriz.
  */
 export const CAUCAO_FRASE =
-  "Caução de até 3 vezes o valor mensal, paga dentro da Viva, que a guarda durante toda a estadia.";
+  "Caução de até 3 vezes o valor mensal, paga direto ao proprietário — a Viva não recebe nem segura esse dinheiro.";
 
 /**
  * ORDEM-DUET-1786 (P2): a regra da caução dita nas páginas públicas — FIXA (E1061/E1225), lida de REGRA_CAUCAO (a mesma
  * constante do anúncio). Quando vence: à vista, no início de cada bloco (ORDEM-DUET-2139), até ao teto (E1225; ORDEM-DUET-1826). A
- * devolução (decisão do Daniel, 11/12/2026): a Viva devolve no fim, depois da conferência de saída, com desconto só do
- * que essa conferência provar. Nenhum prazo em dias (atrás de CAUCAO_PRAZOS_ATIVA).
+ * devolução: no fim, após a conferência de saída. Nenhum prazo em
+ * dias (atrás de CAUCAO_PRAZOS_ATIVA) e nenhuma retenção (à espera do parecer da Dra. Beatriz).
  */
-export const CAUCAO_REGRA_PUBLICA = `A caução é de ${REGRA_CAUCAO}, paga à vista, no início de cada bloco do contrato, até chegar a esse teto. A Viva devolve a caução no fim da estadia, depois da conferência de saída, com desconto só do que essa conferência provar.`;
+export const CAUCAO_REGRA_PUBLICA = `A caução é de ${REGRA_CAUCAO}, paga à vista, no início de cada bloco do contrato, até chegar a esse teto. A devolução acontece no fim, depois da conferência de saída.`;
 
 export interface GarantiaCadastro {
   key: GarantiaKey;

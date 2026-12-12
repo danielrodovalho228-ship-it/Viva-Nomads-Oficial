@@ -10,8 +10,7 @@ import { fonteSemComentarios } from "./fonte-sem-comentarios.ts";
 const ler = (p: string) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
 
 test("#142: frase-padrão da Caução sem 'aluguéis'", () => {
-  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes "…, paga direto ao proprietário".
-  assert.match(CAUCAO_FRASE, /^Caução de até 3 vezes o valor mensal, paga dentro da Viva/);
+  assert.match(CAUCAO_FRASE, /^Caução de até 3 vezes o valor mensal, paga direto ao proprietário/);
   assert.deepEqual(achadosNoTexto(CAUCAO_FRASE, { vocabulario: true }), []);
 });
 

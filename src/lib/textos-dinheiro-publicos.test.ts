@@ -58,10 +58,7 @@ test("P2: a frase pública da regra (CAUCAO_REGRA_PUBLICA) vem de REGRA_CAUCAO, 
   assert.equal(typeof frase, "string", "falta CAUCAO_REGRA_PUBLICA em faixas.ts");
   // ORDEM-DUET-1826 (coordenador, mensagem 137): paga bloco a bloco (E1225), até ao teto (asserção alterada, declarada).
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
-  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): a devolução passa a ser dita pela decisão — a Viva devolve depois da conferência
-  // de saída, com desconto só do que essa conferência provar. "descont" sai da lista proibida por isso (a decisão diz o
-  // princípio do desconto); prazo em dias, retenção e a mecânica da guarda (conta, prazos) continuam proibidos.
-  assert.equal(frase, `A caução é de ${REGRA_CAUCAO}, paga à vista, no início de cada bloco do contrato, até chegar a esse teto. A Viva devolve a caução no fim da estadia, depois da conferência de saída, com desconto só do que essa conferência provar.`);
+  assert.equal(frase, `A caução é de ${REGRA_CAUCAO}, paga à vista, no início de cada bloco do contrato, até chegar a esse teto. A devolução acontece no fim, depois da conferência de saída.`);
   // Só os números da regra: nenhum prazo de devolução em dias (atrás de CAUCAO_PRAZOS_ATIVA) nem percentual à mão.
   assert.deepEqual(String(frase).match(/\d+/g), [String(Math.round(REGRAS_CONTRATO.caucaoFracaoBloco * 100)), String(REGRAS_CONTRATO.caucaoMaxAlugueis)]);
   assert.doesNotMatch(String(frase), /ret[ée]m|reten[çc]|dias|conta (vinculada|banc|separad)|poupan/i);
@@ -79,19 +76,15 @@ test("P2: cada página pública da caução diz a regra pela constante (REGRA_CA
 
 test("P2: home passo 3, empresas, para-proprietários (passo e benefício), como-funciona e preços — a frase de cada sítio", () => {
   const home = ler("app/(public)/page.tsx");
-  // Asserções alteradas (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes "paga direto ao proprietário" na home e em /empresas, e "caução de … e o
-  // valor mensal direto na sua conta" em /para-proprietarios; agora a caução é paga dentro da Viva, que a guarda.
-  assert.match(home, /title="Assine com segurança" text=\{`Caução de \$\{REGRA_CAUCAO\}, paga dentro da Viva, que a guarda durante a estadia e a devolve no fim, e contrato assinado digitalmente, com validade jurídica\.`\}/);
-  assert.match(ler("app/(public)/empresas/page.tsx"), /`Caução de \$\{REGRA_CAUCAO\}, paga dentro da Viva, que a guarda durante a estadia, e conversa direta pela plataforma\.`/);
+  assert.match(home, /title="Assine com segurança" text=\{`Caução de \$\{REGRA_CAUCAO\}, paga direto ao proprietário, e contrato assinado digitalmente, com validade jurídica\.`\}/);
+  assert.match(ler("app/(public)/empresas/page.tsx"), /`Caução de \$\{REGRA_CAUCAO\}, paga direto ao proprietário, e conversa direta pela plataforma\.`/);
   const prop = ler("app/(public)/para-proprietarios/page.tsx");
-  assert.match(prop, /d: `Contrato digital de 30 a 180 dias, caução de \$\{REGRA_CAUCAO\} paga dentro da Viva, que a guarda durante a estadia, e o valor mensal direto na sua conta\.`/);
-  for (const s of [home, ler("app/(public)/empresas/page.tsx"), prop]) assert.doesNotMatch(s, /cau[çc][ãa]o[^.]{0,60}paga direto ao propriet/i);
+  assert.match(prop, /d: `Contrato digital de 30 a 180 dias, caução de \$\{REGRA_CAUCAO\} e o valor mensal direto na sua conta\.`/);
   // ASSERÇÃO ALTERADA (corte de textos, coordenador 04/12): sai a promessa "em breve" sem parceiro; a regra fica, da constante.
   assert.match(prop, /text=\{`Caução documentada\. \$\{CAUCAO_FRASE\} \$\{CAUCAO_REGRA_PUBLICA\} A plataforma organiza e documenta; não é a garantidora\.`\}/);
   const cf = ler("app/(public)/como-funciona/page.tsx");
   assert.match(cf, /text: `\$\{CAUCAO_FRASE\} \$\{CAUCAO_REGRA_PUBLICA\} A Viva não é garantidora\.`/);
-  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): "A caução fica guardada pela Viva durante a estadia e segue a mesma regra…".
-  assert.match(cf, /A caução fica guardada pela Viva\s+durante a estadia e segue a mesma regra em todo contrato: \{REGRA_CAUCAO\}\./);
+  assert.match(cf, /A caução segue a mesma regra em todo contrato: \{REGRA_CAUCAO\}\./);
   // ORDEM-DUET-1826: o momento do pagamento, bloco a bloco (asserção alterada, declarada).
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
   assert.equal(precosPagina.SUBTITULO_OPCIONAIS, `Opcionais, contratados no momento certo do fluxo. Caução: ${REGRA_CAUCAO}, paga à vista, no início de cada bloco do contrato.`);
@@ -100,8 +93,7 @@ test("P2: home passo 3, empresas, para-proprietários (passo e benefício), como
 test("P2: a pergunta da garantia nas páginas de cidade diz a regra; o guia da caução também", () => {
   const faq = perguntasCidade("Uberlândia").find((q) => q.pergunta === "Como funciona a garantia?");
   assert.ok(faq, "a pergunta da garantia continua");
-  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes "paga direto ao proprietário. A Viva Nomads não recebe nem guarda a caução.".
-  assert.equal(faq!.resposta, `A garantia é a caução, de ${REGRA_CAUCAO}, paga dentro da Viva, que a guarda durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do que essa conferência provar.`);
+  assert.equal(faq!.resposta, `A garantia é a caução, de ${REGRA_CAUCAO}, paga direto ao proprietário. A Viva Nomads não recebe nem guarda a caução.`);
   assert.match(ler("lib/guias/guias.ts"), /paragrafos: \[CAUCAO_FRASE, CAUCAO_REGRA_PUBLICA\]/);
 });
 
@@ -179,8 +171,7 @@ test("P2 (assistente): a resposta sobre a taxa do morador não diz que a cauçã
   const r = FAQ.find((q) => q.id === "inquilino-paga");
   assert.ok(r, "a pergunta inquilino-paga continua");
   assert.doesNotMatch(r!.resposta, CAUCAO_COMBINADA);
-  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes "O valor mensal e a caução não passam pela plataforma.".
-  assert.match(r!.resposta, /O valor mensal não passa pela plataforma; a caução é paga dentro da Viva, que a guarda até o fim da estadia\.$/);
+  assert.match(r!.resposta, /O valor mensal e a caução não passam pela plataforma\.$/);
 });
 
 /* ORDEM-DUET-1826, decisão 3: o assistente ganha a regra pública, mas só pela constante. */
@@ -190,9 +181,9 @@ test("P2 (assistente): a resposta da caução diz a regra por REGRA_CAUCAO, paga
   const c = FAQ.find((q) => q.id === "caucao");
   assert.ok(c, "a pergunta da caução continua");
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
-  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes "paga direto ao proprietário, à vista, …".
-  assert.equal(c!.resposta, `A caução é de ${REGRA_CAUCAO}, paga dentro da Viva, à vista, no início de cada bloco do contrato. A Viva guarda a caução durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do que essa conferência provar.`);
-  assert.match(ler("lib/atendimento/faq.ts"), /resposta: `A caução é de \$\{REGRA_CAUCAO\}, paga dentro da Viva, à vista, no início de cada bloco do contrato\. A Viva guarda a caução/);
+  assert.equal(c!.resposta, `A caução é de ${REGRA_CAUCAO}, paga direto ao proprietário, à vista, no início de cada bloco do contrato.`);
+  // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
+  assert.match(ler("lib/atendimento/faq.ts"), /resposta: `A caução é de \$\{REGRA_CAUCAO\}, paga direto ao proprietário, à vista, no início de cada bloco do contrato\.`/);
 });
 
 /* ORDEM-DUET-1826, decisão 2: o caso do teto — um contrato que chega ao teto antes do último bloco não cobra caução no bloco seguinte. */

@@ -34,8 +34,7 @@ test("#141: seguro incêndio sai de 'Você fica protegido por' e anúncio não d
   assert.match(bloco, /Em breve: seguro incêndio via parceiro/);
   const anuncio = ler("src/components/property/stay-rules.tsx");
   assert.doesNotMatch(anuncio, /conecta,\s+verifica/);
-  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): "nunca recebe o valor mensal" — a caução passou a ser paga dentro da Viva.
-  assert.match(anuncio, /confere a documentação do imóvel e registra a negociação, mas nunca recebe o valor mensal/);
+  assert.match(anuncio, /confere a documentação do imóvel e registra a negociação, mas nunca recebe o dinheiro/);
 });
 
 test("MIUDOS-A: o espaço antes de 'menos' fica dentro do texto do h2 (sem {\" \"} solto)", () => {

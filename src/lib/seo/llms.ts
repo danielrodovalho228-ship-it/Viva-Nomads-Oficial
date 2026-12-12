@@ -6,7 +6,7 @@
 import { FAQ } from "../atendimento/faq.ts";
 import { REGRAS_CONTRATO } from "../../config/planos.ts";
 import { TEXTO_REGRA_UNICA, escadaTaxasCurta } from "../cobranca/regra.ts";
-import { CAUCAO_FRASE, CAUCAO_REGRA_PUBLICA } from "../faixas.ts";
+import { REGRA_CAUCAO } from "../caucao-regra.ts";
 
 const PAGINAS: [string, string, string][] = [
   ["Como funciona", "/como-funciona", "o passo a passo para inquilinos e proprietários"],
@@ -30,7 +30,7 @@ function cabecalho(): string {
     "",
     "Plataforma em fase de testes. Lançamento oficial em 2027.",
     "",
-    "Regras que não mudam: o contato direto (telefone, e-mail, redes) não é trocado antes do aceite; a Viva Nomads nunca pede Pix ou depósito fora do contrato da plataforma; não é locadora nem fiadora. O valor mensal vai direto ao proprietário; a Caução é paga dentro da Viva, que a guarda durante toda a estadia e a devolve no fim, depois da conferência de saída.",
+    "Regras que não mudam: o contato direto (telefone, e-mail, redes) não é trocado antes do aceite; a Viva Nomads nunca pede Pix ou depósito fora do contrato da plataforma; não é locadora, fiadora nem intermediária de pagamento.",
   ].join("\n");
 }
 
@@ -56,7 +56,7 @@ export function llmsFullTxt(siteUrl: string): string {
     "",
     "## Regras do contrato",
     `- Estadias de ${REGRAS_CONTRATO.prazoMinMeses} a ${REGRAS_CONTRATO.prazoMaxMeses} meses, em blocos de até ${REGRAS_CONTRATO.maxDiasBloco} dias.`,
-    `- ${CAUCAO_FRASE} ${CAUCAO_REGRA_PUBLICA}`,
+    `- Caução: ${REGRA_CAUCAO}; volta no fim, depois da conferência de saída.`,
     "",
     "## Perguntas frequentes",
     ...FAQ.flatMap((p) => [`### ${p.pergunta}`, p.resposta, ""]),

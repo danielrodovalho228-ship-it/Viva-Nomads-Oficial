@@ -35,7 +35,7 @@ export function perguntasCidade(cidade: string, precosVisivel: boolean = PRECOS_
     {
       pergunta: "Como funciona a garantia?",
       resposta:
-        `A garantia é a caução, de ${REGRA_CAUCAO}, paga dentro da Viva, que a guarda durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do que essa conferência provar.`,
+        `A garantia é a caução, de ${REGRA_CAUCAO}, paga direto ao proprietário. A Viva Nomads não recebe nem guarda a caução.`,
     },
     {
       pergunta: "Vejo o endereço completo antes de fechar?",

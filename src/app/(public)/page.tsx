@@ -229,7 +229,7 @@ export default async function HomePage() {
                   <CompareRow label="Estadia mensal ou mais longa" a="yes" b="partial" c="partial" />
                   <CompareRow label="Mobiliado e pronto para morar" a="yes" b="yes" c="no" />
                   <CompareRow label="Contrato de locação com assinatura digital" a="yes" b="no" c="partial" />
-                  <CompareRow label="Valor mensal direto na conta do proprietário" a="yes" b="no" c="no" />
+                  <CompareRow label="Dinheiro direto na conta do proprietário" a="yes" b="no" c="no" />
                   <CompareRow label="Custo ao dono: taxa única por contrato" a="yes" b="no" c="no" />
                   <CompareRow label="Morador paga R$ 0 de taxa de plataforma" a="yes" b="no" c="yes" />
                 </tbody>
@@ -256,7 +256,7 @@ export default async function HomePage() {
           <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 md:mt-12" data-testid="passos-home">
             <Step n="1" img={HOME_PASSOS_IMAGENS[0]} icon={Search} title="Busque" text="Encontre imóveis mobiliados pela cidade, período e orçamento. Filtre por Pronto para Morar." />
             <Step n="2" img={HOME_PASSOS_IMAGENS[1]} icon={MessageSquare} title="Converse" text={PASSO_CONVERSE_TEXTO} />
-            <Step n="3" img={HOME_PASSOS_IMAGENS[2]} icon={FileSignature} title="Assine com segurança" text={`Caução de ${REGRA_CAUCAO}, paga dentro da Viva, que a guarda durante a estadia e a devolve no fim, e contrato assinado digitalmente, com validade jurídica.`} />
+            <Step n="3" img={HOME_PASSOS_IMAGENS[2]} icon={FileSignature} title="Assine com segurança" text={`Caução de ${REGRA_CAUCAO}, paga direto ao proprietário, e contrato assinado digitalmente, com validade jurídica.`} />
             <Step n="4" img={HOME_PASSOS_IMAGENS[3]} icon={ClipboardCheck} title="Conferência de entrada" text="Na chegada, você e o proprietário conferem o estado do imóvel e registram tudo na plataforma." />
           </div>
         </div>

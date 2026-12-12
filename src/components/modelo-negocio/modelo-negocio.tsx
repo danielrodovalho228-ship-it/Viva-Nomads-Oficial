@@ -105,7 +105,7 @@ export function ModeloNegocio() {
         </header>
 
         <div className={styles.keymsg}>
-          <strong>Sem cobrança mensal fixa:</strong> a taxa é paga pelo proprietário. {TEXTO_RENOVACAO_COMISSAO} A Viva não recebe o valor mensal; a Caução é paga dentro da Viva, que a guarda até o fim da estadia.
+          <strong>Sem cobrança mensal fixa:</strong> a taxa é paga pelo proprietário. {TEXTO_RENOVACAO_COMISSAO} A Viva não recebe o dinheiro da reserva do imóvel nem da Caução.
         </div>
 
         {/* Cenários */}
