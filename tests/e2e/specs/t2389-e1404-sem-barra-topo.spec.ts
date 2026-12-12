@@ -30,10 +30,12 @@ test.describe("T2389 — E1404 a barra de baixo; E1461 o topo de volta no celula
     const entrar = barra(page).getByRole("link", { name: "Entrar" });
     await expect(entrar).toBeVisible();
     await expect(entrar).toHaveAttribute("href", "/auth");
-    await expect(barra(page).locator("li")).toHaveCount(6);
+    // Asserção alterada (E1427, menu único): a barra ganhou o desenho das capturas aprovadas (BarraMenuUnico, sem <li>);
+    // as 6 abas contam-se pelos links e os rótulos pelo [data-rotulo]. O que se afirma é o mesmo: 6 abas, nada cortado.
+    await expect(barra(page).getByRole("link")).toHaveCount(6);
     await expect(barra(page).getByText("Chat", { exact: true })).toBeVisible();
     // Nenhum rótulo cortado com 6 abas.
-    const cortados = await barra(page).locator("a > span:last-child").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
+    const cortados = await barra(page).locator("[data-rotulo]").evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth).map((e) => e.textContent));
     expect(cortados).toEqual([]);
     // Nada sem casa: os destinos do antigo menu ☰ estão no rodapé (Planos só com a chave de preços).
     const rodape = page.locator("footer");
