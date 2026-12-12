@@ -106,7 +106,9 @@ test("migração 0392: só o serviço lê e escreve a versão; a função sobe a
 test("ecrã do dono: 'Gerar outro link' avisa que o antigo deixa de funcionar e mostra o novo", () => {
   const c = ler("src/components/property/exportar-calendario.tsx");
   assert.match(c, /data-testid="exportar-calendario-outro"/);
-  assert.match(c, /O link antigo deixa de funcionar/);
+  // ASSERÇÃO ALTERADA (achado da ronda das 22h): o aviso vem agora do módulo outro-link.ts (antes e depois de gerar).
+  assert.match(c, /\{AVISO_ANTES_DE_GERAR\}/);
+  assert.match(ler("src/lib/calendario/outro-link.ts"), /O link antigo deixa de funcionar/);
   assert.match(c, /const r = await gerarOutroLinkCalendario\(propertyId\);/);
   assert.match(c, /if \(r\.ok && r\.url\) setEstado\(\{ url: r\.url, carregando: false \}\);/);
 });

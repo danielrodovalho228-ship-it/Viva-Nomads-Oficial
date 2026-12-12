@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 // E611: leitura por GET — o "Carregando o link…" não espera a fila das Server Actions (autosave do cadastro).
 import { lerLinkExportacao } from "@/lib/calendario/leitura-cliente";
 import { gerarOutroLinkCalendario } from "@/lib/data/blocks-actions";
+import { AVISO_ANTES_DE_GERAR, mensagemDoOutroLink } from "@/lib/calendario/outro-link";
 
 /**
  * E44 — "Exportar para outro site": o link secreto (.ics) que o dono cola no Airbnb/Booking. Lá, as datas ocupadas
@@ -14,7 +15,8 @@ import { gerarOutroLinkCalendario } from "@/lib/data/blocks-actions";
 export function ExportarCalendario({ propertyId }: { propertyId: string }) {
   const [estado, setEstado] = useState<{ url?: string; erro?: string; demo?: boolean; carregando: boolean }>({ carregando: true });
   const [copiado, setCopiado] = useState(false);
-  // E2411: gerar outro link (o antigo deixa de funcionar). Pede confirmação no próprio cartão, sem janela.
+  // E2411: gerar outro link (o antigo deixa de funcionar). Pede confirmação no próprio cartão, sem janela, e depois de
+  // gerar diz outra vez que o antigo parou (achado da ronda das 22h). Os textos estão em outro-link.ts.
   const [confirmar, setConfirmar] = useState(false);
   const [gerando, setGerando] = useState(false);
   const [avisoNovo, setAvisoNovo] = useState<string | null>(null);
@@ -24,9 +26,9 @@ export function ExportarCalendario({ propertyId }: { propertyId: string }) {
     try {
       const r = await gerarOutroLinkCalendario(propertyId);
       if (r.ok && r.url) setEstado({ url: r.url, carregando: false });
-      setAvisoNovo(r.ok ? "Link novo gerado. Cole-o de novo no Airbnb, no Booking ou no Vrbo." : (r.error ?? "Não foi possível gerar outro link agora."));
+      setAvisoNovo(mensagemDoOutroLink(r));
     } catch {
-      setAvisoNovo("Não foi possível gerar outro link agora.");
+      setAvisoNovo(mensagemDoOutroLink(null));
     } finally {
       setGerando(false);
       setConfirmar(false);
@@ -92,7 +94,7 @@ export function ExportarCalendario({ propertyId }: { propertyId: string }) {
         <div className="mt-3" data-testid="exportar-calendario-outro-bloco">
           {confirmar ? (
             <div className="rounded-lg bg-surface-2 p-3 text-sm text-ink" role="group" aria-label="Gerar outro link">
-              <p>O link antigo deixa de funcionar: os sites onde o colou deixam de receber as datas até colar o novo.</p>
+              <p>{AVISO_ANTES_DE_GERAR}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button type="button" variant="secondary" size="sm" onClick={gerarOutro} disabled={gerando} data-testid="exportar-calendario-outro-confirmar">
                   {gerando ? "Gerando…" : "Gerar o link novo"}
