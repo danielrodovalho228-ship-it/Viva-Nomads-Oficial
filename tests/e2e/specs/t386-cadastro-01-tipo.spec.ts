@@ -53,8 +53,9 @@ test.describe("T386 — Cadastro 01: Tipo do imóvel (cadastro-imovel-01)", () =
       await expect(p.getByRole("progressbar", { name: "Progresso do cadastro" })).toHaveAttribute("aria-valuenow", "1");
       await expect(p.locator("h1")).toHaveCount(1);
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): o cabeçalho do protótipo aprovado — a pergunta nova e a linha de ajuda.
-      await expect(p.locator("h1")).toHaveText("Que tipo de imóvel você vai anunciar?");
-      await expect(p.getByText("Escolha o que mais se parece com o imóvel.", { exact: true })).toBeVisible();
+      // Asserção alterada (E1436 fatia 1, 12/12): o título e a linha do porquê do mockup e1436.
+      await expect(p.locator("h1")).toHaveText("Que tipo de imóvel é?");
+      await expect(p.getByText("O tipo certo faz o seu anúncio aparecer nas buscas certas.", { exact: true })).toBeVisible();
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): os NOVE tipos à vista, em linhas, nesta ordem (antes, Casa,
       // Apartamento e Quarto à vista e os outros em "Ver mais tipos", E607 — o botão saiu); e nada nasce decidido (W-3):
       // nenhum tipo marcado de início (antes, Apartamento).

@@ -43,7 +43,7 @@ test.describe("T646 — cadastro: o título do passo não pula ao salvar", { tag
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 7): o Passo 7 migrou para o mesmo cabeçalho — volta a comparação do 1
       // com o 7, além de o 7 provar que não pula ao salvar.
       await p.goto(`/dashboard/imoveis/novo?draft=${ids.r}&etapa=fotos`, { waitUntil: "domcontentloaded" });
-      await expect(p.getByTestId("passo-titulo")).toHaveText("Fotos do imóvel", { timeout: 30_000 });
+      await expect(p.getByTestId("passo-titulo")).toHaveText("As fotos do imóvel", { timeout: 30_000 }); // Asserção alterada (E1436 fatia 1, 12/12): o título do mockup e1436.
       await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
       const noPasso2 = await topoTitulo(p);
 

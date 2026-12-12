@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { FOTO_TESTE, abrirCadastroNovo, noPasso } from "../fixtures/cadastro";
+import { FOTO_TESTE, abrirCadastroNovo, noPasso, preencherEnderecoLab } from "../fixtures/cadastro";
 
 /*
   T738 — E283-B (relay nº 20): o boas-vindas de dono sai quando a conta REGISTRA uma intenção que estava vazia (o 1º
@@ -36,6 +36,10 @@ async function rascunhoPelaTela(page: Page, donoId: string, antes: number) {
   await abrirCadastroNovo(page);
   // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
   await page.getByTestId("v2-tipo-apartamento").click();
+  await page.getByTestId("cadastro-continuar").click();
+  // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço (Etapa 2) vem antes das Fotos.
+  await noPasso(page, "endereco");
+  await preencherEnderecoLab(page);
   await page.getByTestId("cadastro-continuar").click();
   await noPasso(page, "fotos");
   await page.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles([FOTO_TESTE]);

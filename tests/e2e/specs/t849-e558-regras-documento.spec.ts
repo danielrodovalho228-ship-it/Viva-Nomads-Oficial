@@ -32,10 +32,12 @@ test.describe("T849 — E558", () => {
     test(`${largura} px — as 4 regras aparecem junto do campo, antes do botão de envio`, async ({ browser }) => {
       const page = await entrar(browser, dono.email, senha);
       await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
-      await page.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=revisao`, { waitUntil: "networkidle" });
+      // Asserção alterada (E1436 fatia 1, 12/12): o documento sai do "Antes de publicar" da revisão para a etapa 9,
+      // Documentos e confiança (bloco v2-documentos-imovel).
+      await page.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho}&etapa=documentos`, { waitUntil: "networkidle" });
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o documento mora no bloco "Antes
       // de publicar" (revisao-documento), sempre à vista — sem seção em acordeão a abrir.
-      const secao = page.getByTestId("v2-revisao-antes").getByTestId("revisao-documento");
+      const secao = page.getByTestId("v2-documentos-imovel").getByTestId("revisao-documento");
       await expect(secao).toBeVisible({ timeout: 30_000 });
 
       const regras = secao.locator('[data-testid="documento-regras"]:visible').first();

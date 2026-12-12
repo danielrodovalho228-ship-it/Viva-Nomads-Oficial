@@ -148,7 +148,8 @@ test.describe("T400 — E102-B: chácara/sítio sem internet", () => {
     await expect(detalhes).toBeVisible({ timeout: 20_000 });
     await expect(detalhes).toContainText("4. Detalhes");
     await expect(detalhes).toContainText(MOTIVO);
-    await expect(page.getByTestId("v2-revisao-passo-5"), "o motivo não cai nas Comodidades").toHaveCount(0);
+    // Asserção alterada (E1436 fatia 1, 12/12): Detalhes e comodidades são um passo só (o 4); o motivo aparece uma vez.
+    await expect(page.getByTestId("v2-revisao-falta").locator("li li").filter({ hasText: MOTIVO }), "o motivo uma vez só").toHaveCount(1);
     await expect(page.getByTestId("v2-revisao-falta")).not.toContainText("Velocidade da internet");
     // E260: o motivo do botão (no computador, no rodapé) aponta para a lista (que já diz o porquê), sem repetir o item.
     const motivo = page.getByTestId("v2-publicar-motivo-rodape");
@@ -199,7 +200,8 @@ test.describe("T400 — E102-B: chácara/sítio sem internet", () => {
     // Sem a velocidade, o campo volta a ser obrigatório; o motivo da falta de internet sai.
     await abrirCadastro(page, "revisao");
     // E1328 (etapa D — Passo 10): a velocidade volta como item do grupo do Passo 5 (v2-revisao-passo-5).
-    await expect(page.getByTestId("v2-revisao-passo-5")).toContainText("Velocidade da internet", { timeout: 20_000 });
+    // Asserção alterada (E1436 fatia 1, 12/12): a velocidade é item do Passo 4, Detalhes e comodidades.
+    await expect(page.getByTestId("v2-revisao-passo-4")).toContainText("Velocidade da internet", { timeout: 20_000 });
     await expect(page.getByTestId("v2-revisao-falta")).not.toContainText(MOTIVO);
     await expect(page.getByTestId("v2-revisao-falta")).toContainText("Velocidade da internet");
 

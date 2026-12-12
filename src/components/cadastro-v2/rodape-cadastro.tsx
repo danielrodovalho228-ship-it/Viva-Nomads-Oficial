@@ -63,7 +63,10 @@ export function RodapeCadastro(p: {
               </button>
             ) : null}
             {p.guardado && (
-              <p className={cn("text-xs", p.guardadoErro ? "text-red-700" : "text-muted")} aria-live="polite" data-testid={ids.guardado} data-estado={p.estadoGuardado}>
+              <p
+                // E1436 (fatia 1): com a faixa por cima, o estado da gravação já está à vista; no celular a barra fica só
+                // com Voltar, Salvar e sair e Continuar (o mockup), e este texto fica para o leitor de ecrã.
+                className={cn("text-xs", p.faixa && "sr-only sm:not-sr-only", p.guardadoErro ? "text-red-700" : "text-muted")} aria-live="polite" data-testid={ids.guardado} data-estado={p.estadoGuardado}>
                 {p.guardado}
               </p>
             )}

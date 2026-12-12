@@ -40,38 +40,41 @@ test.describe("T706 — E271: Passo 10 sem pendência repetida; alt neutro no Pa
 
   for (const largura of LARGURAS) {
     test(`(1) ${largura} px: declarações e documento aparecem uma vez cada, como itens da lista`, async ({ browser }) => {
-      const p = await abrirPasso(browser, { email: dono.email, senha }, ids.rascunho[largura], "revisao", largura);
-      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): pendenciasParaPublicar é a fonte
-      // única da lista — o documento e as declarações passam a ser itens do grupo do Passo 10 da lista (dita UMA vez, aí)
-      // e resolvem-se nos blocos da página ("Declarações" e o documento no "Antes de publicar"), que não têm estado nem
-      // repetem a pendência. Antes era o contrário: só a seção, sem linha na lista.
-      const lista = p.getByTestId("v2-revisao-falta");
-      const passo10 = lista.getByTestId("v2-revisao-passo-10");
+      // Asserção alterada (E1436 fatia 1, 12/12): o documento e as declarações moram na etapa 9, "Documentos e confiança";
+      // na revisão são itens do grupo do Passo 9 da lista (ditos UMA vez, aí), com o "Resolver" que leva à etapa 9. Os
+      // blocos onde o dono resolve ficam na etapa 9 e não repetem a pendência.
+      const p = await abrirPasso(browser, { email: dono.email, senha }, ids.rascunho[largura], "documentos", largura);
       const decl = p.getByTestId("v2-revisao-declaracoes");
-      const doc = p.getByTestId("v2-revisao-antes").getByTestId("revisao-documento");
-      await expect(passo10).toBeVisible({ timeout: 30_000 });
-      await expect(decl).toBeVisible();
+      const doc = p.getByTestId("v2-documentos-imovel").getByTestId("revisao-documento");
+      await expect(decl).toBeVisible({ timeout: 30_000 });
       await expect(doc).toBeVisible();
-      // As duas pendentes: sem documento e com as declarações por responder (ou a convenção "Não").
-      await expect(passo10).toContainText("Documento do imóvel aprovado");
-      if (!(await passo10.innerText()).includes("Declarações do imóvel")) await decl.getByTestId("convencao-no").click();
-      await expect(passo10).toContainText("Declarações do imóvel");
-
-      // Uma vez cada, na tela inteira do Passo 10 — e é o item da lista.
-      for (const nome of ["Declarações do imóvel", "Documento do imóvel aprovado"]) {
-        expect(await vezes(p, nome), `"${nome}" uma vez`).toBe(1);
-        await expect(passo10.locator("li").filter({ hasText: nome })).toHaveCount(1);
-      }
       // Os blocos resolvem sem repetir a pendência: as declarações com as caixas; o documento com o envio.
       await expect(decl.locator(":scope > legend")).toHaveText("Declarações");
       await expect(decl).not.toContainText("Declarações do imóvel");
       await expect(decl.getByTestId("v2-declaracao-iptu")).toBeVisible();
       await expect(doc.getByTestId("documento-vinculo")).toBeVisible();
       await expect(doc).not.toContainText("Documento do imóvel aprovado");
-      // Sem a linha antiga do Passo 1 nem "Resolver" no grupo do Passo 10 (resolve-se nesta mesma página).
+      await doc.scrollIntoViewIfNeeded();
+      await p.screenshot({ path: `${SAIDA}/t706-passo10-secoes-${largura}.png` });
+
+      await p.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho[largura]}&etapa=revisao`, { waitUntil: "domcontentloaded" });
+      const lista = p.getByTestId("v2-revisao-falta");
+      const passo9 = lista.getByTestId("v2-revisao-passo-9");
+      await expect(passo9).toBeVisible({ timeout: 30_000 });
+      // As duas pendentes: sem documento e com as declarações por responder.
+      await expect(passo9).toContainText("Documento do imóvel aprovado");
+      await expect(passo9).toContainText("Declarações do imóvel");
+      // Uma vez cada, na tela inteira da revisão — e é o item da lista. Os blocos não estão aqui.
+      for (const nome of ["Declarações do imóvel", "Documento do imóvel aprovado"]) {
+        expect(await vezes(p, nome), `"${nome}" uma vez`).toBe(1);
+        await expect(passo9.locator("li").filter({ hasText: nome })).toHaveCount(1);
+      }
+      await expect(p.getByTestId("etapa-revisar").getByTestId("v2-revisao-declaracoes")).toHaveCount(0);
+      await expect(p.getByTestId("etapa-revisar").getByTestId("revisao-documento")).toHaveCount(0);
+      // Sem a linha antiga do Passo 1; o grupo do Passo 9 leva à etapa onde se resolve.
       await expect(lista.getByTestId("v2-revisao-passo-1")).toHaveCount(0);
-      await expect(passo10.locator('[data-testid^="conferencia-resolver-"]')).toHaveCount(0);
-      // O motivo só conta (os itens do Passo 10 entram no número), sem nomear. No computador no rodapé; no telemóvel
+      await expect(passo9.getByTestId("conferencia-resolver-documentos")).toBeVisible();
+      // O motivo só conta (os itens da lista entram no número), sem nomear. No computador no rodapé; no telemóvel
       // (<640 px) logo acima dele.
       const motivo = p.getByTestId(largura < 640 ? "v2-publicar-motivo" : "v2-publicar-motivo-rodape");
       // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
@@ -83,8 +86,6 @@ test.describe("T706 — E271: Passo 10 sem pendência repetida; alt neutro no Pa
 
       await lista.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t706-passo10-lista-${largura}.png` });
-      await p.getByTestId("v2-revisao-antes").scrollIntoViewIfNeeded();
-      await p.screenshot({ path: `${SAIDA}/t706-passo10-secoes-${largura}.png` });
       await p.context().close();
     });
   }

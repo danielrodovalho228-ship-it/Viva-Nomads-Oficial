@@ -164,8 +164,9 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
 
       // Revisão: uma lista só, e os requisitos legais viram declarações de um toque no "Antes de publicar".
       const id = await rascunho(d.id, { title: "Rascunho do T204", street: "Avenida João Naves de Ávila", numero: "100", cep: "38408-000", neighborhood: "Santa Mônica", city: "Uberlândia" });
-      await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=revisao`, { waitUntil: "domcontentloaded" });
-      await expect(page.getByTestId("etapa-revisar")).toBeVisible({ timeout: 30_000 });
+      // Asserção alterada (E1436 fatia 1, 12/12): as declarações saem da revisão para a etapa 9, Documentos e confiança.
+      await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=documentos`, { waitUntil: "domcontentloaded" });
+      await expect(page.getByTestId("etapa-documentos")).toBeVisible({ timeout: 30_000 });
       await expect(page.getByTestId("aviso-qualificacao")).toHaveCount(0);
       // E1328 (etapa D — Passo 10): sem acordeão; as declarações são o bloco `v2-revisao-declaracoes`, sempre à vista.
       await abrirSecoesPasso10(page, ["declaracoes"]);

@@ -3,7 +3,6 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenh
 import { noPasso } from "../fixtures/cadastro";
 import { prepararRascunho } from "../fixtures/rascunho-cadastro";
 import { rotaDoPrototipo } from "../../../src/lib/prototipos/cadastro/fixtures";
-import { AJUDA } from "../../../src/lib/prototipos/cadastro/textos";
 
 /*
   t2388 — ORDEM-DUET-2330 (Cadastro v2, divergência #10): o PASSO 8 (Preço) do assistente real na moldura e no padrão
@@ -96,10 +95,12 @@ test.describe("t2388 — ORDEM-DUET-2330: o Passo 8 real no desenho do Cadastro 
 
       // 1. O topo: a pergunta e a linha de ajuda do protótipo.
       const pergunta = page.getByTestId("passo-titulo");
-      await expect(pergunta).toHaveText("Quanto custa por mês?");
+      // Asserção alterada (E1436 fatia 1, 12/12): o título do mockup e1436 ("Preço e custos").
+      await expect(pergunta).toHaveText("Preço e custos");
       expect(await estilo(pergunta, PROPS_LETRA), "a pergunta com a letra do protótipo").toEqual(proto.pergunta);
       const ajuda = pergunta.locator("xpath=following-sibling::p[1]");
-      await expect(ajuda).toHaveText(AJUDA[8]);
+      // Asserção alterada (E1436 fatia 1, 12/12): a linha do porquê do mockup e1436.
+      await expect(ajuda).toHaveText("O morador vê um valor só, sem surpresa. Aqui você monta esse valor e vê o que fica para você.");
       expect(await estilo(ajuda, PROPS_LETRA), "a ajuda com a letra do protótipo").toEqual(proto.ajuda);
       await expect(page.getByTestId("passo-subtitulo")).toHaveCount(0);
 

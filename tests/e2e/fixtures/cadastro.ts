@@ -86,6 +86,8 @@ export async function continuarAte(page: Page, de: PassoCadastro, ate: PassoCada
     // E1328 (etapa D, Passo 1, W-3): o cadastro novo nasce sem tipo; quem sai do Passo 1 sem ter escolhido escolhe
     // Apartamento (o que antes vinha marcado), para o caminho seguir. O rascunho que já tem tipo fica como está.
     if (atual === "tipo" && !(await page.locator('[data-testid^="v2-tipo-"] input:checked').count())) await page.getByTestId("v2-tipo-apartamento").click();
+    // E1436 (fatia 1): o Endereço vem logo depois do Tipo e o "Continuar" dele pede os campos; quem passa sem eles preenche-os.
+    if (atual === "endereco") await preencherEnderecoLab(page);
     // E1328 (etapa D): o Passo 5 tem três partes, cada uma com o seu "Continuar"; só o da 3.ª deixa o passo.
     if (atual === "comodidades") await naParteComodidades(page, 3);
     // E1436 (fatia 1): as fotos vêm depois do endereço; quem passa por elas sem as 8 do mínimo sobe-as (como fazia o
@@ -108,6 +110,33 @@ export async function doTipoAoEndereco(page: Page) {
   await page.getByTestId("v2-tipo-apartamento").click();
   await page.getByTestId("cadastro-continuar").click();
   await noPasso(page, "endereco");
+}
+
+/**
+ * E1436 (fatia 1): o Endereço é a Etapa 2 e o "Continuar" dele pede rua, número, bairro e cidade. Preenche os quatro
+ * campos vazios com um endereço de laboratório (o que já está escrito fica).
+ */
+export async function preencherEnderecoLab(page: Page, marca = "Laboratório") {
+  const campos: [ReturnType<Page["getByTestId"]>, string][] = [
+    [page.getByTestId("cadastro-rua"), `Rua ${marca}`],
+    [page.getByTestId("cadastro-numero"), "100"],
+    [page.locator('input[list="novo-bairros"]'), "Santa Mônica"],
+    [page.getByTestId("cadastro-cidade"), "Uberlândia"],
+  ];
+  for (const [campo, valor] of campos) {
+    if (!(await campo.inputValue().catch(() => "")).trim()) await campo.fill(valor);
+  }
+}
+
+/**
+ * Anúncio NOVO, do Tipo até as Fotos. Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço fica entre os
+ * dois (antes, as Fotos vinham logo depois do Tipo); o caminho escolhe Apartamento e preenche o endereço de laboratório.
+ */
+export async function doTipoAsFotos(page: Page) {
+  await doTipoAoEndereco(page);
+  await preencherEnderecoLab(page);
+  await page.getByTestId("cadastro-continuar").click();
+  await noPasso(page, "fotos");
 }
 
 /**
@@ -264,6 +293,11 @@ export async function naParteComodidades(page: Page, parte: 1 | 2 | 3) {
     if (atual === 1 && parte > 1) {
       const pessoas = page.getByTestId("cadastro-capacidade");
       if (await pessoas.isVisible().catch(() => false) && !Number((await pessoas.inputValue().catch(() => "")).trim())) await pessoas.fill("2");
+      // Idem para o banheiro (mín. 1) e a área (> 0), que a mesma validação pede e o rascunho de teste pode não ter.
+      const banheiros = page.getByTestId("v2-contador-banheiros");
+      if ((await banheiros.count()) && Number(((await banheiros.textContent()) ?? "").match(/\d+/)?.[0] ?? "0") < 1) await banheiros.getByRole("button", { name: "Mais banheiros" }).click();
+      const area = page.getByTestId("cadastro-area");
+      if (await area.isVisible().catch(() => false) && !Number((await area.inputValue().catch(() => "")).trim())) await area.fill("40");
     }
     await page.getByTestId(atual < parte ? "cadastro-continuar" : "cadastro-voltar").click();
     await expect(conteudo).toHaveAttribute("data-parte", String(atual < parte ? atual + 1 : atual - 1));

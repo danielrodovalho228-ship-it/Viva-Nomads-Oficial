@@ -22,7 +22,9 @@ export function TopoPassos(p: {
   const atual = p.passos[p.n - 1];
   return (
     <nav aria-label="Passos do cadastro" className="border-b border-line bg-white print:hidden" data-testid="v2-topo">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-8">
+      {/* E1436 (fatia 1): no assistente real, o texto "Etapa N de 10 · Nome" na sua linha e as pílulas na de baixo — a
+          barra tem a mesma altura em todas as etapas (antes, a quebra dependia dos rótulos das pílulas e o título saltava). */}
+      <div className={cn("mx-auto flex max-w-6xl gap-3 px-4 py-3 sm:px-8", p.texto ? "flex-col items-start gap-2" : "flex-wrap items-center")}>
         <p className="text-sm font-semibold text-ink" data-testid="v2-topo-texto">
           {p.texto ?? passoDoTopo(p.n, p.passos.length, atual.nome)}
         </p>

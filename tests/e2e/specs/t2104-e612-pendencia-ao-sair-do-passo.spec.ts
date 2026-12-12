@@ -60,10 +60,11 @@ test.describe("T2104 — E612: sair de um passo com bloqueador mostra no seguint
       await p.getByTestId("cadastro-continuar").click();
       await noPasso(p, "regras");
       await expect(aviso).toBeVisible();
-      await expect(aviso.locator("p").first()).toHaveText("Ficou pendente no Passo 5 — Comodidades");
+      // Asserção alterada (E1436 fatia 1, 12/12): detalhes e comodidades são a Etapa 4, com o nome novo.
+      await expect(aviso.locator("p").first()).toHaveText("Ficou pendente no Passo 4 — Detalhes e comodidades");
       await expect(aviso.locator("li").filter({ hasText: /Padrão mínimo/ }), "o padrão mínimo na lista do que falta").toHaveCount(1);
       await expect(aviso).toContainText(NOTA);
-      await expect(p.getByTestId("pendencia-ao-sair-voltar")).toHaveText("Voltar ao Passo 5");
+      await expect(p.getByTestId("pendencia-ao-sair-voltar")).toHaveText("Voltar ao Passo 4"); // Asserção alterada (E1436 fatia 1, 12/12): a Etapa 4.
 
       // O atalho volta ao Passo 5 e o aviso sai.
       await p.getByTestId("pendencia-ao-sair-voltar").click();
@@ -75,11 +76,12 @@ test.describe("T2104 — E612: sair de um passo com bloqueador mostra no seguint
       await noPasso(p, "regras", 30_000);
       await expect(aviso, "abrir um passo pelo endereço não traz aviso").toHaveCount(0);
       await p.getByTestId("cadastro-continuar").click();
-      await noPasso(p, "descricao");
+      // Asserção alterada (E1436 fatia 1, 12/12): depois das Regras (Etapa 5) vem o Preço (Etapa 6).
+      await noPasso(p, "preco");
       await expect(aviso).toBeVisible();
-      await expect(aviso.locator("p").first()).toHaveText(/^Ficou pendente no Passo 6 — /);
-      await expect(aviso.locator("li").first(), "a lista do que falta no Passo 6").toBeVisible();
-      await expect(p.getByTestId("pendencia-ao-sair-voltar")).toHaveText("Voltar ao Passo 6");
+      await expect(aviso.locator("p").first()).toHaveText(/^Ficou pendente no Passo 5 — /);
+      await expect(aviso.locator("li").first(), "a lista do que falta no Passo 5").toBeVisible();
+      await expect(p.getByTestId("pendencia-ao-sair-voltar")).toHaveText("Voltar ao Passo 5");
       await p.context().close();
     });
   }

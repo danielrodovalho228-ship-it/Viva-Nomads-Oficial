@@ -1,7 +1,7 @@
 // Portão pós-#1506/#1507 (Pista C, 29/10): E180 (entrada do anúncio novo, cópia local) e E222-B (renovar = aditivo); roda no lab-crítico deste PR.
 import { test, expect } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
-import { noPasso, abrirCadastroNovo } from "../fixtures/cadastro";
+import { noPasso, abrirCadastroNovo, preencherEnderecoLab } from "../fixtures/cadastro";
 
 /**
  * T54 — upload de foto do anúncio (ordem 99c4d365, F46–F48): a rota do servidor
@@ -55,6 +55,10 @@ test.describe("T54 — Upload de foto seguro", () => {
       await noPasso(page, "tipo");
       // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
       await page.getByTestId("v2-tipo-apartamento").click();
+      await page.getByTestId("cadastro-continuar").click();
+      // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço (Etapa 2) vem antes das Fotos.
+      await noPasso(page, "endereco");
+      await preencherEnderecoLab(page);
       await page.getByTestId("cadastro-continuar").click();
       await noPasso(page, "fotos");
       await page.getByTestId("etapa-fotos").locator('input[type="file"]').first().setInputFiles({

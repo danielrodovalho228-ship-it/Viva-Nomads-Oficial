@@ -78,7 +78,9 @@ test("barra do topo: 'N de 10 · Nome', os 10 passos, âmbar onde falta (W-2), �
   assert.match(s, /border-forest bg-forest text-white/);
   assert.match(s, /<CircleAlert\b/);
   assert.match(s, /<Check\b/);
-  assert.match(s, /mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-8/, "a régua das capturas aprovadas");
+  // Asserção alterada (E1436 fatia 1, 12/12): a régua é a mesma; com o texto "Etapa N de 10 · Nome" o texto e as pílulas
+  // ficam em coluna (altura estável, a t646), e sem texto (protótipo) segue a linha que quebra.
+  assert.match(s, /"mx-auto flex max-w-6xl gap-3 px-4 py-3 sm:px-8", p\.texto \? "flex-col items-start gap-2" : "flex-wrap items-center"/, "a régua das capturas aprovadas");
 });
 
 test("rodapé: Voltar e 'Guardado' à esquerda, um só primário à direita, a barra do passo N/10, fixo na largura toda", () => {

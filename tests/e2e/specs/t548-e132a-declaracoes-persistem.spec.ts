@@ -21,8 +21,9 @@ const ids: Record<string, string> = {};
 const EM_BRANCO = { iptuOk: false, habitavel: false, convencao: "" };
 
 async function abrirRevisao(page: import("@playwright/test").Page, id: string) {
-  await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=revisao`, { waitUntil: "domcontentloaded" });
-  await noPasso(page, "revisao", 30_000);
+  // Asserção alterada (E1436 fatia 1, 12/12): as declarações saem da revisão para a etapa 9, Documentos e confiança.
+  await page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=documentos`, { waitUntil: "domcontentloaded" });
+  await noPasso(page, "documentos", 30_000);
   await abrirSecoesPasso10(page, ["declaracoes"]);
   await expect(page.getByTestId("v2-revisao-declaracoes")).toBeVisible({ timeout: 20_000 });
 }
@@ -85,7 +86,7 @@ test.describe("T548 — E132-A: as declarações do Passo 10 não se perdem", ()
         .poll(async () => ((await adm().from("properties").select("draft_data").eq("id", id).single()).data?.draft_data as Record<string, { iptuOk?: boolean; habitavel?: boolean }> | null)?.declaracoesPasso10 ?? null, { timeout: 20_000 })
         .toMatchObject({ iptuOk: true, habitavel: true });
       await page.reload({ waitUntil: "domcontentloaded" });
-      await noPasso(page, "revisao", 30_000);
+      await noPasso(page, "documentos", 30_000); // Asserção alterada (E1436 fatia 1, 12/12): etapa 9.
       await abrirSecoesPasso10(page, ["declaracoes"]);
       await expect(caixa(page, "iptu")).toBeChecked({ timeout: 15_000 });
       await expect(caixa(page, "habitavel")).toBeChecked();

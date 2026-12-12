@@ -1,7 +1,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { test, expect, type Page, type Browser } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
-import { abrirSecoesPasso10 } from "../fixtures/cadastro";
+import { noPasso } from "../fixtures/cadastro";
 import { TAMANHOS } from "../fixtures/varredura";
 import { CLASSES, escutarImagens, varrerPagina, type Classe } from "../fixtures/varredura-pagina";
 import { emDiasBR } from "../fixtures/rascunho-cadastro";
@@ -120,10 +120,10 @@ test.describe("T665 — bloco 65: Passo 10 (E251 → E1328) — blocos à vista,
       const telemovel = largura < 640;
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): sem acordeão — quem opera, a
       // identidade, as declarações e o "Antes de publicar" ficam sempre à vista (nada abre nem fecha no toque).
-      await abrirSecoesPasso10(p);
-      const decl = p.getByTestId("v2-revisao-declaracoes");
-      await expect(decl.getByTestId("v2-declaracao-iptu")).toBeVisible();
-      await expect(decl.getByTestId("v2-declaracao-habitavel")).toBeVisible();
+      // Asserção alterada (E1436 fatia 1, 12/12): quem opera, a identidade e as declarações saem da revisão para a etapa 9,
+      // Documentos e confiança; na revisão fica o "Antes de publicar" com o aceite.
+      await expect(p.getByTestId("v2-revisao-antes")).toBeVisible();
+      await expect(p.getByTestId("etapa-revisar").getByTestId("v2-revisao-declaracoes")).toHaveCount(0);
       await expect(p.getByTestId("antes-secao-declaracoes-abrir")).toHaveCount(0);
       await expect(p.getByTestId("etapa-revisar").locator("[data-aberta]")).toHaveCount(0);
 
@@ -149,26 +149,26 @@ test.describe("T665 — bloco 65: Passo 10 (E251 → E1328) — blocos à vista,
         await expect.poll(() => naTela(p, "aceite-ia"), { message: `@${largura}: o aceite aparece depois do toque no motivo`, timeout: 5_000 }).toBe(true);
       }
 
-      // Motivo 2: com o aceite e a convenção "Não", falta a declaração → o motivo conta sem repetir o item (E260); o item
-      // fica no grupo do Passo 10 (sem "Resolver": resolve-se nas declarações, nesta mesma página).
+      // Motivo 2: com o aceite e a convenção "Não", falta a declaração → o motivo conta sem repetir o item (E260).
+      // Asserção alterada (E1436 fatia 1, 12/12): as declarações moram na etapa 9; vai-se lá pelo índice do topo (sem
+      // recarregar) e o "Continuar" volta à revisão; o item fica no grupo do Passo 9, com o "Resolver" que leva à etapa 9.
       await aceitarTermoIaSePreciso(p);
+      await p.getByTestId("v2-topo-passo-9").click();
+      await noPasso(p, "documentos", 30_000);
+      const decl = p.getByTestId("v2-revisao-declaracoes");
       await decl.getByTestId("convencao-no").click();
+      await expect(decl.getByTestId("v2-declaracao-iptu")).toBeVisible();
+      await expect(decl.getByTestId("v2-declaracao-habitavel")).toBeVisible();
+      await p.getByTestId("cadastro-continuar").click();
+      await noPasso(p, "revisao", 30_000);
       // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
       await expect(motivo).toHaveText("Resolva o item acima para publicar.");
       await expect(titulo).toHaveText("Falta 1 item para publicar");
       await expect(lista.getByTestId("v2-revisao-passo-1")).toHaveCount(0);
       await expect(lista.locator('[data-testid^="v2-revisao-passo-"]')).toHaveCount(1);
-      await expect(lista.getByTestId("v2-revisao-passo-10")).toContainText("Declarações do imóvel");
-      await expect(lista.getByTestId("v2-revisao-passo-10")).not.toContainText("Aceite do termo da IA");
-      await expect(lista.locator('[data-testid^="conferencia-resolver-"]')).toHaveCount(0);
-      // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): não há seção fechada a reabrir —
-      // no telemóvel, tocar no motivo desce até as declarações (sempre abertas); no computador elas já estão à vista.
-      if (telemovel) {
-        await p.evaluate(() => window.scrollTo(0, 0));
-        await motivo.click();
-        await expect.poll(() => naTela(p, "v2-revisao-declaracoes"), { message: `@${largura}: o motivo desce até as declarações`, timeout: 5_000 }).toBe(true);
-      }
-      await expect(decl.getByTestId("v2-declaracao-iptu")).toBeVisible();
+      await expect(lista.getByTestId("v2-revisao-passo-9")).toContainText("Declarações do imóvel");
+      await expect(lista.getByTestId("v2-revisao-passo-9")).not.toContainText("Aceite do termo da IA");
+      await expect(lista.getByTestId("conferencia-resolver-documentos")).toBeVisible();
       await p.screenshot({ path: `tests/laboratorio/saida/t665-motivo-declaracoes-${largura}.png` });
       await p.context().close();
     });

@@ -46,10 +46,11 @@ test.describe("T682 — E258: a conferência explica o opcional vazio; o Passo 5
       const lista = p.getByTestId("v2-revisao-falta");
       await expect(lista).toBeVisible({ timeout: 30_000 });
       await expect(p.locator("#falta-titulo")).not.toHaveText("");
-      await expect(lista.getByTestId("v2-revisao-passo-3")).toHaveCount(0);
+      // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço é o Passo 2 e a Disponibilidade o Passo 7.
+      await expect(lista.getByTestId("v2-revisao-passo-2")).toHaveCount(0);
       // A data de início é resposta obrigatória desde o E1322 (nada nasce decidido): o Passo 9 aparece só com esse item,
       // na frase da prontidão — nunca com a nota do opcional vazio.
-      await expect(lista.getByTestId("v2-revisao-passo-9").locator("li")).toHaveText([new RegExp(`^${ROTULO_FALTA_DISPONIBILIDADE}`)]);
+      await expect(lista.getByTestId("v2-revisao-passo-7").locator("li")).toHaveText([new RegExp(`^${ROTULO_FALTA_DISPONIBILIDADE}`)]);
       await expect(p.locator('[data-testid^="conferencia-nota-"]')).toHaveCount(0);
       await expect(lista).not.toContainText("O que tem por perto");
       await expect(lista).not.toContainText(NOTA_SEM_DATA_INICIO);
@@ -60,8 +61,8 @@ test.describe("T682 — E258: a conferência explica o opcional vazio; o Passo 5
       const q = await abrirPasso(browser, { email: dono.email, senha }, ids.comCep!, "revisao", w);
       const listaQ = q.getByTestId("v2-revisao-falta");
       await expect(listaQ).toBeVisible({ timeout: 30_000 });
-      await expect(listaQ.getByTestId("v2-revisao-passo-3")).toHaveCount(0);
-      await expect(listaQ.getByTestId("v2-revisao-passo-9")).toHaveCount(0);
+      await expect(listaQ.getByTestId("v2-revisao-passo-2")).toHaveCount(0);
+      await expect(listaQ.getByTestId("v2-revisao-passo-7")).toHaveCount(0);
       await expect(q.locator('[data-testid^="conferencia-nota-"]')).toHaveCount(0);
       await listaQ.scrollIntoViewIfNeeded();
       await q.screenshot({ path: `${SAIDA}/t682-conferencia-com-${w}.png`, fullPage: w === 390 });
