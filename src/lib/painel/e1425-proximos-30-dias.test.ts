@@ -49,7 +49,8 @@ test("a janela: hoje e os 29 dias seguintes; os quatro grupos, nesta ordem", () 
   assert.deepEqual(GRUPOS_PROXIMOS.map((g) => [g.id, g.titulo]), [
     ["chegadas", "Chegadas"],
     ["saidas", "Saídas"],
-    ["visitas", "Visitas"],
+    // Asserção alterada (conformidade com o mockup de 11/12): "Visitas marcadas", o nome do mockup.
+    ["visitas", "Visitas marcadas"],
     ["a_terminar", "Contratos a terminar sem renovação"],
   ]);
 });

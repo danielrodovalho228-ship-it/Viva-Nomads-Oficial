@@ -15,13 +15,13 @@ import { estadoDocumentos, TEXTO_NOVO_EM_ANALISE } from "../documento/vigente.ts
 import { textoDaPausa } from "../anuncio/pausa.ts";
 
 export const GRUPOS_PENDENCIAS = [
-  { id: "documentos", titulo: "Documentos à espera de aprovação", vazio: "Nenhum documento à espera de aprovação." },
+  { id: "documentos", titulo: "Documentos do imóvel por aprovar", vazio: "Nenhum documento do imóvel por aprovar." },
   { id: "mensagens", titulo: "Mensagens por responder", vazio: "Nenhuma mensagem por responder." },
   { id: "pausados", titulo: "Anúncios pausados", vazio: "Nenhum anúncio pausado." },
 ] as const;
 export type GrupoPendencias = (typeof GRUPOS_PENDENCIAS)[number]["id"];
 
-export const DOCUMENTO_EM_ANALISE = "A Viva está conferindo o documento. O anúncio só vai ao ar depois da aprovação.";
+export const DOCUMENTO_EM_ANALISE = "A Viva está conferindo o documento. Até ser aprovado, o anúncio não vai ao ar e o imóvel não recebe avisos de pedidos.";
 
 export interface ImovelPendencias {
   id: string;

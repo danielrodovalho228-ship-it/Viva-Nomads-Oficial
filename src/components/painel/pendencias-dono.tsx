@@ -16,7 +16,7 @@ export function PendenciasDono({ pendencias }: { pendencias: PendenciasDoDono | 
       <div className="flex items-center gap-2">
         <ListChecks className="h-5 w-5 text-forest" aria-hidden />
         <h2 id="pendencias-dono-titulo" className="font-title text-lg font-semibold text-ink">
-          Pendências
+          O que está pendente
         </h2>
       </div>
       {pendencias.estado === "sem_leitura" && (
