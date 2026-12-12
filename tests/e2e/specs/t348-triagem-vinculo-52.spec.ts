@@ -102,7 +102,8 @@ test.describe("T348 — Prompt 52: triagem do morador (vínculo)", () => {
   test("0. chave desligada: nenhuma tela nova e o envio responde 404", async ({ browser }) => {
     const m = await abrir(browser, morador.email, 390, false);
     await m.goto("/dashboard/candidaturas", { waitUntil: "domcontentloaded" });
-    await expect(m.getByRole("heading", { name: "Minhas candidaturas" })).toBeVisible({ timeout: 30_000 });
+    // Asserção alterada (E1421, ordem 2397): o título é o nome da aba ("Candidaturas").
+    await expect(m.getByRole("heading", { level: 1, name: "Candidaturas", exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(m.getByTestId("triagem-vinculo")).toHaveCount(0);
     const r = await m.request.post("/api/upload/triagem-vinculo", { multipart: { tipo: "carta_empregador", file: { name: "carta.pdf", mimeType: "application/pdf", buffer: pdf() } } });
     expect(r.status()).toBe(404);
