@@ -10,6 +10,7 @@ import { linhasDetalhes } from "./detalhes-anuncio.ts";
 import { textoCompromissoManutencao } from "../conforto/exibicao.ts";
 import { amenityKeysFromLabels } from "../amenities.ts";
 import { linhaPetsPublica } from "./pets-regras.ts";
+import { seloSeguroVisivel } from "./nada-nasce-decidido.ts";
 
 export type ChaveDestaque = "saude" | "educacao" | "trabalho" | "internet" | "ar" | "pronto" | "vaga";
 export interface Destaque {
@@ -52,14 +53,12 @@ export function descricaoPrecisaMostrarMais(descricao: string | null | undefined
   return (descricao ?? "").trim().length > LIMITE_DESCRICAO_CURTA;
 }
 
-export type ChaveBomSaber = "cancelamento" | "regras" | "seguranca" | "manutencao";
+export type ChaveBomSaber = "caucao" | "cancelamento" | "seguranca" | "manutencao";
 export interface LinhaBomSaber {
   chave: ChaveBomSaber;
   titulo: string;
   resumo: string;
   detalhe: string[];
-  /** Só em "regras": as mesmas linhas do detalhe, cada uma com a chave do seu ícone. */
-  itens?: ItemRegraCasa[];
 }
 
 export type ChaveItemRegra = "pessoas" | "pets" | "criancas" | "entrada" | "saida" | ChaveRegraCasa;
@@ -132,29 +131,34 @@ export function linhaManutencaoBomSaber(): LinhaBomSaber {
   return { chave: "manutencao", titulo: "Manutenção", resumo: partes[0], detalhe: partes };
 }
 
-/** As 4 linhas do bloco "Bom saber". O detalhe completo das regras continua em "Regras da estadia". */
-export function linhasBomSaber(p: Property): LinhaBomSaber[] {
-  const itens = itensRegrasCasa(p);
-  const curtos = itens.slice(0, MAX_RESUMO_REGRAS).map((x, k) => (k === 0 ? x.texto : x.texto.charAt(0).toLowerCase() + x.texto.slice(1)));
-  const regras = curtos.length > 0 ? curtos.join(" · ") : "Veja entrada, saída, pessoas e pets";
+/*
+  E1454 fatia 1: o primeiro tema do "Bom saber" é "Caução e pagamento" (o texto aprovado no mockup, que saiu da caixa das
+  "Regras da estadia"). As regras da casa já não se repetem aqui: vivem só em "Regras da estadia" (acaba o "Sem regras
+  informadas ainda").
+*/
+export const CAUCAO_PAGAMENTO_RESUMO = "O valor mensal vai direto ao proprietário";
+export const CAUCAO_PAGAMENTO_DETALHE =
+  "Caução conforme contrato, registrada e documentada pela plataforma, e devolvida após a conferência de saída. O pagamento do valor mensal é feito direto ao proprietário. A plataforma conecta, confere a documentação do imóvel e registra a negociação, mas nunca recebe o dinheiro.";
+export const ACEITA_SEGURO_FIANCA = "Aceita Seguro-Fiança.";
 
+/** As 4 linhas do bloco "Bom saber": caução e pagamento, cancelamento, segurança e manutenção. */
+export function linhasBomSaber(p: Property): LinhaBomSaber[] {
   const priv = linhasPrivacidadePublica(p.privacidade, p.chegadaEPedido?.tipoEntrada);
   const declarado = priv.filter((l) => /câmera|^Acesso:/i.test(l));
   const seguranca = declarado.length > 0 ? declarado.join(" · ") : RESUMO_SEGURANCA_SEM_DECLARACAO;
 
   return [
     {
+      chave: "caucao",
+      titulo: "Caução e pagamento",
+      resumo: CAUCAO_PAGAMENTO_RESUMO,
+      detalhe: seloSeguroVisivel(p.acceptsInsurance) ? [CAUCAO_PAGAMENTO_DETALHE, ACEITA_SEGURO_FIANCA] : [CAUCAO_PAGAMENTO_DETALHE],
+    },
+    {
       chave: "cancelamento",
       titulo: "Cancelamento",
       resumo: "Antes do contrato assinado, nada é cobrado",
       detalhe: [...CANCELAMENTO_DETALHE],
-    },
-    {
-      chave: "regras",
-      titulo: "Regras da casa",
-      resumo: regras,
-      detalhe: itens.length > 0 ? itens.map((x) => x.texto) : ["Sem regras informadas ainda."],
-      itens,
     },
     {
       chave: "seguranca",

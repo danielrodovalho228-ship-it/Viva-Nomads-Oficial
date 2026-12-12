@@ -3,7 +3,7 @@
   A ronda das 18h viu as três "fechadas": o conteúdo ficava atrás de um botão que abria uma folha (BottomSheet), e no
   "Bom saber" cada linha cortava o resumo em 2 linhas. Prova de RENDERIZAÇÃO dos .tsx reais (só os ícones são dublês,
   e1351-render-harness/loader.mjs): todo o texto está no HTML sem nenhum toque.
-   • A1: Bom saber — título, resumo e todo o detalhe de cada linha; as regras da casa item a item; a ligação às regras.
+   • A1: Bom saber — título e todo o detalhe de cada tema (E1454 fatia 1: sem as regras da casa, que vivem só em "Regras da estadia").
    • A2: Nível — os três níveis com o critério e as quatro frases de "Como funcionam os níveis".
    • A3: Padrão mínimo — a frase dos N itens e cada item com rótulo e critério.
    • A4: nenhuma das três fontes tem folha, botão, estado, clique, corte de texto ou seta de "abrir".
@@ -32,32 +32,17 @@ const { PadraoMinimoImovel } = await import("../conforto/padrao-minimo-imovel.ts
 const esc = (s: string) => renderToStaticMarkup(h("span", null, s)).slice(6, -7);
 const tem = (html: string, s: string, onde: string) => assert.ok(html.includes(esc(s)), `${onde}: falta no HTML sem toque — «${s}»`);
 
-test("A1: Bom saber — cada linha aberta, com todo o detalhe e as regras item a item", () => {
+// Asserção alterada (E1454 fatia 1, 12/12): o Bom saber já não traz as regras da casa (vivem só no bloco único
+// "Regras da estadia"), nem o "Sem regras informadas ainda.", nem a ligação às regras; o 1º tema é "Caução e pagamento".
+// Continua: cada tema aberto, com o título e todo o detalhe no HTML sem toque.
+test("A1: Bom saber — cada tema aberto, com todo o detalhe (sem as regras da casa)", () => {
   for (const p of SAMPLE_PROPERTIES) {
     const html = renderToStaticMarkup(h(BomSaber, { property: p }));
     for (const l of linhasBomSaber(p)) {
       tem(html, l.titulo, `${p.id} ${l.chave}`);
-      // H16 (Superfície 4): sem a capacidade, um anúncio que só tinha ela cai no "Sem regras informadas ainda."
-      if (l.itens && l.itens.length > 0 && l.itens.every((it) => it.chave === "pessoas")) {
-        tem(html, "Sem regras informadas ainda.", `${p.id} ${l.chave}`);
-        assert.doesNotMatch(html, /data-testid="regra-casa-pessoas"/, `${p.id}: sem a capacidade repetida`);
-      } else if (l.itens && l.itens.length > 0) {
-        assert.match(html, /data-testid="regras-casa-lista"/, `${p.id}: lista das regras da casa`);
-        for (const it of l.itens) {
-          // MUDANÇA DECLARADA (Superfície 4, H16 — decisão do Gerente de 07/12): a capacidade fica só na linha-síntese do
-          // topo; o Bom saber não a repete. As outras regras continuam item a item.
-          if (it.chave === "pessoas") {
-            assert.doesNotMatch(html, /data-testid="regra-casa-pessoas"/, `${p.id}: sem a capacidade repetida`);
-            continue;
-          }
-          assert.match(html, new RegExp(`data-testid="regra-casa-${it.chave}"`), `${p.id}: regra ${it.chave}`);
-          tem(html, it.texto, `${p.id} regra ${it.chave}`);
-        }
-      } else {
-        for (const t of l.detalhe) tem(html, t, `${p.id} ${l.chave}`);
-      }
+      for (const t of l.detalhe) tem(html, t, `${p.id} ${l.chave}`);
     }
-    assert.match(html, /href="#regras-da-estadia"/, `${p.id}: ligação às regras da estadia`);
+    assert.doesNotMatch(html, /Sem regras informadas ainda|regra-casa-|href="#regras-da-estadia"/, `${p.id}: regras fora do Bom saber`);
   }
 });
 

@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fumoParaSmokingAllowed, horaFalada, linhasRegrasCasa, normalizarRegrasCasa } from "./regras-casa.ts";
 import { itensRegrasCasa, linhasBomSaber } from "./resumos-imovel.ts";
+import { regrasDaEstadia } from "./regras-estadia.ts";
 import type { Property } from "../types.ts";
 
 const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
@@ -46,12 +47,14 @@ test("folha Regras da casa: fatos de sempre + regras definidas; nada de 'não in
   const antigo = imovel({ maxGuests: 3, petsAllowed: false });
   assert.deepEqual(itensRegrasCasa(antigo).map((i) => i.texto), ["Até 3 pessoas", "Sem pets"], "o print do Daniel continua igual sem regra nova");
   const novo = imovel({ maxGuests: 3, petsAllowed: false, regrasCasa: normalizarRegrasCasa(COMPLETA)! });
-  const regras = linhasBomSaber(novo)[1];
-  assert.deepEqual(regras.itens!.map((i) => i.chave), ["pessoas", "pets", "silencio", "fumo", "festas", "visitas"]);
-  assert.equal(regras.resumo, "Até 3 pessoas · sem pets", "o resumo continua com os 2 primeiros fatos");
-  assert.doesNotMatch(regras.detalhe.join(" "), /não informad|não definid/i);
-  const soFestas = linhasBomSaber(imovel({ regrasCasa: { festas: "permitido" } }))[1];
-  assert.deepEqual(soFestas.detalhe, ["Festas e eventos são permitidos"]);
+  // Asserção alterada (E1454 fatia 1, 12/12): as regras da casa saíram do Bom saber e vivem só no bloco único "Regras da estadia"
+  // (regrasDaEstadia); a capacidade já não se repetia (H16) e o resumo de 2 fatos deixou de existir.
+  assert.ok(!linhasBomSaber(novo).some((l) => (l.chave as string) === "regras"));
+  const regras = regrasDaEstadia(novo);
+  assert.deepEqual(regras.map((i) => i.chave).filter((c) => c !== "duracao"), ["pets", "silencio", "fumo", "festas", "visitas"]);
+  assert.doesNotMatch(regras.map((r) => r.valor).join(" "), /não informad|não definid/i);
+  const soFestas = regrasDaEstadia(imovel({ regrasCasa: { festas: "permitido" } }));
+  assert.deepEqual(soFestas.find((r) => r.chave === "festas")?.valor, "Festas e eventos são permitidos");
 });
 
 test("fumo estruturado acerta o smoking_allowed antigo; sem fumo, não mexe", () => {
@@ -89,8 +92,11 @@ test("formulário e servidor: editor tem o grupo, servidor valida, página lê �
   assert.match(acoes, /\.update\(\{ regras_casa: regras/);
   const dados = ler("src/lib/data/properties.ts");
   assert.match(dados, /select\("regras_casa"\)/);
-  const folha = ler("src/components/property/bom-saber.tsx");
-  assert.match(folha, /ICONES_REGRA\[it\.chave\]/);
+  // Asserção alterada (E1454 fatia 1, 12/12): a página lê as regras da casa no bloco único "Regras da estadia" (não mais no Bom saber),
+  // cada uma com o seu ícone.
+  const folha = ler("src/components/property/stay-rules.tsx");
+  assert.match(folha, /regrasDaEstadia\(property\)/);
+  assert.match(folha, /ICONE\[r\.chave\]/);
 });
 
 test("conformidade (mockup cadastro-imovel-06): o Passo 6 do cadastro tem as regras da casa, salvas no rascunho e no anúncio criado", () => {

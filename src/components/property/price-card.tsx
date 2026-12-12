@@ -1,4 +1,5 @@
 import { CaixaDoTotal } from "@/components/property/caixa-do-total";
+import { IconeRelogio } from "@/components/property/icones-desenho";
 import { isExemplo } from "@/lib/demo-listing";
 import { FileText, MapPinned } from "lucide-react";
 import type { Property } from "@/lib/types";
@@ -39,7 +40,7 @@ function disponivelFuturo(iso?: string): string | null {
  * rolagem própria cortando o topo e os campos de baixo). A frase
  * "não segura dinheiro" fica só no topo (sem repetir no pé, para o cartão caber na coluna até as Avaliações).
  */
-export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMinimaAviso = null, disponivelDesde = null }: { property: Property; actions: React.ReactNode; meses?: number; dias?: number | null; /** E725: duração escolhida abaixo do mínimo (em dias do mínimo): mostra só o aviso, sem total da estadia. */ estadiaMinimaAviso?: number | null; /** E673: a primeira entrada possível (olhando os períodos ocupados); sem ela, a data do cadastro. */ disponivelDesde?: string | null }) {
+export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMinimaAviso = null, disponivelDesde = null, resposta = null }: { property: Property; actions: React.ReactNode; /** E1454 fatia 1: "Lúcia costuma responder em até 12 horas" (só dado real), junto ao preço, no computador. */ resposta?: string | null; meses?: number; dias?: number | null; /** E725: duração escolhida abaixo do mínimo (em dias do mínimo): mostra só o aviso, sem total da estadia. */ estadiaMinimaAviso?: number | null; /** E673: a primeira entrada possível (olhando os períodos ocupados); sem ela, a data do cadastro. */ disponivelDesde?: string | null }) {
   // Custo total do mês pela FONTE ÚNICA — o mesmo número do cartão da busca e da barra do celular.
   const mes = calcularTotalMensal(property);
   // E1322: a data pública só existe sobre uma data declarada pelo dono; a calculada (E673) só vale sobre ela.
@@ -131,6 +132,14 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
         <span className="text-lg font-semibold tabular-nums text-forest">{formatBRL(mes.total)}</span>
       </p>
       <div className="mt-3">{actions}</div>
+      {/* E1454 fatia 1 (mockup do computador): o tempo de resposta junto ao preço, logo abaixo do pedido. No celular ele fica
+          no topo, com a composição de custos (o cartão empilhado no fim não o repete). */}
+      {resposta && (
+        <p className="mt-3 hidden items-center gap-2 text-sm text-ink lg:flex" data-testid="resposta-junto-preco-cartao">
+          <IconeRelogio className="h-[19px] w-[19px] shrink-0 text-sage" aria-hidden />
+          {resposta}
+        </p>
+      )}
 
       {dataPublica && (
         // Superfície 4 (H16 + L-382, decisão do Gerente de 07/12): a data mora AQUI, uma vez na página, com o rótulo dos

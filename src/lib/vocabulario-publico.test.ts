@@ -20,9 +20,13 @@ test("#142: regras do anúncio e páginas públicas sem hóspede/check-in/reserv
   // MUDANÇA DECLARADA (Superfície 4, H16 — decisão do Gerente de 07/12): a capacidade saiu das Regras da estadia (fica só
   // na linha-síntese do topo); o vocabulário segue sem "Hóspedes".
   assert.doesNotMatch(regras, /label: "Moradores"/);
-  assert.match(regras, /label: "Entrada"/);
-  assert.match(regras, /label: "Saída"/);
-  assert.match(regras, /Caução e pagamento/);
+  // Asserção alterada (E1454 fatia 1, 12/12): os rótulos vêm de regrasDaEstadia (bloco único); "Caução e pagamento" é o 1º tema
+  // do Bom saber. O vocabulário segue o mesmo (sem Hóspedes/Check-in).
+  const bloco = ler("lib/anuncio/regras-estadia.ts");
+  assert.doesNotMatch(bloco, /rotulo: "Hóspedes"|rotulo: "Check-(in|out)"|rotulo: "Moradores"|Garantias e pagamento/);
+  assert.match(bloco, /rotulo: "Entrada"/);
+  assert.match(bloco, /rotulo: "Saída"/);
+  assert.match(ler("lib/anuncio/resumos-imovel.ts"), /titulo: "Caução e pagamento"/);
   const precos = ler("app/(public)/precos/page.tsx");
   assert.doesNotMatch(precos, /a reserva é fechada|valor mensal da reserva/);
   const empresas = ler("app/(public)/empresas/page.tsx");
@@ -40,8 +44,9 @@ test("#143: /empresas não promete aceite do recibo nem tem frase interna", () =
 });
 
 test("#142 (ajuste do Moacir): 'Até as', busca com Moradores e calendário sem 'reserva' visível", () => {
-  assert.match(ler("components/property/stay-rules.tsx"), /`Até as \$\{/);
-  assert.doesNotMatch(ler("components/property/stay-rules.tsx"), /Até às/);
+  // Asserção alterada (E1454 fatia 1, 12/12): o horário de saída é escrito em regrasDaEstadia (bloco único).
+  assert.match(ler("lib/anuncio/regras-estadia.ts"), /`Até as \$\{/);
+  assert.doesNotMatch(ler("lib/anuncio/regras-estadia.ts"), /Até às/);
   const busca = ler("app/(public)/buscar/search-client.tsx");
   assert.doesNotMatch(busca, /aria-label="Hóspedes"|"hóspedes"|`\$\{total\} hóspedes`|: "Hóspedes"/);
   // Asserção alterada (E1397, 11/12): o contador de moradores mudou-se para a folha "Buscar"; a palavra é a mesma.

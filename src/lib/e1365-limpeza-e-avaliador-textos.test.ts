@@ -199,8 +199,9 @@ test("E1378 — no anúncio (cartão de preço e regras da estadia) e na propost
   assert.ok(taxa.rotulo.startsWith(INICIO_LINHA_LIMPEZA), taxa.rotulo);
   const proposta = resumoSolicitacao({ monthlyPrice: 2500, hoje: "2026-10-16", limpezaEstadia: PACOTE }).linhas.find((x) => x.rotulo === "Limpeza")!;
   assert.ok(proposta.valor.startsWith(INICIO_LINHA_LIMPEZA), proposta.valor);
-  const regras = fonteSemComentarios(readFileSync(join(SRC, "components/property/stay-rules.tsx"), "utf8"));
-  assert.match(regras, /\{ icon: Sparkles, label: "Limpeza", value: linhaLimpezaEstadia\(property\.limpezaEstadia\) \}/);
+  // Asserção alterada (E1454 fatia 1, 12/12): as linhas das Regras saem de regrasDaEstadia (bloco único do mockup).
+  const regras = fonteSemComentarios(readFileSync(join(SRC, "lib/anuncio/regras-estadia.ts"), "utf8"));
+  assert.match(regras, /\{ chave: "limpeza", rotulo: "Limpeza", valor: linhaLimpezaEstadia\(p\.limpezaEstadia\) \}/);
   assert.doesNotMatch(regras, /textoLimpezaEstadia/, "as regras da estadia não montam a linha à mão");
 });
 

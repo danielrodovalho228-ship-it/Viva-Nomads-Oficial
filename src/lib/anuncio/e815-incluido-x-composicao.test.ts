@@ -38,6 +38,8 @@ test("a regra: contas cobradas (estimativa ou medidas à parte) e condomínio co
 });
 
 test("a página passa os custos do anúncio para as Regras", () => {
-  const regras = readFileSync(new URL("../../components/property/stay-rules.tsx", import.meta.url), "utf8");
-  assert.match(regras, /custos: \{ utilitiesMode: property\.utilitiesMode, utilitiesEstimate: property\.utilitiesEstimate, condoFee: property\.condoFee \}/);
+  // Asserção alterada (E1454 fatia 1, 12/12): as linhas das Regras saem de regrasDaEstadia (bloco único), que passa os mesmos custos.
+  const regras = readFileSync(new URL("./regras-estadia.ts", import.meta.url), "utf8");
+  assert.match(regras, /custos: \{ utilitiesMode: p\.utilitiesMode, utilitiesEstimate: p\.utilitiesEstimate, condoFee: p\.condoFee \}/);
+  assert.match(readFileSync(new URL("../../components/property/stay-rules.tsx", import.meta.url), "utf8"), /regrasDaEstadia\(property\)/);
 });

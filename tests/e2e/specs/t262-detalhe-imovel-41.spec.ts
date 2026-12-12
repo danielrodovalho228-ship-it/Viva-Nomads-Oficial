@@ -88,7 +88,10 @@ for (const largura of LARGURAS) {
         await page.getByTestId("galeria-ver-todas").click();
         await expect(page.getByTestId("galeria-lightbox")).toBeVisible();
         await page.keyboard.press("Escape");
-        const icones = page.getByTestId("titulo-icones");
+        // Asserção alterada (E1454 fatia 1, 12/12): no computador, partilhar e coração ficam POR CIMA da galeria (mockup aprovado),
+        // como no celular; o topo do título já não os repete.
+        await expect(page.getByTestId("titulo-icones")).toHaveCount(0);
+        const icones = m.getByTestId("galeria-acoes-mosaico");
         await expect(icones.getByTestId("coracao")).toBeVisible();
         await expect(icones.getByRole("button", { name: "Compartilhar" })).toBeVisible();
       }

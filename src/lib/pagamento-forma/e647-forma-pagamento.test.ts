@@ -117,7 +117,8 @@ test("INERTE com a chave desligada: a chave só liga com 'on', o servidor guarda
   assert.match(ler("src/config/chaves-ambiente.ts"), /nome: "FORMA_PAGAMENTO_DONO_ATIVA"[\s\S]*?NEXT_PUBLIC_FORMA_PAGAMENTO_DONO_ATIVA/);
   const acoes = ler("src/lib/data/actions.ts");
   assert.match(acoes, /FORMA_PAGAMENTO_DONO_ATIVA \? \(pagamentoEnviado \?\? pagamentoGravado\) : pagamentoGravado/);
-  assert.match(ler("src/components/property/stay-rules.tsx"), /FORMA_PAGAMENTO_DONO_ATIVA \? normalizarEscolha\(/);
+  // Asserção alterada (E1454 fatia 1, 12/12): a linha da forma de pagamento sai de regrasDaEstadia (bloco único), com a mesma chave.
+  assert.match(ler("src/lib/anuncio/regras-estadia.ts"), /FORMA_PAGAMENTO_DONO_ATIVA \? normalizarEscolha\(/);
   const editor = ler("src/app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");
   assert.match(editor, /FORMA_PAGAMENTO_DONO_ATIVA && <FormaPagamentoCampo/);
   assert.match(editor, /\.\.\.\(FORMA_PAGAMENTO_DONO_ATIVA \? \{ pagamento \} : \{\}\)/);
