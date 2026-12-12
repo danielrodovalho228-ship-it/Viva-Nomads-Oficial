@@ -2573,6 +2573,9 @@ export async function reativarAnuncio(id: string): Promise<ResultadoPausa> {
   // Auditoria de erros (achado nº 2): nada de texto cru do banco na tela. As mensagens dos gatilhos de publicação
   // (em português, nossas) passam; o resto vira a frase em português (erroBancoPT).
   if (error || !data?.length) return { ok: false, erro: erroBancoPT(error, MSG_REATIVAR_FALHOU) };
+  // Reativação (defeito): o MESMO caminho da publicação — os pedidos de moradia que o anúncio atende e as buscas
+  // guardadas. A fila dos proativos não avisa o mesmo morador do mesmo anúncio duas vezes em 30 dias.
+  await avisarPedidosDoImovel(id).catch(() => null);
   await avisarBuscasDoImovel(id).catch(() => null);
   revalidarPausa(id);
   return { ok: true, mensagem: "Anúncio reativado: ele voltou para a busca." };

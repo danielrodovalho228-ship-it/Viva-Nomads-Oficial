@@ -28,6 +28,14 @@ export function chaveProativo(usuarioId: string, evento: EventoNaFila, refId: st
   return ["proativo", evento, usuarioId, refId, ciclo].filter(Boolean).join(":");
 }
 
+/**
+ * Reativação de anúncio (defeito): o aviso de imóvel ao morador — pelo pedido (pedido_imovel_novo) ou pela busca guardada
+ * (saved_search_match) — sai no máximo uma vez a cada 30 dias por pessoa e anúncio. A chave da fila já não repete o mesmo
+ * evento; a janela cobre os dois eventos juntos (publicar, pausar e reativar não manda o mesmo anúncio duas vezes).
+ */
+export const JANELA_AVISO_IMOVEL_DIAS = 30;
+export const EVENTOS_AVISO_IMOVEL: readonly EventoNaFila[] = ["pedido_imovel_novo", "saved_search_match"];
+
 /** O dia (yyyy-mm-dd) em Brasília (E1165: a fonte única, fuso de verdade). */
 export function diaBrasilia(d: Date): string {
   return hojeEmBrasilia(d);

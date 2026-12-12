@@ -11,7 +11,7 @@ import { montarEmailProativo, type ItemProativo } from "./email-proativo";
 import { textoDoAviso } from "@/lib/pedidos/aviso-dono";
 import { imoveisForaDaBusca, niveisPublicos } from "@/lib/anuncio/visibilidade-servidor";
 import { visivelPublicamente } from "@/lib/anuncio/visibilidade-publica";
-import { CATEGORIA_PROATIVOS, chaveProativo, escolherLote, eventoDoEnvio, podeEnviarProativo, urlsDescadastro, type EventoNaFila, type PodeEnviar } from "./proativos";
+import { CATEGORIA_PROATIVOS, EVENTOS_AVISO_IMOVEL, JANELA_AVISO_IMOVEL_DIAS, chaveProativo, escolherLote, eventoDoEnvio, podeEnviarProativo, urlsDescadastro, type EventoNaFila, type PodeEnviar } from "./proativos";
 
 /*
   E264-B — fila e envio dos e-mails PROATIVOS (SERVER-ONLY). Quem gera o aviso só ENFILEIRA (uma linha por pessoa,
@@ -29,6 +29,25 @@ export async function enfileirarProativo(
   admin: Admin,
   p: { usuarioId: string; evento: EventoNaFila; refId: string; ciclo?: string | null; extra?: Record<string, unknown> },
 ): Promise<boolean> {
+  // Reativação de anúncio: o mesmo morador não é avisado do mesmo anúncio duas vezes em 30 dias (pedido ou busca). Um
+  // aviso descartado antes do envio não conta. Sem ler a fila, não enfileira (nunca duas vezes).
+  if (EVENTOS_AVISO_IMOVEL.includes(p.evento)) {
+    const desde = new Date(Date.now() - JANELA_AVISO_IMOVEL_DIAS * 86_400_000).toISOString();
+    const { data: recentes, error: erroJanela } = await admin
+      .from("emails_proativos")
+      .select("id")
+      .eq("usuario_id", p.usuarioId)
+      .eq("ref_id", p.refId)
+      .in("evento", [...EVENTOS_AVISO_IMOVEL])
+      .gte("criado_em", desde)
+      .is("descartado_em", null)
+      .limit(1);
+    if (erroJanela) {
+      console.error("[proativos] janela do aviso de imóvel ilegível:", erroJanela.message);
+      return false;
+    }
+    if ((recentes ?? []).length) return false;
+  }
   const { error } = await admin.from("emails_proativos").insert({
     usuario_id: p.usuarioId,
     evento: p.evento,
