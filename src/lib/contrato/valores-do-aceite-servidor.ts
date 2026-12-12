@@ -129,10 +129,6 @@ async function exigirAceiteAnteriorAMarca(db: Db, leadId: string): Promise<void>
   throw new AceiteSemCopia(aceitoEm, aceitoEm === undefined ? "momento do aceite ilegível" : "aceite depois da 0390 sem a cópia dos valores do aceite");
 }
 
-/**
- * O caso raro tratado: desfaz o aceite (só este: aceite, o mesmo accepted_at, e sem contrato desta candidatura), cria o
- * alerta no admin com o erro e devolve a frase da tela. Sem o momento lido, não desfaz às cegas (o alerta diz isso).
- */
 /** Janela do filtro de repetidos do alerta "não desfeito": a mesma candidatura não gera outro P1 dentro dela. */
 const JANELA_DO_ALERTA_MS = 24 * 3_600_000;
 
@@ -155,6 +151,10 @@ async function jaAvisadoHaPouco(db: Db, leadId: string): Promise<boolean> {
   }
 }
 
+/**
+ * O caso raro tratado: desfaz o aceite (só este: aceite, o mesmo accepted_at, e sem contrato desta candidatura), cria o
+ * alerta no admin com o erro e devolve a frase da tela. Sem o momento lido, não desfaz às cegas (o alerta diz isso).
+ */
 export async function tratarAceiteSemCopia(db: Db, leadId: string, e: AceiteSemCopia): Promise<string> {
   let desfeito = false;
   if (e.aceitoEm !== undefined) {
