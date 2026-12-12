@@ -36,6 +36,7 @@ import {
 } from "@/lib/estadia/estadia";
 import { instrucoesEfetivas, instrucoesLiberadas, instrucoesParaEditar, instrucoesPreenchidas, normalizarInstrucoes, textoAntesDaLiberacao, type Instrucoes } from "@/lib/estadia/instrucoes";
 import { blocoIniciado, linhaDoHistorico, mesesNaoIniciados, type BlocoAtual, type MudancasAditivo } from "@/lib/estadia/aditivo";
+import { cartaoAChegar, type CartaoAChegar } from "@/lib/painel/estadia-a-chegar";
 import { caucaoDoChecklist, estadoCaucao as estadoCaucaoUnico } from "@/lib/caucao-estado";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -239,6 +240,44 @@ async function fotoDoImovel(admin: SupabaseClient, propertyId: string): Promise<
 }
 
 /** A página inteira, já na visão do papel de quem está olhando. */
+/** A entrada da função única da caução (blocos aceitos e pagamentos do contrato). */
+function entradaCaucaoDoContrato(c: LinhaContratoEstadia) {
+  const blocos = blocosOrdenados(c).filter((b) => b.status !== "nao_aceito");
+  return {
+    garantia: c.garantia,
+    blocos: blocos.map((b) => ({ caucao: b.caucao, caucaoStatus: b.caucao_status })),
+    pagamentos: (c.pagamentos_bloco ?? []).map((p) => ({ tipo: p.tipo, valor: p.valor ?? 0, confirmado: p.confirmado_pelo_inquilino, anulado: !!p.anulado_em })),
+  };
+}
+
+/**
+ * O checklist antes da entrada de um contrato, pelo estado real do banco (L2-B item 12: a mesma função dos Contratos e
+ * da Garantias decide a caução). E1467, fatia 3: uma fonte só para a página da estadia e para o Início.
+ */
+export function checklistDoContrato(
+  c: LinhaContratoEstadia,
+  papel: PapelEstadia,
+  o: { conferencia: RespostaConferencia[] | null; prazoConferencia: Date | null; ocupantesPreenchidos: number; instrucoesPublicadas: boolean },
+): ItemChecklist[] {
+  const pagamentos = c.pagamentos_bloco ?? [];
+  const entradaCaucao = entradaCaucaoDoContrato(c);
+  return checklistAntesDaEntrada(
+    {
+      assinadoProprietario: !!c.assinado_proprietario_em,
+      assinadoInquilino: !!c.assinado_inquilino_em,
+      primeiroPagamento: primeiroPagamentoConfirmado(pagamentos),
+      // E1068: o estado do meio (registrado pelo proprietário, à espera do morador), das mesmas fontes do confirmado.
+      primeiroPagamentoRegistrado: primeiroPagamentoRegistrado(pagamentos),
+      caucao: caucaoDoChecklist(estadoCaucaoUnico(entradaCaucao)),
+      caucaoRegistrada: estadoCaucaoUnico(entradaCaucao).chave === "aguardando_confirmacao",
+      conferencia: { estado: o.conferencia ? estadoConferencia(o.conferencia) : null, prazo: o.prazoConferencia },
+      ocupantes: { preenchidos: o.ocupantesPreenchidos, previstos: Math.max(1, Number(c.qtd_ocupantes) || 1) },
+      instrucoesPublicadas: o.instrucoesPublicadas,
+    },
+    papel,
+  );
+}
+
 export async function carregarEstadia(contratoId: string, agora: Date = new Date()): Promise<EstadiaView | null> {
   const ctx = await contextoDaEstadia(contratoId);
   // Falha do banco LANÇA: o painel mostra "Não conseguimos abrir esta tela" com "Tentar de novo", nunca a página 404.
@@ -286,28 +325,13 @@ export async function carregarEstadia(contratoId: string, agora: Date = new Date
     relacao: o.parentesco_ou_relacao,
   }));
   const previstos = Math.max(1, Number(c.qtd_ocupantes) || 1);
-  // L2-B item 12: a mesma função dos Contratos e da Garantias decide o estado da caução.
-  const entradaCaucao = {
-    garantia: c.garantia,
-    blocos: blocos.map((b) => ({ caucao: b.caucao, caucaoStatus: b.caucao_status })),
-    pagamentos: pagamentos.map((p) => ({ tipo: p.tipo, valor: p.valor ?? 0, confirmado: p.confirmado_pelo_inquilino, anulado: !!p.anulado_em })),
-  };
-  const estadoCaucao = caucaoDoChecklist(estadoCaucaoUnico(entradaCaucao));
-  const checklist = checklistAntesDaEntrada(
-    {
-      assinadoProprietario: !!c.assinado_proprietario_em,
-      assinadoInquilino: !!c.assinado_inquilino_em,
-      primeiroPagamento: primeiro,
-      // E1068: o estado do meio (registrado pelo proprietário, à espera do morador), das mesmas fontes do confirmado.
-      primeiroPagamentoRegistrado: primeiroPagamentoRegistrado(pagamentos),
-      caucao: estadoCaucao,
-      caucaoRegistrada: estadoCaucaoUnico(entradaCaucao).chave === "aguardando_confirmacao",
-      conferencia: { estado: conf ? estadoConferencia(respostas) : null, prazo: prazoDaConferencia(periodo) },
-      ocupantes: { preenchidos: ocupantes.length, previstos },
-      instrucoesPublicadas: instrucoesPreenchidas(instr.efetivas),
-    },
-    papel,
-  );
+  // E1467, fatia 3: o checklist sai de uma função só — a mesma do cartão da estadia a chegar no Início.
+  const checklist = checklistDoContrato(c, papel, {
+    conferencia: conf ? respostas : null,
+    prazoConferencia: prazoDaConferencia(periodo),
+    ocupantesPreenchidos: ocupantes.length,
+    instrucoesPublicadas: instrucoesPreenchidas(instr.efetivas),
+  });
   const meses = mesesDoPeriodo(periodo) || blocos.reduce((s, b) => s + Number(b.meses), 0);
   const valorMensal = Number(c.aluguel_mensal) || 0;
   // E1067 (fusão, ORDEM-DUET-1140 decisão 3): a duração da estadia inteira pelo prazo do contrato, na fonte única.
@@ -371,7 +395,7 @@ export async function carregarEstadia(contratoId: string, agora: Date = new Date
     topo: topoDaEstadia(periodo, c, agora),
     checklist,
     assinadoPorAmbos: !!c.assinado_proprietario_em && !!c.assinado_inquilino_em,
-    caucao: estadoCaucao,
+    caucao: caucaoDoChecklist(estadoCaucaoUnico(entradaCaucaoDoContrato(c))),
     valores,
     morador: { nome: nomeMorador, foto: fotoMorador },
     outraParteId: papel === "inquilino" ? ownerId : c.tenant_id,
@@ -428,6 +452,8 @@ export interface EstadiaNaHome {
   topo: string;
   decisoes: DecisaoEstadia[];
   acoes: { id: string; rotulo: string; href: string }[];
+  /** E1467, fatia 3: só do morador e só antes da entrada — o cartão da estadia a chegar no Início. */
+  aChegar?: CartaoAChegar | null;
 }
 
 /**
@@ -450,10 +476,13 @@ export async function estadiasDaHome(agora: Date = new Date(), opcoes: { exigir?
   const contratos = (data ?? []) as unknown as LinhaContratoEstadia[];
   if (!contratos.length) return [];
   const ids = contratos.map((c) => c.id);
-  const [{ data: ocup }, { data: adit }] = await Promise.all([
+  const [{ data: ocup }, { data: adit }, lConfs] = await Promise.all([
     admin.from("contrato_ocupantes").select("contrato_id").in("contrato_id", ids),
     admin.from("contrato_aditivos").select("id, contrato_id, status, proposto_por, contrato_aditivo_assinaturas(papel)").in("contrato_id", ids).in("status", ["proposto", "aceito"]),
+    // E1467, fatia 3: a conferência de entrada de cada contrato (para o cartão da estadia a chegar do morador).
+    admin.from("conferencias").select("contrato_id, conferencia_respostas(parte, decisao, motivo)").in("contrato_id", ids).eq("tipo", "entrada"),
   ]);
+  const confs = (lConfs.data ?? []) as unknown as { contrato_id: string; conferencia_respostas: RespostaConferencia[] | null }[];
   const out: EstadiaNaHome[] = [];
   for (const c of contratos) {
     const papel: PapelEstadia = c.tenant_id === user.id ? "inquilino" : "proprietario";
@@ -472,7 +501,28 @@ export async function estadiasDaHome(agora: Date = new Date(), opcoes: { exigir?
       instrucoesPreenchidas: instrucoesPreenchidas(instrucoes),
       aditivo: a ? { status: a.status, propostoPorMim: a.proposto_por === user.id, euAssinei: (a.contrato_aditivo_assinaturas ?? []).some((s) => s.papel === papel) } : null,
     });
-    out.push({ contratoId: c.id, paraUsuario: user.id, papel, imovel: c.properties?.title ?? "Imóvel", local: localDaEstadia(c), topo: topo.texto, decisoes, acoes: acoesDaFolhaDaEstadia(c.id, papel) });
+    // E1467, fatia 3: o cartão da estadia a chegar (morador, antes da entrada, com o dia marcado). A conferência que não
+    // foi lida não vira "Ainda não começou": sem ela, sem o cartão (o Início segue com a lista).
+    let aChegar: CartaoAChegar | null = null;
+    if (papel === "inquilino" && topo.fase === "antes" && topo.dias != null && periodo.inicio && !lConfs.error) {
+      const conf = confs.find((x) => x.contrato_id === c.id);
+      const pagos = (c.pagamentos_bloco ?? []).filter((p) => p.tipo === "aluguel" && !p.anulado_em);
+      aChegar = cartaoAChegar({
+        dias: topo.dias,
+        inicio: periodo.inicio,
+        numeroContrato: numeroPublicoContrato(c.id),
+        assinadoPelasDuas: assinadoPelasDuas(c),
+        valorEntrada: pagos.length ? pagos.reduce((t, p) => t + (Number(p.valor) || 0), 0) : null,
+        valorCaucao: blocosOrdenados(c).filter((b) => b.status !== "nao_aceito").reduce((t, b) => t + (Number(b.caucao) || 0), 0),
+        checklist: checklistDoContrato(c, papel, {
+          conferencia: conf ? (conf.conferencia_respostas ?? []) : null,
+          prazoConferencia: prazoDaConferencia(periodo),
+          ocupantesPreenchidos: ((ocup ?? []) as { contrato_id: string }[]).filter((o) => o.contrato_id === c.id).length,
+          instrucoesPublicadas: false,
+        }),
+      });
+    }
+    out.push({ contratoId: c.id, paraUsuario: user.id, papel, imovel: c.properties?.title ?? "Imóvel", local: localDaEstadia(c), topo: topo.texto, decisoes, acoes: acoesDaFolhaDaEstadia(c.id, papel), aChegar });
   }
   return out;
 }

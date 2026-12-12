@@ -241,6 +241,7 @@ export const JSONB_PROPRIO: Record<string, string> = {
   "avaliadores_credenciamento.criterios_decisao": "critérios do momento da decisão automática do sistema sobre o avaliador (só nossos: sim/não por critério e a fonte real ou simulada, sem dado pessoal)",
   "parceiro_avaliacoes.notas_categorias": "notas que a pessoa deu em cada critério do serviço",
   "chamado_mensagens.anexos": "caminhos dos anexos do chamado (arquivo no bucket inventariado)",
+  "valores_do_aceite.limpeza_estadia": "o pacote de limpeza do anúncio copiado no aceite da candidatura (quantidade por mês, o texto curto do que inclui e o valor; nada da pessoa) (ORDEM-2403 adendo, 0390)",
   "simulacoes_compartilhadas.folha": "a folha da simulação calculada pelo servidor a partir dos números digitados (rótulos fixos e valores; nada da pessoa) (E1362)",
   "chaves_plataforma.valor": "valor de configuração da plataforma",
   "contas_apagadas.contagens": "contagens do que a conta apagada tinha (E1349): só números, sem dado pessoal",

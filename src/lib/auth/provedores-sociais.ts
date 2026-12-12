@@ -21,6 +21,19 @@ export function provedoresSociais(flags: { google: boolean; apple: boolean; noAp
 }
 
 /**
+ * E1429 — o clique só segue com a flag do provedor ligada (a Apple: NEXT_PUBLIC_LOGIN_APPLE_ATIVO, só em produção; o
+ * site de testes recusa o build com ela, next.config O1). Mesmo que alguém force o botão na tela, sem a flag nada sai.
+ */
+export function provedorLigado(provedor: ProvedorSocial, flags: { google: boolean; apple: boolean }): boolean {
+  return provedor === "google" ? flags.google : flags.apple;
+}
+
+/** E1429 — o pedido ao Supabase no site: o provedor escolhido no botão, com a volta para /auth/callback. */
+export function pedidoOAuthDaWeb(provedor: ProvedorSocial, redirectTo: string): { provider: ProvedorSocial; options: { redirectTo: string } } {
+  return { provider: provedor, options: { redirectTo } };
+}
+
+/**
  * E1311 (condição 2 do coordenador) — o que o bloco social desenha, para qualquer combinação de flags: o divisor "ou"
  * só com algum botão (sem nenhum, a tela fica só com o e-mail, sem buraco) e o aviso do e-mail só com o Google.
  */

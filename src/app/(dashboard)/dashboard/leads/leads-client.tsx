@@ -21,7 +21,7 @@ import { SeloLinkedin } from "@/components/confianca/selo-linkedin";
 import { ehSeloLinkedin } from "@/lib/linkedin/textos";
 import { SeloVinculo } from "@/components/confianca/selo-vinculo";
 import { dominioDoSelo, ehSeloVinculo } from "@/lib/vinculo/textos";
-import { identidadeParaOutraParte } from "@/lib/identidade/estado";
+import { estadoDoInteressado, identidadeVisivel, linhaDoRisco } from "@/lib/painel/imoveis-e-interessados";
 import { textoDoErro } from "@/lib/erro-de-rede";
 import { MSG_APROVAR_FALHOU, MSG_RECUSAR_FALHOU } from "@/lib/interessados/erros";
 import { hrefPerfilCandidato } from "@/lib/notifications/dados-candidatura";
@@ -37,11 +37,9 @@ const REJECT_REASONS = [
   "Aguardando outro interessado",
 ];
 
-const LIGHT: Record<Light, { tone: string; label: string }> = {
-  green: { tone: "bg-emerald-100 text-emerald-700", label: "Perfil limpo" },
-  yellow: { tone: "bg-amber-100 text-amber-700", label: "Atenção" },
-  red: { tone: "bg-red-100 text-red-700", label: "Alto risco" },
-};
+/* E1467, fatia 2 (painéis, 12/12): saiu o selo do semáforo (LIGHT) do lado do estado — um estado só por pessoa. O risco
+   do perfil vira uma linha (linhaDoRisco), só quando pede atenção. */
+const tomDoRisco = (light: Light) => (light === "red" ? "text-red-700" : "text-amber-800");
 
 type LeadStatus = "open" | "approved" | "rejecting" | "rejected" | "expired";
 
@@ -196,10 +194,6 @@ export function LeadsClient({ leads: realLeads, pendencia = null }: { leads: Lea
                     })()}
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      {/* Semáforo em destaque, primeiro (o que decide) */}
-                      <span className={cn("rounded-full px-3 py-1 text-xs font-semibold", LIGHT[l.light].tone)}>
-                        {LIGHT[l.light].label}
-                      </span>
                       <h2 className="font-title text-lg font-semibold text-ink" data-testid="candidato-nome">
                         {/* E553: o nome abre o perfil completo do candidato (padrão dos títulos clicáveis do painel). */}
                         {perfilHref ? (
@@ -210,18 +204,26 @@ export function LeadsClient({ leads: realLeads, pendencia = null }: { leads: Lea
                           l.name
                         )}
                       </h2>
-                      {/* PROP-3 (E118): verificada/pendente pela MESMA função do Fechamento; sem os textos "para mim". */}
+                      {/* E1467, fatia 2: UM estado por pessoa (Novo, Aceito, Recusado, Expirado). */}
                       <span
-                        className={cn(
-                          "rounded-full px-2 py-1 text-xs font-semibold",
-                          identidadeParaOutraParte(l.identidade).verificada ? "bg-champagne text-night" : "bg-surface-2 text-muted",
-                        )}
-                        data-testid="candidato-identidade"
-                        data-estado={l.identidade?.estado ?? "pendente"}
+                        className={cn("rounded-full px-3 py-1 text-xs font-semibold", estadoDoInteressado(st).tom)}
+                        data-testid="candidato-estado"
+                        data-estado={estadoDoInteressado(st).chave}
                       >
-                        {identidadeParaOutraParte(l.identidade).rotulo}
+                        {estadoDoInteressado(st).rotulo}
                       </span>
+                      {/* E1467, fatia 2: a identidade só aparece quando está confirmada (pendente, vencida ou não lida: nada). */}
+                      {identidadeVisivel(l.identidade) && (
+                        <span className="rounded-full bg-champagne px-2 py-1 text-xs font-semibold text-night" data-testid="candidato-identidade" data-estado="confirmada">
+                          {identidadeVisivel(l.identidade)}
+                        </span>
+                      )}
                     </div>
+                    {linhaDoRisco(l.light) && (
+                      <p className={cn("mt-1 text-xs font-medium", tomDoRisco(l.light))} data-testid="candidato-risco">
+                        {linhaDoRisco(l.light)}
+                      </p>
+                    )}
                     {/* Resumo do candidato em uma linha */}
                     {leadSummary(l) && <p className="mt-1 text-sm font-medium text-ink" data-testid="candidato-resumo">{leadSummary(l)}</p>}
                     <p className="text-xs text-muted">interesse em {l.property}</p>
@@ -301,15 +303,8 @@ export function LeadsClient({ leads: realLeads, pendencia = null }: { leads: Lea
                         <MessageSquare className="h-4 w-4" /> Responder pela plataforma
                       </ButtonLink>
                     )}
-                    {open ? null : st === "expired" ? (
-                      <span className="inline-flex items-center gap-2 rounded-full bg-surface-2 px-3 py-2 text-sm font-medium text-muted" data-testid="lead-expirado">
-                        Pré-aceitação expirada (encerrada)
-                      </span>
-                    ) : st === "rejected" ? (
-                      <span className="inline-flex items-center gap-2 rounded-full bg-red-50 px-3 py-2 text-sm font-medium text-red-600">
-                        <X className="h-4 w-4" /> Recusado
-                      </span>
-                    ) : st !== "rejecting" ? (
+                    {/* E1467, fatia 2: expirado e recusado já estão no estado único do cartão (sem um segundo selo aqui). */}
+                    {open || st === "expired" || st === "rejected" ? null : st !== "rejecting" ? (
                       <div className="flex flex-wrap justify-end gap-2">
                         <button
                           onClick={() => set(l.id, "rejecting")}

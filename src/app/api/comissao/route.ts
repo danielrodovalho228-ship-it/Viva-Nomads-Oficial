@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     // Conta de teste (is_teste): cobrança SIMULADA, rótulo TESTE, nada vai ao Asaas (ordem ee7d27b8).
     if (teste) {
       const simulada = cobrancaSimuladaTeste({ aluguelMensal: contrato.aluguelMensal, meses: contrato.meses, dias: contrato.dias, commissionRate: contrato.taxa });
-      await concluirFechamento(f.leadId, "comissao", chave, simulada.chargeId);
+      await concluirFechamento(f.leadId, "comissao", chave, simulada.chargeId, simulada.platformCommission);
       return NextResponse.json(simulada);
     }
     const result = await createCommissionCharge({
@@ -53,7 +53,7 @@ export async function POST(request: Request) {
       ownerEmail: f.ownerEmail ?? "sem-email@vivanomads.com.br",
       ownerCpfCnpj: f.ownerCpfCnpj ?? undefined,
     });
-    await concluirFechamento(f.leadId, "comissao", chave, result.chargeId);
+    await concluirFechamento(f.leadId, "comissao", chave, result.chargeId, result.platformCommission);
     return NextResponse.json(result);
   } catch (err) {
     await concluirFechamento(f.leadId, "comissao", chave, null);

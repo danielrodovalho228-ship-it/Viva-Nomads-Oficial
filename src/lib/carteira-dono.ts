@@ -32,6 +32,8 @@ export interface ContratoCarteiraEntrada {
   morador: string | null;
   /** Selo da fonte única (o mesmo do detalhe e da lista de contratos). */
   selo?: string | null;
+  /** E1467, fatia 3: a taxa de serviço gravada no contrato (a regra vigente no aceite), para Ganhos. */
+  taxa?: { valor: number; percentual: number } | null;
 }
 
 export interface ProximoMorador {
@@ -62,6 +64,8 @@ export interface ItemCarteira {
   selo?: string | null;
   /** Contratos ativos que começam depois do da linha: "Próximo morador a partir de dd/mm/aaaa". */
   proximos?: ProximoMorador[];
+  /** E1467, fatia 3: a taxa de serviço gravada no contrato (só em Ganhos). */
+  taxa?: { valor: number; percentual: number } | null;
 }
 
 const DIA_MS = 86_400_000;

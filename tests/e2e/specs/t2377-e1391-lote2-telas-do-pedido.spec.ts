@@ -96,8 +96,8 @@ test.describe("T2377 — E1391 lote 2: as telas do pedido de moradia", () => {
       await expect(pg.getByTestId("pedido-formulario")).toBeVisible({ timeout: 30_000 });
     });
     await expect(p).toHaveURL(/\/dashboard\/pedidos\/novo/);
-    // Asserção alterada (E1404, 11/12): a 390 o topo do painel saiu do celular; a casca do painel lê-se na barra de baixo.
-    await expect(p.getByTestId("topo-celular")).toBeHidden();
+    // Asserção alterada (E1467, 12/12): o topo do painel voltou ao celular (E1404 tirara-o); a casca lê-se no topo e na barra.
+    await expect(p.getByTestId("topo-celular")).toBeVisible();
     await expect(p.getByRole("navigation", { name: "Navegação principal" })).toBeVisible();
     await expect(p.getByTestId("aviso-testes")).toHaveCount(0);
     await expect(p.getByTestId("rodape-assistente")).toHaveCount(0);

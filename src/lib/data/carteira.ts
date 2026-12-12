@@ -66,6 +66,8 @@ export async function getGanhosDoDono(hojeISO = hojeBR(), opcoes: { exigir?: boo
       valorMensal: c.aluguelMensal,
       blocos: c.blocos.map((b) => ({ inicio: b.inicio, fim: b.fim })),
       morador: nomes.get(c.tenantId) ?? null,
+      // E1467, fatia 3: a taxa gravada no contrato (congelada pela regra do dia do aceite); 0 = não gravada.
+      taxa: c.comissaoValor > 0 ? { valor: c.comissaoValor, percentual: c.comissaoPercent } : null,
     })),
     hojeISO,
   );

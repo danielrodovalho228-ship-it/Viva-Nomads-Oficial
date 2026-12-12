@@ -81,7 +81,9 @@ test("V4 — a página monta o regresso do Google por enderecoDaVoltaSocial, com
   const p = fonteSemComentarios(readFileSync("src/app/auth/page.tsx", "utf8"));
   assert.match(
     p,
-    /signInWithOAuth\(\{ provider: provedor, options: \{ redirectTo: enderecoDaVoltaSocial\(SITE_URL, new URLSearchParams\(window\.location\.search\)\.get\("redirect"\)\) \} \}\)/,
+    // ASSERÇÃO ALTERADA (E1429): o pedido passou a ser montado por pedidoOAuthDaWeb (o mesmo objeto, provedor e volta),
+    // provado em src/components/auth/e1429-botao-apple.render.test.ts; o regresso continua por enderecoDaVoltaSocial.
+    /signInWithOAuth\(pedidoOAuthDaWeb\(provedor, enderecoDaVoltaSocial\(SITE_URL, new URLSearchParams\(window\.location\.search\)\.get\("redirect"\)\)\)\)/,
   );
   assert.doesNotMatch(p, /redirectTo: `\$\{SITE_URL\}\/auth\/callback`/, "o regresso sem destino saiu");
 });
