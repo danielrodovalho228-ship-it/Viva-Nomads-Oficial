@@ -11,7 +11,7 @@ import {
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
-  T2441 — Mensagens, fatia 2 (mockups mensagens-sequencia-completa, tela 10): a pergunta pelo anúncio.
+  T2444 (antes t2441: o número colidia com o #4608/#4610) — Mensagens, fatia 2 (mockups mensagens-sequencia-completa, tela 10): a pergunta pelo anúncio.
   O formulário segue o desenho: título, o anúncio e a cidade, "A sua pergunta", o que o proprietário vai ver de quem
   pergunta (o nome e a pergunta; a identidade SÓ se confirmada — a conta do laboratório não tem), o aviso de
   segurança e "Enviar a pergunta". A porta é a mesma de hoje (requestLead "duvida"): a pergunta chega à conversa.
@@ -19,8 +19,8 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
-const dono = { email: `dono.t2441.${sufixo}@lab.vivanomads.test`, nome: "Paulo Perguntado", role: "owner" as const };
-const inq = { email: `inq.t2441.${sufixo}@lab.vivanomads.test`, nome: "Rita Perguntadora", role: "tenant" as const };
+const dono = { email: `dono.t2444.${sufixo}@lab.vivanomads.test`, nome: "Paulo Perguntado", role: "owner" as const };
+const inq = { email: `inq.t2444.${sufixo}@lab.vivanomads.test`, nome: "Rita Perguntadora", role: "tenant" as const };
 const ids: Record<string, string> = {};
 const TITULO = `Casa da pergunta ${sufixo}`;
 
@@ -42,8 +42,12 @@ async function abrirPergunta(browser: Browser, largura: number) {
   return { p, dialogo };
 }
 
-test.describe("T2441 — Mensagens fatia 2: a pergunta pelo anúncio (tela 10) @mensagens-f2", () => {
+test.describe("T2444 — Mensagens fatia 2: a pergunta pelo anúncio (tela 10) @mensagens-f2", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
+  // O formulário novo está atrás da flag (OFF em produção até o #4585, Pista 3 #4612). O laboratório liga-a — a PL-6
+  // (pergunta-ligacao.test.ts) falha se lab-critico.yml ou laboratorio.yml deixarem de a ligar, por isso este skip
+  // nunca esconde a spec no lab.
+  test.skip(process.env.NEXT_PUBLIC_MENSAGENS_PERGUNTA_F2 !== "on", "Só com a flag MENSAGENS_PERGUNTA_F2 ligada.");
   test.describe.configure({ mode: "serial", timeout: 150_000 });
 
   test.beforeAll(async () => {

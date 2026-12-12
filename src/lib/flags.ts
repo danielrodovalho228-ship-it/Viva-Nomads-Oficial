@@ -233,3 +233,12 @@ export function ondaPainelSessaoServidor(valor: string | undefined = process.env
 export function servicosPublicosLigados(valor: string | undefined = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO): boolean {
   return valor === "on";
 }
+
+/**
+ * Mensagens, fatia 2 (mockups mensagens-sequencia-completa, telas 4 e 10): o formulário novo da pergunta no anúncio
+ * (contexto, "A sua pergunta", a prévia "O que … vai ver", o aviso e "Enviar a pergunta") e a barra "Envio travado."
+ * com o botão desligado na conversa. OFF por omissão (Pista 3, #4612): com OFF ficam o modal "Tirar uma dúvida" e o
+ * compositor de hoje. Ligar só DEPOIS do #4585 fundir, da identidade ligada e do cartão "Quem pergunta" do dono ligado
+ * — a prévia promete que o dono vê "Identidade confirmada", e isso só é verdade com esse cartão. O laboratório liga-a.
+ */
+export const MENSAGENS_PERGUNTA_F2 = process.env.NEXT_PUBLIC_MENSAGENS_PERGUNTA_F2 === "on";

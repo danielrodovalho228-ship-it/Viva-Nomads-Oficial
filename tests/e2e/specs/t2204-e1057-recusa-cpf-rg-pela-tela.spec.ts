@@ -12,6 +12,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
   aviso fixa da conversa. Este spec prova a RECUSA pela tela: a frase do Ocupantes aparece, nada é gravado e a outra
   parte não recebe aviso nem e-mail. 390 e 1280.
 */
+const F2 = process.env.NEXT_PUBLIC_MENSAGENS_PERGUNTA_F2 === "on"; // Mensagens fatia 2: a barra nova só com a flag (o lab liga-a).
 const senha = novaSenha();
 const sufixo = novoSufixo();
 const dono = { email: `dono.t2204.${sufixo}@lab.vivanomads.test`, nome: "Dora Semdocumento", role: "owner" as const };
@@ -81,9 +82,11 @@ test.describe("T2204 — E1057 (a): CPF/RG pelo chat são recusados pela tela, e
         const recusa = p.getByTestId("mensagens-documento-bloqueado");
         await expect(recusa, d.nome).toBeVisible();
         await expect(recusa, d.nome).toContainText(DOCUMENTO_BLOQUEADO);
-        // Mensagens fatia 2 (tela 4): a recusa vem na barra "Envio travado." e o botão fica desligado até o texto mudar.
-        await expect(p.getByTestId("conversa-envio-travado"), d.nome).toContainText(ENVIO_TRAVADO);
-        await expect(enviar, d.nome).toBeDisabled();
+        // Mensagens fatia 2 (tela 4), com a flag: a recusa vem na barra "Envio travado." e o botão fica desligado até o texto mudar.
+        if (F2) {
+          await expect(p.getByTestId("conversa-envio-travado"), d.nome).toContainText(ENVIO_TRAVADO);
+          await expect(enviar, d.nome).toBeDisabled();
+        }
         // O texto fica no campo para a pessoa apagar o documento; nada vai ao banco.
         await expect(campo, d.nome).toHaveValue(`${d.texto} ${w} ${sufixo}`);
         await p.waitForTimeout(1_000);

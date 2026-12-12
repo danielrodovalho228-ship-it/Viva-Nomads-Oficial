@@ -17,6 +17,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criar
  *      grava o texto editado.
  * O relatório sai em tests/laboratorio/saida/55e2/.
  */
+const F2 = process.env.NEXT_PUBLIC_MENSAGENS_PERGUNTA_F2 === "on"; // Mensagens fatia 2: a barra nova só com a flag (o lab liga-a).
 const SAIDA = "tests/laboratorio/saida/55e2";
 const senha = novaSenha();
 const sufixo = novoSufixo();
@@ -88,9 +89,11 @@ test.describe("T379 — 55-E2: filtro de contato bloqueando de verdade e o 1 toq
       const aviso = p.getByTestId("resposta-rapida-bloqueada");
       await expect(aviso, `${caso}: o aviso do bloqueio aparece`).toBeVisible({ timeout: 10_000 });
       const textoAviso = await aviso.innerText();
-      // Mensagens fatia 2 (tela 4): a trava vem na barra "Envio travado." e o botão fica desligado até o texto mudar.
-      await expect(p.getByTestId("conversa-envio-travado"), caso).toContainText(ENVIO_TRAVADO);
-      await expect(p.getByRole("button", { name: "Enviar", exact: true }), caso).toBeDisabled();
+      // Mensagens fatia 2 (tela 4), com a flag: a trava vem na barra "Envio travado." e o botão fica desligado até o texto mudar.
+      if (F2) {
+        await expect(p.getByTestId("conversa-envio-travado"), caso).toContainText(ENVIO_TRAVADO);
+        await expect(p.getByRole("button", { name: "Enviar", exact: true }), caso).toBeDisabled();
+      }
       await p.waitForTimeout(3_000);
       const depois = await mensagensDoDono();
       relatorio[`1-${caso}`] = { aviso: textoAviso, gravadas: depois.length - antes, campo: await p.getByTestId("mensagem-campo").inputValue() };

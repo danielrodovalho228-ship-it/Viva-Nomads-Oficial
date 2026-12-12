@@ -43,7 +43,7 @@ import { selosDaFoto } from "@/lib/cartao-selos-foto";
 import { notaDoImovel } from "@/lib/imovel/nota-do-imovel";
 import { NotaDoImovelTopo } from "@/components/property/nota-do-imovel";
 import { ComparacaoAirbnbFicha } from "@/components/precos/comparacao-airbnb-ficha";
-import { SELO_NF_UI } from "@/lib/flags";
+import { MENSAGENS_PERGUNTA_F2, SELO_NF_UI } from "@/lib/flags";
 import { ImoveisParecidos } from "@/components/property/imoveis-parecidos";
 import { PropertyGallery } from "@/components/property-gallery";
 import { VideoWalkthrough } from "@/components/video-walkthrough";
@@ -610,37 +610,61 @@ export function PropertyDetail({
         className="w-full max-w-md rounded-t-xl bg-white p-4 sm:rounded-xl"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Mensagens fatia 2 (tela 10): o formulário da pergunta — contexto, a pergunta, o que o proprietário vai ver e o aviso. */}
-        <h3 className="font-title text-lg font-semibold text-ink">{TITULO_PERGUNTA}</h3>
-        <p className="mt-1 text-sm text-muted" data-testid="pergunta-contexto">
-          {contextoDaPergunta(property.title, property.city)}
-        </p>
+        {/* Mensagens fatia 2 (tela 10): o formulário da pergunta — contexto, a pergunta, o que o proprietário vai ver e o aviso.
+            Atrás da chave MENSAGENS_PERGUNTA_F2 (desligada por omissão, Pista 3 #4612): desligada, o "Tirar uma dúvida" de hoje. */}
+        {MENSAGENS_PERGUNTA_F2 ? (
+          <>
+            <h3 className="font-title text-lg font-semibold text-ink">{TITULO_PERGUNTA}</h3>
+            <p className="mt-1 text-sm text-muted" data-testid="pergunta-contexto">
+              {contextoDaPergunta(property.title, property.city)}
+            </p>
+          </>
+        ) : (
+          <h3 className="font-title text-lg font-semibold text-ink">
+            Tirar uma dúvida
+          </h3>
+        )}
         {/* E694: no exemplo o aviso vem ANTES da caixa de texto, e a caixa e o "Enviar" ficam desligados. */}
         {exemplo && (
           <p data-testid="mensagem-exemplo-aviso" className="mt-2 rounded-lg bg-sage-100 px-3 py-2 text-xs font-medium text-forest">
             Este anúncio é de exemplo: nenhuma mensagem é enviada. A caixa abaixo só mostra como é.
           </p>
         )}
-        <label htmlFor="pergunta-texto" className="mt-3 block text-sm font-semibold text-ink">
-          {ROTULO_PERGUNTA}
-        </label>
+        {MENSAGENS_PERGUNTA_F2 ? (
+          <label htmlFor="pergunta-texto" className="mt-3 block text-sm font-semibold text-ink">
+            {ROTULO_PERGUNTA}
+          </label>
+        ) : (
+          <p className="mt-1 text-sm text-muted">
+            Escreva sua pergunta sobre o imóvel. O proprietário responde pela plataforma.
+          </p>
+        )}
         <textarea
-          id="pergunta-texto"
+          id={MENSAGENS_PERGUNTA_F2 ? "pergunta-texto" : undefined}
           rows={4}
           disabled={exemplo}
           autoFocus
           value={composeText}
           onChange={(e) => setComposeText(e.target.value)}
-          placeholder={PLACEHOLDER_PERGUNTA}
-          className="mt-1 w-full rounded-xl border border-sage-200 px-4 py-3 text-sm outline-none focus:border-sage"
+          placeholder={MENSAGENS_PERGUNTA_F2 ? PLACEHOLDER_PERGUNTA : "Ex.: O condomínio tem academia? Aceita 2 pessoas?"}
+          className={`${MENSAGENS_PERGUNTA_F2 ? "mt-1" : "mt-3"} w-full rounded-xl border border-sage-200 px-4 py-3 text-sm outline-none focus:border-sage`}
         />
-        <div className="mt-3">
-          <PreviaSeloDaPergunta nomeDono={property.owner?.name ?? property.ownerName} />
-        </div>
-        <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" data-testid="pergunta-aviso-seguranca">
-          <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden />
-          <span>{AVISO_SEGURANCA_PERGUNTA}</span>
-        </p>
+        {MENSAGENS_PERGUNTA_F2 ? (
+          <>
+            <div className="mt-3">
+              <PreviaSeloDaPergunta nomeDono={property.owner?.name ?? property.ownerName} />
+            </div>
+            <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900" data-testid="pergunta-aviso-seguranca">
+              <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden />
+              <span>{AVISO_SEGURANCA_PERGUNTA}</span>
+            </p>
+          </>
+        ) : (
+          <p className="mt-1 flex items-center gap-1 text-xs text-muted">
+            <ShieldCheck className="h-3.5 w-3.5 text-sage" /> Não compartilhe telefone ou e-mail —
+            a conversa segue toda pela plataforma.
+          </p>
+        )}
         {leadErro && <p className="mt-2 text-sm text-red-600">{leadErro}</p>}
         <div className="mt-4 flex justify-end gap-2">
           <Button variant="ghost" size="sm" onClick={() => setComposeKind(null)} disabled={pending !== null}>
@@ -655,7 +679,7 @@ export function PropertyDetail({
               if (ok) setComposeKind(null);
             }}
           >
-            {pending !== null ? "Enviando..." : BOTAO_ENVIAR_PERGUNTA}
+            {pending !== null ? "Enviando..." : MENSAGENS_PERGUNTA_F2 ? BOTAO_ENVIAR_PERGUNTA : "Enviar"}
           </Button>
         </div>
       </div>
