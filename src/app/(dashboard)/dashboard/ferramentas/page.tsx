@@ -20,6 +20,7 @@ import {
   ReceiptText,
   Sofa,
   Landmark,
+  Columns3,
 } from "lucide-react";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { FOTOS_FERRAMENTAS } from "@/components/dashboard/capas";
@@ -27,6 +28,9 @@ import { BRAND_BLUR } from "@/lib/media";
 import { PREVIAS_FOTOS } from "@/lib/previas-fotos";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
 import { FERRAMENTAS_DONO, GRUPOS_FERRAMENTAS, type FerramentaDoDono, type GrupoFerramenta } from "@/config/ferramentas-dono";
+import { ButtonLink } from "@/components/ui/button";
+import { listMyProperties } from "@/lib/data/properties";
+import { FERRAMENTAS_SEM_CASA } from "@/lib/ferramentas/comparar";
 
 /*
   E1471, fatia 1 (ferramentas do proprietário, mockups aprovados pelo Daniel em 12/12/2026): "Todas as ferramentas" em
@@ -54,6 +58,7 @@ const ICONE: Record<FerramentaDoDono["id"], React.ComponentType<{ className?: st
   ganhos: Wallet,
   agenda: CalendarDays,
   recibos: ReceiptText,
+  comparar: Columns3,
 };
 
 /** A foto de cada grupo (uma por grupo, únicas — imagens-unicas.test.ts). */
@@ -142,7 +147,11 @@ function CardFerramenta({ f }: { f: Ferramenta }) {
   );
 }
 
-export default function FerramentasPage() {
+export default async function FerramentasPage() {
+  // E1471, fatia 4: o estado sem casas. Só quando a leitura diz "nenhuma casa" (uma falha não vira "sem casa"); os
+  // cartões continuam todos — a cura E1467 (Ganhos sempre dentro) não muda.
+  const casas = await listMyProperties().catch(() => null);
+  const semCasa = casas !== null && casas.length === 0;
   return (
     <div>
       <PageTitle
@@ -161,6 +170,14 @@ export default function FerramentasPage() {
                   {g.titulo}
                 </h2>
                 <p className="text-sm text-muted">{g.texto}</p>
+                {semCasa && g.id === "dia" && (
+                  <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-sage-200 bg-white p-4" data-testid="ferramentas-sem-casa">
+                    <p className="min-w-0 flex-1 text-sm text-ink">{FERRAMENTAS_SEM_CASA}</p>
+                    <ButtonLink href="/dashboard/imoveis/novo" variant="secondary" size="sm">
+                      Anunciar imóvel
+                    </ButtonLink>
+                  </div>
+                )}
               </div>
               <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
                 <div className="relative aspect-[16/7] overflow-hidden rounded-xl bg-surface-2 lg:aspect-auto lg:min-h-full">

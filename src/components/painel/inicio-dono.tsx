@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronRight, ClipboardList, LayoutGrid, Landmark, Lock, ReceiptText, Sofa, Wallet } from "lucide-react";
+import { AlertTriangle, ArrowRight, CalendarDays, ChartNoAxesColumnIncreasing, Check, ChevronRight, ClipboardList, Columns3, LayoutGrid, Landmark, Lock, ReceiptText, Sofa, Wallet } from "lucide-react";
 import { ButtonLink } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
@@ -19,7 +19,7 @@ import { ProximosTrintaDias } from "./proximos-30-dias";
 /** RI1: sem rascunho a retomar, o passo atual é "Não iniciado" (nunca "Em andamento"). */
 export const ROTULO_ESTADO_PASSO = { feito: "Concluído", agora: "Em andamento", nao_iniciado: "Não iniciado", depois: "Pendente" } as const;
 
-const ICONE: Record<FerramentaDoDono["id"], typeof Wallet> = { simulador: ChartNoAxesColumnIncreasing, mobilia: Sofa, impostos: Landmark, carteira: LayoutGrid, ganhos: Wallet, agenda: CalendarDays, recibos: ReceiptText };
+const ICONE: Record<FerramentaDoDono["id"], typeof Wallet> = { simulador: ChartNoAxesColumnIncreasing, mobilia: Sofa, impostos: Landmark, carteira: LayoutGrid, ganhos: Wallet, agenda: CalendarDays, recibos: ReceiptText, comparar: Columns3 };
 
 /**
  * PROP-6 — Início do dono (mockup painel-proprietario): faixa de alerta · bloco principal · três

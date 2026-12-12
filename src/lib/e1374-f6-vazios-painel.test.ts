@@ -54,6 +54,8 @@ const VAZIOS: [string, string, string][] = [
   ["app/(dashboard)/dashboard/fechamento/closing-client.tsx", '"Nenhuma candidatura aceita ainda"', "escolha"],
   ["app/(dashboard)/dashboard/contratos/contratos-client.tsx", '"Nenhum contrato ainda"', "contrato"],
   ["app/(dashboard)/dashboard/contratos/contratos-inquilino.tsx", '"Nenhum contrato ainda"', "contrato"],
+  // ASSERÇÃO ALTERADA (E1471 F4): o estado sem casas da ferramenta Comparar casas.
+  ["app/(dashboard)/dashboard/comparar-casas/page.tsx", "SEM_CASAS.titulo", "anunciar"],
 ];
 
 /**
