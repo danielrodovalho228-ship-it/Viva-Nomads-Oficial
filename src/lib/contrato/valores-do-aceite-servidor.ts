@@ -133,6 +133,28 @@ async function exigirAceiteAnteriorAMarca(db: Db, leadId: string): Promise<void>
  * O caso raro tratado: desfaz o aceite (só este: aceite, o mesmo accepted_at, e sem contrato desta candidatura), cria o
  * alerta no admin com o erro e devolve a frase da tela. Sem o momento lido, não desfaz às cegas (o alerta diz isso).
  */
+/** Janela do filtro de repetidos do alerta "não desfeito": a mesma candidatura não gera outro P1 dentro dela. */
+const JANELA_DO_ALERTA_MS = 24 * 3_600_000;
+
+/**
+ * Já há, nas últimas 24 horas, um alerta deste assunto sobre esta candidatura? Cada nova tentativa do fecho de uma
+ * candidatura que não se desfez (contrato existente, momento ilegível, falha ao desfazer) não grava outro P1. Leitura
+ * que falha: não (antes um aviso repetido que um perdido).
+ */
+async function jaAvisadoHaPouco(db: Db, leadId: string): Promise<boolean> {
+  try {
+    const { data, error } = await db
+      .from("avisos_daniel")
+      .select("corpo")
+      .eq("assunto", ASSUNTO_ALERTA_ACEITE_SEM_COPIA)
+      .gte("criado_em", new Date(Date.now() - JANELA_DO_ALERTA_MS).toISOString());
+    if (error) return false;
+    return ((data ?? []) as { corpo?: unknown }[]).some((a) => typeof a.corpo === "string" && a.corpo.startsWith(`A candidatura ${leadId} `));
+  } catch {
+    return false;
+  }
+}
+
 export async function tratarAceiteSemCopia(db: Db, leadId: string, e: AceiteSemCopia): Promise<string> {
   let desfeito = false;
   if (e.aceitoEm !== undefined) {
@@ -153,6 +175,7 @@ export async function tratarAceiteSemCopia(db: Db, leadId: string, e: AceiteSemC
     }
   }
   console.error("[contrato] aceite sem a cópia dos valores", leadId, desfeito ? "desfeito" : "não desfeito");
+  if (!desfeito && (await jaAvisadoHaPouco(db, leadId))) return MSG_ACEITE_SEM_COPIA;
   await Promise.resolve(
     db.from("avisos_daniel").insert({ assunto: ASSUNTO_ALERTA_ACEITE_SEM_COPIA, corpo: corpoDoAlertaAceiteSemCopia(leadId, e.aceitoEm, e.message, desfeito), prioridade: "P1" }),
   ).then(
