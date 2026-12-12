@@ -13,6 +13,7 @@ import { enquadramentoReformaAtivo } from "@/lib/reforma/chave";
 import { mostrarAvisoReforma, numerosNaViva, type NumerosNaViva } from "@/lib/reforma/enquadramento";
 import { AvisoReforma, EnquadramentoReforma } from "@/components/reforma/enquadramento-reforma";
 import { saidaPeloFim } from "@/lib/texto-do-periodo";
+import { linhaDaTaxa, mesDeGanhos, SUBTITULO_GANHOS } from "@/lib/painel/ganhos";
 
 export const metadata: Metadata = { title: "Ganhos" };
 
@@ -27,7 +28,7 @@ export default async function GanhosPage() {
   const reforma = await dadosDaReforma();
   return (
     <div data-testid="ganhos">
-      <PageTitle title="Ganhos" subtitle="O valor mensal de cada contrato, em vigência e a começar." />
+      <PageTitle title="Ganhos" subtitle={SUBTITULO_GANHOS} />
       {reforma && "aviso" in reforma && reforma.aviso && (
         <div className="mb-6">
           <AvisoReforma />
@@ -42,6 +43,8 @@ export default async function GanhosPage() {
         />
       ) : (
         <>
+          {/* E1467, fatia 3: o cartão do mês (o desenho abre com o mês corrente). */}
+          <p className="mb-2 text-sm font-semibold text-ink" data-testid="ganhos-mes">{mesDeGanhos(hojeBR())}</p>
           <div className="grid grid-cols-2 gap-3 sm:gap-4">
             <div data-testid="ganhos-vigencia" data-valor={g.vigencia}>
               <StatCard label="Por mês, em vigência" value={formatBRL(g.vigencia)} icon={Wallet} />
@@ -70,6 +73,12 @@ export default async function GanhosPage() {
                     </span>
                   </span>
                   <span className="font-semibold tabular-nums text-ink">{formatBRL(l.valorMensal)}/mês</span>
+                  {/* E1467, fatia 3: a taxa gravada no contrato (regra do dia do aceite), da parte do proprietário. */}
+                  {linhaDaTaxa(l.taxa) && (
+                    <span className="basis-full text-xs text-muted" data-testid="ganhos-taxa">
+                      {linhaDaTaxa(l.taxa)}
+                    </span>
+                  )}
                 </li>
               ))}
             </ul>
