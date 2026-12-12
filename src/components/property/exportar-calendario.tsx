@@ -94,7 +94,7 @@ export function ExportarCalendario({ propertyId }: { propertyId: string }) {
         <div className="mt-3" data-testid="exportar-calendario-outro-bloco">
           {confirmar ? (
             <div className="rounded-lg bg-surface-2 p-3 text-sm text-ink" role="group" aria-label="Gerar outro link">
-              <p>{AVISO_ANTES_DE_GERAR}</p>
+              <p className="sr-only">{AVISO_ANTES_DE_GERAR}</p>
               <div className="mt-2 flex flex-wrap gap-2">
                 <Button type="button" variant="secondary" size="sm" onClick={gerarOutro} disabled={gerando} data-testid="exportar-calendario-outro-confirmar">
                   {gerando ? "Gerando…" : "Gerar o link novo"}
