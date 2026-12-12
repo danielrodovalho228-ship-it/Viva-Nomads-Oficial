@@ -3163,6 +3163,23 @@
         "t2269-e1328-prototipo-cadastro-capturas",
         "t2281-e1328-moldura-fidelidade"
       ]
+    },
+    "/dashboard/estadia/[contratoId]/chamados": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2460-e1470-f1-chamados-estadia"
+      ]
+    },
+    "/dashboard/estadia/[contratoId]/chamados/novo": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2460-e1470-f1-chamados-estadia"
+      ]
     }
   },
   "rotas": {
@@ -4039,6 +4056,23 @@
       ],
       "specs": [
         "t1818-e1261-disputa-pela-tela"
+      ]
+    },
+    "/api/chamados/foto": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2460-e1470-f1-chamados-estadia"
+      ]
+    },
+    "/api/chamados/foto/[id]": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2460-e1470-f1-chamados-estadia"
       ]
     }
   },
@@ -8198,6 +8232,23 @@
       ],
       "specs": [
         "t2285-e1349-apagar-conta-jornada"
+      ]
+    },
+    "src/lib/data/chamados-estadia-actions.ts#chamadosDaEstadia": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2460-e1470-f1-chamados-estadia"
+      ]
+    },
+    "src/lib/data/chamados-estadia-actions.ts#abrirChamadoDaEstadia": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2460-e1470-f1-chamados-estadia"
       ]
     }
   }
