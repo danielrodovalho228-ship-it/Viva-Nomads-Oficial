@@ -86,7 +86,8 @@ import type { Prontidao } from "@/lib/anuncio/prontidao";
 import { guardContactInfo, DOCUMENTO_BLOQUEADO } from "@/lib/messages/contact-guard";
 import { isExemplo, EXEMPLO_SEM_CONTATO } from "@/lib/demo-listing";
 import { blocoConfianca, decidirPergunta, type CaminhoPergunta, type MotivoPergunta } from "@/lib/pergunta/regra";
-import { confiancaDoInteressado, identidadesDaPergunta } from "@/lib/pergunta/servidor";
+import { confiancaDoInteressado, identidadeDoProprietario, identidadesDaPergunta, tectosDaPergunta } from "@/lib/pergunta/servidor";
+import { taparContactosDaPergunta } from "@/lib/pergunta/tapar";
 import { urlEntrada as urlEntrar } from "@/lib/auth/entrada";
 import { conversationId as idConversa } from "@/lib/messages/conversation-id";
 import { MSG_CONTATO_BLOQUEADO, temContato } from "@/lib/respostas/regras";
@@ -1768,10 +1769,16 @@ export async function requestLead(
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    // E1455: a pergunta devolve também o caminho que a tela mostra (entrar e voltar a este anúncio).
+    // E1455: a pergunta devolve também o caminho que a tela mostra (entrar e voltar a este anúncio). Cerca 1: com o
+    // proprietário sem a CAF (ou sem leitura), não há pergunta possível — e entrar não o desbloquearia (sem needsAuth).
     if (kind === "duvida") {
-      const d = decidirPergunta({ logado: false, urlEntrar: urlEntrar("mensagem", `/imoveis/${propertyId}`), proprioAnuncio: false, identidades: null });
-      return { ok: false, needsAuth: true, error: d.mensagem ?? undefined, pergunta: { motivo: d.motivo!, caminho: d.caminho } };
+      const { data: prop } = await supabase.from("properties").select("owner_id").eq("id", propertyId).maybeSingle();
+      const dono = (prop?.owner_id as string | undefined) ?? null;
+      const adm = dono ? createAdminClient() : null;
+      const proprietario = adm && dono ? await identidadeDoProprietario(adm, dono) : null;
+      const d = decidirPergunta({ logado: false, urlEntrar: urlEntrar("mensagem", `/imoveis/${propertyId}`), proprioAnuncio: false, proprietario });
+      const motivo = d.motivo ?? "identidade_sem_leitura";
+      return { ok: false, ...(motivo === "sem_sessao" ? { needsAuth: true } : {}), error: d.mensagem ?? undefined, pergunta: { motivo, caminho: d.caminho } };
     }
     return { ok: false, needsAuth: true, error: "Entre para falar com o proprietário." };
   }
@@ -1825,10 +1832,19 @@ export async function requestLead(
   if (kind === "duvida") {
     const adm = createAdminClient();
     const identidades = adm ? await identidadesDaPergunta(adm, ownerId, user.id) : null;
-    const d = decidirPergunta({ logado: true, urlEntrar: urlEntrar("mensagem", `/imoveis/${propertyId}`), proprioAnuncio: false, identidades });
+    const d = decidirPergunta({
+      logado: true,
+      urlEntrar: urlEntrar("mensagem", `/imoveis/${propertyId}`),
+      proprioAnuncio: false,
+      proprietario: identidades?.proprietario ?? null,
+      quemPergunta: identidades?.quemPergunta ?? null,
+    });
     if (!d.pode || !adm || !identidades) {
       return { ok: false, error: d.mensagem ?? MSG_CONTATO_SEM_LEITURA, pergunta: { motivo: d.motivo ?? "identidade_sem_leitura", caminho: d.caminho } };
     }
+    // Cerca 4: os tectos — só para a pergunta que a regra deixa passar (uma recusa não gasta o tecto); falha fechada.
+    const tecto = await tectosDaPergunta(user.id, propertyId);
+    if (tecto) return { ok: false, error: tecto.mensagem ?? MSG_CONTATO_SEM_LEITURA, pergunta: { motivo: tecto.motivo!, caminho: tecto.caminho } };
     // O estado de confiança de quem pergunta vai junto ao proprietário — só sinais, nenhum contacto.
     const confianca = await confiancaDoInteressado(adm, user, identidades.quemPergunta).catch(() => null);
     confiancaDaPergunta = confianca ? blocoConfianca(confianca) : null;
@@ -1916,8 +1932,11 @@ export async function requestLead(
     // com contato mascarado (regra de ouro — nada de telefone/e-mail no chat
     // antes do aceite); sem texto, cai na mensagem padrão da ação.
     const abrirConversa = async () => {
+      // E1455, cerca 2: na PERGUNTA, também os contactos disfarçados ("arroba", "[at]", rede + nome, número por extenso).
       const corpo = note && note.trim()
-        ? guardContactInfo(note.trim().slice(0, 1000)).text
+        ? kind === "duvida"
+          ? taparContactosDaPergunta(note.trim().slice(0, 1000))
+          : guardContactInfo(note.trim().slice(0, 1000)).text
         : LEAD_KIND_MSG[kind](propertyTitle);
       const { error: msgErr } = await supabase.from("messages").insert({
         conversation_id: conversationId,
@@ -1949,6 +1968,10 @@ export async function requestLead(
       // A nova escolha também vai para a conversa: o dono vê o período novo.
       await abrirConversa();
     }
+
+    // E1455, cerca 4: a pergunta seguinte ao mesmo anúncio (conversa já aberta) chega à conversa — antes perdia-se calada
+    // (ok sem escrita nenhuma). Só com texto escrito; o tecto por anúncio já a contou. O e-mail não se repete.
+    if (existing && kind === "duvida" && note && note.trim()) await abrirConversa();
 
     if (!existing) {
       const { data: novo, error: leadErr } = await supabase

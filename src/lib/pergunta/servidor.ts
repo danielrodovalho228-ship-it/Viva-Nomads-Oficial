@@ -7,7 +7,16 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { estadoIdentidade } from "@/lib/identidade/estado-servidor";
 import type { EstadoIdentidade } from "@/lib/identidade/estado";
-import { confiancaDeQuemPergunta, type ConfiancaDeQuemPergunta } from "@/lib/pergunta/regra";
+import { situacaoLimite } from "@/lib/limites";
+import {
+  confiancaDeQuemPergunta,
+  JANELA_LIMITE_PERGUNTAS_S,
+  LIMITE_PERGUNTAS_ANUNCIO,
+  LIMITE_PERGUNTAS_CONTA,
+  recusaPorLimite,
+  type ConfiancaDeQuemPergunta,
+  type DecisaoPergunta,
+} from "@/lib/pergunta/regra";
 
 /** A identidade dos dois lados, ou null se alguma leitura falhar. */
 export async function identidadesDaPergunta(
@@ -22,6 +31,22 @@ export async function identidadesDaPergunta(
   } catch {
     return null;
   }
+}
+
+/** Cerca 1: a identidade só do proprietário (lida também sem sessão: decide se o botão aparece). null = a leitura falhou. */
+export async function identidadeDoProprietario(admin: SupabaseClient, proprietarioId: string, agora = new Date()): Promise<EstadoIdentidade | null> {
+  try {
+    return await estadoIdentidade(admin, proprietarioId, agora);
+  } catch {
+    return null;
+  }
+}
+
+/** Cerca 4: os tectos de perguntas (o do anúncio primeiro; o da conta só se o do anúncio passou). Falha FECHADA. */
+export async function tectosDaPergunta(quemPerguntaId: string, propertyId: string): Promise<DecisaoPergunta | null> {
+  const anuncio = await situacaoLimite(`pergunta:a:${quemPerguntaId}:${propertyId}`, LIMITE_PERGUNTAS_ANUNCIO, JANELA_LIMITE_PERGUNTAS_S);
+  const conta = anuncio === "ok" ? await situacaoLimite(`pergunta:c:${quemPerguntaId}`, LIMITE_PERGUNTAS_CONTA, JANELA_LIMITE_PERGUNTAS_S) : null;
+  return recusaPorLimite(anuncio, conta);
 }
 
 /** Os sinais da conta (auth.users) que entram na confiança: só as datas de confirmação, nunca o contacto. */
