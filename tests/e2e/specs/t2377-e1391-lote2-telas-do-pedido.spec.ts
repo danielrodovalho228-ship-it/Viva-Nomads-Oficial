@@ -1,6 +1,8 @@
 import { test, expect, type Page, type Browser } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
+// Asserção restaurada (E1461, Daniel 12/12 — "no site retornar aquele menu que estava antes"): o topo voltou ao celular;
+// volta a valer a forma de antes do E1404 (#4548) nas asserções do topo. A barra de baixo segue como o E1404 a deixou.
 /*
   T2377 — E1391, lote 2: as telas do pedido de moradia, uma trava por defeito do levantamento (a 390 px, onde a ronda
   os viu; o D4 também sem sessão):
@@ -96,9 +98,7 @@ test.describe("T2377 — E1391 lote 2: as telas do pedido de moradia", () => {
       await expect(pg.getByTestId("pedido-formulario")).toBeVisible({ timeout: 30_000 });
     });
     await expect(p).toHaveURL(/\/dashboard\/pedidos\/novo/);
-    // Asserção alterada (E1404, 11/12): a 390 o topo do painel saiu do celular; a casca do painel lê-se na barra de baixo.
-    await expect(p.getByTestId("topo-celular")).toBeHidden();
-    await expect(p.getByRole("navigation", { name: "Navegação principal" })).toBeVisible();
+    await expect(p.getByTestId("topo-celular")).toBeVisible();
     await expect(p.getByTestId("aviso-testes")).toHaveCount(0);
     await expect(p.getByTestId("rodape-assistente")).toHaveCount(0);
     // A edição também (o link "Editar" de Meus pedidos).

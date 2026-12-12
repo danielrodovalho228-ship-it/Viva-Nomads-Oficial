@@ -33,7 +33,7 @@ export async function loginAs(page: Page, role: Role): Promise<void> {
   } catch {
     throw new Error(mensagemDaFalhaDeLogin({ papel: role, etapa: "senha", caminho: new URL(page.url()).pathname, aviso: await avisoDaTela(page) }));
   }
-  // E1404: no celular o painel não tem topo — a casca pronta é a barra de baixo (nav "Navegação principal").
+  // E1404/E1461: a casca pronta é o topo (de volta ao celular desde o E1461) ou a barra de baixo (nav "Navegação principal").
   await page.locator('aside nav, [data-testid="topo-dono"], [data-testid="topo-morador"], [data-testid="topo-parceiro"], [data-testid="topo-celular"], nav[aria-label="Navegação principal"]').filter({ visible: true }).first().waitFor({ state: "visible", timeout: 15_000 });
   // Conta de teste já "viu" o modal de boas-vindas (escolha de papel): sem isso
   // ele abre em todo teste e bloqueia os cliques. O próprio modal grava esta

@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
 
+// Asserção restaurada (E1461, Daniel 12/12 — "no site retornar aquele menu que estava antes"): o topo voltou ao celular;
+// volta a valer a forma de antes do E1404 (#4548) nas asserções do topo. A barra de baixo segue como o E1404 a deixou.
 /*
   T886 — E464 + E534: cabeçalho estável e com o sino nas páginas de Conta. Conta com os papéis de proprietário (um anúncio) e parceiro
   aprovado, com o papel ATIVO = parceiro. Abrindo Perfil, Privacidade, Pagamentos, Notificações e Ajuda (cada uma por carga nova de página):
@@ -39,10 +41,9 @@ test.describe("T886 — cabeçalho estável nas páginas de Conta", () => {
     await apagarContas([ids.pessoa]);
   });
 
-  // Asserção alterada (E1404, 11/12): no celular (< 768 px) o painel não tem barra do topo — o topo do painel (sino, avatar) vive do tablet (768 px) para cima; a 390 px a Conta é a aba da barra de baixo (T2389). Antes: 390 px.
-  for (const w of [1280, 768] as const) {
+  for (const w of [1280, 390] as const) {
     test(`a ${w} px: telas da Conta com o mesmo cabeçalho de parceiro e o sino`, async ({ browser }) => {
-      const ctx = await browser.newContext({ viewport: { width: w, height: w === 768 ? 844 : 900 }, isMobile: w === 768 });
+      const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
       // Registra, desde o 1º quadro de cada carga, os papéis que o cabeçalho mostrou (topo do computador e sino do celular).
       await ctx.addInitScript(() => {
         const g = window as unknown as { __papeis: string[] };
@@ -63,8 +64,8 @@ test.describe("T886 — cabeçalho estável nas páginas de Conta", () => {
         const vistos = [...new Set(await p.evaluate(() => (window as unknown as { __papeis: string[] }).__papeis))];
         expect(vistos.filter((v) => !v.endsWith("parceiro") && !v.endsWith("parceiro-celular")), `${rota}: cabeçalho de outro papel`).toEqual([]);
         // Menu Conta: abre pelo avatar e anota os itens.
-        const id = w === 768 ? "conta-parceiro-celular" : "conta-parceiro";
-        const botao = w === 768 ? p.getByTestId("topo-celular").getByTestId(id) : p.getByTestId(id);
+        const id = w === 390 ? "conta-parceiro-celular" : "conta-parceiro";
+        const botao = w === 390 ? p.getByTestId("topo-celular").getByTestId(id) : p.getByTestId(id);
         await botao.click();
         menus.push(await p.getByTestId(`menu-${id}`).getByRole("menuitem").allInnerTexts());
         await p.keyboard.press("Escape");

@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
+// Asserção restaurada (E1461, Daniel 12/12 — "no site retornar aquele menu que estava antes"): o topo voltou ao celular;
+// volta a valer a forma de antes do E1404 (#4548) nas asserções do topo. A barra de baixo segue como o E1404 a deixou.
 /*
   T1754 — E1153 @E1153 (ORDEM-DUET-651, linha Parceiros, classe A, achado da passagem ao vivo): o dono aceitava a
   proposta do avaliador e os dados ficavam certos, mas o avaliador não era avisado (o aceite mandava o aviso de "visita
@@ -18,8 +20,7 @@ import { NO_LABORATORIO, adm, apagarContas, cnpjAleatorio, criarConta, criarImov
    4. Marcada a data da visita, a frase sai dos dois lados (já não há data por combinar), o combinado e a visita ficam,
       e o aviso de "visita agendada" passa a existir — agora sim.
 */
-// Asserção alterada (E1404, 11/12): o topo do painel (com o sino) saiu do celular; a 390 os avisos são a contagem na aba Conta e a página Notificações. O sino lê-se a 768, onde o topo segue.
-const LARGURAS = [768, 1280] as const;
+const LARGURAS = [390, 1280] as const;
 const SAIDA = "tests/laboratorio/saida";
 const CIDADE = "Conquista";
 const FRASE = "Proposta aceita. Combinem a data da visita."; // roteiro aprovado (ORDEM-DUET-651)
@@ -34,7 +35,7 @@ const TITULO = `Lar QA ${sufixo}`;
 const ids: Record<string, string> = {};
 
 async function largura(page: Page, w: number) {
-  await page.setViewportSize({ width: w, height: w === 768 ? 844 : 900 });
+  await page.setViewportSize({ width: w, height: w === 390 ? 844 : 900 });
 }
 const semRolagemLateral = (p: Page) => p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 const sinoDoParceiro = (p: Page, w: number) => (w === 1280 ? p.getByTestId("topo-parceiro").getByTestId("sino-parceiro") : p.getByTestId("topo-celular").getByTestId("sino-parceiro-celular"));

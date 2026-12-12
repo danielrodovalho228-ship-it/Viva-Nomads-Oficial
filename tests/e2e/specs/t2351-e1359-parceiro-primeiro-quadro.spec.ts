@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
 
+// Asserção restaurada (E1461, Daniel 12/12 — "no site retornar aquele menu que estava antes"): o topo voltou ao celular;
+// volta a valer a forma de antes do E1404 (#4548) nas asserções do topo. A barra de baixo segue como o E1404 a deixou.
 /*
   T2351 — E1359 (defeito ao vivo de 09/12, família E972): conta com os papéis de proprietário (um anúncio) e parceiro aprovado,
   papel ATIVO = parceiro (o caso do Paulo, proprietario2). Em /dashboard/parceiro, a SEQUÊNCIA REAL de entradas da prova do Gerente:
@@ -56,11 +58,10 @@ test.describe("T2351 — /dashboard/parceiro nasce parceiro em todas as entradas
     await apagarContas(CASOS.map((c) => ids[`pessoa-${c.chave}`]).filter(Boolean));
   });
 
-  // Asserção alterada (E1404, 11/12): no celular (< 768 px) o painel não tem barra do topo — o topo do painel (sino, avatar) vive do tablet (768 px) para cima; a 390 px a Conta é a aba da barra de baixo (T2389). Antes: 390 px.
-  for (const [i, c] of CASOS.entries()) for (const w of [1280, 768] as const) {
+  for (const [i, c] of CASOS.entries()) for (const w of [1280, 390] as const) {
     const pessoa = pessoas[i];
     test(`caso ${c.chave} (papel ${c.papel}${c.carimbo ? "" : " sem carimbo"}), a ${w} px: directa, 2 recarregamentos, vindo de /parceiros e aba nova — topo de parceiro desde o 1º quadro`, async ({ browser }) => {
-      const ctx = await browser.newContext({ viewport: { width: w, height: w === 768 ? 844 : 900 }, isMobile: w === 768 });
+      const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
       // Desde o 1º quadro de CADA carga: os papéis que o topo (computador), o topo do celular e a barra de baixo mostraram.
       await ctx.addInitScript(() => {
         const g = window as unknown as Janela;

@@ -113,7 +113,8 @@ test.describe("T489 — E176-IMPL: menus conforme a especificação aprovada", (
     await p.getByTestId("conta-menu").getByRole("button", { name: /Modo morador/ }).click();
     await expect.poll(rotulos, { timeout: 30_000 }).toEqual(MORADOR_BAIXO);
     await p.goto("/buscar", { waitUntil: "networkidle" });
-    await expect(p.getByTestId("topo-publico")).toBeHidden({ timeout: 30_000 });
+    // Asserção alterada (E1461, Daniel 12/12): o topo público voltou ao celular (no E1404 estava escondido a 390).
+    await expect(p.getByTestId("topo-publico")).toBeVisible({ timeout: 30_000 });
     await expect.poll(rotulos, { timeout: 30_000 }).toEqual(MORADOR_BAIXO);
     await barra(p).getByRole("link", { name: "Início" }).click();
     await expect(p).toHaveURL(/\/dashboard\/?$/, { timeout: 30_000 });
@@ -122,11 +123,11 @@ test.describe("T489 — E176-IMPL: menus conforme a especificação aprovada", (
     await p.context().close();
   });
 
-  // Asserção alterada (E1404, 11/12): sem topo público no celular (< 768 px), o ☰ vive do tablet para cima; a 390 os
-  // mesmos destinos moram no rodapé e o Entrar na barra de baixo (T2389). Antes: 390 px.
-  for (const largura of [1280, 768] as const) {
+  // Asserção restaurada (E1461, Daniel 12/12): o topo público voltou ao celular; o ☰ confere-se outra vez a 390 (no E1404,
+  // a 768).
+  for (const largura of [1280, 390] as const) {
     test(`${largura} px — topo público: Imóveis · Anunciar · Empresas + Fale com a Viva + Entrar; /buscar mantém o cabeçalho; /auth com saída`, async ({ page }) => {
-      await page.setViewportSize({ width: largura, height: largura === 768 ? 1024 : 900 });
+      await page.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
       await page.goto("/buscar", { waitUntil: "domcontentloaded" });
       const topo = page.getByTestId("topo-publico");
       await expect(topo).toBeVisible({ timeout: 30_000 });

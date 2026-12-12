@@ -86,7 +86,8 @@ test("E1405-6: a faixa presa da busca marca data-presa e ganha a borda de baixo 
   assert.match(tag, /ref=\{faixaRef\}/);
   assert.match(tag, /data-presa=\{faixaPresa \? "1" : "0"\}/);
   assert.match(tag, /data-barra-fixa/, "E780/Frente 3: continua a ser barra fixa");
-  assert.match(tag, /sticky top-0 z-30 bg-white md:top-18 lg:static/, "E780/E1404: o lugar da faixa não muda");
+  // Asserção alterada (E1461, Daniel 12/12): com o topo de volta ao celular, a faixa prende-se abaixo dele (top-18).
+  assert.match(tag, /sticky top-18 z-30 bg-white lg:static/, "E780/E1461: o lugar da faixa não muda");
   assert.match(tag, /border-b lg:border-b-0/, "a borda tem sempre a mesma espessura: prender não empurra a lista 1 px");
   assert.match(tag, /faixaPresa \? "border-line" : "border-transparent"/);
   assert.doesNotMatch(tag, /shadow/, "sem sombra: a única da casa é a do botão flutuante");

@@ -1,6 +1,8 @@
 import { test, expect } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
+// Asserção restaurada (E1461, Daniel 12/12 — "no site retornar aquele menu que estava antes"): o topo voltou ao celular;
+// volta a valer a forma de antes do E1404 (#4548) nas asserções do topo. A barra de baixo segue como o E1404 a deixou.
 /*
   T922 — E443: o LOGO do cabeçalho logado é a saída do painel (página inicial pública) e o "Início" do menu leva ao painel.
   Antes, no computador, o logo apontava para o próprio /dashboard ("só fica nesta página", lia como botão morto). Sessão real
@@ -31,10 +33,9 @@ test.describe("T922 — E443: logo e Início do cabeçalho logado", () => {
   });
 
   for (const [papel, prefixo] of [["morador", "morador"], ["dono", "dono"]] as const) {
-    // Asserção alterada (E1404, 11/12): no celular (< 768 px) o painel não tem barra do topo — o topo do painel (sino, avatar) vive do tablet (768 px) para cima; a 390 px a Conta é a aba da barra de baixo (T2389). Antes: 390 px.
-    for (const w of [1280, 768] as const) {
+    for (const w of [1280, 390] as const) {
       test(`${papel} a ${w} px`, async ({ browser }) => {
-        const ctx = await browser.newContext({ viewport: { width: w, height: w === 768 ? 844 : 900 } });
+        const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 } });
         const p = await entrarNaPagina(await ctx.newPage(), contas[papel].email, senha);
         const topo = w === 1280 ? p.getByTestId(`topo-${prefixo}`) : p.getByTestId("topo-celular");
         for (const rota of PAGINAS) {
@@ -49,8 +50,6 @@ test.describe("T922 — E443: logo e Início do cabeçalho logado", () => {
         await expect(p).toHaveURL(/\/$/, { timeout: 30_000 });
         await expect(p.getByRole("heading", { level: 1 })).toContainText("Imóveis mobiliados", { timeout: 30_000 });
         // O "Início" do menu leva ao painel (aba no topo do computador; barra de baixo no celular).
-        // E1404: a barra de baixo só existe abaixo de 768 px; o "Início" dela confere-se a 390.
-        if (w === 768) await p.setViewportSize({ width: 390, height: 844 });
         await p.goto("/dashboard/conta", { waitUntil: "domcontentloaded" });
         const inicio = w === 1280 ? p.getByTestId(`aba-${prefixo}-inicio`) : p.getByRole("navigation", { name: "Navegação principal" }).getByRole("link", { name: "Início" });
         await inicio.click();

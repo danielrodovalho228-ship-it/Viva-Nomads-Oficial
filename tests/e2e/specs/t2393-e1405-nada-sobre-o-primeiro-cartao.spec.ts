@@ -47,9 +47,14 @@ for (const altura of [844, 667]) {
         const sobre = c && p ? cruza(c, p) : 0;
         medidas.push(`y=${y}: cartão ${c ? `${Math.round(c.top)}–${Math.round(c.bottom)}` : "—"}, pílula ${p ? `${Math.round(p.top)}–${Math.round(p.bottom)}` : "escondida"}, por cima ${Math.round(sobre)} px`);
         expect(sobre, medidas.join("\n")).toBe(0);
-        // E1404 + E1405: no celular, em cima, só a faixa presa passa por cima do cartão — o topo público não existe a 390.
+        // Asserção alterada (E1461, Daniel 12/12): o topo público voltou ao celular. Em cima, só as barras presas passam por
+        // cima do cartão: o topo (preso no 0) e a faixa, presa logo abaixo dele (72 px) — sem fresta entre os dois.
+        // Antes (E1404 + E1405): o topo público não existia a 390 e não podia cruzar o cartão.
         const topo = await caixa(page, '[data-testid="topo-publico"]');
-        expect(c && topo ? cruza(c, topo) : 0, `y=${y}: o topo público não tapa o cartão no celular`).toBe(0);
+        expect(topo, `y=${y}: o topo público no celular`).not.toBeNull();
+        expect(Math.round(topo!.top), `y=${y}: o topo preso no alto`).toBe(0);
+        const faixa = await caixa(page, '[data-testid="busca-topo-fixo"]');
+        if (faixa && faixa.top < topo!.bottom + 1) expect(Math.round(faixa.top), `y=${y}: a faixa presa logo abaixo do topo`).toBe(72);
       }
       // Depois de o primeiro cartão passar, a porta do mapa está à vista (a pílula não some de vez).
       const c = (await page.locator(CARTAO).first().boundingBox())!;

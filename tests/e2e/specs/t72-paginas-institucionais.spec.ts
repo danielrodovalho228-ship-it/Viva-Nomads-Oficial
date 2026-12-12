@@ -1,6 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 import { MOTIVO_PRECOS_SUSPENSA, PRECOS_SUSPENSA, comPrecos } from "../fixtures/precos";
 import { comServicos } from "../fixtures/servicos-publicos";
+// Asserção restaurada (E1461, Daniel 12/12 — "no site retornar aquele menu que estava antes"): o topo voltou ao celular;
+// volta a valer a forma de antes do E1404 (#4548) nas asserções do topo. A barra de baixo segue como o E1404 a deixou.
 
 /**
  * T72 — ordem 5a4b9146: páginas institucionais.
@@ -42,9 +44,7 @@ test.describe("T72 — páginas institucionais", () => {
     await page.goto("/", { waitUntil: "networkidle" });
     const header = page.locator("header").first();
     const desktop = await header.locator("a[href^='/']").evaluateAll((as) => as.map((a) => a.getAttribute("href")!));
-    // Asserção alterada (E1404, 11/12): sem a barra do topo no celular (< 768 px), o menu ☰ vive do tablet (768–1023 px) para cima; a 390 px os mesmos destinos moram no rodapé e o Entrar na barra de baixo (T2389).
-    // Antes: 390 × 844.
-    await page.setViewportSize({ width: 768, height: 900 });
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/", { waitUntil: "networkidle" });
     await page.getByRole("button", { name: "Abrir menu" }).click();
     const celular = await page.locator("header").first().locator("a[href^='/']").evaluateAll((as) => as.map((a) => a.getAttribute("href")!));
