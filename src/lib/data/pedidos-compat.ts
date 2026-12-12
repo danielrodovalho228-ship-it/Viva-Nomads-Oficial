@@ -365,14 +365,16 @@ export async function metricasPedidos(dias = 30): Promise<MetricasPedidos | null
   const c = contarAvisos(linhas);
   // E1316: os alertas de busca salva cortados pelo interruptor contam no mesmo número dos avisos só no app (rótulo do
   // E1307). A mesma leitura página a página; um erro dá "—" em todos os números, como acima.
-  let alertas: LinhaDoAlertaBusca[];
-  try {
-    alertas = await todasAsPaginas<LinhaDoAlertaBusca>(
-      (de, ate) =>
-        admin.from("alertas_busca_envios").select("enviado_em, cortado_em").gte("criado_em", desde).order("criado_em").order("busca_id").order("imovel_id").range(de, ate),
+  // V3: o par descartado (descartado_em, 0395) fica fora das contas. Antes da 0395 aplicada, a leitura sem a coluna.
+  const lerAlertas = (colunas: string) =>
+    todasAsPaginas<LinhaDoAlertaBusca>(
+      (de, ate) => admin.from("alertas_busca_envios").select(colunas).gte("criado_em", desde).order("criado_em").order("busca_id").order("imovel_id").range(de, ate),
       undefined,
       { exigir: true },
     );
+  let alertas: LinhaDoAlertaBusca[];
+  try {
+    alertas = await lerAlertas("enviado_em, cortado_em, descartado_em").catch(() => lerAlertas("enviado_em, cortado_em"));
   } catch {
     return null;
   }
