@@ -3,6 +3,8 @@
 import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
 import { AnularRegistroCentral } from "./anular-registro-central";
 import { DecidirDevolucaoCentral, type DevolucaoNoChamado } from "./decidir-devolucao-central";
+import { OrdemDaEstadiaCentral } from "./ordem-da-estadia-central";
+import type { OrdemNaCentral } from "@/lib/data/chamados-estadia-actions";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -69,7 +71,7 @@ function Linha({ k, v }: { k: string; v: React.ReactNode }) {
   );
 }
 
-export function ChamadoAdminClient({ dados, macros, agoraISO, observadorQa = false, anularSoLeitura = false, devolucao = null }: { dados: Dados; macros: Macro[]; agoraISO: string; observadorQa?: boolean; /** E1246: a observadora da QA não vê o cartão quando o contrato não é todo de teste. */ anularSoLeitura?: boolean; /** E1248: a contestação da devolução da caução (o comprovante e a decisão). */ devolucao?: DevolucaoNoChamado | null }) {
+export function ChamadoAdminClient({ dados, macros, agoraISO, observadorQa = false, anularSoLeitura = false, devolucao = null, ordemEstadia = null }: { dados: Dados; macros: Macro[]; agoraISO: string; observadorQa?: boolean; /** E1246: a observadora da QA não vê o cartão quando o contrato não é todo de teste. */ anularSoLeitura?: boolean; /** E1248: a contestação da devolução da caução (o comprovante e a decisão). */ devolucao?: DevolucaoNoChamado | null; /** E1470 F3: o chamado da estadia ligado (a mesma ordem das partes). */ ordemEstadia?: OrdemNaCentral | null }) {
   const router = useRouter();
   const { chamado: c, eventos, pessoa, contextoLink, iaAtiva, sugestaoAuto, historico } = dados;
   // O resumo vai no cartão do topo; na conversa ficam só as mensagens e notas.
@@ -189,6 +191,7 @@ export function ChamadoAdminClient({ dados, macros, agoraISO, observadorQa = fal
 
       {pedidoDeAnulacao && !anularSoLeitura && <AnularRegistroCentral chamadoId={c.id} />}
       {contestacaoDeDevolucao && !anularSoLeitura && <DecidirDevolucaoCentral chamadoId={c.id} devolucao={devolucao} />}
+      {ordemEstadia && <OrdemDaEstadiaCentral chamadoId={c.id} ordem={ordemEstadia} />}
 
       {/* Cabeçalho: o assunto e o estado mandam; o prazo é UM indicador. */}
       <header className="mb-6 flex flex-wrap items-start justify-between gap-4 lg:flex-nowrap" data-testid="chamado-cabecalho">

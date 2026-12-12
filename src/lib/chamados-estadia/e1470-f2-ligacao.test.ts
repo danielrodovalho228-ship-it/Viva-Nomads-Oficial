@@ -49,11 +49,15 @@ test("F2-3: pedir ajuda — só as partes, só com o prazo passado, um por lado;
   assert.match(f, /if \(!o \|\| !papel\) return \{ ok: false, error: "Chamado não encontrado\." \};/);
   const iPode = f.indexOf("if (!podePedirAjuda({ ordem, agora: new Date(), papel, jaPediram }))");
   const iGrava = f.indexOf('tipo: "ajuda_pedida" });');
-  const iSobe = f.indexOf('.update({ prioridade: nova, responsavel_tipo: "humano" })');
-  const iEquipe = f.indexOf("await avisarEquipe(");
-  assert.ok(iPode > 0 && iPode < iGrava && iGrava < iSobe && iSobe < iEquipe, "confere → grava → sobe → avisa");
+  const iEquipe = f.indexOf("await equipeEntraNoChamado(admin, {");
+  assert.ok(iPode > 0 && iPode < iGrava && iGrava < iEquipe, "confere → grava → a equipa entra");
   assert.match(f, /error\.code === "23505" \? MSG_JA_PEDIU/, "o índice único é a última trava");
-  assert.match(f, /const nova = prioridadeAcima\(c\.prioridade\);/);
+  // E1470 F3: subir, humano e avisar a equipe é a regra partilhada com o cron (equipe-servidor).
+  const eq = ler("src/lib/chamados-estadia/equipe-servidor.ts");
+  const iSobe = eq.indexOf('.update({ prioridade: nova, responsavel_tipo: "humano" })');
+  const iAvisa = eq.indexOf("await avisarEquipe(");
+  assert.ok(iSobe > 0 && iSobe < iAvisa);
+  assert.match(eq, /const nova = prioridadeAcima\(c\.prioridade\);/);
 });
 
 test("F2-4: o cartão marca 'Prazo passado' e oferece o pedido de ajuda aos dois lados; o histórico diz quem pediu", () => {

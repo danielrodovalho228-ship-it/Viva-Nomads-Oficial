@@ -20,6 +20,7 @@ import {
   pedirReclassificacao,
   responderSolicitacao,
   responderSolucaoMorador,
+  encerrarChamado,
   type MensagemOrdem,
 } from "@/lib/data/manutencao-actions";
 import { CONFIRMACAO_MORADOR_H, estadoSolucao, moradorPodeResponder, type OrdemSolucao } from "@/lib/manutencao-solucao";
@@ -27,6 +28,7 @@ import { cn } from "@/lib/utils";
 import { MSG_CONTATO_NO_CHAMADO, numeroDoChamado } from "@/lib/chamados-estadia/regras";
 import { TEXTO_AJUDA_PEDIDA, TEXTO_PRAZO_PASSADO, prazoPassado } from "@/lib/chamados-estadia/prazos";
 import { pedirAjudaDaViva } from "@/lib/data/chamados-estadia-actions";
+import { MOTIVO_MAX, TEXTO_EQUIPE_NO_CHAMADO, podeEncerrar } from "@/lib/chamados-estadia/resolucao";
 
 /** Prazo do proprietário (critério 2): "Responder até <data/hora de Brasília>" + situação. */
 export function PrazoOrdem({ o }: { o: ServiceOrder }) {
@@ -114,7 +116,7 @@ export function SeletorPrioridade({ valor, onChange }: { valor: SOPriority; onCh
 }
 
 const ROTULO_ACAO: Partial<Record<SOStatus, string>> = { em_andamento: "Iniciar atendimento", resolvido: "Marcar como resolvida" };
-const AUTOR: Record<MensagemOrdem["autor"], string> = { voce: "Você", inquilino: "Morador", proprietario: "Proprietário" };
+const AUTOR: Record<MensagemOrdem["autor"], string> = { voce: "Você", inquilino: "Morador", proprietario: "Proprietário", equipe: "Equipe Viva" };
 
 /** Histórico de exemplo (modo demonstração): sai dos carimbos da própria ordem. */
 function eventosDemo(o: ServiceOrder): EventoOrdem[] {
@@ -147,6 +149,7 @@ export function CartaoOrdem({
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [recarga, setRecarga] = useState(0);
+  const [equipe, setEquipe] = useState(false);
 
   useEffect(() => {
     if (!aberto || demo) return;
@@ -157,6 +160,7 @@ export function CartaoOrdem({
         if (!r.ok) return setErro(r.error);
         setEventos(r.detalhe.eventos);
         setMensagens(r.detalhe.mensagens);
+        setEquipe(r.detalhe.equipeNoChamado ?? false);
       })
       .catch(() => vivo && setErro("Sem conexão. Tente de novo."));
     return () => {
@@ -291,6 +295,7 @@ export function CartaoOrdem({
             )}
             {!demo && <AcoesSolucao o={o} papel={papel} ocupado={ocupado} rodar={rodarSolucao} />}
             {!demo && <PedirAjuda o={o} papel={papel} onPedida={(lados) => onAtualizada({ ...o, ajudaPedidaPor: lados })} />}
+            {!demo && podeEncerrar(o, papel === "inquilino" ? "inquilino" : "proprietario") && <EncerrarChamado o={o} rodar={rodarSolucao} ocupado={ocupado} />}
           </section>
 
           <section>
@@ -298,10 +303,20 @@ export function CartaoOrdem({
             <p className="mb-2 text-xs text-muted" data-testid="ordem-sem-contatos">
               {MSG_CONTATO_NO_CHAMADO}
             </p>
+            {/* E1470 F3: a equipa entra no chamado (pedida ou com o prazo passado) e fala com os dois lados. */}
+            {equipe && (
+              <p className="mb-2 rounded-xl bg-forest/5 px-3 py-2 text-xs font-medium text-forest" data-testid="ordem-equipe-no-chamado">
+                {TEXTO_EQUIPE_NO_CHAMADO}
+              </p>
+            )}
             <ul data-testid="mensagens-ordem" className="space-y-2">
               {mensagens.length === 0 && <li className="text-sm text-muted" data-testid="mensagens-ordem-vazio">{textoMensagensOrdemVazia(papel)}</li>}
               {mensagens.map((m) => (
-                <li key={m.id} className={cn("rounded-xl px-3 py-2 text-sm", m.autor === "voce" ? "bg-forest/5" : "bg-sage-100")}>
+                <li
+                  key={m.id}
+                  data-autor={m.autor}
+                  className={cn("rounded-xl px-3 py-2 text-sm", m.autor === "voce" ? "bg-forest/5" : m.autor === "equipe" ? "border border-forest/20 bg-surface" : "bg-sage-100")}
+                >
                   <span className="block text-xs text-muted">
                     {AUTOR[m.autor]} · {dataHoraBrasilia(new Date(m.criadoEm))}
                   </span>
@@ -408,6 +423,55 @@ function AcoesSolucao({
           O proprietário foi avisado em {dataHoraBrasilia(new Date(o.avisadoVencidoEm))} (horário de Brasília).
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * E1470 F3: quem abriu (a moradora) encerra o próprio chamado ainda aberto, com motivo. O servidor confere tudo outra vez.
+ */
+function EncerrarChamado({
+  o,
+  ocupado,
+  rodar,
+}: {
+  o: ServiceOrder;
+  ocupado: boolean;
+  rodar: (fn: () => Promise<{ ok: true; ordem: ServiceOrder } | { ok: false; error: string }>) => Promise<void>;
+}) {
+  const [abrindo, setAbrindo] = useState(false);
+  const [motivo, setMotivo] = useState("");
+  if (!abrindo) {
+    return (
+      <div className="mt-3">
+        <Button size="sm" variant="outline" disabled={ocupado} onClick={() => setAbrindo(true)} data-testid="ordem-encerrar">
+          Encerrar chamado
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-3 space-y-2" data-testid="ordem-encerrar-caixa">
+      <label className="block">
+        <span className="mb-1 block text-sm font-medium text-ink">Por que encerra o chamado?</span>
+        <textarea
+          rows={2}
+          maxLength={MOTIVO_MAX}
+          value={motivo}
+          onChange={(e) => setMotivo(e.target.value)}
+          data-testid="ordem-encerrar-motivo"
+          className="w-full rounded-xl border border-sage-200 px-4 py-3 text-sm outline-none focus:border-sage"
+        />
+      </label>
+      <p className="text-xs text-muted">O motivo fica na conversa: o proprietário e a equipe da Viva leem.</p>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="secondary" disabled={ocupado} onClick={() => void rodar(() => encerrarChamado(o.id, motivo))} data-testid="ordem-encerrar-confirmar">
+          Encerrar
+        </Button>
+        <Button size="sm" variant="ghost" disabled={ocupado} onClick={() => setAbrindo(false)}>
+          Voltar
+        </Button>
+      </div>
     </div>
   );
 }

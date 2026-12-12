@@ -8259,6 +8259,30 @@
       "specs": [
         "t2461-e1470-f2-prazos-chamados"
       ]
+    },
+    "src/lib/data/chamados-estadia-actions.ts#ordemDaEstadiaNaCentral": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2462-e1470-f3-resolucao-equipe"
+      ]
+    },
+    "src/lib/data/chamados-estadia-actions.ts#falarNoChamadoComoEquipe": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2462-e1470-f3-resolucao-equipe"
+      ]
+    },
+    "src/lib/data/manutencao-actions.ts#encerrarChamado": {
+      "personas": [
+        "inquilino"
+      ],
+      "specs": [
+        "t2462-e1470-f3-resolucao-equipe"
+      ]
     }
   }
 }
