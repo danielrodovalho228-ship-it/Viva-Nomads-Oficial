@@ -35,6 +35,8 @@ import { ButtonLink } from "@/components/ui/button";
 import { comLimite, LIMITE_LEITURA_INICIO_MS } from "@/lib/painel/com-limite";
 import { lerCartaoDoDinheiro } from "@/lib/data/dinheiro-dono";
 import type { CartaoDoDinheiro } from "@/lib/painel/dinheiro-dono";
+import { lerProximos30Dias } from "@/lib/data/proximos-30-dias";
+import type { ProximosDoDono } from "@/lib/painel/proximos-30-dias";
 
 /**
  * Datas das candidaturas recebidas nos últimos 60 dias (30 atuais + 30 de
@@ -163,7 +165,7 @@ export async function InicioDados() {
   ]);
   // E503: o que depende só do 1º lote sai num 2º lote, junto — antes eram quatro esperas em série (conta pausada e capa,
   // parceria, fatos da conta, agenda), e o esqueleto do painel ficava na tela a soma delas a cada volta ao Início.
-  const [[pausadaEm, capaRascunho], parceriaLida, fatos, agendaHoje, dinheiro] = await Promise.all([
+  const [[pausadaEm, capaRascunho], parceriaLida, fatos, agendaHoje, dinheiro, proximos] = await Promise.all([
     Promise.all([ou("conta", contaPausadaEm(), null), comLimite(capaDoRascunho(draft?.id ?? null, draft?.data ?? null), LIMITE_LEITURA_INICIO_MS).catch(() => null)]),
     // E576: parceria aprovada e página ainda não ativada → aviso no Início com o caminho para ativar.
     comLimite(minhaParceria(), LIMITE_LEITURA_INICIO_MS).catch(() => null),
@@ -173,6 +175,8 @@ export async function InicioDados() {
     imoveisDono.length ? comLimite(carregarAgendaDoDono(), LIMITE_LEITURA_INICIO_MS).catch(() => null) : Promise.resolve(null),
     // E1425 (fatia 1): o cartão do dinheiro, só para quem tem imóvel. A falha vira "sem leitura" ("—"), nunca "R$ 0".
     imoveisDono.length ? comLimite(lerCartaoDoDinheiro(agora), LIMITE_LEITURA_INICIO_MS).catch((): CartaoDoDinheiro => ({ estado: "sem_leitura" })) : Promise.resolve(null),
+    // E1425 (fatia 2): os próximos 30 dias, só para quem tem imóvel. A falha vira "sem leitura", nunca "nada marcado".
+    imoveisDono.length ? comLimite(lerProximos30Dias(agora), LIMITE_LEITURA_INICIO_MS).catch((): ProximosDoDono => ({ estado: "sem_leitura" })) : Promise.resolve(null),
   ]);
   const rascunho = rascunhoDoDraft(draft);
   const parceria = situacaoParceiro(parceriaLida);
@@ -243,6 +247,7 @@ export async function InicioDados() {
     }),
     hoje,
     dinheiro,
+    proximos,
   };
 
   return (
