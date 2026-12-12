@@ -10,6 +10,10 @@ import type { FerramentaDoDono } from "@/config/ferramentas-dono";
 import { ATALHOS_INICIO_DONO, PECA_NA_VIVA, estadosDosPassos, type BlocoPrincipalDono, type EstadoPasso } from "@/lib/painel/inicio-dono";
 import type { CartaoHoje } from "@/lib/painel/hoje-dono";
 import { classesDaGrade } from "@/lib/estilo/grade-sem-sozinho";
+import type { CartaoDoDinheiro } from "@/lib/painel/dinheiro-dono";
+import { CartaoDinheiro } from "./cartao-dinheiro";
+import type { ProximosDoDono } from "@/lib/painel/proximos-30-dias";
+import { ProximosTrintaDias } from "./proximos-30-dias";
 
 /** O estado de cada passo, com o rótulo do mockup painel-proprietario. */
 /** RI1: sem rascunho a retomar, o passo atual é "Não iniciado" (nunca "Em andamento"). */
@@ -25,10 +29,16 @@ export function InicioDono({
   alerta,
   bloco,
   hoje = [],
+  dinheiro = null,
+  proximos = null,
 }: {
   alerta: Decisao | null;
   bloco: BlocoPrincipalDono;
   hoje?: CartaoHoje[];
+  /** E1425 (fatia 1): o cartão do dinheiro; null para quem não tem imóvel. */
+  dinheiro?: CartaoDoDinheiro | null;
+  /** E1425 (fatia 2): o bloco "Próximos 30 dias"; null para quem não tem imóvel. */
+  proximos?: ProximosDoDono | null;
 }) {
   // E218-A: o guia de ativação do dono mora nos "Próximos passos" do bloco principal (um guia só na tela).
   // E405 (02/11): só URL de imagem vira foto; o "nome" de uma foto de teste cai no espaço desenhado, nunca numa caixa cinza.
@@ -53,6 +63,12 @@ export function InicioDono({
       )}
 
       {hoje.length > 0 && <HojeNoInicio cartoes={hoje} />}
+
+      {/* E1425 (fatia 1): o cartão do dinheiro — Total contratado, Taxa da Viva, Fica para você. */}
+      {dinheiro && <CartaoDinheiro cartao={dinheiro} />}
+
+      {/* E1425 (fatia 2): chegadas, saídas, visitas e contratos a terminar sem renovação, cada linha a abrir o sítio certo. */}
+      {proximos && <ProximosTrintaDias proximos={proximos} />}
 
       <section className="rounded-lg border border-line bg-white p-4 sm:p-6" data-testid="inicio-dono-principal" data-tipo={bloco.tipo} aria-labelledby="inicio-dono-titulo">
         <div className={cn("grid gap-6", (foto || bloco.tipo === "rascunho") && "lg:grid-cols-2 lg:items-center lg:has-[[data-foto-falhou]]:grid-cols-1")}>
