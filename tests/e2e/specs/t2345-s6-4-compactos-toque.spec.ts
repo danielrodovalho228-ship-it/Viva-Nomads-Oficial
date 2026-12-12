@@ -28,7 +28,9 @@ test.describe("T2345 — S6-4: compactos com área de toque de 44 px a 390 (INQU
       try {
         const r = await page.goto(t.rota, { waitUntil: "domcontentloaded", timeout: 40_000 });
         expect(r?.status() ?? 0, `${t.linha}: HTTP`).toBeLessThan(400);
-        await expect.poll(() => new URL(page.url()).pathname, { message: `${t.linha} @${tam.nome}: caiu fora da tela`, timeout: 15_000 }).toBe(caminhoEsperado(t.rota, tam.width));
+        // ASSERÇÃO ALTERADA (ordem 664): t.destino é a tela que só leva a outra por decisão registrada (morador-pedir: E1391 D4,
+        // PR #4529); sem destino, o de sempre (caminhoEsperado).
+        await expect.poll(() => new URL(page.url()).pathname, { message: `${t.linha} @${tam.nome}: caiu fora da tela`, timeout: 15_000 }).toBe(t.destino ?? caminhoEsperado(t.rota, tam.width));
         await page.locator("main").first().waitFor({ timeout: 20_000 }).catch(() => {});
         await page.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
         const m = await medirCompactos(page);

@@ -73,8 +73,13 @@ test.describe("T84 — filtros da caixa de Mensagens", () => {
     await pagina.goto("/dashboard/mensagens", { waitUntil: "networkidle" });
     await (await contagem(pagina, "inquilino")).click();
     await expect(pagina.getByTestId("mensagens-conversa")).toHaveCount(1);
-    await (await contagem(pagina, "proprietario")).click();
-    await expect(pagina.getByTestId("mensagens-conversa")).toHaveCount(0);
+    // ASSERÇÃO ALTERADA (ordem 664, triagem da Pista 3; antes clicava em "Como proprietário" e contava 0 conversas).
+    // E1391 D12 (PR #4529, commit 13665c8c; lib/mensagens-filtros.ts → filtrosVisiveis): "no modo morador, sem conversa de
+    // proprietário, o chip 'Como proprietário' não aparece". A inquilina não tem conversa de dona: o chip não existe — e
+    // os outros continuam lá (a conversa segue em "Como morador" e fora de "Falar com a Viva").
+    await expect(pagina.getByTestId("mensagens-filtro-proprietario")).toHaveCount(0);
+    await contagem(pagina, "todas");
+    await contagem(pagina, "parceiros");
     await (await contagem(pagina, "suporte")).click();
     await expect(pagina.getByTestId("mensagens-conversa")).toHaveCount(0);
     await pagina.context().close();

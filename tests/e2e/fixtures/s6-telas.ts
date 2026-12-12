@@ -1,7 +1,7 @@
 import { lerMassa } from "./varredura";
 
 /** As 14 telas da Superfície 6 (painel do morador), varridas com a conta INQUILINA (t2343, t2345). */
-export function telasS6(): { linha: string; rota: string }[] {
+export function telasS6(): { linha: string; rota: string; destino?: string }[] {
   const massa = lerMassa();
   return [
     { linha: "morador-inicio", rota: "/dashboard" },
@@ -10,7 +10,11 @@ export function telasS6(): { linha: string; rota: string }[] {
     { linha: "morador-buscas", rota: "/dashboard/buscas" },
     { linha: "morador-mensagens", rota: "/dashboard/mensagens" },
     { linha: "morador-pedidos", rota: "/dashboard/pedidos" },
-    { linha: "morador-pedir", rota: "/pedidos/novo" },
+    // ASSERÇÃO ALTERADA (ordem 664, varredura do laboratório; antes esperava ficar em /pedidos/novo).
+    // E1391 D4 (PR #4529): "/pedidos/novo, com sessão, vai para /dashboard/pedidos/novo com a mesma query; o visitante
+    // segue na página pública". A conta INQUILINA tem sessão: a tela abre /pedidos/novo e tem de ASSENTAR na casca do
+    // painel. Destino literal (não derivado do proxy): se o redirecionamento sumir, o endereço fica em /pedidos/novo e cai.
+    { linha: "morador-pedir", rota: "/pedidos/novo", destino: "/dashboard/pedidos/novo" },
     { linha: "morador-servico", rota: "/dashboard/servicos" },
     { linha: "morador-candidaturas", rota: "/dashboard/candidaturas" },
     { linha: "morador-visitas", rota: "/dashboard/visitas" },
