@@ -14,9 +14,11 @@ import {
   enviadoQuando,
   esperaHa,
   estadoDoDono,
+  fraseDoFeito,
   linhaDaFila,
   validarDevolucao,
 } from "./revisao-anuncio.ts";
+import { readFileSync } from "node:fs";
 import { ACOES_REGISTO } from "./registo-acoes.ts";
 
 // 12/12/2026 9h40 em Brasília (12h40 UTC).
@@ -85,4 +87,22 @@ test("devolver sem motivo não é possível: o motivo segue as regras do registo
   assert.deepEqual(validarDevolucao("ok"), { ok: false, erro: "O motivo precisa de pelo menos 3 letras." });
   assert.deepEqual(validarDevolucao("x".repeat(501)), { ok: false, erro: "O motivo cabe em 500 caracteres." });
   assert.deepEqual(validarDevolucao("  As fotos da cozinha estão escuras. "), { ok: true, motivo: "As fotos da cozinha estão escuras." });
+});
+
+test("a confirmação da decisão sobrevive à fila que anda: vem do endereço, não da ficha que sai", () => {
+  // A ficha decidida sai da fila e a página abre a próxima (ou "Nenhum anúncio à espera"); a frase tem de ficar.
+  assert.equal(fraseDoFeito("aprovado"), "Aprovado: o anúncio está no ar.");
+  assert.equal(fraseDoFeito("devolvido"), "Devolvido: o dono vê o motivo no anúncio dele.");
+  assert.equal(fraseDoFeito(undefined), null);
+  assert.equal(fraseDoFeito("qualquer"), null);
+  assert.equal(fraseDoFeito(["aprovado", "devolvido"]), null, "um valor só");
+  const raiz = new URL("../../app/(dashboard)/admin/revisao-anuncios/", import.meta.url);
+  const decisao = readFileSync(new URL("decisao-revisao.tsx", raiz), "utf8");
+  assert.match(decisao, /router\.replace\("\/admin\/revisao-anuncios\?feito=aprovado"\)/);
+  assert.match(decisao, /router\.replace\("\/admin\/revisao-anuncios\?feito=devolvido"\)/);
+  assert.doesNotMatch(decisao, /revisao-feito/, "a frase não mora dentro da ficha, que a fila troca");
+  const pagina = readFileSync(new URL("page.tsx", raiz), "utf8");
+  assert.match(pagina, /fraseDoFeito\(/);
+  assert.match(pagina, /data-testid="revisao-feito"/);
+  assert.ok(pagina.indexOf('data-testid="revisao-feito"') < pagina.indexOf('data-testid="revisao-sem-leitura"'), "acima da fila, vazia ou não");
 });
