@@ -135,7 +135,8 @@ test.describe("T2444 — Central, fatia 1c: documentos por rever @central-f1c", 
     await expect(page.getByTestId("documento-em-analise")).toHaveText(
       "Documento do imóvel: em análise pela equipe — pode enviar; o anúncio vai ao ar quando a Viva aprovar o documento."
     );
-    await expect(page.getByRole("button", { name: "Publicar", exact: true })).toBeEnabled();
+    await expect(page.locator("main"), "o documento em análise não está no que falta").not.toContainText(/Falta para publicar:[^\n]*Documento do imóvel/);
+    // publicarPeloEditor responde às perguntas, aceita o termo de IA e confere que o Publicar liga (com o documento em análise).
     await publicarPeloEditor(page, ids.imovel!);
     await expect(page.getByTestId("prontidao")).toHaveText("Enviado para revisão", { timeout: 30_000 });
     await expect
