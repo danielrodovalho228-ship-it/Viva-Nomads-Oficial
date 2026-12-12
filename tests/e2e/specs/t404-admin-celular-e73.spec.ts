@@ -66,7 +66,14 @@ test.describe("T404 — E73: o admin no celular", () => {
       await expect(page.getByTestId("admin-atencao").locator('[data-chave="backup"]')).toHaveCount(vermelho ? 1 : 0);
       // Central, fatia 1a (mockup, tela 1): "O dia, de relance" diz o alerta aberto numa linha e leva a Saúde e alertas;
       // a decisão continua a morar uma vez só em "Precisa da sua atenção".
-      await expect(page.getByTestId("central-alerta")).toHaveCount(vermelho ? 1 : 0);
+      // ASSERÇÃO ALTERADA (fatia 4a): a linha diz os alertas abertos da Central (alertas_central, 0403), que só saem
+      // fechados com a resolução. Antes: aparecia quando o backup estava vermelho.
+      // Outra spec pode abrir ou fechar um alerta ao mesmo tempo: só confere quando a contagem não mudou durante a leitura.
+      const abertos = async () => (await adm().from("alertas_central").select("id", { count: "exact", head: true }).is("fechado_em", null)).count ?? 0;
+      const antes = await abertos();
+      const naTela = await page.getByTestId("central-alerta").count();
+      const depois = await abertos();
+      if ((antes > 0) === (depois > 0)) expect(naTela).toBe(antes > 0 ? 1 : 0);
 
       // (d) os 4 números antes da atenção; cada número é link.
       const numeros = page.getByTestId("admin-numeros");

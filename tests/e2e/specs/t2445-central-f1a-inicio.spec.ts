@@ -78,7 +78,8 @@ test.describe("T2445 — Central, fatia 1a: o Início da Central @central-f1a", 
       await expect(dia.getByTestId("central-entrada-registo")).toHaveAttribute("href", "/admin/registo");
       await expect(dia.getByTestId("central-entrada-documentos")).toContainText("Matrículas e documentos de anúncio");
       const alerta = dia.getByTestId("central-alerta");
-      if (await alerta.count()) await expect(alerta.getByRole("link", { name: "Ver em Saúde e alertas" })).toHaveAttribute("href", "/admin/sistema#backup");
+      // ASSERÇÃO ALTERADA (fatia 4a): leva à secção dos alertas da Saúde. Antes: /admin/sistema#backup.
+      if (await alerta.count()) await expect(alerta.getByRole("link", { name: "Ver em Saúde e alertas" })).toHaveAttribute("href", "/admin/sistema#alertas");
       // Os blocos de antes continuam (o título da página e os números).
       await expect(page.getByRole("heading", { level: 1, name: "Visão geral" })).toBeVisible();
       await expect(page.getByTestId("admin-numeros")).toBeVisible();
