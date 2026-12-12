@@ -1,7 +1,7 @@
 /*
   E1434: os tipos novos do "O que há perto" (padaria, restaurante, café, salão, banco, terminal, parque, cinema) têm de
   caber na restrição property_proximities_tipo_chk (0238). Sem a 0395, gravar um restaurante achado no cadastro dá
-  23514 no banco: o lab-crítico do #4591 apanhou-o na t2440, hoje t2442 (renumerada para não colidir com a t2440 do #4602).
+  23514 no banco: o lab-crítico do #4591 apanhou-o na t2440, hoje t2456 (renumerada para não colidir com a t2440 do #4602 nem com a t2442 do #4615).
   A lista da restrição é a de TIPOS_LUGAR (osm.ts), nem mais nem menos; o aplicar leva a migração tal e qual; o rollback
   repõe a lista da 0238.
   Roda: node --test tests/migracoes/proximidades-tipos-0395.test.ts

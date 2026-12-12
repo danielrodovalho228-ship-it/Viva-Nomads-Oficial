@@ -39,7 +39,7 @@ test.describe("T2442 — E1434: O que há perto, mais categorias @E1434", () => 
   test.use({ actionTimeout: 15_000, navigationTimeout: 30_000 });
   const senha = novaSenha();
   const sufixo = novoSufixo();
-  const dono = { email: `dono.t2442.${sufixo}@lab.vivanomads.test`, nome: "Cida Perto", role: "owner" as const };
+  const dono = { email: `dono.t2456.${sufixo}@lab.vivanomads.test`, nome: "Cida Perto", role: "owner" as const };
   const ids: { dono?: string; rascunho?: string; ativo?: string } = {};
 
   test.beforeAll(async () => {
@@ -89,7 +89,7 @@ test.describe("T2442 — E1434: O que há perto, mais categorias @E1434", () => 
       await expect(p.getByTestId("proximidades-faltou")).toContainText("Faltou algum lugar que você conhece?");
       await bloco.scrollIntoViewIfNeeded();
       expect(await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
-      await bloco.screenshot({ path: `${SAIDA}/t2442-cadastro-${w}.png` });
+      await bloco.screenshot({ path: `${SAIDA}/t2456-cadastro-${w}.png` });
       await lazer.getByTestId("proximidades-adicionar-na-categoria").click();
       await expect(p.getByTestId("proximidade-manual-nome")).toBeVisible();
       await expect(p.getByTestId("proximidade-manual-categoria")).toContainText("Comer e beber");
@@ -121,7 +121,7 @@ test.describe("T2442 — E1434: O que há perto, mais categorias @E1434", () => 
       await expect(grupos).toContainText("Restaurante Sabor Mineiro (lab)");
       await page.getByTestId("perto-filtro-tudo").click();
       await expect(grupos.locator("[data-testid^='perto-cat-']")).toHaveCount(3);
-      await page.locator('section[aria-labelledby="localizacao-title"]').screenshot({ path: `${SAIDA}/t2442-pagina-${w}.png` });
+      await page.locator('section[aria-labelledby="localizacao-title"]').screenshot({ path: `${SAIDA}/t2456-pagina-${w}.png` });
     });
   }
 });
