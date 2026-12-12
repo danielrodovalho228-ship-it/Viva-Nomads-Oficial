@@ -8,6 +8,7 @@ import { PRECOS_VISIVEL } from "@/config/precos-visivel";
 import { EntrarNoRodape } from "@/components/layout/entrar-no-rodape";
 import { HREF_FALE_COM_A_VIVA } from "@/lib/ajuda/rotas";
 import { RODAPE_ASSISTENTE } from "@/config/atendimento";
+import { prefetchDoLink } from "@/lib/auth/pedido-novo-no-painel";
 
 export function Footer() {
   return (
@@ -108,7 +109,8 @@ function FooterCol({ title, children }: { title: string; children: React.ReactNo
 function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
   return (
     <li>
-      <Link href={href} className="inline-flex min-h-11 items-center text-white/60 transition-colors hover:text-white md:inline md:min-h-0">
+      {/* Pedido pendurado (Pista 3): o destino que o proxy redireciona com sessão (/pedidos/novo, E1391 D4) não pré-carrega. */}
+      <Link href={href} prefetch={prefetchDoLink(href)} className="inline-flex min-h-11 items-center text-white/60 transition-colors hover:text-white md:inline md:min-h-0">
         {children}
       </Link>
     </li>
