@@ -88,6 +88,10 @@ import { REF_COOKIE } from "@/lib/cartoes/compartilhar";
 import type { Prontidao } from "@/lib/anuncio/prontidao";
 import { guardContactInfo, DOCUMENTO_BLOQUEADO } from "@/lib/messages/contact-guard";
 import { isExemplo, EXEMPLO_SEM_CONTATO } from "@/lib/demo-listing";
+import { blocoConfianca, decidirPergunta, type CaminhoPergunta, type MotivoPergunta } from "@/lib/pergunta/regra";
+import { confiancaDoInteressado, identidadeDoProprietario, identidadesDaPergunta, tectosDaPergunta } from "@/lib/pergunta/servidor";
+import { taparContactosDaPergunta } from "@/lib/pergunta/tapar";
+import { urlEntrada as urlEntrar } from "@/lib/auth/entrada";
 import { conversationId as idConversa } from "@/lib/messages/conversation-id";
 import { MSG_CONTATO_BLOQUEADO, temContato } from "@/lib/respostas/regras";
 import { SITE_URL } from "@/lib/site";
@@ -1786,7 +1790,9 @@ export async function requestLead(
   qtdOcupantes?: number,
   // E202 (candidatura): a saída escolhida (opcional; só com a entrada e depois dela). Vai a leads.fim_desejado (0258).
   fimDesejado?: string
-): Promise<ActionResult & { needsAuth?: boolean; selfOwned?: boolean; exemplo?: boolean }> {
+): Promise<
+  ActionResult & { needsAuth?: boolean; selfOwned?: boolean; exemplo?: boolean; pergunta?: { motivo: MotivoPergunta; caminho: CaminhoPergunta | null } }
+> {
   // T9: anúncio de EXEMPLO não tem dono — nada de candidatura, contato nem e-mail
   // (antes ia o nome do inquilino para um e-mail pessoal de fallback).
   if (isExemplo(propertyId)) return { ok: false, exemplo: true, error: EXEMPLO_SEM_CONTATO };
@@ -1797,7 +1803,20 @@ export async function requestLead(
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) return { ok: false, needsAuth: true, error: "Entre para falar com o proprietário." };
+  if (!user) {
+    // E1455: a pergunta devolve também o caminho que a tela mostra (entrar e voltar a este anúncio). Cerca 1: com o
+    // proprietário sem a CAF (ou sem leitura), não há pergunta possível — e entrar não o desbloquearia (sem needsAuth).
+    if (kind === "duvida") {
+      const { data: prop } = await supabase.from("properties").select("owner_id").eq("id", propertyId).maybeSingle();
+      const dono = (prop?.owner_id as string | undefined) ?? null;
+      const adm = dono ? createAdminClient() : null;
+      const proprietario = adm && dono ? await identidadeDoProprietario(adm, dono) : null;
+      const d = decidirPergunta({ logado: false, urlEntrar: urlEntrar("mensagem", `/imoveis/${propertyId}`), proprioAnuncio: false, proprietario });
+      const motivo = d.motivo ?? "identidade_sem_leitura";
+      return { ok: false, ...(motivo === "sem_sessao" ? { needsAuth: true } : {}), error: d.mensagem ?? undefined, pergunta: { motivo, caminho: d.caminho } };
+    }
+    return { ok: false, needsAuth: true, error: "Entre para falar com o proprietário." };
+  }
 
   // Dono do imóvel: owner_id da linha; contato só pela RPC (service role).
   let ownerId: string | null = null;
@@ -1845,6 +1864,30 @@ export async function requestLead(
 
   // O próprio dono abrindo seu anúncio: não gera lead para si mesmo.
   if (ownerId && ownerId === user.id) return { ok: true, selfOwned: true };
+
+  // E1455 (regra do Daniel): a PERGUNTA só com a identidade confirmada pela CAF dos DOIS lados — decidida aqui, antes de
+  // qualquer leitura de contagem e de qualquer escrita. A candidatura e a visita seguem os degraus de sempre (Prompt 49).
+  let confiancaDaPergunta: { html: string; texto: string } | null = null;
+  if (kind === "duvida") {
+    const adm = createAdminClient();
+    const identidades = adm ? await identidadesDaPergunta(adm, ownerId, user.id) : null;
+    const d = decidirPergunta({
+      logado: true,
+      urlEntrar: urlEntrar("mensagem", `/imoveis/${propertyId}`),
+      proprioAnuncio: false,
+      proprietario: identidades?.proprietario ?? null,
+      quemPergunta: identidades?.quemPergunta ?? null,
+    });
+    if (!d.pode || !adm || !identidades) {
+      return { ok: false, error: d.mensagem ?? MSG_CONTATO_SEM_LEITURA, pergunta: { motivo: d.motivo ?? "identidade_sem_leitura", caminho: d.caminho } };
+    }
+    // Cerca 4: os tectos — só para a pergunta que a regra deixa passar (uma recusa não gasta o tecto); falha fechada.
+    const tecto = await tectosDaPergunta(user.id, propertyId);
+    if (tecto) return { ok: false, error: tecto.mensagem ?? MSG_CONTATO_SEM_LEITURA, pergunta: { motivo: tecto.motivo!, caminho: tecto.caminho } };
+    // O estado de confiança de quem pergunta vai junto ao proprietário — só sinais, nenhum contacto.
+    const confianca = await confiancaDoInteressado(adm, user, identidades.quemPergunta).catch(() => null);
+    confiancaDaPergunta = confianca ? blocoConfianca(confianca) : null;
+  }
 
   // Identidade do interessado (perfil próprio — permitido pela RLS).
   // Só o nome: o aviso ao dono mostra o PRIMEIRO nome (contato nunca sai).
@@ -1934,8 +1977,11 @@ export async function requestLead(
     // com contato mascarado (regra de ouro — nada de telefone/e-mail no chat
     // antes do aceite); sem texto, cai na mensagem padrão da ação.
     const abrirConversa = async () => {
+      // E1455, cerca 2: na PERGUNTA, também os contactos disfarçados ("arroba", "[at]", rede + nome, número por extenso).
       const corpo = note && note.trim()
-        ? guardContactInfo(note.trim().slice(0, 1000)).text
+        ? kind === "duvida"
+          ? taparContactosDaPergunta(note.trim().slice(0, 1000))
+          : guardContactInfo(note.trim().slice(0, 1000)).text
         : LEAD_KIND_MSG[kind](propertyTitle);
       const { error: msgErr } = await supabase.from("messages").insert({
         conversation_id: conversationId,
@@ -1968,8 +2014,21 @@ export async function requestLead(
       await abrirConversa();
     }
 
+    // E1455, cerca 4: a pergunta seguinte ao mesmo anúncio (conversa já aberta) chega à conversa — antes perdia-se calada
+    // (ok sem escrita nenhuma). Só com texto escrito; o tecto por anúncio já a contou. O e-mail não se repete.
+    if (existing && kind === "duvida" && note && note.trim()) await abrirConversa();
+
     if (!existing) {
-      const { data: novo, error: leadErr } = await supabase
+      // E1455 (#4585, porta dos leads, decisão do Gerente): o lead nasce pelo acesso de serviço — a 0393 tirou a
+      // permissão de o inquilino criar lead pela sessão (com ele, o caso (a) de "enviar mensagem" deixava-o escrever ao
+      // dono fora da regra da pergunta). O servidor faz aqui o que a política fazia: anúncio ATIVO, deste dono, lead
+      // 'new' em nome de quem tem a sessão, sem decisão nem contacto.
+      const adm = createAdminClient();
+      if (!adm) return { ok: false, error: MSG_CONTATO_SEM_LEITURA };
+      const { data: alvo, error: erroAlvo } = await adm.from("properties").select("owner_id, status").eq("id", propertyId).maybeSingle();
+      if (erroAlvo) return { ok: false, error: MSG_CONTATO_SEM_LEITURA };
+      if (alvo?.status !== "active" || alvo?.owner_id !== ownerId) return { ok: false, error: "Imóvel não encontrado ou indisponível." };
+      const { data: novo, error: leadErr } = await adm
         .from("leads")
         .insert({
           property_id: propertyId,
@@ -1987,8 +2046,7 @@ export async function requestLead(
       }
       // Cartões compartilháveis: a visita veio de um QR/link assinado deste imóvel? O lead guarda a atribuição.
       if (!leadErr) {
-        const adm = createAdminClient();
-        if (adm) await atribuirLead(adm, { propertyId, tenantId: user.id, cookieValor: (await cookies()).get(REF_COOKIE)?.value }).catch(() => false);
+        await atribuirLead(adm, { propertyId, tenantId: user.id, cookieValor: (await cookies()).get(REF_COOKIE)?.value }).catch(() => false);
         // Prompt 50: o 1º pedido enviado ativa o morador (1× por papel).
         await registrarAtivacao(user.id, "morador", new Date(), adm);
       }
@@ -2031,8 +2089,10 @@ export async function requestLead(
         ? { tituloAviso: tituloAvisoCandidatura({ candidato: primeiroNome(me?.full_name), imovel: propertyTitle }), refId: leadId, papelAviso: "dono" as const }
         : {}),
       ...(corpo ? { body: corpo.body } : {}),
-      detailsHtml: pessoa ? pessoa.html + (detailsHtml ?? "") : detailsHtml,
-      detailsText: pessoa ? [pessoa.texto, detailsText ?? ""].filter(Boolean).join("\n") : detailsText,
+      detailsHtml: (pessoa ? pessoa.html + (detailsHtml ?? "") : detailsHtml) + (confiancaDaPergunta?.html ?? ""),
+      detailsText: [pessoa ? [pessoa.texto, detailsText ?? ""].filter(Boolean).join("\n") : detailsText, confiancaDaPergunta?.texto]
+        .filter(Boolean)
+        .join("\n\n"),
     });
     // E202 (candidatura): a confirmação de envio ao morador, com os mesmos dados (antes: nenhum e-mail).
     if (adm && leadId) {
