@@ -109,7 +109,8 @@ test.describe("T1789 — E1072: o 1º pagamento na estadia em dias é o 1º bloc
     await linha.scrollIntoViewIfNeeded();
     expect(await pi.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), "390 px: sem rolagem lateral").toBeLessThanOrEqual(1);
     await pi.screenshot({ path: `${SAIDA}/t1789-2-proposta-interessada-390.png` });
-    await pi.getByRole("button", { name: /^Aceitar/ }).first().click();
+    await pi.getByTestId("proposta-aceitar").click();
+    await pi.getByTestId("proposta-confirmar-aceite").click(); // fatia 1: o aceite passa pelo resumo
     await expect.poll(async () => (await adm().from("propostas").select("status").eq("id", ids.proposta!).single()).data?.status, { timeout: 20_000 }).toBe("aceita");
     await pi.context().close();
   });
