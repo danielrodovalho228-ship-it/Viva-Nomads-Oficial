@@ -3,8 +3,10 @@
   1. O aviso de privacidade abre a etapa, antes de qualquer campo.
   2. Cada valor no seu campo: Rua, Número, Complemento, CEP, Bairro, Cidade e ESTADO (campo próprio, visível); a cidade
      sem a UF colada ("Uberlândia", não "Uberlândia (MG)").
-  3. A identificação: o que vem do ViaCEP (e da busca pelo endereço) põe o bairro no Bairro e a UF no Estado — o nome do
-     estado ("Minas Gerais", que o ViaCEP também manda) nunca vai para o Bairro.
+  3. A identificação: o que vem do ViaCEP (e da busca pelo endereço) põe o bairro no Bairro e a UF no Estado. Para o caso
+     real (rascunho 82eb65d7: Av. Comendador Alexandrino Garcia, 3441, CEP 38402-288) o ViaCEP diz bairro "Minas Gerais":
+     o CEP não sabe o número. O bairro do NÚMERO (Mapbox, pela rota /api/endereco/bairro) diz Cazeca e vence; o do CEP é
+     reserva. O nome do estado nunca entra no Bairro como bairro do número.
   4. A vista pública dentro da etapa: só o bairro e a região, nunca a rua nem o número.
   Roda: node --test src/components/cadastro-v2/e1432-endereco-identificacao.render.test.ts
 */
@@ -21,6 +23,7 @@ const { EnderecoVista, VistaPublicaEndereco } = await import("./etapa-endereco.t
 const { ENDERECO } = await import("../../lib/prototipos/cadastro/textos.ts");
 const { buscarCep, buscarPorEndereco } = await import("../../lib/cep/buscar.ts");
 const { aplicarResultadoCep } = await import("../../lib/cep/aplicar.ts");
+const { bairroDaResposta, decidirBairroDoNumero } = await import("../../lib/cep/bairro-do-numero.ts");
 
 const cheios = {
   busca: "",
@@ -68,23 +71,54 @@ test("a linha do mapa pergunta se o pino está no lugar certo", () => {
   assert.ok(render().includes(ENDERECO.pino));
 });
 
-// O ViaCEP devolve também o NOME do estado ("estado": "Minas Gerais", campo novo da API). Ele nunca é o bairro.
-const respostaViaCep = { cep: "38402-288", logradouro: "Avenida Comendador Alexandrino Garcia", bairro: "Cazeca", localidade: "Uberlândia", uf: "MG", estado: "Minas Gerais" };
+// A resposta REAL do ViaCEP para 38402-288 (E429, t808): bairro "Minas Gerais" — o bairro do trecho, não do número.
+const respostaViaCep = { cep: "38402-288", logradouro: "Avenida Comendador Alexandrino Garcia", bairro: "Minas Gerais", localidade: "Uberlândia", uf: "MG", estado: "Minas Gerais" };
 const responde = (corpo: unknown) => async () => ({ ok: true, status: 200, json: async () => corpo });
+// O Mapbox para o endereço com o número (formato do Geocoding v5; o mesmo que o rotas-falso do laboratório devolve).
+const respostaMapbox = {
+  features: [
+    {
+      place_type: ["address"],
+      text: "Avenida Comendador Alexandrino Garcia",
+      address: "3441",
+      context: [
+        { id: "neighborhood.1", text: "Cazeca" },
+        { id: "postcode.1", text: "38402-288" },
+        { id: "place.1", text: "Uberlândia" },
+        { id: "region.1", text: "Minas Gerais", short_code: "BR-MG" },
+      ],
+    },
+  ],
+};
+const CASO = { rua: "Avenida Comendador Alexandrino Garcia", numero: "3441", cidade: "Uberlândia", uf: "MG", cep: "38402-288" };
 
-test("identificação pelo CEP: bairro no Bairro, cidade na Cidade, UF no Estado (o nome do estado nunca no Bairro)", async () => {
+test("identificação do caso real: o CEP põe cidade e UF; o bairro é o do NÚMERO (Cazeca), não o do CEP (Minas Gerais)", async () => {
   const r = await buscarCep("38402-288", responde(respostaViaCep));
-  assert.deepEqual(r, { tipo: "rua", rua: "Avenida Comendador Alexandrino Garcia", bairro: "Cazeca", cidade: "Uberlândia", uf: "MG" });
+  assert.deepEqual(r, { tipo: "rua", rua: "Avenida Comendador Alexandrino Garcia", bairro: "Minas Gerais", cidade: "Uberlândia", uf: "MG" });
   const a = aplicarResultadoCep(r, { rua: "", bairro: "", cidade: "" }, new Set());
-  assert.equal(a.bairro, "Cazeca");
   assert.equal(a.cidade, "Uberlândia");
   assert.equal(a.uf, "MG");
-  assert.notEqual(a.bairro, "Minas Gerais");
+  const doNumero = bairroDaResposta(respostaMapbox, CASO);
+  assert.equal(doNumero, "Cazeca");
+  assert.equal(decidirBairroDoNumero({ doNumero, atual: a.bairro ?? "", doCep: r.tipo === "rua" ? r.bairro : null, uf: "MG", digitado: false }), "trocar");
+  // O nome do estado só seria o bairro do número se o Mapbox o desse como bairro — e nem assim entra.
+  assert.equal(bairroDaResposta({ features: [{ ...respostaMapbox.features[0], context: respostaMapbox.features[0].context.filter((c) => !c.id.startsWith("neighborhood")) }] }, CASO), null);
 });
 
 test("identificação pela busca do endereço: a opção leva bairro, cidade e UF, cada um no seu lugar", async () => {
   const { opcoes } = await buscarPorEndereco("MG", "Uberlândia", "Comendador Alexandrino", responde([respostaViaCep]));
-  assert.deepEqual(opcoes, [{ cep: "38402-288", rua: "Avenida Comendador Alexandrino Garcia", bairro: "Cazeca", cidade: "Uberlândia", uf: "MG" }]);
+  assert.deepEqual(opcoes, [{ cep: "38402-288", rua: "Avenida Comendador Alexandrino Garcia", bairro: "Minas Gerais", cidade: "Uberlândia", uf: "MG" }]);
+});
+
+test("o assistente real pergunta o bairro do número e o deixa vencer o do CEP (sem trocar o que a pessoa digitou)", () => {
+  const pagina = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx", import.meta.url), "utf8");
+  assert.match(pagina, /fetch\("\/api\/endereco\/bairro"/, "a página pede o bairro do número");
+  assert.match(pagina, /decidirBairroDoNumero\(\{/, "a decisão é a função pura");
+  assert.match(pagina, /digitado: digitadosRef\.current\.has\("bairro"\)/, "o digitado conta");
+  assert.match(pagina, /\}, \[bairroDoNumeroAtual, cepResultado\]\);/, "decide de novo depois de cada resultado do CEP");
+  const rota = readFileSync(new URL("../../app/api/endereco/bairro/route.ts", import.meta.url), "utf8");
+  assert.match(rota, /bairroDaResposta\(await res\.json\(\), e\)/);
+  assert.match(rota, /status: 401/, "só com sessão");
 });
 
 test("o assistente real liga o campo Estado à UF do formulário e mostra a cidade sem a UF colada", () => {
