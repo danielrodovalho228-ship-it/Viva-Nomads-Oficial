@@ -2615,7 +2615,7 @@ export default function NewPropertyPage() {
                       mobiliado={furnished}
                       aoMobiliado={(v) => {
                         editouRef.current = true;
-                        setFurnished(v);
+                        setFurnished(!v);
                       }}
                     />
                   </>
