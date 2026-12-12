@@ -154,7 +154,8 @@ const ativo = (vinculos: Vinculo[], cat: CategoriaVinculo) => vinculos.find((v) 
  * O que um evento da estadia gera. Só vínculo ATIVO dispara; morador só recebe sugestão.
  * E1368 (ORDEM-DUET-2188/2190): os pedidos automáticos e a sugestão ao morador são portas dos serviços de parceiros
  * e seguem a flag NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO. Com ela desligada, nenhum pedido automático dispara, de
- * nenhuma categoria (limpeza, lavanderia, reparo), e a sugestão ao morador não sai. Atualizar ou cancelar o que já
+ * nenhuma categoria (limpeza, lavanderia, reparo), a sugestão ao morador não sai e o aviso ao dono sem limpeza
+ * vinculada (saida_sem_parceiro, ORDEM 2406) também não. Atualizar ou cancelar o que já
  * existe não é disparo e continua.
  */
 export function pedidosDoEvento(evento: Evento, vinculos: Vinculo[], c: ContratoDoEvento, servicos: boolean = servicosPublicosLigados()): Acao[] {
@@ -178,7 +179,9 @@ export function pedidosDoEvento(evento: Evento, vinculos: Vinculo[], c: Contrato
           descricao: descricaoLimpeza(cat, j, v.instrucoes),
         });
       }
-      if (!ativo(vinculos, "limpeza")) acoes.push({ tipo: "avisar_dono_sem_vinculo", categoria: "limpeza" });
+      // ORDEM 2406: o aviso ao dono sem limpeza vinculada ("Peça um orçamento a um parceiro da cidade") também é porta
+      // dos serviços de parceiros — com a flag desligada não sai (antes saía, com o texto e sem o link).
+      if (servicos && !ativo(vinculos, "limpeza")) acoes.push({ tipo: "avisar_dono_sem_vinculo", categoria: "limpeza" });
       return acoes;
     }
     case "conferencia_saida_fechada": {

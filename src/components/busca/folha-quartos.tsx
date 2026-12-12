@@ -17,27 +17,29 @@ type Muda = (parcial: Partial<FiltrosPainel>) => void;
  * escolhida desliga (sem "Qualquer"). A opção que daria 0 imóveis com os outros filtros fica em cinza (E42) e o grupo
  * mostra a linha que explica o cinza (E1384); o total ao vivo fica no botão do rodapé.
  */
-export function BarrasQuartosBanheiros({ r, contar, muda, limpar = false, exatoBanheiros = false }: { r: FiltrosPainel; contar: Contar; muda: Muda; limpar?: boolean; exatoBanheiros?: boolean }) {
+export function BarrasQuartosBanheiros({ r, contar, muda, limpar = false }: { r: FiltrosPainel; contar: Contar; muda: Muda; limpar?: boolean }) {
   // Mockup aprovado (Pista 3, ORDEM-DUET-2302): cada grupo tem o seu "Número exato", logo abaixo da sua barra.
   const exato = !!r.numeroExato;
   const exatoB = !!r.exatoBanheiros;
   const rot = (v: number, rotulo: string) => (exato ? String(v) : rotulo);
   const rotB = (v: number, rotulo: string) => (exatoB ? String(v) : rotulo);
   const quartos: Segmento[] = [
-    { chave: "studio", rotulo: "Studio", ativo: !!r.studioOnly, f: faceta(contar({ ...r, studioOnly: true, minBedrooms: 0 }), !!r.studioOnly), testId: "faceta-studio", onClick: () => muda({ studioOnly: !r.studioOnly, minBedrooms: 0 }) },
+    { chave: "studio", rotulo: "Studio", ativo: !!r.studioOnly, f: faceta(contar({ ...r, studioOnly: true, minBedrooms: 0 }), !!r.studioOnly), testId: "faceta-studio", onClick: () => muda({ studioOnly: !r.studioOnly, minBedrooms: 0, numeroExato: false }) },
     ...OPCOES_QUARTOS.map((o) => {
       const ativo = !r.studioOnly && r.minBedrooms === o.valor;
-      return { chave: String(o.valor), rotulo: rot(o.valor, o.rotulo), ativo, f: faceta(contar({ ...r, studioOnly: false, minBedrooms: o.valor }), ativo), testId: `faceta-quartos-${o.valor}`, onClick: () => muda({ studioOnly: false, minBedrooms: ativo ? 0 : o.valor }) };
+      return { chave: String(o.valor), rotulo: rot(o.valor, o.rotulo), ativo, f: faceta(contar({ ...r, studioOnly: false, minBedrooms: o.valor }), ativo), testId: `faceta-quartos-${o.valor}`, onClick: () => muda({ studioOnly: false, minBedrooms: ativo ? 0 : o.valor, ...(ativo ? { numeroExato: false } : {}) }) };
     }),
   ];
   const banheiros: Segmento[] = OPCOES_BANHEIROS.map((o) => {
     const ativo = r.minBathrooms === o.valor;
-    return { chave: String(o.valor), rotulo: rotB(o.valor, o.rotulo), ativo, f: faceta(contar({ ...r, minBathrooms: o.valor }), ativo), testId: `faceta-banheiros-${o.valor}`, onClick: () => muda({ minBathrooms: ativo ? 0 : o.valor }) };
+    return { chave: String(o.valor), rotulo: rotB(o.valor, o.rotulo), ativo, f: faceta(contar({ ...r, minBathrooms: o.valor }), ativo), testId: `faceta-banheiros-${o.valor}`, onClick: () => muda({ minBathrooms: ativo ? 0 : o.valor, ...(ativo ? { exatoBanheiros: false } : {}) }) };
   });
   // E1396 (prova ao vivo do Gerente, 10/12): o "Limpar" de cada secção limpa também a SUA caixa "Número exato" — antes
   // ficava marcada sozinha (estado órfão); e só a caixa marcada já é algo a limpar.
   const limparQuartos = () => muda({ studioOnly: false, minBedrooms: 0, numeroExato: false });
   const limparBanheiros = () => muda({ minBathrooms: 0, exatoBanheiros: false });
+  const nQuartos = r.studioOnly ? 0 : r.minBedrooms;
+  const nBanheiros = r.minBathrooms ?? 0;
   const fExato = faceta(contar({ ...r, numeroExato: true }), exato);
   const fExatoB = faceta(contar({ ...r, exatoBanheiros: true }), exatoB);
   return (
@@ -50,12 +52,14 @@ export function BarrasQuartosBanheiros({ r, contar, muda, limpar = false, exatoB
           onLimpar={limpar ? limparQuartos : undefined}
           algoEscolhido={!!r.studioOnly || !!r.minBedrooms || exato}
         />
-        <CaixaExato f={fExato} ativo={exato} onClick={() => muda({ numeroExato: !exato })} testId="faceta-exato" />
+        {/* M9 (ordem 2404): o "exato" só aparece com um número escolhido, e diz qual: "Exatamente {n}". */}
+        {nQuartos > 0 && <CaixaExato n={nQuartos} f={fExato} ativo={exato} onClick={() => muda({ numeroExato: !exato })} testId="faceta-exato" rotuloTestId="rotulo-exato" />}
       </div>
       <div>
         <BarraSegmentada titulo="Banheiros" nome="banheiros" itens={banheiros} onLimpar={limpar ? limparBanheiros : undefined} algoEscolhido={!!r.minBathrooms || exatoB} />
-        {exatoBanheiros && (
-          <CaixaExato f={fExatoB} ativo={exatoB} onClick={() => muda({ exatoBanheiros: !exatoB })} testId="faceta-exato-banheiros" />
+        {/* E1412 (ordem 2404): o mesmo controlo nas duas folhas (antes só na dedicada). */}
+        {nBanheiros > 0 && (
+          <CaixaExato n={nBanheiros} f={fExatoB} ativo={exatoB} onClick={() => muda({ exatoBanheiros: !exatoB })} testId="faceta-exato-banheiros" rotuloTestId="rotulo-exato-banheiros" />
         )}
       </div>
     </div>
@@ -63,7 +67,7 @@ export function BarrasQuartosBanheiros({ r, contar, muda, limpar = false, exatoB
 }
 
 /** "Número exato" de um grupo; em cinza (o número escolhido, exato, daria 0) mostra e cita a linha do E1384. */
-function CaixaExato({ f, ativo, onClick, testId }: { f: Faceta; ativo: boolean; onClick: () => void; testId: string }) {
+function CaixaExato({ n, f, ativo, onClick, testId, rotuloTestId }: { n: number; f: Faceta; ativo: boolean; onClick: () => void; testId: string; rotuloTestId: string }) {
   const id = useId();
   return (
     <div className="mt-3">
@@ -78,7 +82,7 @@ function CaixaExato({ f, ativo, onClick, testId }: { f: Faceta; ativo: boolean; 
           data-testid={testId}
           data-n={f.n}
         />
-        Número exato
+        <span data-testid={rotuloTestId}>Exatamente {n}</span>
       </label>
       {f.desabilitado && <ExplicacaoCinza id={id} />}
     </div>
@@ -160,7 +164,7 @@ export function FolhaQuartos({ inicial, contar, onAplicar, onFechar }: { inicial
         </div>
       }
     >
-      <BarrasQuartosBanheiros r={r} contar={contar} muda={(p) => setR((x) => ({ ...x, ...p }))} limpar exatoBanheiros />
+      <BarrasQuartosBanheiros r={r} contar={contar} muda={(p) => setR((x) => ({ ...x, ...p }))} limpar />
     </BottomSheet>
   );
 }

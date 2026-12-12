@@ -8,8 +8,9 @@ const ler = (p: string) => readFileSync(p, "utf8");
 
 test("E176: as telas de detalhe logadas usam o MESMO voltar '← <lista>' no topo (estadia = contrato = Fechamento = visita)", () => {
   const telas: [string, RegExp][] = [
-    // A estadia leva à lista do papel: o dono a Contratos (como o detalhe do contrato), o morador a Minhas estadias.
-    ["src/app/(dashboard)/dashboard/estadia/[contratoId]/page.tsx", /<VoltarLista href="\/dashboard\/contratos" rotulo="Contratos" \/> : <VoltarLista href="\/dashboard\/locacoes" rotulo="Minhas estadias" \/>/],
+    // A estadia leva à lista do papel: o dono a Contratos (como o detalhe do contrato), o morador a Minha estadia.
+    // Asserção alterada (E1421, ordem 2397): o voltar diz o nome da subaba, "Minha estadia" (era "Minhas estadias").
+    ["src/app/(dashboard)/dashboard/estadia/[contratoId]/page.tsx", /<VoltarLista href="\/dashboard\/contratos" rotulo="Contratos" \/> : <VoltarLista href="\/dashboard\/locacoes" rotulo="Minha estadia" \/>/],
     ["src/components/contrato/contrato-detalhe.tsx", /<VoltarLista href=\{voltarHref\} rotulo=\{voltarRotulo\} \/>/],
     ["src/app/(dashboard)/dashboard/fechamento/closing-flow.tsx", /<VoltarLista href="\/dashboard\/leads" rotulo="Interessados" \/>/],
     ["src/app/(dashboard)/dashboard/visitas/[id]/page.tsx", /<VoltarLista href=/],

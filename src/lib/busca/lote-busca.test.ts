@@ -33,8 +33,9 @@ test("D1: o total anotado na busca é o mesmo do cartão (calcularTotalMensal)",
   assert.ok(total >= 2500);
   const cli = ler("app/(public)/buscar/search-client.tsx");
   assert.match(cli, /comTotalMes\(p\)/);
-  assert.match(cli, /precoDeBusca\(a\) - precoDeBusca\(b\)/);
-  assert.match(cli, /precoDeBusca\(b\) - precoDeBusca\(a\)/);
+  // Asserção alterada (E1413, 11/12): a ordem por preço usa o MESMO número que o cartão mostra (o total do cartão).
+  assert.match(cli, /precoDeOrdem\(a, mesesDoCartao\) - precoDeOrdem\(b, mesesDoCartao\)/);
+  assert.match(cli, /precoDeOrdem\(b, mesesDoCartao\) - precoDeOrdem\(a, mesesDoCartao\)/);
 });
 
 test("D1: o pino e o cartão do mapa mostram o total", () => {

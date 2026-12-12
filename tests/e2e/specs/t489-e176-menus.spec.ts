@@ -67,7 +67,8 @@ test.describe("T489 — E176-IMPL: menus conforme a especificação aprovada", (
       await p.screenshot({ path: `${SAIDA}/t489-avatar-morador-${largura}.png` });
       await p.keyboard.press("Escape");
       await p.goto("/dashboard/locacoes", { waitUntil: "domcontentloaded" });
-      await expect(p.getByRole("heading", { name: "Minhas estadias" })).toBeVisible({ timeout: 30_000 });
+      // Asserção alterada (E1421, ordem 2397): o título é o nome da aba ("Minha estadia").
+      await expect(p.getByRole("heading", { level: 1, name: "Minha estadia", exact: true })).toBeVisible({ timeout: 30_000 });
       await expect(p.getByText("Você ainda não tem estadias")).toBeVisible();
       await expect(p.getByRole("link", { name: "Buscar imóveis" })).toHaveAttribute("href", "/buscar");
       await p.screenshot({ path: `${SAIDA}/t489-estadia-vazia-${largura}.png` });

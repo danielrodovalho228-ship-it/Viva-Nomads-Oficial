@@ -84,7 +84,8 @@ test.describe("T2378 — E1397: a entrada da busca à FF", () => {
       await expect(folha.getByRole("combobox", { name: "Para onde você vai?" })).toHaveValue("Uberlândia, MG");
       await expect(folha.getByRole("group", { name: "Quando?" })).toBeVisible();
       await expect(folha.getByLabel("Entrada a partir de")).toBeVisible();
-      await expect(folha.getByText("Por quanto tempo?")).toBeVisible();
+      // ASSERÇÃO ALTERADA (E1415 / M10, ORDEM-DUET-2376): o rótulo novo do grupo da duração.
+      await expect(folha.getByText("Quanto tempo você quer ficar?")).toBeVisible();
       await expect(folha.getByRole("combobox", { name: "Orçamento mensal" })).toBeVisible();
       await expect(folha.getByRole("group", { name: "Moradores" })).toBeVisible();
       await expect(folha.getByRole("button", { name: "Buscar", exact: true })).toBeVisible();
@@ -96,7 +97,9 @@ test.describe("T2378 — E1397: a entrada da busca à FF", () => {
 
       // Escolher: 3–4 meses e até R$ 3.500 — nada muda na lista até "Buscar".
       await folha.getByTestId("pilula-datas-estadia-120").click();
-      await folha.getByRole("combobox", { name: "Orçamento mensal" }).selectOption("3500");
+      // ASSERÇÃO ALTERADA (ordem 2404, E1407; mordida da Pista 3): as opções do "Orçamento mensal" passaram a ter os dois
+      // campos no valor ("max-3500", "min-5000"); escolhe-se pelo que a pessoa vê, o rótulo.
+      await folha.getByRole("combobox", { name: "Orçamento mensal" }).selectOption({ label: "Até R$ 3.500" });
       await expect(p.getByTestId("barra-resumo")).toHaveText("Adicionar datas · Adicionar orçamento");
       await folha.getByRole("button", { name: "Buscar", exact: true }).click();
       await expect(folha).toHaveCount(0);
@@ -106,7 +109,7 @@ test.describe("T2378 — E1397: a entrada da busca à FF", () => {
       // Limpar esvazia a folha (a cidade fica); ao Buscar, o resumo volta ao convite.
       await p.getByTestId("barra-abrir").click();
       await p.getByRole("dialog", { name: "Buscar" }).getByRole("button", { name: "Limpar", exact: true }).click();
-      await expect(p.getByRole("dialog", { name: "Buscar" }).getByRole("combobox", { name: "Orçamento mensal" })).toHaveValue("0");
+      await expect(p.getByRole("dialog", { name: "Buscar" }).getByRole("combobox", { name: "Orçamento mensal" })).toHaveValue(""); // E1407: "Qualquer orçamento" tem o valor vazio
       await p.getByRole("dialog", { name: "Buscar" }).getByRole("button", { name: "Buscar", exact: true }).click();
       await expect(p.getByTestId("barra-resumo")).toHaveText("Adicionar datas · Adicionar orçamento");
       await expect(p.getByTestId("barra-local")).toHaveText("Uberlândia, MG");

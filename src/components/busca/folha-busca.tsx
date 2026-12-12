@@ -5,7 +5,7 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { CampoData } from "@/components/ui/campo-data";
 import { Chip } from "@/components/ui/chip";
-import { OPCOES_ESTADIA, OPCOES_PRECO, type FiltrosPainel } from "@/lib/busca/painel-filtros";
+import { OPCOES_ESTADIA, OPCOES_ORCAMENTO, orcamentoDoValor, rotuloPrecoEscolhido, valorDoOrcamento, type FiltrosPainel } from "@/lib/busca/painel-filtros";
 import { algumaEmCinza, facetaUnica } from "@/lib/busca/facetas";
 import { ROTULO_DATAS_FLEXIVEIS } from "@/lib/busca/datas-flexiveis";
 import { localDaBusca, rotuloDaCidade } from "@/lib/busca/cidades-da-busca";
@@ -67,7 +67,7 @@ export function FolhaBusca({
   const caixa = "block h-12 w-full rounded-lg border border-line bg-white px-4 text-base text-ink outline-none focus:border-ink";
 
   const limpar = () => {
-    setF((r) => ({ ...r, entrada: "", datasFlexiveis: false, periodo: 0, maxPrice: 0 }));
+    setF((r) => ({ ...r, entrada: "", datasFlexiveis: false, periodo: 0, maxPrice: 0, minPrice: 0 }));
     setAdultos(1);
     setCriancas(0);
   };
@@ -122,7 +122,7 @@ export function FolhaBusca({
           )}
           {/* I1: a entrada e por quanto tempo (o mesmo ?periodo= e a mesma conta de ocupação do E1298). */}
           <div data-testid="grupo-opcoes-estadia">
-            <p className="text-sm font-semibold text-ink">Por quanto tempo?</p>
+            <p className="text-sm font-semibold text-ink">Quanto tempo você quer ficar?</p>
             <div className="mt-2 flex flex-wrap gap-2">
               {cinzaEstadia.map(({ o, fc }) => (
                 <Chip
@@ -151,9 +151,12 @@ export function FolhaBusca({
           <label htmlFor={`${id}-orcamento`} className={titulo}>
             Orçamento mensal
           </label>
-          <select id={`${id}-orcamento`} value={String(f.maxPrice)} onChange={(e) => muda({ maxPrice: Number(e.target.value) })} className={caixa} data-testid="folha-busca-orcamento">
-            <option value="0">Qualquer orçamento</option>
-            {OPCOES_PRECO.map((o) => (
+          {/* E1407 (ordem 2404): o MESMO estado e as MESMAS opções da barra do Preço da folha Filtros (com o 5.000+); um
+              intervalo vindo do URL (E1406) aparece como ele é. Escolher aqui apaga o mínimo/teto que não se vê. */}
+          <select id={`${id}-orcamento`} value={valorDoOrcamento(f)} onChange={(e) => muda(orcamentoDoValor(e.target.value))} className={caixa} data-testid="folha-busca-orcamento">
+            <option value="">Qualquer orçamento</option>
+            {valorDoOrcamento(f).startsWith("faixa-") && <option value={valorDoOrcamento(f)}>{rotuloPrecoEscolhido(f)}</option>}
+            {OPCOES_ORCAMENTO.map((o) => (
               <option key={o.valor} value={o.valor}>
                 {o.rotulo}
               </option>
