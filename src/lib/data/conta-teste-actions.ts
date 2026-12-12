@@ -26,9 +26,10 @@ export async function marcarContaTeste(perfilId: string, marcar: boolean): Promi
       ehAdmin: (userId) => ehAdmin(supabase, userId),
       servico: admin
         ? {
-            gravarIsTeste: async (id, valor) => {
-              const { data, error } = await admin.from("profiles").update({ is_teste: valor }).eq("id", id).select("id");
-              return !error && (data?.length ?? 0) > 0;
+            // Central, fatia 3a: o banco trava a conta, escreve no registo de acções e só depois muda is_teste (0402).
+            gravarIsTeste: async (id, valor, autor) => {
+              const { error } = await admin.rpc("marcar_conta_teste", { p_autor: autor, p_perfil: id, p_marcar: valor });
+              return !error;
             },
             slugParceiro: async (id) => {
               const { data } = await admin.from("parceiros").select("slug").eq("user_id", id).maybeSingle();

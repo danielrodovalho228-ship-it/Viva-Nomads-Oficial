@@ -15,6 +15,7 @@ import { dataBRT } from "@/lib/datas-brasilia";
 import { PAPEIS_USUARIOS, cadastroCompleto, faltaNoCadastro, filtrosUsuarios, hrefUsuarios, rotuloFiltroUsuarios, type DadosCadastro } from "@/lib/admin/usuarios-lista";
 import { Users } from "lucide-react";
 import { BotaoContaTeste } from "./conta-teste";
+import { TEXTO_CONTAS_CONTEXTO, TEXTO_CONTAS_NOTA, filtroBuscaConta } from "@/lib/central/contas-central";
 import { TipoConta } from "./tipo-conta";
 import { SoLeituraQa } from "@/components/admin/so-leitura-qa";
 import { ehObservadorQa } from "@/lib/qa/observador";
@@ -90,7 +91,8 @@ export default async function AdminUsuariosPage({
     if (!f.fundador) q = q.is("anonymized_at", null).in("role", f.papel ? [f.papel] : [...PAPEIS_USUARIOS]);
     if (f.fundador && f.papel) q = q.eq("role", f.papel);
     if (!f.teste) q = q.or("is_teste.is.null,is_teste.eq.false");
-    if (f.q) q = q.ilike("full_name", `%${f.q}%`);
+    const busca = filtroBuscaConta(f.q);
+    if (busca) q = q.or(busca);
     if (f.desde) q = q.gte("created_at", (instanteBRT(f.desde) ?? new Date(NaN)).toISOString());
     if (f.ate) q = q.lt("created_at", new Date((instanteBRT(f.ate)?.getTime() ?? NaN) + 86_400_000).toISOString());
     const [{ data, error: erroLista }, confirmados, comAnuncio] = await Promise.all([q, emailsConfirmados(admin), f.comAnuncio ? donosComAnuncio(admin) : Promise.resolve(null)]);
@@ -132,6 +134,13 @@ export default async function AdminUsuariosPage({
         }
       />
       <NumeroDaFonte chave="usuarios" />
+      {/* Central, fatia 3a (mockup, tela 6): a busca e a cerca das conversas privadas. */}
+      <p data-testid="contas-central-contexto" className="mb-2 text-sm text-muted sm:text-base">
+        {TEXTO_CONTAS_CONTEXTO}
+      </p>
+      <p data-testid="contas-central-nota" className="mb-4 text-[13px] leading-relaxed text-muted">
+        {TEXTO_CONTAS_NOTA}
+      </p>
       <NumeroHeroi rotulo="Usuários nesta lista" valor={total} href="#lista" />
       <ListaNumeros
         className="mb-6"

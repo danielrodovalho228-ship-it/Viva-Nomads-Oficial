@@ -85,7 +85,9 @@ test("a server action liga ehAdmin, o cliente de serviço, o log 'perfil' e reva
   assert.match(s, /^"use server";/);
   assert.match(s, /ehAdmin: \(userId\) => ehAdmin\(supabase, userId\)/);
   assert.match(s, /createAdminClient\(\)/);
-  assert.match(s, /admin\.from\("profiles"\)\.update\(\{ is_teste: valor \}\)\.eq\("id", id\)/);
+  // ASSERÇÃO ALTERADA (Central, fatia 3a): grava pela marcar_conta_teste (0402), que escreve no registo de acções e muda
+  // is_teste na mesma transação; o cliente de serviço continua a ser quem chama.
+  assert.match(s, /admin\.rpc\("marcar_conta_teste", \{ p_autor: autor, p_perfil: id, p_marcar: valor \}\)/);
   assert.match(s, /logModeracao\(supabase, adminId, acao, "perfil", id\)/);
   assert.match(s, /revalidatePath\(caminho, tipo\)/);
 });
