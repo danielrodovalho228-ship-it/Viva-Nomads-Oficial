@@ -3,19 +3,19 @@ import { NO_LABORATORIO, apagarContas, criarConta, criarImovelPronto, entrarNaPa
 import { abrirMenu, barraDeBaixo, faixa, painelDoMenu } from "../fixtures/menu-unico";
 
 /*
-  t2403 — E1427 (menu único, Daniel 11/12) @E1427: a casca REAL fica igual aos mockups aprovados, lado a lado.
+  t2404 — E1427 (menu único, Daniel 11/12) @E1427: a casca REAL fica igual aos mockups aprovados, lado a lado.
   O mockup é o protótipo aprovado (/laboratorio/prototipos/menu-unico/<papel>); a tela real é o /dashboard (e a /buscar)
   de uma conta do laboratório com o mesmo papel. Compara-se, a 390 e a 1280 px: a faixa (altura, fundo, borda, o ≡ no
   canto direito com 44 px, o sino e a foto), o painel (pela direita, a mesma largura, a altura toda, o cartão da pessoa
   no topo, os grupos fechados que abrem por dentro, Sair no fim) e a barra de baixo (a mesma altura e os mesmos 5
   botões de trabalho, sem aba Conta). A foto NÃO abre o menu. A faixa está também na busca com sessão. As capturas
-  ficam lado a lado em test-results/t2403 (mockup-… e real-…) para a comparação do PR.
+  ficam lado a lado em test-results/t2404 (mockup-… e real-…) para a comparação do PR.
 */
-const SAIDA = "test-results/t2403";
+const SAIDA = "test-results/t2404";
 const senha = novaSenha();
 const sufixo = novoSufixo();
-const dono = { email: `dono.t2403.${sufixo}@lab.vivanomads.test`, nome: "Dora Dona", role: "owner" as const };
-const morador = { email: `morador.t2403.${sufixo}@lab.vivanomads.test`, nome: "Mauro Morador", role: "tenant" as const };
+const dono = { email: `dono.t2404.${sufixo}@lab.vivanomads.test`, nome: "Dora Dona", role: "owner" as const };
+const morador = { email: `morador.t2404.${sufixo}@lab.vivanomads.test`, nome: "Mauro Morador", role: "tenant" as const };
 const ids: string[] = [];
 
 type Medidas = {
@@ -87,12 +87,12 @@ async function mockup(browser: Browser, papel: string, largura: number): Promise
   return p;
 }
 
-test.describe("t2403 — a casca real igual aos mockups aprovados @E1427", () => {
+test.describe("t2404 — a casca real igual aos mockups aprovados @E1427", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório (contas reais com sessão).");
   test.describe.configure({ mode: "serial", timeout: 180_000 });
   test.beforeAll(async () => {
     ids.push(await criarConta(dono, senha));
-    await criarImovelPronto(ids[0], `Studio T2403 ${sufixo}`, { ativo: true });
+    await criarImovelPronto(ids[0], `Studio T2404 ${sufixo}`, { ativo: true });
     ids.push(await criarConta(morador, senha));
   });
   test.afterAll(async () => apagarContas(ids));
