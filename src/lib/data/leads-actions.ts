@@ -37,6 +37,8 @@ import { lerEstadoDoContrato } from "@/lib/data/contratos-actions";
 import { contratoDoSelo, ORCAMENTO_ABERTO, type ContratoDoPedido } from "@/lib/pedido-ref";
 import { imovelDoFecho } from "@/lib/contrato/fecho-do-aceite";
 import { copiaParaOFecho } from "@/lib/contrato/fecho-do-aceite-servidor";
+import { valoresDoFecho, type ValoresDoFecho } from "@/lib/contrato/primeiro-pagamento-do-fecho";
+import { urlDaConversa } from "@/lib/notifications/url-conversa";
 
 interface ActionResult {
   ok: boolean;
@@ -372,6 +374,10 @@ export interface FechamentoContexto {
   contratoExistente?: ContratoDoFechamento | null;
   /** E1141: a estadia escolhida com `p` (validada); o assistente manda-a ao contrato, ao registro e à taxa. null = sem `p`. */
   propostaDaUrl?: string | null;
+  /** Proposta e contrato, fatia 3: de onde vêm os valores do 1.º pagamento (proposta, cópia do aceite ou anúncio). */
+  valoresDoFecho?: ValoresDoFecho;
+  /** Proposta e contrato, fatia 3: a MESMA conversa das Mensagens com o morador ("Tirar dúvidas com …"). */
+  conversaUrl?: string | null;
 }
 
 export async function getFechamentoContext(
@@ -479,7 +485,8 @@ export async function getFechamentoContext(
   // Achado da Pista 3 (#4593): o painel de fechamento só existe depois do aceite. Sem proposta, o 1.º pagamento mostrado
   // usa o aluguel e a limpeza de preparo da cópia do aceite (0390/0395), não os do anúncio do dia; sem cópia, os do
   // anúncio, como antes. Fora do try: uma falha desta leitura lança (error.tsx), nunca mostra o anúncio do dia.
-  const imovelDoPainel = !proposta && adminPre ? imovelDoFecho(property, await copiaParaOFecho(adminPre, lead.id as string)) : property;
+  const copiaDoAceite = !proposta && adminPre ? await copiaParaOFecho(adminPre, lead.id as string) : null;
+  const imovelDoPainel = copiaDoAceite ? imovelDoFecho(property, copiaDoAceite) : property;
 
   const planoId = (taxaLead?.acceptedPlan ?? "free") as PlanoId;
   // Comissão CONGELADA no aceite; retrocompatível se o snapshot faltar.
@@ -493,6 +500,8 @@ export async function getFechamentoContext(
   return {
     leadId: lead.id as string,
     property: imovelDoPainel,
+    valoresDoFecho: valoresDoFecho({ comProposta: !!proposta, copia: copiaDoAceite }),
+    conversaUrl: urlDaConversa(conversationId(lead.tenant_id as string, user.id, lead.property_id as string | null)),
     tenantName,
     planoId,
     planoNome: planoPorId(planoId)?.nome ?? "Gratuito",
