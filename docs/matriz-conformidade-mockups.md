@@ -50,7 +50,7 @@ Criada pela Pista A em 31/10 (não havia matriz no repositório); atualizar linh
 | `cadastro-imovel-08-preco` | /dashboard/imoveis/novo?etapa=preco | Conforme | Total do mês aparece com valor (calcularTudoIncluido). Passada 3 (01/11): chips selecionados em verde cheio ficam (padrão E193 do assistente inteiro; não são botão de ação). |
 | `cadastro-imovel-09-disponibilidade` | /dashboard/imoveis/novo?etapa=disponibilidade | Corrigido; resto em decisão | Calendário aparece com o rascunho salvo. #2121 ("Resumo: Disponível … · Mínimo N dias" na prévia). Em decisão: estadia mínima em +/− (o real usa chips 30/60/90/180 dias). |
 | `cadastro-imovel-10-revisao` | /dashboard/imoveis/novo?etapa=revisao | Corrigido | #1718 (motivo do Publicar inteiro); #2114 ("proprietário", nunca "anfitrião", no convite de foto). Em decisão: no celular, o mockup põe a prévia do anúncio acima do checklist. |
-| `conta-seguranca` | /dashboard/conta/seguranca | Conferido sem achado | Varredura 31/10 (1280). |
+| `conta-seguranca` | /dashboard/conta/seguranca | Não conforme | Varredura 31/10 (1280). Pista 4, ronda 1 (12/12): ver a secção "Pista 4 — ronda 1". |
 | `conta-verificacao` | /dashboard/verificacao | Conforme | Passada 2 (390): título, frase e o fluxo de verificação. |
 | `imovel-cta` | /imoveis/[id] | Conforme, com observação | #1668/#1688. Observação para decisão: a 1280, logado, o flutuante "Fale com a Viva" fica à esquerda e passa sobre o texto da coluna ao rolar (regra do CSS para não cobrir o cartão de preço). Passada 9 (05/11, modo demonstração, 390 e 1280): um botão cheio ("Pedir para morar"); regras da estadia com 7 cartões em 2 colunas: o último ocupa a linha inteira (sem buraco); comodidades e trabalho são listas com ícone (E313), não cartões. |
 | `menu-publico` | topo público (todas) | Conforme | MS-1/PUBLICO-A (#1550, #1637); guarda topo-publico-ms1.test.ts. Onda 5 (02/11, E458 #2377): o mockup é anterior ao E176 e ao E458 ("Para proprietários" no lugar de "Anunciar", sem "Parceiros"); vale a lista aprovada — Imóveis · Anunciar · Empresas · Parceiros · Fale com a Viva. No computador, conforme ao mockup: links à esquerda, "Fale com a Viva" em texto e "Entrar" como único botão cheio à direita, numa linha só em 1024/1280/1536 (logado, deslogado e com o seletor de idioma; folga mínima de 130 px). Guarda: e458-parceiros-menu.test.ts e T831. Fica (fora do E458): no celular o mockup mostra "Entrar" ao lado do ☰; no real ele fica dentro do menu aberto, como fixado pelo E176/MS-1 (T489/T669). E555 (04/11, pacote Planos): "Planos" (→ /planos, que leva a /precos) entra entre Parceiros e Fale com a Viva — 6 destinos, numa linha só em 1024/1280/1536 (T831/T837); guarda e555-planos-portas.test.ts. Passada 8 (05/11, 390 e 1280, chave PRECOS_VISIVEL desligada): topo com os 5 destinos do E458 — Imóveis · Anunciar · Empresas · Parceiros · Fale com a Viva (+ Entrar); "Planos" fora (E563, #2524); rodapé sem "Preços". T669 verde. |
@@ -58,24 +58,24 @@ Criada pela Pista A em 31/10 (não havia matriz no repositório); atualizar linh
 | `morador-favoritos` | /dashboard/favoritos | Conforme, com observação | Passada 2 (390): abas Buscar · Favoritos · Buscas salvas no padrão do painel; o mockup tem foto grande no topo (mesma decisão dos cabeçalhos). |
 | `morador-home` | /dashboard (morador) | Conforme, com observação | Comparado em 01/11: é a variante com estadia ativa (estadia + checklist de entrada + mensagens). O real cobre com o cartão da estadia (CartaoEstadias) e a tela /dashboard/estadia; fundo bege, barra verde e o vocabulário do mockup ("reserva", "anfitrião") são anteriores ao padrão da casa e não entram. |
 | `morador-inicio` | /dashboard (morador) | Corrigido | Comparado em 01/11 (390 e 1280): entra o "Peça na Viva" (Publicar pedido de moradia · Pedir um serviço, textos aprovados do Início do dono); os recomendados viram o cartão com foto da busca em grade par (2/4) com "Ver todos"; "Salve seus favoritos" só sem favoritos. Não entram: "Olá, Lucas" no lugar do título de decisões (decisão do Prompt 43/E167) e "Continue sua busca · últimos bairros vistos" (não há histórico de bairros vistos para mostrar). Lab t761. Mesclado no #1794. |
-| `morador-mensagens` | /dashboard/mensagens | Conforme | Passada 2 (390): lista com filtros e aviso de segurança; a conversa aberta segue o mesmo cabeçalho do mockup. |
+| `morador-mensagens` | /dashboard/mensagens | Não conforme | Passada 2 (390): lista com filtros e aviso de segurança; a conversa aberta segue o mesmo cabeçalho do mockup. Pista 4, ronda 1 (12/12): ver a secção "Pista 4 — ronda 1". |
 | `morador-pedidos` | /dashboard/pedidos | Conforme, com observação | Passada 2 (390): "Meus pedidos de moradia" com abas; foto no topo do mockup = mesma decisão dos cabeçalhos. |
 | `morador-pedir` | /pedidos/novo | Conforme | /pedidos/novo (formulário em cartões, um botão cheio). Passada 9 (05/11, modo demonstração, 390 e 1280): um botão cheio ("Publicar pedido"); "Precisa de" com 5 opções em 2 colunas: a última ocupa a linha inteira. |
 | `morador-servico` | /dashboard/servicos | Conferido sem achado | Serviços com foto por categoria, grade de 6. |
 | `pagina-fale-com-a-viva` | /ajuda/fale-com-a-viva | Conforme | Banner com foto e título (padrão das institucionais). Passada 9 (05/11, modo demonstração, 390 e 1280): sem rolagem lateral, um botão cheio ("Abrir chamado"), um h1. |
-| `painel-proprietario` | /dashboard (dono) | Corrigido | Comparado em 01/11 (código do Início do dono, PROP-6, e lab t645): faixa de alerta, bloco principal com % e barra, "Continuar de onde parou", Próximos passos com ícone por estado, "Peça na Viva" e os três atalhos (lista no celular, cartões no computador) conferem. Achado: o passo atual dizia "Pendente" — agora "Em andamento" como no mockup. Fica como está: sem foto do anúncio, o bloco principal não mostra foto (regra do PROP-6, nada de foto inventada); os botões do "Peça na Viva" contornados (um botão cheio por tela). Mesclado no #1812. |
+| `painel-proprietario` | /dashboard (dono) | Parcial | Comparado em 01/11 (código do Início do dono, PROP-6, e lab t645): faixa de alerta, bloco principal com % e barra, "Continuar de onde parou", Próximos passos com ícone por estado, "Peça na Viva" e os três atalhos (lista no celular, cartões no computador) conferem. Achado: o passo atual dizia "Pendente" — agora "Em andamento" como no mockup. Fica como está: sem foto do anúncio, o bloco principal não mostra foto (regra do PROP-6, nada de foto inventada); os botões do "Peça na Viva" contornados (um botão cheio por tela). Mesclado no #1812. Pista 4, ronda 1 (12/12): ver a secção "Pista 4 — ronda 1". |
 | `parceiro-cadastro` | /parceiros ("Quero ser parceiro") e /dashboard/parceiro | Corrigido | Comparado em 01/11 (390 e 1280): as categorias viram cartões com foto e marca no canto, como no mockup (grade par 2/3 com as 6 fotos de categoria; "Outro serviço", sem foto, numa linha inteira); os botões Pessoa física/Empresa e "emite nota" saíram do azul para o verde da marca. Fica como está: o formulário pede mais que o mockup (documento, tipo de pessoa, cidades, termos) por regra já aprovada; "Vistoria" não é categoria do catálogo (credenciamento à parte, Prompt 62). Mesclado no #1813. |
 | `parceiro-ordens` | /dashboard/parceiro (ordens) | A conferir com sessão de parceiro | Só aparece com parceiro aprovado (não alcançável no modo demonstração); fica para o laboratório. Passada 5 (04/11): a tela entra na varredura com sessão do laboratório — T838 (`t838-varredura-matriz-bloqueadas.spec.ts`: as seis classes da varredura, vocabulário da casa e um botão cheio por tela, 390 e 1280; relatório e prints em `tests/laboratorio/saida/varredura-matriz/`). O estado muda conforme o resultado do lab-critico deste PR. Resultado do lab-critico do #2435: passou (sem achado nas seis classes, no vocabulário nem no botão cheio). |
 | `parceiro-painel` | /dashboard/parceiro (ativo) | Conforme | /dashboard/parceiro: formulário "Quero ser parceiro" sem conta de parceiro ativa; grade par em #1733. |
-| `perfil-01-topo-espelho` | /dashboard/conta/perfil | A conferir com sessão real | No modo demonstração o Perfil não carrega dados; a varredura do CI (t757, sessão real) não achou defeito. Passada 5 (04/11): a tela entra na varredura com sessão do laboratório — T838 (`t838-varredura-matriz-bloqueadas.spec.ts`: as seis classes da varredura, vocabulário da casa e um botão cheio por tela, 390 e 1280; relatório e prints em `tests/laboratorio/saida/varredura-matriz/`). O estado muda conforme o resultado do lab-critico deste PR. Resultado do lab-critico do #2435: passou (sem achado nas seis classes, no vocabulário nem no botão cheio). |
+| `perfil-01-topo-espelho` | /dashboard/conta/perfil | Parcial | No modo demonstração o Perfil não carrega dados; a varredura do CI (t757, sessão real) não achou defeito. Passada 5 (04/11): a tela entra na varredura com sessão do laboratório — T838 (`t838-varredura-matriz-bloqueadas.spec.ts`: as seis classes da varredura, vocabulário da casa e um botão cheio por tela, 390 e 1280; relatório e prints em `tests/laboratorio/saida/varredura-matriz/`). O estado muda conforme o resultado do lab-critico deste PR. Resultado do lab-critico do #2435: passou (sem achado nas seis classes, no vocabulário nem no botão cheio). Pista 4, ronda 1 (12/12): ver a secção "Pista 4 — ronda 1". |
 | `perfil-02-avaliacoes` | /dashboard/conta/avaliacoes | A conferir com sessão real | Sem sessão real a tela redireciona ao login (avaliacoesRecebidas() exige usuário); fica para o laboratório. Passada 5 (04/11): a tela entra na varredura com sessão do laboratório — T838 (`t838-varredura-matriz-bloqueadas.spec.ts`: as seis classes da varredura, vocabulário da casa e um botão cheio por tela, 390 e 1280; relatório e prints em `tests/laboratorio/saida/varredura-matriz/`). O estado muda conforme o resultado do lab-critico deste PR. Resultado do lab-critico do #2435: passou (sem achado nas seis classes, no vocabulário nem no botão cheio). |
-| `perfil-03-papeis-com-fotos` | /dashboard/conta (papéis) | Conforme | "Como você usa a Viva" no menu da Conta (descrições inteiras em #1732). |
-| `perfil-03-papeis-intencao` | /dashboard/conta (papéis) | Conforme | Idem. |
-| `perfil-04-dados` | /dashboard/conta/dados | Conforme | Passada 2 (390): "Meus dados" com voltar e campos em cartão. |
-| `perfil-05-privacidade` | /dashboard/conta/privacidade | Conforme | Passada 2 (390): toggle no padrão. |
-| `perfil-06-notificacoes` | /dashboard/notificacoes | Corrigido | #1734 (rótulo do cartão de número inteiro). |
-| `perfil-07-pagamentos` | /dashboard/conta/pagamentos | Conforme | Passada 2 (390): cartões por papel (morador/proprietário) com foto. |
-| `perfil-08-ajuda-sair` | /dashboard/conta/ajuda | Conferido sem achado | Ajuda logada (1280); "Sair" uma vez (#1648). |
+| `perfil-03-papeis-com-fotos` | /dashboard/conta (papéis) | Parcial | "Como você usa a Viva" no menu da Conta (descrições inteiras em #1732). Pista 4, ronda 1 (12/12): ver a secção "Pista 4 — ronda 1". |
+| `perfil-03-papeis-intencao` | /dashboard/conta (papéis) | Parcial | Idem. Pista 4, ronda 1 (12/12): ver a secção "Pista 4 — ronda 1". |
+| `perfil-04-dados` | /dashboard/conta/dados | Parcial | Passada 2 (390): "Meus dados" com voltar e campos em cartão. Pista 4, ronda 1 (12/12): ver a secção "Pista 4 — ronda 1". |
+| `perfil-05-privacidade` | /dashboard/conta/privacidade | Parcial | Passada 2 (390): toggle no padrão. Pista 4, ronda 1 (12/12): ver a secção "Pista 4 — ronda 1". |
+| `perfil-06-notificacoes` | /dashboard/notificacoes | Parcial | #1734 (rótulo do cartão de número inteiro). Pista 4, ronda 1 (12/12): ver a secção "Pista 4 — ronda 1". |
+| `perfil-07-pagamentos` | /dashboard/conta/pagamentos | Parcial | Passada 2 (390): cartões por papel (morador/proprietário) com foto. Pista 4, ronda 1 (12/12): ver a secção "Pista 4 — ronda 1". |
+| `perfil-08-ajuda-sair` | /dashboard/conta/ajuda | Parcial | Ajuda logada (1280); "Sair" uma vez (#1648). Pista 4, ronda 1 (12/12): ver a secção "Pista 4 — ronda 1". |
 | `pouso-morador` | /dashboard (morador, Início) | Decisão pendente | Passada 6 (04/11): conceito gerado (`media-generation-mockup-pouso-morador`, desktop e celular), anterior ao Início aprovado do morador — a linha `morador-inicio` (#1794, lab t761) é a referência. Barra lateral verde e fundo bege não entram (topo com abas; E166). Duas peças do conceito não existem no real e são funcionalidade nova, não defeito: (1) a faixa de busca no topo do Início ("Vamos achar sua casa perto da UFU" com destino, bairro e período) e (2) o anel "Seu perfil · 40%" ao lado dos recomendados. A grade de recomendados com foto já segue a grade par do `morador-inicio`. Decisão de desenho com o Muse. |
 | `publico-como-funciona` | /como-funciona | Conforme | Varredura 31/10; #1669 (grades). Passada 9 (05/11, modo demonstração, 390 e 1280): um botão cheio ("Buscar imóveis"), sem rolagem lateral. |
 | `publico-empresas` | /empresas | Conforme | Varredura 31/10; #1687 (FAQ em blocos). Passada 9 (05/11, modo demonstração, 390 e 1280): um botão cheio ("Fale com a gente"), sem rolagem lateral. |
@@ -668,3 +668,82 @@ E446 (páginas): o #2971 agora consome a fonte única da Pista B (#2970, `baseDa
 - **Vale até nova ordem dele.** Enquanto isso, a divergência do topo contra `publico-home` é DECIDIDA, e não achado aberto; ela se apoia na ordem `bab1b2aa` (spec t66), no vídeo institucional v3 (t177) e na conformidade de 30/10 (t730), que seguem protegendo o hero.
 - **Registro das diferenças (passada 88), mantido só como histórico:** fundo (vídeo × bege), título, ação principal (busca única × "Buscar moradia" + "Publicar pedido de moradia"), linha de apoio, imagem (vídeo de fundo × foto na moldura), destaques, faixa "Para proprietários", logo, menu e rodapé do celular.
 - **PR #3460:** o alinhamento do topo foi revertido (o hero e a busca ficam idênticos aos da `main`); o PR passou a carregar só este registro.
+
+## Pista 4 — ronda 1 (12/12/2026; 390 e 1280)
+
+Fonte: os mockups do ramo `mockups` — os de 24/10 (`docs/mockups/*.webp`) e as sequências de 12/12 (`docs/mockups/*-sequencia-completa-*.html`, commit `135ee7f`). Sem conta real nem dado de produção: não havia chave da porta de QA. Usei três fontes:
+- o modo demonstração local;
+- as linhas de base do t245, gravadas com sessão real: o Perfil a 07/12 e o Início do dono a 11/12;
+- as peças dos PRs montadas localmente com os dados dos seus testes de renderização (nada disso entra no repositório).
+
+**Decisões do Gerente (12/12) que valem para toda a ronda:**
+1. **Verde.** Manda o tom dos mockups aprovados (`#0B5136`). O token do código é `#1C6B3A`: a diferença é marcada tela a tela, e quem muda o token é a pista dona da tela.
+2. **Central da equipe.** Segue o cabeçalho do mockup (pílula "Central da equipe"), não a casca antiga do admin.
+3. **Dinheiro no texto.** Onde o mockup diz que o pagamento passa "dentro da Viva", manda a regra decidida (o pagamento vai direto ao proprietário). O conflito está na ronda do coordenador: é **pendência conhecida**, não não conformidade.
+
+**Diferenças comuns a todas as sequências de 12/12:**
+- o verde (decisão 1);
+- botões cheios mais leves que o desenho: 14 px / 600 e 44 px de altura, contra 15–16,5 px / 800 e cerca de 50 px;
+- as pílulas de estado de contorno tracejado não existem.
+
+### Telas na `main` contra os mockups de 24/10
+
+| Tela | Estado | Diferenças |
+|---|---|---|
+| `conta-seguranca` | Não conforme | O mockup é um resumo em 3 cartões: identidade com selo, entrada com o interruptor das duas etapas, e "Senha (opcional)" com seta. O real abre formulários (duas etapas, troca de senha em 3 campos, sair de todos), com a identidade no fim, em esqueleto. A sequência de 12/12 (abaixo) substitui este mockup. |
+| Conta, todas as secções, a 390 | Parcial | O título fica centrado a 36 px e quebra em 2 linhas; no mockup fica à esquerda, numa linha, ao lado da seta. |
+| Menu lateral da Conta, a 1280 | Parcial | "Segurança e verificações" quebra em 2 linhas. Na tela Ajuda nenhum item fica activo (a Ajuda saiu do menu pelo E493). |
+| `perfil-01-topo-espelho` | Parcial | A coluna da prévia ocupa ~22% da largura, contra 34% no mockup, e o selo "É assim que o proprietário te vê" e o subtítulo quebram em 2 linhas. |
+| `perfil-03-papeis-*` | Parcial | "Quero morar" desligado e sem o selo "Ativo"; os três cartões têm foto. A 390 fica um esqueleto no fim da página (a confirmar com sessão). |
+| `perfil-04-dados` | Parcial | "Salvar" é contornado; no mockup é cheio. Falta o selo "E-mail confirmado" no campo. |
+| `perfil-05-privacidade`, `perfil-06-notificacoes` | Parcial | Interruptores menores (~36×20 contra 56×30) e de verde claro. "Novidades" vem ligado (a confirmar com sessão). |
+| `perfil-07-pagamentos` | Parcial | Falta o cartão "Como você recebe (proprietário)", com a chave Pix. |
+| `perfil-08-ajuda-sair` | Parcial | Falta "Sair da conta". |
+| `painel-proprietario` | Parcial | "Peça na Viva" com dois botões contornados iguais, sem hierarquia. "Próximo passo" sem a foto do imóvel. O aviso é um cartão amarelo-claro e não a faixa âmbar colada ao topo. "Resolver agora" estica ~700 px a 1280. |
+| Barra de baixo (E1404) | Para decisão | Os rótulos curtos "Chat" e "Interesse" contra "Mensagens" e "Interessados" do mockup. |
+
+### Sequências de 12/12 com PR (o veredito está no PR)
+
+| Sequência | PR | Veredito |
+|---|---|---|
+| Mensagens, fatia 1 (telas 5, 6, 12 e 13) e a lista (1, 8 e o computador) | #4602 (fundido) | Não conforme |
+| Mensagens, fatia 2 (telas 3, 4 e 10) | #4612 | Não conforme: o envio travado está a amarelo e no mockup é vermelho; a tela 10 é um modal e no mockup é uma tela |
+| Mensagens, fatia 3 (telas 11 e 15) | #4615 | Não conforme: hierarquia dos botões e pílulas |
+| Proposta, fatia 1 (tela 14) | #4603 | Não conforme: a prévia tem 13 linhas densas, contra 6 limpas no mockup |
+| Contrato, fatia 2 (telas 6, 7, 9 e 13) | #4604 | Não conforme; o texto do dinheiro na tela 7 é pendência conhecida |
+| Central, fatia 0 (tela 7) | #4610 | Não conforme no cabeçalho (decisão 2); a lista bate com o mockup |
+
+Sem revisão visual (precisam de sessão de teste ou de laboratório): Proposta, telas 1 a 4, 11 e 12; fechamento (#4605); o formulário vivo da tela 10 das Mensagens.
+
+### Sequências de 12/12 ainda sem PR de construção (comparadas com a `main`)
+
+**Pedido de moradia** (12 telas) — **sequência por construir.**
+- O real (`/pedidos/novo`) é **um formulário único e longo**, com 5060 px a 390. Tem campos que o mockup não tem: bairros, trabalho ou estudo, quartos, "precisa de", internet, valor mínimo e apresentação.
+- O mockup tem:
+  - a tela de começo (os 3 passos e "Quem vê o seu pedido");
+  - 3 passos: "Onde e quando", com as datas flexíveis; "Quanto e quem vai", com o teto único "tudo incluído" e os pets da conta; e "Os motivos da mudança", com até 3 por ordem e o interruptor de partilha;
+  - "Rever o pedido", "Pedido no ar", "O meu pedido" (editar, pausar, encerrar), "A cidade sem anúncios" (lista de interessados), "Os meus pedidos" (limite de 2) e os estados sem resposta e expirado.
+- O real em `/dashboard/pedidos` tem abas (Pedidos de moradia · Candidaturas · Propostas); o mockup tem "Os meus pedidos" com os cartões e o limite.
+- Em `/pedidos/novo` a demonstração local deu um erro de hidratação. Pode vir da sessão injetada: é para a Pista 3 confirmar.
+
+**Minha conta** (17 telas) — **não conforme.**
+- **Tela 1:**
+  - o mockup tem o cabeçalho com avatar, nome, "Na Viva desde" e o selo da identidade, a troca Morador/Proprietário, e dois grupos (O meu perfil · Identidade e confiança · Os meus dados fiscais · Notificações / Os meus imóveis · Os meus pets · Como os outros me veem · Privacidade e os meus dados · Sair da Viva);
+  - o real tem uma lista de 8 a 10 itens com ícone, sem cabeçalho, sem a troca de modo, sem dados fiscais, pets nem "Como os outros me veem";
+  - a 1280, `/dashboard/conta` abre o Perfil, vazio em modo demonstração.
+- **Tela 3** (Identidade e confiança): o real `/dashboard/verificacao` é o cartão "Crie seu passaporte de locação"; o mockup é a lista de estados (Confirmada, Verificado, Em dia) com "O que a identidade destrava" e os selos opcionais.
+- **Tela 4** (dados fiscais): não existe. "Meus dados" não tem tipo PF/PJ nem endereço fiscal, e o botão é "Salvar" contornado; no mockup é "Guardar" cheio.
+- **Tela 5** (Notificações): o real põe os temas primeiro e os canais depois; o mockup põe os canais primeiro. Falta "Horário de silêncio". "Novidades" vem ligado e no mockup vem desligado.
+- **Tela 6** (Como os outros me veem): "Seu perfil público" não lê sem sessão.
+- **Tela 7** (Privacidade e os meus dados): o real tem 3 interruptores e links; o mockup tem "Descarregar os meus dados" ("Pedir a cópia"), "O que a Viva guarda, e porquê" e "Falar com a Viva".
+- **Tela 8** (Apagar a conta): o real tem Pausar · Apagar meus dados · Encerrar com pendências; o mockup tem "O que é apagado", "O que fica, e porquê", o aviso âmbar e "Apagar a minha conta" contornado a vermelho.
+- **Telas 9 a 17** (conta apagada, identidade por confirmar, passo da CAF, em análise, expirada, mudar e-mail e telefone, formas de entrar, pets e ficha do pet): não há tela equivalente para comparar.
+
+**Segurança** (10 telas) — **não conforme; a maior parte por construir.**
+- O real tem uma página só (`/dashboard/conta/seguranca`): duas etapas por app autenticador, troca de senha, sair de todos os aparelhos e a lista de verificações.
+- O mockup tem:
+  - "Acesso e segurança", um resumo com a pílula "Tudo certo" e 4 entradas (Formas de entrar, Sessões e aparelhos, Confirmação extra no dinheiro, Alertas, Recuperar o acesso);
+  - as telas Sessões e aparelhos, Confirme que é você (código de 6 dígitos), Alerta de aparelho novo, Não fui eu, Recuperar o acesso, A Viva nunca pede o seu código, O código que não chega, A sua atividade recente e Perdi o celular.
+- O mockup não tem senha nem app autenticador. A tela 3 diz "por Pix, dentro da Viva": é pendência conhecida (decisão 3).
+
+**Varredura 390/1280** (Conta, Pedido, Mensagens, Central e Segurança): nenhum estouro horizontal, nenhuma imagem partida e nenhum texto cortado. Os filtros das Mensagens a 390 ficam num carrossel com o terceiro cortado à vista.
