@@ -70,7 +70,11 @@ test("P3-5 a ligação: só sem proposta, a candidatura certa, e a falha da leit
   assert.equal(linhas.length, 1, "uma só leitura da cópia");
   assert.equal(
     linhas[0].trim(),
-    "const imovelDoPainel = !proposta && adminPre ? imovelDoFecho(property, await copiaParaOFecho(adminPre, lead.id as string)) : property;",
+    "const copiaDoAceite = !proposta && adminPre ? await copiaParaOFecho(adminPre, lead.id as string) : null;",
+  );
+  assert.ok(
+    ctx.split("\n").some((l) => l.trim() === "const imovelDoPainel = copiaDoAceite ? imovelDoFecho(property, copiaDoAceite) : property;"),
+    "o imóvel do painel usa a cópia lida (#4605)",
   );
   assert.doesNotMatch(ctx, /copiaParaOFecho\([^;]*\.catch\(/, "a falha lança (error.tsx)");
 });
