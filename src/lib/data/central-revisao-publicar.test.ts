@@ -41,8 +41,8 @@ test("1 updateProperty: o rascunho vai para a revisão; só o já publicado volt
   assert.ok(envio > ramo.indexOf("if (pubErr)"), "envia depois de gravar as respostas");
   assert.match(ramo, /if \(anuncioNovo\) \{\s*const envio = await enviarParaRevisao\(createAdminClient\(\), id, user\.id\);\s*if \(!envio\.ok\) return \{ ok: false, id, error: `\$\{envio\.erro\} Suas alterações foram salvas\.` \};/);
   assert.match(corpo, /return \{ ok: true, id, emRevisao: true \};/);
-  // registrarAtivacao só fora do rascunho.
-  assert.match(ramo, /if \(!anuncioNovo\) await registrarAtivacao\(user\.id, "proprietario"\);/);
+  // O rascunho sai da acção ao ir para a revisão: a ativação do proprietário (1º anúncio no ar) fica para a aprovação.
+  assert.ok(ramo.indexOf("return { ok: true, id, emRevisao: true };") < ramo.indexOf('await registrarAtivacao(user.id, "proprietario");'));
   // Os avisos de anúncio novo no ar correm só quando ele foi mesmo ao ar (pausado → ativo).
   assert.match(corpo, /if \(input\.asDraft === false && antes\?\.status === "paused"\) \{\s*try \{\s*await avisarPedidosDoImovel\(id\);/);
 });

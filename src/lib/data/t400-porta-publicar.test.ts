@@ -66,7 +66,9 @@ const CASOS = [
     acao: "createProperty",
     ramo: "if (!input.asDraft) {",
     par: /const falta = await faltaParaPublicar\(supabase, user\.id, data\.id as string\);\s*if \(falta\) return \{ ok: false, id: data\.id, error: `\$\{falta\} O anúncio ficou salvo como rascunho\.` \};/,
-    grava: '.update({ status: input.asDraft ? "draft" : "active" })',
+    // MUDANÇA DECLARADA (Central, fatia 1b, 12/12/2026): publicar o anúncio novo é enviá-lo para a revisão da Central
+    // (o "active" vem da aprovação). A porta recusa antes do envio.
+    grava: "await enviarParaRevisao(createAdminClient(), data.id as string, user.id)",
   },
   {
     acao: "updateProperty",
@@ -101,7 +103,8 @@ for (const c of CASOS) {
 test("t400-3 o botão chega à acção como \"publicar\" (asDraft falso), no editor e no assistente", () => {
   // Editor: Publicar → publish() → saveSection("publicar", false) → updateProperty(id, buildInput(asDraft)) → { asDraft }.
   const pubEditor = corpoDe(EDITOR, "async function publish(");
-  assert.match(pubEditor, /if \(await saveSection\("publicar", false\)\) setPublicadoAgora\(true\);/);
+  // MUDANÇA DECLARADA (Central, fatia 1b): o Publicar do rascunho envia para a revisão; o do pausado volta ao ar.
+  assert.match(pubEditor, /const r = await saveSection\("publicar", false\);\s*if \(r === "revisao"\) setEnviadoAgora\(true\);\s*else if \(r\) setPublicadoAgora\(true\);/);
   assert.match(EDITOR, /<Button variant="gold" size="sm" onClick=\{publish\} disabled=\{!comp\.podePublicar \|\| !aceitouIa \|\| publishing\}>\s*(?:\{[^}]*\}\s*)*Publicar\s*<\/Button>/);
   const salvar = corpoDe(EDITOR, "async function saveSection(key: string, asDraft?: boolean)");
   assert.match(salvar, /await semQuedaDeRede\(updateProperty\(property\.id, buildInput\(asDraft\)\)\)/);

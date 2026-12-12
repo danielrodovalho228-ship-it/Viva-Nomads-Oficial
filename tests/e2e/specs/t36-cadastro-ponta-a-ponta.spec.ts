@@ -17,6 +17,7 @@ import {
   pdf,
   publicarPeloEditor,
   statusDoImovel,
+  aprovarPelaCentral,
 } from "../fixtures/laboratorio";
 
 /**
@@ -98,7 +99,9 @@ test.describe("T36 — Cadastro completo, do CPF ao fechamento", () => {
 
     // 4) Dono publica (documento aprovado + CPF).
     await publicarPeloEditor(donoPage, ids.imovel!);
-    await expect(donoPage.getByTestId("prontidao")).toHaveText("Anúncio publicado", { timeout: 20_000 });
+    // Central, fatia 1b: o Publicar do anúncio novo envia-o para a revisão; vai ao ar com a aprovação da Central.
+    await expect(donoPage.getByTestId("prontidao")).toHaveText("Enviado para revisão", { timeout: 20_000 });
+    await aprovarPelaCentral(ids.imovel!);
     expect(await statusDoImovel(ids.imovel!)).toBe("active");
     await fotosReais(ids.imovel!, ids.dono!); // a página pública carrega as imagens geradas
     await donoPage.screenshot({ path: "tests/laboratorio/saida/t36-2-publicado.png", fullPage: true });

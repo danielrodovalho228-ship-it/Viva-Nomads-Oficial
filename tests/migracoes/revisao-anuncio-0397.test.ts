@@ -5,8 +5,9 @@
    - o dono lê só as revisões dos anúncios dele; o admin lê todas; ninguém grava direto (só as duas funções, que só o
      servidor executa);
    - O BANCO impede o anúncio novo de ir ao ar sem a Central: rascunho → active só pela função que decide (que confere o
-     documento aprovado e escreve no registo de acções na mesma transação). O gatilho corre depois do das 8 fotos;
-   - o aplicar leva a migração tal e qual; o rollback devolve os anúncios à espera ao rascunho e tira tudo.
+     documento aprovado e escreve no registo de acções na mesma transação); nenhuma sessão de pessoa publica um
+     rascunho. O gatilho corre depois do das 8 fotos;
+   - o aplicar leva a migração tal e qual; o rollback tira tudo (os anúncios à espera continuam rascunho).
   Roda: node --test tests/migracoes/revisao-anuncio-0397.test.ts
 */
 import { test } from "node:test";
@@ -89,20 +90,20 @@ test("o banco impede o anúncio novo de ir ao ar sem a Central (e corre depois d
   const { corpo } = corpoDaFuncao(sql, "properties_exige_revisao_central");
   assert.match(corpo, /new\.status::text = 'active'/);
   assert.match(corpo, /tg_op = 'INSERT' or old\.status::text = 'draft'/);
-  assert.match(corpo, /current_user not in \('postgres', 'supabase_admin'\)/);
+  assert.match(corpo, /current_user not in \('postgres', 'supabase_admin', 'service_role'\)/);
   assert.match(corpo, /raise exception 'O anúncio novo vai ao ar com a aprovação da Central da Viva\.' using errcode = '42501'/);
   assert.match(sql, /create trigger trg_properties_zz_revisao_central\s+before insert or update of status on public\.properties\s+for each row execute function public\.properties_exige_revisao_central\(\);/);
   // Os gatilhos "before" correm por ordem do nome: este depois do trg_properties_z_min_photos (a recusa das 8 fotos fica a mesma).
   assert.ok("trg_properties_zz_revisao_central" > "trg_properties_z_min_photos");
-  // A chave de serviço também não publica um rascunho direto: só a função que decide (dona: postgres).
-  assert.doesNotMatch(corpo, /service_role/);
+  // Nenhuma sessão de pessoa passa: nem o dono, nem o admin pela API (sem exceção por is_admin()).
+  assert.doesNotMatch(corpo, /is_admin|authenticated/);
 });
 
-test("aplicar leva a migração e marca a versão; o rollback devolve os à espera ao rascunho e tira tudo", () => {
+test("aplicar leva a migração e marca a versão; o rollback tira tudo", () => {
   const mig = semComentarios(ler(MIG));
   const aplicar = ler(APLICAR);
   assert.ok(aplicar.includes(mig), "o aplicar contém a migração tal e qual");
-  assert.match(aplicar, /values \('20261212000397', '0397_revisao_anuncios'\)/);
+  assert.match(aplicar, /select '20261212000397', '0397_revisao_anuncios'\s+where not exists/);
   const rb = semComentarios(ler(ROLLBACK));
   assert.match(rb, /drop trigger if exists trg_properties_zz_revisao_central on public\.properties;/);
   assert.match(rb, /drop function if exists public\.properties_exige_revisao_central\(\);/);

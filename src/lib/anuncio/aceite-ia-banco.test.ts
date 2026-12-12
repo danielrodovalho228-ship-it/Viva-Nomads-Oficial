@@ -43,8 +43,14 @@ test("o app grava o aceite ANTES de ativar o imóvel, nos dois caminhos (senão 
   const pos = [...src.matchAll(/exigirAceiteIa\(supabase, /g)].map((m) => m.index!);
   // E593: a publicação também guarda o CEP do rascunho (cep_proximidades) na mesma atualização. ORDEM-DUET-1894: e as
   // respostas aceites do rascunho (colunasDasRespostasDoRascunho), na mesma escrita.
+  // ASSERÇÃO ALTERADA (Central, fatia 1b): publicar o anúncio NOVO é enviá-lo para a revisão (o aceite tem de estar
+  // gravado antes do envio: a aprovação corre no banco como dona e o gatilho da 0203 isenta-a); o já publicado (pausado)
+  // ativa na mesma escrita de antes.
+  const envios = [...src.matchAll(/await enviarParaRevisao\(createAdminClient\(\), (?:data\.id as string|id), user\.id\)/g)].map((m) => m.index!);
+  assert.equal(envios.length, 2);
+  pos.forEach((p, i) => assert.ok(p < envios[i], `caminho ${i + 1}: aceite antes de enviar para a revisão`));
+  assert.match(src, /\.\.\.\(anuncioNovo \? \{\} : \{ status: "active", draft_data: null \}\),/);
   const ativa = [...src.matchAll(/\.update\(\{ status: (?:input\.asDraft \? "draft" : "active"|"active", draft_data: null(?:, \.\.\.\(cepDoRascunho \? \{ cep_proximidades: cepDoRascunho \} : \{\}\))?) \}\)|\.update\(\{\s*status: "active",\s*draft_data: null,\s*\.\.\.\(cepDoRascunho \? \{ cep_proximidades: cepDoRascunho \} : \{\}\),\s*\.\.\.colunasDasRespostasDoRascunho\(\{[^}]*\}\),\s*\}\)/g)].map((m) => m.index!);
   assert.equal(pos.length, 2);
-  assert.equal(ativa.length, 2);
-  pos.forEach((p, i) => assert.ok(p < ativa[i], `caminho ${i + 1}: aceite antes de ativar`));
+  assert.equal(ativa.length, 0, "nenhuma escrita junta 'active' ao publicar sem passar pelo anuncioNovo");
 });
