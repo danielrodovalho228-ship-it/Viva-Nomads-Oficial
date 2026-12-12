@@ -32,7 +32,9 @@ function cenario(extra: { semanal?: string[] } = {}) {
   writeFileSync(join(falso, "diario.txt"), dias("2026-11-26", HOJE).map((d) => (d === HOJE ? DUMP : `${d}_2000.dump`)).join("\n") + "\n");
   writeFileSync(join(falso, "semanal.txt"), (extra.semanal ?? ["2026-11-08_1831.dump", "2026-11-15_2000.dump", "2026-11-22_2000.dump", "2026-11-29_2000.dump", "2026-12-06_2000.dump"]).join("\n") + "\n");
   writeFileSync(join(falso, "mensal.txt"), ["2026-11-08_1831.dump", "2026-12-01_2000.dump"].join("\n") + "\n");
-  writeFileSync(join(falso, "manifestos.txt"), dias("2026-11-26", HOJE).map((d) => `${d}.json`).join("\n") + "\n");
+  // ASSERÇÃO ALTERADA (decisão do Gerente no #4579): o manifesto de um dia cuja cópia ainda existe já não sai na mesma
+  // noite; o de 1/10 (sem cópia em pasta nenhuma) é o que a poda apaga.
+  writeFileSync(join(falso, "manifestos.txt"), ["2026-10-01.json", ...dias("2026-11-26", HOJE).map((d) => `${d}.json`)].join("\n") + "\n");
   writeFileSync(join(falso, "removidos.txt"), ["2026-11-09/", "2026-11-10/", "2026-12-01/"].join("\n") + "\n");
   writeFileSync(join(falso, "chamadas.txt"), "");
   return { falso, trab };
@@ -58,7 +60,7 @@ test("pista3: a remoção falha (diária e manifesto) → cada uma aparece com t
   const r = correr(cenario(), { FALHAR: "deletefile", LINHA_ERRO: LINHA_DRIVE });
   assert.notEqual(r.codigo, 0, r.saida);
   assert.match(r.saida, /::error::Retenção: apagar 2026-11-26 de diario falhou \(rclone saiu com o código 1; Drive: 403 insufficientFilePermissions\)\./);
-  assert.match(r.saida, /::error::Retenção: apagar-manifesto 2026-11-26 falhou \(rclone saiu com o código 1; Drive: 403 insufficientFilePermissions\)\./);
+  assert.match(r.saida, /::error::Retenção: apagar-manifesto 2026-10-01 falhou \(rclone saiu com o código 1; Drive: 403 insufficientFilePermissions\)\./);
   assert.ok(r.chamadas.includes("purge cripto:VivaNomads-Backup/storage/removidos/2026-11-09/"), "a purga corre depois das remoções que falharam");
   assert.match(r.saida, /retenção: 0 cópia\(s\) para semanal\/mensal, 0 arquivo\(s\) podado\(s\), 1 pasta\(s\) de removidos podada\(s\), 2 ação\(ões\) com falha/);
   semLixo(r.saida);

@@ -41,30 +41,34 @@ executar() {
   return 1
 }
 
+# 1.º as cópias para semanal/mensal; 2.º as remoções. Decisão do Gerente (#4579): se UMA cópia falhou, NADA se apaga
+# nesta noite — nem cópias do banco, nem manifestos, nem pastas de removidos (a que devia ter sido copiada pode ser a
+# única, e o manifesto é a impressão digital dela).
 while read -r acao a b c; do
-  case "$acao" in
-    copiar)
-      if executar "copiar ${b:0:10} para $c" copyto "$DESTINO/banco/$a/$b" "$DESTINO/banco/$c/$b"; then
-        copiados=$((copiados + 1))
-      else
-        copia_falhou=1
-      fi
-      ;;
-    apagar)
-      # O plano copia antes de apagar. Se uma cópia para semanal/mensal falhou, nenhuma cópia do banco sai hoje: a que
-      # devia ter sido copiada pode ser a única.
-      [ "$copia_falhou" = 0 ] || continue
-      if executar "apagar ${b:0:10} de $a" deletefile "$DESTINO/banco/$a/$b"; then apagados=$((apagados + 1)); fi
-      ;;
-    purgar-removidos)
-      if executar "purgar-removidos $a" purge "$DESTINO/storage/removidos/$a/"; then purgados=$((purgados + 1)); fi
-      ;;
-    apagar-manifesto)
-      if executar "apagar-manifesto ${a:0:10}" deletefile "$DESTINO/manifestos/$a"; then apagados=$((apagados + 1)); fi
-      ;;
-  esac
+  [ "$acao" = copiar ] || continue
+  if executar "copiar ${b:0:10} para $c" copyto "$DESTINO/banco/$a/$b" "$DESTINO/banco/$c/$b"; then
+    copiados=$((copiados + 1))
+  else
+    copia_falhou=1
+  fi
 done <"$TRAB/plano.txt"
-[ "$copia_falhou" = 0 ] || echo "  remoções de cópias do banco adiadas: uma cópia para semanal/mensal falhou."
+if [ "$copia_falhou" = 0 ]; then
+  while read -r acao a b c; do
+    case "$acao" in
+      apagar)
+        if executar "apagar ${b:0:10} de $a" deletefile "$DESTINO/banco/$a/$b"; then apagados=$((apagados + 1)); fi
+        ;;
+      purgar-removidos)
+        if executar "purgar-removidos $a" purge "$DESTINO/storage/removidos/$a/"; then purgados=$((purgados + 1)); fi
+        ;;
+      apagar-manifesto)
+        if executar "apagar-manifesto ${a:0:10}" deletefile "$DESTINO/manifestos/$a"; then apagados=$((apagados + 1)); fi
+        ;;
+    esac
+  done <"$TRAB/plano.txt"
+else
+  echo "  nada se apagou nesta noite: uma cópia para semanal/mensal falhou."
+fi
 if [ "$falhas" = 0 ]; then
   echo "  retenção: $copiados cópia(s) para semanal/mensal, $apagados arquivo(s) podado(s), $purgados pasta(s) de removidos podada(s)"
 else

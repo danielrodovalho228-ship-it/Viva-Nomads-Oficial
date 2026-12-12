@@ -39,7 +39,9 @@ function cenario(extra: { semanal?: string[] } = {}) {
   writeFileSync(join(falso, "diario.txt"), dias("2026-11-26", HOJE).map((d) => (d === HOJE ? DUMP : `${d}_2000.dump`)).join("\n") + "\n");
   writeFileSync(join(falso, "semanal.txt"), (extra.semanal ?? ["2026-11-08_1831.dump", "2026-11-15_2000.dump", "2026-11-22_2000.dump", "2026-11-29_2000.dump", "2026-12-06_2000.dump"]).join("\n") + "\n");
   writeFileSync(join(falso, "mensal.txt"), ["2026-11-08_1831.dump", "2026-12-01_2000.dump"].join("\n") + "\n");
-  writeFileSync(join(falso, "manifestos.txt"), dias("2026-11-26", HOJE).map((d) => `${d}.json`).join("\n") + "\n");
+  // ASSERÇÃO ALTERADA (decisão do Gerente no #4579): o manifesto de um dia cuja cópia ainda existe já não sai na mesma
+  // noite; o de 1/10 (sem cópia em pasta nenhuma) é o que a poda apaga.
+  writeFileSync(join(falso, "manifestos.txt"), ["2026-10-01.json", ...dias("2026-11-26", HOJE).map((d) => `${d}.json`)].join("\n") + "\n");
   writeFileSync(join(falso, "removidos.txt"), ["2026-11-09/", "2026-11-10/", "2026-12-01/"].join("\n") + "\n");
   writeFileSync(join(falso, "chamadas.txt"), "");
   return { falso, trab };
@@ -64,7 +66,8 @@ test("sem falhas: o plano corre todo e o resumo é o de sempre (código 0)", () 
   assert.ok(r.chamadas.includes("deletefile cripto:VivaNomads-Backup/banco/diario/2026-11-26_2000.dump"));
   assert.ok(r.chamadas.includes("purge cripto:VivaNomads-Backup/storage/removidos/2026-11-09/"));
   assert.ok(r.chamadas.includes("purge cripto:VivaNomads-Backup/storage/removidos/2026-11-10/") === false, "11-10 ainda não passou dos 30 dias");
-  assert.ok(r.chamadas.includes("deletefile cripto:VivaNomads-Backup/manifestos/2026-11-26.json"));
+  assert.ok(r.chamadas.includes("deletefile cripto:VivaNomads-Backup/manifestos/2026-10-01.json"));
+  assert.ok(!r.chamadas.includes("deletefile cripto:VivaNomads-Backup/manifestos/2026-11-26.json"), "a cópia de 26/11 ainda existia ao planear");
   assert.match(r.saida, /retenção: 0 cópia\(s\) para semanal\/mensal, 2 arquivo\(s\) podado\(s\), 1 pasta\(s\) de removidos podada\(s\)/);
   assert.doesNotMatch(r.saida, /::error::/);
 });
@@ -73,7 +76,7 @@ test("10/12: a poda de removidos falha → o log diz qual ação, o código e o 
   const r = correr(cenario(), { FALHAR: "purge", LINHA_ERRO: LINHA_DRIVE });
   assert.notEqual(r.codigo, 0, "a etapa continua a falhar: o alarme não se cala");
   assert.match(r.saida, /::error::Retenção: purgar-removidos 2026-11-09 falhou \(rclone saiu com o código 1; Drive: 403 insufficientFilePermissions\)\./);
-  assert.ok(r.chamadas.includes("deletefile cripto:VivaNomads-Backup/manifestos/2026-11-26.json"), "a poda dos manifestos corre depois da falha");
+  assert.ok(r.chamadas.includes("deletefile cripto:VivaNomads-Backup/manifestos/2026-10-01.json"), "a poda dos manifestos corre depois da falha");
   assert.match(r.saida, /retenção: 0 cópia\(s\) para semanal\/mensal, 2 arquivo\(s\) podado\(s\), 0 pasta\(s\) de removidos podada\(s\), 1 ação\(ões\) com falha/);
   assert.match(r.saida, /::error::Retenção incompleta: 1 ação\(ões\) falharam \(acima\)\./);
   semLixo(r.saida);
@@ -91,7 +94,8 @@ test("a cópia para a semanal falha → nenhuma cópia do banco é apagada nessa
   assert.notEqual(r.codigo, 0);
   assert.match(r.saida, /::error::Retenção: copiar 2026-11-29 para semanal falhou \(rclone saiu com o código 1; sem motivo da API no log\)\./);
   assert.equal(r.chamadas.filter((c) => /^deletefile cripto:VivaNomads-Backup\/banco\//.test(c)).length, 0, "nenhuma cópia do banco apagada");
-  assert.match(r.saida, /remoções de cópias do banco adiadas: uma cópia para semanal\/mensal falhou/);
+  // ASSERÇÃO ALTERADA (decisão do Gerente no #4579): agora NADA se apaga nessa noite, não só as cópias do banco.
+  assert.match(r.saida, /nada se apagou nesta noite: uma cópia para semanal\/mensal falhou/);
   semLixo(r.saida);
 });
 

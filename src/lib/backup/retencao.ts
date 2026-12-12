@@ -147,8 +147,10 @@ export function planoRetencao(hoje: string, listas: Record<Pasta, string[]>, man
   }
   for (const d of removidosParaPodar(removidos, hoje)) plano.push(`purgar-removidos ${d.replace(/\/$/, "")}`);
 
-  // Manifesto fica enquanto houver cópia daquele dia em alguma pasta.
-  const diasComCopia = new Set([...r.diarias, ...r.semanais, ...r.mensais].map((n) => diaDaCopia(n)));
+  // Manifesto fica enquanto houver cópia daquele dia em alguma pasta (decisão do Gerente, #4579): conta a cópia que
+  // EXISTE agora, não só a que o plano mantém — o manifesto de uma cópia que sai esta noite só sai na noite seguinte,
+  // depois de a cópia ter mesmo saído (se a remoção dela falhar, ele continua lá com ela).
+  const diasComCopia = new Set([...todas, ...r.diarias, ...r.semanais, ...r.mensais].map((n) => diaDaCopia(n)));
   for (const m of manifestos) {
     const dia = /^(\d{4}-\d{2}-\d{2})\.json$/.exec(m)?.[1];
     if (dia && dia < hoje && !diasComCopia.has(dia)) plano.push(`apagar-manifesto ${m}`);
