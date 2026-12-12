@@ -43,7 +43,7 @@ test("só o servidor executa", () => {
 test("trava a linha no estado de onde se decide; só as decisões da Central", () => {
   const { corpo } = funcao();
   assert.match(corpo, /if p_para is null or p_para not in \('em_teste', 'ativo', 'descredenciado'\) then\s+raise exception/);
-  assert.match(corpo, /from public\.avaliadores_credenciamento c\s+where c\.id = p_id and c\.status = p_de\s+for update of c;/);
+  assert.match(corpo, /from public\.avaliadores_credenciamento c\s+left join public\.profiles pr on pr\.id = c\.user_id\s+where c\.id = p_id and c\.status = p_de\s+for update of c;/);
   assert.match(corpo, /if not found then\s+raise exception 'o credenciamento já mudou de situação' using errcode = 'P0002';/);
 });
 

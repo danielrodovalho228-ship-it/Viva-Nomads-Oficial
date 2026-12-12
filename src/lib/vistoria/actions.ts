@@ -44,6 +44,7 @@ import { ativarParceiroDoAvaliador } from "./parceiro-do-avaliador-servidor";
 import { normalizarSobre } from "./vitrine-avaliadores";
 import { tentarAtivacaoAutomatica } from "./ativacao-automatica-servidor";
 import { instanteBRT } from "@/lib/datas-brasilia";
+import { fraseDoErroDaDecisao as erroDaDecisao } from "@/lib/central/credenciamento-central";
 
 const MSG_VISTORIA_SEM_LEITURA = "Não foi possível conferir o imóvel agora. Tente de novo em instantes.";
 
@@ -250,10 +251,18 @@ export async function adminDecidirCredenciamento(form: FormData): Promise<Res> {
     const pode = podeAtivar({ status: c.status as string, testeConcluido: feitos.has(id), identidadeConfirmada: ident?.estado === "confirmada" });
     if (!pode.ok) return { ok: false, erro: pode.motivo };
   }
-  await a.admin
-    .from("avaliadores_credenciamento")
-    .update({ status: para, motivo, decidido_por: a.userId, decidido_em: agora, parceiro_id: parceiroId, ...(criterio ? { criterio_descredenciamento: criterio } : {}), ...(para === "ativo" && c.status === "em_teste" ? { ativado_em: agora } : {}) })
-    .eq("id", id);
+  // Central, fatia 2c: a decisão vai pela função do banco, que escreve no registo de acções na mesma transação (quem,
+  // quando e, ao descredenciar, o motivo) e só decide se o credenciamento ainda está onde foi lido.
+  const { error: eDecisao } = await a.admin.rpc("decidir_credenciamento", {
+    p_autor: a.userId,
+    p_id: id,
+    p_de: c.status,
+    p_para: para,
+    p_motivo: motivo,
+    p_parceiro: parceiroId,
+    p_criterio: criterio,
+  });
+  if (eDecisao) return { ok: false, erro: erroDaDecisao(eDecisao) };
   if (para === "em_teste") await naFilaDoAdmin(a.admin, "avaliacao_teste", { avaliadorId: id }, "Marcar a avaliação de teste num imóvel de teste e revisar.");
   if (para === "ativo") await a.admin.from("vistoria_fila_admin").update({ resolvido_em: agora, resolvido_por: a.userId }).eq("avaliador_id", id).in("tipo", ["avaliacao_teste", "suspensao_automatica", "revisao_criterio"]).is("resolvido_em", null);
   revalidatePath(ROTA_ADMIN);
