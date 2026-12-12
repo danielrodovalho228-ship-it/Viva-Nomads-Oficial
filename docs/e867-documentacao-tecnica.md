@@ -96,7 +96,8 @@ Seis rotinas sem tela: e-mails transacionais e proativos, notificações push, c
 ### 4.1 Números (lidos em 13/11/2026)
 - 222 tabelas no schema `public`, 221 com RLS. A exceção é `_bkp_0176_contratos_encerrados`, uma cópia de backup de migração que nenhuma tela lê.
 - 316 políticas RLS, 211 funções, 92 triggers e 5 views.
-- 290 migrações registradas em `supabase_migrations.schema_migrations`; a última é `20261112000342`. O repositório tem 387 arquivos `.sql` † em `supabase/migrations`. A diferença vem de arquivos auxiliares e de migrações numeradas que foram reunidas ao aplicar.
+- Migrações (estado do repositório em 12/12/2026, não do banco): 387 arquivos `.sql` † em `supabase/migrations`, um por número, de 0001 a 0394. Sete números nunca existiram: 0051, 0098, 0132, 0187, 0282, 0340 e 0345 (394 − 7 = 387). Cada migração aplicada é registrada em `supabase_migrations.schema_migrations` pelo seu `supabase/producao/aplicar-NNNN.sql` (CONTRIBUTING.md).
+- **Regra do número de uma migração nova:** o próximo número é o maior que já existe na `main` mais um (hoje, 0395), nunca a contagem de arquivos. Como há números que nunca existiram, a contagem fica atrás do maior número: 387 + 1 daria 0388, que já existe.
 - Extensões: `pg_cron`, `pg_net`, `pgcrypto`, `uuid-ossp`, `btree_gist` (impede reservas sobrepostas), `pg_stat_statements` e `supabase_vault`.
 
 ### 4.2 Domínios das tabelas (hierarquia funcional)
