@@ -174,7 +174,7 @@ export async function InicioDados() {
     // E190 (parte 2): quem entra e quem sai HOJE (a mesma leitura da Agenda), só para quem tem imóvel.
     imoveisDono.length ? comLimite(carregarAgendaDoDono(), LIMITE_LEITURA_INICIO_MS).catch(() => null) : Promise.resolve(null),
     // E1425 (fatia 1): o cartão do dinheiro, só para quem tem imóvel. A falha vira "sem leitura" ("—"), nunca "R$ 0".
-    imoveisDono.length ? comLimite(lerCartaoDoDinheiro(), LIMITE_LEITURA_INICIO_MS).catch((): CartaoDoDinheiro => ({ estado: "sem_leitura" })) : Promise.resolve(null),
+    imoveisDono.length ? comLimite(lerCartaoDoDinheiro(agora), LIMITE_LEITURA_INICIO_MS).catch((): CartaoDoDinheiro => ({ estado: "sem_leitura" })) : Promise.resolve(null),
     // E1425 (fatia 2): os próximos 30 dias, só para quem tem imóvel. A falha vira "sem leitura", nunca "nada marcado".
     imoveisDono.length ? comLimite(lerProximos30Dias(agora), LIMITE_LEITURA_INICIO_MS).catch((): ProximosDoDono => ({ estado: "sem_leitura" })) : Promise.resolve(null),
   ]);
