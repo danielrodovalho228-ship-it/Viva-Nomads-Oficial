@@ -3593,6 +3593,13 @@
       ],
       "specs": []
     },
+    "/api/documentos/[id]/contador": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": []
+    },
     "/api/documentos/conferir": {
       "personas": [
         "proprietario"
@@ -4479,6 +4486,12 @@
       "specs": [
         "t191-ajuda-publicacao"
       ]
+    },
+    "src/lib/data/anexo-contador-actions.ts#anexarDocumentoDoContadorAction": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": []
     },
     "src/lib/data/anulacao-actions.ts#anularRegistro": {
       "personas": [

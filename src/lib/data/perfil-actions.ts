@@ -6,7 +6,7 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { lerDocumento, lerNotaLocacao } from "@/lib/data/documento-servidor";
-import { emiteNotaLocacaoParaGravar, faltaRespostaNotaLocacao } from "@/lib/fiscal/nota-locacao";
+import { emiteNotaLocacaoParaGravar } from "@/lib/fiscal/nota-locacao";
 import { DOCUMENTO_VAZIO_PF, documentoCompleto, mascararCnpj, mascararCpf, msgDocumentoDuplicado, validarDocumento, type DocumentoInput, type TipoPessoa } from "@/lib/documento-pessoa";
 import { contemContato } from "@/lib/pedidos/pedidos";
 import { camposDosMeusDados } from "@/lib/conta-validacao";
@@ -274,8 +274,6 @@ export interface MeuDocumento {
   cpfRepresentante: string | null;
   /** E574: PJ — declarou emitir nota fiscal da locação (null = não respondeu; PF = null). */
   emiteNotaLocacao: boolean | null;
-  /** E574: PJ com o documento completo e sem a resposta — pendência na Conta, sem bloquear nada. */
-  faltaNotaLocacao: boolean;
 }
 
 /** O MEU documento (CPF ou CNPJ), mascarado. null sem sessão/demo. */
@@ -298,7 +296,6 @@ export async function getMeuDocumento(): Promise<MeuDocumento | null> {
     razaoSocial: (p.company_name as string | null) ?? null,
     cpfRepresentante: mascararCpf(p.cpf_representante),
     emiteNotaLocacao: p.person_type === "pj" ? nota : null,
-    faltaNotaLocacao: completo && faltaRespostaNotaLocacao({ tipoPessoa: p.person_type, emiteNota: nota }),
   };
 }
 

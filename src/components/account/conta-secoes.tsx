@@ -15,7 +15,7 @@ import { nomeCompletoLimpo } from "@/lib/display-name";
 import { friendlyAuthError, MIN_PASSWORD } from "@/lib/auth-errors";
 import { elevarParaAal2 } from "@/lib/seguranca/elevar-aal2";
 import { getMeusDados, salvarMeusDados, getMeuDocumento, salvarMeuDocumento, salvarMinhaNotaLocacao, type MeuDocumento } from "@/lib/data/perfil-actions";
-import { AJUDA_NOTA_LOCACAO, PENDENCIA_NOTA_LOCACAO, PERGUNTA_NOTA_LOCACAO } from "@/lib/fiscal/nota-locacao";
+import { AJUDA_NOTA_LOCACAO, PERGUNTA_NOTA_LOCACAO } from "@/lib/fiscal/nota-locacao";
 import { useCaptcha } from "@/components/seguranca/captcha";
 import { MSG_CAPTCHA_PENDENTE, comCaptcha, podeEnviar } from "@/lib/seguranca/captcha";
 import { PERFIL_ATUALIZADO } from "@/components/account/foto-perfil";
@@ -228,18 +228,13 @@ function CampoDados({ label, ...props }: { label: string } & React.InputHTMLAttr
 }
 
 /**
- * E574: a pergunta da nota fiscal da locação (só PJ/MEI), Sim/Não. No documento novo é obrigatória (o servidor recusa
- * sem resposta); com o documento já cadastrado, aparece como pendência quando falta, sem bloquear nada.
+ * E574: a pergunta da nota fiscal da locação (só PJ/MEI), Sim/Não. E1460 fatia 3: OPCIONAL — sem resposta o documento
+ * conclui e nunca aparece pendência (o morador recebe sempre o recibo da plataforma; a resposta só liga o selo da busca).
  */
-function PerguntaNotaLocacao({ valor, onChange, pendente, desabilitado }: { valor: boolean | null; onChange: (v: boolean) => void; pendente?: boolean; desabilitado?: boolean }) {
+function PerguntaNotaLocacao({ valor, onChange, desabilitado }: { valor: boolean | null; onChange: (v: boolean) => void; desabilitado?: boolean }) {
   return (
     <fieldset className="mt-4 sm:col-span-2" data-testid="nota-locacao">
       <legend className="text-sm font-medium text-ink">{PERGUNTA_NOTA_LOCACAO}</legend>
-      {pendente && (
-        <p className="mt-1 text-sm text-amber-700" data-testid="nota-locacao-pendencia">
-          {PENDENCIA_NOTA_LOCACAO}
-        </p>
-      )}
       <div className="mt-2 flex gap-6">
         {[
           { v: true, rotulo: "Sim" },
@@ -381,7 +376,7 @@ export function DocumentoPessoa() {
             </p>
             {pj && (
               <>
-                <PerguntaNotaLocacao valor={doc.emiteNotaLocacao} onChange={salvarNota} pendente={doc.faltaNotaLocacao} desabilitado={salvandoNota} />
+                <PerguntaNotaLocacao valor={doc.emiteNotaLocacao} onChange={salvarNota} desabilitado={salvandoNota} />
                 {erroNota && (
                   <p role="alert" className="text-sm text-red-600 sm:col-span-2">
                     {erroNota}
