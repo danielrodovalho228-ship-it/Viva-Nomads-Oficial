@@ -31,7 +31,7 @@ export function fontes(): string {
     "",
     "## Regras do contrato (fonte oficial)",
     `- Estadias de 30 a ${REGRAS_CONTRATO.prazoMaxDias} dias (de ${REGRAS_CONTRATO.prazoMinMeses} a ${REGRAS_CONTRATO.prazoMaxMeses} meses). Não fale em blocos.`,
-    `- ${CAUCAO_FRASE} Volta no fim, depois da conferência de saída. Nunca cite percentual por bloco.`,
+    `- ${CAUCAO_FRASE} A Viva devolve a caução no fim, depois da conferência de saída, com desconto só do que essa conferência provar. Não descreva conta, prazo nem outra mecânica da guarda (ainda não decididos). Nunca cite percentual por bloco.`,
     "- Contato direto (telefone, e-mail, redes) nunca é trocado: a conversa fica toda na plataforma.",
     "",
     "## Parcerias (fonte oficial)",

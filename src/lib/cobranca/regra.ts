@@ -298,10 +298,11 @@ export function textoTaxaPainel(taxa: number, valorMensal: number, meses: number
 
 /**
  * Mensagem pública ÚNICA e curta (ordem b3c9d76e do Daniel, 14/10): a comissão é sobre o valor TOTAL do
- * contrato fechado (aluguel × meses), em cada contrato e em cada renovação.
+ * contrato fechado (aluguel × meses), em cada contrato e em cada renovação. Varredura pública de 12/12/2026: o eixo da
+ * escada dito com todas as letras (imóveis ATIVOS, faixaPorImoveisAtivos), nunca "quanto mais imóveis" solto.
  */
 export const TEXTO_REGRA_UNICA =
-  `Anunciar é grátis. A Viva cobra ${TAXA_MAIOR_TEXTO} sobre o valor total do contrato fechado. Quanto mais imóveis, menor a taxa (até ${TAXA_MENOR_TEXTO}). Sem mensalidade.`;
+  `Anunciar é grátis. A Viva cobra do proprietário de ${TAXA_MAIOR_TEXTO} a ${TAXA_MENOR_TEXTO} sobre o valor total do contrato fechado, pela faixa de imóveis ativos. Sem mensalidade.`;
 
 export const TEXTO_REGRA_CURTO = TEXTO_REGRA_UNICA;
 
@@ -314,7 +315,7 @@ export const MOMENTO_DA_TAXA_PUBLICO = "cobrada uma vez, no fechamento do contra
 
 /** Meta description de /precos (≤155 caracteres; ordem 218c62ad, #153). */
 export const DESCRICAO_PRECOS =
-  `Anunciar é grátis. A Viva cobra ${TAXA_MAIOR_TEXTO} do contrato fechado, menor com mais imóveis (até ${TAXA_MENOR_TEXTO}). Sem mensalidade. Para imóveis mobiliados.`;
+  `Anunciar é grátis. A Viva cobra de ${TAXA_MAIOR_TEXTO} a ${TAXA_MENOR_TEXTO} do contrato fechado, pela faixa de imóveis ativos. Sem mensalidade. Para imóveis mobiliados.`;
 
 /** Frase padrão (ordem b3c9d76e), com a taxa da faixa. */
 export function fraseComissaoUnica(taxaTexto: string): string {

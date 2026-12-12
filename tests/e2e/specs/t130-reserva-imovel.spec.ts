@@ -25,7 +25,8 @@ test.describe("T130 — Reserva no imóvel", () => {
       await expect(card.getByRole("button", { name: nome, exact: true })).toHaveCount(0);
     }
     await expect(card.getByRole("link", { name: /WhatsApp|Falar com a Viva/ })).toHaveCount(0); // V-A
-    await expect(card.getByTestId("taxas-itemizadas").locator('[data-taxa="caucao"]')).toContainText("A devolução acontece no fim");
+    // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes "A devolução acontece no fim".
+    await expect(card.getByTestId("taxas-itemizadas").locator('[data-taxa="caucao"]')).toContainText("A Viva guarda a caução durante toda a estadia e a devolve no fim");
     await expect(card.getByTestId("total-mensal").locator('[data-taxa="viva"]')).toContainText("R$");
     await expect(page.getByText(/fica disponível nos imóveis reais/)).toHaveCount(0);
   });

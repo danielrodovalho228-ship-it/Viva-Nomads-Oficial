@@ -26,6 +26,30 @@ export const HISTORICO_078: { prefixo: string; motivo: string }[] = [
 ];
 const HISTORICO_078_PREFIXOS = HISTORICO_078.map((h) => h.prefixo);
 
+/**
+ * Superfícies PÚBLICAS do dinheiro (varredura de 12/12/2026): o que um visitante ou um agente lê sem conta — páginas
+ * públicas, a página do anúncio, simuladores, Ajuda/FAQ, guias, a assistente e o llms.txt. O painel fica de fora.
+ */
+const SUPERFICIES_PUBLICAS = [
+  "src/app/(public)/",
+  "src/components/home/",
+  "src/components/property/",
+  "src/components/precos/",
+  "src/components/layout/",
+  "src/components/simulador/",
+  "src/components/modelo-negocio/",
+  "src/lib/faixas.ts",
+  "src/lib/reserva-imovel.ts",
+  "src/lib/precos-pagina.ts",
+  "src/lib/guias/",
+  "src/lib/atendimento/faq.ts",
+  "src/lib/atendimento/viva-prompt.ts",
+  "src/lib/seo/",
+  "src/lib/bairros.ts",
+  "src/config/textos-regulados.ts",
+  "src/config/dinheiro.ts",
+];
+
 /** Superfícies de Parceiros (páginas públicas, componentes, regras e o atendimento sobre parceiros). */
 const SUPERFICIES_PARCEIROS = ["src/app/(public)/parceiros/", "src/components/parceiros/", "src/lib/parceiros/", "src/lib/atendimento/parceiros-texto.ts"];
 
@@ -50,8 +74,14 @@ export const FRASES_PROIBIDAS: RegraProibida[] = [
   },
   {
     id: "caucao-em-poupanca",
-    regra: "Caução: paga direto ao proprietário; a Viva não recebe nem segura o dinheiro. Não se promete 'em poupança' nas frases públicas.",
+    regra: "Caução: não se promete 'em poupança' nas frases públicas (a mecânica da guarda pela Viva ainda não está decidida — decisão do Daniel, 11/12/2026).",
     re: /cau[çc][ãa]o[^.\n"`]{0,60}\b(em|na|numa|uma) (uma )?poupan|depositad[ao] em poupan|cau[çc][ãa]o fica em (uma )?poupan/i,
+  },
+  {
+    id: "caucao-fora-da-viva",
+    regra: "Decisão do Daniel, 11/12/2026: a caução é paga DENTRO da Viva, que a guarda durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do que essa conferência provar. Nenhum texto público diz que a caução é paga direto ao proprietário, que fica com ele ou que a Viva não a recebe/guarda.",
+    re: /cau[çc][ãa]o[^.;\n"`]{0,60}\b(paga|pago|vai|fica|entregue|depositad[ao])\s+(direto|diretamente)\b|cau[çc][ãa]o[^.;\n"`]{0,80}\bn[ãa]o (recebe|segura|guarda|ret[ée]m|passa)|\b(Viva|plataforma)( Nomads)?[^.;\n"`]{0,20}\bn[ãa]o (recebe|segura|guarda|toca|ret[ée]m)\b[^.;\n"`]{0,60}\bcau[çc][ãa]o|cau[çc][ãa]o[^.;\n"`]{0,40}\bfica com o (propriet|dono)/i,
+    escopo: SUPERFICIES_PUBLICAS,
   },
   {
     id: "taxa-cobrada-do-morador",

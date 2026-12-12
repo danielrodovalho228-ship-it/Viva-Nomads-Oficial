@@ -149,7 +149,7 @@ export function perguntasDoBairro(nome: string, cidade: string, mediaGeral: numb
     },
     {
       q: "A Viva Nomads recebe o pagamento?",
-      a: "Não. O valor combinado vai direto ao proprietário; a plataforma não toca em dinheiro. A conversa e o contrato ficam registrados.",
+      a: "O valor mensal, não: ele vai direto ao proprietário. A caução é paga dentro da Viva, que a guarda até o fim da estadia. A conversa e o contrato ficam registrados.",
     },
   ];
 }

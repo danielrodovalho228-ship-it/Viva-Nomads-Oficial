@@ -115,7 +115,7 @@ export function StayRules({ property }: { property: Property }) {
         <ul className="mt-3 space-y-3 text-sm text-ink" data-testid="caucao-lista">
           <li className="flex items-start gap-3">
             <Landmark className="mt-1 h-5 w-5 shrink-0 text-sage" strokeWidth={1.75} aria-hidden />
-            Caução conforme contrato — registrada e documentada pela plataforma.
+            Caução conforme contrato, paga dentro da Viva, que a guarda durante toda a estadia e a devolve no fim, depois da conferência de saída.
           </li>
           {seloSeguroVisivel(property.acceptsInsurance) && (
             <li className="flex items-start gap-3">
@@ -126,7 +126,7 @@ export function StayRules({ property }: { property: Property }) {
           <li className="flex items-start gap-3 text-muted">
             <HandCoins className="mt-1 h-5 w-5 shrink-0 text-sage" strokeWidth={1.75} aria-hidden />
             <span>O pagamento do valor mensal é feito direto ao proprietário — a plataforma conecta,
-            confere a documentação do imóvel e registra a negociação, mas nunca recebe o dinheiro.</span>
+            confere a documentação do imóvel e registra a negociação, mas nunca recebe o valor mensal.</span>
           </li>
         </ul>
       </div>

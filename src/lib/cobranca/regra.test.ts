@@ -156,7 +156,8 @@ test("texto oficial: 12%, faixas até 6% (078: sem o Plano Gestor de 4%), sem me
   // 078 (Daniel, 16/11/2026): antes "(até 4%)"; a menor taxa da escada pública é 6%.
   assert.equal(
     TEXTO_REGRA_UNICA,
-    "Anunciar é grátis. A Viva cobra 12% sobre o valor total do contrato fechado. Quanto mais imóveis, menor a taxa (até 6%). Sem mensalidade.",
+    // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes "A Viva cobra 12% … Quanto mais imóveis, menor a taxa (até 6%)".
+    "Anunciar é grátis. A Viva cobra do proprietário de 12% a 6% sobre o valor total do contrato fechado, pela faixa de imóveis ativos. Sem mensalidade.",
   );
   assert.equal(TEXTO_REGRA_CURTO, TEXTO_REGRA_UNICA);
   assert.doesNotMatch(TEXTO_REGRA_UNICA, /plano|Essencial|Gestor|aluguel|comiss/i);
@@ -179,7 +180,8 @@ test("Compare em % do total pago: Viva 12%, QuintoAndar ≈ 12,6%, imobiliária 
   assert.equal(v("booking"), 0.18);
   assert.equal(v("olx"), null);
   assert.equal(v("zap-vivareal"), null);
-  assert.match(LINHAS_COMPARE.find((l) => l.id === "viva")!.regra, /12% sobre o valor total do contrato fechado \(menor com mais imóveis\)/);
+  // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes "(menor com mais imóveis)".
+  assert.match(LINHAS_COMPARE.find((l) => l.id === "viva")!.regra, /12% sobre o valor total do contrato fechado \(menor com mais imóveis ativos\)/);
 });
 
 test("Compare: só aparece linha com fonte e data; rodapé obrigatório; sem logos", () => {

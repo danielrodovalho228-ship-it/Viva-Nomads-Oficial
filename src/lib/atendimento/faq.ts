@@ -55,7 +55,8 @@ export const FAQ: Pergunta[] = [
     id: "caucao",
     pergunta: "Como funciona a caução?",
     // ORDEM-DUET-1826 (coordenador): a regra pública, só pela constante (fonte única com as páginas).
-    resposta: `A caução é de ${REGRA_CAUCAO}, paga direto ao proprietário, à vista, no início de cada bloco do contrato.`,
+    // Decisão do Daniel, 11/12/2026: paga dentro da Viva, guardada durante a estadia, devolvida depois da conferência de saída.
+    resposta: `A caução é de ${REGRA_CAUCAO}, paga dentro da Viva, à vista, no início de cada bloco do contrato. A Viva guarda a caução durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do que essa conferência provar.`,
     termos: ["caucao", "deposito", "garantia", "poupanca", "devolucao"],
   },
   {
@@ -96,7 +97,7 @@ export const FAQ: Pergunta[] = [
     pergunta: "O morador paga alguma taxa para a plataforma?",
     resposta:
       // E939: a taxa do proprietário é a escada (fonte única das taxas), não um número fixo.
-      `Não. Buscar, se candidatar, publicar um Pedido de Moradia e conversar não têm custo para o morador. A taxa de serviço é cobrada só do proprietário, sobre o valor total do contrato fechado, e diminui com o número de imóveis ativos dele (${escadaTaxasTexto()}). O valor mensal e a caução não passam pela plataforma.`,
+      `Não. Buscar, se candidatar, publicar um Pedido de Moradia e conversar não têm custo para o morador. A taxa de serviço é cobrada só do proprietário, sobre o valor total do contrato fechado, e diminui com o número de imóveis ativos dele (${escadaTaxasTexto()}). O valor mensal não passa pela plataforma; a caução é paga dentro da Viva, que a guarda até o fim da estadia.`,
     termos: ["taxa", "inquilino", "morador", "custo", "gratis"],
     links: comPortasDePrecos([LINK_PRECOS]),
   },
@@ -167,7 +168,7 @@ export const FAQ: Pergunta[] = [
     pergunta: "Pediram para eu pagar por fora (Pix direto). É seguro?",
     resposta:
       // E861: o golpe declara a prioridade E o prazo do canal suporte (frase p1 do atendimento).
-      `Não pague nada fora do que está no contrato assinado pela plataforma. A Viva Nomads nunca pede Pix ou depósito. Abra um chamado em "Segurança, golpe ou pagamento por fora". ${frasePrazo("p1")}`,
+      `Não pague nada fora do que está no contrato assinado pela plataforma. A caução é paga dentro da Viva; a Viva Nomads nunca pede Pix ou depósito por fora da plataforma. Abra um chamado em "Segurança, golpe ou pagamento por fora". ${frasePrazo("p1")}`,
     termos: ["golpe", "pix", "por fora", "fraude", "pagamento"],
     links: [LINK_SEGURANCA],
   },

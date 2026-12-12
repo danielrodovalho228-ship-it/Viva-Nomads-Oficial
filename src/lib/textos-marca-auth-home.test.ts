@@ -20,7 +20,9 @@ test("home passo 3: a caução diz a regra (REGRA_CAUCAO), nunca 'combinada', se
   const s = ler("app/(public)/page.tsx");
   assert.doesNotMatch(s, /Garantia escolhida/);
   assert.doesNotMatch(s, /Caução combinada/);
-  assert.match(s, /Caução de \$\{REGRA_CAUCAO\}, paga direto ao proprietário/);
+  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes "paga direto ao proprietário".
+  assert.match(s, /Caução de \$\{REGRA_CAUCAO\}, paga dentro da Viva, que a guarda durante a estadia e a devolve no fim/);
+  assert.doesNotMatch(s, /paga direto ao proprietário/);
 });
 
 test("textos alternativos das páginas públicas e do onboarding: 'imóvel mobiliado', nunca 'apartamento' (ordem 809fcade)", () => {

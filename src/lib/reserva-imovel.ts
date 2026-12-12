@@ -67,7 +67,7 @@ export function rotuloCaucaoDoPrimeiroBloco(meses: number): string {
 
 /** E1061: a linha "Caução" do resumo da candidatura. */
 function textoCaucaoDaSolicitacao(monthlyPrice: number, dias: number | null | undefined, minDias?: number | null): string {
-  const fim = "paga direto ao proprietário e devolvida no fim";
+  const fim = "paga dentro da Viva e devolvida no fim, depois da conferência de saída";
   if (dias && dias > 0) {
     const daEstadia = caucaoDaEstadiaEmDias(dias, monthlyPrice);
     if (daEstadia > 0) return `${formatBRL(daEstadia)} nesta estadia (${dias} ${dias === 1 ? "dia" : "dias"}), ${fim}`;
@@ -77,11 +77,11 @@ function textoCaucaoDaSolicitacao(monthlyPrice: number, dias: number | null | un
 }
 
 /** Texto da regra da Caução, sem número (o mesmo em todo lugar do anúncio). E1076: a regra vem da fonte única. */
-export const NOTA_CAUCAO_DEVOLUCAO = "Paga direto ao proprietário e devolvida no fim, após a conferência de saída. A Viva não recebe nem segura esse dinheiro.";
+export const NOTA_CAUCAO_DEVOLUCAO = "Paga dentro da Viva, que a guarda durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do que essa conferência provar.";
 export const NOTA_CAUCAO = `${REGRA_CAUCAO} no contrato. ${NOTA_CAUCAO_DEVOLUCAO}`;
 
 /** I3 (delta da Charlie): a linha separada da caução na página do anúncio. A caução NUNCA entra em total nenhum. */
-export const LINHA_CAUCAO = `Caução: ${REGRA_CAUCAO}, paga à vista, no início de cada bloco. A devolução acontece no fim, depois da conferência de saída.`;
+export const LINHA_CAUCAO = `Caução: ${REGRA_CAUCAO}, paga à vista dentro da Viva, no início de cada bloco. A Viva guarda a caução durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do que essa conferência provar.`;
 
 const positivo = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n) && n > 0;
 

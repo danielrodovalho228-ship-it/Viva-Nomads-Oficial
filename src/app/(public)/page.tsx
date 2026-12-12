@@ -24,7 +24,7 @@ import { PHOTOS } from "@/lib/media";
 import { listProperties } from "@/lib/data/properties";
 import { haImovelReal } from "@/lib/busca/exemplos-e-pedido";
 import { ButtonLink } from "@/components/ui/button";
-import { SELO_DOCUMENTO_IMOVEL, SELO_VERIFICACOES_ANUNCIANTE, PROMESSA_ESTADIA } from "@/config/textos-regulados";
+import { FRASE_ESCADA_TAXAS, SELO_DOCUMENTO_IMOVEL, SELO_VERIFICACOES_ANUNCIANTE, PROMESSA_ESTADIA } from "@/config/textos-regulados";
 import { SpecTag, Eyebrow } from "@/components/ui/badge";
 import { BrandImage } from "@/components/brand-image";
 import { PropertyCard, PRIMEIRA_FILEIRA } from "@/components/property-card";
@@ -37,7 +37,6 @@ import { organizacao } from "@/lib/seo/estruturados";
 import { SITE_URL } from "@/lib/site";
 import { HOME_PASSOS_IMAGENS, HOME_PROPRIETARIOS_FUNDO, quantosDestaques } from "@/lib/home-imagens";
 import { PRECOS_VISIVEL } from "@/config/precos-visivel";
-import { TEXTO_CARTEIRAS } from "@/config/planos";
 import { TAXA_MAIOR_TEXTO, TAXA_MENOR_TEXTO } from "@/lib/cobranca/regra";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
@@ -230,7 +229,7 @@ export default async function HomePage() {
                   <CompareRow label="Estadia mensal ou mais longa" a="yes" b="partial" c="partial" />
                   <CompareRow label="Mobiliado e pronto para morar" a="yes" b="yes" c="no" />
                   <CompareRow label="Contrato de locação com assinatura digital" a="yes" b="no" c="partial" />
-                  <CompareRow label="Dinheiro direto na conta do proprietário" a="yes" b="no" c="no" />
+                  <CompareRow label="Valor mensal direto na conta do proprietário" a="yes" b="no" c="no" />
                   <CompareRow label="Custo ao dono: taxa única por contrato" a="yes" b="no" c="no" />
                   <CompareRow label="Morador paga R$ 0 de taxa de plataforma" a="yes" b="no" c="yes" />
                 </tbody>
@@ -257,7 +256,7 @@ export default async function HomePage() {
           <div className="mt-12 grid grid-cols-1 gap-8 sm:grid-cols-2 md:mt-12" data-testid="passos-home">
             <Step n="1" img={HOME_PASSOS_IMAGENS[0]} icon={Search} title="Busque" text="Encontre imóveis mobiliados pela cidade, período e orçamento. Filtre por Pronto para Morar." />
             <Step n="2" img={HOME_PASSOS_IMAGENS[1]} icon={MessageSquare} title="Converse" text={PASSO_CONVERSE_TEXTO} />
-            <Step n="3" img={HOME_PASSOS_IMAGENS[2]} icon={FileSignature} title="Assine com segurança" text={`Caução de ${REGRA_CAUCAO}, paga direto ao proprietário, e contrato assinado digitalmente, com validade jurídica.`} />
+            <Step n="3" img={HOME_PASSOS_IMAGENS[2]} icon={FileSignature} title="Assine com segurança" text={`Caução de ${REGRA_CAUCAO}, paga dentro da Viva, que a guarda durante a estadia e a devolve no fim, e contrato assinado digitalmente, com validade jurídica.`} />
             <Step n="4" img={HOME_PASSOS_IMAGENS[3]} icon={ClipboardCheck} title="Conferência de entrada" text="Na chegada, você e o proprietário conferem o estado do imóvel e registram tudo na plataforma." />
           </div>
         </div>
@@ -283,7 +282,7 @@ export default async function HomePage() {
                 <p className="mt-4 max-w-md text-white/65">
                   Um morador por uma estadia inteira traz previsibilidade: agenda estável,
                   custos de consumo organizados no contrato e tudo registrado na plataforma. Você
-                  anuncia de graça. A Viva cobra {TAXA_MAIOR_TEXTO} sobre o valor total do contrato fechado. Quanto mais imóveis, menor a taxa (até {TAXA_MENOR_TEXTO}). Sem mensalidade. {TEXTO_CARTEIRAS}
+                  anuncia de graça. A taxa de serviço da Viva é do proprietário, sobre o valor total do contrato fechado, pela faixa de imóveis ativos. {FRASE_ESCADA_TAXAS} Sem mensalidade.
                 </p>
               </div>
               <div className="flex flex-col gap-3 md:items-end">
@@ -300,7 +299,7 @@ export default async function HomePage() {
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold text-white">Planos e taxas</span>
-                    <span className="block text-sm text-white/80">De {TAXA_MAIOR_TEXTO} a {TAXA_MENOR_TEXTO} por contrato. Sem mensalidade.</span>
+                    <span className="block text-sm text-white/80">De {TAXA_MAIOR_TEXTO} a {TAXA_MENOR_TEXTO}, pela faixa de imóveis ativos. Sem mensalidade.</span>
                   </span>
                   <ArrowRight className="h-4 w-4 shrink-0 text-white" aria-hidden />
                 </Link>

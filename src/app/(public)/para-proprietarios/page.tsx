@@ -172,7 +172,7 @@ export default function ForLandlordsPage() {
             {[
               { t: "Anuncie de graça", d: "Fotos, valor e regras da casa.", ilustracao: "anunciar" as const },
               { t: "Converse e escolha", d: "Os interessados falam com você pela plataforma; telefone e e-mail nunca são trocados.", ilustracao: "conversa" as const },
-              { t: "Feche com contrato", d: `Contrato digital de 30 a 180 dias, caução de ${REGRA_CAUCAO} e o valor mensal direto na sua conta.`, ilustracao: "chaves" as const },
+              { t: "Feche com contrato", d: `Contrato digital de 30 a 180 dias, caução de ${REGRA_CAUCAO} paga dentro da Viva, que a guarda durante a estadia, e o valor mensal direto na sua conta.`, ilustracao: "chaves" as const },
             ].map((p, i) => (
               <li key={p.t} className="flex items-center gap-4 md:flex-col md:items-start">
                 <IlustracaoViva nome={p.ilustracao} className="h-17 w-22 shrink-0" />

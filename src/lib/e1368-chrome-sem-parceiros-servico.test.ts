@@ -73,7 +73,9 @@ test("E1368 (e): /empresas não fala de serviços de parceiros nem aponta para e
   const empresas = ler("app/(public)/empresas/page.tsx");
   assert.doesNotMatch(empresas, SERVICOS);
   assert.deepEqual(destinosParceiros(empresas), []);
-  assert.match(empresas, /O pagamento da estadia vai direto ao proprietário; a\s+plataforma nunca toca nesse dinheiro\.\s*<\/p>/);
+  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): "O valor mensal da estadia" no lugar de "O pagamento da estadia" — a caução, que
+  // também se paga na estadia, passou a ser paga dentro da Viva; o que vai direto ao proprietário é o valor mensal.
+  assert.match(empresas, /O valor mensal da estadia vai direto ao proprietário; a\s+plataforma nunca toca nesse dinheiro\.\s*<\/p>/);
 });
 
 test("E1368 (f): o sitemap público não lista /parceiros nem /parceiros/fotografos; o avaliador fica", () => {

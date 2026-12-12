@@ -12,12 +12,15 @@ import { join } from "node:path";
 const RAIZ = new URL("../", import.meta.url).pathname;
 const ler = (p: string) => readFileSync(join(RAIZ, p), "utf8");
 
-test("as duas páginas dizem 'direto' ao proprietário e que nada passa pela Viva", () => {
+// Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): o valor mensal vai direto ao proprietário; a caução é paga dentro da Viva. "Nada
+// passa pela Viva Nomads" deixou de ser verdade e passa a ser PROIBIDO em /como-funciona.
+test("as duas páginas dizem que o valor mensal vai 'direto' ao proprietário e que a caução é paga dentro da Viva", () => {
   const prop = ler("app/(public)/para-proprietarios/page.tsx");
   assert.match(prop, /Pagamento mensal direto na sua conta\./);
   const cf = ler("app/(public)/como-funciona/page.tsx");
   assert.match(cf, /recebe direto na sua conta/);
-  assert.match(cf, /Vão direto ao proprietário e ficam registrados na plataforma\. Nada passa pela Viva Nomads\./);
+  assert.match(cf, /O valor mensal vai direto ao proprietário e fica registrado na plataforma\. A caução é paga dentro da Viva\./);
+  assert.doesNotMatch(cf, /Nada passa pela Viva|não retém valores|nunca passa por ela/);
 });
 
 test("nenhuma página pública diz que o morador paga na plataforma ou 'sem intermediários'", () => {

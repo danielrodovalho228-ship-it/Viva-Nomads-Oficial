@@ -131,7 +131,9 @@ test("chat (ordem f581c899; ORDEM-DUET-1826): o que o modelo recebe traz Cauçã
   // "50%" e "cada bloco" nas fontes; a caução chega pela constante pública REGRA_CAUCAO, e nenhuma percentagem é escrita
   // à mão nas fontes do assistente.
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
-  assert.ok(fontesDoModelo.includes(`A caução é de ${REGRA_CAUCAO}, paga direto ao proprietário, à vista, no início de cada bloco do contrato.`));
+  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): a caução é paga DENTRO da Viva, que a guarda e a devolve depois da conferência de saída.
+  assert.ok(fontesDoModelo.includes(`A caução é de ${REGRA_CAUCAO}, paga dentro da Viva, à vista, no início de cada bloco do contrato. A Viva guarda a caução durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do que essa conferência provar.`));
+  assert.doesNotMatch(fontesDoModelo, /cau[çc][ãa]o[^.]{0,60}paga direto ao propriet/i);
   for (const arq of ["faq.ts", "viva-chat.ts", "viva-prompt.ts"]) {
     const fonte = fonteSemComentarios(readFileSync(new URL(`./${arq}`, import.meta.url), "utf8"));
     assert.doesNotMatch(fonte, /\d\s?%/, `${arq}: percentagem escrita à mão (use a constante)`);

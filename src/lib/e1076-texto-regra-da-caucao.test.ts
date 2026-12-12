@@ -15,6 +15,7 @@ import { NOTA_CAUCAO, linhasDeTaxas } from "./reserva-imovel.ts";
 import { rotuloCaucaoDaProposta } from "./propostas/caucao-da-proposta.ts";
 import { resumoContratoEmDias } from "./contrato-blocos.ts";
 import { llmsFullTxt } from "./seo/llms.ts";
+import { CAUCAO_FRASE, CAUCAO_REGRA_PUBLICA } from "./faixas.ts";
 
 const ler = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 
@@ -34,7 +35,8 @@ test("a frase diz o que a conta faz: 31 dias → metade do aluguel da estadia; e
 test("a nota da linha 'Caução' do anúncio diz a regra decidida, não '50% do valor de cada bloco'", () => {
   assert.equal(
     NOTA_CAUCAO,
-    "50% do aluguel da estadia, no máximo 3 vezes o valor mensal no contrato. Paga direto ao proprietário e devolvida no fim, após a conferência de saída. A Viva não recebe nem segura esse dinheiro.",
+    // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes "Paga direto ao proprietário … A Viva não recebe nem segura esse dinheiro.".
+    "50% do aluguel da estadia, no máximo 3 vezes o valor mensal no contrato. Paga dentro da Viva, que a guarda durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do que essa conferência provar.",
   );
   assert.ok(NOTA_CAUCAO.startsWith(REGRA_CAUCAO));
   assert.doesNotMatch(NOTA_CAUCAO, /de cada bloco/);
@@ -52,7 +54,11 @@ test("a página Caução do painel e o llms.txt dizem a mesma regra, da mesma fo
   assert.match(painel, /\{REGRA_CAUCAO_FRASE\}/);
   assert.doesNotMatch(painel, /% de cada bloco/);
   const llms = llmsFullTxt("https://exemplo.test");
-  assert.ok(llms.includes(`- Caução: ${REGRA_CAUCAO}; volta no fim, depois da conferência de saída.`));
+  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes "- Caução: {REGRA_CAUCAO}; volta no fim, depois da conferência de saída."; o
+  // llms.txt passa a dizer as frases públicas da caução (CAUCAO_FRASE + CAUCAO_REGRA_PUBLICA), que trazem a mesma regra.
+  assert.ok(llms.includes(`- ${CAUCAO_FRASE} ${CAUCAO_REGRA_PUBLICA}`));
+  assert.ok(llms.includes(REGRA_CAUCAO));
+  assert.doesNotMatch(llms, /cau[çc][ãa]o[^.]{0,60}paga direto ao propriet|intermediária de pagamento/i);
   // ORDEM-DUET-1826 (asserção alterada, declarada): o llms.txt traz a resposta do assistente, que diz agora "paga à vista,
   // no início de cada bloco" (o momento do pagamento, texto do coordenador). O que fica proibido é a regra antiga,
   // "50% do valor de cada bloco" — a mesma forma que a varredura abaixo proíbe.

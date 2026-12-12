@@ -108,7 +108,7 @@ export default async function ConferirPage({ params }: { params: Promise<{ codig
             {doc.hash_sha256 && aceitaArquivo(doc.prefixo) && <ConferirArquivo hash={doc.hash_sha256} />}
             {/* E887: as partes (por que não aparecem) e a validade real do documento, da mesma fonte da página /conferir. */}
             <p className="mt-4 text-xs text-muted">
-              {CONFERENCIA_PARTES} A Viva Nomads não recebe o valor mensal nem a Caução.
+              {CONFERENCIA_PARTES} A Viva Nomads não recebe o valor mensal; a Caução é paga dentro da Viva, que a guarda até o fim da estadia.
             </p>
             <p className="mt-2 text-xs text-muted" data-testid="conferir-validade">
               {CONFERENCIA_VALIDADE}

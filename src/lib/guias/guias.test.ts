@@ -39,7 +39,10 @@ test("#1438f18d: JSON-LD Article sem coordenada nem avaliação", () => {
 });
 
 test("#1438f18d: o guia da Caução usa a frase única do site e o da conferência traz as 48 horas", () => {
-  assert.match(textoDoGuia(guiaPorSlug("o-que-e-a-caucao")!), /a Viva não recebe nem segura esse dinheiro/);
+  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes /a Viva não recebe nem segura esse dinheiro/ (a frase única de então).
+  const caucao = textoDoGuia(guiaPorSlug("o-que-e-a-caucao")!);
+  assert.match(caucao, /paga dentro da Viva, que a guarda durante toda a estadia/);
+  assert.doesNotMatch(caucao, /direto ao proprietário|não recebe nem (segura|guarda)/);
   assert.match(textoDoGuia(guiaPorSlug("como-funciona-a-conferencia-de-entrada")!), /48 horas/);
 });
 

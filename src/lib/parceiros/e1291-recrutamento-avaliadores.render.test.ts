@@ -129,7 +129,8 @@ test("R10 + Z3: um só botão cheio dentro da página; o da faixa é inverse e l
 test("Z1: a linha do escudo não aparece fora de recrutamento-requisitos; dentro, o requisito fica", async () => {
   const { html } = await render({ linhas: UBERLANDIA });
   const req = bloco(html, "recrutamento-requisitos")!;
-  assert.ok(req.includes("Identidade verificada na Viva."));
+  // Asserção alterada (varredura pública de 12/12/2026, ordem do Daniel: a verificação de identidade está em preparação e não funciona para contas reais): o requisito diz o estado real.
+  assert.ok(req.includes("Identidade verificada na Viva, quando a verificação estiver disponível (está em preparação)."));
   assert.equal(conta(html.replace(req, ""), "Identidade verificada"), 0);
 });
 

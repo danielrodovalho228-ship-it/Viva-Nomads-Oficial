@@ -180,7 +180,7 @@ export function SimDisclaimer() {
       <Info className="mt-1 h-4 w-4 shrink-0 text-sage" />
       Estimativa ilustrativa — não é promessa de rentabilidade. Depende da ocupação real, do valor
       combinado e do mercado. A Viva Nomads calcula e documenta; o valor mensal vai direto ao
-      proprietário — a plataforma nunca retém valores.
+      proprietário — a plataforma nunca retém o valor mensal.
     </p>
   );
 }

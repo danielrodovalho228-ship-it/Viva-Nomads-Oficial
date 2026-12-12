@@ -27,11 +27,13 @@ test("a linha Caução do cartão traz valor e a regra, sem 'o valor fica no con
   assert.doesNotMatch(l.nota!, /valor fica no contrato/);
 });
 
-test("o texto público não promete poupança: diz direto ao proprietário, teto de 3 vezes o valor mensal e que a Viva não segura", () => {
+test("o texto público não promete poupança: diz que é paga dentro da Viva, que a guarda, e o teto de 3 vezes o valor mensal", () => {
   // O texto PÚBLICO (site, Ajuda, chat) segue sem regra de bloco/percentual (guarda regras-publicas); a regra completa fica no cartão do anúncio.
   assert.match(CAUCAO_FRASE, /até 3 vezes o valor mensal/);
-  assert.match(CAUCAO_FRASE, /paga direto ao proprietário/);
-  assert.match(CAUCAO_FRASE, /a Viva não recebe nem segura/);
+  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes /paga direto ao proprietário/ e /a Viva não recebe nem segura/; agora a
+  // caução é paga dentro da Viva, que a guarda durante toda a estadia (a mecânica da guarda não é descrita).
+  assert.match(CAUCAO_FRASE, /paga dentro da Viva, que a guarda durante toda a estadia/);
+  assert.doesNotMatch(CAUCAO_FRASE, /direto ao proprietário|não recebe|não segura/);
   assert.doesNotMatch(CAUCAO_FRASE, /poupança/);
   const pagina = readFileSync("src/app/(public)/como-funciona/page.tsx", "utf8");
   assert.match(pagina, /CAUCAO_FRASE/);

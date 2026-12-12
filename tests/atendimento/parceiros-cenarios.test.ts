@@ -70,7 +70,8 @@ test("parceiros: o prompt da Viva traz tipos, modos, taxa de serviço de 10%, ac
   }
   // 078 (Daniel, 16/11/2026): antes "o menor percentual citado é o do Plano Gestor (4%); 'até 6%' saiu" (doesNotMatch /até 6%/).
   // Inverteu: o menor percentual citado é "até 6%", e o prompt não cita o Plano Gestor nem 4%.
-  assert.match(SYSTEM_VIVA, /menor a taxa \(até 6%\)/);
+  // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes /menor a taxa \(até 6%\)/.
+  assert.match(SYSTEM_VIVA, /de 12% a 6% sobre o valor total do contrato fechado, pela faixa de imóveis ativos/);
   assert.doesNotMatch(SYSTEM_VIVA, /Plano Gestor|até 4%|(?<![\d,.])4\s?%/);
   assert.doesNotMatch(SYSTEM_VIVA, /R\$ ?(40|60|80)(?![\d.,])/, "a taxa fixa dos fotógrafos saiu");
   assert.doesNotMatch(SYSTEM_VIVA, /todo o Brasil/i);

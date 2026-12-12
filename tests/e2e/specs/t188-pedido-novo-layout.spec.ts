@@ -133,7 +133,8 @@ test("390px — faixa de 200 px, autocomplete de cidade, pessoas, R$, contador e
   await expect(aviso).toContainText("A Viva nunca pede PIX ou pagamento fora do contrato — Dicas de segurança.");
   await expect(aviso.getByRole("link", { name: "Dicas de segurança" })).toHaveAttribute("href", "/seguranca");
   const legal = page.getByTestId("pedido-rodape-legal");
-  await expect(legal).toContainText("A Viva Nomads conecta e documenta; não é locadora, fiadora nem intermediária de pagamento.");
+  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): "intermediária de pagamento" negaria a caução paga dentro da Viva.
+  await expect(legal).toContainText("A Viva Nomads conecta e documenta; não é locadora nem fiadora. O valor mensal vai direto ao proprietário; a caução é paga dentro da Viva.");
   await expect(legal.getByRole("link", { name: "Como a Viva funciona" })).toHaveAttribute("href", "/como-funciona");
   await semRolagemLateral(page);
   await page.getByRole("button", { name: "Publicar pedido" }).scrollIntoViewIfNeeded();

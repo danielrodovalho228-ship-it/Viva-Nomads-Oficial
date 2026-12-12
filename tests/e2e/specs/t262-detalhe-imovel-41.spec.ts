@@ -157,7 +157,8 @@ for (const largura of LARGURAS) {
         expect(valorDoTotal(await cartao.getByTestId("cartao-lateral-estadia").innerText())).toBe(mes);
         expect((await cartao.getByTestId("cartao-lateral-estadia-conta").innerText()).trim()).toMatch(/^1 × R\$\s?[\d.]+(,\d{2})?$/);
         await expect(cartao.getByTestId("linha-limpezas-unicas")).toHaveText(/^Limpezas de entrada e saída \(uma vez\): R\$\s?700$/);
-        await expect(cartao.getByTestId("cartao-nao-segura")).toContainText("A Viva não segura dinheiro");
+        // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes "A Viva não segura dinheiro"; a linha fala só do valor mensal.
+        await expect(cartao.getByTestId("cartao-nao-segura")).toContainText("A Viva não recebe o valor mensal");
       }
       // Com outra busca guardada (1 mês) e a página recarregada, o total é o mesmo (o período de referência).
       await page.evaluate(() => localStorage.setItem("vn:ultima-busca", JSON.stringify({ inicio: "", meses: 1, pessoas: 0 })));

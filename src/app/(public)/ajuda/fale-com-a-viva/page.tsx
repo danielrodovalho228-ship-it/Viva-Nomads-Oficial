@@ -6,7 +6,7 @@ import { CentralAjuda } from "@/components/ajuda/central-ajuda";
 import { VivaChatBloco } from "@/components/ajuda/viva-chat";
 import { RedesOficiais } from "@/components/layout/redes-oficiais";
 import { TEXTO_ASSISTENTE_AJUDA } from "@/config/atendimento";
-import { SUPORTE_EMAIL } from "@/lib/site";
+import { CONTATO_EMAIL } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Fale com a Viva",
@@ -67,8 +67,8 @@ export default function FaleComAVivaPage() {
                 </Link>
               </p>
               <p className="mt-3 text-sm text-muted">Imprensa ou outro assunto:</p>
-              <a href={`mailto:${SUPORTE_EMAIL}`} className="mt-2 inline-flex min-h-11 items-center break-all text-sm font-semibold text-forest underline">
-                {SUPORTE_EMAIL}
+              <a href={`mailto:${CONTATO_EMAIL}`} className="mt-2 inline-flex min-h-11 items-center break-all text-sm font-semibold text-forest underline">
+                {CONTATO_EMAIL}
               </a>
               <div className="mt-3 flex flex-wrap items-center gap-x-2 text-sm text-muted">
                 <span>Siga a Viva Nomads:</span>

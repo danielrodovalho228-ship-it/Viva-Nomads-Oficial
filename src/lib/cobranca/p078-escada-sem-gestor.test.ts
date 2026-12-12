@@ -79,8 +79,11 @@ test("078: a linha de carteiras é fonte única, com o 20 vindo de constante, se
 test("078: os textos da escada saem da regra — 16–19 = 6%, 'até 6%', e a linha de carteiras no lugar do Gestor", () => {
   assert.equal(escadaTaxasTexto(), "1–2 imóveis: 12% · 3–5 imóveis: 10% · 6–15 imóveis: 8% · 16–19 imóveis: 6%");
   assert.equal(regra.escadaTaxasCurta(), "1–2 = 12%, 3–5 = 10%, 6–15 = 8%, 16–19 = 6%");
-  assert.match(TEXTO_REGRA_UNICA, /menor a taxa \(até 6%\)/);
-  assert.match(DESCRICAO_PRECOS, /até 6%/);
+  // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes /menor a taxa \(até 6%\)/ e /até 6%/; a menor taxa continua 6%,
+  // agora dita "de 12% a 6% … pela faixa de imóveis ativos".
+  assert.match(TEXTO_REGRA_UNICA, /de 12% a 6% sobre o valor total do contrato fechado, pela faixa de imóveis ativos/);
+  assert.match(DESCRICAO_PRECOS, /de 12% a 6% do contrato fechado, pela faixa de imóveis ativos/);
+  for (const t of [TEXTO_REGRA_UNICA, DESCRICAO_PRECOS]) assert.doesNotMatch(t, /quanto mais imóveis, menor|menor com mais imóveis(?! ativos)/i);
   assert.equal(FRASE_ESCADA_TAXAS, `Quanto mais imóveis ativos, menor a taxa: ${escadaTaxasTexto()}. ${planos.TEXTO_CARTEIRAS}`);
   for (const t of [TEXTO_REGRA_UNICA, DESCRICAO_PRECOS, FRASE_ESCADA_TAXAS, escadaTaxasTexto()]) {
     assert.doesNotMatch(t, /Gestor|(?<![\d,.])4\s?%/);
@@ -94,7 +97,9 @@ test("078: os textos da escada saem da regra — 16–19 = 6%, 'até 6%', e a li
 test("078 (estático): as superfícies citam a escada e a linha de carteiras pela fonte única, sem número escrito à mão", () => {
   const usa: [string, RegExp][] = [
     ["src/config/textos-regulados.ts", /escadaTaxasTexto\(\)\}\. \$\{TEXTO_CARTEIRAS\}/],
-    ["src/app/(public)/page.tsx", /\{TAXA_MAIOR_TEXTO\}[^\n]*\{TAXA_MENOR_TEXTO\}[^\n]*\{TEXTO_CARTEIRAS\}/],
+    // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): a home passou a citar a escada inteira (FRASE_ESCADA_TAXAS, que traz a linha
+    // de carteiras) no lugar de "12% … (até 6%)" com {TEXTO_CARTEIRAS} solto.
+    ["src/app/(public)/page.tsx", /\{FRASE_ESCADA_TAXAS\}/],
     ["src/app/(public)/para-proprietarios/page.tsx", /\{INTRO_ESCADA_TAXAS\}[\s\S]*\{escadaTaxasItens\(\)\.map[\s\S]*\{TEXTO_CARTEIRAS\}/], // ASSERÇÃO ALTERADA (H12, ORDEM-DUET-1971): antes /\{FRASE_ESCADA_TAXAS\}/ — a escada virou lista
     ["src/app/(public)/como-funciona/page.tsx", /\{FRASE_ESCADA_TAXAS\}/],
     ["src/app/(public)/parceiros/page.tsx", /\$\{TEXTO_CARTEIRAS\}/],

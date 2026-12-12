@@ -139,9 +139,12 @@ import { REGRA_CAUCAO } from "../caucao-regra.ts";
 import { FAQ, buscarFaq, respostaPara } from "./faq.ts";
 import { CATEGORIAS } from "./classificar.ts";
 
-test("FAQ: caução fala de até 3 vezes o valor mensal, direto ao proprietário (E752) — nunca 50% nem 'conta vinculada'", () => {
+test("FAQ: caução fala de até 3 vezes o valor mensal, paga dentro da Viva (decisão do Daniel de 11/12/2026, varredura pública de 12/12) — nunca 50% nem 'conta vinculada'", () => {
   const c = FAQ.find((p) => p.id === "caucao")!;
-  assert.match(c.resposta, /direto ao proprietário/);
+  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes /direto ao proprietário/; agora a caução é paga dentro da Viva, que a guarda.
+  assert.match(c.resposta, /paga dentro da Viva/);
+  assert.match(c.resposta, /A Viva guarda a caução durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do que essa conferência provar\./);
+  assert.doesNotMatch(c.resposta, /direto ao proprietário/);
   // ORDEM-DUET-1826 (asserção alterada, declarada): a resposta passou ao texto do coordenador, pela constante pública;
   // "não recebe nem segura" saiu da resposta da caução (Dúvida no PR). Exige-se agora a regra de REGRA_CAUCAO.
   assert.ok(c.resposta.includes(REGRA_CAUCAO), "a regra vem de REGRA_CAUCAO");
@@ -172,7 +175,8 @@ test("FAQ manutenção: a opção só é citada para quem tem contrato ativo", (
 test("FAQ pagamento por fora: sem falar da poupança da caução", () => {
   const g = FAQ.find((p) => p.id === "golpe")!;
   assert.doesNotMatch(g.resposta, /poupança|conta pessoal/);
-  assert.match(g.resposta, /^Não pague nada fora do que está no contrato assinado pela plataforma\. A Viva Nomads nunca pede Pix ou depósito\./);
+  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): a caução é paga dentro da Viva, então a negação passa a ser "por fora da plataforma".
+  assert.match(g.resposta, /^Não pague nada fora do que está no contrato assinado pela plataforma\. A caução é paga dentro da Viva; a Viva Nomads nunca pede Pix ou depósito por fora da plataforma\./);
   assert.match(g.resposta, /prioridade máxima/);
 });
 

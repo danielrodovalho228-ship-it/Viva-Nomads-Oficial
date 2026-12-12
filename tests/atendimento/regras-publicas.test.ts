@@ -18,7 +18,9 @@ test("caução: a Ajuda diz a regra pública pela constante (ORDEM-DUET-1826) e 
   // "A caução é de {REGRA_CAUCAO}, paga direto ao proprietário, à vista, no início de cada bloco do contrato.". O "50%"
   // e o "cada bloco" chegam pela constante e pelo momento do pagamento; o tamanho do bloco e os "3 aluguéis" continuam fora.
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
-  assert.equal(RESPOSTA("caucao"), `A caução é de ${REGRA_CAUCAO}, paga direto ao proprietário, à vista, no início de cada bloco do contrato.`);
+  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes "paga direto ao proprietário"; a caução é paga DENTRO da Viva, que a guarda
+  // durante toda a estadia e a devolve depois da conferência de saída, com desconto só do que essa conferência provar.
+  assert.equal(RESPOSTA("caucao"), `A caução é de ${REGRA_CAUCAO}, paga dentro da Viva, à vista, no início de cada bloco do contrato. A Viva guarda a caução durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do que essa conferência provar.`);
   assert.doesNotMatch(RESPOSTA("caucao"), /blocos? de até|90 dias|3 aluguéis/i);
   assert.ok(SYSTEM_VIVA.includes(CAUCAO_FRASE));
 });

@@ -62,7 +62,7 @@ export function PriceCard({ property, actions, meses = 1, dias = null, estadiaMi
           "Total por N dias" pela mesma função do cartão; as limpezas únicas sempre na linha à parte, fora do total. */}
       <CaixaDoTotal property={property} meses={meses} dias={dias} estadiaMinimaAviso={estadiaMinimaAviso} />
       <p className="mb-4 text-xs text-muted" data-testid="cartao-nao-segura">
-        {FRASE_NAO_SEGURA_DINHEIRO}: o valor vai direto ao proprietário.
+        {FRASE_NAO_SEGURA_DINHEIRO}: ele vai direto ao proprietário.
       </p>
       <p className="text-sm font-semibold text-ink">Quanto você paga por mês</p>
       <ul data-testid="total-mensal" className="mt-2 space-y-2 text-sm">
