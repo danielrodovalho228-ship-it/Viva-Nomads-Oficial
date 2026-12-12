@@ -227,3 +227,9 @@ test("a rota do protótipo dá 404 em produção e não é indexada; as réguas 
   }
   assert.deepEqual(achados, []);
 });
+
+test("construção: no app a barra de baixo é a grelha do menu único (o CSS do app não a empilha)", () => {
+  const css = ler("src/app/globals.css");
+  assert.match(css, /html\[data-app\] \.vn-tabbar \{\s*display: grid !important;\s*\}/);
+  assert.doesNotMatch(css, /html\[data-app\] \.vn-tabbar \{\s*display: block/);
+});

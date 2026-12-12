@@ -52,9 +52,13 @@ for (const altura of [844, 667]) {
         // Antes (E1404 + E1405): o topo público não existia a 390 e não podia cruzar o cartão.
         const topo = await caixa(page, '[data-testid="topo-publico"]');
         expect(topo, `y=${y}: o topo público no celular`).not.toBeNull();
-        expect(Math.round(topo!.top), `y=${y}: o topo preso no alto`).toBe(0);
+        // O aviso de pré-lançamento (aviso-testes, quando ligado) fica por cima do topo e rola com a página: o topo encosta
+        // no fim dele e, quando ele sai de vista, fica preso no 0.
+        const aviso = await caixa(page, '[data-testid="aviso-testes"]');
+        const alto = Math.max(0, Math.round(aviso?.bottom ?? 0));
+        expect(Math.round(topo!.top), `y=${y}: o topo preso no alto (abaixo do aviso, se houver)`).toBe(alto);
         const faixa = await caixa(page, '[data-testid="busca-topo-fixo"]');
-        if (faixa && faixa.top < topo!.bottom + 1) expect(Math.round(faixa.top), `y=${y}: a faixa presa logo abaixo do topo`).toBe(72);
+        if (faixa && faixa.top < topo!.bottom + 1) expect(Math.round(faixa.top), `y=${y}: a faixa presa logo abaixo do topo`).toBe(Math.round(topo!.bottom));
       }
       // Depois de o primeiro cartão passar, a porta do mapa está à vista (a pílula não some de vez).
       const c = (await page.locator(CARTAO).first().boundingBox())!;

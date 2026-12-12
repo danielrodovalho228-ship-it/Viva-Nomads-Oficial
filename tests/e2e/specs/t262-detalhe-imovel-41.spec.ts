@@ -234,8 +234,14 @@ test.describe("T262 — barra inferior por papel (390 px)", () => {
       }).toPass({ timeout: 20_000 });
       // Asserção alterada (E1427, menu único, Daniel 11/12): antes (E1404) a Conta era a 6.ª aba; agora mora no ≡ da faixa.
       await contaNoMenu(page);
-      const sombra = await page.locator('nav[aria-label="Navegação principal"]').evaluate((el) => getComputedStyle(el).boxShadow);
-      expect(sombraVisivel(sombra)).toBe(SOMBRA_FLUTUANTE);
+      // Asserção alterada (E1427, menu único, Daniel 11/12): a barra tem o desenho do mockup aprovado
+      // (docs/capturas/e1427-menu-unico; o protótipo aprovado: "border-t border-line bg-white", sem sombra). Antes: a sombra
+      // flutuante (adendo ao Prompt 40). Afirma-se o fio de cima de 1 px, o fundo branco e a ausência de sombra.
+      const estilo = await page.locator('nav[aria-label="Navegação principal"]').evaluate((el) => {
+        const c = getComputedStyle(el);
+        return { sombra: c.boxShadow, fio: `${c.borderTopWidth} ${c.borderTopStyle}`, fundo: c.backgroundColor };
+      });
+      expect(estilo).toEqual({ sombra: "none", fio: "1px solid", fundo: "rgb(255, 255, 255)" });
       expect(await semRolagem(page)).toBeLessThanOrEqual(0);
     });
   });

@@ -287,12 +287,14 @@ test.describe("T626 — varredura da página inteira, bloco 60 (Hoje do dono e c
         await page.setViewportSize({ width: largura, height: 780 });
         try {
           await page.goto("/dashboard", { waitUntil: "domcontentloaded", timeout: 40_000 });
-          const barra = page.locator("nav[data-papel]:visible").filter({ has: page.locator("ul.grid") }).last();
+          // Asserção alterada (E1427, menu único): a barra tem o desenho aprovado (BarraMenuUnico: nav em grelha, uma âncora
+          // "mu-aba" por coluna e o rótulo em [data-rotulo]); as mesmas réguas medem-se nessas peças.
+          const barra = page.locator('nav[data-testid="mu-barra"][data-papel]:visible').first();
           await expect(barra).toBeVisible({ timeout: 20_000 });
           const m = await barra.evaluate((nav) =>
-            Array.from(nav.querySelectorAll(":scope > ul > li")).map((li) => {
+            Array.from(nav.querySelectorAll(':scope > [data-testid="mu-aba"]')).map((li) => {
               const r = li.getBoundingClientRect();
-              const span = li.querySelector("a > span:last-child") as HTMLElement | null;
+              const span = li.querySelector("[data-rotulo]") as HTMLElement | null;
               const s = span?.getBoundingClientRect();
               return {
                 rotulo: (span?.textContent ?? "").trim(),
@@ -308,10 +310,10 @@ test.describe("T626 — varredura da página inteira, bloco 60 (Hoje do dono e c
           mkdirSync(SAIDA, { recursive: true });
           await barra.screenshot({ path: `${SAIDA}/menus5-${quem.papel}-${largura}.png` });
           expect.soft(m.length, `${quem.nome} @${largura}: abas na barra`).toBeGreaterThanOrEqual(4);
-          // Asserção alterada (barra decidida — E1404, 11/12, e E1461, 12/12): as até 5 abas do papel (MENUS-5) + a "Conta" no
-          // fim, sempre a última. Antes: no máximo 5. As réguas de rótulo inteiro e colunas iguais valem com as 6.
-          expect.soft(m.length, `${quem.nome} @${largura}: no máximo 5 abas do papel + Conta (MENUS-5, E1404)`).toBeLessThanOrEqual(6);
-          expect.soft(m[m.length - 1]?.rotulo.replace(/\d+\+?/g, "").trim(), `${quem.nome} @${largura}: a Conta é a última (E1404)`).toBe("Conta");
+          // Asserção alterada (E1427, menu único, Daniel 11/12): com sessão, só os 5 botões de trabalho do papel, sem aba
+          // Conta (a Conta mora no ≡). Antes (E1404/E1461): as 5 + a "Conta", sempre a última.
+          expect.soft(m.length, `${quem.nome} @${largura}: os 5 botões de trabalho (MENUS-5, E1427)`).toBe(5);
+          expect.soft(m.map((i) => i.rotulo.replace(/\d+\+?/g, "").trim()), `${quem.nome} @${largura}: sem aba Conta (E1427)`).not.toContain("Conta");
           expect.soft(m.filter((i) => i.foraDaColuna).map((i) => i.rotulo), `${quem.nome} @${largura}: rótulos fora da própria coluna`).toEqual([]);
           const larguras = m.map((i) => i.largura);
           expect.soft(Math.max(...larguras) - Math.min(...larguras), `${quem.nome} @${largura}: colunas de larguras diferentes (uma aperta a vizinha)`).toBeLessThanOrEqual(1);

@@ -385,8 +385,10 @@ html[data-app] main[data-tela-aba] h1[data-titulo-pagina] {
   border: 0;
 }
 /* A barra inferior do app aparece em qualquer largura dentro do app. */
+/* E1427: a barra do app é a do menu único (BarraMenuUnico), uma grelha de colunas iguais — "block" empilhava as abas
+   (253 px de altura no app a 1280, achado do lab-critico do #4618). */
 html[data-app] .vn-tabbar {
-  display: block !important;
+  display: grid !important;
 }
 /* Sem "puxa e estica" nem seleção acidental de texto nos controles do app. */
 html[data-app] body {

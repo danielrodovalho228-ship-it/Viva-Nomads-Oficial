@@ -70,7 +70,9 @@ test.describe("T2351 — /dashboard/parceiro nasce parceiro em todas as entradas
         const g = window as unknown as Janela;
         g.__papeis = [];
         const anota = () => {
-          for (const e of document.querySelectorAll<HTMLElement>("nav[data-papel]")) if (e.offsetParent) g.__papeis.push(`barra:${e.dataset.papel}`);
+          // Asserção alterada (E1427): a barra nova é position: fixed, e offsetParent é sempre null num elemento fixo; "na tela"
+          // passa a ser ter caixas (getClientRects), que continua a excluir o display: none (a barra do app no site).
+          for (const e of document.querySelectorAll<HTMLElement>("nav[data-papel]")) if (e.getClientRects().length > 0) g.__papeis.push(`barra:${e.dataset.papel}`);
         };
         new MutationObserver(anota).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-papel", "data-testid"] });
       });

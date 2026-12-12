@@ -38,7 +38,9 @@ test.describe("T2356 — E1371/E1427: o caminho para o painel do parceiro está 
 
   // Asserção alterada (E1404, 11/12): 768 em vez de 390. Asserção alterada (E1427, menu único): o menu da Conta (avatar)
   // saiu — a foto da faixa leva ao Perfil e o ≡ abre o MESMO menu em todas as páginas e larguras. O caminho para o painel
-  // do parceiro é o grupo "Meu trabalho de avaliador" (um só), com Início · Pedidos · Agenda · Ganhos do painel do parceiro.
+  // do parceiro é o grupo "Meu trabalho de avaliador" (um só). Asserção alterada (E1427, mockup aprovado de 11/12,
+  // docs/capturas/e1427-menu-unico/avaliador-aberto-390): o grupo tem Pedidos · Agenda · Ganhos do painel do parceiro
+  // (antes lia-se também um "Início" do painel, que o desenho aprovado não tem — o Início é o de cima, comum a todos).
   for (const w of [1280, 390] as const) {
     test(`a ${w} px: o trabalho do parceiro está no menu em todas as páginas, no mesmo lugar`, async ({ browser }) => {
       const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
@@ -56,12 +58,13 @@ test.describe("T2356 — E1371/E1427: o caminho para o painel do parceiro está 
         expect(iAval, `${rota}: ${ids.join(" · ")}`).toBeGreaterThan(-1);
         expect(iAval, `${rota}: antes de Mensagens`).toBeLessThan(iMsg);
         const filhos = await abrirGrupo(p, "avaliador");
-        await expect(filhos.locator('[data-href="/dashboard/parceiro#inicio"]'), `${rota}: link do painel`).toHaveCount(1);
+        await expect(filhos.locator("[data-href]"), `${rota}: os destinos do painel do parceiro`).toHaveText(["Pedidos", "Agenda", "Ganhos"]);
+        for (const a of ["pedidos", "agenda", "ganhos"]) await expect(filhos.locator(`[data-href="/dashboard/parceiro#${a}"]`), `${rota}: ${a}`).toHaveCount(1);
         await painel.getByTestId("mu-fechar").click();
       }
       // O toque leva ao painel do parceiro.
       await p.goto("/dashboard/favoritos", { waitUntil: "domcontentloaded" });
-      await irPeloMenu(p, "/dashboard/parceiro#inicio", "avaliador");
+      await irPeloMenu(p, "/dashboard/parceiro#pedidos", "avaliador");
       await expect(p).toHaveURL(/\/dashboard\/parceiro(\?|#|$)/, { timeout: 20_000 });
       await ctx.close();
     });
