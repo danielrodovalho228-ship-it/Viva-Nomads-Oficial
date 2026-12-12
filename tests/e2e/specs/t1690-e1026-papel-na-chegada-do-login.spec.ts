@@ -1,6 +1,8 @@
 import { test, expect, type BrowserContext } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrarNaPagina, novaSenha, novoSufixo, cnpjAleatorio } from "../fixtures/laboratorio";
 
+// Asserção restaurada (E1461, Daniel 12/12 — "no site retornar aquele menu que estava antes"): o topo voltou ao celular;
+// volta a valer a forma de antes do E1404 (#4548) nas asserções do topo. A barra de baixo segue como o E1404 a deixou.
 /*
   T1690 — E1026 (18/11): o cabeçalho do parceiro nascia como dono logo depois do login. O papel vinha só do que o
   navegador guarda, que no login nasce "não é parceiro" e só muda quando a leitura do perfil volta. Agora o painel
@@ -53,8 +55,7 @@ test.describe("T1690 — o cabeçalho do parceiro logo depois do login (E1026)",
     await apagarContas([ids.pessoa]);
   });
 
-  // Asserção alterada (E1404, 11/12): no celular (< 768 px) o painel não tem barra do topo — o topo do painel (sino, avatar) vive do tablet (768 px) para cima; a 390 px a Conta é a aba da barra de baixo (T2389). Antes: 390 px.
-  for (const w of [768, 1280] as const) {
+  for (const w of [390, 1280] as const) {
     const cabecalhoDoParceiro = (p: import("@playwright/test").Page) =>
       w === 1280 ? p.getByTestId("topo-parceiro").getByTestId("sino-parceiro") : p.getByTestId("topo-celular").getByTestId("sino-parceiro-celular");
     const deOutroPapel = async (p: import("@playwright/test").Page) => {
@@ -63,7 +64,7 @@ test.describe("T1690 — o cabeçalho do parceiro logo depois do login (E1026)",
     };
 
     test(`a ${w} px: a página de chegada do login nasce com o cabeçalho do parceiro`, async ({ browser }) => {
-      const ctx = await browser.newContext({ viewport: { width: w, height: w === 768 ? 844 : 900 }, isMobile: w === 768 });
+      const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
       await anotarPapeis(ctx);
       const p = await entrarNaPagina(await ctx.newPage(), pessoa.email, senha);
       await expect(cabecalhoDoParceiro(p), "cabeçalho do parceiro na chegada").toBeVisible({ timeout: 30_000 });
@@ -74,7 +75,7 @@ test.describe("T1690 — o cabeçalho do parceiro logo depois do login (E1026)",
     });
 
     test(`a ${w} px: com a leitura do perfil atrasada, a tela aberta logo depois do login nasce certa`, async ({ browser }) => {
-      const ctx = await browser.newContext({ viewport: { width: w, height: w === 768 ? 844 : 900 }, isMobile: w === 768 });
+      const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
       await anotarPapeis(ctx);
       // Só as leituras que o NAVEGADOR faz do perfil atrasam; o servidor lê o banco por dentro.
       await ctx.route("**/rest/v1/profiles*", async (rota) => {
@@ -94,7 +95,7 @@ test.describe("T1690 — o cabeçalho do parceiro logo depois do login (E1026)",
       // null para o do servidor no meio, e o AuthProvider toma isso por troca da pessoa. O navegador fica a guardar "não é
       // parceiro", e a tela seguinte não pode acreditar nisso. Acontece numa parte das vezes (4 em 24 no laboratório, com a
       // 1ª versão desta correção); por isso o caso roda sem atraso nenhum, como o t886 faz, e conta com as repetições.
-      const ctx = await browser.newContext({ viewport: { width: w, height: w === 768 ? 844 : 900 }, isMobile: w === 768 });
+      const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
       await anotarPapeis(ctx);
       const p = await entrarNaPagina(await ctx.newPage(), pessoa.email, senha);
       await p.goto("/dashboard/conta/perfil", { waitUntil: "domcontentloaded" });

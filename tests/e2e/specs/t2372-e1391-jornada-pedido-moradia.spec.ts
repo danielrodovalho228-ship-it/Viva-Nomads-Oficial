@@ -1,6 +1,8 @@
 import { test, expect, type Page, type Browser } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
+// Asserção restaurada (E1461, Daniel 12/12 — "no site retornar aquele menu que estava antes"): o topo voltou ao celular;
+// volta a valer a forma de antes do E1404 (#4548) nas asserções do topo. A barra de baixo segue como o E1404 a deixou.
 /*
   T2372 — E1391 (ORDEM-DUET-2283), a perna da automação da revisão do pedido de moradia: a jornada de ponta a ponta,
   pelas telas reais, dos dois lados. Contas próprias do laboratório (como a t232), um dono compatível em Uberlândia e
@@ -120,9 +122,6 @@ test.describe("T2372 — E1391: a jornada do pedido de moradia, de ponta a ponta
     await expect.poll(() => sinoDe(ids.dono!), { timeout: 30_000 }).toBe(1);
     expect(await sinoDe(ids.longe!)).toBe(0);
 
-    // Asserção alterada (E1404, 11/12): o topo do painel (com o sino) saiu do celular; a 390 o aviso conta na aba Conta e
-    // mora em Notificações. O sino lê-se a 768, onde o topo do celular segue; o caso 4 volta aos 390.
-    await pDono.setViewportSize({ width: 768, height: 1024 });
     await pDono.goto("/dashboard", { waitUntil: "domcontentloaded" });
     const topo = pDono.getByTestId("topo-celular");
     await topo.getByTestId("sino-dono-celular").click();
@@ -135,7 +134,6 @@ test.describe("T2372 — E1391: a jornada do pedido de moradia, de ponta a ponta
     const topo = pDono.getByTestId("topo-celular");
     await topo.getByTestId("sino-dono-celular-painel").getByTestId("sino-aviso").filter({ hasText: "Pedido de moradia compatível com o seu imóvel" }).click();
     await expect(pDono).toHaveURL(/\/dashboard\/pedidos-cidade/, { timeout: 30_000 });
-    await pDono.setViewportSize({ width: 390, height: 844 }); // E1404: de volta aos 390 depois do sino (caso 3)
     await expect(cartaoDono(pDono, ids.pedido!)).toBeVisible({ timeout: 30_000 });
 
     // O link do botão "Responder ao pedido" do e-mail: o cartão abre já a oferecer, com o imóvel escolhido.
