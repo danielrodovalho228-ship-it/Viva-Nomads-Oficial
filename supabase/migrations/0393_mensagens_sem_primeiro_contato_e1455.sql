@@ -6,7 +6,11 @@
 --   (b) uma resposta a Pedido de Moradia entre as partes;
 --   (d) a resposta a quem já te escreveu na mesma conversa e sobre o mesmo imóvel.
 -- O pedido de reserva e o pedido de visita (mensagens fixas, sem texto livre) gravam agora pelo acesso de serviço.
--- Idempotente (alter policy). Rollback: supabase/producao/rollback/0393_rollback.sql.
+-- Porta dos leads (decisão do Gerente: FECHA): a política "inquilino cria lead" (0057) deixava o morador criar pela
+-- sessão um lead direto sobre um anúncio ativo e, com ele, entrar no caso (a) acima e escrever ao dono fora da regra da
+-- pergunta. Sai a permissão: o lead (dúvida, visita e candidatura) nasce no requestLead pelo acesso de serviço, que
+-- confere o que a política conferia. Ler e decidir não mudam ("leads das partes", "admin lê leads").
+-- Idempotente (alter policy; drop policy if exists). Rollback: supabase/producao/rollback/0393_rollback.sql.
 alter policy "enviar mensagem" on public.messages
   with check (
     sender_id = auth.uid()
@@ -29,3 +33,5 @@ alter policy "enviar mensagem" on public.messages
       )
     )
   );
+
+drop policy if exists "inquilino cria lead" on public.leads;

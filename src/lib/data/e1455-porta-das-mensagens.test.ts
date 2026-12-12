@@ -30,7 +30,10 @@ test("PM-1: a 0393 tira o caso (c) da permissão e mantém os caminhos próprios
   assert.match(sql, /public\.tem_relacao_pedido_com\(messages\.receiver_id\)/, "(b) pedido de moradia");
   assert.match(sql, /from public\.messages m[\s\S]*m\.conversation_id = messages\.conversation_id/, "(d) resposta na mesma conversa");
   assert.doesNotMatch(sql, /public\.properties|status = 'active'/, "o 1.º contato sobre anúncio ativo sai");
-  assert.doesNotMatch(sql, /drop policy|create policy|disable row level security|grant /i);
+  // Porta dos leads (decisão do Gerente): a 0393 também retira "inquilino cria lead" (ver e1455-porta-dos-leads.test.ts);
+  // em messages continua proibido largar ou criar permissões.
+  assert.doesNotMatch(sql, /(drop|create) policy[^;]*on public\.messages|disable row level security|grant /i);
+  assert.equal((sql.match(/drop policy|create policy/gi) ?? []).length, 1, "só o drop da porta dos leads");
 });
 
 test("PM-2: aplicar-0393 idempotente, entre begin/commit, regista-se e traz o mesmo SQL; o rollback repõe o caso (c)", () => {

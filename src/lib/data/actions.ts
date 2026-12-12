@@ -2019,7 +2019,16 @@ export async function requestLead(
     if (existing && kind === "duvida" && note && note.trim()) await abrirConversa();
 
     if (!existing) {
-      const { data: novo, error: leadErr } = await supabase
+      // E1455 (#4585, porta dos leads, decisão do Gerente): o lead nasce pelo acesso de serviço — a 0393 tirou a
+      // permissão de o inquilino criar lead pela sessão (com ele, o caso (a) de "enviar mensagem" deixava-o escrever ao
+      // dono fora da regra da pergunta). O servidor faz aqui o que a política fazia: anúncio ATIVO, deste dono, lead
+      // 'new' em nome de quem tem a sessão, sem decisão nem contacto.
+      const adm = createAdminClient();
+      if (!adm) return { ok: false, error: MSG_CONTATO_SEM_LEITURA };
+      const { data: alvo, error: erroAlvo } = await adm.from("properties").select("owner_id, status").eq("id", propertyId).maybeSingle();
+      if (erroAlvo) return { ok: false, error: MSG_CONTATO_SEM_LEITURA };
+      if (alvo?.status !== "active" || alvo?.owner_id !== ownerId) return { ok: false, error: "Imóvel não encontrado ou indisponível." };
+      const { data: novo, error: leadErr } = await adm
         .from("leads")
         .insert({
           property_id: propertyId,
@@ -2037,8 +2046,7 @@ export async function requestLead(
       }
       // Cartões compartilháveis: a visita veio de um QR/link assinado deste imóvel? O lead guarda a atribuição.
       if (!leadErr) {
-        const adm = createAdminClient();
-        if (adm) await atribuirLead(adm, { propertyId, tenantId: user.id, cookieValor: (await cookies()).get(REF_COOKIE)?.value }).catch(() => false);
+        await atribuirLead(adm, { propertyId, tenantId: user.id, cookieValor: (await cookies()).get(REF_COOKIE)?.value }).catch(() => false);
         // Prompt 50: o 1º pedido enviado ativa o morador (1× por papel).
         await registrarAtivacao(user.id, "morador", new Date(), adm);
       }

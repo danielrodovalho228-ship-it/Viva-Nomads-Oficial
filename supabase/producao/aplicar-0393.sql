@@ -1,5 +1,5 @@
 -- Viva Nomads — aplicar 0393 (E1455: a política "enviar mensagem" perde o caso (c), o 1.º contato sobre anúncio ativo
--- pela sessão). Idempotente. Aplicada pela Action quando o PR é mesclado.
+-- pela sessão) e a porta dos leads fecha (sai "inquilino cria lead"). Idempotente. Aplicada pela Action quando o PR é mesclado.
 -- Rollback: supabase/producao/rollback/0393_rollback.sql.
 begin;
 set local lock_timeout = '5s';
@@ -25,6 +25,8 @@ alter policy "enviar mensagem" on public.messages
       )
     )
   );
+
+drop policy if exists "inquilino cria lead" on public.leads;
 
 insert into supabase_migrations.schema_migrations (version, name)
 select '20261212000393', '0393_mensagens_sem_primeiro_contato_e1455'
