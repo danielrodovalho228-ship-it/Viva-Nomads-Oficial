@@ -49,9 +49,10 @@ export interface LinhaOrdem {
   reclassificacao_pedida_em?: string | null;
 }
 
-const CATEGORIAS: SOCategory[] = ["hidraulica", "eletrica", "eletrodomesticos", "estrutura", "internet", "outros"];
+// E1470 (0406): as categorias e o estado novos dos chamados da estadia (sem eles, a leitura caía em "outros" e "aberto").
+const CATEGORIAS: SOCategory[] = ["hidraulica", "eletrica", "eletrodomesticos", "estrutura", "internet", "outros", "chaves_acesso", "limpeza"];
 const PRIORIDADES: SOPriority[] = ["baixa", "media", "urgente"];
-const STATUS_CONHECIDOS: SOStatus[] = ["aberto", "visto", "em_andamento", "resolvido"];
+const STATUS_CONHECIDOS: SOStatus[] = ["aberto", "visto", "em_andamento", "resolvido", "encerrado"];
 
 export function linhaParaOrdem(l: LinhaOrdem): ServiceOrder {
   return {
@@ -96,7 +97,7 @@ export function textoMensagensOrdemVazia(papel: PapelOrdem): string {
  *  • resolvida não muda mais.
  */
 export function proximosStatus(atual: SOStatus, papel: PapelOrdem): SOStatus[] {
-  if (atual === "resolvido") return [];
+  if (atual === "resolvido" || atual === "encerrado") return []; // E1470: o encerrado também fecha o chamado
   if (papel === "inquilino") return ["resolvido"];
   return atual === "aberto" ? ["em_andamento", "resolvido"] : ["resolvido"];
 }
