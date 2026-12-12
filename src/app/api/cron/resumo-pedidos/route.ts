@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { enviarResumosDiarios, recalcularPedidosSemCalculo } from "@/lib/data/pedidos-compat";
 import { enviarResumosAlertaBusca } from "@/lib/data/alerta-busca-servidor";
+import { avisarInteressadosDasCidades } from "@/lib/data/interessados-servidor";
 import { RESUMO_SEMANAL_ATIVO } from "@/lib/flags";
 import { resumoRodaHoje } from "@/lib/notifications/resumo-semanal";
 import { enviarResumosSemanais } from "@/lib/notifications/resumo-semanal-servidor";
@@ -28,5 +29,7 @@ export async function GET(request: Request) {
   const r = await enviarResumosDiarios();
   // Mesmo disparo diário: resumo dos alertas de busca salva que passaram do limite de 1/dia (ordem cb9a09e9).
   const alertas = await enviarResumosAlertaBusca().catch(() => ({ buscas: 0, enviados: 0 }));
-  return NextResponse.json({ ok: true, ...r, alertasBusca: alertas, recalculo, resumoSemanal });
+  // E1418 F3: o mesmo disparo avisa a lista de interessados das cidades que ganharam a primeira casa (sem cron novo).
+  const interessados = await avisarInteressadosDasCidades().catch(() => ({ avisados: 0, falhas: 0 }));
+  return NextResponse.json({ ok: true, ...r, alertasBusca: alertas, recalculo, resumoSemanal, interessados });
 }

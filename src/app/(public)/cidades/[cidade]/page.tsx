@@ -24,6 +24,8 @@ import { MUNICIPIOS } from "@/lib/municipios";
 import { municipiosDoSlug, nomeSemOperacao } from "@/lib/indice-cidades";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
 import { IlustracaoViva } from "@/components/ilustracoes/ilustracao-viva";
+import { ListaDeInteressados } from "@/components/pedidos/lista-de-interessados";
+import { cidadeComUf, TEXTO_LISTA_ENQUANTO } from "@/lib/pedidos/interessados";
 
 // F9: dados frescos (revalidatePath nas ações + rede de segurança de 60 s).
 export const revalidate = 60;
@@ -287,18 +289,27 @@ function CidadeSemOperacao({ nome, ufs }: { nome: string; ufs: string[] }) {
       {/* E1374 fornada 3: o desenho da família na cidade onde a Viva ainda não opera. */}
       <IlustracaoViva nome="cidade" className="mt-6 h-24 w-32" />
       <h1 className="mt-4 font-title text-2xl font-semibold text-ink md:text-[28px]">Ainda não operamos em {nome}</h1>
-      <p className="mt-2 max-w-2xl text-muted" data-testid="cidade-sem-operacao-texto">
-        A Viva Nomads ainda não tem imóveis em {nome}
-        {ufs.length > 1 ? ` (${ufs.join(", ")})` : ` – ${ufs[0]}`}. Publique um pedido de moradia: ele fica registrado e ajuda a
-        escolher as próximas cidades. Ou veja as cidades onde já operamos.
+      {/* E1418 F3: a cidade sempre com o estado; entre homónimas, as UFs todas (nenhuma é escolhida por conta própria). */}
+      <p className="mt-1 text-sm font-semibold text-forest" data-testid="cidade-sem-operacao-uf">
+        {ufs.length === 1 ? cidadeComUf(nome, ufs[0]) : `${nome} · ${ufs.join(", ")}`}
       </p>
-      <div className="mt-6 flex flex-wrap gap-3">
-        <ButtonLink href={`/pedidos/novo?cidade=${encodeURIComponent(nome)}`} data-testid="cidade-sem-operacao-pedido">
-          Publicar pedido de moradia
-        </ButtonLink>
-        <ButtonLink href="/cidades" variant="secondary" data-testid="cidade-sem-operacao-cidades">
-          Ver cidades onde já operamos
-        </ButtonLink>
+      <p className="mt-2 max-w-2xl text-muted" data-testid="cidade-sem-operacao-texto">
+        A Viva ainda não chegou a {nome}
+        {ufs.length > 1 ? ` (${ufs.join(", ")})` : ` – ${ufs[0]}`}. Quando a primeira casa entrar, avisamos quem estiver na lista de interessados.
+      </p>
+      {/* E1418 F3 (tela 8): a lista de interessados — o e-mail serve só para aquele aviso; a saída é a um toque. */}
+      <ListaDeInteressados cidade={nome} ufs={ufs} />
+      <div className="mt-6 max-w-xl" data-testid="cidade-sem-operacao-enquanto">
+        <h2 className="font-title text-lg font-semibold text-ink">Enquanto isso</h2>
+        <p className="mt-1 text-sm text-muted">{TEXTO_LISTA_ENQUANTO}</p>
+        <div className="mt-3 flex flex-wrap gap-3">
+          <ButtonLink href={`/pedidos/novo?cidade=${encodeURIComponent(nome)}`} variant="secondary" data-testid="cidade-sem-operacao-pedido">
+            Publicar o pedido mesmo assim
+          </ButtonLink>
+          <ButtonLink href="/cidades" variant="ghost" data-testid="cidade-sem-operacao-cidades">
+            Ver cidades onde já operamos
+          </ButtonLink>
+        </div>
       </div>
     </section>
   );

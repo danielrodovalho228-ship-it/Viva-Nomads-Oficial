@@ -3171,6 +3171,14 @@
         "t2269-e1328-prototipo-cadastro-capturas",
         "t2281-e1328-moldura-fidelidade"
       ]
+    },
+    "/interessados/sair": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2464-e1418-f3-os-lados"
+      ]
     }
   },
   "rotas": {
@@ -4047,6 +4055,14 @@
       ],
       "specs": [
         "t1818-e1261-disputa-pela-tela"
+      ]
+    },
+    "/api/interessados/sair": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2464-e1418-f3-os-lados"
       ]
     }
   },
@@ -8222,6 +8238,30 @@
       ],
       "specs": [
         "t2463-e1418-f2-vida-do-pedido"
+      ]
+    },
+    "src/lib/data/interessados-actions.ts#entrarNaListaDeInteressados": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2464-e1418-f3-os-lados"
+      ]
+    },
+    "src/lib/data/interessados-actions.ts#sairDaListaPorLink": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2464-e1418-f3-os-lados"
+      ]
+    },
+    "src/lib/data/interessados-actions.ts#sairDaListaDeInteressados": {
+      "personas": [
+        "publico"
+      ],
+      "specs": [
+        "t2464-e1418-f3-os-lados"
       ]
     }
   }

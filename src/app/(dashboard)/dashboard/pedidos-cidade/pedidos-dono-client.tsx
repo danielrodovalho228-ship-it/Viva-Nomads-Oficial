@@ -12,6 +12,8 @@ import { contemContato, CONTATO_AVISO, motivoParaDono } from "@/lib/pedidos/pedi
 import { dataPedidoBR, textoBairros, textoFaixaValor, textoNecessidades, textoInternetPedido, textoPortePet, textoQuartos } from "@/lib/pedidos/campos";
 import { ABAS_DONO, MENSAGEM_OFERTA_PADRAO, STATUS_CONVERSA, type AbaDono } from "@/lib/pedidos/mural-dono";
 import { chaveCidade } from "@/lib/cidades";
+import { cidadeComUf, TEXTO_SEM_CONTATOS } from "@/lib/pedidos/interessados";
+import { textoMotivosParaDono } from "@/lib/pedidos/motivos-pedido";
 import { ignorarPedido, oferecerImovel, voltarParaNovos } from "@/lib/data/pedidos-actions";
 import type { PedidoParaDono, PropriedadeMinima } from "@/lib/data/pedidos-actions";
 import { statusHumano } from "@/lib/status-humano";
@@ -112,7 +114,7 @@ export function PedidosDonoClient({ pedidos, myProperties }: { pedidos: PedidoPa
                 </ul>
 
                 <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 text-sm">
-                  <Meta rotulo="Cidade" valor={`${p.cidade}${p.uf ? `/${p.uf}` : ""}`} />
+                  <Meta rotulo="Cidade" valor={cidadeComUf(p.cidade, p.uf)} />
                   <Meta rotulo="Bairros" valor={textoBairros(p.bairros)} />
                   <Meta rotulo="Entrada" valor={dataPedidoBR(`${p.data_inicio}T12:00:00Z`)} />
                   <Meta rotulo="Período" valor={`${p.prazo_meses} ${p.prazo_meses === 1 ? "mês" : "meses"}`} />
@@ -120,6 +122,8 @@ export function PedidosDonoClient({ pedidos, myProperties }: { pedidos: PedidoPa
                   <Meta rotulo="Quartos" valor={textoQuartos(p.quartos_min)} />
                   <Meta rotulo="Pessoas" valor={String(p.qtd_ocupantes)} />
                   <Meta rotulo="Expira em" valor={dataPedidoBR(p.expira_em)} />
+                  {/* E1418 F3 (tela 9): os motivos só quando a pessoa os partilhou; senão, "Não partilhados". */}
+                  <Meta rotulo="Motivos" valor={textoMotivosParaDono(p.motivos_partilhados)} testid="pedido-motivos" />
                 </dl>
                 {(p.necessidades.length > 0 || p.pets || p.criancas || !!p.internet_min_mbps) && (
                   <p className="mt-2 text-xs text-muted" data-testid="pedido-necessidades">
@@ -132,6 +136,9 @@ export function PedidosDonoClient({ pedidos, myProperties }: { pedidos: PedidoPa
                   </p>
                 )}
                 {p.apresentacao && <p className="mt-3 break-words rounded-lg bg-surface-2 px-3 py-2 text-sm text-ink">{p.apresentacao}</p>}
+                <p className="mt-3 text-xs text-muted" data-testid="pedido-sem-contatos">
+                  {TEXTO_SEM_CONTATOS}
+                </p>
 
                 {p.situacao !== "demais" && p.compat_imovel_titulo && (
                   <div className={cn("mt-3 rounded-lg px-3 py-2 text-sm", p.situacao === "compativel" ? "bg-sage-100 text-forest" : "bg-amber-50 text-amber-900")}>
