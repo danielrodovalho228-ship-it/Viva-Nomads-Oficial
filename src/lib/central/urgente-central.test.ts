@@ -47,6 +47,8 @@ test("o servidor: P1 só com o motivo, pela função, com quem marca e os prazos
   const rpc = c.search(/ctx\.admin\.rpc\("marcar_atendimento_urgente", \{\s*p_autor: ctx\.userId,\s*p_chamado: id,\s*p_motivo: m\.motivo,\s*p_prazo_primeira: novos\.primeiraResposta\.toISOString\(\),\s*p_prazo_resolucao: novos\.resolucao\.toISOString\(\),\s*\}\)/);
   assert.ok(guarda > 0 && valida > guarda && rpc > valida, "observador, motivo, função — nesta ordem");
   assert.match(c, /if \(mud\.prioridade === "p1"\)/);
+  // Os prazos novos são os do P1, contados da abertura do chamado (a mesma conta do caminho antigo).
+  assert.match(c, /const novos = calcularPrazos\("p1", new Date\(c\.criado_em as string\)\);/);
   assert.match(c, /fraseDoErroUrgente\(eUrgente\)/);
   assert.match(c, /if \(marcouUrgente \|\| upd\.prioridade \|\| upd\.status \|\| resolveu\) await ctx\.admin\.rpc\("atendimento_varrer_prazos"\);/);
 });
