@@ -121,7 +121,7 @@ import { validarGarantia, type GarantiaContrato } from "@/lib/guarantees";
 import { PROPOSTA_FORA_DO_FECHAMENTO, marcarPropostaEmContrato, preAceiteExpiradoDoLead, propostaDoFechamentoDoLead } from "@/lib/data/propostas-servidor";
 import { contratoDoFechamentoDoLead } from "@/lib/data/fechamento-servidor";
 import { MSG_PRE_ACEITE_EXPIRADO } from "@/lib/data/pre-aceite-fechamento";
-import { aluguelSemProposta } from "@/lib/contrato/valores-do-aceite-servidor";
+import { AceiteSemCopia, aluguelSemProposta, tratarAceiteSemCopia } from "@/lib/contrato/valores-do-aceite-servidor";
 import { MSG_VALORES_SEM_CONFERIR, taxaDoLeadDoDono } from "@/lib/data/taxa-dono-servidor";
 import { conflitoNoImovel } from "@/lib/data/periodo-servidor";
 import { ERRO_SOBREPOSICAO_PG } from "@/lib/contrato-periodo";
@@ -1588,10 +1588,12 @@ export async function registrarContrato(
     .maybeSingle();
   // ORDEM-2403, adendo: sem proposta, o aluguel é o da cópia guardada no aceite da candidatura (0390); sem cópia
   // (candidatura aceite antes da regra), o do anúncio, como antes. Sem conseguir ler a cópia, nada se grava.
+  // #4563, ponto 8: aceite DEPOIS da 0390 sem a cópia → nenhum contrato; pede-se o aceite outra vez e alerta-se o admin.
   let aluguel: number;
   try {
     aluguel = acordada ? acordada.valorMensal : await aluguelSemProposta(admin, lead.id as string, Number(imovel?.monthly_price));
-  } catch {
+  } catch (e) {
+    if (e instanceof AceiteSemCopia) return { ok: false, error: await tratarAceiteSemCopia(admin, lead.id as string, e) };
     return { ok: false, error: MSG_VALORES_SEM_CONFERIR };
   }
   if (!imovel || imovel.owner_id !== user.id || !(aluguel > 0)) {
