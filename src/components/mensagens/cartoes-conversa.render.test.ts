@@ -16,6 +16,8 @@ const { renderToStaticMarkup } = await import("react-dom/server");
 const { PedidoFixoCartao, CartaoPropostaConversa, FichaSobreConversa, TEXTO_FICHA_SO_CARTOES } = await import("./cartoes-conversa.tsx");
 const { montarPedidoFixo, montarCartaoProposta, montarFicha } = await import("../../lib/mensagens/cartoes-conversa.ts");
 
+/** O cartão de uma proposta COM versões (o caso sem versões dá null: CC-16). */
+const cartaoDe = (...a: Parameters<typeof montarCartaoProposta>) => montarCartaoProposta(...a)!;
 const LEAD = { id: "lead-1", criadoEm: "2026-12-10T13:05:00Z", inicio: "2026-12-10", fim: "2027-04-09", ocupantes: 3, motivo: "relocacao_corporativa" };
 const termos = (valorBase: number, dias = 120) => ({
   valorBase, descontoPct: 0, descontoValor: 0, motivoDesconto: null, descontoEstadiaPct: 0, meses: dias / 30, dias, dataEntrada: "2026-12-10",
@@ -42,7 +44,7 @@ test("CR-2: sem motivo partilhado, a linha do motivo não existe", () => {
 });
 
 test("CR-3 (tela 6): o cartão da proposta: as linhas da proposta, 'Ver a proposta' no mesmo alvo de sempre e a nota de quem é a vez", () => {
-  const html = render(createElement(CartaoPropostaConversa, { cartao: montarCartaoProposta(PROPOSTA, "dono", "Marina") }));
+  const html = render(createElement(CartaoPropostaConversa, { cartao: cartaoDe(PROPOSTA, "dono", "Marina") }));
   assert.match(texto(html), /^Proposta · ORC-2026-0087 Período 10\/12 a 09\/04 Total por mês R\$ 4\.100 Limpeza de preparo R\$ 250 · uma vez Caução R\$ 7\.000 Ver a proposta À espera da resposta de Marina\.$/);
   assert.match(html, /<a href="\/dashboard\/propostas\/prop-1"[^>]*data-testid="cartao-proposta"[^>]*>Ver a proposta<\/a>/);
   assert.doesNotMatch(html, /data-contraproposta/);
@@ -50,7 +52,7 @@ test("CR-3 (tela 6): o cartão da proposta: as linhas da proposta, 'Ver a propos
 });
 
 test("CR-4 (tela 12): a contraproposta DENTRO do cartão: 'a sua oferta', o 'Era' e a vez do outro lado", () => {
-  const html = render(createElement(CartaoPropostaConversa, { cartao: montarCartaoProposta({ ...PROPOSTA, status: "contraproposta", versoes: [V1, V2] }, "morador", "Paulo") }));
+  const html = render(createElement(CartaoPropostaConversa, { cartao: cartaoDe({ ...PROPOSTA, status: "contraproposta", versoes: [V1, V2] }, "morador", "Paulo") }));
   assert.match(texto(html), /^Contraproposta · a sua oferta Período 10\/12 a 08\/06 · 6 meses Total por mês R\$ 3\.900 Era R\$ 4\.100 por 4 meses /);
   assert.match(texto(html), /À espera da resposta de Paulo\. Pode aceitar ou fazer outra contraproposta\.$/);
   assert.match(html, /data-contraproposta="1"/);
@@ -62,11 +64,11 @@ test("CR-4 (tela 12): a contraproposta DENTRO do cartão: 'a sua oferta', o 'Era
 
 test("CR-8 (tela 12): 'Retirar a contraproposta' no cartão de quem a fez, com a ação ligada; nunca do outro lado", () => {
   const contra = { ...PROPOSTA, status: "contraproposta" as const, versoes: [V1, V2] };
-  const meu = render(createElement(CartaoPropostaConversa, { cartao: montarCartaoProposta(contra, "morador", "Paulo"), onRetirar: async () => null }));
+  const meu = render(createElement(CartaoPropostaConversa, { cartao: cartaoDe(contra, "morador", "Paulo"), onRetirar: async () => null }));
   assert.match(meu, /<button[^>]*data-testid="conversa-retirar-contraproposta"[^>]*>Retirar a contraproposta<\/button>/);
   // A ordem do desenho: as linhas, o botão de retirar e a nota.
   assert.ok(meu.indexOf("conversa-retirar-contraproposta") < meu.indexOf("conversa-cartao-proposta-nota"));
-  const dele = render(createElement(CartaoPropostaConversa, { cartao: montarCartaoProposta(contra, "dono", "Marina"), onRetirar: async () => null }));
+  const dele = render(createElement(CartaoPropostaConversa, { cartao: cartaoDe(contra, "dono", "Marina"), onRetirar: async () => null }));
   assert.doesNotMatch(dele, /conversa-retirar-contraproposta/);
 });
 
@@ -105,4 +107,10 @@ test("CR-7: a ligação na tela de Mensagens: a leitura só entre dono e morador
   assert.match(contexto, /data-testid="conversa-sobre"/);
   const cabecalho = src.slice(src.indexOf("<header"), src.indexOf("</header>"));
   assert.doesNotMatch(cabecalho, /conversa-sobre/);
+});
+
+test("CR-9 (Pista 3, K1): o hook devolve os cartões só pela chave da conversa (a função pura provada em CC-13)", () => {
+  const src = readFileSync(new URL("./cartoes-conversa.tsx", import.meta.url), "utf8");
+  assert.match(src, /return \[dadosDaConversaAtual\(carregado, chave\), recarregar\] as const;/);
+  assert.doesNotMatch(src, /carregado\?\.dados/);
 });

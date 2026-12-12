@@ -87,6 +87,17 @@ function motivoPartilhado(chave: string | null): string | null {
   return motivoParaDono(chave) || null;
 }
 
+// ── A conversa de onde vêm os cartões ────────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Pista 3 (K1): os cartões guardam de que conversa (imóvel + pessoa) vieram. Trocar de conversa nunca mostra os da
+ * anterior — nem enquanto a resposta nova não chega: dados de outra chave, ou sem chave, dão nada.
+ */
+export function dadosDaConversaAtual<T>(carregado: { chave: string; dados: T | null } | null, chave: string | null): T | null {
+  if (!chave || !carregado || carregado.chave !== chave) return null;
+  return carregado.dados;
+}
+
 // ── Pedido fixo (tela 5) ─────────────────────────────────────────────────────────────────────────────────────────────
 
 export interface PedidoFixo {
@@ -154,8 +165,10 @@ const DESFECHO: Record<Exclude<StatusProposta, "enviada" | "vista" | "contraprop
   contrato_assinado: "Contrato assinado.",
 };
 
-export function montarCartaoProposta(p: PropostaDaConversa, lado: Lado, nomeOutro: string): CartaoProposta {
+export function montarCartaoProposta(p: PropostaDaConversa, lado: Lado, nomeOutro: string): CartaoProposta | null {
   const vs = ordenadas(p);
+  // Pista 3 (S9): proposta sem versões não tem o que mostrar — nunca rebenta a conversa.
+  if (vs.length === 0) return null;
   const atual = vs[vs.length - 1];
   const anterior = vs.length > 1 ? vs[vs.length - 2] : null;
   const eu = autorDoLado(lado);

@@ -11,6 +11,8 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criar
   3. o dono vê o mesmo cartão como "oferta de …" com a vez dele;
   4. a ficha "Sobre esta conversa" é a mesma para os dois lados (passos), sem o campo de escrever, e volta à conversa;
   5. sem motivo partilhado, o pedido não mostra motivo;
+  7. (Pista 3, K1) trocar da conversa A para a B nunca mostra os cartões de A em B, nem enquanto a resposta de B
+     não chega (a leitura de B é atrasada de propósito);
   6. "Retirar a contraproposta" (tela 12; decisão do Gerente sobre o #4602): só no cartão de quem a fez; retirar volta a
      proposta à 1ª versão (status, rodada e cartão) aos dois lados, tira o cartão da contraproposta do fio e não cria
      aviso nenhum (o sino não mexe).
@@ -19,8 +21,10 @@ const senha = novaSenha();
 const sufixo = novoSufixo();
 const dono = { email: `dono.f1.${sufixo}@lab.vivanomads.test`, nome: "Paulo Cartoes", role: "owner" as const };
 const mor = { email: `mor.f1.${sufixo}@lab.vivanomads.test`, nome: "Marina Cartoes", role: "tenant" as const };
-const ids: { dono?: string; mor?: string; imovel?: string; lead?: string; proposta?: string } = {};
+const ids: { dono?: string; mor?: string; imovel?: string; imovelB?: string; lead?: string; proposta?: string } = {};
 const TITULO = `Casa dos cartoes ${sufixo}`;
+/** A 2ª conversa (outro anúncio do mesmo dono, só com mensagem: sem pedido nem proposta). */
+const TITULO_B = `Studio sem pedido ${sufixo}`;
 
 /** Todos os avisos (sino) e e-mails de teste das duas contas: retirar não pode criar nenhum. */
 async function avisosDasPartes(): Promise<number> {
@@ -70,6 +74,8 @@ test.describe("T2440 — Mensagens, fatia 1: os cartões dentro da conversa", ()
       { proposta_id: p.id, versao: 2, autor: "tenant", valor_base: 3000, valor_mensal: 3000, meses: 6, dias: 180, data_entrada: emDias(10), total_mensal: 3000, total_contrato: 18000 },
     ]);
     const conversa = conversationId(ids.mor, ids.dono, ids.imovel);
+    ids.imovelB = await criarImovelPronto(ids.dono, TITULO_B, { ativo: true, preco: 2500 });
+    await adm().from("messages").insert({ conversation_id: conversationId(ids.mor, ids.dono, ids.imovelB), sender_id: ids.dono, receiver_id: ids.mor, property_id: ids.imovelB, body: "Olá! O studio continua livre." });
     // Os cartões que o servidor grava (o mesmo texto do envio) e uma mensagem escrita à mão no meio.
     await adm().from("messages").insert([
       { conversation_id: conversa, sender_id: ids.dono, receiver_id: ids.mor, property_id: ids.imovel, body: `Proposta ${numero} enviada.`, proposta_id: p.id },
@@ -79,7 +85,7 @@ test.describe("T2440 — Mensagens, fatia 1: os cartões dentro da conversa", ()
   });
 
   test.afterAll(async () => {
-    await adm().from("messages").delete().eq("property_id", ids.imovel ?? "");
+    await adm().from("messages").delete().in("property_id", [ids.imovel ?? "", ids.imovelB ?? ""]);
     await adm().from("proposta_versoes").delete().eq("proposta_id", ids.proposta ?? "");
     await adm().from("propostas").delete().eq("id", ids.proposta ?? "");
     await adm().from("leads").delete().eq("id", ids.lead ?? "");
@@ -138,6 +144,29 @@ test.describe("T2440 — Mensagens, fatia 1: os cartões dentro da conversa", ()
       await page.context().close();
     });
   }
+
+  test("1280 px — trocar da conversa A para a B nunca mostra os cartões de A em B (Pista 3, K1)", async ({ browser }) => {
+    const page = await abrirConversa(browser, mor.email, 1280);
+    await expect(page.getByTestId("conversa-pedido-motivo")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("conversa-cartao-proposta")).toHaveCount(1);
+    // A leitura dos cartões de B (ação do servidor = POST na própria página) demora 4 s: a janela em que os de A vazariam.
+    await page.route("**/dashboard/mensagens**", async (rota) => {
+      if (rota.request().method() === "POST") await new Promise((r) => setTimeout(r, 4_000));
+      await rota.continue().catch(() => {});
+    });
+    await page.getByTestId("mensagens-conversa").filter({ hasText: TITULO_B }).first().click();
+    await expect(page.getByText("Olá! O studio continua livre.")).toBeVisible({ timeout: 10_000 });
+    // Ainda dentro da janela: nada de A (pedido, motivo, proposta) na conversa B.
+    expect(await page.getByTestId("conversa-pedido").count()).toBe(0);
+    expect(await page.getByTestId("conversa-pedido-motivo").count()).toBe(0);
+    expect(await page.getByTestId("conversa-cartao-proposta").count()).toBe(0);
+    await page.screenshot({ path: "tests/laboratorio/saida/t2440-troca-de-conversa-1280.png", fullPage: false });
+    // E depois da resposta de B (sem pedido nem proposta), continua sem nada.
+    await page.waitForTimeout(5_000);
+    await expect(page.getByTestId("conversa-pedido")).toHaveCount(0);
+    await expect(page.getByTestId("conversa-cartao-proposta")).toHaveCount(0);
+    await page.context().close();
+  });
 
   test("sem motivo partilhado, o pedido não mostra motivo", async ({ browser }) => {
     await adm().from("leads").update({ motivo_estadia: null }).eq("id", ids.lead ?? "");

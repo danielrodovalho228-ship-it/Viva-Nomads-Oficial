@@ -175,3 +175,20 @@ test("CA-7: sem pedido mas com mensagem trocada sobre o imóvel (a conversa exis
   globalThis.__CC = bancoComMensagem(ESTRANHO, { property_id: "66666666-6666-4666-8666-666666666666", sender_id: ESTRANHO, receiver_id: DONO });
   assert.equal(await cartoesDaConversa(IMOVEL, DONO), null);
 });
+
+test("CA-8 (Pista 3, S9): a proposta do pedido sem versões chega como nula — e o pedido fica", async () => {
+  globalThis.__CC = banco(MORADORA);
+  const comVersoes = globalThis.__CC;
+  // Tira as versões da proposta desta conversa (a do pedido lead-1 entre o dono e a moradora).
+  const original = comVersoes.sb.from;
+  comVersoes.sb.from = (tabela: string) => {
+    const q = original(tabela);
+    if (tabela !== "proposta_versoes") return q;
+    const vazio = { ...q, select: () => vazio, eq: () => vazio, order: () => vazio, then: (ok: (r: { data: unknown[]; error: null }) => unknown) => Promise.resolve({ data: [], error: null }).then(ok) };
+    return vazio as typeof q;
+  };
+  const d = await cartoesDaConversa(IMOVEL, DONO);
+  assert.ok(d);
+  assert.equal(d.proposta, null);
+  assert.equal(d.pedido?.id, "lead-1");
+});

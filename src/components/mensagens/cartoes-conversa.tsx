@@ -14,7 +14,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { cartoesDaConversa } from "@/lib/data/cartoes-conversa-actions";
-import type { CartaoProposta, DadosDosCartoes, FichaDaConversa, PedidoFixo } from "@/lib/mensagens/cartoes-conversa";
+import { dadosDaConversaAtual, type CartaoProposta, type DadosDosCartoes, type FichaDaConversa, type PedidoFixo } from "@/lib/mensagens/cartoes-conversa";
 
 export const TEXTO_FICHA_SO_CARTOES = "Só entra aqui o que passou pelos cartões da conversa. O que foi só escrito continua na conversa.";
 export const TEXTO_FICHA_MESMA = "A mesma ficha para o morador e para o proprietário.";
@@ -48,7 +48,7 @@ export function useCartoesDaConversa(
       vivo = false;
     };
   }, [chave, propertyId, outroId, leitura]);
-  return [chave && carregado?.chave === chave ? carregado.dados : null, recarregar] as const;
+  return [dadosDaConversaAtual(carregado, chave), recarregar] as const;
 }
 
 export function PedidoFixoCartao({ pedido }: { pedido: PedidoFixo }) {

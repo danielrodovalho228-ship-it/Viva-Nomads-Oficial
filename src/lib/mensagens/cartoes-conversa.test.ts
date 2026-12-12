@@ -12,6 +12,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  dadosDaConversaAtual,
   montarPedidoFixo,
   montarCartaoProposta,
   montarFicha,
@@ -21,6 +22,8 @@ import {
 } from "./cartoes-conversa.ts";
 import type { TermosProposta } from "../propostas/regras.ts";
 
+/** O cartão de uma proposta COM versões (o caso sem versões dá null: CC-16). */
+const cartaoDe = (...a: Parameters<typeof montarCartaoProposta>) => montarCartaoProposta(...a)!;
 const LEAD: LeadDaConversa = { id: "lead-1", criadoEm: "2026-12-10T13:05:00Z", inicio: "2026-12-10", fim: "2027-04-09", ocupantes: 3, motivo: "relocacao_corporativa" };
 
 const termos = (o: Partial<TermosProposta> = {}): TermosProposta => ({
@@ -71,7 +74,7 @@ test("CC-3: sem motivo partilhado, nada de motivo; sem saída, 'A partir de'; se
 });
 
 test("CC-4: o cartão da proposta (v1, do dono): número, período, total por mês, limpeza uma vez, caução e a vez da moradora", () => {
-  const c = montarCartaoProposta(PROPOSTA, "dono", "Marina");
+  const c = cartaoDe(PROPOSTA, "dono", "Marina");
   assert.equal(c.rotulo, "Proposta · ORC-2026-0087");
   assert.equal(c.contraproposta, false);
   assert.deepEqual(
@@ -89,7 +92,7 @@ test("CC-4: o cartão da proposta (v1, do dono): número, período, total por m�
 });
 
 test("CC-5: a moradora vê a mesma proposta com a vez dela", () => {
-  const c = montarCartaoProposta(PROPOSTA, "morador", "Paulo");
+  const c = cartaoDe(PROPOSTA, "morador", "Paulo");
   assert.equal(c.nota, "À espera da sua resposta.");
   assert.equal(c.minhaVez, true);
 });
@@ -97,7 +100,7 @@ test("CC-5: a moradora vê a mesma proposta com a vez dela", () => {
 test("CC-6: a contraproposta da moradora DENTRO do cartão: a oferta vigente com o 'Era' da versão anterior", () => {
   const v2 = { versao: 2, autor: "tenant" as const, termos: termos({ valorBase: 3300, meses: 6, dias: 180 }), pessoas: 3 };
   const p: PropostaDaConversa = { ...PROPOSTA, status: "contraproposta", versoes: [V1, v2] };
-  const minha = montarCartaoProposta(p, "morador", "Paulo");
+  const minha = cartaoDe(p, "morador", "Paulo");
   assert.equal(minha.rotulo, "Contraproposta · a sua oferta");
   assert.equal(minha.contraproposta, true);
   assert.deepEqual(
@@ -111,7 +114,7 @@ test("CC-6: a contraproposta da moradora DENTRO do cartão: a oferta vigente com
     ],
   );
   assert.equal(minha.nota, "À espera da resposta de Paulo. Pode aceitar ou fazer outra contraproposta.");
-  const doDono = montarCartaoProposta(p, "dono", "Marina");
+  const doDono = cartaoDe(p, "dono", "Marina");
   assert.equal(doDono.rotulo, "Contraproposta · oferta de Marina");
   assert.equal(doDono.nota, "À espera da sua resposta.");
   assert.equal(doDono.minhaVez, true);
@@ -120,7 +123,7 @@ test("CC-6: a contraproposta da moradora DENTRO do cartão: a oferta vigente com
 test("CC-7: na última rodada a nota diz que é aceitar ou recusar; proposta fechada diz o desfecho e ninguém tem a vez", () => {
   const v2 = { versao: 2, autor: "tenant" as const, termos: termos({ valorBase: 3300 }), pessoas: 3 };
   const v3 = { versao: 3, autor: "owner" as const, termos: termos({ valorBase: 3400 }), pessoas: 3 };
-  const ultima = montarCartaoProposta({ ...PROPOSTA, status: "contraproposta", versoes: [V1, v2, v3] }, "dono", "Marina");
+  const ultima = cartaoDe({ ...PROPOSTA, status: "contraproposta", versoes: [V1, v2, v3] }, "dono", "Marina");
   assert.equal(ultima.nota, "À espera da resposta de Marina. Agora é aceitar ou recusar.");
   for (const [status, nota] of [
     ["aceita", "Proposta aceita."],
@@ -129,17 +132,17 @@ test("CC-7: na última rodada a nota diz que é aceitar ou recusar; proposta fec
     ["em_contrato", "Proposta aceita · contrato em preparação."],
     ["contrato_assinado", "Contrato assinado."],
   ] as const) {
-    const c = montarCartaoProposta({ ...PROPOSTA, status }, "morador", "Paulo");
+    const c = cartaoDe({ ...PROPOSTA, status }, "morador", "Paulo");
     assert.equal(c.nota, nota, status);
     assert.equal(c.minhaVez, false, status);
   }
 });
 
 test("CC-8: sem limpeza de preparo, sem a linha; a versão vigente é a de número maior, venha na ordem que vier", () => {
-  const sem = montarCartaoProposta({ ...PROPOSTA, versoes: [{ ...V1, termos: termos({ limpezaUnica: 0 }) }] }, "dono", "Marina");
+  const sem = cartaoDe({ ...PROPOSTA, versoes: [{ ...V1, termos: termos({ limpezaUnica: 0 }) }] }, "dono", "Marina");
   assert.equal(sem.linhas.some((l) => l.rotulo === "Limpeza de preparo"), false);
   const v2 = { versao: 2, autor: "tenant" as const, termos: termos({ valorBase: 3300 }), pessoas: 3 };
-  const fora = montarCartaoProposta({ ...PROPOSTA, status: "contraproposta", versoes: [v2, V1] }, "dono", "Marina");
+  const fora = cartaoDe({ ...PROPOSTA, status: "contraproposta", versoes: [v2, V1] }, "dono", "Marina");
   assert.equal(fora.rotulo, "Contraproposta · oferta de Marina");
 });
 
@@ -189,9 +192,37 @@ test("CC-11: os passos acompanham o desfecho: enviada, aceita, em contrato e ass
 test("CC-12 (tela 12): 'Retirar a contraproposta' só para quem a fez, com ela aberta e antes da resposta; nunca na 1.ª versão", () => {
   const V2m = { versao: 2, autor: "tenant" as const, termos: termos(), pessoas: 3 };
   const contra: PropostaDaConversa = { ...PROPOSTA, status: "contraproposta", versoes: [V1, V2m] };
-  assert.equal(montarCartaoProposta(contra, "morador", "Paulo").podeRetirar, true);
-  assert.equal(montarCartaoProposta(contra, "dono", "Marina").podeRetirar, false);
-  assert.equal(montarCartaoProposta(PROPOSTA, "dono", "Marina").podeRetirar, false);
+  assert.equal(cartaoDe(contra, "morador", "Paulo").podeRetirar, true);
+  assert.equal(cartaoDe(contra, "dono", "Marina").podeRetirar, false);
+  assert.equal(cartaoDe(PROPOSTA, "dono", "Marina").podeRetirar, false);
   for (const status of ["aceita", "recusada", "expirada", "em_contrato", "contrato_assinado"] as const)
-    assert.equal(montarCartaoProposta({ ...contra, status }, "morador", "Paulo").podeRetirar, false, status);
+    assert.equal(cartaoDe({ ...contra, status }, "morador", "Paulo").podeRetirar, false, status);
+});
+
+test("CC-13 (Pista 3, K1): os cartões só valem para a conversa de onde vieram — dados de outra conversa dão nada", () => {
+  const dados: DadosDosCartoes = { lado: "morador", imovel: { titulo: "Casa A", cidade: null }, pedido: LEAD, proposta: null };
+  const daA = { chave: "imovel-a:pessoa-a", dados };
+  assert.equal(dadosDaConversaAtual(daA, "imovel-a:pessoa-a"), dados);
+  // Trocou para a conversa B e a resposta de B ainda não chegou: nada de A aparece em B.
+  assert.equal(dadosDaConversaAtual(daA, "imovel-b:pessoa-b"), null);
+  assert.equal(dadosDaConversaAtual(daA, "imovel-a:pessoa-b"), null);
+  assert.equal(dadosDaConversaAtual(daA, null), null);
+  assert.equal(dadosDaConversaAtual(null, "imovel-a:pessoa-a"), null);
+});
+
+test("CC-14 (Pista 3, P5): 30 dias é '1 mês', no pedido e na contraproposta", () => {
+  assert.equal(montarPedidoFixo({ ...LEAD, fim: "2027-01-09" }, "morador").periodo, "10 de dezembro a 9 de janeiro · 1 mês");
+  const v2 = { versao: 2, autor: "tenant" as const, termos: termos({ dias: 30, meses: 1 }), pessoas: 3 };
+  const c = cartaoDe({ ...PROPOSTA, status: "contraproposta", versoes: [V1, v2] }, "morador", "Paulo");
+  assert.match(c.linhas.find((l) => l.rotulo === "Período")!.valor, / · 1 mês$/);
+});
+
+test("CC-15 (Pista 3, P4): o fim antes do começo não vira dias negativos — fica 'A partir de'", () => {
+  assert.equal(montarPedidoFixo({ ...LEAD, inicio: "2026-12-20", fim: "2026-12-10" }, "morador").periodo, "A partir de 20 de dezembro");
+  // O mesmo dia de entrada e saída (zero dias) também.
+  assert.equal(montarPedidoFixo({ ...LEAD, inicio: "2026-12-20", fim: "2026-12-20" }, "morador").periodo, "A partir de 20 de dezembro");
+});
+
+test("CC-16 (Pista 3, S9): proposta sem versões não monta cartão (nunca rebenta a conversa)", () => {
+  assert.equal(montarCartaoProposta({ ...PROPOSTA, versoes: [] }, "morador", "Paulo"), null);
 });
