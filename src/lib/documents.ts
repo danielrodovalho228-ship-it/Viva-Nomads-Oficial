@@ -8,6 +8,8 @@
  * A plataforma apenas gera, registra e documenta — não é locadora nem fiadora.
  */
 
+import { AJUDA_CONTAS_FIXAS, ROTULO_CONTAS_FIXAS } from "./precos.ts";
+
 export type DocType = "orcamento" | "contrato";
 
 export type DocStatus =
@@ -114,13 +116,13 @@ export function buildDefaultLineItems(p: {
     },
     {
       key: "consumo",
-      label: "Consumo estimado (água/luz/gás)",
+      label: ROTULO_CONTAS_FIXAS,
       amount: consumo,
       payer: "tenant",
       editable: true,
       recurring: true,
       suggested: true,
-      hint: `Sugerido para imóvel de ${p.bedrooms} quarto(s)`,
+      hint: AJUDA_CONTAS_FIXAS,
     },
     {
       key: "preparacao",
@@ -174,7 +176,7 @@ export const SAMPLE_DOCUMENTS: DocumentRecord[] = [
     validUntil: "2026-06-25",
     lineItems: [
       { key: "aluguel", label: "Aluguel mensal", amount: 3200, payer: "tenant", editable: true, recurring: true },
-      { key: "consumo", label: "Consumo estimado (água/luz/gás)", amount: 250, payer: "tenant", editable: true, recurring: true, suggested: true },
+      { key: "consumo", label: ROTULO_CONTAS_FIXAS, amount: 250, payer: "tenant", editable: true, recurring: true, suggested: true },
       { key: "preparacao", label: "Preparação / limpeza (única)", amount: 150, payer: "tenant", editable: true, recurring: false, suggested: true },
     ],
     createdAt: "2026-06-18",
@@ -195,7 +197,7 @@ export const SAMPLE_DOCUMENTS: DocumentRecord[] = [
     validUntil: "2026-06-22",
     lineItems: [
       { key: "aluguel", label: "Aluguel mensal", amount: 2400, payer: "tenant", editable: true, recurring: true },
-      { key: "consumo", label: "Consumo estimado (água/luz/gás)", amount: 150, payer: "tenant", editable: true, recurring: true, suggested: true },
+      { key: "consumo", label: ROTULO_CONTAS_FIXAS, amount: 150, payer: "tenant", editable: true, recurring: true, suggested: true },
       { key: "preparacao", label: "Preparação / limpeza (única)", amount: 200, payer: "tenant", editable: true, recurring: false, suggested: true },
     ],
     createdAt: "2026-06-12",
@@ -215,7 +217,7 @@ export const SAMPLE_DOCUMENTS: DocumentRecord[] = [
     parentDocumentId: "doc-old",
     lineItems: [
       { key: "aluguel", label: "Aluguel mensal", amount: 4100, payer: "tenant", editable: false, recurring: true },
-      { key: "consumo", label: "Consumo estimado (água/luz/gás)", amount: 350, payer: "tenant", editable: false, recurring: true },
+      { key: "consumo", label: ROTULO_CONTAS_FIXAS, amount: 350, payer: "tenant", editable: false, recurring: true },
     ],
     createdAt: "2026-05-20",
     sentAt: "2026-05-21",

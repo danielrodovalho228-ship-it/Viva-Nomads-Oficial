@@ -39,7 +39,7 @@ export interface EtapaAssistente {
  * saem da revisão para a etapa própria "Documentos e confiança"; a revisão fica só rever e publicar.
  */
 export const ETAPAS_ASSISTENTE: readonly EtapaAssistente[] = [
-  { n: 1, id: "tipo", titulo: "Tipo do imóvel", mockup: "cadastro-imovel-01-tipo", campos: ["propertyType"], prontidao: [] },
+  { n: 1, id: "tipo", titulo: "Tipo do imóvel", mockup: "cadastro-imovel-01-tipo", campos: ["propertyType"], prontidao: ["tipo"] },
   {
     n: 2,
     id: "endereco",

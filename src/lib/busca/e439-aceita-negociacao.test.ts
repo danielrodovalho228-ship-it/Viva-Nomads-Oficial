@@ -38,7 +38,10 @@ test("busca: a folha tem o chip, a URL guarda ?negocia=1 e o Limpar zera", () =>
   assert.match(busca, /put\("negocia", negociaOnly, "1"\)/);
   assert.match(busca, /negociaOnly,/);
   assert.match(busca, /setNegociaOnly\(f\.negociaOnly \?\? false\)/);
-  assert.ok((busca.match(/setNegociaOnly\(false\)/g) ?? []).length >= 2, "os dois 'Limpar' zeram o filtro");
+  // Asserção alterada (E1408, 11/12): o "Limpar filtros" do estado vazio zera a folha pela MESMA fonte do "Limpar tudo"
+  // (definirFiltrosDoPainel(FILTROS_PAINEL_VAZIOS)); o "Ampliar a busca" segue a zerar à mão.
+  assert.ok((busca.match(/setNegociaOnly\(false\)/g) ?? []).length >= 1, "o ampliar zera o filtro");
+  assert.match(busca.slice(busca.indexOf("function clearFilters()")), /^function clearFilters\(\) \{[^}]*definirFiltrosDoPainel\(FILTROS_PAINEL_VAZIOS\)/, "o Limpar filtros zera a folha toda");
 });
 
 test("lista da /buscar carrega a negociação (best-effort) e o cartão mostra o selo só quando aceita", () => {

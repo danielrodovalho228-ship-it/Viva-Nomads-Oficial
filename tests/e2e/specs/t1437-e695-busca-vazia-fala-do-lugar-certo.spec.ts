@@ -30,9 +30,10 @@ test.describe("T1437 — E695: busca vazia fala do lugar certo", () => {
       await page.goto("/buscar?local=Uberl%C3%A2ndia&preco=300", { waitUntil: "domcontentloaded" });
       const titulo = page.getByTestId("busca-vazia-titulo");
       await expect(titulo).toBeVisible({ timeout: 40_000 });
-      await expect(titulo).toHaveText(/^Há \d+ imóve(l|is) em Uberlândia, mas nenhum para essa data e esses filtros\.$/);
+      // Asserção alterada (E1411, 11/12): sem data escolhida, a mensagem só fala dos filtros (antes culpava "essa data").
+      await expect(titulo).toHaveText(/^Há \d+ imóve(l|is) em Uberlândia, mas nenhum com esses filtros\.$/);
       await expect(titulo).not.toContainText("Ainda não");
-      await expect(page.getByTestId("busca-vazia-proxima")).toContainText(/Mude a data de entrada ou tire algum filtro/);
+      await expect(page.getByTestId("busca-vazia-proxima")).toHaveText("Tire algum filtro para ver.");
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
 
       await page.goto("/buscar?local=Cidade%20Sem%20Nenhum%20Imovel", { waitUntil: "domcontentloaded" });

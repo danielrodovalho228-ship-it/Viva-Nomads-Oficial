@@ -40,7 +40,8 @@ test("atalhos por categoria usam filtros que a /buscar realmente lê da URL", as
   assert.ok(rotulos.includes("3+ quartos"));
   const busca = ler("app/(public)/buscar/search-client.tsx");
   const lidos: Record<string, RegExp> = {
-    preco: /num\("preco"\)/,
+    // Asserção alterada (E1406, 11/12): o preço do URL (teto e mínimo juntos) é lido por precoDaUrl.
+    preco: /precoDaUrl\(sp\)/,
     pet: /on\("pet"\)/,
     homeoffice: /on\("homeoffice"\)/,
     // Asserção alterada (E1390, 10/12): quartos (1+ a 5+, ou Studio) e banheiros são lidos por quartosBanheirosDaUrl.
@@ -55,7 +56,9 @@ test("atalhos por categoria usam filtros que a /buscar realmente lê da URL", as
     assert.ok(a.icone.length > 2, `${a.rotulo}: ícone lucide definido`);
   }
   // Valores aceitos pela /buscar (a busca ignora outros).
-  assert.match(busca, /orc >= 300 && orc <= 50000/); // faixa aceita (a busca por descrição pode citar 2.000)
+  // Asserção alterada (E1406, 11/12): a faixa aceita (300..50000) mudou-se para precoDaUrl (painel-filtros.ts).
+  assert.match(busca, /precoDaUrl\(sp\)/);
+  assert.match(ler("lib/busca/painel-filtros.ts"), /const precoValido = \(v: number\) => v >= 300 && v <= 50000;/); // faixa aceita (a busca por descrição pode citar 2.000)
   // Asserção alterada (E1390, 10/12): quartos de 1+ a 5+ (o "3+ quartos" do atalho continua valendo).
   assert.match(readFileSync(new URL("./busca/painel-filtros.ts", import.meta.url), "utf8"), /const NUMEROS_VALIDOS = new Set\(\[1, 2, 3, 4, 5\]\)/);
 });

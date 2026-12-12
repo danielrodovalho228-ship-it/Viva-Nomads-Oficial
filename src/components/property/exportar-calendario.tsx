@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Copy, Share2 } from "lucide-react";
+import { Check, Copy, RefreshCw, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 // E611: leitura por GET — o "Carregando o link…" não espera a fila das Server Actions (autosave do cadastro).
 import { lerLinkExportacao } from "@/lib/calendario/leitura-cliente";
+import { gerarOutroLinkCalendario } from "@/lib/data/blocks-actions";
+import { AVISO_ANTES_DE_GERAR, mensagemDoOutroLink } from "@/lib/calendario/outro-link";
 
 /**
  * E44 — "Exportar para outro site": o link secreto (.ics) que o dono cola no Airbnb/Booking. Lá, as datas ocupadas
@@ -13,6 +15,25 @@ import { lerLinkExportacao } from "@/lib/calendario/leitura-cliente";
 export function ExportarCalendario({ propertyId }: { propertyId: string }) {
   const [estado, setEstado] = useState<{ url?: string; erro?: string; demo?: boolean; carregando: boolean }>({ carregando: true });
   const [copiado, setCopiado] = useState(false);
+  // E2411: gerar outro link (o antigo deixa de funcionar). Pede confirmação no próprio cartão, sem janela, e depois de
+  // gerar diz outra vez que o antigo parou (achado da ronda das 22h). Os textos estão em outro-link.ts.
+  const [confirmar, setConfirmar] = useState(false);
+  const [gerando, setGerando] = useState(false);
+  const [avisoNovo, setAvisoNovo] = useState<string | null>(null);
+
+  async function gerarOutro() {
+    setGerando(true);
+    try {
+      const r = await gerarOutroLinkCalendario(propertyId);
+      if (r.ok && r.url) setEstado({ url: r.url, carregando: false });
+      setAvisoNovo(mensagemDoOutroLink(r));
+    } catch {
+      setAvisoNovo(mensagemDoOutroLink(null));
+    } finally {
+      setGerando(false);
+      setConfirmar(false);
+    }
+  }
 
   useEffect(() => {
     let vivo = true;
@@ -68,6 +89,28 @@ export function ExportarCalendario({ propertyId }: { propertyId: string }) {
         <p className="mt-3 text-sm text-muted" data-testid="exportar-calendario-indisponivel">
           {estado.demo ? "No anúncio de exemplo não há link de calendário." : estado.erro}
         </p>
+      )}
+      {estado.url && (
+        <div className="mt-3" data-testid="exportar-calendario-outro-bloco">
+          {confirmar ? (
+            <div className="rounded-lg bg-surface-2 p-3 text-sm text-ink" role="group" aria-label="Gerar outro link">
+              <p>{AVISO_ANTES_DE_GERAR}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                <Button type="button" variant="secondary" size="sm" onClick={gerarOutro} disabled={gerando} data-testid="exportar-calendario-outro-confirmar">
+                  {gerando ? "Gerando…" : "Gerar o link novo"}
+                </Button>
+                <Button type="button" variant="ghost" size="sm" onClick={() => setConfirmar(false)} disabled={gerando}>
+                  Cancelar
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" onClick={() => { setAvisoNovo(null); setConfirmar(true); }} className="area-de-toque-44 inline-flex items-center gap-1 text-sm font-medium text-forest underline underline-offset-2" data-testid="exportar-calendario-outro">
+              <RefreshCw className="h-4 w-4" aria-hidden /> Gerar outro link
+            </button>
+          )}
+          {avisoNovo && <p className="mt-2 text-sm text-muted" role="status" data-testid="exportar-calendario-outro-aviso">{avisoNovo}</p>}
+        </div>
       )}
     </div>
   );

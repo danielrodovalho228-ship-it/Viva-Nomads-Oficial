@@ -4,6 +4,8 @@ import { emCadastro, hrefPassoDoRascunho } from "@/lib/anuncio/destino-pendencia
 import { loadPropertyForEdit } from "@/lib/data/actions";
 import { instrucaoSaidaParaEditar } from "@/lib/data/estadia";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { contarAceitesPorAssinar } from "@/lib/contrato/valores-do-aceite-servidor";
 import { fatosDosImoveis } from "@/lib/anuncio/prontidao-servidor";
 import type { FatosAnuncio } from "@/lib/anuncio/prontidao";
 import { lerRascunhoDoDonoComRepeticao } from "@/lib/anuncio/rascunho-do-dono";
@@ -58,6 +60,9 @@ export default async function EditarImovelPage({
   let rascunhoDasRespostas: Record<string, unknown> | null = null;
   // ORDEM-DUET-1907: a leitura que falha (duas vezes) não vira "respondido" em silêncio — a prontidão sabe que falhou.
   let rascunhoIlegivel = false;
+  // ORDEM-2403, adendo: as propostas (e candidaturas) aceites ainda por assinar — o editor avisa que mudar um valor vale
+  // só para novos pedidos. Sem conseguir contar, avisa (o aviso é verdadeiro de qualquer forma).
+  let aceitesPorAssinar = 0;
   const supabase = await createClient();
   if (supabase) {
     const {
@@ -77,6 +82,9 @@ export default async function EditarImovelPage({
         rascunhoIlegivel = !!leitura.erro;
         rascunhoDasRespostas = chavesDeRespostaDoRascunho(leitura.rascunho);
       }
+      // O imóvel já é do dono (loadPropertyForEdit); a contagem lê pelo servidor (valores_do_aceite é só do servidor).
+      const admin = createAdminClient();
+      aceitesPorAssinar = admin ? await contarAceitesPorAssinar(admin, id).catch(() => 1) : 1;
       const { data: priv, error: erroPriv } = await supabase.rpc("property_private_details", { prop_id: id });
       if (erroPriv) throw new Error("Não foi possível ler o endereço do anúncio agora.");
       const linha = (Array.isArray(priv) ? priv[0] : priv) as { exact_address?: string | null } | null;
@@ -104,7 +112,7 @@ export default async function EditarImovelPage({
       )}
       {/* E1368 (Gerente, 09/12/2026): o link para os parceiros do imóvel saiu (página vazia no lançamento). Volta com os
           convites, quando os parceiros de serviços voltarem (com a chave de ligar). */}
-      <EditarImovelClient property={property} demo={demo} fatos={fatos} enderecoExatoInicial={enderecoExato} instrucaoSaidaInicial={instrucaoSaida} rascunhoDasRespostas={rascunhoDasRespostas} rascunhoIlegivel={rascunhoIlegivel} />
+      <EditarImovelClient property={property} demo={demo} fatos={fatos} enderecoExatoInicial={enderecoExato} instrucaoSaidaInicial={instrucaoSaida} rascunhoDasRespostas={rascunhoDasRespostas} rascunhoIlegivel={rascunhoIlegivel} aceitesPorAssinar={aceitesPorAssinar} />
     </>
   );
 }

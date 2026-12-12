@@ -1079,12 +1079,23 @@ export async function responderProposta(id: string, r: Resposta): Promise<Result
   const linhaNova = linhaDaVersao(p.id, versao, papel, nova, v.pessoas, mensagem);
   const { error: eV } = await s.admin.from("proposta_versoes").insert(linhaNova);
   if (eV) return { ok: false, error: eV.code === "23505" ? "A proposta mudou enquanto você respondia. Abra de novo." : "Não foi possível enviar a contraproposta." };
-  await registrarVersaoDaProposta(s.admin, p, versao, linhaNova, s.user.id);
   const agora = new Date();
-  await s.admin
+  // ORDEM-2403 (confirmação 2 do coordenador): a versão atual só avança com a proposta ainda em aberto e na versão que esta
+  // contraproposta respondeu — o mesmo update condicional do aceite. Uma aceitação no meio ganha: a versão nova sai e
+  // nada muda, por isso a versão atual de uma proposta aceita é sempre a aceita (é a que a 1.ª assinatura congela).
+  const { data: avancou } = await s.admin
     .from("propostas")
     .update({ status: "contraproposta", versao_atual: versao, valida_ate: validaAteDe(p.validade_dias, agora), atualizada_em: agora.toISOString() })
-    .eq("id", p.id);
+    .eq("id", p.id)
+    .eq("versao_atual", p.versao_atual)
+    .in("status", ["enviada", "vista", "contraproposta"])
+    .select("id")
+    .maybeSingle();
+  if (!avancou) {
+    await s.admin.from("proposta_versoes").delete().eq("proposta_id", p.id).eq("versao", versao);
+    return { ok: false, error: "A proposta mudou enquanto você respondia. Abra de novo." };
+  }
+  await registrarVersaoDaProposta(s.admin, p, versao, linhaNova, s.user.id);
   const tot = calcularTotais(nova);
   await avisarOutraParte(
     s.admin,

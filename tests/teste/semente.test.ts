@@ -13,7 +13,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CONTA_PROVA_APAGAR, DOMINIO_TESTE, ELENCO, FAMILIAS, paraDominioDeTestes, conferirElenco, contasForaDoDominio, travaDaSemente, IMOVEIS_DA_SEMENTE } from "../../scripts/teste/elenco.mjs";
-import { semear } from "../../scripts/teste/semear.mjs";
+import { semear, portoSupabase } from "../../scripts/teste/semear.mjs";
 import { PERSONAS, criarContrato as criarContratoDaPersona, renovarContrato as renovarContratoDaPersona } from "../../scripts/lab/personas.mjs";
 
 type Conta = { id: string; email: string; senha?: string; meta?: Record<string, unknown> };
@@ -24,6 +24,7 @@ function bancoFalso(inicial: string[] = []) {
   const contas: Conta[] = inicial.map((email, i) => ({ id: `u${i}`, email }));
   const perfis = new Map<string, Perfil>(contas.map((c) => [c.id, { id: c.id, email: c.email }]));
   const imoveis: { id: string; owner_id: string; title: string }[] = [];
+  const documentos: { property_id: string; owner_id: string; document_status: string }[] = [];
   const contratos: { id: string; property_id: string; tenant_id: string; inicioEmDias?: number; assinado?: boolean; status?: string }[] = [];
   const totp = new Set<string>();
   const qaEntradas: string[] = [];
@@ -65,6 +66,13 @@ function bancoFalso(inicial: string[] = []) {
       imoveis.push({ id, owner_id: ownerId, title: titulo });
       return id;
     },
+    // ORDEM-DUET-2387: como o porto real, só escreve se o imóvel não tiver documento aprovado.
+    garantirDocumentoAprovado: async (propertyId: string, ownerId: string) => {
+      if (documentos.some((d) => d.property_id === propertyId && d.document_status === "approved")) return false;
+      escritas.push(`criarDocumentoAprovado ${propertyId}`);
+      documentos.push({ property_id: propertyId, owner_id: ownerId, document_status: "approved" });
+      return true;
+    },
     // E1283 (ORDEM-DUET 1587): como o porto real, a procura ignora o contrato cancelado.
     acharContrato: async (propertyId: string) => contratos.find((c) => c.property_id === propertyId && c.status !== "cancelado")?.id ?? null,
     criarContrato: async (propertyId: string, tenantId: string, opcoes?: { inicioEmDias?: number }) => {
@@ -82,7 +90,7 @@ function bancoFalso(inicial: string[] = []) {
       return true;
     },
   };
-  return { porto, contas, perfis, imoveis, contratos, totp, qaEntradas, escritas, buckets };
+  return { porto, contas, perfis, imoveis, documentos, contratos, totp, qaEntradas, escritas, buckets };
 }
 
 const SENHA = "uma-senha-de-teste-com-16+";
@@ -575,4 +583,140 @@ test("A6 — Pista 3 (mordida do #4547): a semente não dá pendência nenhuma �
     assert.notEqual(im.dono, CONTA_PROVA_APAGAR, `${im.titulo}: dono`);
     assert.notEqual(im.contratoCom, CONTA_PROVA_APAGAR, `${im.titulo}: contrato`);
   }
+});
+
+// ORDEM-DUET-2387: os imóveis da semente variada nascem com o documento aprovado, do próprio dono; uma vez só; e o
+// imóvel que já existe sem documento (o estado da base de testes em 11/12) ganha-o na corrida seguinte.
+test("2387 — cada imóvel da semente tem um documento aprovado, do dono, uma vez só", async () => {
+  const b = bancoFalso();
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
+  assert.equal(b.documentos.length, IMOVEIS_DA_SEMENTE.length);
+  for (const im of b.imoveis) {
+    const docs = b.documentos.filter((d) => d.property_id === im.id);
+    assert.equal(docs.length, 1, im.title);
+    assert.equal(docs[0].document_status, "approved");
+    assert.equal(docs[0].owner_id, im.owner_id, `o documento é do dono de ${im.title}`);
+  }
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
+  assert.equal(b.documentos.length, IMOVEIS_DA_SEMENTE.length, "a segunda corrida não duplica");
+});
+
+test("2387 — o imóvel que já existe sem documento ganha-o; o que já o tem fica como está", async () => {
+  const b = bancoFalso();
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES });
+  const [primeiro, ...outros] = b.imoveis;
+  b.documentos.splice(0, b.documentos.length, ...b.documentos.filter((d) => d.property_id !== primeiro.id));
+  const antes = b.escritas.length;
+  const linhas: string[] = [];
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES, log: (s) => linhas.push(s) });
+  assert.deepEqual(b.escritas.slice(antes).filter((e) => e.startsWith("criarDocumento")), [`criarDocumentoAprovado ${primeiro.id}`]);
+  assert.ok(linhas.includes(`✓ documento aprovado: ${primeiro.title}`));
+  for (const o of outros) assert.equal(b.documentos.filter((d) => d.property_id === o.id).length, 1);
+});
+
+test("2387 — o porto real escreve na qualification_checklists só sem um aprovado, com o dono e approved", () => {
+  const src = readFileSync(new URL("../../scripts/teste/semear.mjs", import.meta.url), "utf8");
+  const fn = src.slice(src.indexOf("async garantirDocumentoAprovado("), src.indexOf("async acharContrato("));
+  assert.match(fn, /\.from\("qualification_checklists"\)\.select\("id"\)\.eq\("property_id", propertyId\)\.eq\("document_status", "approved"\)/);
+  assert.match(fn, /if \(\(data \?\? \[\]\)\.length\) return false;/);
+  assert.match(fn, /\.insert\(\{ property_id: propertyId, owner_id: ownerId, document_status: "approved", document_reviewed_at: new Date\(\)\.toISOString\(\) \}\)/);
+  assert.doesNotMatch(fn, /\.(update|delete|upsert)\(/, "nunca altera nem apaga");
+});
+
+// ORDEM-DUET-2387: a corrida de 11/12 (48846598404) parou na D7 com a conta gasta pela prova de apagar a conta — apagada
+// no Auth (deleted_at) e com o e-mail trocado por um valor aleatório. O porto REAL (fetch falso) não a lista; uma conta
+// viva fora do domínio continua listada (e a D7 recusa-a).
+test("2387 — listarContas do porto real ignora só a conta apagada no Auth (deleted_at)", async () => {
+  const antes = globalThis.fetch;
+  globalThis.fetch = (async (url: string | URL | Request) => {
+    const u = new URL(String(url instanceof Request ? url.url : url));
+    if (u.pathname.endsWith("/auth/v1/admin/users")) {
+      const users = [
+        { id: "a1", email: "ana.lima@teste.vivanomads.test", aud: "authenticated" },
+        { id: "a2", email: "z40gffAleatorio_semDominio", aud: "authenticated", deleted_at: "2026-12-11T15:20:58Z" },
+        { id: "a3", email: "viva@gmail.com", aud: "authenticated" },
+        { id: "a4", email: "apagada@gmail.com", aud: "authenticated", deleted_at: "2026-12-11T15:20:58Z" },
+        { id: "a5", phone: "5534999999999", aud: "authenticated" },
+      ];
+      return new Response(JSON.stringify({ users, aud: "authenticated" }), { status: 200, headers: { "content-type": "application/json", "x-total-count": "3" } });
+    }
+    return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  try {
+    const real = await portoSupabase({ url: "http://semente.invalid", chaveServico: "servico", chaveAnon: "anon", senha: "x" });
+    const contas = await real.listarContas();
+    assert.deepEqual(contas, [{ id: "a1", email: "ana.lima@teste.vivanomads.test" }, { id: "a3", email: "viva@gmail.com" }, { id: "a5", email: "" }]);
+    assert.deepEqual(contasForaDoDominio(contas.map((c: { email: string }) => c.email), EXCECOES), ["viva@gmail.com", ""], "as vivas fora do domínio (mesmo sem e-mail) continuam recusadas");
+  } finally {
+    globalThis.fetch = antes;
+  }
+});
+
+// Pista 3 (mordida do #4557, ORDEM-DUET-2387): o porto REAL, com fetch falso, nos três caminhos — já aprovado (não
+// escreve, devolve false), sem aprovado (escreve uma vez, devolve true) e a escrita recusada pelo banco (a semente PARA:
+// um erro engolido deixaria o imóvel sem documento com a semente a dizer que correu bem).
+async function portoComDocumentos(aprovados: unknown[], erroNaEscrita?: string) {
+  const escritas: { metodo: string; corpo: unknown }[] = [];
+  const antes = globalThis.fetch;
+  globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
+    const u = new URL(String(url instanceof Request ? url.url : url));
+    const metodo = (init?.method ?? (url instanceof Request ? url.method : "GET")).toUpperCase();
+    if (u.pathname.endsWith("/rest/v1/qualification_checklists")) {
+      if (metodo === "GET") {
+        assert.equal(u.searchParams.get("property_id"), "eq.p1");
+        assert.equal(u.searchParams.get("document_status"), "eq.approved");
+        return new Response(JSON.stringify(aprovados), { status: 200, headers: { "content-type": "application/json" } });
+      }
+      escritas.push({ metodo, corpo: JSON.parse(String(init?.body ?? "null")) });
+      if (erroNaEscrita) return new Response(JSON.stringify({ message: erroNaEscrita, code: "42501" }), { status: 403, headers: { "content-type": "application/json" } });
+      return new Response(null, { status: 201 });
+    }
+    return new Response("{}", { status: 200, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  const real = await portoSupabase({ url: "http://semente.invalid", chaveServico: "servico", chaveAnon: "anon", senha: "x" });
+  return { real, escritas, repor: () => (globalThis.fetch = antes) };
+}
+
+test("2387 (Pista 3) — porto real: com um aprovado não escreve e devolve false", async () => {
+  const p = await portoComDocumentos([{ id: "q1" }]);
+  try {
+    assert.equal(await p.real.garantirDocumentoAprovado("p1", "dono1"), false);
+    assert.deepEqual(p.escritas, []);
+  } finally {
+    p.repor();
+  }
+});
+
+test("2387 (Pista 3) — porto real: sem aprovado escreve UMA linha aprovada do dono e devolve true", async () => {
+  const p = await portoComDocumentos([]);
+  try {
+    assert.equal(await p.real.garantirDocumentoAprovado("p1", "dono1"), true);
+    assert.equal(p.escritas.length, 1);
+    assert.equal(p.escritas[0].metodo, "POST");
+    const linha = p.escritas[0].corpo as Record<string, unknown>;
+    assert.equal(linha.property_id, "p1");
+    assert.equal(linha.owner_id, "dono1");
+    assert.equal(linha.document_status, "approved");
+  } finally {
+    p.repor();
+  }
+});
+
+test("2387 (Pista 3) — porto real: a escrita recusada pelo banco para a semente (nunca engolida)", async () => {
+  const p = await portoComDocumentos([], "permissão negada");
+  try {
+    await assert.rejects(() => p.real.garantirDocumentoAprovado("p1", "dono1"), /aprovar documento do imóvel: permissão negada/);
+  } finally {
+    p.repor();
+  }
+});
+
+test("2387 (Pista 3) — o log de documento aprovado sai só para o imóvel que ganhou o documento", async () => {
+  const b = bancoFalso();
+  const primeira: string[] = [];
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES, log: (s) => primeira.push(s) });
+  assert.equal(primeira.filter((s) => s.startsWith("✓ documento aprovado:")).length, IMOVEIS_DA_SEMENTE.length);
+  const segunda: string[] = [];
+  await semear({ porto: b.porto, senha: SENHA, excecoes: EXCECOES, log: (s) => segunda.push(s) });
+  assert.deepEqual(segunda.filter((s) => s.startsWith("✓ documento aprovado:")), [], "na segunda corrida nada foi escrito: nada se anuncia");
 });

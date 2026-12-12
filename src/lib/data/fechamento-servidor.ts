@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { dadosDaConclusao } from "@/lib/data/fechamento-conclusao";
 import { taxaDoContrato } from "@/config/planos";
 import { DIAS_POR_MES } from "@/lib/contrato-blocos";
 import { documentoParaContrato } from "@/lib/documento-pessoa";
@@ -12,6 +13,7 @@ import { MSG_PRE_ACEITE_EXPIRADO } from "@/lib/data/pre-aceite-fechamento";
 import { MSG_VALORES_SEM_CONFERIR, taxaDoLeadDoDono } from "@/lib/data/taxa-dono-servidor";
 import { RESERVA_EXPIRA_MS, type ReservaLida } from "@/lib/fechamento-contrato";
 import { filtroDaChave } from "@/lib/contrato-da-proposta";
+import { aluguelSemProposta } from "@/lib/contrato/valores-do-aceite-servidor";
 
 /**
  * A5: os dados de uma cobrança/contrato de fechamento vêm SÓ do banco, a partir
@@ -86,7 +88,14 @@ export async function carregarFechamento(leadId: unknown, propostaId?: unknown):
   const acordada = await propostaDoFechamentoDoLead(admin, lead.id as string, propostaPedida).catch(() => "falhou" as const);
   if (acordada === "falhou") return { status: 503, error: MSG_VALORES_SEM_CONFERIR };
   if (acordada === PROPOSTA_FORA_DO_FECHAMENTO) return { status: 404, error: MSG_FECHO_NAO_ENCONTRADO };
-  const aluguel = acordada ? acordada.valorMensal : Number(imovel.monthly_price);
+  // ORDEM-2403, adendo: sem proposta, o aluguel é o da cópia guardada no aceite da candidatura (0390); sem cópia
+  // (candidatura aceite antes da regra), o do anúncio, como antes. Sem conseguir ler a cópia, nada se grava.
+  let aluguel: number;
+  try {
+    aluguel = acordada ? acordada.valorMensal : await aluguelSemProposta(admin, lead.id as string, Number(imovel.monthly_price));
+  } catch {
+    return { status: 503, error: MSG_VALORES_SEM_CONFERIR };
+  }
   if (!Number.isFinite(aluguel) || aluguel <= 0) return { status: 400, error: "Imóvel sem valor de aluguel." };
 
   // Taxa congelada no aceite; NULL cai para a do plano no aceite (nunca 0).
@@ -171,7 +180,8 @@ export async function reservarFechamento(leadId: string, tipo: "comissao" | "con
   return !error;
 }
 
-export async function concluirFechamento(leadId: string, tipo: "comissao" | "contrato", propostaId: string | null, externoId: string | null) {
+/** Ponto 7a (0393): a cobrança da taxa grava também o VALOR cobrado (origem "criacao"); o contrato não leva valor. */
+export async function concluirFechamento(leadId: string, tipo: "comissao" | "contrato", propostaId: string | null, externoId: string | null, valor?: number | null) {
   const admin = createAdminClient();
   if (!admin) return;
   if (externoId === null) {
@@ -179,7 +189,7 @@ export async function concluirFechamento(leadId: string, tipo: "comissao" | "con
     await daChave(admin.from("cobrancas_fechamento").delete().eq("lead_id", leadId).eq("tipo", tipo), propostaId);
     return;
   }
-  await daChave(admin.from("cobrancas_fechamento").update({ externo_id: externoId }).eq("lead_id", leadId).eq("tipo", tipo), propostaId);
+  await daChave(admin.from("cobrancas_fechamento").update(dadosDaConclusao(tipo, externoId, valor)).eq("lead_id", leadId).eq("tipo", tipo), propostaId);
 }
 
 /**

@@ -51,9 +51,11 @@ test("A3: alerta por e-mail — o mínimo filtra; com teto, o teto vence; fora d
   assert.equal(imovelBateComBusca("local=Uberlândia&precomin=280", alerta(250)), true, "mínimo fora da faixa (300 a 50 mil) não vale");
 });
 
-test("A4: a página — teto e mínimo nunca juntos; limpar o preço, ampliar e a descrição com preço levam o mínimo", () => {
+test("A4: a página — limpar o preço, ampliar e a descrição com preço levam o mínimo", () => {
   const b = fonteSemComentarios(readFileSync(new URL("../../app/(public)/buscar/search-client.tsx", import.meta.url), "utf8"));
-  assert.match(b, /if \(minimo >= 300 && minimo <= 50000 && !\(orc >= 300 && orc <= 50000\)\) setMinPrice\(minimo\);/, "na URL, com teto, o teto vence");
+  // Asserção alterada (E1406, 11/12): na URL o mínimo e o teto voltam JUNTOS (precoDaUrl); só um mínimo acima do teto
+  // cai (o teto vence). Antes qualquer teto apagava o mínimo — era o defeito E1406.
+  assert.match(b, /const preco = precoDaUrl\(sp\);/, "a leitura do URL é a de precoDaUrl");
   const ampliar = b.slice(b.indexOf("function ampliarBusca()"), b.indexOf("}", b.indexOf("function ampliarBusca()")));
   assert.match(ampliar, /setMaxPrice\(0\);\s*setMinPrice\(0\);/, "ampliar a busca leva o mínimo");
   const descricao = b.slice(b.indexOf("function aplicarDescricao("), b.indexOf("if (f.minBedrooms)", b.indexOf("function aplicarDescricao(")));

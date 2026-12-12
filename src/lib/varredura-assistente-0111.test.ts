@@ -22,7 +22,10 @@ test("assistente do anúncio: grades de opções com grade-par (comodidades, tra
 });
 
 test("Passo Preço: 'Duração máxima' (2 opções) em 2 colunas, sem casas vazias", () => {
-  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/etapa-preco.tsx"), /grid grid-cols-2 gap-2" role="radiogroup" aria-label="Duração máxima"/);
+  // ASSERÇÃO ALTERADA (E2408): os cartões do prazo mudaram-se para o componente partilhado com o editor (CamposPrazo),
+  // que o Passo Preço desenha; a grade de 2 colunas é a mesma.
+  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/etapa-preco.tsx"), /<CamposPrazo /);
+  assert.match(ler("components/anuncio/campos-prazo.tsx"), /grid grid-cols-2 gap-2" role="radiogroup" aria-label="Duração máxima"/);
 });
 
 test("Verificação: o nome de reserva é 'Morador'", () => {
