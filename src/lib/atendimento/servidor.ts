@@ -17,6 +17,8 @@ import { equipeAvisadaDaMensagem, JANELA_AVISO_EQUIPE_S } from "@/lib/atendiment
 import { adminsPorAviso } from "@/lib/notifications/push-admins";
 import { COLUNAS_VIGENCIA, contratoPermiteManutencao, type ContratoParaManutencao } from "@/lib/manutencao-solicitacoes";
 import { estadoSolucao } from "@/lib/manutencao-solucao";
+import { canaisDoAvisoNovo } from "@/lib/chamados-estadia/prazos";
+import { HREF_CHAMADOS } from "@/lib/chamados-estadia/regras";
 
 /** Prompt 59: "Resolver até [hora]" na abertura (urgente: a provisória e a definitiva). */
 function fraseSolucao(urgencia: UrgenciaManutencao, abertaEm: Date): string {
@@ -195,6 +197,8 @@ export interface OrdemCriada {
   propertyTitle: string;
   /** E438: o imóvel da ordem (capa real no e-mail ao dono). */
   propertyId?: string | null;
+  /** E1470 F2: o contrato da ordem — o push leva ao chamado, na página de chamados da estadia. */
+  contratoId?: string | null;
 }
 
 /**
@@ -255,26 +259,33 @@ export async function criarOrdemManutencao(input: {
     .from("service_order_eventos")
     .insert({ service_order_id: so.id, ator_id: input.tenantId, papel: "inquilino", tipo: "aberto", status_para: "aberto" });
   if (eHist) console.error("[atendimento] histórico da ordem:", eHist.code);
-  return { ok: true, ordem: { serviceOrderId: so.id as string, urgencia, ownerId: prop.owner_id, propertyTitle: prop.title ?? "seu imóvel", propertyId: ct.property_id as string | null } };
+  return { ok: true, ordem: { serviceOrderId: so.id as string, urgencia, ownerId: prop.owner_id, propertyTitle: prop.title ?? "seu imóvel", propertyId: ct.property_id as string | null, contratoId: ct.id as string } };
 }
 
 /** E-mail ao proprietário: manutenção nova (ou lembrete), com o prazo. */
 export async function avisarProprietarioManutencao(ordem: OrdemCriada, agora: Date, lembrete = false): Promise<void> {
   const admin = createAdminClient();
   if (!admin) return;
-  const { data: dono } = await admin.from("profiles").select("email, full_name").eq("id", ordem.ownerId).maybeSingle();
+  const { data: dono } = await admin.from("profiles").select("email, full_name, phone, notif_whatsapp").eq("id", ordem.ownerId).maybeSingle();
   if (!dono) return;
+  // E1470 F2: push e sino sempre (a matriz); o urgente também por WhatsApp (celular e preferência do dono) e fura o
+  // silêncio das 22h–7h. O clique cai no chamado, na página de chamados da estadia.
+  const canais = canaisDoAvisoNovo(ordem.urgencia, { telefone: dono.phone as string | null, notifWhatsapp: dono.notif_whatsapp as boolean | null });
   await notify({
     event: "manutencao_nova",
     email: (dono.email as string | null) ?? undefined,
     name: (dono.full_name as string) ?? undefined,
     userId: ordem.ownerId,
-    pushUrl: "/dashboard/solicitacoes",
+    pushUrl: ordem.contratoId ? HREF_CHAMADOS(ordem.contratoId) : "/dashboard/solicitacoes",
     imovelId: ordem.propertyId,
     subject: assuntoManutencao({ urgente: ordem.urgencia === "urgente", lembrete }),
     body: corpoManutencaoNova({ imovelTitulo: ordem.propertyTitle, urgente: ordem.urgencia === "urgente", prazo: prazoManutencao(ordem.urgencia, agora), lembrete }),
     // 44-SITE (item 2): o push diz o imóvel e até quando responder.
     decisao: { imovel: ordem.propertyTitle === "seu imóvel" ? null : ordem.propertyTitle, prazo: prazoManutencao(ordem.urgencia, agora).toISOString(), destinatarioEhParte: true },
+    // E1470 F2: o urgente também por WhatsApp e furando o silêncio; o aviso no sino aponta para a ordem.
+    phone: canais.whatsapp ? (dono.phone as string) : undefined,
+    prazoHoje: canais.prazoHoje,
+    refId: ordem.serviceOrderId,
     // A urgência e o prazo vão no corpo (o assunto não grita).
     detailsHtml: `<p style="margin:12px 0 0;color:#334155;">Imóvel: <strong>${textoEmail(ordem.propertyTitle, 120)}</strong><br/>Urgência: ${ordem.urgencia === "urgente" ? "urgente" : "normal"} · responda em até ${PRAZO_MANUTENCAO_H[ordem.urgencia]} h<br/>Prazo para responder: até ${prazoManutencao(ordem.urgencia, agora).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", dateStyle: "short", timeStyle: "short" })}.<br/>${textoEmail(fraseSolucao(ordem.urgencia, agora), 200)}.</p>`,
   }).catch(() => null);

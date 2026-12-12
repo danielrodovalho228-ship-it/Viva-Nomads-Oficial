@@ -8250,6 +8250,15 @@
       "specs": [
         "t2460-e1470-f1-chamados-estadia"
       ]
+    },
+    "src/lib/data/chamados-estadia-actions.ts#pedirAjudaDaViva": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2461-e1470-f2-prazos-chamados"
+      ]
     }
   }
 }

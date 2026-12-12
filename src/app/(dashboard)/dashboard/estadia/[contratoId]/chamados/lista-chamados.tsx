@@ -24,7 +24,7 @@ export function ListaChamados({ ordens, papel }: { ordens: ServiceOrder[]; papel
           o={o}
           papel={papel}
           demo={false}
-          onAtualizada={(nova) => setLista((l) => l.map((x) => (x.id === nova.id ? { ...nova, numero: x.numero, fotoIds: x.fotoIds } : x)))}
+          onAtualizada={(nova) => setLista((l) => l.map((x) => (x.id === nova.id ? { ...nova, numero: x.numero, fotoIds: x.fotoIds, ajudaPedidaPor: nova.ajudaPedidaPor ?? x.ajudaPedidaPor } : x)))}
         />
       ))}
     </div>
