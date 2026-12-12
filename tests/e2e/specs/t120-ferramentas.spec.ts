@@ -50,7 +50,8 @@ test("Ferramentas: cada card com link abre uma tela do painel", async ({ page })
   // E1471 F2: 7 do conjunto + 8 de "Também no seu painel" (1 em estruturação, sem link).
   await expect(page.getByTestId("ferramenta-card")).toHaveCount(15, { timeout: 20_000 });
   const hrefs = await page.locator('a[data-testid="ferramenta-card"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")!));
-  expect(hrefs.length).toBe(12);
+  // ASSERÇÃO ALTERADA (E1471 F2): 14 links (os 15 cartões menos o que está em estruturação); a F2 tinha deixado os 12 da F1.
+  expect(hrefs.length).toBe(14);
   for (const href of hrefs) {
     // Âncora na mesma página (ex.: contratos → #conferencia) não gera resposta nova.
     const res = await page.goto(href, { waitUntil: "domcontentloaded" });
