@@ -37,6 +37,7 @@ import { textoEmail, textoPlano } from "@/lib/notifications/texto-seguro";
 import { corpoMensagemNova } from "@/lib/notifications/corpo-e267-restante";
 import { registrarIntencaoDeAnunciar } from "@/lib/data/intencao-servidor";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { recusaDeCoerenciaDasFotos, recusaDeCoerenciaDoAnuncio } from "@/lib/fotos/coerencia-servidor";
 import { registrarAtivacao } from "@/lib/ativacao/servidor";
 import type { EligibilityState, QualityState } from "@/lib/qualification";
 import {
@@ -1117,6 +1118,9 @@ export async function loadPropertyForEdit(id: string): Promise<Property | null> 
  * (comodidades, proximidades, fotos) apagando e regravando. Best-effort nas
  * tabelas de enriquecimento — migração ausente não derruba a edição base.
  */
+/** #4572: a recusa de coerência num anúncio ativo chega antes de qualquer gravação. */
+const MSG_COERENCIA_NADA_GRAVADO = "Nada foi alterado: o anúncio continua com as fotos de antes.";
+
 export async function updateProperty(id: string, entrada: PropertyInput): Promise<ActionResult> {
   // TIPO-CHACARA-B: o ponto marcado pelo dono vale no lugar da geocodificação do endereço.
   const input = aplicarPontoChacara(entrada);
@@ -1189,6 +1193,14 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
   if (linkVideo && linkVideo !== (antes as { video_url?: string | null } | null)?.video_url) {
     const v = await verificarLinkVideo(linkVideo);
     if (!v.ok) return { ok: false, error: v.erro };
+  }
+
+  // E1436 (#4572, mordida da Pista 3): num anúncio ATIVO as fotos gravadas em property_photos ficam públicas na hora —
+  // no "Publicar" e no "Salvar sem publicar" (que não despublica). A trava de coerência julga as fotos PEDIDAS antes de
+  // qualquer gravação: recusou, nada muda e o anúncio continua com as fotos de antes.
+  if (antes?.status === "active") {
+    const misturadasAoVivo = await recusaDeCoerenciaDasFotos(createAdminClient(), id, user.id, input.photoUrls ?? []);
+    if (misturadasAoVivo) return { ok: false, id, error: `${misturadasAoVivo} ${MSG_COERENCIA_NADA_GRAVADO}` };
   }
 
   // Fotos ANTES do status: o banco só deixa publicar com 8 fotos gravadas em
@@ -1400,6 +1412,10 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
     if (semRespostas) return { ok: false, id, error: `${semRespostas} Suas alterações foram salvas.` };
     const falta = await faltaParaPublicar(supabase, user.id, id);
     if (falta) return { ok: false, id, error: `${falta} Suas alterações foram salvas.` };
+    // E1436: o conjunto de fotos julgado misturado (fotos_coerencia) só publica com a confirmação do dono de que são do
+    // mesmo imóvel; a recusa nomeia as fotos e diz o que fazer. Sem veredito, coerente ou confirmado: segue.
+    const misturadas = await recusaDeCoerenciaDoAnuncio(createAdminClient(), id, user.id);
+    if (misturadas) return { ok: false, id, error: `${misturadas} Suas alterações foram salvas.` };
     if (antes?.status !== "active") {
       const semAceite = await exigirAceiteIa(supabase, id, input.aceiteIa, user.id);
       if (semAceite) return { ok: false, id, error: `${semAceite} Suas alterações foram salvas.` };
@@ -2533,6 +2549,10 @@ export async function reativarAnuncio(id: string): Promise<ResultadoPausa> {
     const { count } = await supabase.from("anuncio_aceites_ia").select("id", { count: "exact", head: true }).eq("property_id", id).eq("versao_termo", TERMO_IA_VERSAO);
     if (!count) faltas.push({ rotulo: "Aceite do termo da IA (confira o texto e aceite na etapa Revisar)", href: editar });
   }
+  // E1436 (#4572, mordida da Pista 3): reativar põe as fotos gravadas de volta em público — a mesma trava de coerência
+  // da publicação, antes da mudança de estado.
+  const misturadas = await recusaDeCoerenciaDoAnuncio(createAdminClient(), id, userId);
+  if (misturadas) faltas.push({ rotulo: misturadas, href: editar });
   if (faltas.length) return { ok: false, erro: "Para reativar, falta:", faltas };
   // Pela sessão do dono: os gatilhos de publicação do banco (documento, fotos, padrão mínimo, laudo, IA) valem aqui.
   const { data, error } = await supabase.from("properties").update({ status: "active" }).eq("id", id).eq("owner_id", userId).eq("status", "paused").select("id");
