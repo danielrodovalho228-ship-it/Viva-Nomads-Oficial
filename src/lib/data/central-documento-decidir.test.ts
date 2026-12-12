@@ -21,6 +21,7 @@ const ASSISTENTE = ler("../../app/(dashboard)/dashboard/imoveis/novo/page.tsx");
 const EDITOR = ler("../../app/(dashboard)/dashboard/imoveis/[id]/editar/editar-client.tsx");
 const EDITOR_PAGE = ler("../../app/(dashboard)/dashboard/imoveis/[id]/editar/page.tsx");
 const PRONT_SERV = ler("../anuncio/prontidao-servidor.ts");
+const CHECKLIST = ler("../../app/(dashboard)/dashboard/imoveis/novo/checklist-publicar.tsx");
 const ADMIN_DOCS = ler("../../app/(dashboard)/admin/documentos/admin-documentos-client.tsx");
 
 function corpoDe(fonte: string, cabeca: string): string {
@@ -61,6 +62,10 @@ test("assistente, prontidão do servidor e editor: o rascunho com o documento em
   assert.match(ASSISTENTE, /documentoEmAnaliseBasta: editingId \? undefined : true,/);
   assert.match(PRONT_SERV, /if \(p\.status === "draft"\) f\.documentoEmAnaliseBasta = true;/);
   assert.match(EDITOR, /documentoEmAnaliseBasta: property\.status === "draft" \? fatos\?\.documentoEmAnaliseBasta : undefined,/);
+  // O item cumprido por estar em análise continua a dizer que está em análise (no editor e no checklist do assistente).
+  assert.match(EDITOR, /const docEmAnalise = comp\.obrigatorios\.find\(\(i\) => i\.key === "documento" && i\.emAnalise\) \?\? null;/);
+  assert.match(EDITOR, /data-testid="documento-em-analise"[^>]*>\s*Documento do imóvel: \{docEmAnalise\.detalhe\}\./);
+  assert.match(CHECKLIST, /\{\(!c\.ok \|\| c\.emAnalise\) && c\.detalhe && /);
 });
 
 test("a tela de documentos diz as frases do mockup; o editor do dono mostra a recusa com o motivo", () => {

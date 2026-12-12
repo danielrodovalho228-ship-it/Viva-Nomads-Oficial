@@ -33,6 +33,7 @@ import { after } from "next/server";
 import { cookies } from "next/headers";
 import { revalidarAnuncio } from "@/lib/anuncio/revalidar";
 import { enviarParaRevisao } from "@/lib/central/revisao-servidor";
+import { documentoPermiteEnviar } from "@/lib/central/documento-revisao";
 import { createClient } from "@/lib/supabase/server";
 import { dentroDoLimite, HORA, DIA as DIA_SEGUNDOS } from "@/lib/limites";
 import { textoEmail, textoPlano } from "@/lib/notifications/texto-seguro";
@@ -883,7 +884,9 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
   // Qualificação POR IMÓVEL: a que está à espera (sem imóvel) é ligada a este
   // imóvel novo. Publicar exige que ELA tenha o documento aprovado.
   const qualificacao = await qualificacaoDoImovel(supabase, user.id, null);
-  if (!input.asDraft && qualificacao.status !== "approved") {
+  // Central, fatia 1c: o anúncio novo vai à revisão com o documento aprovado ou em análise; a Central só o põe no ar
+  // com o documento aprovado (decidir_revisao_anuncio confere no banco).
+  if (!input.asDraft && !documentoPermiteEnviar(qualificacao.status)) {
     return {
       ok: false,
       error: "Documentação do imóvel ainda não aprovada. Salve como rascunho — a publicação libera após a verificação.",
@@ -1168,15 +1171,18 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
 
   // A3: (re)publicar exige o documento APROVADO — o mesmo portão do createProperty
   // (antes a edição publicava sem checar). O banco reforça (0056).
+  let docDoImovel: DocumentStatus | null = null;
   if (input.asDraft === false) {
     // Documento DESTE imóvel (não o último do dono).
     const q = await qualificacaoDoImovel(supabase, user.id, id);
-    if (q.status !== "approved") {
+    // Central, fatia 1c: em análise basta para o anúncio novo (vai à revisão); o já publicado é conferido abaixo.
+    if (!documentoPermiteEnviar(q.status)) {
       return {
         ok: false,
         error: "Documentação do imóvel ainda não aprovada. Salve como rascunho — a publicação libera após a verificação.",
       };
     }
+    docDoImovel = q.status;
   }
 
   // Status ANTES da edição: só a PUBLICAÇÃO (rascunho/pausado → ativo) avisa
@@ -1185,6 +1191,14 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
   // Sem o estado anterior, a edição não sabe se é publicação (avisaria os pedidos de novo) nem grava o conforto:
   // para antes de qualquer gravação.
   if (erroAntes) return { ok: false, error: "Não foi possível salvar o anúncio agora. Tente de novo em instantes." };
+  // Central, fatia 1c: o documento em análise só basta para o anúncio NOVO (que vai à revisão); reativar o que já foi
+  // publicado continua a exigir o documento aprovado.
+  if (docDoImovel !== null && docDoImovel !== "approved" && antes?.status !== "draft") {
+    return {
+      ok: false,
+      error: "Documentação do imóvel ainda não aprovada. Salve como rascunho — a publicação libera após a verificação.",
+    };
+  }
 
   // E133 (d): link de vídeo NOVO (ou trocado) só da plataforma, existente e incorporável; o já gravado não é refeito.
   const linkVideo = input.videoUrl?.trim() || null;

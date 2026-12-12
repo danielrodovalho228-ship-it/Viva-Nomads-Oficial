@@ -31,9 +31,9 @@ const FATOS: FatosAnuncio = {
   privacidadeOk: true,
   documento: "approved",
   descricao: "x".repeat(200),
-  melhorar: [],
-  pct: 0,
-} as FatosAnuncio;
+  selo: false,
+  video: false,
+};
 
 const doc = (f: Partial<FatosAnuncio>) => prontidaoAnuncio({ ...FATOS, ...f }).obrigatorios.find((i) => i.key === "documento")!;
 

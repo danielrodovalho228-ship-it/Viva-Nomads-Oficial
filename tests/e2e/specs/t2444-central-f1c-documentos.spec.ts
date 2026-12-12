@@ -131,6 +131,11 @@ test.describe("T2444 — Central, fatia 1c: documentos por rever @central-f1c", 
   test("2. o dono com o documento em análise envia o anúncio novo: 'Enviado para revisão'", async ({ browser }) => {
     const page = await entrar(browser, dono.email, senha);
     await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto(`/dashboard/imoveis/${ids.imovel}/editar`, { waitUntil: "domcontentloaded" });
+    await expect(page.getByTestId("documento-em-analise")).toHaveText(
+      "Documento do imóvel: em análise pela equipe — pode enviar; o anúncio vai ao ar quando a Viva aprovar o documento."
+    );
+    await expect(page.getByRole("button", { name: "Publicar", exact: true })).toBeEnabled();
     await publicarPeloEditor(page, ids.imovel!);
     await expect(page.getByTestId("prontidao")).toHaveText("Enviado para revisão", { timeout: 30_000 });
     await expect

@@ -24,8 +24,8 @@ import {
  * T36 — CADASTRO COMPLETO DE PONTA A PONTA (laboratório). Contas NOVAS.
  * Dono pessoa física (plano Essencial) e inquilina, sem tocar nas personas:
  *  1. CPF do dono pela tela Conta → Documento (válido, mascarado).
- *  2. Imóvel (8 fotos geradas aqui) com o documento do imóvel NA FILA: o dono
- *     não consegue publicar (documento em análise).
+ *  2. Imóvel (8 fotos geradas aqui) com o documento do imóvel NA FILA: o editor diz que está em análise e já deixa
+ *     enviar à revisão (Central, fatia 1c).
  *  3. Admin: pré-conferência "Parece OK" → checklist → Aprovar.
  *  4. Dono publica pelo editor.
  *  5. Inquilina se candidata; o dono vê só o primeiro nome (identidade oculta).
@@ -78,10 +78,11 @@ test.describe("T36 — Cadastro completo, do CPF ao fechamento", () => {
     await expect(donoPage.getByTestId("documento-cadastrado")).toBeVisible({ timeout: 15_000 });
     await expect(donoPage.getByTestId("documento-cadastrado").getByLabel("CPF")).toHaveValue(CPF_MASCARADO);
 
-    // 2) Documento do imóvel em análise: o editor não deixa publicar.
+    // 2) Documento do imóvel em análise. Central, fatia 1c (ASSERÇÃO ALTERADA): antes o editor não deixava publicar; agora
+    // o anúncio novo pode ir à revisão com o documento em análise (a Central só o põe no ar com o documento aprovado).
     await donoPage.goto(`/dashboard/imoveis/${ids.imovel}/editar`, { waitUntil: "networkidle" });
-    await expect(donoPage.getByText(/Documento do imóvel aprovado \(em análise pela equipe/).first()).toBeVisible({ timeout: 15_000 });
-    await expect(donoPage.getByRole("button", { name: "Publicar", exact: true })).toBeDisabled();
+    await expect(donoPage.getByTestId("documento-em-analise")).toContainText("em análise pela equipe — pode enviar", { timeout: 15_000 });
+    await expect(donoPage.getByRole("button", { name: "Publicar", exact: true })).toBeEnabled();
     expect(await statusDoImovel(ids.imovel!)).toBe("draft");
     await donoPage.screenshot({ path: "tests/laboratorio/saida/t36-1-documento-em-analise.png", fullPage: true });
 
