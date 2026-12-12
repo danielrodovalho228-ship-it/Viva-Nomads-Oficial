@@ -27,6 +27,7 @@ import { mesesDoCartao, rotuloPreco } from "@/lib/cartao-preco";
 import { precoDoImovel, ROTULO_MENSAL, ROTULO_TOTAL_MES } from "@/lib/precos";
 import { totalDoCartaoDoDono } from "@/lib/cartao-modelo";
 import { EstadoDoAnuncio } from "@/components/anuncio/estado-anuncio";
+import { estadoDoDono } from "@/lib/central/revisao-anuncio";
 import { destinoDoCartao } from "@/lib/anuncio/destino-cartao";
 import { ORDENS, abasVisiveis, anunciosDaLista, filtrarEOrdenar, juntarCopiasAoPai, paginarAnuncios, textoContagemLista, textoMostrarMais, type AbaEstado, type OrdemLista } from "@/lib/anuncio/lista-meus-imoveis";
 
@@ -53,10 +54,13 @@ export function MyPropertiesClient({
   properties: real,
   prontidao = {},
   pausas = {},
+  revisoes = {},
 }: {
   properties: Property[];
   prontidao?: Record<string, Prontidao>;
   pausas?: Record<string, string | null>;
+  /** Central, fatia 1b: a última revisão de cada anúncio novo (à espera, ou devolvido com o motivo). */
+  revisoes?: Record<string, { estado: string; motivo: string | null }>;
 }) {
   const { on: demoOn } = useDemoMode();
   // E1324 (PR 2): a identidade não é condição para publicar — saiu do cartão (o E699 (a) a punha no "Falta para publicar").
@@ -267,6 +271,11 @@ export function MyPropertiesClient({
                     ) : (
                       <EstadoDoAnuncio id={p.id} status={p.status} motivo={pausas[p.id] ?? null} />
                     )}
+                    {p.status === "draft" && estadoDoDono(revisoes[p.id]) && (
+                      <span className="rounded-full bg-sage-100 px-3 py-1 text-xs font-semibold text-forest" data-testid="cartao-revisao">
+                        {estadoDoDono(revisoes[p.id])!.rotulo}
+                      </span>
+                    )}
                     <span className="inline-flex items-center gap-1 rounded-full border border-sage-200 px-3 py-1 text-xs font-medium text-ink">
                       {p.ownershipType !== "own" ? (
                         <>
@@ -308,6 +317,11 @@ export function MyPropertiesClient({
                     <Link href={destino} className="mt-2 font-title text-lg font-semibold text-ink hover:text-forest" data-testid="cartao-titulo-link">
                       {tituloDoCartao(p.title)}
                     </Link>
+                  )}
+                  {p.status === "draft" && revisoes[p.id]?.estado === "devolvido" && revisoes[p.id]?.motivo && (
+                    <p className="mt-1 text-sm text-ink" data-testid="cartao-revisao-motivo">
+                      O que a equipe pediu: {revisoes[p.id]!.motivo}
+                    </p>
                   )}
                   <div className="mt-1 flex gap-4 text-sm text-muted">
                     {/* E1331 (PR 2): zero não aparece como dado — sem quartos/banheiros, sem o ícone. */}

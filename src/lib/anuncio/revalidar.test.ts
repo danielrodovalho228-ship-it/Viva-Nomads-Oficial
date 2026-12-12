@@ -52,7 +52,10 @@ test("páginas públicas do anúncio têm revalidate <= 60 e as ações invalida
     const m = ler(p).match(/export const revalidate = (\d+);/);
     assert.ok(m && Number(m[1]) > 0 && Number(m[1]) <= 60, `${p} sem revalidate <= 60`);
   }
-  assert.equal((ler("lib/data/actions.ts").match(/revalidarAnuncio\(/g) ?? []).length, 5, "4 ações + revalidarPausa (E33)");
+  // ASSERÇÃO ALTERADA (Central, fatia 1b): o atualizar invalida também quando envia o anúncio novo para a revisão (sai
+  // mais cedo), e a aprovação da Central invalida ao pôr no ar.
+  assert.equal((ler("lib/data/actions.ts").match(/revalidarAnuncio\(/g) ?? []).length, 6, "4 ações + o envio para a revisão + revalidarPausa (E33)");
+  assert.match(ler("lib/data/revisao-anuncio-actions.ts"), /revalidarAnuncio\(propertyId, revalidatePath\)/);
   assert.match(ler("lib/data/documentos-admin.ts"), /revalidarAnuncio\(/);
 });
 

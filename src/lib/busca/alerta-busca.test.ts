@@ -76,8 +76,10 @@ test("servidor: alerta_ativo, idempotência por (busca, imóvel), fila dos proat
 
 test("publicar dispara o alerta (criar e editar) e o cron diário manda o resumo", () => {
   const acoes = ler("src/lib/data/actions.ts");
-  // Criar, editar e (64-B) reativar o anúncio pausado pelo dono.
-  assert.equal((acoes.match(/avisarBuscasDoImovel\(/g) ?? []).length, 3);
+  // ASSERÇÃO ALTERADA (Central, fatia 1b): o anúncio novo vai ao ar na aprovação da Central — o alerta sai daí. Nas acções
+  // do dono ficam o voltar ao ar pelo editor (pausado) e (64-B) o reativar.
+  assert.equal((acoes.match(/avisarBuscasDoImovel\(/g) ?? []).length, 2);
+  assert.match(ler("src/lib/data/revisao-anuncio-actions.ts"), /await avisarBuscasDoImovel\(propertyId\);/);
   assert.match(ler("src/app/api/cron/resumo-pedidos/route.ts"), /enviarResumosAlertaBusca\(\)/);
 });
 

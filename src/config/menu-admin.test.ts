@@ -27,7 +27,7 @@ test("ordem da barra (instantâneo): Visão geral, Pendências e os sete grupos"
   assert.deepEqual(forma, [
     "Visão geral",
     "Pendências",
-    "Anúncios e pessoas: Imóveis · Publicamos para você · Pedidos de moradia · Usuários · Documentos · Fotos de perfil · Ofensas no chat",
+    "Anúncios e pessoas: Imóveis · Revisão de anúncios · Publicamos para você · Pedidos de moradia · Usuários · Documentos · Fotos de perfil · Ofensas no chat",
     "Estadias: Contratos · Candidaturas · Solicitações de manutenção · Serviços do morador · Atendimento",
     "Rede: Parceiros · Avaliadores",
     "Cidades e marketing: Cidades · Destinos · Marketing",

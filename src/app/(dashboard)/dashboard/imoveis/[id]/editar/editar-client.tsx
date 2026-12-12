@@ -80,6 +80,7 @@ import { semQuedaDeRede } from "@/lib/erro-de-rede";
 import { salvarInstrucaoSaidaDoImovel } from "@/lib/data/estadia-actions";
 import { INSTRUCAO_SAIDA_MAX } from "@/lib/estadia/instrucao-saida";
 import { escalaDaBarra } from "@/lib/estilo/barra-progresso";
+import { estadoDoDono, type EstadoParaDono } from "@/lib/central/revisao-anuncio";
 
 const MIN_DESC = 60;
 
@@ -111,6 +112,7 @@ export function EditarImovelClient({
   rascunhoDasRespostas = null,
   rascunhoIlegivel = false,
   aceitesPorAssinar = 0,
+  revisao = null,
 }: {
   property: Property;
   demo: boolean;
@@ -126,6 +128,8 @@ export function EditarImovelClient({
   rascunhoIlegivel?: boolean;
   /** ORDEM-2403, adendo: propostas/candidaturas aceites ainda sem assinatura (mudar um valor não as alcança). */
   aceitesPorAssinar?: number;
+  /** Central, fatia 1b: o anúncio novo à espera da revisão, ou devolvido com o motivo (null = nada a dizer). */
+  revisao?: EstadoParaDono | null;
 }) {
   // ── Estado editável (prefill do imóvel carregado) ──────────────────────────
   const [title, setTitle] = useState(property.title ?? "");
@@ -269,6 +273,10 @@ export function EditarImovelClient({
   }, []);
   const [publicadoAgora, setPublicadoAgora] = useState(false);
   const publicado = publicadoAgora || property.status === "active";
+  // Central, fatia 1b: o Publicar do anúncio novo envia para a revisão; à espera, não há Publicar (devolvido, há: reenvia).
+  const [enviadoAgora, setEnviadoAgora] = useState(false);
+  const estadoRevisao = enviadoAgora ? estadoDoDono({ estado: "aguardando", motivo: null }) : revisao;
+  const aEspera = !publicado && !!estadoRevisao && !estadoRevisao.motivo;
   // ORDEM-DUET-1907/1915: o aviso da leitura falhada, pela função da regra (só no rascunho).
   const avisoRascunho = avisoDoRascunho({ rascunhoIlegivel, publicado });
 
@@ -349,7 +357,7 @@ export function EditarImovelClient({
     };
   }
 
-  async function saveSection(key: string, asDraft?: boolean): Promise<boolean> {
+  async function saveSection(key: string, asDraft?: boolean): Promise<boolean | "revisao"> {
     setSavingSection(key);
     setErro(null);
     setSavedSection(null);
@@ -387,7 +395,7 @@ export function EditarImovelClient({
     } else {
       setErro(res.error ?? "Não foi possível salvar.");
     }
-    return res.ok;
+    return res.ok && res.emRevisao ? "revisao" : res.ok;
   }
 
   // 65-B: enviar, trocar ou remover o arquivo grava NA HORA (o enviador já apagou o anterior do bucket).
@@ -407,7 +415,9 @@ export function EditarImovelClient({
   async function publish() {
     if (!comp.podePublicar || !aceitouIa) return;
     setPublishing(true);
-    if (await saveSection("publicar", false)) setPublicadoAgora(true);
+    const r = await saveSection("publicar", false);
+    if (r === "revisao") setEnviadoAgora(true);
+    else if (r) setPublicadoAgora(true);
     setPublishing(false);
   }
 
@@ -452,8 +462,20 @@ export function EditarImovelClient({
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="font-title text-lg font-semibold text-ink" data-testid="prontidao">
-              {publicado ? "Anúncio publicado" : comp.podePublicar ? "100% · Pronto para publicar" : `Anúncio ${comp.pct}% completo`}
+              {publicado ? "Anúncio publicado" : aEspera ? "Enviado para revisão" : comp.podePublicar ? "100% · Pronto para publicar" : `Anúncio ${comp.pct}% completo`}
             </p>
+            {!publicado && estadoRevisao && (
+              <div className="mt-1 text-sm text-ink" role="status" data-testid="revisao-estado">
+                <p>
+                  <span className="font-semibold">{estadoRevisao.rotulo}.</span> {estadoRevisao.texto}
+                </p>
+                {estadoRevisao.motivo && (
+                  <p className="mt-1" data-testid="revisao-motivo">
+                    O que a equipe pediu: {estadoRevisao.motivo}
+                  </p>
+                )}
+              </div>
+            )}
             {/* L2-A item 9 (D-V5): só o rascunho tem "Falta para publicar". Publicado, o que estiver em aberto é melhoria. */}
             {!comp.podePublicar && !publicado && (
               <p className="mt-1 text-sm text-muted">Falta para publicar: {comp.faltam.join(" · ")}</p>
@@ -509,7 +531,7 @@ export function EditarImovelClient({
                 )}
               </Button>
             )}
-            {!publicado && (
+            {!publicado && !aEspera && (
               <Button variant="gold" size="sm" onClick={publish} disabled={!comp.podePublicar || !aceitouIa || publishing}>
                 {publishing ? <Loader2 className="h-4 w-4 motion-safe:animate-spin" /> : null}
                 Publicar
