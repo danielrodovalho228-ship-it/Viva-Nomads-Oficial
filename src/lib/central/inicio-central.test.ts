@@ -1,6 +1,6 @@
 /*
   Central da equipe, fatia 1a (mockup central-equipe-sequencia-completa, tela 1 "Início da Central"): "O dia, de relance".
-    1. A linha do dia, no calendário de Brasília: "Sexta, 12 de dezembro. As filas e os alertas, por urgência."
+    1. A linha do dia, no calendário de Brasília: "Sexta, 11 de dezembro. As filas e os alertas, por urgência."
     2. As quatro contagens do topo, com o singular e o plural certos.
     3. As entradas da Central, na ordem do mockup, cada uma para a tela que já existe; as que ainda não existem (Pessoas da
        equipe e permissões, Investigações e rasto) entram com as suas fatias.
@@ -22,9 +22,10 @@ import {
 } from "./inicio-central.ts";
 
 test("a linha do dia, no calendário de Brasília", () => {
-  assert.equal(diaDeHoje(new Date("2026-12-12T12:00:00Z")), "Sexta, 12 de dezembro");
-  assert.equal(diaDeHoje(new Date("2026-12-13T02:30:00Z")), "Sexta, 12 de dezembro", "23h30 em Brasília ainda é sexta");
-  assert.equal(diaDeHoje(new Date("2026-12-13T03:30:00Z")), "Sábado, 13 de dezembro");
+  // O mockup diz "Sexta, 12 de dezembro" como exemplo; em 2026 o dia 12 de dezembro é um sábado.
+  assert.equal(diaDeHoje(new Date("2026-12-11T12:00:00Z")), "Sexta, 11 de dezembro");
+  assert.equal(diaDeHoje(new Date("2026-12-12T02:30:00Z")), "Sexta, 11 de dezembro", "23h30 em Brasília ainda é sexta");
+  assert.equal(diaDeHoje(new Date("2026-12-12T03:30:00Z")), "Sábado, 12 de dezembro");
   assert.equal(diaDeHoje(new Date("2027-01-04T15:00:00Z")), "Segunda, 4 de janeiro");
   assert.equal(TEXTO_DIA, "As filas e os alertas, por urgência.");
 });
