@@ -65,6 +65,7 @@ test("3 as acções da Central: admin com segundo fator, sem observador, porta c
   const quem = corpoDe(CENTRAL, "async function quemDecide(");
   assert.match(quem, /if \(!user \|\| !\(await ehAdmin\(supabase, user\.id\)\)\) return \{ ok: false, erro: "Sem permissão\." \};/);
   assert.match(quem, /const recusaQa = await recusaObservador\(user\.id\);/);
+  assert.match(quem, /const recusaQa = await recusaObservador\(user\.id\);\s*if \(recusaQa\) return \{ ok: false, erro: recusaQa \};/, "o observador da QA recebe a recusa e não decide");
   const aprovar = corpoDe(CENTRAL, "export async function aprovarAnuncioNaCentral(");
   assert.match(aprovar, /const pr = await prontidaoDoImovel\(servico, revisao\.owner_id, propertyId\);/);
   assert.match(aprovar, /if \(!pr\?\.podePublicar\)/);
