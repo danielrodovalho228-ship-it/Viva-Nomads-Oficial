@@ -39,12 +39,14 @@ test("Caução é linha separada, com o valor do 1º bloco pela regra do contrat
   const caucao = l.find((x) => x.chave === "caucao")!;
   // base: bloco padrão de 2 meses → 50% de 2 aluguéis = 1 aluguel.
   assert.equal(caucao.valor, formatBRL(base.monthlyPrice));
-  assert.match(caucao.nota!, /devolvida no fim/);
+  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes /devolvida no fim/; agora a Viva guarda e devolve depois da conferência de saída.
+  assert.match(caucao.nota!, /Paga dentro da Viva, que a guarda durante toda a estadia e a devolve no fim, depois da conferência de saída/);
   // ASSERÇÃO ALTERADA no E1076 (ORDEM-DUET-362; aprovada na ORDEM-DUET-366). Antes: /50% do valor de cada bloco, no máximo 3 vezes o valor mensal/.
   // Motivo: a frase dizia a regra antiga; a regra decidida no E1061 é metade do aluguel da estadia, com o mesmo teto.
   assert.match(caucao.nota!, /50% do aluguel da estadia, no máximo 3 vezes o valor mensal/);
-  assert.match(caucao.nota!, /direto ao proprietário/);
-  assert.match(caucao.nota!, /A Viva não recebe nem segura/);
+  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes /direto ao proprietário/ e /A Viva não recebe nem segura/ — invertidas.
+  assert.doesNotMatch(caucao.nota!, /direto ao proprietário|não recebe nem segura/);
+  assert.match(caucao.nota!, /com desconto só do que essa conferência provar\.$/);
   assert.equal(l.find((x) => x.chave === "viva")!.valor, formatBRL(0));
 });
 

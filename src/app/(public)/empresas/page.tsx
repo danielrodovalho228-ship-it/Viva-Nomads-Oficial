@@ -41,7 +41,7 @@ const BENEFICIOS = [
   "Contrato formal e assinatura digital, com tudo registrado na plataforma.",
   "Recibo mensal da estadia, emitido pelo proprietário.",
   "Nenhuma taxa para quem vem morar: a Viva Nomads não cobra o morador.",
-  `Caução de ${REGRA_CAUCAO}, paga direto ao proprietário, e conversa direta pela plataforma.`,
+  `Caução de ${REGRA_CAUCAO}, paga dentro da Viva, que a guarda durante a estadia, e conversa direta pela plataforma.`,
 ];
 
 /** E770: a taxa, pela regra das superfícies comerciais aprovadas (a taxa é do proprietário; quem vem morar não paga). */
@@ -80,7 +80,7 @@ export default function EmpresasPage() {
         subtitulo={
           <p>
             Imóveis mobiliados de 30 a 180 dias para mobilidade corporativa — prontos para morar, com
-            contrato formal e a negociação toda pela plataforma. O pagamento da estadia vai direto ao proprietário; a
+            contrato formal e a negociação toda pela plataforma. O valor mensal da estadia vai direto ao proprietário; a
             plataforma nunca toca nesse dinheiro.
           </p>
         }

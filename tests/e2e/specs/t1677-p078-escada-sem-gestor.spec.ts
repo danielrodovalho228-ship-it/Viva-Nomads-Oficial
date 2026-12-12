@@ -31,6 +31,8 @@ const SERVICOS = process.env.NEXT_PUBLIC_PARCEIROS_SERVICOS_PUBLICO === "on";
 const REGRAS_078 = ["plano-gestor-publico", "taxa-de-4-publica"];
 /** A frase da escada de /como-funciona e /para-proprietarios (FRASE_ESCADA_TAXAS), montada da regra. */
 const FRASE_ESCADA = `Quanto mais imóveis ativos, menor a taxa: ${escadaTaxasTexto()}. ${TEXTO_CARTEIRAS}`;
+// Varredura pública de 12/12/2026: a regra única dita à letra, com o eixo da escada (imóveis ativos).
+const TEXTO_REGRA_UNICA_HOJE = "Anunciar é grátis. A Viva cobra do proprietário de 12% a 6% sobre o valor total do contrato fechado, pela faixa de imóveis ativos. Sem mensalidade.";
 
 /** "Plano Gestor" ou 4% em contexto de taxa no texto da página inteira (linha a linha, como a varredura de src/). */
 async function gestorOuQuatroPorCento(page: Page): Promise<{ id: string; trecho: string }[]> {
@@ -81,7 +83,8 @@ test.describe("T1677 — P078: os números da decisão", { tag: ["@078", "@E564"
       "Carteira de 20 ou mais imóveis: taxa de 4% por contrato.",
     ];
     for (const frase of antigos) expect(achadosProibidos(frase).filter((a) => REGRAS_078.includes(a.id)), frase).not.toEqual([]);
-    for (const frase of [FRASE_ESCADA, `${escadaTaxasCurta()}. ${TEXTO_CARTEIRAS}`, "A Viva cobra 12% sobre o valor total do contrato fechado. Quanto mais imóveis, menor a taxa (até 6%)."]) {
+    // Alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): a regra única que passa é a de hoje (TEXTO_REGRA_UNICA, "de 12% a 6% … imóveis ativos").
+    for (const frase of [FRASE_ESCADA, `${escadaTaxasCurta()}. ${TEXTO_CARTEIRAS}`, TEXTO_REGRA_UNICA_HOJE]) {
       expect(achadosProibidos(frase).filter((a) => REGRAS_078.includes(a.id)), frase).toEqual([]);
     }
   });
@@ -95,8 +98,12 @@ for (const largura of [390, 1280] as const) {
       await abrir(page, "/");
       const bloco = page.getByTestId("bloco-proprietarios");
       await linhaDeCarteirasVisivel(page, bloco, largura);
-      await expect(bloco).toContainText("A Viva cobra 12% sobre o valor total do contrato fechado. Quanto mais imóveis, menor a taxa (até 6%). Sem mensalidade.");
-      await expect(bloco).toContainText(`Quanto mais imóveis, menor a taxa (até ${TAXA_MENOR_TEXTO}). Sem mensalidade. ${TEXTO_CARTEIRAS}`);
+      // Asserções alteradas (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes "A Viva cobra 12% … Quanto mais imóveis, menor a taxa (até 6%)" e a
+      // linha de carteiras solta; agora a home diz o eixo e a escada inteira (FRASE_ESCADA, que traz a linha de carteiras).
+      await expect(bloco).toContainText("A taxa de serviço da Viva é do proprietário, sobre o valor total do contrato fechado, pela faixa de imóveis ativos.");
+      await expect(bloco).toContainText(`${FRASE_ESCADA} Sem mensalidade.`);
+      await expect(bloco).not.toContainText("Quanto mais imóveis, menor");
+      expect(TAXA_MENOR_TEXTO).toBe("6%");
       await semGestorNemQuatroPorCento(page, "/");
       await semRolagemHorizontalNoCelular(page, largura);
     });
@@ -162,7 +169,8 @@ for (const largura of [390, 1280] as const) {
       await expect(resposta).toHaveCount(1);
       await linhaDeCarteirasVisivel(page, resposta, largura);
       await expect(resposta).toContainText(`Faixas por imóveis ativos (publicados, com documento aprovado e calendário em dia): ${escadaTaxasCurta()}. ${TEXTO_CARTEIRAS}`);
-      await expect(resposta).toContainText("Quanto mais imóveis, menor a taxa (até 6%). Sem mensalidade.");
+      // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes "Quanto mais imóveis, menor a taxa (até 6%). Sem mensalidade.".
+      await expect(resposta).toContainText(TEXTO_REGRA_UNICA_HOJE);
       await expect(resposta).not.toContainText("16 ou mais"); // ORDEM-DUET-534: antes a negação era de "16–19"
       // Com a resposta aberta, o texto da página inteira continua sem o Gestor e sem 4%.
       await semGestorNemQuatroPorCento(page, "/ajuda/proprietarios");
@@ -192,7 +200,8 @@ for (const largura of [390, 1280] as const) {
       const ultima = FAIXAS_COMISSAO_PADRAO[FAIXAS_COMISSAO_PADRAO.length - 1];
       await expect(linhas.last()).toContainText(rotuloFaixaTaxa(ultima, largura === 390));
       await expect(linhas.last()).toContainText("6%");
-      await expect(page.getByTestId("regra-unica")).toContainText("Quanto mais imóveis, menor a taxa (até 6%). Sem mensalidade.");
+      // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes "Quanto mais imóveis, menor a taxa (até 6%). Sem mensalidade.".
+      await expect(page.getByTestId("regra-unica")).toContainText(TEXTO_REGRA_UNICA_HOJE);
       await semGestorNemQuatroPorCento(page, "/precos");
       await semRolagemHorizontalNoCelular(page, largura);
     });

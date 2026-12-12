@@ -66,7 +66,8 @@ test.describe("T1838 — E1291 recrutamento de avaliadores", () => {
       const pagina = page.getByTestId("recrutamento-avaliador");
       await expect(pagina.locator('[data-cta="primary"]')).toHaveCount(1);
       const requisitos = page.getByTestId("recrutamento-requisitos");
-      await expect(requisitos).toContainText("Identidade verificada na Viva.");
+      // Asserção alterada (varredura pública de 12/12/2026, ordem do Daniel: a verificação de identidade está em preparação e não funciona para contas reais): o requisito diz o estado real.
+      await expect(requisitos).toContainText("Identidade verificada na Viva, quando a verificação estiver disponível (está em preparação).");
       expect(await pagina.evaluate((el) => {
         const req = el.querySelector('[data-testid="recrutamento-requisitos"]');
         const copia = el.cloneNode(true) as HTMLElement;

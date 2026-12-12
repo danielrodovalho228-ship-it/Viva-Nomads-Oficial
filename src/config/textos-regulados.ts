@@ -5,7 +5,8 @@
  *
  *  • Contato (E445): telefone, e-mail e redes sociais NUNCA são trocados entre as partes; a conversa fica no chat da Viva.
  *    (O fluxo de PARCEIROS tem regra própria já implementada — `src/lib/parceiros/` — e fica fora do gate, de forma explícita.)
- *  • Caução (desenho aprovado): paga direto ao proprietário, a Viva não recebe nem segura o dinheiro (`CAUCAO_FRASE`).
+ *  • Caução (decisão do Daniel, 11/12/2026): paga dentro da Viva, que a guarda durante toda a estadia e a devolve no fim, depois
+ *    da conferência de saída, com desconto só do que essa conferência provar (`CAUCAO_FRASE`). A mecânica da guarda não se descreve.
  *  • Taxas: uma regra única de cobrança (`TEXTO_REGRA_UNICA`); a escada completa das faixas + a linha das carteiras
  *    (E805 e prompt 078, `FRASE_ESCADA_TAXAS`). A cobrança na renovação NÃO entra nas páginas públicas enquanto aguarda o parecer jurídico.
  */

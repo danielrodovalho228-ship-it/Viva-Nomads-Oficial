@@ -44,7 +44,8 @@ for (const largura of [390, 1280]) {
       await expect(resposta).toBeVisible();
       await expect(resposta).toHaveText(
         // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
-        "A caução é de 50% do aluguel da estadia, no máximo 3 vezes o valor mensal, paga direto ao proprietário, à vista, no início de cada bloco do contrato.",
+        // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes "paga direto ao proprietário, à vista, …".
+        "A caução é de 50% do aluguel da estadia, no máximo 3 vezes o valor mensal, paga dentro da Viva, à vista, no início de cada bloco do contrato. A Viva guarda a caução durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do que essa conferência provar.",
       );
       // Nada da regra antiga: nem caução "combinada", nem "antes da entrada", nem "até 3 vezes" sem a base de 50%.
       await expect(page.getByText(/caução (é |são )?combinad|antes da entrada|Caução de até 3 vezes/i)).toHaveCount(0);

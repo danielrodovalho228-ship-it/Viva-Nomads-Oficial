@@ -23,7 +23,7 @@ const VALOR_DO_EXEMPLO = comissaoSobreContrato(COMPARE_ALUGUEL, COMPARE_MESES, F
 export const EXEMPLO_TAXA_VIVA = {
   pct: pctTexto(FAIXA_DO_EXEMPLO.taxa),
   valor: VALOR_DO_EXEMPLO,
-  texto: `${brlTaxa(VALOR_DO_EXEMPLO)} de taxa de serviço, ${MOMENTO_DA_TAXA_PUBLICO}. A porcentagem diminui para quem tem mais imóveis.`,
+  texto: `${brlTaxa(VALOR_DO_EXEMPLO)} de taxa de serviço, ${MOMENTO_DA_TAXA_PUBLICO}. A porcentagem diminui para quem tem mais imóveis ativos.`,
 } as const;
 export const COMPARE_RODAPE = `Valores de referência de ${COMPARE_REFERENCIA}, sujeitos a mudança pelas empresas. Cálculo ilustrativo.`;
 
@@ -48,7 +48,7 @@ export const LINHAS_COMPARE: readonly LinhaCompare[] = [
   {
     id: "viva",
     nome: "Viva Nomads",
-    regra: "12% sobre o valor total do contrato fechado (menor com mais imóveis), cobrado do proprietário. Sem mensalidade.",
+    regra: "12% sobre o valor total do contrato fechado (menor com mais imóveis ativos), cobrado do proprietário. Sem mensalidade.",
     pct: Math.round(TAXA_COMISSAO_PADRAO * 1000) / 1000,
     fonte: { nome: "Página de preços da Viva Nomads", url: "/precos" },
     conferidoEm: "2026-10-10",

@@ -69,8 +69,8 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Para o morador",
         paragrafos: [
-          "A Caução é paga direto ao proprietário e volta para você no fim do contrato, depois da conferência de saída, se não houver pendência combinada entre as partes.",
-          "A plataforma não recebe nem guarda esse dinheiro. Desconfie de qualquer pedido de pagamento fora do que está no contrato (veja /seguranca).",
+          "A Caução é paga dentro da Viva, que a guarda durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do que essa conferência provar.",
+          "Desconfie de qualquer pedido para pagar a Caução fora da Viva ou fora do que está no contrato (veja /seguranca).",
         ],
       },
       {
@@ -195,13 +195,13 @@ export const GUIAS: Guia[] = [
       {
         titulo: "Documento do morador",
         paragrafos: [
-          "Tenha à mão um documento oficial com foto. Ele é enviado dentro da plataforma, e você acompanha a análise no seu painel. Não envie documento por mensagem nem por e-mail comum.",
+          "Tenha à mão um documento oficial com foto. A verificação de identidade dentro da plataforma está em preparação e ainda não funciona para contas reais. Não envie documento por mensagem nem por e-mail comum.",
         ],
       },
       {
         titulo: "No fechamento",
         paragrafos: [
-          "O contrato é digital e assinado pelas duas partes. A Caução e o valor mensal seguem o que está no contrato; a plataforma não recebe esse dinheiro.",
+          "O contrato é digital e assinado pelas duas partes. O valor mensal segue o que está no contrato e vai direto ao proprietário; a Caução é paga dentro da Viva, que a guarda até o fim da estadia.",
         ],
       },
       {

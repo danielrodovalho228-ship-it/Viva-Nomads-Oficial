@@ -25,8 +25,8 @@ export default function TermsPage() {
 
         <Section title="2. Posição da plataforma (conectador)">
           O Viva Nomads <strong>não é locador, fiador, garantidor nem parte do contrato</strong>{" "}
-          de locação. Atua exclusivamente conectando as partes e oferecendo geração de contrato
-          (ZapSign); a verificação de identidade e a cotação de garantia locatícia com parceiros
+          de locação. Atua conectando as partes, oferecendo geração de contrato (ZapSign) e
+          guardando a caução (seção 5); a verificação de identidade e a cotação de garantia locatícia com parceiros
           estão em preparação. A relação locatícia é firmada diretamente entre proprietário e
           inquilino.
         </Section>
@@ -45,7 +45,9 @@ export default function TermsPage() {
 
         <Section title="5. Garantia locatícia">
           O contrato exige <strong>uma única</strong> garantia (seguro-fiança ou caução), nos
-          termos da lei.
+          termos da lei. A caução é paga dentro da plataforma, que a guarda durante toda a estadia
+          e a devolve no fim, depois da conferência de saída, com desconto só do que essa
+          conferência provar.
         </Section>
 
         <Section title="6. Qualificação do imóvel">

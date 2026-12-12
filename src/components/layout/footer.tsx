@@ -2,7 +2,7 @@ import Link from "next/link";
 import { PROMESSA_ESTADIA } from "@/config/textos-regulados";
 import { Logo } from "@/components/ui/logo";
 import { CITIES } from "@/lib/constants";
-import { SUPORTE_EMAIL } from "@/lib/site";
+import { CONTATO_EMAIL } from "@/lib/site";
 import { RedesOficiais } from "@/components/layout/redes-oficiais";
 import { PRECOS_VISIVEL } from "@/config/precos-visivel";
 import { EntrarNoRodape } from "@/components/layout/entrar-no-rodape";
@@ -23,8 +23,8 @@ export function Footer() {
               GitHub. A partir de xl ela não quebra (sobra o vão de 48 px da grade); abaixo, a coluna é estreita e quebra. */}
           <p className="mt-4 text-sm text-white/60 xl:whitespace-nowrap">
             Suporte:{" "}
-            <a href={`mailto:${SUPORTE_EMAIL}`} className="font-semibold text-white/80 hover:text-white">
-              {SUPORTE_EMAIL}
+            <a href={`mailto:${CONTATO_EMAIL}`} className="font-semibold text-white/80 hover:text-white">
+              {CONTATO_EMAIL}
             </a>
           </p>
           {/* E990 (coordenador, 10/12, ORDEM-DUET-2253): a linha da assistente volta, só "Assistente Viva" (sem prazo em horas). */}

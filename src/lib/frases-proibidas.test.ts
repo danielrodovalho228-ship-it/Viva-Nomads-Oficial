@@ -23,8 +23,21 @@ test("as regras pegam o que deve pegar e deixam passar o que é correto", () => 
     "contato-depois-do-aceite": ["telefone e contato direto só depois do aceite.", "Telefone e e-mail só aparecem depois do aceite.", "contato direto só depois do aceite"],
     "caucao-em-poupanca": ["Caução de até 3 vezes o valor mensal, depositada em poupança", "A Caução fica em uma poupança e volta", "Caução na poupança"],
     "taxa-cobrada-do-morador": ["a taxa é cobrada do morador no aceite", "taxa paga pelo inquilino"],
+    // Decisão do Daniel, 11/12/2026 (varredura pública de 12/12): as frases que o site publicava antes, uma a uma.
+    "caucao-fora-da-viva": [
+      "Caução de até 3 vezes o valor mensal, paga direto ao proprietário — a Viva não recebe nem segura esse dinheiro.",
+      "Caução de 50% do aluguel da estadia, paga direto ao proprietário, e contrato assinado digitalmente",
+      "A Viva Nomads não recebe o valor mensal nem a Caução.",
+      "O valor mensal e a caução não passam pela plataforma.",
+      "A Viva não recebe o dinheiro da reserva do imóvel nem da Caução.",
+      "a caução fica com o proprietário",
+    ],
   } as const;
   for (const [id, frases] of Object.entries(ruim)) for (const f of frases) assert.ok(achadosProibidos(f).some((a) => a.id === id), `${id}: ${f}`);
+  // A frase nova (decisão de 11/12/2026) e a que separa o valor mensal da caução passam.
+  for (const f of [CAUCAO_FRASE, "A Viva Nomads não recebe o valor mensal; a Caução é paga dentro da Viva, que a guarda até o fim da estadia.", "O valor mensal não passa pela plataforma; a caução é paga dentro da Viva, que a guarda até o fim da estadia."]) {
+    assert.deepEqual(achadosProibidos(f).filter((a) => a.id === "caucao-fora-da-viva"), [], f);
+  }
   const boa = [FRASE_CONVERSA_CHAT, PASSO_CONVERSE_TEXTO, DIFERENCIAL_CHAT, NOTA_CONTATO_MENSAGENS, NOTA_VISITA_DONO, CAUCAO_FRASE, TEXTO_REGRA_UNICA, "Nome completo depois do aceite; telefone nunca é trocado.", "O endereço exato só é liberado após o aceite da candidatura."];
   for (const f of boa) assert.deepEqual(achadosProibidos(f), [], f);
 });

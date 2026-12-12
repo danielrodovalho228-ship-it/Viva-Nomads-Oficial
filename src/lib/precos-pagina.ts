@@ -16,7 +16,7 @@ const TAXA_MINIMA = Math.min(...FAIXAS_COMISSAO_PADRAO.map((f) => f.taxa));
 export const DESTAQUES_PRECOS: readonly { n: string; t: string }[] = [
   { n: "R$ 0", t: "para anunciar" },
   { n: pctTexto(TAXA_COMISSAO_PADRAO), t: "só com contrato fechado" },
-  { n: `até ${pctTexto(TAXA_MINIMA)}`, t: "com mais imóveis" },
+  { n: `até ${pctTexto(TAXA_MINIMA)}`, t: "com mais imóveis ativos" },
   { n: "R$ 0", t: "para quem vem morar" },
 ];
 
@@ -53,7 +53,7 @@ export interface Opcional {
 
 /** "Se você precisar": 4 opcionais, só o que existe no produto. O texto da Caução vem de CAUCAO_FRASE na página. */
 export const OPCIONAIS_PRECOS = (caucaoFrase: string): readonly Opcional[] => [
-  { titulo: "Caução", texto: `${caucaoFrase} Devolvida ao fim da estadia.`, status: "Disponível", ok: true, href: "/como-funciona#garantias" },
+  { titulo: "Caução", texto: `${caucaoFrase} A Viva devolve no fim da estadia, depois da conferência de saída, com desconto só do que essa conferência provar.`, status: "Disponível", ok: true, href: "/como-funciona#garantias" },
   { titulo: "Outras modalidades", texto: "Outras modalidades de garantia locatícia: em breve. A plataforma não é a garantidora.", status: "Em breve", ok: false, href: "/como-funciona#garantias" },
   { titulo: "Fotografia profissional", texto: "Sessão de fotos do imóvel com parceiro, sob consulta.", status: "Via parceiro", ok: false, href: "/parceiros/fotografos" },
   {

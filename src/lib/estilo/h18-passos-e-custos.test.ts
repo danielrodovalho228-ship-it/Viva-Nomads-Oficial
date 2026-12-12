@@ -41,7 +41,8 @@ test('"3 passos": uma linha numerada sem caixas (sem borda, fundo de cartão nem
     // Asserção alterada (fecho do C3 pelo coordenador, 08/12): o passo 1 deixa de mencionar o selo.
     ["Anuncie de graça", "Fotos, valor e regras da casa."],
     ["Converse e escolha", "Os interessados falam com você pela plataforma; telefone e e-mail nunca são trocados."],
-    ["Feche com contrato", "Contrato digital de 30 a 180 dias, caução de ${REGRA_CAUCAO} e o valor mensal direto na sua conta."],
+    // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): a caução é paga dentro da Viva, que a guarda durante a estadia.
+    ["Feche com contrato", "Contrato digital de 30 a 180 dias, caução de ${REGRA_CAUCAO} paga dentro da Viva, que a guarda durante a estadia, e o valor mensal direto na sua conta."],
   ]);
   // Asserção alterada (E1370): o título leva o número do passo.
   assert.match(lista, /<h3 className="font-title text-lg font-semibold text-ink">\{i \+ 1\}\. \{p\.t\}<\/h3>/);

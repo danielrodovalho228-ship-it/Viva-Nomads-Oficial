@@ -6,7 +6,7 @@ import Link from "next/link";
 import { AVISO_VALORES_BRUTOS, blocosBolso, blocosBolsoPeriodo, calcularBolso, NOTA_BOLSO } from "@/lib/cobranca/bolso";
 import { contaDoPeriodo, type CamposTotalMes } from "@/lib/precos";
 import { formatBRL, cn } from "@/lib/utils";
-import { SUPORTE_EMAIL } from "@/lib/site";
+import { CONTATO_EMAIL } from "@/lib/site";
 
 /**
  * "O que vai para o seu bolso" (ordem 6696611c, tela 10). A conta sai de calcularBolso → comissaoSobreContrato.
@@ -75,7 +75,7 @@ export function SimuladorBolso(p: {
         </label>
         {conta === undefined && (
         <label className="text-sm font-medium text-ink">
-          Imóveis seus na Viva
+          Imóveis ativos seus na Viva
           <input
             className="input mt-1 w-full" placeholder=" "
             inputMode="numeric"
@@ -107,7 +107,7 @@ export function SimuladorBolso(p: {
                   <dt className="text-ink">Taxa de serviço da Viva</dt>
                   <dd className="mt-1 font-semibold text-ink" data-testid="bolso-negociavel">
                     Taxa negociável:{" "}
-                    <Link href={`mailto:${SUPORTE_EMAIL}`} className="underline">
+                    <Link href={`mailto:${CONTATO_EMAIL}`} className="underline">
                       fale com a Viva
                     </Link>
                   </dd>

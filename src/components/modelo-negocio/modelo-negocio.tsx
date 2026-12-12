@@ -5,7 +5,7 @@ import Link from "next/link";
 import styles from "./modelo-negocio.module.css";
 import { FAIXAS_COMISSAO_PADRAO, faixaPorImoveisAtivos, pctTexto, comissaoSobreContrato as taxaSobreContrato, TEXTO_RENOVACAO_COMISSAO } from "@/lib/cobranca/regra";
 import { COMPARE_REFERENCIA, linhasPublicas } from "@/config/compare-precos";
-import { SUPORTE_EMAIL } from "@/lib/site";
+import { CONTATO_EMAIL } from "@/lib/site";
 import { TEXTO_CARTEIRAS } from "@/lib/planos/gestor";
 
 // ── REGRA ÚNICA (ordens bd296d53 e 2f80c58a; fonte: src/lib/cobranca/regra.ts) ──────────────
@@ -105,7 +105,7 @@ export function ModeloNegocio() {
         </header>
 
         <div className={styles.keymsg}>
-          <strong>Sem cobrança mensal fixa:</strong> a taxa é paga pelo proprietário. {TEXTO_RENOVACAO_COMISSAO} A Viva não recebe o dinheiro da reserva do imóvel nem da Caução.
+          <strong>Sem cobrança mensal fixa:</strong> a taxa é paga pelo proprietário. {TEXTO_RENOVACAO_COMISSAO} A Viva não recebe o valor mensal; a Caução é paga dentro da Viva, que a guarda até o fim da estadia.
         </div>
 
         {/* Cenários */}
@@ -208,7 +208,7 @@ export function ModeloNegocio() {
           </div>
           <p className={styles.note}>
             Imóvel ativo = publicado e aprovado. {TEXTO_CARTEIRAS}{" "}
-            <a href={`mailto:${SUPORTE_EMAIL}?subject=Carteira%20de%20im%C3%B3veis`}>Escreva para a Viva.</a>
+            <a href={`mailto:${CONTATO_EMAIL}?subject=Carteira%20de%20im%C3%B3veis`}>Escreva para a Viva.</a>
           </p>
         </div>
 

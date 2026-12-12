@@ -64,12 +64,15 @@ test("E1061: a candidatura com as datas escolhidas diz a caução do contrato pa
   const v = linhaCaucao({ ...base, inicioDesejado: "2026-12-01", fimDesejado: "2027-01-01" });
   assert.match(v, /nesta estadia \(31 dias\)/);
   assert.ok(v.startsWith(formatBRL(caucaoDaEstadiaEmDias(31, 2500))), v);
-  assert.match(v, /paga direto ao proprietário e devolvida no fim/);
+  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes "paga direto ao proprietário e devolvida no fim".
+  assert.match(v, /paga dentro da Viva e devolvida no fim, depois da conferência de saída$/);
+  assert.doesNotMatch(v, /direto ao proprietário/);
 });
 
 test("E1061: a candidatura sem datas continua a dizer a caução do 1º bloco da estadia mínima do anúncio", () => {
   const v = linhaCaucao(base);
-  assert.match(v, /no 1º bloco, paga direto ao proprietário e devolvida no fim/);
+  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes "no 1º bloco, paga direto ao proprietário e devolvida no fim".
+  assert.match(v, /no 1º bloco, paga dentro da Viva e devolvida no fim, depois da conferência de saída$/);
   assert.ok(v.startsWith(formatBRL(1250)), v);
 });
 

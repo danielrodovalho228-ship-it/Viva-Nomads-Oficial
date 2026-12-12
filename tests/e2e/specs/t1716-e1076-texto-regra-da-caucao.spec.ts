@@ -51,9 +51,12 @@ test.describe("T1716 — E1076: o texto-regra da caução diz '50% do aluguel da
       // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, alinhamento à regra final do I3 — #4420 — e ao #4452, ORDEM-DUET-2139): antes
       // "Paga direto ao proprietário e devolvida no fim" na nota; agora a nota é a LINHA_CAUCAO, que diz como se paga e quando
       // volta, e o "direto ao proprietário" mora na linha do topo do cartão.
-      await expect(linha).toContainText("paga à vista, no início de cada bloco. A devolução acontece no fim, depois da conferência de saída.");
+      // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): a caução é paga dentro da Viva, que a guarda e a devolve depois da conferência.
+      await expect(linha).toContainText("paga à vista dentro da Viva, no início de cada bloco. A Viva guarda a caução durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do que essa conferência provar.");
+      await expect(linha).not.toContainText("direto ao proprietário");
       await expect(linha, "o 'em partes' do #4452 não volta").not.toContainText("em partes");
-      await expect(page.getByTestId("cartao-nao-segura").first()).toHaveText("A Viva não segura dinheiro: o valor vai direto ao proprietário.");
+      // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): "A Viva não segura dinheiro" negaria a caução guardada; a linha fala do valor mensal.
+      await expect(page.getByTestId("cartao-nao-segura").first()).toHaveText("A Viva não recebe o valor mensal: ele vai direto ao proprietário.");
       await expect(linha, "a regra antiga saiu").not.toContainText(REGRA_ANTIGA);
       await linha.scrollIntoViewIfNeeded();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), `${largura} px: sem rolagem lateral`).toBeLessThanOrEqual(1);

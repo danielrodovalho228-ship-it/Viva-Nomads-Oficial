@@ -123,7 +123,7 @@ function CascaPedido({ editando }: { editando: boolean }) {
               <ShieldCheck className="mt-1 h-4 w-4 shrink-0 text-sage" aria-hidden />
               <span>
                 Toda a conversa acontece pela plataforma — é o que fica registrado. A Viva Nomads conecta e documenta; não
-                é locadora, fiadora nem intermediária de pagamento.{" "}
+                é locadora nem fiadora. O valor mensal vai direto ao proprietário; a caução é paga dentro da Viva.{" "}
                 <Link href="/como-funciona" className="font-medium text-forest underline underline-offset-2">
                   Como a Viva funciona
                 </Link>

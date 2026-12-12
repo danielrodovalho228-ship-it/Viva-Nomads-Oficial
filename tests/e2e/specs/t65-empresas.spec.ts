@@ -17,7 +17,8 @@ test("/empresas: menu, passos, FAQ e sem rolagem lateral a 390 px", async ({ pag
   // ORDEM-DUET-1920 (decisão do Gerente): a regra da caução vem da constante aprovada (REGRA_CAUCAO, PR 4347) e diz
   // "aluguel" porque a regra é essa. "aluguel" só é aceite DENTRO dessa regra; fora dela, a página continua sem "alugu".
   const texto = await page.locator("main").innerText();
-  const regra = "Caução de 50% do aluguel da estadia, no máximo 3 vezes o valor mensal, paga direto ao proprietário";
+  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): antes "…, paga direto ao proprietário".
+  const regra = "Caução de 50% do aluguel da estadia, no máximo 3 vezes o valor mensal, paga dentro da Viva, que a guarda durante a estadia";
   expect(texto).toContain(regra);
   expect(texto.split(regra).join(" ")).not.toMatch(/alugu/i);
   const sobra = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

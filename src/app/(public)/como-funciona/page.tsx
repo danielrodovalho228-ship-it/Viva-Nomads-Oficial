@@ -161,8 +161,8 @@ function GarantiasInquilino() {
             <div>
               <dt className="font-semibold text-ink">Para o proprietário</dt>
               <dd className="text-muted">
-                {CAUCAO_FRASE} Paga antes da entrada, cobre
-                danos ou valor mensal em aberto conforme o contrato — com tudo documentado.
+                {CAUCAO_FRASE} Paga antes da entrada; no fim, só o que a conferência de saída
+                provar é descontado — com tudo documentado.
               </dd>
             </div>
           </dl>
@@ -172,8 +172,8 @@ function GarantiasInquilino() {
         </div>
       </div>
       <p className="mt-4 text-xs text-muted">
-        A Viva Nomads conecta e documenta — não é fiadora, seguradora nem retém
-        valores. A caução segue a mesma regra em todo contrato: {REGRA_CAUCAO}.
+        A Viva Nomads conecta e documenta — não é fiadora nem seguradora. A caução fica guardada pela Viva
+        durante a estadia e segue a mesma regra em todo contrato: {REGRA_CAUCAO}.
       </p>
     </section>
   );
@@ -248,7 +248,7 @@ function DoisCaminhos() {
 /**
  * O que acontece DURANTE e ao FIM da estadia. Texto neutro e declaratório — sem
  * prazos inventados (aguarda parecer): a plataforma registra e documenta; o
- * dinheiro nunca passa por ela. Vistoria/dossiê NÃO entram aqui ainda (pós-QA).
+ * valor mensal vai direto ao proprietário, e a caução é paga dentro da Viva (decisão do Daniel, 11/12/2026). Vistoria/dossiê NÃO entram aqui ainda (pós-QA).
  */
 function DuranteDepois() {
   const itens = [
@@ -256,7 +256,7 @@ function DuranteDepois() {
       img: "/images/unicas/cf-pagamentos.webp",
       alt: "Pessoa organizando os pagamentos no computador em casa",
       title: "Pagamentos",
-      text: "Vão direto ao proprietário e ficam registrados na plataforma. Nada passa pela Viva Nomads.",
+      text: "O valor mensal vai direto ao proprietário e fica registrado na plataforma. A caução é paga dentro da Viva.",
     },
     {
       img: "/images/unicas/cf-renovacao.webp",
@@ -268,7 +268,7 @@ function DuranteDepois() {
       img: "/images/unicas/cf-devolucao.webp",
       alt: "Entrega das chaves ao fim da estadia",
       title: "Devolução da caução",
-      text: "Ao fim da estadia, conforme o contrato, com tudo documentado.",
+      text: "A Viva devolve no fim da estadia, depois da conferência de saída, com desconto só do que essa conferência provar.",
     },
   ];
   return (
@@ -287,8 +287,8 @@ function DuranteDepois() {
         ))}
       </div>
       <p className="mt-6 text-xs text-muted">
-        A Viva Nomads registra e documenta cada etapa — não retém valores nem é parte no
-        pagamento.
+        A Viva Nomads registra e documenta cada etapa — não recebe o valor mensal nem é parte nesse
+        pagamento; a caução fica guardada pela Viva até o fim da estadia.
       </p>
     </section>
   );

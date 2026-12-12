@@ -21,7 +21,8 @@ test("prompt 13: toda grade de caixas da página tem número PAR", () => {
 test("prompt 13: destaques vêm de regra.ts (12% e até 6%), sem número solto", () => {
   const textos = DESTAQUES_PRECOS.map((d) => `${d.n} ${d.t}`);
   assert.ok(textos.includes(`${pctTexto(TAXA_COMISSAO_PADRAO)} só com contrato fechado`));
-  assert.ok(textos.includes(`até ${pctTexto(Math.min(...FAIXAS_COMISSAO_PADRAO.map((f) => f.taxa)))} com mais imóveis`));
+  // Asserção alterada (varredura pública de 12/12/2026: o eixo da escada dito com todas as letras, imóveis ATIVOS (faixaPorImoveisAtivos)): antes "com mais imóveis".
+  assert.ok(textos.includes(`até ${pctTexto(Math.min(...FAIXAS_COMISSAO_PADRAO.map((f) => f.taxa)))} com mais imóveis ativos`));
   assert.deepEqual(textos.filter((t) => t.startsWith("R$ 0")), ["R$ 0 para anunciar", "R$ 0 para quem vem morar"]);
   assert.equal(FRASES_REGRA.length, 3);
 });

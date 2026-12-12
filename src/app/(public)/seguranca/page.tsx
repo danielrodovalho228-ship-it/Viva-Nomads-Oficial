@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/seguranca" },
   title: "Sua segurança",
   description:
-    "Como a Viva Nomads protege proprietários e moradores de golpes: conversa na plataforma, dinheiro direto ao proprietário e dossiê do morador.",
+    "Como a Viva Nomads protege contra golpes: conversa na plataforma, valor mensal direto ao proprietário, caução guardada pela Viva e dossiê do morador.",
 };
 
 const GOLPES = [
@@ -111,8 +111,10 @@ export default function SegurancaPage() {
           <Faq q="Como a Viva Nomads protege meu dinheiro?">
             <p>
               A plataforma <strong className="text-ink">nunca movimenta o valor mensal</strong>: ele vai
-              direto do morador para a conta do proprietário. A taxa de serviço da Viva é única por
-              contrato, transparente no fechamento.
+              direto do morador para a conta do proprietário. A caução é paga dentro da Viva, que a guarda
+              durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do
+              que essa conferência provar. A taxa de serviço da Viva é única por contrato, transparente no
+              fechamento.
             </p>
           </Faq>
           <Faq q="Por que a conversa fica na plataforma?">

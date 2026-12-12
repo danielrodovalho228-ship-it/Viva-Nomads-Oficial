@@ -25,10 +25,12 @@ for (const largura of [390, 1280]) {
       // dinheiro". Agora a linha da Caução traz a regra (paga à vista, no início de cada bloco; devolvida no fim) e o
       // "direto ao proprietário" mora na linha do topo do cartão, que vale para todo o dinheiro do anúncio. As duas
       // promessas continuam cobradas, cada uma onde a tela as mostra; e o "em partes" do #4452 não volta.
-      await expect(caucao).toContainText("paga à vista, no início de cada bloco");
-      await expect(caucao).toContainText("A devolução acontece no fim, depois da conferência de saída");
+      // Asserções alteradas (decisão do Daniel de 11/12/2026, varredura pública de 12/12): paga à vista dentro da Viva, guardada e devolvida depois da conferência de saída.
+      await expect(caucao).toContainText("paga à vista dentro da Viva, no início de cada bloco");
+      await expect(caucao).toContainText("A Viva guarda a caução durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do que essa conferência provar.");
       expect(await caucao.innerText()).not.toMatch(/em partes/i);
-      await expect(page.getByTestId("cartao-nao-segura").first()).toHaveText("A Viva não segura dinheiro: o valor vai direto ao proprietário.");
+      // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12): a linha fala só do valor mensal.
+      await expect(page.getByTestId("cartao-nao-segura").first()).toHaveText("A Viva não recebe o valor mensal: ele vai direto ao proprietário.");
       // O texto antigo ("depositada em poupança") não volta na linha da Caução.
       expect(await caucao.innerText()).not.toMatch(/poupan[çc]a/i);
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

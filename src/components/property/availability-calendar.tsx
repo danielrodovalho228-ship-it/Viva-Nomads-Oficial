@@ -401,7 +401,7 @@ export function AvailabilityCalendar({
               {erroEnvio && <p className="mt-2 text-sm text-red-600">{erroEnvio}</p>}
               <p className="mt-2 text-xs text-muted">
                 O envio abre a conversa com o proprietário — o pagamento é combinado
-                direto com ele. A plataforma não retém valores.
+                direto com ele. A plataforma não retém o valor mensal.
               </p>
             </div>
           )}

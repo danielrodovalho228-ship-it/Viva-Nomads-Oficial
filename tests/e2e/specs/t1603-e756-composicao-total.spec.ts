@@ -20,7 +20,8 @@ const REFERENCIA = {
   limpezas: "Limpezas de entrada e saída (uma vez): R$ 700",
   taxa: "Taxa da Viva para você R$ 0",
   // ASSERÇÃO ALTERADA (ORDEM-DUET-2139): antes "em partes"; a caução lê-se à vista, no início de cada bloco.
-  caucao: "Caução: 50% do aluguel da estadia, no máximo 3 vezes o valor mensal, paga à vista, no início de cada bloco. A devolução acontece no fim, depois da conferência de saída.",
+  // Asserção alterada (decisão do Daniel de 11/12/2026, varredura pública de 12/12).
+  caucao: "Caução: 50% do aluguel da estadia, no máximo 3 vezes o valor mensal, paga à vista dentro da Viva, no início de cada bloco. A Viva guarda a caução durante toda a estadia e a devolve no fim, depois da conferência de saída, com desconto só do que essa conferência provar.",
 };
 const CASOS = [{ meses: 1 }, { meses: 6 }];
 
