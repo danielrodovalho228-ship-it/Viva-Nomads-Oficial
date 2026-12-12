@@ -15,6 +15,7 @@ import type { ModoRota } from "@/lib/rotas/tempo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getProperty } from "@/lib/data/properties";
 import { despacharProativos, despacharTodosProativos, enfileirarProativo } from "@/lib/notifications/proativos-servidor";
+import { enfileirarAvisoDoAnuncio, podeAvisarDoAnuncio } from "@/lib/notifications/aviso-do-anuncio-servidor";
 import { imovelBateComBusca, type MinutosAte } from "@/lib/busca/alerta-busca";
 
 interface BuscaLinha {
@@ -41,7 +42,10 @@ async function minutosDoImovel(admin: NonNullable<ReturnType<typeof createAdminC
   return (d, modo) => tempos.get(chave(d, modo));
 }
 
-/** Imóvel acabou de ser PUBLICADO: registra e avisa as buscas salvas que ele atende. Best-effort. */
+/**
+ * Imóvel acabou de ser PUBLICADO (ou reactivado, E1450): registra e avisa as buscas salvas que ele atende, com a guarda
+ * dos 30 dias por morador e anúncio. Best-effort.
+ */
 export async function avisarBuscasDoImovel(imovelId: string): Promise<{ combinam: number; enviados: number }> {
   const admin = createAdminClient();
   if (!admin) return { combinam: 0, enviados: 0 };
@@ -56,12 +60,18 @@ export async function avisarBuscasDoImovel(imovelId: string): Promise<{ combinam
   const pessoas = new Set<string>();
   for (const busca of combinam) {
     try {
-      // Chave única (busca, imóvel): reenviar a publicação não duplica o aviso.
-      const { error } = await admin.from("alertas_busca_envios").insert({ busca_id: busca.id, imovel_id: imovelId });
-      if (error) continue;
       // A fila é por (pessoa, imóvel): duas buscas da mesma pessoa que acham este imóvel dão um cartão só.
-      await enfileirarProativo(admin, { usuarioId: busca.usuario_id, evento: "saved_search_match", refId: imovelId, extra: { busca_id: busca.id } });
-      pessoas.add(busca.usuario_id);
+      const nestaRonda = pessoas.has(busca.usuario_id);
+      // E1450: a guarda dos 30 dias (os dois canais): o morador avisado deste anúncio há 30 dias ou menos, pela busca
+      // ou pelo pedido, não é avisado de novo, e o par nem se regista (o disparo diário não o manda depois).
+      if (!nestaRonda && !(await podeAvisarDoAnuncio(admin, busca.usuario_id, imovelId))) continue;
+      // Chave única (busca, imóvel). Par já registado: o anúncio volta (reactivado ou republicado) depois da janela e
+      // a guarda deixou — o aviso sai de novo.
+      const { error } = await admin.from("alertas_busca_envios").insert({ busca_id: busca.id, imovel_id: imovelId });
+      if (error && error.code !== "23505") continue;
+      // A segunda busca da mesma pessoa só regista o par: o cartão desta pessoa já está na fila (a guarda barra-o).
+      if (nestaRonda) continue;
+      if (await enfileirarAvisoDoAnuncio(admin, { usuarioId: busca.usuario_id, evento: "saved_search_match", imovelId, extra: { busca_id: busca.id } })) pessoas.add(busca.usuario_id);
     } catch (e) {
       console.error("[avisarBuscasDoImovel] falha:", e);
     }
@@ -94,6 +104,8 @@ export async function enviarResumosAlertaBusca(): Promise<{ buscas: number; envi
         await admin.from("alertas_busca_envios").update({ enviado_em: new Date().toISOString() }).eq("busca_id", l.busca_id).eq("imovel_id", l.imovel_id).is("enviado_em", null);
         continue;
       }
+      // E1450: a guarda dos 30 dias vale também aqui (sem ela, o par pendente juntava um segundo aviso do mesmo anúncio).
+      if (!(await podeAvisarDoAnuncio(admin, b.usuario_id, l.imovel_id))) continue;
       await enfileirarProativo(admin, { usuarioId: b.usuario_id, evento: "saved_search_match", refId: l.imovel_id, extra: { busca_id: l.busca_id } });
     }
   }

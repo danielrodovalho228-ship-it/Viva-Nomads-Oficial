@@ -1093,15 +1093,8 @@ export async function createProperty(entrada: PropertyInput): Promise<ActionResu
     };
   }
   revalidarAnuncio(data.id as string, revalidatePath);
-  // Publicado agora: avisa os pedidos ativos que ele atende (dono e inquilino).
-  if (!input.asDraft) {
-    try {
-      await avisarPedidosDoImovel(data.id as string);
-      await avisarBuscasDoImovel(data.id as string);
-    } catch {
-      /* best-effort */
-    }
-  }
+  // Publicado agora: avisa os pedidos ativos que ele atende (dono e inquilino) e as buscas salvas.
+  if (!input.asDraft) await avisarPublicacao(data.id as string);
 
   await gravarNegociacao(supabase, user.id, data.id, input);
   return { ok: true, id: data.id };
@@ -1443,12 +1436,7 @@ export async function updateProperty(id: string, entrada: PropertyInput): Promis
   revalidarAnuncio(id, revalidatePath);
 
   if (input.asDraft === false && antes?.status !== "active") {
-    try {
-      await avisarPedidosDoImovel(id);
-      await avisarBuscasDoImovel(id);
-    } catch {
-      /* best-effort */
-    }
+    await avisarPublicacao(id);
     // Cartão do anúncio (cartões compartilháveis, T2): nasce ao publicar e fica em Meus imóveis → Cartão.
     const adm = createAdminClient();
     if (adm) await garantirCartao(adm, { tipo: "ownercard", usuarioId: user.id, propertyId: id }).catch(() => null);
@@ -2541,6 +2529,17 @@ export async function pausarAnuncio(id: string): Promise<ResultadoPausa> {
 }
 
 /**
+ * E1450: os avisos de um anúncio que passa a estar na busca — criado publicado, rascunho publicado ou pausado reactivado:
+ * os moradores com pedido compatível (e o dono, pelos pedidos que o anúncio atende) e os moradores com busca salva. Um
+ * caminho só para as três portas; a guarda dos 30 dias por morador e anúncio está nos dois avisos
+ * (src/lib/notifications/aviso-do-anuncio.ts). Best-effort: a falha de um canal não cala o outro nem a acção.
+ */
+async function avisarPublicacao(id: string): Promise<void> {
+  await avisarPedidosDoImovel(id).catch((e) => console.error("[avisarPublicacao] pedidos:", e instanceof Error ? e.message : e));
+  await avisarBuscasDoImovel(id).catch((e) => console.error("[avisarPublicacao] buscas:", e instanceof Error ? e.message : e));
+}
+
+/**
  * Reativar (dono): só o que ELE pausou, e pela MESMA porta da publicação — cidade aberta, prontidão (documento, fotos,
  * padrão mínimo…) e aceite do termo de IA quando a descrição veio da IA (E233-A: sem vaga no plano). Faltando algo: a lista do que falta, cada item com o link para resolver. Os gatilhos do banco conferem de novo.
  */
@@ -2573,7 +2572,8 @@ export async function reativarAnuncio(id: string): Promise<ResultadoPausa> {
   // Auditoria de erros (achado nº 2): nada de texto cru do banco na tela. As mensagens dos gatilhos de publicação
   // (em português, nossas) passam; o resto vira a frase em português (erroBancoPT).
   if (error || !data?.length) return { ok: false, erro: erroBancoPT(error, MSG_REATIVAR_FALHOU) };
-  await avisarBuscasDoImovel(id).catch(() => null);
+  // E1450: o MESMO caminho de avisos da publicação (antes só as buscas salvas; os pedidos compatíveis ficavam de fora).
+  await avisarPublicacao(id);
   revalidarPausa(id);
   return { ok: true, mensagem: "Anúncio reativado: ele voltou para a busca." };
 }
