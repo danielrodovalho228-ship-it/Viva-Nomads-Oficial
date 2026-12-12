@@ -14,6 +14,8 @@ import { mostrarAvisoReforma, numerosNaViva, type NumerosNaViva } from "@/lib/re
 import { AvisoReforma, EnquadramentoReforma } from "@/components/reforma/enquadramento-reforma";
 import { saidaPeloFim } from "@/lib/texto-do-periodo";
 import { linhaDaTaxa, mesDeGanhos, SUBTITULO_GANHOS } from "@/lib/painel/ganhos";
+import { seisMesesDeGanhos, type MesDoGrafico } from "@/lib/ferramentas/dia-a-dia";
+import { GraficoMeses } from "@/components/ferramentas/graficos";
 
 export const metadata: Metadata = { title: "Ganhos" };
 
@@ -26,6 +28,7 @@ export default async function GanhosPage() {
   // E545: um contrato por linha (inclusive em anúncio pausado depois de alugar) — não a carteira de anúncios ativos.
   const g = ganhosDoDono(isSupabaseConfigured() ? await getGanhosDoDono(undefined, { exigir: true }) : []);
   const reforma = await dadosDaReforma();
+  const seisMeses = await seisMesesDaConta();
   return (
     <div data-testid="ganhos">
       <PageTitle title="Ganhos" subtitle={SUBTITULO_GANHOS} />
@@ -52,6 +55,22 @@ export default async function GanhosPage() {
             <div data-testid="ganhos-a-comecar" data-valor={g.aComecar}>
               <StatCard label="Contratado a começar" value={formatBRL(g.aComecar)} icon={Hourglass} />
             </div>
+          </div>
+          {/* E1471, fatia 3: os 6 meses até o corrente, dos aluguéis registrados nos contratos desta conta. */}
+          <div className="mt-6">
+            {seisMeses ? (
+              <GraficoMeses
+                meses={seisMeses}
+                titulo="Os últimos 6 meses"
+                texto="Os aluguéis registrados nos seus contratos em cada mês, pela data do pagamento. A caução não entra."
+                testid="ganhos-seis-meses"
+                destaque={hojeBR().slice(0, 7)}
+              />
+            ) : (
+              <p className="rounded-xl border border-line bg-white p-4 text-sm text-muted" role="status" data-testid="ganhos-seis-meses-indisponivel">
+                Não conseguimos ler os pagamentos dos seus contratos agora, então o gráfico dos 6 meses não aparece. Tente de novo em instantes.
+              </p>
+            )}
           </div>
           <Panel title="Por contrato" className="mt-6">
             <ul className="divide-y divide-line" data-testid="ganhos-lista">
@@ -97,6 +116,20 @@ export default async function GanhosPage() {
       )}
     </div>
   );
+}
+
+/**
+ * E1471, fatia 3: os 6 meses dos pagamentos registrados nos contratos DESTE dono (getMeusContratos lê só os imóveis
+ * dele, sem os pagamentos anulados). Uma falha de leitura não vira "R$ 0": devolve null e a tela diz que não leu.
+ */
+async function seisMesesDaConta(): Promise<MesDoGrafico[] | null> {
+  if (!isSupabaseConfigured()) return seisMesesDeGanhos([], hojeBR());
+  try {
+    const contratos = await getMeusContratos({ exigir: true });
+    return seisMesesDeGanhos(contratos, hojeBR());
+  } catch {
+    return null;
+  }
 }
 
 /**

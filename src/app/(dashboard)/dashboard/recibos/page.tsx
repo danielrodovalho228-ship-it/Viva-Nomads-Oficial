@@ -8,6 +8,8 @@ import { recibosDaPessoa } from "@/lib/data/recibos";
 import { AVISO_FIXO, ROTULO_RECIBO, ehMes, filtrarRecibos, informeAnual, mesesComDocumento, resumoCarneLeao, rotuloMes } from "@/lib/recibos/regras";
 import { hojeBR } from "@/lib/utils";
 import { ROTULO_VER_CONTRATO, hrefContratoDono } from "@/lib/contratos/area-dono";
+import { anoDosRecibos, UM_RECIBO_POR_PAGAMENTO } from "@/lib/ferramentas/dia-a-dia";
+import { GraficoMeses } from "@/components/ferramentas/graficos";
 
 export const metadata: Metadata = { title: "Recibos e notas" };
 
@@ -70,8 +72,14 @@ export default async function RecibosPage({ searchParams }: { searchParams: Prom
         </Button>
       </form>
 
+      {/* E1471, fatia 3: o resumo do mês com o gráfico do ano — os recibos desta conta, o mês escolhido marcado. */}
+      <div className="mb-6">
+        <GraficoMeses meses={anoDosRecibos(doImovel, ano)} titulo={`O ano de ${ano}, mês a mês`} texto="A soma dos recibos confirmados em cada mês, a mesma conta do resumo. A caução não entra." testid="recibos-ano" destaque={mes} hrefDoMes={(m) => `?mes=${m}${qsImovel}`} />
+      </div>
+
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_340px]">
         <Panel title={`Documentos de ${rotuloMes(mes)}`} data-testid="recibos-lista">
+          <p className="mb-3 text-xs text-muted" data-testid="recibos-um-por-pagamento">{UM_RECIBO_POR_PAGAMENTO}</p>
           {lista.length === 0 ? (
             <EmptyState
               ilustracao="dinheiro"

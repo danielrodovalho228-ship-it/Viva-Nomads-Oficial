@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
+import { AVISO_LINK_NA_AGENDA } from "@/lib/ferramentas/dia-a-dia";
 import { BedDouble, CalendarDays, ChevronLeft, ChevronRight, List, LogIn, LogOut, Lock, MapPin, Video } from "lucide-react";
 import { Panel } from "@/components/dashboard/primitives";
 import { Avatar } from "@/components/ui/avatar";
@@ -96,7 +97,8 @@ function Linha({ i }: { i: ItemAgenda }) {
 export function AgendaClient({ itens, imoveis, hojeISO, imovelInicial = "" }: { itens: ItemAgenda[]; imoveis: { id: string; titulo: string }[]; hojeISO: string; imovelInicial?: string }) {
   const hoje = diaBrasilia(hojeISO) ?? hojeISO.slice(0, 10);
   const [vista, setVista] = useState<"mes" | "lista">("mes");
-  const [imovel, setImovel] = useState<string>(imoveis.some((p) => p.id === imovelInicial) ? imovelInicial : "");
+  // E1471, fatia 3: com um imóvel só, ele já vem escolhido — o cartão do calendário (e o aviso do link novo) aparece direto.
+  const [imovel, setImovel] = useState<string>(imoveis.some((p) => p.id === imovelInicial) ? imovelInicial : imoveis.length === 1 ? imoveis[0].id : "");
   const [cursor, setCursor] = useState({ ano: Number(hoje.slice(0, 4)), mes: Number(hoje.slice(5, 7)) });
   const [diaAberto, setDiaAberto] = useState<string>(hoje);
 
@@ -261,7 +263,7 @@ export function AgendaClient({ itens, imoveis, hojeISO, imovelInicial = "" }: { 
         <ExportarCalendario key={imovel} propertyId={imovel} />
       ) : (
         <p className="text-sm text-muted" data-testid="agenda-exportar-escolha">
-          Para exportar o calendário (.ics) para o Airbnb ou o Booking, escolha um imóvel acima.
+          Para exportar o calendário (.ics) para o Airbnb ou o Booking, escolha um imóvel acima. {AVISO_LINK_NA_AGENDA}
         </p>
       )}
     </div>

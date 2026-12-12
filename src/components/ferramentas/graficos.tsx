@@ -2,8 +2,10 @@
   E1471, fatia 2 (ferramentas do proprietário, mockups aprovados em 12/12/2026): os desenhos das ferramentas de decidir.
   Só desenham o que as contas puras (lib/ferramentas/decidir.ts) devolvem — nenhum número nasce aqui.
 */
+import Link from "next/link";
 import { formatBRL } from "@/lib/utils";
 import type { CurvaMobilia, EscadaDaTaxa as Escada, MesDoAno } from "@/lib/ferramentas/decidir";
+import type { MesDoGrafico } from "@/lib/ferramentas/dia-a-dia";
 
 /** O ano mês a mês: 12 colunas; o mês vazio aparece como coluna tracejada com "mês vazio" (nunca some). */
 export function GraficoAnoMesAMes({ meses }: { meses: MesDoAno[] }) {
@@ -97,6 +99,73 @@ export function CurvaDaMobilia({ curva }: { curva: CurvaMobilia }) {
         <span>mês 0 · {formatBRL(curva.pontos[0]?.acumulado ?? 0)}</span>
         <span>mês {ultimo}</span>
       </div>
+    </figure>
+  );
+}
+
+/**
+ * E1471, fatia 3: as barras de meses das ferramentas do dia a dia (os 6 meses de Ganhos, o ano do resumo do mês). Só
+ * desenha o que as contas puras (lib/ferramentas/dia-a-dia.ts) devolvem. O mês sem nada aparece tracejado, nunca some;
+ * `destaque` marca o mês escolhido; com `hrefDoMes`, cada mês abre o seu.
+ */
+export function GraficoMeses({
+  meses,
+  titulo,
+  texto,
+  testid,
+  destaque,
+  hrefDoMes,
+}: {
+  meses: MesDoGrafico[];
+  titulo: string;
+  texto: string;
+  testid: string;
+  destaque?: string;
+  hrefDoMes?: (mes: string) => string;
+}) {
+  const maior = Math.max(1, ...meses.map((m) => m.valor));
+  const colunas = meses.length === 12 ? "grid-cols-12" : "grid-cols-6";
+  return (
+    <figure className="rounded-xl border border-sage-200 bg-white p-4" data-testid={testid}>
+      <figcaption className="mb-3">
+        <span className="block font-title font-semibold text-ink">{titulo}</span>
+        <span className="block text-xs text-apoio">{texto}</span>
+      </figcaption>
+      <ol className={`grid h-36 ${colunas} items-end gap-1`} aria-label={titulo}>
+        {meses.map((m) => {
+          const altura = m.vazio ? 100 : Math.max(4, Math.round((m.valor / maior) * 100));
+          const marcado = destaque === m.mes;
+          const barra = (
+            <>
+              <span
+                className={m.vazio ? "w-full rounded-lg border border-dashed border-line bg-surface-2" : marcado ? "w-full rounded-lg bg-forest" : "w-full rounded-lg bg-sage"}
+                style={{ height: `${altura}%` }}
+                aria-hidden
+              />
+              <span className={marcado ? "text-[11px] font-semibold text-ink" : "text-[11px] text-apoio"}>{m.rotulo}</span>
+              <span className="sr-only">
+                {m.rotulo}: {m.vazio ? "nada registrado" : formatBRL(m.valor)}
+              </span>
+            </>
+          );
+          return (
+            <li key={m.mes} className="h-full" data-testid={`${testid}-mes`} data-mes={m.mes} data-vazio={m.vazio ? "sim" : "nao"} data-valor={m.valor} data-destaque={marcado ? "sim" : "nao"}>
+              {hrefDoMes ? (
+                <Link href={hrefDoMes(m.mes)} className="flex h-full flex-col items-center justify-end gap-1" aria-current={marcado ? "true" : undefined}>
+                  {barra}
+                </Link>
+              ) : (
+                <span className="flex h-full flex-col items-center justify-end gap-1">{barra}</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {meses.some((m) => m.vazio) && (
+        <p className="mt-2 flex items-center gap-2 text-xs text-apoio">
+          <span className="inline-block h-3 w-3 rounded-lg border border-dashed border-line bg-surface-2" aria-hidden /> mês sem nada registrado
+        </p>
+      )}
     </figure>
   );
 }
