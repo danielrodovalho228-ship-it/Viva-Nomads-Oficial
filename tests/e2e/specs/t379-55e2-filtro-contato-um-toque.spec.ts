@@ -3,6 +3,7 @@ import { test, expect, type Browser, type Page } from "@playwright/test";
 import { conversationId } from "../../../src/lib/messages/conversation-id";
 import { GUARD_NOTICE } from "../../../src/lib/messages/contact-guard";
 import { MSG_CONTATO_BLOQUEADO } from "../../../src/lib/respostas/regras";
+import { ENVIO_TRAVADO } from "../../../src/lib/mensagens/pergunta-tela";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, gravarMensagem, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /**
@@ -87,6 +88,9 @@ test.describe("T379 — 55-E2: filtro de contato bloqueando de verdade e o 1 toq
       const aviso = p.getByTestId("resposta-rapida-bloqueada");
       await expect(aviso, `${caso}: o aviso do bloqueio aparece`).toBeVisible({ timeout: 10_000 });
       const textoAviso = await aviso.innerText();
+      // Mensagens fatia 2 (tela 4): a trava vem na barra "Envio travado." e o botão fica desligado até o texto mudar.
+      await expect(p.getByTestId("conversa-envio-travado"), caso).toContainText(ENVIO_TRAVADO);
+      await expect(p.getByRole("button", { name: "Enviar", exact: true }), caso).toBeDisabled();
       await p.waitForTimeout(3_000);
       const depois = await mensagensDoDono();
       relatorio[`1-${caso}`] = { aviso: textoAviso, gravadas: depois.length - antes, campo: await p.getByTestId("mensagem-campo").inputValue() };

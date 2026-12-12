@@ -18,7 +18,8 @@ const tela = readFileSync(new URL("../../app/(dashboard)/dashboard/mensagens/mes
 test("E1059 — a frase da prova é recusada antes de enviar e a tela mostra o aviso do documento", () => {
   assert.equal(avisoAntesDeEnviar(PROVA).tipo, "documento");
   assert.match(tela, /setDocBloqueado\(aviso\.tipo === "documento"\);\s*if \(aviso\.tipo === "documento"\) return;/);
-  assert.match(tela, /\{docBloqueado && \(\s*<p role="alert"[^>]*data-testid="mensagens-documento-bloqueado">\s*\{DOCUMENTO_BLOQUEADO\}/);
+  // Mensagens fatia 2: o aviso vem na barra "Envio travado." (role="alert"), com o mesmo alvo e o mesmo texto.
+  assert.match(tela, /\{docBloqueado && \(\s*<BarraEnvioTravado testid="mensagens-documento-bloqueado">\s*\{DOCUMENTO_BLOQUEADO\}/);
 });
 
 test("E1059 — recusaDoEnvio: o aviso que o servidor mandou, nunca vazio; envio aceito ou termo ofensivo não são recusa", () => {
