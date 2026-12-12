@@ -6451,6 +6451,19 @@
       ],
       "specs": []
     },
+    "src/lib/data/pergunta-actions.ts#confiancaDeQuemPerguntou": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "src/lib/data/pergunta-actions.ts#estadoDaPergunta": {
+      "personas": [
+        "publico",
+        "inquilino"
+      ],
+      "specs": []
+    },
     "src/lib/data/pets-candidatura.ts#fichaPetsDaCandidatura": {
       "personas": [
         "proprietario"
