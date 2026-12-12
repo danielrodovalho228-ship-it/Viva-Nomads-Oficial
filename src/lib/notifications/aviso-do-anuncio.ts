@@ -38,3 +38,18 @@ export function avisadoHaPouco(linhas: readonly LinhaDoAviso[], agora: Date): bo
 export function cicloDoAviso(agora: Date): string {
   return agora.toISOString().slice(0, 10);
 }
+
+/**
+ * V1 (varredura da Code 2): o aviso deste par foi descartado na fila? Contam as linhas criadas desde o par (as de antes
+ * são de outro aviso). Sim só se houver um descarte e nenhuma linha enviada ou ainda na fila. Datas ilegíveis não contam;
+ * a data do par ilegível dá não (o par segue como antes).
+ */
+export function avisoDescartadoDesde(linhas: readonly LinhaDoAviso[], desde: string | null): boolean {
+  const t0 = Date.parse(String(desde ?? ""));
+  if (!Number.isFinite(t0)) return false;
+  const depois = linhas.filter((l) => {
+    const t = Date.parse(String(l.criado_em ?? ""));
+    return Number.isFinite(t) && t >= t0;
+  });
+  return depois.length > 0 && depois.every((l) => !l.enviado_em && Boolean(l.descartado_em));
+}

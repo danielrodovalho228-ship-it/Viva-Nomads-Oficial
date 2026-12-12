@@ -274,3 +274,75 @@ test("G5b (Pista 3) o cron, no mesmo caso mas com o aviso de há 10 dias: não e
   await enviarResumosAlertaBusca();
   assert.equal(fila().length, 1);
 });
+
+// ── G6 (V1) o par cujo aviso foi descartado fecha-se ─────────────────────────
+// A varredura da Code 2 (V1): o aviso da busca descartado na fila (pessoa com os avisos desligados, ou o anúncio já
+// indisponível) deixava o par pendente; o cron do dia seguinte enfileirava um aviso novo com o ciclo do dia, que se
+// descartava outra vez — uma linha nova por dia, para sempre, por cada par preso. Agora o par fecha-se como o descarte do
+// alerta desligado (enviado_em; cortado_em é só do interruptor, E1316).
+
+const par = (criadoEm: string) => ({ busca_id: BUSCA2, imovel_id: IMOVEL, criado_em: criadoEm, enviado_em: null, cortado_em: null });
+const descartado = (criadoEm: string, extra: Linha = {}) => aviso("saved_search_match", null, { criado_em: criadoEm, descartado_em: criadoEm, motivo_descarte: "indisponivel", ...extra });
+
+test("G6 (V1) o cron com o aviso do par descartado: fecha o par e não enfileira nada", async () => {
+  tabelas.buscas_salvas = [buscaSalva(BUSCA2)];
+  tabelas.alertas_busca_envios = [par(ha(3, new Date()))];
+  tabelas.emails_proativos = [descartado(ha(2, new Date()))];
+  await enviarResumosAlertaBusca();
+  assert.equal(fila().length, 1, "nenhuma linha nova na fila");
+  const p = tabelas.alertas_busca_envios[0];
+  assert.ok(p.enviado_em, "o par fecha-se (não volta ao cron)");
+  assert.equal(p.cortado_em, null, "cortado_em é só do interruptor (E1316)");
+  await enviarResumosAlertaBusca();
+  assert.equal(fila().length, 1, "no dia seguinte também não");
+});
+
+test("G6b (V1) descarte de ANTES do par não é deste par: o aviso entra (com o ciclo do dia) e o par fica pendente", async () => {
+  tabelas.buscas_salvas = [buscaSalva(BUSCA2)];
+  tabelas.alertas_busca_envios = [par(ha(1, new Date()))];
+  tabelas.emails_proativos = [descartado(ha(5, new Date()))];
+  await enviarResumosAlertaBusca();
+  assert.equal(fila().length, 2, "uma linha nova na fila");
+  assert.equal(tabelas.alertas_busca_envios[0].enviado_em, null);
+});
+
+test("G6c (V1) depois do descarte há um aviso na fila: o par não se fecha e nada entra", async () => {
+  tabelas.buscas_salvas = [buscaSalva(BUSCA2)];
+  tabelas.alertas_busca_envios = [par(ha(3, new Date()))];
+  tabelas.emails_proativos = [descartado(ha(2, new Date())), aviso("saved_search_match", null, { chave: "proativo:x:ciclo", criado_em: ha(1, new Date()) })];
+  await enviarResumosAlertaBusca();
+  assert.equal(fila().length, 2);
+  assert.equal(tabelas.alertas_busca_envios[0].enviado_em, null, "o aviso na fila vai sair e marca o par");
+});
+
+test("G6d (V1) leitura da fila que falha: o par não se fecha", async () => {
+  tabelas.buscas_salvas = [buscaSalva(BUSCA2)];
+  tabelas.alertas_busca_envios = [par(ha(3, new Date()))];
+  tabelas.emails_proativos = [descartado(ha(2, new Date()))];
+  falharLeituraDaFila = true;
+  await enviarResumosAlertaBusca();
+  assert.equal(tabelas.alertas_busca_envios[0].enviado_em, null);
+});
+
+test("G6e (V1) o descarte de outro canal (pedido compatível) não fecha o par da busca", async () => {
+  tabelas.buscas_salvas = [buscaSalva(BUSCA2)];
+  tabelas.alertas_busca_envios = [par(ha(3, new Date()))];
+  tabelas.emails_proativos = [aviso("pedido_imovel_novo", null, { criado_em: ha(2, new Date()), descartado_em: ha(2, new Date()) })];
+  await enviarResumosAlertaBusca();
+  assert.equal(tabelas.alertas_busca_envios[0].enviado_em, null);
+});
+
+test("G6f (V1) a regra pura avisoDescartadoDesde", () => {
+  const f = pura?.avisoDescartadoDesde ?? sem;
+  const l = (criado: string, enviado: string | null, descartado: string | null) => ({ criado_em: criado, enviado_em: enviado, descartado_em: descartado });
+  assert.equal(f([l(ha(2), null, ha(2))], ha(3)), true, "descartado depois do par");
+  assert.equal(f([l(ha(3), null, ha(3))], ha(3)), true, "no mesmo instante do par conta");
+  assert.equal(f([l(ha(4), null, ha(4))], ha(3)), false, "descarte de antes do par");
+  assert.equal(f([], ha(3)), false, "nada na fila");
+  assert.equal(f([l(ha(2), null, ha(2)), l(ha(1), ha(1), null)], ha(3)), false, "um enviado depois");
+  assert.equal(f([l(ha(2), null, ha(2)), l(ha(1), null, null)], ha(3)), false, "um na fila depois");
+  assert.equal(f([l(ha(2), null, ha(2))], "não é data"), false, "data do par ilegível");
+  assert.equal(f([l("não é data", null, ha(2))], ha(3)), false, "data da linha ilegível não conta");
+  assert.equal(f([l(ha(2), null, ha(2))], null), false);
+  assert.equal(f([l(ha(2), ha(2), ha(1))], ha(3)), false, "enviado conta como enviado, mesmo com descarte depois");
+});

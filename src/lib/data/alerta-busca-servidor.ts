@@ -15,7 +15,7 @@ import type { ModoRota } from "@/lib/rotas/tempo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getProperty } from "@/lib/data/properties";
 import { despacharProativos, despacharTodosProativos } from "@/lib/notifications/proativos-servidor";
-import { enfileirarAvisoDoAnuncio, podeAvisarDoAnuncio } from "@/lib/notifications/aviso-do-anuncio-servidor";
+import { avisoDaBuscaDescartado, enfileirarAvisoDoAnuncio, podeAvisarDoAnuncio } from "@/lib/notifications/aviso-do-anuncio-servidor";
 import { imovelBateComBusca, type MinutosAte } from "@/lib/busca/alerta-busca";
 
 interface BuscaLinha {
@@ -90,8 +90,8 @@ export async function enviarResumosAlertaBusca(): Promise<{ buscas: number; envi
   if (!admin) return { buscas: 0, enviados: 0 };
   // Achado 120: leitura que falha não decide nada. Antes, sem as buscas, cada pendência parecia de busca apagada/desligada
   // e era marcada como enviada ("descartada") — os alertas se perdiam. Agora a rodada só segue para o despacho.
-  const { data: linhas, error: erroLinhas } = await admin.from("alertas_busca_envios").select("busca_id, imovel_id").is("enviado_em", null).limit(1000);
-  const pend = erroLinhas ? [] : ((linhas ?? []) as { busca_id: string; imovel_id: string }[]);
+  const { data: linhas, error: erroLinhas } = await admin.from("alertas_busca_envios").select("busca_id, imovel_id, criado_em").is("enviado_em", null).limit(1000);
+  const pend = erroLinhas ? [] : ((linhas ?? []) as { busca_id: string; imovel_id: string; criado_em: string | null }[]);
   const ids = [...new Set(pend.map((l) => l.busca_id))];
   const { data: bs, error: erroBuscas } = ids.length ? await admin.from("buscas_salvas").select("id, usuario_id, alerta_ativo").in("id", ids) : { data: [], error: null };
   if (erroLinhas || erroBuscas) console.error("[alerta-busca] leitura falhou; as pendências ficam para a próxima rodada");
@@ -102,6 +102,15 @@ export async function enviarResumosAlertaBusca(): Promise<{ buscas: number; envi
       if (!b || b.alerta_ativo === false) {
         // Alerta desligado depois: a pendência vira "descartada" (enviado_em preenchido) para não acumular.
         await admin.from("alertas_busca_envios").update({ enviado_em: new Date().toISOString() }).eq("busca_id", l.busca_id).eq("imovel_id", l.imovel_id).is("enviado_em", null);
+        continue;
+      }
+      // V1 (varredura da Code 2): o aviso deste par já foi descartado na fila (avisos desligados ou anúncio indisponível) →
+      // o par fecha-se como o descarte do alerta desligado logo acima (enviado_em preenchido: não volta ao cron; cortado_em
+      // é só do interruptor, E1316). Antes ficava pendente e cada dia entrava um aviso novo com o ciclo do dia, descartado
+      // outra vez, para sempre.
+      if (await avisoDaBuscaDescartado(admin, b.usuario_id, l.imovel_id, l.criado_em)) {
+        const { error: erroFecho } = await admin.from("alertas_busca_envios").update({ enviado_em: new Date().toISOString() }).eq("busca_id", l.busca_id).eq("imovel_id", l.imovel_id).is("enviado_em", null);
+        if (erroFecho) console.error("[alerta-busca] fecho do par descartado falhou", { codigo: erroFecho.code });
         continue;
       }
       // E1450: a MESMA porta do aviso na hora — a guarda dos 30 dias (sem ela, o par pendente juntava um segundo aviso do
