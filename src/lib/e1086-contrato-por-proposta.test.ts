@@ -66,7 +66,9 @@ test("o servidor do fechamento: a reserva e o contrato filtram pela chave; nenhu
   const s = ler("lib/data/fechamento-servidor.ts");
   assert.match(s, /export async function lerReservaFechamento\(leadId: string, tipo: "comissao" \| "contrato", propostaId: string \| null\)/);
   assert.match(s, /export async function reservarFechamento\(leadId: string, tipo: "comissao" \| "contrato", propostaId: string \| null\)/);
-  assert.match(s, /export async function concluirFechamento\(leadId: string, tipo: "comissao" \| "contrato", propostaId: string \| null, externoId: string \| null\)/);
+  // ASSERÇÃO ALTERADA no ponto 7a (ordem do Gerente, 0394): a assinatura ganha o 5.º parâmetro opcional "valor" (o valor
+  // da cobrança da taxa, registado à criação). A chave do fechamento (propostaId) continua obrigatória, como antes.
+  assert.match(s, /export async function concluirFechamento\(leadId: string, tipo: "comissao" \| "contrato", propostaId: string \| null, externoId: string \| null, valor\?: number \| null\)/);
   assert.match(s, /insert\(\{ lead_id: leadId, tipo, proposta_id: propostaId \}\)/);
   // Ler, reservar (limpar a vencida), liberar, concluir e achar o contrato: os cinco passam pelo mesmo filtro.
   assert.equal((s.match(/daChave\(/g) ?? []).length, 5, "os cinco usos");
