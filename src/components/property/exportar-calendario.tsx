@@ -109,7 +109,7 @@ export function ExportarCalendario({ propertyId }: { propertyId: string }) {
               <RefreshCw className="h-4 w-4" aria-hidden /> Gerar outro link
             </button>
           )}
-          {avisoNovo && <p className="mt-2 text-sm text-muted" role="status" data-testid="exportar-calendario-outro-aviso">{avisoNovo}</p>}
+          {avisoNovo && <p className="mt-2 text-sm text-muted" data-testid="exportar-calendario-outro-aviso">{avisoNovo}</p>}
         </div>
       )}
     </div>
