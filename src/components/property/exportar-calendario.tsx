@@ -31,7 +31,6 @@ export function ExportarCalendario({ propertyId }: { propertyId: string }) {
       setAvisoNovo(mensagemDoOutroLink(null));
     } finally {
       setGerando(false);
-      setConfirmar(false);
     }
   }
 
