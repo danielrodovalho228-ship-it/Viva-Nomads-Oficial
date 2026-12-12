@@ -54,12 +54,13 @@ test("as entradas da Central, na ordem do mockup, para as telas que existem", ()
       ["credenciamento", "Credenciamento", "Avaliadores que se candidataram", "/admin/avaliadores#credenciamento"],
       ["dinheiro", "Dinheiro e documentos", "Pagamentos, cauções e notas em falta", "/admin/financeiro"],
       ["numeros", "Os números da Viva", "Funil, tempos, volume e dinheiro", "/admin/funil"],
+      ["equipe", "Pessoas da equipe e permissões", "Quem entra na Central e o que pode fazer", "/admin/equipe"],
       ["registo", "Registo de acções", "Quem fez o quê, e quando", "/admin/registo"],
       ["saude", "Saúde e alertas", "Cópias, sonda de saúde e erros", "/admin/sistema"],
     ]
   );
   const rotulos = ENTRADAS_CENTRAL.map((e) => e.rotulo);
-  assert.ok(!rotulos.includes("Pessoas da equipe e permissões"), "entra com a fatia 3");
+  // ASSERÇÃO ALTERADA (fatia 3b): "Pessoas da equipe e permissões" entrou na lista acima. Antes: não estava ("entra com a fatia 3").
   assert.ok(!rotulos.includes("Investigações e rasto"), "entra com a fatia 4");
 });
 

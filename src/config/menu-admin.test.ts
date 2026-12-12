@@ -32,7 +32,8 @@ test("ordem da barra (instantâneo): Visão geral, Pendências e os sete grupos"
     "Rede: Parceiros · Avaliadores",
     "Cidades e marketing: Cidades · Destinos · Marketing",
     "Números: Financeiro · Funil e indicadores · Eventos · Qualidade",
-    "Equipe: Central de Agentes · Registo de acções · Caixa dos Sócios",
+    // ASSERÇÃO ALTERADA (Central 3b): "Pessoas da equipe" entra no grupo Equipe. Antes: Central de Agentes · Registo de acções · Caixa dos Sócios.
+    "Equipe: Central de Agentes · Pessoas da equipe · Registo de acções · Caixa dos Sócios",
     "Sistema: Sistema e integrações · Dados e retenção · Dados de teste",
   ]);
 });
@@ -92,7 +93,8 @@ test("E216: o admin observador da QA não vê 'Caixa dos Sócios' na barra; o ad
   // Só a Caixa sai; E591: no lugar dela, "Premissas (leitura)". O resto da barra é igual.
   assert.deepEqual(obs, folhas(BARRA_ADMIN).map((h) => (h === "/admin/socios" ? "/admin/premissas" : h)));
   const equipe = barraAdminPara({ observadorQa: true }).find((g) => g.id === "admin-equipe");
-  assert.deepEqual(equipe?.filhos?.map((f) => f.href), ["/admin/agentes", "/admin/registo", "/admin/premissas"]);
+  // ASSERÇÃO ALTERADA (Central 3b): "Pessoas da equipe" (/admin/equipe, só leitura) entra no grupo. Antes: agentes, registo, premissas.
+  assert.deepEqual(equipe?.filhos?.map((f) => f.href), ["/admin/agentes", "/admin/equipe", "/admin/registo", "/admin/premissas"]);
   // A barra original não é alterada.
   assert.ok(folhas(BARRA_ADMIN).includes("/admin/socios"));
 });
