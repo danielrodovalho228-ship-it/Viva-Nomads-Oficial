@@ -27,7 +27,9 @@ test("as contagens do dia: as filas reais, sem teste nem equipe", () => {
   assert.match(SERV, /export async function contasForaDoNumero\(admin: Admin, teste: ReadonlySet<string>\): Promise<Set<string>>/);
   assert.doesNotMatch(SERV, /idsContasTeste\(/);
   assert.match(SERV, /\.from\("profiles"\)\.select\("id"\)\.eq\("role", "admin"\)/);
-  assert.match(SERV, /separarContasDeTeste\(/);
+  assert.match(SERV, /const c = separarContasDeTeste\(linhas, conta, desde, fora\);\s*return \{ reais: c\.n, fora: c\.deTeste\.length, maisAntigoEm: c\.maisAntigoEm \};/);
+  // O mesmo documento em duas linhas conta uma vez (como a fila de /admin/documentos).
+  assert.match(SERV, /if \(vistos\.has\(chave\)\) continue;/);
 });
 
 test("o /admin abre com \"O dia, de relance\"", () => {
