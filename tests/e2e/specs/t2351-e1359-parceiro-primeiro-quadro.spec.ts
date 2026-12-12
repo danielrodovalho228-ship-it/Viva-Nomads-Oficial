@@ -8,6 +8,9 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
   Em CADA entrada, todo topo que apareceu desde o 1º quadro (topo do computador e barra/sino do celular) é o do parceiro — nunca passa
   pelo do proprietário. Corre no modo de produção (PAINEL_SESSAO_SERVIDOR desligado); a t886 corre com o piloto e não via isto.
   390 e 1280, sessão real.
+  E1427 (menu único, 11/12): a faixa de cima é a MESMA para todos os papéis (sino · nome · foto · ≡) — já não há "topo do
+  proprietário" para aparecer por engano. O que segue o papel desde o 1º quadro é a barra de baixo do celular (data-papel):
+  a 390 px observa-se a barra; a 1280 px, a faixa e, no menu, o grupo "Meu trabalho de avaliador".
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
@@ -25,7 +28,7 @@ const ids: Record<string, string> = {};
 type Janela = { __papeis: string[] };
 
 async function papeisVistos(p: Page, w: number, entrada: string): Promise<string[]> {
-  const topo = w === 1280 ? p.getByTestId("topo-parceiro") : p.getByTestId("topo-celular").getByTestId("sino-parceiro-celular");
+  const topo = w === 1280 ? p.getByTestId("mu-faixa") : p.locator('nav[data-testid="mu-barra"][data-papel="parceiro"]:visible').first();
   await expect(topo, `${entrada}: topo do parceiro`).toBeVisible({ timeout: 25_000 });
   await p.waitForTimeout(2500);
   return [...new Set(await p.evaluate(() => (window as unknown as Janela).__papeis))];
@@ -56,19 +59,18 @@ test.describe("T2351 — /dashboard/parceiro nasce parceiro em todas as entradas
     await apagarContas(CASOS.map((c) => ids[`pessoa-${c.chave}`]).filter(Boolean));
   });
 
-  // Asserção alterada (E1404, 11/12): no celular (< 768 px) o painel não tem barra do topo — o topo do painel (sino, avatar) vive do tablet (768 px) para cima; a 390 px a Conta é a aba da barra de baixo (T2389). Antes: 390 px.
-  for (const [i, c] of CASOS.entries()) for (const w of [1280, 768] as const) {
+  // Asserção alterada (E1404, 11/12): 768 em vez de 390. Asserção alterada (E1427, menu único): de volta a 390 — o papel
+  // lê-se na barra de baixo (a faixa é igual para todos os papéis).
+  for (const [i, c] of CASOS.entries()) for (const w of [1280, 390] as const) {
     const pessoa = pessoas[i];
     test(`caso ${c.chave} (papel ${c.papel}${c.carimbo ? "" : " sem carimbo"}), a ${w} px: directa, 2 recarregamentos, vindo de /parceiros e aba nova — topo de parceiro desde o 1º quadro`, async ({ browser }) => {
-      const ctx = await browser.newContext({ viewport: { width: w, height: w === 768 ? 844 : 900 }, isMobile: w === 768 });
+      const ctx = await browser.newContext({ viewport: { width: w, height: w === 390 ? 844 : 900 }, isMobile: w === 390 });
       // Desde o 1º quadro de CADA carga: os papéis que o topo (computador), o topo do celular e a barra de baixo mostraram.
       await ctx.addInitScript(() => {
         const g = window as unknown as Janela;
         g.__papeis = [];
         const anota = () => {
-          for (const e of document.querySelectorAll<HTMLElement>("header[data-papel]")) if (e.offsetParent) g.__papeis.push(`topo:${e.dataset.papel}`);
           for (const e of document.querySelectorAll<HTMLElement>("nav[data-papel]")) if (e.offsetParent) g.__papeis.push(`barra:${e.dataset.papel}`);
-          for (const e of document.querySelectorAll<HTMLElement>('[data-testid^="sino-"][data-testid$="-celular"]')) if (e.offsetParent) g.__papeis.push(`sino:${e.dataset.testid}`);
         };
         new MutationObserver(anota).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-papel", "data-testid"] });
       });
@@ -93,7 +95,7 @@ test.describe("T2351 — /dashboard/parceiro nasce parceiro em todas as entradas
       porEntrada["5 aba nova"] = await papeisVistos(q, w, "5 aba nova");
       // A ronda não fica só nesta tela: passa pelo painel do proprietário (Meus imóveis) e volta.
       await q.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
-      await expect(q.locator("header[data-papel], nav[data-papel]").first()).toBeAttached({ timeout: 25_000 });
+      await expect(q.getByTestId("mu-faixa")).toBeAttached({ timeout: 25_000 });
       await q.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
       await q.waitForTimeout(2500);
       await q.goto("/dashboard/parceiro", { waitUntil: "commit" });
@@ -104,7 +106,13 @@ test.describe("T2351 — /dashboard/parceiro nasce parceiro em todas as entradas
 
       const fora = Object.fromEntries(Object.entries(porEntrada).map(([k, v]) => [k, v.filter((x) => !/parceiro(-celular)?$/.test(x))]));
       expect(fora, "papéis que não são de parceiro vistos em cada entrada").toEqual(Object.fromEntries(Object.keys(porEntrada).map((k) => [k, []])));
-      for (const [k, v] of Object.entries(porEntrada)) expect(v.length, `${k}: o topo foi observado`).toBeGreaterThan(0);
+      // A 390 a barra foi observada em todas as entradas; a 1280 não há barra (a faixa não tem papel): o menu tem o grupo do
+      // avaliador.
+      if (w === 390) for (const [k, v] of Object.entries(porEntrada)) expect(v.length, `${k}: a barra foi observada`).toBeGreaterThan(0);
+      else {
+        await q.getByTestId("mu-abrir-menu").click();
+        await expect(q.getByTestId("mu-grupo-avaliador"), "o menu tem o trabalho de avaliador").toBeVisible();
+      }
       await ctx.close();
     });
   }

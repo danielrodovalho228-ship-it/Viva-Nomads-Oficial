@@ -1,4 +1,5 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
+import { irPeloMenu } from "../fixtures/menu-unico";
 import { randomBytes } from "node:crypto";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
@@ -205,11 +206,10 @@ test.describe("T212 — ferramentas do proprietário (prompt 27)", () => {
       await t.screenshot({ path: `${SAIDA}/t212-lista-propostas-${largura}.png`, fullPage: true });
       await abrir(t, "/dashboard/notificacoes");
       await expect(t.getByTestId("aviso-proposta").first()).toContainText("Você recebeu uma proposta");
-      // MENUS-5 (#1392): sem menu lateral; a proposta se acha pelas abas, Pedidos › Propostas (subaba sem contador:
-      // no modelo de abas só Mensagens e Interessados têm número).
+      // MENUS-5 (#1392): sem menu lateral. E1427 (menu único): no computador a proposta acha-se pelo ≡ › Minha moradia ›
+      // Propostas (antes, as abas do topo, Pedidos › Propostas).
       if (largura === 1280) {
-        await t.getByTestId("aba-morador-pedidos").click();
-        await t.getByTestId("subaba-morador-propostas").click();
+        await irPeloMenu(t, "/dashboard/propostas", "moradia");
         await expect(t).toHaveURL(/\/dashboard\/propostas$/, { timeout: 20_000 });
         // E189: a mesma conta aberta da tabela e do detalhe.
         await expect(t.getByTestId("proposta-inquilino-conta").first()).toHaveText(/^4 × R\$\s?[\d.]+(,\d{2})?( \+ .+)? = R\$\s?[\d.]+(,\d{2})?$/, { timeout: 25_000 });

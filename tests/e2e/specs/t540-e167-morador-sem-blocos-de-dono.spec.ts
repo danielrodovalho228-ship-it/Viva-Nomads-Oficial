@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo, tornarContratoVigente } from "../fixtures/laboratorio";
+import { barraDoPapel } from "../fixtures/menu-unico";
 
 // Portão de #1483 (E217) e #1484 (E190 parte 2) (Pista C, 29/10): roda no lab-crítico deste PR.
 /*
@@ -58,12 +59,11 @@ test.describe("T540 — E167: o papel morador sem blocos nem abas de dono (model
       let abas: string[];
       if (w === 1280) {
         // As abas do morador provam que o papel ativo é o de morador (senão o teste não diz nada sobre o E167).
-        const topo = page.getByTestId("abas-morador");
-        await expect(topo).toBeVisible({ timeout: 30_000 });
-        await expect(page.getByTestId("abas-dono")).toHaveCount(0);
+        // Asserção alterada (E1427, menu único, 11/12): o topo de abas saiu; lê-se a barra de baixo (no DOM, escondida).
+        await expect(barraDoPapel(page)).toHaveAttribute("data-papel", "morador", { timeout: 30_000 });
         await expect(page.getByTestId("barra-lateral")).toHaveCount(0);
-        await expect(topo.locator("a")).toHaveText(MORADOR_5, { timeout: 30_000 });
-        abas = (await topo.locator("a").allInnerTexts()).map((t) => t.trim());
+        await expect(barraDoPapel(page).locator("[data-rotulo]")).toHaveText(MORADOR_5, { timeout: 30_000 });
+        abas = (await barraDoPapel(page).locator("[data-rotulo]").allTextContents()).map((t) => t.trim());
       } else {
         await expect.poll(() => rotulosDaBarra(page), { timeout: 30_000 }).toEqual(MORADOR_5);
         abas = await rotulosDaBarra(page);

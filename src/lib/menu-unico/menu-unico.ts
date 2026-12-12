@@ -224,3 +224,25 @@ export const FAIXA = { sino: HREF_SINO, foto: itemDaSecao("perfil").href } as co
 export const FORA_DO_MENU: readonly RegExp[] = [/^\/dashboard\/servicos(?:[/?#]|$)/, /^\/parceiros\/(?!avaliadores(?:[/?#]|$)|ativar(?:[/?#]|$))/, /^\/plano-gestor/, /#carteiras$/, /^\/dashboard\/assinatura/];
 
 export { SECOES_CONTA };
+
+/**
+ * A linha do cartão do topo do painel ("Ver perfil · <papéis>"): o que a conta é, do trabalho para a moradia. Sem saber
+ * o género da pessoa, o masculino genérico da casa (o mesmo de ROTULO_PAPEL).
+ */
+export function linhaDosPapeis(c: ContaDoMenu): string {
+  const lista = [c.equipe && "Equipe", c.proprietario && "Proprietário", c.avaliador && "Avaliador", c.morador && "morador"].filter(Boolean) as string[];
+  if (!lista.length) return "Conta";
+  const [primeiro, ...resto] = lista;
+  const nome = primeiro.charAt(0).toUpperCase() + primeiro.slice(1);
+  if (!resto.length) return nome;
+  return `${[nome, ...resto.slice(0, -1).map((r) => r.toLowerCase())].join(", ")} e ${resto[resto.length - 1].toLowerCase()}`;
+}
+
+/**
+ * O nome da tela na faixa: o da aba (E1421, "aba = cabeçalho = título"). O Início do painel chama-se "Início" na barra e
+ * no menu, por isso também na faixa (o cabeçalho antigo do app dizia "Painel"). O resto, o título que a casca já calcula.
+ */
+export function tituloDaFaixa(pathname: string, tituloDaCasca: string): string {
+  const p = pathname.replace(/\/+$/, "") || "/";
+  return p === aba(ABAS_MORADOR, "inicio").href ? aba(ABAS_MORADOR, "inicio").rotulo : tituloDaCasca;
+}

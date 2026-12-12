@@ -25,6 +25,12 @@ import { emProducaoVercel } from "../test-guard.ts";
 const RAIZ = new URL("../../../", import.meta.url).pathname;
 const ler = (p: string) => readFileSync(join(RAIZ, p), "utf8");
 const CASCA = "src/components/menu-unico/casca-menu-unico.tsx";
+/** E1427 (construção): as peças (faixa, painel, barra) que o protótipo e a casca real partilham. */
+const PECAS = "src/components/menu-unico/pecas.tsx";
+const REAL = "src/components/menu-unico/menu-unico-da-casca.tsx";
+const PUBLICO = "src/components/menu-unico/cabecalho-publico.tsx";
+const PAINEL_CASCA = "src/components/layout/dashboard-shell.tsx";
+const BARRA_REAL = "src/components/layout/mobile-tab-bar.tsx";
 const PAGINA = "src/app/laboratorio/prototipos/menu-unico/[pessoa]/page.tsx";
 
 /** Todas as combinações de papéis (com e sem estadia, com e sem carteira e indicações). */
@@ -37,19 +43,53 @@ function contas(): ContaDoMenu[] {
   return lista;
 }
 
+// Asserção alterada (E1427, construção): as peças saíram da casca do protótipo para pecas.tsx, que o protótipo e a casca
+// real usam; a trava passa a ler as peças e a conferir que o protótipo e a casca real montam as mesmas.
 test("1. uma lista só: o celular e o computador abrem o MESMO painel, da mesma função", () => {
-  const casca = fonteSemComentarios(ler(CASCA));
-  assert.equal(casca.match(/data-testid="mu-painel"/g)?.length, 1, "um painel só");
-  assert.equal(casca.match(/data-testid="mu-abrir-menu"/g)?.length, 1, "um ≡ só");
+  const pecas = fonteSemComentarios(ler(PECAS));
+  assert.equal(pecas.match(/data-testid="mu-painel"/g)?.length, 1, "um painel só");
+  assert.equal(pecas.match(/data-testid="mu-abrir-menu"/g)?.length, 1, "um ≡ só");
   // O painel não se esconde nem muda de lado por largura (sem lg:hidden / lg:block / lg:left / lg:static no painel).
-  const painel = casca.slice(casca.indexOf('id="mu-painel"'), casca.indexOf('data-testid="mu-painel"'));
+  const painel = pecas.slice(pecas.indexOf('id="mu-painel"'), pecas.indexOf('data-testid="mu-painel"'));
   assert.doesNotMatch(painel, /\b(?:lg|md|xl):(?:hidden|block|flex|static|relative|left-|inset-x)/);
   assert.match(painel, /fixed inset-y-0 right-0/, "entra pela direita");
-  // Nenhuma coluna fixa no computador: nada de <aside> nem de barra lateral na casca.
-  assert.doesNotMatch(casca, /<aside\b|barra-lateral|lg:grid-cols-\[/);
-  // A página monta o menu da função real, uma vez.
-  const pagina = fonteSemComentarios(ler(PAGINA));
-  assert.equal(pagina.match(/menuUnico\(/g)?.length, 1);
+  // Nenhuma coluna fixa no computador: nada de <aside> nem de barra lateral nas peças, no protótipo e na casca real.
+  for (const f of [PECAS, CASCA, REAL, PUBLICO]) assert.doesNotMatch(fonteSemComentarios(ler(f)), /<aside\b|barra-lateral|lg:grid-cols-\[/, f);
+  // O protótipo e a casca real montam as MESMAS peças.
+  for (const f of [CASCA, REAL]) {
+    const fonte = fonteSemComentarios(ler(f));
+    assert.match(fonte, /<FaixaMenuUnico\b/, f);
+    assert.match(fonte, /<PainelMenuUnico\b/, f);
+  }
+  // A página do protótipo e a casca real montam o menu da função real, uma vez.
+  assert.equal(fonteSemComentarios(ler(PAGINA)).match(/menuUnico\(/g)?.length, 1);
+  assert.equal(fonteSemComentarios(ler(REAL)).match(/menuUnico\(/g)?.length, 1);
+});
+
+test("construção: um menu só nas telas com sessão — painel (fora do /admin) e páginas públicas (a busca incluída)", () => {
+  const casca = fonteSemComentarios(ler(PAINEL_CASCA));
+  assert.equal(casca.match(/<MenuUnicoDaCasca\b/g)?.length, 1, "o painel monta o menu único uma vez");
+  // O menu antigo da Conta (avatar que abria a Conta) e o topo de abas do computador saíram da casca.
+  assert.doesNotMatch(casca, /<MenuConta\b|<TopoPainel\b|<Sino\b|contaCelular/);
+  // A faixa só não aparece no /admin (papelTopo nulo): lá fica o cabeçalho da equipe.
+  assert.match(casca, /const menuUnico = papelTopo \? \(/);
+  assert.match(casca, /\{menuUnico \?\? <AppHeader /);
+  // Páginas públicas: com sessão, a mesma faixa (Navbar e cabeçalho curto só sem sessão).
+  const publico = fonteSemComentarios(ler(PUBLICO));
+  assert.match(publico, /if \(!logado\) \{/);
+  assert.equal(publico.match(/<MenuUnicoDaCasca\b/g)?.length, 1);
+  const layout = fonteSemComentarios(ler("src/app/(public)/layout.tsx"));
+  assert.match(layout, /<CabecalhoPublico\b/);
+  assert.doesNotMatch(layout, /<Navbar\b|<AppHeader\b/);
+  // A busca não tem layout próprio que fuja do (public).
+  assert.ok(existsSync(join(RAIZ, "src/app/(public)/buscar")));
+});
+
+test("construção: a barra de baixo só com os botões de trabalho — sem aba Conta nem aba Menu, a mesma no site e no app", () => {
+  const barra = fonteSemComentarios(ler(BARRA_REAL));
+  assert.match(barra, /<BarraMenuUnico\b/);
+  assert.doesNotMatch(barra, /abaDaConta|abasDaBarraWeb|"Conta"|"Menu"/);
+  assert.deepEqual(ABAS_MORADOR.map((a) => a.rotulo), ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"]);
 });
 
 test("2. nenhum destino em dois sítios do menu (todas as combinações de papéis)", () => {
@@ -83,18 +123,24 @@ test("4. as capturas de referência existem: 5 pessoas × fechado/aberto × 390/
 });
 
 test("forma do v3.1: faixa sino · nome · foto · ≡ (≡ no fim, à direita); a foto vai ao Perfil e não abre o menu; X no topo do painel", () => {
-  const casca = fonteSemComentarios(ler(CASCA));
-  const faixa = casca.slice(casca.indexOf('data-testid="mu-faixa"'), casca.indexOf("</header>"));
+  // Asserção alterada (E1427, construção): a faixa mora nas peças (pecas.tsx); a foto é um destino (link na casca real,
+  // botão no protótipo) para o Perfil — nunca o ≡.
+  const pecas = fonteSemComentarios(ler(PECAS));
+  const faixa = pecas.slice(pecas.indexOf('data-testid="mu-faixa"'), pecas.indexOf("</header>"));
   const pos = ["mu-sino", "mu-titulo", "mu-foto", "mu-abrir-menu"].map((id) => faixa.indexOf(`data-testid="${id}"`));
   assert.ok(pos.every((p) => p > 0), pos.join());
   assert.deepEqual([...pos].sort((a, b) => a - b), pos, "ordem: sino, nome, foto, ≡");
-  const foto = faixa.slice(faixa.lastIndexOf("<button", pos[2]), pos[2]);
-  assert.match(foto, /ir\(\{ rotulo: "Perfil"/);
-  assert.doesNotMatch(foto, /setAberto/);
-  assert.match(casca, /aria-label="Fechar o menu"/);
-  assert.match(casca, /className="h-11 |h-11 items-center/, "faixa de 44 px no celular");
+  const foto = faixa.slice(faixa.lastIndexOf("<Destino", pos[2]), pos[2]);
+  assert.match(foto, /tela=\{\{ rotulo: "Perfil", href: perfil \}\}/);
+  assert.doesNotMatch(foto, /onAbrir|setAberto/);
+  assert.match(pecas, /aria-label="Fechar o menu"/);
+  assert.match(pecas, /"sticky top-0 z-30 flex h-11 items-center/, "faixa de 44 px no celular");
+  // O sino da casca real é o dos avisos, com o desenho da faixa; a foto da faixa é o Perfil (FAIXA.foto).
+  const real = fonteSemComentarios(ler(REAL));
+  assert.match(real, /sino=\{<SinoAvisos px="faixa" naFaixa \/>\}/);
+  assert.match(real, /perfil=\{FAIXA\.foto\}/);
   // Sem "Ver como": nada de troca de modo no menu.
-  assert.doesNotMatch(casca + fonteSemComentarios(ler("src/lib/menu-unico/menu-unico.ts")), /Ver como|modo-morador|modo-proprietario/);
+  assert.doesNotMatch(pecas + fonteSemComentarios(ler(CASCA)) + real + fonteSemComentarios(ler("src/lib/menu-unico/menu-unico.ts")), /Ver como|modo-morador|modo-proprietario/);
 });
 
 test("a Conta mora no menu (com Notificações e Avaliações) e fica fora da barra; 5 abas por papel; visitante sem barra", () => {
@@ -170,7 +216,7 @@ test("a rota do protótipo dá 404 em produção e não é indexada; as réguas 
     else process.env.VERCEL_ENV = antes;
   }
   const achados: string[] = [];
-  for (const f of [CASCA, PAGINA]) {
+  for (const f of [CASCA, PAGINA, PECAS, REAL, PUBLICO]) {
     const fonte = fonteSemComentarios(ler(f));
     if (/\bstyle=\{/.test(fonte)) achados.push(`${f}: style inline`);
     for (const m of fonte.matchAll(/#[0-9a-fA-F]{3,8}\b|\brgba?\(/g)) achados.push(`${f}: cor à mão ${m[0]}`);

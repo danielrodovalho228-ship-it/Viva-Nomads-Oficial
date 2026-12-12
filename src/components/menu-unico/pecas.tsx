@@ -1,0 +1,420 @@
+"use client";
+
+import { forwardRef } from "react";
+import Link from "next/link";
+import {
+  BadgeCheck,
+  Bell,
+  Building2,
+  ChevronRight,
+  CircleHelp,
+  ClipboardList,
+  House,
+  KeyRound,
+  LogOut,
+  Menu,
+  MessageSquare,
+  Plus,
+  Search,
+  ShieldCheck,
+  UserRound,
+  Users,
+  Wallet,
+  Wrench,
+  X,
+} from "lucide-react";
+import { Button, ButtonLink } from "@/components/ui/button";
+import { FotoDoAvatar } from "@/components/ui/foto-do-avatar";
+import { rostoDoAvatar } from "@/lib/avatar";
+import { ENTRAR_VISITANTE, MENU_VISITANTE, type IconeMenuUnico, type ItemMenuUnico, type MenuUnico } from "@/lib/menu-unico/menu-unico";
+import { cn } from "@/lib/utils";
+
+/*
+  E1427 — as PEÇAS do menu único (faixa, painel e barra de baixo), as mesmas no protótipo do laboratório e na casca real.
+  O desenho é o das capturas aprovadas (docs/capturas/e1427-menu-unico): a trava de fidelidade (t2401) compara o protótipo,
+  montado com estas peças, e a t2403 compara a casca real nas mesmas regiões. Mudar uma classe aqui muda as duas.
+
+  Um destino é um link de verdade na casca (`irPara` ausente) e um botão no protótipo (`irPara` presente: troca a tela
+  de ensaio sem sair da rota). As classes são as mesmas nos dois.
+*/
+
+export const ICONES_MENU_UNICO: Record<IconeMenuUnico, React.ComponentType<{ className?: string }>> = {
+  inicio: House,
+  moradia: KeyRound,
+  imoveis: Building2,
+  dinheiro: Wallet,
+  avaliador: BadgeCheck,
+  mensagens: MessageSquare,
+  ferramentas: Wrench,
+  anunciar: Plus,
+  conta: UserRound,
+  ajuda: CircleHelp,
+  equipe: ShieldCheck,
+  sair: LogOut,
+  buscar: Search,
+  pedir: ClipboardList,
+  proprietarios: Building2,
+  avaliadores: BadgeCheck,
+  comoFunciona: Users,
+};
+
+export interface Tela {
+  rotulo: string;
+  href: string;
+}
+
+/** Quem está no topo do painel e na bolinha da faixa. */
+export interface PessoaDoMenu {
+  nome: string;
+  /** Linha do cartão: "Ver perfil · <papeis>". */
+  papeis: string;
+  /** Foto de perfil (opcional): sem ela, as iniciais (o Avatar da casa). */
+  foto?: string | null;
+}
+
+/** Um destino: link (casca) ou botão (protótipo), com as mesmas classes. */
+const Destino = forwardRef<
+  HTMLElement,
+  { tela: Tela; irPara?: (t: Tela) => void; className: string; children: React.ReactNode; "aria-label"?: string; "aria-current"?: "page"; "data-testid"?: string; "data-href"?: string; onNavegar?: () => void }
+>(
+  function Destino({ tela, irPara, className, children, onNavegar, ...resto }, ref) {
+    if (irPara)
+      return (
+        <button ref={ref as React.Ref<HTMLButtonElement>} type="button" onClick={() => irPara(tela)} className={className} {...resto}>
+          {children}
+        </button>
+      );
+    return (
+      <Link ref={ref as React.Ref<HTMLAnchorElement>} href={tela.href} prefetch={false} onClick={onNavegar} className={className} {...resto}>
+        {children}
+      </Link>
+    );
+  },
+);
+
+/** A bolinha da foto (32 px na faixa, 48 px no cartão). Sem foto: as iniciais no verde-claro do mockup (sem nome: a silhueta). */
+function Bolinha({ pessoa, tamanho }: { pessoa: PessoaDoMenu; tamanho: 32 | 48 }) {
+  const rosto = rostoDoAvatar(pessoa.nome);
+  return (
+    <span className={cn("relative grid shrink-0 place-items-center rounded-full bg-sage-200 font-semibold text-forest-700", tamanho === 32 ? "size-8 text-xs" : "size-12")} data-testid="mu-bolinha" data-rosto={rosto.tipo}>
+      {rosto.tipo === "silhueta" ? <UserRound className="h-3/5 w-3/5" strokeWidth={1.75} aria-hidden /> : <span aria-hidden>{rosto.texto}</span>}
+      {pessoa.foto && <FotoDoAvatar key={pessoa.foto} src={pessoa.foto} />}
+    </span>
+  );
+}
+
+/** O número do sino (o mesmo "9+" do resto da casa). */
+export function rotuloDoSino(n: number): string | null {
+  if (!n || n < 0) return null;
+  return n > 9 ? "9+" : String(n);
+}
+
+/**
+ * A FAIXA curta de cima (44 px no celular, 56 px no computador). Com sessão: sino com o contador · nome da tela · foto · ≡.
+ * Sem sessão: logótipo · Entrar · ≡. No computador, o logótipo e a busca à esquerda. A foto leva ao Perfil e NÃO abre o
+ * menu; só o ≡ abre.
+ */
+export function FaixaMenuUnico({
+  pessoa,
+  titulo,
+  avisos,
+  sino,
+  perfil,
+  aberto,
+  onAbrir,
+  irPara,
+  abrirRef,
+  className,
+}: {
+  pessoa: PessoaDoMenu | null;
+  titulo: string;
+  avisos: number;
+  /** O sino da casca (abre os avisos). Sem ele, o sino é o link para as notificações (protótipo). */
+  sino?: React.ReactNode;
+  perfil: string;
+  aberto: boolean;
+  onAbrir: () => void;
+  irPara?: (t: Tela) => void;
+  abrirRef?: React.Ref<HTMLButtonElement>;
+  className?: string;
+}) {
+  const n = rotuloDoSino(avisos);
+  const classeLogo = cn("pl-1 font-title text-base font-semibold text-forest", pessoa ? "hidden lg:inline" : "mr-auto");
+  return (
+    <header className={cn("sticky top-0 z-30 flex h-11 items-center gap-1 border-b border-line bg-white px-2 lg:h-14 lg:gap-2 lg:px-4 print:hidden", className)} data-testid="mu-faixa">
+      {/* No protótipo, o logótipo e a busca são só desenho (como nas capturas); na casca, links de verdade. */}
+      {irPara ? (
+        <span className={classeLogo}>Viva Nomads</span>
+      ) : (
+        <Link href="/" prefetch={false} className={classeLogo} data-testid="mu-logo" data-logo>
+          Viva Nomads
+        </Link>
+      )}
+      {irPara ? (
+        <span className={CLASSE_BUSCA}>Buscar por cidade ou bairro</span>
+      ) : (
+        <Link href="/buscar" prefetch={false} className={CLASSE_BUSCA} data-testid="mu-busca">
+          Buscar por cidade ou bairro
+        </Link>
+      )}
+      {pessoa ? (
+        <>
+          {sino ?? (
+            <Destino
+              tela={{ rotulo: "Notificações", href: "/dashboard/notificacoes" }}
+              irPara={irPara}
+              aria-label={n ? `Notificações: ${avisos} não lidas` : "Notificações"}
+              className="relative grid size-11 place-items-center rounded-lg text-ink lg:order-1"
+              data-testid="mu-sino"
+            >
+              <Bell className="h-6 w-6" aria-hidden />
+              {n && <span className="absolute right-1 top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-forest px-1 text-xs font-semibold text-white">{n}</span>}
+            </Destino>
+          )}
+          <p className="min-w-0 flex-1 truncate text-center font-title text-base font-semibold text-ink lg:hidden" data-testid="mu-titulo">
+            {titulo}
+          </p>
+          <Destino tela={{ rotulo: "Perfil", href: perfil }} irPara={irPara} aria-label="Perfil" className="grid size-11 place-items-center rounded-lg lg:order-2" data-testid="mu-foto">
+            <Bolinha pessoa={pessoa} tamanho={32} />
+          </Destino>
+        </>
+      ) : (
+        <Destino tela={{ rotulo: "Entrar", href: ENTRAR_VISITANTE.href }} irPara={irPara} className="inline-flex min-h-11 items-center rounded-full border border-forest px-4 text-sm font-semibold text-forest" data-testid="mu-entrar">
+          Entrar
+        </Destino>
+      )}
+      <button
+        ref={abrirRef}
+        type="button"
+        onClick={onAbrir}
+        aria-label="Abrir o menu"
+        aria-expanded={aberto}
+        aria-controls="mu-painel"
+        className="grid size-11 place-items-center rounded-lg text-ink lg:order-3"
+        data-testid="mu-abrir-menu"
+      >
+        <Menu className="h-6 w-6" aria-hidden />
+      </button>
+    </header>
+  );
+}
+
+const CLASSE_BUSCA = "mr-auto hidden h-10 w-full max-w-sm items-center rounded-full border border-line px-4 text-sm text-muted lg:ml-4 lg:flex";
+
+/** A classe do sino da faixa (a casca dá-a ao sino dos avisos, para ficar igual ao mockup). */
+export const CLASSE_SINO_FAIXA = "relative grid size-11 place-items-center rounded-lg text-ink";
+export const CLASSE_CONTAGEM_SINO_FAIXA = "absolute right-1 top-1 grid min-h-4 min-w-4 place-items-center rounded-full bg-forest px-1 text-xs font-semibold text-white";
+
+/**
+ * O PAINEL lateral: abre pela direita, por cima da tela esmaecida, o mesmo no celular e no computador. Cartão da pessoa
+ * no topo (foto, nome, "Ver perfil · papéis": leva ao Perfil), os grupos que abrem no sítio (um de cada vez), a Conta e a
+ * Ajuda, e Sair. Sem sessão: o menu do visitante e "Entrar ou criar conta".
+ */
+export function PainelMenuUnico({
+  pessoa,
+  menu,
+  aberto,
+  grupo,
+  alternarGrupo,
+  fechar,
+  fecharRef,
+  numero,
+  irPara,
+  onSair,
+}: {
+  pessoa: PessoaDoMenu | null;
+  menu: MenuUnico | null;
+  aberto: boolean;
+  grupo: string | null;
+  alternarGrupo: (id: string | null) => void;
+  fechar: () => void;
+  fecharRef?: React.Ref<HTMLButtonElement>;
+  numero: (k?: string) => number;
+  irPara?: (t: Tela) => void;
+  onSair?: () => void;
+}) {
+  return (
+    <>
+      {aberto && <div className="fixed inset-0 z-50 bg-ink/40 print:hidden" onClick={fechar} aria-hidden data-testid="mu-veu" />}
+      <div id="mu-painel" role="dialog" aria-modal="true" aria-label="Menu" hidden={!aberto} className="fixed inset-y-0 right-0 z-[60] w-5/6 max-w-sm overflow-y-auto bg-surface print:hidden" data-testid="mu-painel">
+        <div className="flex justify-end p-2">
+          <button ref={fecharRef} type="button" onClick={fechar} aria-label="Fechar o menu" className="grid size-11 place-items-center rounded-lg text-ink" data-testid="mu-fechar">
+            <X className="h-6 w-6" aria-hidden />
+          </button>
+        </div>
+        <div className="grid gap-3 px-3 pb-6">
+          {pessoa && menu ? (
+            <>
+              <Destino tela={{ rotulo: "Perfil", href: menu.perfil }} irPara={irPara} onNavegar={fechar} className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-line bg-white p-3 text-left" data-testid="mu-cartao-perfil">
+                <Bolinha pessoa={pessoa} tamanho={48} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold text-ink">{pessoa.nome}</span>
+                  <span className="block text-sm text-muted">Ver perfil · {pessoa.papeis}</span>
+                </span>
+                <ChevronRight className="h-4 w-4 text-muted" aria-hidden />
+              </Destino>
+              <Grupo itens={menu.trabalho} aberto={grupo} alternar={alternarGrupo} irPara={irPara} fechar={fechar} numero={numero} testId="mu-lista-trabalho" />
+              <Grupo itens={menu.pessoal} aberto={grupo} alternar={alternarGrupo} irPara={irPara} fechar={fechar} numero={numero} testId="mu-lista-pessoal" />
+              <Grupo itens={[menu.sair]} aberto={null} alternar={alternarGrupo} irPara={irPara} fechar={fechar} numero={numero} onSair={onSair} testId="mu-lista-sair" />
+            </>
+          ) : (
+            <>
+              <Grupo itens={MENU_VISITANTE} aberto={null} alternar={alternarGrupo} irPara={irPara} fechar={fechar} numero={numero} testId="mu-lista-visitante" />
+              {irPara ? (
+                <Button type="button" onClick={() => irPara({ rotulo: "Entrar", href: ENTRAR_VISITANTE.href })} className="w-full" data-testid="mu-entrar-menu">
+                  {ENTRAR_VISITANTE.rotulo}
+                </Button>
+              ) : (
+                <ButtonLink href={ENTRAR_VISITANTE.href} onClick={fechar} className="w-full" data-testid="mu-entrar-menu">
+                  {ENTRAR_VISITANTE.rotulo}
+                </ButtonLink>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+const CLASSE_LINHA = "flex min-h-12 w-full items-center gap-3 px-3 py-2 text-left";
+
+function Grupo({
+  itens,
+  aberto,
+  alternar,
+  irPara,
+  fechar,
+  numero,
+  onSair,
+  testId,
+}: {
+  itens: readonly ItemMenuUnico[];
+  aberto: string | null;
+  alternar: (id: string | null) => void;
+  irPara?: (t: Tela) => void;
+  fechar: () => void;
+  numero: (k?: string) => number;
+  onSair?: () => void;
+  testId: string;
+}) {
+  return (
+    <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-white" data-testid={testId}>
+      {itens.map((i) => {
+        const Icone = ICONES_MENU_UNICO[i.icone];
+        const temFilhos = !!i.filhos?.length;
+        const estaAberto = temFilhos && aberto === i.id;
+        const n = numero(i.contador);
+        const conteudo = (
+          <>
+            <Icone className={cn("h-5 w-5 shrink-0", i.acao === "sair" ? "text-red-700" : "text-forest")} aria-hidden />
+            <span className="min-w-0 flex-1">
+              <span className={cn("block font-semibold", i.acao === "sair" ? "text-red-700" : "text-ink")}>{i.rotulo}</span>
+              {i.descricao && <span className="block text-sm text-muted">{i.descricao}</span>}
+            </span>
+            {n > 0 && <span className="rounded-full bg-sage-100 px-2 text-xs font-semibold text-forest">{n}</span>}
+            {i.acao !== "sair" && <ChevronRight className={cn("h-4 w-4 shrink-0 text-muted", estaAberto && "rotate-90")} aria-hidden />}
+          </>
+        );
+        return (
+          <li key={i.id}>
+            {temFilhos || i.acao === "sair" || !i.href ? (
+              <button
+                type="button"
+                onClick={() => (temFilhos ? alternar(estaAberto ? null : i.id) : i.acao === "sair" ? (onSair ? onSair() : irPara?.({ rotulo: "Página inicial", href: "/" })) : undefined)}
+                aria-expanded={temFilhos ? estaAberto : undefined}
+                className={CLASSE_LINHA}
+                data-testid={temFilhos ? `mu-grupo-${i.id}` : i.acao === "sair" ? "mu-sair" : "mu-item"}
+              >
+                {conteudo}
+              </button>
+            ) : (
+              <Destino tela={{ rotulo: i.rotulo, href: i.href }} irPara={irPara} onNavegar={fechar} className={CLASSE_LINHA} data-testid="mu-item" data-href={i.href}>
+                {conteudo}
+              </Destino>
+            )}
+            {estaAberto && (
+              <ul className="divide-y divide-line border-t border-line bg-surface" data-testid={`mu-filhos-${i.id}`}>
+                {i.filhos!.map((f) => {
+                  const nf = numero(f.contador);
+                  return (
+                    <li key={f.id}>
+                      <Destino tela={{ rotulo: f.rotulo, href: f.href }} irPara={irPara} onNavegar={fechar} className="flex min-h-11 w-full items-center gap-3 py-2 pl-12 pr-3 text-left text-ink" data-testid="mu-folha" data-href={f.href}>
+                        <span className="min-w-0 flex-1">{f.rotulo}</span>
+                        {nf > 0 && <span className="rounded-full bg-sage-100 px-2 text-xs font-semibold text-forest">{nf}</span>}
+                      </Destino>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** Uma aba da barra de baixo (as 5 de trabalho do papel; nunca Conta nem Menu). */
+export interface AbaDaBarra {
+  href: string;
+  rotulo: string;
+  icone: React.ComponentType<{ className?: string }>;
+  atual: boolean;
+  contagem: number;
+  descricao?: string;
+}
+
+/**
+ * A BARRA DE BAIXO: só os botões de trabalho (Início, Buscar, Pedidos, Mensagens, Estadia para o morador; as do papel
+ * para o dono e o avaliador). Sem aba Conta e sem aba Menu: o resto mora no ≡ da faixa.
+ */
+export function BarraMenuUnico({
+  abas,
+  irPara,
+  className,
+  rotulo = "Navegação principal",
+  papel,
+  areaDoAparelho,
+}: {
+  abas: readonly AbaDaBarra[];
+  irPara?: (t: Tela) => void;
+  className?: string;
+  rotulo?: string;
+  papel?: string;
+  /** A barra encosta no fim da tela: soma a faixa de gestos do aparelho aos 8 px de baixo. */
+  areaDoAparelho?: boolean;
+}) {
+  return (
+    <nav
+      aria-label={rotulo}
+      data-papel={papel}
+      className={cn("grid auto-cols-fr grid-flow-col border-t border-line bg-white px-1 pb-2 pt-1 max-[389px]:px-0 print:hidden", areaDoAparelho && "pb-[calc(0.5rem+env(safe-area-inset-bottom,0px))]", className)}
+      data-testid="mu-barra"
+    >
+      {abas.map((t) => {
+        const Icone = t.icone;
+        const n = rotuloDoSino(t.contagem);
+        return (
+          <Destino
+            key={t.href}
+            tela={{ rotulo: t.rotulo, href: t.href }}
+            irPara={irPara}
+            aria-label={t.descricao}
+            aria-current={t.atual ? "page" : undefined}
+            className={cn("relative flex min-h-12 flex-col items-center justify-center gap-1 text-xs", t.atual ? "font-semibold text-forest" : "text-muted")}
+            data-testid="mu-aba"
+          >
+            <Icone className="h-6 w-6" aria-hidden />
+            {/* 12 px como no mockup (a 390 px); abaixo de 390, 11 px (regra 75: nunca menos) e, abaixo de 360, o espaçamento
+                justo — "Interessados" cabe inteiro na coluna de 64 px a 320 px (H2). */}
+            <span className="block max-w-full whitespace-nowrap max-[389px]:text-[11px] max-[359px]:tracking-tighter" data-rotulo>
+              {t.rotulo}
+            </span>
+            {n && <span className="absolute left-1/2 top-0 ml-2 grid min-h-4 min-w-4 place-items-center rounded-full bg-forest px-1 text-xs font-semibold text-white">{n}</span>}
+          </Destino>
+        );
+      })}
+    </nav>
+  );
+}

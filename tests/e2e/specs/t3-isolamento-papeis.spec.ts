@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
+import { abrirMenu, barraDeBaixo, enderecosDoMenu, faixa } from "../fixtures/menu-unico";
 
 /**
  * (Lab 36acdb3: as 3 falhas eram timeout de 45 s/240 s em goto("/dashboard", networkidle) — o painel
@@ -8,13 +9,16 @@ import { authFile } from "../fixtures/auth";
  * T3 — ISOLAMENTO DE PAPÉIS E PÁGINAS INTERNAS (@criticos).
  * Não-admin não vê nem alcança área de admin; páginas internas (deck dos sócios)
  * ficam atrás do código dos sócios (porta única, SEM exceção para admin) +
- * noindex. Menu do proprietário (cascata, conta única — ordem 9f3085d8): os grupos
- * na ordem, e cada item, com todos os grupos abertos, abrindo DENTRO da casca.
+ * noindex. Menu do proprietário (E1427, o menu único): os grupos na ordem, e cada destino do menu
+ * abrindo DENTRO da casca (a faixa presente).
  */
 
-// MENUS-5: o dono navega pelas abas do topo (fonte única config/abas-painel.ts), sem barra lateral.
-const PUBLICAS_FORA_DA_CASCA = ["/buscar", "/pedidos/novo"];
+// E1427: as páginas públicas (fora da casca) e o assistente do anúncio (tela cheia, sem casca) não contam.
+const FORA_DA_CASCA = ["/buscar", "/pedidos/novo", "/dashboard/imoveis/novo"];
+// A barra de baixo do dono (celular): os botões de trabalho, na ordem (fonte única config/abas-painel.ts).
 const OWNER_MENU = ["Início", "Anúncios", "Interessados", "Contratos", "Mensagens"];
+// O menu do dono (conta única: também mora) — o trabalho na ordem v3.1.
+const ORDEM_DO_MENU = ["mu-item:/dashboard", "mu-grupo-imoveis", "mu-grupo-dinheiro", "mu-item:/dashboard/mensagens", "mu-grupo-ferramentas", "mu-grupo-moradia"];
 
 // E595/E596 (05/11): /socios e /decisao foram eliminadas (o acesso direto redireciona — t908).
 const PAGINAS_INTERNAS = ["/simulacao", "/roi", "/modelodenegocio"];
@@ -24,11 +28,10 @@ test.describe("T3 — Não-admin (proprietário) @criticos", () => {
 
   test("itens Admin/Moderar ausentes do DOM e rota /admin bloqueada", async ({ page }) => {
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    const topo = page.getByTestId("topo-dono");
-    await expect(topo).toBeVisible(); // o menu carregou (sem isso, "não contém" passaria no vazio)
-    await expect(topo).not.toContainText(/Admin|Moderar/);
-    await page.getByTestId("conta-dono").click();
-    await expect(page.getByTestId("menu-conta-dono")).not.toContainText(/Admin|Moderar/);
+    await expect(faixa(page)).toBeVisible(); // a casca carregou (sem isso, "não contém" passaria no vazio)
+    const painel = await abrirMenu(page);
+    await expect(painel.getByTestId("mu-lista-trabalho")).toBeVisible();
+    await expect(painel).not.toContainText(/Admin|Moderar|Área da equipe/);
     // Não-admin recebe 404 de verdade (a área de admin não revela que existe): sem redirect, a URL fica em /admin.
     const resposta = await page.goto("/admin", { waitUntil: "domcontentloaded" });
     expect(resposta?.status()).toBe(404);
@@ -45,27 +48,27 @@ test.describe("T3 — Não-admin (proprietário) @criticos", () => {
     }
   });
 
-  test("menu do proprietário: as abas do topo, na ordem (MENUS-5)", async ({ page }) => {
+  test("menu do proprietário: a barra de baixo e o menu, na ordem (E1427)", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    await expect(page.getByTestId("abas-dono").locator("a")).toHaveText(OWNER_MENU, { timeout: 30_000 });
+    await expect(barraDeBaixo(page).locator("[data-rotulo]")).toHaveText(OWNER_MENU, { timeout: 30_000 });
+    await page.setViewportSize({ width: 1280, height: 900 });
+    const painel = await abrirMenu(page);
+    const ordem = await painel.getByTestId("mu-lista-trabalho").locator(":scope > li > :first-child").evaluateAll((els) =>
+      els.map((e) => (e.getAttribute("data-testid") === "mu-item" ? `mu-item:${e.getAttribute("data-href")}` : e.getAttribute("data-testid")!)),
+    );
+    expect(ordem).toEqual(ORDEM_DO_MENU);
   });
 
-  test("cada aba e subaba abre dentro da casca (topo presente)", async ({ page }) => {
+  test("cada destino do menu abre dentro da casca (faixa presente)", async ({ page }) => {
     test.setTimeout(240_000);
     await page.goto("/dashboard", { waitUntil: "domcontentloaded" });
-    const abas = page.getByTestId("abas-dono").locator("a");
-    await expect(abas).toHaveCount(5, { timeout: 30_000 });
-    const hrefs = new Set<string>(await abas.evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).getAttribute("href")!)));
-    for (const aba of [...hrefs]) {
-      await page.goto(aba, { waitUntil: "domcontentloaded" });
-      const sub = page.getByTestId("subabas-dono").locator("a");
-      if (await sub.count()) for (const h of await sub.evaluateAll((as) => as.map((a) => (a as HTMLAnchorElement).getAttribute("href")!))) hrefs.add(h);
-    }
-    expect(hrefs.size).toBeGreaterThanOrEqual(7); // MENUS-5: 5 abas + subabas
-    // Páginas públicas (fora da casca), como /buscar e /pedidos/novo, não contam.
-    for (const href of [...hrefs].filter((h) => !PUBLICAS_FORA_DA_CASCA.includes(h))) {
+    await expect(faixa(page)).toBeVisible({ timeout: 30_000 });
+    const hrefs = await enderecosDoMenu(page);
+    expect(hrefs.length).toBeGreaterThanOrEqual(20); // início, mensagens, ajuda + as folhas dos grupos
+    for (const href of hrefs.filter((h) => !FORA_DA_CASCA.includes(h.split(/[?#]/)[0]))) {
       await page.goto(href, { waitUntil: "domcontentloaded" });
-      await expect(page.getByTestId("topo-dono"), `casca ausente em ${href}`).toBeVisible();
+      await expect(faixa(page), `casca ausente em ${href}`).toBeVisible();
     }
   });
 });

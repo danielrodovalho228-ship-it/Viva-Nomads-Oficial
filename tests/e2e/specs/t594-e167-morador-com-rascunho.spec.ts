@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { barraDoPapel } from "../fixtures/menu-unico";
 
 // Portão de #1483 (E217) e #1484 (E190 parte 2) (Pista C, 29/10): roda no lab-crítico deste PR.
 /*
@@ -46,9 +47,11 @@ test.describe("T594 — E167: morador com rascunho de anúncio, Início e navega
     test(`${w} px — papel morador: sem checklist nem blocos de dono, navegação do morador`, async ({ browser }) => {
       const page = await abrirInicio(browser, w);
       await expect(page.getByTestId("inicio-so-morador")).toBeVisible({ timeout: 30_000 });
+      // Asserção alterada (E1427, menu único, 11/12): o topo de abas do computador saiu. O papel e as abas leem-se na barra
+      // de baixo (no computador, no DOM e escondida por CSS).
       if (w === 1280) {
-        await expect(page.getByTestId("abas-morador").locator("a")).toHaveText(MORADOR_5, { timeout: 30_000 });
-        await expect(page.getByTestId("abas-dono")).toHaveCount(0);
+        await expect(barraDoPapel(page)).toHaveAttribute("data-papel", "morador", { timeout: 30_000 });
+        await expect(barraDoPapel(page).locator("[data-rotulo]")).toHaveText(MORADOR_5);
       } else {
         const barra = page.getByRole("navigation", { name: "Navegação principal" });
         await expect.poll(async () => (await barra.locator("a").allInnerTexts()).map((t) => t.trim()), { timeout: 30_000 }).toEqual(MORADOR_5);

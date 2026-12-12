@@ -352,6 +352,18 @@ html[data-app] {
     --topo-fixo: 0rem;
   }
 }
+/* E1427 (menu único, Daniel 11/12): com sessão, a faixa curta do menu único fica presa em cima em TODAS as telas, no site
+   e no app — 44 px (h-11); no computador, 56 px (h-14). As barras presas por baixo dela usam esta medida. O <html> leva
+   data-faixa enquanto a faixa está na tela (components/menu-unico/menu-unico-da-casca.tsx). */
+html[data-faixa] {
+  --topo-fixo: 2.75rem;
+  scroll-padding-top: 4.5rem;
+}
+@media (min-width: 1024px) {
+  html[data-faixa] {
+    --topo-fixo: 3.5rem;
+  }
+}
 html[data-app] .web-only {
   display: none !important;
 }
@@ -395,7 +407,8 @@ html[data-app] .vn-tabbar-spacer {
   --folga-flutuante: 7rem;
   --folga-flutuante-celular: 6rem;
   --folga-rodape-imovel: 16rem;
-  --altura-abas: 3.5rem;
+  /* E1427: a barra do menu único — 1 px de borda + 4 px + linha de 48 px (ícone 24 + 4 + rótulo 16) + 8 px = 61 px. */
+  --altura-abas: 3.8125rem;
 }
 /* E60: no celular o "Fale com a Viva" nunca desce até a barra de abas — nem na posição padrão nem depois de arrastado
    (o piso da posição arrastada é o mesmo da padrão de cada tela). */

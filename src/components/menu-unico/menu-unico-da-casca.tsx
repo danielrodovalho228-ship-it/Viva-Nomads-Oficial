@@ -1,0 +1,101 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
+import { SinoAvisos, useAvisos } from "@/components/painel/sino-avisos";
+import { FaixaMenuUnico, PainelMenuUnico, type PessoaDoMenu } from "@/components/menu-unico/pecas";
+import { FAIXA, menuUnico, linhaDosPapeis, tituloDaFaixa, type ContaDoMenu, type ContadorMenu } from "@/lib/menu-unico/menu-unico";
+
+/**
+ * E1427 — o menu único na casca REAL (painel e páginas públicas com sessão): a faixa curta em cima (sino com o contador ·
+ * nome da tela · foto · ≡) e o painel lateral pela direita, com a foto e o nome no topo e os grupos que abrem no sítio.
+ * Um menu só, o mesmo no celular e no computador. A foto leva ao Perfil e NÃO abre o menu; só o ≡ abre. Toda a Conta
+ * (Perfil, Dados, Privacidade, Segurança, Notificações, Pagamentos, Avaliações) mora aqui dentro.
+ *
+ * As peças (faixa e painel) são as do protótipo aprovado (components/menu-unico/pecas.tsx).
+ */
+export function MenuUnicoDaCasca({
+  nome,
+  foto,
+  conta,
+  titulo,
+  contagens,
+  onSair,
+  className,
+}: {
+  nome: string;
+  foto: string | null;
+  conta: ContaDoMenu;
+  /** O nome da tela aberta (o mesmo título do cabeçalho do app). */
+  titulo: string;
+  /** Os números que a casca já lê (mensagens, propostas, contratos…). Os avisos vêm do sino. */
+  contagens: Partial<Record<ContadorMenu, number>>;
+  onSair: () => void;
+  className?: string;
+}) {
+  const pathname = usePathname();
+  const [aberto, setAberto] = useState(false);
+  const [grupo, setGrupo] = useState<string | null>(null);
+  const abrir = useRef<HTMLButtonElement>(null);
+  const fechar = useRef<HTMLButtonElement>(null);
+  const avisos = useAvisos().naoLidas;
+
+  // Trocou de tela (folha tocada, voltar do aparelho): o menu fecha.
+  const [rota, setRota] = useState(pathname);
+  if (rota !== pathname) {
+    setRota(pathname);
+    setAberto(false);
+  }
+
+  // A faixa está na tela: as barras fixas das páginas (a da busca) prendem-se debaixo dela, não no topo.
+  useEffect(() => {
+    document.documentElement.dataset.faixa = "";
+    return () => {
+      delete document.documentElement.dataset.faixa;
+    };
+  }, []);
+
+  const jaAbriu = useRef(false);
+  useEffect(() => {
+    // Fechado (X, Esc, véu ou folha): o foco volta ao ≡ que abriu o menu.
+    if (!aberto) {
+      if (jaAbriu.current) abrir.current?.focus();
+      return;
+    }
+    jaAbriu.current = true;
+    fechar.current?.focus();
+    const tecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setAberto(false);
+    };
+    window.addEventListener("keydown", tecla);
+    // Com o painel aberto a página de trás não rola (o painel tem a sua rolagem).
+    const antes = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      window.removeEventListener("keydown", tecla);
+      document.body.style.overflow = antes;
+    };
+  }, [aberto]);
+
+  const menu = menuUnico(conta);
+  const pessoa: PessoaDoMenu = { nome, papeis: linhaDosPapeis(conta), foto };
+  const numeros: Partial<Record<ContadorMenu, number>> = { ...contagens, avisos };
+  const numero = (k?: string) => (k ? (numeros[k as ContadorMenu] ?? 0) : 0);
+
+  return (
+    <>
+      <FaixaMenuUnico
+        pessoa={pessoa}
+        titulo={tituloDaFaixa(pathname, titulo)}
+        avisos={avisos}
+        sino={<SinoAvisos px="faixa" naFaixa />}
+        perfil={FAIXA.foto}
+        aberto={aberto}
+        onAbrir={() => setAberto(true)}
+        abrirRef={abrir}
+        className={className}
+      />
+      <PainelMenuUnico pessoa={pessoa} menu={menu} aberto={aberto} grupo={grupo} alternarGrupo={setGrupo} fechar={() => setAberto(false)} fecharRef={fechar} numero={numero} onSair={onSair} />
+    </>
+  );
+}

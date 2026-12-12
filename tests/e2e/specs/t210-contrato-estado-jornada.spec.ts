@@ -1,5 +1,6 @@
 // Portão pós-#1506/#1507 (Pista C, 29/10): E180 (entrada do anúncio novo, cópia local) e E222-B (renovar = aditivo); roda no lab-crítico deste PR.
 import { test, expect, type Page } from "@playwright/test";
+import { irPeloMenu } from "../fixtures/menu-unico";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrar, novaSenha, novoSufixo, tornarContratoVigente } from "../fixtures/laboratorio";
@@ -130,12 +131,11 @@ test.describe("T210 — estado real do contrato, Contratos do inquilino e jornad
       await abrir(page, "/dashboard/locacoes");
       await expect(page.getByTestId("locacao-titulo")).toHaveCount(1, { timeout: 20_000 });
     }
-    // MENUS-5 (#1392): sem menu lateral nem contador em "Contratos"; o caminho pelas abas é Estadia › Contrato,
-    // e ali está o "Assinar" do contrato que falta.
+    // MENUS-5 (#1392): sem menu lateral nem contador em "Contratos". E1427 (menu único): no computador não há abas no
+    // topo; o caminho é o ≡ › Minha moradia › Contrato, e ali está o "Assinar" do contrato que falta.
     await page.setViewportSize({ width: 1280, height: 900 });
     await abrir(page, "/dashboard");
-    await page.getByTestId("aba-morador-estadia").click();
-    await page.getByTestId("subaba-morador-contrato").click();
+    await irPeloMenu(page, "/dashboard/contratos", "moradia");
     await expect(page).toHaveURL(/\/dashboard\/contratos$/, { timeout: 20_000 });
     await expect(page.locator('[data-testid="contrato-inquilino"][data-chave="aguardando_assinatura"]').getByTestId("contrato-inquilino-assinar")).toBeVisible({ timeout: 20_000 });
     await page.context().close();
