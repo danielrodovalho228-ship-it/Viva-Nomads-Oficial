@@ -36,7 +36,8 @@ test("seções de dono só para quem já anunciou; quem nunca anunciou não vê 
   // Prompt 39-B1: "Recibos e notas" é subitem da área de Ganhos do dono.
   // PROP-1: "Conferência de entrada" saiu do menu (vai para dentro do contrato no PROP-5).
   // ASSERÇÃO ALTERADA (E1467, cura da ronda de produção, 12/12): Ganhos entra no menu — o mesmo caminho da subaba.
-  assert.deepEqual(contratos, ["Contratos & blocos", "Ganhos", "Caução e garantias", "Recibos e notas"]);
+  // ASSERÇÃO ALTERADA (E1471 F1): Ganhos e Recibos e notas moram no grupo Ferramentas (a fonte única), uma entrada cada.
+  assert.deepEqual(contratos, ["Contratos & blocos", "Caução e garantias"]);
   assert.equal(ANUNCIAR.href, "/dashboard/imoveis/novo");
 });
 
@@ -81,10 +82,12 @@ test("grupo abre na tela atual; /dashboard só exato; subpágina conta", () => {
   assert.equal(rotaAtiva("/dashboard/contratos#conferencia", "/dashboard/contratos"), true);
 });
 
-test("prompt 16: Viabilidade saiu do menu; 'Análise da carteira' só com 3+ imóveis ativos", () => {
+// ASSERÇÃO ALTERADA (E1471 F1): a Análise da carteira é das de decidir (o mesmo conjunto nos três caminhos): está sempre
+// no menu; com menos de 3 imóveis ativos, a tela diz quantos faltam (carteira-fechada).
+test("prompt 16: Viabilidade saiu do menu; 'Análise da carteira' sempre (E1471 F1)", () => {
   const ids = (m: ReturnType<typeof menuDoPainel>) => m.flatMap((i) => [i.id, ...(i.filhos ?? []).map((f) => f.id)]);
   const base = { temImovel: true, admin: false, estadiaAtiva: false };
   assert.ok(!ids(menuDoPainel(base)).includes("viabilidade"));
-  assert.ok(!ids(menuDoPainel({ ...base, imoveisAtivos: 2 })).includes("carteira"));
+  assert.ok(ids(menuDoPainel({ ...base, imoveisAtivos: 2 })).includes("carteira"));
   assert.ok(ids(menuDoPainel({ ...base, imoveisAtivos: 3 })).includes("carteira"));
 });

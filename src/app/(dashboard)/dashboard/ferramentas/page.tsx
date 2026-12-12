@@ -17,18 +17,22 @@ import {
   MessageSquareText,
   CalendarClock,
   Wallet,
+  LayoutGrid,
+  ReceiptText,
 } from "lucide-react";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { FOTOS_FERRAMENTAS } from "@/components/dashboard/capas";
 import { BRAND_BLUR } from "@/lib/media";
 import { PREVIAS_FOTOS } from "@/lib/previas-fotos";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
+import { FERRAMENTAS_DONO, GRUPOS_FERRAMENTAS, type FerramentaDoDono, type GrupoFerramenta } from "@/config/ferramentas-dono";
 
 /*
-  Central de Ferramentas (ampliação da ordem 9f3085d8). Três grupos, quatro
-  ferramentas reais em cada: foto do grupo ao lado de uma grade 2×2 de cards
-  da mesma altura. Ferramenta ainda sem parceiro aparece como card de status,
-  sem link e sem botão.
+  E1471, fatia 1 (ferramentas do proprietário, mockups aprovados pelo Daniel em 12/12/2026): "Todas as ferramentas" em
+  dois grupos — Para decidir; Para o dia a dia — desenhados da FONTE ÚNICA (config/ferramentas-dono.ts), a mesma do
+  cartão do Início e do grupo Ferramentas do menu. Os Ganhos estão sempre dentro. O que o painel tem e não é do conjunto
+  (orçamentos, fechamento, contratos, garantia, verificação, manutenção, respostas rápidas) segue alcançável em "Também no
+  seu painel", abaixo — nenhuma tela perde a porta.
 */
 
 interface Ferramenta {
@@ -41,116 +45,33 @@ interface Ferramenta {
   status?: string;
 }
 
-interface Grupo {
-  id: keyof typeof FOTOS_FERRAMENTAS;
-  titulo: string;
-  texto: string;
-  itens: [Ferramenta, Ferramenta, Ferramenta] | [Ferramenta, Ferramenta, Ferramenta, Ferramenta];
-}
+const ICONE: Record<FerramentaDoDono["id"], React.ComponentType<{ className?: string }>> = {
+  simulador: TrendingUp,
+  carteira: LayoutGrid,
+  ganhos: Wallet,
+  agenda: CalendarDays,
+  recibos: ReceiptText,
+};
 
-const GRUPOS: Grupo[] = [
+/** A foto de cada grupo (uma por grupo, únicas — imagens-unicas.test.ts). */
+const FOTO_DO_GRUPO: Record<GrupoFerramenta, keyof typeof FOTOS_FERRAMENTAS> = { decidir: "analise", dia: "fechamento" };
+
+/** O resto do painel do dono que não é ferramenta do conjunto: continua alcançável daqui (links, sem grade). */
+const TAMBEM: Ferramenta[] = [
+  { href: "/dashboard/imoveis", titulo: "Desempenho do anúncio", texto: "Visitas, interessados e a nota de qualidade de cada anúncio, em Meus imóveis.", icone: TrendingUp },
+  { href: "/dashboard/orcamentos", titulo: "Orçamentos", texto: "Monte e envie propostas numeradas para os interessados.", icone: FileText },
+  { href: "/dashboard/fechamento", titulo: "Fechamento", texto: "Verificação, garantia, serviços e contrato — em um fluxo só.", icone: FileSignature },
+  { href: "/dashboard/contratos", titulo: "Contratos & blocos", texto: "Acompanhe os blocos e registre os recebimentos que você declara.", icone: Receipt },
   {
-    id: "analise",
-    titulo: "Análise & cálculo",
-    texto: "Entenda o retorno antes de anunciar ou de investir em móveis.",
-    itens: [
-      {
-        // E294: o Simulador de rentabilidade e a Calculadora de ROI viraram um cálculo só, com os números do dono.
-        href: "/dashboard/simulador",
-        titulo: "Simulador do imóvel",
-        texto: "Com os seus números: quanto o imóvel rende por mês, a comparação com o contrato tradicional, o payback e o ROI da mobília.",
-        icone: TrendingUp,
-      },
-      {
-        href: "/dashboard/carteira",
-        titulo: "Análise da carteira",
-        texto: "Com 3 imóveis ativos ou mais: ocupação, receita e vencimentos de todos juntos.",
-        icone: Calculator,
-      },
-      {
-        // E292-bis: o simulador de imposto saiu (a Viva não calcula imposto com regra própria). No lugar, o desempenho de
-        // cada anúncio (antes só um atalho de texto abaixo da grade), para a grade 2×2 seguir par.
-        href: "/dashboard/imoveis",
-        titulo: "Desempenho do anúncio",
-        texto: "Visitas, interessados e a nota de qualidade de cada anúncio, em Meus imóveis.",
-        icone: TrendingUp,
-      },
-      {
-        // E1467 (cura da ronda de produção, 12/12): Ganhos sempre alcançável pelo mesmo caminho (/dashboard/ganhos) — o
-        // atalho do Início, o menu (Contratos e garantias) e este cartão. A grade volta a 2×2.
-        href: "/dashboard/ganhos",
-        titulo: "Ganhos",
-        texto: "O valor mensal de cada contrato em vigência ou a começar, somado, contrato a contrato.",
-        icone: Wallet,
-      },
-      // E495: o cartão "Recibos e notas" saiu — era a segunda porta para a tela de recibos; a que fica é
-      // Contratos › Recibos e notas. Com 3 cartões, o último ocupa a linha inteira (grade par, sem buraco).
-    ],
+    href: "/dashboard/garantias",
+    titulo: "Garantia locatícia",
+    // E1110 (ORDEM-494): a regra da caução pela frase-fonte (lib/caucao-regra.ts), não a antiga "por bloco".
+    texto: `Caução Viva: ${REGRA_CAUCAO}, devolvível — o dinheiro nunca fica com a plataforma.`,
+    icone: ShieldCheck,
   },
-  {
-    id: "fechamento",
-    titulo: "Fechamento & documentos",
-    texto: "Do orçamento ao contrato assinado, com tudo registrado.",
-    itens: [
-      {
-        href: "/dashboard/orcamentos",
-        titulo: "Orçamentos",
-        texto: "Monte e envie propostas numeradas para os interessados.",
-        icone: FileText,
-      },
-      {
-        href: "/dashboard/fechamento",
-        titulo: "Fechamento",
-        texto: "Verificação, garantia, serviços e contrato — em um fluxo só.",
-        icone: FileSignature,
-      },
-      {
-        href: "/dashboard/contratos",
-        titulo: "Contratos & blocos",
-        texto: "Acompanhe os blocos e registre os recebimentos que você declara.",
-        icone: Receipt,
-      },
-      {
-        // Prompt 23: a Agenda entra na grade 2×2 (a conferência de entrada segue no menu, em Contratos).
-        href: "/dashboard/agenda",
-        titulo: "Agenda",
-        texto: "Visitas, entradas, saídas e datas bloqueadas de todos os imóveis num calendário só.",
-        icone: CalendarDays,
-      },
-    ],
-  },
-  {
-    id: "protecao",
-    titulo: "Proteção & garantias",
-    texto: "Coberturas, garantias e registros que dão segurança à locação.",
-    itens: [
-      {
-        href: "/dashboard/garantias",
-        titulo: "Garantia locatícia",
-        // E1110 (ORDEM-494): a regra da caução pela frase-fonte (lib/caucao-regra.ts), não a antiga "por bloco".
-        texto: `Caução Viva: ${REGRA_CAUCAO}, devolvível — o dinheiro nunca fica com a plataforma.`,
-        icone: ShieldCheck,
-      },
-      {
-        href: "/dashboard/verificacao",
-        titulo: "Verificação de identidade",
-        texto: "Documento e prova de vida para fechar com quem é quem diz ser.",
-        icone: BadgeCheck,
-      },
-      {
-        href: "/dashboard/solicitacoes",
-        titulo: "Solicitações de manutenção",
-        texto: "Problema reportado com foto, resposta e solução — tudo no histórico do contrato.",
-        icone: Wrench,
-      },
-      {
-        titulo: "Seguro incêndio",
-        texto: "Proteção contra incêndio do imóvel. A contratação via parceiro está em estruturação.",
-        icone: Flame,
-        status: "Em estruturação",
-      },
-    ],
-  },
+  { href: "/dashboard/verificacao", titulo: "Verificação de identidade", texto: "Documento e prova de vida para fechar com quem é quem diz ser.", icone: BadgeCheck },
+  { href: "/dashboard/solicitacoes", titulo: "Solicitações de manutenção", texto: "Problema reportado com foto, resposta e solução — tudo no histórico do contrato.", icone: Wrench },
+  { titulo: "Seguro incêndio", texto: "Proteção contra incêndio do imóvel. A contratação via parceiro está em estruturação.", icone: Flame, status: "Em estruturação" },
 ];
 
 /** Prompt 55-E2: ferramentas do dia a dia (fora da grade 3 × 4 com foto). */
@@ -227,10 +148,11 @@ export default function FerramentasPage() {
       />
 
       <div className="space-y-12">
-        {GRUPOS.map((g) => {
-          const foto = FOTOS_FERRAMENTAS[g.id];
+        {GRUPOS_FERRAMENTAS.map((g) => {
+          const foto = FOTOS_FERRAMENTAS[FOTO_DO_GRUPO[g.id]];
+          const itens: Ferramenta[] = FERRAMENTAS_DONO.filter((f) => f.grupo === g.id).map((f) => ({ href: f.href, titulo: f.rotulo, texto: f.descricao, icone: ICONE[f.id] }));
           return (
-            <section key={g.id} aria-labelledby={`grupo-${g.id}`} data-testid="ferramentas-grupo">
+            <section key={g.id} aria-labelledby={`grupo-${g.id}`} data-testid="ferramentas-grupo" data-grupo={g.id}>
               <div className="mb-4">
                 <h2 id={`grupo-${g.id}`} className="font-title text-xl font-semibold text-ink">
                   {g.titulo}
@@ -247,27 +169,39 @@ export default function FerramentasPage() {
                     placeholder="blur"
                     // E170: a própria foto borrada enquanto carrega (o BRAND_BLUR liso parecia uma caixa vazia).
                     blurDataURL={PREVIAS_FOTOS[foto.src] ?? BRAND_BLUR}
-                    priority={g.id === GRUPOS[0].id}
+                    priority={g.id === GRUPOS_FERRAMENTAS[0].id}
                     className="object-cover"
                   />
                 </div>
                 <div className="grid gap-4 sm:auto-rows-fr sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-full">
-                  {g.itens.map((f) => (
+                  {itens.map((f) => (
                     <CardFerramenta key={f.titulo} f={f} />
                   ))}
                 </div>
               </div>
-              {/* Prompt 53: importar o calendário do Airbnb/Booking fica no calendário de cada imóvel (editor). */}
-              {g.id === "fechamento" && (
-                <Link href="/dashboard/imoveis" className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-forest underline underline-offset-4" data-testid="atalho-importar-calendario">
-                  Importar calendário do Airbnb ou Booking
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              )}
-              {/* E495: o atalho "Informe para o IR" (Prompt 39-B1) saiu com o cartão — o informe fica em Contratos › Recibos e notas. */}
             </section>
           );
         })}
+
+        {/* E1471, F1: o resto do painel do dono, alcançável daqui (não é ferramenta do conjunto). */}
+        <section aria-labelledby="grupo-tambem" data-testid="ferramentas-tambem">
+          <div className="mb-4">
+            <h2 id="grupo-tambem" className="font-title text-xl font-semibold text-ink">
+              Também no seu painel
+            </h2>
+            <p className="text-sm text-muted">Do orçamento ao contrato assinado, e o que dá segurança à locação.</p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {TAMBEM.map((f) => (
+              <CardFerramenta key={f.titulo} f={f} />
+            ))}
+          </div>
+          {/* Prompt 53: importar o calendário do Airbnb/Booking fica no calendário de cada imóvel (editor). */}
+          <Link href="/dashboard/imoveis" className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-forest underline underline-offset-4" data-testid="atalho-importar-calendario">
+            Importar calendário do Airbnb ou Booking
+            <ArrowRight className="h-4 w-4" />
+          </Link>
+        </section>
 
         {/* Prompt 55-E2: "Para operar" — o dia a dia das conversas e das estadias. */}
         <section aria-labelledby="grupo-operar" data-testid="ferramentas-operar">

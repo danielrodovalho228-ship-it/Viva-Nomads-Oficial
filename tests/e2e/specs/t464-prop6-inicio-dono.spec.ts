@@ -59,7 +59,8 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       await expect(page.getByTestId("inicio-dono-pedido")).toHaveText("Ver pedidos de moradia");
       await expect(page.getByTestId("inicio-dono-servico")).toHaveText("Pedir um serviço");
       // Asserção alterada (E1467, cura da ronda de produção, 12/12): o 4.º atalho, Ganhos.
-      await expect(page.getByTestId("inicio-dono-atalhos").locator("li")).toHaveCount(4);
+      // Asserção alterada (E1471 F1): os atalhos são o conjunto da fonte única (5), com os Ganhos.
+      await expect(page.getByTestId("inicio-dono-atalhos").locator("li")).toHaveCount(5);
       await expect(page.getByTestId("inicio-dono-atalho-ganhos")).toHaveAttribute("href", "/dashboard/ganhos");
       await expect(page.getByText("Para encontrar seu imóvel")).toHaveCount(0);
       // E218-A: com rascunho, os passos são os do rascunho; nenhum guia à parte (um guia só na tela).

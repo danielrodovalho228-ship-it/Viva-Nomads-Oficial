@@ -32,17 +32,19 @@ test("C1a o Início do proprietário tem o atalho fixo de Ganhos (/dashboard/gan
   assert.equal(g.rotulo, "Ganhos");
   assert.equal(g.href, GANHOS);
   const comp = fonte("src/components/painel/inicio-dono.tsx");
-  assert.match(comp, /const ICONE = \{[^}]*\bganhos: Wallet\b[^}]*\}/);
-  // Quatro atalhos: a grelha de 4 colunas no computador (sem buraco).
+  assert.match(comp, /const ICONE[^=]*= \{[^}]*\bganhos: Wallet\b[^}]*\}/);
+  // ASSERÇÃO ALTERADA (E1471 F1): os atalhos são o conjunto da fonte única (5), na grelha de 5 colunas no computador.
   assert.match(comp, /data-testid="inicio-dono-atalhos"/);
-  assert.match(comp, /lg:grid-cols-4/);
+  assert.match(comp, /lg:grid-cols-5/);
 });
 
-test("C1b o menu tem Ganhos em 'Contratos e garantias', no modo proprietário e no modo morador (o mesmo caminho)", () => {
+// ASSERÇÃO ALTERADA (E1471 F1): o item de Ganhos do menu mora no grupo Ferramentas (o conjunto da fonte única), não em
+// "Contratos e garantias" — uma entrada só, o mesmo caminho.
+test("C1b o menu tem Ganhos no grupo Ferramentas, no modo proprietário e no modo morador (o mesmo caminho)", () => {
   for (const modo of ["owner", "tenant"] as const) {
     const menu = menuDoPainel({ temImovel: true, admin: false, estadiaAtiva: false, modo });
-    const grupo = menu.find((i) => i.id === "contratos");
-    assert.ok(grupo?.filhos, `modo ${modo}: achei o grupo Contratos e garantias`);
+    const grupo = menu.find((i) => i.id === "ferramentas");
+    assert.ok(grupo?.filhos, `modo ${modo}: achei o grupo Ferramentas`);
     const item = grupo.filhos.find((f) => f.id === "ganhos");
     assert.ok(item, `modo ${modo}: falta Ganhos no menu`);
     assert.equal(item.href, GANHOS);
@@ -53,13 +55,16 @@ test("C1b o menu tem Ganhos em 'Contratos e garantias', no modo proprietário e 
   assert.ok(!folhas(menuDoPainel({ temImovel: false, admin: false, estadiaAtiva: false })).some((f) => f.href === GANHOS));
 });
 
+// ASSERÇÃO ALTERADA (E1471 F1): o cartão de Ganhos vem da fonte única (config/ferramentas-dono.ts), que a página desenha.
 test("C1c 'Todas as ferramentas' tem o cartão de Ganhos (link fixo, não depende de carga nenhuma)", () => {
+  const dono = fonte("src/config/ferramentas-dono.ts");
+  const i = dono.indexOf(`href: "${GANHOS}"`);
+  assert.ok(i > 0, "falta Ganhos na fonte das ferramentas");
+  assert.match(dono.slice(dono.lastIndexOf("{", i), i), /rotulo: "Ganhos"/);
+  assert.equal(dono.split(`href: "${GANHOS}"`).length - 1, 1, "um só Ganhos");
   const f = fonte("src/app/(dashboard)/dashboard/ferramentas/page.tsx");
-  const i = f.indexOf(`href: "${GANHOS}"`);
-  assert.ok(i > 0, "falta o cartão de Ganhos em Ferramentas");
-  assert.match(f.slice(i, i + 200), /titulo: "Ganhos"/);
-  // Um só cartão de Ganhos (uma porta por destino dentro da tela).
-  assert.equal(f.split(`href: "${GANHOS}"`).length - 1, 1);
+  assert.match(f, /FERRAMENTAS_DONO\.filter\(\(f\) => f\.grupo === g\.id\)/);
+  assert.doesNotMatch(f, new RegExp(`href: "${GANHOS}"`), "nenhum cartão de Ganhos à parte na página");
 });
 
 /* ── 3. A estadia a chegar também no Início do proprietário ── */

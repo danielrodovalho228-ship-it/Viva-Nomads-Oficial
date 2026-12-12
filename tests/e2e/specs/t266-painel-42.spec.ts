@@ -172,11 +172,10 @@ test.describe("T266 — Painel do Prompt 42", () => {
       // E292-bis: o simulador PF × PJ saiu do hub (a Viva não calcula imposto com regra própria).
       await expect(page.locator('main a[href="/dashboard/simulador"]').first()).toBeVisible({ timeout: 25_000 });
       await expect(page.locator('main a[href="/dashboard/tributacao"]')).toHaveCount(0);
-      // Grades de caixas com número par em cada grupo. Exceção desde o E495 (Recibos e notas saiu de Ferramentas):
-      // Análise & cálculo, o 1º grupo, tem 3.
+      // Asserção alterada (E1471 F1): os dois grupos da fonte única — Para decidir (2) e Para o dia a dia (3; o último
+      // cartão estica na linha inteira, sem buraco).
       const porGrupo = await page.getByTestId("ferramentas-grupo").evaluateAll((gs) => gs.map((g) => g.querySelectorAll('[data-testid="ferramenta-card"]').length));
-      expect(porGrupo[0]).toBe(3);
-      for (const n of porGrupo.slice(1)) expect(n % 2).toBe(0);
+      expect(porGrupo).toEqual([2, 3]);
       await semRolagemLateral(page);
       await page.context().close();
     });

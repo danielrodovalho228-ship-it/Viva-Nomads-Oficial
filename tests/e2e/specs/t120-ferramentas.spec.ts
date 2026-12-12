@@ -6,19 +6,22 @@ import { authFile } from "../fixtures/auth";
   desde o E495, que tirou "Recibos e notas" de Análise & cálculo: a porta única é Contratos), foto do grupo carregada, cards da mesma altura em
   grade 2×2 (desktop) / 1 coluna (celular), e todo card com link abre uma tela
   real do painel (sem 404 e dentro da casca). Desktop 1440 e mobile 390.
+  Asserções alteradas (E1471 F1, mockups aprovados em 12/12): dois grupos da fonte única — Para decidir (2) e Para o dia a
+  dia (3, com os Ganhos) — e o resto do painel em "Também no seu painel" (8 cartões, 1 em estruturação).
 */
 test.use({ storageState: authFile("proprietario") });
 
-// E495: Análise & cálculo ficou com 3; Fechamento & documentos e Proteção & garantias seguem com 4.
-const CARDS_POR_GRUPO = [3, 4, 4];
+// E1471 F1: Para decidir (Simulador, Análise da carteira) e Para o dia a dia (Ganhos, Agenda, Recibos e notas).
+const CARDS_POR_GRUPO = [2, 3];
 
 for (const largura of [1440, 390]) {
-  test(`Ferramentas: 3 grupos (3+4+4) cards uniformes com foto — ${largura}px`, async ({ page }) => {
+  test(`Ferramentas: 2 grupos (2+3) cards uniformes com foto — ${largura}px`, async ({ page }) => {
     await page.setViewportSize({ width: largura, height: largura > 500 ? 900 : 844 });
     await page.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
     const grupos = page.getByTestId("ferramentas-grupo");
-    await expect(grupos).toHaveCount(3);
-    for (let i = 0; i < 3; i++) {
+    await expect(grupos).toHaveCount(2);
+    await expect(grupos.nth(1).locator('a[href="/dashboard/ganhos"]')).toBeVisible();
+    for (let i = 0; i < 2; i++) {
       const g = grupos.nth(i);
       const foto = g.locator("img").first();
       await foto.scrollIntoViewIfNeeded();
@@ -42,9 +45,10 @@ for (const largura of [1440, 390]) {
 test("Ferramentas: cada card com link abre uma tela do painel", async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
-  await expect(page.getByTestId("ferramenta-card")).toHaveCount(11, { timeout: 20_000 });
+  // E1471 F1: 5 do conjunto + 8 de "Também no seu painel" (1 em estruturação, sem link).
+  await expect(page.getByTestId("ferramenta-card")).toHaveCount(13, { timeout: 20_000 });
   const hrefs = await page.locator('a[data-testid="ferramenta-card"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")!));
-  expect(hrefs.length).toBe(10); // 11 ferramentas, 1 em estruturação (sem link)
+  expect(hrefs.length).toBe(12);
   for (const href of hrefs) {
     // Âncora na mesma página (ex.: contratos → #conferencia) não gera resposta nova.
     const res = await page.goto(href, { waitUntil: "domcontentloaded" });
