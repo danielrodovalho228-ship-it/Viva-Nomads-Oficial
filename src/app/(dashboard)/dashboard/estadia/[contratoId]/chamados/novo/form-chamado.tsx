@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Panel } from "@/components/dashboard/primitives";
 import { Button, ButtonLink } from "@/components/ui/button";
+import { SeletorArquivo } from "@/components/ui/seletor-arquivo";
 import { abrirChamadoDaEstadia } from "@/lib/data/chamados-estadia-actions";
 import {
   AVISO_EMERGENCIA_CHAMADO,
@@ -40,7 +41,6 @@ export function FormChamado({ contratoId }: { contratoId: string }) {
   const [erro, setErro] = useState<{ campo?: Campo; texto: string } | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [pronto, setPronto] = useState<{ numero: string | null; aviso: string; fotosFalharam: number } | null>(null);
-  const entrada = useRef<HTMLInputElement>(null);
 
   useEffect(() => () => vivas.current.forEach((u) => URL.revokeObjectURL(u)), []);
 
@@ -53,7 +53,6 @@ export function FormChamado({ contratoId }: { contratoId: string }) {
     const novas = escolhidas.slice(0, Math.max(0, vagas)).map((file) => ({ file, url: URL.createObjectURL(file) }));
     vivas.current.push(...novas.map((n) => n.url));
     setFotos([...fotos, ...novas]);
-    if (entrada.current) entrada.current.value = "";
   }
 
   function tirarFoto(i: number) {
@@ -192,14 +191,15 @@ export function FormChamado({ contratoId }: { contratoId: string }) {
             </ul>
           )}
           {fotos.length < FOTOS_POR_CHAMADO && (
-            <input
-              ref={entrada}
-              type="file"
+            <SeletorArquivo
+              rotulo="Juntar fotos"
               accept="image/jpeg,image/png,image/webp"
               multiple
-              onChange={(e) => juntarFotos(e.target.files)}
-              data-testid="chamado-fotos-entrada"
-              className="block text-sm text-ink"
+              testid="chamado-fotos-entrada"
+              onChange={(e) => {
+                juntarFotos(e.target.files);
+                e.target.value = "";
+              }}
             />
           )}
           {erroDe("fotos")}
@@ -207,7 +207,7 @@ export function FormChamado({ contratoId }: { contratoId: string }) {
       </Panel>
 
       <Panel title="Quem paga" data-testid="chamado-quem-paga">
-        <ul className="list-disc space-y-1 pl-5 text-sm text-ink">
+        <ul className="list-disc space-y-1 pl-4 text-sm text-ink">
           {QUEM_PAGA_CHAMADO.map((t) => (
             <li key={t}>{t}</li>
           ))}
