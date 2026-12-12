@@ -6825,6 +6825,15 @@
       ],
       "specs": []
     },
+    "src/lib/data/retirar-contraproposta-actions.ts#retirarContraproposta": {
+      "personas": [
+        "inquilino",
+        "proprietario"
+      ],
+      "specs": [
+        "t2440-mensagens-f1-cartoes"
+      ]
+    },
     "src/lib/data/servicos-morador-actions.ts#atualizarEstadoPedidoServico": {
       "personas": [
         "admin"

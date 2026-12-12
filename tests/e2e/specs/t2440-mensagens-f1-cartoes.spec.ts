@@ -10,7 +10,10 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criar
      "Ver a proposta" para a página da proposta; a vez é do dono;
   3. o dono vê o mesmo cartão como "oferta de …" com a vez dele;
   4. a ficha "Sobre esta conversa" é a mesma para os dois lados (passos), sem o campo de escrever, e volta à conversa;
-  5. sem motivo partilhado, o pedido não mostra motivo.
+  5. sem motivo partilhado, o pedido não mostra motivo;
+  6. "Retirar a contraproposta" (tela 12; decisão do Gerente sobre o #4602): só no cartão de quem a fez; retirar volta a
+     proposta à 1ª versão (status, rodada e cartão) aos dois lados, tira o cartão da contraproposta do fio e não cria
+     aviso nenhum (o sino não mexe).
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
@@ -18,6 +21,16 @@ const dono = { email: `dono.f1.${sufixo}@lab.vivanomads.test`, nome: "Paulo Cart
 const mor = { email: `mor.f1.${sufixo}@lab.vivanomads.test`, nome: "Marina Cartoes", role: "tenant" as const };
 const ids: { dono?: string; mor?: string; imovel?: string; lead?: string; proposta?: string } = {};
 const TITULO = `Casa dos cartoes ${sufixo}`;
+
+/** Todos os avisos (sino) e e-mails de teste das duas contas: retirar não pode criar nenhum. */
+async function avisosDasPartes(): Promise<number> {
+  const quem = [ids.dono ?? "", ids.mor ?? ""];
+  const [{ count: a }, { count: e }] = await Promise.all([
+    adm().from("avisos").select("id", { count: "exact", head: true }).in("usuario_id", quem),
+    adm().from("emails_teste").select("id", { count: "exact", head: true }).in("usuario_id", quem),
+  ]);
+  return (a ?? 0) + (e ?? 0);
+}
 
 function emDias(d: number): string {
   return new Date(Date.now() + d * 86_400_000).toISOString().slice(0, 10);
@@ -47,7 +60,7 @@ test.describe("T2440 — Mensagens, fatia 1: os cartões dentro da conversa", ()
     const { data: numero } = await adm().rpc("next_document_number", { p_type: "orcamento", p_year: new Date().getFullYear() });
     const { data: p, error } = await adm()
       .from("propostas")
-      .insert({ numero, lead_id: ids.lead, property_id: ids.imovel, owner_id: ids.dono, tenant_id: ids.mor, status: "contraproposta", versao_atual: 2, validade_dias: 7, valida_ate: `${emDias(7)}T23:00:00Z` })
+      .insert({ numero, lead_id: ids.lead, property_id: ids.imovel, owner_id: ids.dono, tenant_id: ids.mor, status: "contraproposta", versao_atual: 2, validade_dias: 7, valida_ate: `${emDias(7)}T23:00:00Z`, visto_em: new Date().toISOString() })
       .select("id")
       .single();
     if (error) throw error;
@@ -57,9 +70,11 @@ test.describe("T2440 — Mensagens, fatia 1: os cartões dentro da conversa", ()
       { proposta_id: p.id, versao: 2, autor: "tenant", valor_base: 3000, valor_mensal: 3000, meses: 6, dias: 180, data_entrada: emDias(10), total_mensal: 3000, total_contrato: 18000 },
     ]);
     const conversa = conversationId(ids.mor, ids.dono, ids.imovel);
+    // Os cartões que o servidor grava (o mesmo texto do envio) e uma mensagem escrita à mão no meio.
     await adm().from("messages").insert([
-      { conversation_id: conversa, sender_id: ids.dono, receiver_id: ids.mor, property_id: ids.imovel, body: "Enviei a proposta.", proposta_id: p.id },
-      { conversation_id: conversa, sender_id: ids.mor, receiver_id: ids.dono, property_id: ids.imovel, body: "Fiz a contraproposta no cartão.", proposta_id: p.id },
+      { conversation_id: conversa, sender_id: ids.dono, receiver_id: ids.mor, property_id: ids.imovel, body: `Proposta ${numero} enviada.`, proposta_id: p.id },
+      { conversation_id: conversa, sender_id: ids.mor, receiver_id: ids.dono, property_id: ids.imovel, body: "Fiz a contraproposta no cartão." },
+      { conversation_id: conversa, sender_id: ids.mor, receiver_id: ids.dono, property_id: ids.imovel, body: `Contraproposta ${numero} (versão 2). Total do contrato: R$ 18.000,00.`, proposta_id: p.id },
     ]);
   });
 
@@ -115,6 +130,8 @@ test.describe("T2440 — Mensagens, fatia 1: os cartões dentro da conversa", ()
       await expect(page.getByTestId("conversa-cartao-proposta-rotulo")).toContainText("Contraproposta · oferta de ");
       await expect(cartao).toHaveAttribute("data-minha-vez", "1");
       await expect(page.getByTestId("conversa-cartao-proposta-nota")).toHaveText("À espera da sua resposta.");
+      // Retirar é só de quem fez a contraproposta.
+      await expect(page.getByTestId("conversa-retirar-contraproposta")).toHaveCount(0);
       await page.getByTestId("conversa-sobre").click();
       await expect(page.getByTestId("conversa-ficha").locator('[data-passo="Proposta"]')).toContainText("Em negociação");
       await expect(page.getByTestId("conversa-ficha-imovel")).toContainText("O seu anúncio");
@@ -128,5 +145,44 @@ test.describe("T2440 — Mensagens, fatia 1: os cartões dentro da conversa", ()
     await expect(page.getByTestId("conversa-pedido")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("conversa-pedido-motivo")).toHaveCount(0);
     await page.context().close();
+  });
+
+  test("390 px — a moradora retira a contraproposta: volta a 1ª versão aos dois lados, sem aviso nenhum", async ({ browser }) => {
+    const avisosAntes = await avisosDasPartes();
+    const page = await abrirConversa(browser, mor.email, 390);
+    const retirar = page.getByTestId("conversa-retirar-contraproposta");
+    await expect(retirar).toHaveText("Retirar a contraproposta", { timeout: 20_000 });
+    await page.screenshot({ path: "tests/laboratorio/saida/t2440-retirar-antes-390.png", fullPage: false });
+    await retirar.click();
+    // O cartão volta à proposta do dono: sem "Era", sem o botão, a vez dela.
+    await expect(page.getByTestId("conversa-cartao-proposta-rotulo")).toHaveText(/^Proposta · /, { timeout: 20_000 });
+    const cartao = page.getByTestId("conversa-cartao-proposta");
+    await expect(cartao).toHaveCount(1);
+    await expect(cartao.locator('[data-linha="Era"]')).toHaveCount(0);
+    await expect(cartao.locator('[data-linha="Total por mês"]')).toContainText("R$ 3.200");
+    await expect(cartao).toHaveAttribute("data-minha-vez", "1");
+    await expect(page.getByTestId("conversa-retirar-contraproposta")).toHaveCount(0);
+    await expect(page.getByText(/\(versão 2\)/)).toHaveCount(0);
+    await expect(page.getByText("Fiz a contraproposta no cartão.")).toBeVisible();
+    await page.screenshot({ path: "tests/laboratorio/saida/t2440-retirar-depois-390.png", fullPage: false });
+    await page.context().close();
+
+    // No banco: a 1ª versão é a vigente, "vista", e a versão 2 e o cartão dela saíram.
+    const { data: p } = await adm().from("propostas").select("status, versao_atual").eq("id", ids.proposta ?? "").single();
+    expect(p).toEqual({ status: "vista", versao_atual: 1 });
+    const { data: vs } = await adm().from("proposta_versoes").select("versao").eq("proposta_id", ids.proposta ?? "");
+    expect((vs ?? []).map((v) => v.versao)).toEqual([1]);
+    const { count: cartoesV2 } = await adm().from("messages").select("id", { count: "exact", head: true }).eq("proposta_id", ids.proposta ?? "").like("body", "Contraproposta %");
+    expect(cartoesV2).toBe(0);
+
+    // O dono vê o mesmo estado: a proposta dele, à espera da moradora.
+    const dono1 = await abrirConversa(browser, dono.email, 390);
+    await expect(dono1.getByTestId("conversa-cartao-proposta-rotulo")).toHaveText(/^Proposta · /, { timeout: 20_000 });
+    await expect(dono1.getByTestId("conversa-cartao-proposta-nota")).toContainText("À espera da resposta de");
+    await dono1.context().close();
+
+    // O sino não mexe: nenhum aviso nem e-mail novo para as duas partes.
+    await new Promise((r) => setTimeout(r, 3_000));
+    expect(await avisosDasPartes()).toBe(avisosAntes);
   });
 });

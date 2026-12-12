@@ -43,6 +43,7 @@ import { horaDaBolha } from "@/lib/mensagens/hora-da-bolha";
 import { EVENTO_CONTADORES } from "@/lib/painel/contadores";
 import { CartaoPropostaConversa, FichaSobreConversa, PedidoFixoCartao, useCartoesDaConversa } from "@/components/mensagens/cartoes-conversa";
 import { montarCartaoProposta, montarFicha, montarPedidoFixo } from "@/lib/mensagens/cartoes-conversa";
+import { retirarContraproposta } from "@/lib/data/retirar-contraproposta-actions";
 
 /**
  * Modo demonstração (admin): troca a fonte pelo seed e REMONTA o inner via
@@ -330,12 +331,21 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
 
   // Mensagens, fatia 1 (mockups aprovados, 12/12): os cartões da conversa entre o dono e a moradora — o pedido fixo no
   // topo, a proposta (com a contraproposta dentro) na última mensagem dessa proposta e a ficha "Sobre esta conversa".
-  const cartoes = useCartoesDaConversa(active?.propertyId, active?.otherId, !demo && !!active && (active.papel === "proprietario" || active.papel === "inquilino"));
+  const [cartoes, recarregarCartoes] = useCartoesDaConversa(active?.propertyId, active?.otherId, !demo && !!active && (active.papel === "proprietario" || active.papel === "inquilino"));
   const pedidoFixo = cartoes?.pedido ? montarPedidoFixo(cartoes.pedido, cartoes.lado) : null;
   const cartaoProposta = cartoes?.proposta && active ? montarCartaoProposta(cartoes.proposta, cartoes.lado, active.name) : null;
   const ultimaDaProposta = cartaoProposta && active ? [...active.messages].reverse().find((m) => m.propostaId === cartaoProposta.id)?.id : undefined;
   // A ficha aberta é a desta conversa (trocar de conversa volta ao fio).
   const [fichaDe, setFichaDe] = useState<string | null>(null);
+  // Tela 12: retirar a contraproposta. O servidor volta a proposta à rodada anterior e tira o cartão dela da conversa;
+  // aqui os cartões são relidos e o cartão sai do fio, aos dois lados na próxima leitura. Nenhum aviso novo.
+  async function retirarContra(id: string): Promise<string | null> {
+    const r = await semQuedaDeRede(retirarContraproposta(id));
+    if (!r.ok) return r.error;
+    recarregarCartoes();
+    setConversations((prev) => prev.map((c) => ({ ...c, messages: c.messages.filter((m) => !r.mensagensApagadas.includes(String(m.id))) })));
+    return null;
+  }
   const ficha = cartoes && active && fichaDe === active.id ? montarFicha(cartoes, { nomeOutro: active.name, contratoFechado: !!active.contratoFechado }) : null;
 
   if (conversations.length === 0) {
@@ -645,7 +655,7 @@ function MessagesInner({ initial, demo, abrir }: { initial: Conversation[]; demo
                   )}
                 </span>
                 {/* Fatia 1, telas 6 e 12: o cartão da proposta (com a contraproposta dentro), na última mensagem dela. */}
-                {cartaoProposta && m.id === ultimaDaProposta && <CartaoPropostaConversa cartao={cartaoProposta} />}
+                {cartaoProposta && m.id === ultimaDaProposta && <CartaoPropostaConversa cartao={cartaoProposta} onRetirar={retirarContra} />}
                 {/* E484: a hora de envio de cada mensagem (fuso de Brasília). */}
                 {horaDaBolha(m.enviadaEm) && (
                   <span className="text-[11px] text-muted" data-testid="mensagem-hora" suppressHydrationWarning>

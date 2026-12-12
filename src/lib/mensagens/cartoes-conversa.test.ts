@@ -185,3 +185,13 @@ test("CC-11: os passos acompanham o desfecho: enviada, aceita, em contrato e ass
   assert.equal(montarFicha({ ...DADOS, pedido: null }, { nomeOutro: "P", contratoFechado: false }).passos[0].estado, "Sem pedido");
   assert.deepEqual(montarFicha({ ...DADOS, pedido: null }, { nomeOutro: "P", contratoFechado: false }).combinado, []);
 });
+
+test("CC-12 (tela 12): 'Retirar a contraproposta' só para quem a fez, com ela aberta e antes da resposta; nunca na 1.ª versão", () => {
+  const V2m = { versao: 2, autor: "tenant" as const, termos: termos(), pessoas: 3 };
+  const contra: PropostaDaConversa = { ...PROPOSTA, status: "contraproposta", versoes: [V1, V2m] };
+  assert.equal(montarCartaoProposta(contra, "morador", "Paulo").podeRetirar, true);
+  assert.equal(montarCartaoProposta(contra, "dono", "Marina").podeRetirar, false);
+  assert.equal(montarCartaoProposta(PROPOSTA, "dono", "Marina").podeRetirar, false);
+  for (const status of ["aceita", "recusada", "expirada", "em_contrato", "contrato_assinado"] as const)
+    assert.equal(montarCartaoProposta({ ...contra, status }, "morador", "Paulo").podeRetirar, false, status);
+});

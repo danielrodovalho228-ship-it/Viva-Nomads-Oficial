@@ -56,6 +56,18 @@ test("CR-4 (tela 12): a contraproposta DENTRO do cartão: 'a sua oferta', o 'Era
   assert.match(html, /data-contraproposta="1"/);
   // Um cartão só: a contraproposta não é um segundo cartão.
   assert.equal((html.match(/data-testid="conversa-cartao-proposta"/g) ?? []).length, 1);
+  // Sem a ação ligada (onRetirar), o botão não aparece.
+  assert.doesNotMatch(html, /conversa-retirar-contraproposta/);
+});
+
+test("CR-8 (tela 12): 'Retirar a contraproposta' no cartão de quem a fez, com a ação ligada; nunca do outro lado", () => {
+  const contra = { ...PROPOSTA, status: "contraproposta" as const, versoes: [V1, V2] };
+  const meu = render(createElement(CartaoPropostaConversa, { cartao: montarCartaoProposta(contra, "morador", "Paulo"), onRetirar: async () => null }));
+  assert.match(meu, /<button[^>]*data-testid="conversa-retirar-contraproposta"[^>]*>Retirar a contraproposta<\/button>/);
+  // A ordem do desenho: as linhas, o botão de retirar e a nota.
+  assert.ok(meu.indexOf("conversa-retirar-contraproposta") < meu.indexOf("conversa-cartao-proposta-nota"));
+  const dele = render(createElement(CartaoPropostaConversa, { cartao: montarCartaoProposta(contra, "dono", "Marina"), onRetirar: async () => null }));
+  assert.doesNotMatch(dele, /conversa-retirar-contraproposta/);
 });
 
 test("CR-5 (tela 13): a ficha 'Sobre esta conversa' com o imóvel, os passos, o combinado e a regra dos cartões; a mesma para os dois lados", () => {
@@ -76,11 +88,15 @@ test("CR-6: a ficha sem nada combinado diz isso, sem inventar linhas", () => {
 
 test("CR-7: a ligação na tela de Mensagens: a leitura só entre dono e moradora (fora do demo); o pedido fixo no topo; o cartão na última mensagem da proposta, sem o link pequeno duplicado; a ficha no lugar do fio e sem o campo de escrever", () => {
   const src = readFileSync(new URL("../../app/(dashboard)/dashboard/mensagens/messages-client.tsx", import.meta.url), "utf8");
-  assert.match(src, /useCartoesDaConversa\(active\?\.propertyId, active\?\.otherId, !demo && !!active && \(active\.papel === "proprietario" \|\| active\.papel === "inquilino"\)\)/);
+  assert.match(src, /const \[cartoes, recarregarCartoes\] = useCartoesDaConversa\(active\?\.propertyId, active\?\.otherId, !demo && !!active && \(active\.papel === "proprietario" \|\| active\.papel === "inquilino"\)\)/);
   assert.match(src, /\{pedidoFixo && !ficha && <PedidoFixoCartao pedido=\{pedidoFixo\} \/>\}/);
   assert.match(src, /reverse\(\)\.find\(\(m\) => m\.propostaId === cartaoProposta\.id\)\?\.id/);
   assert.match(src, /\{m\.propostaId && !\(cartaoProposta && m\.id === ultimaDaProposta\) && \(/);
-  assert.match(src, /\{cartaoProposta && m\.id === ultimaDaProposta && <CartaoPropostaConversa cartao=\{cartaoProposta\} \/>\}/);
+  assert.match(src, /\{cartaoProposta && m\.id === ultimaDaProposta && <CartaoPropostaConversa cartao=\{cartaoProposta\} onRetirar=\{retirarContra\} \/>\}/);
+  // Retirar: a ação do servidor; depois os cartões são relidos e o cartão da contraproposta sai do fio, sem aviso.
+  assert.match(src, /const r = await semQuedaDeRede\(retirarContraproposta\(id\)\);/);
+  assert.match(src, /recarregarCartoes\(\);/);
+  assert.match(src, /messages: c\.messages\.filter\(\(m\) => !r\.mensagensApagadas\.includes\(String\(m\.id\)\)\)/);
   assert.match(src, /\{ficha \? \(\s*<FichaSobreConversa ficha=\{ficha\} onVoltar=\{\(\) => setFichaDe\(null\)\} \/>/);
   assert.match(src, /<form onSubmit=\{submit\} className=\{cn\("flex items-center gap-2 border-t border-sage-200 p-3", ficha && "hidden"\)\}>/);
   assert.match(src, /fichaDe === active\.id \? montarFicha\(/);

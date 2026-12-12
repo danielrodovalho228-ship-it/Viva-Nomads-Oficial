@@ -7,9 +7,11 @@
   - PedidoFixo (tela 5): "O seu pedido" fixo no topo da conversa, com "Ver o pedido".
   - CartaoPropostaConversa (telas 6 e 12): a proposta vigente; numa contraproposta, a oferta com o "Era" dentro do
     MESMO cartão. Aceitar, contrapor ou recusar continua na página da proposta ("Ver a proposta").
+    "Retirar a contraproposta" (tela 12; decisão do Gerente sobre o #4602): só no cartão de quem a fez, antes da
+    resposta; a ação é do servidor (retirarContraproposta) e a conversa volta à rodada anterior, sem aviso novo.
   - FichaSobreConversa (tela 13): a mesma ficha para os dois lados, só com o que passou pelos cartões.
 */
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { cartoesDaConversa } from "@/lib/data/cartoes-conversa-actions";
 import type { CartaoProposta, DadosDosCartoes, FichaDaConversa, PedidoFixo } from "@/lib/mensagens/cartoes-conversa";
@@ -24,9 +26,16 @@ const BOTAO_CHEIO = "mt-3 flex min-h-11 items-center justify-center rounded-xl b
  * A leitura dos cartões da conversa aberta. O resultado guarda de que conversa (imóvel + pessoa) é: trocar de conversa
  * nunca mostra os cartões da anterior, nem enquanto a resposta nova não chega (a mesma regra da visita na conversa).
  */
-export function useCartoesDaConversa(propertyId: string | undefined, outroId: string | undefined, ligado: boolean): DadosDosCartoes | null {
+export function useCartoesDaConversa(
+  propertyId: string | undefined,
+  outroId: string | undefined,
+  ligado: boolean,
+): readonly [DadosDosCartoes | null, () => void] {
   const chave = ligado && propertyId && outroId ? `${propertyId}:${outroId}` : null;
   const [carregado, setCarregado] = useState<{ chave: string; dados: DadosDosCartoes | null } | null>(null);
+  // Reler depois de uma ação na conversa (retirar a contraproposta): a mesma leitura, outra vez.
+  const [leitura, setLeitura] = useState(0);
+  const recarregar = useCallback(() => setLeitura((n) => n + 1), []);
   useEffect(() => {
     if (!chave || !propertyId || !outroId) return;
     let vivo = true;
@@ -38,8 +47,8 @@ export function useCartoesDaConversa(propertyId: string | undefined, outroId: st
     return () => {
       vivo = false;
     };
-  }, [chave, propertyId, outroId]);
-  return chave && carregado?.chave === chave ? carregado.dados : null;
+  }, [chave, propertyId, outroId, leitura]);
+  return [chave && carregado?.chave === chave ? carregado.dados : null, recarregar] as const;
 }
 
 export function PedidoFixoCartao({ pedido }: { pedido: PedidoFixo }) {
@@ -63,7 +72,16 @@ export function PedidoFixoCartao({ pedido }: { pedido: PedidoFixo }) {
   );
 }
 
-export function CartaoPropostaConversa({ cartao }: { cartao: CartaoProposta }) {
+export function CartaoPropostaConversa({
+  cartao,
+  onRetirar,
+}: {
+  cartao: CartaoProposta;
+  /** Retira a contraproposta; devolve o erro a mostrar, ou null quando correu bem. */
+  onRetirar?: (propostaId: string) => Promise<string | null>;
+}) {
+  const [retirando, setRetirando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   return (
     <div
       className="w-full max-w-md rounded-xl border-2 border-forest bg-white p-4"
@@ -84,6 +102,28 @@ export function CartaoPropostaConversa({ cartao }: { cartao: CartaoProposta }) {
       <Link href={cartao.href} className={BOTAO_CHEIO} data-testid="cartao-proposta">
         Ver a proposta
       </Link>
+      {cartao.podeRetirar && onRetirar && (
+        <button
+          type="button"
+          disabled={retirando}
+          onClick={async () => {
+            setRetirando(true);
+            setErro(null);
+            const e = await onRetirar(cartao.id).catch(() => "Não foi possível retirar a contraproposta agora. Tente de novo.");
+            setRetirando(false);
+            setErro(e);
+          }}
+          className="mt-2 flex min-h-11 w-full items-center justify-center rounded-xl border-2 border-forest bg-white px-4 text-sm font-semibold text-forest hover:bg-sage-100 disabled:opacity-60"
+          data-testid="conversa-retirar-contraproposta"
+        >
+          {retirando ? "Retirando…" : "Retirar a contraproposta"}
+        </button>
+      )}
+      {erro && (
+        <p role="alert" className="mt-2 text-center text-xs text-red-700" data-testid="conversa-retirar-erro">
+          {erro}
+        </p>
+      )}
       {cartao.nota && <p className="mt-2 text-center text-xs text-muted" data-testid="conversa-cartao-proposta-nota">{cartao.nota}</p>}
     </div>
   );

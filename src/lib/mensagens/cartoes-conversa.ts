@@ -127,6 +127,8 @@ export interface CartaoProposta {
   nota: string;
   /** A resposta é minha (proposta aberta e a versão vigente é do outro lado). */
   minhaVez: boolean;
+  /** Tela 12: a contraproposta vigente é minha e ainda não teve resposta — posso retirá-la. */
+  podeRetirar: boolean;
   href: string;
 }
 
@@ -187,6 +189,8 @@ export function montarCartaoProposta(p: PropostaDaConversa, lado: Lado, nomeOutr
     linhas,
     nota,
     minhaVez,
+    // Tela 12 (decisão do Gerente sobre o #4602): quem fez a contraproposta retira-a enquanto a outra parte não respondeu.
+    podeRetirar: aberta && p.status === "contraproposta" && contra && atual.autor === eu,
     href: `/dashboard/propostas/${p.id}`,
   };
 }
