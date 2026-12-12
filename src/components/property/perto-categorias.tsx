@@ -8,6 +8,12 @@ import { CLASSE_ICONE_LISTA, TRACO_ICONE_LISTA } from "@/lib/anuncio/comodidades
 import { PERTO_A_VISTA, dividir, resumoPertoFechado } from "@/lib/anuncio/abre-fecha";
 import { AbreFecha } from "@/components/ui/abre-fecha";
 import { ROTULO_MAPA, categoriaDoMapa, ordenarPertoPorMotivos } from "@/lib/anuncio/perto-motivo";
+import { dividirIsca, resumoPertoAtrasDoLogin } from "@/lib/anuncio/isca";
+import { BarreiraLogin } from "@/components/ui/barreira-login";
+
+/** E1454 fatia 4: sem sessão, o link para entrar e voltar aqui; com sessão, null (tudo aberto). */
+export type IscaPerto = { href: string } | null;
+const ENTRAR_PERTO = "Entrar para ver tudo";
 
 const PROXIMITY_META: Record<ProximityCategory, { label: string; icon: LucideIcon }> = {
   saude: { label: "Saúde", icon: HeartPulse },
@@ -16,6 +22,12 @@ const PROXIMITY_META: Record<ProximityCategory, { label: string; icon: LucideIco
   mercado: { label: "Mercado", icon: ShoppingCart },
   transporte: { label: "Transporte", icon: Bus },
 };
+
+/** A categoria do mapa de uma linha (a do lugar, se o mapa não a conhecer), para o resumo do que está atrás do login. */
+function rotuloDoMapa(p: ItemPerto): string {
+  const c = categoriaDoMapa(p);
+  return c ? ROTULO_MAPA[c] : (PROXIMITY_META[p.categoria]?.label ?? "");
+}
 
 /** PERTO-A: agrupado pelas 5 categorias, na ordem fixa (Saúde, Educação, Trabalho, Mercado, Transporte). */
 function Grupos({ itens, testid }: { itens: ItemPerto[]; testid?: string }) {
@@ -101,10 +113,26 @@ function GruposDoMotivo({ doMotivo, tambem, sufixo = "" }: { doMotivo: ItemPerto
  * E1454 fatia 3 (quadros "Perto por motivo"): com o motivo, as categorias dele sobem para "Para o seu motivo" e o resto
  * vem em "Também por perto", por distância. Seis linhas à vista; o resto atrás do mesmo botão da fatia 2.
  */
-function PertoPorMotivo({ doMotivo, tambem }: { doMotivo: ItemPerto[]; tambem: ItemPerto[] }) {
+function PertoPorMotivo({ doMotivo, tambem, isca }: { doMotivo: ItemPerto[]; tambem: ItemPerto[]; isca: IscaPerto }) {
   const todos = [...doMotivo, ...tambem];
-  const { aVista, resto } = dividir(todos, PERTO_A_VISTA);
   const n = doMotivo.length;
+  if (isca) {
+    // E1454 fatia 4: abertas as linhas até à 2.ª categoria do mapa; a partir da 3.ª, atrás do login.
+    const doMapa = (p: ItemPerto) => categoriaDoMapa(p) ?? p.categoria;
+    const { abertos, fechados } = dividirIsca(todos, doMapa);
+    const k = Math.max(0, n - abertos.length);
+    return (
+      <>
+        <GruposDoMotivo doMotivo={abertos.slice(0, n)} tambem={abertos.slice(n)} />
+        {fechados.length > 0 && (
+          <BarreiraLogin href={isca.href} titulo={ENTRAR_PERTO} resumo={resumoPertoAtrasDoLogin(fechados.map(rotuloDoMapa))} testid="barreira-perto">
+            <GruposDoMotivo doMotivo={fechados.slice(0, k)} tambem={fechados.slice(k)} sufixo="-fechado" />
+          </BarreiraLogin>
+        )}
+      </>
+    );
+  }
+  const { aVista, resto } = dividir(todos, PERTO_A_VISTA);
   return (
     <>
       <GruposDoMotivo doMotivo={aVista.slice(0, n)} tambem={aVista.slice(n)} />
@@ -121,9 +149,23 @@ function PertoPorMotivo({ doMotivo, tambem }: { doMotivo: ItemPerto[]; tambem: I
  * "O que tem por perto": a lista visível, agrupada por categoria. E1454 fatia 2 (mockup aprovado): seis linhas à vista e o
  * resto atrás de "Ver tudo o que tem por perto", porque podem ser muitos lugares. O que está atrás aparece no resumo.
  */
-export function PertoCategorias({ itens, motivos = null }: { itens: ItemPerto[]; motivos?: readonly string[] | null }) {
+export function PertoCategorias({ itens, motivos = null, isca = null }: { itens: ItemPerto[]; motivos?: readonly string[] | null; isca?: IscaPerto }) {
   const porMotivo = ordenarPertoPorMotivos(itens, motivos);
-  if (porMotivo) return <PertoPorMotivo doMotivo={porMotivo.doMotivo} tambem={porMotivo.tambem} />;
+  if (porMotivo) return <PertoPorMotivo doMotivo={porMotivo.doMotivo} tambem={porMotivo.tambem} isca={isca} />;
+  if (isca) {
+    // E1454 fatia 4: duas categorias abertas; a partir da 3.ª, atrás do login (com o resumo do que lá está).
+    const { abertos, fechados } = dividirIsca(itens, (p) => p.categoria);
+    return (
+      <>
+        <Grupos itens={abertos} testid="perto-categorias" />
+        {fechados.length > 0 && (
+          <BarreiraLogin href={isca.href} titulo={ENTRAR_PERTO} resumo={resumoPertoAtrasDoLogin(fechados.map((p) => PROXIMITY_META[p.categoria]?.label ?? ""))} testid="barreira-perto">
+            <Grupos itens={fechados} testid="perto-categorias-fechado" />
+          </BarreiraLogin>
+        )}
+      </>
+    );
+  }
   const { aVista, resto } = dividir(itens, PERTO_A_VISTA);
   return (
     <>

@@ -6,7 +6,7 @@ import type { Property } from "@/lib/types";
 import type { MapMarker } from "@/components/property-map";
 import { PropertyMap } from "@/components/property-map-lazy";
 import { proximidadesDoImovel, proximidadesVisiveis } from "@/lib/anuncio/proximidades";
-import { PertoCategorias } from "@/components/property/perto-categorias";
+import { PertoCategorias, type IscaPerto } from "@/components/property/perto-categorias";
 import { MotivoDoPerto } from "@/components/property/motivo-do-perto";
 import { useMotivosEstadia } from "@/components/property/use-motivos-estadia";
 import { ordenarPertoPorMotivos } from "@/lib/anuncio/perto-motivo";
@@ -20,7 +20,8 @@ import { MapaZona, LEGENDA_ZONA } from "@/components/property/mapa-zona";
  * de privacidade preservada) + lista de proximidades úteis. Se não houver
  * proximidades cadastradas, mostra só o mapa e o aviso de privacidade.
  */
-export function LocationNearby({ property }: { property: Property }) {
+/** E1454 fatia 4: sem login, as duas primeiras categorias do perto ficam abertas; o resto vai atrás de "Entrar…". */
+export function LocationNearby({ property, isca = null }: { property: Property; isca?: IscaPerto }) {
   const marker: MapMarker = {
     id: property.id,
     lat: property.lat,
@@ -136,7 +137,7 @@ export function LocationNearby({ property }: { property: Property }) {
             <MotivoDoPerto motivos={motivo.motivos} saudeConsentida={motivo.saudeConsentida} logado={motivo.logado} onGuardar={motivo.guardar} />
           )}
           {/* PERTO-A (agrupado por categoria), E1454 fatia 2 (seis linhas à vista, o resto no botão) e fatia 3 (por motivo). */}
-          <PertoCategorias itens={proximities} motivos={motivo.motivos} />
+          <PertoCategorias itens={proximities} motivos={motivo.motivos} isca={isca} />
           {ocultos > 0 && (
             <p className="mt-2 text-xs text-muted">
               +{ocultos} ponto(s) de interesse revelados após o aceite da candidatura.

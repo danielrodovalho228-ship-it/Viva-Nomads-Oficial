@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, novaSenha, novoSufixo } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criarLead, entrarNaPagina, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
   T2234 — E1298 @E1298: o "ocupado" da busca é o do calendário público (bloqueios + contratos ativos), e a data de
@@ -74,6 +74,9 @@ test.describe("T2234 — E1298: ocupado da busca = calendário, janela com o mí
     expect(await naBusca(page, ids.contrato!, dia(1)), "entrada no dia 1: a estadia mínima cruza o contrato").toBe(false);
     expect(await naBusca(page, ids.contrato!, dia(80)), "controlo: entrada depois do contrato").toBe(true);
 
+    // Asserção alterada (E1454 fatia 4, 12/12): sem sessão, os dias do calendário ficam atrás do login (a isca); a pessoa
+    // entra antes de ler o calendário. O que se confere (ocupado no calendário = fora da busca) não muda.
+    await entrarNaPagina(page, inq.email, senha);
     await page.goto(`/imoveis/${ids.contrato}`, { waitUntil: "domcontentloaded" });
     const dia10 = page.locator(`[data-dia="${dia(10)}"]`).first();
     await dia10.scrollIntoViewIfNeeded({ timeout: 30_000 });

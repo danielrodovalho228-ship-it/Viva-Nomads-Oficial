@@ -75,7 +75,8 @@ test("uma fonte só: o calendário não guarda datas; caixa e diálogo usam os m
   assert.doesNotMatch(pagina, /setInicioDesejado|setPessoas/, "nenhum estado paralelo de data ou pessoas");
   // E1294: o calendário recebe também haReal (a saída "Ver imóveis reais" do exemplo).
   // Asserção alterada (E1454 fatia 1, 12/12): o calendário recebe ainda a frase "Disponível a partir de" (aposTitulo), sem estado de datas.
-  assert.match(pagina, /<AvailabilityCalendar property=\{property\} haReal=\{haReal\} selecao=\{selecao\} onSelecao=\{setSelecao\} onDisponivelDesde=\{setDisponivelDesde\} aposTitulo=\{/);
+  // Asserção alterada (E1454 fatia 4, 12/12): sem login, o calendário recebe a isca (as datas exatas atrás do login).
+  assert.match(pagina, /<AvailabilityCalendar property=\{property\} haReal=\{haReal\} selecao=\{selecao\} onSelecao=\{setSelecao\} onDisponivelDesde=\{setDisponivelDesde\} isca=\{semLogin \? \{ href: urlEntrarVoltandoAqui\(property\.id, "disponibilidade"\) \} : null\} aposTitulo=\{/);
   assert.match(pagina, /\{camposPeriodo\("candidatura"\)\}/);
   assert.match(pagina, /\{camposPeriodo\("solicitacao"\)\}/);
   assert.match(pagina, /fimDesejado: selecao\.saida/);
