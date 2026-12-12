@@ -1,4 +1,5 @@
 import "server-only";
+import { SEGUNDOS_LINK_DOCUMENTO } from "@/lib/fiscal/acesso-documento";
 import { randomUUID } from "node:crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/notifications/email";
@@ -534,10 +535,10 @@ export async function emitirTermoDevolucao(acertoId: string): Promise<Resultado>
   }
 }
 
-/** URL assinada (10 min) do PDF — só para quem é parte (a leitura passa pelo RLS da pessoa). */
+/** URL assinada curta (SEGUNDOS_LINK_DOCUMENTO) do PDF — só para as duas partes (a rota confere souParteDoDocumento). */
 export async function urlAssinadaDoDocumento(pdfPath: string): Promise<string | null> {
   const admin = createAdminClient();
   if (!admin) return null;
-  const { data } = await admin.storage.from(BUCKET_DOCUMENTOS).createSignedUrl(pdfPath, 600, { download: true });
+  const { data } = await admin.storage.from(BUCKET_DOCUMENTOS).createSignedUrl(pdfPath, SEGUNDOS_LINK_DOCUMENTO, { download: true });
   return data?.signedUrl ?? null;
 }
