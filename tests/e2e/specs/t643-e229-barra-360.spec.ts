@@ -51,8 +51,10 @@ test.describe("T643 — E229/H2: barra de baixo sem rótulo cortado e a 11 px de
   });
 
   for (const quem of [
-    { nome: "dono", email: dono.email, papel: "proprietario", tem: "Interessados" },
-    { nome: "morador", email: morador.email, papel: "inquilino", tem: "Mensagens" },
+    // Asserção alterada (barra decidida — E1404, 11/12, e E1461, 12/12): com 6 abas (as do papel + Conta) a barra usa os
+    // nomes curtos — "Interesse" e "Chat" (antes: "Interessados" e "Mensagens"). O rótulo mais largo continua a ter de caber.
+    { nome: "dono", email: dono.email, papel: "proprietario", tem: "Interesse" },
+    { nome: "morador", email: morador.email, papel: "inquilino", tem: "Chat" },
   ] as const) {
     for (const largura of [320, 360, 375, 390] as const) {
       test(`${quem.nome} a ${largura} px: rótulos inteiros a 11 px, dentro da coluna, colunas iguais`, async ({ browser }) => {
@@ -62,7 +64,7 @@ test.describe("T643 — E229/H2: barra de baixo sem rótulo cortado e a 11 px de
         const { barra, m } = await medir(page);
         console.log(`t643|${quem.papel}|${largura}|${JSON.stringify(m)}`);
         expect(m.map((i) => i.rotulo)).toContain(quem.tem);
-        expect(m.length).toBeLessThanOrEqual(5);
+        expect(m.length).toBeLessThanOrEqual(6); // E1404: as 5 do papel + Conta (antes: 5)
         expect(m.filter((i) => i.cortado).map((i) => i.rotulo), "rótulos cortados").toEqual([]);
         expect(m.filter((i) => i.foraDaColuna).map((i) => i.rotulo), "rótulos fora da coluna").toEqual([]);
         const larguras = m.map((i) => i.largura);

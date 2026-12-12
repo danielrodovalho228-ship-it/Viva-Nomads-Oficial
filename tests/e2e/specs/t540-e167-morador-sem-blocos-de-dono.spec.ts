@@ -18,10 +18,13 @@ const conta = { email: `dupla.t540.${sufixo}@lab.vivanomads.test`, nome: "Duda D
 const outro = { email: `dono.t540.${sufixo}@lab.vivanomads.test`, nome: "Otto Outro", role: "owner" as const };
 const ids: Record<string, string> = {};
 const MORADOR_5 = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"];
+// Asserção alterada (barra decidida — E1404, 11/12, e E1461, 12/12): no celular a barra de baixo tem as 5 abas do papel
+// e a "Conta" no fim; com 6 abas, os nomes curtos "Chat" e "Interesse". O topo de abas do computador segue com as 5.
+const MORADOR_BAIXO = ["Início", "Buscar", "Pedidos", "Chat", "Estadia", "Conta"];
 const DE_DONO = ["Anúncios", "Interessados", "Contratos", "Ganhos", "Agenda", "Ferramentas", "Meus imóveis"];
 
 const barraDeBaixo = (p: Page) => p.getByRole("navigation", { name: "Navegação principal" });
-const rotulosDaBarra = async (p: Page) => (await barraDeBaixo(p).locator("a").allInnerTexts()).map((t) => t.trim());
+const rotulosDaBarra = async (p: Page) => (await barraDeBaixo(p).locator("a").allInnerTexts()).map((t) => t.replace(/\d+\+?/g, "").trim());
 
 test.describe("T540 — E167: o papel morador sem blocos nem abas de dono (modelo de abas)", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
@@ -65,7 +68,7 @@ test.describe("T540 — E167: o papel morador sem blocos nem abas de dono (model
         await expect(topo.locator("a")).toHaveText(MORADOR_5, { timeout: 30_000 });
         abas = (await topo.locator("a").allInnerTexts()).map((t) => t.trim());
       } else {
-        await expect.poll(() => rotulosDaBarra(page), { timeout: 30_000 }).toEqual(MORADOR_5);
+        await expect.poll(() => rotulosDaBarra(page), { timeout: 30_000 }).toEqual(MORADOR_BAIXO);
         abas = await rotulosDaBarra(page);
       }
       console.log(`t540 ${w}: abas do morador ${JSON.stringify(abas)}`);

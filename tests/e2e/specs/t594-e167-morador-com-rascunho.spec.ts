@@ -16,6 +16,9 @@ const sufixo = novoSufixo();
 const conta = { email: `mor.t594.${sufixo}@lab.vivanomads.test`, nome: "Iara Rascunho", role: "tenant" as const };
 const ids: Record<string, string> = {};
 const MORADOR_5 = ["Início", "Buscar", "Pedidos", "Mensagens", "Estadia"];
+// Asserção alterada (barra decidida — E1404, 11/12, e E1461, 12/12): no celular a barra de baixo tem as 5 abas do papel
+// e a "Conta" no fim; com 6 abas, os nomes curtos "Chat" e "Interesse". O topo de abas do computador segue com as 5.
+const MORADOR_BAIXO = ["Início", "Buscar", "Pedidos", "Chat", "Estadia", "Conta"];
 const SAIDA = "tests/laboratorio/saida";
 
 const papel = (preferred_mode: "tenant" | "owner", papel_ativo: "morador" | "proprietario") =>
@@ -51,7 +54,7 @@ test.describe("T594 — E167: morador com rascunho de anúncio, Início e navega
         await expect(page.getByTestId("abas-dono")).toHaveCount(0);
       } else {
         const barra = page.getByRole("navigation", { name: "Navegação principal" });
-        await expect.poll(async () => (await barra.locator("a").allInnerTexts()).map((t) => t.trim()), { timeout: 30_000 }).toEqual(MORADOR_5);
+        await expect.poll(async () => (await barra.locator("a").allInnerTexts()).map((t) => t.replace(/\d+\+?/g, "").trim()), { timeout: 30_000 }).toEqual(MORADOR_BAIXO);
       }
       await expect(page.getByTestId("barra-lateral")).toHaveCount(0);
       await expect(page.getByText("Para publicar seu anúncio")).toHaveCount(0);
