@@ -42,7 +42,7 @@ export const EMPRESAS_E_GESTORES =
   mudança, limpeza). Requisitos do avaliador pelo artigo "Como ser avaliador credenciado".
 */
 export const VIRAR_PARCEIRO_LANCAMENTO =
-  "No lançamento, a parceria aberta é a de avaliador credenciado: o pedido de credenciamento é feito em /parceiros/avaliadores, com a identidade verificada e CNPJ válido (o CPF não é aceito).";
+  "No lançamento, a parceria aberta é a de avaliador credenciado: o pedido de credenciamento é feito em /parceiros/avaliadores, com CNPJ válido (o CPF não é aceito) e a identidade verificada, quando a verificação estiver disponível (está em preparação).";
 
 export const EMPRESAS_E_GESTORES_LANCAMENTO =
   `Empresa que quer moradia para funcionários: /empresas. Proprietário que quer anunciar imóveis mobiliados: crie a conta em /auth. Gestor ou administradora de imóveis: não é parceria separada; a taxa de serviço cai com o volume (${escadaTaxasCurta()}). ${TEXTO_CARTEIRAS}`;

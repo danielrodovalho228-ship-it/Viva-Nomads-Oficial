@@ -219,7 +219,7 @@ export function ModeloNegocio() {
             Muitos condomínios fecharam a porta para o Airbnb, e o STJ deve definir uma regra nacional (julgamento em andamento).
           </p>
           <p>
-            A Viva é diferente: estadias de meses, sem entra e sai, identidade verificada e proteção antifraude.
+            A Viva é diferente: estadias de meses, sem entra e sai, e proteção antifraude. A verificação de identidade está em preparação.
           </p>
           <p>
             <strong>Nossa meta:</strong> trabalhar para que a Viva seja aceita em condomínios que hoje fecharam a porta para o Airbnb.
