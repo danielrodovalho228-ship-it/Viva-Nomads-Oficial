@@ -8,8 +8,9 @@ import { TELAS_ASSISTENTE } from "./assistente-telas.ts";
 
 test("E610: o Passo 4 diz o que pede (quartos, banheiros, área, pessoas e vagas), sem 'finalizar o cadastro'", () => {
   const p4 = TELAS_ASSISTENTE[3];
+  // Asserção alterada (E1436 fatia 1, 11/12): o porquê do Passo 4 é o do mockup e1436 (os rótulos dos campos dizem o que pede); a segunda trava, sem finalizar, segue.
   assert.equal(p4.rotulo, "Detalhes");
-  assert.equal(p4.subtitulo, "Conte como é o imóvel: quartos, banheiros, área, quantas pessoas podem morar e vagas de garagem.");
+  assert.equal(p4.subtitulo, "É o que o morador compara entre anúncios. O que veio das fotos está marcado e só fica com o seu toque.");
 });
 
 test("E610: nenhum passo antes da Revisão fala em finalizar, concluir ou terminar o cadastro", () => {

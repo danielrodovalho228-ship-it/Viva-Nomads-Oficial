@@ -46,10 +46,11 @@ test.describe("T697 — E259 (6) e W-3: Pessoas não nasce decidido, grava o que
 
   for (const w of [1280, 390] as const) {
     test(`1. ${w} px — 3 quartos e Pessoas vazio: chega vazio (mostra 0), sem a marca, e o rascunho não ganha número`, async ({ browser }) => {
-      const p = await abrirPasso(browser, { email: dono.email, senha }, ids[`vazio${w}`], "endereco", w);
+      // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova, quem chega à Etapa 4 pelo Continuar vem das Fotos (antes, do Endereço).
+      const p = await abrirPasso(browser, { email: dono.email, senha }, ids[`vazio${w}`], "fotos", w);
       await p.getByTestId("cadastro-continuar").click();
       const campo = p.getByTestId("cadastro-capacidade");
-      await expect(p.getByTestId("passo-titulo")).toHaveText("Como é o imóvel?", { timeout: 20_000 });
+      await expect(p.getByTestId("passo-titulo")).toHaveText("Detalhes e comodidades", { timeout: 20_000 });
       await expect(campo).toHaveValue("");
       await expect(campo).toHaveAttribute("placeholder", "0");
       await expect(p.getByTestId("v2-contador-pessoas").getByTestId("marca-sugerido")).toHaveCount(0);
@@ -63,7 +64,8 @@ test.describe("T697 — E259 (6) e W-3: Pessoas não nasce decidido, grava o que
   }
 
   test("2. 1280 px — Pessoas já respondido (5): chega 5, sem a marca, e o rascunho segue 5", async ({ browser }) => {
-    const p = await abrirPasso(browser, { email: dono.email, senha }, ids.respondido, "endereco", 1280);
+    // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova, quem chega à Etapa 4 pelo Continuar vem das Fotos (antes, do Endereço).
+    const p = await abrirPasso(browser, { email: dono.email, senha }, ids.respondido, "fotos", 1280);
     await p.getByTestId("cadastro-continuar").click();
     await expect(p.getByTestId("cadastro-capacidade")).toHaveValue("5", { timeout: 20_000 });
     await expect(p.getByTestId("v2-contador-pessoas").getByTestId("marca-sugerido")).toHaveCount(0);
@@ -74,7 +76,8 @@ test.describe("T697 — E259 (6) e W-3: Pessoas não nasce decidido, grava o que
   });
 
   test("3. 1280 px — o número que o dono escreve é o que o rascunho grava, sem marca", async ({ browser }) => {
-    const p = await abrirPasso(browser, { email: dono.email, senha }, ids.mexe, "endereco", 1280);
+    // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova, quem chega à Etapa 4 pelo Continuar vem das Fotos (antes, do Endereço).
+    const p = await abrirPasso(browser, { email: dono.email, senha }, ids.mexe, "fotos", 1280);
     await p.getByTestId("cadastro-continuar").click();
     const campo = p.getByTestId("cadastro-capacidade");
     await expect(campo).toHaveValue("", { timeout: 20_000 });

@@ -23,9 +23,11 @@ test("F1 os textos: 'Sem fotos ainda' e o convite 'Adicionar fotos' (PROPOSTA DE
 });
 
 test("F2 o convite leva às fotos: rascunho → passo Fotos do assistente; fora do cadastro → seção Fotos do editor", () => {
-  assert.equal(hrefFotosDoCartao({ id: "abc", status: "draft" }), "/dashboard/imoveis/novo?draft=abc&etapa=1");
+  // Asserção alterada (E1436 fatia 1, 11/12): as fotos são a posição 2.
+  assert.equal(hrefFotosDoCartao({ id: "abc", status: "draft" }), "/dashboard/imoveis/novo?draft=abc&etapa=2");
   for (const status of ["active", "paused", "pending_review"]) assert.equal(hrefFotosDoCartao({ id: "abc", status }), "/dashboard/imoveis/abc/editar#secao-fotos");
-  assert.equal(hrefFotosDoCartao({ id: "a b", status: "draft" }), "/dashboard/imoveis/novo?draft=a%20b&etapa=1");
+  // Asserção alterada (E1436 fatia 1, 11/12): as fotos são a posição 2.
+  assert.equal(hrefFotosDoCartao({ id: "a b", status: "draft" }), "/dashboard/imoveis/novo?draft=a%20b&etapa=2");
 });
 
 test("F3 sem foto, nenhuma área de foto: a moldura da foto (e os selos sobre ela) só existe com foto", () => {

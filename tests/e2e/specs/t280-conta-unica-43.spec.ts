@@ -210,7 +210,8 @@ test.describe("T280 — conta única e fluxos do Prompt 43", () => {
       // (Passo 10 real com a RevisaoVista) e 46a092085 (decisão de 06/12: a lista única de pendenciasParaPublicar). A
       // privacidade pendente é agora o item ROTULO_FALTA_PRIVACIDADE no grupo do Passo 5 (Comodidades) da lista do que falta.
       await expect(
-        revisar.getByTestId("v2-revisao-falta").getByTestId("v2-revisao-passo-5").locator("ul > li").filter({ hasText: /^Declaração de privacidade \(sem câmeras dentro do imóvel\)$/ }),
+        // Asserção alterada (E1436 fatia 1, 12/12): as comodidades juntam-se aos detalhes no Passo 4.
+        revisar.getByTestId("v2-revisao-falta").getByTestId("v2-revisao-passo-4").locator("ul > li").filter({ hasText: /^Declaração de privacidade \(sem câmeras dentro do imóvel\)$/ }),
       ).toHaveCount(1);
       await expect(page.getByTestId("publicar-anuncio")).toBeDisabled();
 

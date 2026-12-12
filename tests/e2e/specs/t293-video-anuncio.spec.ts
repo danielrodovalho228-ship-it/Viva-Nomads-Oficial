@@ -1,7 +1,7 @@
 // Portão pós-#1506/#1507 (Pista C, 29/10): E180 (entrada do anúncio novo, cópia local) e E222-B (renovar = aditivo); roda no lab-crítico deste PR.
 import { test, expect } from "@playwright/test";
 import { authFile } from "../fixtures/auth";
-import { noPasso, abrirCadastroNovo } from "../fixtures/cadastro";
+import { noPasso, abrirCadastroNovo, preencherEnderecoLab } from "../fixtures/cadastro";
 
 /**
  * T293 — vídeo curto no anúncio (ordem 8681ae95, parte 2): o envio recusa o que passa de 60 s ou não é MP4/MOV,
@@ -45,6 +45,10 @@ test.describe("T293 — Vídeo no anúncio", () => {
       // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha e o Continuar o pede — escolhe-se Apartamento (o que antes vinha marcado).
       await noPasso(page, "tipo");
       await page.getByTestId("v2-tipo-apartamento").click();
+      await page.getByTestId("cadastro-continuar").click();
+      // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço (Etapa 2) vem antes das Fotos.
+      await noPasso(page, "endereco");
+      await preencherEnderecoLab(page);
       await page.getByTestId("cadastro-continuar").click();
       await noPasso(page, "fotos");
 

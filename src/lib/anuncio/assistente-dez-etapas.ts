@@ -7,24 +7,25 @@
  */
 import type { Prontidao } from "./prontidao.ts";
 import { pendenciasParaPublicar } from "./pendencias-para-publicar.ts";
+import { ETAPA } from "./etapas-ids.ts";
 
 export type IdEtapaAssistente =
   | "tipo"
-  | "fotos"
   | "endereco"
+  | "fotos"
   | "detalhes"
-  | "comodidades"
   | "regras"
-  | "descricao"
   | "preco"
   | "disponibilidade"
+  | "descricao"
+  | "documentos"
   | "revisao";
 
 export interface EtapaAssistente {
   n: number;
   id: IdEtapaAssistente;
   titulo: string;
-  /** Prefixo do arquivo em docs/mockups (desktop e mobile). */
+  /** Prefixo do arquivo em docs/mockups (desktop e mobile); as etapas novas do E1436 apontam para o mockup e1436. */
   mockup: string;
   /** Campos de `Property` (src/lib/types.ts) que a etapa lê e grava. */
   campos: string[];
@@ -32,54 +33,64 @@ export interface EtapaAssistente {
   prontidao: string[];
 }
 
+/**
+ * E1436 (mockups e1436-cadastro-completo, 11/12): a ordem nova. O endereço sobe para o começo; detalhes e comodidades
+ * juntam-se numa etapa (dois blocos); o preço vem antes do título; quem opera, o documento do imóvel e as declarações
+ * saem da revisão para a etapa própria "Documentos e confiança"; a revisão fica só rever e publicar.
+ */
 export const ETAPAS_ASSISTENTE: readonly EtapaAssistente[] = [
-  // E271: as declarações (qualificacao) são respondidas na seção "Declarações do imóvel" do Passo 10, não no Passo 1.
   { n: 1, id: "tipo", titulo: "Tipo do imóvel", mockup: "cadastro-imovel-01-tipo", campos: ["propertyType"], prontidao: [] },
-  { n: 2, id: "fotos", titulo: "Fotos", mockup: "cadastro-imovel-02-fotos", campos: ["photos", "videoUrl", "videoArquivo"], prontidao: ["fotos"] },
   {
-    n: 3,
+    n: 2,
     id: "endereco",
     titulo: "Endereço",
     mockup: "cadastro-imovel-03-endereco",
     campos: ["exactAddress", "neighborhood", "city", "state", "lat", "lng"],
     prontidao: ["endereco"],
   },
-  { n: 4, id: "detalhes", titulo: "Detalhes", mockup: "cadastro-imovel-04-detalhes", campos: ["bedrooms", "bathrooms", "areaM2", "maxGuests"], prontidao: ["detalhes", "chacara", "sem_internet"] },
+  { n: 3, id: "fotos", titulo: "Fotos", mockup: "cadastro-imovel-02-fotos", campos: ["photos", "videoUrl", "videoArquivo"], prontidao: ["fotos"] },
   {
-    n: 5,
-    id: "comodidades",
-    titulo: "Comodidades",
-    mockup: "cadastro-imovel-05-comodidades",
-    campos: ["amenities", "internetMbps", "privacidade", "detalhesAnuncio"],
-    prontidao: ["internet", "privacidade", "conforto", "ficha"],
+    n: 4,
+    id: "detalhes",
+    titulo: "Detalhes e comodidades",
+    mockup: "cadastro-imovel-04-detalhes",
+    campos: ["bedrooms", "bathrooms", "areaM2", "maxGuests", "furnished", "amenities", "internetMbps", "privacidade", "detalhesAnuncio"],
+    prontidao: ["detalhes", "chacara", "sem_internet", "internet", "privacidade", "conforto", "ficha"],
   },
   {
-    n: 6,
+    n: 5,
     id: "regras",
-    titulo: "Regras",
+    titulo: "Regras da casa",
     mockup: "cadastro-imovel-06-regras",
     campos: ["regrasCasa", "petsAllowed", "smokingAllowed", "chegadaEPedido"],
     prontidao: ["tipo_entrada"],
   },
-  { n: 7, id: "descricao", titulo: "Título e descrição", mockup: "cadastro-imovel-07-descricao", campos: ["title", "description", "furnished"], prontidao: ["titulo", "descricao"] },
   {
-    n: 8,
+    n: 6,
     id: "preco",
-    titulo: "Preço",
+    titulo: "Preço e custos",
     mockup: "cadastro-imovel-08-preco",
     campos: ["monthlyPrice", "condoFee", "utilitiesMode", "utilitiesEstimate", "garantiasAceitas"],
     prontidao: ["preco", "garantia", "consumo"],
   },
   {
-    n: 9,
+    n: 7,
     id: "disponibilidade",
     titulo: "Disponibilidade",
     mockup: "cadastro-imovel-09-disponibilidade",
     campos: ["availableFrom", "availableUntil", "minPeriodDays", "bloqueios"],
     prontidao: ["periodo", "disponibilidade"],
   },
-  // E104: quem opera, o documento da operação e o documento do imóvel ficam no cartão "Antes de publicar" da Revisão.
-  { n: 10, id: "revisao", titulo: "Revise e publique", mockup: "cadastro-imovel-10-revisao", campos: ["ownershipType"], prontidao: ["operacao", "documento", "sublocacao", "qualificacao", "matricula_atualizada", "foto_repetida", "caucao_pendente", "aceite_ia"] },
+  { n: 8, id: "descricao", titulo: "Título e descrição", mockup: "cadastro-imovel-07-descricao", campos: ["title", "description"], prontidao: ["titulo", "descricao"] },
+  {
+    n: 9,
+    id: "documentos",
+    titulo: "Documentos e confiança",
+    mockup: "e1436-cadastro-completo",
+    campos: ["ownershipType"],
+    prontidao: ["operacao", "documento", "sublocacao", "qualificacao", "matricula_atualizada"],
+  },
+  { n: 10, id: "revisao", titulo: "Revise e publique", mockup: "cadastro-imovel-10-revisao", campos: [], prontidao: ["foto_repetida", "caucao_pendente", "aceite_ia"] },
 ];
 
 /** Etapa onde um item da prontidão se resolve; item desconhecido cai na revisão (nunca some da lista). */
@@ -105,7 +116,7 @@ export const NOTA_ENDERECO_SEM_CEP = "Sem CEP: o “O que tem por perto” fica 
  * E258 (b) / E616: sem data de início, a lista NÃO afirma "Disponível agora" pelo dono (ele não disse isso): diz que a
  * data não foi informada, o que o anúncio vai mostrar e onde mudar.
  */
-export const NOTA_SEM_DATA_INICIO = "Data de início não informada: o anúncio vai mostrar “Disponível agora”. Se o imóvel só fica livre depois, informe a data no Passo 9.";
+export const NOTA_SEM_DATA_INICIO = `Data de início não informada: o anúncio vai mostrar “Disponível agora”. Se o imóvel só fica livre depois, informe a data no Passo ${ETAPA.disponibilidade + 1}.`;
 
 /** Os campos opcionais que a lista de conferência explica (o resto vem da prontidão). */
 export interface ContextoConferencia {
@@ -132,7 +143,7 @@ export function conferenciaAssistente(p: Prontidao, ctx?: ContextoConferencia): 
   const pend = pendenciasParaPublicar(p);
   const pendentesNaRevisao = [...pend.etapas[pend.etapas.length - 1].faltam];
   // "Título e descrição" tem sempre obrigatório (título e descrição); "Tipo" não tem nenhum.
-  const SEMPRE = new Set<IdEtapaAssistente>(["fotos", "endereco", "detalhes", "comodidades", "regras", "descricao", "preco", "disponibilidade"]);
+  const SEMPRE = new Set<IdEtapaAssistente>(["fotos", "endereco", "detalhes", "regras", "descricao", "preco", "disponibilidade"]);
   const itens: ItemConferencia[] = [];
   for (const e of pend.etapas) {
     if (e.id === "revisao") continue;

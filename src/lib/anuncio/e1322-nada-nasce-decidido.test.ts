@@ -216,7 +216,10 @@ test("E1 o assistente: preço e consumo nascem vazios; a sugestão só se grava 
   assert.equal(DISPONIBILIDADE.livre, OPCAO_JA_LIVRE);
   assert.match(preco, /<DisponibilidadeVista/);
   assert.match(preco, /useState<"livre" \| "data" \| null>\(null\)/);
-  assert.match(pagina, /<CabecalhoPasso pergunta=\{PERGUNTA\[9\]\}/);
+  // Asserção alterada (E1436 fatia 1, 11/12): o cabeçalho de cada etapa é o do mockup e1436.
+  // O título do passo é o do mockup e1436 ("Disponibilidade"); a pergunta vira o porquê, e nada vem escolhido.
+  assert.match(readFileSync(new URL("./cadastro-e1436.ts", import.meta.url), "utf8"), /titulo: "Disponibilidade",\s*porque: "Diga a partir de quando o imóvel recebe/);
+  assert.match(pagina, /pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}/);
 });
 
 test("E2 o Passo 8 não tem botão de caução: a caução é TEXTO_CAUCAO_CADASTRO e as escolhas vêm de escolhasDeGarantiaNoCadastro", () => {

@@ -5,8 +5,8 @@
 */
 import { propertyTypeLabel } from "../amenities.ts";
 import { linhaLocalizacao } from "../localizacao.ts";
-import { FRASE_ENDERECO_EXATO } from "../cadastro-v2/moldura.ts";
 import { PHOTOS } from "../media.ts";
+import { ETAPAS_E1436 } from "./cadastro-e1436.ts";
 
 export interface TelaAssistente {
   /** Rótulo curto (barra de passos, lista de conferência). */
@@ -16,22 +16,11 @@ export interface TelaAssistente {
   subtitulo: string;
 }
 
-/** Na ordem dos passos (índice = ID da etapa em etapas-ids.ts). */
-export const TELAS_ASSISTENTE: readonly TelaAssistente[] = [
-  // E1328 (etapa D, Passo 1): o título é a pergunta do protótipo aprovado (PERGUNTA[1] em prototipos/cadastro/textos).
-  { rotulo: "Tipo", titulo: "Que tipo de imóvel você vai anunciar?", subtitulo: "Escolha a opção que melhor descreve seu espaço. Você pode editar depois." },
-  // E1328 (etapa D, Passo 2): o título é a pergunta do protótipo aprovado (PERGUNTA[2] em prototipos/cadastro/textos).
-  { rotulo: "Fotos", titulo: "Fotos do imóvel", subtitulo: "Mostre o melhor do seu espaço. Você pode adicionar mais fotos depois." },
-  // E1328 (etapa C): a frase do Passo 3 é a do coordenador, a mesma do protótipo (FRASE_ENDERECO_EXATO).
-  { rotulo: "Endereço", titulo: "Onde fica o imóvel?", subtitulo: FRASE_ENDERECO_EXATO },
-  { rotulo: "Detalhes", titulo: "Detalhes do imóvel", subtitulo: "Conte como é o imóvel: quartos, banheiros, área, quantas pessoas podem morar e vagas de garagem." },
-  { rotulo: "Comodidades", titulo: "O que o imóvel oferece?", subtitulo: "Selecione todas as comodidades disponíveis no seu imóvel. Isso ajuda moradores a encontrarem o que precisam." },
-  { rotulo: "Regras", titulo: "Regras da casa", subtitulo: "Configure as regras para o seu morador." },
-  { rotulo: "Descrição", titulo: "Título e descrição do anúncio", subtitulo: "Escreva o título e a descrição que aparecerão no seu anúncio." },
-  { rotulo: "Preço", titulo: "Quanto custa por mês?", subtitulo: "Informe os custos mensais do imóvel. Você poderá editar depois." },
-  { rotulo: "Disponibilidade", titulo: "Disponibilidade", subtitulo: "Escolha a partir de quando o imóvel está disponível e as datas que ficam fechadas." },
-  { rotulo: "Revisão", titulo: "Revise e publique", subtitulo: "Confirme todos os detalhes antes de publicar seu anúncio. Você poderá editar depois." },
-];
+/**
+ * Na ordem dos passos (índice = ID da etapa em etapas-ids.ts). E1436 (mockups e1436-cadastro-completo, 11/12): o rótulo
+ * curto, o título e a linha do porquê de cada tela vêm do mockup (cadastro-e1436.ts), na ordem nova.
+ */
+export const TELAS_ASSISTENTE: readonly TelaAssistente[] = ETAPAS_E1436.map((e) => ({ rotulo: e.pilula, titulo: e.titulo, subtitulo: e.porque }));
 
 /** "Passo 3 de 10". */
 export const textoPasso = (pos: number, total = TELAS_ASSISTENTE.length) => `Passo ${pos + 1} de ${total}`;

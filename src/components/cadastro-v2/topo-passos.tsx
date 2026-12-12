@@ -9,13 +9,24 @@ import { passoDoTopo, tituloPassoTopo, type PassoTopo } from "@/lib/cadastro-v2/
  * marcadas a âmbar (W-2) e o ✓ nas já feitas. No protótipo cada passo é um link (`href`); no assistente real, um botão
  * (`onIr`) — o desenho é o mesmo.
  */
-export function TopoPassos(p: { n: number; passos: readonly PassoTopo[]; href?: (n: number) => string; onIr?: (n: number) => void }) {
+export function TopoPassos(p: {
+  n: number;
+  passos: readonly PassoTopo[];
+  href?: (n: number) => string;
+  onIr?: (n: number) => void;
+  /** E1436 (fatia 1): o texto da barra ("Etapa 3 de 10 · Fotos"); sem ele, o do Cadastro v2 ("3 de 10 · Fotos"). */
+  texto?: string;
+  /** E1436 (fatia 1): no computador, a pílula diz o nome curto ("3 · Fotos"; feita: "✓ Tipo"); no telemóvel, o número. */
+  pilula?: (n: number, feita: boolean) => string;
+}) {
   const atual = p.passos[p.n - 1];
   return (
     <nav aria-label="Passos do cadastro" className="border-b border-line bg-white print:hidden" data-testid="v2-topo">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-3 px-4 py-3 sm:px-8">
+      {/* E1436 (fatia 1): no assistente real, o texto "Etapa N de 10 · Nome" na sua linha e as pílulas na de baixo — a
+          barra tem a mesma altura em todas as etapas (antes, a quebra dependia dos rótulos das pílulas e o título saltava). */}
+      <div className={cn("mx-auto flex max-w-6xl gap-3 px-4 py-3 sm:px-8", p.texto ? "flex-col items-start gap-2" : "flex-wrap items-center")}>
         <p className="text-sm font-semibold text-ink" data-testid="v2-topo-texto">
-          {passoDoTopo(p.n, p.passos.length, atual.nome)}
+          {p.texto ?? passoDoTopo(p.n, p.passos.length, atual.nome)}
         </p>
         <ol className="flex flex-wrap gap-1">
           {p.passos.map((e) => {
@@ -27,11 +38,21 @@ export function TopoPassos(p: { n: number; passos: readonly PassoTopo[]; href?: 
               !ehAtual && falta && "border-amber-300 bg-amber-50 text-amber-900",
               !ehAtual && !falta && "border-line bg-white text-muted",
             );
+            const feita = !ehAtual && e.estado === "feito";
             const miolo = (
               <>
                 {!ehAtual && falta ? <CircleAlert className="h-3 w-3" aria-hidden /> : null}
-                {!ehAtual && e.estado === "feito" ? <Check className="h-3 w-3" aria-hidden /> : null}
-                {e.n}
+                {feita ? <Check className="h-3 w-3" aria-hidden /> : null}
+                {p.pilula ? (
+                  <>
+                    <span className="sm:sr-only">{e.n}</span>
+                    <span className="hidden sm:inline" aria-hidden data-testid={`v2-topo-pilula-${e.n}`}>
+                      {p.pilula(e.n, feita)}
+                    </span>
+                  </>
+                ) : (
+                  e.n
+                )}
                 <span className="sr-only">
                   . {e.nome}
                   {falta ? " — falta algo para publicar" : ""}

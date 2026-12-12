@@ -205,6 +205,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     );
     const continuar = p.getByTestId("cadastro-continuar");
 
+    // Asserção alterada (E1436 fatia 1, 11/12): a ordem nova do cadastro: Endereço → Fotos → Detalhes → Comodidades → Regras → Preço → Disponibilidade → Descrição →
+    // Documentos. Os blocos são os mesmos, noutra ordem.
     // Passo 3: Endereço — o CEP completa a cidade (Uberlândia: a busca da etapa 3 procura lá).
     await p.goto(`/dashboard/imoveis/novo?draft=${imovelId}&etapa=endereco`, { waitUntil: "domcontentloaded" });
     await noPasso(p, "endereco", 30_000);
@@ -212,10 +214,10 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     // DECISÃO do Gerente (mordida da pilha, #4433): o campo da cidade MOSTRA a UF, "Uberlândia (MG)"; o valor GRAVADO continua só a cidade.
     await expect(p.getByTestId("cadastro-cidade"), "o CEP completa a cidade (mostrada com a UF)").toHaveValue("Uberlândia (MG)", { timeout: 10_000 });
     await p.getByTestId("cadastro-numero").fill("157");
-    await continuar.click();
+    // Asserção alterada (E1436 fatia 1, 11/12): na ordem nova o Endereço vem antes das Fotos; o caminho passa por elas (sobe as 8 do mínimo) até aos Detalhes.
+    await continuarAte(p, "endereco", "detalhes");
 
     // Passo 4: Detalhes.
-    await noPasso(p, "detalhes");
     await p.getByTestId("cadastro-banheiros").fill("1");
     await p.getByTestId("cadastro-capacidade").fill("2");
     await p.getByTestId("cadastro-area").fill("40");
@@ -236,14 +238,6 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     await p.getByTestId("tipo-entrada-porteiro").check();
     await continuar.click();
 
-    // Passo 7: Título e descrição — o título com a marca da jornada (as etapas 4 e 5 acham o anúncio por ele).
-    await noPasso(p, "descricao");
-    await p.getByTestId("cadastro-titulo").fill(titulo);
-    await p
-      .getByTestId("cadastro-descricao")
-      .fill("Studio mobiliado da jornada do piloto, com home office, internet rápida e cozinha completa. Pronto para morar a partir de 30 dias.");
-    await continuar.click();
-
     // Passo 8: Preço — valor e consumo respondidos (E1322: nada nasce preenchido). A caução é a regra, dita como
     // informação; o servidor grava caucao_avista (a etapa 9 registra e devolve a caução).
     await noPasso(p, "preco");
@@ -260,11 +254,19 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     await escolherPartida(p, emDiasBR(1));
     await continuar.click();
 
-    // Passo 10: identidade e documento. O documento de teste "editado" a conferência automática manda para a fila do admin.
-    await noPasso(p, "revisao");
-    // E1328 (etapa D — Passo 10): a Revisão do desenho aprovado, com os blocos sempre à vista (sem acordeão).
+    // Passo 7: Título e descrição — o título com a marca da jornada (as etapas 4 e 5 acham o anúncio por ele).
+    await noPasso(p, "descricao");
+    await p.getByTestId("cadastro-titulo").fill(titulo);
+    await p
+      .getByTestId("cadastro-descricao")
+      .fill("Studio mobiliado da jornada do piloto, com home office, internet rápida e cozinha completa. Pronto para morar a partir de 30 dias.");
+    await continuar.click();
+
+    // Etapa 9 (Documentos e confiança): identidade e documento. O documento de teste "editado" a conferência automática manda para a fila do admin.
+    await noPasso(p, "documentos");
+    // Asserção alterada (E1436 fatia 1, 11/12): o documento, quem opera e verificar a identidade moram na etapa 9, Documentos e confiança (antes, na Revisão).
     await abrirSecoesPasso10(p);
-    const antes = p.getByTestId("v2-revisao-antes");
+    const antes = p.getByTestId("etapa-documentos");
     // E1322: quem opera nasce sem resposta — o dono responde.
     await p.getByTestId("v2-revisao-operacao").getByRole("radio", { name: "É meu (próprio)" }).click();
     // E1328: verificar a identidade é o grupo fechado "Verificar a identidade", depois do "Antes de publicar".

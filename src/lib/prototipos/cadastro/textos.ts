@@ -193,6 +193,8 @@ export const REVISAO = {
   declaracoes: "Declarações",
   /** E1328 (decisão de 06/12): o documento e o aceite resolvem-se aqui, depois das declarações (onde o E104 os pôs). */
   antes: "Antes de publicar",
+  /** E1436 (fatia 1): o título do bloco do documento na etapa 9, "Documentos e confiança" (do mockup). */
+  documentoImovel: "Documento do imóvel",
   publicar: "Publicar anúncio",
   publicarMotivo: (n: number) => (n === 1 ? "Resolva o item acima para publicar." : `Resolva os ${n} itens acima para publicar.`),
   /**

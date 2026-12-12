@@ -37,7 +37,9 @@ test("mapa: 10 etapas na ordem dos mockups, cada uma com o seu arquivo em docs/m
     ETAPAS_ASSISTENTE.map((e) => e.n),
     [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
   );
-  for (const e of ETAPAS_ASSISTENTE) assert.match(e.mockup, new RegExp(`^cadastro-imovel-${String(e.n).padStart(2, "0")}-`));
+  // Asserção alterada (E1436 fatia 1, 11/12): a ordem é a do E1436 (o número do mockup antigo já não é o do passo); a etapa nova Documentos aponta para o e1436.
+  assert.deepEqual(ETAPAS_ASSISTENTE.map((e) => e.id), ["tipo", "endereco", "fotos", "detalhes", "regras", "preco", "disponibilidade", "descricao", "documentos", "revisao"]);
+  for (const e of ETAPAS_ASSISTENTE) assert.match(e.mockup, /^(cadastro-imovel-\d{2}-[a-z]+|e1436-cadastro-completo)$/);
 });
 
 test("mapa: todo campo citado existe em Property (src/lib/types.ts)", () => {
@@ -55,8 +57,9 @@ test("mapa: todo item obrigatório da prontidão cai numa etapa (nenhum fica sem
     const etapas = ETAPAS_ASSISTENTE.filter((e) => e.prontidao.includes(k));
     assert.equal(etapas.length, 1, `${k} em ${etapas.length} etapas`);
   }
-  assert.equal(etapaDoItemProntidao("documento").id, "revisao"); // E104: o Passo 3 é só endereço
-  assert.equal(etapaDoItemProntidao("sublocacao").id, "revisao");
+  // Asserção alterada (E1436 fatia 1, 11/12): o documento e quem opera saem da revisão para a etapa Documentos e confiança.
+  assert.equal(etapaDoItemProntidao("documento").id, "documentos");
+  assert.equal(etapaDoItemProntidao("sublocacao").id, "documentos");
   assert.equal(etapaDoItemProntidao("endereco").id, "endereco");
   assert.equal(etapaDoItemProntidao("titulo").id, "descricao");
   assert.equal(etapaDoItemProntidao("chave-nova").id, "revisao");
@@ -67,7 +70,8 @@ test("conferência: anúncio pronto → as 7 linhas do mockup feitas e pode publ
   assert.equal(c.podePublicar, true);
   assert.deepEqual(
     c.itens.map((i) => i.rotulo),
-    ["Fotos", "Endereço", "Detalhes", "Comodidades", "Regras", "Título e descrição", "Preço", "Disponibilidade"]
+    // Asserção alterada (E1436 fatia 1, 11/12): ordem e nomes das etapas do E1436 (detalhes e comodidades numa etapa só).
+    ["Endereço", "Fotos", "Detalhes e comodidades", "Regras da casa", "Preço e custos", "Disponibilidade", "Título e descrição"]
   );
   assert.ok(c.itens.every((i) => i.ok && i.faltam.length === 0));
   assert.deepEqual(c.pendentesNaRevisao, []);
@@ -83,13 +87,17 @@ test("conferência: o que falta aparece na etapa certa, com o texto da prontidã
   // E1328 (decisão de 06/12), mudança declarada: a frase da pendência diz quantas faltam e o mínimo.
   assert.equal(por.fotos.faltam[0], "Mais 3 fotos (mínimo 8)");
   assert.equal(por.preco.ok, false);
-  assert.equal(por.comodidades.ok, false);
+  // Asserção alterada (E1436 fatia 1, 11/12): as comodidades juntam-se aos detalhes.
+  assert.equal(por.detalhes.ok, false);
   assert.equal(por.regras.ok, false);
-  // E271: as declarações (qualificação) não viram linha da lista — ficam só na seção delas, no Passo 10.
+  // Asserção alterada (E1436 fatia 1, 11/12): o endereço é o Passo 2 e as declarações moram no Passo 9.
+  // E271 → E1436: as declarações saem da revisão para a etapa Documentos e confiança (Passo 9), que vira linha da lista.
   assert.equal(por.tipo, undefined);
   assert.equal(por.endereco.ok, true);
-  assert.equal(c.itens[0].id, "fotos");
-  assert.ok(c.pendentesNaRevisao.some((t) => /Declara|Qualifica/i.test(t)), c.pendentesNaRevisao.join(" | "));
+  assert.equal(c.itens[0].id, "endereco");
+  assert.equal(por.documentos.ok, false);
+  assert.ok(por.documentos.faltam.some((t: string) => /Declara|Qualifica/i.test(t)), por.documentos.faltam.join(" | "));
+  assert.deepEqual(c.pendentesNaRevisao, []);
 });
 
 test("E233-A: tudo em ordem publica — sem 'Vaga no seu plano' na revisão", () => {
@@ -162,7 +170,8 @@ test("E258 (a)(b): o 'feito' explica o opcional vazio — sem CEP (o por perto f
 
 test("E258 (a)(c): o aviso do 'por perto' e a regra de gravar de cada bloco do Passo 5 estão ditos na tela", () => {
   const blocos = readFileSync("src/components/anuncio/blocos-cadastro.tsx", "utf8");
-  assert.match(blocos, /quando o endereço tiver CEP e rua \(Passo 3\)\. O CEP não segura a publicação/);
+  // Asserção alterada (E1436 fatia 1, 11/12): nova ordem dos passos.
+  assert.match(blocos, /quando o endereço tiver CEP e rua \(Passo 2\)\. O CEP não segura a publicação/);
   const re = readFileSync("src/components/niveis/ruido-extras.tsx", "utf8");
   // E606: Ruído e Extras passam a gravar a cada toque, com a mesma linha de status (testid) da estrutura.
   assert.match(re, /testid="ruido-como-salva"/);

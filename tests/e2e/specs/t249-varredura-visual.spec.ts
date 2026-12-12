@@ -199,7 +199,8 @@ test.describe("T249 — defeitos conhecidos (D-V)", () => {
     await expect(botao).toBeVisible({ timeout: 20_000 });
     // O toque troca de passo: a resposta é a ida ao Passo 3 (o cliqueResponde lia a tela no meio da troca e travava).
     await botao.click();
-    await expect(page.getByTestId("v2-topo-texto")).toHaveText(/^3 de 10 · /, { timeout: 15_000 });
+    // Asserção alterada (E1436 fatia 1, 11/12): o topo diz "Etapa N de 10 · nome" (mockup e1436) e a ordem é a nova: o Endereço é a Etapa 2.
+    await expect(page.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 2 de 10 · /, { timeout: 15_000 });
     await expect(page.getByTestId("cadastro-cep")).toBeFocused();
     await expect(page.getByTestId("cadastro-cep")).toHaveAttribute("aria-invalid", "true");
     await context.close();

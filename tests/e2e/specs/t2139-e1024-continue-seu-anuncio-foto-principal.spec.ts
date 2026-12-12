@@ -5,6 +5,8 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrarNaPagina, novaSenh
 import { noPasso } from "../fixtures/cadastro";
 import { prepararRascunho } from "../fixtures/rascunho-cadastro";
 
+const ENDERECO_LAB = { street: "Rua das Acácias", numero: "140", neighborhood: "Santa Mônica", city: "Uberlândia", uf: "MG" };
+
 /*
   T2139 — E1024 @E1024. Trava escrita antes da correção (DUET-1519, item 2; a correção é da Fable). Registado de início
   como E1014, que no repositório já era a instabilidade do t108 (Code 2); o Gerente renumerou para E1024 (DUET-1619).
@@ -126,7 +128,9 @@ test.describe("T2139 — E1024: o \"Continue seu anúncio\" mostra a foto princi
       const donoId = (ids[`donoCartao${largura}`] = await criarConta(dono, senha));
       await adm().from("profiles").update({ is_teste: true, preferred_mode: "owner", papel_ativo: "proprietario" }).eq("id", donoId);
       // MIN_FOTOS - 1 fotos: o 1.º item que falta é "fotos", e o botão do cartão leva direto ao Passo 2.
-      const id = (ids[`rCartao${largura}`] = await prepararRascunho(donoId, `Rascunho T2139 cartão ${largura} ${sufixo}`, {}, MIN_FOTOS - 1));
+      // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço (Etapa 2) vem antes das Fotos; o rascunho leva
+      // endereço, para as fotos continuarem a ser o 1.º item que falta.
+      const id = (ids[`rCartao${largura}`] = await prepararRascunho(donoId, `Rascunho T2139 cartão ${largura} ${sufixo}`, ENDERECO_LAB, MIN_FOTOS - 1));
       const antes = await fotosReaisNoRascunho(id);
       const antigaPrincipal = antes[0].path;
       const escolhida = antes[2].path;

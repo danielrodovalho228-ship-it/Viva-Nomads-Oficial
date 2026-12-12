@@ -47,8 +47,9 @@ test.describe("T719 — P0: pendência do rascunho abre o passo no assistente", 
     await expect(cartao.getByTestId("cartao-faltam")).toHaveText(/^(Falta 1 item|Faltam \d+ itens) para publicar$/, { timeout: 30_000 });
     const continuar = cartao.getByRole("link", { name: "Continuar editando" });
     await expect(continuar).toBeVisible();
-    const destinoPasso2 = new RegExp(`^/dashboard/imoveis/novo\\?draft=${ids.rascunho}&etapa=1$`);
-    expect(await continuar.getAttribute("href"), "o rascunho sem fotos retoma na 1.ª etapa com pendência: o Passo 2 (Fotos)").toMatch(destinoPasso2);
+    // Asserção alterada (E1436 fatia 1, 11/12): na ordem nova as Fotos são a Etapa 3 (índice 2): o destino passa de etapa=1 a etapa=2.
+    const destinoPasso2 = new RegExp(`^/dashboard/imoveis/novo\\?draft=${ids.rascunho}&etapa=2$`);
+    expect(await continuar.getAttribute("href"), "o rascunho sem fotos retoma na 1.ª etapa com pendência: a Etapa 3 (Fotos)").toMatch(destinoPasso2);
     // ASSERÇÃO ALTERADA (ORDEM-DUET-2170, item 6): o #4445 (t622, ORDEM-2038 §2) tirou a moldura da foto do rascunho sem
     // fotos — já não há "cartao-foto-link" — e pôs no corpo a linha "Sem fotos ainda · Adicionar fotos". Antes: o título e a
     // foto com o destino do Continuar. Agora: o título e o "Adicionar fotos" com esse mesmo destino, e nenhuma moldura vazia.
@@ -63,11 +64,13 @@ test.describe("T719 — P0: pendência do rascunho abre o passo no assistente", 
     await p.screenshot({ path: `${SAIDA}/t719-cartao-pendencias-390.png`, fullPage: true });
     await continuar.click();
     // E615: a URL passa a dizer o passo pelo nome (etapa=1 → etapa=fotos) assim que o assistente abre.
-    await expect(p).toHaveURL(new RegExp(`/dashboard/imoveis/novo\\?draft=${ids.rascunho}&etapa=(1|fotos)$`));
+    // Asserção alterada (E1436 fatia 1, 11/12): as Fotos são o índice 2 na ordem nova.
+    await expect(p).toHaveURL(new RegExp(`/dashboard/imoveis/novo\\?draft=${ids.rascunho}&etapa=(2|fotos)$`));
     await expect(p.getByTestId("etapa-fotos")).toBeVisible({ timeout: 30_000 });
     // MUDANÇA DECLARADA (E1328, etapa C — PR 4400): a etapa C trocou o RodapeAssistente pelo RodapeCadastro e o texto do
     // passo passou para a barra do topo ("2 de 10 · Fotos", v2-topo-texto). Antes: passo-texto com "Passo 2 de 10". Mesmo significado.
-    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^2 de 10 · Fotos$/);
+    // Asserção alterada (E1436 fatia 1, 11/12): o topo diz "Etapa N de 10 · nome" e as Fotos são a Etapa 3.
+    await expect(p.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 3 de 10 · Fotos$/);
     await p.screenshot({ path: `${SAIDA}/t719-passo2-fotos-390.png`, fullPage: true });
     await p.context().close();
   });

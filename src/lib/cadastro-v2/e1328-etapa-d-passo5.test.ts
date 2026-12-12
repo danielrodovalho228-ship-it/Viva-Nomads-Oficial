@@ -111,7 +111,8 @@ test("o assistente real desenha o Passo 5 com as vistas e o cabeçalho do protó
   const s = ler(NOVO);
   assert.match(s, /from "@\/components\/cadastro-v2\/etapa-comodidades"/);
   assert.match(s, /from "@\/components\/cadastro-v2\/cabecalho-passo"/);
-  assert.match(s, /<CabecalhoPasso\s+subtitulo=\{COMODIDADES\.parte\(parteComodidades\)\}\s+pergunta=\{meta\.title\}\s+testidPergunta="passo-titulo"/);
+  // Asserção alterada (E1436 fatia 1, 11/12): um cabeçalho só para as 10 etapas, o do mockup e1436 (título e porquê de ETAPAS_E1436); PERGUNTA/AJUDA ficam no protótipo. As três partes das comodidades seguem no subtítulo.
+  assert.match(s, /<CabecalhoPasso\s+subtitulo=\{step === ETAPA\.detalhes \? COMODIDADES\.parte\(parteComodidades\) : null\}\s+pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}\s+ajuda=\{ETAPAS_E1436\[pos\]\.porque\}\s+testidPergunta="passo-titulo"/);
   for (const v of ["QuartosECamasVista", "PadraoMinimoVista", "ObrigatoriosVista", "ExtrasVista", "GruposFechados"]) assert.match(s, new RegExp(`<${v}\\b`), `${v} no assistente`);
   assert.match(s, /parteComodidades === 1 &&[\s\S]{0,200}<QuartosECamasVista/);
   assert.match(s, /parteComodidades === 2 &&[\s\S]{0,400}<PadraoMinimoVista/);

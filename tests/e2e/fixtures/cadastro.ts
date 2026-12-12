@@ -5,21 +5,20 @@ import { expect, type Page } from "@playwright/test";
   src/lib/anuncio/etapas-ids.ts. Copiado de TELAS_ASSISTENTE (src/lib/anuncio/assistente-telas.ts) de propósito: se o
   texto da tela mudar sem querer, o teste avisa.
 */
+// Asserção alterada (E1436 fatia 1, 11/12): a ordem nova dos 10 passos e o título de cada um são os do mockup
+// e1436-cadastro-completo (ETAPAS_E1436). Detalhes e comodidades são o mesmo passo (o 4): "comodidades" fica como nome
+// das partes 2 e 3 desse passo, para os specs que andam por elas. A etapa 9, Documentos e confiança, é nova.
 export const TITULO_PASSO = {
-  // MUDANÇA DECLARADA (E1328, etapa D — Passo 1): a pergunta do protótipo aprovado.
-  tipo: "Que tipo de imóvel você vai anunciar?",
-  // MUDANÇA DECLARADA (E1328, etapa D — Passo 2): a pergunta do protótipo aprovado.
-  fotos: "Fotos do imóvel",
+  tipo: "Que tipo de imóvel é?",
   endereco: "Onde fica o imóvel?",
-  // MUDANÇA DECLARADA (E1328, etapa D — Passo 4): a pergunta do protótipo aprovado.
-  detalhes: "Como é o imóvel?",
-  comodidades: "O que o imóvel oferece?",
+  fotos: "As fotos do imóvel",
+  detalhes: "Detalhes e comodidades",
+  comodidades: "Detalhes e comodidades",
   regras: "Regras da casa",
-  // MUDANÇA DECLARADA (E1328, etapa D — Passo 7): a pergunta do protótipo aprovado.
+  preco: "Preço e custos",
+  disponibilidade: "Disponibilidade",
   descricao: "Título e descrição",
-  preco: "Quanto custa por mês?",
-  // MUDANÇA DECLARADA (E1328, etapa D — Passo 9): a pergunta do protótipo aprovado.
-  disponibilidade: "A partir de quando o imóvel está livre?",
+  documentos: "Documentos e confiança",
   revisao: "Revise e publique",
 } as const;
 export type PassoCadastro = keyof typeof TITULO_PASSO;
@@ -29,7 +28,9 @@ export const TITULO_PADRAO_LAB = "Apartamento mobiliado de teste do laboratório
 export const DESCRICAO_PADRAO_LAB = "Imóvel mobiliado de teste do laboratório, com cozinha equipada, roupa de cama e internet para trabalhar de casa.";
 
 /** Posição (1 a 10) de cada passo, para conferir "Passo X de 10". */
-export const NUMERO_PASSO: Record<PassoCadastro, number> = Object.fromEntries(Object.keys(TITULO_PASSO).map((k, i) => [k, i + 1])) as Record<PassoCadastro, number>;
+export const NUMERO_PASSO: Record<PassoCadastro, number> = {
+  tipo: 1, endereco: 2, fotos: 3, detalhes: 4, comodidades: 4, regras: 5, preco: 6, disponibilidade: 7, descricao: 8, documentos: 9, revisao: 10,
+};
 
 const ORDEM_PASSOS = Object.keys(TITULO_PASSO) as PassoCadastro[];
 
@@ -61,7 +62,8 @@ export async function subirFotosMinimas(page: Page, timeout = 60_000) {
 /** Espera o assistente mostrar o passo: o H1 do passo e o "Passo X de 10" do topo. */
 export async function noPasso(page: Page, passo: PassoCadastro, timeout = 20_000) {
   await expect(page.getByTestId("passo-titulo")).toHaveText(TITULO_PASSO[passo], { timeout });
-  await expect(page.getByTestId("v2-topo-texto")).toHaveText(new RegExp(`^${NUMERO_PASSO[passo]} de 10 · `));
+  // Asserção alterada (E1436 fatia 1, 11/12): a barra diz "Etapa N de 10 · Nome", como no mockup e1436.
+  await expect(page.getByTestId("v2-topo-texto")).toHaveText(new RegExp(`^Etapa ${NUMERO_PASSO[passo]} de 10 · `));
 }
 
 /**
@@ -84,8 +86,13 @@ export async function continuarAte(page: Page, de: PassoCadastro, ate: PassoCada
     // E1328 (etapa D, Passo 1, W-3): o cadastro novo nasce sem tipo; quem sai do Passo 1 sem ter escolhido escolhe
     // Apartamento (o que antes vinha marcado), para o caminho seguir. O rascunho que já tem tipo fica como está.
     if (atual === "tipo" && !(await page.locator('[data-testid^="v2-tipo-"] input:checked').count())) await page.getByTestId("v2-tipo-apartamento").click();
+    // E1436 (fatia 1): o Endereço vem logo depois do Tipo e o "Continuar" dele pede os campos; quem passa sem eles preenche-os.
+    if (atual === "endereco") await preencherEnderecoLab(page);
     // E1328 (etapa D): o Passo 5 tem três partes, cada uma com o seu "Continuar"; só o da 3.ª deixa o passo.
     if (atual === "comodidades") await naParteComodidades(page, 3);
+    // E1436 (fatia 1): as fotos vêm depois do endereço; quem passa por elas sem as 8 do mínimo sobe-as (como fazia o
+    // caminho Tipo → Fotos → Endereço), para o anúncio poder publicar no fim do caminho.
+    if (atual === "fotos" && !/^8 de 8/.test((await page.getByTestId("v2-fotos-contador").textContent().catch(() => "")) ?? "")) await subirFotosMinimas(page);
     atual = passo;
     await page.getByTestId("cadastro-continuar").click();
     await noPasso(page, passo);
@@ -93,18 +100,43 @@ export async function continuarAte(page: Page, de: PassoCadastro, ate: PassoCada
 }
 
 /**
- * Anúncio NOVO, do passo Tipo até o Endereço pelo "Continuar": Tipo (escolhe Apartamento) → Fotos (E133: exige as 8 fotos do
- * mínimo) → Endereço. Nos 6 passos o endereço era o 1º passo; agora vem depois das fotos.
+ * Anúncio NOVO, do passo Tipo até o Endereço pelo "Continuar". Asserção alterada (E1436 fatia 1, 11/12): o endereço é o
+ * Passo 2, logo depois do Tipo (antes vinha depois das fotos); as fotos sobem quando o caminho passar por elas
+ * (continuarAte).
  */
 export async function doTipoAoEndereco(page: Page) {
   await noPasso(page, "tipo");
   // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
   await page.getByTestId("v2-tipo-apartamento").click();
   await page.getByTestId("cadastro-continuar").click();
-  await noPasso(page, "fotos");
-  await subirFotosMinimas(page);
-  await page.getByTestId("cadastro-continuar").click();
   await noPasso(page, "endereco");
+}
+
+/**
+ * E1436 (fatia 1): o Endereço é a Etapa 2 e o "Continuar" dele pede rua, número, bairro e cidade. Preenche os quatro
+ * campos vazios com um endereço de laboratório (o que já está escrito fica).
+ */
+export async function preencherEnderecoLab(page: Page, marca = "Laboratório") {
+  const campos: [ReturnType<Page["getByTestId"]>, string][] = [
+    [page.getByTestId("cadastro-rua"), `Rua ${marca}`],
+    [page.getByTestId("cadastro-numero"), "100"],
+    [page.locator('input[list="novo-bairros"]'), "Santa Mônica"],
+    [page.getByTestId("cadastro-cidade"), "Uberlândia"],
+  ];
+  for (const [campo, valor] of campos) {
+    if (!(await campo.inputValue().catch(() => "")).trim()) await campo.fill(valor);
+  }
+}
+
+/**
+ * Anúncio NOVO, do Tipo até as Fotos. Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço fica entre os
+ * dois (antes, as Fotos vinham logo depois do Tipo); o caminho escolhe Apartamento e preenche o endereço de laboratório.
+ */
+export async function doTipoAsFotos(page: Page) {
+  await doTipoAoEndereco(page);
+  await preencherEnderecoLab(page);
+  await page.getByTestId("cadastro-continuar").click();
+  await noPasso(page, "fotos");
 }
 
 /**
@@ -136,14 +168,15 @@ export async function abrirNoEndereco(page: Page, timeout = 20_000) {
  * documento e o aceite) ficam sempre à vista. Devolve a Revisão inteira.
  */
 export async function irParaAntesDePublicar(page: Page, timeout = 30_000) {
+  // Asserção alterada (E1436 fatia 1, 11/12): quem opera, a identidade, o documento do imóvel e as declarações saem da
+  // Revisão para a etapa 9, Documentos e confiança. Reabre o mesmo rascunho nessa etapa e devolve-a.
   await expect(page).toHaveURL(/draft=/, { timeout });
   const url = new URL(page.url());
-  url.searchParams.set("etapa", "revisao");
+  url.searchParams.set("etapa", "documentos");
   await page.goto(url.pathname + url.search, { waitUntil: "domcontentloaded" });
-  await noPasso(page, "revisao", timeout);
-  await expect(page.getByTestId("v2-revisao-antes")).toBeVisible({ timeout });
+  await noPasso(page, "documentos", timeout);
   await abrirSecoesPasso10(page);
-  return page.getByTestId("etapa-revisar");
+  return page.getByTestId("etapa-documentos");
 }
 
 export type SecaoPasso10 = "operacao" | "identidade" | "documento" | "declaracoes";
@@ -254,6 +287,18 @@ export async function naParteComodidades(page: Page, parte: 1 | 2 | 3) {
   for (let i = 0; i < 3; i++) {
     const atual = Number(await conteudo.getAttribute("data-parte"));
     if (atual === parte) break;
+    // E1436 (fatia 1): os detalhes e a parte 1 das comodidades são a mesma tela (a etapa 4), e o "Continuar" da parte 1
+    // valida os detalhes — "Pessoas" vazio segura. Quem abre a etapa pela URL sem o ter preenchido preenche-o, como o
+    // caminho antigo fazia ao sair dos Detalhes (o mesmo padrão do título e da descrição em continuarAte).
+    if (atual === 1 && parte > 1) {
+      const pessoas = page.getByTestId("cadastro-capacidade");
+      if (await pessoas.isVisible().catch(() => false) && !Number((await pessoas.inputValue().catch(() => "")).trim())) await pessoas.fill("2");
+      // Idem para o banheiro (mín. 1) e a área (> 0), que a mesma validação pede e o rascunho de teste pode não ter.
+      const banheiros = page.getByTestId("v2-contador-banheiros");
+      if ((await banheiros.count()) && Number(((await banheiros.textContent()) ?? "").match(/\d+/)?.[0] ?? "0") < 1) await banheiros.getByRole("button", { name: "Mais banheiros" }).click();
+      const area = page.getByTestId("cadastro-area");
+      if (await area.isVisible().catch(() => false) && !Number((await area.inputValue().catch(() => "")).trim())) await area.fill("40");
+    }
     await page.getByTestId(atual < parte ? "cadastro-continuar" : "cadastro-voltar").click();
     await expect(conteudo).toHaveAttribute("data-parte", String(atual < parte ? atual + 1 : atual - 1));
   }

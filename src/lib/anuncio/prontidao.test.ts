@@ -144,12 +144,13 @@ test("checklist do anúncio em andamento: ✓/○, cada pendência leva à etapa
   assert.equal(c.itens.length, p.obrigatorios.length);
   assert.equal(c.itens.filter((i) => !i.ok).length, p.faltam.length);
   assert.equal(c.proximo?.key, "fotos");
-  // Assistente em 10 passos: 0 Tipo · 1 Fotos · 2 Endereço · 3 Detalhes · 4 Comodidades · 5 Regras · 6 Descrição ·
-  // 7 Preço · 8 Disponibilidade · 9 Revisão.
-  assert.equal(c.proximo?.href, "/dashboard/imoveis/novo?draft=abc-123&etapa=1");
-  assert.equal(c.itens.find((i) => i.key === "descricao")?.href, "/dashboard/imoveis/novo?draft=abc-123&etapa=6");
-  // E104: o documento é enviado e conferido no cartão "Antes de publicar" da Revisão (o Passo 3 é só endereço).
-  assert.equal(c.itens.find((i) => i.key === "documento")?.href, "/dashboard/imoveis/novo?draft=abc-123&etapa=9");
+  // Asserção alterada (E1436 fatia 1, 11/12): as posições da ordem do E1436.
+  // Assistente em 10 passos (E1436): 0 Tipo · 1 Endereço · 2 Fotos · 3 Detalhes e comodidades · 4 Regras · 5 Preço ·
+  // 6 Disponibilidade · 7 Título e descrição · 8 Documentos · 9 Revisão.
+  assert.equal(c.proximo?.href, "/dashboard/imoveis/novo?draft=abc-123&etapa=2");
+  assert.equal(c.itens.find((i) => i.key === "descricao")?.href, "/dashboard/imoveis/novo?draft=abc-123&etapa=7");
+  // E1436: o documento é enviado e conferido na etapa Documentos e confiança.
+  assert.equal(c.itens.find((i) => i.key === "documento")?.href, "/dashboard/imoveis/novo?draft=abc-123&etapa=8");
   assert.equal(c.itens.find((i) => i.key === "endereco")?.ok, true);
 });
 
@@ -192,7 +193,8 @@ test("65-B: o fato Vídeo vale para arquivo enviado OU link; 'Para melhorar: Ví
 
   // Anúncio existente → seção Vídeo do editor por seções; rascunho no assistente → bloco de vídeo do passo Fotos.
   assert.equal(hrefParaMelhorar("video", "abc", false), `/dashboard/imoveis/abc/editar#${ANCORA_VIDEO_EDITOR}`);
-  assert.equal(hrefParaMelhorar("video", "abc", true), `/dashboard/imoveis/novo?draft=abc&etapa=1#${ANCORA_VIDEO_ASSISTENTE}`);
+  // Asserção alterada (E1436 fatia 1, 11/12): as fotos (e o vídeo) são a posição 2.
+  assert.equal(hrefParaMelhorar("video", "abc", true), `/dashboard/imoveis/novo?draft=abc&etapa=2#${ANCORA_VIDEO_ASSISTENTE}`);
   assert.equal(hrefParaMelhorar("selo", "abc", false), null);
 
   // O destino tem o campo: a âncora existe no editor (seção com o enviador) e no passo Fotos (bloco com o enviador).

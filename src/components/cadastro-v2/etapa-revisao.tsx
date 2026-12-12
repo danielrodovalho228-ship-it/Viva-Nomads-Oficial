@@ -37,21 +37,16 @@ export function RevisaoVista(p: {
   total: number;
   /** E557: nada na lista mas a publicação travada (no real, o aceite ou as declarações): o título diz o que falta. */
   travado?: string | null;
-  identidade: { titulo: string; texto: string };
-  operacoes: readonly { valor: string; rotulo: string }[];
-  /** null = por responder (W-3). */
-  operacao: string | null;
-  aoOperacao: (valor: string) => void;
-  /** O que a operação escolhida pede (o documento da sublocação ou da gestão). */
-  juntoOperacao?: ReactNode;
-  declaracoes: readonly DeclaracaoDaRevisao[];
-  /** O que as declarações pedem a mais (no real, a convenção do condomínio, com três respostas). */
-  juntoDeclaracoes?: ReactNode;
+  /**
+   * E1436 (fatia 1): a identidade, quem opera e as declarações moram na etapa 9 (DocumentosVista) do assistente real;
+   * a revisão só os desenha quando quem chama os dá (o protótipo do Cadastro v2).
+   */
+  documentos?: BlocosDocumentos;
   /**
    * E1328 (decisão de 06/12): "Antes de publicar", depois das declarações — o documento do imóvel e o aceite do termo
-   * da IA, os dois itens da lista que se resolvem aqui. Quem chama dá as peças (no real, o envio do documento).
+   * da IA. E1436 (fatia 1): no assistente real o documento do imóvel mora na etapa 9; aqui fica só o aceite.
    */
-  antes: { documento: ReactNode; aceite: ReactNode };
+  antes: { documento?: ReactNode; aceite: ReactNode };
   /** O que vem depois do "Antes de publicar" (no real, os termos e o "Salvar sem publicar" da edição). */
   junto?: ReactNode;
   /** No telemóvel, o motivo do "Publicar anúncio" travado, logo acima do rodapé; null quando nada falta. */
@@ -90,37 +85,13 @@ export function RevisaoVista(p: {
           </ul>
         )}
       </section>
-      <section aria-labelledby="identidade-titulo" data-testid="v2-identidade-revisao">
-        <h2 id="identidade-titulo" className="text-lg font-semibold text-ink">
-          {p.identidade.titulo}
-        </h2>
-        <p className="mt-1 text-sm text-muted">{p.identidade.texto}</p>
-      </section>
-      <fieldset data-testid="v2-revisao-operacao">
-        <legend className="text-lg font-semibold text-ink">{REVISAO.operacao}</legend>
-        <div className="mt-3 grid gap-2">
-          {p.operacoes.map((o) => (
-            <LinhaEscolha key={o.valor} nome="operacao" valor={o.valor} escolhido={p.operacao === o.valor} aoEscolher={() => p.aoOperacao(o.valor)} testid={`v2-operacao-${o.valor}`}>
-              {o.rotulo}
-            </LinhaEscolha>
-          ))}
-        </div>
-        {p.juntoOperacao}
-      </fieldset>
-      <fieldset data-testid="v2-revisao-declaracoes">
-        <legend className="text-lg font-semibold text-ink">{REVISAO.declaracoes}</legend>
-        <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-white">
-          {p.declaracoes.map((d) => (
-            <li key={d.chave}>
-              <label className="flex min-h-14 cursor-pointer items-start gap-3 px-4 py-3 text-base text-ink" data-testid={`v2-declaracao-${d.chave}`}>
-                <input type="checkbox" checked={d.marcada} onChange={(e) => d.aoMudar(e.target.checked)} className="mt-1 h-6 w-6 shrink-0 accent-forest" />
-                {d.rotulo}
-              </label>
-            </li>
-          ))}
-        </ul>
-        {p.juntoDeclaracoes}
-      </fieldset>
+      {p.documentos && (
+        <>
+          <IdentidadeBloco {...p.documentos.identidade} />
+          <OperacaoBloco {...p.documentos} />
+          <DeclaracoesBloco {...p.documentos} />
+        </>
+      )}
       <section aria-labelledby="antes-titulo" data-testid="v2-revisao-antes">
         <h2 id="antes-titulo" className="text-lg font-semibold text-ink">
           {REVISAO.antes}
@@ -142,6 +113,87 @@ export function RevisaoVista(p: {
             {p.motivo}
           </p>
         ))}
+    </div>
+  );
+}
+
+/**
+ * E1436 (fatia 1) — as peças de "Documentos e confiança" (a identidade, quem opera e as declarações), as mesmas na etapa 9
+ * do assistente real (DocumentosVista) e na revisão do protótipo do Cadastro v2. Os testids são os de antes.
+ */
+export interface BlocosDocumentos {
+  identidade: { titulo: string; texto: string };
+  operacoes: readonly { valor: string; rotulo: string }[];
+  /** null = por responder (W-3). */
+  operacao: string | null;
+  aoOperacao: (valor: string) => void;
+  /** O que a operação escolhida pede (o documento da sublocação ou da gestão). */
+  juntoOperacao?: ReactNode;
+  declaracoes: readonly DeclaracaoDaRevisao[];
+  /** O que as declarações pedem a mais (no real, a convenção do condomínio, com três respostas). */
+  juntoDeclaracoes?: ReactNode;
+}
+
+export function IdentidadeBloco(p: { titulo: string; texto: string }) {
+  return (
+    <section aria-labelledby="identidade-titulo" data-testid="v2-identidade-revisao">
+      <h2 id="identidade-titulo" className="text-lg font-semibold text-ink">
+        {p.titulo}
+      </h2>
+      <p className="mt-1 text-sm text-muted">{p.texto}</p>
+    </section>
+  );
+}
+
+export function OperacaoBloco(p: Pick<BlocosDocumentos, "operacoes" | "operacao" | "aoOperacao" | "juntoOperacao">) {
+  return (
+    <fieldset data-testid="v2-revisao-operacao">
+      <legend className="text-lg font-semibold text-ink">{REVISAO.operacao}</legend>
+      <div className="mt-3 grid gap-2">
+        {p.operacoes.map((o) => (
+          <LinhaEscolha key={o.valor} nome="operacao" valor={o.valor} escolhido={p.operacao === o.valor} aoEscolher={() => p.aoOperacao(o.valor)} testid={`v2-operacao-${o.valor}`}>
+            {o.rotulo}
+          </LinhaEscolha>
+        ))}
+      </div>
+      {p.juntoOperacao}
+    </fieldset>
+  );
+}
+
+export function DeclaracoesBloco(p: Pick<BlocosDocumentos, "declaracoes" | "juntoDeclaracoes">) {
+  return (
+    <fieldset data-testid="v2-revisao-declaracoes">
+      <legend className="text-lg font-semibold text-ink">{REVISAO.declaracoes}</legend>
+      <ul className="mt-3 divide-y divide-line rounded-lg border border-line bg-white">
+        {p.declaracoes.map((d) => (
+          <li key={d.chave}>
+            <label className="flex min-h-14 cursor-pointer items-start gap-3 px-4 py-3 text-base text-ink" data-testid={`v2-declaracao-${d.chave}`}>
+              <input type="checkbox" checked={d.marcada} onChange={(e) => d.aoMudar(e.target.checked)} className="mt-1 h-6 w-6 shrink-0 accent-forest" />
+              {d.rotulo}
+            </label>
+          </li>
+        ))}
+      </ul>
+      {p.juntoDeclaracoes}
+    </fieldset>
+  );
+}
+
+/**
+ * E1436 (fatia 1) — a etapa 9, "Documentos e confiança": o documento do imóvel, a identidade, quem opera e as
+ * declarações, na ordem do mockup. Antes moravam na revisão; as peças são as mesmas.
+ */
+export function DocumentosVista(p: BlocosDocumentos & { documento: ReactNode }) {
+  return (
+    <div className="grid gap-8" data-testid="v2-documentos">
+      {/* O cartão do documento já traz o título ("Documento do imóvel"); a secção só o nomeia para o leitor de ecrã. */}
+      <section aria-label={REVISAO.documentoImovel} data-testid="v2-documentos-imovel">
+        {p.documento}
+      </section>
+      <IdentidadeBloco {...p.identidade} />
+      <OperacaoBloco {...p} />
+      <DeclaracoesBloco {...p} />
     </div>
   );
 }

@@ -86,7 +86,8 @@ test.describe("T194 — passo 1: IA primeiro, CEP que sempre responde, fotos à 
       // "3 de 10 · Endereço" numa linha só, sem texto cortado (E1328, etapa C: na barra do topo da moldura nova), e a
       // barra de progresso no rodapé do fluxo. E107: sem a faixa fixa de fotos.
       const topo = page.getByTestId("assistente-rodape");
-      await expect(page.getByTestId("v2-topo-texto")).toHaveText(/^3 de 10 · /);
+      // Asserção alterada (E1436 fatia 1, 11/12): o topo diz "Etapa N de 10 · nome" (mockup e1436) e a ordem é a nova: o Endereço é a Etapa 2.
+      await expect(page.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 2 de 10 · /);
       expect(await page.getByTestId("v2-topo-texto").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
       // E1328 (etapa C), mudança declarada: a barra é o passo (3 de 10), como nas capturas aprovadas (antes, E498: o pct).
       await expect(topo.getByRole("progressbar", { name: "Progresso do cadastro" })).toHaveAttribute("aria-valuenow", "3");

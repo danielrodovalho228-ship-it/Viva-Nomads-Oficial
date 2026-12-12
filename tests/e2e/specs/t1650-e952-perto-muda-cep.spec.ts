@@ -105,13 +105,15 @@ test.describe("T1650 — E952: mudar o CEP troca o que tem por perto", { tag: ["
       // Navega pela barra de passos (o rascunho de teste não tem os Detalhes completos, que o "Continuar" exige).
       // #4400 (moldura v2, E1328 etapa C): a barra nova tem os 10 passos pelo número (v2-topo-passo-N), com o nome só
       // para o leitor de tela — o botão "3. Endereço" da barra antiga já não existe. Vai ao mesmo passo, com o nome conferido.
-      await irPeloTopo(p, 3, "Endereço");
+      // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço é o Passo 2 e as comodidades moram no Passo 4,
+      // Detalhes e comodidades.
+      await irPeloTopo(p, 2, "Endereço");
       await expect(p.getByTestId("cadastro-cep")).toBeVisible();
       await p.getByTestId("cadastro-cep").fill(B.cep);
       await p.getByTestId("cadastro-rua").fill(B.rua);
       await p.getByTestId("cadastro-numero").fill(B.numero);
       await p.getByTestId("cadastro-bairro").fill("Jardim Europa");
-      await irPeloTopo(p, 5, "Comodidades");
+      await irPeloTopo(p, 4, "Detalhes e comodidades");
       // MUDANÇA DECLARADA (regra W-1): a barra leva à 5.1; o que há perto é o grupo fechado da 5.3.
       await abrirGrupoComodidades(p, "perto");
       await expect(bloco).toBeVisible({ timeout: 20_000 });

@@ -64,13 +64,15 @@ test.describe("T450 — CADASTRO-MOLDURA: o assistente fora da casca do painel",
         // E1328 (Cadastro v2, etapa C), mudança declarada: "N de 10 · Nome" na barra do topo da moldura nova, com os 10
         // passos; no rodapé, a barra do passo (N de 10, como nas capturas aprovadas; antes, E498: o pct da prontidão).
         const barraTopo = page.getByTestId("v2-topo");
-        await expect(barraTopo.getByTestId("v2-topo-texto")).toHaveText(new RegExp(`^${n} de 10 · `));
+        // Asserção alterada (E1436 fatia 1, 12/12): a barra diz "Etapa N de 10 · Nome" (mockup e1436).
+        await expect(barraTopo.getByTestId("v2-topo-texto")).toHaveText(new RegExp(`^Etapa ${n} de 10 · `));
         expect(await barraTopo.getByTestId("v2-topo-texto").evaluate((el) => el.scrollWidth <= el.clientWidth + 1), "o passo não é cortado").toBe(true);
         await expect(barraTopo.locator('[data-testid^="v2-topo-passo-"]')).toHaveCount(10);
         await expect(barraTopo.getByTestId(`v2-topo-passo-${n}`)).toHaveAttribute("aria-current", "step");
         const rodape = page.getByTestId("assistente-rodape");
         await expect(rodape.getByRole("progressbar", { name: "Progresso do cadastro" })).toHaveAttribute("aria-valuenow", String(n));
-        await expect(rodape.getByTestId("cadastro-voltar")).toHaveCount(n === 1 ? 0 : 1);
+        // Asserção alterada (E1436 fatia 1, 12/12): na Revisão (Etapa 10) o rodapé do mockup e1436 tem só "Salvar e sair" e "Publicar anúncio".
+        await expect(rodape.getByTestId("cadastro-voltar")).toHaveCount(n === 1 || n === 10 ? 0 : 1);
         // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): o "Publicar anúncio" mora no
         // rodapé em todas as larguras (antes, E251: no Passo 10 do computador, na coluna da prévia, e o rodapé sem primário).
         if (n < 10) await expect(rodape.getByTestId("cadastro-continuar")).toContainText("Continuar");

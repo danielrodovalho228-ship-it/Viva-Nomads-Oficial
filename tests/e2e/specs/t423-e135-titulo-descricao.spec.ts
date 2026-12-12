@@ -33,7 +33,8 @@ test.describe("T423 — E135: Passo 7, título e descrição", () => {
     await expect(page.getByTestId("cadastro-titulo")).toHaveValue(titulo, { timeout: 20_000 });
     await page.getByTestId("cadastro-titulo").fill("Studio mobiliado perto do Centro");
     await page.getByTestId("cadastro-descricao").fill("Studio mobiliado com cozinha, internet e mesa de trabalho, pronto para morar por alguns meses.");
-    await continuarFicaEm(page, "preco");
+    // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Título e descrição seguem para os Documentos e confiança.
+    await continuarFicaEm(page, "documentos");
     await page.context().close();
   });
 

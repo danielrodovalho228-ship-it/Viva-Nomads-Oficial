@@ -240,20 +240,23 @@ test.describe("T195 — matrícula + CAF", () => {
   }
 
   for (const largura of [390, 1280]) {
-    test(`${largura}px — etapa Identidade vem ANTES da matrícula e já aparece feita com laudo válido (12 meses)`, async ({ browser }) => {
+    // Asserção alterada (E1436 fatia 1, 11/12): o nome do teste acompanha a ordem do mockup aprovado (documento → identidade).
+    test(`${largura}px — etapa 9 com o documento antes da identidade; a verificação já aparece feita com laudo válido (12 meses)`, async ({ browser }) => {
       const page = await etapa1(browser, "etapa", largura);
       // Endereço (Passo 3) → identidade → matrícula: na Revisão, a identidade vem antes do documento.
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): na Revisão do desenho aprovado,
       // a situação da identidade (`v2-identidade-revisao`) vem antes do documento (no "Antes de publicar"); verificar a
       // identidade (a etapa, opcional) mora no grupo fechado "Verificar a identidade", depois do bloco.
-      const revisao = page.getByTestId("etapa-revisar");
-      const ordem = await revisao.evaluate((el) => {
+      // Asserção alterada (E1436 fatia 1, 11/12): o mockup aprovado e1436-cadastro-completo põe na etapa 9 o documento do imóvel ANTES da identidade (antes: identidade → documento, na Revisão); o grupo "Verificar a identidade" vem depois, na mesma etapa.
+      const documentos = page.getByTestId("etapa-documentos");
+      const ordem = await documentos.evaluate((el) => {
         const ids = [...el.querySelectorAll("[data-testid]")].map((n) => n.getAttribute("data-testid"));
-        return { identidade: ids.indexOf("v2-identidade-revisao"), documento: ids.indexOf("documento-vinculo"), verificar: ids.indexOf("v2-grupo-identidade") };
+        return { identidade: ids.indexOf("v2-identidade-revisao"), documento: ids.indexOf("documento-vinculo") };
       });
-      expect(ordem.identidade).toBeGreaterThanOrEqual(0);
-      expect(ordem.identidade).toBeLessThan(ordem.documento);
-      expect(ordem.documento).toBeLessThan(ordem.verificar);
+      expect(ordem.documento).toBeGreaterThanOrEqual(0);
+      expect(ordem.documento).toBeLessThan(ordem.identidade);
+      // Verificar a identidade (a etapa, opcional) é o grupo fechado da etapa 9, depois do bloco.
+      expect(await documentos.evaluate((el) => [...el.querySelectorAll("[data-testid]")].map((n) => n.getAttribute("data-testid")).indexOf("v2-grupo-identidade"))).toBeGreaterThan(ordem.identidade);
       const grupoIdentidade = page.getByTestId("v2-grupo-identidade");
       if ((await grupoIdentidade.getAttribute("open")) === null) await grupoIdentidade.locator(":scope > summary").click();
       await expect(grupoIdentidade).toHaveAttribute("open", "");

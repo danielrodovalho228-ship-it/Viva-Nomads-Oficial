@@ -40,7 +40,9 @@ test("a etapa passa o texto da fonte única à revisão", () => {
   // MUDANÇA DECLARADA (E1328, etapa D — Passo 10): a Revisão do desenho aprovado diz a situação pela fonte única do
   // Passo 1 (useEstadoIdentidade → situacao: o mesmo título de IdentidadeOpcional) e a frase única (IDENTIDADE_OPCIONAL);
   // enquanto a situação não chega, só "Identidade" — nunca um estado inventado.
-  const t = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx", import.meta.url), "utf8");
+  // Asserção alterada (E1436 fatia 1, 11/12): o bloco da identidade sai da revisão para a etapa Documentos e confiança (Passo 9), com a mesma fonte única.
+  const t = readFileSync(new URL("../../app/(dashboard)/dashboard/imoveis/novo/etapa-documentos.tsx", import.meta.url), "utf8");
+  // Asserção alterada (E1436 fatia 1, 11/12): a etapa 9 também recarrega a situação ao confirmar (o grupo "Verificar a identidade" passou da revisão para ela); a fonte continua uma só.
   assert.match(t, /const \{ situacao, recarregar \} = useEstadoIdentidade\(\);/);
   assert.match(t, /titulo: chaveIdentidade \? ESTADO_IDENTIDADE\[chaveIdentidade\] : "Identidade",\s*texto: IDENTIDADE_OPCIONAL,/);
   assert.doesNotMatch(t, /ainda não disponível/);

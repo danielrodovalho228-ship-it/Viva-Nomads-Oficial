@@ -51,7 +51,8 @@ test.describe("T472 — E139/E140/E151: o Passo 8 fecha a conta", () => {
       // ASSERÇÃO ALTERADA (ORDEM-DUET-2165, frente 3): a linha própria "Valor mensal ainda não definido." saiu da Revisão
       // em 46a092085 ("Passo 10 — decisão de 06/12": a lista única, pendenciasParaPublicar). O valor em falta passa a ser
       // o item "Preço mensal" do grupo "8. Preço" da lista do que falta — a mesma fonte do cartão e das etapas.
-      await expect(page.getByTestId("v2-revisao-falta").getByTestId("v2-revisao-passo-8").locator("ul > li").filter({ hasText: /^Preço mensal$/ })).toHaveCount(1, { timeout: 30_000 });
+      // Asserção alterada (E1436 fatia 1, 12/12): o preço é o Passo 6 na ordem nova.
+      await expect(page.getByTestId("v2-revisao-falta").getByTestId("v2-revisao-passo-6").locator("ul > li").filter({ hasText: /^Preço mensal$/ })).toHaveCount(1, { timeout: 30_000 });
       await expect(page.getByTestId("revisao-total")).toHaveCount(0);
       await abrirPreco(page);
 

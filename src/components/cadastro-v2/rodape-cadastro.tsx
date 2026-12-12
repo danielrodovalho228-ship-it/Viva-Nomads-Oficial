@@ -21,6 +21,13 @@ export function RodapeCadastro(p: {
   /** Ao lado do primário, no computador: porque ele está desligado (Passo 10). */
   motivo?: string | null;
   primario: ReactNode;
+  /** E1436 (fatia 1): o "Salvar e sair", entre o "Voltar" e o primário (do mockup); sem ele, nada. */
+  secundario?: ReactNode;
+  /**
+   * E1436 (fatia 1): a faixa "✓ Guardado automaticamente", logo acima do rodapé, sempre visível (do mockup). Quem chama
+   * dá o conteúdo (na falha da gravação, o aviso no lugar dela).
+   */
+  faixa?: ReactNode;
   /**
    * Os testids do assistente real, que as specs do laboratório já conhecem (assistente-rodape, cadastro-voltar,
    * estado-salvamento). No protótipo, os do v2.
@@ -38,8 +45,9 @@ export function RodapeCadastro(p: {
   );
   return (
     <>
-      <div aria-hidden className="h-32" data-testid="assistente-rodape-espaco" />
+      <div aria-hidden className={p.faixa ? "h-40" : "h-32"} data-testid="assistente-rodape-espaco" />
       <footer className="vn-rodape-fluxo fixed inset-x-0 z-20 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] print:hidden" data-testid={ids.rodape}>
+        {p.faixa}
         <div className="h-1 w-full bg-surface-3" role="progressbar" aria-label="Progresso do cadastro" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.n}>
           <div className={cn("h-full bg-forest", LARGURA_PROGRESSO[p.n])} />
         </div>
@@ -55,7 +63,10 @@ export function RodapeCadastro(p: {
               </button>
             ) : null}
             {p.guardado && (
-              <p className={cn("text-xs", p.guardadoErro ? "text-red-700" : "text-muted")} aria-live="polite" data-testid={ids.guardado} data-estado={p.estadoGuardado}>
+              <p
+                // E1436 (fatia 1): com a faixa por cima, o estado da gravação já está à vista; no celular a barra fica só
+                // com Voltar, Salvar e sair e Continuar (o mockup), e este texto fica para o leitor de ecrã.
+                className={cn("text-xs", p.faixa && "sr-only sm:not-sr-only", p.guardadoErro ? "text-red-700" : "text-muted")} aria-live="polite" data-testid={ids.guardado} data-estado={p.estadoGuardado}>
                 {p.guardado}
               </p>
             )}
@@ -66,6 +77,7 @@ export function RodapeCadastro(p: {
                 {p.motivo}
               </p>
             )}
+            {p.secundario}
             {p.primario}
           </div>
         </div>

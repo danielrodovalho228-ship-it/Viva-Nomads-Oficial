@@ -122,8 +122,9 @@ test.describe("T481 — E132-A: Qualificação antes do Passo 1; declarações n
     for (const largura of [1280, 390] as const) {
       const p = await entrar(browser, dono.email, senha);
       await p.setViewportSize({ width: largura, height: largura === 390 ? 844 : 900 });
-      await p.goto(`/dashboard/imoveis/novo?draft=${apto}&etapa=revisao`, { waitUntil: "domcontentloaded" });
-      await noPasso(p, "revisao", 30_000);
+      // Asserção alterada (E1436 fatia 1, 12/12): as declarações saem da revisão para a etapa 9, Documentos e confiança.
+      await p.goto(`/dashboard/imoveis/novo?draft=${apto}&etapa=documentos`, { waitUntil: "domcontentloaded" });
+      await noPasso(p, "documentos", 30_000);
       await abrirSecoesPasso10(p, ["declaracoes"]);
       // MUDANÇA DECLARADA (E1328, etapa D — Passo 10, decisão do coordenador de 06/12): as declarações são o bloco
       // "Declarações" da Revisão (sempre à vista, sem acordeão), cada uma uma caixa de marcar (label com
@@ -143,8 +144,8 @@ test.describe("T481 — E132-A: Qualificação antes do Passo 1; declarações n
       await expect(p.getByTestId("convencao-bloqueia")).toBeVisible();
       await bloco.scrollIntoViewIfNeeded();
       await p.screenshot({ path: `${SAIDA}/t481-passo10-condominio-${largura}.png`, fullPage: false });
-      await p.goto(`/dashboard/imoveis/novo?draft=${casa}&etapa=revisao`, { waitUntil: "domcontentloaded" });
-      await noPasso(p, "revisao", 30_000);
+      await p.goto(`/dashboard/imoveis/novo?draft=${casa}&etapa=documentos`, { waitUntil: "domcontentloaded" });
+      await noPasso(p, "documentos", 30_000);
       await abrirSecoesPasso10(p, ["declaracoes"]);
       await expect(p.getByTestId("v2-revisao-declaracoes")).toBeVisible({ timeout: 20_000 });
       await expect(p.getByTestId("declaracao-convencao")).toHaveCount(0);

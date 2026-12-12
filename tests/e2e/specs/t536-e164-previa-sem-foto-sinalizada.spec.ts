@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoSufixo } from "../fixtures/laboratorio";
-import { FOTOS_TESTE_MINIMO, abrirCadastroNovo, noPasso } from "../fixtures/cadastro";
+import { FOTOS_TESTE_MINIMO, abrirCadastroNovo, noPasso, preencherEnderecoLab } from "../fixtures/cadastro";
 
 /*
   T536 — E164, guarda permanente da Pista C: a "Visualização do anúncio" (prévia lateral do computador, 1280 px) não
@@ -28,6 +28,10 @@ async function abrirPassoFotos(p: Page) {
   await abrirCadastroNovo(p);
   // E1328 (etapa D, Passo 1, W-3): o tipo nasce sem escolha — o dono escolhe (antes vinha "Apartamento" marcado).
   await p.getByTestId("v2-tipo-apartamento").click();
+  await p.getByTestId("cadastro-continuar").click();
+  // Asserção alterada (E1436 fatia 1, 12/12): na ordem nova o Endereço (Etapa 2) vem antes das Fotos.
+  await noPasso(p, "endereco");
+  await preencherEnderecoLab(p);
   await p.getByTestId("cadastro-continuar").click();
   await noPasso(p, "fotos");
 }

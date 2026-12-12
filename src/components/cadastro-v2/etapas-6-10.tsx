@@ -7,7 +7,7 @@ import { SimuladorBolso } from "@/components/precos/simulador-bolso";
 import { TAXA_COMISSAO_PADRAO } from "@/lib/cobranca/regra";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
 import { cn, formatBRL } from "@/lib/utils";
-import { DECLARACOES_ENSAIO, ENTRADAS_ENSAIO, ETAPAS, SUGESTAO_PRECO_ENSAIO, rotaDoPrototipo, totalDePendencias, type Estado } from "@/lib/prototipos/cadastro/fixtures";
+import { DECLARACOES_ENSAIO, ENTRADAS_ENSAIO, PASSO_DO_PROTOTIPO, SUGESTAO_PRECO_ENSAIO, rotaDoPrototipo, totalDePendencias, type Estado } from "@/lib/prototipos/cadastro/fixtures";
 import { COMODIDADES, DISPONIBILIDADE, ESTADO_IDENTIDADE, PRECO, REVISAO, TEXTO_IDENTIDADE, TITULO } from "@/lib/prototipos/cadastro/textos";
 import { RegrasVista } from "./etapa-regras";
 import { TituloVista } from "./etapa-titulo";
@@ -167,31 +167,35 @@ export function EtapaRevisao({ estado, erro, pendencias }: Props & { pendencias:
   const vista = (
     <RevisaoVista
       erro={erro}
-      grupos={ETAPAS.filter((e) => (pendencias[e.n] ?? []).length > 0).map((e) => ({
+      grupos={ETAPAS_ASSISTENTE.filter((e) => (pendencias[e.n] ?? []).length > 0).map((e) => ({
         n: e.n,
         // Decisão de 06/12: o nome do grupo é o da função única (o mesmo do real), como as frases.
-        nome: ETAPAS_ASSISTENTE[e.n - 1].titulo,
+        nome: e.titulo,
         itens: pendencias[e.n],
+        // E1436 (fatia 1): a etapa nova leva ao passo do protótipo onde se resolve; os Documentos e a Revisão, aqui mesmo.
         resolver:
-          e.n !== 10 ? (
-            <Link href={rotaDoPrototipo(e.n, estado)} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-forest underline underline-offset-4" data-testid={`v2-resolver-${e.n}`}>
+          PASSO_DO_PROTOTIPO[e.id] !== 10 ? (
+            <Link href={rotaDoPrototipo(PASSO_DO_PROTOTIPO[e.id], estado)} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-forest underline underline-offset-4" data-testid={`v2-resolver-${PASSO_DO_PROTOTIPO[e.id]}`}>
               {REVISAO.resolver}
             </Link>
           ) : null,
       }))}
       total={total}
-      identidade={{ titulo: ESTADO_IDENTIDADE[r.identidade], texto: TEXTO_IDENTIDADE }}
-      // Decisão de 06/12, pela mesma regra: as operações e as declarações com os textos do real (legais).
-      operacoes={OPERACOES}
-      operacao={operacao}
-      aoOperacao={setOperacao}
-      declaracoes={DECLARACOES_ENSAIO.map((d) => ({
-        chave: d.chave,
-        rotulo: d.rotulo,
-        marcada: declaracoes[d.chave],
-        aoMudar: (m: boolean) => setDeclaracoes((a) => ({ ...a, [d.chave]: m })),
-      }))}
-      juntoDeclaracoes={tipoEmCondominio(r.tipo) ? <div className="mt-3"><ConvencaoDoCondominio valor={declaracoes} onChange={setDeclaracoes} /></div> : null}
+      // E1436 (fatia 1): a identidade, quem opera e as declarações — no assistente real, na etapa 9; no protótipo, aqui.
+      documentos={{
+        identidade: { titulo: ESTADO_IDENTIDADE[r.identidade], texto: TEXTO_IDENTIDADE },
+        // Decisão de 06/12, pela mesma regra: as operações e as declarações com os textos do real (legais).
+        operacoes: OPERACOES,
+        operacao,
+        aoOperacao: setOperacao,
+        declaracoes: DECLARACOES_ENSAIO.map((d) => ({
+          chave: d.chave,
+          rotulo: d.rotulo,
+          marcada: declaracoes[d.chave],
+          aoMudar: (m: boolean) => setDeclaracoes((a) => ({ ...a, [d.chave]: m })),
+        })),
+        juntoDeclaracoes: tipoEmCondominio(r.tipo) ? <div className="mt-3"><ConvencaoDoCondominio valor={declaracoes} onChange={setDeclaracoes} /></div> : null,
+      }}
       // Decisão de 06/12: o documento e o aceite, itens da lista, resolvem-se no "Antes de publicar", com as peças do real.
       antes={{
         documento: (

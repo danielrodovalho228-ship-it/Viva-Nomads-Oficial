@@ -22,7 +22,8 @@ const VISTA = ler("components/cadastro-v2/etapa-detalhes.tsx");
 const PROTO = ler("components/cadastro-v2/etapas-1-4.tsx");
 
 const blocoPasso4 = () => {
-  const i = PAGINA.indexOf("{step === ETAPA.detalhes && (");
+  // Asserção alterada (E1436 fatia 1, 11/12): detalhes e comodidades são uma etapa só; os detalhes abrem a 1.ª parte.
+  const i = PAGINA.indexOf("{step === ETAPA.detalhes && parteComodidades === 1 && (");
   assert.ok(i > 0, "o bloco do Passo 4");
   return PAGINA.slice(i, PAGINA.indexOf("{step === ETAPA.comodidades && (", i));
 };
@@ -31,8 +32,10 @@ const irPara = () => PAGINA.slice(PAGINA.indexOf("function irPara("), PAGINA.ind
 test("o cabeçalho do desenho (pergunta e ajuda); o passo dentro de v2-conteudo; sem legenda, título antigo ou lembrete", () => {
   assert.equal(PERGUNTA[4], "Como é o imóvel?");
   assert.equal(AJUDA[4], "Conte só o que o morador vai usar.");
-  assert.match(PAGINA, /\) : step === ETAPA\.detalhes \? \(\s*(\/\/[^\n]*\n\s*)*<CabecalhoPasso pergunta=\{PERGUNTA\[4\]\} ajuda=\{AJUDA\[4\]\} testidPergunta="passo-titulo" \/>/);
-  assert.match(blocoPasso4(), /^\{step === ETAPA\.detalhes && \(\s*(\/\/[^\n]*\n\s*)*<div className="space-y-6" data-testid="v2-conteudo">\s*<EtapaDetalhes\b/);
+  // Asserção alterada (E1436 fatia 1, 11/12): o cabeçalho é o do mockup e1436; o bloco dos detalhes fica por cima das comodidades.
+  // O cabeçalho do real é um só, o do mockup e1436 (ver e1436-fatia1-ordem.test.ts); PERGUNTA/AJUDA ficam no protótipo.
+  assert.match(PAGINA, /<CabecalhoPasso\s+subtitulo=\{step === ETAPA\.detalhes \? COMODIDADES\.parte\(parteComodidades\) : null\}\s+pergunta=\{ETAPAS_E1436\[pos\]\.titulo\}/);
+  assert.match(blocoPasso4(), /^\{step === ETAPA\.detalhes && parteComodidades === 1 && \(\s*(\/\/[^\n]*\n\s*)*<div className="mb-8 space-y-6" data-testid="v2-bloco-detalhes">\s*<EtapaDetalhes\b/);
   assert.doesNotMatch(blocoPasso4(), /EtapaEncontramos|parte="espaco"/, "o cartão de linhas antigo saiu");
   assert.doesNotMatch(PAGINA, /<LegendaObrigatorio/);
   assert.doesNotMatch(TELA + VISTA, /TITULO_CARACTERISTICAS|ESPACO_EDITAR_DEPOIS|espaco-editar-depois|caracteristicas-titulo/);

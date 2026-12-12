@@ -42,8 +42,9 @@ test("E104: o Passo 3 é SÓ endereço — sem IA, quem opera, identidade, docum
   assert.match(pagina, /<AtalhoAjuda \/>/);
   const pecas = etapa.slice(etapa.indexOf("export function DocumentoDaOperacao"));
   for (const dentro of [/<EtapaIdentidade\b/, /<DocumentoVinculo/, /data-testid="documento-operacao"/]) assert.match(pecas, dentro);
-  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/etapa-revisar.tsx"), /operacoes=\{OPERACOES\}[\s\S]*juntoOperacao=\{p\.documentoOperacao\}/);
-  assert.match(ler("lib/anuncio/prontidao.ts"), /key: "documento"[^\n]*etapa: ETAPA\.revisao/);
+  // Asserção alterada (E1436 fatia 1, 11/12): quem opera e o documento saem da Revisão para a etapa Documentos e confiança (Passo 9); o endereço continua só endereço.
+  assert.match(ler("app/(dashboard)/dashboard/imoveis/novo/etapa-documentos.tsx"), /operacoes=\{OPERACOES\}[\s\S]*juntoOperacao=\{p\.documentoOperacao\}/);
+  assert.match(ler("lib/anuncio/prontidao.ts"), /key: "documento"[^\n]*etapa: ETAPA\.documentos/);
 });
 
 test("E1328 (Passo 3): sem o cartão branco do E104; nenhum exemplo dentro dos campos", () => {
