@@ -5,7 +5,7 @@ import { useState } from "react";
 import { CampoReais } from "@/components/ui/campo-reais";
 import { SimuladorBolso } from "@/components/precos/simulador-bolso";
 import { TAXA_COMISSAO_PADRAO } from "@/lib/cobranca/regra";
-import { REGRA_CAUCAO } from "@/lib/caucao-regra";
+import { TEXTO_CAUCAO_CADASTRO } from "@/lib/anuncio/nada-nasce-decidido";
 import { cn, formatBRL } from "@/lib/utils";
 import { DECLARACOES_ENSAIO, ENTRADAS_ENSAIO, ETAPAS, SUGESTAO_PRECO_ENSAIO, rotaDoPrototipo, totalDePendencias, type Estado } from "@/lib/prototipos/cadastro/fixtures";
 import { COMODIDADES, DISPONIBILIDADE, ESTADO_IDENTIDADE, PRECO, REVISAO, TEXTO_IDENTIDADE, TITULO } from "@/lib/prototipos/cadastro/textos";
@@ -111,7 +111,7 @@ export function EtapaPreco({ erro }: Props) {
       ]}
       caucao={
         <p className="text-sm text-ink" data-testid="v2-caucao">
-          {PRECO.caucao(REGRA_CAUCAO)}
+          {TEXTO_CAUCAO_CADASTRO}
         </p>
       }
       simulador={
@@ -171,13 +171,16 @@ export function EtapaRevisao({ estado, erro, pendencias }: Props & { pendencias:
         n: e.n,
         // Decisão de 06/12: o nome do grupo é o da função única (o mesmo do real), como as frases.
         nome: ETAPAS_ASSISTENTE[e.n - 1].titulo,
-        itens: pendencias[e.n],
-        resolver:
-          e.n !== 10 ? (
-            <Link href={rotaDoPrototipo(e.n, estado)} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-forest underline underline-offset-4" data-testid={`v2-resolver-${e.n}`}>
-              {REVISAO.resolver}
-            </Link>
-          ) : null,
+        // Etapa 10 (coordenador, 11/12): um "Resolver" por item, para a etapa dele.
+        itens: pendencias[e.n].map((texto, k) => ({
+          texto,
+          resolver:
+            e.n !== 10 ? (
+              <Link href={rotaDoPrototipo(e.n, estado)} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold text-forest underline underline-offset-4" data-testid={k === 0 ? `v2-resolver-${e.n}` : `v2-resolver-${e.n}-${k}`}>
+                {REVISAO.resolver}
+              </Link>
+            ) : null,
+        })),
       }))}
       total={total}
       identidade={{ titulo: ESTADO_IDENTIDADE[r.identidade], texto: TEXTO_IDENTIDADE }}
@@ -210,7 +213,8 @@ export function EtapaRevisao({ estado, erro, pendencias }: Props & { pendencias:
     />
   );
   const noRascunho = <p className="pb-4 text-sm text-muted">{COMODIDADES.grupoNoRascunho}</p>;
-  const opcionais = (["identidade", "melhorar", ...(r.tipo === "chacara" ? (["chacara"] as const) : []), "foto"] as const).map((id) => ({ id, titulo: REVISAO.grupos[id], conteudo: noRascunho }));
+  // Etapa 10 (coordenador, 11/12): o "Para melhorar" saiu dos grupos fechados para "Pode melhorar depois", junto da lista.
+  const opcionais = (["identidade", ...(r.tipo === "chacara" ? (["chacara"] as const) : []), "foto"] as const).map((id) => ({ id, titulo: REVISAO.grupos[id], conteudo: noRascunho }));
   return (
     <>
       {vista}

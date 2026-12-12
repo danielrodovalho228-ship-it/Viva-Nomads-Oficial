@@ -182,10 +182,12 @@ test.describe("t2298 — E1328 etapa D: o Passo 10 do assistente real igual às 
     const titulo = page.getByTestId("v2-revisao-falta").locator("h2");
     // W-3: o aceite nasce por marcar e está na lista, no Passo 10.
     await expect(page.getByTestId("aceite-ia").getByRole("checkbox")).toHaveAttribute("aria-checked", "false");
-    await expect(passo10.locator("li", { hasText: /^Aceite do termo da IA$/ })).toHaveCount(1);
+    // Asserção alterada (etapa 10: um "Resolver" por item, 11/12): o texto do item mora no <span> da linha, ao lado do Resolver.
+    await expect(passo10.locator("li > span", { hasText: /^Aceite do termo da IA$/ })).toHaveCount(1);
     const antes = await titulo.innerText();
     await page.getByTestId("aceite-ia").getByRole("checkbox").click();
-    await expect(passo10.locator("li", { hasText: /^Aceite do termo da IA$/ })).toHaveCount(0);
+    // Asserção alterada (etapa 10: um "Resolver" por item, 11/12): o texto do item mora no <span> da linha, ao lado do Resolver.
+    await expect(passo10.locator("li > span", { hasText: /^Aceite do termo da IA$/ })).toHaveCount(0);
     const n = Number(/\d+/.exec(antes)![0]);
     await expect(titulo).toHaveText(REVISAO.falta(n - 1));
     await expect.poll(async () => ((await gravado(id)).aceiteIa as { marcado?: boolean } | null)?.marcado, { timeout: 15_000 }).toBe(true);

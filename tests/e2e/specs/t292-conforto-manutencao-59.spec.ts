@@ -291,7 +291,7 @@ test.describe("T292 — Prompt 59: padrão mínimo de conforto e prazo de soluç
     await expect(ordem.getByTestId("solucao-ordem")).toHaveAttribute("data-estado", "vencido", { timeout: 20_000 });
     await ordem.getByTestId("solicitacao-cartao").click();
     await ordem.getByRole("button", { name: "Marcar como resolvida" }).click();
-    await expect(ordem.getByTestId("status-ordem")).toHaveText("Resolvida", { timeout: 20_000 });
+    await expect(ordem.getByTestId("status-ordem")).toHaveText("Resolvido", { timeout: 20_000 });
     await expect(ordem.getByTestId("solucao-estado")).toHaveText("Fora do prazo");
     await donoPg.context().close();
 

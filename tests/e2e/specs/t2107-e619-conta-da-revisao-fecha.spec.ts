@@ -58,7 +58,8 @@ test.describe("T2107 — E619: a conta da Revisão fecha o Faltam N do título @
       const lista = p.getByTestId("v2-revisao-falta");
       await expect(lista).toBeVisible({ timeout: 30_000 });
       // Espera a lista assentar (enquanto a tela carrega, o título pode ainda não ter a conta).
-      await expect(p.locator("#falta-titulo")).toHaveText(/^Faltam? \d+ (?:item|itens) para publicar$/, { timeout: 30_000 });
+      // Asserção alterada (etapa 10, 11/12): o título da lista é "Para publicar, falta: N".
+      await expect(p.locator("#falta-titulo")).toHaveText(/^Para publicar, falta: \d+$/, { timeout: 30_000 });
       await expect(p.getByTestId("conferencia-conta"), "a linha da conta já não existe").toHaveCount(0);
 
       // Um grupo por passo com pendência, cada um com pelo menos um item.
@@ -70,13 +71,15 @@ test.describe("T2107 — E619: a conta da Revisão fecha o Faltam N do título @
 
       // E o total é o N do título.
       const titulo = (await p.locator("#falta-titulo").innerText()).trim();
-      const n = titulo.match(/^Faltam? (\d+) (?:item|itens) para publicar$/);
-      expect(n, `o título diz quantos faltam (Falta 1 item / Faltam N itens): ${titulo}`).not.toBeNull();
+      // Asserção alterada (etapa 10, 11/12): o título da lista é "Para publicar, falta: N".
+      const n = titulo.match(/^Para publicar, falta: (\d+)$/);
+      expect(n, `o título diz quantos faltam (Para publicar, falta: N): ${titulo}`).not.toBeNull();
       expect(Number(n![1]), "o N do título é a soma dos itens da lista").toBe(itens);
 
       // O documento (rascunho sem documento) e o aceite do termo da IA entram na lista, no grupo do Passo 10.
       await expect(lista.getByTestId("v2-revisao-passo-10")).toContainText("Documento do imóvel aprovado (ainda não enviado)");
-      await expect(lista.getByTestId("v2-revisao-passo-10").locator("ul > li").filter({ hasText: /^Aceite do termo da IA$/ })).toHaveCount(1);
+      // Asserção alterada (etapa 10: um "Resolver" por item, 11/12): o texto do item mora no <span> da linha, ao lado do Resolver.
+      await expect(lista.getByTestId("v2-revisao-passo-10").locator("ul > li > span").filter({ hasText: /^Aceite do termo da IA$/ })).toHaveCount(1);
       await p.context().close();
     });
   }
