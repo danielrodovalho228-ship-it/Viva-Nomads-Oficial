@@ -1977,7 +1977,8 @@
         "t1402-varredura-bloco480",
         "t1423-varredura-bloco497",
         "t1448-varredura-bloco514",
-        "t2281-e1328-moldura-fidelidade"
+        "t2281-e1328-moldura-fidelidade",
+        "t2431-e1431-analise-nao-prende"
       ]
     },
     "/dashboard/indicacoes": {
@@ -3249,7 +3250,8 @@
         "admin"
       ],
       "specs": [
-        "t204-cadastro-ia-real"
+        "t204-cadastro-ia-real",
+        "t2431-e1431-analise-nao-prende"
       ]
     },
     "/api/ai/status": {
@@ -4811,6 +4813,12 @@
         "t221-contrato-estado-periodo"
       ]
     },
+    "src/lib/data/blocks-actions.ts#gerarOutroLinkCalendario": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": []
+    },
     "src/lib/data/blocks-actions.ts#linkExportacaoCalendario": {
       "personas": [
         "proprietario"
@@ -5308,6 +5316,18 @@
       "specs": [
         "t87-denunciar-mensagem"
       ]
+    },
+    "src/lib/data/coerencia-actions.ts#conferirCoerenciaFotos": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": []
+    },
+    "src/lib/data/coerencia-actions.ts#confirmarFotosDoMesmoImovel": {
+      "personas": [
+        "proprietario"
+      ],
+      "specs": []
     },
     "src/lib/data/deteccao-actions.ts#analisarFotosDoAnuncio": {
       "personas": [

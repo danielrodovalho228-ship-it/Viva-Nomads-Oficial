@@ -3,7 +3,7 @@
 import { dataBRT } from "@/lib/datas-brasilia";
 import { prazoInicial } from "@/lib/inicio-estadia";
 import { rotuloPreco } from "@/lib/cartao-preco";
-import { formatBRLExato, mensalDoFechamento, parcelaDoMes, periodoPorExtenso, precoDoFechamento, ROTULO_PREPARACAO, ROTULO_TOTAL_CONTRATO, ROTULO_TOTAL_MES } from "@/lib/precos";
+import { formatBRLExato, mensalDoFechamento, parcelaDoMes, periodoPorExtenso, precoDoFechamento, ROTULO_CONTAS_FIXAS, ROTULO_PREPARACAO, ROTULO_TOTAL_CONTRATO, ROTULO_TOTAL_MES } from "@/lib/precos";
 import { contaDoPrimeiroPagamento, primeiroPagamentoDaEstadia } from "@/lib/pagamento-componentes";
 import { FichaPetCandidatura } from "@/components/pets/ficha-pet-candidatura";
 import { CampoData } from "@/components/ui/campo-data";
@@ -157,7 +157,7 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
   // PROP-2: com proposta aceita, o preço DA PROPOSTA (total por mês, total do contrato e a conta); sem ela, o do anúncio.
   // O 1º pagamento, o consumo e as limpezas saem daqui — nada de valor fixo (antes 280/450/250 para todo imóvel).
   const PRECO_FECHAMENTO = precoDoFechamento(PROPERTY_FULL, ACORDO, prazoMeses);
-  const CONSUMO_MES = parcelaDoMes(PRECO_FECHAMENTO, "Consumo", "Água");
+  const CONSUMO_MES = parcelaDoMes(PRECO_FECHAMENTO, ROTULO_CONTAS_FIXAS, "Consumo", "Água");
   const PREPARACAO = PRECO_FECHAMENTO.unicos.find((u) => u.rotulo === ROTULO_PREPARACAO)?.valor ?? 0;
   const SAIDA_LIMPEZA = PRECO_FECHAMENTO.unicos.find((u) => u.rotulo !== ROTULO_PREPARACAO)?.valor ?? 0;
   const PLATFORM_COMMISSION = resumo.comissaoValor;

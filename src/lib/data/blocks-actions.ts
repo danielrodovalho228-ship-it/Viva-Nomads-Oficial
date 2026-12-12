@@ -6,6 +6,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { lerOcupacao } from "@/lib/data/ocupacao";
 import { segredoCalendario, urlExportacaoCalendario } from "@/lib/calendario/ical";
 import { SITE_URL } from "@/lib/site";
+import { versaoDoLinkCalendario } from "@/lib/calendario/exportacao-servidor";
+import { consumirLimite, HORA } from "@/lib/limites";
 
 export interface BlocoDatas {
   id: string;
@@ -115,6 +117,33 @@ export async function linkExportacaoCalendario(propertyId: string): Promise<{ ok
   if (!user) return { ok: false, error: "Entre para ver o link do calendário." };
   const { data: imovel } = await supabase.from("properties").select("id").eq("id", propertyId).eq("owner_id", user.id).maybeSingle();
   if (!imovel) return { ok: false, error: "Só o dono do imóvel vê o link do calendário." };
-  const url = urlExportacaoCalendario(SITE_URL, propertyId, segredoCalendario());
+  // E2411: o link leva a versão atual (o dono pode ter gerado outro). A versão só se lê com o serviço.
+  const admin = createAdminClient();
+  const versao = admin ? await versaoDoLinkCalendario(admin, propertyId) : null;
+  if (versao === null) return { ok: false, error: "O link do calendário não está disponível agora." };
+  const url = urlExportacaoCalendario(SITE_URL, propertyId, segredoCalendario(), versao);
   return url ? { ok: true, url } : { ok: false, error: "O link do calendário não está disponível agora." };
+}
+
+/**
+ * E2411 — "Gerar outro link": o link de exportação é um segredo; se vazou (ou o dono quer cortar um site), gera-se outro
+ * e o antigo deixa de responder. Só o dono, com a sessão conferida ANTES do serviço; até 10 por hora por conta.
+ */
+export async function gerarOutroLinkCalendario(propertyId: string): Promise<{ ok: boolean; url?: string; error?: string }> {
+  const supabase = await createClient();
+  if (!supabase || !UUID_RE.test(propertyId)) return { ok: false, error: "Imóvel inválido." };
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { ok: false, error: "Entre para gerar outro link do calendário." };
+  const { data: imovel } = await supabase.from("properties").select("id").eq("id", propertyId).eq("owner_id", user.id).maybeSingle();
+  if (!imovel) return { ok: false, error: "Só o dono do imóvel gera outro link do calendário." };
+  if (!(await consumirLimite(`ical-novo:${user.id}`, 10, HORA))) return { ok: false, error: "Muitos links gerados agora. Tente de novo mais tarde." };
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, error: "Não foi possível gerar outro link agora." };
+  const { data, error } = await admin.rpc("calendario_novo_link", { p_property_id: propertyId });
+  const versao = Number(data);
+  if (error || !Number.isInteger(versao) || versao < 1) return { ok: false, error: "Não foi possível gerar outro link agora." };
+  const url = urlExportacaoCalendario(SITE_URL, propertyId, segredoCalendario(), versao);
+  return url ? { ok: true, url } : { ok: false, error: "Não foi possível gerar outro link agora." };
 }

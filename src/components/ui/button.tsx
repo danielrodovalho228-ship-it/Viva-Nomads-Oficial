@@ -133,7 +133,8 @@ export function Button({
   size = "md",
   className,
   ...props
-}: CommonProps & React.ButtonHTMLAttributes<HTMLButtonElement>) {
+}: CommonProps & React.ComponentPropsWithRef<"button">) {
+  // E1405: React 19 — o ref é uma prop; vai no spread para o <button> (a pílula do mapa mede-se a si mesma).
   return <button className={buttonClasses({ variant, size, className })} data-cta={marcaCta(variant)} data-pilula={marcaPilula(variant)} {...props} />;
 }
 

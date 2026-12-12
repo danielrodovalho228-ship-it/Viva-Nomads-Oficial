@@ -4,7 +4,9 @@ import crypto from "node:crypto";
  * Calendário sincronizado (ordem 7f905568, parte 1: EXPORTAÇÃO). O dono cola o link .ics no
  * Airbnb/Booking e as datas ocupadas por contratos Viva passam a bloquear lá. PURO (sem banco).
  * Privacidade: o evento é só "Ocupado" — nunca nome, contato ou valor do inquilino.
- * O link é secreto por imóvel: HMAC(imóvel) com segredo de servidor, sem migração.
+ * O link é secreto por imóvel: HMAC(imóvel) com segredo de servidor. E2411: o dono pode GERAR OUTRO — a versão do link
+ * (calendario_exportacao, 0392) entra no HMAC e o link antigo deixa de responder. A versão 0 (sem linha) é o token de
+ * sempre: os links já colados continuam a valer até o dono gerar outro.
  */
 
 export interface Ocupacao {
@@ -18,13 +20,14 @@ export function segredoCalendario(env: Record<string, string | undefined> = proc
   return env.CALENDARIO_SEGREDO || env.SUPABASE_SERVICE_ROLE_KEY || "";
 }
 
-export function tokenCalendario(propertyId: string, segredo: string): string | null {
-  if (!propertyId || !segredo) return null;
-  return crypto.createHmac("sha256", `calendario:${segredo}`).update(propertyId).digest("hex").slice(0, 32);
+export function tokenCalendario(propertyId: string, segredo: string, versao = 0): string | null {
+  if (!propertyId || !segredo || !Number.isInteger(versao) || versao < 0) return null;
+  const alvo = versao === 0 ? propertyId : `${propertyId}:v${versao}`;
+  return crypto.createHmac("sha256", `calendario:${segredo}`).update(alvo).digest("hex").slice(0, 32);
 }
 
-export function tokenCalendarioValido(propertyId: string, token: unknown, segredo: string): boolean {
-  const esperado = tokenCalendario(propertyId, segredo);
+export function tokenCalendarioValido(propertyId: string, token: unknown, segredo: string, versao = 0): boolean {
+  const esperado = tokenCalendario(propertyId, segredo, versao);
   if (!esperado || typeof token !== "string" || token.length !== esperado.length) return false;
   return crypto.timingSafeEqual(Buffer.from(token), Buffer.from(esperado));
 }
@@ -54,8 +57,8 @@ export function ocupacoesDaExportacao(e: {
 }
 
 /** Link de exportação que o dono cola no Airbnb/Booking; null sem segredo de servidor. */
-export function urlExportacaoCalendario(siteUrl: string, propertyId: string, segredo: string): string | null {
-  const t = tokenCalendario(propertyId, segredo);
+export function urlExportacaoCalendario(siteUrl: string, propertyId: string, segredo: string, versao = 0): string | null {
+  const t = tokenCalendario(propertyId, segredo, versao);
   return t ? `${siteUrl.replace(/\/$/, "")}/api/calendario/${propertyId}/${t}.ics` : null;
 }
 

@@ -6,7 +6,8 @@
 import { createHash } from "node:crypto";
 import { MARCA_MINUTA } from "./contrato-etapas.ts";
 import { dataBRT } from "./datas-brasilia.ts";
-import { limpezaDoResumo, linhaLimpezaResumo, type LimpezaEstadia } from "./anuncio/limpeza-estadia.ts";
+import { linhaLimpezaResumo, type LimpezaEstadia } from "./anuncio/limpeza-estadia.ts";
+import { normalizarLimpezaDoContrato } from "./contrato/valores-do-aceite.ts";
 import { linhasRegrasPets, linhaValorPetCandidatura, normalizarRegrasPets, type RegrasPets } from "./anuncio/pets-regras.ts";
 
 export type PapelContrato = "proprietario" | "inquilino";
@@ -110,10 +111,13 @@ export function petsRegrasDoResumo(d: {
   return normalizarRegrasPets(d.algumaAssinatura ? d.congeladas : d.vivas);
 }
 
-/** Pacote de limpeza do resumo: ao vivo antes da 1ª assinatura, congelado (dentro de pets_regras_congeladas) depois. */
+/**
+ * Pacote de limpeza do resumo: o aceite (ORDEM-2403, adendo: o da proposta aceite ou o da cópia do aceite) antes da 1ª
+ * assinatura, congelado (dentro de pets_regras_congeladas) depois. A proposta pode combinar de 1 a 8 limpezas por mês.
+ */
 export function limpezaDoContrato(d: { algumaAssinatura: boolean; viva: unknown; congeladas: unknown }): LimpezaEstadia | null {
   const c = d.congeladas && typeof d.congeladas === "object" ? (d.congeladas as Record<string, unknown>).limpezaEstadia : null;
-  return limpezaDoResumo({ algumaAssinatura: d.algumaAssinatura, viva: d.viva, congelada: c });
+  return normalizarLimpezaDoContrato(d.algumaAssinatura ? c : d.viva);
 }
 
 /** Condomínio + contas fixas do resumo: ao vivo antes da 1ª assinatura, congelado depois (sem a chave = 0). */
