@@ -59,6 +59,7 @@ import { PECA_NA_VIVA_MORADOR, type BlocoPrincipalDono } from "@/lib/painel/inic
 import type { CartaoHoje } from "@/lib/painel/hoje-dono";
 import type { CartaoDoDinheiro } from "@/lib/painel/dinheiro-dono";
 import type { ProximosDoDono } from "@/lib/painel/proximos-30-dias";
+import type { PendenciasDoDono } from "@/lib/painel/pendencias-dono";
 import { useFavoritos } from "@/lib/use-favoritos";
 import { valorContador } from "@/lib/painel/sem-leitura";
 import { BarraCompararDaPagina } from "@/components/busca/barra-comparar";
@@ -106,7 +107,7 @@ export function VisaoGeral({
   /** E181: o número de /dashboard/buscas (a mesma lista). */
   totalBuscasSalvas?: number | null;
   /** PROP-6: o Início do dono (faixa + bloco principal), montado no servidor; aparece no modo dono. */
-  inicioDono?: { alerta: Decisao | null; bloco: BlocoPrincipalDono; hoje?: CartaoHoje[]; dinheiro?: CartaoDoDinheiro | null; proximos?: ProximosDoDono | null } | null;
+  inicioDono?: { alerta: Decisao | null; bloco: BlocoPrincipalDono; hoje?: CartaoHoje[]; dinheiro?: CartaoDoDinheiro | null; proximos?: ProximosDoDono | null; pendencias?: PendenciasDoDono | null } | null;
   /** E1467: as candidaturas (para "N em andamento" na jornada). null = leitura falhou. */
   candidaturas?: { situacao: { chave: string } }[] | null;
   /** E1467: as conversas ativas (para "N não lidas" na jornada). null = leitura falhou. */
@@ -133,7 +134,7 @@ export function VisaoGeral({
     // E1166: o convite da foto de perfil, como no morador e no ramo geral — depois do bloco principal (onde mora o guia).
     return (
       <>
-        <InicioDono alerta={inicioDono.alerta} bloco={inicioDono.bloco} hoje={inicioDono.hoje ?? []} dinheiro={inicioDono.dinheiro} proximos={inicioDono.proximos} />
+        <InicioDono alerta={inicioDono.alerta} bloco={inicioDono.bloco} hoje={inicioDono.hoje ?? []} dinheiro={inicioDono.dinheiro} proximos={inicioDono.proximos} pendencias={inicioDono.pendencias} />
         <ConviteFotoPerfil className="mt-6" />
       </>
     );
