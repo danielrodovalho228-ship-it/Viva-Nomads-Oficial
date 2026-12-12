@@ -747,3 +747,16 @@ Sem revisão visual (precisam de sessão de teste ou de laboratório): Proposta,
 - O mockup não tem senha nem app autenticador. A tela 3 diz "por Pix, dentro da Viva": é pendência conhecida (decisão 3).
 
 **Varredura 390/1280** (Conta, Pedido, Mensagens, Central e Segurança): nenhum estouro horizontal, nenhuma imagem partida e nenhum texto cortado. Os filtros das Mensagens a 390 ficam num carrossel com o terceiro cortado à vista.
+
+### Pista 4 — ronda 2 (12/12): painéis do celular e página do anúncio
+
+| Sequência | PR | Veredito |
+|---|---|---|
+| `area-logada-paineis-celular`, telas 3 a 5 (Meus imóveis, Interessados e Ganhos vazio) | #4640 (as fatias do E1467 já estão na `main`) | Não conforme: cartão de imóvel carregado, com o botão cheio onde o mockup tem contornado; 4 acções por interessado; abas que o mockup não tem; "Interesse" em vez de "Interessados" |
+| `area-logada-paineis-celular`, telas 1, 2 e 6 (Inícios) | — | Não revistas: a demonstração mostra o painel de exemplo. Ficam para a ida com sessão, com o E1425 (#4578 e #4582) |
+| `pagina-anuncio-ube003-completa-*` | #4586 | Não conforme: 13 diferenças de estrutura (avisos repetidos, preço e tempo de resposta repetidos, secções sem cartão, calendário de 3 meses, regras só com a duração, bloco dos níveis) e o verde |
+| "Bom saber" fechado com a frase-resumo | #4661 | Por rever: nota deixada no PR |
+
+O texto "O pagamento é feito dentro da Viva" do mockup dos Ganhos é pendência conhecida (decisão 3).
+
+**Mockups pedidos que não estão no repositório.** `chamados-estadia-celular/desktop.html` e `ferramentas-proprietario-celular/desktop.html` não estão em nenhum ramo de `origin`. A sessão da Pista 4 não alcança o computador do Daniel, por isso não entraram em `docs/mockups`.
