@@ -34,7 +34,7 @@ export interface EtapaAssistente {
 
 export const ETAPAS_ASSISTENTE: readonly EtapaAssistente[] = [
   // E271: as declarações (qualificacao) são respondidas na seção "Declarações do imóvel" do Passo 10, não no Passo 1.
-  { n: 1, id: "tipo", titulo: "Tipo do imóvel", mockup: "cadastro-imovel-01-tipo", campos: ["propertyType"], prontidao: [] },
+  { n: 1, id: "tipo", titulo: "Tipo do imóvel", mockup: "cadastro-imovel-01-tipo", campos: ["propertyType"], prontidao: ["tipo"] },
   { n: 2, id: "fotos", titulo: "Fotos", mockup: "cadastro-imovel-02-fotos", campos: ["photos", "videoUrl", "videoArquivo"], prontidao: ["fotos"] },
   {
     n: 3,

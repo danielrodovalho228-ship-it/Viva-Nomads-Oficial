@@ -43,6 +43,12 @@ export function fatosDoRascunho(draftData: unknown, f: FatosAnuncio, opcoes: { p
   if (Array.isArray(d.manualProximities)) out.proximidadesSemEndereco = (d.manualProximities as Proximity[]).filter(manualSemEndereco).length;
   // O anúncio já publicado não tem estes dois itens no portão (o editor também não os passa).
   if (!opcoes.publicado) {
+    // E1435: o tipo só conta escolhido pelo dono — vazio, ou só sugerido pela análise antiga (a marca "tipo"), o Passo 1
+    // fica pendente. Sem a chave (rascunho antigo): fica o que veio (E556).
+    if ("propertyType" in d) {
+      const soSugerido = Array.isArray(d.sugeridos) && (d.sugeridos as unknown[]).includes("tipo");
+      out.tipoOk = txt(d.propertyType).trim() !== "" && !soSugerido;
+    }
     // O tipo de entrada só vai ao draft_data quando preenchido (payloadDaChegada); ausente = o do banco.
     if (typeof d.tipoEntrada === "string") out.tipoEntradaOk = tipoEntradaValido(d.tipoEntrada);
     // E1328 (decisão de 06/12): o aceite do termo da IA, pela mesma regra do assistente (versão e texto do aceite).

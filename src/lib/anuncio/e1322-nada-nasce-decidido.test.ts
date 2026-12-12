@@ -144,7 +144,9 @@ test("R1 rascunho com preço e consumo 'sugeridos': voltam vazios, com o valor c
   assert.equal(r.sugestaoPreco, 2900);
   assert.equal(r.limparConsumo, true);
   assert.equal(r.sugestaoConsumo, 250);
-  assert.deepEqual(r.sugeridos, ["tipo"]);
+  // ASSERÇÃO ALTERADA (E1435): a marca "tipo" também sai — o tipo só sugerido pela análise volta vazio (limparTipo).
+  assert.deepEqual(r.sugeridos, []);
+  assert.equal(r.limparTipo, true);
 });
 
 test("R2 rascunho com a posse 'own' que nunca foi perguntada: por responder; com a resposta marcada: respondida", () => {

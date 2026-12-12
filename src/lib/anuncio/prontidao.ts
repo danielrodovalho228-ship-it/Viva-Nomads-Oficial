@@ -69,6 +69,11 @@ export interface FatosAnuncio {
    */
   tipoEntradaOk?: boolean;
   /**
+   * E1435: o tipo do imóvel escolhido pelo dono (o rascunho NOVO; o publicado já o tem gravado). false = sem tipo, ou o
+   * tipo só sugerido pela análise antiga — o Passo 1 fica pendente. Ausente = não julgado (rascunho antigo sem a chave).
+   */
+  tipoOk?: boolean;
+  /**
    * FILTROS-1 (E39): velocidade da internet informada (Mbps), o dado que o chip "Wi-Fi" da busca lê. Só se aplica a
    * anúncio que ainda vai publicar; ausente = não se aplica (o publicado sem ela segue no ar).
    */
@@ -188,6 +193,9 @@ export function fraseDetalhes(faltam: readonly FaltaDosDetalhes[] | undefined): 
 }
 
 /** E1328 (decisão de 06/12): o aceite do termo da IA, item do Passo 10. */
+/** E1435: o tipo que falta, na lista do que falta (o título do Passo 1). PROPOSTA DE TEXTO. */
+export const ROTULO_FALTA_TIPO_DO_IMOVEL = "Tipo do imóvel";
+
 export const ROTULO_FALTA_ACEITE_IA = "Aceite do termo da IA";
 
 export interface Prontidao {
@@ -274,6 +282,9 @@ export function prontidaoAnuncio(f: FatosAnuncio): Prontidao {
   }
   if (f.aceiteIaOk !== undefined) {
     obrigatorios.push({ key: "aceite_ia", label: ROTULO_FALTA_ACEITE_IA, ok: f.aceiteIaOk, etapa: ETAPA.revisao });
+  }
+  if (f.tipoOk === false) {
+    obrigatorios.push({ key: "tipo", label: ROTULO_FALTA_TIPO_DO_IMOVEL, ok: false, etapa: ETAPA.tipo });
   }
   if (f.tipoEntradaOk === false) {
     obrigatorios.push({ key: "tipo_entrada", label: ROTULO_FALTA_TIPO_ENTRADA, ok: false, etapa: ETAPA.regras, detalhe: "porteiro, chave, cofre ou fechadura com código" });

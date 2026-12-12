@@ -58,7 +58,7 @@ import { Button } from "@/components/ui/button";
 import { type PhotoItem } from "@/components/photo-uploader";
 import { PRIVACIDADE_VAZIA, tipoAcessoDaEntrada, type Privacidade } from "@/lib/anuncio/privacidade";
 import { DOC_AUTORIZACAO, operacaoValida, type Operacao, exigeAutorizacao, tipoDocValido } from "@/lib/anuncio/operacao";
-import { FALTA_RESPOSTA_OPERACAO, respostasAoAbrirRascunho, tipoSugeridoParaAplicar } from "@/lib/anuncio/nada-nasce-decidido";
+import { FALTA_RESPOSTA_OPERACAO, respostasAoAbrirRascunho } from "@/lib/anuncio/nada-nasce-decidido";
 import { MIN_PHOTOS } from "@/lib/listing";
 import { erroJanelaDisponivel, errosComJanelaAtual, errosDoResumo } from "@/lib/anuncio/periodo-disponivel";
 import { conferenciaAssistente, faltamNaConferencia } from "@/lib/anuncio/assistente-dez-etapas";
@@ -537,6 +537,8 @@ export default function NewPropertyPage() {
         videoUrl, videoArquivo, internetMbps, photos, manualProximities, fichaDentro,
         // E1322: as respostas explícitas (a mesma leitura que o servidor faz do draft_data).
         sugeridos, ownershipType, operacaoRespondida: ownershipType !== null, availableFrom, utilitiesMode, modoConsumoRespondido: utilitiesMode !== null, utilitiesEstimate,
+        // E1435: o tipo entra no mesmo leitor do cartão — vazio (ou só sugerido), o Passo 1 fica pendente.
+        propertyType,
         ...(confirmados ? { confirmados } : {}),
         ...(chegada.tipoEntrada ? { tipoEntrada: chegada.tipoEntrada } : {}),
       },
@@ -1170,6 +1172,8 @@ export default function NewPropertyPage() {
     if (respostas.limparConsumo) setUtilitiesEstimate(0);
     setConsumoSugestaoAntiga(respostas.sugestaoConsumo);
     setSugeridos(respostas.sugeridos as CampoSugerido[]);
+    // E1435: o tipo gravado só como sugestão da análise (a regra antiga) volta vazio: o dono escolhe-o no Passo 1.
+    if (respostas.limparTipo) setPropertyType("");
     if (typeof d.subleaseAuthorized === "boolean") setSubleaseAuthorized(d.subleaseAuthorized);
     if (Array.isArray(d.photos)) setPhotos(d.photos as PhotoItem[]);
     if (Array.isArray(d.subleaseDoc)) setSubleaseDoc(d.subleaseDoc as PhotoItem[]);
@@ -1831,12 +1835,7 @@ export default function NewPropertyPage() {
 
   function aplicarSugestao(d: SugestaoFotos, analisadas: string[]) {
     const marcados: CampoSugerido[] = [];
-    // Só no tipo vazio (W-3): o tipo escolhido pelo dono, também "Apartamento", nunca é trocado pela foto.
-    const tipoDaFoto = tipoSugeridoParaAplicar(propertyType, d.tipo, PROPERTY_TYPES.map((t) => t.value));
-    if (tipoDaFoto) {
-      setPropertyType(tipoDaFoto);
-      marcados.push("tipo");
-    }
+    // E1435 (classe B): a análise nunca escreve o tipo — ele só nasce da escolha do dono no Passo 1 (ou da correcção).
     if (d.quartos !== undefined && !bedrooms) {
       setBedrooms(String(d.quartos));
       marcados.push("quartos");
@@ -1852,7 +1851,7 @@ export default function NewPropertyPage() {
     // W-3 (coordenador, decisão do #4425): nada fica marcado por causa da foto. As comodidades e o mobiliado que a
     // leitura vê viram sugestões POR MARCAR na 5.3 ("Pela sua foto, parece que o imóvel tem isto…"); só o toque marca.
     // E111-A: a IA não sugere comodidade que o tipo do imóvel não mostra (ex.: elevador numa chácara).
-    const tipoEfetivo = marcados.includes("tipo") ? d.tipo : propertyType;
+    const tipoEfetivo = propertyType;
     const daFoto = [...(d.comodidades ?? []), ...(d.mobiliado === true ? ["mobiliado"] : [])];
     if (daFoto.length) setComodidadesSugeridas((s) => porMarcar([...s, ...daFoto], marcado, (k) => comodidadeValeParaTipo(k, tipoEfetivo)));
     if (d.titulo && !title.trim()) {
