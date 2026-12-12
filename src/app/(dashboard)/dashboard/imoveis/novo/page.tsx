@@ -1833,9 +1833,9 @@ export default function NewPropertyPage() {
     setTimeout(() => document.querySelector<HTMLInputElement>('[data-testid="cadastro-cep"]')?.focus(), 0);
   }
 
+  // E1435 (classe B): a análise nunca escreve o tipo — ele só nasce da escolha do dono no Passo 1 (ou da correcção).
   function aplicarSugestao(d: SugestaoFotos, analisadas: string[]) {
     const marcados: CampoSugerido[] = [];
-    // E1435 (classe B): a análise nunca escreve o tipo — ele só nasce da escolha do dono no Passo 1 (ou da correcção).
     if (d.quartos !== undefined && !bedrooms) {
       setBedrooms(String(d.quartos));
       marcados.push("quartos");

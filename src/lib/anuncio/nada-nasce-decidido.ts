@@ -35,13 +35,6 @@ export const TEXTO_SEM_PARECIDOS = "Ainda não há imóveis parecidos suficiente
 export const textoSugestaoConsumo = (quartos: number, valor: string) =>
   `Sugestão para imóveis com ${quartos} ${quartos === 1 ? "quarto" : "quartos"}: ${valor} por mês.`;
 
-/*
-  E1435 (classe B; regra do coordenador): o tipo do imóvel só nasce da escolha do dono no Passo 1, ou da correcção dele.
-  A análise das fotos nunca escreve o tipo — a regra W-3 antiga, que preenchia o tipo vazio pela foto
-  (tipoSugeridoParaAplicar), saiu. O rascunho gravado por ela (o tipo com a marca "sugerido") abre sem tipo:
-  respostasAoAbrirRascunho devolve limparTipo, e a prontidão mostra o Passo 1 pendente (fatos-do-rascunho.ts).
-*/
-
 export const PERGUNTA_DISPONIBILIDADE = "A partir de quando o imóvel está livre?";
 export const OPCAO_JA_LIVRE = "Já está livre";
 
@@ -97,6 +90,12 @@ export function modoDisponibilidade(availableFrom: string | null | undefined, ho
 
 // ── Rascunho que abre (regra 3 da ORDEM-DUET-1865) ──
 
+/*
+  E1435 (classe B; regra do coordenador): o tipo do imóvel só nasce da escolha do dono no Passo 1, ou da correcção dele.
+  A análise das fotos nunca escreve o tipo — a regra W-3 antiga, que preenchia o tipo vazio pela foto
+  (tipoSugeridoParaAplicar), saiu. O rascunho gravado por ela (o tipo com a marca "sugerido") abre sem tipo:
+  respostasAoAbrirRascunho devolve limparTipo, e a prontidão mostra o Passo 1 pendente (fatos-do-rascunho.ts).
+*/
 export interface RespostasAoAbrir {
   /** O preço volta vazio e o valor que lá estava aparece como sugestão. */
   limparPreco: boolean;
