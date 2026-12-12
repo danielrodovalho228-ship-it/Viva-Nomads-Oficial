@@ -35,7 +35,10 @@ test("0270: a linha da fila é a mesma do servidor (evento, ref, chave de chaveP
   // A chave montada no SQL é a de chaveProativo (sem ciclo).
   assert.equal(chaveProativo("U", "pedido_imovel_novo", IMOVEL), `proativo:pedido_imovel_novo:U:${IMOVEL}`);
   // E é a mesma chamada que a publicação pela tela faz.
-  assert.match(ler("src/lib/data/pedidos-compat.ts"), /enfileirarProativo\(admin, \{ usuarioId: pedido\.inquilino_id, evento: "pedido_imovel_novo", refId: imovelId, extra: \{ pedido_id: pedido\.id \} \}\)/);
+  // ASSERÇÃO ALTERADA (E1450): a publicação põe na fila pela guarda dos 30 dias (enfileirarAvisoDoAnuncio); a primeira
+  // tentativa é a mesma linha (evento, ref = imóvel, chave sem ciclo, o pedido no extra).
+  assert.match(ler("src/lib/data/pedidos-compat.ts"), /enfileirarAvisoDoAnuncio\(admin, \{ usuarioId: pedido\.inquilino_id, evento: "pedido_imovel_novo", imovelId, extra: \{ pedido_id: pedido\.id \} \}\)/);
+  assert.match(ler("src/lib/notifications/aviso-do-anuncio-servidor.ts"), /const aviso = \{ usuarioId: p\.usuarioId, evento: p\.evento, refId: p\.imovelId, extra: p\.extra \};\n  if \(await enfileirarProativo\(admin, aviso\)\) return true;/);
 });
 
 test("0270: aplicar entre begin/commit e registrado; rollback volta a rascunho e tira só o cartão não enviado", () => {
