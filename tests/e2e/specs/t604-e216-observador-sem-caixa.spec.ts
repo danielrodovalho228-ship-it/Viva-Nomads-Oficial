@@ -94,6 +94,8 @@ test.describe("T604 — E216: admin observador sem 'Caixa dos Sócios' na barra 
       // E591: as premissas em leitura, no lugar da Caixa.
       await expect(menu.locator('a[href="/admin/premissas"]')).toHaveText("Premissas (leitura)");
       await expect(menu.locator('a[href="/admin/registo"]')).toHaveText("Registo de acções");
+      // Central 3b: o observador vê quem é da equipe (só leitura).
+      await expect(menu.locator('a[href="/admin/equipe"]')).toHaveText("Pessoas da equipe");
       await page.screenshot({ path: `${SAIDA}/t604-observador-menu-${largura}.png` });
       await page.goto("/admin", { waitUntil: "domcontentloaded" });
       await expect(page.locator("main h1").first()).toBeVisible({ timeout: 30_000 });

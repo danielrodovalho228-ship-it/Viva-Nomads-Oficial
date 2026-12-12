@@ -70,7 +70,9 @@ test.describe("T2445 — Central, fatia 1a: o Início da Central @central-f1a", 
         await expect(tile.getByTestId("central-resumo-rotulo")).toHaveText(rotulo);
       }
       const entradas = dia.locator('[data-testid^="central-entrada-"]');
-      await expect(entradas).toHaveCount(10);
+      // ASSERÇÃO ALTERADA (fatia 3b): onze entradas, com "Pessoas da equipe e permissões". Antes: 10.
+      await expect(entradas).toHaveCount(11);
+      await expect(dia.getByTestId("central-entrada-equipe")).toHaveAttribute("href", "/admin/equipe");
       await expect(dia.getByTestId("central-entrada-revisao")).toHaveAttribute("href", "/admin/revisao-anuncios");
       await expect(dia.getByTestId("central-entrada-revisao")).toContainText(/O mais antigo espera (agora mesmo|há \d+ (minutos?|horas?|dias?))/);
       await expect(dia.getByTestId("central-entrada-registo")).toHaveAttribute("href", "/admin/registo");
