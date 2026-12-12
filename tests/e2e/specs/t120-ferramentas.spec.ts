@@ -10,32 +10,37 @@ import { authFile } from "../fixtures/auth";
   dia (3, com os Ganhos) — e o resto do painel em "Também no seu painel" (8 cartões, 1 em estruturação).
   Asserções alteradas (E1471 F2): Para decidir passa a 4 (entram o Retorno da mobília e os Impostos PF ou PJ).
   Asserções alteradas (E1471 F4): Para o dia a dia passa a 4 (entra o Comparar casas).
+  Asserções alteradas (E1471 F5, aditamento de 12/12: mockups unidos com a página viva): quatro grupos com as 20
+  ferramentas — Análise e cálculo (7), Fechamento e documentos (5), Proteção e garantias (4, uma em estruturação) e Para
+  operar (4, sem foto, quatro colunas no computador). "Também no seu painel" saiu: tudo está nos quatro grupos.
 */
 test.use({ storageState: authFile("proprietario") });
 
-// E1471 F2: Para decidir (Simulador, Retorno da mobília, Impostos PF ou PJ, Análise da carteira) e Para o dia a dia
-// (Ganhos, Agenda, Recibos e notas e, desde a F4, Comparar casas).
-const CARDS_POR_GRUPO = [4, 4];
+// E1471 F5: os quatro grupos da tela 1 unida.
+const CARDS_POR_GRUPO = [7, 5, 4, 4];
 
 for (const largura of [1440, 390]) {
-  test(`Ferramentas: 2 grupos (4+4) cards uniformes com foto — ${largura}px`, async ({ page }) => {
+  test(`Ferramentas: 4 grupos (7+5+4+4) cards uniformes — ${largura}px`, async ({ page }) => {
     await page.setViewportSize({ width: largura, height: largura > 500 ? 900 : 844 });
     await page.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
     const grupos = page.getByTestId("ferramentas-grupo");
-    await expect(grupos).toHaveCount(2);
-    await expect(grupos.nth(1).locator('a[href="/dashboard/ganhos"]')).toBeVisible();
-    for (let i = 0; i < 2; i++) {
+    await expect(grupos).toHaveCount(4);
+    await expect(grupos.nth(3).locator('a[href="/dashboard/ganhos"]')).toBeVisible();
+    for (let i = 0; i < 4; i++) {
       const g = grupos.nth(i);
-      const foto = g.locator("img").first();
-      await foto.scrollIntoViewIfNeeded();
-      await expect
-        .poll(() => foto.evaluate((im: HTMLImageElement) => im.complete && im.naturalWidth > 0), { timeout: 15_000 })
-        .toBe(true);
+      // Para operar (o 4.º) não tem foto: a linha dos quatro cartões.
+      if (i < 3) {
+        const foto = g.locator("img").first();
+        await foto.scrollIntoViewIfNeeded();
+        await expect
+          .poll(() => foto.evaluate((im: HTMLImageElement) => im.complete && im.naturalWidth > 0), { timeout: 15_000 })
+          .toBe(true);
+      }
       const cards = g.getByTestId("ferramenta-card");
       await expect(cards).toHaveCount(CARDS_POR_GRUPO[i]);
       const alturas = await cards.evaluateAll((els) => els.map((e) => Math.round(e.getBoundingClientRect().height)));
       const cols = await cards.first().evaluate((el) => getComputedStyle(el.parentElement!).gridTemplateColumns.split(" ").length);
-      expect(cols).toBe(largura > 500 ? 2 : 1);
+      expect(cols).toBe(largura > 500 ? (i === 3 ? 4 : 2) : 1);
       // Mesma altura só na grade 2×2. Em 1 coluna (celular) cada cartão tem a altura do próprio texto:
       // dv-pacote.test.ts proíbe esticar as linhas ali (auto-rows-fr só a partir de sm).
       if (cols > 1) expect(Math.max(...alturas) - Math.min(...alturas), `grupo ${i}: alturas ${alturas}`).toBeLessThanOrEqual(1);
@@ -48,12 +53,13 @@ for (const largura of [1440, 390]) {
 test("Ferramentas: cada card com link abre uma tela do painel", async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto("/dashboard/ferramentas", { waitUntil: "domcontentloaded" });
-  // E1471 F4: 8 do conjunto + 8 de "Também no seu painel" (1 em estruturação, sem link).
-  await expect(page.getByTestId("ferramenta-card")).toHaveCount(16, { timeout: 20_000 });
+  // ASSERÇÃO ALTERADA (E1471 F5): as 20 ferramentas da tela 1 unida (1 em estruturação, sem link).
+  await expect(page.getByTestId("ferramenta-card")).toHaveCount(20, { timeout: 20_000 });
   const hrefs = await page.locator('a[data-testid="ferramenta-card"]').evaluateAll((as) => as.map((a) => a.getAttribute("href")!));
   // ASSERÇÃO ALTERADA (E1471 F2): 14 links (os 15 cartões menos o que está em estruturação); a F2 tinha deixado os 12 da F1.
   // ASSERÇÃO ALTERADA (E1471 F4): 15 (entra o Comparar casas).
-  expect(hrefs.length).toBe(15);
+  // ASSERÇÃO ALTERADA (E1471 F5): 19 (as 20 menos o seguro incêndio, em estruturação).
+  expect(hrefs.length).toBe(19);
   for (const href of hrefs) {
     // Âncora na mesma página (ex.: contratos → #conferencia) não gera resposta nova.
     const res = await page.goto(href, { waitUntil: "domcontentloaded" });

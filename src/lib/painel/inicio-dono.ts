@@ -12,7 +12,7 @@
 */
 import type { Decisao } from "./decisoes.ts";
 import type { ChecklistAtivacao } from "../onboarding/ativacao.ts";
-import { FERRAMENTAS_DONO } from "../../config/ferramentas-dono.ts";
+import { ATALHOS_DO_INICIO, FERRAMENTAS_DONO } from "../../config/ferramentas-dono.ts";
 
 export interface ItemPassoDono {
   rotulo: string;
@@ -164,4 +164,9 @@ export const PECA_NA_VIVA_MORADOR = {
 
 // E1471, fatia 1: o cartão do Início leva ao MESMO conjunto do menu e de "Todas as ferramentas" — a fonte única
 // (config/ferramentas-dono.ts), com os Ganhos sempre dentro.
-export const ATALHOS_INICIO_DONO = FERRAMENTAS_DONO.map((f) => ({ id: f.id, rotulo: f.rotulo, texto: f.texto, href: f.href }));
+// E1471, F5 (aditamento de 12/12: 20 ferramentas em quatro grupos): o cartão leva os atalhos curtos da fonte, com os
+// Ganhos, e a porta "Todas as ferramentas" (o mesmo caminho do menu e da página).
+export const ATALHOS_INICIO_DONO = ATALHOS_DO_INICIO.map((id) => {
+  const f = FERRAMENTAS_DONO.find((x) => x.id === id)!;
+  return { id, rotulo: f.rotulo, texto: f.texto, href: f.href! };
+});

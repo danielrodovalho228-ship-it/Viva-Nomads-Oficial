@@ -21,23 +21,26 @@ import {
   Sofa,
   Landmark,
   Columns3,
+  Tag,
+  ChartColumnIncreasing,
+  FileSpreadsheet,
 } from "lucide-react";
 import { PageTitle } from "@/components/dashboard/primitives";
 import { FOTOS_FERRAMENTAS } from "@/components/dashboard/capas";
 import { BRAND_BLUR } from "@/lib/media";
 import { PREVIAS_FOTOS } from "@/lib/previas-fotos";
 import { REGRA_CAUCAO } from "@/lib/caucao-regra";
-import { FERRAMENTAS_DONO, GRUPOS_FERRAMENTAS, type FerramentaDoDono, type GrupoFerramenta } from "@/config/ferramentas-dono";
+import { FERRAMENTAS_DONO, GRUPOS_FERRAMENTAS, ferramentasVisiveis, SEM_CASA_DIA, type FerramentaDoDono, type GrupoFerramenta } from "@/config/ferramentas-dono";
 import { ButtonLink } from "@/components/ui/button";
 import { listMyProperties } from "@/lib/data/properties";
-import { FERRAMENTAS_SEM_CASA } from "@/lib/ferramentas/comparar";
+import { casasParaComparar } from "@/lib/ferramentas/comparar";
 
 /*
-  E1471, fatia 1 (ferramentas do proprietário, mockups aprovados pelo Daniel em 12/12/2026): "Todas as ferramentas" em
-  dois grupos — Para decidir; Para o dia a dia — desenhados da FONTE ÚNICA (config/ferramentas-dono.ts), a mesma do
-  cartão do Início e do grupo Ferramentas do menu. Os Ganhos estão sempre dentro. O que o painel tem e não é do conjunto
-  (orçamentos, fechamento, contratos, garantia, verificação, manutenção, respostas rápidas) segue alcançável em "Também no
-  seu painel", abaixo — nenhuma tela perde a porta.
+  E1471 (ferramentas do proprietário). Fatia 5 (aditamento do Gerente de 12/12/2026: os mockups unidos com a página
+  viva): a tela 1 com os quatro grupos — Análise e cálculo; Fechamento e documentos; Proteção e garantias; Para operar —
+  e as 20 ferramentas, desenhados da FONTE ÚNICA (config/ferramentas-dono.ts), a mesma do cartão do Início e do grupo
+  Ferramentas do menu. Os Ganhos estão sempre dentro (para quem tem casa). Sem casa (tela 11): as três de decidir e o
+  bloco do dia a dia com o convite a anunciar.
 */
 
 interface Ferramenta {
@@ -55,50 +58,36 @@ const ICONE: Record<FerramentaDoDono["id"], React.ComponentType<{ className?: st
   mobilia: Sofa,
   impostos: Landmark,
   carteira: LayoutGrid,
-  ganhos: Wallet,
-  agenda: CalendarDays,
-  recibos: ReceiptText,
   comparar: Columns3,
+  "preco-justo": Tag,
+  desempenho: ChartColumnIncreasing,
+  orcamentos: FileText,
+  fechamento: FileSignature,
+  contratos: Receipt,
+  recibos: ReceiptText,
+  agenda: CalendarDays,
+  garantias: ShieldCheck,
+  verificacao: BadgeCheck,
+  solicitacoes: Wrench,
+  "seguro-incendio": Flame,
+  ganhos: Wallet,
+  resumo: FileSpreadsheet,
+  respostas: MessageSquareText,
+  "mensagens-programadas": CalendarClock,
 };
 
-/** A foto de cada grupo (uma por grupo, únicas — imagens-unicas.test.ts). */
-const FOTO_DO_GRUPO: Record<GrupoFerramenta, keyof typeof FOTOS_FERRAMENTAS> = { decidir: "analise", dia: "fechamento" };
+/** A foto de cada grupo (únicas — imagens-unicas.test.ts). "Para operar" fica sem foto, como na página viva. */
+const FOTO_DO_GRUPO: Partial<Record<GrupoFerramenta, keyof typeof FOTOS_FERRAMENTAS>> = { analise: "analise", fechamento: "fechamento", protecao: "protecao" };
 
-/** O resto do painel do dono que não é ferramenta do conjunto: continua alcançável daqui (links, sem grade). */
-const TAMBEM: Ferramenta[] = [
-  { href: "/dashboard/imoveis", titulo: "Desempenho do anúncio", texto: "Visitas, interessados e a nota de qualidade de cada anúncio, em Meus imóveis.", icone: TrendingUp },
-  { href: "/dashboard/orcamentos", titulo: "Orçamentos", texto: "Monte e envie propostas numeradas para os interessados.", icone: FileText },
-  { href: "/dashboard/fechamento", titulo: "Fechamento", texto: "Verificação, garantia, serviços e contrato — em um fluxo só.", icone: FileSignature },
-  { href: "/dashboard/contratos", titulo: "Contratos & blocos", texto: "Acompanhe os blocos e registre os recebimentos que você declara.", icone: Receipt },
-  {
-    href: "/dashboard/garantias",
-    titulo: "Garantia locatícia",
-    // E1110 (ORDEM-494): a regra da caução pela frase-fonte (lib/caucao-regra.ts), não a antiga "por bloco".
-    texto: `Caução Viva: ${REGRA_CAUCAO}, devolvível — o dinheiro nunca fica com a plataforma.`,
-    icone: ShieldCheck,
-  },
-  { href: "/dashboard/verificacao", titulo: "Verificação de identidade", texto: "Documento e prova de vida para fechar com quem é quem diz ser.", icone: BadgeCheck },
-  { href: "/dashboard/solicitacoes", titulo: "Solicitações de manutenção", texto: "Problema reportado com foto, resposta e solução — tudo no histórico do contrato.", icone: Wrench },
-  { titulo: "Seguro incêndio", texto: "Proteção contra incêndio do imóvel. A contratação via parceiro está em estruturação.", icone: Flame, status: "Em estruturação" },
-];
-
-/** Prompt 55-E2: ferramentas do dia a dia (fora da grade 3 × 4 com foto). */
-const OPERAR: { href: string; titulo: string; texto: string; acao: string; icone: React.ComponentType<{ className?: string }> }[] = [
-  {
-    href: "/dashboard/respostas-rapidas",
-    titulo: "Respostas rápidas",
-    texto: "Até 20 respostas salvas para usar na conversa com 1 toque. A mensagem do seu anúncio vem primeiro.",
-    acao: "Abrir respostas",
-    icone: MessageSquareText,
-  },
-  {
-    href: "/dashboard/contratos",
-    titulo: "Mensagens programadas",
-    texto: "Abra a estadia em Contratos. Em cada uma: 7 dias antes da entrada, no dia da entrada e no dia da saída. Nada sai entre 22h e 7h.",
-    acao: "Ver contratos",
-    icone: CalendarClock,
-  },
-];
+// E1110 (texto regulado): o cartão da garantia diz a caução pela frase-fonte — o dinheiro nunca fica com a plataforma.
+const CAUCAO_DA_GARANTIA = `Caução Viva: ${REGRA_CAUCAO}, devolvível — o dinheiro nunca fica com a plataforma.`;
+const daFonte = (f: FerramentaDoDono, texto = f.id === "garantias" ? CAUCAO_DA_GARANTIA : f.descricao): Ferramenta => ({
+  href: f.href,
+  titulo: f.rotulo,
+  texto,
+  icone: ICONE[f.id],
+  status: f.status,
+});
 
 function CardFerramenta({ f }: { f: Ferramenta }) {
   const corpo = (
@@ -148,21 +137,48 @@ function CardFerramenta({ f }: { f: Ferramenta }) {
 }
 
 export default async function FerramentasPage() {
-  // E1471, fatia 4: o estado sem casas. Só quando a leitura diz "nenhuma casa" (uma falha não vira "sem casa"); os
-  // cartões continuam todos — a cura E1467 (Ganhos sempre dentro) não muda.
+  // Tela 11 (sem casas): só quando a leitura diz "nenhuma casa publicada" (uma falha não vira "sem casa").
   const casas = await listMyProperties().catch(() => null);
-  const semCasa = casas !== null && casas.length === 0;
+  const semCasa = casas !== null && casasParaComparar(casas).length === 0;
+
+  if (semCasa) {
+    return (
+      <div>
+        <PageTitle title="Ferramentas" subtitle="Ainda não tem casas ativas. As ferramentas de decidir já funcionam; as do dia a dia nascem com a primeira casa." />
+        <div className="space-y-12">
+          <section aria-labelledby="grupo-decidir-ja" data-testid="ferramentas-grupo" data-grupo="decidir">
+            <h2 id="grupo-decidir-ja" className="mb-4 font-title text-xl font-semibold text-ink">
+              Para decidir, já
+            </h2>
+            <div className="grid gap-4 sm:auto-rows-fr sm:grid-cols-3">
+              {ferramentasVisiveis({ temImovel: false }).map((f) => (
+                <CardFerramenta key={f.id} f={daFonte(f, f.textoSemCasa)} />
+              ))}
+            </div>
+          </section>
+          <section aria-labelledby="grupo-dia-sem-casa" className="rounded-xl border border-sage-200 bg-white p-4 sm:p-6" data-testid="ferramentas-sem-casa">
+            <h2 id="grupo-dia-sem-casa" className="font-title text-xl font-semibold text-ink">
+              Para o dia a dia
+            </h2>
+            <p className="mt-1 text-sm text-muted">{SEM_CASA_DIA}</p>
+            <ButtonLink href="/dashboard/imoveis/novo" variant="primary" size="sm" className="mt-4">
+              Anunciar a minha casa
+            </ButtonLink>
+          </section>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div>
-      <PageTitle
-        title="Ferramentas"
-        subtitle="Tudo o que ajuda você a analisar, fechar e proteger a locação — em um só lugar."
-      />
+      <PageTitle title="Ferramentas" subtitle="Tudo o que o ajuda a decidir e a cuidar das suas casas, num sítio só." />
 
       <div className="space-y-12">
         {GRUPOS_FERRAMENTAS.map((g) => {
-          const foto = FOTOS_FERRAMENTAS[FOTO_DO_GRUPO[g.id]];
-          const itens: Ferramenta[] = FERRAMENTAS_DONO.filter((f) => f.grupo === g.id).map((f) => ({ href: f.href, titulo: f.rotulo, texto: f.descricao, icone: ICONE[f.id] }));
+          const chaveFoto = FOTO_DO_GRUPO[g.id];
+          const foto = chaveFoto ? FOTOS_FERRAMENTAS[chaveFoto] : null;
+          const itens = FERRAMENTAS_DONO.filter((f) => f.grupo === g.id).map((f) => daFonte(f));
           return (
             <section key={g.id} aria-labelledby={`grupo-${g.id}`} data-testid="ferramentas-grupo" data-grupo={g.id}>
               <div className="mb-4">
@@ -170,88 +186,48 @@ export default async function FerramentasPage() {
                   {g.titulo}
                 </h2>
                 <p className="text-sm text-muted">{g.texto}</p>
-                {semCasa && g.id === "dia" && (
-                  <div className="mt-3 flex flex-wrap items-center gap-3 rounded-xl border border-sage-200 bg-white p-4" data-testid="ferramentas-sem-casa">
-                    <p className="min-w-0 flex-1 text-sm text-ink">{FERRAMENTAS_SEM_CASA}</p>
-                    <ButtonLink href="/dashboard/imoveis/novo" variant="secondary" size="sm">
-                      Anunciar imóvel
-                    </ButtonLink>
-                  </div>
-                )}
               </div>
-              <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
-                <div className="relative aspect-[16/7] overflow-hidden rounded-xl bg-surface-2 lg:aspect-auto lg:min-h-full">
-                  <Image
-                    src={foto.src}
-                    alt={foto.alt}
-                    fill
-                    sizes="(min-width: 1024px) 30vw, 100vw"
-                    placeholder="blur"
-                    // E170: a própria foto borrada enquanto carrega (o BRAND_BLUR liso parecia uma caixa vazia).
-                    blurDataURL={PREVIAS_FOTOS[foto.src] ?? BRAND_BLUR}
-                    priority={g.id === GRUPOS_FERRAMENTAS[0].id}
-                    className="object-cover"
-                  />
+              {foto ? (
+                <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+                  <div className="relative aspect-[16/7] overflow-hidden rounded-xl bg-surface-2 lg:aspect-auto lg:min-h-full">
+                    <Image
+                      src={foto.src}
+                      alt={foto.alt}
+                      fill
+                      sizes="(min-width: 1024px) 30vw, 100vw"
+                      placeholder="blur"
+                      // E170: a própria foto borrada enquanto carrega (o BRAND_BLUR liso parecia uma caixa vazia).
+                      blurDataURL={PREVIAS_FOTOS[foto.src] ?? BRAND_BLUR}
+                      priority={g.id === GRUPOS_FERRAMENTAS[0].id}
+                      className="object-cover"
+                    />
+                  </div>
+                  <div className="grid gap-4 sm:auto-rows-fr sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-full">
+                    {itens.map((f) => (
+                      <CardFerramenta key={f.titulo} f={f} />
+                    ))}
+                  </div>
                 </div>
-                <div className="grid gap-4 sm:auto-rows-fr sm:grid-cols-2 sm:[&>:last-child:nth-child(odd)]:col-span-full">
+              ) : (
+                <div className="grid gap-4 sm:auto-rows-fr sm:grid-cols-2 lg:grid-cols-4">
                   {itens.map((f) => (
                     <CardFerramenta key={f.titulo} f={f} />
                   ))}
                 </div>
-              </div>
+              )}
             </section>
           );
         })}
 
-        {/* E1471, F1: o resto do painel do dono, alcançável daqui (não é ferramenta do conjunto). */}
-        <section aria-labelledby="grupo-tambem" data-testid="ferramentas-tambem">
-          <div className="mb-4">
-            <h2 id="grupo-tambem" className="font-title text-xl font-semibold text-ink">
-              Também no seu painel
-            </h2>
-            <p className="text-sm text-muted">Do orçamento ao contrato assinado, e o que dá segurança à locação.</p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {TAMBEM.map((f) => (
-              <CardFerramenta key={f.titulo} f={f} />
-            ))}
-          </div>
-          {/* Prompt 53: importar o calendário do Airbnb/Booking fica no calendário de cada imóvel (editor). */}
-          <Link href="/dashboard/imoveis" className="mt-3 inline-flex min-h-11 items-center gap-1 text-sm font-medium text-forest underline underline-offset-4" data-testid="atalho-importar-calendario">
-            Importar calendário do Airbnb ou Booking
-            <ArrowRight className="h-4 w-4" />
-          </Link>
-        </section>
+        {/* Prompt 53: importar o calendário do Airbnb/Booking fica no calendário de cada imóvel (editor). */}
+        <Link href="/dashboard/imoveis" className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-forest underline underline-offset-4" data-testid="atalho-importar-calendario">
+          Importar calendário do Airbnb ou Booking
+          <ArrowRight className="h-4 w-4" />
+        </Link>
 
-        {/* Prompt 55-E2: "Para operar" — o dia a dia das conversas e das estadias. */}
-        <section aria-labelledby="grupo-operar" data-testid="ferramentas-operar">
-          <div className="mb-4">
-            <h2 id="grupo-operar" className="font-title text-xl font-semibold text-ink">
-              Para operar
-            </h2>
-            <p className="text-sm text-muted">O dia a dia das conversas e das estadias, sem repetir a mesma resposta.</p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2">
-            {OPERAR.map((f) => (
-              <Link
-                key={f.titulo}
-                href={f.href}
-                data-testid="ferramenta-operar"
-                className="group flex h-full flex-col rounded-xl border border-sage-200 bg-white p-4 transition-colors hover:border-sage hover:bg-surface-2"
-              >
-                <span className="grid h-10 w-10 place-items-center rounded-xl bg-sage-100 text-forest">
-                  <f.icone className="h-5 w-5" />
-                </span>
-                <h3 className="mt-3 font-title font-semibold text-ink">{f.titulo}</h3>
-                <p className="mt-1 flex-1 text-sm text-muted">{f.texto}</p>
-                <span className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-forest">
-                  {f.acao}
-                  <ArrowRight className="h-4 w-4 motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5" />
-                </span>
-              </Link>
-            ))}
-          </div>
-        </section>
+        <p className="text-sm text-muted" data-testid="ferramentas-nada-escondido">
+          Nenhuma ferramenta fica escondida: o que está aqui está também no menu, no grupo Ferramentas.
+        </p>
 
         <p className="flex items-start gap-2 rounded-xl border border-sage-200 bg-surface-2 px-4 py-3 text-sm text-muted">
           <Sparkles className="mt-1 h-4 w-4 shrink-0 text-sage" />

@@ -62,7 +62,9 @@ test.describe("T464 — PROP-6: Início do dono", () => {
       // Asserção alterada (E1471 F1): os atalhos são o conjunto da fonte única (5), com os Ganhos.
       // Asserção alterada (E1471 F2): 7 (entram o Retorno da mobília e os Impostos PF ou PJ).
       // Asserção alterada (E1471 F4): 8 (entra o Comparar casas).
-      await expect(page.getByTestId("inicio-dono-atalhos").locator("li")).toHaveCount(8);
+      // Asserção alterada (E1471 F5): com as 20 ferramentas, o Início mostra 4 atalhos curtos (Ganhos dentro) e o link
+      // "Todas as ferramentas".
+      await expect(page.getByTestId("inicio-dono-atalhos").locator("li")).toHaveCount(4);
       await expect(page.getByTestId("inicio-dono-atalho-ganhos")).toHaveAttribute("href", "/dashboard/ganhos");
       await expect(page.getByText("Para encontrar seu imóvel")).toHaveCount(0);
       // E218-A: com rascunho, os passos são os do rascunho; nenhum guia à parte (um guia só na tela).
