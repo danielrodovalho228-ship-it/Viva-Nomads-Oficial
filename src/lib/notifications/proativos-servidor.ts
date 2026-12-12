@@ -9,7 +9,9 @@ import { contaPausada } from "./preferencias";
 import { MOTIVO_EMAIL_CORTADO } from "@/lib/data/avisos-pedido-estado";
 import { montarEmailProativo, type ItemProativo } from "./email-proativo";
 import { textoDoAviso } from "@/lib/pedidos/aviso-dono";
-import { CATEGORIA_PROATIVOS, chaveProativo, escolherLote, eventoDoEnvio, podeEnviarProativo, urlsDescadastro, type EventoNaFila, type PodeEnviar } from "./proativos";
+import { imoveisForaDaBusca, niveisPublicos } from "@/lib/anuncio/visibilidade-servidor";
+import { visivelPublicamente } from "@/lib/anuncio/visibilidade-publica";
+import { CATEGORIA_PROATIVOS, EVENTOS_AVISO_IMOVEL, JANELA_AVISO_IMOVEL_DIAS, chaveProativo, escolherLote, eventoDoEnvio, podeEnviarProativo, urlsDescadastro, type EventoNaFila, type PodeEnviar } from "./proativos";
 
 /*
   E264-B — fila e envio dos e-mails PROATIVOS (SERVER-ONLY). Quem gera o aviso só ENFILEIRA (uma linha por pessoa,
@@ -27,6 +29,25 @@ export async function enfileirarProativo(
   admin: Admin,
   p: { usuarioId: string; evento: EventoNaFila; refId: string; ciclo?: string | null; extra?: Record<string, unknown> },
 ): Promise<boolean> {
+  // Reativação de anúncio: o mesmo morador não é avisado do mesmo anúncio duas vezes em 30 dias (pedido ou busca). Um
+  // aviso descartado antes do envio não conta. Sem ler a fila, não enfileira (nunca duas vezes).
+  if (EVENTOS_AVISO_IMOVEL.includes(p.evento)) {
+    const desde = new Date(Date.now() - JANELA_AVISO_IMOVEL_DIAS * 86_400_000).toISOString();
+    const { data: recentes, error: erroJanela } = await admin
+      .from("emails_proativos")
+      .select("id")
+      .eq("usuario_id", p.usuarioId)
+      .eq("ref_id", p.refId)
+      .in("evento", [...EVENTOS_AVISO_IMOVEL])
+      .gte("criado_em", desde)
+      .is("descartado_em", null)
+      .limit(1);
+    if (erroJanela) {
+      console.error("[proativos] janela do aviso de imóvel ilegível:", erroJanela.message);
+      return false;
+    }
+    if ((recentes ?? []).length) return false;
+  }
   const { error } = await admin.from("emails_proativos").insert({
     usuario_id: p.usuarioId,
     evento: p.evento,
@@ -74,6 +95,8 @@ async function itensDoLote(admin: Admin, usuarioId: string, evento: EventoNaFila
       admin.from("property_photos").select("property_id, url, sort_order").in("property_id", ids).order("sort_order", { ascending: true }),
     ]);
     if (e1 || e2) throw new Error(MSG_PROATIVOS_SEM_LEITURA);
+    // Adequação silenciosa: o cartão do imóvel passa pela regra única de visibilidade (no ar e não em adequação).
+    const niveis = await niveisPublicos(admin, ids);
     let buscasAtivas: Set<string> | null = null;
     if (evento === "saved_search_match") {
       const { data: b, error: e3 } = await admin.from("buscas_salvas").select("id").eq("usuario_id", usuarioId).eq("alerta_ativo", true);
@@ -86,7 +109,7 @@ async function itensDoLote(admin: Admin, usuarioId: string, evento: EventoNaFila
     for (const l of linhas) {
       const r = porId.get(l.ref_id);
       const buscaOk = !buscasAtivas || buscasAtivas.has(String(l.extra?.busca_id ?? ""));
-      if (!r || r.status !== "active" || !buscaOk) {
+      if (!r || !visivelPublicamente({ status: r.status as string, nivel: niveis.get(l.ref_id) ?? null }) || !buscaOk) {
         descartes.push(l.id);
         continue;
       }
@@ -148,8 +171,11 @@ async function itensDoLote(admin: Admin, usuarioId: string, evento: EventoNaFila
     const { data: pares, error: e5 } = await admin.rpc("compatibilidade_pedidos", { p_pedido: l.ref_id, p_imovel: null, p_dono: usuarioId });
     if (e5) throw new Error(MSG_PROATIVOS_SEM_LEITURA);
     // E1415 (2374): o cartão lista TODOS os imóveis do dono que combinam (até 3 e "e mais N"), o de maior nota primeiro.
-    const compat = ((pares ?? []) as { imovel_id: string; situacao: string; titulo: string | null; nota: number | null }[])
-      .filter((x) => x.situacao === "compativel")
+    // Adequação silenciosa: o imóvel do dono fora do público (regra única) não entra no cartão.
+    const linhasPares = (pares ?? []) as { imovel_id: string; situacao: string; titulo: string | null; nota: number | null }[];
+    const foraDaBusca = await imoveisForaDaBusca(admin, linhasPares.map((x) => x.imovel_id));
+    const compat = linhasPares
+      .filter((x) => x.situacao === "compativel" && !foraDaBusca.has(x.imovel_id))
       .sort((a, b) => Number(b.nota ?? 0) - Number(a.nota ?? 0));
     const par = compat.find((x) => x.imovel_id === imovelId) ?? compat[0];
     if (!par) {

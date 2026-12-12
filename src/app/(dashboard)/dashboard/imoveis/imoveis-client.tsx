@@ -28,6 +28,7 @@ import { precoDoImovel, ROTULO_MENSAL, ROTULO_TOTAL_MES } from "@/lib/precos";
 import { totalDoCartaoDoDono } from "@/lib/cartao-modelo";
 import { EstadoDoAnuncio } from "@/components/anuncio/estado-anuncio";
 import { destinoDoCartao } from "@/lib/anuncio/destino-cartao";
+import { foraDaBuscaNoPainel } from "@/lib/anuncio/visibilidade-publica";
 import { ORDENS, abasVisiveis, anunciosDaLista, filtrarEOrdenar, juntarCopiasAoPai, paginarAnuncios, textoContagemLista, textoMostrarMais, type AbaEstado, type OrdemLista } from "@/lib/anuncio/lista-meus-imoveis";
 
 /** E511: a barra da lista (abas, busca, ordem) aparece a partir desta quantidade de imóveis. */
@@ -309,6 +310,19 @@ export function MyPropertiesClient({
                       {tituloDoCartao(p.title)}
                     </Link>
                   )}
+                  {/* Adequação silenciosa: no ar, mas fora da busca pela regra única — o motivo e a ligação para resolver. */}
+                  {(() => {
+                    const fora = foraDaBuscaNoPainel({ id: p.id, status: p.status, nivel: p.nivel });
+                    return fora ? (
+                      <div className="mt-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-ink" role="status" data-testid="fora-da-busca">
+                        <span className="font-semibold text-amber-800">{fora.rotulo}</span>
+                        <span className="text-ink/80"> · {fora.motivo} </span>
+                        <Link href={fora.href} className="font-medium text-forest underline underline-offset-4" data-testid="fora-da-busca-resolver">
+                          {fora.acao}
+                        </Link>
+                      </div>
+                    ) : null;
+                  })()}
                   <div className="mt-1 flex gap-4 text-sm text-muted">
                     {/* E1331 (PR 2): zero não aparece como dado — sem quartos/banheiros, sem o ícone. */}
                     {p.bedrooms > 0 && (

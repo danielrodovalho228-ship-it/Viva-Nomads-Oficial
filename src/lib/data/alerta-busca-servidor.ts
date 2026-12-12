@@ -14,6 +14,7 @@ import { resolverDestino, temposAte } from "@/lib/data/tempos";
 import type { ModoRota } from "@/lib/rotas/tempo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getProperty } from "@/lib/data/properties";
+import { visivelPublicamente } from "@/lib/anuncio/visibilidade-publica";
 import { despacharProativos, despacharTodosProativos, enfileirarProativo } from "@/lib/notifications/proativos-servidor";
 import { imovelBateComBusca, type MinutosAte } from "@/lib/busca/alerta-busca";
 
@@ -41,12 +42,18 @@ async function minutosDoImovel(admin: NonNullable<ReturnType<typeof createAdminC
   return (d, modo) => tempos.get(chave(d, modo));
 }
 
+/** A pendência da busca × imóvel que a fila não aceitou fica marcada (enviado_em), como a da busca desligada. */
+async function descartarOrigem(admin: NonNullable<ReturnType<typeof createAdminClient>>, buscaId: string, imovelId: string): Promise<void> {
+  await admin.from("alertas_busca_envios").update({ enviado_em: new Date().toISOString() }).eq("busca_id", buscaId).eq("imovel_id", imovelId).is("enviado_em", null);
+}
+
 /** Imóvel acabou de ser PUBLICADO: registra e avisa as buscas salvas que ele atende. Best-effort. */
 export async function avisarBuscasDoImovel(imovelId: string): Promise<{ combinam: number; enviados: number }> {
   const admin = createAdminClient();
   if (!admin) return { combinam: 0, enviados: 0 };
   const imovel = await getProperty(imovelId);
-  if (!imovel || imovel.status !== "active") return { combinam: 0, enviados: 0 };
+  // Adequação silenciosa: só o anúncio que a regra única deixa aparecer ao público dispara alertas.
+  if (!imovel || imovel.status !== "active" || !visivelPublicamente(imovel)) return { combinam: 0, enviados: 0 };
   const { data } = await admin.from("buscas_salvas").select("id, usuario_id, parametros").eq("alerta_ativo", true).limit(5000);
   const buscas = (data ?? []) as BuscaLinha[];
   const minutos = await minutosDoImovel(admin, imovelId, buscas);
@@ -60,7 +67,12 @@ export async function avisarBuscasDoImovel(imovelId: string): Promise<{ combinam
       const { error } = await admin.from("alertas_busca_envios").insert({ busca_id: busca.id, imovel_id: imovelId });
       if (error) continue;
       // A fila é por (pessoa, imóvel): duas buscas da mesma pessoa que acham este imóvel dão um cartão só.
-      await enfileirarProativo(admin, { usuarioId: busca.usuario_id, evento: "saved_search_match", refId: imovelId, extra: { busca_id: busca.id } });
+      // Reativação: a fila não aceita (o morador já foi avisado deste anúncio nos últimos 30 dias, ou já o tem na fila)?
+      // A origem fica descartada — senão o disparo diário voltava a tentar e o aviso saía depois do prazo.
+      if (!(await enfileirarProativo(admin, { usuarioId: busca.usuario_id, evento: "saved_search_match", refId: imovelId, extra: { busca_id: busca.id } }))) {
+        await descartarOrigem(admin, busca.id, imovelId);
+        continue;
+      }
       pessoas.add(busca.usuario_id);
     } catch (e) {
       console.error("[avisarBuscasDoImovel] falha:", e);
@@ -94,7 +106,9 @@ export async function enviarResumosAlertaBusca(): Promise<{ buscas: number; envi
         await admin.from("alertas_busca_envios").update({ enviado_em: new Date().toISOString() }).eq("busca_id", l.busca_id).eq("imovel_id", l.imovel_id).is("enviado_em", null);
         continue;
       }
-      await enfileirarProativo(admin, { usuarioId: b.usuario_id, evento: "saved_search_match", refId: l.imovel_id, extra: { busca_id: l.busca_id } });
+      if (!(await enfileirarProativo(admin, { usuarioId: b.usuario_id, evento: "saved_search_match", refId: l.imovel_id, extra: { busca_id: l.busca_id } }))) {
+        await descartarOrigem(admin, l.busca_id, l.imovel_id);
+      }
     }
   }
   const r = await despacharTodosProativos();

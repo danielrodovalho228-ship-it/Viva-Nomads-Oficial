@@ -13,6 +13,7 @@
  *  • tudo registrado em pedido_avisos (números do admin).
  */
 import { createAdminClient } from "@/lib/supabase/admin";
+import { imoveisForaDaBusca } from "@/lib/anuncio/visibilidade-servidor";
 import { contaPausada } from "@/lib/notifications/preferencias";
 import { notify } from "@/lib/notifications";
 import { avisosDoPedido, textoDoAviso, type AvisoAoDono } from "@/lib/pedidos/aviso-dono";
@@ -62,7 +63,11 @@ export async function paresCompat(
     console.error("[compatibilidade] falha:", error.message);
     return [];
   }
-  return ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+  // Adequação silenciosa: o imóvel que a regra única tira do público não combina com pedido nenhum (nem aviso ao dono,
+  // nem cartão ao morador, nem número na tela).
+  const linhas = (data ?? []) as Record<string, unknown>[];
+  const fora = await imoveisForaDaBusca(admin, linhas.map((r) => r.imovel_id as string));
+  return linhas.filter((r) => !fora.has(r.imovel_id as string)).map((r) => ({
     pedido_id: r.pedido_id as string,
     imovel_id: r.imovel_id as string,
     dono_id: r.dono_id as string,

@@ -3,6 +3,7 @@ import { rotuloPrecoDoImovel } from "@/lib/cartao-estadia";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 import { getProperty } from "@/lib/data/properties";
+import { motivoForaDaBusca } from "@/lib/anuncio/visibilidade-publica";
 import { mesesDoCartao } from "@/lib/cartao-preco";
 
 import { quartosTexto } from "@/lib/anuncio/plural";
@@ -20,7 +21,9 @@ export const contentType = "image/png";
  * carregado, o id ainda decide o exemplo.
  */
 async function imovelMarcado(id: string) {
-  const p = await getProperty(id);
+  // Adequação silenciosa: o anúncio fora do público (regra única) não leva título nem valor na imagem de partilha.
+  const lido = await getProperty(id);
+  const p = lido && !motivoForaDaBusca(lido) ? lido : undefined;
   const marcado = isExemplo(id) || (!!p && marcadoComoExemplo(p, await donoEhContaTeste(p.ownerId)));
   return { p, marcado };
 }
