@@ -57,12 +57,15 @@ test("as entradas da Central, na ordem do mockup, para as telas que existem", ()
       ["numeros", "Os números da Viva", "Funil, tempos, volume e dinheiro", "/admin/funil"],
       ["equipe", "Pessoas da equipe e permissões", "Quem entra na Central e o que pode fazer", "/admin/equipe"],
       ["registo", "Registo de acções", "Quem fez o quê, e quando", "/admin/registo"],
+      // ASSERÇÃO ALTERADA (Central 4e): a entrada das investigações, depois do registo. Antes: sem ela.
+      ["rasto", "Investigações e rasto", "O caso inteiro de um contrato, por ordem", "/admin/rasto"],
       ["saude", "Saúde e alertas", "Cópias, sonda de saúde e erros", "/admin/sistema"],
     ]
   );
   const rotulos = ENTRADAS_CENTRAL.map((e) => e.rotulo);
   // ASSERÇÃO ALTERADA (fatia 3b): "Pessoas da equipe e permissões" entrou na lista acima. Antes: não estava ("entra com a fatia 3").
-  assert.ok(!rotulos.includes("Investigações e rasto"), "entra com a fatia 4");
+  // ASSERÇÃO ALTERADA (fatia 4e): "Investigações e rasto" entrou. Antes: não estava ("entra com a fatia 4").
+  assert.ok(rotulos.includes("Investigações e rasto"));
 });
 
 test("a espera da fila e a nota do que fica fora do número", () => {
