@@ -58,6 +58,7 @@ test.describe("T706 — E271: Passo 10 sem pendência repetida; alt neutro no Pa
       await p.screenshot({ path: `${SAIDA}/t706-passo10-secoes-${largura}.png` });
 
       await p.goto(`/dashboard/imoveis/novo?draft=${ids.rascunho[largura]}&etapa=revisao`, { waitUntil: "domcontentloaded" });
+      await p.waitForLoadState("networkidle", { timeout: 10_000 }).catch(() => {});
       const lista = p.getByTestId("v2-revisao-falta");
       const passo9 = lista.getByTestId("v2-revisao-passo-9");
       await expect(passo9).toBeVisible({ timeout: 30_000 });
@@ -79,8 +80,11 @@ test.describe("T706 — E271: Passo 10 sem pendência repetida; alt neutro no Pa
       const motivo = p.getByTestId(largura < 640 ? "v2-publicar-motivo" : "v2-publicar-motivo-rodape");
       // Asserção alterada (cadastro v2 lote 2, 11/12): o texto aprovado do protótipo (REVISAO.publicarMotivo).
       await expect(motivo).toHaveText(/^Resolva (?:o item|os (\d+) itens) acima para publicar\.$/);
-      const n = Number((await motivo.innerText()).match(/\d+/)![0]);
-      expect(n, "o número do motivo = itens da lista").toBe(await lista.locator('[data-testid^="v2-revisao-passo-"] li').count());
+      const numeroDoMotivo = async () => Number((await motivo.innerText()).match(/\d+/)?.[0] ?? 1);
+      await expect
+        .poll(async () => (await numeroDoMotivo()) - (await lista.locator('[data-testid^="v2-revisao-passo-"] li').count()), { message: "o número do motivo = itens da lista", timeout: 15_000 })
+        .toBe(0);
+      const n = await numeroDoMotivo();
       expect(n).toBeGreaterThanOrEqual(2);
       await expect(motivo).not.toContainText(/declara|documento/i);
 
