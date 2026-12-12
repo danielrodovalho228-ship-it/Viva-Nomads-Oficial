@@ -192,10 +192,10 @@ export function fraseDetalhes(faltam: readonly FaltaDosDetalhes[] | undefined): 
   return b ? "Detalhes: falta o número de banheiros" : "Detalhes: falta a área em m²";
 }
 
-/** E1328 (decisão de 06/12): o aceite do termo da IA, item do Passo 10. */
 /** E1435: o tipo que falta, na lista do que falta (o título do Passo 1). PROPOSTA DE TEXTO. */
 export const ROTULO_FALTA_TIPO_DO_IMOVEL = "Tipo do imóvel";
 
+/** E1328 (decisão de 06/12): o aceite do termo da IA, item do Passo 10. */
 export const ROTULO_FALTA_ACEITE_IA = "Aceite do termo da IA";
 
 export interface Prontidao {
