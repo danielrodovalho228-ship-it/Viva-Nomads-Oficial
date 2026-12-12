@@ -115,7 +115,7 @@ export function csvDoCaso(ref: string, eventos: readonly EventoDoCaso[], exporta
     "Quando (Brasília);O quê;Detalhe;Da equipe",
     ...eventos.map((e) => [quandoNoCaso(e.quando), celula(e.titulo), celula(e.detalhe), e.da_equipe ? "sim" : "não"].join(";")),
   ];
-  return "﻿" + linhas.join("\r\n") + "\r\n";
+  return "\uFEFF" + linhas.join("\r\n") + "\r\n";
 }
 
 export function nomeDoFicheiroDoCaso(ref: string, dia: string): string {

@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { PageTitle, Panel } from "@/components/dashboard/primitives";
+import { Button, buttonClasses } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ehAdmin } from "@/lib/data/admin-guard";
@@ -98,9 +99,9 @@ export default async function RastoPage({ searchParams }: { searchParams: Promis
           autoComplete="off"
           className="min-h-11 flex-1 rounded-lg border border-sage-200 px-3 text-[15px]"
         />
-        <button type="submit" data-testid="rasto-procurar" className="min-h-11 rounded-lg bg-forest px-4 text-sm font-semibold text-white">
+        <Button type="submit" data-testid="rasto-procurar">
           Procurar
-        </button>
+        </Button>
       </form>
 
       {estado.tipo === "invalida" ? <Panel data-testid="rasto-invalida"><p className="text-sm text-ink">Escreva o número do contrato, como VN-CT-11281A61.</p></Panel> : null}
@@ -128,7 +129,7 @@ export default async function RastoPage({ searchParams }: { searchParams: Promis
           <a
             href={`/api/admin/rasto/${estado.id}/exportar`}
             data-testid="rasto-exportar"
-            className="mt-3 inline-flex min-h-11 items-center rounded-lg border border-forest px-4 text-sm font-semibold text-forest"
+            className={buttonClasses({ variant: "secondary", className: "mt-3" })}
           >
             Exportar o caso
           </a>

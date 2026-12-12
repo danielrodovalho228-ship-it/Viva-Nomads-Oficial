@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { fonteSemComentarios } from "../fonte-sem-comentarios.ts";
 import { TEXTO_RASTO_REGRAS, celula, csvDoCaso, eventosDoCaso, lerBuscaDoCaso, nomeDoFicheiroDoCaso, quandoNoCaso } from "./rasto-central.ts";
 
 /* Central, fatia 4e — Investigações e rasto: a busca, a linha do tempo, o ficheiro e as amarras do servidor e da tela. */
@@ -38,6 +39,18 @@ test("a linha do tempo junta tudo, por ordem; o que a equipe fez e viu vem marca
   );
 });
 
+test("no mesmo instante, a ordem de entrada: o proprietário antes do morador, o contrato antes da equipe", () => {
+  const mesmo = "2026-11-06T12:00:00Z";
+  const ev = eventosDoCaso({
+    contrato: { id: ID, created_at: mesmo, assinado_proprietario_em: mesmo, assinado_inquilino_em: mesmo, encerrado_em: null },
+    pagamentos: [],
+    vistorias: [],
+    acertos: [],
+    acoes: [{ acao: "caso_consultado", autor_nome: "Allinne", motivo: null, criado_em: mesmo }],
+  });
+  assert.deepEqual(ev.map((e) => `${e.titulo} · ${e.detalhe}`), ["Contrato criado · Na plataforma", "Contrato assinado · Pelo proprietário", "Contrato assinado · Pelo morador", "Caso aberto pela equipe · por Allinne"]);
+});
+
 test("a acção que o rasto não conhece aparece pelo código, com o motivo; nada some", () => {
   const ev = eventosDoCaso({
     contrato: { id: ID, created_at: "2026-11-05T12:00:00Z", assinado_proprietario_em: null, assinado_inquilino_em: null, encerrado_em: "2026-12-01T12:00:00Z" },
@@ -60,15 +73,23 @@ test("o ficheiro: datas em Brasília, ';' como separador, células seguras", () 
   assert.equal(celula("a;b"), '"a;b"');
   assert.equal(celula('diz "olá"'), '"diz ""olá"""');
   assert.equal(celula('a;"b"'), '"a;""b"""');
-  const csv = csvDoCaso("VN-CT-11281A61", [{ quando: "2026-11-06T17:03:00Z", titulo: "Pagamento confirmado", detalhe: "Caução · R$ 8.450 · Pix · pelo morador", da_equipe: false }], "2026-12-12T15:00:00Z", "Daniel");
+  const csv = csvDoCaso(
+    "VN-CT-11281A61",
+    [
+      { quando: "2026-11-06T17:03:00Z", titulo: "Pagamento confirmado", detalhe: "Caução · R$ 8.450 · Pix · pelo morador", da_equipe: false },
+      { quando: "2026-11-06T17:20:00Z", titulo: "Caso aberto pela equipe", detalhe: "por Allinne", da_equipe: true },
+    ],
+    "2026-12-12T15:00:00Z",
+    "Daniel",
+  );
   assert.ok(csv.startsWith("﻿Caso;VN-CT-11281A61\r\n"));
-  assert.match(csv, /Exportado em;12\/12\/2026 12:00 \(Brasília\)\r\nExportado por;Daniel\r\n\r\nQuando \(Brasília\);O quê;Detalhe;Da equipe\r\n06\/11\/2026 14:03;Pagamento confirmado;Caução · R\$ 8\.450 · Pix · pelo morador;não\r\n$/);
+  assert.match(csv, /Exportado em;12\/12\/2026 12:00 \(Brasília\)\r\nExportado por;Daniel\r\n\r\nQuando \(Brasília\);O quê;Detalhe;Da equipe\r\n06\/11\/2026 14:03;Pagamento confirmado;Caução · R\$ 8\.450 · Pix · pelo morador;não\r\n06\/11\/2026 14:20;Caso aberto pela equipe;por Allinne;sim\r\n$/);
   assert.equal(nomeDoFicheiroDoCaso("VN-CT-11281A61", "2026-12-12"), "caso-vn-ct-11281a61-2026-12-12.csv");
   assert.match(TEXTO_RASTO_REGRAS, /As conversas privadas entre morador e proprietário nunca entram\./);
 });
 
 test("o servidor: só as tabelas do contrato e o registo; nunca as conversas; o registo lança se falhar", () => {
-  const s = readFileSync(new URL("./rasto-servidor.ts", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  const s = fonteSemComentarios(readFileSync(new URL("./rasto-servidor.ts", import.meta.url), "utf8"));
   const tabelas = [...s.matchAll(/\.from\("([a-z_]+)"\)/g)].map((m) => m[1]).sort();
   assert.deepEqual([...new Set(tabelas)], ["caucao_acertos", "contratos", "documentos_registro", "pagamentos_bloco", "registo_acoes_equipe", "vistorias"]);
   assert.doesNotMatch(s, /mensagens|conversas|chat/);
