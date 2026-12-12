@@ -206,7 +206,7 @@ export const GUIAS: Guia[] = [
       },
       {
         titulo: "Se pedirem algo diferente",
-        paragrafos: ["Se alguém pedir documento ou pagamento por fora da plataforma, pare e leia /seguranca."],
+        paragrafos: ["Se alguém pedir documento fora da plataforma, ou pagamento que não está no contrato nem foi combinado na conversa da Viva, pare e leia /seguranca."],
       },
     ],
   },

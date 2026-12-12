@@ -103,7 +103,7 @@ export const FAQ: Pergunta[] = [
   {
     id: "prazo",
     pergunta: "Qual o prazo mínimo e máximo da estadia?",
-    resposta: `Estadias de 30 a ${REGRAS_CONTRATO.prazoMaxDias} dias, de ${REGRAS_CONTRATO.prazoMinMeses} a ${REGRAS_CONTRATO.prazoMaxMeses} meses.`,
+    resposta: `Estadias de 30 a ${REGRAS_CONTRATO.prazoMaxDias} dias.`,
     termos: ["prazo", "minimo", "maximo", "meses", "dias", "duracao"],
   },
   {
@@ -164,10 +164,10 @@ export const FAQ: Pergunta[] = [
   },
   {
     id: "golpe",
-    pergunta: "Pediram para eu pagar por fora (Pix direto). É seguro?",
+    pergunta: "Pediram para eu pagar algo fora do contrato. É seguro?",
     resposta:
       // E861: o golpe declara a prioridade E o prazo do canal suporte (frase p1 do atendimento).
-      `Não pague nada fora do que está no contrato assinado pela plataforma. A Viva Nomads nunca pede Pix ou depósito. Abra um chamado em "Segurança, golpe ou pagamento por fora". ${frasePrazo("p1")}`,
+      `O valor mensal e a caução são pagos direto ao proprietário, como está no contrato assinado pela plataforma: isso é o normal. Não pague nada que não esteja no contrato nem que tenha sido combinado fora da conversa da Viva, como um sinal para segurar o imóvel antes de assinar. A Viva Nomads nunca pede Pix ou depósito. Abra um chamado em "Segurança, golpe ou pagamento por fora". ${frasePrazo("p1")}`,
     termos: ["golpe", "pix", "por fora", "fraude", "pagamento"],
     links: [LINK_SEGURANCA],
   },
