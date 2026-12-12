@@ -258,6 +258,13 @@ export async function naParteComodidades(page: Page, parte: 1 | 2 | 3) {
   for (let i = 0; i < 3; i++) {
     const atual = Number(await conteudo.getAttribute("data-parte"));
     if (atual === parte) break;
+    // E1436 (fatia 1): os detalhes e a parte 1 das comodidades são a mesma tela (a etapa 4), e o "Continuar" da parte 1
+    // valida os detalhes — "Pessoas" vazio segura. Quem abre a etapa pela URL sem o ter preenchido preenche-o, como o
+    // caminho antigo fazia ao sair dos Detalhes (o mesmo padrão do título e da descrição em continuarAte).
+    if (atual === 1 && parte > 1) {
+      const pessoas = page.getByTestId("cadastro-capacidade");
+      if (await pessoas.isVisible().catch(() => false) && !Number((await pessoas.inputValue().catch(() => "")).trim())) await pessoas.fill("2");
+    }
     await page.getByTestId(atual < parte ? "cadastro-continuar" : "cadastro-voltar").click();
     await expect(conteudo).toHaveAttribute("data-parte", String(atual < parte ? atual + 1 : atual - 1));
   }
