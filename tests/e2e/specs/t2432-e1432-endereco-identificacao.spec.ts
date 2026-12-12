@@ -3,7 +3,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, entrar, novaSenha, novoS
 import { abrirNoEndereco } from "../fixtures/cadastro";
 
 /*
-  T2403 — E1432 (aprovado pelo Daniel, mockup e1432-endereco-identificacao-aviso.html). No Passo 3, a 390 e 1280:
+  T2432 — E1432 (aprovado pelo Daniel, mockup e1432-endereco-identificacao-aviso.html). No Passo 3, a 390 e 1280:
    1. o aviso de privacidade abre a etapa, antes de qualquer campo;
    2. o caso real (rascunho 82eb65d7): CEP 38402-288 + Av. Comendador Alexandrino Garcia, 3441. O ViaCEP responde o que
       responde de verdade, bairro "Minas Gerais" (o bairro do trecho do CEP). Com o número, o Bairro fica Cazeca (o bairro
@@ -14,7 +14,7 @@ import { abrirNoEndereco } from "../fixtures/cadastro";
 const ROTAS = process.env.LAB_ROTAS_URL || "http://127.0.0.1:3998";
 const senha = novaSenha();
 const sufixo = novoSufixo();
-const dono = { email: `dono.t2403.${sufixo}@lab.vivanomads.test`, nome: "Dora Endereço", role: "owner" as const };
+const dono = { email: `dono.t2432.${sufixo}@lab.vivanomads.test`, nome: "Dora Endereço", role: "owner" as const };
 const ids: Record<string, string> = {};
 const RUA = "Avenida Comendador Alexandrino Garcia";
 
