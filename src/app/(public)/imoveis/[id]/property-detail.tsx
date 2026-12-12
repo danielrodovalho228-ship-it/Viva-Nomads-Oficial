@@ -158,6 +158,8 @@ export function PropertyDetail({
   const inicioDesejado = selecao.entrada;
   // Motivo da estadia (lista única MOTIVOS): vem do perfil, editável; o servidor revalida.
   const [motivoEstadia, setMotivoEstadia] = useState("");
+  // E1454 fatia 3 (adenda): o motivo só vai ao proprietário com esta marca, pedido a pedido — começa DESMARCADA.
+  const [enviarMotivo, setEnviarMotivo] = useState(false);
   // Prompt 8: quantas pessoas vão morar (vai na candidatura; o servidor confere com a capacidade).
   const pessoas = selecao.pessoas;
   // Composer de dúvida: o morador escreve a mensagem de verdade. A visita presencial (prompt 23) tem o próprio pedido,
@@ -309,7 +311,7 @@ export function PropertyDetail({
     // E53: a saída ainda não tem coluna no pedido — com o período completo ela segue numa linha da mensagem.
     const periodo = kind === "candidatura" ? linhaPeriodoNaMensagem(selecao) : null;
     if (periodo) note = note ? `${note}\n\n${periodo}` : periodo;
-    const r = await requestLead(property.id, property.title, kind, note, kind === "candidatura" && inicioDesejado ? inicioDesejado : undefined, kind === "candidatura" ? motivoEstadia : undefined, kind === "candidatura" ? pessoas : undefined, kind === "candidatura" && selecao.saida ? selecao.saida : undefined).catch(() => null);
+    const r = await requestLead(property.id, property.title, kind, note, kind === "candidatura" && inicioDesejado ? inicioDesejado : undefined, kind === "candidatura" && enviarMotivo ? motivoEstadia : undefined, kind === "candidatura" ? pessoas : undefined, kind === "candidatura" && selecao.saida ? selecao.saida : undefined, kind === "candidatura" && enviarMotivo).catch(() => null);
     setPending(null);
     if (r?.needsAuth) {
       // Sem sessão: leva ao login e volta para este anúncio depois de entrar (a visita volta com a janela aberta).
@@ -352,7 +354,7 @@ export function PropertyDetail({
   const abaixoDoMinimo = abaixoDaEstadiaMinima(diasEscolhidos, property.minPeriodDays);
   const diasSelecao = abaixoDoMinimo ? null : diasEscolhidos;
   const estadiaSelecao = diasSelecao ? estadiaDoImovelEmDias(property, diasSelecao) : null;
-  const resumo = resumoSolicitacao({ monthlyPrice: property.monthlyPrice, inicioDesejado, fimDesejado: selecao.saida, motivoEstadia, hoje: hojeBR(), limpezaEstadia: property.limpezaEstadia, totalMensal: calcularTotalMensal(property).total, ...parcelasDoResumo(calcularTotalMensal(property)), estadiaDias: estadiaSelecao, totalDaProposta: diasSelecao ? linhasDoTotalDaProposta(property, diasSelecao) : null, entradaInvalida: datasInvalidas.entrada, saidaInvalida: datasInvalidas.saida, janela: { availableFrom: property.availableFrom, availableUntil: property.availableUntil, minDias: property.minPeriodDays, maxDias: property.maxPeriodDays } });
+  const resumo = resumoSolicitacao({ monthlyPrice: property.monthlyPrice, inicioDesejado, fimDesejado: selecao.saida, motivoEstadia: enviarMotivo ? motivoEstadia : "", hoje: hojeBR(), limpezaEstadia: property.limpezaEstadia, totalMensal: calcularTotalMensal(property).total, ...parcelasDoResumo(calcularTotalMensal(property)), estadiaDias: estadiaSelecao, totalDaProposta: diasSelecao ? linhasDoTotalDaProposta(property, diasSelecao) : null, entradaInvalida: datasInvalidas.entrada, saidaInvalida: datasInvalidas.saida, janela: { availableFrom: property.availableFrom, availableUntil: property.availableUntil, minDias: property.minPeriodDays, maxDias: property.maxPeriodDays } });
   // E520: a confirmação mostra a mensagem como ela vai — telefone e e-mail já ocultados (a mesma máscara do envio).
   const previaMensagem = validarApresentacao(apresentacao);
   function abrirSolicitacao() {
@@ -504,6 +506,20 @@ export function PropertyDetail({
           ))}
         </select>
       </label>
+      {/* E1454 fatia 3 (adenda): o motivo só viaja com esta marca, neste pedido; começa desmarcada. Saúde chega ao dono só
+          como "Saúde", com as categorias que importam. */}
+      {motivoEstadia && (
+        <label className="flex items-start gap-3 text-sm text-ink">
+          <input
+            type="checkbox"
+            data-testid="candidatura-enviar-motivo"
+            checked={enviarMotivo}
+            onChange={(e) => setEnviarMotivo(e.target.checked)}
+            className="mt-1 h-5 w-5 shrink-0 accent-forest"
+          />
+          <span>Enviar meu motivo ao proprietário neste pedido. Sem marcar, o pedido vai sem motivo.</span>
+        </label>
+      )}
       {/* UM primário por tela (Prompt 41): "Pedir para morar" (IMÓVEL-CTA; antes, "Solicitar") é a candidatura de sempre. No celular e
           no tablet (< lg) ele mora no rodapé fixo; aqui aparece só no computador. */}
       <Button

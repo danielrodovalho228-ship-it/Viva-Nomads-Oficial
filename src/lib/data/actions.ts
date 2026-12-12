@@ -72,7 +72,7 @@ import { confortoParaGravar } from "@/lib/conforto/gravacao";
 import { avisarPedidosDoImovel } from "@/lib/data/pedidos-compat";
 import { avisarBuscasDoImovel } from "@/lib/data/alerta-busca-servidor";
 import { INTERNET_META } from "@/lib/internet";
-import { validarMotivoEstadia } from "@/lib/conta-validacao";
+import { motivoDoPedido } from "@/lib/anuncio/perto-motivo";
 import { getPropertyForOwner } from "@/lib/data/properties";
 import { colunaAirbnb } from "@/lib/preco-justo";
 import { colunasPrivacidade, type TipoAcesso } from "@/lib/anuncio/privacidade";
@@ -1745,12 +1745,14 @@ export async function requestLead(
   note?: string,
   // F37: data de entrada que o inquilino quer (opcional). Só a candidatura guarda; o servidor valida.
   inicioDesejado?: string,
-  // Motivo da estadia (chave de MOTIVOS). Vazio na candidatura = usa o do perfil. Inválido é ignorado.
+  // Motivo da estadia (chave de MOTIVOS). E1454 fatia 3: só vai com `enviarMotivo` (a marca do morador, pedido a pedido).
   motivoEstadia?: string,
   // Prompt 8: quantas pessoas vão morar (opcional). O servidor confere com a capacidade do imóvel.
   qtdOcupantes?: number,
   // E202 (candidatura): a saída escolhida (opcional; só com a entrada e depois dela). Vai a leads.fim_desejado (0258).
-  fimDesejado?: string
+  fimDesejado?: string,
+  // E1454 fatia 3 (adenda): a marca "Enviar o meu motivo" deste pedido. Sem ela (ou diferente de true), vai sem motivo.
+  enviarMotivo?: boolean
 ): Promise<ActionResult & { needsAuth?: boolean; selfOwned?: boolean; exemplo?: boolean }> {
   // T9: anúncio de EXEMPLO não tem dono — nada de candidatura, contato nem e-mail
   // (antes ia o nome do inquilino para um e-mail pessoal de fallback).
@@ -1862,17 +1864,9 @@ export async function requestLead(
     novoContato = !existing;
     leadId = (existing?.id as string | undefined) ?? null;
 
-    // Motivo da candidatura: o escolhido (validado no servidor) ou, sem escolha, o do perfil.
-    let motivoLead: string | null = null;
-    if (kind === "candidatura") {
-      const escolhido = validarMotivoEstadia(motivoEstadia ?? "");
-      motivoLead = escolhido.ok ? escolhido.valor : null;
-      if (!motivoLead) {
-        const { data: perfil } = await supabase.from("profiles").select("motivo_estadia").eq("id", user.id).maybeSingle();
-        const doPerfil = validarMotivoEstadia((perfil?.motivo_estadia as string | null) ?? "");
-        motivoLead = doPerfil.ok ? doPerfil.valor : null;
-      }
-    }
+    // E1454 fatia 3 (adenda): o motivo só vai ao proprietário se o morador marcar "Enviar o meu motivo" NESTE pedido
+    // (desmarcado por defeito). Sem a marca, a candidatura vai sem motivo — o servidor já não o tira do perfil.
+    const motivoLead: string | null = kind === "candidatura" ? motivoDoPedido(motivoEstadia, enviarMotivo) : null;
     // E202/E581: entrada, saída (só com a entrada válida e depois dela — a mesma regra do resumo e do check da 0258),
     // motivo e pessoas: os MESMOS campos validados no insert e na atualização da candidatura repetida.
     const campos = camposDaCandidatura({

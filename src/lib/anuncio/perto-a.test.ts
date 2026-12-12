@@ -38,6 +38,7 @@ test("página do imóvel: agrupada pelas categorias, na mesma ordem; continua no
   const g = ler("components/property/perto-categorias.tsx");
   assert.match(g, /ORDEM_CATEGORIAS_PAGINA\.filter\(\(c\) => itens\.some\(\(p\) => p\.categoria === c\)\)/);
   assert.match(g, /data-testid=\{`perto-cat-\$\{c\}`\}/);
-  assert.match(p, /<PertoCategorias itens=\{proximities\} \/>/);
+  // Asserção alterada (E1454 fatia 3, 12/12): o bloco também recebe o motivo da estadia (até 3, por ordem de importância), que o ordena.
+  assert.match(p, /<PertoCategorias itens=\{proximities\} motivos=\{motivo\.motivos\} \/>/);
   assert.match(p, /const MAX_POIS_PUBLICOS = 4;/);
 });

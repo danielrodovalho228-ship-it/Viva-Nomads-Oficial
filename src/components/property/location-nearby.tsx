@@ -7,6 +7,9 @@ import type { MapMarker } from "@/components/property-map";
 import { PropertyMap } from "@/components/property-map-lazy";
 import { proximidadesDoImovel, proximidadesVisiveis } from "@/lib/anuncio/proximidades";
 import { PertoCategorias } from "@/components/property/perto-categorias";
+import { MotivoDoPerto } from "@/components/property/motivo-do-perto";
+import { useMotivosEstadia } from "@/components/property/use-motivos-estadia";
+import { ordenarPertoPorMotivos } from "@/lib/anuncio/perto-motivo";
 import { ServicosPorPerto } from "@/components/property/servicos-por-perto";
 import { TempoAte } from "@/components/property/tempo-ate";
 import { mapaSemBase } from "@/lib/mapa-base";
@@ -30,7 +33,11 @@ export function LocationNearby({ property }: { property: Property }) {
   const MAX_POIS_PUBLICOS = 4;
   // PERTO-B: FONTE ÚNICA — a lista visível (texto calculado, até 3 por categoria); os chips leem a mesma.
   const todosProximities = proximidadesVisiveis(proximidadesDoImovel(property));
-  const proximities = todosProximities.slice(0, MAX_POIS_PUBLICOS);
+  // E1454 fatia 3: o motivo da estadia ordena ANTES do teto, para os lugares do motivo não ficarem de fora.
+  const motivo = useMotivosEstadia();
+  const porMotivo = ordenarPertoPorMotivos(todosProximities, motivo.motivos);
+  const ordenados = porMotivo ? [...porMotivo.doMotivo, ...porMotivo.tambem] : todosProximities;
+  const proximities = ordenados.slice(0, MAX_POIS_PUBLICOS);
   const ocultos = todosProximities.length - proximities.length;
   const hasProximities = proximities.length > 0;
   // Mapa em tela cheia (ordem d943f893): mesma área aproximada, maior; Esc ou × fecha.
@@ -124,8 +131,12 @@ export function LocationNearby({ property }: { property: Property }) {
       {hasProximities && (
         <>
           <h3 className="mt-6 text-sm font-semibold text-forest">O que tem por perto</h3>
-          {/* PERTO-A (agrupado por categoria) e E1454 fatia 2 (seis linhas à vista, o resto no botão). */}
-          <PertoCategorias itens={proximities} />
+          {/* E1454 fatia 3: a linha do motivo (tocar para trocar); a troca reordena o bloco na hora. */}
+          {motivo.pronto && (
+            <MotivoDoPerto motivos={motivo.motivos} saudeConsentida={motivo.saudeConsentida} logado={motivo.logado} onGuardar={motivo.guardar} />
+          )}
+          {/* PERTO-A (agrupado por categoria), E1454 fatia 2 (seis linhas à vista, o resto no botão) e fatia 3 (por motivo). */}
+          <PertoCategorias itens={proximities} motivos={motivo.motivos} />
           {ocultos > 0 && (
             <p className="mt-2 text-xs text-muted">
               +{ocultos} ponto(s) de interesse revelados após o aceite da candidatura.
