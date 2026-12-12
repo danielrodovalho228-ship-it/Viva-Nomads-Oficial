@@ -58,6 +58,5 @@ test("a tela da Central: o motivo vai com a decisão; a nota do mockup", () => {
 test("os dois lados leem a decisão com o motivo", () => {
   assert.match(SERVIDOR, /motivo_contestacao, decidido_em, motivo_decisao"/);
   assert.match(SERVIDOR, /motivo_decisao: string \| null;/);
-  assert.match(LINHA, /fraseDaDecisao\(p\.motivo_decisao\)/);
-  assert.match(LINHA, /data-testid="pendencia-decisao-motivo"/);
+  assert.match(LINHA, /\{fraseDaDecisao\(p\.motivo_decisao\) && \(\s*<p[^>]*data-testid="pendencia-decisao-motivo"[^>]*>\s*\{fraseDaDecisao\(p\.motivo_decisao\)\}/);
 });
