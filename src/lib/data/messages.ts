@@ -15,6 +15,8 @@ import { conversationId } from "@/lib/messages/conversation-id";
 import { emergenciaDisponivel } from "@/lib/estadia/emergencia-chegada";
 import { hojeEmBrasilia } from "@/lib/checkin";
 import { anexoDaMensagem, type AnexoNaBolha } from "@/lib/messages/anexo-tela";
+import { estadosDasConversas, imoveisDasConversas, type ClienteDeLeitura } from "@/lib/mensagens/estados-servidor";
+import type { EstadoDaConversa } from "@/lib/mensagens/estados-conversa";
 
 export interface ChatMessage {
   id: string;
@@ -59,6 +61,8 @@ export interface Conversation {
   /** E721: a pessoa adiou esta conversa (ISO). Só a visão dela; vence em `adiadaAte` ou quando a outra parte escreve. */
   adiadaEm?: string | null;
   adiadaAte?: string | null;
+  /** Mensagens fatia 3: o estado da conversa do morador (pedido recusado, anúncio pausado). Só o lado do morador. */
+  estado?: EstadoDaConversa;
   messages: ChatMessage[];
 }
 
@@ -213,6 +217,9 @@ export async function listConversations(opcoes: { exigir?: boolean } = {}): Prom
   // proprietário até o aceite e o nome completo depois. Nome completo e aceite vêm do servidor (service role); sem ele, o
   // proprietário continua vendo "Candidato(a)". Suporte segue com o primeiro nome (RPC 0057).
   const conversas = [...doContrato, ...daCandidatura, ...byConv.values()];
+  // Mensagens fatia 3: o imóvel pausado de outro dono não volta pela sessão (RLS) — sem isto a conversa do morador
+  // perdia o título e caía em "Suporte". Lido pelo serviço ANTES dos nomes (o nome depende do papel). Best-effort.
+  const imoveis = await imoveisDasConversas(createAdminClient() as unknown as ClienteDeLeitura | null, conversas, user.id);
   const outros = [...new Set(conversas.map((c) => c.otherId).filter(Boolean))] as string[];
   if (outros.length > 0) {
     const { data: nomes } = await supabase.rpc("primeiros_nomes", { ids: outros });
@@ -248,6 +255,8 @@ export async function listConversations(opcoes: { exigir?: boolean } = {}): Prom
     }
   }
   await enriquecer(supabase, conversas, user.id);
+  // Mensagens fatia 3 (telas 11 e 15): pedido recusado e anúncio pausado na conversa do morador. Best-effort.
+  await estadosDasConversas(supabase as unknown as ClienteDeLeitura, imoveis, conversas, user.id);
   // E721: as conversas que a pessoa adiou (RLS 0336: só as próprias). Antes da migração ou com falha, nada é adiado.
   const { data: adiadas } = await supabase.from("conversas_adiadas").select("conversation_id, adiada_em, ate").eq("user_id", user.id);
   for (const a of (adiadas ?? []) as { conversation_id: string; adiada_em: string; ate: string }[]) {
