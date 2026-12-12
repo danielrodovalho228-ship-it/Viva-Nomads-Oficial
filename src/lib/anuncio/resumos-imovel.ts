@@ -95,6 +95,11 @@ export const SEGURANCA_SEM_DECLARACAO =
 /** E532: com declaração, a janela "Segurança" aponta o bloco "Privacidade" (as linhas declaradas moram só lá). */
 export const VER_BLOCO_PRIVACIDADE = "Câmeras e acesso declarados pelo anunciante: veja o bloco Privacidade do anúncio.";
 export const RESUMO_SEGURANCA_SEM_DECLARACAO = "Proteções da Viva · câmeras e acesso a confirmar pelo chat";
+/**
+ * E1454 fatia 2: a frase-resumo do Segurança no botão fechado (mockup aprovado). É a mesma com ou sem declaração: o
+ * declarado (câmeras, acesso) mora só no bloco Privacidade (E532), e o botão agora aparece na página.
+ */
+export const RESUMO_SEGURANCA = "Conversa registrada, pelo chat da Viva";
 
 const pessoas = (n: number) => `até ${n} ${n === 1 ? "pessoa" : "pessoas"}`;
 
@@ -144,8 +149,6 @@ export const ACEITA_SEGURO_FIANCA = "Aceita Seguro-Fiança.";
 /** As 4 linhas do bloco "Bom saber": caução e pagamento, cancelamento, segurança e manutenção. */
 export function linhasBomSaber(p: Property): LinhaBomSaber[] {
   const priv = linhasPrivacidadePublica(p.privacidade, p.chegadaEPedido?.tipoEntrada);
-  const declarado = priv.filter((l) => /câmera|^Acesso:/i.test(l));
-  const seguranca = declarado.length > 0 ? declarado.join(" · ") : RESUMO_SEGURANCA_SEM_DECLARACAO;
 
   return [
     {
@@ -157,13 +160,13 @@ export function linhasBomSaber(p: Property): LinhaBomSaber[] {
     {
       chave: "cancelamento",
       titulo: "Cancelamento",
-      resumo: "Antes do contrato assinado, nada é cobrado",
+      resumo: "Nada é cobrado antes da assinatura", // E1454 fatia 2: a frase-resumo do mockup aprovado.
       detalhe: [...CANCELAMENTO_DETALHE],
     },
     {
       chave: "seguranca",
       titulo: "Segurança",
-      resumo: seguranca,
+      resumo: RESUMO_SEGURANCA,
       // Sempre as proteções da Viva; o declarado mora no bloco "Privacidade" (E532: não repete aqui) — ou o convite a perguntar.
       detalhe: [...PROTECOES_VIVA, priv.length > 0 ? VER_BLOCO_PRIVACIDADE : SEGURANCA_SEM_DECLARACAO],
     },

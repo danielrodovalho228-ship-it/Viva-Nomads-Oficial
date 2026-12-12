@@ -524,7 +524,9 @@ test("ícones (Prompt 47): só lucide-react; listas e fatos do imóvel com 24 px
   for (const arq of [
     "components/property/amenities-grid.tsx",
     "components/property/workspace-section.tsx",
-    "components/property/location-nearby.tsx",
+    // Asserção alterada (E1454 fatia 2, 12/12): a lista do "O que tem por perto" saiu de location-nearby.tsx para
+    // perto-categorias.tsx (seis linhas à vista e o resto no botão); os ícones são os mesmos, com o mesmo tamanho e traço.
+    "components/property/perto-categorias.tsx",
     "components/property/destaques-imovel.tsx",
     "app/(public)/imoveis/[id]/property-detail.tsx",
   ]) {

@@ -6,7 +6,8 @@
    • A1: Bom saber — título e todo o detalhe de cada tema (E1454 fatia 1: sem as regras da casa, que vivem só em "Regras da estadia").
    • A2: Nível — os três níveis com o critério e as quatro frases de "Como funcionam os níveis".
    • A3: Padrão mínimo — a frase dos N itens e cada item com rótulo e critério.
-   • A4: nenhuma das três fontes tem folha, botão, estado, clique, corte de texto ou seta de "abrir".
+   • A4: nenhuma das três fontes tem folha ou corte de texto (asserção alterada na E1454 fatia 2: o botão de abrir e
+     fechar do mockup aprovado entra, e o texto continua todo no HTML, só escondido até ao toque).
   Roda: node --test src/components/property/e1351-secoes-abertas.render.test.ts
 */
 import assert from "node:assert/strict";
@@ -72,7 +73,9 @@ test("A2: Nível — os três níveis e as quatro frases, sem toque", () => {
 test("A3: Padrão mínimo — a frase dos N itens e cada item, sem toque", () => {
   const html = renderToStaticMarkup(h(PadraoMinimoImovel, { confirmado: true }));
   assert.match(html, /data-testid="padrao-minimo-o-que-e"/);
-  tem(html, "O que é o padrão mínimo", "padrão");
+  // Asserção alterada (E1454 fatia 2, 12/12): o título do botão é o do mockup aprovado, "Os N itens do padrão mínimo"
+  // (antes "O que é o padrão mínimo"); a explicação e os itens continuam todos no HTML.
+  tem(html, `Os ${ITENS_CONFORTO.length} itens do padrão mínimo`, "padrão");
   tem(html, `Os ${ITENS_CONFORTO.length} itens que todo imóvel da Viva tem.`, "padrão");
   tem(html, "O que não conferir vira pendência com prazo para o proprietário corrigir.", "padrão");
   for (const i of ITENS_CONFORTO) {
@@ -84,19 +87,20 @@ test("A3: Padrão mínimo — a frase dos N itens e cada item, sem toque", () =>
 });
 
 const FONTES = ["src/components/property/bom-saber.tsx", "src/components/niveis/nivel-imovel.tsx", "src/components/conforto/padrao-minimo-imovel.tsx"];
+// Asserção alterada (E1454 fatia 2, 12/12): o mockup aprovado do E1454 põe o botão de abrir e fechar no "Bom saber" e no
+// Nível (com o padrão mínimo), o que substitui a regra H15 nestes três blocos. Continua proibido: a folha, o corte de
+// texto e a seta de "ir para outro sítio"; o abrir e fechar é só o AbreFecha (ali mesmo, com o texto todo no HTML, A1–A3).
 const PROIBIDOS: [RegExp, string][] = [
   [/BottomSheet|bottom-sheet/, "folha"],
-  [/<button\b/, "botão"],
-  [/\buseState\b/, "estado de aberto/fechado"],
-  [/\bonClick\b/, "clique"],
   [/line-clamp|\btruncate\b|text-ellipsis/, "corte de texto"],
-  [/ChevronRight|ChevronDown/, "seta de abrir"],
-  [/<details\b|<summary\b/, "sanfona"],
+  [/ChevronRight/, "seta de ir para outro sítio"],
+  [/<details\b|<summary\b/, "sanfona nativa (o botão é o AbreFecha)"],
 ];
 
-test("A4: nenhuma das três tem folha, botão, estado, clique, corte ou seta", () => {
+test("A4: nenhuma das três tem folha, corte ou seta de ir; o abrir e fechar é o AbreFecha", () => {
   for (const f of FONTES) {
     const src = fonteSemComentarios(readFileSync(f, "utf8"));
     for (const [re, nome] of PROIBIDOS) assert.doesNotMatch(src, re, `${f}: ${nome}`);
+    assert.match(src, /<AbreFecha\b/, `${f}: o botão de abrir e fechar do mockup`);
   }
 });

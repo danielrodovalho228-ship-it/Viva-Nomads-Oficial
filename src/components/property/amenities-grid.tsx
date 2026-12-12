@@ -1,9 +1,9 @@
 "use client";
 
-import { createElement, useState } from "react";
+import { createElement } from "react";
 import { Briefcase, UtensilsCrossed, Sofa, Building2, ShieldCheck, Check } from "lucide-react";
 import type { AmenityCategory, Property } from "@/lib/types";
-import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { AbreFecha } from "@/components/ui/abre-fecha";
 import { LIMITE_PRINCIPAIS, agruparComodidades, comodidadesPrincipais } from "@/lib/anuncio/comodidades";
 import { comodidadesQueNaoTem } from "@/lib/anuncio/nao-tem";
 import { NOTA_ESTRUTURA_CONDOMINIO, blocosDeComodidades } from "@/lib/anuncio/comodidades-blocos";
@@ -53,22 +53,20 @@ function GrupoDeComodidades({ grupo, testid }: { grupo: { category: AmenityCateg
 }
 
 /**
- * Comodidades: as 5 principais na página e "Ver todas as N comodidades", que abre a lista
- * completa agrupada por categoria. Sem comodidade nenhuma, a seção inteira some.
+ * Comodidades: as principais na página e "Ver tudo o que tem", que abre a lista completa agrupada por categoria.
+ * Sem comodidade nenhuma, a seção inteira some.
+ * E1454 fatia 2 (mockup aprovado): a lista completa abre ALI MESMO, no botão de abrir e fechar (acabou a folha), e vale
+ * também com o "Não tem" ao lado (antes, E191, o "Tem" mostrava a lista toda: num imóvel completo ela é longa).
  */
 export function AmenitiesGrid({ property }: { property: Property }) {
-  const [aberto, setAberto] = useState(false);
   const agrupadas = agruparComodidades(property);
   if (agrupadas.total === 0) return null;
   // E661: dois blocos — o que é do imóvel (dados do dono) × a estrutura do condomínio (informada pelo proprietário).
   const blocos = blocosDeComodidades(agrupadas, property.propertyType);
   const totalImovel = blocos.imovel.reduce((n, g) => n + g.items.length, 0);
   const naoTem = comodidadesQueNaoTem(property);
-  // E191 (QA 25/10): com "Tem" × "Não tem" lado a lado, o "Tem" é a lista COMPLETA — a mesma do diálogo de
-  // comodidades (antes, só as 6 primeiras: a 7ª, "Vaga de garagem", sumia do resumo). Sem o "Não tem", seguem as 6
-  // principais. "Ver todas as N comodidades" continua abrindo a mesma lista, agrupada por categoria.
-  const comTemNaoTem = naoTem.length > 0;
-  const principais = comTemNaoTem ? blocos.imovel.flatMap((g) => g.items) : comodidadesPrincipais({ ...agrupadas, grupos: blocos.imovel });
+  // E1454 fatia 2: as principais à vista (as mesmas com ou sem o "Não tem"); o resto abre no botão.
+  const principais = comodidadesPrincipais({ ...agrupadas, grupos: blocos.imovel });
 
   return (
     <>
@@ -79,19 +77,25 @@ export function AmenitiesGrid({ property }: { property: Property }) {
       <div className={naoTem.length > 0 ? "mt-4 grid gap-6 md:grid-cols-2" : "mt-4"}>
         <div data-testid="comodidades-tem">
           {naoTem.length > 0 && <h3 className="text-sm font-semibold text-forest">Tem</h3>}
-          {comTemNaoTem ? (
-            // E357: com "Tem" × "Não tem", o "Tem" é a lista completa AGRUPADA por categoria (ícone por item, grade par), como na folha.
-            <div className="mt-3 grid gap-6" data-testid="comodidades-principais">
-              {blocos.imovel.map((g) => (
-                <GrupoDeComodidades key={g.category} grupo={g} />
-              ))}
-            </div>
-          ) : (
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-3" data-testid="comodidades-principais">
-              {principais.map((item) => (
-                <ItemComodidade key={item} item={item} />
-              ))}
-            </ul>
+          <ul className={`${naoTem.length > 0 ? "mt-3 " : ""}grid grid-cols-2 gap-x-4 gap-y-3`} data-testid="comodidades-principais">
+            {principais.map((item) => (
+              <ItemComodidade key={item} item={item} />
+            ))}
+          </ul>
+          {totalImovel > LIMITE_PRINCIPAIS && (
+            <AbreFecha
+              className="mt-2 border-t border-line"
+              titulo="Ver tudo o que tem"
+              resumo="A lista completa abre aqui."
+              testidBotao="comodidades-ver-todas"
+              testidConteudo="comodidades-lista-completa"
+            >
+              <div className="grid gap-6">
+                {blocos.imovel.map((g) => (
+                  <GrupoDeComodidades key={g.category} grupo={g} />
+                ))}
+              </div>
+            </AbreFecha>
           )}
         </div>
         {naoTem.length > 0 && (
@@ -108,25 +112,6 @@ export function AmenitiesGrid({ property }: { property: Property }) {
           </div>
         )}
       </div>
-      {totalImovel > LIMITE_PRINCIPAIS && (
-        <>
-          <button
-            type="button"
-            onClick={() => setAberto(true)}
-            data-testid="comodidades-ver-todas"
-            className="mt-4 inline-flex min-h-11 items-center rounded-xl border border-forest px-4 text-sm font-semibold text-forest"
-          >
-            Ver todas as {totalImovel} comodidades
-          </button>
-          <BottomSheet open={aberto} onClose={() => setAberto(false)} title="Comodidades">
-            <div className="grid gap-6" data-testid="comodidades-lista-completa">
-              {blocos.imovel.map((g) => (
-                <GrupoDeComodidades key={g.category} grupo={g} />
-              ))}
-            </div>
-          </BottomSheet>
-        </>
-      )}
     </section>
     {blocos.condominio.length > 0 && (
       <section aria-labelledby="condominio-title" data-testid="estrutura-condominio">

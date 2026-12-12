@@ -1,13 +1,13 @@
-import { Ban, ShieldCheck, Wallet, Wrench, type LucideIcon } from "lucide-react";
 import type { Property } from "@/lib/types";
-import { linhasBomSaber, type ChaveBomSaber } from "@/lib/anuncio/resumos-imovel";
-
-const ICONES: Record<ChaveBomSaber, LucideIcon> = { caucao: Wallet, cancelamento: Ban, seguranca: ShieldCheck, manutencao: Wrench };
+import { linhasBomSaber } from "@/lib/anuncio/resumos-imovel";
+import { AbreFecha } from "@/components/ui/abre-fecha";
 
 /**
  * Bloco "Bom saber": 4 temas (caução e pagamento, cancelamento, segurança, manutenção), cada um ABERTO com todo o
  * detalhe (E1351: sem folha nem resumo cortado — regra H15). E1454 fatia 1: as regras da casa já não se repetem aqui
  * (vivem só em "Regras da estadia", acaba o "Sem regras informadas ainda"); "Caução e pagamento" é o primeiro tema.
+ * E1454 fatia 2 (mockup aprovado, substitui a H15 neste bloco): cada tema FECHADO numa frase-resumo, com o botão de abrir
+ * e fechar; o detalhe todo abre ali mesmo (sem folha) e continua no HTML.
  */
 export function BomSaber({ property }: { property: Property }) {
   const linhas = linhasBomSaber(property);
@@ -19,18 +19,16 @@ export function BomSaber({ property }: { property: Property }) {
       {/* H15: lista aberta (as linhas separadas por um traço), sem a caixa à volta. */}
       <ul className="mt-2 divide-y divide-line">
         {linhas.map((l) => {
-          const Icone = ICONES[l.chave];
           return (
-            <li key={l.chave} className="flex items-start gap-3 py-3" data-testid={`bom-saber-${l.chave}`}>
-              <Icone className="mt-1 h-5 w-5 shrink-0 text-forest" aria-hidden />
-              <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-semibold text-ink">{l.titulo}</h3>
-                <ul className="mt-1 space-y-1 text-sm text-muted">
+            <li key={l.chave} data-testid={`bom-saber-${l.chave}`}>
+              {/* Como no mockup: a linha é só o título, a frase-resumo e a seta (sem o ícone à esquerda). */}
+              <AbreFecha titulo={l.titulo} resumo={l.resumo} testidBotao={`bom-saber-${l.chave}-botao`}>
+                <ul className="space-y-1 text-sm text-muted">
                   {l.detalhe.map((t) => (
                     <li key={t}>{t}</li>
                   ))}
                 </ul>
-              </div>
+              </AbreFecha>
             </li>
           );
         })}

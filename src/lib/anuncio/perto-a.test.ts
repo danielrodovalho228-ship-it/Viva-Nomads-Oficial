@@ -33,7 +33,11 @@ test("cadastro: cada lugar no cartão de marcar 'Mostrar no anúncio' (E193, ret
 
 test("página do imóvel: agrupada pelas categorias, na mesma ordem; continua no máximo 4 antes do aceite", () => {
   const p = ler("components/property/location-nearby.tsx");
-  assert.match(p, /ORDEM_CATEGORIAS_PAGINA\.filter\(\(c\) => proximities\.some\(\(p\) => p\.categoria === c\)\)/);
-  assert.match(p, /data-testid=\{`perto-cat-\$\{c\}`\}/);
+  // Asserção alterada (E1454 fatia 2, 12/12): o agrupamento por categoria saiu para perto-categorias.tsx (seis linhas à
+  // vista e o resto no botão "Ver tudo o que tem por perto"); a página passa-lhe a lista já cortada nos 4 públicos.
+  const g = ler("components/property/perto-categorias.tsx");
+  assert.match(g, /ORDEM_CATEGORIAS_PAGINA\.filter\(\(c\) => itens\.some\(\(p\) => p\.categoria === c\)\)/);
+  assert.match(g, /data-testid=\{`perto-cat-\$\{c\}`\}/);
+  assert.match(p, /<PertoCategorias itens=\{proximities\} \/>/);
   assert.match(p, /const MAX_POIS_PUBLICOS = 4;/);
 });
