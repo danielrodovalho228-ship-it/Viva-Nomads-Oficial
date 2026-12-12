@@ -35,6 +35,8 @@ import { IDENTIDADE_INDISPONIVEL, type EstadoIdentidade } from "@/lib/identidade
 import type { ContratoDoFechamento } from "@/lib/fechamento-resumo";
 import { lerEstadoDoContrato } from "@/lib/data/contratos-actions";
 import { contratoDoSelo, ORCAMENTO_ABERTO, type ContratoDoPedido } from "@/lib/pedido-ref";
+import { imovelDoFecho } from "@/lib/contrato/fecho-do-aceite";
+import { copiaParaOFecho } from "@/lib/contrato/fecho-do-aceite-servidor";
 
 interface ActionResult {
   ok: boolean;
@@ -474,6 +476,11 @@ export async function getFechamentoContext(
   }
   if (foraDoFecho) return null;
 
+  // Achado da Pista 3 (#4593): o painel de fechamento só existe depois do aceite. Sem proposta, o 1.º pagamento mostrado
+  // usa o aluguel e a limpeza de preparo da cópia do aceite (0390/0395), não os do anúncio do dia; sem cópia, os do
+  // anúncio, como antes. Fora do try: uma falha desta leitura lança (error.tsx), nunca mostra o anúncio do dia.
+  const imovelDoPainel = !proposta && adminPre ? imovelDoFecho(property, await copiaParaOFecho(adminPre, lead.id as string)) : property;
+
   const planoId = (taxaLead?.acceptedPlan ?? "free") as PlanoId;
   // Comissão CONGELADA no aceite; retrocompatível se o snapshot faltar.
   // E1141 (guarda 2): a da proposta desta estadia; sem ela, a do aceite, como antes.
@@ -485,7 +492,7 @@ export async function getFechamentoContext(
 
   return {
     leadId: lead.id as string,
-    property,
+    property: imovelDoPainel,
     tenantName,
     planoId,
     planoNome: planoPorId(planoId)?.nome ?? "Gratuito",
