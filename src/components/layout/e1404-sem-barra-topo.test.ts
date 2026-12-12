@@ -88,7 +88,9 @@ test("a tela Conta: os atalhos do avatar e o selo na linha Notificações", () =
 
 test("Busca e ficha do imóvel: as faixas presas encostam no topo no celular", () => {
   const busca = ler("../../app/(public)/buscar/search-client.tsx");
-  assert.match(busca, /className="sticky top-0 z-30 bg-white md:top-18 lg:static" data-testid="busca-topo-fixo"/);
+  // Asserção alterada (E1405, 11/12): a faixa ganhou a borda de baixo, que só se vê quando presa (cn + data-presa); o lugar
+  // (sticky top-0 no celular, md:top-18 no tablet, lg:static) é o mesmo.
+  assert.match(busca, /className=\{cn\("sticky top-0 z-30 bg-white md:top-18 lg:static border-b lg:border-b-0", [^)]*\)\}\s*data-testid="busca-topo-fixo"/);
   const css = ler("../../app/globals.css");
   assert.match(css, /@media \(max-width: 767\.98px\) \{\s*:root \{\s*--topo-fixo: 0rem;/);
 });

@@ -23,10 +23,12 @@ const ACORDADA = {
 test("E1085 — as contas saem da fonte única (as parcelas do mês da proposta acordada, além do aluguel), por mês", () => {
   const fonte = precoDaProposta({ ...ACORDADA.termos, valorMensal: 2500, meses: 1 }).parcelasMes.slice(1).filter((p) => p.valor > 0);
   assert.deepEqual(contasDoContrato(ACORDADA), fonte.map((p) => ({ rotulo: p.rotulo, valor: `R$ ${p.valor.toLocaleString("pt-BR")}/mês` })));
-  assert.deepEqual(contasDoContrato(ACORDADA), [{ rotulo: "Consumo estimado", valor: "R$ 300/mês" }]);
+  // ASSERÇÃO ALTERADA no #4563, item 9 (decisão do coordenador): antes "Consumo estimado"; o rótulo das contas passa a
+  // "Contas (valor fixo por mês)", palavra por palavra. Mesma força: igualdade exata da lista e da linha.
+  assert.deepEqual(contasDoContrato(ACORDADA), [{ rotulo: "Contas (valor fixo por mês)", valor: "R$ 300/mês" }]);
   // Condomínio e consumo, cada um na sua linha; parcela zero não entra.
   const duas = contasDoContrato({ ...ACORDADA, termos: { ...ACORDADA.termos, condominio: 450 } }).map((l) => l.rotulo);
-  assert.deepEqual(duas, ["Condomínio", "Consumo estimado"]);
+  assert.deepEqual(duas, ["Condomínio", "Contas (valor fixo por mês)"]);
   assert.deepEqual(contasDoContrato(null), []);
   assert.deepEqual(contasDoContrato({ ...ACORDADA, termos: { ...ACORDADA.termos, consumo: 0 } }), []);
 });
@@ -35,8 +37,10 @@ test("E1085 — o quadro do contrato traz as contas logo depois do valor mensal;
   const contas = contasDoContrato(ACORDADA);
   const l = linhasContrato({ imovel: IM, inicio: "2027-01-10", fim: "2027-02-08", meses: 1, valorMensal: 2500, dias: 30, contas, caucao: 1250 });
   const rotulos = l.map((x) => x.rotulo);
-  assert.deepEqual(rotulos, ["Imóvel", "Período", "Valor mensal", "Consumo estimado", "Total do contrato", "Caução"]);
-  assert.deepEqual(l.find((x) => x.rotulo === "Consumo estimado"), { rotulo: "Consumo estimado", valor: "R$ 300/mês" });
+  // ASSERÇÃO ALTERADA no #4563, item 9 (decisão do coordenador): antes "Consumo estimado"; o rótulo das contas passa a
+  // "Contas (valor fixo por mês)", palavra por palavra. Mesma força: igualdade exata da lista e da linha.
+  assert.deepEqual(rotulos, ["Imóvel", "Período", "Valor mensal", "Contas (valor fixo por mês)", "Total do contrato", "Caução"]);
+  assert.deepEqual(l.find((x) => x.rotulo === "Contas (valor fixo por mês)"), { rotulo: "Contas (valor fixo por mês)", valor: "R$ 300/mês" });
   const antes = linhasContrato({ imovel: IM, inicio: "2027-01-10", fim: "2027-02-08", meses: 1, valorMensal: 2500, dias: 30 });
   assert.deepEqual(antes.map((x) => x.rotulo), ["Imóvel", "Período", "Valor mensal", "Total do contrato"]);
 });

@@ -109,7 +109,8 @@ test("E105: cada filtro num lugar só — datas na linha de resumo da barra; Pre
   assert.equal((buscaSem.match(/OPCOES_ESTADIA\.map/g) ?? []).length, 1);
   const datas = buscaSem.slice(buscaSem.indexOf('data-testid="painel-pilula-datas"'));
   assert.ok(datas.includes("cinzaEstadia.map"));
-  assert.match(buscaSem, /muda\(\{ maxPrice: Number\(e\.target\.value\) \}\)/);
+  // Asserção alterada (E1407, 11/12): o orçamento escreve o MESMO estado de preço (teto e mínimo), com as opções da folha Filtros.
+  assert.match(buscaSem, /muda\(orcamentoDoValor\(e\.target\.value\)\)/);
   assert.doesNotMatch(fonteSemComentarios(busca), /OPCOES_ESTADIA/);
   for (const fora of [/OPCOES_ESTADIA|OPCOES_PRECO|OPCOES_TIPO|NIVEIS\b/, /pilula\("(tipo|preco|nivel|ordenar)"\)/]) assert.doesNotMatch(barraSem, fora, String(fora));
 });

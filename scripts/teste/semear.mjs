@@ -3,6 +3,7 @@
   E1271 PR 2 — a semente do ambiente de testes (ESPEC-E1271 v2, P2.1). Idempotente e sem apagar nada:
     - encontra cada conta do elenco pelo e-mail: actualiza a que existe e cria a que falta;
     - os imóveis e o contrato têm a chave natural "[semente] …" e só se criam se faltarem;
+    - cada imóvel da semente tem o documento aprovado (ORDEM-DUET-2387; só se faltar);
     - a senha vem de TESTE_SENHA; não há leitura de produção, pg_dump nem cópia;
     - no fim confere o elenco (as quatro famílias e as marcas exactas) e falha se algo estiver errado.
   As travas (P2.1a) correm ANTES de qualquer ligação: o banco tem de ser o de TESTE_SUPABASE_URL e nunca o de produção
@@ -46,6 +47,9 @@ export async function semear({ porto, senha, excecoes, log = () => undefined }) 
   for (const im of IMOVEIS_DA_SEMENTE) {
     let pid = await porto.acharImovel(im.titulo);
     if (!pid) pid = await porto.criarImovel(ids[im.dono], im.titulo, im.campos);
+    // ORDEM-DUET-2387: o documento do imóvel aprovado (só se faltar; nada muda nas regras do produto). Sem ele, o
+    // anúncio não conta como ativo de verdade e os pares de teste não combinam em todas as condições.
+    if (await porto.garantirDocumentoAprovado(pid, ids[im.dono])) log(`✓ documento aprovado: ${im.titulo}`);
     if (im.contratoCom) {
       const existente = await porto.acharContrato(pid);
       const contrato = existente ?? (await porto.criarContrato(pid, ids[im.contratoCom], { inicioEmDias: im.inicioEmDias }));
@@ -110,7 +114,10 @@ export async function portoSupabase({ url, chaveServico, chaveAnon, senha, saida
         const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 });
         falha("listar contas", error);
         const us = data?.users ?? [];
-        todas.push(...us.map((u) => ({ id: u.id, email: u.email ?? "" })));
+        // ORDEM-DUET-2387: a conta já apagada no Auth (deleted_at; a prova de apagar a conta, ORDEM-DUET-2362, deixa-a assim,
+        // com o e-mail trocado por um valor aleatório) não é uma conta viva: não entra na guarda D7 nem na procura por
+        // e-mail. Uma conta VIVA fora do domínio e fora das exceções continua a ser recusada.
+        todas.push(...us.filter((u) => !u.deleted_at).map((u) => ({ id: u.id, email: u.email ?? "" })));
         if (us.length < 1000) return todas;
       }
     },
@@ -163,6 +170,18 @@ export async function portoSupabase({ url, chaveServico, chaveAnon, senha, saida
     async criarImovel(ownerId, titulo, campos = {}) {
       fotos ??= await personas.urlsDasFotos(admin);
       return personas.criarImovel(admin, ownerId, n++, fotos, { ...campos, title: titulo });
+    },
+    // ORDEM-DUET-2387: uma qualificação com o documento aprovado, como a do laboratório (seed-lab.mjs, Paulo Gestor). Só
+    // se o imóvel não tiver nenhuma aprovada; nunca altera nem apaga a que existe. Devolve true se escreveu.
+    async garantirDocumentoAprovado(propertyId, ownerId) {
+      const { data, error } = await admin.from("qualification_checklists").select("id").eq("property_id", propertyId).eq("document_status", "approved").limit(1);
+      falha("ler documento do imóvel", error);
+      if ((data ?? []).length) return false;
+      const { error: e2 } = await admin
+        .from("qualification_checklists")
+        .insert({ property_id: propertyId, owner_id: ownerId, document_status: "approved", document_reviewed_at: new Date().toISOString() });
+      falha("aprovar documento do imóvel", e2);
+      return true;
     },
     async acharContrato(propertyId) {
       // E1283 (ORDEM-DUET 1587, lote 63): o contrato cancelado fica como histórico e não conta — sem um vivo, a semente

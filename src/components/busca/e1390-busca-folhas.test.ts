@@ -149,7 +149,8 @@ test("Q1: a folha 'Quartos e banheiros' — Studio, 1+…5+, Banheiros 1+…5+, 
   assert.match(QUARTOS, /"Studio"/);
   assert.match(QUARTOS, /OPCOES_QUARTOS/);
   assert.match(QUARTOS, /OPCOES_BANHEIROS/);
-  assert.match(QUARTOS, /Número exato/);
+  // Asserção alterada (M9, 11/12): o "Número exato" passou a dizer o número escolhido — "Exatamente {n}".
+  assert.match(QUARTOS, /Exatamente \{n\}/);
   assert.match(QUARTOS, /data-testid=\{`limpar-\$\{nome\}`\}/);
   assert.match(QUARTOS, /nome="quartos"/);
   assert.match(QUARTOS, /nome="banheiros"/);
@@ -181,8 +182,10 @@ test("Q3: 'Número exato' abaixo de cada barra (o dos Banheiros só na folha ded
   const iB = QUARTOS.indexOf('nome="banheiros"');
   const iEB = QUARTOS.indexOf('testId="faceta-exato-banheiros"');
   assert.ok(iQ > 0 && iEQ > iQ && iB > iEQ && iEB > iB, `ordem: barra Quartos → Número exato → barra Banheiros → Número exato (${iQ}, ${iEQ}, ${iB}, ${iEB})`);
-  assert.match(QUARTOS, /\{exatoBanheiros && \(/, "o 'Número exato' dos Banheiros é opcional (a folha Filtros não o mostra)");
-  assert.match(QUARTOS, /<BarrasQuartosBanheiros r=\{r\} contar=\{contar\} muda=\{[^}]*\}[^/]*limpar exatoBanheiros \/>/);
+  // Asserção alterada (E1412/M9, 11/12): o "exato" dos Banheiros está nas duas folhas e só aparece com um número escolhido.
+  assert.match(QUARTOS, /\{nBanheiros > 0 && \(/, "o 'exato' dos Banheiros aparece com um número escolhido, nas duas folhas");
+  assert.doesNotMatch(QUARTOS, /exatoBanheiros = false \}/, "nada de prop que o esconda na folha Filtros");
+  assert.match(QUARTOS, /<BarrasQuartosBanheiros r=\{r\} contar=\{contar\} muda=\{[^}]*\}[^/]*limpar \/>/);
   assert.match(FOLHA, /<BarrasQuartosBanheiros r=\{rascunho\} contar=\{contar\} muda=\{[^}]*\}\)+\} limpar \/>/);
   assert.match(QUARTOS, /role="radiogroup"[^>]*className="flex w-full overflow-hidden rounded-full border border-line"/);
 });

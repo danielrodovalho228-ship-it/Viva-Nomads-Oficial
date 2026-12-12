@@ -62,7 +62,8 @@ test.describe("T60 — Manutenção só com contrato em vigência (F27)", () => 
     test.setTimeout(90_000);
     const page = await entrar(browser, inquilino.email, senha);
     await page.goto("/dashboard/solicitacoes", { waitUntil: "networkidle" });
-    await expect(page.getByRole("heading", { name: "Minhas solicitações" })).toBeVisible({ timeout: 15_000 });
+    // Asserção alterada (E1421, ordem 2397): o título é o nome da aba ("Solicitações").
+    await expect(page.getByRole("heading", { level: 1, name: "Solicitações", exact: true })).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("manutencao-sem-contrato")).toBeVisible();
     // E485: o botão desligado diz por quê, ali do lado.
     await expect(page.getByRole("button", { name: /Abrir solicitação/ })).toBeDisabled();

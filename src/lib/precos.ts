@@ -14,7 +14,7 @@
 
 import type { Property } from "@/lib/types";
 import { formatBRL } from "./utils.ts";
-import type { LimpezaEstadia } from "./anuncio/limpeza-estadia.ts";
+import { normalizarLimpezaEstadia, type LimpezaEstadia } from "./anuncio/limpeza-estadia.ts";
 import { comissaoSobreContrato } from "./cobranca/regra.ts";
 import { DIAS_DO_MES, mesesDeReferencia, totalDaEstadia } from "./estadia-em-dias.ts";
 
@@ -150,14 +150,18 @@ export function calcularTotalMensal(property: Property): TotalMensal {
   };
 }
 
-/** Total do mês de uma linha do banco (snake_case) — para respostas, alertas e e-mails que leem a tabela direto. */
-export function totalMesDaLinha(r: { monthly_price?: number | null; condo_fee?: number | null; utilities_mode?: string | null; utilities_estimate?: number | null }): number {
+/**
+ * Total do mês de uma linha do banco (snake_case) — para respostas, alertas e e-mails que leem a tabela direto.
+ * E1415: com `limpeza_estadia` lida, a limpeza durante a estadia entra, como no cartão (calcularTudoIncluido); sem a
+ * coluna na leitura, fica de fora como antes.
+ */
+export function totalMesDaLinha(r: { monthly_price?: number | null; condo_fee?: number | null; utilities_mode?: string | null; utilities_estimate?: number | null; limpeza_estadia?: unknown }): number {
   return calcularTudoIncluido({
     monthlyPrice: Number(r.monthly_price ?? 0),
     condoFee: r.condo_fee == null ? undefined : Number(r.condo_fee),
     utilitiesMode: r.utilities_mode === "fixed" ? "fixed" : undefined,
     utilitiesEstimate: r.utilities_estimate == null ? undefined : Number(r.utilities_estimate),
-    limpezaEstadia: undefined,
+    limpezaEstadia: normalizarLimpezaEstadia(r.limpeza_estadia) ?? undefined,
   } as CamposTotalMes).total;
 }
 
@@ -429,6 +433,13 @@ export interface TermosPreco {
   limpezaUnica: number;
 }
 
+/**
+ * #4563, item 9 (decisão do coordenador, textos palavra por palavra): o valor das contas da proposta é fixo por mês.
+ * O rótulo e a ajuda saem daqui para a montagem, o detalhe, os documentos e os e-mails do contrato.
+ */
+export const ROTULO_CONTAS_FIXAS = "Contas (valor fixo por mês)";
+export const AJUDA_CONTAS_FIXAS = "Este valor entra no total mensal e não muda durante o contrato.";
+
 /** Preço de uma PROPOSTA (qualquer versão) ou do contrato que nasceu dela. */
 export function precoDaProposta(t: TermosPreco): PrecoRotulado {
   const qtd = Math.round(Number(t.limpezasMes) || 0);
@@ -439,7 +450,7 @@ export function precoDaProposta(t: TermosPreco): PrecoRotulado {
     mensal: t.valorMensal,
     extrasMes: [
       { rotulo: "Condomínio", valor: Number(t.condominio) || 0 },
-      { rotulo: "Consumo estimado", valor: Number(t.consumo) || 0 },
+      { rotulo: ROTULO_CONTAS_FIXAS, valor: Number(t.consumo) || 0 },
       { rotulo: `Limpezas (${qtd}/mês)`, valor: qtd * (Number(t.valorLimpeza) || 0) },
       { rotulo: "Taxa pet", valor: Number(t.taxaPet) || 0 },
     ],
@@ -458,7 +469,7 @@ function precoDaPropostaEmDias(t: TermosPreco, dias: number): PrecoRotulado {
     mensal: t.valorMensal,
     extrasMes: [
       { rotulo: "Condomínio", valor: Number(t.condominio) || 0 },
-      { rotulo: "Consumo estimado", valor: Number(t.consumo) || 0 },
+      { rotulo: ROTULO_CONTAS_FIXAS, valor: Number(t.consumo) || 0 },
       { rotulo: `Limpezas (${qtd}/mês)`, valor: qtd * (Number(t.valorLimpeza) || 0) },
       { rotulo: "Taxa pet", valor: Number(t.taxaPet) || 0 },
     ],

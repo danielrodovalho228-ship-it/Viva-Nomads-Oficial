@@ -36,3 +36,38 @@ export function rotuloDaCidade(local: string | null | undefined): string | null 
 export function localDaBusca(texto: string | null | undefined): string {
   return cidadeDoTexto(texto)?.nome ?? String(texto ?? "").trim();
 }
+
+/**
+ * E1410 (Pista 3, ordem 2358): o local da busca casa com o bairro ou a cidade do imóvel com ou sem acento e em qualquer
+ * caixa ("uberlandia", "UBERLANDIA" e "Uberlândia" dão a MESMA lista). Antes a comparação era só em minúsculas: sem o
+ * acento, a lista zerava. Sem local, tudo casa.
+ */
+export function localCasaImovel(texto: string | null | undefined, imovel: { neighborhood?: string | null; city?: string | null }): boolean {
+  const k = chaveCidade(texto);
+  if (!k) return true;
+  return chaveCidade(`${imovel.neighborhood ?? ""} ${imovel.city ?? ""}`).includes(k);
+}
+
+/**
+ * M8 (classificação do coordenador): o nome da cidade nos títulos da /buscar vem da lista oficial — a cidade atendida
+ * (CIDADES_DA_BUSCA, a mesma de CITIES) e, fora dela, o nome oficial do município no IBGE ("sao paulo" → "São Paulo").
+ * O que não é cidade (um bairro, um endereço) fica como foi escrito, aparado.
+ */
+export function nomeDoLocalNoTitulo(texto: string | null | undefined, municipios: Record<string, readonly string[]>): string {
+  const t = String(texto ?? "").trim().replace(/\s+/g, " ");
+  if (!t) return "";
+  const atendida = cidadeDoTexto(t);
+  if (atendida) return atendida.nome;
+  const m = /^(.*?)\s*[–—\-/,]\s*([A-Za-z]{2})$/.exec(t);
+  const nome = m ? m[1] : t;
+  const uf = m ? m[2].toUpperCase() : "";
+  const k = chaveCidade(nome);
+  const achadas: string[] = [];
+  for (const [u, lista] of Object.entries(municipios)) {
+    if (uf && u !== uf) continue;
+    const c = lista.find((x) => chaveCidade(x) === k);
+    if (c) achadas.push(c);
+  }
+  // Homônimos em UFs diferentes têm o mesmo nome oficial (com acento): basta o primeiro.
+  return achadas[0] ?? t;
+}
