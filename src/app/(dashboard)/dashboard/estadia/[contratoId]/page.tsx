@@ -27,6 +27,8 @@ import { HREF_CONFIRMADA } from "@/lib/estadia/confirmacao";
 import { aditivoEmTela } from "@/lib/estadia/aditivo-em-tela";
 import { localDaEstadia } from "@/lib/data/estadia-local";
 import { VoltarLista } from "@/components/ui/voltar-lista";
+import { AbrirVistoriaNoApp } from "@/components/estadia/abrir-vistoria-no-app";
+import { contaDoPilotoDaVistoriaNaSessao } from "@/lib/vistoria-guiada/ponte-app-servidor";
 
 export const metadata: Metadata = {
   title: "Estadia",
@@ -77,6 +79,9 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
   ]);
   // E1230 (ORDENS-DUET 1207 e 1300): a linha do tempo com a hora de entrada das instruções do contrato (o leitor único,
   // a mesma da âncora do E1238; o morador só a vê depois das duas assinaturas); a saída sem hora. Nada recalculado aqui.
+  // Vistoria guiada (teste do piloto): o pedido ao app só com a chave do piloto (VISTORIA_CONTAS_PILOTO, a mesma do app).
+  // Sem a chave, null e nada novo se desenha.
+  const contaVistoria = await contaDoPilotoDaVistoriaNaSessao();
   const etapas = montarLinhaDoTempo({
     inicio: e.periodo.inicio,
     fim: e.periodo.fim,
@@ -119,6 +124,8 @@ export default async function EstadiaPage({ params }: { params: Promise<{ contra
       </Panel>
 
       <LinhaDoTempoEstadia etapas={etapas} semMensagens />
+
+      {contaVistoria && <AbrirVistoriaNoApp conta={contaVistoria} />}
 
       {(e.periodo.inicio || e.periodo.fim) && (
         // Prompt 43, item 4: o calendário da estadia usa a mesma grade do calendário do imóvel e da agenda do parceiro.
