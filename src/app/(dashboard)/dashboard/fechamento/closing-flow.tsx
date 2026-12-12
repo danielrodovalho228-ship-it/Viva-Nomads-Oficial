@@ -5,6 +5,7 @@ import { prazoInicial } from "@/lib/inicio-estadia";
 import { rotuloPreco } from "@/lib/cartao-preco";
 import { formatBRLExato, mensalDoFechamento, parcelaDoMes, periodoPorExtenso, precoDoFechamento, ROTULO_CONTAS_FIXAS, ROTULO_PREPARACAO, ROTULO_TOTAL_CONTRATO, ROTULO_TOTAL_MES } from "@/lib/precos";
 import { contaDoPrimeiroPagamento, primeiroPagamentoDaEstadia } from "@/lib/pagamento-componentes";
+import { SUBTITULO_PRIMEIRO_PAGAMENTO, TITULO_PRIMEIRO_PAGAMENTO, notaDosValores, rotuloDaLinha } from "@/lib/contrato/primeiro-pagamento-do-fecho";
 import { FichaPetCandidatura } from "@/components/pets/ficha-pet-candidatura";
 import { CampoData } from "@/components/ui/campo-data";
 import { DocumentosInquilino } from "@/components/documentos-inquilino";
@@ -159,6 +160,8 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
   const PRECO_FECHAMENTO = precoDoFechamento(PROPERTY_FULL, ACORDO, prazoMeses);
   const CONSUMO_MES = parcelaDoMes(PRECO_FECHAMENTO, ROTULO_CONTAS_FIXAS, "Consumo", "Água");
   const PREPARACAO = PRECO_FECHAMENTO.unicos.find((u) => u.rotulo === ROTULO_PREPARACAO)?.valor ?? 0;
+  // Proposta e contrato, fatia 3: de onde vêm os valores (o contexto diz; sem ele, a proposta ou o anúncio, como antes).
+  const VALORES_DO_FECHO = ctx.valoresDoFecho ?? { origem: ACORDO?.termos ? ("proposta" as const) : ("anuncio" as const), limpezaDoAceite: !!ACORDO?.termos };
   const SAIDA_LIMPEZA = PRECO_FECHAMENTO.unicos.find((u) => u.rotulo !== ROTULO_PREPARACAO)?.valor ?? 0;
   const PLATFORM_COMMISSION = resumo.comissaoValor;
   const CAUCAO_50 = resumo.caucaoTotal; // total do período (soma dos blocos)
@@ -1107,14 +1110,16 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
               </p>
             </div>
 
-            {/* Total que o inquilino vê no 1º pagamento */}
-            <div className="rounded-xl bg-blue-50 p-4 text-sm">
-              <p className="font-medium text-blue-900">O morador vê no 1º pagamento</p>
+            {/* Proposta e contrato, fatia 3 (tela 8 do mockup): "O primeiro pagamento", cada linha dita "do aceite" quando é
+                o valor guardado no aceite, e a frase de que o anúncio mudar depois não muda nada. */}
+            <div className="rounded-xl bg-blue-50 p-4 text-sm" data-testid="fecho-primeiro-pagamento" data-origem={VALORES_DO_FECHO.origem}>
+              <p className="font-medium text-blue-900">{TITULO_PRIMEIRO_PAGAMENTO}</p>
+              <p className="text-xs text-blue-900">{SUBTITULO_PRIMEIRO_PAGAMENTO}</p>
               <div className="mt-2 space-y-1">
                 {PRECO_FECHAMENTO.parcelasMes.map((x) => (
-                  <Row key={x.rotulo} label={x.rotulo} value={`${formatBRL(x.valor)}/mês`} />
+                  <Row key={x.rotulo} label={rotuloDaLinha(x.rotulo, VALORES_DO_FECHO)} value={`${formatBRL(x.valor)}/mês`} testid="fecho-linha-mes" />
                 ))}
-                {PREPARACAO > 0 && <Row label="Preparação (única)" value={formatBRL(PREPARACAO)} />}
+                {PREPARACAO > 0 && <Row label={`${rotuloDaLinha(ROTULO_PREPARACAO, VALORES_DO_FECHO)} (única)`} value={formatBRL(PREPARACAO)} testid="fecho-linha-preparo" />}
                 <div className="flex items-center justify-between border-t border-blue-200 pt-1 font-semibold text-blue-900">
                   <span>1º pagamento</span>
                   <span data-testid="entrada-primeiro-pagamento">{formatBRL(quadroEntrada.primeiroPagamento)}</span>
@@ -1137,6 +1142,14 @@ export function ClosingFlow({ ctx, demo }: { ctx: FechamentoContexto; demo: bool
                     <span className="shrink-0">{formatBRL(quadroEntrada.caucao)}</span>
                   </div>
                 </div>
+              )}
+              <p className="mt-2 text-xs text-blue-900" data-testid="fecho-nota-do-aceite">
+                {notaDosValores([...PRECO_FECHAMENTO.parcelasMes.map((x) => x.rotulo), ...(PREPARACAO > 0 ? [ROTULO_PREPARACAO] : [])], VALORES_DO_FECHO)}
+              </p>
+              {ctx.conversaUrl && (
+                <a href={ctx.conversaUrl} className="mt-1 inline-flex min-h-11 items-center text-xs font-medium text-forest underline" data-testid="fecho-tirar-duvidas">
+                  Tirar dúvidas com {ctx.tenantName.trim().split(/\s+/)[0] || ctx.tenantName} na conversa
+                </a>
               )}
               <div className="mt-2 flex items-start justify-between gap-3 font-semibold text-blue-900" data-testid="entrada-total">
                 <span className="min-w-0">

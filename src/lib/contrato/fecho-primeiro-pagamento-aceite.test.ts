@@ -171,7 +171,9 @@ test("F6 as ligações: o contexto do fechamento lê a cópia só sem proposta, 
   const leitura = ctx.search(/copiaParaOFecho\(/);
   assert.ok(leitura > 0, "lê a cópia do aceite");
   assert.match(ctx, /!proposta[^;]*copiaParaOFecho\(/, "só sem proposta");
-  assert.match(ctx, /imovelDoFecho\(property, await copiaParaOFecho\(/, "aplica a cópia ao imóvel do painel");
+  // Asserção alterada (Proposta e contrato, fatia 3): a cópia lida uma vez serve ao imóvel e à origem dos valores.
+  assert.match(ctx, /const copiaDoAceite = !proposta && adminPre \? await copiaParaOFecho\(adminPre, lead\.id as string\) : null;/, "lê a cópia uma vez");
+  assert.match(ctx, /imovelDoFecho\(property, copiaDoAceite\)/, "aplica a cópia ao imóvel do painel");
   const fimDoTry = ctx.indexOf("if (foraDoFecho) return null;");
   assert.ok(fimDoTry > 0 && leitura > fimDoTry, "fora do try: uma falha da leitura não vira o anúncio do dia");
   const retorno = ctx.slice(ctx.lastIndexOf("return {"));
