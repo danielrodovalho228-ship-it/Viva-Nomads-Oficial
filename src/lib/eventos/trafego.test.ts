@@ -60,7 +60,8 @@ test("ligações: a suíte manda a marca; a rota grava trafego; o proxy devolve 
   assert.match(rota, /select\("is_teste"\)/);
   assert.match(ler("src/proxy.ts"), /resposta\.cookies\.set\(COOKIE_TRAFEGO, VALOR_E2E/);
   assert.match(ler("src/lib/data/admin-indicadores.ts"), /linhas\.filter\(\(e\) => eventoConta\(e, teste\)\)/);
-  assert.match(ler("src/lib/data/funil.ts"), /linhasEv\.filter\(\(e\) => eventoConta\(e, teste\)\)/);
+  // ASSERÇÃO ALTERADA (Central 4b): o funil tira as contas de teste E as da equipe (fora = teste + equipe). Antes: eventoConta(e, teste).
+  assert.match(ler("src/lib/data/funil.ts"), /linhasEv\.filter\(\(e\) => eventoConta\(e, fora\)\)/);
   // O Funil lê os eventos página a página (o banco corta em 1.000 linhas).
   assert.doesNotMatch(ler("src/lib/data/funil.ts"), /from\("eventos"\)[^\n]*\.limit\(50000\)/);
 });

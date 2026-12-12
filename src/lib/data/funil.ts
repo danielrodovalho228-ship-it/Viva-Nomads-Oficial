@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { colunaTrafego, idsContasTeste } from "@/lib/data/admin-indicadores";
+import { contasForaDoNumero } from "@/lib/central/inicio-servidor";
 import { todasAsPaginas } from "@/lib/admin/paginas";
 import { eventoConta } from "@/lib/eventos/trafego";
 import { motivoDaReprovacao, type LaudoParaMotivo } from "@/config/verificacao-motivos";
@@ -27,7 +28,7 @@ import {
 /*
   Prompt 50 — o FUNIL do admin, lido do que já existe (sem tabela nova): sessões da tabela eventos, profiles
   (conta e intenção), leads + pedidos_moradia (1º pedido), properties (rascunho → publicado), parceiro_solicitacoes
-  (resposta da Viva) e tenant_verifications + verificacao_revisoes (degraus da verificação). Contas de teste fora.
+  (resposta da Viva) e tenant_verifications + verificacao_revisoes (degraus da verificação). Contas de teste e da equipe fora (Central, fatia 4b).
   E288-B: dos eventos, só o tráfego 'real' conta (a suíte automática e as contas is_teste ficam de fora; `eventosFora`
   diz quantos, na semana atual).
   As duas semanas (esta e a anterior) vêm da mesma leitura; o topo é a maior queda.
@@ -47,7 +48,9 @@ export async function funilDaSemana(agora = new Date()): Promise<Funil | null> {
   const { atual, anterior } = semanas(agora);
   const desde = anterior.de;
   const [teste, comTrafego] = await Promise.all([idsContasTeste(admin), colunaTrafego(admin)]);
-  const ehTeste = (id: string | null | undefined) => !!id && teste.has(id);
+  // Central, fatia 4b: as contas de teste E as da equipe ficam fora (cerca 3), como no Início da Central.
+  const fora = await contasForaDoNumero(admin, teste);
+  const ehTeste = (id: string | null | undefined) => !!id && fora.has(id);
 
   // E281/E288-B: página a página (o banco corta cada resposta em 1.000 linhas), em ordem estável.
   const paginaEventos = (de: number, ate: number) =>
@@ -70,8 +73,8 @@ export async function funilDaSemana(agora = new Date()): Promise<Funil | null> {
     admin.from("verificacao_revisoes").select("user_id").gte("criado_em", desde).limit(5000),
   ]);
 
-  const eventos = linhasEv.filter((e) => eventoConta(e, teste));
-  const eventosFora = linhasEv.filter((e) => e.criado_em >= atual.de && e.criado_em < atual.ate && !eventoConta(e, teste)).length;
+  const eventos = linhasEv.filter((e) => eventoConta(e, fora));
+  const eventosFora = linhasEv.filter((e) => e.criado_em >= atual.de && e.criado_em < atual.ate && !eventoConta(e, fora)).length;
   const visitas: Visita[] = eventos.map((e) => ({ sessao: e.sessao, em: e.criado_em, teste: false }));
   const contas: Conta[] = ((perfis.data ?? []) as { id: string; created_at: string; intencao: string[] | null }[]).map((p) => ({
     id: p.id,
