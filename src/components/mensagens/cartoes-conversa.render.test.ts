@@ -114,3 +114,14 @@ test("CR-9 (Pista 3, K1): o hook devolve os cartões só pela chave da conversa 
   assert.match(src, /return \[dadosDaConversaAtual\(carregado, chave\), recarregar\] as const;/);
   assert.doesNotMatch(src, /carregado\?\.dados/);
 });
+
+test("CR-10 (Pista 3, T5): a recusa do servidor ao retirar aparece no cartão — nunca fica escondida", async () => {
+  const { ErroDoRetirar } = await import("./cartoes-conversa.tsx");
+  const recusa = "Só dá para retirar a sua contraproposta enquanto a outra parte não respondeu.";
+  assert.match(render(createElement(ErroDoRetirar, { erro: recusa })), new RegExp(`<p role="alert"[^>]*data-testid="conversa-retirar-erro"[^>]*>${recusa}</p>`));
+  assert.equal(render(createElement(ErroDoRetirar, { erro: null })), "");
+  // No cartão: o que o onRetirar devolve (ou a falha de rede) vai para o erro, e o erro desenha-se dentro do cartão.
+  const src = readFileSync(new URL("./cartoes-conversa.tsx", import.meta.url), "utf8");
+  assert.match(src, /const e = await onRetirar\(cartao\.id\)\.catch\(\(\) => "[^"]+"\);\s*setRetirando\(false\);\s*setErro\(e\);/);
+  assert.match(src, /<ErroDoRetirar erro=\{erro\} \/>/);
+});

@@ -119,13 +119,19 @@ export function CartaoPropostaConversa({
           {retirando ? "Retirando…" : "Retirar a contraproposta"}
         </button>
       )}
-      {erro && (
-        <p role="alert" className="mt-2 text-center text-xs text-red-700" data-testid="conversa-retirar-erro">
-          {erro}
-        </p>
-      )}
+      <ErroDoRetirar erro={erro} />
       {cartao.nota && <p className="mt-2 text-center text-xs text-muted" data-testid="conversa-cartao-proposta-nota">{cartao.nota}</p>}
     </div>
+  );
+}
+
+/** A recusa do servidor (ou a falha de rede) ao retirar a contraproposta, dentro do cartão. */
+export function ErroDoRetirar({ erro }: { erro: string | null }) {
+  if (!erro) return null;
+  return (
+    <p role="alert" className="mt-2 text-center text-xs text-red-700" data-testid="conversa-retirar-erro">
+      {erro}
+    </p>
   );
 }
 

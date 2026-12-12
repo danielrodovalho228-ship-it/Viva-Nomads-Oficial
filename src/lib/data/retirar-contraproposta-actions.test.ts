@@ -21,9 +21,11 @@ const CONV = "conv-1";
 type Linha = Record<string, unknown>;
 const versao = (n: number, autor: string, criada_em: string): Linha => ({ id: `v${n}`, proposta_id: PROP, versao: n, autor, valor_base: 3000 + n, criada_em });
 
-function banco(usuario: string | null, o: { status?: string; versaoAtual?: number; validaAte?: string; falharDeleteVersao?: boolean; respostaNoMeio?: boolean } = {}) {
+function banco(usuario: string | null, o: { status?: string; versaoAtual?: number; validaAte?: string; falharDeleteVersao?: boolean; respostaNoMeio?: boolean; contraNoMeio?: boolean; semAnterior?: boolean; semAtual?: boolean } = {}) {
   const versaoAtual = o.versaoAtual ?? 2;
-  const vs = [versao(1, "owner", "2026-12-11T10:00:00Z"), versao(2, "tenant", "2026-12-12T09:00:00Z"), versao(3, "owner", "2026-12-12T10:00:00Z")].slice(0, versaoAtual);
+  const vs = [versao(1, "owner", "2026-12-11T10:00:00Z"), versao(2, "tenant", "2026-12-12T09:00:00Z"), versao(3, "owner", "2026-12-12T10:00:00Z")]
+    .slice(0, versaoAtual)
+    .filter((v) => !(o.semAnterior && v.versao === versaoAtual - 1) && !(o.semAtual && v.versao === versaoAtual));
   const t: Record<string, Linha[]> = {
     propostas: [
       {
@@ -46,11 +48,17 @@ function banco(usuario: string | null, o: { status?: string; versaoAtual?: numbe
   const consulta = (tabela: string) => {
     leituras.push(tabela);
     const filtros: ((l: Linha) => boolean)[] = [];
+    const colunas: string[] = [];
     let acao: { tipo: "select" } | { tipo: "update"; valores: Linha } | { tipo: "delete" } = { tipo: "select" };
     const casam = () => (t[tabela] ?? []).filter((l) => filtros.every((f) => f(l)));
     const executar = () => {
       const alvo = casam();
       if (acao.tipo === "update") {
+        // Pista 3 (V2): o update da proposta só vale com a guarda de corrida (a versão de agora no filtro).
+        if (tabela === "propostas" && !colunas.includes("versao_atual")) {
+          escritas.push("update propostas SEM a guarda de corrida");
+          return { data: null, error: { message: "update da proposta sem a guarda de corrida" } };
+        }
         const valores = acao.valores;
         for (const l of alvo) Object.assign(l, valores);
         escritas.push(`update ${tabela} ${alvo.length}`);
@@ -63,11 +71,13 @@ function banco(usuario: string | null, o: { status?: string; versaoAtual?: numbe
       const copia = alvo.map((l) => ({ ...l }));
       // Corrida: a outra parte aceita logo depois de a ação ler a proposta (antes do update).
       if (tabela === "propostas" && acao.tipo === "select" && o.respostaNoMeio) for (const l of alvo) l.status = "aceita";
+      // Corrida: a outra parte contrapropõe logo depois da leitura (a versão avança; o status continua "contraproposta").
+      if (tabela === "propostas" && acao.tipo === "select" && o.contraNoMeio) for (const l of alvo) l.versao_atual = 3;
       return { data: copia, error: null };
     };
     const q = {
       select() { return q; },
-      eq(c: string, v: unknown) { filtros.push((l) => l[c] === v); return q; },
+      eq(c: string, v: unknown) { colunas.push(c); filtros.push((l) => l[c] === v); return q; },
       in(c: string, vs: unknown[]) { filtros.push((l) => vs.includes(l[c])); return q; },
       like(c: string, padrao: string) {
         const re = new RegExp("^" + padrao.split("%").map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join(".*") + "$");
@@ -101,6 +111,7 @@ type Banco = ReturnType<typeof banco>;
 const G = globalThis as unknown as { __CC: Banco };
 
 const { retirarContraproposta } = await import("./retirar-contraproposta-actions.ts");
+const { MSG_RETIRAR_MUDOU } = await import("../propostas/retirar.ts");
 
 test("RA-1: a moradora retira a v2 — a versão sai, a proposta volta à v1 'vista' com o prazo da v1, o cartão da v2 sai da conversa", async () => {
   G.__CC = banco(MORADORA);
@@ -172,6 +183,32 @@ test("RA-8: id que não é UUID nem chega ao banco", async () => {
   G.__CC = banco(MORADORA);
   assert.equal((await retirarContraproposta("1 or 1=1")).ok, false);
   assert.deepEqual(G.__CC.leituras, []);
+});
+
+test("RA-9 (Pista 3, V2): a outra parte contrapropõe no meio — a versão avançou: nada é retirado nem apagado", async () => {
+  G.__CC = banco(MORADORA, { contraNoMeio: true });
+  const r = await retirarContraproposta(PROP);
+  assert.deepEqual(r, { ok: false, error: MSG_RETIRAR_MUDOU });
+  assert.equal(G.__CC.t.propostas[0].versao_atual, 3);
+  assert.equal(G.__CC.t.propostas[0].status, "contraproposta");
+  assert.deepEqual(G.__CC.t.proposta_versoes.map((v) => v.versao), [1, 2]);
+  assert.equal(G.__CC.t.messages.length, 4);
+  assert.ok(!G.__CC.escritas.some((e) => e.startsWith("delete")), "nada apagado");
+});
+
+test("RA-10 (Pista 3, V7): sem a versão anterior no banco — MSG_RETIRAR_MUDOU, sem update e sem apagar nada", async () => {
+  G.__CC = banco(MORADORA, { semAnterior: true });
+  const r = await retirarContraproposta(PROP);
+  assert.deepEqual(r, { ok: false, error: MSG_RETIRAR_MUDOU });
+  assert.deepEqual(G.__CC.escritas, []);
+  assert.equal(G.__CC.t.propostas[0].versao_atual, 2);
+  assert.equal(G.__CC.t.messages.length, 4);
+});
+
+test("RA-11: sem a versão vigente no banco — MSG_RETIRAR_MUDOU, sem update e sem apagar nada", async () => {
+  G.__CC = banco(MORADORA, { semAtual: true });
+  assert.deepEqual(await retirarContraproposta(PROP), { ok: false, error: MSG_RETIRAR_MUDOU });
+  assert.deepEqual(G.__CC.escritas, []);
 });
 
 test("RA-6: nenhum aviso — o notify do harness lança, e a fonte da ação não chama notify, avisos nem resolverAvisos", async () => {

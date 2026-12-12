@@ -57,19 +57,20 @@ export async function retirarContraproposta(propostaId: string): Promise<Resulta
   const versoes = (vs ?? []) as { versao: number; autor: Autor; criada_em: string }[];
   const atual = versoes.find((v) => v.versao === p.versao_atual);
   const anterior = versoes.find((v) => v.versao === p.versao_atual - 1);
+  // A versão vigente sumiu entre a leitura da proposta e esta: a proposta mudou. (Sem a ANTERIOR, a regra diz o mesmo.)
+  if (!atual) return { ok: false, error: MSG_RETIRAR_MUDOU };
   const decisao = estadoAntesDaContraproposta({
     status: p.status,
     versaoAtual: p.versao_atual,
     quem: papel,
-    autorUltimaVersao: atual?.autor ?? (papel === "owner" ? "tenant" : "owner"),
+    autorUltimaVersao: atual.autor,
     vistoEm: p.visto_em,
     validadeDias: p.validade_dias,
     validaAte: p.valida_ate,
-    criadaEmAnterior: anterior?.criada_em ?? "",
+    criadaEmAnterior: anterior?.criada_em ?? null,
     agora: new Date(),
   });
   if (!decisao.ok) return { ok: false, error: decisao.erro };
-  if (!atual || !anterior) return { ok: false, error: MSG_RETIRAR_MUDOU };
 
   const agora = new Date().toISOString();
   const { data: voltou } = await admin

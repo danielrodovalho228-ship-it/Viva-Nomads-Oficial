@@ -5,7 +5,7 @@
 */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { estadoAntesDaContraproposta, inicioDoCartaoDaContraproposta, MSG_RETIRAR_NAO_PODE, MSG_RETIRAR_EXPIROU } from "./retirar.ts";
+import { estadoAntesDaContraproposta, inicioDoCartaoDaContraproposta, MSG_RETIRAR_NAO_PODE, MSG_RETIRAR_EXPIROU, MSG_RETIRAR_MUDOU } from "./retirar.ts";
 
 const AGORA = new Date("2026-12-12T12:00:00Z");
 const base = {
@@ -46,4 +46,9 @@ test("RT-4: com o prazo da contraproposta vencido (ainda sem o carimbo de expira
 
 test("RT-5: o início do cartão que a contraproposta deixou na conversa (o mesmo texto que o envio grava)", () => {
   assert.equal(inicioDoCartaoDaContraproposta("ORC-2026-0087", 2), "Contraproposta ORC-2026-0087 (versão 2).");
+});
+
+test("RT-6 (Pista 3, V7): sem a rodada anterior (ou com a data dela ilegível) — 'a proposta mudou', nunca um erro", () => {
+  for (const criadaEmAnterior of [null, "", "não é data"])
+    assert.deepEqual(estadoAntesDaContraproposta({ ...base, criadaEmAnterior }), { ok: false, erro: MSG_RETIRAR_MUDOU }, String(criadaEmAnterior));
 });

@@ -11,6 +11,7 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, criar
   3. o dono vê o mesmo cartão como "oferta de …" com a vez dele;
   4. a ficha "Sobre esta conversa" é a mesma para os dois lados (passos), sem o campo de escrever, e volta à conversa;
   5. sem motivo partilhado, o pedido não mostra motivo;
+  8. (Pista 3, T5) a recusa do servidor ao retirar aparece no cartão (conversa-retirar-erro) e nada é retirado;
   7. (Pista 3, K1) trocar da conversa A para a B nunca mostra os cartões de A em B, nem enquanto a resposta de B
      não chega (a leitura de B é atrasada de propósito);
   6. "Retirar a contraproposta" (tela 12; decisão do Gerente sobre o #4602): só no cartão de quem a fez; retirar volta a
@@ -155,7 +156,7 @@ test.describe("T2440 — Mensagens, fatia 1: os cartões dentro da conversa", ()
       await rota.continue().catch(() => {});
     });
     await page.getByTestId("mensagens-conversa").filter({ hasText: TITULO_B }).first().click();
-    await expect(page.getByText("Olá! O studio continua livre.")).toBeVisible({ timeout: 10_000 });
+    await expect(page.locator("section").getByText("Olá! O studio continua livre.")).toBeVisible({ timeout: 10_000 });
     // Ainda dentro da janela: nada de A (pedido, motivo, proposta) na conversa B.
     expect(await page.getByTestId("conversa-pedido").count()).toBe(0);
     expect(await page.getByTestId("conversa-pedido-motivo").count()).toBe(0);
@@ -176,6 +177,25 @@ test.describe("T2440 — Mensagens, fatia 1: os cartões dentro da conversa", ()
     await page.context().close();
   });
 
+  test("390 px — a recusa do servidor ao retirar aparece no cartão (Pista 3, T5)", async ({ browser }) => {
+    const page = await abrirConversa(browser, mor.email, 390);
+    const retirar = page.getByTestId("conversa-retirar-contraproposta");
+    await expect(retirar).toBeVisible({ timeout: 20_000 });
+    // Com a página aberta, o dono responde (aceita) no outro lado: a retirada já não cabe e o servidor recusa.
+    await adm().from("propostas").update({ status: "aceita" }).eq("id", ids.proposta ?? "");
+    try {
+      await retirar.click();
+      await expect(page.getByTestId("conversa-retirar-erro")).toHaveText("Só dá para retirar a sua contraproposta enquanto a outra parte não respondeu.", { timeout: 20_000 });
+      await page.screenshot({ path: "tests/laboratorio/saida/t2440-retirar-recusado-390.png", fullPage: false });
+      // Nada foi retirado: as duas versões continuam.
+      const { data: vs } = await adm().from("proposta_versoes").select("versao").eq("proposta_id", ids.proposta ?? "").order("versao");
+      expect((vs ?? []).map((v) => v.versao)).toEqual([1, 2]);
+    } finally {
+      await adm().from("propostas").update({ status: "contraproposta" }).eq("id", ids.proposta ?? "");
+      await page.context().close();
+    }
+  });
+
   test("390 px — a moradora retira a contraproposta: volta a 1ª versão aos dois lados, sem aviso nenhum", async ({ browser }) => {
     const avisosAntes = await avisosDasPartes();
     const page = await abrirConversa(browser, mor.email, 390);
@@ -191,8 +211,8 @@ test.describe("T2440 — Mensagens, fatia 1: os cartões dentro da conversa", ()
     await expect(cartao.locator('[data-linha="Total por mês"]')).toContainText("R$ 3.200");
     await expect(cartao).toHaveAttribute("data-minha-vez", "1");
     await expect(page.getByTestId("conversa-retirar-contraproposta")).toHaveCount(0);
-    await expect(page.getByText(/\(versão 2\)/)).toHaveCount(0);
-    await expect(page.getByText("Fiz a contraproposta no cartão.")).toBeVisible();
+    await expect(page.locator("section").getByText(/\(versão 2\)/)).toHaveCount(0);
+    await expect(page.locator("section").getByText("Fiz a contraproposta no cartão.")).toBeVisible();
     await page.screenshot({ path: "tests/laboratorio/saida/t2440-retirar-depois-390.png", fullPage: false });
     await page.context().close();
 

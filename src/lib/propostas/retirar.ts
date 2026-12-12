@@ -22,15 +22,18 @@ export function estadoAntesDaContraproposta(e: {
   validadeDias: number;
   /** O prazo da contraproposta que se quer retirar. */
   validaAte: string | null;
-  /** Quando a rodada anterior foi criada: o prazo dela recomeça daí, como quando foi enviada. */
-  criadaEmAnterior: string;
+  /** Quando a rodada anterior foi criada: o prazo dela recomeça daí, como quando foi enviada. Sem ela, não há para onde voltar. */
+  criadaEmAnterior: string | null;
   agora: Date;
 }): EstadoAnterior {
   if (e.status !== "contraproposta" || e.versaoAtual < 2 || e.quem !== e.autorUltimaVersao) return { ok: false, erro: MSG_RETIRAR_NAO_PODE };
   if (e.validaAte && Date.parse(e.validaAte) <= e.agora.getTime()) return { ok: false, erro: MSG_RETIRAR_EXPIROU };
+  // Pista 3 (V7): sem a rodada anterior (ou com a data ilegível) não há estado para onde voltar.
+  const criadaAnterior = e.criadaEmAnterior ? Date.parse(e.criadaEmAnterior) : Number.NaN;
+  if (!Number.isFinite(criadaAnterior)) return { ok: false, erro: MSG_RETIRAR_MUDOU };
   const versaoAtual = e.versaoAtual - 1;
   const status: StatusProposta = versaoAtual >= 2 ? "contraproposta" : e.vistoEm ? "vista" : "enviada";
-  return { ok: true, status, versaoAtual, validaAte: validaAteDe(e.validadeDias, new Date(e.criadaEmAnterior)) };
+  return { ok: true, status, versaoAtual, validaAte: validaAteDe(e.validadeDias, new Date(criadaAnterior)) };
 }
 
 /** O começo do cartão que a contraproposta deixou na conversa (o texto que responderProposta grava). */
