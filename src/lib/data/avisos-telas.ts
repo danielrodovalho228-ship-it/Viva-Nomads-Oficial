@@ -33,7 +33,7 @@ export async function avisosParaAsTelas(limite: number): Promise<AvisosDasTelas 
   const candidatos = avisos.filter(
     (a) => !a.resolvido_em && (ehAvisoDeVisitaDeAvaliacao(a.evento) || (a.prioridade === "critico" && (a.evento === "contract_status" || a.evento === "estadia_aditivo_proposto" || a.evento === "visita_pedida"))),
   );
-  let conferidos: AvisoTela[] = avisos;
+  let conferidos: typeof avisos = avisos;
   if (candidatos.length) {
     const supabase = await createClient();
     const uid = supabase ? (await supabase.auth.getUser()).data.user?.id : null;
