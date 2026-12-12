@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Check-in e check-out completos no computador (padrão F1) — Viva Nomads</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:#dfe5e1;color:#1c2b26;padding:26px 18px 60px}
+h1{font-size:21px;text-align:center;color:#14342a}
+.sub{max-width:920px;margin:8px auto 22px;text-align:center;color:#40534b;font-size:14px;line-height:1.55}
+.page{max-width:1120px;margin:0 auto;background:#fff;border-radius:18px;box-shadow:0 10px 34px rgba(10,40,30,.16);overflow:hidden}
+.hd{display:flex;align-items:center;gap:10px;padding:13px 26px;border-bottom:1px solid #e4eae6}
+.logo{display:flex;align-items:center;gap:7px;font-size:19px;font-weight:800}
+.logo .viva{color:#1b5fc1}.logo .nom{color:#3d8b37}
+.bell{margin-left:auto;position:relative;width:36px;height:36px;display:flex;align-items:center;justify-content:center}
+.bell .n{position:absolute;top:0;right:0;background:#c0392b;color:#fff;font-size:10px;font-weight:800;border-radius:999px;padding:1px 5px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#5b6b8c;color:#fff;font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center}
+.wrap{padding:22px 26px 30px}
+.back{color:#177245;font-weight:700;font-size:14.5px;margin-bottom:10px}
+.ttl{font-size:24px;font-weight:800}
+.ctx{font-size:14.5px;color:#40534b;margin-top:5px}
+.pill{display:inline-block;border:1.6px dashed #9db3a8;color:#33523f;font-size:12.5px;font-weight:700;border-radius:999px;padding:5px 12px;margin-top:10px}
+.card{border:1px solid #e4eae6;border-radius:16px;padding:20px;margin-top:16px}
+.sec{font-size:16.5px;font-weight:800;margin-bottom:8px}
+.txt{font-size:14.5px;line-height:1.55;color:#33523f}
+.no{font-size:12.5px;color:#6b7d74;line-height:1.5;margin-top:6px}
+.hero{height:230px;border-radius:16px;background-size:cover;background-position:center;margin-top:16px}
+.mom{background:#fff;border:1px solid #e4eae6;border-radius:14px;padding:16px;margin-top:14px}
+.mom .lab{font-size:13px;font-weight:800;color:#33523f;margin-bottom:8px}
+.seg{display:flex;gap:8px;max-width:430px}
+.seg span{flex:1;text-align:center;font-size:13.5px;font-weight:700;border:1.6px solid #cfd9d3;border-radius:999px;padding:8px 0;color:#33523f}
+.seg span.on{background:#1c2b26;color:#fff;border-color:#1c2b26}
+.role{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid #edf1ee}
+.role:last-of-type{border-bottom:none}
+.rav{width:44px;height:44px;border-radius:50%;background:#0b5136;color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none}
+.role b{font-size:15px}.role p{font-size:13px;color:#40534b}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.stats .lab{font-size:12.5px;color:#6b7d74}
+.stats .val{font-size:17px;font-weight:800;margin-top:2px}
+.cta{display:inline-block;text-align:center;background:#0b5136;color:#fff;font-weight:800;font-size:16px;border-radius:14px;padding:15px 30px;margin-top:16px}
+.cta.o{background:#fff;color:#0b5136;border:1.6px solid #0b5136}
+.note{font-size:12.5px;color:#6b7d74;margin-top:10px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.room{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #edf1ee}
+.room:last-of-type{border-bottom:none}
+.room .th{width:56px;height:56px;border-radius:10px;background-size:cover;background-position:center;flex:none}
+.room b{font-size:15px;display:block}
+.room p{font-size:12.5px;color:#6b7d74;margin-top:2px}
+.stt{margin-left:auto;font-size:12px;font-weight:800;border-radius:999px;padding:5px 11px;white-space:nowrap}
+.stt.ok{background:#e2f2e6;color:#177245}
+.stt.cur{background:#1c2b26;color:#fff}
+.stt.pen{border:1.4px solid #cfd9d3;color:#40534b}
+.bar{height:8px;background:#e4eae6;border-radius:99px;margin-top:8px}
+.bar i{display:block;height:100%;background:#177245;border-radius:99px}
+.fotos{display:flex;gap:12px}
+.foto{flex:1}
+.foto .im{height:170px;border-radius:10px;background-size:cover;background-position:center}
+.foto p{text-align:center;font-size:12.5px;color:#6b7d74;margin-top:5px}
+.field{border:1px solid #cfd9d3;border-radius:12px;padding:12px 13px;color:#8aa094;font-size:14.5px;min-height:64px}
+.rule{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #edf1ee;font-size:14.5px}
+.rule:last-of-type{border-bottom:none}
+.btns{display:flex;gap:10px;margin-top:12px}
+.btns .cta{margin-top:0;flex:1}
+.cap{max-width:1120px;margin:12px auto 26px;text-align:center;color:#40534b;font-size:13.5px}
+</style>
+</head>
+<body>
+<h1>Check-in e check-out: o fluxo completo, no computador</h1>
+<p class="sub">As mesmas telas do telemóvel, no padrão da vistoria: momento, quem faz o quê, os números da visita, o roteiro com progresso e o acerto com a prova de cada desconto.</p>
+<div class="page"><div class="hd"><span class="logo"><svg width="30" height="30" viewBox="0 0 32 32"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="7" fill="url(#lg)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span><span class="nom">Nomads</span></span></span><span class="bell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1c2b26" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5a6 6 0 0 1 12 0c0 4 1.5 5.4 1.5 5.4h-15S6 13.5 6 9.5"/><path d="M10 18.5a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div><div class="wrap"><p class="back">← Voltar</p><p class="ttl">A sua chegada</p>
+<p class="ctx">Casa 3 quartos, Tibery · Entrada em 10/12, a partir das 14h</p>
+<div class="two">
+<div class="card"><p class="sec">Endereço completo</p>
+<p class="txt">Rua das Palmeiras, 1234 · Tibery, Uberlândia (MG)</p>
+<p class="no">O endereço exato só aparece depois do aceite. Antes, a página do anúncio mostra só a zona.</p>
+<div class="btns"><span class="cta o"><img src="https://cdn.simpleicons.org/waze/0b5136" alt="Waze" style="height:19px;vertical-align:-4px;margin-right:7px">Waze</span><span class="cta o"><img src="https://cdn.simpleicons.org/googlemaps/0b5136" alt="Google Maps" style="height:19px;vertical-align:-4px;margin-right:7px">Google Maps</span></div></div>
+<div class="card"><p class="sec">Como entrar</p>
+<p class="txt">Fechadura com código. O código chega aqui no dia da entrada e muda a cada estadia.</p>
+<p class="sec" style="margin-top:14px">Ao chegar</p>
+<p class="txt">Faça a <b>vistoria de entrada em até 48 horas</b>. É ela que regista como o imóvel estava quando você entrou.</p></div></div>
+<span class="cta">Ir para a vistoria de entrada</span></div></div>
+<p class="cap">1 · A chegada: as instruções que só existem depois do aceite.</p>
+<div class="page"><div class="hd"><span class="logo"><svg width="30" height="30" viewBox="0 0 32 32"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="7" fill="url(#lg)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span><span class="nom">Nomads</span></span></span><span class="bell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1c2b26" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5a6 6 0 0 1 12 0c0 4 1.5 5.4 1.5 5.4h-15S6 13.5 6 9.5"/><path d="M10 18.5a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div><div class="wrap"><p class="back">← Voltar</p><p class="ttl">Vistoria de entrada</p>
+<p class="ctx">Casa 3 quartos para famílias em transição · Tibery, Uberlândia</p>
+<span class="pill">Rascunho até a aceitação</span>
+<div class="hero" style="background-image:url('https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=1000&q=60&auto=format&fit=crop')"></div>
+<div class="mom"><p class="lab">Momento</p><div class="seg"><span class="">Selo</span><span class="on">Check-in</span><span class="">Check-out</span></div>
+<p class="txt" style="margin-top:10px">Entrada da Marina em 10/12. Contrato VN-2611-0087, estadia de 4 meses.</p></div>
+<div class="two">
+<div class="card"><p class="sec">Quem faz o quê</p>
+<div class="role"><span class="rav">MC</span><div><b>Marina Costa</b><p>Moradora · faz a captura, cômodo por cômodo</p></div></div>
+<div class="role"><span class="rav">PM</span><div><b>Paulo Mendes</b><p>Proprietário · confere e aceita ou contesta cada item</p></div></div></div>
+<div class="card"><p class="sec">A visita</p><div class="stats" style="grid-template-columns:1fr 1fr">
+<div><p class="lab">Cômodos</p><p class="val">8</p></div>
+<div><p class="lab">Tempo estimado</p><p class="val">cerca de 35 min</p></div>
+<div><p class="lab">Itens do inventário</p><p class="val">49</p></div>
+<div><p class="lab">Dentro do raio do endereço</p><p class="val" style="color:#177245">Sim</p></div></div>
+<p class="sec" style="margin-top:16px">Antes de começar</p>
+<p class="txt">Acenda as luzes e abra as cortinas. Pessoas e documentos não podem aparecer nas fotos: tire do quadro antes de fotografar.</p></div></div>
+<span class="cta">Começar pela fachada</span>
+<p class="note">Até o Paulo aceitar, isto é um rascunho e não vale como registro.</p></div></div>
+<p class="cap">2 · Vistoria de entrada: momento, quem faz o quê, os números da visita.</p>
+<div class="page"><div class="hd"><span class="logo"><svg width="30" height="30" viewBox="0 0 32 32"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="7" fill="url(#lg)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span><span class="nom">Nomads</span></span></span><span class="bell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1c2b26" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5a6 6 0 0 1 12 0c0 4 1.5 5.4 1.5 5.4h-15S6 13.5 6 9.5"/><path d="M10 18.5a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div><div class="wrap"><p class="back">← Voltar</p><p class="ttl">Roteiro da vistoria</p>
+<p class="ctx">Check-in · Casa 3 quartos, Tibery</p>
+<span class="pill">Rascunho até a aceitação</span>
+<div class="two">
+<div class="card"><p class="sec">Os cômodos</p>
+<div class="room"><span class="th" style="background-image:url('https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=1000&q=60&auto=format&fit=crop')"></span><div><b>Fachada e entrada</b><p>3 min · 4 de 4 itens</p></div><span class="stt ok">✓ Feita</span></div>
+<div class="room"><span class="th" style="background-image:url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=700&q=60&auto=format&fit=crop')"></span><div><b>Sala</b><p>6 min · 9 de 9 itens</p></div><span class="stt ok">✓ Feita</span></div>
+<div class="room"><span class="th" style="background-image:url('https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=700&q=60&auto=format&fit=crop')"></span><div><b>Cozinha</b><p>7 min · 4 de 11 itens</p></div><span class="stt cur">Em curso</span></div>
+<div class="room"><span class="th" style="background-image:url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=700&q=60&auto=format&fit=crop')"></span><div><b>Quarto 1 (casal)</b><p>5 min · 7 itens</p></div><span class="stt pen">Por fazer</span></div>
+<div class="room"><span class="th" style="background-image:url('https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=1000&q=60&auto=format&fit=crop')"></span><div><b>Quintal e área de serviço</b><p>3 min · 3 itens</p></div><span class="stt pen">Por fazer</span></div></div>
+<div class="card"><p class="sec">Progresso</p>
+<p style="font-size:22px;font-weight:800">2 de 8 cômodos</p>
+<div class="bar"><i style="width:25%"></i></div>
+<div class="stats" style="grid-template-columns:1fr 1fr;margin-top:14px">
+<div><p class="lab">Fotos</p><p class="val" style="font-size:15.5px">17 de 52</p></div>
+<div><p class="lab">Faltam</p><p class="val" style="font-size:15.5px">cerca de 24 min</p></div>
+<div><p class="lab">Vídeo do percurso</p><p class="val" style="font-size:15.5px">4 min 12 s</p></div>
+<div><p class="lab">Itens marcados</p><p class="val" style="font-size:15.5px">17 de 49</p></div></div>
+<p class="txt" style="margin-top:14px">O progresso fica guardado neste aparelho e na sua conta. Pode parar e voltar depois.</p>
+<span class="cta">Continuar na cozinha</span></div></div></div></div>
+<p class="cap">3 · Roteiro da vistoria: os cômodos e o progresso.</p>
+<div class="page"><div class="hd"><span class="logo"><svg width="30" height="30" viewBox="0 0 32 32"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="7" fill="url(#lg)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span><span class="nom">Nomads</span></span></span><span class="bell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1c2b26" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5a6 6 0 0 1 12 0c0 4 1.5 5.4 1.5 5.4h-15S6 13.5 6 9.5"/><path d="M10 18.5a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div><div class="wrap"><p class="back">← Voltar</p><p class="ttl">Vistoria de saída</p>
+<p class="ctx">Casa 3 quartos para famílias em transição · Tibery, Uberlândia</p>
+<span class="pill">Rascunho até a aceitação</span>
+<div class="hero" style="background-image:url('https://images.unsplash.com/photo-1568605114967-8130f3a36994?w=1000&q=60&auto=format&fit=crop')"></div>
+<div class="mom"><p class="lab">Momento</p><div class="seg"><span class="">Selo</span><span class="">Check-in</span><span class="on">Check-out</span></div>
+<p class="txt" style="margin-top:10px">Saída da Marina em 10/04. Contrato VN-2611-0087, estadia de 4 meses. Na saída, cada foto nova fica ao lado da foto da entrada, e as chaves ficam registadas.</p></div>
+<div class="two">
+<div class="card"><p class="sec">Quem faz o quê</p>
+<div class="role"><span class="rav">MC</span><div><b>Marina Costa</b><p>Moradora · faz a captura, cômodo por cômodo</p></div></div>
+<div class="role"><span class="rav">PM</span><div><b>Paulo Mendes</b><p>Proprietário · confere e aceita ou contesta cada item</p></div></div></div>
+<div class="card"><p class="sec">A visita</p><div class="stats" style="grid-template-columns:1fr 1fr">
+<div><p class="lab">Cômodos</p><p class="val">8</p></div>
+<div><p class="lab">Tempo estimado</p><p class="val">cerca de 35 min</p></div>
+<div><p class="lab">Itens do inventário</p><p class="val">49</p></div>
+<div><p class="lab">Dentro do raio do endereço</p><p class="val" style="color:#177245">Sim</p></div></div>
+<p class="sec" style="margin-top:16px">Antes de começar</p>
+<p class="txt">Acenda as luzes e abra as cortinas. Pessoas e documentos não podem aparecer nas fotos: tire do quadro antes de fotografar.</p></div></div>
+<span class="cta">Começar pela fachada</span>
+<p class="note">Até o Paulo aceitar, isto é um rascunho e não vale como registro.</p></div></div>
+<p class="cap">4 · Vistoria de saída: a mesma tela no check-out.</p>
+<div class="page"><div class="hd"><span class="logo"><svg width="30" height="30" viewBox="0 0 32 32"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="7" fill="url(#lg)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span><span class="nom">Nomads</span></span></span><span class="bell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1c2b26" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5a6 6 0 0 1 12 0c0 4 1.5 5.4 1.5 5.4h-15S6 13.5 6 9.5"/><path d="M10 18.5a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div><div class="wrap"><p class="back">← Voltar</p><p class="ttl">Contestação</p>
+<p class="ctx">Sala · Vistoria de saída · Casa 3 quartos, Tibery</p>
+<div class="card"><p class="sec">O item contestado</p>
+<p class="txt">O Paulo registou uma marca nova na parede da sala. Você pode aceitar ou contestar com o motivo.</p>
+<div class="fotos" style="margin-top:12px"><div class="foto"><div class="im" style="background-image:url('https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?w=700&q=60&auto=format&fit=crop')"></div><p>Entrada</p></div><div class="foto"><div class="im" style="background-image:url('https://images.unsplash.com/photo-1600566753086-00f18fb6b3ea?w=700&q=60&auto=format&fit=crop')"></div><p>Saída</p></div></div>
+<p class="sec" style="margin-top:16px">Motivo da contestação</p>
+<div class="field">Ex.: A marca já estava na entrada, aparece na foto da vistoria.</div>
+<p class="no" style="margin-top:10px">Se os dois lados não concordarem, a equipe da Viva decide o que fica tratado, com as fotos dos dois lados. A Viva não decide quem paga: isso segue o contrato e o acerto.</p>
+<span class="cta">Enviar contestação</span>
+<p class="note">Depois de confirmar ou contestar, a vistoria não pode mais ser alterada.</p></div></div></div>
+<p class="cap">5 · Contestação: o motivo e as fotos dos dois lados.</p>
+<div class="page"><div class="hd"><span class="logo"><svg width="30" height="30" viewBox="0 0 32 32"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1b5fc1"/><stop offset="1" stop-color="#3d8b37"/></linearGradient></defs><rect width="32" height="32" rx="7" fill="url(#lg)"/><path d="M10 23V9l12 14V9" stroke="#fff" stroke-width="3.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span><span class="viva">Viva</span><span class="nom">Nomads</span></span></span><span class="bell"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1c2b26" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9.5a6 6 0 0 1 12 0c0 4 1.5 5.4 1.5 5.4h-15S6 13.5 6 9.5"/><path d="M10 18.5a2.2 2.2 0 0 0 4 0"/></svg><span class="n">2</span></span><span class="avatar">MC</span></div><div class="wrap"><p class="back">← Voltar</p><p class="ttl">Acerto de saída</p>
+<p class="ctx">Contrato VN-2611-0087 · Estadia de 4 meses, encerrada em 10/04</p>
+<span class="pill" style="border-color:#177245;color:#177245">Vistoria de saída aceita pelos dois lados</span>
+<div class="two">
+<div class="card"><p class="sec">A conta da caução</p>
+<div class="rule"><b>Caução da estadia</b><span>R$ 4.100</span></div>
+<div class="rule"><b>Pintura da parede da sala</b><span>− R$ 350</span></div>
+<p class="no">Com as fotos de entrada e de saída, na vistoria. Sem foto, não há desconto.</p>
+<div class="rule"><b>Total a devolver</b><span><b>R$ 3.750</b></span></div></div>
+<div class="card"><p class="sec">Devolução</p>
+<p class="txt">Confirmada pelo Paulo. O valor volta ao meio de pagamento da caução.</p>
+<p class="sec" style="margin-top:14px">Termo de devolução</p>
+<p class="txt">O documento da devolução da caução, com as chaves registadas. Fica guardado nos documentos do contrato.</p>
+<p class="txt" style="margin-top:6px;color:#177245;font-weight:700">Ver o termo (PDF) ›</p></div></div>
+<span class="cta">Avaliar a estadia</span>
+<p class="note">Estadia encerrada · Caução devolvida: R$ 3.750</p></div></div>
+<p class="cap">6 · Acerto e devolução: cada desconto com a sua prova e o termo guardado.</p>
+</body>
+</html>
