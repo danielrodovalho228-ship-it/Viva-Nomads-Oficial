@@ -71,7 +71,9 @@ async function enviar(page: Page, c: Cenario, pctEsperado: string, taxaEsperada:
   await page.getByTestId("proposta-data").fill(emDias(10));
   // E562 (telas): sem "Número de meses" — a estadia vem em dias; 4 meses = saída 120 dias depois da entrada.
   await page.getByTestId("proposta-saida").fill(emDias(130));
-  await page.getByLabel("Consumo estimado (R$/mês)").fill("200");
+  // ASSERÇÃO ALTERADA no #4563, item 9 (decisão do coordenador): o campo "Consumo estimado (R$/mês)" passa a
+  // "Contas (valor fixo por mês)", palavra por palavra.
+  await page.getByLabel("Contas (valor fixo por mês)").fill("200");
   await page.getByLabel("Limpeza de preparação (R$, única)").fill("450");
   await page.getByTestId("proposta-validade").selectOption("7");
   await expect(page.getByTestId("resumo-total-contrato")).toContainText("14.050");
