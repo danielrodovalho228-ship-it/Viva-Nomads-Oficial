@@ -357,6 +357,14 @@
         "t1449-varredura-bloco515"
       ]
     },
+    "/admin/dinheiro": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2453-central-f4d-dinheiro"
+      ]
+    },
     "/admin/financeiro": {
       "personas": [
         "admin"
