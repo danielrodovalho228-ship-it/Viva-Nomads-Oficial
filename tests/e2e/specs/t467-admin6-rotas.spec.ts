@@ -6,7 +6,7 @@ import { BARRA_ADMIN } from "../../../src/config/menu-admin";
 /*
   T467 — ADMIN-6: as rotas da barra do admin. Só no laboratório, com a sessão de admin em duas etapas.
    1. Toda folha da barra: <title> = "Rótulo — Admin · Viva Nomads", o <h1> = o rótulo da barra, e o item da barra
-      marcado como página atual.
+      marcado como página atual. Central, fatia 0: a folha nova "Registo de acções" (/admin/registo) entra aqui também.
    2. Retenção: "Simulado" só nos itens que não apagam de verdade, cada um com o porquê em uma linha.
    3. Qualidade: os sinais sem medição dizem o que falta gravar para medir (nada de "sem medição" solto).
 */
@@ -19,7 +19,8 @@ test.describe("T467 — ADMIN-6: rotas da barra do admin", () => {
   test.use({ storageState: authFile("admin"), viewport: { width: 1280, height: 900 } });
 
   test("1. título, h1 e rótulo da barra batem em todas as folhas", async ({ page }) => {
-    expect(FOLHAS.length).toBeGreaterThanOrEqual(27);
+    expect(FOLHAS.length).toBeGreaterThanOrEqual(28);
+    expect(FOLHAS.map((f) => f.href)).toContain("/admin/registo");
     for (const f of FOLHAS) {
       await page.goto(f.href, { waitUntil: "domcontentloaded" });
       await expect(page.locator("main h1").first(), f.href).toHaveText(f.rotulo, { timeout: 30_000 });
