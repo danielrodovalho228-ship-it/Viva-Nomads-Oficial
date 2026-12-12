@@ -15,7 +15,8 @@ const ids: Record<string, string> = {};
 
 const TELAS = [
   { rota: "/dashboard", marca: "inicio-dono-principal", nome: "Início do dono" },
-  { rota: "/dashboard/imoveis", marca: "cartao-anuncio-link", nome: "Meus imóveis" },
+  // E1467, fatia 2 (12/12): o "Cartão para compartilhar" saiu do cartão da lista — a marca do cartão é o "Ver o anúncio".
+  { rota: "/dashboard/imoveis", marca: "meu-anuncio-ver", nome: "Meus imóveis" },
 ] as const;
 
 test.describe("T664 — E230: o score do anúncio não aparece mais", () => {
