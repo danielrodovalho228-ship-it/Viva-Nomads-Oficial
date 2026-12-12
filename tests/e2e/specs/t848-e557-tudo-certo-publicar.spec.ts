@@ -113,7 +113,8 @@ test.describe("T848 — E557: 'Tudo certo' só com o Publicar liberado", () => {
       await expect(lista.getByTestId("v2-revisao-passo-10")).toContainText("Aceite do termo da IA");
       await expect(publicar).toBeDisabled();
       await expect(titulo).not.toHaveText("Tudo pronto para publicar");
-      await expect(titulo).toHaveText("Falta 1 item para publicar");
+      // Asserção alterada (etapa 10, 11/12): o título da lista é "Para publicar, falta: N".
+      await expect(titulo).toHaveText("Para publicar, falta: 1");
       await lista.screenshot({ path: `tests/laboratorio/saida/t848-travado-${largura}.png` });
 
       // Liberado: o mesmo título vira "Tudo pronto para publicar" e a lista fica sem grupos.
