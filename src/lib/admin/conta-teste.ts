@@ -20,8 +20,8 @@ export type DepsContaTeste = {
   ehAdmin: (userId: string) => Promise<boolean>;
   /** Cliente de serviço; null quando a chave de serviço não está configurada. */
   servico: {
-    /** Grava is_teste; devolve se alguma linha foi atualizada. */
-    gravarIsTeste: (perfilId: string, valor: boolean) => Promise<boolean>;
+    /** Grava is_teste (Central, fatia 3a: pela marcar_conta_teste, com quem marca no registo de acções); devolve se gravou. */
+    gravarIsTeste: (perfilId: string, valor: boolean, autorId: string) => Promise<boolean>;
     /** Slug do parceiro dessa conta (null se a conta não é parceira). */
     slugParceiro: (perfilId: string) => Promise<string | null>;
   } | null;
@@ -47,7 +47,7 @@ export async function mudarContaTeste(deps: DepsContaTeste, perfilId: unknown, m
   const userId = await deps.usuarioId();
   if (!userId || !(await deps.ehAdmin(userId))) return { ok: false, erro: "Sem permissão." };
   if (!deps.servico) return { ok: false, erro: "Indisponível agora." };
-  const gravou = await deps.servico.gravarIsTeste(perfilId, marcar);
+  const gravou = await deps.servico.gravarIsTeste(perfilId, marcar, userId);
   if (!gravou) return { ok: false, erro: "Não foi possível salvar. Tente de novo." };
   await deps.log(userId, marcar ? "marcar_teste" : "desmarcar_teste", perfilId);
   const slug = await deps.servico.slugParceiro(perfilId).catch(() => null);
