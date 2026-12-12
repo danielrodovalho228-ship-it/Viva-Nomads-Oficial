@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { anuncioPausadoPublico, getProperty, listProperties } from "@/lib/data/properties";
 import { AnuncioPausado } from "@/components/anuncio/anuncio-pausado";
+import { AnuncioIndisponivel } from "@/components/anuncio/anuncio-indisponivel";
+import { METADADOS_FORA_DO_PUBLICO, motivoForaDaBusca } from "@/lib/anuncio/visibilidade-publica";
 import { isExemplo } from "@/lib/demo-listing";
 import { donoEhContaTeste } from "@/lib/data/dono-conta-teste";
 import { descricaoAbaImovel, descricaoPartilhaImovel, marcadoComoExemplo, tituloComMarca } from "@/lib/anuncio/metadados-imovel";
@@ -31,6 +33,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     const pausado = await anuncioPausadoPublico(id);
     return pausado ? { title: `${pausado.titulo} (pausado)`, robots: { index: false, follow: true } } : { title: "Página não encontrada", robots: { index: false, follow: false } };
   }
+  // Adequação silenciosa: fora do público pela regra única — só o título, sem descrição nem valores, e fora do índice.
+  if (motivoForaDaBusca(property)) return { title: property.title, ...METADADOS_FORA_DO_PUBLICO };
 
   // E1297 perna B (ORDEM-1760): exemplo e anúncio de teste aberto pelo link levam a marca na aba e na partilha, e ficam
   // fora do Google; uma fonte só (marcadoComoExemplo → isExemplo, a função dos cartões da busca). O real fica igual.
@@ -69,6 +73,8 @@ export default async function PropertyDetailPage({ params }: Params) {
     if (pausado) return <AnuncioPausado titulo={pausado.titulo} cidade={pausado.cidade} />;
     notFound();
   }
+  // Adequação silenciosa: no ar, mas fora do público pela regra única (abaixo do padrão mínimo) — não é 404.
+  if (motivoForaDaBusca(property)) return <AnuncioIndisponivel titulo={property.title} cidade={property.city} />;
 
   const [similares, proprietario, exibicao59, autores, linkAprovado, estrutura, donoTeste] = await Promise.all([
     listProperties(),

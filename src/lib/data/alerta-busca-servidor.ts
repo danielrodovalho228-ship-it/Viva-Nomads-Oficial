@@ -14,6 +14,7 @@ import { resolverDestino, temposAte } from "@/lib/data/tempos";
 import type { ModoRota } from "@/lib/rotas/tempo";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getProperty } from "@/lib/data/properties";
+import { visivelPublicamente } from "@/lib/anuncio/visibilidade-publica";
 import { despacharProativos, despacharTodosProativos, enfileirarProativo } from "@/lib/notifications/proativos-servidor";
 import { imovelBateComBusca, type MinutosAte } from "@/lib/busca/alerta-busca";
 
@@ -46,7 +47,8 @@ export async function avisarBuscasDoImovel(imovelId: string): Promise<{ combinam
   const admin = createAdminClient();
   if (!admin) return { combinam: 0, enviados: 0 };
   const imovel = await getProperty(imovelId);
-  if (!imovel || imovel.status !== "active") return { combinam: 0, enviados: 0 };
+  // Adequação silenciosa: só o anúncio que a regra única deixa aparecer ao público dispara alertas.
+  if (!imovel || imovel.status !== "active" || !visivelPublicamente(imovel)) return { combinam: 0, enviados: 0 };
   const { data } = await admin.from("buscas_salvas").select("id, usuario_id, parametros").eq("alerta_ativo", true).limit(5000);
   const buscas = (data ?? []) as BuscaLinha[];
   const minutos = await minutosDoImovel(admin, imovelId, buscas);
