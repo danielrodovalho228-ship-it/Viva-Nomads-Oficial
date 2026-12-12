@@ -788,3 +788,33 @@ O padrão comum: as telas reaproveitam o cartão antigo da manutenção (`Cartao
 | `ferramentas-proprietario-celular` / `-desktop` | 5–11 · d4, d5 | sem PR revisto | Por rever |
 
 O F1 tem os dois grupos certos, mas usa cartões altos com fotografias de banco; faltam Resumo do mês, Comparar e Preço Justo, e os nomes divergem. No F2, o mockup abre com o resultado calculado das casas e poucos campos; o real abre com o formulário e põe o resultado no fim (o simulador tem 7 956 px a 390). A varredura a 390 e a 1280 está limpa.
+
+## Pista 4 — varredura menu → destino (preparada a 12/12, por correr)
+
+Referências: `menus-laterais-celular.html` e `menu-destinos-celular.html`, aprovados pelo Daniel (ramo `mockups`, commits `d2a6d8d0` e `139ae1d3`). A varredura corre quando caírem a construção do menu (#4618) e a dos destinos.
+
+**Ordem esperada do menu (13 entradas):**
+
+| # | Entrada | Abre | Destino no mockup |
+|---|---|---|---|
+| — | Cartão "Ver perfil" | página | d1 Ver perfil (o perfil como os outros o veem) |
+| 1 | Pedidos de moradia ↗ | página | d2 lista do proprietário, d3 detalhe de um pedido |
+| 2 | Ferramentas do morador ▾ | grupo | Visão geral · Meus pedidos (d4) · A minha estadia · Chamados · As minhas verificações (d5) |
+| 3 | Ferramentas do proprietário ▾ | grupo | Visão geral · Todas as ferramentas · Ganhos · Simulador do imóvel · Análise da carteira · Contratos e blocos ↗ · Recibos e documentos ↗ · Agenda e calendário |
+| 4 | Editar anúncio | página | d6 escolher a casa |
+| 5 | Meus imóveis | página | d7 |
+| 6 | Imóveis favoritos | página | d8 |
+| 7 | Buscas salvas | página | d9 |
+| 8 | Conta ▾ | grupo | Assinaturas e pagamentos ↗ (d10) · Notificações ↗ (d11) · Documentos e verificação (d12) · Dados fiscais (d13) |
+| 9 | Anuncie o seu imóvel ↗ | página | d14 |
+| 10 | Fale com a Viva ↗ | página | d15 |
+| 11 | Avalie o aplicativo ↗ | página | d16 |
+| 12 | Configurações | página | d17 |
+| 13 | Sair | confirmação | d18; a versão aparece no fim do painel |
+
+**Prévia contra a cabeça `2f231828` do #4618:** esta cabeça ainda segue o mockup de 11/12. Tem Início · Minha moradia · Meus imóveis · Contratos e dinheiro · Ferramentas · Mensagens · Anunciar meu imóvel · Área da equipe · Conta · Ajuda · Sair, e os grupos mudam conforme o papel. Não corresponde à lista acima.
+
+**Rotas já existentes na `main`:**
+- já existem: `/dashboard/favoritos`, `/dashboard/buscas`, `/dashboard/imoveis`, `/dashboard/pedidos`, `/dashboard/verificacao`, `/dashboard/notificacoes`, `/dashboard/assinatura`;
+- a vigiar: `/favoritos` existe também na área pública, o que pode dar destino duplicado;
+- sem rota: Configurações, Avalie o aplicativo e Dados fiscais.
