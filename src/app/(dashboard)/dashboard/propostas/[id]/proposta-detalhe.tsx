@@ -284,7 +284,7 @@ export function PropostaDetalhe({ p }: { p: PropostaView }) {
             <div data-testid="proposta-cabeca-tela">
               {titulo && <p className="font-title text-xl font-semibold text-ink" data-testid="proposta-titulo-tela">{titulo}</p>}
               {pilula && (
-                <span className="mt-2 inline-block rounded-full border border-dashed border-sage-400 px-3 py-1 text-xs font-semibold text-forest" data-testid="proposta-prazo-pilula" suppressHydrationWarning>
+                <span className="mt-2 inline-block rounded-full border border-dashed border-sage-200 px-3 py-1 text-xs font-semibold text-forest" data-testid="proposta-prazo-pilula" suppressHydrationWarning>
                   {pilula}
                 </span>
               )}
