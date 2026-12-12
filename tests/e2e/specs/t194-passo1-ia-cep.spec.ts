@@ -90,7 +90,8 @@ test.describe("T194 — passo 1: IA primeiro, CEP que sempre responde, fotos à 
       await expect(page.getByTestId("v2-topo-texto")).toHaveText(/^Etapa 2 de 10 · /);
       expect(await page.getByTestId("v2-topo-texto").evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
       // E1328 (etapa C), mudança declarada: a barra é o passo (3 de 10), como nas capturas aprovadas (antes, E498: o pct).
-      await expect(topo.getByRole("progressbar", { name: "Progresso do cadastro" })).toHaveAttribute("aria-valuenow", "3");
+      // Asserção alterada (E1436 fatia 1, 12/12): o Endereço é a Etapa 2, e a barra é o número da etapa.
+      await expect(topo.getByRole("progressbar", { name: "Progresso do cadastro" })).toHaveAttribute("aria-valuenow", "2");
       await expect(page.getByTestId("barra-fotos")).toHaveCount(0);
       if (largura === 1280) await expect(page.getByTestId("novo-resumo").getByTestId("previa-sem-foto")).toBeVisible();
 
@@ -140,8 +141,10 @@ test.describe("T194 — passo 1: IA primeiro, CEP que sempre responde, fotos à 
       await expect(page.getByTestId("cep-incompleto")).toHaveText("O CEP tem 8 números.");
       await cep.fill("38400100");
 
-      // 3) Fotos pelo passo Fotos (um "Voltar"): sobem para a galeria e a IA analisa sozinha (resposta fixa do laboratório).
-      await page.getByTestId("cadastro-voltar").click();
+      // 3) Fotos pelo passo Fotos: sobem para a galeria e a IA analisa sozinha (resposta fixa do laboratório).
+      // Asserção alterada (E1436 fatia 1, 12/12): as Fotos vêm DEPOIS do Endereço (Etapa 3); o "Voltar" do Endereço leva ao
+      // Tipo. Vai-se às Fotos pelo topo, sem recarregar (o "Continuar" pediria o número do endereço).
+      await page.getByTestId("v2-topo-passo-3").click();
       await noPasso(page, "fotos", 15_000);
       await page.getByTestId("fotos-input").first().setInputFiles(FOTOS);
       const ia = page.getByTestId("ia-fotos");

@@ -295,7 +295,11 @@ export async function naParteComodidades(page: Page, parte: 1 | 2 | 3) {
       if (await pessoas.isVisible().catch(() => false) && !Number((await pessoas.inputValue().catch(() => "")).trim())) await pessoas.fill("2");
       // Idem para o banheiro (mín. 1) e a área (> 0), que a mesma validação pede e o rascunho de teste pode não ter.
       const banheiros = page.getByTestId("v2-contador-banheiros");
-      if ((await banheiros.count()) && Number(((await banheiros.textContent()) ?? "").match(/\d+/)?.[0] ?? "0") < 1) await banheiros.getByRole("button", { name: "Mais banheiros" }).click();
+      // O contador dos banheiros é um campo (cadastro-banheiros): o número está no value, não no texto — lido do texto
+      // dava sempre 0 e somava um banheiro a quem já tinha 1 (t186 no lab-critico do #4587: 2 em vez de 1).
+      const nBanheiros = page.getByTestId("cadastro-banheiros");
+      const valorBanheiros = (await nBanheiros.count()) ? await nBanheiros.inputValue() : ((await banheiros.textContent()) ?? "").match(/\d+/)?.[0] ?? "0";
+      if ((await banheiros.count()) && Number(valorBanheiros || "0") < 1) await banheiros.getByRole("button", { name: "Mais banheiros" }).click();
       const area = page.getByTestId("cadastro-area");
       if (await area.isVisible().catch(() => false) && !Number((await area.inputValue().catch(() => "")).trim())) await area.fill("40");
     }

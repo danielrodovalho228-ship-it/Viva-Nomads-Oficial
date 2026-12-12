@@ -193,7 +193,8 @@ test.describe("T249 — defeitos conhecidos (D-V)", () => {
     // L1-1: corrigido. E104 (#1319): o botão mora no cartão "Antes de publicar" da Revisão; o rascunho da massa só tem
     // o bairro, então o toque leva ao Passo 3 (endereço) com o foco e a marca no 1º campo que falta.
     const { context, page } = await abrirComoConta(browser, "DONO17", "390");
-    await abrirRota(page, `/dashboard/imoveis/novo?draft=${MASSA!.rascunho1}&etapa=revisao`);
+    // Asserção alterada (E1436 fatia 1, 12/12): o documento do imóvel saiu da revisão para a etapa 9 (Documentos e confiança).
+    await abrirRota(page, `/dashboard/imoveis/novo?draft=${MASSA!.rascunho1}&etapa=documentos`);
     await abrirSecoesPasso10(page, ["documento"]); // E251: as seções são um acordeão
     const botao = page.getByTestId("documento-enviar");
     await expect(botao).toBeVisible({ timeout: 20_000 });

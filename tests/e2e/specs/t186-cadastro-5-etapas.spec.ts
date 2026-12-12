@@ -409,7 +409,8 @@ test.describe("T186 — Assistente em 10 passos com IA, OSM e documento simulado
       await aceitarTermoIaSePreciso(page);
       // Sem o padrão mínimo confirmado, a linha de Comodidades da lista de conferência leva a ele (E260: a lista é a
       // única fonte das pendências): se o rascunho reabrir sem ele, confirma por esse caminho e volta à revisão.
-      const resolver = page.getByTestId("conferencia-resolver-comodidades");
+      // Asserção alterada (E1436 fatia 1, 12/12): o padrão mínimo é da etapa 4 (Detalhes e comodidades), cujo "Resolver" é o do grupo detalhes.
+      const resolver = page.getByTestId("conferencia-resolver-detalhes");
       const publicar = page.getByTestId("publicar-anuncio");
       await expect(publicar.and(page.locator(":enabled")).or(resolver)).toBeVisible({ timeout: 20_000 });
       if (await resolver.isVisible()) {

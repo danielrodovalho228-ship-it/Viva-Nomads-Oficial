@@ -274,7 +274,8 @@ test.describe("T204 — cadastro com a IA de verdade e o QA do Muse (prompt 22)"
     ids.push(d.id);
     const id = await rascunho(d.id, { title: "Rascunho do T204", street: "Avenida João Naves de Ávila", numero: "100", cep: "38408-000", neighborhood: "Santa Mônica", city: "Uberlândia" });
     // E104: a matrícula fica no "Antes de publicar" da Revisão.
-    await d.page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=revisao`, { waitUntil: "domcontentloaded" });
+    // Asserção alterada (E1436 fatia 1, 12/12): o documento do imóvel saiu da revisão para a etapa 9 (Documentos e confiança).
+    await d.page.goto(`/dashboard/imoveis/novo?draft=${id}&etapa=documentos`, { waitUntil: "domcontentloaded" });
     // E744 → E1328 (etapa D — Passo 10): o documento fica no "Antes de publicar" da Revisão, sempre à vista (sem acordeão).
     await abrirSecoesPasso10(d.page, ["documento"]);
     await expect(d.page.getByTestId("documento-vinculo")).toBeVisible({ timeout: 30_000 });

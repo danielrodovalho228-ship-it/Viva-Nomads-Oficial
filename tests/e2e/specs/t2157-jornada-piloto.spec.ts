@@ -333,6 +333,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
     // publicar; o dono envia a matrícula (fictícia, tests/fixtures) pela mesma tela. Conta como enviada qualquer conferência
     // dela (inclusive em revisão manual: prontidao-servidor.ts). Com a chave desligada (como na main), nada muda.
     if (process.env.NEXT_PUBLIC_MATRICULA_OBRIGATORIA === "on") {
+      // Asserção alterada (E1436 fatia 1, 12/12): o documento do imóvel saiu da revisão para a etapa 9 (Documentos e confiança).
+      await p2.goto(`/dashboard/imoveis/novo?draft=${imovelId}&etapa=documentos`, { waitUntil: "domcontentloaded" });
       await abrirSecoesPasso10(p2, ["documento"]);
       const matricula = Buffer.concat([readFileSync("tests/fixtures/matricula-ficticia-dono.pdf"), Buffer.from(`% ${randomBytes(8).toString("hex")}\n`)]);
       await p2.getByTestId("documento-vinculo").locator('input[type="file"]').first().setInputFiles({ name: "matricula-jornada.pdf", mimeType: "application/pdf", buffer: matricula });
@@ -342,11 +344,12 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
           message: "a matrícula enviada pela tela fica registada para o imóvel",
         })
         .toBeGreaterThan(0);
-      await p2.reload({ waitUntil: "domcontentloaded" });
+      await p2.goto(`/dashboard/imoveis/novo?draft=${imovelId}&etapa=revisao`, { waitUntil: "domcontentloaded" });
       await noPasso(p2, "revisao", 30_000);
       await aceitarTermoIaSePreciso(p2); // o "Revisei as informações" volta desmarcado depois de recarregar
     }
-    const resolver = p2.getByTestId("conferencia-resolver-comodidades");
+    // Asserção alterada (E1436 fatia 1, 12/12): o padrão mínimo é da etapa 4 (Detalhes e comodidades), cujo "Resolver" é o do grupo detalhes.
+    const resolver = p2.getByTestId("conferencia-resolver-detalhes");
     const publicar = p2.getByTestId("publicar-anuncio");
     const pronto = await publicar.and(p2.locator(":enabled")).or(resolver).waitFor({ state: "visible", timeout: 20_000 }).then(() => true).catch(() => false);
     if (!pronto) console.log(`T2157 PUBLICAR bloqueado: ${(await p2.locator("main").innerText()).slice(0, 1500).replace(/\s+/g, " ")}`);
