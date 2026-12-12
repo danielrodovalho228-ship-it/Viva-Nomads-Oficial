@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo, aceitarTermoIaSePreciso } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, novaSenha, novoSufixo, aceitarTermoIaSePreciso, aprovarPelaCentral } from "../fixtures/laboratorio";
 import { abrirGrupoDisponibilidade, confirmarPadraoMinimo, escolherPartida, noPasso, partidaEscolhida } from "../fixtures/cadastro";
 import { abrirPasso, emDiasBR, isoParaBR } from "../fixtures/rascunho-cadastro";
 import { CHAVES_CONFORTO, VERSAO_CONFORTO } from "../../../src/config/conforto-minimo";
@@ -230,6 +230,8 @@ test.describe("T699 — E260: cada pendência dita uma vez, gravada e lida de vo
       await p.screenshot({ path: `${SAIDA}/t699-2-pronto-${w}.png` });
       await publicar.click();
       await p.waitForURL((u) => !u.pathname.endsWith("/imoveis/novo"), { timeout: 30_000 });
+      // Central, fatia 1b: o anúncio novo foi para a revisão; a Central aprova e ele vai ao ar.
+      await aprovarPelaCentral(id);
       await expect
         .poll(async () => {
           const { data } = await adm().from("properties").select("status, available_from, available_until").eq("id", id).single();

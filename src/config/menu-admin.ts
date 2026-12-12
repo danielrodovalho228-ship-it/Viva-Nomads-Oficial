@@ -19,6 +19,7 @@ export const BARRA_ADMIN: readonly ItemMenu[] = [
   folha("admin-pendencias", "Pendências", "/admin/pendencias", "solicitacoes"),
   grupo("admin-anuncios-pessoas", "Anúncios e pessoas", "imoveis", [
     folha("admin-imoveis", "Imóveis", "/admin/imoveis", "imoveis"),
+    folha("admin-revisao-anuncios", "Revisão de anúncios", "/admin/revisao-anuncios", "verificacao"),
     folha("admin-ajuda-publicacao", "Publicamos para você", "/admin/ajuda-publicacao", "documentos"),
     folha("admin-pedidos", "Pedidos de moradia", "/admin/pedidos", "pedidos"),
     folha("admin-usuarios", "Usuários", "/admin/usuarios", "conta"),

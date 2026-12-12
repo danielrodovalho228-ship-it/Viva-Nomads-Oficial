@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { authFile } from "../fixtures/auth";
 import { hasAccount } from "../fixtures/accounts";
 import { preencherPeriodoDaProposta } from "../fixtures/periodo-proposta";
-import { NO_LABORATORIO, aceitarTermoIaSePreciso, adm, apagarContas, criarConta, entrar, liberarLimiteChamados, liberarLimiteCodigo, novaSenha, novoSufixo, pdf, pdfQueAbre, pngDeTeste } from "../fixtures/laboratorio";
+import { NO_LABORATORIO, aceitarTermoIaSePreciso, adm, apagarContas, criarConta, entrar, liberarLimiteChamados, liberarLimiteCodigo, novaSenha, novoSufixo, pdf, pdfQueAbre, pngDeTeste, aprovarPelaCentral } from "../fixtures/laboratorio";
 import { abrirCadastroNovo, abrirSecoesPasso10, confirmarPadraoMinimo, continuarAte, doTipoAoEndereco, escolherPartida, naParteComodidades, noPasso, preencherFichaDentro, preencherObrigatoriosDaParte2 } from "../fixtures/cadastro";
 import { emDiasBR } from "../fixtures/rascunho-cadastro";
 import { ROTULO_ETAPA } from "../../../src/lib/contrato-etapas";
@@ -364,6 +364,8 @@ test.describe("T2157 — jornada do piloto, até a última etapa aprovada @criti
       console.log(`T2157 PUBLICAR: ficou em ${p2.url()} · alertas: ${JSON.stringify(alertas)}`);
       console.log(`T2157 PUBLICAR: texto da página: ${(await p2.locator("main").innerText()).slice(0, 1500).replace(/\s+/g, " ")}`);
     }
+    // Central, fatia 1b: publicar pela tela envia o anúncio novo para a revisão; a Central aprova e ele vai ao ar.
+    await aprovarPelaCentral(imovelId);
     await expect
       .poll(async () => (await adm().from("properties").select("status").eq("id", imovelId).single()).data?.status, { timeout: 20_000, message: "o anúncio fica ativo depois de publicar pela tela" })
       .toBe("active");

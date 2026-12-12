@@ -533,8 +533,10 @@ test("G5 (defeito 2) o updateProperty lê o rascunho UMA vez pelo leitor único,
   const chamada = /recusaDasRespostas\(\{([\s\S]*?)\}\);/.exec(up)![1];
   assert.match(chamada, /\n\s*rascunho,\n/);
   // A escrita da publicação leva as colunas das respostas aceites do rascunho, com o mesmo pedido e o mesmo rascunho.
-  const iniPub = up.indexOf('status: "active",\n        draft_data: null,');
-  assert.ok(iniPub > 0, "a escrita da publicação (status ativo e draft_data zerado)");
+  // ASSERÇÃO ALTERADA (Central, fatia 1b): a mesma escrita, com o "active" e o draft_data zerado só para o já publicado; o
+  // anúncio novo grava as respostas nela e vai para a revisão (a aprovação, no banco, põe no ar e zera o draft_data).
+  const iniPub = up.indexOf('...(anuncioNovo ? {} : { status: "active", draft_data: null }),');
+  assert.ok(iniPub > 0, "a escrita da publicação (status ativo e draft_data zerado, ou as respostas do anúncio novo)");
   const pub = up.slice(iniPub, up.indexOf(".eq(\"owner_id\", user.id);", iniPub));
   assert.match(pub, /\.\.\.colunasDasRespostasDoRascunho\(\{ jaPublicado: jaFoiPublicado\(antes\), pedido: input, rascunho \}\)/);
   assert.doesNotMatch(acoes, /async function draftDataDoImovel\(/, "um só leitor do rascunho");

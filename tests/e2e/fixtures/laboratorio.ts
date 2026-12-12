@@ -365,6 +365,27 @@ export async function publicarPeloEditor(page: Page, propertyId: string): Promis
 }
 
 /**
+ * Central, fatia 1b (12/12/2026): o Publicar do anúncio NOVO envia-o para a revisão (rascunho, fora da busca); vai ao ar
+ * quando a Central aprova. Aqui, a aprovação pelo MESMO caminho do banco que a tela da Central usa
+ * (decidir_revisao_anuncio, que confere o documento aprovado e escreve no registo de acções), com um admin do
+ * laboratório como autor. Espera a revisão à espera aparecer (o clique do Publicar ainda pode estar a gravar).
+ * A tela e a acção da Central têm prova própria no t2443.
+ */
+export async function aprovarPelaCentral(propertyId: string): Promise<void> {
+  await expect
+    .poll(async () => (await adm().from("revisoes_anuncio").select("id").eq("property_id", propertyId).eq("estado", "aguardando").maybeSingle()).data?.id ?? null, {
+      timeout: 30_000,
+      message: `o anúncio ${propertyId} não chegou à revisão da Central (o Publicar falhou?)`,
+    })
+    .not.toBeNull();
+  const { data: admin, error: eAdmin } = await adm().from("profiles").select("id").eq("role", "admin").limit(1).maybeSingle();
+  if (eAdmin) throw eAdmin;
+  const autor = (admin?.id as string | undefined) ?? (await criarAdmin(`equipe.central.${novoSufixo()}@lab.vivanomads.test`, "Central do laboratório", novaSenha()));
+  const { error } = await adm().rpc("decidir_revisao_anuncio", { p_autor: autor, p_property: propertyId, p_decisao: "aprovar", p_motivo: null });
+  if (error) throw error;
+}
+
+/**
  * E1322 (4363, ronda 2 — nada nasce decidido): o rascunho de criarImovelPronto nasce sem a data em que fica livre e sem
  * a estimativa do consumo, e o editor (com razão) trava o Publicar por elas. Antes de publicar, o dono responde o que
  * ainda estiver por responder: livre a partir de hoje e o consumo fixo de R$ 150. O que a spec já gravou fica.
