@@ -108,8 +108,10 @@ test.describe("T235 — cartões compartilháveis (Fase 1)", () => {
     test.setTimeout(240_000);
     for (const largura of [390, 1280]) {
       const page = await abrirComo(browser, dono.email, largura);
+      // E1467, fatia 2 (12/12): o "Cartão para compartilhar" saiu do cartão de Meus imóveis e vive dentro do anúncio.
       await page.goto("/dashboard/imoveis", { waitUntil: "domcontentloaded" });
-      const link = page.locator(`a[data-testid="cartao-anuncio-link"][href="/dashboard/imoveis/${ids.imovel}/cartao"]`);
+      await page.locator(`[data-testid="meu-anuncio"][data-imovel="${ids.imovel}"]`).getByTestId("meu-anuncio-ver").click({ timeout: 20_000 });
+      const link = page.locator(`[data-testid="neste-anuncio"] a[data-testid="cartao-anuncio-link"][href="/dashboard/imoveis/${ids.imovel}/cartao"]`);
       await expect(link).toBeVisible({ timeout: 20_000 });
       await link.click();
       await expect(page).toHaveURL(new RegExp(`/dashboard/imoveis/${ids.imovel}/cartao$`));

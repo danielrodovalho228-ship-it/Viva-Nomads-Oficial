@@ -16,10 +16,10 @@
   • O pedido de visita e a candidatura seguem os degraus, como já estava decidido; o texto livre deles passa pelo
     filtro de sempre e não vira canal da pergunta.
   • Depois de existir conversa ou candidatura aberta pelos caminhos próprios, o chat é livre: é o querido.
-  • A porta fechada (0393): a política de public.messages já não aceita o "1.º contato sobre anúncio ativo" pela
+  • A porta fechada (0395): a política de public.messages já não aceita o "1.º contato sobre anúncio ativo" pela
     sessão. A pergunta ao proprietário só nasce aqui (requestLead, com a CAF dos dois lados, os tectos e o tapar); o
     pedido de reserva e o de visita (mensagens fixas) gravam pelo acesso de serviço.
-  • A porta dos leads também fecha (0393, decisão do Gerente): sai a "inquilino cria lead" (0057). O lead da dúvida, da
+  • A porta dos leads também fecha (0395, decisão do Gerente): sai a "inquilino cria lead" (0057). O lead da dúvida, da
     visita e da candidatura nasce só no requestLead, pelo acesso de serviço; um lead criado pela sessão já não abre o
     caso (a) de "enviar mensagem" a quem não passou pela regra.
 */

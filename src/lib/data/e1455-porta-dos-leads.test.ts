@@ -2,7 +2,7 @@
   E1455 (#4585): a porta da tabela de leads. Decisão do Gerente: FECHA.
   A política "inquilino cria lead" (0057) deixava o morador com sessão criar um lead direto sobre um anúncio ativo, com a
   chave pública. Com esse lead, o caso (a) de "enviar mensagem" (um lead entre as partes) deixava-o escrever ao dono sem a
-  CAF, sem os tectos e sem o tapar da pergunta. Cura: a 0393 retira a permissão de insert em public.leads; o requestLead
+  CAF, sem os tectos e sem o tapar da pergunta. Cura: a 0395 retira a permissão de insert em public.leads; o requestLead
   (dúvida, visita e candidatura) grava o lead pelo acesso de serviço, depois de o servidor fazer o que a política fazia
   (anúncio ATIVO, de outra pessoa, lead 'new' em nome de quem tem a sessão). A prova de banco é o ensaio
   tests/e2e/specs/t9456-p3-lead-pela-sessao.spec.ts (laboratório): lead pela sessão e mensagem depois = recusados.
@@ -19,18 +19,18 @@ const { requestLead } = await import("./actions.ts");
 const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
 const existe = (p: string) => existsSync(new URL(`../../../${p}`, import.meta.url));
 const semComentario = (s: string) => s.replace(/--.*$/gm, "");
-const MIG = "supabase/migrations/0393_mensagens_sem_primeiro_contato_e1455.sql";
-const APLICAR = "supabase/producao/aplicar-0393.sql";
-const ROLLBACK = "supabase/producao/rollback/0393_rollback.sql";
+const MIG = "supabase/migrations/0395_mensagens_sem_primeiro_contato_e1455.sql";
+const APLICAR = "supabase/producao/aplicar-0395.sql";
+const ROLLBACK = "supabase/producao/rollback/0395_rollback.sql";
 
-test("PL-1: a 0393 retira a permissão de o inquilino criar lead pela sessão, e não cria outra no lugar", () => {
+test("PL-1: a 0395 retira a permissão de o inquilino criar lead pela sessão, e não cria outra no lugar", () => {
   const sql = semComentario(ler(MIG));
   assert.match(sql, /^drop policy if exists "inquilino cria lead" on public\.leads;$/m);
   assert.doesNotMatch(sql, /create policy[^;]*on public\.leads/i, "nenhuma permissão nova em leads");
   assert.doesNotMatch(sql, /alter policy[^;]*on public\.leads/i);
 });
 
-test("PL-2: o aplicar-0393 traz o mesmo SQL entre begin/commit; o rollback repõe a política da 0057", () => {
+test("PL-2: o aplicar-0395 traz o mesmo SQL entre begin/commit; o rollback repõe a política da 0057", () => {
   const ap = ler(APLICAR);
   assert.ok(ap.includes(semComentario(ler(MIG)).trim()), "o aplicar contém a migração inteira");
   const corpo = ap.slice(ap.indexOf("begin;"), ap.indexOf("commit;"));

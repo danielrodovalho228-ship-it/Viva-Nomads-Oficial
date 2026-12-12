@@ -1,4 +1,4 @@
--- 0393 — E1455 (#4585), veredito da Pista 3 e cura decidida pelo Gerente: fecha-se a porta do "1.º contato" em
+-- 0395 — E1455 (#4585), veredito da Pista 3 e cura decidida pelo Gerente: fecha-se a porta do "1.º contato" em
 -- public.messages. O caso (c) da política "enviar mensagem" (0054) deixava qualquer conta com sessão escrever direto ao
 -- dono de um anúncio ativo, com a chave pública. Por aí passava a pergunta sem a CAF dos dois lados, sem os tectos e
 -- sem o tapar dos contactos. Ficam os caminhos próprios:
@@ -10,7 +10,7 @@
 -- sessão um lead direto sobre um anúncio ativo e, com ele, entrar no caso (a) acima e escrever ao dono fora da regra da
 -- pergunta. Sai a permissão: o lead (dúvida, visita e candidatura) nasce no requestLead pelo acesso de serviço, que
 -- confere o que a política conferia. Ler e decidir não mudam ("leads das partes", "admin lê leads").
--- Idempotente (alter policy; drop policy if exists). Rollback: supabase/producao/rollback/0393_rollback.sql.
+-- Idempotente (alter policy; drop policy if exists). Rollback: supabase/producao/rollback/0395_rollback.sql.
 alter policy "enviar mensagem" on public.messages
   with check (
     sender_id = auth.uid()

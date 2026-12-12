@@ -18,7 +18,7 @@ function brDate(iso: string): string {
  * proprietário já com as datas escolhidas (check-in/out). Reusa a tabela
  * `messages` (mesma convenção de conversation_id do fluxo de candidatura) — sem
  * mover dinheiro e sem tabela nova. Best-effort: no-op em demo/sem sessão.
- * E1455 (0393): a política de messages deixou de aceitar o "1.º contato sobre anúncio ativo" pela sessão (a porta da
+ * E1455 (0395): a política de messages deixou de aceitar o "1.º contato sobre anúncio ativo" pela sessão (a porta da
  * pergunta sem CAF). A mensagem do pedido — texto FIXO, sem texto livre — grava-se aqui, com o acesso de serviço, e o
  * servidor faz o que a política fazia: anúncio ATIVO e de outra pessoa.
  */

@@ -53,6 +53,8 @@ function cliente(): unknown {
         if (tabela === "properties") return { data: unico ? { ...E.imovel } : [{ ...E.imovel }], error: null };
         if (tabela === "leads") {
           if (colunas.includes("inicio_desejado")) return { data: { ...E.janelaDoLead }, error: null };
+          // #4563, ponto 8: sem a cópia do aceite, só o aceite anterior à marca da 0390 segue (o deste teste é anterior).
+          if (colunas.includes("accepted_at")) return { data: { accepted_at: "2026-11-30T12:00:00Z" }, error: null };
           if (f.status === "accepted") return { data: { id: LEAD, owner_id: DONO, tenant_id: MORADOR, property_id: IMOVEL }, error: null };
           if (f.tenant_id && f.property_id) return { data: E.leadExistente, error: null };
           return { data: unico ? null : [], error: null, count: 0 };

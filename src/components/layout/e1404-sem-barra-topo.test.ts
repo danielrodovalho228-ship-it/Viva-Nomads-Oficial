@@ -67,10 +67,14 @@ test("o topo público some abaixo de 768 px (fica no tablet e no computador)", (
   assert.match(nav, /<header className=\{cn\("sticky top-0 z-40 max-md:hidden /);
 });
 
-test("o topo do painel some no celular, menos no /admin e nas telas de fluxo", () => {
+// Asserção alterada (E1467 / E1461, 12/12): o cabeçalho com logótipo, sino e foto volta a TODAS as telas com sessão,
+// também no celular. Antes (E1404): o topo do painel sumia abaixo de 768 px, menos no /admin e nas telas de fluxo.
+test("o topo do painel fica no celular em todas as telas com sessão (E1467)", () => {
   const casca = ler("./dashboard-shell.tsx");
-  assert.match(casca, /const semTopoNoCelular = !!papelTopo && !isFlowRoute\(pathname\);/);
-  assert.match(casca, /semTopoNoCelular && "max-md:hidden"/);
+  assert.doesNotMatch(casca, /semTopoNoCelular/);
+  assert.match(casca, /papelTopo && "lg:hidden"\)\} data-testid="topo-celular">/);
+  assert.match(casca, /<Logo prefetch=\{false\} className="min-h-11 lg:hidden" \/>/);
+  assert.match(casca, /<Sino px=\{`\$\{prefixoPapel\(papelTopo\)\}-celular`\} \/>/);
 });
 
 test("a barra de baixo: aba Entrar/Conta só no site (o app tem o seu cabeçalho), nomes curtos, selo dos avisos", () => {

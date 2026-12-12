@@ -2,7 +2,7 @@
   E1455 (#4585) — veredito da Pista 3: DEFEITO, cura decidida pelo Gerente. A política "enviar mensagem" de
   public.messages (0054, caso c: "1º contato sobre anúncio ativo") deixava qualquer conta com sessão escrever direto ao
   dono de um anúncio ativo. Por essa porta passavam a pergunta sem a CAF dos dois lados, os tectos e o tapar dos
-  contactos. Cura: a 0393 tira o caso (c) da permissão; o pedido de reserva (o uso legítimo) e o pedido de visita
+  contactos. Cura: a 0395 tira o caso (c) da permissão; o pedido de reserva (o uso legítimo) e o pedido de visita
   (mensagem fixa, sem texto livre) gravam a mensagem no servidor, com o acesso de serviço. A prova de banco é o ensaio
   da Pista 3 (tests/e2e/specs/t9455-p3-pergunta-sem-caf.spec.ts, no laboratório).
   Roda: node --test src/lib/data/e1455-porta-das-mensagens.test.ts
@@ -17,11 +17,11 @@ register("./e1455-pergunta-harness/loader.mjs", import.meta.url);
 const ler = (p: string) => readFileSync(new URL(`../../../${p}`, import.meta.url), "utf8");
 const existe = (p: string) => existsSync(new URL(`../../../${p}`, import.meta.url));
 const semComentario = (s: string) => s.replace(/--.*$/gm, "");
-const MIG = "supabase/migrations/0393_mensagens_sem_primeiro_contato_e1455.sql";
-const APLICAR = "supabase/producao/aplicar-0393.sql";
-const ROLLBACK = "supabase/producao/rollback/0393_rollback.sql";
+const MIG = "supabase/migrations/0395_mensagens_sem_primeiro_contato_e1455.sql";
+const APLICAR = "supabase/producao/aplicar-0395.sql";
+const ROLLBACK = "supabase/producao/rollback/0395_rollback.sql";
 
-test("PM-1: a 0393 tira o caso (c) da permissão e mantém os caminhos próprios (lead, pedido, resposta na conversa)", () => {
+test("PM-1: a 0395 tira o caso (c) da permissão e mantém os caminhos próprios (lead, pedido, resposta na conversa)", () => {
   assert.ok(existe(MIG), MIG);
   const sql = semComentario(ler(MIG));
   assert.match(sql, /alter policy "enviar mensagem" on public\.messages\s+with check \(/);
@@ -30,22 +30,22 @@ test("PM-1: a 0393 tira o caso (c) da permissão e mantém os caminhos próprios
   assert.match(sql, /public\.tem_relacao_pedido_com\(messages\.receiver_id\)/, "(b) pedido de moradia");
   assert.match(sql, /from public\.messages m[\s\S]*m\.conversation_id = messages\.conversation_id/, "(d) resposta na mesma conversa");
   assert.doesNotMatch(sql, /public\.properties|status = 'active'/, "o 1.º contato sobre anúncio ativo sai");
-  // Porta dos leads (decisão do Gerente): a 0393 também retira "inquilino cria lead" (ver e1455-porta-dos-leads.test.ts);
+  // Porta dos leads (decisão do Gerente): a 0395 também retira "inquilino cria lead" (ver e1455-porta-dos-leads.test.ts);
   // em messages continua proibido largar ou criar permissões.
   assert.doesNotMatch(sql, /(drop|create) policy[^;]*on public\.messages|disable row level security|grant /i);
   assert.equal((sql.match(/drop policy|create policy/gi) ?? []).length, 1, "só o drop da porta dos leads");
 });
 
-test("PM-2: aplicar-0393 idempotente, entre begin/commit, regista-se e traz o mesmo SQL; o rollback repõe o caso (c)", () => {
+test("PM-2: aplicar-0395 idempotente, entre begin/commit, regista-se e traz o mesmo SQL; o rollback repõe o caso (c)", () => {
   const ap = ler(APLICAR);
   assert.match(ap, /^begin;$/m);
   assert.match(ap, /^commit;$/m);
   assert.ok(ap.includes(semComentario(ler(MIG)).trim()), "o aplicar contém o alter policy da migração");
-  assert.match(ap, /select '20261212000393', '0393_mensagens_sem_primeiro_contato_e1455'\s+where not exists \(select 1 from supabase_migrations\.schema_migrations where version = '20261212000393'\);/);
+  assert.match(ap, /select '20261212000395', '0395_mensagens_sem_primeiro_contato_e1455'\s+where not exists \(select 1 from supabase_migrations\.schema_migrations where version = '20261212000395'\);/);
   const rb = ler(ROLLBACK);
   assert.match(rb, /alter policy "enviar mensagem" on public\.messages\s+with check \(/);
   assert.match(rb, /p\.status = 'active'/);
-  assert.match(rb, /delete from supabase_migrations\.schema_migrations where version = '20261212000393'/);
+  assert.match(rb, /delete from supabase_migrations\.schema_migrations where version = '20261212000395'/);
 });
 
 // ─── Os dois usos que dependiam do caso (c) passam para o servidor ─────────────────────────────────────────────────

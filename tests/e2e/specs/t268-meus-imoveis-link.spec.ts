@@ -35,7 +35,10 @@ test.describe("T268 — Meus imóveis: links só para página que existe", () =>
 
       const tituloAtivo = page.getByRole("link", { name: ATIVO, exact: true });
       await expect(tituloAtivo).toHaveAttribute("href", `/imoveis/${ids.ativo}`, { timeout: 25_000 });
-      await expect(page.locator(`a[href="/imoveis/${ids.ativo}"]`, { hasText: "Ver" })).toHaveCount(1);
+      // E1467, fatia 2 (12/12): uma ação só no cartão do anúncio publicado — "Ver o anúncio" abre o anúncio do dono; a
+      // página pública vive em "Neste anúncio" (abaixo). O título e a foto seguem para a página pública.
+      const verOAnuncio = page.locator(`[data-testid="meu-anuncio"][data-imovel="${ids.ativo}"]`).getByTestId("meu-anuncio-ver");
+      await expect(verOAnuncio).toHaveAttribute("href", `/dashboard/imoveis/${ids.ativo}/editar`);
       // E510: o título do rascunho é link — para o passo a passo, nunca para a página pública (404).
       const tituloRascunho = page.getByRole("link", { name: RASCUNHO, exact: true });
       await expect(tituloRascunho).toHaveAttribute("href", new RegExp(`^/dashboard/imoveis/novo\\?draft=${ids.rascunho}`));
@@ -49,6 +52,8 @@ test.describe("T268 — Meus imóveis: links só para página que existe", () =>
       // E507: "Continuar editando" abre o rascunho no 1º passo que falta (o mesmo destino do Início).
       await expect(page.locator(`a[href^="/dashboard/imoveis/novo?draft=${ids.rascunho}"]`, { hasText: "Continuar editando" })).toHaveCount(1);
 
+      await page.goto(`/dashboard/imoveis/${ids.ativo}/editar`, { waitUntil: "domcontentloaded" });
+      await expect(page.getByTestId("neste-anuncio").getByTestId("neste-anuncio-ver")).toHaveAttribute("href", `/imoveis/${ids.ativo}`, { timeout: 25_000 });
       const r = await page.request.get(`/imoveis/${ids.ativo}`);
       expect(r.status()).toBe(200);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);

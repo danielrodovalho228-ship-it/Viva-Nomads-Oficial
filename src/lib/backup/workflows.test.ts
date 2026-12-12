@@ -94,7 +94,7 @@ test("scripts: rclone fixo e conferido, conf 600, log do rclone só em arquivo, 
   assert.match(limpar, /shred -u "\$TRAB\/rclone\.conf"/);
   assert.match(limpar, /rm -rf "\$TRAB"/);
 
-  for (const f of ["comum.sh", "montar-rclone.sh", "copia.sh", "finalizar.sh", "limpar.sh", "instalar-ferramentas.sh", "ensaio.sh"].map((n) => `scripts/backup/${n}`).concat("scripts/drill/drill.sh")) {
+  for (const f of ["comum.sh", "montar-rclone.sh", "copia.sh", "retencao.sh", "finalizar.sh", "limpar.sh", "instalar-ferramentas.sh", "ensaio.sh"].map((n) => `scripts/backup/${n}`).concat("scripts/drill/drill.sh")) {
     const sh = raiz(f);
     assert.doesNotMatch(sh, /set -x|set -o xtrace/, f);
     assert.doesNotMatch(sh, /echo[^\n]*\$\{?(SUPABASE_DB_URL|RCLONE_DRIVE_CONF|BACKUP_SENHA_[12]|SUPABASE_S3_SECRET_ACCESS_KEY|RESEND_API_KEY|AVISO_DANIEL_EMAIL)\b/, f);

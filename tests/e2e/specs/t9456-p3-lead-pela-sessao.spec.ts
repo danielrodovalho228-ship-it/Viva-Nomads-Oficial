@@ -1,7 +1,7 @@
 /*
   E1455 (#4585), porta dos leads (decisão do Gerente: FECHA). Ensaio par do t9455: o morador com sessão, SEM CAF, cria
   um lead direto em public.leads com a chave pública (a "inquilino cria lead" da 0057) e, com esse lead, escreve ao dono
-  (o caso (a) de "enviar mensagem"), sem passar pelo requestLead. Verde = os dois recusados (a 0393 tira a permissão do
+  (o caso (a) de "enviar mensagem"), sem passar pelo requestLead. Verde = os dois recusados (a 0395 tira a permissão do
   lead; o lead nasce só pelo servidor); vermelho = a pergunta chegou ao dono sem a verificação.
 */
 import { test, expect } from "@playwright/test";
