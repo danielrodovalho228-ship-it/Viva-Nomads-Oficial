@@ -3,7 +3,7 @@
   a tela do morador, o cron de avisos, a fila do admin, a taxa do dono, o selo e a exibição (59-A).
 
   - Prazos contam da ABERTURA, em horas corridas (PRAZO_SOLUCAO_H). Urgente: provisória em 24 h e definitiva em 72 h.
-  - O dono marca "resolvido"; o morador confirma ou reabre em 48 h; sem resposta, vale a data marcada pelo dono.
+  - O dono marca "resolvido"; o morador confirma ou reabre em 7 dias (E1470 F3; eram 48 h); sem resposta, vale a data marcada pelo dono.
   - Reaberta, o prazo original continua correndo (não zera): conta a última marcação do dono.
   - Reclassificação só pelo atendimento da Viva: os prazos são recalculados da abertura com a prioridade nova.
   - Nada financeiro (D7): nenhuma regra daqui gera valor, multa, abatimento ou rescisão.
@@ -14,8 +14,8 @@ import { PRAZO_MANUTENCAO_H, PRAZO_SOLUCAO_H, dataHoraBrasilia, type UrgenciaMan
 const HORA_MS = 3_600_000;
 const DIA_MS = 86_400_000;
 
-/** Prazo do morador para confirmar ou reabrir depois que o dono marca "resolvido". */
-export const CONFIRMACAO_MORADOR_H = 48;
+/** Prazo do morador para confirmar ou reabrir depois que o dono marca "resolvido" (E1470 F3: 7 dias; eram 48 h). */
+export const CONFIRMACAO_MORADOR_H = 7 * 24;
 /** Aviso antes do vencimento: urgente 2 h antes; média e baixa 12 h antes. */
 export const AVISO_ANTES_H: Record<UrgenciaManutencao, number> = { urgente: 2, media: 12, baixa: 12 };
 /** Taxa de solução no prazo: janela e mínimo de chamados resolvidos para existir. */
@@ -31,7 +31,7 @@ export interface OrdemSolucao {
   provisoriaEm?: string | null;
   /** Última vez que o dono marcou "resolvido" (some ao reabrir). */
   solucaoMarcadaEm?: string | null;
-  /** Fim registrado (o morador marcou Resolvida, ou confirmou, ou passaram 48 h). */
+  /** Fim registrado (o morador marcou Resolvida, ou confirmou, ou passaram 7 dias). */
   resolvedAt?: string | null;
   solucaoConfirmadaEm?: string | null;
   reabertaEm?: string | null;
@@ -54,7 +54,7 @@ export function solucaoAte(o: Pick<OrdemSolucao, "priority" | "openedAt">): { pr
   return { provisoria: null, definitiva: new Date(aberta + PRAZO_SOLUCAO_H[o.priority] * HORA_MS) };
 }
 
-/** Momento da solução: a marcação do dono (vale depois de 48 h sem resposta); senão o fim registrado. */
+/** Momento da solução: a marcação do dono (vale depois de 7 dias sem resposta); senão o fim registrado. */
 export function momentoSolucao(o: OrdemSolucao): number | null {
   const t = ms(o.solucaoMarcadaEm) || ms(o.resolvedAt);
   return Number.isFinite(t) ? t : null;
@@ -92,14 +92,14 @@ export function estadoSolucao(o: OrdemSolucao, agora: Date): Solucao {
   return { estado, ate: p.definitiva, texto: `resolver até ${dataHoraBrasilia(p.definitiva)} (horário de Brasília)`, provisoria };
 }
 
-// ── Confirmação do morador (48 h) ────────────────────────────────────────────────────────────────────────────────
+// ── Confirmação do morador (7 dias) ────────────────────────────────────────────────────────────────────────────────
 /** Depois do "resolvido" do dono, o morador ainda pode confirmar ou reabrir? */
 export function moradorPodeResponder(o: OrdemSolucao, agora: Date): boolean {
   const marcada = ms(o.solucaoMarcadaEm);
   return o.status === "resolvido" && !o.solucaoConfirmadaEm && Number.isFinite(marcada) && agora.getTime() - marcada < CONFIRMACAO_MORADOR_H * HORA_MS;
 }
 
-/** Passaram 48 h sem resposta do morador: fica resolvido na data marcada pelo dono (o cron grava a confirmação). */
+/** Passaram 7 dias sem resposta do morador: fica resolvido na data marcada pelo dono (o cron grava a confirmação). */
 export function confirmacaoVencida(o: OrdemSolucao, agora: Date): boolean {
   const marcada = ms(o.solucaoMarcadaEm);
   return o.status === "resolvido" && !o.solucaoConfirmadaEm && Number.isFinite(marcada) && agora.getTime() - marcada >= CONFIRMACAO_MORADOR_H * HORA_MS;

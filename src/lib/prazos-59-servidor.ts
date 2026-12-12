@@ -4,7 +4,7 @@ import "server-only";
    A. Padrão mínimo (D4): lembretes aos 15 e aos 3 dias; vencido sem confirmar → sai da busca (pausado por conforto);
       confirmado → volta. Contas de teste seguem a mesma regra.
    B. Pendências: corrigida sem resposta do morador em 48 h → conta como corrigida.
-   C. Manutenção: "resolvido" sem resposta do morador em 48 h → fica resolvido na data do dono; avisos de prazo (antes do
+   C. Manutenção: "resolvido" sem resposta do morador em 7 dias (E1470 F3) → fica resolvido na data do dono; avisos de prazo (antes do
       vencimento e vencido), uma vez cada, com silêncio das 22h às 7h, exceto urgente.
    D. FOTO-NA-HORA-B: prova de item de nível anterior à regra (origem 'arquivo') com o prazo de refazer vencido → o item
       deixa de contar (a regra pura já não conta), o nível é recalculado e o dono é avisado uma vez. Tokens de captura e

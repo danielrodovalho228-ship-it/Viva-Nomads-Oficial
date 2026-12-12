@@ -25,6 +25,9 @@ import { camposReabertura, moradorPodeResponder, reclassificar, type OrdemSoluca
 import { ehAdmin } from "@/lib/data/admin-guard";
 import { avisarPrazoManutencao } from "@/lib/manutencao-avisos";
 import { recusaObservador } from "@/lib/qa/observador";
+import { prazoPassado } from "@/lib/chamados-estadia/prazos";
+import { autorDaMensagem, equipeNoChamado, podeEncerrar, textoDoEncerramento, validarMotivoEncerrar, type AutorDaMensagem } from "@/lib/chamados-estadia/resolucao";
+import { HREF_CHAMADOS } from "@/lib/chamados-estadia/regras";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -162,7 +165,8 @@ function dadosDoEmail(ordem: OrdemDaParte, papel: PapelOrdem) {
 
 export interface MensagemOrdem {
   id: string;
-  autor: "voce" | PapelOrdem;
+  /** E1470 F3: "equipe" quando quem escreveu não é parte (a equipe da Viva dentro do chamado). */
+  autor: AutorDaMensagem;
   texto: string;
   criadoEm: string;
 }
@@ -172,6 +176,8 @@ export interface DetalheOrdem {
   acoes: SOStatus[];
   eventos: EventoOrdem[];
   mensagens: MensagemOrdem[];
+  /** E1470 F3: a equipe da Viva está no chamado (pedida, prazo passado ou já escreveu). */
+  equipeNoChamado?: boolean;
 }
 
 /** Histórico (data/hora de cada mudança) e mensagens da ordem — só para as partes. */
@@ -191,14 +197,21 @@ export async function detalheSolicitacao(id: string): Promise<{ ok: true; detalh
     statusPara: (e.status_para as string | null) ?? null,
     criadoEm: e.criado_em as string,
   }));
-  // Nenhum nome nem id de quem escreveu: só "você" ou o lado (inquilino/proprietário).
+  // Nenhum nome nem id de quem escreveu: só "você", o lado (inquilino/proprietário) ou a equipe (E1470 F3).
+  const lados = { uid: s.uid, ownerId: alvo.ordem.owner_id, tenantId: alvo.ordem.tenant_id };
   const mensagens: MensagemOrdem[] = (msgs ?? []).map((m) => ({
     id: m.id as string,
-    autor: m.sender_id === s.uid ? "voce" : m.sender_id === alvo.ordem.owner_id ? "proprietario" : "inquilino",
+    autor: autorDaMensagem(m.sender_id as string, lados),
     texto: m.body as string,
     criadoEm: m.created_at as string,
   }));
-  return { ok: true, detalhe: { papel: alvo.papel, acoes: proximosStatus(alvo.ordem.status as SOStatus, alvo.papel), eventos, mensagens } };
+  const o = alvo.ordem as unknown as { priority: "baixa" | "media" | "urgente"; opened_at: string; status: string; first_response_at: string | null };
+  const naEquipe = equipeNoChamado({
+    ajudaPedidaPor: (evs ?? []).filter((e) => e.tipo === "ajuda_pedida").map((e) => e.papel as "inquilino" | "proprietario"),
+    prazoPassado: prazoPassado({ priority: o.priority, openedAt: o.opened_at, status: o.status, firstResponseAt: o.first_response_at }, new Date()),
+    equipeEscreveu: mensagens.some((m) => m.autor === "equipe"),
+  });
+  return { ok: true, detalhe: { papel: alvo.papel, acoes: proximosStatus(alvo.ordem.status as SOStatus, alvo.papel), eventos, mensagens, equipeNoChamado: naEquipe } };
 }
 
 /**
@@ -371,7 +384,7 @@ export async function marcarSolucaoProvisoria(id: string): Promise<ResultadoOrde
   return { ok: true, ordem: linhaParaOrdem(nova as unknown as LinhaOrdem), mensagem: "Solução provisória registrada." };
 }
 
-/** O morador confirma ou reabre em até 48 h depois do "resolvido" do dono. Reaberta, o prazo original continua. */
+/** O morador confirma ou reabre em até 7 dias depois do "resolvido" do dono. Reaberta, o prazo original continua. */
 export async function responderSolucaoMorador(id: string, acao: "confirmar" | "reabrir"): Promise<ResultadoOrdem> {
   if (!UUID_RE.test(id ?? "")) return { ok: false, error: "Solicitação inválida." };
   if (acao !== "confirmar" && acao !== "reabrir") return { ok: false, error: "Ação inválida." };
@@ -381,7 +394,7 @@ export async function responderSolucaoMorador(id: string, acao: "confirmar" | "r
   const alvo = await ordemDaParte(s, id);
   if (!alvo || alvo.papel !== "inquilino") return { ok: false, error: "Só o morador confirma ou reabre." };
   const agora = new Date();
-  if (!moradorPodeResponder(paraSolucao(alvo.ordem), agora)) return { ok: false, error: "O prazo de 48 horas para confirmar ou reabrir já passou." };
+  if (!moradorPodeResponder(paraSolucao(alvo.ordem), agora)) return { ok: false, error: "O prazo de 7 dias para confirmar ou reabrir já passou." };
   const campos = acao === "confirmar" ? { solucao_confirmada_em: agora.toISOString() } : camposReabertura(agora);
   const { data: nova, error } = await admin.from("service_orders").update(campos).eq("id", id).eq("tenant_id", s.uid).eq("status", "resolvido").select(COLUNAS_ORDEM).maybeSingle();
   if (error || !nova) return { ok: false, error: "Não foi possível atualizar agora. Recarregue e tente de novo." };
@@ -390,6 +403,45 @@ export async function responderSolucaoMorador(id: string, acao: "confirmar" | "r
   else await avisarOutraParte(alvo.ordem, "inquilino", "manutencao_atualizada", { tipo: "confirmada" });
   revalidatePath("/dashboard/solicitacoes");
   return { ok: true, ordem: linhaParaOrdem(nova as unknown as LinhaOrdem), mensagem: acao === "confirmar" ? "Solução confirmada." : "Ordem reaberta. O prazo original continua valendo." };
+}
+
+/**
+ * E1470 F3: quem abriu (a moradora) encerra o próprio chamado ainda aberto, com motivo. O motivo fica na conversa (as
+ * duas partes e a equipe leem), o histórico regista "Encerrado", o chamado da Central fecha junto e o proprietário é avisado.
+ */
+export async function encerrarChamado(id: string, motivo: string): Promise<ResultadoOrdem> {
+  if (!UUID_RE.test(id ?? "")) return { ok: false, error: "Solicitação inválida." };
+  const m = validarMotivoEncerrar(motivo);
+  if (!m.ok) return { ok: false, error: m.erro };
+  const s = await sessao();
+  const admin = createAdminClient();
+  if (!s || !admin) return { ok: false, error: "Sessão expirada. Entre de novo." };
+  const alvo = await ordemDaParte(s, id);
+  if (!alvo) return { ok: false, error: "Solicitação não encontrada." };
+  if (alvo.papel !== "inquilino") return { ok: false, error: "Só quem abriu o chamado pode encerrá-lo." };
+  if (!podeEncerrar({ status: alvo.ordem.status as string }, alvo.papel)) return { ok: false, error: "Este chamado já está fechado." };
+  const { data: nova, error } = await admin
+    .from("service_orders")
+    .update({ status: "encerrado" })
+    .eq("id", id)
+    .eq("tenant_id", s.uid)
+    .not("status", "in", "(resolvido,encerrado)")
+    .select(`${COLUNAS_ORDEM}, contrato_id`)
+    .maybeSingle();
+  if (error || !nova) return { ok: false, error: "Não foi possível encerrar agora. Recarregue e tente de novo." };
+  await admin.from("service_order_messages").insert({ service_order_id: id, sender_id: s.uid, body: textoDoEncerramento(m.motivo) });
+  await historico(id, s.uid, "inquilino", "status", "encerrado");
+  const agora = new Date().toISOString();
+  const { data: ch } = await admin.from("chamados").select("id, status").eq("service_order_id", id).maybeSingle();
+  if (ch) {
+    await admin.from("chamados").update({ status: "encerrado", encerrado_em: agora, atualizado_em: agora }).eq("id", ch.id);
+    await admin.from("chamado_eventos").insert({ chamado_id: ch.id, ator_tipo: "usuario", ator_id: s.uid, acao: "encerrado_pela_parte", de: ch.status as string, para: "encerrado", detalhe: m.motivo });
+  }
+  await avisarOutraParte(alvo.ordem, "inquilino", "manutencao_atualizada", { tipo: "status", para: "encerrado" });
+  const contratoId = (nova as unknown as { contrato_id?: string | null }).contrato_id;
+  if (contratoId) revalidatePath(HREF_CHAMADOS(contratoId));
+  revalidatePath("/dashboard/solicitacoes");
+  return { ok: true, ordem: linhaParaOrdem(nova as unknown as LinhaOrdem), mensagem: "Chamado encerrado." };
 }
 
 /** O dono PEDE a reclassificação (com motivo); quem aplica é o atendimento da Viva. */

@@ -64,13 +64,13 @@ test("urgente: provisória em 20 h e definitiva em 80 h → resolvido fora do pr
   assert.equal(estadoSolucao(ordem({ priority: "urgente", status: "resolvido", solucaoMarcadaEm: em(10).toISOString() }), em(50)).estado, "resolvido_no_prazo", "definitiva antes de 24 h vale como provisória");
 });
 
-test("morador confirma ou reabre em 48 h; sem resposta, fica resolvido na data do dono; reaberta não zera o prazo", () => {
-  assert.equal(CONFIRMACAO_MORADOR_H, 48);
+test("morador confirma ou reabre em 7 dias (E1470 F3); sem resposta, fica resolvido na data do dono; reaberta não zera o prazo", () => {
+  assert.equal(CONFIRMACAO_MORADOR_H, 168);
   const r = ordem({ status: "resolvido", solucaoMarcadaEm: em(50).toISOString() });
-  assert.ok(moradorPodeResponder(r, em(97)));
-  assert.ok(!moradorPodeResponder(r, em(98)));
-  assert.ok(confirmacaoVencida(r, em(98)));
-  assert.equal(estadoSolucao(r, em(98)).estado, "resolvido_no_prazo", "vale a data marcada pelo dono");
+  assert.ok(moradorPodeResponder(r, em(217)));
+  assert.ok(!moradorPodeResponder(r, em(218)));
+  assert.ok(confirmacaoVencida(r, em(218)));
+  assert.equal(estadoSolucao(r, em(218)).estado, "resolvido_no_prazo", "vale a data marcada pelo dono");
   // Reabre em 60 h: volta a correr o prazo ORIGINAL (72 h desde a abertura).
   const reab = { ...r, ...camposReabertura(em(60)) } as OrdemSolucao;
   assert.equal(reab.status, "em_andamento");

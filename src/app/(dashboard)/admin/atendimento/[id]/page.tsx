@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { linkDoComprovante } from "@/lib/protecao/servidor";
 import { fimDoPrazoDoAnexo, horaAnunciada, prazoDoAnexoTerminou } from "@/lib/caucao/devolucao-maquina";
 import type { DevolucaoNoChamado } from "./decidir-devolucao-central";
+import { ordemDaEstadiaNaCentral } from "@/lib/data/chamados-estadia-actions";
 
 export const metadata = { title: "Chamado — Atendimento" };
 
@@ -21,7 +22,19 @@ export default async function ChamadoAdminPage({ params }: { params: Promise<{ i
   const partes = await partesDoContrato(dados.chamado.contexto_tipo === "contrato" ? dados.chamado.contexto_id : null);
   const anularSoLeitura = (await soLeituraNaTela([{ id: "anular", alvo: { perfis: [partes.morador, partes.dono], semPerfil: partes.morador && partes.dono ? 0 : 1 } }])).length > 0;
   const devolucao = await devolucaoDoChamado(dados.mensagens);
-  return <ChamadoAdminClient dados={dados} macros={macros} agoraISO={new Date().toISOString()} observadorQa={observadorQa} anularSoLeitura={anularSoLeitura} devolucao={devolucao} />;
+  // E1470 F3: o chamado da estadia ligado (a mesma ordem das partes) — a conversa e a caixa da equipe.
+  const ordemEstadia = dados.chamado.service_order_id ? await ordemDaEstadiaNaCentral(id) : null;
+  return (
+    <ChamadoAdminClient
+      dados={dados}
+      macros={macros}
+      agoraISO={new Date().toISOString()}
+      observadorQa={observadorQa}
+      anularSoLeitura={anularSoLeitura}
+      devolucao={devolucao}
+      ordemEstadia={ordemEstadia}
+    />
+  );
 }
 
 /** E1248: a contestação da devolução que o chamado guarda (a nota do sistema) — o comprovante, para a equipe, e a decisão. */

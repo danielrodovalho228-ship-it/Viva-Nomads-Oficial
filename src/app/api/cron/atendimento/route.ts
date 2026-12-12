@@ -14,6 +14,7 @@ import { chamadosEsperandoEquipe } from "@/lib/atendimento/escalonamento";
 import { PRAZO_MANUTENCAO_H, type UrgenciaManutencao } from "@/config/atendimento";
 import { TEXTO_PRAZO_PASSADO_MORADORA, prazoPassado } from "@/lib/chamados-estadia/prazos";
 import { HREF_CHAMADOS } from "@/lib/chamados-estadia/regras";
+import { equipeEntraNoChamado } from "@/lib/chamados-estadia/equipe-servidor";
 
 /**
  * Alertas de prazo do atendimento. Chamado a cada 15 min pelo PRÓPRIO banco
@@ -21,7 +22,7 @@ import { HREF_CHAMADOS } from "@/lib/chamados-estadia/regras";
  * `Authorization: Bearer <CRON_SECRET>`; sem o segredo, não roda.
  *  • P1/P2 sem 1ª resposta em risco/estourado → e-mail + push aos admins (1×/h);
  *  • manutenção vencida sem resposta do proprietário → avisa o proprietário de
- *    novo e registra o atraso no chamado (1× por ordem).
+ *    novo e registra o atraso no chamado (1× por ordem); E1470 F3: a equipa entra no chamado.
  */
 export async function GET(request: Request) {
   const segredo = process.env.CRON_SECRET;
@@ -112,6 +113,14 @@ export async function GET(request: Request) {
     if (erroJa || (ja && ja.length)) continue;
     atrasadas++;
     await admin.from("chamado_eventos").insert({ chamado_id: ch.id, ator_tipo: "sistema", acao: "manutencao_atrasada", para: so.priority });
+    // E1470 F3: com o prazo passado, a equipa entra no chamado (fala com os dois lados; a Central vê o mesmo chamado).
+    await equipeEntraNoChamado(admin, {
+      serviceOrderId: so.id,
+      ator: { tipo: "sistema" },
+      acao: "equipe_entrou_prazo",
+      detalhe: "Prazo da primeira resposta passou: a equipe entra no chamado da estadia",
+      motivoEquipe: "chamado da estadia com o prazo da primeira resposta passado",
+    }).catch(() => null);
     const { data: dono } = await admin.from("profiles").select("email, full_name").eq("id", so.owner_id).maybeSingle();
     if (dono) {
       // 44-SITE (item 2): o push diz qual imóvel (o prazo já venceu: sem "responda até").
