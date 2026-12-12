@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { abasDoPapelPainel } from "../../src/config/abas-painel.ts";
 import { blocoPrincipalDono } from "../../src/lib/painel/inicio-dono.ts";
+import { abasDaBarraWeb } from "../../src/lib/nav-mobile.ts";
 
 // Lab 891e28dd: t262 (avatar da Conta resolvido em 2 elementos), t265 (barra do visitante com 5) e t265/t266 (Início do
 // dono novo) esperavam telas anteriores ao MENUS-5/PROP-6. Este teste prende as specs ao código atual.
@@ -21,7 +22,10 @@ test("t265: a barra do visitante tem tantas abas quanto o morador sem contrato",
   const n = abasDoPapelPainel("morador", { comContrato: false }).length;
   // E176 (D1): a "Estadia" do morador aparece sempre — 5 abas, com ou sem contrato.
   assert.equal(n, 5);
-  assert.match(ler("t265-folga-fim-rodape.spec.ts"), /getByRole\("link"\)\)\.toHaveCount\(5\);\s*\n\s*\}\);\s*\n\s*\}\n\s*\}\);/);
+  // Asserção alterada (barra decidida — E1404, 11/12, e E1461, 12/12): no site a barra do visitante tem as 5 abas do
+  // morador sem contrato + "Entrar" no fim (6). Antes: toHaveCount(5).
+  assert.equal(abasDaBarraWeb("morador", { comContrato: false }, false).length, n + 1);
+  assert.match(ler("t265-folga-fim-rodape.spec.ts"), /getByRole\("link"\)\)\.toHaveCount\(6\);\s*\n\s*await expect\(barraInferior\(page\)\.getByRole\("link"\)\.last\(\)\)\.toHaveAttribute\("href", "\/auth"\);\s*\n\s*\}\);\s*\n\s*\}\n\s*\}\);/);
 });
 
 test("t265/t266: o Início do dono novo é 'Anuncie seu primeiro imóvel' com o primário 'Anunciar meu imóvel'", () => {

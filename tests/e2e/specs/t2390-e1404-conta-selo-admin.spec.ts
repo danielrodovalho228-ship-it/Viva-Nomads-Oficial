@@ -10,6 +10,9 @@ import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, adm, apagarContas, cnpjAleato
   tem "Painel admin"; (c) morador: o número de avisos por ler na aba Conta e na linha Notificações, sem "Painel admin",
   título "Mensagens" atrás da aba "Chat"; (d) dono: 6 abas, "Interesse" leva ao título "Interessados", "Modo morador" na
   Conta; (e) parceiro: o painel sem topo e "Parceiro" na Conta. Em todos, "Sair" é o último item da Conta.
+  Asserção alterada (E1461, Daniel 12/12 — "no site retornar aquele menu que estava antes"): o topo VOLTA ao celular (o
+  público e o do painel). Onde esta spec afirmava a ausência do topo a 390, afirma agora a presença, com a mesma força. A
+  barra de baixo, a Conta, os selos e os atalhos seguem como o E1404 os deixou.
 */
 const senha = novaSenha();
 const sx = novoSufixo();
@@ -58,11 +61,11 @@ async function contaItens(page: Page) {
 test.describe("T2390 — E1404: a Conta, o selo e o /admin no celular", () => {
   test.describe.configure({ mode: "serial", timeout: 200_000 });
 
-  test("visitante 390: o aviso preto de testes fica no Início e na Busca, sem o topo", async ({ page }) => {
+  test("visitante 390: o aviso preto de testes fica no Início e na Busca, com o topo (E1461)", async ({ page }) => {
     await page.setViewportSize(M);
     for (const r of ["/", "/buscar"]) {
       await page.goto(r);
-      await expect(page.getByTestId("topo-publico"), r).toBeHidden();
+      await expect(page.getByTestId("topo-publico"), r).toBeVisible();
       await expect(page.getByTestId("aviso-testes"), r).toBeVisible();
       await expect(page.getByTestId("aviso-testes"), r).toHaveText(/fase de testes/);
     }
@@ -112,14 +115,14 @@ test.describe("T2390 — E1404: a Conta, o selo e o /admin no celular", () => {
       console.log("ADMIN atalhos:", atalhos.join(" · "), "| todos:", todos.join(" · "));
       expect(atalhos).toContain("Painel admin");
       expect(todos[todos.length - 1]).toBe("Sair");
-      await expect(page.getByTestId("topo-celular"), "sem topo na Conta do admin").toBeHidden();
+      await expect(page.getByTestId("topo-celular"), "E1461: topo na Conta do admin").toBeVisible();
     });
 
     test("MORADOR 390: selo de avisos na aba Conta e na linha Notificações; sem Painel admin; Sair no fim; título Mensagens", async ({ page }) => {
       await page.setViewportSize(M);
       await entrarNaPagina(page, P.morador.email, senha);
       await page.goto("/dashboard");
-      await expect(page.getByTestId("topo-celular")).toBeHidden();
+      await expect(page.getByTestId("topo-celular")).toBeVisible();
       const selo = barra(page).getByTestId("aba-conta-contagem");
       await expect(selo).toBeVisible({ timeout: 20_000 });
       await expect(selo).toHaveText("3");
@@ -141,7 +144,7 @@ test.describe("T2390 — E1404: a Conta, o selo e o /admin no celular", () => {
       await page.setViewportSize(M);
       await entrarNaPagina(page, P.dono.email, senha);
       await page.goto("/dashboard");
-      await expect(page.getByTestId("topo-celular")).toBeHidden();
+      await expect(page.getByTestId("topo-celular")).toBeVisible();
       await expect(barra(page).locator("li")).toHaveCount(6);
       await expect(barra(page).getByText("Interesse", { exact: true })).toBeVisible();
       await expect(barra(page).getByText("Chat", { exact: true })).toBeVisible();
@@ -157,13 +160,13 @@ test.describe("T2390 — E1404: a Conta, o selo e o /admin no celular", () => {
       expect(todos[todos.length - 1]).toBe("Sair");
     });
 
-    test("PARCEIRO 390: o painel do parceiro sem topo; a Conta tem Parceiro → /dashboard/parceiro", async ({ page }) => {
+    test("PARCEIRO 390: o painel do parceiro com o topo (E1461); a Conta tem Parceiro → /dashboard/parceiro", async ({ page }) => {
       await page.setViewportSize(M);
       await entrarNaPagina(page, P.parc.email, senha);
       await page.goto("/dashboard/parceiro");
       await expect(page).toHaveURL(/\/dashboard\/parceiro/);
       await page.waitForTimeout(1500);
-      await expect(page.getByTestId("topo-celular")).toBeHidden();
+      await expect(page.getByTestId("topo-celular")).toBeVisible();
       await expect(barra(page)).toBeVisible();
       await page.screenshot({ path: "test-results/t2390-parceiro-390.png" });
       const { menu, atalhos, todos } = await contaItens(page);

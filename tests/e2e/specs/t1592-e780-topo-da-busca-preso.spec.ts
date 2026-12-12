@@ -30,9 +30,9 @@ test.describe("T1592 — E780: topo da /buscar preso no celular, no fluxo no com
       // Inteira na tela: começa dentro da janela e termina antes do pé dela.
       expect(caixa!.y).toBeGreaterThanOrEqual(0);
       expect(caixa!.y + caixa!.height).toBeLessThanOrEqual(844);
-      // Asserção alterada (E1405, 11/12): desde o E1404 (ba35f83) o celular não tem barra do topo e a faixa encosta no topo
-      // (top 0); antes ficava abaixo do cabeçalho (> 40 px). Esta asserção ficou para trás no E1404 e já falhava na main.
-      expect(Math.round(caixa!.y), "a faixa encosta no topo (E1404: sem barra do topo no celular)").toBe(0);
+      // Asserção alterada (E1461, Daniel 12/12): o topo público voltou ao celular; a faixa prende-se logo abaixo dele (top-18,
+      // 72 px), como antes do E1404. (No E1404/E1405 a faixa encostava no topo da janela: y = 0.)
+      expect(Math.round(caixa!.y), "a faixa fica logo abaixo do topo público (E1461)").toBe(72);
       posicoes.push(Math.round(caixa!.y));
     }
     expect(Math.abs(posicoes[0] - posicoes[1]), `a faixa não salta entre rolagens (${posicoes.join(" → ")})`).toBeLessThanOrEqual(2);

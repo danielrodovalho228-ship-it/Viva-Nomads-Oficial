@@ -84,9 +84,9 @@ import {
   FOTOS_LADO_MAX_PX,
   FOTOS_MAX_MINIATURAS,
   iaFotosLiberada,
-  precisaReanalisar,
   type SugestaoFotos,
 } from "@/lib/ai/fotos-prompt";
+import { criarControleAnalise, type ControleAnalise, type ResultadoAnalise } from "@/lib/ai/analise-fotos-controle";
 import {
   etapaDaUrl,
   etapaMaisAvancada,
@@ -110,7 +110,7 @@ import { chaveLugar } from "@/components/anuncio/blocos-cadastro";
 import type { CampoSugerido, EstadoIaFotos, FalhaIaFotos } from "./tipos";
 import { ChegadaEPedidoCampos, formDeChegada, formDeRascunho, payloadDaChegada, type ChegadaEPedidoForm } from "@/components/anuncio/chegada-e-pedido-campos";
 import type { ItemProntidao } from "@/lib/anuncio/prontidao";
-import { MENSAGEM_FALHA_IA, motivoDoStatusFotos, type MotivoFalhaIa } from "@/lib/ai/falha-ia";
+import { motivoDoStatusFotos, type MotivoFalhaIa } from "@/lib/ai/falha-ia";
 import { AtalhoAjuda, AtalhoImportar, AtalhoMatricula, DocumentoDaOperacao, DocumentoDoImovel, EtapaOndeFica } from "./etapa-onde-fica";
 import { MatriculaNoInicio } from "./matricula-no-inicio";
 import { TravasDePublicacao } from "./travas-de-publicacao";
@@ -193,6 +193,26 @@ function rascunhoLocalTemConteudo(d: Record<string, unknown>): boolean {
 /** O imóvel como o servidor o devolve ao dono (o mesmo objeto da edição). */
 type ImovelGravado = NonNullable<Awaited<ReturnType<typeof loadPropertyForEdit>>>;
 
+/**
+ * E1431: a análise de verdade das fotos (miniaturas + /api/ai/fotos), cancelável pelo sinal. O controlo
+ * (criarControleAnalise) decide quando chamar, descarta respostas velhas e põe o tempo máximo.
+ */
+async function analisarFotosDaIa(fotosUrls: string[], sinal: AbortSignal): Promise<ResultadoAnalise<SugestaoFotos>> {
+  const passo = Math.max(1, Math.floor(fotosUrls.length / FOTOS_MAX_MINIATURAS));
+  const escolhidas = fotosUrls.filter((_, i) => i % passo === 0).slice(0, FOTOS_MAX_MINIATURAS);
+  const minis = (await Promise.all(escolhidas.map((u) => miniaturaBase64(u, FOTOS_LADO_MAX_PX)))).filter((m): m is string => !!m);
+  if (minis.length === 0) return { ok: false, motivo: "ilegivel", texto: "Não conseguimos preparar as fotos para a análise. Tente de novo." };
+  const res = await fetch("/api/ai/fotos", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ miniaturas: minis }),
+    signal: sinal,
+  });
+  const data = (await res.json().catch(() => ({}))) as Partial<SugestaoFotos> & { error?: string; motivo?: MotivoFalhaIa };
+  if (!res.ok) return { ok: false, motivo: data.motivo ?? motivoDoStatusFotos(res.status, false), texto: data.error };
+  return { ok: true, sugestao: data as SugestaoFotos, escolhidas };
+}
+
 export default function NewPropertyPage() {
   // T1: o rascunho local é POR USUÁRIO — nunca abre o de outra conta.
   const userId = useAuthStore((s) => s.user?.id ?? null);
@@ -252,7 +272,6 @@ export default function NewPropertyPage() {
   const [iaEstado, setIaEstado] = useState<EstadoIaFotos>("parada");
   // Prompt 22: o motivo real quando a IA das fotos falha (nunca o silencioso "sem sugestões") e o "Tentar de novo".
   const [iaFalha, setIaFalha] = useState<FalhaIaFotos | null>(null);
-  const [iaTentativa, setIaTentativa] = useState(0);
   // A IA do cadastro está ligada neste servidor? (null = ainda não sabemos: a frase do topo espera.)
   const [iaLigada, setIaLigada] = useState<boolean | null>(null);
   const [iaAnalisadas, setIaAnalisadas] = useState<string[]>([]);
@@ -1868,54 +1887,40 @@ export default function NewPropertyPage() {
   */
   const fotosUrls = photos.map((p) => p.url).filter((u) => u && !u.startsWith("blob:"));
   const fotosKey = fotosUrls.join("|");
+  // E1431: o controlo da análise (src/lib/ai/analise-fotos-controle.ts) garante que "Analisando" termina sempre — em
+  // "feita", em erro com "Tentar de novo" (também por tempo máximo) ou, abaixo do mínimo de fotos, parada. Fotos que
+  // mudam a meio: até 3 trocas a análise em curso termina; mais do que isso, recomeça com o conjunto atual.
+  const controleIa = useRef<ControleAnalise | null>(null);
+  const iaAnalisadasRef = useRef(iaAnalisadas);
+  iaAnalisadasRef.current = iaAnalisadas;
+  const aplicarSugestaoRef = useRef<(d: SugestaoFotos, escolhidas: string[]) => void>(() => {});
   useEffect(() => {
-    if (editingId || !iaFotosLiberada(fotosUrls.length) || iaEstado === "analisando") return;
-    if (!precisaReanalisar(iaAnalisadas, fotosUrls)) return;
-    let alive = true;
-    const t = setTimeout(async () => {
-      const falhou = (motivo: MotivoFalhaIa, texto?: string) => {
-        // Falhou: o rascunho não guarda estas fotos como "analisadas" — ao reabrir (ou em "Tentar de novo") analisa de novo.
-        setIaAnalisadas([]);
-        setIaFalha({ motivo, texto: texto || MENSAGEM_FALHA_IA[motivo] });
-        setIaEstado("erro");
-      };
-      if (iaLigada === false) return falhou("desligada");
-      setIaEstado("analisando");
-      try {
-        const passo = Math.max(1, Math.floor(fotosUrls.length / FOTOS_MAX_MINIATURAS));
-        const escolhidas = fotosUrls.filter((_, i) => i % passo === 0).slice(0, FOTOS_MAX_MINIATURAS);
-        const minis = (await Promise.all(escolhidas.map((u) => miniaturaBase64(u, FOTOS_LADO_MAX_PX)))).filter((m): m is string => !!m);
-        if (!alive) return;
-        setIaAnalisadas(fotosUrls);
-        if (minis.length === 0) return falhou("ilegivel", "Não conseguimos preparar as fotos para a análise. Tente de novo.");
-        const res = await fetch("/api/ai/fotos", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ miniaturas: minis }),
-        });
-        const data = (await res.json().catch(() => ({}))) as Partial<SugestaoFotos> & { error?: string; motivo?: MotivoFalhaIa };
-        if (!alive) return;
-        if (!res.ok) return falhou(data.motivo ?? motivoDoStatusFotos(res.status, false), data.error);
-        setIaFalha(null);
-        aplicarSugestao(data as SugestaoFotos, escolhidas);
-        setIaEstado("feita");
-      } catch {
-        if (alive) falhou("indisponivel", "Sem conexão com a análise das fotos agora. Confira a internet e tente de novo.");
-      }
-    }, 600);
-    return () => {
-      alive = false;
-      clearTimeout(t);
-    };
+    aplicarSugestaoRef.current = aplicarSugestao;
+  });
+  useEffect(() => {
+    const c = criarControleAnalise<SugestaoFotos>({
+      analisar: analisarFotosDaIa,
+      lerAnalisadas: () => iaAnalisadasRef.current,
+      aoAnalisadas: setIaAnalisadas,
+      aoSugestao: (d, escolhidas) => aplicarSugestaoRef.current(d, escolhidas),
+      aoEstado: (estado, falha) => {
+        setIaFalha(falha);
+        setIaEstado(estado);
+      },
+    });
+    controleIa.current = c;
+    return () => c.desligar();
+  }, []);
+  useEffect(() => {
+    if (editingId) return;
+    const t = setTimeout(() => controleIa.current?.pedir(fotosUrls, { liberada: iaFotosLiberada(fotosUrls.length), ligada: iaLigada }), 600);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fotosKey, editingId, iaTentativa, iaLigada]);
+  }, [fotosKey, editingId, iaLigada]);
 
-  /** "Tentar de novo" (prompt 22): esquece a análise que falhou e chama a IA outra vez. */
+  /** "Tentar de novo" (prompt 22): chama a IA outra vez com as fotos de agora. */
   function tentarIaDeNovo() {
-    setIaFalha(null);
-    setIaAnalisadas([]);
-    setIaEstado("parada");
-    setIaTentativa((n) => n + 1);
+    controleIa.current?.tentarDeNovo(fotosUrls, { liberada: iaFotosLiberada(fotosUrls.length), ligada: iaLigada });
   }
 
   // A frase "A IA preenche o resto pelas fotos" só aparece com a IA ligada (prompt 22).

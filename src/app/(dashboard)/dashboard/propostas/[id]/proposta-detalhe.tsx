@@ -36,7 +36,7 @@ import { rotuloTaxaServico } from "@/lib/cobranca/regra";
 import { caucaoDaProposta, rotuloCaucaoDaProposta } from "@/lib/propostas/caucao-da-proposta";
 import { CAUCAO_FRASE } from "@/lib/faixas";
 import { cn, dataBR, formatBRL, hojeBR } from "@/lib/utils";
-import { formatBRLExato, precoDaProposta, ROTULO_MENSAL, ROTULO_TOTAL_CONTRATO, ROTULO_TOTAL_MES } from "@/lib/precos";
+import { AJUDA_CONTAS_FIXAS, formatBRLExato, precoDaProposta, ROTULO_CONTAS_FIXAS, ROTULO_MENSAL, ROTULO_TOTAL_CONTRATO, ROTULO_TOTAL_MES } from "@/lib/precos";
 import { contaDoPrimeiroPagamento, primeiroPagamentoDaEstadia } from "@/lib/pagamento-componentes";
 import { resumoContratoEmDias } from "@/lib/contrato-blocos";
 import { TEXTO_ENCERRADA, TEXTO_ENCERRADA_DONO, TEXTO_PERDEU_A_VEZ, TEXTO_PERDEU_A_VEZ_DONO } from "@/lib/propostas/pre-aceitacao";
@@ -58,10 +58,13 @@ const primeiroPagamentoDaVersao = (v: VersaoView) => primeiroPagamentoDaEstadia(
 
 const quem = (a: "owner" | "tenant") => (a === "owner" ? "Proprietário" : "Interessado");
 
-function Linha({ rotulo, valor, forte }: { rotulo: string; valor: string; forte?: boolean }) {
+function Linha({ rotulo, valor, forte, ajuda }: { rotulo: string; valor: string; forte?: boolean; ajuda?: string }) {
   return (
     <div className="flex justify-between gap-3 py-1">
-      <dt className="text-muted">{rotulo}</dt>
+      <dt className="text-muted">
+        {rotulo}
+        {ajuda && <span className="mt-1 block text-[13px] text-muted">{ajuda}</span>}
+      </dt>
       <dd className={cn("text-right text-ink", forte && "font-semibold")}>{valor}</dd>
     </div>
   );
@@ -113,7 +116,7 @@ function Valores({ v }: { v: VersaoView }) {
         </div>
       )}
       {t.condominio > 0 && <Linha rotulo="Condomínio" valor={`${formatBRL(t.condominio)}/mês`} />}
-      {t.consumo > 0 && <Linha rotulo="Consumo estimado" valor={`${formatBRL(t.consumo)}/mês`} />}
+      {t.consumo > 0 && <Linha rotulo={ROTULO_CONTAS_FIXAS} ajuda={AJUDA_CONTAS_FIXAS} valor={`${formatBRL(t.consumo)}/mês`} />}
       {t.limpezasMes > 0 && <Linha rotulo={`Limpezas (${t.limpezasMes}/mês)`} valor={`${formatBRL(t.limpezasMes * t.valorLimpeza)}/mês`} />}
       {t.taxaPet > 0 && <Linha rotulo="Taxa pet" valor={`${formatBRL(t.taxaPet)}/mês`} />}
       {t.limpezaUnica > 0 && <Linha rotulo="Limpeza de preparação (única)" valor={formatBRL(t.limpezaUnica)} />}

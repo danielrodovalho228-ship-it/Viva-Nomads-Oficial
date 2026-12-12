@@ -26,6 +26,7 @@ import { docsInquilinoCompletos } from "@/lib/data/documentos-inquilino-servidor
 import { MSG_DOCS_INQUILINO } from "@/lib/documentos-inquilino";
 import { PROPOSTA_FORA_DO_FECHAMENTO, preAceiteExpiradoDoLead, propostaDoFechamentoDoLead, type TermosDoAcordo } from "@/lib/data/propostas-servidor";
 import { taxaDoLeadDoDono, type TaxaDoLead } from "@/lib/data/taxa-dono-servidor";
+import { guardarCopiaDoAceite } from "@/lib/contrato/valores-do-aceite-servidor";
 import { conflitoNoImovel, MSG_DATAS_SEM_CONFERIR } from "@/lib/data/periodo-servidor";
 import { periodoDaEstadia } from "@/lib/contrato-periodo";
 import { estadosIdentidade } from "@/lib/identidade/estado-servidor";
@@ -97,12 +98,12 @@ export async function aceitarCandidatura(leadId: string): Promise<ActionResult> 
   const t = await taxaDoDonoAgora(admin, user.id).catch(() => null);
   if (!t) return { ok: false, error: MSG_TAXA_SEM_LEITURA };
   const comissao = t.taxa;
-
+  const aceitoEm = new Date().toISOString();
   const { data: aceitou, error: uErr } = await admin
     .from("leads")
     .update({
       status: "accepted",
-      accepted_at: new Date().toISOString(),
+      accepted_at: aceitoEm,
       decided_by: user.id,
       accepted_plan: plano,
       accepted_commission_rate: comissao,
@@ -116,6 +117,33 @@ export async function aceitarCandidatura(leadId: string): Promise<ActionResult> 
   if (uErr) return { ok: false, error: erroBancoPT(uErr) };
   // Dois cliques (ou a proposta aceita ao mesmo tempo): só quem mudou o status avisa o morador — nunca dois e-mails.
   if (!aceitou?.length) return { ok: false, error: "Esta candidatura já foi decidida." };
+
+  // ORDEM-2403, adendo (classe B; coordenador, 11/12/2026): os valores fixam-se na ACEITAÇÃO. Sem proposta, guarda-se
+  // aqui a cópia do anúncio (aluguel, condomínio, contas fixas e limpeza) — é ela que o contrato leva e a 1.ª assinatura
+  // congela, mesmo que o dono edite o anúncio depois.
+  // #4563, achado A1 da Pista 3: a cópia grava-se DEPOIS de a candidatura mudar. Antes, um aceite cuja mudança falhasse
+  // deixava a cópia gravada (a 0390 não a deixa trocar nem apagar), e o aceite seguinte, depois de o dono mudar o preço,
+  // ficava com a cópia velha. Sem a cópia gravada, não aceita: o aceite desfaz-se, só se for este (o mesmo accepted_at),
+  // e o morador não é avisado.
+  if (!(await guardarCopiaDoAceite(admin, leadId, lead.property_id as string))) {
+    const { error: erroDesfaz } = await admin
+      .from("leads")
+      .update({
+        status: "new",
+        accepted_at: null,
+        decided_by: null,
+        accepted_plan: null,
+        accepted_commission_rate: null,
+        accepted_commission_origem: null,
+        accepted_commission_faixa: null,
+      })
+      .eq("id", leadId)
+      .eq("status", "accepted")
+      .eq("accepted_at", aceitoEm)
+      .select("id");
+    if (erroDesfaz) console.error("[aceitarCandidatura] desfazer o aceite sem cópia falhou", erroDesfaz.code);
+    return { ok: false, error: "Não foi possível guardar os valores do aceite agora. Tente de novo." };
+  }
 
   // E-mail ao inquilino (só para notificação; contato do inquilino é lido via
   // service role, nunca devolvido ao cliente). Best-effort — nunca quebra.

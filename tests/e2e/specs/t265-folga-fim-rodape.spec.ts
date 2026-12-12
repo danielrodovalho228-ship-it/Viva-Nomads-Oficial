@@ -180,12 +180,15 @@ test.describe("T265 — menu superior e barra inferior a 390 px", () => {
   test.describe("visitante", () => {
     test.use({ storageState: { cookies: [], origins: [] } });
     for (const rota of ["/", "/buscar", "/imoveis/ube-001", "/cidades/uberlandia"]) {
-      test(`${rota}: cabeçalho e barra de 5 itens visíveis (visitante = morador sem contrato)`, async ({ page }) => {
+      // Asserção alterada (barra decidida — E1404, 11/12, e E1461, 12/12): o topo (logo) fica no celular (E1461) e a barra de
+      // baixo tem 6 itens: as 5 abas do papel + "Entrar" (sem sessão) ou "Conta" (com sessão), no fim (E1404). Antes: 5 itens.
+      test(`${rota}: cabeçalho e barra de 6 itens visíveis (visitante = morador sem contrato + Entrar)`, async ({ page }) => {
         await page.goto(rota, { waitUntil: "domcontentloaded" });
         await expect(page.locator("[data-logo]").filter({ visible: true }).first()).toBeVisible();
         await expect(barraInferior(page)).toBeVisible({ timeout: 15_000 });
-        // E176 (D1): Início · Buscar · Pedidos · Mensagens · Estadia — a "Estadia" aparece sempre.
-        await expect(barraInferior(page).getByRole("link")).toHaveCount(5);
+        // E176 (D1): Início · Buscar · Pedidos · Chat · Estadia — a "Estadia" aparece sempre; E1404: + Entrar, no fim.
+        await expect(barraInferior(page).getByRole("link")).toHaveCount(6);
+        await expect(barraInferior(page).getByRole("link").last()).toHaveAttribute("href", "/auth");
       });
     }
   });
@@ -198,7 +201,9 @@ test.describe("T265 — menu superior e barra inferior a 390 px", () => {
       await expect(page.locator("[data-logo]").filter({ visible: true }).first()).toBeVisible({ timeout: 20_000 });
       await expect(barraInferior(page)).toBeVisible({ timeout: 20_000 });
       await expect(barraInferior(page)).toHaveAttribute("data-papel", "proprietario");
-      await expect(barraInferior(page).getByRole("link")).toHaveCount(5);
+      // Barra decidida (E1404/E1461): as 5 abas do dono + "Conta", no fim. Antes: 5.
+      await expect(barraInferior(page).getByRole("link")).toHaveCount(6);
+      await expect(barraInferior(page).getByRole("link").last()).toHaveAttribute("href", "/dashboard/conta");
     });
   });
 
@@ -210,7 +215,9 @@ test.describe("T265 — menu superior e barra inferior a 390 px", () => {
       for (const rota of ["/dashboard", "/dashboard/conta"]) {
         await page.goto(rota, { waitUntil: "domcontentloaded" });
         await expect(barraInferior(page), rota).toBeVisible({ timeout: 20_000 });
-        await expect(barraInferior(page).getByRole("link"), rota).toHaveCount(5);
+        // Barra decidida (E1404/E1461): as 5 abas do modo + "Conta". Antes: 5.
+        await expect(barraInferior(page).getByRole("link"), rota).toHaveCount(6);
+        await expect(barraInferior(page).getByRole("link").last(), rota).toHaveAttribute("href", "/dashboard/conta");
       }
       await page.goto("/admin", { waitUntil: "domcontentloaded" });
       await expect(page.locator("main").first()).toBeVisible({ timeout: 20_000 });

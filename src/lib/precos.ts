@@ -433,6 +433,13 @@ export interface TermosPreco {
   limpezaUnica: number;
 }
 
+/**
+ * #4563, item 9 (decisão do coordenador, textos palavra por palavra): o valor das contas da proposta é fixo por mês.
+ * O rótulo e a ajuda saem daqui para a montagem, o detalhe, os documentos e os e-mails do contrato.
+ */
+export const ROTULO_CONTAS_FIXAS = "Contas (valor fixo por mês)";
+export const AJUDA_CONTAS_FIXAS = "Este valor entra no total mensal e não muda durante o contrato.";
+
 /** Preço de uma PROPOSTA (qualquer versão) ou do contrato que nasceu dela. */
 export function precoDaProposta(t: TermosPreco): PrecoRotulado {
   const qtd = Math.round(Number(t.limpezasMes) || 0);
@@ -443,7 +450,7 @@ export function precoDaProposta(t: TermosPreco): PrecoRotulado {
     mensal: t.valorMensal,
     extrasMes: [
       { rotulo: "Condomínio", valor: Number(t.condominio) || 0 },
-      { rotulo: "Consumo estimado", valor: Number(t.consumo) || 0 },
+      { rotulo: ROTULO_CONTAS_FIXAS, valor: Number(t.consumo) || 0 },
       { rotulo: `Limpezas (${qtd}/mês)`, valor: qtd * (Number(t.valorLimpeza) || 0) },
       { rotulo: "Taxa pet", valor: Number(t.taxaPet) || 0 },
     ],
@@ -462,7 +469,7 @@ function precoDaPropostaEmDias(t: TermosPreco, dias: number): PrecoRotulado {
     mensal: t.valorMensal,
     extrasMes: [
       { rotulo: "Condomínio", valor: Number(t.condominio) || 0 },
-      { rotulo: "Consumo estimado", valor: Number(t.consumo) || 0 },
+      { rotulo: ROTULO_CONTAS_FIXAS, valor: Number(t.consumo) || 0 },
       { rotulo: `Limpezas (${qtd}/mês)`, valor: qtd * (Number(t.valorLimpeza) || 0) },
       { rotulo: "Taxa pet", valor: Number(t.taxaPet) || 0 },
     ],

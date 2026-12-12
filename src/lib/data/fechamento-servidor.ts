@@ -12,6 +12,7 @@ import { MSG_PRE_ACEITE_EXPIRADO } from "@/lib/data/pre-aceite-fechamento";
 import { MSG_VALORES_SEM_CONFERIR, taxaDoLeadDoDono } from "@/lib/data/taxa-dono-servidor";
 import { RESERVA_EXPIRA_MS, type ReservaLida } from "@/lib/fechamento-contrato";
 import { filtroDaChave } from "@/lib/contrato-da-proposta";
+import { aluguelSemProposta } from "@/lib/contrato/valores-do-aceite-servidor";
 
 /**
  * A5: os dados de uma cobrança/contrato de fechamento vêm SÓ do banco, a partir
@@ -86,7 +87,14 @@ export async function carregarFechamento(leadId: unknown, propostaId?: unknown):
   const acordada = await propostaDoFechamentoDoLead(admin, lead.id as string, propostaPedida).catch(() => "falhou" as const);
   if (acordada === "falhou") return { status: 503, error: MSG_VALORES_SEM_CONFERIR };
   if (acordada === PROPOSTA_FORA_DO_FECHAMENTO) return { status: 404, error: MSG_FECHO_NAO_ENCONTRADO };
-  const aluguel = acordada ? acordada.valorMensal : Number(imovel.monthly_price);
+  // ORDEM-2403, adendo: sem proposta, o aluguel é o da cópia guardada no aceite da candidatura (0390); sem cópia
+  // (candidatura aceite antes da regra), o do anúncio, como antes. Sem conseguir ler a cópia, nada se grava.
+  let aluguel: number;
+  try {
+    aluguel = acordada ? acordada.valorMensal : await aluguelSemProposta(admin, lead.id as string, Number(imovel.monthly_price));
+  } catch {
+    return { status: 503, error: MSG_VALORES_SEM_CONFERIR };
+  }
   if (!Number.isFinite(aluguel) || aluguel <= 0) return { status: 400, error: "Imóvel sem valor de aluguel." };
 
   // Taxa congelada no aceite; NULL cai para a do plano no aceite (nunca 0).

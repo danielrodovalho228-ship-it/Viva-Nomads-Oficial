@@ -6,6 +6,10 @@
     • com 6 abas, os nomes curtos "Chat" e "Interesse" (os títulos das telas seguem "Mensagens" e "Interessados");
     • o menu do avatar → a tela Conta (troca de modo, Parceiro, Ajuda, Painel admin), e o selo também na linha Notificações;
     • a faixa da Busca e as abas da ficha do imóvel encostam no topo (top 0 no celular).
+  E1461 (Daniel, 12/12 — "no site retornar aquele menu que estava antes"): a barra do TOPO volta ao celular, como antes do
+  E1404 (o logo e o menu em cima; no painel, a linha com o sino e a foto). A barra de baixo fica como o E1404 a deixou
+  (6 abas, Chat, Entrar/Conta). As travas abaixo que afirmavam a ausência do topo no celular passam a afirmar a presença,
+  com a mesma força, por esta decisão citada.
   `npm test`.
 */
 import { test } from "node:test";
@@ -62,14 +66,17 @@ test("a tela Conta absorve o menu do avatar: troca de modo, Parceiro, Ajuda e Pa
   assert.deepEqual(atalhosDaConta(itensDaConta("morador", { temImovel: false })).map((i) => i.id), ["ajuda"]);
 });
 
-test("o topo público some abaixo de 768 px (fica no tablet e no computador)", () => {
+// Trava alterada (E1461, Daniel 12/12): antes, /sticky top-0 z-40 max-md:hidden / (o topo público sumia abaixo de 768 px).
+test("E1461: o topo público aparece em todas as larguras, o celular incluído", () => {
   const nav = ler("./navbar.tsx");
-  assert.match(nav, /<header className=\{cn\("sticky top-0 z-40 max-md:hidden /);
+  assert.match(nav, /<header className=\{cn\("sticky top-0 z-40 border-b bg-white transition-shadow"/);
+  assert.doesNotMatch(nav, /max-md:hidden/);
 });
 
 // Asserção alterada (E1427, menu único — Daniel 11/12): o E1404 tirava o topo do painel no celular e punha a Conta na 6.ª
-// aba da barra de baixo. O menu único traz de volta a faixa curta (sino · nome · foto · ≡) em TODAS as telas com sessão e
-// tira a aba Conta: a barra fica só com os botões de trabalho. A Conta mora no ≡ (lib/menu-unico/menu-unico.ts).
+// aba da barra de baixo; o E1461 (12/12) repôs esse topo no celular. O menu único troca-o pela faixa curta (sino · nome ·
+// foto · ≡) em TODAS as telas com sessão e tira a aba Conta: a barra fica só com os botões de trabalho. A Conta mora no ≡
+// (lib/menu-unico/menu-unico.ts). O topo da equipe (topo-celular) fica só no /admin.
 test("E1427: o painel tem a faixa do menu único fora do /admin (o topo da equipe fica só no /admin)", () => {
   const casca = ler("./dashboard-shell.tsx");
   assert.match(casca, /\{menuUnico \?\? <AppHeader /);
@@ -90,18 +97,21 @@ test("a tela Conta: os atalhos do avatar e o selo na linha Notificações", () =
   assert.match(conta, /data-testid="conta-notificacoes-contagem"/);
 });
 
-test("Busca e ficha do imóvel: as faixas presas encostam no topo no celular sem sessão; com sessão, debaixo da faixa", () => {
+// Trava alterada (E1461, Daniel 12/12): antes, a faixa da Busca e as barras presas encostavam no topo no celular
+// (sticky top-0 md:top-18; --topo-fixo: 0rem abaixo de 768 px). Com o topo público de volta, prendem-se logo abaixo dele.
+// Asserção alterada (E1427): com sessão a faixa do menu único fica em cima (44 px) e os filtros prendem-se debaixo dela.
+test("E1461 + E1427: Busca e ficha do imóvel — as faixas presas ficam abaixo do topo (sem sessão) ou da faixa (com sessão)", () => {
   const busca = ler("../../app/(public)/buscar/search-client.tsx");
-  // Asserção alterada (E1405, 11/12): a faixa ganhou a borda de baixo, que só se vê quando presa (cn + data-presa); o lugar
-  // (sticky top-0 no celular, md:top-18 no tablet, lg:static) é o mesmo. Asserção alterada (E1427): com sessão a faixa do
-  // menu único fica em cima (44 px) e os filtros prendem-se debaixo dela.
-  assert.match(busca, /className=\{cn\("sticky top-0 z-30 bg-white md:top-18 lg:static \[html\[data-faixa\]_&\]:top-11 border-b lg:border-b-0", [^)]*\)\}\s*data-testid="busca-topo-fixo"/);
+  assert.match(busca, /className=\{cn\("sticky top-18 z-30 bg-white lg:static \[html\[data-faixa\]_&\]:top-11 border-b lg:border-b-0", [^)]*\)\}\s*data-testid="busca-topo-fixo"/);
   const css = ler("../../app/globals.css");
-  assert.match(css, /@media \(max-width: 767\.98px\) \{\s*:root \{\s*--topo-fixo: 0rem;/);
+  assert.match(css, /:root \{\s*--topo-fixo: 4\.5rem;\s*\}/);
+  assert.doesNotMatch(css, /--topo-fixo: 0rem/);
   assert.match(css, /html\[data-faixa\] \{\s*--topo-fixo: 2\.75rem;/);
 });
 
-test("Início: no celular a busca é a primeira coisa do herói; no computador, depois do título", () => {
+// Trava alterada (E1461, Daniel 12/12): antes, no celular a busca era a primeira coisa do herói (order-first).
+test("E1461: Início — a busca vem depois do título em todas as larguras (como antes do E1404)", () => {
   const home = ler("../../app/(public)/page.tsx");
-  assert.match(home, /<div className="order-first mb-6 w-full max-w-xl md:order-none md:mb-0 md:mt-8">\s*<BuscaPrincipal \/>/);
+  assert.match(home, /<div className="mt-8 w-full max-w-xl">\s*<BuscaPrincipal \/>/);
+  assert.doesNotMatch(home, /order-first mb-6/);
 });
