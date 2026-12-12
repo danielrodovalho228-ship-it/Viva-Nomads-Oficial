@@ -532,6 +532,14 @@
         "t2443-central-f1b-revisao-anuncios"
       ]
     },
+    "/admin/equipe": {
+      "personas": [
+        "admin"
+      ],
+      "specs": [
+        "t2449-central-f3b-equipe"
+      ]
+    },
     "/admin/registo": {
       "personas": [
         "admin"

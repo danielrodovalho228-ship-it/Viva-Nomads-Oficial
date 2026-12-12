@@ -35,7 +35,7 @@ export function rotuloDoResumo(chave: ChaveResumo, n: number): string {
   return n === 1 ? um : varios;
 }
 
-export type ChaveEntrada = ChaveResumo | "contas" | "credenciamento" | "dinheiro" | "numeros" | "registo" | "saude";
+export type ChaveEntrada = ChaveResumo | "contas" | "credenciamento" | "dinheiro" | "numeros" | "equipe" | "registo" | "saude";
 
 export interface EntradaCentral {
   chave: ChaveEntrada;
@@ -54,6 +54,7 @@ export const ENTRADAS_CENTRAL: readonly EntradaCentral[] = [
   { chave: "credenciamento", rotulo: "Credenciamento", sub: "Avaliadores que se candidataram", href: "/admin/avaliadores#credenciamento" },
   { chave: "dinheiro", rotulo: "Dinheiro e documentos", sub: "Pagamentos, cauções e notas em falta", href: "/admin/financeiro" },
   { chave: "numeros", rotulo: "Os números da Viva", sub: "Funil, tempos, volume e dinheiro", href: "/admin/funil" },
+  { chave: "equipe", rotulo: "Pessoas da equipe e permissões", sub: "Quem entra na Central e o que pode fazer", href: "/admin/equipe" },
   { chave: "registo", rotulo: "Registo de acções", sub: "Quem fez o quê, e quando", href: "/admin/registo" },
   { chave: "saude", rotulo: "Saúde e alertas", sub: "Cópias, sonda de saúde e erros", href: "/admin/sistema" },
 ];
