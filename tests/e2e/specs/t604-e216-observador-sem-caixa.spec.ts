@@ -12,6 +12,8 @@ import { CHAVE_ANON, NO_LABORATORIO, URL_SUPABASE, adm, apagarContas, criarConta
   E591: no lugar da Caixa, a barra do observador tem "Premissas (leitura)" (/admin/premissas: o modelo do /simulacao em
   leitura, sem código); em /admin/socios ele vê o aviso com o motivo e o caminho. O admin comum não tem essa entrada.
   Central, fatia 0: o grupo Equipe ganhou o "Registo de acções" (só leitura); o observador vê-o como o admin comum.
+  Central, fatia 4d: sem a permissão de dinheiro, "Dinheiro e documentos" some da barra do observador e, aberta à mão,
+  a tela mostra só o aviso, sem valores.
   Reconferência do E216 pedida pela vigia (31/10): rodada de novo no lab-crítico sobre a main atual.
 */
 const SAIDA = "tests/laboratorio/saida";
@@ -96,6 +98,8 @@ test.describe("T604 — E216: admin observador sem 'Caixa dos Sócios' na barra 
       await expect(menu.locator('a[href="/admin/registo"]')).toHaveText("Registo de acções");
       // Central 3b: o observador vê quem é da equipe (só leitura).
       await expect(menu.locator('a[href="/admin/equipe"]')).toHaveText("Pessoas da equipe");
+      // ASSERÇÃO ALTERADA (Central 4d): sem a permissão de dinheiro, "Dinheiro e documentos" não aparece na barra.
+      await expect(menu.locator('a[href="/admin/dinheiro"]')).toHaveCount(0);
       await page.screenshot({ path: `${SAIDA}/t604-observador-menu-${largura}.png` });
       await page.goto("/admin", { waitUntil: "domcontentloaded" });
       await expect(page.locator("main h1").first()).toBeVisible({ timeout: 30_000 });
@@ -109,6 +113,10 @@ test.describe("T604 — E216: admin observador sem 'Caixa dos Sócios' na barra 
       await expect(page.getByTestId("premissas-leitura")).toBeVisible({ timeout: 30_000 });
       await expect(page.getByTestId("premissas-leitura")).toContainText("Simulação do negócio");
       await page.screenshot({ path: `${SAIDA}/t604-observador-premissas-${largura}.png` });
+      // Central 4d: aberta à mão, a tela do dinheiro mostra só o aviso, sem nenhum valor.
+      await page.goto("/admin/dinheiro", { waitUntil: "domcontentloaded" });
+      await expect(page.getByTestId("dinheiro-restrito")).toContainText("O seu acesso é de observador", { timeout: 30_000 });
+      await expect(page.getByTestId("central-dinheiro")).toHaveCount(0);
       await page.context().close();
     });
   }
