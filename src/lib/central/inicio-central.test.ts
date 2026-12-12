@@ -74,7 +74,9 @@ test("a espera da fila e a nota do que fica fora do número", () => {
 });
 
 test("o alerta aberto leva a Saúde e alertas", () => {
+  // ASSERÇÃO ALTERADA (fatia 4a): o Início conta os alertas abertos da Central (alertas_central, 0403), que só saem
+  // fechados com a resolução escrita. Antes: "há 1 alerta de backup por ver." (o estado vermelho do backup).
   assert.equal(textoDoAlerta(0), null);
-  assert.equal(textoDoAlerta(1), "há 1 alerta de backup por ver.");
-  assert.equal(textoDoAlerta(2), "há 2 alertas de backup por ver.");
+  assert.equal(textoDoAlerta(1), "há 1 alerta por fechar.");
+  assert.equal(textoDoAlerta(2), "há 2 alertas por fechar.");
 });
