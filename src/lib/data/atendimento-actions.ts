@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ehAdmin } from "@/lib/data/admin-guard";
 import { recusaObservador } from "@/lib/qa/observador";
+import { fraseDoErroUrgente, validarMotivoUrgente } from "@/lib/central/urgente-central";
 import { situacaoLimite, HORA } from "@/lib/limites";
 import { guardContactInfo } from "@/lib/messages/contact-guard";
 import { textoEmail } from "@/lib/notifications/texto-seguro";
@@ -701,7 +702,7 @@ export async function aprovarSugestao(chamadoId: string, mensagemId: number): Pr
 /** Admin muda prioridade, status ou responsável (com auditoria). */
 export async function alterarChamado(
   id: string,
-  mud: { prioridade?: string; status?: string; atribuirAMim?: boolean }
+  mud: { prioridade?: string; status?: string; atribuirAMim?: boolean; motivo?: string }
 ): Promise<Res> {
   const ctx = await exigirAdmin();
   if (!ctx || !UUID_RE.test(id)) return { ok: false, error: "Sem permissão." };
@@ -715,7 +716,28 @@ export async function alterarChamado(
   if (!c) return { ok: false, error: "Chamado não encontrado." };
   const upd: Record<string, unknown> = { atualizado_em: new Date().toISOString() };
   const eventos: Record<string, unknown>[] = [];
-  if (mud.prioridade && /^p[1-4]$/.test(mud.prioridade) && mud.prioridade !== c.prioridade) {
+  // Central, fatia 4c: marcar urgente (P1) pede o motivo e passa pela função do banco (0404), com o registo de acções,
+  // os prazos novos e o evento na mesma transação. As outras prioridades mudam como antes.
+  let marcouUrgente = false;
+  if (mud.prioridade === "p1") {
+    if (c.prioridade !== "p1") {
+      const m = validarMotivoUrgente(mud.motivo);
+      if (!m.ok) return { ok: false, error: m.erro };
+      const novos = calcularPrazos("p1", new Date(c.criado_em as string));
+      const { data: rUrgente, error: eUrgente } = await ctx.admin.rpc("marcar_atendimento_urgente", {
+        p_autor: ctx.userId,
+        p_chamado: id,
+        p_motivo: m.motivo,
+        p_prazo_primeira: novos.primeiraResposta.toISOString(),
+        p_prazo_resolucao: novos.resolucao.toISOString(),
+      });
+      if (eUrgente) {
+        console.error("[alterarChamado] urgente", eUrgente.code, eUrgente.message);
+        return { ok: false, error: fraseDoErroUrgente(eUrgente) };
+      }
+      marcouUrgente = rUrgente != null;
+    }
+  } else if (mud.prioridade && /^p[1-4]$/.test(mud.prioridade) && mud.prioridade !== c.prioridade) {
     const novos = calcularPrazos(mud.prioridade as Prioridade, new Date(c.criado_em as string));
     upd.prioridade = mud.prioridade;
     upd.prazo_primeira_resposta = novos.primeiraResposta.toISOString();
@@ -741,17 +763,15 @@ export async function alterarChamado(
     eventos.push({ acao: "atribuido", para: "admin" });
   }
   if (eventos.length === 0) {
-    if (resolveu) {
-      await ctx.admin.rpc("atendimento_varrer_prazos");
-      await avisarUsuario(c as ChamadoResumo, "chamado_resolvido");
-    }
+    if (resolveu || marcouUrgente) await ctx.admin.rpc("atendimento_varrer_prazos");
+    if (resolveu) await avisarUsuario(c as ChamadoResumo, "chamado_resolvido");
     return { ok: true };
   }
   const { error } = await ctx.admin.from("chamados").update(upd).eq("id", id);
   if (error) return { ok: false, error: "Não foi possível salvar." };
   await ctx.admin.from("chamado_eventos").insert(eventos.map((e) => ({ ...e, chamado_id: id, ator_tipo: "admin", ator_id: ctx.userId })));
   // Prioridade (prazos novos) ou status mudou: o estado do prazo é recalculado pela regra do banco.
-  if (upd.prioridade || upd.status || resolveu) await ctx.admin.rpc("atendimento_varrer_prazos");
+  if (marcouUrgente || upd.prioridade || upd.status || resolveu) await ctx.admin.rpc("atendimento_varrer_prazos");
   if (resolveu) await avisarUsuario(c as ChamadoResumo, "chamado_resolvido");
   return { ok: true };
 }

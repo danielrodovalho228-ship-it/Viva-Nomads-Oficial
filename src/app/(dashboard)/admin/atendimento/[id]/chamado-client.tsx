@@ -1,6 +1,8 @@
 "use client";
 
 import { ROTULO_RESOLVER_CONVERSA, TEXTO_FALE_NOTA } from "@/lib/central/fale-com-a-viva";
+import { TEXTO_PRIORIDADES, validarMotivoUrgente } from "@/lib/central/urgente-central";
+import { MOTIVO_MAX } from "@/lib/central/registo-acoes";
 import { ConfirmarNaPagina } from "@/components/ui/confirmar-na-pagina";
 import { AnularRegistroCentral } from "./anular-registro-central";
 import { DecidirDevolucaoCentral, type DevolucaoNoChamado } from "./decidir-devolucao-central";
@@ -147,6 +149,27 @@ export function ChamadoAdminClient({ dados, macros, agoraISO, observadorQa = fal
   // A resposta aparece UMA vez: a sugestão que está inteira na caixa não se repete na conversa.
   const primeiraAutomatica = mensagens.find((m) => !m.interno && (m.autor === "ia" || m.autor === "sistema"))?.id;
   const itens = itensDaConversa(mensagens, eventos, { respostaDaSugestao, naCaixa: base && !editada && !interno ? base.mensagemId : null });
+
+  // Central, fatia 4c: P1 (urgente) só com o motivo, que fica no registo de acções.
+  const [pedirUrgente, setPedirUrgente] = useState(false);
+  const [motivoUrgente, setMotivoUrgente] = useState("");
+  const [erroUrgente, setErroUrgente] = useState<string | null>(null);
+  const seletorPrioridade = useRef<HTMLSelectElement>(null);
+  async function marcarUrgente() {
+    const v = validarMotivoUrgente(motivoUrgente);
+    if (!v.ok) return setErroUrgente(v.erro);
+    setErroUrgente(null);
+    const ok = await agir(() => alterarChamado(c.id, { prioridade: "p1", motivo: v.motivo }));
+    if (ok) {
+      setPedirUrgente(false);
+      setMotivoUrgente("");
+    }
+  }
+  function desistirDoUrgente() {
+    setPedirUrgente(false);
+    setErroUrgente(null);
+    if (seletorPrioridade.current) seletorPrioridade.current.value = c.prioridade;
+  }
 
   async function agir(fn: () => Promise<{ ok: boolean; error?: string }>) {
     setOcupado(true);
@@ -508,9 +531,10 @@ export function ChamadoAdminClient({ dados, macros, agoraISO, observadorQa = fal
             <label className="block text-xs font-semibold text-muted">
               Prioridade
               <select
+                ref={seletorPrioridade}
                 defaultValue={c.prioridade}
                 disabled={ocupado}
-                onChange={(e) => agir(() => alterarChamado(c.id, { prioridade: e.target.value }))}
+                onChange={(e) => (e.target.value === "p1" ? setPedirUrgente(true) : agir(() => alterarChamado(c.id, { prioridade: e.target.value })))}
                 className="mt-2 block w-full rounded-lg border border-line bg-white px-3 py-2 text-sm font-normal text-ink"
                 data-testid="chamado-seletor-prioridade"
               >
@@ -521,6 +545,38 @@ export function ChamadoAdminClient({ dados, macros, agoraISO, observadorQa = fal
                 ))}
               </select>
             </label>
+            {pedirUrgente && (
+              <div className="mt-2 space-y-2 rounded-lg border border-line bg-white p-3">
+                <label htmlFor="motivo-urgente" className="block text-xs font-semibold text-ink">
+                  O motivo de marcar urgente (fica no registo de acções)
+                </label>
+                <textarea
+                  id="motivo-urgente"
+                  data-testid="chamado-urgente-motivo"
+                  value={motivoUrgente}
+                  onChange={(e) => setMotivoUrgente(e.target.value)}
+                  maxLength={MOTIVO_MAX}
+                  rows={2}
+                  className="w-full rounded-lg border border-line bg-white px-3 py-2 text-base text-ink"
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" disabled={ocupado} onClick={marcarUrgente} data-testid="chamado-urgente-confirmar">
+                    Marcar urgente com o motivo
+                  </Button>
+                  <Button size="sm" variant="outline" disabled={ocupado} onClick={desistirDoUrgente}>
+                    Cancelar
+                  </Button>
+                </div>
+                {erroUrgente && (
+                  <p role="alert" data-testid="chamado-urgente-erro" className="text-xs text-red-700">
+                    {erroUrgente}
+                  </p>
+                )}
+              </div>
+            )}
+            <p data-testid="chamado-prioridades-nota" className="mt-2 text-xs leading-relaxed text-muted">
+              {TEXTO_PRIORIDADES}
+            </p>
             <div className="mt-4 grid grid-cols-2 gap-2" data-testid="chamado-acoes">
               <Button size="sm" variant="secondary" disabled={ocupado} onClick={() => agir(() => alterarChamado(c.id, { atribuirAMim: true }))}>
                 Atribuir a mim
