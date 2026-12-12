@@ -4,7 +4,7 @@ import { CORPO_PAUSADO, LINHA_PAUSADO, LINHA_RECUSADO, TITULO_PAUSADO, TITULO_RE
 import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entrar, gravarMensagem, novaSenha, novoSufixo } from "../fixtures/laboratorio";
 
 /*
-  T2442 — Mensagens, fatia 3 (mockups mensagens-sequencia-completa, telas 11 e 15): os estados na conversa do morador.
+  T2445 (antes t2442: colidia com o #4591) — Mensagens, fatia 3 (mockups mensagens-sequencia-completa, telas 11 e 15): os estados na conversa do morador.
   • Pedido recusado: "Não foi desta vez", sem "recusou" e sem o motivo da recusa (que é só do dono), e "Ver casas
     parecidas" na cidade e nas datas do pedido.
   • Anúncio pausado: a conversa continua na lista do morador COM o título (antes caía em "Suporte", sem título: a RLS
@@ -14,9 +14,9 @@ import { NO_LABORATORIO, adm, apagarContas, criarConta, criarImovelPronto, entra
 */
 const senha = novaSenha();
 const sufixo = novoSufixo();
-const donoA = { email: `donoa.t2442.${sufixo}@lab.vivanomads.test`, nome: "Paulo Recusador", role: "owner" as const };
-const donoB = { email: `donob.t2442.${sufixo}@lab.vivanomads.test`, nome: "Ana Pausadora", role: "owner" as const };
-const inq = { email: `inq.t2442.${sufixo}@lab.vivanomads.test`, nome: "Marina Estados", role: "tenant" as const };
+const donoA = { email: `donoa.t2445.${sufixo}@lab.vivanomads.test`, nome: "Paulo Recusador", role: "owner" as const };
+const donoB = { email: `donob.t2445.${sufixo}@lab.vivanomads.test`, nome: "Ana Pausadora", role: "owner" as const };
+const inq = { email: `inq.t2445.${sufixo}@lab.vivanomads.test`, nome: "Marina Estados", role: "tenant" as const };
 const ids: Record<string, string> = {};
 const TITULO_A = `Casa recusada ${sufixo}`;
 const TITULO_B = `Studio pausado ${sufixo}`;
@@ -31,7 +31,7 @@ async function abrir(page: Page, titulo: string) {
   await expect(page.getByTestId("mensagem-campo")).toBeVisible();
 }
 
-test.describe("T2442 — Mensagens fatia 3: pedido recusado e anúncio pausado na conversa @mensagens-f3", () => {
+test.describe("T2445 — Mensagens fatia 3: pedido recusado e anúncio pausado na conversa @mensagens-f3", () => {
   test.skip(!NO_LABORATORIO, "Só no laboratório.");
   test.describe.configure({ mode: "serial", timeout: 150_000 });
 
